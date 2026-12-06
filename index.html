@@ -560,7 +560,13 @@ const initAsk=()=>{
 if(window.claude)initAsk();else window.addEventListener('load',initAsk);
 
 const MNAME={'gemini-3.5-flash':'3.5 Flash (smartest)','gemini-3.5-flash-lite':'3.5 Flash-Lite (fast)','gemini-flash-lite-latest':'Flash-Lite latest','gemini-3.1-flash-lite':'3.1 Flash-Lite'};
-const modelSel=()=>{const cur=ls.get(GPKEY,'');return `<label class="mut" style="font-size:13px">Model <select data-gm style="font:inherit;padding:4px 6px;border-radius:8px;background:var(--bg);color:var(--ink);border:1px solid var(--line)"><option value=""${cur?'':' selected'}>Auto (best that works)</option>${GMODELS.map(m=>`<option value="${m}"${cur===m?' selected':''}>${MNAME[m]||m}</option>`).join('')}</select></label>`};
+const MOPT={'':'Auto (recommended)','gemini-3.5-flash':'3.5 Flash · best explanations','gemini-3.5-flash-lite':'3.5 Flash-Lite · fast, saves limit','gemini-flash-lite-latest':'Flash-Lite latest · backup','gemini-3.1-flash-lite':'3.1 Flash-Lite · lightest backup'};
+const MDESC={'':'Tries 3.5 Flash first and switches to a Lite model by itself if Google is busy. Best for most people.',
+ 'gemini-3.5-flash':'Smartest. Clearer, more careful explanations and better quiz questions from your notes. Slower, and uses up the free daily limit fastest. Good for: making a new project, test revision on hard topics.',
+ 'gemini-3.5-flash-lite':'Quick, short answers. Uses less of your free limit, so you can ask many more times. Good for: lots of quick "why is this the answer?" questions while revising.',
+ 'gemini-flash-lite-latest':'Always Google\'s newest Lite model. Similar to 3.5 Flash-Lite. Good for: a backup when the others say busy or limit reached.',
+ 'gemini-3.1-flash-lite':'Older and lightest. Simplest answers, may get details wrong more often. Good for: last backup when every other model is busy.'};
+const modelSel=()=>{const cur=ls.get(GPKEY,'');return `<div style="display:flex;flex-direction:column;gap:4px;max-width:420px"><label class="mut" style="font-size:13px">Model <select data-gm style="font:inherit;padding:4px 6px;border-radius:8px;background:var(--bg);color:var(--ink);border:1px solid var(--line)">${['',...GMODELS].map(m=>`<option value="${m}"${cur===m?' selected':''}>${MOPT[m]||m}</option>`).join('')}</select></label><span class="mut" data-gmd style="font-size:12px;line-height:1.4">${esc(MDESC[cur]||'')}</span></div>`};
 function fillAsk(q,reveal){
   ASKQ={q,reveal};const el=document.getElementById('askslot');if(!el||!SAMPLE)return;
   if(CHAT.id!==q.id)CHAT={id:q.id,m:[]};
@@ -1060,7 +1066,7 @@ app.addEventListener('click',e=>{
   else if(a==='retryAll'){start(ordr(S.ids))}
   else if(a==='newSet'){start(build())}
 });
-app.addEventListener('change',e=>{if(e.target.matches('[data-gm]')){const v=e.target.value;v?ls.set(GPKEY,v):ls.del(GPKEY);GMODEL=null;document.querySelectorAll('[data-gm]').forEach(x=>{x.value=v});return}if(e.target.id==='impfile'&&e.target.files[0])impFile(e.target.files[0])});
+app.addEventListener('change',e=>{if(e.target.matches('[data-gm]')){const v=e.target.value;v?ls.set(GPKEY,v):ls.del(GPKEY);GMODEL=null;document.querySelectorAll('[data-gm]').forEach(x=>{x.value=v});document.querySelectorAll('[data-gmd]').forEach(x=>{x.textContent=MDESC[v]||''});return}if(e.target.id==='impfile'&&e.target.files[0])impFile(e.target.files[0])});
 app.addEventListener('input',e=>{if(e.target.id==='askin'){const t=e.target;t.style.height='auto';t.style.height=t.scrollHeight+3+'px'}});
 app.addEventListener('input',e=>{if(e.target.id==='ta'&&S){S.draft=e.target.value;save()}});
 document.addEventListener('keydown',e=>{
