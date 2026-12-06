@@ -26,7 +26,7 @@ Read this first. It explains what this project is, how the code is laid out, and
 
 **Quiz flow**
 - `home()`, `quiz()`, `review()`, `settings()`, `projects()`: one function draws each screen.
-- `document.addEventListener('click'…)` routes the `data-a="…"` actions (search `a==='start'`).
+- `app.addEventListener('click'…)` routes the `data-a="…"` actions (search `a==='start'`).
 - `pool()` filters questions by selected labs, type and right/wrong.
   - `build()` shuffles them (new questions first).
   - `buildOrder()` keeps lab order (the "📖 In lab order" button).
