@@ -1934,9 +1934,8 @@ function makeOpenAI(key,pv='openai'){
 const AIKEY='amlq-ai';
 const PROVS={
   gemini:{name:'Gemini',free:true,key:GKEY,mkey:GPKEY,models:GMODELS,get:'https://aistudio.google.com/apikey',where:'Google AI Studio → API keys',cost:'Free. Google gives a free daily limit, no card needed.'},
-  groq:{name:'Groq',free:true,key:'amlq-groq-key',mkey:'amlq-groq-model',url:'https://api.groq.com/openai/v1',auto:1,models:['openai/gpt-oss-120b','llama-3.3-70b-versatile','openai/gpt-oss-20b','llama-3.1-8b-instant'],pref:[/gpt-oss-120b/,/llama-3\.3-70b/,/kimi-k2/,/llama-4-maverick/,/qwen3/,/gpt-oss-20b/,/llama-4-scout/,/llama-3\.1-8b/],skip:/whisper|tts|guard|playai|orpheus|compound|allam|distil/i,get:'https://console.groq.com/keys',where:'Groq Console → API Keys',cost:'Free. Sign in with Google, no card needed. Very fast answers; there is a daily limit.'},
   openrouter:{name:'OpenRouter',free:true,key:'amlq-openrouter-key',mkey:'amlq-openrouter-model',url:'https://openrouter.ai/api/v1',auto:1,only:/:free$/,models:['google/gemma-4-31b-it:free','nvidia/nemotron-3.5-super-vl:free'],pref:[/deepseek/,/gemma-4-31b/,/nemotron-3-ultra/,/qwen3/,/llama-3\.3-70b/,/gpt-oss/,/nemotron-3\.5-super/,/mistral/,/gemma/],skip:/^~|toolcall|lfm|1\.7b|nano/i,get:'https://openrouter.ai/settings/keys',where:'OpenRouter → Keys',cost:'Free: only uses the free models (names end in "free"). No card needed; a small daily limit.'},
-  mistral:{name:'Mistral',free:true,key:'amlq-mistral-key',mkey:'amlq-mistral-model',url:'https://api.mistral.ai/v1',auto:1,only:/^(mistral-(medium|small|large)-latest|magistral-(small|medium)-latest)$/,models:['mistral-medium-latest','mistral-small-latest'],pref:[/^mistral-medium/,/^mistral-small/,/^mistral-large/,/^magistral-small/,/^magistral-medium/],get:'https://console.mistral.ai/api-keys',where:'Mistral Console → API Keys',cost:'Free "Experiment" plan: verify a phone number, no card. Slower limits than Groq.'},
+  mistral:{name:'Mistral',free:true,key:'amlq-mistral-key',mkey:'amlq-mistral-model',url:'https://api.mistral.ai/v1',auto:1,only:/^(mistral-(medium|small|large)-latest|magistral-(small|medium)-latest)$/,models:['mistral-medium-latest','mistral-small-latest'],pref:[/^mistral-medium/,/^mistral-small/,/^mistral-large/,/^magistral-small/,/^magistral-medium/],get:'https://console.mistral.ai/api-keys',where:'Mistral Console → API Keys',cost:'Free "Experiment" plan: verify a phone number, no card. Slower limits.'},
   cerebras:{name:'Cerebras',free:'card',key:'amlq-cerebras-key',mkey:'amlq-cerebras-model',url:'https://api.cerebras.ai/v1',auto:1,models:['gpt-oss-120b','llama-3.3-70b','llama3.1-8b'],pref:[/gpt-oss-120b/,/qwen-3-235b/,/llama-3\.3-70b/,/llama-4/,/qwen/,/llama3\.1-8b/],get:'https://cloud.cerebras.ai/',where:'Cerebras Cloud → API Keys',cost:'Free to use, but sign-up asks for a card. A daily limit. Very fast answers.'},
   claudeai:{name:'Claude',hidden:true,key:'amlq-claudeai-none',mkey:'amlq-claudeai-model',models:['claude-opus-5-5','claude-sonnet-5-5','claude-haiku-5-5']},
   claude:{name:'Claude',key:'amlq-claude-key',mkey:'amlq-claude-model',models:['claude-opus-5-5','claude-sonnet-5-5','claude-haiku-5-5'],get:'https://console.anthropic.com/settings/keys',where:'Claude Console → API keys',cost:'Pay per use: add credits in the Claude Console. This is separate from a Claude Pro or Max subscription.'},
@@ -2103,7 +2102,7 @@ function drawChat(){const box=document.getElementById('askmsgs');if(!box)return;
   const mk=m=>{const d=document.createElement('div');d.className='msg '+m.role;if(m.role==='assistant')d.innerHTML=(m.wait&&WAIT===m.wait?'<p>Thinking…</p>'+waitHTML():md(m.content))+(m.foot?'<p class="mfoot">'+esc(m.foot)+'</p>':'');else d.textContent=m.content;
     if(m.role==='assistant'&&!m.wait&&!m.err&&m.content&&m.content!=='Thinking…'){const c=document.createElement('button');c.className='mcopy';c.textContent='Copy';c.addEventListener('click',e=>{e.stopPropagation();chCopy(m.content,c)});d.appendChild(c)}
     return d};
-  if(!CHAT.m.length&&!SAMPLE){const e=document.createElement('div');e.className='chempty';e.innerHTML='No AI key yet. Add a free key (Gemini, Groq and more) in <b>Settings</b> to get answers right here.';box.appendChild(e);return}
+  if(!CHAT.m.length&&!SAMPLE){const e=document.createElement('div');e.className='chempty';e.innerHTML='No AI key yet. Add a free key (Gemini, Mistral and more) in <b>Settings</b> to get answers right here.';box.appendChild(e);return}
   if(!CHAT.m.length){const e=document.createElement('div');e.className='chempty';e.innerHTML='Ask anything about this question, in your own words.<br>';
     ['Why is this the answer?','Explain in simple words','Give me a hint'].forEach(t=>{const b=document.createElement('button');b.className='chip';b.textContent=t;b.addEventListener('click',()=>{const a=document.getElementById('askin');if(a){a.value=t;ask()}});e.appendChild(b)});box.appendChild(e);return}
   /* older messages stay hidden until asked for, newest at the bottom like a chat app */
@@ -2182,7 +2181,7 @@ function home(){RV=null;VIEW='home';
   h+=`<p class="lbl">Which questions</p><div class="chips">${ch('pool','wrong','Only my wrong ones')}${ch('pool','right','Only my correct ones')}</div>
   <p class="lbl">Type</p><div class="chips">${ch('type','mix','Mixed')}${ch('type','m','Single answer')}${ch('type','x','Multiple answers')}${ch('type','s','SAQ (write it)')}</div>
   <p class="lbl">How many</p><div class="chips">${[10,20,30].map(v=>ch('n',v,v)).join('')}${ch('n','all','All')}</div>
-  <div class="gap"></div><div class="row"><button class="btn" style="flex:2 1 220px" data-a="start" ${n||canResume()?'':'disabled'}>${canResume()?`Continue: question ${S.ids.findIndex(id=>!S.res[id])+1} of ${S.ids.length}`:n?`Continue: ${n} question${n>1?'s':''}`:(CFG.pool==='wrong'?'No wrong answers yet. Tap the filter again to see all':CFG.pool==='right'?'No correct answers yet. Tap the filter again to see all':'No questions match. Try other '+UNIT.toLowerCase())}</button><button class="btn alt" style="flex:1 1 160px" data-a="fresh" ${CFG.labs.length?'':'disabled'}>Start fresh</button>${SAMPLE?`<button class="btn alt" style="flex:1 1 200px" data-a="gen" ${GENNING||!CFG.labs.length?'disabled':''}>${GENNING?'Generating… (about 30 s)':'✨ AI: '+genN()+' new questions'}</button>`:''}</div>${ls.get(KEY+':undo',null)?'<p style="margin:8px 0 0"><button class="chip" data-a="undo" style="min-height:32px;padding:4px 10px">Undo last fresh start</button></p>':''}`;
+  <div class="gap"></div><div class="row"><button class="btn" style="flex:2 1 220px" data-a="start" ${n||canResume()?'':'disabled'}>${canResume()?`Continue: question ${S.ids.findIndex(id=>!S.res[id])+1} of ${S.ids.length}`:n?`Continue: ${n} question${n>1?'s':''}`:(CFG.pool==='wrong'?'No wrong answers yet. Tap the filter again to see all':CFG.pool==='right'?'No correct answers yet. Tap the filter again to see all':'No questions match. Try other '+UNIT.toLowerCase())}</button><button class="btn alt" style="flex:1 1 160px" data-a="fresh" ${CFG.labs.length?'':'disabled'}>Start fresh</button>${SAMPLE?`<button class="btn alt" style="flex:1 1 200px" data-a="gen" ${GENNING||!CFG.labs.length?'disabled':''}>${GENNING?'Generating… (about 30 s)':'✨ AI: '+genN()+' new questions'}</button>`:''}</div>`;
   h+=genBox();
   app.innerHTML=h;
 }
@@ -2455,7 +2454,7 @@ function settings(){VIEW='settings';RV=null;let h=`<div class="top"><button clas
       <p class="mut" style="margin:0 0 10px">Pick the AI that writes your questions and answers Ask. Each key is saved separately, so you can switch back and forth any time.</p>
       ${[['Free',true],['Free · card needed to sign up','card'],['Paid · pay per use',false]].map(([t,f])=>`<p class="lbl" style="margin:0 0 6px">${t}</p><div class="chips" style="margin-bottom:12px">${Object.entries(PROVS).filter(([k,v])=>!v.hidden&&(v.free===undefined?false:v.free)===f).map(([k,v])=>`<button class="chip ${pv===k?'on':''}" data-prov="${k}">${esc(v.name)}${ls.get(v.key,'')?(cur===k?' ✓ in use':' · key saved'):''}</button>`).join('')}</div>`).join('')}
       <p class="mut" style="margin:0 0 10px">${esc(P_.cost)}</p>`;
-      if(key){h+=`<div class="row"><span class="mut">${esc(P_.name)} key saved (ends in …${esc(String(key).slice(-4))}).</span>${cur!==pv?`<button class="btn" data-a="guse">Use ${esc(P_.name)}</button>`:''}<button class="chip" data-a="gtest">Test it</button><button class="chip" data-a="gdel">Remove key</button></div><div class="row" style="margin-top:8px">${modelSel(pv)}</div>`+(pv==='gemini'?usageHTML():'')}
+      if(key){h+=`<div class="row"><span class="mut">${esc(P_.name)} key saved (ends in …${esc(String(key).slice(-4))}).</span>${cur!==pv?`<button class="btn" data-a="guse">Select ${esc(P_.name)}</button>`:'<span class="tag" style="background:var(--okz);color:var(--ok)">✓ Selected</span>'}<button class="chip" data-a="gtest">Test it</button><button class="chip" data-a="gdel">Remove key</button></div><div class="row" style="margin-top:8px">${modelSel(pv)}</div>`+(pv==='gemini'?usageHTML():'')}
       else h+=`<ol style="margin:0 0 10px;padding-left:22px"><li>Open <a href="${P_.get}" target="_blank" rel="noopener">${esc(P_.where)}</a> and sign in.</li><li>Create a new key${P_.free?'':' (and add some credits)'} and copy it.</li><li>Paste it below and press <b>Save key</b>.</li></ol>
       <div class="row"><input type="password" id="gkey" placeholder="Paste your ${esc(P_.name)} API key" autocomplete="off" style="flex:1 1 260px"><button class="btn" data-a="gsave">Save key</button></div>`;
       h+=`<p class="mut" id="gmsg" style="margin:8px 0 0">${esc(GMSG)}</p></section>`;
@@ -2565,7 +2564,7 @@ function showModal(title,body,okText,onOk,bad){
   MODAL.addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(e.target===MODAL||(b&&b.dataset.m==='no'))return closeModal();if(b&&b.dataset.m==='ok'){closeModal();onOk()}});
   document.body.appendChild(MODAL);MODAL.querySelector('[data-m=ok]').focus();
 }
-function doFresh(){ls.set(KEY+':undo',JSON.parse(JSON.stringify(P)));B.forEach(q=>{if(CFG.labs.includes(q.l)&&!q.g)delete P[q.id]});CFG.pool='all';S=null;save();const ids=build();if(ids.length)start(ids);else home()}
+function doFresh(){ls.del(KEY+':undo');B.forEach(q=>{if(CFG.labs.includes(q.l)&&!q.g)delete P[q.id]});CFG.pool='all';S=null;save();const ids=build();if(ids.length)start(ids);else home()}
 function selOpt(pp){const q=BY[S.ids[S.i]];if(q&&MULTI(q)){const a=Array.isArray(S.sel)?S.sel.slice():[];const j=a.indexOf(pp);j<0?a.push(pp):a.splice(j,1);S.sel=a}else S.sel=pp;save();quiz()}
 function goQ(i){if(!S||i<0||i>=S.ids.length)return;S.i=i;S.sel=null;S.shown=!!S.res[S.ids[i]];S.draft='';save();quiz();window.scrollTo(0,0)}
 const ordr=ids=>shuffle(ids);
@@ -2589,7 +2588,7 @@ app.addEventListener('click',e=>{
   if(b.dataset.qi!==undefined){goQ(+b.dataset.qi);return}
   if(b.dataset.rev){RV=b.dataset.rev;return review()}
   if(b.dataset.open){return openProj(b.dataset.open)}
-  if(b.dataset.prov){SETP=b.dataset.prov;GMSG='';if(ls.get(PROVS[SETP].key,'')&&provNow()!==SETP){ls.set(AIKEY,SETP);setAI();GMSG='Now using '+PROVS[SETP].name+'.';return refreshAI()}return settings()}
+  if(b.dataset.prov){SETP=b.dataset.prov;GMSG='';return settings()}
   if(b.dataset.dl){return dlProj(b.dataset.dl)}
   if(b.dataset.shadd){return addShared(b.dataset.shadd)}
   if(b.dataset.edit){return editProj(b.dataset.edit)}
@@ -2612,7 +2611,7 @@ app.addEventListener('click',e=>{
   else if(a==='drop'){S=null;save();home()}
   else if(a==='home'){home();window.scrollTo(0,0)}
   else if(a==='projects'){EDP=null;EDDEL=null;NPT=null;NPFORM=false;MAN=null;NPMSG='';DELP=null;projects();window.scrollTo(0,0)}
-  else if(a==='gsave'){const pv=PROVS[SETP]?SETP:(provNow()||'gemini'),k=((document.getElementById('gkey')||{}).value||'').trim();if(!k){GMSG='Paste the key first.';return settings()}delete DISC[pv];ls.set(PROVS[pv].key,k);ls.set(AIKEY,pv);SETP=pv;setAI();GMSG='Saved. Now using '+PROVS[pv].name+'. Testing it…';settings();gtest()}
+  else if(a==='gsave'){const pv=PROVS[SETP]?SETP:(provNow()||'gemini'),k=((document.getElementById('gkey')||{}).value||'').trim();if(!k){GMSG='Paste the key first.';return settings()}delete DISC[pv];const had=provNow();ls.set(PROVS[pv].key,k);if(!had||had===pv){ls.set(AIKEY,pv);GMSG='Saved. Now using '+PROVS[pv].name+'. Testing it…'}else GMSG='Saved. Press Select '+PROVS[pv].name+' to use it. Testing it…';SETP=pv;setAI();settings();gtest()}
   else if(a==='guse'){const pv=PROVS[SETP]?SETP:'gemini';ls.set(AIKEY,pv);setAI();GMSG='Now using '+PROVS[pv].name+'.';refreshAI()}
   else if(a==='gtest'){const pv=PROVS[SETP]?SETP:provNow();if(pv&&provNow()!==pv){ls.set(AIKEY,pv);setAI()}GMSG='Testing… (can take up to 20 seconds)';settings();gtest()}
   else if(a==='gdel'){const pv=PROVS[SETP]?SETP:provNow();if(pv)ls.del(PROVS[pv].key);setAI();GMSG='Key removed.'+(SAMPLE?' Now using '+AINAME+'.':'');refreshAI()}
@@ -2637,7 +2636,7 @@ app.addEventListener('click',e=>{
   else if(a==='next'){S.i++;S.sel=null;S.shown=false;S.draft='';save();quiz();window.scrollTo(0,0)}
   else if(a==='show'){const t=document.getElementById('ta');S.draft=t?t.value:'';S.shown=true;save();quiz()}
   else if(a==='ask'){ask()}
-  else if(a==='fresh'){if(!CFG.labs.length)return;const n=B.filter(q=>CFG.labs.includes(q.l)&&!q.g&&P[q.id]).length;showModal('Start fresh?','This clears your right/wrong record for <b>'+esc(CFG.labs.join(', '))+'</b> ('+n+' answered question'+(n===1?'':'s')+')'+(S&&!S.done?' and ends the quiz in progress':'')+', then starts a new shuffled quiz.<br><span class="mut">You can undo it once from the home screen.</span>','Yes, clear and start',doFresh,true)}
+  else if(a==='fresh'){if(!CFG.labs.length)return;const n=B.filter(q=>CFG.labs.includes(q.l)&&!q.g&&P[q.id]).length;showModal('Start fresh?','This clears your right/wrong record for <b>'+esc(CFG.labs.join(', '))+'</b> ('+n+' answered question'+(n===1?'':'s')+')'+(S&&!S.done?' and ends the quiz in progress':'')+', then starts a new shuffled quiz.','Yes, clear and start',doFresh,true)}
   else if(a==='undo'){const u=ls.get(KEY+':undo',null);if(u){P=u;ls.del(KEY+':undo');save()}home()}
   else if(a==='qprev'){goQ(S.i-1)}
   else if(a==='qnext'){goQ(S.i+1)}
@@ -2821,7 +2820,7 @@ async function syncSignIn(){
 }
 async function syncSignOut(){if(!SY.ready)return;await syncPush();ls.del(SON);await SY.au.signOut(SY.auth);syncStatus('Signed out. This device no longer has your data; sign in again to get it back.');if(GATE){location.reload()}else settings()}
 const PRIVACY=`<details class="old" style="margin:10px 0 0"><summary>Privacy: where your data is kept</summary><div style="padding:4px 14px 10px;font-size:14px;line-height:1.5">
-<p style="margin:6px 0">When you sign in, your data is saved in this site's Google Firebase database (Google Cloud, Singapore) so it can sync between your devices. This includes your <b>Google email and name</b>, <b>projects and uploaded notes text</b>, <b>right/wrong progress and where you are in the quiz</b>, your <b>Ask chats</b>, and any <b>AI API keys</b> you save (Gemini, Groq, OpenRouter, Mistral, Cerebras, Claude, ChatGPT).</p>
+<p style="margin:6px 0">When you sign in, your data is saved in this site's Google Firebase database (Google Cloud, Singapore) so it can sync between your devices. This includes your <b>Google email and name</b>, <b>projects and uploaded notes text</b>, <b>right/wrong progress and where you are in the quiz</b>, your <b>Ask chats</b>, and any <b>AI API keys</b> you save (Gemini, OpenRouter, Mistral, Cerebras, Claude, ChatGPT).</p>
 <p style="margin:6px 0"><b>Other students cannot see your data.</b> The person who runs this site (the Firebase owner) can see everything stored there, including your AI keys.</p>
 <p style="margin:6px 0">If you are not comfortable with that, create keys just for this site and delete them any time on the provider's website (for example <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">AI Studio → API keys</a>). To have your synced data deleted, ask the site owner.</p></div></details>`;
 function syncHTML(){
