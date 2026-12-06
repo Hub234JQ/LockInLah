@@ -35,7 +35,6 @@ AI can write questions from your notes, generate new quizzes and help you unders
 - **On the website**, go to **Settings → AI** and choose a provider. Follow the link to create an API key, paste it into the app and press **Save key**. To switch to a provider with a saved key, press **Select** next to its name. Use **Test it** to check the key.
 - **Provider options** include Gemini, OpenRouter and Mistral (free), Cerebras (free with a card required at sign-up), and Claude and ChatGPT (pay per use).
 - **On claude.ai**, the artifact uses Claude without a separate API key.
-- The **GPT ↗** icon on a quiz question opens a prompt for that question in a new ChatGPT tab without an API key.
 
 ## Future plans
 
