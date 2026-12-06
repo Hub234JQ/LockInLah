@@ -9,6 +9,12 @@ Live site: https://hub234jq.github.io/Revision-Quiz/
 - Tap any numbered square to review your answer.
 - Progress is saved in your browser (localStorage), per browser and device.
 
+## Study tools
+
+- **Music** lets you add audio files, reorder the queue and see the current and next track. Audio continues when you return to a quiz. Files are stored in this browser and are not uploaded. The player displays the audio it plays itself.
+- **Calculator** opens from any study screen. It handles arithmetic, parentheses, powers and percentages. Use **Back to study** to return to the question you were on.
+- **Settings → Theme** includes System, White, Grey, Brown, Purple, Orange, Teal and Midnight.
+
 ## Test 2 practice
 
 Choose **Start Test 2 practice** in the built-in AML quiz. Each set has 20 multiple-choice questions followed by 6 short answers. Read code, predict or interpret output, and explain concepts in words. Check the model answers and key points after each short answer. Your Test 2 run is saved separately from your regular quiz.
@@ -36,6 +42,12 @@ AI can write questions from your notes, generate new quizzes and help you unders
 - **On the website**, go to **Settings → AI** and choose a provider. Follow the link to create an API key, paste it into the app and press **Save key**. To switch to a provider with a saved key, press **Select** next to its name. Use **Test it** to check the key.
 - **Provider options** include Gemini, OpenRouter and Mistral (free), Cerebras (free with a card required at sign-up), and Claude and ChatGPT (pay per use).
 - **On claude.ai**, the artifact uses Claude without a separate API key.
+
+### Ollama on your computer
+
+Install [Ollama](https://ollama.com/download) and download a model, for example with `ollama pull qwen2.5-coder:3b`. Keep Ollama running. In the downloaded project folder, run `python -m http.server 8765 --bind 127.0.0.1`, then open `http://localhost:8765/?nogate`. Go to **Settings → Ollama on this device → Find models**, choose an installed model and select **Use Ollama**. All requests for that provider go to the local Ollama service at `http://localhost:11434`.
+
+Ollama needs no API key and can work offline after downloading a local model. Speed and answer quality depend on your model and hardware. Gemini can be easier to set up and may be stronger than a small local model for harder questions.
 
 ## More practice and progress
 

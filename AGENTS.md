@@ -68,6 +68,8 @@ Read this first. It explains what this project is, how the code is laid out, and
 6. Never commit API keys or personal data. AI keys are entered by users and stay in their browser.
 
 ## Recent changes (newest first)
+- The shared navigation includes Music and Calculator. Audio files and playback state stay in this browser. Theme colors are under Settings and sync with the account. Ollama is only available for a locally served copy and connects on loopback without an API key.
+- Firestore sync marks a write as saved only after the commit succeeds, so temporary failures can retry the same changes.
 - Ask AI uses the current question and its displayed option letters. Brief replies, optional custom instructions and worked traces replace the fixed answer style choices.
 - Code practice and Quiz Sprint are under **Type**. The profile uses the Google name and photo by default and lets users customize both. The Sprint leaderboard is under **Profile** and uses an opt-in nickname. Merge [`firestore/leaderboard.rules`](firestore/leaderboard.rules) into the existing Firebase rules before enabling shared rankings on the website.
 - Test 2 practice keeps a separate run of 20 MCQs and 6 short answers focused on code reading and concepts. New projects can be uploaded from a whole folder.
