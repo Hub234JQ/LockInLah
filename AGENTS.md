@@ -68,6 +68,11 @@ Read this first. It explains what this project is, how the code is laid out, and
 6. Never commit API keys or personal data. AI keys are entered by users and stay in their browser.
 
 ## Recent changes (newest first)
+- Question code uses `codeHTML()`: Python colours plus a yellow highlight on the line(s) being asked about (the block after the last blank line, or the last code line). Keep that layout in new `c` blocks: setup and printed output first, a blank line, then the line the question asks about.
+- Desktop question pages fit one screen: short options sit in two columns (`.opts2`), spacing tightens on short screens, and `fitQuiz()` lets a long code box scroll instead of the page.
+- The Calc and AI buttons and the calculator window can be dragged (`dragMove()`); positions are saved per device. Double-click the calculator title to reset it.
+- Chat picker lists only labs that have chats (`chatLabs()`). General chat has its own starter prompts. The big-size chat no longer picks up the `.big` headline font.
+- Leaderboard and Live game link to the live site when Firebase sign-in is not available (e.g. the claude.ai artifact).
 - The **AI** button opens the tutor. Use the picker for the combined history, a single lab or a standalone chat created with **New chat**. Calc opens in a separate floating panel over the question.
 - The Windows companion has a double-click launcher at `tools/start-windows-now-playing.cmd`. It installs the required modules in an isolated local Python environment.
 - Forms share theme-aware styles for text fields, number inputs, text areas, file pickers and dropdowns. Question count fields use a responsive grid. The active lab card has one primary action when there is a saved quiz. The **Start** dialog combines optional counts by question type, **Start fresh**, **In lab order**, and access to Test 2 practice.

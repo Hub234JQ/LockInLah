@@ -231,11 +231,19 @@ details.old{margin:8px 0;border:1px solid var(--line);border-radius:10px}details
 .top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
 .tag{display:inline-block;font-size:13px;background:var(--zone);color:var(--mut);border-radius:6px;padding:2px 8px;margin-right:6px}
 .q{font-size:19px;font-weight:600;margin:12px 0}
-@media (max-width:600px){.card pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;padding:12px}}
+@media (max-width:600px){.card pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;padding:12px}.card pre.qc .ln{width:auto;min-width:0}}
 pre{background:var(--code);color:var(--codei);border-radius:10px;padding:14px 16px;margin:0 0 14px;font:14px/1.5 "JetBrains Mono",ui-monospace,monospace;overflow-x:auto;white-space:pre}
 .opt{display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;border:1.5px solid var(--line);background:var(--bg);border-radius:10px;padding:12px 14px;margin-bottom:8px;min-height:48px}
 .opt .L{flex:none;width:26px;height:26px;border-radius:6px;display:grid;place-items:center;background:var(--zone);font-weight:600;font-size:14px}
 .opt.sel{border-color:var(--co);background:var(--zone)}
+pre.qc .ln{display:block;min-height:1.3em}pre.qc{width:100%;box-sizing:border-box}pre.qc .ln{width:max-content;min-width:100%;box-sizing:border-box}pre.qc .hl{background:rgba(255,204,64,.2);box-shadow:inset 3px 0 0 #ffcc40;border-radius:4px;padding:1px 8px;margin:2px 0;font-weight:600}
+pre.qc .tk{color:#c9a0ff}pre.qc .ts{color:#a8e07a}pre.qc .tn{color:#ffad7a}pre.qc .tc{color:#8b98b8}
+/* desktop: keep a whole question on one screen */
+@media (min-width:700px){.opts2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}.opts2 .opt{margin:0}}
+@media (min-width:900px){.card{padding:14px 16px}.q{font-size:18px;margin:6px 0 10px}.card pre{font-size:13px;line-height:1.38;padding:10px 14px;margin-bottom:10px}
+  .opt{padding:8px 12px;min-height:40px;margin-bottom:6px;align-items:center}.opt .L{width:24px;height:24px}.opts2{gap:6px}}
+@media (min-width:900px) and (max-height:900px){.cells{max-height:46px;overflow-y:auto;scrollbar-width:thin}.q{font-size:17px;margin:4px 0 8px}
+  .card pre{font-size:12.5px;line-height:1.3;padding:8px 12px;margin-bottom:8px;overflow:auto}.opt{padding:6px 10px;min-height:36px;margin-bottom:5px}.opts2{gap:5px;margin-bottom:6px}.card{padding:12px 14px}}
 .opt.ok{border-color:var(--ok);background:var(--okz)}.opt.no{border-color:var(--no);background:var(--noz)}
 .opt code,.exp code,.ans code{font-family:"JetBrains Mono",monospace;font-size:14px}
 .exp{border-radius:10px;padding:12px 14px;margin-top:10px;white-space:pre-line}
@@ -2626,7 +2634,7 @@ function status(){
 function review(){
   VIEW='review';
   const q=BY[RV],r=P[q.id],lids=q.g?aiIds():idsOf(q.l),li=lids.indexOf(q.id),lx=count(lids);
-  let h=`<div class="top" style="justify-content:flex-start;gap:10px;flex-wrap:nowrap"><button class="backbtn" data-a="home" title="Back to tracker" aria-label="Back to tracker"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><span class="mut">${q.l} · ${esc(LN[q.l])} · <span class="c" title="right" aria-label="${lx.c} right"><b>${lx.c}</b></span> · <span class="w" title="wrong" aria-label="${lx.w} wrong"><b>${lx.w}</b></span></span><span style="display:flex;gap:8px;margin-left:auto;flex:none"><button class="backbtn" data-rev="${lids[li-1]||''}" title="Previous question" aria-label="Previous question" ${li?'':'disabled'}><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button class="backbtn" data-rev="${lids[li+1]||''}" title="Next question" aria-label="Next question" ${li<lids.length-1?'':'disabled'}><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button></span></div><div class="gap"></div><div class="cells big" style="margin:0 0 14px">${lids.map((id,j)=>`<button class="sq ${P[id]?P[id].r:''}" data-rev="${id}" style="${id===q.id?'outline:2px solid var(--co);outline-offset:2px':''}">${j+1}</button>`).join('')}</div><section class="card"><span class="tag">${r?(r.r==='c'?'You got it right':'You got it wrong'):'Not tried yet'}</span>${q.g?'<span class="tag">AI-generated</span>':''}<div class="q">${fmt(q.q)}</div>${q.c?`<pre>${esc(q.c)}</pre>`:''}${questionImage(q)}`;
+  let h=`<div class="top" style="justify-content:flex-start;gap:10px;flex-wrap:nowrap"><button class="backbtn" data-a="home" title="Back to tracker" aria-label="Back to tracker"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><span class="mut">${q.l} · ${esc(LN[q.l])} · <span class="c" title="right" aria-label="${lx.c} right"><b>${lx.c}</b></span> · <span class="w" title="wrong" aria-label="${lx.w} wrong"><b>${lx.w}</b></span></span><span style="display:flex;gap:8px;margin-left:auto;flex:none"><button class="backbtn" data-rev="${lids[li-1]||''}" title="Previous question" aria-label="Previous question" ${li?'':'disabled'}><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button class="backbtn" data-rev="${lids[li+1]||''}" title="Next question" aria-label="Next question" ${li<lids.length-1?'':'disabled'}><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button></span></div><div class="gap"></div><div class="cells big" style="margin:0 0 14px">${lids.map((id,j)=>`<button class="sq ${P[id]?P[id].r:''}" data-rev="${id}" style="${id===q.id?'outline:2px solid var(--co);outline-offset:2px':''}">${j+1}</button>`).join('')}</div><section class="card"><span class="tag">${r?(r.r==='c'?'You got it right':'You got it wrong'):'Not tried yet'}</span>${q.g?'<span class="tag">AI-generated</span>':''}<div class="q">${fmt(q.q)}</div>${q.c?`<pre class="qc">${codeHTML(q.c)}</pre>`:''}${questionImage(q)}`;
   if(q.t==='m'){
     const mu=MULTI(q),ok=i=>mu?q.a.includes(i):i===q.a,mine=i=>!!r&&(Array.isArray(r.ans)?r.ans.includes(i):r.ans===i);
     if(mu)h+=`<p class="mut" style="margin:-4px 0 10px"><b>Select all that apply</b> (${q.a.length} answers)</p>`;
@@ -3028,6 +3036,32 @@ function start(ids,mode){
   save();quiz();
 }
 
+/* question code: colour the Python and mark the line(s) the question is about (the block after the last blank line, or the last code line) */
+const HLRE=/(#.*$)|("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')|\b(\d+(?:\.\d+)?)\b|\b(and|or|not|in|is|for|if|else|elif|def|return|lambda|import|from|as|True|False|None|while|with|print)\b/g;
+function hlLine(line){
+  let out='',at=0;
+  line.replace(HLRE,(m,cm,st,nu,kw,i)=>{out+=esc(line.slice(at,i))+'<span class="'+(cm?'tc':st?'ts':nu?'tn':'tk')+'">'+esc(m)+'</span>';at=i+m.length;return m});
+  return out+esc(line.slice(at));
+}
+function codeHTML(c){
+  const lines=String(c).replace(/\s+$/,'').split('\n');
+  const isCode=l=>l.trim()&&!l.trim().startsWith('#');
+  let blank=-1;lines.forEach((l,i)=>{if(!l.trim())blank=i});
+  let focus=new Set();
+  if(blank>=0)lines.forEach((l,i)=>{if(i>blank&&isCode(l))focus.add(i)});
+  if(!focus.size){for(let i=lines.length-1;i>=0;i--)if(isCode(lines[i])){focus.add(i);break}}
+  if(lines.filter(isCode).length<=1&&focus.size)focus=new Set([...focus]);
+  return lines.map((l,i)=>'<span class="ln'+(focus.has(i)?' hl':'')+'">'+(l?hlLine(l):'​')+'</span>').join('');
+}
+/* desktop: if a question with long code does not fit the screen, let the code box scroll instead of the page */
+function fitQuiz(){
+  const pre=document.querySelector('.card pre');if(!pre)return;pre.style.maxHeight='';
+  if(innerWidth<900||VIEW!=='quiz')return;
+  const last=[...document.querySelectorAll('.card .opt, .card [data-a=check]')].pop();if(!last)return;
+  const over=last.getBoundingClientRect().bottom+scrollY+12-innerHeight;
+  if(over>0)pre.style.maxHeight=Math.max(140,pre.offsetHeight-over)+'px';
+}
+addEventListener('resize',()=>{clearTimeout(fitQuiz.t);fitQuiz.t=setTimeout(fitQuiz,120)});
 function quiz(){
   VIEW='quiz';
   if(S.i>=S.ids.length){S.done=true;save();return result()}
@@ -3044,7 +3078,7 @@ function quiz(){
   ${(()=>{const lids=q.g?aiIds():idsOf(q.l),lx=count(lids);return `<div class="zone" style="padding:12px 14px"><div class="row" style="justify-content:space-between"><span style="display:flex;align-items:center;gap:10px;min-width:0"><button class="backbtn" data-a="home" title="Back to tracker" aria-label="Back to tracker"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><span><b style="color:var(--co)">${q.g?'AI':q.l}</b> ${esc(q.g?'AI questions':LN[q.l])}</span></span><span style="display:flex;align-items:center;gap:8px;margin-left:auto"><span class="mut">Lab overall: <span class="c" title="right" aria-label="${lx.c} right"><b>${lx.c}</b></span> · <span class="w" title="wrong" aria-label="${lx.w} wrong"><b>${lx.w}</b></span></span><button class="backbtn" data-a="qprev" title="Previous question" aria-label="Previous question" ${S.i>0?'':'disabled'}><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button class="backbtn" data-a="qnext" title="Next question" aria-label="Next question" ${S.i<S.ids.length-1?'':'disabled'}><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button></span></div><div class="cells" style="margin-top:8px">${S.ids.map((id,i)=>`<i class="${S.res[id]||''} ${i===S.i?'now':''}" data-qi="${i}" title="Question ${i+1}: ${BY[id].l}" style="cursor:pointer"></i>`).join('')}</div></div>`})()}</div>`;
   h+=`<div class="gap"></div><section class="card">${S.mode?'<span class="tag">'+MODE_NAMES[S.mode]+'</span> ':''}<span class="tag">Question ${S.i+1} of ${S.ids.length}</span>${S.mode==='code'?'':` <span class="tag" style="${q.t==='m'&&MULTI(q)?'background:var(--co);color:var(--coi)':''}">${q.t!=='m'?'Short answer':MULTI(q)?'Multiple answers':'Single answer'}</span>`}
   ${!r&&S.deadlines?.[q.id]?` <span class="tag" id="quiz-clock" role="timer">${Math.max(0,Math.ceil((S.deadlines[q.id]-Date.now())/1000))} s</span>`:''}${S.timedOut?.[q.id]?'<p class="mut">Time’s up.</p>':''}
-  <div class="q">${fmt(q.q)}</div>${q.t==='m'&&MULTI(q)?`<p class="mut" style="margin:-4px 0 10px"><b>Select all that apply</b> (${q.a.length} answers)</p>`:''}${q.c?`<pre>${esc(q.c)}</pre>`:''}${questionImage(q)}`;
+  <div class="q">${fmt(q.q)}</div>${q.t==='m'&&MULTI(q)?`<p class="mut" style="margin:-4px 0 10px"><b>Select all that apply</b> (${q.a.length} answers)</p>`:''}${q.c?`<pre class="qc">${codeHTML(q.c)}</pre>`:''}${questionImage(q)}`;
   if(S.mode==='code'){
     if(!r)h+=`<p id="code-rule" class="mut">Match the lab solution exactly. Blank lines at the start and end, and trailing spaces, are ignored.</p>
       <label for="ta">Your code</label><textarea id="ta" aria-describedby="code-rule" spellcheck="false" autocapitalize="off" autocomplete="off">${esc(S.draft||'')}</textarea>
@@ -3055,8 +3089,9 @@ function quiz(){
   }else if(q.t==='m'){
     const ord=S.ord[q.id];
     const mu=MULTI(q),picked=pp=>mu?Array.isArray(S.sel)&&S.sel.includes(pp):pp===S.sel,right=oi=>mu?q.a.includes(oi):oi===q.a;
+    const short=q.o.every(o=>String(o).length<=42&&!String(o).includes(String.fromCharCode(10)));h+=`<div class="opts${short?' opts2':''}">`;
     ord.forEach((oi,p)=>{let cl='';if(r){if(right(oi))cl='ok';else if(picked(p))cl='no'}else if(picked(p))cl='sel';
-      h+=`<div class="opt ${cl}" data-o="${p}" role="${mu?'checkbox':'button'}"${mu?` aria-checked="${picked(p)}"`:''} tabindex="${r?-1:0}" aria-disabled="${r?'true':'false'}" style="cursor:${r?'text':'pointer'}"><span class="L">${mu?(picked(p)?'☑':'☐'):'ABCD'[p]}</span><span>${mu?'<b>'+'ABCD'[p]+'.</b> ':''}${fmt(q.o[oi])}</span></div>`});
+      h+=`<div class="opt ${cl}" data-o="${p}" role="${mu?'checkbox':'button'}"${mu?` aria-checked="${picked(p)}"`:''} tabindex="${r?-1:0}" aria-disabled="${r?'true':'false'}" style="cursor:${r?'text':'pointer'}"><span class="L">${mu?(picked(p)?'☑':'☐'):'ABCD'[p]}</span><span>${mu?'<b>'+'ABCD'[p]+'.</b> ':''}${fmt(q.o[oi])}</span></div>`});h+='</div>';
     const none=mu?!(Array.isArray(S.sel)&&S.sel.length):S.sel===null;
     if(!r){h+=`<div class="row" style="margin-top:6px"><button class="btn" data-a="check" ${none?'disabled':''}>Check answer</button></div>`}
     else h+=`<div class="exp ${r}"><b>${r==='c'?'Right. ':'Not quite. The answer'+(mu?'s are ':' is ')+(mu?q.a.map(i=>'ABCD'[ord.indexOf(i)]).sort().join(', '):'ABCD'[ord.indexOf(q.a)])+'. '}</b>${fmt(q.e)}</div><div class="gap"></div><button class="btn full" data-a="next">${S.i+1<S.ids.length?'Next question →':'See results'}</button>`;
@@ -3067,7 +3102,7 @@ function quiz(){
       else h+=`<div class="exp ${r}"><b>Marked ${r==='c'?'right':'wrong'}.</b></div><div class="gap"></div><button class="btn full" data-a="next">${S.i+1<S.ids.length?'Next question →':'See results'}</button>`}
   }
   if(r||S.shown)h+=questionSource(q);
-  h+=`<div id="askslot"></div></section>`;app.innerHTML=h;fillAsk(q,!!r||!!S.shown);
+  h+=`<div id="askslot"></div></section>`;app.innerHTML=h;fillAsk(q,!!r||!!S.shown);fitQuiz();
 }
 
 function record(ok){
