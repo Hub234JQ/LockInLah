@@ -2846,7 +2846,7 @@ function profile(){
   }
 }
 
-function home(){if(takePendingJoin())return;RV=null;VIEW='home';profileDraft=null;
+function home(){if(takePendingJoin())return;if(spotOpen){spotOpen=false;openMusic();return}RV=null;VIEW='home';profileDraft=null;
   if(S?.mode){
     const regular=ls.get(KEY+':s',null);
     S=Array.isArray(regular?.ids)&&regular.ids.every(id=>BY[id])?regular:null;
@@ -3589,10 +3589,118 @@ async function pollLaptopMusic(){
 }
 document.addEventListener('visibilitychange',watchLaptopMusic);
 
-/* the Player follows the song playing on this laptop (via the Windows helper) whenever the queue here is not playing */
-const laptopMode=()=>!!laptopMusic.track&&!(musicTrack()&&musicPlaying());
+/* Spotify connect: shows and controls what is playing on the student's Spotify account (phone, laptop, any device).
+   Uses Spotify's sign-in with PKCE, so no secret is stored in this page. */
+const SPOTIFY_CLIENT_ID='';
+const SPOT_TOKEN='rq-spotify-token',SPOT_CLIENT='rq-spotify-client';
+var spotOpen=false;
+const spot={client:SPOTIFY_CLIENT_ID||ls.get(SPOT_CLIENT,''),tok:ls.get(SPOT_TOKEN,null),track:null,at:0,timer:null,busy:false,msg:'',nextFor:''};
+const spotEmbedded=(()=>{try{return window.top!==window}catch{return true}})();
+const spotRedirect=()=>location.origin+location.pathname;
+const b64u=buf=>btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+function spotSave(t){spot.tok=t;if(t)ls.set(SPOT_TOKEN,t);else ls.del(SPOT_TOKEN)}
+async function spotLogin(){
+  if(!/^[0-9a-f]{32}$/i.test(spot.client)){spot.msg='Add the Spotify client ID first.';drawMusic();return}
+  const verifier=b64u(crypto.getRandomValues(new Uint8Array(48)));
+  const challenge=b64u(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(verifier)));
+  const state=b64u(crypto.getRandomValues(new Uint8Array(12)));
+  sessionStorage.setItem('rq-spot-pkce',JSON.stringify({verifier,state}));
+  location.href='https://accounts.spotify.com/authorize?'+new URLSearchParams({client_id:spot.client,response_type:'code',redirect_uri:spotRedirect(),code_challenge_method:'S256',code_challenge:challenge,state,scope:'user-read-currently-playing user-read-playback-state user-modify-playback-state'});
+}
+async function spotTokenCall(body){
+  const r=await fetch('https://accounts.spotify.com/api/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({client_id:spot.client,...body})});
+  if(!r.ok)throw new Error('token '+r.status);
+  const j=await r.json();
+  spotSave({access:j.access_token,refresh:j.refresh_token||spot.tok?.refresh,exp:Date.now()+(j.expires_in-60)*1000});
+}
+(function spotReturn(){
+  let q;try{q=new URLSearchParams(location.search)}catch{return}
+  if(!q.has('state')||!(q.has('code')||q.has('error')))return;
+  const saved=JSON.parse(sessionStorage.getItem('rq-spot-pkce')||'null');sessionStorage.removeItem('rq-spot-pkce');
+  const u=new URL(location.href);['code','state','error'].forEach(k=>u.searchParams.delete(k));history.replaceState(history.state,'',u.pathname+u.search+u.hash);
+  if(!saved||saved.state!==q.get('state'))return;
+  spotOpen=true;
+  if(q.has('error')){spot.msg=q.get('error')==='access_denied'?'Spotify sign-in was cancelled.':'Spotify sign-in failed.';return}
+  spot.busy=true;
+  spotTokenCall({grant_type:'authorization_code',code:q.get('code'),redirect_uri:spotRedirect(),code_verifier:saved.verifier})
+    .then(()=>{spot.msg=''})
+    .catch(()=>{spot.msg='Could not finish Spotify sign-in. Check the redirect URI in your Spotify app matches '+spotRedirect()})
+    .finally(()=>{spot.busy=false;if(VIEW==='music')drawMusic();else if(VIEW!=='gate'&&spotOpen){spotOpen=false;openMusic()}});
+})();
+async function spotFetch(path,opts={}){
+  if(!spot.tok)return null;
+  if(Date.now()>spot.tok.exp){
+    try{await spotTokenCall({grant_type:'refresh_token',refresh_token:spot.tok.refresh})}
+    catch{spotSave(null);spot.track=null;spot.msg='Spotify signed you out. Connect again.';drawMusic();return null}
+  }
+  return fetch('https://api.spotify.com/v1'+path,{...opts,headers:{Authorization:'Bearer '+spot.tok.access,...(opts.headers||{})}});
+}
+function spotDisconnect(){clearTimeout(spot.timer);spot.timer=null;spotSave(null);spot.track=null;spot.msg='';drawMusic()}
+function spotSaveClient(){
+  const v=(document.getElementById('spotify-client')?.value||'').trim();
+  if(!/^[0-9a-f]{32}$/i.test(v)){spot.msg='A client ID is 32 letters and numbers, copied from your Spotify app.';drawMusic();return}
+  spot.client=v;ls.set(SPOT_CLIENT,v);spot.msg='';drawMusic();
+}
+function watchSpotify(){
+  if(!spot.tok||spot.timer||VIEW!=='music'||document.hidden)return;
+  spot.timer=setTimeout(async()=>{
+    let wait=3000;
+    try{
+      const r=await spotFetch('/me/player');
+      if(r&&r.status===204){spot.track=null;spot.msg=''}
+      else if(r&&r.ok){
+        const j=await r.json(),it=j.item;
+        if(it){
+          const id=it.id||it.uri;
+          spot.track={source:'spotify',title:it.name,artist:(it.artists||it.show&&[it.show]||[]).map(a=>a.name).join(', '),app:'Spotify',device:j.device?.name||'',playing:!!j.is_playing,position:(j.progress_ms||0)/1000,duration:(it.duration_ms||0)/1000,
+            canNext:!j.actions?.disallows?.skipping_next,canPrevious:!j.actions?.disallows?.skipping_prev,canToggle:true,next:spot.track?.id===id?spot.track.next:'',id};
+          spot.at=Date.now();spot.msg='';
+          if(spot.nextFor!==id){spot.nextFor=id;spotFetch('/me/player/queue').then(q=>q&&q.ok?q.json():null).then(q=>{const n=q?.queue?.[0];if(spot.track&&spot.track.id===id){spot.track.next=n?n.name+(n.artists?' · '+n.artists.map(a=>a.name).join(', '):''):'End of queue';updateMusicControls()}}).catch(()=>{})}
+        }else spot.track=null;
+      }else if(r&&r.status===401){spot.tok.exp=0}
+      else if(r&&r.status===403){spot.track=null;spot.msg='Spotify refused. Your account must be added under User Management in the Spotify app dashboard.';wait=15000}
+      else if(r&&r.status===429){wait=15000}
+    }catch{wait=8000}
+    spot.timer=null;
+    const st=document.getElementById('spotify-status');if(st)st.textContent=spotStatusText();
+    updateMusicControls();
+    if(VIEW==='music'&&!document.hidden)spot.timer=setTimeout(()=>{spot.timer=null;watchSpotify()},wait-0);
+  },0);
+}
+document.addEventListener('visibilitychange',watchSpotify);
+async function spotControl(action){
+  const t=spot.track;if(!t)return;
+  const call=action==='next'?['POST','/me/player/next']:action==='previous'?['POST','/me/player/previous']:t.playing?['PUT','/me/player/pause']:['PUT','/me/player/play'];
+  try{
+    const r=await spotFetch(call[1],{method:call[0]});
+    if(r&&r.status===403){spot.msg='Spotify only lets Premium accounts play, pause and skip from other apps. You can still see what is playing.';document.getElementById('spotify-status').textContent=spot.msg;return}
+    if(action==='toggle'){t.playing=!t.playing;t.position=spotPos(t);spot.at=Date.now();updateMusicControls()}
+  }catch{}
+  clearTimeout(spot.timer);spot.timer=null;setTimeout(watchSpotify,400);
+}
+const spotPos=t=>Math.min(t.duration,t.position+(t.playing?(Date.now()-spot.at)/1000:0));
+function spotStatusText(){
+  if(spot.msg)return spot.msg;
+  if(spot.busy)return 'Signing in to Spotify…';
+  const t=spot.track;
+  if(t)return (t.playing?'Playing':'Paused')+': '+t.title+(t.artist?' · '+t.artist:'')+(t.device?' on '+t.device:'');
+  return 'Connected. Play something in Spotify on any device and it shows up here.';
+}
+function spotifyCard(){
+  let body;
+  if(spotEmbedded)body=`<p class="mut">Open the <a href="https://hub234jq.github.io/Revision-Quiz/" target="_blank" rel="noopener noreferrer">Revision Quiz website</a> to connect Spotify. It cannot sign in from inside this preview.</p>`;
+  else if(!/^[0-9a-f]{32}$/i.test(spot.client))body=`<p class="mut">One-time setup by the site owner: create an app at <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener noreferrer">developer.spotify.com/dashboard</a>, tick Web API, and add this Redirect URI: <code>${esc(spotRedirect())}</code>. Then paste its Client ID here.</p>
+    <div class="row"><input id="spotify-client" type="text" placeholder="Spotify client ID" aria-label="Spotify client ID" autocomplete="off" maxlength="32" style="flex:1 1 200px"><button class="btn alt" data-music="spotify-client">Save</button></div>${spot.msg?`<p class="mut" role="status">${esc(spot.msg)}</p>`:''}`;
+  else if(!spot.tok)body=`<p class="mut" id="spotify-status" role="status">${esc(spot.msg||(spot.busy?'Signing in to Spotify…':'Sign in once, then whatever you play in Spotify on your phone or laptop shows up in the Player below.'))}</p><button class="btn" data-music="spotify-connect" ${spot.busy?'disabled':''}>Connect Spotify</button>`;
+  else body=`<p class="mut" id="spotify-status" role="status">${esc(spotStatusText())}</p><button class="chip" data-music="spotify-disconnect">Disconnect</button>`;
+  return `<section class="zone" style="margin-bottom:14px"><h3>Spotify (phone or laptop)</h3>${body}</section>`;
+}
+/* the Player follows the song playing in Spotify or on this laptop (Windows helper) whenever the queue here is not playing */
+const extTrack=()=>{const a=spot.track,b=laptopMusic.track;return a?.playing?a:b?.playing?b:a||b};
+const laptopMode=()=>!!extTrack()&&!(musicTrack()&&musicPlaying());
 function laptopPosition(){
-  const t=laptopMusic.track;if(!t||!t.duration)return [0,0];
+  const t=extTrack();if(!t||!t.duration)return [0,0];
+  if(t.source==='spotify')return [spotPos(t),t.duration];
   const moved=t.playing?(Date.now()-laptopMusic.at)/1000:0;
   return [Math.min(t.duration,(t.position||0)+moved),t.duration];
 }
@@ -3771,13 +3879,13 @@ function updateMusicControls(){
   const now=document.getElementById('music-current');
   if(!now)return;
   if(laptopMode()){
-    const t=laptopMusic.track;
+    const t=extTrack(),sp=t.source==='spotify';
     now.textContent=t.title+(t.artist?' · '+t.artist:'');
-    document.getElementById('music-next-title').textContent='Shown in '+(t.app||'your music app')+' (Windows does not share it)';
+    document.getElementById('music-next-title').textContent=sp?(t.next||'Checking…'):'Shown in '+(t.app||'your music app')+' (Windows does not share it)';
     const play=document.getElementById('music-play');play.textContent=t.playing?'Pause':'Play';play.disabled=t.canToggle===false;
     document.getElementById('music-prev').disabled=t.canPrevious===false;
     document.getElementById('music-next').disabled=t.canNext===false;
-    document.getElementById('music-status').textContent='Playing on this laptop'+(t.app?' in '+t.app:'')+'. These buttons control it.';
+    document.getElementById('music-status').textContent=sp?(t.playing?'Playing':'Paused')+' in Spotify'+(t.device?' on '+t.device:'')+'. These buttons control it (Spotify Premium).':'Playing on this laptop'+(t.app?' in '+t.app:'')+'. These buttons control it.';
     document.getElementById('music-watch').hidden=true;
     updateMusicTime();
     if(!laptopMusic.tick)laptopMusic.tick=setInterval(()=>{if(VIEW!=='music'||!laptopMode()){clearInterval(laptopMusic.tick);laptopMusic.tick=null;return}updateMusicTime()},1000);
@@ -3830,7 +3938,7 @@ function playMusic(){
 }
 
 function musicAction(action,id){
-  if(['toggle','next','previous'].includes(action)&&laptopMode()){laptopControl(action);return}
+  if(['toggle','next','previous'].includes(action)&&laptopMode()){if(extTrack().source==='spotify')spotControl(action);else laptopControl(action);return}
   if(action==='toggle'){
     if(!music.id)setMusicTrack(music.tracks[0],true);
     else if(musicPlaying()||youtube.session?.state===3){pauseMusic();updateMusicControls()}else playMusic();
@@ -3864,7 +3972,7 @@ async function openMusic(){
 
 function drawMusic(){
   if(VIEW!=='music')return;
-  app.innerHTML=`<div class="dashboard-head"><h2>Study music</h2></div>${laptopMusicCard()}
+  app.innerHTML=`<div class="dashboard-head"><h2>Study music</h2></div>${spotifyCard()}${laptopMusicCard()}
     <section class="zone music-player"><div class="row" style="justify-content:space-between"><h3>Player</h3><button class="chip" data-a="music-back">Back to study</button></div>
       <div class="music-info"><div><span class="mut">Current track</span><div id="music-current"></div></div><div><span class="mut">Up next</span><div id="music-next-title"></div></div></div>
       <div class="row" style="margin-top:12px"><button class="chip" data-music="previous" id="music-prev">Previous</button><button class="btn" data-music="toggle" id="music-play">Play</button><button class="chip" data-music="next" id="music-next">Next</button></div>
@@ -3872,7 +3980,7 @@ function drawMusic(){
       <p id="music-status" class="mut" role="status" style="margin:4px 0 0"></p><a id="music-watch" target="_blank" rel="noopener noreferrer" hidden>Open on YouTube</a></section>
     <section class="zone" style="margin-top:14px"><div class="row" style="justify-content:space-between"><h3>Queue</h3><button class="btn alt" data-music="import" ${music.busy?'disabled':''}>Add audio files</button></div>
       <input id="music-files" type="file" accept="audio/*,.mp3,.m4a,.wav,.flac,.ogg,.opus" multiple hidden>
-      <p class="mut">Add songs saved on this device, or just play music in Spotify, YouTube Music or any app and the Player above follows it (needs the Windows helper).</p>
+      <p class="mut">Add songs saved on this device, or play music in Spotify on any device (connect Spotify above) or in any app on this laptop (Windows helper) and the Player follows it.</p>
       ${music.tracks.length?`<ol class="music-queue">${music.tracks.map((track,i)=>`<li><button type="button" class="music-track" data-music="play" data-track="${esc(track.id)}">${i+1}. ${esc(track.name)}</button>
         <div class="row"><button class="chip" data-music="up" data-track="${esc(track.id)}" ${music.busy||i===0?'disabled':''} aria-label="Move ${esc(track.name)} up">↑</button><button class="chip" data-music="down" data-track="${esc(track.id)}" ${music.busy||i===music.tracks.length-1?'disabled':''} aria-label="Move ${esc(track.name)} down">↓</button><button class="chip" data-music="remove" data-track="${esc(track.id)}" ${music.busy?'disabled':''} aria-label="Remove ${esc(track.name)}">Remove</button></div></li>`).join('')}</ol>`:`<p class="mut">${music.busy?'Loading playlist…':'Your queue is empty.'}</p>`}</section>`;
   updateMusicControls();
@@ -4317,7 +4425,7 @@ function toWhere(){if(typeof GATE!=='undefined'&&GATE&&!SY.user)return;closeModa
   if(inQuiz()){if(S.i<0||S.i>=S.ids.length)S.i=0;quiz()}else home();window.scrollTo(0,0)}
 function updateAppView(){
   updateNavigation();
-  watchLaptopMusic();
+  watchLaptopMusic();watchSpotify();
   updateQuizClock();
   if(!document.getElementById('askslot'))closeCalculator();
   if(VIEW!=='live'&&liveGame)closeLiveGame();
@@ -4368,6 +4476,9 @@ app.addEventListener('click',e=>{
     else if(action==='youtube')addYouTube();
     else if(action==='connect-laptop')connectLaptopMusic();
     else if(action==='disconnect-laptop')disconnectLaptopMusic();
+    else if(action==='spotify-connect')spotLogin();
+    else if(action==='spotify-disconnect')spotDisconnect();
+    else if(action==='spotify-client')spotSaveClient();
     else if(['up','down','remove'].includes(action))editMusic(action,id);
     else musicAction(action,id);
     return;
