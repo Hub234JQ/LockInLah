@@ -48,19 +48,40 @@ button:focus-visible,textarea:focus-visible,input:focus-visible{outline:3px soli
 .opt,.opt *,.q,pre,.exp,.ans,.msg{user-select:text;-webkit-user-select:text}
 .askbox{margin-top:18px;border-top:1px solid var(--line);padding-top:14px}
 .chatfab{position:fixed;right:18px;bottom:18px;z-index:40;border-radius:999px;padding:12px 18px;box-shadow:0 6px 20px rgba(0,0,0,.35);animation:fade .2s}
-.chatpanel{position:fixed;right:18px;bottom:18px;z-index:41;width:min(520px,calc(100vw - 24px));max-height:min(78vh,680px);display:flex;flex-direction:column;background:var(--bg);border:1px solid var(--line);border-radius:14px;box-shadow:0 10px 40px rgba(0,0,0,.45);animation:chin .22s cubic-bezier(.2,.8,.2,1)}
-.chatpanel .chd{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line)}
-.chatpanel[hidden],.chatfab[hidden],.chatback[hidden]{display:none!important}.chatback{display:none}
-@keyframes chin{from{transform:translateY(16px);opacity:0}}@keyframes chup{from{transform:translateY(100%)}}@keyframes fade{from{opacity:0}}
-.chatpanel #askin{min-height:110px;resize:vertical}#askin{min-height:64px}
-.chatpanel .chb{overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:0 14px 14px}.chatpanel .askbox>.row>b{display:none}.chatpanel .askbox{margin-top:10px;border-top:0;padding-top:0}
-@media (max-width:600px){.chatpanel{left:0;right:0;bottom:0;width:auto;border-radius:18px 18px 0 0;max-height:calc(var(--vvh,100dvh) - 48px);padding-bottom:env(safe-area-inset-bottom);animation:chup .28s cubic-bezier(.2,.8,.2,1)}
-.chatpanel .chd{position:relative;padding:20px 14px 10px;touch-action:none}.chatpanel .chd::before{content:'';position:absolute;top:7px;left:50%;width:40px;height:4px;margin-left:-20px;border-radius:4px;background:var(--line)}
-.chatback{display:block;position:fixed;inset:0;z-index:40;background:rgba(5,8,20,.45);animation:fade .2s}body.chatopen{overflow:hidden}
+/* chat: small floating window you can drag anywhere, WhatsApp-style bubbles, so the quiz stays visible */
+.chatpanel{position:fixed;right:18px;bottom:18px;z-index:41;width:min(380px,calc(100vw - 16px));height:min(480px,calc(100dvh - 24px));display:flex;flex-direction:column;background:var(--bg);border:1px solid var(--line);border-radius:16px;box-shadow:0 12px 40px rgba(0,0,0,.45);overflow:hidden;animation:chin .2s cubic-bezier(.2,.8,.2,1)}
+.chatpanel.big{width:min(560px,calc(100vw - 16px));height:min(760px,calc(100dvh - 24px))}
+.chatpanel.drag{transition:none;user-select:none;opacity:.96}
+.chatpanel .chd{display:flex;align-items:center;gap:2px;padding:6px 6px 6px 14px;background:var(--co);color:var(--coi);cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;flex:none}
+.chatpanel.drag .chd{cursor:grabbing}
+.chatpanel .cht{flex:1;min-width:0;line-height:1.25}.chatpanel .cht b{font-size:15px}
+.chatpanel #chwhere{font-size:12px;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chatpanel .chd button{flex:none;width:38px;height:38px;border:0;border-radius:50%;background:transparent;color:inherit;font-size:17px;display:grid;place-items:center}
+.chatpanel .chd button:hover{background:rgba(255,255,255,.16)}
+.chatpanel .chmod{flex:none;display:flex;align-items:center;gap:6px;padding:5px 12px;font-size:12px;color:var(--mut);border-bottom:1px solid var(--line)}
+.chatpanel .chmod select{font:inherit;padding:2px 4px;border-radius:6px;background:var(--bg);color:var(--ink);border:1px solid var(--line);max-width:100%;min-width:0}
+.chatpanel .chb{flex:1;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:10px;display:flex;flex-direction:column;gap:8px;background:var(--zone)}
+.chatpanel .chb .msg{margin:0;max-width:88%;padding:8px 12px;border-radius:14px;font-size:14px;line-height:1.45;box-shadow:0 1px 1px rgba(0,0,0,.12)}
+.chatpanel .chb .msg.user{align-self:flex-end;background:var(--co);color:var(--coi);border-bottom-right-radius:4px}
+.chatpanel .chb .msg.assistant{align-self:flex-start;background:var(--bg);border:1px solid var(--line);border-bottom-left-radius:4px}
+.chatpanel .chb .msg p{margin:0 0 6px}.chatpanel .chb .msg p:last-child{margin-bottom:0}.chatpanel .chb .msg ul{margin:0 0 6px;padding-left:18px}
+.chatpanel .chb .msg .mh{margin:8px 0 2px;font-size:14px}.chatpanel .chb .msg code{font-size:13px}.chatpanel .chb .msg pre{font-size:12px;padding:10px;margin:4px 0 6px}
+.chatpanel .chb .mfoot{font-size:11px;color:var(--mut);margin:4px 0 0}
+.chatpanel .chempty{margin:auto;text-align:center;color:var(--mut);font-size:13px;padding:10px}
+.chatpanel .chempty button{margin:4px 3px 0;font-size:13px;min-height:34px;padding:4px 12px}
+.chatpanel .chmore{align-self:center;font-size:12px;min-height:30px;padding:3px 12px}
+.chatpanel .chf{flex:none;display:flex;gap:8px;align-items:flex-end;padding:8px;border-top:1px solid var(--line);background:var(--bg)}
+.chatpanel .chf #askin{flex:1;min-height:42px;max-height:120px;border-radius:21px;padding:10px 14px;font:15px/1.35 Inter,system-ui,sans-serif;resize:none;overflow-y:auto}
+.chatpanel .chsend{flex:none;width:42px;height:42px;border:0;border-radius:50%;background:var(--co);color:var(--coi);font-size:18px;display:grid;place-items:center}
+.chatpanel .chsend:disabled{opacity:.45}
+.chatpanel[hidden],.chatfab[hidden]{display:none!important}
+@keyframes chin{from{transform:translateY(12px) scale(.98);opacity:0}}@keyframes fade{from{opacity:0}}
+@media (max-width:600px){.chatpanel{width:min(360px,calc(100vw - 16px));height:min(46dvh,440px);right:8px;bottom:calc(8px + env(safe-area-inset-bottom))}
+.chatpanel.big{width:calc(100vw - 16px);height:calc(100dvh - 90px)}
 .chatfab{right:14px;bottom:calc(14px + env(safe-area-inset-bottom));padding:14px 20px}.wrap{padding-bottom:100px}
-textarea,input[type=text],input[type=password],#askin{font-size:16px}.chatpanel select{max-width:100%}
+textarea,input[type=text],input[type=password],.chatpanel .chf #askin{font-size:16px}
 .strip{padding:10px 16px;gap:2px 10px}.strip h1{font-size:18px}.strip .sub{font-size:13px}.btn{padding:12px 14px}}
-@media (prefers-reduced-motion:reduce){.chatpanel,.chatback,.chatfab{animation:none}}
+@media (prefers-reduced-motion:reduce){.chatpanel,.chatfab{animation:none}}
 details.old{margin:8px 0;border:1px solid var(--line);border-radius:10px}details.old>summary{cursor:pointer;padding:10px 14px;color:var(--mut);list-style:none}details.old>summary::before{content:'▸ ';}details.old[open]>summary::before{content:'▾ '}details.old[open]>summary{border-bottom:1px solid var(--line)}details.old .msg{margin:8px 10px}
 .olds{margin:12px 0 0;font-size:13px;color:var(--mut)}
 .msg{padding:12px 14px;border-radius:10px;margin:8px 0}
@@ -608,25 +629,44 @@ function chatUI(){
   let fab=document.getElementById('chatfab'),pan=document.getElementById('chatpanel');
   const show=!!(SAMPLE&&ASKQ&&document.getElementById('askslot'));
   if(!fab){fab=document.createElement('button');fab.id='chatfab';fab.className='btn chatfab';fab.textContent='💬 Ask '+AINAME;fab.addEventListener('click',()=>{CHATOPEN=true;try{history.pushState({rqchat:1},'')}catch(e){}fillAsk(ASKQ.q,ASKQ.reveal);const t=document.getElementById('askin');if(t&&!PHONE())t.focus()});document.body.appendChild(fab)}
-  if(!pan){pan=document.createElement('div');pan.id='chatpanel';pan.className='chatpanel';pan.setAttribute('role','dialog');pan.setAttribute('aria-label','Ask about this question');
-    pan.innerHTML='<div class="chd"><div><b>Ask '+esc(AINAME)+'</b><div class="mut" id="chwhere" style="font-size:13px"></div></div><button class="chip" id="chclose" aria-label="Close chat">✕</button></div><div class="chb" id="chatbody"></div>';
-    pan.querySelector('#chclose').addEventListener('click',()=>chatClose());document.body.appendChild(pan);
-    /* swipe the top bar down to close (phone) */
-    const hd=pan.querySelector('.chd');let y0=null,dy=0;
-    hd.addEventListener('touchstart',e=>{if(e.target.closest('button'))return;y0=e.touches[0].clientY;dy=0;pan.style.transition='none'},{passive:true});
-    hd.addEventListener('touchmove',e=>{if(y0==null)return;dy=Math.max(0,e.touches[0].clientY-y0);pan.style.transform='translateY('+dy+'px)'},{passive:true});
-    hd.addEventListener('touchend',()=>{if(y0==null)return;y0=null;pan.style.transition='transform .2s ease-out';if(dy>80){pan.style.transform='translateY(100%)';setTimeout(()=>{pan.style.transform='';pan.style.transition='';chatClose()},190)}else{pan.style.transform='';setTimeout(()=>{pan.style.transition=''},200)}})}
-  let bk=document.getElementById('chatback');if(!bk){bk=document.createElement('div');bk.id='chatback';bk.className='chatback';bk.addEventListener('click',()=>chatClose());document.body.appendChild(bk)}
+  if(!pan){pan=document.createElement('div');pan.id='chatpanel';pan.className='chatpanel'+(ls.get(CPOS,{}).big?' big':'');pan.setAttribute('role','dialog');pan.setAttribute('aria-label','Ask about this question');
+    pan.innerHTML='<div class="chd" title="Drag to move"><div class="cht"><b>Ask '+esc(AINAME)+'</b><div id="chwhere"></div></div><button id="chsize" aria-label="Bigger or smaller" title="Bigger / smaller">⤢</button><button id="chclr" aria-label="Clear chat" title="Clear chat for this question">🗑</button><button id="chclose" aria-label="Close chat" title="Close">✕</button></div>'
+      +'<div class="chmod" id="chmod"></div><div class="chb" id="chatbody"></div>'
+      +'<div class="chf"><textarea id="askin" rows="1" placeholder="Ask about this question…" aria-label="Your question"></textarea><button class="chsend" id="chsend" aria-label="Send">➤</button></div>';
+    document.body.appendChild(pan);
+    pan.querySelector('#chclose').addEventListener('click',()=>chatClose());
+    pan.querySelector('#chsend').addEventListener('click',()=>{ask();const t=document.getElementById('askin');if(t&&!PHONE())t.focus()});
+    pan.querySelector('#chclr').addEventListener('click',()=>{if(!CHAT.m.length||ASKING)return;if(confirm('Clear the chat for this question?')){CHAT.m=[];chatSave();drawChat();chatUI()}});
+    pan.querySelector('#chsize').addEventListener('click',()=>{pan.classList.toggle('big');const p=ls.get(CPOS,{});p.big=pan.classList.contains('big');ls.set(CPOS,p);chatPlace()});
+    /* drag the green bar to move the chat anywhere */
+    const hd=pan.querySelector('.chd');let d=null;
+    hd.addEventListener('pointerdown',e=>{if(e.target.closest('button')||e.button>0)return;const r=pan.getBoundingClientRect();d={dx:e.clientX-r.left,dy:e.clientY-r.top,moved:false};pan.classList.add('drag');try{hd.setPointerCapture(e.pointerId)}catch(x){}});
+    hd.addEventListener('pointermove',e=>{if(!d)return;d.moved=true;chatMove(e.clientX-d.dx,e.clientY-d.dy)});
+    const up=()=>{if(!d)return;pan.classList.remove('drag');if(d.moved){const r=pan.getBoundingClientRect(),p=ls.get(CPOS,{});p.x=(r.left+r.width/2)/innerWidth;p.y=(r.top+r.height/2)/innerHeight;ls.set(CPOS,p)}d=null};
+    hd.addEventListener('pointerup',up);hd.addEventListener('pointercancel',up);
+    hd.addEventListener('dblclick',e=>{if(e.target.closest('button'))return;const p=ls.get(CPOS,{});delete p.x;delete p.y;ls.set(CPOS,p);chatPlace()});
+    addEventListener('resize',()=>{if(!pan.hidden)chatPlace()});
+  }
   {const n=ASKQ?chatLoad(ASKQ.q.id).filter(x=>x.role==='user').length:0;fab.textContent='💬 Ask '+AINAME+(n?' ('+n+')':'');}
-  fab.hidden=!show||CHATOPEN;pan.hidden=!show||!CHATOPEN;bk.hidden=pan.hidden;document.body.classList.toggle('chatopen',!pan.hidden);if(pan.hidden)document.getElementById('chatbody').innerHTML='';else chatVV();
+  const was=pan.hidden;fab.hidden=!show||CHATOPEN;pan.hidden=!show||!CHATOPEN;
+  if(pan.hidden)document.getElementById('chatbody').innerHTML='';else if(was!==false)chatPlace();
   if(show)document.getElementById('chwhere').textContent=chatWhere(ASKQ.q);
 }
 const PHONE=()=>matchMedia('(max-width:600px)').matches;
+const CPOS='amlq-chatpos';
+/* put the window where the student left it (saved as the centre point, so it survives rotating the phone) */
+function chatMove(x,y){const pan=document.getElementById('chatpanel');if(!pan)return;const vv=window.visualViewport,top0=vv?vv.offsetTop:0,H=vv?vv.height:innerHeight,w=pan.offsetWidth,h=pan.offsetHeight;
+  x=Math.max(4,Math.min(innerWidth-w-4,x));y=Math.max(top0+4,Math.min(top0+H-Math.min(h,H-8)-4,y));
+  pan.style.left=x+'px';pan.style.top=y+'px';pan.style.right='auto';pan.style.bottom='auto'}
+function chatPlace(){const pan=document.getElementById('chatpanel');if(!pan||pan.hidden)return;const p=ls.get(CPOS,{});
+  pan.style.left=pan.style.top=pan.style.right=pan.style.bottom='';pan.style.maxHeight='';
+  const vv=window.visualViewport,kb=vv?Math.max(0,Math.round(innerHeight-vv.height-vv.offsetTop)):0;
+  if(kb>40){/* phone keyboard open: keep the chat (and the typing box) just above it */pan.style.maxHeight=(vv.height-12)+'px';chatMove(p.x!=null?p.x*innerWidth-pan.offsetWidth/2:innerWidth,vv.offsetTop+vv.height);return}
+  if(p.x!=null)chatMove(p.x*innerWidth-pan.offsetWidth/2,p.y*innerHeight-pan.offsetHeight/2)}
 function chatClose(pop){if(!CHATOPEN)return;CHATOPEN=false;if(!pop&&history.state&&history.state.rqchat){try{history.back()}catch(e){}}if(ASKQ)fillAsk(ASKQ.q,ASKQ.reveal);else chatUI()}
 window.addEventListener('popstate',()=>{if(CHATOPEN)chatClose(true)});
-/* keep the chat above the phone keyboard */
-function chatVV(){const pan=document.getElementById('chatpanel'),vv=window.visualViewport;if(!pan||!vv)return;const kb=Math.max(0,Math.round(window.innerHeight-vv.height-vv.offsetTop));pan.style.setProperty('--vvh',vv.height+'px');pan.style.bottom=kb?(PHONE()?kb:18+kb)+'px':''}
-if(window.visualViewport){visualViewport.addEventListener('resize',chatVV);visualViewport.addEventListener('scroll',chatVV)}
+function chatVV(){chatPlace();const b=document.getElementById('chatbody');if(b&&document.activeElement&&document.activeElement.id==='askin')b.scrollTop=b.scrollHeight}
+if(window.visualViewport){visualViewport.addEventListener('resize',chatVV)}
 /* chat history is saved per question, so it is still there when you come back */
 const CHKEY=()=>KEY+':chat';
 function chatLoad(id){const all=ls.get(CHKEY(),{}),m=all[id];return Array.isArray(m)?m.filter(x=>x&&typeof x.content==='string'&&(x.role==='user'||x.role==='assistant')):[]}
@@ -636,12 +676,11 @@ function chatSave(){if(!CHAT.id)return;const all=ls.get(CHKEY(),{});
   const ids=Object.keys(all);ids.slice(0,Math.max(0,ids.length-60)).forEach(k=>delete all[k]);ls.set(CHKEY(),all)}
 function fillAsk(q,reveal){
   ASKQ={q,reveal};const slot=document.getElementById('askslot');if(!slot||!SAMPLE){chatUI();return}
-  if(CHAT.id!==q.id)CHAT={id:q.id,m:chatLoad(q.id)};
+  if(CHAT.id!==q.id){CHAT={id:q.id,m:chatLoad(q.id)};CHALL=false}
   chatUI();
   slot.innerHTML='';if(!CHATOPEN)return;
-  const el=document.getElementById('chatbody');
-  el.innerHTML=`<div class="askbox"><div class="row" style="justify-content:space-between"><b>Ask ${AINAME} about this question</b>${SAMPLE.gemini?modelSel():''}</div><textarea id="askin" rows="1" style="margin:8px 0" placeholder="Ask anything, e.g. Why is this the answer?
-Enter to send · Shift+Enter for a new line"></textarea><div id="askmsgs"></div></div>`;
+  const mo=document.getElementById('chmod');if(mo){const cur=ls.get(GPKEY,'');mo.hidden=!SAMPLE.gemini;mo.innerHTML=SAMPLE.gemini?`Model <select data-gm aria-label="AI model">${['',...GMODELS].map(m=>`<option value="${m}"${cur===m?' selected':''}>${MOPT[m]||m}</option>`).join('')}</select>`:''}
+  document.getElementById('chatbody').innerHTML='<div id="askmsgs" style="display:contents"></div>';
   drawChat();
 }
 const mdI=s=>s.replace(/`([^`]+)`/g,'<code>$1</code>').replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>');
@@ -654,24 +693,28 @@ function mdT(p){const lines=esc(p).split('\n');let out='',ul=false;
     if(l.trim())out+='<p>'+mdI(l)+'</p>'}
   if(ul)out+='</ul>';return out}
 const md=t=>String(t).split(/```[a-zA-Z]*\n?/).map((p,i)=>i%2?'<pre>'+esc(p.replace(/\n$/,''))+'</pre>':mdT(p)).join('');
+let CHALL=false;
 function drawChat(){const box=document.getElementById('askmsgs');if(!box)return;box.innerHTML='';
-  const pairs=[];for(let i=0;i<CHAT.m.length;i+=2)pairs.push(CHAT.m.slice(i,i+2));
-  const mk=m=>{const d=document.createElement('div');d.className='msg '+m.role;if(m.role==='assistant')d.innerHTML=(m.wait&&WAIT===m.wait?'<p>Thinking…</p>'+waitHTML():md(m.content))+(m.foot?'<p class="mut" style="font-size:12px;margin:6px 0 0">'+esc(m.foot)+'</p>':'');else d.textContent=m.content;return d};
-  const last=pairs.pop();if(last)last.forEach(m=>box.appendChild(mk(m)));
-  if(pairs.length){const t=document.createElement('p');t.className='olds';t.textContent='Earlier questions ('+pairs.length+') · tap to open';box.appendChild(t);
-    pairs.reverse().forEach(pr=>{const d=document.createElement('details');d.className='old';const sm=document.createElement('summary');sm.textContent=pr[0].content.length>90?pr[0].content.slice(0,90)+'…':pr[0].content;d.appendChild(sm);if(pr[1])d.appendChild(mk(pr[1]));box.appendChild(d)})}
-  if(CHAT.m.length&&!ASKING){const c=document.createElement('p');c.className='olds';c.innerHTML='Chat for this question is saved on this device. ';const k=document.createElement('button');k.className='chip';k.style.cssText='font-size:12px;padding:2px 10px';k.textContent='Clear chat';k.addEventListener('click',e=>{e.stopPropagation();CHAT.m=[];chatSave();drawChat()});c.appendChild(k);box.appendChild(c)}
+  const mk=m=>{const d=document.createElement('div');d.className='msg '+m.role;if(m.role==='assistant')d.innerHTML=(m.wait&&WAIT===m.wait?'<p>Thinking…</p>'+waitHTML():md(m.content))+(m.foot?'<p class="mfoot">'+esc(m.foot)+'</p>':'');else d.textContent=m.content;return d};
+  if(!CHAT.m.length){const e=document.createElement('div');e.className='chempty';e.innerHTML='Ask anything about this question, in your own words.<br>';
+    ['Why is this the answer?','Explain in simple words','Give me a hint'].forEach(t=>{const b=document.createElement('button');b.className='chip';b.textContent=t;b.addEventListener('click',()=>{const a=document.getElementById('askin');if(a){a.value=t;ask()}});e.appendChild(b)});box.appendChild(e);return}
+  /* older messages stay hidden until asked for, newest at the bottom like a chat app */
+  const keep=6,hid=CHALL?0:Math.max(0,CHAT.m.length-keep);
+  if(hid){const b=document.createElement('button');b.className='chip chmore';b.textContent='Show '+Math.ceil(hid/2)+' earlier question'+(hid>2?'s':'');b.addEventListener('click',e=>{e.stopPropagation();CHALL=true;drawChat()});box.appendChild(b)}
+  CHAT.m.slice(hid).forEach(m=>box.appendChild(mk(m)));
+  const sb=document.getElementById('chsend');if(sb)sb.disabled=ASKING;
+  const b=document.getElementById('chatbody');if(b&&!CHALL)b.scrollTop=b.scrollHeight;
 }
 async function ask(){
   const t=document.getElementById('askin');const text=((t&&t.value)||'').trim();if(!text||ASKING||!ASKQ)return;
   const {q,reveal}=ASKQ;
-  const ctx='You are a patient tutor for a '+COURSE+'. The student is a beginner. '+STYLE+' Follow what the course material and the quiz explanation say; do not bring in different definitions. Answer in under 150 words and stay within '+TOPICS+'.\nStudents write in many different ways: short forms, Singlish, typos, broken grammar, mixed languages, or one-word messages like "huh", "why" or "explain". Work out what they most likely mean from the quiz question and the chat so far, and answer that. If you really cannot tell what they want, do not guess: reply with one short friendly question asking them to be more specific, then offer 2-3 example questions they might mean as "- " bullets. Reply in English unless the student clearly writes in another language.\nFormat every reply in markdown like this: one short sentence answering directly; then 2-3 sections, each a heading line written as **Heading** on its own line, followed by 1-3 short "- " bullet points; put code in `backticks` or a ``` block. No tables, no long paragraphs.\nIf the student asks what the question means, use sections like **What it is asking**, **Key idea** (explain the concept with a tiny different example), **How to work it out**.\n\nQuiz question: '+q.q+'\n'+(q.c?'Code:\n'+q.c+'\n':'')+(q.t==='m'?'Options (any order):\n- '+q.o.join('\n- ')+'\n':'')+(PROJ&&PROJ.files&&PROJ.files[q.l]?'Course material for this topic (follow it):\n'+PROJ.files[q.l].slice(0,15000)+'\n\n':'')+(reveal?'Correct answer: '+(q.t==='m'?q.o[q.a]:q.a)+'\nExplanation: '+(q.e||(q.k||[]).join('; ')):'The student has NOT answered yet. Give hints only; do not say which option is correct.');
+  const ctx='You are a patient tutor for a '+COURSE+'. The student is a beginner. '+STYLE+' Follow what the course material and the quiz explanation say; do not bring in different definitions. Answer in under 150 words and stay within '+TOPICS+'.\nStudents write in many different ways: short forms, Singlish, typos, broken grammar, mixed languages, or one-word messages like "huh", "why" or "explain". Work out what they most likely mean from the quiz question and the chat so far, and answer that. If you really cannot tell what they want, do not guess: reply with one short friendly question asking them to be more specific, then offer 2-3 example questions they might mean as "- " bullets. Reply in English unless the student clearly writes in another language.\nFormat every reply in markdown like this: one short sentence answering directly; then 2-3 sections, each a heading line written as **Heading** on its own line, followed by 1-3 short "- " bullet points; put code in `backticks` or a ``` block. Whenever the topic involves code or a function, include one short real example in a ``` block (2-6 lines, using the same libraries and style as the course, e.g. pandas/NumPy/scikit-learn) with a # comment showing the output or what it does. Keep the whole reply short. No tables, no long paragraphs.\nIf the student asks what the question means, use sections like **What it is asking**, **Key idea** (explain the concept with a tiny different example), **How to work it out**.\n\nQuiz question: '+q.q+'\n'+(q.c?'Code:\n'+q.c+'\n':'')+(q.t==='m'?'Options (any order):\n- '+q.o.join('\n- ')+'\n':'')+(PROJ&&PROJ.files&&PROJ.files[q.l]?'Course material for this topic (follow it):\n'+PROJ.files[q.l].slice(0,15000)+'\n\n':'')+(reveal?'Correct answer: '+(q.t==='m'?q.o[q.a]:q.a)+'\nExplanation: '+(q.e||(q.k||[]).join('; ')):'The student has NOT answered yet. Give hints only; do not say which option is correct.');
   CHAT.m.push({role:'user',content:text});if(t){t.value='';t.style.height=''}
   const arr=CHAT.m.map((m,i)=>({role:m.role,content:i===0?ctx+'\n\nStudent asks: '+m.content:m.content}));
   const a={role:'assistant',content:'Thinking…'};CHAT.m.push(a);drawChat();ASKING=true;
   const t0=Date.now();a.wait=waitStart('ask',estGet('ask',10),45,curModel);drawChat();
-  try{const res=await SAMPLE(arr,{cache:false,modelTier:'quick',onText:({text})=>{a.content=text;const last=document.querySelector('#askmsgs .msg.assistant');if(last)last.innerHTML=md(text)}});a.content=res.text||a.content;}
-  catch(e){a.err=1;a.content=errMsg(e)+(SAMPLE.gemini&&e.code!=='bad_key'?' Tip: pick a different model above and ask again.':'');}
+  try{const res=await SAMPLE(arr,{cache:false,modelTier:'quick',onText:({text})=>{a.content=text;const all=document.querySelectorAll('#askmsgs .msg.assistant'),last=all[all.length-1];if(last)last.innerHTML=md(text);const b=document.getElementById('chatbody');if(b)b.scrollTop=b.scrollHeight}});a.content=res.text||a.content;}
+  catch(e){a.err=1;a.content=errMsg(e)+(SAMPLE.gemini&&e.code!=='bad_key'?' Tip: pick a different model at the top of the chat and ask again.':'');}
   waitEnd(a.wait,a.err?null:'ask');a.wait=null;ASKING=false;
   if(SAMPLE.gemini&&!a.err)a.foot=(MNAME[GTRY]||GTRY)+' · '+Math.round((Date.now()-t0)/1000)+'s · '+((usage().m[GTRY]||{n:0}).n)+' used today on this model';
   if(!a.err)chatSave();else{CHAT.m.splice(CHAT.m.indexOf(a)-1,2);chatSave();CHAT.m.push({role:'user',content:text},a)}
@@ -809,7 +852,7 @@ async function gen(){
   const n=genN(),labs=CFG.labs.slice();
   const src=PROJ&&PROJ.files?labs.map(l=>'['+l+'] '+LN[l]+'\n'+(PROJ.files[l]||'').slice(0,Math.floor(40000/labs.length))).join('\n\n')
     :shuffle(B.filter(q=>labs.includes(q.l)&&!q.g)).slice(0,120).map(q=>'['+q.l+'] Q: '+q.q+(q.c?' | Code: '+q.c:'')+' | Answer: '+(q.t==='m'?q.o[q.a]:q.a)+' | Why: '+(q.e||(q.k||[]).join('; '))).join('\n');
-  const prompt='Write '+n+' NEW multiple-choice questions for a '+COURSE+'. Use ONLY facts, code, functions and numbers that appear in the SOURCE MATERIAL below. Do not copy a source question word for word: test the same ideas in a new way (change the numbers, ask the reverse, ask what a line of code outputs, ask which code does a task). Each question has exactly 4 options and exactly one correct answer. '+STYLE+' Spread the questions across these codes: '+labs.join(', ')+'.\nReturn ONLY a JSON array with no other text. Each item: {"l": code from the list, "q": question, "c": short code snippet or "", "o": [4 option strings], "a": index 0-3 of the correct option, "e": 1-2 sentence explanation in simple words, based on the source}.\n\nSOURCE MATERIAL:\n'+src;
+  const prompt='Write '+n+' NEW multiple-choice questions for a '+COURSE+'. Use ONLY facts, code, functions and numbers that appear in the SOURCE MATERIAL below. Do not copy a source question word for word: test the same ideas in a new way (change the numbers, ask the reverse, ask what a line of code outputs, ask which code does a task). Each question has exactly 4 options and exactly one correct answer. '+STYLE+' Spread the questions across these codes: '+labs.join(', ')+'.\nReturn ONLY a JSON array with no other text. Each item: {"l": code from the list, "q": question, "c": short code snippet or "", "o": [4 option strings], "a": index 0-3 of the correct option, "e": 1-2 sentence explanation in simple words, based on the source; when the question is about code or a function, end it with one short real usage line in the course style, e.g. "Example: df.dropna(axis=1)  # drops columns with missing values"}.\n\nSOURCE MATERIAL:\n'+src;
   let out=null;
   const wt=waitStart('genq',estGet('genq',2.5)*n+5,180,curModel);home();
   let ok=false;try{out=await askJson(prompt);ok=true}catch(e){GENMSG=errMsg(e)}
@@ -923,7 +966,7 @@ async function createProj(){
     if(!srcs.length){setMsg('No text could be read.'+(warn.length?'\n'+warn.join('\n'):''));const b3=document.querySelector('[data-a=npgo]');if(b3){b3.disabled=false;b3.textContent='Next: make the prompt'}return}
     const per=Math.max(6000,Math.floor(90000/srcs.length));
     srcs.forEach(s=>{s.text=s.text.slice(0,per)});
-    const prompt='Write '+NPN+' multiple-choice quiz questions for EACH source below, for a student revising "'+name+'". Use ONLY facts, code, formulas and numbers found in the sources. '+STYLE+' Mix concept questions, "what does this code output" questions and small calculations where the source has them. Each question has exactly 4 options and exactly one correct answer.\nReply with ONLY a JSON array (no other text, no headings). Each item: {"l": the source code such as "S1", "q": question, "c": short code snippet or "", "o": [4 option strings], "a": index 0-3 of the correct option, "e": 1-2 sentence explanation in simple words, based on the source}.\n\n'+srcs.map((s,i)=>'=== SOURCE S'+(i+1)+': '+s.name+' ===\n'+s.text).join('\n\n');
+    const prompt='Write '+NPN+' multiple-choice quiz questions for EACH source below, for a student revising "'+name+'". Use ONLY facts, code, formulas and numbers found in the sources. '+STYLE+' Mix concept questions, "what does this code output" questions and small calculations where the source has them. Each question has exactly 4 options and exactly one correct answer.\nReply with ONLY a JSON array (no other text, no headings). Each item: {"l": the source code such as "S1", "q": question, "c": short code snippet or "", "o": [4 option strings], "a": index 0-3 of the correct option, "e": 1-2 sentence explanation in simple words, based on the source; when the question is about code or a function, end it with one short real usage line in the course style, e.g. "Example: df.dropna(axis=1)  # drops columns with missing values"}.\n\n'+srcs.map((s,i)=>'=== SOURCE S'+(i+1)+': '+s.name+' ===\n'+s.text).join('\n\n');
     MAN={name,tgt:tgt?tgt.id:null,srcs,warn,prompt};NPMSG='';projects();window.scrollTo(0,document.body.scrollHeight);return;
   }
   const proj=tgt||{id:'p'+Date.now().toString(36),name,labs:[],qs:[],files:{}};
@@ -932,7 +975,7 @@ async function createProj(){
     const s=srcs[i],code='T'+(proj.labs.length+1);
     setMsg('Writing questions for "'+s.name+'" ('+(i+1)+' of '+srcs.length+')…');
     const text=s.text.slice(0,45000);
-    const prompt='Write '+NPN+' multiple-choice quiz questions for a student revising "'+proj.name+'". Use ONLY facts, code, formulas and numbers found in the SOURCE below (file: '+s.name+'). '+STYLE+' Mix concept questions, "what does this code output" questions and small calculations where the source has them. Each question has exactly 4 options and exactly one correct answer.\nReturn ONLY a JSON array with no other text. Each item: {"q": question, "c": short code snippet or "", "o": [4 option strings], "a": index 0-3 of the correct option, "e": 1-2 sentence explanation in simple words, saying where in the source it comes from}.\n\nSOURCE:\n'+text;
+    const prompt='Write '+NPN+' multiple-choice quiz questions for a student revising "'+proj.name+'". Use ONLY facts, code, formulas and numbers found in the SOURCE below (file: '+s.name+'). '+STYLE+' Mix concept questions, "what does this code output" questions and small calculations where the source has them. Each question has exactly 4 options and exactly one correct answer.\nReturn ONLY a JSON array with no other text. Each item: {"q": question, "c": short code snippet or "", "o": [4 option strings], "a": index 0-3 of the correct option, "e": 1-2 sentence explanation in simple words, saying where in the source it comes from; when the question is about code or a function, end it with one short real usage line in the course style, e.g. "Example: df.dropna(axis=1)  # drops columns with missing values"}.\n\nSOURCE:\n'+text;
     let qs=[];const wt=waitStart('genq',estGet('genq',2.5)*NPN+5,180,curModel);const slot=document.getElementById('npwait');if(slot)slot.innerHTML=waitHTML();drawWait();
     try{qs=parseQs(await askJson(prompt));waitEnd(wt,'genq',NPN)}catch(e){waitEnd(wt);warn.push(s.name+': '+errMsg(e));if(e&&e.code==='not_granted')break;continue}
     if(!qs.length){warn.push(s.name+': no usable questions came back.');continue}
@@ -1194,7 +1237,7 @@ document.addEventListener('change',e=>{if(e.target.matches('[data-gm]')){const v
 document.addEventListener('input',e=>{if(e.target.id==='askin'){const t=e.target;t.style.height='auto';t.style.height=t.scrollHeight+3+'px'}});
 app.addEventListener('input',e=>{if(e.target.id==='ta'&&S){S.draft=e.target.value;save()}});
 document.addEventListener('keydown',e=>{
-  if(e.target.id==='askin'&&e.key==='Enter'&&!e.shiftKey){e.preventDefault();ask();return}
+  if(e.target.id==='askin'&&e.key==='Enter'&&!e.shiftKey&&!PHONE()){e.preventDefault();ask();return}
   if(MODAL&&e.key==='Escape'){closeModal();return}
   if(CHATOPEN&&e.key==='Escape'){chatClose();return}
   if(e.ctrlKey||e.metaKey||e.altKey||String(window.getSelection()))return;
@@ -1213,7 +1256,7 @@ function wipeLocal(){const ks=[];for(let i=0;i<localStorage.length;i++){const k=
   PROJS.splice(0,PROJS.length);P={};S=null;SY.pushed={};SY.queue.clear()}
 const SDEV=Math.random().toString(36).slice(2,10);
 const SY={user:null,status:'',ready:false,loading:false,au:null,fs:null,auth:null,db:null,unsub:null,applying:false,queue:new Set(),timer:null,pushed:{}};
-const syncable=k=>/^amlq-/.test(k)&&!/^amlq-sync/.test(k)&&!['amlq-est','amlq-flash'].includes(k);
+const syncable=k=>/^amlq-/.test(k)&&!/^amlq-sync/.test(k)&&!['amlq-est','amlq-flash','amlq-chatpos'].includes(k);
 const sref=id=>SY.fs.doc(SY.db,'users',SY.user.uid,'kv',id);
 const rawSet=(k,v)=>{SY.applying=true;try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}SY.applying=false};
 function syncStatus(t){SY.status=t;const el=document.getElementById('syncst');if(el)el.textContent=t}
