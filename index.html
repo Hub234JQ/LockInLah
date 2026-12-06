@@ -5204,6 +5204,7 @@ app.addEventListener('change',e=>{
 document.addEventListener('keydown',e=>{
   if(['music-youtube','music-youtube-name'].includes(e.target.id)&&e.key==='Enter'&&!e.isComposing){e.preventDefault();addYouTube();return}
   if(e.target.id==='calc-input'&&e.key==='Enter'&&!e.isComposing){e.preventDefault();calculatorInput('=');return}
+  if(e.target.id==='web-topic'&&e.key==='Enter'&&!e.isComposing){e.preventDefault();webQuiz.topic=e.target.value;generateWebQuiz();return}
   if(e.target.id==='board-name'&&e.key==='Enter'&&!e.isComposing){e.preventDefault();shareSprintScore();return}
   if(e.target.id==='askin'&&e.key==='Enter'&&!e.shiftKey&&!PHONE()){e.preventDefault();ask();return}
   /* quiz keys: 1–9 or A–H pick an option, Enter checks or goes next */
