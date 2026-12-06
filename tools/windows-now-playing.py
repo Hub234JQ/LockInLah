@@ -2,23 +2,20 @@
 
 GET  /now-playing  -> {"track": {...} | null}
 POST /control      -> body {"action": "toggle" | "next" | "previous"}
-Both need the header  Authorization: Bearer <connection code>.
+Only the Revision Quiz site (checked by Origin and Host) can use it, so no connection code is needed.
 """
 
 import asyncio
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
-import os
-from pathlib import Path
-import re
-import secrets
+import socket
 import sys
 from threading import Thread
 
 
 PORT = 8767
-VERSION = 2
+VERSION = 3
 ORIGINS = frozenset({
     "https://hub234jq.github.io",
     "http://localhost:8765",
@@ -38,21 +35,6 @@ APP_NAMES = {
 }
 
 
-def connection_code():
-    folder = Path(os.environ.get("LOCALAPPDATA", str(Path.home()))) / "RevisionQuiz"
-    folder.mkdir(parents=True, exist_ok=True)
-    path = folder / "now-playing.key"
-    try:
-        with path.open("x", encoding="ascii") as file:
-            file.write(secrets.token_urlsafe(24))
-    except FileExistsError:
-        pass
-    code = path.read_text(encoding="ascii").strip()
-    if not re.fullmatch(r"[A-Za-z0-9_-]{32}", code):
-        raise ValueError(f"Invalid connection code in {path}. Close the helper and rename that file to reset it.")
-    return code
-
-
 def app_name(app_id):
     low = (app_id or "").lower()
     for key, name in APP_NAMES.items():
@@ -61,8 +43,21 @@ def app_name(app_id):
     return ""
 
 
-def handler_for(code, snapshot, control):
+class LocalServer(ThreadingHTTPServer):
+    """Loopback only, and no other program may share or take over the port."""
+    allow_reuse_address = False
+    daemon_threads = True
+
+    def server_bind(self):
+        if hasattr(socket, "SO_EXCLUSIVEADDRUSE"):
+            self.socket.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+        super().server_bind()
+
+
+def handler_for(snapshot, control):
     class Handler(BaseHTTPRequestHandler):
+        timeout = 5  # drop slow or stuck connections
+
         def log_message(self, *_args):
             pass
 
@@ -70,10 +65,6 @@ def handler_for(code, snapshot, control):
             origin = self.headers.get("Origin")
             host = self.headers.get("Host")
             return origin in ORIGINS and host == f"127.0.0.1:{self.server.server_port}"
-
-        def authorised(self):
-            auth = self.headers.get("Authorization", "")
-            return secrets.compare_digest(auth.encode(), f"Bearer {code}".encode())
 
         def reply(self, status, data=None):
             self.send_response(status)
@@ -103,17 +94,11 @@ def handler_for(code, snapshot, control):
             if self.path != "/now-playing" or not self.allowed():
                 self.reply(403)
                 return
-            if not self.authorised():
-                self.reply(401)
-                return
             self.reply(200, snapshot())
 
         def do_POST(self):
             if self.path != "/control" or not self.allowed():
                 self.reply(403)
-                return
-            if not self.authorised():
-                self.reply(401)
                 return
             try:
                 length = min(int(self.headers.get("Content-Length", "0")), 200)
@@ -193,7 +178,6 @@ async def main():
     loop = asyncio.get_running_loop()
     manager = await GlobalSystemMediaTransportControlsSessionManager.request_async()
     state = {"snapshot": {"track": None, "version": VERSION}, "session": None}
-    code = connection_code()
 
     async def run_control(action):
         session = state["session"] or manager.get_current_session()
@@ -211,10 +195,10 @@ async def main():
         except Exception:  # the media app refused or is closing
             return False
 
-    with ThreadingHTTPServer(("127.0.0.1", PORT), handler_for(code, lambda: state["snapshot"], control)) as server:
+    with LocalServer(("127.0.0.1", PORT), handler_for(lambda: state["snapshot"], control)) as server:
         Thread(target=server.serve_forever, daemon=True).start()
-        print("Windows now playing is ready. Keep this window open.", flush=True)
-        print(f"In Revision Quiz, open Music and enter this connection code: {code}", flush=True)
+        print("Revision Quiz music helper is running.", flush=True)
+        print("Open Music in Revision Quiz on this laptop. Keep this window open (you can minimise it).", flush=True)
         try:
             while True:
                 try:
@@ -228,14 +212,23 @@ async def main():
             server.shutdown()
 
 
+def stop(message):
+    print(message, flush=True)
+    if getattr(sys, "frozen", False):  # the .exe closes its window at once, so wait
+        input("Press Enter to close.")
+    sys.exit(1)
+
+
 if __name__ == "__main__":
     if sys.platform != "win32":
-        sys.exit("Run this companion on the Windows laptop playing your music.")
+        stop("Run this helper on the Windows laptop playing your music.")
     try:
         asyncio.run(main())
     except ModuleNotFoundError:
-        sys.exit("Install Windows media support: py -m pip install winrt-Windows.Foundation winrt-Windows.Media.Control")
-    except (OSError, ValueError) as error:
-        sys.exit(str(error))
+        stop("Install Windows media support: py -m pip install winrt-Windows.Foundation winrt-Windows.Media.Control")
+    except OSError as error:
+        if getattr(error, "winerror", None) == 10048 or error.errno in (98, 10048):
+            stop("The music helper is already running. You can close this window.")
+        stop(str(error))
     except KeyboardInterrupt:
         pass

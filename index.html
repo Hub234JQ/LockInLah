@@ -161,12 +161,15 @@ input[type=file]::file-selector-button{border:1px solid var(--line);border-radiu
 .chatpanel #chwhere{font-size:12px;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .chatpanel .chd button{flex:none;width:38px;height:38px;border:0;border-radius:50%;background:transparent;color:inherit;font-size:17px;display:grid;place-items:center}
 .chatpanel .chd button:hover{background:rgba(255,255,255,.16)}
+.chdel{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 12px;background:color-mix(in srgb,var(--no) 18%,transparent);border-bottom:1px solid var(--line)}.chdel[hidden]{display:none}.chdel span{flex:1 1 160px}#chdelyes{background:var(--no);color:#fff;border-color:var(--no)}
 .chatpanel .chmod,.chatpanel .chthreads{flex:none;display:flex;align-items:center;gap:6px;padding:5px 12px;font-size:12px;color:var(--mut);border-bottom:1px solid var(--line)}
 .chatpanel .chthreads select{flex:1;min-height:36px;padding-block:5px;font-size:14px}
 .chatpanel .chthreads button{flex:none;min-height:36px;padding:5px 10px;font-size:13px}
 .chatpanel .chsub{flex:none;display:flex;align-items:center;gap:6px;padding:4px 12px;font-size:12px;color:var(--mut);border-bottom:1px solid var(--line)}
 .chatpanel .chsub button{font:inherit;font-weight:600;white-space:nowrap;flex:none;color:var(--co);background:transparent;border:1px solid var(--line);border-radius:999px;padding:3px 10px;min-height:28px}
-.chatpanel .chmod select{min-height:36px;flex:1;padding-block:5px;font-size:14px}
+.chatpanel .chmod select{min-height:32px;flex:0 1 auto;max-width:70%;padding-block:3px;font-size:13px}
+.chatpanel .chmod{border-bottom:0;border-top:1px solid var(--line);padding:4px 12px 0}
+.chatpanel .chmod+.chf{border-top:0}
 .chatpanel .chb{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;touch-action:pan-y;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:10px;display:flex;flex-direction:column;gap:8px;background:var(--zone)}
 .chatpanel .chb .msg{margin:0;max-width:88%;padding:8px 12px;border-radius:14px;font-size:14px;line-height:1.45;box-shadow:0 1px 1px rgba(0,0,0,.12)}
 .chatpanel .chb .msg.user{align-self:flex-end;background:var(--co);color:var(--coi);border-bottom-right-radius:4px}
@@ -2250,9 +2253,9 @@ function chatUI(){
     document.body.appendChild(calc);dragMove(calc,'amlq-pos-calcfab');calc.title='Tap to open. Drag to move.';
   }
   if(!pan){pan=document.createElement('div');pan.id='chatpanel';pan.className='chatpanel'+(ls.get(CPOS,{}).big?' big':'');pan.setAttribute('role','dialog');pan.setAttribute('aria-label','Study chat');
-    pan.innerHTML='<div class="chd" title="Drag to move"><div class="cht"><b>Ask '+esc(AINAME)+'</b><div id="chwhere"></div></div><button id="chsplit" aria-label="Split screen" title="Split screen" aria-pressed="false">◫</button><button id="chsize" aria-label="Bigger or smaller" title="Bigger / smaller (or pinch with two fingers)">⤢</button><button id="chstyb" aria-label="How the AI answers" title="How the AI answers">Aa</button><button id="chclr" aria-label="Clear chat" title="Clear chat for this question">🗑</button><button id="chclose" aria-label="Close chat" title="Close">✕</button></div>'
-      +'<div class="chthreads"><select id="chat-thread" aria-label="Conversation"></select><button class="chip" id="chat-new" type="button">+ New chat</button></div><div class="chsty" id="chsty" hidden></div><div class="chmod" id="chmod"></div><div class="chsub">Or ask in your own app: <button data-sub="claude" title="Opens claude.ai with this question (uses your Claude subscription)">Claude ↗</button><button data-sub="chatgpt" title="Opens chatgpt.com with this question (uses your ChatGPT subscription)">ChatGPT ↗</button></div><div class="chb" id="chatbody" tabindex="0" aria-label="Chat messages"></div>'
-      +'<div class="ch-prompts" id="ch-prompts" aria-label="Suggested questions" hidden></div><button class="chip chlatest" id="chlatest" type="button" hidden>Jump to latest ↓</button>'+['nw','n','ne','e','se','s','sw','w'].map(side=>`<div class="chgrip" data-resize="${side}" title="Drag to resize" aria-hidden="true"></div>`).join('')+'<div class="chf"><textarea id="askin" rows="1" placeholder="Ask about this question…" aria-label="Your question"></textarea><button class="chsend" id="chsend" aria-label="Send">➤</button></div>';
+    pan.innerHTML='<div class="chd" title="Drag to move"><div class="cht"><b>Ask '+esc(AINAME)+'</b><div id="chwhere"></div></div><button id="chsplit" aria-label="Split screen" title="Split screen" aria-pressed="false">◫</button><button id="chsize" aria-label="Bigger or smaller" title="Bigger / smaller (or pinch with two fingers)">⤢</button><button id="chstyb" aria-label="How the AI answers" title="How the AI answers">Aa</button><button id="chclr" aria-label="Delete chats shown" title="Delete the chats shown">🗑</button><button id="chclose" aria-label="Close chat" title="Close">✕</button></div>'
+      +'<div class="chthreads"><select id="chat-thread" aria-label="Conversation"></select><button class="chip" id="chat-new" type="button">+ New chat</button></div><div class="chdel" id="chdel" role="alertdialog" aria-label="Delete chat" hidden><span id="chdeltxt"></span><button class="chip" id="chdelyes" type="button">Delete</button><button class="chip" id="chdelno" type="button">Cancel</button></div><div class="chsty" id="chsty" hidden></div><div class="chsub">Or ask in your own app: <button data-sub="claude" title="Opens claude.ai with this question (uses your Claude subscription)">Claude ↗</button><button data-sub="chatgpt" title="Opens chatgpt.com with this question (uses your ChatGPT subscription)">ChatGPT ↗</button></div><div class="chb" id="chatbody" tabindex="0" aria-label="Chat messages"></div>'
+      +'<div class="ch-prompts" id="ch-prompts" aria-label="Suggested questions" hidden></div><button class="chip chlatest" id="chlatest" type="button" hidden>Jump to latest ↓</button>'+['nw','n','ne','e','se','s','sw','w'].map(side=>`<div class="chgrip" data-resize="${side}" title="Drag to resize" aria-hidden="true"></div>`).join('')+'<div class="chmod" id="chmod"></div><div class="chf"><textarea id="askin" rows="1" placeholder="Ask about this question…" aria-label="Your question"></textarea><button class="chsend" id="chsend" aria-label="Send">➤</button></div>';
     document.body.appendChild(pan);
     pan.querySelector('#chat-thread').addEventListener('change',e=>openChatThread(e.target.value));
     pan.querySelector('#chat-new').addEventListener('click',()=>{
@@ -2279,7 +2282,18 @@ function chatUI(){
     pan.querySelector('#chstyb').addEventListener('click',()=>{const b=pan.querySelector('#chsty');b.hidden=!b.hidden;pan.querySelector('#chstyb').classList.toggle('on',!b.hidden);if(!b.hidden)ansUI()});
     pan.querySelectorAll('[data-sub]').forEach(b=>b.addEventListener('click',()=>openSub(b.dataset.sub)));
     pan.querySelector('#chsend').addEventListener('click',()=>{ask();const t=document.getElementById('askin');if(t&&!PHONE())t.focus({preventScroll:true})});
-    {const cl=pan.querySelector('#chclr');let armed=null;cl.addEventListener('click',()=>{if(!CHAT.m.length||ASKING)return;if(armed?.id!==CHAT.id||Date.now()-armed.time>3000){armed={id:CHAT.id,time:Date.now()};cl.style.background='var(--no)';cl.title='Tap again to clear this conversation';setTimeout(()=>{cl.style.background='';cl.title='Clear this conversation'},3000);return}armed=null;cl.style.background='';CHAT.m=[];chatSave();drawChat();chatUI()})}
+    {const bar=pan.querySelector('#chdel'),txt=pan.querySelector('#chdeltxt'),yes=pan.querySelector('#chdelyes');
+      const hide=()=>{bar.hidden=true};
+      pan.querySelector('#chclr').addEventListener('click',()=>{
+        if(!bar.hidden){hide();return}
+        const has=combinedChat().some(m=>!m.pending);
+        const what=!CHAT_VIEW?'Delete all your chats':CHAT_VIEW.startsWith('lab@')?'Delete all chats in '+CHAT_VIEW.slice(4):'Delete this chat';
+        txt.textContent=ASKING?'Wait for the answer to finish first.':has?what+'? This cannot be undone.':'There is nothing to delete here.';
+        yes.hidden=ASKING||!has;bar.hidden=false;(yes.hidden?pan.querySelector('#chdelno'):yes).focus();
+      });
+      pan.querySelector('#chdelno').addEventListener('click',hide);
+      yes.addEventListener('click',()=>{if(ASKING)return;hide();deleteShownChats();drawChat();chatUI();renderChatThreads()});
+    }
     pan.querySelector('#chsize').addEventListener('click',()=>{pan.classList.toggle('big');const p=ls.get(CPOS,{});p.big=pan.classList.contains('big');delete p.w;delete p.h;ls.set(CPOS,p);chatPlace()});
     /* drag the green bar to move the chat anywhere */
     const hd=pan.querySelector('.chd');let d=null;
@@ -2500,7 +2514,7 @@ const chatDate=new Intl.DateTimeFormat(undefined,{dateStyle:'medium',timeStyle:'
 const chatPrompts=['Why is this the answer?','Explain in simple words','Give me a hint'];
 const chatPromptsGeneral=['Quiz me with one question','Explain a key idea simply','What should I revise first?'];
 const promptButtons=()=>(ASKQ&&ASKQ.q?chatPrompts:chatPromptsGeneral).map(text=>`<button class="chip" data-chat-prompt type="button" ${ASKING?'disabled':''}>${text}</button>`).join('');
-function combinedChat(){
+function chatGroups(){
   const groups=new Map();
   const group=(key,id)=>{
     const identifier=key+'\u0000'+id;
@@ -2513,9 +2527,19 @@ function combinedChat(){
     else if(key.endsWith(':chat'))for(const [id,rows] of Object.entries(ls.get(key,{})||{}))if(Array.isArray(rows))group(key.slice(0,-5),id).legacy=rows;
   }
   if(CHAT.id)group(KEY,CHAT.id);
-  const cutoff=chatCutoff();
   const visible=({key,id})=>!CHAT_VIEW||(key===KEY&&(id===CHAT_VIEW||CHAT_VIEW===labThread(BY[id]?.l)));
-  return [...groups.values()].filter(visible).flatMap(({key,id,chunks,legacy})=>{
+  return [...groups.values()].filter(visible);
+}
+/* delete every conversation shown in the chat right now (all chats, one lab, or one thread) */
+function deleteShownChats(){
+  for(const {key,id} of chatGroups()){
+    writeChat(key,id,[]);
+    if(key===KEY&&id===CHAT.id)CHAT.m=[];
+  }
+}
+function combinedChat(){
+  const cutoff=chatCutoff();
+  return chatGroups().flatMap(({key,id,chunks,legacy})=>{
     const rows=key===KEY&&id===CHAT.id&&!CHAT.removed?CHAT.m:chunks.length?chunks.flatMap(chunk=>ls.get(chunk,[])):legacy;
     const where=id===GENERAL_CHAT?'General study chat':key===KEY&&BY[id]?`${BY[id].l} · ${LN[BY[id].l]||'Quiz question'}`:'Earlier quiz question';
     return rows.filter(m=>validChatMessage(m)&&(m.pending||keepChatMessage(m,cutoff))).map(m=>({...m,where:m.where||where,scope:key+'\u0000'+id}));
@@ -3515,22 +3539,26 @@ const music={tracks:[],id:null,url:null,loaded:false,busy:false,local:true,messa
 const youtube={api:null,session:null};
 const MUSIC_LAST='rq-music-current';
 const LAPTOP_MUSIC_KEY='rq-laptop-music-code';
-const laptopMusic={code:ls.get(LAPTOP_MUSIC_KEY,''),timer:null,controller:null,track:null,at:0,version:0,tick:null};
-const laptopCodeFormat=/^[A-Za-z0-9_-]{32}$/;
+const laptopMusic={found:false,code:ls.get(LAPTOP_MUSIC_KEY,''),timer:null,controller:null,track:null,at:0,version:0,tick:null};
 const musicTrack=()=>music.tracks.find(track=>track.id===music.id);
 const musicIndex=()=>music.tracks.findIndex(track=>track.id===music.id);
 const nextMusicTrack=()=>music.tracks[musicIndex()+1];
 const musicPlaying=()=>musicTrack()?.videoId?youtube.session?.state===1:!musicAudio.paused&&!musicAudio.ended;
 const musicFinished=()=>musicTrack()?.videoId?youtube.session?.state===0:musicAudio.ended;
 
+const MUSIC_HELPER_URL='https://hub234jq.github.io/Revision-Quiz/tools/RevisionQuiz-Music.exe';
 function laptopMusicCard(){
-  const paired=laptopCodeFormat.test(laptopMusic.code);
-  return `<section class="zone" style="margin-bottom:14px"><h3>Playing on this laptop</h3>
-    <p id="laptop-music-status" class="mut" role="status">${paired?'Checking Windows media…':'Run the Windows companion to detect music from supported apps and browser tabs.'}</p>
-    ${paired?'<button class="chip" data-music="disconnect-laptop">Disconnect</button>':`<div class="row"><input id="laptop-music-code" type="password" placeholder="Connection code" aria-label="Windows companion connection code" autocomplete="off" maxlength="32" style="flex:1 1 200px"><button class="btn alt" data-music="connect-laptop">Connect Windows player</button></div>
-    <p class="mut" style="margin-bottom:0"><a href="https://github.com/Hub234JQ/Revision-Quiz#detect-music-playing-on-windows" target="_blank" rel="noopener noreferrer">Windows setup</a></p>`}</section>`;
+  const on=!!laptopMusic.found;
+  return `<section class="zone" style="margin-bottom:14px"><h3>Playing on this laptop (Windows)</h3>
+    <p id="laptop-music-status" class="mut" role="status">${on?'Connected to the music helper.':'Looking for the music helper…'}</p>
+    <div id="laptop-music-help" ${on?'hidden':''}><p class="mut">To show YouTube Music or any app playing on this laptop: <a href="${MUSIC_HELPER_URL}" download>download the music helper</a> once, double-click it and keep its window open. This page connects by itself.</p>
+    <p class="mut" style="margin-bottom:0">If Windows says it protected your PC, click More info, then Run anyway. If the browser asks to look for devices on your network, click Allow.</p></div></section>`;
 }
 
+function laptopMusicFound(on){
+  laptopMusic.found=on;
+  const help=document.getElementById('laptop-music-help');if(help)help.hidden=on;
+}
 function laptopMusicStatus(text){
   const status=document.getElementById('laptop-music-status');
   if(status&&status.textContent!==text)status.textContent=text;
@@ -3541,19 +3569,9 @@ function stopLaptopMusicCheck(){
   const controller=laptopMusic.controller;laptopMusic.controller=null;controller?.abort();
 }
 
-function disconnectLaptopMusic(){
-  stopLaptopMusicCheck();laptopMusic.code='';laptopMusic.track=null;ls.del(LAPTOP_MUSIC_KEY);drawMusic();
-}
-
-function connectLaptopMusic(){
-  const code=document.getElementById('laptop-music-code')?.value.trim()||'';
-  if(!laptopCodeFormat.test(code)){laptopMusicStatus('Enter the 32-character connection code shown by the Windows companion.');return}
-  stopLaptopMusicCheck();laptopMusic.code=code;drawMusic();
-}
-
 function watchLaptopMusic(){
   if(VIEW!=='music'||document.hidden){stopLaptopMusicCheck();return}
-  if(!laptopCodeFormat.test(laptopMusic.code)||laptopMusic.controller||laptopMusic.timer!==null)return;
+  if(laptopMusic.controller||laptopMusic.timer!==null)return;
   pollLaptopMusic();
 }
 
@@ -3563,14 +3581,14 @@ async function pollLaptopMusic(){
   let interval=1500;
   try{
     const response=await fetch('http://127.0.0.1:8767/now-playing',{
-      headers:{Authorization:'Bearer '+laptopMusic.code},signal:controller.signal,cache:'no-store',credentials:'omit',redirect:'error'
+      headers:laptopMusic.code?{Authorization:'Bearer '+laptopMusic.code}:{},signal:controller.signal,cache:'no-store',credentials:'omit',redirect:'error'
     });
     if(laptopMusic.controller!==controller)return;
-    if(response.status===401){disconnectLaptopMusic();laptopMusicStatus('That code did not match. Copy the code shown by the Windows companion.');return}
+    if(response.status===401){laptopMusic.track=null;laptopMusicFound(false);laptopMusicStatus('Your music helper is an old version. Close its window and download the new one below.');interval=8000;updateMusicControls();return}
     if(!response.ok)throw new Error('Unavailable');
     const {track,unavailable}=await response.json();
     if(laptopMusic.controller!==controller)return;
-    ls.set(LAPTOP_MUSIC_KEY,laptopMusic.code);
+    laptopMusicFound(true);
     laptopMusic.track=track&&typeof track.title==='string'?track:null;laptopMusic.at=Date.now();
     if(track&&typeof track.title==='string'){
       laptopMusicStatus(`${track.playing?'Playing':'Paused'}: ${track.title}${typeof track.artist==='string'&&track.artist?' · '+track.artist:''}`);
@@ -3578,7 +3596,9 @@ async function pollLaptopMusic(){
     updateMusicControls();
   }catch{
     if(laptopMusic.controller!==controller)return;
-    interval=5000;laptopMusicStatus('Could not connect. Keep the Windows companion open and allow local network access if prompted.');
+    interval=5000;laptopMusicFound(false);
+    if(laptopMusic.track){laptopMusic.track=null;updateMusicControls()}
+    laptopMusicStatus('Music helper not running on this laptop.');
   }finally{
     clearTimeout(timeout);
     if(laptopMusic.controller===controller){
@@ -3706,10 +3726,10 @@ function laptopPosition(){
 }
 async function laptopControl(action){
   try{
-    const r=await fetch('http://127.0.0.1:8767/control',{method:'POST',headers:{Authorization:'Bearer '+laptopMusic.code,'Content-Type':'application/json'},body:JSON.stringify({action}),cache:'no-store',credentials:'omit',redirect:'error'});
-    if(r.status===403||r.status===404||r.status===501){laptopMusicStatus('To use Play and Next from here, close the Windows helper window and double-click start-windows-now-playing.cmd again.');return}
+    const r=await fetch('http://127.0.0.1:8767/control',{method:'POST',headers:{...(laptopMusic.code?{Authorization:'Bearer '+laptopMusic.code}:{}),'Content-Type':'application/json'},body:JSON.stringify({action}),cache:'no-store',credentials:'omit',redirect:'error'});
+    if(r.status===403||r.status===404||r.status===501){laptopMusicStatus('Your music helper is an old version. Close its window and download the new one.');return}
     if(action==='toggle'&&laptopMusic.track){laptopMusic.track.playing=!laptopMusic.track.playing;updateMusicControls()}
-  }catch{laptopMusicStatus(laptopMusic.track?'Could not control it. Close the Windows helper window and double-click start-windows-now-playing.cmd again to update it.':'Could not reach the Windows helper. Keep its window open.');return}
+  }catch{laptopMusicStatus('Could not reach the music helper. Keep its window open.');return}
   stopLaptopMusicCheck();setTimeout(watchLaptopMusic,350);
 }
 function youtubeId(value){
@@ -3980,7 +4000,7 @@ function drawMusic(){
       <p id="music-status" class="mut" role="status" style="margin:4px 0 0"></p><a id="music-watch" target="_blank" rel="noopener noreferrer" hidden>Open on YouTube</a></section>
     <section class="zone" style="margin-top:14px"><div class="row" style="justify-content:space-between"><h3>Queue</h3><button class="btn alt" data-music="import" ${music.busy?'disabled':''}>Add audio files</button></div>
       <input id="music-files" type="file" accept="audio/*,.mp3,.m4a,.wav,.flac,.ogg,.opus" multiple hidden>
-      <p class="mut">Add songs saved on this device, or play music in Spotify on any device (connect Spotify above) or in any app on this laptop (Windows helper) and the Player follows it.</p>
+      <p class="mut">Add songs saved on this device, or play music in Spotify on any device (connect Spotify above) or in any app on this laptop (music helper) and the Player follows it.</p>
       ${music.tracks.length?`<ol class="music-queue">${music.tracks.map((track,i)=>`<li><button type="button" class="music-track" data-music="play" data-track="${esc(track.id)}">${i+1}. ${esc(track.name)}</button>
         <div class="row"><button class="chip" data-music="up" data-track="${esc(track.id)}" ${music.busy||i===0?'disabled':''} aria-label="Move ${esc(track.name)} up">↑</button><button class="chip" data-music="down" data-track="${esc(track.id)}" ${music.busy||i===music.tracks.length-1?'disabled':''} aria-label="Move ${esc(track.name)} down">↓</button><button class="chip" data-music="remove" data-track="${esc(track.id)}" ${music.busy?'disabled':''} aria-label="Remove ${esc(track.name)}">Remove</button></div></li>`).join('')}</ol>`:`<p class="mut">${music.busy?'Loading playlist…':'Your queue is empty.'}</p>`}</section>`;
   updateMusicControls();
@@ -4474,8 +4494,6 @@ app.addEventListener('click',e=>{
     const action=b.dataset.music,id=b.dataset.track;
     if(action==='import')document.getElementById('music-files')?.click();
     else if(action==='youtube')addYouTube();
-    else if(action==='connect-laptop')connectLaptopMusic();
-    else if(action==='disconnect-laptop')disconnectLaptopMusic();
     else if(action==='spotify-connect')spotLogin();
     else if(action==='spotify-disconnect')spotDisconnect();
     else if(action==='spotify-client')spotSaveClient();
@@ -4623,7 +4641,6 @@ app.addEventListener('change',e=>{
   if(e.target.id==='music-files')addMusic([...e.target.files]);
 });
 document.addEventListener('keydown',e=>{
-  if(e.target.id==='laptop-music-code'&&e.key==='Enter'&&!e.isComposing){e.preventDefault();connectLaptopMusic();return}
   if(['music-youtube','music-youtube-name'].includes(e.target.id)&&e.key==='Enter'&&!e.isComposing){e.preventDefault();addYouTube();return}
   if(e.target.id==='calc-input'&&e.key==='Enter'&&!e.isComposing){e.preventDefault();calculatorInput('=');return}
   if(e.target.id==='board-name'&&e.key==='Enter'&&!e.isComposing){e.preventDefault();shareSprintScore();return}
