@@ -168,8 +168,8 @@ input[type=file]::file-selector-button{border:1px solid var(--line);border-radiu
 .chatpanel .chsub{flex:none;display:flex;align-items:center;gap:6px;padding:4px 12px;font-size:12px;color:var(--mut);border-bottom:1px solid var(--line)}
 .chatpanel .chsub button{font:inherit;font-weight:600;white-space:nowrap;flex:none;color:var(--co);background:transparent;border:1px solid var(--line);border-radius:999px;padding:3px 10px;min-height:28px}
 .chatpanel .chmod select{min-height:32px;flex:0 1 auto;max-width:70%;padding-block:3px;font-size:13px}
-.chatpanel .chmod{border-bottom:0;border-top:1px solid var(--line);padding:4px 12px 0}
-.chatpanel .chmod+.chf{border-top:0}
+.chatpanel .chmod{padding:0 0 0 12px}
+.chatpanel .chbar+.chf{border-top:0}
 .chatpanel .chb{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;touch-action:pan-y;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:10px;display:flex;flex-direction:column;gap:8px;background:var(--zone)}
 .chatpanel .chb .msg{margin:0;max-width:88%;padding:8px 12px;border-radius:14px;font-size:14px;line-height:1.45;box-shadow:0 1px 1px rgba(0,0,0,.12)}
 .chatpanel .chb .msg.user{align-self:flex-end;background:var(--co);color:var(--coi);border-bottom-right-radius:4px}
@@ -188,7 +188,9 @@ input[type=file]::file-selector-button{border:1px solid var(--line);border-radiu
 .chatpanel .chsend{flex:none;width:42px;height:42px;border:0;border-radius:50%;background:var(--co);color:var(--coi);font-size:18px;display:grid;place-items:center}
 .chatpanel .chsend:disabled{opacity:.45}
 .chatpanel .chb{overflow-anchor:none}
-.chatpanel .chlatest{position:absolute;right:14px;bottom:calc(var(--chat-footer,59px) + 8px);z-index:1;min-height:28px;font-size:12px;box-shadow:0 2px 8px rgba(0,0,0,.18)}
+.chatpanel .chbar{flex:none;display:flex;align-items:center;gap:8px;padding:4px 12px 0 0;border-top:1px solid var(--line)}
+.chatpanel .chbar .chmod{flex:1;min-width:0;border:0}
+.chatpanel .chlatest{flex:none;margin-left:auto;min-height:30px;font-size:12px;white-space:nowrap}
 .chatpanel .chlatest[hidden]{display:none}
 .chatpanel .ch-prompts{display:flex;gap:6px;overflow-x:auto;flex:none;padding:4px 8px}
 .chatpanel .ch-prompts[hidden]{display:none}
@@ -2255,7 +2257,7 @@ function chatUI(){
   if(!pan){pan=document.createElement('div');pan.id='chatpanel';pan.className='chatpanel'+(ls.get(CPOS,{}).big?' big':'');pan.setAttribute('role','dialog');pan.setAttribute('aria-label','Study chat');
     pan.innerHTML='<div class="chd" title="Drag to move"><div class="cht"><b>Ask '+esc(AINAME)+'</b><div id="chwhere"></div></div><button id="chsplit" aria-label="Split screen" title="Split screen" aria-pressed="false">◫</button><button id="chsize" aria-label="Bigger or smaller" title="Bigger / smaller (or pinch with two fingers)">⤢</button><button id="chstyb" aria-label="How the AI answers" title="How the AI answers">Aa</button><button id="chclr" aria-label="Delete chats shown" title="Delete the chats shown">🗑</button><button id="chclose" aria-label="Close chat" title="Close">✕</button></div>'
       +'<div class="chthreads"><select id="chat-thread" aria-label="Conversation"></select><button class="chip" id="chat-new" type="button">+ New chat</button></div><div class="chdel" id="chdel" role="alertdialog" aria-label="Delete chat" hidden><span id="chdeltxt"></span><button class="chip" id="chdelyes" type="button">Delete</button><button class="chip" id="chdelno" type="button">Cancel</button></div><div class="chsty" id="chsty" hidden></div><div class="chsub">Or ask in your own app: <button data-sub="claude" title="Opens claude.ai with this question (uses your Claude subscription)">Claude ↗</button><button data-sub="chatgpt" title="Opens chatgpt.com with this question (uses your ChatGPT subscription)">ChatGPT ↗</button></div><div class="chb" id="chatbody" tabindex="0" aria-label="Chat messages"></div>'
-      +'<div class="ch-prompts" id="ch-prompts" aria-label="Suggested questions" hidden></div><button class="chip chlatest" id="chlatest" type="button" hidden>Jump to latest ↓</button>'+['nw','n','ne','e','se','s','sw','w'].map(side=>`<div class="chgrip" data-resize="${side}" title="Drag to resize" aria-hidden="true"></div>`).join('')+'<div class="chmod" id="chmod"></div><div class="chf"><textarea id="askin" rows="1" placeholder="Ask about this question…" aria-label="Your question"></textarea><button class="chsend" id="chsend" aria-label="Send">➤</button></div>';
+      +'<div class="ch-prompts" id="ch-prompts" aria-label="Suggested questions" hidden></div>'+['nw','n','ne','e','se','s','sw','w'].map(side=>`<div class="chgrip" data-resize="${side}" title="Drag to resize" aria-hidden="true"></div>`).join('')+'<div class="chbar"><div class="chmod" id="chmod"></div><button class="chip chlatest" id="chlatest" type="button" hidden>Jump to latest ↓</button></div><div class="chf"><textarea id="askin" rows="1" placeholder="Ask about this question…" aria-label="Your question"></textarea><button class="chsend" id="chsend" aria-label="Send">➤</button></div>';
     document.body.appendChild(pan);
     pan.querySelector('#chat-thread').addEventListener('change',e=>openChatThread(e.target.value));
     pan.querySelector('#chat-new').addEventListener('click',()=>{
