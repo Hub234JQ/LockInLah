@@ -2696,7 +2696,7 @@ function drawSprintBoard(board){
       <button class="btn" type="button" data-a="board-share" ${board.busy?'disabled':''}>Share best score</button></div>
       <p class="mut">Other signed-in players can see your nickname and score.</p></div>`:''}
     ${board.mine?`<p>Shared score: <b>${esc(board.mine.points)} points</b></p><button class="chip" data-a="board-remove" ${board.busy?'disabled':''}>Remove my entry</button>`:''}
-    <p class="mut" role="status">${esc(board.message)}</p>
+    <p class="mut" role="status">${esc(board.message)}</p>${board.api?'':'<p><a href="https://hub234jq.github.io/Revision-Quiz/" target="_blank" rel="noopener">Open the live site ↗</a></p>'}
     ${board.api&&!board.rows&&!board.busy?'<button class="chip" data-a="leaderboard">Try again</button>':''}
     </section>${rows?`<section class="card" style="margin-top:14px"><table aria-label="Top Sprint scores"><thead><tr><th>Rank</th><th>Nickname</th><th class="n">Points</th></tr></thead><tbody>${rows}</tbody></table></section>`:board.rows?'<p>No scores shared yet.</p>':''}`;
 }
@@ -2875,7 +2875,7 @@ function drawLiveGame(){
   if(!room){
     const plan=getLivePlan();
     app.innerHTML=`<div class="dashboard-head"><h2>Live game</h2>${back}</div><section class="zone">
-      ${!liveAccess()?'<p>Open the live site and sign in with Google to host or join.</p>':`<div class="row"><button class="btn" data-a="live-host" ${game.busy?'disabled':''}>Host live game</button>${plan?`<button class="chip" data-a="live-resume" ${game.busy?'disabled':''}>Resume hosting</button>`:''}</div>
+      ${!liveAccess()?'<p>Live games need Google sign-in, so they only work on the website. <a href="https://hub234jq.github.io/Revision-Quiz/" target="_blank" rel="noopener">Open the live site ↗</a></p>':`<div class="row"><button class="btn" data-a="live-host" ${game.busy?'disabled':''}>Host live game</button>${plan?`<button class="chip" data-a="live-resume" ${game.busy?'disabled':''}>Resume hosting</button>`:''}</div>
       <p class="mut">Hosting uses up to 20 single-answer questions from your current quiz filters.</p>
       <div class="row field-row"><label class="field">Join code<input id="live-code" type="text" maxlength="6" autocomplete="off" value="${esc(game.code)}"></label><label class="field">Nickname<input id="live-name" type="text" maxlength="24" autocomplete="off" value="${esc(game.nickname)}"></label><button class="btn alt" data-a="live-join" ${game.busy?'disabled':''}>Join game</button></div>`}
       <p class="mut" role="status">${esc(game.status)}</p></section>`;
