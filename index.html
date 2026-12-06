@@ -503,14 +503,42 @@ const BY=Object.fromEntries(B.map(q=>[q.id,q]));
 if(S&&!S.ids.every(id=>BY[id]))S=null;
 const app=document.getElementById('app');
 let SAMPLE=null,ASKQ=null,CHAT={id:null,m:[]},ASKING=false,GENNING=false,GENMSG='',GENDEL=false;
-let MAN=null,NPFORM=false,VIEW='home',NPT=null,NPN=10,NPBUSY=false,NPMSG='',DELP=null;
-const initAsk=()=>{if(window.claude&&claude.use)claude.use('sample').then(s=>{SAMPLE=s;if(s&&ASKQ)fillAsk(ASKQ.q,ASKQ.reveal);if(s&&VIEW==='home')home();if(s&&VIEW==='proj')projects()}).catch(()=>{});};
+let GMSG='',MAN=null,NPFORM=false,VIEW='home',NPT=null,NPN=10,NPBUSY=false,NPMSG='',DELP=null;
+/* Google Gemini (your own free API key, saved only in this browser) */
+const GKEY='amlq-gemini-key',GMODELS=['gemini-2.5-flash','gemini-flash-latest','gemini-2.0-flash'];
+let GMODEL=null,AINAME='Claude';
+function makeGemini(key){
+  async function call(contents,json){
+    const list=GMODEL?[GMODEL]:GMODELS;let last=null;
+    for(const m of list){
+      let r;
+      try{r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+m+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify({contents,generationConfig:json?{responseMimeType:'application/json'}:{}})})}
+      catch(e){const er=new Error('network');er.code='network';throw er}
+      if(r.status===404){last=r;continue}
+      if(!r.ok){const er=new Error('gemini '+r.status);er.code=r.status===429?'rate_limited':(r.status===400||r.status===401||r.status===403?'bad_key':'error');throw er}
+      GMODEL=m;const d=await r.json();
+      const t=((d.candidates||[])[0]?.content?.parts||[]).map(p=>p.text||'').join('');
+      if(!t){const er=new Error('empty');er.code='error';throw er}
+      return t;
+    }
+    const er=new Error('no model '+(last&&last.status));er.code='error';throw er;
+  }
+  const toContents=x=>typeof x==='string'?[{role:'user',parts:[{text:x}]}]:x.map(m=>({role:m.role==='assistant'?'model':'user',parts:[{text:String(m.content)}]}));
+  const s=async(x,o={})=>{const text=await call(toContents(x),false);if(o.onText)o.onText({text});return{text}};
+  s.json=async x=>{const t=await call(toContents(x),true);try{return JSON.parse(t)}catch(e){return JSON.parse(t.slice(t.indexOf('['),t.lastIndexOf(']')+1))}};
+  s.gemini=true;return s;
+}
+const refreshAI=()=>{if(ASKQ)fillAsk(ASKQ.q,ASKQ.reveal);if(VIEW==='home')home();if(VIEW==='proj')projects()};
+const initAsk=()=>{
+  if(window.claude&&claude.use){claude.use('sample').then(s=>{SAMPLE=s;AINAME='Claude';if(s)refreshAI()}).catch(()=>{});return}
+  const k=ls.get(GKEY,'');if(k){SAMPLE=makeGemini(k);AINAME='Gemini';refreshAI()}
+};
 if(window.claude)initAsk();else window.addEventListener('load',initAsk);
 
 function fillAsk(q,reveal){
   ASKQ={q,reveal};const el=document.getElementById('askslot');if(!el||!SAMPLE)return;
   if(CHAT.id!==q.id)CHAT={id:q.id,m:[]};
-  el.innerHTML=`<div class="askbox"><b>Ask Claude about this question</b><textarea id="askin" rows="1" style="margin:8px 0" placeholder="Ask anything, e.g. Why is this the answer? (Enter to send, Shift+Enter for a new line)"></textarea><div id="askmsgs"></div></div>`;
+  el.innerHTML=`<div class="askbox"><b>Ask ${AINAME} about this question</b><textarea id="askin" rows="1" style="margin:8px 0" placeholder="Ask anything, e.g. Why is this the answer? (Enter to send, Shift+Enter for a new line)"></textarea><div id="askmsgs"></div></div>`;
   drawChat();
 }
 const mdI=s=>s.replace(/`([^`]+)`/g,'<code>$1</code>').replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>');
@@ -532,7 +560,7 @@ async function ask(){
   const arr=CHAT.m.map((m,i)=>({role:m.role,content:i===0?ctx+'\n\nStudent asks: '+m.content:m.content}));
   const a={role:'assistant',content:'Thinking…'};CHAT.m.push(a);drawChat();ASKING=true;
   try{const res=await SAMPLE(arr,{cache:false,modelTier:'quick',onText:({text})=>{a.content=text;const last=document.querySelector('#askmsgs .msg.assistant');if(last)last.innerHTML=md(text)}});a.content=res.text||a.content;}
-  catch(e){a.content=e&&e.code==='not_granted'?'Asking Claude is not available here.':(e&&e.code==='rate_limited'?'Too many questions right now. Try again in a minute.':'Could not get an answer. Try again.');}
+  catch(e){a.content=errMsg(e);}
   ASKING=false;drawChat();
 }
 const esc=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
@@ -648,12 +676,12 @@ async function askJson(prompt){
   if(typeof SAMPLE.json==='function')return await SAMPLE.json(prompt,{modelTier:'default',cache:false});
   const t=(await SAMPLE(prompt,{modelTier:'default',cache:false})).text;return JSON.parse(t.slice(t.indexOf('['),t.lastIndexOf(']')+1));
 }
-const errMsg=e=>e&&e.code==='rate_limited'?'Too many requests. Try again in a minute.':(e&&e.code==='not_granted'?'Claude is not available here (open the quiz on claude.ai).':'Something went wrong. Try again.');
+const errMsg=e=>e&&e.code==='rate_limited'?'Too many requests (free limit). Try again in a minute.':(e&&e.code==='not_granted'?'Claude is not available here (open the quiz on claude.ai).':(e&&e.code==='bad_key'?'Gemini did not accept the API key. Check it on the Projects page.':(e&&e.code==='network'?'Could not reach Gemini. Check your internet.':'Something went wrong. Try again.')));
 
 function genBox(){
   if(!SAMPLE)return '';
   const gn=CFG.gn||5,aids=aiIds(),ax=count(aids),gc=aids.length,ch=v=>`<button class="chip ${gn===v?'on':''}" data-gn="${v}">${v}</button>`;
-  return `<div class="gap"></div><section class="zone"><h3 style="margin-bottom:6px">Generate a new quiz</h3><p class="mut" style="margin:0 0 10px">Claude writes fresh questions for the ${UNIT.toLowerCase()} you picked, based only on this project's material.</p><div class="chips">${[5,10,15].map(ch).join('')}</div><div class="gap"></div><button class="btn full" data-a="gen" ${GENNING||!CFG.labs.length?'disabled':''}>${GENNING?'Generating… (about 30 seconds)':(CFG.labs.length?'Generate '+gn+' new questions':'Pick at least one first')}</button>${GENMSG?`<p class="mut">${esc(GENMSG)}</p>`:''}${gc?`<div class="gap"></div><div class="top"><b>AI questions progress</b><span><b class="c">${ax.c} right</b> · <b class="w">${ax.w} wrong</b> · ${ax.u} not tried</span></div><div class="gap"></div>${bar(ax)}<div class="cells big" style="margin-top:10px">${aids.map((id,i)=>`<button class="sq ${P[id]?P[id].r:''}" data-rev="${id}" aria-label="AI question ${i+1}">${i+1}</button>`).join('')}</div><div class="row" style="margin-top:10px"><button class="chip" data-a="genPlay">Practise all AI questions</button>${ax.w?`<button class="chip" data-a="genWrong">Retry wrong AI ones</button>`:''}${GENDEL?`<button class="chip" data-a="genDelYes">Yes, remove them</button><button class="chip" data-a="genDelNo">Cancel</button>`:`<button class="chip" data-a="genDel">Remove AI questions</button>`}</div>`:''}</section>`;
+  return `<div class="gap"></div><section class="zone"><h3 style="margin-bottom:6px">Generate a new quiz</h3><p class="mut" style="margin:0 0 10px">${AINAME} writes fresh questions for the ${UNIT.toLowerCase()} you picked, based only on this project's material.</p><div class="chips">${[5,10,15].map(ch).join('')}</div><div class="gap"></div><button class="btn full" data-a="gen" ${GENNING||!CFG.labs.length?'disabled':''}>${GENNING?'Generating… (about 30 seconds)':(CFG.labs.length?'Generate '+gn+' new questions':'Pick at least one first')}</button>${GENMSG?`<p class="mut">${esc(GENMSG)}</p>`:''}${gc?`<div class="gap"></div><div class="top"><b>AI questions progress</b><span><b class="c">${ax.c} right</b> · <b class="w">${ax.w} wrong</b> · ${ax.u} not tried</span></div><div class="gap"></div>${bar(ax)}<div class="cells big" style="margin-top:10px">${aids.map((id,i)=>`<button class="sq ${P[id]?P[id].r:''}" data-rev="${id}" aria-label="AI question ${i+1}">${i+1}</button>`).join('')}</div><div class="row" style="margin-top:10px"><button class="chip" data-a="genPlay">Practise all AI questions</button>${ax.w?`<button class="chip" data-a="genWrong">Retry wrong AI ones</button>`:''}${GENDEL?`<button class="chip" data-a="genDelYes">Yes, remove them</button><button class="chip" data-a="genDelNo">Cancel</button>`:`<button class="chip" data-a="genDel">Remove AI questions</button>`}</div>`:''}</section>`;
 }
 
 async function gen(){
@@ -684,7 +712,17 @@ function projects(){
     h+=card('aml','AML Test 2','Built in · labs P1 to P7, RL tutorial, lecture concepts',false);
     PROJS.forEach(p=>{h+=card(p.id,p.name,p.labs.length+' topics · '+p.qs.length+' questions',true)});
     if(!PROJS.length)h+=`<p class="mut">No projects of your own yet. Press <b>+ New project</b> to make one from your notes or slides.</p>`;
-    app.innerHTML=h+`</div>`;return;
+    h+=`</div>`;
+    if(!(window.claude&&SAMPLE&&!SAMPLE.gemini)){
+      const has=!!ls.get(GKEY,'');
+      h+=`<div class="gap"></div><section class="zone"><h3 style="margin-bottom:6px">AI: Google Gemini ${has?'<span class="tag" style="background:var(--okz);color:var(--ok)">On</span>':'<span class="tag">Off</span>'}</h3>
+      <p class="mut" style="margin:0 0 10px">With a free Gemini API key, this site can write questions from your files, generate new quizzes and answer "Ask" questions. The key is saved only in this browser on this device.</p>`;
+      if(has)h+=`<div class="row"><span class="mut">Key saved (ends in …${esc(String(ls.get(GKEY,'')).slice(-4))}).</span><button class="chip" data-a="gtest">Test it</button><button class="chip" data-a="gdel">Remove key</button></div>`;
+      else h+=`<ol style="margin:0 0 10px;padding-left:22px"><li>Open <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio → API keys</a> and sign in with Google.</li><li>Press <b>Create API key</b> and copy it.</li><li>Paste it below and press <b>Save key</b>.</li></ol>
+      <div class="row"><input type="password" id="gkey" placeholder="Paste your Gemini API key" autocomplete="off" style="flex:1 1 260px"><button class="btn" data-a="gsave">Save key</button></div>`;
+      h+=`<p class="mut" id="gmsg" style="margin:8px 0 0">${esc(GMSG)}</p></section>`;
+    }
+    app.innerHTML=h;return;
   }
   h=`<div class="top"><button class="btn alt" data-a="npcancel">← Projects</button></div><div class="gap"></div><section class="zone"><h3 style="margin-bottom:6px">${tgt?'Add files to "'+esc(tgt.name)+'"':'New project'}</h3>`;
   if(!SAMPLE&&MAN){
@@ -697,7 +735,7 @@ function projects(){
     <p class="mut" id="npmsg" style="white-space:pre-line">${esc(NPMSG)}</p></section>`;
     app.innerHTML=h;return;
   }
-  h+=`<p class="mut" style="margin:0 0 12px">Upload your notes, slides or lab files. Each file becomes one topic${SAMPLE?', and Claude writes quiz questions from it':'. The next step gives you a prompt to paste into Claude (or ChatGPT / Gemini); paste its reply back and the questions are added'}.<br>Works with PDF (with real text, not scanned images), HTML, Jupyter .ipynb, .txt, .md, .py and .csv.</p>`;
+  h+=`<p class="mut" style="margin:0 0 12px">Upload your notes, slides or lab files. Each file becomes one topic${SAMPLE?', and '+AINAME+' writes quiz questions from it':'. The next step gives you a prompt to paste into Claude (or ChatGPT / Gemini); paste its reply back and the questions are added'}.<br>Works with PDF (with real text, not scanned images), HTML, Jupyter .ipynb, .txt, .md, .py and .csv.</p>`;
   if(!tgt)h+=`<label class="lbl" for="npname" style="display:block;margin-top:0">Project name</label><input type="text" id="npname" placeholder="e.g. Data Structures Test 1" maxlength="60">`;
   h+=`<label class="lbl" for="npfiles" style="display:block">Files</label><div class="drop"><input type="file" id="npfiles" multiple accept=".pdf,.html,.htm,.ipynb,.txt,.md,.py,.csv,.json"></div>
   <label class="lbl" for="nppaste" style="display:block">Or paste notes (optional)</label><textarea id="nppaste" placeholder="Paste any notes here. They become one extra topic." style="min-height:90px;font-family:Inter,system-ui,sans-serif"></textarea>
@@ -796,6 +834,12 @@ function manAdd(){
   MAN=null;try{localStorage.setItem(AKEY,JSON.stringify(proj.id))}catch(e){}
   setMsg('Added '+added+' questions. Opening the project…');setTimeout(()=>location.reload(),700);
 }
+async function gtest(){
+  if(!SAMPLE||!SAMPLE.gemini)return;
+  try{const r=await SAMPLE('Reply with just the word OK.');GMSG='Working ('+(GMODEL||'Gemini')+' replied "'+String(r.text).trim().slice(0,20)+'").'}
+  catch(e){GMSG=errMsg(e)}
+  if(VIEW==='proj')projects();
+}
 function openProj(id){try{localStorage.setItem(AKEY,JSON.stringify(id))}catch(e){}location.reload()}
 function delProj(id){
   const i=PROJS.findIndex(p=>p.id===id);if(i<0)return;PROJS.splice(i,1);saveProjs();
@@ -838,6 +882,9 @@ app.addEventListener('click',e=>{
   else if(a==='drop'){S=null;save();home()}
   else if(a==='home'){home();window.scrollTo(0,0)}
   else if(a==='projects'){NPT=null;NPFORM=false;MAN=null;NPMSG='';DELP=null;projects();window.scrollTo(0,0)}
+  else if(a==='gsave'){const k=((document.getElementById('gkey')||{}).value||'').trim();if(!k){GMSG='Paste the key first.';return projects()}ls.set(GKEY,k);GMODEL=null;SAMPLE=makeGemini(k);AINAME='Gemini';GMSG='Saved. Testing it…';projects();gtest()}
+  else if(a==='gtest'){GMSG='Testing…';projects();gtest()}
+  else if(a==='gdel'){ls.del(GKEY);if(SAMPLE&&SAMPLE.gemini){SAMPLE=null;AINAME='Claude'}GMSG='Key removed.';projects()}
   else if(a==='npnew'){NPFORM=true;NPT=null;MAN=null;NPMSG='';projects();window.scrollTo(0,0)}
   else if(a==='npgo'){createProj()}
   else if(a==='manadd'){manAdd()}
