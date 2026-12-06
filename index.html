@@ -1230,7 +1230,7 @@ function settings(){VIEW='settings';RV=null;let h=`<div class="top"><button clas
       <div class="row"><input type="password" id="gkey" placeholder="Paste your ${esc(P_.name)} API key" autocomplete="off" style="flex:1 1 260px"><button class="btn" data-a="gsave">Save key</button></div>`;
       h+=`<p class="mut" id="gmsg" style="margin:8px 0 0">${esc(GMSG)}</p><p class="mut" style="margin:10px 0 0;font-size:13px"><b>Have Claude Pro or ChatGPT Plus instead?</b> You don't need a key for that: in the Ask chat, tap <b>Claude ↗</b> or <b>ChatGPT ↗</b> to open the question in your own app.</p></section>`;
     }
-  if(!GATE){const hasK=Object.values(PROVS).some(v=>ls.get(v.key,''));
+  if(!GATE&&!(window.claude&&window.claude.use)){const hasK=Object.values(PROVS).some(v=>ls.get(v.key,''));
       h+=`<div class="gap"></div><section class="zone"><h3 style="margin-bottom:6px">Move to another device</h3>
       <p class="mut" style="margin:0 0 10px">Everything is saved only in this browser. To use it on your phone or another computer: press <b>Download backup</b> here, send the file to that device (WhatsApp to yourself, email, Google Drive, Telegram), then open this site there, go to <b>Settings</b> → <b>Restore backup</b> and pick the file.</p>
       ${hasK?'<label class="row" style="gap:8px;margin:0 0 10px;align-items:flex-start"><input type="checkbox" id="bkkey" checked style="margin-top:4px"><span>Include my AI keys <span class="mut">(so you do not need to paste it again. Only send this file to yourself; anyone with it can use your key.)</span></span></label>':''}
