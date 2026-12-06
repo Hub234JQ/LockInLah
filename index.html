@@ -2448,7 +2448,7 @@ function cleanProj(o){
   const id='p'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
   return{id,name:o.name.slice(0,60),labs,qs:qs.map((q,i)=>Object.assign(q,{id:q.l+'-'+id+i,t:q.t==='s'?'s':'m'})),files};
 }
-function settings(){VIEW='settings';RV=null;let h=`<div class="top"><button class="btn alt" data-a="home">← Back to quiz</button><button class="btn alt" data-a="projects">Project</button></div><div class="gap"></div><h2 style="font-size:22px;margin-bottom:4px">Settings</h2>`+syncHTML();
+function settings(){VIEW='settings';RV=null;let h=`<div class="top"><button class="btn alt" data-a="home">← Back to quiz</button></div><div class="gap"></div><h2 style="font-size:22px;margin-bottom:4px">Settings</h2>`+syncHTML();
     if(!(window.claude&&window.claude.use)){
       const cur=provNow(),pv=PROVS[SETP]?SETP:(cur||'gemini'),P_=PROVS[pv],key=ls.get(P_.key,'');
       h+=`<div class="gap"></div><section class="zone"><h3 style="margin-bottom:6px">AI ${cur?'<span class="tag" style="background:var(--okz);color:var(--ok)">Using '+esc(PROVS[cur].name)+'</span>':'<span class="tag">Off</span>'}</h3>
