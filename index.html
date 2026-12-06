@@ -2821,6 +2821,8 @@ const save=()=>{
   ls.set(KEY+':p',P);ls.set(KEY+':cfg',CFG);
   if(S)ls.set(MODE_KEYS[S.mode]||KEY+':s',S);
   else ls.del(KEY+':s');
+  /* keep one unfinished lab quiz per lab choice, so starting another one does not lose it */
+  if(S&&!S.mode&&S.sig){const m=ls.get(KEY+':saved',{});if(S.done||!S.ids.some(id=>!S.res[id]))delete m[S.sig];else m[S.sig]=S;ls.set(KEY+':saved',m)}
 };
 const count=ids=>{let c=0,w=0;ids.forEach(id=>{const r=P[id];if(r&&r.r==='c')c++;else if(r&&r.r==='w')w++});return{c,w,u:ids.length-c-w,t:ids.length}};
 const bar=(x,cls='')=>`<div class="bar ${cls}" role="img" aria-label="${x.c} right, ${x.w} wrong, ${x.u} not tried"><i class="bc" style="width:${x.t?x.c/x.t*100:0}%"></i><i class="bw" style="width:${x.t?x.w/x.t*100:0}%"></i></div>`;
@@ -2883,26 +2885,36 @@ function studyCard(focus,resumeLabel){
     ${run||resumeLabel?`<div class="row"><button class="btn" data-a="${run?run.mode:'resume-study'}">${esc(run?'Continue '+MODE_NAMES[run.mode]:resumeLabel)}</button></div>`:''}</section>`;
 }
 
-function continueItems(resumeIndex,picked){
+function continueItems(){
   const sel=CFG.labs,items=[];
+  if(!sel.length)return items;
   const labsOf=ids=>[...new Set(ids.map(id=>BY[id]?.l).filter(Boolean))];
   const names=L=>PROJ?L.map(l=>LN[l]||l):L;
   const short=L=>L.length>3?`${L.length} ${PROJ?'topics':'labs'}`:names(L).join(', ');
-  const hits=L=>!picked||L.some(l=>sel.includes(l));
-  if(resumeIndex>=0&&!S.mode){const L=labsOf(S.ids);if(hits(L))items.push({name:PROJ?'Your quiz':'Lab quiz',sub:`${short(L)} · Question ${resumeIndex+1} of ${S.ids.length}`,a:'resume-study'})}
+  /* only sets you have started, and only when every lab in them is picked */
+  const fits=L=>L.length&&L.every(l=>sel.includes(l));
+  const started=r=>Object.keys(r.res||{}).length>0;
+  const saved=ls.get(KEY+':saved',{});
+  if(S&&!S.mode&&S.sig&&!S.done)saved[S.sig]=S;
+  for(const [sig,r] of Object.entries(saved)){
+    if(!r||r.done||!Array.isArray(r.ids)||!r.ids.every(id=>BY[id])||!started(r))continue;
+    const left=r.ids.filter(id=>!r.res[id]).length;if(!left)continue;
+    const L=labsOf(r.ids);if(!fits(L))continue;
+    items.push({name:PROJ?'Quiz':'Lab quiz',sub:`${short(L)} · ${r.ids.length-left} of ${r.ids.length} done`,a:'resume-saved',sig,cur:S&&S.sig===sig&&!S.mode});
+  }
+  items.sort((a,b)=>b.cur-a.cur);
   if(!PROJ){
     const last=ls.get(KEY+':last-mode','');
-    const modes=Object.keys(MODE_NAMES).sort((a,b)=>(b===last)-(a===last));
-    for(const m of modes){
-      const r=loadMode(m);if(!r||(picked&&m==='test2'))continue;
-      const L=labsOf(r.ids);if(!hits(L))continue;
+    for(const m of Object.keys(MODE_NAMES).sort((a,b)=>(b===last)-(a===last))){
+      const r=loadMode(m);if(!r||!started(r))continue;
+      const L=labsOf(r.ids);if(!fits(L))continue;
       items.push({name:MODE_NAMES[m],sub:`${short(L)} · Question ${r.i+1} of ${r.ids.length}`,a:m});
     }
   }
   return items;
 }
 function continueCard(items){
-  return `<section class="zone test-hero"><div><h3>Continue where you left off</h3></div><div class="resume-list">${items.map((it,i)=>`<div class="resume-row"><div><b>${esc(it.name)}</b><span class="mut">${esc(it.sub)}</span></div><button class="btn${i?' alt':''}" data-a="${it.a}">Continue</button></div>`).join('')}</div></section>`;
+  return `<section class="zone test-hero"><div><h3>Continue where you left off</h3></div><div class="resume-list">${items.map((it,i)=>`<div class="resume-row"><div><b>${esc(it.name)}</b><span class="mut">${esc(it.sub)}</span></div><button class="btn${i?' alt':''}" data-a="${it.a}"${it.sig?` data-sig="${esc(it.sig)}"`:''}>Continue</button></div>`).join('')}</div></section>`;
 }
 function extraPractice(){
   return `<button class="chip" data-a="code">${loadMode('code')?'Continue code practice':'Code practice'}</button>`;
@@ -3081,7 +3093,7 @@ function home(){if(takePendingJoin())return;if(spotOpen){spotOpen=false;setTimeo
   let h=`<div class="dashboard-head"><div><h2>${esc(PNAME)}</h2><p class="mut">${all.c+all.w} of ${all.t} questions tried</p></div></div>`;
   /* every unfinished set gets its own Continue button, filtered by the labs picked below */
   const pickedLabs=CFG.labs.length>0&&CFG.labs.length<LABS.length;
-  const resumeItems=continueItems(resumeIndex,pickedLabs);
+  const resumeItems=continueItems();
   if(resumeItems.length)h+=continueCard(resumeItems);
   /* picking some labs hides Test 2 practice (it is a mix of every lab); Select all brings it back */
   if(!PROJ&&!pickedLabs&&!loadMode('test2'))h+=test2Card();
@@ -5127,8 +5139,14 @@ app.addEventListener('click',e=>{
     if(index!==S.i)goQ(index);
     else{quiz();window.scrollTo(0,0)}
   }
+  else if(a==='resume-saved'){
+    const r=ls.get(KEY+':saved',{})[b.dataset.sig]||(S?.sig===b.dataset.sig?S:null);if(!r)return home();
+    S=r;let i=S.ids.findIndex((id,k)=>k>=S.i&&!S.res[id]);if(i<0)i=S.ids.findIndex(id=>!S.res[id]);
+    try{ls.set(KEY+':last-mode','')}catch{}
+    if(i>=0)goQ(i);else{save();quiz();window.scrollTo(0,0)}
+  }
   else if(a==='resume'){quiz()}
-  else if(a==='drop'){S=null;save();home()}
+  else if(a==='drop'){if(S&&!S.mode&&S.sig){const m=ls.get(KEY+':saved',{});delete m[S.sig];ls.set(KEY+':saved',m)}S=null;save();home()}
   else if(a==='home'){home();window.scrollTo(0,0)}
   else if(a==='live-game')openLiveGame();
   else if(a==='live-copylink'&&liveGame){navigator.clipboard?.writeText(liveJoinURL(liveGame.code)).then(()=>{b.textContent='Link copied';setTimeout(()=>{if(b.isConnected)b.textContent='Copy join link'},1500)},()=>{})}
