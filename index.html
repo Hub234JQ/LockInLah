@@ -205,6 +205,7 @@ input[type=file]::file-selector-button{border:1px solid var(--line);border-radiu
 .play-tile{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;padding:14px 16px;border-radius:14px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
 .guess-pic{width:auto;max-width:100%;height:min(42vh,400px);aspect-ratio:3/4;margin:12px auto;border-radius:14px;border:1px solid var(--line);background-color:var(--bg);background-repeat:no-repeat;transition:background-size .35s,background-position .35s}
 .guess-pic.scene{width:min(100%,560px);height:auto;aspect-ratio:16/9}
+@media (hover:none){#guess-keys{display:none}}
 .guess-opts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
 @media (max-width:600px){.guess-pic{height:34vh}.guess-opts .opt{padding:8px 10px;min-height:40px;font-size:14px}}.guess-opts .opt{margin:0}
 .play-tile b{font-size:16px}.play-tile span{color:var(--mut);font-size:13px}.play-tile:hover,.play-tile:focus-visible{border-color:var(--co)}
@@ -3487,10 +3488,24 @@ function guessPage(){
       `<p style="color:var(${right?'--ok':'--no'})" role="status"><b>${right?`Correct! +${GUESS_PTS[r.zoom]}`:`It was ${esc(r.ans.name)}`}</b></p>`}
     <div class="guess-opts">${r.opts.map((o,i)=>`<button class="opt${r.picked!=null&&o===r.ans?' ok':''}${r.picked===i&&o!==r.ans?' no':''}" data-a="guess-pick" data-v="${i}" ${r.picked!=null?'disabled':''}>${esc(o.name)}</button>`).join('')}</div>
     ${r.picked!=null?`<button class="btn" data-a="guess-next">${g.n>=GUESS_ROUNDS?'See score':'Next'}</button>`:''}
+    <p class="mut" id="guess-keys" style="font-size:12px;margin:8px 0 0">Keys: 1–4 pick · Z zoom out · N next</p>
     <p class="mut" style="font-size:12px;margin-top:10px">${g.mode==='scene'?'Scenes from <a href="https://kitsu.app" target="_blank" rel="noopener noreferrer">Kitsu</a> and <a href="https://anilist.co" target="_blank" rel="noopener noreferrer">AniList</a>':'Pictures from <a href="https://anilist.co" target="_blank" rel="noopener noreferrer">AniList</a>'}</p></section>`;
   }
   app.innerHTML=`<div class="dashboard-head"><h2>Anime quiz</h2><button class="chip" data-a="projects">Back to projects</button></div>${webTabs(g.mode)}${body}`;
+  /* keep keyboard focus in the game: Next after answering, else the first choice */
+  if(g.focus){g.focus=false;(app.querySelector('[data-a="guess-next"]')||app.querySelector('[data-a="guess-pick"]')||app.querySelector('[data-a="guess-again"]'))?.focus({preventScroll:true})}
+  if(r&&r.picked==null&&g.chars.length)app.querySelector('.guess-opts')?.setAttribute('aria-describedby','guess-keys');
 }
+/* keys: 1–4 pick, Z zoom out, Enter or N next; Enter in the series box starts */
+document.addEventListener('keydown',e=>{
+  if(VIEW!=='guess'||e.ctrlKey||e.metaKey||e.altKey)return;
+  if(e.target.id==='guess-series'){if(e.key==='Enter'){e.preventDefault();guessStart()}return}
+  if(/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))return;
+  const r=guess.round;if(!r)return;
+  if(r.picked==null&&/^[1-4]$/.test(e.key)){const b=app.querySelector(`[data-a="guess-pick"][data-v="${+e.key-1}"]`);if(b){e.preventDefault();guess.focus=true;guessAction('guess-pick',b)}}
+  else if(r.picked==null&&(e.key==='z'||e.key==='Z')){e.preventDefault();guess.focus=true;guessAction('guess-zoom')}
+  else if(r.picked!=null&&(e.key==='n'||e.key==='N')){e.preventDefault();guess.focus=true;guessAction('guess-next')}
+});
 async function guessStart(){
   const input=document.getElementById('guess-series');if(input)guess.series=input.value.trim();
   if(guess.mode!=='scene'&&!guess.series){guess.msg='Type an anime or manga first.';guessPage();return}
@@ -3509,7 +3524,7 @@ function guessAction(a,b){
   else if(a==='guess-pick'&&r&&r.picked==null){r.picked=+b.dataset.v;if(r.opts[r.picked]===r.ans)guess.score+=GUESS_PTS[r.zoom];guessPage()}
   else if(a==='guess-next'&&r){
     if(guess.n>=GUESS_ROUNDS){guess.done=true;const k=guess.mode+':'+guess.title,best=lsr(GUESS_BEST,{});best[k]=Math.max(best[k]||0,guess.score);try{localStorage.setItem(GUESS_BEST,JSON.stringify(best))}catch{}guessPage()}
-    else{guess.n++;guessNewRound().then(()=>{if(VIEW==='guess')guessPage()})}
+    else{guess.n++;guessNewRound().then(()=>{if(VIEW==='guess'){guess.focus=true;guessPage()}})}
   }
   else if(a==='guess-again'){Object.assign(guess,{n:1,score:0,done:false,used:new Set()});guessNewRound().then(()=>{if(VIEW==='guess')guessPage()})}
   else if(a==='guess-new'){Object.assign(guess,{chars:[],round:null,n:0,score:0,done:false,msg:''});guessPage()}
@@ -3522,12 +3537,12 @@ function webQuizPage(){
   VIEW='webquiz';
   app.innerHTML=`<div class="dashboard-head"><h2>Anime quiz</h2><button class="chip" data-a="projects">Back to projects</button></div>${webTabs('web')}
     ${PROJ?`<div class="row" style="margin:-4px 0 12px;align-items:center"><span class="mut">Save to</span><button class="chip${webQuiz.newProj?'':' on'}" data-a="web-dest" data-v="here" aria-pressed="${!webQuiz.newProj}">${esc(PROJ.name.length>40?PROJ.name.slice(0,40)+'…':PROJ.name)}</button><button class="chip${webQuiz.newProj?' on':''}" data-a="web-dest" data-v="new" aria-pressed="${webQuiz.newProj}">New project</button></div>`:''}
-    <section class="zone"><p>Make a quiz on a topic such as anime, animals or history using Wikipedia articles. Pictures come from the Wikipedia articles.</p>
+    <section class="zone"><p>Make a quiz on any topic, such as an anime, animals or history. Facts come from Wikipedia; pictures come from anime sites (AniList, Kitsu) and Wikipedia.</p>
     <label class="field">Topic<input id="web-topic" type="text" maxlength="80" value="${esc(webQuiz.topic)}" placeholder="Example: Studio Ghibli films"></label>
     <p class="lbl">Question counts</p>${mixFields('web')}
-    <label class="row" style="margin:12px 0"><input id="web-images" type="checkbox" ${webQuiz.images?'checked':''}>Include images where available</label>
-    <button class="btn" data-a="web-generate" ${webQuiz.busy||!SAMPLE?'disabled':''}>${webQuiz.busy?'Working…':'Generate web quiz'}</button>
-    ${!SAMPLE?'<p class="mut">Choose an AI provider in Settings first.</p>':''}
+    <label class="row" style="margin:12px 0"><input id="web-images" type="checkbox" style="width:20px;height:20px" ${webQuiz.images?'checked':''}>Include images where available</label>
+    <button class="btn" data-a="web-generate" ${webQuiz.busy||!SAMPLE?'disabled':''}>${webQuiz.busy?'Working…':'Make quiz'}</button>
+    ${!SAMPLE?'<p class="mut">Choose an AI provider in Settings first. <button class="chip" data-a="settings">Open Settings</button></p>':''}
     <p class="mut" role="status">${esc(webQuiz.message)}</p>
     ${webQuiz.project?`<button class="btn alt" data-open="${esc(webQuiz.project)}">Open and practise</button>`:''}</section>`;
 }
@@ -4560,7 +4575,14 @@ function calculate(text){
   }
   function atom(){
     let value;
-    if(take('(')){value=sum();if(!take(')'))throw new Error('Close the parentheses.');}
+    while(/\s/.test(src[i]||''))i++;
+    /* functions: √ or sqrt, ln, log (base 10), exp */
+    const fn=/^(sqrt|√|ln|log|exp)/i.exec(src.slice(i));
+    if(fn){i+=fn[0].length;const x=factor(),f=fn[0].toLowerCase();
+      if((f==='sqrt'||f==='√')&&x<0)throw new Error('Cannot take the square root of a negative number.');
+      if((f==='ln'||f==='log')&&x<=0)throw new Error('Log needs a number above 0.');
+      value=f==='ln'?Math.log(x):f==='log'?Math.log10(x):f==='exp'?Math.exp(x):Math.sqrt(x);}
+    else if(take('(')){value=sum();if(!take(')'))throw new Error('Close the parentheses.');}
     else{
       const number=/^(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?/i.exec(src.slice(i));
       if(!number)throw new Error('Enter a number or an expression in parentheses.');
@@ -4638,11 +4660,11 @@ function calculator(){
   }
   panel.hidden=false;requestAnimationFrame(()=>panel._place());
   document.getElementById('calcfab').setAttribute('aria-expanded','true');
-  const keys=[['(', 'Open parentheses'],[')', 'Close parentheses'],['⌫','Delete last character'],['C','Clear'],['7'],['8'],['9'],['÷','Divide'],['4'],['5'],['6'],['×','Multiply'],['1'],['2'],['3'],['−','Subtract'],['0'],['.','Decimal point'],['^','Power'],['+','Add'],['%','Percent'],['=','Equals']];
+  const keys=[['(', 'Open parentheses'],[')', 'Close parentheses'],['⌫','Delete last character'],['C','Clear'],['7'],['8'],['9'],['÷','Divide'],['4'],['5'],['6'],['×','Multiply'],['1'],['2'],['3'],['−','Subtract'],['0'],['.','Decimal point'],['^','Power'],['+','Add'],['%','Percent'],['√','Square root'],['=','Equals']];
   panel.innerHTML=`<header class="calculator-head" title="Drag to move. Double-click to put it back."><h2 id="calc-title">Calculator</h2><button class="chip" id="calc-close" type="button" aria-label="Close calculator">✕</button></header>
     <section class="zone"><input id="calc-input" type="text" maxlength="100" autocomplete="off" spellcheck="false" inputmode="decimal" aria-label="Expression" value="${esc(calcState.input)}" placeholder="0">
-    <div class="calc-pad">${keys.map(([key,label])=>`<button class="btn ${key==='='?'':'alt'}" type="button" data-calc="${key}" ${label?`aria-label="${label}"`:''} ${key==='='?'style="grid-column:span 3"':''}>${key}</button>`).join('')}</div>
-    <p class="mut" role="status" style="margin-bottom:0">${esc(calcState.message||'Use % as a fraction: 50% = 0.5.')}</p></section>
+    <div class="calc-pad">${keys.map(([key,label])=>`<button class="btn ${key==='='?'':'alt'}" type="button" data-calc="${key}" ${label?`aria-label="${label}"`:''} ${key==='='?'style="grid-column:span 2"':''}>${key}</button>`).join('')}</div>
+    <p class="mut" role="status" style="margin-bottom:0">${esc(calcState.message||'50% = 0.5 · √ or sqrt, ln, log, exp work too.')}</p></section>
     ${calcState.recent.length?`<section class="card" style="margin-top:14px"><h3>Recent calculations</h3><ol class="calc-history">${calcState.recent.map(x=>`<li>${esc(x)}</li>`).join('')}</ol></section>`:''}`;
 }
 
@@ -5055,7 +5077,7 @@ app.addEventListener('click',e=>{
   else if(a==='live-copylink'&&liveGame){navigator.clipboard?.writeText(liveJoinURL(liveGame.code)).then(()=>{b.textContent='Link copied';setTimeout(()=>{if(b.isConnected)b.textContent='Copy join link'},1500)},()=>{})}
   else if(a==='web-quiz'){webQuizPage();window.scrollTo(0,0)}
   else if(a==='web-generate')generateWebQuiz();
-  else if(a.startsWith('guess'))guessAction(a,b);
+  else if(a.startsWith('guess')){guess.focus=/^guess-(pick|zoom|next|again)$/.test(a);guessAction(a,b)}
   else if(a==='web-dest'){webQuiz.newProj=b.dataset.v==='new';webQuizPage()}
   else if(a==='live-host'||a==='live-join'||a==='live-resume')startLiveGame(a.slice(5));
   else if(a==='live-next'||a==='live-answer'||a==='live-reveal')liveRoomAction(a.slice(5),Number(b.dataset.choice));
