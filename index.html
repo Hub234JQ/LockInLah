@@ -345,6 +345,15 @@ table{width:100%;border-collapse:collapse;font-size:15px}td,th{padding:8px 6px;b
   /* split screen on phones: the question stays on top, the chat fills the bottom half */
   .chatpanel:not(.big){left:0!important;right:0!important;top:auto!important;bottom:var(--navh,64px)!important;width:100vw!important;height:48dvh!important;border-radius:16px 16px 0 0;border-left:0;border-right:0;box-shadow:0 -8px 24px rgba(0,0,0,.35);animation:none}
   .chatpanel:not(.big) .chgrip{display:none}
+  /* split chat: drop extras so the messages get the room (they come back in full screen) */
+  .chatpanel:not(.big) .chthreads,.chatpanel:not(.big) .chsub,.chatpanel:not(.big) .chmod{display:none!important}
+  .chatpanel:not(.big) .chbar{position:absolute;right:10px;bottom:64px;padding:0;border:0;z-index:3;background:none}
+  .chatpanel:not(.big) .chd{padding:2px 4px 2px 12px}
+  .chatpanel:not(.big) .chd button{width:34px;height:34px;font-size:15px}
+  .chatpanel:not(.big) .ch-prompts{padding:3px 8px}
+  .chatpanel:not(.big) .ch-prompts>*{min-height:30px;padding:3px 10px;font-size:13px}
+  .chatpanel:not(.big) .chf{padding:6px 12px 6px 8px}
+  .chatpanel:not(.big) .chf #askin{min-height:38px;padding:8px 12px}
   body.chat-open:not(.chat-big){padding-bottom:calc(var(--navh,64px) + 48dvh)}
   body.chat-open:not(.chat-big) #menufab,body.chat-open:not(.chat-big) #chatfab{display:none}
 }
