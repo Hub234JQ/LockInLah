@@ -265,6 +265,17 @@ table{width:100%;border-collapse:collapse;font-size:15px}td,th{padding:8px 6px;b
 .modal .card{max-width:440px;width:100%;box-shadow:0 10px 40px rgba(0,0,0,.4)}
 @media(max-width:600px){.q{font-size:17px}pre{font-size:13px}}
 @media(prefers-reduced-motion:no-preference){.bar i{transition:width .3s}}
+/* phones: navigation bar at the bottom, like a phone app; floating buttons and panels sit above it */
+@media (max-width:600px){
+  .app-nav{position:fixed;top:auto;bottom:0;left:0;right:0;border-bottom:0;border-top:1px solid var(--line);z-index:39}
+  .app-nav .nav-inner{display:flex;flex-direction:column-reverse;padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
+  .app-nav .now-strip{margin:0 0 6px}
+  body{padding-bottom:var(--navh,64px)}
+  #chatfab,#calcfab{bottom:calc(var(--navh,64px) + 10px)}
+  .chatpanel{bottom:calc(var(--navh,64px) + 8px)}
+  .chatpanel.big{height:calc(100dvh - var(--navh,64px) - 24px)}
+  .calculator{bottom:calc(var(--navh,64px) + 8px)}
+}
 </style>
 </head>
 <body>
@@ -3504,7 +3515,7 @@ const music={tracks:[],id:null,url:null,loaded:false,busy:false,local:true,messa
 const youtube={api:null,session:null};
 const MUSIC_LAST='rq-music-current';
 const LAPTOP_MUSIC_KEY='rq-laptop-music-code';
-const laptopMusic={code:ls.get(LAPTOP_MUSIC_KEY,''),timer:null,controller:null};
+const laptopMusic={code:ls.get(LAPTOP_MUSIC_KEY,''),timer:null,controller:null,track:null,at:0,version:0,tick:null};
 const laptopCodeFormat=/^[A-Za-z0-9_-]{32}$/;
 const musicTrack=()=>music.tracks.find(track=>track.id===music.id);
 const musicIndex=()=>music.tracks.findIndex(track=>track.id===music.id);
@@ -3531,7 +3542,7 @@ function stopLaptopMusicCheck(){
 }
 
 function disconnectLaptopMusic(){
-  stopLaptopMusicCheck();laptopMusic.code='';ls.del(LAPTOP_MUSIC_KEY);drawMusic();
+  stopLaptopMusicCheck();laptopMusic.code='';laptopMusic.track=null;ls.del(LAPTOP_MUSIC_KEY);drawMusic();
 }
 
 function connectLaptopMusic(){
@@ -3549,7 +3560,7 @@ function watchLaptopMusic(){
 async function pollLaptopMusic(){
   const controller=new AbortController();laptopMusic.controller=controller;
   const timeout=setTimeout(()=>controller.abort(),3500);
-  let interval=2500;
+  let interval=1500;
   try{
     const response=await fetch('http://127.0.0.1:8767/now-playing',{
       headers:{Authorization:'Bearer '+laptopMusic.code},signal:controller.signal,cache:'no-store',credentials:'omit',redirect:'error'
@@ -3560,9 +3571,11 @@ async function pollLaptopMusic(){
     const {track,unavailable}=await response.json();
     if(laptopMusic.controller!==controller)return;
     ls.set(LAPTOP_MUSIC_KEY,laptopMusic.code);
+    laptopMusic.track=track&&typeof track.title==='string'?track:null;laptopMusic.at=Date.now();
     if(track&&typeof track.title==='string'){
       laptopMusicStatus(`${track.playing?'Playing':'Paused'}: ${track.title}${typeof track.artist==='string'&&track.artist?' · '+track.artist:''}`);
     }else laptopMusicStatus(unavailable?'Windows media information is temporarily unavailable.':'Connected. No track reported by Windows.');
+    updateMusicControls();
   }catch{
     if(laptopMusic.controller!==controller)return;
     interval=5000;laptopMusicStatus('Could not connect. Keep the Windows companion open and allow local network access if prompted.');
@@ -3576,6 +3589,21 @@ async function pollLaptopMusic(){
 }
 document.addEventListener('visibilitychange',watchLaptopMusic);
 
+/* the Player follows the song playing on this laptop (via the Windows helper) whenever the queue here is not playing */
+const laptopMode=()=>!!laptopMusic.track&&!(musicTrack()&&musicPlaying());
+function laptopPosition(){
+  const t=laptopMusic.track;if(!t||!t.duration)return [0,0];
+  const moved=t.playing?(Date.now()-laptopMusic.at)/1000:0;
+  return [Math.min(t.duration,(t.position||0)+moved),t.duration];
+}
+async function laptopControl(action){
+  try{
+    const r=await fetch('http://127.0.0.1:8767/control',{method:'POST',headers:{Authorization:'Bearer '+laptopMusic.code,'Content-Type':'application/json'},body:JSON.stringify({action}),cache:'no-store',credentials:'omit',redirect:'error'});
+    if(r.status===403||r.status===404||r.status===501){laptopMusicStatus('To use Play and Next from here, close the Windows helper window and double-click start-windows-now-playing.cmd again.');return}
+    if(action==='toggle'&&laptopMusic.track){laptopMusic.track.playing=!laptopMusic.track.playing;updateMusicControls()}
+  }catch{laptopMusicStatus(laptopMusic.track?'Could not control it. Close the Windows helper window and double-click start-windows-now-playing.cmd again to update it.':'Could not reach the Windows helper. Keep its window open.');return}
+  stopLaptopMusicCheck();setTimeout(watchLaptopMusic,350);
+}
 function youtubeId(value){
   try{
     const url=new URL(value.trim());
@@ -3719,6 +3747,7 @@ function musicTime(seconds){
 function updateMusicTime(){
   const seek=document.getElementById('music-seek');
   if(!seek)return;
+  if(laptopMode()){const [pos,dur]=laptopPosition();seek.max=dur;seek.value=pos;seek.disabled=true;const tx=`${musicTime(pos)} / ${musicTime(dur)}`;seek.setAttribute('aria-valuetext',tx);document.getElementById('music-time').textContent=tx;return}
   const player=youtube.session?.ready?youtube.session.player:null;
   const position=musicTrack()?.videoId?(player?.getCurrentTime()||0):musicAudio.currentTime;
   const duration=musicTrack()?.videoId?(player?.getDuration()||0):(Number.isFinite(musicAudio.duration)?musicAudio.duration:0);
@@ -3741,6 +3770,19 @@ function updateMusicControls(){
   if(VIEW!=='music')return;
   const now=document.getElementById('music-current');
   if(!now)return;
+  if(laptopMode()){
+    const t=laptopMusic.track;
+    now.textContent=t.title+(t.artist?' · '+t.artist:'');
+    document.getElementById('music-next-title').textContent='Shown in '+(t.app||'your music app')+' (Windows does not share it)';
+    const play=document.getElementById('music-play');play.textContent=t.playing?'Pause':'Play';play.disabled=t.canToggle===false;
+    document.getElementById('music-prev').disabled=t.canPrevious===false;
+    document.getElementById('music-next').disabled=t.canNext===false;
+    document.getElementById('music-status').textContent='Playing on this laptop'+(t.app?' in '+t.app:'')+'. These buttons control it.';
+    document.getElementById('music-watch').hidden=true;
+    updateMusicTime();
+    if(!laptopMusic.tick)laptopMusic.tick=setInterval(()=>{if(VIEW!=='music'||!laptopMode()){clearInterval(laptopMusic.tick);laptopMusic.tick=null;return}updateMusicTime()},1000);
+    return;
+  }
   now.textContent=current?current.name:'No track selected';
   document.getElementById('music-next-title').textContent=next?.name||'End of queue';
   document.getElementById('music-play').textContent=running?'Pause':'Play';
@@ -3788,6 +3830,7 @@ function playMusic(){
 }
 
 function musicAction(action,id){
+  if(['toggle','next','previous'].includes(action)&&laptopMode()){laptopControl(action);return}
   if(action==='toggle'){
     if(!music.id)setMusicTrack(music.tracks[0],true);
     else if(musicPlaying()||youtube.session?.state===3){pauseMusic();updateMusicControls()}else playMusic();
@@ -3829,8 +3872,7 @@ function drawMusic(){
       <p id="music-status" class="mut" role="status" style="margin:4px 0 0"></p><a id="music-watch" target="_blank" rel="noopener noreferrer" hidden>Open on YouTube</a></section>
     <section class="zone" style="margin-top:14px"><div class="row" style="justify-content:space-between"><h3>Queue</h3><button class="btn alt" data-music="import" ${music.busy?'disabled':''}>Add audio files</button></div>
       <input id="music-files" type="file" accept="audio/*,.mp3,.m4a,.wav,.flac,.ogg,.opus" multiple hidden>
-      <div class="gap"></div><div class="row field-row"><label class="field" style="flex:2 1 240px">YouTube video link<input id="music-youtube" type="text" inputmode="url" maxlength="2048" placeholder="Paste a YouTube video link"></label><label class="field">Track name (optional)<input id="music-youtube-name" type="text" maxlength="80"></label><button class="btn alt" data-music="youtube" ${music.busy?'disabled':''}>Add YouTube link</button></div>
-      <p class="mut">Paste a link from YouTube to play it here and see what’s next.</p><p id="music-link-status" class="mut" role="status" style="margin:0"></p>
+      <p class="mut">Add songs saved on this device, or just play music in Spotify, YouTube Music or any app and the Player above follows it (needs the Windows helper).</p>
       ${music.tracks.length?`<ol class="music-queue">${music.tracks.map((track,i)=>`<li><button type="button" class="music-track" data-music="play" data-track="${esc(track.id)}">${i+1}. ${esc(track.name)}</button>
         <div class="row"><button class="chip" data-music="up" data-track="${esc(track.id)}" ${music.busy||i===0?'disabled':''} aria-label="Move ${esc(track.name)} up">↑</button><button class="chip" data-music="down" data-track="${esc(track.id)}" ${music.busy||i===music.tracks.length-1?'disabled':''} aria-label="Move ${esc(track.name)} down">↓</button><button class="chip" data-music="remove" data-track="${esc(track.id)}" ${music.busy?'disabled':''} aria-label="Remove ${esc(track.name)}">Remove</button></div></li>`).join('')}</ol>`:`<p class="mut">${music.busy?'Loading playlist…':'Your queue is empty.'}</p>`}</section>`;
   updateMusicControls();
@@ -4293,6 +4335,7 @@ function updateNavigation(){
   });
   updateMusicControls();
 }
+{const nav=document.getElementById('app-nav');const setH=()=>document.body.style.setProperty('--navh',(nav.hidden?0:nav.offsetHeight)+'px');if('ResizeObserver' in window)new ResizeObserver(setH).observe(nav);addEventListener('resize',setH);setH()}
 document.getElementById('app-nav').addEventListener('click',e=>{
   const button=e.target.closest('button');if(!button||VIEW==='gate')return;
   const page=button.dataset.page;
