@@ -248,7 +248,7 @@ input[type=file]::file-selector-button{border:1px solid var(--line);border-radiu
 .chatpanel .chb{overflow-anchor:none}
 .chatpanel .chbar{flex:none;display:flex;align-items:center;gap:8px;padding:4px 12px 0 0;border-top:1px solid var(--line)}
 .chatpanel .chbar .chmod{flex:1;min-width:0;border:0}
-.chatpanel .chlatest{flex:none;margin-left:auto;min-height:30px;font-size:12px;white-space:nowrap}
+.chatpanel .chlatest{flex:none;margin-left:auto;width:36px;height:36px;min-height:36px;padding:0;border-radius:50%;font-size:18px;display:grid;place-items:center;box-shadow:0 2px 8px rgba(0,0,0,.35)}
 .chatpanel .chlatest[hidden]{display:none}
 .chatpanel .ch-prompts{display:flex;gap:6px;overflow-x:auto;flex:none;padding:4px 8px}
 .chatpanel .ch-prompts[hidden]{display:none}
@@ -347,7 +347,7 @@ table{width:100%;border-collapse:collapse;font-size:15px}td,th{padding:8px 6px;b
   .chatpanel:not(.big) .chgrip{display:none}
   /* split chat: drop extras so the messages get the room (they come back in full screen) */
   .chatpanel:not(.big) .chthreads,.chatpanel:not(.big) .chsub,.chatpanel:not(.big) .chmod{display:none!important}
-  .chatpanel:not(.big) .chbar{position:absolute;right:10px;bottom:64px;padding:0;border:0;z-index:3;background:none}
+  .chatpanel:not(.big) .chbar{position:absolute;right:10px;top:46px;padding:0;border:0;z-index:3;background:none}
   .chatpanel:not(.big) .chd{padding:2px 4px 2px 12px}
   .chatpanel:not(.big) .chd button{width:34px;height:34px;font-size:15px}
   .chatpanel:not(.big) .ch-prompts{padding:3px 8px}
@@ -2337,7 +2337,7 @@ function chatUI(){
   if(!pan){pan=document.createElement('div');pan.id='chatpanel';pan.className='chatpanel'+(ls.get(CPOS,{}).big&&!PHONE()?' big':'');pan.setAttribute('role','dialog');pan.setAttribute('aria-label','Study chat');
     pan.innerHTML='<div class="chd" title="Drag to move"><div class="cht"><b>Ask '+esc(AINAME)+'</b><div id="chwhere"></div></div><button id="chsplit" aria-label="Split screen" title="Split screen" aria-pressed="false">◫</button><button id="chsize" aria-label="Bigger or smaller" title="Bigger / smaller (or pinch with two fingers)">⤢</button><button id="chstyb" aria-label="How the AI answers" title="How the AI answers">Aa</button><button id="chclr" aria-label="Delete chats shown" title="Delete the chats shown">🗑</button><button id="chclose" aria-label="Close chat" title="Close">✕</button></div>'
       +'<div class="chthreads"><select id="chat-thread" aria-label="Conversation"></select><button class="chip" id="chat-new" type="button">+ New chat</button></div><div class="chdel" id="chdel" role="alertdialog" aria-label="Delete chat" hidden><span id="chdeltxt"></span><button class="chip" id="chdelyes" type="button">Delete</button><button class="chip" id="chdelno" type="button">Cancel</button></div><div class="chsty" id="chsty" hidden></div><div class="chsub">Or ask in your own app: <button data-sub="claude" title="Opens claude.ai with this question (uses your Claude subscription)">Claude ↗</button><button data-sub="chatgpt" title="Opens chatgpt.com with this question (uses your ChatGPT subscription)">ChatGPT ↗</button></div><div class="chb" id="chatbody" tabindex="0" aria-label="Chat messages"></div>'
-      +'<div class="ch-prompts" id="ch-prompts" aria-label="Suggested questions" hidden></div>'+['nw','n','ne','e','se','s','sw','w'].map(side=>`<div class="chgrip" data-resize="${side}" title="Drag to resize" aria-hidden="true"></div>`).join('')+'<div class="chbar"><div class="chmod" id="chmod"></div><button class="chip chlatest" id="chlatest" type="button" hidden>Jump to latest ↓</button></div><div class="chf"><textarea id="askin" rows="1" placeholder="Ask about this question…" aria-label="Your question"></textarea><button class="chsend" id="chsend" aria-label="Send">➤</button></div>';
+      +'<div class="ch-prompts" id="ch-prompts" aria-label="Suggested questions" hidden></div>'+['nw','n','ne','e','se','s','sw','w'].map(side=>`<div class="chgrip" data-resize="${side}" title="Drag to resize" aria-hidden="true"></div>`).join('')+'<div class="chbar"><div class="chmod" id="chmod"></div><button class="chip chlatest" id="chlatest" type="button" aria-label="Jump to latest" title="Jump to latest" hidden>↓</button></div><div class="chf"><textarea id="askin" rows="1" placeholder="Ask about this question…" aria-label="Your question"></textarea><button class="chsend" id="chsend" aria-label="Send">➤</button></div>';
     document.body.appendChild(pan);
     pan.querySelector('#chat-thread').addEventListener('change',e=>openChatThread(e.target.value));
     pan.querySelector('#chat-new').addEventListener('click',()=>{
@@ -2430,6 +2430,8 @@ function chatUI(){
   calc.classList.remove('with-chat');fab._place?.();
   pan.hidden=!show||!CHATOPEN;
   syncChatLayout(pan,!pan.hidden);
+  /* phone split: bring the question text to the top half when the chat opens or the question changes */
+  if(!pan.hidden&&PHONE()&&!pan.classList.contains('big')){const key=question?(question.id||question.q):'';if(was||key!==pan._sq){pan._sq=key;requestAnimationFrame(()=>{const el=document.querySelector('#app .q');if(el)scrollTo({top:Math.max(0,el.getBoundingClientRect().top+scrollY-12)})})}}
   if(pan.hidden)document.getElementById('chatbody').innerHTML='';else if(was!==false)chatPlace();
   placeCalc();
   if(show)document.getElementById('chwhere').textContent=ASKQ.where;
