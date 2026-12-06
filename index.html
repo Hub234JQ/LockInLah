@@ -50,6 +50,7 @@ button:focus-visible,textarea:focus-visible,input:focus-visible{outline:3px soli
 .chatfab{position:fixed;right:18px;bottom:18px;z-index:40;border-radius:999px;padding:12px 18px;box-shadow:0 6px 20px rgba(0,0,0,.35)}
 .chatpanel{position:fixed;right:18px;bottom:18px;z-index:41;width:min(440px,calc(100vw - 24px));max-height:min(78vh,680px);display:flex;flex-direction:column;background:var(--bg);border:1px solid var(--line);border-radius:14px;box-shadow:0 10px 40px rgba(0,0,0,.45)}
 .chatpanel .chd{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line)}
+.chatpanel[hidden],.chatfab[hidden]{display:none!important}
 .chatpanel .chb{overflow:auto;padding:0 14px 14px}.chatpanel .askbox>.row>b{display:none}.chatpanel .askbox{margin-top:10px;border-top:0;padding-top:0}
 @media (max-width:600px){.chatpanel{left:0;right:0;bottom:0;width:auto;border-radius:14px 14px 0 0;max-height:82vh}.chatfab{right:12px;bottom:12px}}
 details.old{margin:8px 0;border:1px solid var(--line);border-radius:10px}details.old>summary{cursor:pointer;padding:10px 14px;color:var(--mut);list-style:none}details.old>summary::before{content:'▸ ';}details.old[open]>summary::before{content:'▾ '}details.old[open]>summary{border-bottom:1px solid var(--line)}details.old .msg{margin:8px 10px}
@@ -520,6 +521,16 @@ let EDP=null,EDDEL=null,EDMSG='',GMSG='',SETMSG='',MAN=null,NPFORM=false,VIEW='h
 /* Google Gemini (your own free API key, saved only in this browser) */
 const GKEY='amlq-gemini-key',GMODELS=['gemini-3.5-flash','gemini-3.5-flash-lite','gemini-flash-lite-latest','gemini-3.1-flash-lite'];
 let GMODEL=null,GTRY='',AINAME='Claude';const GPKEY='amlq-gemini-model';
+/* usage counter: Google's free limits reset at midnight Pacific time */
+const UKEY='amlq-usage';
+const ptDay=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/Los_Angeles'}).format(new Date());
+function usage(){const u=ls.get(UKEY,null);return u&&u.day===ptDay()?u:{day:ptDay(),m:{}}}
+function useCount(m,limited){const u=usage();const e=u.m[m]||(u.m[m]={n:0});if(limited)e.lim=Date.now();else e.n++;ls.set(UKEY,u)}
+function resetIn(){const p=Object.fromEntries(new Intl.DateTimeFormat('en-GB',{timeZone:'America/Los_Angeles',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}).formatToParts(new Date()).map(x=>[x.type,x.value]));
+  const left=(86400-((+p.hour%24)*3600+(+p.minute)*60+(+p.second)))*1000,at=new Date(Date.now()+left);
+  return {at:at.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}),h:Math.floor(left/3600000),m:Math.floor(left%3600000/60000)}}
+function usageHTML(){const u=usage(),r=resetIn(),rows=GMODELS.map(m=>{const e=u.m[m]||{n:0};return `<tr><td style="padding:2px 12px 2px 0">${esc(MNAME[m]||m)}</td><td style="padding:2px 12px 2px 0"><b>${e.n}</b></td><td class="mut">${e.lim?'<span style="color:var(--no)">limit reached</span>':''}</td></tr>`}).join('');
+  return `<div class="gap"></div><b>Used today</b><table style="font-size:14px;margin:6px 0">${rows}</table><p class="mut" style="margin:0;font-size:13px">Counts this device only. Google resets the free daily limit at ${r.at} your time (in ${r.h}h ${r.m}m). Your exact limits per model are on <a href="https://aistudio.google.com/rate-limit" target="_blank" rel="noopener">AI Studio → Rate limit</a>. If one model says "limit reached", pick another model: each has its own limit.</p>`}
 function makeGemini(key){
   async function call(contents,json){
     const pick=ls.get(GPKEY,'')||GMODEL;const list=pick?[pick,...GMODELS.filter(x=>x!==pick)]:GMODELS;let last=null,busy=false;
@@ -530,9 +541,10 @@ function makeGemini(key){
       catch(e){clearTimeout(tm);const er=new Error('network');er.code=e&&e.name==='AbortError'?'timeout':'network';throw er}
       clearTimeout(tm);
       if(r.status===404){last=r;continue}
+      if(r.status===429)useCount(m,true);
       if(r.status===503||r.status===500||r.status===429&&!json){last=r;busy=true;continue}
       if(!r.ok){let msg='';try{msg=(await r.json()).error.message||''}catch(e){}const er=new Error('gemini '+r.status);er.code=r.status===429?'rate_limited':(/api key/i.test(msg)||r.status===401||r.status===403?'bad_key':'error');er.detail='Gemini error '+r.status+(msg?': '+msg.slice(0,160):'');throw er}
-      GMODEL=m;const d=await r.json();
+      GMODEL=m;useCount(m);const d=await r.json();
       const t=((d.candidates||[])[0]?.content?.parts||[]).map(p=>p.text||'').join('');
       if(!t){const er=new Error('empty');er.code='error';throw er}
       return t;
@@ -585,7 +597,7 @@ function chatUI(){
     pan.innerHTML='<div class="chd"><div><b>Ask '+esc(AINAME)+'</b><div class="mut" id="chwhere" style="font-size:13px"></div></div><button class="chip" id="chclose" aria-label="Close chat">✕</button></div><div class="chb" id="chatbody"></div>';
     pan.querySelector('#chclose').addEventListener('click',()=>{CHATOPEN=false;fillAsk(ASKQ.q,ASKQ.reveal)});document.body.appendChild(pan)}
   fab.textContent='💬 Ask '+AINAME;
-  fab.hidden=!show||CHATOPEN;pan.hidden=!show||!CHATOPEN;
+  fab.hidden=!show||CHATOPEN;pan.hidden=!show||!CHATOPEN;if(pan.hidden)document.getElementById('chatbody').innerHTML='';
   if(show)document.getElementById('chwhere').textContent=chatWhere(ASKQ.q);
 }
 function fillAsk(q,reveal){
@@ -625,7 +637,7 @@ async function ask(){
   try{const res=await SAMPLE(arr,{cache:false,modelTier:'quick',onText:({text})=>{a.content=text;const last=document.querySelector('#askmsgs .msg.assistant');if(last)last.innerHTML=md(text)}});a.content=res.text||a.content;}
   catch(e){a.err=1;a.content=errMsg(e)+(SAMPLE.gemini&&e.code!=='bad_key'?' Tip: pick a different model above and ask again.':'');}
   waitEnd(a.wait,a.err?null:'ask');a.wait=null;ASKING=false;
-  if(SAMPLE.gemini&&!a.err)a.foot=(MNAME[GTRY]||GTRY)+' · '+Math.round((Date.now()-t0)/1000)+'s';
+  if(SAMPLE.gemini&&!a.err)a.foot=(MNAME[GTRY]||GTRY)+' · '+Math.round((Date.now()-t0)/1000)+'s · '+((usage().m[GTRY]||{n:0}).n)+' used today on this model';
   drawChat();
 }
 const esc=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
@@ -948,7 +960,7 @@ function settings(){VIEW='settings';RV=null;let h=`<div class="top"><button clas
       const has=!!ls.get(GKEY,'');
       h+=`<div class="gap"></div><section class="zone"><h3 style="margin-bottom:6px">AI: Google Gemini ${has?'<span class="tag" style="background:var(--okz);color:var(--ok)">On</span>':'<span class="tag">Off</span>'}</h3>
       <p class="mut" style="margin:0 0 10px">With a free Gemini API key, this site can write questions from your files, generate new quizzes and answer "Ask" questions. The key is saved only in this browser on this device.</p>`;
-      if(has)h+=`<div class="row"><span class="mut">Key saved (ends in …${esc(String(ls.get(GKEY,'')).slice(-4))}).</span><button class="chip" data-a="gtest">Test it</button><button class="chip" data-a="gdel">Remove key</button></div><div class="row" style="margin-top:8px">${modelSel()}</div>`;
+      if(has)h+=`<div class="row"><span class="mut">Key saved (ends in …${esc(String(ls.get(GKEY,'')).slice(-4))}).</span><button class="chip" data-a="gtest">Test it</button><button class="chip" data-a="gdel">Remove key</button></div><div class="row" style="margin-top:8px">${modelSel()}</div>`+usageHTML();
       else h+=`<ol style="margin:0 0 10px;padding-left:22px"><li>Open <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio → API keys</a> and sign in with Google.</li><li>Press <b>Create API key</b> and copy it.</li><li>Paste it below and press <b>Save key</b>.</li></ol>
       <div class="row"><input type="password" id="gkey" placeholder="Paste your Gemini API key" autocomplete="off" style="flex:1 1 260px"><button class="btn" data-a="gsave">Save key</button></div>`;
       h+=`<p class="mut" id="gmsg" style="margin:8px 0 0">${esc(GMSG)}</p></section>`;
@@ -966,7 +978,7 @@ function saveFile(fname,json){
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([json],{type:'application/json'}));a.download=fname;document.body.appendChild(a);a.click();
   setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);
 }
-const BKFMT='revision-quiz-backup',BKSKIP=[AKEY,'amlq-est'];
+const BKFMT='revision-quiz-backup',BKSKIP=[AKEY,'amlq-est','amlq-usage'];
 function backup(){
   const withKey=!!(document.getElementById('bkkey')||{}).checked,data={};
   for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!/^amlq-/.test(k)||BKSKIP.includes(k))continue;if(k===GKEY&&!withKey)continue;data[k]=localStorage.getItem(k)}
@@ -1159,7 +1171,7 @@ const SYNC_SDK='https://www.gstatic.com/firebasejs/11.0.2/';
 const SMETA='amlq-sync-meta',SKEYOPT='amlq-sync-key',SON='amlq-sync-on';
 const SDEV=Math.random().toString(36).slice(2,10);
 const SY={user:null,status:'',ready:false,loading:false,au:null,fs:null,auth:null,db:null,unsub:null,applying:false,queue:new Set(),timer:null,pushed:{}};
-const syncable=k=>/^amlq-/.test(k)&&!/^amlq-sync/.test(k)&&![AKEY,'amlq-est','amlq-flash'].includes(k)&&(k!==GKEY||ls.get(SKEYOPT,false));
+const syncable=k=>/^amlq-/.test(k)&&!/^amlq-(sync|usage)/.test(k)&&![AKEY,'amlq-est','amlq-flash'].includes(k)&&(k!==GKEY||ls.get(SKEYOPT,false));
 const sref=id=>SY.fs.doc(SY.db,'users',SY.user.uid,'kv',id);
 const rawSet=(k,v)=>{SY.applying=true;try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}SY.applying=false};
 function syncStatus(t){SY.status=t;const el=document.getElementById('syncst');if(el)el.textContent=t}
