@@ -627,23 +627,25 @@ function makeClaude(key){
   return s;
 }
 /* ChatGPT (OpenAI API, the student's own key) */
-function makeOpenAI(key){
+function makeOpenAI(key,pv='openai'){
+  const PV=PROVS[pv],NM=PV.name,FREE=!!PV.free;
   async function call(messages,json){
-    const pick=ls.get(PROVS.openai.mkey,'');const L=PROVS.openai.models,list=pick?[pick,...L.filter(x=>x!==pick)]:L;let last=null,busy=false;
+    if(PV.auto)await discover(pv,key);
+    const pick=ls.get(PV.mkey,'');const L=PV.models,list=pick?[pick,...L.filter(x=>x!==pick)]:L;let last=null,busy=false;
     for(const m of list){
       GTRY=m;const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),json?240000:(m===list[0]?40000:30000));let r;
-      try{r=await fetch('https://api.openai.com/v1/chat/completions',{method:'POST',signal:ac.signal,headers:{'Content-Type':'application/json',Authorization:'Bearer '+key},body:JSON.stringify(Object.assign({model:m,messages},/^(gpt-5|o\d)/.test(m)?{reasoning_effort:json?'medium':'low'}:{}))})}
+      try{r=await fetch(PV.url+'/chat/completions',{method:'POST',signal:ac.signal,headers:{'Content-Type':'application/json',Authorization:'Bearer '+key},body:JSON.stringify(Object.assign({model:m,messages},pv==='openai'&&/^(gpt-5|o\d)/.test(m)?{reasoning_effort:json?'medium':'low'}:{}))})}
       catch(e){clearTimeout(tm);const code=e&&e.name==='AbortError'?'timeout':'network';if(!json&&m!==list[list.length-1]){last={status:code};if(code==='timeout')busy=true;continue}const er=new Error(code);er.code=code;throw er}
       clearTimeout(tm);
       let msg='';if(!r.ok){try{msg=(await r.json()).error.message||''}catch(e){}}
-      if(r.status===404||(r.status===400&&/model/i.test(msg))||r.status>=500){last=r;busy=r.status>=500;continue}
-      if(!r.ok){const er=new Error('openai '+r.status);er.code=r.status===429?(/quota|billing/i.test(msg)?'error':'rate_limited'):(r.status===401||r.status===403?'bad_key':'error');er.detail='ChatGPT error '+r.status+(msg?': '+msg.slice(0,160):'');throw er}
+      if(r.status===404||(r.status===400&&/model/i.test(msg))||r.status>=500||(FREE&&r.status===429&&m!==list[list.length-1])){last=r;busy=r.status>=500||r.status===429;continue}
+      if(!r.ok){const er=new Error('openai '+r.status);er.code=r.status===429?(/quota|billing/i.test(msg)?'error':'rate_limited'):(r.status===401||r.status===403?'bad_key':'error');er.detail=NM+' error '+r.status+(msg?': '+msg.slice(0,160):'');throw er}
       const d=await r.json();useCount(m);
       const t=((d.choices||[])[0]?.message?.content)||'';
       if(!t){const er=new Error('empty');er.code='error';throw er}
       return t;
     }
-    const er=new Error('no model');er.code=busy?'busy':'error';if(!busy)er.detail='None of the ChatGPT models answered. Check the model in Settings.';throw er;
+    const er=new Error('no model');er.code=busy?'busy':'error';if(!busy)er.detail='None of the '+NM+' models answered. Check the model in Settings.';throw er;
   }
   const toM=x=>typeof x==='string'?[{role:'user',content:x}]:x.map(m=>({role:m.role==='assistant'?'assistant':'user',content:String(m.content)}));
   const s=async(x,o={})=>{const text=await call(toM(x),false);if(o.onText)o.onText({text});return{text}};
@@ -652,16 +654,35 @@ function makeOpenAI(key){
 }
 const AIKEY='amlq-ai';
 const PROVS={
-  gemini:{name:'Gemini',key:GKEY,mkey:GPKEY,models:GMODELS,get:'https://aistudio.google.com/apikey',where:'Google AI Studio → API keys',cost:'Free. Google gives a free daily limit, no card needed.'},
+  gemini:{name:'Gemini',free:true,key:GKEY,mkey:GPKEY,models:GMODELS,get:'https://aistudio.google.com/apikey',where:'Google AI Studio → API keys',cost:'Free. Google gives a free daily limit, no card needed.'},
+  groq:{name:'Groq',free:true,key:'amlq-groq-key',mkey:'amlq-groq-model',url:'https://api.groq.com/openai/v1',auto:1,models:['openai/gpt-oss-120b','llama-3.3-70b-versatile','openai/gpt-oss-20b','llama-3.1-8b-instant'],pref:[/gpt-oss-120b/,/llama-3\.3-70b/,/kimi-k2/,/llama-4-maverick/,/qwen3/,/gpt-oss-20b/,/llama-4-scout/,/llama-3\.1-8b/],skip:/whisper|tts|guard|playai|orpheus|compound|allam|distil/i,get:'https://console.groq.com/keys',where:'Groq Console → API Keys',cost:'Free. Sign in with Google, no card needed. Very fast answers; there is a daily limit.'},
+  openrouter:{name:'OpenRouter',free:true,key:'amlq-openrouter-key',mkey:'amlq-openrouter-model',url:'https://openrouter.ai/api/v1',auto:1,only:/:free$/,models:['google/gemma-4-31b-it:free','nvidia/nemotron-3.5-super-vl:free'],pref:[/deepseek/,/gemma-4-31b/,/nemotron-3-ultra/,/qwen3/,/llama-3\.3-70b/,/gpt-oss/,/nemotron-3\.5-super/,/mistral/,/gemma/],skip:/^~|toolcall|lfm|1\.7b|nano/i,get:'https://openrouter.ai/settings/keys',where:'OpenRouter → Keys',cost:'Free: only uses the free models (names end in "free"). No card needed; a small daily limit.'},
+  mistral:{name:'Mistral',free:true,key:'amlq-mistral-key',mkey:'amlq-mistral-model',url:'https://api.mistral.ai/v1',auto:1,only:/^(mistral-(medium|small|large)-latest|magistral-(small|medium)-latest)$/,models:['mistral-medium-latest','mistral-small-latest'],pref:[/^mistral-medium/,/^mistral-small/,/^mistral-large/,/^magistral-small/,/^magistral-medium/],get:'https://console.mistral.ai/api-keys',where:'Mistral Console → API Keys',cost:'Free "Experiment" plan: verify a phone number, no card. Slower limits than Groq.'},
+  cerebras:{name:'Cerebras',free:true,key:'amlq-cerebras-key',mkey:'amlq-cerebras-model',url:'https://api.cerebras.ai/v1',auto:1,models:['gpt-oss-120b','llama-3.3-70b','llama3.1-8b'],pref:[/gpt-oss-120b/,/qwen-3-235b/,/llama-3\.3-70b/,/llama-4/,/qwen/,/llama3\.1-8b/],get:'https://cloud.cerebras.ai/',where:'Cerebras Cloud → API Keys',cost:'Free. No card needed; a daily limit. Very fast answers.'},
   claude:{name:'Claude',key:'amlq-claude-key',mkey:'amlq-claude-model',models:['claude-opus-5-5','claude-sonnet-5-5','claude-haiku-5-5'],get:'https://console.anthropic.com/settings/keys',where:'Claude Console → API keys',cost:'Pay per use: add credits in the Claude Console. This is separate from a Claude Pro or Max subscription.'},
   openai:{name:'ChatGPT',key:'amlq-openai-key',mkey:'amlq-openai-model',models:['gpt-5-mini','gpt-5','gpt-4.1-mini'],get:'https://platform.openai.com/api-keys',where:'OpenAI Platform → API keys',cost:'Pay per use: add credits on the OpenAI Platform. This is separate from a ChatGPT Plus subscription.'}};
+/* free providers change their model list often: ask once per visit which ones exist */
+const DISC={};
+function discover(pv,key){const P_=PROVS[pv];if(DISC[pv])return DISC[pv];
+  DISC[pv]=(async()=>{try{const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),8000);
+    const r=await fetch(P_.url+'/models',{signal:ac.signal,headers:{Authorization:'Bearer '+key}});clearTimeout(tm);if(!r.ok)return;
+    const d=await r.json();let ids=(d.data||[]).map(x=>x.id).filter(Boolean);
+    if(P_.only)ids=ids.filter(x=>P_.only.test(x));if(P_.skip)ids=ids.filter(x=>!P_.skip.test(x));
+    const rank=x=>{const i=P_.pref.findIndex(re=>re.test(x));return i<0?99:i};
+    ids=ids.filter(x=>rank(x)<99||ids.length<4).sort((a,b)=>rank(a)-rank(b)).slice(0,5);
+    if(ids.length){P_.models=ids;updAIsel()}}catch(e){}})();
+  return DISC[pv]}
+function updAIsel(){document.querySelectorAll('select[data-gm]').forEach(el=>{const pv=el.dataset.gm,P_=PROVS[pv];if(!P_)return;const cur=ls.get(P_.mkey,'');el.innerHTML=mOpts(P_,cur)})}
+const mName=m=>MOPT[m]||String(m).replace(/:free$/,'').split('/').pop();
+const mOpts=(P_,cur)=>['',...P_.models,...(cur&&!P_.models.includes(cur)?[cur]:[])].map(m=>`<option value="${esc(m)}"${cur===m?' selected':''}>${esc(mName(m))}</option>`).join('');
 /* the provider in use: the one picked in Settings if it has a key, else any provider with a key */
 const provNow=()=>{const p=ls.get(AIKEY,'');if(PROVS[p]&&ls.get(PROVS[p].key,''))return p;return Object.keys(PROVS).find(k=>ls.get(PROVS[k].key,''))||''};
 function setAI(){
   if(window.claude&&window.claude.use)return;
   const p=provNow(),k=p?ls.get(PROVS[p].key,''):'';GMODEL=null;
-  SAMPLE=p?(p==='gemini'?makeGemini(k):p==='claude'?makeClaude(k):makeOpenAI(k)):null;
+  SAMPLE=p?(p==='gemini'?makeGemini(k):p==='claude'?makeClaude(k):makeOpenAI(k,p)):null;
   if(SAMPLE)SAMPLE.prov=p;AINAME=p?PROVS[p].name:'AI';
+  if(p&&PROVS[p].auto)discover(p,k);
 }
 /* ask in your own Claude / ChatGPT app (uses your subscription, no key) */
 function subPrompt(){if(!ASKQ)return '';const {q,reveal}=ASKQ,t=((document.getElementById('askin')||{}).value||'').trim();
@@ -682,7 +703,7 @@ function drawWait(){if(!WAIT)return;const w=WAIT,sec=Math.floor((Date.now()-w.t0
   document.querySelectorAll('[data-wait]').forEach(el=>{el.classList.toggle('over',over);el.setAttribute('aria-valuenow',sec);
     el.innerHTML='<div class="wt"><span>'+esc(left)+'</span><span>'+esc(who)+'</span></div><div class="wtr"><div class="wf" style="width:'+pct+'%"></div></div>'})}
 setInterval(()=>{if(WAIT)drawWait()},250);
-const curModel=()=>SAMPLE&&SAMPLE.prov&&GTRY?(MNAME[GTRY]||GTRY):'';
+const curModel=()=>SAMPLE&&SAMPLE.prov&&GTRY?(MNAME[GTRY]||mName(GTRY)):'';
 const refreshAI=()=>{if(ASKQ)fillAsk(ASKQ.q,ASKQ.reveal);if(VIEW==='home')home();if(VIEW==='proj')projects();if(VIEW==='settings')settings()};
 const initAsk=()=>{
   if(window.claude&&claude.use){claude.use('sample').then(s=>{SAMPLE=s;AINAME='Claude';if(s)refreshAI()}).catch(()=>{});return}
@@ -697,7 +718,7 @@ const MDESC={'':'Tries the first model and switches to the next one by itself if
  'gemini-3.5-flash-lite':'Quick, short answers. Uses less of your free limit, so you can ask many more times. Good for: lots of quick "why is this the answer?" questions while revising.',
  'gemini-flash-lite-latest':'Always Google\'s newest Lite model. Similar to 3.5 Flash-Lite. Good for: a backup when the others say busy or limit reached.',
  'gemini-3.1-flash-lite':'Older and lightest. Simplest answers, may get details wrong more often. Good for: last backup when every other model is busy.'};
-const modelSel=(pv='gemini')=>{const P_=PROVS[pv],cur=ls.get(P_.mkey,'');return `<div style="display:flex;flex-direction:column;gap:4px;max-width:420px"><label class="mut" style="font-size:13px">Model <select data-gm="${pv}" style="font:inherit;padding:4px 6px;border-radius:8px;background:var(--bg);color:var(--ink);border:1px solid var(--line)">${['',...P_.models].map(m=>`<option value="${m}"${cur===m?' selected':''}>${MOPT[m]||m}</option>`).join('')}</select></label><span class="mut" data-gmd style="font-size:12px;line-height:1.4">${esc(MDESC[cur]||'')}</span></div>`};
+const modelSel=(pv='gemini')=>{const P_=PROVS[pv],cur=ls.get(P_.mkey,'');return `<div style="display:flex;flex-direction:column;gap:4px;max-width:420px"><label class="mut" style="font-size:13px">Model <select data-gm="${pv}" style="font:inherit;padding:4px 6px;border-radius:8px;background:var(--bg);color:var(--ink);border:1px solid var(--line)">${mOpts(P_,cur)}</select></label><span class="mut" data-gmd style="font-size:12px;line-height:1.4">${esc(MDESC[cur]||'')}</span></div>`};
 /* floating chat bubble: same chat, follows the question you are on */
 let CHATOPEN=false;
 function chatWhere(q){if(VIEW==='quiz'&&S&&S.ids[S.i]===q.id)return 'Question '+(S.i+1)+' of '+S.ids.length+' · '+q.l+' '+(LN[q.l]||'');return q.l+' '+(LN[q.l]||'')+' (review)'}
@@ -757,7 +778,7 @@ function fillAsk(q,reveal){
   if(CHAT.id!==q.id){CHAT={id:q.id,m:chatLoad(q.id)};CHALL=false}
   chatUI();
   slot.innerHTML='';if(!CHATOPEN)return;
-  const mo=document.getElementById('chmod');if(mo){const pv=SAMPLE&&SAMPLE.prov,P_=PROVS[pv],cur=pv?ls.get(P_.mkey,''):'';mo.hidden=!pv;mo.innerHTML=pv?`${esc(P_.name)} <select data-gm="${pv}" aria-label="AI model">${['',...P_.models].map(m=>`<option value="${m}"${cur===m?' selected':''}>${MOPT[m]||m}</option>`).join('')}</select>`:''}
+  const mo=document.getElementById('chmod');if(mo){const pv=SAMPLE&&SAMPLE.prov,P_=PROVS[pv],cur=pv?ls.get(P_.mkey,''):'';mo.hidden=!pv;mo.innerHTML=pv?`${esc(P_.name)} <select data-gm="${pv}" aria-label="AI model">${mOpts(P_,cur)}</select>`:''}
   document.getElementById('chatbody').innerHTML='<div id="askmsgs" style="display:contents"></div>';
   drawChat();
 }
@@ -795,7 +816,7 @@ async function ask(){
   try{const res=await SAMPLE(arr,{cache:false,modelTier:'quick',onText:({text})=>{a.content=text;const all=document.querySelectorAll('#askmsgs .msg.assistant'),last=all[all.length-1];if(last)last.innerHTML=md(text);const b=document.getElementById('chatbody');if(b)b.scrollTop=b.scrollHeight}});a.content=res.text||a.content;}
   catch(e){a.err=1;a.content=errMsg(e)+(SAMPLE.prov&&e.code!=='bad_key'?' Tip: pick a different model at the top of the chat and ask again.':'');}
   waitEnd(a.wait,a.err?null:'ask');a.wait=null;ASKING=false;
-  if(SAMPLE.prov&&!a.err)a.foot=(MNAME[GTRY]||GTRY)+' · '+Math.round((Date.now()-t0)/1000)+'s'+(SAMPLE.gemini?' · '+((usage().m[GTRY]||{n:0}).n)+' used today on this model':'');
+  if(SAMPLE.prov&&!a.err)a.foot=(MNAME[GTRY]||mName(GTRY))+' · '+Math.round((Date.now()-t0)/1000)+'s'+(SAMPLE.gemini?' · '+((usage().m[GTRY]||{n:0}).n)+' used today on this model':'');
   if(!a.err)chatSave();else{CHAT.m.splice(CHAT.m.indexOf(a)-1,2);chatSave();CHAT.m.push({role:'user',content:text},a)}
   drawChat();
 }
@@ -1124,10 +1145,10 @@ function settings(){VIEW='settings';RV=null;let h=`<div class="top"><button clas
       const cur=provNow(),pv=PROVS[SETP]?SETP:(cur||'gemini'),P_=PROVS[pv],key=ls.get(P_.key,'');
       h+=`<div class="gap"></div><section class="zone"><h3 style="margin-bottom:6px">AI ${cur?'<span class="tag" style="background:var(--okz);color:var(--ok)">Using '+esc(PROVS[cur].name)+'</span>':'<span class="tag">Off</span>'}</h3>
       <p class="mut" style="margin:0 0 10px">Pick the AI that writes your questions and answers Ask. Each key is saved separately, so you can switch back and forth any time.</p>
-      <div class="chips" style="margin-bottom:12px">${Object.entries(PROVS).map(([k,v])=>`<button class="chip ${pv===k?'on':''}" data-prov="${k}">${esc(v.name)}${ls.get(v.key,'')?(cur===k?' ✓ in use':' · key saved'):''}</button>`).join('')}</div>
+      ${[['Free',true],['Paid · pay per use',false]].map(([t,f])=>`<p class="lbl" style="margin:0 0 6px">${t}</p><div class="chips" style="margin-bottom:12px">${Object.entries(PROVS).filter(([k,v])=>!!v.free===f).map(([k,v])=>`<button class="chip ${pv===k?'on':''}" data-prov="${k}">${esc(v.name)}${ls.get(v.key,'')?(cur===k?' ✓ in use':' · key saved'):''}</button>`).join('')}</div>`).join('')}
       <p class="mut" style="margin:0 0 10px">${esc(P_.cost)}</p>`;
       if(key){h+=`<div class="row"><span class="mut">${esc(P_.name)} key saved (ends in …${esc(String(key).slice(-4))}).</span>${cur!==pv?`<button class="btn" data-a="guse">Use ${esc(P_.name)}</button>`:''}<button class="chip" data-a="gtest">Test it</button><button class="chip" data-a="gdel">Remove key</button></div><div class="row" style="margin-top:8px">${modelSel(pv)}</div>`+(pv==='gemini'?usageHTML():'')}
-      else h+=`<ol style="margin:0 0 10px;padding-left:22px"><li>Open <a href="${P_.get}" target="_blank" rel="noopener">${esc(P_.where)}</a> and sign in.</li><li>Create a new key${pv==='gemini'?'':' (and add some credits)'} and copy it.</li><li>Paste it below and press <b>Save key</b>.</li></ol>
+      else h+=`<ol style="margin:0 0 10px;padding-left:22px"><li>Open <a href="${P_.get}" target="_blank" rel="noopener">${esc(P_.where)}</a> and sign in.</li><li>Create a new key${P_.free?'':' (and add some credits)'} and copy it.</li><li>Paste it below and press <b>Save key</b>.</li></ol>
       <div class="row"><input type="password" id="gkey" placeholder="Paste your ${esc(P_.name)} API key" autocomplete="off" style="flex:1 1 260px"><button class="btn" data-a="gsave">Save key</button></div>`;
       h+=`<p class="mut" id="gmsg" style="margin:8px 0 0">${esc(GMSG)}</p><p class="mut" style="margin:10px 0 0;font-size:13px"><b>Have Claude Pro or ChatGPT Plus instead?</b> You don't need a key for that: in the Ask chat, tap <b>Claude ↗</b> or <b>ChatGPT ↗</b> to open the question in your own app.</p></section>`;
     }
@@ -1281,7 +1302,7 @@ app.addEventListener('click',e=>{
   else if(a==='drop'){S=null;save();home()}
   else if(a==='home'){home();window.scrollTo(0,0)}
   else if(a==='projects'){EDP=null;EDDEL=null;NPT=null;NPFORM=false;MAN=null;NPMSG='';DELP=null;projects();window.scrollTo(0,0)}
-  else if(a==='gsave'){const pv=PROVS[SETP]?SETP:(provNow()||'gemini'),k=((document.getElementById('gkey')||{}).value||'').trim();if(!k){GMSG='Paste the key first.';return settings()}ls.set(PROVS[pv].key,k);ls.set(AIKEY,pv);SETP=pv;setAI();GMSG='Saved. Now using '+PROVS[pv].name+'. Testing it…';settings();gtest()}
+  else if(a==='gsave'){const pv=PROVS[SETP]?SETP:(provNow()||'gemini'),k=((document.getElementById('gkey')||{}).value||'').trim();if(!k){GMSG='Paste the key first.';return settings()}delete DISC[pv];ls.set(PROVS[pv].key,k);ls.set(AIKEY,pv);SETP=pv;setAI();GMSG='Saved. Now using '+PROVS[pv].name+'. Testing it…';settings();gtest()}
   else if(a==='guse'){const pv=PROVS[SETP]?SETP:'gemini';ls.set(AIKEY,pv);setAI();GMSG='Now using '+PROVS[pv].name+'.';refreshAI()}
   else if(a==='gtest'){const pv=PROVS[SETP]?SETP:provNow();if(pv&&provNow()!==pv){ls.set(AIKEY,pv);setAI()}GMSG='Testing… (can take up to 20 seconds)';settings();gtest()}
   else if(a==='gdel'){const pv=PROVS[SETP]?SETP:provNow();if(pv)ls.del(PROVS[pv].key);setAI();GMSG='Key removed.'+(SAMPLE?' Now using '+AINAME+'.':'');refreshAI()}
@@ -1441,7 +1462,7 @@ async function syncSignIn(){
 }
 async function syncSignOut(){if(!SY.ready)return;await syncPush();ls.del(SON);await SY.au.signOut(SY.auth);syncStatus('Signed out. This device no longer has your data; sign in again to get it back.');if(GATE){location.reload()}else settings()}
 const PRIVACY=`<details class="old" style="margin:10px 0 0"><summary>Privacy: where your data is kept</summary><div style="padding:4px 14px 10px;font-size:14px;line-height:1.5">
-<p style="margin:6px 0">When you sign in, your data is saved in this site's Google Firebase database (Google Cloud, Singapore) so it can sync between your devices. This includes your <b>Google email and name</b>, <b>projects and uploaded notes text</b>, <b>right/wrong progress and where you are in the quiz</b>, your <b>Ask chats</b>, and any <b>AI API keys</b> you save (Gemini, Claude, ChatGPT).</p>
+<p style="margin:6px 0">When you sign in, your data is saved in this site's Google Firebase database (Google Cloud, Singapore) so it can sync between your devices. This includes your <b>Google email and name</b>, <b>projects and uploaded notes text</b>, <b>right/wrong progress and where you are in the quiz</b>, your <b>Ask chats</b>, and any <b>AI API keys</b> you save (Gemini, Groq, OpenRouter, Mistral, Cerebras, Claude, ChatGPT).</p>
 <p style="margin:6px 0"><b>Other students cannot see your data.</b> The person who runs this site (the Firebase owner) can see everything stored there, including your AI keys.</p>
 <p style="margin:6px 0">If you are not comfortable with that, create keys just for this site and delete them any time on the provider's website (for example <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">AI Studio → API keys</a>). To have your synced data deleted, ask the site owner.</p></div></details>`;
 function syncHTML(){
@@ -1449,7 +1470,7 @@ function syncHTML(){
   if(window.claude&&window.claude.use){return h+`<p class="mut" style="margin:0">Sync works on the website version: <a href="https://hub234jq.github.io/Revision-Quiz/" target="_blank" rel="noopener">hub234jq.github.io/Revision-Quiz</a>.</p></section>`}
   if(!FIREBASE)return h+`<p class="mut" style="margin:0">Live sync is not set up on this site yet. Use <b>Download backup</b> below for now.</p></section>`;
   if(!SY.user){
-    h+=`<p class="mut" style="margin:0 0 10px">Sign in with the same Google account on your phone and laptop. Everything (projects, progress, where you are in the quiz, Ask chats and your Gemini key) then stays the same on both, even when both are open.</p>
+    h+=`<p class="mut" style="margin:0 0 10px">Sign in with the same Google account on your phone and laptop. Everything (projects, progress, where you are in the quiz, Ask chats and your AI keys) then stays the same on both, even when both are open.</p>
     <div class="row"><button class="btn" data-a="syncin" ${SY.loading?'disabled':''}>${SY.loading?'Loading…':'Sign in with Google'}</button></div>`+PRIVACY;
   }else{
     h+=`<p class="mut" style="margin:0 0 10px">Signed in as <b style="color:var(--ink)">${esc(SY.user.email||SY.user.displayName||'you')}</b>. Changes sync within a few seconds.</p><p class="mut" style="margin:0 0 10px;font-size:13px">Synced: your projects, right/wrong progress, where you are in the quiz, Ask chats, AI questions, Gemini key and model, and usage count.</p>
