@@ -823,7 +823,7 @@ function chatUI(){
     pan.addEventListener('touchend',pend);pan.addEventListener('touchcancel',pend);
   }
   {const n=ASKQ?chatLoad(ASKQ.q.id).filter(x=>x.role==='user').length:0;fab.textContent='💬 Ask '+(SAMPLE?AINAME:'AI')+(n?' ('+n+')':'');pan.querySelector('.cht b').textContent='Ask '+(SAMPLE?AINAME:'AI');
-   const ai=document.getElementById('askin'),sb=document.getElementById('chsend');if(ai)ai.placeholder=SAMPLE?'Ask about this question…':'Type your question, then tap Claude ↗ or ChatGPT ↗';if(sb)sb.disabled=!SAMPLE||ASKING;const cs=pan.querySelector('.chsub');if(cs)cs.hidden=!!SAMPLE&&PHONE();}
+   const ai=document.getElementById('askin'),sb=document.getElementById('chsend');if(ai)ai.placeholder=SAMPLE?'Ask about this question…':'Add a free AI key in Settings to ask here';if(sb)sb.disabled=!SAMPLE||ASKING;const cs=pan.querySelector('.chsub');if(cs)cs.hidden=!(ls.get(PROVS.claude.key,'')||ls.get(PROVS.openai.key,''));}
   const was=pan.hidden;fab.hidden=!show||CHATOPEN;pan.hidden=!show||!CHATOPEN;
   if(pan.hidden)document.getElementById('chatbody').innerHTML='';else if(was!==false)chatPlace();
   if(show)document.getElementById('chwhere').textContent=chatWhere(ASKQ.q);
@@ -873,7 +873,7 @@ const md=t=>String(t).split(/```[a-zA-Z]*\n?/).map((p,i)=>i%2?'<pre>'+esc(p.repl
 let CHALL=false;
 function drawChat(){const box=document.getElementById('askmsgs');if(!box)return;box.innerHTML='';
   const mk=m=>{const d=document.createElement('div');d.className='msg '+m.role;if(m.role==='assistant')d.innerHTML=(m.wait&&WAIT===m.wait?'<p>Thinking…</p>'+waitHTML():md(m.content))+(m.foot?'<p class="mfoot">'+esc(m.foot)+'</p>':'');else d.textContent=m.content;return d};
-  if(!CHAT.m.length&&!SAMPLE){const e=document.createElement('div');e.className='chempty';e.innerHTML='No AI key yet. Type your question below, then tap <b>Claude ↗</b> or <b>ChatGPT ↗</b> above to ask it in your own app.<br><br>Or add a free key (Gemini, Groq and more) in <b>Settings</b> to get answers right here.';box.appendChild(e);return}
+  if(!CHAT.m.length&&!SAMPLE){const e=document.createElement('div');e.className='chempty';e.innerHTML='No AI key yet. Add a free key (Gemini, Groq and more) in <b>Settings</b> to get answers right here.';box.appendChild(e);return}
   if(!CHAT.m.length){const e=document.createElement('div');e.className='chempty';e.innerHTML='Ask anything about this question, in your own words.<br>';
     ['Why is this the answer?','Explain in simple words','Give me a hint'].forEach(t=>{const b=document.createElement('button');b.className='chip';b.textContent=t;b.addEventListener('click',()=>{const a=document.getElementById('askin');if(a){a.value=t;ask()}});e.appendChild(b)});box.appendChild(e);return}
   /* older messages stay hidden until asked for, newest at the bottom like a chat app */
@@ -1228,7 +1228,7 @@ function settings(){VIEW='settings';RV=null;let h=`<div class="top"><button clas
       if(key){h+=`<div class="row"><span class="mut">${esc(P_.name)} key saved (ends in …${esc(String(key).slice(-4))}).</span>${cur!==pv?`<button class="btn" data-a="guse">Use ${esc(P_.name)}</button>`:''}<button class="chip" data-a="gtest">Test it</button><button class="chip" data-a="gdel">Remove key</button></div><div class="row" style="margin-top:8px">${modelSel(pv)}</div>`+(pv==='gemini'?usageHTML():'')}
       else h+=`<ol style="margin:0 0 10px;padding-left:22px"><li>Open <a href="${P_.get}" target="_blank" rel="noopener">${esc(P_.where)}</a> and sign in.</li><li>Create a new key${P_.free?'':' (and add some credits)'} and copy it.</li><li>Paste it below and press <b>Save key</b>.</li></ol>
       <div class="row"><input type="password" id="gkey" placeholder="Paste your ${esc(P_.name)} API key" autocomplete="off" style="flex:1 1 260px"><button class="btn" data-a="gsave">Save key</button></div>`;
-      h+=`<p class="mut" id="gmsg" style="margin:8px 0 0">${esc(GMSG)}</p><p class="mut" style="margin:10px 0 0;font-size:13px"><b>Have Claude Pro or ChatGPT Plus instead?</b> You don't need a key for that: in the Ask chat, tap <b>Claude ↗</b> or <b>ChatGPT ↗</b> to open the question in your own app.</p></section>`;
+      h+=`<p class="mut" id="gmsg" style="margin:8px 0 0">${esc(GMSG)}</p></section>`;
     }
   if(!GATE&&!(window.claude&&window.claude.use)){const hasK=Object.values(PROVS).some(v=>ls.get(v.key,''));
       h+=`<div class="gap"></div><section class="zone"><h3 style="margin-bottom:6px">Move to another device</h3>
