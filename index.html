@@ -3591,7 +3591,7 @@ document.addEventListener('visibilitychange',watchLaptopMusic);
 
 /* Spotify connect: shows and controls what is playing on the student's Spotify account (phone, laptop, any device).
    Uses Spotify's sign-in with PKCE, so no secret is stored in this page. */
-const SPOTIFY_CLIENT_ID='';
+const SPOTIFY_CLIENT_ID='08159f6ec76a4a91be72a226301bf0e3';
 const SPOT_TOKEN='rq-spotify-token',SPOT_CLIENT='rq-spotify-client';
 var spotOpen=false;
 const spot={client:SPOTIFY_CLIENT_ID||ls.get(SPOT_CLIENT,''),tok:ls.get(SPOT_TOKEN,null),track:null,at:0,timer:null,busy:false,msg:'',nextFor:''};
