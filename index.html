@@ -573,8 +573,10 @@ const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(M
 const save=()=>{ls.set(KEY+':p',P);ls.set(KEY+':cfg',CFG);S?ls.set(KEY+':s',S):ls.del(KEY+':s')};
 const count=ids=>{let c=0,w=0;ids.forEach(id=>{const r=P[id];if(r&&r.r==='c')c++;else if(r&&r.r==='w')w++});return{c,w,u:ids.length-c-w,t:ids.length}};
 const bar=(x,cls='')=>`<div class="bar ${cls}" role="img" aria-label="${x.c} right, ${x.w} wrong, ${x.u} not tried"><i class="bc" style="width:${x.t?x.c/x.t*100:0}%"></i><i class="bw" style="width:${x.t?x.w/x.t*100:0}%"></i></div>`;
-const idsOf=l=>B.filter(q=>q.l===l&&!q.g).map(q=>q.id);
-const aiIds=()=>B.filter(q=>q.g).map(q=>q.id);
+/* tracker numbers follow the current quiz order: questions in the quiz come first, in quiz order */
+const runSort=ids=>{if(!S||!S.ids)return ids;const pos=new Map(S.ids.map((id,i)=>[id,i]));return ids.map((id,i)=>[id,pos.has(id)?pos.get(id):1e6+i]).sort((x,y)=>x[1]-y[1]).map(x=>x[0])};
+const idsOf=l=>runSort(B.filter(q=>q.l===l&&!q.g).map(q=>q.id));
+const aiIds=()=>runSort(B.filter(q=>q.g).map(q=>q.id));
 const UNIT=PROJ?'Topics':'Labs';
 
 function pool(){
