@@ -1,0 +1,26 @@
+// Merge inside match /databases/{database}/documents in the existing rules.
+match /sprintLeaderboard/{uid} {
+  function signedIn() {
+    return request.auth != null;
+  }
+
+  function owner() {
+    return signedIn() && request.auth.uid == uid;
+  }
+
+  function validEntry() {
+    let entry = request.resource.data;
+    // Ten correct answers earn at most 10 * 100 + 25 * (0 + ... + 9).
+    return entry.keys().hasOnly(['name', 'points'])
+      && entry.name is string
+      && entry.name.matches('^[A-Za-z0-9 _-]{2,24}$')
+      && entry.points is int
+      && entry.points >= 0 && entry.points <= 2125;
+  }
+
+  allow list: if signedIn() && request.query.limit <= 20;
+  allow get, delete: if owner();
+  allow create: if owner() && validEntry();
+  allow update: if owner() && validEntry()
+    && request.resource.data.points >= resource.data.points;
+}

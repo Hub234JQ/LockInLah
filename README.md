@@ -32,12 +32,18 @@ The website asks every user to **Sign in with Google** first. Each Google accoun
 ## AI
 AI can write questions from your notes, generate new quizzes and help you understand questions through **Ask**.
 
+- The tutor answers briefly by default. Ask for a line-by-line walkthrough when you want more detail. Use **Aa** to save optional instructions. The tutor gives hints until you check your answer.
 - **On the website**, go to **Settings → AI** and choose a provider. Follow the link to create an API key, paste it into the app and press **Save key**. To switch to a provider with a saved key, press **Select** next to its name. Use **Test it** to check the key.
 - **Provider options** include Gemini, OpenRouter and Mistral (free), Cerebras (free with a card required at sign-up), and Claude and ChatGPT (pay per use).
 - **On claude.ai**, the artifact uses Claude without a separate API key.
 
-## Future plans
+## More practice and progress
 
-- **Code quiz questions** — Type the exact code a question asks for and get feedback on whether it matches the expected answer.
-- **Game mode** — Add a game mode for revision practice.
-- **User profiles** — Add a profile page for each user.
+Open **AML Test 2** from the **Project** menu. Look under **Type** for Code practice and Quiz Sprint.
+
+- **Code practice** gives you six lab exercises. Type the solution and press **Check code** to compare it with the lab answer. The app checks the text without running it. Indentation and spacing within a line count. Blank lines at the start and end and trailing spaces are ignored.
+- **Quiz Sprint** is a round of ten multiple-choice questions. A correct answer earns 100 points plus 25 points for each consecutive correct answer immediately before it. A wrong answer ends the streak. The game saves your best completed score.
+- **Profile → Leaderboard** shows the top 20 shared Sprint scores. Sign in with Google and choose a nickname to share your best score. You can remove your entry at any time. The board is for casual practice because scores are calculated in the browser.
+- **Profile** shows your Google name and photo by default, your latest results by project, and your Quiz Sprint best score. Use **Edit profile** to choose a display name and upload a JPG, PNG or WebP photo. Profile changes sync privately with your account. The leaderboard uses the nickname you share there.
+
+Before releasing the leaderboard, merge [the leaderboard rules](firestore/leaderboard.rules) into the existing Firestore rules inside `match /databases/{database}/documents`. The fragment adds access for the new collection and should be deployed alongside the existing rules for private quiz data.
