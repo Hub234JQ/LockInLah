@@ -11,7 +11,7 @@ Live site: https://hub234jq.github.io/Revision-Quiz/
 
 ## Study tools
 
-- **Music** lets you add audio files, reorder the queue and see the current and next track. Audio continues when you return to a quiz. Files are stored in this browser and are not uploaded. The player displays the audio it plays itself.
+- **Music** lets you add audio files or paste a YouTube video link, reorder the queue, and see the current and next track. Local audio keeps playing during a quiz and files stay in this browser. YouTube videos play inside the Music screen and pause when you leave it. Some videos cannot be embedded and can be opened on YouTube instead. Playback in a separate tab does not appear in Revision Quiz.
 - **Calculator** opens from any study screen. It handles arithmetic, parentheses, powers and percentages. Use **Back to study** to return to the question you were on.
 - **Settings → Theme** includes System, White, Grey, Brown, Purple, Orange, Teal and Midnight.
 

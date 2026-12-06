@@ -68,6 +68,7 @@ Read this first. It explains what this project is, how the code is laid out, and
 6. Never commit API keys or personal data. AI keys are entered by users and stay in their browser.
 
 ## Recent changes (newest first)
+- The Music queue accepts YouTube video links through the IFrame Player API. The player is shown on the Music screen and pauses when you leave it. Local audio may continue across screens. The quiz cannot see playback in a separate browser tab.
 - The shared navigation includes Music and Calculator. Audio files and playback state stay in this browser. Theme colors are under Settings and sync with the account. Ollama is only available for a locally served copy and connects on loopback without an API key.
 - Firestore sync marks a write as saved only after the commit succeeds, so temporary failures can retry the same changes.
 - Ask AI uses the current question and its displayed option letters. Brief replies, optional custom instructions and worked traces replace the fixed answer style choices.
