@@ -2297,7 +2297,8 @@ function syncChatLayout(pan,visible){
   dock.hidden=!docked;document.getElementById('study-layout').classList.toggle('split',docked);
   pan.classList.toggle('docked',docked);
   const toggle=pan.querySelector('#chsplit');
-  toggle.hidden=!canDock;toggle.setAttribute('aria-pressed',docked);toggle.title=docked?'Return to floating chat':'Split screen';
+  toggle.hidden=!canDock&&!PHONE();toggle.setAttribute('aria-pressed',docked);toggle.title=docked?'Return to floating chat':'Split screen';
+  if(PHONE()&&!canDock){const sp=!pan.classList.contains('big');toggle.setAttribute('aria-pressed',sp);toggle.title=sp?'Full screen chat':'Split screen';}
   if(docked){
     pan.style.cssText='';
     pan.style.setProperty('--dock-nav',document.getElementById('app-nav').offsetHeight+'px');
@@ -2311,7 +2312,7 @@ function chatUI(){
   if(!fab){
     fab=document.createElement('button');fab.id='chatfab';fab.type='button';fab.className='btn chatfab';
     fab.textContent='AI';
-    fab.addEventListener('click',()=>{if(PHONE())closeCalculator();CHATOPEN=true;try{history.pushState({rqchat:1},'')}catch(e){}fillAsk(CHAT_SCREEN.q,CHAT_SCREEN.reveal);const t=document.getElementById('askin');if(t&&!PHONE())t.focus()});
+    fab.addEventListener('click',()=>{if(PHONE()){closeCalculator();document.getElementById('chatpanel')?.classList.remove('big')}CHATOPEN=true;try{history.pushState({rqchat:1},'')}catch(e){}fillAsk(CHAT_SCREEN.q,CHAT_SCREEN.reveal);const t=document.getElementById('askin');if(t&&!PHONE())t.focus()});
     document.body.appendChild(fab);dragMove(fab,'amlq-pos-aifab');fab.title='Tap to open. Drag to move.';
   }
   if(!calc){
@@ -2324,7 +2325,7 @@ function chatUI(){
     });
     document.body.appendChild(calc);dragMove(calc,'amlq-pos-calcfab');calc.title='Tap to open. Drag to move.';
   }
-  if(!pan){pan=document.createElement('div');pan.id='chatpanel';pan.className='chatpanel'+(ls.get(CPOS,{}).big?' big':'');pan.setAttribute('role','dialog');pan.setAttribute('aria-label','Study chat');
+  if(!pan){pan=document.createElement('div');pan.id='chatpanel';pan.className='chatpanel'+(ls.get(CPOS,{}).big&&!PHONE()?' big':'');pan.setAttribute('role','dialog');pan.setAttribute('aria-label','Study chat');
     pan.innerHTML='<div class="chd" title="Drag to move"><div class="cht"><b>Ask '+esc(AINAME)+'</b><div id="chwhere"></div></div><button id="chsplit" aria-label="Split screen" title="Split screen" aria-pressed="false">◫</button><button id="chsize" aria-label="Bigger or smaller" title="Bigger / smaller (or pinch with two fingers)">⤢</button><button id="chstyb" aria-label="How the AI answers" title="How the AI answers">Aa</button><button id="chclr" aria-label="Delete chats shown" title="Delete the chats shown">🗑</button><button id="chclose" aria-label="Close chat" title="Close">✕</button></div>'
       +'<div class="chthreads"><select id="chat-thread" aria-label="Conversation"></select><button class="chip" id="chat-new" type="button">+ New chat</button></div><div class="chdel" id="chdel" role="alertdialog" aria-label="Delete chat" hidden><span id="chdeltxt"></span><button class="chip" id="chdelyes" type="button">Delete</button><button class="chip" id="chdelno" type="button">Cancel</button></div><div class="chsty" id="chsty" hidden></div><div class="chsub">Or ask in your own app: <button data-sub="claude" title="Opens claude.ai with this question (uses your Claude subscription)">Claude ↗</button><button data-sub="chatgpt" title="Opens chatgpt.com with this question (uses your ChatGPT subscription)">ChatGPT ↗</button></div><div class="chb" id="chatbody" tabindex="0" aria-label="Chat messages"></div>'
       +'<div class="ch-prompts" id="ch-prompts" aria-label="Suggested questions" hidden></div>'+['nw','n','ne','e','se','s','sw','w'].map(side=>`<div class="chgrip" data-resize="${side}" title="Drag to resize" aria-hidden="true"></div>`).join('')+'<div class="chbar"><div class="chmod" id="chmod"></div><button class="chip chlatest" id="chlatest" type="button" hidden>Jump to latest ↓</button></div><div class="chf"><textarea id="askin" rows="1" placeholder="Ask about this question…" aria-label="Your question"></textarea><button class="chsend" id="chsend" aria-label="Send">➤</button></div>';
@@ -2348,6 +2349,7 @@ function chatUI(){
     }
     pan.addEventListener('click',e=>{const prompt=e.target.closest('[data-chat-prompt]');if(prompt&&!prompt.disabled&&ASKQ){pan.querySelector('#askin').value=prompt.textContent;ask()}});
     pan.querySelector('#chsplit').addEventListener('click',e=>{
+      if(PHONE()&&!CHAT_WIDE.matches){pan.classList.toggle('big');syncChatLayout(pan,true);chatPlace();e.currentTarget.focus();return}
       ls.set(CHAT_LAYOUT,pan.classList.contains('docked')?'float':'split');
       syncChatLayout(pan,true);chatPlace();e.currentTarget.focus();
     });
