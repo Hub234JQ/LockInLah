@@ -28,6 +28,10 @@ button:focus-visible,textarea:focus-visible,input:focus-visible{outline:3px soli
 .wrap{max-width:980px;margin:0 auto;padding:20px max(4vw,16px) 48px}
 .card{border:1px solid var(--line);border-radius:12px;padding:18px;background:var(--bg)}
 .zone{background:var(--zone);border-radius:12px;padding:18px}
+.wait{margin:8px 0 2px}.wait .wt{display:flex;justify-content:space-between;gap:10px;font-size:13px;opacity:.85;margin-bottom:5px}
+.wait .wtr{height:8px;border-radius:6px;background:var(--un);overflow:hidden}.wait .wf{height:100%;background:var(--co);border-radius:6px;transition:width .25s linear}
+.wait.over .wf{background:repeating-linear-gradient(45deg,var(--co) 0 10px,transparent 10px 20px);background-size:28px 28px;animation:wmv 1s linear infinite}
+@keyframes wmv{to{background-position:28px 0}}@media (prefers-reduced-motion:reduce){.wait.over .wf{animation:none}}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .mut{color:var(--mut);font-size:14px}
 .big{font-family:"Space Grotesk",sans-serif;font-size:clamp(34px,7vw,52px);font-weight:700;line-height:1}
@@ -533,6 +537,21 @@ function makeGemini(key){
   s.json=async x=>{const t=await call(toContents(x),true);try{return JSON.parse(t)}catch(e){return JSON.parse(t.slice(t.indexOf('['),t.lastIndexOf(']')+1))}};
   s.gemini=true;return s;
 }
+/* visual wait timer with a learned time estimate */
+let WAIT=null;
+const estGet=(k,d)=>(ls.get('amlq-est',{})[k])||d;
+const estLearn=(k,v)=>{const e=ls.get('amlq-est',{});e[k]=e[k]?e[k]*0.6+v*0.4:v;ls.set('amlq-est',e)};
+function waitStart(kind,est,max,label){WAIT={kind,t0:Date.now(),est:Math.max(3,Math.round(est)),max,label};drawWait();return WAIT}
+function waitEnd(w,learnAs,per){if(!w)return;const sec=(Date.now()-w.t0)/1000;if(learnAs)estLearn(learnAs,per?sec/per:sec);if(WAIT===w)WAIT=null}
+const waitHTML=()=>WAIT?'<div class="wait" data-wait role="progressbar" aria-label="Waiting for AI"></div>':'';
+function drawWait(){if(!WAIT)return;const w=WAIT,sec=Math.floor((Date.now()-w.t0)/1000),over=sec>w.est;
+  const pct=over?100:Math.min(100,(Date.now()-w.t0)/10/w.est);
+  const who=typeof w.label==='function'?w.label():(w.label||'');
+  const left=over?'Taking longer than usual… '+sec+'s (gives up at '+w.max+'s)':sec+'s of about '+w.est+'s';
+  document.querySelectorAll('[data-wait]').forEach(el=>{el.classList.toggle('over',over);el.setAttribute('aria-valuenow',sec);
+    el.innerHTML='<div class="wt"><span>'+esc(left)+'</span><span>'+esc(who)+'</span></div><div class="wtr"><div class="wf" style="width:'+pct+'%"></div></div>'})}
+setInterval(()=>{if(WAIT)drawWait()},250);
+const curModel=()=>SAMPLE&&SAMPLE.gemini&&GTRY?(MNAME[GTRY]||GTRY):'';
 const refreshAI=()=>{if(ASKQ)fillAsk(ASKQ.q,ASKQ.reveal);if(VIEW==='home')home();if(VIEW==='proj')projects()};
 const initAsk=()=>{
   if(window.claude&&claude.use){claude.use('sample').then(s=>{SAMPLE=s;AINAME='Claude';if(s)refreshAI()}).catch(()=>{});return}
@@ -558,7 +577,7 @@ function mdT(p){const lines=esc(p).split('\n');let out='',ul=false;
     if(l.trim())out+='<p>'+mdI(l)+'</p>'}
   if(ul)out+='</ul>';return out}
 const md=t=>String(t).split(/```[a-zA-Z]*\n?/).map((p,i)=>i%2?'<pre>'+esc(p.replace(/\n$/,''))+'</pre>':mdT(p)).join('');
-function drawChat(){const box=document.getElementById('askmsgs');if(!box)return;box.innerHTML='';const pairs=[];for(let i=0;i<CHAT.m.length;i+=2)pairs.unshift(CHAT.m.slice(i,i+2));pairs.flat().forEach(m=>{const d=document.createElement('div');d.className='msg '+m.role;if(m.role==='assistant')d.innerHTML=md(m.content)+(m.foot?'<p class="mut" style="font-size:12px;margin:6px 0 0">'+esc(m.foot)+'</p>':'');else d.textContent=m.content;box.appendChild(d)})}
+function drawChat(){const box=document.getElementById('askmsgs');if(!box)return;box.innerHTML='';const pairs=[];for(let i=0;i<CHAT.m.length;i+=2)pairs.unshift(CHAT.m.slice(i,i+2));pairs.flat().forEach(m=>{const d=document.createElement('div');d.className='msg '+m.role;if(m.role==='assistant')d.innerHTML=(m.wait&&WAIT===m.wait?'<p>Thinking…</p>'+waitHTML():md(m.content))+(m.foot?'<p class="mut" style="font-size:12px;margin:6px 0 0">'+esc(m.foot)+'</p>':'');else d.textContent=m.content;box.appendChild(d)})}
 async function ask(){
   const t=document.getElementById('askin');const text=((t&&t.value)||'').trim();if(!text||ASKING||!ASKQ)return;
   const {q,reveal}=ASKQ;
@@ -566,11 +585,10 @@ async function ask(){
   CHAT.m.push({role:'user',content:text});if(t){t.value='';t.style.height=''}
   const arr=CHAT.m.map((m,i)=>({role:m.role,content:i===0?ctx+'\n\nStudent asks: '+m.content:m.content}));
   const a={role:'assistant',content:'Thinking…'};CHAT.m.push(a);drawChat();ASKING=true;
-  const t0=Date.now(),tick=()=>{if(a.content.startsWith('Thinking…')){a.content='Thinking… '+Math.round((Date.now()-t0)/1000)+'s'+(SAMPLE.gemini&&GTRY?' (asking '+(MNAME[GTRY]||GTRY)+')':'');const l=document.querySelector('#askmsgs .msg.assistant');if(l)l.innerHTML=md(a.content)}};
-  tick();const iv=setInterval(tick,1000);
+  const t0=Date.now();a.wait=waitStart('ask',estGet('ask',10),45,curModel);drawChat();
   try{const res=await SAMPLE(arr,{cache:false,modelTier:'quick',onText:({text})=>{a.content=text;const last=document.querySelector('#askmsgs .msg.assistant');if(last)last.innerHTML=md(text)}});a.content=res.text||a.content;}
   catch(e){a.err=1;a.content=errMsg(e)+(SAMPLE.gemini&&e.code!=='bad_key'?' Tip: pick a different model above and ask again.':'');}
-  clearInterval(iv);ASKING=false;
+  waitEnd(a.wait,a.err?null:'ask');a.wait=null;ASKING=false;
   if(SAMPLE.gemini&&!a.err)a.foot=(MNAME[GTRY]||GTRY)+' · '+Math.round((Date.now()-t0)/1000)+'s';
   drawChat();
 }
@@ -695,8 +713,8 @@ const genN=()=>CFG.n==='all'?30:CFG.n;
 function genBox(){
   if(!SAMPLE)return '';
   const aids=aiIds(),ax=count(aids),gc=aids.length;
-  if(!gc&&!GENMSG)return '';
-  return `<div class="gap"></div><section class="zone">${GENMSG?`<p class="mut" style="margin:0">${esc(GENMSG)}</p>`:''}${gc?`${GENMSG?'<div class="gap"></div>':''}<div class="top"><b>AI questions progress</b><span><b class="c">${ax.c} right</b> · <b class="w">${ax.w} wrong</b> · ${ax.u} not tried</span></div><div class="gap"></div>${bar(ax)}<div class="cells big" style="margin-top:10px">${aids.map((id,i)=>`<button class="sq ${P[id]?P[id].r:''}" data-rev="${id}" aria-label="AI question ${i+1}">${i+1}</button>`).join('')}</div><div class="row" style="margin-top:10px"><button class="chip" data-a="genPlay">Practise all AI questions</button>${ax.w?`<button class="chip" data-a="genWrong">Retry wrong AI ones</button>`:''}${GENDEL?`<button class="chip" data-a="genDelYes">Yes, remove them</button><button class="chip" data-a="genDelNo">Cancel</button>`:`<button class="chip" data-a="genDel">Remove AI questions</button>`}</div>`:''}</section>`;
+  if(!gc&&!GENMSG&&!GENNING)return '';
+  return `<div class="gap"></div><section class="zone">${GENNING?'<p class="mut" style="margin:0">Writing '+genN()+' new questions…</p>'+waitHTML()+(gc?'<div class="gap"></div>':''):''}${GENMSG?`<p class="mut" style="margin:0">${esc(GENMSG)}</p>`:''}${gc?`${GENMSG?'<div class="gap"></div>':''}<div class="top"><b>AI questions progress</b><span><b class="c">${ax.c} right</b> · <b class="w">${ax.w} wrong</b> · ${ax.u} not tried</span></div><div class="gap"></div>${bar(ax)}<div class="cells big" style="margin-top:10px">${aids.map((id,i)=>`<button class="sq ${P[id]?P[id].r:''}" data-rev="${id}" aria-label="AI question ${i+1}">${i+1}</button>`).join('')}</div><div class="row" style="margin-top:10px"><button class="chip" data-a="genPlay">Practise all AI questions</button>${ax.w?`<button class="chip" data-a="genWrong">Retry wrong AI ones</button>`:''}${GENDEL?`<button class="chip" data-a="genDelYes">Yes, remove them</button><button class="chip" data-a="genDelNo">Cancel</button>`:`<button class="chip" data-a="genDel">Remove AI questions</button>`}</div>`:''}</section>`;
 }
 
 async function gen(){
@@ -707,7 +725,9 @@ async function gen(){
     :shuffle(B.filter(q=>labs.includes(q.l)&&!q.g)).slice(0,120).map(q=>'['+q.l+'] Q: '+q.q+(q.c?' | Code: '+q.c:'')+' | Answer: '+(q.t==='m'?q.o[q.a]:q.a)+' | Why: '+(q.e||(q.k||[]).join('; '))).join('\n');
   const prompt='Write '+n+' NEW multiple-choice questions for a '+COURSE+'. Use ONLY facts, code, functions and numbers that appear in the SOURCE MATERIAL below. Do not copy a source question word for word: test the same ideas in a new way (change the numbers, ask the reverse, ask what a line of code outputs, ask which code does a task). Each question has exactly 4 options and exactly one correct answer. '+STYLE+' Spread the questions across these codes: '+labs.join(', ')+'.\nReturn ONLY a JSON array with no other text. Each item: {"l": code from the list, "q": question, "c": short code snippet or "", "o": [4 option strings], "a": index 0-3 of the correct option, "e": 1-2 sentence explanation in simple words, based on the source}.\n\nSOURCE MATERIAL:\n'+src;
   let out=null;
-  try{out=await askJson(prompt)}catch(e){GENMSG=errMsg(e)}
+  const wt=waitStart('genq',estGet('genq',2.5)*n+5,180,curModel);home();
+  let ok=false;try{out=await askJson(prompt);ok=true}catch(e){GENMSG=errMsg(e)}
+  waitEnd(wt,ok?'genq':null,n);
   const stamp=Date.now().toString(36);
   const good=parseQs(out).map((x,i)=>{const l=labs.includes(x.l)?x.l:(labs.length===1?labs[0]:null);return l?Object.assign(x,{id:'G'+stamp+i,l,t:'m',g:true}):null}).filter(Boolean);
   GENNING=false;
@@ -764,7 +784,7 @@ function projects(){
     <details style="margin-top:8px"><summary class="mut" style="cursor:pointer">See the prompt (${Math.round(MAN.prompt.length/1000)}k characters)</summary><textarea id="manprompt" readonly style="min-height:140px;margin-top:8px">${esc(MAN.prompt)}</textarea></details>
     <label class="lbl" for="manreply" style="display:block">Paste the AI's reply here</label><textarea id="manreply" placeholder='[{"l": "S1", "q": "...", "o": ["...","...","...","..."], "a": 0, "e": "..."}, ...]'></textarea>
     <div class="gap"></div><div class="row"><button class="btn" data-a="manadd">Add questions</button><button class="btn alt" data-a="manback">Back</button></div>
-    <p class="mut" id="npmsg" style="white-space:pre-line">${esc(NPMSG)}</p></section>`;
+    <p class="mut" id="npmsg" style="white-space:pre-line">${esc(NPMSG)}</p><div id="npwait">${waitHTML()}</div></section>`;
     app.innerHTML=h;return;
   }
   h+=`<p class="mut" style="margin:0 0 12px">Upload your notes, slides or lab files. Each file becomes one topic${SAMPLE?', and '+AINAME+' writes quiz questions from it':'. The next step gives you a prompt to paste into Claude (or ChatGPT / Gemini); paste its reply back and the questions are added'}.<br>Works with PDF (with real text, not scanned images), HTML, Jupyter .ipynb, .txt, .md, .py and .csv.<br><b>Where it's kept:</b> files are read inside your browser, never uploaded to this site. The project, its questions and the files' text are saved in this browser only${SAMPLE&&SAMPLE.gemini?' (the text is sent to Google Gemini to write the questions)':''}. Clearing browser data deletes them.</p>`;
@@ -773,7 +793,7 @@ function projects(){
   <label class="lbl" for="nppaste" style="display:block">Or paste notes (optional)</label><textarea id="nppaste" placeholder="Paste any notes here. They become one extra topic." style="min-height:90px;font-family:Inter,system-ui,sans-serif"></textarea>
   <p class="lbl">Questions per file</p><div class="chips">${[5,10,15,20,25,30].map(v=>`<button class="chip ${NPN===v?'on':''}" data-npn="${v}">${v}</button>`).join('')}</div>
   <div class="gap"></div><div class="row"><button class="btn" data-a="npgo" ${NPBUSY?'disabled':''}>${NPBUSY?'Working…':(!SAMPLE?'Next: make the prompt':(tgt?'Add and make questions':'Create project'))}</button>${tgt?'<button class="btn alt" data-a="npcancel">Cancel</button>':''}</div>
-  <p class="mut" id="npmsg" style="white-space:pre-line">${esc(NPMSG)}</p></section>`;
+  <p class="mut" id="npmsg" style="white-space:pre-line">${esc(NPMSG)}</p><div id="npwait">${waitHTML()}</div></section>`;
   app.innerHTML=h;
 }
 const setMsg=t=>{NPMSG=t;const el=document.getElementById('npmsg');if(el)el.textContent=t};
@@ -833,11 +853,11 @@ async function createProj(){
   let added=0;
   for(let i=0;i<srcs.length;i++){
     const s=srcs[i],code='T'+(proj.labs.length+1);
-    setMsg('Writing questions for "'+s.name+'" ('+(i+1)+' of '+srcs.length+')… about 30 seconds each.');
+    setMsg('Writing questions for "'+s.name+'" ('+(i+1)+' of '+srcs.length+')…');
     const text=s.text.slice(0,45000);
     const prompt='Write '+NPN+' multiple-choice quiz questions for a student revising "'+proj.name+'". Use ONLY facts, code, formulas and numbers found in the SOURCE below (file: '+s.name+'). '+STYLE+' Mix concept questions, "what does this code output" questions and small calculations where the source has them. Each question has exactly 4 options and exactly one correct answer.\nReturn ONLY a JSON array with no other text. Each item: {"q": question, "c": short code snippet or "", "o": [4 option strings], "a": index 0-3 of the correct option, "e": 1-2 sentence explanation in simple words, saying where in the source it comes from}.\n\nSOURCE:\n'+text;
-    let qs=[];
-    try{qs=parseQs(await askJson(prompt))}catch(e){warn.push(s.name+': '+errMsg(e));if(e&&e.code==='not_granted')break;continue}
+    let qs=[];const wt=waitStart('genq',estGet('genq',2.5)*NPN+5,180,curModel);const slot=document.getElementById('npwait');if(slot)slot.innerHTML=waitHTML();drawWait();
+    try{qs=parseQs(await askJson(prompt));waitEnd(wt,'genq',NPN)}catch(e){waitEnd(wt);warn.push(s.name+': '+errMsg(e));if(e&&e.code==='not_granted')break;continue}
     if(!qs.length){warn.push(s.name+': no usable questions came back.');continue}
     proj.labs.push([code,s.name.slice(0,60)]);proj.files[code]=text.slice(0,30000);
     const stamp=Date.now().toString(36);
