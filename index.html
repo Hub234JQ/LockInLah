@@ -3399,9 +3399,9 @@ const GUESS_BEST='rq-guess-best';
 const GUESS_ZOOM=[4,2.6,1.7,1],GUESS_PTS=[100,70,40,20],GUESS_ROUNDS=10;
 const guess={series:'',busy:false,msg:'',chars:[],round:null,n:0,score:0,title:''};
 async function guessLoad(series){
-  const query=`query($s:String){Media(search:$s,isAdult:false){title{romaji english} characters(perPage:25,sort:[ROLE,FAVOURITES_DESC]){nodes{name{full} image{large}}}}}`;
+  const query=`query($s:String){Page(perPage:1){media(search:$s,isAdult:false,sort:[POPULARITY_DESC]){title{romaji english} characters(perPage:25,sort:[ROLE,FAVOURITES_DESC]){nodes{name{full} image{large}}}}}}`;
   const r=await fetch('https://graphql.anilist.co',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({query,variables:{s:series}}),signal:AbortSignal.timeout(12000),credentials:'omit'});
-  const m=(await r.json())?.data?.Media;
+  const m=(await r.json())?.data?.Page?.media?.[0];
   if(!m)throw new Error('No anime found with that name. Check the spelling and try again.');
   const seen=new Set(),chars=[];
   for(const c of m.characters?.nodes||[]){
@@ -3417,8 +3417,11 @@ function guessNewRound(){
   let pool=guess.chars.filter(c=>!used.has(c.name));if(!pool.length){used.clear();pool=guess.chars.slice()}
   const ans=pool[Math.floor(Math.random()*pool.length)];used.add(ans.name);
   const opts=shuffle([ans,...shuffle(guess.chars.filter(c=>c!==ans)).slice(0,3)]);
-  /* focus on the upper part of the picture (face, hair) */
-  guess.round={ans,opts,zoom:0,x:30+Math.random()*40,y:12+Math.random()*25,picked:null};
+  /* zoom on one part of the picture; AniList pictures are mostly upper body, so the areas are approximate */
+  const R=(a,b)=>a+Math.random()*(b-a);
+  const parts=[['Hair',()=>[R(25,75),R(2,16)]],['Eyes',()=>[R(35,65),R(22,34)]],['Outfit',()=>[R(25,75),R(62,92)]],['Arm or hand',()=>[Math.random()<.5?R(2,18):R(82,98),R(55,90)]],['Accessory or weapon',()=>[Math.random()<.5?R(5,25):R(75,95),R(20,60)]]];
+  const [part,pos]=parts[Math.floor(Math.random()*parts.length)],[x,y]=pos();
+  guess.round={ans,opts,zoom:0,x,y,part,picked:null};
 }
 function guessPage(){
   VIEW='guess';
@@ -3435,7 +3438,7 @@ function guessPage(){
     <div class="row"><button class="btn" data-a="guess-again">Play again</button><button class="btn alt" data-a="guess-new">Another series</button></div></section>`;
   }else{
     const z=r.picked!=null?1:GUESS_ZOOM[r.zoom],right=r.picked!=null&&r.opts[r.picked]===r.ans;
-    body=`<section class="zone"><div class="row" style="justify-content:space-between"><span class="mut">${esc(g.title)} · Round ${g.n} of ${GUESS_ROUNDS}</span><b>${g.score} points</b></div>
+    body=`<section class="zone"><div class="row" style="justify-content:space-between"><span class="mut">${esc(g.title)} · Round ${g.n} of ${GUESS_ROUNDS} · <b>Guess from: ${esc(r.part||'Hair')}</b></span><b>${g.score} points</b></div>
     <div class="guess-pic" role="img" aria-label="Zoomed-in picture of a character" style="background-image:url('${esc(r.ans.image)}');background-size:${z*100}% auto;background-position:${z===1?'50% 20%':r.x+'% '+r.y+'%'}"></div>
     ${r.picked==null?`<p class="mut">Worth ${GUESS_PTS[r.zoom]} points${r.zoom<GUESS_ZOOM.length-1?` · <button class="chip" data-a="guess-zoom">Zoom out (−${GUESS_PTS[r.zoom]-GUESS_PTS[r.zoom+1]})</button>`:''}</p>`:
       `<p style="color:var(${right?'--ok':'--no'})" role="status"><b>${right?`Correct! +${GUESS_PTS[r.zoom]}`:`It was ${esc(r.ans.name)}`}</b></p>`}
