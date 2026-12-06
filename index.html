@@ -507,11 +507,11 @@ const app=document.getElementById('app');
 let SAMPLE=null,ASKQ=null,CHAT={id:null,m:[]},ASKING=false,GENNING=false,GENMSG='',GENDEL=false;
 let GMSG='',MAN=null,NPFORM=false,VIEW='home',NPT=null,NPN=10,NPBUSY=false,NPMSG='',DELP=null;
 /* Google Gemini (your own free API key, saved only in this browser) */
-const GKEY='amlq-gemini-key',GMODELS=['gemini-2.5-flash','gemini-flash-latest','gemini-2.0-flash'];
+const GKEY='amlq-gemini-key',GMODELS=['gemini-2.5-flash','gemini-2.5-flash-lite','gemini-flash-latest','gemini-2.0-flash'];
 let GMODEL=null,AINAME='Claude';
 function makeGemini(key){
   async function call(contents,json){
-    const list=GMODEL?[GMODEL]:GMODELS;let last=null;
+    const list=GMODEL?[GMODEL,...GMODELS.filter(x=>x!==GMODEL)]:GMODELS;let last=null,busy=false;
     for(const m of list){
       let r;
       const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),json?180000:60000);
@@ -519,13 +519,14 @@ function makeGemini(key){
       catch(e){clearTimeout(tm);const er=new Error('network');er.code=e&&e.name==='AbortError'?'timeout':'network';throw er}
       clearTimeout(tm);
       if(r.status===404){last=r;continue}
+      if(r.status===503||r.status===500||r.status===429&&!json){last=r;busy=true;continue}
       if(!r.ok){let msg='';try{msg=(await r.json()).error.message||''}catch(e){}const er=new Error('gemini '+r.status);er.code=r.status===429?'rate_limited':(/api key/i.test(msg)||r.status===401||r.status===403?'bad_key':'error');er.detail='Gemini error '+r.status+(msg?': '+msg.slice(0,160):'');throw er}
       GMODEL=m;const d=await r.json();
       const t=((d.candidates||[])[0]?.content?.parts||[]).map(p=>p.text||'').join('');
       if(!t){const er=new Error('empty');er.code='error';throw er}
       return t;
     }
-    const er=new Error('no model '+(last&&last.status));er.code='error';throw er;
+    const er=new Error('no model '+(last&&last.status));er.code=busy?(last&&last.status===429?'rate_limited':'busy'):'error';throw er;
   }
   const toContents=x=>typeof x==='string'?[{role:'user',parts:[{text:x}]}]:x.map(m=>({role:m.role==='assistant'?'model':'user',parts:[{text:String(m.content)}]}));
   const s=async(x,o={})=>{const text=await call(toContents(x),false);if(o.onText)o.onText({text});return{text}};
@@ -682,7 +683,7 @@ async function askJson(prompt){
   if(typeof SAMPLE.json==='function')return await SAMPLE.json(prompt,{modelTier:'default',cache:false});
   const t=(await SAMPLE(prompt,{modelTier:'default',cache:false})).text;return JSON.parse(t.slice(t.indexOf('['),t.lastIndexOf(']')+1));
 }
-const errMsg=e=>e&&e.code==='rate_limited'?'Too many requests (free limit). Try again in a minute.':(e&&e.code==='not_granted'?'Claude is not available here (open the quiz on claude.ai).':(e&&e.code==='bad_key'?'Gemini did not accept the API key. Check it on the Projects page.':(e&&e.code==='network'?'Could not reach Gemini. Check your internet.':(e&&e.code==='timeout'?'Gemini took too long to reply. Try again.':(e&&e.detail?e.detail:'Something went wrong. Try again.')))));
+const errMsg=e=>e&&e.code==='rate_limited'?'Too many requests (free limit). Try again in a minute.':(e&&e.code==='not_granted'?'Claude is not available here (open the quiz on claude.ai).':(e&&e.code==='bad_key'?'Gemini did not accept the API key. Check it on the Projects page.':(e&&e.code==='network'?'Could not reach Gemini. Check your internet.':(e&&e.code==='busy'?'Gemini is very busy right now (Google servers are overloaded). Try again in a minute.':e&&e.code==='timeout'?'Gemini took too long to reply. Try again.':(e&&e.detail?e.detail:'Something went wrong. Try again.')))));
 
 const genN=()=>CFG.n==='all'?30:CFG.n;
 function genBox(){
