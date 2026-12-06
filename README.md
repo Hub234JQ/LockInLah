@@ -26,7 +26,7 @@ Live site: https://hub234jq.github.io/Revision-Quiz/
 
 To update it, right-click the ♪ icon, choose **Quit**, then open the new file.
 
-SHA-256 of the current `RevisionQuiz-Music.exe`: `c40356ad8b015f29b76a3ba6469b623492fbc4b60dd454dd78e93bb534afa831`. It is built with PyInstaller from `tools/windows-now-playing.py`; if you prefer, run that script with `tools/start-windows-now-playing.cmd` instead (needs Python 3.11 or newer).
+SHA-256 of the current `RevisionQuiz-Music.exe`: `6c8f7b6632339a0d63e1d3bce1c2000bd3f989a01fb833ca18939ff26c2cbe79`. It is built with PyInstaller from `tools/windows-now-playing.py`; if you prefer, run that script with `tools/start-windows-now-playing.cmd` instead (needs Python 3.11 or newer).
 
 **Security:** the helper only listens on `127.0.0.1` (this laptop), only answers requests from the Revision Quiz site (checked by `Origin` and `Host`, which also blocks DNS rebinding), takes the port exclusively so no other program can share it, and only allows play/pause, next, previous and seeking. It shares the current song's title, artist, app and position and nothing else. Windows generally does not give it the next track in another app's queue.
 
