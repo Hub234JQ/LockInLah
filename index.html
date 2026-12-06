@@ -215,6 +215,9 @@ input[type=file]::file-selector-button{border:1px solid var(--line);border-radiu
 @media (hover:none){#guess-keys{display:none}}
 .guess-opts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
 @media (max-width:600px){.guess-pic{height:34vh}.guess-opts .opt{padding:8px 10px;min-height:40px;font-size:14px}}.guess-opts .opt{margin:0}
+.resume-list{display:grid;gap:10px;margin-top:12px}
+.resume-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:color-mix(in srgb,var(--bg) 60%,transparent)}
+.resume-row>div{display:flex;flex-direction:column;gap:2px;min-width:0}.resume-row .mut{font-size:13px}.resume-row .btn{flex:none}
 .play-tile b{font-size:16px}.play-tile span{color:var(--mut);font-size:13px}.play-tile:hover,.play-tile:focus-visible{border-color:var(--co)}
 .music-art{display:block;width:100%;max-height:190px;object-fit:cover;border-radius:12px;margin-bottom:10px;background:var(--bg)}.music-art[hidden]{display:none}
 .music-src{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;font-size:13px}.music-src .chip{min-height:32px;padding:4px 12px}
@@ -2880,6 +2883,27 @@ function studyCard(focus,resumeLabel){
     ${run||resumeLabel?`<div class="row"><button class="btn" data-a="${run?run.mode:'resume-study'}">${esc(run?'Continue '+MODE_NAMES[run.mode]:resumeLabel)}</button></div>`:''}</section>`;
 }
 
+function continueItems(resumeIndex,picked){
+  const sel=CFG.labs,items=[];
+  const labsOf=ids=>[...new Set(ids.map(id=>BY[id]?.l).filter(Boolean))];
+  const names=L=>PROJ?L.map(l=>LN[l]||l):L;
+  const short=L=>L.length>3?`${L.length} ${PROJ?'topics':'labs'}`:names(L).join(', ');
+  const hits=L=>!picked||L.some(l=>sel.includes(l));
+  if(resumeIndex>=0&&!S.mode){const L=labsOf(S.ids);if(hits(L))items.push({name:PROJ?'Your quiz':'Lab quiz',sub:`${short(L)} · Question ${resumeIndex+1} of ${S.ids.length}`,a:'resume-study'})}
+  if(!PROJ){
+    const last=ls.get(KEY+':last-mode','');
+    const modes=Object.keys(MODE_NAMES).sort((a,b)=>(b===last)-(a===last));
+    for(const m of modes){
+      const r=loadMode(m);if(!r||(picked&&m==='test2'))continue;
+      const L=labsOf(r.ids);if(!hits(L))continue;
+      items.push({name:MODE_NAMES[m],sub:`${short(L)} · Question ${r.i+1} of ${r.ids.length}`,a:m});
+    }
+  }
+  return items;
+}
+function continueCard(items){
+  return `<section class="zone test-hero"><div><h3>Continue where you left off</h3></div><div class="resume-list">${items.map((it,i)=>`<div class="resume-row"><div><b>${esc(it.name)}</b><span class="mut">${esc(it.sub)}</span></div><button class="btn${i?' alt':''}" data-a="${it.a}">Continue</button></div>`).join('')}</div></section>`;
+}
 function extraPractice(){
   return `<button class="chip" data-a="code">${loadMode('code')?'Continue code practice':'Code practice'}</button>`;
 }
@@ -3055,12 +3079,12 @@ function home(){if(takePendingJoin())return;if(spotOpen){spotOpen=false;setTimeo
   const resumeIndex=resumeQuestionIndex(),focus=studyFocus(resumeIndex);
   const resumeLabel=resumeIndex>=0?`Continue: question ${resumeIndex+1} of ${S.ids.length}`:'';
   let h=`<div class="dashboard-head"><div><h2>${esc(PNAME)}</h2><p class="mut">${all.c+all.w} of ${all.t} questions tried</p></div></div>`;
-  if(focus)h+=studyCard(focus,resumeLabel);
-  /* keep Test 2 practice reachable while another set (e.g. code practice) is unfinished */
-  const focusTest2=!!focus&&(focus.run?ls.get(KEY+':last-mode','')==='test2':S?.mode==='test2');
-  /* picking some labs hides Test 2 practice (it is a mix of every lab); Select all brings it back */
+  /* every unfinished set gets its own Continue button, filtered by the labs picked below */
   const pickedLabs=CFG.labs.length>0&&CFG.labs.length<LABS.length;
-  if(!PROJ&&!focusTest2&&!pickedLabs)h+=test2Card();
+  const resumeItems=continueItems(resumeIndex,pickedLabs);
+  if(resumeItems.length)h+=continueCard(resumeItems);
+  /* picking some labs hides Test 2 practice (it is a mix of every lab); Select all brings it back */
+  if(!PROJ&&!pickedLabs&&!loadMode('test2'))h+=test2Card();
 
   h+=`<section class="card study-config"><p class="lbl">${UNIT}</p><div class="labs">`+LABS.map(([k,name])=>{const x=count(idsOf(k));return`<button class="lab ${CFG.labs.includes(k)?'on':''}" title="${esc(name)}" data-lab="${k}" aria-pressed="${CFG.labs.includes(k)}"><span class="t"><span class="k">${k}</span><span class="mut">${x.t}</span></span>${bar(x)}</button>`}).join('')+`</div>
   <div class="row" style="margin-top:8px"><button class="chip" data-a="allLabs">Select all</button><button class="chip" data-a="noLabs">Clear</button></div>`;
@@ -3069,8 +3093,7 @@ function home(){if(takePendingJoin())return;if(spotOpen){spotOpen=false;setTimeo
   <p class="lbl">Type</p><div class="chips">${ch('type','mix','Mixed')}${ch('type','m','Single answer')}${ch('type','x','Multiple answers')}${ch('type','s','SAQ (write it)')}${PROJ?'':extraPractice()}</div>
   <p class="lbl">How many</p><div class="chips">${[10,20,30].map(v=>ch('n',v,v)).join('')}${ch('n','all','All')}</div>
   <div class="gap"></div><div class="row">
-    ${resumeLabel&&(!focus||focus.run)?`<button class="btn" data-a="resume-study">${esc(resumeLabel)}</button>`:''}
-    <button class="btn ${resumeLabel||focus?.run?'alt':''}" data-a="start-setup" ${CFG.labs.length?'':'disabled'}>Start</button>
+    <button class="btn ${resumeItems.length?'alt':''}" data-a="start-setup" ${CFG.labs.length?'':'disabled'}>Start</button>
   </div>`;
   h+='</section>'+playCard()+status()+genBox();
   app.innerHTML=h;
