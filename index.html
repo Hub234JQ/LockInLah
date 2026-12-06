@@ -483,6 +483,7 @@ const lsr=(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}c
 const PKEY='amlq-projects',AKEY='amlq-active';
 const PROJS=lsr(PKEY,[]);
 const PROJ=PROJS.find(p=>p.id===lsr(AKEY,'aml'))||null;
+const AML_LABS=LABS.slice(),AML_B=B.slice();
 if(PROJ){LABS.splice(0,LABS.length,...PROJ.labs);B.splice(0,B.length,...PROJ.qs)}
 const LN=Object.fromEntries(LABS);
 const PNAME=PROJ?PROJ.name:'AML Test 2';
@@ -605,7 +606,7 @@ function review(){
 function home(){RV=null;VIEW='home';
   const all=count(B.filter(q=>!q.g).map(q=>q.id));
   const p=pool(),n=CFG.n==='all'?p.length:Math.min(CFG.n,p.length);
-  let h=`<div class="row" style="justify-content:space-between;margin-bottom:12px"><span class="mut">Project: <b style="color:var(--ink)">${esc(PNAME)}</b></span><button class="chip" data-a="projects">Project</button></div>`;
+  let h=`<div class="row" style="justify-content:space-between;margin-bottom:12px"><span class="mut">Project: <b style="color:var(--ink)">${esc(PNAME)}</b></span><span class="row"><button class="chip" data-dl="${PROJ?PROJ.id:'aml'}">Download</button><button class="chip" data-a="projects">Project</button></span></div>`;
   if(S&&!S.done){const done=Object.keys(S.res).length;h+=`<div class="hint row" style="justify-content:space-between;margin:0 0 14px"><span>You have a quiz in progress: question ${S.i+1} of ${S.ids.length}, ${done} answered.</span><span class="row"><button class="btn" data-a="resume">Resume</button><button class="btn alt" data-a="drop">Discard</button></span></div>`;}
   h+=`<section class="zone"><div class="top"><h2 style="font-size:20px">Progress</h2><span><b class="c">${all.c} right</b> · <b class="w">${all.w} wrong</b> · ${all.u} new</span></div>
   <div class="gap"></div>${bar(all)}</section>`;
@@ -710,7 +711,7 @@ async function gen(){
 function projects(){
   VIEW='proj';RV=null;
   const tgt=NPT?PROJS.find(p=>p.id===NPT):null;
-  const card=(id,name,info,custom)=>`<div class="card"><div class="top"><div><b>${esc(name)}</b><div class="mut">${info}</div></div><div class="row">${(PROJ?PROJ.id:'aml')===id?'<span class="tag">Open now</span>':`<button class="btn" data-open="${id}">Open</button>`}${custom?`<button class="chip" data-addto="${id}">Add files</button><button class="chip" data-dl="${id}">Download</button>${DELP===id?`<button class="chip" data-delyes="${id}">Yes, delete</button><button class="chip" data-a="delno">Cancel</button>`:`<button class="chip" data-del="${id}">Delete</button>`}`:''}</div></div></div>`;
+  const card=(id,name,info,custom)=>`<div class="card"><div class="top"><div><b>${esc(name)}</b><div class="mut">${info}</div></div><div class="row">${(PROJ?PROJ.id:'aml')===id?'<span class="tag">Open now</span>':`<button class="btn" data-open="${id}">Open</button>`}<button class="chip" data-dl="${id}">Download</button>${custom?`<button class="chip" data-addto="${id}">Add files</button>${DELP===id?`<button class="chip" data-delyes="${id}">Yes, delete</button><button class="chip" data-a="delno">Cancel</button>`:`<button class="chip" data-del="${id}">Delete</button>`}`:''}</div></div></div>`;
   let h;
   if(!(NPFORM||tgt||MAN)){
     h=`<div class="top"><button class="btn alt" data-a="home">← Back to quiz</button><div class="row"><button class="btn alt" data-a="imp">Import file</button><button class="btn" data-a="npnew">+ New project</button></div></div><input type="file" id="impfile" accept=".json,application/json" hidden><p class="mut" id="impmsg" style="margin:8px 0 0">${esc(IMPMSG)}</p><div class="gap"></div><h2 style="font-size:22px;margin-bottom:12px">My projects</h2><div class="plist">`;
@@ -856,15 +857,15 @@ function cleanProj(o){
   if(!o||o.format!==PFMT||typeof o.name!=='string'||!Array.isArray(o.labs)||!Array.isArray(o.qs))return null;
   const labs=o.labs.filter(l=>Array.isArray(l)&&typeof l[0]==='string'&&typeof l[1]==='string').map(l=>[l[0].slice(0,12),l[1].slice(0,80)]);
   const codes=new Set(labs.map(l=>l[0]));
-  const qs=parseQs(o.qs).filter(q=>codes.has(q.l));
+  const qs=o.qs.map(x=>x&&x.t==='s'?((typeof x.q==='string'&&typeof x.a==='string'&&typeof x.l==='string')?{l:x.l,t:'s',q:x.q,a:x.a,k:Array.isArray(x.k)?x.k.filter(k=>typeof k==='string'):[],...(typeof x.c==='string'&&x.c?{c:x.c}:{})}:null):(parseQs([x])[0]||null)).filter(q=>q&&codes.has(q.l));
   if(!labs.length||!qs.length)return null;
   const files={};labs.forEach(([c])=>{const f=o.files&&o.files[c];if(typeof f==='string')files[c]=f.slice(0,30000)});
   const id='p'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
-  return{id,name:o.name.slice(0,60),labs,qs:qs.map((q,i)=>Object.assign(q,{id:q.l+'-'+id+i,t:'m'})),files};
+  return{id,name:o.name.slice(0,60),labs,qs:qs.map((q,i)=>Object.assign(q,{id:q.l+'-'+id+i,t:q.t==='s'?'s':'m'})),files};
 }
 function dlProj(id){
-  const p=PROJS.find(x=>x.id===id);if(!p)return;
-  const data={format:PFMT,version:1,name:p.name,labs:p.labs,qs:p.qs.map(q=>{const o={l:q.l,q:q.q,o:q.o,a:q.a,e:q.e};if(q.c)o.c=q.c;return o}),files:p.files||{}};
+  const p=id==='aml'?{name:'AML Test 2',labs:AML_LABS,qs:AML_B,files:{}}:PROJS.find(x=>x.id===id);if(!p)return;
+  const data={format:PFMT,version:1,name:p.name,labs:p.labs,qs:p.qs.filter(q=>!q.g).map(q=>{const o=q.t==='s'?{l:q.l,t:'s',q:q.q,a:q.a,k:q.k}:{l:q.l,q:q.q,o:q.o,a:q.a,e:q.e};if(q.c)o.c=q.c;return o}),files:p.files||{}};
   const json=JSON.stringify(data,null,1),fname=(p.name.replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'-')||'project')+'.json';
   if(window.claude&&claude.use){claude.use('downloads').then(d=>{if(!d){IMPMSG='Download is not available here.';return projects()}return d.save({filename:fname,data:json})}).catch(()=>{IMPMSG='Download was cancelled.';projects()});return}
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([json],{type:'application/json'}));
