@@ -342,6 +342,11 @@ table{width:100%;border-collapse:collapse;font-size:15px}td,th{padding:8px 6px;b
   .chatpanel{bottom:calc(var(--navh,64px) + 8px)}
   .chatpanel.big{height:calc(100dvh - var(--navh,64px) - 24px)}
   .calculator{bottom:calc(var(--navh,64px) + 8px)}
+  /* split screen on phones: the question stays on top, the chat fills the bottom half */
+  .chatpanel:not(.big){left:0!important;right:0!important;top:auto!important;bottom:var(--navh,64px)!important;width:100vw!important;height:48dvh!important;border-radius:16px 16px 0 0;border-left:0;border-right:0;box-shadow:0 -8px 24px rgba(0,0,0,.35);animation:none}
+  .chatpanel:not(.big) .chgrip{display:none}
+  body.chat-open:not(.chat-big){padding-bottom:calc(var(--navh,64px) + 48dvh)}
+  body.chat-open:not(.chat-big) #menufab,body.chat-open:not(.chat-big) #chatfab{display:none}
 }
 </style>
 </head>
@@ -2285,6 +2290,7 @@ let CHATOPEN=false;
 const CHAT_LAYOUT='amlq-chat-layout';
 const CHAT_WIDE=matchMedia('(min-width:800px)');
 function syncChatLayout(pan,visible){
+  document.body.classList.toggle('chat-open',!!visible);document.body.classList.toggle('chat-big',!!visible&&pan.classList.contains('big'));
   const dock=document.getElementById('chat-dock');
   const canDock=CHAT_WIDE.matches&&!!document.getElementById('askslot');
   const docked=visible&&canDock&&ls.get(CHAT_LAYOUT,'float')==='split';
@@ -2360,7 +2366,7 @@ function chatUI(){
       pan.querySelector('#chdelno').addEventListener('click',hide);
       yes.addEventListener('click',()=>{if(ASKING)return;hide();deleteShownChats();drawChat();chatUI();renderChatThreads()});
     }
-    pan.querySelector('#chsize').addEventListener('click',()=>{pan.classList.toggle('big');const p=ls.get(CPOS,{});p.big=pan.classList.contains('big');delete p.w;delete p.h;ls.set(CPOS,p);chatPlace()});
+    pan.querySelector('#chsize').addEventListener('click',()=>{pan.classList.toggle('big');document.body.classList.toggle('chat-big',pan.classList.contains('big'));const p=ls.get(CPOS,{});p.big=pan.classList.contains('big');delete p.w;delete p.h;ls.set(CPOS,p);chatPlace()});
     /* drag the green bar to move the chat anywhere */
     const hd=pan.querySelector('.chd');let d=null;
     hd.addEventListener('pointerdown',e=>{if(pan.classList.contains('docked')||e.target.closest('button')||e.button>0)return;const r=pan.getBoundingClientRect();d={dx:e.clientX-r.left,dy:e.clientY-r.top,moved:false};pan.classList.add('drag');try{hd.setPointerCapture(e.pointerId)}catch(x){}});
@@ -3421,8 +3427,9 @@ async function guessLoadScenes(){
   if(chars.length<4)throw new Error('Could not load the anime list. Try again.');
   return {title:'Popular anime',chars};
 }
-async function kitsuScene(animeId){
-  const r=await fetch(`https://kitsu.io/api/edge/anime/${encodeURIComponent(animeId)}/episodes?page%5Blimit%5D=20`,{headers:{Accept:'application/vnd.api+json'},signal:AbortSignal.timeout(10000),credentials:'omit'});
+async function kitsuScene(animeId,count=0){
+  const offset=count>20?Math.floor(Math.random()*(count-19)):0;
+  const r=await fetch(`https://kitsu.io/api/edge/anime/${encodeURIComponent(animeId)}/episodes?page%5Blimit%5D=20&page%5Boffset%5D=${offset}`,{headers:{Accept:'application/vnd.api+json'},signal:AbortSignal.timeout(10000),credentials:'omit'});
   const shots=((await r.json())?.data||[]).map(e=>allowedWebUrl(e?.attributes?.thumbnail?.original,WEB_IMAGE_HOSTS)).filter(Boolean);
   return shots.length?shots[Math.floor(Math.random()*shots.length)]:'';
 }
@@ -3430,7 +3437,7 @@ async function sceneImage(c){
   try{
     const r=await fetch('https://kitsu.io/api/edge/anime?'+new URLSearchParams({'filter[text]':c.romaji,'page[limit]':'1'}),{headers:{Accept:'application/vnd.api+json'},signal:AbortSignal.timeout(10000),credentials:'omit'});
     const x=(await r.json())?.data?.[0];
-    const shot=x&&await kitsuScene(x.id);if(shot)return shot;
+    const shot=x&&await kitsuScene(x.id,+x.attributes?.episodeCount||0);if(shot)return shot;
   }catch{}
   return c.banner||'';
 }
@@ -3477,14 +3484,16 @@ function guessPage(){
   if(g.loading||(g.chars.length&&!r)){
     body=`<section class="zone"><p class="mut" role="status">Loading the next scene…</p></section>`;
   }else if(!g.chars.length&&g.mode==='scene'){
-    body=`<section class="zone"><p>You'll see a zoomed-in screenshot from a popular anime and pick which show it's from. Zoom out if you're stuck, but you get fewer points.</p>
+    const hi=best['scene:Popular anime'];
+    body=`<section class="zone"><p>You'll see a zoomed-in screenshot from a popular anime and pick which show it's from. Zoom out if you're stuck, but you get fewer points.</p>${hi?`<p class="mut">Your best: ${hi} points</p>`:''}
     <button class="btn" data-a="guess-start" ${g.busy?'disabled':''}>${g.busy?'Loading…':'Start'}</button>
     <p class="mut" role="status">${esc(g.msg)}</p></section>`;
   }else if(!g.chars.length){
     body=`<section class="zone"><p>Type an anime or manga. You'll see a zoomed-in part of a character's official picture and pick their name. Zoom out if you're stuck, but you get fewer points.</p>
     <label class="field">Anime or manga<input id="guess-series" type="text" maxlength="80" value="${esc(g.series)}" placeholder="Example: Dagashi Kashi"></label>
     <button class="btn" data-a="guess-start" ${g.busy?'disabled':''}>${g.busy?'Loading…':'Start'}</button>
-    <p class="mut" role="status">${esc(g.msg)}</p></section>`;
+    <p class="mut" role="status">${esc(g.msg)}</p>
+    ${(()=>{const tops=Object.entries(best).filter(([k])=>k.startsWith('char:')).sort((a,b)=>b[1]-a[1]).slice(0,5);return tops.length?`<p class="lbl">Your best</p><ul class="mut" style="margin:0">${tops.map(([k,v])=>`<li>${esc(k.slice(5))}: ${v} points</li>`).join('')}</ul>`:''})()}</section>`;
   }else if(g.n>=GUESS_ROUNDS&&r?.picked!=null&&g.done){
     const key=g.mode+':'+g.title,hi=Math.max(best[key]||0,g.score);
     body=`<section class="zone"><h3>${esc(g.title)}: ${g.score} points</h3><p class="mut">Best: ${hi}</p>
@@ -3521,7 +3530,7 @@ async function guessStart(){
   guess.busy=true;guess.msg='';guessPage();
   const mode=guess.mode;
   try{const d=mode==='scene'?await guessLoadScenes():await guessLoad(guess.series);if(guess.mode!==mode)return;Object.assign(guess,{chars:d.chars,title:d.title,n:0,score:0,used:new Set(),done:false,round:null});guess.n=1;await guessNewRound()}
-  catch(e){guess.msg=e.message||'Could not load that series.'}
+  catch(e){guess.msg=/fetch|network|timed? ?out|abort/i.test(e?.message||e?.name||'')?'Could not reach the anime site. Check your internet and try again.':e.message||'Could not load that series.'}
   finally{guess.busy=false;if(VIEW==='guess')guessPage()}
 }
 function guessAction(a,b){
