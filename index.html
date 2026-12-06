@@ -24,7 +24,7 @@ h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;margin:0;l
 button{font:inherit;color:inherit;cursor:pointer}
 button:focus-visible,textarea:focus-visible,input:focus-visible{outline:3px solid var(--co);outline-offset:2px}
 .strip{background:var(--co);color:var(--coi);padding:14px max(4vw,16px);display:flex;align-items:center;gap:12px;flex-wrap:wrap}
-.strip h1{font-size:20px}.strip .sub{opacity:.85;font-size:14px}
+.strip{cursor:pointer}.strip:hover h1{text-decoration:underline}.strip h1{font-size:20px}.strip .sub{opacity:.85;font-size:14px}
 .wrap{max-width:980px;margin:0 auto;padding:20px max(4vw,16px) 48px}
 .card{border:1px solid var(--line);border-radius:12px;padding:18px;background:var(--bg)}
 .zone{background:var(--zone);border-radius:12px;padding:18px}
@@ -91,7 +91,7 @@ table{width:100%;border-collapse:collapse;font-size:15px}td,th{padding:8px 6px;b
 </style>
 </head>
 <body>
-<div class="strip"><h1 id="ttl">AML Test 2 Quiz</h1><span class="sub" id="sub">Labs P1 to P7, RL tutorial and lecture concepts</span></div>
+<div class="strip" id="strip" role="button" tabindex="0" title="Back to where you are in the quiz"><h1 id="ttl">AML Test 2 Quiz</h1><span class="sub" id="sub">Labs P1 to P7, RL tutorial and lecture concepts</span></div>
 <div class="wrap" id="app">Loading…</div>
 <script>
 {
@@ -609,7 +609,7 @@ function review(){
 function home(){RV=null;VIEW='home';
   const all=count(B.filter(q=>!q.g).map(q=>q.id));
   const p=pool(),n=CFG.n==='all'?p.length:Math.min(CFG.n,p.length);
-  let h=`<div class="row" style="justify-content:space-between;margin-bottom:12px"><span class="mut">Project: <b style="color:var(--ink)">${esc(PNAME)}</b></span><span class="row"><button class="chip" data-dl="${PROJ?PROJ.id:'aml'}">Download</button><button class="chip" data-a="projects">Project</button></span></div>`;
+  let h=`<div class="row" style="justify-content:space-between;margin-bottom:12px"><span class="mut">Project: <b style="color:var(--ink)">${esc(PNAME)}</b></span><button class="chip" data-a="projects">Project</button></div>`;
 
   h+=`<section class="zone"><div class="top"><h2 style="font-size:20px">Progress</h2><span><b class="c">${all.c} right</b> · <b class="w">${all.w} wrong</b> · ${all.u} new</span></div>
   <div class="gap"></div>${bar(all)}</section>`;
@@ -952,6 +952,10 @@ const ordr=ids=>shuffle(ids);
 function canResume(){return !!(S&&!S.done&&S.ids.some(id=>!S.res[id])&&S.ids.every(id=>BY[id]&&(BY[id].g||CFG.labs.includes(BY[id].l))))}
 function build(){const pl=pool(),p=shuffle(pl.filter(q=>!P[q.id])).concat(shuffle(pl.filter(q=>P[q.id]&&P[q.id].r!=='c')),shuffle(pl.filter(q=>P[q.id]&&P[q.id].r==='c')));return CFG.n==='all'?p.map(q=>q.id):p.slice(0,CFG.n).map(q=>q.id)}
 
+function toWhere(){closeModal();RV=null;EDP=null;EDDEL=null;NPFORM=false;
+  if(S&&!S.done&&S.ids.length&&S.ids.every(id=>BY[id]&&(BY[id].g||CFG.labs.includes(BY[id].l)))){if(S.i<0||S.i>=S.ids.length)S.i=0;quiz()}else home();window.scrollTo(0,0)}
+document.getElementById('strip').addEventListener('click',toWhere);
+document.getElementById('strip').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();toWhere()}});
 app.addEventListener('click',e=>{
   if(String(window.getSelection())&&!e.target.closest('[data-a]'))return;
   const b=e.target.closest('button,[data-o],[data-qi]');if(!b)return;
