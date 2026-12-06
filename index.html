@@ -3680,7 +3680,7 @@ function watchSpotify(){
           if(spot.nextFor!==id){spot.nextFor=id;spotFetch('/me/player/queue').then(q=>q&&q.ok?q.json():null).then(q=>{const n=q?.queue?.[0];if(spot.track&&spot.track.id===id){spot.track.next=n?n.name+(n.artists?' · '+n.artists.map(a=>a.name).join(', '):''):'End of queue';updateMusicControls()}}).catch(()=>{})}
         }else spot.track=null;
       }else if(r&&r.status===401){spot.tok.exp=0}
-      else if(r&&r.status===403){spot.track=null;spot.msg='Spotify refused. Your account must be added under User Management in the Spotify app dashboard.';wait=15000}
+      else if(r&&r.status===403){spot.track=null;let why='';try{why=(await r.json())?.error?.message||''}catch{}spot.msg='Spotify refused'+(why?': "'+why+'"':'')+'. The site owner needs Spotify Premium, and your Spotify email must be added under User Management in the Spotify app dashboard.';wait=15000}
       else if(r&&r.status===429){wait=15000}
     }catch{wait=8000}
     spot.timer=null;
