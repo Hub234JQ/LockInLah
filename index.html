@@ -2914,6 +2914,15 @@ function continueItems(){
   }
   return items;
 }
+/* lab chip bar shows only the unfinished quiz for that lab (empty when there is none) */
+function labProgress(k){
+  const saved=ls.get(KEY+':saved',{});if(S&&!S.mode&&S.sig&&!S.done)saved[S.sig]=S;
+  const runs=Object.values(saved).filter(r=>r&&!r.done&&Array.isArray(r.ids)&&r.ids.length&&r.ids.every(id=>BY[id]?.l===k)&&Object.keys(r.res||{}).length);
+  const r=runs.find(r=>S&&r.sig===S.sig)||runs[0];
+  if(!r){const t=idsOf(k).length;return {c:0,w:0,u:t,t}}
+  let c=0,w=0;r.ids.forEach(id=>{if(r.res[id]==='c')c++;else if(r.res[id]==='w')w++});
+  return {c,w,u:r.ids.length-c-w,t:r.ids.length};
+}
 function continueCard(items){
   /* same look as the Test 2 card: title, one line of detail, then the buttons */
   return items.map(it=>{
@@ -3103,7 +3112,7 @@ function home(){if(takePendingJoin())return;if(spotOpen){spotOpen=false;setTimeo
   if(resumeItems.length)h+=continueCard(resumeItems);
   /* picking some labs hides Test 2 practice (it is a mix of every lab); Select all brings it back */
 
-  h+=`<section class="card study-config"><p class="lbl">${UNIT}</p><div class="labs">`+LABS.map(([k,name])=>{const x=count(idsOf(k));return`<button class="lab ${CFG.labs.includes(k)?'on':''}" title="${esc(name)}" data-lab="${k}" aria-pressed="${CFG.labs.includes(k)}"><span class="t"><span class="k">${k}</span><span class="mut">${x.t}</span></span>${bar(x)}</button>`}).join('')+`</div>`;
+  h+=`<section class="card study-config"><p class="lbl">${UNIT}</p><div class="labs">`+LABS.map(([k,name])=>{const x=labProgress(k);return`<button class="lab ${CFG.labs.includes(k)?'on':''}" title="${esc(name)}" data-lab="${k}" aria-pressed="${CFG.labs.includes(k)}"><span class="t"><span class="k">${k}</span><span class="mut">${x.t}</span></span>${bar(x)}</button>`}).join('')+`</div>`;
   const ch=(g,v,t)=>`<button class="chip ${CFG[g]===v?'on':''}" aria-pressed="${CFG[g]===v}" data-g="${g}" data-v="${v}">${t}</button>`;
   h+=`<p class="lbl">Which questions</p><div class="chips">${ch('pool','wrong','Only my wrong ones')}${ch('pool','right','Only my correct ones')}</div>
   <p class="lbl">Type</p><div class="chips">${ch('type','mix','Mixed')}${ch('type','m','Single answer')}${ch('type','x','Multiple answers')}${ch('type','s','SAQ (write it)')}${PROJ?'':extraPractice()}</div>
