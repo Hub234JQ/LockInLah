@@ -60,7 +60,7 @@ input[type=file]::file-selector-button{border:1px solid var(--line);border-radiu
 .zone{background:var(--zone);border-radius:16px;padding:18px}
 .app-nav{position:sticky;top:0;z-index:30;background:var(--bg);border-bottom:1px solid var(--line)}
 .nav-inner{max-width:1040px;margin:auto;padding:8px max(4vw,16px)}
-.nav-destinations{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+.nav-destinations{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
 .nav-destinations button{min-height:42px;border:0;border-radius:10px;background:transparent;color:var(--mut);font-weight:650;font-size:14px;padding:6px 4px}
 .nav-destinations button[aria-current=page],.nav-destinations button:hover{background:var(--zone);color:var(--co)}
 @media(max-width:440px){.nav-destinations button{font-size:12px}}
@@ -192,6 +192,15 @@ input[type=file]::file-selector-button{border:1px solid var(--line);border-radiu
 .chatpanel .chd button{flex:none;width:38px;height:38px;border:0;border-radius:50%;background:transparent;color:inherit;font-size:17px;display:grid;place-items:center}
 .chatpanel .chd button:hover{background:rgba(255,255,255,.16)}
 .helper-steps{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-top:6px}.helper-steps ol{margin:0 0 8px;padding-left:20px;display:grid;gap:8px}.helper-steps a.btn{display:inline-block;text-decoration:none}
+.cmp{margin-top:12px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--zone)}
+.cmp ul{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px}
+.cmp li{display:flex;gap:10px;align-items:flex-start;padding:6px 8px;border-radius:8px;border-left:3px solid var(--line)}
+.cmp li code{font-family:"JetBrains Mono",monospace;font-size:13px;white-space:pre-wrap;word-break:break-word}
+.cmp-m{font-weight:700;width:16px;flex:none;text-align:center}
+.cmp-ok{border-left-color:var(--ok)!important;background:var(--okz)}.cmp-ok .cmp-m{color:var(--ok)}
+.cmp-near{border-left-color:#e0a100!important;background:color-mix(in srgb,#e0a100 14%,transparent)}.cmp-near .cmp-m{color:#e0a100}
+.cmp-bad{border-left-color:var(--no)!important;background:var(--noz)}.cmp-bad .cmp-m{color:var(--no)}
+.cmp-miss{border-left-color:var(--mut)!important;border:1px dashed var(--line)}
 .chdel{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 12px;background:color-mix(in srgb,var(--no) 18%,transparent);border-bottom:1px solid var(--line)}.chdel[hidden]{display:none}.chdel span{flex:1 1 160px}#chdelyes{background:var(--no);color:#fff;border-color:var(--no)}
 .chatpanel .chmod,.chatpanel .chthreads{flex:none;display:flex;align-items:center;gap:6px;padding:5px 12px;font-size:12px;color:var(--mut);border-bottom:1px solid var(--line)}
 .chatpanel .chthreads select{flex:1;min-height:36px;padding-block:5px;font-size:14px}
@@ -3179,7 +3188,7 @@ function quiz(){
       <label for="ta">Your code</label><textarea id="ta" aria-describedby="code-rule" spellcheck="false" autocapitalize="off" autocomplete="off">${esc(S.draft||'')}</textarea>
       <div class="gap"></div><button class="btn" data-a="checkCode" ${S.draft?.trim()?'':'disabled'}>Check code</button>`;
     else h+=`<div class="exp ${r}"><b>${r==='c'?'Exact match.':'Your code differs from the lab solution.'}</b></div>
-      <div class="gap"></div><b>Your code</b><pre>${esc(S.codeAnswers?.[q.id]||'')}</pre>
+      ${r==='c'?'':codeCompareHTML(S.codeAnswers?.[q.id]||'',q.a)}<div class="gap"></div><b>Your code</b><pre>${esc(S.codeAnswers?.[q.id]||'')}</pre>
       <b>Lab solution</b><pre>${esc(q.a)}</pre><button class="btn full" data-a="next">${S.i+1<S.ids.length?'Next question →':'See results'}</button>`;
   }else if(q.t==='m'){
     const ord=S.ord[q.id];
@@ -3193,8 +3202,9 @@ function quiz(){
   }else{
     if(!S.shown)h+=`<textarea id="ta" aria-label="Your answer" placeholder="${S.mode==='test2'?'Explain your answer in words':'Type your code or answer here, then press Show answer'}">${esc(S.draft||'')}</textarea><div class="gap"></div><button class="btn full" data-a="show">Show answer</button>`;
     else{h+=`<div class="ans"><b>Model answer</b><pre style="margin-top:8px">${esc(q.a)}</pre><b>Key points to have</b><ul>${q.k.map(k=>`<li>${esc(k)}</li>`).join('')}</ul></div>`;
+      if(S.draft?.trim()&&looksLikeCode(q.a))h+=codeCompareHTML(S.draft,q.a);
       if(!r)h+=`<p>Did your answer cover the key points?</p><div class="row"><button class="btn bad" data-a="gw">No, mark wrong</button><button class="btn" data-a="gc">Yes, mark right</button></div>`;
-      else h+=`<div class="exp ${r}"><b>Marked ${r==='c'?'right':'wrong'}${r!=='c'&&!S.draft?.trim()?' (nothing was written)':''}.</b></div><div class="gap"></div><button class="btn full" data-a="next">${S.i+1<S.ids.length?'Next question →':'See results'}</button>`}
+      else h+=`<div class="exp ${r}"><b>Marked ${r==='c'?'right':'wrong'}${r!=='c'&&!S.draft?.trim()?' (nothing was written)':r==='c'&&S.draft?.trim()&&looksLikeCode(q.a)&&compareCode(S.draft,q.a).exact?' (your code matches exactly)':''}.</b></div><div class="gap"></div><button class="btn full" data-a="next">${S.i+1<S.ids.length?'Next question →':'See results'}</button>`}
   }
   if(r||S.shown)h+=questionSource(q);
   h+=`<div id="askslot"></div></section>`;app.innerHTML=h;fillAsk(q,!!r||!!S.shown);fitQuiz();
@@ -4643,6 +4653,34 @@ function sprintScore(run){
 }
 
 const normalizeCode=code=>code.replace(/\r\n?/g,'\n').replace(/[ \t]+$/gm,'').replace(/^\n+|\n+$/g,'');
+/* compare typed code with the model answer line by line: right, almost (with what was expected), wrong, missing */
+function looksLikeCode(t){return /[=()\[\]]/.test(t||'')}
+function lineIsCode(l){return looksLikeCode(l)&&!/[A-Za-z]+(\s+[A-Za-z,']+){4,}/.test(l.replace(/(["']).*?\1/g,''))}
+function hasProse(t){return String(t||'').split(/\r?\n/).some(l=>l.trim()&&!l.trim().startsWith('#')&&!lineIsCode(l))}
+function looseCode(l){return l.replace(/\s+/g,'').replace(/'/g,'"')}
+function simRatio(a,b){
+  if(a===b)return 1;const m=a.length,n=b.length;if(!m||!n)return 0;
+  let prev=Array.from({length:n+1},(_,j)=>j);
+  for(let i=1;i<=m;i++){const cur=[i];for(let j=1;j<=n;j++)cur[j]=Math.min(prev[j]+1,cur[j-1]+1,prev[j-1]+(a[i-1]===b[j-1]?0:1));prev=cur}
+  return 1-prev[n]/Math.max(m,n);
+}
+function compareCode(user,model){
+  const lines=t=>String(t||'').replace(/\r\n?/g,'\n').split('\n').map(l=>l.replace(/\s+#.*$/,'').trimEnd()).filter(l=>l.trim()&&!l.trim().startsWith('#')&&lineIsCode(l));
+  const U=lines(user),M=lines(model),used=new Set();
+  const rows=U.map(u=>{let best=-1,score=0;M.forEach((m,i)=>{if(used.has(i))return;const r=simRatio(looseCode(u),looseCode(m));if(r>score){score=r;best=i}});
+    const kind=score>=.999?'ok':score>=.6?'near':'bad';if(kind!=='bad')used.add(best);return {u,m:best>=0?M[best]:'',kind,score}});
+  const missing=M.filter((_,i)=>!used.has(i));
+  const pts=rows.reduce((t,r)=>t+(r.kind==='ok'?1:r.kind==='near'?r.score*.5:0),0);
+  return {rows,missing,exact:U.length>0&&U.length===M.length&&rows.every(r=>r.kind==='ok'),pct:Math.round(Math.min(1,pts/(M.length||1))*100)};
+}
+function codeCompareHTML(user,model){
+  const c=compareCode(user,model);if(!c.rows.length)return '';
+  const mark={ok:'✓',near:'≈',bad:'✗'},say={ok:'right',near:'almost',bad:'not in the answer'};
+  return `<div class="cmp"><b>Your code vs the model answer: ${c.exact?'code matches exactly':c.pct+'% of the code correct'}</b>
+    <ul>${c.rows.map(r=>`<li class="cmp-${r.kind}"><span class="cmp-m" aria-label="${say[r.kind]}">${mark[r.kind]}</span><div><code>${esc(r.u)}</code>${r.kind==='near'?`<div class="mut">Expected: <code>${esc(r.m)}</code></div>`:''}</div></li>`).join('')}
+    ${c.missing.map(m=>`<li class="cmp-miss"><span class="cmp-m" aria-label="missing">+</span><div><span class="mut">Missing:</span> <code>${esc(m)}</code></div></li>`).join('')}</ul>
+    <p class="mut" style="margin:4px 0 0">✓ right · ≈ almost (small difference) · ✗ wrong · + a line you left out. Spaces and ' vs " are ignored.</p></div>`;
+}
 
 function buildTest2(){
   const analysisByLab=[
@@ -4823,7 +4861,7 @@ app.addEventListener('click',e=>{
     record(normalizeCode(code)===normalizeCode(q.a));
   }
   else if(a==='next'){S.i++;S.sel=null;S.shown=false;S.draft='';save();quiz();window.scrollTo(0,0)}
-  else if(a==='show'){const t=document.getElementById('ta');S.draft=t?t.value:'';S.shown=true;save();if(!S.draft.trim())record(false);else quiz()}
+  else if(a==='show'){const t=document.getElementById('ta');S.draft=t?t.value:'';S.shown=true;save();const q=BY[S.ids[S.i]];if(!S.draft.trim())record(false);else if(looksLikeCode(q.a)&&!hasProse(q.a)&&compareCode(S.draft,q.a).exact)record(true);else quiz()}
   else if(a==='ask'){ask()}
   else if(a==='undo'){const u=ls.get(KEY+':undo',null);if(u){P=u;ls.del(KEY+':undo');save()}home()}
   else if(a==='qprev'){goQ(S.i-1)}
