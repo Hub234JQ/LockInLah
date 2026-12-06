@@ -248,7 +248,7 @@ input[type=file]::file-selector-button{border:1px solid var(--line);border-radiu
 .chatpanel .chb{overflow-anchor:none}
 .chatpanel .chbar{flex:none;display:flex;align-items:center;gap:8px;padding:4px 12px 0 0;border-top:1px solid var(--line)}
 .chatpanel .chbar .chmod{flex:1;min-width:0;border:0}
-.chatpanel .chlatest{flex:none;margin-left:auto;width:36px;height:36px;min-height:36px;padding:0;border-radius:50%;font-size:18px;display:grid;place-items:center;box-shadow:0 2px 8px rgba(0,0,0,.35)}
+.chatpanel .chlatest{position:absolute;right:12px;top:var(--jump-top,56px);z-index:3;width:36px;height:36px;min-height:36px;padding:0;border-radius:50%;font-size:18px;display:grid;place-items:center;box-shadow:0 2px 8px rgba(0,0,0,.35)}
 .chatpanel .chlatest[hidden]{display:none}
 .chatpanel .ch-prompts{display:flex;gap:6px;overflow-x:auto;flex:none;padding:4px 8px}
 .chatpanel .ch-prompts[hidden]{display:none}
@@ -347,7 +347,7 @@ table{width:100%;border-collapse:collapse;font-size:15px}td,th{padding:8px 6px;b
   .chatpanel:not(.big) .chgrip{display:none}
   /* split chat: drop extras so the messages get the room (they come back in full screen) */
   .chatpanel:not(.big) .chthreads,.chatpanel:not(.big) .chsub,.chatpanel:not(.big) .chmod{display:none!important}
-  .chatpanel:not(.big) .chbar{position:absolute;right:10px;top:46px;padding:0;border:0;z-index:3;background:none}
+  .chatpanel:not(.big) .chbar{padding:0;border:0}
   .chatpanel:not(.big) .chd{padding:2px 4px 2px 12px}
   .chatpanel:not(.big) .chd button{width:34px;height:34px;font-size:15px}
   .chatpanel:not(.big) .ch-prompts{padding:3px 8px}
@@ -2634,7 +2634,7 @@ function updateChatJump(){
   const body=document.getElementById('chatbody'),jump=document.getElementById('chlatest');
   if(!body||!jump)return;
   const footer=body.parentElement.querySelector('.chf'),prompts=document.getElementById('ch-prompts');
-  jump.style.setProperty('--chat-footer',(footer.offsetHeight+prompts.offsetHeight)+'px');
+  jump.style.setProperty('--chat-footer',(footer.offsetHeight+prompts.offsetHeight)+'px');jump.style.setProperty('--jump-top',(body.offsetTop+8)+'px');
   jump.hidden=!body.clientHeight||body.scrollHeight-body.clientHeight-body.scrollTop<=8;
 }
 function drawChat(){const box=document.getElementById('askmsgs');if(!box)return;const cb=document.getElementById('chatbody'),st=cb.scrollTop;box.innerHTML='';
@@ -3057,7 +3057,8 @@ function home(){if(takePendingJoin())return;if(spotOpen){spotOpen=false;setTimeo
   let h=`<div class="dashboard-head"><div><h2>${esc(PNAME)}</h2><p class="mut">${all.c+all.w} of ${all.t} questions tried</p></div></div>`;
   if(focus)h+=studyCard(focus,resumeLabel);
   /* keep Test 2 practice reachable while another set (e.g. code practice) is unfinished */
-  if(!PROJ&&(!focus||S?.mode!=='test2'))h+=test2Card();
+  const focusTest2=!!focus&&(focus.run?ls.get(KEY+':last-mode','')==='test2':S?.mode==='test2');
+  if(!PROJ&&!focusTest2)h+=test2Card();
 
   h+=`<section class="card study-config"><p class="lbl">${UNIT}</p><div class="labs">`+LABS.map(([k,name])=>{const x=count(idsOf(k));return`<button class="lab ${CFG.labs.includes(k)?'on':''}" title="${esc(name)}" data-lab="${k}" aria-pressed="${CFG.labs.includes(k)}"><span class="t"><span class="k">${k}</span><span class="mut">${x.t}</span></span>${bar(x)}</button>`}).join('')+`</div>
   <div class="row" style="margin-top:8px"><button class="chip" data-a="allLabs">Select all</button><button class="chip" data-a="noLabs">Clear</button></div>`;
