@@ -48,9 +48,10 @@ button:focus-visible,textarea:focus-visible,input:focus-visible{outline:3px soli
 .opt,.opt *,.q,pre,.exp,.ans,.msg{user-select:text;-webkit-user-select:text}
 .askbox{margin-top:18px;border-top:1px solid var(--line);padding-top:14px}
 .chatfab{position:fixed;right:18px;bottom:18px;z-index:40;border-radius:999px;padding:12px 18px;box-shadow:0 6px 20px rgba(0,0,0,.35)}
-.chatpanel{position:fixed;right:18px;bottom:18px;z-index:41;width:min(440px,calc(100vw - 24px));max-height:min(78vh,680px);display:flex;flex-direction:column;background:var(--bg);border:1px solid var(--line);border-radius:14px;box-shadow:0 10px 40px rgba(0,0,0,.45)}
+.chatpanel{position:fixed;right:18px;bottom:18px;z-index:41;width:min(520px,calc(100vw - 24px));max-height:min(78vh,680px);display:flex;flex-direction:column;background:var(--bg);border:1px solid var(--line);border-radius:14px;box-shadow:0 10px 40px rgba(0,0,0,.45)}
 .chatpanel .chd{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line)}
 .chatpanel[hidden],.chatfab[hidden]{display:none!important}
+.chatpanel #askin{min-height:110px;resize:vertical}#askin{min-height:64px}
 .chatpanel .chb{overflow:auto;padding:0 14px 14px}.chatpanel .askbox>.row>b{display:none}.chatpanel .askbox{margin-top:10px;border-top:0;padding-top:0}
 @media (max-width:600px){.chatpanel{left:0;right:0;bottom:0;width:auto;border-radius:14px 14px 0 0;max-height:82vh}.chatfab{right:12px;bottom:12px}}
 details.old{margin:8px 0;border:1px solid var(--line);border-radius:10px}details.old>summary{cursor:pointer;padding:10px 14px;color:var(--mut);list-style:none}details.old>summary::before{content:'▸ ';}details.old[open]>summary::before{content:'▾ '}details.old[open]>summary{border-bottom:1px solid var(--line)}details.old .msg{margin:8px 10px}
@@ -606,7 +607,8 @@ function fillAsk(q,reveal){
   chatUI();
   if(CHATOPEN)slot.innerHTML=`<div class="askbox"><p class="mut" style="margin:0">Chat is open in the bubble (bottom right). It follows the question you are on.</p></div>`;
   const el=CHATOPEN?document.getElementById('chatbody'):slot;
-  el.innerHTML=`<div class="askbox"><div class="row" style="justify-content:space-between"><b>Ask ${AINAME} about this question</b>${SAMPLE.gemini?modelSel():''}</div><textarea id="askin" rows="1" style="margin:8px 0" placeholder="Ask anything, e.g. Why is this the answer? (Enter to send, Shift+Enter for a new line)"></textarea><div id="askmsgs"></div></div>`;
+  el.innerHTML=`<div class="askbox"><div class="row" style="justify-content:space-between"><b>Ask ${AINAME} about this question</b>${SAMPLE.gemini?modelSel():''}</div><textarea id="askin" rows="1" style="margin:8px 0" placeholder="Ask anything, e.g. Why is this the answer?
+Enter to send · Shift+Enter for a new line"></textarea><div id="askmsgs"></div></div>`;
   drawChat();
 }
 const mdI=s=>s.replace(/`([^`]+)`/g,'<code>$1</code>').replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>');
