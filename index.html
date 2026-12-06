@@ -1,0 +1,832 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AML Test 2 Quiz</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm study tool, plain words, no fuss.
+   IDEA: a lab notebook. Each question is a cell from your teacher's labs, with its code shown the way Jupyter shows it.
+   PICTURE: the live tracker. One coloured square per question, green right, red wrong, grey not tried.
+   COLOUR and TYPE: cobalt strip, white page, black ink, pale blue zones. Space Grotesk for headings, Inter for text, JetBrains Mono for code.
+   LAYOUT: tracker on top, labs below, one column on a phone. */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0a0d18);--ink:light-dark(#0b1020,#e8ecf8);--mut:light-dark(#596179,#9aa3bd);
+--zone:light-dark(#eef2ff,#131a30);--line:light-dark(#d5dcf2,#252e4a);--co:light-dark(#1240e0,#5b80ff);--coi:#ffffff;
+--ok:light-dark(#157a44,#4cc985);--okz:light-dark(#e3f5ea,#123222);--no:light-dark(#c4302b,#ff7a70);--noz:light-dark(#fdeceb,#3a1918);
+--un:light-dark(#c9cfe0,#39425e);--code:#0f1630;--codei:#e6ebff}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;margin:0;line-height:1.1}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,textarea:focus-visible,input:focus-visible{outline:3px solid var(--co);outline-offset:2px}
+.strip{background:var(--co);color:var(--coi);padding:14px max(4vw,16px);display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.strip h1{font-size:20px}.strip .sub{opacity:.85;font-size:14px}
+.wrap{max-width:980px;margin:0 auto;padding:20px max(4vw,16px) 48px}
+.card{border:1px solid var(--line);border-radius:12px;padding:18px;background:var(--bg)}
+.zone{background:var(--zone);border-radius:12px;padding:18px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.mut{color:var(--mut);font-size:14px}
+.big{font-family:"Space Grotesk",sans-serif;font-size:clamp(34px,7vw,52px);font-weight:700;line-height:1}
+.c{color:var(--ok)}.w{color:var(--no)}
+.bar{display:flex;height:10px;border-radius:6px;overflow:hidden;background:var(--un);gap:2px}
+.bar i{display:block;height:100%}.bar .bc{background:var(--ok)}.bar .bw{background:var(--no)}
+.cells{display:flex;flex-wrap:wrap;gap:4px;margin-top:12px}
+.cells i{width:14px;height:14px;border-radius:3px;background:var(--un)}
+.cells i.c{background:var(--ok)}.cells i.w{background:var(--no)}.cells i.now{outline:2px solid var(--co);outline-offset:1px}
+.labs{display:flex;flex-wrap:nowrap;gap:8px;overflow-x:auto;padding-bottom:6px}
+.sq{width:32px;height:32px;border-radius:6px;border:0;background:var(--un);font-size:12px;font-weight:600;color:var(--ink)}
+.sq.c{background:var(--ok);color:#fff}.sq.w{background:var(--no);color:#fff}
+.cells.big{gap:6px}
+.opt,.opt *,.q,pre,.exp,.ans,.msg{user-select:text;-webkit-user-select:text}
+.askbox{margin-top:18px;border-top:1px solid var(--line);padding-top:14px}
+.msg{padding:12px 14px;border-radius:10px;margin:8px 0}
+.msg.user{background:var(--zone);white-space:pre-wrap}
+.msg p{margin:0 0 8px}.msg ul{margin:0 0 10px;padding-left:22px}.msg li{margin:3px 0}
+.msg .mh{font-family:"Space Grotesk",Inter,sans-serif;font-weight:700;margin:12px 0 4px;color:var(--co)}.msg .mh:first-child{margin-top:0}
+.msg pre{margin:6px 0 10px}.msg code{font-family:"JetBrains Mono",monospace;font-size:14px;background:var(--zone);padding:1px 5px;border-radius:4px}.msg.assistant{border:1px solid var(--line)}
+#askin{min-height:70px;font-family:Inter,system-ui,sans-serif}
+.lab{flex:none;display:block;min-width:64px;text-align:left;border:1.5px solid var(--line);background:var(--bg);border-radius:10px;padding:8px 10px;min-height:44px}
+.lab.on{border-color:var(--co);background:var(--zone)}
+.lab .t{display:flex;justify-content:space-between;gap:10px;font-weight:600;font-size:14px}
+.lab .k{font-family:"Space Grotesk",sans-serif;color:var(--co)}
+.lab .bar{margin:6px 0 0;height:6px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1.5px solid var(--line);background:var(--bg);border-radius:999px;padding:9px 14px;min-height:44px;font-size:15px}
+.chip.on{background:var(--co);border-color:var(--co);color:var(--coi);font-weight:600}
+.lbl{font-weight:600;margin:16px 0 8px}
+.btn{border:0;border-radius:10px;padding:13px 18px;min-height:48px;font-weight:600;background:var(--co);color:var(--coi);font-size:16px}
+.btn.alt{background:var(--zone);color:var(--ink);border:1.5px solid var(--line)}
+.btn.bad{background:var(--no);color:#fff}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.full{width:100%}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.tag{display:inline-block;font-size:13px;background:var(--zone);color:var(--mut);border-radius:6px;padding:2px 8px;margin-right:6px}
+.q{font-size:19px;font-weight:600;margin:12px 0}
+pre{background:var(--code);color:var(--codei);border-radius:10px;padding:14px 16px;margin:0 0 14px;font:14px/1.5 "JetBrains Mono",ui-monospace,monospace;overflow-x:auto;white-space:pre}
+.opt{display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;border:1.5px solid var(--line);background:var(--bg);border-radius:10px;padding:12px 14px;margin-bottom:8px;min-height:48px}
+.opt .L{flex:none;width:26px;height:26px;border-radius:6px;display:grid;place-items:center;background:var(--zone);font-weight:600;font-size:14px}
+.opt.sel{border-color:var(--co);background:var(--zone)}
+.opt.ok{border-color:var(--ok);background:var(--okz)}.opt.no{border-color:var(--no);background:var(--noz)}
+.opt code,.exp code,.ans code{font-family:"JetBrains Mono",monospace;font-size:14px}
+.exp{border-radius:10px;padding:12px 14px;margin-top:10px;white-space:pre-line}
+.exp.c{background:var(--okz);color:var(--ink)}.exp.w{background:var(--noz);color:var(--ink)}
+.hint{background:var(--zone);border-left:4px solid var(--co);border-radius:8px;padding:10px 12px;margin:8px 0}
+textarea,input[type=text]{width:100%;border:1.5px solid var(--line);border-radius:10px;padding:12px;font:15px/1.5 Inter,system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+textarea{min-height:120px;font-family:"JetBrains Mono",monospace}
+.ans{background:var(--zone);border-radius:10px;padding:12px 14px;margin-top:12px;white-space:pre-line}
+.ans ul{margin:6px 0 0;padding-left:20px;white-space:normal}
+.miss{border-left:4px solid var(--no);padding:8px 12px;margin:8px 0;background:var(--noz);border-radius:0 8px 8px 0}
+.gap{height:14px}
+.drop{border:2px dashed var(--line);border-radius:12px;padding:18px;text-align:center}
+.plist .card{margin-bottom:10px}
+table{width:100%;border-collapse:collapse;font-size:15px}td,th{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left}td.n,th.n{text-align:right;white-space:nowrap}
+.modal{position:fixed;inset:0;background:rgba(5,8,20,.6);display:grid;place-items:center;padding:16px;z-index:50}
+.modal .card{max-width:440px;width:100%;box-shadow:0 10px 40px rgba(0,0,0,.4)}
+@media(max-width:600px){.q{font-size:17px}pre{font-size:13px}}
+@media(prefers-reduced-motion:no-preference){.bar i{transition:width .3s}}
+</style>
+</head>
+<body>
+<div class="strip"><h1 id="ttl">AML Test 2 Quiz</h1><span class="sub" id="sub">Labs P1 to P7, RL tutorial and lecture concepts</span></div>
+<div class="wrap" id="app">Loading…</div>
+<script>
+{
+const LABS=[['P1a','Python, NumPy and Pandas'],['P1b','Matplotlib and Seaborn'],['P3','Statistics'],['P4','Cleaning and preprocessing'],['P5','EDA and preprocessing (HDB, California)'],['P6','Linear regression'],['P7','Logistic regression and metrics'],['P7x','Wine quality (extra)'],['RL','Reinforcement learning (tutorial)'],['C1','Concepts: types, stats, cleaning, prep'],['C2','Concepts: regression and classification']];
+
+/* t:'m' multiple choice (o options, a = right index); t:'s' written (a model answer, k key points). c = code shown. */
+const B=[
+// ---------- P1a ----------
+{id:'1a01',l:'P1a',t:'m',q:`What does this print?`,c:`ns = [1, 2, 3, 4]
+list(map(lambda x: x*2, ns))`,o:[`[2, 4, 6, 8]`,`[1, 2, 3, 4, 1, 2, 3, 4]`,`20`,`A map object`],a:0,e:`map() runs the lambda on every item: 1→2, 2→4, 3→6, 4→8.
+list() turns the map object into a list.`},
+{id:'1a02',l:'P1a',t:'m',q:`What does this print?`,c:`list(filter(lambda x: x < 4, [1, 2, 3, 4]))`,o:[`[4]`,`[1, 2, 3]`,`[True, True, True, False]`,`3`],a:1,e:`filter() keeps only the items where the lambda is True.
+1, 2 and 3 are less than 4, so you get [1, 2, 3].`},
+{id:'1a03',l:'P1a',t:'m',q:`This is the lab's sum-of-squares exercise. What is the result?`,c:`from functools import reduce
+ns = [1, 2, 3, 4]
+reduce(lambda x, y: x + y, list(map(lambda x: x*x, ns)))`,o:[`10`,`30`,`24`,`[1, 4, 9, 16]`],a:1,e:`map squares each number: 1, 4, 9, 16.
+reduce adds them all up: 1+4+9+16 = 30.`},
+{id:'1a04',l:'P1a',t:'m',q:`Since Python 3, what does map() return?`,o:[`A list`,`An iterator (map object), so you wrap it in list() to see it`,`A tuple`,`A NumPy array`],a:1,e:`Since Python 3, map() is lazy and returns an iterator.
+That is why the lab always writes list(map(...)).`},
+{id:'1a05',l:'P1a',t:'m',q:`What does this give?`,c:`names = ["John", "Jane", "Jason"]
+list(enumerate(names))`,o:[`[(0, 'John'), (1, 'Jane'), (2, 'Jason')]`,`[(1, 'John'), (2, 'Jane'), (3, 'Jason')]`,`['John', 'Jane', 'Jason']`,`[0, 1, 2]`],a:0,e:`enumerate pairs a counter with each value, and the counter starts at 0 by default.`},
+{id:'1a06',l:'P1a',t:'m',q:`What does zip(names, role) give when you wrap it in list()?`,c:`names = ["John", "Jane", "Jason"]
+role = ['ML Engineer', 'Web Developer', 'Data Engineer']
+list(zip(names, role))`,o:[`One long list of 6 strings`,`Tuples that pair matching items: ('John', 'ML Engineer'), ...`,`A dictionary`,`An error`],a:1,e:`zip takes two lists and pairs the 1st with the 1st, the 2nd with the 2nd, and so on.
+Printing zip() on its own shows only <zip object ...>, so the lab uses list().`},
+{id:'1a07',l:'P1a',t:'m',q:`a3 = np.random.randint(10, size=(3, 4, 5)). What is a3.size?`,o:[`3`,`12`,`60`,`(3, 4, 5)`],a:2,e:`size is the total number of items: 3 × 4 × 5 = 60.
+ndim = 3 (dimensions). shape = (3, 4, 5).`},
+{id:'1a08',l:'P1a',t:'m',q:`Why does the lab call np.random.seed(0) first?`,o:[`To make the random numbers the same every run (reproducible)`,`To make the numbers start at 0`,`To speed NumPy up`,`To remove repeated numbers`],a:0,e:`The seed makes "random" numbers predictable, so you get the same arrays each time you run it.`},
+{id:'1a09',l:'P1a',t:'m',q:`What is a2[2, -1]?`,c:`a2 = np.array([[12, 5, 2, 4],
+               [ 7, 6, 8, 8],
+               [ 1, 6, 7, 7]])`,o:[`4`,`1`,`7`,`8`],a:2,e:`Row 2 is the third row: [1, 6, 7, 7].
+-1 means the last column, so the answer is 7.`},
+{id:'1a10',l:'P1a',t:'m',q:`Same a2. What does a2[:3, ::2] give?`,c:`a2 = np.array([[12, 5, 2, 4],
+               [ 7, 6, 8, 8],
+               [ 1, 6, 7, 7]])`,o:[`[[12, 2], [7, 8], [1, 7]]`,`[[12, 5], [7, 6], [1, 6]]`,`[[12, 5, 2], [7, 6, 8]]`,`[[5, 4], [6, 8], [6, 7]]`],a:0,e:`:3 takes all 3 rows. ::2 takes every other column, starting from column 0, so columns 0 and 2.
+Row by row: [12, 2], [7, 8], [1, 7].`},
+{id:'1a11',l:'P1a',t:'m',q:`Same a2. Which code gives the FIRST COLUMN [12 7 1]?`,o:[`a2[0, :]`,`a2[:, 0]`,`a2[0]`,`a2[:1]`],a:1,e:`[rows, columns]. The : means all rows, and 0 means column 0.
+a2[0, :] would give the first ROW: [12 5 2 4].`},
+{id:'1a12',l:'P1a',t:'m',q:`What does this give?`,c:`arr = np.array(([1,2,3],[4,5,6],[7,8,9]))
+arr[arr < 6]`,o:[`[[1,2,3],[4,5]]`,`[1 2 3 4 5]`,`[True True True True True False False False False]`,`[6 7 8 9]`],a:1,e:`A condition inside the brackets keeps only the values where it is True.
+The result is a flat 1-D array: [1 2 3 4 5].`},
+{id:'1a13',l:'P1a',t:'m',q:`Which reshape will FAIL?`,o:[`np.arange(1, 10).reshape((3, 3))`,`np.arange(1, 10).reshape((9, 1))`,`np.arange(1, 10).reshape((2, 5))`,`np.arange(1, 10).reshape((1, 9))`],a:2,e:`arange(1, 10) holds 9 numbers. The new shape must hold the same number of items.
+2 × 5 = 10, not 9, so it errors.`},
+{id:'1a14',l:'P1a',t:'m',q:`Why use a NumPy array instead of a Python list (from the lab)?`,o:[`Arrays can hold mixed types`,`Less memory, faster, and maths on the whole array at once (a + 1)`,`Lists cannot be indexed`,`Arrays are sorted automatically`],a:1,e:`The lab says NumPy arrays use less memory, run faster and have built-in maths.
+np.array([1,2,3,4]) + 1 works. [1,2,3,4] + 1 gives an error.`},
+{id:'1a15',l:'P1a',t:'m',q:`class_grades['student'] vs class_grades[['student']]. What do they return?`,o:[`Both return a DataFrame`,`Single brackets give a Series; double brackets give a DataFrame`,`Single brackets give a DataFrame; double brackets give a Series`,`Both return a list`],a:1,e:`One bracket = one column as a Series.
+Two brackets = a list of columns, so you get a DataFrame (a table).`},
+{id:'1a16',l:'P1a',t:'m',q:`The index is JN, RS, AH, ST, BL. How many rows does class_grades['JN':'AH'] return?`,o:[`2 (JN, RS)`,`3 (JN, RS, AH)`,`1`,`An error`],a:1,e:`Slicing by LABEL includes the end label, so you get JN, RS and AH.
+Slicing by number, class_grades[1:3], leaves out the end and gives rows 1 and 2 only.`},
+{id:'1a17',l:'P1a',t:'m',q:`Which of these is label-based?`,o:[`iloc`,`loc`,`Both`,`Neither`],a:1,e:`loc uses labels (names) like class_grades.loc['JN'].
+iloc uses integer positions like class_grades.iloc[[1, 3]].`},
+{id:'1a18',l:'P1a',t:'m',q:`Column order is student, age, town, grade. What does class_grades.iloc[[4],[0,1,3]] show?`,o:[`Row 4: student, age and grade`,`Rows 0, 1, 3 of column 4`,`Row 4: student, age and town`,`An error`],a:0,e:`iloc[rows, columns]. Row position 4 (Bala) and column positions 0, 1, 3 = student, age, grade.`},
+{id:'1a19',l:'P1a',t:'m',q:`How many rows does this return?`,c:`# ages: 18, 21, 19, 18, 20   grades: 2.4, 3.4, 2.7, 3.7, 3.2
+class_grades[(class_grades["age"] > 18) & (class_grades["grade"] < 20)]`,o:[`2`,`3`,`5`,`0`],a:1,e:`Ages above 18: 21, 19 and 20 (Rosie, Ah Hock, Bala). Every grade is below 20.
+So 3 rows. Use & with brackets around each condition.`},
+{id:'1a20',l:'P1a',t:'m',q:`What does this line do?`,c:`scores["max"] = scores.iloc[:, 1:].max(axis=1)`,o:[`The highest score in each column`,`The highest of test_1 to test_3 for each student (each row)`,`The highest student_id`,`Sorts the scores`],a:1,e:`iloc[:, 1:] skips column 0 (student_id) and keeps the 3 tests.
+axis=1 works across each row, so you get each student's best score.`},
+{id:'1a21',l:'P1a',t:'m',q:`df["average"] = df.mean(axis=1). What does axis=1 mean here?`,o:[`Average down each column`,`Average across each row`,`Average of the whole table`,`Average of the first column`],a:1,e:`axis=1 goes across the columns, giving one average per row.
+axis=0 (the default) goes down each column.`},
+{id:'1a22',l:'P1a',t:'m',q:`In the HDB file, the price column has values like "na" and "-". What does this mean?`,o:[`price is numeric and fine`,`price is read as text (object/str), so it must be cleaned before converting`,`The file is broken`,`pandas will turn them into 0`],a:1,e:`One text value makes the whole column text.
+The lab says this means price is non-numeric and needs cleaning first (done in P5).`},
+{id:'1a23',l:'P1a',t:'m',q:`A pandas DataFrame column is a…`,o:[`list that can mix types`,`pandas Series that holds one data type`,`NumPy 2-D array`,`dictionary`],a:1,e:`Each column is a Series with one data type. That is how a DataFrame can mix types across columns, unlike a 2-D NumPy array.`},
+{id:'1a24',l:'P1a',t:'s',q:`Write code that builds the scores DataFrame (student_id, test_1, test_2, test_3) from a dict and adds a column "max" holding each student's highest test score.`,a:`scores = pd.DataFrame(dict)
+scores["max"] = scores.iloc[:, 1:].max(axis=1)`,k:[`pd.DataFrame(dict)`,`iloc[:, 1:] to skip student_id`,`.max(axis=1) works across each row`]},
+
+// ---------- P1b ----------
+{id:'1b01',l:'P1b',t:'m',q:`Which line is the object-oriented (OO) style?`,o:[`plt.plot(x, x)`,`fig, ax = plt.subplots(figsize=(5, 2.7))`,`plt.xlabel('x label')`,`plt.title("Simple Plot")`],a:1,e:`OO style makes the Figure and Axes yourself, then calls methods on ax (ax.plot, ax.set_xlabel).
+pyplot (scripting) style just calls plt.* functions.`},
+{id:'1b02',l:'P1b',t:'m',q:`In OO style, how do you set the x-axis label?`,o:[`plt.xlabel('x')`,`ax.set_xlabel('x')`,`ax.xlabel('x')`,`fig.xlabel('x')`],a:1,e:`On an Axes object the methods start with set_: set_xlabel, set_ylabel, set_title.`},
+{id:'1b03',l:'P1b',t:'m',q:`What does this line do?`,c:`data['species'] = data.species.apply(lambda x: x.replace('Iris-', ''))`,o:[`Deletes the species column`,`Removes the "Iris-" prefix, so "Iris-setosa" becomes "setosa"`,`Counts the species`,`Adds "Iris-" in front`],a:1,e:`.apply runs the lambda on every value, and .replace swaps "Iris-" for nothing.`},
+{id:'1b04',l:'P1b',t:'m',q:`data["species"].value_counts() on the Iris data gives…`,o:[`setosa 50, versicolor 50, virginica 50`,`150`,`3`,`The average of each species`],a:0,e:`value_counts counts each category. Iris is balanced, with 50 of each.`},
+{id:'1b05',l:'P1b',t:'m',q:`What plot does this draw?`,c:`plt.plot(data.sepal_length, data.sepal_width, ls='', marker='o')`,o:[`A line plot`,`A scatter plot (dots only, no line)`,`A histogram`,`A boxplot`],a:1,e:`ls='' turns the line off and marker='o' draws dots, so you get a scatter plot.`},
+{id:'1b06',l:'P1b',t:'m',q:`sns.countplot(x='species', data=data) shows…`,o:[`The mean of each species`,`How many rows there are of each species, as bars`,`A scatter of every pair`,`Correlations`],a:1,e:`countplot draws one bar per category, with the bar's height = the count.`},
+{id:'1b07',l:'P1b',t:'m',q:`sns.pairplot(data, hue='species') draws…`,o:[`One histogram`,`A scatter plot for every pair of numeric columns, coloured by species`,`A heatmap`,`A boxplot per species`],a:1,e:`pairplot makes a grid of scatter plots of every numeric column against every other. hue colours the dots by species.`},
+{id:'1b08',l:'P1b',t:'m',q:`sns.jointplot(x='sepal_length', y='sepal_width', data=data) shows…`,o:[`A scatter plot with a histogram of each variable on the edges`,`Only a histogram`,`A pie chart`,`A line chart`],a:0,e:`jointplot = scatter in the middle, with each variable's distribution along the top and side.`},
+{id:'1b09',l:'P1b',t:'m',q:`Why does the lab drop "species" before data2.corr()?`,c:`data2 = data.drop("species", axis=1)
+correlation = data2.corr()`,o:[`species has missing values`,`species is text, and correlation needs numbers`,`To make it faster`,`species is the target`],a:1,e:`corr() works only on numeric columns, and species is text.
+axis=1 means drop a column.`},
+{id:'1b10',l:'P1b',t:'m',q:`In the Iris heatmap, which pair has the strongest correlation?`,o:[`sepal_length and sepal_width (-0.11)`,`petal_length and petal_width (0.96)`,`sepal_width and petal_length (-0.42)`,`sepal_area and petal_width (0.38)`],a:1,e:`0.96 is closest to 1, so petal_length and petal_width move together almost perfectly.`},
+{id:'1b11',l:'P1b',t:'m',q:`What does annot=True do in sns.heatmap(correlation, annot=True)?`,o:[`Adds a title`,`Writes the number in each cell`,`Sorts the columns`,`Changes the colours`],a:1,e:`annot = annotate, which prints each correlation value inside its square.`},
+{id:'1b12',l:'P1b',t:'m',q:`Axes vs Axis in Matplotlib:`,o:[`Same thing`,`Axes = one plot area inside the Figure; Axis = the scale, ticks and tick labels`,`Axis = the whole figure`,`Axes = only the x-axis`],a:1,e:`A Figure holds one or more Axes (plots). Each Axes usually has two Axis objects (x and y) that set the scale and ticks.`},
+{id:'1b13',l:'P1b',t:'m',q:`According to the lab, what is an Artist?`,o:[`Only the title`,`Everything visible on the Figure, even the Figure, Axes and Axis`,`A seaborn colour palette`,`The person who made the plot`],a:1,e:`Everything you can see on the figure is an Artist: text, lines, Axes and so on.`},
+{id:'1b14',l:'P1b',t:'m',q:`Which code makes a new column "sepal_area"?`,o:[`data['sepal_area'] = data.sepal_length * data.sepal_width`,`data.sepal_area()`,`data.add('sepal_area')`,`data['sepal_length' * 'sepal_width']`],a:0,e:`Assigning to a new column name creates it. Multiplying two Series multiplies row by row.`},
+{id:'1b15',l:'P1b',t:'m',q:`data.groupby('species').mean() gives…`,o:[`One mean for the whole table`,`The mean of every numeric column, for each species`,`The species counts`,`The median per species`],a:1,e:`groupby splits the rows by species, then .mean() averages each column within each group.`},
+{id:'1b16',l:'P1b',t:'s',q:`Write seaborn code to draw boxplots of sepal_width for each species, with a title "Boxplot".`,a:`sns.boxplot(x='species', y='sepal_width', data=data)
+plt.title("Boxplot")
+plt.show()`,k:[`sns.boxplot`,`x='species', y='sepal_width'`,`data=data`,`plt.title`]},
+
+// ---------- P3 ----------
+{id:'3-01',l:'P3',t:'m',q:`What is the median of {872, 432, 397, 427, 388, 782, 397}?`,o:[`397`,`427`,`432`,`527.9`],a:1,e:`Sort it: 388, 397, 397, 427, 432, 782, 872. With 7 values, the middle (4th) one is 427.`},
+{id:'3-02',l:'P3',t:'m',q:`What is the mode of {872, 432, 432, 432, 388, 782, 388}?`,o:[`388`,`432`,`782`,`No mode`],a:1,e:`The mode is the most frequent value. 432 appears 3 times.`},
+{id:'3-03',l:'P3',t:'m',q:`Fortune 500 revenue: mean = 4273, median = 1019. What skew is it?`,o:[`Negative (left)`,`Positive (right)`,`No skew`,`Cannot tell`],a:1,e:`Mean > median > mode means a long right tail, so it is positively skewed.
+Big companies pull the mean up.`},
+{id:'3-04',l:'P3',t:'m',q:`df['Revenue (in millions)'].skew() = 9.33. The lab concludes…`,o:[`Roughly symmetric`,`Moderately skewed`,`Highly skewed right (greater than 1)`,`Highly skewed left`],a:2,e:`Skew above 1 = highly skewed. Positive = tail to the right.`},
+{id:'3-05',l:'P3',t:'m',q:`Revenue kurtosis = 132 (greater than 3). What kind of curve is it?`,o:[`Platykurtic: flat peak, thin tails`,`Leptokurtic: higher, sharper peak with longer, fatter tails`,`Mesokurtic: normal`,`Uniform`],a:1,e:`Kurtosis > 3 (excess > 0) = leptokurtic. Compared with a normal curve, the peak is higher and sharper and the tails are fatter.`},
+{id:'3-06',l:'P3',t:'m',q:`df.describe() on the Fortune 500 data leaves out Company and Profit. Why?`,o:[`They have missing values`,`describe() shows numeric columns only, and those are object (text) columns`,`They are the index`,`It is a bug`],a:1,e:`By default describe() summarises numeric columns only.
+Profit was read as object because it contains non-numeric values.`},
+{id:'3-07',l:'P3',t:'m',q:`Salaries with Michael Jordan (800,000) have SD 232,888. Without him the SD is 3,301. What is the lesson?`,o:[`SD is not affected by outliers`,`A very high SD can mean there are outliers`,`The mean is a better measure`,`SD should always be about 3,000`],a:1,e:`One extreme value blows up the SD. The lab says a low SD means few or no outliers, and a high SD means there may be significant outliers.`},
+{id:'3-08',l:'P3',t:'m',q:`The lab's solution 2 uses df.std(ddof=0). Why ddof=0?`,o:[`To round the answer`,`So pandas uses the population formula (divide by n), matching np.std`,`To drop missing values`,`To speed it up`],a:1,e:`np.std uses ddof=0 (divide by n) by default. pandas .std() uses ddof=1 (divide by n−1).
+ddof=0 makes the two match.`},
+{id:'3-09',l:'P3',t:'m',q:`Test-score exercise: mean 5.92, median 6, mode 7. What skew is it?`,o:[`Positive (right)`,`Negative (left)`,`None`,`Leptokurtic`],a:1,e:`Mode > Median > Mean means negatively (left) skewed. The lab got skew() = -0.51.`},
+{id:'3-10',l:'P3',t:'m',q:`Wage data: mean 111.7, median 104.9, skew 1.68, kurtosis 4.84. Which is correct?`,o:[`Left-skewed and platykurtic`,`Right-skewed and leptokurtic`,`Symmetric and normal`,`Right-skewed and platykurtic`],a:1,e:`Positive skew (mean > median) = right-skewed. Kurtosis above 3 = leptokurtic.`},
+{id:'3-11',l:'P3',t:'m',q:`What does this give?`,c:`df['wage'].groupby(df['education']).describe()`,o:[`One summary for all wages`,`count, mean, std, min, quartiles and max of wage for each education level`,`The number of education levels`,`A plot`],a:1,e:`Group wage by education, then describe() each group, giving one row of stats per education level.`},
+{id:'3-12',l:'P3',t:'m',q:`On the same beta data (skew 0.77), the lab got: log → -0.55, square root → 0.13, reciprocal → 2.74. Which transform worked best?`,o:[`Log`,`Square root`,`Reciprocal`,`None of them`],a:1,e:`The best one brings skew closest to 0. Square root gives 0.13.
+Reciprocal made it much worse (2.74).`},
+{id:'3-13',l:'P3',t:'m',q:`How does the lab check whether a transform helped?`,o:[`Compare the mean before and after`,`Compare .skew() before and after (closer to 0 is better)`,`Count the rows`,`Look at the max`],a:1,e:`print(df.skew()) and print(df1.skew()), then see which is closer to 0.`},
+{id:'3-14',l:'P3',t:'m',q:`Boston housing: which features have |correlation| > 0.5 with MEDV?`,o:[`CRIM, ZN, INDUS`,`RM, PTRATIO, LSTAT`,`NOX, AGE, DIS`,`TAX, RAD, B`],a:1,e:`cor_target[cor_target > 0.5] keeps RM (0.70), PTRATIO (0.51) and LSTAT (0.74), plus MEDV itself.`},
+{id:'3-15',l:'P3',t:'m',q:`Why does the lab use abs(cor["MEDV"])?`,o:[`To remove missing values`,`So strong NEGATIVE correlations count as strong too`,`To round the numbers`,`abs sorts the values`],a:1,e:`-0.74 is just as strong as +0.74. abs() drops the sign so you can filter by strength.`},
+{id:'3-16',l:'P3',t:'m',q:`RM and LSTAT correlate at -0.61 with each other. Which one does the lab keep, and why?`,o:[`RM, because it is positive`,`LSTAT, because its correlation with MEDV is higher (0.74 vs 0.70)`,`Both`,`Neither`],a:1,e:`Linear regression assumes the inputs are not correlated with each other. Keep the one more related to the target: LSTAT.
+That leaves LSTAT and PTRATIO.`},
+{id:'3-17',l:'P3',t:'m',q:`t-test of DIS for RAD = 1 vs RAD = 2: t = 2.76, p = 0.0085. What is the conclusion?`,o:[`No difference`,`Reject H0: the mean distance is significantly different`,`The test failed`,`The data is normal`],a:1,e:`p = 0.0085 < 0.05, so reject H0 (no difference). The two groups' mean DIS really differ.`},
+{id:'3-18',l:'P3',t:'m',q:`Which function runs that t-test?`,o:[`stats.ttest_ind(group1, group2)`,`stats.chi2(group1, group2)`,`df.ttest()`,`np.ttest(group1, group2)`],a:0,e:`from scipy import stats. ttest_ind compares the means of two independent groups.`},
+{id:'3-19',l:'P3',t:'m',q:`Which one is NOT a measure of variability (dispersion) in the lab?`,o:[`Standard deviation`,`IQR`,`Mode`,`Kurtosis`],a:2,e:`The mode is a measure of central tendency, along with the mean and median.
+Variance, SD, IQR, min/max, skewness and kurtosis describe spread and shape.`},
+{id:'3-20',l:'P3',t:'s',q:`Boston housing: describe the lab's steps to choose features for predicting MEDV, and the final features kept.`,a:`1. cor = df.corr() and plot a heatmap.
+2. cor_target = abs(cor["MEDV"]); keep features above 0.5: RM, PTRATIO, LSTAT.
+3. Check those features against each other. RM and LSTAT correlate at -0.61, so drop one.
+4. Keep LSTAT (higher correlation with MEDV). Final: LSTAT and PTRATIO.`,k:[`abs correlation with MEDV > 0.5`,`RM, PTRATIO, LSTAT selected`,`Inputs should not be correlated with each other`,`Drop RM, keep LSTAT and PTRATIO`]},
+{id:'3-21',l:'P3',t:'s',q:`Write code to print the mean, median, mode, skewness and kurtosis of df["wage"].`,a:`print(df["wage"].mean())
+print(df["wage"].median())
+print(df["wage"].mode())
+print(df["wage"].skew())
+print(df["wage"].kurt())`,k:[`.mean() .median() .mode()`,`.skew()`,`.kurt()`]},
+
+// ---------- P4 ----------
+{id:'4-01',l:'P4',t:'m',q:`What does keep=False do here?`,c:`duplicates = data.duplicated(subset=["station_A_name","station_B_name","duration"], keep=False)`,o:[`Marks only the first copy`,`Marks ALL copies of a duplicate as True`,`Drops the duplicates`,`Ignores the subset`],a:1,e:`keep=False flags every copy, so you can see all the duplicated rows together (then sort them).`},
+{id:'4-02',l:'P4',t:'m',q:`What does this do with partly duplicated rides?`,c:`statistics = {'user_birth_year': 'min'}
+new_data = data_drop.groupby(["station_A_name","station_B_name","duration"]).agg(statistics).reset_index()`,o:[`Deletes all rides`,`Merges rows with the same stations and duration into one, keeping the smallest birth year`,`Counts the rides`,`Sorts by birth year`],a:1,e:`groupby on the matching columns, then .agg with 'min' collapses each group into one row.`},
+{id:'4-03',l:'P4',t:'m',q:`user_type holds 1, 2, 3 (free, pay per ride, monthly). What is the right fix?`,o:[`astype(int)`,`astype("category")`,`astype(float)`,`Leave it`],a:1,e:`The numbers are labels, not amounts, so make them category.
+The lab then checks with assert data['user_type'].dtype == 'category'.`},
+{id:'4-04',l:'P4',t:'m',q:`duration holds text like "12 minutes". Which code makes it an integer?`,o:[`data['duration'].astype(int)`,`data['duration'].str.strip("minutes").astype(int)`,`int(data['duration'])`,`data['duration'].str.lower()`],a:1,e:`First remove the word with .str.strip("minutes"), then astype(int).
+Converting straight away fails because of the text.`},
+{id:'4-05',l:'P4',t:'m',q:`What happens if the assert is True?`,c:`assert data['duration'].dtype == 'int'`,o:[`It prints True`,`Nothing happens (silent); it only raises AssertionError if False`,`It converts the column`,`It returns the dtype`],a:1,e:`assert is a check. Silence means you passed, and an AssertionError means you failed.`},
+{id:'4-06',l:'P4',t:'m',q:`The earliest allowed birth year is 1953. Which line caps the out-of-range values?`,o:[`data["user_birth_year"].min(1953)`,`data.loc[data["user_birth_year"] < 1953, "user_birth_year"] = 1953`,`data.drop(1953)`,`data["user_birth_year"] = 1953`],a:1,e:`.loc[condition, column] = value changes only the rows that match.
+The last option would set EVERY row to 1953.`},
+{id:'4-07',l:'P4',t:'m',q:`airlines has 2477 rows. After this it has 2174. How many rows had "Neutral"?`,c:`cat_clean_rows = airlines['safety'].isin(["Neutral"])
+airlines_clean = airlines[~cat_clean_rows]`,o:[`2174`,`303`,`2477`,`0`],a:1,e:`2477 − 2174 = 303 rows. ~ means NOT, so it keeps the rows that are not Neutral.`},
+{id:'4-08',l:'P4',t:'m',q:`dest_region has 'EAST US', 'East US', 'eur', 'Europe'. What did the lab do?`,o:[`str.upper() only`,`str.lower(), then replace({'eur': 'europe'})`,`dropna()`,`pd.get_dummies`],a:1,e:`Lowercase everything so the capitals match, then map the short form 'eur' to 'europe'.`},
+{id:'4-09',l:'P4',t:'m',q:`dest_size has 'Hub', '    Hub' and 'Hub     '. The fix is…`,o:[`str.strip()`,`str.lower()`,`astype(int)`,`replace('Hub', 'hub')`],a:0,e:`strip() removes spaces at the start and end, leaving 4 clean values: Hub, Small, Medium, Large.`},
+{id:'4-10',l:'P4',t:'m',q:`A flight waited exactly 180 minutes. What wait_type does it get?`,c:`label_ranges = [0, 60, 180, np.inf]
+label_names = ['short', 'medium', 'long']
+airlines['wait_type'] = pd.cut(airlines["wait_min"], bins=label_ranges, labels=label_names)`,o:[`short`,`medium`,`long`,`NaN`],a:1,e:`pd.cut includes the RIGHT edge by default, so the bins are (0, 60], (60, 180] and (180, inf].
+180 falls in (60, 180], which is medium.`},
+{id:'4-11',l:'P4',t:'m',q:`How does the lab make day_week (weekday/weekend)?`,o:[`pd.cut on day`,`A dict mapping each day to weekday or weekend, then airlines['day'].replace(mappings)`,`LabelEncoder`,`str.contains`],a:1,e:`mappings = {'Monday': 'weekday', ..., 'Sunday': 'weekend'}, then .replace(mappings).`},
+{id:'4-12',l:'P4',t:'m',q:`banking.isna().sum() shows inv_amount = 10. Which line drops ONLY those rows?`,o:[`banking.dropna()`,`banking.dropna(subset=['inv_amount'])`,`banking.drop('inv_amount', axis=1)`,`banking.fillna(0)`],a:1,e:`subset limits the check to that column. drop(..., axis=1) would delete the whole column instead.`},
+{id:'4-13',l:'P4',t:'m',q:`How does the lab fill the missing inv_amount values?`,o:[`With 0`,`With the mean: banking.fillna({'inv_amount': inv_imp})`,`With the mode`,`With the next row`],a:1,e:`inv_imp = np.mean(banking["inv_amount"]) (about 47,315), then fillna with a dict {column: value}.`},
+{id:'4-14',l:'P4',t:'m',q:`What is this check called, and what does it find?`,c:`fund_columns = ['fund_A', 'fund_B', 'fund_C', 'fund_D']
+inv_equ = banking[fund_columns].sum(axis=1) == banking["inv_amount"]
+inconsistent_inv = banking[~inv_equ]`,o:[`Duplicate check: repeated rows`,`Cross-field validation: rows where the funds do not add up to inv_amount (17 rows)`,`Range check: values out of range`,`Type check`],a:1,e:`Cross-field validation checks columns against each other. sum(axis=1) adds across each row.
+The lab found 17 inconsistent rows.`},
+{id:'4-15',l:'P4',t:'m',q:`Wine data: Type is the first column. Which code makes X and y?`,o:[`X = wine.iloc[:, 0]; y = wine.iloc[:, 1:]`,`X = wine.iloc[:, 1:]; y = wine.iloc[:, 0]`,`X = wine; y = wine.Type`,`X = wine.iloc[0]; y = wine.iloc[1:]`],a:1,e:`y = column 0 (Type). X = every column from 1 onwards (13 features).`},
+{id:'4-16',l:'P4',t:'m',q:`178 wines, train_test_split(X, y, stratify=y, random_state=42) with no test_size. What are the sizes?`,o:[`142 / 36`,`133 / 45`,`89 / 89`,`160 / 18`],a:1,e:`The default test size is 25%: 178 × 0.25 = 44.5, rounded up to 45 test, leaving 133 train.`},
+{id:'4-17',l:'P4',t:'m',q:`How does the lab check that the split is stratified?`,o:[`print(X_train.shape)`,`Compare y.value_counts(), y_train.value_counts() and y_test.value_counts()`,`assert len(y_test) == 45`,`Plot a heatmap`],a:1,e:`The class proportions should match. Type 2:1:3 is 71:59:48 overall and 18:15:12 in test.`},
+{id:'4-18',l:'P4',t:'m',q:`X_train.var() shows Proline 92,967 and Magnesium 224. Which column does the lab log-transform?`,o:[`Magnesium`,`Proline`,`Ash`,`Hue`],a:1,e:`Proline has by far the biggest variance. After np.log its variance is about 0.16.`},
+{id:'4-19',l:'P4',t:'m',q:`After StandardScaler, Ash, Alcalinity of ash and Magnesium each have…`,o:[`min 0 and max 1`,`mean 0 and standard deviation 1`,`median 0`,`only positive values`],a:1,e:`StandardScaler = (x − mean) / SD. MinMaxScaler is the one that gives 0 to 1.`},
+{id:'4-20',l:'P4',t:'m',q:`Feature selection: drop columns with correlation > 0.59 with two or more columns. Which did the lab drop?`,o:[`Proline`,`Total phenols`,`Alcohol`,`Hue`],a:1,e:`From the heatmap, cor[cor > 0.59] shows Total phenols is highly correlated with several others, so X_train.drop("Total phenols", axis=1).`},
+{id:'4-21',l:'P4',t:'m',q:`LabelEncoder on Accessible (values Y and N) gives…`,o:[`Y = 0, N = 1`,`Y = 1, N = 0`,`Y = 2, N = 1`,`Two new columns`],a:1,e:`LabelEncoder numbers the classes alphabetically: N → 0, Y → 1. Good for binary columns.`},
+{id:'4-22',l:'P4',t:'m',q:`pd.get_dummies(hiking["Difficulty"]) made BOTH an "Easy" and an "Easy " column. Why?`,o:[`get_dummies always duplicates`,`Some values have a trailing space, so pandas sees two different categories; strip() first`,`Easy is very common`,`dtype="int" causes it`],a:1,e:`"Easy" and "Easy " are different strings. It is the same inconsistent-category problem as dest_size, so clean with .str.strip() before encoding.`},
+{id:'4-23',l:'P4',t:'m',q:`Which encoder does the lab use for Difficulty, which has several categories with no order?`,o:[`LabelEncoder`,`One-hot (pd.get_dummies)`,`MinMaxScaler`,`np.log`],a:1,e:`Many categories → one-hot, one 0/1 column per category. LabelEncoder was used for the 2-value Accessible column.`},
+{id:'4-24',l:'P4',t:'s',q:`Write code to set every user_birth_year below 1953 to 1953, then check it with assert.`,a:`data.loc[data["user_birth_year"] < 1953, "user_birth_year"] = 1953
+assert data["user_birth_year"].min() > 1952`,k:[`.loc[condition, column] = 1953`,`assert with .min()`]},
+{id:'4-25',l:'P4',t:'s',q:`Write code to find the rows where safety is "Neutral" and drop them, then print the shapes before and after.`,a:`cat_clean_rows = airlines['safety'].isin(["Neutral"])
+airlines_clean = airlines[~cat_clean_rows]
+print(airlines.shape)
+print(airlines_clean.shape)`,k:[`.isin(["Neutral"])`,`~ to keep the others`,`.shape before and after`]},
+{id:'4-26',l:'P4',t:'s',q:`Explain cross-field validation using the banking example, and write the code.`,a:`Cross-field validation checks that related columns agree. fund_A to fund_D should add up to inv_amount.
+inv_equ = banking[fund_columns].sum(axis=1) == banking["inv_amount"]
+inconsistent_inv = banking[~inv_equ]   # 17 rows`,k:[`Columns checked against each other`,`sum(axis=1) across the fund columns`,`Compare with inv_amount`,`~ gives the inconsistent rows`]},
+
+// ---------- P5 ----------
+{id:'5-01',l:'P5',t:'m',q:`What does this do to the HDB price column?`,c:`price_mask = (resalePrices.price.str.lower() == "na") | (resalePrices.price.str.lower() == "-")
+resalePrices.loc[price_mask, "price"] = pd.NA`,o:[`Deletes those rows`,`Turns every "na" and "-" price into a real missing value (pd.NA)`,`Converts price to int`,`Replaces them with 0`],a:1,e:`The mask finds the fake-missing text, and .loc sets those cells to pd.NA so dropna() can remove them.`},
+{id:'5-02',l:'P5',t:'m',q:`df = df.reset_index(drop=True). What does drop=True do?`,o:[`Drops the first row`,`Does not keep the old index as a new column`,`Drops missing values`,`Sorts the index`],a:1,e:`After dropna the index has gaps. reset_index renumbers it 0, 1, 2…, and drop=True throws the old index away.`},
+{id:'5-03',l:'P5',t:'m',q:`After the NA rows are gone, how is price made numeric?`,o:[`df['price'].astype(int)`,`int(df['price'])`,`df['price'].str.strip()`,`pd.cut(df['price'])`],a:0,e:`Once only digit strings are left, astype(int) works.`},
+{id:'5-04',l:'P5',t:'m',q:`Which code returns the row(s) with the highest price?`,o:[`df.price.max()`,`df.loc[df.price == df.price.max()]`,`df.sort_values('price')`,`df.head(1)`],a:1,e:`df.price.max() gives only the number. Putting it in a condition inside .loc returns the full row.`},
+{id:'5-05',l:'P5',t:'m',q:`town has 50 unique values (such as 'Bedok' and 'BEDOK', 'Central' and 'CENTRAL AREA'). After the fix it has 25. What was the fix?`,o:[`df.town.str.strip()`,`df.town.str.upper(), then replace(['CENTRAL AREA'], 'CENTRAL')`,`df.town.unique()`,`drop_duplicates()`],a:1,e:`Uppercase merges the case versions, then 'CENTRAL AREA' is renamed to 'CENTRAL'. 50 → 25.`},
+{id:'5-06',l:'P5',t:'m',q:`df.describe(include="all") is different from df.describe() because it…`,o:[`Also summarises text columns (count, unique, top, freq)`,`Shows more decimals`,`Drops NaN`,`Only shows the mean`],a:0,e:`By default describe() covers numbers only. include="all" adds the object/text columns too.`},
+{id:'5-07',l:'P5',t:'m',q:`df.groupby("flat_type")["price"].mean(). Which flat type has the highest mean price?`,o:[`2-room`,`4-room`,`5-room`,`Executive`],a:3,e:`Executive is about 575,922, then 5-room about 534,748.`},
+{id:'5-08',l:'P5',t:'m',q:`What does extract_number("Executive") return?`,c:`def extract_number(s):
+  c = s[0:1]
+  if c.isdigit():
+    return int(c)
+  else:
+    return np.nan`,o:[`0`,`1`,`np.nan`,`"E"`],a:2,e:`The first character is "E", which is not a digit, so it returns NaN.
+extract_number("4-room") returns 4.`},
+{id:'5-09',l:'P5',t:'m',q:`Why axis=1 in df.apply(price_per_rm, axis=1)?`,o:[`To apply the function down each column`,`To pass each ROW into the function, which needs both flat_type and price`,`To speed it up`,`To skip NaN`],a:1,e:`price_per_rm(row) reads row['flat_type'] and row['price'], so it must get one row at a time: axis=1.`},
+{id:'5-10',l:'P5',t:'m',q:`California housing: 20,640 rows, but total_bedrooms shows 20,433 non-null. How many are missing?`,o:[`0`,`207`,`433`,`20,433`],a:1,e:`20,640 − 20,433 = 207 missing. df.info() shows the non-null counts.`},
+{id:'5-11',l:'P5',t:'m',q:`train_test_split(df, test_size=0.2, random_state=42) on 20,640 rows gives…`,o:[`16,512 train / 4,128 test`,`15,480 / 5,160`,`10,320 / 10,320`,`18,576 / 2,064`],a:0,e:`20% of 20,640 = 4,128 test, leaving 16,512 train.`},
+{id:'5-12',l:'P5',t:'m',q:`median_income = 4.5. Which income_cat does it get?`,c:`df["income_cat"] = pd.cut(df["median_income"],
+                         bins=[0., 1.5, 3.0, 4.5, 6., np.inf],
+                         labels=[1, 2, 3, 4, 5])`,o:[`2`,`3`,`4`,`5`],a:1,e:`Bins include the right edge: (3.0, 4.5] is category 3. 4.5 sits on the edge, so it is still 3.`},
+{id:'5-13',l:'P5',t:'m',q:`Why make income_cat before splitting?`,o:[`To scale income`,`So the split can be stratified by income group (stratify needs categories)`,`To remove outliers`,`To one-hot encode it`],a:1,e:`stratify=df['income_cat'] keeps the same income mix in train and test. A continuous number cannot be stratified directly.`},
+{id:'5-14',l:'P5',t:'m',q:`The lab compares income_cat proportions in the test set. What does it show?`,o:[`Random and stratified are the same`,`Stratified matches the overall proportions closely; random sampling is more skewed`,`Random is better`,`Neither matches`],a:1,e:`compare_props shows a much smaller % error for stratified than for random.`},
+{id:'5-15',l:'P5',t:'m',q:`Why housing = strat_train_set.copy()?`,o:[`To make it faster`,`So you can experiment without changing the training set`,`To remove the test set`,`To shuffle it`],a:1,e:`.copy() gives a separate DataFrame, so your experiments do not touch strat_train_set.`},
+{id:'5-16',l:'P5',t:'m',q:`Which attribute has the strongest correlation with median_house_value?`,o:[`total_rooms (0.13)`,`median_income (0.69)`,`bedrooms_per_room (-0.25)`,`latitude (-0.14)`],a:1,e:`median_income is 0.687, by far the highest. Richer districts have pricier homes.`},
+{id:'5-17',l:'P5',t:'m',q:`How is rooms_per_household made?`,o:[`total_rooms / households`,`households / total_rooms`,`total_bedrooms / total_rooms`,`population / households`],a:0,e:`rooms_per_household = total_rooms / households.
+bedrooms_per_room = total_bedrooms / total_rooms. population_per_household = population / households.`},
+{id:'5-18',l:'P5',t:'m',q:`housing.plot(kind='scatter', x='longitude', y='latitude', alpha=0.1). Why alpha=0.1?`,o:[`Smaller dots`,`See-through dots, so dense areas show up darker`,`Hides outliers`,`Adds colour`],a:1,e:`alpha is transparency. Overlapping dots build up, which shows where districts are crowded.`},
+{id:'5-19',l:'P5',t:'m',q:`Which line gets rid of the whole total_bedrooms attribute?`,o:[`housing_new.dropna(subset=['total_bedrooms'])`,`housing_new.drop('total_bedrooms', axis=1)`,`housing_new.fillna({'total_bedrooms': median})`,`housing_new.isna()`],a:1,e:`drop(column, axis=1) removes the column. dropna(subset=...) removes the rows with missing values, and fillna fills them in.`},
+{id:'5-20',l:'P5',t:'m',q:`Before imputer.fit(housing_num), the lab drops ocean_proximity. Why?`,o:[`It has missing values`,`SimpleImputer(strategy='median') needs numbers, and ocean_proximity is text`,`It is the target`,`It is a duplicate`],a:1,e:`You cannot take the median of text, so the imputer gets numeric columns only.`},
+{id:'5-21',l:'P5',t:'m',q:`What is in imputer.statistics_ after fit?`,o:[`The means`,`The median of each column, learned by fit()`,`The missing counts`,`The scaled data`],a:1,e:`fit() computes the medians and stores them in statistics_. transform() then fills the gaps with them.`},
+{id:'5-22',l:'P5',t:'m',q:`encoder.classes_ is ['<1H OCEAN' 'INLAND' 'ISLAND' 'NEAR BAY' 'NEAR OCEAN']. What number does INLAND get?`,o:[`0`,`1`,`2`,`4`],a:1,e:`LabelEncoder numbers the classes in sorted order: <1H OCEAN = 0, INLAND = 1, ISLAND = 2, …`},
+{id:'5-23',l:'P5',t:'m',q:`OneHotEncoder().fit_transform(housing_new[["ocean_proximity"]]) returns a sparse matrix. How does the lab see it as a table?`,o:[`.values`,`.toarray(), then pd.DataFrame`,`.tolist()`,`.head()`],a:1,e:`A sparse matrix stores only the non-zero values. .toarray() makes it a normal array.`},
+{id:'5-24',l:'P5',t:'m',q:`full_pipeline uses 10 numeric columns plus OneHotEncoder on ocean_proximity (5 categories). How many columns is housing_prepared?`,o:[`10`,`11`,`15`,`16`],a:2,e:`10 numeric + 5 one-hot columns = 15. The lab printed (16512, 15).`},
+{id:'5-25',l:'P5',t:'m',q:`What does the num_pipeline do, in order?`,c:`num_pipeline = Pipeline([
+    ('imputer', SimpleImputer(strategy="median")),
+    ('std_scaler', StandardScaler()),
+])`,o:[`Scale, then fill missing values`,`Fill missing values with the median, then standardise`,`One-hot encode, then scale`,`Only scale`],a:1,e:`Pipeline steps run top to bottom: impute first, then StandardScaler.`},
+{id:'5-26',l:'P5',t:'s',q:`Write code to clean the HDB price column: turn "na" and "-" into missing, drop those rows, reset the index and convert price to int.`,a:`price_mask = (resalePrices.price.str.lower() == "na") | (resalePrices.price.str.lower() == "-")
+resalePrices.loc[price_mask, "price"] = pd.NA
+df = resalePrices.dropna().copy()
+df = df.reset_index(drop=True)
+df['price'] = df['price'].astype(int)`,k:[`Mask with str.lower() == "na" or "-"`,`Set them to pd.NA`,`dropna().copy()`,`reset_index(drop=True)`,`astype(int)`]},
+{id:'5-27',l:'P5',t:'s',q:`Give the 3 ways the lab handles missing total_bedrooms, with code for each.`,a:`1. Drop the districts: housing_new.dropna(subset=['total_bedrooms'])
+2. Drop the attribute: housing_new.drop('total_bedrooms', axis=1)
+3. Fill with the median: median = housing_new['total_bedrooms'].median(); housing_new.fillna({'total_bedrooms': median})`,k:[`dropna(subset=...)`,`drop(..., axis=1)`,`fillna with the median`]},
+{id:'5-28',l:'P5',t:'s',q:`Write code to bin median_income into 5 categories and do an 80/20 stratified split on it.`,a:`df["income_cat"] = pd.cut(df["median_income"], bins=[0., 1.5, 3.0, 4.5, 6., np.inf], labels=[1, 2, 3, 4, 5])
+strat_train_set, strat_test_set = train_test_split(df, test_size=0.2, shuffle=True, stratify=df['income_cat'])`,k:[`pd.cut with the 5 bins`,`labels 1 to 5`,`test_size=0.2`,`stratify=df['income_cat']`]},
+
+// ---------- P6 ----------
+{id:'6-01',l:'P6',t:'m',q:`Rates vs Mortgage scatter plot. What relationship does the lab see?`,o:[`No relationship`,`Linear but inversely proportional (rates up, mortgage down)`,`Exponential`,`Positive`],a:1,e:`The points slope downward, which is why the coefficient is negative (-32,518).`},
+{id:'6-02',l:'P6',t:'m',q:`What do these two lines do?`,c:`coefficients = np.polyfit(df["Rates"], df["Mortgage"], 1)
+p = np.poly1d(coefficients)`,o:[`Fit a straight best-fit line, then turn its coefficients into a function you can call`,`Draw a histogram`,`Scale the data`,`Split the data`],a:0,e:`polyfit with degree 1 returns [slope, intercept] by least squares. poly1d makes p(x) so you can compute the line's y values.`},
+{id:'6-03',l:'P6',t:'m',q:`The degree-3 polyfit curve looks jagged. How does the lab make it smooth?`,o:[`Use degree 10`,`Plot it on more points: x1 = np.linspace(1, 13, num=100), then model(x1)`,`Sort y`,`Use plt.hist`],a:1,e:`With only 11 x-values you see straight pieces. 100 evenly spaced points make a smooth curve.`},
+{id:'6-04',l:'P6',t:'m',q:`Why rates = df[["Rates"]] (or .values.reshape(-1, 1)) before model.fit?`,o:[`To sort it`,`scikit-learn needs X as 2-D: many rows, one feature each`,`To remove NaN`,`To make it faster`],a:1,e:`df["Rates"].values is 1-D. reshape(-1, 1) or double brackets gives a 2-D table of shape (n, 1).`},
+{id:'6-05',l:'P6',t:'m',q:`The model is y = -32518.17x + 501105.72. What is the predicted mortgage at a rate of 8.0?`,o:[`About 260,145`,`About 240,960`,`About 501,106`,`About 225,000`],a:1,e:`-32518.17 × 8 + 501105.72 ≈ 240,960. The lab printed 240960.40.`},
+{id:'6-06',l:'P6',t:'m',q:`How do you get β1 and β0 from the fitted model?`,o:[`model.slope, model.b0`,`model.coef_ and model.intercept_`,`model.params`,`model.score()`],a:1,e:`coef_ = slope(s) and intercept_ = β0. The trailing underscore means "learned from data".`},
+{id:'6-07',l:'P6',t:'m',q:`Why np.array([[8.0]]) and not 8.0 in model.predict(...)?`,o:[`Habit`,`predict needs 2-D input, the same shape as X during fit`,`To round`,`It is faster`],a:1,e:`One sample with one feature = [[8.0]]. A plain number gives an error.`},
+{id:'6-08',l:'P6',t:'m',q:`What does this compute?`,c:`rss = np.sum((model.predict(rates) - mortgage)**2)`,o:[`R²`,`SSE (sum of squared errors)`,`MSE`,`RMSE`],a:1,e:`It squares each error and adds them up. Lower SSE means smaller errors. MSE = SSE / n, and RMSE = the square root of MSE.`},
+{id:'6-09',l:'P6',t:'m',q:`r2_score(mortgage, model.predict(rates)) printed 0.82. What does the lab say?`,o:[`Poor model`,`Very good: R² goes from 0 (worst) to 1 (best)`,`82 errors`,`Overfitting`],a:1,e:`0.82 is good. The scatter plot already showed a linear relationship. Argument order: (y_true, y_pred).`},
+{id:'6-10',l:'P6',t:'m',q:`PolynomialFeatures(degree=3, include_bias=False) on rates gave R² 0.85 (vs 0.82). What does include_bias=False mean?`,o:[`Remove the squared terms`,`Do not add a column of 1s, because LinearRegression already fits the intercept`,`Force the intercept to 0`,`Scale the features`],a:1,e:`The bias column (all 1s) would duplicate the intercept. The lab's comment: don't force the y-intercept to equal zero.`},
+{id:'6-11',l:'P6',t:'m',q:`Insurance claim model: R² = 0.32 and adjusted R² = 0.31. Why is adjusted R² lower?`,o:[`It is a mistake`,`Adjusted R² penalises the number of input variables`,`It uses the test set`,`It rounds down`],a:1,e:`Adjusted R² = 1 − (1 − R²)(n − 1)/(n − p − 1). More inputs (p) push it down, so useless inputs are punished.`},
+{id:'6-12',l:'P6',t:'m',q:`What does model.fit(df.iloc[:, :3], df.iloc[:, 3]) use?`,o:[`The first 3 columns as X and column 3 (CLAIM) as y`,`3 rows`,`Columns 3 onward as X`,`Every column as X`],a:0,e:`:3 = columns 0, 1, 2 (ASG, AGE, LOS). Column 3 is the claim amount, the target.`},
+{id:'6-13',l:'P6',t:'m',q:`What does cross_val_score return here?`,c:`kf = KFold(n_splits=5, shuffle=True, random_state=32)
+cv_scores = cross_val_score(reg, X, y, cv=kf, scoring="r2")`,o:[`One R²`,`5 R² scores, one per fold`,`5 predictions`,`A fitted model`],a:1,e:`KFold with n_splits=5 gives 5 folds, so 5 scores. The lab then prints np.mean(cv_scores).`},
+{id:'6-14',l:'P6',t:'m',q:`Boston: 13 features through PolynomialFeatures(degree=2, include_bias=False). How many features?`,o:[`26`,`91`,`104`,`169`],a:2,e:`13 originals + 13 squares + 78 pairs (13 × 12 / 2) = 104.`},
+{id:'6-15',l:'P6',t:'m',q:`Plain LinearRegression on Boston: train 0.94, test 0.78. What is the problem?`,o:[`Underfitting`,`Overfitting`,`Leakage only`,`Perfect`],a:1,e:`A big gap between train and test means the model memorised the training data. Regularisation helps.`},
+{id:'6-16',l:'P6',t:'m',q:`Ridge results: alpha 0.1 → 0.92/0.82, alpha 1 → 0.87/0.81, alpha 10 → 0.77/0.73. Bigger alpha…`,o:[`Raises the train score`,`Shrinks the coefficients more, so the model is simpler and the train score drops`,`Removes features`,`Has no effect`],a:1,e:`Alpha is the penalty strength. Too big (10) starts to underfit. Ridge kept all 104 features at every alpha.`},
+{id:'6-17',l:'P6',t:'m',q:`Lasso: alpha 0.0001 → 102 features, 0.01 → 34 features (0.89/0.80), 1.0 → 3 features (0.27/0.26). What is wrong at alpha 1.0?`,o:[`Overfitting`,`Underfitting: too strong a penalty removed almost every feature`,`Leakage`,`Nothing`],a:1,e:`Lasso can set coefficients to exactly 0. At alpha 1 only 3 are left, and both scores are low.`},
+{id:'6-18',l:'P6',t:'m',q:`Which model can set coefficients to EXACTLY zero (feature selection)?`,o:[`LinearRegression`,`Ridge`,`Lasso`,`KFold`],a:2,e:`Lasso (L1) can zero them out, as shown by "Number of features used" dropping. Ridge (L2) only shrinks them.`},
+{id:'6-19',l:'P6',t:'m',q:`The lab scales the WHOLE Boston X with MinMaxScaler before splitting and comments "Never do this in real ML project". Why?`,o:[`It is slow`,`Data leakage: the test data influences the scaler`,`MinMaxScaler is wrong for regression`,`It deletes rows`],a:1,e:`Fit scalers on the training data only, then transform the test data. Fitting on everything leaks test information.`},
+{id:'6-20',l:'P6',t:'m',q:`The coefficient plot shows LinearRegression vs Ridge. What does the lab notice?`,o:[`Ridge coefficients are larger`,`Non-regularised coefficients are much larger than Ridge's`,`They are the same`,`Ridge has more zeros`],a:1,e:`Regularisation keeps the coefficients small. Bigger alpha means smaller coefficients.`},
+{id:'6-21',l:'P6',t:'s',q:`Write code to train LinearRegression on Rates → Mortgage, print the equation and the R², and predict at a rate of 8.0.`,a:`rates = df[["Rates"]]
+mortgage = df[["Mortgage"]]
+model = LinearRegression()
+model.fit(rates, mortgage)
+print("Equation y={0:.2f}*x + {1:.2f}".format(model.coef_[0][0], model.intercept_[0]))
+print(r2_score(mortgage, model.predict(rates)))
+print(model.predict(np.array([[8.0]]))[0][0])`,k:[`2-D X (double brackets)`,`fit`,`coef_ and intercept_`,`r2_score(y_true, y_pred)`,`predict with [[8.0]]`]},
+{id:'6-22',l:'P6',t:'s',q:`Compare the lab's LinearRegression, Ridge and Lasso results on Boston. Which would you pick, and why?`,a:`LR: train 0.94, test 0.78, so it overfits.
+Ridge 0.1: 0.92 / 0.82, the best test score, still using 104 features.
+Lasso 0.01: 0.89 / 0.80 with only 34 features, so simpler.
+Lasso 1.0: 0.27 / 0.26, underfitting.
+Pick Ridge alpha 0.1 for the best test score, or Lasso 0.01 if you want fewer features.`,k:[`LR overfits (gap)`,`Ridge 0.1 best test 0.82`,`Lasso removes features (34)`,`Too-big alpha underfits`]},
+{id:'6-23',l:'P6',t:'s',q:`Write the adjusted R² formula and say what n and p are.`,a:`Adjusted R² = 1 − (1 − R²)(n − 1) / (n − p − 1)
+n = number of samples, p = number of input variables. It goes down when useless inputs are added.`,k:[`The formula`,`n = samples`,`p = inputs`,`Penalises extra inputs`]},
+
+// ---------- P7 ----------
+{id:'7-01',l:'P7',t:'m',q:`Why map {'ham': 0, 'spam': 1}?`,o:[`Text cannot be stored`,`scikit-learn metrics treat 1 as the positive class, and we want to detect spam`,`To balance the data`,`To make TF-IDF work`],a:1,e:`By default the metrics assume positive = 1. Our task is finding spam, so spam = 1.`},
+{id:'7-02',l:'P7',t:'m',q:`4825 of 5572 messages are ham (86.6%). What does this mean?`,o:[`The model is 86.6% accurate`,`Any model must beat 86.6% accuracy, because always saying "ham" already gets that`,`The data has no spam`,`We should drop the ham`],a:1,e:`The data is imbalanced. A model that always says ham scores 86.6%, so accuracy alone is misleading.`},
+{id:'7-03',l:'P7',t:'m',q:`What do min_df=2 and stop_words='english' do?`,c:`tfidf_vect = TfidfVectorizer(stop_words='english', min_df=2)`,o:[`Keep only words that appear in at least 2 messages, and remove common words like "the" and "is"`,`Keep 2 words`,`Lowercase only`,`Remove numbers`],a:0,e:`It also lowercases and removes punctuation by default. The vocabulary size (3399) becomes the number of features.`},
+{id:'7-04',l:'P7',t:'m',q:`Which is correct for the test set?`,o:[`X_test_vect = tfidf_vect.fit_transform(X_test)`,`X_test_vect = tfidf_vect.transform(X_test)`,`tfidf_vect.fit(X_test)`,`Use the raw text`],a:1,e:`Use the vectorizer already fitted on train. Words in the test set that are not in the vocabulary are ignored.
+fit_transform on test would leak test data.`},
+{id:'7-05',l:'P7',t:'m',q:`X_train_vect.shape is (4457, 3399). What is 3399?`,o:[`Messages`,`Vocabulary size = number of features`,`Spam count`,`Characters`],a:1,e:`len(tfidf_vect.vocabulary_) = 3399. Each word in the vocabulary is one column.`},
+{id:'7-06',l:'P7',t:'m',q:`Which model setup does the lab use?`,o:[`LogisticRegression(solver='liblinear', random_state=42)`,`LinearRegression()`,`Lasso(alpha=1)`,`LogisticRegression(multi_class='multinomial')`],a:0,e:`liblinear solver with random_state=42, used for both the spam and digits tasks.`},
+{id:'7-07',l:'P7',t:'m',q:`Why use cross_val_score instead of one test accuracy?`,o:[`It is faster`,`One small test set may be "easy" by luck; 5 folds give a more reliable average`,`It trains a better model`,`It removes overfitting`],a:1,e:`cross_val_score(lr_clf, X_train_vect, y_train, cv=5, scoring="accuracy") gives 5 scores, then you take np.mean.`},
+{id:'7-08',l:'P7',t:'m',q:`What is cross_val_predict used for in the lab?`,o:[`To get one score per fold`,`To get a prediction for every training sample, so you can build a confusion matrix`,`To tune alpha`,`To split the data`],a:1,e:`Each sample is predicted by a model that did not see it. Then confusion_matrix(y_train, y_train_pred).`},
+{id:'7-09',l:'P7',t:'m',q:`Spam confusion matrix: TP = 400, FN = 198, FP = 9, TN = 3850. What is the recall?`,o:[`0.98`,`0.67`,`0.95`,`0.80`],a:1,e:`Recall = TP / (TP + FN) = 400 / 598 = 0.67. The model misses a third of the spam.`},
+{id:'7-10',l:'P7',t:'m',q:`Same matrix. What is the precision?`,o:[`0.98`,`0.67`,`0.80`,`0.95`],a:0,e:`Precision = TP / (TP + FP) = 400 / 409 = 0.98. When it says spam, it is almost always right.`},
+{id:'7-11',l:'P7',t:'m',q:`Same matrix (precision 0.98, recall 0.67). What is F1?`,o:[`0.67`,`0.8`,`0.98`,`0.83`],a:1,e:`F1 = 2 × P × R / (P + R) = 2 × 0.98 × 0.67 / 1.65 ≈ 0.8.`},
+{id:'7-12',l:'P7',t:'m',q:`Same matrix. What error does the model make more often?`,o:[`False positives (ham called spam)`,`False negatives (spam missed)`,`Equal`,`None`],a:1,e:`FN = 198 vs FP = 9. It is much better at ham, because there are many more ham messages to learn from.`},
+{id:'7-13',l:'P7',t:'m',q:`What is the default threshold for decision_function in binary logistic regression?`,o:[`0.5`,`0`,`1`,`6`],a:1,e:`decision_function uses 0. predict_proba uses 0.5.`},
+{id:'7-14',l:'P7',t:'m',q:`A spam sample is predicted correctly at threshold 0, but wrong at threshold 6. Why?`,o:[`Raising the threshold made it a false negative, so recall goes down`,`It became a false positive`,`The model changed`,`Thresholds do not matter`],a:0,e:`A higher threshold means fewer positives. Precision goes up and recall goes down.`},
+{id:'7-15',l:'P7',t:'m',q:`What is this line for?`,c:`threshold_80_recall = thresholds[np.argmin(recalls >= 0.8)]`,o:[`Finding the threshold that gives about 80% recall`,`Finding 80% precision`,`Making 80% of predictions positive`,`Splitting 80/20`],a:0,e:`It finds where recall drops below 0.8, then predicts with y_scores >= that threshold.`},
+{id:'7-16',l:'P7',t:'m',q:`After switching to the 80%-recall threshold, the report changed from macro recall 0.83 and accuracy 0.95 to…`,o:[`0.70 and 0.90`,`0.90 and 0.97`,`0.83 and 0.95 (no change)`,`1.00 and 1.00`],a:1,e:`A lower threshold catches more spam (recall up), and accuracy rose to 0.97 too.`},
+{id:'7-17',l:'P7',t:'m',q:`What does the ROC curve plot?`,o:[`Precision vs recall`,`True positive rate (recall) vs false positive rate`,`Accuracy vs threshold`,`Loss vs epoch`],a:1,e:`The dashed diagonal is a random classifier. A good one stays far from it, towards the top-left.`},
+{id:'7-18',l:'P7',t:'m',q:`Which function gives the area under the ROC curve?`,o:[`roc_curve`,`roc_auc_score(y_train, y_scores)`,`auc_score`,`precision_recall_curve`],a:1,e:`roc_curve gives fpr, tpr and thresholds for plotting. roc_auc_score gives one number.`},
+{id:'7-19',l:'P7',t:'m',q:`Why are all those metrics computed on the TRAINING set (with cross-validation)?`,o:[`A mistake`,`Tuning is done on validation (CV) data; the test set is used only once at the end`,`The test set is too big`,`Train metrics are more accurate`],a:1,e:`The training set is small, so CV acts as the validation set. Only at the end: lr_clf.fit(...) then lr_clf.score(X_test_vect, y_test).`},
+{id:'7-20',l:'P7',t:'m',q:`Digits: each image is 8 × 8. How many features does X have, and how do you plot one?`,o:[`8; plt.plot`,`64; some_digit.reshape(8, 8) then plt.imshow`,`10; plt.hist`,`64; plt.scatter`],a:1,e:`X = digits['data'] has 64 pixel values per row. Reshape to 8 × 8 to draw the image.`},
+{id:'7-21',l:'P7',t:'m',q:`LogisticRegression (liblinear) on 10 digits. What does scikit-learn do under the hood?`,o:[`Trains 1 multi-class model`,`One-versus-all: trains 10 binary classifiers and picks the class with the highest score`,`Trains 45 pairwise models`,`Gives an error`],a:1,e:`decision_function([some_digit]) returns 10 scores, and np.argmax picks the class.`},
+{id:'7-22',l:'P7',t:'m',q:`From the digits confusion matrix, which two digits are confused most?`,o:[`3 and 5`,`1 and 8`,`4 and 9`,`0 and 6`],a:1,e:`The lab's answer: 1 and 8 are confused with each other.`},
+{id:'7-23',l:'P7',t:'m',q:`Macro average vs weighted average in classification_report:`,o:[`Same thing`,`Macro = plain average over classes; weighted = average weighted by support`,`Macro uses the test set`,`Weighted ignores small classes`],a:1,e:`Macro treats every class equally. Weighted lets big classes count more.`},
+{id:'7-24',l:'P7',t:'s',q:`From TP = 400, FN = 198, FP = 9, TN = 3850, calculate recall, precision and F1, and say what the model is bad at.`,a:`Recall = 400 / (400 + 198) = 0.67
+Precision = 400 / (400 + 9) = 0.98
+F1 = 2 × 0.98 × 0.67 / (0.98 + 0.67) ≈ 0.8
+It misses about a third of the spam (many false negatives), even though accuracy is about 0.95.`,k:[`Recall 0.67`,`Precision 0.98`,`F1 about 0.8`,`Many false negatives; accuracy alone misleads`]},
+{id:'7-25',l:'P7',t:'s',q:`Write the TF-IDF and logistic regression steps for the spam data, from split to test accuracy.`,a:`X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42)
+tfidf_vect = TfidfVectorizer(stop_words='english', min_df=2)
+X_train_vect = tfidf_vect.fit_transform(X_train)
+X_test_vect = tfidf_vect.transform(X_test)
+lr_clf = LogisticRegression(solver='liblinear', random_state=42)
+lr_clf.fit(X_train_vect, y_train)
+y_pred = lr_clf.predict(X_test_vect)
+print(accuracy_score(y_test, y_pred))`,k:[`80/20 split`,`fit_transform on train`,`transform on test`,`liblinear, random_state=42`,`accuracy_score(y_test, y_pred)`]},
+{id:'7-26',l:'P7',t:'s',q:`Explain the precision/recall trade-off when you change the threshold.`,a:`Higher threshold: the model says positive less often, so fewer false positives (precision up) but more false negatives (recall down).
+Lower threshold: the opposite. You cannot max both, so choose based on which error is worse. The lab chose a threshold for 80% recall.`,k:[`Higher threshold → precision up, recall down`,`Lower → recall up, precision down`,`Pick by which error costs more`]},
+
+// ---------- P7x ----------
+{id:'7x01',l:'P7x',t:'m',q:`Wine quality data: 6497 rows. Which column needs encoding?`,o:[`quality`,`color (object type)`,`alcohol`,`pH`],a:1,e:`df.info() shows color as object. The lab uses X = pd.get_dummies(data.drop(['quality'], axis=1)).`},
+{id:'7x02',l:'P7x',t:'m',q:`Why split with stratify=y?`,o:[`Faster`,`The quality classes (3 to 9) are imbalanced, so keep the same mix in train and test`,`To remove outliers`,`It is required`],a:1,e:`Some quality grades are rare. Stratify makes sure each grade appears in both sets in the same proportion.`},
+{id:'7x03',l:'P7x',t:'m',q:`test_size=0.2 on 6497 rows gives…`,o:[`5197 train / 1300 test`,`5198 / 1299`,`4872 / 1625`,`6000 / 497`],a:0,e:`20% of 6497 = 1299.4, rounded up to 1300 test, leaving 5197 train.`},
+{id:'7x04',l:'P7x',t:'m',q:`3-fold CV report: accuracy 0.54, macro F1 0.19, weighted F1 0.48. What does it suggest?`,o:[`A great model`,`It does badly on the small (rare) quality classes`,`Leakage`,`Too much data`],a:1,e:`Macro counts every class equally, so a low macro score means the rare grades are mostly wrong.
+The UndefinedMetricWarning means some classes were never predicted, so their precision is set to 0.`},
+{id:'7x05',l:'P7x',t:'m',q:`Test accuracy 0.52 vs CV accuracy 0.54. What does this tell you?`,o:[`The CV estimate was reliable (similar result)`,`Overfitting`,`The test set is wrong`,`Run more epochs`],a:0,e:`The scores are close, so cross-validation gave a fair estimate. Logistic regression is just not a strong model for this task.`},
+{id:'7x06',l:'P7x',t:'m',q:`Which call gives one prediction per training sample, for the classification report?`,o:[`cross_val_score(lr_clf, X_train, y_train, cv=3)`,`cross_val_predict(lr_clf, X_train, y_train, cv=3)`,`lr_clf.score(X_train, y_train)`,`train_test_split`],a:1,e:`cross_val_predict returns y_train_pred, then classification_report(y_train, y_train_pred).`},
+{id:'7x07',l:'P7x',t:'s',q:`Write the data-prep and 3-fold CV evaluation code for the wine quality task.`,a:`X = pd.get_dummies(data.drop(['quality'], axis=1))
+y = data['quality']
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, stratify=y)
+lr_clf = LogisticRegression(solver='liblinear', random_state=42)
+y_train_pred = cross_val_predict(lr_clf, X_train, y_train, cv=3)
+print(classification_report(y_train, y_train_pred))`,k:[`get_dummies for color`,`drop quality from X`,`stratify=y`,`cross_val_predict cv=3`,`classification_report`]},
+
+// ---------- RL ----------
+{id:'R01',l:'RL',t:'m',q:`In reinforcement learning, what does the agent receive after each action?`,o:[`A label`,`A reward (and the new state)`,`A cluster`,`A p-value`],a:1,e:`The agent acts, the environment gives back a reward and the next state. The agent learns to collect the most reward.`},
+{id:'R02',l:'RL',t:'m',q:`What does a Q-table store?`,o:[`The best action for every state, as a fixed answer`,`A value Q(s, a) for every state-action pair`,`Only the rewards`,`Only the states visited`],a:1,e:`Tutorial Q table: one row per state (1 to 25), one column per action (Up, Down, Left, Right).`},
+{id:'R03',l:'RL',t:'m',q:`A maze has 25 states and 4 actions (up, down, left, right). What is the Q-table size?`,o:[`25 × 4`,`25 + 4`,`4 × 4`,`25 × 25`],a:0,e:`states × actions = 25 × 4 = 100 values.`},
+{id:'R04',l:'RL',t:'m',q:`Tutorial Q-learning steps: after choosing action a in state s with the epsilon-greedy policy, what happens next?`,o:[`Initialise random Q values`,`Perform the action, move to the new state s' and receive reward r`,`Start a new episode`,`Delete the Q-table`],a:1,e:`Order in the tutorial: initialise random Q values → start the episode → choose action (epsilon-greedy) → perform it, move to s', get reward r → update the Q value.`},
+{id:'R05',l:'RL',t:'m',q:`In the tutorial maze, what are the states?`,o:[`The white-space path squares, numbered 1 to 25`,`Up, Down, Left, Right`,`-1, 0 and 100`,`The Q values`],a:0,e:`States = the white path squares, each given a number. Actions = Up, Down, Left, Right.`},
+{id:'R06',l:'RL',t:'m',q:`Which is the Q update in the tutorial?`,c:`Q[state, action] = Q[state, action] + lr * (reward + gamma * np.max(Q[new_state, :]) - Q[state, action])`,o:[`Old Q + lr × (reward + gamma × best Q of the new state − old Q)`,`Q = reward only`,`Q = lr × gamma`,`Q = best Q of the new state only`],a:0,e:`np.max(Q[new_state, :]) is the best Q value in the new state's row.`},
+{id:'R07',l:'RL',t:'m',q:`Maze rewards in the tutorial: hitting the green triangle (obstacle) gives…`,o:[`-1`,`0`,`100`,`-100`],a:0,e:`Green triangle = -1. White space = 0. Red circle (goal) = 100.`},
+{id:'R08',l:'RL',t:'m',q:`Maze rewards in the tutorial: reaching the red circle (goal) gives…`,o:[`100`,`0`,`-1`,`1`],a:0,e:`Red circle = 100, white space = 0, green triangle = -1.`},
+{id:'R09',l:'RL',t:'m',q:`Use the tutorial update. Q[state, action] = 0, lr = 0.5, gamma = 0.9, reward = 10, np.max(Q[new_state, :]) = 20. New Q?`,o:[`14`,`10`,`28`,`9`],a:0,e:`reward + gamma × max = 10 + 0.9 × 20 = 28.
+28 − 0 = 28. lr × 28 = 14. New Q = 0 + 14 = 14.`},
+{id:'R10',l:'RL',t:'m',q:`In the tutorial, what does the Q-table store?`,o:[`Q values: a form of reward for moving from one state to another, used as the agent's learnt model`,`The labels for every image`,`Only the obstacles`,`The p-values`],a:0,e:`Moves toward the goal store positive values, and the Q table becomes the model the agent uses to decide.`},
+{id:'R11',l:'RL',t:'m',q:`What does MDP stand for?`,o:[`Multi Data Process`,`Markov Decision Process`,`Model Driven Pipeline`,`Mean Deviation Plot`],a:1,e:`A discrete-time stochastic control process: a framework for decisions where outcomes are partly random and partly controlled by the decision maker.`},
+{id:'R12',l:'RL',t:'m',q:`Tutorial: how does reinforcement learning learn, compared with supervised learning?`,o:[`RL learns from interacting with the environment; supervised learns from given examples`,`RL learns from labelled examples; supervised from the environment`,`Both use labels`,`Neither learns`],a:0,e:`From the tutorial's comparison table, "Learn" row.`},
+{id:'R13',l:'RL',t:'m',q:`Tutorial: decision style of RL vs supervised learning?`,o:[`RL makes decisions sequentially; supervised decides on the input given at the beginning`,`Both decide only once`,`Supervised is sequential`,`RL never decides`],a:0,e:`In RL each decision depends on the next state's rewards. In supervised learning decisions are independent, with a label for each.`},
+{id:'R14',l:'RL',t:'m',q:`Tutorial examples: which is RL and which is supervised?`,o:[`Chess game = RL; object recognition = supervised`,`Chess = supervised; object recognition = RL`,`Both RL`,`Both supervised`],a:0,e:`From the tutorial's "Example" row.`},
+{id:'R15',l:'RL',t:'s',q:`List 4 differences between supervised learning and reinforcement learning.`,a:`Decision style: RL decides sequentially; supervised decides on the input given at the start.
+Learn: RL learns by interacting with the environment; supervised learns from given examples.
+Dependency: RL decisions depend on next-state rewards; supervised decisions are independent, with labels for each.
+Example: RL = chess game; supervised = object recognition.`,k:[`Sequential vs one-shot decisions`,`Environment vs examples`,`Dependent vs independent decisions`,`Chess vs object recognition`]},
+
+// ---------- C1 ----------
+{id:'C101',l:'C1',t:'m',q:`Predicting tomorrow's rainfall in mm is…`,o:[`Classification`,`Regression`,`Clustering`,`Reinforcement learning`],a:1,e:`The output is a number on a scale, so it is regression.`},
+{id:'C102',l:'C1',t:'m',q:`Predicting whether a customer will cancel (yes or no) is…`,o:[`Regression`,`Classification`,`Clustering`,`Dimensionality reduction`],a:1,e:`The output is a category, so it is classification.`},
+{id:'C103',l:'C1',t:'m',q:`Grouping customers into similar segments with no labels is…`,o:[`Supervised`,`Unsupervised (clustering)`,`Reinforcement`,`Regression`],a:1,e:`No target column. The model finds groups on its own.`},
+{id:'C104',l:'C1',t:'m',q:`98% accuracy on training data but 60% on test data means…`,o:[`Underfitting`,`Overfitting`,`A perfect model`,`The test set is too big`],a:1,e:`L6: overfitting captures the noise, fits the training data too well (low bias, high variance).`},
+{id:'C105',l:'C1',t:'m',q:`Low accuracy on BOTH training and test data means…`,o:[`Overfitting`,`Underfitting`,`Good generalisation`,`Perfect fit`],a:1,e:`L6: underfitting cannot capture the underlying trend (high bias, low variance).`},
+{id:'C106',l:'C1',t:'m',q:`Data: 2, 4, 4, 10. What are the mean, median and mode?`,o:[`5, 4, 4`,`4, 5, 4`,`5, 4, 10`,`4, 4, 5`],a:0,e:`Mean = 20/4 = 5. Median = middle of 4 and 4 = 4. Mode = most common = 4.`},
+{id:'C120',l:'C1',t:'m',q:`L3: data [1, 3, 5, 5, 5, 7, 29]. Mean = 7.86, median = 5, mode = 5. Why is the mean so different?`,o:[`The outlier 29 pulls the mean up`,`The mode is wrong`,`There are too few 5s`,`The median is wrong`],a:0,e:`One extreme value moves the mean a lot, but not the median or mode.`},
+{id:'C107',l:'C1',t:'m',q:`In a right-skewed distribution, which is usually true?`,o:[`Mean > median`,`Mean < median`,`Mean = median`,`Mode > mean`],a:0,e:`L3: Mode < Median < Mean = positively (right) skewed. Mode > Median > Mean = negatively skewed.`},
+{id:'C108',l:'C1',t:'m',q:`Which transform is commonly used to reduce right skew?`,o:[`Squaring`,`Log (or square root)`,`Adding 1 only`,`One-hot encoding`],a:1,e:`Log and square root squash large values, so the long right tail shrinks.`},
+{id:'C109',l:'C1',t:'m',q:`What does kurtosis describe?`,o:[`How lopsided the data is`,`How heavy the tails are (how many extreme values)`,`The average`,`The number of rows`],a:1,e:`Skew is about left/right lean. Kurtosis is about the tails.`},
+{id:'C110',l:'C1',t:'m',q:`A hypothesis test gives p = 0.03. With a 0.05 threshold, you…`,o:[`Reject the null hypothesis (result is significant)`,`Accept the null hypothesis`,`Cannot say anything`,`Need more columns`],a:0,e:`p < 0.05, so the result is statistically significant and you reject the null.`},
+{id:'C111',l:'C1',t:'m',q:`Which is NOT a step of data cleaning?`,o:[`Remove duplicates`,`Fix wrong data types`,`Handle missing values`,`Train the model`],a:3,e:`Training comes after cleaning and preprocessing.`},
+{id:'C112',l:'C1',t:'m',q:`L4: which are ways to deal with missing data?`,o:[`Drop the row/column, or impute (mean, median or other) with .fillna()`,`Only delete the whole dataset`,`Use .duplicated()`,`Use .astype()`],a:0,e:`Find missing values with .isna(). Then drop, or impute with .fillna().`},
+{id:'C113',l:'C1',t:'m',q:`L4: which two feature scaling methods are named?`,o:[`Min-max scaling and Standardization`,`Log and reciprocal`,`One-hot and label encoding`,`PCA and TF-IDF`],a:0,e:`In the labs: MinMaxScaler and StandardScaler from sklearn.preprocessing.`},
+{id:'C114',l:'C1',t:'m',q:`L4: a column has values "Male", "MALE" and " Male". What kind of problem is this?`,o:[`Categorical data inconsistency (fix by remapping)`,`Duplicate rows`,`Out-of-range data`,`Cross-field error`],a:0,e:`Categories outside the predefined values: drop or remap them.`},
+{id:'C121',l:'C1',t:'m',q:`L4: flat sizes must be between 500 and 2500 sq ft. A row has 4000. Which is a listed solution?`,o:[`Remove it, treat as missing and impute, set min/max, or set a custom value`,`One-hot encode it`,`Scale it with StandardScaler`,`Nothing, keep it`],a:0,e:`These are the four options for out-of-range data on the L4 slide.`},
+{id:'C122',l:'C1',t:'m',q:`L4: Chinese + Indian + Malay counts must equal the Total column. This check is called…`,o:[`Cross field validation`,`Stratified sampling`,`Feature engineering`,`Imputation`],a:0,e:`Checking integrity using several fields together.`},
+{id:'C115',l:'C1',t:'m',q:`Colours red, green, blue with no order. Which encoding fits best?`,o:[`Label encoding 0, 1, 2`,`One-hot encoding`,`Scaling`,`Log transform`],a:1,e:`Label numbers imply an order (blue > red). One-hot makes one 0/1 column per colour.`},
+{id:'C116',l:'C1',t:'m',q:`train_test_split with no test_size given uses…`,o:[`50% test`,`25% test`,`10% test`,`20% test`],a:1,e:`The default is 75% train and 25% test.`},
+{id:'C117',l:'C1',t:'m',q:`What does stratify=y do in train_test_split?`,o:[`Shuffles twice`,`Keeps the class proportions the same in train and test`,`Removes outliers`,`Scales y`],a:1,e:`Useful when classes are imbalanced.`},
+{id:'C118',l:'C1',t:'m',q:`What is PCA used for?`,o:[`Reducing the number of features while keeping most of the information`,`Filling missing values`,`Encoding categories`,`Splitting data`],a:0,e:`L4: dimensionality reduction. PCA features are hard to interpret, so it is usually done at the end of preprocessing.`},
+{id:'C119',l:'C1',t:'m',q:`What is a Pipeline in scikit-learn good for?`,o:[`Chaining preprocessing and the model so each step is applied in order, safely`,`Plotting`,`Reading CSV files`,`Removing duplicates only`],a:0,e:`P5 lab: Pipeline runs data transformation steps in the right order, e.g. SimpleImputer(strategy="median") then StandardScaler.`},
+
+// ---------- C2 ----------
+{id:'C201',l:'C2',t:'m',q:`Errors are 2, −2 and 4. What is the MSE?`,o:[`8`,`4`,`2.83`,`0`],a:0,e:`Squares: 4, 4, 16. Mean = 24/3 = 8. (RMSE = √8 ≈ 2.83.)`},
+{id:'C202',l:'C2',t:'m',q:`L6: how are MSE and RMSE defined?`,o:[`MSE = SSE / n, RMSE = √MSE`,`MSE = √SSE, RMSE = SSE / n`,`MSE = SSE × n`,`They are the same`],a:0,e:`SSE = sum of squared errors. MSE = average of SSE. RMSE = root of MSE.`},
+{id:'C223',l:'C2',t:'m',q:`L6: why does OLS square the errors?`,o:[`So negative errors do not cancel out positive errors`,`To make the model faster`,`To remove outliers`,`To get R²`],a:0,e:`OLS finds the parameters that minimise the sum of squared errors.`},
+{id:'C224',l:'C2',t:'m',q:`L6: what should a linear regression's predictors NOT have?`,o:[`Perfect multicollinearity (predictors highly correlated)`,`Numbers`,`More than one column`,`A target`],a:0,e:`Linear regression is sensitive to outliers and multicollinearity.`},
+{id:'C203',l:'C2',t:'m',q:`R² = 0.85 means…`,o:[`85% of predictions are exactly right`,`The model explains about 85% of the variation in the target`,`The error is 85%`,`The model is overfit`],a:1,e:`R² is the share of variance explained.`},
+{id:'C204',l:'C2',t:'m',q:`Why use adjusted R²?`,o:[`It penalises adding useless features`,`It is always bigger`,`It is for classification`,`It ignores sample size`],a:0,e:`Plain R² never goes down when you add features. Adjusted R² can.`},
+{id:'C205',l:'C2',t:'m',q:`Polynomial regression (x, x², x³) is still called linear regression because…`,o:[`It is linear in the coefficients β`,`The graph is a straight line`,`It uses one feature`,`It has no error`],a:0,e:`The model is a sum of β × feature, so it is linear in the betas even if the curve bends.`},
+{id:'C206',l:'C2',t:'m',q:`Which regularisation can shrink some coefficients exactly to zero?`,o:[`Ridge (L2)`,`Lasso (L1)`,`Neither`,`Both always`],a:1,e:`P6 lab: with Lasso, the lab counts "Number of features used" = np.sum(lasso.coef_ != 0), because some coefficients become 0.`},
+{id:'C207',l:'C2',t:'m',q:`A good residual plot looks like…`,o:[`A clear curve`,`A funnel shape`,`Random scatter around zero`,`A straight upward line`],a:2,e:`L6: residuals should be symmetric, clustered near the x-axis and random with no clear pattern.`},
+{id:'C208',l:'C2',t:'m',q:`What does the sigmoid function output?`,o:[`Any real number`,`A value between 0 and 1`,`Only 0 or 1`,`A value between −1 and 1`],a:1,e:`σ(t) = 1 / (1 + e⁻ᵗ). The value is read as a probability.`},
+{id:'C209',l:'C2',t:'m',q:`By default, logistic regression predicts class 1 when the probability is…`,o:[`Above 0.5`,`Above 0.9`,`Above 0.1`,`Exactly 1`],a:0,e:`P7 lab: for binary classification, 0.5 is used for predict_proba (and 0 for the decision function).`},
+{id:'C210',l:'C2',t:'m',q:`TP = 40, FP = 10, FN = 20, TN = 30. What is the precision?`,o:[`0.80`,`0.67`,`0.70`,`0.75`],a:0,e:`Precision = TP / (TP + FP) = 40 / 50 = 0.80.`},
+{id:'C211',l:'C2',t:'m',q:`Same numbers (TP 40, FP 10, FN 20, TN 30). What is the recall?`,o:[`0.80`,`0.67`,`0.70`,`0.75`],a:1,e:`Recall = TP / (TP + FN) = 40 / 60 ≈ 0.67.`},
+{id:'C212',l:'C2',t:'m',q:`Same numbers. What is the accuracy?`,o:[`0.80`,`0.67`,`0.70`,`0.75`],a:2,e:`(TP + TN) / total = (40 + 30) / 100 = 0.70.`},
+{id:'C213',l:'C2',t:'m',q:`Specificity is…`,o:[`TP / (TP + FN)`,`TN / (TN + FP)`,`TP / (TP + FP)`,`FP / (FP + TN)`],a:1,e:`It is the recall of the negative class. FP / (FP + TN) is the false positive rate.`},
+{id:'C214',l:'C2',t:'m',q:`You raise the classification threshold from 0.5 to 0.8. Usually…`,o:[`Precision goes up, recall goes down`,`Recall goes up, precision goes down`,`Both go up`,`Nothing changes`],a:0,e:`The model says positive less often: fewer false positives, more missed positives.`},
+{id:'C215',l:'C2',t:'m',q:`L7: 1% of patients have leukemia. A model always predicts "healthy". What is its accuracy, and what is the lesson?`,o:[`99%, so accuracy alone is misleading on imbalanced data`,`1%, so the model is useless`,`50%, random`,`100%, a perfect model`],a:0,e:`It never finds a sick patient (recall 0) but still scores 99% accuracy. Use the confusion matrix, recall, precision.`},
+{id:'C216',l:'C2',t:'m',q:`An ROC curve with AUC = 0.5 means the model is…`,o:[`Perfect`,`No better than random guessing`,`Always wrong`,`Overfit`],a:1,e:`P7 lab: the dashed diagonal is the ROC curve of a purely random classifier (AUC 0.5). A good classifier stays far from it, toward the top-left.`},
+{id:'C217',l:'C2',t:'m',q:`One-vs-Rest with 5 classes trains how many binary classifiers?`,o:[`5`,`10`,`4`,`1`],a:0,e:`One per class: that class against all the others. (One-vs-One would train 5×4/2 = 10.)`},
+{id:'C218',l:'C2',t:'m',q:`Macro average vs weighted average in a classification report:`,o:[`Macro counts every class equally; weighted counts by class size`,`Both are identical`,`Weighted counts every class equally`,`Macro is only for regression`],a:0,e:`Rare classes pull macro scores down. Weighted follows the big classes.`},
+{id:'C219',l:'C2',t:'m',q:`cross_val_score vs cross_val_predict:`,o:[`score returns one score per fold; predict returns a prediction for every sample`,`They are the same`,`predict returns scores only`,`score returns predictions`],a:0,e:`Use cross_val_predict when you want a confusion matrix or classification report.`},
+{id:'C220',l:'C2',t:'m',q:`Logistic regression uses which loss function?`,o:[`Cross-entropy (log loss)`,`MSE`,`R²`,`Hinge`],a:0,e:`L7: binary cross-entropy loss. The model learns the best parameters by minimising it.`},
+{id:'C221',l:'C2',t:'s',q:`Explain overfitting and give two ways to reduce it.`,a:`Overfitting: the model fits the training data (including noise) too closely, so training accuracy is high but test accuracy is low.
+Fixes from the lectures: split into train and test sets (L4), use cross-validation (L6), apply regularisation like Ridge or Lasso (L6).`,k:[`Model captures the noise, fits training data too closely`,`Train/test split`,`Cross-validation`,`Regularisation`]},
+{id:'C222',l:'C2',t:'s',q:`L6: explain R² and why adjusted R² is needed.`,a:`R² = the proportion of variance in the target explained by the model, from 0 to 1.
+R² never decreases when you add features, even useless ones. Adjusted R² = 1 − (1 − R²)(n − 1)/(n − k − 1) goes down for useless features, up for useful ones, and is always ≤ R².`,k:[`Variance explained, 0 to 1`,`R² never decreases with more features`,`Adjusted R² penalises useless features`]}
+];
+
+/* ---------- Projects: built-in AML project + your own uploaded projects ---------- */
+const lsr=(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}};
+const PKEY='amlq-projects',AKEY='amlq-active';
+const PROJS=lsr(PKEY,[]);
+const PROJ=PROJS.find(p=>p.id===lsr(AKEY,'aml'))||null;
+if(PROJ){LABS.splice(0,LABS.length,...PROJ.labs);B.splice(0,B.length,...PROJ.qs)}
+const LN=Object.fromEntries(LABS);
+const PNAME=PROJ?PROJ.name:'AML Test 2';
+const COURSE=PROJ?'student revising "'+PROJ.name+'"':'polytechnic Applied Machine Learning test (NYP)';
+const TOPICS=PROJ?'the uploaded course material':'Python/NumPy/pandas, plotting, statistics, data cleaning and preprocessing, linear and logistic regression, classification metrics, Q-learning';
+document.getElementById('ttl').textContent=PNAME+' Quiz';document.title=PNAME+' Quiz';
+document.getElementById('sub').textContent=PROJ?(PROJ.labs.length+' topics from your uploaded files'):'Labs P1 to P7, RL tutorial and lecture concepts';
+
+const KEY=PROJ?'amlq-p-'+PROJ.id:'amlq-lab-v1';
+const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+let P=ls.get(KEY+':p',{});            // per question: {r:'c'|'w', n:tries, ok:right count, ans}
+let CFG=ls.get(KEY+':cfg',{labs:LABS.map(l=>l[0]),pool:'all',type:'mix',n:20});
+LABS.forEach(l=>{if(!(CFG.known||[]).includes(l[0])&&!CFG.labs.includes(l[0]))CFG.labs.push(l[0])});CFG.known=LABS.map(l=>l[0]);CFG.labs=CFG.labs.filter(k=>LN[k]);if(!CFG.order)CFG.order='in';
+let S=ls.get(KEY+':s',null);           // current run: {ids,i,res:{id:'c'|'w'},ord:{id:[..]},sel,done}
+let RV=null;
+B.push(...ls.get(KEY+':gen',[]).filter(q=>q&&LN[q.l]&&Array.isArray(q.o)&&q.o.length===4));
+const BY=Object.fromEntries(B.map(q=>[q.id,q]));
+if(S&&!S.ids.every(id=>BY[id]))S=null;
+const app=document.getElementById('app');
+let SAMPLE=null,ASKQ=null,CHAT={id:null,m:[]},ASKING=false,GENNING=false,GENMSG='',GENDEL=false;
+let VIEW='home',NPT=null,NPN=10,NPBUSY=false,NPMSG='',DELP=null;
+const initAsk=()=>{if(window.claude&&claude.use)claude.use('sample').then(s=>{SAMPLE=s;if(s&&ASKQ)fillAsk(ASKQ.q,ASKQ.reveal);if(s&&VIEW==='home')home();if(s&&VIEW==='proj')projects()}).catch(()=>{});};
+if(window.claude)initAsk();else window.addEventListener('load',initAsk);
+
+function fillAsk(q,reveal){
+  ASKQ={q,reveal};const el=document.getElementById('askslot');if(!el||!SAMPLE)return;
+  if(CHAT.id!==q.id)CHAT={id:q.id,m:[]};
+  el.innerHTML=`<div class="askbox"><b>Ask Claude about this question</b><textarea id="askin" style="margin-top:8px" placeholder="e.g. Why is this the answer? What does zip() do? (Enter to send, Shift+Enter for a new line)"></textarea><div class="row" style="margin:8px 0"><button class="btn alt" data-a="ask">Ask</button></div><div id="askmsgs"></div></div>`;
+  drawChat();
+}
+const mdI=s=>s.replace(/`([^`]+)`/g,'<code>$1</code>').replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>');
+function mdT(p){const lines=esc(p).split('\n');let out='',ul=false;
+  for(const l of lines){const m=l.match(/^\s*[-*•]\s+(.*)/);
+    if(m){if(!ul){out+='<ul>';ul=true}out+='<li>'+mdI(m[1])+'</li>';continue}
+    if(ul){out+='</ul>';ul=false}
+    const h=l.match(/^\s*#{1,4}\s+(.*)/)||l.match(/^\s*\*\*([^*]+)\*\*:?\s*$/);
+    if(h){out+='<p class="mh">'+mdI(h[1].replace(/:$/,''))+'</p>';continue}
+    if(l.trim())out+='<p>'+mdI(l)+'</p>'}
+  if(ul)out+='</ul>';return out}
+const md=t=>String(t).split(/```[a-zA-Z]*\n?/).map((p,i)=>i%2?'<pre>'+esc(p.replace(/\n$/,''))+'</pre>':mdT(p)).join('');
+function drawChat(){const box=document.getElementById('askmsgs');if(!box)return;box.innerHTML='';const pairs=[];for(let i=0;i<CHAT.m.length;i+=2)pairs.unshift(CHAT.m.slice(i,i+2));pairs.flat().forEach(m=>{const d=document.createElement('div');d.className='msg '+m.role;if(m.role==='assistant')d.innerHTML=md(m.content);else d.textContent=m.content;box.appendChild(d)})}
+async function ask(){
+  const t=document.getElementById('askin');const text=((t&&t.value)||'').trim();if(!text||ASKING||!ASKQ)return;
+  const {q,reveal}=ASKQ;
+  const ctx='You are a patient tutor for a '+COURSE+'. The student is a beginner. Answer in plain, simple English (under 150 words) and stay within '+TOPICS+'.\nFormat every reply in markdown like this: one short sentence answering directly; then 2-3 sections, each a heading line written as **Heading** on its own line, followed by 1-3 short "- " bullet points; put code in `backticks` or a ``` block. No tables, no long paragraphs.\nIf the student asks what the question means, use sections like **What it is asking**, **Key idea** (explain the concept with a tiny different example), **How to work it out**.\n\nQuiz question: '+q.q+'\n'+(q.c?'Code:\n'+q.c+'\n':'')+(q.t==='m'?'Options (any order):\n- '+q.o.join('\n- ')+'\n':'')+(reveal?'Correct answer: '+(q.t==='m'?q.o[q.a]:q.a)+'\nExplanation: '+(q.e||(q.k||[]).join('; ')):'The student has NOT answered yet. Give hints only; do not say which option is correct.');
+  CHAT.m.push({role:'user',content:text});if(t)t.value='';
+  const arr=CHAT.m.map((m,i)=>({role:m.role,content:i===0?ctx+'\n\nStudent asks: '+m.content:m.content}));
+  const a={role:'assistant',content:'Thinking…'};CHAT.m.push(a);drawChat();ASKING=true;
+  try{const res=await SAMPLE(arr,{cache:false,modelTier:'quick',onText:({text})=>{a.content=text;const last=document.querySelector('#askmsgs .msg.assistant');if(last)last.innerHTML=md(text)}});a.content=res.text||a.content;}
+  catch(e){a.content=e&&e.code==='not_granted'?'Asking Claude is not available here.':(e&&e.code==='rate_limited'?'Too many questions right now. Try again in a minute.':'Could not get an answer. Try again.');}
+  ASKING=false;drawChat();
+}
+const esc=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const fmt=t=>esc(t).replace(/(df|data|np|pd|plt|sns|X|y|airlines|banking|housing|model|lr_clf|tfidf_vect|scores|class_grades|a2|arr)(\[[^\]\n]*\]|\.[a-zA-Z_][\w.]*\([^()\n]*\))/g,m=>'<code>'+m+'</code>');
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const save=()=>{ls.set(KEY+':p',P);ls.set(KEY+':cfg',CFG);S?ls.set(KEY+':s',S):ls.del(KEY+':s')};
+const count=ids=>{let c=0,w=0;ids.forEach(id=>{const r=P[id];if(r&&r.r==='c')c++;else if(r&&r.r==='w')w++});return{c,w,u:ids.length-c-w,t:ids.length}};
+const bar=(x,cls='')=>`<div class="bar ${cls}" role="img" aria-label="${x.c} right, ${x.w} wrong, ${x.u} not tried"><i class="bc" style="width:${x.t?x.c/x.t*100:0}%"></i><i class="bw" style="width:${x.t?x.w/x.t*100:0}%"></i></div>`;
+const idsOf=l=>B.filter(q=>q.l===l&&!q.g).map(q=>q.id);
+const aiIds=()=>B.filter(q=>q.g).map(q=>q.id);
+const UNIT=PROJ?'Topics':'Labs';
+
+function pool(){
+  return B.filter(q=>!q.g&&CFG.labs.includes(q.l)&&(CFG.type==='mix'||q.t===CFG.type)&&(
+    CFG.pool==='all'||(CFG.pool==='wrong'&&P[q.id]?.r==='w')||(CFG.pool==='new'&&!P[q.id])||(CFG.pool==='weak'&&P[q.id]?.r!=='c')));
+}
+
+function status(){
+  const sel=LABS.filter(l=>CFG.labs.includes(l[0]));
+  if(!sel.length)return'';
+  return `<section class="zone" style="margin-top:12px"><p class="mut" style="margin:0">Tap a number to see your answer.</p>`+sel.map(([k,name])=>{const ids=idsOf(k),x=count(ids);return `<div class="lbl" style="margin:12px 0 6px"><span class="k" style="color:var(--co)">${k}</span> ${esc(name)} <div class="row" style="margin-top:6px;font-weight:400"><span class="c"><b>${x.c}</b> right</span><span class="w"><b>${x.w}</b> wrong</span><span class="mut"><b>${x.u}</b> not tried</span></div></div><div class="cells big" style="margin:0">`+ids.map((id,i)=>`<button class="sq ${P[id]?P[id].r:''}" data-rev="${id}" aria-label="${k} question ${i+1}">${i+1}</button>`).join('')+`</div>`}).join('')+`</section>`;
+}
+
+function review(){
+  VIEW='review';
+  const q=BY[RV],r=P[q.id],lids=q.g?aiIds():idsOf(q.l),li=lids.indexOf(q.id),lx=count(lids);
+  let h=`<div class="top"><button class="btn alt" data-a="home">← Tracker</button><span class="mut">${q.l} · ${esc(LN[q.l])} · <span class="c"><b>${lx.c}</b> right</span> · <span class="w"><b>${lx.w}</b> wrong</span> · <b>${lx.u}</b> not tried</span></div><div class="gap"></div><div class="cells big" style="margin:0 0 14px">${lids.map((id,j)=>`<button class="sq ${P[id]?P[id].r:''}" data-rev="${id}" style="${id===q.id?'outline:2px solid var(--co);outline-offset:2px':''}">${j+1}</button>`).join('')}</div><section class="card"><span class="tag">${r?(r.r==='c'?'You got it right':'You got it wrong'):'Not tried yet'}</span>${q.g?'<span class="tag">AI-generated</span>':''}<div class="q">${fmt(q.q)}</div>${q.c?`<pre>${esc(q.c)}</pre>`:''}`;
+  if(q.t==='m'){
+    q.o.forEach((t,i)=>{const mine=r&&r.ans===i;const cl=i===q.a?'ok':(mine?'no':'');h+=`<div class="opt ${cl}"><span class="L">${i===q.a?'✓':(mine?'✗':'')}</span><span>${fmt(t)}${mine?' <b>(your answer)</b>':''}</span></div>`});
+    h+=`<div class="exp ${r&&r.r==='c'?'c':'w'}">${fmt(q.e)}</div>`;
+  }else{
+    if(r&&r.ans)h+=`<b>Your answer</b><pre style="margin-top:8px">${esc(r.ans)}</pre>`;
+    h+=`<div class="ans"><b>Model answer</b><pre style="margin-top:8px">${esc(q.a)}</pre><b>Key points</b><ul>${q.k.map(k=>`<li>${esc(k)}</li>`).join('')}</ul></div>`;
+  }
+  h+=`<div id="askslot"></div></section><div class="gap"></div><div class="row"><button class="btn alt" data-rev="${lids[li-1]||''}" ${li?'':'disabled'}>← Previous</button><button class="btn" data-rev="${lids[li+1]||''}" ${li<lids.length-1?'':'disabled'}>Next →</button></div>`;
+  app.innerHTML=h;window.scrollTo(0,0);fillAsk(q,true);
+}
+
+function home(){RV=null;VIEW='home';
+  const all=count(B.filter(q=>!q.g).map(q=>q.id));
+  const p=pool(),n=CFG.n==='all'?p.length:Math.min(CFG.n,p.length);
+  let h=`<div class="row" style="justify-content:space-between;margin-bottom:12px"><span class="mut">Project: <b style="color:var(--ink)">${esc(PNAME)}</b></span><button class="chip" data-a="projects">Projects: switch or add new</button></div>`;
+  if(S&&!S.done){const done=Object.keys(S.res).length;h+=`<div class="hint row" style="justify-content:space-between;margin:0 0 14px"><span>You have a quiz in progress: question ${S.i+1} of ${S.ids.length}, ${done} answered.</span><span class="row"><button class="btn" data-a="resume">Resume</button><button class="btn alt" data-a="drop">Discard</button></span></div>`;}
+  h+=`<section class="zone"><div class="top"><h2 style="font-size:20px">Progress</h2><span><b class="c">${all.c} right</b> · <b class="w">${all.w} wrong</b> · ${all.u} new</span></div>
+  <div class="gap"></div>${bar(all)}</section>`;
+  h+=`<p class="lbl">${UNIT}</p><div class="labs">`+LABS.map(([k,name])=>{const x=count(idsOf(k));return`<button class="lab ${CFG.labs.includes(k)?'on':''}" title="${esc(name)}" data-lab="${k}" aria-pressed="${CFG.labs.includes(k)}"><span class="t"><span class="k">${k}</span><span class="mut">${x.t}</span></span>${bar(x)}</button>`}).join('')+`</div>
+  <div class="row" style="margin-top:8px"><button class="chip" data-a="allLabs">Select all</button><button class="chip" data-a="noLabs">Clear</button></div>${status()}`;
+  const ch=(g,v,t)=>`<button class="chip ${CFG[g]===v?'on':''}" data-g="${g}" data-v="${v}">${t}</button>`;
+  h+=`<p class="lbl">Which questions</p><div class="chips">${ch('pool','all','All')}${ch('pool','wrong','Only my wrong ones')}${ch('pool','new','Only not tried')}${ch('pool','weak','Wrong + not tried')}</div>
+  <p class="lbl">Type</p><div class="chips">${ch('type','mix','Mixed')}${ch('type','m','Multiple choice')}${ch('type','s','Write the code / answer')}</div>
+  <p class="lbl">How many</p><div class="chips">${[10,20,30].map(v=>ch('n',v,v)).join('')}${ch('n','all','All')}</div>
+  <div class="gap"></div><div class="row"><button class="btn" style="flex:2 1 220px" data-a="start" ${n?'':'disabled'}>${n?`Continue: ${n} question${n>1?'s':''}`:'No questions match. Try other '+UNIT.toLowerCase()+' or "All"'}</button><button class="btn alt" style="flex:1 1 160px" data-a="fresh" ${CFG.labs.length?'':'disabled'}>Start fresh</button></div><p class="mut" style="margin:8px 0 0"><b>Continue</b> keeps your right/wrong. <b>Start fresh</b> clears it for the selected ${UNIT.toLowerCase()} and starts again.${ls.get(KEY+':undo',null)?' <button class="chip" data-a="undo" style="min-height:32px;padding:4px 10px">Undo last fresh start</button>':''}</p>`;
+  h+=genBox();
+  app.innerHTML=h;
+}
+
+function start(ids){
+  S={ids,i:0,res:{},ord:{},sel:null,done:false};
+  ids.forEach(id=>{const q=BY[id];if(q.t==='m')S.ord[id]=shuffle(q.o.map((_,i)=>i))});
+  save();quiz();
+}
+
+function quiz(){
+  VIEW='quiz';
+  if(S.i>=S.ids.length){S.done=true;save();return result()}
+  const q=BY[S.ids[S.i]],r=S.res[q.id];
+  const c=Object.values(S.res).filter(v=>v==='c').length,w=Object.values(S.res).filter(v=>v==='w').length;
+  let h=`<div class="top"><button class="btn alt" data-a="home">← Tracker</button><span><b class="c">${c} right</b> · <b class="w">${w} wrong</b> · ${S.ids.length-c-w} left</span></div>
+  <div class="cells">${S.ids.map((id,i)=>`<i class="${S.res[id]||''} ${i===S.i?'now':''}" data-qi="${i}" title="Question ${i+1}" style="cursor:pointer"></i>`).join('')}</div>
+  ${(()=>{const lids=q.g?aiIds():idsOf(q.l),lx=count(lids);return `<div class="zone" style="margin-top:12px;padding:12px 14px"><div class="row" style="justify-content:space-between"><span><b style="color:var(--co)">${q.g?'AI':q.l}</b> ${esc(q.g?'AI questions':LN[q.l])}</span><span class="mut"><span class="c"><b>${lx.c}</b> right</span> · <span class="w"><b>${lx.w}</b> wrong</span> · <b>${lx.u}</b> not tried</span></div><div class="cells" style="margin-top:8px">${lids.map((id,j)=>`<i class="${P[id]?P[id].r:''} ${id===q.id?'now':''}" title="${q.g?'AI':q.l} Q${j+1}"></i>`).join('')}</div></div>`})()}
+  <div class="gap"></div><section class="card"><span class="tag">Question ${S.i+1} of ${S.ids.length}</span><span class="tag">${q.l} Q${(q.g?aiIds():idsOf(q.l)).indexOf(q.id)+1} · ${esc(LN[q.l])}</span><span class="tag">${q.t==='m'?'Multiple choice':'Write it'}</span>${q.g?'<span class="tag">AI-generated</span>':''}
+  <div class="q">${fmt(q.q)}</div>${q.c?`<pre>${esc(q.c)}</pre>`:''}`;
+  if(q.t==='m'){
+    const ord=S.ord[q.id];
+    ord.forEach((oi,p)=>{let cl='';if(r){if(oi===q.a)cl='ok';else if(p===S.sel)cl='no'}else if(p===S.sel)cl='sel';
+      h+=`<div class="opt ${cl}" data-o="${p}" role="button" tabindex="${r?-1:0}" aria-disabled="${r?'true':'false'}" style="cursor:${r?'text':'pointer'}"><span class="L">${'ABCD'[p]}</span><span>${fmt(q.o[oi])}</span></div>`});
+    if(!r){h+=`<div class="row" style="margin-top:6px"><button class="btn" data-a="check" ${S.sel===null?'disabled':''}>Check answer</button></div>`}
+    else h+=`<div class="exp ${r}"><b>${r==='c'?'Right. ':'Not quite. The answer is '+'ABCD'[ord.indexOf(q.a)]+'. '}</b>${fmt(q.e)}</div><div class="gap"></div><button class="btn full" data-a="next">${S.i+1<S.ids.length?'Next question →':'See results'}</button>`;
+  }else{
+    if(!S.shown)h+=`<textarea id="ta" placeholder="Type your code or answer here, then press Show answer">${esc(S.draft||'')}</textarea><div class="gap"></div><button class="btn full" data-a="show">Show answer</button>`;
+    else{h+=`<div class="ans"><b>Model answer</b><pre style="margin-top:8px">${esc(q.a)}</pre><b>Key points to have</b><ul>${q.k.map(k=>`<li>${esc(k)}</li>`).join('')}</ul></div>`;
+      if(!r)h+=`<p>Did your answer cover the key points?</p><div class="row"><button class="btn bad" data-a="gw">No, mark wrong</button><button class="btn" data-a="gc">Yes, mark right</button></div>`;
+      else h+=`<div class="exp ${r}"><b>Marked ${r==='c'?'right':'wrong'}.</b></div><div class="gap"></div><button class="btn full" data-a="next">${S.i+1<S.ids.length?'Next question →':'See results'}</button>`}
+  }
+  h+=`<div id="askslot"></div></section><div class="gap"></div><div class="row" style="justify-content:space-between"><button class="btn alt" data-a="qprev" ${S.i>0?'':'disabled'}>← Previous</button><button class="btn alt" data-a="qnext" ${S.i<S.ids.length-1?'':'disabled'}>Next →</button></div>`;app.innerHTML=h;fillAsk(q,!!r||!!S.shown);
+}
+
+function record(ok){
+  const q=BY[S.ids[S.i]];S.res[q.id]=ok?'c':'w';
+  const o=P[q.id]||{n:0,ok:0};o.n++;if(ok)o.ok++;o.r=ok?'c':'w';o.ans=q.t==='m'?S.ord[q.id][S.sel]:(S.draft||'');P[q.id]=o;save();quiz();
+}
+
+function result(){
+  VIEW='result';
+  const ids=S.ids,c=ids.filter(id=>S.res[id]==='c').length,w=ids.filter(id=>S.res[id]==='w').length,pc=Math.round(c/ids.length*100);
+  const labs=[...new Set(ids.map(id=>BY[id].l))];
+  let h=`<section class="zone"><span class="mut">This run</span><div class="row" style="gap:18px;align-items:flex-end"><div class="big">${c} / ${ids.length}</div><div style="font-size:20px;font-weight:600">${pc}%</div></div>
+  <p>${pc>=80?'Strong. Try the ones you missed, then a new set.':pc>=60?'Good. Redo the red ones until they turn green.':'Go through the missed ones below, then retry them.'}</p>
+  <div class="cells">${ids.map(id=>`<i class="${S.res[id]||''}"></i>`).join('')}</div></section><div class="gap"></div>
+  <div class="row">${w?`<button class="btn" data-a="retryWrong">Retry the ${w} I got wrong</button>`:''}<button class="btn alt" data-a="retryAll">Retry this whole set</button><button class="btn alt" data-a="newSet">New set (same settings)</button><button class="btn alt" data-a="home">Back to tracker</button></div>
+  <div class="gap"></div><section class="card"><h3>By ${UNIT.toLowerCase().replace(/s$/,'')}</h3><table><thead><tr><th>${UNIT.replace(/s$/,'')}</th><th class="n">Right</th><th class="n">Wrong</th></tr></thead><tbody>${labs.map(l=>{const x=ids.filter(id=>BY[id].l===l);const cc=x.filter(id=>S.res[id]==='c').length,ww=x.filter(id=>S.res[id]==='w').length;return`<tr><td>${l} ${esc(LN[l])}</td><td class="n c">${cc}</td><td class="n w">${ww}</td></tr>`}).join('')}</tbody></table></section>`;
+  const miss=ids.filter(id=>S.res[id]==='w');
+  if(miss.length)h+=`<div class="gap"></div><section class="card"><h3>What you missed</h3>${miss.map(id=>{const q=BY[id];return`<div class="miss"><b>${fmt(q.q)}</b>${q.c?`<pre style="margin-top:8px">${esc(q.c)}</pre>`:''}<div>${q.t==='m'?'<b>Answer:</b> '+fmt(q.o[q.a])+'<br><span class="mut">'+fmt(q.e).replace(/\n/g,' ')+'</span>':'<pre>'+esc(q.a)+'</pre>'}</div></div>`}).join('')}</section>`;
+  app.innerHTML=h;window.scrollTo(0,0);
+}
+
+/* ---------- AI question writing (shared) ---------- */
+function parseQs(out){
+  if(out&&!Array.isArray(out)&&Array.isArray(out.questions))out=out.questions;
+  return (Array.isArray(out)?out:[]).filter(x=>x&&typeof x.q==='string'&&Array.isArray(x.o)&&x.o.length===4&&x.o.every(o=>typeof o==='string')&&Number.isInteger(x.a)&&x.a>=0&&x.a<4)
+    .map(x=>{const q={q:x.q,o:x.o,a:x.a,e:typeof x.e==='string'?x.e:''};if(typeof x.c==='string'&&x.c.trim())q.c=x.c;if(typeof x.l==='string')q.l=x.l;return q});
+}
+async function askJson(prompt){
+  if(typeof SAMPLE.json==='function')return await SAMPLE.json(prompt,{modelTier:'default',cache:false});
+  const t=(await SAMPLE(prompt,{modelTier:'default',cache:false})).text;return JSON.parse(t.slice(t.indexOf('['),t.lastIndexOf(']')+1));
+}
+const errMsg=e=>e&&e.code==='rate_limited'?'Too many requests. Try again in a minute.':(e&&e.code==='not_granted'?'Claude is not available here (open the quiz on claude.ai).':'Something went wrong. Try again.');
+
+function genBox(){
+  if(!SAMPLE)return '';
+  const gn=CFG.gn||5,aids=aiIds(),ax=count(aids),gc=aids.length,ch=v=>`<button class="chip ${gn===v?'on':''}" data-gn="${v}">${v}</button>`;
+  return `<div class="gap"></div><section class="zone"><h3 style="margin-bottom:6px">Generate a new quiz</h3><p class="mut" style="margin:0 0 10px">Claude writes fresh questions for the ${UNIT.toLowerCase()} you picked, based only on this project's material.</p><div class="chips">${[5,10,15].map(ch).join('')}</div><div class="gap"></div><button class="btn full" data-a="gen" ${GENNING||!CFG.labs.length?'disabled':''}>${GENNING?'Generating… (about 30 seconds)':(CFG.labs.length?'Generate '+gn+' new questions':'Pick at least one first')}</button>${GENMSG?`<p class="mut">${esc(GENMSG)}</p>`:''}${gc?`<div class="gap"></div><div class="top"><b>AI questions progress</b><span><b class="c">${ax.c} right</b> · <b class="w">${ax.w} wrong</b> · ${ax.u} not tried</span></div><div class="gap"></div>${bar(ax)}<div class="cells big" style="margin-top:10px">${aids.map((id,i)=>`<button class="sq ${P[id]?P[id].r:''}" data-rev="${id}" aria-label="AI question ${i+1}">${i+1}</button>`).join('')}</div><div class="row" style="margin-top:10px"><button class="chip" data-a="genPlay">Practise all AI questions</button>${ax.w?`<button class="chip" data-a="genWrong">Retry wrong AI ones</button>`:''}${GENDEL?`<button class="chip" data-a="genDelYes">Yes, remove them</button><button class="chip" data-a="genDelNo">Cancel</button>`:`<button class="chip" data-a="genDel">Remove AI questions</button>`}</div>`:''}</section>`;
+}
+
+async function gen(){
+  if(GENNING||!SAMPLE||!CFG.labs.length)return;
+  GENNING=true;GENMSG='';home();
+  const n=CFG.gn||5,labs=CFG.labs.slice();
+  const src=PROJ&&PROJ.files?labs.map(l=>'['+l+'] '+LN[l]+'\n'+(PROJ.files[l]||'').slice(0,Math.floor(40000/labs.length))).join('\n\n')
+    :shuffle(B.filter(q=>labs.includes(q.l)&&!q.g)).slice(0,120).map(q=>'['+q.l+'] Q: '+q.q+(q.c?' | Code: '+q.c:'')+' | Answer: '+(q.t==='m'?q.o[q.a]:q.a)+' | Why: '+(q.e||(q.k||[]).join('; '))).join('\n');
+  const prompt='Write '+n+' NEW multiple-choice questions for a '+COURSE+'. Use ONLY facts, code, functions and numbers that appear in the SOURCE MATERIAL below. Do not copy a source question word for word: test the same ideas in a new way (change the numbers, ask the reverse, ask what a line of code outputs, ask which code does a task). Each question has exactly 4 options and exactly one correct answer. Use simple English. Spread the questions across these codes: '+labs.join(', ')+'.\nReturn ONLY a JSON array with no other text. Each item: {"l": code from the list, "q": question, "c": short code snippet or "", "o": [4 option strings], "a": index 0-3 of the correct option, "e": 1-2 sentence explanation}.\n\nSOURCE MATERIAL:\n'+src;
+  let out=null;
+  try{out=await askJson(prompt)}catch(e){GENMSG=errMsg(e)}
+  const stamp=Date.now().toString(36);
+  const good=parseQs(out).map((x,i)=>{const l=labs.includes(x.l)?x.l:(labs.length===1?labs[0]:null);return l?Object.assign(x,{id:'G'+stamp+i,l,t:'m',g:true}):null}).filter(Boolean);
+  GENNING=false;
+  if(!good.length){if(!GENMSG)GENMSG='No usable questions came back. Try again.';return home()}
+  good.forEach(q=>{B.push(q);BY[q.id]=q});ls.set(KEY+':gen',B.filter(q=>q.g));
+  GENMSG='Added '+good.length+' new questions.';start(good.map(q=>q.id));
+}
+
+/* ---------- Projects page: switch, create from uploaded files, add files, delete ---------- */
+function projects(){
+  VIEW='proj';RV=null;
+  const tgt=NPT?PROJS.find(p=>p.id===NPT):null;
+  const card=(id,name,info,custom)=>`<div class="card"><div class="top"><div><b>${esc(name)}</b><div class="mut">${info}</div></div><div class="row">${(PROJ?PROJ.id:'aml')===id?'<span class="tag">Open now</span>':`<button class="btn" data-open="${id}">Open</button>`}${custom?`<button class="chip" data-addto="${id}">Add files</button>${DELP===id?`<button class="chip" data-delyes="${id}">Yes, delete</button><button class="chip" data-a="delno">Cancel</button>`:`<button class="chip" data-del="${id}">Delete</button>`}`:''}</div></div></div>`;
+  let h=`<div class="top"><button class="btn alt" data-a="home">← Back to quiz</button><h2 style="font-size:22px">Projects</h2></div><div class="gap"></div><div class="plist">`;
+  h+=card('aml','AML Test 2','Built in · labs P1 to P7, RL tutorial, lecture concepts',false);
+  PROJS.forEach(p=>{h+=card(p.id,p.name,p.labs.length+' topics · '+p.qs.length+' questions',true)});
+  h+=`</div><div class="gap"></div><section class="zone"><h3 style="margin-bottom:6px">${tgt?'Add files to "'+esc(tgt.name)+'"':'New project'}</h3>`;
+  if(!SAMPLE){h+=`<p class="mut">Making questions from files needs Claude. Open this quiz on claude.ai to use it. (The saved offline copy can't do this.)</p></section>`;app.innerHTML=h;return}
+  h+=`<p class="mut" style="margin:0 0 12px">Upload your notes, slides or lab files. Each file becomes one topic, and Claude writes quiz questions from it.<br>Works with PDF (with real text, not scanned images), HTML, Jupyter .ipynb, .txt, .md, .py and .csv.</p>`;
+  if(!tgt)h+=`<label class="lbl" for="npname" style="display:block;margin-top:0">Project name</label><input type="text" id="npname" placeholder="e.g. Data Structures Test 1" maxlength="60">`;
+  h+=`<label class="lbl" for="npfiles" style="display:block">Files</label><div class="drop"><input type="file" id="npfiles" multiple accept=".pdf,.html,.htm,.ipynb,.txt,.md,.py,.csv,.json"></div>
+  <label class="lbl" for="nppaste" style="display:block">Or paste notes (optional)</label><textarea id="nppaste" placeholder="Paste any notes here. They become one extra topic." style="min-height:90px;font-family:Inter,system-ui,sans-serif"></textarea>
+  <p class="lbl">Questions per file</p><div class="chips">${[5,10,15].map(v=>`<button class="chip ${NPN===v?'on':''}" data-npn="${v}">${v}</button>`).join('')}</div>
+  <div class="gap"></div><div class="row"><button class="btn" data-a="npgo" ${NPBUSY?'disabled':''}>${NPBUSY?'Working…':(tgt?'Add and make questions':'Create project')}</button>${tgt?'<button class="btn alt" data-a="npcancel">Cancel</button>':''}</div>
+  <p class="mut" id="npmsg" style="white-space:pre-line">${esc(NPMSG)}</p></section>`;
+  app.innerHTML=h;
+}
+const setMsg=t=>{NPMSG=t;const el=document.getElementById('npmsg');if(el)el.textContent=t};
+let PDFJS=null;
+async function readPdf(f){
+  if(!PDFJS){PDFJS=await import('https://cdn.jsdelivr.net/npm/pdfjs-dist@4.4.168/build/pdf.min.mjs');PDFJS.GlobalWorkerOptions.workerSrc='https://cdn.jsdelivr.net/npm/pdfjs-dist@4.4.168/build/pdf.worker.min.mjs'}
+  const doc=await PDFJS.getDocument({data:new Uint8Array(await f.arrayBuffer())}).promise;let out='';
+  for(let i=1;i<=doc.numPages;i++){const pg=await doc.getPage(i);const tc=await pg.getTextContent();out+='\n[page '+i+']\n'+tc.items.map(x=>x.str).join(' ')}
+  return out;
+}
+async function readFile(f){
+  const n=f.name.toLowerCase();
+  if(n.endsWith('.pdf'))return await readPdf(f);
+  const t=await f.text();
+  if(n.endsWith('.html')||n.endsWith('.htm')){const d=new DOMParser().parseFromString(t,'text/html');d.querySelectorAll('script,style,noscript').forEach(x=>x.remove());return (d.body?d.body.textContent:'').replace(/[ \t]+/g,' ').replace(/\n\s*\n+/g,'\n\n')}
+  if(n.endsWith('.ipynb')){try{const j=JSON.parse(t);return (j.cells||[]).map(c=>[].concat(c.source||[]).join('')+'\n'+(c.outputs||[]).map(o=>[].concat(o.text||(o.data&&o.data['text/plain'])||[]).join('')).join('\n')).join('\n\n')}catch(e){return t}}
+  return t;
+}
+function saveProjs(){try{localStorage.setItem(PKEY,JSON.stringify(PROJS));return true}catch(e){return false}}
+async function createProj(){
+  if(NPBUSY||!SAMPLE)return;
+  const tgt=NPT?PROJS.find(p=>p.id===NPT):null;
+  const name=tgt?tgt.name:((document.getElementById('npname')||{}).value||'').trim();
+  const files=[...(((document.getElementById('npfiles')||{}).files)||[])];
+  const paste=((document.getElementById('nppaste')||{}).value||'').trim();
+  if(!name){setMsg('Give the project a name first.');return}
+  if(!files.length&&!paste){setMsg('Choose at least one file, or paste some notes.');return}
+  NPBUSY=true;const btn=document.querySelector('[data-a=npgo]');if(btn){btn.disabled=true;btn.textContent='Working…'}
+  const warn=[],srcs=[];
+  for(const f of files){
+    setMsg('Reading '+f.name+'…');
+    try{const t=(await readFile(f)).trim();if(t.length<200)warn.push(f.name+': almost no text found (scanned slides?). Skipped.');else srcs.push({name:f.name.replace(/\.[^.]+$/,''),text:t})}
+    catch(e){warn.push(f.name+': could not read it'+(f.name.toLowerCase().endsWith('.pdf')?' (PDF reader failed to load). Try saving it as text and uploading that.':'.'))}
+  }
+  if(paste)srcs.push({name:'Pasted notes',text:paste});
+  const proj=tgt||{id:'p'+Date.now().toString(36),name,labs:[],qs:[],files:{}};
+  let added=0;
+  for(let i=0;i<srcs.length;i++){
+    const s=srcs[i],code='T'+(proj.labs.length+1);
+    setMsg('Writing questions for "'+s.name+'" ('+(i+1)+' of '+srcs.length+')… about 30 seconds each.');
+    const text=s.text.slice(0,45000);
+    const prompt='Write '+NPN+' multiple-choice quiz questions for a student revising "'+proj.name+'". Use ONLY facts, code, formulas and numbers found in the SOURCE below (file: '+s.name+'). Use simple English. Mix concept questions, "what does this code output" questions and small calculations where the source has them. Each question has exactly 4 options and exactly one correct answer.\nReturn ONLY a JSON array with no other text. Each item: {"q": question, "c": short code snippet or "", "o": [4 option strings], "a": index 0-3 of the correct option, "e": 1-2 sentence explanation saying where in the source it comes from}.\n\nSOURCE:\n'+text;
+    let qs=[];
+    try{qs=parseQs(await askJson(prompt))}catch(e){warn.push(s.name+': '+errMsg(e));if(e&&e.code==='not_granted')break;continue}
+    if(!qs.length){warn.push(s.name+': no usable questions came back.');continue}
+    proj.labs.push([code,s.name.slice(0,60)]);proj.files[code]=text.slice(0,30000);
+    const stamp=Date.now().toString(36);
+    qs.forEach((q,j)=>{delete q.l;proj.qs.push(Object.assign(q,{id:code+'-'+stamp+j,l:code,t:'m'}))});
+    added+=qs.length;
+    if(!tgt&&!PROJS.includes(proj))PROJS.push(proj);
+    if(!saveProjs()){proj.files[code]='';if(!saveProjs()){warn.push('Browser storage is full. Delete an old project and try again.');break}}
+  }
+  NPBUSY=false;
+  if(added){
+    try{localStorage.setItem(AKEY,JSON.stringify(proj.id))}catch(e){}
+    setMsg('Added '+added+' questions.'+(warn.length?'\n'+warn.join('\n'):'')+'\nOpening the project…');
+    setTimeout(()=>location.reload(),warn.length?2500:600);
+  }else{setMsg('No questions were made.'+(warn.length?'\n'+warn.join('\n'):''));const b2=document.querySelector('[data-a=npgo]');if(b2){b2.disabled=false;b2.textContent=tgt?'Add and make questions':'Create project'}}
+}
+function openProj(id){try{localStorage.setItem(AKEY,JSON.stringify(id))}catch(e){}location.reload()}
+function delProj(id){
+  const i=PROJS.findIndex(p=>p.id===id);if(i<0)return;PROJS.splice(i,1);saveProjs();
+  ['p','cfg','s','gen','undo'].forEach(k=>{try{localStorage.removeItem('amlq-p-'+id+':'+k)}catch(e){}});
+  DELP=null;if(PROJ&&PROJ.id===id)openProj('aml');else projects();
+}
+
+let MODAL=null;
+function closeModal(){if(MODAL){MODAL.remove();MODAL=null}}
+function showModal(title,body,okText,onOk,bad){
+  closeModal();MODAL=document.createElement('div');MODAL.className='modal';MODAL.setAttribute('role','dialog');MODAL.setAttribute('aria-modal','true');
+  MODAL.innerHTML=`<div class="card"><h3 style="margin-bottom:8px">${esc(title)}</h3><p style="margin:0 0 16px">${body}</p><div class="row" style="justify-content:flex-end"><button class="btn alt" data-m="no">Cancel</button><button class="btn ${bad?'bad':''}" data-m="ok">${esc(okText)}</button></div></div>`;
+  MODAL.addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(e.target===MODAL||(b&&b.dataset.m==='no'))return closeModal();if(b&&b.dataset.m==='ok'){closeModal();onOk()}});
+  document.body.appendChild(MODAL);MODAL.querySelector('[data-m=ok]').focus();
+}
+function doFresh(){ls.set(KEY+':undo',JSON.parse(JSON.stringify(P)));B.forEach(q=>{if(CFG.labs.includes(q.l)&&!q.g)delete P[q.id]});CFG.pool='all';S=null;save();const ids=build();if(ids.length)start(ids);else home()}
+function goQ(i){if(!S||i<0||i>=S.ids.length)return;S.i=i;S.sel=null;S.shown=!!S.res[S.ids[i]];S.draft='';save();quiz();window.scrollTo(0,0)}
+const ordr=ids=>shuffle(ids);
+function build(){const p=shuffle(pool());return CFG.n==='all'?p.map(q=>q.id):p.slice(0,CFG.n).map(q=>q.id)}
+
+app.addEventListener('click',e=>{
+  if(String(window.getSelection())&&!e.target.closest('[data-a]'))return;
+  const b=e.target.closest('button,[data-o],[data-qi]');if(!b)return;
+  if(b.dataset.qi!==undefined){goQ(+b.dataset.qi);return}
+  if(b.dataset.rev){RV=b.dataset.rev;return review()}
+  if(b.dataset.open){return openProj(b.dataset.open)}
+  if(b.dataset.addto){NPT=b.dataset.addto;NPMSG='';return projects()}
+  if(b.dataset.del){DELP=b.dataset.del;return projects()}
+  if(b.dataset.delyes){return delProj(b.dataset.delyes)}
+  if(b.dataset.npn){NPN=+b.dataset.npn;document.querySelectorAll('[data-npn]').forEach(x=>x.classList.toggle('on',x===b));return}
+  if(b.dataset.lab){const k=b.dataset.lab;CFG.labs=CFG.labs.includes(k)?CFG.labs.filter(x=>x!==k):[...CFG.labs,k];save();return home()}
+  if(b.dataset.g){CFG[b.dataset.g]=b.dataset.g==='n'&&b.dataset.v!=='all'?+b.dataset.v:b.dataset.v;save();return home()}
+  if(b.dataset.gn){CFG.gn=+b.dataset.gn;save();return home()}
+  if(b.dataset.o!==undefined){if(!S||S.res[S.ids[S.i]])return;S.sel=+b.dataset.o;save();return quiz()}
+  const a=b.dataset.a;
+  if(a==='allLabs'){CFG.labs=LABS.map(l=>l[0]);save();home()}
+  else if(a==='noLabs'){CFG.labs=[];save();home()}
+  else if(a==='start'){if(S&&!S.done)showModal('Start a new quiz?','You have a quiz in progress (question '+(S.i+1)+' of '+S.ids.length+'). Starting a new one replaces it. Your right/wrong record is kept.','Start new quiz',()=>start(build()));else start(build())}
+  else if(a==='resume'){quiz()}
+  else if(a==='drop'){S=null;save();home()}
+  else if(a==='home'){home();window.scrollTo(0,0)}
+  else if(a==='projects'){NPT=null;NPMSG='';DELP=null;projects();window.scrollTo(0,0)}
+  else if(a==='npgo'){createProj()}
+  else if(a==='npcancel'){NPT=null;NPMSG='';projects()}
+  else if(a==='delno'){DELP=null;projects()}
+  else if(a==='check'){if(S.sel===null)return;const q=BY[S.ids[S.i]];record(S.ord[q.id][S.sel]===q.a)}
+  else if(a==='next'){S.i++;S.sel=null;S.shown=false;S.draft='';save();quiz();window.scrollTo(0,0)}
+  else if(a==='show'){const t=document.getElementById('ta');S.draft=t?t.value:'';S.shown=true;save();quiz()}
+  else if(a==='ask'){ask()}
+  else if(a==='fresh'){if(!CFG.labs.length)return;const n=B.filter(q=>CFG.labs.includes(q.l)&&!q.g&&P[q.id]).length;showModal('Start fresh?','This clears your right/wrong record for <b>'+esc(CFG.labs.join(', '))+'</b> ('+n+' answered question'+(n===1?'':'s')+')'+(S&&!S.done?' and ends the quiz in progress':'')+', then starts a new shuffled quiz.<br><span class="mut">You can undo it once from the home screen.</span>','Yes, clear and start',doFresh,true)}
+  else if(a==='undo'){const u=ls.get(KEY+':undo',null);if(u){P=u;ls.del(KEY+':undo');save()}home()}
+  else if(a==='qprev'){goQ(S.i-1)}
+  else if(a==='qnext'){goQ(S.i+1)}
+  else if(a==='gen'){gen()}
+  else if(a==='genPlay'){start(ordr(aiIds()))}
+  else if(a==='genWrong'){const w=aiIds().filter(id=>P[id]&&P[id].r==='w');if(w.length)start(ordr(w))}
+  else if(a==='genDel'){GENDEL=true;home()}
+  else if(a==='genDelNo'){GENDEL=false;home()}
+  else if(a==='genDelYes'){for(let i=B.length-1;i>=0;i--)if(B[i].g){delete BY[B[i].id];delete P[B[i].id];B.splice(i,1)}ls.set(KEY+':gen',[]);if(S&&!S.ids.every(id=>BY[id]))S=null;GENDEL=false;GENMSG='';save();home()}
+  else if(a==='gc')record(true);else if(a==='gw')record(false);
+  else if(a==='retryWrong'){start(ordr(S.ids.filter(id=>S.res[id]==='w')))}
+  else if(a==='retryAll'){start(ordr(S.ids))}
+  else if(a==='newSet'){start(build())}
+});
+app.addEventListener('input',e=>{if(e.target.id==='ta'&&S){S.draft=e.target.value;save()}});
+document.addEventListener('keydown',e=>{
+  if(e.target.id==='askin'&&e.key==='Enter'&&!e.shiftKey){e.preventDefault();ask();return}
+  if(MODAL&&e.key==='Escape'){closeModal();return}
+  if(e.ctrlKey||e.metaKey||e.altKey||String(window.getSelection()))return;
+  if(VIEW!=='quiz'||!S||S.done||['TEXTAREA','INPUT'].includes(e.target.tagName)||!document.querySelector('.opt,.ans,#ta'))return;
+  const q=BY[S.ids[S.i]];if(!q||q.t!=='m')return;
+  const k=e.key.toLowerCase(),m={'1':0,'2':1,'3':2,'4':3,a:0,b:1,c:2,d:3};
+  if(!S.res[q.id]&&k in m&&m[k]<q.o.length){S.sel=m[k];save();quiz()}
+  else if(k==='enter'){e.preventDefault();const btn=document.querySelector('[data-a=check],[data-a=next]');if(btn&&!btn.disabled)btn.click()}
+});
+home();
+}
+</script>
+</body>
+</html>
