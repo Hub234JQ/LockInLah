@@ -2698,7 +2698,7 @@ const wikiImgCache=new Map();
 function wikiImage(title){
   if(!wikiImgCache.has(title))wikiImgCache.set(title,(async()=>{
     const url=new URL('https://en.wikipedia.org/w/api.php');
-    url.search=new URLSearchParams({action:'query',format:'json',formatversion:'2',origin:'*',titles:title,prop:'pageimages',pilicense:'free',pithumbsize:'640',redirects:'1'});
+    url.search=new URLSearchParams({action:'query',format:'json',formatversion:'2',origin:'*',titles:title,prop:'pageimages',pilicense:'any',pithumbsize:'640',redirects:'1'});
     const r=await fetch(url,{signal:AbortSignal.timeout(10000),credentials:'omit'});
     const page=(await r.json())?.query?.pages?.[0];
     const image=allowedWebUrl(page?.thumbnail?.source,WEB_IMAGE_HOSTS);
@@ -3336,19 +3336,20 @@ function mixQuestions(questions,mix){
 const webQuiz={topic:'',images:true,busy:false,message:'',project:null};
 function webQuizPage(){
   VIEW='webquiz';
-  app.innerHTML=`<div class="dashboard-head"><h2>Web quiz</h2><button class="chip" data-a="projects">Back to projects</button></div>
-    <section class="zone"><p>Make a quiz on a topic such as anime, animals or history using Wikipedia articles. Include freely available Wikimedia pictures when they help.</p>
+  app.innerHTML=`<div class="dashboard-head"><h2>Web quiz</h2><button class="chip" data-a="${PROJ?'home':'projects'}">${PROJ?'Back':'Back to projects'}</button></div>
+    ${PROJ?`<p class="mut" style="margin:-6px 0 12px">Questions are added to <b>${esc(PROJ.name)}</b> as a new topic.</p>`:''}
+    <section class="zone"><p>Make a quiz on a topic such as anime, animals or history using Wikipedia articles. Pictures come from the Wikipedia articles.</p>
     <label class="field">Topic<input id="web-topic" type="text" maxlength="80" value="${esc(webQuiz.topic)}" placeholder="Example: Studio Ghibli films"></label>
     <p class="lbl">Question counts</p>${mixFields('web')}
     <label class="row" style="margin:12px 0"><input id="web-images" type="checkbox" ${webQuiz.images?'checked':''}>Include images where available</label>
     <button class="btn" data-a="web-generate" ${webQuiz.busy||!SAMPLE?'disabled':''}>${webQuiz.busy?'Working…':'Generate web quiz'}</button>
     ${!SAMPLE?'<p class="mut">Choose an AI provider in Settings first.</p>':''}
     <p class="mut" role="status">${esc(webQuiz.message)}</p>
-    ${webQuiz.project?`<button class="btn alt" data-open="${esc(webQuiz.project)}">Open web quiz</button>`:''}</section>`;
+    ${webQuiz.project?`<button class="btn alt" data-open="${esc(webQuiz.project)}">${PROJ?'Open and practise':'Open web quiz'}</button>`:''}</section>`;
 }
 async function webSources(topic,images){
   const url=new URL('https://en.wikipedia.org/w/api.php');
-  url.search=new URLSearchParams({action:'query',format:'json',formatversion:'2',origin:'*',generator:'search',gsrsearch:topic,gsrnamespace:'0',gsrlimit:'8',prop:images?'extracts|pageimages|info':'extracts|info',exintro:'1',explaintext:'1',exlimit:'8',exchars:'1800',inprop:'url',...(images?{pilicense:'free',pithumbsize:'640'}:{})});
+  url.search=new URLSearchParams({action:'query',format:'json',formatversion:'2',origin:'*',generator:'search',gsrsearch:topic,gsrnamespace:'0',gsrlimit:'8',prop:images?'extracts|pageimages|info':'extracts|info',exintro:'1',explaintext:'1',exlimit:'8',exchars:'1800',inprop:'url',...(images?{pilicense:'any',pithumbsize:'640'}:{})});
   const response=await fetch(url,{signal:AbortSignal.timeout(15000),credentials:'omit'});
   if(!response.ok)throw new Error('Could not read Wikipedia. Check your connection and try again.');
   const {query}=await response.json();
@@ -3382,16 +3383,25 @@ async function generateWebQuiz(){
     const picked=mixQuestions(candidates,mix);
     if(!picked.length)throw new Error('The AI returned no usable questions. Try a different topic or model.');
     const firstImage=picked.find(q=>q.src.image&&q.showImage)||picked.find(q=>q.src.image);
-    const id='web-'+Date.now().toString(36);
+    /* inside a project the quiz is added to it as a new topic; otherwise it becomes its own project */
+    const target=PROJ?PROJS.find(p=>p.id===PROJ.id):null;
+    let code='WEB';if(target){let n=1;while(target.labs.some(l=>l[0]==='W'+n))n++;code='W'+n}
+    const id=target?code+'-'+Date.now().toString(36):'web-'+Date.now().toString(36);
     const qs=picked.map(({src,showImage,...q},i)=>{
       const picture=images&&src.image;
       if(picture)imagesUsed.add(src.image);
       const web=cleanWebReference({title:src.title,source:src.source,image:picture?src.image:'',credit:picture?src.credit:''});
-      return {...q,l:'WEB',id:`${id}-${i}`,...(web?{web}:{})};
+      return {...q,l:code,id:`${id}-${i}`,...(web?{web}:{})};
     });
-    PROJS.push({id,name:topic,labs:[['WEB',topic]],qs,files:{WEB:sourceText}});
-    if(!saveProjs()){PROJS.pop();throw new Error('Browser storage is full. Remove an old project and try again.')}
-    webQuiz.project=id;webQuiz.message=`Saved ${qs.length} of ${mixTotal(mix)} requested questions${imagesUsed.size?` · ${imagesUsed.size} with images`:''}${offline?' (written by the AI, not from Wikipedia)':''}.`;
+    if(target){
+      target.labs.push([code,topic.slice(0,60)]);target.files[code]=sourceText.slice(0,30000);target.qs.push(...qs);
+      if(!saveProjs()){target.labs.pop();delete target.files[code];target.qs.splice(-qs.length);throw new Error('Browser storage is full. Remove an old project and try again.')}
+      webQuiz.project=target.id;
+    }else{
+      PROJS.push({id,name:topic,labs:[['WEB',topic]],qs,files:{WEB:sourceText}});
+      if(!saveProjs()){PROJS.pop();throw new Error('Browser storage is full. Remove an old project and try again.')}
+      webQuiz.project=id;
+    }webQuiz.message=`${target?`Added to ${target.name}: `:'Saved '}${qs.length} of ${mixTotal(mix)} requested questions${imagesUsed.size?` · ${imagesUsed.size} with images`:''}${offline?' (written by the AI, not from Wikipedia)':''}.`;
   }catch(error){webQuiz.message=error.code?errMsg(error):/failed to fetch/i.test(error.message||'')?'Could not reach the AI. Check the AI choice in Settings and try again.':error.message||'Could not create the quiz.'}
   finally{webQuiz.busy=false;if(VIEW==='webquiz')webQuizPage()}
 }
