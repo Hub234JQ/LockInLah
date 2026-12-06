@@ -1988,7 +1988,7 @@ function setAI(){
 /* ask in your own Claude / ChatGPT app (uses your subscription, no key) */
 function subPrompt(){if(!ASKQ)return '';const {q,reveal}=ASKQ,t=(document.getElementById('askin')?.value||'').trim();
   const intro='I am a polytechnic student revising '+(PROJ?'"'+PROJ.name+'"':'Applied Machine Learning (Python, pandas, scikit-learn)')+'.\n'+ansFmt(reveal);
-  const context='\n\nQuiz question: '+q.q+(q.c?'\nCode:\n'+q.c:'')+(q.t==='m'?'\nOptions:\n- '+q.o.join('\n- '):'')+(reveal?'\nCorrect answer: '+(q.t==='m'?ansText(q):q.a)+(q.e?'\nExplanation from my notes: '+q.e:''):'');
+  const context='\n\n'+askQuestionContext(ASKQ);
   const question='\n\nMy question: '+(t||'Explain this question to me.').slice(0,2000);
   return intro+context.slice(0,Math.max(0,6000-intro.length-question.length))+question}
 function openSub(w){const u=(w==='claude'?'https://claude.ai/new?q=':'https://chatgpt.com/?q=')+encodeURIComponent(subPrompt());window.open(u,'_blank','noopener')}
@@ -2099,18 +2099,32 @@ if(window.visualViewport){visualViewport.addEventListener('resize',chatVV)}
 /* chat history is saved per question, so it is still there when you come back */
 const CHKEY=()=>KEY+':chat';
 function chatLoad(id){const all=ls.get(CHKEY(),{}),m=all[id];return Array.isArray(m)?m.filter(x=>x&&typeof x.content==='string'&&(x.role==='user'||x.role==='assistant')):[]}
-function chatSave(){if(!CHAT.id)return;const all=ls.get(CHKEY(),{});
-  const m=CHAT.m.filter(x=>!x.wait&&!/^Thinking/.test(x.content)).slice(-30).map(x=>{const o={role:x.role,content:x.content};if(x.foot)o.foot=x.foot;if(x.hint)o.hint=true;return o});
-  if(m.length){delete all[CHAT.id];all[CHAT.id]=m}else delete all[CHAT.id];
+function chatSave(chat=CHAT){if(!chat.id)return;const all=ls.get(CHKEY(),{});
+  const m=chat.m.filter(x=>!x.wait&&!/^Thinking/.test(x.content)).slice(-30).map(x=>{const o={role:x.role,content:x.content};if(x.foot)o.foot=x.foot;if(x.hint)o.hint=true;if(x.choiceOrder)o.choiceOrder=x.choiceOrder;return o});
+  if(m.length){delete all[chat.id];all[chat.id]=m}else delete all[chat.id];
   const ids=Object.keys(all);ids.slice(0,Math.max(0,ids.length-60)).forEach(k=>delete all[k]);ls.set(CHKEY(),all)}
 function fillAsk(q,reveal){
-  ASKQ={q,reveal};const slot=document.getElementById('askslot');if(!slot){chatUI();return}
+  const inCurrentQuiz=VIEW==='quiz'&&S?.ids[S.i]===q.id;
+  const order=q.t==='m'?(inCurrentQuiz&&S.ord?.[q.id]||q.o.map((_,i)=>i)):null;
+  ASKQ={q,reveal,order,where:chatWhere(q)};const slot=document.getElementById('askslot');if(!slot){chatUI();return}
   if(CHAT.id!==q.id){CHAT={id:q.id,m:chatLoad(q.id)};CHALL=false}
   chatUI();
   slot.innerHTML='';if(!CHATOPEN)return;
   const mo=document.getElementById('chmod');if(mo){const pv=SAMPLE&&SAMPLE.prov,P_=PROVS[pv],cur=pv?ls.get(P_.mkey,''):'';mo.hidden=!pv;mo.innerHTML=pv?`${esc(P_.name)} <select data-gm="${pv}" aria-label="AI model">${mOpts(P_,cur)}</select>`:''}
   document.getElementById('chatbody').innerHTML='<div id="askmsgs" style="display:contents"></div>';
   drawChat();
+}
+function askQuestionContext({q,reveal,order,where}){
+  const label=(index,position)=>'ABCD'[position]+'. '+q.o[index];
+  const lines=[`Current question (${where}): ${q.q}`];
+  if(order)lines.push('Options in the exact order shown. Use these labels when the student mentions a letter:\n'+order.map(label).join('\n'));
+  if(q.c)lines.push('Code or data shown:\n'+q.c);
+  if(reveal){
+    const correct=order?order.flatMap((index,position)=>(MULTI(q)?q.a.includes(index):q.a===index)?[label(index,position)]:[]).join('\n'):q.a;
+    lines.push('Correct answer:\n'+correct);
+    if(q.e||q.k?.length)lines.push('Explanation: '+(q.e||q.k.join('; ')));
+  }
+  return lines.join('\n\n');
 }
 const mdI=s=>s.replace(/`([^`]+)`/g,'<code>$1</code>').replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>');
 function mdT(p){const lines=esc(p).split('\n');let out='',ul=false;
@@ -2149,8 +2163,9 @@ function ansFmt(reveal){
   return [
     'Keep replies brief by default. Use plain words and answer only the part the student asked about.',
     'For a specific yes/no question, reply with only Yes or No, unless they also ask for a reason or that reply would reveal an unanswered quiz answer.',
-    'Expand only when asked for more detail, steps, or a walkthrough. For a code walkthrough, go line by line for a Python beginner. Say what each line does to the actual values (for example, 4 × 4 → 16). Explain unfamiliar operations that affect the result, and skip basic programming terms they do not need explained.',
-    'Use short bullets if the student seems confused or if several actions need to be followed. Avoid filler, forced sections and extra exercises.',
+    'When the student asks where a value came from or why an output is right, trace the relevant operation using the actual values shown (for example, 4 × 4 → 16). Keep a focused trace short.',
+    'Expand only when asked for detail, steps, or a walkthrough. In a code walkthrough, go line by line. Use short action bullets, show what gets kept, skipped or changed, and write the resulting value. For an array slice, identify the selected row and column indices, then pull the selected values from each row and show the final array in a code block if the answer is revealed. Skip basic programming terms that do not help explain the result.',
+    'Use short bullets if the student seems confused or several actions need to be followed. Avoid filler, forced sections and extra exercises.',
     own&&'The student added these preferences. Use them where they fit the request:\n'+own,
     !reveal&&'The student has not answered the quiz question. Give hints only and stop before the answer. If Yes or No would give the answer away, give a short hint instead.'
   ].filter(Boolean).join('\n');
@@ -2162,18 +2177,21 @@ function ansUI(){
 }
 async function ask(){
   const t=document.getElementById('askin');const text=((t&&t.value)||'').trim();if(!text||ASKING||!ASKQ||!SAMPLE)return;
-  const {q,reveal}=ASKQ;
-  const ctx='You are a patient tutor for a '+COURSE+'. Follow the course material and its examples. Stay within '+TOPICS+'.\nInterpret short messages, typos and Singlish using the question and chat. If the request is unclear, ask one short clarification. Reply in English unless the student clearly writes in another language.\n'+ansFmt(reveal)+'\n\nQuiz question: '+q.q+'\n'+(q.c?'Code:\n'+q.c+'\n':'')+(q.t==='m'?'Options (any order):\n- '+q.o.join('\n- ')+'\n':'')+(PROJ&&PROJ.files&&PROJ.files[q.l]?'Course material for this topic (follow it):\n'+PROJ.files[q.l].slice(0,15000)+'\n\n':'')+(reveal?'Correct answer: '+(q.t==='m'?ansText(q):q.a)+'\nExplanation: '+(q.e||(q.k||[]).join('; ')):'');
-  CHAT.m.push({role:'user',content:text,hint:!reveal});if(t){t.value='';t.style.height=''}
-  const history=CHAT.m.filter(m=>!m.err&&(reveal||m.hint));
+  const {q,reveal,order}=ASKQ,choiceOrder=order?.join(','),chat=CHAT;
+  const ctx='You are a patient tutor for a '+COURSE+'. Follow the course material and its examples. Stay within '+TOPICS+'.\nInterpret short messages, typos and Singlish using the question and chat. If the request is unclear, ask one short clarification. Reply in English unless the student clearly writes in another language.\n'+ansFmt(reveal)+'\n\n'+askQuestionContext(ASKQ)+(PROJ&&PROJ.files&&PROJ.files[q.l]?'\n\nCourse material for this topic:\n'+PROJ.files[q.l].slice(0,15000):'');
+  const userMessage={role:'user',content:text,hint:!reveal,choiceOrder};
+  chat.m.push(userMessage);if(t){t.value='';t.style.height=''}
+  const history=chat.m.filter(m=>!m.err&&(reveal||m.hint)&&(!choiceOrder||m.choiceOrder===choiceOrder));
+  while(history[0]?.role==='assistant')history.shift();
   const arr=history.map((m,i)=>({role:m.role,content:i===0?ctx+'\n\nStudent asks: '+m.content:m.content}));
-  const a={role:'assistant',content:'Thinking…',hint:!reveal};CHAT.m.push(a);CHSTICK=true;drawChat();ASKING=true;
+  const a={role:'assistant',content:'Thinking…',hint:!reveal,choiceOrder};chat.m.push(a);CHSTICK=true;drawChat();ASKING=true;
   const t0=Date.now();a.wait=waitStart('ask',estGet('ask',10),45,curModel);drawChat();
-  try{const res=await SAMPLE(arr,{cache:false,modelTier:'quick',onText:({text})=>{a.content=text;const all=document.querySelectorAll('#askmsgs .msg.assistant'),last=all[all.length-1];const b=document.getElementById('chatbody'),near=b&&chNear(b);if(last)last.innerHTML=md(text);if(near)b.scrollTop=b.scrollHeight}});a.content=res.text||a.content;}
+  try{const res=await SAMPLE(arr,{cache:false,modelTier:'quick',onText:({text})=>{a.content=text;if(CHAT!==chat)return;const all=document.querySelectorAll('#askmsgs .msg.assistant'),last=all[all.length-1];const b=document.getElementById('chatbody'),near=b&&chNear(b);if(last)last.innerHTML=md(text);if(near)b.scrollTop=b.scrollHeight}});a.content=res.text||a.content;}
   catch(e){a.err=1;a.content=errMsg(e)+(SAMPLE.prov&&e.code!=='bad_key'?' Tip: pick a different model at the top of the chat and ask again.':'');}
   waitEnd(a.wait,a.err?null:'ask');a.wait=null;ASKING=false;
   if(SAMPLE.prov&&!a.err)a.foot=(MNAME[GTRY]||mName(GTRY))+' · '+Math.round((Date.now()-t0)/1000)+'s'+(SAMPLE.gemini?' · '+((usage().m[GTRY]||{n:0}).n)+' used today on this model':'');
-  if(!a.err)chatSave();else{CHAT.m.splice(CHAT.m.indexOf(a)-1,2);chatSave();CHAT.m.push({role:'user',content:text},a)}
+  if(!a.err)chatSave(chat);else{chat.m.splice(chat.m.indexOf(a)-1,2);chatSave(chat);chat.m.push(userMessage,a)}
+  if(CHAT.id===chat.id)CHAT=chat;
   drawChat();
 }
 const MULTI=q=>Array.isArray(q.a);

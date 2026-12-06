@@ -11,6 +11,12 @@ Read this first. It explains what this project is, how the code is laid out, and
   - Concept sets: C1, C2.
 - Users can also make their own "projects": upload notes, and an AI writes questions from them.
 
+## Claude artifact handoff
+
+- Refresh the artifact from the complete [`index.html` on `main`](https://github.com/Hub234JQ/Revision-Quiz/blob/main/index.html). A GitHub Pages deployment does not replace an existing artifact. Use the repository file rather than the standalone review copy, which uses sample data and disables cloud services.
+- Preserve the Claude host integrations for AI and saved progress. The website uses Google sign-in. The shared Sprint leaderboard requires Google and Firestore, so the artifact should direct users to the live website for shared rankings.
+- Check a shuffled quiz question after grading it. Ask why the displayed correct letter is right, then ask for a line-by-line trace. Check the same question before grading to confirm the tutor gives hints.
+
 ## Files
 - `index.html`: the whole app (HTML, CSS and JS in one file, ~2900 lines). There is no build step and no framework.
 - `README.md`: the user-facing guide. Update it when features change.
@@ -25,7 +31,7 @@ Read this first. It explains what this project is, how the code is laid out, and
   - `c` is inside a JS template literal, so never put backticks or `${` in it.
 
 **Quiz flow**
-- `home()`, `quiz()`, `review()`, `settings()`, `projects()`: one function draws each screen.
+- `home()`, `quiz()`, `review()`, `settings()`, `projects()`, `profile()`, `leaderboard()`: screen entry points.
 - `app.addEventListener('click'…)` routes the `data-a="…"` actions (search `a==='start'`).
 - `pool()` filters questions by selected labs, type and right/wrong.
   - `build()` shuffles them (new questions first).
@@ -40,9 +46,10 @@ Read this first. It explains what this project is, how the code is laid out, and
 - `STYLE` and `CTXRULE`: prompt rules.
   - Explain in simple words for polytechnic students.
   - Every generated question must carry the full context (setup code, data, outputs) needed to answer it.
-- `ask()`: the "Ask AI" tutor chat.
-  - `ansFmt(reveal)` builds the answer style: step by step (default), normal or short, plus the user's own instructions.
-  - Before the student answers, the tutor must give hints only and never reveal the answer.
+- `ask()`: the "Ask AI" tutor chat. `fillAsk()` captures the question currently on screen. `askQuestionContext()` passes the displayed A–D labels using `S.ord[q.id]` during a quiz and the visible order during review. Do not use the raw `q.o` order in a shuffled run.
+  - `ansFmt(reveal)` keeps answers short by default. A specific yes/no question gets just Yes or No unless a reason was requested or that would reveal an unanswered quiz answer.
+  - For a code walkthrough, use action bullets and trace the actual values. For example, `a2[:3, ::2]` keeps rows 0–2 and columns 0 and 2. Show what each row becomes and then the final array if the answer has been checked. Skip basic terms that do not affect the result.
+  - **Aa** has one optional instructions field. Before the student answers, keep to hints. When the choices reshuffle, exclude older chat turns tied to another order from the tutor request.
 
 **Sign-in and new projects**
 - `FIREBASE` / `GATE`: Google sign-in and Firestore sync on the live site.
@@ -61,7 +68,9 @@ Read this first. It explains what this project is, how the code is laid out, and
 6. Never commit API keys or personal data. AI keys are entered by users and stay in their browser.
 
 ## Recent changes (newest first)
-- Ask AI: answer style picker (Aa button) and own instructions. New projects can be uploaded from a whole folder.
+- Ask AI uses the current question and its displayed option letters. Brief replies, optional custom instructions and worked traces replace the fixed answer style choices.
+- Code practice and Quiz Sprint are under **Type**. The profile uses the Google name and photo by default and lets users customize both. The Sprint leaderboard is under **Profile** and uses an opt-in nickname. Merge [`firestore/leaderboard.rules`](firestore/leaderboard.rules) into the existing Firebase rules before enabling shared rankings on the website.
+- Test 2 practice keeps a separate run of 20 MCQs and 6 short answers focused on code reading and concepts. New projects can be uploaded from a whole folder.
 - "📖 In lab order" button: quiz in practical order, for studying alongside the labs.
 - Groq removed. Choosing an AI chip only views it; the **Select** button switches to it. "Undo last fresh start" removed.
 - Project button removed from Settings. Cerebras moved to a "card needed to sign up" group.
