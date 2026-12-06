@@ -9,9 +9,13 @@ import asyncio
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
+import os
+from pathlib import Path
+import shutil
 import socket
+import subprocess
 import sys
-from threading import Thread
+from threading import Event, Thread
 
 
 PORT = 8767
@@ -206,10 +210,10 @@ async def main():
 
     with LocalServer(("127.0.0.1", PORT), handler_for(lambda: state["snapshot"], control)) as server:
         Thread(target=server.serve_forever, daemon=True).start()
-        print("Revision Quiz music helper is running.", flush=True)
-        print("Open Music in Revision Quiz on this laptop. Keep this window open (you can minimise it).", flush=True)
+        say("Revision Quiz music helper is running.")
+        say("Open Music in Revision Quiz on this laptop. Keep this window open (you can minimise it).")
         try:
-            while True:
+            while not QUIT.is_set():
                 try:
                     track, session = await read_track(manager)
                     state["session"] = session
@@ -221,23 +225,122 @@ async def main():
             server.shutdown()
 
 
-def stop(message):
-    print(message, flush=True)
-    if getattr(sys, "frozen", False):  # the .exe closes its window at once, so wait
-        input("Press Enter to close.")
-    sys.exit(1)
+# ---------- the .exe: runs hidden with a tray icon and can start with Windows ----------
+APP = "Revision Quiz music helper"
+FROZEN = getattr(sys, "frozen", False)
+QUIT = Event()
+RUN_KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"
+RUN_NAME = "RevisionQuizMusic"
+HOME = Path(os.environ.get("LOCALAPPDATA", str(Path.home()))) / "RevisionQuiz"
+INSTALLED = HOME / "RevisionQuiz-Music.exe"
+
+
+def say(message):
+    if sys.stdout:
+        print(message, flush=True)
+
+
+def box(message, buttons=0x40):
+    """Windows message box. 0x40 = info, 0x30 = warning, 0x24 = Yes/No question. Returns 6 for Yes."""
+    if not FROZEN:
+        say(message)
+        return 0
+    import ctypes
+    return ctypes.windll.user32.MessageBoxW(None, message, APP, buttons | 0x10000)
+
+
+def autostart(enable=None):
+    """Read, or turn on/off, starting with Windows (current user only, no admin)."""
+    import winreg
+    with winreg.OpenKey(winreg.HKEY_CURRENT_USER, RUN_KEY, 0, winreg.KEY_READ | winreg.KEY_SET_VALUE) as key:
+        if enable is True:
+            winreg.SetValueEx(key, RUN_NAME, 0, winreg.REG_SZ, f'"{INSTALLED}"')
+        elif enable is False:
+            try:
+                winreg.DeleteValue(key, RUN_NAME)
+            except FileNotFoundError:
+                pass
+        try:
+            winreg.QueryValueEx(key, RUN_NAME)
+            return True
+        except FileNotFoundError:
+            return False
+
+
+def port_busy():
+    with socket.socket() as probe:
+        probe.settimeout(0.5)
+        return probe.connect_ex(("127.0.0.1", PORT)) == 0
+
+
+def install():
+    """Copy the downloaded .exe to its own folder and run it from there. Returns True if this copy should exit."""
+    here = Path(sys.executable).resolve()
+    if here == INSTALLED.resolve():
+        return False
+    HOME.mkdir(parents=True, exist_ok=True)
+    first = not INSTALLED.exists()
+    try:
+        shutil.copy2(here, INSTALLED)
+    except OSError:
+        return False  # cannot copy (in use): just run from here
+    if first and box("Installed. Start the music helper automatically when Windows starts?\n\n"
+                     "You can change this later from the ♪ icon near the clock.", 0x24) == 6:
+        autostart(True)
+    elif autostart():
+        autostart(True)  # keep the startup entry pointing at the new copy
+    subprocess.Popen([str(INSTALLED)], close_fds=True, creationflags=0x00000008)  # DETACHED_PROCESS
+    return True
+
+
+def tray():
+    try:
+        import pystray
+        from PIL import Image, ImageDraw
+    except ImportError:
+        return None
+    img = Image.new("RGBA", (64, 64), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    d.ellipse((2, 2, 62, 62), fill=(152, 175, 255, 255))
+    d.ellipse((14, 38, 32, 52), fill=(16, 21, 37, 255))
+    d.rectangle((28, 14, 33, 46), fill=(16, 21, 37, 255))
+    d.polygon([(33, 14), (48, 20), (48, 27), (33, 22)], fill=(16, 21, 37, 255))
+
+    def toggle_start(icon, _item):
+        autostart(not autostart())
+
+    def quit_app(icon, _item):
+        QUIT.set()
+        icon.stop()
+
+    menu = pystray.Menu(
+        pystray.MenuItem(APP + " is running", None, enabled=False),
+        pystray.MenuItem("Start with Windows", toggle_start, checked=lambda _item: autostart()),
+        pystray.MenuItem("Quit", quit_app),
+    )
+    icon = pystray.Icon(RUN_NAME, img, APP, menu)
+    icon.run_detached()
+    return icon
 
 
 if __name__ == "__main__":
     if sys.platform != "win32":
-        stop("Run this helper on the Windows laptop playing your music.")
+        sys.exit("Run this helper on the Windows laptop playing your music.")
+    if port_busy():
+        box("The music helper is already running. Look for the ♪ icon near the clock.\n\n"
+            "To update it, right-click that icon, choose Quit, then open the new file again.")
+        sys.exit(0)
+    if FROZEN and install():
+        sys.exit(0)
+    icon = tray() if FROZEN else None
     try:
         asyncio.run(main())
     except ModuleNotFoundError:
-        stop("Install Windows media support: py -m pip install winrt-Windows.Foundation winrt-Windows.Media.Control")
+        box("Install Windows media support: py -m pip install winrt-Windows.Foundation winrt-Windows.Media.Control", 0x30)
     except OSError as error:
-        if getattr(error, "winerror", None) == 10048 or error.errno in (98, 10048):
-            stop("The music helper is already running. You can close this window.")
-        stop(str(error))
+        box(str(error), 0x30)
     except KeyboardInterrupt:
         pass
+    finally:
+        if icon:
+            icon.stop()
