@@ -548,9 +548,12 @@ function makeGemini(key){
     const pick=ls.get(GPKEY,'')||GMODEL;const list=pick?[pick,...GMODELS.filter(x=>x!==pick)]:GMODELS;let last=null,busy=false;
     for(const m of list){
       let r;GTRY=m;
-      const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),json?180000:45000);
+      /* chat: if a model is slow or the connection drops, move on to the next (faster) model instead of failing */
+      const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),json?180000:(m===list[0]?30000:25000));
       try{r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+m+':generateContent',{method:'POST',signal:ac.signal,headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify({contents,generationConfig:json?{responseMimeType:'application/json'}:{}})})}
-      catch(e){clearTimeout(tm);const er=new Error('network');er.code=e&&e.name==='AbortError'?'timeout':'network';throw er}
+      catch(e){clearTimeout(tm);const code=e&&e.name==='AbortError'?'timeout':'network';
+        if(!json&&m!==list[list.length-1]){last={status:code};if(code==='timeout')busy=true;continue}
+        const er=new Error('network');er.code=code;throw er}
       clearTimeout(tm);
       if(r.status===404){last=r;continue}
       if(r.status===429)useCount(m,true);
