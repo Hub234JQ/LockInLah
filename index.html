@@ -2672,7 +2672,7 @@ const MULTI=q=>Array.isArray(q.a);
 const ansText=q=>MULTI(q)?q.a.map(i=>q.o[i]).join('; '):q.o[q.a];
 const esc=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 const fmt=t=>esc(t).replace(/(df|data|np|pd|plt|sns|X|y|airlines|banking|housing|model|lr_clf|tfidf_vect|scores|class_grades|a2|arr)(\[[^\]\n]*\]|\.[a-zA-Z_][\w.]*\([^()\n]*\))/g,m=>'<code>'+m+'</code>');
-const WEB_IMAGE_HOSTS=new Set(['upload.wikimedia.org']);
+const WEB_IMAGE_HOSTS=new Set(['upload.wikimedia.org','thumb.wikimedia.org']);
 const WEB_SOURCE_HOSTS=new Set(['en.wikipedia.org','commons.wikimedia.org']);
 function allowedWebUrl(value,hosts){
   try{
@@ -2689,8 +2689,34 @@ function cleanWebReference(value){
 }
 function questionImage(q){
   const web=cleanWebReference(q.web);
-  return web?.image?`<figure class="quiz-image"><img src="${esc(web.image)}" alt="Reference image for this question" loading="lazy" referrerpolicy="no-referrer"><figcaption><a href="${esc(web.credit)}" target="_blank" rel="noopener noreferrer">Image source and credit</a></figcaption></figure>`:'';
+  if(web?.image)return `<figure class="quiz-image"><img src="${esc(web.image)}" alt="Reference image for this question" loading="lazy" referrerpolicy="no-referrer"><figcaption><a href="${esc(web.credit)}" target="_blank" rel="noopener noreferrer">Image source and credit</a></figcaption></figure>`;
+  /* older web questions saved without a picture: look up the article's free picture when shown */
+  const m=web&&/^https:\/\/en\.wikipedia\.org\/wiki\/(.+)$/.exec(web.source);
+  return m?`<figure class="quiz-image" data-wiki-img="${esc(decodeURIComponent(m[1]).replace(/_/g,' '))}" hidden></figure>`:'';
 }
+const wikiImgCache=new Map();
+function wikiImage(title){
+  if(!wikiImgCache.has(title))wikiImgCache.set(title,(async()=>{
+    const url=new URL('https://en.wikipedia.org/w/api.php');
+    url.search=new URLSearchParams({action:'query',format:'json',formatversion:'2',origin:'*',titles:title,prop:'pageimages',pilicense:'free',pithumbsize:'640',redirects:'1'});
+    const r=await fetch(url,{signal:AbortSignal.timeout(10000),credentials:'omit'});
+    const page=(await r.json())?.query?.pages?.[0];
+    const image=allowedWebUrl(page?.thumbnail?.source,WEB_IMAGE_HOSTS);
+    return image&&page.pageimage?{image,credit:'https://en.wikipedia.org/wiki/File:'+encodeURIComponent(page.pageimage)}:null;
+  })().catch(()=>null));
+  return wikiImgCache.get(title);
+}
+function fillWikiImages(){
+  document.querySelectorAll('figure[data-wiki-img]').forEach(fig=>{
+    const title=fig.dataset.wikiImg;fig.removeAttribute('data-wiki-img');
+    wikiImage(title).then(img=>{
+      if(!img||!fig.isConnected)return;
+      fig.innerHTML=`<img src="${esc(img.image)}" alt="Reference image for this question" loading="lazy" referrerpolicy="no-referrer"><figcaption><a href="${esc(img.credit)}" target="_blank" rel="noopener noreferrer">Image source and credit</a></figcaption>`;
+      fig.hidden=false;
+    });
+  });
+}
+new MutationObserver(()=>{if(document.querySelector('figure[data-wiki-img]'))fillWikiImages()}).observe(document.documentElement,{childList:true,subtree:true});
 function questionSource(q){
   const web=cleanWebReference(q.web);
   return web?`<p class="mut">Source: <a href="${esc(web.source)}" target="_blank" rel="noopener noreferrer">${esc(web.title)}</a></p>`:'';
@@ -3322,7 +3348,7 @@ function webQuizPage(){
 }
 async function webSources(topic,images){
   const url=new URL('https://en.wikipedia.org/w/api.php');
-  url.search=new URLSearchParams({action:'query',format:'json',formatversion:'2',origin:'*',generator:'search',gsrsearch:topic,gsrnamespace:'0',gsrlimit:'5',prop:images?'extracts|pageimages|info':'extracts|info',exintro:'1',explaintext:'1',exlimit:'5',exchars:'1800',inprop:'url',...(images?{pilicense:'free',pithumbsize:'640'}:{})});
+  url.search=new URLSearchParams({action:'query',format:'json',formatversion:'2',origin:'*',generator:'search',gsrsearch:topic,gsrnamespace:'0',gsrlimit:'8',prop:images?'extracts|pageimages|info':'extracts|info',exintro:'1',explaintext:'1',exlimit:'8',exchars:'1800',inprop:'url',...(images?{pilicense:'free',pithumbsize:'640'}:{})});
   const response=await fetch(url,{signal:AbortSignal.timeout(15000),credentials:'omit'});
   if(!response.ok)throw new Error('Could not read Wikipedia. Check your connection and try again.');
   const {query}=await response.json();
@@ -3358,7 +3384,7 @@ async function generateWebQuiz(){
     const firstImage=picked.find(q=>q.src.image&&q.showImage)||picked.find(q=>q.src.image);
     const id='web-'+Date.now().toString(36);
     const qs=picked.map(({src,showImage,...q},i)=>{
-      const picture=images&&src.image&&(showImage||picked[i]===firstImage)&&!imagesUsed.has(src.image);
+      const picture=images&&src.image;
       if(picture)imagesUsed.add(src.image);
       const web=cleanWebReference({title:src.title,source:src.source,image:picture?src.image:'',credit:picture?src.credit:''});
       return {...q,l:'WEB',id:`${id}-${i}`,...(web?{web}:{})};
