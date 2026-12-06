@@ -47,13 +47,20 @@ button:focus-visible,textarea:focus-visible,input:focus-visible{outline:3px soli
 .cells.big{gap:6px}
 .opt,.opt *,.q,pre,.exp,.ans,.msg{user-select:text;-webkit-user-select:text}
 .askbox{margin-top:18px;border-top:1px solid var(--line);padding-top:14px}
-.chatfab{position:fixed;right:18px;bottom:18px;z-index:40;border-radius:999px;padding:12px 18px;box-shadow:0 6px 20px rgba(0,0,0,.35)}
-.chatpanel{position:fixed;right:18px;bottom:18px;z-index:41;width:min(520px,calc(100vw - 24px));max-height:min(78vh,680px);display:flex;flex-direction:column;background:var(--bg);border:1px solid var(--line);border-radius:14px;box-shadow:0 10px 40px rgba(0,0,0,.45)}
+.chatfab{position:fixed;right:18px;bottom:18px;z-index:40;border-radius:999px;padding:12px 18px;box-shadow:0 6px 20px rgba(0,0,0,.35);animation:fade .2s}
+.chatpanel{position:fixed;right:18px;bottom:18px;z-index:41;width:min(520px,calc(100vw - 24px));max-height:min(78vh,680px);display:flex;flex-direction:column;background:var(--bg);border:1px solid var(--line);border-radius:14px;box-shadow:0 10px 40px rgba(0,0,0,.45);animation:chin .22s cubic-bezier(.2,.8,.2,1)}
 .chatpanel .chd{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line)}
-.chatpanel[hidden],.chatfab[hidden]{display:none!important}
+.chatpanel[hidden],.chatfab[hidden],.chatback[hidden]{display:none!important}.chatback{display:none}
+@keyframes chin{from{transform:translateY(16px);opacity:0}}@keyframes chup{from{transform:translateY(100%)}}@keyframes fade{from{opacity:0}}
 .chatpanel #askin{min-height:110px;resize:vertical}#askin{min-height:64px}
-.chatpanel .chb{overflow:auto;padding:0 14px 14px}.chatpanel .askbox>.row>b{display:none}.chatpanel .askbox{margin-top:10px;border-top:0;padding-top:0}
-@media (max-width:600px){.chatpanel{left:0;right:0;bottom:0;width:auto;border-radius:14px 14px 0 0;max-height:82vh}.chatfab{right:12px;bottom:12px}}
+.chatpanel .chb{overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:0 14px 14px}.chatpanel .askbox>.row>b{display:none}.chatpanel .askbox{margin-top:10px;border-top:0;padding-top:0}
+@media (max-width:600px){.chatpanel{left:0;right:0;bottom:0;width:auto;border-radius:18px 18px 0 0;max-height:calc(var(--vvh,100dvh) - 48px);padding-bottom:env(safe-area-inset-bottom);animation:chup .28s cubic-bezier(.2,.8,.2,1)}
+.chatpanel .chd{position:relative;padding:20px 14px 10px;touch-action:none}.chatpanel .chd::before{content:'';position:absolute;top:7px;left:50%;width:40px;height:4px;margin-left:-20px;border-radius:4px;background:var(--line)}
+.chatback{display:block;position:fixed;inset:0;z-index:40;background:rgba(5,8,20,.45);animation:fade .2s}body.chatopen{overflow:hidden}
+.chatfab{right:14px;bottom:calc(14px + env(safe-area-inset-bottom));padding:14px 20px}.wrap{padding-bottom:100px}
+textarea,input[type=text],input[type=password],#askin{font-size:16px}.chatpanel select{max-width:100%}
+.strip{padding:10px 16px;gap:2px 10px}.strip h1{font-size:18px}.strip .sub{font-size:13px}.btn{padding:12px 14px}}
+@media (prefers-reduced-motion:reduce){.chatpanel,.chatback,.chatfab{animation:none}}
 details.old{margin:8px 0;border:1px solid var(--line);border-radius:10px}details.old>summary{cursor:pointer;padding:10px 14px;color:var(--mut);list-style:none}details.old>summary::before{content:'▸ ';}details.old[open]>summary::before{content:'▾ '}details.old[open]>summary{border-bottom:1px solid var(--line)}details.old .msg{margin:8px 10px}
 .olds{margin:12px 0 0;font-size:13px;color:var(--mut)}
 .msg{padding:12px 14px;border-radius:10px;margin:8px 0}
@@ -495,18 +502,22 @@ R² never decreases when you add features, even useless ones. Adjusted R² = 1 �
 const lsr=(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}};
 const PKEY='amlq-projects',AKEY='amlq-active';
 const PROJS=lsr(PKEY,[]);
-const PROJ=PROJS.find(p=>p.id===lsr(AKEY,'aml'))||null;
+const AMLK='amlq-aml';
+/* the built-in AML Test 2 quiz shows only for accounts that already used it (on the website); new users start empty */
+const AMLON=lsr(AMLK,false)||(!/github\.io$/.test(location.hostname)&&!/noaml/.test(location.search));
+const PROJ=PROJS.find(p=>p.id===lsr(AKEY,'aml'))||(AMLON?null:PROJS[0]||null);
+const EMPTY=!PROJ&&!AMLON;
 const AML_LABS=LABS.slice(),AML_B=B.slice();
-if(PROJ){LABS.splice(0,LABS.length,...PROJ.labs);B.splice(0,B.length,...PROJ.qs)}
+if(PROJ){LABS.splice(0,LABS.length,...PROJ.labs);B.splice(0,B.length,...PROJ.qs)}else if(EMPTY){LABS.length=0;B.length=0}
 const LN=Object.fromEntries(LABS);
-const PNAME=PROJ?PROJ.name:'AML Test 2';
+const PNAME=PROJ?PROJ.name:EMPTY?'Revision':'AML Test 2';
 const COURSE=PROJ?'polytechnic student revising "'+PROJ.name+'"':'polytechnic Applied Machine Learning test (NYP)';
 const STYLE='The users are polytechnic students. Keep every fact, formula, number and piece of code exactly as the source material gives it, but explain in simple, everyday words a polytechnic student understands: short sentences, no unexplained jargon (if a technical term is needed, explain it in a few plain words the first time), and a small concrete example where it helps.';
 const TOPICS=PROJ?'the uploaded course material':'Python/NumPy/pandas, plotting, statistics, data cleaning and preprocessing, linear and logistic regression, classification metrics, Q-learning';
 document.getElementById('ttl').textContent=PNAME+' Quiz';document.title=PNAME+' Quiz';
-const SUB0=PROJ?(PROJ.labs.length+' topics from your uploaded files'):'Labs P1 to P7, RL tutorial and lecture concepts';document.getElementById('sub').textContent=SUB0;
+const SUB0=PROJ?(PROJ.labs.length+' topics from your uploaded files'):EMPTY?'Make a quiz from your own notes':'Labs P1 to P7, RL tutorial and lecture concepts';document.getElementById('sub').textContent=SUB0;
 
-const KEY=PROJ?'amlq-p-'+PROJ.id:'amlq-lab-v1';
+const KEY=PROJ?'amlq-p-'+PROJ.id:EMPTY?'amlq-empty':'amlq-lab-v1';
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
 let P=ls.get(KEY+':p',{});            // per question: {r:'c'|'w', n:tries, ok:right count, ans}
 let CFG=ls.get(KEY+':cfg',{labs:LABS.map(l=>l[0]),pool:'all',type:'mix',n:20});
@@ -593,14 +604,26 @@ function chatWhere(q){if(VIEW==='quiz'&&S&&S.ids[S.i]===q.id)return 'Question '+
 function chatUI(){
   let fab=document.getElementById('chatfab'),pan=document.getElementById('chatpanel');
   const show=!!(SAMPLE&&ASKQ&&document.getElementById('askslot'));
-  if(!fab){fab=document.createElement('button');fab.id='chatfab';fab.className='btn chatfab';fab.textContent='💬 Ask '+AINAME;fab.addEventListener('click',()=>{CHATOPEN=true;fillAsk(ASKQ.q,ASKQ.reveal);const t=document.getElementById('askin');if(t)t.focus()});document.body.appendChild(fab)}
+  if(!fab){fab=document.createElement('button');fab.id='chatfab';fab.className='btn chatfab';fab.textContent='💬 Ask '+AINAME;fab.addEventListener('click',()=>{CHATOPEN=true;try{history.pushState({rqchat:1},'')}catch(e){}fillAsk(ASKQ.q,ASKQ.reveal);const t=document.getElementById('askin');if(t&&!PHONE())t.focus()});document.body.appendChild(fab)}
   if(!pan){pan=document.createElement('div');pan.id='chatpanel';pan.className='chatpanel';pan.setAttribute('role','dialog');pan.setAttribute('aria-label','Ask about this question');
     pan.innerHTML='<div class="chd"><div><b>Ask '+esc(AINAME)+'</b><div class="mut" id="chwhere" style="font-size:13px"></div></div><button class="chip" id="chclose" aria-label="Close chat">✕</button></div><div class="chb" id="chatbody"></div>';
-    pan.querySelector('#chclose').addEventListener('click',()=>{CHATOPEN=false;fillAsk(ASKQ.q,ASKQ.reveal)});document.body.appendChild(pan)}
+    pan.querySelector('#chclose').addEventListener('click',()=>chatClose());document.body.appendChild(pan);
+    /* swipe the top bar down to close (phone) */
+    const hd=pan.querySelector('.chd');let y0=null,dy=0;
+    hd.addEventListener('touchstart',e=>{if(e.target.closest('button'))return;y0=e.touches[0].clientY;dy=0;pan.style.transition='none'},{passive:true});
+    hd.addEventListener('touchmove',e=>{if(y0==null)return;dy=Math.max(0,e.touches[0].clientY-y0);pan.style.transform='translateY('+dy+'px)'},{passive:true});
+    hd.addEventListener('touchend',()=>{if(y0==null)return;y0=null;pan.style.transition='transform .2s ease-out';if(dy>80){pan.style.transform='translateY(100%)';setTimeout(()=>{pan.style.transform='';pan.style.transition='';chatClose()},190)}else{pan.style.transform='';setTimeout(()=>{pan.style.transition=''},200)}})}
+  let bk=document.getElementById('chatback');if(!bk){bk=document.createElement('div');bk.id='chatback';bk.className='chatback';bk.addEventListener('click',()=>chatClose());document.body.appendChild(bk)}
   {const n=ASKQ?chatLoad(ASKQ.q.id).filter(x=>x.role==='user').length:0;fab.textContent='💬 Ask '+AINAME+(n?' ('+n+')':'');}
-  fab.hidden=!show||CHATOPEN;pan.hidden=!show||!CHATOPEN;if(pan.hidden)document.getElementById('chatbody').innerHTML='';
+  fab.hidden=!show||CHATOPEN;pan.hidden=!show||!CHATOPEN;bk.hidden=pan.hidden;document.body.classList.toggle('chatopen',!pan.hidden);if(pan.hidden)document.getElementById('chatbody').innerHTML='';else chatVV();
   if(show)document.getElementById('chwhere').textContent=chatWhere(ASKQ.q);
 }
+const PHONE=()=>matchMedia('(max-width:600px)').matches;
+function chatClose(pop){if(!CHATOPEN)return;CHATOPEN=false;if(!pop&&history.state&&history.state.rqchat){try{history.back()}catch(e){}}if(ASKQ)fillAsk(ASKQ.q,ASKQ.reveal);else chatUI()}
+window.addEventListener('popstate',()=>{if(CHATOPEN)chatClose(true)});
+/* keep the chat above the phone keyboard */
+function chatVV(){const pan=document.getElementById('chatpanel'),vv=window.visualViewport;if(!pan||!vv)return;const kb=Math.max(0,Math.round(window.innerHeight-vv.height-vv.offsetTop));pan.style.setProperty('--vvh',vv.height+'px');pan.style.bottom=kb?(PHONE()?kb:18+kb)+'px':''}
+if(window.visualViewport){visualViewport.addEventListener('resize',chatVV);visualViewport.addEventListener('scroll',chatVV)}
 /* chat history is saved per question, so it is still there when you come back */
 const CHKEY=()=>KEY+':chat';
 function chatLoad(id){const all=ls.get(CHKEY(),{}),m=all[id];return Array.isArray(m)?m.filter(x=>x&&typeof x.content==='string'&&(x.role==='user'||x.role==='assistant')):[]}
@@ -690,6 +713,7 @@ function review(){
 }
 
 function home(){RV=null;VIEW='home';
+  if(EMPTY){app.innerHTML=`<div class="row" style="justify-content:flex-end;margin-bottom:12px"><button class="chip" data-a="settings">Settings</button></div><section class="zone" style="text-align:center;padding:36px 18px"><h2 style="font-size:24px;margin-bottom:8px">Make your first quiz</h2><p class="mut" style="margin:0 auto 18px;max-width:460px">Upload your notes, slides or lab files and they become quiz questions. Or import a project file a friend sent you.</p><div class="row" style="justify-content:center"><button class="btn" data-a="npnew">+ New project</button><button class="btn alt" data-a="projects">Import or shared projects</button></div>${SAMPLE?'':'<p class="mut" style="margin:16px auto 0;max-width:460px">Tip: add a free Gemini key in <b>Settings</b> so the questions are written for you.</p>'}</section>`;return}
   const all=count(B.filter(q=>!q.g).map(q=>q.id));
   const p=pool(),n=CFG.n==='all'?p.length:Math.min(CFG.n,p.length);
   let h=`<div class="row" style="justify-content:space-between;margin-bottom:12px"><span class="mut">Project: <b style="color:var(--ink)">${esc(PNAME)}</b></span><span class="row"><button class="chip" data-a="projects">Project</button><button class="chip" data-a="settings">Settings</button></span></div>`;
@@ -815,7 +839,7 @@ function projects(){
   }
   if(!(NPFORM||tgt||MAN)){
     h=`<div class="top"><button class="btn alt" data-a="home">← Back to quiz</button><div class="row"><button class="btn alt" data-a="settings">Settings</button><button class="btn alt" data-a="imp">Import file</button><button class="btn" data-a="npnew">+ New project</button></div></div><input type="file" id="impfile" accept=".json,application/json" hidden><p class="mut" id="impmsg" style="margin:8px 0 0">${esc(IMPMSG)}</p><div class="gap"></div><h2 style="font-size:22px;margin-bottom:12px">My projects</h2><div class="plist">`;
-    h+=card('aml','AML Test 2','Built in · labs P1 to P7, RL tutorial, lecture concepts',false);
+    if(AMLON)h+=card('aml','AML Test 2','Built in · labs P1 to P7, RL tutorial, lecture concepts',false);
     PROJS.forEach(p=>{h+=card(p.id,p.name,p.labs.length+' topics · '+p.qs.length+' questions',true)});
     if(!PROJS.length)h+=`<p class="mut">No projects of your own yet. Press <b>+ New project</b> to make one from your notes or slides, or <b>Import file</b> to load one a friend sent you.</p>`;
     h+=`</div>`;
@@ -1169,6 +1193,7 @@ app.addEventListener('input',e=>{if(e.target.id==='ta'&&S){S.draft=e.target.valu
 document.addEventListener('keydown',e=>{
   if(e.target.id==='askin'&&e.key==='Enter'&&!e.shiftKey){e.preventDefault();ask();return}
   if(MODAL&&e.key==='Escape'){closeModal();return}
+  if(CHATOPEN&&e.key==='Escape'){chatClose();return}
   if(e.ctrlKey||e.metaKey||e.altKey||String(window.getSelection()))return;
   if(VIEW!=='quiz'||!S||S.done||['TEXTAREA','INPUT'].includes(e.target.tagName)||!document.querySelector('.opt,.ans,#ta'))return;
   const q=BY[S.ids[S.i]];if(!q||q.t!=='m')return;
@@ -1250,6 +1275,8 @@ async function syncStart(){
   const m=lsr(SMETA,{});
   for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!syncable(k))continue;if(k===PKEY){SY.queue.add(k);continue}const r=remote[k];if(!r||(m[k]||0)>r.t)SY.queue.add(k)}
   SY.queue.add(PKEY);await syncPush();
+  if(!lsr(AMLK,false)&&Object.keys(remote).some(k=>/^amlq-lab-v1:/.test(k)&&remote[k]&&!remote[k].del)){ls.set(AMLK,true);await syncPush()}
+  if(lsr(AMLK,false)&&!AMLON){location.reload();return}
   if(ch.includes(AKEY)&&(lsr(AKEY,'aml')!==(PROJ?PROJ.id:'aml'))){location.reload();return}
   syncRefresh(ch);
   if(SY.status==='Syncing…')syncStatus('Synced ✓');

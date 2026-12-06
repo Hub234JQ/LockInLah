@@ -1,6 +1,6 @@
 # Revision Quiz
 
-A one-page quiz for polytechnic students revising. Comes with **AML Test 2** built in (labs P1 to P7, RL tutorial, lecture concepts).
+A one-page quiz for polytechnic students revising. New users start with an empty page and make quizzes from their own notes. The built-in **AML Test 2** quiz (labs P1 to P7, RL tutorial, lecture concepts) shows only for accounts that already used it, and on the claude.ai version.
 
 Live site: https://hub234jq.github.io/Revision-Quiz/
 
