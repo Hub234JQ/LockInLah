@@ -771,6 +771,11 @@ function projects(){
       SHARED.forEach(s=>{const have=PROJS.find(p=>p.shared===s.file);h+=`<div class="card"><div class="top"><div><b>${esc(s.name||s.file)}</b><div class="mut">${esc(s.description||'')}</div></div><div class="row">${have?((PROJ&&PROJ.id===have.id)?'<span class="tag">Open now</span>':`<button class="btn" data-open="${have.id}">Open</button>`):`<button class="btn" data-shadd="${esc(s.file)}">Add</button>`}</div></div></div>`});
       h+=`</div>`;
     }
+    {const hasK=!!ls.get(GKEY,'');
+      h+=`<div class="gap"></div><section class="zone"><h3 style="margin-bottom:6px">Move to another device</h3>
+      <p class="mut" style="margin:0 0 10px">Everything is saved only in this browser. To use it on your phone or another computer: press <b>Download backup</b> here, send the file to that device (WhatsApp to yourself, email, Google Drive, Telegram), then open this site there, go to <b>Project</b> → <b>Import file</b> and pick the backup.</p>
+      ${hasK?'<label class="row" style="gap:8px;margin:0 0 10px;align-items:flex-start"><input type="checkbox" id="bkkey" checked style="margin-top:4px"><span>Include my Gemini key <span class="mut">(so you do not need to paste it again. Only send this file to yourself; anyone with it can use your key.)</span></span></label>':''}
+      <div class="row"><button class="btn" data-a="backup">Download backup</button></div><p class="mut" style="margin:8px 0 0;font-size:13px">The backup has your projects, right/wrong progress, AI questions${hasK?' and (if ticked) your key':''}. Importing it on the other device adds the projects and replaces progress there with this one.</p></section>`;}
     if(!(window.claude&&SAMPLE&&!SAMPLE.gemini)){
       const has=!!ls.get(GKEY,'');
       h+=`<div class="gap"></div><section class="zone"><h3 style="margin-bottom:6px">AI: Google Gemini ${has?'<span class="tag" style="background:var(--okz);color:var(--ok)">On</span>':'<span class="tag">Off</span>'}</h3>
@@ -922,14 +927,42 @@ function cleanProj(o){
   const id='p'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
   return{id,name:o.name.slice(0,60),labs,qs:qs.map((q,i)=>Object.assign(q,{id:q.l+'-'+id+i,t:q.t==='s'?'s':'m'})),files};
 }
+function saveFile(fname,json){
+  if(window.claude&&claude.use){claude.use('downloads').then(d=>{if(!d){IMPMSG='Download is not available here.';return projects()}return d.save({filename:fname,data:json})}).catch(()=>{IMPMSG='Download was cancelled.';projects()});return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([json],{type:'application/json'}));a.download=fname;document.body.appendChild(a);a.click();
+  setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);
+}
+const BKFMT='revision-quiz-backup',BKSKIP=[AKEY,'amlq-est'];
+function backup(){
+  const withKey=!!(document.getElementById('bkkey')||{}).checked,data={};
+  for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!/^amlq-/.test(k)||BKSKIP.includes(k))continue;if(k===GKEY&&!withKey)continue;data[k]=localStorage.getItem(k)}
+  const d=new Date(),ymd=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+  saveFile('revision-quiz-backup-'+ymd+'.json',JSON.stringify({format:BKFMT,version:1,made:d.toISOString(),data}));
+  IMPMSG='Backup downloaded'+(withKey?' (with your Gemini key, keep it private)':'')+'. Open the site on the other device → Project → Import file.';projects();
+}
+function restore(o){
+  const data=o&&o.data&&typeof o.data==='object'?o.data:{};
+  const keys=Object.keys(data).filter(k=>/^amlq-[\w:.\-]+$/.test(k)&&typeof data[k]==='string'&&!BKSKIP.includes(k));
+  let bp=[];try{bp=data[PKEY]?JSON.parse(data[PKEY]):[]}catch(e){}
+  bp=Array.isArray(bp)?bp.filter(p=>p&&typeof p.id==='string'&&typeof p.name==='string'):[];
+  const hasKey=keys.includes(GKEY);
+  if(!keys.length){IMPMSG='That backup is empty.';return projects()}
+  showModal('Restore this backup?',`It has <b>${bp.length}</b> project${bp.length===1?'':'s'} of your own${hasKey?' and your Gemini key':''}. Projects are added (same project = replaced). Your right/wrong progress on this device is replaced by the backup's.`,'Restore',()=>{
+    try{
+      const mine=PROJS.slice(),ids=new Set(bp.map(p=>p.id));
+      const merged=mine.filter(p=>!ids.has(p.id)).concat(bp);
+      keys.forEach(k=>{if(k!==PKEY)localStorage.setItem(k,data[k])});
+      localStorage.setItem(PKEY,JSON.stringify(merged));
+      sessionStorage.setItem('amlq-flash','Backup restored: '+bp.length+' project'+(bp.length===1?'':'s')+(hasKey?' and your Gemini key':'')+'.');
+      location.reload();
+    }catch(e){IMPMSG='Could not restore: browser storage is full. Delete an old project and try again.';projects()}
+  });
+}
 function dlProj(id){
   const p=id==='aml'?{name:'AML Test 2',labs:AML_LABS,qs:AML_B,files:{}}:PROJS.find(x=>x.id===id);if(!p)return;
   const data={format:PFMT,version:1,name:p.name,labs:p.labs,qs:p.qs.filter(q=>!q.g).map(q=>{const o=q.t==='s'?{l:q.l,t:'s',q:q.q,a:q.a,k:q.k}:{l:q.l,q:q.q,o:q.o,a:q.a,e:q.e};if(q.c)o.c=q.c;return o}),files:p.files||{}};
   const json=JSON.stringify(data,null,1),fname=(p.name.replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'-')||'project')+'.json';
-  if(window.claude&&claude.use){claude.use('downloads').then(d=>{if(!d){IMPMSG='Download is not available here.';return projects()}return d.save({filename:fname,data:json})}).catch(()=>{IMPMSG='Download was cancelled.';projects()});return}
-  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([json],{type:'application/json'}));
-  a.download=p.name.replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'-')+'.json';document.body.appendChild(a);a.click();
-  setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);
+  saveFile(fname,json);
 }
 function addProj(p,msg){
   PROJS.push(p);
@@ -938,6 +971,7 @@ function addProj(p,msg){
 }
 async function impFile(f){
   let o=null;try{o=JSON.parse(await f.text())}catch(e){}
+  if(o&&o.format===BKFMT)return restore(o);
   const p=cleanProj(o);
   if(!p){IMPMSG='That file is not a Revision Quiz project.';return projects()}
   addProj(p,'Imported "'+p.name+'" ('+p.qs.length+' questions). Press Open to use it.');
@@ -1036,6 +1070,7 @@ app.addEventListener('click',e=>{
   else if(a==='gsave'){const k=((document.getElementById('gkey')||{}).value||'').trim();if(!k){GMSG='Paste the key first.';return projects()}ls.set(GKEY,k);GMODEL=null;SAMPLE=makeGemini(k);AINAME='Gemini';GMSG='Saved. Testing it…';projects();gtest()}
   else if(a==='gtest'){GMSG='Testing… (can take up to 20 seconds)';projects();gtest()}
   else if(a==='gdel'){ls.del(GKEY);if(SAMPLE&&SAMPLE.gemini){SAMPLE=null;AINAME='Claude'}GMSG='Key removed.';projects()}
+  else if(a==='backup'){backup()}
   else if(a==='imp'){const i=document.getElementById('impfile');if(i)i.click()}
   else if(a==='edsave'){edSave()}
   else if(a==='edback'){EDP=null;EDDEL=null;EDMSG='';projects();window.scrollTo(0,0)}
@@ -1079,7 +1114,7 @@ document.addEventListener('keydown',e=>{
   if(!S.res[q.id]&&k in m&&m[k]<q.o.length){S.sel=m[k];save();quiz()}
   else if(k==='enter'){e.preventDefault();const btn=document.querySelector('[data-a=check],[data-a=next]');if(btn&&!btn.disabled)btn.click()}
 });
-home();
+const FL=sessionStorage.getItem('amlq-flash');if(FL){sessionStorage.removeItem('amlq-flash');IMPMSG=FL;projects()}else home();
 }
 </script>
 </body>

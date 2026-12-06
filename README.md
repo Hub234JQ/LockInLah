@@ -20,6 +20,9 @@ Open **Project**:
 
 Files are read inside the browser and never uploaded to this site. Projects are saved in your own browser only.
 
+## Move to another device (phone, another laptop)
+On the Project page, press **Download backup** (tick the box to include your Gemini key). Send the file to the other device, open the site there, then **Project → Import file** and pick the backup. It adds your projects and copies your progress and key. Only send a backup with your key to yourself.
+
 ## AI
 - **Google Gemini (free key):** on the Project page, paste a key from https://aistudio.google.com/apikey. Turns on question writing, Generate new quiz and Ask. The key is stored only in that browser.
 - **On claude.ai** (artifact version) the same features use Claude instead.
