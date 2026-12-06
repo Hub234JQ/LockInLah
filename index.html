@@ -607,7 +607,7 @@ function home(){RV=null;VIEW='home';
   const all=count(B.filter(q=>!q.g).map(q=>q.id));
   const p=pool(),n=CFG.n==='all'?p.length:Math.min(CFG.n,p.length);
   let h=`<div class="row" style="justify-content:space-between;margin-bottom:12px"><span class="mut">Project: <b style="color:var(--ink)">${esc(PNAME)}</b></span><span class="row"><button class="chip" data-dl="${PROJ?PROJ.id:'aml'}">Download</button><button class="chip" data-a="projects">Project</button></span></div>`;
-  if(S&&!S.done){const done=Object.keys(S.res).length;h+=`<div class="hint row" style="justify-content:space-between;margin:0 0 14px"><span>You have a quiz in progress: question ${S.i+1} of ${S.ids.length}, ${done} answered.</span><span class="row"><button class="btn" data-a="resume">Resume</button><button class="btn alt" data-a="drop">Discard</button></span></div>`;}
+
   h+=`<section class="zone"><div class="top"><h2 style="font-size:20px">Progress</h2><span><b class="c">${all.c} right</b> · <b class="w">${all.w} wrong</b> · ${all.u} new</span></div>
   <div class="gap"></div>${bar(all)}</section>`;
   h+=`<p class="lbl">${UNIT}</p><div class="labs">`+LABS.map(([k,name])=>{const x=count(idsOf(k));return`<button class="lab ${CFG.labs.includes(k)?'on':''}" title="${esc(name)}" data-lab="${k}" aria-pressed="${CFG.labs.includes(k)}"><span class="t"><span class="k">${k}</span><span class="mut">${x.t}</span></span>${bar(x)}</button>`}).join('')+`</div>
@@ -616,7 +616,7 @@ function home(){RV=null;VIEW='home';
   h+=`<p class="lbl">Which questions</p><div class="chips">${ch('pool','all','All')}${ch('pool','wrong','Only my wrong ones')}${ch('pool','new','Only not tried')}${ch('pool','weak','Wrong + not tried')}</div>
   <p class="lbl">Type</p><div class="chips">${ch('type','mix','Mixed')}${ch('type','m','Multiple choice')}${ch('type','s','Write the code / answer')}</div>
   <p class="lbl">How many</p><div class="chips">${[10,20,30].map(v=>ch('n',v,v)).join('')}${ch('n','all','All')}</div>
-  <div class="gap"></div><div class="row"><button class="btn" style="flex:2 1 220px" data-a="start" ${n?'':'disabled'}>${n?`Continue: ${n} question${n>1?'s':''}`:'No questions match. Try other '+UNIT.toLowerCase()+' or "All"'}</button><button class="btn alt" style="flex:1 1 160px" data-a="fresh" ${CFG.labs.length?'':'disabled'}>Start fresh</button>${SAMPLE?`<button class="btn alt" style="flex:1 1 200px" data-a="gen" ${GENNING||!CFG.labs.length?'disabled':''}>${GENNING?'Generating… (about 30 s)':'✨ AI: '+genN()+' new questions'}</button>`:''}</div><p class="mut" style="margin:8px 0 0"><b>Continue</b> keeps your right/wrong. <b>Start fresh</b> clears it for the selected ${UNIT.toLowerCase()} and starts again.${SAMPLE?' <b>AI</b> has '+AINAME+' write new questions from this project&#39;s material.':''}${ls.get(KEY+':undo',null)?' <button class="chip" data-a="undo" style="min-height:32px;padding:4px 10px">Undo last fresh start</button>':''}</p>`;
+  <div class="gap"></div><div class="row"><button class="btn" style="flex:2 1 220px" data-a="start" ${n||canResume()?'':'disabled'}>${canResume()?`Continue: question ${S.ids.findIndex(id=>!S.res[id])+1} of ${S.ids.length}`:n?`Continue: ${n} question${n>1?'s':''}`:'No questions match. Try other '+UNIT.toLowerCase()+' or "All"'}</button><button class="btn alt" style="flex:1 1 160px" data-a="fresh" ${CFG.labs.length?'':'disabled'}>Start fresh</button>${SAMPLE?`<button class="btn alt" style="flex:1 1 200px" data-a="gen" ${GENNING||!CFG.labs.length?'disabled':''}>${GENNING?'Generating… (about 30 s)':'✨ AI: '+genN()+' new questions'}</button>`:''}</div><p class="mut" style="margin:8px 0 0"><b>Continue</b> picks up where you stopped (new questions first) and keeps your right/wrong. <b>Start fresh</b> clears it for the selected ${UNIT.toLowerCase()} and starts again.${SAMPLE?' <b>AI</b> has '+AINAME+' write new questions from this project&#39;s material.':''}${ls.get(KEY+':undo',null)?' <button class="chip" data-a="undo" style="min-height:32px;padding:4px 10px">Undo last fresh start</button>':''}</p>`;
   h+=genBox();
   app.innerHTML=h;
 }
@@ -911,7 +911,8 @@ function showModal(title,body,okText,onOk,bad){
 function doFresh(){ls.set(KEY+':undo',JSON.parse(JSON.stringify(P)));B.forEach(q=>{if(CFG.labs.includes(q.l)&&!q.g)delete P[q.id]});CFG.pool='all';S=null;save();const ids=build();if(ids.length)start(ids);else home()}
 function goQ(i){if(!S||i<0||i>=S.ids.length)return;S.i=i;S.sel=null;S.shown=!!S.res[S.ids[i]];S.draft='';save();quiz();window.scrollTo(0,0)}
 const ordr=ids=>shuffle(ids);
-function build(){const p=shuffle(pool());return CFG.n==='all'?p.map(q=>q.id):p.slice(0,CFG.n).map(q=>q.id)}
+function canResume(){return !!(S&&!S.done&&S.ids.some(id=>!S.res[id])&&S.ids.every(id=>BY[id]&&(BY[id].g||CFG.labs.includes(BY[id].l))))}
+function build(){const pl=pool(),p=shuffle(pl.filter(q=>!P[q.id])).concat(shuffle(pl.filter(q=>P[q.id]&&P[q.id].r!=='c')),shuffle(pl.filter(q=>P[q.id]&&P[q.id].r==='c')));return CFG.n==='all'?p.map(q=>q.id):p.slice(0,CFG.n).map(q=>q.id)}
 
 app.addEventListener('click',e=>{
   if(String(window.getSelection())&&!e.target.closest('[data-a]'))return;
@@ -932,7 +933,7 @@ app.addEventListener('click',e=>{
   const a=b.dataset.a;
   if(a==='allLabs'){CFG.labs=LABS.map(l=>l[0]);save();home()}
   else if(a==='noLabs'){CFG.labs=[];save();home()}
-  else if(a==='start'){if(S&&!S.done)showModal('Start a new quiz?','You have a quiz in progress (question '+(S.i+1)+' of '+S.ids.length+'). Starting a new one replaces it. Your right/wrong record is kept.','Start new quiz',()=>start(build()));else start(build())}
+  else if(a==='start'){if(canResume()){S.i=S.ids.findIndex(id=>!S.res[id]);S.sel=null;S.shown=false;S.draft='';save();quiz();window.scrollTo(0,0)}else start(build())}
   else if(a==='resume'){quiz()}
   else if(a==='drop'){S=null;save();home()}
   else if(a==='home'){home();window.scrollTo(0,0)}
