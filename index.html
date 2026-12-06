@@ -2901,7 +2901,7 @@ function continueItems(){
     if(!r||r.done||!Array.isArray(r.ids)||!r.ids.every(id=>BY[id])||!started(r))continue;
     const left=r.ids.filter(id=>!r.res[id]).length;if(!left)continue;
     const L=labsOf(r.ids);if(!fits(L))continue;
-    items.push({name:PROJ?'Quiz':'Lab quiz',sub:`${short(L)} · ${r.ids.length-left} of ${r.ids.length} done`,a:'resume-saved',sig,cur:S&&S.sig===sig&&!S.mode});
+    items.push({name:PROJ?'Quiz':'Lab quiz',labs:L,prog:`${r.ids.length-left} of ${r.ids.length} done`,sub:`${short(L)} · ${r.ids.length-left} of ${r.ids.length} done`,a:'resume-saved',sig,cur:S&&S.sig===sig&&!S.mode});
   }
   items.sort((a,b)=>b.cur-a.cur);
   if(!PROJ){
@@ -2909,13 +2909,18 @@ function continueItems(){
     for(const m of Object.keys(MODE_NAMES).sort((a,b)=>(b===last)-(a===last))){
       const r=loadMode(m);if(!r||!started(r))continue;
       const L=labsOf(r.ids);if(!fits(L))continue;
-      items.push({name:MODE_NAMES[m],sub:`${short(L)} · Question ${r.i+1} of ${r.ids.length}`,a:m});
+      items.push({name:MODE_NAMES[m],labs:L,prog:`Question ${r.i+1} of ${r.ids.length}`,sub:`${short(L)} · Question ${r.i+1} of ${r.ids.length}`,a:m});
     }
   }
   return items;
 }
 function continueCard(items){
-  return `<section class="zone test-hero"><div><h3>Continue where you left off</h3></div><div class="resume-list">${items.map((it,i)=>`<div class="resume-row"><div><b>${esc(it.name)}</b><span class="mut">${esc(it.sub)}</span></div><div class="row" style="flex:none;gap:6px;flex-wrap:nowrap"><button class="btn${i?' alt':''}" data-a="${it.a}"${it.sig?` data-sig="${esc(it.sig)}"`:''}>Continue</button><button class="chip resume-del" data-a="resume-del" ${it.sig?`data-sig="${esc(it.sig)}"`:`data-mode="${it.a}"`} aria-label="Delete this unfinished ${esc(it.name)}" title="Delete and start over later">🗑</button></div></div>`).join('')}</div></section>`;
+  /* same look as the Test 2 card: title, one line of detail, then the buttons */
+  return items.map(it=>{
+    const L=it.labs||[],title=L.length===1?(PROJ?LN[L[0]]:`${/^P\d/.test(L[0])?'Lab ':''}${L[0]} · ${LN[L[0]]}`):it.name;
+    return `<section class="zone test-hero"><div><h3>${esc(title)}</h3><p>${esc(L.length===1?it.name+' · '+it.prog:it.sub)}</p></div>
+    <div class="row"><button class="btn" data-a="${it.a}"${it.sig?` data-sig="${esc(it.sig)}"`:''}>Continue ${esc(it.name)}</button><button class="chip" data-a="resume-del" ${it.sig?`data-sig="${esc(it.sig)}"`:`data-mode="${it.a}"`} title="Delete and start over later">Delete</button></div></section>`;
+  }).join('');
 }
 function extraPractice(){
   return `<button class="chip" data-a="code">${loadMode('code')?'Continue code practice':'Code practice'}</button>`;
@@ -3097,7 +3102,6 @@ function home(){if(takePendingJoin())return;if(spotOpen){spotOpen=false;setTimeo
   const resumeItems=continueItems();
   if(resumeItems.length)h+=continueCard(resumeItems);
   /* picking some labs hides Test 2 practice (it is a mix of every lab); Select all brings it back */
-  if(!PROJ&&!CFG.labs.length)h+=test2Card();
 
   h+=`<section class="card study-config"><p class="lbl">${UNIT}</p><div class="labs">`+LABS.map(([k,name])=>{const x=count(idsOf(k));return`<button class="lab ${CFG.labs.includes(k)?'on':''}" title="${esc(name)}" data-lab="${k}" aria-pressed="${CFG.labs.includes(k)}"><span class="t"><span class="k">${k}</span><span class="mut">${x.t}</span></span>${bar(x)}</button>`}).join('')+`</div>`;
   const ch=(g,v,t)=>`<button class="chip ${CFG[g]===v?'on':''}" aria-pressed="${CFG[g]===v}" data-g="${g}" data-v="${v}">${t}</button>`;
