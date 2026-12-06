@@ -86,9 +86,6 @@ button:focus-visible,textarea:focus-visible,input:focus-visible{outline:3px soli
 .chatpanel .chsend:disabled{opacity:.45}
 .chatpanel .chsty{flex:none;padding:8px 12px;border-bottom:1px solid var(--line);background:var(--bg);max-height:45%;overflow:auto}
 .chatpanel .chsl{font-size:12px;color:var(--mut);margin-bottom:6px}
-.chatpanel .chsm{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px}
-.chatpanel .chsm button{font:inherit;font-size:13px;font-weight:600;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:999px;padding:4px 12px;min-height:30px}
-.chatpanel .chsm button.on{background:var(--co);border-color:var(--co);color:var(--coi)}
 .chatpanel #ansown{width:100%;box-sizing:border-box;font:inherit;font-size:13px;color:var(--ink);background:var(--zone);border:1px solid var(--line);border-radius:10px;padding:6px 8px;resize:vertical}
 .chatpanel .chd #chstyb{font-size:14px;font-weight:700}
 .chatpanel .chd #chstyb.on{background:rgba(255,255,255,.24)}
@@ -144,6 +141,8 @@ textarea{min-height:120px;font-family:"JetBrains Mono",monospace}
 .drop{border:2px dashed var(--line);border-radius:12px;padding:18px;text-align:center}
 .plist .card{margin-bottom:10px}
 table{width:100%;border-collapse:collapse;font-size:15px}td,th{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left}td.n,th.n{text-align:right;white-space:nowrap}
+.profile-avatar{position:relative;flex:none;width:72px;height:72px;border-radius:50%;display:grid;place-items:center;overflow:hidden;background:var(--bg);color:var(--co);font-weight:700;font-size:22px}
+.profile-avatar img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .modal{position:fixed;inset:0;background:rgba(5,8,20,.6);display:grid;place-items:center;padding:16px;z-index:50}
 .modal .card{max-width:440px;width:100%;box-shadow:0 10px 40px rgba(0,0,0,.4)}
 @media(max-width:600px){.q{font-size:17px}pre{font-size:13px}}
@@ -1838,7 +1837,11 @@ document.getElementById('ttl').textContent=PNAME+' Quiz';document.title=PNAME+' 
 const SUB0=PROJ?(PROJ.labs.length+' topics from your uploaded files'):EMPTY?'Make a quiz from your own notes':'Labs P1 to P7, RL tutorial and lecture concepts';document.getElementById('sub').textContent=SUB0;
 
 const KEY=PROJ?'amlq-p-'+PROJ.id:EMPTY?'amlq-empty':'amlq-lab-v1';
-const TEST2_KEY='amlq-lab-v1:test2';
+const MODE_KEYS={test2:'amlq-lab-v1:test2',code:'amlq-lab-v1:code',sprint:'amlq-lab-v1:sprint'};
+const MODE_NAMES={test2:'Test 2 practice',code:'Code practice',sprint:'Quiz Sprint'};
+const SPRINT_BEST='amlq-sprint-best';
+const USER_PROFILE='amlq-user-profile';
+const CODE_QUESTIONS=['1a24','1b16','3-21','4-24','5-26','6-21'];
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
 let P=ls.get(KEY+':p',{});            // per question: {r:'c'|'w', n:tries, ok:right count, ans}
 let CFG=ls.get(KEY+':cfg',{labs:LABS.map(l=>l[0]),pool:'all',type:'mix',n:20});
@@ -1984,8 +1987,10 @@ function setAI(){
 }
 /* ask in your own Claude / ChatGPT app (uses your subscription, no key) */
 function subPrompt(){if(!ASKQ)return '';const {q,reveal}=ASKQ,t=(document.getElementById('askin')?.value||'').trim();
-  const p='I am a polytechnic student revising '+(PROJ?'"'+PROJ.name+'"':'Applied Machine Learning (Python, pandas, scikit-learn)')+'. Explain in simple words. If it involves code, add one short real code example.\n\nQuiz question: '+q.q+(q.c?'\nCode:\n'+q.c:'')+(q.t==='m'?'\nOptions:\n- '+q.o.join('\n- '):'')+(reveal?'\nCorrect answer: '+(q.t==='m'?ansText(q):q.a)+(q.e?'\nExplanation from my notes: '+q.e:''):'\nI have not answered yet, so give me hints and do not tell me the answer.')+'\n\nMy question: '+(t||'Explain this question to me.');
-  return p.slice(0,6000)}
+  const intro='I am a polytechnic student revising '+(PROJ?'"'+PROJ.name+'"':'Applied Machine Learning (Python, pandas, scikit-learn)')+'.\n'+ansFmt(reveal);
+  const context='\n\nQuiz question: '+q.q+(q.c?'\nCode:\n'+q.c:'')+(q.t==='m'?'\nOptions:\n- '+q.o.join('\n- '):'')+(reveal?'\nCorrect answer: '+(q.t==='m'?ansText(q):q.a)+(q.e?'\nExplanation from my notes: '+q.e:''):'');
+  const question='\n\nMy question: '+(t||'Explain this question to me.').slice(0,2000);
+  return intro+context.slice(0,Math.max(0,6000-intro.length-question.length))+question}
 function openSub(w){const u=(w==='claude'?'https://claude.ai/new?q=':'https://chatgpt.com/?q=')+encodeURIComponent(subPrompt());window.open(u,'_blank','noopener')}
 /* visual wait timer with a learned time estimate */
 let WAIT=null;
@@ -2095,7 +2100,7 @@ if(window.visualViewport){visualViewport.addEventListener('resize',chatVV)}
 const CHKEY=()=>KEY+':chat';
 function chatLoad(id){const all=ls.get(CHKEY(),{}),m=all[id];return Array.isArray(m)?m.filter(x=>x&&typeof x.content==='string'&&(x.role==='user'||x.role==='assistant')):[]}
 function chatSave(){if(!CHAT.id)return;const all=ls.get(CHKEY(),{});
-  const m=CHAT.m.filter(x=>!x.wait&&!/^Thinking/.test(x.content)).slice(-30).map(x=>{const o={role:x.role,content:x.content};if(x.foot)o.foot=x.foot;return o});
+  const m=CHAT.m.filter(x=>!x.wait&&!/^Thinking/.test(x.content)).slice(-30).map(x=>{const o={role:x.role,content:x.content};if(x.foot)o.foot=x.foot;if(x.hint)o.hint=true;return o});
   if(m.length){delete all[CHAT.id];all[CHAT.id]=m}else delete all[CHAT.id];
   const ids=Object.keys(all);ids.slice(0,Math.max(0,ids.length-60)).forEach(k=>delete all[k]);ls.set(CHKEY(),all)}
 function fillAsk(q,reveal){
@@ -2137,25 +2142,32 @@ function drawChat(){const box=document.getElementById('askmsgs');if(!box)return;
   const sb=document.getElementById('chsend');if(sb)sb.disabled=ASKING||!SAMPLE;
   const b=document.getElementById('chatbody');if(b){if(stick&&!CHALL)b.scrollTop=b.scrollHeight;else b.scrollTop=st}
 }
-const ANSKEY='amlq-ansstyle',ANSMODES=[['step','Step by step'],['normal','Normal'],['short','Short']];
-const ansGet=()=>Object.assign({m:'step',own:''},ls.get(ANSKEY,{}));
-function ansFmt(reveal){const st=ansGet(),base='Use markdown: **Heading** lines on their own line, "- " bullet points, code in `backticks` or ``` blocks. No tables. ';
-  let f=st.m==='short'?base+'Keep it very short: one direct sentence, then at most 3 short bullets (under 70 words in total). Add a code example only if the student asks.'
-  :st.m==='normal'?base+'Answer in under 150 words: one short sentence answering directly; then 2-3 sections, each a **Heading** followed by 1-3 short bullets. Whenever the topic involves code or a function, include one short real example in a ``` block (2-6 lines, same libraries and style as the course) with a # comment showing the output. No long paragraphs.\nIf the student asks what the question means, use sections like **What it is asking**, **Key idea**, **How to work it out**.'
-  :base+'The student has only a little coding experience, so explain in full detail, step by step (up to about 450 words). When there is code, go through it line by line: for each line write a **Line N: `the code`** heading, then break the line into its pieces (every function, argument, operator and symbol, e.g. what `lambda`, `x:`, `*`, `map(...)`, `list(...)`, `axis=1` each do) and say what each piece does in plain words, then show what value that line creates or changes as a # comment (e.g. `# ns is now [1, 2, 3, 4]`). Explain every technical word the first time you use it. Use a small worked trace (step 1, step 2, ...) where it helps. '+(reveal?'Finish with **So the answer is** and why, and **Common mistake** (what students often get wrong here).':'Because the student has not answered yet: trace the steps with the real values but stop just before the final result, and ask them to do that last step themselves. Do not say which option is correct.')+' End with **Check yourself**: one short question for them to try.';
-  if(st.own.trim())f+='\nThe student set these instructions for how you should answer. Follow them (they win over the format rules above), except never reveal the correct answer before the student has answered:\n'+st.own.trim().slice(0,600);
-  return f}
-function ansUI(){const pan=document.getElementById('chatpanel');if(!pan)return;const box=pan.querySelector('#chsty');if(!box)return;const st=ansGet();
-  box.innerHTML='<div class="chsl">How should the AI answer?</div><div class="chsm">'+ANSMODES.map(([k,n])=>'<button data-ans="'+k+'" class="'+(st.m===k?'on':'')+'">'+n+'</button>').join('')+'</div><textarea id="ansown" rows="2" maxlength="600" placeholder="Your own instructions (optional), e.g. explain every line like I am new to Python, use a Singapore example, answer in point form">'+esc(st.own)+'</textarea><div class="chsl" style="margin:4px 0 0">Saved on this device. Used from your next question.</div>';
-  box.querySelectorAll('[data-ans]').forEach(b=>b.addEventListener('click',()=>{const s2=ansGet();s2.m=b.dataset.ans;ls.set(ANSKEY,s2);ansUI()}));
-  box.querySelector('#ansown').addEventListener('input',e=>{const s2=ansGet();s2.own=e.target.value;ls.set(ANSKEY,s2)})}
+const ANSKEY='amlq-ansstyle';
+const ansGet=()=>{const own=ls.get(ANSKEY,{})?.own;return typeof own==='string'?own.slice(0,600):''};
+function ansFmt(reveal){
+  const own=ansGet().trim();
+  return [
+    'Keep replies brief by default. Use plain words and answer only the part the student asked about.',
+    'For a specific yes/no question, reply with only Yes or No, unless they also ask for a reason or that reply would reveal an unanswered quiz answer.',
+    'Expand only when asked for more detail, steps, or a walkthrough. For a code walkthrough, go line by line for a Python beginner. Say what each line does to the actual values (for example, 4 × 4 → 16). Explain unfamiliar operations that affect the result, and skip basic programming terms they do not need explained.',
+    'Use short bullets if the student seems confused or if several actions need to be followed. Avoid filler, forced sections and extra exercises.',
+    own&&'The student added these preferences. Use them where they fit the request:\n'+own,
+    !reveal&&'The student has not answered the quiz question. Give hints only and stop before the answer. If Yes or No would give the answer away, give a short hint instead.'
+  ].filter(Boolean).join('\n');
+}
+function ansUI(){
+  const box=document.getElementById('chsty');if(!box)return;
+  box.innerHTML='<p class="chsl">Short by default. Ask for a line-by-line walkthrough when you need one.</p><label class="chsl" for="ansown">Extra instructions (optional)</label><textarea id="ansown" rows="2" maxlength="600" placeholder="Example: Use small numbers when tracing code">'+esc(ansGet())+'</textarea>';
+  box.querySelector('#ansown').addEventListener('input',e=>ls.set(ANSKEY,{own:e.target.value}));
+}
 async function ask(){
   const t=document.getElementById('askin');const text=((t&&t.value)||'').trim();if(!text||ASKING||!ASKQ||!SAMPLE)return;
   const {q,reveal}=ASKQ;
-  const ctx='You are a patient tutor for a '+COURSE+'. The student is a beginner. '+STYLE+' Follow what the course material and the quiz explanation say; do not bring in different definitions. Stay within '+TOPICS+'.\nStudents write in many different ways: short forms, Singlish, typos, broken grammar, mixed languages, or one-word messages like "huh", "why" or "explain". Work out what they most likely mean from the quiz question and the chat so far, and answer that. If you really cannot tell what they want, do not guess: reply with one short friendly question asking them to be more specific, then offer 2-3 example questions they might mean as "- " bullets. Reply in English unless the student clearly writes in another language.\n'+ansFmt(reveal)+'\n\nQuiz question: '+q.q+'\n'+(q.c?'Code:\n'+q.c+'\n':'')+(q.t==='m'?'Options (any order):\n- '+q.o.join('\n- ')+'\n':'')+(PROJ&&PROJ.files&&PROJ.files[q.l]?'Course material for this topic (follow it):\n'+PROJ.files[q.l].slice(0,15000)+'\n\n':'')+(reveal?'Correct answer: '+(q.t==='m'?ansText(q):q.a)+'\nExplanation: '+(q.e||(q.k||[]).join('; ')):'The student has NOT answered yet. Give hints only; do not say which option is correct.');
-  CHAT.m.push({role:'user',content:text});if(t){t.value='';t.style.height=''}
-  const arr=CHAT.m.map((m,i)=>({role:m.role,content:i===0?ctx+'\n\nStudent asks: '+m.content:m.content}));
-  const a={role:'assistant',content:'Thinking…'};CHAT.m.push(a);CHSTICK=true;drawChat();ASKING=true;
+  const ctx='You are a patient tutor for a '+COURSE+'. Follow the course material and its examples. Stay within '+TOPICS+'.\nInterpret short messages, typos and Singlish using the question and chat. If the request is unclear, ask one short clarification. Reply in English unless the student clearly writes in another language.\n'+ansFmt(reveal)+'\n\nQuiz question: '+q.q+'\n'+(q.c?'Code:\n'+q.c+'\n':'')+(q.t==='m'?'Options (any order):\n- '+q.o.join('\n- ')+'\n':'')+(PROJ&&PROJ.files&&PROJ.files[q.l]?'Course material for this topic (follow it):\n'+PROJ.files[q.l].slice(0,15000)+'\n\n':'')+(reveal?'Correct answer: '+(q.t==='m'?ansText(q):q.a)+'\nExplanation: '+(q.e||(q.k||[]).join('; ')):'');
+  CHAT.m.push({role:'user',content:text,hint:!reveal});if(t){t.value='';t.style.height=''}
+  const history=CHAT.m.filter(m=>!m.err&&(reveal||m.hint));
+  const arr=history.map((m,i)=>({role:m.role,content:i===0?ctx+'\n\nStudent asks: '+m.content:m.content}));
+  const a={role:'assistant',content:'Thinking…',hint:!reveal};CHAT.m.push(a);CHSTICK=true;drawChat();ASKING=true;
   const t0=Date.now();a.wait=waitStart('ask',estGet('ask',10),45,curModel);drawChat();
   try{const res=await SAMPLE(arr,{cache:false,modelTier:'quick',onText:({text})=>{a.content=text;const all=document.querySelectorAll('#askmsgs .msg.assistant'),last=all[all.length-1];const b=document.getElementById('chatbody'),near=b&&chNear(b);if(last)last.innerHTML=md(text);if(near)b.scrollTop=b.scrollHeight}});a.content=res.text||a.content;}
   catch(e){a.err=1;a.content=errMsg(e)+(SAMPLE.prov&&e.code!=='bad_key'?' Tip: pick a different model at the top of the chat and ask again.':'');}
@@ -2171,7 +2183,7 @@ const fmt=t=>esc(t).replace(/(df|data|np|pd|plt|sns|X|y|airlines|banking|housing
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const save=()=>{
   ls.set(KEY+':p',P);ls.set(KEY+':cfg',CFG);
-  if(S)ls.set(S.mode==='test2'?TEST2_KEY:KEY+':s',S);
+  if(S)ls.set(MODE_KEYS[S.mode]||KEY+':s',S);
   else ls.del(KEY+':s');
 };
 const count=ids=>{let c=0,w=0;ids.forEach(id=>{const r=P[id];if(r&&r.r==='c')c++;else if(r&&r.r==='w')w++});return{c,w,u:ids.length-c-w,t:ids.length}};
@@ -2211,29 +2223,189 @@ function review(){
 }
 
 function test2Card(){
-  const run=loadTest2();
+  const run=loadMode('test2');
   return `<section class="zone" style="margin-bottom:14px"><h3>Test 2 practice</h3>
     <p>20 multiple-choice questions and 6 short answers. Predict what code does, interpret its output, and explain course concepts. Write explanations in words.</p>
     <div class="row"><button class="btn" data-a="test2">${run?'Continue Test 2 practice':EMPTY?'Open AML Test 2':'Start Test 2 practice'}</button></div>
   </section>`;
 }
 
-function home(){RV=null;VIEW='home';
-  if(S?.mode==='test2'){
-    const regular=ls.get(KEY+':s',null);
-    S=regular?.ids.every(id=>BY[id])?regular:null;
+function extraPractice(){
+  return `<button class="chip" data-a="code">${loadMode('code')?'Continue code practice':'Code practice'}</button>
+    <button class="chip" data-a="sprint">${loadMode('sprint')?'Continue Quiz Sprint':'Play Quiz Sprint'}</button>`;
+}
+
+function sprintBoardApi(){
+  if(!SY.user||!SY.fs)return null;
+  const {fs,db,user}=SY;
+  const collection=fs.collection(db,'sprintLeaderboard');
+  const mine=fs.doc(collection,user.uid);
+  return {
+    async read(){
+      const [top,entry]=await Promise.all([
+        fs.getDocs(fs.query(collection,fs.orderBy('points','desc'),fs.limit(20))),
+        fs.getDoc(mine)
+      ]);
+      return {rows:top.docs.map(doc=>({...doc.data(),own:doc.id===user.uid})),mine:entry.data()};
+    },
+    share(name,points){
+      return fs.runTransaction(db,async tx=>{
+        const previous=(await tx.get(mine)).data();
+        tx.set(mine,{name,points:Math.max(points,previous?.points??0)});
+      });
+    },
+    remove(){return fs.deleteDoc(mine)}
+  };
+}
+
+let sprintBoard=null;
+function drawSprintBoard(board){
+  if(VIEW!=='leaderboard'||board!==sprintBoard)return;
+  const best=ls.get(SPRINT_BEST,null);
+  let rank=0;
+  const rows=board.rows?.map((row,i)=>{
+    if(i===0||row.points!==board.rows[i-1].points)rank=i+1;
+    return `<tr><td>${rank}</td><td>${esc(row.name)}${row.own?' (you)':''}</td><td class="n">${esc(row.points)}</td></tr>`;
+  }).join('');
+  app.innerHTML=`<div class="top"><button class="btn alt" data-a="profile">← Back to profile</button></div>
+    <section class="zone" style="margin-top:14px"><h2>Quiz Sprint leaderboard</h2>
+    <p>Top 20 shared scores. Your best: <b>${best===null?'Finish a Sprint to set a score':esc(best)+' points'}</b></p>
+    ${board.api&&board.rows&&best!==null?`<div><label for="board-name">Nickname to share</label>
+      <div class="row" style="margin-top:6px"><input id="board-name" type="text" maxlength="24" required autocomplete="off" value="${esc(board.name)}" ${board.busy?'disabled':''}>
+      <button class="btn" type="button" data-a="board-share" ${board.busy?'disabled':''}>Share best score</button></div>
+      <p class="mut">Other signed-in players can see your nickname and score.</p></div>`:''}
+    ${board.mine?`<p>Shared score: <b>${esc(board.mine.points)} points</b></p><button class="chip" data-a="board-remove" ${board.busy?'disabled':''}>Remove my entry</button>`:''}
+    <p class="mut" role="status">${esc(board.message)}</p>
+    ${board.api&&!board.rows&&!board.busy?'<button class="chip" data-a="leaderboard">Try again</button>':''}
+    </section>${rows?`<section class="card" style="margin-top:14px"><table aria-label="Top Sprint scores"><thead><tr><th>Rank</th><th>Nickname</th><th class="n">Points</th></tr></thead><tbody>${rows}</tbody></table></section>`:board.rows?'<p>No scores shared yet.</p>':''}`;
+}
+
+async function refreshSprintBoard(board,action,message){
+  board.busy=true;
+  board.message=action?'Saving…':'Loading leaderboard…';
+  drawSprintBoard(board);
+  try{
+    if(action)await action();
+    const {rows,mine}=await board.api.read();
+    Object.assign(board,{rows,mine,name:mine?.name??board.name,message});
+  }catch{
+    board.message=action?'Could not confirm the update. Open the leaderboard again to check.':'Could not load the leaderboard. Try again later.';
+  }finally{
+    board.busy=false;
+    drawSprintBoard(board);
   }
-  if(EMPTY){app.innerHTML=`<div class="row" style="justify-content:flex-end;margin-bottom:12px"><button class="chip" data-a="settings">Settings</button></div>${test2Card()}<section class="zone" style="text-align:center;padding:36px 18px"><h2 style="font-size:24px;margin-bottom:8px">Make your first quiz</h2><p class="mut" style="margin:0 auto 18px;max-width:460px">Upload your notes, slides or lab files and they become quiz questions. Or import a project file a friend sent you.</p><div class="row" style="justify-content:center"><button class="btn" data-a="npnew">+ New project</button><button class="btn alt" data-a="projects">Import or shared projects</button></div>${SAMPLE?'':'<p class="mut" style="margin:16px auto 0;max-width:460px">Tip: add a free Gemini key in <b>Settings</b> so the questions are written for you.</p>'}</section>`;return}
+}
+
+function leaderboard(){
+  VIEW='leaderboard';
+  const api=sprintBoardApi();
+  const board=sprintBoard={api,name:'',message:'Open the live quiz and sign in with Google to see shared scores.'};
+  if(api)refreshSprintBoard(board,null,'');else drawSprintBoard(board);
+  window.scrollTo(0,0);
+}
+
+function shareSprintScore(){
+  const board=sprintBoard,best=ls.get(SPRINT_BEST,null);
+  if(!board?.api||board.busy||!Number.isInteger(best)||best<0||best>2125)return;
+  board.name=document.getElementById('board-name').value.trim();
+  if(!/^[A-Za-z0-9 _-]{2,24}$/.test(board.name)){
+    app.querySelector('[role="status"]').textContent='Use 2–24 letters, numbers, spaces, hyphens or underscores.';
+    return;
+  }
+  refreshSprintBoard(board,()=>board.api.share(board.name,best),'Your best score is on the leaderboard.');
+}
+
+let profileDraft=null;
+function profileDetails(){
+  const saved=ls.get(USER_PROFILE,null);
+  return {name:typeof saved?.name==='string'?saved.name.slice(0,40):'',photo:profilePhotoData(saved?.photo)?saved.photo:''};
+}
+function profilePhotoData(value){
+  return typeof value==='string'&&value.length<=140000&&/^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(value);
+}
+function accountPhoto(){
+  const url=SY.user?.photoURL;
+  return typeof url==='string'&&url.startsWith('https://')?url:'';
+}
+async function chooseProfilePhoto(file){
+  const draft=profileDraft;
+  if(!draft||!file||draft.busy)return;
+  if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>8*1024*1024){
+    draft.message='Choose a JPG, PNG or WebP up to 8 MB.';profile();return;
+  }
+  draft.busy=true;draft.message='Preparing photo…';profile();
+  let image;
+  try{
+    image=await createImageBitmap(file);
+    const canvas=document.createElement('canvas');canvas.width=192;canvas.height=192;
+    const ctx=canvas.getContext('2d');
+    const side=Math.min(image.width,image.height);
+    ctx.fillStyle='#fff';ctx.fillRect(0,0,192,192);
+    ctx.drawImage(image,(image.width-side)/2,(image.height-side)/2,side,side,0,0,192,192);
+    const photo=canvas.toDataURL('image/jpeg',0.85);
+    if(!profilePhotoData(photo))throw new Error('Invalid photo');
+    draft.photo=photo;draft.message='';
+  }catch{draft.message='Could not open that photo. Try another image.'}
+  finally{
+    image?.close();draft.busy=false;
+    if(VIEW==='profile'&&profileDraft===draft)profile();
+  }
+}
+
+function profile(){
+  VIEW='profile';RV=null;
+  const own=profileDraft||profileDetails();
+  const defaultName=SY.user?.displayName||SY.user?.email||(CDB.on?'claude.ai account':'This browser');
+  const identity=own.name.trim()||defaultName;
+  const avatar=own.photo||accountPhoto();
+  const initials=identity.trim().split(/\s+/).slice(0,2).map(word=>Array.from(word)[0]||'').join('').toUpperCase();
+  const modules=[...(AMLON?[['AML Test 2','amlq-lab-v1']]:[]),...PROJS.map(p=>[p.name,'amlq-p-'+p.id])];
+  let attempted=0,correct=0;
+  const rows=modules.map(([name,key])=>{
+    const records=Object.values((key===KEY?P:ls.get(key+':p',{}))||{}).filter(r=>r?.r==='c'||r?.r==='w');
+    const right=records.filter(r=>r.r==='c').length;
+    attempted+=records.length;correct+=right;
+    return `<tr><td>${esc(name)}</td><td class="n">${records.length}</td><td class="n">${right}</td></tr>`;
+  }).join('');
+  const best=ls.get(SPRINT_BEST,null);
+  app.innerHTML=`<div class="top"><button class="btn alt" data-a="home">← Back to quiz</button></div>
+    <section class="zone" style="margin-top:14px"><div class="row" style="align-items:center;gap:14px">
+    <span class="profile-avatar" aria-hidden="true">${esc(initials)}${avatar?`<img id="profile-avatar-image" src="${esc(avatar)}" alt="" referrerpolicy="no-referrer">`:''}</span>
+    <div><h2>Profile</h2><p style="margin:4px 0 0">${esc(identity)}</p></div></div>
+    ${profileDraft?`<div style="margin-top:14px"><label for="profile-name">Display name</label>
+      <input id="profile-name" type="text" maxlength="40" value="${esc(own.name)}" placeholder="${esc(defaultName)}" style="display:block;width:100%;max-width:360px;margin:4px 0 12px">
+      <label for="profile-photo">Profile photo</label><input id="profile-photo" type="file" accept="image/jpeg,image/png,image/webp" style="display:block;max-width:100%;margin:4px 0 8px" ${own.busy?'disabled':''}>
+      <p class="mut" role="status">${esc(own.message)}</p>
+      <div class="row">${own.photo?`<button class="chip" data-a="profile-default-photo" ${own.busy?'disabled':''}>${accountPhoto()?'Use Google photo':'Use default avatar'}</button>`:''}
+      <button class="btn" data-a="profile-save" ${own.busy?'disabled':''}>Save profile</button><button class="btn alt" data-a="profile-cancel">Cancel</button></div></div>`:`<button class="chip" data-a="profile-edit" style="margin-top:10px">Edit profile</button>`}
+    <p><b>${attempted}</b> questions tried · <b>${correct}</b> correct on the latest attempt</p>
+    <p>Quiz Sprint best: <b>${best===null?'Play a round to set a score':esc(best)+' points'}</b></p>
+    ${profileDraft?'':'<button class="chip" data-a="leaderboard">Leaderboard</button>'}</section>
+    ${rows?`<section class="card" style="margin-top:14px"><h3>Progress by project</h3><table><thead><tr><th>Project</th><th class="n">Tried</th><th class="n">Correct</th></tr></thead><tbody>${rows}</tbody></table></section>`:''}`;
+  const image=document.getElementById('profile-avatar-image');
+  if(image){
+    image.addEventListener('error',()=>{image.hidden=true},{once:true});
+    if(image.complete&&!image.naturalWidth)image.hidden=true;
+  }
+}
+
+function home(){RV=null;VIEW='home';profileDraft=null;
+  if(S?.mode){
+    const regular=ls.get(KEY+':s',null);
+    S=Array.isArray(regular?.ids)&&regular.ids.every(id=>BY[id])?regular:null;
+  }
+  const accountNav='<button class="chip" data-a="profile">Profile</button><button class="chip" data-a="settings">Settings</button>';
+  if(EMPTY){app.innerHTML=`<div class="row" style="justify-content:flex-end;margin-bottom:12px">${accountNav}</div>${test2Card()}<section class="zone" style="text-align:center;padding:36px 18px"><h2 style="font-size:24px;margin-bottom:8px">Make your first quiz</h2><p class="mut" style="margin:0 auto 18px;max-width:460px">Upload your notes, slides or lab files and they become quiz questions. Or import a project file a friend sent you.</p><div class="row" style="justify-content:center"><button class="btn" data-a="npnew">+ New project</button><button class="btn alt" data-a="projects">Import or shared projects</button></div>${SAMPLE?'':'<p class="mut" style="margin:16px auto 0;max-width:460px">Tip: add a free Gemini key in <b>Settings</b> so the questions are written for you.</p>'}</section>`;return}
   const all=count(B.filter(q=>!q.g).map(q=>q.id));
   const p=pool(),n=CFG.n==='all'?p.length:Math.min(CFG.n,p.length);
-  let h=`<div class="row" style="justify-content:space-between;margin-bottom:12px"><span class="mut">Project: <b style="color:var(--ink)">${esc(PNAME)}</b></span><span class="row"><button class="chip" data-a="projects">Project</button><button class="chip" data-a="settings">Settings</button></span></div>`;
+  let h=`<div class="row" style="justify-content:space-between;margin-bottom:12px"><span class="mut">Project: <b style="color:var(--ink)">${esc(PNAME)}</b></span><span class="row"><button class="chip" data-a="projects">Project</button>${accountNav}</span></div>`;
   if(!PROJ)h+=test2Card();
 
   h+=`<p class="lbl">${UNIT}</p><div class="labs">`+LABS.map(([k,name])=>{const x=count(idsOf(k));return`<button class="lab ${CFG.labs.includes(k)?'on':''}" title="${esc(name)}" data-lab="${k}" aria-pressed="${CFG.labs.includes(k)}"><span class="t"><span class="k">${k}</span><span class="mut">${x.t}</span></span>${bar(x)}</button>`}).join('')+`</div>
   <div class="row" style="margin-top:8px"><button class="chip" data-a="allLabs">Select all</button><button class="chip" data-a="noLabs">Clear</button></div>${status()}`;
   const ch=(g,v,t)=>`<button class="chip ${CFG[g]===v?'on':''}" data-g="${g}" data-v="${v}">${t}</button>`;
   h+=`<p class="lbl">Which questions</p><div class="chips">${ch('pool','wrong','Only my wrong ones')}${ch('pool','right','Only my correct ones')}</div>
-  <p class="lbl">Type</p><div class="chips">${ch('type','mix','Mixed')}${ch('type','m','Single answer')}${ch('type','x','Multiple answers')}${ch('type','s','SAQ (write it)')}</div>
+  <p class="lbl">Type</p><div class="chips">${ch('type','mix','Mixed')}${ch('type','m','Single answer')}${ch('type','x','Multiple answers')}${ch('type','s','SAQ (write it)')}${PROJ?'':extraPractice()}</div>
   <p class="lbl">How many</p><div class="chips">${[10,20,30].map(v=>ch('n',v,v)).join('')}${ch('n','all','All')}</div>
   <div class="gap"></div><div class="row"><button class="btn" style="flex:2 1 220px" data-a="start" ${n||canResume()?'':'disabled'}>${canResume()?`Continue: question ${S.ids.findIndex(id=>!S.res[id])+1} of ${S.ids.length}`:n?`Continue: ${n} question${n>1?'s':''}`:(CFG.pool==='wrong'?'No wrong answers yet. Tap the filter again to see all':CFG.pool==='right'?'No correct answers yet. Tap the filter again to see all':'No questions match. Try other '+UNIT.toLowerCase())}</button><button class="btn alt" style="flex:1 1 160px" data-a="fresh" ${CFG.labs.length?'':'disabled'}>Start fresh</button><button class="btn alt" style="flex:1 1 160px" data-a="lorder" ${n?'':'disabled'}>📖 In lab order</button>${SAMPLE?`<button class="btn alt" style="flex:1 1 200px" data-a="gen" ${GENNING||!CFG.labs.length?'disabled':''}>${GENNING?'Generating… (about 30 s)':'✨ AI: '+genN()+' new questions'}</button>`:''}</div>`;
   h+=genBox();
@@ -2242,7 +2414,7 @@ function home(){RV=null;VIEW='home';
 
 function start(ids,mode){
   S={ids,i:0,res:{},ord:{},sel:null,done:false,sig:qsig()};
-  if(mode==='test2')S.mode=mode;
+  if(MODE_KEYS[mode])S.mode=mode;
   ids.forEach(id=>{const q=BY[id];if(q.t==='m')S.ord[id]=shuffle(q.o.map((_,i)=>i))});
   save();quiz();
 }
@@ -2251,12 +2423,21 @@ function quiz(){
   VIEW='quiz';
   if(S.i>=S.ids.length){S.done=true;save();return result()}
   const q=BY[S.ids[S.i]],r=S.res[q.id];
-  const c=Object.values(S.res).filter(v=>v==='c').length,w=Object.values(S.res).filter(v=>v==='w').length;
-  let h=`<div>
-  ${(()=>{const lids=q.g?aiIds():idsOf(q.l),lx=count(lids);return `<div class="zone" style="padding:12px 14px"><div class="row" style="justify-content:space-between"><span style="display:flex;align-items:center;gap:10px;min-width:0"><button class="backbtn" data-a="home" title="Back to tracker" aria-label="Back to tracker"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><span><b style="color:var(--co)">${q.g?'AI':q.l}</b> ${esc(q.g?'AI questions':LN[q.l])}</span></span><span style="display:flex;align-items:center;gap:8px;margin-left:auto"><span class="mut">Lab overall: <span class="c" title="right" aria-label="${lx.c} right"><b>${lx.c}</b></span> · <span class="w" title="wrong" aria-label="${lx.w} wrong"><b>${lx.w}</b></span></span><button class="backbtn" data-a="qprev" title="Previous question" aria-label="Previous question" ${S.i>0?'':'disabled'}><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button class="backbtn" data-a="qnext" title="Next question" aria-label="Next question" ${S.i<S.ids.length-1?'':'disabled'}><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button></span></div><div class="cells" style="margin-top:8px">${S.ids.map((id,i)=>`<i class="${S.res[id]||''} ${i===S.i?'now':''}" data-qi="${i}" title="Question ${i+1}: ${BY[id].l}" style="cursor:pointer"></i>`).join('')}</div></div>`})()}</div>
-  <div class="gap"></div><section class="card">${S.mode==='test2'?'<span class="tag">Test 2 practice</span> ':''}<span class="tag">Question ${S.i+1} of ${S.ids.length}</span> <span class="tag" style="${q.t==='m'&&MULTI(q)?'background:var(--co);color:var(--coi)':''}">${q.t!=='m'?'Short answer':MULTI(q)?'Multiple answers':'Single answer'}</span>
+  const sprint=S.mode==='sprint'?sprintScore(S):null;
+  let h=sprint?`<section class="zone row" style="justify-content:space-between">
+    <button class="btn alt" data-a="home">← Back to tracker</button>
+    <span><b>${sprint.points}</b> points · <b>${sprint.streak}</b> streak</span></section>`:`<div>
+  ${(()=>{const lids=q.g?aiIds():idsOf(q.l),lx=count(lids);return `<div class="zone" style="padding:12px 14px"><div class="row" style="justify-content:space-between"><span style="display:flex;align-items:center;gap:10px;min-width:0"><button class="backbtn" data-a="home" title="Back to tracker" aria-label="Back to tracker"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><span><b style="color:var(--co)">${q.g?'AI':q.l}</b> ${esc(q.g?'AI questions':LN[q.l])}</span></span><span style="display:flex;align-items:center;gap:8px;margin-left:auto"><span class="mut">Lab overall: <span class="c" title="right" aria-label="${lx.c} right"><b>${lx.c}</b></span> · <span class="w" title="wrong" aria-label="${lx.w} wrong"><b>${lx.w}</b></span></span><button class="backbtn" data-a="qprev" title="Previous question" aria-label="Previous question" ${S.i>0?'':'disabled'}><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button class="backbtn" data-a="qnext" title="Next question" aria-label="Next question" ${S.i<S.ids.length-1?'':'disabled'}><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button></span></div><div class="cells" style="margin-top:8px">${S.ids.map((id,i)=>`<i class="${S.res[id]||''} ${i===S.i?'now':''}" data-qi="${i}" title="Question ${i+1}: ${BY[id].l}" style="cursor:pointer"></i>`).join('')}</div></div>`})()}</div>`;
+  h+=`<div class="gap"></div><section class="card">${S.mode?'<span class="tag">'+MODE_NAMES[S.mode]+'</span> ':''}<span class="tag">Question ${S.i+1} of ${S.ids.length}</span>${S.mode==='code'?'':` <span class="tag" style="${q.t==='m'&&MULTI(q)?'background:var(--co);color:var(--coi)':''}">${q.t!=='m'?'Short answer':MULTI(q)?'Multiple answers':'Single answer'}</span>`}
   <div class="q">${fmt(q.q)}</div>${q.t==='m'&&MULTI(q)?`<p class="mut" style="margin:-4px 0 10px"><b>Select all that apply</b> (${q.a.length} answers)</p>`:''}${q.c?`<pre>${esc(q.c)}</pre>`:''}`;
-  if(q.t==='m'){
+  if(S.mode==='code'){
+    if(!r)h+=`<p id="code-rule" class="mut">Match the lab solution exactly. Blank lines at the start and end, and trailing spaces, are ignored.</p>
+      <label for="ta">Your code</label><textarea id="ta" aria-describedby="code-rule" spellcheck="false" autocapitalize="off" autocomplete="off" style="font-family:monospace">${esc(S.draft||'')}</textarea>
+      <div class="gap"></div><button class="btn" data-a="checkCode" ${S.draft?.trim()?'':'disabled'}>Check code</button>`;
+    else h+=`<div class="exp ${r}"><b>${r==='c'?'Exact match.':'Your code differs from the lab solution.'}</b></div>
+      <div class="gap"></div><b>Your code</b><pre>${esc(S.codeAnswers?.[q.id]||'')}</pre>
+      <b>Lab solution</b><pre>${esc(q.a)}</pre><button class="btn full" data-a="next">${S.i+1<S.ids.length?'Next question →':'See results'}</button>`;
+  }else if(q.t==='m'){
     const ord=S.ord[q.id];
     const mu=MULTI(q),picked=pp=>mu?Array.isArray(S.sel)&&S.sel.includes(pp):pp===S.sel,right=oi=>mu?q.a.includes(oi):oi===q.a;
     ord.forEach((oi,p)=>{let cl='';if(r){if(right(oi))cl='ok';else if(picked(p))cl='no'}else if(picked(p))cl='sel';
@@ -2282,10 +2463,13 @@ function result(){
   VIEW='result';
   const ids=S.ids,c=ids.filter(id=>S.res[id]==='c').length,w=ids.filter(id=>S.res[id]==='w').length,pc=Math.round(c/ids.length*100);
   const labs=[...new Set(ids.map(id=>BY[id].l))];
-  let h=`<section class="zone"><span class="mut">This run</span><div class="row" style="gap:18px;align-items:flex-end"><div class="big">${c} / ${ids.length}</div><div style="font-size:20px;font-weight:600">${pc}%</div></div>
+  const sprint=S.mode==='sprint'?sprintScore(S):null;
+  if(sprint)ls.set(SPRINT_BEST,Math.max(sprint.points,ls.get(SPRINT_BEST,0)));
+  let h=`<section class="zone"><span class="mut">${MODE_NAMES[S.mode]||'This run'}</span><div class="row" style="gap:18px;align-items:flex-end"><div class="big">${c} / ${ids.length}</div><div style="font-size:20px;font-weight:600">${pc}%</div></div>
+  ${sprint?`<p><b>${sprint.points}</b> points · Longest streak: <b>${sprint.longest}</b> · Personal best: <b>${ls.get(SPRINT_BEST,0)}</b></p>`:''}
   <p>${pc>=80?'Strong. Try the ones you missed, then a new set.':pc>=60?'Good. Redo the red ones until they turn green.':'Go through the missed ones below, then retry them.'}</p>
   <div class="cells">${ids.map(id=>`<i class="${S.res[id]||''}"></i>`).join('')}</div></section><div class="gap"></div>
-  <div class="row">${w?`<button class="btn" data-a="retryWrong">Retry the ${w} I got wrong</button>`:''}<button class="btn alt" data-a="retryAll">Retry this whole set</button><button class="btn alt" data-a="newSet">${S.mode==='test2'?'New Test 2 set':'New set (same settings)'}</button><button class="btn alt" data-a="home">Back to tracker</button></div>
+  <div class="row">${sprint?'':`${w?`<button class="btn" data-a="retryWrong">Retry the ${w} I got wrong</button>`:''}<button class="btn alt" data-a="retryAll">Retry this whole set</button>`}<button class="btn alt" data-a="newSet">${sprint?'Play again':S.mode==='test2'?'New Test 2 set':S.mode==='code'?'New code practice set':'New set (same settings)'}</button><button class="btn alt" data-a="home">Back to tracker</button></div>
   <div class="gap"></div><section class="card"><h3>By ${UNIT.toLowerCase().replace(/s$/,'')}</h3><table><thead><tr><th>${UNIT.replace(/s$/,'')}</th><th class="n">Right</th><th class="n">Wrong</th></tr></thead><tbody>${labs.map(l=>{const x=ids.filter(id=>BY[id].l===l);const cc=x.filter(id=>S.res[id]==='c').length,ww=x.filter(id=>S.res[id]==='w').length;return`<tr><td>${l} ${esc(LN[l])}</td><td class="n c">${cc}</td><td class="n w">${ww}</td></tr>`}).join('')}</tbody></table></section>`;
   const miss=ids.filter(id=>S.res[id]==='w');
   if(miss.length)h+=`<div class="gap"></div><section class="card"><h3>What you missed</h3>${miss.map(id=>{const q=BY[id];return`<div class="miss"><b>${fmt(q.q)}</b>${q.c?`<pre style="margin-top:8px">${esc(q.c)}</pre>`:''}<div>${q.t==='m'?'<b>Answer:</b> '+fmt(ansText(q))+'<br><span class="mut">'+fmt(q.e).replace(/\n/g,' ')+'</span>':'<pre>'+esc(q.a)+'</pre>'}</div></div>`}).join('')}</section>`;
@@ -2351,7 +2535,7 @@ function projects(){
   }
   if(!(NPFORM||tgt||MAN)){
     h=`<div class="top"><button class="btn alt" data-a="home">← Back to quiz</button><div class="row"><button class="btn alt" data-a="settings">Settings</button><button class="btn alt" data-a="imp">Import file</button><button class="btn" data-a="npnew">+ New project</button></div></div><input type="file" id="impfile" accept=".json,application/json" hidden><p class="mut" id="impmsg" style="margin:8px 0 0">${esc(IMPMSG)}</p><div class="gap"></div><h2 style="font-size:22px;margin-bottom:12px">My projects</h2><div class="plist">`;
-    if(AMLON)h+=card('aml','AML Test 2','Built in · labs P1 to P7, RL tutorial, lecture concepts',false);
+    h+=card('aml','AML Test 2','Built in · Test 2 practice, code exercises and Quiz Sprint',false);
     PROJS.forEach(p=>{h+=card(p.id,p.name,p.labs.length+' topics · '+p.qs.length+' questions',true)});
     if(!PROJS.length)h+=`<p class="mut">No projects of your own yet. Press <b>+ New project</b> to make one from your notes or slides, or <b>Import file</b> to load one a friend sent you.</p>`;
     h+=`</div>`;
@@ -2608,7 +2792,10 @@ function editProj(id){
   }
   EDP=id;EDDEL=null;EDMSG='';projects();window.scrollTo(0,0);
 }
-function openProj(id){try{localStorage.setItem(AKEY,JSON.stringify(id))}catch(e){}location.reload()}
+function openProj(id){
+  if(id==='aml'&&!AMLON)ls.set(AMLK,true);
+  ls.set(AKEY,id);location.reload();
+}
 function delProj(id){
   const i=PROJS.findIndex(p=>p.id===id);if(i<0)return;PROJS.splice(i,1);saveProjs();
   ['p','cfg','s','gen','undo'].forEach(k=>{try{localStorage.removeItem('amlq-p-'+id+':'+k)}catch(e){}});
@@ -2625,17 +2812,38 @@ function showModal(title,body,okText,onOk,bad){
 }
 function doFresh(){ls.del(KEY+':undo');B.forEach(q=>{if(CFG.labs.includes(q.l)&&!q.g)delete P[q.id]});CFG.pool='all';S=null;save();const ids=build();if(ids.length)start(ids);else home()}
 function selOpt(pp){const q=BY[S.ids[S.i]];if(q&&MULTI(q)){const a=Array.isArray(S.sel)?S.sel.slice():[];const j=a.indexOf(pp);j<0?a.push(pp):a.splice(j,1);S.sel=a}else S.sel=pp;save();quiz()}
-function goQ(i){if(!S||i<0||i>=S.ids.length)return;S.i=i;S.sel=null;S.shown=!!S.res[S.ids[i]];S.draft='';save();quiz();window.scrollTo(0,0)}
+function goQ(i){if(!S||S.mode==='sprint'||i<0||i>=S.ids.length)return;S.i=i;S.sel=null;S.shown=!!S.res[S.ids[i]];S.draft='';save();quiz();window.scrollTo(0,0)}
 const ordr=ids=>shuffle(ids);
 const qsig=()=>[CFG.labs.slice().sort().join(','),CFG.pool||'all',CFG.type||'mix'].join('|');
 function canResume(){return !!(S&&!S.done&&(S.sig?S.sig===qsig():(CFG.type||'mix')==='mix'&&!['wrong','right'].includes(CFG.pool))&&S.ids.some(id=>!S.res[id])&&S.ids.every(id=>BY[id]&&(BY[id].g||CFG.labs.includes(BY[id].l))))}
 function buildOrder(){const L=LABS.map(l=>l[0]),ix=new Map(B.map((q,i)=>[q.id,i]));return pool().sort((x,y)=>(L.indexOf(x.l)-L.indexOf(y.l))||(ix.get(x.id)-ix.get(y.id))).map(q=>q.id)}
 function build(){const pl=pool(),p=shuffle(pl.filter(q=>!P[q.id])).concat(shuffle(pl.filter(q=>P[q.id]&&P[q.id].r!=='c')),shuffle(pl.filter(q=>P[q.id]&&P[q.id].r==='c')));return CFG.n==='all'?p.map(q=>q.id):p.slice(0,CFG.n).map(q=>q.id)}
 
-function loadTest2(){
-  const run=ls.get(TEST2_KEY,null);
-  return run?.mode==='test2'&&!run.done&&Array.isArray(run.ids)&&run.ids.length&&run.ids.every(id=>BY[id])?run:null;
+function loadMode(mode){
+  const run=ls.get(MODE_KEYS[mode],null);
+  return run?.mode===mode&&!run.done&&Array.isArray(run.ids)&&run.ids.length&&run.ids.every(id=>BY[id])?run:null;
 }
+
+function buildMode(mode){
+  if(mode==='test2')return buildTest2();
+  if(mode==='code')return shuffle(CODE_QUESTIONS);
+  if(mode==='sprint')return shuffle(AML_B.filter(q=>q.t==='m'&&!MULTI(q))).slice(0,10).map(q=>q.id);
+  return build();
+}
+
+function sprintScore(run){
+  let points=0,streak=0,longest=0;
+  for(const id of run.ids){
+    if(!run.res[id])break;
+    if(run.res[id]==='w'){streak=0;continue}
+    points+=100+25*streak;
+    streak++;
+    longest=Math.max(longest,streak);
+  }
+  return{points,streak,longest};
+}
+
+const normalizeCode=code=>code.replace(/\r\n?/g,'\n').replace(/[ \t]+$/gm,'').replace(/^\n+|\n+$/g,'');
 
 function buildTest2(){
   const analysisByLab=[
@@ -2688,10 +2896,10 @@ app.addEventListener('click',e=>{
   if(a==='allLabs'){CFG.labs=LABS.map(l=>l[0]);save();home()}
   else if(a==='noLabs'){CFG.labs=[];save();home()}
   else if(a==='lorder'){const ids=buildOrder();if(ids.length){start(ids);window.scrollTo(0,0)}}
-  else if(a==='test2'&&!PROJ){
-    if(EMPTY){ls.set(AMLK,true);return openProj('aml')}
-    const run=loadTest2();
-    if(run){S=run;quiz()}else start(buildTest2(),'test2');
+  else if(['test2','code','sprint'].includes(a)&&!PROJ){
+    if(EMPTY)return openProj('aml');
+    const run=loadMode(a);
+    if(run){S=run;quiz()}else start(buildMode(a),a);
     window.scrollTo(0,0);
   }
   else if(a==='start'){if(canResume()){S.i=S.ids.findIndex(id=>!S.res[id]);S.sel=null;S.shown=false;S.draft='';save();quiz();window.scrollTo(0,0)}else start(build())}
@@ -2708,6 +2916,21 @@ app.addEventListener('click',e=>{
   else if(a==='syncout'){syncSignOut()}
   else if(a==='syncnow'){if(SY.user){syncStatus('Syncing…');syncStart()}}
   else if(a==='settings'){settings();window.scrollTo(0,0)}
+  else if(a==='profile'){profile();window.scrollTo(0,0)}
+  else if(a==='profile-edit'){profileDraft={...profileDetails(),busy:false,message:''};profile();document.getElementById('profile-name').focus()}
+  else if(a==='profile-cancel'){profileDraft=null;profile()}
+  else if(a==='profile-default-photo'&&profileDraft&&!profileDraft.busy){profileDraft.photo='';profile()}
+  else if(a==='profile-save'&&profileDraft&&!profileDraft.busy){
+    const name=profileDraft.name.trim(),photo=profileDraft.photo;
+    if(name||photo)ls.set(USER_PROFILE,{name,photo});else ls.del(USER_PROFILE);
+    profileDraft=null;profile();
+  }
+  else if(a==='leaderboard')leaderboard();
+  else if(a==='board-share')shareSprintScore();
+  else if(a==='board-remove'&&sprintBoard?.mine&&!sprintBoard.busy){
+    const board=sprintBoard;
+    refreshSprintBoard(board,()=>board.api.remove(),'Your entry was removed.');
+  }
   else if(a==='bkimp'){const i=document.getElementById('bkfile');if(i)i.click()}
   else if(a==='imp'){const i=document.getElementById('impfile');if(i)i.click()}
   else if(a==='edsave'){edSave()}
@@ -2721,6 +2944,13 @@ app.addEventListener('click',e=>{
   else if(a==='npcancel'){NPT=null;NPFORM=false;MAN=null;NPMSG='';projects();window.scrollTo(0,0)}
   else if(a==='delno'){DELP=null;projects()}
   else if(a==='check'){if(S.sel===null)return;const q=BY[S.ids[S.i]];if(MULTI(q)){if(!Array.isArray(S.sel)||!S.sel.length)return;const got=S.sel.map(pp=>S.ord[q.id][pp]).sort().join(),want=q.a.slice().sort().join();record(got===want)}else record(S.ord[q.id][S.sel]===q.a)}
+  else if(a==='checkCode'&&S?.mode==='code'){
+    const q=BY[S.ids[S.i]],code=document.getElementById('ta')?.value||'';
+    if(!normalizeCode(code)||S.res[q.id])return;
+    S.draft=code;
+    (S.codeAnswers??={})[q.id]=code;
+    record(normalizeCode(code)===normalizeCode(q.a));
+  }
   else if(a==='next'){S.i++;S.sel=null;S.shown=false;S.draft='';save();quiz();window.scrollTo(0,0)}
   else if(a==='show'){const t=document.getElementById('ta');S.draft=t?t.value:'';S.shown=true;save();quiz()}
   else if(a==='ask'){ask()}
@@ -2737,12 +2967,21 @@ app.addEventListener('click',e=>{
   else if(a==='gc')record(true);else if(a==='gw')record(false);
   else if(a==='retryWrong'){start(ordr(S.ids.filter(id=>S.res[id]==='w')),S.mode)}
   else if(a==='retryAll'){start(S.mode==='test2'?S.ids:ordr(S.ids),S.mode)}
-  else if(a==='newSet'){start(S.mode==='test2'?buildTest2():build(),S.mode)}
+  else if(a==='newSet'){start(buildMode(S.mode),S.mode)}
 });
 document.addEventListener('change',e=>{if(e.target.id==='npfiles'||e.target.id==='npdir')npCount();if(e.target.matches('[data-gm]')){const v=e.target.value,mk=(PROVS[e.target.dataset.gm]||PROVS.gemini).mkey;v?ls.set(mk,v):ls.del(mk);GMODEL=null;document.querySelectorAll('[data-gm="'+e.target.dataset.gm+'"]').forEach(x=>{x.value=v});document.querySelectorAll('[data-gmd]').forEach(x=>{x.textContent=MDESC[v]||''});return}if((e.target.id==='impfile'||e.target.id==='bkfile')&&e.target.files[0])impFile(e.target.files[0])});
 document.addEventListener('input',e=>{if(e.target.id==='askin'){const t=e.target;t.style.height='auto';t.style.height=t.scrollHeight+3+'px'}});
-app.addEventListener('input',e=>{if(e.target.id==='ta'&&S){S.draft=e.target.value;save()}});
+app.addEventListener('input',e=>{
+  if(e.target.id==='profile-name'&&profileDraft){profileDraft.name=e.target.value;return}
+  if(e.target.id!=='ta'||!S)return;
+  S.draft=e.target.value;
+  const check=app.querySelector('[data-a="checkCode"]');
+  if(check)check.disabled=!normalizeCode(S.draft);
+  save();
+});
+app.addEventListener('change',e=>{if(e.target.id==='profile-photo')chooseProfilePhoto(e.target.files[0])});
 document.addEventListener('keydown',e=>{
+  if(e.target.id==='board-name'&&e.key==='Enter'&&!e.isComposing){e.preventDefault();shareSprintScore();return}
   if(e.target.id==='askin'&&e.key==='Enter'&&!e.shiftKey&&!PHONE()){e.preventDefault();ask();return}
   if(MODAL&&e.key==='Escape'){closeModal();return}
   if(CHATOPEN&&e.key==='Escape'){chatClose();return}
@@ -2819,7 +3058,7 @@ function syncRefresh(ch){
   if(has(KEY+':gen')){for(let i=B.length-1;i>=0;i--)if(B[i].g){delete BY[B[i].id];B.splice(i,1)}
     ls.get(KEY+':gen',[]).filter(q=>q&&LN[q.l]&&Array.isArray(q.o)&&q.o.length===4).forEach(q=>{B.push(q);BY[q.id]=q})}
   if(has(AIKEY)||Object.values(PROVS).some(v=>has(v.key)||has(v.mkey)))setAI();
-  if(VIEW==='home')home();else if(VIEW==='proj'&&!NPFORM&&!EDP&&!NPT&&!MAN)projects();else if(VIEW==='settings')settings();
+  if(VIEW==='home')home();else if(VIEW==='proj'&&!NPFORM&&!EDP&&!NPT&&!MAN)projects();else if(VIEW==='settings')settings();else if(VIEW==='profile')profile();
 }
 async function syncStart(){
   const F=SY.fs,col=F.collection(SY.db,'users',SY.user.uid,'kv');syncStatus('Syncing…');
@@ -2908,7 +3147,7 @@ async function syncSignIn(){
 }
 async function syncSignOut(){if(!SY.ready)return;await syncPush();ls.del(SON);await SY.au.signOut(SY.auth);syncStatus('Signed out. This device no longer has your data; sign in again to get it back.');if(GATE){location.reload()}else settings()}
 const PRIVACY=`<details class="old" style="margin:10px 0 0"><summary>Privacy: where your data is kept</summary><div style="padding:4px 14px 10px;font-size:14px;line-height:1.5">
-<p style="margin:6px 0">When you sign in, your data is saved in this site's Google Firebase database (Google Cloud, Singapore) so it can sync between your devices. This includes your <b>Google email and name</b>, <b>projects and uploaded notes text</b>, <b>right/wrong progress and where you are in the quiz</b>, your <b>Ask chats</b>, and any <b>AI API keys</b> you save (Gemini, OpenRouter, Mistral, Cerebras, Claude, ChatGPT).</p>
+<p style="margin:6px 0">When you sign in, your data is saved in this site's Google Firebase database (Google Cloud, Singapore) so it can sync between your devices. This includes your <b>Google email and name</b>, your <b>custom profile name and photo</b>, <b>projects and uploaded notes text</b>, <b>right/wrong progress and where you are in the quiz</b>, your <b>Ask chats</b>, and any <b>AI API keys</b> you save (Gemini, OpenRouter, Mistral, Cerebras, Claude, ChatGPT).</p>
 <p style="margin:6px 0"><b>Other students cannot see your data.</b> The person who runs this site (the Firebase owner) can see everything stored there, including your AI keys.</p>
 <p style="margin:6px 0">If you are not comfortable with that, create keys just for this site and delete them any time on the provider's website (for example <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">AI Studio → API keys</a>). To have your synced data deleted, ask the site owner.</p></div></details>`;
 function syncHTML(){
