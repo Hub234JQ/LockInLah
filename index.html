@@ -3414,9 +3414,9 @@ document.getElementById('app-nav').addEventListener('click',e=>{
   const button=e.target.closest('button');if(!button||VIEW==='gate')return;
   const page=button.dataset.page;
   if(button.dataset.music){musicAction(button.dataset.music);return}
-  if(page===VIEW)return;
+  if(page===VIEW){if(page==='home')window.scrollTo(0,0);return}
   profileDraft=null;closeModal();
-  if(page==='home')toWhere();
+  if(page==='home')home();
   else if(page==='proj'){EDP=null;EDDEL=null;NPT=null;NPFORM=false;MAN=null;NPMSG='';DELP=null;projects()}
   else if(page==='settings')settings();
   else if(page==='profile')profile();
