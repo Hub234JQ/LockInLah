@@ -12,13 +12,24 @@ Live site: https://hub234jq.github.io/Revision-Quiz/
 ## Study tools
 
 - **Study** opens the dashboard. Use **Continue** to resume a saved quiz.
-- **Music** lets you add audio files or paste a YouTube video link, reorder the queue, and see the current and next track. Local audio keeps playing during a quiz and files stay in this browser. YouTube videos play inside the Music screen and pause when you leave it. Some videos cannot be embedded and can be opened on YouTube instead. Playback in a separate tab does not appear in Revision Quiz.
-- **Calculator** opens from any study screen. It handles arithmetic, parentheses, powers and percentages. Use **Back to study** to return to the question you were on.
-- **Settings → Theme** includes System, White, Grey, Brown, Purple, Orange, Teal and Midnight.
+- **Music** lets you add audio files or paste a YouTube video link, reorder the queue, and see the current and next track. Local audio keeps playing during a quiz. YouTube videos pause when you leave Music. The optional Windows companion shows songs playing in supported apps and other browser tabs.
+- **Calc** sits beside the floating AI chat button on a question. It handles arithmetic, parentheses, powers and percentages. Use **Back to question** to return to the same question.
+- **Settings → Theme** lets you choose Light, Dark, or System separately from the color palette. Palettes include White, Grey, Purple, Rose, Forest, Orange and more.
+- **Settings → Quiz timer** lets you pick the number of seconds per question in new quizzes. Use `0` to turn it off. When time runs out, a selected choice is checked and an unanswered question is marked wrong.
+
+### Detect music playing on Windows
+
+1. On the Windows laptop playing your music, install Python 3.11 or newer and run `py -m pip install winrt-Windows.Media.Control`.
+2. In the downloaded Revision Quiz folder, run `py tools/windows-now-playing.py` and keep the window open.
+3. On that laptop, open **Music** in Revision Quiz and enter the connection code from the companion. If your browser asks, grant the site local network access.
+
+The companion reads the current title and artist from Windows Media Sessions for apps that report playback. It serves that information locally on your own laptop and requires the connection code. Windows generally does not give the companion the next track in another app's queue.
 
 ## Test 2 practice
 
 Choose **Start Test 2 practice** in the built-in AML quiz. Each set has 20 multiple-choice questions followed by 6 short answers. Read code, predict or interpret output, and explain concepts in words. Check the model answers and key points after each short answer. Your Test 2 run is saved separately from your regular quiz.
+
+The dashboard shows the active lab when you select one or continue a quiz. Open **More quiz options → Start fresh** to choose shuffled or lab order before clearing progress for the selected labs. Use **In lab order** directly to keep past progress.
 
 For timed practice, give yourself 90 minutes and use the practicals under **POLITEMall → Material** as your reference.
 
@@ -30,6 +41,9 @@ Open **Project**:
 - **Download**: saves a project as a `.json` file you can send to friends.
 - **Import file**: loads a project file someone sent you.
 - **Shared projects**: ready-made projects anyone can add. See [projects/README.md](projects/README.md) to publish one.
+- **Web quiz**: enter a topic and choose how many single-answer MCQs, multi-select questions and short answers to make. The generator uses Wikipedia articles and can add freely available reference images with a credit link above the answer choices. An image may be unavailable for a topic.
+
+Set the same question-type counts when adding files. The counts apply per file or pasted topic. **More quiz options → Generate questions** instead applies the counts to the selected labs together.
 
 Files are read inside the browser and never uploaded to this site. Projects are saved in your own browser only.
 
@@ -40,6 +54,8 @@ The website asks every user to **Sign in with Google** first. Each Google accoun
 AI can write questions from your notes, generate new quizzes and help you understand questions through **Ask**.
 
 - The tutor answers briefly by default. Ask for a line-by-line walkthrough when you want more detail. Use **Aa** to save optional instructions. The tutor gives hints until you check your answer.
+- On a wide screen, use **Split screen** in the chat header to put the question and tutor side by side. Chat preserves your scroll position as replies arrive. Use **Jump to latest** when you want to see the newest message.
+- The chat bubble is available throughout the app and shows earlier messages in one timeline. Inside a quiz the tutor and its suggested prompts use the current question. New messages show the date and time and remain linked to their original question or project for deletion. To automatically delete dated messages, choose 1, 7 or 30 days under **Settings → Chat history**. Expiration is checked while the app is open.
 - **On the website**, go to **Settings → AI** and choose a provider. Follow the link to create an API key, paste it into the app and press **Save key**. To switch to a provider with a saved key, press **Select** next to its name. Use **Test it** to check the key.
 - **Provider options** include Gemini, OpenRouter and Mistral (free), Cerebras (free with a card required at sign-up), and Claude and ChatGPT (pay per use).
 - **On claude.ai**, the artifact uses Claude without a separate API key.
@@ -59,4 +75,8 @@ Open **AML Test 2** from the **Project** menu. Look under **Type** for Code prac
 - **Profile → Leaderboard** shows the top 20 shared Sprint scores. Sign in with Google and choose a nickname to share your best score. You can remove your entry at any time. The board is for casual practice because scores are calculated in the browser.
 - **Profile** shows your Google name and photo by default, your latest results by project, and your Quiz Sprint best score. Use **Edit profile** to choose a display name and upload a JPG, PNG or WebP photo. Profile changes sync privately with your account. The leaderboard uses the nickname you share there.
 
-Before releasing the leaderboard, merge [the leaderboard rules](firestore/leaderboard.rules) into the existing Firestore rules inside `match /databases/{database}/documents`. The fragment adds access for the new collection and should be deployed alongside the existing rules for private quiz data.
+## Live game
+
+With Google sign-in, use **Study → Live game** to host up to 20 single-answer questions from the current quiz settings. Share the six-character code and have players enter it with a nickname under **Join game**. The host starts each round and reveals the answers after players lock in a choice. Each correct answer earns one point. Rooms expire after about four hours.
+
+Before enabling shared scores or live games, merge the [leaderboard rules](firestore/leaderboard.rules) and [live game rules](firestore/live-game.rules) into the existing Firestore rules inside `match /databases/{database}/documents`. Keep the existing rules for private quiz data. For long-term use, add a cleanup process for expired rooms and their subcollections.
