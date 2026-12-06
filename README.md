@@ -12,7 +12,7 @@ Live site: https://hub234jq.github.io/Revision-Quiz/
 ## Study tools
 
 - **Study** opens the dashboard. Use **Continue** to resume a saved quiz.
-- The **✦ menu bubble** (bottom right, drag to move) opens **Ask AI**, **Calculator** and **Music** from anywhere.
+- The **✦ menu bubble** (bottom right, drag to move) opens **Ask AI**, **Calculator**, **Timer** (study countdown shown on the bubble) and **Music** from anywhere.
 - **Music** lets you add audio files, reorder the queue, and see the current and next track. Connect Spotify to show and control what plays in Spotify on any device. The optional Windows music helper shows and controls songs playing in other apps and browser tabs on the laptop (for example YouTube Music).
 - **Calc** sits beside the floating **AI** button on a question and opens in a popup. It handles arithmetic, parentheses, powers and percentages. Close it with **×** or Escape to continue on the same question.
 - **Settings → Theme** lets you choose Light, Dark, or System separately from the color palette. Palettes include White, Grey, Purple, Rose, Forest, Orange and more.
@@ -20,10 +20,13 @@ Live site: https://hub234jq.github.io/Revision-Quiz/
 
 ### Detect music playing on Windows
 
-1. On the Windows laptop playing your music, download [RevisionQuiz-Music.exe](https://hub234jq.github.io/Revision-Quiz/tools/RevisionQuiz-Music.exe) and double-click it. Keep its window open (you can minimise it). If Windows says it protected your PC, click **More info**, then **Run anyway** (the file is not code-signed).
-2. On that laptop, tap the ✦ menu bubble in Revision Quiz, choose **Music**, then **Connect song**. If your browser asks to look for devices on your network, click **Allow**.
+1. On the Windows laptop playing your music, download [RevisionQuiz-Music.exe](https://hub234jq.github.io/Revision-Quiz/tools/RevisionQuiz-Music.exe) and open it once. If Windows says it protected your PC, click **More info**, then **Run anyway** (the file is not code-signed). It installs itself to `%LOCALAPPDATA%\RevisionQuiz` and asks whether to start with Windows.
+2. It runs hidden as a ♪ icon near the clock (right-click it to turn **Start with Windows** on or off, or **Quit**).
+3. In Revision Quiz, tap the ✦ menu bubble, choose **Music**, then **Connect song**. If your browser asks to look for devices on your network, click **Allow**.
 
-SHA-256 of the current `RevisionQuiz-Music.exe`: `0674c8e1ffbbb3fb7f071ce74f3a336b6946e0ffbf8eae24d6d6003c7053daa6`. It is built with PyInstaller from `tools/windows-now-playing.py`; if you prefer, run that script with `tools/start-windows-now-playing.cmd` instead (needs Python 3.11 or newer).
+To update it, right-click the ♪ icon, choose **Quit**, then open the new file.
+
+SHA-256 of the current `RevisionQuiz-Music.exe`: `c40356ad8b015f29b76a3ba6469b623492fbc4b60dd454dd78e93bb534afa831`. It is built with PyInstaller from `tools/windows-now-playing.py`; if you prefer, run that script with `tools/start-windows-now-playing.cmd` instead (needs Python 3.11 or newer).
 
 **Security:** the helper only listens on `127.0.0.1` (this laptop), only answers requests from the Revision Quiz site (checked by `Origin` and `Host`, which also blocks DNS rebinding), takes the port exclusively so no other program can share it, and only allows play/pause, next, previous and seeking. It shares the current song's title, artist, app and position and nothing else. Windows generally does not give it the next track in another app's queue.
 
