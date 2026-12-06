@@ -2272,7 +2272,7 @@ function chatUI(){
     const hd=pan.querySelector('.chd');let d=null;
     hd.addEventListener('pointerdown',e=>{if(pan.classList.contains('docked')||e.target.closest('button')||e.button>0)return;const r=pan.getBoundingClientRect();d={dx:e.clientX-r.left,dy:e.clientY-r.top,moved:false};pan.classList.add('drag');try{hd.setPointerCapture(e.pointerId)}catch(x){}});
     hd.addEventListener('pointermove',e=>{if(!d)return;d.moved=true;chatMove(e.clientX-d.dx,e.clientY-d.dy)});
-    const up=()=>{if(!d)return;pan.classList.remove('drag');if(d.moved){const r=pan.getBoundingClientRect(),p=ls.get(CPOS,{});p.x=(r.left+r.width/2)/innerWidth;p.y=(r.top+r.height/2)/innerHeight;ls.set(CPOS,p)}d=null};
+    const up=()=>{if(!d)return;setTimeout(placeCalc);pan.classList.remove('drag');if(d.moved){const r=pan.getBoundingClientRect(),p=ls.get(CPOS,{});p.x=(r.left+r.width/2)/innerWidth;p.y=(r.top+r.height/2)/innerHeight;ls.set(CPOS,p)}d=null};
     hd.addEventListener('pointerup',up);hd.addEventListener('pointercancel',up);
     hd.addEventListener('dblclick',e=>{if(e.target.closest('button'))return;const p=ls.get(CPOS,{});delete p.x;delete p.y;ls.set(CPOS,p);chatPlace()});
     addEventListener('resize',()=>{if(!pan.hidden){syncChatLayout(pan,true);chatPlace()}});
@@ -2317,15 +2317,16 @@ function chatUI(){
    const ai=document.getElementById('askin'),sb=document.getElementById('chsend');if(ai)ai.placeholder=SAMPLE?(ASKQ?.q?'Ask about this question…':'Ask a study question…'):'Set up an AI provider in Settings to ask here';if(sb)sb.disabled=!SAMPLE||ASKING;const cs=pan.querySelector('.chsub');if(cs)cs.hidden=!(ls.get(PROVS.claude.key,'')||ls.get(PROVS.openai.key,''));}
   const was=pan.hidden;fab.hidden=!show||CHATOPEN;
   calc.hidden=!show||!question;
-  calc.classList.toggle('with-chat',CHATOPEN);fab._place?.();calc._place?.();
+  calc.classList.remove('with-chat');fab._place?.();
   pan.hidden=!show||!CHATOPEN;
   syncChatLayout(pan,!pan.hidden);
   if(pan.hidden)document.getElementById('chatbody').innerHTML='';else if(was!==false)chatPlace();
+  placeCalc();
   if(show)document.getElementById('chwhere').textContent=ASKQ.where;
 }
 const PHONE=()=>matchMedia('(max-width:600px)').matches;
 const CPOS='amlq-chatpos';
-function saveChatSize(pan){
+function saveChatSize(pan){setTimeout(placeCalc);
   const r=pan.getBoundingClientRect(),p=ls.get(CPOS,{});
   p.w=Math.round(r.width);p.h=Math.round(r.height);
   p.x=(r.left+r.width/2)/innerWidth;p.y=(r.top+r.height/2)/innerHeight;
@@ -2336,7 +2337,7 @@ function saveChatSize(pan){
 function chatMove(x,y){const pan=document.getElementById('chatpanel');if(!pan)return;const vv=window.visualViewport,top0=vv?vv.offsetTop:0,H=vv?vv.height:innerHeight,w=pan.offsetWidth,h=pan.offsetHeight;
   x=Math.max(4,Math.min(innerWidth-w-4,x));y=Math.max(top0+4,Math.min(top0+H-Math.min(h,H-8)-4,y));
   pan.style.left=x+'px';pan.style.top=y+'px';pan.style.right='auto';pan.style.bottom='auto'}
-function chatPlace(){const pan=document.getElementById('chatpanel');if(!pan||pan.hidden||pan.classList.contains('docked'))return;const p=ls.get(CPOS,{});
+function chatPlace(){setTimeout(placeCalc);const pan=document.getElementById('chatpanel');if(!pan||pan.hidden||pan.classList.contains('docked'))return;const p=ls.get(CPOS,{});
   pan.style.left=pan.style.top=pan.style.right=pan.style.bottom='';pan.style.maxHeight='';
   {const H0=window.visualViewport?visualViewport.height:innerHeight;pan.style.width=p.w?Math.min(p.w,innerWidth-8)+'px':'';pan.style.height=p.h?Math.min(p.h,H0-16)+'px':''}
   const vv=window.visualViewport,kb=vv?Math.max(0,Math.round(innerHeight-vv.height-vv.offsetTop)):0;
@@ -2569,7 +2570,7 @@ async function ask(){
   const history=chat.m.filter(m=>!m.err&&(reveal||m.hint)&&(!choiceOrder||m.choiceOrder===choiceOrder)&&(!q||!chat.id.startsWith('thread@')||m.questionId===questionId)).slice(-30);
   while(history[0]?.role==='assistant')history.shift();
   const arr=history.map((m,i)=>({role:m.role,content:i===0?ctx+'\n\nStudent asks: '+m.content:m.content}));
-  const a={role:'assistant',content:'Thinking…',hint:!reveal,choiceOrder,questionId,pending:true,where,sortTime:userMessage.time};chat.m.push(a);ASKING=true;drawChat();
+  const a={role:'assistant',content:'Thinking…',hint:!reveal,choiceOrder,questionId,pending:true,where,sortTime:userMessage.time};chat.m.push(a);ASKING=true;drawChat();{const cb=document.getElementById('chatbody');if(cb)cb.scrollTop=cb.scrollHeight}
   const t0=Date.now();a.wait=waitStart('ask',estGet('ask',10),SAMPLE.prov==='ollama'?180:45,curModel);drawChat();
   try{const res=await SAMPLE(arr,{cache:false,modelTier:'quick',onText:({text})=>{a.content=text;if(CHAT!==chat||chat.removed)return;const answer=document.querySelector('#askmsgs .msg.pending .msg-answer');if(answer){answer.innerHTML=md(text);updateChatJump()}}});a.content=res.text||a.content;}
   catch(e){a.err=1;a.content=errMsg(e)+(SAMPLE.prov&&e.code!=='bad_key'?' Tip: pick a different model at the top of the chat and ask again.':'');}
@@ -3925,6 +3926,17 @@ function dragMove(el,key,handle){
   el.addEventListener('click',e=>{if(Date.now()-(el._dragEnd||0)<400){e.stopPropagation();e.preventDefault()}},true);
   addEventListener('resize',()=>el._place());
 }
+/* Calc button: where you dragged it, else next to AI; with the chat open it sits just beside the chat window */
+function placeCalc(){
+  const calc=document.getElementById('calcfab'),pan=document.getElementById('chatpanel');if(!calc||calc.hidden)return;
+  if(ls.get('amlq-pos-calcfab',null))return calc._place?.();
+  ['left','top','right','bottom'].forEach(k=>calc.style[k]='');
+  if(!pan||pan.hidden)return;
+  const r=pan.getBoundingClientRect(),w=calc.offsetWidth||80,bottom=Math.max(8,innerHeight-r.bottom)+'px';
+  if(r.left>=w+20)Object.assign(calc.style,{right:(innerWidth-r.left+10)+'px',left:'auto',bottom,top:'auto'});
+  else Object.assign(calc.style,{left:Math.min(innerWidth-w-8,r.right+10)+'px',right:'auto',bottom,top:'auto'});
+}
+addEventListener('resize',()=>setTimeout(placeCalc,150));
 function closeCalculator(restoreFocus=false){
   const panel=document.getElementById('calc-panel'),launcher=document.getElementById('calcfab');
   if(!panel||panel.hidden)return;
