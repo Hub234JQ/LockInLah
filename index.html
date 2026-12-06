@@ -47,11 +47,7 @@ button:focus-visible,textarea:focus-visible,input:focus-visible{outline:3px soli
 .cells.big{gap:6px}
 .opt,.opt *,.q,pre,.exp,.ans,.msg{user-select:text;-webkit-user-select:text}
 .askbox{margin-top:18px;border-top:1px solid var(--line);padding-top:14px}
-.chatlaunch{position:fixed;right:18px;bottom:18px;z-index:40;display:flex;align-items:stretch;gap:8px;animation:fade .2s}
-.chatlaunch .chatfab{border-radius:999px;padding:12px 18px;box-shadow:0 6px 20px rgba(0,0,0,.35)}
-.chatlaunch .chatfab{display:grid;place-items:center;min-width:48px}
-.chatlaunch .chatgptfab{padding:0 10px;text-decoration:none;font-size:13px}
-.chatgptfab:focus-visible{outline:3px solid var(--co);outline-offset:2px}
+.chatfab{position:fixed;right:18px;bottom:18px;z-index:40;display:grid;place-items:center;min-width:48px;border-radius:999px;padding:12px 18px;box-shadow:0 6px 20px rgba(0,0,0,.35);animation:fade .2s}
 /* chat: small floating window you can drag anywhere, WhatsApp-style bubbles, so the quiz stays visible */
 .chatpanel{position:fixed;right:18px;bottom:18px;z-index:41;width:min(380px,calc(100vw - 16px));height:min(480px,calc(100dvh - 24px));display:flex;flex-direction:column;background:var(--bg);border:1px solid var(--line);border-radius:16px;box-shadow:0 12px 40px rgba(0,0,0,.45);overflow:hidden;animation:chin .2s cubic-bezier(.2,.8,.2,1)}
 .chatpanel.big{width:min(560px,calc(100vw - 16px));height:min(760px,calc(100dvh - 24px))}
@@ -96,14 +92,14 @@ button:focus-visible,textarea:focus-visible,input:focus-visible{outline:3px soli
 .chatpanel #ansown{width:100%;box-sizing:border-box;font:inherit;font-size:13px;color:var(--ink);background:var(--zone);border:1px solid var(--line);border-radius:10px;padding:6px 8px;resize:vertical}
 .chatpanel .chd #chstyb{font-size:14px;font-weight:700}
 .chatpanel .chd #chstyb.on{background:rgba(255,255,255,.24)}
-.chatpanel[hidden],.chatpanel .chsty[hidden],.chatlaunch[hidden],.chatpanel .chsub[hidden]{display:none!important}
+.chatpanel[hidden],.chatpanel .chsty[hidden],.chatfab[hidden],.chatpanel .chsub[hidden]{display:none!important}
 @keyframes chin{from{transform:translateY(12px) scale(.98);opacity:0}}@keyframes fade{from{opacity:0}}
 @media (max-width:600px){.chatpanel{width:min(360px,calc(100vw - 16px));height:min(46dvh,440px);right:8px;bottom:calc(8px + env(safe-area-inset-bottom))}
 .chatpanel.big{width:calc(100vw - 16px);height:calc(100dvh - 90px)}
-.chatlaunch{right:14px;bottom:calc(14px + env(safe-area-inset-bottom))}.chatlaunch #chatfab{padding:14px 20px}.wrap{padding-bottom:100px}
+.chatfab{right:14px;bottom:calc(14px + env(safe-area-inset-bottom));padding:14px 20px}.wrap{padding-bottom:100px}
 textarea,input[type=text],input[type=password],.chatpanel .chf #askin{font-size:16px}
 .strip{padding:10px 16px;gap:2px 10px}.strip h1{font-size:18px}.strip .sub{font-size:13px}.btn{padding:12px 14px}}
-@media (prefers-reduced-motion:reduce){.chatpanel,.chatlaunch{animation:none}}
+@media (prefers-reduced-motion:reduce){.chatpanel,.chatfab{animation:none}}
 details.old{margin:8px 0;border:1px solid var(--line);border-radius:10px}details.old>summary{cursor:pointer;padding:10px 14px;color:var(--mut);list-style:none}details.old>summary::before{content:'▸ ';}details.old[open]>summary::before{content:'▾ '}details.old[open]>summary{border-bottom:1px solid var(--line)}details.old .msg{margin:8px 10px}
 .olds{margin:12px 0 0;font-size:13px;color:var(--mut)}
 .msg{padding:12px 14px;border-radius:10px;margin:8px 0}
@@ -1987,11 +1983,10 @@ function setAI(){
   if(p&&PROVS[p].auto)discover(p,k);
 }
 /* ask in your own Claude / ChatGPT app (uses your subscription, no key) */
-function subPrompt(includeDraft=true){if(!ASKQ)return '';const {q,reveal}=ASKQ,t=includeDraft?(document.getElementById('askin')?.value||'').trim():'';
+function subPrompt(){if(!ASKQ)return '';const {q,reveal}=ASKQ,t=(document.getElementById('askin')?.value||'').trim();
   const p='I am a polytechnic student revising '+(PROJ?'"'+PROJ.name+'"':'Applied Machine Learning (Python, pandas, scikit-learn)')+'. Explain in simple words. If it involves code, add one short real code example.\n\nQuiz question: '+q.q+(q.c?'\nCode:\n'+q.c:'')+(q.t==='m'?'\nOptions:\n- '+q.o.join('\n- '):'')+(reveal?'\nCorrect answer: '+(q.t==='m'?ansText(q):q.a)+(q.e?'\nExplanation from my notes: '+q.e:''):'\nI have not answered yet, so give me hints and do not tell me the answer.')+'\n\nMy question: '+(t||'Explain this question to me.');
   return p.slice(0,6000)}
-const subUrl=(w,includeDraft)=>(w==='claude'?'https://claude.ai/new?q=':'https://chatgpt.com/?q=')+encodeURIComponent(subPrompt(includeDraft));
-function openSub(w){window.open(subUrl(w),'_blank','noopener')}
+function openSub(w){const u=(w==='claude'?'https://claude.ai/new?q=':'https://chatgpt.com/?q=')+encodeURIComponent(subPrompt());window.open(u,'_blank','noopener')}
 /* visual wait timer with a learned time estimate */
 let WAIT=null;
 const estGet=(k,d)=>(ls.get('amlq-est',{})[k])||d;
@@ -2029,16 +2024,14 @@ const modelSel=(pv='gemini')=>{const P_=PROVS[pv],cur=ls.get(P_.mkey,'');return 
 let CHATOPEN=false;
 function chatWhere(q){if(VIEW==='quiz'&&S&&S.ids[S.i]===q.id)return 'Question '+(S.i+1)+' of '+S.ids.length+' · '+q.l+' '+(LN[q.l]||'');return q.l+' '+(LN[q.l]||'')+' (review)'}
 function chatUI(){
-  let launch=document.getElementById('chatlaunch'),pan=document.getElementById('chatpanel');
+  let fab=document.getElementById('chatfab'),pan=document.getElementById('chatpanel');
   const show=!!(ASKQ&&document.getElementById('askslot'));
-  if(!launch){
-    launch=document.createElement('div');launch.id='chatlaunch';launch.className='chatlaunch';
-    launch.innerHTML='<button type="button" id="chatfab" class="btn chatfab"><span aria-hidden="true">💬</span></button><a id="chatgptfab" class="btn alt chatfab chatgptfab" target="_blank" rel="noopener noreferrer" aria-label="Ask ChatGPT in a new tab" title="Ask ChatGPT"><span aria-hidden="true">GPT ↗</span></a>';
-    launch.querySelector('#chatfab').addEventListener('click',()=>{CHATOPEN=true;try{history.pushState({rqchat:1},'')}catch(e){}fillAsk(ASKQ.q,ASKQ.reveal);const t=document.getElementById('askin');if(t&&!PHONE())t.focus()});
-    document.body.appendChild(launch);
+  if(!fab){
+    fab=document.createElement('button');fab.id='chatfab';fab.type='button';fab.className='btn chatfab';
+    fab.innerHTML='<span aria-hidden="true">💬</span>';
+    fab.addEventListener('click',()=>{CHATOPEN=true;try{history.pushState({rqchat:1},'')}catch(e){}fillAsk(ASKQ.q,ASKQ.reveal);const t=document.getElementById('askin');if(t&&!PHONE())t.focus()});
+    document.body.appendChild(fab);
   }
-  const fab=launch.querySelector('#chatfab'),chatgpt=launch.querySelector('#chatgptfab');
-  if(show)chatgpt.href=subUrl('chatgpt',false);
   if(!pan){pan=document.createElement('div');pan.id='chatpanel';pan.className='chatpanel'+(ls.get(CPOS,{}).big?' big':'');pan.setAttribute('role','dialog');pan.setAttribute('aria-label','Ask about this question');
     pan.innerHTML='<div class="chd" title="Drag to move"><div class="cht"><b>Ask '+esc(AINAME)+'</b><div id="chwhere"></div></div><button id="chsize" aria-label="Bigger or smaller" title="Bigger / smaller (or pinch with two fingers)">⤢</button><button id="chstyb" aria-label="How the AI answers" title="How the AI answers">Aa</button><button id="chclr" aria-label="Clear chat" title="Clear chat for this question">🗑</button><button id="chclose" aria-label="Close chat" title="Close">✕</button></div>'
       +'<div class="chsty" id="chsty" hidden></div><div class="chmod" id="chmod"></div><div class="chsub">Or ask in your own app: <button data-sub="claude" title="Opens claude.ai with this question (uses your Claude subscription)">Claude ↗</button><button data-sub="chatgpt" title="Opens chatgpt.com with this question (uses your ChatGPT subscription)">ChatGPT ↗</button></div><div class="chb" id="chatbody"></div>'
@@ -2078,7 +2071,7 @@ function chatUI(){
   }
   {const label='Ask '+(SAMPLE?AINAME:'AI');fab.setAttribute('aria-label',label);fab.title=label;pan.querySelector('.cht b').textContent='Ask about this question';
    const ai=document.getElementById('askin'),sb=document.getElementById('chsend');if(ai)ai.placeholder=SAMPLE?'Ask about this question…':'Add a free AI key in Settings to ask here';if(sb)sb.disabled=!SAMPLE||ASKING;const cs=pan.querySelector('.chsub');if(cs)cs.hidden=!(ls.get(PROVS.claude.key,'')||ls.get(PROVS.openai.key,''));}
-  const was=pan.hidden;launch.hidden=!show||CHATOPEN;pan.hidden=!show||!CHATOPEN;
+  const was=pan.hidden;fab.hidden=!show||CHATOPEN;pan.hidden=!show||!CHATOPEN;
   if(pan.hidden)document.getElementById('chatbody').innerHTML='';else if(was!==false)chatPlace();
   if(show)document.getElementById('chwhere').textContent=chatWhere(ASKQ.q);
 }
@@ -2663,7 +2656,7 @@ function buildTest2(){
 const inQuiz=()=>!!(S&&!S.done&&S.ids.length&&S.ids.every(id=>BY[id]&&(BY[id].g||CFG.labs.includes(BY[id].l))));
 function toWhere(){if(typeof GATE!=='undefined'&&GATE&&!SY.user)return;closeModal();RV=null;EDP=null;EDDEL=null;NPFORM=false;
   if(inQuiz()){if(S.i<0||S.i>=S.ids.length)S.i=0;quiz()}else home();window.scrollTo(0,0)}
-function updSub(){document.getElementById('strip').hidden=VIEW!=='home';if(!document.getElementById('askslot')){const f=document.getElementById('chatlaunch'),pn=document.getElementById('chatpanel');if(f)f.hidden=true;if(pn)pn.hidden=true}if(VIEW==='gate'){document.getElementById('sub').textContent=SUB0;return}const el=document.getElementById('sub'),st=document.getElementById('strip');let t=SUB0,tip='Go to the home page';
+function updSub(){document.getElementById('strip').hidden=VIEW!=='home';if(!document.getElementById('askslot')){const f=document.getElementById('chatfab'),pn=document.getElementById('chatpanel');if(f)f.hidden=true;if(pn)pn.hidden=true}if(VIEW==='gate'){document.getElementById('sub').textContent=SUB0;return}const el=document.getElementById('sub'),st=document.getElementById('strip');let t=SUB0,tip='Go to the home page';
   if(inQuiz()&&VIEW==='home'){const i=(S.i<0||S.i>=S.ids.length)?0:S.i,q=BY[S.ids[i]];t='▶ Continue: Question '+(i+1)+' of '+S.ids.length+' · '+q.l+' '+(LN[q.l]||'');tip='Back to question '+(i+1)}
   else if(inQuiz()){tip='Back to this question'}
   if(el.textContent!==t)el.textContent=t;st.title=tip;st.setAttribute('aria-label',tip)}
