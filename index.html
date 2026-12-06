@@ -491,7 +491,7 @@ const COURSE=PROJ?'polytechnic student revising "'+PROJ.name+'"':'polytechnic Ap
 const STYLE='The users are polytechnic students. Keep every fact, formula, number and piece of code exactly as the source material gives it, but explain in simple, everyday words a polytechnic student understands: short sentences, no unexplained jargon (if a technical term is needed, explain it in a few plain words the first time), and a small concrete example where it helps.';
 const TOPICS=PROJ?'the uploaded course material':'Python/NumPy/pandas, plotting, statistics, data cleaning and preprocessing, linear and logistic regression, classification metrics, Q-learning';
 document.getElementById('ttl').textContent=PNAME+' Quiz';document.title=PNAME+' Quiz';
-document.getElementById('sub').textContent=PROJ?(PROJ.labs.length+' topics from your uploaded files'):'Labs P1 to P7, RL tutorial and lecture concepts';
+const SUB0=PROJ?(PROJ.labs.length+' topics from your uploaded files'):'Labs P1 to P7, RL tutorial and lecture concepts';document.getElementById('sub').textContent=SUB0;
 
 const KEY=PROJ?'amlq-p-'+PROJ.id:'amlq-lab-v1';
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
@@ -795,6 +795,18 @@ async function createProj(){
   const paste=((document.getElementById('nppaste')||{}).value||'').trim();
   if(!name){setMsg('Give the project a name first.');return}
   if(!files.length&&!paste){setMsg('Choose at least one file, or paste some notes.');return}
+  if(!tgt){const got=[];
+    for(const f of files.filter(f=>/\.json$/i.test(f.name))){let o=null;try{o=JSON.parse(await f.text())}catch(e){}const pp=cleanProj(o);if(pp)got.push([f,pp])}
+    if(got.length){
+      if(got.length===1&&name)got[0][1].name=name;
+      const rest=files.length-got.length;
+      got.forEach(([f,pp])=>{PROJS.push(pp)});
+      NPFORM=false;
+      if(!saveProjs()){got.forEach(()=>PROJS.pop());IMPMSG='Browser storage is full. Delete an old project and try again.';return projects()}
+      IMPMSG=(got.length===1?'That was a saved project file, so it was imported as "'+got[0][1].name+'" ('+got[0][1].qs.length+' questions) instead of writing new questions.':'Imported '+got.length+' saved project files.')+' Press Open to use it.'+(rest||paste?' Your other files were not used: add them with Edit → + Add files.':'');
+      return projects();
+    }
+  }
   NPBUSY=true;const btn=document.querySelector('[data-a=npgo]');if(btn){btn.disabled=true;btn.textContent='Working…'}
   const warn=[],srcs=[];
   for(const f of files){
@@ -952,8 +964,14 @@ const ordr=ids=>shuffle(ids);
 function canResume(){return !!(S&&!S.done&&S.ids.some(id=>!S.res[id])&&S.ids.every(id=>BY[id]&&(BY[id].g||CFG.labs.includes(BY[id].l))))}
 function build(){const pl=pool(),p=shuffle(pl.filter(q=>!P[q.id])).concat(shuffle(pl.filter(q=>P[q.id]&&P[q.id].r!=='c')),shuffle(pl.filter(q=>P[q.id]&&P[q.id].r==='c')));return CFG.n==='all'?p.map(q=>q.id):p.slice(0,CFG.n).map(q=>q.id)}
 
+const inQuiz=()=>!!(S&&!S.done&&S.ids.length&&S.ids.every(id=>BY[id]&&(BY[id].g||CFG.labs.includes(BY[id].l))));
 function toWhere(){closeModal();RV=null;EDP=null;EDDEL=null;NPFORM=false;
-  if(S&&!S.done&&S.ids.length&&S.ids.every(id=>BY[id]&&(BY[id].g||CFG.labs.includes(BY[id].l)))){if(S.i<0||S.i>=S.ids.length)S.i=0;quiz()}else home();window.scrollTo(0,0)}
+  if(inQuiz()){if(S.i<0||S.i>=S.ids.length)S.i=0;quiz()}else home();window.scrollTo(0,0)}
+function updSub(){const el=document.getElementById('sub'),st=document.getElementById('strip');let t=SUB0,tip='Go to the home page';
+  if(inQuiz()&&VIEW!=='quiz'){const i=(S.i<0||S.i>=S.ids.length)?0:S.i,q=BY[S.ids[i]];t='▶ Continue: Question '+(i+1)+' of '+S.ids.length+' · '+q.l+' '+(LN[q.l]||'');tip='Back to question '+(i+1)}
+  else if(inQuiz()){tip='Back to this question'}
+  if(el.textContent!==t)el.textContent=t;st.title=tip;st.setAttribute('aria-label',tip)}
+new MutationObserver(updSub).observe(app,{childList:true});updSub();
 document.getElementById('strip').addEventListener('click',toWhere);
 document.getElementById('strip').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();toWhere()}});
 app.addEventListener('click',e=>{
