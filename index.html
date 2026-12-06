@@ -201,6 +201,8 @@ input[type=file]::file-selector-button{border:1px solid var(--line);border-radiu
 .cmp-near{border-left-color:#e0a100!important;background:color-mix(in srgb,#e0a100 14%,transparent)}.cmp-near .cmp-m{color:#e0a100}
 .cmp-bad{border-left-color:var(--no)!important;background:var(--noz)}.cmp-bad .cmp-m{color:var(--no)}
 .cmp-miss{border-left-color:var(--mut)!important;border:1px dashed var(--line)}
+.music-src{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;font-size:13px}.music-src .chip{min-height:32px;padding:4px 12px}
+.musicpanel .music-player .row{flex-wrap:nowrap}
 .chdel{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 12px;background:color-mix(in srgb,var(--no) 18%,transparent);border-bottom:1px solid var(--line)}.chdel[hidden]{display:none}.chdel span{flex:1 1 160px}#chdelyes{background:var(--no);color:#fff;border-color:var(--no)}
 .chatpanel .chmod,.chatpanel .chthreads{flex:none;display:flex;align-items:center;gap:6px;padding:5px 12px;font-size:12px;color:var(--mut);border-bottom:1px solid var(--line)}
 .chatpanel .chthreads select{flex:1;min-height:36px;padding-block:5px;font-size:14px}
@@ -3597,8 +3599,8 @@ const MUSIC_HELPER_URL='https://hub234jq.github.io/Revision-Quiz/tools/RevisionQ
 function laptopMusicCard(){
   const {on,found,checked}=laptopMusic;
   let body;
-  if(!on)body=`<p class="mut">Show and control the song playing on this laptop: YouTube Music, Spotify, or any app or browser tab.</p><button class="btn" data-music="helper-connect">Connect song</button>`;
-  else if(found)body=`<p id="laptop-music-status" class="mut" role="status">Connected.</p><button class="chip" data-music="helper-off">Disconnect</button>`;
+  if(!on)return `<div class="music-src"><span class="mut">Play from YouTube, Spotify or any app on this laptop</span><button class="chip" data-music="helper-connect">Connect song</button></div>`;
+  if(found)return `<div class="music-src"><span id="laptop-music-status" class="mut" role="status">Connected to this laptop</span><button class="chip" data-music="helper-off">Disconnect</button></div>`;
   else body=`<p id="laptop-music-status" class="mut" role="status">${checked?'Waiting for the music helper… this connects by itself once it runs.':'Checking for the music helper…'}</p>
     <div id="laptop-music-help" class="helper-steps" ${checked?'':'hidden'}><p style="margin:0 0 8px"><b>One-time setup (Windows)</b></p>
     <ol><li><a class="btn" href="${MUSIC_HELPER_URL}" download>Download music helper</a></li>
@@ -3606,7 +3608,7 @@ function laptopMusicCard(){
     <li>If the browser asks to look for devices on your network, click <b>Allow</b>.</li></ol>
     <p class="mut" style="margin:0">It runs quietly as a ♪ icon near the clock (right-click it to quit). It only shares the song name, artist and time with this site.</p></div>
     <button class="chip" data-music="helper-off" style="margin-top:10px">Cancel</button>`;
-  return `<section class="zone" style="margin-bottom:14px"><h3>Playing on this laptop (Windows)</h3>${body}</section>`;
+  return `<section class="zone" style="margin-top:10px">${body}</section>`;
 }
 function laptopMusicFound(found){
   const changed=found!==laptopMusic.found||!laptopMusic.checked;
@@ -3653,7 +3655,7 @@ async function pollLaptopMusic(){
     laptopMusicFound(true);
     laptopMusic.track=track&&typeof track.title==='string'?track:null;laptopMusic.at=Date.now();
     if(track&&typeof track.title==='string'){
-      laptopMusicStatus(`${track.playing?'Playing':'Paused'}: ${track.title}${typeof track.artist==='string'&&track.artist?' · '+track.artist:''}`);
+      laptopMusicStatus('Connected to this laptop');
     }else laptopMusicStatus(unavailable?'Windows media information is temporarily unavailable.':'Connected. No track reported by Windows.');
     updateMusicControls();
   }catch{
@@ -3724,6 +3726,7 @@ function spotSaveClient(){
   spot.client=v;ls.set(SPOT_CLIENT,v);spot.msg='';drawMusic();
 }
 function watchSpotify(){
+  return; /* Spotify connect is switched off: Spotify only allows 5 users and needs the owner to have Premium */
   if(!spot.tok||spot.timer||!MUSICOPEN||document.hidden)return;
   spot.timer=setTimeout(async()=>{
     let wait=3000;
@@ -3978,11 +3981,11 @@ function updateMusicControls(){
   if(laptopMode()){
     const t=extTrack(),sp=t.source==='spotify';
     now.textContent=t.title+(t.artist?' · '+t.artist:'');
-    document.getElementById('music-next-title').textContent=sp?(t.next||'Checking…'):'Shown in '+(t.app||'your music app')+' (Windows does not share it)';
+    document.getElementById('music-next-title').textContent=sp?(t.next||'Checking…'):'Check '+(t.app||'your music app');
     const play=document.getElementById('music-play');play.textContent=t.playing?'Pause':'Play';play.disabled=t.canToggle===false;
     document.getElementById('music-prev').disabled=t.canPrevious===false;
     document.getElementById('music-next').disabled=t.canNext===false;
-    document.getElementById('music-status').textContent=sp?(t.playing?'Playing':'Paused')+' in Spotify'+(t.device?' on '+t.device:'')+'. These buttons control it (Spotify Premium).':'Playing on this laptop'+(t.app?' in '+t.app:'')+'. These buttons control it.';
+    document.getElementById('music-status').textContent=sp?(t.playing?'Playing':'Paused')+' in Spotify'+(t.device?' on '+t.device:'')+'. These buttons control it (Spotify Premium).':(t.playing?'Playing':'Paused')+(t.app?' in '+t.app:'')+' on this laptop';
     document.getElementById('music-watch').hidden=true;
     updateMusicTime();
     if(!laptopMusic.tick)laptopMusic.tick=setInterval(()=>{if(!MUSICOPEN||!laptopMode()){clearInterval(laptopMusic.tick);laptopMusic.tick=null;return}updateMusicTime()},1000);
@@ -4222,15 +4225,13 @@ async function openMusic(){
 function drawMusic(){
   const box=document.getElementById('music-body');
   if(!MUSICOPEN||!box)return;
-  box.innerHTML=`${laptopMusicCard()}${spotifyCard()}
-    <section class="zone music-player"><h3>Player</h3>
+  box.innerHTML=`<section class="zone music-player">
       <div class="music-info"><div><span class="mut">Current track</span><div id="music-current"></div></div><div><span class="mut">Up next</span><div id="music-next-title"></div></div></div>
       <div class="row" style="margin-top:12px"><button class="chip" data-music="previous" id="music-prev">Previous</button><button class="btn" data-music="toggle" id="music-play">Play</button><button class="chip" data-music="next" id="music-next">Next</button></div>
       <div class="row" style="margin-top:8px"><input id="music-seek" style="flex:1;accent-color:var(--co)" type="range" min="0" max="0" step="0.1" value="0" aria-label="Track position"><span class="mut" id="music-time">0:00 / 0:00</span></div>
-      <p id="music-status" class="mut" role="status" style="margin:4px 0 0"></p><a id="music-watch" target="_blank" rel="noopener noreferrer" hidden>Open on YouTube</a></section>
+      <p id="music-status" class="mut" role="status" style="margin:4px 0 0"></p><a id="music-watch" target="_blank" rel="noopener noreferrer" hidden>Open on YouTube</a></section>${laptopMusicCard()}
     <section class="zone" style="margin-top:14px"><div class="row" style="justify-content:space-between"><h3>Queue</h3><button class="btn alt" data-music="import" ${music.busy?'disabled':''}>Add audio files</button></div>
       <input id="music-files" type="file" accept="audio/*,.mp3,.m4a,.wav,.flac,.ogg,.opus" multiple hidden>
-      <p class="mut">Add songs saved on this device, or play music in Spotify on any device (connect Spotify above) or in any app on this laptop (music helper) and the Player follows it.</p>
       ${music.tracks.length?`<ol class="music-queue">${music.tracks.map((track,i)=>`<li><button type="button" class="music-track" data-music="play" data-track="${esc(track.id)}">${i+1}. ${esc(track.name)}</button>
         <div class="row"><button class="chip" data-music="up" data-track="${esc(track.id)}" ${music.busy||i===0?'disabled':''} aria-label="Move ${esc(track.name)} up">↑</button><button class="chip" data-music="down" data-track="${esc(track.id)}" ${music.busy||i===music.tracks.length-1?'disabled':''} aria-label="Move ${esc(track.name)} down">↓</button><button class="chip" data-music="remove" data-track="${esc(track.id)}" ${music.busy?'disabled':''} aria-label="Remove ${esc(track.name)}">Remove</button></div></li>`).join('')}</ol>`:`<p class="mut">${music.busy?'Loading playlist…':'Your queue is empty.'}</p>`}</section>`;
   updateMusicControls();
