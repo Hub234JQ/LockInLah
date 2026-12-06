@@ -597,7 +597,7 @@ function chatUI(){
   if(!pan){pan=document.createElement('div');pan.id='chatpanel';pan.className='chatpanel';pan.setAttribute('role','dialog');pan.setAttribute('aria-label','Ask about this question');
     pan.innerHTML='<div class="chd"><div><b>Ask '+esc(AINAME)+'</b><div class="mut" id="chwhere" style="font-size:13px"></div></div><button class="chip" id="chclose" aria-label="Close chat">✕</button></div><div class="chb" id="chatbody"></div>';
     pan.querySelector('#chclose').addEventListener('click',()=>{CHATOPEN=false;fillAsk(ASKQ.q,ASKQ.reveal)});document.body.appendChild(pan)}
-  fab.textContent='💬 Ask '+AINAME;
+  {const n=ASKQ?chatLoad(ASKQ.q.id).filter(x=>x.role==='user').length:0;fab.textContent='💬 Ask '+AINAME+(n?' ('+n+')':'');}
   fab.hidden=!show||CHATOPEN;pan.hidden=!show||!CHATOPEN;if(pan.hidden)document.getElementById('chatbody').innerHTML='';
   if(show)document.getElementById('chwhere').textContent=chatWhere(ASKQ.q);
 }
@@ -612,8 +612,8 @@ function fillAsk(q,reveal){
   ASKQ={q,reveal};const slot=document.getElementById('askslot');if(!slot||!SAMPLE){chatUI();return}
   if(CHAT.id!==q.id)CHAT={id:q.id,m:chatLoad(q.id)};
   chatUI();
-  if(CHATOPEN)slot.innerHTML=`<div class="askbox"><p class="mut" style="margin:0">Chat is open in the bubble (bottom right). It follows the question you are on.</p></div>`;
-  const el=CHATOPEN?document.getElementById('chatbody'):slot;
+  slot.innerHTML='';if(!CHATOPEN)return;
+  const el=document.getElementById('chatbody');
   el.innerHTML=`<div class="askbox"><div class="row" style="justify-content:space-between"><b>Ask ${AINAME} about this question</b>${SAMPLE.gemini?modelSel():''}</div><textarea id="askin" rows="1" style="margin:8px 0" placeholder="Ask anything, e.g. Why is this the answer?
 Enter to send · Shift+Enter for a new line"></textarea><div id="askmsgs"></div></div>`;
   drawChat();
