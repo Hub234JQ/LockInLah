@@ -13,23 +13,23 @@ Live site: https://hub234jq.github.io/Revision-Quiz/
 
 - **Study** opens the dashboard. Use **Continue** to resume a saved quiz.
 - **Music** lets you add audio files or paste a YouTube video link, reorder the queue, and see the current and next track. Local audio keeps playing during a quiz. YouTube videos pause when you leave Music. The optional Windows companion shows songs playing in supported apps and other browser tabs.
-- **Calc** sits beside the floating AI chat button on a question. It handles arithmetic, parentheses, powers and percentages. Use **Back to question** to return to the same question.
+- **Calc** sits beside the floating **AI** button on a question and opens in a popup. It handles arithmetic, parentheses, powers and percentages. Close it with **×** or Escape to continue on the same question.
 - **Settings → Theme** lets you choose Light, Dark, or System separately from the color palette. Palettes include White, Grey, Purple, Rose, Forest, Orange and more.
 - **Settings → Quiz timer** lets you pick the number of seconds per question in new quizzes. Use `0` to turn it off. When time runs out, a selected choice is checked and an unanswered question is marked wrong.
 
 ### Detect music playing on Windows
 
-1. On the Windows laptop playing your music, install Python 3.11 or newer and run `py -m pip install winrt-Windows.Media.Control`.
-2. In the downloaded Revision Quiz folder, run `py tools/windows-now-playing.py` and keep the window open.
+1. On the Windows laptop playing your music, [download and extract Revision Quiz](https://github.com/Hub234JQ/Revision-Quiz/archive/refs/heads/main.zip).
+2. Double-click `tools/start-windows-now-playing.cmd` and keep the window open. The launcher sets up the companion on its first run using Python 3.11 or newer. If Python is missing, [install it](https://www.python.org/downloads/windows/) and run the launcher again.
 3. On that laptop, open **Music** in Revision Quiz and enter the connection code from the companion. If your browser asks, grant the site local network access.
 
 The companion reads the current title and artist from Windows Media Sessions for apps that report playback. It serves that information locally on your own laptop and requires the connection code. Windows generally does not give the companion the next track in another app's queue.
 
 ## Test 2 practice
 
-Choose **Start Test 2 practice** in the built-in AML quiz. Each set has 20 multiple-choice questions followed by 6 short answers. Read code, predict or interpret output, and explain concepts in words. Check the model answers and key points after each short answer. Your Test 2 run is saved separately from your regular quiz.
+Choose **Start Test 2 practice** in the built-in AML quiz. If the dashboard is showing a lab, open the **Start** popup. Each set has 20 multiple-choice questions followed by 6 short answers. Read code, predict or interpret output, and explain concepts in words. Check the model answers and key points after each short answer. Your Test 2 run is saved separately from your regular quiz.
 
-The dashboard shows the active lab when you select one or continue a quiz. Open **More quiz options → Start fresh** to choose shuffled or lab order before clearing progress for the selected labs. Use **In lab order** directly to keep past progress.
+The dashboard shows the active lab when you select one or continue a quiz. Choose **Start** below the quiz filters. Enter counts for single-answer MCQs, multi-select and short answers, or leave them blank to use the Study filters. **Start fresh** shuffles and asks before clearing saved answers. **In lab order** keeps saved progress.
 
 For timed practice, give yourself 90 minutes and use the practicals under **POLITEMall → Material** as your reference.
 
@@ -54,7 +54,8 @@ The website asks every user to **Sign in with Google** first. Each Google accoun
 AI can write questions from your notes, generate new quizzes and help you understand questions through **Ask**.
 
 - The tutor answers briefly by default. Ask for a line-by-line walkthrough when you want more detail. Use **Aa** to save optional instructions. The tutor gives hints until you check your answer.
-- On a wide screen, use **Split screen** in the chat header to put the question and tutor side by side. Chat preserves your scroll position as replies arrive. Use **Jump to latest** when you want to see the newest message.
+- Drag the floating chat by its header to move it. Drag any edge or corner to resize it. On a wide screen, use **Split screen** in the chat header to put the question and tutor side by side. Chat preserves your scroll position as replies arrive. **Jump to latest** appears when there are messages below your current view.
+- Use the conversation picker to see **All chats**, open a single lab’s history, or switch to a separate conversation you started with **New chat**.
 - The chat bubble is available throughout the app and shows earlier messages in one timeline. Inside a quiz the tutor and its suggested prompts use the current question. New messages show the date and time and remain linked to their original question or project for deletion. To automatically delete dated messages, choose 1, 7 or 30 days under **Settings → Chat history**. Expiration is checked while the app is open.
 - **On the website**, go to **Settings → AI** and choose a provider. Follow the link to create an API key, paste it into the app and press **Save key**. To switch to a provider with a saved key, press **Select** next to its name. Use **Test it** to check the key.
 - **Provider options** include Gemini, OpenRouter and Mistral (free), Cerebras (free with a card required at sign-up), and Claude and ChatGPT (pay per use).
