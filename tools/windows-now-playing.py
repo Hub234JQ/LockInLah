@@ -1,7 +1,7 @@
 """Share the active Windows media session with Revision Quiz over loopback.
 
 GET  /now-playing  -> {"track": {...} | null}
-POST /control      -> body {"action": "toggle" | "next" | "previous"}
+POST /control      -> body {"action": "toggle" | "next" | "previous"} or {"action": "seek", "position": seconds}
 Only the Revision Quiz site (checked by Origin and Host) can use it, so no connection code is needed.
 """
 
@@ -15,7 +15,7 @@ from threading import Thread
 
 
 PORT = 8767
-VERSION = 3
+VERSION = 4
 ORIGINS = frozenset({
     "https://hub234jq.github.io",
     "http://localhost:8765",
@@ -102,13 +102,19 @@ def handler_for(snapshot, control):
                 return
             try:
                 length = min(int(self.headers.get("Content-Length", "0")), 200)
-                action = json.loads(self.rfile.read(length) or b"{}").get("action")
+                body = json.loads(self.rfile.read(length) or b"{}")
+                action = body.get("action")
+                position = body.get("position")
             except (ValueError, AttributeError):
-                action = None
-            if action not in {"toggle", "next", "previous"}:
+                action, position = None, None
+            if action == "seek":
+                if isinstance(position, bool) or not isinstance(position, (int, float)) or not 0 <= position <= 86400:
+                    self.reply(400, {"ok": False})
+                    return
+            elif action not in {"toggle", "next", "previous"}:
                 self.reply(400, {"ok": False})
                 return
-            self.reply(200, {"ok": bool(control(action))})
+            self.reply(200, {"ok": bool(control(action, position))})
 
     return Handler
 
@@ -165,6 +171,7 @@ async def read_track(manager):
             "canNext": bool(controls.is_next_enabled),
             "canPrevious": bool(controls.is_previous_enabled),
             "canToggle": bool(controls.is_play_pause_toggle_enabled or controls.is_play_enabled or controls.is_pause_enabled),
+            "canSeek": bool(controls.is_playback_position_enabled),
         }
         if playing:
             return track, session
@@ -179,7 +186,7 @@ async def main():
     manager = await GlobalSystemMediaTransportControlsSessionManager.request_async()
     state = {"snapshot": {"track": None, "version": VERSION}, "session": None}
 
-    async def run_control(action):
+    async def run_control(action, position=None):
         session = state["session"] or manager.get_current_session()
         if session is None:
             return False
@@ -187,11 +194,13 @@ async def main():
             return await session.try_toggle_play_pause_async()
         if action == "next":
             return await session.try_skip_next_async()
+        if action == "seek":
+            return await session.try_change_playback_position_async(int(position * 10_000_000))
         return await session.try_skip_previous_async()
 
-    def control(action):
+    def control(action, position=None):
         try:
-            return asyncio.run_coroutine_threadsafe(run_control(action), loop).result(timeout=4)
+            return asyncio.run_coroutine_threadsafe(run_control(action, position), loop).result(timeout=4)
         except Exception:  # the media app refused or is closing
             return False
 
