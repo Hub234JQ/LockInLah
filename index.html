@@ -59,6 +59,8 @@ button:focus-visible,textarea:focus-visible,input:focus-visible{outline:3px soli
 .chatpanel .chd button{flex:none;width:38px;height:38px;border:0;border-radius:50%;background:transparent;color:inherit;font-size:17px;display:grid;place-items:center}
 .chatpanel .chd button:hover{background:rgba(255,255,255,.16)}
 .chatpanel .chmod{flex:none;display:flex;align-items:center;gap:6px;padding:5px 12px;font-size:12px;color:var(--mut);border-bottom:1px solid var(--line)}
+.chatpanel .chsub{flex:none;display:flex;align-items:center;gap:6px;padding:4px 12px;font-size:12px;color:var(--mut);border-bottom:1px solid var(--line)}
+.chatpanel .chsub button{font:inherit;font-weight:600;color:var(--co);background:transparent;border:1px solid var(--line);border-radius:999px;padding:3px 10px;min-height:28px}
 .chatpanel .chmod select{font:inherit;padding:2px 4px;border-radius:6px;background:var(--bg);color:var(--ink);border:1px solid var(--line);max-width:100%;min-width:0}
 .chatpanel .chb{flex:1;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:10px;display:flex;flex-direction:column;gap:8px;background:var(--zone)}
 .chatpanel .chb .msg{margin:0;max-width:88%;padding:8px 12px;border-radius:14px;font-size:14px;line-height:1.45;box-shadow:0 1px 1px rgba(0,0,0,.12)}
@@ -550,7 +552,7 @@ const BY=Object.fromEntries(B.map(q=>[q.id,q]));
 if(S&&!S.ids.every(id=>BY[id]))S=null;
 const app=document.getElementById('app');
 let SAMPLE=null,ASKQ=null,CHAT={id:null,m:[]},ASKING=false,GENNING=false,GENMSG='',GENDEL=false;
-let EDP=null,EDDEL=null,EDMSG='',GMSG='',SETMSG='',MAN=null,NPFORM=false,VIEW='home',NPT=null,NPN=10,NPBUSY=false,NPMSG='',DELP=null;
+let SETP='',EDP=null,EDDEL=null,EDMSG='',GMSG='',SETMSG='',MAN=null,NPFORM=false,VIEW='home',NPT=null,NPN=10,NPBUSY=false,NPMSG='',DELP=null;
 /* Google Gemini (your own free API key, saved only in this browser) */
 const GKEY='amlq-gemini-key',GMODELS=['gemini-3.5-flash','gemini-3.5-flash-lite','gemini-flash-lite-latest','gemini-3.1-flash-lite'];
 let GMODEL=null,GTRY='',AINAME='Claude';const GPKEY='amlq-gemini-model';
@@ -592,6 +594,80 @@ function makeGemini(key){
   s.json=async x=>{const t=await call(toContents(x),true);try{return JSON.parse(t)}catch(e){return JSON.parse(t.slice(t.indexOf('['),t.lastIndexOf(']')+1))}};
   s.gemini=true;return s;
 }
+/* Claude (Anthropic API, the student's own key, called straight from the browser) */
+function makeClaude(key){
+  async function call(messages,json){
+    const pick=ls.get(PROVS.claude.mkey,'');const L=PROVS.claude.models,list=pick?[pick,...L.filter(x=>x!==pick)]:L;let last=null,busy=false;
+    for(const m of list){
+      GTRY=m;let fb=m!=='claude-haiku-5-5';
+      for(let tries=0;tries<2;tries++){
+        const body={model:m,max_tokens:json?16000:4000,messages,output_config:{effort:json?'medium':'low'}};
+        const hd={'content-type':'application/json','x-api-key':key,'anthropic-version':'2026-10-21','anthropic-dangerous-direct-browser-access':'true'};
+        if(fb){hd['anthropic-beta']='server-side-fallback-2026-07-01';body.fallbacks='default'}
+        const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),json?240000:(m===list[0]?40000:30000));let r;
+        try{r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',signal:ac.signal,headers:hd,body:JSON.stringify(body)})}
+        catch(e){clearTimeout(tm);const code=e&&e.name==='AbortError'?'timeout':'network';if(!json&&m!==list[list.length-1]){last={status:code};if(code==='timeout')busy=true;break}const er=new Error(code);er.code=code;throw er}
+        clearTimeout(tm);
+        if(r.status===404||r.status===529||r.status===500||r.status===503){last=r;busy=r.status!==404;break}
+        if(!r.ok){let msg='';try{msg=(await r.json()).error.message||''}catch(e){}
+          if(r.status===400&&fb&&/fallback|beta/i.test(msg)){fb=false;continue}
+          const er=new Error('claude '+r.status);er.code=r.status===429?'rate_limited':(r.status===401||r.status===403?'bad_key':'error');er.detail='Claude error '+r.status+(msg?': '+msg.slice(0,160):'');throw er}
+        const d=await r.json();useCount(m);
+        if(d.stop_reason==='refusal'){const er=new Error('refusal');er.code='error';er.detail='Claude would not answer this one. Try asking in a different way.';throw er}
+        const t=(d.content||[]).filter(b=>b.type==='text').map(b=>b.text).join('');
+        if(!t){const er=new Error('empty');er.code='error';throw er}
+        return t;
+      }
+    }
+    const er=new Error('no model');er.code=busy?'busy':'error';if(!busy)er.detail='None of the Claude models answered. Check the model in Settings.';throw er;
+  }
+  const toM=x=>typeof x==='string'?[{role:'user',content:x}]:x.map(m=>({role:m.role==='assistant'?'assistant':'user',content:String(m.content)}));
+  const s=async(x,o={})=>{const text=await call(toM(x),false);if(o.onText)o.onText({text});return{text}};
+  s.json=async x=>{const t=await call(toM(x),true);try{return JSON.parse(t)}catch(e){return JSON.parse(t.slice(t.indexOf('['),t.lastIndexOf(']')+1))}};
+  return s;
+}
+/* ChatGPT (OpenAI API, the student's own key) */
+function makeOpenAI(key){
+  async function call(messages,json){
+    const pick=ls.get(PROVS.openai.mkey,'');const L=PROVS.openai.models,list=pick?[pick,...L.filter(x=>x!==pick)]:L;let last=null,busy=false;
+    for(const m of list){
+      GTRY=m;const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),json?240000:(m===list[0]?40000:30000));let r;
+      try{r=await fetch('https://api.openai.com/v1/chat/completions',{method:'POST',signal:ac.signal,headers:{'Content-Type':'application/json',Authorization:'Bearer '+key},body:JSON.stringify({model:m,messages})})}
+      catch(e){clearTimeout(tm);const code=e&&e.name==='AbortError'?'timeout':'network';if(!json&&m!==list[list.length-1]){last={status:code};if(code==='timeout')busy=true;continue}const er=new Error(code);er.code=code;throw er}
+      clearTimeout(tm);
+      let msg='';if(!r.ok){try{msg=(await r.json()).error.message||''}catch(e){}}
+      if(r.status===404||(r.status===400&&/model/i.test(msg))||r.status>=500){last=r;busy=r.status>=500;continue}
+      if(!r.ok){const er=new Error('openai '+r.status);er.code=r.status===429?(/quota|billing/i.test(msg)?'error':'rate_limited'):(r.status===401||r.status===403?'bad_key':'error');er.detail='ChatGPT error '+r.status+(msg?': '+msg.slice(0,160):'');throw er}
+      const d=await r.json();useCount(m);
+      const t=((d.choices||[])[0]?.message?.content)||'';
+      if(!t){const er=new Error('empty');er.code='error';throw er}
+      return t;
+    }
+    const er=new Error('no model');er.code=busy?'busy':'error';if(!busy)er.detail='None of the ChatGPT models answered. Check the model in Settings.';throw er;
+  }
+  const toM=x=>typeof x==='string'?[{role:'user',content:x}]:x.map(m=>({role:m.role==='assistant'?'assistant':'user',content:String(m.content)}));
+  const s=async(x,o={})=>{const text=await call(toM(x),false);if(o.onText)o.onText({text});return{text}};
+  s.json=async x=>{const t=await call(toM(x),true);try{return JSON.parse(t)}catch(e){return JSON.parse(t.slice(t.indexOf('['),t.lastIndexOf(']')+1))}};
+  return s;
+}
+const AIKEY='amlq-ai';
+const PROVS={
+  gemini:{name:'Gemini',key:GKEY,mkey:GPKEY,models:GMODELS,get:'https://aistudio.google.com/apikey',where:'Google AI Studio → API keys',cost:'Free. Google gives a free daily limit, no card needed.'},
+  claude:{name:'Claude',key:'amlq-claude-key',mkey:'amlq-claude-model',models:['claude-opus-5-5','claude-sonnet-5-5','claude-haiku-5-5'],get:'https://console.anthropic.com/settings/keys',where:'Claude Console → API keys',cost:'Pay per use: add credits in the Claude Console. This is separate from a Claude Pro or Max subscription.'},
+  openai:{name:'ChatGPT',key:'amlq-openai-key',mkey:'amlq-openai-model',models:['gpt-5-mini','gpt-5','gpt-4.1-mini'],get:'https://platform.openai.com/api-keys',where:'OpenAI Platform → API keys',cost:'Pay per use: add credits on the OpenAI Platform. This is separate from a ChatGPT Plus subscription.'}};
+/* the provider in use: the one picked in Settings if it has a key, else any provider with a key */
+const provNow=()=>{const p=ls.get(AIKEY,'');if(PROVS[p]&&ls.get(PROVS[p].key,''))return p;return Object.keys(PROVS).find(k=>ls.get(PROVS[k].key,''))||''};
+function setAI(){
+  if(window.claude&&window.claude.use)return;
+  const p=provNow(),k=p?ls.get(PROVS[p].key,''):'';GMODEL=null;
+  SAMPLE=p?(p==='gemini'?makeGemini(k):p==='claude'?makeClaude(k):makeOpenAI(k)):null;
+  if(SAMPLE)SAMPLE.prov=p;AINAME=p?PROVS[p].name:'AI';
+}
+/* ask in your own Claude / ChatGPT app (uses your subscription, no key) */
+function subPrompt(){if(!ASKQ)return '';const {q,reveal}=ASKQ,t=((document.getElementById('askin')||{}).value||'').trim();
+  const p='I am a polytechnic student revising '+(PROJ?'"'+PROJ.name+'"':'Applied Machine Learning (Python, pandas, scikit-learn)')+'. Explain in simple words. If it involves code, add one short real code example.\n\nQuiz question: '+q.q+(q.c?'\nCode:\n'+q.c:'')+(q.t==='m'?'\nOptions:\n- '+q.o.join('\n- '):'')+(reveal?'\nCorrect answer: '+(q.t==='m'?ansText(q):q.a)+(q.e?'\nExplanation from my notes: '+q.e:''):'\nI have not answered yet, so give me hints and do not tell me the answer.')+'\n\nMy question: '+(t||'Explain this question to me.');
+  return p.slice(0,6000)}
+function openSub(w){const u=(w==='claude'?'https://claude.ai/new?q=':'https://chatgpt.com/?q=')+encodeURIComponent(subPrompt());window.open(u,'_blank','noopener')}
 /* visual wait timer with a learned time estimate */
 let WAIT=null;
 const estGet=(k,d)=>(ls.get('amlq-est',{})[k])||d;
@@ -606,35 +682,36 @@ function drawWait(){if(!WAIT)return;const w=WAIT,sec=Math.floor((Date.now()-w.t0
   document.querySelectorAll('[data-wait]').forEach(el=>{el.classList.toggle('over',over);el.setAttribute('aria-valuenow',sec);
     el.innerHTML='<div class="wt"><span>'+esc(left)+'</span><span>'+esc(who)+'</span></div><div class="wtr"><div class="wf" style="width:'+pct+'%"></div></div>'})}
 setInterval(()=>{if(WAIT)drawWait()},250);
-const curModel=()=>SAMPLE&&SAMPLE.gemini&&GTRY?(MNAME[GTRY]||GTRY):'';
+const curModel=()=>SAMPLE&&SAMPLE.prov&&GTRY?(MNAME[GTRY]||GTRY):'';
 const refreshAI=()=>{if(ASKQ)fillAsk(ASKQ.q,ASKQ.reveal);if(VIEW==='home')home();if(VIEW==='proj')projects();if(VIEW==='settings')settings()};
 const initAsk=()=>{
   if(window.claude&&claude.use){claude.use('sample').then(s=>{SAMPLE=s;AINAME='Claude';if(s)refreshAI()}).catch(()=>{});return}
-  const k=ls.get(GKEY,'');if(k){SAMPLE=makeGemini(k);AINAME='Gemini';refreshAI()}
+  setAI();if(SAMPLE)refreshAI()
 };
 if(window.claude)initAsk();else window.addEventListener('load',initAsk);
 
-const MNAME={'gemini-3.5-flash':'3.5 Flash (smartest)','gemini-3.5-flash-lite':'3.5 Flash-Lite (fast)','gemini-flash-lite-latest':'Flash-Lite latest','gemini-3.1-flash-lite':'3.1 Flash-Lite'};
-const MOPT={'':'Auto (recommended)','gemini-3.5-flash':'3.5 Flash · best explanations','gemini-3.5-flash-lite':'3.5 Flash-Lite · fast, saves limit','gemini-flash-lite-latest':'Flash-Lite latest · backup','gemini-3.1-flash-lite':'3.1 Flash-Lite · lightest backup'};
-const MDESC={'':'Tries 3.5 Flash first and switches to a Lite model by itself if Google is busy. Best for most people.',
+const MNAME={'claude-opus-5-5':'Claude Opus 5.5','claude-sonnet-5-5':'Claude Sonnet 5.5','claude-haiku-5-5':'Claude Haiku 5.5','gpt-5-mini':'GPT-5 mini','gpt-5':'GPT-5','gpt-4.1-mini':'GPT-4.1 mini','gemini-3.5-flash':'3.5 Flash (smartest)','gemini-3.5-flash-lite':'3.5 Flash-Lite (fast)','gemini-flash-lite-latest':'Flash-Lite latest','gemini-3.1-flash-lite':'3.1 Flash-Lite'};
+const MOPT={'claude-opus-5-5':'Opus 5.5 · best explanations','claude-sonnet-5-5':'Sonnet 5.5 · fast and smart, cheaper','claude-haiku-5-5':'Haiku 5.5 · fastest, cheapest','gpt-5-mini':'GPT-5 mini · fast, cheap','gpt-5':'GPT-5 · best explanations','gpt-4.1-mini':'GPT-4.1 mini · backup','':'Auto (recommended)','gemini-3.5-flash':'3.5 Flash · best explanations','gemini-3.5-flash-lite':'3.5 Flash-Lite · fast, saves limit','gemini-flash-lite-latest':'Flash-Lite latest · backup','gemini-3.1-flash-lite':'3.1 Flash-Lite · lightest backup'};
+const MDESC={'':'Tries the first model and switches to the next one by itself if it is busy or slow. Best for most people.',
  'gemini-3.5-flash':'Smartest. Clearer, more careful explanations and better quiz questions from your notes. Slower, and uses up the free daily limit fastest. Good for: making a new project, test revision on hard topics.',
  'gemini-3.5-flash-lite':'Quick, short answers. Uses less of your free limit, so you can ask many more times. Good for: lots of quick "why is this the answer?" questions while revising.',
  'gemini-flash-lite-latest':'Always Google\'s newest Lite model. Similar to 3.5 Flash-Lite. Good for: a backup when the others say busy or limit reached.',
  'gemini-3.1-flash-lite':'Older and lightest. Simplest answers, may get details wrong more often. Good for: last backup when every other model is busy.'};
-const modelSel=()=>{const cur=ls.get(GPKEY,'');return `<div style="display:flex;flex-direction:column;gap:4px;max-width:420px"><label class="mut" style="font-size:13px">Model <select data-gm style="font:inherit;padding:4px 6px;border-radius:8px;background:var(--bg);color:var(--ink);border:1px solid var(--line)">${['',...GMODELS].map(m=>`<option value="${m}"${cur===m?' selected':''}>${MOPT[m]||m}</option>`).join('')}</select></label><span class="mut" data-gmd style="font-size:12px;line-height:1.4">${esc(MDESC[cur]||'')}</span></div>`};
+const modelSel=(pv='gemini')=>{const P_=PROVS[pv],cur=ls.get(P_.mkey,'');return `<div style="display:flex;flex-direction:column;gap:4px;max-width:420px"><label class="mut" style="font-size:13px">Model <select data-gm="${pv}" style="font:inherit;padding:4px 6px;border-radius:8px;background:var(--bg);color:var(--ink);border:1px solid var(--line)">${['',...P_.models].map(m=>`<option value="${m}"${cur===m?' selected':''}>${MOPT[m]||m}</option>`).join('')}</select></label><span class="mut" data-gmd style="font-size:12px;line-height:1.4">${esc(MDESC[cur]||'')}</span></div>`};
 /* floating chat bubble: same chat, follows the question you are on */
 let CHATOPEN=false;
 function chatWhere(q){if(VIEW==='quiz'&&S&&S.ids[S.i]===q.id)return 'Question '+(S.i+1)+' of '+S.ids.length+' · '+q.l+' '+(LN[q.l]||'');return q.l+' '+(LN[q.l]||'')+' (review)'}
 function chatUI(){
   let fab=document.getElementById('chatfab'),pan=document.getElementById('chatpanel');
-  const show=!!(SAMPLE&&ASKQ&&document.getElementById('askslot'));
+  const show=!!(ASKQ&&document.getElementById('askslot'));
   if(!fab){fab=document.createElement('button');fab.id='chatfab';fab.className='btn chatfab';fab.textContent='💬 Ask '+AINAME;fab.addEventListener('click',()=>{CHATOPEN=true;try{history.pushState({rqchat:1},'')}catch(e){}fillAsk(ASKQ.q,ASKQ.reveal);const t=document.getElementById('askin');if(t&&!PHONE())t.focus()});document.body.appendChild(fab)}
   if(!pan){pan=document.createElement('div');pan.id='chatpanel';pan.className='chatpanel'+(ls.get(CPOS,{}).big?' big':'');pan.setAttribute('role','dialog');pan.setAttribute('aria-label','Ask about this question');
     pan.innerHTML='<div class="chd" title="Drag to move"><div class="cht"><b>Ask '+esc(AINAME)+'</b><div id="chwhere"></div></div><button id="chsize" aria-label="Bigger or smaller" title="Bigger / smaller">⤢</button><button id="chclr" aria-label="Clear chat" title="Clear chat for this question">🗑</button><button id="chclose" aria-label="Close chat" title="Close">✕</button></div>'
-      +'<div class="chmod" id="chmod"></div><div class="chb" id="chatbody"></div>'
+      +'<div class="chmod" id="chmod"></div><div class="chsub">Or ask in your own app: <button data-sub="claude" title="Opens claude.ai with this question (uses your Claude subscription)">Claude ↗</button><button data-sub="chatgpt" title="Opens chatgpt.com with this question (uses your ChatGPT subscription)">ChatGPT ↗</button></div><div class="chb" id="chatbody"></div>'
       +'<div class="chf"><textarea id="askin" rows="1" placeholder="Ask about this question…" aria-label="Your question"></textarea><button class="chsend" id="chsend" aria-label="Send">➤</button></div>';
     document.body.appendChild(pan);
     pan.querySelector('#chclose').addEventListener('click',()=>chatClose());
+    pan.querySelectorAll('[data-sub]').forEach(b=>b.addEventListener('click',()=>openSub(b.dataset.sub)));
     pan.querySelector('#chsend').addEventListener('click',()=>{ask();const t=document.getElementById('askin');if(t&&!PHONE())t.focus()});
     pan.querySelector('#chclr').addEventListener('click',()=>{if(!CHAT.m.length||ASKING)return;if(confirm('Clear the chat for this question?')){CHAT.m=[];chatSave();drawChat();chatUI()}});
     pan.querySelector('#chsize').addEventListener('click',()=>{pan.classList.toggle('big');const p=ls.get(CPOS,{});p.big=pan.classList.contains('big');ls.set(CPOS,p);chatPlace()});
@@ -647,7 +724,8 @@ function chatUI(){
     hd.addEventListener('dblclick',e=>{if(e.target.closest('button'))return;const p=ls.get(CPOS,{});delete p.x;delete p.y;ls.set(CPOS,p);chatPlace()});
     addEventListener('resize',()=>{if(!pan.hidden)chatPlace()});
   }
-  {const n=ASKQ?chatLoad(ASKQ.q.id).filter(x=>x.role==='user').length:0;fab.textContent='💬 Ask '+AINAME+(n?' ('+n+')':'');}
+  {const n=ASKQ?chatLoad(ASKQ.q.id).filter(x=>x.role==='user').length:0;fab.textContent='💬 Ask '+(SAMPLE?AINAME:'AI')+(n?' ('+n+')':'');pan.querySelector('.cht b').textContent='Ask '+(SAMPLE?AINAME:'AI');
+   const ai=document.getElementById('askin'),sb=document.getElementById('chsend');if(ai)ai.placeholder=SAMPLE?'Ask about this question…':'Type your question, then tap Claude ↗ or ChatGPT ↗';if(sb)sb.disabled=!SAMPLE||ASKING;}
   const was=pan.hidden;fab.hidden=!show||CHATOPEN;pan.hidden=!show||!CHATOPEN;
   if(pan.hidden)document.getElementById('chatbody').innerHTML='';else if(was!==false)chatPlace();
   if(show)document.getElementById('chwhere').textContent=chatWhere(ASKQ.q);
@@ -675,11 +753,11 @@ function chatSave(){if(!CHAT.id)return;const all=ls.get(CHKEY(),{});
   if(m.length){delete all[CHAT.id];all[CHAT.id]=m}else delete all[CHAT.id];
   const ids=Object.keys(all);ids.slice(0,Math.max(0,ids.length-60)).forEach(k=>delete all[k]);ls.set(CHKEY(),all)}
 function fillAsk(q,reveal){
-  ASKQ={q,reveal};const slot=document.getElementById('askslot');if(!slot||!SAMPLE){chatUI();return}
+  ASKQ={q,reveal};const slot=document.getElementById('askslot');if(!slot){chatUI();return}
   if(CHAT.id!==q.id){CHAT={id:q.id,m:chatLoad(q.id)};CHALL=false}
   chatUI();
   slot.innerHTML='';if(!CHATOPEN)return;
-  const mo=document.getElementById('chmod');if(mo){const cur=ls.get(GPKEY,'');mo.hidden=!SAMPLE.gemini;mo.innerHTML=SAMPLE.gemini?`Model <select data-gm aria-label="AI model">${['',...GMODELS].map(m=>`<option value="${m}"${cur===m?' selected':''}>${MOPT[m]||m}</option>`).join('')}</select>`:''}
+  const mo=document.getElementById('chmod');if(mo){const pv=SAMPLE&&SAMPLE.prov,P_=PROVS[pv],cur=pv?ls.get(P_.mkey,''):'';mo.hidden=!pv;mo.innerHTML=pv?`${esc(P_.name)} <select data-gm="${pv}" aria-label="AI model">${['',...P_.models].map(m=>`<option value="${m}"${cur===m?' selected':''}>${MOPT[m]||m}</option>`).join('')}</select>`:''}
   document.getElementById('chatbody').innerHTML='<div id="askmsgs" style="display:contents"></div>';
   drawChat();
 }
@@ -696,30 +774,33 @@ const md=t=>String(t).split(/```[a-zA-Z]*\n?/).map((p,i)=>i%2?'<pre>'+esc(p.repl
 let CHALL=false;
 function drawChat(){const box=document.getElementById('askmsgs');if(!box)return;box.innerHTML='';
   const mk=m=>{const d=document.createElement('div');d.className='msg '+m.role;if(m.role==='assistant')d.innerHTML=(m.wait&&WAIT===m.wait?'<p>Thinking…</p>'+waitHTML():md(m.content))+(m.foot?'<p class="mfoot">'+esc(m.foot)+'</p>':'');else d.textContent=m.content;return d};
+  if(!CHAT.m.length&&!SAMPLE){const e=document.createElement('div');e.className='chempty';e.innerHTML='No AI key yet. Type your question below, then tap <b>Claude ↗</b> or <b>ChatGPT ↗</b> above to ask it in your own app.<br><br>Or add a free Gemini key (or a Claude / ChatGPT key) in <b>Settings</b> to get answers right here.';box.appendChild(e);return}
   if(!CHAT.m.length){const e=document.createElement('div');e.className='chempty';e.innerHTML='Ask anything about this question, in your own words.<br>';
     ['Why is this the answer?','Explain in simple words','Give me a hint'].forEach(t=>{const b=document.createElement('button');b.className='chip';b.textContent=t;b.addEventListener('click',()=>{const a=document.getElementById('askin');if(a){a.value=t;ask()}});e.appendChild(b)});box.appendChild(e);return}
   /* older messages stay hidden until asked for, newest at the bottom like a chat app */
   const keep=6,hid=CHALL?0:Math.max(0,CHAT.m.length-keep);
   if(hid){const b=document.createElement('button');b.className='chip chmore';b.textContent='Show '+Math.ceil(hid/2)+' earlier question'+(hid>2?'s':'');b.addEventListener('click',e=>{e.stopPropagation();CHALL=true;drawChat()});box.appendChild(b)}
   CHAT.m.slice(hid).forEach(m=>box.appendChild(mk(m)));
-  const sb=document.getElementById('chsend');if(sb)sb.disabled=ASKING;
+  const sb=document.getElementById('chsend');if(sb)sb.disabled=ASKING||!SAMPLE;
   const b=document.getElementById('chatbody');if(b&&!CHALL)b.scrollTop=b.scrollHeight;
 }
 async function ask(){
-  const t=document.getElementById('askin');const text=((t&&t.value)||'').trim();if(!text||ASKING||!ASKQ)return;
+  const t=document.getElementById('askin');const text=((t&&t.value)||'').trim();if(!text||ASKING||!ASKQ||!SAMPLE)return;
   const {q,reveal}=ASKQ;
-  const ctx='You are a patient tutor for a '+COURSE+'. The student is a beginner. '+STYLE+' Follow what the course material and the quiz explanation say; do not bring in different definitions. Answer in under 150 words and stay within '+TOPICS+'.\nStudents write in many different ways: short forms, Singlish, typos, broken grammar, mixed languages, or one-word messages like "huh", "why" or "explain". Work out what they most likely mean from the quiz question and the chat so far, and answer that. If you really cannot tell what they want, do not guess: reply with one short friendly question asking them to be more specific, then offer 2-3 example questions they might mean as "- " bullets. Reply in English unless the student clearly writes in another language.\nFormat every reply in markdown like this: one short sentence answering directly; then 2-3 sections, each a heading line written as **Heading** on its own line, followed by 1-3 short "- " bullet points; put code in `backticks` or a ``` block. Whenever the topic involves code or a function, include one short real example in a ``` block (2-6 lines, using the same libraries and style as the course, e.g. pandas/NumPy/scikit-learn) with a # comment showing the output or what it does. Keep the whole reply short. No tables, no long paragraphs.\nIf the student asks what the question means, use sections like **What it is asking**, **Key idea** (explain the concept with a tiny different example), **How to work it out**.\n\nQuiz question: '+q.q+'\n'+(q.c?'Code:\n'+q.c+'\n':'')+(q.t==='m'?'Options (any order):\n- '+q.o.join('\n- ')+'\n':'')+(PROJ&&PROJ.files&&PROJ.files[q.l]?'Course material for this topic (follow it):\n'+PROJ.files[q.l].slice(0,15000)+'\n\n':'')+(reveal?'Correct answer: '+(q.t==='m'?q.o[q.a]:q.a)+'\nExplanation: '+(q.e||(q.k||[]).join('; ')):'The student has NOT answered yet. Give hints only; do not say which option is correct.');
+  const ctx='You are a patient tutor for a '+COURSE+'. The student is a beginner. '+STYLE+' Follow what the course material and the quiz explanation say; do not bring in different definitions. Answer in under 150 words and stay within '+TOPICS+'.\nStudents write in many different ways: short forms, Singlish, typos, broken grammar, mixed languages, or one-word messages like "huh", "why" or "explain". Work out what they most likely mean from the quiz question and the chat so far, and answer that. If you really cannot tell what they want, do not guess: reply with one short friendly question asking them to be more specific, then offer 2-3 example questions they might mean as "- " bullets. Reply in English unless the student clearly writes in another language.\nFormat every reply in markdown like this: one short sentence answering directly; then 2-3 sections, each a heading line written as **Heading** on its own line, followed by 1-3 short "- " bullet points; put code in `backticks` or a ``` block. Whenever the topic involves code or a function, include one short real example in a ``` block (2-6 lines, using the same libraries and style as the course, e.g. pandas/NumPy/scikit-learn) with a # comment showing the output or what it does. Keep the whole reply short. No tables, no long paragraphs.\nIf the student asks what the question means, use sections like **What it is asking**, **Key idea** (explain the concept with a tiny different example), **How to work it out**.\n\nQuiz question: '+q.q+'\n'+(q.c?'Code:\n'+q.c+'\n':'')+(q.t==='m'?'Options (any order):\n- '+q.o.join('\n- ')+'\n':'')+(PROJ&&PROJ.files&&PROJ.files[q.l]?'Course material for this topic (follow it):\n'+PROJ.files[q.l].slice(0,15000)+'\n\n':'')+(reveal?'Correct answer: '+(q.t==='m'?ansText(q):q.a)+'\nExplanation: '+(q.e||(q.k||[]).join('; ')):'The student has NOT answered yet. Give hints only; do not say which option is correct.');
   CHAT.m.push({role:'user',content:text});if(t){t.value='';t.style.height=''}
   const arr=CHAT.m.map((m,i)=>({role:m.role,content:i===0?ctx+'\n\nStudent asks: '+m.content:m.content}));
   const a={role:'assistant',content:'Thinking…'};CHAT.m.push(a);drawChat();ASKING=true;
   const t0=Date.now();a.wait=waitStart('ask',estGet('ask',10),45,curModel);drawChat();
   try{const res=await SAMPLE(arr,{cache:false,modelTier:'quick',onText:({text})=>{a.content=text;const all=document.querySelectorAll('#askmsgs .msg.assistant'),last=all[all.length-1];if(last)last.innerHTML=md(text);const b=document.getElementById('chatbody');if(b)b.scrollTop=b.scrollHeight}});a.content=res.text||a.content;}
-  catch(e){a.err=1;a.content=errMsg(e)+(SAMPLE.gemini&&e.code!=='bad_key'?' Tip: pick a different model at the top of the chat and ask again.':'');}
+  catch(e){a.err=1;a.content=errMsg(e)+(SAMPLE.prov&&e.code!=='bad_key'?' Tip: pick a different model at the top of the chat and ask again.':'');}
   waitEnd(a.wait,a.err?null:'ask');a.wait=null;ASKING=false;
-  if(SAMPLE.gemini&&!a.err)a.foot=(MNAME[GTRY]||GTRY)+' · '+Math.round((Date.now()-t0)/1000)+'s · '+((usage().m[GTRY]||{n:0}).n)+' used today on this model';
+  if(SAMPLE.prov&&!a.err)a.foot=(MNAME[GTRY]||GTRY)+' · '+Math.round((Date.now()-t0)/1000)+'s'+(SAMPLE.gemini?' · '+((usage().m[GTRY]||{n:0}).n)+' used today on this model':'');
   if(!a.err)chatSave();else{CHAT.m.splice(CHAT.m.indexOf(a)-1,2);chatSave();CHAT.m.push({role:'user',content:text},a)}
   drawChat();
 }
+const MULTI=q=>Array.isArray(q.a);
+const ansText=q=>MULTI(q)?q.a.map(i=>q.o[i]).join('; '):q.o[q.a];
 const esc=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 const fmt=t=>esc(t).replace(/(df|data|np|pd|plt|sns|X|y|airlines|banking|housing|model|lr_clf|tfidf_vect|scores|class_grades|a2|arr)(\[[^\]\n]*\]|\.[a-zA-Z_][\w.]*\([^()\n]*\))/g,m=>'<code>'+m+'</code>');
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
@@ -733,7 +814,7 @@ const aiIds=()=>runSort(B.filter(q=>q.g).map(q=>q.id));
 const UNIT=PROJ?'Topics':'Labs';
 
 function pool(){
-  return B.filter(q=>!q.g&&CFG.labs.includes(q.l)&&(CFG.type==='mix'||q.t===CFG.type)&&(
+  return B.filter(q=>!q.g&&CFG.labs.includes(q.l)&&(CFG.type==='mix'||(CFG.type==='x'?q.t==='m'&&MULTI(q):q.t===CFG.type))&&(
     CFG.pool==='all'||(CFG.pool==='wrong'&&P[q.id]?.r==='w')||(CFG.pool==='new'&&!P[q.id])||(CFG.pool==='weak'&&P[q.id]?.r!=='c')));
 }
 
@@ -746,9 +827,11 @@ function status(){
 function review(){
   VIEW='review';
   const q=BY[RV],r=P[q.id],lids=q.g?aiIds():idsOf(q.l),li=lids.indexOf(q.id),lx=count(lids);
-  let h=`<div class="top"><button class="btn alt" data-a="home">← Tracker</button><span class="mut">${q.l} · ${esc(LN[q.l])} · <span class="c"><b>${lx.c}</b> right</span> · <span class="w"><b>${lx.w}</b> wrong</span> · <b>${lx.u}</b> not tried</span></div><div class="gap"></div><div class="cells big" style="margin:0 0 14px">${lids.map((id,j)=>`<button class="sq ${P[id]?P[id].r:''}" data-rev="${id}" style="${id===q.id?'outline:2px solid var(--co);outline-offset:2px':''}">${j+1}</button>`).join('')}</div><section class="card"><span class="tag">${r?(r.r==='c'?'You got it right':'You got it wrong'):'Not tried yet'}</span>${q.g?'<span class="tag">AI-generated</span>':''}<div class="q">${fmt(q.q)}</div>${q.c?`<pre>${esc(q.c)}</pre>`:''}`;
+  let h=`<div class="top" style="justify-content:flex-start;gap:10px;flex-wrap:nowrap"><button class="chip" data-a="home" title="Back to tracker" aria-label="Back to tracker" style="flex:none;min-height:40px;padding:4px 14px;font-weight:600">← </button><span class="mut">${q.l} · ${esc(LN[q.l])} · <span class="c" title="right" aria-label="${lx.c} right"><b>${lx.c}</b></span> · <span class="w" title="wrong" aria-label="${lx.w} wrong"><b>${lx.w}</b></span></span></div><div class="gap"></div><div class="cells big" style="margin:0 0 14px">${lids.map((id,j)=>`<button class="sq ${P[id]?P[id].r:''}" data-rev="${id}" style="${id===q.id?'outline:2px solid var(--co);outline-offset:2px':''}">${j+1}</button>`).join('')}</div><section class="card"><span class="tag">${r?(r.r==='c'?'You got it right':'You got it wrong'):'Not tried yet'}</span>${q.g?'<span class="tag">AI-generated</span>':''}<div class="q">${fmt(q.q)}</div>${q.c?`<pre>${esc(q.c)}</pre>`:''}`;
   if(q.t==='m'){
-    q.o.forEach((t,i)=>{const mine=r&&r.ans===i;const cl=i===q.a?'ok':(mine?'no':'');h+=`<div class="opt ${cl}"><span class="L">${i===q.a?'✓':(mine?'✗':'')}</span><span>${fmt(t)}${mine?' <b>(your answer)</b>':''}</span></div>`});
+    const mu=MULTI(q),ok=i=>mu?q.a.includes(i):i===q.a,mine=i=>!!r&&(Array.isArray(r.ans)?r.ans.includes(i):r.ans===i);
+    if(mu)h+=`<p class="mut" style="margin:-4px 0 10px"><b>Select all that apply</b> (${q.a.length} answers)</p>`;
+    q.o.forEach((t,i)=>{const cl=ok(i)?'ok':(mine(i)?'no':'');h+=`<div class="opt ${cl}"><span class="L">${ok(i)?'✓':(mine(i)?'✗':'')}</span><span>${fmt(t)}${mine(i)?' <b>(your answer)</b>':''}</span></div>`});
     h+=`<div class="exp ${r&&r.r==='c'?'c':'w'}">${fmt(q.e)}</div>`;
   }else{
     if(r&&r.ans)h+=`<b>Your answer</b><pre style="margin-top:8px">${esc(r.ans)}</pre>`;
@@ -770,7 +853,7 @@ function home(){RV=null;VIEW='home';
   <div class="row" style="margin-top:8px"><button class="chip" data-a="allLabs">Select all</button><button class="chip" data-a="noLabs">Clear</button></div>${status()}`;
   const ch=(g,v,t)=>`<button class="chip ${CFG[g]===v?'on':''}" data-g="${g}" data-v="${v}">${t}</button>`;
   h+=`<p class="lbl">Which questions</p><div class="chips">${ch('pool','all','All')}${ch('pool','wrong','Only my wrong ones')}${ch('pool','new','Only not tried')}${ch('pool','weak','Wrong + not tried')}</div>
-  <p class="lbl">Type</p><div class="chips">${ch('type','mix','Mixed')}${ch('type','m','Multiple choice')}${ch('type','s','Write the code / answer')}</div>
+  <p class="lbl">Type</p><div class="chips">${ch('type','mix','Mixed')}${ch('type','m','Multiple choice')}${B.some(q=>!q.g&&MULTI(q))||CFG.type==='x'?ch('type','x','Multi-select'):''}${ch('type','s','Write the code / answer')}</div>
   <p class="lbl">How many</p><div class="chips">${[10,20,30].map(v=>ch('n',v,v)).join('')}${ch('n','all','All')}</div>
   <div class="gap"></div><div class="row"><button class="btn" style="flex:2 1 220px" data-a="start" ${n||canResume()?'':'disabled'}>${canResume()?`Continue: question ${S.ids.findIndex(id=>!S.res[id])+1} of ${S.ids.length}`:n?`Continue: ${n} question${n>1?'s':''}`:'No questions match. Try other '+UNIT.toLowerCase()+' or "All"'}</button><button class="btn alt" style="flex:1 1 160px" data-a="fresh" ${CFG.labs.length?'':'disabled'}>Start fresh</button>${SAMPLE?`<button class="btn alt" style="flex:1 1 200px" data-a="gen" ${GENNING||!CFG.labs.length?'disabled':''}>${GENNING?'Generating… (about 30 s)':'✨ AI: '+genN()+' new questions'}</button>`:''}</div><p class="mut" style="margin:8px 0 0"><b>Continue</b> picks up where you stopped (new questions first) and keeps your right/wrong. <b>Start fresh</b> clears it for the selected ${UNIT.toLowerCase()} and starts again.${SAMPLE?' <b>AI</b> has '+AINAME+' write new questions from this project&#39;s material.':''}${ls.get(KEY+':undo',null)?' <button class="chip" data-a="undo" style="min-height:32px;padding:4px 10px">Undo last fresh start</button>':''}</p>`;
   h+=genBox();
@@ -788,16 +871,18 @@ function quiz(){
   if(S.i>=S.ids.length){S.done=true;save();return result()}
   const q=BY[S.ids[S.i]],r=S.res[q.id];
   const c=Object.values(S.res).filter(v=>v==='c').length,w=Object.values(S.res).filter(v=>v==='w').length;
-  let h=`<div class="row" style="align-items:stretch"><button class="btn alt" data-a="home" style="flex:none">← Tracker</button>
-  ${(()=>{const lids=q.g?aiIds():idsOf(q.l),lx=count(lids);return `<div class="zone" style="flex:1 1 320px;padding:12px 14px"><div class="row" style="justify-content:space-between"><span><b style="color:var(--co)">${q.g?'AI':q.l}</b> ${esc(q.g?'AI questions':LN[q.l])}</span><span class="mut">Lab overall: <span class="c"><b>${lx.c}</b> right</span> · <span class="w"><b>${lx.w}</b> wrong</span> · <b>${lx.u}</b> not tried</span></div><div class="cells" style="margin-top:8px">${S.ids.map((id,i)=>`<i class="${S.res[id]||''} ${i===S.i?'now':''}" data-qi="${i}" title="Question ${i+1}: ${BY[id].l}" style="cursor:pointer"></i>`).join('')}</div></div>`})()}</div>
-  <div class="gap"></div><section class="card"><span class="tag">Question ${S.i+1} of ${S.ids.length}</span><span class="tag">${q.l} Q${(q.g?aiIds():idsOf(q.l)).indexOf(q.id)+1} · ${esc(LN[q.l])}</span><span class="tag">${q.t==='m'?'Multiple choice':'Write it'}</span>${q.g?'<span class="tag">AI-generated</span>':''}
-  <div class="q">${fmt(q.q)}</div>${q.c?`<pre>${esc(q.c)}</pre>`:''}`;
+  let h=`<div>
+  ${(()=>{const lids=q.g?aiIds():idsOf(q.l),lx=count(lids);return `<div class="zone" style="padding:12px 14px"><div class="row" style="justify-content:space-between"><span style="display:flex;align-items:center;gap:10px;min-width:0"><button class="chip" data-a="home" title="Back to tracker" aria-label="Back to tracker" style="flex:none;min-height:40px;padding:4px 14px;font-weight:600">← </button><span><b style="color:var(--co)">${q.g?'AI':q.l}</b> ${esc(q.g?'AI questions':LN[q.l])}</span></span><span class="mut">Lab overall: <span class="c" title="right" aria-label="${lx.c} right"><b>${lx.c}</b></span> · <span class="w" title="wrong" aria-label="${lx.w} wrong"><b>${lx.w}</b></span></span></div><div class="cells" style="margin-top:8px">${S.ids.map((id,i)=>`<i class="${S.res[id]||''} ${i===S.i?'now':''}" data-qi="${i}" title="Question ${i+1}: ${BY[id].l}" style="cursor:pointer"></i>`).join('')}</div></div>`})()}</div>
+  <div class="gap"></div><section class="card"><span class="tag">Question ${S.i+1} of ${S.ids.length}</span>
+  <div class="q">${fmt(q.q)}</div>${q.t==='m'&&MULTI(q)?`<p class="mut" style="margin:-4px 0 10px"><b>Select all that apply</b> (${q.a.length} answers)</p>`:''}${q.c?`<pre>${esc(q.c)}</pre>`:''}`;
   if(q.t==='m'){
     const ord=S.ord[q.id];
-    ord.forEach((oi,p)=>{let cl='';if(r){if(oi===q.a)cl='ok';else if(p===S.sel)cl='no'}else if(p===S.sel)cl='sel';
-      h+=`<div class="opt ${cl}" data-o="${p}" role="button" tabindex="${r?-1:0}" aria-disabled="${r?'true':'false'}" style="cursor:${r?'text':'pointer'}"><span class="L">${'ABCD'[p]}</span><span>${fmt(q.o[oi])}</span></div>`});
-    if(!r){h+=`<div class="row" style="margin-top:6px"><button class="btn" data-a="check" ${S.sel===null?'disabled':''}>Check answer</button></div>`}
-    else h+=`<div class="exp ${r}"><b>${r==='c'?'Right. ':'Not quite. The answer is '+'ABCD'[ord.indexOf(q.a)]+'. '}</b>${fmt(q.e)}</div><div class="gap"></div><button class="btn full" data-a="next">${S.i+1<S.ids.length?'Next question →':'See results'}</button>`;
+    const mu=MULTI(q),picked=pp=>mu?Array.isArray(S.sel)&&S.sel.includes(pp):pp===S.sel,right=oi=>mu?q.a.includes(oi):oi===q.a;
+    ord.forEach((oi,p)=>{let cl='';if(r){if(right(oi))cl='ok';else if(picked(p))cl='no'}else if(picked(p))cl='sel';
+      h+=`<div class="opt ${cl}" data-o="${p}" role="${mu?'checkbox':'button'}"${mu?` aria-checked="${picked(p)}"`:''} tabindex="${r?-1:0}" aria-disabled="${r?'true':'false'}" style="cursor:${r?'text':'pointer'}"><span class="L">${mu?(picked(p)?'☑':'☐'):'ABCD'[p]}</span><span>${mu?'<b>'+'ABCD'[p]+'.</b> ':''}${fmt(q.o[oi])}</span></div>`});
+    const none=mu?!(Array.isArray(S.sel)&&S.sel.length):S.sel===null;
+    if(!r){h+=`<div class="row" style="margin-top:6px"><button class="btn" data-a="check" ${none?'disabled':''}>Check answer</button></div>`}
+    else h+=`<div class="exp ${r}"><b>${r==='c'?'Right. ':'Not quite. The answer'+(mu?'s are ':' is ')+(mu?q.a.map(i=>'ABCD'[ord.indexOf(i)]).sort().join(', '):'ABCD'[ord.indexOf(q.a)])+'. '}</b>${fmt(q.e)}</div><div class="gap"></div><button class="btn full" data-a="next">${S.i+1<S.ids.length?'Next question →':'See results'}</button>`;
   }else{
     if(!S.shown)h+=`<textarea id="ta" placeholder="Type your code or answer here, then press Show answer">${esc(S.draft||'')}</textarea><div class="gap"></div><button class="btn full" data-a="show">Show answer</button>`;
     else{h+=`<div class="ans"><b>Model answer</b><pre style="margin-top:8px">${esc(q.a)}</pre><b>Key points to have</b><ul>${q.k.map(k=>`<li>${esc(k)}</li>`).join('')}</ul></div>`;
@@ -809,7 +894,7 @@ function quiz(){
 
 function record(ok){
   const q=BY[S.ids[S.i]];S.res[q.id]=ok?'c':'w';
-  const o=P[q.id]||{n:0,ok:0};o.n++;if(ok)o.ok++;o.r=ok?'c':'w';o.ans=q.t==='m'?S.ord[q.id][S.sel]:(S.draft||'');P[q.id]=o;save();quiz();
+  const o=P[q.id]||{n:0,ok:0};o.n++;if(ok)o.ok++;o.r=ok?'c':'w';o.ans=q.t==='m'?(MULTI(q)?S.sel.map(pp=>S.ord[q.id][pp]):S.ord[q.id][S.sel]):(S.draft||'');P[q.id]=o;save();quiz();
 }
 
 function result(){
@@ -822,14 +907,14 @@ function result(){
   <div class="row">${w?`<button class="btn" data-a="retryWrong">Retry the ${w} I got wrong</button>`:''}<button class="btn alt" data-a="retryAll">Retry this whole set</button><button class="btn alt" data-a="newSet">New set (same settings)</button><button class="btn alt" data-a="home">Back to tracker</button></div>
   <div class="gap"></div><section class="card"><h3>By ${UNIT.toLowerCase().replace(/s$/,'')}</h3><table><thead><tr><th>${UNIT.replace(/s$/,'')}</th><th class="n">Right</th><th class="n">Wrong</th></tr></thead><tbody>${labs.map(l=>{const x=ids.filter(id=>BY[id].l===l);const cc=x.filter(id=>S.res[id]==='c').length,ww=x.filter(id=>S.res[id]==='w').length;return`<tr><td>${l} ${esc(LN[l])}</td><td class="n c">${cc}</td><td class="n w">${ww}</td></tr>`}).join('')}</tbody></table></section>`;
   const miss=ids.filter(id=>S.res[id]==='w');
-  if(miss.length)h+=`<div class="gap"></div><section class="card"><h3>What you missed</h3>${miss.map(id=>{const q=BY[id];return`<div class="miss"><b>${fmt(q.q)}</b>${q.c?`<pre style="margin-top:8px">${esc(q.c)}</pre>`:''}<div>${q.t==='m'?'<b>Answer:</b> '+fmt(q.o[q.a])+'<br><span class="mut">'+fmt(q.e).replace(/\n/g,' ')+'</span>':'<pre>'+esc(q.a)+'</pre>'}</div></div>`}).join('')}</section>`;
+  if(miss.length)h+=`<div class="gap"></div><section class="card"><h3>What you missed</h3>${miss.map(id=>{const q=BY[id];return`<div class="miss"><b>${fmt(q.q)}</b>${q.c?`<pre style="margin-top:8px">${esc(q.c)}</pre>`:''}<div>${q.t==='m'?'<b>Answer:</b> '+fmt(ansText(q))+'<br><span class="mut">'+fmt(q.e).replace(/\n/g,' ')+'</span>':'<pre>'+esc(q.a)+'</pre>'}</div></div>`}).join('')}</section>`;
   app.innerHTML=h;window.scrollTo(0,0);
 }
 
 /* ---------- AI question writing (shared) ---------- */
 function parseQs(out){
   if(out&&!Array.isArray(out)&&Array.isArray(out.questions))out=out.questions;
-  return (Array.isArray(out)?out:[]).filter(x=>x&&typeof x.q==='string'&&Array.isArray(x.o)&&x.o.length===4&&x.o.every(o=>typeof o==='string')&&Number.isInteger(x.a)&&x.a>=0&&x.a<4)
+  return (Array.isArray(out)?out:[]).filter(x=>x&&typeof x.q==='string'&&Array.isArray(x.o)&&x.o.length===4&&x.o.every(o=>typeof o==='string')&&(Number.isInteger(x.a)&&x.a>=0&&x.a<4||Array.isArray(x.a)&&x.a.length>=2&&x.a.length<4&&x.a.every(v=>Number.isInteger(v)&&v>=0&&v<4)&&new Set(x.a).size===x.a.length))
     .map(x=>{const q={q:x.q,o:x.o,a:x.a,e:typeof x.e==='string'?x.e:''};if(typeof x.c==='string'&&x.c.trim())q.c=x.c;if(typeof x.l==='string')q.l=x.l;return q});
 }
 async function askJson(prompt){
@@ -851,8 +936,8 @@ async function gen(){
   GENNING=true;GENMSG='';home();
   const n=genN(),labs=CFG.labs.slice();
   const src=PROJ&&PROJ.files?labs.map(l=>'['+l+'] '+LN[l]+'\n'+(PROJ.files[l]||'').slice(0,Math.floor(40000/labs.length))).join('\n\n')
-    :shuffle(B.filter(q=>labs.includes(q.l)&&!q.g)).slice(0,120).map(q=>'['+q.l+'] Q: '+q.q+(q.c?' | Code: '+q.c:'')+' | Answer: '+(q.t==='m'?q.o[q.a]:q.a)+' | Why: '+(q.e||(q.k||[]).join('; '))).join('\n');
-  const prompt='Write '+n+' NEW multiple-choice questions for a '+COURSE+'. Use ONLY facts, code, functions and numbers that appear in the SOURCE MATERIAL below. Do not copy a source question word for word: test the same ideas in a new way (change the numbers, ask the reverse, ask what a line of code outputs, ask which code does a task). Each question has exactly 4 options and exactly one correct answer. '+STYLE+' Spread the questions across these codes: '+labs.join(', ')+'.\nReturn ONLY a JSON array with no other text. Each item: {"l": code from the list, "q": question, "c": short code snippet or "", "o": [4 option strings], "a": index 0-3 of the correct option, "e": 1-2 sentence explanation in simple words, based on the source; when the question is about code or a function, end it with one short real usage line in the course style, e.g. "Example: df.dropna(axis=1)  # drops columns with missing values"}.\n\nSOURCE MATERIAL:\n'+src;
+    :shuffle(B.filter(q=>labs.includes(q.l)&&!q.g)).slice(0,120).map(q=>'['+q.l+'] Q: '+q.q+(q.c?' | Code: '+q.c:'')+' | Answer: '+(q.t==='m'?ansText(q):q.a)+' | Why: '+(q.e||(q.k||[]).join('; '))).join('\n');
+  const prompt='Write '+n+' NEW multiple-choice questions for a '+COURSE+'. Use ONLY facts, code, functions and numbers that appear in the SOURCE MATERIAL below. Do not copy a source question word for word: test the same ideas in a new way (change the numbers, ask the reverse, ask what a line of code outputs, ask which code does a task). Each question has exactly 4 options. Most have exactly one correct answer. About 1 in 4 questions should be multi-select (2 or 3 correct options): for those, "a" is an array of the correct indexes, e.g. [0, 2], and the question ends with "(Select all that apply)". '+STYLE+' Spread the questions across these codes: '+labs.join(', ')+'.\nReturn ONLY a JSON array with no other text. Each item: {"l": code from the list, "q": question, "c": short code snippet or "", "o": [4 option strings], "a": index 0-3 of the correct option, or an array of indexes for multi-select, "e": 1-2 sentence explanation in simple words, based on the source; when the question is about code or a function, end it with one short real usage line in the course style, e.g. "Example: df.dropna(axis=1)  # drops columns with missing values"}.\n\nSOURCE MATERIAL:\n'+src;
   let out=null;
   const wt=waitStart('genq',estGet('genq',2.5)*n+5,180,curModel);home();
   let ok=false;try{out=await askJson(prompt);ok=true}catch(e){GENMSG=errMsg(e)}
@@ -966,7 +1051,7 @@ async function createProj(){
     if(!srcs.length){setMsg('No text could be read.'+(warn.length?'\n'+warn.join('\n'):''));const b3=document.querySelector('[data-a=npgo]');if(b3){b3.disabled=false;b3.textContent='Next: make the prompt'}return}
     const per=Math.max(6000,Math.floor(90000/srcs.length));
     srcs.forEach(s=>{s.text=s.text.slice(0,per)});
-    const prompt='Write '+NPN+' multiple-choice quiz questions for EACH source below, for a student revising "'+name+'". Use ONLY facts, code, formulas and numbers found in the sources. '+STYLE+' Mix concept questions, "what does this code output" questions and small calculations where the source has them. Each question has exactly 4 options and exactly one correct answer.\nReply with ONLY a JSON array (no other text, no headings). Each item: {"l": the source code such as "S1", "q": question, "c": short code snippet or "", "o": [4 option strings], "a": index 0-3 of the correct option, "e": 1-2 sentence explanation in simple words, based on the source; when the question is about code or a function, end it with one short real usage line in the course style, e.g. "Example: df.dropna(axis=1)  # drops columns with missing values"}.\n\n'+srcs.map((s,i)=>'=== SOURCE S'+(i+1)+': '+s.name+' ===\n'+s.text).join('\n\n');
+    const prompt='Write '+NPN+' multiple-choice quiz questions for EACH source below, for a student revising "'+name+'". Use ONLY facts, code, formulas and numbers found in the sources. '+STYLE+' Mix concept questions, "what does this code output" questions and small calculations where the source has them. Each question has exactly 4 options. Most have exactly one correct answer. About 1 in 4 questions should be multi-select (2 or 3 correct options): for those, "a" is an array of the correct indexes, e.g. [0, 2], and the question ends with "(Select all that apply)".\nReply with ONLY a JSON array (no other text, no headings). Each item: {"l": the source code such as "S1", "q": question, "c": short code snippet or "", "o": [4 option strings], "a": index 0-3 of the correct option, or an array of indexes for multi-select, "e": 1-2 sentence explanation in simple words, based on the source; when the question is about code or a function, end it with one short real usage line in the course style, e.g. "Example: df.dropna(axis=1)  # drops columns with missing values"}.\n\n'+srcs.map((s,i)=>'=== SOURCE S'+(i+1)+': '+s.name+' ===\n'+s.text).join('\n\n');
     MAN={name,tgt:tgt?tgt.id:null,srcs,warn,prompt};NPMSG='';projects();window.scrollTo(0,document.body.scrollHeight);return;
   }
   const proj=tgt||{id:'p'+Date.now().toString(36),name,labs:[],qs:[],files:{}};
@@ -975,7 +1060,7 @@ async function createProj(){
     const s=srcs[i],code='T'+(proj.labs.length+1);
     setMsg('Writing questions for "'+s.name+'" ('+(i+1)+' of '+srcs.length+')…');
     const text=s.text.slice(0,45000);
-    const prompt='Write '+NPN+' multiple-choice quiz questions for a student revising "'+proj.name+'". Use ONLY facts, code, formulas and numbers found in the SOURCE below (file: '+s.name+'). '+STYLE+' Mix concept questions, "what does this code output" questions and small calculations where the source has them. Each question has exactly 4 options and exactly one correct answer.\nReturn ONLY a JSON array with no other text. Each item: {"q": question, "c": short code snippet or "", "o": [4 option strings], "a": index 0-3 of the correct option, "e": 1-2 sentence explanation in simple words, saying where in the source it comes from; when the question is about code or a function, end it with one short real usage line in the course style, e.g. "Example: df.dropna(axis=1)  # drops columns with missing values"}.\n\nSOURCE:\n'+text;
+    const prompt='Write '+NPN+' multiple-choice quiz questions for a student revising "'+proj.name+'". Use ONLY facts, code, formulas and numbers found in the SOURCE below (file: '+s.name+'). '+STYLE+' Mix concept questions, "what does this code output" questions and small calculations where the source has them. Each question has exactly 4 options. Most have exactly one correct answer. About 1 in 4 questions should be multi-select (2 or 3 correct options): for those, "a" is an array of the correct indexes, e.g. [0, 2], and the question ends with "(Select all that apply)".\nReturn ONLY a JSON array with no other text. Each item: {"q": question, "c": short code snippet or "", "o": [4 option strings], "a": index 0-3 of the correct option, or an array of indexes for multi-select, "e": 1-2 sentence explanation in simple words, saying where in the source it comes from; when the question is about code or a function, end it with one short real usage line in the course style, e.g. "Example: df.dropna(axis=1)  # drops columns with missing values"}.\n\nSOURCE:\n'+text;
     let qs=[];const wt=waitStart('genq',estGet('genq',2.5)*NPN+5,180,curModel);const slot=document.getElementById('npwait');if(slot)slot.innerHTML=waitHTML();drawWait();
     try{qs=parseQs(await askJson(prompt));waitEnd(wt,'genq',NPN)}catch(e){waitEnd(wt);warn.push(s.name+': '+errMsg(e));if(e&&e.code==='not_granted')break;continue}
     if(!qs.length){warn.push(s.name+': no usable questions came back.');continue}
@@ -1019,8 +1104,8 @@ function manAdd(){
   setMsg('Added '+added+' questions. Opening the project…');setTimeout(()=>location.reload(),700);
 }
 async function gtest(){
-  if(!SAMPLE||!SAMPLE.gemini)return;
-  try{const r=await SAMPLE('Reply with just the word OK.');GMSG='Working ('+(GMODEL||'Gemini')+' replied "'+String(r.text).trim().slice(0,20)+'").'}
+  if(!SAMPLE||!SAMPLE.prov)return;
+  try{const r=await SAMPLE('Reply with just the word OK.');GMSG='Working ('+(MNAME[GTRY]||GTRY||AINAME)+' replied "'+String(r.text).trim().slice(0,20)+'").'}
   catch(e){GMSG=errMsg(e)}
   if(VIEW==='settings')settings();
 }
@@ -1037,19 +1122,21 @@ function cleanProj(o){
   return{id,name:o.name.slice(0,60),labs,qs:qs.map((q,i)=>Object.assign(q,{id:q.l+'-'+id+i,t:q.t==='s'?'s':'m'})),files};
 }
 function settings(){VIEW='settings';RV=null;let h=`<div class="top"><button class="btn alt" data-a="home">← Back to quiz</button><button class="btn alt" data-a="projects">Project</button></div><div class="gap"></div><h2 style="font-size:22px;margin-bottom:4px">Settings</h2>`+syncHTML();
-    if(!(window.claude&&SAMPLE&&!SAMPLE.gemini)){
-      const has=!!ls.get(GKEY,'');
-      h+=`<div class="gap"></div><section class="zone"><h3 style="margin-bottom:6px">AI: Google Gemini ${has?'<span class="tag" style="background:var(--okz);color:var(--ok)">On</span>':'<span class="tag">Off</span>'}</h3>
-      <p class="mut" style="margin:0 0 10px">With a free Gemini API key, this site can write questions from your files, generate new quizzes and answer "Ask" questions. The key is saved only in this browser on this device.</p>`;
-      if(has)h+=`<div class="row"><span class="mut">Key saved (ends in …${esc(String(ls.get(GKEY,'')).slice(-4))}).</span><button class="chip" data-a="gtest">Test it</button><button class="chip" data-a="gdel">Remove key</button></div><div class="row" style="margin-top:8px">${modelSel()}</div>`+usageHTML();
-      else h+=`<ol style="margin:0 0 10px;padding-left:22px"><li>Open <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio → API keys</a> and sign in with Google.</li><li>Press <b>Create API key</b> and copy it.</li><li>Paste it below and press <b>Save key</b>.</li></ol>
-      <div class="row"><input type="password" id="gkey" placeholder="Paste your Gemini API key" autocomplete="off" style="flex:1 1 260px"><button class="btn" data-a="gsave">Save key</button></div>`;
-      h+=`<p class="mut" id="gmsg" style="margin:8px 0 0">${esc(GMSG)}</p></section>`;
+    if(!(window.claude&&window.claude.use)){
+      const cur=provNow(),pv=PROVS[SETP]?SETP:(cur||'gemini'),P_=PROVS[pv],key=ls.get(P_.key,'');
+      h+=`<div class="gap"></div><section class="zone"><h3 style="margin-bottom:6px">AI ${cur?'<span class="tag" style="background:var(--okz);color:var(--ok)">Using '+esc(PROVS[cur].name)+'</span>':'<span class="tag">Off</span>'}</h3>
+      <p class="mut" style="margin:0 0 10px">Pick the AI that writes your questions and answers Ask. Each key is saved separately, so you can switch back and forth any time.</p>
+      <div class="chips" style="margin-bottom:12px">${Object.entries(PROVS).map(([k,v])=>`<button class="chip ${pv===k?'on':''}" data-prov="${k}">${esc(v.name)}${ls.get(v.key,'')?(cur===k?' ✓ in use':' · key saved'):''}</button>`).join('')}</div>
+      <p class="mut" style="margin:0 0 10px">${esc(P_.cost)}</p>`;
+      if(key){h+=`<div class="row"><span class="mut">${esc(P_.name)} key saved (ends in …${esc(String(key).slice(-4))}).</span>${cur!==pv?`<button class="btn" data-a="guse">Use ${esc(P_.name)}</button>`:''}<button class="chip" data-a="gtest">Test it</button><button class="chip" data-a="gdel">Remove key</button></div><div class="row" style="margin-top:8px">${modelSel(pv)}</div>`+(pv==='gemini'?usageHTML():'')}
+      else h+=`<ol style="margin:0 0 10px;padding-left:22px"><li>Open <a href="${P_.get}" target="_blank" rel="noopener">${esc(P_.where)}</a> and sign in.</li><li>Create a new key${pv==='gemini'?'':' (and add some credits)'} and copy it.</li><li>Paste it below and press <b>Save key</b>.</li></ol>
+      <div class="row"><input type="password" id="gkey" placeholder="Paste your ${esc(P_.name)} API key" autocomplete="off" style="flex:1 1 260px"><button class="btn" data-a="gsave">Save key</button></div>`;
+      h+=`<p class="mut" id="gmsg" style="margin:8px 0 0">${esc(GMSG)}</p><p class="mut" style="margin:10px 0 0;font-size:13px"><b>Have Claude Pro or ChatGPT Plus instead?</b> You don't need a key for that: in the Ask chat, tap <b>Claude ↗</b> or <b>ChatGPT ↗</b> to open the question in your own app.</p></section>`;
     }
-  {const hasK=!!ls.get(GKEY,'');
+  if(!GATE){const hasK=Object.values(PROVS).some(v=>ls.get(v.key,''));
       h+=`<div class="gap"></div><section class="zone"><h3 style="margin-bottom:6px">Move to another device</h3>
       <p class="mut" style="margin:0 0 10px">Everything is saved only in this browser. To use it on your phone or another computer: press <b>Download backup</b> here, send the file to that device (WhatsApp to yourself, email, Google Drive, Telegram), then open this site there, go to <b>Settings</b> → <b>Restore backup</b> and pick the file.</p>
-      ${hasK?'<label class="row" style="gap:8px;margin:0 0 10px;align-items:flex-start"><input type="checkbox" id="bkkey" checked style="margin-top:4px"><span>Include my Gemini key <span class="mut">(so you do not need to paste it again. Only send this file to yourself; anyone with it can use your key.)</span></span></label>':''}
+      ${hasK?'<label class="row" style="gap:8px;margin:0 0 10px;align-items:flex-start"><input type="checkbox" id="bkkey" checked style="margin-top:4px"><span>Include my AI keys <span class="mut">(so you do not need to paste it again. Only send this file to yourself; anyone with it can use your key.)</span></span></label>':''}
       <div class="row"><button class="btn" data-a="backup">Download backup</button><button class="btn alt" data-a="bkimp">Restore backup</button></div><input type="file" id="bkfile" accept=".json,application/json" hidden><p class="mut" id="setmsg" style="margin:8px 0 0">${esc(SETMSG)}</p><p class="mut" style="margin:8px 0 0;font-size:13px">The backup has your projects, right/wrong progress, AI questions${hasK?' and (if ticked) your key':''}. Importing it on the other device adds the projects and replaces progress there with this one.</p></section>`;}
   if(window.claude&&SAMPLE&&!SAMPLE.gemini)h+=`<div class="gap"></div><section class="zone"><h3 style="margin-bottom:6px">AI</h3><p class="mut" style="margin:0">On claude.ai the AI features use Claude, so no key is needed.</p></section>`;
   app.innerHTML=h;
@@ -1062,25 +1149,25 @@ function saveFile(fname,json){
 const BKFMT='revision-quiz-backup',BKSKIP=[AKEY,'amlq-est','amlq-usage'];
 function backup(){
   const withKey=!!(document.getElementById('bkkey')||{}).checked,data={};
-  for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!/^amlq-/.test(k)||BKSKIP.includes(k))continue;if(k===GKEY&&!withKey)continue;data[k]=localStorage.getItem(k)}
+  for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!/^amlq-/.test(k)||BKSKIP.includes(k))continue;if(Object.values(PROVS).some(v=>v.key===k)&&!withKey)continue;data[k]=localStorage.getItem(k)}
   const d=new Date(),ymd=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
   saveFile('revision-quiz-backup-'+ymd+'.json',JSON.stringify({format:BKFMT,version:1,made:d.toISOString(),data}));
-  SETMSG='Backup downloaded'+(withKey?' (with your Gemini key, keep it private)':'')+'. On the other device open this site → Settings → Restore backup.';settings();
+  SETMSG='Backup downloaded'+(withKey?' (with your AI keys, keep it private)':'')+'. On the other device open this site → Settings → Restore backup.';settings();
 }
 function restore(o){
   const data=o&&o.data&&typeof o.data==='object'?o.data:{};
   const keys=Object.keys(data).filter(k=>/^amlq-[\w:.\-]+$/.test(k)&&typeof data[k]==='string'&&!BKSKIP.includes(k));
   let bp=[];try{bp=data[PKEY]?JSON.parse(data[PKEY]):[]}catch(e){}
   bp=Array.isArray(bp)?bp.filter(p=>p&&typeof p.id==='string'&&typeof p.name==='string'):[];
-  const hasKey=keys.includes(GKEY);
+  const hasKey=Object.values(PROVS).some(v=>keys.includes(v.key));
   if(!keys.length){IMPMSG='That backup is empty.';return projects()}
-  showModal('Restore this backup?',`It has <b>${bp.length}</b> project${bp.length===1?'':'s'} of your own${hasKey?' and your Gemini key':''}. Projects are added (same project = replaced). Your right/wrong progress on this device is replaced by the backup's.`,'Restore',()=>{
+  showModal('Restore this backup?',`It has <b>${bp.length}</b> project${bp.length===1?'':'s'} of your own${hasKey?' and your AI keys':''}. Projects are added (same project = replaced). Your right/wrong progress on this device is replaced by the backup's.`,'Restore',()=>{
     try{
       const mine=PROJS.slice(),ids=new Set(bp.map(p=>p.id));
       const merged=mine.filter(p=>!ids.has(p.id)).concat(bp);
       keys.forEach(k=>{if(k!==PKEY)localStorage.setItem(k,data[k])});
       localStorage.setItem(PKEY,JSON.stringify(merged));
-      sessionStorage.setItem('amlq-flash','Backup restored: '+bp.length+' project'+(bp.length===1?'':'s')+(hasKey?' and your Gemini key':'')+'.');
+      sessionStorage.setItem('amlq-flash','Backup restored: '+bp.length+' project'+(bp.length===1?'':'s')+(hasKey?' and your AI keys':'')+'.');
       location.reload();
     }catch(e){IMPMSG='Could not restore: browser storage is full. Delete an old project and try again.';projects()}
   });
@@ -1152,6 +1239,7 @@ function showModal(title,body,okText,onOk,bad){
   document.body.appendChild(MODAL);MODAL.querySelector('[data-m=ok]').focus();
 }
 function doFresh(){ls.set(KEY+':undo',JSON.parse(JSON.stringify(P)));B.forEach(q=>{if(CFG.labs.includes(q.l)&&!q.g)delete P[q.id]});CFG.pool='all';S=null;save();const ids=build();if(ids.length)start(ids);else home()}
+function selOpt(pp){const q=BY[S.ids[S.i]];if(q&&MULTI(q)){const a=Array.isArray(S.sel)?S.sel.slice():[];const j=a.indexOf(pp);j<0?a.push(pp):a.splice(j,1);S.sel=a}else S.sel=pp;save();quiz()}
 function goQ(i){if(!S||i<0||i>=S.ids.length)return;S.i=i;S.sel=null;S.shown=!!S.res[S.ids[i]];S.draft='';save();quiz();window.scrollTo(0,0)}
 const ordr=ids=>shuffle(ids);
 function canResume(){return !!(S&&!S.done&&S.ids.some(id=>!S.res[id])&&S.ids.every(id=>BY[id]&&(BY[id].g||CFG.labs.includes(BY[id].l))))}
@@ -1173,6 +1261,7 @@ app.addEventListener('click',e=>{
   if(b.dataset.qi!==undefined){goQ(+b.dataset.qi);return}
   if(b.dataset.rev){RV=b.dataset.rev;return review()}
   if(b.dataset.open){return openProj(b.dataset.open)}
+  if(b.dataset.prov){SETP=b.dataset.prov;GMSG='';if(ls.get(PROVS[SETP].key,'')&&provNow()!==SETP){ls.set(AIKEY,SETP);setAI();GMSG='Now using '+PROVS[SETP].name+'.';return refreshAI()}return settings()}
   if(b.dataset.dl){return dlProj(b.dataset.dl)}
   if(b.dataset.shadd){return addShared(b.dataset.shadd)}
   if(b.dataset.edit){return editProj(b.dataset.edit)}
@@ -1185,7 +1274,7 @@ app.addEventListener('click',e=>{
   if(b.dataset.lab){const k=b.dataset.lab;CFG.labs=CFG.labs.includes(k)?CFG.labs.filter(x=>x!==k):[...CFG.labs,k];save();return home()}
   if(b.dataset.g){CFG[b.dataset.g]=b.dataset.g==='n'&&b.dataset.v!=='all'?+b.dataset.v:b.dataset.v;save();return home()}
   if(b.dataset.gn){CFG.gn=+b.dataset.gn;save();return home()}
-  if(b.dataset.o!==undefined){if(!S||S.res[S.ids[S.i]])return;S.sel=+b.dataset.o;save();return quiz()}
+  if(b.dataset.o!==undefined){if(!S||S.res[S.ids[S.i]])return;selOpt(+b.dataset.o);return}
   const a=b.dataset.a;
   if(a==='allLabs'){CFG.labs=LABS.map(l=>l[0]);save();home()}
   else if(a==='noLabs'){CFG.labs=[];save();home()}
@@ -1194,9 +1283,10 @@ app.addEventListener('click',e=>{
   else if(a==='drop'){S=null;save();home()}
   else if(a==='home'){home();window.scrollTo(0,0)}
   else if(a==='projects'){EDP=null;EDDEL=null;NPT=null;NPFORM=false;MAN=null;NPMSG='';DELP=null;projects();window.scrollTo(0,0)}
-  else if(a==='gsave'){const k=((document.getElementById('gkey')||{}).value||'').trim();if(!k){GMSG='Paste the key first.';return settings()}ls.set(GKEY,k);GMODEL=null;SAMPLE=makeGemini(k);AINAME='Gemini';GMSG='Saved. Testing it…';settings();gtest()}
-  else if(a==='gtest'){GMSG='Testing… (can take up to 20 seconds)';settings();gtest()}
-  else if(a==='gdel'){ls.del(GKEY);if(SAMPLE&&SAMPLE.gemini){SAMPLE=null;AINAME='Claude'}GMSG='Key removed.';settings()}
+  else if(a==='gsave'){const pv=PROVS[SETP]?SETP:(provNow()||'gemini'),k=((document.getElementById('gkey')||{}).value||'').trim();if(!k){GMSG='Paste the key first.';return settings()}ls.set(PROVS[pv].key,k);ls.set(AIKEY,pv);SETP=pv;setAI();GMSG='Saved. Now using '+PROVS[pv].name+'. Testing it…';settings();gtest()}
+  else if(a==='guse'){const pv=PROVS[SETP]?SETP:'gemini';ls.set(AIKEY,pv);setAI();GMSG='Now using '+PROVS[pv].name+'.';refreshAI()}
+  else if(a==='gtest'){const pv=PROVS[SETP]?SETP:provNow();if(pv&&provNow()!==pv){ls.set(AIKEY,pv);setAI()}GMSG='Testing… (can take up to 20 seconds)';settings();gtest()}
+  else if(a==='gdel'){const pv=PROVS[SETP]?SETP:provNow();if(pv)ls.del(PROVS[pv].key);setAI();GMSG='Key removed.'+(SAMPLE?' Now using '+AINAME+'.':'');refreshAI()}
   else if(a==='backup'){backup()}
   else if(a==='syncin'){syncSignIn()}
   else if(a==='syncout'){syncSignOut()}
@@ -1214,7 +1304,7 @@ app.addEventListener('click',e=>{
   else if(a==='mancopy'){const done=()=>{const el=document.getElementById('mancopied');if(el)el.textContent='Copied. Now paste it into Claude.'};const fb=()=>{const t=document.getElementById('manprompt');if(t){t.closest('details').open=true;t.select();try{document.execCommand('copy');done()}catch(e){}}};if(navigator.clipboard)navigator.clipboard.writeText(MAN.prompt).then(done,fb);else fb()}
   else if(a==='npcancel'){NPT=null;NPFORM=false;MAN=null;NPMSG='';projects();window.scrollTo(0,0)}
   else if(a==='delno'){DELP=null;projects()}
-  else if(a==='check'){if(S.sel===null)return;const q=BY[S.ids[S.i]];record(S.ord[q.id][S.sel]===q.a)}
+  else if(a==='check'){if(S.sel===null)return;const q=BY[S.ids[S.i]];if(MULTI(q)){if(!Array.isArray(S.sel)||!S.sel.length)return;const got=S.sel.map(pp=>S.ord[q.id][pp]).sort().join(),want=q.a.slice().sort().join();record(got===want)}else record(S.ord[q.id][S.sel]===q.a)}
   else if(a==='next'){S.i++;S.sel=null;S.shown=false;S.draft='';save();quiz();window.scrollTo(0,0)}
   else if(a==='show'){const t=document.getElementById('ta');S.draft=t?t.value:'';S.shown=true;save();quiz()}
   else if(a==='ask'){ask()}
@@ -1233,7 +1323,7 @@ app.addEventListener('click',e=>{
   else if(a==='retryAll'){start(ordr(S.ids))}
   else if(a==='newSet'){start(build())}
 });
-document.addEventListener('change',e=>{if(e.target.matches('[data-gm]')){const v=e.target.value;v?ls.set(GPKEY,v):ls.del(GPKEY);GMODEL=null;document.querySelectorAll('[data-gm]').forEach(x=>{x.value=v});document.querySelectorAll('[data-gmd]').forEach(x=>{x.textContent=MDESC[v]||''});return}if((e.target.id==='impfile'||e.target.id==='bkfile')&&e.target.files[0])impFile(e.target.files[0])});
+document.addEventListener('change',e=>{if(e.target.matches('[data-gm]')){const v=e.target.value,mk=(PROVS[e.target.dataset.gm]||PROVS.gemini).mkey;v?ls.set(mk,v):ls.del(mk);GMODEL=null;document.querySelectorAll('[data-gm="'+e.target.dataset.gm+'"]').forEach(x=>{x.value=v});document.querySelectorAll('[data-gmd]').forEach(x=>{x.textContent=MDESC[v]||''});return}if((e.target.id==='impfile'||e.target.id==='bkfile')&&e.target.files[0])impFile(e.target.files[0])});
 document.addEventListener('input',e=>{if(e.target.id==='askin'){const t=e.target;t.style.height='auto';t.style.height=t.scrollHeight+3+'px'}});
 app.addEventListener('input',e=>{if(e.target.id==='ta'&&S){S.draft=e.target.value;save()}});
 document.addEventListener('keydown',e=>{
@@ -1244,7 +1334,7 @@ document.addEventListener('keydown',e=>{
   if(VIEW!=='quiz'||!S||S.done||['TEXTAREA','INPUT'].includes(e.target.tagName)||!document.querySelector('.opt,.ans,#ta'))return;
   const q=BY[S.ids[S.i]];if(!q||q.t!=='m')return;
   const k=e.key.toLowerCase(),m={'1':0,'2':1,'3':2,'4':3,a:0,b:1,c:2,d:3};
-  if(!S.res[q.id]&&k in m&&m[k]<q.o.length){S.sel=m[k];save();quiz()}
+  if(!S.res[q.id]&&k in m&&m[k]<q.o.length){selOpt(m[k])}
   else if(k==='enter'){e.preventDefault();const btn=document.querySelector('[data-a=check],[data-a=next]');if(btn&&!btn.disabled)btn.click()}
 });
 /* ---------- Live sync (Firebase): sign in with Google on phone + laptop, data stays in step ---------- */
@@ -1310,7 +1400,7 @@ function syncRefresh(ch){
   if(has(KEY+':s')&&VIEW!=='quiz'){const s=ls.get(KEY+':s',null);S=s&&Array.isArray(s.ids)&&s.ids.every(id=>BY[id])?s:S}
   if(has(KEY+':gen')){for(let i=B.length-1;i>=0;i--)if(B[i].g){delete BY[B[i].id];B.splice(i,1)}
     ls.get(KEY+':gen',[]).filter(q=>q&&LN[q.l]&&Array.isArray(q.o)&&q.o.length===4).forEach(q=>{B.push(q);BY[q.id]=q})}
-  if(has(GKEY)||has(GPKEY)){GMODEL=null;const k=ls.get(GKEY,'');if(k&&!(window.claude&&SAMPLE&&!SAMPLE.gemini)){SAMPLE=makeGemini(k);AINAME='Gemini'}}
+  if(has(AIKEY)||Object.values(PROVS).some(v=>has(v.key)||has(v.mkey)))setAI();
   if(VIEW==='home')home();else if(VIEW==='proj'&&!NPFORM&&!EDP&&!NPT&&!MAN)projects();else if(VIEW==='settings')settings();
 }
 async function syncStart(){
@@ -1353,9 +1443,9 @@ async function syncSignIn(){
 }
 async function syncSignOut(){if(!SY.ready)return;await syncPush();ls.del(SON);await SY.au.signOut(SY.auth);syncStatus('Signed out. This device no longer has your data; sign in again to get it back.');if(GATE){location.reload()}else settings()}
 const PRIVACY=`<details class="old" style="margin:10px 0 0"><summary>Privacy: where your data is kept</summary><div style="padding:4px 14px 10px;font-size:14px;line-height:1.5">
-<p style="margin:6px 0">When you sign in, your data is saved in this site's Google Firebase database (Google Cloud, Singapore) so it can sync between your devices. This includes your <b>Google email and name</b>, <b>projects and uploaded notes text</b>, <b>right/wrong progress and where you are in the quiz</b>, your <b>Ask chats</b>, and your <b>Gemini API key</b>.</p>
-<p style="margin:6px 0"><b>Other students cannot see your data.</b> The person who runs this site (the Firebase owner) can see everything stored there, including your Gemini key.</p>
-<p style="margin:6px 0">If you are not comfortable with that, create a Gemini key just for this site, and delete it any time at <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">AI Studio → API keys</a>. To have your synced data deleted, ask the site owner.</p></div></details>`;
+<p style="margin:6px 0">When you sign in, your data is saved in this site's Google Firebase database (Google Cloud, Singapore) so it can sync between your devices. This includes your <b>Google email and name</b>, <b>projects and uploaded notes text</b>, <b>right/wrong progress and where you are in the quiz</b>, your <b>Ask chats</b>, and any <b>AI API keys</b> you save (Gemini, Claude, ChatGPT).</p>
+<p style="margin:6px 0"><b>Other students cannot see your data.</b> The person who runs this site (the Firebase owner) can see everything stored there, including your AI keys.</p>
+<p style="margin:6px 0">If you are not comfortable with that, create keys just for this site and delete them any time on the provider's website (for example <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">AI Studio → API keys</a>). To have your synced data deleted, ask the site owner.</p></div></details>`;
 function syncHTML(){
   let h=`<div class="gap"></div><section class="zone"><h3 style="margin-bottom:6px">Sync phone + laptop ${SY.user?'<span class="tag" style="background:var(--okz);color:var(--ok)">On</span>':'<span class="tag">Off</span>'}</h3>`;
   if(window.claude&&window.claude.use){return h+`<p class="mut" style="margin:0">Sync works on the website version: <a href="https://hub234jq.github.io/Revision-Quiz/" target="_blank" rel="noopener">hub234jq.github.io/Revision-Quiz</a>.</p></section>`}
