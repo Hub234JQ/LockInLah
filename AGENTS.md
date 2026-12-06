@@ -68,6 +68,7 @@ Read this first. It explains what this project is, how the code is laid out, and
 6. Never commit API keys or personal data. AI keys are entered by users and stay in their browser.
 
 ## Recent changes (newest first)
+- Live game lobby shows a QR code (Kahoot-style) for the host. It links to `?join=CODE` on the live site (`liveJoinURL()`); on load the code is read, removed from the URL, and the join screen opens with it filled in after sign-in (`takePendingJoin()`). QR made with the `qrcode` package from jsDelivr.
 - Question code uses `codeHTML()`: Python colours plus a yellow highlight on the line(s) being asked about (the block after the last blank line, or the last code line). Keep that layout in new `c` blocks: setup and printed output first, a blank line, then the line the question asks about.
 - Desktop question pages fit one screen: short options sit in two columns (`.opts2`), spacing tightens on short screens, and `fitQuiz()` lets a long code box scroll instead of the page.
 - The Calc and AI buttons and the calculator window can be dragged (`dragMove()`); positions are saved per device. Double-click the calculator title to reset it.
