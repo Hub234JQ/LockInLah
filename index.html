@@ -2894,7 +2894,7 @@ async function cdbStart(){
 }
 function syncStop(){if(SY.unsub)SY.unsub();SY.unsub=null;SY.queue.clear();SY.pushed={}}
 async function syncLoad(){
-  if(LOCAL_FILE||SY.ready||SY.loading||!FIREBASE)return;SY.loading=true;
+  if(SY.ready||SY.loading||!FIREBASE)return;SY.loading=true;
   try{
     const [a,au,fs]=await Promise.all(['firebase-app.js','firebase-auth.js','firebase-firestore.js'].map(f=>import(SYNC_SDK+f)));
     const fapp=a.initializeApp(FIREBASE);SY.au=au;SY.fs=fs;SY.auth=au.getAuth(fapp);SY.db=fs.getFirestore(fapp);SY.ready=true;
@@ -2919,7 +2919,6 @@ const PRIVACY=`<details class="old" style="margin:10px 0 0"><summary>Privacy: wh
 <p style="margin:6px 0"><b>Other students cannot see your data.</b> The person who runs this site (the Firebase owner) can see everything stored there, including your AI keys.</p>
 <p style="margin:6px 0">If you are not comfortable with that, create keys just for this site and delete them any time on the provider's website (for example <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">AI Studio → API keys</a>). To have your synced data deleted, ask the site owner.</p></div></details>`;
 function syncHTML(){
-  if(LOCAL_FILE)return '<div class="gap"></div><section class="zone"><h3>Local practice</h3><p class="mut" style="margin:6px 0 0">Progress is kept in this browser. Use the live site to sign in and sync across devices.</p></section>';
   let h=`<div class="gap"></div><section class="zone"><h3 style="margin-bottom:6px">Sync phone + laptop ${SY.user?'<span class="tag" style="background:var(--okz);color:var(--ok)">On</span>':'<span class="tag">Off</span>'}</h3>`;
   if(window.claude&&window.claude.use){return h.replace('<span class="tag">Off</span>',CDB.on?'<span class="tag" style="background:var(--okz);color:var(--ok)">On</span>':'<span class="tag">Off</span>')+`<p class="mut" style="margin:0">${CDB.on?'Your progress, where you are in the quiz, Ask chats and projects are saved to <b>your claude.ai account</b>. Open this page on any phone or laptop signed in to claude.ai and you carry on where you stopped. Only you can see it.':'Open this page signed in to claude.ai and your progress is saved to your account, so it follows you to any device.'}</p><p class="mut" id="syncst" style="margin:8px 0 0">${esc(SY.status)}</p></section>`}
   if(!FIREBASE)return h+`<p class="mut" style="margin:0">Live sync is not set up on this site yet. Use <b>Download backup</b> below for now.</p></section>`;
@@ -2932,9 +2931,8 @@ function syncHTML(){
   }
   return h+`<p class="mut" id="syncst" style="margin:8px 0 0">${esc(SY.status)}</p></section>`;
 }
-/* Direct file opens and the Claude artifact run without Firebase sign-in. */
-const LOCAL_FILE=location.protocol==='file:';
-const GATE=!!FIREBASE&&!LOCAL_FILE&&!(window.claude&&window.claude.use)&&!(location.hostname==='localhost'&&/nogate/.test(location.search));
+/* The website requires Firebase sign-in. The Claude artifact uses its own account. */
+const GATE=!!FIREBASE&&!(window.claude&&window.claude.use)&&!(location.hostname==='localhost'&&/nogate/.test(location.search));
 let ENTERED=false;
 function gate(){VIEW='gate';RV=null;document.getElementById('strip').hidden=true;const sub=document.getElementById('sub');if(sub)sub.textContent=SUB0;
   app.innerHTML=`<div class="gap"></div><section class="zone" style="max-width:560px;margin:0 auto"><p style="margin:0 0 6px;font:700 15px 'Space Grotesk',Inter,sans-serif;color:var(--co)">Revision Quiz</p><h2 style="font-size:24px;margin-bottom:6px">Sign in to start revising</h2>
