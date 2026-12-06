@@ -3399,10 +3399,10 @@ const GUESS_BEST='rq-guess-best';
 const GUESS_ZOOM=[4,2.6,1.7,1],GUESS_PTS=[100,70,40,20],GUESS_ROUNDS=10;
 const guess={series:'',busy:false,msg:'',chars:[],round:null,n:0,score:0,title:''};
 async function guessLoad(series){
-  const query=`query($s:String){Page(perPage:1){media(search:$s,isAdult:false,sort:[POPULARITY_DESC]){title{romaji english} characters(perPage:25,sort:[ROLE,FAVOURITES_DESC]){nodes{name{full} image{large}}}}}}`;
+  const query=`query($s:String){a:Page(perPage:1){media(search:$s,isAdult:false,type:ANIME,sort:[POPULARITY_DESC]){...F}} m:Page(perPage:1){media(search:$s,isAdult:false,sort:[POPULARITY_DESC]){...F}}} fragment F on Media{title{romaji english} characters(perPage:25,sort:[ROLE,FAVOURITES_DESC]){nodes{name{full} image{large}}}}`;
   const r=await fetch('https://graphql.anilist.co',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({query,variables:{s:series}}),signal:AbortSignal.timeout(12000),credentials:'omit'});
-  const m=(await r.json())?.data?.Page?.media?.[0];
-  if(!m)throw new Error('No anime found with that name. Check the spelling and try again.');
+  const d=(await r.json())?.data,m=d?.a?.media?.[0]||d?.m?.media?.[0]; /* anime shows first, then manga */
+  if(!m)throw new Error('No anime or manga found with that name. Check the spelling and try again.');
   const seen=new Set(),chars=[];
   for(const c of m.characters?.nodes||[]){
     const name=String(c?.name?.full||'').trim(),image=allowedWebUrl(c?.image?.large,WEB_IMAGE_HOSTS);
@@ -3428,8 +3428,8 @@ function guessPage(){
   const g=guess,r=g.round,best=lsr(GUESS_BEST,{});
   let body;
   if(!g.chars.length){
-    body=`<section class="zone"><p>Type an anime series. You'll see a zoomed-in part of a character's official picture and pick their name. Zoom out if you're stuck, but you get fewer points.</p>
-    <label class="field">Anime series<input id="guess-series" type="text" maxlength="80" value="${esc(g.series)}" placeholder="Example: Dagashi Kashi"></label>
+    body=`<section class="zone"><p>Type an anime or manga. You'll see a zoomed-in part of a character's official picture and pick their name. Zoom out if you're stuck, but you get fewer points.</p>
+    <label class="field">Anime or manga<input id="guess-series" type="text" maxlength="80" value="${esc(g.series)}" placeholder="Example: Dagashi Kashi"></label>
     <button class="btn" data-a="guess-start" ${g.busy?'disabled':''}>${g.busy?'Loading…':'Start'}</button>
     <p class="mut" role="status">${esc(g.msg)}</p></section>`;
   }else if(g.n>=GUESS_ROUNDS&&r?.picked!=null&&g.done){
