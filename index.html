@@ -632,7 +632,7 @@ function makeOpenAI(key){
     const pick=ls.get(PROVS.openai.mkey,'');const L=PROVS.openai.models,list=pick?[pick,...L.filter(x=>x!==pick)]:L;let last=null,busy=false;
     for(const m of list){
       GTRY=m;const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),json?240000:(m===list[0]?40000:30000));let r;
-      try{r=await fetch('https://api.openai.com/v1/chat/completions',{method:'POST',signal:ac.signal,headers:{'Content-Type':'application/json',Authorization:'Bearer '+key},body:JSON.stringify({model:m,messages})})}
+      try{r=await fetch('https://api.openai.com/v1/chat/completions',{method:'POST',signal:ac.signal,headers:{'Content-Type':'application/json',Authorization:'Bearer '+key},body:JSON.stringify(Object.assign({model:m,messages},/^(gpt-5|o\d)/.test(m)?{reasoning_effort:json?'medium':'low'}:{}))})}
       catch(e){clearTimeout(tm);const code=e&&e.name==='AbortError'?'timeout':'network';if(!json&&m!==list[list.length-1]){last={status:code};if(code==='timeout')busy=true;continue}const er=new Error(code);er.code=code;throw er}
       clearTimeout(tm);
       let msg='';if(!r.ok){try{msg=(await r.json()).error.message||''}catch(e){}}
