@@ -84,7 +84,15 @@ button:focus-visible,textarea:focus-visible,input:focus-visible{outline:3px soli
 .chatpanel .chf #askin{flex:1;min-height:42px;max-height:120px;border-radius:21px;padding:10px 14px;font:15px/1.35 Inter,system-ui,sans-serif;resize:none;overflow-y:auto}
 .chatpanel .chsend{flex:none;width:42px;height:42px;border:0;border-radius:50%;background:var(--co);color:var(--coi);font-size:18px;display:grid;place-items:center}
 .chatpanel .chsend:disabled{opacity:.45}
-.chatpanel[hidden],.chatfab[hidden],.chatpanel .chsub[hidden]{display:none!important}
+.chatpanel .chsty{flex:none;padding:8px 12px;border-bottom:1px solid var(--line);background:var(--bg);max-height:45%;overflow:auto}
+.chatpanel .chsl{font-size:12px;color:var(--mut);margin-bottom:6px}
+.chatpanel .chsm{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px}
+.chatpanel .chsm button{font:inherit;font-size:13px;font-weight:600;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:999px;padding:4px 12px;min-height:30px}
+.chatpanel .chsm button.on{background:var(--co);border-color:var(--co);color:var(--coi)}
+.chatpanel #ansown{width:100%;box-sizing:border-box;font:inherit;font-size:13px;color:var(--ink);background:var(--zone);border:1px solid var(--line);border-radius:10px;padding:6px 8px;resize:vertical}
+.chatpanel .chd #chstyb{font-size:14px;font-weight:700}
+.chatpanel .chd #chstyb.on{background:rgba(255,255,255,.24)}
+.chatpanel[hidden],.chatpanel .chsty[hidden],.chatfab[hidden],.chatpanel .chsub[hidden]{display:none!important}
 @keyframes chin{from{transform:translateY(12px) scale(.98);opacity:0}}@keyframes fade{from{opacity:0}}
 @media (max-width:600px){.chatpanel{width:min(360px,calc(100vw - 16px));height:min(46dvh,440px);right:8px;bottom:calc(8px + env(safe-area-inset-bottom))}
 .chatpanel.big{width:calc(100vw - 16px);height:calc(100dvh - 90px)}
@@ -2009,11 +2017,12 @@ function chatUI(){
   const show=!!(ASKQ&&document.getElementById('askslot'));
   if(!fab){fab=document.createElement('button');fab.id='chatfab';fab.className='btn chatfab';fab.textContent='💬 Ask '+AINAME;fab.addEventListener('click',()=>{CHATOPEN=true;try{history.pushState({rqchat:1},'')}catch(e){}fillAsk(ASKQ.q,ASKQ.reveal);const t=document.getElementById('askin');if(t&&!PHONE())t.focus()});document.body.appendChild(fab)}
   if(!pan){pan=document.createElement('div');pan.id='chatpanel';pan.className='chatpanel'+(ls.get(CPOS,{}).big?' big':'');pan.setAttribute('role','dialog');pan.setAttribute('aria-label','Ask about this question');
-    pan.innerHTML='<div class="chd" title="Drag to move"><div class="cht"><b>Ask '+esc(AINAME)+'</b><div id="chwhere"></div></div><button id="chsize" aria-label="Bigger or smaller" title="Bigger / smaller (or pinch with two fingers)">⤢</button><button id="chclr" aria-label="Clear chat" title="Clear chat for this question">🗑</button><button id="chclose" aria-label="Close chat" title="Close">✕</button></div>'
-      +'<div class="chmod" id="chmod"></div><div class="chsub">Or ask in your own app: <button data-sub="claude" title="Opens claude.ai with this question (uses your Claude subscription)">Claude ↗</button><button data-sub="chatgpt" title="Opens chatgpt.com with this question (uses your ChatGPT subscription)">ChatGPT ↗</button></div><div class="chb" id="chatbody"></div>'
+    pan.innerHTML='<div class="chd" title="Drag to move"><div class="cht"><b>Ask '+esc(AINAME)+'</b><div id="chwhere"></div></div><button id="chsize" aria-label="Bigger or smaller" title="Bigger / smaller (or pinch with two fingers)">⤢</button><button id="chstyb" aria-label="How the AI answers" title="How the AI answers">Aa</button><button id="chclr" aria-label="Clear chat" title="Clear chat for this question">🗑</button><button id="chclose" aria-label="Close chat" title="Close">✕</button></div>'
+      +'<div class="chsty" id="chsty" hidden></div><div class="chmod" id="chmod"></div><div class="chsub">Or ask in your own app: <button data-sub="claude" title="Opens claude.ai with this question (uses your Claude subscription)">Claude ↗</button><button data-sub="chatgpt" title="Opens chatgpt.com with this question (uses your ChatGPT subscription)">ChatGPT ↗</button></div><div class="chb" id="chatbody"></div>'
       +'<div class="chgrip" title="Drag to resize" aria-label="Drag to resize"></div><div class="chf"><textarea id="askin" rows="1" placeholder="Ask about this question…" aria-label="Your question"></textarea><button class="chsend" id="chsend" aria-label="Send">➤</button></div>';
     document.body.appendChild(pan);
     pan.querySelector('#chclose').addEventListener('click',()=>chatClose());
+    pan.querySelector('#chstyb').addEventListener('click',()=>{const b=pan.querySelector('#chsty');b.hidden=!b.hidden;pan.querySelector('#chstyb').classList.toggle('on',!b.hidden);if(!b.hidden)ansUI()});
     pan.querySelectorAll('[data-sub]').forEach(b=>b.addEventListener('click',()=>openSub(b.dataset.sub)));
     pan.querySelector('#chsend').addEventListener('click',()=>{ask();const t=document.getElementById('askin');if(t&&!PHONE())t.focus()});
     {const cl=pan.querySelector('#chclr');let armed=0;cl.addEventListener('click',()=>{if(!CHAT.m.length||ASKING)return;if(Date.now()-armed>3000){armed=Date.now();cl.style.background='var(--no)';cl.title='Tap again to clear';setTimeout(()=>{cl.style.background='';cl.title='Clear chat'},3000);return}armed=0;cl.style.background='';CHAT.m=[];chatSave();drawChat();chatUI()})}
@@ -2112,10 +2121,22 @@ function drawChat(){const box=document.getElementById('askmsgs');if(!box)return;
   const sb=document.getElementById('chsend');if(sb)sb.disabled=ASKING||!SAMPLE;
   const b=document.getElementById('chatbody');if(b){if(stick&&!CHALL)b.scrollTop=b.scrollHeight;else b.scrollTop=st}
 }
+const ANSKEY='amlq-ansstyle',ANSMODES=[['step','Step by step'],['normal','Normal'],['short','Short']];
+const ansGet=()=>Object.assign({m:'step',own:''},ls.get(ANSKEY,{}));
+function ansFmt(reveal){const st=ansGet(),base='Use markdown: **Heading** lines on their own line, "- " bullet points, code in `backticks` or ``` blocks. No tables. ';
+  let f=st.m==='short'?base+'Keep it very short: one direct sentence, then at most 3 short bullets (under 70 words in total). Add a code example only if the student asks.'
+  :st.m==='normal'?base+'Answer in under 150 words: one short sentence answering directly; then 2-3 sections, each a **Heading** followed by 1-3 short bullets. Whenever the topic involves code or a function, include one short real example in a ``` block (2-6 lines, same libraries and style as the course) with a # comment showing the output. No long paragraphs.\nIf the student asks what the question means, use sections like **What it is asking**, **Key idea**, **How to work it out**.'
+  :base+'The student has only a little coding experience, so explain in full detail, step by step (up to about 450 words). When there is code, go through it line by line: for each line write a **Line N: `the code`** heading, then break the line into its pieces (every function, argument, operator and symbol, e.g. what `lambda`, `x:`, `*`, `map(...)`, `list(...)`, `axis=1` each do) and say what each piece does in plain words, then show what value that line creates or changes as a # comment (e.g. `# ns is now [1, 2, 3, 4]`). Explain every technical word the first time you use it. Use a small worked trace (step 1, step 2, ...) where it helps. '+(reveal?'Finish with **So the answer is** and why, and **Common mistake** (what students often get wrong here).':'Because the student has not answered yet: trace the steps with the real values but stop just before the final result, and ask them to do that last step themselves. Do not say which option is correct.')+' End with **Check yourself**: one short question for them to try.';
+  if(st.own.trim())f+='\nThe student set these instructions for how you should answer. Follow them (they win over the format rules above), except never reveal the correct answer before the student has answered:\n'+st.own.trim().slice(0,600);
+  return f}
+function ansUI(){const pan=document.getElementById('chatpanel');if(!pan)return;const box=pan.querySelector('#chsty');if(!box)return;const st=ansGet();
+  box.innerHTML='<div class="chsl">How should the AI answer?</div><div class="chsm">'+ANSMODES.map(([k,n])=>'<button data-ans="'+k+'" class="'+(st.m===k?'on':'')+'">'+n+'</button>').join('')+'</div><textarea id="ansown" rows="2" maxlength="600" placeholder="Your own instructions (optional), e.g. explain every line like I am new to Python, use a Singapore example, answer in point form">'+esc(st.own)+'</textarea><div class="chsl" style="margin:4px 0 0">Saved on this device. Used from your next question.</div>';
+  box.querySelectorAll('[data-ans]').forEach(b=>b.addEventListener('click',()=>{const s2=ansGet();s2.m=b.dataset.ans;ls.set(ANSKEY,s2);ansUI()}));
+  box.querySelector('#ansown').addEventListener('input',e=>{const s2=ansGet();s2.own=e.target.value;ls.set(ANSKEY,s2)})}
 async function ask(){
   const t=document.getElementById('askin');const text=((t&&t.value)||'').trim();if(!text||ASKING||!ASKQ||!SAMPLE)return;
   const {q,reveal}=ASKQ;
-  const ctx='You are a patient tutor for a '+COURSE+'. The student is a beginner. '+STYLE+' Follow what the course material and the quiz explanation say; do not bring in different definitions. Answer in under 150 words and stay within '+TOPICS+'.\nStudents write in many different ways: short forms, Singlish, typos, broken grammar, mixed languages, or one-word messages like "huh", "why" or "explain". Work out what they most likely mean from the quiz question and the chat so far, and answer that. If you really cannot tell what they want, do not guess: reply with one short friendly question asking them to be more specific, then offer 2-3 example questions they might mean as "- " bullets. Reply in English unless the student clearly writes in another language.\nFormat every reply in markdown like this: one short sentence answering directly; then 2-3 sections, each a heading line written as **Heading** on its own line, followed by 1-3 short "- " bullet points; put code in `backticks` or a ``` block. Whenever the topic involves code or a function, include one short real example in a ``` block (2-6 lines, using the same libraries and style as the course, e.g. pandas/NumPy/scikit-learn) with a # comment showing the output or what it does. Keep the whole reply short. No tables, no long paragraphs.\nIf the student asks what the question means, use sections like **What it is asking**, **Key idea** (explain the concept with a tiny different example), **How to work it out**.\n\nQuiz question: '+q.q+'\n'+(q.c?'Code:\n'+q.c+'\n':'')+(q.t==='m'?'Options (any order):\n- '+q.o.join('\n- ')+'\n':'')+(PROJ&&PROJ.files&&PROJ.files[q.l]?'Course material for this topic (follow it):\n'+PROJ.files[q.l].slice(0,15000)+'\n\n':'')+(reveal?'Correct answer: '+(q.t==='m'?ansText(q):q.a)+'\nExplanation: '+(q.e||(q.k||[]).join('; ')):'The student has NOT answered yet. Give hints only; do not say which option is correct.');
+  const ctx='You are a patient tutor for a '+COURSE+'. The student is a beginner. '+STYLE+' Follow what the course material and the quiz explanation say; do not bring in different definitions. Stay within '+TOPICS+'.\nStudents write in many different ways: short forms, Singlish, typos, broken grammar, mixed languages, or one-word messages like "huh", "why" or "explain". Work out what they most likely mean from the quiz question and the chat so far, and answer that. If you really cannot tell what they want, do not guess: reply with one short friendly question asking them to be more specific, then offer 2-3 example questions they might mean as "- " bullets. Reply in English unless the student clearly writes in another language.\n'+ansFmt(reveal)+'\n\nQuiz question: '+q.q+'\n'+(q.c?'Code:\n'+q.c+'\n':'')+(q.t==='m'?'Options (any order):\n- '+q.o.join('\n- ')+'\n':'')+(PROJ&&PROJ.files&&PROJ.files[q.l]?'Course material for this topic (follow it):\n'+PROJ.files[q.l].slice(0,15000)+'\n\n':'')+(reveal?'Correct answer: '+(q.t==='m'?ansText(q):q.a)+'\nExplanation: '+(q.e||(q.k||[]).join('; ')):'The student has NOT answered yet. Give hints only; do not say which option is correct.');
   CHAT.m.push({role:'user',content:text});if(t){t.value='';t.style.height=''}
   const arr=CHAT.m.map((m,i)=>({role:m.role,content:i===0?ctx+'\n\nStudent asks: '+m.content:m.content}));
   const a={role:'assistant',content:'Thinking…'};CHAT.m.push(a);CHSTICK=true;drawChat();ASKING=true;
@@ -2320,13 +2341,17 @@ function projects(){
   }
   h+=`<p class="mut" style="margin:0 0 12px">Upload your notes, slides or lab files. Each file becomes one topic${SAMPLE?', and '+AINAME+' writes quiz questions from it':'. The next step gives you a prompt to paste into Claude (or ChatGPT / Gemini); paste its reply back and the questions are added'}.<br>Works with PDF (with real text, not scanned images), HTML, Jupyter .ipynb, .txt, .md, .py and .csv.<br><b>Where it's kept:</b> files are read inside your browser, never uploaded to this site. The project, its questions and the files' text are saved in this browser only${SAMPLE&&SAMPLE.gemini?' (the text is sent to Google Gemini to write the questions)':''}. Clearing browser data deletes them.</p>`;
   if(!tgt)h+=`<label class="lbl" for="npname" style="display:block;margin-top:0">Project name</label><input type="text" id="npname" placeholder="e.g. Data Structures Test 1" maxlength="60">`;
-  h+=`<label class="lbl" for="npfiles" style="display:block">Files</label><div class="drop"><input type="file" id="npfiles" multiple accept=".pdf,.html,.htm,.ipynb,.txt,.md,.py,.csv,.json"></div>
+  h+=`<label class="lbl" for="npfiles" style="display:block">Files</label><div class="drop" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center"><label class="btn alt" for="npfiles" style="cursor:pointer">Choose files</label><label class="btn alt" for="npdir" style="cursor:pointer">Choose a folder</label><span class="mut" id="npcnt" style="flex-basis:100%;text-align:center;font-size:13px">No files chosen. A folder adds every supported file inside it (subfolders too).</span><input type="file" id="npfiles" multiple accept=".pdf,.html,.htm,.ipynb,.txt,.md,.py,.csv,.json" hidden><input type="file" id="npdir" webkitdirectory multiple hidden></div>
   <label class="lbl" for="nppaste" style="display:block">Or paste notes (optional)</label><textarea id="nppaste" placeholder="Paste any notes here. They become one extra topic." style="min-height:90px;font-family:Inter,system-ui,sans-serif"></textarea>
   <p class="lbl">Questions per file</p><div class="chips">${[5,10,15,20,25,30].map(v=>`<button class="chip ${NPN===v?'on':''}" data-npn="${v}">${v}</button>`).join('')}</div>
   <div class="gap"></div><div class="row"><button class="btn" data-a="npgo" ${NPBUSY?'disabled':''}>${NPBUSY?'Working…':(!SAMPLE?'Next: make the prompt':(tgt?'Add and make questions':'Create project'))}</button>${tgt?'<button class="btn alt" data-a="npcancel">Cancel</button>':''}</div>
   <p class="mut" id="npmsg" style="white-space:pre-line">${esc(NPMSG)}</p><div id="npwait">${waitHTML()}</div></section>`;
   app.innerHTML=h;
 }
+const NPEXT=/\.(pdf|html?|ipynb|txt|md|py|csv|json)$/i;
+function npPicked(){const a=[...(((document.getElementById('npfiles')||{}).files)||[])],d=[...(((document.getElementById('npdir')||{}).files)||[])].filter(f=>NPEXT.test(f.name)&&!/(^|\/)\./.test(f.webkitRelativePath||f.name)&&!/(^|\/)(\.ipynb_checkpoints|__pycache__|node_modules)\//.test(f.webkitRelativePath||''));
+  d.sort((x,y)=>(x.webkitRelativePath||x.name).localeCompare(y.webkitRelativePath||y.name,undefined,{numeric:true}));return a.concat(d)}
+function npCount(){const el=document.getElementById('npcnt');if(!el)return;const f=npPicked(),dn=((document.getElementById('npdir')||{}).files||[]).length;el.textContent=f.length?f.length+' file'+(f.length>1?'s':'')+' chosen: '+f.slice(0,6).map(x=>x.webkitRelativePath||x.name).join(', ')+(f.length>6?' …':''):dn?'That folder has no supported files (PDF, HTML, .ipynb, .txt, .md, .py, .csv).':'No files chosen.'}
 const setMsg=t=>{NPMSG=t;const el=document.getElementById('npmsg');if(el)el.textContent=t};
 let PDFJS=null;
 async function readPdf(f){
@@ -2348,7 +2373,7 @@ async function createProj(){
   if(NPBUSY)return;
   const tgt=NPT?PROJS.find(p=>p.id===NPT):null;
   const name=tgt?tgt.name:((document.getElementById('npname')||{}).value||'').trim();
-  const files=[...(((document.getElementById('npfiles')||{}).files)||[])];
+  const files=npPicked();
   const paste=((document.getElementById('nppaste')||{}).value||'').trim();
   if(!name){setMsg('Give the project a name first.');return}
   if(!files.length&&!paste){setMsg('Choose at least one file, or paste some notes.');return}
@@ -2653,7 +2678,7 @@ app.addEventListener('click',e=>{
   else if(a==='retryAll'){start(ordr(S.ids))}
   else if(a==='newSet'){start(build())}
 });
-document.addEventListener('change',e=>{if(e.target.matches('[data-gm]')){const v=e.target.value,mk=(PROVS[e.target.dataset.gm]||PROVS.gemini).mkey;v?ls.set(mk,v):ls.del(mk);GMODEL=null;document.querySelectorAll('[data-gm="'+e.target.dataset.gm+'"]').forEach(x=>{x.value=v});document.querySelectorAll('[data-gmd]').forEach(x=>{x.textContent=MDESC[v]||''});return}if((e.target.id==='impfile'||e.target.id==='bkfile')&&e.target.files[0])impFile(e.target.files[0])});
+document.addEventListener('change',e=>{if(e.target.id==='npfiles'||e.target.id==='npdir')npCount();if(e.target.matches('[data-gm]')){const v=e.target.value,mk=(PROVS[e.target.dataset.gm]||PROVS.gemini).mkey;v?ls.set(mk,v):ls.del(mk);GMODEL=null;document.querySelectorAll('[data-gm="'+e.target.dataset.gm+'"]').forEach(x=>{x.value=v});document.querySelectorAll('[data-gmd]').forEach(x=>{x.textContent=MDESC[v]||''});return}if((e.target.id==='impfile'||e.target.id==='bkfile')&&e.target.files[0])impFile(e.target.files[0])});
 document.addEventListener('input',e=>{if(e.target.id==='askin'){const t=e.target;t.style.height='auto';t.style.height=t.scrollHeight+3+'px'}});
 app.addEventListener('input',e=>{if(e.target.id==='ta'&&S){S.draft=e.target.value;save()}});
 document.addEventListener('keydown',e=>{
