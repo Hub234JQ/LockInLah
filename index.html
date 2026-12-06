@@ -2672,7 +2672,7 @@ const MULTI=q=>Array.isArray(q.a);
 const ansText=q=>MULTI(q)?q.a.map(i=>q.o[i]).join('; '):q.o[q.a];
 const esc=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 const fmt=t=>esc(t).replace(/(df|data|np|pd|plt|sns|X|y|airlines|banking|housing|model|lr_clf|tfidf_vect|scores|class_grades|a2|arr)(\[[^\]\n]*\]|\.[a-zA-Z_][\w.]*\([^()\n]*\))/g,m=>'<code>'+m+'</code>');
-const WEB_IMAGE_HOSTS=new Set(['upload.wikimedia.org','thumb.wikimedia.org']);
+const WEB_IMAGE_HOSTS=new Set(['upload.wikimedia.org','thumb.wikimedia.org','s4.anilist.co','media.kitsu.app','media.kitsu.io','api.openverse.org']);
 const WEB_SOURCE_HOSTS=new Set(['en.wikipedia.org','commons.wikimedia.org']);
 function allowedWebUrl(value,hosts){
   try{
@@ -2690,26 +2690,66 @@ function cleanWebReference(value){
 function questionImage(q){
   const web=cleanWebReference(q.web);
   if(web?.image)return `<figure class="quiz-image"><img src="${esc(web.image)}" alt="Reference image for this question" loading="lazy" referrerpolicy="no-referrer"><figcaption><a href="${esc(web.credit)}" target="_blank" rel="noopener noreferrer">Image source and credit</a></figcaption></figure>`;
-  /* web questions without a saved picture: find one on Wikipedia when shown.
-     Try the name in quotes first (e.g. 'Dagashi Kashi'), then the source article, then a search on the question */
+  /* web questions without a saved picture: find one online when shown.
+     Anime topics use AniList (covers, characters, voice actors); then Wikipedia; then Openverse photos */
   const isWeb=web||/^W(EB|\d+)$/.test(q.l||'');
   if(!isWeb)return '';
+  const text=String(q.q||''),topic=(LN&&LN[q.l])||'';
+  const names=[];
+  const quoted=/(?:^|\s)['"‘“]([^'"’”]{3,80})['"’”]/.exec(text);
+  if(quoted)names.push(quoted[1]);
+  for(const m of text.matchAll(/([A-Z][\p{L}'’.-]+(?:\s+(?:no\s+|of\s+|the\s+)?[A-Z][\p{L}'’.-]+)+)/gu))if(!names.includes(m[1]))names.push(m[1]);
+  const keywords=text.replace(/[?!.,]/g,' ').replace(/\b(who|what|which|when|where|why|how|is|was|are|were|the|a|an|of|in|did|does|do|this|that|these|those)\b/gi,' ').replace(/\s+/g,' ').trim().slice(0,120);
+  const hint=/voice|actress|actor|seiyu|singer|director|composer|creator|author|illustrator|mangaka/i.test(text)?'staff':/character|protagonist|heroine|hero\b/i.test(text)?'character':'media';
   const tries=[];
-  const quoted=/(?:^|\s)['"‘“]([^'"’”]{3,80})['"’”]/.exec(q.q||'');
-  if(quoted)tries.push('s:'+quoted[1]);
+  /* anime first for every web quiz: AniList, then Kitsu */
+  names.slice(0,2).forEach(n=>tries.push('a:'+hint+':'+n));
+  names.slice(0,2).forEach(n=>tries.push('k:'+hint+':'+n));
+  names.slice(0,2).forEach(n=>tries.push('s:'+n));
   const m=web&&/^https:\/\/en\.wikipedia\.org\/wiki\/(.+)$/.exec(web.source);
   if(m){try{tries.push('t:'+decodeURIComponent(m[1]).replace(/_/g,' '))}catch{}}
-  tries.push('s:'+String(q.q||'').replace(/[?!.]/g,' ').replace(/\b(who|what|which|when|where|why|how|is|was|are|were|the|a|an|of|in|did|does|do)\b/gi,' ').replace(/\s+/g,' ').trim().slice(0,120));
+  tries.push('s:'+keywords);
+  tries.push('o:'+(names[0]||keywords));
   return `<figure class="quiz-image" data-wiki-img="${esc(JSON.stringify(tries))}" hidden></figure>`;
 }
+const httpsUrl=u=>{try{const x=new URL(u);return x.protocol==='https:'?x.href:''}catch{return ''}};
 const wikiImgCache=new Map();
+async function aniListImage(hint,name){
+  const plain=name.normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+  return (await aniListFind(hint,name))||(plain!==name?aniListFind(hint,plain):null);
+}
+async function aniListFind(hint,name){
+  const query=`query($s:String){m:Page(perPage:1){media(search:$s,isAdult:false){coverImage{large} siteUrl}} c:Page(perPage:1){characters(search:$s){image{large} siteUrl}} p:Page(perPage:1){staff(search:$s){image{large} siteUrl}}}`;
+  const r=await fetch('https://graphql.anilist.co',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({query,variables:{s:name}}),signal:AbortSignal.timeout(10000),credentials:'omit'});
+  const d=(await r.json())?.data||{};
+  const m=d.m?.media?.[0],c=d.c?.characters?.[0],st=d.p?.staff?.[0];
+  const pick={media:m&&{image:m.coverImage?.large,credit:m.siteUrl},character:c&&{image:c.image?.large,credit:c.siteUrl},staff:st&&{image:st.image?.large,credit:st.siteUrl}};
+  const order=hint==='staff'?['staff','media','character']:hint==='character'?['character','media','staff']:['media','character','staff'];
+  for(const k of order){const x=pick[k];const image=x&&allowedWebUrl(x.image,WEB_IMAGE_HOSTS);if(image&&!/default\.(jpg|png)/.test(image))return {image,credit:httpsUrl(x.credit)||'https://anilist.co'}}
+  return null;
+}
+async function kitsuImage(hint,name){
+  const get=async path=>(await (await fetch('https://kitsu.io/api/edge/'+path,{headers:{Accept:'application/vnd.api+json'},signal:AbortSignal.timeout(10000),credentials:'omit'})).json())?.data?.[0];
+  const show=async()=>{for(const t of ['anime','manga']){const x=await get(t+'?'+new URLSearchParams({'filter[text]':name,'page[limit]':'1'}));const image=x&&allowedWebUrl(x.attributes?.posterImage?.large||x.attributes?.posterImage?.original,WEB_IMAGE_HOSTS);if(image)return {image,credit:`https://kitsu.app/${t}/${encodeURIComponent(x.attributes.slug||x.id)}`}}return null};
+  const person=async()=>{const x=await get('characters?'+new URLSearchParams({'filter[name]':name,'page[limit]':'1'}));const image=x&&allowedWebUrl(x.attributes?.image?.original,WEB_IMAGE_HOSTS);return image?{image,credit:'https://kitsu.app'}:null};
+  return hint==='character'?(await person())||show():(await show())||person();
+}
+async function openverseImage(text){
+  const r=await fetch('https://api.openverse.org/v1/images/?'+new URLSearchParams({q:text,page_size:'1',mature:'false'}),{signal:AbortSignal.timeout(10000),credentials:'omit'});
+  const x=(await r.json())?.results?.[0];
+  const image=x&&allowedWebUrl(x.thumbnail,WEB_IMAGE_HOSTS);
+  return image?{image,credit:httpsUrl(x.foreign_landing_url)||'https://openverse.org'}:null;
+}
 function wikiImage(key){
   if(!wikiImgCache.has(key))wikiImgCache.set(key,(async()=>{
-    const search=key.startsWith('s:'),text=key.slice(2);
+    const kind=key[0],text=key.slice(2);
     if(!text)return null;
+    if(kind==='a'){const i=text.indexOf(':');return aniListImage(text.slice(0,i),text.slice(i+1))}
+    if(kind==='k'){const i=text.indexOf(':');return kitsuImage(text.slice(0,i),text.slice(i+1))}
+    if(kind==='o')return openverseImage(text);
     const url=new URL('https://en.wikipedia.org/w/api.php');
     url.search=new URLSearchParams({action:'query',format:'json',formatversion:'2',origin:'*',prop:'pageimages',pilicense:'any',pithumbsize:'640',redirects:'1',
-      ...(search?{generator:'search',gsrsearch:text,gsrnamespace:'0',gsrlimit:'3'}:{titles:text})});
+      ...(kind==='s'?{generator:'search',gsrsearch:text,gsrnamespace:'0',gsrlimit:'3'}:{titles:text})});
     const r=await fetch(url,{signal:AbortSignal.timeout(10000),credentials:'omit'});
     const pages=((await r.json())?.query?.pages||[]).sort((a,b)=>(a.index||0)-(b.index||0));
     for(const page of pages){
@@ -3350,11 +3390,11 @@ function mixQuestions(questions,mix){
   });
 }
 
-const webQuiz={topic:'',images:true,busy:false,message:'',project:null};
+const webQuiz={topic:'',images:true,busy:false,message:'',project:null,newProj:false};
 function webQuizPage(){
   VIEW='webquiz';
   app.innerHTML=`<div class="dashboard-head"><h2>Web quiz</h2><button class="chip" data-a="${PROJ?'home':'projects'}">${PROJ?'Back':'Back to projects'}</button></div>
-    ${PROJ?`<p class="mut" style="margin:-6px 0 12px">Questions are added to <b>${esc(PROJ.name)}</b> as a new topic.</p>`:''}
+    ${PROJ?`<div class="row" style="margin:-4px 0 12px;align-items:center"><span class="mut">Save to</span><button class="chip${webQuiz.newProj?'':' on'}" data-a="web-dest" data-v="here" aria-pressed="${!webQuiz.newProj}">${esc(PROJ.name.length>40?PROJ.name.slice(0,40)+'…':PROJ.name)}</button><button class="chip${webQuiz.newProj?' on':''}" data-a="web-dest" data-v="new" aria-pressed="${webQuiz.newProj}">New project</button></div>`:''}
     <section class="zone"><p>Make a quiz on a topic such as anime, animals or history using Wikipedia articles. Pictures come from the Wikipedia articles.</p>
     <label class="field">Topic<input id="web-topic" type="text" maxlength="80" value="${esc(webQuiz.topic)}" placeholder="Example: Studio Ghibli films"></label>
     <p class="lbl">Question counts</p>${mixFields('web')}
@@ -3362,7 +3402,7 @@ function webQuizPage(){
     <button class="btn" data-a="web-generate" ${webQuiz.busy||!SAMPLE?'disabled':''}>${webQuiz.busy?'Working…':'Generate web quiz'}</button>
     ${!SAMPLE?'<p class="mut">Choose an AI provider in Settings first.</p>':''}
     <p class="mut" role="status">${esc(webQuiz.message)}</p>
-    ${webQuiz.project?`<button class="btn alt" data-open="${esc(webQuiz.project)}">${PROJ?'Open and practise':'Open web quiz'}</button>`:''}</section>`;
+    ${webQuiz.project?`<button class="btn alt" data-open="${esc(webQuiz.project)}">Open and practise</button>`:''}</section>`;
 }
 async function webSources(topic,images){
   const url=new URL('https://en.wikipedia.org/w/api.php');
@@ -3401,7 +3441,7 @@ async function generateWebQuiz(){
     if(!picked.length)throw new Error('The AI returned no usable questions. Try a different topic or model.');
     const firstImage=picked.find(q=>q.src.image&&q.showImage)||picked.find(q=>q.src.image);
     /* inside a project the quiz is added to it as a new topic; otherwise it becomes its own project */
-    const target=PROJ?PROJS.find(p=>p.id===PROJ.id):null;
+    const target=PROJ&&!webQuiz.newProj?PROJS.find(p=>p.id===PROJ.id):null;
     let code='WEB';if(target){let n=1;while(target.labs.some(l=>l[0]==='W'+n))n++;code='W'+n}
     const id=target?code+'-'+Date.now().toString(36):'web-'+Date.now().toString(36);
     const qs=picked.map(({src,showImage,...q},i)=>{
@@ -4884,6 +4924,7 @@ app.addEventListener('click',e=>{
   else if(a==='live-copylink'&&liveGame){navigator.clipboard?.writeText(liveJoinURL(liveGame.code)).then(()=>{b.textContent='Link copied';setTimeout(()=>{if(b.isConnected)b.textContent='Copy join link'},1500)},()=>{})}
   else if(a==='web-quiz'){webQuizPage();window.scrollTo(0,0)}
   else if(a==='web-generate')generateWebQuiz();
+  else if(a==='web-dest'){webQuiz.newProj=b.dataset.v==='new';webQuizPage()}
   else if(a==='live-host'||a==='live-join'||a==='live-resume')startLiveGame(a.slice(5));
   else if(a==='live-next'||a==='live-answer'||a==='live-reveal')liveRoomAction(a.slice(5),Number(b.dataset.choice));
   else if(a==='live-copy'&&liveGame?.room){
