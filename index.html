@@ -600,7 +600,7 @@ function quiz(){
   if(S.i>=S.ids.length){S.done=true;save();return result()}
   const q=BY[S.ids[S.i]],r=S.res[q.id];
   const c=Object.values(S.res).filter(v=>v==='c').length,w=Object.values(S.res).filter(v=>v==='w').length;
-  let h=`<div class="top"><button class="btn alt" data-a="home">← Tracker</button><span><b class="c">${c} right</b> · <b class="w">${w} wrong</b> · ${S.ids.length-c-w} left</span></div>
+  let h=`<div class="top"><button class="btn alt" data-a="home">← Tracker</button></div>
   ${(()=>{const lids=q.g?aiIds():idsOf(q.l),lx=count(lids);return `<div class="zone" style="margin-top:12px;padding:12px 14px"><div class="row" style="justify-content:space-between"><span><b style="color:var(--co)">${q.g?'AI':q.l}</b> ${esc(q.g?'AI questions':LN[q.l])}</span><span class="mut">Lab overall: <span class="c"><b>${lx.c}</b> right</span> · <span class="w"><b>${lx.w}</b> wrong</span> · <b>${lx.u}</b> not tried</span></div><div class="cells" style="margin-top:8px">${S.ids.map((id,i)=>`<i class="${S.res[id]||''} ${i===S.i?'now':''}" data-qi="${i}" title="Question ${i+1}: ${BY[id].l}" style="cursor:pointer"></i>`).join('')}</div></div>`})()}
   <div class="gap"></div><section class="card"><span class="tag">Question ${S.i+1} of ${S.ids.length}</span><span class="tag">${q.l} Q${(q.g?aiIds():idsOf(q.l)).indexOf(q.id)+1} · ${esc(LN[q.l])}</span><span class="tag">${q.t==='m'?'Multiple choice':'Write it'}</span>${q.g?'<span class="tag">AI-generated</span>':''}
   <div class="q">${fmt(q.q)}</div>${q.c?`<pre>${esc(q.c)}</pre>`:''}`;
