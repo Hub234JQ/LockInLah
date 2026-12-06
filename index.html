@@ -203,6 +203,8 @@ input[type=file]::file-selector-button{border:1px solid var(--line);border-radiu
 .cmp-miss{border-left-color:var(--mut)!important;border:1px dashed var(--line)}
 .play-card{margin-top:14px}.play-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
 .play-tile{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;padding:14px 16px;border-radius:14px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.guess-pic{width:min(100%,300px);aspect-ratio:3/4;margin:12px auto;border-radius:14px;border:1px solid var(--line);background-color:var(--bg);background-repeat:no-repeat;transition:background-size .35s,background-position .35s}
+.guess-opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;margin:12px 0}.guess-opts .opt{margin:0}
 .play-tile b{font-size:16px}.play-tile span{color:var(--mut);font-size:13px}.play-tile:hover,.play-tile:focus-visible{border-color:var(--co)}
 .music-art{display:block;width:100%;max-height:190px;object-fit:cover;border-radius:12px;margin-bottom:10px;background:var(--bg)}.music-art[hidden]{display:none}
 .music-src{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;font-size:13px}.music-src .chip{min-height:32px;padding:4px 12px}
@@ -2854,6 +2856,7 @@ function playCard(){
     ${PROJ?'':`<button class="play-tile" data-a="sprint"><b>${loadMode('sprint')?'Continue Quiz Sprint':'Quiz Sprint'}</b><span>Race the clock, beat your best</span></button>`}
     <button class="play-tile" data-a="live-game"><b>Live game</b><span>Play with friends using a QR code</span></button>
     <button class="play-tile" data-a="web-quiz"><b>Internet quiz</b><span>Make a quiz on any topic from the web</span></button>
+    <button class="play-tile" data-a="guess"><b>Guess the character</b><span>Name the anime character from a zoomed-in picture</span></button>
   </div></section>`;
 }
 
@@ -3391,6 +3394,79 @@ function mixQuestions(questions,mix){
 }
 
 const webQuiz={topic:'',images:true,busy:false,message:'',project:null,newProj:false};
+/* ---------- Guess the character: zoomed-in official AniList art, zooms out for fewer points ---------- */
+const GUESS_BEST='rq-guess-best';
+const GUESS_ZOOM=[4,2.6,1.7,1],GUESS_PTS=[100,70,40,20],GUESS_ROUNDS=10;
+const guess={series:'',busy:false,msg:'',chars:[],round:null,n:0,score:0,title:''};
+async function guessLoad(series){
+  const query=`query($s:String){Media(search:$s,isAdult:false){title{romaji english} characters(perPage:25,sort:[ROLE,FAVOURITES_DESC]){nodes{name{full} image{large}}}}}`;
+  const r=await fetch('https://graphql.anilist.co',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({query,variables:{s:series}}),signal:AbortSignal.timeout(12000),credentials:'omit'});
+  const m=(await r.json())?.data?.Media;
+  if(!m)throw new Error('No anime found with that name. Check the spelling and try again.');
+  const seen=new Set(),chars=[];
+  for(const c of m.characters?.nodes||[]){
+    const name=String(c?.name?.full||'').trim(),image=allowedWebUrl(c?.image?.large,WEB_IMAGE_HOSTS);
+    if(!name||!image||/default\.(jpg|png)/.test(image)||seen.has(name))continue;
+    seen.add(name);chars.push({name:name.slice(0,80),image});
+  }
+  if(chars.length<4)throw new Error('This series has too few characters with pictures. Try a bigger series.');
+  return {title:m.title?.english||m.title?.romaji||series,chars};
+}
+function guessNewRound(){
+  const used=guess.used||(guess.used=new Set());
+  let pool=guess.chars.filter(c=>!used.has(c.name));if(!pool.length){used.clear();pool=guess.chars.slice()}
+  const ans=pool[Math.floor(Math.random()*pool.length)];used.add(ans.name);
+  const opts=shuffle([ans,...shuffle(guess.chars.filter(c=>c!==ans)).slice(0,3)]);
+  /* focus on the upper part of the picture (face, hair) */
+  guess.round={ans,opts,zoom:0,x:30+Math.random()*40,y:12+Math.random()*25,picked:null};
+}
+function guessPage(){
+  VIEW='guess';
+  const g=guess,r=g.round,best=lsr(GUESS_BEST,{});
+  let body;
+  if(!g.chars.length){
+    body=`<section class="zone"><p>Type an anime series. You'll see a zoomed-in part of a character's official picture and pick their name. Zoom out if you're stuck, but you get fewer points.</p>
+    <label class="field">Anime series<input id="guess-series" type="text" maxlength="80" value="${esc(g.series)}" placeholder="Example: Dagashi Kashi"></label>
+    <button class="btn" data-a="guess-start" ${g.busy?'disabled':''}>${g.busy?'Loading…':'Start'}</button>
+    <p class="mut" role="status">${esc(g.msg)}</p></section>`;
+  }else if(g.n>=GUESS_ROUNDS&&r?.picked!=null&&g.done){
+    const key=g.title,hi=Math.max(best[key]||0,g.score);
+    body=`<section class="zone"><h3>${esc(g.title)}: ${g.score} points</h3><p class="mut">Best for this series: ${hi}</p>
+    <div class="row"><button class="btn" data-a="guess-again">Play again</button><button class="btn alt" data-a="guess-new">Another series</button></div></section>`;
+  }else{
+    const z=r.picked!=null?1:GUESS_ZOOM[r.zoom],right=r.picked!=null&&r.opts[r.picked]===r.ans;
+    body=`<section class="zone"><div class="row" style="justify-content:space-between"><span class="mut">${esc(g.title)} · Round ${g.n} of ${GUESS_ROUNDS}</span><b>${g.score} points</b></div>
+    <div class="guess-pic" role="img" aria-label="Zoomed-in picture of a character" style="background-image:url('${esc(r.ans.image)}');background-size:${z*100}% auto;background-position:${z===1?'50% 20%':r.x+'% '+r.y+'%'}"></div>
+    ${r.picked==null?`<p class="mut">Worth ${GUESS_PTS[r.zoom]} points${r.zoom<GUESS_ZOOM.length-1?` · <button class="chip" data-a="guess-zoom">Zoom out (−${GUESS_PTS[r.zoom]-GUESS_PTS[r.zoom+1]})</button>`:''}</p>`:
+      `<p style="color:var(${right?'--ok':'--no'})" role="status"><b>${right?`Correct! +${GUESS_PTS[r.zoom]}`:`It was ${esc(r.ans.name)}`}</b></p>`}
+    <div class="guess-opts">${r.opts.map((o,i)=>`<button class="opt${r.picked!=null&&o===r.ans?' ok':''}${r.picked===i&&o!==r.ans?' no':''}" data-a="guess-pick" data-v="${i}" ${r.picked!=null?'disabled':''}>${esc(o.name)}</button>`).join('')}</div>
+    ${r.picked!=null?`<button class="btn" data-a="guess-next">${g.n>=GUESS_ROUNDS?'See score':'Next'}</button>`:''}
+    <p class="mut" style="font-size:12px;margin-top:10px">Pictures from <a href="https://anilist.co" target="_blank" rel="noopener noreferrer">AniList</a></p></section>`;
+  }
+  app.innerHTML=`<div class="dashboard-head"><h2>Guess the character</h2><button class="chip" data-a="home">Back</button></div>${body}`;
+}
+async function guessStart(){
+  const input=document.getElementById('guess-series');if(input)guess.series=input.value.trim();
+  if(!guess.series){guess.msg='Type an anime series first.';guessPage();return}
+  guess.busy=true;guess.msg='';guessPage();
+  try{const d=await guessLoad(guess.series);Object.assign(guess,{chars:d.chars,title:d.title,n:0,score:0,used:new Set(),done:false});guess.n=1;guessNewRound()}
+  catch(e){guess.msg=e.message||'Could not load that series.'}
+  finally{guess.busy=false;if(VIEW==='guess')guessPage()}
+}
+function guessAction(a,b){
+  const r=guess.round;
+  if(a==='guess'){guessPage();window.scrollTo(0,0)}
+  else if(a==='guess-start')guessStart();
+  else if(a==='guess-zoom'&&r&&r.picked==null&&r.zoom<GUESS_ZOOM.length-1){r.zoom++;guessPage()}
+  else if(a==='guess-pick'&&r&&r.picked==null){r.picked=+b.dataset.v;if(r.opts[r.picked]===r.ans)guess.score+=GUESS_PTS[r.zoom];guessPage()}
+  else if(a==='guess-next'&&r){
+    if(guess.n>=GUESS_ROUNDS){guess.done=true;const best=lsr(GUESS_BEST,{});best[guess.title]=Math.max(best[guess.title]||0,guess.score);try{localStorage.setItem(GUESS_BEST,JSON.stringify(best))}catch{}}
+    else{guess.n++;guessNewRound()}
+    guessPage();
+  }
+  else if(a==='guess-again'){Object.assign(guess,{n:1,score:0,done:false,used:new Set()});guessNewRound();guessPage()}
+  else if(a==='guess-new'){Object.assign(guess,{chars:[],round:null,n:0,score:0,done:false,msg:''});guessPage()}
+}
 function webQuizPage(){
   VIEW='webquiz';
   app.innerHTML=`<div class="dashboard-head"><h2>Web quiz</h2><button class="chip" data-a="${PROJ?'home':'projects'}">${PROJ?'Back':'Back to projects'}</button></div>
@@ -3527,7 +3603,7 @@ function projects(){
     EDP=null;
   }
   if(!(NPFORM||tgt||MAN)){
-    h=`<div class="top"><div class="row" style="margin-left:auto"><button class="btn alt" data-a="imp">Import file</button><button class="btn alt" data-a="web-quiz">Web quiz</button><button class="btn" data-a="npnew">+ New project</button></div></div><input type="file" id="impfile" accept=".json,application/json" hidden><p class="mut" id="impmsg" style="margin:8px 0 0">${esc(IMPMSG)}</p><div class="gap"></div><h2 style="font-size:22px;margin-bottom:12px">My projects</h2><div class="plist">`;
+    h=`<div class="top"><div class="row" style="margin-left:auto"><button class="btn alt" data-a="imp">Import file</button><button class="btn" data-a="npnew">+ New project</button></div></div><input type="file" id="impfile" accept=".json,application/json" hidden><p class="mut" id="impmsg" style="margin:8px 0 0">${esc(IMPMSG)}</p><div class="gap"></div><h2 style="font-size:22px;margin-bottom:12px">My projects</h2><div class="plist">`;
     h+=card('aml','AML Test 2','Built in · Test 2 practice, code exercises and Quiz Sprint',false);
     PROJS.forEach(p=>{h+=card(p.id,p.name,p.labs.length+' topics · '+p.qs.length+' questions',true)});
     if(!PROJS.length)h+=`<p class="mut">No projects of your own yet. Press <b>+ New project</b> to make one from your notes or slides, or <b>Import file</b> to load one a friend sent you.</p>`;
@@ -4924,6 +5000,7 @@ app.addEventListener('click',e=>{
   else if(a==='live-copylink'&&liveGame){navigator.clipboard?.writeText(liveJoinURL(liveGame.code)).then(()=>{b.textContent='Link copied';setTimeout(()=>{if(b.isConnected)b.textContent='Copy join link'},1500)},()=>{})}
   else if(a==='web-quiz'){webQuizPage();window.scrollTo(0,0)}
   else if(a==='web-generate')generateWebQuiz();
+  else if(a.startsWith('guess'))guessAction(a,b);
   else if(a==='web-dest'){webQuiz.newProj=b.dataset.v==='new';webQuizPage()}
   else if(a==='live-host'||a==='live-join'||a==='live-resume')startLiveGame(a.slice(5));
   else if(a==='live-next'||a==='live-answer'||a==='live-reveal')liveRoomAction(a.slice(5),Number(b.dataset.choice));
