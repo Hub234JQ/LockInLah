@@ -503,7 +503,7 @@ const BY=Object.fromEntries(B.map(q=>[q.id,q]));
 if(S&&!S.ids.every(id=>BY[id]))S=null;
 const app=document.getElementById('app');
 let SAMPLE=null,ASKQ=null,CHAT={id:null,m:[]},ASKING=false,GENNING=false,GENMSG='',GENDEL=false;
-let VIEW='home',NPT=null,NPN=10,NPBUSY=false,NPMSG='',DELP=null;
+let MAN=null,VIEW='home',NPT=null,NPN=10,NPBUSY=false,NPMSG='',DELP=null;
 const initAsk=()=>{if(window.claude&&claude.use)claude.use('sample').then(s=>{SAMPLE=s;if(s&&ASKQ)fillAsk(ASKQ.q,ASKQ.reveal);if(s&&VIEW==='home')home();if(s&&VIEW==='proj')projects()}).catch(()=>{});};
 if(window.claude)initAsk();else window.addEventListener('load',initAsk);
 
@@ -683,13 +683,22 @@ function projects(){
   h+=card('aml','AML Test 2','Built in · labs P1 to P7, RL tutorial, lecture concepts',false);
   PROJS.forEach(p=>{h+=card(p.id,p.name,p.labs.length+' topics · '+p.qs.length+' questions',true)});
   h+=`</div><div class="gap"></div><section class="zone"><h3 style="margin-bottom:6px">${tgt?'Add files to "'+esc(tgt.name)+'"':'New project'}</h3>`;
-  if(!SAMPLE){h+=`<p class="mut">Making questions from files needs Claude. Open this quiz on claude.ai to use it. (The saved offline copy can't do this.)</p></section>`;app.innerHTML=h;return}
-  h+=`<p class="mut" style="margin:0 0 12px">Upload your notes, slides or lab files. Each file becomes one topic, and Claude writes quiz questions from it.<br>Works with PDF (with real text, not scanned images), HTML, Jupyter .ipynb, .txt, .md, .py and .csv.</p>`;
+  if(!SAMPLE&&MAN){
+    h+=`<p class="mut" style="margin:0 0 12px"><b>Step 2 of 2.</b> Read ${MAN.srcs.length} source${MAN.srcs.length>1?'s':''}: ${esc(MAN.srcs.map(s=>s.name).join(', '))}.${MAN.warn.length?'<br>'+esc(MAN.warn.join(' ')):''}</p>
+    <ol style="margin:0 0 12px;padding-left:22px"><li>Press <b>Copy prompt</b>.</li><li>Open <a href="https://claude.ai/new" target="_blank" rel="noopener">Claude</a> (or ChatGPT / Gemini) in a new tab, paste it and send.</li><li>Copy the whole reply and paste it in the box below, then press <b>Add questions</b>.</li></ol>
+    <div class="row"><button class="btn" data-a="mancopy">Copy prompt</button><span class="mut" id="mancopied"></span></div>
+    <details style="margin-top:8px"><summary class="mut" style="cursor:pointer">See the prompt (${Math.round(MAN.prompt.length/1000)}k characters)</summary><textarea id="manprompt" readonly style="min-height:140px;margin-top:8px">${esc(MAN.prompt)}</textarea></details>
+    <label class="lbl" for="manreply" style="display:block">Paste the AI's reply here</label><textarea id="manreply" placeholder='[{"l": "S1", "q": "...", "o": ["...","...","...","..."], "a": 0, "e": "..."}, ...]'></textarea>
+    <div class="gap"></div><div class="row"><button class="btn" data-a="manadd">Add questions</button><button class="btn alt" data-a="manback">Back</button></div>
+    <p class="mut" id="npmsg" style="white-space:pre-line">${esc(NPMSG)}</p></section>`;
+    app.innerHTML=h;return;
+  }
+  h+=`<p class="mut" style="margin:0 0 12px">Upload your notes, slides or lab files. Each file becomes one topic${SAMPLE?', and Claude writes quiz questions from it':'. The next step gives you a prompt to paste into Claude (or ChatGPT / Gemini); paste its reply back and the questions are added'}.<br>Works with PDF (with real text, not scanned images), HTML, Jupyter .ipynb, .txt, .md, .py and .csv.</p>`;
   if(!tgt)h+=`<label class="lbl" for="npname" style="display:block;margin-top:0">Project name</label><input type="text" id="npname" placeholder="e.g. Data Structures Test 1" maxlength="60">`;
   h+=`<label class="lbl" for="npfiles" style="display:block">Files</label><div class="drop"><input type="file" id="npfiles" multiple accept=".pdf,.html,.htm,.ipynb,.txt,.md,.py,.csv,.json"></div>
   <label class="lbl" for="nppaste" style="display:block">Or paste notes (optional)</label><textarea id="nppaste" placeholder="Paste any notes here. They become one extra topic." style="min-height:90px;font-family:Inter,system-ui,sans-serif"></textarea>
   <p class="lbl">Questions per file</p><div class="chips">${[5,10,15].map(v=>`<button class="chip ${NPN===v?'on':''}" data-npn="${v}">${v}</button>`).join('')}</div>
-  <div class="gap"></div><div class="row"><button class="btn" data-a="npgo" ${NPBUSY?'disabled':''}>${NPBUSY?'Working…':(tgt?'Add and make questions':'Create project')}</button>${tgt?'<button class="btn alt" data-a="npcancel">Cancel</button>':''}</div>
+  <div class="gap"></div><div class="row"><button class="btn" data-a="npgo" ${NPBUSY?'disabled':''}>${NPBUSY?'Working…':(!SAMPLE?'Next: make the prompt':(tgt?'Add and make questions':'Create project'))}</button>${tgt?'<button class="btn alt" data-a="npcancel">Cancel</button>':''}</div>
   <p class="mut" id="npmsg" style="white-space:pre-line">${esc(NPMSG)}</p></section>`;
   app.innerHTML=h;
 }
@@ -711,7 +720,7 @@ async function readFile(f){
 }
 function saveProjs(){try{localStorage.setItem(PKEY,JSON.stringify(PROJS));return true}catch(e){return false}}
 async function createProj(){
-  if(NPBUSY||!SAMPLE)return;
+  if(NPBUSY)return;
   const tgt=NPT?PROJS.find(p=>p.id===NPT):null;
   const name=tgt?tgt.name:((document.getElementById('npname')||{}).value||'').trim();
   const files=[...(((document.getElementById('npfiles')||{}).files)||[])];
@@ -726,6 +735,14 @@ async function createProj(){
     catch(e){warn.push(f.name+': could not read it'+(f.name.toLowerCase().endsWith('.pdf')?' (PDF reader failed to load). Try saving it as text and uploading that.':'.'))}
   }
   if(paste)srcs.push({name:'Pasted notes',text:paste});
+  if(!SAMPLE){
+    NPBUSY=false;
+    if(!srcs.length){setMsg('No text could be read.'+(warn.length?'\n'+warn.join('\n'):''));const b3=document.querySelector('[data-a=npgo]');if(b3){b3.disabled=false;b3.textContent='Next: make the prompt'}return}
+    const per=Math.max(6000,Math.floor(90000/srcs.length));
+    srcs.forEach(s=>{s.text=s.text.slice(0,per)});
+    const prompt='Write '+NPN+' multiple-choice quiz questions for EACH source below, for a student revising "'+name+'". Use ONLY facts, code, formulas and numbers found in the sources. Use simple English. Mix concept questions, "what does this code output" questions and small calculations where the source has them. Each question has exactly 4 options and exactly one correct answer.\nReply with ONLY a JSON array (no other text, no headings). Each item: {"l": the source code such as "S1", "q": question, "c": short code snippet or "", "o": [4 option strings], "a": index 0-3 of the correct option, "e": 1-2 sentence explanation}.\n\n'+srcs.map((s,i)=>'=== SOURCE S'+(i+1)+': '+s.name+' ===\n'+s.text).join('\n\n');
+    MAN={name,tgt:tgt?tgt.id:null,srcs,warn,prompt};NPMSG='';projects();window.scrollTo(0,document.body.scrollHeight);return;
+  }
   const proj=tgt||{id:'p'+Date.now().toString(36),name,labs:[],qs:[],files:{}};
   let added=0;
   for(let i=0;i<srcs.length;i++){
@@ -749,6 +766,31 @@ async function createProj(){
     setMsg('Added '+added+' questions.'+(warn.length?'\n'+warn.join('\n'):'')+'\nOpening the project…');
     setTimeout(()=>location.reload(),warn.length?2500:600);
   }else{setMsg('No questions were made.'+(warn.length?'\n'+warn.join('\n'):''));const b2=document.querySelector('[data-a=npgo]');if(b2){b2.disabled=false;b2.textContent=tgt?'Add and make questions':'Create project'}}
+}
+function manAdd(){
+  if(!MAN)return;
+  let raw=((document.getElementById('manreply')||{}).value||'').trim();
+  if(!raw){setMsg('Paste the reply first.');return}
+  raw=raw.replace(/```[a-zA-Z]*/g,'');
+  let out=null;
+  try{out=JSON.parse(raw.slice(raw.indexOf('['),raw.lastIndexOf(']')+1))}catch(e){setMsg('That reply is not valid JSON. Make sure you copied the whole reply (it should start with [ and end with ]).');return}
+  const qs=parseQs(out);
+  if(!qs.length){setMsg('No usable questions found in that reply.');return}
+  const proj=MAN.tgt?PROJS.find(p=>p.id===MAN.tgt):{id:'p'+Date.now().toString(36),name:MAN.name,labs:[],qs:[],files:{}};
+  if(!proj){setMsg('That project no longer exists.');return}
+  const stamp=Date.now().toString(36);let added=0;
+  MAN.srcs.forEach((s,i)=>{
+    const mine=qs.filter(q=>String(q.l||'').toUpperCase()==='S'+(i+1)||(MAN.srcs.length===1&&!q.l));
+    if(!mine.length)return;
+    const code='T'+(proj.labs.length+1);
+    proj.labs.push([code,s.name.slice(0,60)]);proj.files[code]=s.text.slice(0,30000);
+    mine.forEach((q,j)=>{delete q.l;proj.qs.push(Object.assign(q,{id:code+'-'+stamp+j,l:code,t:'m'}))});added+=mine.length;
+  });
+  if(!added){setMsg('The questions did not say which source they belong to ("l": "S1" …). Ask the AI to follow the format and try again.');return}
+  if(!MAN.tgt)PROJS.push(proj);
+  if(!saveProjs()){Object.keys(proj.files).forEach(k=>proj.files[k]='');if(!saveProjs()){setMsg('Browser storage is full. Delete an old project and try again.');return}}
+  MAN=null;try{localStorage.setItem(AKEY,JSON.stringify(proj.id))}catch(e){}
+  setMsg('Added '+added+' questions. Opening the project…');setTimeout(()=>location.reload(),700);
 }
 function openProj(id){try{localStorage.setItem(AKEY,JSON.stringify(id))}catch(e){}location.reload()}
 function delProj(id){
@@ -793,6 +835,9 @@ app.addEventListener('click',e=>{
   else if(a==='home'){home();window.scrollTo(0,0)}
   else if(a==='projects'){NPT=null;NPMSG='';DELP=null;projects();window.scrollTo(0,0)}
   else if(a==='npgo'){createProj()}
+  else if(a==='manadd'){manAdd()}
+  else if(a==='manback'){MAN=null;NPMSG='';projects()}
+  else if(a==='mancopy'){const done=()=>{const el=document.getElementById('mancopied');if(el)el.textContent='Copied. Now paste it into Claude.'};const fb=()=>{const t=document.getElementById('manprompt');if(t){t.closest('details').open=true;t.select();try{document.execCommand('copy');done()}catch(e){}}};if(navigator.clipboard)navigator.clipboard.writeText(MAN.prompt).then(done,fb);else fb()}
   else if(a==='npcancel'){NPT=null;NPMSG='';projects()}
   else if(a==='delno'){DELP=null;projects()}
   else if(a==='check'){if(S.sel===null)return;const q=BY[S.ids[S.i]];record(S.ord[q.id][S.sel]===q.a)}
