@@ -1166,7 +1166,7 @@ document.addEventListener('keydown',e=>{
   else if(k==='enter'){e.preventDefault();const btn=document.querySelector('[data-a=check],[data-a=next]');if(btn&&!btn.disabled)btn.click()}
 });
 /* ---------- Live sync (Firebase): sign in with Google on phone + laptop, data stays in step ---------- */
-const FIREBASE=null; /* paste the Firebase web config object here, e.g. {apiKey:'...',authDomain:'...',projectId:'...',appId:'...'} */
+const FIREBASE={apiKey:'AIzaSyA-KioPu4eRqXd06Dv_Z1z4LsFDdtE_EOc',authDomain:'revision-quiz-aab03.firebaseapp.com',projectId:'revision-quiz-aab03',storageBucket:'revision-quiz-aab03.firebasestorage.app',messagingSenderId:'156069238223',appId:'1:156069238223:web:2a1a25d886227460f22eba'}; /* public web config; data is protected by Firestore rules (each user can only touch users/{their uid}) */
 const SYNC_SDK='https://www.gstatic.com/firebasejs/11.0.2/';
 const SMETA='amlq-sync-meta',SKEYOPT='amlq-sync-key',SON='amlq-sync-on';
 const SDEV=Math.random().toString(36).slice(2,10);
