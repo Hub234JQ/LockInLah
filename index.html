@@ -503,7 +503,7 @@ const BY=Object.fromEntries(B.map(q=>[q.id,q]));
 if(S&&!S.ids.every(id=>BY[id]))S=null;
 const app=document.getElementById('app');
 let SAMPLE=null,ASKQ=null,CHAT={id:null,m:[]},ASKING=false,GENNING=false,GENMSG='',GENDEL=false;
-let MAN=null,VIEW='home',NPT=null,NPN=10,NPBUSY=false,NPMSG='',DELP=null;
+let MAN=null,NPFORM=false,VIEW='home',NPT=null,NPN=10,NPBUSY=false,NPMSG='',DELP=null;
 const initAsk=()=>{if(window.claude&&claude.use)claude.use('sample').then(s=>{SAMPLE=s;if(s&&ASKQ)fillAsk(ASKQ.q,ASKQ.reveal);if(s&&VIEW==='home')home();if(s&&VIEW==='proj')projects()}).catch(()=>{});};
 if(window.claude)initAsk();else window.addEventListener('load',initAsk);
 
@@ -678,10 +678,15 @@ function projects(){
   VIEW='proj';RV=null;
   const tgt=NPT?PROJS.find(p=>p.id===NPT):null;
   const card=(id,name,info,custom)=>`<div class="card"><div class="top"><div><b>${esc(name)}</b><div class="mut">${info}</div></div><div class="row">${(PROJ?PROJ.id:'aml')===id?'<span class="tag">Open now</span>':`<button class="btn" data-open="${id}">Open</button>`}${custom?`<button class="chip" data-addto="${id}">Add files</button>${DELP===id?`<button class="chip" data-delyes="${id}">Yes, delete</button><button class="chip" data-a="delno">Cancel</button>`:`<button class="chip" data-del="${id}">Delete</button>`}`:''}</div></div></div>`;
-  let h=`<div class="top"><button class="btn alt" data-a="home">← Back to quiz</button><h2 style="font-size:22px">Projects</h2></div><div class="gap"></div><div class="plist">`;
-  h+=card('aml','AML Test 2','Built in · labs P1 to P7, RL tutorial, lecture concepts',false);
-  PROJS.forEach(p=>{h+=card(p.id,p.name,p.labs.length+' topics · '+p.qs.length+' questions',true)});
-  h+=`</div><div class="gap"></div><section class="zone"><h3 style="margin-bottom:6px">${tgt?'Add files to "'+esc(tgt.name)+'"':'New project'}</h3>`;
+  let h;
+  if(!(NPFORM||tgt||MAN)){
+    h=`<div class="top"><button class="btn alt" data-a="home">← Back to quiz</button><button class="btn" data-a="npnew">+ New project</button></div><div class="gap"></div><h2 style="font-size:22px;margin-bottom:12px">Projects</h2><div class="plist">`;
+    h+=card('aml','AML Test 2','Built in · labs P1 to P7, RL tutorial, lecture concepts',false);
+    PROJS.forEach(p=>{h+=card(p.id,p.name,p.labs.length+' topics · '+p.qs.length+' questions',true)});
+    if(!PROJS.length)h+=`<p class="mut">No projects of your own yet. Press <b>+ New project</b> to make one from your notes or slides.</p>`;
+    app.innerHTML=h+`</div>`;return;
+  }
+  h=`<div class="top"><button class="btn alt" data-a="npcancel">← Projects</button></div><div class="gap"></div><section class="zone"><h3 style="margin-bottom:6px">${tgt?'Add files to "'+esc(tgt.name)+'"':'New project'}</h3>`;
   if(!SAMPLE&&MAN){
     h+=`<p class="mut" style="margin:0 0 12px"><b>Step 2 of 2.</b> Read ${MAN.srcs.length} source${MAN.srcs.length>1?'s':''}: ${esc(MAN.srcs.map(s=>s.name).join(', '))}.${MAN.warn.length?'<br>'+esc(MAN.warn.join(' ')):''}</p>
     <ol style="margin:0 0 12px;padding-left:22px"><li>Press <b>Copy prompt</b>.</li><li>Open <a href="https://claude.ai/new" target="_blank" rel="noopener">Claude</a> (or ChatGPT / Gemini) in a new tab, paste it and send.</li><li>Copy the whole reply and paste it in the box below, then press <b>Add questions</b>.</li></ol>
@@ -832,12 +837,13 @@ app.addEventListener('click',e=>{
   else if(a==='resume'){quiz()}
   else if(a==='drop'){S=null;save();home()}
   else if(a==='home'){home();window.scrollTo(0,0)}
-  else if(a==='projects'){NPT=null;NPMSG='';DELP=null;projects();window.scrollTo(0,0)}
+  else if(a==='projects'){NPT=null;NPFORM=false;MAN=null;NPMSG='';DELP=null;projects();window.scrollTo(0,0)}
+  else if(a==='npnew'){NPFORM=true;NPT=null;MAN=null;NPMSG='';projects();window.scrollTo(0,0)}
   else if(a==='npgo'){createProj()}
   else if(a==='manadd'){manAdd()}
   else if(a==='manback'){MAN=null;NPMSG='';projects()}
   else if(a==='mancopy'){const done=()=>{const el=document.getElementById('mancopied');if(el)el.textContent='Copied. Now paste it into Claude.'};const fb=()=>{const t=document.getElementById('manprompt');if(t){t.closest('details').open=true;t.select();try{document.execCommand('copy');done()}catch(e){}}};if(navigator.clipboard)navigator.clipboard.writeText(MAN.prompt).then(done,fb);else fb()}
-  else if(a==='npcancel'){NPT=null;NPMSG='';projects()}
+  else if(a==='npcancel'){NPT=null;NPFORM=false;MAN=null;NPMSG='';projects();window.scrollTo(0,0)}
   else if(a==='delno'){DELP=null;projects()}
   else if(a==='check'){if(S.sel===null)return;const q=BY[S.ids[S.i]];record(S.ord[q.id][S.sel]===q.a)}
   else if(a==='next'){S.i++;S.sel=null;S.shown=false;S.draft='';save();quiz();window.scrollTo(0,0)}
