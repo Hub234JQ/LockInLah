@@ -236,6 +236,8 @@ pre{background:var(--code);color:var(--codei);border-radius:10px;padding:14px 16
 .opt{display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;border:1.5px solid var(--line);background:var(--bg);border-radius:10px;padding:12px 14px;margin-bottom:8px;min-height:48px}
 .opt .L{flex:none;width:26px;height:26px;border-radius:6px;display:grid;place-items:center;background:var(--zone);font-weight:600;font-size:14px}
 .opt.sel{border-color:var(--co);background:var(--zone)}
+.live-join{display:flex;gap:18px;align-items:center;flex-wrap:wrap;margin:12px 0}.live-qr{width:220px;height:220px;flex:none;background:#fff;border-radius:12px;padding:8px;box-sizing:border-box;display:grid;place-items:center}.live-qr svg{width:100%;height:100%}
+.live-link{margin:0;font-weight:700;font-size:18px;color:var(--co);word-break:break-all}.live-big{margin:0 0 8px;font:700 40px/1 "JetBrains Mono",monospace;letter-spacing:6px}
 pre.qc .ln{display:block;min-height:1.3em}pre.qc{width:100%;box-sizing:border-box}pre.qc .ln{width:max-content;min-width:100%;box-sizing:border-box}pre.qc .hl{background:rgba(255,204,64,.2);box-shadow:inset 3px 0 0 #ffcc40;border-radius:4px;padding:1px 8px;margin:2px 0;font-weight:600}
 pre.qc .tk{color:#c9a0ff}pre.qc .ts{color:#a8e07a}pre.qc .tn{color:#ffad7a}pre.qc .tc{color:#8b98b8}
 /* desktop: keep a whole question on one screen */
@@ -2833,7 +2835,7 @@ function profile(){
   }
 }
 
-function home(){RV=null;VIEW='home';profileDraft=null;
+function home(){if(takePendingJoin())return;RV=null;VIEW='home';profileDraft=null;
   if(S?.mode){
     const regular=ls.get(KEY+':s',null);
     S=Array.isArray(regular?.ids)&&regular.ids.every(id=>BY[id])?regular:null;
@@ -2885,9 +2887,29 @@ function closeLiveGame(){
   const game=liveGame;liveGame=null;
   game.unsubscribe?.forEach(stop=>stop());clearInterval(game.clock);
 }
-function openLiveGame(){
+/* Kahoot-style joining: the host shows a QR code; scanning it opens the site with ?join=CODE */
+const LIVE_SITE='https://hub234jq.github.io/Revision-Quiz/';
+const liveJoinURL=code=>LIVE_SITE+'?join='+encodeURIComponent(code);
+let QRLIB=null,PENDING_JOIN=null;
+try{const j=new URLSearchParams(location.search).get('join');if(j&&/^[A-Za-z0-9]{6}$/.test(j)){PENDING_JOIN=j.toUpperCase();const u=new URL(location.href);u.searchParams.delete('join');history.replaceState(history.state,'',u.pathname+u.search+u.hash)}}catch(e){}
+async function drawLiveQR(game){
+  const box=document.getElementById('live-qr');if(!box)return;
+  if(game.qr&&game.qrFor===game.code){box.innerHTML=game.qr;return}
+  try{
+    if(!QRLIB)QRLIB=(await import('https://cdn.jsdelivr.net/npm/qrcode@1.5.4/+esm')).default;
+    const svg=await QRLIB.toString(liveJoinURL(game.code),{type:'svg',margin:1,errorCorrectionLevel:'M',color:{dark:'#000000',light:'#ffffff'}});
+    game.qr=svg;game.qrFor=game.code;
+    const now=document.getElementById('live-qr');if(now)now.innerHTML=svg;
+  }catch(e){box.innerHTML='<p class="mut">Could not make the QR code. Share the code or link instead.</p>'}
+}
+function takePendingJoin(){
+  if(!PENDING_JOIN)return false;
+  if(!liveAccess()){if(!takePendingJoin.t){let n=0;takePendingJoin.t=setInterval(()=>{if(liveAccess()||++n>16){clearInterval(takePendingJoin.t);takePendingJoin.t=null;if(liveAccess())takePendingJoin();else if(PENDING_JOIN&&VIEW==='home'){const c=PENDING_JOIN;PENDING_JOIN=null;openLiveGame(c)}}},500)}return false}
+  const code=PENDING_JOIN;PENDING_JOIN=null;openLiveGame(code);return true;
+}
+function openLiveGame(presetCode){
   closeLiveGame();VIEW='live';
-  liveGame={code:'',nickname:'',status:'',busy:false};drawLiveGame();window.scrollTo(0,0);
+  const preset=typeof presetCode==='string'?presetCode:'';liveGame={code:preset,nickname:(SY.user?.displayName||'').split(' ')[0].slice(0,24),status:preset&&liveAccess()?'Code filled in from the QR link. Check your nickname, then press Join game.':'',busy:false};drawLiveGame();window.scrollTo(0,0);if(preset)document.getElementById('live-name')?.focus();
 }
 function liveSeconds(room){return Math.max(0,Math.ceil(((room.deadline?.toMillis?.()||0)-Date.now())/1000))}
 function livePlayerPoints(player){return Object.values(player.scores||{}).reduce((sum,earned)=>sum+(earned===1?1:0),0)}
@@ -2911,6 +2933,7 @@ function drawLiveGame(){
   const controls=host?`<div class="row" style="margin-top:12px">${waiting?'<button class="btn" data-a="live-next">Start game</button>':asking||scoring?`<button class="btn" data-a="live-reveal">${scoring?'Finish scoring':'Reveal answers'}</button>`:reveal?`<button class="btn" data-a="live-next">${room.index+1===room.total?'Finish game':'Next question'}</button>`:''}</div>`:'';
   app.innerHTML=`<div class="dashboard-head"><h2>Live game</h2>${back}</div>
     <section class="zone"><div class="row" style="justify-content:space-between"><div><span class="mut">Join code</span><h3>${esc(game.code)}</h3></div><button class="chip" data-a="live-copy">Copy join code</button></div>
+    ${host&&waiting?`<div class="live-join"><div id="live-qr" class="live-qr" aria-label="QR code to join this game"><p class="mut">Making QR code…</p></div><div><p style="margin:0 0 6px"><b>Scan to join</b> with a phone camera, or go to</p><p class="live-link">${esc(LIVE_SITE.replace('https://',''))}</p><p style="margin:6px 0">and enter code</p><p class="live-big">${esc(game.code)}</p><button class="chip" data-a="live-copylink">Copy join link</button></div></div>`:''}
     <p class="mut">${waiting?`${players.length} joined · ${room.seconds} seconds per question`:finished?'Game finished':`Question ${room.index+1} of ${room.total}`}</p>
     ${asking?`<span class="tag" id="live-clock" role="timer">${liveSeconds(room)} s</span>`:''}
     ${waiting&&!host?'<p>Waiting for the host to start.</p>':''}${scoring?'<p>Answers are locked. Scoring this round…</p>':''}
@@ -2922,6 +2945,7 @@ function drawLiveGame(){
       }).join('')}${asking&&!host&&game.submitted?'<p>Answer sent. Wait for the host.</p>':''}${reveal&&room.solution?.explanation?`<p>${esc(room.solution.explanation)}</p>`:''}${reveal?questionSource(question):''}</section>`:''}
     ${players.length?`<section class="card" style="margin-top:14px"><h3>${waiting?'Players':'Scores'}</h3><table><thead><tr><th>Nickname</th><th class="n">Points</th></tr></thead><tbody>${players.map(player=>`<tr><td>${esc(player.name)}</td><td class="n">${livePlayerPoints(player)}</td></tr>`).join('')}</tbody></table></section>`:''}`;
   if(game.busy)app.querySelectorAll('[data-a=live-next],[data-a=live-reveal],[data-a=live-answer]').forEach(button=>{button.disabled=true});
+  if(host&&waiting)drawLiveQR(game);
 }
 function listenLive(code,plan,initial){
   closeLiveGame();
@@ -4337,6 +4361,7 @@ app.addEventListener('click',e=>{
   else if(a==='drop'){S=null;save();home()}
   else if(a==='home'){home();window.scrollTo(0,0)}
   else if(a==='live-game')openLiveGame();
+  else if(a==='live-copylink'&&liveGame){navigator.clipboard?.writeText(liveJoinURL(liveGame.code)).then(()=>{b.textContent='Link copied';setTimeout(()=>{if(b.isConnected)b.textContent='Copy join link'},1500)},()=>{})}
   else if(a==='web-quiz'){webQuizPage();window.scrollTo(0,0)}
   else if(a==='web-generate')generateWebQuiz();
   else if(a==='live-host'||a==='live-join'||a==='live-resume')startLiveGame(a.slice(5));
