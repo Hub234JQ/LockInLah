@@ -120,7 +120,7 @@ input[type=file]::file-selector-button{border:1px solid var(--line);border-radiu
 .cells{display:flex;flex-wrap:wrap;gap:4px;margin-top:12px}
 .cells i{width:14px;height:14px;border-radius:3px;background:var(--un)}
 .cells i.c{background:var(--ok)}.cells i.w{background:var(--no)}.cells i.now{outline:2px solid var(--co);outline-offset:1px}
-.labs{display:flex;flex-wrap:nowrap;gap:8px;overflow-x:auto;padding-bottom:6px}
+.labs{display:flex;flex-wrap:wrap;gap:8px;padding-bottom:6px}
 .sq{width:32px;height:32px;border-radius:6px;border:0;background:var(--un);font-size:12px;font-weight:600;color:var(--ink)}
 .sq.c{background:var(--ok);color:#fff}.sq.w{background:var(--no);color:#fff}
 .cells.big{gap:6px}
@@ -2699,7 +2699,7 @@ function questionImage(q){
      Anime topics use AniList (covers, characters, voice actors); then Wikipedia; then Openverse photos */
   const isWeb=web||/^W(EB|\d+)$/.test(q.l||'');
   if(!isWeb)return '';
-  const text=String(q.q||''),topic=(LN&&LN[q.l])||'';
+  const text=String(q.q||'');
   const names=[];
   const quoted=/(?:^|\s)['"‘“]([^'"’”]{3,80})['"’”]/.exec(text);
   if(quoted)names.push(quoted[1]);
@@ -3438,7 +3438,7 @@ async function guessLoad(series){
   return {title:m.title?.english||m.title?.romaji||series,chars};
 }
 async function guessNewRound(){
-  const used=guess.used||(guess.used=new Set());
+  const used=guess.used||(guess.used=new Set()),mode=guess.mode,chars=guess.chars;
   let ans;
   for(let i=0;i<4;i++){
     let pool=guess.chars.filter(c=>!used.has(c.name));if(!pool.length){used.clear();pool=guess.chars.slice()}
@@ -3446,6 +3446,7 @@ async function guessNewRound(){
     if(guess.mode!=='scene'){ans=c;break}
     guess.round=null;guess.loading=true;if(VIEW==='guess')guessPage();
     const image=await sceneImage(c);
+    if(guess.mode!==mode||guess.chars!==chars)return; /* switched tab or series while loading */
     if(image){ans={...c,image};break}
   }
   guess.loading=false;
@@ -3493,7 +3494,8 @@ async function guessStart(){
   const input=document.getElementById('guess-series');if(input)guess.series=input.value.trim();
   if(guess.mode!=='scene'&&!guess.series){guess.msg='Type an anime or manga first.';guessPage();return}
   guess.busy=true;guess.msg='';guessPage();
-  try{const d=guess.mode==='scene'?await guessLoadScenes():await guessLoad(guess.series);Object.assign(guess,{chars:d.chars,title:d.title,n:0,score:0,used:new Set(),done:false,round:null});guess.n=1;await guessNewRound()}
+  const mode=guess.mode;
+  try{const d=mode==='scene'?await guessLoadScenes():await guessLoad(guess.series);if(guess.mode!==mode)return;Object.assign(guess,{chars:d.chars,title:d.title,n:0,score:0,used:new Set(),done:false,round:null});guess.n=1;await guessNewRound()}
   catch(e){guess.msg=e.message||'Could not load that series.'}
   finally{guess.busy=false;if(VIEW==='guess')guessPage()}
 }
@@ -4942,15 +4944,16 @@ function buildTest2(){
     ['1a07','1a10','1a12','1a15'], ['1b05','1b09','1b10','1b11'],
     ['3-04','3-11','3-14'], ['4-01','4-02','4-10','4-19'],
     ['5-02','5-12','5-21'], ['6-04','6-08','6-13','6-14'],
-    ['7-03','7-08','7-12','7-14'], ['7x02','7x04','7x05']
+    ['7-03','7-08','7-12','7-14']
   ];
   const perLab=analysisByLab.map(ids=>shuffle(ids));
   const analysis=perLab.map(ids=>ids[0]).concat(shuffle(perLab.flatMap(ids=>ids.slice(1))).slice(0,2));
-  const concepts=(lab,n)=>shuffle(AML_B.filter(q=>q.l===lab&&q.t==='m'&&!MULTI(q))).slice(0,n).map(q=>q.id);
-  const multipleChoice=shuffle([...analysis,...concepts('C1',4),...concepts('C2',4),...concepts('RL',2)]);
-  const analysisShort=shuffle(['test2-p1-map','test2-p5-pipeline','6-22','7-24']).slice(0,3);
-  const conceptShort=shuffle(['6-23','7-26','R15','C222']).slice(0,3);
-  return [...multipleChoice,...shuffle([...analysisShort,...conceptShort])];
+  /* only labs still shown (Concepts, RL and the wine extra were taken out): fill up with single-answer questions from P1–P7 */
+  const have=new Set(B.map(q=>q.id)),picked=analysis.filter(id=>have.has(id));
+  const fill=shuffle(B.filter(q=>q.t==='m'&&!MULTI(q)&&!picked.includes(q.id))).slice(0,20-picked.length).map(q=>q.id);
+  const multipleChoice=shuffle([...picked,...fill]);
+  const short=['test2-p1-map','test2-p5-pipeline','6-22','7-24','6-23','7-26'].filter(id=>have.has(id));
+  return [...multipleChoice,...shuffle(short)];
 }
 
 const inQuiz=()=>!!(S&&!S.done&&S.ids.length&&S.ids.every(id=>BY[id]&&(S.mode||BY[id].g||CFG.labs.includes(BY[id].l))));
