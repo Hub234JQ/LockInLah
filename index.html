@@ -4,6 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AML Test 2 Quiz</title>
+<meta name="description" content="Free revision quiz for polytechnic students: practise with past-lab questions, short answers, code practice, Quiz Sprint and live games.">
+<meta property="og:title" content="Revision Quiz">
+<meta property="og:description" content="Practise lab questions, short answers and code, then play Quiz Sprint or a live game with friends.">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#0a0d18" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230a0d18'/%3E%3Cpath d='M18 34l9 9 19-21' fill='none' stroke='%239fb4ff' stroke-width='7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
@@ -294,6 +301,7 @@ pre{background:var(--code);color:var(--codei);border-radius:10px;padding:14px 16
 .opt{display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;border:1.5px solid var(--line);background:var(--bg);border-radius:10px;padding:12px 14px;margin-bottom:8px;min-height:48px}
 .opt .L{flex:none;width:26px;height:26px;border-radius:6px;display:grid;place-items:center;background:var(--zone);font-weight:600;font-size:14px}
 .opt.sel{border-color:var(--co);background:var(--zone)}
+.opt{overflow-wrap:anywhere;word-break:break-word}.opt>*{min-width:0}
 .live-join{display:flex;gap:18px;align-items:center;flex-wrap:wrap;margin:12px 0}.live-qr{width:220px;height:220px;flex:none;background:#fff;border-radius:12px;padding:8px;box-sizing:border-box;display:grid;place-items:center}.live-qr svg{width:100%;height:100%}
 .live-link{margin:0;font-weight:700;font-size:18px;color:var(--co);word-break:break-all}.live-big{margin:0 0 8px;font:700 40px/1 "JetBrains Mono",monospace;letter-spacing:6px}
 pre.qc .ln{display:block;min-height:1.3em}pre.qc{width:100%;box-sizing:border-box}pre.qc .ln{width:max-content;min-width:100%;box-sizing:border-box}pre.qc .hl{background:rgba(255,204,64,.2);box-shadow:inset 3px 0 0 #ffcc40;border-radius:4px;padding:1px 8px;margin:2px 0;font-weight:600}
@@ -3029,7 +3037,8 @@ function home(){if(takePendingJoin())return;if(spotOpen){spotOpen=false;setTimeo
   const resumeLabel=resumeIndex>=0?`Continue: question ${resumeIndex+1} of ${S.ids.length}`:'';
   let h=`<div class="dashboard-head"><div><h2>${esc(PNAME)}</h2><p class="mut">${all.c+all.w} of ${all.t} questions tried</p></div></div>`;
   if(focus)h+=studyCard(focus,resumeLabel);
-  else if(!PROJ)h+=test2Card();
+  /* keep Test 2 practice reachable while another set (e.g. code practice) is unfinished */
+  if(!PROJ&&(!focus||S?.mode!=='test2'))h+=test2Card();
 
   h+=`<section class="card study-config"><p class="lbl">${UNIT}</p><div class="labs">`+LABS.map(([k,name])=>{const x=count(idsOf(k));return`<button class="lab ${CFG.labs.includes(k)?'on':''}" title="${esc(name)}" data-lab="${k}" aria-pressed="${CFG.labs.includes(k)}"><span class="t"><span class="k">${k}</span><span class="mut">${x.t}</span></span>${bar(x)}</button>`}).join('')+`</div>
   <div class="row" style="margin-top:8px"><button class="chip" data-a="allLabs">Select all</button><button class="chip" data-a="noLabs">Clear</button></div>`;
@@ -5188,6 +5197,13 @@ document.addEventListener('keydown',e=>{
   if(e.target.id==='calc-input'&&e.key==='Enter'&&!e.isComposing){e.preventDefault();calculatorInput('=');return}
   if(e.target.id==='board-name'&&e.key==='Enter'&&!e.isComposing){e.preventDefault();shareSprintScore();return}
   if(e.target.id==='askin'&&e.key==='Enter'&&!e.shiftKey&&!PHONE()){e.preventDefault();ask();return}
+  /* quiz keys: 1–9 or A–H pick an option, Enter checks or goes next */
+  if(VIEW==='quiz'&&!MODAL&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)&&!e.target.isContentEditable){
+    const opts=[...app.querySelectorAll('.opt[data-o]:not([aria-disabled="true"])')],k=e.key.toLowerCase();
+    const i=/^[1-9]$/.test(k)?+k-1:/^[a-h]$/.test(k)?k.charCodeAt(0)-97:-1;
+    if(i>=0&&opts[i]){e.preventDefault();opts[i].click();return}
+    if(e.key==='Enter'&&(e.target===document.body||e.target===app)){const b=[...app.querySelectorAll('button')].find(b=>!b.disabled&&/^(Check answer|Check code|Next|See results|Finish)/.test(b.textContent.trim()));if(b){e.preventDefault();b.click();return}}
+  }
   if(MODAL&&e.key==='Escape'){closeModal();return}
   if(e.key==='Escape'&&document.querySelector('#calc-panel:not([hidden])')){closeCalculator(true);return}
   if(CHATOPEN&&e.key==='Escape'){chatClose();return}
