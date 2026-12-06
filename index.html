@@ -217,7 +217,7 @@ input[type=file]::file-selector-button{border:1px solid var(--line);border-radiu
 @media (max-width:600px){.guess-pic{height:34vh}.guess-opts .opt{padding:8px 10px;min-height:40px;font-size:14px}}.guess-opts .opt{margin:0}
 .resume-list{display:grid;gap:10px;margin-top:12px}
 .resume-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:color-mix(in srgb,var(--bg) 60%,transparent)}
-.resume-row>div{display:flex;flex-direction:column;gap:2px;min-width:0}.resume-row .mut{font-size:13px}.resume-row .btn{flex:none}
+.resume-row>div{display:flex;flex-direction:column;gap:2px;min-width:0}.resume-row .mut{font-size:13px}.resume-row .btn{flex:none}.resume-row .resume-del{min-width:40px;min-height:40px;padding:0 10px}
 .play-tile b{font-size:16px}.play-tile span{color:var(--mut);font-size:13px}.play-tile:hover,.play-tile:focus-visible{border-color:var(--co)}
 .music-art{display:block;width:100%;max-height:190px;object-fit:cover;border-radius:12px;margin-bottom:10px;background:var(--bg)}.music-art[hidden]{display:none}
 .music-src{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;font-size:13px}.music-src .chip{min-height:32px;padding:4px 12px}
@@ -2082,6 +2082,7 @@ applyTheme();
 let P=ls.get(KEY+':p',{});            // per question: {r:'c'|'w', n:tries, ok:right count, ans}
 let CFG=ls.get(KEY+':cfg',{labs:LABS.map(l=>l[0]),pool:'all',type:'mix',n:20});
 LABS.forEach(l=>{if(!(CFG.known||[]).includes(l[0])&&!CFG.labs.includes(l[0]))CFG.labs.push(l[0])});CFG.known=LABS.map(l=>l[0]);CFG.labs=CFG.labs.filter(k=>LN[k]);if(!CFG.order)CFG.order='in';
+if(CFG.labs.length>1)CFG.labs=[]; /* labs are picked one at a time */
 let S=ls.get(KEY+':s',null);           // current run: {ids,i,res:{id:'c'|'w'},ord:{id:[..]},sel,done}
 let RV=null;
 const usableGenerated=q=>q&&LN[q.l]&&(q.t==='s'?typeof q.a==='string'&&Array.isArray(q.k):Array.isArray(q.o)&&q.o.length===4);
@@ -2914,7 +2915,7 @@ function continueItems(){
   return items;
 }
 function continueCard(items){
-  return `<section class="zone test-hero"><div><h3>Continue where you left off</h3></div><div class="resume-list">${items.map((it,i)=>`<div class="resume-row"><div><b>${esc(it.name)}</b><span class="mut">${esc(it.sub)}</span></div><button class="btn${i?' alt':''}" data-a="${it.a}"${it.sig?` data-sig="${esc(it.sig)}"`:''}>Continue</button></div>`).join('')}</div></section>`;
+  return `<section class="zone test-hero"><div><h3>Continue where you left off</h3></div><div class="resume-list">${items.map((it,i)=>`<div class="resume-row"><div><b>${esc(it.name)}</b><span class="mut">${esc(it.sub)}</span></div><div class="row" style="flex:none;gap:6px;flex-wrap:nowrap"><button class="btn${i?' alt':''}" data-a="${it.a}"${it.sig?` data-sig="${esc(it.sig)}"`:''}>Continue</button><button class="chip resume-del" data-a="resume-del" ${it.sig?`data-sig="${esc(it.sig)}"`:`data-mode="${it.a}"`} aria-label="Delete this unfinished ${esc(it.name)}" title="Delete and start over later">🗑</button></div></div>`).join('')}</div></section>`;
 }
 function extraPractice(){
   return `<button class="chip" data-a="code">${loadMode('code')?'Continue code practice':'Code practice'}</button>`;
@@ -3096,10 +3097,9 @@ function home(){if(takePendingJoin())return;if(spotOpen){spotOpen=false;setTimeo
   const resumeItems=continueItems();
   if(resumeItems.length)h+=continueCard(resumeItems);
   /* picking some labs hides Test 2 practice (it is a mix of every lab); Select all brings it back */
-  if(!PROJ&&!pickedLabs&&!loadMode('test2'))h+=test2Card();
+  if(!PROJ&&!CFG.labs.length)h+=test2Card();
 
-  h+=`<section class="card study-config"><p class="lbl">${UNIT}</p><div class="labs">`+LABS.map(([k,name])=>{const x=count(idsOf(k));return`<button class="lab ${CFG.labs.includes(k)?'on':''}" title="${esc(name)}" data-lab="${k}" aria-pressed="${CFG.labs.includes(k)}"><span class="t"><span class="k">${k}</span><span class="mut">${x.t}</span></span>${bar(x)}</button>`}).join('')+`</div>
-  <div class="row" style="margin-top:8px"><button class="chip" data-a="allLabs">Select all</button><button class="chip" data-a="noLabs">Clear</button></div>`;
+  h+=`<section class="card study-config"><p class="lbl">${UNIT}</p><div class="labs">`+LABS.map(([k,name])=>{const x=count(idsOf(k));return`<button class="lab ${CFG.labs.includes(k)?'on':''}" title="${esc(name)}" data-lab="${k}" aria-pressed="${CFG.labs.includes(k)}"><span class="t"><span class="k">${k}</span><span class="mut">${x.t}</span></span>${bar(x)}</button>`}).join('')+`</div>`;
   const ch=(g,v,t)=>`<button class="chip ${CFG[g]===v?'on':''}" aria-pressed="${CFG[g]===v}" data-g="${g}" data-v="${v}">${t}</button>`;
   h+=`<p class="lbl">Which questions</p><div class="chips">${ch('pool','wrong','Only my wrong ones')}${ch('pool','right','Only my correct ones')}</div>
   <p class="lbl">Type</p><div class="chips">${ch('type','mix','Mixed')}${ch('type','m','Single answer')}${ch('type','x','Multiple answers')}${ch('type','s','SAQ (write it)')}${PROJ?'':extraPractice()}</div>
@@ -5123,7 +5123,7 @@ app.addEventListener('click',e=>{
   if(b.dataset.addto){EDP=null;NPT=b.dataset.addto;NPMSG='';return projects()}
   if(b.dataset.del){DELP=b.dataset.del;return projects()}
   if(b.dataset.delyes){return delProj(b.dataset.delyes)}
-  if(b.dataset.lab){const k=b.dataset.lab;CFG.labs=CFG.labs.includes(k)?CFG.labs.filter(x=>x!==k):[...CFG.labs,k];save();return home()}
+  if(b.dataset.lab){const k=b.dataset.lab;CFG.labs=CFG.labs.length===1&&CFG.labs[0]===k?[]:[k];save();return home()}
   if(b.dataset.g==='pool'&&CFG.pool===b.dataset.v){CFG.pool='all';save();return home()}
   if(b.dataset.g){CFG[b.dataset.g]=b.dataset.g==='n'&&b.dataset.v!=='all'?+b.dataset.v:b.dataset.v;save();return home()}
   if(b.dataset.gn){CFG.gn=+b.dataset.gn;save();return home()}
@@ -5144,6 +5144,14 @@ app.addEventListener('click',e=>{
     S=r;let i=S.ids.findIndex((id,k)=>k>=S.i&&!S.res[id]);if(i<0)i=S.ids.findIndex(id=>!S.res[id]);
     try{ls.set(KEY+':last-mode','')}catch{}
     if(i>=0)goQ(i);else{save();quiz();window.scrollTo(0,0)}
+  }
+  else if(a==='resume-del'){
+    const sig=b.dataset.sig,mode=b.dataset.mode;
+    showModal('Delete this unfinished quiz?','Your progress in this set is removed, so you will need to start it again. Your past answers stay in your stats.','Delete',()=>{
+      if(sig){const m=ls.get(KEY+':saved',{});delete m[sig];ls.set(KEY+':saved',m);if(S&&!S.mode&&S.sig===sig){S=null;ls.del(KEY+':s')}}
+      else if(MODE_KEYS[mode]){ls.del(MODE_KEYS[mode]);if(S?.mode===mode)S=null}
+      save();home();
+    },true);
   }
   else if(a==='resume'){quiz()}
   else if(a==='drop'){if(S&&!S.mode&&S.sig){const m=ls.get(KEY+':saved',{});delete m[S.sig];ls.set(KEY+':saved',m)}S=null;save();home()}
