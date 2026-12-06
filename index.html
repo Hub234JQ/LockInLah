@@ -574,7 +574,7 @@ function review(){
 function home(){RV=null;VIEW='home';
   const all=count(B.filter(q=>!q.g).map(q=>q.id));
   const p=pool(),n=CFG.n==='all'?p.length:Math.min(CFG.n,p.length);
-  let h=`<div class="row" style="justify-content:space-between;margin-bottom:12px"><span class="mut">Project: <b style="color:var(--ink)">${esc(PNAME)}</b></span><button class="chip" data-a="projects">Projects: switch or add new</button></div>`;
+  let h=`<div class="row" style="justify-content:space-between;margin-bottom:12px"><span class="mut">Project: <b style="color:var(--ink)">${esc(PNAME)}</b></span><button class="chip" data-a="projects">Project</button></div>`;
   if(S&&!S.done){const done=Object.keys(S.res).length;h+=`<div class="hint row" style="justify-content:space-between;margin:0 0 14px"><span>You have a quiz in progress: question ${S.i+1} of ${S.ids.length}, ${done} answered.</span><span class="row"><button class="btn" data-a="resume">Resume</button><button class="btn alt" data-a="drop">Discard</button></span></div>`;}
   h+=`<section class="zone"><div class="top"><h2 style="font-size:20px">Progress</h2><span><b class="c">${all.c} right</b> · <b class="w">${all.w} wrong</b> · ${all.u} new</span></div>
   <div class="gap"></div>${bar(all)}</section>`;
