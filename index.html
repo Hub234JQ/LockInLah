@@ -130,6 +130,30 @@ input[type=file]::file-selector-button{border:1px solid var(--line);border-radiu
 #chatfab,#calcfab{height:52px;padding-block:0;touch-action:none;user-select:none;-webkit-user-select:none}
 #chatfab.dragging,#calcfab.dragging,.calculator.dragging .calculator-head{cursor:grabbing;opacity:.9}
 #calcfab{right:84px}
+#chatfab,#calcfab,#musicfab{display:none!important}
+#menufab{right:18px;bottom:18px;width:56px;height:56px;padding:0;border-radius:50%;font-size:24px;touch-action:none;user-select:none;-webkit-user-select:none;transition:transform .2s}
+#menufab.open{transform:rotate(45deg);box-shadow:0 0 0 4px color-mix(in srgb,var(--co) 35%,transparent),0 6px 20px rgba(0,0,0,.35)}
+#menufab.dragging{cursor:grabbing;opacity:.9}
+.fabmenu{position:fixed;z-index:43;display:flex;flex-direction:column-reverse;align-items:flex-end;gap:10px}
+.fabmenu.down{flex-direction:column}.fabmenu.left{align-items:flex-start}
+.fabmenu[hidden]{display:none}
+.fm-item{display:flex;align-items:center;gap:10px;flex-direction:row-reverse;background:none;border:0;padding:0;color:var(--ink);cursor:pointer;animation:fmin .22s cubic-bezier(.2,.9,.3,1.3) both;animation-delay:calc(var(--i)*45ms)}
+.fabmenu.left .fm-item{flex-direction:row}
+.fm-ico{width:50px;height:50px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:17px;background:var(--zone);border:2px solid var(--co);box-shadow:0 4px 16px rgba(0,0,0,.35)}
+.fm-item.on .fm-ico{background:var(--co);color:var(--coi)}
+.fm-lbl{display:flex;flex-direction:column;align-items:flex-end;padding:7px 12px;border-radius:10px;background:var(--zone);border:1px solid var(--line);box-shadow:0 4px 16px rgba(0,0,0,.3);font-weight:600;white-space:nowrap}
+.fabmenu.left .fm-lbl{align-items:flex-start}
+.fm-lbl small{font-weight:400;color:var(--mut);font-size:12px;max-width:220px;overflow:hidden;text-overflow:ellipsis}
+.fm-item:hover .fm-ico,.fm-item:focus-visible .fm-ico{transform:scale(1.08)}
+.fm-item[disabled]{opacity:.45;cursor:not-allowed}
+@keyframes fmin{from{opacity:0;transform:translateY(12px) scale(.8)}}
+@media (prefers-reduced-motion:reduce){.fm-item{animation:none}#menufab{transition:none}}
+#musicfab{right:150px;bottom:18px;height:52px;padding-block:0;font-size:22px;touch-action:none;user-select:none;-webkit-user-select:none}
+#musicfab.dragging{cursor:grabbing;opacity:.9}
+.musicpanel{left:auto;right:18px;bottom:82px;width:min(420px,calc(100vw - 24px));max-height:min(78dvh,720px)}
+.musicpanel #music-body{padding:10px}
+.musicpanel .zone{padding:12px}
+.musicpanel h3{font-size:16px}
 #calcfab.with-chat{left:18px;right:auto}
 /* chat: small floating window you can drag anywhere, WhatsApp-style bubbles, so the quiz stays visible */
 .chatpanel{position:fixed;right:18px;bottom:18px;z-index:41;width:min(380px,calc(100vw - 16px));height:min(480px,calc(100dvh - 24px));display:flex;flex-direction:column;background:var(--bg);border:1px solid var(--line);border-radius:16px;box-shadow:0 12px 40px rgba(0,0,0,.45);overflow:hidden;animation:chin .2s cubic-bezier(.2,.8,.2,1)}
@@ -161,6 +185,7 @@ input[type=file]::file-selector-button{border:1px solid var(--line);border-radiu
 .chatpanel #chwhere{font-size:12px;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .chatpanel .chd button{flex:none;width:38px;height:38px;border:0;border-radius:50%;background:transparent;color:inherit;font-size:17px;display:grid;place-items:center}
 .chatpanel .chd button:hover{background:rgba(255,255,255,.16)}
+.helper-steps{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-top:6px}.helper-steps ol{margin:0 0 8px;padding-left:20px;display:grid;gap:8px}.helper-steps a.btn{display:inline-block;text-decoration:none}
 .chdel{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 12px;background:color-mix(in srgb,var(--no) 18%,transparent);border-bottom:1px solid var(--line)}.chdel[hidden]{display:none}.chdel span{flex:1 1 160px}#chdelyes{background:var(--no);color:#fff;border-color:var(--no)}
 .chatpanel .chmod,.chatpanel .chthreads{flex:none;display:flex;align-items:center;gap:6px;padding:5px 12px;font-size:12px;color:var(--mut);border-bottom:1px solid var(--line)}
 .chatpanel .chthreads select{flex:1;min-height:36px;padding-block:5px;font-size:14px}
@@ -208,6 +233,8 @@ input[type=file]::file-selector-button{border:1px solid var(--line);border-radiu
 .chatpanel.big{width:calc(100vw - 16px);height:calc(100dvh - 90px)}
 .chatfab{right:14px;bottom:calc(14px + env(safe-area-inset-bottom));padding:14px 20px}.wrap{padding-bottom:100px}
 #calcfab{right:82px}
+#musicfab{right:146px}
+.musicpanel{right:8px}
 .chatpanel .chmod select,.chatpanel .chthreads select{font-size:16px}
 .btn{padding:12px 14px}}
 @media (prefers-reduced-motion:reduce){.chatpanel,.chatfab{animation:none}}
@@ -276,7 +303,8 @@ table{width:100%;border-collapse:collapse;font-size:15px}td,th{padding:8px 6px;b
   .app-nav .nav-inner{display:flex;flex-direction:column-reverse;padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
   .app-nav .now-strip{margin:0 0 6px}
   body{padding-bottom:var(--navh,64px)}
-  #chatfab,#calcfab{bottom:calc(var(--navh,64px) + 10px)}
+  #chatfab,#calcfab,#musicfab,#menufab{bottom:calc(var(--navh,64px) + 10px)}
+  .musicpanel{bottom:calc(var(--navh,64px) + 70px);max-height:calc(100dvh - var(--navh,64px) - 90px)}
   .chatpanel{bottom:calc(var(--navh,64px) + 8px)}
   .chatpanel.big{height:calc(100dvh - var(--navh,64px) - 24px)}
   .calculator{bottom:calc(var(--navh,64px) + 8px)}
@@ -285,7 +313,7 @@ table{width:100%;border-collapse:collapse;font-size:15px}td,th{padding:8px 6px;b
 </head>
 <body>
 <nav class="app-nav" id="app-nav" aria-label="Main navigation" hidden><div class="nav-inner">
-  <div class="nav-destinations"><button type="button" data-page="home">Study</button><button type="button" data-page="proj">Projects</button><button type="button" data-page="music">Music</button><button type="button" data-page="profile">Profile</button><button type="button" data-page="settings">Settings</button></div>
+  <div class="nav-destinations"><button type="button" data-page="home">Study</button><button type="button" data-page="proj">Projects</button><button type="button" data-page="profile">Profile</button><button type="button" data-page="settings">Settings</button></div>
   <div class="now-strip" id="music-mini" hidden><button type="button" id="mini-track" data-page="music"></button><button type="button" class="chip" id="mini-play" data-music="toggle">Play</button><button type="button" class="chip" id="mini-next" data-music="next" aria-label="Next track">Next</button></div>
 </div></nav>
 <section class="music-video" id="music-video" aria-label="YouTube video" hidden></section>
@@ -2872,7 +2900,7 @@ function profile(){
   }
 }
 
-function home(){if(takePendingJoin())return;if(spotOpen){spotOpen=false;openMusic();return}RV=null;VIEW='home';profileDraft=null;
+function home(){if(takePendingJoin())return;if(spotOpen){spotOpen=false;setTimeout(openMusic)}RV=null;VIEW='home';profileDraft=null;
   if(S?.mode){
     const regular=ls.get(KEY+':s',null);
     S=Array.isArray(regular?.ids)&&regular.ids.every(id=>BY[id])?regular:null;
@@ -3539,9 +3567,11 @@ const musicAudio=new Audio();
 musicAudio.preload='metadata';
 const music={tracks:[],id:null,url:null,loaded:false,busy:false,local:true,message:'',db:null};
 const youtube={api:null,session:null};
+var MUSICOPEN=false;
 const MUSIC_LAST='rq-music-current';
 const LAPTOP_MUSIC_KEY='rq-laptop-music-code';
-const laptopMusic={found:false,code:ls.get(LAPTOP_MUSIC_KEY,''),timer:null,controller:null,track:null,at:0,version:0,tick:null};
+const HELPER_ON='rq-music-helper-on';
+const laptopMusic={on:!!ls.get(HELPER_ON,false),checked:false,found:false,code:ls.get(LAPTOP_MUSIC_KEY,''),timer:null,controller:null,track:null,at:0,version:0,tick:null};
 const musicTrack=()=>music.tracks.find(track=>track.id===music.id);
 const musicIndex=()=>music.tracks.findIndex(track=>track.id===music.id);
 const nextMusicTrack=()=>music.tracks[musicIndex()+1];
@@ -3550,17 +3580,32 @@ const musicFinished=()=>musicTrack()?.videoId?youtube.session?.state===0:musicAu
 
 const MUSIC_HELPER_URL='https://hub234jq.github.io/Revision-Quiz/tools/RevisionQuiz-Music.exe';
 function laptopMusicCard(){
-  const on=!!laptopMusic.found;
-  return `<section class="zone" style="margin-bottom:14px"><h3>Playing on this laptop (Windows)</h3>
-    <p id="laptop-music-status" class="mut" role="status">${on?'Connected to the music helper.':'Looking for the music helper…'}</p>
-    <div id="laptop-music-help" ${on?'hidden':''}><p class="mut">To show YouTube Music or any app playing on this laptop: <a href="${MUSIC_HELPER_URL}" download>download the music helper</a> once, double-click it and keep its window open. This page connects by itself.</p>
-    <p class="mut" style="margin-bottom:0">If Windows says it protected your PC, click More info, then Run anyway. If the browser asks to look for devices on your network, click Allow.</p></div></section>`;
+  const {on,found,checked}=laptopMusic;
+  let body;
+  if(!on)body=`<p class="mut">Show and control the song playing on this laptop: YouTube Music, Spotify, or any app or browser tab.</p><button class="btn" data-music="helper-connect">Connect song</button>`;
+  else if(found)body=`<p id="laptop-music-status" class="mut" role="status">Connected.</p><button class="chip" data-music="helper-off">Disconnect</button>`;
+  else body=`<p id="laptop-music-status" class="mut" role="status">${checked?'Waiting for the music helper… this page connects by itself once it runs.':'Checking for the music helper…'}</p>
+    <div id="laptop-music-help" class="helper-steps" ${checked?'':'hidden'}><p style="margin:0 0 8px"><b>Install the music helper (one time, Windows)</b></p>
+    <ol><li><a class="btn" href="${MUSIC_HELPER_URL}" download>Download music helper</a></li>
+    <li>Open the downloaded <b>RevisionQuiz-Music.exe</b>. If Windows says it protected your PC, click <b>More info</b>, then <b>Run anyway</b>.</li>
+    <li>Keep its window open (you can minimise it). If the browser asks to look for devices on your network, click <b>Allow</b>.</li></ol>
+    <p class="mut" style="margin:0">It only works on this laptop and only shares the song name, artist and time with this site.</p></div>
+    <button class="chip" data-music="helper-off" style="margin-top:10px">Cancel</button>`;
+  return `<section class="zone" style="margin-bottom:14px"><h3>Playing on this laptop (Windows)</h3>${body}</section>`;
+}
+function laptopMusicFound(found){
+  const changed=found!==laptopMusic.found||!laptopMusic.checked;
+  laptopMusic.found=found;laptopMusic.checked=true;
+  if(found&&!ls.get(HELPER_ON,false))ls.set(HELPER_ON,true);
+  if(changed&&MUSICOPEN&&!music.busy)drawMusic();
+}
+function helperConnect(on){
+  laptopMusic.on=on;ls.set(HELPER_ON,on);laptopMusic.checked=false;laptopMusic.found=false;
+  stopLaptopMusicCheck();
+  if(!on&&laptopMusic.track){laptopMusic.track=null}
+  drawMusic();if(on)watchLaptopMusic();
 }
 
-function laptopMusicFound(on){
-  laptopMusic.found=on;
-  const help=document.getElementById('laptop-music-help');if(help)help.hidden=on;
-}
 function laptopMusicStatus(text){
   const status=document.getElementById('laptop-music-status');
   if(status&&status.textContent!==text)status.textContent=text;
@@ -3572,8 +3617,8 @@ function stopLaptopMusicCheck(){
 }
 
 function watchLaptopMusic(){
-  if(VIEW!=='music'||document.hidden){stopLaptopMusicCheck();return}
-  if(laptopMusic.controller||laptopMusic.timer!==null)return;
+  if(!MUSICOPEN||document.hidden){stopLaptopMusicCheck();return}
+  if(!laptopMusic.on||laptopMusic.controller||laptopMusic.timer!==null)return;
   pollLaptopMusic();
 }
 
@@ -3598,14 +3643,14 @@ async function pollLaptopMusic(){
     updateMusicControls();
   }catch{
     if(laptopMusic.controller!==controller)return;
-    interval=5000;laptopMusicFound(false);
+    interval=2000;laptopMusicFound(false);
     if(laptopMusic.track){laptopMusic.track=null;updateMusicControls()}
-    laptopMusicStatus('Music helper not running on this laptop.');
+
   }finally{
     clearTimeout(timeout);
     if(laptopMusic.controller===controller){
       laptopMusic.controller=null;
-      if(VIEW==='music'&&!document.hidden)laptopMusic.timer=setTimeout(()=>{laptopMusic.timer=null;watchLaptopMusic()},interval);
+      if(MUSICOPEN&&!document.hidden&&laptopMusic.on)laptopMusic.timer=setTimeout(()=>{laptopMusic.timer=null;watchLaptopMusic()},interval);
     }
   }
 }
@@ -3647,7 +3692,7 @@ async function spotTokenCall(body){
   spotTokenCall({grant_type:'authorization_code',code:q.get('code'),redirect_uri:spotRedirect(),code_verifier:saved.verifier})
     .then(()=>{spot.msg=''})
     .catch(()=>{spot.msg='Could not finish Spotify sign-in. Check the redirect URI in your Spotify app matches '+spotRedirect()})
-    .finally(()=>{spot.busy=false;if(VIEW==='music')drawMusic();else if(VIEW!=='gate'&&spotOpen){spotOpen=false;openMusic()}});
+    .finally(()=>{spot.busy=false;if(MUSICOPEN)drawMusic();else if(VIEW!=='gate'&&spotOpen){spotOpen=false;openMusic()}});
 })();
 async function spotFetch(path,opts={}){
   if(!spot.tok)return null;
@@ -3664,7 +3709,7 @@ function spotSaveClient(){
   spot.client=v;ls.set(SPOT_CLIENT,v);spot.msg='';drawMusic();
 }
 function watchSpotify(){
-  if(!spot.tok||spot.timer||VIEW!=='music'||document.hidden)return;
+  if(!spot.tok||spot.timer||!MUSICOPEN||document.hidden)return;
   spot.timer=setTimeout(async()=>{
     let wait=3000;
     try{
@@ -3686,7 +3731,7 @@ function watchSpotify(){
     spot.timer=null;
     const st=document.getElementById('spotify-status');if(st)st.textContent=spotStatusText();
     updateMusicControls();
-    if(VIEW==='music'&&!document.hidden)spot.timer=setTimeout(()=>{spot.timer=null;watchSpotify()},wait-0);
+    if(MUSICOPEN&&!document.hidden)spot.timer=setTimeout(()=>{spot.timer=null;watchSpotify()},wait-0);
   },0);
 }
 document.addEventListener('visibilitychange',watchSpotify);
@@ -3726,10 +3771,25 @@ function laptopPosition(){
   const moved=t.playing?(Date.now()-laptopMusic.at)/1000:0;
   return [Math.min(t.duration,(t.position||0)+moved),t.duration];
 }
-async function laptopControl(action){
+document.addEventListener('input',e=>{
+  if(e.target.id!=='music-seek')return;
+  const value=Number(e.target.value);
+  if(laptopMode()){laptopMusic.dragging=true;const d=Number(e.target.max)||0;document.getElementById('music-time').textContent=`${musicTime(value)} / ${musicTime(d)}`;return}
+  if(musicTrack()?.videoId){if(youtube.session?.ready)youtube.session.player.seekTo(value,true)}
+  else if(Number.isFinite(musicAudio.duration))musicAudio.currentTime=value;
+  updateMusicTime();
+});
+document.addEventListener('change',e=>{
+  if(e.target.id==='music-files'){addMusic([...e.target.files]);return}
+  if(e.target.id!=='music-seek'||!laptopMusic.dragging)return;
+  laptopMusic.dragging=false;
+  const pos=Number(e.target.value),t=extTrack();
+  if(t&&laptopMode()&&t.source!=='spotify'){t.position=pos;laptopMusic.at=Date.now();laptopControl('seek',pos)}
+});
+async function laptopControl(action,position){
   try{
-    const r=await fetch('http://127.0.0.1:8767/control',{method:'POST',headers:{...(laptopMusic.code?{Authorization:'Bearer '+laptopMusic.code}:{}),'Content-Type':'application/json'},body:JSON.stringify({action}),cache:'no-store',credentials:'omit',redirect:'error'});
-    if(r.status===403||r.status===404||r.status===501){laptopMusicStatus('Your music helper is an old version. Close its window and download the new one.');return}
+    const r=await fetch('http://127.0.0.1:8767/control',{method:'POST',headers:{...(laptopMusic.code?{Authorization:'Bearer '+laptopMusic.code}:{}),'Content-Type':'application/json'},body:JSON.stringify(position===undefined?{action}:{action,position}),cache:'no-store',credentials:'omit',redirect:'error'});
+    if(r.status===403||r.status===404||r.status===501||(r.status===400&&action==='seek')){laptopMusicStatus('Your music helper is an old version. Close its window and download the new one.');return}
     if(action==='toggle'&&laptopMusic.track){laptopMusic.track.playing=!laptopMusic.track.playing;updateMusicControls()}
   }catch{laptopMusicStatus('Could not reach the music helper. Keep its window open.');return}
   stopLaptopMusicCheck();setTimeout(watchLaptopMusic,350);
@@ -3785,8 +3845,8 @@ function pauseMusic(){
 }
 
 async function playYouTube(track){
-  if(VIEW!=='music')await openMusic();
-  if(VIEW!=='music'||music.id!==track.id)return;
+  if(!MUSICOPEN)await openMusic();
+  if(!MUSICOPEN||music.id!==track.id)return;
   const existing=youtube.session;
   if(existing){existing.shouldPlay=true;if(existing.ready)existing.player.playVideo();return}
   const session={id:track.id,player:null,ready:false,shouldPlay:true,state:-1,timer:null,clock:null};
@@ -3810,20 +3870,20 @@ async function playYouTube(track){
       onReady:e=>{
         if(youtube.session!==session)return;
         clearTimeout(session.timer);session.ready=true;music.message='';
-        if(VIEW==='music'&&session.shouldPlay)e.target.playVideo();else updateMusicControls();
+        if(MUSICOPEN&&session.shouldPlay)e.target.playVideo();else updateMusicControls();
       },
       onStateChange:e=>{
         if(youtube.session!==session)return;
         session.state=e.data;
         clearInterval(session.clock);
         if(session.state===1){
-          if(VIEW!=='music'){pauseMusic();return}
+          if(!MUSICOPEN){pauseMusic();return}
           const title=e.target.getVideoData?.()?.title;
           if(title&&!track.customName)track.name=title;
           music.message='';session.clock=setInterval(updateMusicTime,350);
         }
         updateMusicControls();
-        if(session.state===0&&VIEW==='music'&&nextMusicTrack())musicAction('next');
+        if(session.state===0&&MUSICOPEN&&nextMusicTrack())musicAction('next');
       },
       onAutoplayBlocked:()=>{
         if(youtube.session!==session)return;
@@ -3877,7 +3937,7 @@ function musicTime(seconds){
 function updateMusicTime(){
   const seek=document.getElementById('music-seek');
   if(!seek)return;
-  if(laptopMode()){const [pos,dur]=laptopPosition();seek.max=dur;seek.value=pos;seek.disabled=true;const tx=`${musicTime(pos)} / ${musicTime(dur)}`;seek.setAttribute('aria-valuetext',tx);document.getElementById('music-time').textContent=tx;return}
+  if(laptopMode()){if(laptopMusic.dragging)return;const [pos,dur]=laptopPosition();seek.max=dur;seek.value=pos;seek.disabled=!dur||extTrack().source==='spotify'||extTrack().canSeek===false;const tx=`${musicTime(pos)} / ${musicTime(dur)}`;seek.setAttribute('aria-valuetext',tx);document.getElementById('music-time').textContent=tx;return}
   const player=youtube.session?.ready?youtube.session.player:null;
   const position=musicTrack()?.videoId?(player?.getCurrentTime()||0):musicAudio.currentTime;
   const duration=musicTrack()?.videoId?(player?.getDuration()||0):(Number.isFinite(musicAudio.duration)?musicAudio.duration:0);
@@ -3889,15 +3949,15 @@ function updateMusicTime(){
 
 function updateMusicControls(){
   const current=musicTrack(),next=nextMusicTrack();
-  document.getElementById('music-video').hidden=VIEW!=='music'||!youtube.session;
-  if(current?.videoId&&VIEW!=='music')pauseMusic();
+  document.getElementById('music-video').hidden=!MUSICOPEN||!youtube.session;
+  if(current?.videoId&&!MUSICOPEN)pauseMusic();
   const running=current&&musicPlaying(),finished=musicFinished();
   const mini=document.getElementById('music-mini');
   mini.hidden=VIEW==='gate'||!current;
   document.getElementById('mini-track').textContent=current?(running?'Playing: ':finished?'Finished: ':'Paused: ')+current.name:'';
   document.getElementById('mini-play').textContent=running?'Pause':'Play';
   document.getElementById('mini-next').disabled=!next;
-  if(VIEW!=='music')return;
+  if(!MUSICOPEN)return;
   const now=document.getElementById('music-current');
   if(!now)return;
   if(laptopMode()){
@@ -3910,7 +3970,7 @@ function updateMusicControls(){
     document.getElementById('music-status').textContent=sp?(t.playing?'Playing':'Paused')+' in Spotify'+(t.device?' on '+t.device:'')+'. These buttons control it (Spotify Premium).':'Playing on this laptop'+(t.app?' in '+t.app:'')+'. These buttons control it.';
     document.getElementById('music-watch').hidden=true;
     updateMusicTime();
-    if(!laptopMusic.tick)laptopMusic.tick=setInterval(()=>{if(VIEW!=='music'||!laptopMode()){clearInterval(laptopMusic.tick);laptopMusic.tick=null;return}updateMusicTime()},1000);
+    if(!laptopMusic.tick)laptopMusic.tick=setInterval(()=>{if(!MUSICOPEN||!laptopMode()){clearInterval(laptopMusic.tick);laptopMusic.tick=null;return}updateMusicTime()},1000);
     return;
   }
   now.textContent=current?current.name:'No track selected';
@@ -3959,6 +4019,17 @@ function playMusic(){
   });
 }
 
+function musicButton(b){
+  const action=b.dataset.music,id=b.dataset.track;
+  if(action==='import')document.getElementById('music-files')?.click();
+  else if(action==='helper-connect')helperConnect(true);
+  else if(action==='helper-off')helperConnect(false);
+  else if(action==='spotify-connect')spotLogin();
+  else if(action==='spotify-disconnect')spotDisconnect();
+  else if(action==='spotify-client')spotSaveClient();
+  else if(['up','down','remove'].includes(action))editMusic(action,id);
+  else musicAction(action,id);
+}
 function musicAction(action,id){
   if(['toggle','next','previous'].includes(action)&&laptopMode()){if(extTrack().source==='spotify')spotControl(action);else laptopControl(action);return}
   if(action==='toggle'){
@@ -3971,7 +4042,7 @@ function musicAction(action,id){
 
 for(const event of ['play','pause','loadedmetadata','emptied'])musicAudio.addEventListener(event,updateMusicControls);
 musicAudio.addEventListener('timeupdate',updateMusicTime);
-musicAudio.addEventListener('ended',()=>{const next=nextMusicTrack();if(next)setMusicTrack(next,!next.videoId||VIEW==='music');else updateMusicControls()});
+musicAudio.addEventListener('ended',()=>{const next=nextMusicTrack();if(next)setMusicTrack(next,!next.videoId||MUSICOPEN);else updateMusicControls()});
 musicAudio.addEventListener('error',()=>{
   if(!music.id||musicTrack()?.videoId)return;
   music.message='Could not play that file. Try another track.';updateMusicControls();
@@ -3981,8 +4052,85 @@ if('mediaSession' in navigator){
   Object.entries(actions).forEach(([action,handler])=>{try{navigator.mediaSession.setActionHandler(action,handler)}catch{}});
 }
 
+/* one menu bubble (SAO-style): tap it and AI, Calc and Music pop out to pick from */
+function menuFab(){
+  let fab=document.getElementById('menufab');
+  if(!fab){
+    fab=document.createElement('button');fab.id='menufab';fab.type='button';fab.className='btn chatfab';
+    fab.innerHTML='<span aria-hidden="true">✦</span>';fab.setAttribute('aria-label','Menu: AI, Calc, Music');fab.setAttribute('aria-expanded','false');fab.setAttribute('aria-controls','fabmenu');
+    fab.title='Tap for AI, Calc and Music. Drag to move.';
+    fab.addEventListener('click',()=>toggleFabMenu());
+    document.body.appendChild(fab);dragMove(fab,'amlq-pos-menufab');
+    const menu=document.createElement('div');menu.id='fabmenu';menu.className='fabmenu';menu.hidden=true;menu.setAttribute('role','menu');
+    menu.addEventListener('click',e=>{const b=e.target.closest('[data-fm]');if(!b||b.disabled)return;toggleFabMenu(false);fabPick(b.dataset.fm)});
+    document.body.appendChild(menu);
+    document.addEventListener('pointerdown',e=>{if(!menu.hidden&&!e.target.closest('#fabmenu,#menufab'))toggleFabMenu(false)});
+    document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!menu.hidden){toggleFabMenu(false);fab.focus()}});
+  }
+  fab.hidden=VIEW==='gate';
+  if(fab.hidden)toggleFabMenu(false);
+}
+function fabItems(){
+  const chat=document.getElementById('chatfab'),calc=document.getElementById('calc-panel');
+  const aiOK=!!(chat&&ASKQ&&VIEW!=='gate'&&app.firstElementChild);
+  return [
+    ['ai','AI','Ask AI',aiOK,CHATOPEN,aiOK?'':'Open a question or Study to ask'],
+    ['calc','＋−','Calculator',true,!!(calc&&!calc.hidden),''],
+    ['music','♪','Music',true,MUSICOPEN,musicTrack()&&musicPlaying()?'Playing: '+musicTrack().name:laptopMusic.track?.title?(laptopMusic.track.playing?'Playing: ':'Paused: ')+laptopMusic.track.title:'']
+  ];
+}
+function toggleFabMenu(open){
+  const fab=document.getElementById('menufab'),menu=document.getElementById('fabmenu');if(!fab||!menu)return;
+  open=open===undefined?menu.hidden:open;
+  if(!open){menu.hidden=true;fab.classList.remove('open');fab.setAttribute('aria-expanded','false');return}
+  menu.innerHTML=fabItems().map(([id,icon,label,ok,on,sub],i)=>`<button type="button" role="menuitem" class="fm-item${on?' on':''}" data-fm="${id}" style="--i:${i}" ${ok?'':'disabled'}><span class="fm-ico">${icon}</span><span class="fm-lbl">${esc(label)}${on?' <b>· open</b>':''}${sub?`<small>${esc(sub)}</small>`:''}</span></button>`).join('');
+  menu.hidden=false;fab.classList.add('open');fab.setAttribute('aria-expanded','true');
+  const r=fab.getBoundingClientRect(),up=r.top>innerHeight/2,right=r.left+r.width/2>innerWidth/2;
+  menu.classList.toggle('down',!up);menu.classList.toggle('left',!right);
+  Object.assign(menu.style,{top:up?'auto':(r.bottom+10)+'px',bottom:up?(innerHeight-r.top+10)+'px':'auto',right:right?(innerWidth-r.right)+'px':'auto',left:right?'auto':r.left+'px'});
+  menu.querySelector('[data-fm]:not([disabled])')?.focus({preventScroll:true});
+}
+function fabPick(id){
+  if(id==='ai'){if(CHATOPEN){chatClose();return}document.getElementById('chatfab')?.click();return}
+  if(id==='calc'){const panel=document.getElementById('calc-panel');if(panel&&!panel.hidden){closeCalculator();return}if(PHONE()){if(CHATOPEN)chatClose();closeMusic()}calculator();document.getElementById(PHONE()?'calc-close':'calc-input')?.focus({preventScroll:true});return}
+  if(id==='music'){if(MUSICOPEN){closeMusic();return}if(PHONE()){closeCalculator();if(CHATOPEN)chatClose()}openMusic()}
+}
+function musicPanel(){
+  let panel=document.getElementById('music-panel');
+  if(!panel){
+    panel=document.createElement('aside');panel.id='music-panel';panel.className='calculator musicpanel';panel.hidden=true;
+    panel.setAttribute('role','dialog');panel.setAttribute('aria-labelledby','music-title');
+    panel.innerHTML='<header class="calculator-head" title="Drag to move. Double-click to put it back."><h2 id="music-title">Music</h2><button class="chip" id="music-close" type="button" aria-label="Close music">✕</button></header><div id="music-body"></div>';
+    panel.addEventListener('click',e=>{
+      const b=e.target.closest('button');if(!b)return;
+      if(b.id==='music-close'){closeMusic(true);return}
+      if(b.dataset.music)musicButton(b);
+    });
+    document.body.append(panel);dragMove(panel,'amlq-pos-music','.calculator-head');
+    panel.addEventListener('dblclick',e=>{if(e.target.closest('.calculator-head')&&!e.target.closest('button'))panel._reset()});
+  }
+  return panel;
+}
+function closeMusic(restoreFocus=false){
+  const panel=document.getElementById('music-panel');if(!panel||panel.hidden)return;
+  panel.hidden=true;MUSICOPEN=false;stopLaptopMusicCheck();updateMusicControls();
+  const fab=document.getElementById('musicfab');fab?.setAttribute('aria-expanded','false');if(restoreFocus)fab?.focus({preventScroll:true});
+}
+function musicFab(){
+  let fab=document.getElementById('musicfab');
+  if(!fab){
+    fab=document.createElement('button');fab.id='musicfab';fab.type='button';fab.className='btn alt chatfab';
+    fab.textContent='♪';fab.setAttribute('aria-label','Music');fab.setAttribute('aria-expanded','false');fab.setAttribute('aria-controls','music-panel');
+    fab.addEventListener('click',()=>{if(MUSICOPEN)closeMusic();else{if(PHONE()){closeCalculator();if(CHATOPEN)chatClose()}openMusic()}});
+    document.body.appendChild(fab);dragMove(fab,'amlq-pos-musicfab');fab.title='Music. Tap to open. Drag to move.';
+  }
+  fab.hidden=VIEW==='gate';
+  if(fab.hidden)closeMusic();
+}
 async function openMusic(){
-  VIEW='music';window.scrollTo(0,0);
+  const panel=musicPanel();MUSICOPEN=true;panel.hidden=false;requestAnimationFrame(()=>panel._place());
+  document.getElementById('musicfab')?.setAttribute('aria-expanded','true');
+  setTimeout(()=>{watchLaptopMusic();watchSpotify()});
   if(music.loaded||music.busy){drawMusic();return}
   music.busy=true;drawMusic();
   try{
@@ -3993,9 +4141,10 @@ async function openMusic(){
 }
 
 function drawMusic(){
-  if(VIEW!=='music')return;
-  app.innerHTML=`<div class="dashboard-head"><h2>Study music</h2></div>${spotifyCard()}${laptopMusicCard()}
-    <section class="zone music-player"><div class="row" style="justify-content:space-between"><h3>Player</h3><button class="chip" data-a="music-back">Back to study</button></div>
+  const box=document.getElementById('music-body');
+  if(!MUSICOPEN||!box)return;
+  box.innerHTML=`${laptopMusicCard()}${spotifyCard()}
+    <section class="zone music-player"><h3>Player</h3>
       <div class="music-info"><div><span class="mut">Current track</span><div id="music-current"></div></div><div><span class="mut">Up next</span><div id="music-next-title"></div></div></div>
       <div class="row" style="margin-top:12px"><button class="chip" data-music="previous" id="music-prev">Previous</button><button class="btn" data-music="toggle" id="music-play">Play</button><button class="chip" data-music="next" id="music-next">Next</button></div>
       <div class="row" style="margin-top:8px"><input id="music-seek" style="flex:1;accent-color:var(--co)" type="range" min="0" max="0" step="0.1" value="0" aria-label="Track position"><span class="mut" id="music-time">0:00 / 0:00</span></div>
@@ -4010,9 +4159,9 @@ function drawMusic(){
 
 function finishMusicEdit(){
   music.busy=false;
-  if(VIEW!=='music')return;
-  app.querySelectorAll('.music-queue [data-music="remove"], [data-music="import"], [data-music="youtube"]').forEach(button=>{button.disabled=false});
-  app.querySelectorAll('.music-queue li').forEach((item,i)=>{
+  if(!MUSICOPEN)return;
+  document.querySelectorAll('#music-panel .music-queue [data-music="remove"], #music-panel [data-music="import"]').forEach(button=>{button.disabled=false});
+  document.querySelectorAll('#music-panel .music-queue li').forEach((item,i)=>{
     item.querySelector('[data-music="up"]').disabled=i===0;
     item.querySelector('[data-music="down"]').disabled=i===music.tracks.length-1;
   });
@@ -4447,9 +4596,8 @@ function toWhere(){if(typeof GATE!=='undefined'&&GATE&&!SY.user)return;closeModa
   if(inQuiz()){if(S.i<0||S.i>=S.ids.length)S.i=0;quiz()}else home();window.scrollTo(0,0)}
 function updateAppView(){
   updateNavigation();
-  watchLaptopMusic();watchSpotify();
+  musicFab();menuFab();watchLaptopMusic();watchSpotify();
   updateQuizClock();
-  if(!document.getElementById('askslot'))closeCalculator();
   if(VIEW!=='live'&&liveGame)closeLiveGame();
   if(VIEW==='gate'){
     for(const id of ['chatfab','calcfab','chatpanel']){const element=document.getElementById(id);if(element)element.hidden=true}
@@ -4492,10 +4640,13 @@ app.addEventListener('click',e=>{
     app.querySelectorAll('[data-theme-mode]').forEach(button=>{button.setAttribute('aria-pressed',button===b);button.classList.toggle('on',button===b)});
     return;
   }
-  if(b.dataset.music){
+  if(b.dataset.music){musicButton(b);return}
+  if(false){
     const action=b.dataset.music,id=b.dataset.track;
     if(action==='import')document.getElementById('music-files')?.click();
     else if(action==='youtube')addYouTube();
+    else if(action==='helper-connect')helperConnect(true);
+    else if(action==='helper-off')helperConnect(false);
     else if(action==='spotify-connect')spotLogin();
     else if(action==='spotify-disconnect')spotDisconnect();
     else if(action==='spotify-client')spotSaveClient();
@@ -4543,7 +4694,7 @@ app.addEventListener('click',e=>{
   else if(a==='live-copy'&&liveGame?.room){
     navigator.clipboard?.writeText(liveGame.code).then(()=>{if(liveGame?.room){liveGame.status='Join code copied.';drawLiveGame()}}).catch(()=>{});
   }
-  else if(a==='music-back')toWhere();
+  
 
   else if(a==='projects'){EDP=null;EDDEL=null;NPT=null;NPFORM=false;MAN=null;NPMSG='';DELP=null;projects();window.scrollTo(0,0)}
   else if(a==='ollama-find')findOllamaModels();
@@ -4624,8 +4775,9 @@ app.addEventListener('input',e=>{
   if(e.target.dataset.mix&&mixes[e.target.dataset.mix]){mixes[e.target.dataset.mix][e.target.dataset.mixType]=e.target.value===''?null:Number(e.target.value);return}
   if(e.target.id==='web-topic'){webQuiz.topic=e.target.value;return}
   if(e.target.id==='web-images'){webQuiz.images=e.target.checked;return}
-  if(e.target.id==='music-seek'){
+  if(false){
     const value=Number(e.target.value);
+    if(laptopMode()){laptopMusic.dragging=true;const d=Number(e.target.max)||0;document.getElementById('music-time').textContent=`${musicTime(value)} / ${musicTime(d)}`;return}
     if(musicTrack()?.videoId){if(youtube.session?.ready)youtube.session.player.seekTo(value,true)}
     else if(Number.isFinite(musicAudio.duration))musicAudio.currentTime=value;
     updateMusicTime();return;
@@ -4640,7 +4792,6 @@ app.addEventListener('input',e=>{
 app.addEventListener('change',e=>{
   if(e.target.id==='chat-retention'){ls.set(CHAT_RETENTION,Number(e.target.value));expireChatHistory()}
   if(e.target.id==='profile-photo')chooseProfilePhoto(e.target.files[0]);
-  if(e.target.id==='music-files')addMusic([...e.target.files]);
 });
 document.addEventListener('keydown',e=>{
   if(['music-youtube','music-youtube-name'].includes(e.target.id)&&e.key==='Enter'&&!e.isComposing){e.preventDefault();addYouTube();return}
