@@ -33,7 +33,24 @@
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;margin:0;line-height:1.1}
 button{font:inherit;color:inherit;cursor:pointer}
-button:focus-visible,textarea:focus-visible,input:focus-visible{outline:3px solid var(--co);outline-offset:2px}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--co);outline-offset:2px}
+input:where(:not([type]),[type=text],[type=password],[type=number],[type=url],[type=email],[type=search],[type=file]):not([hidden]),textarea,select{
+  max-width:100%;min-height:46px;padding:10px 12px;border:1px solid color-mix(in srgb,var(--line),var(--mut) 30%);
+  border-radius:12px;background:var(--bg);color:var(--ink);font:400 1rem/1.4 Inter,system-ui,sans-serif
+}
+input:where(:not([type]),[type=text],[type=password],[type=url],[type=email],[type=search]):not([hidden]),textarea{width:100%}
+input::placeholder,textarea::placeholder{color:var(--mut);opacity:1}
+input[type=number]{width:min(100%,8rem);font-variant-numeric:tabular-nums}
+select{padding-inline-end:24px}
+textarea{min-height:120px;resize:vertical}
+input:is([type=checkbox],[type=range]){accent-color:var(--co)}
+input[type=file]:not([hidden]){padding:5px}
+input[type=file]::file-selector-button{border:1px solid var(--line);border-radius:8px;padding:7px 10px;margin-inline-end:8px;background:var(--zone);color:var(--ink);font:inherit;cursor:pointer}
+.field{display:grid;gap:6px;font-size:14px;font-weight:600}
+.row.field-row{align-items:end}
+.field-row .field{flex:1 1 145px}
+.count-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,8rem),1fr));align-items:end;gap:10px;max-width:520px}
+.count-fields input{width:100%}
 .wrap{max-width:1040px;margin:0 auto;padding:24px max(4vw,16px) 48px}
 .study-layout.split{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(320px,0.8fr);gap:18px;max-width:1480px;margin:auto;padding:0 clamp(14px,3vw,36px)}
 .study-layout.split .wrap{width:100%;max-width:none;padding-inline:0}
@@ -57,8 +74,10 @@ button:focus-visible,textarea:focus-visible,input:focus-visible{outline:3px soli
 .quiz-image img{display:block;max-width:100%;max-height:320px;object-fit:contain;border-radius:12px;background:var(--zone)}
 .quiz-image figcaption{margin-top:4px;font-size:13px;color:var(--mut)}
 .study-config .lbl:first-child{margin-top:0}
-.quiz-options{margin:10px 0 0}
-.quiz-options summary{min-height:44px;padding:10px 0;font-weight:650;cursor:pointer}
+.start-dialog{width:min(500px,calc(100% - 24px));max-height:calc(100dvh - 24px);background:var(--zone);color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:clamp(14px,4vw,22px);overscroll-behavior:contain}
+.start-dialog::backdrop{background:rgba(5,8,20,.65)}
+.start-dialog .start-actions{margin-top:14px}
+.start-dialog [role=status]:empty{display:none}
 .question-tracker{margin-top:16px}
 .question-tracker summary{font-weight:650;cursor:pointer}
 .now-strip{margin-top:8px;padding:6px 8px 6px 12px;background:var(--zone);border-radius:12px;display:flex;align-items:center;justify-content:space-between;gap:6px}
@@ -78,10 +97,15 @@ button:focus-visible,textarea:focus-visible,input:focus-visible{outline:3px soli
 .music-queue li{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;padding:8px 0;border-bottom:1px solid var(--line)}
 .music-track{flex:1 1 150px;text-align:left;background:transparent;border:0;overflow-wrap:anywhere;padding:8px;color:var(--ink)}
 .music-track[aria-current=true]{font-weight:700;color:var(--co)}
-.calculator{max-width:480px;margin:0 auto}
+.calculator{position:fixed;z-index:42;left:18px;bottom:max(18px,env(safe-area-inset-bottom));width:min(335px,calc(100vw - 36px));max-height:calc(100dvh - 36px);overflow:auto;overscroll-behavior:contain;background:var(--zone);border:1px solid var(--line);border-radius:16px;box-shadow:0 12px 40px rgba(0,0,0,.4)}
+.calculator[hidden]{display:none}
+.calculator-head{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 12px;background:var(--bg);border-bottom:1px solid var(--line)}
+.calculator-head h2{font-size:18px}
+.calculator-head .chip{min-height:36px;padding:4px 10px}
+.calculator section{padding:12px}
 .calculator input{font-family:"JetBrains Mono",monospace;font-size:20px;text-align:right}
-.calc-pad{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:12px}
-.calc-pad button{min-width:0;padding:8px}
+.calc-pad{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:10px}
+.calc-pad button{min-width:0;min-height:42px;padding:6px}
 .calc-history{margin:0;padding-left:22px;overflow-wrap:anywhere}
 .wait{margin:8px 0 2px}.wait .wt{display:flex;justify-content:space-between;gap:10px;font-size:13px;opacity:.85;margin-bottom:5px}
 .wait .wtr{height:8px;border-radius:6px;background:var(--un);overflow:hidden}.wait .wf{height:100%;background:var(--co);border-radius:6px;transition:width .25s linear}
@@ -105,6 +129,7 @@ button:focus-visible,textarea:focus-visible,input:focus-visible{outline:3px soli
 .chatfab{position:fixed;right:18px;bottom:18px;z-index:40;display:grid;place-items:center;min-width:48px;border-radius:999px;padding:12px 18px;box-shadow:0 6px 20px rgba(0,0,0,.35);animation:fade .2s}
 #chatfab,#calcfab{height:52px;padding-block:0}
 #calcfab{right:84px}
+#calcfab.with-chat{left:18px;right:auto}
 /* chat: small floating window you can drag anywhere, WhatsApp-style bubbles, so the quiz stays visible */
 .chatpanel{position:fixed;right:18px;bottom:18px;z-index:41;width:min(380px,calc(100vw - 16px));height:min(480px,calc(100dvh - 24px));display:flex;flex-direction:column;background:var(--bg);border:1px solid var(--line);border-radius:16px;box-shadow:0 12px 40px rgba(0,0,0,.45);overflow:hidden;animation:chin .2s cubic-bezier(.2,.8,.2,1)}
 .chatpanel.big{width:min(560px,calc(100vw - 16px));height:min(760px,calc(100dvh - 24px))}
@@ -115,7 +140,19 @@ button:focus-visible,textarea:focus-visible,input:focus-visible{outline:3px soli
 .backbtn{flex:none;display:inline-flex;align-items:center;justify-content:center;width:42px;height:42px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--co);cursor:pointer;transition:background .15s,color .15s,border-color .15s,transform .1s}
 .backbtn:disabled{opacity:.35;cursor:default;pointer-events:none}
 .backbtn:hover{background:var(--co);border-color:var(--co);color:var(--coi)}.backbtn:active{transform:scale(.94)}.backbtn:focus-visible{outline:2px solid var(--co);outline-offset:2px}
-.chgrip{position:absolute;right:0;bottom:0;width:26px;height:26px;cursor:nwse-resize;touch-action:none;z-index:2;background:transparent;border-bottom-right-radius:16px}
+.chgrip{position:absolute;touch-action:none;z-index:2}
+.chgrip[data-resize=n],.chgrip[data-resize=s]{left:16px;right:16px;height:7px;cursor:ns-resize}
+.chgrip[data-resize=w],.chgrip[data-resize=e]{top:16px;bottom:16px;width:7px;cursor:ew-resize}
+.chgrip[data-resize=nw],.chgrip[data-resize=ne],.chgrip[data-resize=sw],.chgrip[data-resize=se]{width:16px;height:16px;z-index:3}
+.chgrip[data-resize^=n]{top:0}.chgrip[data-resize^=s]{bottom:0}
+.chgrip[data-resize$=w]{left:0}.chgrip[data-resize$=e]{right:0}
+.chgrip[data-resize=nw],.chgrip[data-resize=se]{cursor:nwse-resize}
+.chgrip[data-resize=ne],.chgrip[data-resize=sw]{cursor:nesw-resize}
+.chgrip::after{content:"";position:absolute;inset:0;margin:auto;background:var(--mut);border-radius:4px;opacity:.55;pointer-events:none}
+.chgrip[data-resize=n]::after,.chgrip[data-resize=s]::after{width:24px;height:2px}
+.chgrip[data-resize=w]::after,.chgrip[data-resize=e]::after{width:2px;height:24px}
+.chgrip[data-resize]:not([data-resize=n],[data-resize=s],[data-resize=w],[data-resize=e])::after{width:4px;height:4px}
+.chgrip:hover::after{background:var(--co);opacity:1}
 
 .chatpanel .chd{display:flex;align-items:center;gap:2px;padding:6px 6px 6px 14px;background:var(--co);color:var(--coi);cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;flex:none}
 .chatpanel.drag .chd{cursor:grabbing}
@@ -123,10 +160,12 @@ button:focus-visible,textarea:focus-visible,input:focus-visible{outline:3px soli
 .chatpanel #chwhere{font-size:12px;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .chatpanel .chd button{flex:none;width:38px;height:38px;border:0;border-radius:50%;background:transparent;color:inherit;font-size:17px;display:grid;place-items:center}
 .chatpanel .chd button:hover{background:rgba(255,255,255,.16)}
-.chatpanel .chmod{flex:none;display:flex;align-items:center;gap:6px;padding:5px 12px;font-size:12px;color:var(--mut);border-bottom:1px solid var(--line)}
+.chatpanel .chmod,.chatpanel .chthreads{flex:none;display:flex;align-items:center;gap:6px;padding:5px 12px;font-size:12px;color:var(--mut);border-bottom:1px solid var(--line)}
+.chatpanel .chthreads select{flex:1;min-height:36px;padding-block:5px;font-size:14px}
+.chatpanel .chthreads button{flex:none;min-height:36px;padding:5px 10px;font-size:13px}
 .chatpanel .chsub{flex:none;display:flex;align-items:center;gap:6px;padding:4px 12px;font-size:12px;color:var(--mut);border-bottom:1px solid var(--line)}
 .chatpanel .chsub button{font:inherit;font-weight:600;white-space:nowrap;flex:none;color:var(--co);background:transparent;border:1px solid var(--line);border-radius:999px;padding:3px 10px;min-height:28px}
-.chatpanel .chmod select{font:inherit;padding:2px 4px;border-radius:6px;background:var(--bg);color:var(--ink);border:1px solid var(--line);max-width:100%;min-width:0}
+.chatpanel .chmod select{min-height:36px;flex:1;padding-block:5px;font-size:14px}
 .chatpanel .chb{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;touch-action:pan-y;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:10px;display:flex;flex-direction:column;gap:8px;background:var(--zone)}
 .chatpanel .chb .msg{margin:0;max-width:88%;padding:8px 12px;border-radius:14px;font-size:14px;line-height:1.45;box-shadow:0 1px 1px rgba(0,0,0,.12)}
 .chatpanel .chb .msg.user{align-self:flex-end;background:var(--co);color:var(--coi);border-bottom-right-radius:4px}
@@ -141,27 +180,28 @@ button:focus-visible,textarea:focus-visible,input:focus-visible{outline:3px soli
 .chatpanel .chempty button{margin:4px 3px 0;font-size:13px;min-height:34px;padding:4px 12px}
 .chatpanel .chmore{align-self:center;font-size:12px;min-height:30px;padding:3px 12px}
 .chatpanel .chf{flex:none;display:flex;gap:8px;align-items:flex-end;padding:8px 22px 8px 8px;border-top:1px solid var(--line);background:var(--bg)}
-.chatpanel .chf #askin{flex:1;min-height:42px;max-height:120px;border-radius:21px;padding:10px 14px;font:15px/1.35 Inter,system-ui,sans-serif;resize:none;overflow-y:auto}
+.chatpanel .chf #askin{flex:1;min-height:42px;max-height:120px;border-radius:21px;padding:10px 14px;line-height:1.35;resize:none;overflow-y:auto}
 .chatpanel .chsend{flex:none;width:42px;height:42px;border:0;border-radius:50%;background:var(--co);color:var(--coi);font-size:18px;display:grid;place-items:center}
 .chatpanel .chsend:disabled{opacity:.45}
 .chatpanel .chb{overflow-anchor:none}
-.chatpanel .chlatest{align-self:flex-end;margin:4px 8px;min-height:28px;font-size:12px}
+.chatpanel .chlatest{position:absolute;right:14px;bottom:calc(var(--chat-footer,59px) + 8px);z-index:1;min-height:28px;font-size:12px;box-shadow:0 2px 8px rgba(0,0,0,.18)}
+.chatpanel .chlatest[hidden]{display:none}
 .chatpanel .ch-prompts{display:flex;gap:6px;overflow-x:auto;flex:none;padding:4px 8px}
 .chatpanel .ch-prompts[hidden]{display:none}
 .chatpanel [data-chat-prompt]{white-space:nowrap;font-size:12px;min-height:30px;flex:none}
 .chatpanel .msg time{display:block;margin-top:5px;color:var(--mut);font-size:11px}
 .chatpanel .chsty{flex:none;padding:8px 12px;border-bottom:1px solid var(--line);background:var(--bg);max-height:45%;overflow:auto}
 .chatpanel .chsl{font-size:12px;color:var(--mut);margin-bottom:6px}
-.chatpanel #ansown{width:100%;box-sizing:border-box;font:inherit;font-size:13px;color:var(--ink);background:var(--zone);border:1px solid var(--line);border-radius:10px;padding:6px 8px;resize:vertical}
+.chatpanel #ansown{min-height:72px;margin-top:4px}
 .chatpanel .chd #chstyb{font-size:14px;font-weight:700}
 .chatpanel .chd #chstyb.on{background:rgba(255,255,255,.24)}
 .chatpanel[hidden],.chatpanel .chsty[hidden],.chatfab[hidden],.chatpanel .chsub[hidden]{display:none!important}
 @keyframes chin{from{transform:translateY(12px) scale(.98);opacity:0}}@keyframes fade{from{opacity:0}}
-@media (max-width:600px){.chatpanel{width:min(360px,calc(100vw - 16px));height:min(46dvh,440px);right:8px;bottom:calc(8px + env(safe-area-inset-bottom))}
+@media (max-width:600px){.chatpanel{width:min(360px,calc(100vw - 16px));height:min(56dvh,520px);right:8px;bottom:calc(8px + env(safe-area-inset-bottom))}
 .chatpanel.big{width:calc(100vw - 16px);height:calc(100dvh - 90px)}
 .chatfab{right:14px;bottom:calc(14px + env(safe-area-inset-bottom));padding:14px 20px}.wrap{padding-bottom:100px}
 #calcfab{right:82px}
-textarea,input[type=text],input[type=password],.chatpanel .chf #askin{font-size:16px}
+.chatpanel .chmod select,.chatpanel .chthreads select{font-size:16px}
 .btn{padding:12px 14px}}
 @media (prefers-reduced-motion:reduce){.chatpanel,.chatfab{animation:none}}
 details.old{margin:8px 0;border:1px solid var(--line);border-radius:10px}details.old>summary{cursor:pointer;padding:10px 14px;color:var(--mut);list-style:none}details.old>summary::before{content:'▸ ';}details.old[open]>summary::before{content:'▾ '}details.old[open]>summary{border-bottom:1px solid var(--line)}details.old .msg{margin:8px 10px}
@@ -199,8 +239,7 @@ pre{background:var(--code);color:var(--codei);border-radius:10px;padding:14px 16
 .exp{border-radius:10px;padding:12px 14px;margin-top:10px;white-space:pre-line}
 .exp.c{background:var(--okz);color:var(--ink)}.exp.w{background:var(--noz);color:var(--ink)}
 .hint{background:var(--zone);border-left:4px solid var(--co);border-radius:8px;padding:10px 12px;margin:8px 0}
-textarea,input[type=text],input[type=password]{width:100%;border:1.5px solid var(--line);border-radius:10px;padding:12px;font:15px/1.5 Inter,system-ui,sans-serif;background:var(--bg);color:var(--ink)}
-textarea{min-height:120px;font-family:"JetBrains Mono",monospace}
+#ta[spellcheck=false],#manprompt,#manreply{font-family:"JetBrains Mono",monospace}
 .ans{background:var(--zone);border-radius:10px;padding:12px 14px;margin-top:12px;white-space:pre-line}
 .ans ul{margin:6px 0 0;padding-left:20px;white-space:normal}
 .miss{border-left:4px solid var(--no);padding:8px 12px;margin:8px 0;background:var(--noz);border-radius:0 8px 8px 0}
@@ -1941,7 +1980,7 @@ B.push(...ls.get(KEY+':gen',[]).filter(usableGenerated));
 const BY=Object.fromEntries(B.map(q=>[q.id,q]));
 if(S&&!S.ids.every(id=>BY[id]))S=null;
 const app=document.getElementById('app');
-let SAMPLE=null,ASKQ=null,CHAT={id:null,m:[]},ASKING=false,GENNING=false,GENMSG='',GENDEL=false;
+let SAMPLE=null,ASKQ=null,CHAT_SCREEN={},CHAT_VIEW='',CHAT={id:null,m:[]},ASKING=false,GENNING=false,GENMSG='',GENDEL=false;
 let SETP='',EDP=null,EDDEL=null,EDMSG='',GMSG='',SETMSG='',MAN=null,NPFORM=false,VIEW='home',NPT=null,NPBUSY=false,NPMSG='',DELP=null;
 /* Google Gemini (your own free API key, saved only in this browser) */
 const GKEY='amlq-gemini-key',GMODELS=['gemini-3.5-flash','gemini-3.5-flash-lite','gemini-flash-lite-latest','gemini-3.1-flash-lite'];
@@ -2131,7 +2170,7 @@ function drawWait(){if(!WAIT)return;const w=WAIT,sec=Math.floor((Date.now()-w.t0
     el.innerHTML='<div class="wt"><span>'+esc(left)+'</span><span>'+esc(who)+'</span></div><div class="wtr"><div class="wf" style="width:'+pct+'%"></div></div>'})}
 setInterval(()=>{if(WAIT)drawWait()},250);
 const curModel=()=>SAMPLE&&SAMPLE.prov&&GTRY?(MNAME[GTRY]||mName(GTRY)):'';
-const refreshAI=()=>{if(ASKQ)fillAsk(ASKQ.q,ASKQ.reveal);if(VIEW==='home')home();if(VIEW==='proj')projects();if(VIEW==='settings')settings()};
+const refreshAI=()=>{if(ASKQ)fillAsk(CHAT_SCREEN.q,CHAT_SCREEN.reveal);if(VIEW==='home')home();if(VIEW==='proj')projects();if(VIEW==='settings')settings()};
 const initAsk=()=>{
   if(window.claude&&claude.use){claude.use('sample').then(s=>{if(!s){SAMPLE=null;return}
     /* claude.ai: same model picker as the website (Auto lets claude.ai choose) */
@@ -2148,7 +2187,7 @@ const MDESC={'':'Tries the first model and switches to the next one by itself if
  'gemini-3.5-flash-lite':'Quick, short answers. Uses less of your free limit, so you can ask many more times. Good for: lots of quick "why is this the answer?" questions while revising.',
  'gemini-flash-lite-latest':'Always Google\'s newest Lite model. Similar to 3.5 Flash-Lite. Good for: a backup when the others say busy or limit reached.',
  'gemini-3.1-flash-lite':'Older and lightest. Simplest answers, may get details wrong more often. Good for: last backup when every other model is busy.'};
-const modelSel=(pv='gemini')=>{const P_=PROVS[pv],cur=ls.get(P_.mkey,'');return `<div style="display:flex;flex-direction:column;gap:4px;max-width:420px"><label class="mut" style="font-size:13px">Model <select data-gm="${pv}" style="font:inherit;padding:4px 6px;border-radius:8px;background:var(--bg);color:var(--ink);border:1px solid var(--line)">${mOpts(P_,cur)}</select></label><span class="mut" data-gmd style="font-size:12px;line-height:1.4">${esc(MDESC[cur]||'')}</span></div>`};
+const modelSel=(pv='gemini')=>{const P_=PROVS[pv],cur=ls.get(P_.mkey,'');return `<div style="display:flex;flex-direction:column;gap:4px;max-width:420px"><label class="field">Model<select data-gm="${pv}">${mOpts(P_,cur)}</select></label><span class="mut" data-gmd style="font-size:12px;line-height:1.4">${esc(MDESC[cur]||'')}</span></div>`};
 /* floating chat bubble: same chat, follows the question you are on */
 let CHATOPEN=false;
 const CHAT_LAYOUT='amlq-chat-layout';
@@ -2173,23 +2212,42 @@ function chatUI(){
   const show=!!(ASKQ&&VIEW!=='gate'&&app.firstElementChild),question=!!document.getElementById('askslot');
   if(!fab){
     fab=document.createElement('button');fab.id='chatfab';fab.type='button';fab.className='btn chatfab';
-    fab.innerHTML='<span aria-hidden="true">💬</span>';
-    fab.addEventListener('click',()=>{CHATOPEN=true;try{history.pushState({rqchat:1},'')}catch(e){}fillAsk(ASKQ.q,ASKQ.reveal);const t=document.getElementById('askin');if(t&&!PHONE())t.focus()});
+    fab.textContent='AI';
+    fab.addEventListener('click',()=>{if(PHONE())closeCalculator();CHATOPEN=true;try{history.pushState({rqchat:1},'')}catch(e){}fillAsk(CHAT_SCREEN.q,CHAT_SCREEN.reveal);const t=document.getElementById('askin');if(t&&!PHONE())t.focus()});
     document.body.appendChild(fab);
   }
   if(!calc){
     calc=document.createElement('button');calc.id='calcfab';calc.type='button';calc.className='btn alt chatfab';
-    calc.textContent='Calc';calc.setAttribute('aria-label','Calculator');
-    calc.addEventListener('click',()=>{calcState.review=VIEW==='review'?RV:null;calculator();window.scrollTo(0,0)});
+    calc.textContent='Calc';calc.setAttribute('aria-label','Calculator');calc.setAttribute('aria-expanded','false');calc.setAttribute('aria-controls','calc-panel');
+    calc.addEventListener('click',()=>{
+      if(PHONE()&&CHATOPEN)chatClose();
+      calculator();
+      document.getElementById(PHONE()?'calc-close':'calc-input').focus({preventScroll:true});
+    });
     document.body.appendChild(calc);
   }
   if(!pan){pan=document.createElement('div');pan.id='chatpanel';pan.className='chatpanel'+(ls.get(CPOS,{}).big?' big':'');pan.setAttribute('role','dialog');pan.setAttribute('aria-label','Study chat');
     pan.innerHTML='<div class="chd" title="Drag to move"><div class="cht"><b>Ask '+esc(AINAME)+'</b><div id="chwhere"></div></div><button id="chsplit" aria-label="Split screen" title="Split screen" aria-pressed="false">◫</button><button id="chsize" aria-label="Bigger or smaller" title="Bigger / smaller (or pinch with two fingers)">⤢</button><button id="chstyb" aria-label="How the AI answers" title="How the AI answers">Aa</button><button id="chclr" aria-label="Clear chat" title="Clear chat for this question">🗑</button><button id="chclose" aria-label="Close chat" title="Close">✕</button></div>'
-      +'<div class="chsty" id="chsty" hidden></div><div class="chmod" id="chmod"></div><div class="chsub">Or ask in your own app: <button data-sub="claude" title="Opens claude.ai with this question (uses your Claude subscription)">Claude ↗</button><button data-sub="chatgpt" title="Opens chatgpt.com with this question (uses your ChatGPT subscription)">ChatGPT ↗</button></div><div class="chb" id="chatbody"></div>'
-      +'<div class="ch-prompts" id="ch-prompts" aria-label="Suggested questions" hidden></div><button class="chip chlatest" id="chlatest" type="button">Jump to latest ↓</button><div class="chgrip" title="Drag to resize" aria-label="Drag to resize"></div><div class="chf"><textarea id="askin" rows="1" placeholder="Ask about this question…" aria-label="Your question"></textarea><button class="chsend" id="chsend" aria-label="Send">➤</button></div>';
+      +'<div class="chthreads"><select id="chat-thread" aria-label="Conversation"></select><button class="chip" id="chat-new" type="button">+ New chat</button></div><div class="chsty" id="chsty" hidden></div><div class="chmod" id="chmod"></div><div class="chsub">Or ask in your own app: <button data-sub="claude" title="Opens claude.ai with this question (uses your Claude subscription)">Claude ↗</button><button data-sub="chatgpt" title="Opens chatgpt.com with this question (uses your ChatGPT subscription)">ChatGPT ↗</button></div><div class="chb" id="chatbody" tabindex="0" aria-label="Chat messages"></div>'
+      +'<div class="ch-prompts" id="ch-prompts" aria-label="Suggested questions" hidden></div><button class="chip chlatest" id="chlatest" type="button" hidden>Jump to latest ↓</button>'+['nw','n','ne','e','se','s','sw','w'].map(side=>`<div class="chgrip" data-resize="${side}" title="Drag to resize" aria-hidden="true"></div>`).join('')+'<div class="chf"><textarea id="askin" rows="1" placeholder="Ask about this question…" aria-label="Your question"></textarea><button class="chsend" id="chsend" aria-label="Send">➤</button></div>';
     document.body.appendChild(pan);
+    pan.querySelector('#chat-thread').addEventListener('change',e=>openChatThread(e.target.value));
+    pan.querySelector('#chat-new').addEventListener('click',()=>{
+      const threads=chatThreads(),id='thread@'+Array.from(crypto.getRandomValues(new Uint32Array(2)),n=>n.toString(36)).join('-');
+      ls.set(KEY+':chat-threads',[...threads,{id,name:'Chat '+(threads.length+1)}]);
+      openChatThread(id);
+    });
     pan.querySelector('#chclose').addEventListener('click',()=>chatClose());
-    pan.querySelector('#chlatest').addEventListener('click',()=>{const body=pan.querySelector('#chatbody');body.scrollTop=body.scrollHeight});
+    const transcript=pan.querySelector('#chatbody');
+    transcript.addEventListener('scroll',updateChatJump);
+    pan.querySelector('#chlatest').addEventListener('click',()=>{
+      transcript.scrollTop=transcript.scrollHeight;
+      transcript.focus({preventScroll:true});updateChatJump();
+    });
+    if(window.ResizeObserver){
+      const observer=new ResizeObserver(updateChatJump);
+      observer.observe(transcript);observer.observe(pan.querySelector('.chf'));observer.observe(pan.querySelector('#ch-prompts'));
+    }
     pan.addEventListener('click',e=>{const prompt=e.target.closest('[data-chat-prompt]');if(prompt&&!prompt.disabled&&ASKQ?.q){pan.querySelector('#askin').value=prompt.textContent;ask()}});
     pan.querySelector('#chsplit').addEventListener('click',e=>{
       ls.set(CHAT_LAYOUT,pan.classList.contains('docked')?'float':'split');
@@ -2208,33 +2266,62 @@ function chatUI(){
     hd.addEventListener('pointerup',up);hd.addEventListener('pointercancel',up);
     hd.addEventListener('dblclick',e=>{if(e.target.closest('button'))return;const p=ls.get(CPOS,{});delete p.x;delete p.y;ls.set(CPOS,p);chatPlace()});
     addEventListener('resize',()=>{if(!pan.hidden){syncChatLayout(pan,true);chatPlace()}});
-    {const g=pan.querySelector('.chgrip');let rz=null;
-     g.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();const r=pan.getBoundingClientRect();rz={x:e.clientX,y:e.clientY,w:r.width,h:r.height,l:r.left,t:r.top};pan.classList.add('drag');try{g.setPointerCapture(e.pointerId)}catch(x){}});
-     g.addEventListener('pointermove',e=>{if(!rz)return;const vv=window.visualViewport,top0=vv?vv.offsetTop:0,H=vv?vv.height:innerHeight;
-       const w=Math.round(Math.max(240,Math.min(innerWidth-8,rz.w+e.clientX-rz.x))),h=Math.round(Math.max(200,Math.min(H-8,rz.h+e.clientY-rz.y)));
-       /* no room on the right or below: grow towards the left / upwards instead */
-       const l=Math.max(4,Math.min(rz.l,innerWidth-4-w)),t=Math.max(top0+4,Math.min(rz.t,top0+H-4-h));
-       pan.style.width=w+'px';pan.style.height=h+'px';pan.style.left=l+'px';pan.style.top=t+'px';pan.style.right='auto';pan.style.bottom='auto'});
-     const gup=()=>{if(!rz)return;rz=null;pan.classList.remove('drag');const r=pan.getBoundingClientRect(),p=ls.get(CPOS,{});p.w=Math.round(r.width);p.h=Math.round(r.height);p.x=(r.left+r.width/2)/innerWidth;p.y=(r.top+r.height/2)/innerHeight;ls.set(CPOS,p)};
-     g.addEventListener('pointerup',gup);g.addEventListener('pointercancel',gup);}
+    let resize=null;
+    pan.addEventListener('pointerdown',e=>{
+      const grip=e.target.closest('.chgrip');
+      if(!grip||pan.classList.contains('docked')||!e.isPrimary||e.button!==0)return;
+      e.preventDefault();
+      resize={pointer:e.pointerId,side:grip.dataset.resize,x:e.clientX,y:e.clientY,rect:pan.getBoundingClientRect()};
+      pan.classList.add('drag');
+      grip.setPointerCapture(e.pointerId);
+    });
+    pan.addEventListener('pointermove',e=>{
+      if(resize?.pointer!==e.pointerId||pan.classList.contains('docked'))return;
+      const {side,rect,x,y}=resize,dx=e.clientX-x,dy=e.clientY-y;
+      const viewport=window.visualViewport;
+      const topEdge=(viewport?.offsetTop??0)+4,bottomEdge=topEdge+(viewport?.height??innerHeight)-8;
+      let {left,right,top,bottom}=rect;
+      if(side.includes('w'))left=Math.max(4,Math.min(right-Math.min(240,rect.width),left+dx));
+      if(side.includes('e'))right=Math.min(innerWidth-4,Math.max(left+Math.min(240,rect.width),right+dx));
+      if(side.includes('n'))top=Math.max(topEdge,Math.min(bottom-Math.min(200,rect.height),top+dy));
+      if(side.includes('s'))bottom=Math.min(bottomEdge,Math.max(top+Math.min(200,rect.height),bottom+dy));
+      pan.style.width=(right-left)+'px';pan.style.height=(bottom-top)+'px';
+      chatMove(left,top);
+    });
+    const endResize=e=>{
+      if(resize?.pointer!==e.pointerId)return;
+      resize=null;pan.classList.remove('drag');
+      if(!pan.classList.contains('docked'))saveChatSize(pan);
+    };
+    pan.addEventListener('lostpointercapture',endResize);
     /* two fingers: pinch out = bigger, pinch in = smaller (keeps its centre) */
     let pz=null;const dist=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
     pan.addEventListener('touchstart',e=>{if(pan.classList.contains('docked')||e.touches.length!==2)return;const r=pan.getBoundingClientRect();pz={d:dist(e.touches),w:r.width,h:r.height,cx:r.left+r.width/2,cy:r.top+r.height/2};pan.classList.add('drag')},{passive:true});
     pan.addEventListener('touchmove',e=>{if(!pz||e.touches.length!==2)return;e.preventDefault();const k=dist(e.touches)/pz.d,vv=window.visualViewport,H=vv?vv.height:innerHeight;
       const w=Math.round(Math.max(240,Math.min(innerWidth-8,pz.w*k))),h=Math.round(Math.max(200,Math.min(H-16,pz.h*k)));
       pan.style.width=w+'px';pan.style.height=h+'px';chatMove(pz.cx-w/2,pz.cy-h/2)},{passive:false});
-    const pend=e=>{if(!pz||e.touches.length>=2)return;pz=null;pan.classList.remove('drag');const r=pan.getBoundingClientRect(),p=ls.get(CPOS,{});p.w=Math.round(r.width);p.h=Math.round(r.height);p.x=(r.left+r.width/2)/innerWidth;p.y=(r.top+r.height/2)/innerHeight;ls.set(CPOS,p)};
+    const pend=e=>{if(!pz||e.touches.length>=2)return;pz=null;pan.classList.remove('drag');saveChatSize(pan)};
     pan.addEventListener('touchend',pend);pan.addEventListener('touchcancel',pend);
   }
   {const label='Ask '+(SAMPLE?AINAME:'AI');fab.setAttribute('aria-label',label);fab.title=label;pan.querySelector('.cht b').textContent='Study chat';
-   const ai=document.getElementById('askin'),sb=document.getElementById('chsend');if(ai)ai.placeholder=SAMPLE?(question?'Ask about this question…':'Ask a study question…'):'Set up an AI provider in Settings to ask here';if(sb)sb.disabled=!SAMPLE||ASKING;const cs=pan.querySelector('.chsub');if(cs)cs.hidden=!(ls.get(PROVS.claude.key,'')||ls.get(PROVS.openai.key,''));}
-  const was=pan.hidden;fab.hidden=!show||CHATOPEN;calc.hidden=fab.hidden||!question;pan.hidden=!show||!CHATOPEN;
+   const ai=document.getElementById('askin'),sb=document.getElementById('chsend');if(ai)ai.placeholder=SAMPLE?(ASKQ?.q?'Ask about this question…':'Ask a study question…'):'Set up an AI provider in Settings to ask here';if(sb)sb.disabled=!SAMPLE||ASKING;const cs=pan.querySelector('.chsub');if(cs)cs.hidden=!(ls.get(PROVS.claude.key,'')||ls.get(PROVS.openai.key,''));}
+  const was=pan.hidden;fab.hidden=!show||CHATOPEN;
+  calc.hidden=!show||!question;
+  calc.classList.toggle('with-chat',CHATOPEN);
+  pan.hidden=!show||!CHATOPEN;
   syncChatLayout(pan,!pan.hidden);
   if(pan.hidden)document.getElementById('chatbody').innerHTML='';else if(was!==false)chatPlace();
   if(show)document.getElementById('chwhere').textContent=ASKQ.where;
 }
 const PHONE=()=>matchMedia('(max-width:600px)').matches;
 const CPOS='amlq-chatpos';
+function saveChatSize(pan){
+  const r=pan.getBoundingClientRect(),p=ls.get(CPOS,{});
+  p.w=Math.round(r.width);p.h=Math.round(r.height);
+  p.x=(r.left+r.width/2)/innerWidth;p.y=(r.top+r.height/2)/innerHeight;
+  ls.set(CPOS,p);
+}
+
 /* put the window where the student left it (saved as the centre point, so it survives rotating the phone) */
 function chatMove(x,y){const pan=document.getElementById('chatpanel');if(!pan)return;const vv=window.visualViewport,top0=vv?vv.offsetTop:0,H=vv?vv.height:innerHeight,w=pan.offsetWidth,h=pan.offsetHeight;
   x=Math.max(4,Math.min(innerWidth-w-4,x));y=Math.max(top0+4,Math.min(top0+H-Math.min(h,H-8)-4,y));
@@ -2245,13 +2332,33 @@ function chatPlace(){const pan=document.getElementById('chatpanel');if(!pan||pan
   const vv=window.visualViewport,kb=vv?Math.max(0,Math.round(innerHeight-vv.height-vv.offsetTop)):0;
   if(kb>40){/* phone keyboard open: keep the chat (and the typing box) just above it */pan.style.maxHeight=(vv.height-12)+'px';chatMove(p.x!=null?p.x*innerWidth-pan.offsetWidth/2:innerWidth,vv.offsetTop+vv.height);return}
   if(p.x!=null)chatMove(p.x*innerWidth-pan.offsetWidth/2,p.y*innerHeight-pan.offsetHeight/2)}
-function chatClose(pop){if(!CHATOPEN)return;CHATOPEN=false;if(!pop&&history.state&&history.state.rqchat){try{history.back()}catch(e){}}if(ASKQ)fillAsk(ASKQ.q,ASKQ.reveal);else chatUI()}
+function chatClose(pop){if(!CHATOPEN)return;CHATOPEN=false;if(!pop&&history.state&&history.state.rqchat){try{history.back()}catch(e){}}if(ASKQ)fillAsk(CHAT_SCREEN.q,CHAT_SCREEN.reveal);else chatUI()}
 window.addEventListener('popstate',()=>{if(CHATOPEN)chatClose(true)});
 function chatVV(){chatPlace()}
 if(window.visualViewport){visualViewport.addEventListener('resize',chatVV)}
 /* Chunk each question separately so long histories can sync within document limits. */
 const CHAT_RETENTION='amlq-chat-retention-days';
 const GENERAL_CHAT='__general__';
+const labThread=lab=>'lab@'+lab;
+const chatThreads=()=>ls.get(KEY+':chat-threads',[]);
+const chatDrafts=new Map();
+function openChatThread(id){
+  const input=document.getElementById('askin');
+  if(input.value)chatDrafts.set(CHAT_VIEW,input.value);
+  else chatDrafts.delete(CHAT_VIEW);
+  CHAT_VIEW=id;chatOffset=null;
+  input.value=chatDrafts.get(id)||'';input.style.height='';
+  document.getElementById('chatbody').scrollTop=0;
+  fillAsk(CHAT_SCREEN.q,CHAT_SCREEN.reveal);
+}
+function renderChatThreads(){
+  const select=document.getElementById('chat-thread');
+  const options=(entries)=>entries.map(([value,label])=>`<option value="${esc(value)}">${esc(label)}</option>`).join('');
+  select.innerHTML='<option value="">All chats</option>'+
+    (LABS.length?`<optgroup label="${esc(UNIT)}">${options(LABS.map(([lab,name])=>[labThread(lab),lab+' · '+name]))}</optgroup>`:'')+
+    (chatThreads().length?`<optgroup label="My chats">${options(chatThreads().map(({id,name})=>[id,name]))}</optgroup>`:'');
+  select.value=CHAT_VIEW;
+}
 let chatOffset=null;
 const chatPrefix=(key,id)=>`${key}:chat-log:${encodeURIComponent(id)}:`;
 const chatCutoff=()=>{const days=ls.get(CHAT_RETENTION,0);return [1,7,30].includes(days)?Date.now()-days*86400000:0};
@@ -2287,11 +2394,11 @@ function writeChat(key,id,messages){
 function chatSave(chat=CHAT){
   if(!chat.id||chat.removed)return;
   const cutoff=chatCutoff();
-  const rows=chat.m.filter(m=>!m.pending&&!m.err&&keepChatMessage(m,cutoff)).map(({role,content,foot,hint,choiceOrder,time,where})=>({role,content,foot,hint,choiceOrder,time,where}));
+  const rows=chat.m.filter(m=>!m.pending&&!m.err&&keepChatMessage(m,cutoff)).map(({role,content,foot,hint,choiceOrder,questionId,time,where})=>({role,content,foot,hint,choiceOrder,questionId,time,where}));
   chat.storageError=!writeChat(KEY,chat.id,rows);
 }
 function clearQuestionChats(key,ids){
-  if(!ids){localKeys(key+':chat-log:').forEach(ls.del);ls.del(key+':chat')}
+  if(!ids){localKeys(key+':chat-log:').forEach(ls.del);ls.del(key+':chat');ls.del(key+':chat-threads')}
   else for(const id of ids)writeChat(key,id,[]);
   if(KEY===key&&CHAT.id&&(!ids||ids.includes(CHAT.id)))CHAT.removed=true;
 }
@@ -2309,13 +2416,20 @@ function expireChatHistory(){
   if(CHAT.id){CHAT.m=CHAT.m.filter(row=>row.pending||keepChatMessage(row,cutoff));drawChat()}
 }
 function fillAsk(q=null,reveal=true){
-  const id=q?.id||GENERAL_CHAT,inCurrentQuiz=VIEW==='quiz'&&S?.ids[S.i]===id;
-  const order=q?.t==='m'?(inCurrentQuiz&&S.ord?.[id]||q.o.map((_,i)=>i)):null;
-  const where=q?chatWhere(q):'General study chat';
-  ASKQ={q,reveal,order,where};const slot=document.getElementById('askslot');
+  CHAT_SCREEN={q,reveal};
+  let lab=CHAT_VIEW.startsWith('lab@')?CHAT_VIEW.slice(4):null;
+  const thread=chatThreads().find(row=>row.id===CHAT_VIEW);
+  if((lab&&!Object.hasOwn(LN,lab))||(!lab&&CHAT_VIEW&&!thread)){CHAT_VIEW='';lab=null;chatOffset=null}
+  if(lab&&q?.l!==lab){q=null;reveal=true}
+  const id=thread?.id||q?.id||(lab?labThread(lab):GENERAL_CHAT);
+  const inCurrentQuiz=VIEW==='quiz'&&q&&S?.ids[S.i]===q.id;
+  const order=q?.t==='m'?(inCurrentQuiz&&S.ord?.[q.id]||q.o.map((_,i)=>i)):null;
+  const where=q?chatWhere(q):thread?.name||(lab?lab+' · '+LN[lab]:'General study chat');
+  ASKQ={q,reveal,order,where,lab};const slot=document.getElementById('askslot');
   if(CHAT.id!==id||CHAT.removed)CHAT={id,m:chatLoad(id)};
   chatUI();
   if(slot)slot.innerHTML='';if(!CHATOPEN)return;
+  renderChatThreads();
   const mo=document.getElementById('chmod');if(mo){const pv=SAMPLE&&SAMPLE.prov,P_=PROVS[pv],cur=pv?ls.get(P_.mkey,''):'';mo.hidden=!pv;mo.innerHTML=pv?`${esc(P_.name)} <select data-gm="${pv}" aria-label="AI model">${mOpts(P_,cur)}</select>`:''}
   const body=document.getElementById('chatbody');
   if(!document.getElementById('askmsgs'))body.innerHTML='<div id="askmsgs" style="display:contents"></div>';
@@ -2364,11 +2478,19 @@ function combinedChat(){
   }
   if(CHAT.id)group(KEY,CHAT.id);
   const cutoff=chatCutoff();
-  return [...groups.values()].flatMap(({key,id,chunks,legacy})=>{
+  const visible=({key,id})=>!CHAT_VIEW||(key===KEY&&(id===CHAT_VIEW||CHAT_VIEW===labThread(BY[id]?.l)));
+  return [...groups.values()].filter(visible).flatMap(({key,id,chunks,legacy})=>{
     const rows=key===KEY&&id===CHAT.id&&!CHAT.removed?CHAT.m:chunks.length?chunks.flatMap(chunk=>ls.get(chunk,[])):legacy;
     const where=id===GENERAL_CHAT?'General study chat':key===KEY&&BY[id]?`${BY[id].l} · ${LN[BY[id].l]||'Quiz question'}`:'Earlier quiz question';
     return rows.filter(m=>validChatMessage(m)&&(m.pending||keepChatMessage(m,cutoff))).map(m=>({...m,where:m.where||where,scope:key+'\u0000'+id}));
   }).sort((a,b)=>(a.time||a.sortTime||0)-(b.time||b.sortTime||0));
+}
+function updateChatJump(){
+  const body=document.getElementById('chatbody'),jump=document.getElementById('chlatest');
+  if(!body||!jump)return;
+  const footer=body.parentElement.querySelector('.chf'),prompts=document.getElementById('ch-prompts');
+  jump.style.setProperty('--chat-footer',(footer.offsetHeight+prompts.offsetHeight)+'px');
+  jump.hidden=!body.clientHeight||body.scrollHeight-body.clientHeight-body.scrollTop<=8;
 }
 function drawChat(){const box=document.getElementById('askmsgs');if(!box)return;const cb=document.getElementById('chatbody'),st=cb.scrollTop;box.innerHTML='';
   const messages=combinedChat();
@@ -2380,9 +2502,9 @@ function drawChat(){const box=document.getElementById('askmsgs');if(!box)return;
     if(Number.isFinite(m.time)&&Math.abs(m.time)<8640000000000000){const date=new Date(m.time),time=document.createElement('time');time.dateTime=date.toISOString();time.textContent=chatDate.format(date);d.appendChild(time)}
     if(m.role==='assistant'&&!m.wait&&!m.err&&m.content&&m.content!=='Thinking…'){const c=document.createElement('button');c.className='mcopy';c.textContent='Copy';c.addEventListener('click',e=>{e.stopPropagation();chCopy(m.content,c)});d.appendChild(c)}
     return d};
-  if(!messages.length&&!SAMPLE){const e=document.createElement('div');e.className='chempty';e.innerHTML='Set up an AI provider in <b>Settings</b> to ask here.';box.appendChild(e);return}
+  if(!messages.length&&!SAMPLE){const e=document.createElement('div');e.className='chempty';e.innerHTML='Set up an AI provider in <b>Settings</b> to ask here.';box.appendChild(e);updateChatJump();return}
   if(!messages.length){const e=document.createElement('div');e.className='chempty';e.textContent=ASKQ.q?'Ask anything about this question, in your own words.':'Ask a study question. Your messages appear here across the app.';
-    if(ASKQ.q){const buttons=document.createElement('div');buttons.innerHTML=promptButtons();e.appendChild(buttons)}box.appendChild(e);return}
+    if(ASKQ.q){const buttons=document.createElement('div');buttons.innerHTML=promptButtons();e.appendChild(buttons)}box.appendChild(e);updateChatJump();return}
   /* older messages stay hidden until asked for, newest at the bottom like a chat app */
   if(chatOffset===null)chatOffset=Math.max(0,messages.length-12);
   const hid=Math.min(chatOffset,Math.max(0,messages.length-1));
@@ -2394,7 +2516,7 @@ function drawChat(){const box=document.getElementById('askmsgs');if(!box)return;
   });
   if(CHAT.storageError){const note=document.createElement('p');note.className='mut';note.textContent='Chat storage is full or unavailable. This message may only last until you close the page.';box.appendChild(note)}
   const sb=document.getElementById('chsend');if(sb)sb.disabled=ASKING||!SAMPLE;
-  cb.scrollTop=st;
+  cb.scrollTop=st;updateChatJump();
 }
 const ANSKEY='amlq-ansstyle';
 const ansGet=()=>{const own=ls.get(ANSKEY,{})?.own;return typeof own==='string'?own.slice(0,600):''};
@@ -2417,22 +2539,22 @@ function ansUI(){
 }
 async function ask(){
   const t=document.getElementById('askin');const text=((t&&t.value)||'').trim();if(!text||ASKING||!ASKQ||!SAMPLE)return;
-  const {q,reveal,order,where}=ASKQ,choiceOrder=order?.join(','),chat=CHAT;
-  const intro=q?'You are a patient tutor for a '+COURSE+'. Follow the course material and its examples. Stay within '+TOPICS+'.':'You are a study tutor. There is no quiz question on screen. Answer the student’s own question directly.';
+  const {q,reveal,order,where,lab}=ASKQ,choiceOrder=order?.join(','),questionId=q?.id,chat=CHAT;
+  const intro=q?'You are a patient tutor for a '+COURSE+'. Follow the course material and its examples. Stay within '+TOPICS+'.':'You are a study tutor. There is no quiz question on screen. Answer the student’s own question directly.'+(lab?' The selected lab is '+where+'.':'');
   const ctx=intro+'\nInterpret short messages, typos and Singlish. If the request is unclear, ask one short clarification. Reply in English unless the student writes in another language.\n'+ansFmt(reveal)+(q?'\n\n'+askQuestionContext(ASKQ):'')+(q&&PROJ?.files?.[q.l]?'\n\nCourse material for this topic:\n'+PROJ.files[q.l].slice(0,15000):'');
-  const userMessage={role:'user',content:text,hint:!reveal,choiceOrder,time:Date.now(),where};
+  const userMessage={role:'user',content:text,hint:!reveal,choiceOrder,questionId,time:Date.now(),where};
   chat.m.push(userMessage);chatSave(chat);if(t){t.value='';t.style.height=''}
-  const history=chat.m.filter(m=>!m.err&&(reveal||m.hint)&&(!choiceOrder||m.choiceOrder===choiceOrder)).slice(-30);
+  const history=chat.m.filter(m=>!m.err&&(reveal||m.hint)&&(!choiceOrder||m.choiceOrder===choiceOrder)&&(!q||!chat.id.startsWith('thread@')||m.questionId===questionId)).slice(-30);
   while(history[0]?.role==='assistant')history.shift();
   const arr=history.map((m,i)=>({role:m.role,content:i===0?ctx+'\n\nStudent asks: '+m.content:m.content}));
-  const a={role:'assistant',content:'Thinking…',hint:!reveal,choiceOrder,pending:true,where,sortTime:userMessage.time};chat.m.push(a);ASKING=true;drawChat();
+  const a={role:'assistant',content:'Thinking…',hint:!reveal,choiceOrder,questionId,pending:true,where,sortTime:userMessage.time};chat.m.push(a);ASKING=true;drawChat();
   const t0=Date.now();a.wait=waitStart('ask',estGet('ask',10),SAMPLE.prov==='ollama'?180:45,curModel);drawChat();
-  try{const res=await SAMPLE(arr,{cache:false,modelTier:'quick',onText:({text})=>{a.content=text;if(CHAT!==chat||chat.removed)return;const answer=document.querySelector('#askmsgs .msg.pending .msg-answer');if(answer)answer.innerHTML=md(text)}});a.content=res.text||a.content;}
+  try{const res=await SAMPLE(arr,{cache:false,modelTier:'quick',onText:({text})=>{a.content=text;if(CHAT!==chat||chat.removed)return;const answer=document.querySelector('#askmsgs .msg.pending .msg-answer');if(answer){answer.innerHTML=md(text);updateChatJump()}}});a.content=res.text||a.content;}
   catch(e){a.err=1;a.content=errMsg(e)+(SAMPLE.prov&&e.code!=='bad_key'?' Tip: pick a different model at the top of the chat and ask again.':'');}
   waitEnd(a.wait,a.err?null:'ask');a.wait=null;a.pending=false;a.time=Date.now();ASKING=false;
   if(SAMPLE.prov&&!a.err)a.foot=(MNAME[GTRY]||mName(GTRY))+' · '+Math.round((Date.now()-t0)/1000)+'s'+(SAMPLE.gemini?' · '+((usage().m[GTRY]||{n:0}).n)+' used today on this model':'');
   chatSave(chat);
-  if(CHAT.id===chat.id&&!chat.removed)CHAT=chat;
+  if(CHAT.id===chat.id&&!chat.removed)CHAT={...chat,m:a.err?chat.m:chatLoad(chat.id)};
   drawChat();
 }
 const MULTI=q=>Array.isArray(q.a);
@@ -2476,9 +2598,9 @@ const idsOf=l=>runSort(B.filter(q=>q.l===l&&!q.g).map(q=>q.id));
 const aiIds=()=>runSort(B.filter(q=>q.g).map(q=>q.id));
 const UNIT=PROJ?'Topics':'Labs';
 
-function pool(){
-  return B.filter(q=>!q.g&&CFG.labs.includes(q.l)&&(CFG.type==='mix'||(CFG.type==='x'?q.t==='m'&&MULTI(q):CFG.type==='m'?q.t==='m'&&!MULTI(q):q.t===CFG.type))&&(
-    (CFG.pool!=='wrong'&&CFG.pool!=='right')||(CFG.pool==='wrong'&&P[q.id]?.r==='w')||(CFG.pool==='right'&&P[q.id]?.r==='c')));
+function pool(type=CFG.type,result=CFG.pool){
+  return B.filter(q=>!q.g&&CFG.labs.includes(q.l)&&(type==='mix'||(type==='x'?q.t==='m'&&MULTI(q):type==='m'?q.t==='m'&&!MULTI(q):q.t===type))&&(
+    (result!=='wrong'&&result!=='right')||(result==='wrong'&&P[q.id]?.r==='w')||(result==='right'&&P[q.id]?.r==='c')));
 }
 
 function status(){
@@ -2521,13 +2643,12 @@ function studyFocus(resumeIndex){
   return {lab,run:modeRun};
 }
 
-function studyCard(focus,label,disabled){
+function studyCard(focus,resumeLabel){
   const {lab,run}=focus;
   const title=PROJ?LN[lab]:`${/^P\d/.test(lab)?'Lab ':''}${lab} · ${LN[lab]}`;
   const description=run?`${MODE_NAMES[run.mode]} · Question ${run.i+1} of ${run.ids.length}`:'';
   return `<section class="zone test-hero"><div><h3>${esc(title)}</h3>${description?`<p>${esc(description)}</p>`:''}</div>
-    <div class="row"><button class="btn" data-a="${run?run.mode:'start'}" ${!run&&disabled?'disabled':''}>${esc(run?'Continue '+MODE_NAMES[run.mode]:label)}</button>
-    ${PROJ||run?.mode==='test2'?'':`<button class="chip" data-a="test2">${loadMode('test2')?'Continue Test 2 practice':'Test 2 practice'}</button>`}</div></section>`;
+    ${run||resumeLabel?`<div class="row"><button class="btn" data-a="${run?run.mode:'resume-study'}">${esc(run?'Continue '+MODE_NAMES[run.mode]:resumeLabel)}</button></div>`:''}</section>`;
 }
 
 function extraPractice(){
@@ -2696,11 +2817,10 @@ function home(){RV=null;VIEW='home';profileDraft=null;
   }
   if(EMPTY){app.innerHTML=`<div class="dashboard-head"><h2>Study</h2><button class="chip" data-a="live-game">Live game</button></div>${test2Card()}<section class="zone" style="text-align:center;padding:36px 18px"><h2 style="font-size:24px;margin-bottom:8px">Make your first quiz</h2><p class="mut" style="margin:0 auto 18px;max-width:460px">Upload notes, slides or lab files to make quiz questions, or import a project someone shared.</p><div class="row" style="justify-content:center"><button class="btn" data-a="npnew">+ New project</button><button class="btn alt" data-a="projects">Import or shared projects</button></div></section>`;return}
   const all=count(B.filter(q=>!q.g).map(q=>q.id));
-  const p=pool(),n=CFG.n==='all'?p.length:Math.min(CFG.n,p.length),resumeIndex=resumeQuestionIndex();
-  const focus=studyFocus(resumeIndex),disabled=!n&&resumeIndex<0;
-  const startLabel=resumeIndex>=0?`Continue: question ${resumeIndex+1} of ${S.ids.length}`:n?`Start ${n} question${n===1?'':'s'}`:'No questions match';
+  const resumeIndex=resumeQuestionIndex(),focus=studyFocus(resumeIndex);
+  const resumeLabel=resumeIndex>=0?`Continue: question ${resumeIndex+1} of ${S.ids.length}`:'';
   let h=`<div class="dashboard-head"><div><h2>${esc(PNAME)}</h2><p class="mut">${all.c+all.w} of ${all.t} questions tried</p></div><button class="chip" data-a="live-game">Live game</button></div>`;
-  if(focus)h+=studyCard(focus,startLabel,disabled);
+  if(focus)h+=studyCard(focus,resumeLabel);
   else if(!PROJ)h+=test2Card();
 
   h+=`<section class="card study-config"><p class="lbl">${UNIT}</p><div class="labs">`+LABS.map(([k,name])=>{const x=count(idsOf(k));return`<button class="lab ${CFG.labs.includes(k)?'on':''}" title="${esc(name)}" data-lab="${k}" aria-pressed="${CFG.labs.includes(k)}"><span class="t"><span class="k">${k}</span><span class="mut">${x.t}</span></span>${bar(x)}</button>`}).join('')+`</div>
@@ -2709,11 +2829,10 @@ function home(){RV=null;VIEW='home';profileDraft=null;
   h+=`<p class="lbl">Which questions</p><div class="chips">${ch('pool','wrong','Only my wrong ones')}${ch('pool','right','Only my correct ones')}</div>
   <p class="lbl">Type</p><div class="chips">${ch('type','mix','Mixed')}${ch('type','m','Single answer')}${ch('type','x','Multiple answers')}${ch('type','s','SAQ (write it)')}${PROJ?'':extraPractice()}</div>
   <p class="lbl">How many</p><div class="chips">${[10,20,30].map(v=>ch('n',v,v)).join('')}${ch('n','all','All')}</div>
-  ${!focus||focus.run?`<div class="gap"></div><button class="btn" data-a="start" ${disabled?'disabled':''}>${esc(startLabel)}</button>`:''}
-  <details class="quiz-options" ${GENNING?'open':''}><summary>More quiz options</summary><div class="row">
-    <button class="btn alt" data-a="fresh" ${CFG.labs.length?'':'disabled'}>Start fresh</button>
-    <button class="btn alt" data-a="lorder" ${n?'':'disabled'}>In lab order</button>
-    </div>${SAMPLE?`<div class="gap"></div><p class="mut">Generate questions for the ${UNIT.toLowerCase()} selected above.</p>${mixFields('labs')}<button class="btn alt" data-a="gen" ${GENNING||!CFG.labs.length?'disabled':''} style="margin-top:10px">${GENNING?'Generating…':'Generate questions'}</button>`:''}</details>`;
+  <div class="gap"></div><div class="row">
+    ${resumeLabel&&(!focus||focus.run)?`<button class="btn" data-a="resume-study">${esc(resumeLabel)}</button>`:''}
+    <button class="btn ${resumeLabel||focus?.run?'alt':''}" data-a="start-setup" ${CFG.labs.length?'':'disabled'}>Start</button>
+  </div>`;
   h+='</section>'+status()+genBox();
   app.innerHTML=h;
 }
@@ -2758,7 +2877,7 @@ function drawLiveGame(){
     app.innerHTML=`<div class="dashboard-head"><h2>Live game</h2>${back}</div><section class="zone">
       ${!liveAccess()?'<p>Open the live site and sign in with Google to host or join.</p>':`<div class="row"><button class="btn" data-a="live-host" ${game.busy?'disabled':''}>Host live game</button>${plan?`<button class="chip" data-a="live-resume" ${game.busy?'disabled':''}>Resume hosting</button>`:''}</div>
       <p class="mut">Hosting uses up to 20 single-answer questions from your current quiz filters.</p>
-      <div class="row"><label>Join code<input id="live-code" type="text" maxlength="6" autocomplete="off" value="${esc(game.code)}"></label><label>Nickname<input id="live-name" type="text" maxlength="24" autocomplete="off" value="${esc(game.nickname)}"></label><button class="btn alt" data-a="live-join" ${game.busy?'disabled':''}>Join game</button></div>`}
+      <div class="row field-row"><label class="field">Join code<input id="live-code" type="text" maxlength="6" autocomplete="off" value="${esc(game.code)}"></label><label class="field">Nickname<input id="live-name" type="text" maxlength="24" autocomplete="off" value="${esc(game.nickname)}"></label><button class="btn alt" data-a="live-join" ${game.busy?'disabled':''}>Join game</button></div>`}
       <p class="mut" role="status">${esc(game.status)}</p></section>`;
     return;
   }
@@ -2914,7 +3033,7 @@ function quiz(){
   <div class="q">${fmt(q.q)}</div>${q.t==='m'&&MULTI(q)?`<p class="mut" style="margin:-4px 0 10px"><b>Select all that apply</b> (${q.a.length} answers)</p>`:''}${q.c?`<pre>${esc(q.c)}</pre>`:''}${questionImage(q)}`;
   if(S.mode==='code'){
     if(!r)h+=`<p id="code-rule" class="mut">Match the lab solution exactly. Blank lines at the start and end, and trailing spaces, are ignored.</p>
-      <label for="ta">Your code</label><textarea id="ta" aria-describedby="code-rule" spellcheck="false" autocapitalize="off" autocomplete="off" style="font-family:monospace">${esc(S.draft||'')}</textarea>
+      <label for="ta">Your code</label><textarea id="ta" aria-describedby="code-rule" spellcheck="false" autocapitalize="off" autocomplete="off">${esc(S.draft||'')}</textarea>
       <div class="gap"></div><button class="btn" data-a="checkCode" ${S.draft?.trim()?'':'disabled'}>Check code</button>`;
     else h+=`<div class="exp ${r}"><b>${r==='c'?'Exact match.':'Your code differs from the lab solution.'}</b></div>
       <div class="gap"></div><b>Your code</b><pre>${esc(S.codeAnswers?.[q.id]||'')}</pre>
@@ -2928,7 +3047,7 @@ function quiz(){
     if(!r){h+=`<div class="row" style="margin-top:6px"><button class="btn" data-a="check" ${none?'disabled':''}>Check answer</button></div>`}
     else h+=`<div class="exp ${r}"><b>${r==='c'?'Right. ':'Not quite. The answer'+(mu?'s are ':' is ')+(mu?q.a.map(i=>'ABCD'[ord.indexOf(i)]).sort().join(', '):'ABCD'[ord.indexOf(q.a)])+'. '}</b>${fmt(q.e)}</div><div class="gap"></div><button class="btn full" data-a="next">${S.i+1<S.ids.length?'Next question →':'See results'}</button>`;
   }else{
-    if(!S.shown)h+=`<textarea id="ta" placeholder="${S.mode==='test2'?'Explain your answer in words':'Type your code or answer here, then press Show answer'}">${esc(S.draft||'')}</textarea><div class="gap"></div><button class="btn full" data-a="show">Show answer</button>`;
+    if(!S.shown)h+=`<textarea id="ta" aria-label="Your answer" placeholder="${S.mode==='test2'?'Explain your answer in words':'Type your code or answer here, then press Show answer'}">${esc(S.draft||'')}</textarea><div class="gap"></div><button class="btn full" data-a="show">Show answer</button>`;
     else{h+=`<div class="ans"><b>Model answer</b><pre style="margin-top:8px">${esc(q.a)}</pre><b>Key points to have</b><ul>${q.k.map(k=>`<li>${esc(k)}</li>`).join('')}</ul></div>`;
       if(!r)h+=`<p>Did your answer cover the key points?</p><div class="row"><button class="btn bad" data-a="gw">No, mark wrong</button><button class="btn" data-a="gc">Yes, mark right</button></div>`;
       else h+=`<div class="exp ${r}"><b>Marked ${r==='c'?'right':'wrong'}.</b></div><div class="gap"></div><button class="btn full" data-a="next">${S.i+1<S.ids.length?'Next question →':'See results'}</button>`}
@@ -3001,8 +3120,8 @@ function parseQs(out){
 const MIX_TYPES={single:'Single-answer MCQ',multi:'Multi-select',short:'Short answer'};
 const mixes={labs:{single:6,multi:2,short:2},notes:{single:6,multi:2,short:2},web:{single:6,multi:2,short:0}};
 const mixTotal=mix=>Object.values(mix).reduce((sum,n)=>sum+n,0);
-function mixFields(group){
-  return `<div class="row">${Object.entries(MIX_TYPES).map(([type,label])=>`<label>${label}<input style="display:block;width:88px" type="number" inputmode="numeric" min="0" max="30" step="1" data-mix="${group}" data-mix-type="${type}" value="${esc(mixes[group][type])}"></label>`).join('')}</div>`;
+function mixFields(group,mix=mixes[group]){
+  return `<div class="count-fields">${Object.entries(MIX_TYPES).map(([type,label])=>`<label class="field">${label}<input type="number" inputmode="numeric" min="0" max="30" step="1" data-mix="${group}" data-mix-type="${type}" value="${esc(mix[type]??'')}"></label>`).join('')}</div>`;
 }
 function selectedMix(group){
   const values=Object.values(mixes[group]);
@@ -3011,10 +3130,11 @@ function selectedMix(group){
 function questionMixPrompt(mix){
   return `Write exactly ${mix.single} single-answer MCQs, ${mix.multi} multi-select questions and ${mix.short} short-answer questions. Return one JSON array. For single-answer MCQs use {"t":"m","q":"question","o":["A","B","C","D"],"a":0,"e":"explanation"}. For multi-select use the same format with 2 or 3 different correct option indexes in "a". For short answer use {"t":"s","q":"question","a":"model answer","k":["key point"],"e":"explanation"}. For every item include "c" if it needs code or data to answer.`;
 }
+const questionType=q=>q.t==='s'?'short':MULTI(q)?'multi':'single';
 function mixQuestions(questions,mix){
   const remaining={...mix},seen=new Set();
   return questions.filter(q=>{
-    const type=q.t==='s'?'short':MULTI(q)?'multi':'single',key=q.q.trim().toLowerCase();
+    const type=questionType(q),key=q.q.trim().toLowerCase();
     if(!remaining[type]||seen.has(key))return false;
     seen.add(key);remaining[type]--;return true;
   });
@@ -3025,7 +3145,7 @@ function webQuizPage(){
   VIEW='webquiz';
   app.innerHTML=`<div class="dashboard-head"><h2>Web quiz</h2><button class="chip" data-a="projects">Back to projects</button></div>
     <section class="zone"><p>Make a quiz on a topic such as anime, animals or history using Wikipedia articles. Include freely available Wikimedia pictures when they help.</p>
-    <label for="web-topic">Topic</label><input id="web-topic" type="text" maxlength="80" value="${esc(webQuiz.topic)}" placeholder="Example: Studio Ghibli films">
+    <label class="field">Topic<input id="web-topic" type="text" maxlength="80" value="${esc(webQuiz.topic)}" placeholder="Example: Studio Ghibli films"></label>
     <p class="lbl">Question counts</p>${mixFields('web')}
     <label class="row" style="margin:12px 0"><input id="web-images" type="checkbox" ${webQuiz.images?'checked':''}>Include images where available</label>
     <button class="btn" data-a="web-generate" ${webQuiz.busy||!SAMPLE?'disabled':''}>${webQuiz.busy?'Working…':'Generate web quiz'}</button>
@@ -3169,7 +3289,7 @@ function projects(){
   h+=`<p class="mut" style="margin:0 0 12px">Upload your notes, slides or lab files. Each file becomes one topic${SAMPLE?', and '+AINAME+' writes quiz questions from it':'. The next step gives you a prompt to paste into Claude (or ChatGPT / Gemini); paste its reply back and the questions are added'}.<br>Works with PDF (with real text, not scanned images), HTML, Jupyter .ipynb, .txt, .md, .py and .csv.<br><b>Where it's kept:</b> files are read inside your browser, never uploaded to this site. The project, its questions and the files' text are saved in this browser only${SAMPLE&&SAMPLE.gemini?' (the text is sent to Google Gemini to write the questions)':''}. Clearing browser data deletes them.</p>`;
   if(!tgt)h+=`<label class="lbl" for="npname" style="display:block;margin-top:0">Project name</label><input type="text" id="npname" placeholder="e.g. Data Structures Test 1" maxlength="60">`;
   h+=`<label class="lbl" for="npfiles" style="display:block">Files</label><div class="drop" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center"><label class="btn alt" for="npfiles" style="cursor:pointer">Choose files</label><label class="btn alt" for="npdir" style="cursor:pointer">Choose a folder</label><span class="mut" id="npcnt" style="flex-basis:100%;text-align:center;font-size:13px">No files chosen. A folder adds every supported file inside it (subfolders too).</span><input type="file" id="npfiles" multiple accept=".pdf,.html,.htm,.ipynb,.txt,.md,.py,.csv,.json" hidden><input type="file" id="npdir" webkitdirectory multiple hidden></div>
-  <label class="lbl" for="nppaste" style="display:block">Or paste notes (optional)</label><textarea id="nppaste" placeholder="Paste any notes here. They become one extra topic." style="min-height:90px;font-family:Inter,system-ui,sans-serif"></textarea>
+  <label class="lbl" for="nppaste" style="display:block">Or paste notes (optional)</label><textarea id="nppaste" placeholder="Paste any notes here. They become one extra topic." style="min-height:90px"></textarea>
   <p class="lbl">Questions per file or pasted topic</p>${mixFields('notes')}
   <div class="gap"></div><div class="row"><button class="btn" data-a="npgo" ${NPBUSY?'disabled':''}>${NPBUSY?'Working…':(!SAMPLE?'Next: make the prompt':(tgt?'Add and make questions':'Create project'))}</button>${tgt?'<button class="btn alt" data-a="npcancel">Cancel</button>':''}</div>
   <p class="mut" id="npmsg" style="white-space:pre-line">${esc(NPMSG)}</p><div id="npwait">${waitHTML()}</div></section>`;
@@ -3635,7 +3755,7 @@ function drawMusic(){
       <p id="music-status" class="mut" role="status" style="margin:4px 0 0"></p><a id="music-watch" target="_blank" rel="noopener noreferrer" hidden>Open on YouTube</a></section>
     <section class="zone" style="margin-top:14px"><div class="row" style="justify-content:space-between"><h3>Queue</h3><button class="btn alt" data-music="import" ${music.busy?'disabled':''}>Add audio files</button></div>
       <input id="music-files" type="file" accept="audio/*,.mp3,.m4a,.wav,.flac,.ogg,.opus" multiple hidden>
-      <div class="gap"></div><div class="row"><label style="flex:2 1 240px">YouTube video link<input id="music-youtube" type="text" inputmode="url" maxlength="2048" placeholder="Paste a YouTube video link"></label><label style="flex:1 1 145px">Track name (optional)<input id="music-youtube-name" type="text" maxlength="80"></label><button class="btn alt" data-music="youtube" ${music.busy?'disabled':''}>Add YouTube link</button></div>
+      <div class="gap"></div><div class="row field-row"><label class="field" style="flex:2 1 240px">YouTube video link<input id="music-youtube" type="text" inputmode="url" maxlength="2048" placeholder="Paste a YouTube video link"></label><label class="field">Track name (optional)<input id="music-youtube-name" type="text" maxlength="80"></label><button class="btn alt" data-music="youtube" ${music.busy?'disabled':''}>Add YouTube link</button></div>
       <p class="mut">Paste a link from YouTube to play it here and see what’s next.</p><p id="music-link-status" class="mut" role="status" style="margin:0"></p>
       ${music.tracks.length?`<ol class="music-queue">${music.tracks.map((track,i)=>`<li><button type="button" class="music-track" data-music="play" data-track="${esc(track.id)}">${i+1}. ${esc(track.name)}</button>
         <div class="row"><button class="chip" data-music="up" data-track="${esc(track.id)}" ${music.busy||i===0?'disabled':''} aria-label="Move ${esc(track.name)} up">↑</button><button class="chip" data-music="down" data-track="${esc(track.id)}" ${music.busy||i===music.tracks.length-1?'disabled':''} aria-label="Move ${esc(track.name)} down">↓</button><button class="chip" data-music="remove" data-track="${esc(track.id)}" ${music.busy?'disabled':''} aria-label="Remove ${esc(track.name)}">Remove</button></div></li>`).join('')}</ol>`:`<p class="mut">${music.busy?'Loading playlist…':'Your queue is empty.'}</p>`}</section>`;
@@ -3742,15 +3862,34 @@ function calculate(text){
   return String(Number(result.toPrecision(12)));
 }
 
-const calcState={input:'',message:'',recent:[],review:null};
+const calcState={input:'',message:'',recent:[]};
+function closeCalculator(restoreFocus=false){
+  const panel=document.getElementById('calc-panel'),launcher=document.getElementById('calcfab');
+  if(!panel||panel.hidden)return;
+  panel.hidden=true;launcher?.setAttribute('aria-expanded','false');
+  if(restoreFocus)launcher?.focus({preventScroll:true});
+}
 function calculator(){
-  VIEW='calc';
+  let panel=document.getElementById('calc-panel');
+  if(!panel){
+    panel=document.createElement('aside');panel.id='calc-panel';panel.className='calculator';
+    panel.setAttribute('role','dialog');panel.setAttribute('aria-labelledby','calc-title');
+    panel.addEventListener('click',e=>{
+      const action=e.target.closest('button');
+      if(action?.id==='calc-close')closeCalculator(true);
+      else if(action?.dataset.calc)calculatorInput(action.dataset.calc);
+    });
+    panel.addEventListener('input',e=>{if(e.target.id==='calc-input')calcState.input=e.target.value});
+    document.body.append(panel);
+  }
+  panel.hidden=false;
+  document.getElementById('calcfab').setAttribute('aria-expanded','true');
   const keys=[['(', 'Open parentheses'],[')', 'Close parentheses'],['⌫','Delete last character'],['C','Clear'],['7'],['8'],['9'],['÷','Divide'],['4'],['5'],['6'],['×','Multiply'],['1'],['2'],['3'],['−','Subtract'],['0'],['.','Decimal point'],['^','Power'],['+','Add'],['%','Percent'],['=','Equals']];
-  app.innerHTML=`<div class="calculator"><div class="dashboard-head"><h2>Calculator</h2><button class="chip" data-a="calc-back">Back to question</button></div>
+  panel.innerHTML=`<header class="calculator-head"><h2 id="calc-title">Calculator</h2><button class="chip" id="calc-close" type="button" aria-label="Close calculator">✕</button></header>
     <section class="zone"><input id="calc-input" type="text" maxlength="100" autocomplete="off" spellcheck="false" inputmode="decimal" aria-label="Expression" value="${esc(calcState.input)}" placeholder="0">
     <div class="calc-pad">${keys.map(([key,label])=>`<button class="btn ${key==='='?'':'alt'}" type="button" data-calc="${key}" ${label?`aria-label="${label}"`:''} ${key==='='?'style="grid-column:span 3"':''}>${key}</button>`).join('')}</div>
     <p class="mut" role="status" style="margin-bottom:0">${esc(calcState.message||'Use % as a fraction: 50% = 0.5.')}</p></section>
-    ${calcState.recent.length?`<section class="card" style="margin-top:14px"><h3>Recent calculations</h3><ol class="calc-history">${calcState.recent.map(x=>`<li>${esc(x)}</li>`).join('')}</ol></section>`:''}</div>`;
+    ${calcState.recent.length?`<section class="card" style="margin-top:14px"><h3>Recent calculations</h3><ol class="calc-history">${calcState.recent.map(x=>`<li>${esc(x)}</li>`).join('')}</ol></section>`:''}`;
 }
 
 function calculatorInput(key){
@@ -3781,7 +3920,7 @@ function settingsProvider(){
   return PROVS[SETP]?.key&&!PROVS[SETP].hidden?SETP:current&&!PROVS[current].hidden?current:'gemini';
 }
 function settings(){VIEW='settings';RV=null;let h=`<div class="dashboard-head"><h2>Settings</h2></div>`+appearance()+`<div class="gap"></div><section class="zone"><h3>Quiz timer</h3><p class="mut">Set a timer for each question in new quizzes. Use 0 to turn it off.</p><label for="quiz-timer-input">Seconds per question</label><div class="row" style="margin-top:6px"><input id="quiz-timer-input" inputmode="numeric" type="number" min="0" max="600" step="1" value="${quizSeconds()}"><button class="btn alt" data-a="quiz-timer-save">Save timer</button></div><p class="mut" role="status" id="quiz-timer-status"></p></section>
-  <div class="gap"></div><section class="zone"><h3>Chat history</h3><label for="chat-retention">Auto-delete dated messages</label><select id="chat-retention" style="margin-left:8px">${[[0,'Keep until deleted'],[1,'After 1 day'],[7,'After 7 days'],[30,'After 30 days']].map(([days,label])=>`<option value="${days}" ${ls.get(CHAT_RETENTION,0)===days?'selected':''}>${label}</option>`).join('')}</select><p class="mut">Expired messages are cleared while the quiz is open. Older messages without a timestamp stay until you delete them.</p></section>`+syncHTML();
+  <div class="gap"></div><section class="zone"><h3>Chat history</h3><label class="field" style="margin-top:12px;width:fit-content">Auto-delete dated messages<select id="chat-retention">${[[0,'Keep until deleted'],[1,'After 1 day'],[7,'After 7 days'],[30,'After 30 days']].map(([days,label])=>`<option value="${days}" ${ls.get(CHAT_RETENTION,0)===days?'selected':''}>${label}</option>`).join('')}</select></label><p class="mut">Expired messages are cleared while the quiz is open. Older messages without a timestamp stay until you delete them.</p></section>`+syncHTML();
     if(!(window.claude&&window.claude.use)){
       if(OLLAMA_LOCAL)h+=ollamaSettings();
       const cur=provNow(),pv=settingsProvider(),P_=PROVS[pv],key=ls.get(P_.key,'');
@@ -3791,7 +3930,7 @@ function settings(){VIEW='settings';RV=null;let h=`<div class="dashboard-head"><
       <p class="mut" style="margin:0 0 10px">${esc(P_.cost)}</p>`;
       if(key){h+=`<div class="row"><span class="mut">${esc(P_.name)} key saved (ends in …${esc(String(key).slice(-4))}).</span>${cur!==pv?`<button class="btn" data-a="guse">Select ${esc(P_.name)}</button>`:'<span class="tag" style="background:var(--okz);color:var(--ok)">✓ Selected</span>'}<button class="chip" data-a="gtest">Test it</button><button class="chip" data-a="gdel">Remove key</button></div><div class="row" style="margin-top:8px">${modelSel(pv)}</div>`+(pv==='gemini'?usageHTML():'')}
       else h+=`<ol style="margin:0 0 10px;padding-left:22px"><li>Open <a href="${P_.get}" target="_blank" rel="noopener">${esc(P_.where)}</a> and sign in.</li><li>Create a new key${P_.free?'':' (and add some credits)'} and copy it.</li><li>Paste it below and press <b>Save key</b>.</li></ol>
-      <div class="row"><input type="password" id="gkey" placeholder="Paste your ${esc(P_.name)} API key" autocomplete="off" style="flex:1 1 260px"><button class="btn" data-a="gsave">Save key</button></div>`;
+      <div class="row"><input type="password" id="gkey" placeholder="Paste your ${esc(P_.name)} API key" aria-label="${esc(P_.name)} API key" autocomplete="off" style="flex:1 1 260px"><button class="btn" data-a="gsave">Save key</button></div>`;
       h+=`<p class="mut" id="gmsg" style="margin:8px 0 0">${esc(GMSG)}</p></section>`;
     }
   if(!GATE&&!(window.claude&&window.claude.use)){const hasK=Object.values(PROVS).some(v=>ls.get(v.key,''));
@@ -3873,7 +4012,7 @@ function edSave(){
 function edDelTopic(c){
   const p=PROJS.find(x=>x.id===EDP);if(!p)return;
   if(p.labs.length<=1){EDDEL=null;EDMSG='A project needs at least one topic. Delete the whole project instead.';return projects()}
-  clearQuestionChats('amlq-p-'+p.id,p.qs.filter(q=>q.l===c).map(q=>q.id));
+  clearQuestionChats('amlq-p-'+p.id,[labThread(c),...p.qs.filter(q=>q.l===c).map(q=>q.id)]);
   p.labs=p.labs.filter(l=>l[0]!==c);p.qs=p.qs.filter(q=>q.l!==c);if(p.files)delete p.files[c];
   saveProjs();EDDEL=null;EDMSG='Topic deleted.';projects();
 }
@@ -3897,17 +4036,86 @@ function delProj(id){
 }
 
 let MODAL=null;
-function closeModal(){if(MODAL){MODAL.remove();MODAL=null}}
+function closeModal(){if(MODAL){MODAL.close?.();MODAL.remove();MODAL=null}}
 function showModal(title,body,okText,onOk,bad,alternate){
   closeModal();MODAL=document.createElement('div');MODAL.className='modal';MODAL.setAttribute('role','dialog');MODAL.setAttribute('aria-modal','true');
   MODAL.innerHTML=`<div class="card"><h3 style="margin-bottom:8px">${esc(title)}</h3><p style="margin:0 0 16px">${body}</p><div class="row" style="justify-content:flex-end"><button class="btn alt" data-m="no">Cancel</button>${alternate?`<button class="btn ${bad?'bad':''}" data-m="alternate">${esc(alternate.label)}</button>`:''}<button class="btn ${bad?'bad':''}" data-m="ok">${esc(okText)}</button></div></div>`;
   MODAL.addEventListener('click',e=>{const action=e.target.closest('[data-m]')?.dataset.m;if(e.target===MODAL||action==='no')return closeModal();if(action==='ok'||action==='alternate'){closeModal();if(action==='ok')onOk();else alternate.run()}});
   document.body.appendChild(MODAL);MODAL.querySelector(bad?'[data-m=no]':'[data-m=ok]').focus();
 }
-function doFresh(ordered=false){
-  ls.del(KEY+':undo');B.forEach(q=>{if(CFG.labs.includes(q.l)&&!q.g)delete P[q.id]});CFG.pool='all';S=null;save();
-  const ids=ordered?buildOrder().slice(0,CFG.n==='all'?undefined:CFG.n):build();
-  if(ids.length){start(ids);window.scrollTo(0,0)}else home();
+function startSetup(){
+  if(!CFG.labs.length)return;
+  closeModal();
+  const dialog=document.createElement('dialog');
+  MODAL=dialog;dialog.className='start-dialog';dialog.setAttribute('aria-labelledby','start-title');
+  const test=loadMode('test2');
+  dialog.innerHTML=`<h2 id="start-title" tabindex="-1" autofocus>Start a quiz</h2>
+    <p class="mut">Set counts by question type, or leave them blank to use the Study filters.</p>
+    ${mixFields('start',{})}<p class="mut" role="status"></p>
+    <div class="row start-actions">
+      <button class="btn" data-start-choice="fresh">Start fresh</button>
+      <button class="btn alt" data-start-choice="ordered">In lab order</button>
+      <button class="chip" data-start-choice="cancel">Cancel</button>
+    </div>
+    ${SAMPLE||!PROJ?`<div class="row start-actions">
+      ${SAMPLE?`<button class="chip" data-start-choice="generate" ${GENNING?'disabled':''}>Generate questions</button>`:''}
+      ${!PROJ?`<button class="chip" data-start-choice="test2">${test?'Continue':'Start'} Test 2 practice</button>`:''}
+    </div>`:''}`;
+  dialog.addEventListener('cancel',e=>{e.preventDefault();closeModal()});
+  dialog.addEventListener('click',e=>{
+    const choice=e.target.closest('[data-start-choice]')?.dataset.startChoice;
+    if(e.target===dialog||choice==='cancel'){closeModal();return}
+    if(!choice)return;
+    if(choice==='test2'){closeModal();openPractice('test2');return}
+    const inputs=[...dialog.querySelectorAll('[data-mix=start]')];
+    const status=dialog.querySelector('[role=status]');
+    const hasCounts=inputs.some(input=>input.value!=='');
+    if(inputs.some(input=>!input.validity.valid)){status.textContent='Enter whole numbers from 0 to 30.';return}
+    const counts=Object.fromEntries(inputs.map(input=>[input.dataset.mixType,Number(input.value)]));
+    if(hasCounts&&!mixTotal(counts)){status.textContent='Choose at least one question.';return}
+    if(choice==='generate'){
+      if(hasCounts&&mixTotal(counts)>30){status.textContent='Generate up to 30 questions at a time.';return}
+      if(hasCounts)mixes.labs=counts;
+      closeModal();gen();return;
+    }
+    const fresh=choice==='fresh';
+    const available=pool(hasCounts?'mix':CFG.type,fresh?'all':CFG.pool);
+    const ordered=fresh?shuffle(available):sortLabQuestions(available);
+    let questions;
+    if(hasCounts){
+      const remaining={...counts};
+      questions=ordered.filter(q=>{
+        const type=questionType(q);
+        if(!remaining[type])return false;
+        remaining[type]--;return true;
+      });
+      if(mixTotal(remaining)){status.textContent='Some question types have fewer questions than requested. Lower the counts or select more labs.';return}
+    }else questions=ordered.slice(0,CFG.n==='all'?undefined:CFG.n);
+    if(!questions.length){status.textContent='No questions match. Change the Study filters or select more labs.';return}
+    const begin=()=>{
+      if(fresh){
+        ls.del(KEY+':undo');
+        B.forEach(q=>{if(CFG.labs.includes(q.l)&&!q.g)delete P[q.id]});
+        CFG.pool='all';
+      }
+      start(questions.map(q=>q.id));window.scrollTo(0,0);
+    };
+    const hasSaved=fresh&&B.some(q=>CFG.labs.includes(q.l)&&!q.g&&P[q.id]);
+    closeModal();
+    if(hasSaved)showModal('Start fresh?','This clears saved answers for the selected '+UNIT.toLowerCase()+'.','Start fresh',begin,true);
+    else begin();
+  });
+  document.body.append(dialog);dialog.showModal();
+}
+function sortLabQuestions(questions){
+  const labOrder=LABS.map(([lab])=>lab);
+  return questions.sort((a,b)=>labOrder.indexOf(a.l)-labOrder.indexOf(b.l));
+}
+function openPractice(mode){
+  if(EMPTY)return openProj('aml');
+  const run=loadMode(mode);
+  if(run){S=run;quiz()}else start(buildMode(mode),mode);
+  window.scrollTo(0,0);
 }
 function selOpt(pp){const q=BY[S.ids[S.i]];if(q&&MULTI(q)){const a=Array.isArray(S.sel)?S.sel.slice():[];const j=a.indexOf(pp);j<0?a.push(pp):a.splice(j,1);S.sel=a}else S.sel=pp;save();quiz()}
 function goQ(i){if(!S||S.mode==='sprint'||i<0||i>=S.ids.length)return;S.i=i;S.sel=null;S.shown=!!S.res[S.ids[i]];S.draft='';save();quiz();window.scrollTo(0,0)}
@@ -3919,7 +4127,6 @@ function resumeQuestionIndex(){
   const next=S.ids.findIndex((id,i)=>i>=S.i&&!S.res[id]);
   return next>=0?next:S.ids.findIndex(id=>!S.res[id]);
 }
-function buildOrder(){const L=LABS.map(l=>l[0]),ix=new Map(B.map((q,i)=>[q.id,i]));return pool().sort((x,y)=>(L.indexOf(x.l)-L.indexOf(y.l))||(ix.get(x.id)-ix.get(y.id))).map(q=>q.id)}
 function build(){const pl=pool(),p=shuffle(pl.filter(q=>!P[q.id])).concat(shuffle(pl.filter(q=>P[q.id]&&P[q.id].r!=='c')),shuffle(pl.filter(q=>P[q.id]&&P[q.id].r==='c')));return CFG.n==='all'?p.map(q=>q.id):p.slice(0,CFG.n).map(q=>q.id)}
 
 function loadMode(mode){
@@ -3971,11 +4178,12 @@ function updateAppView(){
   updateNavigation();
   watchLaptopMusic();
   updateQuizClock();
+  if(!document.getElementById('askslot'))closeCalculator();
   if(VIEW!=='live'&&liveGame)closeLiveGame();
   if(VIEW==='gate'){
     for(const id of ['chatfab','calcfab','chatpanel']){const element=document.getElementById(id);if(element)element.hidden=true}
     const pan=document.getElementById('chatpanel');if(pan)syncChatLayout(pan,false);
-  }else if(app.firstElementChild&&!document.getElementById('askslot')&&(!ASKQ||ASKQ.q))fillAsk();
+  }else if(app.firstElementChild&&!document.getElementById('askslot')&&(!ASKQ||CHAT_SCREEN.q))fillAsk();
 }
 function updateNavigation(){
   const nav=document.getElementById('app-nav');
@@ -4003,7 +4211,6 @@ new MutationObserver(updateAppView).observe(app,{childList:true});updateAppView(
 app.addEventListener('click',e=>{
   if(String(window.getSelection())&&!e.target.closest('[data-a]'))return;
   const b=e.target.closest('button,[data-o],[data-qi]');if(!b)return;
-  if(b.dataset.calc){calculatorInput(b.dataset.calc);return}
   if(b.dataset.themeChoice&&Object.hasOwn(THEMES,b.dataset.themeChoice)){
     ls.set(THEME_MODE,document.documentElement.dataset.themeMode);ls.set(THEME_KEY,b.dataset.themeChoice);applyTheme();
     app.querySelectorAll('[data-theme-choice]').forEach(button=>button.setAttribute('aria-pressed',button===b));return;
@@ -4043,17 +4250,12 @@ app.addEventListener('click',e=>{
   const a=b.dataset.a;
   if(a==='allLabs'){CFG.labs=LABS.map(l=>l[0]);save();home()}
   else if(a==='noLabs'){CFG.labs=[];save();home()}
-  else if(a==='lorder'){const ids=buildOrder();if(ids.length){start(ids);window.scrollTo(0,0)}}
-  else if(['test2','code','sprint'].includes(a)&&!PROJ){
-    if(EMPTY)return openProj('aml');
-    const run=loadMode(a);
-    if(run){S=run;quiz()}else start(buildMode(a),a);
-    window.scrollTo(0,0);
-  }
-  else if(a==='start'){
+  else if(['test2','code','sprint'].includes(a)&&!PROJ)openPractice(a);
+  else if(a==='start-setup')startSetup();
+  else if(a==='resume-study'){
     const index=resumeQuestionIndex();
-    if(index<0){start(build());window.scrollTo(0,0)}
-    else if(index!==S.i)goQ(index);
+    if(index<0)return startSetup();
+    if(index!==S.i)goQ(index);
     else{quiz();window.scrollTo(0,0)}
   }
   else if(a==='resume'){quiz()}
@@ -4068,10 +4270,7 @@ app.addEventListener('click',e=>{
     navigator.clipboard?.writeText(liveGame.code).then(()=>{if(liveGame?.room){liveGame.status='Join code copied.';drawLiveGame()}}).catch(()=>{});
   }
   else if(a==='music-back')toWhere();
-  else if(a==='calc-back'){
-    if(BY[calcState.review]){RV=calcState.review;calcState.review=null;review()}
-    else toWhere();
-  }
+
   else if(a==='projects'){EDP=null;EDDEL=null;NPT=null;NPFORM=false;MAN=null;NPMSG='';DELP=null;projects();window.scrollTo(0,0)}
   else if(a==='ollama-find')findOllamaModels();
   else if(a==='ollama-use'&&OLLAMA_LOCAL){
@@ -4132,15 +4331,9 @@ app.addEventListener('click',e=>{
   else if(a==='next'){S.i++;S.sel=null;S.shown=false;S.draft='';save();quiz();window.scrollTo(0,0)}
   else if(a==='show'){const t=document.getElementById('ta');S.draft=t?t.value:'';S.shown=true;save();quiz()}
   else if(a==='ask'){ask()}
-  else if(a==='fresh'){
-    if(!CFG.labs.length)return;
-    const n=B.filter(q=>CFG.labs.includes(q.l)&&!q.g&&P[q.id]).length;
-    showModal('Start fresh?','Starting fresh clears '+n+' saved answer'+(n===1?'':'s')+' for <b>'+esc(CFG.labs.join(', '))+'</b>'+(S&&!S.done?' and replaces the quiz in progress.':'.')+' Choose the question order.','Shuffle',()=>doFresh(),true,{label:'In lab order',run:()=>doFresh(true)});
-  }
   else if(a==='undo'){const u=ls.get(KEY+':undo',null);if(u){P=u;ls.del(KEY+':undo');save()}home()}
   else if(a==='qprev'){goQ(S.i-1)}
   else if(a==='qnext'){goQ(S.i+1)}
-  else if(a==='gen'){gen()}
   else if(a==='genPlay'){start(ordr(aiIds()))}
   else if(a==='genWrong'){const w=aiIds().filter(id=>P[id]&&P[id].r==='w');if(w.length)start(ordr(w))}
   else if(a==='genDel'){GENDEL=true;home()}
@@ -4157,7 +4350,6 @@ app.addEventListener('input',e=>{
   if(e.target.dataset.mix&&mixes[e.target.dataset.mix]){mixes[e.target.dataset.mix][e.target.dataset.mixType]=e.target.value===''?null:Number(e.target.value);return}
   if(e.target.id==='web-topic'){webQuiz.topic=e.target.value;return}
   if(e.target.id==='web-images'){webQuiz.images=e.target.checked;return}
-  if(e.target.id==='calc-input'){calcState.input=e.target.value;return}
   if(e.target.id==='music-seek'){
     const value=Number(e.target.value);
     if(musicTrack()?.videoId){if(youtube.session?.ready)youtube.session.player.seekTo(value,true)}
@@ -4183,8 +4375,9 @@ document.addEventListener('keydown',e=>{
   if(e.target.id==='board-name'&&e.key==='Enter'&&!e.isComposing){e.preventDefault();shareSprintScore();return}
   if(e.target.id==='askin'&&e.key==='Enter'&&!e.shiftKey&&!PHONE()){e.preventDefault();ask();return}
   if(MODAL&&e.key==='Escape'){closeModal();return}
+  if(e.key==='Escape'&&document.querySelector('#calc-panel:not([hidden])')){closeCalculator(true);return}
   if(CHATOPEN&&e.key==='Escape'){chatClose();return}
-  if(e.ctrlKey||e.metaKey||e.altKey||String(window.getSelection()))return;
+  if(e.target.closest?.('#calc-panel,#chatpanel')||e.ctrlKey||e.metaKey||e.altKey||String(window.getSelection()))return;
   if(VIEW!=='quiz'||!S||S.done||['TEXTAREA','INPUT'].includes(e.target.tagName)||!document.querySelector('.opt,.ans,#ta'))return;
   const q=BY[S.ids[S.i]];if(!q||q.t!=='m')return;
   const k=e.key.toLowerCase(),m={'1':0,'2':1,'3':2,'4':3,a:0,b:1,c:2,d:3};

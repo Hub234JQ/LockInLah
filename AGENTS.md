@@ -35,7 +35,7 @@ Read this first. It explains what this project is, how the code is laid out, and
 - `app.addEventListener('click'…)` routes the `data-a="…"` actions (search `a==='start'`).
 - `pool()` filters questions by selected labs, type and right/wrong.
   - `build()` shuffles them (new questions first).
-  - `buildOrder()` keeps lab order (the "📖 In lab order" button).
+  - `startSetup()` applies the selected type counts and order, and `sortLabQuestions()` keeps lab order.
   - `start(ids)` begins a quiz.
 - `S` = current quiz state. `P` = right/wrong progress. `CFG` = home screen choices. Saved with `ls.get/ls.set` (localStorage wrapper).
 
@@ -68,7 +68,11 @@ Read this first. It explains what this project is, how the code is laid out, and
 6. Never commit API keys or personal data. AI keys are entered by users and stay in their browser.
 
 ## Recent changes (newest first)
-- Study opens the dashboard and shows the active lab in the practice card. The dashboard action resumes the quiz. More quiz options groups the alternate actions, and Start fresh asks for shuffled or lab order before clearing progress. Calc sits beside Ask. The optional quiz timer is configured under Settings. Projects uses the main Settings navigation instead of a duplicate button.
+- The **AI** button opens the tutor. Use the picker for the combined history, a single lab or a standalone chat created with **New chat**. Calc opens in a separate floating panel over the question.
+- The Windows companion has a double-click launcher at `tools/start-windows-now-playing.cmd`. It installs the required modules in an isolated local Python environment.
+- Forms share theme-aware styles for text fields, number inputs, text areas, file pickers and dropdowns. Question count fields use a responsive grid. The active lab card has one primary action when there is a saved quiz. The **Start** dialog combines optional counts by question type, **Start fresh**, **In lab order**, and access to Test 2 practice.
+- Drag the floating chat header to move it. The four edges and four corners resize it, and the browser remembers its size and position.
+- Study opens the dashboard and shows the active lab in the practice card. The dashboard action resumes the quiz. The Start dialog replaces the old options menu. Calc sits beside Ask. The optional quiz timer is configured under Settings. Projects uses the main Settings navigation instead of a duplicate button.
 - Study chat opens throughout the app, shows one timeline, and labels messages by their question. On a question page the three suggested prompts stay available as questions change. Split screen puts the chat beside the quiz on a wide screen. Replies keep the current scroll position; **Jump to latest** scrolls on request.
 - Dated chat messages are stored by quiz and question for deletion. They remain until cleared, deleted with the project, or expired by the optional retention setting. Retention runs while the app is open.
 - Web quizzes use Wikipedia excerpts and optional Wikimedia images. Both uploaded notes and selected-lab generation let the user set counts for single-answer MCQs, multi-select and short-answer questions.
