@@ -29,8 +29,6 @@ Files are read inside the browser and never uploaded to this site. Projects are 
 ## Sign in (required on the website)
 The website asks every user to **Sign in with Google** first. Each Google account has its own private projects, notes, progress, quiz position, Ask chats and saved AI keys, synced across that person's devices through Firebase (Firestore, Singapore). Other users cannot see them; the Firebase project owner can. Signing out clears that person's data from the device (it stays in their account). The claude.ai artifact version does not need sign-in.
 
-You can also open `index.html` directly for local practice without a Google account. Use the live site when you want to sync across devices.
-
 ## AI
 AI can write questions from your notes, generate new quizzes and help you understand questions through **Ask**.
 
