@@ -2181,7 +2181,7 @@ function home(){RV=null;VIEW='home';
   h+=`<p class="lbl">Which questions</p><div class="chips">${ch('pool','wrong','Only my wrong ones')}${ch('pool','right','Only my correct ones')}</div>
   <p class="lbl">Type</p><div class="chips">${ch('type','mix','Mixed')}${ch('type','m','Single answer')}${ch('type','x','Multiple answers')}${ch('type','s','SAQ (write it)')}</div>
   <p class="lbl">How many</p><div class="chips">${[10,20,30].map(v=>ch('n',v,v)).join('')}${ch('n','all','All')}</div>
-  <div class="gap"></div><div class="row"><button class="btn" style="flex:2 1 220px" data-a="start" ${n||canResume()?'':'disabled'}>${canResume()?`Continue: question ${S.ids.findIndex(id=>!S.res[id])+1} of ${S.ids.length}`:n?`Continue: ${n} question${n>1?'s':''}`:(CFG.pool==='wrong'?'No wrong answers yet. Tap the filter again to see all':CFG.pool==='right'?'No correct answers yet. Tap the filter again to see all':'No questions match. Try other '+UNIT.toLowerCase())}</button><button class="btn alt" style="flex:1 1 160px" data-a="fresh" ${CFG.labs.length?'':'disabled'}>Start fresh</button>${SAMPLE?`<button class="btn alt" style="flex:1 1 200px" data-a="gen" ${GENNING||!CFG.labs.length?'disabled':''}>${GENNING?'Generating… (about 30 s)':'✨ AI: '+genN()+' new questions'}</button>`:''}</div>`;
+  <div class="gap"></div><div class="row"><button class="btn" style="flex:2 1 220px" data-a="start" ${n||canResume()?'':'disabled'}>${canResume()?`Continue: question ${S.ids.findIndex(id=>!S.res[id])+1} of ${S.ids.length}`:n?`Continue: ${n} question${n>1?'s':''}`:(CFG.pool==='wrong'?'No wrong answers yet. Tap the filter again to see all':CFG.pool==='right'?'No correct answers yet. Tap the filter again to see all':'No questions match. Try other '+UNIT.toLowerCase())}</button><button class="btn alt" style="flex:1 1 160px" data-a="fresh" ${CFG.labs.length?'':'disabled'}>Start fresh</button><button class="btn alt" style="flex:1 1 160px" data-a="lorder" ${n?'':'disabled'}>📖 In lab order</button>${SAMPLE?`<button class="btn alt" style="flex:1 1 200px" data-a="gen" ${GENNING||!CFG.labs.length?'disabled':''}>${GENNING?'Generating… (about 30 s)':'✨ AI: '+genN()+' new questions'}</button>`:''}</div>`;
   h+=genBox();
   app.innerHTML=h;
 }
@@ -2570,6 +2570,7 @@ function goQ(i){if(!S||i<0||i>=S.ids.length)return;S.i=i;S.sel=null;S.shown=!!S.
 const ordr=ids=>shuffle(ids);
 const qsig=()=>[CFG.labs.slice().sort().join(','),CFG.pool||'all',CFG.type||'mix'].join('|');
 function canResume(){return !!(S&&!S.done&&(S.sig?S.sig===qsig():(CFG.type||'mix')==='mix'&&!['wrong','right'].includes(CFG.pool))&&S.ids.some(id=>!S.res[id])&&S.ids.every(id=>BY[id]&&(BY[id].g||CFG.labs.includes(BY[id].l))))}
+function buildOrder(){const L=LABS.map(l=>l[0]),ix=new Map(B.map((q,i)=>[q.id,i]));return pool().sort((x,y)=>(L.indexOf(x.l)-L.indexOf(y.l))||(ix.get(x.id)-ix.get(y.id))).map(q=>q.id)}
 function build(){const pl=pool(),p=shuffle(pl.filter(q=>!P[q.id])).concat(shuffle(pl.filter(q=>P[q.id]&&P[q.id].r!=='c')),shuffle(pl.filter(q=>P[q.id]&&P[q.id].r==='c')));return CFG.n==='all'?p.map(q=>q.id):p.slice(0,CFG.n).map(q=>q.id)}
 
 const inQuiz=()=>!!(S&&!S.done&&S.ids.length&&S.ids.every(id=>BY[id]&&(BY[id].g||CFG.labs.includes(BY[id].l))));
@@ -2606,6 +2607,7 @@ app.addEventListener('click',e=>{
   const a=b.dataset.a;
   if(a==='allLabs'){CFG.labs=LABS.map(l=>l[0]);save();home()}
   else if(a==='noLabs'){CFG.labs=[];save();home()}
+  else if(a==='lorder'){const ids=buildOrder();if(ids.length){start(ids);window.scrollTo(0,0)}}
   else if(a==='start'){if(canResume()){S.i=S.ids.findIndex(id=>!S.res[id]);S.sel=null;S.shown=false;S.draft='';save();quiz();window.scrollTo(0,0)}else start(build())}
   else if(a==='resume'){quiz()}
   else if(a==='drop'){S=null;save();home()}
