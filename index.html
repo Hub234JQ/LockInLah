@@ -2015,6 +2015,8 @@ const AMLK='amlq-aml';
 const AMLON=lsr(AMLK,false)||(!/github\.io$/.test(location.hostname)&&!/noaml/.test(location.search));
 const PROJ=PROJS.find(p=>p.id===lsr(AKEY,'aml'))||(AMLON?null:PROJS[0]||null);
 const EMPTY=!PROJ&&!AMLON;
+/* labs taken out of the AML quiz: concepts, RL tutorial, wine extra */
+{const HIDE=new Set(['C1','C2','RL','P7x']);LABS.splice(0,LABS.length,...LABS.filter(l=>!HIDE.has(l[0])));B.splice(0,B.length,...B.filter(q=>!HIDE.has(q.l)))}
 const AML_LABS=LABS.slice(),AML_B=B.slice();
 if(PROJ){LABS.splice(0,LABS.length,...PROJ.labs);B.splice(0,B.length,...PROJ.qs)}else if(EMPTY){LABS.length=0;B.length=0}
 const LN=Object.fromEntries(LABS);
