@@ -505,16 +505,16 @@ const BY=Object.fromEntries(B.map(q=>[q.id,q]));
 if(S&&!S.ids.every(id=>BY[id]))S=null;
 const app=document.getElementById('app');
 let SAMPLE=null,ASKQ=null,CHAT={id:null,m:[]},ASKING=false,GENNING=false,GENMSG='',GENDEL=false;
-let GMSG='',MAN=null,NPFORM=false,VIEW='home',NPT=null,NPN=10,NPBUSY=false,NPMSG='',DELP=null;
+let EDP=null,EDDEL=null,EDMSG='',GMSG='',MAN=null,NPFORM=false,VIEW='home',NPT=null,NPN=10,NPBUSY=false,NPMSG='',DELP=null;
 /* Google Gemini (your own free API key, saved only in this browser) */
-const GKEY='amlq-gemini-key',GMODELS=['gemini-2.5-flash','gemini-2.5-flash-lite','gemini-flash-latest','gemini-2.0-flash'];
+const GKEY='amlq-gemini-key',GMODELS=['gemini-3.5-flash','gemini-3.5-flash-lite','gemini-flash-lite-latest','gemini-3.1-flash-lite'];
 let GMODEL=null,AINAME='Claude';
 function makeGemini(key){
   async function call(contents,json){
     const list=GMODEL?[GMODEL,...GMODELS.filter(x=>x!==GMODEL)]:GMODELS;let last=null,busy=false;
     for(const m of list){
       let r;
-      const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),json?180000:60000);
+      const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),json?180000:45000);
       try{r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+m+':generateContent',{method:'POST',signal:ac.signal,headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify({contents,generationConfig:json?{responseMimeType:'application/json'}:{}})})}
       catch(e){clearTimeout(tm);const er=new Error('network');er.code=e&&e.name==='AbortError'?'timeout':'network';throw er}
       clearTimeout(tm);
@@ -714,8 +714,20 @@ async function gen(){
 function projects(){
   VIEW='proj';RV=null;
   const tgt=NPT?PROJS.find(p=>p.id===NPT):null;
-  const card=(id,name,info,custom)=>`<div class="card"><div class="top"><div><b>${esc(name)}</b><div class="mut">${info}</div></div><div class="row">${(PROJ?PROJ.id:'aml')===id?'<span class="tag">Open now</span>':`<button class="btn" data-open="${id}">Open</button>`}<button class="chip" data-dl="${id}">Download</button>${custom?`<button class="chip" data-addto="${id}">Add files</button>${DELP===id?`<button class="chip" data-delyes="${id}">Yes, delete</button><button class="chip" data-a="delno">Cancel</button>`:`<button class="chip" data-del="${id}">Delete</button>`}`:''}</div></div></div>`;
+  const card=(id,name,info,custom)=>`<div class="card"><div class="top"><div><b>${esc(name)}</b><div class="mut">${info}</div></div><div class="row">${(PROJ?PROJ.id:'aml')===id?'<span class="tag">Open now</span>':`<button class="btn" data-open="${id}">Open</button>`}<button class="chip" data-edit="${id}">Edit</button><button class="chip" data-dl="${id}">Download</button>${custom?`${DELP===id?`<button class="chip" data-delyes="${id}">Yes, delete</button><button class="chip" data-a="delno">Cancel</button>`:`<button class="chip" data-del="${id}">Delete</button>`}`:''}</div></div></div>`;
   let h;
+  if(EDP&&!(NPFORM||tgt||MAN)){
+    const p=PROJS.find(x=>x.id===EDP);
+    if(p){
+      h=`<div class="top"><button class="btn alt" data-a="edback">← Projects</button></div><div class="gap"></div><section class="zone"><h3 style="margin-bottom:12px">Edit project</h3>
+      <label class="lbl" for="edname" style="display:block;margin-top:0">Project name</label><input type="text" id="edname" maxlength="60" value="${esc(p.name)}">
+      <p class="lbl">Topics</p>`+p.labs.map(([c,n])=>{const k=p.qs.filter(q=>q.l===c).length;return `<div class="row" style="margin-bottom:8px"><b style="color:var(--co);width:34px">${esc(c)}</b><input type="text" data-tn="${esc(c)}" maxlength="80" value="${esc(n)}" style="flex:1 1 220px"><span class="mut">${k} question${k===1?'':'s'}</span>${EDDEL===c?`<button class="chip" data-tdy="${esc(c)}">Yes, delete topic</button><button class="chip" data-a="tdn">Cancel</button>`:`<button class="chip" data-td="${esc(c)}">Delete</button>`}</div>`}).join('')+
+      `<div class="row" style="margin-top:6px"><button class="chip" data-addto="${p.id}">+ Add files (new topics)</button></div>
+      <div class="gap"></div><div class="row"><button class="btn" data-a="edsave">Save changes</button><button class="btn alt" data-a="edback">Cancel</button></div><p class="mut" id="edmsg">${esc(EDMSG)}</p></section>`;
+      app.innerHTML=h;return;
+    }
+    EDP=null;
+  }
   if(!(NPFORM||tgt||MAN)){
     h=`<div class="top"><button class="btn alt" data-a="home">← Back to quiz</button><div class="row"><button class="btn alt" data-a="imp">Import file</button><button class="btn" data-a="npnew">+ New project</button></div></div><input type="file" id="impfile" accept=".json,application/json" hidden><p class="mut" id="impmsg" style="margin:8px 0 0">${esc(IMPMSG)}</p><div class="gap"></div><h2 style="font-size:22px;margin-bottom:12px">My projects</h2><div class="plist">`;
     h+=card('aml','AML Test 2','Built in · labs P1 to P7, RL tutorial, lecture concepts',false);
@@ -896,6 +908,29 @@ async function addShared(file){
   if(!p){IMPMSG='Could not load that shared project.';return projects()}
   p.shared=file;addProj(p,'Added "'+p.name+'". Press Open to use it.');
 }
+function edSave(){
+  const p=PROJS.find(x=>x.id===EDP);if(!p)return;
+  const nm=((document.getElementById('edname')||{}).value||'').trim();if(!nm){EDMSG='The project needs a name.';return projects()}
+  p.name=nm.slice(0,60);
+  document.querySelectorAll('[data-tn]').forEach(i=>{const l=p.labs.find(x=>x[0]===i.dataset.tn);const v=i.value.trim();if(l&&v)l[1]=v.slice(0,80)});
+  saveProjs();EDP=null;EDMSG='';
+  if(PROJ&&PROJ.id===p.id){location.reload();return}
+  IMPMSG='Saved "'+p.name+'".';projects();
+}
+function edDelTopic(c){
+  const p=PROJS.find(x=>x.id===EDP);if(!p)return;
+  if(p.labs.length<=1){EDDEL=null;EDMSG='A project needs at least one topic. Delete the whole project instead.';return projects()}
+  p.labs=p.labs.filter(l=>l[0]!==c);p.qs=p.qs.filter(q=>q.l!==c);if(p.files)delete p.files[c];
+  saveProjs();EDDEL=null;EDMSG='Topic deleted.';projects();
+}
+function editProj(id){
+  if(id==='aml'){
+    const p=cleanProj({format:PFMT,name:'AML Test 2 (my copy)',labs:AML_LABS,qs:AML_B.filter(q=>!q.g).map(q=>q.t==='s'?{l:q.l,t:'s',q:q.q,a:q.a,k:q.k,c:q.c}:{l:q.l,q:q.q,o:q.o,a:q.a,e:q.e,c:q.c}),files:{}});
+    if(!p)return;PROJS.push(p);if(!saveProjs()){PROJS.pop();IMPMSG='Browser storage is full.';return projects()}
+    IMPMSG='The built-in project can’t be changed, so an editable copy was made.';id=p.id;
+  }
+  EDP=id;EDDEL=null;EDMSG='';projects();window.scrollTo(0,0);
+}
 function openProj(id){try{localStorage.setItem(AKEY,JSON.stringify(id))}catch(e){}location.reload()}
 function delProj(id){
   const i=PROJS.findIndex(p=>p.id===id);if(i<0)return;PROJS.splice(i,1);saveProjs();
@@ -925,7 +960,10 @@ app.addEventListener('click',e=>{
   if(b.dataset.open){return openProj(b.dataset.open)}
   if(b.dataset.dl){return dlProj(b.dataset.dl)}
   if(b.dataset.shadd){return addShared(b.dataset.shadd)}
-  if(b.dataset.addto){NPT=b.dataset.addto;NPMSG='';return projects()}
+  if(b.dataset.edit){return editProj(b.dataset.edit)}
+  if(b.dataset.td){EDDEL=b.dataset.td;return projects()}
+  if(b.dataset.tdy){return edDelTopic(b.dataset.tdy)}
+  if(b.dataset.addto){EDP=null;NPT=b.dataset.addto;NPMSG='';return projects()}
   if(b.dataset.del){DELP=b.dataset.del;return projects()}
   if(b.dataset.delyes){return delProj(b.dataset.delyes)}
   if(b.dataset.npn){NPN=+b.dataset.npn;document.querySelectorAll('[data-npn]').forEach(x=>x.classList.toggle('on',x===b));return}
@@ -940,11 +978,14 @@ app.addEventListener('click',e=>{
   else if(a==='resume'){quiz()}
   else if(a==='drop'){S=null;save();home()}
   else if(a==='home'){home();window.scrollTo(0,0)}
-  else if(a==='projects'){NPT=null;NPFORM=false;MAN=null;NPMSG='';DELP=null;projects();window.scrollTo(0,0)}
+  else if(a==='projects'){EDP=null;EDDEL=null;NPT=null;NPFORM=false;MAN=null;NPMSG='';DELP=null;projects();window.scrollTo(0,0)}
   else if(a==='gsave'){const k=((document.getElementById('gkey')||{}).value||'').trim();if(!k){GMSG='Paste the key first.';return projects()}ls.set(GKEY,k);GMODEL=null;SAMPLE=makeGemini(k);AINAME='Gemini';GMSG='Saved. Testing it…';projects();gtest()}
   else if(a==='gtest'){GMSG='Testing… (can take up to 20 seconds)';projects();gtest()}
   else if(a==='gdel'){ls.del(GKEY);if(SAMPLE&&SAMPLE.gemini){SAMPLE=null;AINAME='Claude'}GMSG='Key removed.';projects()}
   else if(a==='imp'){const i=document.getElementById('impfile');if(i)i.click()}
+  else if(a==='edsave'){edSave()}
+  else if(a==='edback'){EDP=null;EDDEL=null;EDMSG='';projects();window.scrollTo(0,0)}
+  else if(a==='tdn'){EDDEL=null;projects()}
   else if(a==='npnew'){NPFORM=true;NPT=null;MAN=null;NPMSG='';projects();window.scrollTo(0,0)}
   else if(a==='npgo'){createProj()}
   else if(a==='manadd'){manAdd()}
