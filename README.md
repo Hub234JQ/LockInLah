@@ -20,6 +20,9 @@ Open **Project**:
 
 Files are read inside the browser and never uploaded to this site. Projects are saved in your own browser only.
 
+## Sign in (required on the website)
+The website asks every user to **Sign in with Google** first. Each Google account has its own private projects, notes, progress, quiz position, Ask chats and Gemini key, synced across that person's devices through Firebase (Firestore, Singapore). Other users cannot see them; the Firebase project owner can. Signing out clears that person's data from the device (it stays in their account). The claude.ai artifact version does not need sign-in.
+
 ## Move to another device (phone, another laptop)
 In **Settings**, press **Download backup** (tick the box to include your Gemini key). Send the file to the other device, open the site there, then **Settings → Restore backup**. It adds your projects and copies your progress and key. Only send a backup with your key to yourself.
 
