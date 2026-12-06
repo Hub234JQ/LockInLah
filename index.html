@@ -52,6 +52,10 @@ button:focus-visible,textarea:focus-visible,input:focus-visible{outline:3px soli
 .chatpanel{position:fixed;right:18px;bottom:18px;z-index:41;width:min(380px,calc(100vw - 16px));height:min(480px,calc(100dvh - 24px));display:flex;flex-direction:column;background:var(--bg);border:1px solid var(--line);border-radius:16px;box-shadow:0 12px 40px rgba(0,0,0,.45);overflow:hidden;animation:chin .2s cubic-bezier(.2,.8,.2,1)}
 .chatpanel.big{width:min(560px,calc(100vw - 16px));height:min(760px,calc(100dvh - 24px))}
 .chatpanel.drag{transition:none;user-select:none;opacity:.96}
+.backbtn{flex:none;display:inline-flex;align-items:center;justify-content:center;width:42px;height:42px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--co);cursor:pointer;transition:background .15s,color .15s,border-color .15s,transform .1s}
+.backbtn:hover{background:var(--co);border-color:var(--co);color:var(--coi)}.backbtn:active{transform:scale(.94)}.backbtn:focus-visible{outline:2px solid var(--co);outline-offset:2px}
+.chgrip{position:absolute;right:0;bottom:0;width:26px;height:26px;cursor:nwse-resize;touch-action:none;z-index:2;background:linear-gradient(135deg,transparent 52%,var(--mut) 52%,var(--mut) 58%,transparent 58%,transparent 70%,var(--mut) 70%,var(--mut) 76%,transparent 76%);border-bottom-right-radius:16px;opacity:.8}
+.chgrip:hover{opacity:1}
 .chatpanel .chd{display:flex;align-items:center;gap:2px;padding:6px 6px 6px 14px;background:var(--co);color:var(--coi);cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;flex:none}
 .chatpanel.drag .chd{cursor:grabbing}
 .chatpanel .cht{flex:1;min-width:0;line-height:1.25}.chatpanel .cht b{font-size:15px}
@@ -60,7 +64,7 @@ button:focus-visible,textarea:focus-visible,input:focus-visible{outline:3px soli
 .chatpanel .chd button:hover{background:rgba(255,255,255,.16)}
 .chatpanel .chmod{flex:none;display:flex;align-items:center;gap:6px;padding:5px 12px;font-size:12px;color:var(--mut);border-bottom:1px solid var(--line)}
 .chatpanel .chsub{flex:none;display:flex;align-items:center;gap:6px;padding:4px 12px;font-size:12px;color:var(--mut);border-bottom:1px solid var(--line)}
-.chatpanel .chsub button{font:inherit;font-weight:600;color:var(--co);background:transparent;border:1px solid var(--line);border-radius:999px;padding:3px 10px;min-height:28px}
+.chatpanel .chsub button{font:inherit;font-weight:600;white-space:nowrap;flex:none;color:var(--co);background:transparent;border:1px solid var(--line);border-radius:999px;padding:3px 10px;min-height:28px}
 .chatpanel .chmod select{font:inherit;padding:2px 4px;border-radius:6px;background:var(--bg);color:var(--ink);border:1px solid var(--line);max-width:100%;min-width:0}
 .chatpanel .chb{flex:1;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:10px;display:flex;flex-direction:column;gap:8px;background:var(--zone)}
 .chatpanel .chb .msg{margin:0;max-width:88%;padding:8px 12px;border-radius:14px;font-size:14px;line-height:1.45;box-shadow:0 1px 1px rgba(0,0,0,.12)}
@@ -72,11 +76,11 @@ button:focus-visible,textarea:focus-visible,input:focus-visible{outline:3px soli
 .chatpanel .chempty{margin:auto;text-align:center;color:var(--mut);font-size:13px;padding:10px}
 .chatpanel .chempty button{margin:4px 3px 0;font-size:13px;min-height:34px;padding:4px 12px}
 .chatpanel .chmore{align-self:center;font-size:12px;min-height:30px;padding:3px 12px}
-.chatpanel .chf{flex:none;display:flex;gap:8px;align-items:flex-end;padding:8px;border-top:1px solid var(--line);background:var(--bg)}
+.chatpanel .chf{flex:none;display:flex;gap:8px;align-items:flex-end;padding:8px 22px 8px 8px;border-top:1px solid var(--line);background:var(--bg)}
 .chatpanel .chf #askin{flex:1;min-height:42px;max-height:120px;border-radius:21px;padding:10px 14px;font:15px/1.35 Inter,system-ui,sans-serif;resize:none;overflow-y:auto}
 .chatpanel .chsend{flex:none;width:42px;height:42px;border:0;border-radius:50%;background:var(--co);color:var(--coi);font-size:18px;display:grid;place-items:center}
 .chatpanel .chsend:disabled{opacity:.45}
-.chatpanel[hidden],.chatfab[hidden]{display:none!important}
+.chatpanel[hidden],.chatfab[hidden],.chatpanel .chsub[hidden]{display:none!important}
 @keyframes chin{from{transform:translateY(12px) scale(.98);opacity:0}}@keyframes fade{from{opacity:0}}
 @media (max-width:600px){.chatpanel{width:min(360px,calc(100vw - 16px));height:min(46dvh,440px);right:8px;bottom:calc(8px + env(safe-area-inset-bottom))}
 .chatpanel.big{width:calc(100vw - 16px);height:calc(100dvh - 90px)}
@@ -785,7 +789,7 @@ function chatUI(){
   if(!pan){pan=document.createElement('div');pan.id='chatpanel';pan.className='chatpanel'+(ls.get(CPOS,{}).big?' big':'');pan.setAttribute('role','dialog');pan.setAttribute('aria-label','Ask about this question');
     pan.innerHTML='<div class="chd" title="Drag to move"><div class="cht"><b>Ask '+esc(AINAME)+'</b><div id="chwhere"></div></div><button id="chsize" aria-label="Bigger or smaller" title="Bigger / smaller (or pinch with two fingers)">⤢</button><button id="chclr" aria-label="Clear chat" title="Clear chat for this question">🗑</button><button id="chclose" aria-label="Close chat" title="Close">✕</button></div>'
       +'<div class="chmod" id="chmod"></div><div class="chsub">Or ask in your own app: <button data-sub="claude" title="Opens claude.ai with this question (uses your Claude subscription)">Claude ↗</button><button data-sub="chatgpt" title="Opens chatgpt.com with this question (uses your ChatGPT subscription)">ChatGPT ↗</button></div><div class="chb" id="chatbody"></div>'
-      +'<div class="chf"><textarea id="askin" rows="1" placeholder="Ask about this question…" aria-label="Your question"></textarea><button class="chsend" id="chsend" aria-label="Send">➤</button></div>';
+      +'<div class="chgrip" title="Drag to resize" aria-label="Drag to resize"></div><div class="chf"><textarea id="askin" rows="1" placeholder="Ask about this question…" aria-label="Your question"></textarea><button class="chsend" id="chsend" aria-label="Send">➤</button></div>';
     document.body.appendChild(pan);
     pan.querySelector('#chclose').addEventListener('click',()=>chatClose());
     pan.querySelectorAll('[data-sub]').forEach(b=>b.addEventListener('click',()=>openSub(b.dataset.sub)));
@@ -800,6 +804,15 @@ function chatUI(){
     hd.addEventListener('pointerup',up);hd.addEventListener('pointercancel',up);
     hd.addEventListener('dblclick',e=>{if(e.target.closest('button'))return;const p=ls.get(CPOS,{});delete p.x;delete p.y;ls.set(CPOS,p);chatPlace()});
     addEventListener('resize',()=>{if(!pan.hidden)chatPlace()});
+    {const g=pan.querySelector('.chgrip');let rz=null;
+     g.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();const r=pan.getBoundingClientRect();rz={x:e.clientX,y:e.clientY,w:r.width,h:r.height,l:r.left,t:r.top};pan.classList.add('drag');try{g.setPointerCapture(e.pointerId)}catch(x){}});
+     g.addEventListener('pointermove',e=>{if(!rz)return;const vv=window.visualViewport,top0=vv?vv.offsetTop:0,H=vv?vv.height:innerHeight;
+       const w=Math.round(Math.max(240,Math.min(innerWidth-8,rz.w+e.clientX-rz.x))),h=Math.round(Math.max(200,Math.min(H-8,rz.h+e.clientY-rz.y)));
+       /* no room on the right or below: grow towards the left / upwards instead */
+       const l=Math.max(4,Math.min(rz.l,innerWidth-4-w)),t=Math.max(top0+4,Math.min(rz.t,top0+H-4-h));
+       pan.style.width=w+'px';pan.style.height=h+'px';pan.style.left=l+'px';pan.style.top=t+'px';pan.style.right='auto';pan.style.bottom='auto'});
+     const gup=()=>{if(!rz)return;rz=null;pan.classList.remove('drag');const r=pan.getBoundingClientRect(),p=ls.get(CPOS,{});p.w=Math.round(r.width);p.h=Math.round(r.height);p.x=(r.left+r.width/2)/innerWidth;p.y=(r.top+r.height/2)/innerHeight;ls.set(CPOS,p)};
+     g.addEventListener('pointerup',gup);g.addEventListener('pointercancel',gup);}
     /* two fingers: pinch out = bigger, pinch in = smaller (keeps its centre) */
     let pz=null;const dist=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
     pan.addEventListener('touchstart',e=>{if(e.touches.length!==2)return;const r=pan.getBoundingClientRect();pz={d:dist(e.touches),w:r.width,h:r.height,cx:r.left+r.width/2,cy:r.top+r.height/2};pan.classList.add('drag')},{passive:true});
@@ -810,7 +823,7 @@ function chatUI(){
     pan.addEventListener('touchend',pend);pan.addEventListener('touchcancel',pend);
   }
   {const n=ASKQ?chatLoad(ASKQ.q.id).filter(x=>x.role==='user').length:0;fab.textContent='💬 Ask '+(SAMPLE?AINAME:'AI')+(n?' ('+n+')':'');pan.querySelector('.cht b').textContent='Ask '+(SAMPLE?AINAME:'AI');
-   const ai=document.getElementById('askin'),sb=document.getElementById('chsend');if(ai)ai.placeholder=SAMPLE?'Ask about this question…':'Type your question, then tap Claude ↗ or ChatGPT ↗';if(sb)sb.disabled=!SAMPLE||ASKING;}
+   const ai=document.getElementById('askin'),sb=document.getElementById('chsend');if(ai)ai.placeholder=SAMPLE?'Ask about this question…':'Type your question, then tap Claude ↗ or ChatGPT ↗';if(sb)sb.disabled=!SAMPLE||ASKING;const cs=pan.querySelector('.chsub');if(cs)cs.hidden=!!SAMPLE&&PHONE();}
   const was=pan.hidden;fab.hidden=!show||CHATOPEN;pan.hidden=!show||!CHATOPEN;
   if(pan.hidden)document.getElementById('chatbody').innerHTML='';else if(was!==false)chatPlace();
   if(show)document.getElementById('chwhere').textContent=chatWhere(ASKQ.q);
@@ -860,7 +873,7 @@ const md=t=>String(t).split(/```[a-zA-Z]*\n?/).map((p,i)=>i%2?'<pre>'+esc(p.repl
 let CHALL=false;
 function drawChat(){const box=document.getElementById('askmsgs');if(!box)return;box.innerHTML='';
   const mk=m=>{const d=document.createElement('div');d.className='msg '+m.role;if(m.role==='assistant')d.innerHTML=(m.wait&&WAIT===m.wait?'<p>Thinking…</p>'+waitHTML():md(m.content))+(m.foot?'<p class="mfoot">'+esc(m.foot)+'</p>':'');else d.textContent=m.content;return d};
-  if(!CHAT.m.length&&!SAMPLE){const e=document.createElement('div');e.className='chempty';e.innerHTML='No AI key yet. Type your question below, then tap <b>Claude ↗</b> or <b>ChatGPT ↗</b> above to ask it in your own app.<br><br>Or add a free Gemini key (or a Claude / ChatGPT key) in <b>Settings</b> to get answers right here.';box.appendChild(e);return}
+  if(!CHAT.m.length&&!SAMPLE){const e=document.createElement('div');e.className='chempty';e.innerHTML='No AI key yet. Type your question below, then tap <b>Claude ↗</b> or <b>ChatGPT ↗</b> above to ask it in your own app.<br><br>Or add a free key (Gemini, Groq and more) in <b>Settings</b> to get answers right here.';box.appendChild(e);return}
   if(!CHAT.m.length){const e=document.createElement('div');e.className='chempty';e.innerHTML='Ask anything about this question, in your own words.<br>';
     ['Why is this the answer?','Explain in simple words','Give me a hint'].forEach(t=>{const b=document.createElement('button');b.className='chip';b.textContent=t;b.addEventListener('click',()=>{const a=document.getElementById('askin');if(a){a.value=t;ask()}});e.appendChild(b)});box.appendChild(e);return}
   /* older messages stay hidden until asked for, newest at the bottom like a chat app */
@@ -913,7 +926,7 @@ function status(){
 function review(){
   VIEW='review';
   const q=BY[RV],r=P[q.id],lids=q.g?aiIds():idsOf(q.l),li=lids.indexOf(q.id),lx=count(lids);
-  let h=`<div class="top" style="justify-content:flex-start;gap:10px;flex-wrap:nowrap"><button class="chip" data-a="home" title="Back to tracker" aria-label="Back to tracker" style="flex:none;min-height:40px;padding:4px 14px;font-weight:600">← </button><span class="mut">${q.l} · ${esc(LN[q.l])} · <span class="c" title="right" aria-label="${lx.c} right"><b>${lx.c}</b></span> · <span class="w" title="wrong" aria-label="${lx.w} wrong"><b>${lx.w}</b></span></span></div><div class="gap"></div><div class="cells big" style="margin:0 0 14px">${lids.map((id,j)=>`<button class="sq ${P[id]?P[id].r:''}" data-rev="${id}" style="${id===q.id?'outline:2px solid var(--co);outline-offset:2px':''}">${j+1}</button>`).join('')}</div><section class="card"><span class="tag">${r?(r.r==='c'?'You got it right':'You got it wrong'):'Not tried yet'}</span>${q.g?'<span class="tag">AI-generated</span>':''}<div class="q">${fmt(q.q)}</div>${q.c?`<pre>${esc(q.c)}</pre>`:''}`;
+  let h=`<div class="top" style="justify-content:flex-start;gap:10px;flex-wrap:nowrap"><button class="backbtn" data-a="home" title="Back to tracker" aria-label="Back to tracker"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><span class="mut">${q.l} · ${esc(LN[q.l])} · <span class="c" title="right" aria-label="${lx.c} right"><b>${lx.c}</b></span> · <span class="w" title="wrong" aria-label="${lx.w} wrong"><b>${lx.w}</b></span></span></div><div class="gap"></div><div class="cells big" style="margin:0 0 14px">${lids.map((id,j)=>`<button class="sq ${P[id]?P[id].r:''}" data-rev="${id}" style="${id===q.id?'outline:2px solid var(--co);outline-offset:2px':''}">${j+1}</button>`).join('')}</div><section class="card"><span class="tag">${r?(r.r==='c'?'You got it right':'You got it wrong'):'Not tried yet'}</span>${q.g?'<span class="tag">AI-generated</span>':''}<div class="q">${fmt(q.q)}</div>${q.c?`<pre>${esc(q.c)}</pre>`:''}`;
   if(q.t==='m'){
     const mu=MULTI(q),ok=i=>mu?q.a.includes(i):i===q.a,mine=i=>!!r&&(Array.isArray(r.ans)?r.ans.includes(i):r.ans===i);
     if(mu)h+=`<p class="mut" style="margin:-4px 0 10px"><b>Select all that apply</b> (${q.a.length} answers)</p>`;
@@ -956,7 +969,7 @@ function quiz(){
   const q=BY[S.ids[S.i]],r=S.res[q.id];
   const c=Object.values(S.res).filter(v=>v==='c').length,w=Object.values(S.res).filter(v=>v==='w').length;
   let h=`<div>
-  ${(()=>{const lids=q.g?aiIds():idsOf(q.l),lx=count(lids);return `<div class="zone" style="padding:12px 14px"><div class="row" style="justify-content:space-between"><span style="display:flex;align-items:center;gap:10px;min-width:0"><button class="chip" data-a="home" title="Back to tracker" aria-label="Back to tracker" style="flex:none;min-height:40px;padding:4px 14px;font-weight:600">← </button><span><b style="color:var(--co)">${q.g?'AI':q.l}</b> ${esc(q.g?'AI questions':LN[q.l])}</span></span><span class="mut">Lab overall: <span class="c" title="right" aria-label="${lx.c} right"><b>${lx.c}</b></span> · <span class="w" title="wrong" aria-label="${lx.w} wrong"><b>${lx.w}</b></span></span></div><div class="cells" style="margin-top:8px">${S.ids.map((id,i)=>`<i class="${S.res[id]||''} ${i===S.i?'now':''}" data-qi="${i}" title="Question ${i+1}: ${BY[id].l}" style="cursor:pointer"></i>`).join('')}</div></div>`})()}</div>
+  ${(()=>{const lids=q.g?aiIds():idsOf(q.l),lx=count(lids);return `<div class="zone" style="padding:12px 14px"><div class="row" style="justify-content:space-between"><span style="display:flex;align-items:center;gap:10px;min-width:0"><button class="backbtn" data-a="home" title="Back to tracker" aria-label="Back to tracker"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><span><b style="color:var(--co)">${q.g?'AI':q.l}</b> ${esc(q.g?'AI questions':LN[q.l])}</span></span><span class="mut">Lab overall: <span class="c" title="right" aria-label="${lx.c} right"><b>${lx.c}</b></span> · <span class="w" title="wrong" aria-label="${lx.w} wrong"><b>${lx.w}</b></span></span></div><div class="cells" style="margin-top:8px">${S.ids.map((id,i)=>`<i class="${S.res[id]||''} ${i===S.i?'now':''}" data-qi="${i}" title="Question ${i+1}: ${BY[id].l}" style="cursor:pointer"></i>`).join('')}</div></div>`})()}</div>
   <div class="gap"></div><section class="card"><span class="tag">Question ${S.i+1} of ${S.ids.length}</span>
   <div class="q">${fmt(q.q)}</div>${q.t==='m'&&MULTI(q)?`<p class="mut" style="margin:-4px 0 10px"><b>Select all that apply</b> (${q.a.length} answers)</p>`:''}${q.c?`<pre>${esc(q.c)}</pre>`:''}`;
   if(q.t==='m'){
@@ -1430,6 +1443,7 @@ function wipeLocal(){const ks=[];for(let i=0;i<localStorage.length;i++){const k=
   PROJS.splice(0,PROJS.length);P={};S=null;SY.pushed={};SY.queue.clear()}
 const SDEV=Math.random().toString(36).slice(2,10);
 const SY={user:null,status:'',ready:false,loading:false,au:null,fs:null,auth:null,db:null,unsub:null,applying:false,queue:new Set(),timer:null,pushed:{}};
+const CDB={on:false,col:null,busy:false,first:true,unsub:null};
 const syncable=k=>/^amlq-/.test(k)&&!/^amlq-sync/.test(k)&&!['amlq-est','amlq-flash','amlq-chatpos'].includes(k);
 const sref=id=>SY.fs.doc(SY.db,'users',SY.user.uid,'kv',id);
 const rawSet=(k,v)=>{SY.applying=true;try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}SY.applying=false};
@@ -1437,12 +1451,13 @@ function syncStatus(t){SY.status=t;const el=document.getElementById('syncst');if
 function syncTouch(k){
   if(!/^amlq-/.test(k)||/^amlq-sync/.test(k))return;
   const m=lsr(SMETA,{});m[k]=Date.now();rawSet(SMETA,JSON.stringify(m));
-  if(SY.user&&syncable(k)){SY.queue.add(k);clearTimeout(SY.timer);SY.timer=setTimeout(syncPush,2500)}
+  if((SY.user||CDB.on)&&syncable(k)){SY.queue.add(k);clearTimeout(SY.timer);SY.timer=setTimeout(syncPush,2500)}
 }
 {const _set=Storage.prototype.setItem,_rm=Storage.prototype.removeItem;
   Storage.prototype.setItem=function(k,v){_set.call(this,k,v);if(this===localStorage&&!SY.applying)syncTouch(k)};
   Storage.prototype.removeItem=function(k){_rm.call(this,k);if(this===localStorage&&!SY.applying)syncTouch(k)};}
 async function syncPush(){
+  if(CDB.on)return cdbPush();
   if(!SY.user)return;const F=SY.fs,keys=[...SY.queue];SY.queue.clear();
   const b=F.writeBatch(SY.db),t=Date.now();let n=0;
   for(const k of keys){
@@ -1504,6 +1519,53 @@ async function syncStart(){
   SY.unsub=F.onSnapshot(col,s=>{const c=[];s.docChanges().forEach(x=>{if(x.type==='removed'||x.doc.metadata.hasPendingWrites)return;const d=x.doc.data();if(d.dev===SDEV)return;const r=syncApply(x.doc.id,d);if(r)c.push(r)});
     if(c.length){syncRefresh(c);syncStatus('Updated from your other device ✓')}},e=>syncStatus('Sync stopped ('+(e.code||'error')+'). Reload the page.'));
 }
+/* ---------- claude.ai version: progress saved in the viewer's own claude.ai account ---------- */
+const cenc=k=>k.replace(/[^A-Za-z0-9-]/g,c=>'_'+c.charCodeAt(0).toString(16)+'_'),cdec=k=>k.replace(/_([0-9a-f]+)_/g,(m,h)=>String.fromCharCode(parseInt(h,16)));
+function cdocs(snap){const a=Array.isArray(snap)?snap:(snap&&(snap.docs||snap.rows||snap.items||snap.data))||[];
+  return (Array.isArray(a)?a:[]).map(d=>{const id=d.id||d.key||(d.ref&&d.ref.id)||String(d.path||'').split('/').pop();let v=typeof d.data==='function'?d.data():(d.data!==undefined?d.data:(d.value!==undefined?d.value:d));return {id:cdec(String(id||'')),v}}).filter(x=>x.id&&x.v&&typeof x.v==='object')}
+async function cdbPush(){
+  if(!CDB.on||CDB.busy)return;CDB.busy=true;const keys=[...SY.queue];SY.queue.clear();const t=Date.now();let n=0,bad=0;
+  const put=async(id,obj)=>{try{await CDB.col.doc(cenc(id)).set(obj);n++;return true}catch(e){bad++;return false}};
+  for(const k of keys){
+    if(!syncable(k))continue;
+    if(k===PKEY){const arr=lsr(PKEY,[]),seen=new Set();
+      for(const p of arr){if(!p||!p.id)continue;seen.add(p.id);let j=JSON.stringify(p);if(j.length>400000)j=JSON.stringify(Object.assign({},p,{files:{}}));
+        if(SY.pushed['proj~'+p.id]===j)continue;if(await put('proj~'+p.id,{v:j,t,dev:SDEV}))SY.pushed['proj~'+p.id]=j}
+      for(const x of Object.keys(SY.pushed).filter(x=>x.startsWith('proj~')&&!seen.has(x.slice(5)))){if(await put(x,{del:true,t,dev:SDEV}))delete SY.pushed[x]}
+      continue}
+    const v=localStorage.getItem(k);if(SY.pushed[k]===v)continue;
+    if(await put(k,v==null?{del:true,t,dev:SDEV}:{v,t,dev:SDEV}))SY.pushed[k]=v;else SY.queue.add(k);
+  }
+  CDB.busy=false;
+  if(bad){syncStatus('Could not save to your claude.ai account. Will retry.');clearTimeout(SY.timer);SY.timer=setTimeout(syncPush,15000)}
+  else if(n)syncStatus('Saved to your claude.ai account ✓ '+new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}));
+  if(SY.queue.size){clearTimeout(SY.timer);SY.timer=setTimeout(syncPush,2500)}
+}
+async function cdbStart(){
+  if(!(window.claude&&window.claude.use))return;
+  let db=null,user=null;try{[db,user]=await Promise.all([window.claude.use('db'),window.claude.use('user')])}catch(e){}
+  if(!db||!user){syncStatus('Open this page signed in to claude.ai to keep your progress on every device.');return}
+  let uid='';try{uid=await user.id()}catch(e){}
+  if(!uid){syncStatus('Could not tell who is signed in, so progress stays on this device.');return}
+  CDB.col=db.collection('data/users/'+uid);syncStatus('Loading your saved progress…');
+  const first=async list=>{
+    const remote={},ch=[];list.forEach(d=>{remote[d.id]=d.v});
+    for(const id in remote){const r=syncApply(id,remote[id]);if(r)ch.push(r)}
+    CDB.on=true;const m=lsr(SMETA,{});
+    for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!syncable(k))continue;if(k===PKEY){SY.queue.add(k);continue}const r=remote[k];if(!r||(m[k]||0)>(r.t||0))SY.queue.add(k)}
+    SY.queue.add(PKEY);await cdbPush();
+    if(ch.includes(AKEY)&&(lsr(AKEY,'aml')!==(PROJ?PROJ.id:'aml'))){location.reload();return}
+    syncRefresh(ch);if(/Loading/.test(SY.status))syncStatus('Saved to your claude.ai account ✓');
+    if(VIEW==='settings')settings();
+  };
+  const onSnap=snap=>{const list=cdocs(snap);
+    if(CDB.first){CDB.first=false;clearTimeout(CDB.tm);first(list);return}
+    const c=[];list.forEach(d=>{if(d.v.dev===SDEV)return;const r=syncApply(d.id,d.v);if(r)c.push(r)});
+    if(c.length){syncRefresh(c);syncStatus('Updated from your other device ✓')}};
+  CDB.tm=setTimeout(()=>{if(CDB.first)syncStatus('Saving to your claude.ai account is slow right now. Your progress is kept on this device.')},10000);
+  try{CDB.unsub=CDB.col.onSnapshot(onSnap,e=>syncStatus('Could not load saved progress ('+((e&&e.message)||'error')+').'))}
+  catch(e){try{onSnap(await CDB.col.get())}catch(x){syncStatus('Could not load saved progress.')}}
+}
 function syncStop(){if(SY.unsub)SY.unsub();SY.unsub=null;SY.queue.clear();SY.pushed={}}
 async function syncLoad(){
   if(SY.ready||SY.loading||!FIREBASE)return;SY.loading=true;
@@ -1532,7 +1594,7 @@ const PRIVACY=`<details class="old" style="margin:10px 0 0"><summary>Privacy: wh
 <p style="margin:6px 0">If you are not comfortable with that, create keys just for this site and delete them any time on the provider's website (for example <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">AI Studio → API keys</a>). To have your synced data deleted, ask the site owner.</p></div></details>`;
 function syncHTML(){
   let h=`<div class="gap"></div><section class="zone"><h3 style="margin-bottom:6px">Sync phone + laptop ${SY.user?'<span class="tag" style="background:var(--okz);color:var(--ok)">On</span>':'<span class="tag">Off</span>'}</h3>`;
-  if(window.claude&&window.claude.use){return h+`<p class="mut" style="margin:0">Sync works on the website version: <a href="https://hub234jq.github.io/Revision-Quiz/" target="_blank" rel="noopener">hub234jq.github.io/Revision-Quiz</a>.</p></section>`}
+  if(window.claude&&window.claude.use){return h.replace('<span class="tag">Off</span>',CDB.on?'<span class="tag" style="background:var(--okz);color:var(--ok)">On</span>':'<span class="tag">Off</span>')+`<p class="mut" style="margin:0">${CDB.on?'Your progress, where you are in the quiz, Ask chats and projects are saved to <b>your claude.ai account</b>. Open this page on any phone or laptop signed in to claude.ai and you carry on where you stopped. Only you can see it.':'Open this page signed in to claude.ai and your progress is saved to your account, so it follows you to any device.'}</p><p class="mut" id="syncst" style="margin:8px 0 0">${esc(SY.status)}</p></section>`}
   if(!FIREBASE)return h+`<p class="mut" style="margin:0">Live sync is not set up on this site yet. Use <b>Download backup</b> below for now.</p></section>`;
   if(!SY.user){
     h+=`<p class="mut" style="margin:0 0 10px">Sign in with the same Google account on your phone and laptop. Everything (projects, progress, where you are in the quiz, Ask chats and your AI keys) then stays the same on both, even when both are open.</p>
@@ -1554,6 +1616,7 @@ function gate(){VIEW='gate';RV=null;document.getElementById('strip').hidden=true
 function enterApp(){if(ENTERED)return;ENTERED=true;document.getElementById('strip').hidden=false;const FL=sessionStorage.getItem('amlq-flash');if(FL){sessionStorage.removeItem('amlq-flash');IMPMSG=FL;projects()}else home()}
 if(GATE){gate();syncLoad().then(()=>{if(!SY.ready){app.innerHTML='<div class="gap"></div><section class="zone" style="max-width:560px;margin:0 auto"><h2 style="font-size:22px">Could not load sign-in</h2><p class="mut">Check your internet connection, then reload the page.</p><button class="btn" onclick="location.reload()">Reload</button></section>'}else if(!SY.user&&VIEW==='gate')gate()})}
 else if(FIREBASE&&ls.get(SON,false)&&!(window.claude&&window.claude.use))syncLoad();
+if(window.claude&&window.claude.use)cdbStart();
 if(location.hostname==='localhost')window.__rqsync={SY,syncStart,syncPush,syncHTML,get P(){return P}};
 if(!GATE)enterApp();
 }
