@@ -60,6 +60,8 @@ button:focus-visible,textarea:focus-visible,input:focus-visible{outline:3px soli
 .music-info{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}
 .music-info>div{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px;overflow-wrap:anywhere}
 .music-player audio{display:block;width:100%;margin:10px 0}
+.music-video{max-width:1040px;margin:16px auto 0;padding:0 max(4vw,16px)}
+.music-video iframe{display:block;width:min(100%,480px);height:auto;aspect-ratio:16/9;min-width:200px;min-height:200px;border:0;border-radius:12px;background:var(--zone)}
 .music-queue{list-style:none;margin:10px 0 0;padding:0}
 .music-queue li{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;padding:8px 0;border-bottom:1px solid var(--line)}
 .music-track{flex:1 1 150px;text-align:left;background:transparent;border:0;overflow-wrap:anywhere;padding:8px;color:var(--ink)}
@@ -196,6 +198,7 @@ table{width:100%;border-collapse:collapse;font-size:15px}td,th{padding:8px 6px;b
   <div class="nav-destinations"><button type="button" data-page="home">Study</button><button type="button" data-page="proj">Projects</button><button type="button" data-page="music">Music</button><button type="button" data-page="calc" aria-label="Calculator">Calc</button><button type="button" data-page="profile">Profile</button><button type="button" data-page="settings">Settings</button></div>
   <div class="now-strip" id="music-mini" hidden><button type="button" id="mini-track" data-page="music"></button><button type="button" class="chip" id="mini-play" data-music="toggle">Play</button><button type="button" class="chip" id="mini-next" data-music="next" aria-label="Next track">Next</button></div>
 </div></nav>
+<section class="music-video" id="music-video" aria-label="YouTube video" hidden></section>
 <div class="wrap" id="app">Loading…</div>
 <script>
 {
@@ -2813,10 +2816,113 @@ function cleanProj(o){
 const musicAudio=new Audio();
 musicAudio.preload='metadata';
 const music={tracks:[],id:null,url:null,loaded:false,busy:false,local:true,message:'',db:null};
+const youtube={api:null,session:null};
 const MUSIC_LAST='rq-music-current';
 const musicTrack=()=>music.tracks.find(track=>track.id===music.id);
 const musicIndex=()=>music.tracks.findIndex(track=>track.id===music.id);
 const nextMusicTrack=()=>music.tracks[musicIndex()+1];
+const musicPlaying=()=>musicTrack()?.videoId?youtube.session?.state===1:!musicAudio.paused&&!musicAudio.ended;
+const musicFinished=()=>musicTrack()?.videoId?youtube.session?.state===0:musicAudio.ended;
+
+function youtubeId(value){
+  try{
+    const url=new URL(value.trim());
+    if(!['https:','http:'].includes(url.protocol)||url.username||url.password||url.port)return '';
+    const path=url.pathname.split('/').filter(Boolean);
+    let id='';
+    if(url.hostname==='youtu.be')id=path[0];
+    else if(['youtube.com','www.youtube.com','m.youtube.com','music.youtube.com'].includes(url.hostname)){
+      if(path[0]==='watch')id=url.searchParams.get('v');
+      else if(['shorts','live','embed'].includes(path[0]))id=path[1];
+    }
+    return /^[A-Za-z0-9_-]{11}$/.test(id||'')?id:'';
+  }catch{return ''}
+}
+
+function loadYouTube(){
+  if(window.YT?.Player)return Promise.resolve();
+  if(youtube.api)return youtube.api;
+  youtube.api=new Promise((resolve,reject)=>{
+    const script=document.createElement('script');
+    const previous=window.onYouTubeIframeAPIReady;
+    const fail=()=>{
+      clearTimeout(timer);script.remove();window.onYouTubeIframeAPIReady=previous;
+      reject(new Error('YouTube could not load.'));
+    };
+    const timer=setTimeout(fail,12000);
+    window.onYouTubeIframeAPIReady=()=>{clearTimeout(timer);window.onYouTubeIframeAPIReady=previous;resolve()};
+    script.src='https://www.youtube.com/iframe_api';script.onerror=fail;document.head.append(script);
+  }).catch(error=>{youtube.api=null;throw error});
+  return youtube.api;
+}
+
+function clearYouTube(){
+  const session=youtube.session;
+  youtube.session=null;
+  if(session){clearTimeout(session.timer);clearInterval(session.clock);session.player?.destroy()}
+  document.getElementById('music-video').replaceChildren();
+}
+
+function pauseMusic(){
+  musicAudio.pause();
+  const session=youtube.session;
+  if(!session)return;
+  session.shouldPlay=false;
+  if(session.ready&&(session.state===1||session.state===3)){
+    session.state=2;session.player.pauseVideo();
+  }
+  clearInterval(session.clock);
+}
+
+async function playYouTube(track){
+  if(VIEW!=='music')await openMusic();
+  if(VIEW!=='music'||music.id!==track.id)return;
+  const existing=youtube.session;
+  if(existing){existing.shouldPlay=true;if(existing.ready)existing.player.playVideo();return}
+  const session={id:track.id,player:null,ready:false,shouldPlay:true,state:-1,timer:null,clock:null};
+  youtube.session=session;music.message='Loading YouTube…';updateMusicControls();
+  const fail=message=>{
+    if(youtube.session!==session)return;
+    clearYouTube();music.message=message;updateMusicControls();
+  };
+  try{
+    await loadYouTube();
+    if(youtube.session!==session)return;
+    const iframe=document.createElement('iframe');
+    const src=new URL(`https://www.youtube-nocookie.com/embed/${track.videoId}`);
+    src.searchParams.set('enablejsapi','1');src.searchParams.set('playsinline','1');
+    if(/^https?:$/.test(location.protocol))src.searchParams.set('origin',location.origin);
+    iframe.src=src.href;iframe.title='YouTube player';iframe.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';
+    iframe.referrerPolicy='strict-origin-when-cross-origin';iframe.allowFullscreen=true;
+    document.getElementById('music-video').replaceChildren(iframe);
+    session.timer=setTimeout(()=>fail('YouTube could not load. Try opening the video on YouTube.'),12000);
+    session.player=new YT.Player(iframe,{events:{
+      onReady:e=>{
+        if(youtube.session!==session)return;
+        clearTimeout(session.timer);session.ready=true;music.message='';
+        if(VIEW==='music'&&session.shouldPlay)e.target.playVideo();else updateMusicControls();
+      },
+      onStateChange:e=>{
+        if(youtube.session!==session)return;
+        session.state=e.data;
+        clearInterval(session.clock);
+        if(session.state===1){
+          if(VIEW!=='music'){pauseMusic();return}
+          const title=e.target.getVideoData?.()?.title;
+          if(title&&!track.customName)track.name=title;
+          music.message='';session.clock=setInterval(updateMusicTime,350);
+        }
+        updateMusicControls();
+        if(session.state===0&&VIEW==='music'&&nextMusicTrack())musicAction('next');
+      },
+      onAutoplayBlocked:()=>{
+        if(youtube.session!==session)return;
+        music.message='Press play in the YouTube video.';updateMusicControls();
+      },
+      onError:()=>fail('This video could not play here. Try opening it on YouTube.')
+    }});
+  }catch{fail('YouTube could not load. Try opening the video on YouTube.')}
+}
 
 function musicDb(){
   if(!music.db)music.db=new Promise((resolve,reject)=>{
@@ -2861,18 +2967,23 @@ function musicTime(seconds){
 function updateMusicTime(){
   const seek=document.getElementById('music-seek');
   if(!seek)return;
-  const duration=Number.isFinite(musicAudio.duration)?musicAudio.duration:0;
-  seek.max=duration;seek.value=musicAudio.currentTime;seek.disabled=!duration;
-  const time=`${musicTime(musicAudio.currentTime)} / ${musicTime(duration)}`;
+  const player=youtube.session?.ready?youtube.session.player:null;
+  const position=musicTrack()?.videoId?(player?.getCurrentTime()||0):musicAudio.currentTime;
+  const duration=musicTrack()?.videoId?(player?.getDuration()||0):(Number.isFinite(musicAudio.duration)?musicAudio.duration:0);
+  seek.max=duration;seek.value=position;seek.disabled=!duration;
+  const time=`${musicTime(position)} / ${musicTime(duration)}`;
   seek.setAttribute('aria-valuetext',time);
   document.getElementById('music-time').textContent=time;
 }
 
 function updateMusicControls(){
-  const current=musicTrack(),next=nextMusicTrack(),running=current&&!musicAudio.paused&&!musicAudio.ended;
+  const current=musicTrack(),next=nextMusicTrack();
+  document.getElementById('music-video').hidden=VIEW!=='music'||!youtube.session;
+  if(current?.videoId&&VIEW!=='music')pauseMusic();
+  const running=current&&musicPlaying(),finished=musicFinished();
   const mini=document.getElementById('music-mini');
   mini.hidden=VIEW==='gate'||!current;
-  document.getElementById('mini-track').textContent=current?(running?'Playing: ':musicAudio.ended?'Finished: ':'Paused: ')+current.name:'';
+  document.getElementById('mini-track').textContent=current?(running?'Playing: ':finished?'Finished: ':'Paused: ')+current.name:'';
   document.getElementById('mini-play').textContent=running?'Pause':'Play';
   document.getElementById('mini-next').disabled=!next;
   if(VIEW!=='music')return;
@@ -2885,30 +2996,39 @@ function updateMusicControls(){
   document.getElementById('music-prev').disabled=musicIndex()<1;
   document.getElementById('music-next').disabled=!next;
   document.getElementById('music-status').textContent=music.message||(!music.local?'This browser can keep these tracks only until you reload.':'');
-  document.querySelectorAll('.music-track').forEach(button=>button.setAttribute('aria-current',button.dataset.track===music.id));
+  document.querySelectorAll('.music-track').forEach((button,i)=>{
+    const track=music.tracks[i];if(!track)return;
+    button.setAttribute('aria-current',button.dataset.track===music.id);
+    button.textContent=`${i+1}. ${track.name}`;
+    const row=button.closest('li');
+    for(const [action,label] of [['up',`Move ${track.name} up`],['down',`Move ${track.name} down`],['remove',`Remove ${track.name}`]])row.querySelector(`[data-music="${action}"]`).setAttribute('aria-label',label);
+  });
+  const link=document.getElementById('music-watch');
+  link.hidden=!current?.videoId;
+  if(current?.videoId)link.href='https://www.youtube.com/watch?v='+current.videoId;
   updateMusicTime();
 }
 
 function setMusicTrack(track,play){
-  if(!track){
+  if(!track||track.id!==music.id){
+    clearYouTube();
     musicAudio.pause();musicAudio.removeAttribute('src');musicAudio.load();
     if(music.url)URL.revokeObjectURL(music.url);
-    music.id=music.url=null;ls.del(MUSIC_LAST);
-    if('mediaSession' in navigator)navigator.mediaSession.metadata=null;
-  }else if(track.id!==music.id){
-    const previousUrl=music.url;
-    music.url=URL.createObjectURL(track.file);music.id=track.id;music.message='';
-    musicAudio.src=music.url;
-    if(previousUrl)URL.revokeObjectURL(previousUrl);
-    ls.set(MUSIC_LAST,track.id);
-    if('mediaSession' in navigator&&typeof MediaMetadata==='function')navigator.mediaSession.metadata=new MediaMetadata({title:track.name,album:'Revision Quiz'});
+    music.id=track?.id??null;music.url=null;music.message='';
+    if(track){
+      ls.set(MUSIC_LAST,track.id);
+      if(!track.videoId){music.url=URL.createObjectURL(track.file);musicAudio.src=music.url;}
+    }else ls.del(MUSIC_LAST);
+    if('mediaSession' in navigator&&typeof MediaMetadata==='function')navigator.mediaSession.metadata=track&&!track.videoId?new MediaMetadata({title:track.name,album:'Revision Quiz'}):null;
   }
   updateMusicControls();
   if(track&&play)playMusic();
 }
 
 function playMusic(){
-  const id=music.id;
+  const track=musicTrack();if(!track)return;
+  if(track.videoId){playYouTube(track);return}
+  const {id}=track;
   musicAudio.play().catch(()=>{
     if(id!==music.id)return;
     music.message='Could not play that file. Try another track.';updateMusicControls();
@@ -2918,7 +3038,7 @@ function playMusic(){
 function musicAction(action,id){
   if(action==='toggle'){
     if(!music.id)setMusicTrack(music.tracks[0],true);
-    else if(musicAudio.paused||musicAudio.ended)playMusic();else musicAudio.pause();
+    else if(musicPlaying()||youtube.session?.state===3){pauseMusic();updateMusicControls()}else playMusic();
   }else if(action==='play')setMusicTrack(music.tracks.find(track=>track.id===id),true);
   else if(action==='next'&&nextMusicTrack())setMusicTrack(nextMusicTrack(),true);
   else if(action==='previous'&&musicIndex()>0)setMusicTrack(music.tracks[musicIndex()-1],true);
@@ -2926,13 +3046,13 @@ function musicAction(action,id){
 
 for(const event of ['play','pause','loadedmetadata','emptied'])musicAudio.addEventListener(event,updateMusicControls);
 musicAudio.addEventListener('timeupdate',updateMusicTime);
-musicAudio.addEventListener('ended',()=>{if(nextMusicTrack())musicAction('next');else updateMusicControls()});
+musicAudio.addEventListener('ended',()=>{const next=nextMusicTrack();if(next)setMusicTrack(next,!next.videoId||VIEW==='music');else updateMusicControls()});
 musicAudio.addEventListener('error',()=>{
-  if(!music.id)return;
+  if(!music.id||musicTrack()?.videoId)return;
   music.message='Could not play that file. Try another track.';updateMusicControls();
 });
 if('mediaSession' in navigator){
-  const actions={play:()=>{if(music.id)playMusic()},pause:()=>musicAudio.pause(),previoustrack:()=>musicAction('previous'),nexttrack:()=>musicAction('next')};
+  const actions={play:()=>{if(music.id&&!musicTrack()?.videoId)playMusic()},pause:()=>{pauseMusic();updateMusicControls()},previoustrack:()=>musicAction('previous'),nexttrack:()=>musicAction('next')};
   Object.entries(actions).forEach(([action,handler])=>{try{navigator.mediaSession.setActionHandler(action,handler)}catch{}});
 }
 
@@ -2954,18 +3074,20 @@ function drawMusic(){
       <div class="music-info"><div><span class="mut">Current track</span><div id="music-current"></div></div><div><span class="mut">Up next</span><div id="music-next-title"></div></div></div>
       <div class="row" style="margin-top:12px"><button class="chip" data-music="previous" id="music-prev">Previous</button><button class="btn" data-music="toggle" id="music-play">Play</button><button class="chip" data-music="next" id="music-next">Next</button></div>
       <div class="row" style="margin-top:8px"><input id="music-seek" style="flex:1;accent-color:var(--co)" type="range" min="0" max="0" step="0.1" value="0" aria-label="Track position"><span class="mut" id="music-time">0:00 / 0:00</span></div>
-      <p id="music-status" class="mut" role="status" style="margin:4px 0 0"></p></section>
+      <p id="music-status" class="mut" role="status" style="margin:4px 0 0"></p><a id="music-watch" target="_blank" rel="noopener noreferrer" hidden>Open on YouTube</a></section>
     <section class="zone" style="margin-top:14px"><div class="row" style="justify-content:space-between"><h3>Queue</h3><button class="btn alt" data-music="import" ${music.busy?'disabled':''}>Add audio files</button></div>
       <input id="music-files" type="file" accept="audio/*,.mp3,.m4a,.wav,.flac,.ogg,.opus" multiple hidden>
+      <div class="gap"></div><div class="row"><label style="flex:2 1 240px">YouTube video link<input id="music-youtube" type="text" inputmode="url" maxlength="2048" placeholder="Paste a YouTube video link"></label><label style="flex:1 1 145px">Track name (optional)<input id="music-youtube-name" type="text" maxlength="80"></label><button class="btn alt" data-music="youtube" ${music.busy?'disabled':''}>Add YouTube link</button></div>
+      <p class="mut">Paste a link from YouTube to play it here and see what’s next.</p><p id="music-link-status" class="mut" role="status" style="margin:0"></p>
       ${music.tracks.length?`<ol class="music-queue">${music.tracks.map((track,i)=>`<li><button type="button" class="music-track" data-music="play" data-track="${esc(track.id)}">${i+1}. ${esc(track.name)}</button>
-        <div class="row"><button class="chip" data-music="up" data-track="${esc(track.id)}" ${music.busy||i===0?'disabled':''} aria-label="Move ${esc(track.name)} up">↑</button><button class="chip" data-music="down" data-track="${esc(track.id)}" ${music.busy||i===music.tracks.length-1?'disabled':''} aria-label="Move ${esc(track.name)} down">↓</button><button class="chip" data-music="remove" data-track="${esc(track.id)}" ${music.busy?'disabled':''} aria-label="Remove ${esc(track.name)}">Remove</button></div></li>`).join('')}</ol>`:`<p class="mut">${music.busy?'Loading playlist…':'Add audio files to start a playlist. Tracks stay in this browser.'}</p>`}</section>`;
+        <div class="row"><button class="chip" data-music="up" data-track="${esc(track.id)}" ${music.busy||i===0?'disabled':''} aria-label="Move ${esc(track.name)} up">↑</button><button class="chip" data-music="down" data-track="${esc(track.id)}" ${music.busy||i===music.tracks.length-1?'disabled':''} aria-label="Move ${esc(track.name)} down">↓</button><button class="chip" data-music="remove" data-track="${esc(track.id)}" ${music.busy?'disabled':''} aria-label="Remove ${esc(track.name)}">Remove</button></div></li>`).join('')}</ol>`:`<p class="mut">${music.busy?'Loading playlist…':'Your queue is empty.'}</p>`}</section>`;
   updateMusicControls();
 }
 
 function finishMusicEdit(){
   music.busy=false;
   if(VIEW!=='music')return;
-  app.querySelectorAll('.music-queue [data-music="remove"], [data-music="import"]').forEach(button=>{button.disabled=false});
+  app.querySelectorAll('.music-queue [data-music="remove"], [data-music="import"], [data-music="youtube"]').forEach(button=>{button.disabled=false});
   app.querySelectorAll('.music-queue li').forEach((item,i)=>{
     item.querySelector('[data-music="up"]').disabled=i===0;
     item.querySelector('[data-music="down"]').disabled=i===music.tracks.length-1;
@@ -2973,16 +3095,29 @@ function finishMusicEdit(){
   updateMusicControls();
 }
 
+const newTrackId=()=>crypto.randomUUID?.()||Array.from(crypto.getRandomValues(new Uint32Array(4)),n=>n.toString(16)).join('-');
+async function appendMusic(tracks){
+  music.busy=true;music.tracks.push(...tracks);drawMusic();
+  await writeMusic(tracks);finishMusicEdit();
+}
+
+function addYouTube(){
+  if(music.busy)return;
+  const id=youtubeId(document.getElementById('music-youtube').value);
+  if(!id){document.getElementById('music-link-status').textContent='Enter a link to a YouTube video.';return}
+  const name=document.getElementById('music-youtube-name').value.trim();
+  music.message='';
+  appendMusic([{id:newTrackId(),name:name||'YouTube · '+id,customName:!!name,videoId:id,position:(music.tracks.at(-1)?.position??-1)+1}]);
+}
+
 async function addMusic(files){
   if(music.busy)return;
   let position=music.tracks.at(-1)?.position??-1;
   const tracks=files.filter(file=>file.size>0&&(file.type.startsWith('audio/')||/\.(mp3|m4a|wav|flac|ogg|opus)$/i.test(file.name)))
-    .map(file=>({id:crypto.randomUUID?.()||Array.from(crypto.getRandomValues(new Uint32Array(4)),n=>n.toString(16)).join('-'),name:file.name.replace(/\.[^.]+$/,'')||file.name,file,position:++position}));
+    .map(file=>({id:newTrackId(),name:file.name.replace(/\.[^.]+$/,'')||file.name,file,position:++position}));
   music.message=tracks.length<files.length?'Some selected files were not audio files.':'';
   if(!tracks.length){updateMusicControls();return}
-  music.busy=true;music.tracks.push(...tracks);drawMusic();
-  await writeMusic(tracks);
-  finishMusicEdit();
+  await appendMusic(tracks);
 }
 
 async function editMusic(action,id){
@@ -2992,8 +3127,9 @@ async function editMusic(action,id){
   const track=music.tracks[index];
   music.busy=true;
   if(action==='remove'){
+    const wasPlaying=musicPlaying();
     music.tracks.splice(index,1);
-    if(id===music.id)setMusicTrack(music.tracks[index],!musicAudio.paused);
+    if(id===music.id)setMusicTrack(music.tracks[index],wasPlaying);
     drawMusic();await writeMusic([],id);
   }else{
     const target=index+(action==='up'?-1:1),other=music.tracks[target];
@@ -3302,6 +3438,7 @@ app.addEventListener('click',e=>{
   if(b.dataset.music){
     const action=b.dataset.music,id=b.dataset.track;
     if(action==='import')document.getElementById('music-files')?.click();
+    else if(action==='youtube')addYouTube();
     else if(['up','down','remove'].includes(action))editMusic(action,id);
     else musicAction(action,id);
     return;
@@ -3412,7 +3549,12 @@ document.addEventListener('change',e=>{if(e.target.id==='npfiles'||e.target.id==
 document.addEventListener('input',e=>{if(e.target.id==='askin'){const t=e.target;t.style.height='auto';t.style.height=t.scrollHeight+3+'px'}});
 app.addEventListener('input',e=>{
   if(e.target.id==='calc-input'){calcState.input=e.target.value;return}
-  if(e.target.id==='music-seek'&&Number.isFinite(musicAudio.duration)){musicAudio.currentTime=Number(e.target.value);updateMusicTime();return}
+  if(e.target.id==='music-seek'){
+    const value=Number(e.target.value);
+    if(musicTrack()?.videoId){if(youtube.session?.ready)youtube.session.player.seekTo(value,true)}
+    else if(Number.isFinite(musicAudio.duration))musicAudio.currentTime=value;
+    updateMusicTime();return;
+  }
   if(e.target.id==='profile-name'&&profileDraft){profileDraft.name=e.target.value;return}
   if(e.target.id!=='ta'||!S)return;
   S.draft=e.target.value;
@@ -3425,6 +3567,7 @@ app.addEventListener('change',e=>{
   if(e.target.id==='music-files')addMusic([...e.target.files]);
 });
 document.addEventListener('keydown',e=>{
+  if(['music-youtube','music-youtube-name'].includes(e.target.id)&&e.key==='Enter'&&!e.isComposing){e.preventDefault();addYouTube();return}
   if(e.target.id==='calc-input'&&e.key==='Enter'&&!e.isComposing){e.preventDefault();calculatorInput('=');return}
   if(e.target.id==='board-name'&&e.key==='Enter'&&!e.isComposing){e.preventDefault();shareSprintScore();return}
   if(e.target.id==='askin'&&e.key==='Enter'&&!e.shiftKey&&!PHONE()){e.preventDefault();ask();return}
@@ -3634,7 +3777,7 @@ function syncHTML(){
 /* The website requires Firebase sign-in. The Claude artifact uses its own account. */
 const GATE=!!FIREBASE&&!(window.claude&&window.claude.use)&&!(location.hostname==='localhost'&&/nogate/.test(location.search));
 let ENTERED=false;
-function gate(){VIEW='gate';RV=null;musicAudio.pause();applyTheme();document.getElementById('strip').hidden=true;const sub=document.getElementById('sub');if(sub)sub.textContent=SUB0;
+function gate(){VIEW='gate';RV=null;pauseMusic();applyTheme();document.getElementById('strip').hidden=true;const sub=document.getElementById('sub');if(sub)sub.textContent=SUB0;
   app.innerHTML=`<div class="gap"></div><section class="zone" style="max-width:560px;margin:0 auto"><p style="margin:0 0 6px;font:700 15px 'Space Grotesk',Inter,sans-serif;color:var(--co)">Revision Quiz</p><h2 style="font-size:24px;margin-bottom:6px">Sign in to start revising</h2>
   <p class="mut" style="margin:0 0 14px">Use your Google account. Your progress, Ask chats and settings are saved to your account, so you can carry on from your phone or laptop.</p>
   <div class="row"><button class="btn" data-a="syncin" ${SY.loading||!SY.ready?'disabled':''}>${SY.ready?'Sign in with Google':'Loading…'}</button></div>
