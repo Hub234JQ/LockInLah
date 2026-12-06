@@ -47,6 +47,13 @@ button:focus-visible,textarea:focus-visible,input:focus-visible{outline:3px soli
 .cells.big{gap:6px}
 .opt,.opt *,.q,pre,.exp,.ans,.msg{user-select:text;-webkit-user-select:text}
 .askbox{margin-top:18px;border-top:1px solid var(--line);padding-top:14px}
+.chatfab{position:fixed;right:18px;bottom:18px;z-index:40;border-radius:999px;padding:12px 18px;box-shadow:0 6px 20px rgba(0,0,0,.35)}
+.chatpanel{position:fixed;right:18px;bottom:18px;z-index:41;width:min(440px,calc(100vw - 24px));max-height:min(78vh,680px);display:flex;flex-direction:column;background:var(--bg);border:1px solid var(--line);border-radius:14px;box-shadow:0 10px 40px rgba(0,0,0,.45)}
+.chatpanel .chd{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line)}
+.chatpanel .chb{overflow:auto;padding:0 14px 14px}.chatpanel .askbox>.row>b{display:none}.chatpanel .askbox{margin-top:10px;border-top:0;padding-top:0}
+@media (max-width:600px){.chatpanel{left:0;right:0;bottom:0;width:auto;border-radius:14px 14px 0 0;max-height:82vh}.chatfab{right:12px;bottom:12px}}
+details.old{margin:8px 0;border:1px solid var(--line);border-radius:10px}details.old>summary{cursor:pointer;padding:10px 14px;color:var(--mut);list-style:none}details.old>summary::before{content:'▸ ';}details.old[open]>summary::before{content:'▾ '}details.old[open]>summary{border-bottom:1px solid var(--line)}details.old .msg{margin:8px 10px}
+.olds{margin:12px 0 0;font-size:13px;color:var(--mut)}
 .msg{padding:12px 14px;border-radius:10px;margin:8px 0}
 .msg.user{background:var(--zone);white-space:pre-wrap}
 .msg p{margin:0 0 8px}.msg ul{margin:0 0 10px;padding-left:22px}.msg li{margin:3px 0}
@@ -567,9 +574,26 @@ const MDESC={'':'Tries 3.5 Flash first and switches to a Lite model by itself if
  'gemini-flash-lite-latest':'Always Google\'s newest Lite model. Similar to 3.5 Flash-Lite. Good for: a backup when the others say busy or limit reached.',
  'gemini-3.1-flash-lite':'Older and lightest. Simplest answers, may get details wrong more often. Good for: last backup when every other model is busy.'};
 const modelSel=()=>{const cur=ls.get(GPKEY,'');return `<div style="display:flex;flex-direction:column;gap:4px;max-width:420px"><label class="mut" style="font-size:13px">Model <select data-gm style="font:inherit;padding:4px 6px;border-radius:8px;background:var(--bg);color:var(--ink);border:1px solid var(--line)">${['',...GMODELS].map(m=>`<option value="${m}"${cur===m?' selected':''}>${MOPT[m]||m}</option>`).join('')}</select></label><span class="mut" data-gmd style="font-size:12px;line-height:1.4">${esc(MDESC[cur]||'')}</span></div>`};
+/* floating chat bubble: same chat, follows the question you are on */
+let CHATOPEN=false;
+function chatWhere(q){if(VIEW==='quiz'&&S&&S.ids[S.i]===q.id)return 'Question '+(S.i+1)+' of '+S.ids.length+' · '+q.l+' '+(LN[q.l]||'');return q.l+' '+(LN[q.l]||'')+' (review)'}
+function chatUI(){
+  let fab=document.getElementById('chatfab'),pan=document.getElementById('chatpanel');
+  const show=!!(SAMPLE&&ASKQ&&document.getElementById('askslot'));
+  if(!fab){fab=document.createElement('button');fab.id='chatfab';fab.className='btn chatfab';fab.textContent='💬 Ask '+AINAME;fab.addEventListener('click',()=>{CHATOPEN=true;fillAsk(ASKQ.q,ASKQ.reveal);const t=document.getElementById('askin');if(t)t.focus()});document.body.appendChild(fab)}
+  if(!pan){pan=document.createElement('div');pan.id='chatpanel';pan.className='chatpanel';pan.setAttribute('role','dialog');pan.setAttribute('aria-label','Ask about this question');
+    pan.innerHTML='<div class="chd"><div><b>Ask '+esc(AINAME)+'</b><div class="mut" id="chwhere" style="font-size:13px"></div></div><button class="chip" id="chclose" aria-label="Close chat">✕</button></div><div class="chb" id="chatbody"></div>';
+    pan.querySelector('#chclose').addEventListener('click',()=>{CHATOPEN=false;fillAsk(ASKQ.q,ASKQ.reveal)});document.body.appendChild(pan)}
+  fab.textContent='💬 Ask '+AINAME;
+  fab.hidden=!show||CHATOPEN;pan.hidden=!show||!CHATOPEN;
+  if(show)document.getElementById('chwhere').textContent=chatWhere(ASKQ.q);
+}
 function fillAsk(q,reveal){
-  ASKQ={q,reveal};const el=document.getElementById('askslot');if(!el||!SAMPLE)return;
+  ASKQ={q,reveal};const slot=document.getElementById('askslot');if(!slot||!SAMPLE){chatUI();return}
   if(CHAT.id!==q.id)CHAT={id:q.id,m:[]};
+  chatUI();
+  if(CHATOPEN)slot.innerHTML=`<div class="askbox"><p class="mut" style="margin:0">Chat is open in the bubble (bottom right). It follows the question you are on.</p></div>`;
+  const el=CHATOPEN?document.getElementById('chatbody'):slot;
   el.innerHTML=`<div class="askbox"><div class="row" style="justify-content:space-between"><b>Ask ${AINAME} about this question</b>${SAMPLE.gemini?modelSel():''}</div><textarea id="askin" rows="1" style="margin:8px 0" placeholder="Ask anything, e.g. Why is this the answer? (Enter to send, Shift+Enter for a new line)"></textarea><div id="askmsgs"></div></div>`;
   drawChat();
 }
@@ -583,7 +607,13 @@ function mdT(p){const lines=esc(p).split('\n');let out='',ul=false;
     if(l.trim())out+='<p>'+mdI(l)+'</p>'}
   if(ul)out+='</ul>';return out}
 const md=t=>String(t).split(/```[a-zA-Z]*\n?/).map((p,i)=>i%2?'<pre>'+esc(p.replace(/\n$/,''))+'</pre>':mdT(p)).join('');
-function drawChat(){const box=document.getElementById('askmsgs');if(!box)return;box.innerHTML='';const pairs=[];for(let i=0;i<CHAT.m.length;i+=2)pairs.unshift(CHAT.m.slice(i,i+2));pairs.flat().forEach(m=>{const d=document.createElement('div');d.className='msg '+m.role;if(m.role==='assistant')d.innerHTML=(m.wait&&WAIT===m.wait?'<p>Thinking…</p>'+waitHTML():md(m.content))+(m.foot?'<p class="mut" style="font-size:12px;margin:6px 0 0">'+esc(m.foot)+'</p>':'');else d.textContent=m.content;box.appendChild(d)})}
+function drawChat(){const box=document.getElementById('askmsgs');if(!box)return;box.innerHTML='';
+  const pairs=[];for(let i=0;i<CHAT.m.length;i+=2)pairs.push(CHAT.m.slice(i,i+2));
+  const mk=m=>{const d=document.createElement('div');d.className='msg '+m.role;if(m.role==='assistant')d.innerHTML=(m.wait&&WAIT===m.wait?'<p>Thinking…</p>'+waitHTML():md(m.content))+(m.foot?'<p class="mut" style="font-size:12px;margin:6px 0 0">'+esc(m.foot)+'</p>':'');else d.textContent=m.content;return d};
+  const last=pairs.pop();if(last)last.forEach(m=>box.appendChild(mk(m)));
+  if(pairs.length){const t=document.createElement('p');t.className='olds';t.textContent='Earlier questions ('+pairs.length+') · tap to open';box.appendChild(t);
+    pairs.reverse().forEach(pr=>{const d=document.createElement('details');d.className='old';const sm=document.createElement('summary');sm.textContent=pr[0].content.length>90?pr[0].content.slice(0,90)+'…':pr[0].content;d.appendChild(sm);if(pr[1])d.appendChild(mk(pr[1]));box.appendChild(d)})}
+}
 async function ask(){
   const t=document.getElementById('askin');const text=((t&&t.value)||'').trim();if(!text||ASKING||!ASKQ)return;
   const {q,reveal}=ASKQ;
@@ -913,7 +943,7 @@ function cleanProj(o){
   const id='p'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
   return{id,name:o.name.slice(0,60),labs,qs:qs.map((q,i)=>Object.assign(q,{id:q.l+'-'+id+i,t:q.t==='s'?'s':'m'})),files};
 }
-function settings(){VIEW='settings';RV=null;let h=`<div class="top"><button class="btn alt" data-a="home">← Back to quiz</button><button class="btn alt" data-a="projects">Project</button></div><div class="gap"></div><h2 style="font-size:22px;margin-bottom:4px">Settings</h2>`;
+function settings(){VIEW='settings';RV=null;let h=`<div class="top"><button class="btn alt" data-a="home">← Back to quiz</button><button class="btn alt" data-a="projects">Project</button></div><div class="gap"></div><h2 style="font-size:22px;margin-bottom:4px">Settings</h2>`+syncHTML();
     if(!(window.claude&&SAMPLE&&!SAMPLE.gemini)){
       const has=!!ls.get(GKEY,'');
       h+=`<div class="gap"></div><section class="zone"><h3 style="margin-bottom:6px">AI: Google Gemini ${has?'<span class="tag" style="background:var(--okz);color:var(--ok)">On</span>':'<span class="tag">Off</span>'}</h3>
@@ -1037,7 +1067,7 @@ function build(){const pl=pool(),p=shuffle(pl.filter(q=>!P[q.id])).concat(shuffl
 const inQuiz=()=>!!(S&&!S.done&&S.ids.length&&S.ids.every(id=>BY[id]&&(BY[id].g||CFG.labs.includes(BY[id].l))));
 function toWhere(){closeModal();RV=null;EDP=null;EDDEL=null;NPFORM=false;
   if(inQuiz()){if(S.i<0||S.i>=S.ids.length)S.i=0;quiz()}else home();window.scrollTo(0,0)}
-function updSub(){const el=document.getElementById('sub'),st=document.getElementById('strip');let t=SUB0,tip='Go to the home page';
+function updSub(){if(!document.getElementById('askslot')){const f=document.getElementById('chatfab'),pn=document.getElementById('chatpanel');if(f)f.hidden=true;if(pn)pn.hidden=true}const el=document.getElementById('sub'),st=document.getElementById('strip');let t=SUB0,tip='Go to the home page';
   if(inQuiz()&&VIEW!=='quiz'){const i=(S.i<0||S.i>=S.ids.length)?0:S.i,q=BY[S.ids[i]];t='▶ Continue: Question '+(i+1)+' of '+S.ids.length+' · '+q.l+' '+(LN[q.l]||'');tip='Back to question '+(i+1)}
   else if(inQuiz()){tip='Back to this question'}
   if(el.textContent!==t)el.textContent=t;st.title=tip;st.setAttribute('aria-label',tip)}
@@ -1075,6 +1105,9 @@ app.addEventListener('click',e=>{
   else if(a==='gtest'){GMSG='Testing… (can take up to 20 seconds)';settings();gtest()}
   else if(a==='gdel'){ls.del(GKEY);if(SAMPLE&&SAMPLE.gemini){SAMPLE=null;AINAME='Claude'}GMSG='Key removed.';settings()}
   else if(a==='backup'){backup()}
+  else if(a==='syncin'){syncSignIn()}
+  else if(a==='syncout'){syncSignOut()}
+  else if(a==='syncnow'){if(SY.user){syncStatus('Syncing…');syncStart()}}
   else if(a==='settings'){settings();window.scrollTo(0,0)}
   else if(a==='bkimp'){const i=document.getElementById('bkfile');if(i)i.click()}
   else if(a==='imp'){const i=document.getElementById('impfile');if(i)i.click()}
@@ -1107,8 +1140,8 @@ app.addEventListener('click',e=>{
   else if(a==='retryAll'){start(ordr(S.ids))}
   else if(a==='newSet'){start(build())}
 });
-app.addEventListener('change',e=>{if(e.target.matches('[data-gm]')){const v=e.target.value;v?ls.set(GPKEY,v):ls.del(GPKEY);GMODEL=null;document.querySelectorAll('[data-gm]').forEach(x=>{x.value=v});document.querySelectorAll('[data-gmd]').forEach(x=>{x.textContent=MDESC[v]||''});return}if((e.target.id==='impfile'||e.target.id==='bkfile')&&e.target.files[0])impFile(e.target.files[0])});
-app.addEventListener('input',e=>{if(e.target.id==='askin'){const t=e.target;t.style.height='auto';t.style.height=t.scrollHeight+3+'px'}});
+document.addEventListener('change',e=>{if(e.target.id==='synckey'){syncKeyOpt(e.target.checked);return}if(e.target.matches('[data-gm]')){const v=e.target.value;v?ls.set(GPKEY,v):ls.del(GPKEY);GMODEL=null;document.querySelectorAll('[data-gm]').forEach(x=>{x.value=v});document.querySelectorAll('[data-gmd]').forEach(x=>{x.textContent=MDESC[v]||''});return}if((e.target.id==='impfile'||e.target.id==='bkfile')&&e.target.files[0])impFile(e.target.files[0])});
+document.addEventListener('input',e=>{if(e.target.id==='askin'){const t=e.target;t.style.height='auto';t.style.height=t.scrollHeight+3+'px'}});
 app.addEventListener('input',e=>{if(e.target.id==='ta'&&S){S.draft=e.target.value;save()}});
 document.addEventListener('keydown',e=>{
   if(e.target.id==='askin'&&e.key==='Enter'&&!e.shiftKey){e.preventDefault();ask();return}
@@ -1120,6 +1153,121 @@ document.addEventListener('keydown',e=>{
   if(!S.res[q.id]&&k in m&&m[k]<q.o.length){S.sel=m[k];save();quiz()}
   else if(k==='enter'){e.preventDefault();const btn=document.querySelector('[data-a=check],[data-a=next]');if(btn&&!btn.disabled)btn.click()}
 });
+/* ---------- Live sync (Firebase): sign in with Google on phone + laptop, data stays in step ---------- */
+const FIREBASE=null; /* paste the Firebase web config object here, e.g. {apiKey:'...',authDomain:'...',projectId:'...',appId:'...'} */
+const SYNC_SDK='https://www.gstatic.com/firebasejs/11.0.2/';
+const SMETA='amlq-sync-meta',SKEYOPT='amlq-sync-key',SON='amlq-sync-on';
+const SDEV=Math.random().toString(36).slice(2,10);
+const SY={user:null,status:'',ready:false,loading:false,au:null,fs:null,auth:null,db:null,unsub:null,applying:false,queue:new Set(),timer:null,pushed:{}};
+const syncable=k=>/^amlq-/.test(k)&&!/^amlq-sync/.test(k)&&![AKEY,'amlq-est','amlq-flash'].includes(k)&&(k!==GKEY||ls.get(SKEYOPT,false));
+const sref=id=>SY.fs.doc(SY.db,'users',SY.user.uid,'kv',id);
+const rawSet=(k,v)=>{SY.applying=true;try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}SY.applying=false};
+function syncStatus(t){SY.status=t;const el=document.getElementById('syncst');if(el)el.textContent=t}
+function syncTouch(k){
+  if(!/^amlq-/.test(k)||/^amlq-sync/.test(k))return;
+  const m=lsr(SMETA,{});m[k]=Date.now();rawSet(SMETA,JSON.stringify(m));
+  if(SY.user&&syncable(k)){SY.queue.add(k);clearTimeout(SY.timer);SY.timer=setTimeout(syncPush,2500)}
+}
+{const _set=Storage.prototype.setItem,_rm=Storage.prototype.removeItem;
+  Storage.prototype.setItem=function(k,v){_set.call(this,k,v);if(this===localStorage&&!SY.applying)syncTouch(k)};
+  Storage.prototype.removeItem=function(k){_rm.call(this,k);if(this===localStorage&&!SY.applying)syncTouch(k)};}
+async function syncPush(){
+  if(!SY.user)return;const F=SY.fs,keys=[...SY.queue];SY.queue.clear();
+  const b=F.writeBatch(SY.db),t=Date.now();let n=0;
+  for(const k of keys){
+    if(!syncable(k))continue;
+    if(k===PKEY){const arr=lsr(PKEY,[]),seen=new Set();
+      for(const p of arr){if(!p||!p.id)continue;seen.add(p.id);let j=JSON.stringify(p);if(j.length>900000)j=JSON.stringify(Object.assign({},p,{files:{}}));
+        if(SY.pushed['proj~'+p.id]===j)continue;SY.pushed['proj~'+p.id]=j;b.set(sref('proj~'+p.id),{v:j,t,dev:SDEV});n++}
+      Object.keys(SY.pushed).filter(x=>x.startsWith('proj~')&&!seen.has(x.slice(5))).forEach(x=>{delete SY.pushed[x];b.set(sref(x),{del:true,t,dev:SDEV});n++});
+      continue}
+    const v=localStorage.getItem(k);if(SY.pushed[k]===v)continue;SY.pushed[k]=v;
+    b.set(sref(k),v==null?{del:true,t,dev:SDEV}:{v,t,dev:SDEV});n++;
+  }
+  if(!n)return;
+  try{await b.commit();syncStatus('Synced ✓ '+new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}))}
+  catch(e){keys.forEach(k=>SY.queue.add(k));syncStatus('Could not sync ('+(e.code||'error')+'). Will retry.');clearTimeout(SY.timer);SY.timer=setTimeout(syncPush,15000)}
+}
+/* apply one remote doc to this device; returns what changed */
+function syncApply(id,d){
+  if(!d)return false;
+  if(id.startsWith('proj~')){
+    const pid=id.slice(5),i=PROJS.findIndex(p=>p.id===pid);
+    if(d.del){delete SY.pushed[id];if(i<0)return false;PROJS.splice(i,1)}
+    else{SY.pushed[id]=d.v;let p;try{p=JSON.parse(d.v)}catch(e){return false}if(!p||p.id!==pid)return false;
+      if(i>=0){if(JSON.stringify(PROJS[i])===d.v)return false;PROJS[i]=p}else PROJS.push(p)}
+    rawSet(PKEY,JSON.stringify(PROJS));return 'proj';
+  }
+  if(!syncable(id))return false;
+  const cur=localStorage.getItem(id),v=d.del?null:d.v;
+  if(cur===v){SY.pushed[id]=v;return false}
+  const m=lsr(SMETA,{});if((m[id]||0)>d.t){SY.queue.add(id);return false}
+  SY.pushed[id]=v;rawSet(id,v);m[id]=d.t;rawSet(SMETA,JSON.stringify(m));return id;
+}
+/* reload what the open page holds in memory */
+function syncRefresh(ch){
+  if(!ch.length)return;
+  const has=k=>ch.includes(k);
+  if(has(KEY+':p'))P=ls.get(KEY+':p',{});
+  if(has(KEY+':cfg')){const c=ls.get(KEY+':cfg',null);if(c&&Array.isArray(c.labs)){c.labs=c.labs.filter(k=>LN[k]);CFG=c}}
+  if(has(KEY+':s')&&VIEW!=='quiz'){const s=ls.get(KEY+':s',null);S=s&&Array.isArray(s.ids)&&s.ids.every(id=>BY[id])?s:S}
+  if(has(KEY+':gen')){for(let i=B.length-1;i>=0;i--)if(B[i].g){delete BY[B[i].id];B.splice(i,1)}
+    ls.get(KEY+':gen',[]).filter(q=>q&&LN[q.l]&&Array.isArray(q.o)&&q.o.length===4).forEach(q=>{B.push(q);BY[q.id]=q})}
+  if(has(GKEY)||has(GPKEY)){GMODEL=null;const k=ls.get(GKEY,'');if(k&&!(window.claude&&SAMPLE&&!SAMPLE.gemini)){SAMPLE=makeGemini(k);AINAME='Gemini'}}
+  if(VIEW==='home')home();else if(VIEW==='proj'&&!NPFORM&&!EDP&&!NPT&&!MAN)projects();else if(VIEW==='settings')settings();
+}
+async function syncStart(){
+  const F=SY.fs,col=F.collection(SY.db,'users',SY.user.uid,'kv');syncStatus('Syncing…');
+  let snap;try{snap=await F.getDocs(col)}catch(e){syncStatus('Could not reach the sync database ('+(e.code||'error')+').');return}
+  const remote={},ch=[];snap.forEach(d=>{remote[d.id]=d.data()});
+  for(const id in remote){const r=syncApply(id,remote[id]);if(r)ch.push(r)}
+  const m=lsr(SMETA,{});
+  for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!syncable(k))continue;if(k===PKEY){SY.queue.add(k);continue}const r=remote[k];if(!r||(m[k]||0)>r.t)SY.queue.add(k)}
+  SY.queue.add(PKEY);await syncPush();syncRefresh(ch);
+  if(SY.status==='Syncing…')syncStatus('Synced ✓');
+  if(SY.unsub)SY.unsub();
+  SY.unsub=F.onSnapshot(col,s=>{const c=[];s.docChanges().forEach(x=>{if(x.type==='removed'||x.doc.metadata.hasPendingWrites)return;const d=x.doc.data();if(d.dev===SDEV)return;const r=syncApply(x.doc.id,d);if(r)c.push(r)});
+    if(c.length){syncRefresh(c);syncStatus('Updated from your other device ✓')}},e=>syncStatus('Sync stopped ('+(e.code||'error')+'). Reload the page.'));
+}
+function syncStop(){if(SY.unsub)SY.unsub();SY.unsub=null;SY.queue.clear();SY.pushed={}}
+async function syncLoad(){
+  if(SY.ready||SY.loading||!FIREBASE)return;SY.loading=true;
+  try{
+    const [a,au,fs]=await Promise.all(['firebase-app.js','firebase-auth.js','firebase-firestore.js'].map(f=>import(SYNC_SDK+f)));
+    const fapp=a.initializeApp(FIREBASE);SY.au=au;SY.fs=fs;SY.auth=au.getAuth(fapp);SY.db=fs.getFirestore(fapp);SY.ready=true;
+    au.onAuthStateChanged(SY.auth,u=>{SY.user=u||null;if(u){ls.set(SON,true);syncStart()}else{syncStop();syncStatus('')}if(VIEW==='settings')settings()});
+    au.getRedirectResult(SY.auth).catch(e=>syncStatus('Sign-in failed ('+(e.code||'error')+').'));
+  }catch(e){syncStatus('Could not load sync. Check your internet.')}
+  SY.loading=false;if(VIEW==='settings')settings();
+}
+async function syncSignIn(){
+  await syncLoad();if(!SY.ready)return;const au=SY.au,pr=new au.GoogleAuthProvider();syncStatus('Opening Google sign-in…');
+  try{await au.signInWithPopup(SY.auth,pr)}
+  catch(e){if(/popup-blocked|operation-not-supported|popup-closed-by-user/.test(e.code||'')&&e.code!=='auth/popup-closed-by-user')return au.signInWithRedirect(SY.auth,pr);
+    syncStatus(e.code==='auth/popup-closed-by-user'?'Sign-in cancelled.':e.code==='auth/unauthorized-domain'?'This site address is not allowed in Firebase yet (add it under Authentication → Settings → Authorized domains).':'Sign-in failed ('+(e.code||'error')+').')}
+}
+async function syncSignOut(){if(!SY.ready)return;await syncPush();ls.del(SON);await SY.au.signOut(SY.auth);syncStatus('Signed out. Your data stays on this device.');settings()}
+async function syncKeyOpt(on){
+  ls.set(SKEYOPT,on);if(!SY.user)return;
+  if(on){SY.queue.add(GKEY);syncPush()}
+  else{delete SY.pushed[GKEY];try{await SY.fs.deleteDoc(sref(GKEY))}catch(e){}}
+}
+function syncHTML(){
+  let h=`<div class="gap"></div><section class="zone"><h3 style="margin-bottom:6px">Sync phone + laptop ${SY.user?'<span class="tag" style="background:var(--okz);color:var(--ok)">On</span>':'<span class="tag">Off</span>'}</h3>`;
+  if(window.claude&&window.claude.use){return h+`<p class="mut" style="margin:0">Sync works on the website version: <a href="https://hub234jq.github.io/Revision-Quiz/" target="_blank" rel="noopener">hub234jq.github.io/Revision-Quiz</a>.</p></section>`}
+  if(!FIREBASE)return h+`<p class="mut" style="margin:0">Live sync is not set up on this site yet. Use <b>Download backup</b> below for now.</p></section>`;
+  if(!SY.user){
+    h+=`<p class="mut" style="margin:0 0 10px">Sign in with the same Google account on your phone and laptop. Your projects, right/wrong progress and AI questions then stay the same on both, even when both are open.</p>
+    <div class="row"><button class="btn" data-a="syncin" ${SY.loading?'disabled':''}>${SY.loading?'Loading…':'Sign in with Google'}</button></div>`;
+  }else{
+    h+=`<p class="mut" style="margin:0 0 10px">Signed in as <b style="color:var(--ink)">${esc(SY.user.email||SY.user.displayName||'you')}</b>. Changes sync within a few seconds.</p>
+    <label class="row" style="gap:8px;margin:0 0 10px;align-items:flex-start"><input type="checkbox" id="synckey" ${ls.get(SKEYOPT,false)?'checked':''} style="margin-top:4px"><span>Also sync my Gemini key <span class="mut">(saved in this site's database under your account, so you only paste it once)</span></span></label>
+    <div class="row"><button class="btn alt" data-a="syncnow">Sync now</button><button class="btn alt" data-a="syncout">Sign out</button></div>`;
+  }
+  return h+`<p class="mut" id="syncst" style="margin:8px 0 0">${esc(SY.status)}</p></section>`;
+}
+if(FIREBASE&&ls.get(SON,false)&&!(window.claude&&window.claude.use))syncLoad();
+if(location.hostname==='localhost')window.__rqsync={SY,syncStart,syncPush,syncHTML,get P(){return P}};
 const FL=sessionStorage.getItem('amlq-flash');if(FL){sessionStorage.removeItem('amlq-flash');IMPMSG=FL;projects()}else home();
 }
 </script>
