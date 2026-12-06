@@ -68,6 +68,12 @@ Read this first. It explains what this project is, how the code is laid out, and
 6. Never commit API keys or personal data. AI keys are entered by users and stay in their browser.
 
 ## Recent changes (newest first)
+- Study opens the dashboard and shows the active lab in the practice card. The dashboard action resumes the quiz. More quiz options groups the alternate actions, and Start fresh asks for shuffled or lab order before clearing progress. Calc sits beside Ask. The optional quiz timer is configured under Settings. Projects uses the main Settings navigation instead of a duplicate button.
+- Study chat opens throughout the app, shows one timeline, and labels messages by their question. On a question page the three suggested prompts stay available as questions change. Split screen puts the chat beside the quiz on a wide screen. Replies keep the current scroll position; **Jump to latest** scrolls on request.
+- Dated chat messages are stored by quiz and question for deletion. They remain until cleared, deleted with the project, or expired by the optional retention setting. Retention runs while the app is open.
+- Web quizzes use Wikipedia excerpts and optional Wikimedia images. Both uploaded notes and selected-lab generation let the user set counts for single-answer MCQs, multi-select and short-answer questions.
+- The Windows companion exposes the active system media session on loopback only. Live games use Firebase join codes and need the [live-game rules](firestore/live-game.rules) merged into the existing rules before use on the live site.
+- Light, Dark, and System modes are separate from the color palette. Existing palette settings still apply.
 - The Music queue accepts YouTube video links through the IFrame Player API. The player is shown on the Music screen and pauses when you leave it. Local audio may continue across screens. The quiz cannot see playback in a separate browser tab.
 - The shared navigation includes Music and Calculator. Audio files and playback state stay in this browser. Theme colors are under Settings and sync with the account. Ollama is only available for a locally served copy and connects on loopback without an API key.
 - Firestore sync marks a write as saved only after the commit succeeds, so temporary failures can retry the same changes.
