@@ -863,7 +863,9 @@ function cleanProj(o){
 function dlProj(id){
   const p=PROJS.find(x=>x.id===id);if(!p)return;
   const data={format:PFMT,version:1,name:p.name,labs:p.labs,qs:p.qs.map(q=>{const o={l:q.l,q:q.q,o:q.o,a:q.a,e:q.e};if(q.c)o.c=q.c;return o}),files:p.files||{}};
-  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,1)],{type:'application/json'}));
+  const json=JSON.stringify(data,null,1),fname=(p.name.replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'-')||'project')+'.json';
+  if(window.claude&&claude.use){claude.use('downloads').then(d=>{if(!d){IMPMSG='Download is not available here.';return projects()}return d.save({filename:fname,data:json})}).catch(()=>{IMPMSG='Download was cancelled.';projects()});return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([json],{type:'application/json'}));
   a.download=p.name.replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'-')+'.json';document.body.appendChild(a);a.click();
   setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);
 }
