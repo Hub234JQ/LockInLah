@@ -3983,8 +3983,9 @@ function updateMusicControls(){
     now.textContent=t.title+(t.artist?' · '+t.artist:'');
     document.getElementById('music-next-title').textContent=sp?(t.next||'Checking…'):'Check '+(t.app||'your music app');
     const play=document.getElementById('music-play');play.textContent=t.playing?'Pause':'Play';play.disabled=t.canToggle===false;
-    document.getElementById('music-prev').disabled=t.canPrevious===false;
-    document.getElementById('music-next').disabled=t.canNext===false;
+    const seekable=!sp&&t.canSeek&&t.duration>0;
+    document.getElementById('music-prev').disabled=t.canPrevious===false&&!seekable;
+    document.getElementById('music-next').disabled=t.canNext===false&&!seekable;
     document.getElementById('music-status').textContent=sp?(t.playing?'Playing':'Paused')+' in Spotify'+(t.device?' on '+t.device:'')+'. These buttons control it (Spotify Premium).':(t.playing?'Playing':'Paused')+(t.app?' in '+t.app:'')+' on this laptop';
     document.getElementById('music-watch').hidden=true;
     updateMusicTime();
@@ -4049,7 +4050,11 @@ function musicButton(b){
   else musicAction(action,id);
 }
 function musicAction(action,id){
-  if(['toggle','next','previous'].includes(action)&&laptopMode()){if(extTrack().source==='spotify')spotControl(action);else laptopControl(action);return}
+  if(['toggle','next','previous'].includes(action)&&laptopMode()){const t=extTrack();if(t.source==='spotify'){spotControl(action);return}
+    /* a single YouTube video has no Next/Previous: jump to its end (autoplay plays the next one) or back to the start */
+    if(action==='next'&&t.canNext===false&&t.canSeek&&t.duration){t.position=Math.max(0,t.duration-1);laptopMusic.at=Date.now();laptopControl('seek',t.position);return}
+    if(action==='previous'&&t.canPrevious===false&&t.canSeek){t.position=0;laptopMusic.at=Date.now();laptopControl('seek',0);return}
+    laptopControl(action);return}
   if(action==='toggle'){
     if(!music.id)setMusicTrack(music.tracks[0],true);
     else if(musicPlaying()||youtube.session?.state===3){pauseMusic();updateMusicControls()}else playMusic();
