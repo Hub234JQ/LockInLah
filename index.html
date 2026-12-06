@@ -4779,8 +4779,11 @@ function openProj(id){
   if(id==='aml'&&!AMLON)ls.set(AMLK,true);
   ls.set(AKEY,id);location.reload();
 }
-function delProj(id){
+async function delProj(id){
   const i=PROJS.findIndex(p=>p.id===id);if(i<0)return;PROJS.splice(i,1);saveProjs();
+  /* remember the delete so the saved copy in the cloud can't bring it back, and send it now */
+  const dead=lsr(DEADKEY,[]);if(!dead.includes(id)){dead.push(id);rawSet(DEADKEY,JSON.stringify(dead.slice(-200)))}
+  if(SY.user||CDB.on){SY.queue.add(PKEY);clearTimeout(SY.timer);try{await syncPush()}catch(e){}}
   clearQuestionChats('amlq-p-'+id);
   ['p','cfg','s','gen','undo'].forEach(k=>{try{localStorage.removeItem('amlq-p-'+id+':'+k)}catch(e){}});
   DELP=null;if(PROJ&&PROJ.id===id)openProj('aml');else projects();
@@ -5181,6 +5184,7 @@ const SY={user:null,status:'',ready:false,loading:false,au:null,fs:null,auth:nul
 const CDB={on:false,col:null,busy:false,first:true,unsub:null};
 const syncable=k=>/^amlq-/.test(k)&&!/^amlq-sync/.test(k)&&!['amlq-est','amlq-flash','amlq-chatpos'].includes(k);
 const sref=id=>SY.fs.doc(SY.db,'users',SY.user.uid,'kv',id);
+const DEADKEY='amlq-sync-deleted';
 const rawSet=(k,v)=>{SY.applying=true;try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}SY.applying=false};
 function syncStatus(t){SY.status=t;const el=document.getElementById('syncst');if(el)el.textContent=t}
 function syncTouch(k){
@@ -5241,6 +5245,7 @@ function syncApply(id,d){
   if(!d)return false;
   if(id.startsWith('proj~')){
     const pid=id.slice(5),i=PROJS.findIndex(p=>p.id===pid);
+    if(!d.del&&lsr(DEADKEY,[]).includes(pid)){SY.pushed[id]=d.v;SY.queue.add(PKEY);return false} /* deleted here: push the delete instead */
     if(d.del){delete SY.pushed[id];if(i<0)return false;PROJS.splice(i,1)}
     else{SY.pushed[id]=d.v;let p;try{p=JSON.parse(d.v)}catch(e){return false}if(!p||p.id!==pid)return false;
       if(i>=0){if(JSON.stringify(PROJS[i])===d.v)return false;PROJS[i]=p}else PROJS.push(p)}
