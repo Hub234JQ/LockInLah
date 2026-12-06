@@ -2879,8 +2879,7 @@ function profile(){
     return `<tr><td>${esc(name)}</td><td class="n">${records.length}</td><td class="n">${right}</td></tr>`;
   }).join('');
   const best=ls.get(SPRINT_BEST,null);
-  app.innerHTML=`<div class="top"><button class="btn alt" data-a="home">← Back to quiz</button></div>
-    <section class="zone" style="margin-top:14px"><div class="row" style="align-items:center;gap:14px">
+  app.innerHTML=`<section class="zone"><div class="row" style="align-items:center;gap:14px">
     <span class="profile-avatar" aria-hidden="true">${esc(initials)}${avatar?`<img id="profile-avatar-image" src="${esc(avatar)}" alt="" referrerpolicy="no-referrer">`:''}</span>
     <div><h2>Profile</h2><p style="margin:4px 0 0">${esc(identity)}</p></div></div>
     ${profileDraft?`<div style="margin-top:14px"><label for="profile-name">Display name</label>
@@ -3402,7 +3401,7 @@ function projects(){
     EDP=null;
   }
   if(!(NPFORM||tgt||MAN)){
-    h=`<div class="top"><button class="btn alt" data-a="home">← Back to quiz</button><div class="row"><button class="btn alt" data-a="imp">Import file</button><button class="btn alt" data-a="web-quiz">Web quiz</button><button class="btn" data-a="npnew">+ New project</button></div></div><input type="file" id="impfile" accept=".json,application/json" hidden><p class="mut" id="impmsg" style="margin:8px 0 0">${esc(IMPMSG)}</p><div class="gap"></div><h2 style="font-size:22px;margin-bottom:12px">My projects</h2><div class="plist">`;
+    h=`<div class="top"><div class="row" style="margin-left:auto"><button class="btn alt" data-a="imp">Import file</button><button class="btn alt" data-a="web-quiz">Web quiz</button><button class="btn" data-a="npnew">+ New project</button></div></div><input type="file" id="impfile" accept=".json,application/json" hidden><p class="mut" id="impmsg" style="margin:8px 0 0">${esc(IMPMSG)}</p><div class="gap"></div><h2 style="font-size:22px;margin-bottom:12px">My projects</h2><div class="plist">`;
     h+=card('aml','AML Test 2','Built in · Test 2 practice, code exercises and Quiz Sprint',false);
     PROJS.forEach(p=>{h+=card(p.id,p.name,p.labs.length+' topics · '+p.qs.length+' questions',true)});
     if(!PROJS.length)h+=`<p class="mut">No projects of your own yet. Press <b>+ New project</b> to make one from your notes or slides, or <b>Import file</b> to load one a friend sent you.</p>`;
@@ -4060,6 +4059,8 @@ function menuFab(){
     fab.innerHTML='<span aria-hidden="true">✦</span>';fab.setAttribute('aria-label','Menu: AI, Calc, Music');fab.setAttribute('aria-expanded','false');fab.setAttribute('aria-controls','fabmenu');
     fab.title='Tap for AI, Calc and Music. Drag to move.';
     fab.addEventListener('click',()=>toggleFabMenu());
+    fab.addEventListener('pointermove',()=>requestAnimationFrame(placeFabMenu));
+    fab.addEventListener('pointerup',()=>requestAnimationFrame(placeFabMenu));
     document.body.appendChild(fab);dragMove(fab,'amlq-pos-menufab');
     const menu=document.createElement('div');menu.id='fabmenu';menu.className='fabmenu';menu.hidden=true;menu.setAttribute('role','menu');
     menu.addEventListener('click',e=>{const b=e.target.closest('[data-fm]');if(!b||b.disabled)return;toggleFabMenu(false);fabPick(b.dataset.fm)});
@@ -4085,11 +4086,17 @@ function toggleFabMenu(open){
   if(!open){menu.hidden=true;fab.classList.remove('open');fab.setAttribute('aria-expanded','false');return}
   menu.innerHTML=fabItems().map(([id,icon,label,ok,on,sub],i)=>`<button type="button" role="menuitem" class="fm-item${on?' on':''}" data-fm="${id}" style="--i:${i}" ${ok?'':'disabled'}><span class="fm-ico">${icon}</span><span class="fm-lbl">${esc(label)}${on?' <b>· open</b>':''}${sub?`<small>${esc(sub)}</small>`:''}</span></button>`).join('');
   menu.hidden=false;fab.classList.add('open');fab.setAttribute('aria-expanded','true');
-  const r=fab.getBoundingClientRect(),up=r.top>innerHeight/2,right=r.left+r.width/2>innerWidth/2;
-  menu.classList.toggle('down',!up);menu.classList.toggle('left',!right);
-  Object.assign(menu.style,{top:up?'auto':(r.bottom+10)+'px',bottom:up?(innerHeight-r.top+10)+'px':'auto',right:right?(innerWidth-r.right)+'px':'auto',left:right?'auto':r.left+'px'});
+  placeFabMenu();
   menu.querySelector('[data-fm]:not([disabled])')?.focus({preventScroll:true});
 }
+/* the menu sits on the bubble and follows it while you drag */
+function placeFabMenu(){
+  const fab=document.getElementById('menufab'),menu=document.getElementById('fabmenu');if(!fab||!menu||menu.hidden)return;
+  const r=fab.getBoundingClientRect(),up=r.top>innerHeight/2,right=r.left+r.width/2>innerWidth/2,pad=(r.width-50)/2;
+  menu.classList.toggle('down',!up);menu.classList.toggle('left',!right);
+  Object.assign(menu.style,{top:up?'auto':(r.bottom+10)+'px',bottom:up?(innerHeight-r.top+10)+'px':'auto',right:right?(innerWidth-r.right+pad)+'px':'auto',left:right?'auto':(r.left+pad)+'px'});
+}
+addEventListener('resize',placeFabMenu);
 function fabPick(id){
   if(id==='ai'){if(CHATOPEN){chatClose();return}document.getElementById('chatfab')?.click();return}
   if(id==='calc'){const panel=document.getElementById('calc-panel');if(panel&&!panel.hidden){closeCalculator();return}if(PHONE()){if(CHATOPEN)chatClose();closeMusic()}calculator();document.getElementById(PHONE()?'calc-close':'calc-input')?.focus({preventScroll:true});return}
