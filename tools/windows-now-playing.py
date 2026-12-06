@@ -1,6 +1,12 @@
-"""Share the active Windows media session with Revision Quiz over loopback."""
+"""Share the active Windows media session with Revision Quiz over loopback.
+
+GET  /now-playing  -> {"track": {...} | null}
+POST /control      -> body {"action": "toggle" | "next" | "previous"}
+Both need the header  Authorization: Bearer <connection code>.
+"""
 
 import asyncio
+from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import os
@@ -12,11 +18,24 @@ from threading import Thread
 
 
 PORT = 8767
+VERSION = 2
 ORIGINS = frozenset({
     "https://hub234jq.github.io",
     "http://localhost:8765",
     "http://127.0.0.1:8765",
 })
+APP_NAMES = {
+    "spotify": "Spotify",
+    "chrome": "Chrome",
+    "msedge": "Edge",
+    "firefox": "Firefox",
+    "zunemusic": "Media Player",
+    "microsoft.media": "Media Player",
+    "applemusic": "Apple Music",
+    "itunes": "iTunes",
+    "vlc": "VLC",
+    "youtube": "YouTube Music",
+}
 
 
 def connection_code():
@@ -34,7 +53,15 @@ def connection_code():
     return code
 
 
-def handler_for(code, snapshot):
+def app_name(app_id):
+    low = (app_id or "").lower()
+    for key, name in APP_NAMES.items():
+        if key in low:
+            return name
+    return ""
+
+
+def handler_for(code, snapshot, control):
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, *_args):
             pass
@@ -44,6 +71,10 @@ def handler_for(code, snapshot):
             host = self.headers.get("Host")
             return origin in ORIGINS and host == f"127.0.0.1:{self.server.server_port}"
 
+        def authorised(self):
+            auth = self.headers.get("Authorization", "")
+            return secrets.compare_digest(auth.encode(), f"Bearer {code}".encode())
+
         def reply(self, status, data=None):
             self.send_response(status)
             if self.allowed():
@@ -51,8 +82,8 @@ def handler_for(code, snapshot):
                 self.send_header("Vary", "Origin")
             self.send_header("Cache-Control", "no-store")
             if status == 204:
-                self.send_header("Access-Control-Allow-Methods", "GET, OPTIONS")
-                self.send_header("Access-Control-Allow-Headers", "Authorization")
+                self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+                self.send_header("Access-Control-Allow-Headers", "Authorization, Content-Type")
                 self.send_header("Access-Control-Allow-Private-Network", "true")
             if data is not None:
                 payload = json.dumps(data).encode("utf-8")
@@ -63,21 +94,62 @@ def handler_for(code, snapshot):
                 self.wfile.write(payload)
 
         def do_OPTIONS(self):
-            permitted = (self.path == "/now-playing" and self.allowed()
-                         and self.headers.get("Access-Control-Request-Method") == "GET")
+            method = self.headers.get("Access-Control-Request-Method")
+            permitted = self.allowed() and (
+                (self.path == "/now-playing" and method == "GET") or (self.path == "/control" and method == "POST"))
             self.reply(204 if permitted else 403)
 
         def do_GET(self):
             if self.path != "/now-playing" or not self.allowed():
                 self.reply(403)
                 return
-            auth = self.headers.get("Authorization", "")
-            if not secrets.compare_digest(auth.encode(), f"Bearer {code}".encode()):
+            if not self.authorised():
                 self.reply(401)
                 return
             self.reply(200, snapshot())
 
+        def do_POST(self):
+            if self.path != "/control" or not self.allowed():
+                self.reply(403)
+                return
+            if not self.authorised():
+                self.reply(401)
+                return
+            try:
+                length = min(int(self.headers.get("Content-Length", "0")), 200)
+                action = json.loads(self.rfile.read(length) or b"{}").get("action")
+            except (ValueError, AttributeError):
+                action = None
+            if action not in {"toggle", "next", "previous"}:
+                self.reply(400, {"ok": False})
+                return
+            self.reply(200, {"ok": bool(control(action))})
+
     return Handler
+
+
+def seconds(value):
+    try:
+        return max(0.0, value.total_seconds())
+    except AttributeError:
+        return 0.0
+
+
+def timeline(session, playing):
+    """Position and length in seconds; the position is moved on by the time since Windows last updated it."""
+    try:
+        line = session.get_timeline_properties()
+        duration = seconds(line.end_time) - seconds(line.start_time)
+        position = seconds(line.position) - seconds(line.start_time)
+        if playing:
+            updated = line.last_updated_time
+            if updated is not None and updated.year > 1601:
+                position += max(0.0, (datetime.now(timezone.utc) - updated).total_seconds())
+        if duration <= 0:
+            return 0.0, 0.0
+        return round(min(position, duration), 1), round(duration, 1)
+    except (OSError, RuntimeError, AttributeError, TypeError, ValueError):
+        return 0.0, 0.0
 
 
 async def read_track(manager):
@@ -94,30 +166,64 @@ async def read_track(manager):
         title = (item.title or "").strip() if item is not None else ""
         if not title:
             continue
-        track = {"title": title[:250], "artist": (item.artist or "").strip()[:250], "playing": status == "playing"}
-        if track["playing"]:
-            return track
-        paused = track
-    return paused
+        playing = status == "playing"
+        position, duration = timeline(session, playing)
+        controls = info.controls
+        track = {
+            "title": title[:250],
+            "artist": (item.artist or "").strip()[:250],
+            "album": (item.album_title or "").strip()[:250],
+            "app": app_name(session.source_app_user_model_id),
+            "playing": playing,
+            "position": position,
+            "duration": duration,
+            "canNext": bool(controls.is_next_enabled),
+            "canPrevious": bool(controls.is_previous_enabled),
+            "canToggle": bool(controls.is_play_pause_toggle_enabled or controls.is_play_enabled or controls.is_pause_enabled),
+        }
+        if playing:
+            return track, session
+        paused = (track, session)
+    return paused or (None, None)
 
 
 async def main():
     from winrt.windows.media.control import GlobalSystemMediaTransportControlsSessionManager
 
+    loop = asyncio.get_running_loop()
     manager = await GlobalSystemMediaTransportControlsSessionManager.request_async()
-    latest = {"track": None}
+    state = {"snapshot": {"track": None, "version": VERSION}, "session": None}
     code = connection_code()
-    with ThreadingHTTPServer(("127.0.0.1", PORT), handler_for(code, lambda: latest)) as server:
+
+    async def run_control(action):
+        session = state["session"] or manager.get_current_session()
+        if session is None:
+            return False
+        if action == "toggle":
+            return await session.try_toggle_play_pause_async()
+        if action == "next":
+            return await session.try_skip_next_async()
+        return await session.try_skip_previous_async()
+
+    def control(action):
+        try:
+            return asyncio.run_coroutine_threadsafe(run_control(action), loop).result(timeout=4)
+        except Exception:  # the media app refused or is closing
+            return False
+
+    with ThreadingHTTPServer(("127.0.0.1", PORT), handler_for(code, lambda: state["snapshot"], control)) as server:
         Thread(target=server.serve_forever, daemon=True).start()
         print("Windows now playing is ready. Keep this window open.", flush=True)
         print(f"In Revision Quiz, open Music and enter this connection code: {code}", flush=True)
         try:
             while True:
                 try:
-                    latest = {"track": await read_track(manager)}
+                    track, session = await read_track(manager)
+                    state["session"] = session
+                    state["snapshot"] = {"track": track, "version": VERSION}
                 except (OSError, RuntimeError, asyncio.TimeoutError):
-                    latest = {"track": None, "unavailable": True}
-                await asyncio.sleep(2)
+                    state["snapshot"] = {"track": None, "unavailable": True, "version": VERSION}
+                await asyncio.sleep(1)
         finally:
             server.shutdown()
 
