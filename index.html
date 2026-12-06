@@ -913,7 +913,7 @@ const aiIds=()=>runSort(B.filter(q=>q.g).map(q=>q.id));
 const UNIT=PROJ?'Topics':'Labs';
 
 function pool(){
-  return B.filter(q=>!q.g&&CFG.labs.includes(q.l)&&(CFG.type==='mix'||(CFG.type==='x'?q.t==='m'&&MULTI(q):q.t===CFG.type))&&(
+  return B.filter(q=>!q.g&&CFG.labs.includes(q.l)&&(CFG.type==='mix'||(CFG.type==='x'?q.t==='m'&&MULTI(q):CFG.type==='m'?q.t==='m'&&!MULTI(q):q.t===CFG.type))&&(
     (CFG.pool!=='wrong'&&CFG.pool!=='right')||(CFG.pool==='wrong'&&P[q.id]?.r==='w')||(CFG.pool==='right'&&P[q.id]?.r==='c')));
 }
 
@@ -950,7 +950,7 @@ function home(){RV=null;VIEW='home';
   <div class="row" style="margin-top:8px"><button class="chip" data-a="allLabs">Select all</button><button class="chip" data-a="noLabs">Clear</button></div>${status()}`;
   const ch=(g,v,t)=>`<button class="chip ${CFG[g]===v?'on':''}" data-g="${g}" data-v="${v}">${t}</button>`;
   h+=`<p class="lbl">Which questions</p><div class="chips">${ch('pool','wrong','Only my wrong ones')}${ch('pool','right','Only my correct ones')}</div>
-  <p class="lbl">Type</p><div class="chips">${ch('type','mix','Mixed')}${ch('type','m','Multiple choice')}${B.some(q=>!q.g&&MULTI(q))||CFG.type==='x'?ch('type','x','Multi-select'):''}${ch('type','s','Write the code / answer')}</div>
+  <p class="lbl">Type</p><div class="chips">${ch('type','mix','Mixed')}${ch('type','m','Single answer')}${ch('type','x','Multiple answers')}${ch('type','s','SAQ (write it)')}</div>
   <p class="lbl">How many</p><div class="chips">${[10,20,30].map(v=>ch('n',v,v)).join('')}${ch('n','all','All')}</div>
   <div class="gap"></div><div class="row"><button class="btn" style="flex:2 1 220px" data-a="start" ${n||canResume()?'':'disabled'}>${canResume()?`Continue: question ${S.ids.findIndex(id=>!S.res[id])+1} of ${S.ids.length}`:n?`Continue: ${n} question${n>1?'s':''}`:(CFG.pool==='wrong'?'No wrong answers yet. Tap the filter again to see all':CFG.pool==='right'?'No correct answers yet. Tap the filter again to see all':'No questions match. Try other '+UNIT.toLowerCase())}</button><button class="btn alt" style="flex:1 1 160px" data-a="fresh" ${CFG.labs.length?'':'disabled'}>Start fresh</button>${SAMPLE?`<button class="btn alt" style="flex:1 1 200px" data-a="gen" ${GENNING||!CFG.labs.length?'disabled':''}>${GENNING?'Generating… (about 30 s)':'✨ AI: '+genN()+' new questions'}</button>`:''}</div>${ls.get(KEY+':undo',null)?'<p style="margin:8px 0 0"><button class="chip" data-a="undo" style="min-height:32px;padding:4px 10px">Undo last fresh start</button></p>':''}`;
   h+=genBox();
@@ -958,7 +958,7 @@ function home(){RV=null;VIEW='home';
 }
 
 function start(ids){
-  S={ids,i:0,res:{},ord:{},sel:null,done:false};
+  S={ids,i:0,res:{},ord:{},sel:null,done:false,sig:qsig()};
   ids.forEach(id=>{const q=BY[id];if(q.t==='m')S.ord[id]=shuffle(q.o.map((_,i)=>i))});
   save();quiz();
 }
@@ -1339,7 +1339,8 @@ function doFresh(){ls.set(KEY+':undo',JSON.parse(JSON.stringify(P)));B.forEach(q
 function selOpt(pp){const q=BY[S.ids[S.i]];if(q&&MULTI(q)){const a=Array.isArray(S.sel)?S.sel.slice():[];const j=a.indexOf(pp);j<0?a.push(pp):a.splice(j,1);S.sel=a}else S.sel=pp;save();quiz()}
 function goQ(i){if(!S||i<0||i>=S.ids.length)return;S.i=i;S.sel=null;S.shown=!!S.res[S.ids[i]];S.draft='';save();quiz();window.scrollTo(0,0)}
 const ordr=ids=>shuffle(ids);
-function canResume(){return !!(S&&!S.done&&S.ids.some(id=>!S.res[id])&&S.ids.every(id=>BY[id]&&(BY[id].g||CFG.labs.includes(BY[id].l))))}
+const qsig=()=>[CFG.labs.slice().sort().join(','),CFG.pool||'all',CFG.type||'mix'].join('|');
+function canResume(){return !!(S&&!S.done&&(S.sig?S.sig===qsig():(CFG.type||'mix')==='mix'&&!['wrong','right'].includes(CFG.pool))&&S.ids.some(id=>!S.res[id])&&S.ids.every(id=>BY[id]&&(BY[id].g||CFG.labs.includes(BY[id].l))))}
 function build(){const pl=pool(),p=shuffle(pl.filter(q=>!P[q.id])).concat(shuffle(pl.filter(q=>P[q.id]&&P[q.id].r!=='c')),shuffle(pl.filter(q=>P[q.id]&&P[q.id].r==='c')));return CFG.n==='all'?p.map(q=>q.id):p.slice(0,CFG.n).map(q=>q.id)}
 
 const inQuiz=()=>!!(S&&!S.done&&S.ids.length&&S.ids.every(id=>BY[id]&&(BY[id].g||CFG.labs.includes(BY[id].l))));
