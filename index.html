@@ -601,9 +601,16 @@ function chatUI(){
   fab.hidden=!show||CHATOPEN;pan.hidden=!show||!CHATOPEN;if(pan.hidden)document.getElementById('chatbody').innerHTML='';
   if(show)document.getElementById('chwhere').textContent=chatWhere(ASKQ.q);
 }
+/* chat history is saved per question, so it is still there when you come back */
+const CHKEY=()=>KEY+':chat';
+function chatLoad(id){const all=ls.get(CHKEY(),{}),m=all[id];return Array.isArray(m)?m.filter(x=>x&&typeof x.content==='string'&&(x.role==='user'||x.role==='assistant')):[]}
+function chatSave(){if(!CHAT.id)return;const all=ls.get(CHKEY(),{});
+  const m=CHAT.m.filter(x=>!x.wait&&!/^Thinking/.test(x.content)).slice(-30).map(x=>{const o={role:x.role,content:x.content};if(x.foot)o.foot=x.foot;return o});
+  if(m.length){delete all[CHAT.id];all[CHAT.id]=m}else delete all[CHAT.id];
+  const ids=Object.keys(all);ids.slice(0,Math.max(0,ids.length-60)).forEach(k=>delete all[k]);ls.set(CHKEY(),all)}
 function fillAsk(q,reveal){
   ASKQ={q,reveal};const slot=document.getElementById('askslot');if(!slot||!SAMPLE){chatUI();return}
-  if(CHAT.id!==q.id)CHAT={id:q.id,m:[]};
+  if(CHAT.id!==q.id)CHAT={id:q.id,m:chatLoad(q.id)};
   chatUI();
   if(CHATOPEN)slot.innerHTML=`<div class="askbox"><p class="mut" style="margin:0">Chat is open in the bubble (bottom right). It follows the question you are on.</p></div>`;
   const el=CHATOPEN?document.getElementById('chatbody'):slot;
@@ -627,6 +634,7 @@ function drawChat(){const box=document.getElementById('askmsgs');if(!box)return;
   const last=pairs.pop();if(last)last.forEach(m=>box.appendChild(mk(m)));
   if(pairs.length){const t=document.createElement('p');t.className='olds';t.textContent='Earlier questions ('+pairs.length+') · tap to open';box.appendChild(t);
     pairs.reverse().forEach(pr=>{const d=document.createElement('details');d.className='old';const sm=document.createElement('summary');sm.textContent=pr[0].content.length>90?pr[0].content.slice(0,90)+'…':pr[0].content;d.appendChild(sm);if(pr[1])d.appendChild(mk(pr[1]));box.appendChild(d)})}
+  if(CHAT.m.length&&!ASKING){const c=document.createElement('p');c.className='olds';c.innerHTML='Chat for this question is saved on this device. ';const k=document.createElement('button');k.className='chip';k.style.cssText='font-size:12px;padding:2px 10px';k.textContent='Clear chat';k.addEventListener('click',e=>{e.stopPropagation();CHAT.m=[];chatSave();drawChat()});c.appendChild(k);box.appendChild(c)}
 }
 async function ask(){
   const t=document.getElementById('askin');const text=((t&&t.value)||'').trim();if(!text||ASKING||!ASKQ)return;
@@ -640,6 +648,7 @@ async function ask(){
   catch(e){a.err=1;a.content=errMsg(e)+(SAMPLE.gemini&&e.code!=='bad_key'?' Tip: pick a different model above and ask again.':'');}
   waitEnd(a.wait,a.err?null:'ask');a.wait=null;ASKING=false;
   if(SAMPLE.gemini&&!a.err)a.foot=(MNAME[GTRY]||GTRY)+' · '+Math.round((Date.now()-t0)/1000)+'s · '+((usage().m[GTRY]||{n:0}).n)+' used today on this model';
+  if(!a.err)chatSave();else{CHAT.m.splice(CHAT.m.indexOf(a)-1,2);chatSave();CHAT.m.push({role:'user',content:text},a)}
   drawChat();
 }
 const esc=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
