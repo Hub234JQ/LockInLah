@@ -509,7 +509,7 @@ const BY=Object.fromEntries(B.map(q=>[q.id,q]));
 if(S&&!S.ids.every(id=>BY[id]))S=null;
 const app=document.getElementById('app');
 let SAMPLE=null,ASKQ=null,CHAT={id:null,m:[]},ASKING=false,GENNING=false,GENMSG='',GENDEL=false;
-let EDP=null,EDDEL=null,EDMSG='',GMSG='',MAN=null,NPFORM=false,VIEW='home',NPT=null,NPN=10,NPBUSY=false,NPMSG='',DELP=null;
+let EDP=null,EDDEL=null,EDMSG='',GMSG='',SETMSG='',MAN=null,NPFORM=false,VIEW='home',NPT=null,NPN=10,NPBUSY=false,NPMSG='',DELP=null;
 /* Google Gemini (your own free API key, saved only in this browser) */
 const GKEY='amlq-gemini-key',GMODELS=['gemini-3.5-flash','gemini-3.5-flash-lite','gemini-flash-lite-latest','gemini-3.1-flash-lite'];
 let GMODEL=null,GTRY='',AINAME='Claude';const GPKEY='amlq-gemini-model';
@@ -552,7 +552,7 @@ function drawWait(){if(!WAIT)return;const w=WAIT,sec=Math.floor((Date.now()-w.t0
     el.innerHTML='<div class="wt"><span>'+esc(left)+'</span><span>'+esc(who)+'</span></div><div class="wtr"><div class="wf" style="width:'+pct+'%"></div></div>'})}
 setInterval(()=>{if(WAIT)drawWait()},250);
 const curModel=()=>SAMPLE&&SAMPLE.gemini&&GTRY?(MNAME[GTRY]||GTRY):'';
-const refreshAI=()=>{if(ASKQ)fillAsk(ASKQ.q,ASKQ.reveal);if(VIEW==='home')home();if(VIEW==='proj')projects()};
+const refreshAI=()=>{if(ASKQ)fillAsk(ASKQ.q,ASKQ.reveal);if(VIEW==='home')home();if(VIEW==='proj')projects();if(VIEW==='settings')settings()};
 const initAsk=()=>{
   if(window.claude&&claude.use){claude.use('sample').then(s=>{SAMPLE=s;AINAME='Claude';if(s)refreshAI()}).catch(()=>{});return}
   const k=ls.get(GKEY,'');if(k){SAMPLE=makeGemini(k);AINAME='Gemini';refreshAI()}
@@ -639,7 +639,7 @@ function review(){
 function home(){RV=null;VIEW='home';
   const all=count(B.filter(q=>!q.g).map(q=>q.id));
   const p=pool(),n=CFG.n==='all'?p.length:Math.min(CFG.n,p.length);
-  let h=`<div class="row" style="justify-content:space-between;margin-bottom:12px"><span class="mut">Project: <b style="color:var(--ink)">${esc(PNAME)}</b></span><button class="chip" data-a="projects">Project</button></div>`;
+  let h=`<div class="row" style="justify-content:space-between;margin-bottom:12px"><span class="mut">Project: <b style="color:var(--ink)">${esc(PNAME)}</b></span><span class="row"><button class="chip" data-a="projects">Project</button><button class="chip" data-a="settings">Settings</button></span></div>`;
 
   h+=`<section class="zone"><div class="top"><h2 style="font-size:20px">Progress</h2><span><b class="c">${all.c} right</b> · <b class="w">${all.w} wrong</b> · ${all.u} new</span></div>
   <div class="gap"></div>${bar(all)}</section>`;
@@ -713,7 +713,7 @@ async function askJson(prompt){
   if(typeof SAMPLE.json==='function')return await SAMPLE.json(prompt,{modelTier:'default',cache:false});
   const t=(await SAMPLE(prompt,{modelTier:'default',cache:false})).text;return JSON.parse(t.slice(t.indexOf('['),t.lastIndexOf(']')+1));
 }
-const errMsg=e=>e&&e.code==='rate_limited'?'Too many requests (free limit). Try again in a minute.':(e&&e.code==='not_granted'?'Claude is not available here (open the quiz on claude.ai).':(e&&e.code==='bad_key'?'Gemini did not accept the API key. Check it on the Projects page.':(e&&e.code==='network'?'Could not reach Gemini. Check your internet.':(e&&e.code==='busy'?'Gemini is very busy right now (Google servers are overloaded). Try again in a minute.':e&&e.code==='timeout'?'Gemini took too long to reply. Try again.':(e&&e.detail?e.detail:'Something went wrong. Try again.')))));
+const errMsg=e=>e&&e.code==='rate_limited'?'Too many requests (free limit). Try again in a minute.':(e&&e.code==='not_granted'?'Claude is not available here (open the quiz on claude.ai).':(e&&e.code==='bad_key'?'Gemini did not accept the API key. Check it in Settings.':(e&&e.code==='network'?'Could not reach Gemini. Check your internet.':(e&&e.code==='busy'?'Gemini is very busy right now (Google servers are overloaded). Try again in a minute.':e&&e.code==='timeout'?'Gemini took too long to reply. Try again.':(e&&e.detail?e.detail:'Something went wrong. Try again.')))));
 
 const genN=()=>CFG.n==='all'?30:CFG.n;
 function genBox(){
@@ -761,7 +761,7 @@ function projects(){
     EDP=null;
   }
   if(!(NPFORM||tgt||MAN)){
-    h=`<div class="top"><button class="btn alt" data-a="home">← Back to quiz</button><div class="row"><button class="btn alt" data-a="imp">Import file</button><button class="btn" data-a="npnew">+ New project</button></div></div><input type="file" id="impfile" accept=".json,application/json" hidden><p class="mut" id="impmsg" style="margin:8px 0 0">${esc(IMPMSG)}</p><div class="gap"></div><h2 style="font-size:22px;margin-bottom:12px">My projects</h2><div class="plist">`;
+    h=`<div class="top"><button class="btn alt" data-a="home">← Back to quiz</button><div class="row"><button class="btn alt" data-a="settings">Settings</button><button class="btn alt" data-a="imp">Import file</button><button class="btn" data-a="npnew">+ New project</button></div></div><input type="file" id="impfile" accept=".json,application/json" hidden><p class="mut" id="impmsg" style="margin:8px 0 0">${esc(IMPMSG)}</p><div class="gap"></div><h2 style="font-size:22px;margin-bottom:12px">My projects</h2><div class="plist">`;
     h+=card('aml','AML Test 2','Built in · labs P1 to P7, RL tutorial, lecture concepts',false);
     PROJS.forEach(p=>{h+=card(p.id,p.name,p.labs.length+' topics · '+p.qs.length+' questions',true)});
     if(!PROJS.length)h+=`<p class="mut">No projects of your own yet. Press <b>+ New project</b> to make one from your notes or slides, or <b>Import file</b> to load one a friend sent you.</p>`;
@@ -770,20 +770,6 @@ function projects(){
       h+=`<div class="gap"></div><h2 style="font-size:22px;margin-bottom:4px">Shared projects</h2><p class="mut" style="margin:0 0 12px">Ready-made projects anyone can add.</p><div class="plist">`;
       SHARED.forEach(s=>{const have=PROJS.find(p=>p.shared===s.file);h+=`<div class="card"><div class="top"><div><b>${esc(s.name||s.file)}</b><div class="mut">${esc(s.description||'')}</div></div><div class="row">${have?((PROJ&&PROJ.id===have.id)?'<span class="tag">Open now</span>':`<button class="btn" data-open="${have.id}">Open</button>`):`<button class="btn" data-shadd="${esc(s.file)}">Add</button>`}</div></div></div>`});
       h+=`</div>`;
-    }
-    {const hasK=!!ls.get(GKEY,'');
-      h+=`<div class="gap"></div><section class="zone"><h3 style="margin-bottom:6px">Move to another device</h3>
-      <p class="mut" style="margin:0 0 10px">Everything is saved only in this browser. To use it on your phone or another computer: press <b>Download backup</b> here, send the file to that device (WhatsApp to yourself, email, Google Drive, Telegram), then open this site there, go to <b>Project</b> → <b>Import file</b> and pick the backup.</p>
-      ${hasK?'<label class="row" style="gap:8px;margin:0 0 10px;align-items:flex-start"><input type="checkbox" id="bkkey" checked style="margin-top:4px"><span>Include my Gemini key <span class="mut">(so you do not need to paste it again. Only send this file to yourself; anyone with it can use your key.)</span></span></label>':''}
-      <div class="row"><button class="btn" data-a="backup">Download backup</button></div><p class="mut" style="margin:8px 0 0;font-size:13px">The backup has your projects, right/wrong progress, AI questions${hasK?' and (if ticked) your key':''}. Importing it on the other device adds the projects and replaces progress there with this one.</p></section>`;}
-    if(!(window.claude&&SAMPLE&&!SAMPLE.gemini)){
-      const has=!!ls.get(GKEY,'');
-      h+=`<div class="gap"></div><section class="zone"><h3 style="margin-bottom:6px">AI: Google Gemini ${has?'<span class="tag" style="background:var(--okz);color:var(--ok)">On</span>':'<span class="tag">Off</span>'}</h3>
-      <p class="mut" style="margin:0 0 10px">With a free Gemini API key, this site can write questions from your files, generate new quizzes and answer "Ask" questions. The key is saved only in this browser on this device.</p>`;
-      if(has)h+=`<div class="row"><span class="mut">Key saved (ends in …${esc(String(ls.get(GKEY,'')).slice(-4))}).</span><button class="chip" data-a="gtest">Test it</button><button class="chip" data-a="gdel">Remove key</button></div><div class="row" style="margin-top:8px">${modelSel()}</div>`;
-      else h+=`<ol style="margin:0 0 10px;padding-left:22px"><li>Open <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio → API keys</a> and sign in with Google.</li><li>Press <b>Create API key</b> and copy it.</li><li>Paste it below and press <b>Save key</b>.</li></ol>
-      <div class="row"><input type="password" id="gkey" placeholder="Paste your Gemini API key" autocomplete="off" style="flex:1 1 260px"><button class="btn" data-a="gsave">Save key</button></div>`;
-      h+=`<p class="mut" id="gmsg" style="margin:8px 0 0">${esc(GMSG)}</p></section>`;
     }
     app.innerHTML=h;return;
   }
@@ -913,7 +899,7 @@ async function gtest(){
   if(!SAMPLE||!SAMPLE.gemini)return;
   try{const r=await SAMPLE('Reply with just the word OK.');GMSG='Working ('+(GMODEL||'Gemini')+' replied "'+String(r.text).trim().slice(0,20)+'").'}
   catch(e){GMSG=errMsg(e)}
-  if(VIEW==='proj')projects();
+  if(VIEW==='settings')settings();
 }
 /* ---------- Export / import / shared ---------- */
 const PFMT='revision-quiz-project';
@@ -927,6 +913,24 @@ function cleanProj(o){
   const id='p'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
   return{id,name:o.name.slice(0,60),labs,qs:qs.map((q,i)=>Object.assign(q,{id:q.l+'-'+id+i,t:q.t==='s'?'s':'m'})),files};
 }
+function settings(){VIEW='settings';RV=null;let h=`<div class="top"><button class="btn alt" data-a="home">← Back to quiz</button><button class="btn alt" data-a="projects">Project</button></div><div class="gap"></div><h2 style="font-size:22px;margin-bottom:4px">Settings</h2>`;
+    if(!(window.claude&&SAMPLE&&!SAMPLE.gemini)){
+      const has=!!ls.get(GKEY,'');
+      h+=`<div class="gap"></div><section class="zone"><h3 style="margin-bottom:6px">AI: Google Gemini ${has?'<span class="tag" style="background:var(--okz);color:var(--ok)">On</span>':'<span class="tag">Off</span>'}</h3>
+      <p class="mut" style="margin:0 0 10px">With a free Gemini API key, this site can write questions from your files, generate new quizzes and answer "Ask" questions. The key is saved only in this browser on this device.</p>`;
+      if(has)h+=`<div class="row"><span class="mut">Key saved (ends in …${esc(String(ls.get(GKEY,'')).slice(-4))}).</span><button class="chip" data-a="gtest">Test it</button><button class="chip" data-a="gdel">Remove key</button></div><div class="row" style="margin-top:8px">${modelSel()}</div>`;
+      else h+=`<ol style="margin:0 0 10px;padding-left:22px"><li>Open <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio → API keys</a> and sign in with Google.</li><li>Press <b>Create API key</b> and copy it.</li><li>Paste it below and press <b>Save key</b>.</li></ol>
+      <div class="row"><input type="password" id="gkey" placeholder="Paste your Gemini API key" autocomplete="off" style="flex:1 1 260px"><button class="btn" data-a="gsave">Save key</button></div>`;
+      h+=`<p class="mut" id="gmsg" style="margin:8px 0 0">${esc(GMSG)}</p></section>`;
+    }
+  {const hasK=!!ls.get(GKEY,'');
+      h+=`<div class="gap"></div><section class="zone"><h3 style="margin-bottom:6px">Move to another device</h3>
+      <p class="mut" style="margin:0 0 10px">Everything is saved only in this browser. To use it on your phone or another computer: press <b>Download backup</b> here, send the file to that device (WhatsApp to yourself, email, Google Drive, Telegram), then open this site there, go to <b>Settings</b> → <b>Restore backup</b> and pick the file.</p>
+      ${hasK?'<label class="row" style="gap:8px;margin:0 0 10px;align-items:flex-start"><input type="checkbox" id="bkkey" checked style="margin-top:4px"><span>Include my Gemini key <span class="mut">(so you do not need to paste it again. Only send this file to yourself; anyone with it can use your key.)</span></span></label>':''}
+      <div class="row"><button class="btn" data-a="backup">Download backup</button><button class="btn alt" data-a="bkimp">Restore backup</button></div><input type="file" id="bkfile" accept=".json,application/json" hidden><p class="mut" id="setmsg" style="margin:8px 0 0">${esc(SETMSG)}</p><p class="mut" style="margin:8px 0 0;font-size:13px">The backup has your projects, right/wrong progress, AI questions${hasK?' and (if ticked) your key':''}. Importing it on the other device adds the projects and replaces progress there with this one.</p></section>`;}
+  if(window.claude&&SAMPLE&&!SAMPLE.gemini)h+=`<div class="gap"></div><section class="zone"><h3 style="margin-bottom:6px">AI</h3><p class="mut" style="margin:0">On claude.ai the AI features use Claude, so no key is needed.</p></section>`;
+  app.innerHTML=h;
+}
 function saveFile(fname,json){
   if(window.claude&&claude.use){claude.use('downloads').then(d=>{if(!d){IMPMSG='Download is not available here.';return projects()}return d.save({filename:fname,data:json})}).catch(()=>{IMPMSG='Download was cancelled.';projects()});return}
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([json],{type:'application/json'}));a.download=fname;document.body.appendChild(a);a.click();
@@ -938,7 +942,7 @@ function backup(){
   for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!/^amlq-/.test(k)||BKSKIP.includes(k))continue;if(k===GKEY&&!withKey)continue;data[k]=localStorage.getItem(k)}
   const d=new Date(),ymd=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
   saveFile('revision-quiz-backup-'+ymd+'.json',JSON.stringify({format:BKFMT,version:1,made:d.toISOString(),data}));
-  IMPMSG='Backup downloaded'+(withKey?' (with your Gemini key, keep it private)':'')+'. Open the site on the other device → Project → Import file.';projects();
+  SETMSG='Backup downloaded'+(withKey?' (with your Gemini key, keep it private)':'')+'. On the other device open this site → Settings → Restore backup.';settings();
 }
 function restore(o){
   const data=o&&o.data&&typeof o.data==='object'?o.data:{};
@@ -1067,10 +1071,12 @@ app.addEventListener('click',e=>{
   else if(a==='drop'){S=null;save();home()}
   else if(a==='home'){home();window.scrollTo(0,0)}
   else if(a==='projects'){EDP=null;EDDEL=null;NPT=null;NPFORM=false;MAN=null;NPMSG='';DELP=null;projects();window.scrollTo(0,0)}
-  else if(a==='gsave'){const k=((document.getElementById('gkey')||{}).value||'').trim();if(!k){GMSG='Paste the key first.';return projects()}ls.set(GKEY,k);GMODEL=null;SAMPLE=makeGemini(k);AINAME='Gemini';GMSG='Saved. Testing it…';projects();gtest()}
-  else if(a==='gtest'){GMSG='Testing… (can take up to 20 seconds)';projects();gtest()}
-  else if(a==='gdel'){ls.del(GKEY);if(SAMPLE&&SAMPLE.gemini){SAMPLE=null;AINAME='Claude'}GMSG='Key removed.';projects()}
+  else if(a==='gsave'){const k=((document.getElementById('gkey')||{}).value||'').trim();if(!k){GMSG='Paste the key first.';return settings()}ls.set(GKEY,k);GMODEL=null;SAMPLE=makeGemini(k);AINAME='Gemini';GMSG='Saved. Testing it…';settings();gtest()}
+  else if(a==='gtest'){GMSG='Testing… (can take up to 20 seconds)';settings();gtest()}
+  else if(a==='gdel'){ls.del(GKEY);if(SAMPLE&&SAMPLE.gemini){SAMPLE=null;AINAME='Claude'}GMSG='Key removed.';settings()}
   else if(a==='backup'){backup()}
+  else if(a==='settings'){settings();window.scrollTo(0,0)}
+  else if(a==='bkimp'){const i=document.getElementById('bkfile');if(i)i.click()}
   else if(a==='imp'){const i=document.getElementById('impfile');if(i)i.click()}
   else if(a==='edsave'){edSave()}
   else if(a==='edback'){EDP=null;EDDEL=null;EDMSG='';projects();window.scrollTo(0,0)}
@@ -1101,7 +1107,7 @@ app.addEventListener('click',e=>{
   else if(a==='retryAll'){start(ordr(S.ids))}
   else if(a==='newSet'){start(build())}
 });
-app.addEventListener('change',e=>{if(e.target.matches('[data-gm]')){const v=e.target.value;v?ls.set(GPKEY,v):ls.del(GPKEY);GMODEL=null;document.querySelectorAll('[data-gm]').forEach(x=>{x.value=v});document.querySelectorAll('[data-gmd]').forEach(x=>{x.textContent=MDESC[v]||''});return}if(e.target.id==='impfile'&&e.target.files[0])impFile(e.target.files[0])});
+app.addEventListener('change',e=>{if(e.target.matches('[data-gm]')){const v=e.target.value;v?ls.set(GPKEY,v):ls.del(GPKEY);GMODEL=null;document.querySelectorAll('[data-gm]').forEach(x=>{x.value=v});document.querySelectorAll('[data-gmd]').forEach(x=>{x.textContent=MDESC[v]||''});return}if((e.target.id==='impfile'||e.target.id==='bkfile')&&e.target.files[0])impFile(e.target.files[0])});
 app.addEventListener('input',e=>{if(e.target.id==='askin'){const t=e.target;t.style.height='auto';t.style.height=t.scrollHeight+3+'px'}});
 app.addEventListener('input',e=>{if(e.target.id==='ta'&&S){S.draft=e.target.value;save()}});
 document.addEventListener('keydown',e=>{
