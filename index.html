@@ -914,7 +914,7 @@ const UNIT=PROJ?'Topics':'Labs';
 
 function pool(){
   return B.filter(q=>!q.g&&CFG.labs.includes(q.l)&&(CFG.type==='mix'||(CFG.type==='x'?q.t==='m'&&MULTI(q):q.t===CFG.type))&&(
-    CFG.pool==='all'||(CFG.pool==='wrong'&&P[q.id]?.r==='w')||(CFG.pool==='new'&&!P[q.id])||(CFG.pool==='weak'&&P[q.id]?.r!=='c')));
+    (CFG.pool!=='wrong'&&CFG.pool!=='right')||(CFG.pool==='wrong'&&P[q.id]?.r==='w')||(CFG.pool==='right'&&P[q.id]?.r==='c')));
 }
 
 function status(){
@@ -949,10 +949,10 @@ function home(){RV=null;VIEW='home';
   h+=`<p class="lbl">${UNIT}</p><div class="labs">`+LABS.map(([k,name])=>{const x=count(idsOf(k));return`<button class="lab ${CFG.labs.includes(k)?'on':''}" title="${esc(name)}" data-lab="${k}" aria-pressed="${CFG.labs.includes(k)}"><span class="t"><span class="k">${k}</span><span class="mut">${x.t}</span></span>${bar(x)}</button>`}).join('')+`</div>
   <div class="row" style="margin-top:8px"><button class="chip" data-a="allLabs">Select all</button><button class="chip" data-a="noLabs">Clear</button></div>${status()}`;
   const ch=(g,v,t)=>`<button class="chip ${CFG[g]===v?'on':''}" data-g="${g}" data-v="${v}">${t}</button>`;
-  h+=`<p class="lbl">Which questions</p><div class="chips">${ch('pool','all','All')}${ch('pool','wrong','Only my wrong ones')}${ch('pool','new','Only not tried')}${ch('pool','weak','Wrong + not tried')}</div>
+  h+=`<p class="lbl">Which questions</p><div class="chips">${ch('pool','wrong','Only my wrong ones')}${ch('pool','right','Only my correct ones')}</div>
   <p class="lbl">Type</p><div class="chips">${ch('type','mix','Mixed')}${ch('type','m','Multiple choice')}${B.some(q=>!q.g&&MULTI(q))||CFG.type==='x'?ch('type','x','Multi-select'):''}${ch('type','s','Write the code / answer')}</div>
   <p class="lbl">How many</p><div class="chips">${[10,20,30].map(v=>ch('n',v,v)).join('')}${ch('n','all','All')}</div>
-  <div class="gap"></div><div class="row"><button class="btn" style="flex:2 1 220px" data-a="start" ${n||canResume()?'':'disabled'}>${canResume()?`Continue: question ${S.ids.findIndex(id=>!S.res[id])+1} of ${S.ids.length}`:n?`Continue: ${n} question${n>1?'s':''}`:'No questions match. Try other '+UNIT.toLowerCase()+' or "All"'}</button><button class="btn alt" style="flex:1 1 160px" data-a="fresh" ${CFG.labs.length?'':'disabled'}>Start fresh</button>${SAMPLE?`<button class="btn alt" style="flex:1 1 200px" data-a="gen" ${GENNING||!CFG.labs.length?'disabled':''}>${GENNING?'Generating… (about 30 s)':'✨ AI: '+genN()+' new questions'}</button>`:''}</div>${ls.get(KEY+':undo',null)?'<p style="margin:8px 0 0"><button class="chip" data-a="undo" style="min-height:32px;padding:4px 10px">Undo last fresh start</button></p>':''}`;
+  <div class="gap"></div><div class="row"><button class="btn" style="flex:2 1 220px" data-a="start" ${n||canResume()?'':'disabled'}>${canResume()?`Continue: question ${S.ids.findIndex(id=>!S.res[id])+1} of ${S.ids.length}`:n?`Continue: ${n} question${n>1?'s':''}`:(CFG.pool==='wrong'?'No wrong answers yet. Tap the filter again to see all':CFG.pool==='right'?'No correct answers yet. Tap the filter again to see all':'No questions match. Try other '+UNIT.toLowerCase())}</button><button class="btn alt" style="flex:1 1 160px" data-a="fresh" ${CFG.labs.length?'':'disabled'}>Start fresh</button>${SAMPLE?`<button class="btn alt" style="flex:1 1 200px" data-a="gen" ${GENNING||!CFG.labs.length?'disabled':''}>${GENNING?'Generating… (about 30 s)':'✨ AI: '+genN()+' new questions'}</button>`:''}</div>${ls.get(KEY+':undo',null)?'<p style="margin:8px 0 0"><button class="chip" data-a="undo" style="min-height:32px;padding:4px 10px">Undo last fresh start</button></p>':''}`;
   h+=genBox();
   app.innerHTML=h;
 }
@@ -1369,6 +1369,7 @@ app.addEventListener('click',e=>{
   if(b.dataset.delyes){return delProj(b.dataset.delyes)}
   if(b.dataset.npn){NPN=+b.dataset.npn;document.querySelectorAll('[data-npn]').forEach(x=>x.classList.toggle('on',x===b));return}
   if(b.dataset.lab){const k=b.dataset.lab;CFG.labs=CFG.labs.includes(k)?CFG.labs.filter(x=>x!==k):[...CFG.labs,k];save();return home()}
+  if(b.dataset.g==='pool'&&CFG.pool===b.dataset.v){CFG.pool='all';save();return home()}
   if(b.dataset.g){CFG[b.dataset.g]=b.dataset.g==='n'&&b.dataset.v!=='all'?+b.dataset.v:b.dataset.v;save();return home()}
   if(b.dataset.gn){CFG.gn=+b.dataset.gn;save();return home()}
   if(b.dataset.o!==undefined){if(!S||S.res[S.ids[S.i]])return;selOpt(+b.dataset.o);return}
