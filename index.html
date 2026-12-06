@@ -201,6 +201,10 @@ input[type=file]::file-selector-button{border:1px solid var(--line);border-radiu
 .cmp-near{border-left-color:#e0a100!important;background:color-mix(in srgb,#e0a100 14%,transparent)}.cmp-near .cmp-m{color:#e0a100}
 .cmp-bad{border-left-color:var(--no)!important;background:var(--noz)}.cmp-bad .cmp-m{color:var(--no)}
 .cmp-miss{border-left-color:var(--mut)!important;border:1px dashed var(--line)}
+.play-card{margin-top:14px}.play-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
+.play-tile{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;padding:14px 16px;border-radius:14px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.play-tile b{font-size:16px}.play-tile span{color:var(--mut);font-size:13px}.play-tile:hover,.play-tile:focus-visible{border-color:var(--co)}
+.music-art{display:block;width:100%;max-height:190px;object-fit:cover;border-radius:12px;margin-bottom:10px;background:var(--bg)}.music-art[hidden]{display:none}
 .music-src{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;font-size:13px}.music-src .chip{min-height:32px;padding:4px 12px}
 .musicpanel .music-player .row{flex-wrap:nowrap}
 .chdel{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 12px;background:color-mix(in srgb,var(--no) 18%,transparent);border-bottom:1px solid var(--line)}.chdel[hidden]{display:none}.chdel span{flex:1 1 160px}#chdelyes{background:var(--no);color:#fff;border-color:var(--no)}
@@ -2759,8 +2763,15 @@ function studyCard(focus,resumeLabel){
 }
 
 function extraPractice(){
-  return `<button class="chip" data-a="code">${loadMode('code')?'Continue code practice':'Code practice'}</button>
-    <button class="chip" data-a="sprint">${loadMode('sprint')?'Continue Quiz Sprint':'Play Quiz Sprint'}</button>`;
+  return `<button class="chip" data-a="code">${loadMode('code')?'Continue code practice':'Code practice'}</button>`;
+}
+/* games and quizzes made from the internet, kept apart from the normal quiz settings */
+function playCard(){
+  return `<section class="zone play-card"><p class="lbl" style="margin-top:0">Play and create</p><div class="play-grid">
+    ${PROJ?'':`<button class="play-tile" data-a="sprint"><b>${loadMode('sprint')?'Continue Quiz Sprint':'Quiz Sprint'}</b><span>Race the clock, beat your best</span></button>`}
+    <button class="play-tile" data-a="live-game"><b>Live game</b><span>Play with friends using a QR code</span></button>
+    <button class="play-tile" data-a="web-quiz"><b>Internet quiz</b><span>Make a quiz on any topic from the web</span></button>
+  </div></section>`;
 }
 
 function sprintBoardApi(){
@@ -2921,11 +2932,11 @@ function home(){if(takePendingJoin())return;if(spotOpen){spotOpen=false;setTimeo
     const regular=ls.get(KEY+':s',null);
     S=Array.isArray(regular?.ids)&&regular.ids.every(id=>BY[id])?regular:null;
   }
-  if(EMPTY){app.innerHTML=`<div class="dashboard-head"><h2>Study</h2><button class="chip" data-a="live-game">Live game</button></div>${test2Card()}<section class="zone" style="text-align:center;padding:36px 18px"><h2 style="font-size:24px;margin-bottom:8px">Make your first quiz</h2><p class="mut" style="margin:0 auto 18px;max-width:460px">Upload notes, slides or lab files to make quiz questions, or import a project someone shared.</p><div class="row" style="justify-content:center"><button class="btn" data-a="npnew">+ New project</button><button class="btn alt" data-a="projects">Import or shared projects</button></div></section>`;return}
+  if(EMPTY){app.innerHTML=`<div class="dashboard-head"><h2>Study</h2></div>${test2Card()}${playCard()}<section class="zone" style="text-align:center;padding:36px 18px"><h2 style="font-size:24px;margin-bottom:8px">Make your first quiz</h2><p class="mut" style="margin:0 auto 18px;max-width:460px">Upload notes, slides or lab files to make quiz questions, or import a project someone shared.</p><div class="row" style="justify-content:center"><button class="btn" data-a="npnew">+ New project</button><button class="btn alt" data-a="projects">Import or shared projects</button></div></section>`;return}
   const all=count(B.filter(q=>!q.g).map(q=>q.id));
   const resumeIndex=resumeQuestionIndex(),focus=studyFocus(resumeIndex);
   const resumeLabel=resumeIndex>=0?`Continue: question ${resumeIndex+1} of ${S.ids.length}`:'';
-  let h=`<div class="dashboard-head"><div><h2>${esc(PNAME)}</h2><p class="mut">${all.c+all.w} of ${all.t} questions tried</p></div><button class="chip" data-a="live-game">Live game</button></div>`;
+  let h=`<div class="dashboard-head"><div><h2>${esc(PNAME)}</h2><p class="mut">${all.c+all.w} of ${all.t} questions tried</p></div></div>`;
   if(focus)h+=studyCard(focus,resumeLabel);
   else if(!PROJ)h+=test2Card();
 
@@ -2939,7 +2950,7 @@ function home(){if(takePendingJoin())return;if(spotOpen){spotOpen=false;setTimeo
     ${resumeLabel&&(!focus||focus.run)?`<button class="btn" data-a="resume-study">${esc(resumeLabel)}</button>`:''}
     <button class="btn ${resumeLabel||focus?.run?'alt':''}" data-a="start-setup" ${CFG.labs.length?'':'disabled'}>Start</button>
   </div>`;
-  h+='</section>'+status()+genBox();
+  h+='</section>'+playCard()+status()+genBox();
   app.innerHTML=h;
 }
 
@@ -3804,6 +3815,17 @@ document.addEventListener('change',e=>{
   const pos=Number(e.target.value),t=extTrack();
   if(t&&laptopMode()&&t.source!=='spotify'){t.position=pos;laptopMusic.at=Date.now();laptopControl('seek',pos)}
 });
+async function loadLaptopArt(id){
+  if(laptopMusic.artLoading===id)return;laptopMusic.artLoading=id;
+  try{
+    const r=await fetch('http://127.0.0.1:8767/thumbnail?v='+encodeURIComponent(id),{cache:'no-store',credentials:'omit',redirect:'error'});
+    if(!r.ok)throw 0;
+    const blob=await r.blob();if(!/^image\//.test(blob.type))throw 0;
+    if(laptopMusic.art)URL.revokeObjectURL(laptopMusic.art.url);
+    laptopMusic.art={id,url:URL.createObjectURL(blob)};
+  }catch{laptopMusic.art={id,url:''}}
+  finally{laptopMusic.artLoading=null;updateMusicControls()}
+}
 async function laptopControl(action,position){
   try{
     const r=await fetch('http://127.0.0.1:8767/control',{method:'POST',headers:{...(laptopMusic.code?{Authorization:'Bearer '+laptopMusic.code}:{}),'Content-Type':'application/json'},body:JSON.stringify(position===undefined?{action}:{action,position}),cache:'no-store',credentials:'omit',redirect:'error'});
@@ -3978,6 +4000,9 @@ function updateMusicControls(){
   if(!MUSICOPEN)return;
   const now=document.getElementById('music-current');
   if(!now)return;
+  const art=document.getElementById('music-art');
+  if(art){const url=laptopMode()&&extTrack().thumb&&laptopMusic.art?.id===extTrack().thumb?laptopMusic.art.url:'';art.hidden=!url;if(url&&art.src!==url)art.src=url}
+  if(laptopMode()&&extTrack().thumb&&laptopMusic.art?.id!==extTrack().thumb)loadLaptopArt(extTrack().thumb);
   if(laptopMode()){
     const t=extTrack(),sp=t.source==='spotify';
     now.textContent=t.title+(t.artist?' · '+t.artist:'');
@@ -4230,7 +4255,7 @@ async function openMusic(){
 function drawMusic(){
   const box=document.getElementById('music-body');
   if(!MUSICOPEN||!box)return;
-  box.innerHTML=`<section class="zone music-player">
+  box.innerHTML=`<section class="zone music-player"><img id="music-art" class="music-art" alt="Cover of the song playing" hidden>
       <div class="music-info"><div><span class="mut">Current track</span><div id="music-current"></div></div><div><span class="mut">Up next</span><div id="music-next-title"></div></div></div>
       <div class="row" style="margin-top:12px"><button class="chip" data-music="previous" id="music-prev">Previous</button><button class="btn" data-music="toggle" id="music-play">Play</button><button class="chip" data-music="next" id="music-next">Next</button></div>
       <div class="row" style="margin-top:8px"><input id="music-seek" style="flex:1;accent-color:var(--co)" type="range" min="0" max="0" step="0.1" value="0" aria-label="Track position"><span class="mut" id="music-time">0:00 / 0:00</span></div>

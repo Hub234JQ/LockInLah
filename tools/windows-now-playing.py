@@ -1,6 +1,7 @@
 """Share the active Windows media session with Revision Quiz over loopback.
 
 GET  /now-playing  -> {"track": {...} | null}
+GET  /thumbnail    -> the current song's cover image (PNG or JPEG)
 POST /control      -> body {"action": "toggle" | "next" | "previous"} or {"action": "seek", "position": seconds}
 Only the Revision Quiz site (checked by Origin and Host) can use it, so no connection code is needed.
 """
@@ -8,6 +9,7 @@ Only the Revision Quiz site (checked by Origin and Host) can use it, so no conne
 import asyncio
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -18,8 +20,8 @@ import sys
 from threading import Event, Thread
 
 
-PORT = 8767
-VERSION = 4
+PORT = int(os.environ.get("RQ_MUSIC_PORT", "8767"))
+VERSION = 5
 ORIGINS = frozenset({
     "https://hub234jq.github.io",
     "http://localhost:8765",
@@ -58,7 +60,7 @@ class LocalServer(ThreadingHTTPServer):
         super().server_bind()
 
 
-def handler_for(snapshot, control):
+def handler_for(snapshot, control, thumbnail):
     class Handler(BaseHTTPRequestHandler):
         timeout = 5  # drop slow or stuck connections
 
@@ -91,14 +93,30 @@ def handler_for(snapshot, control):
         def do_OPTIONS(self):
             method = self.headers.get("Access-Control-Request-Method")
             permitted = self.allowed() and (
-                (self.path == "/now-playing" and method == "GET") or (self.path == "/control" and method == "POST"))
+                (self.path.split("?", 1)[0] in ("/now-playing", "/thumbnail") and method == "GET") or (self.path == "/control" and method == "POST"))
             self.reply(204 if permitted else 403)
 
         def do_GET(self):
-            if self.path != "/now-playing" or not self.allowed():
+            path = self.path.split("?", 1)[0]
+            if path not in ("/now-playing", "/thumbnail") or not self.allowed():
                 self.reply(403)
                 return
-            self.reply(200, snapshot())
+            if path == "/now-playing":
+                self.reply(200, snapshot())
+                return
+            image = thumbnail()
+            if not image:
+                self.reply(404)
+                return
+            data, kind = image
+            self.send_response(200)
+            self.send_header("Access-Control-Allow-Origin", self.headers["Origin"])
+            self.send_header("Vary", "Origin")
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("Content-Type", kind)
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
 
         def do_POST(self):
             if self.path != "/control" or not self.allowed():
@@ -178,9 +196,24 @@ async def read_track(manager):
             "canSeek": bool(controls.is_playback_position_enabled),
         }
         if playing:
-            return track, session
-        paused = (track, session)
-    return paused or (None, None)
+            return track, session, item
+        paused = (track, session, item)
+    return paused or (None, None, None)
+
+
+async def read_thumbnail(item):
+    """The cover image Windows has for this song, as (bytes, content type), or None."""
+    from winrt.windows.storage.streams import DataReader
+    ref = getattr(item, "thumbnail", None)
+    if ref is None:
+        return None
+    stream = await asyncio.wait_for(ref.open_read_async(), timeout=2)
+    size = min(int(stream.size), 3_000_000)
+    kind = stream.content_type if stream.content_type in ("image/png", "image/jpeg", "image/webp") else "image/png"
+    reader = DataReader(stream.get_input_stream_at(0))
+    count = await asyncio.wait_for(reader.load_async(size), timeout=2)
+    data = bytes(memoryview(reader.read_buffer(count)))
+    return (data, kind) if data else None
 
 
 async def main():
@@ -188,7 +221,7 @@ async def main():
 
     loop = asyncio.get_running_loop()
     manager = await GlobalSystemMediaTransportControlsSessionManager.request_async()
-    state = {"snapshot": {"track": None, "version": VERSION}, "session": None}
+    state = {"snapshot": {"track": None, "version": VERSION}, "session": None, "thumb": None, "thumb_for": None, "tries": 0}
 
     async def run_control(action, position=None):
         session = state["session"] or manager.get_current_session()
@@ -208,15 +241,25 @@ async def main():
         except Exception:  # the media app refused or is closing
             return False
 
-    with LocalServer(("127.0.0.1", PORT), handler_for(lambda: state["snapshot"], control)) as server:
+    with LocalServer(("127.0.0.1", PORT), handler_for(lambda: state["snapshot"], control, lambda: state["thumb"])) as server:
         Thread(target=server.serve_forever, daemon=True).start()
         say("Revision Quiz music helper is running.")
         say("Open Music in Revision Quiz on this laptop. Keep this window open (you can minimise it).")
         try:
             while not QUIT.is_set():
                 try:
-                    track, session = await read_track(manager)
+                    track, session, item = await read_track(manager)
                     state["session"] = session
+                    key = (track["title"], track["artist"], track["app"]) if track else None
+                    if key != state["thumb_for"] or (track and state["thumb"] is None and state["tries"] < 5):
+                        state["tries"] = 0 if key != state["thumb_for"] else state["tries"] + 1
+                        state["thumb_for"] = key
+                        try:
+                            state["thumb"] = await read_thumbnail(item) if item is not None else None
+                        except Exception:  # no cover or the app refused
+                            state["thumb"] = None
+                    if track and state["thumb"]:
+                        track["thumb"] = hashlib.sha1(state["thumb"][0]).hexdigest()[:12]
                     state["snapshot"] = {"track": track, "version": VERSION}
                 except (OSError, RuntimeError, asyncio.TimeoutError):
                     state["snapshot"] = {"track": None, "unavailable": True, "version": VERSION}
