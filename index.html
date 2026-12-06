@@ -1114,7 +1114,7 @@ function build(){const pl=pool(),p=shuffle(pl.filter(q=>!P[q.id])).concat(shuffl
 const inQuiz=()=>!!(S&&!S.done&&S.ids.length&&S.ids.every(id=>BY[id]&&(BY[id].g||CFG.labs.includes(BY[id].l))));
 function toWhere(){if(typeof GATE!=='undefined'&&GATE&&!SY.user)return;closeModal();RV=null;EDP=null;EDDEL=null;NPFORM=false;
   if(inQuiz()){if(S.i<0||S.i>=S.ids.length)S.i=0;quiz()}else home();window.scrollTo(0,0)}
-function updSub(){if(VIEW==='gate'){document.getElementById('sub').textContent=SUB0;return}if(!document.getElementById('askslot')){const f=document.getElementById('chatfab'),pn=document.getElementById('chatpanel');if(f)f.hidden=true;if(pn)pn.hidden=true}const el=document.getElementById('sub'),st=document.getElementById('strip');let t=SUB0,tip='Go to the home page';
+function updSub(){document.getElementById('strip').hidden=VIEW==='gate'||VIEW==='quiz';if(VIEW==='gate'){document.getElementById('sub').textContent=SUB0;return}if(!document.getElementById('askslot')){const f=document.getElementById('chatfab'),pn=document.getElementById('chatpanel');if(f)f.hidden=true;if(pn)pn.hidden=true}const el=document.getElementById('sub'),st=document.getElementById('strip');let t=SUB0,tip='Go to the home page';
   if(inQuiz()&&VIEW==='home'){const i=(S.i<0||S.i>=S.ids.length)?0:S.i,q=BY[S.ids[i]];t='▶ Continue: Question '+(i+1)+' of '+S.ids.length+' · '+q.l+' '+(LN[q.l]||'');tip='Back to question '+(i+1)}
   else if(inQuiz()){tip='Back to this question'}
   if(el.textContent!==t)el.textContent=t;st.title=tip;st.setAttribute('aria-label',tip)}
