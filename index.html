@@ -4861,7 +4861,11 @@ function bindChessBoard(st){
   });
   board.addEventListener('pointercancel',()=>{mark=null});
 }
-const restrictedAnime={allowed:false,unsub:null,run:null,busy:false,error:'',sourceUrl:''};
+const restrictedAnime={allowed:false,unsub:null,run:null,pending:null,error:'',sourceUrl:''};
+function clearRestrictedAnimeRun(){
+  restrictedAnime.pending?.abort();
+  Object.assign(restrictedAnime,{run:null,pending:null,error:''});
+}
 const animeAccessRef=uid=>SY.fs.doc(SY.db,'restrictedAnimeAccess',uid);
 const animeCatalogRef=()=>SY.fs.doc(SY.db,'restrictedAnimeContent','catalog');
 const animeImportsRef=()=>SY.fs.collection(animeCatalogRef(),'imports');
@@ -4874,13 +4878,14 @@ function redrawAnimeTabs(){
 function watchAnimeAccess(user){
   restrictedAnime.unsub?.();
   const changed=restrictedAnime.allowed;
-  Object.assign(restrictedAnime,{allowed:false,unsub:null,run:null,busy:false,error:'',sourceUrl:''});
+  clearRestrictedAnimeRun();
+  Object.assign(restrictedAnime,{allowed:false,unsub:null,sourceUrl:''});
   if(changed)redrawAnimeTabs();
   if(!user||user.isAnonymous||!SY.fs)return;
   const update=allowed=>{
     if(SY.user?.uid!==user.uid||restrictedAnime.allowed===allowed)return;
     restrictedAnime.allowed=allowed;
-    if(!allowed)Object.assign(restrictedAnime,{run:null,busy:false,error:'',sourceUrl:''});
+    if(!allowed){clearRestrictedAnimeRun();restrictedAnime.sourceUrl=''}
     if(allowed&&tabView?.view==='restricted-anime'&&canRestoreTab()&&VIEW==='home'){
       tabView=null;restrictedAnimePage();
     }else redrawAnimeTabs();
@@ -4915,20 +4920,22 @@ function readAnimeTitles(raw){
 function restrictedAnimePage(){
   if(!restrictedAnime.allowed){guessAction('guess-mode',{dataset:{v:'scene'}});return}
   VIEW='restricted-anime';
-  const {run,busy,error}=restrictedAnime,r=run?.rounds[run.index],finished=run&&run.index===run.rounds.length;
+  const {run,pending,error}=restrictedAnime,r=run?.rounds[run.index],finished=run&&run.index===run.rounds.length;
+  const cancel='<button class="chip" data-a="restricted-anime-cancel">Cancel quiz</button>';
   let body;
   if(finished)body=`<h3>${run.score} of ${run.rounds.length} correct</h3><div class="row"><button class="btn" data-a="restricted-anime-start" data-v="${run.fromUrl?1:0}">Play again</button><button class="chip" data-a="restricted-anime-setup">Choose source</button></div>`;
-  else if(r)body=`<p class="mut">Question ${run.index+1} of ${run.rounds.length}</p><h3>${esc(r.clue)}</h3>
+  else if(r)body=`<div class="row" style="justify-content:space-between;align-items:center;margin-bottom:12px"><span class="mut">Question ${run.index+1} of ${run.rounds.length}${r.media?'':' · Text-only clue'}</span>${cancel}</div><h3>${esc(r.clue)}</h3>
     ${r.media?.cover?`<img class="uq-cover" src="${esc(r.media.cover)}" alt="Anime cover clue" referrerpolicy="no-referrer">`:''}
     ${r.media?.trailer?`<div class="uq-trailer"><button class="chip" data-a="restricted-anime-trailer">Show trailer</button></div>`:''}
     <div class="guess-opts" style="margin-top:12px">${r.options.map((title,i)=>`<button class="opt${run.picked!==null&&i===r.correct?' ok':''}${run.picked===i&&i!==r.correct?' no':''}" data-a="restricted-anime-pick" data-v="${i}" ${run.picked!==null?'disabled':''}>${esc(title)}</button>`).join('')}</div>
     ${run.picked!==null?`<p role="status">${run.picked===r.correct?'Correct!':'Answer: '+esc(r.options[r.correct])}</p><button class="btn" data-a="restricted-anime-next">${run.index===run.rounds.length-1?'See results':'Next'}</button>`:''}`;
-  else body=`<h3>Unlimited Quiz</h3><p class="mut">Guess titles from their release year, format, and episode count. Supports anime catalogs, including hentai titles.</p>
-    <button class="btn" data-a="restricted-anime-start" ${busy?'disabled':''}>${busy?'Loading…':'Start saved quiz'}</button>
+  else if(pending)body=`<div class="row" style="justify-content:space-between;align-items:center"><p class="mut" role="status">Loading quiz…</p>${cancel}</div>`;
+  else body=`<h3 id="unlimited-quiz-title" tabindex="-1">Unlimited Quiz</h3><p class="mut">Guess titles from their release details. Supported MyAnimeList imports can include covers and trailers. Adult-title and JSON catalogs use text clues.</p>
+    <button class="btn" data-a="restricted-anime-start">Start saved quiz</button>
     <form id="restricted-anime-source" class="aq-source">
-      <label class="field">Title source URL<input id="restricted-anime-url" type="url" inputmode="url" required maxlength="2048" autocomplete="off" value="${esc(restrictedAnime.sourceUrl)}" ${busy?'disabled':''}></label>
+      <label class="field">Title source URL<input id="restricted-anime-url" type="url" inputmode="url" required maxlength="2048" autocomplete="off" value="${esc(restrictedAnime.sourceUrl)}"></label>
       <p class="mut">Use a MyAnimeList genre, a public catalog API, or a page with structured title data.</p>
-      <button class="btn alt" type="submit" ${busy?'disabled':''}>Play from URL</button>
+      <button class="btn alt" type="submit">Play from URL</button>
     </form>`;
   app.innerHTML=`<div class="dashboard-head"><h2>Anime quiz</h2><button class="chip" data-a="games">Back to Games</button></div>${webTabs('restricted')}<section class="zone">${body}<p class="mut" role="status">${esc(error)}</p></section>`;
 }
@@ -4943,17 +4950,22 @@ async function restrictedAnimeAction(action,choice){
       <a href="https://www.youtube.com/watch?v=${id}" target="_blank" rel="noopener noreferrer">Watch on YouTube</a>`;
     return;
   }
-  if(action==='restricted-anime-setup'){restrictedAnime.run=null;restrictedAnime.error=''}
+  if(action==='restricted-anime-cancel'||action==='restricted-anime-setup'){
+    clearRestrictedAnimeRun();restrictedAnimePage();
+    document.getElementById('unlimited-quiz-title')?.focus({preventScroll:true});
+    return;
+  }
   else if(action==='restricted-anime-pick'&&r&&run.picked===null&&Number.isInteger(choice)&&choice>=0&&choice<r.options.length){
     run.picked=choice;if(choice===r.correct)run.score++;
   }else if(action==='restricted-anime-next'&&r&&run.picked!==null){
     run.index++;run.picked=null;
-  }else if(action==='restricted-anime-start'&&!restrictedAnime.busy){
-    const user=SY.user,fromUrl=choice===1;
-    Object.assign(restrictedAnime,{busy:true,run:null,error:''});restrictedAnimePage();
+  }else if(action==='restricted-anime-start'&&!restrictedAnime.pending){
+    const user=SY.user,fromUrl=choice===1,request=new AbortController();
+    Object.assign(restrictedAnime,{pending:request,run:null,error:''});restrictedAnimePage();
+    const current=()=>restrictedAnime.pending===request&&SY.user===user&&restrictedAnime.allowed;
     try{
-      const titles=fromUrl?(await fetchAnimeCatalog(restrictedAnime.sourceUrl)).titles:readAnimeTitles((await SY.fs.getDocFromServer(animeCatalogRef())).data()?.titles);
-      if(!restrictedAnime.allowed||SY.user!==user)return;
+      const titles=fromUrl?(await fetchAnimeCatalog(restrictedAnime.sourceUrl,request.signal)).titles:readAnimeTitles((await SY.fs.getDocFromServer(animeCatalogRef())).data()?.titles);
+      if(!current())return;
       if(titles.length<4)throw new Error('Ask an admin to load the title catalog.');
       const rounds=shuffle(titles).slice(0,10).flatMap(row=>{
         const sameClue=other=>row.year===other.year&&row.episodes===other.episodes&&row.type===other.type;
@@ -4962,8 +4974,14 @@ async function restrictedAnimeAction(action,choice){
       });
       if(!rounds.length)throw new Error('The catalog needs more titles with distinct release details.');
       restrictedAnime.run={rounds,index:0,picked:null,score:0,fromUrl};
-    }catch(error){if(SY.user===user&&restrictedAnime.allowed)restrictedAnime.error=fromUrl?animeSourceError(error):error.code?'Could not load the saved catalog.':error.message}
-    finally{if(SY.user===user)restrictedAnime.busy=false}
+    }catch(error){if(current())restrictedAnime.error=fromUrl?animeSourceError(error):error.code?'Could not load the saved catalog.':error.message}
+    finally{
+      if(current()){
+        restrictedAnime.pending=null;
+        if(VIEW==='restricted-anime')restrictedAnimePage();
+      }
+    }
+    return;
   }
   if(VIEW==='restricted-anime')restrictedAnimePage();
 }
@@ -7204,10 +7222,14 @@ function catalogTitles(rows,withMedia=false){
   if(titles.length<4)throw new Error('The source needs at least four distinct titles with a release year, format and episode count.');
   return titles;
 }
-async function fetchAnimeCatalog(sourceUrl){
+function animeCatalogSignal(signal){
+  const timeout=AbortSignal.timeout(10000);
+  return signal?(AbortSignal.any?.([signal,timeout])??signal):timeout;
+}
+async function fetchAnimeCatalog(sourceUrl,signal){
   const {url,source,genre}=animeCatalogSource(sourceUrl);
   try{
-    const response=await fetch(url,{credentials:'omit',signal:AbortSignal.timeout(10000)});
+    const response=await fetch(url,{credentials:'omit',signal:animeCatalogSignal(signal)});
     if(!response.ok)throw new Error(`The source returned HTTP ${response.status}. Check the link and try again.`);
     const body=await response.text();
     if(body.length>2000000)throw new Error('This source is too large. Use a smaller title list or a paginated API link.');
@@ -7215,16 +7237,16 @@ async function fetchAnimeCatalog(sourceUrl){
     const matches=genre?rows.filter(row=>[row?.genres,row?.explicit_genres].some(list=>Array.isArray(list)&&list.some(item=>item?.mal_id===genre))):rows;
     return {titles:catalogTitles(matches,source==='myanimelist'&&genre!==12),source,label:genre?'MyAnimeList genre '+genre:url.hostname.slice(0,80)};
   }catch(error){
-    if(genre!==12)throw error;
-    try{return await fetchAlternateAnimeCatalog()}
+    if(genre!==12||signal?.aborted)throw error;
+    try{return await fetchAlternateAnimeCatalog(signal)}
     catch{throw new Error('Could not load this genre from Jikan or AniList. Try again later or import a JSON file in Admin.')}
   }
 }
-async function fetchAlternateAnimeCatalog(){
+async function fetchAlternateAnimeCatalog(signal){
   const query=`query{Page(perPage:50){media(type:ANIME,genre:"Hentai",sort:[POPULARITY_DESC]){title{english romaji native} format seasonYear startDate{year} episodes}}}`;
   const response=await fetch('https://graphql.anilist.co',{
     method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},
-    body:JSON.stringify({query}),credentials:'omit',signal:AbortSignal.timeout(10000)
+    body:JSON.stringify({query}),credentials:'omit',signal:animeCatalogSignal(signal)
   });
   if(!response.ok)throw new Error('AniList could not provide a catalog.');
   const {data}=await response.json();
