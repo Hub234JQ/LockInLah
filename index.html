@@ -2104,6 +2104,8 @@ const TIMER_KEY='amlq-seconds-per-question';
 const quizSeconds=()=>{const seconds=ls.get(TIMER_KEY,0);return Number.isInteger(seconds)&&seconds>=5&&seconds<=600?seconds:0};
 const USER_PROFILE='amlq-user-profile';
 const CODE_QUESTIONS=['1a24','1b16','3-21','4-24','5-26','6-21'];
+/* these SAQs are answered with code and checked against the lab solution, in any quiz */
+const isCodeQ=q=>!!q&&(S?.mode==='code'||(!PROJ&&CODE_QUESTIONS.includes(q.id)));
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
 const THEME_KEY='amlq-theme';
 const THEME_MODE='amlq-theme-mode';
@@ -2940,7 +2942,7 @@ function continueItems(){
   items.sort((a,b)=>b.cur-a.cur);
   if(!PROJ){
     const last=ls.get(KEY+':last-mode','');
-    for(const m of Object.keys(MODE_NAMES).filter(m=>m!=='test2').sort((a,b)=>(b===last)-(a===last))){
+    for(const m of Object.keys(MODE_NAMES).filter(m=>m!=='test2'&&m!=='code').sort((a,b)=>(b===last)-(a===last))){
       const r=loadMode(m);if(!r||!started(r))continue;
       const L=labsOf(r.ids);if(!fits(L))continue;
       items.push({name:MODE_NAMES[m],labs:L,prog:`Question ${r.i+1} of ${r.ids.length}`,sub:`${short(L)} · Question ${r.i+1} of ${r.ids.length}`,a:m});
@@ -2968,8 +2970,7 @@ function continueCard(items){
 /* games and quizzes made from the internet, kept apart from the normal quiz settings */
 function playCard(){
   return `<section class="zone play-card"><div class="row" style="justify-content:space-between;align-items:center"><p class="lbl" style="margin:0">Practise and play</p></div><div class="play-grid">
-    ${PROJ||EMPTY?'':`<button class="play-tile" data-a="sprint"><b>${loadMode('sprint')?'Continue Quiz Sprint':'Quiz Sprint'}</b><span>Race the clock, beat your best</span></button>
-    <button class="play-tile" data-a="code"><b>${loadMode('code')?'Continue code practice':'💻 Code practice'}</b><span>Write the lab code from memory, then compare</span></button>`}
+    ${PROJ||EMPTY?'':`<button class="play-tile" data-a="sprint"><b>${loadMode('sprint')?'Continue Quiz Sprint':'Quiz Sprint'}</b><span>Race the clock, beat your best</span></button>`}
     <button class="play-tile" data-a="live-game"><b>Live game</b><span>Play with friends using a QR code</span></button>
 
   </div></section>`;
@@ -3477,10 +3478,10 @@ function quiz(){
     <button class="btn alt" data-a="home">← Back to tracker</button>
     <span><b>${sprint.points}</b> points · <b>${sprint.streak}</b> streak</span></section>`:`<div>
   ${(()=>{const lids=q.g?aiIds():idsOf(q.l),lx=count(lids);return `<div class="zone" style="padding:12px 14px"><div class="row" style="justify-content:space-between"><span style="display:flex;align-items:center;gap:10px;min-width:0"><button class="backbtn" data-a="home" title="Back to tracker" aria-label="Back to tracker"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><span><b style="color:var(--co)">${q.g?'AI':q.l}</b> ${esc(q.g?'AI questions':LN[q.l])}</span></span><span style="display:flex;align-items:center;gap:8px;margin-left:auto"><span class="mut">Lab overall: <span class="c" title="right" aria-label="${lx.c} right"><b>${lx.c}</b></span> · <span class="w" title="wrong" aria-label="${lx.w} wrong"><b>${lx.w}</b></span></span><button class="backbtn" data-a="qprev" title="Previous question" aria-label="Previous question" ${S.i>0?'':'disabled'}><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button class="backbtn" data-a="qnext" title="Next question" aria-label="Next question" ${S.i<S.ids.length-1?'':'disabled'}><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button></span></div><div class="cells" style="margin-top:8px">${S.ids.map((id,i)=>`<i class="${S.res[id]||''} ${i===S.i?'now':''}" data-qi="${i}" title="Question ${i+1}: ${BY[id].l}" style="cursor:pointer"></i>`).join('')}</div></div>`})()}</div>`;
-  h+=`<div class="gap"></div><section class="card">${S.mode?'<span class="tag">'+MODE_NAMES[S.mode]+'</span> ':''}<span class="tag">Question ${S.i+1} of ${S.ids.length}</span>${S.mode==='code'?'':` <span class="tag" style="${q.t==='m'&&MULTI(q)?'background:var(--co);color:var(--coi)':''}">${q.t!=='m'?'Short answer':MULTI(q)?'Multiple answers':'Single answer'}</span>`}
+  h+=`<div class="gap"></div><section class="card">${S.mode?'<span class="tag">'+MODE_NAMES[S.mode]+'</span> ':''}<span class="tag">Question ${S.i+1} of ${S.ids.length}</span>${isCodeQ(q)?' <span class="tag">💻 Write the code</span>':` <span class="tag" style="${q.t==='m'&&MULTI(q)?'background:var(--co);color:var(--coi)':''}">${q.t!=='m'?'Short answer':MULTI(q)?'Multiple answers':'Single answer'}</span>`}
   ${!r&&S.deadlines?.[q.id]?` <span class="tag" id="quiz-clock" role="timer">${Math.max(0,Math.ceil((S.deadlines[q.id]-Date.now())/1000))} s</span>`:''}${S.timedOut?.[q.id]?'<p class="mut">Time’s up.</p>':''}
   <div class="q">${fmt(q.q)}</div>${q.t==='m'&&MULTI(q)?`<p class="mut" style="margin:-4px 0 10px"><b>Select all that apply</b> (${q.a.length} answers)</p>`:''}${q.c?`<pre class="qc">${codeHTML(q.c)}</pre>`:''}${questionImage(q)}`;
-  if(S.mode==='code'){
+  if(isCodeQ(q)){
     if(!r)h+=`<p id="code-rule" class="mut">Match the lab solution exactly. Blank lines at the start and end, and trailing spaces, are ignored.</p>
       <label for="ta">Your code</label><textarea id="ta" aria-describedby="code-rule" spellcheck="false" autocapitalize="off" autocomplete="off">${esc(S.draft||'')}</textarea>
       <div class="gap"></div><button class="btn" data-a="checkCode" ${S.draft?.trim()?'':'disabled'}>Check code</button>`;
@@ -3532,7 +3533,7 @@ function updateQuizClock(){
   if(q.t==='m')record(checkSelected(q));
   else{
     S.shown=true;
-    if(S.mode==='code')(S.codeAnswers??={})[id]=S.draft||'';
+    if(isCodeQ(q))(S.codeAnswers??={})[id]=S.draft||'';
     record(false);
   }
 }
@@ -5742,7 +5743,7 @@ app.addEventListener('click',e=>{
   else if(a==='npcancel'){NPT=null;NPFORM=false;MAN=null;NPMSG='';projects();window.scrollTo(0,0)}
   else if(a==='delno'){DELP=null;projects()}
   else if(a==='check'){const q=BY[S.ids[S.i]];if(S.sel===null||(MULTI(q)&&!S.sel.length))return;record(checkSelected(q))}
-  else if(a==='checkCode'&&S?.mode==='code'){
+  else if(a==='checkCode'&&S&&isCodeQ(BY[S.ids[S.i]])){
     const q=BY[S.ids[S.i]],code=document.getElementById('ta')?.value||'';
     if(!normalizeCode(code)||S.res[q.id])return;
     S.draft=code;
