@@ -217,6 +217,32 @@ input[type=file]::file-selector-button{border:1px solid var(--line);border-radiu
 .song-box{display:flex;align-items:center;gap:14px;margin:14px 0;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--bg)}.song-play{width:56px;height:56px;border-radius:50%;border:0;background:var(--co);color:var(--bg);font-size:22px;cursor:pointer;flex:none}
 .ch-board{display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);width:min(100%,480px);aspect-ratio:1;margin:0 auto;border-radius:10px;overflow:hidden;border:2px solid var(--line)}
 .ch-sq{border:0;padding:0;margin:0;display:flex;align-items:center;justify-content:center;position:relative;cursor:pointer;font-size:clamp(22px,7.5vw,44px);line-height:1;min-height:0;min-width:0;width:100%;height:100%}
+.ch-wrap{display:grid;grid-template-columns:minmax(0,520px) minmax(0,1fr);gap:22px;align-items:start}
+@media (max-width:820px){.ch-wrap{grid-template-columns:1fr}}
+.ch-wrap .ch-board{width:100%}
+.ch-player{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;margin:6px 0;border:1px solid transparent;transition:border-color .2s,background .2s}
+.ch-player.turn{border-color:var(--co);background:rgba(127,160,255,.10)}
+.ch-av{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;font-size:20px;background:var(--bg);border:1px solid var(--line);flex:none}
+.ch-pn{display:flex;flex-direction:column;line-height:1.2;min-width:0}.ch-pn small{color:var(--mut)}
+.ch-capt{margin-left:auto;font-size:18px;letter-spacing:-3px;color:var(--mut);white-space:nowrap;overflow:hidden}.ch-capt b{letter-spacing:0;font-size:12px;margin-left:6px;color:var(--ink)}
+.ch-dots::after{content:'';display:inline-block;width:6px;height:6px;margin-left:6px;border-radius:50%;background:var(--co);animation:chdot 1s infinite}@keyframes chdot{50%{opacity:.2}}
+.ch-side{display:flex;flex-direction:column;gap:12px}
+.ch-card{border:1px solid var(--line);border-radius:14px;padding:14px;background:var(--bg)}
+.ch-card h3{margin:0 0 10px;font-size:16px}
+.ch-opt{margin:0 0 12px}.ch-opt>p{margin:0 0 6px;font-size:13px;color:var(--mut);font-weight:600;letter-spacing:.02em}
+.ch-seg{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:6px}
+.ch-seg button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:9px 11px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer;text-align:left;font:inherit}
+.ch-seg button small{color:var(--mut);font-size:11.5px}
+.ch-seg button[aria-pressed="true"]{border-color:var(--co);background:rgba(127,160,255,.16);box-shadow:inset 0 0 0 1px var(--co)}
+.ch-themes{display:flex;gap:8px;flex-wrap:wrap}
+.ch-themes button{width:38px;height:38px;border-radius:10px;border:2px solid transparent;cursor:pointer;padding:0;outline-offset:2px}
+.ch-themes button[aria-pressed="true"]{border-color:var(--co);box-shadow:0 0 0 2px var(--co)}
+.ch-msg{font-size:17px;margin:0 0 10px}
+.ch-acts{display:flex;flex-wrap:wrap;gap:8px}
+details.ch-set>summary{cursor:pointer;font-weight:600;list-style:none;display:flex;justify-content:space-between;align-items:center}
+details.ch-set>summary::after{content:'▾';color:var(--mut)}details.ch-set[open]>summary::after{content:'▴'}
+details.ch-set[open]>summary{margin-bottom:10px}
+.ch-preview{position:relative}.ch-preview .ch-board{opacity:.6;pointer-events:none;filter:saturate(.85)}
 .ch-sq .pc.mv{position:relative;z-index:5;will-change:transform}
 .ch-sq .pc.land{animation:chland .22s ease-out}@keyframes chland{40%{transform:scale(1.18)}}
 .ch-sq.chk{animation:chchk .9s ease-in-out 2}@keyframes chchk{50%{background:#ff8a80}}
@@ -234,7 +260,7 @@ input[type=file]::file-selector-button{border:1px solid var(--line);border-radiu
 .man-steps{display:flex;gap:4px;margin:0 0 12px}.man-steps i{flex:1;height:6px;border-radius:3px;background:var(--line)}.man-steps i.done{background:var(--ok)}.man-steps i.now{background:var(--co)}
 .adm-list{display:grid;gap:8px}.adm-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;flex-wrap:wrap}
 .adm-row>div:first-child{display:flex;flex-direction:column;gap:2px;min-width:0;overflow-wrap:anywhere}
-.play-tile b{font-size:16px}.play-tile span{color:var(--mut);font-size:13px}.play-tile:hover,.play-tile:focus-visible{border-color:var(--co)}
+.play-tile.soon{border-style:dashed;cursor:default;opacity:.7}.play-tile b{font-size:16px}.play-tile span{color:var(--mut);font-size:13px}.play-tile:hover,.play-tile:focus-visible{border-color:var(--co)}
 .music-art{display:block;width:100%;max-height:190px;object-fit:cover;border-radius:12px;margin-bottom:10px;background:var(--bg)}.music-art[hidden]{display:none}
 .music-src{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;font-size:13px}.music-src .chip{min-height:32px;padding:4px 12px}
 .musicpanel .music-player .row{flex-wrap:nowrap}
@@ -2955,7 +2981,7 @@ function playCard(){
   return `<section class="zone play-card"><div class="row" style="justify-content:space-between;align-items:center"><p class="lbl" style="margin:0">Play and create</p><button class="chip" data-a="leaderboard" data-v="coins" title="Coins leaderboard">${coinTag()}</button></div><div class="play-grid">
     ${PROJ||EMPTY?'':`<button class="play-tile" data-a="sprint"><b>${loadMode('sprint')?'Continue Quiz Sprint':'Quiz Sprint'}</b><span>Race the clock, beat your best</span></button>`}
     <button class="play-tile" data-a="live-game"><b>Live game</b><span>Play with friends using a QR code</span></button>
-    <button class="play-tile" data-a="chess"><b>Chess</b><span>Play the computer or a friend · win coins</span></button>
+    <button class="play-tile" data-a="games"><b>🎮 Games</b><span>Chess and more · win coins</span></button>
     <button class="play-tile" data-a="anime-play"><b>Anime games</b><span>Guess the anime from a picture or its opening song</span></button>
 
   </div></section>`;
@@ -3795,7 +3821,7 @@ async function songAction(a,b){
 const CH_GLYPH=Object.fromEntries(['w','b'].flatMap(c=>Object.entries({K:'♚',Q:'♛',R:'♜',B:'♝',N:'♞',P:'♟'}).map(([k,g])=>[c+k,g+'︎'])));
 const CH_VAL={P:100,N:320,B:330,R:500,Q:900,K:0},CH_WIN_COINS=300,CH_DRAW_COINS=50;
 let CH=null;
-const CH_THEMES={classic:['Wood','#ecd9b9','#ae8a68'],green:['Green','#eeeed2','#769656'],blue:['Ocean','#dee3e6','#7c97b0'],purple:['Purple','#e8dff5','#9a7fc0'],night:['Night','#8c96a8','#3f4a5e']};
+const CH_THEMES={classic:['Wood','#ecd9b9','#ae8a68'],green:['Green','#eeeed2','#769656'],blue:['Ocean','#dee3e6','#7c97b0'],purple:['Purple','#e8dff5','#9a7fc0'],night:['Night','#a3adbf','#5d6b84']};
 const CH_SOUND_KEY='amlq-ch-sound';let chAC=null;
 /* small synth sounds, no files needed */
 function chSound(kind){
@@ -3848,7 +3874,7 @@ function chNew(mode,level){
   const back=['R','N','B','Q','K','B','N','R'],b=Array(64).fill(null);
   for(let i=0;i<8;i++){b[i]='b'+back[i];b[8+i]='bP';b[48+i]='wP';b[56+i]='w'+back[i]}
   const pick=lsr(CH_SIDE_KEY,'w'),you=pick==='r'?(Math.random()<.5?'w':'b'):pick==='b'?'b':'w';
-  CH={mode:mode||CH?.mode||'ai',level:level||CH?.level||2,you,trail:[],b,turn:'w',castle:{wK:1,wQ:1,bK:1,bQ:1},ep:-1,sel:-1,moves:[],last:null,hist:[],over:'',thinking:false,paid:false};
+  CH={mode:mode||CH?.mode||'ai',level:level||CH?.level||2,you,started:false,trail:[],b,turn:'w',castle:{wK:1,wQ:1,bK:1,bQ:1},ep:-1,sel:-1,moves:[],last:null,hist:[],over:'',thinking:false,paid:false};
 }
 const chRC=i=>[i>>3,i&7],chOn=(r,c)=>r>=0&&r<8&&c>=0&&c<8;
 function chAttacked(st,sq,by){
@@ -3921,43 +3947,84 @@ function chMove(m){CH.hist.push({b:CH.b,turn:CH.turn,castle:CH.castle,ep:CH.ep,l
   const paths=[[m.from,m.to]];if(m.castle==='K')paths.push([m.from+3,m.from+1]);if(m.castle==='Q')paths.push([m.from-4,m.from-1]);
   Object.assign(CH,chApply(CH,m),{sel:-1,moves:[],last:m});CH.anim={paths,cap:took?(m.epCap??m.to):null};CH.trail.push({k:chKey(CH),by});
   chSound(chAttacked(CH,CH.b.indexOf(CH.turn+'K'),by)?'check':took?'capture':m.castle?'castle':'move')}
-function chAiTurn(){const st=CH;if(!st||st.mode!=='ai'||st.over||st.turn===st.you)return;st.thinking=true;
+function chAiTurn(){const st=CH;if(!st||!st.started||st.mode!=='ai'||st.over||st.turn===st.you)return;st.thinking=true;
   const el=document.querySelector('.ch-status');if(el)el.textContent='Computer is thinking…';document.querySelector('[data-a="ch-undo"]')?.setAttribute('disabled','');
   setTimeout(()=>{if(CH!==st)return;const mv=chBest(st,chDepth(st),st.level===4?chBrain():null);st.thinking=false;if(mv)chMove(mv);if(VIEW==='chess')chessPage()},320)}
+/* Games hub: add new games to GAMES and they show up here */
+const GAMES=[{a:'chess',icon:'♟️',name:'Chess',desc:()=>{const br=chBrain();return `Play the computer (4 levels) or a friend on one device. Win coins.${br.g?` The learning computer has played ${br.g} game${br.g>1?'s':''}.`:''}`}}];
+function gamesPage(){
+  VIEW='games';
+  app.innerHTML=`<div class="dashboard-head"><h2>Games</h2><button class="chip" data-a="home">Back to Study</button></div>
+    <section class="zone"><div class="row" style="justify-content:space-between;align-items:center;margin-bottom:10px"><p class="mut" style="margin:0">Pick a game.</p>${coinTag()}</div>
+    <div class="play-grid">${GAMES.map(g=>`<button class="play-tile" data-a="${g.a}"><b>${g.icon} ${esc(g.name)}</b><span>${esc(g.desc())}</span></button>`).join('')}
+    <div class="play-tile soon" aria-disabled="true"><b>➕ More games</b><span>Coming soon</span></div></div></section>`;
+}
 function chessPage(){
   VIEW='chess';if(!CH)chNew('ai',2);
   const st=CH,{inCheck}=chStatus(),flip=st.mode==='ai'&&st.you==='b',king=st.b.indexOf(st.turn+'K');
-  const th=CH_THEMES[lsr(CH_THEME_KEY,'classic')]||CH_THEMES.classic,side=lsr(CH_SIDE_KEY,'w'),br=chBrain();
-  const you=st.mode==='ai'?`You are ${st.you==='w'?'White':'Black'}.`:'Two players on this device: take turns.';
-  const msg=st.over?`<b>${esc(st.over)}</b>${st.earned?` <span class="coin-tag">+${st.earned} 🪙</span>`:''}`:st.thinking?'Computer is thinking…':`${st.turn==='w'?'White':'Black'} to move${inCheck?' · <b style="color:var(--no)">Check!</b>':''}`;
+  const themeKey=lsr(CH_THEME_KEY,'classic'),th=CH_THEMES[themeKey]||CH_THEMES.classic,side=lsr(CH_SIDE_KEY,'w'),br=chBrain(),setup=!st.started,soundOn=lsr(CH_SOUND_KEY,true)!==false;
+  const LV=[['Easy','Relaxed'],['Medium','Thinks ahead'],['Hard','Strong'],['🧠 Learning','Gets better']];
   const sq=[];for(let k=0;k<64;k++){const i=flip?63-k:k,[r,c]=chRC(i),x=st.b[i],dot=st.moves.some(m=>m.to===i);
     sq.push(`<button class="ch-sq ${(r+c)%2?'dk':'lt'}${st.sel===i?' sel':''}${st.last&&(st.last.from===i||st.last.to===i)?' last':''}${inCheck&&i===king?' chk':''}${dot?(x?' cap':' dot'):''}" data-a="ch-sq" data-v="${i}" aria-label="${'abcdefgh'[c]}${8-r}${x?' '+({K:'king',Q:'queen',R:'rook',B:'bishop',N:'knight',P:'pawn'})[x[1]]+(x[0]==='w'?' white':' black'):''}">${x?`<span class="pc ${x[0]}">${CH_GLYPH[x]}</span>`:''}</button>`)}
-  app.innerHTML=`<div class="dashboard-head"><h2>Chess</h2><button class="chip" data-a="home">Back to Study</button></div>
-    <section class="zone"><div class="chips" style="margin-bottom:10px"><button class="chip ${st.mode==='ai'?'on':''}" data-a="ch-mode" data-v="ai">🤖 vs Computer</button><button class="chip ${st.mode==='2p'?'on':''}" data-a="ch-mode" data-v="2p">👥 2 players</button>
-      ${st.mode==='ai'?[1,2,3,4].map(l=>`<button class="chip ${st.level===l?'on':''}" data-a="ch-level" data-v="${l}" aria-pressed="${st.level===l}">${['Easy','Medium','Hard','🧠 Learning'][l-1]}</button>`).join(''):''}</div>
-      ${st.mode==='ai'?`<div class="chips" style="margin-bottom:10px"><span class="mut">Play as</span>${[['w','♔ White'],['b','♚ Black'],['r','🎲 Random']].map(([v,l])=>`<button class="chip ${side===v?'on':''}" data-a="ch-side" data-v="${v}" aria-pressed="${side===v}">${l}</button>`).join('')}</div>`:''}
-      <div class="chips" style="margin-bottom:10px"><span class="mut">Board</span>${Object.entries(CH_THEMES).map(([k,[n,l,d]])=>`<button class="chip ${th===CH_THEMES[k]?'on':''}" data-a="ch-theme" data-v="${k}" aria-pressed="${th===CH_THEMES[k]}"><span class="ch-sw" style="background:linear-gradient(135deg,${l} 50%,${d} 50%)"></span>${n}</button>`).join('')}</div>
-      ${st.mode==='ai'&&st.level===4?`<div class="ch-brain"><span>🧠 <b>Learning computer</b>: it remembers moves that won or lost and gets deeper as it plays. Games learned: <b>${br.g}</b> (it won ${br.w}, you won ${br.l}, draws ${br.d}) · positions remembered: <b>${Object.keys(br.p).length}</b> · thinking depth: <b>${chBrainDepth(br)}</b>/4.</span><button class="chip" data-a="ch-brain-reset">Reset memory</button></div>`:''}
-      <p class="mut" style="margin:0 0 8px">${you} Tap a piece, then tap a highlighted square. ${st.mode==='ai'?`Win for ${chWinCoins(st)} 🪙.`:''}</p>
-      <div class="ch-board${st.glow&&!st.glowed?' won':''}" role="grid" aria-label="Chess board" style="--chl:${th[1]};--chd:${th[2]}">${sq.join('')}</div>
-      <p role="status" class="ch-status" style="margin:10px 0">${msg}</p>
-      <div class="row"><button class="btn alt" data-a="ch-undo" ${!st.hist.length||st.thinking?'disabled':''}>Undo</button><button class="btn" data-a="ch-new">New game</button><button class="chip" data-a="ch-sound" aria-pressed="${lsr(CH_SOUND_KEY,true)!==false}">${lsr(CH_SOUND_KEY,true)!==false?'🔊 Sound on':'🔇 Sound off'}</button></div></section>`;
+  /* pieces each side has taken, and the material lead */
+  const START={P:8,N:2,B:2,R:2,Q:1},left={w:{},b:{}};for(const x of st.b)if(x)left[x[0]][x[1]]=(left[x[0]][x[1]]||0)+1;
+  const taken=c=>{const foe=c==='w'?'b':'w';let html='',val=0;for(const t of['Q','R','B','N','P']){const n=Math.max(0,START[t]-(left[foe][t]||0));val+=n*CH_VAL[t];html+=CH_GLYPH[foe+t].repeat(n)}return{html,val}};
+  const tw=taken('w'),tb=taken('b'),lead=c=>{const d=(c==='w'?tw.val-tb.val:tb.val-tw.val)/100;return d>0?`<b>+${Math.round(d)}</b>`:''};
+  const who=c=>st.mode==='2p'?{av:c==='w'?'♔':'♚',name:c==='w'?'White':'Black',sub:'Player '+(c==='w'?1:2)}
+    :c===st.you?{av:'🙂',name:'You',sub:c==='w'?'White':'Black'}:{av:'🤖',name:'Computer',sub:`${LV[st.level-1][0]} · ${c==='w'?'White':'Black'}`};
+  const bar=c=>{const p=who(c),t=c==='w'?tw:tb,on=!setup&&!st.over&&st.turn===c;
+    return `<div class="ch-player${on?' turn':''}"><span class="ch-av" aria-hidden="true">${p.av}</span><span class="ch-pn"><b class="${on&&st.thinking?'ch-dots':''}">${p.name}</b><small>${p.sub}</small></span><span class="ch-capt" aria-label="Captured pieces">${t.html}${lead(c)}</span></div>`};
+  const top=flip?'w':'b',bottom=flip?'b':'w';
+  const seg=(act,cur,items)=>`<div class="ch-seg">${items.map(([v,l,sub])=>`<button data-a="${act}" data-v="${v}" aria-pressed="${String(cur)===String(v)}">${l}${sub?`<small>${sub}</small>`:''}</button>`).join('')}</div>`;
+  const settings=`
+      <div class="ch-opt"><p>Opponent</p>${seg('ch-mode',st.mode,[['ai','🤖 Computer','Win coins'],['2p','👥 Friend','Same device']])}</div>
+      ${st.mode==='ai'?`<div class="ch-opt"><p>Difficulty</p>${seg('ch-level',st.level,LV.map(([l,sub],i)=>[i+1,l,sub]))}</div>
+      <div class="ch-opt"><p>Play as</p>${seg('ch-side',side,[['w','♔ White','Moves first'],['b','♚ Black','Moves second'],['r','🎲 Random','']])}</div>`:''}
+      <div class="ch-opt"><p>Board</p><div class="ch-themes">${Object.entries(CH_THEMES).map(([k,[n,l,d]])=>`<button data-a="ch-theme" data-v="${k}" aria-pressed="${k===themeKey}" title="${n}" aria-label="${n} board" style="background:linear-gradient(135deg,${l} 50%,${d} 50%)"></button>`).join('')}</div></div>
+      ${st.mode==='ai'&&st.level===4?`<div class="ch-brain"><span>🧠 Remembers moves that won or lost, and thinks deeper as it plays. <b>${br.g}</b> games learned (it won ${br.w}, you won ${br.l}) · depth <b>${chBrainDepth(br)}</b>/4</span><button class="chip" data-a="ch-brain-reset">Reset memory</button></div>`:''}`;
+  const msg=st.over?`<b>${esc(st.over)}</b>${st.earned?` <span class="coin-tag">+${st.earned} 🪙</span>`:''}`
+    :st.thinking?'Computer is thinking…'
+    :st.mode==='ai'?(st.turn===st.you?`Your move${inCheck?' · <b style="color:var(--no)">Check!</b>':''}`:'Computer to move')
+    :`${st.turn==='w'?'White':'Black'} to move${inCheck?' · <b style="color:var(--no)">Check!</b>':''}`;
+  const board=`<div class="ch-board${st.glow&&!st.glowed?' won':''}" role="grid" aria-label="Chess board" style="--chl:${th[1]};--chd:${th[2]}">${sq.join('')}</div>`;
+  const soundBtn=`<button class="chip" data-a="ch-sound" aria-pressed="${soundOn}" title="Sound">${soundOn?'🔊':'🔇'}</button>`;
+  app.innerHTML=`<div class="dashboard-head"><h2>♟️ Chess</h2><div class="row">${coinTag()}<button class="chip" data-a="games">Back to Games</button></div></div>
+    <section class="zone"><div class="ch-wrap">
+      <div class="${setup?'ch-preview':''}">${setup?board:bar(top)+board+bar(bottom)}</div>
+      <div class="ch-side">${setup?`
+        <div class="ch-card"><h3>Set up your game</h3>${settings}
+          <div class="row" style="align-items:center;margin-top:4px"><button class="btn" data-a="ch-start">▶ Start game</button><span class="mut">${st.mode==='ai'?`Win for ${chWinCoins(st)} 🪙`:'Take turns on this device'}</span></div></div>`
+      :`
+        <div class="ch-card" aria-live="polite"><p class="ch-msg ch-status">${msg}</p>
+          <p class="mut" style="margin:0 0 12px;font-size:13px">${st.over?'Play again or change the settings below.':'Tap a piece, then a highlighted square.'+(st.mode==='ai'?` Win for ${chWinCoins(st)} 🪙.`:'')}</p>
+          <div class="ch-acts">${st.over?'<button class="btn" data-a="ch-new">Play again</button>':`<button class="btn alt" data-a="ch-undo" ${!st.hist.length||st.thinking?'disabled':''}>↶ Undo</button><button class="btn alt" data-a="ch-new">New game</button>`}${soundBtn}</div></div>
+        <details class="ch-card ch-set"><summary>⚙️ Game settings</summary><p class="mut" style="margin:0 0 10px;font-size:13px">${st.hist.length&&!st.over?'Changing opponent, difficulty or side restarts the game. Board colour changes right away.':'Changes apply to the next game.'}</p>${settings}</details>`}
+      </div></div></section>`;
   if(st.glow)st.glowed=true;
+  if(document.querySelector('details.ch-set')&&CH_SET_OPEN)document.querySelector('details.ch-set').open=true;
+  document.querySelector('details.ch-set')?.addEventListener('toggle',e=>{CH_SET_OPEN=e.target.open});
   chAnimate(st);
 }
+let CH_SET_OPEN=false;
 function chessAction(a,b){
+  if(a==='games'){gamesPage();window.scrollTo(0,0);return}
   if(a==='chess'){chessPage();window.scrollTo(0,0);chAiTurn();return}
   const st=CH;if(!st)return;
-  const fresh=(mode,level)=>{chNew(mode,level);chessPage();chAiTurn()};
-  if(a==='ch-new')return fresh(st.mode,st.level);
-  if(a==='ch-mode')return fresh(b.dataset.v==='2p'?'2p':'ai',st.level);
-  if(a==='ch-level')return fresh('ai',+b.dataset.v||2);
-  if(a==='ch-side'){localStorage.setItem(CH_SIDE_KEY,JSON.stringify(['w','b','r'].includes(b.dataset.v)?b.dataset.v:'w'));return fresh('ai',st.level)}
+  /* settings apply freely before the first move; mid-game they ask first, then restart */
+  const live=st.started&&st.hist.length&&!st.over;
+  const ok=()=>!live||confirm('This will restart the game. Restart now?');
+  const fresh=(mode,level,start)=>{const was=st.started;chNew(mode,level);CH.started=start??was;chessPage();chAiTurn()};
+  if(a==='ch-start'){st.started=true;const pick=lsr(CH_SIDE_KEY,'w');if(pick==='r')st.you=Math.random()<.5?'w':'b';chessPage();return chAiTurn()}
+  if(a==='ch-setup'){if(!ok())return;chNew(st.mode,st.level);return chessPage()}
+  if(a==='ch-new')return fresh(st.mode,st.level,true);
+  if(a==='ch-mode'){if(!ok())return;return fresh(b.dataset.v==='2p'?'2p':'ai',st.level)}
+  if(a==='ch-level'){if(!ok())return;return fresh('ai',+b.dataset.v||2)}
+  if(a==='ch-side'){if(!ok())return;localStorage.setItem(CH_SIDE_KEY,JSON.stringify(['w','b','r'].includes(b.dataset.v)?b.dataset.v:'w'));return fresh('ai',st.level)}
   if(a==='ch-sound'){const on=lsr(CH_SOUND_KEY,true)===false;localStorage.setItem(CH_SOUND_KEY,JSON.stringify(on));if(on)chSound('move');return chessPage()}
   if(a==='ch-theme'){if(CH_THEMES[b.dataset.v])localStorage.setItem(CH_THEME_KEY,JSON.stringify(b.dataset.v));return chessPage()}
   if(a==='ch-brain-reset'){if(confirm('Reset what the learning computer has learned?')){localStorage.removeItem(CH_BRAIN_KEY)}return chessPage()}
   if(a==='ch-undo'&&st.hist.length&&!st.thinking){const back=st.mode==='ai'&&st.turn===st.you?2:1;for(let k=0;k<back&&st.hist.length;k++){const h=st.hist.pop();st.trail.pop();Object.assign(st,h)}Object.assign(st,{sel:-1,moves:[],over:'',earned:0,anim:null,sounded:false,glow:false,glowed:false});chessPage();return chAiTurn()}
-  if(a==='ch-sq'&&!st.over&&!st.thinking){
+  if(a==='ch-sq'&&st.started&&!st.over&&!st.thinking){
     if(st.mode==='ai'&&st.turn!==st.you)return;
     const i=+b.dataset.v,m=st.moves.find(m=>m.to===i);
     if(m){chMove(m);chessPage();chAiTurn();return}
@@ -5591,7 +5658,7 @@ app.addEventListener('click',e=>{
   else if(a==='home'){home();window.scrollTo(0,0)}
   else if(a==='live-game')openLiveGame();
   else if(a.startsWith('song-')){songAction(a,b)}
-  else if(a==='chess'||a.startsWith('ch-')){chessAction(a,b)}
+  else if(a==='games'||a==='chess'||a.startsWith('ch-')){chessAction(a,b)}
   else if(a==='anime-play'){guessAction('guess-mode',{dataset:{v:'scene'}})}
   else if(a==='live-copylink'&&liveGame){navigator.clipboard?.writeText(liveJoinURL(liveGame.code)).then(()=>{b.textContent='Link copied';setTimeout(()=>{if(b.isConnected)b.textContent='Copy join link'},1500)},()=>{})}
   else if(a==='web-quiz'){webQuizPage();window.scrollTo(0,0)}
