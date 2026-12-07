@@ -79,6 +79,7 @@ Read this first. It explains what this project is, how the code is laid out, and
 6. Never commit API keys or personal data. AI keys are entered by users and stay in their browser.
 
 ## Recent changes (newest first)
+- 2026-12-07: **Study page tidy**: 💻 Code practice moved out of the "Type" chips into the practice card as its own tile (card renamed "Practise and play"). Test 2 practice no longer shows a Continue card (it has had no start button). Removed dead `test2Card` and `extraPractice`.
 - 2026-12-07: **Nav is now Study / Games / Profile.** Settings merged into Profile: a ⚙️ Settings chip in the Profile header opens the settings page (action `settings`), which has "Back to Profile"; the Profile tab stays highlighted on settings, admin and leaderboard.
 - 2026-12-07: **Nav is now Study / Games / Profile / Settings.** 🎮 Games moved from a Play-card tile to its own tab (`data-page="games"` → `gamesPage`); the tab stays highlighted on games, chess, guess and webquiz views.
 - 2026-12-07: Coin chip removed from the Games page and Chess header; the only coin chip is in the Profile header.
