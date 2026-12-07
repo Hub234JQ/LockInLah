@@ -91,9 +91,9 @@ input[type=file]::file-selector-button{border:1px solid var(--line);border-radiu
 .now-strip{margin-top:8px;padding:6px 8px 6px 12px;background:var(--zone);border-radius:12px;display:flex;align-items:center;justify-content:space-between;gap:6px}
 .now-strip[hidden],.app-nav[hidden]{display:none}
 .nav-brand{display:none}.nav-ic{margin-right:6px}
-/* laptop/desktop: navigation becomes a left sidebar */
-@media(min-width:1100px){
-  .app-nav{position:fixed;top:0;bottom:0;left:0;width:210px;border-bottom:0;border-right:1px solid var(--line)}
+/* tablet/laptop/desktop: navigation is a left sidebar (phones keep the bottom bar) */
+@media(min-width:601px){
+  .app-nav{--sbw:210px;position:fixed;top:0;bottom:0;left:0;width:var(--sbw);border-bottom:0;border-right:1px solid var(--line)}
   .app-nav .nav-inner{max-width:none;height:100%;padding:18px 12px;display:flex;flex-direction:column;gap:14px}
   .nav-brand{display:block;font:700 17px 'Space Grotesk',Inter,sans-serif;color:var(--co);padding:4px 10px 10px;border-bottom:1px solid var(--line)}
   .nav-destinations{grid-template-columns:1fr;gap:4px}
@@ -102,6 +102,7 @@ input[type=file]::file-selector-button{border:1px solid var(--line);border-radiu
   .app-nav .now-strip{margin-top:auto;flex-wrap:wrap}
   body:has(#app-nav:not([hidden])) .study-layout,body:has(#app-nav:not([hidden])) .music-video{margin-left:210px}
 }
+@media(min-width:601px) and (max-width:899px){.app-nav{--sbw:170px}body:has(#app-nav:not([hidden])) .study-layout,body:has(#app-nav:not([hidden])) .music-video{margin-left:170px}.nav-brand{font-size:15px}}
 .now-strip #mini-track{border:0;background:transparent;text-align:left;flex:1;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}
 .now-strip .chip{white-space:nowrap}
 .theme-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(115px,1fr));gap:8px;margin-top:14px}
@@ -4178,10 +4179,10 @@ async function chGuestJoin(){
   if(CH?.online){PENDING_CHESS=null;CHG.busy=false}
 }
 /* Games hub: add new games to GAMES and they show up here */
-const GAMES=[{a:'anime-play',icon:'🎌',name:'Anime quiz',desc:()=>'Guess the anime from a picture, its opening song or a character. Win coins.'},{a:'chess',icon:'♟️',name:'Chess',desc:()=>{const br=chBrain();return `Play the computer (4 levels) or a friend on one device. Win coins.${br.g?` The learning computer has played ${br.g} game${br.g>1?'s':''}.`:''}`}}];
+const GAMES=[{a:'anime-play',icon:'🎌',name:'Anime quiz',desc:()=>'Guess the anime from a picture, its opening song or a character. Win coins.'},{a:'chess',icon:'♟️',name:'Chess',desc:()=>{const br=chBrain();return `Play the computer (4 levels), a friend on one device, or online with a friend or link. Win coins.${br.g?` The learning computer has played ${br.g} game${br.g>1?'s':''}.`:''}`}}];
 function gamesPage(){
   VIEW='games';
-  app.innerHTML=`<div class="dashboard-head"><div class="row" style="align-items:center;gap:12px;flex-wrap:nowrap"><button class="backbtn" data-a="home" title="Back to Study" aria-label="Back to Study"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2>Games</h2></div></div>
+  app.innerHTML=`<div class="dashboard-head"><div class="row" style="align-items:center;gap:12px;flex-wrap:nowrap"><h2>Games</h2></div></div>
     <section class="zone"><div class="row" style="justify-content:space-between;align-items:center;margin-bottom:10px"><p class="mut" style="margin:0">Pick a game.</p></div>
     <div class="play-grid">${GAMES.map(g=>`<button class="play-tile" data-a="${g.a}"><b>${g.icon} ${esc(g.name)}</b><span>${esc(g.desc())}</span></button>`).join('')}
     <div class="play-tile soon" aria-disabled="true"><b>➕ More games</b><span>Coming soon</span></div></div></section>`;
