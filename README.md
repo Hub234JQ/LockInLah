@@ -87,6 +87,6 @@ Open **AML Test 2** from **Study → Projects**.
 
 ## Live game
 
-With Google sign-in, open **Study → Practise and play → Live game** to host up to 20 single-answer revision questions. Choose labs on the live game screen. Host anime rounds from **Games → Anime quiz → Live**. Players scan the QR code or enter the six-character PIN and a nickname. The host starts each round and reveals the answer. Rooms expire after about four hours.
+With Google sign-in, open **Study → Practise and play → Live game** to host up to 20 single-answer revision questions. Choose labs on the live game screen. Host anime rounds from **Games → Anime quiz → Live**. Players can open the QR link to join directly. Signed-in players use their display name, and guests enter a nickname. Players can also enter the six-character PIN manually. The host starts each round. Live anime rounds reveal automatically after everyone answers or time runs out. The host can also reveal early. Rooms expire after about four hours.
 
 The full Firestore rules are in [firestore/firestore.rules](firestore/firestore.rules). Paste that whole file into Firebase console → Firestore → Rules and publish. Guests need **Anonymous** sign-in turned on under Authentication → Sign-in method. For long-term use, add a cleanup process for expired rooms and their subcollections.
