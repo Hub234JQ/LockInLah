@@ -3006,6 +3006,13 @@ const firstName=n=>String(n||'').trim().split(/\s+/)[0]||'';
 /* Coins: every game's points are added to one total (synced with the account: the key starts with amlq-). */
 const COINS='amlq-coins',BOARD_OFF='amlq-board-off';
 function coins(){const v=ls.get(COINS,0);return Number.isInteger(v)&&v>0?v:0}
+/* Games played before coins existed never added coins: once per account, credit the saved best scores.
+   Runs only after the first sync, and only if the account has never had a coin balance anywhere. */
+function coinsCatchUp(remote){
+  if(localStorage.getItem(COINS)!=null||remote?.[COINS]||ls.get('amlq-coins-seeded',false))return;
+  const best=lsr(GUESS_BEST,{}),total=Object.values(best).filter(Number.isInteger).reduce((a,b)=>a+b,0);
+  ls.set('amlq-coins-seeded',true);if(total>0){ls.set(COINS,total);boardsPush(true);if(VIEW==='profile')profile()}
+}
 function spendCoins(n){n=Math.max(0,Math.round(+n||0));if(coins()<n)return false;ls.set(COINS,coins()-n);boardsPush();return true}
 /* Admin features: add a row here and it shows in Admin → Features with an On/Off switch. Read it with feat('key'). */
 const ADMIN_FEATURES=[
@@ -3661,7 +3668,8 @@ function mixQuestions(questions,mix){
 
 const webQuiz={topic:'',images:true,busy:false,message:'',project:null,newProj:false};
 /* ---------- Guess the character: zoomed-in official AniList art, zooms out for fewer points ---------- */
-const GUESS_BEST='rq-guess-best';
+const GUESS_BEST='amlq-guess-best'; /* amlq- so best scores sync to the account (was rq-guess-best, device only) */
+try{const old=JSON.parse(localStorage.getItem('rq-guess-best')||'null');if(old&&typeof old==='object'){const cur=JSON.parse(localStorage.getItem(GUESS_BEST)||'{}');for(const k in old)if(Number.isInteger(old[k]))cur[k]=Math.max(cur[k]||0,old[k]);localStorage.setItem(GUESS_BEST,JSON.stringify(cur));localStorage.removeItem('rq-guess-best')}}catch(e){}
 const GUESS_ZOOM=[4,2.6,1.7,1],SCENE_ZOOM=[1,1,1,1],SCENE_TILES=20,SCENE_SHOW=[3,6,11,20],GUESS_PTS=[100,70,40,20],GUESS_ROUNDS=10;
 const guess={mode:'char',series:'',busy:false,msg:'',chars:[],round:null,n:0,score:0,title:''};
 /* scene mode: popular anime, picture is a real episode screenshot from Kitsu (AniList banner if none) */
@@ -6235,7 +6243,7 @@ async function syncStart(){
   if(!lsr(AMLK,false)&&!lsr(AMLOFF,false)&&remote['amlq-lab-v1:p']&&!remote['amlq-lab-v1:p'].del){ls.set(AMLK,true);await syncPush()}
   if(lsr(AMLK,false)&&!AMLON){location.reload();return}
   if(ch.includes(AKEY)&&(lsr(AKEY,'aml')!==(PROJ?PROJ.id:'aml'))){location.reload();return}
-  syncRefresh(ch);
+  syncRefresh(ch);coinsCatchUp(remote);
   if(SY.status==='Syncing…')syncStatus('Synced ✓');
   if(SY.unsub)SY.unsub();
   SY.unsub=F.onSnapshot(col,s=>{const c=[];s.docChanges().forEach(x=>{if(x.type==='removed'||x.doc.metadata.hasPendingWrites)return;const d=x.doc.data();if(d.dev===SDEV)return;const r=syncApply(x.doc.id,d);if(r)c.push(r)});
