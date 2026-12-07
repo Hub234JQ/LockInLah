@@ -348,7 +348,7 @@ pre{background:var(--code);color:var(--codei);border-radius:10px;padding:14px 16
 .opt.sel{border-color:var(--co);background:var(--zone)}
 .opt{overflow-wrap:anywhere;word-break:break-word}.opt>*{min-width:0}
 .live-join{display:flex;gap:18px;align-items:center;flex-wrap:wrap;margin:12px 0}.live-qr{width:220px;height:220px;flex:none;background:#fff;border-radius:12px;padding:8px;box-sizing:border-box;display:grid;place-items:center}.live-qr svg{width:100%;height:100%}
-.live-link{margin:0;font-weight:700;font-size:18px;color:var(--co);word-break:break-all}.live-big{margin:0 0 8px;font:700 40px/1 "JetBrains Mono",monospace;letter-spacing:6px}
+body.kp-on #app-nav,body.kp-on #menufab,body.kp-on .chatfab,body.kp-on #musicfab{display:none!important}.kp{min-height:calc(100dvh - 32px);display:flex;flex-direction:column;gap:14px;max-width:640px;margin:0 auto;padding:8px 0 16px}.kp-top{display:flex;align-items:center;justify-content:space-between;gap:10px;font-weight:700}.kp-pill{padding:6px 14px;border-radius:999px;background:var(--zone);border:1px solid var(--line);font-variant-numeric:tabular-nums}.kp-leave{background:none;border:0;color:var(--mut);font:inherit;font-size:13px;cursor:pointer;text-decoration:underline}.kp-center{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:12px;padding:20px}.kp-logo{font:800 30px 'Space Grotesk',Inter,sans-serif;letter-spacing:-.5px}.kp-logo span{color:var(--co)}.kp-card{width:100%;max-width:360px;display:flex;flex-direction:column;gap:10px;padding:18px;border-radius:18px;background:var(--zone);border:1px solid var(--line)}.kp-card input{font:700 22px Inter,sans-serif;text-align:center;padding:14px;border-radius:12px;letter-spacing:.06em}.kp-card input#live-code{font-family:"JetBrains Mono",monospace;text-transform:uppercase;letter-spacing:.3em}.kp-go{font:800 18px Inter,sans-serif;padding:14px;border-radius:12px;border:0;background:var(--ink);color:var(--bg);cursor:pointer}.kp-go:disabled{opacity:.5}.kp-big{font:800 34px/1.1 'Space Grotesk',Inter,sans-serif;margin:0}.kp-q{font:700 19px/1.35 Inter,sans-serif;margin:0;text-align:center;padding:14px;border-radius:14px;background:var(--zone);border:1px solid var(--line)}.kp-grid{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:10px;min-height:260px}.kp-opt{display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:8px;padding:14px;border:0;border-radius:14px;color:#fff;font:700 16px/1.3 Inter,sans-serif;text-align:left;cursor:pointer;box-shadow:0 4px 0 rgba(0,0,0,.25);transition:transform .08s,opacity .2s}.kp-opt:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.25)}.kp-opt:disabled{cursor:default}.kp-opt .sh{font-size:26px;line-height:1}.kp-opt span{overflow-wrap:anywhere}.kp-c0{background:#d9324b}.kp-c1{background:#2f6fd6}.kp-c2{background:#c99000}.kp-c3{background:#2b8a3e}.kp-opt.dim{opacity:.3}.kp-opt.pick{outline:4px solid #fff;outline-offset:-4px}.kp-res{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;border-radius:20px;color:#fff;text-align:center;padding:24px}.kp-res.ok{background:linear-gradient(160deg,#2b8a3e,#1f6b2f)}.kp-res.no{background:linear-gradient(160deg,#d9324b,#a6233a)}.kp-res.wait{background:linear-gradient(160deg,#3b3f9c,#272a6e)}.kp-res .ic{font-size:64px;line-height:1}.kp-res p{margin:0}.kp-res .exp{font-weight:500;font-size:14px;opacity:.9;max-width:460px}.kp-dots::after{content:'';animation:kpd 1.2s steps(4) infinite}@keyframes kpd{0%{content:''}25%{content:'.'}50%{content:'..'}75%{content:'...'}}.kp-podium{display:flex;flex-direction:column;gap:6px;width:100%;max-width:360px}.kp-podium div{display:flex;justify-content:space-between;padding:10px 14px;border-radius:12px;background:var(--zone);border:1px solid var(--line)}.kp-podium .me{border-color:var(--co)}@media (prefers-reduced-motion:reduce){.kp-dots::after{animation:none;content:'…'}}.live-link{margin:0;font-weight:700;font-size:18px;color:var(--co);word-break:break-all}.live-big{margin:0 0 8px;font:700 40px/1 "JetBrains Mono",monospace;letter-spacing:6px}
 pre.qc .ln{display:block;min-height:1.3em}pre.qc{width:100%;box-sizing:border-box}pre.qc .ln{width:max-content;min-width:100%;box-sizing:border-box}pre.qc .hl{background:rgba(255,204,64,.2);box-shadow:inset 3px 0 0 #ffcc40;border-radius:4px;padding:1px 8px;margin:2px 0;font-weight:600}
 pre.qc .tk{color:#c9a0ff}pre.qc .ts{color:#a8e07a}pre.qc .tn{color:#ffad7a}pre.qc .tc{color:#8b98b8}
 /* desktop: keep a whole question on one screen */
@@ -3251,11 +3251,12 @@ async function drawLiveQR(game){
 /* Guests: people who scan the QR code can join with just a nickname (Firebase anonymous sign-in). */
 let GUEST=false;
 function guestJoinHTML(game){
-  return `<div class="gap"></div><section class="zone" style="max-width:560px;margin:0 auto"><p style="margin:0 0 6px;font:700 15px 'Space Grotesk',Inter,sans-serif;color:var(--co)">Revision Quiz · Live game</p><h2 style="font-size:24px;margin-bottom:6px">Join the game</h2>
-  <p class="mut" style="margin:0 0 14px">No account needed. Type a nickname and press Join.</p>
-  <div class="row field-row"><label class="field">Join code<input id="live-code" type="text" maxlength="6" autocomplete="off" value="${esc(game.code)}"></label><label class="field">Nickname<input id="live-name" type="text" maxlength="24" autocomplete="off" value="${esc(game.nickname)}"></label><button class="btn" data-a="guest-join" ${game.busy?'disabled':''}>Join</button></div>
-  <p class="mut" role="status">${esc(game.status)}</p>
-  <p class="mut" style="margin:16px 0 0;font-size:13px">Want to save your progress and use the full quiz? <button class="chip" data-a="syncin" style="min-height:28px;padding:2px 10px;font-size:12px">Sign in with Google</button></p></section>`;
+  return `<div class="kp"><div class="kp-center"><p class="kp-logo">Revision<span>Quiz</span></p>
+    <div class="kp-card"><input id="live-code" type="text" maxlength="6" autocomplete="off" inputmode="text" placeholder="Game PIN" aria-label="Game PIN" value="${esc(game.code)}">
+      <input id="live-name" type="text" maxlength="24" autocomplete="nickname" placeholder="Nickname" aria-label="Nickname" value="${esc(game.nickname)}">
+      <button class="kp-go" data-a="guest-join" ${game.busy?'disabled':''}>${game.busy?'Joining…':'Enter'}</button></div>
+    <p class="mut" role="status" style="min-height:1.2em;margin:0">${esc(game.status)}</p>
+    <p class="mut" style="font-size:13px;margin:8px 0 0">No account needed. <button class="kp-leave" data-a="syncin">Sign in with Google</button> to save progress.</p></div></div>`;
 }
 function guestStart(code){GUEST=true;closeLiveGame();VIEW='live';liveGame={code:code||'',nickname:'',status:'',busy:false};drawLiveGame();document.getElementById(code?'live-name':'live-code')?.focus()}
 async function guestJoin(){
@@ -3281,11 +3282,40 @@ function openLiveGame(presetCode){
 }
 function liveSeconds(room){return Math.max(0,Math.ceil(((room.deadline?.toMillis?.()||0)-Date.now())/1000))}
 function livePlayerPoints(player){return Object.values(player.scores||{}).reduce((sum,earned)=>sum+(earned===1?1:0),0)}
+const KP_SHAPES=['▲','◆','●','■'];
+/* phone screen for players: big coloured answer tiles, one thing at a time */
+function kpPlayerHTML(game,room){
+  const me=SY.user?.uid,players=game.players.slice().sort((a,b)=>livePlayerPoints(b)-livePlayerPoints(a)||a.name.localeCompare(b.name));
+  const mine=players.find(p=>p.id===me),pts=mine?livePlayerPoints(mine):0,rank=mine?players.indexOf(mine)+1:0,name=mine?.name||game.nickname||'You';
+  const q=room.question,leave=GUEST?'guest-leave':'home';
+  const top=`<div class="kp-top"><span class="kp-pill">${esc(name)}</span><span class="kp-pill">${room.phase==='lobby'?'PIN '+esc(game.code):room.phase==='finished'?'Final':`${room.index+1} / ${room.total}`}</span><span class="kp-pill">⭐ ${pts}</span></div>`;
+  const foot=`<p style="text-align:center;margin:0"><button class="kp-leave" data-a="${leave}">Leave game</button></p>`;
+  let body='';
+  if(room.phase==='lobby')body=`<div class="kp-res wait"><div class="ic">🎮</div><p class="kp-big">You're in!</p><p>See your nickname on the host's screen.</p><p class="kp-dots">Waiting for the host to start</p></div>`;
+  else if(room.phase==='question'&&q){
+    if(game.submitted)body=`<div class="kp-res wait"><div class="ic">${KP_SHAPES[game.choice]??'✓'}</div><p class="kp-big">Answer sent</p><p class="kp-dots">Waiting for everyone</p></div>`;
+    else{const left=liveSeconds(room);
+      body=`<div class="kp-top"><span class="kp-pill" id="live-clock" role="timer">${left} s</span>${q.audio?'<button class="song-play" data-a="live-song" aria-label="Play the song" style="width:44px;height:44px">▶</button>':''}</div>
+      <p class="kp-q">${esc(q.text)}</p>${q.code?`<pre style="margin:0;max-height:30vh;overflow:auto">${esc(q.code)}</pre>`:''}${questionImage(q)}
+      <div class="kp-grid">${q.options.map((o,i)=>`<button class="kp-opt kp-c${i%4}" data-a="live-answer" data-choice="${i}" aria-label="${esc(String.fromCharCode(65+i)+'. '+o)}" ${left?'':'disabled'}><span class="sh" aria-hidden="true">${KP_SHAPES[i%4]}</span><span>${esc(o)}</span></button>`).join('')}</div>`}
+  }else if((room.phase==='reveal'||room.phase==='scoring')&&q){
+    const right=room.solution?.correct,ok=game.choice!=null&&game.choice===right;
+    if(room.phase==='scoring'||right==null)body=`<div class="kp-res wait"><div class="ic">⏳</div><p class="kp-big kp-dots">Checking answers</p></div>`;
+    else body=`<div class="kp-res ${ok?'ok':'no'}"><div class="ic">${ok?'✓':game.choice==null?'⏰':'✗'}</div><p class="kp-big">${ok?'Correct!':game.choice==null?'Time\'s up':'Not this time'}</p>
+      <p>Answer: <b>${KP_SHAPES[right%4]} ${esc(q.options[right]||'')}</b></p>${room.solution?.explanation?`<p class="exp">${esc(room.solution.explanation)}</p>`:''}<p>${rank?`You are #${rank} with ${pts} point${pts===1?'':'s'}`:''}</p></div>`;
+  }else if(room.phase==='finished'){
+    const medal=['🥇','🥈','🥉'][rank-1]||'🎉';
+    body=`<div class="kp-center"><div style="font-size:64px">${medal}</div><p class="kp-big">${rank?`#${rank} of ${players.length}`:'Game over'}</p><p class="mut">${pts} point${pts===1?'':'s'}</p>
+      <div class="kp-podium">${players.slice(0,5).map((p,i)=>`<div class="${p.id===me?'me':''}"><span>${i+1}. ${esc(p.name)}</span><b>${livePlayerPoints(p)}</b></div>`).join('')}</div></div>`;
+  }else body=`<div class="kp-res wait"><p class="kp-dots">Loading</p></div>`;
+  return `<div class="kp">${top}${body}<p class="mut" role="status" style="text-align:center;margin:0">${esc(game.status)}</p>${foot}</div>`;
+}
 function drawLiveGame(){
   if(VIEW!=='live'||!liveGame)return;
   const game=liveGame,room=game.room;
+  game.kp=false;document.body.classList.toggle('kp-on',!room&&GUEST);
   const back=GUEST?'<button class="chip" data-a="guest-leave">Leave game</button>':'<button class="backbtn" data-a="home" title="Back to Study" aria-label="Back to Study"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>';
-  if(!room&&GUEST){const ci=document.getElementById('live-code'),ni=document.getElementById('live-name');if(ci)game.code=ci.value;if(ni)game.nickname=ni.value;app.innerHTML=guestJoinHTML(game);return}
+  if(!room&&GUEST){game.kp=true;const ci=document.getElementById('live-code'),ni=document.getElementById('live-name');if(ci)game.code=ci.value;if(ni)game.nickname=ni.value;app.innerHTML=guestJoinHTML(game);return}
   if(!room){
     /* keep what was typed when the page redraws */
     const ci=document.getElementById('live-code'),ni=document.getElementById('live-name');if(ci)game.code=ci.value;if(ni)game.nickname=ni.value;
@@ -3299,7 +3329,8 @@ function drawLiveGame(){
       <p class="mut" role="status">${esc(game.status)}</p></section>`;
     return;
   }
-  const host=room.host===SY.user?.uid,waiting=room.phase==='lobby',asking=room.phase==='question',reveal=room.phase==='reveal';
+  const host=room.host===SY.user?.uid&&!game.asPlayer,waiting=room.phase==='lobby',asking=room.phase==='question',reveal=room.phase==='reveal';
+  if(!host){game.kp=true;app.innerHTML=kpPlayerHTML(game,room);document.body.classList.add('kp-on');liveAudioSync(room);return}
   const scoring=room.phase==='scoring',finished=room.phase==='finished';
   const question=room.question;
   const players=game.players.slice().sort((a,b)=>livePlayerPoints(b)-livePlayerPoints(a)||a.name.localeCompare(b.name));
@@ -3321,16 +3352,17 @@ function drawLiveGame(){
   if(host&&waiting)drawLiveQR(game);
   liveAudioSync(room);
 }
-function listenLive(code,plan,initial){
+function listenLive(code,plan,initial,asPlayer=false){
   closeLiveGame();
-  const game=liveGame={code,plan,room:initial,players:[],status:'',busy:false,submitted:false,unsubscribe:[]};
+  /* asPlayer: this device joined as a player, even if the same account hosts on another device */
+  const game=liveGame={code,plan,asPlayer,room:initial,players:[],status:'',busy:false,submitted:false,unsubscribe:[]};
   const fail=()=>{if(liveGame===game){game.status='Could not load live games. Check access and try again.';drawLiveGame()}};
   const fs=SY.fs,ref=liveRef(code);
   game.unsubscribe.push(fs.onSnapshot(ref,snapshot=>{
     if(liveGame!==game)return;
     if(!snapshot.exists()){fail();return}
     const room=snapshot.data();
-    if(room.round!==game.room?.round)game.submitted=false;
+    if(room.round!==game.room?.round){game.submitted=false;game.choice=null}
     game.room=room;drawLiveGame();
   },fail),fs.onSnapshot(fs.collection(ref,'players'),snapshot=>{
     if(liveGame!==game)return;
@@ -3375,13 +3407,12 @@ async function startLiveGame(action){
     if(action==='resume'){
       if(room.host!==user.uid)throw new Error('Wrong host');
     }else{
-      if(room.host===user.uid)throw new Error('Use Resume hosting');
       const player=fs.doc(ref,'players',user.uid);
       await fs.runTransaction(db,async tx=>{
         if(!(await tx.get(player)).exists())tx.set(player,{name:game.nickname,scores:{}});
       });
     }
-    if(liveGame===game)listenLive(code,plan?.bank,room);
+    if(liveGame===game)listenLive(code,action==='join'?null:plan?.bank,room,action==='join');
   }catch(err){
     if(liveGame===game){game.busy=false;game.status=action==='join'?(err?.message==='Use Resume hosting'?'This game is hosted by your own account, so you cannot join it as a player. On your phone, open the join link in a private / incognito tab (no sign-in needed), or let a friend scan the QR code.':err?.message==='Game not found'?'No game with that code. Check the code with the host.':'Could not join. Check the code or ask the host if the game has started.'):'Could not open the game. Check your connection and live-game access.';drawLiveGame()}
   }
@@ -3405,7 +3436,7 @@ async function liveRoomAction(action,choice){
     }else if(action==='answer'){
       const answer=fs.doc(ref,'rounds',room.round,'answers',user.uid);
       await fs.setDoc(answer,{choice});
-      if(game.room?.round===room.round)game.submitted=true;
+      if(game.room?.round===room.round){game.submitted=true;game.choice=choice}
     }else if(action==='reveal'&&['question','scoring'].includes(room.phase)){
       if(room.phase==='question')await fs.runTransaction(db,async tx=>{
         const current=(await tx.get(ref)).data();
@@ -5574,6 +5605,7 @@ const inQuiz=()=>!!(S&&!S.done&&S.ids.length&&S.ids.every(id=>BY[id]&&(S.mode||B
 function toWhere(){try{songAudio()?.pause();clearInterval(songQ.tick)}catch{}if(typeof GATE!=='undefined'&&GATE&&(!SY.user||SY.user.isAnonymous))return;closeModal();RV=null;EDP=null;EDDEL=null;NPFORM=false;
   if(inQuiz()){if(S.i<0||S.i>=S.ids.length)S.i=0;quiz()}else home();window.scrollTo(0,0)}
 function updateAppView(){
+  if(VIEW!=='live')document.body.classList.remove('kp-on');
   updateNavigation();
   musicFab();menuFab();watchLaptopMusic();watchSpotify();
   updateQuizClock();
