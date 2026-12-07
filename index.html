@@ -267,7 +267,18 @@ details.ch-set[open]>summary{margin-bottom:10px}
 @media (prefers-reduced-motion:reduce){.ch-sq .pc.land,.ch-sq.chk,.ch-sq.gone::before,.ch-board.won{animation:none}}
 .ch-sq.lt{background:var(--chl,#ecd9b9)}.ch-sq.dk{background:var(--chd,#ae8a68)}.ch-sw{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:4px;border:1px solid rgba(0,0,0,.25)}.ch-brain{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px;padding:8px 10px;border-radius:10px;background:var(--soft,rgba(127,127,127,.08))}.ch-sq.sel{box-shadow:inset 0 0 0 4px #4c8bf5}.ch-sq.last{background-image:linear-gradient(rgba(255,214,10,.35),rgba(255,214,10,.35))}.ch-sq.chk{background:#e5534b}
 .ch-sq.dot::after{content:'';width:26%;height:26%;border-radius:50%;background:rgba(20,30,50,.35)}.ch-sq.cap{box-shadow:inset 0 0 0 4px rgba(20,30,50,.45)}
-.ch-sq .pc{font-variant-emoji:text;font-family:'Segoe UI Symbol','DejaVu Sans',serif}.ch-sq .pc.w{color:#fff;-webkit-text-stroke:1.2px #222;text-shadow:0 2px 2px rgba(0,0,0,.35)}.ch-sq .pc.b{color:#1d1d1d;text-shadow:0 1px 1px rgba(255,255,255,.35)}
+.ch-sq .pc{font-variant-emoji:text;font-family:'Segoe UI Symbol','DejaVu Sans',serif}.ch-sq .pc.w{color:var(--pw,#fff);-webkit-text-stroke:1.2px var(--pws,#222);text-shadow:var(--pwsh,0 2px 2px rgba(0,0,0,.35))}.ch-sq .pc.b{color:var(--pb,#1d1d1d);text-shadow:var(--pbsh,0 1px 1px rgba(255,255,255,.35))}
+/* anime board effects: falling petals, neon glow, warm sunset, drifting clouds */
+.ch-board{position:relative}.ch-board[class*=fx-]::after{content:'';position:absolute;inset:0;pointer-events:none;z-index:3}
+.ch-board.fx-sakura{border-color:#f0a3bb;box-shadow:0 0 0 3px #ffe6ee55,0 8px 30px #f0a3bb55}
+.ch-board.fx-sakura::after{background-image:radial-gradient(ellipse 6px 3.5px at 20% 15%,#ff9fbccc 60%,transparent 64%),radial-gradient(ellipse 4px 2.5px at 70% 55%,#ffc2d4cc 60%,transparent 64%),radial-gradient(ellipse 5px 3px at 45% 80%,#ff8fb0bb 60%,transparent 64%);background-size:170px 170px,230px 230px,140px 140px;animation:chsakura 14s linear infinite}
+@keyframes chsakura{to{background-position:60px 170px,-80px 230px,40px 140px}}
+.ch-board.fx-neon{border-color:#ff4fd8;box-shadow:0 0 0 1px #00e1ff88,0 0 22px #ff4fd877,0 0 40px #00e1ff44}
+.ch-board.fx-neon::after{background:repeating-linear-gradient(0deg,rgba(255,255,255,.035) 0 2px,transparent 2px 5px)}
+.ch-board.fx-sunset{border-color:#e9876a;box-shadow:0 8px 30px #ffb07a55}.ch-board.fx-sunset::after{background:linear-gradient(180deg,rgba(255,170,90,.16),transparent 45%,rgba(120,40,90,.12))}
+.ch-board.fx-sky{border-color:#86bfeb;box-shadow:0 8px 30px #86bfeb55}.ch-board.fx-sky::after{background-image:radial-gradient(ellipse 60px 18px at 30% 20%,rgba(255,255,255,.35) 60%,transparent 70%),radial-gradient(ellipse 80px 22px at 75% 65%,rgba(255,255,255,.28) 60%,transparent 70%);background-size:480px 480px,600px 600px;animation:chsky 60s linear infinite}
+@keyframes chsky{to{background-position:480px 0,600px 0}}
+@media (prefers-reduced-motion:reduce){.ch-board[class*=fx-]::after{animation:none}}
 .guess-opts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
 @media (max-width:600px){.guess-pic{height:34vh}.guess-opts .opt{padding:8px 10px;min-height:40px;font-size:14px}}.guess-opts .opt{margin:0}
 .resume-list{display:grid;gap:10px;margin-top:12px}
@@ -3935,7 +3946,12 @@ async function songAction(a,b){
 const CH_GLYPH=Object.fromEntries(['w','b'].flatMap(c=>Object.entries({K:'♚',Q:'♛',R:'♜',B:'♝',N:'♞',P:'♟'}).map(([k,g])=>[c+k,g+'︎'])));
 const CH_VAL={P:100,N:320,B:330,R:500,Q:900,K:0},CH_WIN_COINS=300,CH_DRAW_COINS=50;
 let CH=null;
-const CH_THEMES={classic:['Wood','#ecd9b9','#ae8a68'],green:['Green','#eeeed2','#769656'],blue:['Ocean','#dee3e6','#7c97b0'],purple:['Purple','#e8dff5','#9a7fc0'],night:['Night','#a3adbf','#5d6b84']};
+const CH_THEMES={classic:['Wood','#ecd9b9','#ae8a68'],green:['Green','#eeeed2','#769656'],blue:['Ocean','#dee3e6','#7c97b0'],purple:['Purple','#e8dff5','#9a7fc0'],night:['Night','#a3adbf','#5d6b84'],
+  /* anime-style boards: [name, light, dark, piece colours, effect class] */
+  sakura:['🌸 Sakura','#ffe6ee','#f0a3bb','--pw:#fffafc;--pws:#8a3155;--pb:#5a1835;--pbsh:0 1px 2px rgba(255,255,255,.6)','sakura'],
+  neon:['🌃 Neon Tokyo','#3a2f6b','#1d1640','--pw:#e9fbff;--pws:#00c8ff;--pwsh:0 0 8px #00e1ff;--pb:#ff4fd8;--pbsh:0 0 8px #ff4fd8','neon'],
+  sunset:['🌅 Summer sunset','#ffe4bd','#e9876a','--pw:#fffdf6;--pws:#7a3518;--pb:#3b1630','sunset'],
+  sky:['☁️ Blue sky','#eef8ff','#86bfeb','--pw:#ffffff;--pws:#1f4f7a;--pb:#173a5c','sky']};
 const CH_SOUND_KEY='amlq-ch-sound';let chAC=null;
 /* small synth sounds, no files needed */
 function chSound(kind){
@@ -4280,13 +4296,13 @@ function chessPage(){
       ${st.mode==='ai'?`<div class="ch-opt"><p>Difficulty</p>${seg('ch-level',st.level,LV.map(([l,sub],i)=>[i+1,l,sub]))}</div>
       <div class="ch-opt"><p>Play as</p>${seg('ch-side',side,[['w','♔ White','Moves first'],['b','♚ Black','Moves second'],['r','🎲 Random','']])}</div>`:''}
       ${st.mode==='online'?'':`<div class="ch-opt"><p>Timer</p>${seg('ch-clock',+lsr(CH_CLOCK_KEY,0)||0,[[0,'Off','No clock'],[3,'3 min','Blitz'],[5,'5 min','Quick'],[10,'10 min','Rapid']])}</div>`}
-      <div class="ch-opt"><p>Board</p><div class="ch-themes">${Object.entries(CH_THEMES).map(([k,[n,l,d]])=>`<button data-a="ch-theme" data-v="${k}" aria-pressed="${k===themeKey}" title="${n}" aria-label="${n} board" style="background:linear-gradient(135deg,${l} 50%,${d} 50%)"></button>`).join('')}</div></div>
+      <div class="ch-opt"><p>Board · <span class="mut" style="font-weight:400">${th[0]}</span></p><div class="ch-themes">${Object.entries(CH_THEMES).map(([k,[n,l,d]])=>`<button data-a="ch-theme" data-v="${k}" aria-pressed="${k===themeKey}" title="${n}" aria-label="${n} board" style="background:linear-gradient(135deg,${l} 50%,${d} 50%)"></button>`).join('')}</div></div>
       ${st.mode==='ai'&&st.level===4?`<div class="ch-brain"><span>🧠 Remembers moves that won or lost, and thinks deeper as it plays. <b>${br.g}</b> games learned (it won ${br.w}, you won ${br.l}) · depth <b>${chBrainDepth(br)}</b>/4</span><button class="chip" data-a="ch-brain-reset">Reset memory</button></div>`:''}`;
   const o=st.online,msg=st.mode==='online'&&!st.over?(o?.status==='waiting'?'Waiting for your friend to join…':o?.status==='gone'?'This game was closed.':st.turn===st.you?`Your move${inCheck?' · <b style="color:var(--no)">Check!</b>':''}`:`${esc((st.you==='w'?o?.bName:o?.wName)||'Friend')} to move`):st.over?`<b>${esc(st.over)}</b>${st.earned?` <span class="coin-tag">+${st.earned} 🪙</span>`:''}`
     :st.thinking?'Computer is thinking…'
     :st.mode==='ai'?(st.turn===st.you?`Your move${inCheck?' · <b style="color:var(--no)">Check!</b>':''}`:'Computer to move')
     :`${st.turn==='w'?'White':'Black'} to move${inCheck?' · <b style="color:var(--no)">Check!</b>':''}`;
-  const board=`<div class="ch-board${st.glow&&!st.glowed?' won':''}" role="grid" aria-label="Chess board" style="--chl:${th[1]};--chd:${th[2]}">${sq.join('')}</div>`;
+  const board=`<div class="ch-board${st.glow&&!st.glowed?' won':''}${th[4]?' fx-'+th[4]:''}" role="grid" aria-label="Chess board" style="--chl:${th[1]};--chd:${th[2]};${th[3]||''}">${sq.join('')}</div>`;
   const soundBtn=`<button class="chip" data-a="ch-sound" aria-pressed="${soundOn}" title="Sound">${soundOn?'🔊':'🔇'}</button>`;
   app.innerHTML=`<div class="dashboard-head"><div class="row" style="align-items:center;gap:12px;flex-wrap:nowrap"><button class="backbtn" data-a="games" title="Back to Games" aria-label="Back to Games"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2>♟️ Chess</h2></div></div>
     <section class="zone"><div class="ch-wrap">
