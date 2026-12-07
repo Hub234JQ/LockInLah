@@ -217,7 +217,7 @@ input[type=file]::file-selector-button{border:1px solid var(--line);border-radiu
 .song-box{display:flex;align-items:center;gap:14px;margin:14px 0;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--bg)}.song-play{width:56px;height:56px;border-radius:50%;border:0;background:var(--co);color:var(--bg);font-size:22px;cursor:pointer;flex:none}
 .ch-board{display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);width:min(100%,480px);aspect-ratio:1;margin:0 auto;border-radius:10px;overflow:hidden;border:2px solid var(--line)}
 .ch-sq{border:0;padding:0;margin:0;display:flex;align-items:center;justify-content:center;position:relative;cursor:pointer;font-size:clamp(22px,7.5vw,44px);line-height:1;min-height:0;min-width:0;width:100%;height:100%;overflow:hidden}
-.ch-sq.lt{background:#ecd9b9}.ch-sq.dk{background:#ae8a68}.ch-sq.sel{box-shadow:inset 0 0 0 4px #4c8bf5}.ch-sq.last{background-image:linear-gradient(rgba(255,214,10,.35),rgba(255,214,10,.35))}.ch-sq.chk{background:#e5534b}
+.ch-sq.lt{background:var(--chl,#ecd9b9)}.ch-sq.dk{background:var(--chd,#ae8a68)}.ch-sw{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:4px;border:1px solid rgba(0,0,0,.25)}.ch-brain{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px;padding:8px 10px;border-radius:10px;background:var(--soft,rgba(127,127,127,.08))}.ch-sq.sel{box-shadow:inset 0 0 0 4px #4c8bf5}.ch-sq.last{background-image:linear-gradient(rgba(255,214,10,.35),rgba(255,214,10,.35))}.ch-sq.chk{background:#e5534b}
 .ch-sq.dot::after{content:'';width:26%;height:26%;border-radius:50%;background:rgba(20,30,50,.35)}.ch-sq.cap{box-shadow:inset 0 0 0 4px rgba(20,30,50,.45)}
 .ch-sq .pc{font-variant-emoji:text;font-family:'Segoe UI Symbol','DejaVu Sans',serif}.ch-sq .pc.w{color:#fff;-webkit-text-stroke:1.2px #222;text-shadow:0 2px 2px rgba(0,0,0,.35)}.ch-sq .pc.b{color:#1d1d1d;text-shadow:0 1px 1px rgba(255,255,255,.35)}
 .guess-opts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
@@ -3789,10 +3789,27 @@ async function songAction(a,b){
 const CH_GLYPH=Object.fromEntries(['w','b'].flatMap(c=>Object.entries({K:'♚',Q:'♛',R:'♜',B:'♝',N:'♞',P:'♟'}).map(([k,g])=>[c+k,g+'︎'])));
 const CH_VAL={P:100,N:320,B:330,R:500,Q:900,K:0},CH_WIN_COINS=300,CH_DRAW_COINS=50;
 let CH=null;
+const CH_THEMES={classic:['Wood','#ecd9b9','#ae8a68'],green:['Green','#eeeed2','#769656'],blue:['Ocean','#dee3e6','#7c97b0'],purple:['Purple','#e8dff5','#9a7fc0'],night:['Night','#8c96a8','#3f4a5e']};
+const CH_THEME_KEY='amlq-ch-theme',CH_SIDE_KEY='amlq-ch-side',CH_BRAIN_KEY='amlq-ch-brain',CH_BRAIN_MAX=2500;
+const chBrain=()=>Object.assign({g:0,w:0,l:0,d:0,p:{}},lsr(CH_BRAIN_KEY,{}));
+/* Learning level gets deeper as it plays more games */
+const chBrainDepth=br=>br.g<3?2:br.g<10?3:4;
+const chDepth=st=>st.level===4?chBrainDepth(chBrain()):[0,1,2,4][st.level];
+const chWinCoins=st=>st.level===4?100+100*chDepth(st):Math.round(CH_WIN_COINS*st.level/2);
+function chKey(st){const s=st.b.map(x=>x||'..').join('')+st.turn+(st.castle.wK?1:0)+(st.castle.wQ?1:0)+(st.castle.bK?1:0)+(st.castle.bQ?1:0);let h=2166136261;for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619);return (h>>>0).toString(36)}
+/* after a game, every position is scored for the side that moved into it: +1 if that side won, -1 if it lost */
+function chLearn(st,winner){
+  const br=chBrain();br.g++;const ai=st.you==='w'?'b':'w';
+  if(!winner)br.d++;else if(winner===ai)br.w++;else br.l++;
+  for(const t of st.trail){const r=!winner?0:t.by===winner?1:-1;if(!r)continue;const v=Math.max(-9,Math.min(9,(br.p[t.k]||0)+r));if(v)br.p[t.k]=v;else delete br.p[t.k]}
+  const keys=Object.keys(br.p);if(keys.length>CH_BRAIN_MAX)for(const k of keys.slice(0,keys.length-CH_BRAIN_MAX))delete br.p[k];
+  localStorage.setItem(CH_BRAIN_KEY,JSON.stringify(br));
+}
 function chNew(mode,level){
   const back=['R','N','B','Q','K','B','N','R'],b=Array(64).fill(null);
   for(let i=0;i<8;i++){b[i]='b'+back[i];b[8+i]='bP';b[48+i]='wP';b[56+i]='w'+back[i]}
-  CH={mode:mode||CH?.mode||'ai',level:level||CH?.level||2,b,turn:'w',castle:{wK:1,wQ:1,bK:1,bQ:1},ep:-1,sel:-1,moves:[],last:null,hist:[],over:'',thinking:false,paid:false};
+  const pick=lsr(CH_SIDE_KEY,'w'),you=pick==='r'?(Math.random()<.5?'w':'b'):pick==='b'?'b':'w';
+  CH={mode:mode||CH?.mode||'ai',level:level||CH?.level||2,you,trail:[],b,turn:'w',castle:{wK:1,wQ:1,bK:1,bQ:1},ep:-1,sel:-1,moves:[],last:null,hist:[],over:'',thinking:false,paid:false};
 }
 const chRC=i=>[i>>3,i&7],chOn=(r,c)=>r>=0&&r<8&&c>=0&&c<8;
 function chAttacked(st,sq,by){
@@ -3847,47 +3864,56 @@ function chSearch(st,depth,alpha,beta){
   for(const m of moves){const v=-chSearch(chApply(st,m),depth-1,-beta,-alpha);if(v>alpha)alpha=v;if(alpha>=beta)break}
   return alpha;
 }
-function chBest(st,depth){
-  let best=null,bestV=-Infinity;const moves=shuffle(chLegal(st));
-  for(const m of moves){const v=-chSearch(chApply(st,m),depth-1,-Infinity,-bestV);if(v>bestV){bestV=v;best=m}}
+function chBest(st,depth,brain){
+  let best=null,bestV=-Infinity;const moves=shuffle(chLegal(st)),bonus=brain?40:0,room=bonus*9;
+  for(const m of moves){const n=chApply(st,m);let v=-chSearch(n,depth-1,-Infinity,-(bestV-2*room));if(brain)v+=(brain.p[chKey(n)]||0)*bonus;if(v>bestV){bestV=v;best=m}}
   return best;
 }
 function chStatus(){
   const st=CH,moves=chLegal(st),inCheck=chAttacked(st,st.b.indexOf(st.turn+'K'),st.turn==='w'?'b':'w');
   if(!moves.length)st.over=inCheck?(st.turn==='w'?'Black':'White')+' wins by checkmate':'Draw (stalemate)';
   else if(st.b.filter(Boolean).length===2)st.over='Draw (only kings left)';
-  if(st.over&&!st.paid&&st.mode==='ai'){st.paid=true;st.earned=st.over.startsWith('White')?addCoins(CH_WIN_COINS*st.level/2):st.over.startsWith('Draw')?addCoins(CH_DRAW_COINS):0}
+  if(st.over&&!st.paid&&st.mode==='ai'){st.paid=true;const winner=st.over.startsWith('White')?'w':st.over.startsWith('Black')?'b':'';
+    st.earned=winner===st.you?addCoins(chWinCoins(st)):!winner?addCoins(CH_DRAW_COINS):0;chLearn(st,winner)}
   return {inCheck,moves};
 }
-function chMove(m){CH.hist.push({b:CH.b,turn:CH.turn,castle:CH.castle,ep:CH.ep,last:CH.last});Object.assign(CH,chApply(CH,m),{sel:-1,moves:[],last:m})}
+function chMove(m){CH.hist.push({b:CH.b,turn:CH.turn,castle:CH.castle,ep:CH.ep,last:CH.last});const by=CH.turn;Object.assign(CH,chApply(CH,m),{sel:-1,moves:[],last:m});CH.trail.push({k:chKey(CH),by})}
+function chAiTurn(){const st=CH;if(!st||st.mode!=='ai'||st.over||st.turn===st.you)return;st.thinking=true;chessPage();
+  setTimeout(()=>{if(CH!==st)return;const mv=chBest(st,chDepth(st),st.level===4?chBrain():null);st.thinking=false;if(mv)chMove(mv);if(VIEW==='chess')chessPage()},60)}
 function chessPage(){
   VIEW='chess';if(!CH)chNew('ai',2);
-  const st=CH,{inCheck}=chStatus(),flip=false,king=st.b.indexOf(st.turn+'K');
-  const you=st.mode==='ai'?'You are White.':'Two players on this device: take turns.';
+  const st=CH,{inCheck}=chStatus(),flip=st.mode==='ai'&&st.you==='b',king=st.b.indexOf(st.turn+'K');
+  const th=CH_THEMES[lsr(CH_THEME_KEY,'classic')]||CH_THEMES.classic,side=lsr(CH_SIDE_KEY,'w'),br=chBrain();
+  const you=st.mode==='ai'?`You are ${st.you==='w'?'White':'Black'}.`:'Two players on this device: take turns.';
   const msg=st.over?`<b>${esc(st.over)}</b>${st.earned?` <span class="coin-tag">+${st.earned} 🪙</span>`:''}`:st.thinking?'Computer is thinking…':`${st.turn==='w'?'White':'Black'} to move${inCheck?' · <b style="color:var(--no)">Check!</b>':''}`;
   const sq=[];for(let k=0;k<64;k++){const i=flip?63-k:k,[r,c]=chRC(i),x=st.b[i],dot=st.moves.some(m=>m.to===i);
     sq.push(`<button class="ch-sq ${(r+c)%2?'dk':'lt'}${st.sel===i?' sel':''}${st.last&&(st.last.from===i||st.last.to===i)?' last':''}${inCheck&&i===king?' chk':''}${dot?(x?' cap':' dot'):''}" data-a="ch-sq" data-v="${i}" aria-label="${'abcdefgh'[c]}${8-r}${x?' '+({K:'king',Q:'queen',R:'rook',B:'bishop',N:'knight',P:'pawn'})[x[1]]+(x[0]==='w'?' white':' black'):''}">${x?`<span class="pc ${x[0]}">${CH_GLYPH[x]}</span>`:''}</button>`)}
   app.innerHTML=`<div class="dashboard-head"><h2>Chess</h2><button class="chip" data-a="home">Back to Study</button></div>
     <section class="zone"><div class="chips" style="margin-bottom:10px"><button class="chip ${st.mode==='ai'?'on':''}" data-a="ch-mode" data-v="ai">🤖 vs Computer</button><button class="chip ${st.mode==='2p'?'on':''}" data-a="ch-mode" data-v="2p">👥 2 players</button>
-      ${st.mode==='ai'?[1,2,3].map(l=>`<button class="chip ${st.level===l?'on':''}" data-a="ch-level" data-v="${l}">${['Easy','Medium','Hard'][l-1]}</button>`).join(''):''}</div>
-      <p class="mut" style="margin:0 0 8px">${you} Tap a piece, then tap a highlighted square. ${st.mode==='ai'?`Win for ${Math.round(CH_WIN_COINS*st.level/2)} 🪙.`:''}</p>
-      <div class="ch-board" role="grid" aria-label="Chess board">${sq.join('')}</div>
+      ${st.mode==='ai'?[1,2,3,4].map(l=>`<button class="chip ${st.level===l?'on':''}" data-a="ch-level" data-v="${l}" aria-pressed="${st.level===l}">${['Easy','Medium','Hard','🧠 Learning'][l-1]}</button>`).join(''):''}</div>
+      ${st.mode==='ai'?`<div class="chips" style="margin-bottom:10px"><span class="mut">Play as</span>${[['w','♔ White'],['b','♚ Black'],['r','🎲 Random']].map(([v,l])=>`<button class="chip ${side===v?'on':''}" data-a="ch-side" data-v="${v}" aria-pressed="${side===v}">${l}</button>`).join('')}</div>`:''}
+      <div class="chips" style="margin-bottom:10px"><span class="mut">Board</span>${Object.entries(CH_THEMES).map(([k,[n,l,d]])=>`<button class="chip ${th===CH_THEMES[k]?'on':''}" data-a="ch-theme" data-v="${k}" aria-pressed="${th===CH_THEMES[k]}"><span class="ch-sw" style="background:linear-gradient(135deg,${l} 50%,${d} 50%)"></span>${n}</button>`).join('')}</div>
+      ${st.mode==='ai'&&st.level===4?`<div class="ch-brain"><span>🧠 <b>Learning computer</b>: it remembers moves that won or lost and gets deeper as it plays. Games learned: <b>${br.g}</b> (it won ${br.w}, you won ${br.l}, draws ${br.d}) · positions remembered: <b>${Object.keys(br.p).length}</b> · thinking depth: <b>${chBrainDepth(br)}</b>/4.</span><button class="chip" data-a="ch-brain-reset">Reset memory</button></div>`:''}
+      <p class="mut" style="margin:0 0 8px">${you} Tap a piece, then tap a highlighted square. ${st.mode==='ai'?`Win for ${chWinCoins(st)} 🪙.`:''}</p>
+      <div class="ch-board" role="grid" aria-label="Chess board" style="--chl:${th[1]};--chd:${th[2]}">${sq.join('')}</div>
       <p role="status" style="margin:10px 0">${msg}</p>
       <div class="row"><button class="btn alt" data-a="ch-undo" ${!st.hist.length||st.thinking?'disabled':''}>Undo</button><button class="btn" data-a="ch-new">New game</button></div></section>`;
 }
 function chessAction(a,b){
-  if(a==='chess'){chessPage();window.scrollTo(0,0);return}
+  if(a==='chess'){chessPage();window.scrollTo(0,0);chAiTurn();return}
   const st=CH;if(!st)return;
-  if(a==='ch-new'){chNew(st.mode,st.level);return chessPage()}
-  if(a==='ch-mode'){chNew(b.dataset.v==='2p'?'2p':'ai',st.level);return chessPage()}
-  if(a==='ch-level'){chNew('ai',+b.dataset.v||2);return chessPage()}
-  if(a==='ch-undo'&&st.hist.length&&!st.thinking){const back=st.mode==='ai'&&st.hist.length>=2&&st.turn==='w'?2:1;for(let k=0;k<back;k++){const h=st.hist.pop();Object.assign(st,h)}Object.assign(st,{sel:-1,moves:[],over:''});return chessPage()}
+  const fresh=(mode,level)=>{chNew(mode,level);chessPage();chAiTurn()};
+  if(a==='ch-new')return fresh(st.mode,st.level);
+  if(a==='ch-mode')return fresh(b.dataset.v==='2p'?'2p':'ai',st.level);
+  if(a==='ch-level')return fresh('ai',+b.dataset.v||2);
+  if(a==='ch-side'){localStorage.setItem(CH_SIDE_KEY,JSON.stringify(['w','b','r'].includes(b.dataset.v)?b.dataset.v:'w'));return fresh('ai',st.level)}
+  if(a==='ch-theme'){if(CH_THEMES[b.dataset.v])localStorage.setItem(CH_THEME_KEY,JSON.stringify(b.dataset.v));return chessPage()}
+  if(a==='ch-brain-reset'){if(confirm('Reset what the learning computer has learned?')){localStorage.removeItem(CH_BRAIN_KEY)}return chessPage()}
+  if(a==='ch-undo'&&st.hist.length&&!st.thinking){const back=st.mode==='ai'&&st.turn===st.you?2:1;for(let k=0;k<back&&st.hist.length;k++){const h=st.hist.pop();st.trail.pop();Object.assign(st,h)}Object.assign(st,{sel:-1,moves:[],over:'',earned:0});chessPage();return chAiTurn()}
   if(a==='ch-sq'&&!st.over&&!st.thinking){
-    if(st.mode==='ai'&&st.turn!=='w')return;
+    if(st.mode==='ai'&&st.turn!==st.you)return;
     const i=+b.dataset.v,m=st.moves.find(m=>m.to===i);
-    if(m){chMove(m);chessPage();
-      if(st.mode==='ai'&&!st.over){st.thinking=true;chessPage();setTimeout(()=>{const mv=chBest(st,st.level===1?1:st.level===2?2:4);st.thinking=false;if(mv)chMove(mv);if(VIEW==='chess')chessPage()},60)}
-      return}
+    if(m){chMove(m);chessPage();chAiTurn();return}
     const x=st.b[i];if(x&&x[0]===st.turn){st.sel=i;st.moves=chLegal(st).filter(m=>m.from===i)}else{st.sel=-1;st.moves=[]}
     chessPage();
   }
