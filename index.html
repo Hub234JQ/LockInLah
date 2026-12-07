@@ -106,6 +106,7 @@ h1:focus,h2:focus,h3:focus,[tabindex="-1"]:focus{outline:none}.start-timer b{dis
 @media(min-width:601px) and (max-width:899px){.app-nav{--sbw:170px}body:has(#app-nav:not([hidden])) .study-layout,body:has(#app-nav:not([hidden])) .music-video{margin-left:170px}.nav-brand{font-size:15px}}
 .now-strip #mini-track{border:0;background:transparent;text-align:left;flex:1;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}
 .now-strip .chip{white-space:nowrap}
+.lb-sub{margin:4px 0 10px;gap:6px}.lb-sub .chip{min-height:36px;padding:4px 12px;font-size:13px}
 .theme-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(115px,1fr));gap:8px;margin-top:14px}
 .theme-option{--sample:var(--co);--sample-bg:var(--zone);display:flex;align-items:center;gap:8px;min-height:46px;padding:8px;border:1px solid var(--line);border-radius:12px;background:var(--bg);font-size:14px;text-align:left}
 .theme-option[aria-pressed=true]{border-color:var(--co);box-shadow:inset 0 0 0 1px var(--co);font-weight:700}
@@ -3282,7 +3283,11 @@ let sprintBoard=null;
 function drawSprintBoard(board){
   if(VIEW!=='leaderboard'||board!==sprintBoard)return;
   const B_=BOARDS[board.kind],best=B_.best(),unit=B_.unit==='coins'?'coins':'pts',hidden=ls.get(BOARD_OFF,false);
-  const tabs=Object.entries(BOARDS).filter(([k])=>k!=='sprint'||!(PROJ||EMPTY)).map(([k,v])=>`<button class="chip ${k===board.kind?'on':''}" role="tab" aria-selected="${k===board.kind}" data-a="leaderboard" data-v="${k}">${esc(v.title)}</button>`).join('');
+  /* the three anime boards share one "Anime" tab, with a chip per mode (scores are not comparable across modes) */
+  const ANIME_BOARDS=['anime','song','char'],inAnime=ANIME_BOARDS.includes(board.kind);
+  const tab=(k,label,on)=>`<button class="chip ${on?'on':''}" role="tab" aria-selected="${on}" data-a="leaderboard" data-v="${k}">${esc(label)}</button>`;
+  const tabs=Object.entries(BOARDS).filter(([k])=>(k!=='sprint'||!(PROJ||EMPTY))&&(!ANIME_BOARDS.includes(k)||k==='anime')).map(([k,v])=>k==='anime'?tab(inAnime?board.kind:'anime','🎌 Anime',inAnime):tab(k,v.title,k===board.kind)).join('')
+    +'</div>'+(inAnime?`<div class="chips lb-sub" role="tablist" aria-label="Anime mode">${ANIME_BOARDS.map(k=>tab(k,BOARDS[k].title,k===board.kind)).join('')}`:'<div hidden>');
   /* ties share a rank */
   let rank=0;const ranked=(board.rows||[]).map((row,i)=>{if(i===0||row.points!==board.rows[i-1].points)rank=i+1;return {...row,rank}});
   const me=ranked.find(r=>r.own),num=v=>esc(Number(v).toLocaleString());
