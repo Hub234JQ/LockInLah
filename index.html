@@ -2904,14 +2904,6 @@ function review(){
   app.innerHTML=h;window.scrollTo(0,0);fillAsk(q,true);
 }
 
-function test2Card(){
-  const run=loadMode('test2');
-  return `<section class="zone test-hero"><div><h3>Test 2 practice</h3>
-    <p>Read code, interpret output and explain concepts in 20 multiple-choice questions and 6 short answers.</p></div>
-    <div class="row"><button class="btn" data-a="test2">${run?'Continue Test 2 practice':EMPTY?'Open AML Test 2':'Start Test 2 practice'}</button></div>
-  </section>`;
-}
-
 function studyFocus(resumeIndex){
   const recentMode=ls.get(KEY+':last-mode','');
   const modeRun=!PROJ&&CFG.labs.length!==1&&Object.hasOwn(MODE_NAMES,recentMode)?loadMode(recentMode):null;
@@ -2948,7 +2940,7 @@ function continueItems(){
   items.sort((a,b)=>b.cur-a.cur);
   if(!PROJ){
     const last=ls.get(KEY+':last-mode','');
-    for(const m of Object.keys(MODE_NAMES).sort((a,b)=>(b===last)-(a===last))){
+    for(const m of Object.keys(MODE_NAMES).filter(m=>m!=='test2').sort((a,b)=>(b===last)-(a===last))){
       const r=loadMode(m);if(!r||!started(r))continue;
       const L=labsOf(r.ids);if(!fits(L))continue;
       items.push({name:MODE_NAMES[m],labs:L,prog:`Question ${r.i+1} of ${r.ids.length}`,sub:`${short(L)} · Question ${r.i+1} of ${r.ids.length}`,a:m});
@@ -2973,13 +2965,11 @@ function continueCard(items){
     <div class="row"><button class="btn" data-a="${it.a}"${it.sig?` data-sig="${esc(it.sig)}"`:''}>Continue ${esc(it.name)}</button><button class="chip" data-a="resume-del" ${it.sig?`data-sig="${esc(it.sig)}"`:`data-mode="${it.a}"`} title="Delete and start over later">Delete</button></div></section>`;
   }).join('');
 }
-function extraPractice(){
-  return `<button class="chip" data-a="code">${loadMode('code')?'Continue code practice':'Code practice'}</button>`;
-}
 /* games and quizzes made from the internet, kept apart from the normal quiz settings */
 function playCard(){
-  return `<section class="zone play-card"><div class="row" style="justify-content:space-between;align-items:center"><p class="lbl" style="margin:0">Play and create</p></div><div class="play-grid">
-    ${PROJ||EMPTY?'':`<button class="play-tile" data-a="sprint"><b>${loadMode('sprint')?'Continue Quiz Sprint':'Quiz Sprint'}</b><span>Race the clock, beat your best</span></button>`}
+  return `<section class="zone play-card"><div class="row" style="justify-content:space-between;align-items:center"><p class="lbl" style="margin:0">Practise and play</p></div><div class="play-grid">
+    ${PROJ||EMPTY?'':`<button class="play-tile" data-a="sprint"><b>${loadMode('sprint')?'Continue Quiz Sprint':'Quiz Sprint'}</b><span>Race the clock, beat your best</span></button>
+    <button class="play-tile" data-a="code"><b>${loadMode('code')?'Continue code practice':'💻 Code practice'}</b><span>Write the lab code from memory, then compare</span></button>`}
     <button class="play-tile" data-a="live-game"><b>Live game</b><span>Play with friends using a QR code</span></button>
 
   </div></section>`;
@@ -3183,7 +3173,7 @@ function home(){if(takePendingJoin())return;if(spotOpen){spotOpen=false;setTimeo
   h+=`<section class="card study-config"><p class="lbl">${UNIT}</p><div class="labs">`+LABS.map(([k,name])=>{const x=labProgress(k);return`<button class="lab ${CFG.labs.includes(k)?'on':''}" title="${esc(name)}" data-lab="${k}" aria-pressed="${CFG.labs.includes(k)}"><span class="t"><span class="k">${k}</span><span class="mut">${x.t}</span></span>${bar(x)}</button>`}).join('')+`</div>`;
   const ch=(g,v,t)=>`<button class="chip ${CFG[g]===v?'on':''}" aria-pressed="${CFG[g]===v}" data-g="${g}" data-v="${v}">${t}</button>`;
   h+=`<p class="lbl">Which questions</p><div class="chips">${ch('pool','wrong','Only my wrong ones')}${ch('pool','right','Only my correct ones')}</div>
-  <p class="lbl">Type</p><div class="chips">${ch('type','mix','Mixed')}${ch('type','m','Single answer')}${ch('type','x','Multiple answers')}${ch('type','s','SAQ (write it)')}${PROJ?'':extraPractice()}</div>
+  <p class="lbl">Type</p><div class="chips">${ch('type','mix','Mixed')}${ch('type','m','Single answer')}${ch('type','x','Multiple answers')}${ch('type','s','SAQ (write it)')}</div>
   <p class="lbl">How many</p><div class="chips">${[10,20,30].map(v=>ch('n',v,v)).join('')}${ch('n','all','All')}</div>
   <div class="gap"></div><div class="row">
     <button class="btn ${resumeItems.length?'alt':''}" data-a="start-setup" ${CFG.labs.length?'':'disabled'}>Start</button>
