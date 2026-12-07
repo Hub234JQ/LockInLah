@@ -31,15 +31,31 @@ service cloud.firestore {
     }
 
     match /restrictedAnimeContent/catalog {
+      function validCatalog() {
+        return request.resource.data.titles is list
+          && request.resource.data.titles.size() >= 4
+          && request.resource.data.titles.size() <= 50
+          && request.resource.data.source in ['myanimelist', 'custom']
+          && request.resource.data.updatedAt == request.time;
+      }
+
       allow get: if googleAccount()
-        && get(/databases/$(database)/documents/restrictedAnimeAccess/$(request.auth.uid)).data.granted == true;
+        && (animeAccessAdmin() || get(/databases/$(database)/documents/restrictedAnimeAccess/$(request.auth.uid)).data.granted == true);
       allow create, update: if animeAccessAdmin()
-        && request.resource.data.keys().hasOnly(['titles', 'source', 'updatedAt'])
-        && request.resource.data.titles is list
-        && request.resource.data.titles.size() >= 4
-        && request.resource.data.titles.size() <= 50
-        && request.resource.data.source in ['myanimelist', 'custom']
-        && request.resource.data.updatedAt == request.time;
+        && request.resource.data.keys().hasOnly(['titles', 'source', 'updatedAt', 'importId'])
+        && (!('importId' in request.resource.data) || request.resource.data.importId.matches('^[A-Za-z0-9]{20}$'))
+        && validCatalog();
+
+      match /imports/{importId} {
+        allow get, list: if animeAccessAdmin();
+        allow create: if animeAccessAdmin()
+          && importId.matches('^[A-Za-z0-9]{20}$')
+          && request.resource.data.keys().hasOnly(['titles', 'source', 'updatedAt', 'label'])
+          && request.resource.data.label is string
+          && request.resource.data.label.size() >= 1
+          && request.resource.data.label.size() <= 80
+          && validCatalog();
+      }
     }
 
     match /users/{uid}/{doc=**} {
