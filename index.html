@@ -365,6 +365,11 @@ body.chat-open #menufab:not(.open){z-index:40}
 .uq-cover-picker .row{margin-top:12px}
 .uq-cover-picker [role=status]:empty{display:none}
 .uq-cover{display:block;width:auto;max-width:100%;height:auto;max-height:220px;margin:12px auto;border-radius:10px;object-fit:contain}
+.uq-cover-gallery summary{min-height:44px;padding:10px 0;cursor:pointer}
+.uq-cover-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,120px),1fr));gap:12px}
+.uq-cover-grid figure{margin:0;min-width:0}
+.uq-cover-grid img{width:100%;height:auto;aspect-ratio:2/3;object-fit:contain;margin:0 0 6px;background:var(--bg)}
+.uq-cover-grid figcaption{font-size:13px;overflow-wrap:anywhere}
 .uq-trailer{margin-top:12px}
 .uq-trailer iframe{display:block;width:min(100%,560px);aspect-ratio:16/9;border:0;border-radius:10px;margin-bottom:8px}
 @media(max-width:1000px){.adm-access-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
@@ -5015,6 +5020,8 @@ function restrictedAnimePage(){
   const picker=app.querySelector('.uq-cover-picker');
   if(picker)unlimitedCover.open=picker.open;
   const {run,pending,error}=restrictedAnime,r=run?.rounds[run.index],finished=run&&run.index===run.rounds.length;
+  const gallery=app.querySelector('.uq-cover-gallery');
+  if(run&&gallery)run.coverGalleryOpen=gallery.open;
   const cancel='<button class="chip" data-a="restricted-anime-cancel">Cancel quiz</button>';
   let body;
   if(finished)body=`<h3>${run.score} of ${run.rounds.length} correct</h3><div class="row"><button class="btn" data-a="restricted-anime-start" data-v="${run.fromUrl?1:0}">Play again</button><button class="chip" data-a="restricted-anime-setup">Choose source</button></div>`;
@@ -5031,7 +5038,12 @@ function restrictedAnimePage(){
       <p class="mut">Use a MyAnimeList genre, a public catalog API, or a page with structured title data.</p>
       <button class="btn alt" type="submit">Play from URL</button>
     </form>${unlimitedCoverPicker()}`;
-  app.innerHTML=`<div class="dashboard-head"><h2>Anime quiz</h2><button class="chip" data-a="games">Back to Games</button></div>${webTabs('restricted')}<section class="zone">${body}<p class="mut" role="status">${esc(error)}</p></section>`;
+  const covers=run?.covers;
+  const coverGallery=covers?.length?`<details class="aq-source uq-cover-gallery" ${run.coverGalleryOpen?'open':''}>
+    <summary>Title covers (${covers.length})</summary>
+    <div class="uq-cover-grid">${covers.map(({title,media})=>`<figure><img class="uq-cover" src="${esc(media.cover)}" alt="" loading="lazy" referrerpolicy="no-referrer"><figcaption>${esc(title)}</figcaption></figure>`).join('')}</div>
+  </details>`:'';
+  app.innerHTML=`<div class="dashboard-head"><h2>Anime quiz</h2></div>${webTabs('restricted')}<section class="zone">${body}<p class="mut" role="status">${esc(error)}</p>${coverGallery}</section>`;
   unlimitedCoverFeedback();
 }
 async function restrictedAnimeAction(action,choice){
@@ -5068,7 +5080,7 @@ async function restrictedAnimeAction(action,choice){
         return options.length<4?[]:[{options,correct:options.indexOf(row.title),clue:`${row.type} · ${row.year} · ${row.episodes} episode${row.episodes===1?'':'s'}`,media:row.media}];
       });
       if(!rounds.length)throw new Error('The catalog needs more titles with distinct release details.');
-      restrictedAnime.run={rounds,index:0,picked:null,score:0,fromUrl};
+      restrictedAnime.run={rounds,covers:titles.filter(row=>row.media?.cover),index:0,picked:null,score:0,fromUrl};
     }catch(error){if(current())restrictedAnime.error=fromUrl?animeSourceError(error):error.code?'Could not load the saved catalog.':error.message}
     finally{
       if(current()){
