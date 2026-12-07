@@ -79,6 +79,7 @@ Read this first. It explains what this project is, how the code is laid out, and
 6. Never commit API keys or personal data. AI keys are entered by users and stay in their browser.
 
 ## Recent changes (newest first)
+- Settings → Account shows the signed-in email masked only (`maskEmail()`); the Show button was removed.
 - **Export for AI** (Study page, next to **Import file**): copies or downloads a Markdown summary of progress per topic plus every wrong question with the user's answer, the correct answer and the explanation, with a "be my study coach" prompt at the top. No names or emails. Code: `aiExportText()`, `aiExport()`.
 - **Leaderboards** have tabs (`BOARDS`): Quiz Sprint and Guess the anime (`animeLeaderboard`, max 1000, multiples of 10). Guests cannot post scores.
 - **Anime games** moved from Projects to a **Study → Play and create** tile (`anime-play`). Tabs are Guess the anime / Guess the character / Make a quiz, each with numbered "How to play" steps. The Guess the anime finish screen links to its leaderboard.
