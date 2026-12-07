@@ -2272,8 +2272,9 @@ function resetIn(){const p=Object.fromEntries(new Intl.DateTimeFormat('en-GB',{t
 function usageHTML(){const u=usage(),r=resetIn(),rows=GMODELS.map(m=>{const e=u.m[m]||{n:0};return `<tr><td style="padding:2px 12px 2px 0">${esc(MNAME[m]||m)}</td><td style="padding:2px 12px 2px 0"><b>${e.n}</b></td><td class="mut">${e.lim?'<span style="color:var(--no)">limit reached</span>':''}</td></tr>`}).join('');
   return `<div class="gap"></div><b>Used today</b><table style="font-size:14px;margin:6px 0">${rows}</table><p class="mut" style="margin:0;font-size:13px">Counts this device only. Google resets the free daily limit at ${r.at} your time (in ${r.h}h ${r.m}m). Your exact limits per model are on <a href="https://aistudio.google.com/rate-limit" target="_blank" rel="noopener">AI Studio → Rate limit</a>. If one model says "limit reached", pick another model: each has its own limit.</p>`}
 function makeGemini(key){
-  async function call(contents,json){
-    const pick=ls.get(GPKEY,'')||GMODEL;const list=pick?[pick,...GMODELS.filter(x=>x!==pick)]:GMODELS;let last=null,busy=false;
+  async function call(contents,json,first){
+    /* first: a model to try before the saved pick (making projects uses the smartest one) */
+    const pick=first||ls.get(GPKEY,'')||GMODEL;const list=pick?[pick,...GMODELS.filter(x=>x!==pick)]:GMODELS;let last=null,busy=false;
     for(const m of list){
       let r;GTRY=m;
       /* chat: if a model is slow or the connection drops, move on to the next (faster) model instead of failing */
@@ -2285,7 +2286,7 @@ function makeGemini(key){
       clearTimeout(tm);
       if(r.status===404){last=r;continue}
       if(r.status===429)useCount(m,true);
-      if(r.status===503||r.status===500||r.status===429&&!json){last=r;busy=true;continue}
+      if(r.status===503||r.status===500||r.status===429&&(!json||first)){last=r;busy=true;continue}
       if(!r.ok){let msg='';try{msg=(await r.json()).error.message||''}catch(e){}const er=new Error('gemini '+r.status);er.code=r.status===429?'rate_limited':(/api key/i.test(msg)||r.status===401||r.status===403?'bad_key':'error');er.detail='Gemini error '+r.status+(msg?': '+msg.slice(0,160):'');throw er}
       GMODEL=m;useCount(m);const d=await r.json();
       const t=((d.candidates||[])[0]?.content?.parts||[]).map(p=>p.text||'').join('');
@@ -2296,7 +2297,9 @@ function makeGemini(key){
   }
   const toContents=x=>typeof x==='string'?[{role:'user',parts:[{text:x}]}]:x.map(m=>({role:m.role==='assistant'?'model':'user',parts:[{text:String(m.content)}]}));
   const s=async(x,o={})=>{const text=await call(toContents(x),false);if(o.onText)o.onText({text});return{text}};
-  s.json=async x=>{const t=await call(toContents(x),true);try{return JSON.parse(t)}catch(e){return JSON.parse(t.slice(t.indexOf('['),t.lastIndexOf(']')+1))}};
+  /* o.pdf: base64 of a PDF, so Gemini reads the pages themselves (diagrams, tables, scans), not just the text */
+  s.json=async(x,o={})=>{const c=toContents(x);if(o.pdf&&typeof x==='string')c[0].parts.unshift({inline_data:{mime_type:'application/pdf',data:o.pdf}});
+    const t=await call(c,true,o.best?GMODELS[0]:'');try{return JSON.parse(t)}catch(e){return JSON.parse(t.slice(t.indexOf('['),t.lastIndexOf(']')+1))}};
   s.gemini=true;return s;
 }
 /* Claude (Anthropic API, the student's own key, called straight from the browser) */
@@ -5083,8 +5086,8 @@ async function generateWebQuiz(){
   finally{webQuiz.busy=false;if(VIEW==='webquiz')webQuizPage()}
 }
 
-async function askJson(prompt,model=SAMPLE){
-  if(typeof model.json==='function')return await model.json(prompt,{modelTier:'default',cache:false});
+async function askJson(prompt,model=SAMPLE,extra={}){
+  if(typeof model.json==='function')return await model.json(prompt,{modelTier:'default',cache:false,...extra});
   const t=(await model(prompt,{modelTier:'default',cache:false})).text;return JSON.parse(t.slice(t.indexOf('['),t.lastIndexOf(']')+1));
 }
 function errMsg(e){
@@ -5207,6 +5210,9 @@ function npListHTML(){
 function npCount(){const el=document.getElementById('npcnt');if(!el)return;el.innerHTML=npListHTML();return;const f=npPicked(),dn=0;el.textContent=f.length?f.length+' file'+(f.length>1?'s':'')+' chosen: '+f.slice(0,6).map(x=>x.webkitRelativePath||x.name).join(', ')+(f.length>6?' …':''):dn?'That folder has no supported files (PDF, Word, PowerPoint, HTML, .ipynb, .txt, .md, .py, .csv).':'No files chosen.'}
 const setMsg=t=>{NPMSG=t;const el=document.getElementById('npmsg');if(el)el.textContent=t};
 let PDFJS=null;
+/* Gemini takes PDFs up to ~20 MB per request; base64 adds a third, so keep the file itself under 14 MB */
+const PDF_MAX=14*1024*1024;
+const fileB64=f=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]||'');r.onerror=()=>no(r.error);r.readAsDataURL(f)});
 async function readPdf(f){
   if(!PDFJS){PDFJS=await import('https://cdn.jsdelivr.net/npm/pdfjs-dist@4.4.168/build/pdf.min.mjs');PDFJS.GlobalWorkerOptions.workerSrc='https://cdn.jsdelivr.net/npm/pdfjs-dist@4.4.168/build/pdf.worker.min.mjs'}
   const doc=await PDFJS.getDocument({data:new Uint8Array(await f.arrayBuffer())}).promise;let out='';
@@ -5262,10 +5268,14 @@ async function createProj(){
   const total=mixTotal(mix);
   NPBUSY=true;const btn=document.querySelector('[data-a=npgo]');if(btn){btn.disabled=true;btn.textContent='Working…'}
   const warn=[],srcs=[];
+  /* Gemini can read a whole PDF (diagrams, tables, scanned pages), so send the file itself when it is small enough */
+  const pdfOk=f=>model&&model.gemini&&/\.pdf$/i.test(f.name)&&f.size<=PDF_MAX;
   for(const f of files){
     setMsg('Reading '+f.name+'…');
-    try{const t=(await readFile(f)).trim();if(t.length<200)warn.push(f.name+': almost no text found (scanned slides?). Skipped.');else srcs.push({name:f.name.replace(/\.[^.]+$/,''),text:t})}
-    catch(e){warn.push(f.name+': could not read it'+(f.name.toLowerCase().endsWith('.pdf')?' (PDF reader failed to load). Try saving it as text and uploading that.':'.'))}
+    let t='';
+    try{t=(await readFile(f)).trim()}catch(e){if(!pdfOk(f)){warn.push(f.name+': could not read it'+(f.name.toLowerCase().endsWith('.pdf')?' (PDF reader failed to load). Try saving it as text and uploading that.':'.'));continue}}
+    if(pdfOk(f)){srcs.push({name:f.name.replace(/\.[^.]+$/,''),text:t,file:f});continue}
+    if(t.length<200)warn.push(f.name+': almost no text found (scanned slides?). Skipped.'+(/\.pdf$/i.test(f.name)&&!(model&&model.gemini)?' Gemini can read scanned PDFs: pick it in Settings → AI.':''));else srcs.push({name:f.name.replace(/\.[^.]+$/,''),text:t});
   }
   if(!model){
     NPBUSY=false;
@@ -5280,9 +5290,18 @@ async function createProj(){
     const s=srcs[i],code='T'+(proj.labs.length+1);
     setMsg('Writing questions for "'+s.name+'" ('+(i+1)+' of '+srcs.length+')…');
     const text=s.text.slice(0,45000);
-    const prompt=questionMixPrompt(mix)+' Use only facts from the source for "'+proj.name+'". '+STYLE+CTXRULE+(focus?'\nThe student wants the questions to focus mostly on: '+focus+' (still only use facts from the source).':'')+'\n\nSOURCE '+s.name+':\n'+text+avoidQuestions(proj.qs);
+    const head=questionMixPrompt(mix)+' Use only facts from the source for "'+proj.name+'". '+STYLE+CTXRULE+(focus?'\nThe student wants the questions to focus mostly on: '+focus+' (still only use facts from the source).':'');
+    const prompt=head+'\n\nSOURCE '+s.name+':\n'+text+avoidQuestions(proj.qs);
     let qs=[];const wt=waitStart('genq',estGet('genq',2.5)*total+5,180,curModel);const slot=document.getElementById('npwait');if(slot)slot.innerHTML=waitHTML();drawWait();
-    try{qs=mixQuestions(parseQs(await askJson(prompt,model)),mix,[...B,...proj.qs]);waitEnd(wt,'genq',total)}catch(e){waitEnd(wt);warn.push(s.name+': '+errMsg(e));if(e&&e.code==='not_granted')break;continue}
+    try{
+      let raw=null;
+      if(s.file){
+        try{const pdf=await fileB64(s.file);raw=await askJson(head+'\n\nSOURCE '+s.name+': the attached PDF. Read every page, including diagrams, tables, charts, code and images, not just the text.'+avoidQuestions(proj.qs),model,{pdf,best:1})}
+        catch(e){if(e&&(e.code==='rate_limited'||e.code==='bad_key')||text.length<200)throw e} /* other errors: fall back to the text */
+      }
+      if(!raw){if(text.length<200)throw Object.assign(new Error('no text'),{code:'notext'});raw=await askJson(prompt,model)}
+      qs=mixQuestions(parseQs(raw),mix,[...B,...proj.qs]);waitEnd(wt,'genq',total)
+    }catch(e){waitEnd(wt);warn.push(s.name+': '+(e&&e.code==='notext'?'almost no text found (scanned slides?). Skipped.':errMsg(e)));if(e&&e.code==='not_granted')break;continue}
     if(!qs.length){warn.push(s.name+': no usable questions came back.');continue}
     proj.labs.push([code,s.name.slice(0,60)]);proj.files[code]=text.slice(0,30000);
     const stamp=Date.now().toString(36);
