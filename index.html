@@ -273,7 +273,8 @@ details.ch-set[open]>summary{margin-bottom:10px}
 .resume-row>div{display:flex;flex-direction:column;gap:2px;min-width:0}.resume-row .mut{font-size:13px}.resume-row .btn{flex:none}.resume-row .resume-del{min-width:40px;min-height:40px;padding:0 10px}
 .man-steps{display:flex;gap:4px;margin:0 0 12px}.man-steps i{flex:1;height:6px;border-radius:3px;background:var(--line)}.man-steps i.done{background:var(--ok)}.man-steps i.now{background:var(--co)}
 .adm-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:14px}.adm-stat{display:flex;flex-direction:row;align-items:center;gap:12px;padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:var(--zone)}.adm-stat .adm-ic{font-size:22px}.adm-stat b{display:block;font-size:26px;line-height:1.1}.adm-stat span{font-size:13px;color:var(--mut)}
-.adm-bar{margin-bottom:10px}.adm-toggle{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;margin:0 0 14px;border:1px solid var(--line);border-radius:14px;background:var(--zone)}.adm-toggle>div{display:flex;flex-direction:column;gap:2px}.adm-toggle span{font-size:13px}.adm-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}.adm-col .lbl{margin:0 0 8px}.adm-none{margin:0;font-size:14px}.adm-foot{font-size:12px;margin:12px 2px 0}
+.adm-bar{margin-bottom:10px}.adm-feats{display:grid;gap:8px}.adm-switch{flex:none;width:48px;height:28px;border-radius:999px;border:1px solid var(--line);background:var(--bg);position:relative;cursor:pointer;padding:0}.adm-switch i{position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:var(--mut);transition:left .15s}.adm-switch.on{background:var(--co);border-color:var(--co)}.adm-switch.on i{left:23px;background:var(--bg)}
+.adm-toggle{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;margin:0;border:1px solid var(--line);border-radius:14px;background:var(--zone)}.adm-toggle>div{display:flex;flex-direction:column;gap:2px}.adm-toggle span{font-size:13px}.adm-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}.adm-col .lbl{margin:0 0 8px}.adm-none{margin:0;font-size:14px}.adm-foot{font-size:12px;margin:12px 2px 0}
 .adm-av{position:relative;flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-weight:700;background:var(--line);color:var(--ink)}.adm-av.a{background:var(--co);color:var(--bg)}.adm-av i{position:absolute;right:-1px;bottom:-1px;width:11px;height:11px;border-radius:50%;background:#3ccf7a;border:2px solid var(--zone)}
 .adm-who{display:flex;flex-direction:column;gap:1px;min-width:0;flex:1;overflow-wrap:anywhere}.adm-seen{font-size:12px}.adm-act{display:flex;align-items:center;gap:6px;flex:none}.adm-act .chip{padding:6px 12px;font-size:13px}
 .fr-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}.fr-code{font:700 34px 'Space Grotesk',Inter,sans-serif;letter-spacing:.18em;margin:0 0 12px;color:var(--co)}
@@ -3004,8 +3005,13 @@ const firstName=n=>String(n||'').trim().split(/\s+/)[0]||'';
 const COINS='amlq-coins',BOARD_OFF='amlq-board-off';
 function coins(){const v=ls.get(COINS,0);return Number.isInteger(v)&&v>0?v:0}
 function spendCoins(n){n=Math.max(0,Math.round(+n||0));if(coins()<n)return false;ls.set(COINS,coins()-n);boardsPush();return true}
-const ADMIN_FREE_KEY='amlq-admin-free-reveal';
-function revealFree(){return ISADMIN&&ls.get(ADMIN_FREE_KEY,true)!==false}
+/* Admin features: add a row here and it shows in Admin → Features with an On/Off switch. Read it with feat('key'). */
+const ADMIN_FEATURES=[
+  {key:'free-reveal',icon:'🪙',name:'Free "Reveal more" for admins',desc:'On: admins reveal for free in Anime quiz. Off: admins pay coins like everyone.',def:true},
+];
+const featKey=k=>'amlq-admin-feat-'+k;
+function feat(k){const f=ADMIN_FEATURES.find(x=>x.key===k);const v=ls.get(featKey(k),null);return v==null?!!f?.def:v===true}
+function revealFree(){return ISADMIN&&feat('free-reveal')}
 function revealCost(r){return GUESS_PTS[r.zoom]-GUESS_PTS[r.zoom+1]}
 function addCoins(n){n=Math.max(0,Math.round(+n||0));if(!n)return 0;ls.set(COINS,coins()+n);boardsPush();return n}
 const coinTag=()=>`<span class="coin-tag" title="Coins from all games">🪙 ${coins().toLocaleString()}</span>`;
@@ -5982,7 +5988,7 @@ app.addEventListener('click',e=>{
   else if(a==='syncout'){syncSignOut()}
   else if(a==='admin'||a==='adm-load'){adminLoad();if(a==='admin')window.scrollTo(0,0)}
   else if(a==='adm-show'){ADM.show=!ADM.show;adminPage()}
-  else if(a==='adm-free'){ls.set(ADMIN_FREE_KEY,!revealFree());adminPage()}
+  else if(a==='adm-feat'){const k=b.dataset.v;ls.set(featKey(k),!feat(k));adminPage()}
   else if(a==='adm-tab'){ADM.tab=b.dataset.v;adminPage()}
   else if(a==='adm-set'){const on=b.dataset.v==='1',name=b.closest('.adm-row')?.querySelector('b')?.textContent||'this user';showModal(on?'Make admin?':'Remove admin?',on?esc(name)+' will be able to see every user and change admins.':esc(name)+' will become a normal user.',on?'Make admin':'Remove admin',()=>adminSet(b.dataset.uid,on),!on)}
   else if(a==='sync-delete'){if(!delOk())return;showModal('Delete your account?','All your projects, answers, settings and leaderboard score on this site will be deleted from the cloud and this device. <b>This can’t be undone.</b> Google will ask you to confirm.','Delete forever',()=>syncDeleteAccount(),true)}
@@ -6356,10 +6362,9 @@ function adminPage(){
   const col=(t,arr,none)=>`<div class="adm-col"><p class="lbl">${t} · ${arr.length}</p>${list(arr,none)}</div>`;
   const tb=(k,l)=>`<button class="chip ${tab===k?'on':''}" aria-pressed="${tab===k}" data-a="adm-tab" data-v="${k}">${l}</button>`;
   const search=n=>n>6?`<input class="adm-q" id="adm-q" type="search" placeholder="Search name or email" aria-label="Search accounts">`:'';
-  const panel=tab==='users'?search(users.length)+list(users.slice().sort(byLast),'No users yet.')+'<p class="mut adm-none" id="adm-nomatch" hidden>No match.</p>':tab==='admins'?search(admins.length)+list(admins.slice().sort(byLast),'No admins.'):`<div class="adm-cols">${col('🟢 Users',onU,'No users online.')}${col('🛡️ Admins',onA,'No admins online.')}</div>`;
+  const panel=tab==='features'?`<p class="mut" style="margin:0 0 10px;font-size:13px">Switch features on or off. Saved to your account.</p><div class="adm-feats">${ADMIN_FEATURES.map(f=>{const on=feat(f.key);return `<div class="adm-toggle"><div><b>${f.icon} ${esc(f.name)}</b><span class="mut">${esc(f.desc)}</span></div><button class="adm-switch ${on?'on':''}" role="switch" aria-checked="${on}" aria-label="${esc(f.name)}" data-a="adm-feat" data-v="${f.key}"><i></i></button></div>`}).join('')}</div>`:tab==='users'?search(users.length)+list(users.slice().sort(byLast),'No users yet.')+'<p class="mut adm-none" id="adm-nomatch" hidden>No match.</p>':tab==='admins'?search(admins.length)+list(admins.slice().sort(byLast),'No admins.'):`<div class="adm-cols">${col('🟢 Users',onU,'No users online.')}${col('🛡️ Admins',onA,'No admins online.')}</div>`;
   const body=ADM.busy?'<p class="mut">Loading…</p>':`<div class="adm-stats">${stat(users.length,'Users signed up','👥')}${stat(onU.length+onA.length,'Online now','🟢')}</div>
-    <div class="adm-toggle"><div><b>🪙 Free "Reveal more" for admins</b><span class="mut">On: admins reveal for free in Anime quiz. Off: admins pay coins like everyone.</span></div><button class="chip ${revealFree()?'on':''}" aria-pressed="${revealFree()}" data-a="adm-free">${revealFree()?'On':'Off'}</button></div>
-    <div class="adm-bar"><div class="set-tabs">${tb('online','🟢 Online')}${tb('users','👥 Users ('+users.length+')')}${tb('admins','🛡️ Admins ('+admins.length+')')}</div></div>
+    <div class="adm-bar"><div class="set-tabs">${tb('online','🟢 Online')}${tb('users','👥 Users ('+users.length+')')}${tb('admins','🛡️ Admins ('+admins.length+')')}${tb('features','⚙️ Features')}</div></div>
     <section class="zone">${panel}</section>
     <p class="mut adm-foot">Users = everyone except admins · Online = site open in the last 5 minutes · <a href="https://console.firebase.google.com/project/${FIREBASE.projectId}/authentication/users" target="_blank" rel="noopener noreferrer">Firebase sign-in list ↗</a></p>`;
   const icon=(a,t,svg)=>`<button class="backbtn" data-a="${a}" title="${t}" aria-label="${t}">${svg}</button>`;
