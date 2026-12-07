@@ -3340,15 +3340,21 @@ let profileDraft=null,PF={menu:false,busy:false,msg:'',view:false};
 /* photo menu: Escape or a click outside closes it; Escape also closes the big photo */
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&VIEW==='profile'&&(PF.view||PF.menu)){PF.view=false;PF.menu=false;profile();app.querySelector('.pf-pic')?.focus()}});
 document.addEventListener('click',e=>{if(PF.menu&&!e.target.closest('.pf-pic-wrap')){PF.menu=false;app.querySelector('.pf-menu')?.remove();app.querySelector('.pf-pic')?.setAttribute('aria-expanded','false')}});
-function saveProfileDetails(name,photo){if(name||photo)ls.set(USER_PROFILE,{name,photo});else ls.del(USER_PROFILE);boardsPush()}
+/* noPhoto: the student removed their photo, so show initials even when Google has a photo */
+function saveProfileDetails(name,photo,noPhoto){noPhoto=!photo&&!!noPhoto;if(name||photo||noPhoto)ls.set(USER_PROFILE,{name,photo,...(noPhoto?{noPhoto:true}:{})});else ls.del(USER_PROFILE);boardsPush()}
 function profileDetails(){
   const saved=ls.get(USER_PROFILE,null);
-  return {name:typeof saved?.name==='string'?saved.name.slice(0,40):'',photo:profilePhotoData(saved?.photo)?saved.photo:''};
+  return {name:typeof saved?.name==='string'?saved.name.slice(0,40):'',photo:profilePhotoData(saved?.photo)?saved.photo:'',noPhoto:saved?.noPhoto===true};
 }
 function profilePhotoData(value){
   return typeof value==='string'&&value.length<=140000&&/^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(value);
 }
+function googlePhoto(){
+  const url=SY.user?.photoURL;
+  return typeof url==='string'&&url.startsWith('https://')?url:'';
+}
 function accountPhoto(){
+  if(ls.get(USER_PROFILE,null)?.noPhoto===true)return '';
   const url=SY.user?.photoURL;
   return typeof url==='string'&&url.startsWith('https://')?url:'';
 }
@@ -3397,7 +3403,7 @@ function profile(){
   const acc=attempted?Math.round(correct/attempted*100):0;
   app.innerHTML=`<section class="zone"><div class="pf-head">
     <div class="pf-pic-wrap"><button class="profile-avatar pf-pic" data-a="pf-photo" aria-haspopup="menu" aria-expanded="${PF.menu}" aria-label="Profile photo options" title="Profile photo" ${PF.busy?'disabled':''}>${esc(initials)}${avatar?`<img id="profile-avatar-image" src="${esc(avatar)}" alt="" referrerpolicy="no-referrer">`:''}</button><span class="pf-cam" aria-hidden="true">📷</span>
-      ${PF.menu?`<div class="pf-menu" role="menu">${avatar?'<button role="menuitem" data-a="pf-view">🔍 View photo</button>':''}<label role="menuitem" for="profile-photo" tabindex="0">📷 ${avatar?'Change photo':'Add photo'}</label>${own.photo?`<button role="menuitem" class="del" data-a="pf-remove">🗑️ Remove photo</button>`:''}</div>`:''}
+      ${PF.menu?`<div class="pf-menu" role="menu">${avatar?'<button role="menuitem" data-a="pf-view">🔍 View photo</button>':''}<label role="menuitem" for="profile-photo" tabindex="0">📷 ${avatar?'Change photo':'Add photo'}</label>${own.noPhoto&&googlePhoto()?'<button role="menuitem" data-a="pf-google">↩️ Use Google photo</button>':''}${avatar?`<button role="menuitem" class="del" data-a="pf-remove">🗑️ Remove photo</button>`:''}</div>`:''}
       <input id="profile-photo" type="file" accept="image/jpeg,image/png,image/webp" hidden></div>
     <div class="pf-id"><p class="mut pf-kicker">Profile</p>${editing?`<div class="pf-name-edit"><input id="profile-name" type="text" maxlength="40" aria-label="Display name" value="${esc(profileDraft.name)}" placeholder="${esc(defaultName)}"><button class="chip" data-a="profile-save" title="Save name" aria-label="Save name">✓</button><button class="chip" data-a="profile-cancel" title="Cancel" aria-label="Cancel">✕</button></div>`
       :`<div class="pf-name"><h2>${esc(identity)}</h2><button class="pf-pen" data-a="profile-edit" title="Edit name" aria-label="Edit name">✏️</button></div>`}
@@ -7646,13 +7652,14 @@ app.addEventListener('click',e=>{
   else if(a==='profile-edit'){profileDraft={name:profileDetails().name};PF.menu=false;PF.msg='';profile();const n=document.getElementById('profile-name');n?.focus();n?.select()}
   else if(a==='profile-cancel'){profileDraft=null;profile()}
   else if(a==='profile-save'&&profileDraft){
-    saveProfileDetails(profileDraft.name.trim(),profileDetails().photo);
+    const pd=profileDetails();saveProfileDetails(profileDraft.name.trim(),pd.photo,pd.noPhoto);
     profileDraft=null;PF.msg='';profile();
   }
   else if(a==='pf-photo'&&!PF.busy){PF.menu=!PF.menu;PF.msg='';profile();if(PF.menu)app.querySelector('.pf-menu [role=menuitem]')?.focus()}
   else if(a==='pf-view'){PF.menu=false;PF.view=true;profile()}
   else if(a==='pf-view-close'){PF.view=false;profile()}
-  else if(a==='pf-remove'&&!PF.busy){PF.menu=false;saveProfileDetails(profileDetails().name,'');PF.msg=accountPhoto()?'Photo removed. Showing your Google photo.':'Photo removed.';profile()}
+  else if(a==='pf-remove'&&!PF.busy){PF.menu=false;saveProfileDetails(profileDetails().name,'',true);PF.msg='Photo removed.';profile()}
+  else if(a==='pf-google'&&!PF.busy){PF.menu=false;saveProfileDetails(profileDetails().name,'',false);PF.msg='Using your Google photo.';profile()}
   else if(a==='leaderboard')leaderboard(b.dataset.v);
   else if(a==='board-share')shareSprintScore();
   else if(a==='board-show'&&sprintBoard&&!sprintBoard.busy){ls.del(BOARD_OFF);const board=sprintBoard;refreshSprintBoard(board,()=>boardsPush(true),'You are back on the leaderboards.')}
