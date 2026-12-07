@@ -71,7 +71,7 @@ input[type=file]::file-selector-button{border:1px solid var(--line);border-radiu
 .nav-destinations button{min-height:42px;border:0;border-radius:10px;background:transparent;color:var(--mut);font-weight:650;font-size:14px;padding:6px 4px}
 .nav-destinations button[aria-current=page],.nav-destinations button:hover{background:var(--zone);color:var(--co)}
 @media(max-width:440px){.nav-destinations button{font-size:12px}}
-.dashboard-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:10px;margin-bottom:18px}
+.set-tabs{margin:-6px 0 4px}.dashboard-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:10px;margin-bottom:18px}
 .dashboard-head h2{font-size:clamp(26px,4vw,36px)}
 .dashboard-head p{margin:0}
 .test-hero{margin-bottom:20px;padding:clamp(18px,4vw,28px);border:1px solid var(--line);background:linear-gradient(130deg,var(--zone),var(--bg));display:grid;gap:14px}
@@ -3111,7 +3111,7 @@ function home(){if(takePendingJoin())return;if(spotOpen){spotOpen=false;setTimeo
   const all=count(B.filter(q=>!q.g).map(q=>q.id));
   const resumeIndex=resumeQuestionIndex(),focus=studyFocus(resumeIndex);
   const resumeLabel=resumeIndex>=0?`Continue: question ${resumeIndex+1} of ${S.ids.length}`:'';
-  let h=`<div class="dashboard-head"><div><h2>${esc(PNAME)}</h2><p class="mut">${all.c+all.w} of ${all.t} questions tried</p></div></div>`;
+  let h=`<div class="dashboard-head"><div><h2>${esc(PNAME)}</h2><p class="mut">${all.c+all.w} of ${all.t} questions tried</p></div><button class="btn alt" data-a="imp">Import file</button><input type="file" id="impfile" accept=".json,application/json" hidden></div>`;
   /* every unfinished set gets its own Continue button, filtered by the labs picked below */
   const pickedLabs=CFG.labs.length>0&&CFG.labs.length<LABS.length;
   const resumeItems=continueItems();
@@ -3761,10 +3761,10 @@ function projects(){
     EDP=null;
   }
   if(!(NPFORM||tgt||MAN)){
-    h=`<div class="top"><div class="row" style="margin-left:auto"><button class="btn alt" data-a="imp">Import file</button><button class="btn alt" data-a="web-quiz">Anime quiz</button><button class="btn" data-a="npnew">+ New project</button></div></div><input type="file" id="impfile" accept=".json,application/json" hidden><p class="mut" id="impmsg" style="margin:8px 0 0">${esc(IMPMSG)}</p><div class="gap"></div><h2 style="font-size:22px;margin-bottom:12px">My projects</h2><div class="plist">`;
+    h=`<div class="top"><div class="row" style="margin-left:auto"><button class="btn alt" data-a="web-quiz">Anime quiz</button><button class="btn" data-a="npnew">+ New project</button></div></div><p class="mut" id="impmsg" style="margin:8px 0 0">${esc(IMPMSG)}</p><div class="gap"></div><h2 style="font-size:22px;margin-bottom:12px">My projects</h2><div class="plist">`;
     if(AMLON)h+=card('aml','AML Test 2','Built in · Test 2 practice, code exercises and Quiz Sprint',false);
     PROJS.forEach(p=>{h+=card(p.id,p.name,p.labs.length+' topics · '+p.qs.length+' questions',true)});
-    if(!PROJS.length)h+=`<p class="mut">No projects of your own yet. Press <b>+ New project</b> to make one from your notes or slides, or <b>Import file</b> to load one a friend sent you.</p>`;
+    if(!PROJS.length)h+=`<p class="mut">No projects of your own yet. Press <b>+ New project</b> to make one from your notes or slides, or <b>Import file</b> on the Study page to load one a friend sent you.</p>`;
     h+=`</div>`;
     if(SHARED&&SHARED.length){
       h+=`<div class="gap"></div><h2 style="font-size:22px;margin-bottom:4px">Shared projects</h2><p class="mut" style="margin:0 0 12px">Ready-made projects anyone can add.</p><div class="plist">`;
@@ -4799,8 +4799,9 @@ function settingsProvider(){
   const current=provNow();
   return PROVS[SETP]?.key&&!PROVS[SETP].hidden?SETP:current&&!PROVS[current].hidden?current:'gemini';
 }
-function settings(){VIEW='settings';RV=null;let h=`<div class="dashboard-head"><h2>Settings</h2></div>`+appearance()+`<div class="gap"></div><section class="zone"><h3>Quiz timer</h3><p class="mut">Set a timer for each question in new quizzes. Use 0 to turn it off.</p><label for="quiz-timer-input">Seconds per question</label><div class="row" style="margin-top:6px"><input id="quiz-timer-input" inputmode="numeric" type="number" min="0" max="600" step="1" value="${quizSeconds()}"><button class="btn alt" data-a="quiz-timer-save">Save timer</button></div><p class="mut" role="status" id="quiz-timer-status"></p></section>
-  <div class="gap"></div><section class="zone"><h3>Chat history</h3><label class="field" style="margin-top:12px;width:fit-content">Auto-delete dated messages<select id="chat-retention">${[[0,'Keep until deleted'],[1,'After 1 day'],[7,'After 7 days'],[30,'After 30 days']].map(([days,label])=>`<option value="${days}" ${ls.get(CHAT_RETENTION,0)===days?'selected':''}>${label}</option>`).join('')}</select></label><p class="mut">Expired messages are cleared while the quiz is open. Older messages without a timestamp stay until you delete them.</p></section>`+syncHTML();
+let SETTAB=ls.get('amlq-settab','look');
+function settings(){VIEW='settings';RV=null;const g={look:appearance(),study:'',ai:'',account:''};let h=`<div class="gap"></div><section class="zone"><h3>Quiz timer</h3><p class="mut">Set a timer for each question in new quizzes. Use 0 to turn it off.</p><label for="quiz-timer-input">Seconds per question</label><div class="row" style="margin-top:6px"><input id="quiz-timer-input" inputmode="numeric" type="number" min="0" max="600" step="1" value="${quizSeconds()}"><button class="btn alt" data-a="quiz-timer-save">Save timer</button></div><p class="mut" role="status" id="quiz-timer-status"></p></section>
+  <div class="gap"></div><section class="zone"><h3>Chat history</h3><label class="field" style="margin-top:12px;width:fit-content">Auto-delete dated messages<select id="chat-retention">${[[0,'Keep until deleted'],[1,'After 1 day'],[7,'After 7 days'],[30,'After 30 days']].map(([days,label])=>`<option value="${days}" ${ls.get(CHAT_RETENTION,0)===days?'selected':''}>${label}</option>`).join('')}</select></label><p class="mut">Expired messages are cleared while the quiz is open. Older messages without a timestamp stay until you delete them.</p></section>`;g.study=h;h='';g.account=syncHTML();
     if(!(window.claude&&window.claude.use)){
       if(OLLAMA_LOCAL)h+=ollamaSettings();
       const cur=provNow(),pv=settingsProvider(),P_=PROVS[pv],key=ls.get(P_.key,'');
@@ -4812,14 +4813,17 @@ function settings(){VIEW='settings';RV=null;let h=`<div class="dashboard-head"><
       else h+=`<ol style="margin:0 0 10px;padding-left:22px"><li>Open <a href="${P_.get}" target="_blank" rel="noopener">${esc(P_.where)}</a> and sign in.</li><li>Create a new key${P_.free?'':' (and add some credits)'} and copy it.</li><li>Paste it below and press <b>Save key</b>.</li></ol>
       <div class="row"><input type="password" id="gkey" placeholder="Paste your ${esc(P_.name)} API key" aria-label="${esc(P_.name)} API key" autocomplete="off" style="flex:1 1 260px"><button class="btn" data-a="gsave">Save key</button></div>`;
       h+=`<p class="mut" id="gmsg" style="margin:8px 0 0">${esc(GMSG)}</p></section>`;
+      g.ai=h;h='';
     }
   if(!GATE&&!(window.claude&&window.claude.use)){const hasK=Object.values(PROVS).some(v=>ls.get(v.key,''));
-      h+=`<div class="gap"></div><section class="zone"><h3 style="margin-bottom:6px">Move to another device</h3>
+      g.account+=`<div class="gap"></div><section class="zone"><h3 style="margin-bottom:6px">Move to another device</h3>
       <p class="mut" style="margin:0 0 10px">Everything is saved only in this browser. To use it on your phone or another computer: press <b>Download backup</b> here, send the file to that device (WhatsApp to yourself, email, Google Drive, Telegram), then open this site there, go to <b>Settings</b> → <b>Restore backup</b> and pick the file.</p>
       ${hasK?'<label class="row" style="gap:8px;margin:0 0 10px;align-items:flex-start"><input type="checkbox" id="bkkey" checked style="margin-top:4px"><span>Include my AI keys <span class="mut">(so you do not need to paste it again. Only send this file to yourself; anyone with it can use your key.)</span></span></label>':''}
       <div class="row"><button class="btn" data-a="backup">Download backup</button><button class="btn alt" data-a="bkimp">Restore backup</button></div><input type="file" id="bkfile" accept=".json,application/json" hidden><p class="mut" id="setmsg" style="margin:8px 0 0">${esc(SETMSG)}</p><p class="mut" style="margin:8px 0 0;font-size:13px">The backup has your projects, right/wrong progress, AI questions${hasK?' and (if ticked) your key':''}. Importing it on the other device adds the projects and replaces progress there with this one.</p></section>`;}
-  if(window.claude&&SAMPLE&&!SAMPLE.gemini)h+=`<div class="gap"></div><section class="zone"><h3 style="margin-bottom:6px">AI</h3><p class="mut" style="margin:0">On claude.ai the AI features use Claude, so no key is needed.</p></section>`;
-  app.innerHTML=h;
+  if(window.claude&&SAMPLE&&!SAMPLE.gemini)g.ai+=`<div class="gap"></div><section class="zone"><h3 style="margin-bottom:6px">AI</h3><p class="mut" style="margin:0">On claude.ai the AI features use Claude, so no key is needed.</p></section>`;
+  const tabs=[['look','Look'],['study','Quiz'],['ai','AI'],['account','Account']].filter(([k])=>g[k]);
+  if(!g[SETTAB])SETTAB='look';
+  app.innerHTML=`<div class="dashboard-head"><h2>Settings</h2></div><div class="chips set-tabs" role="tablist" aria-label="Settings sections">${tabs.map(([k,t])=>`<button class="chip ${k===SETTAB?'on':''}" role="tab" aria-selected="${k===SETTAB}" data-settab="${k}">${t}</button>`).join('')}</div>`+g[SETTAB];
 }
 function saveFile(fname,json){
   if(window.claude&&claude.use){claude.use('downloads').then(d=>{if(!d){IMPMSG='Download is not available here.';return projects()}return d.save({filename:fname,data:json})}).catch(()=>{IMPMSG='Download was cancelled.';projects()});return}
@@ -5150,6 +5154,7 @@ app.addEventListener('click',e=>{
   if(b.dataset.rev){RV=b.dataset.rev;return review()}
   if(b.dataset.open){return openProj(b.dataset.open)}
   if(b.dataset.prov){SETP=b.dataset.prov;GMSG='';return settings()}
+  if(b.dataset.settab){SETTAB=b.dataset.settab;ls.set('amlq-settab',SETTAB);return settings()}
   if(b.dataset.dl){return dlProj(b.dataset.dl)}
   if(b.dataset.shadd){return addShared(b.dataset.shadd)}
   if(b.dataset.edit){return editProj(b.dataset.edit)}
