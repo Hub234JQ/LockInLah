@@ -88,7 +88,14 @@ h1:focus,h2:focus,h3:focus,[tabindex="-1"]:focus{outline:none}.start-timer b{dis
 .start-dialog .start-actions{margin-top:14px}
 .start-dialog [role=status]:empty{display:none}
 .question-tracker{margin-top:16px}
-.question-tracker summary{font-weight:650;cursor:pointer}
+.question-tracker summary{font-weight:650;cursor:pointer;display:flex;align-items:center;gap:10px;min-height:32px}.question-tracker summary::before{content:'▸';transition:transform .15s}.question-tracker[open] summary::before{transform:rotate(90deg)}.question-tracker summary::-webkit-details-marker{display:none}
+.trk-sum{margin-left:auto;font-weight:600;font-size:14px;display:flex;gap:8px}
+.trk-tabs{margin:0 0 14px}
+.trk-head{display:flex;align-items:center;justify-content:space-between;gap:8px 14px;flex-wrap:wrap;margin:14px 0 8px}.trk-head:first-child{margin-top:0}
+.trk-counts{display:flex;gap:12px;font-size:14px}
+.question-tracker .trk-cells{margin:10px 0 0;max-height:none;overflow:visible}
+.trk-act{margin-top:14px;align-items:center}.trk-del{margin-left:auto}
+@media (max-width:520px){.trk-sum .mut{display:none}.trk-del{margin-left:0}}
 .now-strip{margin-top:8px;padding:6px 8px 6px 12px;background:var(--zone);border-radius:12px;display:flex;align-items:center;justify-content:space-between;gap:6px}
 .now-strip[hidden],.app-nav[hidden]{display:none}
 .nav-brand{display:none}.nav-ic{margin-right:6px}
@@ -3125,10 +3132,23 @@ function pool(type=CFG.type,result=CFG.pool){
     (result!=='wrong'&&result!=='right')||(result==='wrong'&&P[q.id]?.r==='w')||(result==='right'&&P[q.id]?.r==='c')));
 }
 
+/* one tracker for the picked lab and the AI questions, switched with tabs */
+let TRK='lab',TRK_OPEN=false;
+document.addEventListener('toggle',e=>{if(e.target.classList?.contains('question-tracker'))TRK_OPEN=e.target.open},true);
 function status(){
-  const sel=LABS.filter(l=>CFG.labs.includes(l[0]));
-  if(!sel.length)return'';
-  return `<details class="zone question-tracker"><summary>Question tracker</summary><p class="mut">Tap a number to review a question.</p>`+sel.map(([k,name])=>{const ids=idsOf(k),x=count(ids);return `<div class="lbl" style="margin:12px 0 6px"><span class="k" style="color:var(--co)">${k}</span> ${esc(name)} <div class="row" style="margin-top:6px;font-weight:400"><span class="c"><b>${x.c}</b> right</span><span class="w"><b>${x.w}</b> wrong</span><span class="mut"><b>${x.u}</b> not tried</span></div></div><div class="cells big" style="margin:0">`+ids.map((id,i)=>`<button class="sq ${P[id]?P[id].r:''}" data-rev="${id}" aria-label="${k} question ${i+1}">${i+1}</button>`).join('')+`</div>`}).join('')+`</details>`;
+  const sel=LABS.filter(l=>CFG.labs.includes(l[0])),aids=aiIds(),ax=count(aids);
+  if(!sel.length&&!aids.length)return'';
+  const tab=!aids.length?'lab':!sel.length?'ai':TRK;
+  const cells=(ids,label)=>`<div class="cells big trk-cells">`+ids.map((id,i)=>`<button class="sq ${P[id]?P[id].r:''}" data-rev="${id}" aria-label="${label} question ${i+1}">${i+1}</button>`).join('')+`</div>`;
+  const counts=x=>`<span class="trk-counts"><span class="c"><b>${x.c}</b> right</span><span class="w"><b>${x.w}</b> wrong</span><span class="mut"><b>${x.u}</b> not tried</span></span>`;
+  const labs=sel.map(([k,name])=>{const ids=idsOf(k),x=count(ids);return `<div class="trk-head"><b><span style="color:var(--co)">${k}</span> ${esc(name)}</b>${counts(x)}</div>${bar(x)}${cells(ids,k)}`}).join('');
+  const ai=aids.length?`<div class="trk-head"><b>✨ AI questions</b>${counts(ax)}</div>${bar(ax)}${cells(aids,'AI')}
+    <div class="row trk-act"><button class="btn" data-a="genPlay">Practise all</button>${ax.w?`<button class="btn alt" data-a="genWrong">Retry wrong (${ax.w})</button>`:''}${GENDEL?`<span class="mut">Remove all ${aids.length}?</span><button class="chip fr-danger" data-a="genDelYes">Remove</button><button class="chip" data-a="genDelNo">Cancel</button>`:`<button class="chip trk-del" data-a="genDel">🗑️ Remove AI questions</button>`}</div>`:'';
+  const tabs=sel.length&&aids.length?`<div class="chips trk-tabs" role="tablist">${[['lab','📘 '+(sel.length>1?UNIT:sel[0][0]+' '+sel[0][1])],['ai','✨ AI questions · '+aids.length]].map(([v,t])=>`<button class="chip ${v===tab?'on':''}" role="tab" aria-selected="${v===tab}" data-a="trk-tab" data-v="${v}">${esc(t)}</button>`).join('')}</div>`:'';
+  const all=count([...sel.flatMap(([k])=>idsOf(k)),...aids]);
+  return `<details class="zone question-tracker" ${TRK_OPEN||GENDEL?'open':''}><summary><span>Question tracker</span><span class="trk-sum"><span class="c">${all.c}✓</span> <span class="w">${all.w}✗</span> <span class="mut">${all.u} left</span></span></summary>
+    <p class="mut" style="margin:8px 0 12px">Tap a number to review that question.</p>${tabs}
+    ${sel.length?`<div data-trk="lab" ${tab==='lab'?'':'hidden'}>${labs}</div>`:''}${aids.length?`<div data-trk="ai" ${tab==='ai'?'':'hidden'}>${ai}</div>`:''}</details>`;
 }
 
 function review(){
@@ -5447,9 +5467,9 @@ function errMsg(e){
 const genN=()=>mixTotal(mixes.labs);
 function genBox(){
   if(!SAMPLE&&!B.some(q=>q.g))return '';
-  const aids=aiIds(),ax=count(aids),gc=aids.length;
-  if(!gc&&!GENMSG&&!GENNING)return '';
-  return `<div class="gap"></div><section class="zone" id="genbox">${GENNING?'<p class="mut" style="margin:0">Writing '+genN()+' new questions…</p>'+waitHTML()+(gc?'<div class="gap"></div>':''):''}${GENMSG?`<p class="mut" style="margin:0">${esc(GENMSG)}</p>`:''}${gc?`${GENMSG?'<div class="gap"></div>':''}<div class="top"><b>AI questions progress</b><span><b class="c">${ax.c} right</b> · <b class="w">${ax.w} wrong</b> · ${ax.u} not tried</span></div><div class="gap"></div>${bar(ax)}<div class="cells big" style="margin-top:10px">${aids.map((id,i)=>`<button class="sq ${P[id]?P[id].r:''}" data-rev="${id}" aria-label="AI question ${i+1}">${i+1}</button>`).join('')}</div><div class="row" style="margin-top:10px"><button class="chip" data-a="genPlay">Practise all AI questions</button>${ax.w?`<button class="chip" data-a="genWrong">Retry wrong AI ones</button>`:''}${GENDEL?`<button class="chip" data-a="genDelYes">Yes, remove them</button><button class="chip" data-a="genDelNo">Cancel</button>`:`<button class="chip" data-a="genDel">Remove AI questions</button>`}</div>`:''}</section>`;
+  /* AI question progress now lives in the Question tracker; this box only shows writing status */
+  if(!GENMSG&&!GENNING)return '';
+  return `<div class="gap"></div><section class="zone" id="genbox">${GENNING?'<p class="mut" style="margin:0">Writing '+genN()+' new questions…</p>'+waitHTML():''}${GENMSG?`<p class="mut" style="margin:${GENNING?'10px':'0'} 0 0">${esc(GENMSG)}</p>`:''}</section>`;
 }
 
 async function gen(){
@@ -7737,6 +7757,7 @@ app.addEventListener('click',e=>{
   else if(a==='qprev'){goQ(S.i-1)}
   else if(a==='qnext'){goQ(S.i+1)}
   else if(a==='genPlay'){start(ordr(aiIds()))}
+  else if(a==='trk-tab'){TRK=b.dataset.v;app.querySelectorAll('[data-trk]').forEach(p=>p.hidden=p.dataset.trk!==TRK);app.querySelectorAll('[data-a=trk-tab]').forEach(c=>{const on=c.dataset.v===TRK;c.classList.toggle('on',on);c.setAttribute('aria-selected',on)})}
   else if(a==='genWrong'){const w=aiIds().filter(id=>P[id]&&P[id].r==='w');if(w.length)start(ordr(w))}
   else if(a==='genDel'){GENDEL=true;home()}
   else if(a==='genDelNo'){GENDEL=false;home()}
