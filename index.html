@@ -71,7 +71,7 @@ input[type=file]::file-selector-button{border:1px solid var(--line);border-radiu
 .nav-destinations button{min-height:42px;border:0;border-radius:10px;background:transparent;color:var(--mut);font-weight:650;font-size:14px;padding:6px 4px}
 .nav-destinations button[aria-current=page],.nav-destinations button:hover{background:var(--zone);color:var(--co)}
 @media(max-width:440px){.nav-destinations button{font-size:12px}}
-.set-tabs{margin:-6px 0 4px}.adm-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin:0 0 10px}.adm-stat{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:2px}.adm-stat b{font:700 26px 'Space Grotesk',Inter,sans-serif}.adm-stat span{color:var(--mut);font-size:13px}.adm-on{color:var(--ok);font-weight:600}.how{margin:0 0 12px;padding-left:22px;line-height:1.6}.how li{margin:2px 0}.linkbtn{background:none;border:0;padding:0;color:var(--co);text-decoration:underline;font:inherit;cursor:pointer}.dashboard-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:10px;margin-bottom:18px}
+.set-tabs{margin:-6px 0 4px}.coin-tag{display:inline-flex;align-items:center;gap:4px;font-weight:700;color:#e0a800;white-space:nowrap}.adm-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin:0 0 10px}.adm-stat{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:2px}.adm-stat b{font:700 26px 'Space Grotesk',Inter,sans-serif}.adm-stat span{color:var(--mut);font-size:13px}.adm-on{color:var(--ok);font-weight:600}.how{margin:0 0 12px;padding-left:22px;line-height:1.6}.how li{margin:2px 0}.linkbtn{background:none;border:0;padding:0;color:var(--co);text-decoration:underline;font:inherit;cursor:pointer}.dashboard-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:10px;margin-bottom:18px}
 .dashboard-head h2{font-size:clamp(26px,4vw,36px)}
 .dashboard-head p{margin:0}
 .test-hero{margin-bottom:20px;padding:clamp(18px,4vw,28px);border:1px solid var(--line);background:linear-gradient(130deg,var(--zone),var(--bg));display:grid;gap:14px}
@@ -213,6 +213,7 @@ input[type=file]::file-selector-button{border:1px solid var(--line);border-radiu
 .guess-pic{width:auto;max-width:100%;height:min(42vh,400px);aspect-ratio:3/4;margin:12px auto;border-radius:14px;border:1px solid var(--line);background-color:var(--bg);background-repeat:no-repeat;transition:background-size .35s,background-position .35s}
 .guess-pic.scene{width:min(100%,560px);height:auto;aspect-ratio:16/9}
 @media (hover:none){#guess-keys{display:none}}
+.guess-pic{position:relative;overflow:hidden}.scene-covers{position:absolute;inset:0;display:grid;grid-template-columns:repeat(5,1fr);grid-template-rows:repeat(4,1fr)}.scene-covers i{background:var(--zone);border:1px solid var(--bg);transition:opacity .35s}.scene-covers i.open{opacity:0}
 .guess-opts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
 @media (max-width:600px){.guess-pic{height:34vh}.guess-opts .opt{padding:8px 10px;min-height:40px;font-size:14px}}.guess-opts .opt{margin:0}
 .resume-list{display:grid;gap:10px;margin-top:12px}
@@ -2939,7 +2940,7 @@ function extraPractice(){
 }
 /* games and quizzes made from the internet, kept apart from the normal quiz settings */
 function playCard(){
-  return `<section class="zone play-card"><p class="lbl" style="margin-top:0">Play and create</p><div class="play-grid">
+  return `<section class="zone play-card"><div class="row" style="justify-content:space-between;align-items:center"><p class="lbl" style="margin:0">Play and create</p><button class="chip" data-a="leaderboard" data-v="coins" title="Coins leaderboard">${coinTag()}</button></div><div class="play-grid">
     ${PROJ||EMPTY?'':`<button class="play-tile" data-a="sprint"><b>${loadMode('sprint')?'Continue Quiz Sprint':'Quiz Sprint'}</b><span>Race the clock, beat your best</span></button>`}
     <button class="play-tile" data-a="live-game"><b>Live game</b><span>Play with friends using a QR code</span></button>
     <button class="play-tile" data-a="anime-play"><b>Anime games</b><span>Guess the anime or character from a zoomed-in picture</span></button>
@@ -2950,8 +2951,27 @@ function playCard(){
 /* privacy: show emails as j•••@gmail.com and only first names, so screenshots don't leak details */
 function maskEmail(e){e=String(e||'');const at=e.indexOf('@');if(at<1)return e?'•••':'';return e[0]+'•••'+e.slice(at)}
 const firstName=n=>String(n||'').trim().split(/\s+/)[0]||'';
+/* Coins: every game's points are added to one total (synced with the account: the key starts with amlq-). */
+const COINS='amlq-coins',BOARD_OFF='amlq-board-off';
+function coins(){const v=ls.get(COINS,0);return Number.isInteger(v)&&v>0?v:0}
+function addCoins(n){n=Math.max(0,Math.round(+n||0));if(!n)return 0;ls.set(COINS,coins()+n);boardsPush();return n}
+const coinTag=()=>`<span class="coin-tag" title="Coins from all games">🪙 ${coins().toLocaleString()}</span>`;
+/* Leaderboards use the profile name automatically and update themselves; "Hide me" turns that off. */
+function boardName(){
+  const n=(profileDetails().name||firstName(SY.user?.displayName)||'').replace(/[^A-Za-z0-9 _-]/g,'').trim().slice(0,24);
+  return n.length>=2?n:'Player '+String(SY.user?.uid||'0000').slice(0,4);
+}
+let boardsTimer=null;
+function boardsPush(now){
+  if(!SY.user||SY.user.isAnonymous||!SY.fs||ls.get(BOARD_OFF,false))return Promise.resolve();
+  clearTimeout(boardsTimer);
+  const run=()=>Promise.all(Object.keys(BOARDS).map(k=>{const best=BOARDS[k].best();const api=sprintBoardApi(k);return api&&Number.isInteger(best)&&best>0&&best<=BOARDS[k].max?api.share(boardName(),best).catch(()=>{}):null}));
+  if(now)return run();
+  boardsTimer=setTimeout(run,2000);return Promise.resolve();
+}
 /* each game keeps its own shared leaderboard */
 const BOARDS={
+  coins:{col:'coinsLeaderboard',title:'🪙 Coins',max:1e8,best:()=>coins()||null,how:'Play any game to earn coins',play:'anime-play',unit:'coins'},
   sprint:{col:'sprintLeaderboard',title:'Quiz Sprint',max:2125,best:()=>{const b=ls.get(SPRINT_BEST,null);return Number.isInteger(b)?b:null},how:'Finish a Sprint to set a score',play:'sprint'},
   anime:{col:'animeLeaderboard',title:'Guess the anime',max:1000,best:()=>{const b=lsr(GUESS_BEST,{})['scene:Popular anime'];return Number.isInteger(b)?b:null},how:'Finish a Guess the anime game to set a score',play:'anime-play'}
 };
@@ -2991,15 +3011,11 @@ function drawSprintBoard(board){
   app.innerHTML=`<div class="top"><button class="btn alt" data-a="profile">← Back to profile</button></div>
     <div class="chips" style="margin-top:14px" role="tablist" aria-label="Leaderboards">${tabs}</div>
     <section class="zone" style="margin-top:10px"><h2>${esc(B_.title)} leaderboard</h2>
-    <p>Top 20 shared scores. Your best: <b>${best===null?esc(B_.how):esc(best)+' points'}</b>${best===null?` <button class="chip" data-a="${B_.play}">Play now</button>`:''}</p>
-    ${board.api&&board.rows&&best!==null?`<div><label for="board-name">Nickname to share</label>
-      <div class="row" style="margin-top:6px"><input id="board-name" type="text" maxlength="24" required autocomplete="off" value="${esc(board.name)}" ${board.busy?'disabled':''}>
-      <button class="btn" type="button" data-a="board-share" ${board.busy?'disabled':''}>Share best score</button></div>
-      <p class="mut">Other signed-in players can see your nickname and score.</p></div>`:''}
-    ${board.mine?`<p>Shared score: <b>${esc(board.mine.points)} points</b></p><button class="chip" data-a="board-remove" ${board.busy?'disabled':''}>Remove my entry</button>`:''}
+    <p>Top 20. ${B_.unit==='coins'?'Your coins':'Your best'}: <b>${best===null?esc(B_.how):esc(best.toLocaleString())+(B_.unit==='coins'?' coins':' points')}</b>${best===null?` <button class="chip" data-a="${B_.play}">Play now</button>`:''}</p>
+    ${board.api?(ls.get(BOARD_OFF,false)?`<p class="mut">You are hidden from the leaderboards.</p><button class="chip" data-a="board-show" ${board.busy?'disabled':''}>Show me on the leaderboards</button>`:`<p class="mut">You appear as <b>${esc(boardName())}</b>. It follows your name in Profile and updates by itself.</p><button class="chip" data-a="board-remove" ${board.busy?'disabled':''}>Hide me from the leaderboards</button>`):''}
     <p class="mut" role="status">${esc(board.message)}</p>${board.api?'':'<p><a href="https://hub234jq.github.io/Revision-Quiz/" target="_blank" rel="noopener">Open the live site ↗</a></p>'}
     ${board.api&&!board.rows&&!board.busy?'<button class="chip" data-a="leaderboard">Try again</button>':''}
-    </section>${rows?`<section class="card" style="margin-top:14px"><table aria-label="Top ${esc(B_.title)} scores"><thead><tr><th>Rank</th><th>Nickname</th><th class="n">Points</th></tr></thead><tbody>${rows}</tbody></table></section>`:board.rows?'<p>No scores shared yet.</p>':''}`;
+    </section>${rows?`<section class="card" style="margin-top:14px"><table aria-label="Top ${esc(B_.title)} scores"><thead><tr><th>Rank</th><th>Name</th><th class="n">${B_.unit==='coins'?'Coins':'Points'}</th></tr></thead><tbody>${rows}</tbody></table></section>`:board.rows?'<p>No scores shared yet.</p>':''}`;
 }
 
 async function refreshSprintBoard(board,action,message){
@@ -3020,10 +3036,10 @@ async function refreshSprintBoard(board,action,message){
 
 function leaderboard(kind){
   VIEW='leaderboard';
-  if(!BOARDS[kind])kind=PROJ||EMPTY?'anime':(sprintBoard?.kind||'sprint');
+  if(!BOARDS[kind])kind=sprintBoard?.kind||'coins';
   const api=sprintBoardApi(kind);
   const board=sprintBoard={kind,api,name:sprintBoard?.name||'',message:'Open the live quiz and sign in with Google to see shared scores.'};
-  if(api)refreshSprintBoard(board,null,'');else drawSprintBoard(board);
+  if(api)refreshSprintBoard(board,ls.get(BOARD_OFF,false)?null:()=>boardsPush(true),'');else drawSprintBoard(board);
   window.scrollTo(0,0);
 }
 
@@ -3101,6 +3117,7 @@ function profile(){
       <div class="row">${own.photo?`<button class="chip" data-a="profile-default-photo" ${own.busy?'disabled':''}>${accountPhoto()?'Use Google photo':'Use default avatar'}</button>`:''}
       <button class="btn" data-a="profile-save" ${own.busy?'disabled':''}>Save profile</button><button class="btn alt" data-a="profile-cancel">Cancel</button></div></div>`:`<button class="chip" data-a="profile-edit" style="margin-top:10px">Edit profile</button>`}
     <p><b>${attempted}</b> questions tried · <b>${correct}</b> correct on the latest attempt</p>
+    <p>Coins: <b>🪙 ${coins().toLocaleString()}</b> (from all games)</p>
     <p>Quiz Sprint best: <b>${best===null?'Play a round to set a score':esc(best)+' points'}</b></p>
     ${profileDraft?'':'<button class="chip" data-a="leaderboard">Leaderboard</button>'}</section>
     ${rows?`<section class="card" style="margin-top:14px"><h3>Progress by project</h3><table><thead><tr><th>Project</th><th class="n">Tried</th><th class="n">Correct</th></tr></thead><tbody>${rows}</tbody></table></section>`:''}`;
@@ -3471,8 +3488,9 @@ function result(){
   const labs=[...new Set(ids.map(id=>BY[id].l))];
   const sprint=S.mode==='sprint'?sprintScore(S):null;
   if(sprint)ls.set(SPRINT_BEST,Math.max(sprint.points,ls.get(SPRINT_BEST,0)));
+  if(sprint&&!S.coined){S.coined=true;save();addCoins(sprint.points);boardsPush()}
   let h=`<section class="zone"><span class="mut">${MODE_NAMES[S.mode]||'This run'}</span><div class="row" style="gap:18px;align-items:flex-end"><div class="big">${c} / ${ids.length}</div><div style="font-size:20px;font-weight:600">${pc}%</div></div>
-  ${sprint?`<p><b>${sprint.points}</b> points · Longest streak: <b>${sprint.longest}</b> · Personal best: <b>${ls.get(SPRINT_BEST,0)}</b></p>`:''}
+  ${sprint?`<p><b>${sprint.points}</b> points <span class="coin-tag">+${sprint.points} 🪙</span> · Longest streak: <b>${sprint.longest}</b> · Personal best: <b>${ls.get(SPRINT_BEST,0)}</b></p>`:''}
   <p>${pc>=80?'Strong. Try the ones you missed, then a new set.':pc>=60?'Good. Redo the red ones until they turn green.':'Go through the missed ones below, then retry them.'}</p>
   <div class="cells">${ids.map(id=>`<i class="${S.res[id]||''}"></i>`).join('')}</div></section><div class="gap"></div>
   <div class="row">${sprint?'':`${w?`<button class="btn" data-a="retryWrong">Retry the ${w} I got wrong</button>`:''}<button class="btn alt" data-a="retryAll">Retry this whole set</button>`}<button class="btn alt" data-a="newSet">${sprint?'Play again':S.mode==='test2'?'New Test 2 set':S.mode==='code'?'New code practice set':'New set (same settings)'}</button><button class="btn alt" data-a="home">Back to tracker</button></div>
@@ -3522,7 +3540,7 @@ function mixQuestions(questions,mix){
 const webQuiz={topic:'',images:true,busy:false,message:'',project:null,newProj:false};
 /* ---------- Guess the character: zoomed-in official AniList art, zooms out for fewer points ---------- */
 const GUESS_BEST='rq-guess-best';
-const GUESS_ZOOM=[4,2.6,1.7,1],SCENE_ZOOM=[2.2,1.6,1.25,1],GUESS_PTS=[100,70,40,20],GUESS_ROUNDS=10;
+const GUESS_ZOOM=[4,2.6,1.7,1],SCENE_ZOOM=[1,1,1,1],SCENE_TILES=20,SCENE_SHOW=[3,6,11,20],GUESS_PTS=[100,70,40,20],GUESS_ROUNDS=10;
 const guess={mode:'char',series:'',busy:false,msg:'',chars:[],round:null,n:0,score:0,title:''};
 /* scene mode: popular anime, picture is a real episode screenshot from Kitsu (AniList banner if none) */
 async function guessLoadScenes(){
@@ -3575,7 +3593,7 @@ async function guessNewRound(){
   }
   guess.loading=false;
   if(!ans){guess.msg='Could not load a scene. Try again.';guess.chars=[];return}
-  if(guess.mode==='scene'){const R=(a,b)=>a+Math.random()*(b-a);guess.round={ans,opts:shuffle([ans,...shuffle(guess.chars.filter(c=>c.name!==ans.name)).slice(0,3)]),zoom:0,x:R(15,85),y:R(15,85),part:'Which anime is this scene from?',picked:null};return}
+  if(guess.mode==='scene'){const R=(a,b)=>a+Math.random()*(b-a);guess.round={ans,opts:shuffle([ans,...shuffle(guess.chars.filter(c=>c.name!==ans.name)).slice(0,3)]),zoom:0,x:R(15,85),y:R(15,85),tiles:shuffle([...Array(SCENE_TILES).keys()]),part:'Which anime is this scene from?',picked:null};return}
   const opts=shuffle([ans,...shuffle(guess.chars.filter(c=>c.name!==ans.name)).slice(0,3)]);
   /* zoom on one part of the picture; AniList pictures are mostly upper body, so the areas are approximate */
   const R=(a,b)=>a+Math.random()*(b-a);
@@ -3592,9 +3610,9 @@ function guessPage(){
   }else if(!g.chars.length&&g.mode==='scene'){
     const hi=best['scene:Popular anime'];
     body=`<section class="zone"><h3 style="margin-bottom:8px">How to play</h3><ol class="how">
-      <li>You see a <b>zoomed-in screenshot</b> from a popular anime.</li>
+      <li>You see a screenshot from a popular anime, <b>mostly covered by tiles</b>.</li>
       <li>Pick which anime it's from (4 choices).</li>
-      <li>Stuck? Press <b>Zoom out</b> to see more, but the round is worth less: 100 → 70 → 40 → 20 points.</li>
+      <li>Stuck? Press <b>Reveal more</b> to uncover more tiles, but the round is worth less: 100 → 70 → 40 → 20 points.</li>
       <li>10 rounds. Share your best score on the <button class="linkbtn" data-a="leaderboard" data-v="anime">leaderboard</button>.</li></ol>
       ${hi?`<p class="mut">Your best: ${hi} points</p>`:''}
     <button class="btn" data-a="guess-start" ${g.busy?'disabled':''}>${g.busy?'Loading…':'Start'}</button>
@@ -3610,17 +3628,17 @@ function guessPage(){
     ${(()=>{const tops=Object.entries(best).filter(([k])=>k.startsWith('char:')).sort((a,b)=>b[1]-a[1]).slice(0,5);return tops.length?`<p class="lbl">Your best</p><ul class="mut" style="margin:0">${tops.map(([k,v])=>`<li>${esc(k.slice(5))}: ${v} points</li>`).join('')}</ul>`:''})()}</section>`;
   }else if(g.n>=GUESS_ROUNDS&&r?.picked!=null&&g.done){
     const key=g.mode+':'+g.title,hi=Math.max(best[key]||0,g.score);
-    body=`<section class="zone"><h3>${esc(g.title)}: ${g.score} points</h3><p class="mut">Best: ${hi}</p>
+    body=`<section class="zone"><h3>${esc(g.title)}: ${g.score} points</h3><p>${g.earned?`<span class="coin-tag">+${g.earned} 🪙</span> `:''}<span class="mut">Best: ${hi} · Total ${coins().toLocaleString()} coins</span></p>
     <div class="row"><button class="btn" data-a="guess-again">Play again</button>${g.mode==='scene'?'<button class="btn alt" data-a="leaderboard" data-v="anime">Share on leaderboard</button>':'<button class="btn alt" data-a="guess-new">Another series</button>'}</div></section>`;
   }else{
     const z=r.picked!=null?1:(g.mode==='scene'?SCENE_ZOOM:GUESS_ZOOM)[r.zoom],right=r.picked!=null&&r.opts[r.picked]===r.ans;
     body=`<section class="zone"><div class="row" style="justify-content:space-between"><span class="mut">${esc(g.title)} · Round ${g.n} of ${GUESS_ROUNDS} · <b>${g.mode==='scene'?esc(r.part):'Guess from: '+esc(r.part||'Hair')}</b></span><b>${g.score} points</b></div>
-    <div class="guess-pic${g.mode==='scene'?' scene':''}" role="img" aria-label="${g.mode==='scene'?'Zoomed-in anime scene':'Zoomed-in picture of a character'}" style="background-image:url('${esc(r.ans.image)}');background-size:${z*100}% auto;background-position:${z===1?(g.mode==='scene'?'50% 50%':'50% 20%'):r.x+'% '+r.y+'%'}"></div>
-    ${r.picked==null?`<p class="mut">Worth ${GUESS_PTS[r.zoom]} points${r.zoom<GUESS_ZOOM.length-1?` · <button class="chip" data-a="guess-zoom">Zoom out (−${GUESS_PTS[r.zoom]-GUESS_PTS[r.zoom+1]})</button>`:''}</p>`:
+    <div class="guess-pic${g.mode==='scene'?' scene':''}" role="img" aria-label="${g.mode==='scene'?'Partly hidden anime scene':'Zoomed-in picture of a character'}" style="background-image:url('${esc(r.ans.image)}');background-size:${g.mode==='scene'?'cover':z*100+'% auto'};background-position:${g.mode==='scene'||z===1?(g.mode==='scene'?'50% 50%':'50% 20%'):r.x+'% '+r.y+'%'}">${g.mode==='scene'&&r.tiles?`<div class="scene-covers" aria-hidden="true">${(()=>{const open=new Set(r.picked!=null?r.tiles:r.tiles.slice(0,SCENE_SHOW[r.zoom]));return [...Array(SCENE_TILES).keys()].map(i=>`<i class="${open.has(i)?'open':''}"></i>`).join('')})()}</div>`:''}</div>
+    ${r.picked==null?`<p class="mut">Worth ${GUESS_PTS[r.zoom]} points${r.zoom<GUESS_ZOOM.length-1?` · <button class="chip" data-a="guess-zoom">${g.mode==='scene'?'Reveal more':'Zoom out'} (−${GUESS_PTS[r.zoom]-GUESS_PTS[r.zoom+1]})</button>`:''}</p>`:
       `<p style="color:var(${right?'--ok':'--no'})" role="status"><b>${right?`Correct! +${GUESS_PTS[r.zoom]}`:`It was ${esc(r.ans.name)}`}</b></p>`}
     <div class="guess-opts">${r.opts.map((o,i)=>`<button class="opt${r.picked!=null&&o===r.ans?' ok':''}${r.picked===i&&o!==r.ans?' no':''}" data-a="guess-pick" data-v="${i}" ${r.picked!=null?'disabled':''}>${esc(o.name)}</button>`).join('')}</div>
     ${r.picked!=null?`<button class="btn" data-a="guess-next">${g.n>=GUESS_ROUNDS?'See score':'Next'}</button>`:''}
-    <p class="mut" id="guess-keys" style="font-size:12px;margin:8px 0 0">Keys: 1–4 pick · Z zoom out · N next</p>
+    <p class="mut" id="guess-keys" style="font-size:12px;margin:8px 0 0">Keys: 1–4 pick · Z ${g.mode==='scene'?'reveal more':'zoom out'} · N next</p>
     <p class="mut" style="font-size:12px;margin-top:10px">${g.mode==='scene'?'Scenes from <a href="https://kitsu.app" target="_blank" rel="noopener noreferrer">Kitsu</a> and <a href="https://anilist.co" target="_blank" rel="noopener noreferrer">AniList</a>':'Pictures from <a href="https://anilist.co" target="_blank" rel="noopener noreferrer">AniList</a>'}</p></section>`;
   }
   app.innerHTML=`<div class="dashboard-head"><h2>Anime games</h2><button class="chip" data-a="home">Back to Study</button></div>${webTabs(g.mode)}${body}`;
@@ -3655,7 +3673,7 @@ function guessAction(a,b){
   else if(a==='guess-zoom'&&r&&r.picked==null&&r.zoom<GUESS_ZOOM.length-1){r.zoom++;guessPage()}
   else if(a==='guess-pick'&&r&&r.picked==null){r.picked=+b.dataset.v;if(r.opts[r.picked]===r.ans)guess.score+=GUESS_PTS[r.zoom];guessPage()}
   else if(a==='guess-next'&&r){
-    if(guess.n>=GUESS_ROUNDS){guess.done=true;const k=guess.mode+':'+guess.title,best=lsr(GUESS_BEST,{});best[k]=Math.max(best[k]||0,guess.score);try{localStorage.setItem(GUESS_BEST,JSON.stringify(best))}catch{}guessPage()}
+    if(guess.n>=GUESS_ROUNDS){guess.done=true;guess.earned=addCoins(guess.score);const k=guess.mode+':'+guess.title,best=lsr(GUESS_BEST,{});best[k]=Math.max(best[k]||0,guess.score);try{localStorage.setItem(GUESS_BEST,JSON.stringify(best))}catch{}guessPage()}
     else{guess.n++;guessNewRound().then(()=>{if(VIEW==='guess'){guess.focus=true;guessPage()}})}
   }
   else if(a==='guess-again'){Object.assign(guess,{n:1,score:0,done:false,used:new Set()});guessNewRound().then(()=>{if(VIEW==='guess')guessPage()})}
@@ -5339,13 +5357,14 @@ app.addEventListener('click',e=>{
   else if(a==='profile-save'&&profileDraft&&!profileDraft.busy){
     const name=profileDraft.name.trim(),photo=profileDraft.photo;
     if(name||photo)ls.set(USER_PROFILE,{name,photo});else ls.del(USER_PROFILE);
-    profileDraft=null;profile();
+    profileDraft=null;profile();boardsPush();
   }
   else if(a==='leaderboard')leaderboard(b.dataset.v);
   else if(a==='board-share')shareSprintScore();
-  else if(a==='board-remove'&&sprintBoard?.mine&&!sprintBoard.busy){
-    const board=sprintBoard;
-    refreshSprintBoard(board,()=>board.api.remove(),'Your entry was removed.');
+  else if(a==='board-show'&&sprintBoard&&!sprintBoard.busy){ls.del(BOARD_OFF);const board=sprintBoard;refreshSprintBoard(board,()=>boardsPush(true),'You are back on the leaderboards.')}
+  else if(a==='board-remove'&&sprintBoard&&!sprintBoard.busy){
+    const board=sprintBoard;ls.set(BOARD_OFF,true);
+    refreshSprintBoard(board,()=>Promise.all(Object.keys(BOARDS).map(k=>sprintBoardApi(k)?.remove().catch(()=>{}))),'You are hidden from all leaderboards.');
   }
   else if(a==='bkimp'){const i=document.getElementById('bkfile');if(i)i.click()}
   else if(a==='ai-export'){aiExport()}
@@ -5607,7 +5626,7 @@ async function syncLoad(){
       if(u&&last&&last!==u.uid){wipeLocal();rawSet(SUID,JSON.stringify(u.uid));location.reload();return}
       if(!u&&last){wipeLocal()}
       if(u)rawSet(SUID,JSON.stringify(u.uid));
-      SY.user=u||null;if(!u)ISADMIN=false;if(u){ls.set(SON,true);syncStart();adminCheck();memberPing();if(GATE)enterApp()}else{syncStop();if(GATE){ENTERED=false;closeModal();CHATOPEN=false;chatUI();return gate()}syncStatus('')}if(VIEW==='settings')settings()});
+      SY.user=u||null;if(!u)ISADMIN=false;if(u){ls.set(SON,true);syncStart();adminCheck();memberPing();setTimeout(()=>boardsPush(),8000);if(GATE)enterApp()}else{syncStop();if(GATE){ENTERED=false;closeModal();CHATOPEN=false;chatUI();return gate()}syncStatus('')}if(VIEW==='settings')settings()});
     au.getRedirectResult(SY.auth).catch(e=>syncStatus('Sign-in failed ('+(e.code||'error')+').'));
   }catch(e){syncStatus('Could not load sync. Check your internet.')}
   SY.loading=false;if(VIEW==='settings')settings();
@@ -5633,6 +5652,7 @@ async function syncDeleteAccount(){
     for(let i=0;i<docs.length;i+=400){const b=fs.writeBatch(db);docs.slice(i,i+400).forEach(d=>b.delete(d.ref));await b.commit()}
     await fs.deleteDoc(fs.doc(db,'sprintLeaderboard',user.uid)).catch(()=>{});
     await fs.deleteDoc(fs.doc(db,'animeLeaderboard',user.uid)).catch(()=>{});
+    await fs.deleteDoc(fs.doc(db,'coinsLeaderboard',user.uid)).catch(()=>{});
     await fs.deleteDoc(fs.doc(db,'members',user.uid)).catch(()=>{});
     await au.deleteUser(user);
   }catch(e){syncStatus('Could not finish deleting your account. Check your connection and try again. ('+(e?.code||e?.message||'error')+')');syncStart();return}
@@ -5701,7 +5721,7 @@ function syncHTML(){
     <div class="row"><button class="btn" data-a="syncin" ${SY.loading?'disabled':''}>${SY.loading?'Loading…':'Sign in with Google'}</button></div>`+PRIVACY;
   }else{
     h+=`<p class="mut" style="margin:0 0 10px">Signed in as <b style="color:var(--ink)">${esc(maskEmail(SY.user.email)||firstName(SY.user.displayName)||'you')}</b>. Changes sync within a few seconds.</p><p class="mut" style="margin:0 0 10px;font-size:13px">Synced: your projects, right/wrong progress, where you are in the quiz, Ask chats, AI questions, Gemini key and model, and usage count.</p>
-    <div class="row"><button class="btn alt" data-a="syncnow">Sync now</button><button class="btn alt" data-a="syncout">Sign out</button>${ISADMIN?'<button class="btn" data-a="admin">Admin</button>':''}</div>
+    <div class="row"><button class="btn alt" data-a="syncout">Sign out</button>${ISADMIN?'<button class="btn" data-a="admin">Admin</button>':''}</div>
     <details style="margin-top:12px"><summary class="mut" style="cursor:pointer">Account ID</summary><p class="mut" style="margin:8px 0;font-size:13px">Your user ID: <code style="user-select:all">${esc(SY.user.uid)}</code></p></details>
     <details style="margin-top:12px"><summary class="mut" style="cursor:pointer">Delete my account</summary><p class="mut" style="margin:8px 0">Deletes your saved projects, answers, settings and leaderboard score from the cloud and this device, and removes your Google sign-in from this site. This can't be undone. Your Google account itself is not affected.</p><label class="field" style="margin:0 0 10px;max-width:360px">${SY.user.email?`Type your Gmail address to confirm <span class="mut">(${esc(maskEmail(SY.user.email))})</span>`:'Type DELETE to confirm'}<input id="del-confirm" type="email" autocomplete="off" spellcheck="false" placeholder="${SY.user.email?'you@gmail.com':'DELETE'}"></label><button class="btn bad" data-a="sync-delete" id="del-btn" disabled>Delete my account</button></details>`+PRIVACY;
   }

@@ -8,7 +8,7 @@ Read this first. It explains what this project is, how the code is laid out, and
 - **Live**: https://hub234jq.github.io/Revision-Quiz/ (GitHub Pages from `main`). Google sign-in is required, except guests joining a live game from its QR link.
 - **Firebase project** `revision-quiz-aab03` (Spark plan). Auth providers: Google, and Anonymous (used only for live-game guests).
 - **Firestore rules**: the full, published rules are in [`firestore/firestore.rules`](firestore/firestore.rules). If you change a rule, edit that file **and** paste the whole file into Firebase console → Firestore → Rules → Publish. The smaller `*.rules` files are older pieces kept for reference.
-- **Collections**: `users/{uid}/kv` (private synced data), `sprintLeaderboard/{uid}` and `animeLeaderboard/{uid}` (shared scores), `liveRooms/{code}` (+ `players`, `rounds/*/answers`), `admins/{uid}` (`role:"admin"` makes that account an admin), `members/{uid}` (first name, email, last seen; read by admins).
+- **Collections**: `users/{uid}/kv` (private synced data), `coinsLeaderboard`, `sprintLeaderboard` and `animeLeaderboard` `/{uid}` (shared scores, `{name, points}`), `liveRooms/{code}` (+ `players`, `rounds/*/answers`), `admins/{uid}` (`role:"admin"` makes that account an admin), `members/{uid}` (first name, email, last seen; read by admins).
 - **Admin**: the owner's account is the first admin. Admins see Settings → Account → **Admin** (user list, make/remove admins).
 - **Ideas the owner asked for, not built yet**: chess; a multiplayer anime music quiz (play with friends, reuse the live-game room/QR join); making the whole experience more interactive and fun.
 
@@ -79,6 +79,10 @@ Read this first. It explains what this project is, how the code is laid out, and
 6. Never commit API keys or personal data. AI keys are entered by users and stay in their browser.
 
 ## Recent changes (newest first)
+- **Coins**: every game's points add to one total (`coins()`, `addCoins()`, key `amlq-coins`, synced). Sprint pays once per run (`S.coined`), Guess games pay at the end. Shown on the Play card and Profile.
+- **Leaderboards are automatic**: tabs Coins / Quiz Sprint / Guess the anime (`BOARDS`). Signed-in users are posted under their Profile name (`boardName()`), and `boardsPush()` updates all boards on sign-in, after games and after a rename. "Hide me from the leaderboards" (`amlq-board-off`) removes the entries. New collection `coinsLeaderboard`. The old nickname box and `shareSprintScore()` are no longer used.
+- **Guess the anime** shows the scene sharp under a 5x4 grid of covers (`SCENE_TILES`, `SCENE_SHOW`); "Reveal more" uncovers tiles instead of zooming (zoom was blurry).
+- Settings → Account: removed **Sync now** (sync is automatic).
 - Admin page shows stat tiles: Signed up, Online now, Active today, Admins. Signed-in users refresh `members/{uid}.lastSeen` every 2 minutes while the tab is visible (`memberPing()` heartbeat); "online" = seen in the last 5 minutes (`ONLINE_MS`). Mind the Spark quota (20k writes/day) if users grow.
 - Settings → Account shows the signed-in email masked only (`maskEmail()`); the Show button was removed.
 - **Export for AI** (Study page, next to **Import file**): copies or downloads a Markdown summary of progress per topic plus every wrong question with the user's answer, the correct answer and the explanation, with a "be my study coach" prompt at the top. No names or emails. Code: `aiExportText()`, `aiExport()`.
