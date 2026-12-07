@@ -6,7 +6,7 @@ Live site: https://hub234jq.github.io/Revision-Quiz/
 
 ## Use it
 - Open **Study** to pick labs and filters, or use a **Continue** card to resume a saved quiz.
-- Open the **Question tracker** and tap a numbered square to review your answer.
+- Open the **Question tracker** and tap a numbered square to review your answer. Deleting a saved quiz keeps the answers already recorded in the lab’s progress.
 - Google sign-in syncs quiz progress and saved quizzes across devices.
 
 ## Study tools
@@ -40,13 +40,13 @@ The course test has 20 MCQs and 6 short answers in 90 minutes. Use the labs to p
 Open **Study → Projects**.
 
 - **+ New project** accepts PDF, Word, PowerPoint, HTML, notebooks, text, Markdown, Python and CSV files. Add files or a folder, or drop files into the form. Each file becomes a topic. Set the question count per file, optionally choose the exact types, and add a focus if needed.
-- When an AI provider is set up, the app uses it to write questions. If none is set up, copy the prompt into Claude, ChatGPT or Gemini, then paste the reply back.
+- Choose **Built-in AI** to use your configured provider, or **Use your own AI** to copy a prompt into Claude, ChatGPT or Gemini and paste the reply back. Both use the same files, focus, and question counts.
 - **Download**: saves a project as a `.json` file you can send to friends.
 - **Import file** on Study opens a shared project JSON or starts a new project from notes or slides.
 - **Shared projects**: ready-made projects anyone can add. See [projects/README.md](projects/README.md) to publish one.
 - **Games → Anime quiz → Make a quiz** generates questions from a topic you specify. Choose counts for single-answer MCQs, multi-select and short answers. The app can attach a reference image with a source credit when one is available, and can save the set to an existing or new project.
 
-To generate questions from selected labs, go to **Study → Start → Generate new questions with AI**. Those counts apply to the selected labs together.
+To generate questions from selected labs, go to **Study → Start → Generate new questions with AI**. Those counts apply to the selected labs together. Generation checks for repeated questions and may return fewer new ones than requested.
 
 Files are read in your browser. Question generation sends the relevant text to your selected AI provider. On the website, projects and notes sync to your account.
 
@@ -59,7 +59,7 @@ Open **Profile → Settings** for **Look** (theme), **Quiz** (chat history), **A
 AI can write questions from your notes, generate new quizzes and help you understand questions through **Ask**.
 
 - The tutor answers briefly by default. Ask for a line-by-line walkthrough when you want more detail. Use **Aa** to save optional instructions. The tutor gives hints until you check your answer.
-- Drag the floating chat by its header to move it, or drag any edge or corner to resize it. **Split screen** puts chat beside the question on desktop and below it on phones. **Jump to latest** appears when there are messages below your current view.
+- Drag the floating chat by its header to move it, or drag any edge or corner to resize it. **Split screen** puts chat beside the question on desktop and below it on phones. Sending and receiving messages preserves your scroll position. Use **Jump to latest** when you want to see newer messages.
 - Use the conversation picker to see **All chats**, open a single lab’s history, or switch to a separate conversation you started with **New chat**.
 - **Ask AI** is available from the ✦ menu. In a quiz, the tutor and its suggested prompts use the current question. New messages show the date and time. Set automatic deletion under **Profile → Settings → Quiz → Chat history**, or choose **Keep**. Expiration is checked while the app is open.
 - **On the website**, go to **Settings → AI** and choose a provider. Follow the link to create an API key, paste it into the app and press **Save key**. To switch to a provider with a saved key, press **Select** next to its name. Use **Test it** to check the key.
@@ -77,10 +77,11 @@ Ollama needs no API key and can work offline after downloading a local model. Sp
 Open **AML Test 2** from **Study → Projects**.
 
 - **Code-writing questions** appear in regular quizzes under **SAQ (write it)**. Type the solution and press **Check code** to compare it with the lab answer. The app compares the text and highlights line differences. It does not run your code.
+- **AI-generated short answers** are graded when you press **Check answer**. The app gives feedback against the model answer and uses a keyword check when it cannot reach your AI provider.
 - **Quiz Sprint** is in **Study → Practise and play**. It is a round of ten multiple-choice questions. A correct answer earns 100 points plus 25 points for each consecutive correct answer immediately before it. A wrong answer ends the streak. The game saves your best completed score.
 - **Export for AI** (top of the Study page) copies or downloads your progress and the questions you got wrong as a text file. Paste it into any AI (ChatGPT, Claude, Gemini…) and ask it what to revise.
 - **Games → Anime quiz** has scene, opening song and character rounds, plus tabs for making quizzes and playing live with friends.
-- **Games → Chess** lets you play against the computer, share one device with a friend, or play online through a friend invite or game link.
+- **Games → Chess** lets you play against the computer, share one device with a friend, or play online through a friend invite or game link. Choose Classic or Anime pieces. Click or drag to move, queue a premove while your opponent plays, right-drag to draw an arrow, and use **Move history** to revisit a position. The computer uses Stockfish 17.1 Lite when available. Learning gets stronger as you win. [Stockfish source and license](https://github.com/nmrugg/stockfish.js/tree/v17.1.0)
 - **Profile → Leaderboard** shows the top 20 for Coins, Quiz Sprint, Scene, Opening and Character. Scores appear under your profile name. Use **Hide me** to remove your entries.
 - **Profile** shows your Google name and photo by default, progress by project, and your Quiz Sprint best score. Use **Edit profile** to set a display name and upload a JPG, PNG or WebP photo.
 
