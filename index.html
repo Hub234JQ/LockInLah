@@ -272,9 +272,11 @@ details.ch-set[open]>summary{margin-bottom:10px}
 .resume-row>div{display:flex;flex-direction:column;gap:2px;min-width:0}.resume-row .mut{font-size:13px}.resume-row .btn{flex:none}.resume-row .resume-del{min-width:40px;min-height:40px;padding:0 10px}
 .man-steps{display:flex;gap:4px;margin:0 0 12px}.man-steps i{flex:1;height:6px;border-radius:3px;background:var(--line)}.man-steps i.done{background:var(--ok)}.man-steps i.now{background:var(--co)}
 .adm-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:14px}.adm-stat{display:flex;flex-direction:row;align-items:center;gap:12px;padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:var(--zone)}.adm-stat .adm-ic{font-size:22px}.adm-stat b{display:block;font-size:26px;line-height:1.1}.adm-stat span{font-size:13px;color:var(--mut)}
-.adm-bar{margin-bottom:10px}.adm-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}.adm-col .lbl{margin:0 0 8px}.adm-none{margin:0;font-size:14px}.adm-foot{font-size:12px;margin:12px 2px 0}
+.adm-bar{margin-bottom:10px}.adm-toggle{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;margin:0 0 14px;border:1px solid var(--line);border-radius:14px;background:var(--zone)}.adm-toggle>div{display:flex;flex-direction:column;gap:2px}.adm-toggle span{font-size:13px}.adm-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}.adm-col .lbl{margin:0 0 8px}.adm-none{margin:0;font-size:14px}.adm-foot{font-size:12px;margin:12px 2px 0}
 .adm-av{position:relative;flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-weight:700;background:var(--line);color:var(--ink)}.adm-av.a{background:var(--co);color:var(--bg)}.adm-av i{position:absolute;right:-1px;bottom:-1px;width:11px;height:11px;border-radius:50%;background:#3ccf7a;border:2px solid var(--zone)}
 .adm-who{display:flex;flex-direction:column;gap:1px;min-width:0;flex:1;overflow-wrap:anywhere}.adm-seen{font-size:12px}.adm-act{display:flex;align-items:center;gap:6px;flex:none}.adm-act .chip{padding:6px 12px;font-size:13px}
+.fr-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}.fr-code{font:700 34px 'Space Grotesk',Inter,sans-serif;letter-spacing:.18em;margin:0 0 12px;color:var(--co)}
+.ch-friends{display:flex;flex-wrap:wrap;gap:6px}.ch-linkbox{display:flex;flex-direction:column;gap:6px;margin:0 0 12px;padding:10px;border:1px dashed var(--line);border-radius:12px}.ch-linkbox code{font-size:12px;overflow-wrap:anywhere}.ch-linkbox .chip{align-self:flex-start}
 .adm-list{display:grid;gap:6px;max-height:min(62vh,640px);overflow:auto;padding-right:2px}.adm-row{padding:8px 10px!important}.adm-q{width:100%;margin:0 0 10px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit}.adm-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;flex-wrap:wrap}
 
 .play-tile.soon{border-style:dashed;cursor:default;opacity:.7}.play-tile b{font-size:16px}.play-tile span{color:var(--mut);font-size:13px}.play-tile:hover,.play-tile:focus-visible{border-color:var(--co)}
@@ -3000,6 +3002,10 @@ const firstName=n=>String(n||'').trim().split(/\s+/)[0]||'';
 /* Coins: every game's points are added to one total (synced with the account: the key starts with amlq-). */
 const COINS='amlq-coins',BOARD_OFF='amlq-board-off';
 function coins(){const v=ls.get(COINS,0);return Number.isInteger(v)&&v>0?v:0}
+function spendCoins(n){n=Math.max(0,Math.round(+n||0));if(coins()<n)return false;ls.set(COINS,coins()-n);boardsPush();return true}
+const ADMIN_FREE_KEY='amlq-admin-free-reveal';
+function revealFree(){return ISADMIN&&ls.get(ADMIN_FREE_KEY,true)!==false}
+function revealCost(r){return GUESS_PTS[r.zoom]-GUESS_PTS[r.zoom+1]}
 function addCoins(n){n=Math.max(0,Math.round(+n||0));if(!n)return 0;ls.set(COINS,coins()+n);boardsPush();return n}
 const coinTag=()=>`<span class="coin-tag" title="Coins from all games">🪙 ${coins().toLocaleString()}</span>`;
 /* Leaderboards use the profile name automatically and update themselves; "Hide me" turns that off. */
@@ -3165,7 +3171,7 @@ function profile(){
   const best=ls.get(SPRINT_BEST,null);
   app.innerHTML=`<section class="zone"><div class="row" style="align-items:center;gap:14px">
     <span class="profile-avatar" aria-hidden="true">${esc(initials)}${avatar?`<img id="profile-avatar-image" src="${esc(avatar)}" alt="" referrerpolicy="no-referrer">`:''}</span>
-    <div><h2>Profile</h2><p style="margin:4px 0 0">${esc(identity)}</p></div><button class="chip" data-a="settings" title="Look, study, AI and account settings" style="margin-left:auto">⚙️ Settings</button><button class="chip" data-a="leaderboard" data-v="coins" title="Coins from all games · open the coins leaderboard">${coinTag()}</button></div>
+    <div><h2>Profile</h2><p style="margin:4px 0 0">${esc(identity)}</p></div><button class="chip" data-a="friends" title="Your friends and invite link" style="margin-left:auto">👥 Friends</button><button class="chip" data-a="settings" title="Look, study, AI and account settings">⚙️ Settings</button><button class="chip" data-a="leaderboard" data-v="coins" title="Coins from all games · open the coins leaderboard">${coinTag()}</button></div>
     ${profileDraft?`<div style="margin-top:14px"><label for="profile-name">Display name</label>
       <input id="profile-name" type="text" maxlength="40" value="${esc(own.name)}" placeholder="${esc(defaultName)}" style="display:block;width:100%;max-width:360px;margin:4px 0 12px">
       <label for="profile-photo">Profile photo</label><input id="profile-photo" type="file" accept="image/jpeg,image/png,image/webp" style="display:block;max-width:100%;margin:4px 0 8px" ${own.busy?'disabled':''}>
@@ -3174,7 +3180,7 @@ function profile(){
       <button class="btn" data-a="profile-save" ${own.busy?'disabled':''}>Save profile</button><button class="btn alt" data-a="profile-cancel">Cancel</button></div></div>`:`<button class="chip" data-a="profile-edit" style="margin-top:10px">Edit profile</button>`}
     <p><b>${attempted}</b> questions tried · <b>${correct}</b> correct on the latest attempt</p>
     <p>Quiz Sprint best: <b>${best===null?'Play a round to set a score':esc(best)+' points'}</b></p>
-    ${profileDraft?'':'<button class="chip" data-a="leaderboard">Leaderboard</button>'}</section>
+    ${profileDraft?'':`<div class="row"><button class="chip" data-a="leaderboard">Leaderboard</button>${SY.user&&!SY.user.isAnonymous?'<button class="chip" data-a="syncout" style="margin-left:auto">↪ Sign out</button>':''}</div>`}</section>
     ${rows?`<section class="card" style="margin-top:14px"><h3>Progress by project</h3><table><thead><tr><th>Project</th><th class="n">Tried</th><th class="n">Correct</th></tr></thead><tbody>${rows}</tbody></table></section>`:''}`;
   const image=document.getElementById('profile-avatar-image');
   if(image){
@@ -3183,7 +3189,7 @@ function profile(){
   }
 }
 
-function home(){if(takePendingJoin())return;if(spotOpen){spotOpen=false;setTimeout(openMusic)}RV=null;VIEW='home';profileDraft=null;
+function home(){if(takePendingJoin())return;if(signedUser()&&PENDING_CHESS){const c=PENDING_CHESS;PENDING_CHESS=null;chOnlineJoin(c);return}if(signedUser()&&PENDING_FRIEND){FR.rows=null;FR.msg='';friendsPage();return}if(spotOpen){spotOpen=false;setTimeout(openMusic)}RV=null;VIEW='home';profileDraft=null;
   if(S?.mode){
     const regular=ls.get(KEY+':s',null);
     S=Array.isArray(regular?.ids)&&regular.ids.every(id=>BY[id])?regular:null;
@@ -3717,7 +3723,7 @@ function guessPage(){
     body=`<section class="zone"><h3 style="margin-bottom:8px">How to play</h3><ol class="how">
       <li>You see a screenshot from a popular anime, <b>mostly covered by tiles</b>.</li>
       <li>Pick which anime it's from (4 choices).</li>
-      <li>Stuck? Press <b>Reveal more</b> to uncover more tiles, but the round is worth less: 100 → 70 → 40 → 20 points.</li>
+      <li>Stuck? Press <b>Reveal more</b> to uncover more tiles. It costs 🪙 coins (30, 30, 20), and the round is worth less: 100 → 70 → 40 → 20 points.</li>
       <li>10 rounds. Share your best score on the <button class="linkbtn" data-a="leaderboard" data-v="anime">leaderboard</button>.</li></ol>
       ${hi?`<p class="mut">Your best: ${hi} points</p>`:''}
     <button class="btn" data-a="guess-start" ${g.busy?'disabled':''}>${g.busy?'Loading…':'Start'}</button>
@@ -3739,7 +3745,7 @@ function guessPage(){
     const z=r.picked!=null?1:(g.mode==='scene'?SCENE_ZOOM:GUESS_ZOOM)[r.zoom],right=r.picked!=null&&r.opts[r.picked]===r.ans;
     body=`<section class="zone"><div class="row" style="justify-content:space-between"><span class="mut">${esc(g.title)} · Round ${g.n} of ${GUESS_ROUNDS} · <b>${g.mode==='scene'?esc(r.part):'Guess from: '+esc(r.part||'Hair')}</b></span><b>${g.score} points</b></div>
     <div class="guess-pic${g.mode==='scene'?' scene':''}" role="img" aria-label="${g.mode==='scene'?'Partly hidden anime scene':'Zoomed-in picture of a character'}" style="background-image:url('${esc(r.ans.image)}');background-size:${g.mode==='scene'?'cover':z*100+'% auto'};background-position:${g.mode==='scene'||z===1?(g.mode==='scene'?'50% 50%':'50% 20%'):r.x+'% '+r.y+'%'}">${g.mode==='scene'&&r.tiles?`<div class="scene-covers" aria-hidden="true">${(()=>{const open=new Set(r.picked!=null?r.tiles:r.tiles.slice(0,SCENE_SHOW[r.zoom]));return [...Array(SCENE_TILES).keys()].map(i=>`<i class="${open.has(i)?'open':''}"></i>`).join('')})()}</div>`:''}</div>
-    ${r.picked==null?`<p class="mut">Worth ${GUESS_PTS[r.zoom]} points${r.zoom<GUESS_ZOOM.length-1?` · <button class="chip" data-a="guess-zoom">${g.mode==='scene'?'Reveal more':'Zoom out'} (−${GUESS_PTS[r.zoom]-GUESS_PTS[r.zoom+1]})</button>`:''}</p>`:
+    ${r.picked==null?`<p class="mut">Worth ${GUESS_PTS[r.zoom]} points${r.zoom<GUESS_ZOOM.length-1?(()=>{const cost=revealCost(r),free=revealFree(),poor=!free&&coins()<cost;return ` · <button class="chip" data-a="guess-zoom" ${poor?'disabled title="Not enough coins"':''}>${g.mode==='scene'?'Reveal more':'Zoom out'} (${free?'free · admin':'−'+cost+' 🪙'})</button>${poor?` <span class="mut" style="font-size:12px">Need ${cost} 🪙 (you have ${coins()})</span>`:''}`})():''}</p>`:
       `<p style="color:var(${right?'--ok':'--no'})" role="status"><b>${right?`Correct! +${GUESS_PTS[r.zoom]}`:`It was ${esc(r.ans.name)}`}</b></p>`}
     <div class="guess-opts">${r.opts.map((o,i)=>`<button class="opt${r.picked!=null&&o===r.ans?' ok':''}${r.picked===i&&o!==r.ans?' no':''}" data-a="guess-pick" data-v="${i}" ${r.picked!=null?'disabled':''}>${esc(o.name)}</button>`).join('')}</div>
     ${r.picked!=null?`<button class="btn" data-a="guess-next">${g.n>=GUESS_ROUNDS?'See score':'Next'}</button>`:''}
@@ -3775,7 +3781,7 @@ function guessAction(a,b){
   if(a==='guess'){guessPage();window.scrollTo(0,0)}
   else if(a==='guess-mode'){songAudio()?.pause();const m=b.dataset.v==='scene'?'scene':'char';if(m!==guess.mode)Object.assign(guess,{mode:m,chars:[],round:null,n:0,score:0,done:false,msg:'',loading:false});guessPage();window.scrollTo(0,0)}
   else if(a==='guess-start')guessStart();
-  else if(a==='guess-zoom'&&r&&r.picked==null&&r.zoom<GUESS_ZOOM.length-1){r.zoom++;guessPage()}
+  else if(a==='guess-zoom'&&r&&r.picked==null&&r.zoom<GUESS_ZOOM.length-1){if(!revealFree()){const cost=revealCost(r);if(!spendCoins(cost))return;}r.zoom++;guessPage()}
   else if(a==='guess-pick'&&r&&r.picked==null){r.picked=+b.dataset.v;if(r.opts[r.picked]===r.ans)guess.score+=GUESS_PTS[r.zoom];guessPage()}
   else if(a==='guess-next'&&r){
     if(guess.n>=GUESS_ROUNDS){guess.done=true;guess.earned=addCoins(guess.score);const k=guess.mode+':'+guess.title,best=lsr(GUESS_BEST,{});best[k]=Math.max(best[k]||0,guess.score);try{localStorage.setItem(GUESS_BEST,JSON.stringify(best))}catch{}guessPage()}
@@ -3918,6 +3924,7 @@ function chLearn(st,winner){
   localStorage.setItem(CH_BRAIN_KEY,JSON.stringify(br));
 }
 function chNew(mode,level){
+  if(CH?.online)chOnlineStop();
   const back=['R','N','B','Q','K','B','N','R'],b=Array(64).fill(null);
   for(let i=0;i<8;i++){b[i]='b'+back[i];b[8+i]='bP';b[48+i]='wP';b[56+i]='w'+back[i]}
   const pick=lsr(CH_SIDE_KEY,'w'),you=pick==='r'?(Math.random()<.5?'w':'b'):pick==='b'?'b':'w';
@@ -3997,6 +4004,179 @@ function chMove(m){CH.hist.push({b:CH.b,turn:CH.turn,castle:CH.castle,ep:CH.ep,l
 function chAiTurn(){const st=CH;if(!st||!st.started||st.mode!=='ai'||st.over||st.turn===st.you)return;st.thinking=true;
   const el=document.querySelector('.ch-status');if(el)el.textContent='Computer is thinking…';document.querySelector('[data-a="ch-undo"]')?.setAttribute('disabled','');
   setTimeout(()=>{if(CH!==st)return;const mv=chBest(st,chDepth(st),st.level===4?chBrain():null);st.thinking=false;if(mv)chMove(mv);if(VIEW==='chess')chessPage()},320)}
+
+/* ---------- Friends (friend code + invite link) and online chess ---------- */
+let PENDING_FRIEND=null,PENDING_CHESS=null,FR={rows:null,invites:[],code:'',msg:'',busy:false},CHG={name:'',status:'',busy:false};
+try{const q=new URLSearchParams(location.search),f=q.get('friend'),c=q.get('chess');
+  if(f&&/^[A-Za-z0-9]{6}$/.test(f))PENDING_FRIEND=f.toUpperCase();
+  if(c&&/^[a-z0-9]{10}$/.test(c))PENDING_CHESS=c;
+  if(f||c){const u=new URL(location.href);u.searchParams.delete('friend');u.searchParams.delete('chess');history.replaceState(history.state,'',u.pathname+u.search+u.hash)}}catch(e){}
+const FCODE_KEY='amlq-friend-code';
+const signedUser=()=>!!(SY.user&&!SY.user.isAnonymous&&SY.fs&&SY.db);
+const myNick=()=>(firstName(SY.user?.displayName)||'Player').replace(/[^A-Za-z0-9 _-]/g,'').slice(0,24)||'Player';
+const siteURL=()=>location.origin+location.pathname;
+async function myFriendCode(){
+  let c=ls.get(FCODE_KEY,'');
+  for(let tries=0;tries<4;tries++){
+    if(!/^[A-Z0-9]{6}$/.test(c))c=liveCode();
+    try{await SY.fs.setDoc(SY.fs.doc(SY.db,'friendCodes',c),{uid:SY.user.uid,name:myNick()});ls.set(FCODE_KEY,c);return c}
+    catch(e){if(e?.code!=='permission-denied')throw e;c=''}
+  }
+  throw {code:'no-code'};
+}
+async function friendsLoad(){
+  if(!signedUser()||FR.busy)return;FR.busy=true;
+  const fs=SY.fs,me=SY.user.uid;
+  try{
+    const [code,snap,inv]=await Promise.all([myFriendCode(),fs.getDocs(fs.collection(SY.db,'friends',me,'list')),
+      fs.getDocs(fs.query(fs.collection(SY.db,'chessGames'),fs.where('invite','==',me),fs.where('status','==','waiting'))).catch(()=>null)]);
+    FR.code=code;FR.rows=snap.docs.map(d=>({uid:d.id,...d.data()})).sort((a,b)=>String(a.name).localeCompare(String(b.name)));
+    FR.invites=inv?inv.docs.map(d=>({id:d.id,...d.data()})).filter(g=>(g.expiresAt?.toMillis?.()||0)>Date.now()):[];
+  }catch(e){FR.msg='Could not load friends ('+(e?.code||'error')+'). If this keeps happening, the Firestore rules may need publishing.';FR.rows=FR.rows||[]}
+  FR.busy=false;
+  if(PENDING_FRIEND){const c=PENDING_FRIEND;PENDING_FRIEND=null;return friendAdd(c)}
+  if(VIEW==='friends')friendsPage();else if(VIEW==='chess'&&CH?.mode==='online'&&!CH.started)chessPage();
+}
+async function friendAdd(code){
+  code=String(code||'').trim().toUpperCase();
+  if(!/^[A-Z0-9]{6}$/.test(code)){FR.msg='Enter a 6-character friend code.';return friendsPage()}
+  const fs=SY.fs,me=SY.user.uid;
+  try{
+    const d=await fs.getDoc(fs.doc(SY.db,'friendCodes',code));
+    if(!d.exists()){FR.msg='No one has the code '+code+'.';return friendsPage()}
+    const {uid,name}=d.data();
+    if(uid===me){FR.msg='That is your own code. Send it to a friend instead.';return friendsPage()}
+    if((FR.rows||[]).some(r=>r.uid===uid)){FR.msg=name+' is already your friend.';return friendsPage()}
+    await fs.setDoc(fs.doc(SY.db,'friends',me,'list',uid),{name:String(name||'Friend').slice(0,24),at:fs.serverTimestamp()});
+    await fs.setDoc(fs.doc(SY.db,'friends',uid,'list',me),{name:myNick(),at:fs.serverTimestamp()});
+    FR.msg='🎉 '+name+' is now your friend.';FR.rows=null;
+  }catch(e){FR.msg='Could not add friend ('+(e?.code||'error')+').'}
+  friendsPage();
+}
+async function friendRemove(uid,name){
+  if(!confirm('Remove '+name+' from your friends?'))return;
+  const fs=SY.fs,me=SY.user.uid;
+  try{await fs.deleteDoc(fs.doc(SY.db,'friends',me,'list',uid));await fs.deleteDoc(fs.doc(SY.db,'friends',uid,'list',me)).catch(()=>{});FR.rows=(FR.rows||[]).filter(r=>r.uid!==uid);FR.msg='Removed '+name+'.'}
+  catch(e){FR.msg='Could not remove ('+(e?.code||'error')+').'}
+  friendsPage();
+}
+function friendsPage(){
+  VIEW='friends';RV=null;
+  const head=`<div class="dashboard-head"><div class="row" style="align-items:center;gap:12px;flex-wrap:nowrap"><button class="backbtn" data-a="profile" title="Back to Profile" aria-label="Back to Profile"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2>👥 Friends</h2></div>${signedUser()?'<button class="backbtn" data-a="fr-refresh" title="Refresh" aria-label="Refresh"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>':''}</div>`;
+  if(!signedUser()){app.innerHTML=head+`<section class="zone"><p style="margin:0">Sign in with Google to add friends and play chess with them.</p></section>`;return}
+  if(FR.rows==null&&!FR.busy)friendsLoad();
+  const link=FR.code?siteURL()+'?friend='+FR.code:'';
+  const av=n=>`<span class="adm-av">${esc(String(n||'?').trim().charAt(0).toUpperCase()||'?')}</span>`;
+  const inv=FR.invites.length?`<section class="zone fr-inv"><p class="lbl" style="margin:0 0 8px">♟️ Chess challenges</p><div class="adm-list">${FR.invites.map(g=>`<div class="adm-row">${av(g.wName)}<div class="adm-who"><b>${esc(g.wName||'A friend')}</b><span class="mut">challenged you to chess</span></div><div class="adm-act"><button class="btn" data-a="fr-accept" data-v="${esc(g.id)}">Play</button></div></div>`).join('')}</div></section><div class="gap"></div>`:'';
+  const rows=FR.rows==null?'<p class="mut" style="margin:0">Loading…</p>':FR.rows.length?`<div class="adm-list">${FR.rows.map(r=>`<div class="adm-row">${av(r.name)}<div class="adm-who"><b>${esc(r.name||'Friend')}</b></div><div class="adm-act"><button class="chip" data-a="fr-challenge" data-uid="${esc(r.uid)}" data-name="${esc(r.name||'Friend')}">♟️ Challenge</button><button class="chip" data-a="fr-remove" data-uid="${esc(r.uid)}" data-name="${esc(r.name||'Friend')}" title="Remove friend" aria-label="Remove ${esc(r.name||'friend')}">✕</button></div></div>`).join('')}</div>`:'<p class="mut" style="margin:0">No friends yet. Share your invite link or add a code below.</p>';
+  app.innerHTML=head+`${inv}<div class="fr-grid">
+    <section class="zone fr-me"><p class="lbl" style="margin:0 0 6px">Your friend code</p><p class="fr-code">${FR.code?esc(FR.code):'······'}</p>
+      <div class="row"><button class="btn" data-a="fr-copylink" ${link?'':'disabled'}>🔗 Copy invite link</button><button class="chip" data-a="fr-copycode" ${FR.code?'':'disabled'}>Copy code</button></div>
+      <p class="mut" style="font-size:13px;margin:10px 0 0">Anyone who opens your link (and signs in) becomes your friend.</p></section>
+    <section class="zone"><p class="lbl" style="margin:0 0 6px">Add a friend</p><div class="row" style="flex-wrap:nowrap"><input id="fr-code" class="adm-q" style="margin:0;text-transform:uppercase;letter-spacing:.15em" maxlength="6" placeholder="Friend code" aria-label="Friend code" autocomplete="off"><button class="btn" data-a="fr-add">Add</button></div></section></div>
+    <div class="gap"></div><section class="zone"><p class="lbl" style="margin:0 0 8px">Your friends${FR.rows?' · '+FR.rows.length:''}</p>${rows}</section>
+    <p class="mut" role="status" style="min-height:1.2em">${esc(FR.msg)}</p>`;
+}
+function friendsAction(a,b){
+  if(a==='friends'){FR.msg='';FR.rows=null;friendsPage();window.scrollTo(0,0);return}
+  if(a==='fr-refresh'){FR.rows=null;FR.msg='';return friendsPage()}
+  if(a==='fr-copylink'&&FR.code){navigator.clipboard?.writeText(siteURL()+'?friend='+FR.code);FR.msg='Invite link copied. Send it to your friend.';return friendsPage()}
+  if(a==='fr-copycode'&&FR.code){navigator.clipboard?.writeText(FR.code);FR.msg='Code copied.';return friendsPage()}
+  if(a==='fr-add')return friendAdd(document.getElementById('fr-code')?.value);
+  if(a==='fr-remove')return friendRemove(b.dataset.uid,b.dataset.name);
+  if(a==='fr-challenge')return chOnlineCreate(b.dataset.uid,b.dataset.name);
+  if(a==='fr-accept')return chOnlineJoin(b.dataset.v);
+  if(a==='fr-chess-guest')return chGuestJoin();
+}
+/* online chess: chessGames/{id}; white creates, black joins (a friend, or anyone with the link) */
+const chRef=id=>SY.fs.doc(SY.db,'chessGames',id);
+function chGameId(){const a='abcdefghijkmnpqrstuvwxyz23456789';return Array.from(crypto.getRandomValues(new Uint8Array(10)),n=>a[n%32]).join('')}
+const chLink=id=>siteURL()+'?chess='+id;
+function chOnlineStop(){try{CH?.online?.unsub?.()}catch(e){}}
+async function chOnlineCreate(invite,inviteName){
+  if(!signedUser()){alert('Sign in with Google to play online.');return}
+  chNew('online',CH?.level||2);const st=CH;
+  const id=chGameId(),fs=SY.fs;
+  try{await fs.setDoc(chRef(id),{w:SY.user.uid,b:'',wName:myNick(),bName:'',invite:invite||'',board:st.b.map(x=>x||''),turn:'w',castle:st.castle,ep:-1,last:null,moves:0,status:'waiting',result:'',expiresAt:fs.Timestamp.fromMillis(Date.now()+24*3600000)})}
+  catch(e){alert('Could not create the game ('+(e?.code||'error')+'). The Firestore rules may need publishing.');return}
+  chOnlineListen(id,'w',inviteName||'');VIEW='chess';chessPage();window.scrollTo(0,0);
+}
+async function chOnlineJoin(id,name){
+  const fs=SY.fs,me=SY.user?.uid;if(!me)return;
+  try{
+    const g=(await fs.getDoc(chRef(id))).data();
+    if(!g)throw {msg:'This chess game was not found or has ended.'};
+    if((g.expiresAt?.toMillis?.()||0)<Date.now())throw {msg:'This chess game has expired.'};
+    if(g.w===me||g.b===me){chNew('online');chOnlineListen(id,g.w===me?'w':'b');VIEW='chess';return chessPage()}
+    if(g.status!=='waiting'||g.b)throw {msg:'This game already has two players.'};
+    if(g.invite&&g.invite!==me)throw {msg:'This game was made for someone else.'};
+    await fs.updateDoc(chRef(id),{b:me,bName:(name||myNick()).slice(0,24),status:'playing'});
+    chNew('online');chOnlineListen(id,'b');VIEW='chess';chessPage();window.scrollTo(0,0);
+  }catch(e){const m=e?.msg||'Could not join ('+(e?.code||'error')+').';if(GUEST||VIEW==='gate'){CHG.status=m;CHG.busy=false;return gate()}alert(m)}
+}
+function chOnlineListen(id,me,inviteName){
+  const st=CH;st.mode='online';st.you=me;st.started=true;
+  st.online={id,me,status:'waiting',wName:me==='w'?myNick():'',bName:inviteName||'',moves:0,result:''};
+  st.online.unsub=SY.fs.onSnapshot(chRef(id),snap=>{
+    if(CH!==st)return;const o=st.online,g=snap.data();
+    if(!g){o.status='gone';if(VIEW==='chess')chessPage();return}
+    Object.assign(o,{status:g.status,wName:g.wName||o.wName,bName:g.bName||o.bName,result:g.result});
+    if(g.moves>o.moves){
+      const m=g.last&&g.moves===o.moves+1&&chLegal(st).find(x=>x.from===g.last.from&&x.to===g.last.to);
+      if(m)chMove(m);else Object.assign(st,{b:g.board.map(x=>x||null),turn:g.turn,castle:g.castle,ep:g.ep,last:g.last,sel:-1,moves:[]});
+      o.moves=g.moves;
+    }
+    if(g.status==='over'&&!st.over){st.over=g.result||'Game over'}
+    if(VIEW==='chess')chessPage();
+  },()=>{st.online.status='gone';if(VIEW==='chess')chessPage()});
+}
+async function chOnlinePush(){
+  const st=CH,o=st.online;if(!o)return;o.moves++;
+  const data={board:st.b.map(x=>x||''),turn:st.turn,castle:st.castle,ep:st.ep,last:st.last?{from:st.last.from,to:st.last.to}:null,moves:o.moves};
+  if(st.over){data.status='over';data.result=st.over}
+  try{await SY.fs.updateDoc(chRef(o.id),data)}catch(e){o.err='Your move did not send ('+(e?.code||'error')+'). Check your internet.';chessPage()}
+}
+async function chOnlineEnd(){
+  const st=CH,o=st.online;
+  if(o.status==='playing'&&!st.over){if(!confirm('Resign this game? Your friend wins.'))return;
+    const res=(st.you==='w'?'Black':'White')+' wins ('+myNick()+' resigned)';
+    try{await SY.fs.updateDoc(chRef(o.id),{status:'over',result:res})}catch(e){}}
+  else if(o.status==='waiting'){try{await SY.fs.deleteDoc(chRef(o.id))}catch(e){}}
+  chOnlineStop();const g=GUEST;chNew('online');
+  if(g){CH=null;GUEST=false;PENDING_CHESS=null;return gate()}
+  chessPage();
+}
+function chOnlineSetup(){
+  if(!signedUser())return '<p class="mut" style="margin:6px 0 0">Sign in with Google to play online.</p>';
+  if(FR.rows==null&&!FR.busy)friendsLoad();
+  const fr=FR.rows==null?'<p class="mut" style="margin:0">Loading friends…</p>':FR.rows.length?`<div class="ch-friends">${FR.rows.map(r=>`<button class="chip" data-a="fr-challenge" data-uid="${esc(r.uid)}" data-name="${esc(r.name||'Friend')}">♟️ ${esc(r.name||'Friend')}</button>`).join('')}</div>`:'<p class="mut" style="margin:0;font-size:13px">No friends yet.</p>';
+  return `<div class="ch-opt"><p>Challenge a friend</p>${fr}<button class="chip" data-a="friends" style="margin-top:8px">👥 Manage friends</button></div>
+    <div class="ch-opt"><p>Or anyone with a link</p><button class="btn" data-a="ch-online-link">🔗 Create game link</button><p class="mut" style="font-size:12px;margin:6px 0 0">Works even if they have no account. You play White.</p></div>`;
+}
+function chOnlineActs(){
+  const o=CH.online;if(!o)return '';
+  const link=chLink(o.id);
+  return o.status==='waiting'?`<div class="ch-linkbox"><span class="mut" style="font-size:12px">Send this link:</span><code>${esc(link)}</code><button class="chip" data-a="ch-copy-link">📋 Copy link</button></div>`:'';
+}
+function chGuestPage(){
+  VIEW='gate';RV=null;applyTheme();
+  app.innerHTML=`<div class="gap"></div><section class="zone" style="max-width:480px;margin:0 auto"><p style="margin:0 0 6px;font:700 15px 'Space Grotesk',Inter,sans-serif;color:var(--co)">Revision Quiz</p><h2 style="font-size:24px;margin-bottom:6px">♟️ You're invited to play chess</h2>
+    <p class="mut" style="margin:0 0 14px">Pick a nickname and join. No account needed.</p>
+    <label class="lbl" for="chg-name">Nickname</label><div class="row" style="flex-wrap:nowrap;margin-top:6px"><input id="chg-name" class="adm-q" style="margin:0" maxlength="24" value="${esc(CHG.name)}" autocomplete="nickname"><button class="btn" data-a="fr-chess-guest" ${CHG.busy?'disabled':''}>${CHG.busy?'Joining…':'Join game'}</button></div>
+    <p class="mut" role="status" style="min-height:1.2em;margin:8px 0 0">${esc(CHG.status)}</p>
+    <p class="mut" style="font-size:13px;margin:8px 0 0">Have an account? <button class="kp-leave" data-a="syncin">Sign in with Google</button></p></section>`;
+}
+async function chGuestJoin(){
+  if(CHG.busy||!PENDING_CHESS)return;
+  CHG.name=(document.getElementById('chg-name')?.value||'').trim().replace(/[^A-Za-z0-9 _-]/g,'').slice(0,24);
+  if(CHG.name.length<2){CHG.status='Enter a nickname of at least two letters.';return chGuestPage()}
+  CHG.busy=true;CHG.status='Connecting…';chGuestPage();
+  try{await syncLoad();if(!SY.user){const c=await SY.au.signInAnonymously(SY.auth);SY.user=c.user}}
+  catch(e){CHG.busy=false;CHG.status='Could not connect ('+(e?.code||'error')+').';return chGuestPage()}
+  GUEST=true;const id=PENDING_CHESS;
+  await chOnlineJoin(id,CHG.name);
+  if(CH?.online){PENDING_CHESS=null;CHG.busy=false}
+}
 /* Games hub: add new games to GAMES and they show up here */
 const GAMES=[{a:'anime-play',icon:'🎌',name:'Anime quiz',desc:()=>'Guess the anime from a picture, its opening song or a character. Win coins.'},{a:'chess',icon:'♟️',name:'Chess',desc:()=>{const br=chBrain();return `Play the computer (4 levels) or a friend on one device. Win coins.${br.g?` The learning computer has played ${br.g} game${br.g>1?'s':''}.`:''}`}}];
 function gamesPage(){
@@ -4008,7 +4188,7 @@ function gamesPage(){
 }
 function chessPage(){
   VIEW='chess';if(!CH)chNew('ai',2);
-  const st=CH,{inCheck}=chStatus(),flip=st.mode==='ai'&&st.you==='b',king=st.b.indexOf(st.turn+'K');
+  const st=CH,{inCheck}=chStatus(),flip=(st.mode==='ai'||st.mode==='online')&&st.you==='b',king=st.b.indexOf(st.turn+'K');
   const themeKey=lsr(CH_THEME_KEY,'classic'),th=CH_THEMES[themeKey]||CH_THEMES.classic,side=lsr(CH_SIDE_KEY,'w'),br=chBrain(),setup=!st.started,soundOn=lsr(CH_SOUND_KEY,true)!==false;
   const LV=[['Easy','Relaxed'],['Medium','Thinks ahead'],['Hard','Strong'],['🧠 Learning','Gets better']];
   const sq=[];for(let k=0;k<64;k++){const i=flip?63-k:k,[r,c]=chRC(i),x=st.b[i],dot=st.moves.some(m=>m.to===i);
@@ -4017,19 +4197,19 @@ function chessPage(){
   const START={P:8,N:2,B:2,R:2,Q:1},left={w:{},b:{}};for(const x of st.b)if(x)left[x[0]][x[1]]=(left[x[0]][x[1]]||0)+1;
   const taken=c=>{const foe=c==='w'?'b':'w';let html='',val=0;for(const t of['Q','R','B','N','P']){const n=Math.max(0,START[t]-(left[foe][t]||0));val+=n*CH_VAL[t];html+=CH_GLYPH[foe+t].repeat(n)}return{html,val}};
   const tw=taken('w'),tb=taken('b'),lead=c=>{const d=(c==='w'?tw.val-tb.val:tb.val-tw.val)/100;return d>0?`<b>+${Math.round(d)}</b>`:''};
-  const who=c=>st.mode==='2p'?{av:c==='w'?'♔':'♚',name:c==='w'?'White':'Black',sub:'Player '+(c==='w'?1:2)}
+  const who=c=>st.mode==='online'?(c===st.you?{av:'🙂',name:'You',sub:c==='w'?'White':'Black'}:{av:'🌐',name:esc((c==='w'?st.online?.wName:st.online?.bName)||'Waiting…'),sub:c==='w'?'White':'Black'}):st.mode==='2p'?{av:c==='w'?'♔':'♚',name:c==='w'?'White':'Black',sub:'Player '+(c==='w'?1:2)}
     :c===st.you?{av:'🙂',name:'You',sub:c==='w'?'White':'Black'}:{av:'🤖',name:'Computer',sub:`${LV[st.level-1][0]} · ${c==='w'?'White':'Black'}`};
   const bar=c=>{const p=who(c),t=c==='w'?tw:tb,on=!setup&&!st.over&&st.turn===c;
     return `<div class="ch-player${on?' turn':''}"><span class="ch-av" aria-hidden="true">${p.av}</span><span class="ch-pn"><b class="${on&&st.thinking?'ch-dots':''}">${p.name}</b><small>${p.sub}</small></span><span class="ch-capt" aria-label="Captured pieces">${t.html}${lead(c)}</span></div>`};
   const top=flip?'w':'b',bottom=flip?'b':'w';
   const seg=(act,cur,items)=>`<div class="ch-seg">${items.map(([v,l,sub])=>`<button data-a="${act}" data-v="${v}" aria-pressed="${String(cur)===String(v)}">${l}${sub?`<small>${sub}</small>`:''}</button>`).join('')}</div>`;
   const settings=`
-      <div class="ch-opt"><p>Opponent</p>${seg('ch-mode',st.mode,[['ai','🤖 Computer','Win coins'],['2p','👥 Friend','Same device']])}</div>
+      <div class="ch-opt"><p>Opponent</p>${seg('ch-mode',st.mode,[['ai','🤖 Computer','Win coins'],['2p','👥 Same device','Take turns'],['online','🌐 Online','Friend or link']])}</div>
       ${st.mode==='ai'?`<div class="ch-opt"><p>Difficulty</p>${seg('ch-level',st.level,LV.map(([l,sub],i)=>[i+1,l,sub]))}</div>
       <div class="ch-opt"><p>Play as</p>${seg('ch-side',side,[['w','♔ White','Moves first'],['b','♚ Black','Moves second'],['r','🎲 Random','']])}</div>`:''}
       <div class="ch-opt"><p>Board</p><div class="ch-themes">${Object.entries(CH_THEMES).map(([k,[n,l,d]])=>`<button data-a="ch-theme" data-v="${k}" aria-pressed="${k===themeKey}" title="${n}" aria-label="${n} board" style="background:linear-gradient(135deg,${l} 50%,${d} 50%)"></button>`).join('')}</div></div>
       ${st.mode==='ai'&&st.level===4?`<div class="ch-brain"><span>🧠 Remembers moves that won or lost, and thinks deeper as it plays. <b>${br.g}</b> games learned (it won ${br.w}, you won ${br.l}) · depth <b>${chBrainDepth(br)}</b>/4</span><button class="chip" data-a="ch-brain-reset">Reset memory</button></div>`:''}`;
-  const msg=st.over?`<b>${esc(st.over)}</b>${st.earned?` <span class="coin-tag">+${st.earned} 🪙</span>`:''}`
+  const o=st.online,msg=st.mode==='online'&&!st.over?(o?.status==='waiting'?'Waiting for your friend to join…':o?.status==='gone'?'This game was closed.':st.turn===st.you?`Your move${inCheck?' · <b style="color:var(--no)">Check!</b>':''}`:`${esc((st.you==='w'?o?.bName:o?.wName)||'Friend')} to move`):st.over?`<b>${esc(st.over)}</b>${st.earned?` <span class="coin-tag">+${st.earned} 🪙</span>`:''}`
     :st.thinking?'Computer is thinking…'
     :st.mode==='ai'?(st.turn===st.you?`Your move${inCheck?' · <b style="color:var(--no)">Check!</b>':''}`:'Computer to move')
     :`${st.turn==='w'?'White':'Black'} to move${inCheck?' · <b style="color:var(--no)">Check!</b>':''}`;
@@ -4040,14 +4220,15 @@ function chessPage(){
       <div class="${setup?'ch-preview':''}">${setup?board:bar(top)+board+bar(bottom)}</div>
       <div class="ch-side">${setup?`
         <div class="ch-card"><h3>Set up your game</h3>${settings}
-          <div class="row" style="align-items:center;margin-top:4px"><button class="btn" data-a="ch-start">▶ Start game</button><span class="mut">${st.mode==='ai'?`Win for ${chWinCoins(st)} 🪙`:'Take turns on this device'}</span></div></div>`
+          ${st.mode==='online'?chOnlineSetup():`<div class="row" style="align-items:center;margin-top:4px"><button class="btn" data-a="ch-start">▶ Start game</button><span class="mut">${st.mode==='ai'?`Win for ${chWinCoins(st)} 🪙`:'Take turns on this device'}</span></div>`}</div>`
       :`
         <div class="ch-card" aria-live="polite"><p class="ch-msg ch-status">${msg}</p>
           <p class="mut" style="margin:0 0 12px;font-size:13px">${st.over?'Play again or change the settings below.':'Tap a piece, then a highlighted square.'+(st.mode==='ai'?` Win for ${chWinCoins(st)} 🪙.`:'')}</p>
-          <div class="ch-acts">${st.over?'<button class="btn" data-a="ch-new">Play again</button>':`<button class="btn alt" data-a="ch-undo" ${!st.hist.length||st.thinking?'disabled':''}>↶ Undo</button><button class="btn alt" data-a="ch-new">New game</button>`}<button class="btn alt" data-a="ch-setup" title="Leave this game and choose new settings">✕ End game</button>${soundBtn}</div></div>
-        <details class="ch-card ch-set"><summary>⚙️ Game settings</summary><p class="mut" style="margin:0 0 10px;font-size:13px">${st.hist.length&&!st.over?'Changing opponent, difficulty or side restarts the game. Board colour changes right away.':'Changes apply to the next game.'}</p>${settings}</details>`}
+          ${st.mode==='online'?chOnlineActs()+(o?.err?`<p class="mut" style="color:var(--no)">${esc(o.err)}</p>`:''):''}<div class="ch-acts">${st.mode==='online'?'':st.over?'<button class="btn" data-a="ch-new">Play again</button>':`<button class="btn alt" data-a="ch-undo" ${!st.hist.length||st.thinking?'disabled':''}>↶ Undo</button><button class="btn alt" data-a="ch-new">New game</button>`}<button class="btn alt" data-a="ch-setup" title="Leave this game and choose new settings">${st.mode==='online'?(st.over||o?.status!=='playing'?'✕ Leave':'🏳️ Resign'):'✕ End game'}</button>${soundBtn}</div></div>
+        ${st.mode==='online'?'':`<details class="ch-card ch-set"><summary>⚙️ Game settings</summary><p class="mut" style="margin:0 0 10px;font-size:13px">${st.hist.length&&!st.over?'Changing opponent, difficulty or side restarts the game. Board colour changes right away.':'Changes apply to the next game.'}</p>${settings}</details>`}`}
       </div></div></section>`;
   if(st.glow)st.glowed=true;
+  document.body.classList.toggle('kp-on',!!(GUEST&&st.online));
   if(document.querySelector('details.ch-set')&&CH_SET_OPEN)document.querySelector('details.ch-set').open=true;
   document.querySelector('details.ch-set')?.addEventListener('toggle',e=>{CH_SET_OPEN=e.target.open});
   chAnimate(st);
@@ -4062,9 +4243,12 @@ function chessAction(a,b){
   const ok=()=>!live||confirm('This will restart the game. Restart now?');
   const fresh=(mode,level,start)=>{const was=st.started;chNew(mode,level);CH.started=start??was;chessPage();chAiTurn()};
   if(a==='ch-start'){st.started=true;const pick=lsr(CH_SIDE_KEY,'w');if(pick==='r')st.you=Math.random()<.5?'w':'b';chessPage();return chAiTurn()}
+  if(a==='ch-setup'&&st.online)return chOnlineEnd();
+  if(a==='ch-online-link')return chOnlineCreate('','');
+  if(a==='ch-copy-link'&&st.online){navigator.clipboard?.writeText(chLink(st.online.id));b.textContent='✓ Copied';return}
   if(a==='ch-setup'){if(live&&!confirm('End this game? Your moves will not be saved.'))return;chNew(st.mode,st.level);return chessPage()}
   if(a==='ch-new')return fresh(st.mode,st.level,true);
-  if(a==='ch-mode'){if(!ok())return;return fresh(b.dataset.v==='2p'?'2p':'ai',st.level)}
+  if(a==='ch-mode'){if(!ok())return;return fresh(['2p','online'].includes(b.dataset.v)?b.dataset.v:'ai',st.level)}
   if(a==='ch-level'){if(!ok())return;return fresh('ai',+b.dataset.v||2)}
   if(a==='ch-side'){if(!ok())return;localStorage.setItem(CH_SIDE_KEY,JSON.stringify(['w','b','r'].includes(b.dataset.v)?b.dataset.v:'w'));return fresh('ai',st.level)}
   if(a==='ch-sound'){const on=lsr(CH_SOUND_KEY,true)===false;localStorage.setItem(CH_SOUND_KEY,JSON.stringify(on));if(on)chSound('move');return chessPage()}
@@ -4073,8 +4257,9 @@ function chessAction(a,b){
   if(a==='ch-undo'&&st.hist.length&&!st.thinking){const back=st.mode==='ai'&&st.turn===st.you?2:1;for(let k=0;k<back&&st.hist.length;k++){const h=st.hist.pop();st.trail.pop();Object.assign(st,h)}Object.assign(st,{sel:-1,moves:[],over:'',earned:0,anim:null,sounded:false,glow:false,glowed:false});chessPage();return chAiTurn()}
   if(a==='ch-sq'&&st.started&&!st.over&&!st.thinking){
     if(st.mode==='ai'&&st.turn!==st.you)return;
+    if(st.mode==='online'&&(st.turn!==st.you||st.online?.status!=='playing'))return;
     const i=+b.dataset.v,m=st.moves.find(m=>m.to===i);
-    if(m){chMove(m);chessPage();chAiTurn();return}
+    if(m){chMove(m);chessPage();if(st.mode==='online')chOnlinePush();chAiTurn();return}
     const x=st.b[i];if(x&&x[0]===st.turn){st.sel=i;st.moves=chLegal(st).filter(m=>m.from===i);chSound('select')}else{st.sel=-1;st.moves=[]}
     chessPage();
   }
@@ -5636,8 +5821,8 @@ function toWhere(){try{songAudio()?.pause();clearInterval(songQ.tick)}catch{}if(
 function updateAppView(){
   /* not signed in (or a guest player): only the sign-in page and the live game are allowed */
   let locked=false;try{locked=GATE&&(!SY.user||SY.user.isAnonymous)}catch(e){}
-  if(locked&&!['gate','live'].includes(VIEW)){if(GUEST&&liveGame?.room){VIEW='live';return drawLiveGame()}return gate()}
-  if(VIEW!=='live')document.body.classList.remove('kp-on');
+  if(locked&&!['gate','live'].includes(VIEW)&&!(VIEW==='chess'&&GUEST&&CH?.online)){if(GUEST&&liveGame?.room){VIEW='live';return drawLiveGame()}return gate()}
+  if(VIEW!=='live'&&!(VIEW==='chess'&&GUEST))document.body.classList.remove('kp-on');
   updateNavigation();
   musicFab();menuFab();watchLaptopMusic();watchSpotify();
   updateQuizClock();
@@ -5650,7 +5835,7 @@ function updateAppView(){
 function updateNavigation(){
   const nav=document.getElementById('app-nav');
   nav.hidden=VIEW==='gate'||!app.firstElementChild;
-  const page=['music','profile'].includes(VIEW)?VIEW:['settings','admin','leaderboard'].includes(VIEW)?'profile':['games','chess','guess','webquiz'].includes(VIEW)?'games':VIEW==='admin'?'settings':VIEW==='leaderboard'?'profile':'home';
+  const page=['music','profile'].includes(VIEW)?VIEW:['settings','admin','leaderboard','friends'].includes(VIEW)?'profile':['games','chess','guess','webquiz'].includes(VIEW)?'games':VIEW==='admin'?'settings':VIEW==='leaderboard'?'profile':'home';
   nav.querySelectorAll('.nav-destinations [data-page]').forEach(button=>{
     if(button.dataset.page===page)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');
   });
@@ -5753,6 +5938,7 @@ app.addEventListener('click',e=>{
   else if(a==='home'){home();window.scrollTo(0,0)}
   else if(a==='live-game')openLiveGame();
   else if(a.startsWith('song-')){songAction(a,b)}
+  else if(a==='friends'||a.startsWith('fr-')){friendsAction(a,b)}
   else if(a==='games'||a==='chess'||a.startsWith('ch-')){chessAction(a,b)}
   else if(a==='anime-play'){guessAction('guess-mode',{dataset:{v:'scene'}})}
   else if(a==='live-copylink'&&liveGame){navigator.clipboard?.writeText(liveJoinURL(liveGame.code)).then(()=>{b.textContent='Link copied';setTimeout(()=>{if(b.isConnected)b.textContent='Copy join link'},1500)},()=>{})}
@@ -5795,6 +5981,7 @@ app.addEventListener('click',e=>{
   else if(a==='syncout'){syncSignOut()}
   else if(a==='admin'||a==='adm-load'){adminLoad();if(a==='admin')window.scrollTo(0,0)}
   else if(a==='adm-show'){ADM.show=!ADM.show;adminPage()}
+  else if(a==='adm-free'){ls.set(ADMIN_FREE_KEY,!revealFree());adminPage()}
   else if(a==='adm-tab'){ADM.tab=b.dataset.v;adminPage()}
   else if(a==='adm-set'){const on=b.dataset.v==='1',name=b.closest('.adm-row')?.querySelector('b')?.textContent||'this user';showModal(on?'Make admin?':'Remove admin?',on?esc(name)+' will be able to see every user and change admins.':esc(name)+' will become a normal user.',on?'Make admin':'Remove admin',()=>adminSet(b.dataset.uid,on),!on)}
   else if(a==='sync-delete'){if(!delOk())return;showModal('Delete your account?','All your projects, answers, settings and leaderboard score on this site will be deleted from the cloud and this device. <b>This can’t be undone.</b> Google will ask you to confirm.','Delete forever',()=>syncDeleteAccount(),true)}
@@ -6170,6 +6357,7 @@ function adminPage(){
   const search=n=>n>6?`<input class="adm-q" id="adm-q" type="search" placeholder="Search name or email" aria-label="Search accounts">`:'';
   const panel=tab==='users'?search(users.length)+list(users.slice().sort(byLast),'No users yet.')+'<p class="mut adm-none" id="adm-nomatch" hidden>No match.</p>':tab==='admins'?search(admins.length)+list(admins.slice().sort(byLast),'No admins.'):`<div class="adm-cols">${col('🟢 Users',onU,'No users online.')}${col('🛡️ Admins',onA,'No admins online.')}</div>`;
   const body=ADM.busy?'<p class="mut">Loading…</p>':`<div class="adm-stats">${stat(users.length,'Users signed up','👥')}${stat(onU.length+onA.length,'Online now','🟢')}</div>
+    <div class="adm-toggle"><div><b>🪙 Free "Reveal more" for admins</b><span class="mut">On: admins reveal for free in Anime quiz. Off: admins pay coins like everyone.</span></div><button class="chip ${revealFree()?'on':''}" aria-pressed="${revealFree()}" data-a="adm-free">${revealFree()?'On':'Off'}</button></div>
     <div class="adm-bar"><div class="set-tabs">${tb('online','🟢 Online')}${tb('users','👥 Users ('+users.length+')')}${tb('admins','🛡️ Admins ('+admins.length+')')}</div></div>
     <section class="zone">${panel}</section>
     <p class="mut adm-foot">Users = everyone except admins · Online = site open in the last 5 minutes · <a href="https://console.firebase.google.com/project/${FIREBASE.projectId}/authentication/users" target="_blank" rel="noopener noreferrer">Firebase sign-in list ↗</a></p>`;
@@ -6197,7 +6385,7 @@ function syncHTML(){
     <div class="row"><button class="btn" data-a="syncin" ${SY.loading?'disabled':''}>${SY.loading?'Loading…':'Sign in with Google'}</button></div>`+PRIVACY;
   }else{
     h+=`<p class="mut" style="margin:0 0 10px">Signed in as <b style="color:var(--ink)">${esc(maskEmail(SY.user.email)||firstName(SY.user.displayName)||'you')}</b>. Changes sync within a few seconds.</p><p class="mut" style="margin:0 0 10px;font-size:13px">Synced: your projects, right/wrong progress, where you are in the quiz, Ask chats, AI questions, Gemini key and model, and usage count.</p>
-    <div class="row"><button class="btn alt" data-a="syncout">Sign out</button></div>
+    <p class="mut" style="margin:0;font-size:13px">Sign out from your Profile page.</p>
     <details class="old" style="margin-top:14px"><summary>Account ID</summary><p class="mut" style="margin:0;padding:0 14px 12px;font-size:13px">Your user ID: <code style="user-select:all">${esc(SY.user.uid)}</code></p></details>
     <details class="old"><summary>Delete my account</summary><div style="padding:0 14px 12px"><p class="mut" style="margin:8px 0">Deletes your saved projects, answers, settings and leaderboard score from the cloud and this device, and removes your Google sign-in from this site. This can't be undone. Your Google account itself is not affected.</p><label class="field" style="margin:0 0 10px;max-width:360px">${SY.user.email?`Type your Gmail address to confirm <span class="mut">(${esc(maskEmail(SY.user.email))})</span>`:'Type DELETE to confirm'}<input id="del-confirm" type="email" autocomplete="off" spellcheck="false" placeholder="${SY.user.email?'you@gmail.com':'DELETE'}"></label><button class="btn bad" data-a="sync-delete" id="del-btn" disabled>Delete my account</button></div></details>`+PRIVACY;
   }
@@ -6206,7 +6394,7 @@ function syncHTML(){
 /* The website requires Firebase sign-in. The Claude artifact uses its own account. */
 const GATE=!!FIREBASE&&!(window.claude&&window.claude.use)&&!(location.hostname==='localhost'&&/nogate/.test(location.search));
 let ENTERED=false;
-function gate(){if(PENDING_JOIN||GUEST){const c=PENDING_JOIN||liveGame?.code||'';PENDING_JOIN=null;pauseMusic();applyTheme();if(GUEST&&liveGame&&VIEW==='live')return drawLiveGame();return guestStart(c)}VIEW='gate';RV=null;pauseMusic();applyTheme();
+function gate(){if(GUEST&&CH?.online){VIEW='chess';return chessPage()}if(PENDING_CHESS)return chGuestPage();if(PENDING_JOIN||GUEST){const c=PENDING_JOIN||liveGame?.code||'';PENDING_JOIN=null;pauseMusic();applyTheme();if(GUEST&&liveGame&&VIEW==='live')return drawLiveGame();return guestStart(c)}VIEW='gate';RV=null;pauseMusic();applyTheme();
   app.innerHTML=`<div class="gap"></div><section class="zone" style="max-width:560px;margin:0 auto"><p style="margin:0 0 6px;font:700 15px 'Space Grotesk',Inter,sans-serif;color:var(--co)">Revision Quiz</p><h2 style="font-size:24px;margin-bottom:6px">Sign in to start revising</h2>
   <p class="mut" style="margin:0 0 14px">Use your Google account. Your progress, Ask chats and settings are saved to your account, so you can carry on from your phone or laptop.</p>
   <div class="row"><button class="btn" data-a="syncin" ${SY.loading||!SY.ready?'disabled':''}>${SY.ready?'Sign in with Google':'Loading…'}</button></div>
