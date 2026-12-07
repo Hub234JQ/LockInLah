@@ -3715,7 +3715,7 @@ function drawLiveGame(){
     const plan=(p=>p&&(p.kind||'school')===game.kind?p:null)(getLivePlan());
     const si=document.getElementById('live-series');if(si)game.series=si.value;
     const anime=game.kind==='anime';
-    const head=anime?`<div class="dashboard-head"><div class="row" style="align-items:center;gap:12px;flex-wrap:nowrap"><button class="backbtn" data-a="games" title="Back to Games" aria-label="Back to Games"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2>🎌 Anime quiz</h2></div></div>${webTabs('live')}`:`<div class="dashboard-head"><h2>📚 Live game</h2>${back}</div>`;
+    const head=anime?`<div class="dashboard-head"><div class="row" style="align-items:center;gap:12px;flex-wrap:nowrap"><button class="backbtn" data-a="games" title="Back to Games" aria-label="Back to Games"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2>🎉 Live anime game</h2></div></div>`:`<div class="dashboard-head"><h2>📚 Live game</h2>${back}</div>`;
     const modes=[['scene','🎬 Scene'],['song','🎵 Opening'],['char','🧑 Character'],['mix','🎲 Mix']];
     const animeOpts=`<p class="lbl" style="margin-top:14px">Rounds</p><div class="chips">${modes.map(([v,t])=>`<button class="chip ${game.src===v?'on':''}" aria-pressed="${game.src===v}" data-a="live-src" data-v="${v}">${t}</button>`).join('')}</div>
       <p class="mut">${{scene:'10 rounds. Everyone sees a screenshot and picks the anime.',song:'10 rounds. Everyone hears a song clip on their own phone (sound on) and picks the anime.',char:'10 rounds. Everyone sees a zoomed-in character and picks their name.',mix:'10 rounds: 5 scenes and 5 openings, mixed up. Sound on.'}[game.src]||''}</p>
@@ -4939,6 +4939,7 @@ function gamesPage(){
   app.innerHTML=`<div class="dashboard-head"><div class="row" style="align-items:center;gap:12px;flex-wrap:nowrap"><h2>Games</h2></div></div>
     <section class="zone"><div class="row" style="justify-content:space-between;align-items:center;margin-bottom:10px"><p class="mut" style="margin:0">Pick a game.</p></div>
     <div class="play-grid">${GAMES.map(g=>`<button class="play-tile" data-a="${g.a}"><b>${g.icon} ${esc(g.name)}</b><span>${esc(g.desc())}</span></button>`).join('')}
+    <button class="play-tile" data-a="live-anime"><b>🎉 Live anime game</b><span>Guess anime with friends (QR code)</span></button>
     <div class="play-tile soon" aria-disabled="true"><b>➕ More games</b><span>Coming soon</span></div></div></section>`;
 }
 function chessPage(){
@@ -5337,13 +5338,7 @@ function restrictedAnimePage(){
       <button class="btn" type="submit">Play</button></div>
       <p class="mut" style="font-size:13px;margin:8px 0 0">A MyAnimeList genre page, a public catalog API, or a page with title data.</p>
     </form>${unlimitedCoverPicker()}`;
-  const covers=run?.covers;
-  const coverGallery=covers?.length?`<details class="aq-source uq-cover-gallery" ${run.coverGalleryOpen?'open':''}>
-    <summary>Title covers (${covers.length})</summary>
-    <div class="uq-cover-grid">${covers.map(({title,media})=>`<figure><img class="uq-cover" src="${esc(media.cover)}" alt="" loading="lazy" referrerpolicy="no-referrer"><figcaption>${esc(title)}</figcaption></figure>`).join('')}</div>
-  </details>`:'';
-  const sourceNote=run?.usedActionStarter?'<p class="mut">Using the built-in Action catalog because the live catalog was unavailable. <a href="https://github.com/cedya77/anime-offline-database" target="_blank" rel="noopener noreferrer">Catalog source</a></p>':'';
-  app.innerHTML=`<div class="dashboard-head"><h2>Anime quiz</h2></div>${webTabs('restricted')}<section class="zone">${body}${sourceNote}<p class="mut" role="status">${esc(error)}</p>${coverGallery}</section>`;
+  app.innerHTML=`<div class="dashboard-head"><h2>Anime quiz</h2></div>${webTabs('restricted')}<section class="zone">${body}<p class="mut" role="status">${esc(error)}</p></section>`;
   unlimitedCoverFeedback();
 }
 async function restrictedAnimeAction(action,choice){
@@ -5404,7 +5399,7 @@ async function restrictedAnimeAction(action,choice){
   if(VIEW==='restricted-anime')restrictedAnimePage();
 }
 function webTabs(cur){
-  const t=[['scene','guess-mode','scene','Scene & Opening','🎬'],['char','guess-mode','char','Character','🧑'],['live','live-anime','','Live','🎉'],['web','web-quiz','','Make a quiz','✍️']];
+  const t=[['scene','guess-mode','scene','Scene & Opening','🎬'],['char','guess-mode','char','Character','🧑'],['web','web-quiz','','Make a quiz','✍️']];
   if(canOpenUnlimitedQuiz())t.push(['restricted','restricted-anime','','Unlimited Quiz']);
   const lb=cur==='scene'?guessBoard(guess):cur==='char'?'char':'coins';
   return `<div class="aq-bar"><div class="set-tabs aq-tabs" role="tablist" aria-label="Game mode">${t.map(([k,a,v,l,icon])=>`<button class="chip${cur===k?' on':''}" role="tab" aria-selected="${cur===k}" data-a="${a}" ${v?`data-v="${v}"`:''}>${icon?`<span aria-hidden="true">${icon}</span>`:''}${l}</button>`).join('')}</div>
