@@ -643,6 +643,16 @@ table{width:100%;border-collapse:collapse;font-size:15px}td,th{padding:8px 6px;b
 .tk-x{flex:none;width:34px;height:34px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--mut);font-size:18px;line-height:1;padding:0}
 .tk-x:hover{color:var(--no);border-color:var(--no)}
 .tk-add .row>input,.tk-add .row>select{flex:1 1 160px}
+.tk-drop{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:24px 16px;border:2px dashed var(--line);border-radius:14px;background:var(--bg);text-align:center;cursor:pointer;transition:border-color .15s,background .15s}
+.tk-drop:hover,.tk-drop.over,.tk-drop:focus-within{border-color:var(--co);background:color-mix(in srgb,var(--co) 8%,var(--bg))}
+.tk-drop input[type=file]{position:absolute;inset:0;width:100%;height:100%;min-height:0;opacity:0;cursor:pointer;padding:0}
+.tk-drop-ic{font-size:28px;line-height:1.2}
+.tk-files{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px}
+.tk-files li{display:flex;align-items:center;gap:10px;padding:6px 6px 6px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.tk-files li span{flex:1;overflow-wrap:anywhere}
+.tk-pastebox{margin-top:12px}.tk-pastebox summary{cursor:pointer;font-weight:600;color:var(--co);width:fit-content}.tk-pastebox textarea{margin-top:8px}
+.tk-aiopt{display:flex;gap:10px;align-items:flex-start;margin-top:14px;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--bg);cursor:pointer}
+.tk-aiopt input{width:20px;height:20px;margin-top:2px;flex:none}.tk-aiopt small{display:block;font-size:13px}
 .tk-pv{border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:14px 0 0;background:var(--bg)}
 .tk-pv legend{font-weight:700;padding:0 6px}
 .tk-pvh{font-size:16px;margin:16px 0 8px}
@@ -7051,7 +7061,7 @@ function buildTest2(){
    Import reads a Markdown chat export in the browser (tkParse); nothing is sent anywhere. All text is shown with esc(). ---------- */
 const TK_KEY='amlq-tracker';
 let PENDING_TRACKER=false;try{PENDING_TRACKER=location.hash==='#tracker'}catch(e){}
-const TK={tab:'done',open:new Set(),imp:false,draft:null,pasted:'',fname:'',impMsg:'',resetArm:false,delArm:false,form:null,msg:'',replies:{},aiBusy:false,sugg:null};
+const TK={tab:'done',open:new Set(),imp:false,draft:null,pasted:'',fname:'',impMsg:'',resetArm:false,delArm:false,form:null,msg:'',replies:{},aiBusy:false,sugg:null,files:[],useAI:ls.get('amlq-tracker-ai',false)===true,busyMsg:''};
 /* who may use the Tracker: a signed-in Google account (not a live-game guest), or the claude.ai account in the artifact copy */
 function trackerUser(){
   try{if(GUEST)return null}catch(e){}
@@ -7287,10 +7297,9 @@ function tkFromAI(out){
     .filter(p=>p.steps.length||p.todo.length);
   return people.length?{people,fallback:false}:null;
 }
-async function tkAIImport(){
-  const ai=tkAI(),text=TK.pasted||'';if(!ai||!text.trim()||TK.aiBusy)return;
+/* read one conversation with the selected AI → {people,cut}; throws if the reply is unusable */
+async function tkAIRead(text,ai){
   const LIM=60000,cut=text.length>LIM;
-  TK.aiBusy=true;TK.impMsg='';trackerPage();
   const prompt=`Read this conversation between a student and an AI, exported as Markdown, and build a project tracker from it.
 Return ONLY a JSON array of trackers, with no other text. Usually there is one tracker; make one per person only if the text clearly covers several people.
 Each tracker: {"name": project or person name, "role": short label or "", "steps": [...], "todo": [...]}.
@@ -7303,13 +7312,66 @@ Conversation${cut?' (first part only)':''}:
 """
 ${cut?text.slice(0,LIM):text}
 """`;
-  try{
-    const D=tkFromAI(await askJson(prompt,ai));if(!D)throw {detail:'the reply was not in the expected format'};
-    const nS=D.people.reduce((n,p)=>n+p.steps.length,0),nT=D.people.reduce((n,p)=>n+p.todo.length,0);
-    D.msg=`${AINAME} found ${D.people.length>1?D.people.length+' trackers, ':''}${nS} step${nS===1?'':'s'} and ${nT} to-do item${nT===1?'':'s'}. Check and edit below, then save.${cut?' Only the first 60,000 characters were sent.':''}`;
-    D.src='ai';TK.draft=D;
-  }catch(e){const local=tkParse(text,TK.fname);local.msg=`Could not read it with ${AINAME} (${errMsg(e)}). Used the simple reader instead. `+local.msg;TK.draft=local}
-  TK.aiBusy=false;if(VIEW==='tracker'&&TK.imp){trackerPage();window.scrollTo(0,0)}
+  const D=tkFromAI(await askJson(prompt,ai));if(!D)throw {detail:'the reply was not in the expected format'};
+  D.cut=cut;return D;
+}
+/* everything to import: each chosen file, plus the pasted text */
+const tkSources=()=>[...TK.files.map(f=>({name:f.name,fname:f.name,text:f.text})),...(TK.pasted.trim()?[{name:'the pasted text',fname:'',text:TK.pasted}]:[])];
+const tkPlural=(n,w)=>n+' '+w+(n===1?'':'s');
+/* read all sources: with the AI when ticked (simple reader if it fails), else the simple reader on this device */
+async function tkReadAll(){
+  const src=tkSources(),ai=TK.useAI?tkAI():null,people=[],notes=[];
+  for(let i=0;i<src.length;i++){const s=src[i];
+    if(ai){
+      TK.busyMsg=`Reading ${src.length>1?(i+1)+' of '+src.length+' ':''}with ${AINAME}… this can take up to a minute each.`;const st=document.getElementById('tk-impstatus');if(st)st.textContent=TK.busyMsg;
+      try{const D=await tkAIRead(s.text,ai);people.push(...D.people);if(D.cut)notes.push(`only the first part of ${s.name} was sent`);continue}
+      catch(e){notes.push(`${AINAME} could not read ${s.name} (${errMsg(e)}), so the simple reader was used`)}
+    }
+    const D=tkParse(s.text,s.fname);people.push(...D.people);if(D.fallback)notes.push(`${s.name} had no clear steps, so it was kept as notes`);
+  }
+  const nS=people.reduce((n,p)=>n+p.steps.length,0),nT=people.reduce((n,p)=>n+p.todo.length,0);
+  return {people,src:ai?'ai':'local',msg:`Read ${tkPlural(src.length,'conversation')}: ${tkPlural(people.length,'tracker')}, ${tkPlural(nS,'step')}, ${tkPlural(nT,'to-do item')}.${notes.length?' Note: '+notes.join('; ')+'.':''}`};
+}
+/* save a draft (from the preview or straight from Import all); returns the new trackers, or a message when nothing was saved */
+function tkSaveDraft(D){
+  const d=tkLoad(),added=[];
+  for(const q of D.people){
+    const steps=q.steps.filter(s=>s.title.trim()||s.why.trim()||s.did.length||s.result.trim()).map(s=>({id:tkId(),title:tkCut(s.title,90)||'Step',date:s.date||'',why:tkCut(s.why,300),did:s.did.map(x=>tkCut(x,300)).slice(0,20),result:tkCut(s.result,300),task:tkCut(s.task,40),status:s.status==='doing'?'doing':'done'}));
+    const todo=q.todo.filter(t=>t.text.trim()).map(t=>({id:tkId(),section:tkCut(t.section,60)||'To do',text:tkCut(t.text,300),note:tkCut(t.note,300),done:!!t.done}));
+    if(!steps.length&&!todo.length)continue;
+    added.push({id:tkId(),name:tkCut(q.name,80)||'Imported conversation',role:tkCut(q.role,60),steps,todo,todo0:todo.map(t=>({...t}))});
+  }
+  if(!added.length)return 'Nothing to save: every step and item is empty.';
+  d.people.push(...added);d.cur=added[0].id;
+  if(!tkSave(d))return TK.msg;
+  return added;
+}
+function tkImpDone(added,extra=''){
+  TK.imp=false;TK.draft=null;TK.pasted='';TK.files=[];TK.impMsg='';TK.tab='done';TK.open.clear();
+  TK.msg=`Imported ✓ ${added.length>1?added.length+' trackers: '+added.map(x=>x.name).join(', '):'“'+added[0].name+'”'}. Pick one under Viewing.${extra?' '+extra:''}`;
+}
+async function tkImportGo(mode){
+  const ta=document.getElementById('tk-paste');if(ta)TK.pasted=ta.value;
+  if(!tkSources().length){TK.impMsg='Add a .md file or paste a conversation first.';return trackerPage()}
+  TK.aiBusy=true;TK.impMsg='';TK.busyMsg='Reading…';trackerPage();
+  let D;try{D=await tkReadAll()}finally{TK.aiBusy=false}
+  if(VIEW!=='tracker'||!TK.imp)return;
+  if(mode==='all'){const r=tkSaveDraft(D);if(Array.isArray(r)){tkImpDone(r,/Note:/.test(D.msg)?D.msg.slice(D.msg.indexOf('Note:')):'');trackerPage();window.scrollTo(0,0);return}D.msg=r+' '+D.msg}
+  TK.draft=D;trackerPage();window.scrollTo(0,0);
+}
+/* files from the picker or dropped on the box: .md/.markdown/.txt, up to 20 files of 2 MB */
+async function tkAddFiles(list){
+  const ta=document.getElementById('tk-paste');if(ta)TK.pasted=ta.value;
+  const skipped=[];
+  for(const f of [...(list||[])]){
+    if(TK.files.length>=20){skipped.push(f.name+' (20 files max)');continue}
+    if(!/\.(md|markdown|txt)$/i.test(f.name)){skipped.push(f.name+' (not a .md file)');continue}
+    if(f.size>2e6){skipped.push(f.name+' (over 2 MB)');continue}
+    if(TK.files.some(x=>x.name===f.name&&x.size===f.size))continue;
+    try{TK.files.push({name:f.name,size:f.size,text:await f.text()})}catch(e){skipped.push(f.name+' (could not read it)')}
+  }
+  TK.impMsg=skipped.length?'Skipped: '+skipped.join(', ')+'.':'';
+  if(VIEW==='tracker'&&TK.imp&&!TK.draft&&!TK.aiBusy)trackerPage();
 }
 /* To do tab: the AI suggests next items; the student picks which to add */
 async function tkSuggest(p){
@@ -7347,7 +7409,7 @@ function trackerPage(){
   VIEW='tracker';
   const d=tkLoad(),p=tkCur(d);
   if(p&&d.cur!==p.id)d.cur=p.id;
-  let h=head+`<div class="row" style="gap:8px"><button class="chip" data-tk="imp-open">📥 Import conversation</button><button class="chip" data-tk="new">＋ New tracker</button></div></div><p class="mut" style="margin-top:6px">Keep track of what you did and what is left, step by step.</p></div>`;
+  let h=head+`<div class="row" style="gap:8px"><button class="chip" data-tk="imp-open">📥 Import</button><button class="chip" data-tk="new">＋ New tracker</button></div></div><p class="mut" style="margin-top:6px">Keep track of what you did and what is left, step by step.</p></div>`;
   if(TK.msg)h+=`<p class="mut" role="status" style="margin:10px 0 0">${esc(TK.msg)}</p>`;
   if(TK.form)h+=tkFormHTML(TK.form==='edit'?p:null);
   if(TK.imp){app.innerHTML=h+tkImportHTML();return}
@@ -7400,18 +7462,23 @@ function tkTodoHTML(p){
 }
 function tkImportHTML(){
   const D=TK.draft,ai=tkAI();
-  if(!D||TK.aiBusy)return `<div class="gap"></div><section class="zone"><div class="row" style="justify-content:space-between"><h3>📥 Import a conversation</h3><button class="chip" data-tk="imp-close">✕ Cancel</button></div>
-    <p class="mut" style="margin:8px 0 12px">Export a chat with Claude, ChatGPT, Gemini or any other AI as Markdown (.md), then choose the file or paste the text. <b>Read conversation</b> works on this device only: nothing is uploaded.${ai?` <b>Read with ${esc(AINAME)}</b> sends the text to ${esc(AINAME)} (your AI from Settings) for a smarter read.`:''}</p>
-    <label class="field">Markdown file<input type="file" id="tk-file" accept=".md,.markdown,.txt,text/markdown,text/plain"${TK.aiBusy?' disabled':''}></label>
-    <label class="field" style="margin-top:12px">…or paste the conversation<textarea id="tk-paste" placeholder="User: …&#10;Assistant: …"${TK.aiBusy?' readonly':''}>${esc(TK.pasted)}</textarea></label>
-    <div class="row" style="margin-top:12px"><button class="btn" data-tk="imp-read"${TK.aiBusy?' disabled':''}>Read conversation</button>${ai?`<button class="btn alt" data-tk="imp-ai"${TK.aiBusy?' disabled':''}>✨ Read with ${esc(AINAME)}</button>`:''}<span class="mut" role="status">${TK.aiBusy?`Reading with ${esc(AINAME)}… this can take up to a minute.`:esc(TK.impMsg)}</span></div></section>`;
+  if(!D||TK.aiBusy){
+    const busy=TK.aiBusy,dis=busy?' disabled':'',n=TK.files.length;
+    return `<div class="gap"></div><section class="zone"><div class="row" style="justify-content:space-between"><h3>📥 Import conversations</h3><button class="chip" data-tk="imp-close">✕ Cancel</button></div>
+    <p class="mut" style="margin:6px 0 12px">Add chats you exported from Claude, ChatGPT, Gemini or any AI as .md files. You can add several at once.</p>
+    <label class="tk-drop"><input type="file" id="tk-file" multiple accept=".md,.markdown,.txt,text/markdown,text/plain"${dis}><span class="tk-drop-ic" aria-hidden="true">📄</span><b>Drop .md files here</b><span class="mut">or click to choose</span></label>
+    ${n?`<ul class="tk-files" aria-label="Files to import">${TK.files.map((f,i)=>`<li><span>📄 ${esc(f.name)}</span><small class="mut">${Math.max(1,Math.round(f.size/1024))} KB</small><button type="button" class="tk-x" data-tk="imp-rmfile" data-tv="${i}" aria-label="Remove ${esc(f.name)}" title="Remove"${dis}>×</button></li>`).join('')}</ul>`:''}
+    <details class="tk-pastebox"${TK.pasted.trim()?' open':''}><summary>Or paste text</summary><textarea id="tk-paste" placeholder="User: …&#10;Assistant: …" aria-label="Paste a conversation"${busy?' readonly':''}>${esc(TK.pasted)}</textarea></details>
+    ${ai?`<label class="tk-aiopt"><input type="checkbox" id="tk-useai"${TK.useAI?' checked':''}${dis}><span><b>✨ Smarter read with ${esc(AINAME)}</b><small class="mut">Sends the text to ${esc(AINAME)}, your AI from Settings. When off, files are read on this device only.</small></span></label>`:'<p class="mut" style="margin:12px 0 0">🔒 Read on this device only. Nothing is uploaded.</p>'}
+    <div class="row" style="margin-top:14px"><button class="btn" data-tk="imp-go" data-tv="all"${dis}>${n>1?'Import all '+n:'Import'}</button><button class="btn alt" data-tk="imp-go" data-tv="review"${dis}>Review first</button><span class="mut" role="status" id="tk-impstatus">${busy?esc(TK.busyMsg):esc(TK.impMsg)}</span></div></section>`;
+  }
   const field=(label,f,v,extra='')=>`<label class="field">${label}<input type="text" data-f="${f}" value="${esc(v||'')}" ${extra}></label>`;
-  return `<div class="gap"></div><section class="zone"><div class="row" style="justify-content:space-between"><h3>Check before saving</h3><button class="chip" data-tk="imp-close">✕ Cancel</button></div><p class="mut" role="status" style="margin:8px 0 0">${esc(D.msg)}</p>${ai&&D.src!=='ai'&&TK.pasted.trim()?`<div class="row" style="margin-top:10px"><button class="btn alt" data-tk="imp-ai">✨ Read again with ${esc(AINAME)}</button><span class="mut">Sends the text to ${esc(AINAME)} for a smarter read.</span></div>`:''}
+  return `<div class="gap"></div><section class="zone"><div class="row" style="justify-content:space-between"><h3>Check before saving</h3><button class="chip" data-tk="imp-close">✕ Cancel</button></div><p class="mut" role="status" style="margin:8px 0 0">${esc(D.msg)}</p>${ai&&D.src!=='ai'&&tkSources().length?`<div class="row" style="margin-top:10px"><button class="btn alt" data-tk="imp-ai">✨ Read again with ${esc(AINAME)}</button><span class="mut">Sends the text to ${esc(AINAME)} for a smarter read.</span></div>`:''}
     ${D.people.map((p,i)=>`<fieldset class="tk-pv" data-pi="${i}"><legend>Tracker ${D.people.length>1?i+1:''}</legend><div class="row field-row">${field('Name (person or project)','name',p.name,'maxlength="80"')}${field('Role or label','role',p.role,'maxlength="60"')}</div>
       <h4 class="tk-pvh">Steps (${p.steps.length})</h4>${p.steps.map((s,j)=>`<div class="card tk-pvstep" data-si="${j}"><div class="row field-row">${field('Title','title',s.title,'maxlength="90"')}<label class="field">Date<input type="date" data-f="date" value="${esc(s.date||'')}"></label><label class="field">Status<select data-f="status"><option value="done"${s.status!=='doing'?' selected':''}>Done</option><option value="doing"${s.status==='doing'?' selected':''}>Doing</option></select></label>${field('Task','task',s.task,'maxlength="40" placeholder="e.g. Task 3"')}<button type="button" class="tk-x" data-tk="pv-del-step" data-tv="${i}:${j}" aria-label="Remove step" title="Remove step">×</button></div>
         ${field('Why','why',s.why,'maxlength="300"')}<label class="field">What I did (one per line)<textarea data-f="did" rows="3">${esc(s.did.join('\n'))}</textarea></label>${field('Result','result',s.result,'maxlength="300"')}</div>`).join('')}
       <h4 class="tk-pvh">To do (${p.todo.length})</h4>${p.todo.length?'':'<p class="mut">None found.</p>'}${p.todo.map((t,k)=>`<div class="row tk-pvtodo" data-ti="${k}"><input type="checkbox" data-f="done"${t.done?' checked':''} aria-label="Done"><input type="text" data-f="section" value="${esc(t.section)}" aria-label="Section" maxlength="60" class="tk-pvsec"><input type="text" data-f="text" value="${esc(t.text)}" aria-label="Item" maxlength="300"><input type="text" data-f="note" value="${esc(t.note)}" aria-label="Note" placeholder="Note" maxlength="300" class="tk-pvsec"><button type="button" class="tk-x" data-tk="pv-del-todo" data-tv="${i}:${k}" aria-label="Remove item" title="Remove item">×</button></div>`).join('')}</fieldset>`).join('')}
-    <div class="row" style="margin-top:14px"><button class="btn" data-tk="pv-save">Save tracker</button><button class="btn alt" data-tk="pv-back">← Back</button></div></section>`;
+    <div class="row" style="margin-top:14px"><button class="btn" data-tk="pv-save">${D.people.length>1?'Save all '+D.people.length+' trackers':'Save tracker'}</button><button class="btn alt" data-tk="pv-back">← Back</button></div></section>`;
 }
 /* copy what the user typed in the preview back into TK.draft */
 function tkCollect(){
@@ -7431,28 +7498,19 @@ function trackerAction(a,v,b){
   if(a!=='reset')TK.resetArm=false;if(a!=='del-person')TK.delArm=false;
   if(!['ask','ask-step','ask-ai','ask-step-ai'].includes(a))TK.msg='';
   if(a==='ai-settings'){SETTAB='ai';ls.set('amlq-settab','ai');settings();window.scrollTo(0,0);return}
-  if(a==='imp-ai'){if(!TK.draft){TK.pasted=document.getElementById('tk-paste')?.value||'';if(!TK.pasted.trim()){TK.impMsg='Choose a .md file or paste a conversation first.';return redraw()}}else tkCollect();TK.draft=null;tkAIImport();return}
+  if(TK.aiBusy&&a.startsWith('imp'))return;
+  if(a==='imp-ai'){TK.useAI=true;ls.set('amlq-tracker-ai',true);TK.draft=null;tkImportGo('review');return}
+  if(a==='imp-go'){tkImportGo(v==='all'?'all':'review');return}
+  if(a==='imp-rmfile'){const ta=document.getElementById('tk-paste');if(ta)TK.pasted=ta.value;TK.files.splice(+v,1);TK.impMsg='';return redraw()}
   if(a==='tab'){TK.tab=v==='todo'?'todo':'done';redraw();app.querySelector('.set-tabs .chip.on')?.focus();return}
-  if(a==='imp-open'){TK.imp=true;TK.draft=null;TK.impMsg='';TK.form=null;redraw();document.getElementById('tk-paste')?.focus();return}
-  if(a==='imp-close'){TK.imp=false;TK.draft=null;TK.pasted='';TK.fname='';return redraw()}
-  if(a==='imp-read'){const t=document.getElementById('tk-paste')?.value||'';TK.pasted=t;
-    if(!t.trim()){TK.impMsg='Choose a .md file or paste a conversation first.';return redraw()}
-    TK.draft=tkParse(t,TK.fname);redraw();window.scrollTo(0,0);return}
+  if(a==='imp-open'){TK.imp=true;TK.draft=null;TK.impMsg='';TK.form=null;redraw();document.getElementById('tk-file')?.focus();return}
+  if(a==='imp-close'){TK.imp=false;TK.draft=null;TK.pasted='';TK.files=[];TK.impMsg='';return redraw()}
   if(a==='pv-back'){tkCollect();TK.draft=null;return redraw()}
   if(a==='pv-del-step'||a==='pv-del-todo'){tkCollect();const [i,j]=v.split(':').map(Number),q=TK.draft?.people[i];if(q)(a==='pv-del-step'?q.steps:q.todo).splice(j,1);return redraw()}
   if(a==='pv-save'){
-    tkCollect();if(!TK.draft)return;const added=[];
-    for(const q of TK.draft.people){
-      const steps=q.steps.filter(s=>s.title.trim()||s.why.trim()||s.did.length||s.result.trim()).map(s=>({id:tkId(),title:tkCut(s.title,90)||'Step',date:s.date||'',why:tkCut(s.why,300),did:s.did.map(x=>tkCut(x,300)).slice(0,20),result:tkCut(s.result,300),task:tkCut(s.task,40),status:s.status==='doing'?'doing':'done'}));
-      const todo=q.todo.filter(t=>t.text.trim()).map(t=>({id:tkId(),section:tkCut(t.section,60)||'To do',text:tkCut(t.text,300),note:tkCut(t.note,300),done:!!t.done}));
-      if(!steps.length&&!todo.length)continue;
-      added.push({id:tkId(),name:tkCut(q.name,80)||'Imported conversation',role:tkCut(q.role,60),steps,todo,todo0:todo.map(t=>({...t}))});
-    }
-    if(!added.length){TK.draft.msg='Nothing to save: every step and item is empty.';return redraw()}
-    d.people.push(...added);d.cur=added[0].id;
-    if(!tkSave(d))return redraw();
-    TK.imp=false;TK.draft=null;TK.pasted='';TK.fname='';TK.tab='done';TK.open.clear();
-    TK.msg=`Saved ✓ ${added.length>1?added.length+' trackers':'“'+added[0].name+'”'} added to your account.`;redraw();window.scrollTo(0,0);return}
+    tkCollect();if(!TK.draft)return;
+    const r=tkSaveDraft(TK.draft);if(!Array.isArray(r)){TK.draft.msg=r;return redraw()}
+    tkImpDone(r);redraw();window.scrollTo(0,0);return}
   if(a==='new'||a==='edit'){TK.form=a==='edit'&&p?'edit':'new';TK.imp=false;redraw();document.getElementById('tk-fname')?.focus();return}
   if(a==='form-cancel'){TK.form=null;return redraw()}
   if(a==='del-person'&&p){
@@ -7485,11 +7543,13 @@ app.addEventListener('change',e=>{
   if(el.dataset.sug!==undefined){const x=TK.sugg?.items[+el.dataset.sug];if(x)x.on=el.checked;return}
   if(el.id==='tk-new-sec'){const n=document.getElementById('tk-new-secname');if(n){n.hidden=el.value!=='__new';if(!n.hidden)n.focus()}return}
   if(el.dataset.tkid){const d=tkLoad(),p=tkCur(d),t=p?.todo.find(x=>x.id===el.dataset.tkid);if(!t)return;t.done=el.checked;tkSave(d);TK.resetArm=false;trackerPage();app.querySelector(`[data-tkid="${CSS.escape(t.id)}"]`)?.focus();return}
-  if(el.id==='tk-file'){const f=el.files?.[0];if(!f)return;
-    if(f.size>2e6){TK.impMsg='That file is over 2 MB. Paste the part you need instead.';return trackerPage()}
-    f.text().then(t=>{if(VIEW!=='tracker'||!TK.imp)return;TK.pasted=t;TK.fname=f.name;TK.draft=tkParse(t,f.name);trackerPage();window.scrollTo(0,0)},()=>{TK.impMsg='Could not read that file.';trackerPage()});
-  }
+  if(el.id==='tk-useai'){TK.useAI=el.checked;ls.set('amlq-tracker-ai',el.checked);return}
+  if(el.id==='tk-file'){const files=[...(el.files||[])];el.value='';tkAddFiles(files)}
 });
+/* drag .md files onto the import box */
+app.addEventListener('dragover',e=>{const z=VIEW==='tracker'&&e.target.closest?.('.tk-drop');if(!z||TK.aiBusy)return;e.preventDefault();z.classList.add('over')});
+app.addEventListener('dragleave',e=>{e.target.closest?.('.tk-drop')?.classList.remove('over')});
+app.addEventListener('drop',e=>{const z=VIEW==='tracker'&&e.target.closest?.('.tk-drop');if(!z)return;e.preventDefault();z.classList.remove('over');if(!TK.aiBusy)tkAddFiles(e.dataTransfer?.files)});
 app.addEventListener('submit',e=>{
   if(VIEW!=='tracker')return;const f=e.target;
   if(f.classList.contains('tk-askrow')){e.preventDefault();const btn=e.submitter||f.querySelector('button[data-tk]:not([type=button])');if(btn&&!btn.disabled)trackerAction(btn.dataset.tk,btn.dataset.tv||'',btn);return}
