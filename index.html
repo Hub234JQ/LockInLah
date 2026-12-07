@@ -81,6 +81,7 @@ input[type=file]::file-selector-button{border:1px solid var(--line);border-radiu
 .quiz-image img{display:block;max-width:100%;max-height:320px;object-fit:contain;border-radius:12px;background:var(--zone)}
 .quiz-image figcaption{margin-top:4px;font-size:13px;color:var(--mut)}
 .study-config .lbl:first-child{margin-top:0}
+.start-timer{margin:14px 0 4px}.start-timer b{display:block;font-size:.9rem;margin-bottom:8px}.start-timer .chips{display:flex;flex-wrap:wrap;gap:6px}
 .start-dialog{width:min(500px,calc(100% - 24px));max-height:calc(100dvh - 24px);background:var(--zone);color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:clamp(14px,4vw,22px);overscroll-behavior:contain}
 .start-dialog::backdrop{background:rgba(5,8,20,.65)}
 .start-dialog .start-actions{margin-top:14px}
@@ -4162,7 +4163,7 @@ function genBox(){
   if(!SAMPLE)return '';
   const aids=aiIds(),ax=count(aids),gc=aids.length;
   if(!gc&&!GENMSG&&!GENNING)return '';
-  return `<div class="gap"></div><section class="zone">${GENNING?'<p class="mut" style="margin:0">Writing '+genN()+' new questions…</p>'+waitHTML()+(gc?'<div class="gap"></div>':''):''}${GENMSG?`<p class="mut" style="margin:0">${esc(GENMSG)}</p>`:''}${gc?`${GENMSG?'<div class="gap"></div>':''}<div class="top"><b>AI questions progress</b><span><b class="c">${ax.c} right</b> · <b class="w">${ax.w} wrong</b> · ${ax.u} not tried</span></div><div class="gap"></div>${bar(ax)}<div class="cells big" style="margin-top:10px">${aids.map((id,i)=>`<button class="sq ${P[id]?P[id].r:''}" data-rev="${id}" aria-label="AI question ${i+1}">${i+1}</button>`).join('')}</div><div class="row" style="margin-top:10px"><button class="chip" data-a="genPlay">Practise all AI questions</button>${ax.w?`<button class="chip" data-a="genWrong">Retry wrong AI ones</button>`:''}${GENDEL?`<button class="chip" data-a="genDelYes">Yes, remove them</button><button class="chip" data-a="genDelNo">Cancel</button>`:`<button class="chip" data-a="genDel">Remove AI questions</button>`}</div>`:''}</section>`;
+  return `<div class="gap"></div><section class="zone" id="genbox">${GENNING?'<p class="mut" style="margin:0">Writing '+genN()+' new questions…</p>'+waitHTML()+(gc?'<div class="gap"></div>':''):''}${GENMSG?`<p class="mut" style="margin:0">${esc(GENMSG)}</p>`:''}${gc?`${GENMSG?'<div class="gap"></div>':''}<div class="top"><b>AI questions progress</b><span><b class="c">${ax.c} right</b> · <b class="w">${ax.w} wrong</b> · ${ax.u} not tried</span></div><div class="gap"></div>${bar(ax)}<div class="cells big" style="margin-top:10px">${aids.map((id,i)=>`<button class="sq ${P[id]?P[id].r:''}" data-rev="${id}" aria-label="AI question ${i+1}">${i+1}</button>`).join('')}</div><div class="row" style="margin-top:10px"><button class="chip" data-a="genPlay">Practise all AI questions</button>${ax.w?`<button class="chip" data-a="genWrong">Retry wrong AI ones</button>`:''}${GENDEL?`<button class="chip" data-a="genDelYes">Yes, remove them</button><button class="chip" data-a="genDelNo">Cancel</button>`:`<button class="chip" data-a="genDel">Remove AI questions</button>`}</div>`:''}</section>`;
 }
 
 async function gen(){
@@ -5273,11 +5274,7 @@ function settingsProvider(){
   return PROVS[SETP]?.key&&!PROVS[SETP].hidden?SETP:current&&!PROVS[current].hidden?current:'gemini';
 }
 let SETTAB=ls.get('amlq-settab','look');
-function settings(){VIEW='settings';RV=null;const g={look:appearance(),study:'',ai:'',account:''};let h=`<div class="gap"></div><section class="zone"><div class="set-row"><div><h3>⏱️ Quiz timer</h3><p class="mut">Time limit for each question in new quizzes.</p></div>
-    <div class="chips">${[[0,'Off'],[15,'15 s'],[30,'30 s'],[60,'1 min'],[120,'2 min']].map(([v,l])=>`<button class="chip ${quizSeconds()===v?'on':''}" aria-pressed="${quizSeconds()===v}" data-a="quiz-timer-set" data-v="${v}">${l}</button>`).join('')}
-    <label class="set-custom mut">Other<input id="quiz-timer-input" inputmode="numeric" type="number" min="0" max="600" step="1" value="${quizSeconds()}" aria-label="Seconds per question"> s</label></div></div>
-    <p class="mut" role="status" id="quiz-timer-status" style="margin:8px 0 0;min-height:1em"></p></section>
-  <div class="gap"></div><section class="zone"><div class="set-row"><div><h3>💬 Chat history</h3><p class="mut">Auto-delete Ask chat messages after a while.</p></div>
+function settings(){VIEW='settings';RV=null;const g={look:appearance(),study:'',ai:'',account:''};let h=`<div class="gap"></div><section class="zone"><div class="set-row"><div><h3>💬 Chat history</h3><p class="mut">Auto-delete Ask chat messages after a while.</p></div>
     <div class="chips">${[[0,'Keep'],[1,'1 day'],[7,'7 days'],[30,'30 days']].map(([d,l])=>`<button class="chip ${ls.get(CHAT_RETENTION,0)===d?'on':''}" aria-pressed="${ls.get(CHAT_RETENTION,0)===d}" data-a="chat-ret" data-v="${d}">${l}</button>`).join('')}</div></div></section>`;g.study=h;h='';g.account=syncHTML();
     if(!(window.claude&&window.claude.use)){
       if(OLLAMA_LOCAL)h+=ollamaSettings();
@@ -5464,25 +5461,26 @@ function startSetup(){
   closeModal();
   const dialog=document.createElement('dialog');
   MODAL=dialog;dialog.className='start-dialog';dialog.setAttribute('aria-labelledby','start-title');
-  const test=loadMode('test2');
   dialog.innerHTML=`<h2 id="start-title" tabindex="-1" autofocus>Start a quiz</h2>
     <p class="mut">Set counts by question type, or leave them blank to use the Study filters.</p>
-    ${mixFields('start',{})}<p class="mut" role="status"></p>
+    ${mixFields('start',{})}
+    <div class="start-timer"><b>⏱️ Timer per question</b><div class="chips">${[[0,'Off'],[15,'15 s'],[30,'30 s'],[60,'1 min'],[120,'2 min']].map(([v,l])=>`<button class="chip ${quizSeconds()===v?'on':''}" aria-pressed="${quizSeconds()===v}" data-start-timer="${v}">${l}</button>`).join('')}</div></div>
+    <p class="mut" role="status"></p>
     <div class="row start-actions">
       <button class="btn" data-start-choice="fresh">Start fresh</button>
       <button class="btn alt" data-start-choice="ordered">In lab order</button>
       <button class="chip" data-start-choice="cancel">Cancel</button>
     </div>
-    ${SAMPLE||!PROJ?`<div class="row start-actions">
-      ${SAMPLE?`<button class="chip" data-start-choice="generate" ${GENNING?'disabled':''}>Generate questions</button>`:''}
-      ${!PROJ?`<button class="chip" data-start-choice="test2">${test?'Continue':'Start'} Test 2 practice</button>`:''}
+    ${SAMPLE?`<div class="row start-actions">
+      <button class="chip" data-start-choice="generate" ${GENNING?'disabled':''}>✨ Generate new questions with AI</button>
     </div>`:''}`;
   dialog.addEventListener('cancel',e=>{e.preventDefault();closeModal()});
   dialog.addEventListener('click',e=>{
     const choice=e.target.closest('[data-start-choice]')?.dataset.startChoice;
     if(e.target===dialog||choice==='cancel'){closeModal();return}
+    const tb=e.target.closest('[data-start-timer]');
+    if(tb){ls.set(TIMER_KEY,+tb.dataset.startTimer||0);dialog.querySelectorAll('[data-start-timer]').forEach(x=>{const on=x===tb;x.classList.toggle('on',on);x.setAttribute('aria-pressed',on)});return}
     if(!choice)return;
-    if(choice==='test2'){closeModal();openPractice('test2');return}
     const inputs=[...dialog.querySelectorAll('[data-mix=start]')];
     const status=dialog.querySelector('[role=status]');
     const hasCounts=inputs.some(input=>input.value!=='');
@@ -5492,7 +5490,7 @@ function startSetup(){
     if(choice==='generate'){
       if(hasCounts&&mixTotal(counts)>30){status.textContent='Generate up to 30 questions at a time.';return}
       if(hasCounts)mixes.labs=counts;
-      closeModal();gen();return;
+      closeModal();gen();setTimeout(()=>document.getElementById('genbox')?.scrollIntoView({behavior:'smooth',block:'center'}),60);return;
     }
     const fresh=choice==='fresh';
     const available=pool(hasCounts?'mix':CFG.type,fresh?'all':CFG.pool);
