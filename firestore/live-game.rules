@@ -26,7 +26,7 @@ match /liveRooms/{code} {
 
   // A signed-in user may read a room only by its code. Room enumeration is denied.
   allow get: if signedIn() && (resource == null || request.time < resource.data.expiresAt);
-  allow create: if signedIn()
+  allow create: if signedIn() && request.auth.token.firebase.sign_in_provider != 'anonymous'
     && code.matches('^[A-Z0-9]{6}$')
     && request.resource.data.keys().hasOnly(['host', 'total', 'seconds', 'phase', 'round', 'index', 'expiresAt'])
     && request.resource.data.host == request.auth.uid
