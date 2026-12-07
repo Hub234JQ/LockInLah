@@ -360,6 +360,9 @@ body.chat-open #menufab:not(.open){z-index:40}
 .adm-access-card .adm-who{overflow-wrap:anywhere}
 .adm-access-card .chip{width:100%;min-height:44px;padding:6px;white-space:normal}
 .aq-source{margin-top:18px;padding-top:16px;border-top:1px solid var(--line)}
+.uq-cover{display:block;width:auto;max-width:100%;height:auto;max-height:220px;margin:12px auto;border-radius:10px;object-fit:contain}
+.uq-trailer{margin-top:12px}
+.uq-trailer iframe{display:block;width:min(100%,560px);aspect-ratio:16/9;border:0;border-radius:10px;margin-bottom:8px}
 .adm-catalogs{margin:14px 0;max-height:22rem;overflow:auto}
 .adm-catalogs li{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:10px;border:1px solid var(--line);border-radius:10px}
 .adm-catalogs li>div{min-width:0;overflow-wrap:anywhere}
@@ -4886,6 +4889,16 @@ function watchAnimeAccess(user){
     update(!snapshot.metadata?.fromCache&&snapshot.data()?.granted===true);
   },()=>update(false));
 }
+const ANIME_COVER_HOSTS=new Set(['cdn.myanimelist.net']);
+function animeClueMedia(value){
+  const url=allowedWebUrl(value?.cover,ANIME_COVER_HOSTS);
+  const cover=/^https:\/\/cdn\.myanimelist\.net\/images\/anime\/[a-z0-9/_-]+\.(?:jpg|jpeg|png|webp)$/i.test(url)?url:'';
+  const trailer=typeof value?.trailer==='string'&&/^[A-Za-z0-9_-]{11}$/.test(value.trailer)?value.trailer:'';
+  return {cover,trailer};
+}
+app.addEventListener('error',event=>{
+  if(event.target.matches?.('.uq-cover'))event.target.remove();
+},true);
 function readAnimeTitles(raw){
   const seen=new Set();
   return (Array.isArray(raw)?raw:[]).flatMap(entry=>{
@@ -4894,7 +4907,9 @@ function readAnimeTitles(raw){
     const year=entry?.year,episodes=entry?.episodes,type=entry?.type;
     if(!title||seen.has(key)||!Number.isInteger(year)||year<1960||year>2099||
       !Number.isInteger(episodes)||episodes<1||episodes>1500||!['TV','OVA','ONA','Movie','Special','TV Special','Music'].includes(type))return [];
-    seen.add(key);return [{title,year,episodes,type}];
+    const media=animeClueMedia(entry.media);
+    seen.add(key);
+    return [{title,year,episodes,type,...(media.cover||media.trailer?{media}:{})}];
   }).slice(0,50);
 }
 function restrictedAnimePage(){
@@ -4904,6 +4919,8 @@ function restrictedAnimePage(){
   let body;
   if(finished)body=`<h3>${run.score} of ${run.rounds.length} correct</h3><div class="row"><button class="btn" data-a="restricted-anime-start" data-v="${run.fromUrl?1:0}">Play again</button><button class="chip" data-a="restricted-anime-setup">Choose source</button></div>`;
   else if(r)body=`<p class="mut">Question ${run.index+1} of ${run.rounds.length}</p><h3>${esc(r.clue)}</h3>
+    ${r.media?.cover?`<img class="uq-cover" src="${esc(r.media.cover)}" alt="Anime cover clue" referrerpolicy="no-referrer">`:''}
+    ${r.media?.trailer?`<div class="uq-trailer"><button class="chip" data-a="restricted-anime-trailer">Show trailer</button></div>`:''}
     <div class="guess-opts" style="margin-top:12px">${r.options.map((title,i)=>`<button class="opt${run.picked!==null&&i===r.correct?' ok':''}${run.picked===i&&i!==r.correct?' no':''}" data-a="restricted-anime-pick" data-v="${i}" ${run.picked!==null?'disabled':''}>${esc(title)}</button>`).join('')}</div>
     ${run.picked!==null?`<p role="status">${run.picked===r.correct?'Correct!':'Answer: '+esc(r.options[r.correct])}</p><button class="btn" data-a="restricted-anime-next">${run.index===run.rounds.length-1?'See results':'Next'}</button>`:''}`;
   else body=`<h3>Unlimited Quiz</h3><p class="mut">Guess titles from their release year, format, and episode count. Supports anime catalogs, including hentai titles.</p>
@@ -4920,6 +4937,12 @@ async function restrictedAnimeAction(action,choice){
   if(action==='restricted-anime'){songAudio()?.pause();restrictedAnimePage();window.scrollTo(0,0);return}
   if(VIEW!=='restricted-anime')return;
   const run=restrictedAnime.run,r=run?.rounds[run.index];
+  if(action==='restricted-anime-trailer'&&r?.media?.trailer){
+    const id=r.media.trailer;
+    app.querySelector('.uq-trailer').innerHTML=`<iframe src="https://www.youtube-nocookie.com/embed/${id}" title="Anime trailer clue" referrerpolicy="strict-origin-when-cross-origin" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>
+      <a href="https://www.youtube.com/watch?v=${id}" target="_blank" rel="noopener noreferrer">Watch on YouTube</a>`;
+    return;
+  }
   if(action==='restricted-anime-setup'){restrictedAnime.run=null;restrictedAnime.error=''}
   else if(action==='restricted-anime-pick'&&r&&run.picked===null&&Number.isInteger(choice)&&choice>=0&&choice<r.options.length){
     run.picked=choice;if(choice===r.correct)run.score++;
@@ -4935,7 +4958,7 @@ async function restrictedAnimeAction(action,choice){
       const rounds=shuffle(titles).slice(0,10).flatMap(row=>{
         const sameClue=other=>row.year===other.year&&row.episodes===other.episodes&&row.type===other.type;
         const options=shuffle([row,...shuffle(titles.filter(other=>!sameClue(other))).slice(0,3)]).map(other=>other.title);
-        return options.length<4?[]:[{options,correct:options.indexOf(row.title),clue:`${row.type} · ${row.year} · ${row.episodes} episode${row.episodes===1?'':'s'}`}];
+        return options.length<4?[]:[{options,correct:options.indexOf(row.title),clue:`${row.type} · ${row.year} · ${row.episodes} episode${row.episodes===1?'':'s'}`,media:row.media}];
       });
       if(!rounds.length)throw new Error('The catalog needs more titles with distinct release details.');
       restrictedAnime.run={rounds,index:0,picked:null,score:0,fromUrl};
@@ -7168,8 +7191,16 @@ function animeSourceTitle(row){
     type:formats[String(type).trim().toLowerCase()]
   };
 }
-function catalogTitles(rows){
-  const titles=readAnimeTitles(rows.slice(0,500).map(animeSourceTitle));
+const ANIME_CLUE_RATINGS=new Set(['G - All Ages','PG - Children','PG-13 - Teens 13 or older']);
+function catalogTitles(rows,withMedia=false){
+  const titles=readAnimeTitles(rows.slice(0,500).map(row=>{
+    const title=animeSourceTitle(row);
+    if(!title||!withMedia||!ANIME_CLUE_RATINGS.has(row.rating))return title;
+    return {...title,media:{
+      cover:row.images?.jpg?.image_url||row.images?.webp?.image_url,
+      trailer:row.trailer?.youtube_id
+    }};
+  }));
   if(titles.length<4)throw new Error('The source needs at least four distinct titles with a release year, format and episode count.');
   return titles;
 }
@@ -7182,7 +7213,7 @@ async function fetchAnimeCatalog(sourceUrl){
     if(body.length>2000000)throw new Error('This source is too large. Use a smaller title list or a paginated API link.');
     const rows=animeSourceRows(body);
     const matches=genre?rows.filter(row=>[row?.genres,row?.explicit_genres].some(list=>Array.isArray(list)&&list.some(item=>item?.mal_id===genre))):rows;
-    return {titles:catalogTitles(matches),source,label:genre?'MyAnimeList genre '+genre:url.hostname.slice(0,80)};
+    return {titles:catalogTitles(matches,source==='myanimelist'&&genre!==12),source,label:genre?'MyAnimeList genre '+genre:url.hostname.slice(0,80)};
   }catch(error){
     if(genre!==12)throw error;
     try{return await fetchAlternateAnimeCatalog()}
