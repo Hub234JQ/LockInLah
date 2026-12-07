@@ -4032,7 +4032,7 @@ function chessPage(){
       :`
         <div class="ch-card" aria-live="polite"><p class="ch-msg ch-status">${msg}</p>
           <p class="mut" style="margin:0 0 12px;font-size:13px">${st.over?'Play again or change the settings below.':'Tap a piece, then a highlighted square.'+(st.mode==='ai'?` Win for ${chWinCoins(st)} 🪙.`:'')}</p>
-          <div class="ch-acts">${st.over?'<button class="btn" data-a="ch-new">Play again</button>':`<button class="btn alt" data-a="ch-undo" ${!st.hist.length||st.thinking?'disabled':''}>↶ Undo</button><button class="btn alt" data-a="ch-new">New game</button>`}${soundBtn}</div></div>
+          <div class="ch-acts">${st.over?'<button class="btn" data-a="ch-new">Play again</button>':`<button class="btn alt" data-a="ch-undo" ${!st.hist.length||st.thinking?'disabled':''}>↶ Undo</button><button class="btn alt" data-a="ch-new">New game</button>`}<button class="btn alt" data-a="ch-setup" title="Leave this game and choose new settings">✕ End game</button>${soundBtn}</div></div>
         <details class="ch-card ch-set"><summary>⚙️ Game settings</summary><p class="mut" style="margin:0 0 10px;font-size:13px">${st.hist.length&&!st.over?'Changing opponent, difficulty or side restarts the game. Board colour changes right away.':'Changes apply to the next game.'}</p>${settings}</details>`}
       </div></div></section>`;
   if(st.glow)st.glowed=true;
@@ -4050,7 +4050,7 @@ function chessAction(a,b){
   const ok=()=>!live||confirm('This will restart the game. Restart now?');
   const fresh=(mode,level,start)=>{const was=st.started;chNew(mode,level);CH.started=start??was;chessPage();chAiTurn()};
   if(a==='ch-start'){st.started=true;const pick=lsr(CH_SIDE_KEY,'w');if(pick==='r')st.you=Math.random()<.5?'w':'b';chessPage();return chAiTurn()}
-  if(a==='ch-setup'){if(!ok())return;chNew(st.mode,st.level);return chessPage()}
+  if(a==='ch-setup'){if(live&&!confirm('End this game? Your moves will not be saved.'))return;chNew(st.mode,st.level);return chessPage()}
   if(a==='ch-new')return fresh(st.mode,st.level,true);
   if(a==='ch-mode'){if(!ok())return;return fresh(b.dataset.v==='2p'?'2p':'ai',st.level)}
   if(a==='ch-level'){if(!ok())return;return fresh('ai',+b.dataset.v||2)}

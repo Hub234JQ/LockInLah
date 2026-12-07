@@ -79,6 +79,7 @@ Read this first. It explains what this project is, how the code is laid out, and
 6. Never commit API keys or personal data. AI keys are entered by users and stay in their browser.
 
 ## Recent changes (newest first)
+- 2026-12-07: Chess: "✕ End game" button (`ch-setup`, asks first if moves were made) returns to the setup screen. "Friend" mode is still same-device only.
 - 2026-12-07: **Sign-in lock**: `updateAppView` sends anyone not signed in (or signed in anonymously as a guest player) back to the sign-in page; only `gate` and `live` views are allowed, so guests can play a live game but reach nothing else. **Admin page reorganised for many accounts**: stat tiles, header Show emails + refresh icon, tabs 🟢 Online (Users / Admins columns) · 👥 Users (N) · 🛡️ Admins (N) (`ADM.tab`, `adm-tab`), avatar rows, search box when more than 6 (`#adm-q`, filters rows by `data-s`), scrolling lists.
 - 2026-12-07: AI questions box (`genBox`) now shows whenever saved AI questions exist, even if no AI is connected at that moment (it used to hide when `SAMPLE` was null, so generated questions looked gone).
 - 2026-12-07: **Start a quiz dialog**: ⏱️ timer chips (Off/15 s/30 s/1 min/2 min, `data-start-timer`, saves `TIMER_KEY`) now live here and were removed from Settings → Quiz. "Start/Continue Test 2 practice" button removed. "Generate questions" renamed "✨ Generate new questions with AI" and now scrolls to the progress box (`#genbox`) so you can see it working.
