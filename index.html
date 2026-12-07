@@ -4869,10 +4869,26 @@ function bindChessBoard(st){
   });
   board.addEventListener('pointercancel',()=>{mark=null});
 }
-const restrictedAnime={allowed:false,unsub:null,run:null,pending:null,error:'',sourceUrl:''};
+const restrictedAnime={allowed:false,unsub:null,run:null,pending:null,error:'',sourceUrl:'',hintAudio:null};
 const UNLIMITED_COVER_PREFS='amlq-unlimited-cover-variants';
 const unlimitedCover={open:false,titleUrl:'',coverUrl:'',request:null,preview:null,message:''};
+function stopUnlimitedQuizHint(){
+  if(!restrictedAnime.hintAudio)return;
+  restrictedAnime.hintAudio=null;
+  window.speechSynthesis?.cancel();
+}
+function playUnlimitedQuizHint(initials){
+  stopUnlimitedQuizHint();
+  if(!window.speechSynthesis||!window.SpeechSynthesisUtterance)return;
+  const utterance=new SpeechSynthesisUtterance('Title initials. '+initials.join(', '));
+  restrictedAnime.hintAudio=utterance;
+  utterance.onend=utterance.onerror=()=>{
+    if(restrictedAnime.hintAudio===utterance)restrictedAnime.hintAudio=null;
+  };
+  speechSynthesis.speak(utterance);
+}
 function clearRestrictedAnimeRun(){
+  stopUnlimitedQuizHint();
   restrictedAnime.pending?.abort();
   Object.assign(restrictedAnime,{run:null,pending:null,error:''});
 }
@@ -5028,6 +5044,8 @@ function restrictedAnimePage(){
   else if(r)body=`<div class="row" style="justify-content:space-between;align-items:center;margin-bottom:12px"><span class="mut">Question ${run.index+1} of ${run.rounds.length}${r.media?'':' · Text-only clue'}</span>${cancel}</div><h3>${esc(r.clue)}</h3>
     ${r.media?.cover?`<img class="uq-cover" src="${esc(r.media.cover)}" alt="Anime cover clue" referrerpolicy="no-referrer">`:''}
     ${r.media?.trailer?`<div class="uq-trailer"><button class="chip" data-a="restricted-anime-trailer">Show trailer</button></div>`:''}
+    ${r.initials.length?`<div class="row" style="align-items:center;margin-top:12px"><button class="chip" data-a="restricted-anime-hint">${window.speechSynthesis&&window.SpeechSynthesisUtterance?'Hear title initials':'Show title initials'}</button>
+      ${r.hintShown?`<span class="mut" role="status">Title initials: ${esc(r.initials.join(' · '))}</span>`:''}</div>`:''}
     <div class="guess-opts" style="margin-top:12px">${r.options.map((title,i)=>`<button class="opt${run.picked!==null&&i===r.correct?' ok':''}${run.picked===i&&i!==r.correct?' no':''}" data-a="restricted-anime-pick" data-v="${i}" ${run.picked!==null?'disabled':''}>${esc(title)}</button>`).join('')}</div>
     ${run.picked!==null?`<p role="status">${run.picked===r.correct?'Correct!':'Answer: '+esc(r.options[r.correct])}</p><button class="btn" data-a="restricted-anime-next">${run.index===run.rounds.length-1?'See results':'Next'}</button>`:''}`;
   else if(pending)body=`<div class="row" style="justify-content:space-between;align-items:center"><p class="mut" role="status">Loading quiz…</p>${cancel}</div>`;
@@ -5043,7 +5061,8 @@ function restrictedAnimePage(){
     <summary>Title covers (${covers.length})</summary>
     <div class="uq-cover-grid">${covers.map(({title,media})=>`<figure><img class="uq-cover" src="${esc(media.cover)}" alt="" loading="lazy" referrerpolicy="no-referrer"><figcaption>${esc(title)}</figcaption></figure>`).join('')}</div>
   </details>`:'';
-  app.innerHTML=`<div class="dashboard-head"><h2>Anime quiz</h2></div>${webTabs('restricted')}<section class="zone">${body}<p class="mut" role="status">${esc(error)}</p>${coverGallery}</section>`;
+  const sourceNote=run?.usedActionStarter?'<p class="mut">Using the built-in Action catalog because the live catalog was unavailable. <a href="https://github.com/cedya77/anime-offline-database" target="_blank" rel="noopener noreferrer">Catalog source</a></p>':'';
+  app.innerHTML=`<div class="dashboard-head"><h2>Anime quiz</h2></div>${webTabs('restricted')}<section class="zone">${body}${sourceNote}<p class="mut" role="status">${esc(error)}</p>${coverGallery}</section>`;
   unlimitedCoverFeedback();
 }
 async function restrictedAnimeAction(action,choice){
@@ -5057,6 +5076,12 @@ async function restrictedAnimeAction(action,choice){
       <a href="https://www.youtube.com/watch?v=${id}" target="_blank" rel="noopener noreferrer">Watch on YouTube</a>`;
     return;
   }
+  if(action==='restricted-anime-hint'&&r?.initials.length){
+    r.hintShown=true;restrictedAnimePage();
+    app.querySelector('[data-a="restricted-anime-hint"]')?.focus({preventScroll:true});
+    playUnlimitedQuizHint(r.initials);
+    return;
+  }
   if(action==='restricted-anime-cancel'||action==='restricted-anime-setup'){
     clearRestrictedAnimeRun();restrictedAnimePage();
     document.getElementById('unlimited-quiz-title')?.focus({preventScroll:true});
@@ -5065,22 +5090,24 @@ async function restrictedAnimeAction(action,choice){
   else if(action==='restricted-anime-pick'&&r&&run.picked===null&&Number.isInteger(choice)&&choice>=0&&choice<r.options.length){
     run.picked=choice;if(choice===r.correct)run.score++;
   }else if(action==='restricted-anime-next'&&r&&run.picked!==null){
-    run.index++;run.picked=null;
+    stopUnlimitedQuizHint();run.index++;run.picked=null;
   }else if(action==='restricted-anime-start'&&!restrictedAnime.pending){
     const user=SY.user,fromUrl=choice===1,request=new AbortController();
     Object.assign(restrictedAnime,{pending:request,run:null,error:''});restrictedAnimePage();
     const current=()=>restrictedAnime.pending===request&&SY.user===user&&canOpenUnlimitedQuiz();
     try{
-      const titles=fromUrl?await fetchAnimeCatalog(restrictedAnime.sourceUrl,request.signal):readAnimeTitles((await SY.fs.getDocFromServer(animeCatalogRef())).data()?.titles);
+      const {titles,usedActionStarter}=fromUrl?await fetchAnimeCatalog(restrictedAnime.sourceUrl,request.signal)
+        :{titles:readAnimeTitles((await SY.fs.getDocFromServer(animeCatalogRef())).data()?.titles)};
       if(!current())return;
       if(titles.length<4)throw new Error('No saved catalog is available. Use Play from URL to start a quiz.');
       const rounds=shuffle(titles).slice(0,10).flatMap(row=>{
         const sameClue=other=>row.year===other.year&&row.episodes===other.episodes&&row.type===other.type;
         const options=shuffle([row,...shuffle(titles.filter(other=>!sameClue(other))).slice(0,3)]).map(other=>other.title);
-        return options.length<4?[]:[{options,correct:options.indexOf(row.title),clue:`${row.type} · ${row.year} · ${row.episodes} episode${row.episodes===1?'':'s'}`,media:row.media}];
+        const initials=row.media?[]:(row.title.match(/[\p{L}\p{N}]+/gu)||[]).map(word=>[...word][0].toUpperCase());
+        return options.length<4?[]:[{options,correct:options.indexOf(row.title),clue:`${row.type} · ${row.year} · ${row.episodes} episode${row.episodes===1?'':'s'}`,media:row.media,initials}];
       });
       if(!rounds.length)throw new Error('The catalog needs more titles with distinct release details.');
-      restrictedAnime.run={rounds,covers:titles.filter(row=>row.media?.cover),index:0,picked:null,score:0,fromUrl};
+      restrictedAnime.run={rounds,covers:titles.filter(row=>row.media?.cover),index:0,picked:null,score:0,fromUrl,usedActionStarter};
     }catch(error){if(current())restrictedAnime.error=fromUrl?animeSourceError(error):error.code?'Could not load the saved catalog.':error.message}
     finally{
       if(current()){
@@ -6761,6 +6788,7 @@ const inQuiz=()=>!!(S&&!S.done&&S.ids.length&&S.ids.every(id=>BY[id]&&(S.mode||B
 function toWhere(){try{songAudio()?.pause();clearInterval(songQ.tick)}catch{}if(typeof GATE!=='undefined'&&GATE&&(!SY.user||SY.user.isAnonymous))return;closeModal();RV=null;EDP=null;EDDEL=null;NPFORM=false;
   if(inQuiz()){if(S.i<0||S.i>=S.ids.length)S.i=0;quiz()}else home();window.scrollTo(0,0)}
 function updateAppView(){
+  if(VIEW!=='restricted-anime')stopUnlimitedQuizHint();
   /* not signed in (or a guest player): only the sign-in page and the live game are allowed */
   let locked=false;try{locked=GATE&&(!SY.user||SY.user.isAnonymous)}catch(e){}
   if(locked&&!['gate','live'].includes(VIEW)&&!(VIEW==='chess'&&GUEST&&CH?.online)){if(GUEST&&liveGame?.room){VIEW='live';return drawLiveGame()}return gate()}
@@ -7442,6 +7470,19 @@ function animeCatalogSignal(signal){
   const timeout=AbortSignal.timeout(10000);
   return signal?(AbortSignal.any?.([signal,timeout])??signal):timeout;
 }
+// Fixed general-audience sample from the cedya77 Anime Offline Database (ODbL).
+const ACTION_STARTER_CATALOG=[
+  ["Fullmetal Alchemist: Brotherhood", 2009, 64, "https://cdn.myanimelist.net/images/anime/1208/94745.jpg"],
+  ["Boku no Hero Academia", 2016, 13, "https://cdn.myanimelist.net/images/anime/10/78745.jpg"],
+  ["One Punch Man", 2015, 12, "https://cdn.myanimelist.net/images/anime/12/76049.jpg"],
+  ["Naruto", 2002, 220, "https://cdn.myanimelist.net/images/anime/1141/142503.jpg"],
+  ["Dragon Ball", 1986, 153, "https://cdn.myanimelist.net/images/anime/1887/92364.jpg"],
+  ["Dragon Ball Z", 1989, 291, "https://cdn.myanimelist.net/images/anime/1277/142022.jpg"],
+  ["Mob Psycho 100", 2016, 12, "https://cdn.myanimelist.net/images/anime/8/80356.jpg"],
+  ["Hunter x Hunter (2011)", 2011, 148, "https://cdn.myanimelist.net/images/anime/1337/99013.jpg"],
+  ["Black Clover", 2017, 170, "https://cdn.myanimelist.net/images/anime/2/88336.jpg"],
+  ["Soul Eater", 2008, 51, "https://cdn.myanimelist.net/images/anime/1071/149486.jpg"]
+].map(([title,year,episodes,cover])=>({title,year,episodes,type:'TV',media:{cover}}));
 async function fetchAnimeCatalog(sourceUrl,signal){
   const {url,source,genre}=animeCatalogSource(sourceUrl);
   try{
@@ -7451,10 +7492,12 @@ async function fetchAnimeCatalog(sourceUrl,signal){
     if(body.length>2000000)throw new Error('This source is too large. Use a smaller title list or a paginated API link.');
     const rows=animeSourceRows(body);
     const matches=genre?rows.filter(row=>[row?.genres,row?.explicit_genres].some(list=>Array.isArray(list)&&list.some(item=>item?.mal_id===genre))):rows;
-    return catalogTitles(matches,source==='myanimelist'&&genre!==12);
+    return {titles:catalogTitles(matches,source==='myanimelist'&&genre!==12)};
   }catch(error){
-    if(genre!==12||signal?.aborted)throw error;
-    try{return await fetchAlternateAnimeCatalog(signal)}
+    if(signal?.aborted)throw error;
+    if(genre===1)return {titles:readAnimeTitles(ACTION_STARTER_CATALOG),usedActionStarter:true};
+    if(genre!==12)throw error;
+    try{return {titles:await fetchAlternateAnimeCatalog(signal)}}
     catch{throw new Error('Could not load this genre from Jikan or AniList. Try another public catalog URL or retry later.')}
   }
 }
