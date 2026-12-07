@@ -4,6 +4,29 @@ A one-page quiz for polytechnic students revising. Open the built-in **AML Test 
 
 Live site: https://hub234jq.github.io/Revision-Quiz/
 
+## Run locally
+
+1. Clone this repository, or use **Code → Download ZIP** on GitHub and extract it.
+2. Open a terminal in the folder containing `index.html`. With Python 3 installed, run the command for your OS:
+
+   **Windows (PowerShell)**
+
+   ```powershell
+   py -m http.server 8000 --bind 127.0.0.1
+   ```
+
+   **macOS or Linux**
+
+   ```bash
+   python3 -m http.server 8000 --bind 127.0.0.1
+   ```
+
+3. Open [http://localhost:8000](http://localhost:8000) in your browser and sign in with Google. Keep the terminal open while you use the app.
+
+If Firebase says the address is unauthorized, use `localhost` in the browser address bar. The Firebase project owner can check **Authentication → Settings → Authorized domains** and add `localhost` if it is missing. Enter the hostname without a scheme or port.
+
+The repository's default Firebase configuration connects the local copy to the same project as the live site. For a local-only UI check, use [http://localhost:8000/?nogate](http://localhost:8000/?nogate). Use the regular URL to test Google sign-in, account sync and Admin.
+
 ## Use it
 - Open **Study** to pick labs and filters, or use a **Continue** card to resume a saved quiz.
 - Open the **Question tracker** and tap a numbered square to review your answer. Deleting a saved quiz keeps the answers already recorded in the lab’s progress.
