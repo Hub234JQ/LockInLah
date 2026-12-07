@@ -2103,6 +2103,7 @@ const SPRINT_BEST='amlq-sprint-best';
 const TIMER_KEY='amlq-seconds-per-question';
 const quizSeconds=()=>{const seconds=ls.get(TIMER_KEY,0);return Number.isInteger(seconds)&&seconds>=5&&seconds<=600?seconds:0};
 const USER_PROFILE='amlq-user-profile';
+const NEXT_ICON='<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" style="vertical-align:-3px;margin-left:6px"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const CODE_QUESTIONS=['1a24','1b16','3-21','4-24','5-26','6-21'];
 /* these SAQs are answered with code and checked against the lab solution, in any quiz */
 const isCodeQ=q=>!!q&&(S?.mode==='code'||(!PROJ&&CODE_QUESTIONS.includes(q.id)));
@@ -3040,7 +3041,7 @@ function drawSprintBoard(board){
   const list=ranked.slice(3).map(r=>`<div class="lb-row${r.own?' own':''}"><span class="r">#${r.rank}</span><span class="nm">${esc(r.name)}${r.own?you:''}</span><span class="n">${num(r.points)}</span></div>`).join('');
   const myScore=best===null?'—':num(best);
   const myRank=!board.api?'—':hidden?'Hidden':me?'#'+me.rank:board.rows?'20+':'…';
-  app.innerHTML=`<div class="dashboard-head"><h2>🏆 Leaderboard</h2><button class="chip" data-a="profile">Back to Profile</button></div>
+  app.innerHTML=`<div class="dashboard-head"><div class="row" style="align-items:center;gap:12px;flex-wrap:nowrap"><button class="backbtn" data-a="profile" title="Back to Profile" aria-label="Back to Profile"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2>🏆 Leaderboard</h2></div></div>
     <div class="set-tabs" role="tablist" aria-label="Leaderboards">${tabs}</div>
     <section class="zone" style="margin-top:10px">
       <div class="lb-me"><div><small>Your rank</small><span class="lb-big">${myRank}</span></div><div><small>${B_.unit==='coins'?'Your coins':'Your best'}</small><span class="lb-big">${myScore}</span></div>
@@ -3283,7 +3284,7 @@ function livePlayerPoints(player){return Object.values(player.scores||{}).reduce
 function drawLiveGame(){
   if(VIEW!=='live'||!liveGame)return;
   const game=liveGame,room=game.room;
-  const back=GUEST?'<button class="chip" data-a="guest-leave">Leave game</button>':'<button class="chip" data-a="home">Back to Study</button>';
+  const back=GUEST?'<button class="chip" data-a="guest-leave">Leave game</button>':'<button class="backbtn" data-a="home" title="Back to Study" aria-label="Back to Study"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>';
   if(!room&&GUEST){const ci=document.getElementById('live-code'),ni=document.getElementById('live-name');if(ci)game.code=ci.value;if(ni)game.nickname=ni.value;app.innerHTML=guestJoinHTML(game);return}
   if(!room){
     /* keep what was typed when the page redraws */
@@ -3475,7 +3476,7 @@ function quiz(){
   }
   const sprint=S.mode==='sprint'?sprintScore(S):null;
   let h=sprint?`<section class="zone row" style="justify-content:space-between">
-    <button class="btn alt" data-a="home">← Back to tracker</button>
+    <button class="backbtn" data-a="home" title="Back to tracker" aria-label="Back to tracker"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     <span><b>${sprint.points}</b> points · <b>${sprint.streak}</b> streak</span></section>`:`<div>
   ${(()=>{const lids=q.g?aiIds():idsOf(q.l),lx=count(lids);return `<div class="zone" style="padding:12px 14px"><div class="row" style="justify-content:space-between"><span style="display:flex;align-items:center;gap:10px;min-width:0"><button class="backbtn" data-a="home" title="Back to tracker" aria-label="Back to tracker"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><span><b style="color:var(--co)">${q.g?'AI':q.l}</b> ${esc(q.g?'AI questions':LN[q.l])}</span></span><span style="display:flex;align-items:center;gap:8px;margin-left:auto"><span class="mut">Lab overall: <span class="c" title="right" aria-label="${lx.c} right"><b>${lx.c}</b></span> · <span class="w" title="wrong" aria-label="${lx.w} wrong"><b>${lx.w}</b></span></span><button class="backbtn" data-a="qprev" title="Previous question" aria-label="Previous question" ${S.i>0?'':'disabled'}><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button class="backbtn" data-a="qnext" title="Next question" aria-label="Next question" ${S.i<S.ids.length-1?'':'disabled'}><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button></span></div><div class="cells" style="margin-top:8px">${S.ids.map((id,i)=>`<i class="${S.res[id]||''} ${i===S.i?'now':''}" data-qi="${i}" title="Question ${i+1}: ${BY[id].l}" style="cursor:pointer"></i>`).join('')}</div></div>`})()}</div>`;
   h+=`<div class="gap"></div><section class="card">${S.mode?'<span class="tag">'+MODE_NAMES[S.mode]+'</span> ':''}<span class="tag">Question ${S.i+1} of ${S.ids.length}</span>${isCodeQ(q)?' <span class="tag">💻 Write the code</span>':` <span class="tag" style="${q.t==='m'&&MULTI(q)?'background:var(--co);color:var(--coi)':''}">${q.t!=='m'?'Short answer':MULTI(q)?'Multiple answers':'Single answer'}</span>`}
@@ -3487,7 +3488,7 @@ function quiz(){
       <div class="gap"></div><button class="btn" data-a="checkCode" ${S.draft?.trim()?'':'disabled'}>Check code</button>`;
     else h+=`<div class="exp ${r}"><b>${r==='c'?'Exact match.':'Your code differs from the lab solution.'}</b></div>
       ${r==='c'?'':codeCompareHTML(S.codeAnswers?.[q.id]||'',q.a)}<div class="gap"></div><b>Your code</b><pre>${esc(S.codeAnswers?.[q.id]||'')}</pre>
-      <b>Lab solution</b><pre>${esc(q.a)}</pre><button class="btn full" data-a="next">${S.i+1<S.ids.length?'Next question →':'See results'}</button>`;
+      <b>Lab solution</b><pre>${esc(q.a)}</pre><button class="btn full" data-a="next">${S.i+1<S.ids.length?'Next question'+NEXT_ICON:'See results'}</button>`;
   }else if(q.t==='m'){
     const ord=S.ord[q.id];
     const mu=MULTI(q),picked=pp=>mu?Array.isArray(S.sel)&&S.sel.includes(pp):pp===S.sel,right=oi=>mu?q.a.includes(oi):oi===q.a;
@@ -3496,13 +3497,13 @@ function quiz(){
       h+=`<div class="opt ${cl}" data-o="${p}" role="${mu?'checkbox':'button'}"${mu?` aria-checked="${picked(p)}"`:''} tabindex="${r?-1:0}" aria-disabled="${r?'true':'false'}" style="cursor:${r?'text':'pointer'}"><span class="L">${mu?(picked(p)?'☑':'☐'):'ABCD'[p]}</span><span>${mu?'<b>'+'ABCD'[p]+'.</b> ':''}${fmt(q.o[oi])}</span></div>`});h+='</div>';
     const none=mu?!(Array.isArray(S.sel)&&S.sel.length):S.sel===null;
     if(!r){h+=`<div class="row" style="margin-top:6px"><button class="btn" data-a="check" ${none?'disabled':''}>Check answer</button></div>`}
-    else h+=`<div class="exp ${r}"><b>${r==='c'?'Right. ':'Not quite. The answer'+(mu?'s are ':' is ')+(mu?q.a.map(i=>'ABCD'[ord.indexOf(i)]).sort().join(', '):'ABCD'[ord.indexOf(q.a)])+'. '}</b>${fmt(q.e)}</div><div class="gap"></div><button class="btn full" data-a="next">${S.i+1<S.ids.length?'Next question →':'See results'}</button>`;
+    else h+=`<div class="exp ${r}"><b>${r==='c'?'Right. ':'Not quite. The answer'+(mu?'s are ':' is ')+(mu?q.a.map(i=>'ABCD'[ord.indexOf(i)]).sort().join(', '):'ABCD'[ord.indexOf(q.a)])+'. '}</b>${fmt(q.e)}</div><div class="gap"></div><button class="btn full" data-a="next">${S.i+1<S.ids.length?'Next question'+NEXT_ICON:'See results'}</button>`;
   }else{
     if(!S.shown)h+=`<textarea id="ta" aria-label="Your answer" placeholder="${S.mode==='test2'?'Explain your answer in words':'Type your code or answer here, then press Show answer'}">${esc(S.draft||'')}</textarea><div class="gap"></div><button class="btn full" data-a="show">Show answer</button>`;
     else{h+=`<div class="ans"><b>Model answer</b><pre style="margin-top:8px">${esc(q.a)}</pre><b>Key points to have</b><ul>${q.k.map(k=>`<li>${esc(k)}</li>`).join('')}</ul></div>`;
       if(S.draft?.trim()&&looksLikeCode(q.a))h+=codeCompareHTML(S.draft,q.a);
       if(!r)h+=`<p>Did your answer cover the key points?</p><div class="row"><button class="btn bad" data-a="gw">No, mark wrong</button><button class="btn" data-a="gc">Yes, mark right</button></div>`;
-      else h+=`<div class="exp ${r}"><b>Marked ${r==='c'?'right':'wrong'}${r!=='c'&&!S.draft?.trim()?' (nothing was written)':r==='c'&&S.draft?.trim()&&looksLikeCode(q.a)&&compareCode(S.draft,q.a).exact?' (your code matches exactly)':''}.</b></div><div class="gap"></div><button class="btn full" data-a="next">${S.i+1<S.ids.length?'Next question →':'See results'}</button>`}
+      else h+=`<div class="exp ${r}"><b>Marked ${r==='c'?'right':'wrong'}${r!=='c'&&!S.draft?.trim()?' (nothing was written)':r==='c'&&S.draft?.trim()&&looksLikeCode(q.a)&&compareCode(S.draft,q.a).exact?' (your code matches exactly)':''}.</b></div><div class="gap"></div><button class="btn full" data-a="next">${S.i+1<S.ids.length?'Next question'+NEXT_ICON:'See results'}</button>`}
   }
   if(r||S.shown)h+=questionSource(q);
   h+=`<div id="askslot"></div></section>`;app.innerHTML=h;fillAsk(q,!!r||!!S.shown);fitQuiz();
@@ -3549,7 +3550,7 @@ function result(){
   ${sprint?`<p><b>${sprint.points}</b> points <span class="coin-tag">+${sprint.points} 🪙</span> · Longest streak: <b>${sprint.longest}</b> · Personal best: <b>${ls.get(SPRINT_BEST,0)}</b></p>`:''}
   <p>${pc>=80?'Strong. Try the ones you missed, then a new set.':pc>=60?'Good. Redo the red ones until they turn green.':'Go through the missed ones below, then retry them.'}</p>
   <div class="cells">${ids.map(id=>`<i class="${S.res[id]||''}"></i>`).join('')}</div></section><div class="gap"></div>
-  <div class="row">${sprint?'':`${w?`<button class="btn" data-a="retryWrong">Retry the ${w} I got wrong</button>`:''}<button class="btn alt" data-a="retryAll">Retry this whole set</button>`}<button class="btn alt" data-a="newSet">${sprint?'Play again':S.mode==='test2'?'New Test 2 set':S.mode==='code'?'New code practice set':'New set (same settings)'}</button><button class="btn alt" data-a="home">Back to tracker</button></div>
+  <div class="row">${sprint?'':`${w?`<button class="btn" data-a="retryWrong">Retry the ${w} I got wrong</button>`:''}<button class="btn alt" data-a="retryAll">Retry this whole set</button>`}<button class="btn alt" data-a="newSet">${sprint?'Play again':S.mode==='test2'?'New Test 2 set':S.mode==='code'?'New code practice set':'New set (same settings)'}</button><button class="backbtn" data-a="home" title="Back to tracker" aria-label="Back to tracker"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
   <div class="gap"></div><section class="card"><h3>By ${UNIT.toLowerCase().replace(/s$/,'')}</h3><table><thead><tr><th>${UNIT.replace(/s$/,'')}</th><th class="n">Right</th><th class="n">Wrong</th></tr></thead><tbody>${labs.map(l=>{const x=ids.filter(id=>BY[id].l===l);const cc=x.filter(id=>S.res[id]==='c').length,ww=x.filter(id=>S.res[id]==='w').length;return`<tr><td>${l} ${esc(LN[l])}</td><td class="n c">${cc}</td><td class="n w">${ww}</td></tr>`}).join('')}</tbody></table></section>`;
   const miss=ids.filter(id=>S.res[id]==='w');
   if(miss.length)h+=`<div class="gap"></div><section class="card"><h3>What you missed</h3>${miss.map(id=>{const q=BY[id];return`<div class="miss"><b>${fmt(q.q)}</b>${q.c?`<pre style="margin-top:8px">${esc(q.c)}</pre>`:''}<div>${q.t==='m'?'<b>Answer:</b> '+fmt(ansText(q))+'<br><span class="mut">'+fmt(q.e).replace(/\n/g,' ')+'</span>':'<pre>'+esc(q.a)+'</pre>'}</div></div>`}).join('')}</section>`;
@@ -3697,7 +3698,7 @@ function guessPage(){
     <p class="mut" id="guess-keys" style="font-size:12px;margin:8px 0 0">Keys: 1–4 pick · Z ${g.mode==='scene'?'reveal more':'zoom out'} · N next</p>
     <p class="mut" style="font-size:12px;margin-top:10px">${g.mode==='scene'?'Scenes from <a href="https://kitsu.app" target="_blank" rel="noopener noreferrer">Kitsu</a> and <a href="https://anilist.co" target="_blank" rel="noopener noreferrer">AniList</a>':'Pictures from <a href="https://anilist.co" target="_blank" rel="noopener noreferrer">AniList</a>'}</p></section>`;
   }
-  app.innerHTML=`<div class="dashboard-head"><h2>🎌 Anime quiz</h2><button class="chip" data-a="games">Back to Games</button></div>${webTabs(g.mode)}${body}`;
+  app.innerHTML=`<div class="dashboard-head"><div class="row" style="align-items:center;gap:12px;flex-wrap:nowrap"><button class="backbtn" data-a="games" title="Back to Games" aria-label="Back to Games"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2>🎌 Anime quiz</h2></div></div>${webTabs(g.mode)}${body}`;
   /* keep keyboard focus in the game: Next after answering, else the first choice */
   if(g.focus){g.focus=false;(app.querySelector('[data-a="guess-next"]')||app.querySelector('[data-a="guess-pick"]')||app.querySelector('[data-a="guess-again"]'))?.focus({preventScroll:true})}
   if(r&&r.picked==null&&g.chars.length)app.querySelector('.guess-opts')?.setAttribute('aria-describedby','guess-keys');
@@ -3795,7 +3796,7 @@ function songPage(){
       ${r.picked!=null?`<button class="btn" data-a="song-next">${q.n>=q.list.length?'See score':'Next'}</button>`:''}
       <p class="mut" style="font-size:12px;margin-top:10px">30-second previews from Apple Music (iTunes Search API).</p></section>`;
   }
-  app.innerHTML=`<div class="dashboard-head"><h2>🎌 Anime quiz</h2><button class="chip" data-a="games">Back to Games</button></div>${webTabs('song')}${body}`;
+  app.innerHTML=`<div class="dashboard-head"><div class="row" style="align-items:center;gap:12px;flex-wrap:nowrap"><button class="backbtn" data-a="games" title="Back to Games" aria-label="Back to Games"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2>🎌 Anime quiz</h2></div></div>${webTabs('song')}${body}`;
 }
 async function songAction(a,b){
   const q=songQ,r=q.round;
@@ -3952,7 +3953,7 @@ function chAiTurn(){const st=CH;if(!st||!st.started||st.mode!=='ai'||st.over||st
 const GAMES=[{a:'anime-play',icon:'🎌',name:'Anime quiz',desc:()=>'Guess the anime from a picture, its opening song or a character. Win coins.'},{a:'chess',icon:'♟️',name:'Chess',desc:()=>{const br=chBrain();return `Play the computer (4 levels) or a friend on one device. Win coins.${br.g?` The learning computer has played ${br.g} game${br.g>1?'s':''}.`:''}`}}];
 function gamesPage(){
   VIEW='games';
-  app.innerHTML=`<div class="dashboard-head"><h2>Games</h2><button class="chip" data-a="home">Back to Study</button></div>
+  app.innerHTML=`<div class="dashboard-head"><div class="row" style="align-items:center;gap:12px;flex-wrap:nowrap"><button class="backbtn" data-a="home" title="Back to Study" aria-label="Back to Study"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2>Games</h2></div></div>
     <section class="zone"><div class="row" style="justify-content:space-between;align-items:center;margin-bottom:10px"><p class="mut" style="margin:0">Pick a game.</p></div>
     <div class="play-grid">${GAMES.map(g=>`<button class="play-tile" data-a="${g.a}"><b>${g.icon} ${esc(g.name)}</b><span>${esc(g.desc())}</span></button>`).join('')}
     <div class="play-tile soon" aria-disabled="true"><b>➕ More games</b><span>Coming soon</span></div></div></section>`;
@@ -3986,7 +3987,7 @@ function chessPage(){
     :`${st.turn==='w'?'White':'Black'} to move${inCheck?' · <b style="color:var(--no)">Check!</b>':''}`;
   const board=`<div class="ch-board${st.glow&&!st.glowed?' won':''}" role="grid" aria-label="Chess board" style="--chl:${th[1]};--chd:${th[2]}">${sq.join('')}</div>`;
   const soundBtn=`<button class="chip" data-a="ch-sound" aria-pressed="${soundOn}" title="Sound">${soundOn?'🔊':'🔇'}</button>`;
-  app.innerHTML=`<div class="dashboard-head"><h2>♟️ Chess</h2><div class="row"><button class="chip" data-a="games">Back to Games</button></div></div>
+  app.innerHTML=`<div class="dashboard-head"><div class="row" style="align-items:center;gap:12px;flex-wrap:nowrap"><button class="backbtn" data-a="games" title="Back to Games" aria-label="Back to Games"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2>♟️ Chess</h2></div></div>
     <section class="zone"><div class="ch-wrap">
       <div class="${setup?'ch-preview':''}">${setup?board:bar(top)+board+bar(bottom)}</div>
       <div class="ch-side">${setup?`
@@ -4036,7 +4037,7 @@ function webTabs(cur){
 }
 function webQuizPage(){
   VIEW='webquiz';
-  app.innerHTML=`<div class="dashboard-head"><h2>🎌 Anime quiz</h2><button class="chip" data-a="games">Back to Games</button></div>${webTabs('web')}
+  app.innerHTML=`<div class="dashboard-head"><div class="row" style="align-items:center;gap:12px;flex-wrap:nowrap"><button class="backbtn" data-a="games" title="Back to Games" aria-label="Back to Games"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2>🎌 Anime quiz</h2></div></div>${webTabs('web')}
     ${PROJ?`<div class="row" style="margin:-4px 0 12px;align-items:center"><span class="mut">Save to</span><button class="chip${webQuiz.newProj?'':' on'}" data-a="web-dest" data-v="here" aria-pressed="${!webQuiz.newProj}">${esc(PROJ.name.length>40?PROJ.name.slice(0,40)+'…':PROJ.name)}</button><button class="chip${webQuiz.newProj?' on':''}" data-a="web-dest" data-v="new" aria-pressed="${webQuiz.newProj}">New project</button></div>`:''}
     <section class="zone"><h3 style="margin-bottom:8px">How it works</h3><ol class="how">
       <li>Type any topic, such as an anime, animals or history.</li>
@@ -4173,7 +4174,7 @@ function projects(){
     EDP=null;
   }
   if(!(NPFORM||tgt||MAN)){
-    h=`<div class="top"><h2 style="margin:0">📁 Projects</h2><div class="row" style="margin-left:auto"><button class="chip" data-a="home">Back to Study</button><button class="btn" data-a="npnew">+ New project</button></div></div><p class="mut" id="impmsg" style="margin:8px 0 0">${esc(IMPMSG)}</p><div class="gap"></div><h2 style="font-size:22px;margin-bottom:12px">My projects</h2><div class="plist">`;
+    h=`<div class="top"><h2 style="margin:0">📁 Projects</h2><div class="row" style="margin-left:auto"><button class="backbtn" data-a="home" title="Back to Study" aria-label="Back to Study"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button class="btn" data-a="npnew">+ New project</button></div></div><p class="mut" id="impmsg" style="margin:8px 0 0">${esc(IMPMSG)}</p><div class="gap"></div><h2 style="font-size:22px;margin-bottom:12px">My projects</h2><div class="plist">`;
     if(AMLON)h+=card('aml','AML Test 2','Built in · Test 2 practice, code exercises and Quiz Sprint',false);
     PROJS.forEach(p=>{h+=card(p.id,p.name,p.labs.length+' topics · '+p.qs.length+' questions',true)});
     if(!PROJS.length)h+=`<p class="mut">No projects of your own yet. Press <b>+ New project</b> to make one from your notes or slides, or <b>Import file</b> on the Study page to load one a friend sent you.</p>`;
@@ -5251,7 +5252,7 @@ function settings(){VIEW='settings';RV=null;const g={look:appearance(),study:'',
   if(window.claude&&SAMPLE&&!SAMPLE.gemini)g.ai+=`<div class="gap"></div><section class="zone"><h3 style="margin-bottom:6px">AI</h3><p class="mut" style="margin:0">On claude.ai the AI features use Claude, so no key is needed.</p></section>`;
   const tabs=[['look','🎨 Look'],['study','📝 Quiz'],['ai','🤖 AI'],['account','👤 Account']].filter(([k])=>g[k]);
   if(!g[SETTAB])SETTAB='look';
-  app.innerHTML=`<div class="dashboard-head"><h2>⚙️ Settings</h2><button class="chip" data-a="profile">Back to Profile</button></div><div class="chips set-tabs" role="tablist" aria-label="Settings sections">${tabs.map(([k,t])=>`<button class="chip ${k===SETTAB?'on':''}" role="tab" aria-selected="${k===SETTAB}" data-settab="${k}">${t}</button>`).join('')}${ISADMIN?'<button class="chip" data-a="admin" title="Only admins see this tab">🛡️ Admin</button>':''}</div>`+g[SETTAB];
+  app.innerHTML=`<div class="dashboard-head"><div class="row" style="align-items:center;gap:12px;flex-wrap:nowrap"><button class="backbtn" data-a="profile" title="Back to Profile" aria-label="Back to Profile"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2>⚙️ Settings</h2></div></div><div class="chips set-tabs" role="tablist" aria-label="Settings sections">${tabs.map(([k,t])=>`<button class="chip ${k===SETTAB?'on':''}" role="tab" aria-selected="${k===SETTAB}" data-settab="${k}">${t}</button>`).join('')}${ISADMIN?'<button class="chip" data-a="admin" title="Only admins see this tab">🛡️ Admin</button>':''}</div>`+g[SETTAB];
 }
 /* Export for AI: progress + wrong answers as Markdown, ready to paste into ChatGPT, Claude, Gemini… */
 function aiExportText(){
@@ -6080,7 +6081,7 @@ async function adminLoad(){
 }
 function adminPage(){
   VIEW='admin';
-  if(!ISADMIN){app.innerHTML=`<div class="dashboard-head"><h2>Admin</h2><button class="chip" data-a="settings">Back to Settings</button></div><section class="zone"><p>Only admins can see this page.</p></section>`;return}
+  if(!ISADMIN){app.innerHTML=`<div class="dashboard-head"><div class="row" style="align-items:center;gap:12px;flex-wrap:nowrap"><button class="backbtn" data-a="settings" title="Back to Settings" aria-label="Back to Settings"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2>Admin</h2></div></div><section class="zone"><p>Only admins can see this page.</p></section>`;return}
   const me=SY.user?.uid,rows=ADM.rows||[];
   const when=t=>{const ms=t?.toMillis?.();return ms?new Date(ms).toLocaleString([], {dateStyle:'medium',timeStyle:'short'}):'—'};
   const now=Date.now(),seen=r=>r.lastSeen?.toMillis?.()||0,online=r=>now-seen(r)<ONLINE_MS;
@@ -6090,7 +6091,7 @@ function adminPage(){
     <p class="mut" style="font-size:13px">Online = had the site open in the last 5 minutes. Friends who signed in before this list existed appear after they open the site again. Live-game guests are not counted.</p>
     <div class="row" style="margin:8px 0 12px"><button class="chip" data-a="adm-show" aria-pressed="${ADM.show}">${ADM.show?'Hide emails':'Show emails'}</button><button class="chip" data-a="adm-load">Refresh</button></div>
     <div class="adm-list">${rows.map(r=>{const isA=ADM.admins.has(r.uid),self=r.uid===me;return `<div class="adm-row"><div><b>${esc(r.name||'(no name)')}${self?' (you)':''}</b><span class="mut">${esc(ADM.show?(r.email||''):maskEmail(r.email))}</span><span class="mut" style="font-size:12px">${online(r)?'<span class="adm-on">● Online now</span>':'Last seen '+esc(when(r.lastSeen))}</span></div><div class="row" style="flex:none;gap:6px">${isA?'<span class="tag">Admin</span>':'<span class="tag" style="opacity:.6">User</span>'}${self?'':isA?`<button class="chip" data-a="adm-set" data-uid="${esc(r.uid)}" data-v="0">Remove admin</button>`:`<button class="chip" data-a="adm-set" data-uid="${esc(r.uid)}" data-v="1">Make admin</button>`}</div></div>`}).join('')}</div>`;
-  app.innerHTML=`<div class="dashboard-head"><h2>Admin</h2><button class="chip" data-a="settings">Back to Settings</button></div><section class="zone">${body}<p class="mut" role="status">${esc(ADM.msg)}</p>
+  app.innerHTML=`<div class="dashboard-head"><div class="row" style="align-items:center;gap:12px;flex-wrap:nowrap"><button class="backbtn" data-a="settings" title="Back to Settings" aria-label="Back to Settings"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2>Admin</h2></div></div><section class="zone">${body}<p class="mut" role="status">${esc(ADM.msg)}</p>
     <p style="margin:12px 0 0"><a href="https://console.firebase.google.com/project/${FIREBASE.projectId}/authentication/users" target="_blank" rel="noopener noreferrer">Open Firebase sign-in list ↗</a></p></section>`;
 }
 async function adminSet(uid,on){
