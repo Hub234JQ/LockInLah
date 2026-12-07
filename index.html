@@ -219,6 +219,8 @@ input[type=file]::file-selector-button{border:1px solid var(--line);border-radiu
 .resume-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:color-mix(in srgb,var(--bg) 60%,transparent)}
 .resume-row>div{display:flex;flex-direction:column;gap:2px;min-width:0}.resume-row .mut{font-size:13px}.resume-row .btn{flex:none}.resume-row .resume-del{min-width:40px;min-height:40px;padding:0 10px}
 .man-steps{display:flex;gap:4px;margin:0 0 12px}.man-steps i{flex:1;height:6px;border-radius:3px;background:var(--line)}.man-steps i.done{background:var(--ok)}.man-steps i.now{background:var(--co)}
+.adm-list{display:grid;gap:8px}.adm-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;flex-wrap:wrap}
+.adm-row>div:first-child{display:flex;flex-direction:column;gap:2px;min-width:0;overflow-wrap:anywhere}
 .play-tile b{font-size:16px}.play-tile span{color:var(--mut);font-size:13px}.play-tile:hover,.play-tile:focus-visible{border-color:var(--co)}
 .music-art{display:block;width:100%;max-height:190px;object-fit:cover;border-radius:12px;margin-bottom:10px;background:var(--bg)}.music-art[hidden]{display:none}
 .music-src{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;font-size:13px}.music-src .chip{min-height:32px;padding:4px 12px}
@@ -5097,7 +5099,7 @@ function updateAppView(){
 function updateNavigation(){
   const nav=document.getElementById('app-nav');
   nav.hidden=VIEW==='gate'||!app.firstElementChild;
-  const page=['proj','settings','music','profile'].includes(VIEW)?VIEW:VIEW==='leaderboard'?'profile':['webquiz','guess'].includes(VIEW)?'proj':'home';
+  const page=['proj','settings','music','profile'].includes(VIEW)?VIEW:VIEW==='admin'?'settings':VIEW==='leaderboard'?'profile':['webquiz','guess'].includes(VIEW)?'proj':'home';
   nav.querySelectorAll('.nav-destinations [data-page]').forEach(button=>{
     if(button.dataset.page===page)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');
   });
@@ -5229,6 +5231,9 @@ app.addEventListener('click',e=>{
   else if(a==='backup'){backup()}
   else if(a==='syncin'){syncSignIn()}
   else if(a==='syncout'){syncSignOut()}
+  else if(a==='admin'||a==='adm-load'){adminLoad();if(a==='admin')window.scrollTo(0,0)}
+  else if(a==='adm-show'){ADM.show=!ADM.show;adminPage()}
+  else if(a==='adm-set'){const on=b.dataset.v==='1',name=b.closest('.adm-row')?.querySelector('b')?.textContent||'this user';showModal(on?'Make admin?':'Remove admin?',on?esc(name)+' will be able to see every user and change admins.':esc(name)+' will become a normal user.',on?'Make admin':'Remove admin',()=>adminSet(b.dataset.uid,on),!on)}
   else if(a==='sync-delete'){showModal('Delete your account?','All your projects, answers, settings and leaderboard score on this site will be deleted from the cloud and this device. <b>This can’t be undone.</b> Google will ask you to confirm.','Delete forever',()=>syncDeleteAccount(),true)}
   else if(a==='syncnow'){if(SY.user){syncStatus('Syncing…');syncStart()}}
   else if(a==='settings'){settings();window.scrollTo(0,0)}
@@ -5510,7 +5515,7 @@ async function syncLoad(){
       if(u&&last&&last!==u.uid){wipeLocal();rawSet(SUID,JSON.stringify(u.uid));location.reload();return}
       if(!u&&last){wipeLocal()}
       if(u)rawSet(SUID,JSON.stringify(u.uid));
-      SY.user=u||null;if(u){ls.set(SON,true);syncStart();if(GATE)enterApp()}else{syncStop();if(GATE){ENTERED=false;closeModal();CHATOPEN=false;chatUI();return gate()}syncStatus('')}if(VIEW==='settings')settings()});
+      SY.user=u||null;if(!u)ISADMIN=false;if(u){ls.set(SON,true);syncStart();adminCheck();memberPing();if(GATE)enterApp()}else{syncStop();if(GATE){ENTERED=false;closeModal();CHATOPEN=false;chatUI();return gate()}syncStatus('')}if(VIEW==='settings')settings()});
     au.getRedirectResult(SY.auth).catch(e=>syncStatus('Sign-in failed ('+(e.code||'error')+').'));
   }catch(e){syncStatus('Could not load sync. Check your internet.')}
   SY.loading=false;if(VIEW==='settings')settings();
@@ -5533,6 +5538,7 @@ async function syncDeleteAccount(){
     const docs=(await fs.getDocs(fs.collection(db,'users',user.uid,'kv'))).docs;
     for(let i=0;i<docs.length;i+=400){const b=fs.writeBatch(db);docs.slice(i,i+400).forEach(d=>b.delete(d.ref));await b.commit()}
     await fs.deleteDoc(fs.doc(db,'sprintLeaderboard',user.uid)).catch(()=>{});
+    await fs.deleteDoc(fs.doc(db,'members',user.uid)).catch(()=>{});
     await au.deleteUser(user);
   }catch(e){syncStatus('Could not finish deleting your account. Check your connection and try again. ('+(e?.code||e?.message||'error')+')');syncStart();return}
   try{wipeLocal()}catch{}
@@ -5540,9 +5546,46 @@ async function syncDeleteAccount(){
   alert('Your account and saved data were deleted.');location.reload();
 }
 async function syncSignOut(){if(!SY.ready)return;await syncPush();ls.del(SON);await SY.au.signOut(SY.auth);syncStatus('Signed out. This device no longer has your data; sign in again to get it back.');if(GATE){location.reload()}else settings()}
-/* admin link: open the site once with ?admin to show it on that account (the console itself still needs your Google login) */
-if(/[?&]admin(=|&|$)/.test(location.search))try{localStorage.setItem('amlq-admin','true')}catch(e){}
-const ADMIN_LINK=()=>lsr('amlq-admin',false)?`<p style="margin:12px 0 0"><a href="https://console.firebase.google.com/project/${FIREBASE.projectId}/authentication/users" target="_blank" rel="noopener noreferrer">Admin: see who signed in ↗</a> <span class="mut" style="font-size:12px">(Firebase console, owner only)</span></p>`:'';
+/* ---------- Admin: roles live in Firestore (admins/{uid}); the rules in firestore/admin.rules enforce them ---------- */
+let ISADMIN=false,ADM={busy:false,rows:null,admins:new Set(),msg:'',show:false};
+async function adminCheck(){
+  ISADMIN=false;if(!SY.user||!SY.fs)return;
+  try{ISADMIN=(await SY.fs.getDoc(SY.fs.doc(SY.db,'admins',SY.user.uid))).exists()}catch(e){ISADMIN=false}
+  if(VIEW==='settings')settings();
+}
+async function memberPing(){
+  if(!SY.user||!SY.fs)return;
+  try{await SY.fs.setDoc(SY.fs.doc(SY.db,'members',SY.user.uid),{name:firstName(SY.user.displayName).slice(0,40),email:SY.user.email||'',lastSeen:SY.fs.serverTimestamp()})}catch(e){}
+}
+async function adminLoad(){
+  if(!ISADMIN)return;ADM.busy=true;ADM.msg='';adminPage();
+  try{
+    const {fs,db}=SY;
+    const [ms,as]=await Promise.all([fs.getDocs(fs.collection(db,'members')),fs.getDocs(fs.collection(db,'admins'))]);
+    ADM.admins=new Set(as.docs.map(d=>d.id));
+    ADM.rows=ms.docs.map(d=>({uid:d.id,...d.data()})).sort((a,b)=>(b.lastSeen?.toMillis?.()||0)-(a.lastSeen?.toMillis?.()||0));
+    ADM.admins.forEach(uid=>{if(!ADM.rows.some(r=>r.uid===uid))ADM.rows.push({uid,name:'(not seen yet)',email:''})});
+  }catch(e){ADM.msg='Could not load users: '+(e?.code||e?.message||'error')+'. Check that the rules in firestore/admin.rules are added in the Firebase console.'}
+  ADM.busy=false;adminPage();
+}
+function adminPage(){
+  VIEW='admin';
+  if(!ISADMIN){app.innerHTML=`<div class="dashboard-head"><h2>Admin</h2><button class="chip" data-a="settings">Back</button></div><section class="zone"><p>Only admins can see this page.</p></section>`;return}
+  const me=SY.user?.uid,rows=ADM.rows||[];
+  const when=t=>{const ms=t?.toMillis?.();return ms?new Date(ms).toLocaleString([], {dateStyle:'medium',timeStyle:'short'}):'—'};
+  const body=ADM.busy?'<p class="mut">Loading…</p>':`<p class="mut">${rows.length} signed-in user${rows.length===1?'':'s'} · ${ADM.admins.size} admin${ADM.admins.size===1?'':'s'}. Users show here after they open the site signed in.</p>
+    <div class="row" style="margin:8px 0 12px"><button class="chip" data-a="adm-show" aria-pressed="${ADM.show}">${ADM.show?'Hide emails':'Show emails'}</button><button class="chip" data-a="adm-load">Refresh</button></div>
+    <div class="adm-list">${rows.map(r=>{const isA=ADM.admins.has(r.uid),self=r.uid===me;return `<div class="adm-row"><div><b>${esc(r.name||'(no name)')}${self?' (you)':''}</b><span class="mut">${esc(ADM.show?(r.email||''):maskEmail(r.email))}</span><span class="mut" style="font-size:12px">Last seen ${esc(when(r.lastSeen))}</span></div><div class="row" style="flex:none;gap:6px">${isA?'<span class="tag">Admin</span>':'<span class="tag" style="opacity:.6">User</span>'}${self?'':isA?`<button class="chip" data-a="adm-set" data-uid="${esc(r.uid)}" data-v="0">Remove admin</button>`:`<button class="chip" data-a="adm-set" data-uid="${esc(r.uid)}" data-v="1">Make admin</button>`}</div></div>`}).join('')}</div>`;
+  app.innerHTML=`<div class="dashboard-head"><h2>Admin</h2><button class="chip" data-a="settings">Back</button></div><section class="zone">${body}<p class="mut" role="status">${esc(ADM.msg)}</p>
+    <p style="margin:12px 0 0"><a href="https://console.firebase.google.com/project/${FIREBASE.projectId}/authentication/users" target="_blank" rel="noopener noreferrer">Open Firebase sign-in list ↗</a></p></section>`;
+}
+async function adminSet(uid,on){
+  if(!ISADMIN||!uid||uid===SY.user?.uid)return;
+  const {fs,db}=SY,ref=fs.doc(db,'admins',uid);
+  try{if(on)await fs.setDoc(ref,{role:'admin',by:SY.user.uid});else await fs.deleteDoc(ref);on?ADM.admins.add(uid):ADM.admins.delete(uid);ADM.msg=on?'Made admin.':'Admin removed.'}
+  catch(e){ADM.msg='Could not change that: '+(e?.code||e?.message||'error')}
+  adminPage();
+}
 const PRIVACY=`<details class="old" style="margin:10px 0 0"><summary>Privacy: where your data is kept</summary><div style="padding:4px 14px 10px;font-size:14px;line-height:1.5">
 <p style="margin:6px 0">When you sign in, your data is saved in this site's Google Firebase database (Google Cloud, Singapore) so it can sync between your devices. This includes your <b>Google email and name</b>, your <b>custom profile name and photo</b>, <b>projects and uploaded notes text</b>, <b>right/wrong progress and where you are in the quiz</b>, your <b>Ask chats</b>, and any <b>AI API keys</b> you save (Gemini, OpenRouter, Mistral, Cerebras, Claude, ChatGPT).</p>
 <p style="margin:6px 0"><b>Other students cannot see your data.</b> The person who runs this site (the Firebase owner) can see everything stored there, including your AI keys.</p>
@@ -5556,7 +5599,8 @@ function syncHTML(){
     <div class="row"><button class="btn" data-a="syncin" ${SY.loading?'disabled':''}>${SY.loading?'Loading…':'Sign in with Google'}</button></div>`+PRIVACY;
   }else{
     h+=`<p class="mut" style="margin:0 0 10px">Signed in as <b style="color:var(--ink)" id="me-email" data-full="${esc(SY.user.email||'')}">${esc(maskEmail(SY.user.email)||firstName(SY.user.displayName)||'you')}</b>${SY.user.email?' <button class="chip" data-a="email-show" style="min-height:28px;padding:2px 10px;font-size:12px">Show</button>':''}. Changes sync within a few seconds.</p><p class="mut" style="margin:0 0 10px;font-size:13px">Synced: your projects, right/wrong progress, where you are in the quiz, Ask chats, AI questions, Gemini key and model, and usage count.</p>
-    <div class="row"><button class="btn alt" data-a="syncnow">Sync now</button><button class="btn alt" data-a="syncout">Sign out</button></div>${ADMIN_LINK()}
+    <div class="row"><button class="btn alt" data-a="syncnow">Sync now</button><button class="btn alt" data-a="syncout">Sign out</button>${ISADMIN?'<button class="btn" data-a="admin">Admin</button>':''}</div>
+    <details style="margin-top:12px"><summary class="mut" style="cursor:pointer">Account ID</summary><p class="mut" style="margin:8px 0;font-size:13px">Your user ID: <code style="user-select:all">${esc(SY.user.uid)}</code></p></details>
     <details style="margin-top:12px"><summary class="mut" style="cursor:pointer">Delete my account</summary><p class="mut" style="margin:8px 0">Deletes your saved projects, answers, settings and leaderboard score from the cloud and this device, and removes your Google sign-in from this site. This can't be undone. Your Google account itself is not affected.</p><button class="btn bad" data-a="sync-delete">Delete my account</button></details>`+PRIVACY;
   }
   return h+`<p class="mut" id="syncst" style="margin:8px 0 0">${esc(SY.status)}</p></section>`;

@@ -1,0 +1,34 @@
+// Merge inside match /databases/{database}/documents in the existing rules.
+// Admins: a document admins/{uid} makes that Google account an admin.
+// Create the first one yourself in the Firebase console (Firestore > admins > Document ID = your user ID).
+match /admins/{uid} {
+  function isAdmin() {
+    return request.auth != null
+      && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+  }
+  allow get: if request.auth != null && (request.auth.uid == uid || isAdmin());
+  allow list: if isAdmin();
+  allow create, update: if isAdmin()
+    && request.resource.data.keys().hasOnly(['role', 'by'])
+    && request.resource.data.role == 'admin'
+    && request.resource.data.by == request.auth.uid;
+  // An admin can remove other admins, never themselves (so there is always one left).
+  allow delete: if isAdmin() && uid != request.auth.uid;
+}
+
+// Members: each signed-in user keeps one small record (first name, email, last seen).
+// Only the user and admins can read it.
+match /members/{uid} {
+  function isAdmin() {
+    return request.auth != null
+      && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+  }
+  allow get: if request.auth != null && (request.auth.uid == uid || isAdmin());
+  allow list: if isAdmin();
+  allow create, update: if request.auth != null && request.auth.uid == uid
+    && request.resource.data.keys().hasOnly(['name', 'email', 'lastSeen'])
+    && request.resource.data.name is string && request.resource.data.name.size() <= 40
+    && request.resource.data.email == request.auth.token.get('email', '')
+    && request.resource.data.lastSeen == request.time;
+  allow delete: if request.auth != null && (request.auth.uid == uid || isAdmin());
+}
