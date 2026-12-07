@@ -108,6 +108,14 @@ Open **AML Test 2** from **Study → Projects**.
 - **Profile → Leaderboard** shows the top 20 for Coins, Quiz Sprint, Scene, Opening and Character. Scores appear under your profile name. Use **Hide me** to remove your entries.
 - **Profile** shows your Google name and photo by default, progress by project, and your Quiz Sprint best score. Use **Edit profile** to set a display name and upload a JPG, PNG or WebP photo.
 
+## Tracker (signed-in accounts only)
+
+**📋 Tracker** in the sidebar keeps a diary of a project: what you did, week by week, and what is left to do. It only appears when you are signed in, and it is saved to your account.
+
+- **What I've done**: counts, an **Ask AI** box, and a timeline of steps grouped by week. Tap a step to see why, what you did, the result, the task and Done/Doing. With an AI connected (**Settings → AI**, the same one the Ask tutor uses), **Ask** answers right in the Tracker, for the whole tracker or one step. **Copy** puts the question on the clipboard for any other AI. If copying is blocked, the text appears in a box to copy by hand.
+- **To do**: tick items off, add your own, remove items, and **Reset list** (click twice) to go back to the imported list. **Suggest next steps** asks your AI for new items; tick the ones you want and press **Add selected**.
+- **Import conversation**: choose or paste a Markdown (.md) export of a chat with Claude, ChatGPT, Gemini or another AI. **Read conversation** picks out dates, steps (from your messages and the AI's replies, or from `##` headings) and to-do items (`- [ ]`, `TODO:`, `Next steps:`) on your device only. **Read with AI** sends the text to your connected AI for a smarter read; if that fails, the simple reader is used. Either way, check and edit the preview, then save.
+
 ## Live game
 
 With Google sign-in, open **Study → Practise and play → Live game** to host up to 20 single-answer revision questions. Choose labs on the live game screen. Host anime rounds from **Games → Anime quiz → Live**. Players can open the QR link to join directly. Signed-in players use their display name, and guests enter a nickname. Players can also enter the six-character PIN manually. The host starts each round. Live anime rounds reveal automatically after everyone answers or time runs out. The host can also reveal early. Rooms expire after about four hours.
