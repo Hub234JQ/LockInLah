@@ -2982,7 +2982,6 @@ function playCard(){
     ${PROJ||EMPTY?'':`<button class="play-tile" data-a="sprint"><b>${loadMode('sprint')?'Continue Quiz Sprint':'Quiz Sprint'}</b><span>Race the clock, beat your best</span></button>`}
     <button class="play-tile" data-a="live-game"><b>Live game</b><span>Play with friends using a QR code</span></button>
     <button class="play-tile" data-a="games"><b>🎮 Games</b><span>Chess and more · win coins</span></button>
-    <button class="play-tile" data-a="anime-play"><b>Anime games</b><span>Guess the anime from a picture or its opening song</span></button>
 
   </div></section>`;
 }
@@ -3010,7 +3009,7 @@ function boardsPush(now){
 }
 /* each game keeps its own shared leaderboard */
 const BOARDS={
-  coins:{col:'coinsLeaderboard',title:'🪙 Coins',max:1e8,best:()=>coins()||null,how:'Play any game to earn coins',play:'anime-play',unit:'coins'},
+  coins:{col:'coinsLeaderboard',title:'🪙 Coins',max:1e8,best:()=>coins()||null,how:'Play any game to earn coins',play:'games',unit:'coins'},
   sprint:{col:'sprintLeaderboard',title:'Quiz Sprint',max:2125,best:()=>{const b=ls.get(SPRINT_BEST,null);return Number.isInteger(b)?b:null},how:'Finish a Sprint to set a score',play:'sprint'},
   anime:{col:'animeLeaderboard',title:'Guess the anime',max:1000,best:()=>{const b=lsr(GUESS_BEST,{})['scene:Popular anime'];return Number.isInteger(b)?b:null},how:'Finish a Guess the anime game to set a score',play:'anime-play'}
 };
@@ -3699,7 +3698,7 @@ function guessPage(){
     <p class="mut" id="guess-keys" style="font-size:12px;margin:8px 0 0">Keys: 1–4 pick · Z ${g.mode==='scene'?'reveal more':'zoom out'} · N next</p>
     <p class="mut" style="font-size:12px;margin-top:10px">${g.mode==='scene'?'Scenes from <a href="https://kitsu.app" target="_blank" rel="noopener noreferrer">Kitsu</a> and <a href="https://anilist.co" target="_blank" rel="noopener noreferrer">AniList</a>':'Pictures from <a href="https://anilist.co" target="_blank" rel="noopener noreferrer">AniList</a>'}</p></section>`;
   }
-  app.innerHTML=`<div class="dashboard-head"><h2>Anime games</h2><button class="chip" data-a="home">Back to Study</button></div>${webTabs(g.mode)}${body}`;
+  app.innerHTML=`<div class="dashboard-head"><h2>🎌 Anime quiz</h2><button class="chip" data-a="games">Back to Games</button></div>${webTabs(g.mode)}${body}`;
   /* keep keyboard focus in the game: Next after answering, else the first choice */
   if(g.focus){g.focus=false;(app.querySelector('[data-a="guess-next"]')||app.querySelector('[data-a="guess-pick"]')||app.querySelector('[data-a="guess-again"]'))?.focus({preventScroll:true})}
   if(r&&r.picked==null&&g.chars.length)app.querySelector('.guess-opts')?.setAttribute('aria-describedby','guess-keys');
@@ -3797,7 +3796,7 @@ function songPage(){
       ${r.picked!=null?`<button class="btn" data-a="song-next">${q.n>=q.list.length?'See score':'Next'}</button>`:''}
       <p class="mut" style="font-size:12px;margin-top:10px">30-second previews from Apple Music (iTunes Search API).</p></section>`;
   }
-  app.innerHTML=`<div class="dashboard-head"><h2>Anime games</h2><button class="chip" data-a="home">Back to Study</button></div>${webTabs('song')}${body}`;
+  app.innerHTML=`<div class="dashboard-head"><h2>🎌 Anime quiz</h2><button class="chip" data-a="games">Back to Games</button></div>${webTabs('song')}${body}`;
 }
 async function songAction(a,b){
   const q=songQ,r=q.round;
@@ -3951,7 +3950,7 @@ function chAiTurn(){const st=CH;if(!st||!st.started||st.mode!=='ai'||st.over||st
   const el=document.querySelector('.ch-status');if(el)el.textContent='Computer is thinking…';document.querySelector('[data-a="ch-undo"]')?.setAttribute('disabled','');
   setTimeout(()=>{if(CH!==st)return;const mv=chBest(st,chDepth(st),st.level===4?chBrain():null);st.thinking=false;if(mv)chMove(mv);if(VIEW==='chess')chessPage()},320)}
 /* Games hub: add new games to GAMES and they show up here */
-const GAMES=[{a:'chess',icon:'♟️',name:'Chess',desc:()=>{const br=chBrain();return `Play the computer (4 levels) or a friend on one device. Win coins.${br.g?` The learning computer has played ${br.g} game${br.g>1?'s':''}.`:''}`}}];
+const GAMES=[{a:'anime-play',icon:'🎌',name:'Anime quiz',desc:()=>'Guess the anime from a picture, its opening song or a character. Win coins.'},{a:'chess',icon:'♟️',name:'Chess',desc:()=>{const br=chBrain();return `Play the computer (4 levels) or a friend on one device. Win coins.${br.g?` The learning computer has played ${br.g} game${br.g>1?'s':''}.`:''}`}}];
 function gamesPage(){
   VIEW='games';
   app.innerHTML=`<div class="dashboard-head"><h2>Games</h2><button class="chip" data-a="home">Back to Study</button></div>
@@ -4038,7 +4037,7 @@ function webTabs(cur){
 }
 function webQuizPage(){
   VIEW='webquiz';
-  app.innerHTML=`<div class="dashboard-head"><h2>Anime games</h2><button class="chip" data-a="home">Back to Study</button></div>${webTabs('web')}
+  app.innerHTML=`<div class="dashboard-head"><h2>🎌 Anime quiz</h2><button class="chip" data-a="games">Back to Games</button></div>${webTabs('web')}
     ${PROJ?`<div class="row" style="margin:-4px 0 12px;align-items:center"><span class="mut">Save to</span><button class="chip${webQuiz.newProj?'':' on'}" data-a="web-dest" data-v="here" aria-pressed="${!webQuiz.newProj}">${esc(PROJ.name.length>40?PROJ.name.slice(0,40)+'…':PROJ.name)}</button><button class="chip${webQuiz.newProj?' on':''}" data-a="web-dest" data-v="new" aria-pressed="${webQuiz.newProj}">New project</button></div>`:''}
     <section class="zone"><h3 style="margin-bottom:8px">How it works</h3><ol class="how">
       <li>Type any topic, such as an anime, animals or history.</li>
