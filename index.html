@@ -367,7 +367,7 @@ pre.qc .tk{color:#c9a0ff}pre.qc .ts{color:#a8e07a}pre.qc .tn{color:#ffad7a}pre.q
 .ans ul{margin:6px 0 0;padding-left:20px;white-space:normal}
 .miss{border-left:4px solid var(--no);padding:8px 12px;margin:8px 0;background:var(--noz);border-radius:0 8px 8px 0}
 .gap{height:14px}
-.drop{border:2px dashed var(--line);border-radius:12px;padding:18px;text-align:center}
+.drop{border:2px dashed var(--line);border-radius:12px;padding:18px;text-align:center;transition:border-color .15s,background .15s}.drop.over{border-color:var(--co);background:rgba(127,160,255,.08)}.np-files{display:flex;flex-direction:column;gap:6px;margin-top:10px;text-align:left}.np-file{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}.np-file span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}.np-file small{color:var(--mut);font-size:12px;flex:none}.np-x{flex:none;width:30px;height:30px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--mut);cursor:pointer;font-size:16px;line-height:1}.np-x:hover{color:var(--no);border-color:var(--no)}
 .plist .card{margin-bottom:10px}
 table{width:100%;border-collapse:collapse;font-size:15px}td,th{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left}td.n,th.n{text-align:right;white-space:nowrap}
 .profile-avatar{position:relative;flex:none;width:72px;height:72px;border-radius:50%;display:grid;place-items:center;overflow:hidden;background:var(--bg);color:var(--co);font-weight:700;font-size:22px}
@@ -2136,7 +2136,7 @@ const BY=Object.fromEntries(B.map(q=>[q.id,q]));
 if(S&&!S.ids.every(id=>BY[id]))S=null;
 const app=document.getElementById('app');
 let SAMPLE=null,ASKQ=null,CHAT_SCREEN={},CHAT_VIEW='',CHAT={id:null,m:[]},ASKING=false,GENNING=false,GENMSG='',GENDEL=false;
-let SETP='',EDP=null,EDDEL=null,EDMSG='',GMSG='',SETMSG='',MAN=null,NPFORM=false,VIEW='home',NPT=null,NPBUSY=false,NPMSG='',DELP=null;
+let NPSEL=[],SETP='',EDP=null,EDDEL=null,EDMSG='',GMSG='',SETMSG='',MAN=null,NPFORM=false,VIEW='home',NPT=null,NPBUSY=false,NPMSG='',DELP=null;
 /* Google Gemini (your own free API key, saved only in this browser) */
 const GKEY='amlq-gemini-key',GMODELS=['gemini-3.5-flash','gemini-3.5-flash-lite','gemini-flash-lite-latest','gemini-3.1-flash-lite'];
 let GMODEL=null,GTRY='',AINAME='Claude';const GPKEY='amlq-gemini-model';
@@ -4229,19 +4229,36 @@ function projects(){
     <p class="mut" id="npmsg" style="white-space:pre-line">${esc(NPMSG)}</p><div id="npwait">${waitHTML()}</div></section>`;
     app.innerHTML=h;return;
   }
-  h+=`<p class="mut" style="margin:0 0 12px">Upload your notes, slides or lab files. Each file becomes one topic${SAMPLE?', and '+AINAME+' writes quiz questions from it':'. The next step gives you a prompt to paste into Claude (or ChatGPT / Gemini); paste its reply back and the questions are added'}.<br>Works with PDF (with real text, not scanned images), Word (.docx), PowerPoint (.pptx), HTML, Jupyter .ipynb, .txt, .md, .py and .csv.<br><b>Where it's kept:</b> files are read inside your browser, never uploaded to this site. The project, its questions and the files' text are saved in this browser only${SAMPLE&&SAMPLE.gemini?' (the text is sent to Google Gemini to write the questions)':''}. Clearing browser data deletes them.</p>`;
+  h+=`<p class="mut" style="margin:0 0 14px">Add your notes or slides. ${SAMPLE?esc(AINAME)+' writes':'You get a prompt to paste into any AI, which writes'} quiz questions for each file.</p>`;
   if(!tgt)h+=`<label class="lbl" for="npname" style="display:block;margin-top:0">Project name</label><input type="text" id="npname" placeholder="e.g. Data Structures Test 1" maxlength="60">`;
-  h+=`<label class="lbl" for="npfiles" style="display:block">Files</label><div class="drop" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center"><label class="btn alt" for="npfiles" style="cursor:pointer">Choose files</label><label class="btn alt" for="npdir" style="cursor:pointer">Choose a folder</label><span class="mut" id="npcnt" style="flex-basis:100%;text-align:center;font-size:13px">No files chosen. A folder adds every supported file inside it (subfolders too).</span><input type="file" id="npfiles" multiple accept=".pdf,.docx,.pptx,.html,.htm,.ipynb,.txt,.md,.py,.csv,.json" hidden><input type="file" id="npdir" webkitdirectory multiple hidden></div>
-  <label class="lbl" for="nppaste" style="display:block">Or paste notes (optional)</label><textarea id="nppaste" placeholder="Paste any notes here. They become one extra topic." style="min-height:90px"></textarea>
-  <p class="lbl">Questions per file or pasted topic</p>${mixFields('notes')}
+  h+=`<label class="lbl" style="display:block">Files</label><div class="drop" id="npdrop"><div class="row" style="justify-content:center;gap:8px"><label class="btn alt" for="npfiles" style="cursor:pointer">＋ Add files</label><label class="btn alt" for="npdir" style="cursor:pointer">＋ Add a folder</label></div>
+    <p class="mut" style="margin:8px 0 0;font-size:12.5px">or drop files here · PDF, Word, PowerPoint, HTML, .ipynb, .txt, .md, .py, .csv</p>
+    <input type="file" id="npfiles" multiple accept=".pdf,.docx,.pptx,.html,.htm,.ipynb,.txt,.md,.py,.csv,.json" hidden><input type="file" id="npdir" webkitdirectory multiple hidden>
+    <div class="np-files" id="npcnt">${npListHTML()}</div></div>
+  <label class="lbl" for="npfocus" style="display:block">What should the questions focus on? <span class="mut" style="font-weight:400">(optional)</span></label><textarea id="npfocus" maxlength="400" placeholder="e.g. definitions and formulas, week 3 only, reading code output" style="min-height:64px"></textarea>
+  <p class="lbl">Questions per file</p><div class="chips" id="np-preset">${[5,10,15,20].map(n=>`<button class="chip ${mixTotal(mixes.notes)===n?'on':''}" aria-pressed="${mixTotal(mixes.notes)===n}" data-a="np-count" data-v="${n}">${n}</button>`).join('')}</div>
+  <details style="margin-top:8px"><summary class="mut" style="cursor:pointer;font-size:13px">Choose question types</summary><div style="margin-top:8px">${mixFields('notes')}</div></details>
   <div class="gap"></div><div class="row"><button class="btn" data-a="npgo" ${NPBUSY?'disabled':''}>${NPBUSY?'Working…':(!SAMPLE?'Next: make the prompt':(tgt?'Add and make questions':'Create project'))}</button>${tgt?'<button class="btn alt" data-a="npcancel">Cancel</button>':''}</div>
   <p class="mut" id="npmsg" style="white-space:pre-line">${esc(NPMSG)}</p><div id="npwait">${waitHTML()}</div></section>`;
   app.innerHTML=h;
 }
 const NPEXT=/\.(pdf|docx|pptx|html?|ipynb|txt|md|py|csv|json)$/i;
-function npPicked(){const a=[...(((document.getElementById('npfiles')||{}).files)||[])],d=[...(((document.getElementById('npdir')||{}).files)||[])].filter(f=>NPEXT.test(f.name)&&!/(^|\/)\./.test(f.webkitRelativePath||f.name)&&!/(^|\/)(\.ipynb_checkpoints|__pycache__|node_modules)\//.test(f.webkitRelativePath||''));
-  d.sort((x,y)=>(x.webkitRelativePath||x.name).localeCompare(y.webkitRelativePath||y.name,undefined,{numeric:true}));return a.concat(d)}
-function npCount(){const el=document.getElementById('npcnt');if(!el)return;const f=npPicked(),dn=((document.getElementById('npdir')||{}).files||[]).length;el.textContent=f.length?f.length+' file'+(f.length>1?'s':'')+' chosen: '+f.slice(0,6).map(x=>x.webkitRelativePath||x.name).join(', ')+(f.length>6?' …':''):dn?'That folder has no supported files (PDF, Word, PowerPoint, HTML, .ipynb, .txt, .md, .py, .csv).':'No files chosen.'}
+function npPicked(){return NPSEL.slice()}
+/* add picked or dropped files; folders keep only supported files, sorted by path */
+function npAdd(list,fromDir){
+  let fs_=[...list];
+  if(fromDir)fs_=fs_.filter(f=>NPEXT.test(f.name)&&!/(^|\/)\./.test(f.webkitRelativePath||f.name)&&!/(^|\/)(\.ipynb_checkpoints|__pycache__|node_modules)\//.test(f.webkitRelativePath||'')).sort((x,y)=>(x.webkitRelativePath||x.name).localeCompare(y.webkitRelativePath||y.name,undefined,{numeric:true}));
+  const bad=fs_.filter(f=>!NPEXT.test(f.name));fs_=fs_.filter(f=>NPEXT.test(f.name));
+  for(const f of fs_)if(!NPSEL.some(x=>x.name===f.name&&x.size===f.size))NPSEL.push(f);
+  npCount();setMsg(bad.length?'Skipped '+bad.map(f=>f.name).join(', ')+' (not a supported type).':fromDir&&!fs_.length?'That folder has no supported files.':'');
+}
+const npSize=n=>n>1048576?(n/1048576).toFixed(1)+' MB':Math.max(1,Math.round(n/1024))+' KB';
+function npListHTML(){
+  if(!NPSEL.length)return '<p class="mut" style="margin:6px 0 0;font-size:13px;text-align:center">No files yet.</p>';
+  return NPSEL.map((f,i)=>`<div class="np-file"><span title="${esc(f.webkitRelativePath||f.name)}">📄 ${esc(f.webkitRelativePath||f.name)}</span><small>${npSize(f.size)}</small><button class="np-x" data-a="np-rm" data-v="${i}" aria-label="Remove ${esc(f.name)}" title="Remove">✕</button></div>`).join('')
+    +(NPSEL.length>1?'<p style="margin:2px 0 0;text-align:right"><button class="chip" data-a="np-clear" style="min-height:28px;padding:2px 10px;font-size:12px">Remove all</button></p>':'');
+}
+function npCount(){const el=document.getElementById('npcnt');if(!el)return;el.innerHTML=npListHTML();return;const f=npPicked(),dn=0;el.textContent=f.length?f.length+' file'+(f.length>1?'s':'')+' chosen: '+f.slice(0,6).map(x=>x.webkitRelativePath||x.name).join(', ')+(f.length>6?' …':''):dn?'That folder has no supported files (PDF, Word, PowerPoint, HTML, .ipynb, .txt, .md, .py, .csv).':'No files chosen.'}
 const setMsg=t=>{NPMSG=t;const el=document.getElementById('npmsg');if(el)el.textContent=t};
 let PDFJS=null;
 async function readPdf(f){
@@ -4276,9 +4293,9 @@ async function createProj(){
   const tgt=NPT?PROJS.find(p=>p.id===NPT):null;
   const name=tgt?tgt.name:((document.getElementById('npname')||{}).value||'').trim();
   const files=npPicked();
-  const paste=((document.getElementById('nppaste')||{}).value||'').trim();
+  const paste='',focus=((document.getElementById('npfocus')||{}).value||'').trim().slice(0,400);
   if(!name){setMsg('Give the project a name first.');return}
-  if(!files.length&&!paste){setMsg('Choose at least one file, or paste some notes.');return}
+  if(!files.length){setMsg('Add at least one file first.');return}
   if(!tgt){const got=[];
     for(const f of files.filter(f=>/\.json$/i.test(f.name))){let o=null;try{o=JSON.parse(await f.text())}catch(e){}const pp=cleanProj(o);if(pp)got.push([f,pp])}
     if(got.length){
@@ -4307,7 +4324,7 @@ async function createProj(){
     if(!srcs.length){setMsg('No text could be read.'+(warn.length?'\n'+warn.join('\n'):''));const b3=document.querySelector('[data-a=npgo]');if(b3){b3.disabled=false;b3.textContent='Next: make the prompt'}return}
     /* one short prompt per file, so it fits in free Claude / ChatGPT / Gemini chats */
     srcs.forEach(s=>{s.text=s.text.slice(0,MAN_PART_CHARS)});
-    MAN={name,tgt:tgt?tgt.id:null,srcs,warn,mix,part:0,added:0,skipped:[]};MAN.prompt=manPartPrompt();NPMSG='';projects();window.scrollTo(0,document.body.scrollHeight);return;
+    MAN={name,tgt:tgt?tgt.id:null,srcs,warn,mix,focus,part:0,added:0,skipped:[]};MAN.prompt=manPartPrompt();NPMSG='';projects();window.scrollTo(0,document.body.scrollHeight);return;
   }
   const proj=tgt||{id:'p'+Date.now().toString(36),name,labs:[],qs:[],files:{}};
   let added=0;
@@ -4315,7 +4332,7 @@ async function createProj(){
     const s=srcs[i],code='T'+(proj.labs.length+1);
     setMsg('Writing questions for "'+s.name+'" ('+(i+1)+' of '+srcs.length+')…');
     const text=s.text.slice(0,45000);
-    const prompt=questionMixPrompt(mix)+' Use only facts from the source for "'+proj.name+'". '+STYLE+CTXRULE+'\n\nSOURCE '+s.name+':\n'+text;
+    const prompt=questionMixPrompt(mix)+' Use only facts from the source for "'+proj.name+'". '+STYLE+CTXRULE+(focus?'\nThe student wants the questions to focus mostly on: '+focus+' (still only use facts from the source).':'')+'\n\nSOURCE '+s.name+':\n'+text;
     let qs=[];const wt=waitStart('genq',estGet('genq',2.5)*total+5,180,curModel);const slot=document.getElementById('npwait');if(slot)slot.innerHTML=waitHTML();drawWait();
     try{qs=mixQuestions(parseQs(await askJson(prompt)),mix);waitEnd(wt,'genq',total)}catch(e){waitEnd(wt);warn.push(s.name+': '+errMsg(e));if(e&&e.code==='not_granted')break;continue}
     if(!qs.length){warn.push(s.name+': no usable questions came back.');continue}
@@ -4336,7 +4353,7 @@ async function createProj(){
 const MAN_PART_CHARS=24000;
 function manPartPrompt(){
   const s=MAN.srcs[MAN.part];if(!s)return '';
-  return questionMixPrompt(MAN.mix)+' Use only facts from the source and mark every item with "l" set to "S1". '+STYLE+CTXRULE+'\n\n[S1] '+s.name+'\n'+s.text;
+  return questionMixPrompt(MAN.mix)+' Use only facts from the source and mark every item with "l" set to "S1". '+STYLE+CTXRULE+(MAN.focus?'\nThe student wants the questions to focus mostly on: '+MAN.focus+' (still only use facts from the source).':'')+'\n\n[S1] '+s.name+'\n'+s.text;
 }
 function manNext(msg){
   MAN.part++;
@@ -5380,13 +5397,11 @@ async function impFile(f){
 }
 /* notes or slides: open New project with the file already chosen and a name filled in */
 function impNotes(f){
-  NPFORM=true;NPT=null;MAN=null;NPMSG='';
+  NPFORM=true;NPT=null;MAN=null;NPMSG='';NPSEL=[f];
   if(!NPEXT.test(f.name)){IMPMSG='That file type isn\'t supported. Use PDF, Word (.docx), PowerPoint (.pptx), HTML, .ipynb, .txt, .md, .py or .csv.';NPFORM=false;return projects()}
   projects();window.scrollTo(0,0);
-  const inp=document.getElementById('npfiles');
-  try{const dt=new DataTransfer();dt.items.add(f);inp.files=dt.files}catch(e){}
   const nm=document.getElementById('npname');if(nm&&!nm.value)nm.value=f.name.replace(/\.[^.]+$/,'').replace(/[_-]+/g,' ').slice(0,60);
-  npCount();setMsg('"'+f.name+'" is ready. Pick how many questions, then press '+(SAMPLE?'Create project':'Next: make the prompt')+'. It opens on Study when done.');
+  npCount();setMsg('"'+f.name+'" is added. Press '+(SAMPLE?'Create project':'Next: make the prompt')+' when ready.');
 }
 let SHARED=null,IMPMSG='';
 fetch('projects/index.json',{cache:'no-cache'}).then(r=>r.ok?r.json():[]).then(j=>{SHARED=Array.isArray(j)?j.filter(s=>s&&typeof s.file==='string'&&/^[\w\-. ]+\.json$/.test(s.file)):[];if(VIEW==='proj')projects()}).catch(()=>{SHARED=[]});
@@ -5794,13 +5809,17 @@ app.addEventListener('click',e=>{
   else if(a==='edsave'){edSave()}
   else if(a==='edback'){EDP=null;EDDEL=null;EDMSG='';projects();window.scrollTo(0,0)}
   else if(a==='tdn'){EDDEL=null;projects()}
-  else if(a==='npnew'){NPFORM=true;NPT=null;MAN=null;NPMSG='';projects();window.scrollTo(0,0)}
+  else if(a==='npnew'){NPFORM=true;NPT=null;MAN=null;NPMSG='';NPSEL=[];projects();window.scrollTo(0,0)}
   else if(a==='npgo'){createProj()}
+  else if(a==='np-rm'){NPSEL.splice(+b.dataset.v,1);npCount()}
+  else if(a==='np-clear'){NPSEL=[];npCount()}
+  else if(a==='np-count'){const n=+b.dataset.v,m={5:[3,1,1],10:[6,2,2],15:[9,3,3],20:[12,4,4]}[n];if(m){mixes.notes={single:m[0],multi:m[1],short:m[2]};
+    document.querySelectorAll('[data-mix="notes"]').forEach(i=>{i.value=mixes.notes[i.dataset.mixType]});document.querySelectorAll('[data-a="np-count"]').forEach(c=>{const on=+c.dataset.v===n;c.classList.toggle('on',on);c.setAttribute('aria-pressed',on)})}}
   else if(a==='manadd'){manAdd()}
   else if(a==='manskip'&&MAN){MAN.skipped.push(MAN.srcs[MAN.part].name);manNext('Skipped "'+MAN.srcs[MAN.part].name+'".')}
   else if(a==='manback'){if(MAN?.added){const id=MAN.tgt;MAN=null;try{localStorage.setItem(AKEY,JSON.stringify(id))}catch(e){}location.reload();return}MAN=null;NPMSG='';projects()}
   else if(a==='mancopy'){const done=()=>{const el=document.getElementById('mancopied');if(el)el.textContent='Copied. Now paste it into Claude.'};const fb=()=>{const t=document.getElementById('manprompt');if(t){t.closest('details').open=true;t.select();try{document.execCommand('copy');done()}catch(e){}}};if(navigator.clipboard)navigator.clipboard.writeText(MAN.prompt).then(done,fb);else fb()}
-  else if(a==='npcancel'){NPT=null;NPFORM=false;MAN=null;NPMSG='';projects();window.scrollTo(0,0)}
+  else if(a==='npcancel'){NPT=null;NPFORM=false;MAN=null;NPMSG='';NPSEL=[];projects();window.scrollTo(0,0)}
   else if(a==='delno'){DELP=null;projects()}
   else if(a==='check'){const q=BY[S.ids[S.i]];if(S.sel===null||(MULTI(q)&&!S.sel.length))return;record(checkSelected(q))}
   else if(a==='checkCode'&&S&&isCodeQ(BY[S.ids[S.i]])){
@@ -5826,7 +5845,10 @@ app.addEventListener('click',e=>{
   else if(a==='retryAll'){start(S.mode==='test2'?S.ids:ordr(S.ids),S.mode)}
   else if(a==='newSet'){start(buildMode(S.mode),S.mode)}
 });
-document.addEventListener('change',e=>{if(e.target.id==='npfiles'||e.target.id==='npdir')npCount();if(e.target.matches('[data-gm]')){const v=e.target.value,mk=(PROVS[e.target.dataset.gm]||PROVS.gemini).mkey;v?ls.set(mk,v):ls.del(mk);GMODEL=null;document.querySelectorAll('[data-gm="'+e.target.dataset.gm+'"]').forEach(x=>{x.value=v});document.querySelectorAll('[data-gmd]').forEach(x=>{x.textContent=MDESC[v]||''});return}if((e.target.id==='impfile'||e.target.id==='bkfile')&&e.target.files[0]){const f=e.target.files[0];e.target.value='';impFile(f)}});
+document.addEventListener('dragover',e=>{const d=e.target.closest?.('#npdrop');if(d){e.preventDefault();d.classList.add('over')}});
+document.addEventListener('dragleave',e=>{const d=e.target.closest?.('#npdrop');if(d&&!d.contains(e.relatedTarget))d.classList.remove('over')});
+document.addEventListener('drop',e=>{const d=e.target.closest?.('#npdrop');if(!d)return;e.preventDefault();d.classList.remove('over');npAdd(e.dataTransfer.files,false)});
+document.addEventListener('change',e=>{if(e.target.id==='npfiles'||e.target.id==='npdir'){npAdd(e.target.files,e.target.id==='npdir');e.target.value=''}if(e.target.matches('[data-gm]')){const v=e.target.value,mk=(PROVS[e.target.dataset.gm]||PROVS.gemini).mkey;v?ls.set(mk,v):ls.del(mk);GMODEL=null;document.querySelectorAll('[data-gm="'+e.target.dataset.gm+'"]').forEach(x=>{x.value=v});document.querySelectorAll('[data-gmd]').forEach(x=>{x.textContent=MDESC[v]||''});return}if((e.target.id==='impfile'||e.target.id==='bkfile')&&e.target.files[0]){const f=e.target.files[0];e.target.value='';impFile(f)}});
 document.addEventListener('input',e=>{if(e.target.id==='askin'){const t=e.target;t.style.height='auto';t.style.height=t.scrollHeight+3+'px'}});
 app.addEventListener('input',e=>{
   if(e.target.dataset.mix&&mixes[e.target.dataset.mix]){mixes[e.target.dataset.mix][e.target.dataset.mixType]=e.target.value===''?null:Number(e.target.value);return}
@@ -6117,12 +6139,12 @@ function adminPage(){
   const me=SY.user?.uid,rows=ADM.rows||[];
   const when=t=>{const ms=t?.toMillis?.();return ms?new Date(ms).toLocaleString([], {dateStyle:'medium',timeStyle:'short'}):'—'};
   const now=Date.now(),seen=r=>r.lastSeen?.toMillis?.()||0,online=r=>now-seen(r)<ONLINE_MS;
-  const nOn=rows.filter(online).length,nDay=rows.filter(r=>now-seen(r)<864e5).length,nUsers=rows.filter(r=>seen(r)).length;
+  const isAdm=r=>ADM.admins.has(r.uid),users=rows.filter(r=>!isAdm(r)&&seen(r)),onU=users.filter(online),onA=rows.filter(r=>isAdm(r)&&online(r));
   const stat=(n,t)=>`<div class="adm-stat"><b>${n}</b><span>${t}</span></div>`;
-  const body=ADM.busy?'<p class="mut">Loading…</p>':`<div class="adm-stats">${stat(nUsers,'Signed up')}${stat(nOn,'Online now')}${stat(nDay,'Active today')}${stat(ADM.admins.size,ADM.admins.size===1?'Admin':'Admins')}</div>
-    <p class="mut" style="font-size:13px">Online = had the site open in the last 5 minutes. Friends who signed in before this list existed appear after they open the site again. Live-game guests are not counted.</p>
+  const body=ADM.busy?'<p class="mut">Loading…</p>':`<div class="adm-stats">${stat(users.length,'Users signed up')}${stat(onU.length+onA.length,'Online now')}</div>
+    <p class="mut" style="font-size:13px">Users = everyone except admins. Online = had the site open in the last 5 minutes.</p>
     <div class="row" style="margin:8px 0 12px"><button class="chip" data-a="adm-show" aria-pressed="${ADM.show}">${ADM.show?'Hide emails':'Show emails'}</button><button class="chip" data-a="adm-load">Refresh</button></div>
-    <div class="adm-list">${rows.map(r=>{const isA=ADM.admins.has(r.uid),self=r.uid===me;return `<div class="adm-row"><div><b>${esc(r.name||'(no name)')}${self?' (you)':''}</b><span class="mut">${esc(ADM.show?(r.email||''):maskEmail(r.email))}</span><span class="mut" style="font-size:12px">${online(r)?'<span class="adm-on">● Online now</span>':'Last seen '+esc(when(r.lastSeen))}</span></div><div class="row" style="flex:none;gap:6px">${isA?'<span class="tag">Admin</span>':'<span class="tag" style="opacity:.6">User</span>'}${self?'':isA?`<button class="chip" data-a="adm-set" data-uid="${esc(r.uid)}" data-v="0">Remove admin</button>`:`<button class="chip" data-a="adm-set" data-uid="${esc(r.uid)}" data-v="1">Make admin</button>`}</div></div>`}).join('')}</div>`;
+    ${(()=>{const card=r=>{const isA=ADM.admins.has(r.uid),self=r.uid===me;return `<div class="adm-row"><div><b>${esc(r.name||'(no name)')}${self?' (you)':''}</b><span class="mut">${esc(ADM.show?(r.email||''):maskEmail(r.email))}</span><span class="mut" style="font-size:12px">${online(r)?'<span class="adm-on">● Online now</span>':'Last seen '+esc(when(r.lastSeen))}</span></div><div class="row" style="flex:none;gap:6px">${isA?'<span class="tag">Admin</span>':'<span class="tag" style="opacity:.6">User</span>'}${self?'':isA?`<button class="chip" data-a="adm-set" data-uid="${esc(r.uid)}" data-v="0">Remove admin</button>`:`<button class="chip" data-a="adm-set" data-uid="${esc(r.uid)}" data-v="1">Make admin</button>`}</div></div>`};const sec=(t,list,none)=>`<p class="lbl" style="margin:14px 0 6px">${t} · ${list.length}</p>${list.length?`<div class="adm-list">${list.map(card).join('')}</div>`:`<p class="mut" style="margin:0">${none}</p>`}`;return sec('🟢 Users online',onU,'No users online right now.')+sec('🛡️ Admins online',onA,'No admins online.')+`<details class="old" style="margin-top:16px"><summary>All accounts (${rows.length})</summary><div class="adm-list" style="padding:0 10px 10px">${rows.map(card).join('')}</div></details>`})()}`;
   app.innerHTML=`<div class="dashboard-head"><div class="row" style="align-items:center;gap:12px;flex-wrap:nowrap"><button class="backbtn" data-a="settings" title="Back to Settings" aria-label="Back to Settings"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2>Admin</h2></div></div><section class="zone">${body}<p class="mut" role="status">${esc(ADM.msg)}</p>
     <p style="margin:12px 0 0"><a href="https://console.firebase.google.com/project/${FIREBASE.projectId}/authentication/users" target="_blank" rel="noopener noreferrer">Open Firebase sign-in list ↗</a></p></section>`;
 }
