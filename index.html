@@ -360,6 +360,16 @@ body.chat-open #menufab:not(.open){z-index:40}
 .adm-access-card .adm-who{overflow-wrap:anywhere}
 .adm-access-card .chip{width:100%;min-height:44px;padding:6px;white-space:normal}
 .aq-source{margin-top:18px;padding-top:16px;border-top:1px solid var(--line)}
+.uq-intro{margin:4px 0 14px}
+.uq-genres{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+.uq-genres .chip{min-height:46px;justify-content:center;font-weight:600}
+.uq-link-row{display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap}.uq-link-row .field{flex:1 1 260px;margin:0}
+.uq-top{display:flex;align-items:center;gap:10px;margin-bottom:8px}.uq-top .mut{flex:1}
+.uq-bar{height:6px;border-radius:99px;background:var(--line);overflow:hidden;margin-bottom:16px}.uq-bar i{display:block;height:100%;background:var(--co);transition:width .3s}
+.uq-ask{margin:0 0 10px;font-size:15px;color:var(--mut);font-weight:600}
+.uq-clue{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:4px}.uq-clue span{padding:8px 14px;border-radius:99px;background:var(--bg);border:1px solid var(--line);font-weight:700;font-size:17px}
+.uq-result{text-align:center;padding:8px 0}.uq-result .big{font-size:44px;font-weight:800;line-height:1.1;margin:6px 0}.uq-result .row{justify-content:center;margin-top:14px}
+@media (prefers-reduced-motion:reduce){.uq-bar i{transition:none}}
 .uq-cover-picker summary{min-height:44px;display:list-item;cursor:pointer;padding:10px 0}
 .uq-cover-picker .field{margin-top:10px}
 .uq-cover-picker .row{margin-top:12px}
@@ -494,6 +504,20 @@ pre.qc .tk{color:#c9a0ff}pre.qc .ts{color:#a8e07a}pre.qc .tn{color:#ffad7a}pre.q
 table{width:100%;border-collapse:collapse;font-size:15px}td,th{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left}td.n,th.n{text-align:right;white-space:nowrap}
 .profile-avatar{position:relative;flex:none;width:72px;height:72px;border-radius:50%;display:grid;place-items:center;overflow:hidden;background:var(--bg);color:var(--co);font-weight:700;font-size:22px}
 .profile-avatar img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.pf-head{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.pf-head .profile-avatar{width:84px;height:84px;box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--co)}
+.pf-id{flex:1 1 180px;min-width:0}.pf-id h2{margin:0;overflow-wrap:anywhere}
+.pf-kicker{margin:0 0 2px;font-size:12px;text-transform:uppercase;letter-spacing:.08em}
+.pf-edit{margin-top:8px;min-height:34px;padding:4px 12px;font-size:13px}
+.pf-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:18px}
+.pf-stat{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px 14px;min-width:0}.pf-stat b{display:block;font-size:26px;line-height:1.2}.pf-stat span{color:var(--mut);font-size:13px}
+.pf-links{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
+.pf-link{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--ink);font:inherit;font-weight:600;cursor:pointer}.pf-link:hover{border-color:var(--co)}
+.pf-projs{display:flex;flex-direction:column;gap:14px;margin-top:10px}
+.pf-proj-top{display:flex;justify-content:space-between;gap:10px;margin-bottom:6px}.pf-proj-top b{min-width:0;overflow-wrap:anywhere}.pf-proj-top span{flex:none}
+.pf-bar{height:8px;border-radius:99px;background:var(--line);overflow:hidden}.pf-bar i{display:block;height:100%;background:var(--ok)}
+.pf-out{text-align:center;margin-top:16px}.pf-head{position:relative}
+@media (max-width:560px){.pf-coins{position:absolute;top:0;right:0}.pf-id{padding-right:70px}.pf-stats{grid-template-columns:1fr 1fr}.pf-stats .pf-stat:last-child{grid-column:span 2}.pf-link{flex-direction:column;gap:2px;font-size:13px}}
 .modal{position:fixed;inset:0;background:rgba(5,8,20,.6);display:grid;place-items:center;padding:16px;z-index:50}
 .modal .card{max-width:440px;width:100%;box-shadow:0 10px 40px rgba(0,0,0,.4)}
 @media(max-width:600px){.q{font-size:17px}pre{font-size:13px}}
@@ -3281,22 +3305,29 @@ function profile(){
     const records=Object.values((key===KEY?P:ls.get(key+':p',{}))||{}).filter(r=>r?.r==='c'||r?.r==='w');
     const right=records.filter(r=>r.r==='c').length;
     attempted+=records.length;correct+=right;
-    return `<tr><td>${esc(name)}</td><td class="n">${records.length}</td><td class="n">${right}</td></tr>`;
+    const pct=records.length?Math.round(right/records.length*100):0;
+    return `<div class="pf-proj"><div class="pf-proj-top"><b>${esc(name)}</b><span class="mut">${right} / ${records.length} correct</span></div><div class="pf-bar" role="img" aria-label="${pct}% correct"><i style="width:${pct}%"></i></div></div>`;
   }).join('');
   const best=ls.get(SPRINT_BEST,null);
-  app.innerHTML=`<section class="zone"><div class="row" style="align-items:center;gap:14px">
+  const acc=attempted?Math.round(correct/attempted*100):0;
+  app.innerHTML=`<section class="zone"><div class="pf-head">
     <span class="profile-avatar" aria-hidden="true">${esc(initials)}${avatar?`<img id="profile-avatar-image" src="${esc(avatar)}" alt="" referrerpolicy="no-referrer">`:''}</span>
-    <div><h2>Profile</h2><p style="margin:4px 0 0">${esc(identity)}</p></div><button class="chip" data-a="friends" title="Your friends and invite link" style="margin-left:auto">👥 Friends</button><button class="chip" data-a="settings" title="Look, study, AI and account settings">⚙️ Settings</button><button class="chip" data-a="leaderboard" data-v="coins" title="Coins from all games · open the coins leaderboard">${coinTag()}</button></div>
+    <div class="pf-id"><p class="mut pf-kicker">Profile</p><h2>${esc(identity)}</h2>${profileDraft?'':'<button class="chip pf-edit" data-a="profile-edit">✏️ Edit profile</button>'}</div>
+    <button class="chip pf-coins" data-a="leaderboard" data-v="coins" title="Coins from all games · open the coins leaderboard">${coinTag()}</button></div>
     ${profileDraft?`<div style="margin-top:14px"><label for="profile-name">Display name</label>
       <input id="profile-name" type="text" maxlength="40" value="${esc(own.name)}" placeholder="${esc(defaultName)}" style="display:block;width:100%;max-width:360px;margin:4px 0 12px">
       <label for="profile-photo">Profile photo</label><input id="profile-photo" type="file" accept="image/jpeg,image/png,image/webp" style="display:block;max-width:100%;margin:4px 0 8px" ${own.busy?'disabled':''}>
       <p class="mut" role="status">${esc(own.message)}</p>
       <div class="row">${own.photo?`<button class="chip" data-a="profile-default-photo" ${own.busy?'disabled':''}>${accountPhoto()?'Use Google photo':'Use default avatar'}</button>`:''}
-      <button class="btn" data-a="profile-save" ${own.busy?'disabled':''}>Save profile</button><button class="btn alt" data-a="profile-cancel">Cancel</button></div></div>`:`<button class="chip" data-a="profile-edit" style="margin-top:10px">Edit profile</button>`}
-    <p><b>${attempted}</b> questions tried · <b>${correct}</b> correct on the latest attempt</p>
-    <p>Quiz Sprint best: <b>${best===null?'Play a round to set a score':esc(best)+' points'}</b></p>
-    ${profileDraft?'':`<div class="row"><button class="chip" data-a="leaderboard">Leaderboard</button>${SY.user&&!SY.user.isAnonymous?'<button class="chip" data-a="syncout" style="margin-left:auto">↪ Sign out</button>':''}</div>`}</section>
-    ${rows?`<section class="card" style="margin-top:14px"><h3>Progress by project</h3><table><thead><tr><th>Project</th><th class="n">Tried</th><th class="n">Correct</th></tr></thead><tbody>${rows}</tbody></table></section>`:''}`;
+      <button class="btn" data-a="profile-save" ${own.busy?'disabled':''}>Save profile</button><button class="btn alt" data-a="profile-cancel">Cancel</button></div></div>`:''}
+    <div class="pf-stats">
+      <div class="pf-stat"><b>${attempted}</b><span>Questions tried</span></div>
+      <div class="pf-stat"><b>${correct}${attempted?`<small class="mut" style="font-size:14px;font-weight:600"> · ${acc}%</small>`:''}</b><span>Correct (latest try)</span></div>
+      <div class="pf-stat"><b>${best===null?'–':esc(best)}</b><span>${best===null?'Quiz Sprint: play to set a best':'Quiz Sprint best'}</span></div>
+    </div>
+    ${profileDraft?'':`<div class="pf-links"><button class="pf-link" data-a="friends" title="Your friends and invite link">👥<span>Friends</span></button><button class="pf-link" data-a="leaderboard">🏆<span>Leaderboard</span></button><button class="pf-link" data-a="settings" title="Look, study, AI and account settings">⚙️<span>Settings</span></button></div>`}</section>
+    ${rows?`<section class="zone" style="margin-top:14px"><h3>Progress by project</h3><div class="pf-projs">${rows}</div></section>`:''}
+    ${!profileDraft&&SY.user&&!SY.user.isAnonymous?'<p class="pf-out"><button class="chip" data-a="syncout">↪ Sign out</button></p>':''}`;
   const image=document.getElementById('profile-avatar-image');
   if(image){
     image.addEventListener('error',()=>{image.hidden=true},{once:true});
@@ -5099,6 +5130,8 @@ function readAnimeTitles(raw){
     return [{title,year,episodes,type,...(media.cover||media.trailer?{media}:{})}];
   }).slice(0,50);
 }
+/* general-audience MyAnimeList genres for one-tap start */
+const UQ_GENRES=[[1,'Action'],[2,'Adventure'],[4,'Comedy'],[8,'Drama'],[10,'Fantasy'],[7,'Mystery'],[22,'Romance'],[24,'Sci-Fi'],[36,'Slice of Life'],[30,'Sports']];
 function restrictedAnimePage(){
   if(!canOpenUnlimitedQuiz()){guessAction('guess-mode',{dataset:{v:'scene'}});return}
   VIEW='restricted-anime';
@@ -5109,8 +5142,12 @@ function restrictedAnimePage(){
   if(run&&gallery)run.coverGalleryOpen=gallery.open;
   const cancel='<button class="chip" data-a="restricted-anime-cancel">Cancel quiz</button>';
   let body;
-  if(finished)body=`<h3>${run.score} of ${run.rounds.length} correct</h3><div class="row"><button class="btn" data-a="restricted-anime-start" data-v="${run.fromUrl?1:0}">Play again</button><button class="chip" data-a="restricted-anime-setup">Choose source</button></div>`;
-  else if(r)body=`<div class="row" style="justify-content:space-between;align-items:center;margin-bottom:12px"><span class="mut">Question ${run.index+1} of ${run.rounds.length}${r.media?'':' · Text-only clue'}</span>${cancel}</div><h3>${esc(r.clue)}</h3>
+  if(finished){const pct=Math.round(run.score/run.rounds.length*100);
+    body=`<div class="uq-result"><p class="mut" style="margin:0">Your score</p><p class="big">${run.score} / ${run.rounds.length}</p><p class="mut" role="status">${pct===100?'Perfect run! 🎉':pct>=70?'Great job!':pct>=40?'Not bad. Play again to beat it.':'Tough one. Try again or pick another genre.'}</p>
+      <div class="row"><button class="btn" data-a="restricted-anime-start" data-v="${run.fromUrl?1:0}">Play again</button><button class="btn alt" data-a="restricted-anime-setup">Pick another genre</button></div></div>`}
+  else if(r)body=`<div class="uq-top"><span class="mut">Question ${run.index+1} of ${run.rounds.length}</span><span class="tag">Score ${run.score}</span>${cancel}</div>
+    <div class="uq-bar" role="progressbar" aria-label="Quiz progress" aria-valuemin="0" aria-valuemax="${run.rounds.length}" aria-valuenow="${run.index}"><i style="width:${Math.round(run.index/run.rounds.length*100)}%"></i></div>
+    <p class="uq-ask">Which anime is this?</p><div class="uq-clue" aria-label="Clue">${r.clue.split(' · ').map(x=>`<span>${esc(x)}</span>`).join('')}</div>
     ${r.media?.cover?`<img class="uq-cover" src="${esc(r.media.cover)}" alt="Anime cover clue" referrerpolicy="no-referrer">`:''}
     ${r.media?.trailer?`<div class="uq-trailer"><button class="chip" data-a="restricted-anime-trailer">Show trailer</button></div>`:''}
     ${r.initials.length?`<div class="row" style="align-items:center;margin-top:12px"><button class="chip" data-a="restricted-anime-hint">${window.speechSynthesis&&window.SpeechSynthesisUtterance?'Hear title initials':'Show title initials'}</button>
@@ -5118,12 +5155,12 @@ function restrictedAnimePage(){
     <div class="guess-opts" style="margin-top:12px">${r.options.map((title,i)=>`<button class="opt${run.picked!==null&&i===r.correct?' ok':''}${run.picked===i&&i!==r.correct?' no':''}" data-a="restricted-anime-pick" data-v="${i}" ${run.picked!==null?'disabled':''}>${esc(title)}</button>`).join('')}</div>
     ${run.picked!==null?`<p role="status">${run.picked===r.correct?'Correct!':'Answer: '+esc(r.options[r.correct])}</p><button class="btn" data-a="restricted-anime-next">${run.index===run.rounds.length-1?'See results':'Next'}</button>`:''}`;
   else if(pending)body=`<div class="row" style="justify-content:space-between;align-items:center"><p class="mut" role="status">Loading quiz…</p>${cancel}</div>`;
-  else body=`<h3 id="unlimited-quiz-title" tabindex="-1">Unlimited Quiz</h3><p class="mut">Guess titles from their release details. Supported MyAnimeList imports can include covers and trailers. Adult-title and JSON catalogs use text clues.</p>
-    <button class="btn" data-a="restricted-anime-start">Start saved quiz</button>
+  else body=`<h3 id="unlimited-quiz-title" tabindex="-1">Unlimited Quiz</h3><p class="mut uq-intro">10 rounds. Guess the anime from its type, year and number of episodes. Some titles also show a cover or trailer.</p>
+    <p class="lbl">Pick a genre</p><div class="uq-genres">${UQ_GENRES.map(([id,name])=>`<button class="chip" data-a="restricted-anime-genre" data-v="${id}">${name}</button>`).join('')}</div>
     <form id="restricted-anime-source" class="aq-source">
-      <label class="field">Title source URL<input id="restricted-anime-url" type="url" inputmode="url" required maxlength="2048" autocomplete="off" value="${esc(restrictedAnime.sourceUrl)}"></label>
-      <p class="mut">Use a MyAnimeList genre, a public catalog API, or a page with structured title data.</p>
-      <button class="btn alt" type="submit">Play from URL</button>
+      <div class="uq-link-row"><label class="field">Or paste a link<input id="restricted-anime-url" type="url" inputmode="url" required maxlength="2048" autocomplete="off" placeholder="https://myanimelist.net/anime/genre/1/Action" value="${esc(restrictedAnime.sourceUrl)}"></label>
+      <button class="btn" type="submit">Play</button></div>
+      <p class="mut" style="font-size:13px;margin:8px 0 0">A MyAnimeList genre page, a public catalog API, or a page with title data.</p>
     </form>${unlimitedCoverPicker()}`;
   const covers=run?.covers;
   const coverGallery=covers?.length?`<details class="aq-source uq-cover-gallery" ${run.coverGalleryOpen?'open':''}>
@@ -5155,6 +5192,9 @@ async function restrictedAnimeAction(action,choice){
     clearRestrictedAnimeRun();restrictedAnimePage();
     document.getElementById('unlimited-quiz-title')?.focus({preventScroll:true});
     return;
+  }
+  else if(action==='restricted-anime-genre'&&UQ_GENRES.some(([id])=>id===choice)&&!restrictedAnime.pending){
+    restrictedAnime.sourceUrl='https://myanimelist.net/anime/genre/'+choice;return restrictedAnimeAction('restricted-anime-start',1);
   }
   else if(action==='restricted-anime-pick'&&r&&run.picked===null&&Number.isInteger(choice)&&choice>=0&&choice<r.options.length){
     run.picked=choice;if(choice===r.correct)run.score++;
