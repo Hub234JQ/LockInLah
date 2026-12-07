@@ -4743,11 +4743,90 @@ function bindChessBoard(st){
   });
   board.addEventListener('pointercancel',()=>{mark=null});
 }
+const restrictedAnime={allowed:false,unsub:null,run:null,busy:false,error:''};
+const animeAccessRef=uid=>SY.fs.doc(SY.db,'restrictedAnimeAccess',uid);
+const animeCatalogRef=()=>SY.fs.doc(SY.db,'restrictedAnimeContent','catalog');
+function redrawAnimeTabs(){
+  if(VIEW==='restricted-anime'){if(restrictedAnime.allowed)restrictedAnimePage();else guessAction('guess-mode',{dataset:{v:'scene'}});return}
+  if(VIEW==='guess'){if(guess.mode==='song')songPage();else guessPage()}
+  else if(VIEW==='webquiz')webQuizPage();
+  else if(VIEW==='live'&&liveGame?.kind==='anime')drawLiveGame();
+}
+function watchAnimeAccess(user){
+  restrictedAnime.unsub?.();
+  const changed=restrictedAnime.allowed;
+  Object.assign(restrictedAnime,{allowed:false,unsub:null,run:null,busy:false,error:''});
+  if(changed)redrawAnimeTabs();
+  if(!user||user.isAnonymous||!SY.fs)return;
+  const update=allowed=>{
+    if(SY.user?.uid!==user.uid||restrictedAnime.allowed===allowed)return;
+    restrictedAnime.allowed=allowed;
+    if(!allowed)Object.assign(restrictedAnime,{run:null,busy:false,error:''});
+    if(allowed&&tabView?.view==='restricted-anime'&&canRestoreTab()&&VIEW==='home'){
+      tabView=null;restrictedAnimePage();
+    }else redrawAnimeTabs();
+  };
+  restrictedAnime.unsub=SY.fs.onSnapshot(animeAccessRef(user.uid),{includeMetadataChanges:true},snapshot=>{
+    update(!snapshot.metadata?.fromCache&&snapshot.data()?.granted===true);
+  },()=>update(false));
+}
+function readAnimeTitles(raw){
+  const seen=new Set();
+  return (Array.isArray(raw)?raw:[]).slice(0,50).flatMap(entry=>{
+    const title=typeof entry?.title==='string'?entry.title.trim().slice(0,160):'';
+    const key=title.toLowerCase();
+    const year=entry?.year,episodes=entry?.episodes,type=entry?.type;
+    if(!title||seen.has(key)||!Number.isInteger(year)||year<1960||year>2099||
+      !Number.isInteger(episodes)||episodes<1||episodes>1500||!['TV','OVA','ONA','Movie','Special','TV Special','Music'].includes(type))return [];
+    seen.add(key);return [{title,year,episodes,type}];
+  });
+}
+function restrictedAnimePage(){
+  if(!restrictedAnime.allowed){guessAction('guess-mode',{dataset:{v:'scene'}});return}
+  VIEW='restricted-anime';
+  const {run,busy,error}=restrictedAnime,r=run?.rounds[run.index],finished=run&&run.index===run.rounds.length;
+  let body;
+  if(finished)body=`<h3>${run.score} of ${run.rounds.length} correct</h3><button class="btn" data-a="restricted-anime-start">Play again</button>`;
+  else if(r)body=`<p class="mut">Question ${run.index+1} of ${run.rounds.length}</p><h3>${esc(r.clue)}</h3>
+    <div class="guess-opts" style="margin-top:12px">${r.options.map((title,i)=>`<button class="opt${run.picked!==null&&i===r.correct?' ok':''}${run.picked===i&&i!==r.correct?' no':''}" data-a="restricted-anime-pick" data-v="${i}" ${run.picked!==null?'disabled':''}>${esc(title)}</button>`).join('')}</div>
+    ${run.picked!==null?`<p role="status">${run.picked===r.correct?'Correct!':'Answer: '+esc(r.options[r.correct])}</p><button class="btn" data-a="restricted-anime-next">${run.index===run.rounds.length-1?'See results':'Next'}</button>`:''}`;
+  else body=`<h3>18+ Titles</h3><p class="mut">Guess the title from its release year, format, and episode count.</p><button class="btn" data-a="restricted-anime-start" ${busy?'disabled':''}>${busy?'Loading…':'Start'}</button>`;
+  app.innerHTML=`<div class="dashboard-head"><h2>Anime quiz</h2><button class="chip" data-a="games">Back to Games</button></div>${webTabs('restricted')}<section class="zone">${body}<p class="mut" role="status">${esc(error)}</p></section>`;
+}
+async function restrictedAnimeAction(action,choice){
+  if(!restrictedAnime.allowed)return;
+  if(action==='restricted-anime'){songAudio()?.pause();restrictedAnimePage();window.scrollTo(0,0);return}
+  if(VIEW!=='restricted-anime')return;
+  const run=restrictedAnime.run,r=run?.rounds[run.index];
+  if(action==='restricted-anime-pick'&&r&&run.picked===null&&Number.isInteger(choice)&&choice>=0&&choice<r.options.length){
+    run.picked=choice;if(choice===r.correct)run.score++;
+  }else if(action==='restricted-anime-next'&&r&&run.picked!==null){
+    run.index++;run.picked=null;
+  }else if(action==='restricted-anime-start'&&!restrictedAnime.busy){
+    const user=SY.user;
+    Object.assign(restrictedAnime,{busy:true,run:null,error:''});restrictedAnimePage();
+    try{
+      const titles=readAnimeTitles((await SY.fs.getDocFromServer(animeCatalogRef())).data()?.titles);
+      if(!restrictedAnime.allowed||SY.user!==user)return;
+      if(titles.length<4)throw new Error('Ask an admin to load the title catalog.');
+      const rounds=shuffle(titles).slice(0,10).flatMap(row=>{
+        const sameClue=other=>row.year===other.year&&row.episodes===other.episodes&&row.type===other.type;
+        const options=shuffle([row,...shuffle(titles.filter(other=>!sameClue(other))).slice(0,3)]).map(other=>other.title);
+        return options.length<4?[]:[{options,correct:options.indexOf(row.title),clue:`${row.type} · ${row.year} · ${row.episodes} episode${row.episodes===1?'':'s'}`}];
+      });
+      if(!rounds.length)throw new Error('The catalog needs more titles with distinct release details.');
+      restrictedAnime.run={rounds,index:0,picked:null,score:0};
+    }catch(error){if(SY.user===user&&restrictedAnime.allowed)restrictedAnime.error=error.code?'Could not load the restricted catalog.':error.message}
+    finally{if(SY.user===user)restrictedAnime.busy=false}
+  }
+  if(VIEW==='restricted-anime')restrictedAnimePage();
+}
 function webTabs(cur){
   const t=[['scene','guess-mode','scene','🎬 Scene'],['song','song-tab','','🎵 Opening'],['char','guess-mode','char','🧑 Character'],['live','live-anime','','🎉 Live'],['web','web-quiz','','✍️ Make a quiz']];
+  if(restrictedAnime.allowed)t.push(['restricted','restricted-anime','','18+ Titles']);
   const lb={scene:'anime',song:'song',char:'char'}[cur]||'coins';
   return `<div class="aq-bar"><div class="set-tabs" role="tablist" aria-label="Game mode">${t.map(([k,a,v,l])=>`<button class="chip${cur===k?' on':''}" role="tab" aria-selected="${cur===k}" data-a="${a}" ${v?`data-v="${v}"`:''}>${l}</button>`).join('')}</div>
-    <div class="aq-acts"><button class="chip" data-a="leaderboard" data-v="${lb}" title="Leaderboard">🏆 Leaderboard</button></div></div>`;
+    ${cur==='restricted'?'':`<div class="aq-acts"><button class="chip" data-a="leaderboard" data-v="${lb}" title="Leaderboard">🏆 Leaderboard</button></div>`}</div>`;
 }
 function webQuizPage(){
   VIEW='webquiz';
@@ -6332,7 +6411,7 @@ function updateAppView(){
 function updateNavigation(){
   const nav=document.getElementById('app-nav');
   nav.hidden=VIEW==='gate'||!app.firstElementChild;
-  const page=['music','profile'].includes(VIEW)?VIEW:['settings','admin','leaderboard','friends'].includes(VIEW)?'profile':['games','chess','guess','webquiz'].includes(VIEW)?'games':VIEW==='admin'?'settings':VIEW==='leaderboard'?'profile':'home';
+  const page=['music','profile'].includes(VIEW)?VIEW:['settings','admin','leaderboard','friends'].includes(VIEW)?'profile':['games','chess','guess','webquiz','restricted-anime'].includes(VIEW)?'games':VIEW==='admin'?'settings':VIEW==='leaderboard'?'profile':'home';
   nav.querySelectorAll('.nav-destinations [data-page]').forEach(button=>{
     if(button.dataset.page===page)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');
   });
@@ -6440,6 +6519,7 @@ app.addEventListener('click',e=>{
   else if(a==='anime-play'){guessAction('guess-mode',{dataset:{v:'scene'}})}
   else if(a==='char-play'){guessAction('guess-mode',{dataset:{v:'char'}})}
   else if(a==='live-copylink'&&liveGame){navigator.clipboard?.writeText(liveJoinURL(liveGame.code)).then(()=>{b.textContent='Link copied';setTimeout(()=>{if(b.isConnected)b.textContent='Copy join link'},1500)},()=>{})}
+  else if(a.startsWith('restricted-anime'))restrictedAnimeAction(a,Number(b.dataset.v));
   else if(a==='web-quiz'){webQuizPage();window.scrollTo(0,0)}
   else if(a==='web-generate')generateWebQuiz();
   else if(a.startsWith('guess')){guess.focus=/^guess-(pick|zoom|next|again)$/.test(a);guessAction(a,b)}
@@ -6479,7 +6559,10 @@ app.addEventListener('click',e=>{
   else if(a==='syncout'){syncSignOut()}
   else if(a==='admin'||a==='adm-load'){adminLoad();if(a==='admin')window.scrollTo(0,0)}
   else if(a==='adm-feat'){const k=b.dataset.v;ls.set(featKey(k),!feat(k));adminPage()}
-  else if(a==='adm-tab'){ADM.tab=b.dataset.v;adminPage()}
+  else if(a==='adm-tab'){ADM.tab=b.dataset.v;adminPage();if(ADM.tab==='anime-access')loadAnimeAccess()}
+  else if(a==='adm-anime-grant')setAnimeGrant(b.dataset.uid,b.dataset.v==='on')
+  else if(a==='adm-anime-import')importAnimeCatalog()
+  else if(a==='adm-anime-refresh')loadAnimeAccess()
   else if(a==='adm-set'){const on=b.dataset.v==='1',name=b.closest('.adm-row')?.querySelector('b')?.textContent||'this user';showModal(on?'Make admin?':'Remove admin?',on?esc(name)+' will be able to see every user and change admins.':esc(name)+' will become a normal user.',on?'Make admin':'Remove admin',()=>adminSet(b.dataset.uid,on),!on)}
   else if(a==='sync-delete'){if(!delOk())return;showModal('Delete your account?','All your projects, answers, settings and leaderboard score on this site will be deleted from the cloud and this device. <b>This can’t be undone.</b> Google will ask you to confirm.','Delete forever',()=>syncDeleteAccount(),true)}
   else if(a==='syncnow'){if(SY.user){syncStatus('Syncing…');syncStart()}}
@@ -6789,7 +6872,7 @@ async function syncLoad(){
     const fapp=a.initializeApp(FIREBASE);SY.au=au;SY.fs=fs;SY.auth=au.getAuth(fapp);SY.db=fs.getFirestore(fapp);SY.ready=true;
     au.onAuthStateChanged(SY.auth,u=>{const last=lsr(SUID,'');
       if(u&&u.isAnonymous){
-        SY.user=u;ISADMIN=false;
+        SY.user=u;ISADMIN=false;watchAnimeAccess(u);
         if(VIEW==='gate'&&!(canRestoreTab()&&tabView.view==='live'&&tabView.live?.player&&restoreTabLive(tabView.live)))gate();
         return;
       }
@@ -6797,7 +6880,7 @@ async function syncLoad(){
       if(u&&last&&last!==u.uid){wipeLocal();rawSet(SUID,JSON.stringify(u.uid));location.reload();return}
       if(!u&&last){wipeLocal()}
       if(u)rawSet(SUID,JSON.stringify(u.uid));
-      SY.user=u||null;if(!u)ISADMIN=false;if(u){ls.set(SON,true);syncStart();const adminReady=adminCheck();if(canRestoreTab()&&tabView.view==='admin')adminReady.then(()=>{if(VIEW==='admin'&&ISADMIN)adminLoad()});memberPing();setTimeout(()=>boardsPush(),8000);if(GATE)enterApp()}else{syncStop();if(GATE){ENTERED=false;closeModal();CHATOPEN=false;chatUI();return gate()}syncStatus('')}if(VIEW==='settings')settings()});
+      SY.user=u||null;watchAnimeAccess(SY.user);if(!u)ISADMIN=false;if(u){ls.set(SON,true);syncStart();const adminReady=adminCheck();if(canRestoreTab()&&tabView.view==='admin')adminReady.then(()=>{if(VIEW==='admin'&&ISADMIN)adminLoad()});memberPing();setTimeout(()=>boardsPush(),8000);if(GATE)enterApp()}else{syncStop();if(GATE){ENTERED=false;closeModal();CHATOPEN=false;chatUI();return gate()}syncStatus('')}if(VIEW==='settings')settings()});
     au.getRedirectResult(SY.auth).catch(e=>syncStatus('Sign-in failed ('+(e.code||'error')+').'));
   }catch(e){syncStatus('Could not load sync. Check your internet.')}
   SY.loading=false;if(VIEW==='settings')settings();
@@ -6833,10 +6916,17 @@ async function syncDeleteAccount(){
 }
 async function syncSignOut(){if(!SY.ready)return;await syncPush();chForgetRoom();chOnlineStop();ls.del(SON);await SY.au.signOut(SY.auth);syncStatus('Signed out. This device no longer has your data; sign in again to get it back.');if(GATE){location.reload()}else settings()}
 /* ---------- Admin: roles live in Firestore (admins/{uid}); the rules in firestore/admin.rules enforce them ---------- */
-let ISADMIN=false,ADM={busy:false,rows:null,admins:new Set(),msg:'',show:false};
+let ISADMIN=false,ANIME_MANAGER=false,ADM={busy:false,rows:null,admins:new Set(),msg:'',show:false};
 async function adminCheck(){
-  ISADMIN=false;if(!SY.user||!SY.fs)return;
-  try{ISADMIN=(await SY.fs.getDoc(SY.fs.doc(SY.db,'admins',SY.user.uid))).exists()}catch(e){ISADMIN=false}
+  ISADMIN=false;ANIME_MANAGER=false;
+  const {user,fs,db}=SY;if(!user||!fs)return;
+  try{ISADMIN=(await fs.getDoc(fs.doc(db,'admins',user.uid))).exists()}catch{}
+  if(ISADMIN){
+    try{
+      const manager=(await fs.getDocFromServer(fs.doc(db,'restrictedAnimeControl','manager'))).data();
+      ANIME_MANAGER=SY.user===user&&manager?.uid===user.uid;
+    }catch{}
+  }
   if(VIEW==='settings')settings();
 }
 async function memberPing(){
@@ -6846,6 +6936,52 @@ async function memberPing(){
 const ONLINE_MS=5*60000;
 setInterval(()=>{if(document.visibilityState==='visible'&&SY.user&&!SY.user.isAnonymous)memberPing()},2*60000);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&SY.user&&!SY.user.isAnonymous&&Date.now()-(memberPing.at||0)>60000)memberPing()});
+const animeAdmin={busy:false,ready:false,allowed:new Set(),msg:''};
+function refreshAnimeAdmin(){if(VIEW==='admin'&&ADM.tab==='anime-access')adminPage()}
+async function loadAnimeAccess(){
+  if(!ANIME_MANAGER||animeAdmin.busy)return;
+  animeAdmin.busy=true;refreshAnimeAdmin();
+  try{
+    const grants=await SY.fs.getDocsFromServer(SY.fs.collection(SY.db,'restrictedAnimeAccess'));
+    animeAdmin.allowed=new Set(grants.docs.map(doc=>doc.id));animeAdmin.ready=true;animeAdmin.msg='';
+  }catch{animeAdmin.ready=false;animeAdmin.msg='Could not load the allowlist. Check that the current Firestore rules are published.'}
+  finally{animeAdmin.busy=false;refreshAnimeAdmin()}
+}
+async function setAnimeGrant(uid,allow){
+  if(!ANIME_MANAGER||!animeAdmin.ready||animeAdmin.busy||!uid||(!animeAdmin.allowed.has(uid)&&!ADM.rows?.some(row=>row.uid===uid)))return;
+  animeAdmin.busy=true;refreshAnimeAdmin();
+  try{
+    if(allow){await SY.fs.setDoc(animeAccessRef(uid),{granted:true,by:SY.user.uid,at:SY.fs.serverTimestamp()});animeAdmin.allowed.add(uid)}
+    else{await SY.fs.deleteDoc(animeAccessRef(uid));animeAdmin.allowed.delete(uid)}
+    animeAdmin.msg=allow?'Access granted.':'Access revoked.';
+  }catch{animeAdmin.msg='Could not update access.'}
+  finally{animeAdmin.busy=false;refreshAnimeAdmin()}
+}
+async function importAnimeCatalog(){
+  if(!ANIME_MANAGER||!animeAdmin.ready||animeAdmin.busy)return;
+  animeAdmin.busy=true;animeAdmin.msg='Loading title metadata…';refreshAnimeAdmin();
+  try{
+    const response=await fetch('https://api.jikan.moe/v4/anime?genres=12&order_by=members&sort=desc&limit=25',{signal:AbortSignal.timeout(12000)});
+    if(!response.ok)throw new Error('Could not load titles from the MyAnimeList metadata service.');
+    const {data}=await response.json();
+    const titles=readAnimeTitles(data.filter(row=>row.genres?.some(genre=>genre.mal_id===12)||row.explicit_genres?.some(genre=>genre.mal_id===12))
+      .map(row=>({title:row.title_english||row.title,year:row.year||row.aired?.prop?.from?.year,episodes:row.episodes,type:row.type})));
+    if(titles.length<4)throw new Error('Too few titles had complete release details. Try again later.');
+    await SY.fs.setDoc(animeCatalogRef(),{titles,updatedAt:SY.fs.serverTimestamp(),source:'myanimelist'});
+    animeAdmin.msg=`Loaded ${titles.length} text-only titles.`;
+  }catch(error){animeAdmin.msg=error.code?'Could not save the title catalog.':error.message}
+  finally{animeAdmin.busy=false;refreshAnimeAdmin()}
+}
+function animeAdminPanel(rows){
+  const accounts=new Map(rows.map(row=>[row.uid,row]));
+  for(const uid of animeAdmin.allowed)if(!accounts.has(uid))accounts.set(uid,{uid,name:'Unknown account'});
+  return `<div class="row"><button class="btn alt" data-a="adm-anime-import" ${animeAdmin.busy||!animeAdmin.ready?'disabled':''}>Load titles from MyAnimeList</button><button class="chip" data-a="adm-anime-refresh" ${animeAdmin.busy?'disabled':''}>Refresh</button></div>
+    <p class="mut" role="status">${esc(animeAdmin.msg)}</p>
+    ${animeAdmin.ready?`<div class="adm-list">${[...accounts.values()].map(row=>{
+      const allowed=animeAdmin.allowed.has(row.uid);
+      return `<div class="adm-row"><div class="adm-who"><b>${esc(row.name||'Unnamed account')}</b><span class="mut">${esc(maskEmail(row.email)||row.uid)}</span></div><button class="chip" data-a="adm-anime-grant" data-uid="${esc(row.uid)}" data-v="${allowed?'off':'on'}" ${animeAdmin.busy?'disabled':''}>${allowed?'Revoke access':'Allow access'}</button></div>`;
+    }).join('')||'<p class="mut">No signed-in accounts yet.</p>'}</div>`:''}`;
+}
 async function adminLoad(){
   if(!ISADMIN)return;ADM.busy=true;ADM.msg='';adminPage();
   try{
@@ -6858,6 +6994,7 @@ async function adminLoad(){
     ADM.rows.forEach(r=>{const m=maskEmail(r.email);if(r.email&&m!==r.email){r.email=m;fs.updateDoc(fs.doc(db,'members',r.uid),{email:m}).catch(()=>{})}});
   }catch(e){ADM.msg='Could not load users: '+(e?.code||e?.message||'error')+'. Check that the rules in firestore/admin.rules are added in the Firebase console.'}
   ADM.busy=false;adminPage();
+  if(ADM.tab==='anime-access')loadAnimeAccess();
 }
 function adminPage(){
   VIEW='admin';
@@ -6866,16 +7003,16 @@ function adminPage(){
   const when=t=>{const ms=t?.toMillis?.();return ms?new Date(ms).toLocaleString([], {dateStyle:'medium',timeStyle:'short'}):'—'};
   const now=Date.now(),seen=r=>r.lastSeen?.toMillis?.()||0,online=r=>now-seen(r)<ONLINE_MS;
   const isAdm=r=>ADM.admins.has(r.uid),users=rows.filter(r=>!isAdm(r)&&seen(r)),onU=users.filter(online),onA=rows.filter(r=>isAdm(r)&&online(r));
-  const tab=ADM.tab||'online',admins=rows.filter(isAdm),byLast=(a,b)=>seen(b)-seen(a);
+  const tab=ADM.tab==='anime-access'&&!ANIME_MANAGER?'online':ADM.tab||'online',admins=rows.filter(isAdm),byLast=(a,b)=>seen(b)-seen(a);
   const stat=(n,t,ic)=>`<div class="adm-stat"><span class="adm-ic">${ic}</span><div><b>${n}</b><span>${t}</span></div></div>`;
   const card=r=>{const isA=isAdm(r),self=r.uid===me,on=online(r);return `<div class="adm-row" data-s="${esc(((r.name||'')+' '+maskEmail(r.email)).toLowerCase())}"><span class="adm-av ${isA?'a':''}">${esc((r.name||'?').trim().charAt(0).toUpperCase()||'?')}${on?'<i></i>':''}</span><div class="adm-who"><b>${esc(r.name||'(no name)')}${self?' <span class="mut">(you)</span>':''}</b><span class="mut">${esc(maskEmail(r.email))}</span><span class="mut adm-seen">${on?'<span class="adm-on">Online now</span>':'Last seen '+esc(when(r.lastSeen))}</span></div><div class="adm-act">${isA?'<span class="tag">Admin</span>':''}${self?'':isA?`<button class="chip" data-a="adm-set" data-uid="${esc(r.uid)}" data-v="0">Remove admin</button>`:`<button class="chip" data-a="adm-set" data-uid="${esc(r.uid)}" data-v="1">Make admin</button>`}</div></div>`};
   const list=(arr,none)=>arr.length?`<div class="adm-list">${arr.map(card).join('')}</div>`:`<p class="mut adm-none">${none}</p>`;
   const col=(t,arr,none)=>`<div class="adm-col"><p class="lbl">${t} · ${arr.length}</p>${list(arr,none)}</div>`;
   const tb=(k,l)=>`<button class="chip ${tab===k?'on':''}" aria-pressed="${tab===k}" data-a="adm-tab" data-v="${k}">${l}</button>`;
   const search=n=>n>6?`<input class="adm-q" id="adm-q" type="search" placeholder="Search name or email" aria-label="Search accounts">`:'';
-  const panel=tab==='features'?`<p class="mut" style="margin:0 0 10px;font-size:13px">Switch features on or off. Saved to your account.</p><div class="adm-feats">${ADMIN_FEATURES.map(f=>{const on=feat(f.key);return `<div class="adm-toggle"><div><b>${f.icon} ${esc(f.name)}</b><span class="mut">${esc(f.desc)}</span></div><button class="adm-switch ${on?'on':''}" role="switch" aria-checked="${on}" aria-label="${esc(f.name)}" data-a="adm-feat" data-v="${f.key}"><i></i></button></div>`}).join('')}</div>`:tab==='users'?search(users.length)+list(users.slice().sort(byLast),'No users yet.')+'<p class="mut adm-none" id="adm-nomatch" hidden>No match.</p>':tab==='admins'?search(admins.length)+list(admins.slice().sort(byLast),'No admins.'):`<div class="adm-cols">${col('🟢 Users',onU,'No users online.')}${col('🛡️ Admins',onA,'No admins online.')}</div>`;
+  const panel=tab==='anime-access'?animeAdminPanel(rows):tab==='features'?`<p class="mut" style="margin:0 0 10px;font-size:13px">Switch features on or off. Saved to your account.</p><div class="adm-feats">${ADMIN_FEATURES.map(f=>{const on=feat(f.key);return `<div class="adm-toggle"><div><b>${f.icon} ${esc(f.name)}</b><span class="mut">${esc(f.desc)}</span></div><button class="adm-switch ${on?'on':''}" role="switch" aria-checked="${on}" aria-label="${esc(f.name)}" data-a="adm-feat" data-v="${f.key}"><i></i></button></div>`}).join('')}</div>`:tab==='users'?search(users.length)+list(users.slice().sort(byLast),'No users yet.')+'<p class="mut adm-none" id="adm-nomatch" hidden>No match.</p>':tab==='admins'?search(admins.length)+list(admins.slice().sort(byLast),'No admins.'):`<div class="adm-cols">${col('🟢 Users',onU,'No users online.')}${col('🛡️ Admins',onA,'No admins online.')}</div>`;
   const body=ADM.busy?'<p class="mut">Loading…</p>':`<div class="adm-stats">${stat(users.length,'Users signed up','👥')}${stat(onU.length+onA.length,'Online now','🟢')}</div>
-    <div class="adm-bar"><div class="set-tabs">${tb('online','🟢 Online')}${tb('users','👥 Users ('+users.length+')')}${tb('admins','🛡️ Admins ('+admins.length+')')}${tb('features','⚙️ Features')}</div></div>
+    <div class="adm-bar"><div class="set-tabs">${tb('online','🟢 Online')}${tb('users','👥 Users ('+users.length+')')}${tb('admins','🛡️ Admins ('+admins.length+')')}${tb('features','⚙️ Features')}${ANIME_MANAGER?tb('anime-access','18+ access'):''}</div></div>
     <section class="zone">${panel}</section>
     <p class="mut adm-foot">Users = everyone except admins · Online = site open in the last 5 minutes · <a href="https://console.firebase.google.com/project/${FIREBASE.projectId}/authentication/users" target="_blank" rel="noopener noreferrer">Firebase sign-in list ↗</a></p>`;
   const icon=(a,t,svg)=>`<button class="backbtn" data-a="${a}" title="${t}" aria-label="${t}">${svg}</button>`;
@@ -7009,12 +7146,15 @@ function restoreTabView(){
       if(Object.hasOwn(PROVS,state.settings?.provider))SETP=state.settings.provider;
       settings();break;
     case 'admin':
-      if(['online','users','admins','features'].includes(state.adminTab))ADM.tab=state.adminTab;
+      if(['online','users','admins','features','anime-access'].includes(state.adminTab))ADM.tab=state.adminTab;
       adminPage();break;
     case 'profile': profile();break;
     case 'leaderboard': leaderboard(state.board);break;
     case 'friends': friendsPage();break;
     case 'games': gamesPage();break;
+    case 'restricted-anime':
+      if(!restrictedAnime.allowed)return false;
+      restrictedAnimePage();break;
     case 'chess':
       if(state.chess&&['ai','2p','online'].includes(state.chess.mode)&&state.chess.b?.length===64){
         CH=state.chess;

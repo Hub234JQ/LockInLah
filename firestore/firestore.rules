@@ -4,6 +4,44 @@ rules_version = '2';
 // Firebase console > Firestore > Rules, then Publish.
 service cloud.firestore {
   match /databases/{database}/documents {
+    function googleAccount() {
+      return request.auth != null && request.auth.token.firebase.sign_in_provider == 'google.com';
+    }
+
+    function animeAccessAdmin() {
+      return googleAccount()
+        && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+        && get(/databases/$(database)/documents/restrictedAnimeControl/manager).data.uid == request.auth.uid;
+    }
+
+    // Set the owner UID from the Firebase console. The website cannot assign a manager.
+    match /restrictedAnimeControl/manager {
+      allow get: if googleAccount() && resource.data.uid == request.auth.uid;
+    }
+
+    match /restrictedAnimeAccess/{uid} {
+      allow get: if googleAccount() && (request.auth.uid == uid || animeAccessAdmin());
+      allow list: if animeAccessAdmin();
+      allow create, update: if animeAccessAdmin()
+        && request.resource.data.keys().hasOnly(['granted', 'by', 'at'])
+        && request.resource.data.granted == true
+        && request.resource.data.by == request.auth.uid
+        && request.resource.data.at == request.time;
+      allow delete: if animeAccessAdmin();
+    }
+
+    match /restrictedAnimeContent/catalog {
+      allow get: if googleAccount()
+        && get(/databases/$(database)/documents/restrictedAnimeAccess/$(request.auth.uid)).data.granted == true;
+      allow create, update: if animeAccessAdmin()
+        && request.resource.data.keys().hasOnly(['titles', 'source', 'updatedAt'])
+        && request.resource.data.titles is list
+        && request.resource.data.titles.size() >= 4
+        && request.resource.data.titles.size() <= 50
+        && request.resource.data.source == 'myanimelist'
+        && request.resource.data.updatedAt == request.time;
+    }
+
     match /users/{uid}/{doc=**} {
       allow read, write: if request.auth != null && request.auth.uid == uid
         && request.auth.token.firebase.sign_in_provider != 'anonymous';

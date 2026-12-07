@@ -90,3 +90,14 @@ Open **AML Test 2** from **Study → Projects**.
 With Google sign-in, open **Study → Practise and play → Live game** to host up to 20 single-answer revision questions. Choose labs on the live game screen. Host anime rounds from **Games → Anime quiz → Live**. Players scan the QR code or enter the six-character PIN and a nickname. The host starts each round and reveals the answer. Rooms expire after about four hours.
 
 The full Firestore rules are in [firestore/firestore.rules](firestore/firestore.rules). Paste that whole file into Firebase console → Firestore → Rules and publish. Guests need **Anonymous** sign-in turned on under Authentication → Sign-in method. For long-term use, add a cleanup process for expired rooms and their subcollections.
+
+## Invite-only anime titles
+
+**Games → Anime quiz → 18+ Titles** is a text-only quiz about title and release metadata. The tab appears only for Google accounts on the allowlist.
+
+To set it up on the public site:
+
+1. Publish the full repository rules in Firebase Console under **Firestore Database → Rules**. [Firestore rules](firestore/firestore.rules)
+2. In **Firestore Database → Data**, create the document `restrictedAnimeControl/manager` with a string field named `uid` set to your Google account’s Firebase UID. That UID must already have an admin document in `admins`. You can find it under **Profile → Settings → Account → Account ID**.
+3. Open **Admin → 18+ access** and select **Load titles from MyAnimeList**. This imports title, year, format, and episode count through Jikan. [MyAnimeList genre](https://myanimelist.net/anime/genre/12/Henta)
+4. Select **Allow access** beside the accounts you choose, including your own if you want to play. Use **Revoke access** to remove permission.
