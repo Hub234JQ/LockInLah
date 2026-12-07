@@ -237,20 +237,14 @@ body.chat-open #menufab:not(.open){z-index:40}
 .ch-wrap{display:grid;grid-template-columns:minmax(0,1fr);gap:clamp(12px,3cqw,24px);align-items:start}
 .ch-board-area{width:min(100%,510px);margin-inline:auto}
 .ch-wrap .ch-board{width:100%;max-width:100%;border-radius:12px}
-.ch-setup .ch-side{grid-row:1}
-.ch-setup .ch-appearance{grid-row:2;width:100%;max-width:520px;margin-inline:auto}
-.ch-setup .ch-board-area{width:min(100%,310px)}
+.ch-setup{grid-template-areas:"setup" "preview"}
+.ch-setup .ch-side{grid-area:setup}
+.ch-setup .ch-board-area{grid-area:preview;width:min(100%,320px)}
 .ch-preview-title{margin:0 0 8px;color:var(--mut);font-size:13px;font-weight:600}
 @container (min-width:670px){
   .ch-wrap{grid-template-columns:minmax(0,1.12fr) minmax(296px,.88fr)}
-  .ch-setup .ch-side{grid-row:auto}
-  .ch-setup .ch-board-area{grid-row:1 / span 2;width:min(100%,510px);margin-inline:0}
-  .ch-setup .ch-appearance{grid-column:2;grid-row:2}
-}
-@container (min-width:850px){
-  .ch-setup{grid-template-columns:minmax(0,1.25fr) minmax(280px,1fr) minmax(220px,.8fr)}
-  .ch-setup .ch-board-area,.ch-setup .ch-appearance{grid-row:1}
-  .ch-setup .ch-appearance{grid-column:3}
+  .ch-setup{grid-template-areas:"preview setup";grid-template-columns:minmax(0,1.07fr) minmax(345px,1fr)}
+  .ch-setup .ch-board-area{width:min(100%,510px);margin-inline:0}
 }
 .ch-player{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;margin:6px 0;border:1px solid transparent;transition:border-color .2s,background .2s}
 .ch-av img{width:100%;height:100%;object-fit:cover;border-radius:inherit;display:block}.ch-time{margin-left:8px;flex:none;font:700 16px 'Space Grotesk',Inter,sans-serif;font-variant-numeric:tabular-nums;padding:4px 10px;border-radius:8px;background:var(--bg);border:1px solid var(--line)}.ch-player.turn .ch-time{border-color:var(--co)}.ch-time.low{color:var(--no);border-color:var(--no)}
@@ -262,36 +256,45 @@ body.chat-open #menufab:not(.open){z-index:40}
 .ch-side{display:grid;gap:12px;max-width:520px;width:100%;margin-inline:auto}
 .ch-card{border:1px solid var(--line);border-radius:16px;padding:clamp(12px,2.2cqw,20px);background:var(--zone)}
 .ch-card h3{margin:0 0 14px;font-size:18px}
-.ch-game-options{container:chess-options / inline-size}
-.ch-opt{min-width:0;margin:0 0 13px;padding:0;border:0}
-.ch-opt>legend,.ch-opt>p{padding:0;margin:0 0 6px;font-size:13px;color:var(--mut);font-weight:650}
-.ch-seg{display:grid;grid-template-columns:repeat(var(--ch-options),minmax(0,1fr));gap:3px;padding:3px;background:var(--bg);border:1px solid var(--line);border-radius:11px}
-.ch-seg button{display:grid;place-items:center;min-height:42px;padding:6px 5px;border-radius:8px;border:1px solid transparent;background:transparent;color:var(--mut);cursor:pointer;text-align:center;font-size:13px;font-weight:600;line-height:1.3}
+.ch-game-options{container:chess-options / inline-size;display:grid;gap:13px}
+.ch-game-options h3{margin:0 0 8px}
+.ch-option-list{display:grid;gap:8px}
+.ch-opt{min-width:0;margin:0;padding:0;border:0;display:grid;gap:4px}
+.ch-opt-label,.ch-opt>p{margin:0;color:var(--mut);font-size:13px;font-weight:650}
+.ch-opt-label{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
+.ch-opt-label small{font-size:12px;font-weight:400}
+.ch-reset-memory{border:0;background:none;color:var(--co);padding:0 3px;min-height:32px;font-size:12px;text-decoration:underline;border-radius:4px}
+.ch-seg{display:grid;grid-template-columns:repeat(var(--ch-options),minmax(0,1fr));gap:3px;padding:2px;background:var(--bg);border:1px solid var(--line);border-radius:10px}
+.ch-seg button{display:grid;place-items:center;min-height:38px;padding:4px 3px;border-radius:7px;border:1px solid transparent;background:transparent;color:var(--mut);cursor:pointer;text-align:center;font-size:13px;font-weight:600;line-height:1.25}
 .ch-seg button:hover{background:var(--zone);color:var(--ink)}
 .ch-seg button[aria-pressed=true]{border-color:var(--co);background:color-mix(in srgb,var(--bg) 84%,var(--co));color:var(--ink)}
-@container chess-options (max-width:290px){
-  .ch-seg[data-count="4"]{grid-template-columns:repeat(2,minmax(0,1fr))}
-}
-.ch-start-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding-top:13px;margin-top:3px;border-top:1px solid var(--line)}
+.ch-appearance{border-top:1px solid var(--line);padding-top:12px}
+.ch-appearance-title{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;margin-bottom:8px}
+.ch-appearance-title h3{margin:0}
+.ch-appearance-title .mut{font-size:13px}
+.ch-appearance-pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-bottom:8px}
+.ch-start-row{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px;padding-top:12px;border-top:1px solid var(--line)}
 .ch-start-row .btn{flex:1;padding-inline:12px;white-space:nowrap}
 .ch-start-row .mut{font-size:13px}
-.ch-themes{display:grid;grid-template-columns:repeat(auto-fit,minmax(28px,1fr));gap:8px}
-.ch-themes button{height:32px;min-width:28px;border-radius:8px;border:1px solid var(--line);cursor:pointer;padding:0;outline-offset:2px}
+.ch-online-start{display:grid;gap:12px}
+.ch-themes{display:grid;grid-template-columns:repeat(auto-fit,minmax(24px,1fr));gap:5px;padding:2px}
+.ch-themes button{min-height:34px;border-radius:7px;border:1px solid var(--line);cursor:pointer;padding:0;outline-offset:2px}
 .ch-themes button[aria-pressed=true]{border-color:var(--co);box-shadow:0 0 0 2px var(--co)}
+@container chess-options (min-width:250px){
+  .ch-option-list>.ch-opt{grid-template-columns:clamp(55px,18cqw,85px) minmax(0,1fr);align-items:center;gap:7px}
+}
+@container chess-options (max-width:360px){
+  .ch-option-list>.ch-opt .ch-opt-label{font-size:12px}
+  .ch-option-list .ch-seg button{font-size:12px;padding-inline:2px}
+  .ch-seg:has([data-a="ch-level"]){grid-template-columns:.7fr 1.15fr .68fr 1.27fr}
+  .ch-appearance-pair{gap:8px}
+}
+@media (max-width:600px), (pointer:coarse){
+  .ch-seg button,.ch-themes button{min-height:44px}
+  .ch-themes{grid-template-columns:repeat(5,minmax(0,1fr))}
+}
 .ch-msg{font-size:17px;margin:0 0 10px}
 .ch-acts{display:flex;flex-wrap:wrap;gap:8px}
-.ch-appearance>summary{cursor:pointer;font-weight:650;list-style:none;display:flex;align-items:center;gap:8px;min-height:40px;border-radius:8px}
-.ch-appearance>summary:focus{outline:none}
-.ch-appearance>summary:focus-visible{outline:2px solid var(--co);outline-offset:4px}
-.ch-appearance>summary::after{content:'▾';color:var(--mut);margin-inline-start:auto}
-.ch-appearance[open]>summary::after{content:'▴'}
-.ch-appearance[open]>summary{margin-bottom:10px}
-.ch-appearance>summary small{color:var(--mut);font-weight:400}
-@container (min-width:850px){
-  .ch-appearance>summary small{display:block}
-  .ch-appearance .ch-themes{grid-template-columns:repeat(3,minmax(0,1fr))}
-}
-.ch-appearance .ch-opt:last-child{margin-bottom:0}
 .ch-preview .ch-board{pointer-events:none}
 .ch-sq .pc.mv{position:relative;z-index:5;will-change:transform}
 .ch-sq .pc.land{animation:chland .22s ease-out}@keyframes chland{40%{transform:scale(1.18)}}
@@ -299,7 +302,7 @@ body.chat-open #menufab:not(.open){z-index:40}
 .ch-sq.gone::before{content:'';position:absolute;inset:18%;border-radius:50%;background:rgba(229,83,75,.55);animation:chgone .45s ease-out forwards}@keyframes chgone{from{transform:scale(.4);opacity:1}to{transform:scale(1.4);opacity:0}}
 .ch-board.won{animation:chwon 1.2s ease-out}@keyframes chwon{30%{box-shadow:0 0 0 6px #f2c94c,0 0 40px #f2c94c}}
 @media (prefers-reduced-motion:reduce){.ch-sq .pc.land,.ch-sq.chk,.ch-sq.gone::before,.ch-board.won{animation:none}}
-.ch-sq.lt{background:var(--chl,#ecd9b9)}.ch-sq.dk{background:var(--chd,#ae8a68)}.ch-sw{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:4px;border:1px solid rgba(0,0,0,.25)}.ch-brain{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px;padding:8px 10px;border-radius:10px;background:var(--soft,rgba(127,127,127,.08))}.ch-sq.sel{box-shadow:inset 0 0 0 4px #4c8bf5}.ch-sq.last{background-image:linear-gradient(rgba(255,214,10,.35),rgba(255,214,10,.35))}.ch-sq.chk{background:#e5534b}
+.ch-sq.lt{background:var(--chl,#ecd9b9)}.ch-sq.dk{background:var(--chd,#ae8a68)}.ch-sw{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:4px;border:1px solid rgba(0,0,0,.25)}.ch-sq.sel{box-shadow:inset 0 0 0 4px #4c8bf5}.ch-sq.last{background-image:linear-gradient(rgba(255,214,10,.35),rgba(255,214,10,.35))}.ch-sq.chk{background:#e5534b}
 .ch-sq.dot::after{content:'';width:26%;height:26%;border-radius:50%;background:rgba(20,30,50,.35)}.ch-sq.cap{box-shadow:inset 0 0 0 4px rgba(20,30,50,.45)}
 .ch-sq .pc{font-variant-emoji:text;font-family:'Segoe UI Symbol','DejaVu Sans',serif}.ch-sq .pc.w{color:var(--pw,#fff);-webkit-text-stroke:1.2px var(--pws,#222);text-shadow:var(--pwsh,0 2px 2px rgba(0,0,0,.35))}.ch-sq .pc.b{color:var(--pb,#1d1d1d);text-shadow:var(--pbsh,0 1px 1px rgba(255,255,255,.35))}
 /* anime board effects: falling petals, neon glow, warm sunset, drifting clouds */
@@ -4545,8 +4548,6 @@ function gamesPage(){
 }
 function chessPage(){
   VIEW='chess';if(!CH)chNew('ai',2);
-  const appearanceBefore=app.querySelector('details.ch-appearance');
-  if(appearanceBefore)CH_APPEARANCE_OPEN=appearanceBefore.open;
   const active=app.contains(document.activeElement)?document.activeElement:null;
   const keepFocus=active?.dataset.a?.startsWith('ch-')?{action:active.dataset.a,value:active.dataset.v}:null;
   const st=CH,{inCheck}=chStatus(),shown=st.hist[st.viewPly]||st,viewing=shown!==st,flip=(st.mode==='ai'||st.mode==='online')&&st.you==='b',king=shown.b.indexOf(shown.turn+'K');
@@ -4566,20 +4567,23 @@ function chessPage(){
     return `<div class="ch-player${on?' turn':''}"><span class="ch-av" aria-hidden="true">${p.av}</span><span class="ch-pn"><b class="${on&&st.thinking?'ch-dots':''}">${p.name}</b><small>${p.sub}</small></span><span class="ch-capt" aria-label="Captured pieces">${t.html}${lead(c)}</span>${st.clock?`<span class="ch-time${st.clock[c]<20000?' low':''}" data-c="${c}" role="timer" aria-label="${c==='w'?'White':'Black'} time left">${chFmt(st.clock[c])}</span>`:''}</div>`};
   const top=flip?'w':'b',bottom=flip?'b':'w';
   const seg=(act,cur,items)=>`<div class="ch-seg" data-count="${items.length}" style="--ch-options:${items.length}">${items.map(([value,label])=>`<button type="button" data-a="${act}" data-v="${value}" aria-pressed="${String(cur)===String(value)}">${label}</button>`).join('')}</div>`;
-  const group=(label,content)=>`<fieldset class="ch-opt"><legend>${label}</legend>${content}</fieldset>`;
+  const group=(label,content,extra='')=>`<div class="ch-opt" role="group" aria-label="${label}"><div class="ch-opt-label"><span>${label}</span>${extra}</div>${content}</div>`;
   const style=ls.get(CH_PIECE_STYLE,'classic'),themeLabel=th[0];
-  const appearance=`<details class="ch-card ch-appearance"${CH_APPEARANCE_OPEN?' open':''}>
-    <summary><span>Appearance <small>${themeLabel} · ${style==='anime'?'Anime':'Classic'}</small></span></summary>
-    ${group('Pieces',seg('ch-piece-style',style,[['classic','Classic'],['anime','Anime']]))}
-    ${group('Sound',seg('ch-sound',soundOn?'on':'off',[['on','On'],['off','Off']]))}
+  const learning=st.level===4?`<small>${br.l} ${br.l===1?'win':'wins'}</small>${br.g>0?'<button type="button" class="ch-reset-memory" data-a="ch-brain-reset">Reset memory</button>':''}`:'';
+  const appearance=`<section class="ch-appearance" aria-labelledby="ch-appearance-heading">
+    <div class="ch-appearance-title"><h3 id="ch-appearance-heading">Appearance</h3><span class="mut">${themeLabel}</span></div>
+    <div class="ch-appearance-pair">
+      ${group('Pieces',seg('ch-piece-style',style,[['classic','Classic'],['anime','Anime']]))}
+      ${group('Sound',seg('ch-sound',soundOn?'on':'off',[['on','On'],['off','Off']]))}
+    </div>
     ${group('Board',`<div class="ch-themes">${Object.entries(CH_THEMES).map(([key,[name,light,dark]])=>`<button type="button" data-a="ch-theme" data-v="${key}" aria-pressed="${key===themeKey}" title="${name}" aria-label="${name} board" style="background:linear-gradient(135deg,${light} 50%,${dark} 50%)"></button>`).join('')}</div>`)}
-  </details>`;
-  const settings=`
+  </section>`;
+  const settings=`<section aria-labelledby="ch-game-heading"><h3 id="ch-game-heading">Game setup</h3><div class="ch-option-list">
     ${group('Opponent',seg('ch-mode',st.mode,[['ai','Computer'],['2p','Same device'],['online','Online']]))}
-    ${st.mode==='ai'?group('Difficulty',seg('ch-level',st.level,LV.map((label,i)=>[i+1,label])))+
+    ${st.mode==='ai'?group('Difficulty',seg('ch-level',st.level,LV.map((label,i)=>[i+1,label])),learning)+
       group('Play as',seg('ch-side',side,[['w','White'],['b','Black'],['r','Random']])):''}
     ${st.mode==='online'?'':group('Timer',seg('ch-clock',+lsr(CH_CLOCK_KEY,0)||0,[[0,'Off'],[3,'3 min'],[5,'5 min'],[10,'10 min']]))}
-    ${st.mode==='ai'&&st.level===4?`<div class="ch-brain"><span>Strength increases as you win. <b>${br.l}</b> wins</span><button class="chip" data-a="ch-brain-reset">Reset memory</button></div>`:''}`;
+  </div></section>`;
   const o=st.online,msg=st.mode==='online'&&!st.over?(o?.pending!=null?'Sending move…':o?.status==='waiting'?'Waiting for your friend to join…':o?.status==='gone'?'This game was closed.':st.turn===st.you?`Your move${inCheck?' · <b style="color:var(--no)">Check!</b>':''}`:`${esc((st.you==='w'?o?.bName:o?.wName)||'Friend')} to move`):st.over?`<b>${esc(st.over)}</b>${st.earned?` <span class="coin-tag">+${st.earned} 🪙</span>`:''}`
     :st.thinking?'Computer is thinking…'
     :st.mode==='ai'?(st.turn===st.you?`Your move${inCheck?' · <b style="color:var(--no)">Check!</b>':''}`:'Computer to move')
@@ -4589,16 +4593,15 @@ function chessPage(){
     <section class="ch-screen"><div class="ch-wrap${setup?' ch-setup':''}">
       <div class="ch-board-area${setup?' ch-preview':''}">${setup?`<p class="ch-preview-title">Board preview</p>${board}`:bar(top)+board+bar(bottom)}</div>
       <div class="ch-side">${setup?`
-        <div class="ch-card ch-game-options"><h3>Game setup</h3>${settings}
-          ${st.mode==='online'?chOnlineSetup():`<div class="ch-start-row"><button class="btn" data-a="ch-start">Start game</button>${st.mode==='ai'?`<span class="mut">${chWinCoins(st)} coins for a win</span>`:''}</div>`}</div>`
+        <div class="ch-card ch-game-options">${settings}${appearance}
+          <div class="ch-start-row${st.mode==='online'?' ch-online-start':''}">${st.mode==='online'?chOnlineSetup():`<button class="btn" data-a="ch-start">Start game</button>${st.mode==='ai'?`<span class="mut">${chWinCoins(st)} coins for a win</span>`:''}`}</div></div>`
       :`
         <div class="ch-card" aria-live="polite"><p class="ch-msg ch-status">${msg}</p>
           <p class="mut" style="margin:0 0 12px;font-size:13px">${viewing?'Viewing an earlier position.':st.queued?'Premove queued. Select another piece to change it.':st.over?'Play again or change the settings below.':'Tap a piece and a square, or drag the piece.'+(st.mode==='ai'?` Win for ${chWinCoins(st)} 🪙.`:'')}</p>
           ${st.mode==='online'?chOnlineActs()+(o?.err?`<p class="mut" style="color:var(--no)">${esc(o.err)}</p>`:''):''}<div class="ch-acts">${st.mode!=='online'&&st.over?'<button class="btn" data-a="ch-new">Play again</button>':''}<button class="btn alt" data-a="ch-setup" title="Leave this game and choose new settings">${st.mode==='online'?(st.over||o?.status!=='playing'?'✕ Leave':'🏳️ Resign'):'✕ End game'}</button></div></div>${chHistory(st)}`}
-      </div>${setup?appearance:''}</div></section>`;
+      </div></div></section>`;
   if(st.glow)st.glowed=true;
   document.body.classList.toggle('kp-on',!!(GUEST&&st.online));
-  app.querySelector('details.ch-appearance')?.addEventListener('toggle',e=>{if(e.target.isConnected)CH_APPEARANCE_OPEN=e.target.open});
   if(keepFocus){
     const {action,value}=keepFocus;
     Array.from(app.querySelectorAll('[data-a]')).find(button=>button.dataset.a===action&&button.dataset.v===value)?.focus({preventScroll:true});
@@ -4606,7 +4609,6 @@ function chessPage(){
   if(!viewing)chAnimate(st);
   bindChessBoard(st);
 }
-let CH_APPEARANCE_OPEN=false;
 function chessAction(a,b){
   if(a==='games'){gamesPage();window.scrollTo(0,0);return}
   if(a==='chess'){chessPage();window.scrollTo(0,0);chAiTurn();return}
@@ -6928,7 +6930,7 @@ function saveTabView(){
   if(VIEW==='proj')state.projects={edit:EDP,adding:NPT,newProject:NPFORM,method:NP_METHOD,manual:MAN,
     name:document.getElementById('npname')?.value,focus:document.getElementById('npfocus')?.value,
     reply:document.getElementById('manreply')?.value};
-  if(VIEW==='chess'&&CH&&!CH.online)state.chess={...CH,anim:null,thinking:false,tickAt:0,appearance:CH_APPEARANCE_OPEN};
+  if(VIEW==='chess'&&CH&&!CH.online)state.chess={...CH,anim:null,thinking:false,tickAt:0};
   if(VIEW==='guess'){
     if(guess.mode==='song')state.song={...songQ,busy:false,tick:null};
     else state.guess={...guess,used:[...(guess.used||[])],series:document.getElementById('guess-series')?.value??guess.series,busy:false,loading:false};
@@ -7015,7 +7017,7 @@ function restoreTabView(){
     case 'games': gamesPage();break;
     case 'chess':
       if(state.chess&&['ai','2p','online'].includes(state.chess.mode)&&state.chess.b?.length===64){
-        CH=state.chess;CH_APPEARANCE_OPEN=!!CH.appearance;
+        CH=state.chess;
       }
       chessPage();chAiTurn();break;
     case 'guess':
