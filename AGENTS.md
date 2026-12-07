@@ -79,6 +79,7 @@ Read this first. It explains what this project is, how the code is laid out, and
 6. Never commit API keys or personal data. AI keys are entered by users and stay in their browser.
 
 ## Recent changes (newest first)
+- 2026-12-07: Chess board rows are fixed at equal height (`grid-template-rows`), so empty rows no longer squash. Live music game tested with a host and a guest.
 - **Chess** (Study → Play and create): vs Computer (Easy/Medium/Hard = search depth 1/2/4, alpha-beta, material + centre eval) or 2 players on one device. Full rules incl. castling, en passant, auto-queen promotion; move generator passes perft (20/400/8902, Kiwipete 48/2039/97862). Beating the computer pays 150/300/450 coins, a draw 50. Code: `chNew`, `chLegal`, `chBest`, `chessPage`, `chessAction` (actions `chess`, `ch-*`).
 - **Guess the opening** (Anime games tab 🎵): 30-second previews from the iTunes Search API (CORS-friendly; AnimeThemes blocks browsers). Song list `ANIME_SONGS` = [anime, song, artist]; `songPreview()` matches by artist + title, `songPick(n)` fetches in parallel. Clip grows 3→6→12→30 s for 100→80→60→40 points (`SONG_CLIP`, `SONG_PTS`). Points become coins.
 - **Live game → 🎵 Anime openings**: host picks the question type (`game.src`). `liveSongBank()` puts `audio` in each question; each phone plays it through one shared `Audio` (`liveAudioSync()`), so redraws don't restart it. 20 s per question.
