@@ -3137,8 +3137,9 @@ function liveCode(){
 }
 function liveBank(){
   if(EMPTY)return [];
-  const count=CFG.n==='all'?20:Math.min(20,CFG.n);
-  return shuffle(pool().filter(q=>q.t==='m'&&!MULTI(q))).slice(0,count).map(q=>{
+  /* labs picked on the Live game page (all labs when none picked), not the Study filters */
+  const labs=liveGame?.labs?.length?liveGame.labs:LABS.map(l=>l[0]);
+  return shuffle(B.filter(q=>!q.g&&labs.includes(q.l)&&q.t==='m'&&!MULTI(q))).slice(0,20).map(q=>{
     const order=shuffle(q.o.map((_,i)=>i));
     return {question:{text:q.q.slice(0,1200),code:(q.c||'').slice(0,12000),options:order.map(i=>q.o[i].slice(0,1500)),web:cleanWebReference(q.web)},
       solution:{correct:order.indexOf(q.a),explanation:(q.e||'').slice(0,1800)}};
@@ -3180,10 +3181,13 @@ function drawLiveGame(){
   const game=liveGame,room=game.room;
   const back='<button class="chip" data-a="home">Back to Study</button>';
   if(!room){
+    /* keep what was typed when the page redraws */
+    const ci=document.getElementById('live-code'),ni=document.getElementById('live-name');if(ci)game.code=ci.value;if(ni)game.nickname=ni.value;
     const plan=getLivePlan();
     app.innerHTML=`<div class="dashboard-head"><h2>Live game</h2>${back}</div><section class="zone">
       ${!liveAccess()?'<p>Live games need Google sign-in, so they only work on the website. <a href="https://hub234jq.github.io/Revision-Quiz/" target="_blank" rel="noopener">Open the live site ↗</a></p>':`<div class="row"><button class="btn" data-a="live-host" ${game.busy?'disabled':''}>Host live game</button>${plan?`<button class="chip" data-a="live-resume" ${game.busy?'disabled':''}>Resume hosting</button>`:''}</div>
-      <p class="mut">Hosting uses up to 20 single-answer questions from your current quiz filters.</p>
+      <p class="lbl" style="margin-top:14px">${UNIT} for hosting</p><div class="chips">${(()=>{const L=game.labs||[];const chip=(v,t,on)=>`<button class="chip ${on?'on':''}" aria-pressed="${on}" data-a="live-lab" data-v="${esc(v)}">${esc(t)}</button>`;return chip('','All',!L.length)+LABS.map(([k])=>chip(k,PROJ?(LN[k]||k):k,L.includes(k))).join('')})()}</div>
+      <p class="mut">Hosting uses up to 20 random single-answer questions from the ${UNIT.toLowerCase()} picked above.</p>
       <div class="row field-row"><label class="field">Join code<input id="live-code" type="text" maxlength="6" autocomplete="off" value="${esc(game.code)}"></label><label class="field">Nickname<input id="live-name" type="text" maxlength="24" autocomplete="off" value="${esc(game.nickname)}"></label><button class="btn alt" data-a="live-join" ${game.busy?'disabled':''}>Join game</button></div>`}
       <p class="mut" role="status">${esc(game.status)}</p></section>`;
     return;
@@ -3237,7 +3241,7 @@ async function startLiveGame(action){
   const game=liveGame;if(!game||game.busy||!liveAccess())return;
   const {fs,db,user}=SY;
   const bank=action==='host'?liveBank():null,plan=action==='resume'?getLivePlan():null;
-  if(action==='host'&&!bank.length){game.status='Select at least one single-answer question in Study before hosting.';drawLiveGame();return}
+  if(action==='host'&&!bank.length){game.status='No single-answer questions in the picked '+UNIT.toLowerCase()+'. Pick another one.';drawLiveGame();return}
   if(action==='join'){
     game.code=document.getElementById('live-code').value.trim().toUpperCase();
     game.nickname=document.getElementById('live-name').value.trim();
@@ -5175,6 +5179,11 @@ app.addEventListener('click',e=>{
   else if(a==='web-generate')generateWebQuiz();
   else if(a.startsWith('guess')){guess.focus=/^guess-(pick|zoom|next|again)$/.test(a);guessAction(a,b)}
   else if(a==='web-dest'){webQuiz.newProj=b.dataset.v==='new';webQuizPage()}
+  else if(a==='live-lab'&&liveGame){
+    const v=b.dataset.v,L=liveGame.labs||[];
+    liveGame.code=document.getElementById('live-code')?.value||liveGame.code;liveGame.nickname=document.getElementById('live-name')?.value??liveGame.nickname;
+    liveGame.labs=!v?[]:L.includes(v)?L.filter(x=>x!==v):[...L,v];liveGame.status='';drawLiveGame();
+  }
   else if(a==='live-host'||a==='live-join'||a==='live-resume')startLiveGame(a.slice(5));
   else if(a==='live-next'||a==='live-answer'||a==='live-reveal')liveRoomAction(a.slice(5),Number(b.dataset.choice));
   else if(a==='live-copy'&&liveGame?.room){
