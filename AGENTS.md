@@ -79,6 +79,7 @@ Read this first. It explains what this project is, how the code is laid out, and
 6. Never commit API keys or personal data. AI keys are entered by users and stay in their browser.
 
 ## Recent changes (newest first)
+- 2026-12-07: **Nav is now Study / Games / Profile / Settings.** 🎮 Games moved from a Play-card tile to its own tab (`data-page="games"` → `gamesPage`); the tab stays highlighted on games, chess, guess and webquiz views.
 - 2026-12-07: Coin chip removed from the Games page and Chess header; the only coin chip is in the Profile header.
 - 2026-12-07: **Nav is now Study / Profile / Settings.** The Projects tab is merged into Study: a 📁 Projects button sits in the Study header (action `projects`), and the Projects page has a title plus "Back to Study". The 🪙 coin chip moved from the Play card to the Profile header (opens the coins leaderboard); the old "Coins:" line is gone.
 - 2026-12-07: "Anime games" renamed **🎌 Anime quiz** and moved into the 🎮 Games hub (first entry in `GAMES`); its tile is gone from the Play card and its pages say "Back to Games". Coins leaderboard "Play" now opens Games.
