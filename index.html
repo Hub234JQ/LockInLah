@@ -90,6 +90,18 @@ input[type=file]::file-selector-button{border:1px solid var(--line);border-radiu
 .question-tracker summary{font-weight:650;cursor:pointer}
 .now-strip{margin-top:8px;padding:6px 8px 6px 12px;background:var(--zone);border-radius:12px;display:flex;align-items:center;justify-content:space-between;gap:6px}
 .now-strip[hidden],.app-nav[hidden]{display:none}
+.nav-brand{display:none}.nav-ic{margin-right:6px}
+/* laptop/desktop: navigation becomes a left sidebar */
+@media(min-width:1100px){
+  .app-nav{position:fixed;top:0;bottom:0;left:0;width:210px;border-bottom:0;border-right:1px solid var(--line)}
+  .app-nav .nav-inner{max-width:none;height:100%;padding:18px 12px;display:flex;flex-direction:column;gap:14px}
+  .nav-brand{display:block;font:700 17px 'Space Grotesk',Inter,sans-serif;color:var(--co);padding:4px 10px 10px;border-bottom:1px solid var(--line)}
+  .nav-destinations{grid-template-columns:1fr;gap:4px}
+  .nav-destinations button{text-align:left;padding:10px 14px;font-size:15px;min-height:44px}
+  .nav-ic{display:inline-block;width:24px;margin-right:8px}
+  .app-nav .now-strip{margin-top:auto;flex-wrap:wrap}
+  body:has(#app-nav:not([hidden])) .study-layout,body:has(#app-nav:not([hidden])) .music-video{margin-left:210px}
+}
 .now-strip #mini-track{border:0;background:transparent;text-align:left;flex:1;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}
 .now-strip .chip{white-space:nowrap}
 .theme-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(115px,1fr));gap:8px;margin-top:14px}
@@ -411,7 +423,7 @@ table{width:100%;border-collapse:collapse;font-size:15px}td,th{padding:8px 6px;b
 </head>
 <body>
 <nav class="app-nav" id="app-nav" aria-label="Main navigation" hidden><div class="nav-inner">
-  <div class="nav-destinations"><button type="button" data-page="home">Study</button><button type="button" data-page="games">Games</button><button type="button" data-page="profile">Profile</button></div>
+  <div class="nav-brand">📘 Revision Quiz</div><div class="nav-destinations"><button type="button" data-page="home"><span class="nav-ic" aria-hidden="true">📚</span>Study</button><button type="button" data-page="games"><span class="nav-ic" aria-hidden="true">🎮</span>Games</button><button type="button" data-page="profile"><span class="nav-ic" aria-hidden="true">👤</span>Profile</button></div>
   <div class="now-strip" id="music-mini" hidden><button type="button" id="mini-track" data-page="music"></button><button type="button" class="chip" id="mini-play" data-music="toggle">Play</button><button type="button" class="chip" id="mini-next" data-music="next" aria-label="Next track">Next</button></div>
 </div></nav>
 <section class="music-video" id="music-video" aria-label="YouTube video" hidden></section>
