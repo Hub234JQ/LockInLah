@@ -10,7 +10,7 @@ Read this first. It explains what this project is, how the code is laid out, and
 - **Firestore rules**: the full, published rules are in [`firestore/firestore.rules`](firestore/firestore.rules). If you change a rule, edit that file **and** paste the whole file into Firebase console → Firestore → Rules → Publish. The smaller `*.rules` files are older pieces kept for reference.
 - **Collections**: `users/{uid}/kv` (private synced data), `coinsLeaderboard`, `sprintLeaderboard` and `animeLeaderboard` `/{uid}` (shared scores, `{name, points}`), `liveRooms/{code}` (+ `players`, `rounds/*/answers`), `admins/{uid}` (`role:"admin"` makes that account an admin), `members/{uid}` (first name, email, last seen; read by admins).
 - **Admin**: the owner's account is the first admin. Admins see Settings → Account → **Admin** (user list, make/remove admins).
-- **Ideas the owner asked for, not built yet**: chess; making the whole experience more interactive and fun.
+- **Ideas the owner asked for, not built yet**: making the whole experience more interactive and fun; online chess against a friend.
 
 
 ## What this is
@@ -79,6 +79,7 @@ Read this first. It explains what this project is, how the code is laid out, and
 6. Never commit API keys or personal data. AI keys are entered by users and stay in their browser.
 
 ## Recent changes (newest first)
+- **Chess** (Study → Play and create): vs Computer (Easy/Medium/Hard = search depth 1/2/4, alpha-beta, material + centre eval) or 2 players on one device. Full rules incl. castling, en passant, auto-queen promotion; move generator passes perft (20/400/8902, Kiwipete 48/2039/97862). Beating the computer pays 150/300/450 coins, a draw 50. Code: `chNew`, `chLegal`, `chBest`, `chessPage`, `chessAction` (actions `chess`, `ch-*`).
 - **Guess the opening** (Anime games tab 🎵): 30-second previews from the iTunes Search API (CORS-friendly; AnimeThemes blocks browsers). Song list `ANIME_SONGS` = [anime, song, artist]; `songPreview()` matches by artist + title, `songPick(n)` fetches in parallel. Clip grows 3→6→12→30 s for 100→80→60→40 points (`SONG_CLIP`, `SONG_PTS`). Points become coins.
 - **Live game → 🎵 Anime openings**: host picks the question type (`game.src`). `liveSongBank()` puts `audio` in each question; each phone plays it through one shared `Audio` (`liveAudioSync()`), so redraws don't restart it. 20 s per question.
 - **Coins**: every game's points add to one total (`coins()`, `addCoins()`, key `amlq-coins`, synced). Sprint pays once per run (`S.coined`), Guess games pay at the end. Shown on the Play card and Profile.
