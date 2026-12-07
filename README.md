@@ -114,7 +114,7 @@ Open **AML Test 2** from **Study → Projects**.
 
 - **What I've done**: counts, an **Ask AI** box, and a timeline of steps grouped by week. Tap a step to see why, what you did, the result, the task and Done/Doing. With an AI connected (**Settings → AI**, the same one the Ask tutor uses), **Ask** answers right in the Tracker, for the whole tracker or one step. **Copy** puts the question on the clipboard for any other AI. If copying is blocked, the text appears in a box to copy by hand.
 - **To do**: tick items off, add your own, remove items, and **Reset list** (click twice) to go back to the imported list. **Suggest next steps** asks your AI for new items; tick the ones you want and press **Add selected**.
-- **Import conversation**: choose or paste a Markdown (.md) export of a chat with Claude, ChatGPT, Gemini or another AI. **Read conversation** picks out dates, steps (from your messages and the AI's replies, or from `##` headings) and to-do items (`- [ ]`, `TODO:`, `Next steps:`) on your device only. **Read with AI** sends the text to your connected AI for a smarter read; if that fails, the simple reader is used. Either way, check and edit the preview, then save.
+- **📥 Import**: drop or choose one or more Markdown (.md) chat exports from Claude, ChatGPT, Gemini or another AI, or paste text. **Import all** reads every file and saves them straight away, one tracker each. **Review first** shows an editable preview before saving. The app picks out dates, steps (from your messages and the AI's replies, or from `##` headings) and to-do items (`- [ ]`, `TODO:`, `Next steps:`) on your device only. Tick **Smarter read with AI** to send the text to your connected AI instead; if that fails, the simple reader is used.
 
 ## Live game
 
