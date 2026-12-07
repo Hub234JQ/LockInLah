@@ -5239,7 +5239,7 @@ app.addEventListener('click',e=>{
   else if(a==='admin'||a==='adm-load'){adminLoad();if(a==='admin')window.scrollTo(0,0)}
   else if(a==='adm-show'){ADM.show=!ADM.show;adminPage()}
   else if(a==='adm-set'){const on=b.dataset.v==='1',name=b.closest('.adm-row')?.querySelector('b')?.textContent||'this user';showModal(on?'Make admin?':'Remove admin?',on?esc(name)+' will be able to see every user and change admins.':esc(name)+' will become a normal user.',on?'Make admin':'Remove admin',()=>adminSet(b.dataset.uid,on),!on)}
-  else if(a==='sync-delete'){showModal('Delete your account?','All your projects, answers, settings and leaderboard score on this site will be deleted from the cloud and this device. <b>This can’t be undone.</b> Google will ask you to confirm.','Delete forever',()=>syncDeleteAccount(),true)}
+  else if(a==='sync-delete'){if(!delOk())return;showModal('Delete your account?','All your projects, answers, settings and leaderboard score on this site will be deleted from the cloud and this device. <b>This can’t be undone.</b> Google will ask you to confirm.','Delete forever',()=>syncDeleteAccount(),true)}
   else if(a==='syncnow'){if(SY.user){syncStatus('Syncing…');syncStart()}}
   else if(a==='settings'){settings();window.scrollTo(0,0)}
   else if(a==='quiz-timer-save'){
@@ -5532,6 +5532,8 @@ async function syncSignIn(){
     syncStatus(e.code==='auth/popup-closed-by-user'?'Sign-in cancelled.':e.code==='auth/unauthorized-domain'?'This site address is not allowed in Firebase yet (add it under Authentication → Settings → Authorized domains).':'Sign-in failed ('+(e.code||'error')+').')}
 }
 /* delete the Google sign-in account: saved data in the cloud, leaderboard score, the login, then this device's copy */
+function delOk(){const i=document.getElementById('del-confirm'),v=(i?.value||'').trim().toLowerCase();return !!SY.user&&!!v&&v===(SY.user.email||'delete').toLowerCase()}
+document.addEventListener('input',e=>{if(e.target.id==='del-confirm'){const b=document.getElementById('del-btn');if(b)b.disabled=!delOk()}});
 async function syncDeleteAccount(){
   const {au,fs,db}=SY,user=SY.user;if(!SY.ready||!user)return;
   syncStatus('Confirm with Google to delete your account…');
@@ -5606,7 +5608,7 @@ function syncHTML(){
     h+=`<p class="mut" style="margin:0 0 10px">Signed in as <b style="color:var(--ink)" id="me-email" data-full="${esc(SY.user.email||'')}">${esc(maskEmail(SY.user.email)||firstName(SY.user.displayName)||'you')}</b>${SY.user.email?' <button class="chip" data-a="email-show" style="min-height:28px;padding:2px 10px;font-size:12px">Show</button>':''}. Changes sync within a few seconds.</p><p class="mut" style="margin:0 0 10px;font-size:13px">Synced: your projects, right/wrong progress, where you are in the quiz, Ask chats, AI questions, Gemini key and model, and usage count.</p>
     <div class="row"><button class="btn alt" data-a="syncnow">Sync now</button><button class="btn alt" data-a="syncout">Sign out</button>${ISADMIN?'<button class="btn" data-a="admin">Admin</button>':''}</div>
     <details style="margin-top:12px"><summary class="mut" style="cursor:pointer">Account ID</summary><p class="mut" style="margin:8px 0;font-size:13px">Your user ID: <code style="user-select:all">${esc(SY.user.uid)}</code></p></details>
-    <details style="margin-top:12px"><summary class="mut" style="cursor:pointer">Delete my account</summary><p class="mut" style="margin:8px 0">Deletes your saved projects, answers, settings and leaderboard score from the cloud and this device, and removes your Google sign-in from this site. This can't be undone. Your Google account itself is not affected.</p><button class="btn bad" data-a="sync-delete">Delete my account</button></details>`+PRIVACY;
+    <details style="margin-top:12px"><summary class="mut" style="cursor:pointer">Delete my account</summary><p class="mut" style="margin:8px 0">Deletes your saved projects, answers, settings and leaderboard score from the cloud and this device, and removes your Google sign-in from this site. This can't be undone. Your Google account itself is not affected.</p><label class="field" style="margin:0 0 10px;max-width:360px">${SY.user.email?`Type your Gmail address to confirm <span class="mut">(${esc(maskEmail(SY.user.email))})</span>`:'Type DELETE to confirm'}<input id="del-confirm" type="email" autocomplete="off" spellcheck="false" placeholder="${SY.user.email?'you@gmail.com':'DELETE'}"></label><button class="btn bad" data-a="sync-delete" id="del-btn" disabled>Delete my account</button></details>`+PRIVACY;
   }
   return h+`<p class="mut" id="syncst" style="margin:8px 0 0">${esc(SY.status)}</p></section>`;
 }
