@@ -1,0 +1,136 @@
+rules_version = '2';
+
+// Full Firestore rules for this project. Paste this whole file into
+// Firebase console > Firestore > Rules, then Publish.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{uid}/{doc=**} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+
+    match /sprintLeaderboard/{uid} {
+      function signedIn() {
+        return request.auth != null;
+      }
+
+      function owner() {
+        return signedIn() && request.auth.uid == uid;
+      }
+
+      function validEntry() {
+        let entry = request.resource.data;
+        // Ten correct answers earn at most 10 * 100 + 25 * (0 + ... + 9).
+        return entry.keys().hasOnly(['name', 'points'])
+          && entry.name is string
+          && entry.name.matches('^[A-Za-z0-9 _-]{2,24}$')
+          && entry.points is int
+          && entry.points >= 0 && entry.points <= 2125;
+      }
+
+      allow list: if signedIn() && request.query.limit <= 20;
+      allow get, delete: if owner();
+      allow create: if owner() && validEntry();
+      allow update: if owner() && validEntry()
+        && request.resource.data.points >= resource.data.points;
+    }
+
+    match /liveRooms/{code} {
+      function signedIn() {
+        return request.auth != null;
+      }
+
+      function roomPath() {
+        return /databases/$(database)/documents/liveRooms/$(code);
+      }
+
+      function room() {
+        return get(roomPath()).data;
+      }
+
+      function active() {
+        return signedIn() && exists(roomPath()) && request.time < room().expiresAt;
+      }
+
+      function host() {
+        return request.auth.uid == room().host;
+      }
+
+      function member() {
+        return exists(/databases/$(database)/documents/liveRooms/$(code)/players/$(request.auth.uid));
+      }
+
+      // A signed-in user may read a room only by its code. Room enumeration is denied.
+      allow get: if signedIn() && (resource == null || request.time < resource.data.expiresAt);
+      allow create: if signedIn()
+        && code.matches('^[A-Z0-9]{6}$')
+        && request.resource.data.keys().hasOnly(['host', 'total', 'seconds', 'phase', 'round', 'index', 'expiresAt'])
+        && request.resource.data.host == request.auth.uid
+        && request.resource.data.phase == 'lobby'
+        && request.resource.data.round == '' && request.resource.data.index == -1
+        && request.resource.data.total is int && request.resource.data.total >= 1 && request.resource.data.total <= 20
+        && request.resource.data.seconds is int && request.resource.data.seconds >= 5 && request.resource.data.seconds <= 600
+        && request.resource.data.expiresAt is timestamp
+        && request.resource.data.expiresAt > request.time
+        && request.resource.data.expiresAt <= request.time + duration.value(4, 'h');
+      allow update: if signedIn() && request.time < resource.data.expiresAt
+        && request.auth.uid == resource.data.host
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['phase', 'round', 'index', 'question', 'solution', 'deadline']);
+
+      match /players/{uid} {
+        allow get: if active() && (request.auth.uid == uid || host() || member());
+        allow list: if active() && (host() || member());
+        allow create: if active() && room().phase == 'lobby' && request.auth.uid == uid
+          && request.resource.data.keys().hasOnly(['name', 'scores'])
+          && request.resource.data.name is string
+          && request.resource.data.name.size() >= 2 && request.resource.data.name.size() <= 24
+          && request.resource.data.scores == {};
+        allow update: if active() && host() && room().phase == 'scoring'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['scores']);
+      }
+
+      match /rounds/{round}/answers/{uid} {
+        allow get: if active() && (host() || request.auth.uid == uid);
+        allow list: if active() && host();
+        allow create: if active() && member() && request.auth.uid == uid
+          && room().phase == 'question' && room().round == round && request.time < room().deadline
+          && request.resource.data.keys().hasOnly(['choice'])
+          && request.resource.data.choice is int && request.resource.data.choice >= 0 && request.resource.data.choice <= 3;
+      }
+    }
+
+    // Admins: a document admins/{uid} makes that Google account an admin.
+    // Create the first one yourself in the Firebase console (Firestore > admins > Document ID = your user ID).
+    match /admins/{uid} {
+      function isAdmin() {
+        return request.auth != null
+          && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+      }
+      allow get: if request.auth != null && (request.auth.uid == uid || isAdmin());
+      allow list: if isAdmin();
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasOnly(['role', 'by'])
+        && request.resource.data.role == 'admin'
+        && request.resource.data.by == request.auth.uid;
+      // An admin can remove other admins, never themselves (so there is always one left).
+      allow delete: if isAdmin() && uid != request.auth.uid;
+    }
+
+    // Members: each signed-in user keeps one small record (first name, email, last seen).
+    // Only the user and admins can read it.
+    match /members/{uid} {
+      function isAdmin() {
+        return request.auth != null
+          && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+      }
+      allow get: if request.auth != null && (request.auth.uid == uid || isAdmin());
+      allow list: if isAdmin();
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['name', 'email', 'lastSeen'])
+        && request.resource.data.name is string && request.resource.data.name.size() <= 40
+        && request.resource.data.email == request.auth.token.get('email', '')
+        && request.resource.data.lastSeen == request.time;
+      allow delete: if request.auth != null && (request.auth.uid == uid || isAdmin());
+    }
+  }
+}
