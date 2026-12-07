@@ -5540,6 +5540,9 @@ async function syncDeleteAccount(){
   alert('Your account and saved data were deleted.');location.reload();
 }
 async function syncSignOut(){if(!SY.ready)return;await syncPush();ls.del(SON);await SY.au.signOut(SY.auth);syncStatus('Signed out. This device no longer has your data; sign in again to get it back.');if(GATE){location.reload()}else settings()}
+/* admin link: open the site once with ?admin to show it on that account (the console itself still needs your Google login) */
+if(/[?&]admin(=|&|$)/.test(location.search))try{localStorage.setItem('amlq-admin','true')}catch(e){}
+const ADMIN_LINK=()=>lsr('amlq-admin',false)?`<p style="margin:12px 0 0"><a href="https://console.firebase.google.com/project/${FIREBASE.projectId}/authentication/users" target="_blank" rel="noopener noreferrer">Admin: see who signed in ↗</a> <span class="mut" style="font-size:12px">(Firebase console, owner only)</span></p>`:'';
 const PRIVACY=`<details class="old" style="margin:10px 0 0"><summary>Privacy: where your data is kept</summary><div style="padding:4px 14px 10px;font-size:14px;line-height:1.5">
 <p style="margin:6px 0">When you sign in, your data is saved in this site's Google Firebase database (Google Cloud, Singapore) so it can sync between your devices. This includes your <b>Google email and name</b>, your <b>custom profile name and photo</b>, <b>projects and uploaded notes text</b>, <b>right/wrong progress and where you are in the quiz</b>, your <b>Ask chats</b>, and any <b>AI API keys</b> you save (Gemini, OpenRouter, Mistral, Cerebras, Claude, ChatGPT).</p>
 <p style="margin:6px 0"><b>Other students cannot see your data.</b> The person who runs this site (the Firebase owner) can see everything stored there, including your AI keys.</p>
@@ -5553,7 +5556,7 @@ function syncHTML(){
     <div class="row"><button class="btn" data-a="syncin" ${SY.loading?'disabled':''}>${SY.loading?'Loading…':'Sign in with Google'}</button></div>`+PRIVACY;
   }else{
     h+=`<p class="mut" style="margin:0 0 10px">Signed in as <b style="color:var(--ink)" id="me-email" data-full="${esc(SY.user.email||'')}">${esc(maskEmail(SY.user.email)||firstName(SY.user.displayName)||'you')}</b>${SY.user.email?' <button class="chip" data-a="email-show" style="min-height:28px;padding:2px 10px;font-size:12px">Show</button>':''}. Changes sync within a few seconds.</p><p class="mut" style="margin:0 0 10px;font-size:13px">Synced: your projects, right/wrong progress, where you are in the quiz, Ask chats, AI questions, Gemini key and model, and usage count.</p>
-    <div class="row"><button class="btn alt" data-a="syncnow">Sync now</button><button class="btn alt" data-a="syncout">Sign out</button></div>
+    <div class="row"><button class="btn alt" data-a="syncnow">Sync now</button><button class="btn alt" data-a="syncout">Sign out</button></div>${ADMIN_LINK()}
     <details style="margin-top:12px"><summary class="mut" style="cursor:pointer">Delete my account</summary><p class="mut" style="margin:8px 0">Deletes your saved projects, answers, settings and leaderboard score from the cloud and this device, and removes your Google sign-in from this site. This can't be undone. Your Google account itself is not affected.</p><button class="btn bad" data-a="sync-delete">Delete my account</button></details>`+PRIVACY;
   }
   return h+`<p class="mut" id="syncst" style="margin:8px 0 0">${esc(SY.status)}</p></section>`;
