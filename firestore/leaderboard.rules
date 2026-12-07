@@ -5,7 +5,9 @@ match /sprintLeaderboard/{uid} {
   }
 
   function owner() {
-    return signedIn() && request.auth.uid == uid;
+    return signedIn() && request.auth.uid == uid
+        // Guests (no Google account) cannot post scores.
+        && request.auth.token.firebase.sign_in_provider != 'anonymous';
   }
 
   function validEntry() {
