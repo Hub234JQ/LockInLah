@@ -67,7 +67,7 @@ input[type=file]::file-selector-button{border:1px solid var(--line);border-radiu
 .zone{background:var(--zone);border-radius:16px;padding:18px}
 .app-nav{position:sticky;top:0;z-index:30;background:var(--bg);border-bottom:1px solid var(--line)}
 .nav-inner{max-width:1040px;margin:auto;padding:8px max(4vw,16px)}
-.nav-destinations{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+.nav-destinations{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
 .nav-destinations button{min-height:42px;border:0;border-radius:10px;background:transparent;color:var(--mut);font-weight:650;font-size:14px;padding:6px 4px}
 .nav-destinations button[aria-current=page],.nav-destinations button:hover{background:var(--zone);color:var(--co)}
 @media(max-width:440px){.nav-destinations button{font-size:12px}}
@@ -406,7 +406,7 @@ table{width:100%;border-collapse:collapse;font-size:15px}td,th{padding:8px 6px;b
 </head>
 <body>
 <nav class="app-nav" id="app-nav" aria-label="Main navigation" hidden><div class="nav-inner">
-  <div class="nav-destinations"><button type="button" data-page="home">Study</button><button type="button" data-page="games">Games</button><button type="button" data-page="profile">Profile</button><button type="button" data-page="settings">Settings</button></div>
+  <div class="nav-destinations"><button type="button" data-page="home">Study</button><button type="button" data-page="games">Games</button><button type="button" data-page="profile">Profile</button></div>
   <div class="now-strip" id="music-mini" hidden><button type="button" id="mini-track" data-page="music"></button><button type="button" class="chip" id="mini-play" data-music="toggle">Play</button><button type="button" class="chip" id="mini-next" data-music="next" aria-label="Next track">Next</button></div>
 </div></nav>
 <section class="music-video" id="music-video" aria-label="YouTube video" hidden></section>
@@ -3146,7 +3146,7 @@ function profile(){
   const best=ls.get(SPRINT_BEST,null);
   app.innerHTML=`<section class="zone"><div class="row" style="align-items:center;gap:14px">
     <span class="profile-avatar" aria-hidden="true">${esc(initials)}${avatar?`<img id="profile-avatar-image" src="${esc(avatar)}" alt="" referrerpolicy="no-referrer">`:''}</span>
-    <div><h2>Profile</h2><p style="margin:4px 0 0">${esc(identity)}</p></div><button class="chip" data-a="leaderboard" data-v="coins" title="Coins from all games · open the coins leaderboard" style="margin-left:auto">${coinTag()}</button></div>
+    <div><h2>Profile</h2><p style="margin:4px 0 0">${esc(identity)}</p></div><button class="chip" data-a="settings" title="Look, study, AI and account settings" style="margin-left:auto">⚙️ Settings</button><button class="chip" data-a="leaderboard" data-v="coins" title="Coins from all games · open the coins leaderboard">${coinTag()}</button></div>
     ${profileDraft?`<div style="margin-top:14px"><label for="profile-name">Display name</label>
       <input id="profile-name" type="text" maxlength="40" value="${esc(own.name)}" placeholder="${esc(defaultName)}" style="display:block;width:100%;max-width:360px;margin:4px 0 12px">
       <label for="profile-photo">Profile photo</label><input id="profile-photo" type="file" accept="image/jpeg,image/png,image/webp" style="display:block;max-width:100%;margin:4px 0 8px" ${own.busy?'disabled':''}>
@@ -5234,7 +5234,7 @@ function settings(){VIEW='settings';RV=null;const g={look:appearance(),study:'',
   if(window.claude&&SAMPLE&&!SAMPLE.gemini)g.ai+=`<div class="gap"></div><section class="zone"><h3 style="margin-bottom:6px">AI</h3><p class="mut" style="margin:0">On claude.ai the AI features use Claude, so no key is needed.</p></section>`;
   const tabs=[['look','Look'],['study','Quiz'],['ai','AI'],['account','Account']].filter(([k])=>g[k]);
   if(!g[SETTAB])SETTAB='look';
-  app.innerHTML=`<div class="dashboard-head"><h2>Settings</h2></div><div class="chips set-tabs" role="tablist" aria-label="Settings sections">${tabs.map(([k,t])=>`<button class="chip ${k===SETTAB?'on':''}" role="tab" aria-selected="${k===SETTAB}" data-settab="${k}">${t}</button>`).join('')}</div>`+g[SETTAB];
+  app.innerHTML=`<div class="dashboard-head"><h2>⚙️ Settings</h2><button class="chip" data-a="profile">Back to Profile</button></div><div class="chips set-tabs" role="tablist" aria-label="Settings sections">${tabs.map(([k,t])=>`<button class="chip ${k===SETTAB?'on':''}" role="tab" aria-selected="${k===SETTAB}" data-settab="${k}">${t}</button>`).join('')}</div>`+g[SETTAB];
 }
 /* Export for AI: progress + wrong answers as Markdown, ready to paste into ChatGPT, Claude, Gemini… */
 function aiExportText(){
@@ -5553,7 +5553,7 @@ function updateAppView(){
 function updateNavigation(){
   const nav=document.getElementById('app-nav');
   nav.hidden=VIEW==='gate'||!app.firstElementChild;
-  const page=['settings','music','profile'].includes(VIEW)?VIEW:['games','chess','guess','webquiz'].includes(VIEW)?'games':VIEW==='admin'?'settings':VIEW==='leaderboard'?'profile':'home';
+  const page=['music','profile'].includes(VIEW)?VIEW:['settings','admin','leaderboard'].includes(VIEW)?'profile':['games','chess','guess','webquiz'].includes(VIEW)?'games':VIEW==='admin'?'settings':VIEW==='leaderboard'?'profile':'home';
   nav.querySelectorAll('.nav-destinations [data-page]').forEach(button=>{
     if(button.dataset.page===page)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');
   });
