@@ -39,11 +39,21 @@ service cloud.firestore {
           && request.resource.data.updatedAt == request.time;
       }
 
+      function catalogPath() {
+        return /databases/$(database)/documents/restrictedAnimeContent/catalog;
+      }
+
+      function hasSavedImport() {
+        let id = request.resource.data.importId;
+        return id is string && id.matches('^[A-Za-z0-9]{20}$')
+          && existsAfter(/databases/$(database)/documents/restrictedAnimeContent/catalog/imports/$(id));
+      }
+
       allow get: if googleAccount()
         && (animeAccessAdmin() || get(/databases/$(database)/documents/restrictedAnimeAccess/$(request.auth.uid)).data.granted == true);
       allow create, update: if animeAccessAdmin()
         && request.resource.data.keys().hasOnly(['titles', 'source', 'updatedAt', 'importId'])
-        && (!('importId' in request.resource.data) || request.resource.data.importId.matches('^[A-Za-z0-9]{20}$'))
+        && (!('importId' in request.resource.data) || hasSavedImport())
         && validCatalog();
 
       match /imports/{importId} {
@@ -55,6 +65,8 @@ service cloud.firestore {
           && request.resource.data.label.size() >= 1
           && request.resource.data.label.size() <= 80
           && validCatalog();
+        allow delete: if animeAccessAdmin()
+          && (!existsAfter(catalogPath()) || getAfter(catalogPath()).data.get('importId', '') != importId);
       }
     }
 

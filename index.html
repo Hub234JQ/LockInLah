@@ -6734,6 +6734,7 @@ app.addEventListener('click',e=>{
   else if(a==='adm-anime-refresh')loadAnimeAccess()
   else if(a==='adm-anime-file')document.getElementById('adm-anime-json')?.click();
   else if(a==='adm-anime-activate')activateAnimeImport(b.dataset.id)
+  else if(a==='adm-anime-delete')confirmAnimeImportDelete(b.dataset.id)
   else if(a==='adm-registration')openAdminRegistration(b.dataset.uid)
   else if(a==='adm-set'){const on=b.dataset.v==='1',name=b.closest('.adm-row')?.querySelector('b')?.textContent||'this user';showModal(on?'Make admin?':'Remove admin?',on?esc(name)+' will be able to see every user and change admins.':esc(name)+' will become a normal user.',on?'Make admin':'Remove admin',()=>adminSet(b.dataset.uid,on),!on)}
   else if(a==='sync-delete'){if(!delOk())return;showModal('Delete your account?','All your projects, answers, settings and leaderboard score on this site will be deleted from the cloud and this device. <b>This can’t be undone.</b> Google will ask you to confirm.','Delete forever',()=>syncDeleteAccount(),true)}
@@ -7308,13 +7309,43 @@ async function activateAnimeImport(id){
   if(!ANIME_MANAGER||!animeAdmin.catalogReady||animeAdmin.busy)return;
   const catalog=animeAdmin.catalogs.find(item=>item.id===id);
   if(!catalog||animeAdmin.activeCatalog?.importId===id)return;
-  const {fs}=SY,active={titles:catalog.titles,source:catalog.source,importId:id,updatedAt:fs.serverTimestamp()};
+  const {fs,db}=SY,ref=animeCatalogRef(),saved=fs.doc(animeImportsRef(),id);
   animeAdmin.busy=true;refreshAnimeAdmin();
   try{
-    await fs.setDoc(animeCatalogRef(),active);
+    const active=await fs.runTransaction(db,async tx=>{
+      const current=(await tx.get(saved)).data();
+      if(!current)throw new Error('This catalog was deleted. Refresh the list.');
+      const selection={titles:current.titles,source:current.source,importId:id,updatedAt:fs.serverTimestamp()};
+      tx.set(ref,selection);
+      return selection;
+    });
     animeAdmin.activeCatalog=active;animeAdmin.msg='Catalog is now active.';
-  }catch{animeAdmin.msg='Could not activate this catalog. Refresh and try again.'}
+  }catch{animeAdmin.msg='Could not activate this catalog. Refresh the list and try again.'}
   finally{animeAdmin.busy=false;refreshAnimeAdmin()}
+}
+function confirmAnimeImportDelete(id){
+  if(!ANIME_MANAGER||!animeAdmin.catalogReady||animeAdmin.busy||animeAdmin.activeCatalog?.importId===id)return;
+  const catalog=animeAdmin.catalogs.find(item=>item.id===id);
+  if(!catalog)return;
+  showModal('Delete saved catalog?',`Delete <strong>${esc(catalog.label)}</strong> and its ${catalog.titles.length} titles from the library?`,'Delete catalog',()=>deleteAnimeImport(id),true);
+}
+async function deleteAnimeImport(id){
+  if(!ANIME_MANAGER||!animeAdmin.catalogReady||animeAdmin.busy||animeAdmin.activeCatalog?.importId===id)return;
+  const {fs,db}=SY,ref=animeCatalogRef(),saved=fs.doc(animeImportsRef(),id);
+  animeAdmin.busy=true;refreshAnimeAdmin();
+  try{
+    const deleted=await fs.runTransaction(db,async tx=>{
+      if((await tx.get(ref)).data()?.importId===id)return false;
+      tx.delete(saved);
+      return true;
+    });
+    if(deleted){
+      animeAdmin.catalogs=animeAdmin.catalogs.filter(item=>item.id!==id);
+      animeAdmin.msg='Saved catalog deleted.';
+    }else animeAdmin.msg='This catalog is now active. Refresh the list and switch catalogs first.';
+  }catch(error){
+    animeAdmin.msg=error?.code==='permission-denied'?'Firestore denied the deletion. Check that the latest rules are published, then refresh.':'Could not delete the catalog. Refresh and try again.';
+  }finally{animeAdmin.busy=false;refreshAnimeAdmin()}
 }
 function animeLibraryPanel(){
   const {catalogReady,catalogs,activeCatalog,busy}=animeAdmin;
@@ -7326,7 +7357,7 @@ function animeLibraryPanel(){
       const active=catalog.id===activeCatalog?.importId;
       const date=catalog.updatedAt?.toDate?.()??new Date(catalog.updatedAt?.toMillis?.()||Date.now());
       return `<li><div><b>${esc(catalog.label)}</b><small class="mut">${catalog.titles.length} titles · ${esc(date.toLocaleString([], {dateStyle:'medium',timeStyle:'short'}))}</small></div>
-        ${active?'<span class="tag">Active</span>':`<button class="chip" data-a="adm-anime-activate" data-id="${esc(catalog.id)}" ${busy?'disabled':''}>Use in quiz</button>`}</li>`;
+        ${active?'<span class="tag">Active</span>':`<div class="row"><button class="chip" data-a="adm-anime-activate" data-id="${esc(catalog.id)}" ${busy?'disabled':''}>Use in quiz</button><button class="chip" data-a="adm-anime-delete" data-id="${esc(catalog.id)}" ${busy?'disabled':''}>Delete</button></div>`}</li>`;
     }).join('')}</ul>`:'<p class="mut">New imports appear here.</p>'}`;
 }
 function openAdminRegistration(uid){
