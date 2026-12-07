@@ -3279,7 +3279,7 @@ function spendCoins(n){n=Math.max(0,Math.round(+n||0));if(coins()<n)return false
 /* Admin add-ons with account-level preferences. */
 const ADMIN_FEATURES=[
   {key:'free-reveal',icon:'🪙',name:'Free "Reveal more" for admins',desc:'On: admins reveal for free in Anime quiz. Off: admins pay coins like everyone.',def:true},
-  {key:'unlimited-quiz',icon:'🎬',name:'Generate quiz access',desc:'Show Generate quiz in your Anime quiz tabs.',def:true,manager:true},
+  {key:'unlimited-quiz',icon:'🔞',name:'18+ content',desc:'Show 18+ titles in Generate quiz on your account.',def:true,manager:true},
 ];
 const featKey=k=>'amlq-admin-feat-'+k;
 function feat(k){const f=ADMIN_FEATURES.find(x=>x.key===k);const v=ls.get(featKey(k),null);return v==null?!!f?.def:v===true}
@@ -5170,7 +5170,7 @@ function clearRestrictedAnimeRun(){
 }
 const animeAccessRef=uid=>SY.fs.doc(SY.db,'restrictedAnimeAccess',uid);
 const animeCatalogRef=()=>SY.fs.doc(SY.db,'restrictedAnimeContent','catalog');
-function canOpenUnlimitedQuiz(){return ANIME_MANAGER?feat('unlimited-quiz'):true}
+function canOpenUnlimitedQuiz(){return true}
 function openUnlimitedQuiz(){
   if(!canOpenUnlimitedQuiz())return;
   stopSongPreview();
@@ -8195,7 +8195,7 @@ async function setAnimeGrant(uid,allow){
   try{
     if(allow){await SY.fs.setDoc(animeAccessRef(uid),{granted:true,by:SY.user.uid,at:SY.fs.serverTimestamp()});animeAdmin.allowed.add(uid)}
     else{await SY.fs.deleteDoc(animeAccessRef(uid));animeAdmin.allowed.delete(uid)}
-    animeAdmin.msg=allow?'Access granted.':'Access revoked.';
+    animeAdmin.msg=allow?'18+ content allowed.':'18+ content removed.';
   }catch{animeAdmin.msg='Could not update access.'}
   finally{animeAdmin.busy=false;refreshAnimeAdmin()}
 }
@@ -8339,7 +8339,7 @@ function animeAccountsPanel(){
   const counts=new Map();
   for(const row of accounts.values()){const key=label(row);counts.set(key,(counts.get(key)||0)+1)}
   return `<section class="adm-anime-section" aria-labelledby="adm-anime-heading">
-    <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:10px"><h3 id="adm-anime-heading">Generate quiz accounts</h3>
+    <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:10px"><h3 id="adm-anime-heading">18+ content accounts</h3>
       <button class="chip" data-a="adm-anime-refresh" ${animeAdmin.busy?'disabled':''}>Refresh accounts</button></div>
     <p class="mut" role="status">${esc(animeAdmin.msg)}</p>
     ${animeAdmin.ready?`<details class="adm-access-list" ${animeAdmin.accountsOpen?'open':''}>
@@ -8347,7 +8347,7 @@ function animeAccountsPanel(){
       <div class="adm-access-grid">${[...accounts.values()].map(row=>{
       const allowed=animeAdmin.allowed.has(row.uid);
       const email=maskEmail(row.email),duplicate=counts.get(label(row))>1;
-      return `<div class="adm-access-card"><div class="adm-who"><b>${esc(row.name||'Unnamed account')}${row.uid===SY.user?.uid?' <span class="mut">(you)</span>':''}</b>${email?`<span class="mut">${esc(email)}</span>`:''}${duplicate||!email?`<span class="mut adm-account-id">Account ID <code>${esc(row.uid)}</code></span>`:''}</div><button class="chip" data-a="adm-anime-grant" data-uid="${esc(row.uid)}" data-v="${allowed?'off':'on'}" ${animeAdmin.busy?'disabled':''}>${allowed?'Revoke access':'Allow access'}</button>${row.uid===SY.user?.uid?'':`<button class="chip" data-a="adm-registration" data-uid="${esc(row.uid)}">Delete account…</button>`}</div>`;
+      return `<div class="adm-access-card"><div class="adm-who"><b>${esc(row.name||'Unnamed account')}${row.uid===SY.user?.uid?' <span class="mut">(you)</span>':''}</b>${email?`<span class="mut">${esc(email)}</span>`:''}${duplicate||!email?`<span class="mut adm-account-id">Account ID <code>${esc(row.uid)}</code></span>`:''}</div><button class="chip" data-a="adm-anime-grant" data-uid="${esc(row.uid)}" data-v="${allowed?'off':'on'}" ${animeAdmin.busy?'disabled':''}>${allowed?'Remove 18+':'Allow 18+'}</button>${row.uid===SY.user?.uid?'':`<button class="chip" data-a="adm-registration" data-uid="${esc(row.uid)}">Delete account…</button>`}</div>`;
     }).join('')||'<p class="mut">No signed-in accounts yet.</p>'}</div></details>`:''}</section>`;
 }
 async function adminLoad(){
@@ -8383,7 +8383,7 @@ function adminPage(){
   const col=(t,arr,none)=>`<div class="adm-col"><p class="lbl">${t} · ${arr.length}</p>${list(arr,none)}</div>`;
   const tb=(k,l)=>`<button class="chip ${tab===k?'on':''}" aria-pressed="${tab===k}" data-a="adm-tab" data-v="${k}">${l}</button>`;
   const search=n=>n>6?`<input class="adm-q" id="adm-q" type="search" placeholder="Search name or email" aria-label="Search accounts">`:'';
-  const panel=tab==='features'?`<p class="mut" style="margin:0 0 10px;font-size:13px">Switch add-ons on or off. Saved to your account.</p><div class="adm-feats">${ADMIN_FEATURES.filter(f=>!f.manager||ANIME_MANAGER).map(f=>{const on=feat(f.key);return `<div class="adm-toggle"><div><b>${f.icon} ${esc(f.name)}</b><span class="mut">${esc(f.desc)}</span></div><button class="adm-switch ${on?'on':''}" role="switch" aria-checked="${on}" aria-label="${esc(f.name)}" data-a="adm-feat" data-v="${f.key}"><i></i></button></div>`}).join('')}</div>${ANIME_MANAGER&&canOpenUnlimitedQuiz()?'<p><button class="linkbtn" data-a="restricted-anime">Open Generate quiz</button></p>':''}${ANIME_MANAGER?animeAccountsPanel():''}`:tab==='users'?search(users.length)+list(users.slice().sort(byLast),'No users yet.')+'<p class="mut adm-none" id="adm-nomatch" hidden>No match.</p>':tab==='admins'?search(admins.length)+list(admins.slice().sort(byLast),'No admins.'):`<div class="adm-cols">${col('🟢 Users',onU,'No users online.')}${col('🛡️ Admins',onA,'No admins online.')}</div>`;
+  const panel=tab==='features'?`<p class="mut" style="margin:0 0 10px;font-size:13px">Switch add-ons on or off. Saved to your account.</p><div class="adm-feats">${ADMIN_FEATURES.filter(f=>!f.manager||ANIME_MANAGER).map(f=>{const on=feat(f.key);return `<div class="adm-toggle"><div><b>${f.icon} ${esc(f.name)}</b><span class="mut">${esc(f.desc)}</span></div><button class="adm-switch ${on?'on':''}" role="switch" aria-checked="${on}" aria-label="${esc(f.name)}" data-a="adm-feat" data-v="${f.key}"><i></i></button></div>`}).join('')}</div>${ANIME_MANAGER?'<p><button class="linkbtn" data-a="restricted-anime">Open Generate quiz</button></p>':''}${ANIME_MANAGER?animeAccountsPanel():''}`:tab==='users'?search(users.length)+list(users.slice().sort(byLast),'No users yet.')+'<p class="mut adm-none" id="adm-nomatch" hidden>No match.</p>':tab==='admins'?search(admins.length)+list(admins.slice().sort(byLast),'No admins.'):`<div class="adm-cols">${col('🟢 Users',onU,'No users online.')}${col('🛡️ Admins',onA,'No admins online.')}</div>`;
   const body=ADM.busy?'<p class="mut">Loading…</p>':`<div class="adm-stats">${stat(users.length,'Users signed up','👥')}${stat(onU.length+onA.length,'Online now','🟢')}</div>
     <div class="adm-bar"><div class="set-tabs">${tb('online','🟢 Online')}${tb('users','👥 Users ('+users.length+')')}${tb('admins','🛡️ Admins ('+admins.length+')')}${tb('features','⚙️ Add-on')}</div></div>
     <section class="zone">${panel}</section>
