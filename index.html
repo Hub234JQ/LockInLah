@@ -81,7 +81,8 @@ input[type=file]::file-selector-button{border:1px solid var(--line);border-radiu
 .quiz-image img{display:block;max-width:100%;max-height:320px;object-fit:contain;border-radius:12px;background:var(--zone)}
 .quiz-image figcaption{margin-top:4px;font-size:13px;color:var(--mut)}
 .study-config .lbl:first-child{margin-top:0}
-.start-timer{margin:14px 0 4px}.start-timer b{display:block;font-size:.9rem;margin-bottom:8px}.start-timer .chips{display:flex;flex-wrap:wrap;gap:6px}
+.start-timer{margin:14px 0 4px}.start-dialog .start-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.start-dialog .start-actions>button{flex:1 1 140px;min-height:46px;border-radius:12px;font-size:15px;font-weight:600;padding:10px 16px;margin:0}
+h1:focus,h2:focus,h3:focus,[tabindex="-1"]:focus{outline:none}.start-timer b{display:block;font-size:.9rem;margin-bottom:8px}.start-timer .chips{display:flex;flex-wrap:wrap;gap:6px}
 .start-dialog{width:min(500px,calc(100% - 24px));max-height:calc(100dvh - 24px);background:var(--zone);color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:clamp(14px,4vw,22px);overscroll-behavior:contain}
 .start-dialog::backdrop{background:rgba(5,8,20,.65)}
 .start-dialog .start-actions{margin-top:14px}
@@ -273,7 +274,8 @@ details.ch-set[open]>summary{margin-bottom:10px}
 .resume-row>div{display:flex;flex-direction:column;gap:2px;min-width:0}.resume-row .mut{font-size:13px}.resume-row .btn{flex:none}.resume-row .resume-del{min-width:40px;min-height:40px;padding:0 10px}
 .man-steps{display:flex;gap:4px;margin:0 0 12px}.man-steps i{flex:1;height:6px;border-radius:3px;background:var(--line)}.man-steps i.done{background:var(--ok)}.man-steps i.now{background:var(--co)}
 .adm-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:14px}.adm-stat{display:flex;flex-direction:row;align-items:center;gap:12px;padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:var(--zone)}.adm-stat .adm-ic{font-size:22px}.adm-stat b{display:block;font-size:26px;line-height:1.1}.adm-stat span{font-size:13px;color:var(--mut)}
-.adm-bar{margin-bottom:10px}.adm-feats{display:grid;gap:8px}.adm-switch{flex:none;width:48px;height:28px;border-radius:999px;border:1px solid var(--line);background:var(--bg);position:relative;cursor:pointer;padding:0}.adm-switch i{position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:var(--mut);transition:left .15s}.adm-switch.on{background:var(--co);border-color:var(--co)}.adm-switch.on i{left:23px;background:var(--bg)}
+.adm-bar{margin-bottom:10px}.aq-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin:0 0 12px}.aq-bar .set-tabs{margin:0}.aq-acts{display:flex;gap:6px;flex-wrap:wrap}.aq-quit{display:flex;justify-content:flex-end;margin:-4px 0 6px}
+.adm-feats{display:grid;gap:8px}.adm-switch{flex:none;width:48px;height:28px;border-radius:999px;border:1px solid var(--line);background:var(--bg);position:relative;cursor:pointer;padding:0}.adm-switch i{position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:var(--mut);transition:left .15s}.adm-switch.on{background:var(--co);border-color:var(--co)}.adm-switch.on i{left:23px;background:var(--bg)}
 .adm-toggle{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;margin:0;border:1px solid var(--line);border-radius:14px;background:var(--zone)}.adm-toggle>div{display:flex;flex-direction:column;gap:2px}.adm-toggle span{font-size:13px}.adm-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}.adm-col .lbl{margin:0 0 8px}.adm-none{margin:0;font-size:14px}.adm-foot{font-size:12px;margin:12px 2px 0}
 .adm-av{position:relative;flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-weight:700;background:var(--line);color:var(--ink)}.adm-av.a{background:var(--co);color:var(--bg)}.adm-av i{position:absolute;right:-1px;bottom:-1px;width:11px;height:11px;border-radius:50%;background:#3ccf7a;border:2px solid var(--zone)}
 .adm-who{display:flex;flex-direction:column;gap:1px;min-width:0;flex:1;overflow-wrap:anywhere}.adm-seen{font-size:12px}.adm-act{display:flex;align-items:center;gap:6px;flex:none}.adm-act .chip{padding:6px 12px;font-size:13px}
@@ -3032,7 +3034,9 @@ function boardsPush(now){
 const BOARDS={
   coins:{col:'coinsLeaderboard',title:'🪙 Coins',max:1e8,best:()=>coins()||null,how:'Play any game to earn coins',play:'games',unit:'coins'},
   sprint:{col:'sprintLeaderboard',title:'⚡ Quiz Sprint',max:2125,best:()=>{const b=ls.get(SPRINT_BEST,null);return Number.isInteger(b)?b:null},how:'Finish a Sprint to set a score',play:'sprint'},
-  anime:{col:'animeLeaderboard',title:'🎬 Guess the anime',max:1000,best:()=>{const b=lsr(GUESS_BEST,{})['scene:Popular anime'];return Number.isInteger(b)?b:null},how:'Finish a Guess the anime game to set a score',play:'anime-play'}
+  anime:{col:'animeLeaderboard',title:'🎬 Scene',max:1000,best:()=>{const b=lsr(GUESS_BEST,{})['scene:Popular anime'];return Number.isInteger(b)?b:null},how:'Finish a Guess the anime game to set a score',play:'anime-play'},
+  song:{col:'songLeaderboard',title:'🎵 Opening',max:1000,best:()=>{const b=lsr(GUESS_BEST,{})['song:Openings'];return Number.isInteger(b)?b:null},how:'Finish a Guess the opening game to set a score',play:'song-tab'},
+  char:{col:'charLeaderboard',title:'🧑 Character',max:1000,best:()=>{const v=Object.entries(lsr(GUESS_BEST,{})).filter(([k,x])=>k.startsWith('char:')&&Number.isInteger(x)).map(([,x])=>x);return v.length?Math.max(...v):null},how:'Finish a Guess the character game (any series) to set a score',play:'char-play'}
 };
 function sprintBoardApi(kind){
   if(!SY.user||!SY.fs||SY.user.isAnonymous)return null;
@@ -3684,13 +3688,17 @@ async function sceneImage(c){
   return c.banner||'';
 }
 async function guessLoad(series){
-  const query=`query($s:String){a:Page(perPage:1){media(search:$s,isAdult:false,type:ANIME,sort:[POPULARITY_DESC]){...F}} m:Page(perPage:1){media(search:$s,isAdult:false,sort:[POPULARITY_DESC]){...F}}} fragment F on Media{title{romaji english} characters(perPage:25,sort:[ROLE,FAVOURITES_DESC]){nodes{name{full} image{large}}}}`;
+  const query=`query($s:String){a:Page(perPage:1){media(search:$s,isAdult:false,type:ANIME,sort:[POPULARITY_DESC]){...F}} m:Page(perPage:1){media(search:$s,isAdult:false,sort:[POPULARITY_DESC]){...F}}} fragment F on Media{title{romaji english} characters(perPage:40,sort:[ROLE,FAVOURITES_DESC]){edges{role node{name{full} image{large} favourites}}}}`;
   const r=await fetch('https://graphql.anilist.co',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({query,variables:{s:series}}),signal:AbortSignal.timeout(12000),credentials:'omit'});
   const d=(await r.json())?.data,m=d?.a?.media?.[0]||d?.m?.media?.[0]; /* anime shows first, then manga */
   if(!m)throw new Error('No anime or manga found with that name. Check the spelling and try again.');
   const seen=new Set(),chars=[];
-  for(const c of m.characters?.nodes||[]){
-    const name=String(c?.name?.full||'').trim(),image=allowedWebUrl(c?.image?.large,WEB_IMAGE_HOSTS);
+  /* well-known characters only: every main character, plus supporting ones fans actually know (by favourites) */
+  const edges=(m.characters?.edges||[]).filter(e=>e?.node);
+  const topFav=Math.max(1,...edges.map(e=>e.node.favourites||0));
+  const known=edges.filter(e=>e.role==='MAIN'||(e.node.favourites||0)>=Math.max(50,topFav*0.08)).sort((a,b)=>(b.node.favourites||0)-(a.node.favourites||0));
+  for(const e of (known.length>=4?known:edges.slice().sort((a,b)=>(b.node.favourites||0)-(a.node.favourites||0))).slice(0,16)){
+    const c=e.node,name=String(c?.name?.full||'').trim(),image=allowedWebUrl(c?.image?.large,WEB_IMAGE_HOSTS);
     if(!name||!image||/default\.(jpg|png)/.test(image)||seen.has(name))continue;
     seen.add(name);chars.push({name:name.slice(0,80),image});
   }
@@ -3752,7 +3760,7 @@ function guessPage(){
     const z=r.picked!=null?1:(g.mode==='scene'?SCENE_ZOOM:GUESS_ZOOM)[r.zoom],right=r.picked!=null&&r.opts[r.picked]===r.ans;
     body=`<section class="zone"><div class="row" style="justify-content:space-between"><span class="mut">${esc(g.title)} · Round ${g.n} of ${GUESS_ROUNDS} · <b>${g.mode==='scene'?esc(r.part):'Guess from: '+esc(r.part||'Hair')}</b></span><b>${g.score} points</b></div>
     <div class="guess-pic${g.mode==='scene'?' scene':''}" role="img" aria-label="${g.mode==='scene'?'Partly hidden anime scene':'Zoomed-in picture of a character'}" style="background-image:url('${esc(r.ans.image)}');background-size:${g.mode==='scene'?'cover':z*100+'% auto'};background-position:${g.mode==='scene'||z===1?(g.mode==='scene'?'50% 50%':'50% 20%'):r.x+'% '+r.y+'%'}">${g.mode==='scene'&&r.tiles?`<div class="scene-covers" aria-hidden="true">${(()=>{const open=new Set(r.picked!=null?r.tiles:r.tiles.slice(0,SCENE_SHOW[r.zoom]));return [...Array(SCENE_TILES).keys()].map(i=>`<i class="${open.has(i)?'open':''}"></i>`).join('')})()}</div>`:''}</div>
-    ${r.picked==null?`<p class="mut">Worth ${GUESS_PTS[r.zoom]} points${r.zoom<GUESS_ZOOM.length-1?(()=>{const cost=revealCost(r),free=revealFree(),poor=!free&&coins()<cost;return ` · <button class="chip" data-a="guess-zoom" ${poor?'disabled title="Not enough coins"':''}>${g.mode==='scene'?'Reveal more':'Zoom out'} (${free?'free · admin':'−'+cost+' 🪙'})</button>${poor?` <span class="mut" style="font-size:12px">Need ${cost} 🪙 (you have ${coins()})</span>`:''}`})():''}</p>`:
+    <div class="aq-quit"><button class="chip" data-a="guess-quit">✕ Quit game</button></div>${r.picked==null?`<p class="mut">Worth ${GUESS_PTS[r.zoom]} points${r.zoom<GUESS_ZOOM.length-1?(()=>{const cost=revealCost(r),free=revealFree(),poor=!free&&coins()<cost;return ` · <button class="chip" data-a="guess-zoom" ${poor?'disabled title="Not enough coins"':''}>${g.mode==='scene'?'Reveal more':'Zoom out'} (${free?'free · admin':'−'+cost+' 🪙'})</button>${poor?` <span class="mut" style="font-size:12px">Need ${cost} 🪙 (you have ${coins()})</span>`:''}`})():''}</p>`:
       `<p style="color:var(${right?'--ok':'--no'})" role="status"><b>${right?`Correct! +${GUESS_PTS[r.zoom]}`:`It was ${esc(r.ans.name)}`}</b></p>`}
     <div class="guess-opts">${r.opts.map((o,i)=>`<button class="opt${r.picked!=null&&o===r.ans?' ok':''}${r.picked===i&&o!==r.ans?' no':''}" data-a="guess-pick" data-v="${i}" ${r.picked!=null?'disabled':''}>${esc(o.name)}</button>`).join('')}</div>
     ${r.picked!=null?`<button class="btn" data-a="guess-next">${g.n>=GUESS_ROUNDS?'See score':'Next'}</button>`:''}
@@ -3786,6 +3794,7 @@ async function guessStart(){
 function guessAction(a,b){
   const r=guess.round;
   if(a==='guess'){guessPage();window.scrollTo(0,0)}
+  else if(a==='guess-quit'){if(guess.score&&!confirm('Quit this game? Your points so far will not count.'))return;Object.assign(guess,{chars:[],round:null,n:0,score:0,done:false,msg:'',loading:false});guessPage();window.scrollTo(0,0)}
   else if(a==='guess-mode'){songAudio()?.pause();const m=b.dataset.v==='scene'?'scene':'char';if(m!==guess.mode)Object.assign(guess,{mode:m,chars:[],round:null,n:0,score:0,done:false,msg:'',loading:false});guessPage();window.scrollTo(0,0)}
   else if(a==='guess-start')guessStart();
   else if(a==='guess-zoom'&&r&&r.picked==null&&r.zoom<GUESS_ZOOM.length-1){if(!revealFree()){const cost=revealCost(r);if(!spendCoins(cost))return;}r.zoom++;guessPage()}
@@ -3842,7 +3851,7 @@ function songPage(){
       <li>Press <b>Start</b>. A short clip of an anime opening or ending plays (turn your sound on).</li>
       <li>Pick which anime it's from (4 choices).</li>
       <li>Stuck? Press <b>Longer clip</b> to hear more: 3 s → 6 s → 12 s → 30 s, worth 100 → 80 → 60 → 40 points.</li>
-      <li>10 rounds. Your points become 🪙 coins. Want to play with friends? Press <b>🎉 Play live with friends</b> above.</li></ol>
+      <li>10 rounds. Your points become 🪙 coins. Want to play with friends? Press <b>🎉 Play live</b> above.</li></ol>
       <button class="btn" data-a="song-start">Start</button><p class="mut" role="status">${esc(q.msg)}</p></section>`;
   }else if(q.done){
     body=`<section class="zone"><h3>Guess the opening: ${q.score} points</h3><p>${q.earned?`<span class="coin-tag">+${q.earned} 🪙</span> `:''}<span class="mut">Total ${coins().toLocaleString()} coins</span></p>
@@ -3852,7 +3861,7 @@ function songPage(){
     body=`<section class="zone"><div class="row" style="justify-content:space-between"><span class="mut">Round ${q.n} of ${q.list.length} · <b>Which anime is this song from?</b></span><b>${q.score} points</b></div>
       <div class="song-box"><button class="song-play" data-a="song-replay" aria-label="Play the clip again">▶</button><div><b id="song-time">0 / ${r.picked!=null?30:SONG_CLIP[r.level]} s</b><p class="mut" style="margin:2px 0 0;font-size:13px">${r.picked!=null?`“${esc(r.song)}” by ${esc(r.artist)}${r.link?` · <a href="${esc(r.link)}" target="_blank" rel="noopener noreferrer">Apple Music ↗</a>`:''}`:'Tap ▶ to play again'}</p></div></div>
       <audio id="song-audio" src="${esc(r.audio)}" preload="auto"></audio>
-      ${r.picked==null?`<p class="mut">Worth ${SONG_PTS[r.level]} points${r.level<SONG_CLIP.length-1?` · <button class="chip" data-a="song-more">Longer clip (−${SONG_PTS[r.level]-SONG_PTS[r.level+1]})</button>`:''}</p>`:`<p style="color:var(${right?'--ok':'--no'})" role="status"><b>${right?`Correct! +${SONG_PTS[r.level]}`:`It was ${esc(r.anime)}`}</b></p>`}
+      <div class="aq-quit"><button class="chip" data-a="song-quit">✕ Quit game</button></div>${r.picked==null?`<p class="mut">Worth ${SONG_PTS[r.level]} points${r.level<SONG_CLIP.length-1?` · <button class="chip" data-a="song-more">Longer clip (−${SONG_PTS[r.level]-SONG_PTS[r.level+1]})</button>`:''}</p>`:`<p style="color:var(${right?'--ok':'--no'})" role="status"><b>${right?`Correct! +${SONG_PTS[r.level]}`:`It was ${esc(r.anime)}`}</b></p>`}
       <div class="guess-opts">${r.opts.map((o,i)=>`<button class="opt${r.picked!=null&&o===r.anime?' ok':''}${r.picked===i&&o!==r.anime?' no':''}" data-a="song-pick" data-v="${i}" ${r.picked!=null?'disabled':''}>${esc(o)}</button>`).join('')}</div>
       ${r.picked!=null?`<button class="btn" data-a="song-next">${q.n>=q.list.length?'See score':'Next'}</button>`:''}
       <p class="mut" style="font-size:12px;margin-top:10px">30-second previews from Apple Music (iTunes Search API).</p></section>`;
@@ -3862,6 +3871,7 @@ function songPage(){
 async function songAction(a,b){
   const q=songQ,r=q.round;
   if(a==='song-tab'){songPage();window.scrollTo(0,0)}
+  if(a==='song-quit'){if(songQ.score&&!confirm('Quit this game? Your points so far will not count.'))return;songAudio()?.pause();Object.assign(songQ,{list:null,n:0,score:0,round:null,done:false,earned:0,msg:''});songPage();window.scrollTo(0,0);return}
   else if(a==='song-start'){
     if(q.busy)return;Object.assign(q,{busy:true,msg:'',list:null,done:false,n:0,score:0,earned:0,round:null});songPage();
     try{const list=await songPick(SONG_ROUNDS);if(list.length<3)throw new Error('few');Object.assign(q,{list,n:1,round:{...list[0],level:0,picked:null}})}
@@ -3873,7 +3883,7 @@ async function songAction(a,b){
   else if(a==='song-pick'&&r&&r.picked==null){r.picked=+b.dataset.v;if(r.opts[r.picked]===r.anime)q.score+=SONG_PTS[r.level];songPage();songPlay()}
   else if(a==='song-next'&&r){
     songAudio()?.pause();clearInterval(q.tick);
-    if(q.n>=q.list.length){q.done=true;q.earned=addCoins(q.score);songPage()}
+    if(q.n>=q.list.length){q.done=true;const best=lsr(GUESS_BEST,{});best['song:Openings']=Math.max(best['song:Openings']||0,q.score);try{localStorage.setItem(GUESS_BEST,JSON.stringify(best))}catch{}q.earned=addCoins(q.score);songPage()}
     else{q.round={...q.list[q.n],level:0,picked:null};q.n++;songPage();songPlay()}
   }
 }
@@ -4272,8 +4282,10 @@ function chessAction(a,b){
   }
 }
 function webTabs(cur){
-  const t=[['scene','guess-mode','scene','🎬 Guess the anime'],['song','song-tab','','🎵 Guess the opening'],['char','guess-mode','char','🧑 Guess the character'],['web','web-quiz','','✍️ Make a quiz'],['live','live-anime','','🎉 Play live with friends']];
-  return `<div class="row" style="margin:0 0 12px">${t.map(([k,a,v,l])=>`<button class="chip${cur===k?' on':''}" data-a="${a}" ${v?`data-v="${v}"`:''} aria-pressed="${cur===k}">${l}</button>`).join('')}</div>`;
+  const t=[['scene','guess-mode','scene','🎬 Scene'],['song','song-tab','','🎵 Opening'],['char','guess-mode','char','🧑 Character'],['web','web-quiz','','✍️ Make a quiz']];
+  const lb={scene:'anime',song:'song',char:'char'}[cur]||'coins';
+  return `<div class="aq-bar"><div class="set-tabs" role="tablist" aria-label="Game mode">${t.map(([k,a,v,l])=>`<button class="chip${cur===k?' on':''}" role="tab" aria-selected="${cur===k}" data-a="${a}" ${v?`data-v="${v}"`:''}>${l}</button>`).join('')}</div>
+    <div class="aq-acts"><button class="chip" data-a="leaderboard" data-v="${lb}" title="Leaderboard">🏆 Leaderboard</button><button class="chip" data-a="live-anime" title="Play live with friends">🎉 Play live</button></div></div>`;
 }
 function webQuizPage(){
   VIEW='webquiz';
@@ -5948,6 +5960,7 @@ app.addEventListener('click',e=>{
   else if(a==='friends'||a.startsWith('fr-')){friendsAction(a,b)}
   else if(a==='games'||a==='chess'||a.startsWith('ch-')){chessAction(a,b)}
   else if(a==='anime-play'){guessAction('guess-mode',{dataset:{v:'scene'}})}
+  else if(a==='char-play'){guessAction('guess-mode',{dataset:{v:'char'}})}
   else if(a==='live-copylink'&&liveGame){navigator.clipboard?.writeText(liveJoinURL(liveGame.code)).then(()=>{b.textContent='Link copied';setTimeout(()=>{if(b.isConnected)b.textContent='Copy join link'},1500)},()=>{})}
   else if(a==='web-quiz'){webQuizPage();window.scrollTo(0,0)}
   else if(a==='web-generate')generateWebQuiz();

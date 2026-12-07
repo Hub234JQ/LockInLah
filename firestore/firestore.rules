@@ -94,6 +94,64 @@ service cloud.firestore {
         && request.resource.data.points >= resource.data.points;
     }
 
+    match /songLeaderboard/{uid} {
+      function signedIn() {
+        return request.auth != null;
+      }
+
+      function owner() {
+        return signedIn() && request.auth.uid == uid
+        // Guests (no Google account) cannot post scores.
+        && request.auth.token.firebase.sign_in_provider != 'anonymous';
+      }
+
+      function validEntry() {
+        let entry = request.resource.data;
+        // Guess the opening: 10 rounds of at most 100 points, always a multiple of 10.
+        return entry.keys().hasOnly(['name', 'points'])
+          && entry.name is string
+          && entry.name.matches('^[A-Za-z0-9 _-]{2,24}$')
+          && entry.points is int
+          && entry.points >= 0 && entry.points <= 1000
+          && entry.points % 10 == 0;
+      }
+
+      allow list: if signedIn() && request.query.limit <= 20;
+      allow get, delete: if owner();
+      allow create: if owner() && validEntry();
+      allow update: if owner() && validEntry()
+        && request.resource.data.points >= resource.data.points;
+    }
+
+    match /charLeaderboard/{uid} {
+      function signedIn() {
+        return request.auth != null;
+      }
+
+      function owner() {
+        return signedIn() && request.auth.uid == uid
+        // Guests (no Google account) cannot post scores.
+        && request.auth.token.firebase.sign_in_provider != 'anonymous';
+      }
+
+      function validEntry() {
+        let entry = request.resource.data;
+        // Guess the character: 10 rounds of at most 100 points, always a multiple of 10.
+        return entry.keys().hasOnly(['name', 'points'])
+          && entry.name is string
+          && entry.name.matches('^[A-Za-z0-9 _-]{2,24}$')
+          && entry.points is int
+          && entry.points >= 0 && entry.points <= 1000
+          && entry.points % 10 == 0;
+      }
+
+      allow list: if signedIn() && request.query.limit <= 20;
+      allow get, delete: if owner();
+      allow create: if owner() && validEntry();
+      allow update: if owner() && validEntry()
+        && request.resource.data.points >= resource.data.points;
+    }
+
     match /liveRooms/{code} {
       function signedIn() {
         return request.auth != null;
