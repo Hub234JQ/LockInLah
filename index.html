@@ -218,6 +218,7 @@ input[type=file]::file-selector-button{border:1px solid var(--line);border-radiu
 .resume-list{display:grid;gap:10px;margin-top:12px}
 .resume-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:color-mix(in srgb,var(--bg) 60%,transparent)}
 .resume-row>div{display:flex;flex-direction:column;gap:2px;min-width:0}.resume-row .mut{font-size:13px}.resume-row .btn{flex:none}.resume-row .resume-del{min-width:40px;min-height:40px;padding:0 10px}
+.man-steps{display:flex;gap:4px;margin:0 0 12px}.man-steps i{flex:1;height:6px;border-radius:3px;background:var(--line)}.man-steps i.done{background:var(--ok)}.man-steps i.now{background:var(--co)}
 .play-tile b{font-size:16px}.play-tile span{color:var(--mut);font-size:13px}.play-tile:hover,.play-tile:focus-visible{border-color:var(--co)}
 .music-art{display:block;width:100%;max-height:190px;object-fit:cover;border-radius:12px;margin-bottom:10px;background:var(--bg)}.music-art[hidden]{display:none}
 .music-src{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;font-size:13px}.music-src .chip{min-height:32px;padding:4px 12px}
@@ -3770,11 +3771,12 @@ function projects(){
   h=`<div class="top"><button class="btn alt" data-a="npcancel">← Projects</button></div><div class="gap"></div><section class="zone"><h3 style="margin-bottom:6px">${tgt?'Add files to "'+esc(tgt.name)+'"':'New project'}</h3>`;
   if(!SAMPLE&&MAN){
     h+=`<p class="mut" style="margin:0 0 12px"><b>Step 2 of 2.</b> Read ${MAN.srcs.length} source${MAN.srcs.length>1?'s':''}: ${esc(MAN.srcs.map(s=>s.name).join(', '))}.${MAN.warn.length?'<br>'+esc(MAN.warn.join(' ')):''}</p>
+    ${MAN.srcs.length>1?`<p style="margin:0 0 6px"><b>Part ${MAN.part+1} of ${MAN.srcs.length}:</b> ${esc(MAN.srcs[MAN.part].name)}</p><div class="man-steps" aria-hidden="true">${MAN.srcs.map((_,i)=>`<i class="${i<MAN.part?'done':i===MAN.part?'now':''}"></i>`).join('')}</div>`:''}
     <ol style="margin:0 0 12px;padding-left:22px"><li>Press <b>Copy prompt</b>.</li><li>Open <a href="https://claude.ai/new" target="_blank" rel="noopener">Claude</a> (or ChatGPT / Gemini) in a new tab, paste it and send.</li><li>Copy the whole reply and paste it in the box below, then press <b>Add questions</b>.</li></ol>
     <div class="row"><button class="btn" data-a="mancopy">Copy prompt</button><span class="mut" id="mancopied"></span></div>
     <details style="margin-top:8px"><summary class="mut" style="cursor:pointer">See the prompt (${Math.round(MAN.prompt.length/1000)}k characters)</summary><textarea id="manprompt" readonly style="min-height:140px;margin-top:8px">${esc(MAN.prompt)}</textarea></details>
     <label class="lbl" for="manreply" style="display:block">Paste the AI's reply here</label><textarea id="manreply" placeholder='[{"l": "S1", "q": "...", "o": ["...","...","...","..."], "a": 0, "e": "..."}, ...]'></textarea>
-    <div class="gap"></div><div class="row"><button class="btn" data-a="manadd">Add questions</button><button class="btn alt" data-a="manback">Back</button></div>
+    <div class="gap"></div><div class="row"><button class="btn" data-a="manadd">${MAN.part<MAN.srcs.length-1?'Add questions and next part':'Add questions and finish'}</button>${MAN.srcs.length>1?'<button class="chip" data-a="manskip">Skip this file</button>':''}<button class="btn alt" data-a="manback">${MAN.added?'Stop here':'Back'}</button></div>
     <p class="mut" id="npmsg" style="white-space:pre-line">${esc(NPMSG)}</p><div id="npwait">${waitHTML()}</div></section>`;
     app.innerHTML=h;return;
   }
@@ -3842,10 +3844,9 @@ async function createProj(){
   if(!SAMPLE){
     NPBUSY=false;
     if(!srcs.length){setMsg('No text could be read.'+(warn.length?'\n'+warn.join('\n'):''));const b3=document.querySelector('[data-a=npgo]');if(b3){b3.disabled=false;b3.textContent='Next: make the prompt'}return}
-    const per=Math.max(6000,Math.floor(90000/srcs.length));
-    srcs.forEach(s=>{s.text=s.text.slice(0,per)});
-    const prompt=questionMixPrompt(mix)+' Apply these counts to EACH source. Use only facts from the source and mark every item with "l" set to its source code, such as "S1". '+STYLE+CTXRULE+'\n\n'+srcs.map((s,i)=>'[S'+(i+1)+'] '+s.name+'\n'+s.text).join('\n\n');
-    MAN={name,tgt:tgt?tgt.id:null,srcs,warn,prompt,mix};NPMSG='';projects();window.scrollTo(0,document.body.scrollHeight);return;
+    /* one short prompt per file, so it fits in free Claude / ChatGPT / Gemini chats */
+    srcs.forEach(s=>{s.text=s.text.slice(0,MAN_PART_CHARS)});
+    MAN={name,tgt:tgt?tgt.id:null,srcs,warn,mix,part:0,added:0,skipped:[]};MAN.prompt=manPartPrompt();NPMSG='';projects();window.scrollTo(0,document.body.scrollHeight);return;
   }
   const proj=tgt||{id:'p'+Date.now().toString(36),name,labs:[],qs:[],files:{}};
   let added=0;
@@ -3871,6 +3872,21 @@ async function createProj(){
     setTimeout(()=>location.reload(),warn.length?2500:600);
   }else{setMsg('No questions were made.'+(warn.length?'\n'+warn.join('\n'):''));const b2=document.querySelector('[data-a=npgo]');if(b2){b2.disabled=false;b2.textContent=tgt?'Add and make questions':'Create project'}}
 }
+const MAN_PART_CHARS=24000;
+function manPartPrompt(){
+  const s=MAN.srcs[MAN.part];if(!s)return '';
+  return questionMixPrompt(MAN.mix)+' Use only facts from the source and mark every item with "l" set to "S1". '+STYLE+CTXRULE+'\n\n[S1] '+s.name+'\n'+s.text;
+}
+function manNext(msg){
+  MAN.part++;
+  if(MAN.part>=MAN.srcs.length){
+    if(!MAN.added){MAN.part=MAN.srcs.length-1;setMsg('No questions were added yet. Paste a reply, or go Back.');return}
+    const id=MAN.tgt;MAN=null;try{localStorage.setItem(AKEY,JSON.stringify(id))}catch(e){}
+    app.innerHTML=`<section class="zone" style="text-align:center"><h3>All parts done</h3><p class="mut" role="status">${esc((msg?msg+' ':'')+'Opening the project…')}</p></section>`;setTimeout(()=>location.reload(),900);return;
+  }
+  MAN.prompt=manPartPrompt();NPMSG=msg||'';projects();
+  document.querySelector('#app .zone')?.scrollIntoView({block:'start'});
+}
 function manAdd(){
   if(!MAN)return;
   let raw=((document.getElementById('manreply')||{}).value||'').trim();
@@ -3880,21 +3896,18 @@ function manAdd(){
   try{out=JSON.parse(raw.slice(raw.indexOf('['),raw.lastIndexOf(']')+1))}catch(e){setMsg('That reply is not valid JSON. Make sure you copied the whole reply (it should start with [ and end with ]).');return}
   const qs=parseQs(out);
   if(!qs.length){setMsg('No usable questions found in that reply.');return}
-  const proj=MAN.tgt?PROJS.find(p=>p.id===MAN.tgt):{id:'p'+Date.now().toString(36),name:MAN.name,labs:[],qs:[],files:{}};
+  const isNew=!MAN.tgt,proj=isNew?{id:'p'+Date.now().toString(36),name:MAN.name,labs:[],qs:[],files:{}}:PROJS.find(p=>p.id===MAN.tgt);
   if(!proj){setMsg('That project no longer exists.');return}
-  const stamp=Date.now().toString(36);let added=0;
-  MAN.srcs.forEach((s,i)=>{
-    const mine=mixQuestions(qs.filter(q=>String(q.l||'').toUpperCase()==='S'+(i+1)||(MAN.srcs.length===1&&!q.l)),MAN.mix);
-    if(!mine.length)return;
-    const code='T'+(proj.labs.length+1);
-    proj.labs.push([code,s.name.slice(0,60)]);proj.files[code]=s.text.slice(0,30000);
-    mine.forEach((q,j)=>{delete q.l;proj.qs.push(Object.assign(q,{id:code+'-'+stamp+j,l:code}))});added+=mine.length;
-  });
-  if(!added){setMsg('The questions did not say which source they belong to ("l": "S1" …). Ask the AI to follow the format and try again.');return}
-  if(!MAN.tgt)PROJS.push(proj);
-  if(!saveProjs()){Object.keys(proj.files).forEach(k=>proj.files[k]='');if(!saveProjs()){setMsg('Browser storage is full. Delete an old project and try again.');return}}
-  MAN=null;try{localStorage.setItem(AKEY,JSON.stringify(proj.id))}catch(e){}
-  setMsg('Added '+added+' questions. Opening the project…');setTimeout(()=>location.reload(),700);
+  const s=MAN.srcs[MAN.part],stamp=Date.now().toString(36);
+  const mine=mixQuestions(qs,MAN.mix);
+  if(!mine.length){setMsg('No usable questions found in that reply.');return}
+  const code='T'+(proj.labs.length+1);
+  proj.labs.push([code,s.name.slice(0,60)]);proj.files[code]=s.text.slice(0,30000);
+  mine.forEach((q,j)=>{delete q.l;proj.qs.push(Object.assign(q,{id:code+'-'+stamp+j,l:code}))});
+  if(isNew)PROJS.push(proj);
+  if(!saveProjs()){Object.keys(proj.files).forEach(k=>proj.files[k]='');if(!saveProjs()){if(isNew)PROJS.pop();else{proj.labs.pop();proj.qs=proj.qs.filter(q=>q.l!==code)}setMsg('Browser storage is full. Delete an old project and try again.');return}}
+  MAN.tgt=proj.id;MAN.added+=mine.length;
+  manNext('Added '+mine.length+' questions from "'+s.name+'".');
 }
 async function gtest(){
   if(!SAMPLE||!SAMPLE.prov)return;
@@ -5243,7 +5256,8 @@ app.addEventListener('click',e=>{
   else if(a==='npnew'){NPFORM=true;NPT=null;MAN=null;NPMSG='';projects();window.scrollTo(0,0)}
   else if(a==='npgo'){createProj()}
   else if(a==='manadd'){manAdd()}
-  else if(a==='manback'){MAN=null;NPMSG='';projects()}
+  else if(a==='manskip'&&MAN){MAN.skipped.push(MAN.srcs[MAN.part].name);manNext('Skipped "'+MAN.srcs[MAN.part].name+'".')}
+  else if(a==='manback'){if(MAN?.added){const id=MAN.tgt;MAN=null;try{localStorage.setItem(AKEY,JSON.stringify(id))}catch(e){}location.reload();return}MAN=null;NPMSG='';projects()}
   else if(a==='mancopy'){const done=()=>{const el=document.getElementById('mancopied');if(el)el.textContent='Copied. Now paste it into Claude.'};const fb=()=>{const t=document.getElementById('manprompt');if(t){t.closest('details').open=true;t.select();try{document.execCommand('copy');done()}catch(e){}}};if(navigator.clipboard)navigator.clipboard.writeText(MAN.prompt).then(done,fb);else fb()}
   else if(a==='npcancel'){NPT=null;NPFORM=false;MAN=null;NPMSG='';projects();window.scrollTo(0,0)}
   else if(a==='delno'){DELP=null;projects()}
