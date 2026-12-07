@@ -6691,6 +6691,7 @@ app.addEventListener('click',e=>{
   else if(a==='adm-tab'){ADM.tab=b.dataset.v;adminPage();if(ADM.tab==='features')loadAnimeAccess()}
   else if(a==='adm-anime-grant')setAnimeGrant(b.dataset.uid,b.dataset.v==='on')
   else if(a==='adm-anime-refresh')loadAnimeAccess()
+  else if(a==='adm-anime-file')document.getElementById('adm-anime-json')?.click();
   else if(a==='adm-anime-activate')activateAnimeImport(b.dataset.id)
   else if(a==='adm-registration')openAdminRegistration(b.dataset.uid)
   else if(a==='adm-set'){const on=b.dataset.v==='1',name=b.closest('.adm-row')?.querySelector('b')?.textContent||'this user';showModal(on?'Make admin?':'Remove admin?',on?esc(name)+' will be able to see every user and change admins.':esc(name)+' will become a normal user.',on?'Make admin':'Remove admin',()=>adminSet(b.dataset.uid,on),!on)}
@@ -7081,6 +7082,9 @@ app.addEventListener('submit',event=>{
   if(event.target.id==='adm-anime-source'){event.preventDefault();importAnimeCatalog()}
   else if(event.target.id==='restricted-anime-source'){event.preventDefault();restrictedAnimeAction('restricted-anime-start',1)}
 });
+app.addEventListener('change',event=>{
+  if(event.target.id==='adm-anime-json'&&event.target.files[0])importAnimeCatalog(event.target.files[0]);
+});
 function refreshAnimeAdmin(){if(VIEW==='admin'&&ADM.tab==='features')adminPage()}
 async function loadAnimeAccess(){
   if(!ANIME_MANAGER||animeAdmin.busy)return;
@@ -7164,29 +7168,60 @@ function animeSourceTitle(row){
     type:formats[String(type).trim().toLowerCase()]
   };
 }
+function catalogTitles(rows){
+  const titles=readAnimeTitles(rows.slice(0,500).map(animeSourceTitle));
+  if(titles.length<4)throw new Error('The source needs at least four distinct titles with a release year, format and episode count.');
+  return titles;
+}
 async function fetchAnimeCatalog(sourceUrl){
   const {url,source,genre}=animeCatalogSource(sourceUrl);
-  const response=await fetch(url,{credentials:'omit',signal:AbortSignal.timeout(12000)});
-  if(!response.ok)throw new Error(`The source returned HTTP ${response.status}. Check the link and try again.`);
-  const body=await response.text();
-  if(body.length>2000000)throw new Error('This source is too large. Use a smaller title list or a paginated API link.');
-  const rows=animeSourceRows(body);
-  const matches=genre?rows.filter(row=>[row?.genres,row?.explicit_genres].some(list=>Array.isArray(list)&&list.some(item=>item?.mal_id===genre))):rows;
-  const titles=readAnimeTitles(matches.slice(0,500).map(animeSourceTitle));
-  if(titles.length<4)throw new Error('The source needs at least four distinct titles with a release year, format and episode count.');
-  return {titles,source,label:genre?'MyAnimeList genre '+genre:url.hostname.slice(0,80)};
+  try{
+    const response=await fetch(url,{credentials:'omit',signal:AbortSignal.timeout(10000)});
+    if(!response.ok)throw new Error(`The source returned HTTP ${response.status}. Check the link and try again.`);
+    const body=await response.text();
+    if(body.length>2000000)throw new Error('This source is too large. Use a smaller title list or a paginated API link.');
+    const rows=animeSourceRows(body);
+    const matches=genre?rows.filter(row=>[row?.genres,row?.explicit_genres].some(list=>Array.isArray(list)&&list.some(item=>item?.mal_id===genre))):rows;
+    return {titles:catalogTitles(matches),source,label:genre?'MyAnimeList genre '+genre:url.hostname.slice(0,80)};
+  }catch(error){
+    if(genre!==12)throw error;
+    try{return await fetchAlternateAnimeCatalog()}
+    catch{throw new Error('Could not load this genre from Jikan or AniList. Try again later or import a JSON file in Admin.')}
+  }
+}
+async function fetchAlternateAnimeCatalog(){
+  const query=`query{Page(perPage:50){media(type:ANIME,genre:"Hentai",sort:[POPULARITY_DESC]){title{english romaji native} format seasonYear startDate{year} episodes}}}`;
+  const response=await fetch('https://graphql.anilist.co',{
+    method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},
+    body:JSON.stringify({query}),credentials:'omit',signal:AbortSignal.timeout(10000)
+  });
+  if(!response.ok)throw new Error('AniList could not provide a catalog.');
+  const {data}=await response.json();
+  const rows=(data?.Page?.media||[]).map(item=>({
+    title:item.title?.english||item.title?.romaji||item.title?.native,
+    year:item.seasonYear||item.startDate?.year,
+    type:item.format==='TV_SHORT'?'TV':item.format,
+    episodes:item.episodes
+  }));
+  return {titles:catalogTitles(rows),source:'custom',label:'AniList · Hentai',fallback:true};
+}
+async function readAnimeCatalogFile(file){
+  if(file.size>2000000)throw new Error('This JSON file is too large. Use a smaller title list.');
+  const body=(await file.text()).trimStart();
+  if(!body.startsWith('[')&&!body.startsWith('{'))throw new Error('Choose a JSON file containing a title list.');
+  return {titles:catalogTitles(animeSourceRows(body)),source:'custom',label:file.name.slice(0,80)};
 }
 function animeSourceError(error){
   return error?.name==='TimeoutError'||error instanceof TypeError
-    ?'Could not read this URL. The site may be unavailable or may block browser imports. Try a public JSON or API link.'
+    ?'Could not read this URL from the browser. Try another public catalog link or import a JSON file in Admin.'
     :error.message;
 }
-async function importAnimeCatalog(){
+async function importAnimeCatalog(file){
   if(!ANIME_MANAGER||!animeAdmin.catalogReady||animeAdmin.busy)return;
   const {fs,db,user}=SY;
   animeAdmin.busy=true;animeAdmin.msg='Loading titles…';refreshAnimeAdmin();
   try{
-    const {titles,source,label}=await fetchAnimeCatalog(animeAdmin.sourceUrl);
+    const {titles,source,label,fallback}=await (file?readAnimeCatalogFile(file):fetchAnimeCatalog(animeAdmin.sourceUrl));
     if(!ANIME_MANAGER||SY.user!==user)return;
     const catalogLabel=animeAdmin.catalogName.trim().slice(0,80)||label;
     const ref=animeCatalogRef(),library=animeImportsRef(),saved=fs.doc(library),archive=fs.doc(library);
@@ -7207,11 +7242,11 @@ async function importAnimeCatalog(){
       animeAdmin.catalogs.push({id:saved.id,titles,source,label:catalogLabel,updatedAt:time});
       animeAdmin.activeCatalog=active;
       animeAdmin.catalogName='';
-      animeAdmin.msg=`Saved ${titles.length} titles. This catalog is now active.`;
+      animeAdmin.msg=`Saved ${titles.length} titles${fallback?' from AniList':''}. This catalog is now active.`;
     }catch(error){
       animeAdmin.msg=error?.code==='permission-denied'
-        ?'Titles downloaded, but Firestore denied the save. Publish the latest catalog rules and try again.'
-        :'Titles downloaded, but Firestore could not save them. Try again.';
+        ?'Titles loaded, but Firestore denied the save. Publish the latest catalog rules and try again.'
+        :'Titles loaded, but Firestore could not save them. Try again.';
     }
   }catch(error){animeAdmin.msg=animeSourceError(error)}
   finally{animeAdmin.busy=false;refreshAnimeAdmin()}
@@ -7256,7 +7291,9 @@ function animeAdminPanel(rows){
       <label class="field" for="adm-anime-url">Title source URL<input id="adm-anime-url" type="url" inputmode="url" autocomplete="off" required maxlength="2048" value="${esc(animeAdmin.sourceUrl)}" aria-describedby="adm-anime-source-help" ${animeAdmin.busy?'disabled':''}></label>
       <p class="mut" id="adm-anime-source-help">Import a MyAnimeList genre or a public title catalog, including hentai titles. Each import is saved and becomes active.</p>
       <label class="field">Catalog name (optional)<input id="adm-anime-name" type="text" maxlength="80" value="${esc(animeAdmin.catalogName)}" ${animeAdmin.busy?'disabled':''}></label>
-      <div class="row" style="margin-top:12px"><button class="btn alt" type="submit" ${animeAdmin.busy||!animeAdmin.catalogReady?'disabled':''}>Import titles</button><button class="chip" type="button" data-a="adm-anime-refresh" ${animeAdmin.busy?'disabled':''}>Refresh</button></div>
+      <div class="row" style="margin-top:12px"><button class="btn alt" type="submit" ${animeAdmin.busy||!animeAdmin.catalogReady?'disabled':''}>Import titles</button><button class="chip" type="button" data-a="adm-anime-file" aria-describedby="adm-anime-file-help" ${animeAdmin.busy||!animeAdmin.catalogReady?'disabled':''}>Import JSON file</button><button class="chip" type="button" data-a="adm-anime-refresh" ${animeAdmin.busy?'disabled':''}>Refresh</button></div>
+      <input id="adm-anime-json" type="file" accept=".json,application/json" hidden>
+      <p class="mut" id="adm-anime-file-help">JSON files need at least four titles with <code>title</code>, <code>year</code>, <code>episodes</code>, and <code>type</code>.</p>
     </form>
     <p class="mut" role="status">${esc(animeAdmin.msg)}</p>
     ${animeLibraryPanel()}
