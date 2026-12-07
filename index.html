@@ -67,7 +67,7 @@ input[type=file]::file-selector-button{border:1px solid var(--line);border-radiu
 .zone{background:var(--zone);border-radius:16px;padding:18px}
 .app-nav{position:sticky;top:0;z-index:30;background:var(--bg);border-bottom:1px solid var(--line)}
 .nav-inner{max-width:1040px;margin:auto;padding:8px max(4vw,16px)}
-.nav-destinations{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+.nav-destinations{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
 .nav-destinations button{min-height:42px;border:0;border-radius:10px;background:transparent;color:var(--mut);font-weight:650;font-size:14px;padding:6px 4px}
 .nav-destinations button[aria-current=page],.nav-destinations button:hover{background:var(--zone);color:var(--co)}
 @media(max-width:440px){.nav-destinations button{font-size:12px}}
@@ -406,7 +406,7 @@ table{width:100%;border-collapse:collapse;font-size:15px}td,th{padding:8px 6px;b
 </head>
 <body>
 <nav class="app-nav" id="app-nav" aria-label="Main navigation" hidden><div class="nav-inner">
-  <div class="nav-destinations"><button type="button" data-page="home">Study</button><button type="button" data-page="proj">Projects</button><button type="button" data-page="profile">Profile</button><button type="button" data-page="settings">Settings</button></div>
+  <div class="nav-destinations"><button type="button" data-page="home">Study</button><button type="button" data-page="profile">Profile</button><button type="button" data-page="settings">Settings</button></div>
   <div class="now-strip" id="music-mini" hidden><button type="button" id="mini-track" data-page="music"></button><button type="button" class="chip" id="mini-play" data-music="toggle">Play</button><button type="button" class="chip" id="mini-next" data-music="next" aria-label="Next track">Next</button></div>
 </div></nav>
 <section class="music-video" id="music-video" aria-label="YouTube video" hidden></section>
@@ -2978,7 +2978,7 @@ function extraPractice(){
 }
 /* games and quizzes made from the internet, kept apart from the normal quiz settings */
 function playCard(){
-  return `<section class="zone play-card"><div class="row" style="justify-content:space-between;align-items:center"><p class="lbl" style="margin:0">Play and create</p><button class="chip" data-a="leaderboard" data-v="coins" title="Coins leaderboard">${coinTag()}</button></div><div class="play-grid">
+  return `<section class="zone play-card"><div class="row" style="justify-content:space-between;align-items:center"><p class="lbl" style="margin:0">Play and create</p></div><div class="play-grid">
     ${PROJ||EMPTY?'':`<button class="play-tile" data-a="sprint"><b>${loadMode('sprint')?'Continue Quiz Sprint':'Quiz Sprint'}</b><span>Race the clock, beat your best</span></button>`}
     <button class="play-tile" data-a="live-game"><b>Live game</b><span>Play with friends using a QR code</span></button>
     <button class="play-tile" data-a="games"><b>🎮 Games</b><span>Chess and more · win coins</span></button>
@@ -3147,7 +3147,7 @@ function profile(){
   const best=ls.get(SPRINT_BEST,null);
   app.innerHTML=`<section class="zone"><div class="row" style="align-items:center;gap:14px">
     <span class="profile-avatar" aria-hidden="true">${esc(initials)}${avatar?`<img id="profile-avatar-image" src="${esc(avatar)}" alt="" referrerpolicy="no-referrer">`:''}</span>
-    <div><h2>Profile</h2><p style="margin:4px 0 0">${esc(identity)}</p></div></div>
+    <div><h2>Profile</h2><p style="margin:4px 0 0">${esc(identity)}</p></div><button class="chip" data-a="leaderboard" data-v="coins" title="Coins from all games · open the coins leaderboard" style="margin-left:auto">${coinTag()}</button></div>
     ${profileDraft?`<div style="margin-top:14px"><label for="profile-name">Display name</label>
       <input id="profile-name" type="text" maxlength="40" value="${esc(own.name)}" placeholder="${esc(defaultName)}" style="display:block;width:100%;max-width:360px;margin:4px 0 12px">
       <label for="profile-photo">Profile photo</label><input id="profile-photo" type="file" accept="image/jpeg,image/png,image/webp" style="display:block;max-width:100%;margin:4px 0 8px" ${own.busy?'disabled':''}>
@@ -3155,7 +3155,6 @@ function profile(){
       <div class="row">${own.photo?`<button class="chip" data-a="profile-default-photo" ${own.busy?'disabled':''}>${accountPhoto()?'Use Google photo':'Use default avatar'}</button>`:''}
       <button class="btn" data-a="profile-save" ${own.busy?'disabled':''}>Save profile</button><button class="btn alt" data-a="profile-cancel">Cancel</button></div></div>`:`<button class="chip" data-a="profile-edit" style="margin-top:10px">Edit profile</button>`}
     <p><b>${attempted}</b> questions tried · <b>${correct}</b> correct on the latest attempt</p>
-    <p>Coins: <b>🪙 ${coins().toLocaleString()}</b> (from all games)</p>
     <p>Quiz Sprint best: <b>${best===null?'Play a round to set a score':esc(best)+' points'}</b></p>
     ${profileDraft?'':'<button class="chip" data-a="leaderboard">Leaderboard</button>'}</section>
     ${rows?`<section class="card" style="margin-top:14px"><h3>Progress by project</h3><table><thead><tr><th>Project</th><th class="n">Tried</th><th class="n">Correct</th></tr></thead><tbody>${rows}</tbody></table></section>`:''}`;
@@ -3175,7 +3174,7 @@ function home(){if(takePendingJoin())return;if(spotOpen){spotOpen=false;setTimeo
   const all=count(B.filter(q=>!q.g).map(q=>q.id));
   const resumeIndex=resumeQuestionIndex(),focus=studyFocus(resumeIndex);
   const resumeLabel=resumeIndex>=0?`Continue: question ${resumeIndex+1} of ${S.ids.length}`:'';
-  let h=`<div class="dashboard-head"><div><h2>${esc(PNAME)}</h2><p class="mut">${all.c+all.w} of ${all.t} questions tried</p></div><div class="row"><button class="btn alt" data-a="ai-export" title="Copy or download your progress to paste into any AI">Export for AI</button><button class="btn alt" data-a="imp">Import file</button></div><input type="file" id="impfile" accept=".json,application/json" hidden></div>`;
+  let h=`<div class="dashboard-head"><div><h2>${esc(PNAME)}</h2><p class="mut">${all.c+all.w} of ${all.t} questions tried</p></div><div class="row"><button class="btn alt" data-a="projects" title="See, add or switch projects">📁 Projects</button><button class="btn alt" data-a="ai-export" title="Copy or download your progress to paste into any AI">Export for AI</button><button class="btn alt" data-a="imp">Import file</button></div><input type="file" id="impfile" accept=".json,application/json" hidden></div>`;
   /* every unfinished set gets its own Continue button, filtered by the labs picked below */
   const pickedLabs=CFG.labs.length>0&&CFG.labs.length<LABS.length;
   const resumeItems=continueItems();
@@ -4174,7 +4173,7 @@ function projects(){
     EDP=null;
   }
   if(!(NPFORM||tgt||MAN)){
-    h=`<div class="top"><div class="row" style="margin-left:auto"><button class="btn" data-a="npnew">+ New project</button></div></div><p class="mut" id="impmsg" style="margin:8px 0 0">${esc(IMPMSG)}</p><div class="gap"></div><h2 style="font-size:22px;margin-bottom:12px">My projects</h2><div class="plist">`;
+    h=`<div class="top"><h2 style="margin:0">📁 Projects</h2><div class="row" style="margin-left:auto"><button class="chip" data-a="home">Back to Study</button><button class="btn" data-a="npnew">+ New project</button></div></div><p class="mut" id="impmsg" style="margin:8px 0 0">${esc(IMPMSG)}</p><div class="gap"></div><h2 style="font-size:22px;margin-bottom:12px">My projects</h2><div class="plist">`;
     if(AMLON)h+=card('aml','AML Test 2','Built in · Test 2 practice, code exercises and Quiz Sprint',false);
     PROJS.forEach(p=>{h+=card(p.id,p.name,p.labs.length+' topics · '+p.qs.length+' questions',true)});
     if(!PROJS.length)h+=`<p class="mut">No projects of your own yet. Press <b>+ New project</b> to make one from your notes or slides, or <b>Import file</b> on the Study page to load one a friend sent you.</p>`;
@@ -5555,7 +5554,7 @@ function updateAppView(){
 function updateNavigation(){
   const nav=document.getElementById('app-nav');
   nav.hidden=VIEW==='gate'||!app.firstElementChild;
-  const page=['proj','settings','music','profile'].includes(VIEW)?VIEW:VIEW==='admin'?'settings':VIEW==='leaderboard'?'profile':'home';
+  const page=['settings','music','profile'].includes(VIEW)?VIEW:VIEW==='admin'?'settings':VIEW==='leaderboard'?'profile':'home';
   nav.querySelectorAll('.nav-destinations [data-page]').forEach(button=>{
     if(button.dataset.page===page)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');
   });
