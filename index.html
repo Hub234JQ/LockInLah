@@ -2944,6 +2944,9 @@ function playCard(){
   </div></section>`;
 }
 
+/* privacy: show emails as j•••@gmail.com and only first names, so screenshots don't leak details */
+function maskEmail(e){e=String(e||'');const at=e.indexOf('@');if(at<1)return e?'•••':'';return e[0]+'•••'+e.slice(at)}
+const firstName=n=>String(n||'').trim().split(/\s+/)[0]||'';
 function sprintBoardApi(){
   if(!SY.user||!SY.fs)return null;
   const {fs,db,user}=SY;
@@ -3064,7 +3067,7 @@ async function chooseProfilePhoto(file){
 function profile(){
   VIEW='profile';RV=null;
   const own=profileDraft||profileDetails();
-  const defaultName=SY.user?.displayName||SY.user?.email||(CDB.on?'claude.ai account':'This browser');
+  const defaultName=firstName(SY.user?.displayName)||maskEmail(SY.user?.email)||(CDB.on?'claude.ai account':'This browser');
   const identity=own.name.trim()||defaultName;
   const avatar=own.photo||accountPhoto();
   const initials=identity.trim().split(/\s+/).slice(0,2).map(word=>Array.from(word)[0]||'').join('').toUpperCase();
@@ -5190,6 +5193,7 @@ app.addEventListener('click',e=>{
       location.reload();
     },true);
   }
+  else if(a==='email-show'){const el=document.getElementById('me-email');if(el){const full=el.textContent===el.dataset.full;el.textContent=full?maskEmail(el.dataset.full):el.dataset.full;b.textContent=full?'Show':'Hide'}}
   else if(a==='resume'){quiz()}
   else if(a==='drop'){if(S&&!S.mode&&S.sig){const m=ls.get(KEY+':saved',{});delete m[S.sig];ls.set(KEY+':saved',m)}S=null;save();home()}
   else if(a==='home'){home();window.scrollTo(0,0)}
@@ -5529,7 +5533,7 @@ function syncHTML(){
     h+=`<p class="mut" style="margin:0 0 10px">Sign in with the same Google account on your phone and laptop. Everything (projects, progress, where you are in the quiz, Ask chats and your AI keys) then stays the same on both, even when both are open.</p>
     <div class="row"><button class="btn" data-a="syncin" ${SY.loading?'disabled':''}>${SY.loading?'Loading…':'Sign in with Google'}</button></div>`+PRIVACY;
   }else{
-    h+=`<p class="mut" style="margin:0 0 10px">Signed in as <b style="color:var(--ink)">${esc(SY.user.email||SY.user.displayName||'you')}</b>. Changes sync within a few seconds.</p><p class="mut" style="margin:0 0 10px;font-size:13px">Synced: your projects, right/wrong progress, where you are in the quiz, Ask chats, AI questions, Gemini key and model, and usage count.</p>
+    h+=`<p class="mut" style="margin:0 0 10px">Signed in as <b style="color:var(--ink)" id="me-email" data-full="${esc(SY.user.email||'')}">${esc(maskEmail(SY.user.email)||firstName(SY.user.displayName)||'you')}</b>${SY.user.email?' <button class="chip" data-a="email-show" style="min-height:28px;padding:2px 10px;font-size:12px">Show</button>':''}. Changes sync within a few seconds.</p><p class="mut" style="margin:0 0 10px;font-size:13px">Synced: your projects, right/wrong progress, where you are in the quiz, Ask chats, AI questions, Gemini key and model, and usage count.</p>
     <div class="row"><button class="btn alt" data-a="syncnow">Sync now</button><button class="btn alt" data-a="syncout">Sign out</button></div>`+PRIVACY;
   }
   return h+`<p class="mut" id="syncst" style="margin:8px 0 0">${esc(SY.status)}</p></section>`;
