@@ -215,8 +215,8 @@ input[type=file]::file-selector-button{border:1px solid var(--line);border-radiu
 @media (hover:none){#guess-keys{display:none}}
 .guess-pic{position:relative;overflow:hidden}.scene-covers{position:absolute;inset:0;display:grid;grid-template-columns:repeat(5,1fr);grid-template-rows:repeat(4,1fr)}.scene-covers i{background:var(--zone);border:1px solid var(--bg);transition:opacity .35s}.scene-covers i.open{opacity:0}
 .song-box{display:flex;align-items:center;gap:14px;margin:14px 0;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--bg)}.song-play{width:56px;height:56px;border-radius:50%;border:0;background:var(--co);color:var(--bg);font-size:22px;cursor:pointer;flex:none}
-.ch-board{display:grid;grid-template-columns:repeat(8,1fr);width:min(100%,480px);aspect-ratio:1;margin:0 auto;border-radius:10px;overflow:hidden;border:2px solid var(--line)}
-.ch-sq{border:0;padding:0;margin:0;display:flex;align-items:center;justify-content:center;position:relative;cursor:pointer;font-size:clamp(22px,7.5vw,44px);line-height:1;min-height:0}
+.ch-board{display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);width:min(100%,480px);aspect-ratio:1;margin:0 auto;border-radius:10px;overflow:hidden;border:2px solid var(--line)}
+.ch-sq{border:0;padding:0;margin:0;display:flex;align-items:center;justify-content:center;position:relative;cursor:pointer;font-size:clamp(22px,7.5vw,44px);line-height:1;min-height:0;min-width:0;width:100%;height:100%;overflow:hidden}
 .ch-sq.lt{background:#ecd9b9}.ch-sq.dk{background:#ae8a68}.ch-sq.sel{box-shadow:inset 0 0 0 4px #4c8bf5}.ch-sq.last{background-image:linear-gradient(rgba(255,214,10,.35),rgba(255,214,10,.35))}.ch-sq.chk{background:#e5534b}
 .ch-sq.dot::after{content:'';width:26%;height:26%;border-radius:50%;background:rgba(20,30,50,.35)}.ch-sq.cap{box-shadow:inset 0 0 0 4px rgba(20,30,50,.45)}
 .ch-sq .pc{font-variant-emoji:text;font-family:'Segoe UI Symbol','DejaVu Sans',serif}.ch-sq .pc.w{color:#fff;-webkit-text-stroke:1.2px #222;text-shadow:0 2px 2px rgba(0,0,0,.35)}.ch-sq .pc.b{color:#1d1d1d;text-shadow:0 1px 1px rgba(255,255,255,.35)}
