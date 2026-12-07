@@ -2,6 +2,17 @@
 
 Read this first. It explains what this project is, how the code is laid out, and the rules the owner wants followed.
 
+**Keep this file current.** Whoever changes the app (Claude, Codex or any other AI) updates the "Current state" and "Recent changes" sections in the same commit, so the next AI can carry on without the old chat.
+
+## Current state (updated 2026-12-07)
+- **Live**: https://hub234jq.github.io/Revision-Quiz/ (GitHub Pages from `main`). Google sign-in is required, except guests joining a live game from its QR link.
+- **Firebase project** `revision-quiz-aab03` (Spark plan). Auth providers: Google, and Anonymous (used only for live-game guests).
+- **Firestore rules**: the full, published rules are in [`firestore/firestore.rules`](firestore/firestore.rules). If you change a rule, edit that file **and** paste the whole file into Firebase console → Firestore → Rules → Publish. The smaller `*.rules` files are older pieces kept for reference.
+- **Collections**: `users/{uid}/kv` (private synced data), `sprintLeaderboard/{uid}` and `animeLeaderboard/{uid}` (shared scores), `liveRooms/{code}` (+ `players`, `rounds/*/answers`), `admins/{uid}` (`role:"admin"` makes that account an admin), `members/{uid}` (first name, email, last seen; read by admins).
+- **Admin**: the owner's account is the first admin. Admins see Settings → Account → **Admin** (user list, make/remove admins).
+- **Ideas the owner asked for, not built yet**: chess; a multiplayer anime music quiz (play with friends, reuse the live-game room/QR join); making the whole experience more interactive and fun.
+
+
 ## What this is
 - **Revision Quiz**: a one-page quiz website for polytechnic students revising for tests.
 - Live site (GitHub Pages, served from `main`): https://hub234jq.github.io/Revision-Quiz/
@@ -18,7 +29,7 @@ Read this first. It explains what this project is, how the code is laid out, and
 - Check a shuffled quiz question after grading it. Ask why the displayed correct letter is right, then ask for a line-by-line trace. Check the same question before grading to confirm the tutor gives hints.
 
 ## Files
-- `index.html`: the whole app (HTML, CSS and JS in one file, ~2900 lines). There is no build step and no framework.
+- `index.html`: the whole app (HTML, CSS and JS in one file, ~5700 lines). There is no build step and no framework.
 - `README.md`: the user-facing guide. Update it when features change.
 - `projects/`: shared projects that anyone can add (`index.json` plus its README).
 
@@ -68,6 +79,13 @@ Read this first. It explains what this project is, how the code is laid out, and
 6. Never commit API keys or personal data. AI keys are entered by users and stay in their browser.
 
 ## Recent changes (newest first)
+- **Export for AI** (Study page, next to **Import file**): copies or downloads a Markdown summary of progress per topic plus every wrong question with the user's answer, the correct answer and the explanation, with a "be my study coach" prompt at the top. No names or emails. Code: `aiExportText()`, `aiExport()`.
+- **Leaderboards** have tabs (`BOARDS`): Quiz Sprint and Guess the anime (`animeLeaderboard`, max 1000, multiples of 10). Guests cannot post scores.
+- **Anime games** moved from Projects to a **Study → Play and create** tile (`anime-play`). Tabs are Guess the anime / Guess the character / Make a quiz, each with numbered "How to play" steps. The Guess the anime finish screen links to its leaderboard.
+- **Live game guests**: scanning the QR (`?join=CODE`) shows a join screen (`guestJoinHTML()`); a nickname is enough. The app signs them in anonymously (`guestJoin()`), and `GUEST` keeps them inside the live game: no sync, no hosting, no leaderboard, no other pages. Rules block anonymous users from `users`, leaderboards and creating rooms.
+- **Settings** is split into tabs: Look, Quiz, AI, Account (`SETTAB`, saved per device). **Import file** moved from Projects to the Study page header.
+- **Delete my account** (Settings → Account) needs the user's Gmail address typed in before the button enables (`delOk()`).
+- **Admin page** (`adminPage()`), member list from `members/{uid}`, account ID shown in Settings → Account. Emails are masked by default (`maskEmail()`).
 - Live game lobby shows a QR code (Kahoot-style) for the host. It links to `?join=CODE` on the live site (`liveJoinURL()`); on load the code is read, removed from the URL, and the join screen opens with it filled in after sign-in (`takePendingJoin()`). QR made with the `qrcode` package from jsDelivr.
 - Question code uses `codeHTML()`: Python colours plus a yellow highlight on the line(s) being asked about (the block after the last blank line, or the last code line). Keep that layout in new `c` blocks: setup and printed output first, a blank line, then the line the question asks about.
 - Desktop question pages fit one screen: short options sit in two columns (`.opts2`), spacing tightens on short screens, and `fitQuiz()` lets a long code box scroll instead of the page.

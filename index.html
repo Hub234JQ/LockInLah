@@ -3120,7 +3120,7 @@ function home(){if(takePendingJoin())return;if(spotOpen){spotOpen=false;setTimeo
   const all=count(B.filter(q=>!q.g).map(q=>q.id));
   const resumeIndex=resumeQuestionIndex(),focus=studyFocus(resumeIndex);
   const resumeLabel=resumeIndex>=0?`Continue: question ${resumeIndex+1} of ${S.ids.length}`:'';
-  let h=`<div class="dashboard-head"><div><h2>${esc(PNAME)}</h2><p class="mut">${all.c+all.w} of ${all.t} questions tried</p></div><button class="btn alt" data-a="imp">Import file</button><input type="file" id="impfile" accept=".json,application/json" hidden></div>`;
+  let h=`<div class="dashboard-head"><div><h2>${esc(PNAME)}</h2><p class="mut">${all.c+all.w} of ${all.t} questions tried</p></div><div class="row"><button class="btn alt" data-a="ai-export" title="Copy or download your progress to paste into any AI">Export for AI</button><button class="btn alt" data-a="imp">Import file</button></div><input type="file" id="impfile" accept=".json,application/json" hidden></div>`;
   /* every unfinished set gets its own Continue button, filtered by the labs picked below */
   const pickedLabs=CFG.labs.length>0&&CFG.labs.length<LABS.length;
   const resumeItems=continueItems();
@@ -4868,6 +4868,45 @@ function settings(){VIEW='settings';RV=null;const g={look:appearance(),study:'',
   if(!g[SETTAB])SETTAB='look';
   app.innerHTML=`<div class="dashboard-head"><h2>Settings</h2></div><div class="chips set-tabs" role="tablist" aria-label="Settings sections">${tabs.map(([k,t])=>`<button class="chip ${k===SETTAB?'on':''}" role="tab" aria-selected="${k===SETTAB}" data-settab="${k}">${t}</button>`).join('')}</div>`+g[SETTAB];
 }
+/* Export for AI: progress + wrong answers as Markdown, ready to paste into ChatGPT, Claude, Gemini… */
+function aiExportText(){
+  const L=String.fromCharCode,lines=[],date=new Date().toISOString().slice(0,10);
+  const optTxt=(q,i)=>L(65+i)+'. '+String(q.o?.[i]??'');
+  lines.push(`# My revision progress: ${PNAME}`,`Exported ${date} from Revision Quiz.`,'',
+    '**Please act as my study coach.** Look at my results below, tell me which topics I am weakest in, explain my mistakes in simple words, and give me a short revision plan (what to study first and how).','',
+    '## Progress by topic','','| Topic | Name | Questions | Tried | Right | Wrong |','|---|---|---|---|---|---|');
+  let T={n:0,t:0,c:0,w:0};
+  for(const [k,name] of LABS){const qs=B.filter(q=>q.l===k);if(!qs.length)continue;
+    const t=qs.filter(q=>P[q.id]?.r).length,c=qs.filter(q=>P[q.id]?.r==='c').length,w=qs.filter(q=>P[q.id]?.r==='w').length;
+    T.n+=qs.length;T.t+=t;T.c+=c;T.w+=w;lines.push(`| ${k} | ${String(name).replace(/\|/g,'/')} | ${qs.length} | ${t} | ${c} | ${w} |`)}
+  lines.push(`| **All** | | ${T.n} | ${T.t} | ${T.c} | ${T.w} |`,'');
+  const wrong=B.filter(q=>P[q.id]?.r==='w');
+  lines.push(`## Questions I got wrong on my latest try (${wrong.length})`,'');
+  if(!wrong.length)lines.push('None yet.','');
+  wrong.slice(0,80).forEach((q,n)=>{
+    const r=P[q.id];lines.push(`### ${n+1}. [${q.l}${LN[q.l]?' · '+LN[q.l]:''}] ${String(q.q).trim()}`);
+    if(q.c)lines.push('```python',String(q.c).replace(/```/g,"'''").slice(0,3000),'```');
+    if(q.t==='m'&&Array.isArray(q.o)){
+      lines.push(...q.o.map((_,i)=>'- '+optTxt(q,i)));
+      const mine=Array.isArray(r.ans)?r.ans:(Number.isInteger(r.ans)?[r.ans]:[]),right=MULTI(q)?q.a:[q.a];
+      lines.push(`- **My answer:** ${mine.length?mine.map(i=>optTxt(q,i)).join('; '):'(not saved)'}`,`- **Correct answer:** ${right.map(i=>optTxt(q,i)).join('; ')}`);
+    }else{
+      lines.push(`- **My answer:** ${String(r.ans||'(not saved)').slice(0,1500)}`);
+      if(q.k)lines.push(`- **Key points:** ${[].concat(q.k).join('; ')}`);
+    }
+    if(q.e)lines.push(`- **Explanation from the quiz:** ${String(q.e).slice(0,1500)}`);
+    lines.push(`- Tried ${r.n||1} time(s), right ${r.ok||0} time(s).`,'');
+  });
+  if(wrong.length>80)lines.push(`(${wrong.length-80} more wrong questions not shown.)`,'');
+  return lines.join('\n');
+}
+function aiExport(){
+  const text=aiExportText(),fname=String(PNAME||'revision').replace(/[^\w-]+/g,'-').toLowerCase()+'-progress-for-ai.md';
+  const wrongN=B.filter(q=>P[q.id]?.r==='w').length;
+  showModal('Export for AI',`Your progress for each topic and the ${wrongN} question${wrongN===1?'':'s'} you got wrong, with your answers. Paste it into any AI (ChatGPT, Claude, Gemini…) and it will tell you what to revise. No names or emails are included.`,'Copy text',()=>{
+    navigator.clipboard?.writeText(text).then(()=>{IMPMSG='';showModal('Copied','Now paste it into any AI chat.','OK',()=>{})}).catch(()=>saveFile(fname,text));
+  },false,{label:'Download .md',run:()=>saveFile(fname,text)});
+}
 function saveFile(fname,json){
   if(window.claude&&claude.use){claude.use('downloads').then(d=>{if(!d){IMPMSG='Download is not available here.';return projects()}return d.save({filename:fname,data:json})}).catch(()=>{IMPMSG='Download was cancelled.';projects()});return}
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([json],{type:'application/json'}));a.download=fname;document.body.appendChild(a);a.click();
@@ -5310,6 +5349,7 @@ app.addEventListener('click',e=>{
     refreshSprintBoard(board,()=>board.api.remove(),'Your entry was removed.');
   }
   else if(a==='bkimp'){const i=document.getElementById('bkfile');if(i)i.click()}
+  else if(a==='ai-export'){aiExport()}
   else if(a==='imp'){const i=document.getElementById('impfile');if(i)i.click()}
   else if(a==='edsave'){edSave()}
   else if(a==='edback'){EDP=null;EDDEL=null;EDMSG='';projects();window.scrollTo(0,0)}
