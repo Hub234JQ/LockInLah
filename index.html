@@ -4160,7 +4160,7 @@ function errMsg(e){
 
 const genN=()=>mixTotal(mixes.labs);
 function genBox(){
-  if(!SAMPLE)return '';
+  if(!SAMPLE&&!B.some(q=>q.g))return '';
   const aids=aiIds(),ax=count(aids),gc=aids.length;
   if(!gc&&!GENMSG&&!GENNING)return '';
   return `<div class="gap"></div><section class="zone" id="genbox">${GENNING?'<p class="mut" style="margin:0">Writing '+genN()+' new questions…</p>'+waitHTML()+(gc?'<div class="gap"></div>':''):''}${GENMSG?`<p class="mut" style="margin:0">${esc(GENMSG)}</p>`:''}${gc?`${GENMSG?'<div class="gap"></div>':''}<div class="top"><b>AI questions progress</b><span><b class="c">${ax.c} right</b> · <b class="w">${ax.w} wrong</b> · ${ax.u} not tried</span></div><div class="gap"></div>${bar(ax)}<div class="cells big" style="margin-top:10px">${aids.map((id,i)=>`<button class="sq ${P[id]?P[id].r:''}" data-rev="${id}" aria-label="AI question ${i+1}">${i+1}</button>`).join('')}</div><div class="row" style="margin-top:10px"><button class="chip" data-a="genPlay">Practise all AI questions</button>${ax.w?`<button class="chip" data-a="genWrong">Retry wrong AI ones</button>`:''}${GENDEL?`<button class="chip" data-a="genDelYes">Yes, remove them</button><button class="chip" data-a="genDelNo">Cancel</button>`:`<button class="chip" data-a="genDel">Remove AI questions</button>`}</div>`:''}</section>`;
