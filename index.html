@@ -5282,7 +5282,6 @@ app.addEventListener('click',e=>{
       location.reload();
     },true);
   }
-  else if(a==='email-show'){const el=document.getElementById('me-email');if(el){const full=el.textContent===el.dataset.full;el.textContent=full?maskEmail(el.dataset.full):el.dataset.full;b.textContent=full?'Show':'Hide'}}
   else if(a==='resume'){quiz()}
   else if(a==='drop'){if(S&&!S.mode&&S.sig){const m=ls.get(KEY+':saved',{});delete m[S.sig];ls.set(KEY+':saved',m)}S=null;save();home()}
   else if(a==='home'){home();window.scrollTo(0,0)}
@@ -5694,7 +5693,7 @@ function syncHTML(){
     h+=`<p class="mut" style="margin:0 0 10px">Sign in with the same Google account on your phone and laptop. Everything (projects, progress, where you are in the quiz, Ask chats and your AI keys) then stays the same on both, even when both are open.</p>
     <div class="row"><button class="btn" data-a="syncin" ${SY.loading?'disabled':''}>${SY.loading?'Loading…':'Sign in with Google'}</button></div>`+PRIVACY;
   }else{
-    h+=`<p class="mut" style="margin:0 0 10px">Signed in as <b style="color:var(--ink)" id="me-email" data-full="${esc(SY.user.email||'')}">${esc(maskEmail(SY.user.email)||firstName(SY.user.displayName)||'you')}</b>${SY.user.email?' <button class="chip" data-a="email-show" style="min-height:28px;padding:2px 10px;font-size:12px">Show</button>':''}. Changes sync within a few seconds.</p><p class="mut" style="margin:0 0 10px;font-size:13px">Synced: your projects, right/wrong progress, where you are in the quiz, Ask chats, AI questions, Gemini key and model, and usage count.</p>
+    h+=`<p class="mut" style="margin:0 0 10px">Signed in as <b style="color:var(--ink)">${esc(maskEmail(SY.user.email)||firstName(SY.user.displayName)||'you')}</b>. Changes sync within a few seconds.</p><p class="mut" style="margin:0 0 10px;font-size:13px">Synced: your projects, right/wrong progress, where you are in the quiz, Ask chats, AI questions, Gemini key and model, and usage count.</p>
     <div class="row"><button class="btn alt" data-a="syncnow">Sync now</button><button class="btn alt" data-a="syncout">Sign out</button>${ISADMIN?'<button class="btn" data-a="admin">Admin</button>':''}</div>
     <details style="margin-top:12px"><summary class="mut" style="cursor:pointer">Account ID</summary><p class="mut" style="margin:8px 0;font-size:13px">Your user ID: <code style="user-select:all">${esc(SY.user.uid)}</code></p></details>
     <details style="margin-top:12px"><summary class="mut" style="cursor:pointer">Delete my account</summary><p class="mut" style="margin:8px 0">Deletes your saved projects, answers, settings and leaderboard score from the cloud and this device, and removes your Google sign-in from this site. This can't be undone. Your Google account itself is not affected.</p><label class="field" style="margin:0 0 10px;max-width:360px">${SY.user.email?`Type your Gmail address to confirm <span class="mut">(${esc(maskEmail(SY.user.email))})</span>`:'Type DELETE to confirm'}<input id="del-confirm" type="email" autocomplete="off" spellcheck="false" placeholder="${SY.user.email?'you@gmail.com':'DELETE'}"></label><button class="btn bad" data-a="sync-delete" id="del-btn" disabled>Delete my account</button></details>`+PRIVACY;
