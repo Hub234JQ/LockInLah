@@ -323,6 +323,26 @@ body.chat-open #menufab:not(.open){z-index:40}
 .ch-board.fx-sky{border-color:#86bfeb;box-shadow:0 8px 30px #86bfeb55}.ch-board.fx-sky::after{background-image:radial-gradient(ellipse 60px 18px at 30% 20%,rgba(255,255,255,.35) 60%,transparent 70%),radial-gradient(ellipse 80px 22px at 75% 65%,rgba(255,255,255,.28) 60%,transparent 70%);background-size:480px 480px,600px 600px;animation:chsky 60s linear infinite}
 @keyframes chsky{to{background-position:480px 0,600px 0}}
 @media (prefers-reduced-motion:reduce){.ch-board[class*=fx-]::after{animation:none}}
+.aq-levels{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.aq-levels .chip,.aq-acts .chip{min-height:44px}
+.aq-start h3,.aq-result h3{margin:0 0 6px}
+.aq-start p,.aq-result p{margin:0 0 14px}
+.aq-start details{margin-top:14px}
+.aq-start details p{margin:8px 0 0}
+.aq-start [role=status]:empty{display:none}
+.aq-result .aq-score{font-size:clamp(26px,5vw,34px);font-weight:700;margin-bottom:8px}
+.aq-result-actions{display:flex;flex-wrap:wrap;gap:8px}
+@media(max-width:650px){
+  .aq-bar .aq-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%}
+  .aq-tabs .chip{padding:6px 3px;font-size:clamp(12px,3.5vw,14px);white-space:normal;overflow-wrap:anywhere;line-height:1.2}
+  .aq-tabs .chip span{margin-inline-end:2px}
+  .aq-acts{margin-inline-start:auto}
+  .aq-levels{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+  .aq-levels .chip{padding-inline:4px}
+  .aq-result-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .aq-result-actions .btn{min-height:44px;white-space:normal;padding:8px}
+  .aq-result-actions .aq-share{grid-column:1/-1}
+}
 .guess-opts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
 @media (max-width:600px){.guess-pic{height:34vh}.guess-opts .opt{padding:8px 10px;min-height:40px;font-size:14px}}.guess-opts .opt{margin:0}
 .resume-list{display:grid;gap:10px;margin-top:12px}
@@ -330,8 +350,18 @@ body.chat-open #menufab:not(.open){z-index:40}
 .resume-row>div{display:flex;flex-direction:column;gap:2px;min-width:0}.resume-row .mut{font-size:13px}.resume-row .btn{flex:none}.resume-row .resume-del{min-width:40px;min-height:40px;padding:0 10px}
 .man-steps{display:flex;gap:4px;margin:0 0 12px}.man-steps i{flex:1;height:6px;border-radius:3px;background:var(--line)}.man-steps i.done{background:var(--ok)}.man-steps i.now{background:var(--co)}
 .adm-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:14px}.adm-stat{display:flex;flex-direction:row;align-items:center;gap:12px;padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:var(--zone)}.adm-stat .adm-ic{font-size:22px}.adm-stat b{display:block;font-size:26px;line-height:1.1}.adm-stat span{font-size:13px;color:var(--mut)}
-.adm-bar{margin-bottom:10px}.aq-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin:0 0 12px}.aq-bar .set-tabs{margin:0}.aq-acts{display:flex;gap:6px;flex-wrap:wrap}.aq-quit{display:flex;justify-content:flex-end;margin:-4px 0 6px}
-.adm-feats{display:grid;gap:8px}.adm-anime-section{margin-top:16px;padding-top:16px;border-top:1px solid var(--line)}.adm-anime-section h3{margin:0 0 12px}.adm-account-id code{overflow-wrap:anywhere}.adm-switch{flex:none;width:48px;height:28px;border-radius:999px;border:1px solid var(--line);background:var(--bg);position:relative;cursor:pointer;padding:0}.adm-switch i{position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:var(--mut);transition:left .15s}.adm-switch.on{background:var(--co);border-color:var(--co)}.adm-switch.on i{left:23px;background:var(--bg)}
+.adm-bar{margin-bottom:10px}.aq-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin:0 0 12px}.aq-bar .set-tabs{margin:0;flex-wrap:wrap;overflow:visible}.aq-tabs .chip{min-height:44px}.aq-tabs .chip span{margin-inline-end:4px}.aq-acts{display:flex;gap:6px;flex-wrap:wrap}.aq-quit{display:flex;justify-content:flex-end;margin:-4px 0 6px}
+.adm-feats{display:grid;gap:8px}.adm-anime-section{margin-top:16px;padding-top:16px;border-top:1px solid var(--line)}.adm-anime-section h3{margin:0 0 12px}.adm-account-id code{overflow-wrap:anywhere}
+.adm-access-list{border:1px solid var(--line);border-radius:14px;background:var(--bg)}
+.adm-access-list summary{padding:12px;min-height:44px;cursor:pointer;font-weight:700}
+.adm-access-list summary .mut{font-size:13px;font-weight:500;margin-inline-start:6px}
+.adm-access-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;max-height:min(60vh,36rem);overflow:auto;padding:8px 12px 12px;scrollbar-gutter:stable}
+.adm-access-card{display:flex;flex-direction:column;justify-content:space-between;gap:10px;min-width:0;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--zone)}
+.adm-access-card .adm-who{overflow-wrap:anywhere}
+.adm-access-card .chip{width:100%;min-height:44px;padding:6px;white-space:normal}
+@media(max-width:1000px){.adm-access-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:800px){.adm-access-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:600px){.adm-access-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}.adm-switch{flex:none;width:48px;height:28px;border-radius:999px;border:1px solid var(--line);background:var(--bg);position:relative;cursor:pointer;padding:0}.adm-switch i{position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:var(--mut);transition:left .15s}.adm-switch.on{background:var(--co);border-color:var(--co)}.adm-switch.on i{left:23px;background:var(--bg)}
 .adm-toggle{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;margin:0;border:1px solid var(--line);border-radius:14px;background:var(--zone)}.adm-toggle>div{display:flex;flex-direction:column;gap:2px}.adm-toggle span{font-size:13px}.adm-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}.adm-col .lbl{margin:0 0 8px}.adm-none{margin:0;font-size:14px}.adm-foot{font-size:12px;margin:12px 2px 0}
 .adm-av{position:relative;flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-weight:700;background:var(--line);color:var(--ink)}.adm-av.a{background:var(--co);color:var(--bg)}.adm-av i{position:absolute;right:-1px;bottom:-1px;width:11px;height:11px;border-radius:50%;background:#3ccf7a;border:2px solid var(--zone)}
 .adm-who{display:flex;flex-direction:column;gap:1px;min-width:0;flex:1;overflow-wrap:anywhere}.adm-seen{font-size:12px}.adm-act{display:flex;align-items:center;gap:6px;flex:none}.adm-act .chip{padding:6px 12px;font-size:13px}
@@ -3091,7 +3121,7 @@ function boardsPush(now){
 const BOARDS={
   coins:{col:'coinsLeaderboard',title:'🪙 Coins',max:1e8,best:()=>coins()||null,how:'Play any game to earn coins',play:'games',unit:'coins'},
   sprint:{col:'sprintLeaderboard',title:'⚡ Quiz Sprint',max:2125,best:()=>{const b=ls.get(SPRINT_BEST,null);return Number.isInteger(b)?b:null},how:'Finish a Sprint to set a score',play:'sprint'},
-  anime:{col:'animeLeaderboard',title:'🎬 Scene',max:1000,best:()=>{const b=lsr(GUESS_BEST,{})['scene:Popular anime'];return Number.isInteger(b)?b:null},how:'Finish a Guess the anime game to set a score',play:'anime-play'},
+  anime:{col:'animeLeaderboard',title:'🎬 Scene',max:1000,best:()=>{const b=lsr(GUESS_BEST,{})['scene:Popular anime'];return Number.isInteger(b)?b:null},how:'Finish a Normal Scene game to set a score',play:'anime-play'},
   song:{col:'songLeaderboard',title:'🎵 Opening',max:1000,best:()=>{const b=lsr(GUESS_BEST,{})['song:Openings'];return Number.isInteger(b)?b:null},how:'Finish a Guess the opening game to set a score',play:'song-tab'},
   char:{col:'charLeaderboard',title:'🧑 Character',max:1000,best:()=>{const v=Object.entries(lsr(GUESS_BEST,{})).filter(([k,x])=>k.startsWith('char:')&&Number.isInteger(x)).map(([,x])=>x);return v.length?Math.max(...v):null},how:'Finish a Guess the character game (any series) to set a score',play:'char-play'}
 };
@@ -3817,8 +3847,18 @@ const webQuiz={topic:'',images:true,busy:false,message:'',project:null,newProj:f
 /* ---------- Guess the character: zoomed-in official AniList art, zooms out for fewer points ---------- */
 const GUESS_BEST='amlq-guess-best'; /* amlq- so best scores sync to the account (was rq-guess-best, device only) */
 try{const old=JSON.parse(localStorage.getItem('rq-guess-best')||'null');if(old&&typeof old==='object'){const cur=JSON.parse(localStorage.getItem(GUESS_BEST)||'{}');for(const k in old)if(Number.isInteger(old[k]))cur[k]=Math.max(cur[k]||0,old[k]);localStorage.setItem(GUESS_BEST,JSON.stringify(cur));localStorage.removeItem('rq-guess-best')}}catch(e){}
-const GUESS_ZOOM=[4,2.6,1.7,1],SCENE_ZOOM=[1,1,1,1],SCENE_TILES=20,SCENE_SHOW=[3,6,11,20],GUESS_PTS=[100,70,40,20],GUESS_ROUNDS=10;
-const guess={mode:'char',series:'',busy:false,msg:'',chars:[],round:null,n:0,score:0,title:''};
+const GUESS_ZOOM=[4,2.6,1.7,1],SCENE_ZOOM=[1,1,1,1],SCENE_TILES=20,GUESS_PTS=[100,70,40,20],GUESS_ROUNDS=10;
+const SCENE_LEVELS={
+  easy:{label:'Easy',tiles:[8,12,16,20]},
+  normal:{label:'Normal',tiles:[3,6,11,20]},
+  hard:{label:'Hard',tiles:[1,3,7,20]}
+};
+const guess={mode:'char',difficulty:'normal',series:'',busy:false,msg:'',chars:[],round:null,n:0,score:0,title:''};
+const sceneLevel=g=>SCENE_LEVELS[g.difficulty]||SCENE_LEVELS.normal;
+function guessBestKey(g){
+  const key=g.mode+':'+g.title;
+  return g.mode==='scene'&&g.difficulty!=='normal'?key+':'+g.difficulty:key;
+}
 /* scene mode: popular anime, picture is a real episode screenshot from Kitsu (AniList banner if none) */
 async function guessLoadScenes(){
   const query=`query{Page(perPage:60){media(type:ANIME,isAdult:false,sort:[POPULARITY_DESC]){title{romaji english} bannerImage}}}`;
@@ -3889,15 +3929,15 @@ function guessPage(){
   if(g.loading||(g.chars.length&&!r)){
     body=`<section class="zone"><p class="mut" role="status">Loading the next scene…</p></section>`;
   }else if(!g.chars.length&&g.mode==='scene'){
-    const hi=best['scene:Popular anime'];
-    body=`<section class="zone"><h3 style="margin-bottom:8px">How to play</h3><ol class="how">
-      <li>You see a screenshot from a popular anime, <b>mostly covered by tiles</b>.</li>
-      <li>Pick which anime it's from (4 choices).</li>
-      <li>Stuck? Press <b>Reveal more</b> to uncover more tiles. It costs 🪙 coins (30, 30, 20), and the round is worth less: 100 → 70 → 40 → 20 points.</li>
-      <li>10 rounds. Share your best score on the <button class="linkbtn" data-a="leaderboard" data-v="anime">leaderboard</button>.</li></ol>
-      ${hi?`<p class="mut">Your best: ${hi} points</p>`:''}
-    <button class="btn" data-a="guess-start" ${g.busy?'disabled':''}>${g.busy?'Loading…':'Start'}</button>
-    <p class="mut" role="status">${esc(g.msg)}</p></section>`;
+    const level=sceneLevel(g),hi=best[guessBestKey({...g,title:'Popular anime'})];
+    body=`<section class="zone aq-start"><h3>Guess the scene</h3><p class="mut">Name the anime from a partly covered screenshot. 10 rounds.</p>
+      <div class="lbl" id="aq-level-label">Difficulty</div>
+      <div class="aq-levels" role="group" aria-labelledby="aq-level-label">${Object.entries(SCENE_LEVELS).map(([key,item])=>`<button class="chip${key===g.difficulty?' on':''}" aria-pressed="${key===g.difficulty}" data-a="guess-level" data-v="${key}" ${g.busy?'disabled':''}>${item.label}</button>`).join('')}</div>
+      <p class="mut" aria-live="polite">${level.tiles[0]} of ${SCENE_TILES} tiles visible at the start.${hi!=null?` Best: ${hi} points.`:''}</p>
+      <button class="btn" data-a="guess-start" ${g.busy?'disabled':''}>${g.busy?'Loading…':'Start'}</button>
+      <p class="mut" role="status">${esc(g.msg)}</p>
+      <details><summary>How scoring works</summary><p class="mut">A correct answer starts at 100 points. Each reveal costs coins and lowers the round value to 70, 40, then 20 points. Normal scores count toward the Scene leaderboard.</p></details>
+    </section>`;
   }else if(!g.chars.length){
     body=`<section class="zone"><h3 style="margin-bottom:8px">How to play</h3><ol class="how">
       <li>Type an anime or manga you know, then press <b>Start</b>.</li>
@@ -3908,13 +3948,15 @@ function guessPage(){
     <p class="mut" role="status">${esc(g.msg)}</p>
     ${(()=>{const tops=Object.entries(best).filter(([k])=>k.startsWith('char:')).sort((a,b)=>b[1]-a[1]).slice(0,5);return tops.length?`<p class="lbl">Your best</p><ul class="mut" style="margin:0">${tops.map(([k,v])=>`<li>${esc(k.slice(5))}: ${v} points</li>`).join('')}</ul>`:''})()}</section>`;
   }else if(g.n>=GUESS_ROUNDS&&r?.picked!=null&&g.done){
-    const key=g.mode+':'+g.title,hi=Math.max(best[key]||0,g.score);
-    body=`<section class="zone"><h3>${esc(g.title)}: ${g.score} points</h3><p>${g.earned?`<span class="coin-tag">+${g.earned} 🪙</span> `:''}<span class="mut">Best: ${hi} · Total ${coins().toLocaleString()} coins</span></p>
-    <div class="row"><button class="btn" data-a="guess-again">Play again</button>${g.mode==='scene'?'<button class="btn alt" data-a="leaderboard" data-v="anime">Share on leaderboard</button>':'<button class="btn alt" data-a="guess-new">Another series</button>'}</div></section>`;
+    const hi=Math.max(best[guessBestKey(g)]||0,g.score),scene=g.mode==='scene';
+    body=`<section class="zone aq-result"><h3>${esc(g.title)}${scene?' · '+sceneLevel(g).label:''}</h3><p class="aq-score">${g.score.toLocaleString()} points</p>
+    <p>${g.earned?`<span class="coin-tag">+${g.earned} 🪙</span> `:''}<span class="mut">Best: ${hi.toLocaleString()} · Total ${coins().toLocaleString()} coins</span></p>
+    <div class="aq-result-actions"><button class="btn" data-a="guess-again">Play again</button>${scene?'<button class="btn alt" data-a="guess-new">Change difficulty</button>':'<button class="btn alt" data-a="guess-new">Another series</button>'}
+    ${scene&&g.difficulty==='normal'?'<button class="btn alt aq-share" data-a="leaderboard" data-v="anime">Share on leaderboard</button>':''}</div></section>`;
   }else{
     const z=r.picked!=null?1:(g.mode==='scene'?SCENE_ZOOM:GUESS_ZOOM)[r.zoom],right=r.picked!=null&&r.opts[r.picked]===r.ans;
-    body=`<section class="zone"><div class="row" style="justify-content:space-between"><span class="mut">${esc(g.title)} · Round ${g.n} of ${GUESS_ROUNDS} · <b>${g.mode==='scene'?esc(r.part):'Guess from: '+esc(r.part||'Hair')}</b></span><b>${g.score} points</b></div>
-    <div class="guess-pic${g.mode==='scene'?' scene':''}" role="img" aria-label="${g.mode==='scene'?'Partly hidden anime scene':'Zoomed-in picture of a character'}" style="background-image:url('${esc(r.ans.image)}');background-size:${g.mode==='scene'?'cover':z*100+'% auto'};background-position:${g.mode==='scene'||z===1?(g.mode==='scene'?'50% 50%':'50% 20%'):r.x+'% '+r.y+'%'}">${g.mode==='scene'&&r.tiles?`<div class="scene-covers" aria-hidden="true">${(()=>{const open=new Set(r.picked!=null?r.tiles:r.tiles.slice(0,SCENE_SHOW[r.zoom]));return [...Array(SCENE_TILES).keys()].map(i=>`<i class="${open.has(i)?'open':''}"></i>`).join('')})()}</div>`:''}</div>
+    body=`<section class="zone"><div class="row" style="justify-content:space-between"><span class="mut">${esc(g.title)} · Round ${g.n} of ${GUESS_ROUNDS}${g.mode==='scene'?' · '+sceneLevel(g).label:''} · <b>${g.mode==='scene'?esc(r.part):'Guess from: '+esc(r.part||'Hair')}</b></span><b>${g.score} points</b></div>
+    <div class="guess-pic${g.mode==='scene'?' scene':''}" role="img" aria-label="${g.mode==='scene'?'Partly hidden anime scene':'Zoomed-in picture of a character'}" style="background-image:url('${esc(r.ans.image)}');background-size:${g.mode==='scene'?'cover':z*100+'% auto'};background-position:${g.mode==='scene'||z===1?(g.mode==='scene'?'50% 50%':'50% 20%'):r.x+'% '+r.y+'%'}">${g.mode==='scene'&&r.tiles?`<div class="scene-covers" aria-hidden="true">${(()=>{const open=new Set(r.picked!=null?r.tiles:r.tiles.slice(0,sceneLevel(g).tiles[r.zoom]));return [...Array(SCENE_TILES).keys()].map(i=>`<i class="${open.has(i)?'open':''}"></i>`).join('')})()}</div>`:''}</div>
     <div class="aq-quit"><button class="chip" data-a="guess-quit">✕ Quit game</button></div>${r.picked==null?`<p class="mut">Worth ${GUESS_PTS[r.zoom]} points${r.zoom<GUESS_ZOOM.length-1?(()=>{const cost=revealCost(r),free=revealFree(),poor=!free&&coins()<cost;return ` · <button class="chip" data-a="guess-zoom" ${poor?'disabled title="Not enough coins"':''}>${g.mode==='scene'?'Reveal more':'Zoom out'} (${free?'free · admin':'−'+cost+' 🪙'})</button>${poor?` <span class="mut" style="font-size:12px">Need ${cost} 🪙 (you have ${coins()})</span>`:''}`})():''}</p>`:
       `<p style="color:var(${right?'--ok':'--no'})" role="status"><b>${right?`Correct! +${GUESS_PTS[r.zoom]}`:`It was ${esc(r.ans.name)}`}</b></p>`}
     <div class="guess-opts">${r.opts.map((o,i)=>`<button class="opt${r.picked!=null&&o===r.ans?' ok':''}${r.picked===i&&o!==r.ans?' no':''}" data-a="guess-pick" data-v="${i}" ${r.picked!=null?'disabled':''}>${esc(o.name)}</button>`).join('')}</div>
@@ -3938,6 +3980,7 @@ document.addEventListener('keydown',e=>{
   else if(r.picked!=null&&(e.key==='n'||e.key==='N')){e.preventDefault();guess.focus=true;guessAction('guess-next')}
 });
 async function guessStart(){
+  if(guess.busy)return;
   const input=document.getElementById('guess-series');if(input)guess.series=input.value.trim();
   if(guess.mode!=='scene'&&!guess.series){guess.msg='Type an anime or manga first.';guessPage();return}
   guess.busy=true;guess.msg='';guessPage();
@@ -3951,11 +3994,15 @@ function guessAction(a,b){
   if(a==='guess'){guessPage();window.scrollTo(0,0)}
   else if(a==='guess-quit'){if(guess.score&&!confirm('Quit this game? Your points so far will not count.'))return;Object.assign(guess,{chars:[],round:null,n:0,score:0,done:false,msg:'',loading:false});guessPage();window.scrollTo(0,0)}
   else if(a==='guess-mode'){songAudio()?.pause();const m=b.dataset.v==='scene'?'scene':'char';if(m!==guess.mode)Object.assign(guess,{mode:m,chars:[],round:null,n:0,score:0,done:false,msg:'',loading:false});guessPage();window.scrollTo(0,0)}
+  else if(a==='guess-level'&&guess.mode==='scene'&&!guess.busy&&!guess.chars.length&&Object.hasOwn(SCENE_LEVELS,b.dataset.v)){
+    guess.difficulty=b.dataset.v;guessPage();
+    app.querySelector('[data-a="guess-level"][aria-pressed="true"]')?.focus({preventScroll:true});
+  }
   else if(a==='guess-start')guessStart();
   else if(a==='guess-zoom'&&r&&r.picked==null&&r.zoom<GUESS_ZOOM.length-1){if(!revealFree()){const cost=revealCost(r);if(!spendCoins(cost))return;}r.zoom++;guessPage()}
   else if(a==='guess-pick'&&r&&r.picked==null){r.picked=+b.dataset.v;if(r.opts[r.picked]===r.ans)guess.score+=GUESS_PTS[r.zoom];guessPage()}
   else if(a==='guess-next'&&r){
-    if(guess.n>=GUESS_ROUNDS){guess.done=true;guess.earned=addCoins(guess.score);const k=guess.mode+':'+guess.title,best=lsr(GUESS_BEST,{});best[k]=Math.max(best[k]||0,guess.score);try{localStorage.setItem(GUESS_BEST,JSON.stringify(best))}catch{}guessPage()}
+    if(guess.n>=GUESS_ROUNDS){guess.done=true;guess.earned=addCoins(guess.score);const k=guessBestKey(guess),best=lsr(GUESS_BEST,{});best[k]=Math.max(best[k]||0,guess.score);try{localStorage.setItem(GUESS_BEST,JSON.stringify(best))}catch{}guessPage()}
     else{guess.n++;guessNewRound().then(()=>{if(VIEW==='guess'){guess.focus=true;guessPage()}})}
   }
   else if(a==='guess-again'){Object.assign(guess,{n:1,score:0,done:false,used:new Set()});guessNewRound().then(()=>{if(VIEW==='guess')guessPage()})}
@@ -3971,16 +4018,16 @@ const ANIME_SONGS=[
   ['Cowboy Bebop','Tank!','Seatbelts'],['Code Geass','COLORS','FLOW'],['Steins;Gate','Hacking to the Gate','Kanako Ito'],['Fairy Tail','Snow Fairy','FUNKIST'],['Tokyo Revengers','Cry Baby','Official HIGE DANdism'],
   ['Blue Lock','Chaos ga Kiwamaru','UNISON SQUARE GARDEN'],['Bocchi the Rock!','Seishun Complex','Kessoku Band'],['Dr. Stone','Good Morning World','BURNOUT SYNDROMES'],['Black Clover','Haruka Mirai','Kankaku Piero'],
   ['Erased','Re:Re:','ASIAN KUNG-FU GENERATION'],['Kill la Kill','Sirius','Eir Aoi'],['Re:Zero','Redo','Konomi Suzuki'],['The Promised Neverland','Touch off','UVERworld'],['Dandadan','Otonoke','Creepy Nuts'],
-  ['Mashle','Bling-Bang-Bang-Born','Creepy Nuts'],['Your Name','Zenzenzense','RADWIMPS'],['Dragon Ball Z','Cha-La Head-Cha-La','Hironobu Kageyama'],['Wind Breaker','Inferno','Mrs. GREEN APPLE'],['Hell\'s Paradise','W●RK','Ringo Sheena']
+  ['Mashle','Bling-Bang-Bang-Born','Creepy Nuts'],['Your Name','Zenzenzense','RADWIMPS'],['Dragon Ball Z','Cha-La Head-Cha-La','Hironobu Kageyama'],['Fire Force','Inferno','Mrs. GREEN APPLE'],['Hell\'s Paradise','W●RK','Ringo Sheena']
 ];
-const SONG_PTS=[100,80,60,40],SONG_ROUNDS=10,SONG_CLIP=[3,6,12,30];
+const SONG_PTS=[100,80,60,40],SONG_ROUNDS=10,SONG_CLIP=[3,6,12,30],SONG_CATALOG_VERSION=2;
 const songQ={busy:false,msg:'',list:null,n:0,score:0,round:null,done:false,earned:0};
 const normT=t=>String(t||'').toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g,' ').trim();
 async function songPreview([anime,song,artist]){
   const r=await fetch('https://itunes.apple.com/search?'+new URLSearchParams({term:song+' '+artist,media:'music',entity:'song',limit:'8'}),{signal:AbortSignal.timeout(10000),credentials:'omit'});
   const list=((await r.json())?.results||[]).filter(x=>/^https:\/\/[a-z0-9-]+\.itunes\.apple\.com\//.test(x.previewUrl||''));
-  const a=normT(artist).slice(0,4),s1=normT(song).split(' ')[0];
-  const hit=list.find(x=>normT(x.artistName).includes(a)&&normT(x.trackName).includes(s1))||list.find(x=>normT(x.artistName).includes(a));
+  const expectedArtist=normT(artist),expectedSong=normT(song);
+  const hit=list.find(x=>normT(x.artistName)===expectedArtist&&normT(x.trackName)===expectedSong);
   return hit?{anime,song,artist,audio:hit.previewUrl,link:/^https:\/\/music\.apple\.com\//.test(hit.trackViewUrl||'')?hit.trackViewUrl:''}:null;
 }
 /* n random songs with working previews; each comes with 3 other anime as wrong choices */
@@ -4029,7 +4076,7 @@ async function songAction(a,b){
   if(a==='song-quit'){if(songQ.score&&!confirm('Quit this game? Your points so far will not count.'))return;songAudio()?.pause();Object.assign(songQ,{list:null,n:0,score:0,round:null,done:false,earned:0,msg:''});songPage();window.scrollTo(0,0);return}
   else if(a==='song-start'){
     if(q.busy)return;Object.assign(q,{busy:true,msg:'',list:null,done:false,n:0,score:0,earned:0,round:null});songPage();
-    try{const list=await songPick(SONG_ROUNDS);if(list.length<3)throw new Error('few');Object.assign(q,{list,n:1,round:{...list[0],level:0,picked:null}})}
+    try{const list=await songPick(SONG_ROUNDS);if(list.length<3)throw new Error('few');Object.assign(q,{list,n:1,round:{...list[0],level:0,picked:null},catalogVersion:SONG_CATALOG_VERSION})}
     catch{q.msg='Could not load songs. Check your internet and try again.'}
     q.busy=false;if(VIEW==='guess'&&guess.mode==='song'){songPage();songPlay()}
   }
@@ -4822,10 +4869,10 @@ async function restrictedAnimeAction(action,choice){
   if(VIEW==='restricted-anime')restrictedAnimePage();
 }
 function webTabs(cur){
-  const t=[['scene','guess-mode','scene','🎬 Scene'],['song','song-tab','','🎵 Opening'],['char','guess-mode','char','🧑 Character'],['live','live-anime','','🎉 Live'],['web','web-quiz','','✍️ Make a quiz']];
+  const t=[['scene','guess-mode','scene','Scene','🎬'],['song','song-tab','','Opening','🎵'],['char','guess-mode','char','Character','🧑'],['live','live-anime','','Live','🎉'],['web','web-quiz','','Make a quiz','✍️']];
   if(restrictedAnime.allowed)t.push(['restricted','restricted-anime','','18+ Titles']);
   const lb={scene:'anime',song:'song',char:'char'}[cur]||'coins';
-  return `<div class="aq-bar"><div class="set-tabs" role="tablist" aria-label="Game mode">${t.map(([k,a,v,l])=>`<button class="chip${cur===k?' on':''}" role="tab" aria-selected="${cur===k}" data-a="${a}" ${v?`data-v="${v}"`:''}>${l}</button>`).join('')}</div>
+  return `<div class="aq-bar"><div class="set-tabs aq-tabs" role="tablist" aria-label="Game mode">${t.map(([k,a,v,l,icon])=>`<button class="chip${cur===k?' on':''}" role="tab" aria-selected="${cur===k}" data-a="${a}" ${v?`data-v="${v}"`:''}>${icon?`<span aria-hidden="true">${icon}</span>`:''}${l}</button>`).join('')}</div>
     ${cur==='restricted'?'':`<div class="aq-acts"><button class="chip" data-a="leaderboard" data-v="${lb}" title="Leaderboard">🏆 Leaderboard</button></div>`}</div>`;
 }
 function webQuizPage(){
@@ -6936,7 +6983,7 @@ async function memberPing(){
 const ONLINE_MS=5*60000;
 setInterval(()=>{if(document.visibilityState==='visible'&&SY.user&&!SY.user.isAnonymous)memberPing()},2*60000);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&SY.user&&!SY.user.isAnonymous&&Date.now()-(memberPing.at||0)>60000)memberPing()});
-const animeAdmin={busy:false,ready:false,allowed:new Set(),msg:''};
+const animeAdmin={busy:false,ready:false,allowed:new Set(),msg:'',accountsOpen:false,accountsScroll:0};
 function refreshAnimeAdmin(){if(VIEW==='admin'&&ADM.tab==='features')adminPage()}
 async function loadAnimeAccess(){
   if(!ANIME_MANAGER||animeAdmin.busy)return;
@@ -6989,13 +7036,15 @@ function animeAdminPanel(rows){
   const label=row=>JSON.stringify([(row.name||'Unnamed account').trim().toLowerCase(),maskEmail(row.email).toLowerCase()]);
   const counts=new Map();
   for(const row of accounts.values()){const key=label(row);counts.set(key,(counts.get(key)||0)+1)}
-  return `<p class="mut">Import title and release details for the quiz. Use the list below to manage who can play.</p><div class="row"><button class="btn alt" data-a="adm-anime-import" ${animeAdmin.busy||!animeAdmin.ready?'disabled':''}>Load titles from MyAnimeList</button><button class="chip" data-a="adm-anime-refresh" ${animeAdmin.busy?'disabled':''}>Refresh</button></div>
+  return `<p class="mut">Import titles for the quiz and manage who can play.</p><div class="row"><button class="btn alt" data-a="adm-anime-import" ${animeAdmin.busy||!animeAdmin.ready?'disabled':''}>Load titles from MyAnimeList</button><button class="chip" data-a="adm-anime-refresh" ${animeAdmin.busy?'disabled':''}>Refresh</button></div>
     <p class="mut" role="status">${esc(animeAdmin.msg)}</p>
-    ${animeAdmin.ready?`<div class="adm-list">${[...accounts.values()].map(row=>{
+    ${animeAdmin.ready?`<details class="adm-access-list" ${animeAdmin.accountsOpen?'open':''}>
+      <summary>Manage accounts <span class="mut">${animeAdmin.allowed.size} allowed · ${accounts.size} total</span></summary>
+      <div class="adm-access-grid">${[...accounts.values()].map(row=>{
       const allowed=animeAdmin.allowed.has(row.uid);
       const email=maskEmail(row.email),duplicate=counts.get(label(row))>1;
-      return `<div class="adm-row"><div class="adm-who"><b>${esc(row.name||'Unnamed account')}${row.uid===SY.user?.uid?' <span class="mut">(you)</span>':''}</b>${email?`<span class="mut">${esc(email)}</span>`:''}${duplicate||!email?`<span class="mut adm-account-id">Account ID <code>${esc(row.uid)}</code></span>`:''}</div><button class="chip" data-a="adm-anime-grant" data-uid="${esc(row.uid)}" data-v="${allowed?'off':'on'}" ${animeAdmin.busy?'disabled':''}>${allowed?'Revoke access':'Allow access'}</button></div>`;
-    }).join('')||'<p class="mut">No signed-in accounts yet.</p>'}</div>`:''}`;
+      return `<div class="adm-access-card"><div class="adm-who"><b>${esc(row.name||'Unnamed account')}${row.uid===SY.user?.uid?' <span class="mut">(you)</span>':''}</b>${email?`<span class="mut">${esc(email)}</span>`:''}${duplicate||!email?`<span class="mut adm-account-id">Account ID <code>${esc(row.uid)}</code></span>`:''}</div><button class="chip" data-a="adm-anime-grant" data-uid="${esc(row.uid)}" data-v="${allowed?'off':'on'}" ${animeAdmin.busy?'disabled':''}>${allowed?'Revoke access':'Allow access'}</button></div>`;
+    }).join('')||'<p class="mut">No signed-in accounts yet.</p>'}</div></details>`:''}`;
 }
 async function adminLoad(){
   if(!ISADMIN)return;ADM.busy=true;ADM.msg='';adminPage();
@@ -7012,6 +7061,11 @@ async function adminLoad(){
   if(ADM.tab==='features')loadAnimeAccess();
 }
 function adminPage(){
+  const accountList=app.querySelector('.adm-access-list');
+  if(accountList){
+    animeAdmin.accountsOpen=accountList.open;
+    if(accountList.open)animeAdmin.accountsScroll=accountList.querySelector('.adm-access-grid').scrollTop;
+  }
   VIEW='admin';
   if(!ISADMIN){app.innerHTML=`<div class="dashboard-head"><div class="row" style="align-items:center;gap:12px;flex-wrap:nowrap"><button class="backbtn" data-a="settings" title="Back to Settings" aria-label="Back to Settings"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2>Admin</h2></div></div><section class="zone"><p>Only admins can see this page.</p></section>`;return}
   const me=SY.user?.uid,rows=ADM.rows||[];
@@ -7032,6 +7086,10 @@ function adminPage(){
     <p class="mut adm-foot">Users = everyone except admins · Online = site open in the last 5 minutes · <a href="https://console.firebase.google.com/project/${FIREBASE.projectId}/authentication/users" target="_blank" rel="noopener noreferrer">Firebase sign-in list ↗</a></p>`;
   const icon=(a,t,svg)=>`<button class="backbtn" data-a="${a}" title="${t}" aria-label="${t}">${svg}</button>`;
   app.innerHTML=`<div class="dashboard-head"><div class="row" style="align-items:center;gap:12px;flex-wrap:nowrap"><button class="backbtn" data-a="settings" title="Back to Settings" aria-label="Back to Settings"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2>Admin</h2></div><div class="row" style="gap:8px">${icon('adm-load','Refresh','<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>')}</div></div>${body}<p class="mut" role="status">${esc(ADM.msg)}</p>`;
+  if(animeAdmin.accountsOpen){
+    const grid=app.querySelector('.adm-access-grid');
+    if(grid)grid.scrollTop=animeAdmin.accountsScroll;
+  }
 }
 document.addEventListener('input',e=>{if(e.target.id!=='adm-q')return;const q=e.target.value.trim().toLowerCase();let n=0;document.querySelectorAll('.adm-list .adm-row').forEach(r=>{const ok=!q||r.dataset.s.includes(q);r.style.display=ok?"":"none";if(ok)n++});const m=document.getElementById('adm-nomatch');if(m)m.hidden=!!n});
 async function adminSet(uid,on){
@@ -7177,9 +7235,15 @@ function restoreTabView(){
       }
       chessPage();chAiTurn();break;
     case 'guess':
-      if(state.song){Object.assign(songQ,state.song);songPage()}
+      if(state.song){
+        if(state.song.list&&!state.song.done&&state.song.catalogVersion!==SONG_CATALOG_VERSION){
+          songQ.msg='The opening song list was corrected. Start a new game for the updated answers.';
+        }else Object.assign(songQ,state.song);
+        songPage();
+      }
       else if(state.guess&&['char','scene'].includes(state.guess.mode)){
-        Object.assign(guess,state.guess,{used:new Set(state.guess.used||[])});
+        const difficulty=Object.hasOwn(SCENE_LEVELS,state.guess.difficulty)?state.guess.difficulty:'normal';
+        Object.assign(guess,state.guess,{difficulty,used:new Set(state.guess.used||[])});
         if(guess.round)guess.round.ans=guess.round.opts.find(option=>option.name===guess.round.ans?.name)||guess.round.ans;
         else if(!guess.done)guess.chars=[];
         guessPage();
