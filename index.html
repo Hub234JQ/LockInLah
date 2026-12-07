@@ -71,7 +71,7 @@ input[type=file]::file-selector-button{border:1px solid var(--line);border-radiu
 .nav-destinations button{min-height:42px;border:0;border-radius:10px;background:transparent;color:var(--mut);font-weight:650;font-size:14px;padding:6px 4px}
 .nav-destinations button[aria-current=page],.nav-destinations button:hover{background:var(--zone);color:var(--co)}
 @media(max-width:440px){.nav-destinations button{font-size:12px}}
-.set-tabs{margin:-6px 0 4px}.dashboard-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:10px;margin-bottom:18px}
+.set-tabs{margin:-6px 0 4px}.how{margin:0 0 12px;padding-left:22px;line-height:1.6}.how li{margin:2px 0}.linkbtn{background:none;border:0;padding:0;color:var(--co);text-decoration:underline;font:inherit;cursor:pointer}.dashboard-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:10px;margin-bottom:18px}
 .dashboard-head h2{font-size:clamp(26px,4vw,36px)}
 .dashboard-head p{margin:0}
 .test-hero{margin-bottom:20px;padding:clamp(18px,4vw,28px);border:1px solid var(--line);background:linear-gradient(130deg,var(--zone),var(--bg));display:grid;gap:14px}
@@ -2942,6 +2942,7 @@ function playCard(){
   return `<section class="zone play-card"><p class="lbl" style="margin-top:0">Play and create</p><div class="play-grid">
     ${PROJ||EMPTY?'':`<button class="play-tile" data-a="sprint"><b>${loadMode('sprint')?'Continue Quiz Sprint':'Quiz Sprint'}</b><span>Race the clock, beat your best</span></button>`}
     <button class="play-tile" data-a="live-game"><b>Live game</b><span>Play with friends using a QR code</span></button>
+    <button class="play-tile" data-a="anime-play"><b>Anime games</b><span>Guess the anime or character from a zoomed-in picture</span></button>
 
   </div></section>`;
 }
@@ -2949,10 +2950,15 @@ function playCard(){
 /* privacy: show emails as j•••@gmail.com and only first names, so screenshots don't leak details */
 function maskEmail(e){e=String(e||'');const at=e.indexOf('@');if(at<1)return e?'•••':'';return e[0]+'•••'+e.slice(at)}
 const firstName=n=>String(n||'').trim().split(/\s+/)[0]||'';
-function sprintBoardApi(){
-  if(!SY.user||!SY.fs)return null;
+/* each game keeps its own shared leaderboard */
+const BOARDS={
+  sprint:{col:'sprintLeaderboard',title:'Quiz Sprint',max:2125,best:()=>{const b=ls.get(SPRINT_BEST,null);return Number.isInteger(b)?b:null},how:'Finish a Sprint to set a score',play:'sprint'},
+  anime:{col:'animeLeaderboard',title:'Guess the anime',max:1000,best:()=>{const b=lsr(GUESS_BEST,{})['scene:Popular anime'];return Number.isInteger(b)?b:null},how:'Finish a Guess the anime game to set a score',play:'anime-play'}
+};
+function sprintBoardApi(kind){
+  if(!SY.user||!SY.fs||SY.user.isAnonymous)return null;
   const {fs,db,user}=SY;
-  const collection=fs.collection(db,'sprintLeaderboard');
+  const collection=fs.collection(db,BOARDS[kind].col);
   const mine=fs.doc(collection,user.uid);
   return {
     async read(){
@@ -2975,15 +2981,17 @@ function sprintBoardApi(){
 let sprintBoard=null;
 function drawSprintBoard(board){
   if(VIEW!=='leaderboard'||board!==sprintBoard)return;
-  const best=ls.get(SPRINT_BEST,null);
+  const B_=BOARDS[board.kind],best=B_.best();
+  const tabs=Object.entries(BOARDS).filter(([k])=>k!=='sprint'||!(PROJ||EMPTY)).map(([k,v])=>`<button class="chip ${k===board.kind?'on':''}" aria-pressed="${k===board.kind}" data-a="leaderboard" data-v="${k}">${esc(v.title)}</button>`).join('');
   let rank=0;
   const rows=board.rows?.map((row,i)=>{
     if(i===0||row.points!==board.rows[i-1].points)rank=i+1;
     return `<tr><td>${rank}</td><td>${esc(row.name)}${row.own?' (you)':''}</td><td class="n">${esc(row.points)}</td></tr>`;
   }).join('');
   app.innerHTML=`<div class="top"><button class="btn alt" data-a="profile">← Back to profile</button></div>
-    <section class="zone" style="margin-top:14px"><h2>Quiz Sprint leaderboard</h2>
-    <p>Top 20 shared scores. Your best: <b>${best===null?'Finish a Sprint to set a score':esc(best)+' points'}</b></p>
+    <div class="chips" style="margin-top:14px" role="tablist" aria-label="Leaderboards">${tabs}</div>
+    <section class="zone" style="margin-top:10px"><h2>${esc(B_.title)} leaderboard</h2>
+    <p>Top 20 shared scores. Your best: <b>${best===null?esc(B_.how):esc(best)+' points'}</b>${best===null?` <button class="chip" data-a="${B_.play}">Play now</button>`:''}</p>
     ${board.api&&board.rows&&best!==null?`<div><label for="board-name">Nickname to share</label>
       <div class="row" style="margin-top:6px"><input id="board-name" type="text" maxlength="24" required autocomplete="off" value="${esc(board.name)}" ${board.busy?'disabled':''}>
       <button class="btn" type="button" data-a="board-share" ${board.busy?'disabled':''}>Share best score</button></div>
@@ -2991,7 +2999,7 @@ function drawSprintBoard(board){
     ${board.mine?`<p>Shared score: <b>${esc(board.mine.points)} points</b></p><button class="chip" data-a="board-remove" ${board.busy?'disabled':''}>Remove my entry</button>`:''}
     <p class="mut" role="status">${esc(board.message)}</p>${board.api?'':'<p><a href="https://hub234jq.github.io/Revision-Quiz/" target="_blank" rel="noopener">Open the live site ↗</a></p>'}
     ${board.api&&!board.rows&&!board.busy?'<button class="chip" data-a="leaderboard">Try again</button>':''}
-    </section>${rows?`<section class="card" style="margin-top:14px"><table aria-label="Top Sprint scores"><thead><tr><th>Rank</th><th>Nickname</th><th class="n">Points</th></tr></thead><tbody>${rows}</tbody></table></section>`:board.rows?'<p>No scores shared yet.</p>':''}`;
+    </section>${rows?`<section class="card" style="margin-top:14px"><table aria-label="Top ${esc(B_.title)} scores"><thead><tr><th>Rank</th><th>Nickname</th><th class="n">Points</th></tr></thead><tbody>${rows}</tbody></table></section>`:board.rows?'<p>No scores shared yet.</p>':''}`;
 }
 
 async function refreshSprintBoard(board,action,message){
@@ -3010,17 +3018,18 @@ async function refreshSprintBoard(board,action,message){
   }
 }
 
-function leaderboard(){
+function leaderboard(kind){
   VIEW='leaderboard';
-  const api=sprintBoardApi();
-  const board=sprintBoard={api,name:'',message:'Open the live quiz and sign in with Google to see shared scores.'};
+  if(!BOARDS[kind])kind=PROJ||EMPTY?'anime':(sprintBoard?.kind||'sprint');
+  const api=sprintBoardApi(kind);
+  const board=sprintBoard={kind,api,name:sprintBoard?.name||'',message:'Open the live quiz and sign in with Google to see shared scores.'};
   if(api)refreshSprintBoard(board,null,'');else drawSprintBoard(board);
   window.scrollTo(0,0);
 }
 
 function shareSprintScore(){
-  const board=sprintBoard,best=ls.get(SPRINT_BEST,null);
-  if(!board?.api||board.busy||!Number.isInteger(best)||best<0||best>2125)return;
+  const board=sprintBoard,best=board&&BOARDS[board.kind].best();
+  if(!board?.api||board.busy||!Number.isInteger(best)||best<0||best>BOARDS[board.kind].max)return;
   board.name=document.getElementById('board-name').value.trim();
   if(!/^[A-Za-z0-9 _-]{2,24}$/.test(board.name)){
     app.querySelector('[role="status"]').textContent='Use 2–24 letters, numbers, spaces, hyphens or underscores.';
@@ -3582,11 +3591,19 @@ function guessPage(){
     body=`<section class="zone"><p class="mut" role="status">Loading the next scene…</p></section>`;
   }else if(!g.chars.length&&g.mode==='scene'){
     const hi=best['scene:Popular anime'];
-    body=`<section class="zone"><p>You'll see a zoomed-in screenshot from a popular anime and pick which show it's from. Zoom out if you're stuck, but you get fewer points.</p>${hi?`<p class="mut">Your best: ${hi} points</p>`:''}
+    body=`<section class="zone"><h3 style="margin-bottom:8px">How to play</h3><ol class="how">
+      <li>You see a <b>zoomed-in screenshot</b> from a popular anime.</li>
+      <li>Pick which anime it's from (4 choices).</li>
+      <li>Stuck? Press <b>Zoom out</b> to see more, but the round is worth less: 100 → 70 → 40 → 20 points.</li>
+      <li>10 rounds. Share your best score on the <button class="linkbtn" data-a="leaderboard" data-v="anime">leaderboard</button>.</li></ol>
+      ${hi?`<p class="mut">Your best: ${hi} points</p>`:''}
     <button class="btn" data-a="guess-start" ${g.busy?'disabled':''}>${g.busy?'Loading…':'Start'}</button>
     <p class="mut" role="status">${esc(g.msg)}</p></section>`;
   }else if(!g.chars.length){
-    body=`<section class="zone"><p>Type an anime or manga. You'll see a zoomed-in part of a character's official picture and pick their name. Zoom out if you're stuck, but you get fewer points.</p>
+    body=`<section class="zone"><h3 style="margin-bottom:8px">How to play</h3><ol class="how">
+      <li>Type an anime or manga you know, then press <b>Start</b>.</li>
+      <li>You see a <b>zoomed-in part</b> of a character (hair, eyes, outfit…).</li>
+      <li>Pick their name from 4 choices. <b>Zoom out</b> if stuck, for fewer points.</li></ol>
     <label class="field">Anime or manga<input id="guess-series" type="text" maxlength="80" value="${esc(g.series)}" placeholder="Example: Dagashi Kashi"></label>
     <button class="btn" data-a="guess-start" ${g.busy?'disabled':''}>${g.busy?'Loading…':'Start'}</button>
     <p class="mut" role="status">${esc(g.msg)}</p>
@@ -3594,7 +3611,7 @@ function guessPage(){
   }else if(g.n>=GUESS_ROUNDS&&r?.picked!=null&&g.done){
     const key=g.mode+':'+g.title,hi=Math.max(best[key]||0,g.score);
     body=`<section class="zone"><h3>${esc(g.title)}: ${g.score} points</h3><p class="mut">Best: ${hi}</p>
-    <div class="row"><button class="btn" data-a="guess-again">Play again</button>${g.mode==='scene'?'':'<button class="btn alt" data-a="guess-new">Another series</button>'}</div></section>`;
+    <div class="row"><button class="btn" data-a="guess-again">Play again</button>${g.mode==='scene'?'<button class="btn alt" data-a="leaderboard" data-v="anime">Share on leaderboard</button>':'<button class="btn alt" data-a="guess-new">Another series</button>'}</div></section>`;
   }else{
     const z=r.picked!=null?1:(g.mode==='scene'?SCENE_ZOOM:GUESS_ZOOM)[r.zoom],right=r.picked!=null&&r.opts[r.picked]===r.ans;
     body=`<section class="zone"><div class="row" style="justify-content:space-between"><span class="mut">${esc(g.title)} · Round ${g.n} of ${GUESS_ROUNDS} · <b>${g.mode==='scene'?esc(r.part):'Guess from: '+esc(r.part||'Hair')}</b></span><b>${g.score} points</b></div>
@@ -3606,7 +3623,7 @@ function guessPage(){
     <p class="mut" id="guess-keys" style="font-size:12px;margin:8px 0 0">Keys: 1–4 pick · Z zoom out · N next</p>
     <p class="mut" style="font-size:12px;margin-top:10px">${g.mode==='scene'?'Scenes from <a href="https://kitsu.app" target="_blank" rel="noopener noreferrer">Kitsu</a> and <a href="https://anilist.co" target="_blank" rel="noopener noreferrer">AniList</a>':'Pictures from <a href="https://anilist.co" target="_blank" rel="noopener noreferrer">AniList</a>'}</p></section>`;
   }
-  app.innerHTML=`<div class="dashboard-head"><h2>Anime quiz</h2><button class="chip" data-a="projects">Back to projects</button></div>${webTabs(g.mode)}${body}`;
+  app.innerHTML=`<div class="dashboard-head"><h2>Anime games</h2><button class="chip" data-a="home">Back to Study</button></div>${webTabs(g.mode)}${body}`;
   /* keep keyboard focus in the game: Next after answering, else the first choice */
   if(g.focus){g.focus=false;(app.querySelector('[data-a="guess-next"]')||app.querySelector('[data-a="guess-pick"]')||app.querySelector('[data-a="guess-again"]'))?.focus({preventScroll:true})}
   if(r&&r.picked==null&&g.chars.length)app.querySelector('.guess-opts')?.setAttribute('aria-describedby','guess-keys');
@@ -3645,14 +3662,17 @@ function guessAction(a,b){
   else if(a==='guess-new'){Object.assign(guess,{chars:[],round:null,n:0,score:0,done:false,msg:''});guessPage()}
 }
 function webTabs(cur){
-  const t=[['web','web-quiz','','Make a quiz'],['char','guess-mode','char','Guess the character'],['scene','guess-mode','scene','Guess the anime']];
+  const t=[['scene','guess-mode','scene','🎬 Guess the anime'],['char','guess-mode','char','🧑 Guess the character'],['web','web-quiz','','✍️ Make a quiz']];
   return `<div class="row" style="margin:0 0 12px">${t.map(([k,a,v,l])=>`<button class="chip${cur===k?' on':''}" data-a="${a}" ${v?`data-v="${v}"`:''} aria-pressed="${cur===k}">${l}</button>`).join('')}</div>`;
 }
 function webQuizPage(){
   VIEW='webquiz';
-  app.innerHTML=`<div class="dashboard-head"><h2>Anime quiz</h2><button class="chip" data-a="projects">Back to projects</button></div>${webTabs('web')}
+  app.innerHTML=`<div class="dashboard-head"><h2>Anime games</h2><button class="chip" data-a="home">Back to Study</button></div>${webTabs('web')}
     ${PROJ?`<div class="row" style="margin:-4px 0 12px;align-items:center"><span class="mut">Save to</span><button class="chip${webQuiz.newProj?'':' on'}" data-a="web-dest" data-v="here" aria-pressed="${!webQuiz.newProj}">${esc(PROJ.name.length>40?PROJ.name.slice(0,40)+'…':PROJ.name)}</button><button class="chip${webQuiz.newProj?' on':''}" data-a="web-dest" data-v="new" aria-pressed="${webQuiz.newProj}">New project</button></div>`:''}
-    <section class="zone"><p>Make a quiz on any topic, such as an anime, animals or history. Facts come from Wikipedia; pictures come from anime sites (AniList, Kitsu) and Wikipedia.</p>
+    <section class="zone"><h3 style="margin-bottom:8px">How it works</h3><ol class="how">
+      <li>Type any topic, such as an anime, animals or history.</li>
+      <li>The AI writes questions using facts from Wikipedia (pictures from AniList, Kitsu and Wikipedia).</li>
+      <li>The quiz is saved as a project, so you can practise it like your lab questions.</li></ol>
     <label class="field">Topic<input id="web-topic" type="text" maxlength="80" value="${esc(webQuiz.topic)}" placeholder="Example: Studio Ghibli films"></label>
     <p class="lbl">Question counts</p>${mixFields('web')}
     <label class="row" style="margin:12px 0"><input id="web-images" type="checkbox" style="width:20px;height:20px" ${webQuiz.images?'checked':''}>Include images where available</label>
@@ -3784,7 +3804,7 @@ function projects(){
     EDP=null;
   }
   if(!(NPFORM||tgt||MAN)){
-    h=`<div class="top"><div class="row" style="margin-left:auto"><button class="btn alt" data-a="web-quiz">Anime quiz</button><button class="btn" data-a="npnew">+ New project</button></div></div><p class="mut" id="impmsg" style="margin:8px 0 0">${esc(IMPMSG)}</p><div class="gap"></div><h2 style="font-size:22px;margin-bottom:12px">My projects</h2><div class="plist">`;
+    h=`<div class="top"><div class="row" style="margin-left:auto"><button class="btn" data-a="npnew">+ New project</button></div></div><p class="mut" id="impmsg" style="margin:8px 0 0">${esc(IMPMSG)}</p><div class="gap"></div><h2 style="font-size:22px;margin-bottom:12px">My projects</h2><div class="plist">`;
     if(AMLON)h+=card('aml','AML Test 2','Built in · Test 2 practice, code exercises and Quiz Sprint',false);
     PROJS.forEach(p=>{h+=card(p.id,p.name,p.labs.length+' topics · '+p.qs.length+' questions',true)});
     if(!PROJS.length)h+=`<p class="mut">No projects of your own yet. Press <b>+ New project</b> to make one from your notes or slides, or <b>Import file</b> on the Study page to load one a friend sent you.</p>`;
@@ -5126,7 +5146,7 @@ function updateAppView(){
 function updateNavigation(){
   const nav=document.getElementById('app-nav');
   nav.hidden=VIEW==='gate'||!app.firstElementChild;
-  const page=['proj','settings','music','profile'].includes(VIEW)?VIEW:VIEW==='admin'?'settings':VIEW==='leaderboard'?'profile':['webquiz','guess'].includes(VIEW)?'proj':'home';
+  const page=['proj','settings','music','profile'].includes(VIEW)?VIEW:VIEW==='admin'?'settings':VIEW==='leaderboard'?'profile':'home';
   nav.querySelectorAll('.nav-destinations [data-page]').forEach(button=>{
     if(button.dataset.page===page)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');
   });
@@ -5228,6 +5248,7 @@ app.addEventListener('click',e=>{
   else if(a==='drop'){if(S&&!S.mode&&S.sig){const m=ls.get(KEY+':saved',{});delete m[S.sig];ls.set(KEY+':saved',m)}S=null;save();home()}
   else if(a==='home'){home();window.scrollTo(0,0)}
   else if(a==='live-game')openLiveGame();
+  else if(a==='anime-play'){guessAction('guess-mode',{dataset:{v:'scene'}})}
   else if(a==='live-copylink'&&liveGame){navigator.clipboard?.writeText(liveJoinURL(liveGame.code)).then(()=>{b.textContent='Link copied';setTimeout(()=>{if(b.isConnected)b.textContent='Copy join link'},1500)},()=>{})}
   else if(a==='web-quiz'){webQuizPage();window.scrollTo(0,0)}
   else if(a==='web-generate')generateWebQuiz();
@@ -5282,7 +5303,7 @@ app.addEventListener('click',e=>{
     if(name||photo)ls.set(USER_PROFILE,{name,photo});else ls.del(USER_PROFILE);
     profileDraft=null;profile();
   }
-  else if(a==='leaderboard')leaderboard();
+  else if(a==='leaderboard')leaderboard(b.dataset.v);
   else if(a==='board-share')shareSprintScore();
   else if(a==='board-remove'&&sprintBoard?.mine&&!sprintBoard.busy){
     const board=sprintBoard;
@@ -5572,6 +5593,7 @@ async function syncDeleteAccount(){
     const docs=(await fs.getDocs(fs.collection(db,'users',user.uid,'kv'))).docs;
     for(let i=0;i<docs.length;i+=400){const b=fs.writeBatch(db);docs.slice(i,i+400).forEach(d=>b.delete(d.ref));await b.commit()}
     await fs.deleteDoc(fs.doc(db,'sprintLeaderboard',user.uid)).catch(()=>{});
+    await fs.deleteDoc(fs.doc(db,'animeLeaderboard',user.uid)).catch(()=>{});
     await fs.deleteDoc(fs.doc(db,'members',user.uid)).catch(()=>{});
     await au.deleteUser(user);
   }catch(e){syncStatus('Could not finish deleting your account. Check your connection and try again. ('+(e?.code||e?.message||'error')+')');syncStart();return}
