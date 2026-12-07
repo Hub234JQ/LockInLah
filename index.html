@@ -3174,7 +3174,7 @@ function home(){if(takePendingJoin())return;if(spotOpen){spotOpen=false;setTimeo
   const all=count(B.filter(q=>!q.g).map(q=>q.id));
   const resumeIndex=resumeQuestionIndex(),focus=studyFocus(resumeIndex);
   const resumeLabel=resumeIndex>=0?`Continue: question ${resumeIndex+1} of ${S.ids.length}`:'';
-  let h=`<div class="dashboard-head"><div><h2>${esc(PNAME)}</h2><p class="mut">${all.c+all.w} of ${all.t} questions tried</p></div><div class="row"><button class="btn alt" data-a="projects" title="See, add or switch projects">📁 Projects</button><button class="btn alt" data-a="ai-export" title="Copy or download your progress to paste into any AI">Export for AI</button><button class="btn alt" data-a="imp">Import file</button></div><input type="file" id="impfile" accept=".json,application/json" hidden></div>`;
+  let h=`<div class="dashboard-head"><div><h2>${esc(PNAME)}</h2><p class="mut">${all.c+all.w} of ${all.t} questions tried</p></div><div class="row"><button class="btn alt" data-a="projects" title="See, add or switch projects">📁 Projects</button><button class="btn alt" data-a="ai-export" title="Copy or download your progress to paste into any AI">Export for AI</button><button class="btn alt" data-a="imp">Import file</button></div><input type="file" id="impfile" accept=".json,.pdf,.docx,.pptx,.html,.htm,.ipynb,.txt,.md,.py,.csv,.doc,.ppt" hidden></div>`;
   /* every unfinished set gets its own Continue button, filtered by the labs picked below */
   const pickedLabs=CFG.labs.length>0&&CFG.labs.length<LABS.length;
   const resumeItems=continueItems();
@@ -3381,8 +3381,8 @@ async function startLiveGame(action){
       });
     }
     if(liveGame===game)listenLive(code,plan?.bank,room);
-  }catch{
-    if(liveGame===game){game.busy=false;game.status=action==='join'?'Could not join. Check the code or ask the host if the game has started.':'Could not open the game. Check your connection and live-game access.';drawLiveGame()}
+  }catch(err){
+    if(liveGame===game){game.busy=false;game.status=action==='join'?(err?.message==='Use Resume hosting'?'This game is hosted by your own account, so you cannot join it as a player. On your phone, open the join link in a private / incognito tab (no sign-in needed), or let a friend scan the QR code.':err?.message==='Game not found'?'No game with that code. Check the code with the host.':'Could not join. Check the code or ask the host if the game has started.'):'Could not open the game. Check your connection and live-game access.';drawLiveGame()}
   }
 }
 async function liveRoomAction(action,choice){
@@ -4197,19 +4197,19 @@ function projects(){
     <p class="mut" id="npmsg" style="white-space:pre-line">${esc(NPMSG)}</p><div id="npwait">${waitHTML()}</div></section>`;
     app.innerHTML=h;return;
   }
-  h+=`<p class="mut" style="margin:0 0 12px">Upload your notes, slides or lab files. Each file becomes one topic${SAMPLE?', and '+AINAME+' writes quiz questions from it':'. The next step gives you a prompt to paste into Claude (or ChatGPT / Gemini); paste its reply back and the questions are added'}.<br>Works with PDF (with real text, not scanned images), HTML, Jupyter .ipynb, .txt, .md, .py and .csv.<br><b>Where it's kept:</b> files are read inside your browser, never uploaded to this site. The project, its questions and the files' text are saved in this browser only${SAMPLE&&SAMPLE.gemini?' (the text is sent to Google Gemini to write the questions)':''}. Clearing browser data deletes them.</p>`;
+  h+=`<p class="mut" style="margin:0 0 12px">Upload your notes, slides or lab files. Each file becomes one topic${SAMPLE?', and '+AINAME+' writes quiz questions from it':'. The next step gives you a prompt to paste into Claude (or ChatGPT / Gemini); paste its reply back and the questions are added'}.<br>Works with PDF (with real text, not scanned images), Word (.docx), PowerPoint (.pptx), HTML, Jupyter .ipynb, .txt, .md, .py and .csv.<br><b>Where it's kept:</b> files are read inside your browser, never uploaded to this site. The project, its questions and the files' text are saved in this browser only${SAMPLE&&SAMPLE.gemini?' (the text is sent to Google Gemini to write the questions)':''}. Clearing browser data deletes them.</p>`;
   if(!tgt)h+=`<label class="lbl" for="npname" style="display:block;margin-top:0">Project name</label><input type="text" id="npname" placeholder="e.g. Data Structures Test 1" maxlength="60">`;
-  h+=`<label class="lbl" for="npfiles" style="display:block">Files</label><div class="drop" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center"><label class="btn alt" for="npfiles" style="cursor:pointer">Choose files</label><label class="btn alt" for="npdir" style="cursor:pointer">Choose a folder</label><span class="mut" id="npcnt" style="flex-basis:100%;text-align:center;font-size:13px">No files chosen. A folder adds every supported file inside it (subfolders too).</span><input type="file" id="npfiles" multiple accept=".pdf,.html,.htm,.ipynb,.txt,.md,.py,.csv,.json" hidden><input type="file" id="npdir" webkitdirectory multiple hidden></div>
+  h+=`<label class="lbl" for="npfiles" style="display:block">Files</label><div class="drop" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center"><label class="btn alt" for="npfiles" style="cursor:pointer">Choose files</label><label class="btn alt" for="npdir" style="cursor:pointer">Choose a folder</label><span class="mut" id="npcnt" style="flex-basis:100%;text-align:center;font-size:13px">No files chosen. A folder adds every supported file inside it (subfolders too).</span><input type="file" id="npfiles" multiple accept=".pdf,.docx,.pptx,.html,.htm,.ipynb,.txt,.md,.py,.csv,.json" hidden><input type="file" id="npdir" webkitdirectory multiple hidden></div>
   <label class="lbl" for="nppaste" style="display:block">Or paste notes (optional)</label><textarea id="nppaste" placeholder="Paste any notes here. They become one extra topic." style="min-height:90px"></textarea>
   <p class="lbl">Questions per file or pasted topic</p>${mixFields('notes')}
   <div class="gap"></div><div class="row"><button class="btn" data-a="npgo" ${NPBUSY?'disabled':''}>${NPBUSY?'Working…':(!SAMPLE?'Next: make the prompt':(tgt?'Add and make questions':'Create project'))}</button>${tgt?'<button class="btn alt" data-a="npcancel">Cancel</button>':''}</div>
   <p class="mut" id="npmsg" style="white-space:pre-line">${esc(NPMSG)}</p><div id="npwait">${waitHTML()}</div></section>`;
   app.innerHTML=h;
 }
-const NPEXT=/\.(pdf|html?|ipynb|txt|md|py|csv|json)$/i;
+const NPEXT=/\.(pdf|docx|pptx|html?|ipynb|txt|md|py|csv|json)$/i;
 function npPicked(){const a=[...(((document.getElementById('npfiles')||{}).files)||[])],d=[...(((document.getElementById('npdir')||{}).files)||[])].filter(f=>NPEXT.test(f.name)&&!/(^|\/)\./.test(f.webkitRelativePath||f.name)&&!/(^|\/)(\.ipynb_checkpoints|__pycache__|node_modules)\//.test(f.webkitRelativePath||''));
   d.sort((x,y)=>(x.webkitRelativePath||x.name).localeCompare(y.webkitRelativePath||y.name,undefined,{numeric:true}));return a.concat(d)}
-function npCount(){const el=document.getElementById('npcnt');if(!el)return;const f=npPicked(),dn=((document.getElementById('npdir')||{}).files||[]).length;el.textContent=f.length?f.length+' file'+(f.length>1?'s':'')+' chosen: '+f.slice(0,6).map(x=>x.webkitRelativePath||x.name).join(', ')+(f.length>6?' …':''):dn?'That folder has no supported files (PDF, HTML, .ipynb, .txt, .md, .py, .csv).':'No files chosen.'}
+function npCount(){const el=document.getElementById('npcnt');if(!el)return;const f=npPicked(),dn=((document.getElementById('npdir')||{}).files||[]).length;el.textContent=f.length?f.length+' file'+(f.length>1?'s':'')+' chosen: '+f.slice(0,6).map(x=>x.webkitRelativePath||x.name).join(', ')+(f.length>6?' …':''):dn?'That folder has no supported files (PDF, Word, PowerPoint, HTML, .ipynb, .txt, .md, .py, .csv).':'No files chosen.'}
 const setMsg=t=>{NPMSG=t;const el=document.getElementById('npmsg');if(el)el.textContent=t};
 let PDFJS=null;
 async function readPdf(f){
@@ -4218,9 +4218,21 @@ async function readPdf(f){
   for(let i=1;i<=doc.numPages;i++){const pg=await doc.getPage(i);const tc=await pg.getTextContent();out+='\n[page '+i+']\n'+tc.items.map(x=>x.str).join(' ')}
   return out;
 }
+let JSZIP=null;
+/* .docx and .pptx are zip files of XML: pull out the paragraph text */
+async function readOffice(f){
+  if(!JSZIP)JSZIP=(await import('https://cdn.jsdelivr.net/npm/jszip@3.10.1/+esm')).default;
+  const zip=await JSZIP.loadAsync(await f.arrayBuffer()),n=f.name.toLowerCase();
+  const paras=(xml,p,t)=>{const d=new DOMParser().parseFromString(xml,'application/xml');return [...d.getElementsByTagName(p)].map(x=>[...x.getElementsByTagName(t)].map(y=>y.textContent).join('')).filter(Boolean).join('\n')};
+  if(n.endsWith('.docx')){const doc=zip.file('word/document.xml');if(!doc)throw new Error('bad docx');return paras(await doc.async('string'),'w:p','w:t')}
+  const slides=Object.keys(zip.files).filter(k=>/^ppt\/slides\/slide\d+\.xml$/.test(k)).sort((a,b)=>parseInt(a.match(/\d+/))-parseInt(b.match(/\d+/)));
+  let out='';for(const [i,k] of slides.entries())out+=`\n[slide ${i+1}]\n`+paras(await zip.file(k).async('string'),'a:p','a:t');
+  return out;
+}
 async function readFile(f){
   const n=f.name.toLowerCase();
   if(n.endsWith('.pdf'))return await readPdf(f);
+  if(n.endsWith('.docx')||n.endsWith('.pptx'))return await readOffice(f);
   const t=await f.text();
   if(n.endsWith('.html')||n.endsWith('.htm')){const d=new DOMParser().parseFromString(t,'text/html');d.querySelectorAll('script,style,noscript').forEach(x=>x.remove());return (d.body?d.body.textContent:'').replace(/[ \t]+/g,' ').replace(/\n\s*\n+/g,'\n\n')}
   if(n.endsWith('.ipynb')){try{const j=JSON.parse(t);return (j.cells||[]).map(c=>[].concat(c.source||[]).join('')+'\n'+(c.outputs||[]).map(o=>[].concat(o.text||(o.data&&o.data['text/plain'])||[]).join('')).join('\n')).join('\n\n')}catch(e){return t}}
@@ -5323,11 +5335,26 @@ function addProj(p,msg){
   IMPMSG=msg;projects();
 }
 async function impFile(f){
+  const n=f.name.toLowerCase();
+  if(/\.(doc|ppt)$/.test(n)){IMPMSG='Old .doc / .ppt files can\'t be read. Open it in Word or PowerPoint, save as .docx / .pptx (or PDF), then import again.';return projects()}
+  if(!n.endsWith('.json'))return impNotes(f);
   let o=null;try{o=JSON.parse(await f.text())}catch(e){}
   if(o&&o.format===BKFMT)return restore(o);
   const p=cleanProj(o);
-  if(!p){IMPMSG='That file is not a Revision Quiz project.';return projects()}
-  addProj(p,'Imported "'+p.name+'" ('+p.qs.length+' questions). Press Open to use it.');
+  if(!p){IMPMSG='That JSON file is not a Revision Quiz project.';return projects()}
+  PROJS.push(p);
+  if(!saveProjs()){p.files={};if(!saveProjs()){PROJS.pop();IMPMSG='Browser storage is full. Delete an old project and try again.';return projects()}}
+  openProj(p.id);
+}
+/* notes or slides: open New project with the file already chosen and a name filled in */
+function impNotes(f){
+  NPFORM=true;NPT=null;MAN=null;NPMSG='';
+  if(!NPEXT.test(f.name)){IMPMSG='That file type isn\'t supported. Use PDF, Word (.docx), PowerPoint (.pptx), HTML, .ipynb, .txt, .md, .py or .csv.';NPFORM=false;return projects()}
+  projects();window.scrollTo(0,0);
+  const inp=document.getElementById('npfiles');
+  try{const dt=new DataTransfer();dt.items.add(f);inp.files=dt.files}catch(e){}
+  const nm=document.getElementById('npname');if(nm&&!nm.value)nm.value=f.name.replace(/\.[^.]+$/,'').replace(/[_-]+/g,' ').slice(0,60);
+  npCount();setMsg('"'+f.name+'" is ready. Pick how many questions, then press '+(SAMPLE?'Create project':'Next: make the prompt')+'. It opens on Study when done.');
 }
 let SHARED=null,IMPMSG='';
 fetch('projects/index.json',{cache:'no-cache'}).then(r=>r.ok?r.json():[]).then(j=>{SHARED=Array.isArray(j)?j.filter(s=>s&&typeof s.file==='string'&&/^[\w\-. ]+\.json$/.test(s.file)):[];if(VIEW==='proj')projects()}).catch(()=>{SHARED=[]});
@@ -5766,7 +5793,7 @@ app.addEventListener('click',e=>{
   else if(a==='retryAll'){start(S.mode==='test2'?S.ids:ordr(S.ids),S.mode)}
   else if(a==='newSet'){start(buildMode(S.mode),S.mode)}
 });
-document.addEventListener('change',e=>{if(e.target.id==='npfiles'||e.target.id==='npdir')npCount();if(e.target.matches('[data-gm]')){const v=e.target.value,mk=(PROVS[e.target.dataset.gm]||PROVS.gemini).mkey;v?ls.set(mk,v):ls.del(mk);GMODEL=null;document.querySelectorAll('[data-gm="'+e.target.dataset.gm+'"]').forEach(x=>{x.value=v});document.querySelectorAll('[data-gmd]').forEach(x=>{x.textContent=MDESC[v]||''});return}if((e.target.id==='impfile'||e.target.id==='bkfile')&&e.target.files[0])impFile(e.target.files[0])});
+document.addEventListener('change',e=>{if(e.target.id==='npfiles'||e.target.id==='npdir')npCount();if(e.target.matches('[data-gm]')){const v=e.target.value,mk=(PROVS[e.target.dataset.gm]||PROVS.gemini).mkey;v?ls.set(mk,v):ls.del(mk);GMODEL=null;document.querySelectorAll('[data-gm="'+e.target.dataset.gm+'"]').forEach(x=>{x.value=v});document.querySelectorAll('[data-gmd]').forEach(x=>{x.textContent=MDESC[v]||''});return}if((e.target.id==='impfile'||e.target.id==='bkfile')&&e.target.files[0]){const f=e.target.files[0];e.target.value='';impFile(f)}});
 document.addEventListener('input',e=>{if(e.target.id==='askin'){const t=e.target;t.style.height='auto';t.style.height=t.scrollHeight+3+'px'}});
 app.addEventListener('input',e=>{
   if(e.target.dataset.mix&&mixes[e.target.dataset.mix]){mixes[e.target.dataset.mix][e.target.dataset.mixType]=e.target.value===''?null:Number(e.target.value);return}
