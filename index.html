@@ -2037,7 +2037,7 @@ list(map(lambda x: x*2, ns))`,a:`The result is [2, 4, 6, 8]. map() applies the l
 const lsr=(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}};
 const PKEY='amlq-projects',AKEY='amlq-active';
 const PROJS=lsr(PKEY,[]);
-const AMLK='amlq-aml';
+const AMLK='amlq-aml',AMLOFF='amlq-aml-off';
 /* the built-in AML Test 2 quiz shows only for accounts that already used it (on the website); new users start empty */
 const AMLON=lsr(AMLK,false)||(!/github\.io$/.test(location.hostname)&&!/noaml/.test(location.search));
 const PROJ=PROJS.find(p=>p.id===lsr(AKEY,'aml'))||(AMLON?null:PROJS[0]||null);
@@ -2937,7 +2937,7 @@ function extraPractice(){
 /* games and quizzes made from the internet, kept apart from the normal quiz settings */
 function playCard(){
   return `<section class="zone play-card"><p class="lbl" style="margin-top:0">Play and create</p><div class="play-grid">
-    ${PROJ?'':`<button class="play-tile" data-a="sprint"><b>${loadMode('sprint')?'Continue Quiz Sprint':'Quiz Sprint'}</b><span>Race the clock, beat your best</span></button>`}
+    ${PROJ||EMPTY?'':`<button class="play-tile" data-a="sprint"><b>${loadMode('sprint')?'Continue Quiz Sprint':'Quiz Sprint'}</b><span>Race the clock, beat your best</span></button>`}
     <button class="play-tile" data-a="live-game"><b>Live game</b><span>Play with friends using a QR code</span></button>
 
   </div></section>`;
@@ -3101,7 +3101,7 @@ function home(){if(takePendingJoin())return;if(spotOpen){spotOpen=false;setTimeo
     const regular=ls.get(KEY+':s',null);
     S=Array.isArray(regular?.ids)&&regular.ids.every(id=>BY[id])?regular:null;
   }
-  if(EMPTY){app.innerHTML=`<div class="dashboard-head"><h2>Study</h2></div>${test2Card()}${playCard()}<section class="zone" style="text-align:center;padding:36px 18px"><h2 style="font-size:24px;margin-bottom:8px">Make your first quiz</h2><p class="mut" style="margin:0 auto 18px;max-width:460px">Upload notes, slides or lab files to make quiz questions, or import a project someone shared.</p><div class="row" style="justify-content:center"><button class="btn" data-a="npnew">+ New project</button><button class="btn alt" data-a="projects">Import or shared projects</button></div></section>`;return}
+  if(EMPTY){app.innerHTML=`<div class="dashboard-head"><h2>Study</h2></div>${playCard()}<section class="zone" style="text-align:center;padding:36px 18px"><h2 style="font-size:24px;margin-bottom:8px">Make your first quiz</h2><p class="mut" style="margin:0 auto 18px;max-width:460px">Upload notes, slides or lab files to make quiz questions, or import a project someone shared.</p><div class="row" style="justify-content:center"><button class="btn" data-a="npnew">+ New project</button><button class="btn alt" data-a="projects">Import or shared projects</button></div></section>`;return}
   const all=count(B.filter(q=>!q.g).map(q=>q.id));
   const resumeIndex=resumeQuestionIndex(),focus=studyFocus(resumeIndex);
   const resumeLabel=resumeIndex>=0?`Continue: question ${resumeIndex+1} of ${S.ids.length}`:'';
@@ -3756,7 +3756,7 @@ function projects(){
   }
   if(!(NPFORM||tgt||MAN)){
     h=`<div class="top"><div class="row" style="margin-left:auto"><button class="btn alt" data-a="imp">Import file</button><button class="btn alt" data-a="web-quiz">Anime quiz</button><button class="btn" data-a="npnew">+ New project</button></div></div><input type="file" id="impfile" accept=".json,application/json" hidden><p class="mut" id="impmsg" style="margin:8px 0 0">${esc(IMPMSG)}</p><div class="gap"></div><h2 style="font-size:22px;margin-bottom:12px">My projects</h2><div class="plist">`;
-    h+=card('aml','AML Test 2','Built in · Test 2 practice, code exercises and Quiz Sprint',false);
+    if(AMLON)h+=card('aml','AML Test 2','Built in · Test 2 practice, code exercises and Quiz Sprint'+(/github\.io$/.test(location.hostname)?' · <button class="chip" data-a="aml-remove" style="margin-top:6px">Remove from my account</button>':''),false);
     PROJS.forEach(p=>{h+=card(p.id,p.name,p.labs.length+' topics · '+p.qs.length+' questions',true)});
     if(!PROJS.length)h+=`<p class="mut">No projects of your own yet. Press <b>+ New project</b> to make one from your notes or slides, or <b>Import file</b> to load one a friend sent you.</p>`;
     h+=`</div>`;
@@ -4897,7 +4897,7 @@ async function delProj(id){
   if(SY.user||CDB.on){SY.queue.add(PKEY);clearTimeout(SY.timer);try{await syncPush()}catch(e){}}
   clearQuestionChats('amlq-p-'+id);
   ['p','cfg','s','gen','undo'].forEach(k=>{try{localStorage.removeItem('amlq-p-'+id+':'+k)}catch(e){}});
-  DELP=null;if(PROJ&&PROJ.id===id)openProj('aml');else projects();
+  DELP=null;if(PROJ&&PROJ.id===id)openProj(AMLON?'aml':(PROJS[0]?.id||''));else projects();
 }
 
 let MODAL=null;
@@ -4977,7 +4977,7 @@ function sortLabQuestions(questions){
   return questions.sort((a,b)=>labOrder.indexOf(a.l)-labOrder.indexOf(b.l));
 }
 function openPractice(mode){
-  if(EMPTY)return openProj('aml');
+  if(EMPTY)return home(); /* AML Test 2 is only for accounts that already use it */
   const run=loadMode(mode);
   if(run){S=run;quiz()}else start(buildMode(mode),mode);
   window.scrollTo(0,0);
@@ -5168,6 +5168,13 @@ app.addEventListener('click',e=>{
       if(sig){const m=ls.get(KEY+':saved',{});delete m[sig];ls.set(KEY+':saved',m);if(S&&!S.mode&&S.sig===sig){S=null;ls.del(KEY+':s')}}
       else if(MODE_KEYS[mode]){ls.del(MODE_KEYS[mode]);if(S?.mode===mode)S=null}
       save();home();
+    },true);
+  }
+  else if(a==='aml-remove'){
+    showModal('Remove AML Test 2?','AML Test 2 will no longer show in this account. Your own projects stay.','Remove',async()=>{
+      ls.set(AMLK,false);ls.set(AMLOFF,true);if(lsr(AKEY,'aml')==='aml')ls.set(AKEY,PROJS[0]?.id||'');
+      try{if(typeof syncPush==='function')await syncPush()}catch{}
+      location.reload();
     },true);
   }
   else if(a==='resume'){quiz()}
@@ -5418,7 +5425,7 @@ async function syncStart(){
   const m=lsr(SMETA,{});
   for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!syncable(k))continue;if(k===PKEY){SY.queue.add(k);continue}const r=remote[k];if(!r||(m[k]||0)>r.t)SY.queue.add(k)}
   SY.queue.add(PKEY);await syncPush();
-  if(!lsr(AMLK,false)&&Object.keys(remote).some(k=>/^amlq-lab-v1:/.test(k)&&remote[k]&&!remote[k].del)){ls.set(AMLK,true);await syncPush()}
+  if(!lsr(AMLK,false)&&!lsr(AMLOFF,false)&&remote['amlq-lab-v1:p']&&!remote['amlq-lab-v1:p'].del){ls.set(AMLK,true);await syncPush()}
   if(lsr(AMLK,false)&&!AMLON){location.reload();return}
   if(ch.includes(AKEY)&&(lsr(AKEY,'aml')!==(PROJ?PROJ.id:'aml'))){location.reload();return}
   syncRefresh(ch);
