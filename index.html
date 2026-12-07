@@ -215,6 +215,11 @@ input[type=file]::file-selector-button{border:1px solid var(--line);border-radiu
 @media (hover:none){#guess-keys{display:none}}
 .guess-pic{position:relative;overflow:hidden}.scene-covers{position:absolute;inset:0;display:grid;grid-template-columns:repeat(5,1fr);grid-template-rows:repeat(4,1fr)}.scene-covers i{background:var(--zone);border:1px solid var(--bg);transition:opacity .35s}.scene-covers i.open{opacity:0}
 .song-box{display:flex;align-items:center;gap:14px;margin:14px 0;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--bg)}.song-play{width:56px;height:56px;border-radius:50%;border:0;background:var(--co);color:var(--bg);font-size:22px;cursor:pointer;flex:none}
+.ch-board{display:grid;grid-template-columns:repeat(8,1fr);width:min(100%,480px);aspect-ratio:1;margin:0 auto;border-radius:10px;overflow:hidden;border:2px solid var(--line)}
+.ch-sq{border:0;padding:0;margin:0;display:flex;align-items:center;justify-content:center;position:relative;cursor:pointer;font-size:clamp(22px,7.5vw,44px);line-height:1;min-height:0}
+.ch-sq.lt{background:#ecd9b9}.ch-sq.dk{background:#ae8a68}.ch-sq.sel{box-shadow:inset 0 0 0 4px #4c8bf5}.ch-sq.last{background-image:linear-gradient(rgba(255,214,10,.35),rgba(255,214,10,.35))}.ch-sq.chk{background:#e5534b}
+.ch-sq.dot::after{content:'';width:26%;height:26%;border-radius:50%;background:rgba(20,30,50,.35)}.ch-sq.cap{box-shadow:inset 0 0 0 4px rgba(20,30,50,.45)}
+.ch-sq .pc{font-variant-emoji:text;font-family:'Segoe UI Symbol','DejaVu Sans',serif}.ch-sq .pc.w{color:#fff;-webkit-text-stroke:1.2px #222;text-shadow:0 2px 2px rgba(0,0,0,.35)}.ch-sq .pc.b{color:#1d1d1d;text-shadow:0 1px 1px rgba(255,255,255,.35)}
 .guess-opts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
 @media (max-width:600px){.guess-pic{height:34vh}.guess-opts .opt{padding:8px 10px;min-height:40px;font-size:14px}}.guess-opts .opt{margin:0}
 .resume-list{display:grid;gap:10px;margin-top:12px}
@@ -2944,6 +2949,7 @@ function playCard(){
   return `<section class="zone play-card"><div class="row" style="justify-content:space-between;align-items:center"><p class="lbl" style="margin:0">Play and create</p><button class="chip" data-a="leaderboard" data-v="coins" title="Coins leaderboard">${coinTag()}</button></div><div class="play-grid">
     ${PROJ||EMPTY?'':`<button class="play-tile" data-a="sprint"><b>${loadMode('sprint')?'Continue Quiz Sprint':'Quiz Sprint'}</b><span>Race the clock, beat your best</span></button>`}
     <button class="play-tile" data-a="live-game"><b>Live game</b><span>Play with friends using a QR code</span></button>
+    <button class="play-tile" data-a="chess"><b>Chess</b><span>Play the computer or a friend · win coins</span></button>
     <button class="play-tile" data-a="anime-play"><b>Anime games</b><span>Guess the anime from a picture or its opening song</span></button>
 
   </div></section>`;
@@ -3777,6 +3783,113 @@ async function songAction(a,b){
     songAudio()?.pause();clearInterval(q.tick);
     if(q.n>=q.list.length){q.done=true;q.earned=addCoins(q.score);songPage()}
     else{q.round={...q.list[q.n],level:0,picked:null};q.n++;songPage();songPlay()}
+  }
+}
+/* ---------- Chess: play the computer or a friend on the same device ---------- */
+const CH_GLYPH=Object.fromEntries(['w','b'].flatMap(c=>Object.entries({K:'♚',Q:'♛',R:'♜',B:'♝',N:'♞',P:'♟'}).map(([k,g])=>[c+k,g+'︎'])));
+const CH_VAL={P:100,N:320,B:330,R:500,Q:900,K:0},CH_WIN_COINS=300,CH_DRAW_COINS=50;
+let CH=null;
+function chNew(mode,level){
+  const back=['R','N','B','Q','K','B','N','R'],b=Array(64).fill(null);
+  for(let i=0;i<8;i++){b[i]='b'+back[i];b[8+i]='bP';b[48+i]='wP';b[56+i]='w'+back[i]}
+  CH={mode:mode||CH?.mode||'ai',level:level||CH?.level||2,b,turn:'w',castle:{wK:1,wQ:1,bK:1,bQ:1},ep:-1,sel:-1,moves:[],last:null,hist:[],over:'',thinking:false,paid:false};
+}
+const chRC=i=>[i>>3,i&7],chOn=(r,c)=>r>=0&&r<8&&c>=0&&c<8;
+function chAttacked(st,sq,by){
+  const b=st.b,[r,c]=chRC(sq);
+  const pr=by==='w'?r+1:r-1;for(const dc of[-1,1])if(chOn(pr,c+dc)&&b[pr*8+c+dc]===by+'P')return true;
+  for(const[dr,dc]of[[1,2],[2,1],[-1,2],[-2,1],[1,-2],[2,-1],[-1,-2],[-2,-1]])if(chOn(r+dr,c+dc)&&b[(r+dr)*8+c+dc]===by+'N')return true;
+  for(const[dr,dc]of[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]])if(chOn(r+dr,c+dc)&&b[(r+dr)*8+c+dc]===by+'K')return true;
+  for(const[dr,dc,t]of[[1,0,'RQ'],[-1,0,'RQ'],[0,1,'RQ'],[0,-1,'RQ'],[1,1,'BQ'],[1,-1,'BQ'],[-1,1,'BQ'],[-1,-1,'BQ']]){
+    let rr=r+dr,cc=c+dc;while(chOn(rr,cc)){const x=b[rr*8+cc];if(x){if(x[0]===by&&t.includes(x[1]))return true;break}rr+=dr;cc+=dc}
+  }
+  return false;
+}
+function chPseudo(st,side){
+  const b=st.b,out=[],foe=side==='w'?'b':'w',dir=side==='w'?-1:1;
+  for(let i=0;i<64;i++){const x=b[i];if(!x||x[0]!==side)continue;const[r,c]=chRC(i),t=x[1];
+    const add=(to,extra)=>out.push({from:i,to,...extra});
+    if(t==='P'){
+      const r1=r+dir,last=side==='w'?0:7;
+      if(chOn(r1,c)&&!b[r1*8+c]){add(r1*8+c,r1===last?{promo:'Q'}:{});const start=side==='w'?6:1;if(r===start&&!b[(r+2*dir)*8+c])add((r+2*dir)*8+c,{double:1})}
+      for(const dc of[-1,1]){if(!chOn(r1,c+dc))continue;const to=r1*8+c+dc;if(b[to]&&b[to][0]===foe)add(to,r1===last?{promo:'Q'}:{});else if(to===st.ep)add(to,{epCap:r*8+c+dc})}
+    }else if(t==='N'||t==='K'){
+      const steps=t==='N'?[[1,2],[2,1],[-1,2],[-2,1],[1,-2],[2,-1],[-1,-2],[-2,-1]]:[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
+      for(const[dr,dc]of steps)if(chOn(r+dr,c+dc)){const to=(r+dr)*8+c+dc;if(!b[to]||b[to][0]===foe)add(to)}
+      if(t==='K'&&!chAttacked(st,i,foe)){const home=side==='w'?60:4;if(i===home){
+        if(st.castle[side+'K']&&!b[i+1]&&!b[i+2]&&b[i+3]===side+'R'&&!chAttacked(st,i+1,foe)&&!chAttacked(st,i+2,foe))add(i+2,{castle:'K'});
+        if(st.castle[side+'Q']&&!b[i-1]&&!b[i-2]&&!b[i-3]&&b[i-4]===side+'R'&&!chAttacked(st,i-1,foe)&&!chAttacked(st,i-2,foe))add(i-2,{castle:'Q'});
+      }}
+    }else{
+      const dirs=t==='R'?[[1,0],[-1,0],[0,1],[0,-1]]:t==='B'?[[1,1],[1,-1],[-1,1],[-1,-1]]:[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
+      for(const[dr,dc]of dirs){let rr=r+dr,cc=c+dc;while(chOn(rr,cc)){const to=rr*8+cc;if(b[to]){if(b[to][0]===foe)add(to);break}add(to);rr+=dr;cc+=dc}}
+    }
+  }
+  return out;
+}
+function chApply(st,m){
+  const b=st.b.slice(),x=b[m.from],side=x[0],castle={...st.castle};
+  b[m.to]=m.promo?side+m.promo:x;b[m.from]=null;
+  if(m.epCap!=null)b[m.epCap]=null;
+  if(m.castle==='K'){b[m.from+1]=b[m.from+3];b[m.from+3]=null}
+  if(m.castle==='Q'){b[m.from-1]=b[m.from-4];b[m.from-4]=null}
+  if(x[1]==='K'){castle[side+'K']=0;castle[side+'Q']=0}
+  for(const[sq,k]of[[63,'wK'],[56,'wQ'],[7,'bK'],[0,'bQ']])if(m.from===sq||m.to===sq)castle[k]=0;
+  return {...st,b,castle,turn:side==='w'?'b':'w',ep:m.double?(m.from+m.to)/2:-1};
+}
+function chLegal(st,side=st.turn){const foe=side==='w'?'b':'w';return chPseudo(st,side).filter(m=>{const n=chApply(st,m);return !chAttacked(n,n.b.indexOf(side+'K'),foe)})}
+function chEval(st){let v=0;for(let i=0;i<64;i++){const x=st.b[i];if(!x)continue;const[r,c]=chRC(i);let s=CH_VAL[x[1]]+((x[1]==='N'||x[1]==='B'||x[1]==='P')?(3.5-Math.abs(3.5-c))*4+(3.5-Math.abs(3.5-r))*3:0);if(x[1]==='P')s+=(x[0]==='w'?6-r:r-1)*6;v+=x[0]==='w'?s:-s}return v}
+function chSearch(st,depth,alpha,beta){
+  const moves=chLegal(st);
+  if(!moves.length)return chAttacked(st,st.b.indexOf(st.turn+'K'),st.turn==='w'?'b':'w')?-99999-depth:0;
+  if(!depth)return (st.turn==='w'?1:-1)*chEval(st);
+  moves.sort((a,b)=>(st.b[b.to]?CH_VAL[st.b[b.to][1]]:0)-(st.b[a.to]?CH_VAL[st.b[a.to][1]]:0));
+  for(const m of moves){const v=-chSearch(chApply(st,m),depth-1,-beta,-alpha);if(v>alpha)alpha=v;if(alpha>=beta)break}
+  return alpha;
+}
+function chBest(st,depth){
+  let best=null,bestV=-Infinity;const moves=shuffle(chLegal(st));
+  for(const m of moves){const v=-chSearch(chApply(st,m),depth-1,-Infinity,-bestV);if(v>bestV){bestV=v;best=m}}
+  return best;
+}
+function chStatus(){
+  const st=CH,moves=chLegal(st),inCheck=chAttacked(st,st.b.indexOf(st.turn+'K'),st.turn==='w'?'b':'w');
+  if(!moves.length)st.over=inCheck?(st.turn==='w'?'Black':'White')+' wins by checkmate':'Draw (stalemate)';
+  else if(st.b.filter(Boolean).length===2)st.over='Draw (only kings left)';
+  if(st.over&&!st.paid&&st.mode==='ai'){st.paid=true;st.earned=st.over.startsWith('White')?addCoins(CH_WIN_COINS*st.level/2):st.over.startsWith('Draw')?addCoins(CH_DRAW_COINS):0}
+  return {inCheck,moves};
+}
+function chMove(m){CH.hist.push({b:CH.b,turn:CH.turn,castle:CH.castle,ep:CH.ep,last:CH.last});Object.assign(CH,chApply(CH,m),{sel:-1,moves:[],last:m})}
+function chessPage(){
+  VIEW='chess';if(!CH)chNew('ai',2);
+  const st=CH,{inCheck}=chStatus(),flip=false,king=st.b.indexOf(st.turn+'K');
+  const you=st.mode==='ai'?'You are White.':'Two players on this device: take turns.';
+  const msg=st.over?`<b>${esc(st.over)}</b>${st.earned?` <span class="coin-tag">+${st.earned} 🪙</span>`:''}`:st.thinking?'Computer is thinking…':`${st.turn==='w'?'White':'Black'} to move${inCheck?' · <b style="color:var(--no)">Check!</b>':''}`;
+  const sq=[];for(let k=0;k<64;k++){const i=flip?63-k:k,[r,c]=chRC(i),x=st.b[i],dot=st.moves.some(m=>m.to===i);
+    sq.push(`<button class="ch-sq ${(r+c)%2?'dk':'lt'}${st.sel===i?' sel':''}${st.last&&(st.last.from===i||st.last.to===i)?' last':''}${inCheck&&i===king?' chk':''}${dot?(x?' cap':' dot'):''}" data-a="ch-sq" data-v="${i}" aria-label="${'abcdefgh'[c]}${8-r}${x?' '+({K:'king',Q:'queen',R:'rook',B:'bishop',N:'knight',P:'pawn'})[x[1]]+(x[0]==='w'?' white':' black'):''}">${x?`<span class="pc ${x[0]}">${CH_GLYPH[x]}</span>`:''}</button>`)}
+  app.innerHTML=`<div class="dashboard-head"><h2>Chess</h2><button class="chip" data-a="home">Back to Study</button></div>
+    <section class="zone"><div class="chips" style="margin-bottom:10px"><button class="chip ${st.mode==='ai'?'on':''}" data-a="ch-mode" data-v="ai">🤖 vs Computer</button><button class="chip ${st.mode==='2p'?'on':''}" data-a="ch-mode" data-v="2p">👥 2 players</button>
+      ${st.mode==='ai'?[1,2,3].map(l=>`<button class="chip ${st.level===l?'on':''}" data-a="ch-level" data-v="${l}">${['Easy','Medium','Hard'][l-1]}</button>`).join(''):''}</div>
+      <p class="mut" style="margin:0 0 8px">${you} Tap a piece, then tap a highlighted square. ${st.mode==='ai'?`Win for ${Math.round(CH_WIN_COINS*st.level/2)} 🪙.`:''}</p>
+      <div class="ch-board" role="grid" aria-label="Chess board">${sq.join('')}</div>
+      <p role="status" style="margin:10px 0">${msg}</p>
+      <div class="row"><button class="btn alt" data-a="ch-undo" ${!st.hist.length||st.thinking?'disabled':''}>Undo</button><button class="btn" data-a="ch-new">New game</button></div></section>`;
+}
+function chessAction(a,b){
+  if(a==='chess'){chessPage();window.scrollTo(0,0);return}
+  const st=CH;if(!st)return;
+  if(a==='ch-new'){chNew(st.mode,st.level);return chessPage()}
+  if(a==='ch-mode'){chNew(b.dataset.v==='2p'?'2p':'ai',st.level);return chessPage()}
+  if(a==='ch-level'){chNew('ai',+b.dataset.v||2);return chessPage()}
+  if(a==='ch-undo'&&st.hist.length&&!st.thinking){const back=st.mode==='ai'&&st.hist.length>=2&&st.turn==='w'?2:1;for(let k=0;k<back;k++){const h=st.hist.pop();Object.assign(st,h)}Object.assign(st,{sel:-1,moves:[],over:''});return chessPage()}
+  if(a==='ch-sq'&&!st.over&&!st.thinking){
+    if(st.mode==='ai'&&st.turn!=='w')return;
+    const i=+b.dataset.v,m=st.moves.find(m=>m.to===i);
+    if(m){chMove(m);chessPage();
+      if(st.mode==='ai'&&!st.over){st.thinking=true;chessPage();setTimeout(()=>{const mv=chBest(st,st.level===1?1:st.level===2?2:4);st.thinking=false;if(mv)chMove(mv);if(VIEW==='chess')chessPage()},60)}
+      return}
+    const x=st.b[i];if(x&&x[0]===st.turn){st.sel=i;st.moves=chLegal(st).filter(m=>m.from===i)}else{st.sel=-1;st.moves=[]}
+    chessPage();
   }
 }
 function webTabs(cur){
@@ -5405,6 +5518,7 @@ app.addEventListener('click',e=>{
   else if(a==='home'){home();window.scrollTo(0,0)}
   else if(a==='live-game')openLiveGame();
   else if(a.startsWith('song-')){songAction(a,b)}
+  else if(a==='chess'||a.startsWith('ch-')){chessAction(a,b)}
   else if(a==='anime-play'){guessAction('guess-mode',{dataset:{v:'scene'}})}
   else if(a==='live-copylink'&&liveGame){navigator.clipboard?.writeText(liveJoinURL(liveGame.code)).then(()=>{b.textContent='Link copied';setTimeout(()=>{if(b.isConnected)b.textContent='Copy join link'},1500)},()=>{})}
   else if(a==='web-quiz'){webQuizPage();window.scrollTo(0,0)}
