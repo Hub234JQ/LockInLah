@@ -485,7 +485,7 @@ pre.qc .tk{color:#c9a0ff}pre.qc .ts{color:#a8e07a}pre.qc .tn{color:#ffad7a}pre.q
 .ans ul{margin:6px 0 0;padding-left:20px;white-space:normal}
 .miss{border-left:4px solid var(--no);padding:8px 12px;margin:8px 0;background:var(--noz);border-radius:0 8px 8px 0}
 .gap{height:14px}
-.drop{border:2px dashed var(--line);border-radius:12px;padding:18px;text-align:center;transition:border-color .15s,background .15s}.drop.over{border-color:var(--co);background:rgba(127,160,255,.08)}.np-files{display:flex;flex-direction:column;gap:6px;margin-top:10px;text-align:left}.np-file{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}.np-file span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}.np-file small{color:var(--mut);font-size:12px;flex:none}.np-x{flex:none;width:30px;height:30px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--mut);cursor:pointer;font-size:16px;line-height:1}.np-x:hover{color:var(--no);border-color:var(--no)}
+.drop{border:2px dashed var(--line);border-radius:12px;padding:18px;text-align:center;transition:border-color .15s,background .15s}.drop.over{border-color:var(--co);background:rgba(127,160,255,.08)}.np-files{display:flex;flex-direction:column;gap:6px;margin-top:10px;text-align:left}.np-file{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}.np-file span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}.np-file small{color:var(--mut);font-size:12px;flex:none}.np-file .np-mode.ok{color:var(--ok)}.np-file .np-mode.warn{color:var(--no)}@media (max-width:520px){.np-file{flex-wrap:wrap}.np-file span{flex-basis:100%}}.np-x{flex:none;width:30px;height:30px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--mut);cursor:pointer;font-size:16px;line-height:1}.np-x:hover{color:var(--no);border-color:var(--no)}
 .plist .card{margin-bottom:10px}
 table{width:100%;border-collapse:collapse;font-size:15px}td,th{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left}td.n,th.n{text-align:right;white-space:nowrap}
 .profile-avatar{position:relative;flex:none;width:72px;height:72px;border-radius:50%;display:grid;place-items:center;overflow:hidden;background:var(--bg);color:var(--co);font-weight:700;font-size:22px}
@@ -2297,8 +2297,8 @@ function makeGemini(key){
   }
   const toContents=x=>typeof x==='string'?[{role:'user',parts:[{text:x}]}]:x.map(m=>({role:m.role==='assistant'?'model':'user',parts:[{text:String(m.content)}]}));
   const s=async(x,o={})=>{const text=await call(toContents(x),false);if(o.onText)o.onText({text});return{text}};
-  /* o.pdf: base64 of a PDF, so Gemini reads the pages themselves (diagrams, tables, scans), not just the text */
-  s.json=async(x,o={})=>{const c=toContents(x);if(o.pdf&&typeof x==='string')c[0].parts.unshift({inline_data:{mime_type:'application/pdf',data:o.pdf}});
+  /* o.media: [{mime,data(base64)}] PDFs or pictures, so Gemini reads the pages themselves (diagrams, tables, scans, photos), not just the text */
+  s.json=async(x,o={})=>{const c=toContents(x);if(o.media&&o.media.length&&typeof x==='string')c[0].parts.unshift(...o.media.map(m=>({inline_data:{mime_type:m.mime,data:m.data}})));
     const t=await call(c,true,o.best?GMODELS[0]:'');try{return JSON.parse(t)}catch(e){return JSON.parse(t.slice(t.indexOf('['),t.lastIndexOf(']')+1))}};
   s.gemini=true;return s;
 }
@@ -5175,23 +5175,26 @@ function projects(){
     app.innerHTML=h;return;
   }
   const method=projectMethod();
-  if(!tgt)h+=`<label class="lbl" for="npname" style="display:block;margin-top:0">Project name</label><input type="text" id="npname" placeholder="e.g. Data Structures Test 1" maxlength="60">`;
+  if(!tgt)h+=`<label class="lbl" for="npname" style="display:block;margin-top:0">Project name</label><input type="text" id="npname" placeholder="e.g. Data Structures Test 1" maxlength="60" value="${esc(NPNAME)}">`;
   h+=`<p class="lbl">How to create questions</p><div class="chips" role="group" aria-label="How to create questions">
     <button class="chip ${method==='built-in'?'on':''}" data-a="np-method" data-v="built-in" aria-pressed="${method==='built-in'}" ${!SAMPLE||NPBUSY?'disabled':''}>Built-in AI</button>
     <button class="chip ${method==='manual'?'on':''}" data-a="np-method" data-v="manual" aria-pressed="${method==='manual'}" ${NPBUSY?'disabled':''}>Use your own AI</button>
   </div><p id="np-method-note" class="mut">${projectMethodNote()}</p>
   <label class="lbl" style="display:block">Files</label><div class="drop" id="npdrop"><div class="row" style="justify-content:center;gap:8px"><label class="btn alt" for="npfiles" style="cursor:pointer">＋ Add files</label><label class="btn alt" for="npdir" style="cursor:pointer">＋ Add a folder</label></div>
-    <p class="mut" style="margin:8px 0 0;font-size:12.5px">or drop files here · PDF, Word, PowerPoint, HTML, .ipynb, .txt, .md, .py, .csv</p>
-    <input type="file" id="npfiles" multiple accept=".pdf,.docx,.pptx,.html,.htm,.ipynb,.txt,.md,.py,.csv,.json" hidden><input type="file" id="npdir" webkitdirectory multiple hidden>
+    <p class="mut" style="margin:8px 0 0;font-size:12.5px">or drop files here · PDF, Word, PowerPoint, photos of notes, HTML, .ipynb, .txt, .md, .py, .csv</p>
+    <input type="file" id="npfiles" multiple accept=".pdf,.docx,.pptx,.html,.htm,.ipynb,.txt,.md,.py,.csv,.json,.jpg,.jpeg,.png,.webp,.heic,.heif" hidden><input type="file" id="npdir" webkitdirectory multiple hidden>
     <div class="np-files" id="npcnt">${npListHTML()}</div></div>
-  <label class="lbl" for="npfocus" style="display:block">What should the questions focus on? <span class="mut" style="font-weight:400">(optional)</span></label><textarea id="npfocus" maxlength="400" placeholder="e.g. definitions and formulas, week 3 only, reading code output" style="min-height:64px"></textarea>
+  <p class="mut" id="np-privacy" style="margin:6px 0 0;font-size:12.5px">🔒 ${npPrivacy()}</p>
+  <label class="lbl" for="npfocus" style="display:block">What should the questions focus on? <span class="mut" style="font-weight:400">(optional)</span></label><textarea id="npfocus" maxlength="400" placeholder="e.g. definitions and formulas, week 3 only, reading code output" style="min-height:64px">${esc(NPFOCUS)}</textarea>
   <p class="lbl">Questions per file</p><div class="chips" id="np-preset">${[5,10,15,20].map(n=>`<button class="chip ${mixTotal(mixes.notes)===n?'on':''}" aria-pressed="${mixTotal(mixes.notes)===n}" data-a="np-count" data-v="${n}">${n}</button>`).join('')}</div>
   <details style="margin-top:8px"><summary class="mut" style="cursor:pointer;font-size:13px">Choose question types</summary><div style="margin-top:8px">${mixFields('notes')}</div></details>
-  <div class="gap"></div><div class="row"><button class="btn" data-a="npgo" ${NPBUSY?'disabled':''}>${NPBUSY?'Working…':projectSubmitLabel(tgt)}</button>${tgt?'<button class="btn alt" data-a="npcancel">Cancel</button>':''}</div>
+  <div class="gap"></div><div class="row"><button class="btn" data-a="npgo" ${NPBUSY?'disabled':''}>${NPBUSY?'Working…':NPRETRY&&NPSEL.length?'Retry failed files':projectSubmitLabel(tgt)}</button>${NPRETRY&&tgt?`<button class="btn alt" data-open="${esc(tgt.id)}">Open project</button>`:''}${tgt?'<button class="btn alt" data-a="npcancel">Cancel</button>':''}</div>
   <p class="mut" id="npmsg" style="white-space:pre-line">${esc(NPMSG)}</p><div id="npwait">${waitHTML()}</div></section>`;
   app.innerHTML=h;
 }
-const NPEXT=/\.(pdf|docx|pptx|html?|ipynb|txt|md|py|csv|json)$/i;
+const NPEXT=/\.(pdf|docx|pptx|html?|ipynb|txt|md|py|csv|json|jpe?g|png|webp|heic|heif)$/i;
+let NPNAME='',NPFOCUS='',NPRETRY=false;
+const npPrivacy=()=>projectMethod()==='manual'?'Your files are read in this browser. Nothing is sent anywhere until you paste the prompt into your AI yourself.':`Your files are read in this browser and sent only to ${AINAME}${SAMPLE?.prov?' with your own key':''} to write questions. Other students can't see your projects.`;
 function npPicked(){return NPSEL.slice()}
 /* add picked or dropped files; folders keep only supported files, sorted by path */
 function npAdd(list,fromDir){
@@ -5204,15 +5207,48 @@ function npAdd(list,fromDir){
 const npSize=n=>n>1048576?(n/1048576).toFixed(1)+' MB':Math.max(1,Math.round(n/1024))+' KB';
 function npListHTML(){
   if(!NPSEL.length)return '<p class="mut" style="margin:6px 0 0;font-size:13px;text-align:center">No files yet.</p>';
-  return NPSEL.map((f,i)=>`<div class="np-file"><span title="${esc(f.webkitRelativePath||f.name)}">📄 ${esc(f.webkitRelativePath||f.name)}</span><small>${npSize(f.size)}</small><button class="np-x" data-a="np-rm" data-v="${i}" aria-label="Remove ${esc(f.name)}" title="Remove">✕</button></div>`).join('')
+  return NPSEL.map((f,i)=>{const [k,t]=npMode(f);return `<div class="np-file"><span title="${esc(f.webkitRelativePath||f.name)}">${IMGEXT.test(f.name)?'🖼️':'📄'} ${esc(f.webkitRelativePath||f.name)}</span><small class="np-mode ${k}">${esc(t)}</small><small>${npSize(f.size)}</small><button class="np-x" data-a="np-rm" data-v="${i}" aria-label="Remove ${esc(f.name)}" title="Remove">✕</button></div>`}).join('')
     +(NPSEL.length>1?'<p style="margin:2px 0 0;text-align:right"><button class="chip" data-a="np-clear" style="min-height:28px;padding:2px 10px;font-size:12px">Remove all</button></p>':'');
 }
 function npCount(){const el=document.getElementById('npcnt');if(!el)return;el.innerHTML=npListHTML();return;const f=npPicked(),dn=0;el.textContent=f.length?f.length+' file'+(f.length>1?'s':'')+' chosen: '+f.slice(0,6).map(x=>x.webkitRelativePath||x.name).join(', ')+(f.length>6?' …':''):dn?'That folder has no supported files (PDF, Word, PowerPoint, HTML, .ipynb, .txt, .md, .py, .csv).':'No files chosen.'}
 const setMsg=t=>{NPMSG=t;const el=document.getElementById('npmsg');if(el)el.textContent=t};
 let PDFJS=null;
 /* Gemini takes PDFs up to ~20 MB per request; base64 adds a third, so keep the file itself under 14 MB */
-const PDF_MAX=14*1024*1024;
+const PDF_MAX=14*1024*1024,MEDIA_MAX=Math.ceil(PDF_MAX*4/3);
 const fileB64=f=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]||'');r.onerror=()=>no(r.error);r.readAsDataURL(f)});
+const IMGEXT=/\.(jpe?g|png|webp|heic|heif)$/i;
+const imgMime=n=>/\.png$/i.test(n)?'image/png':/\.webp$/i.test(n)?'image/webp':/\.heic$/i.test(n)?'image/heic':/\.heif$/i.test(n)?'image/heif':'image/jpeg';
+/* how much of a long file one AI call reads: Gemini reads very long text, the other free AIs less */
+const TEXT_PART=40000,GEM_TEXT=300000,TEXT_PARTS=4;
+/* split long notes at page/slide breaks so the AI reads all of it, not just the start */
+function splitText(t,size,max){
+  const parts=[];let rest=t;
+  while(rest.length>size&&parts.length<max-1){
+    let cut=rest.lastIndexOf('\n[page ',size);if(cut<size/2)cut=rest.lastIndexOf('\n[slide ',size);if(cut<size/2)cut=rest.lastIndexOf('\n',size);if(cut<size/2)cut=size;
+    parts.push(rest.slice(0,cut));rest=rest.slice(cut);
+  }
+  parts.push(rest.slice(0,size));return {parts,cut:rest.length>size};
+}
+/* share the question counts across the parts of a long file */
+function splitMix(mix,k){const out=Array.from({length:k},()=>({}));let i=0;for(const [t,n] of Object.entries(mix))for(let j=0;j<n;j++){out[i%k][t]=(out[i%k][t]||0)+1;i++}return out}
+/* pictures inside Word / PowerPoint files (diagrams, screenshots); tiny ones are icons and logos */
+async function officeMedia(f){
+  if(!JSZIP)JSZIP=(await import('https://cdn.jsdelivr.net/npm/jszip@3.10.1/+esm')).default;
+  const zip=await JSZIP.loadAsync(await f.arrayBuffer());
+  const ks=Object.keys(zip.files).filter(k=>/^(ppt|word)\/media\/[^/]+\.(png|jpe?g|webp)$/i.test(k)).sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));
+  const out=[];let size=0;
+  for(const k of ks){if(out.length>=40)break;const b=await zip.file(k).async('base64');if(b.length<20000)continue;if(size+b.length>MEDIA_MAX*0.9)break;size+=b.length;out.push({mime:imgMime(k),data:b})}
+  return out;
+}
+/* what will happen to each picked file, shown in the file list */
+function npMode(f){
+  const gem=projectMethod()==='built-in'&&!!SAMPLE?.gemini,n=f.name;
+  if(/\.json$/i.test(n))return ['','Saved project'];
+  if(IMGEXT.test(n))return gem?(f.size<=PDF_MAX?['ok','✓ Photo']:['warn','⚠ Too big']):['warn','⚠ Photos need Gemini'];
+  if(/\.pdf$/i.test(n))return gem?(f.size<=PDF_MAX?['ok','✓ Whole PDF, diagrams too']:['warn','⚠ Too big: text only']):['','Text only'];
+  if(/\.(pptx|docx)$/i.test(n))return gem?['ok','✓ Text + pictures']:['','Text only'];
+  return ['','Text'];
+}
 async function readPdf(f){
   if(!PDFJS){PDFJS=await import('https://cdn.jsdelivr.net/npm/pdfjs-dist@4.4.168/build/pdf.min.mjs');PDFJS.GlobalWorkerOptions.workerSrc='https://cdn.jsdelivr.net/npm/pdfjs-dist@4.4.168/build/pdf.worker.min.mjs'}
   const doc=await PDFJS.getDocument({data:new Uint8Array(await f.arrayBuffer())}).promise;let out='';
@@ -5268,42 +5304,77 @@ async function createProj(){
   const total=mixTotal(mix);
   NPBUSY=true;const btn=document.querySelector('[data-a=npgo]');if(btn){btn.disabled=true;btn.textContent='Working…'}
   const warn=[],srcs=[];
-  /* Gemini can read a whole PDF (diagrams, tables, scanned pages), so send the file itself when it is small enough */
-  const pdfOk=f=>model&&model.gemini&&/\.pdf$/i.test(f.name)&&f.size<=PDF_MAX;
+  NPNAME=tgt?'':name;NPFOCUS=focus;
+  /* Gemini can read a whole PDF or photo (diagrams, tables, scanned pages), so send the file itself when it is small enough */
+  const gem=!!(model&&model.gemini);
+  const pdfOk=f=>gem&&/\.pdf$/i.test(f.name)&&f.size<=PDF_MAX;
+  let photos=null;
   for(const f of files){
+    const nm=f.name.replace(/\.[^.]+$/,'');
+    if(IMGEXT.test(f.name)){
+      if(!gem){warn.push(f.name+': photos need Built-in AI with Gemini (Settings → AI). Skipped.');continue}
+      const sz=Math.ceil(f.size*4/3);
+      if(f.size>PDF_MAX){warn.push(f.name+': photo is over 14 MB. Skipped.');continue}
+      /* photos taken together are one topic, e.g. several pages of the same chapter */
+      if(!photos||photos.bytes+sz>MEDIA_MAX){photos={name:nm,text:'',lazy:[],files:[],bytes:0};srcs.push(photos)}
+      photos.lazy.push(f);photos.files.push(f);photos.bytes+=sz;continue;
+    }
     setMsg('Reading '+f.name+'…');
     let t='';
     try{t=(await readFile(f)).trim()}catch(e){if(!pdfOk(f)){warn.push(f.name+': could not read it'+(f.name.toLowerCase().endsWith('.pdf')?' (PDF reader failed to load). Try saving it as text and uploading that.':'.'));continue}}
-    if(pdfOk(f)){srcs.push({name:f.name.replace(/\.[^.]+$/,''),text:t,file:f});continue}
-    if(t.length<200)warn.push(f.name+': almost no text found (scanned slides?). Skipped.'+(/\.pdf$/i.test(f.name)&&!(model&&model.gemini)?' Gemini can read scanned PDFs: pick it in Settings → AI.':''));else srcs.push({name:f.name.replace(/\.[^.]+$/,''),text:t});
+    if(pdfOk(f)){srcs.push({name:nm,text:t,lazy:[f],files:[f]});continue}
+    let media=[];
+    if(gem&&/\.(pptx|docx)$/i.test(f.name)){setMsg('Reading pictures in '+f.name+'…');try{media=await officeMedia(f)}catch(e){}}
+    if(t.length<200&&!media.length)warn.push(f.name+': almost no text found (scanned slides?). Skipped.'+(/\.pdf$/i.test(f.name)&&!gem?' Gemini can read scanned PDFs: pick it in Settings → AI.':''));else srcs.push({name:nm,text:t,media,files:[f]});
   }
+  srcs.forEach(s=>{if(s.lazy&&s.lazy.length>1&&IMGEXT.test(s.lazy[0].name))s.name='Photos: '+s.name+' + '+(s.lazy.length-1)+' more'});
   if(!model){
     NPBUSY=false;
     if(!srcs.length){setMsg('No text could be read.'+(warn.length?'\n'+warn.join('\n'):''));const b3=document.querySelector('[data-a=npgo]');if(b3){b3.disabled=false;b3.textContent='Next: make the prompt'}return}
-    /* one short prompt per file, so it fits in free Claude / ChatGPT / Gemini chats */
-    srcs.forEach(s=>{s.text=s.text.slice(0,MAN_PART_CHARS)});
+    /* one short prompt per part, so it fits in free Claude / ChatGPT / Gemini chats; long files become several parts */
+    const parts=[];
+    srcs.forEach(s=>{const {parts:ps,cut}=splitText(s.text,MAN_PART_CHARS,6);if(cut)warn.push(s.name+': very long, so only the first '+ps.length+' parts were used.');ps.forEach((p,k)=>parts.push({name:ps.length>1?s.name+' (part '+(k+1)+' of '+ps.length+')':s.name,text:p}))});
+    srcs.splice(0,srcs.length,...parts);
     MAN={name,tgt:tgt?tgt.id:null,srcs,warn,mix,focus,part:0,added:0,skipped:[]};MAN.prompt=manPartPrompt();NPMSG='';projects();window.scrollTo(0,document.body.scrollHeight);return;
   }
   const proj=tgt||{id:'p'+Date.now().toString(36),name,labs:[],qs:[],files:{}};
-  let added=0;
+  let added=0,limitHit=false;const failed=[];
   for(let i=0;i<srcs.length;i++){
     const s=srcs[i],code='T'+(proj.labs.length+1);
     setMsg('Writing questions for "'+s.name+'" ('+(i+1)+' of '+srcs.length+')…');
-    const text=s.text.slice(0,45000);
-    const head=questionMixPrompt(mix)+' Use only facts from the source for "'+proj.name+'". '+STYLE+CTXRULE+(focus?'\nThe student wants the questions to focus mostly on: '+focus+' (still only use facts from the source).':'');
-    const prompt=head+'\n\nSOURCE '+s.name+':\n'+text+avoidQuestions(proj.qs);
+    const rules=' Use only facts from the source for "'+proj.name+'". Spread the questions across the whole source, from start to end. '+STYLE+CTXRULE+(focus?'\nThe student wants the questions to focus mostly on: '+focus+' (still only use facts from the source).':'');
+    const avoid=avoidQuestions(proj.qs);
+    const {parts,cut}=splitText(s.text,gem?GEM_TEXT:TEXT_PART,gem?1:TEXT_PARTS);
     let qs=[];const wt=waitStart('genq',estGet('genq',2.5)*total+5,180,curModel);const slot=document.getElementById('npwait');if(slot)slot.innerHTML=waitHTML();drawWait();
     try{
       let raw=null;
-      if(s.file){
-        try{const pdf=await fileB64(s.file);raw=await askJson(head+'\n\nSOURCE '+s.name+': the attached PDF. Read every page, including diagrams, tables, charts, code and images, not just the text.'+avoidQuestions(proj.qs),model,{pdf,best:1})}
-        catch(e){if(e&&(e.code==='rate_limited'||e.code==='bad_key')||text.length<200)throw e} /* other errors: fall back to the text */
+      if(s.lazy||s.media&&s.media.length){
+        try{
+          const media=s.lazy?await Promise.all(s.lazy.map(async f=>({mime:/\.pdf$/i.test(f.name)?'application/pdf':imgMime(f.name),data:await fileB64(f)}))):s.media;
+          const what=s.lazy&&/\.pdf$/i.test(s.lazy[0].name)?'the attached PDF. Read every page, including diagrams, tables, charts, code and images, not just the text.'
+            :s.lazy?'the attached photo'+(s.lazy.length>1?'s':'')+' of notes. Read all the writing, diagrams and tables in them. If something is too blurry to read, leave it out.'
+            :'the text below and the attached pictures from the same file (diagrams, charts, screenshots).\n'+parts[0];
+          raw=parseQs(await askJson(questionMixPrompt(mix)+rules+'\n\nSOURCE '+s.name+': '+what+avoid,model,{media,best:1}));
+        }catch(e){if(e&&(e.code==='rate_limited'||e.code==='bad_key')||s.text.length<200)throw e} /* other errors: fall back to the text */
       }
-      if(!raw){if(text.length<200)throw Object.assign(new Error('no text'),{code:'notext'});raw=await askJson(prompt,model)}
-      qs=mixQuestions(parseQs(raw),mix,[...B,...proj.qs]);waitEnd(wt,'genq',total)
-    }catch(e){waitEnd(wt);warn.push(s.name+': '+(e&&e.code==='notext'?'almost no text found (scanned slides?). Skipped.':errMsg(e)));if(e&&e.code==='not_granted')break;continue}
-    if(!qs.length){warn.push(s.name+': no usable questions came back.');continue}
-    proj.labs.push([code,s.name.slice(0,60)]);proj.files[code]=text.slice(0,30000);
+      if(!raw){
+        if(s.text.length<200)throw Object.assign(new Error('no text'),{code:'notext'});
+        if(cut)warn.push(s.name+': very long, so only the first '+(gem?'part':parts.length+' parts')+' was read.');
+        /* long notes: one call per part, questions shared across the parts */
+        const pm=splitMix(mix,parts.length);raw=[];
+        for(let p=0;p<parts.length;p++){
+          if(!mixTotal(pm[p]))continue;
+          if(parts.length>1)setMsg('Writing questions for "'+s.name+'" ('+(i+1)+' of '+srcs.length+', part '+(p+1)+' of '+parts.length+')…');
+          raw.push(...parseQs(await askJson(questionMixPrompt(pm[p])+rules+'\n\nSOURCE '+s.name+(parts.length>1?' (part '+(p+1)+' of '+parts.length+')':'')+':\n'+parts[p]+avoid,model)));
+        }
+      }
+      qs=mixQuestions(raw,mix,[...B,...proj.qs]);waitEnd(wt,'genq',total)
+    }catch(e){waitEnd(wt);
+      if(e&&e.code==='notext'){warn.push(s.name+': almost no text found (scanned slides?). Skipped.');continue}
+      if(e&&e.code==='rate_limited')limitHit=true;
+      warn.push(s.name+': '+errMsg(e));failed.push(...s.files);if(e&&e.code==='not_granted')break;continue}
+    if(!qs.length){warn.push(s.name+': no usable questions came back.');failed.push(...s.files);continue}
+    proj.labs.push([code,s.name.slice(0,60)]);proj.files[code]=s.text.slice(0,30000);
     const stamp=Date.now().toString(36);
     qs.forEach((q,j)=>{delete q.l;proj.qs.push(Object.assign(q,{id:code+'-'+stamp+j,l:code,generated:true}))});
     const newProject=!tgt&&!PROJS.includes(proj);
@@ -5316,6 +5387,14 @@ async function createProj(){
     added+=qs.length;
   }
   NPBUSY=false;
+  if(failed.length&&!warn.some(w=>/storage is full/.test(w))){
+    /* keep what worked, and let the student retry just the files that failed */
+    if(added)try{localStorage.setItem(AKEY,JSON.stringify(proj.id))}catch(e){}
+    NPSEL=[...new Set(failed)];NPRETRY=true;NPFORM=true;if(PROJS.includes(proj))NPT=proj.id;
+    NPMSG=(added?'Added '+added+' questions. ':'')+NPSEL.length+' file'+(NPSEL.length>1?'s':'')+' did not work yet:\n'+warn.join('\n')+'\nPress "Retry failed files" '+(limitHit?'later (the free limit resets daily) or pick another model in Settings → AI.':'to try them again.');
+    projects();return;
+  }
+  NPRETRY=false;
   if(added){
     try{localStorage.setItem(AKEY,JSON.stringify(proj.id))}catch(e){}
     setMsg('Added '+added+' questions.'+(warn.length?'\n'+warn.join('\n'):'')+'\nOpening the project…');
@@ -6810,7 +6889,7 @@ app.addEventListener('click',e=>{
   else if(a==='edsave'){edSave()}
   else if(a==='edback'){EDP=null;EDDEL=null;EDMSG='';projects();window.scrollTo(0,0)}
   else if(a==='tdn'){EDDEL=null;projects()}
-  else if(a==='npnew'){NPFORM=true;NPT=null;MAN=null;NPMSG='';NPSEL=[];NP_METHOD='';projects();window.scrollTo(0,0)}
+  else if(a==='npnew'){NPFORM=true;NPT=null;MAN=null;NPMSG='';NPSEL=[];NP_METHOD='';NPNAME='';NPFOCUS='';NPRETRY=false;projects();window.scrollTo(0,0)}
   else if(a==='npgo'){createProj()}
   else if(a==='np-rm'){NPSEL.splice(+b.dataset.v,1);npCount()}
   else if(a==='np-clear'){NPSEL=[];npCount()}
@@ -6821,6 +6900,7 @@ app.addEventListener('click',e=>{
       button.classList.toggle('on',chosen);button.setAttribute('aria-pressed',chosen);
     });
     document.getElementById('np-method-note').textContent=projectMethodNote();
+    const pv=document.getElementById('np-privacy');if(pv)pv.textContent='🔒 '+npPrivacy();npCount();
     app.querySelector('[data-a=npgo]').textContent=projectSubmitLabel(NPT);
   }
   else if(a==='np-count'){const n=+b.dataset.v,m={5:[3,1,1],10:[6,2,2],15:[9,3,3],20:[12,4,4]}[n];if(m){mixes.notes={single:m[0],multi:m[1],short:m[2]};
@@ -6829,7 +6909,7 @@ app.addEventListener('click',e=>{
   else if(a==='manskip'&&MAN){MAN.skipped.push(MAN.srcs[MAN.part].name);manNext('Skipped "'+MAN.srcs[MAN.part].name+'".')}
   else if(a==='manback'){if(MAN?.added){const id=MAN.tgt;MAN=null;try{localStorage.setItem(AKEY,JSON.stringify(id))}catch(e){}location.reload();return}MAN=null;NPMSG='';projects()}
   else if(a==='mancopy'){const done=()=>{const el=document.getElementById('mancopied');if(el)el.textContent='Copied. Now paste it into Claude.'};const fb=()=>{const t=document.getElementById('manprompt');if(t){t.closest('details').open=true;t.select();try{document.execCommand('copy');done()}catch(e){}}};if(navigator.clipboard)navigator.clipboard.writeText(MAN.prompt).then(done,fb);else fb()}
-  else if(a==='npcancel'){NPT=null;NPFORM=false;MAN=null;NPMSG='';NPSEL=[];projects();window.scrollTo(0,0)}
+  else if(a==='npcancel'){NPT=null;NPFORM=false;MAN=null;NPMSG='';NPSEL=[];NPNAME='';NPFOCUS='';NPRETRY=false;projects();window.scrollTo(0,0)}
   else if(a==='delno'){DELP=null;projects()}
   else if(a==='check'){const q=BY[S.ids[S.i]];if(S.sel===null||(MULTI(q)&&!S.sel.length))return;record(checkSelected(q))}
   else if(a==='checkCode'&&S&&isCodeQ(BY[S.ids[S.i]])){
