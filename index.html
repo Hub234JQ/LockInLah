@@ -3279,7 +3279,7 @@ function spendCoins(n){n=Math.max(0,Math.round(+n||0));if(coins()<n)return false
 /* Admin add-ons with account-level preferences. */
 const ADMIN_FEATURES=[
   {key:'free-reveal',icon:'🪙',name:'Free "Reveal more" for admins',desc:'On: admins reveal for free in Anime quiz. Off: admins pay coins like everyone.',def:true},
-  {key:'unlimited-quiz',icon:'🎬',name:'Unlimited Quiz access',desc:'Show Unlimited Quiz in your Anime quiz tabs.',def:true,manager:true},
+  {key:'unlimited-quiz',icon:'🎬',name:'Generate quiz access',desc:'Show Generate quiz in your Anime quiz tabs.',def:true,manager:true},
 ];
 const featKey=k=>'amlq-admin-feat-'+k;
 function feat(k){const f=ADMIN_FEATURES.find(x=>x.key===k);const v=ls.get(featKey(k),null);return v==null?!!f?.def:v===true}
@@ -5331,7 +5331,7 @@ function restrictedAnimePage(){
     <div class="guess-opts" style="margin-top:12px">${r.options.map((title,i)=>`<button class="opt${run.picked!==null&&i===r.correct?' ok':''}${run.picked===i&&i!==r.correct?' no':''}" data-a="restricted-anime-pick" data-v="${i}" ${run.picked!==null?'disabled':''}>${esc(title)}</button>`).join('')}</div>
     ${run.picked!==null?`<p role="status">${run.picked===r.correct?'Correct!':'Answer: '+esc(r.options[r.correct])}</p><button class="btn" data-a="restricted-anime-next">${run.index===run.rounds.length-1?'See results':'Next'}</button>`:''}`;
   else if(pending)body=`<div class="row" style="justify-content:space-between;align-items:center"><p class="mut" role="status">Loading quiz…</p>${cancel}</div>`;
-  else body=`<h3 id="unlimited-quiz-title" tabindex="-1">Unlimited Quiz</h3><p class="mut uq-intro">10 rounds. Guess the anime from its type, year and number of episodes. Some titles also show a cover or trailer.</p>
+  else body=`<h3 id="unlimited-quiz-title" tabindex="-1">Generate quiz</h3><p class="mut uq-intro">10 rounds. Guess the anime from its type, year and number of episodes. Some titles also show a cover or trailer.</p>
     <p class="lbl">Pick a genre</p><div class="uq-genres">${UQ_GENRES.map(([id,name])=>`<button class="chip" data-a="restricted-anime-genre" data-v="${id}">${name}</button>`).join('')}</div>
     <form id="restricted-anime-source" class="aq-source">
       <div class="uq-link-row"><label class="field">Or paste a link<input id="restricted-anime-url" type="url" inputmode="url" required maxlength="2048" autocomplete="off" placeholder="https://myanimelist.net/anime/genre/1/Action" value="${esc(restrictedAnime.sourceUrl)}"></label>
@@ -5399,8 +5399,8 @@ async function restrictedAnimeAction(action,choice){
   if(VIEW==='restricted-anime')restrictedAnimePage();
 }
 function webTabs(cur){
-  const t=[['scene','guess-mode','scene','Scene & Opening','🎬'],['char','guess-mode','char','Character','🧑'],['web','web-quiz','','Make a quiz','✍️']];
-  if(canOpenUnlimitedQuiz())t.push(['restricted','restricted-anime','','Unlimited Quiz']);
+  const t=[['scene','guess-mode','scene','Scene & Opening','🎬'],['char','guess-mode','char','Character','🧑']];
+  if(canOpenUnlimitedQuiz())t.push(['restricted','restricted-anime','','Generate quiz','✨']);
   const lb=cur==='scene'?guessBoard(guess):cur==='char'?'char':'coins';
   return `<div class="aq-bar"><div class="set-tabs aq-tabs" role="tablist" aria-label="Game mode">${t.map(([k,a,v,l,icon])=>`<button class="chip${cur===k?' on':''}" role="tab" aria-selected="${cur===k}" data-a="${a}" ${v?`data-v="${v}"`:''}>${icon?`<span aria-hidden="true">${icon}</span>`:''}${l}</button>`).join('')}</div>
     ${cur==='restricted'?'':`<div class="aq-acts"><button class="chip${cur==='live'?' on':''}" data-a="live-anime" title="Play live with friends (QR code)" ${cur==='live'?'aria-current="page"':''}>🎉 Live</button><button class="chip" data-a="leaderboard" data-v="${lb}" title="Leaderboard">🏆 Leaderboard</button></div>`}</div>`;
@@ -8334,7 +8334,7 @@ function animeAccountsPanel(){
   const counts=new Map();
   for(const row of accounts.values()){const key=label(row);counts.set(key,(counts.get(key)||0)+1)}
   return `<section class="adm-anime-section" aria-labelledby="adm-anime-heading">
-    <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:10px"><h3 id="adm-anime-heading">Unlimited Quiz accounts</h3>
+    <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:10px"><h3 id="adm-anime-heading">Generate quiz accounts</h3>
       <button class="chip" data-a="adm-anime-refresh" ${animeAdmin.busy?'disabled':''}>Refresh accounts</button></div>
     <p class="mut" role="status">${esc(animeAdmin.msg)}</p>
     ${animeAdmin.ready?`<details class="adm-access-list" ${animeAdmin.accountsOpen?'open':''}>
@@ -8378,7 +8378,7 @@ function adminPage(){
   const col=(t,arr,none)=>`<div class="adm-col"><p class="lbl">${t} · ${arr.length}</p>${list(arr,none)}</div>`;
   const tb=(k,l)=>`<button class="chip ${tab===k?'on':''}" aria-pressed="${tab===k}" data-a="adm-tab" data-v="${k}">${l}</button>`;
   const search=n=>n>6?`<input class="adm-q" id="adm-q" type="search" placeholder="Search name or email" aria-label="Search accounts">`:'';
-  const panel=tab==='features'?`<p class="mut" style="margin:0 0 10px;font-size:13px">Switch add-ons on or off. Saved to your account.</p><div class="adm-feats">${ADMIN_FEATURES.filter(f=>!f.manager||ANIME_MANAGER).map(f=>{const on=feat(f.key);return `<div class="adm-toggle"><div><b>${f.icon} ${esc(f.name)}</b><span class="mut">${esc(f.desc)}</span></div><button class="adm-switch ${on?'on':''}" role="switch" aria-checked="${on}" aria-label="${esc(f.name)}" data-a="adm-feat" data-v="${f.key}"><i></i></button></div>`}).join('')}</div>${ANIME_MANAGER&&canOpenUnlimitedQuiz()?'<p><button class="linkbtn" data-a="restricted-anime">Open Unlimited Quiz</button></p>':''}${ANIME_MANAGER?animeAccountsPanel():''}`:tab==='users'?search(users.length)+list(users.slice().sort(byLast),'No users yet.')+'<p class="mut adm-none" id="adm-nomatch" hidden>No match.</p>':tab==='admins'?search(admins.length)+list(admins.slice().sort(byLast),'No admins.'):`<div class="adm-cols">${col('🟢 Users',onU,'No users online.')}${col('🛡️ Admins',onA,'No admins online.')}</div>`;
+  const panel=tab==='features'?`<p class="mut" style="margin:0 0 10px;font-size:13px">Switch add-ons on or off. Saved to your account.</p><div class="adm-feats">${ADMIN_FEATURES.filter(f=>!f.manager||ANIME_MANAGER).map(f=>{const on=feat(f.key);return `<div class="adm-toggle"><div><b>${f.icon} ${esc(f.name)}</b><span class="mut">${esc(f.desc)}</span></div><button class="adm-switch ${on?'on':''}" role="switch" aria-checked="${on}" aria-label="${esc(f.name)}" data-a="adm-feat" data-v="${f.key}"><i></i></button></div>`}).join('')}</div>${ANIME_MANAGER&&canOpenUnlimitedQuiz()?'<p><button class="linkbtn" data-a="restricted-anime">Open Generate quiz</button></p>':''}${ANIME_MANAGER?animeAccountsPanel():''}`:tab==='users'?search(users.length)+list(users.slice().sort(byLast),'No users yet.')+'<p class="mut adm-none" id="adm-nomatch" hidden>No match.</p>':tab==='admins'?search(admins.length)+list(admins.slice().sort(byLast),'No admins.'):`<div class="adm-cols">${col('🟢 Users',onU,'No users online.')}${col('🛡️ Admins',onA,'No admins online.')}</div>`;
   const body=ADM.busy?'<p class="mut">Loading…</p>':`<div class="adm-stats">${stat(users.length,'Users signed up','👥')}${stat(onU.length+onA.length,'Online now','🟢')}</div>
     <div class="adm-bar"><div class="set-tabs">${tb('online','🟢 Online')}${tb('users','👥 Users ('+users.length+')')}${tb('admins','🛡️ Admins ('+admins.length+')')}${tb('features','⚙️ Add-on')}</div></div>
     <section class="zone">${panel}</section>
