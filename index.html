@@ -248,7 +248,7 @@ body.chat-open #menufab:not(.open){z-index:40}
   .ch-setup .ch-appearance{grid-column:2;grid-row:2}
 }
 @container (min-width:850px){
-  .ch-setup{grid-template-columns:minmax(0,1.35fr) minmax(248px,1fr) minmax(205px,.8fr)}
+  .ch-setup{grid-template-columns:minmax(0,1.25fr) minmax(280px,1fr) minmax(220px,.8fr)}
   .ch-setup .ch-board-area,.ch-setup .ch-appearance{grid-row:1}
   .ch-setup .ch-appearance{grid-column:3}
 }
@@ -262,13 +262,17 @@ body.chat-open #menufab:not(.open){z-index:40}
 .ch-side{display:grid;gap:12px;max-width:520px;width:100%;margin-inline:auto}
 .ch-card{border:1px solid var(--line);border-radius:16px;padding:clamp(12px,2.2cqw,20px);background:var(--zone)}
 .ch-card h3{margin:0 0 14px;font-size:18px}
+.ch-game-options{container:chess-options / inline-size}
 .ch-opt{min-width:0;margin:0 0 13px;padding:0;border:0}
 .ch-opt>legend,.ch-opt>p{padding:0;margin:0 0 6px;font-size:13px;color:var(--mut);font-weight:650}
 .ch-seg{display:grid;grid-template-columns:repeat(var(--ch-options),minmax(0,1fr));gap:3px;padding:3px;background:var(--bg);border:1px solid var(--line);border-radius:11px}
-.ch-seg button{min-height:39px;padding:5px 2px;border-radius:8px;border:1px solid transparent;background:transparent;color:var(--mut);cursor:pointer;text-align:center;font-size:clamp(11px,1.45cqw,13px);font-weight:600;line-height:1.22}
+.ch-seg button{display:grid;place-items:center;min-height:42px;padding:6px 5px;border-radius:8px;border:1px solid transparent;background:transparent;color:var(--mut);cursor:pointer;text-align:center;font-size:13px;font-weight:600;line-height:1.3}
 .ch-seg button:hover{background:var(--zone);color:var(--ink)}
 .ch-seg button[aria-pressed=true]{border-color:var(--co);background:color-mix(in srgb,var(--bg) 84%,var(--co));color:var(--ink)}
-.ch-start-row{display:flex;align-items:center;gap:12px;padding-top:13px;margin-top:3px;border-top:1px solid var(--line)}
+@container chess-options (max-width:290px){
+  .ch-seg[data-count="4"]{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+.ch-start-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding-top:13px;margin-top:3px;border-top:1px solid var(--line)}
 .ch-start-row .btn{flex:1;padding-inline:12px;white-space:nowrap}
 .ch-start-row .mut{font-size:13px}
 .ch-themes{display:grid;grid-template-columns:repeat(auto-fit,minmax(28px,1fr));gap:8px}
@@ -276,12 +280,17 @@ body.chat-open #menufab:not(.open){z-index:40}
 .ch-themes button[aria-pressed=true]{border-color:var(--co);box-shadow:0 0 0 2px var(--co)}
 .ch-msg{font-size:17px;margin:0 0 10px}
 .ch-acts{display:flex;flex-wrap:wrap;gap:8px}
-.ch-appearance>summary{cursor:pointer;font-weight:650;list-style:none;display:flex;align-items:center;gap:8px;min-height:34px}
+.ch-appearance>summary{cursor:pointer;font-weight:650;list-style:none;display:flex;align-items:center;gap:8px;min-height:40px;border-radius:8px}
+.ch-appearance>summary:focus{outline:none}
+.ch-appearance>summary:focus-visible{outline:2px solid var(--co);outline-offset:4px}
 .ch-appearance>summary::after{content:'▾';color:var(--mut);margin-inline-start:auto}
 .ch-appearance[open]>summary::after{content:'▴'}
 .ch-appearance[open]>summary{margin-bottom:10px}
 .ch-appearance>summary small{color:var(--mut);font-weight:400}
-@container (min-width:850px){.ch-appearance>summary small{display:block}}
+@container (min-width:850px){
+  .ch-appearance>summary small{display:block}
+  .ch-appearance .ch-themes{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
 .ch-appearance .ch-opt:last-child{margin-bottom:0}
 .ch-preview .ch-board{pointer-events:none}
 .ch-sq .pc.mv{position:relative;z-index:5;will-change:transform}
@@ -4556,7 +4565,7 @@ function chessPage(){
   const bar=c=>{const p=who(c),t=c==='w'?tw:tb,on=!setup&&!st.over&&st.turn===c;
     return `<div class="ch-player${on?' turn':''}"><span class="ch-av" aria-hidden="true">${p.av}</span><span class="ch-pn"><b class="${on&&st.thinking?'ch-dots':''}">${p.name}</b><small>${p.sub}</small></span><span class="ch-capt" aria-label="Captured pieces">${t.html}${lead(c)}</span>${st.clock?`<span class="ch-time${st.clock[c]<20000?' low':''}" data-c="${c}" role="timer" aria-label="${c==='w'?'White':'Black'} time left">${chFmt(st.clock[c])}</span>`:''}</div>`};
   const top=flip?'w':'b',bottom=flip?'b':'w';
-  const seg=(act,cur,items)=>`<div class="ch-seg" style="--ch-options:${items.length}">${items.map(([value,label])=>`<button type="button" data-a="${act}" data-v="${value}" aria-pressed="${String(cur)===String(value)}">${label}</button>`).join('')}</div>`;
+  const seg=(act,cur,items)=>`<div class="ch-seg" data-count="${items.length}" style="--ch-options:${items.length}">${items.map(([value,label])=>`<button type="button" data-a="${act}" data-v="${value}" aria-pressed="${String(cur)===String(value)}">${label}</button>`).join('')}</div>`;
   const group=(label,content)=>`<fieldset class="ch-opt"><legend>${label}</legend>${content}</fieldset>`;
   const style=ls.get(CH_PIECE_STYLE,'classic'),themeLabel=th[0];
   const appearance=`<details class="ch-card ch-appearance"${CH_APPEARANCE_OPEN?' open':''}>
@@ -4580,7 +4589,7 @@ function chessPage(){
     <section class="ch-screen"><div class="ch-wrap${setup?' ch-setup':''}">
       <div class="ch-board-area${setup?' ch-preview':''}">${setup?`<p class="ch-preview-title">Board preview</p>${board}`:bar(top)+board+bar(bottom)}</div>
       <div class="ch-side">${setup?`
-        <div class="ch-card"><h3>Game setup</h3>${settings}
+        <div class="ch-card ch-game-options"><h3>Game setup</h3>${settings}
           ${st.mode==='online'?chOnlineSetup():`<div class="ch-start-row"><button class="btn" data-a="ch-start">Start game</button>${st.mode==='ai'?`<span class="mut">${chWinCoins(st)} coins for a win</span>`:''}</div>`}</div>`
       :`
         <div class="ch-card" aria-live="polite"><p class="ch-msg ch-status">${msg}</p>
