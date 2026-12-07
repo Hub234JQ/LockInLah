@@ -214,6 +214,7 @@ input[type=file]::file-selector-button{border:1px solid var(--line);border-radiu
 .guess-pic.scene{width:min(100%,560px);height:auto;aspect-ratio:16/9}
 @media (hover:none){#guess-keys{display:none}}
 .guess-pic{position:relative;overflow:hidden}.scene-covers{position:absolute;inset:0;display:grid;grid-template-columns:repeat(5,1fr);grid-template-rows:repeat(4,1fr)}.scene-covers i{background:var(--zone);border:1px solid var(--bg);transition:opacity .35s}.scene-covers i.open{opacity:0}
+.song-box{display:flex;align-items:center;gap:14px;margin:14px 0;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--bg)}.song-play{width:56px;height:56px;border-radius:50%;border:0;background:var(--co);color:var(--bg);font-size:22px;cursor:pointer;flex:none}
 .guess-opts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
 @media (max-width:600px){.guess-pic{height:34vh}.guess-opts .opt{padding:8px 10px;min-height:40px;font-size:14px}}.guess-opts .opt{margin:0}
 .resume-list{display:grid;gap:10px;margin-top:12px}
@@ -2943,7 +2944,7 @@ function playCard(){
   return `<section class="zone play-card"><div class="row" style="justify-content:space-between;align-items:center"><p class="lbl" style="margin:0">Play and create</p><button class="chip" data-a="leaderboard" data-v="coins" title="Coins leaderboard">${coinTag()}</button></div><div class="play-grid">
     ${PROJ||EMPTY?'':`<button class="play-tile" data-a="sprint"><b>${loadMode('sprint')?'Continue Quiz Sprint':'Quiz Sprint'}</b><span>Race the clock, beat your best</span></button>`}
     <button class="play-tile" data-a="live-game"><b>Live game</b><span>Play with friends using a QR code</span></button>
-    <button class="play-tile" data-a="anime-play"><b>Anime games</b><span>Guess the anime or character from a zoomed-in picture</span></button>
+    <button class="play-tile" data-a="anime-play"><b>Anime games</b><span>Guess the anime from a picture or its opening song</span></button>
 
   </div></section>`;
 }
@@ -3177,7 +3178,20 @@ function liveBank(){
       solution:{correct:order.indexOf(q.a),explanation:(q.e||'').slice(0,1800)}};
   });
 }
-function closeLiveGame(){
+async function liveSongBank(){
+  const list=await songPick(10);
+  return list.map(p=>({question:{text:'🎵 Which anime is this song from?',code:'',options:p.opts,audio:p.audio},
+    solution:{correct:p.opts.indexOf(p.anime),explanation:`“${p.song}” by ${p.artist} (${p.anime}).`}}));
+}
+/* one audio player outside the page, so redraws don't restart the song */
+let liveAudio=null;
+function liveAudioSync(room){
+  const q=room?.question,on=!!(q?.audio&&(room.phase==='question'||room.phase==='reveal'||room.phase==='scoring'));
+  if(!on){if(liveAudio&&!liveAudio.paused)liveAudio.pause();return}
+  if(!liveAudio){liveAudio=new Audio();liveAudio.preload='auto'}
+  if(liveAudio.dataset.src!==q.audio){liveAudio.dataset.src=q.audio;liveAudio.src=q.audio;liveAudio.currentTime=0;liveAudio.play().catch(()=>{})}
+}
+function closeLiveGame(){liveAudio?.pause();
   if(!liveGame)return;
   const game=liveGame;liveGame=null;
   game.unsubscribe?.forEach(stop=>stop());clearInterval(game.clock);
@@ -3241,8 +3255,9 @@ function drawLiveGame(){
     const plan=getLivePlan();
     app.innerHTML=`<div class="dashboard-head"><h2>Live game</h2>${back}</div><section class="zone">
       ${!liveAccess()?'<p>Live games need Google sign-in, so they only work on the website. <a href="https://hub234jq.github.io/Revision-Quiz/" target="_blank" rel="noopener">Open the live site ↗</a></p>':`<div class="row"><button class="btn" data-a="live-host" ${game.busy?'disabled':''}>Host live game</button>${plan?`<button class="chip" data-a="live-resume" ${game.busy?'disabled':''}>Resume hosting</button>`:''}</div>
-      <p class="lbl" style="margin-top:14px">${UNIT} for hosting</p><div class="chips">${(()=>{const L=game.labs||[];const chip=(v,t,on)=>`<button class="chip ${on?'on':''}" aria-pressed="${on}" data-a="live-lab" data-v="${esc(v)}">${esc(t)}</button>`;return chip('','All',!L.length)+LABS.map(([k])=>chip(k,PROJ?(LN[k]||k):k,L.includes(k))).join('')})()}</div>
-      <p class="mut">Hosting uses up to 20 random single-answer questions from the ${UNIT.toLowerCase()} picked above.</p>
+      <p class="lbl" style="margin-top:14px">Questions</p><div class="chips"><button class="chip ${game.src!=='song'?'on':''}" aria-pressed="${game.src!=='song'}" data-a="live-src" data-v="lab">📚 ${esc(PNAME)} questions</button><button class="chip ${game.src==='song'?'on':''}" aria-pressed="${game.src==='song'}" data-a="live-src" data-v="song">🎵 Anime openings</button></div>
+      ${game.src==='song'?'<p class="mut">10 rounds. Everyone hears a song clip on their own phone (sound on) and picks the anime.</p>':`<p class="lbl" style="margin-top:14px">${UNIT} for hosting</p><div class="chips">${(()=>{const L=game.labs||[];const chip=(v,t,on)=>`<button class="chip ${on?'on':''}" aria-pressed="${on}" data-a="live-lab" data-v="${esc(v)}">${esc(t)}</button>`;return chip('','All',!L.length)+LABS.map(([k])=>chip(k,PROJ?(LN[k]||k):k,L.includes(k))).join('')})()}</div>
+      <p class="mut">Hosting uses up to 20 random single-answer questions from the ${UNIT.toLowerCase()} picked above.</p>`}
       <div class="row field-row"><label class="field">Join code<input id="live-code" type="text" maxlength="6" autocomplete="off" value="${esc(game.code)}"></label><label class="field">Nickname<input id="live-name" type="text" maxlength="24" autocomplete="off" value="${esc(game.nickname)}"></label><button class="btn alt" data-a="live-join" ${game.busy?'disabled':''}>Join game</button></div>`}
       <p class="mut" role="status">${esc(game.status)}</p></section>`;
     return;
@@ -3259,7 +3274,7 @@ function drawLiveGame(){
     ${asking?`<span class="tag" id="live-clock" role="timer">${liveSeconds(room)} s</span>`:''}
     ${waiting&&!host?'<p>Waiting for the host to start.</p>':''}${scoring?'<p>Answers are locked. Scoring this round…</p>':''}
     ${controls}<p class="mut" role="status">${esc(game.status)}</p></section>
-    ${question&&(asking||reveal)?`<section class="card" style="margin-top:14px"><h3>${esc(question.text)}</h3>${questionImage(question)}${question.code?`<pre>${esc(question.code)}</pre>`:''}<div class="gap"></div>
+    ${question&&(asking||reveal)?`<section class="card" style="margin-top:14px"><h3>${esc(question.text)}</h3>${question.audio?'<div class="song-box"><button class="song-play" data-a="live-song" aria-label="Play the song">▶</button><span class="mut">Sound on. Tap ▶ if you can\'t hear it.</span></div>':''}${questionImage(question)}${question.code?`<pre>${esc(question.code)}</pre>`:''}<div class="gap"></div>
       ${question.options.map((option,i)=>{
         const label=String.fromCharCode(65+i)+'. '+esc(option);
         return asking&&!host?`<button class="opt" style="width:100%;text-align:left" data-a="live-answer" data-choice="${i}" aria-label="${esc(String.fromCharCode(65+i)+'. '+option)}" ${game.submitted||!liveSeconds(room)?'disabled':''}>${label}</button>`:`<div class="opt ${reveal&&room.solution?.correct===i?'ok':''}">${label}</div>`;
@@ -3267,6 +3282,7 @@ function drawLiveGame(){
     ${players.length?`<section class="card" style="margin-top:14px"><h3>${waiting?'Players':'Scores'}</h3><table><thead><tr><th>Nickname</th><th class="n">Points</th></tr></thead><tbody>${players.map(player=>`<tr><td>${esc(player.name)}</td><td class="n">${livePlayerPoints(player)}</td></tr>`).join('')}</tbody></table></section>`:''}`;
   if(game.busy)app.querySelectorAll('[data-a=live-next],[data-a=live-reveal],[data-a=live-answer]').forEach(button=>{button.disabled=true});
   if(host&&waiting)drawLiveQR(game);
+  liveAudioSync(room);
 }
 function listenLive(code,plan,initial){
   closeLiveGame();
@@ -3295,7 +3311,11 @@ function listenLive(code,plan,initial){
 async function startLiveGame(action){
   const game=liveGame;if(!game||game.busy||!liveAccess())return;
   const {fs,db,user}=SY;
-  const bank=action==='host'?liveBank():null,plan=action==='resume'?getLivePlan():null;
+  if(action==='host'&&game.src==='song'){game.busy=true;game.status='Finding songs…';drawLiveGame()}
+  let bank=null;try{bank=action==='host'?(game.src==='song'?await liveSongBank():liveBank()):null}catch{bank=[]}
+  if(action==='host'&&game.src==='song')game.busy=false;
+  const plan=action==='resume'?getLivePlan():null;
+  if(action==='host'&&game.src==='song'&&bank.length<3){game.status='Could not load songs. Check your internet and try again.';drawLiveGame();return}
   if(action==='host'&&!bank.length){game.status='No single-answer questions in the picked '+UNIT.toLowerCase()+'. Pick another one.';drawLiveGame();return}
   if(action==='join'){
     game.code=document.getElementById('live-code').value.trim().toUpperCase();
@@ -3306,7 +3326,7 @@ async function startLiveGame(action){
   try{
     if(bank){
       const code=liveCode(),ref=liveRef(code),expiresAt=fs.Timestamp.fromMillis(Date.now()+4*3600000-60000);
-      const room={host:user.uid,total:bank.length,seconds:quizSeconds()||15,phase:'lobby',round:'',index:-1,expiresAt};
+      const room={host:user.uid,total:bank.length,seconds:game.src==='song'?20:(quizSeconds()||15),phase:'lobby',round:'',index:-1,expiresAt};
       await fs.runTransaction(db,async tx=>{if((await tx.get(ref)).exists())throw new Error('Code in use');tx.set(ref,room)});
       saveLivePlan({code,bank});
       if(liveGame===game)listenLive(code,bank,room);
@@ -3648,7 +3668,7 @@ function guessPage(){
 }
 /* keys: 1–4 pick, Z zoom out, Enter or N next; Enter in the series box starts */
 document.addEventListener('keydown',e=>{
-  if(VIEW!=='guess'||e.ctrlKey||e.metaKey||e.altKey)return;
+  if(VIEW!=='guess'||guess.mode==='song'||e.ctrlKey||e.metaKey||e.altKey)return;
   if(e.target.id==='guess-series'){if(e.key==='Enter'){e.preventDefault();guessStart()}return}
   if(/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))return;
   const r=guess.round;if(!r)return;
@@ -3668,7 +3688,7 @@ async function guessStart(){
 function guessAction(a,b){
   const r=guess.round;
   if(a==='guess'){guessPage();window.scrollTo(0,0)}
-  else if(a==='guess-mode'){const m=b.dataset.v==='scene'?'scene':'char';if(m!==guess.mode)Object.assign(guess,{mode:m,chars:[],round:null,n:0,score:0,done:false,msg:'',loading:false});guessPage();window.scrollTo(0,0)}
+  else if(a==='guess-mode'){songAudio()?.pause();const m=b.dataset.v==='scene'?'scene':'char';if(m!==guess.mode)Object.assign(guess,{mode:m,chars:[],round:null,n:0,score:0,done:false,msg:'',loading:false});guessPage();window.scrollTo(0,0)}
   else if(a==='guess-start')guessStart();
   else if(a==='guess-zoom'&&r&&r.picked==null&&r.zoom<GUESS_ZOOM.length-1){r.zoom++;guessPage()}
   else if(a==='guess-pick'&&r&&r.picked==null){r.picked=+b.dataset.v;if(r.opts[r.picked]===r.ans)guess.score+=GUESS_PTS[r.zoom];guessPage()}
@@ -3679,8 +3699,88 @@ function guessAction(a,b){
   else if(a==='guess-again'){Object.assign(guess,{n:1,score:0,done:false,used:new Set()});guessNewRound().then(()=>{if(VIEW==='guess')guessPage()})}
   else if(a==='guess-new'){Object.assign(guess,{chars:[],round:null,n:0,score:0,done:false,msg:''});guessPage()}
 }
+/* ---------- Guess the opening: 30-second song previews from the iTunes Search API (Apple Music) ---------- */
+const ANIME_SONGS=[
+  ['Demon Slayer','Gurenge','LiSA'],['Attack on Titan','Guren no Yumiya','Linked Horizon'],['Attack on Titan','Shinzou wo Sasageyo','Linked Horizon'],['Attack on Titan','My War','Shinsei Kamattechan'],['Attack on Titan','The Rumbling','SiM'],
+  ['Jujutsu Kaisen','Kaikai Kitan','Eve'],['Jujutsu Kaisen','SPECIALZ','King Gnu'],['Jujutsu Kaisen','Ao no Sumika','Tatsuya Kitani'],['Naruto Shippuden','Blue Bird','Ikimonogakari'],['Naruto Shippuden','Silhouette','KANA-BOON'],['Naruto Shippuden','Sign','FLOW'],
+  ['Tokyo Ghoul','unravel','TK from Ling tosite sigure'],['My Hero Academia','THE DAY','Porno Graffitti'],['My Hero Academia','Peace Sign','Kenshi Yonezu'],['Fullmetal Alchemist: Brotherhood','again','YUI'],['Death Note','the WORLD','Nightmare'],
+  ['Sword Art Online','crossing field','LiSA'],['Your Lie in April','Hikaru Nara','Goose house'],['Chainsaw Man','KICK BACK','Kenshi Yonezu'],['Spy x Family','Mixed Nuts','Official HIGE DANdism'],['Oshi no Ko','Idol','YOASOBI'],
+  ['Frieren','Yuusha','YOASOBI'],['Haikyu!!','Imagination','SPYAIR'],['One Punch Man','THE HERO','JAM Project'],['Bleach','Asterisk','ORANGE RANGE'],['Neon Genesis Evangelion',"A Cruel Angel's Thesis",'Yoko Takahashi'],
+  ['Cowboy Bebop','Tank!','Seatbelts'],['Code Geass','COLORS','FLOW'],['Steins;Gate','Hacking to the Gate','Kanako Ito'],['Fairy Tail','Snow Fairy','FUNKIST'],['Tokyo Revengers','Cry Baby','Official HIGE DANdism'],
+  ['Blue Lock','Chaos ga Kiwamaru','UNISON SQUARE GARDEN'],['Bocchi the Rock!','Seishun Complex','Kessoku Band'],['Dr. Stone','Good Morning World','BURNOUT SYNDROMES'],['Black Clover','Haruka Mirai','Kankaku Piero'],
+  ['Erased','Re:Re:','ASIAN KUNG-FU GENERATION'],['Kill la Kill','Sirius','Eir Aoi'],['Re:Zero','Redo','Konomi Suzuki'],['The Promised Neverland','Touch off','UVERworld'],['Dandadan','Otonoke','Creepy Nuts'],
+  ['Mashle','Bling-Bang-Bang-Born','Creepy Nuts'],['Your Name','Zenzenzense','RADWIMPS'],['Dragon Ball Z','Cha-La Head-Cha-La','Hironobu Kageyama'],['Wind Breaker','Inferno','Mrs. GREEN APPLE'],['Hell\'s Paradise','W●RK','Ringo Sheena']
+];
+const SONG_PTS=[100,80,60,40],SONG_ROUNDS=10,SONG_CLIP=[3,6,12,30];
+const songQ={busy:false,msg:'',list:null,n:0,score:0,round:null,done:false,earned:0};
+const normT=t=>String(t||'').toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g,' ').trim();
+async function songPreview([anime,song,artist]){
+  const r=await fetch('https://itunes.apple.com/search?'+new URLSearchParams({term:song+' '+artist,media:'music',entity:'song',limit:'8'}),{signal:AbortSignal.timeout(10000),credentials:'omit'});
+  const list=((await r.json())?.results||[]).filter(x=>/^https:\/\/[a-z0-9-]+\.itunes\.apple\.com\//.test(x.previewUrl||''));
+  const a=normT(artist).slice(0,4),s1=normT(song).split(' ')[0];
+  const hit=list.find(x=>normT(x.artistName).includes(a)&&normT(x.trackName).includes(s1))||list.find(x=>normT(x.artistName).includes(a));
+  return hit?{anime,song,artist,audio:hit.previewUrl,link:/^https:\/\/music\.apple\.com\//.test(hit.trackViewUrl||'')?hit.trackViewUrl:''}:null;
+}
+/* n random songs with working previews; each comes with 3 other anime as wrong choices */
+async function songPick(n){
+  const animes=[...new Set(ANIME_SONGS.map(x=>x[0]))],seen=new Set(),cand=[];
+  for(const s of shuffle(ANIME_SONGS.slice())){if(cand.length>=n+4)break;if(!seen.has(s[0])){seen.add(s[0]);cand.push(s)}}
+  const got=await Promise.all(cand.map(s=>songPreview(s).catch(()=>null)));
+  return got.filter(Boolean).slice(0,n).map(p=>({...p,opts:shuffle([p.anime,...shuffle(animes.filter(a=>a!==p.anime)).slice(0,3)])}));
+}
+function songAudio(){return document.getElementById('song-audio')}
+function songPlay(){
+  const a=songAudio(),r=songQ.round;if(!a||!r)return;
+  const limit=r.picked!=null?30:SONG_CLIP[r.level];
+  a.currentTime=0;a.play().catch(()=>{songQ.msg='Press play to hear the song.';});
+  clearInterval(songQ.tick);songQ.tick=setInterval(()=>{const el=document.getElementById('song-time');if(el)el.textContent=Math.min(limit,Math.floor(a.currentTime))+' / '+limit+' s';if(a.currentTime>=limit){a.pause();clearInterval(songQ.tick)}},200);
+}
+function songPage(){
+  VIEW='guess';guess.mode='song';
+  const q=songQ,r=q.round;let body;
+  if(q.busy)body='<section class="zone"><p class="mut" role="status">Finding songs…</p></section>';
+  else if(!q.list){
+    body=`<section class="zone"><h3 style="margin-bottom:8px">How to play</h3><ol class="how">
+      <li>Press <b>Start</b>. A short clip of an anime opening or ending plays (turn your sound on).</li>
+      <li>Pick which anime it's from (4 choices).</li>
+      <li>Stuck? Press <b>Longer clip</b> to hear more: 3 s → 6 s → 12 s → 30 s, worth 100 → 80 → 60 → 40 points.</li>
+      <li>10 rounds. Your points become 🪙 coins. Want to play with friends? Use <b>Live game</b> and pick <b>Anime openings</b>.</li></ol>
+      <button class="btn" data-a="song-start">Start</button><p class="mut" role="status">${esc(q.msg)}</p></section>`;
+  }else if(q.done){
+    body=`<section class="zone"><h3>Guess the opening: ${q.score} points</h3><p>${q.earned?`<span class="coin-tag">+${q.earned} 🪙</span> `:''}<span class="mut">Total ${coins().toLocaleString()} coins</span></p>
+      <div class="row"><button class="btn" data-a="song-start">Play again</button><button class="btn alt" data-a="leaderboard" data-v="coins">Coins leaderboard</button></div></section>`;
+  }else{
+    const right=r.picked!=null&&r.opts[r.picked]===r.anime;
+    body=`<section class="zone"><div class="row" style="justify-content:space-between"><span class="mut">Round ${q.n} of ${q.list.length} · <b>Which anime is this song from?</b></span><b>${q.score} points</b></div>
+      <div class="song-box"><button class="song-play" data-a="song-replay" aria-label="Play the clip again">▶</button><div><b id="song-time">0 / ${r.picked!=null?30:SONG_CLIP[r.level]} s</b><p class="mut" style="margin:2px 0 0;font-size:13px">${r.picked!=null?`“${esc(r.song)}” by ${esc(r.artist)}${r.link?` · <a href="${esc(r.link)}" target="_blank" rel="noopener noreferrer">Apple Music ↗</a>`:''}`:'Tap ▶ to play again'}</p></div></div>
+      <audio id="song-audio" src="${esc(r.audio)}" preload="auto"></audio>
+      ${r.picked==null?`<p class="mut">Worth ${SONG_PTS[r.level]} points${r.level<SONG_CLIP.length-1?` · <button class="chip" data-a="song-more">Longer clip (−${SONG_PTS[r.level]-SONG_PTS[r.level+1]})</button>`:''}</p>`:`<p style="color:var(${right?'--ok':'--no'})" role="status"><b>${right?`Correct! +${SONG_PTS[r.level]}`:`It was ${esc(r.anime)}`}</b></p>`}
+      <div class="guess-opts">${r.opts.map((o,i)=>`<button class="opt${r.picked!=null&&o===r.anime?' ok':''}${r.picked===i&&o!==r.anime?' no':''}" data-a="song-pick" data-v="${i}" ${r.picked!=null?'disabled':''}>${esc(o)}</button>`).join('')}</div>
+      ${r.picked!=null?`<button class="btn" data-a="song-next">${q.n>=q.list.length?'See score':'Next'}</button>`:''}
+      <p class="mut" style="font-size:12px;margin-top:10px">30-second previews from Apple Music (iTunes Search API).</p></section>`;
+  }
+  app.innerHTML=`<div class="dashboard-head"><h2>Anime games</h2><button class="chip" data-a="home">Back to Study</button></div>${webTabs('song')}${body}`;
+}
+async function songAction(a,b){
+  const q=songQ,r=q.round;
+  if(a==='song-tab'){songPage();window.scrollTo(0,0)}
+  else if(a==='song-start'){
+    if(q.busy)return;Object.assign(q,{busy:true,msg:'',list:null,done:false,n:0,score:0,earned:0,round:null});songPage();
+    try{const list=await songPick(SONG_ROUNDS);if(list.length<3)throw new Error('few');Object.assign(q,{list,n:1,round:{...list[0],level:0,picked:null}})}
+    catch{q.msg='Could not load songs. Check your internet and try again.'}
+    q.busy=false;if(VIEW==='guess'&&guess.mode==='song'){songPage();songPlay()}
+  }
+  else if(a==='song-replay'){songPlay()}
+  else if(a==='song-more'&&r&&r.picked==null&&r.level<SONG_CLIP.length-1){r.level++;songPage();songPlay()}
+  else if(a==='song-pick'&&r&&r.picked==null){r.picked=+b.dataset.v;if(r.opts[r.picked]===r.anime)q.score+=SONG_PTS[r.level];songPage();songPlay()}
+  else if(a==='song-next'&&r){
+    songAudio()?.pause();clearInterval(q.tick);
+    if(q.n>=q.list.length){q.done=true;q.earned=addCoins(q.score);songPage()}
+    else{q.round={...q.list[q.n],level:0,picked:null};q.n++;songPage();songPlay()}
+  }
+}
 function webTabs(cur){
-  const t=[['scene','guess-mode','scene','🎬 Guess the anime'],['char','guess-mode','char','🧑 Guess the character'],['web','web-quiz','','✍️ Make a quiz']];
+  const t=[['scene','guess-mode','scene','🎬 Guess the anime'],['song','song-tab','','🎵 Guess the opening'],['char','guess-mode','char','🧑 Guess the character'],['web','web-quiz','','✍️ Make a quiz']];
   return `<div class="row" style="margin:0 0 12px">${t.map(([k,a,v,l])=>`<button class="chip${cur===k?' on':''}" data-a="${a}" ${v?`data-v="${v}"`:''} aria-pressed="${cur===k}">${l}</button>`).join('')}</div>`;
 }
 function webQuizPage(){
@@ -5188,7 +5288,7 @@ function buildTest2(){
 }
 
 const inQuiz=()=>!!(S&&!S.done&&S.ids.length&&S.ids.every(id=>BY[id]&&(S.mode||BY[id].g||CFG.labs.includes(BY[id].l))));
-function toWhere(){if(typeof GATE!=='undefined'&&GATE&&(!SY.user||SY.user.isAnonymous))return;closeModal();RV=null;EDP=null;EDDEL=null;NPFORM=false;
+function toWhere(){try{songAudio()?.pause();clearInterval(songQ.tick)}catch{}if(typeof GATE!=='undefined'&&GATE&&(!SY.user||SY.user.isAnonymous))return;closeModal();RV=null;EDP=null;EDDEL=null;NPFORM=false;
   if(inQuiz()){if(S.i<0||S.i>=S.ids.length)S.i=0;quiz()}else home();window.scrollTo(0,0)}
 function updateAppView(){
   updateNavigation();
@@ -5304,12 +5404,15 @@ app.addEventListener('click',e=>{
   else if(a==='drop'){if(S&&!S.mode&&S.sig){const m=ls.get(KEY+':saved',{});delete m[S.sig];ls.set(KEY+':saved',m)}S=null;save();home()}
   else if(a==='home'){home();window.scrollTo(0,0)}
   else if(a==='live-game')openLiveGame();
+  else if(a.startsWith('song-')){songAction(a,b)}
   else if(a==='anime-play'){guessAction('guess-mode',{dataset:{v:'scene'}})}
   else if(a==='live-copylink'&&liveGame){navigator.clipboard?.writeText(liveJoinURL(liveGame.code)).then(()=>{b.textContent='Link copied';setTimeout(()=>{if(b.isConnected)b.textContent='Copy join link'},1500)},()=>{})}
   else if(a==='web-quiz'){webQuizPage();window.scrollTo(0,0)}
   else if(a==='web-generate')generateWebQuiz();
   else if(a.startsWith('guess')){guess.focus=/^guess-(pick|zoom|next|again)$/.test(a);guessAction(a,b)}
   else if(a==='web-dest'){webQuiz.newProj=b.dataset.v==='new';webQuizPage()}
+  else if(a==='live-song'){if(liveAudio){liveAudio.currentTime=0;liveAudio.play().catch(()=>{})}else liveAudioSync(liveGame?.room)}
+  else if(a==='live-src'&&liveGame){liveGame.code=document.getElementById('live-code')?.value||liveGame.code;liveGame.nickname=document.getElementById('live-name')?.value??liveGame.nickname;liveGame.src=b.dataset.v==='song'?'song':'lab';liveGame.status='';drawLiveGame()}
   else if(a==='live-lab'&&liveGame){
     const v=b.dataset.v,L=liveGame.labs||[];
     liveGame.code=document.getElementById('live-code')?.value||liveGame.code;liveGame.nickname=document.getElementById('live-name')?.value??liveGame.nickname;
