@@ -4972,7 +4972,7 @@ async function restrictedAnimeAction(action,choice){
     try{
       const titles=fromUrl?await fetchAnimeCatalog(restrictedAnime.sourceUrl,request.signal):readAnimeTitles((await SY.fs.getDocFromServer(animeCatalogRef())).data()?.titles);
       if(!current())return;
-      if(titles.length<4)throw new Error('Ask an admin to load the title catalog.');
+      if(titles.length<4)throw new Error('No saved catalog is available. Use Play from URL to start a quiz.');
       const rounds=shuffle(titles).slice(0,10).flatMap(row=>{
         const sameClue=other=>row.year===other.year&&row.episodes===other.episodes&&row.type===other.type;
         const options=shuffle([row,...shuffle(titles.filter(other=>!sameClue(other))).slice(0,3)]).map(other=>other.title);
