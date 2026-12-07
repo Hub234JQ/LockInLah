@@ -331,7 +331,7 @@ body.chat-open #menufab:not(.open){z-index:40}
 .man-steps{display:flex;gap:4px;margin:0 0 12px}.man-steps i{flex:1;height:6px;border-radius:3px;background:var(--line)}.man-steps i.done{background:var(--ok)}.man-steps i.now{background:var(--co)}
 .adm-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:14px}.adm-stat{display:flex;flex-direction:row;align-items:center;gap:12px;padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:var(--zone)}.adm-stat .adm-ic{font-size:22px}.adm-stat b{display:block;font-size:26px;line-height:1.1}.adm-stat span{font-size:13px;color:var(--mut)}
 .adm-bar{margin-bottom:10px}.aq-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin:0 0 12px}.aq-bar .set-tabs{margin:0}.aq-acts{display:flex;gap:6px;flex-wrap:wrap}.aq-quit{display:flex;justify-content:flex-end;margin:-4px 0 6px}
-.adm-feats{display:grid;gap:8px}.adm-switch{flex:none;width:48px;height:28px;border-radius:999px;border:1px solid var(--line);background:var(--bg);position:relative;cursor:pointer;padding:0}.adm-switch i{position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:var(--mut);transition:left .15s}.adm-switch.on{background:var(--co);border-color:var(--co)}.adm-switch.on i{left:23px;background:var(--bg)}
+.adm-feats{display:grid;gap:8px}.adm-anime-section{margin-top:16px;padding-top:16px;border-top:1px solid var(--line)}.adm-anime-section h3{margin:0 0 12px}.adm-account-id code{overflow-wrap:anywhere}.adm-switch{flex:none;width:48px;height:28px;border-radius:999px;border:1px solid var(--line);background:var(--bg);position:relative;cursor:pointer;padding:0}.adm-switch i{position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:var(--mut);transition:left .15s}.adm-switch.on{background:var(--co);border-color:var(--co)}.adm-switch.on i{left:23px;background:var(--bg)}
 .adm-toggle{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;margin:0;border:1px solid var(--line);border-radius:14px;background:var(--zone)}.adm-toggle>div{display:flex;flex-direction:column;gap:2px}.adm-toggle span{font-size:13px}.adm-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}.adm-col .lbl{margin:0 0 8px}.adm-none{margin:0;font-size:14px}.adm-foot{font-size:12px;margin:12px 2px 0}
 .adm-av{position:relative;flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-weight:700;background:var(--line);color:var(--ink)}.adm-av.a{background:var(--co);color:var(--bg)}.adm-av i{position:absolute;right:-1px;bottom:-1px;width:11px;height:11px;border-radius:50%;background:#3ccf7a;border:2px solid var(--zone)}
 .adm-who{display:flex;flex-direction:column;gap:1px;min-width:0;flex:1;overflow-wrap:anywhere}.adm-seen{font-size:12px}.adm-act{display:flex;align-items:center;gap:6px;flex:none}.adm-act .chip{padding:6px 12px;font-size:13px}
@@ -6559,7 +6559,7 @@ app.addEventListener('click',e=>{
   else if(a==='syncout'){syncSignOut()}
   else if(a==='admin'||a==='adm-load'){adminLoad();if(a==='admin')window.scrollTo(0,0)}
   else if(a==='adm-feat'){const k=b.dataset.v;ls.set(featKey(k),!feat(k));adminPage()}
-  else if(a==='adm-tab'){ADM.tab=b.dataset.v;adminPage();if(ADM.tab==='anime-access')loadAnimeAccess()}
+  else if(a==='adm-tab'){ADM.tab=b.dataset.v;adminPage();if(ADM.tab==='features')loadAnimeAccess()}
   else if(a==='adm-anime-grant')setAnimeGrant(b.dataset.uid,b.dataset.v==='on')
   else if(a==='adm-anime-import')importAnimeCatalog()
   else if(a==='adm-anime-refresh')loadAnimeAccess()
@@ -6937,7 +6937,7 @@ const ONLINE_MS=5*60000;
 setInterval(()=>{if(document.visibilityState==='visible'&&SY.user&&!SY.user.isAnonymous)memberPing()},2*60000);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&SY.user&&!SY.user.isAnonymous&&Date.now()-(memberPing.at||0)>60000)memberPing()});
 const animeAdmin={busy:false,ready:false,allowed:new Set(),msg:''};
-function refreshAnimeAdmin(){if(VIEW==='admin'&&ADM.tab==='anime-access')adminPage()}
+function refreshAnimeAdmin(){if(VIEW==='admin'&&ADM.tab==='features')adminPage()}
 async function loadAnimeAccess(){
   if(!ANIME_MANAGER||animeAdmin.busy)return;
   animeAdmin.busy=true;refreshAnimeAdmin();
@@ -6967,19 +6967,34 @@ async function importAnimeCatalog(){
     const titles=readAnimeTitles(data.filter(row=>row.genres?.some(genre=>genre.mal_id===12)||row.explicit_genres?.some(genre=>genre.mal_id===12))
       .map(row=>({title:row.title_english||row.title,year:row.year||row.aired?.prop?.from?.year,episodes:row.episodes,type:row.type})));
     if(titles.length<4)throw new Error('Too few titles had complete release details. Try again later.');
-    await SY.fs.setDoc(animeCatalogRef(),{titles,updatedAt:SY.fs.serverTimestamp(),source:'myanimelist'});
-    animeAdmin.msg=`Loaded ${titles.length} text-only titles.`;
-  }catch(error){animeAdmin.msg=error.code?'Could not save the title catalog.':error.message}
+    try{
+      await SY.fs.setDoc(animeCatalogRef(),{titles,updatedAt:SY.fs.serverTimestamp(),source:'myanimelist'});
+      animeAdmin.msg=`Loaded ${titles.length} text-only titles.`;
+    }catch(error){
+      const code=error?.code;
+      animeAdmin.msg=code==='permission-denied'
+        ?'Titles downloaded, but Firestore denied the save. Check the published catalog rule in Firebase Console → Firestore Database → Rules.'
+        :`Titles downloaded, but Firestore could not save them${code?' ('+code+')':''}. Try again.`;
+    }
+  }catch(error){
+    animeAdmin.msg=error?.name==='TimeoutError'||error instanceof TypeError
+      ?'Could not reach the MyAnimeList metadata service. Try again.'
+      :error.message;
+  }
   finally{animeAdmin.busy=false;refreshAnimeAdmin()}
 }
 function animeAdminPanel(rows){
   const accounts=new Map(rows.map(row=>[row.uid,row]));
   for(const uid of animeAdmin.allowed)if(!accounts.has(uid))accounts.set(uid,{uid,name:'Unknown account'});
-  return `<div class="row"><button class="btn alt" data-a="adm-anime-import" ${animeAdmin.busy||!animeAdmin.ready?'disabled':''}>Load titles from MyAnimeList</button><button class="chip" data-a="adm-anime-refresh" ${animeAdmin.busy?'disabled':''}>Refresh</button></div>
+  const label=row=>JSON.stringify([(row.name||'Unnamed account').trim().toLowerCase(),maskEmail(row.email).toLowerCase()]);
+  const counts=new Map();
+  for(const row of accounts.values()){const key=label(row);counts.set(key,(counts.get(key)||0)+1)}
+  return `<p class="mut">Import title and release details for the quiz. Use the list below to manage who can play.</p><div class="row"><button class="btn alt" data-a="adm-anime-import" ${animeAdmin.busy||!animeAdmin.ready?'disabled':''}>Load titles from MyAnimeList</button><button class="chip" data-a="adm-anime-refresh" ${animeAdmin.busy?'disabled':''}>Refresh</button></div>
     <p class="mut" role="status">${esc(animeAdmin.msg)}</p>
     ${animeAdmin.ready?`<div class="adm-list">${[...accounts.values()].map(row=>{
       const allowed=animeAdmin.allowed.has(row.uid);
-      return `<div class="adm-row"><div class="adm-who"><b>${esc(row.name||'Unnamed account')}</b><span class="mut">${esc(maskEmail(row.email)||row.uid)}</span></div><button class="chip" data-a="adm-anime-grant" data-uid="${esc(row.uid)}" data-v="${allowed?'off':'on'}" ${animeAdmin.busy?'disabled':''}>${allowed?'Revoke access':'Allow access'}</button></div>`;
+      const email=maskEmail(row.email),duplicate=counts.get(label(row))>1;
+      return `<div class="adm-row"><div class="adm-who"><b>${esc(row.name||'Unnamed account')}${row.uid===SY.user?.uid?' <span class="mut">(you)</span>':''}</b>${email?`<span class="mut">${esc(email)}</span>`:''}${duplicate||!email?`<span class="mut adm-account-id">Account ID <code>${esc(row.uid)}</code></span>`:''}</div><button class="chip" data-a="adm-anime-grant" data-uid="${esc(row.uid)}" data-v="${allowed?'off':'on'}" ${animeAdmin.busy?'disabled':''}>${allowed?'Revoke access':'Allow access'}</button></div>`;
     }).join('')||'<p class="mut">No signed-in accounts yet.</p>'}</div>`:''}`;
 }
 async function adminLoad(){
@@ -6994,7 +7009,7 @@ async function adminLoad(){
     ADM.rows.forEach(r=>{const m=maskEmail(r.email);if(r.email&&m!==r.email){r.email=m;fs.updateDoc(fs.doc(db,'members',r.uid),{email:m}).catch(()=>{})}});
   }catch(e){ADM.msg='Could not load users: '+(e?.code||e?.message||'error')+'. Check that the rules in firestore/admin.rules are added in the Firebase console.'}
   ADM.busy=false;adminPage();
-  if(ADM.tab==='anime-access')loadAnimeAccess();
+  if(ADM.tab==='features')loadAnimeAccess();
 }
 function adminPage(){
   VIEW='admin';
@@ -7003,16 +7018,16 @@ function adminPage(){
   const when=t=>{const ms=t?.toMillis?.();return ms?new Date(ms).toLocaleString([], {dateStyle:'medium',timeStyle:'short'}):'—'};
   const now=Date.now(),seen=r=>r.lastSeen?.toMillis?.()||0,online=r=>now-seen(r)<ONLINE_MS;
   const isAdm=r=>ADM.admins.has(r.uid),users=rows.filter(r=>!isAdm(r)&&seen(r)),onU=users.filter(online),onA=rows.filter(r=>isAdm(r)&&online(r));
-  const tab=ADM.tab==='anime-access'&&!ANIME_MANAGER?'online':ADM.tab||'online',admins=rows.filter(isAdm),byLast=(a,b)=>seen(b)-seen(a);
+  const tab=ADM.tab||'online',admins=rows.filter(isAdm),byLast=(a,b)=>seen(b)-seen(a);
   const stat=(n,t,ic)=>`<div class="adm-stat"><span class="adm-ic">${ic}</span><div><b>${n}</b><span>${t}</span></div></div>`;
   const card=r=>{const isA=isAdm(r),self=r.uid===me,on=online(r);return `<div class="adm-row" data-s="${esc(((r.name||'')+' '+maskEmail(r.email)).toLowerCase())}"><span class="adm-av ${isA?'a':''}">${esc((r.name||'?').trim().charAt(0).toUpperCase()||'?')}${on?'<i></i>':''}</span><div class="adm-who"><b>${esc(r.name||'(no name)')}${self?' <span class="mut">(you)</span>':''}</b><span class="mut">${esc(maskEmail(r.email))}</span><span class="mut adm-seen">${on?'<span class="adm-on">Online now</span>':'Last seen '+esc(when(r.lastSeen))}</span></div><div class="adm-act">${isA?'<span class="tag">Admin</span>':''}${self?'':isA?`<button class="chip" data-a="adm-set" data-uid="${esc(r.uid)}" data-v="0">Remove admin</button>`:`<button class="chip" data-a="adm-set" data-uid="${esc(r.uid)}" data-v="1">Make admin</button>`}</div></div>`};
   const list=(arr,none)=>arr.length?`<div class="adm-list">${arr.map(card).join('')}</div>`:`<p class="mut adm-none">${none}</p>`;
   const col=(t,arr,none)=>`<div class="adm-col"><p class="lbl">${t} · ${arr.length}</p>${list(arr,none)}</div>`;
   const tb=(k,l)=>`<button class="chip ${tab===k?'on':''}" aria-pressed="${tab===k}" data-a="adm-tab" data-v="${k}">${l}</button>`;
   const search=n=>n>6?`<input class="adm-q" id="adm-q" type="search" placeholder="Search name or email" aria-label="Search accounts">`:'';
-  const panel=tab==='anime-access'?animeAdminPanel(rows):tab==='features'?`<p class="mut" style="margin:0 0 10px;font-size:13px">Switch features on or off. Saved to your account.</p><div class="adm-feats">${ADMIN_FEATURES.map(f=>{const on=feat(f.key);return `<div class="adm-toggle"><div><b>${f.icon} ${esc(f.name)}</b><span class="mut">${esc(f.desc)}</span></div><button class="adm-switch ${on?'on':''}" role="switch" aria-checked="${on}" aria-label="${esc(f.name)}" data-a="adm-feat" data-v="${f.key}"><i></i></button></div>`}).join('')}</div>`:tab==='users'?search(users.length)+list(users.slice().sort(byLast),'No users yet.')+'<p class="mut adm-none" id="adm-nomatch" hidden>No match.</p>':tab==='admins'?search(admins.length)+list(admins.slice().sort(byLast),'No admins.'):`<div class="adm-cols">${col('🟢 Users',onU,'No users online.')}${col('🛡️ Admins',onA,'No admins online.')}</div>`;
+  const panel=tab==='features'?`<p class="mut" style="margin:0 0 10px;font-size:13px">Switch add-ons on or off. Saved to your account.</p><div class="adm-feats">${ADMIN_FEATURES.map(f=>{const on=feat(f.key);return `<div class="adm-toggle"><div><b>${f.icon} ${esc(f.name)}</b><span class="mut">${esc(f.desc)}</span></div><button class="adm-switch ${on?'on':''}" role="switch" aria-checked="${on}" aria-label="${esc(f.name)}" data-a="adm-feat" data-v="${f.key}"><i></i></button></div>`}).join('')}</div>${ANIME_MANAGER?`<section class="adm-anime-section" aria-labelledby="adm-anime-heading"><h3 id="adm-anime-heading">18+ access</h3>${animeAdminPanel(rows)}</section>`:''}`:tab==='users'?search(users.length)+list(users.slice().sort(byLast),'No users yet.')+'<p class="mut adm-none" id="adm-nomatch" hidden>No match.</p>':tab==='admins'?search(admins.length)+list(admins.slice().sort(byLast),'No admins.'):`<div class="adm-cols">${col('🟢 Users',onU,'No users online.')}${col('🛡️ Admins',onA,'No admins online.')}</div>`;
   const body=ADM.busy?'<p class="mut">Loading…</p>':`<div class="adm-stats">${stat(users.length,'Users signed up','👥')}${stat(onU.length+onA.length,'Online now','🟢')}</div>
-    <div class="adm-bar"><div class="set-tabs">${tb('online','🟢 Online')}${tb('users','👥 Users ('+users.length+')')}${tb('admins','🛡️ Admins ('+admins.length+')')}${tb('features','⚙️ Features')}${ANIME_MANAGER?tb('anime-access','18+ access'):''}</div></div>
+    <div class="adm-bar"><div class="set-tabs">${tb('online','🟢 Online')}${tb('users','👥 Users ('+users.length+')')}${tb('admins','🛡️ Admins ('+admins.length+')')}${tb('features','⚙️ Add-on')}</div></div>
     <section class="zone">${panel}</section>
     <p class="mut adm-foot">Users = everyone except admins · Online = site open in the last 5 minutes · <a href="https://console.firebase.google.com/project/${FIREBASE.projectId}/authentication/users" target="_blank" rel="noopener noreferrer">Firebase sign-in list ↗</a></p>`;
   const icon=(a,t,svg)=>`<button class="backbtn" data-a="${a}" title="${t}" aria-label="${t}">${svg}</button>`;
@@ -7146,7 +7161,8 @@ function restoreTabView(){
       if(Object.hasOwn(PROVS,state.settings?.provider))SETP=state.settings.provider;
       settings();break;
     case 'admin':
-      if(['online','users','admins','features','anime-access'].includes(state.adminTab))ADM.tab=state.adminTab;
+      if(state.adminTab==='anime-access')ADM.tab='features';
+      else if(['online','users','admins','features'].includes(state.adminTab))ADM.tab=state.adminTab;
       adminPage();break;
     case 'profile': profile();break;
     case 'leaderboard': leaderboard(state.board);break;
