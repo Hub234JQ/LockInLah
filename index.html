@@ -67,7 +67,7 @@ input[type=file]::file-selector-button{border:1px solid var(--line);border-radiu
 .zone{background:var(--zone);border-radius:16px;padding:18px}
 .app-nav{position:sticky;top:0;z-index:30;background:var(--bg);border-bottom:1px solid var(--line)}
 .nav-inner{max-width:1040px;margin:auto;padding:8px max(4vw,16px)}
-.nav-destinations{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+.nav-destinations{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
 .nav-destinations button{min-height:42px;border:0;border-radius:10px;background:transparent;color:var(--mut);font-weight:650;font-size:14px;padding:6px 4px}
 .nav-destinations button[aria-current=page],.nav-destinations button:hover{background:var(--zone);color:var(--co)}
 @media(max-width:440px){.nav-destinations button{font-size:12px}}
@@ -406,7 +406,7 @@ table{width:100%;border-collapse:collapse;font-size:15px}td,th{padding:8px 6px;b
 </head>
 <body>
 <nav class="app-nav" id="app-nav" aria-label="Main navigation" hidden><div class="nav-inner">
-  <div class="nav-destinations"><button type="button" data-page="home">Study</button><button type="button" data-page="profile">Profile</button><button type="button" data-page="settings">Settings</button></div>
+  <div class="nav-destinations"><button type="button" data-page="home">Study</button><button type="button" data-page="games">Games</button><button type="button" data-page="profile">Profile</button><button type="button" data-page="settings">Settings</button></div>
   <div class="now-strip" id="music-mini" hidden><button type="button" id="mini-track" data-page="music"></button><button type="button" class="chip" id="mini-play" data-music="toggle">Play</button><button type="button" class="chip" id="mini-next" data-music="next" aria-label="Next track">Next</button></div>
 </div></nav>
 <section class="music-video" id="music-video" aria-label="YouTube video" hidden></section>
@@ -2981,7 +2981,6 @@ function playCard(){
   return `<section class="zone play-card"><div class="row" style="justify-content:space-between;align-items:center"><p class="lbl" style="margin:0">Play and create</p></div><div class="play-grid">
     ${PROJ||EMPTY?'':`<button class="play-tile" data-a="sprint"><b>${loadMode('sprint')?'Continue Quiz Sprint':'Quiz Sprint'}</b><span>Race the clock, beat your best</span></button>`}
     <button class="play-tile" data-a="live-game"><b>Live game</b><span>Play with friends using a QR code</span></button>
-    <button class="play-tile" data-a="games"><b>🎮 Games</b><span>Chess and more · win coins</span></button>
 
   </div></section>`;
 }
@@ -5554,7 +5553,7 @@ function updateAppView(){
 function updateNavigation(){
   const nav=document.getElementById('app-nav');
   nav.hidden=VIEW==='gate'||!app.firstElementChild;
-  const page=['settings','music','profile'].includes(VIEW)?VIEW:VIEW==='admin'?'settings':VIEW==='leaderboard'?'profile':'home';
+  const page=['settings','music','profile'].includes(VIEW)?VIEW:['games','chess','guess','webquiz'].includes(VIEW)?'games':VIEW==='admin'?'settings':VIEW==='leaderboard'?'profile':'home';
   nav.querySelectorAll('.nav-destinations [data-page]').forEach(button=>{
     if(button.dataset.page===page)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');
   });
@@ -5569,6 +5568,7 @@ document.getElementById('app-nav').addEventListener('click',e=>{
   profileDraft=null;closeModal();
   if(page==='home')home();
   else if(page==='proj'){EDP=null;EDDEL=null;NPT=null;NPFORM=false;MAN=null;NPMSG='';DELP=null;projects()}
+  else if(page==='games'){gamesPage();window.scrollTo(0,0)}
   else if(page==='settings')settings();
   else if(page==='profile')profile();
   else if(page==='music')return openMusic();
