@@ -38,7 +38,7 @@ service cloud.firestore {
         && request.resource.data.titles is list
         && request.resource.data.titles.size() >= 4
         && request.resource.data.titles.size() <= 50
-        && request.resource.data.source == 'myanimelist'
+        && request.resource.data.source in ['myanimelist', 'custom']
         && request.resource.data.updatedAt == request.time;
     }
 

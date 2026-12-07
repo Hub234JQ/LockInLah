@@ -4819,14 +4819,14 @@ function watchAnimeAccess(user){
 }
 function readAnimeTitles(raw){
   const seen=new Set();
-  return (Array.isArray(raw)?raw:[]).slice(0,50).flatMap(entry=>{
+  return (Array.isArray(raw)?raw:[]).flatMap(entry=>{
     const title=typeof entry?.title==='string'?entry.title.trim().slice(0,160):'';
     const key=title.toLowerCase();
     const year=entry?.year,episodes=entry?.episodes,type=entry?.type;
     if(!title||seen.has(key)||!Number.isInteger(year)||year<1960||year>2099||
       !Number.isInteger(episodes)||episodes<1||episodes>1500||!['TV','OVA','ONA','Movie','Special','TV Special','Music'].includes(type))return [];
     seen.add(key);return [{title,year,episodes,type}];
-  });
+  }).slice(0,50);
 }
 function restrictedAnimePage(){
   if(!restrictedAnime.allowed){guessAction('guess-mode',{dataset:{v:'scene'}});return}
@@ -6525,6 +6525,7 @@ app.addEventListener('click',e=>{
   if(b.dataset.gn){CFG.gn=+b.dataset.gn;save();return home()}
   if(b.dataset.o!==undefined){if(!S||S.res[S.ids[S.i]])return;selOpt(+b.dataset.o);return}
   const a=b.dataset.a;
+  if(!a)return;
   if(a==='allLabs'){CFG.labs=LABS.map(l=>l[0]);save();home()}
   else if(a==='noLabs'){CFG.labs=[];save();home()}
   else if(['test2','code','sprint'].includes(a)&&!PROJ)openPractice(a);
@@ -6608,7 +6609,6 @@ app.addEventListener('click',e=>{
   else if(a==='adm-feat'){const k=b.dataset.v;ls.set(featKey(k),!feat(k));adminPage()}
   else if(a==='adm-tab'){ADM.tab=b.dataset.v;adminPage();if(ADM.tab==='features')loadAnimeAccess()}
   else if(a==='adm-anime-grant')setAnimeGrant(b.dataset.uid,b.dataset.v==='on')
-  else if(a==='adm-anime-import')importAnimeCatalog()
   else if(a==='adm-anime-refresh')loadAnimeAccess()
   else if(a==='adm-set'){const on=b.dataset.v==='1',name=b.closest('.adm-row')?.querySelector('b')?.textContent||'this user';showModal(on?'Make admin?':'Remove admin?',on?esc(name)+' will be able to see every user and change admins.':esc(name)+' will become a normal user.',on?'Make admin':'Remove admin',()=>adminSet(b.dataset.uid,on),!on)}
   else if(a==='sync-delete'){if(!delOk())return;showModal('Delete your account?','All your projects, answers, settings and leaderboard score on this site will be deleted from the cloud and this device. <b>This can’t be undone.</b> Google will ask you to confirm.','Delete forever',()=>syncDeleteAccount(),true)}
@@ -6983,7 +6983,15 @@ async function memberPing(){
 const ONLINE_MS=5*60000;
 setInterval(()=>{if(document.visibilityState==='visible'&&SY.user&&!SY.user.isAnonymous)memberPing()},2*60000);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&SY.user&&!SY.user.isAnonymous&&Date.now()-(memberPing.at||0)>60000)memberPing()});
-const animeAdmin={busy:false,ready:false,allowed:new Set(),msg:'',accountsOpen:false,accountsScroll:0};
+const DEFAULT_ANIME_SOURCE='https://myanimelist.net/anime/genre/12/Hentai';
+const animeAdmin={busy:false,ready:false,allowed:new Set(),msg:'',accountsOpen:false,accountsScroll:0,sourceUrl:DEFAULT_ANIME_SOURCE};
+app.addEventListener('input',event=>{
+  if(event.target.id==='adm-anime-url')animeAdmin.sourceUrl=event.target.value;
+});
+app.addEventListener('submit',event=>{
+  if(event.target.id!=='adm-anime-source')return;
+  event.preventDefault();importAnimeCatalog();
+});
 function refreshAnimeAdmin(){if(VIEW==='admin'&&ADM.tab==='features')adminPage()}
 async function loadAnimeAccess(){
   if(!ANIME_MANAGER||animeAdmin.busy)return;
@@ -7004,18 +7012,76 @@ async function setAnimeGrant(uid,allow){
   }catch{animeAdmin.msg='Could not update access.'}
   finally{animeAdmin.busy=false;refreshAnimeAdmin()}
 }
+function animeCatalogSource(value){
+  let url;
+  try{url=new URL(value.trim())}catch{throw new Error('Enter a public HTTPS source URL.')}
+  if(url.protocol!=='https:'||url.username||url.password)throw new Error('Enter a public HTTPS source URL.');
+  const isMal=['myanimelist.net','www.myanimelist.net'].includes(url.hostname);
+  if(!isMal)return {url,source:'custom'};
+  const genre=url.pathname.match(/^\/anime\/genre\/(\d+)(?:\/|$)/)?.[1];
+  if(!genre)throw new Error('For MyAnimeList, enter an anime genre page URL.');
+  const api=new URL('https://api.jikan.moe/v4/anime');
+  api.search=new URLSearchParams({genres:genre,order_by:'members',sort:'desc',limit:'25'});
+  return {url:api,source:'myanimelist',genre:Number(genre)};
+}
+function animeSourceRows(body){
+  const json=body.trimStart();
+  if(json.startsWith('[')||json.startsWith('{')){
+    let data;
+    try{data=JSON.parse(json)}catch{throw new Error('The source returned invalid JSON.')}
+    const rows=Array.isArray(data)?data:data?.titles??data?.data;
+    if(Array.isArray(rows))return rows;
+    throw new Error('The JSON source needs a list of titles.');
+  }
+  const rows=[];
+  function collect(value,depth=0){
+    if(!value||depth>6)return;
+    if(Array.isArray(value)){value.forEach(item=>collect(item,depth+1));return}
+    const types=[value['@type']].flat();
+    if(types.includes('TVSeries')||types.includes('Movie'))rows.push(value);
+    collect(value['@graph'],depth+1);
+    collect(value.itemListElement,depth+1);
+    collect(value.item,depth+1);
+  }
+  for(const [,script] of body.matchAll(/<script\b[^>]*\btype\s*=\s*["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script\s*>/gi)){
+    let data;
+    try{data=JSON.parse(script)}catch{continue}
+    collect(data);
+  }
+  if(!rows.length)throw new Error('This page has no supported title data. Use a direct JSON or API link.');
+  return rows;
+}
+function animeSourceTitle(row){
+  const item=row?.attributes??row;
+  if(!item||typeof item!=='object')return null;
+  const types=[item['@type']].flat();
+  const type=item.type||item.subtype||(types.includes('Movie')?'Movie':types.includes('TVSeries')?'TV':'');
+  const date=item.datePublished||item.startDate||item.aired?.from||'';
+  const formats={tv:'TV',ova:'OVA',ona:'ONA',movie:'Movie',special:'Special','tv special':'TV Special',music:'Music'};
+  return {
+    title:item.title_english||item.title||item.canonicalTitle||item.name,
+    year:Number(item.year||item.aired?.prop?.from?.year||String(date).slice(0,4)),
+    episodes:Number(item.episodes??item.episodeCount??item.numberOfEpisodes??(String(type).toLowerCase()==='movie'?1:0)),
+    type:formats[String(type).trim().toLowerCase()]
+  };
+}
 async function importAnimeCatalog(){
   if(!ANIME_MANAGER||!animeAdmin.ready||animeAdmin.busy)return;
-  animeAdmin.busy=true;animeAdmin.msg='Loading title metadata…';refreshAnimeAdmin();
+  const user=SY.user;
+  animeAdmin.busy=true;animeAdmin.msg='Loading titles…';refreshAnimeAdmin();
   try{
-    const response=await fetch('https://api.jikan.moe/v4/anime?genres=12&order_by=members&sort=desc&limit=25',{signal:AbortSignal.timeout(12000)});
-    if(!response.ok)throw new Error('Could not load titles from the MyAnimeList metadata service.');
-    const {data}=await response.json();
-    const titles=readAnimeTitles(data.filter(row=>row.genres?.some(genre=>genre.mal_id===12)||row.explicit_genres?.some(genre=>genre.mal_id===12))
-      .map(row=>({title:row.title_english||row.title,year:row.year||row.aired?.prop?.from?.year,episodes:row.episodes,type:row.type})));
-    if(titles.length<4)throw new Error('Too few titles had complete release details. Try again later.');
+    const {url,source,genre}=animeCatalogSource(animeAdmin.sourceUrl);
+    const response=await fetch(url,{credentials:'omit',signal:AbortSignal.timeout(12000)});
+    if(!response.ok)throw new Error(`The source returned HTTP ${response.status}. Check the link and try again.`);
+    const body=await response.text();
+    if(body.length>2000000)throw new Error('This source is too large. Use a smaller title list or a paginated API link.');
+    const rows=animeSourceRows(body);
+    const matches=genre?rows.filter(row=>[row?.genres,row?.explicit_genres].some(list=>Array.isArray(list)&&list.some(item=>item?.mal_id===genre))):rows;
+    const titles=readAnimeTitles(matches.slice(0,500).map(animeSourceTitle));
+    if(titles.length<4)throw new Error('The source needs at least four distinct titles with a release year, format and episode count.');
+    if(!ANIME_MANAGER||SY.user!==user)return;
     try{
-      await SY.fs.setDoc(animeCatalogRef(),{titles,updatedAt:SY.fs.serverTimestamp(),source:'myanimelist'});
+      await SY.fs.setDoc(animeCatalogRef(),{titles,updatedAt:SY.fs.serverTimestamp(),source});
       animeAdmin.msg=`Loaded ${titles.length} text-only titles.`;
     }catch(error){
       const code=error?.code;
@@ -7025,7 +7091,7 @@ async function importAnimeCatalog(){
     }
   }catch(error){
     animeAdmin.msg=error?.name==='TimeoutError'||error instanceof TypeError
-      ?'Could not reach the MyAnimeList metadata service. Try again.'
+      ?'Could not read this URL. The site may be unavailable or may block browser imports. Try a direct JSON or API link from a source that permits browser access.'
       :error.message;
   }
   finally{animeAdmin.busy=false;refreshAnimeAdmin()}
@@ -7036,7 +7102,11 @@ function animeAdminPanel(rows){
   const label=row=>JSON.stringify([(row.name||'Unnamed account').trim().toLowerCase(),maskEmail(row.email).toLowerCase()]);
   const counts=new Map();
   for(const row of accounts.values()){const key=label(row);counts.set(key,(counts.get(key)||0)+1)}
-  return `<p class="mut">Import titles for the quiz and manage who can play.</p><div class="row"><button class="btn alt" data-a="adm-anime-import" ${animeAdmin.busy||!animeAdmin.ready?'disabled':''}>Load titles from MyAnimeList</button><button class="chip" data-a="adm-anime-refresh" ${animeAdmin.busy?'disabled':''}>Refresh</button></div>
+  return `<form id="adm-anime-source">
+      <label class="field" for="adm-anime-url">Title source URL<input id="adm-anime-url" type="url" inputmode="url" autocomplete="off" required maxlength="2048" value="${esc(animeAdmin.sourceUrl)}" aria-describedby="adm-anime-source-help" ${animeAdmin.busy?'disabled':''}></label>
+      <p class="mut" id="adm-anime-source-help">Use a MyAnimeList genre page, a public catalog API, or a browser-readable page with structured title data. Each import replaces the current list.</p>
+      <div class="row"><button class="btn alt" type="submit" ${animeAdmin.busy||!animeAdmin.ready?'disabled':''}>Import titles</button><button class="chip" type="button" data-a="adm-anime-refresh" ${animeAdmin.busy?'disabled':''}>Refresh accounts</button></div>
+    </form>
     <p class="mut" role="status">${esc(animeAdmin.msg)}</p>
     ${animeAdmin.ready?`<details class="adm-access-list" ${animeAdmin.accountsOpen?'open':''}>
       <summary>Manage accounts <span class="mut">${animeAdmin.allowed.size} allowed · ${accounts.size} total</span></summary>
