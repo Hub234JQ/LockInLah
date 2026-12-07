@@ -216,7 +216,13 @@ input[type=file]::file-selector-button{border:1px solid var(--line);border-radiu
 .guess-pic{position:relative;overflow:hidden}.scene-covers{position:absolute;inset:0;display:grid;grid-template-columns:repeat(5,1fr);grid-template-rows:repeat(4,1fr)}.scene-covers i{background:var(--zone);border:1px solid var(--bg);transition:opacity .35s}.scene-covers i.open{opacity:0}
 .song-box{display:flex;align-items:center;gap:14px;margin:14px 0;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--bg)}.song-play{width:56px;height:56px;border-radius:50%;border:0;background:var(--co);color:var(--bg);font-size:22px;cursor:pointer;flex:none}
 .ch-board{display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);width:min(100%,480px);aspect-ratio:1;margin:0 auto;border-radius:10px;overflow:hidden;border:2px solid var(--line)}
-.ch-sq{border:0;padding:0;margin:0;display:flex;align-items:center;justify-content:center;position:relative;cursor:pointer;font-size:clamp(22px,7.5vw,44px);line-height:1;min-height:0;min-width:0;width:100%;height:100%;overflow:hidden}
+.ch-sq{border:0;padding:0;margin:0;display:flex;align-items:center;justify-content:center;position:relative;cursor:pointer;font-size:clamp(22px,7.5vw,44px);line-height:1;min-height:0;min-width:0;width:100%;height:100%}
+.ch-sq .pc.mv{position:relative;z-index:5;will-change:transform}
+.ch-sq .pc.land{animation:chland .22s ease-out}@keyframes chland{40%{transform:scale(1.18)}}
+.ch-sq.chk{animation:chchk .9s ease-in-out 2}@keyframes chchk{50%{background:#ff8a80}}
+.ch-sq.gone::before{content:'';position:absolute;inset:18%;border-radius:50%;background:rgba(229,83,75,.55);animation:chgone .45s ease-out forwards}@keyframes chgone{from{transform:scale(.4);opacity:1}to{transform:scale(1.4);opacity:0}}
+.ch-board.won{animation:chwon 1.2s ease-out}@keyframes chwon{30%{box-shadow:0 0 0 6px #f2c94c,0 0 40px #f2c94c}}
+@media (prefers-reduced-motion:reduce){.ch-sq .pc.land,.ch-sq.chk,.ch-sq.gone::before,.ch-board.won{animation:none}}
 .ch-sq.lt{background:var(--chl,#ecd9b9)}.ch-sq.dk{background:var(--chd,#ae8a68)}.ch-sw{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:4px;border:1px solid rgba(0,0,0,.25)}.ch-brain{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px;padding:8px 10px;border-radius:10px;background:var(--soft,rgba(127,127,127,.08))}.ch-sq.sel{box-shadow:inset 0 0 0 4px #4c8bf5}.ch-sq.last{background-image:linear-gradient(rgba(255,214,10,.35),rgba(255,214,10,.35))}.ch-sq.chk{background:#e5534b}
 .ch-sq.dot::after{content:'';width:26%;height:26%;border-radius:50%;background:rgba(20,30,50,.35)}.ch-sq.cap{box-shadow:inset 0 0 0 4px rgba(20,30,50,.45)}
 .ch-sq .pc{font-variant-emoji:text;font-family:'Segoe UI Symbol','DejaVu Sans',serif}.ch-sq .pc.w{color:#fff;-webkit-text-stroke:1.2px #222;text-shadow:0 2px 2px rgba(0,0,0,.35)}.ch-sq .pc.b{color:#1d1d1d;text-shadow:0 1px 1px rgba(255,255,255,.35)}
@@ -3790,6 +3796,39 @@ const CH_GLYPH=Object.fromEntries(['w','b'].flatMap(c=>Object.entries({K:'♚',Q
 const CH_VAL={P:100,N:320,B:330,R:500,Q:900,K:0},CH_WIN_COINS=300,CH_DRAW_COINS=50;
 let CH=null;
 const CH_THEMES={classic:['Wood','#ecd9b9','#ae8a68'],green:['Green','#eeeed2','#769656'],blue:['Ocean','#dee3e6','#7c97b0'],purple:['Purple','#e8dff5','#9a7fc0'],night:['Night','#8c96a8','#3f4a5e']};
+const CH_SOUND_KEY='amlq-ch-sound';let chAC=null;
+/* small synth sounds, no files needed */
+function chSound(kind){
+  if(lsr(CH_SOUND_KEY,true)===false)return;
+  try{chAC=chAC||new (window.AudioContext||window.webkitAudioContext)();if(chAC.state==='suspended')chAC.resume();
+    const t0=chAC.currentTime;
+    const tone=(f,at,dur,type='triangle',vol=.28,to)=>{const o=chAC.createOscillator(),g=chAC.createGain();o.type=type;o.frequency.setValueAtTime(f,t0+at);if(to)o.frequency.exponentialRampToValueAtTime(to,t0+at+dur);
+      g.gain.setValueAtTime(.0001,t0+at);g.gain.exponentialRampToValueAtTime(vol,t0+at+.008);g.gain.exponentialRampToValueAtTime(.0001,t0+at+dur);o.connect(g);g.connect(chAC.destination);o.start(t0+at);o.stop(t0+at+dur+.02)};
+    const knock=(at,f=210,vol=.35)=>{tone(f,at,.09,'triangle',vol,f*.55);tone(f*3.1,at,.03,'sine',vol*.25)};
+    if(kind==='move')knock(0);
+    else if(kind==='capture'){knock(0,260,.4);knock(.06,170,.3)}
+    else if(kind==='castle'){knock(0);knock(.11,190)}
+    else if(kind==='check'){knock(0);tone(660,.04,.12,'sine',.18);tone(880,.15,.18,'sine',.18)}
+    else if(kind==='select')tone(520,0,.04,'sine',.08);
+    else if(kind==='win')[523,659,784,1047].forEach((f,i)=>tone(f,i*.11,.25,'sine',.22));
+    else if(kind==='lose')[392,330,262].forEach((f,i)=>tone(f,i*.16,.3,'sine',.2));
+    else if(kind==='draw'){tone(440,0,.22,'sine',.18);tone(440,.2,.3,'sine',.14)}
+  }catch(e){}
+}
+/* slide the moved piece (and the rook when castling) from its old square */
+function chAnimate(st){
+  const a=st.anim;if(!a||a.done)return;a.done=true;
+  const board=document.querySelector('.ch-board');if(!board)return;
+  const cell=i=>board.querySelector(`.ch-sq[data-v="${i}"]`);
+  if(a.cap!=null)cell(a.cap)?.classList.add('gone');
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  for(const[from,to]of a.paths){const f=cell(from),t=cell(to),pc=t?.querySelector('.pc');if(!f||!pc)continue;
+    const fr=f.getBoundingClientRect(),tr=t.getBoundingClientRect();
+    pc.classList.add('mv');pc.style.transform=`translate(${fr.left-tr.left}px,${fr.top-tr.top}px)`;pc.style.transition='none';
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{pc.style.transition='transform .22s cubic-bezier(.3,.7,.3,1)';pc.style.transform='';
+      pc.addEventListener('transitionend',()=>{pc.classList.remove('mv');pc.classList.add('land')},{once:true})}));
+  }
+}
 const CH_THEME_KEY='amlq-ch-theme',CH_SIDE_KEY='amlq-ch-side',CH_BRAIN_KEY='amlq-ch-brain',CH_BRAIN_MAX=2500;
 const chBrain=()=>Object.assign({g:0,w:0,l:0,d:0,p:{}},lsr(CH_BRAIN_KEY,{}));
 /* Learning level gets deeper as it plays more games */
@@ -3875,11 +3914,16 @@ function chStatus(){
   else if(st.b.filter(Boolean).length===2)st.over='Draw (only kings left)';
   if(st.over&&!st.paid&&st.mode==='ai'){st.paid=true;const winner=st.over.startsWith('White')?'w':st.over.startsWith('Black')?'b':'';
     st.earned=winner===st.you?addCoins(chWinCoins(st)):!winner?addCoins(CH_DRAW_COINS):0;chLearn(st,winner)}
+  if(st.over&&!st.sounded){st.sounded=true;const w=st.over.startsWith('White')?'w':st.over.startsWith('Black')?'b':'';st.glow=st.mode==='2p'?!!w:w===st.you;setTimeout(()=>chSound(!w?'draw':st.mode==='2p'||w===st.you?'win':'lose'),260)}
   return {inCheck,moves};
 }
-function chMove(m){CH.hist.push({b:CH.b,turn:CH.turn,castle:CH.castle,ep:CH.ep,last:CH.last});const by=CH.turn;Object.assign(CH,chApply(CH,m),{sel:-1,moves:[],last:m});CH.trail.push({k:chKey(CH),by})}
-function chAiTurn(){const st=CH;if(!st||st.mode!=='ai'||st.over||st.turn===st.you)return;st.thinking=true;chessPage();
-  setTimeout(()=>{if(CH!==st)return;const mv=chBest(st,chDepth(st),st.level===4?chBrain():null);st.thinking=false;if(mv)chMove(mv);if(VIEW==='chess')chessPage()},60)}
+function chMove(m){CH.hist.push({b:CH.b,turn:CH.turn,castle:CH.castle,ep:CH.ep,last:CH.last});const by=CH.turn,took=!!CH.b[m.to]||m.epCap!=null;
+  const paths=[[m.from,m.to]];if(m.castle==='K')paths.push([m.from+3,m.from+1]);if(m.castle==='Q')paths.push([m.from-4,m.from-1]);
+  Object.assign(CH,chApply(CH,m),{sel:-1,moves:[],last:m});CH.anim={paths,cap:took?(m.epCap??m.to):null};CH.trail.push({k:chKey(CH),by});
+  chSound(chAttacked(CH,CH.b.indexOf(CH.turn+'K'),by)?'check':took?'capture':m.castle?'castle':'move')}
+function chAiTurn(){const st=CH;if(!st||st.mode!=='ai'||st.over||st.turn===st.you)return;st.thinking=true;
+  const el=document.querySelector('.ch-status');if(el)el.textContent='Computer is thinking…';document.querySelector('[data-a="ch-undo"]')?.setAttribute('disabled','');
+  setTimeout(()=>{if(CH!==st)return;const mv=chBest(st,chDepth(st),st.level===4?chBrain():null);st.thinking=false;if(mv)chMove(mv);if(VIEW==='chess')chessPage()},320)}
 function chessPage(){
   VIEW='chess';if(!CH)chNew('ai',2);
   const st=CH,{inCheck}=chStatus(),flip=st.mode==='ai'&&st.you==='b',king=st.b.indexOf(st.turn+'K');
@@ -3895,9 +3939,11 @@ function chessPage(){
       <div class="chips" style="margin-bottom:10px"><span class="mut">Board</span>${Object.entries(CH_THEMES).map(([k,[n,l,d]])=>`<button class="chip ${th===CH_THEMES[k]?'on':''}" data-a="ch-theme" data-v="${k}" aria-pressed="${th===CH_THEMES[k]}"><span class="ch-sw" style="background:linear-gradient(135deg,${l} 50%,${d} 50%)"></span>${n}</button>`).join('')}</div>
       ${st.mode==='ai'&&st.level===4?`<div class="ch-brain"><span>🧠 <b>Learning computer</b>: it remembers moves that won or lost and gets deeper as it plays. Games learned: <b>${br.g}</b> (it won ${br.w}, you won ${br.l}, draws ${br.d}) · positions remembered: <b>${Object.keys(br.p).length}</b> · thinking depth: <b>${chBrainDepth(br)}</b>/4.</span><button class="chip" data-a="ch-brain-reset">Reset memory</button></div>`:''}
       <p class="mut" style="margin:0 0 8px">${you} Tap a piece, then tap a highlighted square. ${st.mode==='ai'?`Win for ${chWinCoins(st)} 🪙.`:''}</p>
-      <div class="ch-board" role="grid" aria-label="Chess board" style="--chl:${th[1]};--chd:${th[2]}">${sq.join('')}</div>
-      <p role="status" style="margin:10px 0">${msg}</p>
-      <div class="row"><button class="btn alt" data-a="ch-undo" ${!st.hist.length||st.thinking?'disabled':''}>Undo</button><button class="btn" data-a="ch-new">New game</button></div></section>`;
+      <div class="ch-board${st.glow&&!st.glowed?' won':''}" role="grid" aria-label="Chess board" style="--chl:${th[1]};--chd:${th[2]}">${sq.join('')}</div>
+      <p role="status" class="ch-status" style="margin:10px 0">${msg}</p>
+      <div class="row"><button class="btn alt" data-a="ch-undo" ${!st.hist.length||st.thinking?'disabled':''}>Undo</button><button class="btn" data-a="ch-new">New game</button><button class="chip" data-a="ch-sound" aria-pressed="${lsr(CH_SOUND_KEY,true)!==false}">${lsr(CH_SOUND_KEY,true)!==false?'🔊 Sound on':'🔇 Sound off'}</button></div></section>`;
+  if(st.glow)st.glowed=true;
+  chAnimate(st);
 }
 function chessAction(a,b){
   if(a==='chess'){chessPage();window.scrollTo(0,0);chAiTurn();return}
@@ -3907,14 +3953,15 @@ function chessAction(a,b){
   if(a==='ch-mode')return fresh(b.dataset.v==='2p'?'2p':'ai',st.level);
   if(a==='ch-level')return fresh('ai',+b.dataset.v||2);
   if(a==='ch-side'){localStorage.setItem(CH_SIDE_KEY,JSON.stringify(['w','b','r'].includes(b.dataset.v)?b.dataset.v:'w'));return fresh('ai',st.level)}
+  if(a==='ch-sound'){const on=lsr(CH_SOUND_KEY,true)===false;localStorage.setItem(CH_SOUND_KEY,JSON.stringify(on));if(on)chSound('move');return chessPage()}
   if(a==='ch-theme'){if(CH_THEMES[b.dataset.v])localStorage.setItem(CH_THEME_KEY,JSON.stringify(b.dataset.v));return chessPage()}
   if(a==='ch-brain-reset'){if(confirm('Reset what the learning computer has learned?')){localStorage.removeItem(CH_BRAIN_KEY)}return chessPage()}
-  if(a==='ch-undo'&&st.hist.length&&!st.thinking){const back=st.mode==='ai'&&st.turn===st.you?2:1;for(let k=0;k<back&&st.hist.length;k++){const h=st.hist.pop();st.trail.pop();Object.assign(st,h)}Object.assign(st,{sel:-1,moves:[],over:'',earned:0});chessPage();return chAiTurn()}
+  if(a==='ch-undo'&&st.hist.length&&!st.thinking){const back=st.mode==='ai'&&st.turn===st.you?2:1;for(let k=0;k<back&&st.hist.length;k++){const h=st.hist.pop();st.trail.pop();Object.assign(st,h)}Object.assign(st,{sel:-1,moves:[],over:'',earned:0,anim:null,sounded:false,glow:false,glowed:false});chessPage();return chAiTurn()}
   if(a==='ch-sq'&&!st.over&&!st.thinking){
     if(st.mode==='ai'&&st.turn!==st.you)return;
     const i=+b.dataset.v,m=st.moves.find(m=>m.to===i);
     if(m){chMove(m);chessPage();chAiTurn();return}
-    const x=st.b[i];if(x&&x[0]===st.turn){st.sel=i;st.moves=chLegal(st).filter(m=>m.from===i)}else{st.sel=-1;st.moves=[]}
+    const x=st.b[i];if(x&&x[0]===st.turn){st.sel=i;st.moves=chLegal(st).filter(m=>m.from===i);chSound('select')}else{st.sel=-1;st.moves=[]}
     chessPage();
   }
 }
