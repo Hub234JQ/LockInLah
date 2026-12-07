@@ -5229,6 +5229,7 @@ app.addEventListener('click',e=>{
   else if(a==='backup'){backup()}
   else if(a==='syncin'){syncSignIn()}
   else if(a==='syncout'){syncSignOut()}
+  else if(a==='sync-delete'){showModal('Delete your account?','All your projects, answers, settings and leaderboard score on this site will be deleted from the cloud and this device. <b>This can’t be undone.</b> Google will ask you to confirm.','Delete forever',()=>syncDeleteAccount(),true)}
   else if(a==='syncnow'){if(SY.user){syncStatus('Syncing…');syncStart()}}
   else if(a==='settings'){settings();window.scrollTo(0,0)}
   else if(a==='quiz-timer-save'){
@@ -5520,6 +5521,24 @@ async function syncSignIn(){
   catch(e){if(/popup-blocked|operation-not-supported|popup-closed-by-user/.test(e.code||'')&&e.code!=='auth/popup-closed-by-user')return au.signInWithRedirect(SY.auth,pr);
     syncStatus(e.code==='auth/popup-closed-by-user'?'Sign-in cancelled.':e.code==='auth/unauthorized-domain'?'This site address is not allowed in Firebase yet (add it under Authentication → Settings → Authorized domains).':'Sign-in failed ('+(e.code||'error')+').')}
 }
+/* delete the Google sign-in account: saved data in the cloud, leaderboard score, the login, then this device's copy */
+async function syncDeleteAccount(){
+  const {au,fs,db}=SY,user=SY.user;if(!SY.ready||!user)return;
+  syncStatus('Confirm with Google to delete your account…');
+  try{await au.reauthenticateWithPopup(user,new au.GoogleAuthProvider())}
+  catch(e){syncStatus('Account not deleted: Google sign-in was cancelled.');return}
+  syncStatus('Deleting your account…');
+  clearTimeout(SY.timer);syncStop();
+  try{
+    const docs=(await fs.getDocs(fs.collection(db,'users',user.uid,'kv'))).docs;
+    for(let i=0;i<docs.length;i+=400){const b=fs.writeBatch(db);docs.slice(i,i+400).forEach(d=>b.delete(d.ref));await b.commit()}
+    await fs.deleteDoc(fs.doc(db,'sprintLeaderboard',user.uid)).catch(()=>{});
+    await au.deleteUser(user);
+  }catch(e){syncStatus('Could not finish deleting your account. Check your connection and try again. ('+(e?.code||e?.message||'error')+')');syncStart();return}
+  try{wipeLocal()}catch{}
+  try{ls.del(SON);rawSet(SUID,'""')}catch{}
+  alert('Your account and saved data were deleted.');location.reload();
+}
 async function syncSignOut(){if(!SY.ready)return;await syncPush();ls.del(SON);await SY.au.signOut(SY.auth);syncStatus('Signed out. This device no longer has your data; sign in again to get it back.');if(GATE){location.reload()}else settings()}
 const PRIVACY=`<details class="old" style="margin:10px 0 0"><summary>Privacy: where your data is kept</summary><div style="padding:4px 14px 10px;font-size:14px;line-height:1.5">
 <p style="margin:6px 0">When you sign in, your data is saved in this site's Google Firebase database (Google Cloud, Singapore) so it can sync between your devices. This includes your <b>Google email and name</b>, your <b>custom profile name and photo</b>, <b>projects and uploaded notes text</b>, <b>right/wrong progress and where you are in the quiz</b>, your <b>Ask chats</b>, and any <b>AI API keys</b> you save (Gemini, OpenRouter, Mistral, Cerebras, Claude, ChatGPT).</p>
@@ -5534,7 +5553,8 @@ function syncHTML(){
     <div class="row"><button class="btn" data-a="syncin" ${SY.loading?'disabled':''}>${SY.loading?'Loading…':'Sign in with Google'}</button></div>`+PRIVACY;
   }else{
     h+=`<p class="mut" style="margin:0 0 10px">Signed in as <b style="color:var(--ink)" id="me-email" data-full="${esc(SY.user.email||'')}">${esc(maskEmail(SY.user.email)||firstName(SY.user.displayName)||'you')}</b>${SY.user.email?' <button class="chip" data-a="email-show" style="min-height:28px;padding:2px 10px;font-size:12px">Show</button>':''}. Changes sync within a few seconds.</p><p class="mut" style="margin:0 0 10px;font-size:13px">Synced: your projects, right/wrong progress, where you are in the quiz, Ask chats, AI questions, Gemini key and model, and usage count.</p>
-    <div class="row"><button class="btn alt" data-a="syncnow">Sync now</button><button class="btn alt" data-a="syncout">Sign out</button></div>`+PRIVACY;
+    <div class="row"><button class="btn alt" data-a="syncnow">Sync now</button><button class="btn alt" data-a="syncout">Sign out</button></div>
+    <details style="margin-top:12px"><summary class="mut" style="cursor:pointer">Delete my account</summary><p class="mut" style="margin:8px 0">Deletes your saved projects, answers, settings and leaderboard score from the cloud and this device, and removes your Google sign-in from this site. This can't be undone. Your Google account itself is not affected.</p><button class="btn bad" data-a="sync-delete">Delete my account</button></details>`+PRIVACY;
   }
   return h+`<p class="mut" id="syncst" style="margin:8px 0 0">${esc(SY.status)}</p></section>`;
 }
