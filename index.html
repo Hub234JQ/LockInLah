@@ -3953,7 +3953,7 @@ const GAMES=[{a:'anime-play',icon:'🎌',name:'Anime quiz',desc:()=>'Guess the a
 function gamesPage(){
   VIEW='games';
   app.innerHTML=`<div class="dashboard-head"><h2>Games</h2><button class="chip" data-a="home">Back to Study</button></div>
-    <section class="zone"><div class="row" style="justify-content:space-between;align-items:center;margin-bottom:10px"><p class="mut" style="margin:0">Pick a game.</p>${coinTag()}</div>
+    <section class="zone"><div class="row" style="justify-content:space-between;align-items:center;margin-bottom:10px"><p class="mut" style="margin:0">Pick a game.</p></div>
     <div class="play-grid">${GAMES.map(g=>`<button class="play-tile" data-a="${g.a}"><b>${g.icon} ${esc(g.name)}</b><span>${esc(g.desc())}</span></button>`).join('')}
     <div class="play-tile soon" aria-disabled="true"><b>➕ More games</b><span>Coming soon</span></div></div></section>`;
 }
@@ -3986,7 +3986,7 @@ function chessPage(){
     :`${st.turn==='w'?'White':'Black'} to move${inCheck?' · <b style="color:var(--no)">Check!</b>':''}`;
   const board=`<div class="ch-board${st.glow&&!st.glowed?' won':''}" role="grid" aria-label="Chess board" style="--chl:${th[1]};--chd:${th[2]}">${sq.join('')}</div>`;
   const soundBtn=`<button class="chip" data-a="ch-sound" aria-pressed="${soundOn}" title="Sound">${soundOn?'🔊':'🔇'}</button>`;
-  app.innerHTML=`<div class="dashboard-head"><h2>♟️ Chess</h2><div class="row">${coinTag()}<button class="chip" data-a="games">Back to Games</button></div></div>
+  app.innerHTML=`<div class="dashboard-head"><h2>♟️ Chess</h2><div class="row"><button class="chip" data-a="games">Back to Games</button></div></div>
     <section class="zone"><div class="ch-wrap">
       <div class="${setup?'ch-preview':''}">${setup?board:bar(top)+board+bar(bottom)}</div>
       <div class="ch-side">${setup?`
