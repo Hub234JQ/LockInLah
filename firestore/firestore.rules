@@ -246,7 +246,7 @@ service cloud.firestore {
       allow delete: if isAdmin() && uid != request.auth.uid;
     }
 
-    // Members: each signed-in user keeps one small record (first name, email, last seen).
+    // Members: each signed-in user keeps one small record (first name, masked email, last seen).
     // Only the user and admins can read it.
     match /members/{uid} {
       function isAdmin() {
@@ -255,11 +255,21 @@ service cloud.firestore {
       }
       allow get: if request.auth != null && (request.auth.uid == uid || isAdmin());
       allow list: if isAdmin();
+      // The email is stored MASKED (first letter + ••• + @domain), never in full.
+      function maskedEmail(e) {
+        return e is string && e.size() <= 80
+          && (e == '' || e.matches('^[^@]?•••@[^@]+$'));
+      }
       allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.auth.token.firebase.sign_in_provider != 'anonymous'
         && request.resource.data.keys().hasOnly(['name', 'email', 'lastSeen'])
         && request.resource.data.name is string && request.resource.data.name.size() <= 40
-        && request.resource.data.email == request.auth.token.get('email', '')
+        && maskedEmail(request.resource.data.email)
         && request.resource.data.lastSeen == request.time;
+      // Admins may only replace an old full email with its masked form.
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['email'])
+        && maskedEmail(request.resource.data.email);
       allow delete: if request.auth != null && (request.auth.uid == uid || isAdmin());
     }
   }
