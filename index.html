@@ -71,7 +71,7 @@ input[type=file]::file-selector-button{border:1px solid var(--line);border-radiu
 .nav-destinations button{min-height:42px;border:0;border-radius:10px;background:transparent;color:var(--mut);font-weight:650;font-size:14px;padding:6px 4px}
 .nav-destinations button[aria-current=page],.nav-destinations button:hover{background:var(--zone);color:var(--co)}
 @media(max-width:440px){.nav-destinations button{font-size:12px}}
-.set-tabs{margin:-6px 0 4px}.how{margin:0 0 12px;padding-left:22px;line-height:1.6}.how li{margin:2px 0}.linkbtn{background:none;border:0;padding:0;color:var(--co);text-decoration:underline;font:inherit;cursor:pointer}.dashboard-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:10px;margin-bottom:18px}
+.set-tabs{margin:-6px 0 4px}.adm-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin:0 0 10px}.adm-stat{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:2px}.adm-stat b{font:700 26px 'Space Grotesk',Inter,sans-serif}.adm-stat span{color:var(--mut);font-size:13px}.adm-on{color:var(--ok);font-weight:600}.how{margin:0 0 12px;padding-left:22px;line-height:1.6}.how li{margin:2px 0}.linkbtn{background:none;border:0;padding:0;color:var(--co);text-decoration:underline;font:inherit;cursor:pointer}.dashboard-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:10px;margin-bottom:18px}
 .dashboard-head h2{font-size:clamp(26px,4vw,36px)}
 .dashboard-head p{margin:0}
 .test-hero{margin-bottom:20px;padding:clamp(18px,4vw,28px);border:1px solid var(--line);background:linear-gradient(130deg,var(--zone),var(--bg));display:grid;gap:14px}
@@ -5649,9 +5649,12 @@ async function adminCheck(){
   if(VIEW==='settings')settings();
 }
 async function memberPing(){
-  if(!SY.user||!SY.fs)return;
+  if(!SY.user||!SY.fs||SY.user.isAnonymous)return;memberPing.at=Date.now();
   try{await SY.fs.setDoc(SY.fs.doc(SY.db,'members',SY.user.uid),{name:firstName(SY.user.displayName).slice(0,40),email:SY.user.email||'',lastSeen:SY.fs.serverTimestamp()})}catch(e){}
 }
+const ONLINE_MS=5*60000;
+setInterval(()=>{if(document.visibilityState==='visible'&&SY.user&&!SY.user.isAnonymous)memberPing()},2*60000);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&SY.user&&!SY.user.isAnonymous&&Date.now()-(memberPing.at||0)>60000)memberPing()});
 async function adminLoad(){
   if(!ISADMIN)return;ADM.busy=true;ADM.msg='';adminPage();
   try{
@@ -5668,9 +5671,13 @@ function adminPage(){
   if(!ISADMIN){app.innerHTML=`<div class="dashboard-head"><h2>Admin</h2><button class="chip" data-a="settings">Back</button></div><section class="zone"><p>Only admins can see this page.</p></section>`;return}
   const me=SY.user?.uid,rows=ADM.rows||[];
   const when=t=>{const ms=t?.toMillis?.();return ms?new Date(ms).toLocaleString([], {dateStyle:'medium',timeStyle:'short'}):'—'};
-  const body=ADM.busy?'<p class="mut">Loading…</p>':`<p class="mut">${rows.length} signed-in user${rows.length===1?'':'s'} · ${ADM.admins.size} admin${ADM.admins.size===1?'':'s'}. Users show here after they open the site signed in.</p>
+  const now=Date.now(),seen=r=>r.lastSeen?.toMillis?.()||0,online=r=>now-seen(r)<ONLINE_MS;
+  const nOn=rows.filter(online).length,nDay=rows.filter(r=>now-seen(r)<864e5).length,nUsers=rows.filter(r=>seen(r)).length;
+  const stat=(n,t)=>`<div class="adm-stat"><b>${n}</b><span>${t}</span></div>`;
+  const body=ADM.busy?'<p class="mut">Loading…</p>':`<div class="adm-stats">${stat(nUsers,'Signed up')}${stat(nOn,'Online now')}${stat(nDay,'Active today')}${stat(ADM.admins.size,ADM.admins.size===1?'Admin':'Admins')}</div>
+    <p class="mut" style="font-size:13px">Online = had the site open in the last 5 minutes. Friends who signed in before this list existed appear after they open the site again. Live-game guests are not counted.</p>
     <div class="row" style="margin:8px 0 12px"><button class="chip" data-a="adm-show" aria-pressed="${ADM.show}">${ADM.show?'Hide emails':'Show emails'}</button><button class="chip" data-a="adm-load">Refresh</button></div>
-    <div class="adm-list">${rows.map(r=>{const isA=ADM.admins.has(r.uid),self=r.uid===me;return `<div class="adm-row"><div><b>${esc(r.name||'(no name)')}${self?' (you)':''}</b><span class="mut">${esc(ADM.show?(r.email||''):maskEmail(r.email))}</span><span class="mut" style="font-size:12px">Last seen ${esc(when(r.lastSeen))}</span></div><div class="row" style="flex:none;gap:6px">${isA?'<span class="tag">Admin</span>':'<span class="tag" style="opacity:.6">User</span>'}${self?'':isA?`<button class="chip" data-a="adm-set" data-uid="${esc(r.uid)}" data-v="0">Remove admin</button>`:`<button class="chip" data-a="adm-set" data-uid="${esc(r.uid)}" data-v="1">Make admin</button>`}</div></div>`}).join('')}</div>`;
+    <div class="adm-list">${rows.map(r=>{const isA=ADM.admins.has(r.uid),self=r.uid===me;return `<div class="adm-row"><div><b>${esc(r.name||'(no name)')}${self?' (you)':''}</b><span class="mut">${esc(ADM.show?(r.email||''):maskEmail(r.email))}</span><span class="mut" style="font-size:12px">${online(r)?'<span class="adm-on">● Online now</span>':'Last seen '+esc(when(r.lastSeen))}</span></div><div class="row" style="flex:none;gap:6px">${isA?'<span class="tag">Admin</span>':'<span class="tag" style="opacity:.6">User</span>'}${self?'':isA?`<button class="chip" data-a="adm-set" data-uid="${esc(r.uid)}" data-v="0">Remove admin</button>`:`<button class="chip" data-a="adm-set" data-uid="${esc(r.uid)}" data-v="1">Make admin</button>`}</div></div>`}).join('')}</div>`;
   app.innerHTML=`<div class="dashboard-head"><h2>Admin</h2><button class="chip" data-a="settings">Back</button></div><section class="zone">${body}<p class="mut" role="status">${esc(ADM.msg)}</p>
     <p style="margin:12px 0 0"><a href="https://console.firebase.google.com/project/${FIREBASE.projectId}/authentication/users" target="_blank" rel="noopener noreferrer">Open Firebase sign-in list ↗</a></p></section>`;
 }

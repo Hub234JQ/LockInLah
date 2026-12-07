@@ -79,6 +79,7 @@ Read this first. It explains what this project is, how the code is laid out, and
 6. Never commit API keys or personal data. AI keys are entered by users and stay in their browser.
 
 ## Recent changes (newest first)
+- Admin page shows stat tiles: Signed up, Online now, Active today, Admins. Signed-in users refresh `members/{uid}.lastSeen` every 2 minutes while the tab is visible (`memberPing()` heartbeat); "online" = seen in the last 5 minutes (`ONLINE_MS`). Mind the Spark quota (20k writes/day) if users grow.
 - Settings → Account shows the signed-in email masked only (`maskEmail()`); the Show button was removed.
 - **Export for AI** (Study page, next to **Import file**): copies or downloads a Markdown summary of progress per topic plus every wrong question with the user's answer, the correct answer and the explanation, with a "be my study coach" prompt at the top. No names or emails. Code: `aiExportText()`, `aiExport()`.
 - **Leaderboards** have tabs (`BOARDS`): Quiz Sprint and Guess the anime (`animeLeaderboard`, max 1000, multiples of 10). Guests cannot post scores.
