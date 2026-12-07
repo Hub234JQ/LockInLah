@@ -238,12 +238,19 @@ body.chat-open #menufab:not(.open){z-index:40}
 .ch-board-area{width:min(100%,510px);margin-inline:auto}
 .ch-wrap .ch-board{width:100%;max-width:100%;border-radius:12px}
 .ch-setup .ch-side{grid-row:1}
+.ch-setup .ch-appearance{grid-row:2;width:100%;max-width:520px;margin-inline:auto}
 .ch-setup .ch-board-area{width:min(100%,310px)}
 .ch-preview-title{margin:0 0 8px;color:var(--mut);font-size:13px;font-weight:600}
 @container (min-width:670px){
   .ch-wrap{grid-template-columns:minmax(0,1.12fr) minmax(296px,.88fr)}
   .ch-setup .ch-side{grid-row:auto}
-  .ch-setup .ch-board-area{width:min(100%,510px);margin-inline:0}
+  .ch-setup .ch-board-area{grid-row:1 / span 2;width:min(100%,510px);margin-inline:0}
+  .ch-setup .ch-appearance{grid-column:2;grid-row:2}
+}
+@container (min-width:850px){
+  .ch-setup{grid-template-columns:minmax(0,1.35fr) minmax(248px,1fr) minmax(205px,.8fr)}
+  .ch-setup .ch-board-area,.ch-setup .ch-appearance{grid-row:1}
+  .ch-setup .ch-appearance{grid-column:3}
 }
 .ch-player{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;margin:6px 0;border:1px solid transparent;transition:border-color .2s,background .2s}
 .ch-av img{width:100%;height:100%;object-fit:cover;border-radius:inherit;display:block}.ch-time{margin-left:8px;flex:none;font:700 16px 'Space Grotesk',Inter,sans-serif;font-variant-numeric:tabular-nums;padding:4px 10px;border-radius:8px;background:var(--bg);border:1px solid var(--line)}.ch-player.turn .ch-time{border-color:var(--co)}.ch-time.low{color:var(--no);border-color:var(--no)}
@@ -257,13 +264,13 @@ body.chat-open #menufab:not(.open){z-index:40}
 .ch-card h3{margin:0 0 14px;font-size:18px}
 .ch-opt{min-width:0;margin:0 0 13px;padding:0;border:0}
 .ch-opt>legend,.ch-opt>p{padding:0;margin:0 0 6px;font-size:13px;color:var(--mut);font-weight:650}
-.ch-seg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,65px),1fr));gap:3px;padding:3px;background:var(--bg);border:1px solid var(--line);border-radius:11px}
-.ch-seg button{min-height:39px;padding:5px 4px;border-radius:8px;border:1px solid transparent;background:transparent;color:var(--mut);cursor:pointer;text-align:center;font-size:13px;font-weight:600;line-height:1.22}
+.ch-seg{display:grid;grid-template-columns:repeat(var(--ch-options),minmax(0,1fr));gap:3px;padding:3px;background:var(--bg);border:1px solid var(--line);border-radius:11px}
+.ch-seg button{min-height:39px;padding:5px 2px;border-radius:8px;border:1px solid transparent;background:transparent;color:var(--mut);cursor:pointer;text-align:center;font-size:clamp(11px,1.45cqw,13px);font-weight:600;line-height:1.22}
 .ch-seg button:hover{background:var(--zone);color:var(--ink)}
 .ch-seg button[aria-pressed=true]{border-color:var(--co);background:color-mix(in srgb,var(--bg) 84%,var(--co));color:var(--ink)}
 .ch-start-row{display:flex;align-items:center;gap:12px;padding-top:13px;margin-top:3px;border-top:1px solid var(--line)}
-.ch-start-row .btn{flex:1}
-.ch-start-row .mut{font-size:13px;white-space:nowrap}
+.ch-start-row .btn{flex:1;padding-inline:12px;white-space:nowrap}
+.ch-start-row .mut{font-size:13px}
 .ch-themes{display:grid;grid-template-columns:repeat(auto-fit,minmax(28px,1fr));gap:8px}
 .ch-themes button{height:32px;min-width:28px;border-radius:8px;border:1px solid var(--line);cursor:pointer;padding:0;outline-offset:2px}
 .ch-themes button[aria-pressed=true]{border-color:var(--co);box-shadow:0 0 0 2px var(--co)}
@@ -274,6 +281,7 @@ body.chat-open #menufab:not(.open){z-index:40}
 .ch-appearance[open]>summary::after{content:'▴'}
 .ch-appearance[open]>summary{margin-bottom:10px}
 .ch-appearance>summary small{color:var(--mut);font-weight:400}
+@container (min-width:850px){.ch-appearance>summary small{display:block}}
 .ch-appearance .ch-opt:last-child{margin-bottom:0}
 .ch-preview .ch-board{pointer-events:none}
 .ch-sq .pc.mv{position:relative;z-index:5;will-change:transform}
@@ -2194,6 +2202,9 @@ B.push(...ls.get(KEY+':gen',[]).filter(usableGenerated));
 const BY=Object.fromEntries(B.map(q=>[q.id,q]));
 if(S&&!S.ids.every(id=>BY[id]))S=null;
 const app=document.getElementById('app');
+const TAB_VIEW_KEY='rq-tab-view';
+let tabView=null;
+try{tabView=JSON.parse(sessionStorage.getItem(TAB_VIEW_KEY)||'null')}catch{}
 let SAMPLE=null,ASKQ=null,CHAT_SCREEN={},CHAT_VIEW='',CHAT={id:null,m:[]},ASKING=false,GENNING=false,GENMSG='',GENDEL=false;
 let NPSEL=[],NP_METHOD='',SETP='',EDP=null,EDDEL=null,EDMSG='',GMSG='',SETMSG='',MAN=null,NPFORM=false,VIEW='home',NPT=null,NPBUSY=false,NPMSG='',DELP=null;
 /* Google Gemini (your own free API key, saved only in this browser) */
@@ -4256,7 +4267,7 @@ try{const q=new URLSearchParams(location.search),f=q.get('friend'),c=q.get('ches
   if(f&&/^[A-Za-z0-9]{6}$/.test(f))PENDING_FRIEND=f.toUpperCase();
   const previous=JSON.parse(sessionStorage.getItem(CHESS_RESUME)||'null');
   if(c&&/^[a-z0-9]{10}$/.test(c))PENDING_CHESS=c;
-  else if(previous?.until>Date.now()&&/^[a-z0-9]{10}$/.test(previous.id)&&!f&&!q.has('join'))PENDING_CHESS=previous.id;
+  else if(previous?.until>Date.now()&&/^[a-z0-9]{10}$/.test(previous.id)&&!f&&!q.has('join')&&(!tabView||tabView.view==='chess'))PENDING_CHESS=previous.id;
   if(PENDING_CHESS===previous?.id)CHG.name=previous.name||'';
   if(f||c){const u=new URL(location.href);u.searchParams.delete('friend');u.searchParams.delete('chess');history.replaceState(history.state,'',u.pathname+u.search+u.hash)}}catch(e){}
 const FCODE_KEY='amlq-friend-code';
@@ -4545,11 +4556,11 @@ function chessPage(){
   const bar=c=>{const p=who(c),t=c==='w'?tw:tb,on=!setup&&!st.over&&st.turn===c;
     return `<div class="ch-player${on?' turn':''}"><span class="ch-av" aria-hidden="true">${p.av}</span><span class="ch-pn"><b class="${on&&st.thinking?'ch-dots':''}">${p.name}</b><small>${p.sub}</small></span><span class="ch-capt" aria-label="Captured pieces">${t.html}${lead(c)}</span>${st.clock?`<span class="ch-time${st.clock[c]<20000?' low':''}" data-c="${c}" role="timer" aria-label="${c==='w'?'White':'Black'} time left">${chFmt(st.clock[c])}</span>`:''}</div>`};
   const top=flip?'w':'b',bottom=flip?'b':'w';
-  const seg=(act,cur,items)=>`<div class="ch-seg">${items.map(([value,label])=>`<button type="button" data-a="${act}" data-v="${value}" aria-pressed="${String(cur)===String(value)}">${label}</button>`).join('')}</div>`;
+  const seg=(act,cur,items)=>`<div class="ch-seg" style="--ch-options:${items.length}">${items.map(([value,label])=>`<button type="button" data-a="${act}" data-v="${value}" aria-pressed="${String(cur)===String(value)}">${label}</button>`).join('')}</div>`;
   const group=(label,content)=>`<fieldset class="ch-opt"><legend>${label}</legend>${content}</fieldset>`;
   const style=ls.get(CH_PIECE_STYLE,'classic'),themeLabel=th[0];
   const appearance=`<details class="ch-card ch-appearance"${CH_APPEARANCE_OPEN?' open':''}>
-    <summary>Appearance <small>${themeLabel} · ${style==='anime'?'Anime':'Classic'}</small></summary>
+    <summary><span>Appearance <small>${themeLabel} · ${style==='anime'?'Anime':'Classic'}</small></span></summary>
     ${group('Pieces',seg('ch-piece-style',style,[['classic','Classic'],['anime','Anime']]))}
     ${group('Sound',seg('ch-sound',soundOn?'on':'off',[['on','On'],['off','Off']]))}
     ${group('Board',`<div class="ch-themes">${Object.entries(CH_THEMES).map(([key,[name,light,dark]])=>`<button type="button" data-a="ch-theme" data-v="${key}" aria-pressed="${key===themeKey}" title="${name}" aria-label="${name} board" style="background:linear-gradient(135deg,${light} 50%,${dark} 50%)"></button>`).join('')}</div>`)}
@@ -4570,12 +4581,12 @@ function chessPage(){
       <div class="ch-board-area${setup?' ch-preview':''}">${setup?`<p class="ch-preview-title">Board preview</p>${board}`:bar(top)+board+bar(bottom)}</div>
       <div class="ch-side">${setup?`
         <div class="ch-card"><h3>Game setup</h3>${settings}
-          ${st.mode==='online'?chOnlineSetup():`<div class="ch-start-row"><button class="btn" data-a="ch-start">Start game</button>${st.mode==='ai'?`<span class="mut">${chWinCoins(st)} coins for a win</span>`:''}</div>`}</div>${appearance}`
+          ${st.mode==='online'?chOnlineSetup():`<div class="ch-start-row"><button class="btn" data-a="ch-start">Start game</button>${st.mode==='ai'?`<span class="mut">${chWinCoins(st)} coins for a win</span>`:''}</div>`}</div>`
       :`
         <div class="ch-card" aria-live="polite"><p class="ch-msg ch-status">${msg}</p>
           <p class="mut" style="margin:0 0 12px;font-size:13px">${viewing?'Viewing an earlier position.':st.queued?'Premove queued. Select another piece to change it.':st.over?'Play again or change the settings below.':'Tap a piece and a square, or drag the piece.'+(st.mode==='ai'?` Win for ${chWinCoins(st)} 🪙.`:'')}</p>
           ${st.mode==='online'?chOnlineActs()+(o?.err?`<p class="mut" style="color:var(--no)">${esc(o.err)}</p>`:''):''}<div class="ch-acts">${st.mode!=='online'&&st.over?'<button class="btn" data-a="ch-new">Play again</button>':''}<button class="btn alt" data-a="ch-setup" title="Leave this game and choose new settings">${st.mode==='online'?(st.over||o?.status!=='playing'?'✕ Leave':'🏳️ Resign'):'✕ End game'}</button></div></div>${chHistory(st)}`}
-      </div></div></section>`;
+      </div>${setup?appearance:''}</div></section>`;
   if(st.glow)st.glowed=true;
   document.body.classList.toggle('kp-on',!!(GUEST&&st.online));
   app.querySelector('details.ch-appearance')?.addEventListener('toggle',e=>{if(e.target.isConnected)CH_APPEARANCE_OPEN=e.target.open});
@@ -6077,7 +6088,7 @@ function impNotes(f){
   npCount();setMsg('"'+f.name+'" is added. Press '+(SAMPLE?'Create project':'Next: make the prompt')+' when ready.');
 }
 let SHARED=null,IMPMSG='';
-fetch('projects/index.json',{cache:'no-cache'}).then(r=>r.ok?r.json():[]).then(j=>{SHARED=Array.isArray(j)?j.filter(s=>s&&typeof s.file==='string'&&/^[\w\-. ]+\.json$/.test(s.file)):[];if(VIEW==='proj')projects()}).catch(()=>{SHARED=[]});
+fetch('projects/index.json',{cache:'no-cache'}).then(r=>r.ok?r.json():[]).then(j=>{SHARED=Array.isArray(j)?j.filter(s=>s&&typeof s.file==='string'&&/^[\w\-. ]+\.json$/.test(s.file)):[];if(VIEW==='proj'&&!NPFORM&&!EDP&&!NPT&&!MAN)projects()}).catch(()=>{SHARED=[]});
 async function addShared(file){
   const s=(SHARED||[]).find(x=>x.file===file);if(!s)return;
   IMPMSG='Adding "'+(s.name||file)+'"…';projects();
@@ -6601,7 +6612,7 @@ const FIREBASE={apiKey:'AIzaSyA-KioPu4eRqXd06Dv_Z1z4LsFDdtE_EOc',authDomain:'rev
 const SYNC_SDK='https://www.gstatic.com/firebasejs/11.0.2/';
 const SMETA='amlq-sync-meta',SKEYOPT='amlq-sync-key',SON='amlq-sync-on',SUID='amlq-sync-uid';
 /* each Google account keeps its own data: when someone else signs in on this device, or on sign-out, this device's copy is cleared (the account's copy stays in Firebase) */
-function wipeLocal(){const ks=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(/^amlq-/.test(k)&&k!=='amlq-est')ks.push(k)}SY.applying=true;ks.forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});SY.applying=false;
+function wipeLocal(){tabView=null;try{sessionStorage.removeItem(TAB_VIEW_KEY)}catch{}const ks=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(/^amlq-/.test(k)&&k!=='amlq-est')ks.push(k)}SY.applying=true;ks.forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});SY.applying=false;
   PROJS.splice(0,PROJS.length);P={};S=null;SY.pushed={};SY.queue.clear()}
 const SDEV=Math.random().toString(36).slice(2,10);
 const SY={user:null,status:'',ready:false,loading:false,au:null,fs:null,auth:null,db:null,unsub:null,applying:false,queue:new Set(),timer:null,writing:null,pushed:{}};
@@ -6766,12 +6777,16 @@ async function syncLoad(){
     const [a,au,fs]=await Promise.all(['firebase-app.js','firebase-auth.js','firebase-firestore.js'].map(f=>import(SYNC_SDK+f)));
     const fapp=a.initializeApp(FIREBASE);SY.au=au;SY.fs=fs;SY.auth=au.getAuth(fapp);SY.db=fs.getFirestore(fapp);SY.ready=true;
     au.onAuthStateChanged(SY.auth,u=>{const last=lsr(SUID,'');
-      if(u&&u.isAnonymous){SY.user=u;ISADMIN=false;if(VIEW==='gate')gate();return}
+      if(u&&u.isAnonymous){
+        SY.user=u;ISADMIN=false;
+        if(VIEW==='gate'&&!(canRestoreTab()&&tabView.view==='live'&&tabView.live?.player&&restoreTabLive(tabView.live)))gate();
+        return;
+      }
       if(u&&GUEST){GUEST=false;if(liveGame&&!liveGame.room)PENDING_JOIN=liveGame.code||null;closeLiveGame()}
       if(u&&last&&last!==u.uid){wipeLocal();rawSet(SUID,JSON.stringify(u.uid));location.reload();return}
       if(!u&&last){wipeLocal()}
       if(u)rawSet(SUID,JSON.stringify(u.uid));
-      SY.user=u||null;if(!u)ISADMIN=false;if(u){ls.set(SON,true);syncStart();adminCheck();memberPing();setTimeout(()=>boardsPush(),8000);if(GATE)enterApp()}else{syncStop();if(GATE){ENTERED=false;closeModal();CHATOPEN=false;chatUI();return gate()}syncStatus('')}if(VIEW==='settings')settings()});
+      SY.user=u||null;if(!u)ISADMIN=false;if(u){ls.set(SON,true);syncStart();const adminReady=adminCheck();if(canRestoreTab()&&tabView.view==='admin')adminReady.then(()=>{if(VIEW==='admin'&&ISADMIN)adminLoad()});memberPing();setTimeout(()=>boardsPush(),8000);if(GATE)enterApp()}else{syncStop();if(GATE){ENTERED=false;closeModal();CHATOPEN=false;chatUI();return gate()}syncStatus('')}if(VIEW==='settings')settings()});
     au.getRedirectResult(SY.auth).catch(e=>syncStatus('Sign-in failed ('+(e.code||'error')+').'));
   }catch(e){syncStatus('Could not load sync. Check your internet.')}
   SY.loading=false;if(VIEW==='settings')settings();
@@ -6890,7 +6905,161 @@ function gate(){if(GUEST&&CH?.online){VIEW='chess';return chessPage()}if(PENDING
   <p class="mut" style="margin:0 0 14px">Use your Google account. Your progress, Ask chats and settings are saved to your account, so you can carry on from your phone or laptop.</p>
   <div class="row"><button class="btn" data-a="syncin" ${SY.loading||!SY.ready?'disabled':''}>${SY.ready?'Sign in with Google':'Loading…'}</button></div>
   <p class="mut" id="syncst" style="margin:10px 0 0">${esc(SY.status)}</p>${PRIVACY}</section>`}
-function enterApp(){if(ENTERED)return;ENTERED=true;expireChatHistory();const FL=sessionStorage.getItem('amlq-flash');if(FL){sessionStorage.removeItem('amlq-flash');IMPMSG=FL;projects()}else home()}
+function saveTabView(){
+  if(VIEW==='gate'||!app.firstElementChild)return;
+  const state={view:VIEW,project:KEY,account:SY.user?.uid||null,scroll:window.scrollY};
+  const code=app.querySelector('.qc');
+  if(code)state.codeScroll=[code.scrollLeft,code.scrollTop];
+  if(VIEW==='home')state.tracker=!!app.querySelector('.question-tracker[open]');
+  if(VIEW==='quiz'||VIEW==='result')state.quizMode=S?.mode||'';
+  if(VIEW==='review')state.question=RV;
+  if(VIEW==='settings')state.settings={tab:SETTAB,provider:SETP};
+  if(VIEW==='leaderboard')state.board=sprintBoard?.kind;
+  if(VIEW==='admin')state.adminTab=ADM.tab;
+  if(VIEW==='proj')state.projects={edit:EDP,adding:NPT,newProject:NPFORM,method:NP_METHOD,manual:MAN,
+    name:document.getElementById('npname')?.value,focus:document.getElementById('npfocus')?.value,
+    reply:document.getElementById('manreply')?.value};
+  if(VIEW==='chess'&&CH&&!CH.online)state.chess={...CH,anim:null,thinking:false,tickAt:0,appearance:CH_APPEARANCE_OPEN};
+  if(VIEW==='guess'){
+    if(guess.mode==='song')state.song={...songQ,busy:false,tick:null};
+    else state.guess={...guess,used:[...(guess.used||[])],series:document.getElementById('guess-series')?.value??guess.series,busy:false,loading:false};
+  }
+  if(VIEW==='webquiz')state.web={topic:webQuiz.topic,images:webQuiz.images,project:webQuiz.project,newProj:webQuiz.newProj,mix:mixes.web};
+  if(VIEW==='live'&&liveGame)state.live={code:liveGame.code,kind:liveGame.kind,src:liveGame.src,series:liveGame.series,labs:liveGame.labs,
+    name:liveGame.nickname,active:!!liveGame.room,player:!!liveGame.asPlayer||GUEST,round:liveGame.room?.round,choice:liveGame.choice,submitted:liveGame.submitted};
+  if(CHATOPEN)state.chat={selected:CHAT_VIEW,value:document.getElementById('askin')?.value||'',scroll:document.getElementById('chatbody')?.scrollTop||0};
+  if(document.querySelector('#calc-panel:not([hidden])'))state.calc=calcState;
+  state.timer=!!document.querySelector('#timer-panel:not([hidden])');
+  state.music=MUSICOPEN;
+  try{sessionStorage.setItem(TAB_VIEW_KEY,JSON.stringify(state))}catch{}
+}
+addEventListener('pagehide',saveTabView);
+function canRestoreTab(){
+  return tabView?.project===KEY&&tabView.account===(SY.user?.uid||null);
+}
+function restoreTabLive(saved){
+  if(!saved||!liveAccess())return false;
+  if(SY.user.isAnonymous)GUEST=true;
+  openLiveGame(saved.code,saved.kind);
+  const game=liveGame;
+  if(saved.src)game.src=saved.src;
+  if(saved.series)game.series=saved.series;
+  if(Array.isArray(saved.labs))game.labs=saved.labs.filter(l=>LN[l]);
+  if(saved.name)game.nickname=saved.name;
+  if(!saved.active||!/^[A-Z0-9]{6}$/.test(saved.code)){drawLiveGame();return true}
+  const fs=SY.fs,ref=liveRef(saved.code),uid=SY.user.uid;
+  game.busy=true;game.status='Rejoining…';drawLiveGame();
+  const playerRef=saved.player?fs.doc(ref,'players',uid):null;
+  Promise.all([fs.getDocFromServer(ref),playerRef?fs.getDocFromServer(playerRef):null]).then(([snapshot,player])=>{
+    if(liveGame!==game)return;
+    const room=snapshot.data();
+    if(!room||room.expiresAt?.toMillis?.()<=Date.now()||(saved.player?!player.exists():room.host!==uid))throw new Error('Game expired');
+    const plan=getLivePlan();
+    listenLive(saved.code,!saved.player&&plan?.code===saved.code?plan.bank:null,room,saved.player);
+    liveGame.kind=saved.kind;liveGame.nickname=player?.data()?.name||saved.name;
+    if(saved.round===liveGame.room.round&&saved.submitted){liveGame.choice=saved.choice;liveGame.submitted=true}
+    drawLiveGame();
+  }).catch(()=>{
+    if(liveGame!==game)return;
+    game.busy=false;game.status='Could not rejoin. Check the game code and try again.';drawLiveGame();
+  });
+  return true;
+}
+function restoreTabView(){
+  if(!canRestoreTab())return false;
+  const state=tabView;
+  switch(state.view){
+    case 'quiz': case 'result': {
+      const modeKey=MODE_KEYS[state.quizMode],run=modeKey?ls.get(modeKey,null):S;
+      if(!run||!Array.isArray(run.ids)||!run.ids.length||!run.ids.every(id=>BY[id]))return false;
+      if(state.view==='quiz'&&run.done)return false;
+      S=run;
+      if(state.view==='result')result();
+      else{if(!Number.isInteger(S.i)||S.i<0||S.i>=S.ids.length)S.i=0;quiz()}
+      break;
+    }
+    case 'review':
+      if(!Object.hasOwn(BY,state.question))return false;
+      RV=state.question;review();break;
+    case 'proj': {
+      const saved=state.projects||{};
+      EDP=PROJS.some(p=>p.id===saved.edit)?saved.edit:null;
+      NPT=PROJS.some(p=>p.id===saved.adding)?saved.adding:null;
+      NPFORM=!!saved.newProject;NP_METHOD=saved.method==='manual'?'manual':'';
+      if(saved.manual&&(!saved.manual.tgt||PROJS.some(p=>p.id===saved.manual.tgt)))MAN=saved.manual;
+      projects();
+      for(const [id,value] of [['npname',saved.name],['npfocus',saved.focus],['manreply',saved.reply]]){
+        const field=document.getElementById(id);if(field&&typeof value==='string')field.value=value;
+      }
+      break;
+    }
+    case 'settings':
+      if(['look','study','ai','account'].includes(state.settings?.tab))SETTAB=state.settings.tab;
+      if(Object.hasOwn(PROVS,state.settings?.provider))SETP=state.settings.provider;
+      settings();break;
+    case 'admin':
+      if(['online','users','admins','features'].includes(state.adminTab))ADM.tab=state.adminTab;
+      adminPage();break;
+    case 'profile': profile();break;
+    case 'leaderboard': leaderboard(state.board);break;
+    case 'friends': friendsPage();break;
+    case 'games': gamesPage();break;
+    case 'chess':
+      if(state.chess&&['ai','2p','online'].includes(state.chess.mode)&&state.chess.b?.length===64){
+        CH=state.chess;CH_APPEARANCE_OPEN=!!CH.appearance;
+      }
+      chessPage();chAiTurn();break;
+    case 'guess':
+      if(state.song){Object.assign(songQ,state.song);songPage()}
+      else if(state.guess&&['char','scene'].includes(state.guess.mode)){
+        Object.assign(guess,state.guess,{used:new Set(state.guess.used||[])});
+        if(guess.round)guess.round.ans=guess.round.opts.find(option=>option.name===guess.round.ans?.name)||guess.round.ans;
+        else if(!guess.done)guess.chars=[];
+        guessPage();
+      }else guessPage();
+      break;
+    case 'webquiz':
+      if(state.web){
+        const {mix,...values}=state.web;Object.assign(webQuiz,values);
+        if(mix)mixes.web=mix;
+      }
+      webQuizPage();break;
+    case 'live': if(!restoreTabLive(state.live))return false;break;
+    case 'home': home();break;
+    default: return false;
+  }
+  if(state.tracker&&app.querySelector('.question-tracker'))app.querySelector('.question-tracker').open=true;
+  if('scrollRestoration' in history)history.scrollRestoration='manual';
+  const restored=VIEW;
+  requestAnimationFrame(()=>{
+    if(VIEW!==restored)return;
+    if(state.music)openMusic();
+    if(state.calc){Object.assign(calcState,state.calc);calculator()}
+    if(state.timer)openTimer();
+    if(state.chat&&ASKQ){
+      CHATOPEN=true;CHAT_VIEW=state.chat.selected||'';
+      if(history.state?.rqchat){const {rqchat,...rest}=history.state;history.replaceState(rest,'')}
+      fillAsk(CHAT_SCREEN.q,CHAT_SCREEN.reveal);
+      document.getElementById('askin').value=state.chat.value||'';
+      document.getElementById('chatbody').scrollTop=state.chat.scroll||0;
+    }
+    // Wait for the navigation resize observer and quiz fitting before applying scroll.
+    requestAnimationFrame(()=>{
+      if(VIEW!==restored)return;
+      const code=app.querySelector('.qc');
+      if(code&&state.codeScroll){[code.scrollLeft,code.scrollTop]=state.codeScroll}
+      window.scrollTo(0,state.scroll||0);
+    });
+  });
+  return true;
+}
+function enterApp(){
+  if(ENTERED)return;
+  ENTERED=true;expireChatHistory();
+  const flash=sessionStorage.getItem('amlq-flash');
+  if(flash){sessionStorage.removeItem('amlq-flash');IMPMSG=flash;projects();return}
+  if(PENDING_JOIN||PENDING_CHESS||PENDING_FRIEND||spotOpen||!restoreTabView())home();
+}
 setInterval(()=>{if(ENTERED)expireChatHistory()},3600000);
 if(GATE){gate();syncLoad().then(()=>{if(!SY.ready){app.innerHTML='<div class="gap"></div><section class="zone" style="max-width:560px;margin:0 auto"><h2 style="font-size:22px">Could not load sign-in</h2><p class="mut">Check your internet connection, then reload the page.</p><button class="btn" onclick="location.reload()">Reload</button></section>'}else if((!SY.user||SY.user.isAnonymous)&&VIEW==='gate')gate()})}
 else if(FIREBASE&&ls.get(SON,false)&&!(window.claude&&window.claude.use))syncLoad();

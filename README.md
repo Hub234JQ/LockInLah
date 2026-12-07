@@ -7,7 +7,7 @@ Live site: https://hub234jq.github.io/Revision-Quiz/
 ## Use it
 - Open **Study** to pick labs and filters, or use a **Continue** card to resume a saved quiz.
 - Open the **Question tracker** and tap a numbered square to review your answer. Deleting a saved quiz keeps the answers already recorded in the lab’s progress.
-- Google sign-in syncs quiz progress and saved quizzes across devices.
+- Google sign-in syncs quiz progress and saved quizzes across devices. Refreshing in the same tab returns to the current page or question and restores your scroll position. If you refresh while creating a project, select any pending upload files again.
 
 ## Study tools
 
@@ -81,7 +81,7 @@ Open **AML Test 2** from **Study → Projects**.
 - **Quiz Sprint** is in **Study → Practise and play**. It is a round of ten multiple-choice questions. A correct answer earns 100 points plus 25 points for each consecutive correct answer immediately before it. A wrong answer ends the streak. The game saves your best completed score.
 - **Export for AI** (top of the Study page) copies or downloads your progress and the questions you got wrong as a text file. Paste it into any AI (ChatGPT, Claude, Gemini…) and ask it what to revise.
 - **Games → Anime quiz** has scene, opening song and character rounds, plus tabs for making quizzes and playing live with friends.
-- **Games → Chess** lets you play against the computer, share one device with a friend, or play online through a friend invite or game link. Before starting, open **Appearance** to choose a board, Classic or Anime pieces, and sound. **End game** takes you back to setup. Click or drag to move, queue a premove while your opponent plays, right-drag to draw an arrow, and use **Move history** to revisit a position. Online move history is available to both players after reopening the game link or refreshing. For games started before this update, history begins with the first move saved by the updated app. The computer uses Stockfish 17.1 Lite when available. Learning gets stronger as you win. [Stockfish source and license](https://github.com/nmrugg/stockfish.js/tree/v17.1.0)
+- **Games → Chess** lets you play against the computer, share one device with a friend, or play online through a friend invite or game link. Before starting, open **Appearance** to choose a board, Classic or Anime pieces, and sound. On wide screens it sits to the right of Game setup. **End game** takes you back to setup. Click or drag to move, queue a premove while your opponent plays, right-drag to draw an arrow, and use **Move history** to revisit a position. Online move history is available to both players after reopening the game link or refreshing. For games started before this update, history begins with the first move saved by the updated app. The computer uses Stockfish 17.1 Lite when available. Learning gets stronger as you win. [Stockfish source and license](https://github.com/nmrugg/stockfish.js/tree/v17.1.0)
 - **Profile → Leaderboard** shows the top 20 for Coins, Quiz Sprint, Scene, Opening and Character. Scores appear under your profile name. Use **Hide me** to remove your entries.
 - **Profile** shows your Google name and photo by default, progress by project, and your Quiz Sprint best score. Use **Edit profile** to set a display name and upload a JPG, PNG or WebP photo.
 
