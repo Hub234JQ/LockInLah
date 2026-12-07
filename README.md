@@ -53,7 +53,9 @@ Set the same question-type counts when adding files. The counts apply per file o
 Files are read inside the browser and never uploaded to this site. Projects are saved in your own browser only.
 
 ## Sign in (required on the website)
-The website asks every user to **Sign in with Google** first. Each Google account has its own private projects, notes, progress, quiz position, Ask chats and saved AI keys, synced across that person's devices through Firebase (Firestore, Singapore). Other users cannot see them; the Firebase project owner can. Signing out clears that person's data from the device (it stays in their account). The claude.ai artifact version does not need sign-in.
+The website asks every user to **Sign in with Google** first. Each Google account has its own private projects, notes, progress, quiz position, Ask chats and saved AI keys, synced across that person's devices through Firebase (Firestore, Singapore). Other users cannot see them; the Firebase project owner can. Signing out clears that person's data from the device (it stays in their account). The claude.ai artifact version does not need sign-in. Friends who scan a **Live game** QR code can join that game with just a nickname, no Google account needed.
+
+**Settings** has four tabs: **Look** (theme), **Quiz** (timer, chat history), **AI** (pick your AI and key) and **Account** (sign-in, sync, backup, delete account).
 
 ## AI
 AI can write questions from your notes, generate new quizzes and help you understand questions through **Ask**.
@@ -78,11 +80,13 @@ Open **AML Test 2** from the **Project** menu. Look under **Type** for Code prac
 
 - **Code practice** gives you six lab exercises. Type the solution and press **Check code** to compare it with the lab answer. The app checks the text without running it. Indentation and spacing within a line count. Blank lines at the start and end and trailing spaces are ignored.
 - **Quiz Sprint** is a round of ten multiple-choice questions. A correct answer earns 100 points plus 25 points for each consecutive correct answer immediately before it. A wrong answer ends the streak. The game saves your best completed score.
-- **Profile → Leaderboard** shows the top 20 shared Sprint scores. Sign in with Google and choose a nickname to share your best score. You can remove your entry at any time. The board is for casual practice because scores are calculated in the browser.
+- **Export for AI** (top of the Study page) copies or downloads your progress and the questions you got wrong as a text file. Paste it into any AI (ChatGPT, Claude, Gemini…) and ask it what to revise.
+- **Anime games** (Study → Play and create): Guess the anime from a zoomed-in screenshot, Guess the character from a zoomed-in part of their picture, or make a quiz on any topic.
+- **Profile → Leaderboard** has a tab for each game (Quiz Sprint, Guess the anime) and shows the top 20 shared scores. Sign in with Google and choose a nickname to share your best score. You can remove your entry at any time. The board is for casual practice because scores are calculated in the browser.
 - **Profile** shows your Google name and photo by default, your latest results by project, and your Quiz Sprint best score. Use **Edit profile** to choose a display name and upload a JPG, PNG or WebP photo. Profile changes sync privately with your account. The leaderboard uses the nickname you share there.
 
 ## Live game
 
-With Google sign-in, use **Study → Live game** to host up to 20 single-answer questions from the current quiz settings. Share the six-character code and have players enter it with a nickname under **Join game**. The host starts each round and reveals the answers after players lock in a choice. Each correct answer earns one point. Rooms expire after about four hours.
+With Google sign-in, use **Study → Live game** to host up to 20 single-answer questions from the current quiz settings. Players scan the QR code (or enter the six-character code) and type a nickname. They do not need a Google account. The host starts each round and reveals the answers after players lock in a choice. Each correct answer earns one point. Rooms expire after about four hours.
 
-Before enabling shared scores or live games, merge the [leaderboard rules](firestore/leaderboard.rules) and [live game rules](firestore/live-game.rules) into the existing Firestore rules inside `match /databases/{database}/documents`. Keep the existing rules for private quiz data. For long-term use, add a cleanup process for expired rooms and their subcollections.
+The full Firestore rules are in [firestore/firestore.rules](firestore/firestore.rules). Paste that whole file into Firebase console → Firestore → Rules and publish. Guests need **Anonymous** sign-in turned on under Authentication → Sign-in method. For long-term use, add a cleanup process for expired rooms and their subcollections.
