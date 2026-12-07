@@ -319,8 +319,18 @@ body.chat-open #menufab:not(.open){z-index:40}
 .ch-sq.queued{box-shadow:inset 0 0 0 4px #cf3994}
 .ch-sq .pc-anime{display:grid;place-items:center;width:78%;max-width:52px}
 .pc-anime svg{width:100%;height:auto;overflow:visible;filter:drop-shadow(0 1px 1px #19203477)}
-.ch-history-list{max-height:10rem;overflow:auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin-top:8px}
-.ch-history-list .chip{min-height:30px;padding:4px 8px}
+.ch-history-list{max-height:12rem;overflow:auto;margin-top:4px;position:relative;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.ch-mvrow{display:grid;grid-template-columns:2.6em 1fr 1fr;align-items:center;padding:2px 6px}.ch-mvrow:nth-child(even){background:color-mix(in srgb,var(--zone) 55%,transparent)}
+.ch-mvn{color:var(--mut);font-size:13px;font-variant-numeric:tabular-nums}
+.ch-mv{border:0;background:transparent;color:var(--ink);font:600 14px Inter,sans-serif;text-align:left;padding:6px 8px;border-radius:6px;cursor:pointer;min-height:32px}.ch-mv:hover{background:var(--zone)}.ch-mv.on{background:var(--co);color:var(--bg)}
+.ch-hist-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}.ch-hist-head h3{margin:0!important}
+.ch-golive{min-height:30px;padding:2px 10px;font-size:12px;color:var(--co)}
+.ch-navs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}
+.ch-nav{min-height:38px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:16px;cursor:pointer}.ch-nav:hover:not(:disabled){border-color:var(--co)}.ch-nav:disabled{opacity:.35;cursor:default}
+.ch-status-top{display:flex;align-items:center;gap:10px}.ch-status-top .ch-msg{margin:0}
+.ch-turn-dot{flex:none;width:18px;height:18px;border-radius:50%;border:2px solid var(--line)}.ch-turn-dot.w{background:#f4f4f4}.ch-turn-dot.b{background:#1b1b1f;border-color:#777}.ch-turn-dot.over{width:auto;height:auto;border:0;font-size:18px}
+.ch-tip{margin:8px 0 12px;font-size:13px}
+.ch-player{background:color-mix(in srgb,var(--zone) 70%,transparent);border-color:var(--line)}
 .ch-board[class*=fx-]::after{content:'';position:absolute;inset:0;pointer-events:none;z-index:3}
 .ch-board.fx-sakura{border-color:#f0a3bb;box-shadow:0 0 0 3px #ffe6ee55,0 8px 30px #f0a3bb55}
 .ch-board.fx-sakura::after{background-image:radial-gradient(ellipse 6px 3.5px at 20% 15%,#ff9fbccc 60%,transparent 64%),radial-gradient(ellipse 4px 2.5px at 70% 55%,#ffc2d4cc 60%,transparent 64%),radial-gradient(ellipse 5px 3px at 45% 80%,#ff8fb0bb 60%,transparent 64%);background-size:170px 170px,230px 230px,140px 140px;animation:chsakura 14s linear infinite}
@@ -4959,8 +4969,8 @@ function chessPage(){
         <div class="ch-card ch-game-options">${settings}${appearance}
           <div class="ch-start-row${st.mode==='online'?' ch-online-start':''}">${st.mode==='online'?chOnlineSetup():`<button class="btn" data-a="ch-start">Start game</button>${st.mode==='ai'?`<span class="mut">${chWinCoins(st)} coins for a win</span>`:''}`}</div></div>`
       :`
-        <div class="ch-card" aria-live="polite"><p class="ch-msg ch-status">${msg}</p>
-          <p class="mut" style="margin:0 0 12px;font-size:13px">${viewing?'Viewing an earlier position.':st.queued?'Premove queued. Select another piece to change it.':st.over?'Play again or change the settings below.':'Tap a piece and a square, or drag the piece.'+(st.mode==='ai'?` Win for ${chWinCoins(st)} 🪙.`:'')}</p>
+        <div class="ch-card ch-status-card" aria-live="polite"><div class="ch-status-top">${st.over?'<span class="ch-turn-dot over" aria-hidden="true">🏁</span>':`<span class="ch-turn-dot ${st.turn}" title="${st.turn==='w'?'White':'Black'} to move" aria-hidden="true"></span>`}<p class="ch-msg ch-status">${msg}</p></div>
+          <p class="mut ch-tip">${viewing?'Viewing an earlier position.':st.queued?'Premove queued. Select another piece to change it.':st.over?'Play again or change the settings below.':'Tap a piece and a square, or drag the piece.'+(st.mode==='ai'?` Win for ${chWinCoins(st)} 🪙.`:'')}</p>
           ${st.mode==='online'?chOnlineActs()+(o?.err?`<p class="mut" style="color:var(--no)">${esc(o.err)}</p>`:''):''}<div class="ch-acts">${st.mode!=='online'&&st.over?'<button class="btn" data-a="ch-new">Play again</button>':''}<button class="btn alt" data-a="ch-setup" title="Leave this game and choose new settings">${st.mode==='online'?(st.over||o?.status!=='playing'?'✕ Leave':'🏳️ Resign'):'✕ End game'}</button></div></div>${chHistory(st)}`}
       </div></div></section>`;
   if(st.glow)st.glowed=true;
@@ -4969,6 +4979,7 @@ function chessPage(){
     const {action,value}=keepFocus;
     Array.from(app.querySelectorAll('[data-a]')).find(button=>button.dataset.a===action&&button.dataset.v===value)?.focus({preventScroll:true});
   }
+  {const list=app.querySelector('.ch-moves'),on=list?.querySelector('.ch-mv.on')||list?.lastElementChild;if(list&&on)list.scrollTop=on.offsetTop-list.clientHeight/2}
   if(!viewing)chAnimate(st);
   bindChessBoard(st);
 }
@@ -5014,9 +5025,14 @@ function chMarks(marks,flip){
 function chHistory(st){
   if(!st.hist.length)return '';
   const ply=st.viewPly??st.hist.length,offset=st.historyOffset||0;
-  const moveButton=(target,text,focus)=>`<button class="chip" data-a="ch-history" data-v="${target}" data-history-focus="${focus}">${text}</button>`;
-  return `<div class="ch-card"><h3>Move history</h3>${offset?`<p class="mut">History starts at ply ${offset+1}.</p>`:''}<div class="ch-history-list">${st.hist.map((pos,i)=>`<button class="chip ${ply===i+1?'on':''}" data-a="ch-history" data-v="${i+1}" data-history-focus="move-${i+1}" aria-pressed="${ply===i+1}">${offset+i+1}. ${esc(pos.notation)}</button>`).join('')}</div>
-    <div class="row" style="margin-top:8px">${moveButton(Math.max(0,ply-1),'‹ Previous','prev')}${moveButton(Math.min(st.hist.length,ply+1),'Next ›','next')}${moveButton(st.hist.length,'Live board','live')}</div></div>`;
+  const n=st.hist.length;
+  const nav=(target,icon,focus,label,off)=>`<button class="ch-nav" data-a="ch-history" data-v="${target}" data-history-focus="${focus}" title="${label}" aria-label="${label}" ${off?'disabled':''}>${icon}</button>`;
+  const cell=i=>i<0||i>=n?'<span></span>':`<button class="ch-mv${ply===i+1?' on':''}" data-a="ch-history" data-v="${i+1}" data-history-focus="move-${i+1}" aria-pressed="${ply===i+1}">${esc(st.hist[i].notation)}</button>`;
+  /* one row per move number: White's move, then Black's */
+  const rows=[];for(let i=(offset%2?-1:0);i<n;i+=2)rows.push(`<div class="ch-mvrow"><span class="ch-mvn">${Math.floor((offset+i)/2)+1}.</span>${cell(i)}${cell(i+1)}</div>`);
+  return `<div class="ch-card ch-hist-card"><div class="ch-hist-head"><h3>Moves</h3>${ply<n?`<button class="chip ch-golive" data-a="ch-history" data-v="${n}" data-history-focus="live">● Back to live</button>`:''}</div>${offset?`<p class="mut" style="font-size:12px;margin:0 0 6px">Earlier moves are not shown.</p>`:''}
+    <div class="ch-history-list ch-moves">${rows.join('')}</div>
+    <div class="ch-navs">${nav(0,'⏮','first','First position',ply===0)}${nav(Math.max(0,ply-1),'‹','prev','Previous move',ply===0)}${nav(Math.min(n,ply+1),'›','next','Next move',ply>=n)}${nav(n,'⏭','live','Latest move',ply>=n)}</div></div>`;
 }
 function chTurnAvailable(st){
   return st.mode==='2p'||(st.turn===st.you&&!st.thinking&&(st.mode!=='online'||(st.online?.status==='playing'&&st.online.pending==null)));
