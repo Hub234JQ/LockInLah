@@ -351,7 +351,7 @@ body.chat-open #menufab:not(.open){z-index:40}
 .man-steps{display:flex;gap:4px;margin:0 0 12px}.man-steps i{flex:1;height:6px;border-radius:3px;background:var(--line)}.man-steps i.done{background:var(--ok)}.man-steps i.now{background:var(--co)}
 .adm-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:14px}.adm-stat{display:flex;flex-direction:row;align-items:center;gap:12px;padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:var(--zone)}.adm-stat .adm-ic{font-size:22px}.adm-stat b{display:block;font-size:26px;line-height:1.1}.adm-stat span{font-size:13px;color:var(--mut)}
 .adm-bar{margin-bottom:10px}.aq-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin:0 0 12px}.aq-bar .set-tabs{margin:0;flex-wrap:wrap;overflow:visible}.aq-tabs .chip{min-height:44px}.aq-tabs .chip span{margin-inline-end:4px}.aq-acts{display:flex;gap:6px;flex-wrap:wrap}.aq-quit{display:flex;justify-content:flex-end;margin:-4px 0 6px}
-.adm-feats{display:grid;gap:8px}.adm-anime-section{margin-top:14px}.adm-anime-section h3{margin:0}.uq-add-catalog{margin:10px 0}.uq-add-catalog form{padding:0 12px 12px}.adm-account-id code{overflow-wrap:anywhere}
+.adm-feats{display:grid;gap:8px}.adm-anime-section{margin-top:14px}.adm-anime-section h3{margin:0}.adm-account-id code{overflow-wrap:anywhere}
 .adm-access-list{border:1px solid var(--line);border-radius:14px;background:var(--bg)}
 .adm-access-list summary{padding:12px;min-height:44px;cursor:pointer;font-weight:700}
 .adm-access-list summary .mut{font-size:13px;font-weight:500;margin-inline-start:6px}
@@ -363,11 +363,6 @@ body.chat-open #menufab:not(.open){z-index:40}
 .uq-cover{display:block;width:auto;max-width:100%;height:auto;max-height:220px;margin:12px auto;border-radius:10px;object-fit:contain}
 .uq-trailer{margin-top:12px}
 .uq-trailer iframe{display:block;width:min(100%,560px);aspect-ratio:16/9;border:0;border-radius:10px;margin-bottom:8px}
-.adm-catalogs{margin:14px 0;max-height:22rem;overflow:auto}
-.adm-catalogs li{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:10px;border:1px solid var(--line);border-radius:10px}
-.adm-catalogs li>div{min-width:0;overflow-wrap:anywhere}
-.adm-catalogs small{display:block}
-.adm-catalogs .chip{min-height:44px}
 @media(max-width:1000px){.adm-access-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:800px){.adm-access-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:600px){.adm-access-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}.adm-switch{flex:none;width:48px;height:28px;border-radius:999px;border:1px solid var(--line);background:var(--bg);position:relative;cursor:pointer;padding:0}.adm-switch i{position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:var(--mut);transition:left .15s}.adm-switch.on{background:var(--co);border-color:var(--co)}.adm-switch.on i{left:23px;background:var(--bg)}
@@ -3109,7 +3104,7 @@ function spendCoins(n){n=Math.max(0,Math.round(+n||0));if(coins()<n)return false
 /* Admin add-ons with account-level preferences. */
 const ADMIN_FEATURES=[
   {key:'free-reveal',icon:'🪙',name:'Free "Reveal more" for admins',desc:'On: admins reveal for free in Anime quiz. Off: admins pay coins like everyone.',def:true},
-  {key:'unlimited-quiz',icon:'🎬',name:'Unlimited Quiz access',desc:'Show Unlimited Quiz and its management tools in your Anime quiz tabs.',def:true,manager:true},
+  {key:'unlimited-quiz',icon:'🎬',name:'Unlimited Quiz access',desc:'Show Unlimited Quiz in your Anime quiz tabs.',def:true,manager:true},
 ];
 const featKey=k=>'amlq-admin-feat-'+k;
 function feat(k){const f=ADMIN_FEATURES.find(x=>x.key===k);const v=ls.get(featKey(k),null);return v==null?!!f?.def:v===true}
@@ -4872,14 +4867,11 @@ function clearRestrictedAnimeRun(){
 }
 const animeAccessRef=uid=>SY.fs.doc(SY.db,'restrictedAnimeAccess',uid);
 const animeCatalogRef=()=>SY.fs.doc(SY.db,'restrictedAnimeContent','catalog');
-const animeImportsRef=()=>SY.fs.collection(animeCatalogRef(),'imports');
-function canManageUnlimitedQuiz(){return ANIME_MANAGER&&feat('unlimited-quiz')}
-function canOpenUnlimitedQuiz(){return ANIME_MANAGER?canManageUnlimitedQuiz():restrictedAnime.allowed}
+function canOpenUnlimitedQuiz(){return ANIME_MANAGER?feat('unlimited-quiz'):restrictedAnime.allowed}
 function openUnlimitedQuiz(){
   if(!canOpenUnlimitedQuiz())return;
   songAudio()?.pause();
   restrictedAnimePage();
-  if(canManageUnlimitedQuiz())loadAnimeAccess();
 }
 function restoreUnlimitedQuiz(){
   if(!canOpenUnlimitedQuiz()||tabView?.view!=='restricted-anime'||!canRestoreTab()||VIEW!=='home')return false;
@@ -4934,7 +4926,6 @@ function readAnimeTitles(raw){
 function restrictedAnimePage(){
   if(!canOpenUnlimitedQuiz()){guessAction('guess-mode',{dataset:{v:'scene'}});return}
   VIEW='restricted-anime';
-  rememberAnimePanel();
   const {run,pending,error}=restrictedAnime,r=run?.rounds[run.index],finished=run&&run.index===run.rounds.length;
   const cancel='<button class="chip" data-a="restricted-anime-cancel">Cancel quiz</button>';
   let body;
@@ -4952,10 +4943,7 @@ function restrictedAnimePage(){
       <p class="mut">Use a MyAnimeList genre, a public catalog API, or a page with structured title data.</p>
       <button class="btn alt" type="submit">Play from URL</button>
     </form>`;
-  app.innerHTML=`<div class="dashboard-head"><h2>Anime quiz</h2><button class="chip" data-a="games">Back to Games</button></div>${webTabs('restricted')}<section class="zone">${body}<p class="mut" role="status">${esc(error)}</p></section>
-    ${!run&&!pending&&canManageUnlimitedQuiz()?animeAdminPanel():''}`;
-  const accounts=app.querySelector('.adm-access-list[open] .adm-access-grid');
-  if(accounts)accounts.scrollTop=animeAdmin.accountsScroll;
+  app.innerHTML=`<div class="dashboard-head"><h2>Anime quiz</h2><button class="chip" data-a="games">Back to Games</button></div>${webTabs('restricted')}<section class="zone">${body}<p class="mut" role="status">${esc(error)}</p></section>`;
 }
 async function restrictedAnimeAction(action,choice){
   if(!canOpenUnlimitedQuiz())return;
@@ -4982,7 +4970,7 @@ async function restrictedAnimeAction(action,choice){
     Object.assign(restrictedAnime,{pending:request,run:null,error:''});restrictedAnimePage();
     const current=()=>restrictedAnime.pending===request&&SY.user===user&&canOpenUnlimitedQuiz();
     try{
-      const titles=fromUrl?(await fetchAnimeCatalog(restrictedAnime.sourceUrl,request.signal)).titles:readAnimeTitles((await SY.fs.getDocFromServer(animeCatalogRef())).data()?.titles);
+      const titles=fromUrl?await fetchAnimeCatalog(restrictedAnime.sourceUrl,request.signal):readAnimeTitles((await SY.fs.getDocFromServer(animeCatalogRef())).data()?.titles);
       if(!current())return;
       if(titles.length<4)throw new Error('Ask an admin to load the title catalog.');
       const rounds=shuffle(titles).slice(0,10).flatMap(row=>{
@@ -6848,12 +6836,9 @@ app.addEventListener('click',e=>{
     if(feature.manager&&!canOpenUnlimitedQuiz())clearRestrictedAnimeRun();
     adminPage();app.querySelector(`[data-a="adm-feat"][data-v="${feature.key}"]`)?.focus({preventScroll:true});
   }
-  else if(a==='adm-tab'){ADM.tab=b.dataset.v;adminPage()}
+  else if(a==='adm-tab'){ADM.tab=b.dataset.v;adminPage();if(ADM.tab==='features')loadAnimeAccess()}
   else if(a==='adm-anime-grant')setAnimeGrant(b.dataset.uid,b.dataset.v==='on')
   else if(a==='adm-anime-refresh')loadAnimeAccess()
-  else if(a==='adm-anime-file')document.getElementById('adm-anime-json')?.click();
-  else if(a==='adm-anime-activate')activateAnimeImport(b.dataset.id)
-  else if(a==='adm-anime-delete')confirmAnimeImportDelete(b.dataset.id)
   else if(a==='adm-registration')openAdminRegistration(b.dataset.uid)
   else if(a==='adm-set'){const on=b.dataset.v==='1',name=b.closest('.adm-row')?.querySelector('b')?.textContent||'this user';showModal(on?'Make admin?':'Remove admin?',on?esc(name)+' will be able to see every user and change admins.':esc(name)+' will become a normal user.',on?'Make admin':'Remove admin',()=>adminSet(b.dataset.uid,on),!on)}
   else if(a==='sync-delete'){if(!delOk())return;showModal('Delete your account?','All your projects, answers, settings and leaderboard score on this site will be deleted from the cloud and this device. <b>This can’t be undone.</b> Google will ask you to confirm.','Delete forever',()=>syncDeleteAccount(),true)}
@@ -7230,11 +7215,10 @@ async function adminCheck(){
   }
   if(VIEW==='settings')settings();
   if(ANIME_MANAGER){
-    if(VIEW==='admin')adminPage();
-    else if(!restoreUnlimitedQuiz()){
-      redrawAnimeTabs();
-      if(VIEW==='restricted-anime'&&canManageUnlimitedQuiz())loadAnimeAccess();
-    }
+    if(VIEW==='admin'){
+      adminPage();
+      if(ADM.tab==='features')loadAnimeAccess();
+    }else if(!restoreUnlimitedQuiz())redrawAnimeTabs();
   }
 }
 async function memberPing(){
@@ -7244,51 +7228,30 @@ async function memberPing(){
 const ONLINE_MS=5*60000;
 setInterval(()=>{if(document.visibilityState==='visible'&&SY.user&&!SY.user.isAnonymous)memberPing()},2*60000);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&SY.user&&!SY.user.isAnonymous&&Date.now()-(memberPing.at||0)>60000)memberPing()});
-const DEFAULT_ANIME_SOURCE='https://myanimelist.net/anime/genre/12/Hentai';
-const animeAdmin={busy:false,ready:false,allowed:new Set(),msg:'',accountsOpen:false,accountsScroll:0,addOpen:false,rows:[],sourceUrl:DEFAULT_ANIME_SOURCE,catalogName:'',catalogReady:false,catalogs:[],activeCatalog:null};
+const animeAdmin={busy:false,ready:false,allowed:new Set(),msg:'',accountsOpen:false,accountsScroll:0,rows:[]};
 app.addEventListener('input',event=>{
-  if(event.target.id==='adm-anime-url')animeAdmin.sourceUrl=event.target.value;
-  else if(event.target.id==='adm-anime-name')animeAdmin.catalogName=event.target.value;
-  else if(event.target.id==='restricted-anime-url')restrictedAnime.sourceUrl=event.target.value;
+  if(event.target.id==='restricted-anime-url')restrictedAnime.sourceUrl=event.target.value;
 });
 app.addEventListener('submit',event=>{
-  if(event.target.id==='adm-anime-source'){event.preventDefault();importAnimeCatalog()}
-  else if(event.target.id==='restricted-anime-source'){event.preventDefault();restrictedAnimeAction('restricted-anime-start',1)}
+  if(event.target.id==='restricted-anime-source'){event.preventDefault();restrictedAnimeAction('restricted-anime-start',1)}
 });
-app.addEventListener('change',event=>{
-  if(event.target.id==='adm-anime-json'&&event.target.files[0])importAnimeCatalog(event.target.files[0]);
-});
-function rememberAnimePanel(){
-  const add=app.querySelector('.uq-add-catalog');
-  const accounts=app.querySelector('details.adm-access-list:has(.adm-access-grid)');
-  if(add)animeAdmin.addOpen=add.open;
-  if(accounts){
-    animeAdmin.accountsOpen=accounts.open;
-    if(accounts.open)animeAdmin.accountsScroll=accounts.querySelector('.adm-access-grid').scrollTop;
-  }
-}
 function refreshAnimeAdmin(){
-  if(VIEW==='restricted-anime'&&!restrictedAnime.run&&!restrictedAnime.pending&&canManageUnlimitedQuiz())restrictedAnimePage();
+  if(VIEW==='admin'&&ADM.tab==='features'&&ANIME_MANAGER)adminPage();
 }
 async function loadAnimeAccess(){
-  if(!canManageUnlimitedQuiz()||animeAdmin.busy)return;
-  const {fs,user}=SY;
+  if(!ANIME_MANAGER||animeAdmin.busy)return;
+  const {fs,db,user}=SY;
   animeAdmin.busy=true;refreshAnimeAdmin();
   try{
-    const [grants,library,active,members]=await Promise.allSettled([
-      fs.getDocsFromServer(fs.collection(SY.db,'restrictedAnimeAccess')),
-      fs.getDocsFromServer(animeImportsRef()),
-      fs.getDocFromServer(animeCatalogRef()),
-      fs.getDocsFromServer(fs.collection(SY.db,'members'))
+    const [grants,members]=await Promise.allSettled([
+      fs.getDocsFromServer(fs.collection(db,'restrictedAnimeAccess')),
+      fs.getDocsFromServer(fs.collection(db,'members'))
     ]);
     if(SY.user!==user||!ANIME_MANAGER)return;
     animeAdmin.rows=members.status==='fulfilled'?members.value.docs.map(doc=>({...doc.data(),uid:doc.id})):[];
     animeAdmin.ready=grants.status==='fulfilled';
     animeAdmin.allowed=new Set(animeAdmin.ready?grants.value.docs.map(doc=>doc.id):[]);
     animeAdmin.msg=!animeAdmin.ready?'Could not load the allowlist. Check the published Firestore rules.':members.status==='rejected'?'Could not load registered accounts. Refresh to try again.':'';
-    animeAdmin.catalogReady=library.status==='fulfilled'&&active.status==='fulfilled';
-    animeAdmin.catalogs=animeAdmin.catalogReady?library.value.docs.map(doc=>({id:doc.id,...doc.data()})):[];
-    animeAdmin.activeCatalog=animeAdmin.catalogReady?active.value.data()??null:null;
   }finally{animeAdmin.busy=false;refreshAnimeAdmin()}
 }
 async function setAnimeGrant(uid,allow){
@@ -7380,11 +7343,11 @@ async function fetchAnimeCatalog(sourceUrl,signal){
     if(body.length>2000000)throw new Error('This source is too large. Use a smaller title list or a paginated API link.');
     const rows=animeSourceRows(body);
     const matches=genre?rows.filter(row=>[row?.genres,row?.explicit_genres].some(list=>Array.isArray(list)&&list.some(item=>item?.mal_id===genre))):rows;
-    return {titles:catalogTitles(matches,source==='myanimelist'&&genre!==12),source,label:genre?'MyAnimeList genre '+genre:url.hostname.slice(0,80)};
+    return catalogTitles(matches,source==='myanimelist'&&genre!==12);
   }catch(error){
     if(genre!==12||signal?.aborted)throw error;
     try{return await fetchAlternateAnimeCatalog(signal)}
-    catch{throw new Error('Could not load this genre from Jikan or AniList. Try again later or import a JSON file in Admin.')}
+    catch{throw new Error('Could not load this genre from Jikan or AniList. Try another public catalog URL or retry later.')}
   }
 }
 async function fetchAlternateAnimeCatalog(signal){
@@ -7401,133 +7364,28 @@ async function fetchAlternateAnimeCatalog(signal){
     type:item.format==='TV_SHORT'?'TV':item.format,
     episodes:item.episodes
   }));
-  return {titles:catalogTitles(rows),source:'custom',label:'AniList · Hentai',fallback:true};
-}
-async function readAnimeCatalogFile(file){
-  if(file.size>2000000)throw new Error('This JSON file is too large. Use a smaller title list.');
-  const body=(await file.text()).trimStart();
-  if(!body.startsWith('[')&&!body.startsWith('{'))throw new Error('Choose a JSON file containing a title list.');
-  return {titles:catalogTitles(animeSourceRows(body)),source:'custom',label:file.name.slice(0,80)};
+  return catalogTitles(rows);
 }
 function animeSourceError(error){
   return error?.name==='TimeoutError'||error instanceof TypeError
-    ?'Could not read this URL from the browser. Try another public catalog link or import a JSON file in Admin.'
+    ?'Could not read this URL from the browser. Try another public catalog or API link.'
     :error.message;
-}
-async function importAnimeCatalog(file){
-  if(!ANIME_MANAGER||!animeAdmin.catalogReady||animeAdmin.busy)return;
-  const {fs,db,user}=SY;
-  animeAdmin.busy=true;animeAdmin.msg='Loading titles…';refreshAnimeAdmin();
-  try{
-    const {titles,source,label,fallback}=await (file?readAnimeCatalogFile(file):fetchAnimeCatalog(animeAdmin.sourceUrl));
-    if(!ANIME_MANAGER||SY.user!==user)return;
-    const catalogLabel=animeAdmin.catalogName.trim().slice(0,80)||label;
-    const ref=animeCatalogRef(),library=animeImportsRef(),saved=fs.doc(library),archive=fs.doc(library);
-    const updatedAt=fs.serverTimestamp(),active={titles,source,updatedAt,importId:saved.id};
-    try{
-      const previous=await fs.runTransaction(db,async tx=>{
-        const old=(await tx.get(ref)).data(),previousTitles=readAnimeTitles(old?.titles);
-        const archived=old&&!old.importId&&previousTitles.length>=4
-          ?{titles:previousTitles,source:old.source==='custom'?'custom':'myanimelist',label:'Previous catalog',updatedAt}
-          :null;
-        if(archived)tx.set(archive,archived);
-        tx.set(saved,{titles,source,label:catalogLabel,updatedAt});
-        tx.set(ref,active);
-        return archived;
-      });
-      const savedAt=Date.now(),time={toMillis:()=>savedAt};
-      if(previous)animeAdmin.catalogs.push({id:archive.id,...previous,updatedAt:time});
-      animeAdmin.catalogs.push({id:saved.id,titles,source,label:catalogLabel,updatedAt:time});
-      animeAdmin.activeCatalog=active;
-      animeAdmin.catalogName='';
-      animeAdmin.msg=`Saved ${titles.length} titles${fallback?' from AniList':''}. This catalog is now active.`;
-    }catch(error){
-      animeAdmin.msg=error?.code==='permission-denied'
-        ?'Titles loaded, but Firestore denied the save. Publish the latest catalog rules and try again.'
-        :'Titles loaded, but Firestore could not save them. Try again.';
-    }
-  }catch(error){animeAdmin.msg=animeSourceError(error)}
-  finally{animeAdmin.busy=false;refreshAnimeAdmin()}
-}
-async function activateAnimeImport(id){
-  if(!ANIME_MANAGER||!animeAdmin.catalogReady||animeAdmin.busy)return;
-  const catalog=animeAdmin.catalogs.find(item=>item.id===id);
-  if(!catalog||animeAdmin.activeCatalog?.importId===id)return;
-  const {fs,db}=SY,ref=animeCatalogRef(),saved=fs.doc(animeImportsRef(),id);
-  animeAdmin.busy=true;refreshAnimeAdmin();
-  try{
-    const active=await fs.runTransaction(db,async tx=>{
-      const current=(await tx.get(saved)).data();
-      if(!current)throw new Error('This catalog was deleted. Refresh the list.');
-      const selection={titles:current.titles,source:current.source,importId:id,updatedAt:fs.serverTimestamp()};
-      tx.set(ref,selection);
-      return selection;
-    });
-    animeAdmin.activeCatalog=active;animeAdmin.msg='Catalog is now active.';
-  }catch{animeAdmin.msg='Could not activate this catalog. Refresh the list and try again.'}
-  finally{animeAdmin.busy=false;refreshAnimeAdmin()}
-}
-function confirmAnimeImportDelete(id){
-  if(!ANIME_MANAGER||!animeAdmin.catalogReady||animeAdmin.busy||animeAdmin.activeCatalog?.importId===id)return;
-  const catalog=animeAdmin.catalogs.find(item=>item.id===id);
-  if(!catalog)return;
-  showModal('Delete saved catalog?',`Delete <strong>${esc(catalog.label)}</strong> and its ${catalog.titles.length} titles from the library?`,'Delete catalog',()=>deleteAnimeImport(id),true);
-}
-async function deleteAnimeImport(id){
-  if(!ANIME_MANAGER||!animeAdmin.catalogReady||animeAdmin.busy||animeAdmin.activeCatalog?.importId===id)return;
-  const {fs,db}=SY,ref=animeCatalogRef(),saved=fs.doc(animeImportsRef(),id);
-  animeAdmin.busy=true;refreshAnimeAdmin();
-  try{
-    const deleted=await fs.runTransaction(db,async tx=>{
-      if((await tx.get(ref)).data()?.importId===id)return false;
-      tx.delete(saved);
-      return true;
-    });
-    if(deleted){
-      animeAdmin.catalogs=animeAdmin.catalogs.filter(item=>item.id!==id);
-      animeAdmin.msg='Saved catalog deleted.';
-    }else animeAdmin.msg='This catalog is now active. Refresh the list and switch catalogs first.';
-  }catch(error){
-    animeAdmin.msg=error?.code==='permission-denied'?'Firestore denied the deletion. Check that the latest rules are published, then refresh.':'Could not delete the catalog. Refresh and try again.';
-  }finally{animeAdmin.busy=false;refreshAnimeAdmin()}
-}
-function animeLibraryPanel(){
-  const {catalogReady,catalogs,activeCatalog,busy}=animeAdmin;
-  if(!catalogReady)return busy?'':'<p class="mut">Could not load saved imports. Check that the latest Firestore rules are published, then refresh.</p>';
-  const count=activeCatalog?.titles?.length??0;
-  return `<h4>Saved catalogs</h4>
-    ${count&&!activeCatalog.importId?`<p class="mut">Current catalog · ${count} titles. It will be kept when you import another.</p>`:''}
-    ${catalogs.length?`<ul class="adm-catalogs" style="list-style:none;padding:0;display:grid;gap:6px">${[...catalogs].sort((a,b)=>(b.updatedAt?.toMillis?.()||0)-(a.updatedAt?.toMillis?.()||0)).map(catalog=>{
-      const active=catalog.id===activeCatalog?.importId;
-      const date=catalog.updatedAt?.toDate?.()??new Date(catalog.updatedAt?.toMillis?.()||Date.now());
-      return `<li><div><b>${esc(catalog.label)}</b><small class="mut">${catalog.titles.length} titles · ${esc(date.toLocaleString([], {dateStyle:'medium',timeStyle:'short'}))}</small></div>
-        ${active?'<span class="tag">Active</span>':`<div class="row"><button class="chip" data-a="adm-anime-activate" data-id="${esc(catalog.id)}" ${busy?'disabled':''}>Use in quiz</button><button class="chip" data-a="adm-anime-delete" data-id="${esc(catalog.id)}" ${busy?'disabled':''}>Delete</button></div>`}</li>`;
-    }).join('')}</ul>`:'<p class="mut">New imports appear here.</p>'}`;
 }
 function openAdminRegistration(uid){
   if(!ANIME_MANAGER||!uid||uid===SY.user?.uid||(!animeAdmin.rows.some(row=>row.uid===uid)&&!animeAdmin.allowed.has(uid)))return;
   const url=`https://console.firebase.google.com/project/${FIREBASE.projectId}/authentication/users`;
   showModal('Delete account in Firebase',`Find this Account ID in Firebase Authentication and use its Delete account action. This removes the sign-in registration. Saved quiz data is stored separately.<br><br><code style="user-select:all;overflow-wrap:anywhere">${esc(uid)}</code>`,'Open Firebase Authentication',()=>window.open(url,'_blank','noopener,noreferrer'),false);
 }
-function animeAdminPanel(){
+function animeAccountsPanel(){
   const accounts=new Map(animeAdmin.rows.map(row=>[row.uid,row]));
   for(const uid of animeAdmin.allowed)if(!accounts.has(uid))accounts.set(uid,{uid,name:'Unknown account'});
   const label=row=>JSON.stringify([(row.name||'Unnamed account').trim().toLowerCase(),maskEmail(row.email).toLowerCase()]);
   const counts=new Map();
   for(const row of accounts.values()){const key=label(row);counts.set(key,(counts.get(key)||0)+1)}
-  return `<section class="zone adm-anime-section" aria-labelledby="adm-anime-heading">
-    <div class="row" style="justify-content:space-between;align-items:center"><h3 id="adm-anime-heading">Manage Unlimited Quiz</h3><button class="chip" data-a="adm-anime-refresh" ${animeAdmin.busy?'disabled':''}>Refresh</button></div>
+  return `<section class="adm-anime-section" aria-labelledby="adm-anime-heading">
+    <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:10px"><h3 id="adm-anime-heading">Unlimited Quiz accounts</h3>
+      <button class="chip" data-a="adm-anime-refresh" ${animeAdmin.busy?'disabled':''}>Refresh accounts</button></div>
     <p class="mut" role="status">${esc(animeAdmin.msg)}</p>
-    <details class="adm-access-list uq-add-catalog" ${animeAdmin.addOpen?'open':''}><summary>Add catalog</summary>
-    <form id="adm-anime-source">
-      <label class="field" for="adm-anime-url">Title source URL<input id="adm-anime-url" type="url" inputmode="url" autocomplete="off" required maxlength="2048" value="${esc(animeAdmin.sourceUrl)}" aria-describedby="adm-anime-source-help" ${animeAdmin.busy?'disabled':''}></label>
-      <p class="mut" id="adm-anime-source-help">Import a MyAnimeList genre or a public title catalog, including hentai titles. Each import is saved and becomes active.</p>
-      <label class="field">Catalog name (optional)<input id="adm-anime-name" type="text" maxlength="80" value="${esc(animeAdmin.catalogName)}" ${animeAdmin.busy?'disabled':''}></label>
-      <div class="row" style="margin-top:12px"><button class="btn alt" type="submit" ${animeAdmin.busy||!animeAdmin.catalogReady?'disabled':''}>Import titles</button><button class="chip" type="button" data-a="adm-anime-file" aria-describedby="adm-anime-file-help" ${animeAdmin.busy||!animeAdmin.catalogReady?'disabled':''}>Import JSON file</button></div>
-      <input id="adm-anime-json" type="file" accept=".json,application/json" hidden>
-      <p class="mut" id="adm-anime-file-help">JSON files need at least four titles with <code>title</code>, <code>year</code>, <code>episodes</code>, and <code>type</code>.</p>
-    </form></details>
-    ${animeLibraryPanel()}
     ${animeAdmin.ready?`<details class="adm-access-list" ${animeAdmin.accountsOpen?'open':''}>
       <summary>Manage accounts <span class="mut">${animeAdmin.allowed.size} allowed · ${accounts.size} total</span></summary>
       <div class="adm-access-grid">${[...accounts.values()].map(row=>{
@@ -7548,9 +7406,14 @@ async function adminLoad(){
     ADM.rows.forEach(r=>{const m=maskEmail(r.email);if(r.email&&m!==r.email){r.email=m;fs.updateDoc(fs.doc(db,'members',r.uid),{email:m}).catch(()=>{})}});
   }catch(e){ADM.msg='Could not load users: '+(e?.code||e?.message||'error')+'. Check that the rules in firestore/admin.rules are added in the Firebase console.'}
   ADM.busy=false;adminPage();
+  if(ADM.tab==='features')loadAnimeAccess();
 }
 function adminPage(){
-  rememberAnimePanel();
+  const accounts=app.querySelector('.adm-anime-section details');
+  if(accounts){
+    animeAdmin.accountsOpen=accounts.open;
+    if(accounts.open)animeAdmin.accountsScroll=accounts.querySelector('.adm-access-grid').scrollTop;
+  }
   VIEW='admin';
   if(!ISADMIN){app.innerHTML=`<div class="dashboard-head"><div class="row" style="align-items:center;gap:12px;flex-wrap:nowrap"><button class="backbtn" data-a="settings" title="Back to Settings" aria-label="Back to Settings"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2>Admin</h2></div></div><section class="zone"><p>Only admins can see this page.</p></section>`;return}
   const me=SY.user?.uid,rows=ADM.rows||[];
@@ -7564,13 +7427,15 @@ function adminPage(){
   const col=(t,arr,none)=>`<div class="adm-col"><p class="lbl">${t} · ${arr.length}</p>${list(arr,none)}</div>`;
   const tb=(k,l)=>`<button class="chip ${tab===k?'on':''}" aria-pressed="${tab===k}" data-a="adm-tab" data-v="${k}">${l}</button>`;
   const search=n=>n>6?`<input class="adm-q" id="adm-q" type="search" placeholder="Search name or email" aria-label="Search accounts">`:'';
-  const panel=tab==='features'?`<p class="mut" style="margin:0 0 10px;font-size:13px">Switch add-ons on or off. Saved to your account.</p><div class="adm-feats">${ADMIN_FEATURES.filter(f=>!f.manager||ANIME_MANAGER).map(f=>{const on=feat(f.key);return `<div class="adm-toggle"><div><b>${f.icon} ${esc(f.name)}</b><span class="mut">${esc(f.desc)}</span></div><button class="adm-switch ${on?'on':''}" role="switch" aria-checked="${on}" aria-label="${esc(f.name)}" data-a="adm-feat" data-v="${f.key}"><i></i></button></div>`}).join('')}</div>${canManageUnlimitedQuiz()?'<p><button class="linkbtn" data-a="restricted-anime">Open Unlimited Quiz</button></p>':''}`:tab==='users'?search(users.length)+list(users.slice().sort(byLast),'No users yet.')+'<p class="mut adm-none" id="adm-nomatch" hidden>No match.</p>':tab==='admins'?search(admins.length)+list(admins.slice().sort(byLast),'No admins.'):`<div class="adm-cols">${col('🟢 Users',onU,'No users online.')}${col('🛡️ Admins',onA,'No admins online.')}</div>`;
+  const panel=tab==='features'?`<p class="mut" style="margin:0 0 10px;font-size:13px">Switch add-ons on or off. Saved to your account.</p><div class="adm-feats">${ADMIN_FEATURES.filter(f=>!f.manager||ANIME_MANAGER).map(f=>{const on=feat(f.key);return `<div class="adm-toggle"><div><b>${f.icon} ${esc(f.name)}</b><span class="mut">${esc(f.desc)}</span></div><button class="adm-switch ${on?'on':''}" role="switch" aria-checked="${on}" aria-label="${esc(f.name)}" data-a="adm-feat" data-v="${f.key}"><i></i></button></div>`}).join('')}</div>${ANIME_MANAGER&&canOpenUnlimitedQuiz()?'<p><button class="linkbtn" data-a="restricted-anime">Open Unlimited Quiz</button></p>':''}${ANIME_MANAGER?animeAccountsPanel():''}`:tab==='users'?search(users.length)+list(users.slice().sort(byLast),'No users yet.')+'<p class="mut adm-none" id="adm-nomatch" hidden>No match.</p>':tab==='admins'?search(admins.length)+list(admins.slice().sort(byLast),'No admins.'):`<div class="adm-cols">${col('🟢 Users',onU,'No users online.')}${col('🛡️ Admins',onA,'No admins online.')}</div>`;
   const body=ADM.busy?'<p class="mut">Loading…</p>':`<div class="adm-stats">${stat(users.length,'Users signed up','👥')}${stat(onU.length+onA.length,'Online now','🟢')}</div>
     <div class="adm-bar"><div class="set-tabs">${tb('online','🟢 Online')}${tb('users','👥 Users ('+users.length+')')}${tb('admins','🛡️ Admins ('+admins.length+')')}${tb('features','⚙️ Add-on')}</div></div>
     <section class="zone">${panel}</section>
     <p class="mut adm-foot">Users = everyone except admins · Online = site open in the last 5 minutes · <a href="https://console.firebase.google.com/project/${FIREBASE.projectId}/authentication/users" target="_blank" rel="noopener noreferrer">Firebase sign-in list ↗</a></p>`;
   const icon=(a,t,svg)=>`<button class="backbtn" data-a="${a}" title="${t}" aria-label="${t}">${svg}</button>`;
   app.innerHTML=`<div class="dashboard-head"><div class="row" style="align-items:center;gap:12px;flex-wrap:nowrap"><button class="backbtn" data-a="settings" title="Back to Settings" aria-label="Back to Settings"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2>Admin</h2></div><div class="row" style="gap:8px">${icon('adm-load','Refresh','<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>')}</div></div>${body}<p class="mut" role="status">${esc(ADM.msg)}</p>`;
+  const accountGrid=app.querySelector('.adm-anime-section details[open] .adm-access-grid');
+  if(accountGrid)accountGrid.scrollTop=animeAdmin.accountsScroll;
 }
 document.addEventListener('input',e=>{if(e.target.id!=='adm-q')return;const q=e.target.value.trim().toLowerCase();let n=0;document.querySelectorAll('.adm-list .adm-row').forEach(r=>{const ok=!q||r.dataset.s.includes(q);r.style.display=ok?"":"none";if(ok)n++});const m=document.getElementById('adm-nomatch');if(m)m.hidden=!!n});
 async function adminSet(uid,on){
