@@ -152,7 +152,7 @@ h1:focus,h2:focus,h3:focus,[tabindex="-1"]:focus{outline:none}.start-timer b{dis
 .cells i.c{background:var(--ok)}.cells i.w{background:var(--no)}.cells i.now{outline:2px solid var(--co);outline-offset:1px}
 .labs{display:flex;flex-wrap:wrap;gap:8px;padding-bottom:6px}
 .sq{width:32px;height:32px;border-radius:6px;border:0;background:var(--un);font-size:12px;font-weight:600;color:var(--ink)}
-.sq.c{background:var(--ok);color:#fff}.sq.w{background:var(--no);color:#fff}
+.sq.c{background:var(--ok);color:#fff}.sq.w{background:var(--no);color:#fff}.sq.now{outline:2px solid var(--co);outline-offset:2px}
 .cells.big{gap:6px}
 .opt,.opt *,.q,pre,.exp,.ans,.msg{user-select:text;-webkit-user-select:text}
 .askbox{margin-top:18px;border-top:1px solid var(--line);padding-top:14px}
@@ -3153,22 +3153,34 @@ function pool(type=CFG.type,result=CFG.pool){
 }
 
 /* one tracker for the picked lab and the AI questions, switched with tabs */
-let TRK='lab',TRK_OPEN=false;
+let TRK='lab',TRK_OPEN=false,TRK_RUN=null;
 document.addEventListener('toggle',e=>{if(e.target.classList?.contains('question-tracker'))TRK_OPEN=e.target.open},true);
+/* the tracker follows what is on screen: the quiz in progress if there is one, else the questions the current choices would pick */
 function status(){
   const sel=LABS.filter(l=>CFG.labs.includes(l[0])),aids=aiIds(),ax=count(aids);
-  if(!sel.length&&!aids.length)return'';
-  const tab=!aids.length?'lab':!sel.length?'ai':TRK;
-  const cells=(ids,label)=>`<div class="cells big trk-cells">`+ids.map((id,i)=>`<button class="sq ${P[id]?P[id].r:''}" data-rev="${id}" aria-label="${label} question ${i+1}">${i+1}</button>`).join('')+`</div>`;
+  const run=typeof canResume==='function'&&canResume()?S:null;
+  if(run&&TRK_RUN!==run){TRK_RUN=run;TRK='lab'}
+  const hasLab=sel.length||run;
+  if(!hasLab&&!aids.length)return'';
+  const tab=!aids.length?'lab':!hasLab?'ai':TRK;
+  const cells=(ids,label,res=id=>P[id]?.r||'',cur=-1)=>`<div class="cells big trk-cells">`+ids.map((id,i)=>`<button class="sq ${res(id)}${i===cur?' now':''}" data-rev="${id}" aria-label="${label} question ${i+1}${i===cur?', current':''}">${i+1}</button>`).join('')+`</div>`;
   const counts=x=>`<span class="trk-counts"><span class="c"><b>${x.c}</b> right</span><span class="w"><b>${x.w}</b> wrong</span><span class="mut"><b>${x.u}</b> not tried</span></span>`;
-  const labs=sel.map(([k,name])=>{const ids=idsOf(k),x=count(ids);return `<div class="trk-head"><b><span style="color:var(--co)">${k}</span> ${esc(name)}</b>${counts(x)}</div>${bar(x)}${cells(ids,k)}`}).join('');
+  const TYPE_NAME={s:'SAQ',m:'Single answer',x:'Multiple answers'};
+  const filt=[TYPE_NAME[CFG.type]||'',CFG.pool==='wrong'?'only wrong ones':CFG.pool==='right'?'only correct ones':''].filter(Boolean).join(' · ');
+  let labs,shown=[];
+  if(run){
+    const res=id=>run.res[id]||'',x={c:0,w:0,u:0,t:run.ids.length};run.ids.forEach(id=>{const r=res(id);r==='c'?x.c++:r==='w'?x.w++:x.u++});
+    labs=`<div class="trk-head"><b>▶ Current quiz <span class="mut" style="font-weight:500">· question ${Math.min(run.i+1,run.ids.length)} of ${run.ids.length}</span></b>${counts(x)}</div>${bar(x)}${cells(run.ids,'Current quiz',res,run.i)}`;
+    shown=run.ids;
+  }else labs=sel.map(([k,name])=>{const ids=pool().filter(q=>q.l===k).map(q=>q.id),x=count(ids);shown.push(...ids);
+    return `<div class="trk-head"><b><span style="color:var(--co)">${k}</span> ${esc(name)}${filt?` <span class="mut" style="font-weight:500">· ${esc(filt)}</span>`:''}</b>${counts(x)}</div>${ids.length?bar(x)+cells(ids,k):`<p class="mut" style="margin:0">No questions match these choices${CFG.pool==='wrong'?' (no wrong ones yet)':CFG.pool==='right'?' (no correct ones yet)':''}.</p>`}`}).join('');
   const ai=aids.length?`<div class="trk-head"><b>✨ AI questions</b>${counts(ax)}</div>${bar(ax)}${cells(aids,'AI')}
     <div class="row trk-act"><button class="btn" data-a="genPlay">Practise all</button>${ax.w?`<button class="btn alt" data-a="genWrong">Retry wrong (${ax.w})</button>`:''}${GENDEL?`<span class="mut">Remove all ${aids.length}?</span><button class="chip fr-danger" data-a="genDelYes">Remove</button><button class="chip" data-a="genDelNo">Cancel</button>`:`<button class="chip trk-del" data-a="genDel">🗑️ Remove AI questions</button>`}</div>`:'';
-  const tabs=sel.length&&aids.length?`<div class="chips trk-tabs" role="tablist">${[['lab','📘 '+(sel.length>1?UNIT:sel[0][0]+' '+sel[0][1])],['ai','✨ AI questions · '+aids.length]].map(([v,t])=>`<button class="chip ${v===tab?'on':''}" role="tab" aria-selected="${v===tab}" data-a="trk-tab" data-v="${v}">${esc(t)}</button>`).join('')}</div>`:'';
-  const all=count([...sel.flatMap(([k])=>idsOf(k)),...aids]);
+  const tabs=hasLab&&aids.length?`<div class="chips trk-tabs" role="tablist">${[['lab',run?'▶ Current quiz':'📘 '+(sel.length>1?UNIT:sel[0][0]+' '+sel[0][1])+(filt?' · '+filt:'')],['ai','✨ AI questions · '+aids.length]].map(([v,t])=>`<button class="chip ${v===tab?'on':''}" role="tab" aria-selected="${v===tab}" data-a="trk-tab" data-v="${v}">${esc(t)}</button>`).join('')}</div>`:'';
+  const all=count(tab==='ai'?aids:shown);
   return `<details class="zone question-tracker" ${TRK_OPEN||GENDEL?'open':''}><summary><span>Question tracker</span><span class="trk-sum"><span class="c">${all.c}✓</span> <span class="w">${all.w}✗</span> <span class="mut">${all.u} left</span></span></summary>
     <p class="mut" style="margin:8px 0 12px">Tap a number to review that question.</p>${tabs}
-    ${sel.length?`<div data-trk="lab" ${tab==='lab'?'':'hidden'}>${labs}</div>`:''}${aids.length?`<div data-trk="ai" ${tab==='ai'?'':'hidden'}>${ai}</div>`:''}</details>`;
+    ${hasLab?`<div data-trk="lab" ${tab==='lab'?'':'hidden'}>${labs}</div>`:''}${aids.length?`<div data-trk="ai" ${tab==='ai'?'':'hidden'}>${ai}</div>`:''}</details>`;
 }
 
 function review(){
