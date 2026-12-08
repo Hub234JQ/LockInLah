@@ -2547,7 +2547,7 @@ const ICONS={
   book:'<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/>',
   plus:'<path d="M12 5v14M5 12h14"/>',
   refresh:'<path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/>',
-  gamepad:'<rect x="2" y="7" width="20" height="11" rx="5"/><path d="M7 11v3M5.5 12.5h3"/><circle cx="16" cy="11.5" r="1" fill="currentColor"/><circle cx="18" cy="13.5" r="1" fill="currentColor"/>',
+  puzzle:'<path d="M19.44 7.85c-.05.32.06.65.29.88l1.57 1.57a2.4 2.4 0 0 1 0 3.4l-1.61 1.62a.98.98 0 0 1-.84.27c-.47-.07-.8-.48-.97-.92a2.5 2.5 0 1 0-3.21 3.21c.44.17.85.5.92.97a.98.98 0 0 1-.27.84l-1.61 1.61a2.4 2.4 0 0 1-3.41 0l-1.57-1.57a1.03 1.03 0 0 0-.87-.29c-.5.08-.84.5-1.02.97a2.5 2.5 0 1 1-3.24-3.24c.47-.18.9-.52.97-1.02a1.03 1.03 0 0 0-.29-.87l-1.57-1.57a2.4 2.4 0 0 1 0-3.41l1.53-1.53c.24-.24.58-.35.92-.3.51.08.88.53 1.07 1.01a2.5 2.5 0 1 0 3.26-3.26c-.48-.2-.93-.56-1.01-1.07-.05-.34.06-.68.3-.92l1.53-1.53a2.4 2.4 0 0 1 3.4 0l1.57 1.57c.23.23.56.34.88.29.49-.07.84-.5 1.02-.97a2.5 2.5 0 1 1 3.24 3.24c-.47.18-.9.53-.97 1.02z"/>',gamepad:'<rect x="2" y="7" width="20" height="11" rx="5"/><path d="M7 11v3M5.5 12.5h3"/><circle cx="16" cy="11.5" r="1" fill="currentColor"/><circle cx="18" cy="13.5" r="1" fill="currentColor"/>',
   clipboard:'<rect x="5" y="4" width="14" height="18" rx="2"/><path d="M9 4V2h6v2M9 10h6M9 14h6M9 18h4"/>',
   trash:'<path d="M3 6h18M8 6V4h8v2M6 6l1 15h10l1-15M10 11v6M14 11v6"/>',
   bulb:'<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0 0 12 3z"/>',
@@ -5300,12 +5300,16 @@ const arcBest=()=>{const b=ls.get(ARC_BEST,{});return b&&typeof b==='object'?b:{
 function arcSaveBest(key,val,lower){const b=arcBest(),old=b[key],better=!Number.isFinite(old)||(lower?val<old:val>old);if(better){b[key]=val;ls.set(ARC_BEST,b)}return better}
 const arcTime=ms=>{const s=Math.max(0,Math.floor(ms/1000));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 const arcBits=m=>{let n=0;while(m){m&=m-1;n++}return n};
+/* Sudoku, Mines and Block Drop share one "Puzzles" tile; tabs switch between them */
+const ARC_PUZ=['sudoku','mines','blocks'],ARC_LAST='amlq-arcade-last';
+const arcPuzLast=()=>{const g=ls.get(ARC_LAST,'');return ARC_PUZ.includes(g)?g:'sudoku'};
 function arcOpen(game){if(!ARC_GAMES[game])return;if(ARC.game==='blocks'&&game!=='blocks'&&BD&&!BD.over)BD.paused=true;ARC.game=game;arcPage();window.scrollTo(0,0)}
 function arcPage(){
   VIEW='arcade';const g=ARC.game,back='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-  const tabs=`<div class="set-tabs" role="tablist" aria-label="Game">${Object.entries(ARC_GAMES).map(([k,x])=>`<button class="chip${k===g?' on':''}" role="tab" aria-selected="${k===g}" data-arc="open" data-v="${k}">${ic(x.icon)}${x.name}</button>`).join('')}</div>`;
+  const puz=ARC_PUZ.includes(g);if(puz)ls.set(ARC_LAST,g);
+  const tabs=!puz?'':`<div class="set-tabs" role="tablist" aria-label="Puzzle">${Object.entries(ARC_GAMES).filter(([k])=>ARC_PUZ.includes(k)).map(([k,x])=>`<button class="chip${k===g?' on':''}" role="tab" aria-selected="${k===g}" data-arc="open" data-v="${k}">${ic(x.icon)}${x.name}</button>`).join('')}</div>`;
   const body=g==='sudoku'?suHTML():g==='mines'?miHTML():bdHTML();
-  app.innerHTML=`<div class="dashboard-head"><div class="row" style="align-items:center;gap:12px;flex-wrap:nowrap"><button class="backbtn" data-a="games" title="Back to Games" aria-label="Back to Games">${back}</button><h2>${ic(ARC_GAMES[g].icon)} ${ARC_GAMES[g].name}</h2></div></div>${tabs}<div class="gap"></div><section class="zone">${body}</section>`;
+  app.innerHTML=`<div class="dashboard-head"><div class="row" style="align-items:center;gap:12px;flex-wrap:nowrap"><button class="backbtn" data-a="games" title="Back to Games" aria-label="Back to Games">${back}</button><h2>${puz?ic('puzzle')+' Puzzles':ic(ARC_GAMES[g].icon)+' '+ARC_GAMES[g].name}</h2></div></div>${tabs}<div class="gap"></div><section class="zone">${body}</section>`;
   clearInterval(ARC.tick);ARC.tick=setInterval(arcTickDraw,500);
   if(g==='blocks')bdMount();
 }
@@ -5497,7 +5501,7 @@ function gamesPage(){
   VIEW='games';
   app.innerHTML=`<div class="dashboard-head"><div class="row" style="align-items:center;gap:12px;flex-wrap:nowrap"><h2>Games</h2></div></div>
     <section class="zone"><div class="row" style="justify-content:space-between;align-items:center;margin-bottom:10px"><p class="mut" style="margin:0">Pick a game.</p></div>
-    <div class="play-grid">${GAMES.map(g=>`<button class="play-tile" data-a="${g.a}"><b>${ic(g.icon)}${esc(g.name)}</b><span>${esc(g.desc())}</span></button>`).join('')}${Object.entries(ARC_GAMES).map(([k,g])=>`<button class="play-tile" data-a="arc-${k}"><b>${ic(g.icon)}${esc(g.name)}</b><span>${esc(g.desc)}</span></button>`).join('')}
+    <div class="play-grid">${GAMES.map(g=>`<button class="play-tile" data-a="${g.a}"><b>${ic(g.icon)}${esc(g.name)}</b><span>${esc(g.desc())}</span></button>`).join('')}<button class="play-tile" data-a="arc-${arcPuzLast()}"><b>${ic('puzzle')}Puzzles</b><span>Sudoku, Mines and Block Drop. Pick one inside and switch any time.</span></button>${Object.entries(ARC_GAMES).filter(([k])=>!ARC_PUZ.includes(k)).map(([k,g])=>`<button class="play-tile" data-a="arc-${k}"><b>${ic(g.icon)}${esc(g.name)}</b><span>${esc(g.desc)}</span></button>`).join('')}
     
     <div class="play-tile soon" aria-disabled="true"><b>${ic('plus')}More games</b><span>Coming soon</span></div></div></section>`;
 }
