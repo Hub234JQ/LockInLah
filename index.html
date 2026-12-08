@@ -233,7 +233,7 @@ body.chat-open #menufab:not(.open){z-index:40}
 .cmp-bad{border-left-color:var(--no)!important;background:var(--noz)}.cmp-bad .cmp-m{color:var(--no)}
 .cmp-miss{border-left-color:var(--mut)!important;border:1px dashed var(--line)}
 .play-card{margin-top:14px}.play-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
-.ic{flex:none;display:inline-block;vertical-align:-3px;margin-inline-end:6px}.play-tile b{display:inline-flex;align-items:center}
+.svi{flex:none;display:inline-block;vertical-align:-.2em;margin-inline-end:.4em}.svi.solo,.nav-ic .svi{margin-inline-end:0}.play-tile b{display:inline-flex;align-items:center}
 .lv-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px;align-items:stretch}.lv-grid .zone{margin:0}
 .lv-card{display:flex;flex-direction:column;gap:10px}.lv-card h3{margin:0}.lv-card .lbl{margin:4px 0 0}.lv-card .mut{margin:0}.lv-sub{font-size:14px;margin-top:4px!important}.lv-card .field{margin:0}.lv-acts{margin-top:auto;padding-top:6px}
 .play-tile{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;padding:14px 16px;border-radius:14px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
@@ -2386,9 +2386,42 @@ const ICONS={
   tv:'<rect x="2" y="7" width="20" height="14" rx="2"/><path d="m17 2-5 5-5-5"/>',
   pawn:'<circle cx="12" cy="6" r="3"/><path d="M10 9.5 8.5 17h7L14 9.5M6 21h12M7.5 17h9l.5 4h-10z"/>',
   book:'<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/>',
-  plus:'<path d="M12 5v14M5 12h14"/>'
+  plus:'<path d="M12 5v14M5 12h14"/>',
+  gamepad:'<rect x="2" y="7" width="20" height="11" rx="5"/><path d="M7 11v3M5.5 12.5h3"/><circle cx="16" cy="11.5" r="1" fill="currentColor"/><circle cx="18" cy="13.5" r="1" fill="currentColor"/>',
+  clipboard:'<rect x="5" y="4" width="14" height="18" rx="2"/><path d="M9 4V2h6v2M9 10h6M9 14h6M9 18h4"/>',
+  trash:'<path d="M3 6h18M8 6V4h8v2M6 6l1 15h10l1-15M10 11v6M14 11v6"/>',
+  bulb:'<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0 0 12 3z"/>',
+  coin:'<circle cx="12" cy="12" r="9"/><path d="M12 7v10M9.5 9.5h4a1.5 1.5 0 0 1 0 3h-3a1.5 1.5 0 0 0 0 3h4"/>',
+  eyeoff:'<path d="M3 3l18 18M10.6 6.1A9.8 9.8 0 0 1 12 6c5 0 9 6 9 6a15 15 0 0 1-3 3.6M6.6 6.6C4.3 8.1 3 12 3 12s4 6 9 6a8.6 8.6 0 0 0 4.4-1.2M9.9 9.9a3 3 0 0 0 4.2 4.2"/>',
+  zap:'<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',
+  camera:'<path d="M3 8a2 2 0 0 1 2-2h2l2-3h6l2 3h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><circle cx="12" cy="13" r="4"/>',
+  search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>',
+  undo:'<path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/>',
+  pencil:'<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>',
+  users:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.5 3-5.5 6.5-5.5s6.5 2 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.8c2.2.6 3.5 2.4 3.5 5.2"/>',
+  gear:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1"/>',
+  folder:'<path d="M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+  star:'<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9z"/>',
+  hourglass:'<path d="M6 2h12M6 22h12M7 2c0 5 5 6 5 10S7 17 7 22M17 2c0 5-5 6-5 10s5 5 5 10"/>',
+  clock:'<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/>',
+  code:'<path d="m8 7-5 5 5 5M16 7l5 5-5 5"/>',
+  link:'<path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"/>',
+  share:'<path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/>',
+  globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.5 3.5 5.5 3.5 9s-1 6.5-3.5 9c-2.5-2.5-3.5-5.5-3.5-9s1-6.5 3.5-9z"/>',
+  bot:'<rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 4v4M9 13v1M15 13v1M2 13v3M22 13v3"/>',
+  flag:'<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>',
+  image:'<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 17-5-5-9 8"/>',
+  file:'<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/>',
+  chat:'<path d="M4 5h16v11H9l-5 4z"/>',
+  palette:'<path d="M12 3a9 9 0 0 0 0 18c1.1 0 1.6-.8 1.6-1.6 0-1.2-1-1.4-1-2.5 0-.9.7-1.6 1.6-1.6H17a4 4 0 0 0 4-4c0-4.6-4-8.3-9-8.3z"/><circle cx="7.5" cy="11" r="1" fill="currentColor"/><circle cx="10" cy="7" r="1" fill="currentColor"/><circle cx="15" cy="7" r="1" fill="currentColor"/>',
+  check:'<rect x="3" y="3" width="18" height="18" rx="4"/><path d="m8 12 3 3 5-6"/>',
+  inbox:'<path d="M12 3v11M7 9l5 5 5-5"/><path d="M3 15v4a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-4"/>',
+  lock:'<rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>',
+  shield:'<path d="M12 3 4 6v6c0 4.5 3.4 8 8 9 4.6-1 8-4.5 8-9V6z"/>',
+  dot:'<circle cx="12" cy="12" r="5" fill="#3fb950" stroke="none"/>',
+  wave:'<path d="M7 11V6a1.5 1.5 0 0 1 3 0v5M10 10V4.5a1.5 1.5 0 0 1 3 0V10M13 10V5.5a1.5 1.5 0 0 1 3 0V12M16 9.5a1.5 1.5 0 0 1 3 0V14a7 7 0 0 1-7 7c-2.5 0-4-1-5.5-2.8L4 14.5a1.6 1.6 0 0 1 2.4-2l.6.7"/>'
 };
-const ic=n=>ICONS[n]?`<svg class="ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n]}</svg>`:'';
+const ic=n=>ICONS[n]?`<svg class="svi" viewBox="0 0 24 24" width="1.15em" height="1.15em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n]}</svg>`:'';
 const THEME_KEY='amlq-theme';
 const THEME_MODE='amlq-theme-mode';
 const THEMES={system:['Classic blue','#eef2ff','#1240e0','#0a0d18','#98afff'],white:['White','#fff','#224eaa','#15171a','#b6cdf9'],grey:['Grey','#eef1f4','#364c63','#171d24','#b6cde7'],brown:['Brown','#fbf3e7','#81502f','#201711','#eab584'],purple:['Purple','#f9f5ff','#6740aa','#181225','#d7b9ff'],orange:['Orange','#fff7ed','#a34419','#21150f','#ffb281'],teal:['Teal','#f0faf8','#096a5c','#10201f','#79dfcc'],rose:['Rose','#fff4f7','#9b345c','#22131c','#f5a9c7'],forest:['Forest','#f3f8ec','#306643','#131e16','#9ee2a7'],indigo:['Indigo','#f3f4ff','#484ba7','#131628','#b0b9ff'],sand:['Sand','#faf7ed','#755c20','#1d1b13','#edcf82'],dark:['Midnight','#edf2ff','#234b9b','#090f1e','#9fb7ff']};
@@ -4752,7 +4785,7 @@ function friendsPage(){
     :FR.rows.length?`<div class="adm-list fr-list">${FR.rows.map(row).join('')}</div><p class="mut fr-none" hidden style="margin:8px 0 0">No friend matches that name.</p>`
     :`<div class="fr-empty"><p style="font-size:34px;margin:0">👋</p><p style="margin:6px 0 4px"><b>No friends yet</b></p><p class="mut" style="margin:0 0 12px">Send your invite link. When they open it and sign in, you're friends.</p><button class="btn" data-a="fr-copylink" ${link?'':'disabled'}>🔗 Copy invite link</button></div>`;
   app.innerHTML=head+`${FR.msg?`<p class="fr-msg" role="status">${esc(FR.msg)}</p>`:''}${inv}
-    <section class="zone"><div class="fr-list-head"><h3 style="margin:0">Your friends${FR.rows?.length?` <span class="mut" style="font-weight:600">· ${FR.rows.length}</span>`:''}</h3>${FR.rows?.length>3?'<input id="fr-search" class="adm-q" type="search" placeholder="🔍 Search friends" aria-label="Search friends" autocomplete="off">':''}</div>${list}</section>
+    <section class="zone"><div class="fr-list-head"><h3 style="margin:0">Your friends${FR.rows?.length?` <span class="mut" style="font-weight:600">· ${FR.rows.length}</span>`:''}</h3>${FR.rows?.length>3?'<input id="fr-search" class="adm-q" type="search" placeholder="Search friends" aria-label="Search friends" autocomplete="off">':''}</div>${list}</section>
     <div class="gap"></div><div class="fr-grid">
     <section class="zone fr-me"><p class="lbl" style="margin:0 0 6px">Invite friends</p><p class="fr-code" aria-label="Your friend code">${FR.code?esc(FR.code):'······'}</p>
       <div class="row"><button class="btn" data-a="fr-copylink" ${link?'':'disabled'}>🔗 Copy invite link</button>${navigator.share?`<button class="chip" data-a="fr-share" ${link?'':'disabled'}>📤 Share</button>`:''}<button class="chip" data-a="fr-copycode" ${FR.code?'':'disabled'}>Copy code</button></div>
@@ -5424,6 +5457,31 @@ async function restrictedAnimeAction(action,choice){
   }
   if(VIEW==='restricted-anime')restrictedAnimePage();
 }
+/* swap emoji in the page for the line icons above (skips chat, inputs and the chess board) */
+const EMOJI_ICON={'📚':'book','📘':'book','🎮':'gamepad','👤':'user','📋':'clipboard','🗑️':'trash','🗑':'trash','✨':'bulb','🪙':'coin','🔞':'eyeoff','⚡':'zap','🎬':'film','🎵':'music','🧑':'user','🎌':'tv','🏆':'trophy','📷':'camera','🔍':'search','↩️':'undo','✏️':'pencil','👥':'users','⚙️':'gear','📁':'folder','⭐':'star','⏳':'hourglass','⏰':'clock','💻':'code','🎉':'star','🔗':'link','👋':'wave','📤':'share','🙂':'user','🌐':'globe','🤖':'bot','🏁':'flag','🏳️':'flag','🖼️':'image','📄':'file','⏱️':'clock','⏱':'clock','💬':'chat','🎨':'palette','📝':'pencil','✅':'check','📥':'inbox','🔒':'lock','🛡️':'shield','🟢':'dot','♟️':'pawn','🎲':'dice'};
+const EMOJI_RE=new RegExp(Object.keys(EMOJI_ICON).sort((a,b)=>b.length-a.length).map(k=>k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|'),'gu');
+const EMOJI_SKIP='#chatbody,.ch-board,textarea,input,script,style,code,pre,[contenteditable],.q-text,.msg-answer,.no-ic';
+function iconizeText(node){
+  const t=node.nodeValue;EMOJI_RE.lastIndex=0;if(!EMOJI_RE.test(t))return;
+  const p=node.parentElement;if(!p||p.closest(EMOJI_SKIP))return;
+  const frag=document.createDocumentFragment();let last=0;EMOJI_RE.lastIndex=0;
+  for(const m of t.matchAll(EMOJI_RE)){
+    if(m.index>last)frag.append(t.slice(last,m.index));
+    const rest=t.slice(m.index+m[0].length);
+    const tpl=document.createElement('template');tpl.innerHTML=ic(EMOJI_ICON[m[0]]);const svg=tpl.content.firstChild;
+    if(!rest.trim()&&m.index+m[0].length===t.length)svg.classList.add('solo');
+    frag.append(svg);last=m.index+m[0].length;if(t[last]===' ')last++;
+  }
+  if(last<t.length)frag.append(t.slice(last));
+  node.replaceWith(frag);
+}
+function iconize(root){
+  if(root.nodeType===3)return iconizeText(root);
+  if(root.nodeType!==1||root.closest?.(EMOJI_SKIP))return;
+  const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT),list=[];while(w.nextNode())list.push(w.currentNode);list.forEach(iconizeText);
+}
+new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
+iconize(document.body);
 function webTabs(cur){
   const t=[['scene','guess-mode','scene','Scene & Opening','film'],['char','guess-mode','char','Character','user']];
   if(canOpenUnlimitedQuiz())t.push(['restricted','restricted-anime','','Generate quiz','dice']);
