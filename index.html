@@ -4260,7 +4260,7 @@ function newGuessRun(mode){
 }
 const guessRuns={scene:newGuessRun('scene'),char:newGuessRun('char')};
 let guess=guessRuns.char;
-const guessRoundCount=g=>g.plan?.length||GUESS_ROUNDS;
+const guessRoundCount=g=>g.plan?.length||(g.mode==='char'?Math.min(20,Math.max(1,Math.round(Number(g.mediaCount))||GUESS_ROUNDS)):GUESS_ROUNDS);
 const guessRunning=g=>!!g.plan?.length||g.chars.length>0;
 const guessRoundPoints=r=>(r.kind==='song'?SONG_PTS:GUESS_PTS)[r.zoom];
 const guessBoard=g=>g.mode!=='scene'?'char':g.mediaType==='song'?'song':g.mediaType==='mix'?'coins':'anime';
@@ -4271,7 +4271,7 @@ function resetGuessRun(){
 }
 const sceneLevel=g=>SCENE_LEVELS[g.difficulty]||SCENE_LEVELS.normal;
 function guessBestKey(g,count=guessRoundCount(g)){
-  if(g.mode!=='scene')return g.mode+':'+g.title+(g.hide==='tiles'?':tiles':'');
+  if(g.mode!=='scene')return g.mode+':'+g.title+(g.hide==='tiles'?':tiles':'')+(count!==10?':'+count+'q':'')+(g.difficulty&&g.difficulty!=='normal'?':'+g.difficulty:'');
   const type=g.mediaType;
   const base=type+':'+ANIME_MEDIA_TITLES[type];
   const difficulty=g.difficulty!=='normal'?':'+g.difficulty:'';
@@ -4381,6 +4381,8 @@ function guessPage(){
     body=`<section class="zone aq-start"><h3>Scene &amp; Opening</h3>
       <div class="lbl" id="aq-media-label">Question type</div>
       <div class="aq-levels" role="group" aria-labelledby="aq-media-label">${Object.entries(ANIME_MEDIA_MODES).map(([key,label])=>`<button class="chip${key===g.mediaType?' on':''}" aria-pressed="${key===g.mediaType}" data-a="guess-media" data-v="${key}" ${g.busy?'disabled':''}>${label}</button>`).join('')}</div>
+      ${g.mediaType==='char'?`<label class="field">Anime or manga (optional)<input id="guess-series" type="text" maxlength="80" value="${esc(guessRuns.char.series)}" placeholder="Empty = popular anime. Or type one, e.g. Dagashi Kashi" ${g.busy?'disabled':''}></label>
+      <p class="mut" style="margin:-4px 0 0;font-size:13px">${guessRuns.char.series.trim()?'Characters from this anime only, picked from its cast.':'Characters from many popular anime.'}</p>`:''}
       <label class="field">Questions<input id="guess-count" type="number" min="${g.mediaType==='mix'?3:1}" max="20" step="1" inputmode="numeric" required value="${esc(g.mediaCount)}" ${g.busy?'disabled':''}></label>
       ${g.mediaType==='song'||g.mediaType==='mix'?`<div class="lbl" id="aq-songmedia-label">Opening as</div>
       <div class="aq-levels" role="group" aria-labelledby="aq-songmedia-label">${Object.entries(SONG_MEDIA).map(([key,label])=>`<button class="chip${key===g.songMedia?' on':''}" aria-pressed="${key===g.songMedia}" data-a="guess-songmedia" data-v="${key}" ${g.busy?'disabled':''}>${label}</button>`).join('')}</div>`:''}
@@ -4393,6 +4395,11 @@ function guessPage(){
       <p class="mut" role="status">${esc(g.msg)}</p>
       <details><summary>How scoring works</summary><p class="mut">Each correct answer starts at 100 points. Revealing more of the scene or hearing a longer opening clip reduces the points. Each mode and question count has a separate best score. Ten-question Normal Scene and Opening games count toward their leaderboards.</p></details>
     </section>`;
+  }else if(!active&&g.busy){
+    body=`<section class="zone"><p class="mut" role="status">Loading characters from ${esc(g.series)}…</p></section>`;
+  }else if(!active){
+    /* the old Character tab setup now lives in Scene & Opening → Character (an error from loading the anime is shown there) */
+    const m=g.msg;g.msg='';guess=guessRuns.scene;if(!guessRunning(guess)&&!guess.busy){guess.mediaType='char';if(m)guess.msg=m}return guessPage();
   }else if(!active){
     body=`<section class="zone"><h3 style="margin-bottom:8px">How to play</h3><ol class="how">
       <li>Type an anime or manga you know, then press <b>Start</b>.</li>
@@ -4406,14 +4413,14 @@ function guessPage(){
     const hi=Math.max(best[guessBestKey(g)]||0,g.score),scene=g.mode==='scene';
     body=`<section class="zone aq-result"><h3>${esc(g.title)}${scene?' · '+sceneLevel(g).label:''}</h3><p class="aq-score">${g.score.toLocaleString()} points</p>
     <p>${g.earned?`<span class="coin-tag">+${g.earned} 🪙</span> `:''}<span class="mut">Best: ${hi.toLocaleString()} · Total ${coins().toLocaleString()} coins</span></p>
-    <div class="aq-result-actions"><button class="btn" data-a="guess-again">Play again</button>${scene?'<button class="btn alt" data-a="guess-new">Quiz settings</button>':'<button class="btn alt" data-a="guess-new">Another series</button>'}
+    <div class="aq-result-actions"><button class="btn" data-a="guess-again">Play again</button><button class="btn alt" data-a="guess-new">Quiz settings</button>
     ${guessQualifiesForBoard(g)&&!signedOutVisitor()?`<button class="btn alt aq-share" data-a="leaderboard" data-v="${guessBoard(g)}">Share on leaderboard</button>`:''}</div></section>`;
   }else{
     const opening=r.kind==='song',isChar=r.kind==='char',scene=g.mode==='scene'&&!opening&&!isChar,points=guessRoundPoints(r),right=r.picked!=null&&r.opts[r.picked]===r.ans;
     /* picture rounds are hidden by square tiles or by zooming in, as picked on the setup page */
     const tiles=!opening&&g.hide!=='zoom'&&Array.isArray(r.tiles);
     const prompt=opening?'Which anime is this song from?':scene?r.part:tiles?(g.mode==='scene'?'Who is this character?':'Who is this?'):'Guess from: '+(r.part||'Hair');
-    const z=r.picked!=null||tiles?1:(g.mode==='scene'?sceneLevel(g).zoom:GUESS_ZOOM)[r.zoom];
+    const z=r.picked!=null||tiles?1:sceneLevel(g).zoom[r.zoom];
     const media=opening?guessSongClue(r):`<div class="guess-pic${scene?' scene':''}" role="img" aria-label="${tiles?'Picture partly hidden by tiles':scene?'Zoomed-in anime scene':'Zoomed-in picture of a character'}" style="background-image:url('${esc(r.ans.image)}');background-repeat:no-repeat;background-size:${scene&&z===1?'cover':z*100+'% auto'};background-position:${z===1?(scene?'50% 50%':'50% 20%'):r.x+'% '+r.y+'%'}">${tiles?sceneTileClue(r,g):''}</div>`;
     const hint=opening?`<button class="chip" data-a="guess-zoom">Longer clip: ${songClip(g,r.zoom+1)} s (−${points-SONG_PTS[r.zoom+1]})</button>`:guessImageHint(r,tiles);
     body=`<section class="zone"><div class="row" style="justify-content:space-between"><span class="mut">${esc(g.title)} · Round ${g.n} of ${total}${g.mode==='scene'?' · '+sceneLevel(g).label:''} · <b>${esc(prompt)}</b></span><b>${g.score} points</b></div>
@@ -4503,6 +4510,8 @@ async function videoPick(n,list,kind='video'){
 async function guessStart(){
   const g=guess;
   if(g.busy||guessRunning(g))return;
+  /* Scene & Opening → Character with an anime typed in: play that anime's cast (the old Character tab game) */
+  if(g.mode==='scene'&&g.mediaType==='char'){const v=document.getElementById('guess-series')?.value.trim()||'';if(v){const c=guessRuns.char;if(c.busy||guessRunning(c))return;c.series=v;c.hide=g.hide;c.difficulty=g.difficulty;const cnt=document.getElementById('guess-count');if(cnt&&!cnt.reportValidity())return;c.mediaCount=cnt?cnt.value:g.mediaCount;c.msg='';guess=c;return guessStart()}}
   const input=document.getElementById('guess-series'),countInput=document.getElementById('guess-count');
   if(input)g.series=input.value.trim();
   if(g.mode==='char'&&!g.series){g.msg='Type an anime or manga first.';guessPage();return}
@@ -4547,7 +4556,7 @@ function guessAction(a,b){
   const r=guess.round;
   if(a==='guess'){guessPage();window.scrollTo(0,0)}
   else if(a==='guess-quit'){if(guess.score&&!confirm('Quit this game? Your points so far will not count.'))return;resetGuessRun();guessPage();window.scrollTo(0,0)}
-  else if(a==='guess-mode')openGuessMode(b.dataset.v==='char'?'char':'scene');
+  else if(a==='guess-mode')openGuessMode(b.dataset.v==='char'&&guessRunning(guessRuns.char)?'char':'scene',b.dataset.v==='char'?'char':undefined);
   else if(a==='guess-media'&&!guess.busy&&!guessRunning(guess)&&Object.hasOwn(ANIME_MEDIA_MODES,b.dataset.v)){
     guess.mediaType=b.dataset.v;guess.msg='';
     if(guess.mediaType==='mix'&&Number(guess.mediaCount)<3)guess.mediaCount=3;
@@ -4590,7 +4599,7 @@ function guessAction(a,b){
     if(guess.mode==='scene'){resetGuessRun();guessStart()}
     else{Object.assign(guess,{n:1,score:0,done:false,used:new Set()});nextGuessRound()}
   }
-  else if(a==='guess-new'){resetGuessRun();guessPage()}
+  else if(a==='guess-new'){resetGuessRun();if(guess.mode==='char'){guess=guessRuns.scene;if(!guessRunning(guess)&&!guess.busy)guess.mediaType='char'}guessPage()}
 }
 /* ---------- Guess the opening: 30-second song previews from the iTunes Search API (Apple Music) ---------- */
 const ANIME_SONGS=[
@@ -5800,11 +5809,13 @@ document.addEventListener('click',e=>{if(e.target.closest('[data-upd]'))location
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkForUpdate()});
 setInterval(checkForUpdate,5*60000);checkForUpdate();
 function webTabs(cur){
-  const t=[['scene','guess-mode','scene','Scene & Opening','film'],['char','guess-mode','char','Character','user']];
+  /* the Character tab is now the Character question type inside Scene & Opening (with an optional anime name) */
+  const t=[['scene','guess-mode','scene','Scene & Opening','film']];
   const out=signedOutVisitor();
   if(canOpenUnlimitedQuiz()&&!out)t.push(['restricted','restricted-anime','','Generate quiz','dice']);
   const lb=cur==='scene'?guessBoard(guess):cur==='char'?'char':'coins';
-  return `<div class="aq-bar"><div class="set-tabs aq-tabs" role="tablist" aria-label="Game mode">${t.map(([k,a,v,l,icon])=>`<button class="chip${cur===k?' on':''}" role="tab" aria-selected="${cur===k}" data-a="${a}" ${v?`data-v="${v}"`:''}>${ic(icon)}${l}</button>`).join('')}</div>
+  const on=cur==='char'?'scene':cur;
+  return `<div class="aq-bar"><div class="set-tabs aq-tabs" role="tablist" aria-label="Game mode">${t.map(([k,a,v,l,icon])=>`<button class="chip${on===k?' on':''}" role="tab" aria-selected="${on===k}" data-a="${a}" ${v?`data-v="${v}"`:''}>${ic(icon)}${l}</button>`).join('')}</div>
     ${cur==='restricted'?'':out?'<div class="aq-acts"><button class="chip" data-a="syncin" title="Sign in with Google for Live games, the Leaderboard and saved coins">🔑 Sign in for Live and Leaderboard</button></div>':`<div class="aq-acts"><button class="chip${cur==='live'?' on':''}" data-a="live-anime" title="Play live with friends (QR code)" ${cur==='live'?'aria-current="page"':''}>${ic('radio')}Live</button><button class="chip" data-a="leaderboard" data-v="${lb}" title="Leaderboard">${ic('trophy')}Leaderboard</button></div>`}</div>`;
 }
 function webQuizPage(){
