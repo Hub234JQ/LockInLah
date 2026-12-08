@@ -30,6 +30,7 @@ The repository's default Firebase configuration connects the local copy to the s
 ## Use it
 - Open **Study** to pick labs and filters, or use a **Continue** card to resume a saved quiz.
 - Open the **Question tracker** and tap a numbered square to review your answer. Deleting a saved quiz keeps the answers already recorded in the lab’s progress.
+- **Project → Timeline → Import timetable** fills dates from text-based lesson plan PDFs. It checks the assessment text, then the timetable row and teaching week. For plans with only week numbers, enter the Monday of Week 1 to fill the remaining rows. Review the dates before adding them. The import checks selected rows for valid calendar dates and titles. Deleting timeline dates opens a confirmation dialog.
 - Google sign-in syncs quiz progress and saved quizzes across devices. Refreshing in the same tab returns to the current page or question and restores your scroll position. If you refresh while creating a project, select any pending upload files again.
 
 ## Study tools
