@@ -1089,6 +1089,8 @@ h3 small.mut{font-size:13px;font-weight:600;margin-left:6px}
 .tk-askbtn{margin-left:auto;min-height:38px;padding:6px 12px;font-size:14px}
 .tk-copied:empty{display:none}
 .tk-fb textarea{min-height:150px;margin-top:6px;font:13px/1.45 'JetBrains Mono',monospace}
+.tk-md-guide .tk-how{margin:0 0 12px;font-size:inherit}
+.tk-md-guide pre{white-space:pre-wrap;overflow-wrap:anywhere}
 .tk-askrow{flex-wrap:nowrap;gap:8px}.tk-askrow input{flex:1 1 auto}.tk-askrow button{flex:none}
 .tk-stepask{margin-top:14px}.tk-stepask input{min-height:40px}.tk-stepask .btn{min-height:40px;padding:8px 14px;font-size:15px}.tk-stepask .chip{min-height:40px}
 .tk-reply{margin-top:12px;padding:12px 14px;border-radius:12px;background:var(--bg);border:1px solid var(--line);overflow-wrap:anywhere}
@@ -11797,10 +11799,10 @@ function tkParse(text,fname,qualifyHeadings=false){
 }
 
 /* ---------- copy a question for any AI; if the clipboard is blocked, show the text in a box to copy by hand ---------- */
-function tkCopy(text,wrap){
+function tkCopy(text,wrap,message='Copied ✓ Paste it into Claude, ChatGPT or Gemini.'){
   const st=wrap?.querySelector('.tk-copied'),fb=wrap?.querySelector('.tk-fb');
   const show=()=>{if(!fb)return;fb.hidden=false;const ta=fb.querySelector('textarea');ta.value=text;ta.focus();ta.select();if(st)st.textContent='Copy was blocked. Select the text in the box and copy it (Ctrl+C).'};
-  const ok=()=>{if(fb)fb.hidden=true;if(st)st.textContent='Copied ✓ Paste it into Claude, ChatGPT or Gemini.'};
+  const ok=()=>{if(fb)fb.hidden=true;if(st)st.textContent=message};
   try{if(!navigator.clipboard?.writeText)return show();navigator.clipboard.writeText(text).then(ok,show)}catch(e){show()}
 }
 const tkFbBox='<p class="mut tk-copied" role="status" style="margin:6px 0 0"></p><div class="tk-fb" hidden><textarea readonly aria-label="Text to copy"></textarea></div>';
@@ -12045,6 +12047,7 @@ function trackerPage(){
   if(TK.msg)h+=`<p class="mut" role="status" style="margin:10px 0 0">${esc(TK.msg)}</p>`;
   if(TK.form)h+=tkFormHTML(TK.form==='edit'?p:null);
   if(TK.imp){app.innerHTML=h+tkImportHTML();return}
+  h+=tkMarkdownGuide();
   if(!p){
     app.innerHTML=h+`<div class="gap"></div><section class="zone"><h3>No tracker in this project yet</h3>${tkLoose(d).length&&tkPid()?`<p class="mut" style="margin:8px 0 0">You have ${tkPlural(tkLoose(d).length,'tracker')} not in a project. <button class="chip" data-tk="list">Show them</button></p>`:''}<p class="mut" style="margin:8px 0 14px">Export a chat with any AI (Claude, ChatGPT, Gemini…) as a Markdown (.md) file and import it. The steps, dates and to-do items are picked out for you. Or start an empty tracker.</p><div class="row"><button class="btn" data-tk="imp-open">📥 Import conversation</button><button class="btn alt" data-tk="new">＋ New tracker</button></div></section>`;
     return;
@@ -12450,12 +12453,53 @@ function tkTodoHTML(p){
     <div class="row" style="margin-top:14px"><button class="btn alt${TK.resetArm?' tk-arm':''}" data-tk="reset">${TK.resetArm?'Click again to reset':'↺ Reset list'}</button><span class="mut">Puts the list back to how it was when it was imported or made.</span></div>`;
   return h;
 }
+const TK_MD_EXAMPLE=`# Web Development Lab
+
+## Tested the login form
+Date: 2026-12-08
+Status: Done
+Who: Sam
+Why: Check that incomplete forms cannot be submitted.
+- Tested the form with the email or password left blank.
+Result: The form showed a message beside each missing field.
+Files: src/login.js
+
+## To do
+- [ ] Test the same form on a phone.
+- [x] Check the error messages on desktop.`;
+const TK_MD_PROMPT=`Turn the notes or chat below into Markdown for Revision Quiz Tracker.
+
+Return only the Markdown. Start with one # heading for the project, then use one ## heading per real piece of work. Give each step a short, specific, unique title. Use short bullets for actions actually taken and Result: for what was observed. Include Why: if the reason is known. Use Date: YYYY-MM-DD only if the date is known. Set Status: Done, Doing, or In review only when the source supports it. If a lab guide describes what to do, put those instructions in the to-do list unless my notes say I worked on them.
+
+Put tasks under ## To do. Start pending tasks with - [ ] and completed checklist items with - [x]. Include Who:, Files:, or Commit: fields only when a contributor, relevant path, or real commit hash is given. Omit empty fields, repeated chat, private details, passwords and keys. Keep the final Markdown outside any code fence.
+
+Here is a formatting example. Use facts from my source below, and replace the example content.
+
+${TK_MD_EXAMPLE}
+
+My notes or chat:
+[Paste your notes or chat here]`;
+function tkMarkdownGuide(){
+  return `<details class="tk-fsec tk-md-guide"><summary>How to prepare Markdown for Tracker</summary>
+    <ol class="tk-how">
+      <li><b>Start with the project name and the work you actually did.</b> Use one <code>#</code> heading for the project and one <code>##</code> heading per step. Choose specific titles such as “Tested the login form” so repeated imports can recognise the same work. Add one or two bullets about what you did and a <code>Result:</code> when you know the outcome.</li>
+      <li><b>Separate progress from plans.</b> Use <code>Status: Done</code>, <code>Doing</code> or <code>In review</code> to record progress. Put planned work under <code>## To do</code> with <code>- [ ]</code>. Use <code>- [x]</code> for finished checklist items. Turn lab instructions into to-dos until you have evidence you did the work.</li>
+      <li><b>Add details you can verify.</b> Use <code>Date: YYYY-MM-DD</code> for grouping by week and <code>Who:</code> for team work. <code>Files:</code> adds relevant paths to Project map. <code>Commit:</code> can record a real commit hash. Skip fields you don't know and remove passwords, keys and private details.</li>
+      <li><b>Use any AI tool or write it yourself.</b> Copy the prompt into your AI tool and replace its last line with your notes or chat. Check the output against your actual work. Save the Markdown as a plain-text <code>.md</code> file or paste it under <b>Or paste text</b>.</li>
+      <li><b>Review before saving.</b> In <b>＋ Add → Import a chat or notes</b>, choose your tracker under <b>Save to</b> and select <b>Review first</b>. Use the default on-device reader for formatted Markdown, then confirm the steps and to-dos before saving.</li>
+    </ol>
+    <div class="row"><button type="button" class="chip" data-tk="md-copy" data-tv="prompt">Copy prompt for any AI</button><button type="button" class="chip" data-tk="md-copy" data-tv="example">Copy example Markdown</button></div>
+    ${tkFbBox}
+    <details class="tk-more"><summary>See example Markdown</summary><pre><code>${esc(TK_MD_EXAMPLE)}</code></pre></details>
+  </details>`;
+}
 function tkImportHTML(){
   const D=TK.draft,ai=tkAI();
   if(!D||TK.aiBusy){
     const busy=TK.aiBusy,dis=busy?' disabled':'',n=TK.files.length;
     return `<div class="gap"></div><section class="zone"><div class="row" style="justify-content:space-between"><h3>📥 Import Markdown</h3><button class="chip" data-tk="imp-close">✕ Cancel</button></div>
     <p class="mut" style="margin:6px 0 12px">Add Markdown notes or exported chats. Tracker reads them on this device by default.</p>
+    ${tkMarkdownGuide()}
     <label class="tk-drop"><input type="file" id="tk-file" multiple accept=".md,.markdown,.txt,text/markdown,text/plain"${dis}><span class="tk-drop-ic" aria-hidden="true">📄</span><b>Drop .md files here</b><span class="mut">or click to choose</span></label>
     ${n?`<ul class="tk-files" aria-label="Files to import">${TK.files.map((f,i)=>`<li><span>📄 ${esc(f.name)}</span><small class="mut">${Math.max(1,Math.round(f.size/1024))} KB</small><button type="button" class="tk-x" data-tk="imp-rmfile" data-tv="${i}" aria-label="Remove ${esc(f.name)}" title="Remove"${dis}>×</button></li>`).join('')}</ul>`:''}
     <details class="tk-pastebox"${TK.pasted.trim()?' open':''}><summary>Or paste text</summary><textarea id="tk-paste" placeholder="User: …&#10;Assistant: …" aria-label="Paste a conversation"${busy?' readonly':''}>${esc(TK.pasted)}</textarea></details>
@@ -12501,6 +12545,12 @@ function tkCollect(){
 function trackerAction(a,v,b){
   if(a==='signin'){if(typeof syncSignIn==='function')syncSignIn();return}
   if(!trackerUser())return trackerPage();
+  if(a==='md-copy'){
+    const prompt=v==='prompt';
+    tkCopy(prompt?TK_MD_PROMPT:TK_MD_EXAMPLE,b.closest('.tk-md-guide'),
+      prompt?'Prompt copied. Paste it into your AI tool.':'Example copied. Replace it with your own project details.');
+    return;
+  }
   const d=tkLoad(),p=tkCur(d),redraw=()=>trackerPage();
   if(a!=='reset')TK.resetArm=false;if(a!=='del-person')TK.delArm=false;if(a!=='list-del')TK.listDel='';
   if(a==='fs-link'){tkFsLink(v);return}

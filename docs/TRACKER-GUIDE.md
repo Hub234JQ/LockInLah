@@ -17,6 +17,15 @@ How the Tracker page works. The app's chat AI reads this file to answer "how do 
 - **＋ Add**: make a new tracker or import Markdown notes and exported chats. Files are read on this device by default. Optional AI reading can run for up to 30 seconds per import. Use **Finish on this device** to continue immediately with the local reader.
 - **⋯** on a tracker: Edit, Download (.md), Delete.
 
+## Prepare Markdown for import
+
+Open **How to prepare Markdown for Tracker** on the Tracker page or in the import form. You can copy an example or a prompt for any AI tool.
+
+1. Start with a single `# Project name` heading. Use a specific `## Step title` for each piece of work, with short bullets and a `Result:` if you know the outcome.
+2. Add `Date: YYYY-MM-DD` and `Status: Done`, `Doing` or `In review` when known. `Who:`, `Files:` and `Commit:` are optional. Keep titles and dates consistent when importing updates to the same work.
+3. Under `## To do`, use `- [ ]` for pending items and `- [x]` for completed checklist items. Treat lab instructions as plans until you have done the work.
+4. Save plain text as `.md` or use **Or paste text**. Choose a destination under **Save to**, then use **Review first** before saving. The default on-device reader understands this format.
+
 ## Ask AI
 
 - **💬 Ask AI** (next to the tabs) opens the chat bubble with a thread for the open tracker.
