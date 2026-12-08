@@ -32,7 +32,7 @@ The repository's default Firebase configuration connects the local copy to the s
 - Open the **Question tracker** and tap a numbered square to review your answer. Deleting a saved quiz keeps the answers already recorded in the lab’s progress.
 - **Quiz** asks before starting a new set or generating questions with AI. The generation progress includes **Cancel generation**. **Resume** opens the saved sets inside quiz setup.
 - **Profile** shows project count, revision quiz accuracy and anime quiz accuracy. Anime accuracy counts correct answers in solo anime quiz modes from the time this feature is available. Open **Project accuracy** for a breakdown.
-- **Karaoke** shows five popular anime shortcuts and one season at a time. Japanese lyrics show generated romaji underneath when a reading is available. For a full-song sing-along, paste an embeddable YouTube link or choose an MP4 or WebM file. Song previews still support pitch scoring. Full videos use the video player and lyrics.
+- **Karaoke** shows five popular anime shortcuts and one season at a time. Japanese lyrics show generated romaji underneath when a reading is available. Use the same box to search by anime, song or artist, or paste an embeddable YouTube link for a full-song sing-along. You can also choose an MP4 or WebM file. Turn on **Show English** to translate lyrics while you use the controls or sing. Song previews still support pitch scoring. Full videos use the video player and lyrics.
 - The phone navigation has **Project**, **Games** and **Profile**. Use the Quiz and Tracker cards in Project, and open Help from Profile.
 - **Project → Timeline → Import timetable** accepts PDFs, PNG/JPEG/WebP screenshots or photos, and CSV. Scans and images use English text recognition in the browser. Review the dates before saving. Exact dates take precedence over week estimates, and plans with only week numbers may need the Monday of Week 1. To update existing entries in a spreadsheet, export the saved timeline CSV and keep its ID column when importing it again.
 - Google sign-in syncs quiz progress and saved quizzes across devices. Refreshing in the same tab returns to the current page or question and restores your scroll position. If you refresh while creating a project, select any pending upload files again.
@@ -66,6 +66,8 @@ The course test has 20 MCQs and 6 short answers in 90 minutes. Use the labs to p
 
 ## Projects (your own modules)
 Open **Study → Projects**.
+
+Open **Project → Obsidian notes → Link folder** and choose your school notes folder. The library reads Markdown in that folder and its subfolders. Open a note to read it or choose **Make quiz from note** to add it to a project draft. Linked folders refresh while the library is open in a browser with folder access. Use **Sync now** to refresh on demand. If your browser uses a folder upload, choose the folder again to refresh. The notes and folder link stay in this browser.
 
 - **+ New project** accepts PDF, Word, PowerPoint, HTML, notebooks, text, Markdown, Python and CSV files. Add files or a folder, or drop files into the form. Each file becomes a topic. Set the question count per file, optionally choose the exact types, and add a focus if needed.
 - Choose **Built-in AI** to use your configured provider, or **Use your own AI** to copy a prompt into Claude, ChatGPT or Gemini and paste the reply back. Both use the same files, focus, and question counts.
