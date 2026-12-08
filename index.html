@@ -7854,7 +7854,7 @@ async function tkReadAll(){
 }
 /* save a draft (from the preview or straight from Import all); returns the new trackers, or a message when nothing was saved */
 function tkSaveDraft(D,target=''){
-  const d=tkLoad(),added=[],into=target?d.people.find(p=>p.id===target):null;let addS=0,addT=0;
+  const d=tkLoad(),added=[],into=target?d.people.find(p=>p.id===target):null;let addS=0,addT=0,upS=0;
   for(const q of D.people){
     const steps=q.steps.filter(s=>s.title.trim()||s.why.trim()||s.did.length||s.result.trim()).map(s=>({id:tkId(),title:tkCut(s.title,90)||'Step',date:s.date||'',why:tkCut(s.why,300),did:s.did.map(x=>tkCut(x,300)).slice(0,20),result:tkCut(s.result,300),task:tkCut(s.task,40),...(s.who?.trim()?{who:tkCut(s.who,40)}:{}),...tkExtra(s),status:tkSt(s.status)}));
     const team=tkTeamClean(q.team);
@@ -7863,7 +7863,9 @@ function tkSaveDraft(D,target=''){
     if(into){
       const who=q.name&&q.name!==q.fromFile&&q.name!==into.name&&q.name.trim().split(/\s+/).length<=3?tkCut(q.name,40):'';if(who)steps.forEach(x=>{if(!x.who)x.who=who});
       const key=x=>x.title.trim().toLowerCase()+'|'+(x.date||''),haveS=new Set(into.steps.map(key)),haveT=new Set(into.todo.map(t=>t.text.trim().toLowerCase()));
-      for(const x of steps)if(!haveS.has(key(x))){haveS.add(key(x));into.steps.push(x);addS++}
+      /* a step already there gets the details it is missing (code, files, commits, does/affects/fixes, link, who) */
+      for(const x of steps){if(!haveS.has(key(x))){haveS.add(key(x));into.steps.push(x);addS++;continue}
+        const old=into.steps.find(o=>key(o)===key(x));let up=false;for(const k of [...TK_XK,'who'])if(x[k]&&!(Array.isArray(old[k])?old[k].length:old[k])){old[k]=x[k];up=true}if(up)upS++}
       for(const t of todo){const k=t.text.trim().toLowerCase();if(haveT.has(k))continue;haveT.add(k);into.todo.push(t);(into.todo0??=[]).push({...t});addT++}
       for(const m of team)if(!tkArr(into.team).some(x=>x.name===m.name))(into.team=tkArr(into.team)).push(m);
       continue;
@@ -7871,9 +7873,9 @@ function tkSaveDraft(D,target=''){
     added.push({id:tkId(),name:tkCut(q.name,80)||'Imported conversation',role:tkCut(q.role,60),...(team.length?{team}:{}),...(tkPid()?{proj:tkPid()}:{}),steps,todo,todo0:todo.map(t=>({...t}))});
   }
   if(into){
-    if(!addS&&!addT)return `Nothing new to add: those steps and items are already in “${into.name}”.`;
+    if(!addS&&!addT&&!upS)return `Nothing new to add: those steps and items are already in “${into.name}”.`;
     d.cur=into.id;if(!tkSave(d,into.id))return TK.msg;
-    return [{...into,merged:{addS,addT}}];
+    return [{...into,merged:{addS,addT,upS}}];
   }
   if(!added.length)return 'Nothing to save: every step and item is empty.';
   added.forEach(x=>x.updated=Date.now());
@@ -7884,7 +7886,7 @@ function tkSaveDraft(D,target=''){
 function tkImpDone(added,extra=''){
   TK.imp=false;TK.draft=null;TK.pasted='';TK.files=[];TK.impMsg='';TK.tab='done';TK.open.clear();
   const m=added[0].merged;
-  TK.msg=m?`Added ${tkPlural(m.addS,'step')} and ${tkPlural(m.addT,'to-do item')} to “${added[0].name}” ✓ (items already there were skipped).${extra?' '+extra:''}`
+  TK.msg=m?`Added ${tkPlural(m.addS,'step')} and ${tkPlural(m.addT,'to-do item')} to “${added[0].name}” ✓${m.upS?` and filled in code, files or commits on ${tkPlural(m.upS,'step')} already there`:''} (items already there were skipped).${extra?' '+extra:''}`
     :`Imported ✓ ${added.length>1?added.length+' trackers: '+added.map(x=>x.name).join(', ')+'. Pick one under Viewing.':'“'+added[0].name+'”.'}${extra?' '+extra:''}`;
 }
 async function tkImportGo(mode){
