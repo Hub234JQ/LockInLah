@@ -166,6 +166,7 @@ h1:focus,h2:focus,h3:focus,[tabindex="-1"]:focus{outline:none}.start-timer b{dis
 .nav-brand>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .upd-btn{display:inline-grid;place-items:center;width:26px;height:26px;padding:0;border-radius:50%;border:1px solid var(--co);background:transparent;color:var(--co);cursor:pointer;position:relative;flex:none}
 .app-nav [data-page="help"].dot{position:relative}.app-nav [data-page="help"].dot::after{content:'';position:absolute;top:6px;right:8px;width:8px;height:8px;border-radius:50%;background:#f0883e}
+#ov-title{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.ov-ren{background:none;border:0;cursor:pointer;font-size:18px;opacity:.55;padding:4px;border-radius:8px}.ov-ren:hover,.ov-ren:focus-visible{opacity:1;background:var(--line)}#ov-name{font:inherit;font-size:.8em;min-width:0;flex:1 1 220px;max-width:460px}.linkbtn{background:none;border:0;padding:0;color:var(--co);text-decoration:underline;cursor:pointer;font:inherit}
 .help-tabs{display:flex;gap:8px;margin:4px 0 14px}.help-list{display:grid;gap:10px}
 .help-sec summary{cursor:pointer;font-weight:700;font-size:17px;display:flex;align-items:center;gap:10px;list-style:none}.help-sec summary::-webkit-details-marker{display:none}.help-sec summary::after{content:'+';margin-left:auto;color:var(--mut);font-weight:400;font-size:20px}.help-sec[open] summary::after{content:'–'}
 .help-ic{width:32px;height:32px;border-radius:9px;display:grid;place-items:center;background:var(--bg);font-size:17px;flex:none}
@@ -2680,10 +2681,14 @@ const PROJ=PROJS.find(p=>p.id===lsr(AKEY,'aml'))||(AMLON?null:PROJS[0]||null);
 const EMPTY=!PROJ&&!AMLON;
 /* labs taken out of the AML quiz: concepts, RL tutorial, wine extra */
 {const HIDE=new Set(['C1','C2','RL','P7x']);LABS.splice(0,LABS.length,...LABS.filter(l=>!HIDE.has(l[0])));B.splice(0,B.length,...B.filter(q=>!HIDE.has(q.l)))}
+/* the built-in project can be renamed (and its topics), kept as small overrides instead of a copy */
+const AMLNK='amlq-aml-name',AMLTK='amlq-aml-topics';
+const AML_NAME=()=>{try{return String(lsr(AMLNK,'')||'').trim().slice(0,60)||'AML Test 2'}catch(e){return 'AML Test 2'}};
+{const t=lsr(AMLTK,{});if(t&&typeof t==='object')LABS.forEach(l=>{if(typeof t[l[0]]==='string'&&t[l[0]].trim())l[1]=t[l[0]].trim().slice(0,80)})}
 const AML_LABS=LABS.slice(),AML_B=B.slice();
 if(PROJ){LABS.splice(0,LABS.length,...PROJ.labs);B.splice(0,B.length,...PROJ.qs)}else if(EMPTY){LABS.length=0;B.length=0}
 const LN=Object.fromEntries(LABS);
-const PNAME=PROJ?PROJ.name:EMPTY?'Revision':'AML Test 2';
+const PNAME=PROJ?PROJ.name:EMPTY?'Revision':AML_NAME();
 const COURSE=PROJ?'polytechnic student revising "'+PROJ.name+'"':'polytechnic Applied Machine Learning test (NYP)';
 const CTXRULE=' FULL CONTEXT RULE: every question must be answerable from what it shows, without the source. If it uses a variable, DataFrame, array, list, file or earlier output (e.g. df, a2, X_train, y_scores, a confusion matrix), put the code that creates it in "c", copied exactly from the source, plus the printed output the student needs as # comment lines (for a table, a few rows; keep each line under about 40 characters, cut long tables with "# ..."). Never write "Same data" or "the lab\'s X" without showing X again.';
 const STYLE='The users are polytechnic students. Keep every fact, formula, number and piece of code exactly as the source material gives it, but explain in simple, everyday words a polytechnic student understands: short sentences, no unexplained jargon (if a technical term is needed, explain it in a few plain words the first time), and a small concrete example where it helps.';
@@ -3852,7 +3857,7 @@ function profile(){
   const identity=own.name.trim()||defaultName;
   const avatar=own.photo||accountPhoto();
   const initials=identity.trim().split(/\s+/).slice(0,2).map(word=>Array.from(word)[0]||'').join('').toUpperCase();
-  const modules=[...(AMLON?[['AML Test 2','amlq-lab-v1']]:[]),...PROJS.map(p=>[p.name,'amlq-p-'+p.id])];
+  const modules=[...(AMLON?[[AML_NAME(),'amlq-lab-v1']]:[]),...PROJS.map(p=>[p.name,'amlq-p-'+p.id])];
   let attempted=0,correct=0;
   const rows=modules.map(([name,key])=>{
     const records=Object.values((key===KEY?P:ls.get(key+':p',{}))||{}).filter(r=>r?.r==='c'||r?.r==='w');
@@ -7741,7 +7746,7 @@ function overviewPage(){
     return `<li class="k-${k}${n<0?' past':''}"><div class="ov-date" aria-hidden="true"><b>${d.getDate()}</b><span>${esc(ovMon(d))}</span></div><div class="ov-body"><b>${esc(e.title)}</b><span class="ov-tag">${esc(OV_KINDS[k])}</span><div class="when">${esc(d.toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long',year:'numeric'}))} · <span class="${n>=0&&n<=7?'soon':''}">${ovWhen(n)}</span></div></div><div class="ov-acts"><button class="chip ov-ic" data-a="ov-edit" data-v="${esc(e.id)}" title="Edit" aria-label="Edit ${esc(e.title)}">✏️</button><button class="chip ov-ic" data-a="ov-del" data-v="${esc(e.id)}" title="Delete" aria-label="Delete ${esc(e.title)}">🗑️</button></div></li>`};
   const kpi=(v,l,a,cls='')=>`<button class="ov-kpi${cls}" data-a="${a}"><b>${v}</b><span>${l}</span></button>`;
   const conf=OV.confirm==='all'?`Delete all ${ev.length} dates? This cannot be undone.`:OV.confirm==='past'?`Delete ${past.length} past date${past.length===1?'':'s'}?`:'';
-  app.innerHTML=`<div class="dashboard-head"><div><h2>📁 ${esc(PNAME)}</h2><p class="mut">Project overview</p></div><div class="row"><button class="btn alt" data-a="projects" title="See, add or switch projects">📁 Switch project</button></div></div>
+  app.innerHTML=`<div class="dashboard-head"><div><h2 id="ov-title">📁 <span>${esc(PNAME)}</span>${EMPTY?'':'<button class="ov-ren" data-a="ov-rename" title="Rename project" aria-label="Rename project">✏️</button>'}</h2><p class="mut">Project overview</p></div><div class="row"><button class="btn alt" data-a="projects" title="See, add or switch projects">📁 Switch project</button></div></div>
   <div class="ov-kpis">${kpi(`${tried}/${all.t}`,'questions tried','home')}${kpi(tried?acc+'%':'–','right so far','home')}${kpi(tu?tasks.length:'–',tu?'to-do left':'to-do (sign in)',tu?'tracker-open':'overview')}${kpi(next?esc(ovWhen(nIn)):'＋',next?'until '+esc(next.title):'add your next test','ov-jump',next&&nIn<=7?' soon':'')}</div>
   <div class="gap"></div>
   <div class="ov-grid">
@@ -7775,20 +7780,20 @@ function projects(){
   const card=(id,name,info,custom,nq)=>{const cur=(PROJ?PROJ.id:'aml')===id;return `<div class="card pj-card${cur?' cur':''}"><div class="top"><div style="min-width:0"><b>${esc(name)}</b>${cur?' <span class="tag">Open now</span>':''}${info?`<div class="mut">${info}</div>`:''}${parts(id,nq)}</div><div class="row">${cur?'<button class="btn" data-a="overview">View</button>':`<button class="btn" data-open="${id}">Open</button>`}<details class="xio"><summary class="chip" aria-label="More for ${esc(name)}">⋯</summary><div class="pf-menu" role="menu"><button role="menuitem" data-edit="${id}">✏️ Edit</button><button role="menuitem" data-dl="${id}">📤 Download</button>${custom?`<button role="menuitem" data-del="${id}">🗑️ Delete</button>`:''}</div></details></div></div>${custom&&DELP===id?`<div class="row" style="margin-top:10px"><span class="mut">Delete ${esc(name)}?</span><button class="chip" data-delyes="${id}">Yes, delete</button><button class="chip" data-a="delno">Cancel</button></div>`:''}</div>`};
   let h;
   if(EDP&&!(NPFORM||tgt||MAN)){
-    const p=PROJS.find(x=>x.id===EDP);
+    const p=edProj(EDP),built=EDP==='aml';
     if(p){
       h=`<div class="top"><button class="btn alt" data-a="edback">← Projects</button></div><div class="gap"></div><section class="zone"><h3 style="margin-bottom:12px">Edit project</h3>
       <label class="lbl" for="edname" style="display:block;margin-top:0">Project name</label><input type="text" id="edname" maxlength="60" value="${esc(p.name)}">
-      <p class="lbl">Topics</p>`+p.labs.map(([c,n])=>{const k=p.qs.filter(q=>q.l===c).length;return `<div class="row" style="margin-bottom:8px"><b style="color:var(--co);width:34px">${esc(c)}</b><input type="text" data-tn="${esc(c)}" maxlength="80" value="${esc(n)}" style="flex:1 1 220px"><span class="mut">${k} question${k===1?'':'s'}</span>${EDDEL===c?`<button class="chip" data-tdy="${esc(c)}">Yes, delete topic</button><button class="chip" data-a="tdn">Cancel</button>`:`<button class="chip" data-td="${esc(c)}">Delete</button>`}</div>`}).join('')+
-      `<div class="row" style="margin-top:6px"><button class="chip" data-addto="${p.id}">+ Add files (new topics)</button></div>
-      <div class="gap"></div><div class="row"><button class="btn" data-a="edsave">Save changes</button><button class="btn alt" data-a="edback">Cancel</button></div><p class="mut" id="edmsg">${esc(EDMSG)}</p></section>`;
+      <p class="lbl">Topics</p>`+p.labs.map(([c,n])=>{const k=p.qs.filter(q=>q.l===c).length;return `<div class="row" style="margin-bottom:8px"><b style="color:var(--co);width:34px">${esc(c)}</b><input type="text" data-tn="${esc(c)}" maxlength="80" value="${esc(n)}" style="flex:1 1 220px"><span class="mut">${k} question${k===1?'':'s'}</span>${built?'':EDDEL===c?`<button class="chip" data-tdy="${esc(c)}">Yes, delete topic</button><button class="chip" data-a="tdn">Cancel</button>`:`<button class="chip" data-td="${esc(c)}">Delete</button>`}</div>`}).join('')+
+      (built?`<p class="mut" style="margin-top:6px">This is the built-in project: you can rename it and its topics. To delete topics or add files, <button class="linkbtn" data-a="edcopy">make an editable copy</button>.</p>`:`<div class="row" style="margin-top:6px"><button class="chip" data-addto="${p.id}">+ Add files (new topics)</button></div>`)+`
+<div class="gap"></div><div class="row"><button class="btn" data-a="edsave">Save changes</button><button class="btn alt" data-a="edback">Cancel</button></div><p class="mut" id="edmsg">${esc(EDMSG)}</p></section>`;
       app.innerHTML=h;return;
     }
     EDP=null;
   }
   if(!(NPFORM||tgt||MAN)){
     h=`<div class="top"><h2 style="margin:0">📁 Projects</h2><div class="row" style="margin-left:auto"><button class="backbtn" data-a="overview" title="Back to Project" aria-label="Back to Project"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button class="btn" data-a="npnew">+ New project</button></div></div><p class="mut" id="impmsg" style="margin:8px 0 0">${esc(IMPMSG)}</p><div class="gap"></div><h2 style="font-size:22px;margin-bottom:12px">My projects</h2><div class="plist">`;
-    if(AMLON)h+=card('aml','AML Test 2','Built in: Test 2 practice and code exercises',false,(PROJ?null:B.filter(q=>!q.g).length));
+    if(AMLON)h+=card('aml',AML_NAME(),'Built in: Test 2 practice and code exercises',false,(PROJ?null:B.filter(q=>!q.g).length));
     PROJS.forEach(p=>{h+=card(p.id,p.name,p.labs.length?p.labs.length+' topic'+(p.labs.length===1?'':'s'):'',true,p.qs.length)});
     if(!PROJS.length)h+=`<p class="mut">No projects of your own yet. Press <b>+ New project</b> to make one from your notes or slides, or <b>Import file</b> on the Quiz page to load one a friend sent you.</p>`;
     h+=`</div>`;
@@ -9096,7 +9101,7 @@ function restore(o){
   });
 }
 function dlProj(id){
-  const p=id==='aml'?{name:'AML Test 2',labs:AML_LABS,qs:AML_B,files:{}}:PROJS.find(x=>x.id===id);if(!p)return;
+  const p=id==='aml'?{name:AML_NAME(),labs:AML_LABS,qs:AML_B,files:{}}:PROJS.find(x=>x.id===id);if(!p)return;
   const data={format:PFMT,version:1,name:p.name,labs:p.labs,qs:p.qs.filter(q=>!q.g).map(q=>{const o=q.t==='s'?{l:q.l,t:'s',q:q.q,a:q.a,k:q.k}:{l:q.l,q:q.q,o:q.o,a:q.a,e:q.e};if(q.c)o.c=q.c;if(q.generated)o.generated=true;if(q.web)o.web=q.web;return o}),files:p.files||{}};
   const json=JSON.stringify(data,null,1),fname=(p.name.replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'-')||'project')+'.json';
   saveFile(fname,json);
@@ -9136,9 +9141,24 @@ async function addShared(file){
   if(!p){IMPMSG='Could not load that shared project.';return projects()}
   p.shared=file;addProj(p,'Added "'+p.name+'". Press Open to use it.');
 }
+function ovRename(){
+  const h=document.getElementById('ov-title');if(!h||h.querySelector('input'))return;
+  const id=PROJ?PROJ.id:'aml';
+  h.innerHTML=`📁 <input id="ov-name" type="text" maxlength="60" value="${esc(PNAME)}" aria-label="Project name"><button class="btn" id="ov-name-ok">Save</button><button class="btn alt" id="ov-name-no">Cancel</button>`;
+  const i=h.querySelector('input');i.focus();i.select();
+  const done=ok=>{if(ok&&i.value.trim()&&i.value.trim()!==PNAME){if(renameProj(id,i.value))return location.reload()}overviewPage()};
+  i.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();done(true)}else if(e.key==='Escape')done(false)});
+  h.querySelector('#ov-name-ok').onclick=()=>done(true);h.querySelector('#ov-name-no').onclick=()=>done(false);
+}
 function edSave(){
-  const p=PROJS.find(x=>x.id===EDP);if(!p)return;
   const nm=((document.getElementById('edname')||{}).value||'').trim();if(!nm){EDMSG='The project needs a name.';return projects()}
+  if(EDP==='aml'){
+    renameProj('aml',nm);
+    const t={};document.querySelectorAll('[data-tn]').forEach(i=>{const v=i.value.trim();if(v)t[i.dataset.tn]=v.slice(0,80)});ls.set(AMLTK,t);
+    EDP=null;EDMSG='';if(!PROJ){location.reload();return}
+    IMPMSG='Saved "'+AML_NAME()+'".';return projects();
+  }
+  const p=PROJS.find(x=>x.id===EDP);if(!p)return;
   p.name=nm.slice(0,60);
   document.querySelectorAll('[data-tn]').forEach(i=>{const l=p.labs.find(x=>x[0]===i.dataset.tn);const v=i.value.trim();if(l&&v)l[1]=v.slice(0,80)});
   saveProjs();EDP=null;EDMSG='';
@@ -9152,13 +9172,20 @@ function edDelTopic(c){
   p.labs=p.labs.filter(l=>l[0]!==c);p.qs=p.qs.filter(q=>q.l!==c);if(p.files)delete p.files[c];
   saveProjs();EDDEL=null;EDMSG='Topic deleted.';projects();
 }
-function editProj(id){
-  if(id==='aml'){
+const edProj=id=>id==='aml'?{id:'aml',name:AML_NAME(),labs:AML_LABS,qs:AML_B.filter(q=>!q.g)}:PROJS.find(x=>x.id===id);
+function amlCopy(){
     const p=cleanProj({format:PFMT,name:'AML Test 2 (my copy)',labs:AML_LABS,qs:AML_B.filter(q=>!q.g).map(q=>q.t==='s'?{l:q.l,t:'s',q:q.q,a:q.a,k:q.k,c:q.c}:{l:q.l,q:q.q,o:q.o,a:q.a,e:q.e,c:q.c}),files:{}});
     if(!p)return;PROJS.push(p);if(!saveProjs()){PROJS.pop();IMPMSG='Browser storage is full.';return projects()}
-    IMPMSG='The built-in project can’t be changed, so an editable copy was made.';id=p.id;
-  }
+  IMPMSG='Made an editable copy: "'+p.name+'". Open it to use it.';EDP=p.id;EDDEL=null;EDMSG='';projects();window.scrollTo(0,0);
+}
+function editProj(id){
   EDP=id;EDDEL=null;EDMSG='';projects();window.scrollTo(0,0);
+}
+/* rename a project (the built-in one keeps its name in a small override) */
+function renameProj(id,name){
+  const nm=String(name||'').trim().slice(0,60);if(!nm)return false;
+  if(id==='aml'){if(nm==='AML Test 2')ls.del(AMLNK);else ls.set(AMLNK,nm);return true}
+  const p=PROJS.find(x=>x.id===id);if(!p)return false;p.name=nm;return saveProjs();
 }
 function openProj(id){
   if(id==='aml'&&!AMLON)ls.set(AMLK,true);
@@ -9377,7 +9404,7 @@ function tkSave(d,touch=d.cur){
 /* each project has its own Study and its own trackers: a tracker keeps the id of its project in .proj.
    Trackers with no project (or whose project was deleted) are "not in a project" and can be moved into the open one. */
 const tkPid=()=>{try{return PROJ?PROJ.id:AMLON?'aml':''}catch(e){return ''}};
-const tkPname=id=>{try{return id==='aml'?(AMLON?'AML Test 2':''):PROJS.find(x=>x.id===id)?.name||''}catch(e){return ''}};
+const tkPname=id=>{try{return id==='aml'?(AMLON?AML_NAME():''):PROJS.find(x=>x.id===id)?.name||''}catch(e){return ''}};
 const tkLoose=d=>d.people.filter(p=>!p.proj||!tkPname(p.proj));
 const tkMine=d=>tkPid()?d.people.filter(p=>p.proj===tkPid()):tkLoose(d);
 const tkCur=d=>{const m=tkMine(d);return m.find(p=>p.id===d.cur)||m[0]||null};
@@ -10633,6 +10660,8 @@ app.addEventListener('click',e=>{
   else if(a==='ai-export'){aiExport()}
   else if(a==='imp'){const i=document.getElementById('impfile');if(i)i.click()}
   else if(a==='edsave'){edSave()}
+  else if(a==='edcopy'){amlCopy()}
+  else if(a==='ov-rename'){ovRename()}
   else if(a==='edback'){EDP=null;EDDEL=null;EDMSG='';projects();window.scrollTo(0,0)}
   else if(a==='tdn'){EDDEL=null;projects()}
   else if(a==='npnew'){NPFORM=true;NPT=null;MAN=null;NPMSG='';NPSEL=[];NP_METHOD='';NPNAME='';NPFOCUS='';NPRETRY=false;projects();window.scrollTo(0,0)}
