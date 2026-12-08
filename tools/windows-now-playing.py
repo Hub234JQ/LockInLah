@@ -1,9 +1,9 @@
-"""Share the active Windows media session with Revision Quiz over loopback.
+"""Share the active Windows media session with LockInLah over loopback.
 
 GET  /now-playing  -> {"track": {...} | null}
 GET  /thumbnail    -> the current song's cover image (PNG or JPEG)
 POST /control      -> body {"action": "toggle" | "next" | "previous"} or {"action": "seek", "position": seconds}
-Only the Revision Quiz site (checked by Origin and Host) can use it, so no connection code is needed.
+Only the LockInLah site (checked by Origin and Host) can use it, so no connection code is needed.
 """
 
 import asyncio
@@ -243,8 +243,8 @@ async def main():
 
     with LocalServer(("127.0.0.1", PORT), handler_for(lambda: state["snapshot"], control, lambda: state["thumb"])) as server:
         Thread(target=server.serve_forever, daemon=True).start()
-        say("Revision Quiz music helper is running.")
-        say("Open Music in Revision Quiz on this laptop. Keep this window open (you can minimise it).")
+        say("LockInLah music helper is running.")
+        say("Open Music in LockInLah on this laptop. Keep this window open (you can minimise it).")
         try:
             while not QUIT.is_set():
                 try:
@@ -269,7 +269,7 @@ async def main():
 
 
 # ---------- the .exe: runs hidden with a tray icon and can start with Windows ----------
-APP = "Revision Quiz music helper"
+APP = "LockInLah music helper"
 FROZEN = getattr(sys, "frozen", False)
 QUIT = Event()
 RUN_KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"
