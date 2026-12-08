@@ -1027,6 +1027,12 @@ table{width:100%;border-collapse:collapse;font-size:15px}td,th{padding:8px 6px;b
 .pf-progress b{overflow-wrap:anywhere}
 .pf-progress li span{flex:none}
 .pf-out{text-align:center;margin-top:16px}.pf-head{position:relative}
+.pf-acct{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px}
+.pf-acct>*{min-height:32px;padding:4px 12px;font-size:13px}
+.pf-acct-btn{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);border-radius:999px;background:transparent;color:var(--mut);font:inherit;font-size:13px;font-weight:500;cursor:pointer}
+.pf-acct-btn:hover,.pf-acct-btn:focus-visible{color:var(--ink);border-color:var(--co)}
+.pf-acct-btn[data-a=syncout]:hover{color:var(--no);border-color:var(--no)}
+@media (max-width:560px){.pf-acct{margin-right:-96px;gap:6px}.pf-acct>*{min-height:30px;padding:3px 10px;font-size:12.5px}}
 @media (max-width:560px){.pf-coins{position:absolute;top:0;right:0}.pf-head{gap:12px}.pf-head .profile-avatar{width:64px;height:64px;font-size:20px}.pf-id{padding-right:96px;min-width:0;flex:1}.pf-name h2,.pf-name b{font-size:20px;overflow-wrap:anywhere}.pf-stats{gap:8px}.pf-stat{padding:10px}.pf-stat b{font-size:20px}.pf-stat span{font-size:11.5px;line-height:1.3;display:block}.pf-link{flex-direction:column;gap:2px;font-size:13px}}
 .modal{position:fixed;inset:0;background:rgba(5,8,20,.6);display:grid;place-items:center;padding:16px;z-index:50}
 .modal .card{max-width:440px;width:100%;box-shadow:0 10px 40px rgba(0,0,0,.4)}
@@ -4256,6 +4262,7 @@ function profile(){
       <input id="profile-photo" type="file" accept="image/jpeg,image/png,image/webp" hidden></div>
     <div class="pf-id"><p class="mut pf-kicker">Profile <span class="role-tag role-${accountRole()}">${ROLE_LABEL[accountRole()]}</span></p>${editing?`<div class="pf-name-edit"><input id="profile-name" type="text" maxlength="40" aria-label="Display name" value="${esc(profileDraft.name)}" placeholder="${esc(defaultName)}"><button class="chip" data-a="profile-save" title="Save name" aria-label="Save name">✓</button><button class="chip" data-a="profile-cancel" title="Cancel" aria-label="Cancel">✕</button></div>`
       :`<div class="pf-name"><h2>${esc(identity)}</h2><button class="pf-pen" data-a="profile-edit" title="Edit name" aria-label="Edit name">✏️</button></div>`}
+      ${SY.user&&!SY.user.isAnonymous&&!editing?`<div class="pf-acct">${appInstallButton()}<button class="pf-acct-btn" data-a="syncin" title="Sign in with a different Google account">Switch account</button><button class="pf-acct-btn" data-a="syncout">↪ Sign out</button></div>`:''}
       ${PF.msg?`<p class="mut" role="status" style="margin:4px 0 0;font-size:13px">${esc(PF.msg)}</p>`:''}</div>
     <button class="chip pf-coins" data-a="leaderboard" data-v="coins" title="Coins from all games · open the coins leaderboard">${coinTag()}</button></div>
     <div class="pf-stats">
@@ -4266,7 +4273,7 @@ function profile(){
     ${`<div class="pf-links"><button class="pf-link" data-a="friends" title="Your friends and invite link">👥<span>Friends</span></button><button class="pf-link" data-a="leaderboard">🏆<span>Leaderboard</span></button><button class="pf-link" data-a="settings" title="Look, study, AI and account settings">⚙️<span>Settings</span></button><button class="pf-link profile-help" data-a="help-open">❓<span>Help</span></button></div>`}</section>
     ${rows?`<details class="zone pf-progress"><summary>Project accuracy</summary><ul>${rows}</ul></details>`:''}
     ${PF.view&&avatar?`<div class="pf-view" data-a="pf-view-close" role="dialog" aria-label="Profile photo, click to close"><img src="${esc(avatar)}" alt="" referrerpolicy="no-referrer"></div>`:''}
-    ${SY.user&&!SY.user.isAnonymous?`<p class="pf-out">${appInstallButton()} <button class="chip" data-a="syncin">Switch Google account</button> <button class="chip" data-a="syncout">↪ Sign out</button></p>`:''}`;
+`;
   const nameBox=document.getElementById('profile-name');
   nameBox?.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();app.querySelector('[data-a=profile-save]')?.click()}else if(e.key==='Escape')app.querySelector('[data-a=profile-cancel]')?.click()});
   const image=document.getElementById('profile-avatar-image');
