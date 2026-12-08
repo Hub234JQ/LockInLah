@@ -177,6 +177,9 @@ h1:focus,h2:focus,h3:focus,[tabindex="-1"]:focus{outline:none}.start-timer b{dis
 @media(max-width:700px){.ov-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.ov-grid{grid-template-columns:1fr}.ov-add{grid-template-columns:1fr 1fr}.ov-add .ov-t{grid-column:1/-1}}
 .nav-brand{display:none}
 .nav-brand>span{display:flex;align-items:center;gap:8px;white-space:nowrap;min-width:0}
+.nav-brand-acts{display:flex;align-items:center;gap:6px;flex:none}
+.inst-btn{display:inline-grid;place-items:center;width:26px;height:26px;padding:0;border-radius:50%;border:1px solid var(--line);background:transparent;color:var(--co);cursor:pointer;flex:none}.inst-btn[hidden]{display:none}.inst-btn:hover{border-color:var(--co);background:color-mix(in srgb,var(--co) 14%,transparent)}
+@media(min-width:601px){.inst-pf{display:none!important}}
 .upd-btn{display:inline-grid;place-items:center;width:26px;height:26px;padding:0;border-radius:50%;border:1px solid var(--co);background:transparent;color:var(--co);cursor:pointer;position:relative;flex:none}
 .app-nav [data-page="help"].dot{position:relative}.app-nav [data-page="help"].dot::after{content:'';position:absolute;top:6px;right:8px;width:8px;height:8px;border-radius:50%;background:#f0883e}
 #ov-head>span{user-select:none;caret-color:transparent}#ov-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.ov-ren{background:none;border:0;cursor:pointer;font-size:18px;opacity:.55;padding:4px;border-radius:8px}.ov-ren:hover,.ov-ren:focus-visible{opacity:1;background:var(--line)}#ov-name{font:inherit;font-size:.8em;min-width:0;flex:1 1 220px;max-width:460px}.linkbtn{background:none;border:0;padding:0;color:var(--co);text-decoration:underline;cursor:pointer;font:inherit}
@@ -910,6 +913,8 @@ body.chat-open #menufab:not(.open){z-index:40}
 .utility-dock>.tool-pinned.dragging{opacity:.92;outline:2px solid var(--co);outline-offset:-1px;box-shadow:0 8px 24px rgb(0 0 0/.35)!important;z-index:2}
 .utility-dock .music-player{padding:10px 12px 12px!important}
 .utility-dock .chatpanel{height:min(335px,48dvh)!important}
+/* wide screens: the pinned column has room, so Revi gets more height */
+@media(min-width:1180px){.utility-dock .chatpanel{height:min(560px,calc(100dvh - 60px))!important}}
 .utility-dock .chatpanel .chgrip,.utility-dock .chatpanel #chsize,.utility-dock .chatpanel #chsplit,.utility-dock .chatpanel #chwhere{display:none!important}
 .utility-dock .chatpanel .chd{padding:4px 6px 4px 9px}
 .utility-dock .chatpanel .chd button{width:30px;min-width:30px;padding:0}
@@ -1466,7 +1471,7 @@ h3 small.mut{font-size:13px;font-weight:600;margin-left:6px}
 <body>
 <noscript><div style="max-width:640px;margin:40px auto;padding:0 20px;font-family:system-ui,sans-serif;color:#dde3ff"><h1>LockInLah</h1><p>Free revision quiz for polytechnic students: practise lab questions, MCQ and short answers with simple explanations, make quizzes from your own notes, keep a timeline of tests and deadlines, and play study games.</p><p>Please turn on JavaScript to use the app.</p></div></noscript>
 <nav class="app-nav" id="app-nav" aria-label="Main navigation" hidden><div class="nav-inner">
-  <div class="nav-brand"><span><img src="./icons/icon-64.png" alt="" width="28" height="28">LockInLah</span><button type="button" class="upd-btn" data-upd hidden title="A new version is ready. Click to reload." aria-label="Reload to get the new version"></button></div><div class="nav-destinations"><div class="nav-grp"><button type="button" data-page="overview"><span class="nav-ic" aria-hidden="true">📁</span>Project</button><button type="button" class="nav-caret" data-navtoggle aria-expanded="true" aria-controls="nav-sub" title="Show or hide Quiz and Tracker" aria-label="Show or hide Quiz and Tracker"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div><div class="nav-sub" id="nav-sub"><button type="button" data-page="home"><span class="nav-ic" aria-hidden="true">📚</span>Quiz</button><button type="button" data-page="tracker" hidden><span class="nav-ic" aria-hidden="true">📋</span>Tracker</button></div><button type="button" data-page="games"><span class="nav-ic" aria-hidden="true">🎮</span>Games</button><button type="button" data-page="watch-folder" hidden><span class="nav-ic" aria-hidden="true">🎬</span>Smart Watch Folder</button><button type="button" data-page="profile"><span class="nav-ic" aria-hidden="true">👤</span>Profile</button><button type="button" data-page="help" title="User guide and what's new"><span class="nav-ic" aria-hidden="true">❓</span>Help</button><button type="button" data-page="signin" hidden><span class="nav-ic" aria-hidden="true">🔑</span>Sign in</button></div>
+  <div class="nav-brand"><span><img src="./icons/icon-64.png" alt="" width="28" height="28">LockInLah</span><span class="nav-brand-acts"><button type="button" class="inst-btn" data-a="install-app" id="nav-install" hidden title="Install app" aria-label="Install LockInLah as an app"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></button><button type="button" class="upd-btn" data-upd hidden title="A new version is ready. Click to reload." aria-label="Reload to get the new version"></button></span></div><div class="nav-destinations"><div class="nav-grp"><button type="button" data-page="overview"><span class="nav-ic" aria-hidden="true">📁</span>Project</button><button type="button" class="nav-caret" data-navtoggle aria-expanded="true" aria-controls="nav-sub" title="Show or hide Quiz and Tracker" aria-label="Show or hide Quiz and Tracker"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div><div class="nav-sub" id="nav-sub"><button type="button" data-page="home"><span class="nav-ic" aria-hidden="true">📚</span>Quiz</button><button type="button" data-page="tracker" hidden><span class="nav-ic" aria-hidden="true">📋</span>Tracker</button></div><button type="button" data-page="games"><span class="nav-ic" aria-hidden="true">🎮</span>Games</button><button type="button" data-page="watch-folder" hidden><span class="nav-ic" aria-hidden="true">🎬</span>Smart Watch Folder</button><button type="button" data-page="profile"><span class="nav-ic" aria-hidden="true">👤</span>Profile</button><button type="button" data-page="help" title="User guide and what's new"><span class="nav-ic" aria-hidden="true">❓</span>Help</button><button type="button" data-page="signin" hidden><span class="nav-ic" aria-hidden="true">🔑</span>Sign in</button></div>
   <div class="now-strip" id="music-mini" hidden><button type="button" id="mini-track" data-page="music"></button><button type="button" class="chip" id="mini-play" data-music="toggle">Play</button><button type="button" class="chip" id="mini-next" data-music="next" aria-label="Next track">Next</button></div>
 </div></nav>
 <section class="music-video" id="music-video" aria-label="YouTube video" hidden></section>
@@ -3574,8 +3579,8 @@ function chatUI(){
     });
     document.body.appendChild(calc);dragMove(calc,'amlq-pos-calcfab');calc.title='Tap to open. Drag to move.';
   }
-  if(!pan){pan=document.createElement('div');pan.id='chatpanel';pan.className='chatpanel'+(ls.get(CPOS,{}).big&&!PHONE()?' big':'');pan.setAttribute('role','dialog');pan.setAttribute('aria-label','Revi, AI study buddy');
-    pan.innerHTML='<div class="chd" title="Drag to move"><div class="cht"><b>Ask '+esc(AINAME)+'</b><div id="chwhere"></div></div><button id="chsplit" aria-label="Split screen" title="Split screen" aria-pressed="false">◫</button><button id="chsize" aria-label="Bigger or smaller" title="Bigger / smaller (or pinch with two fingers)">⤢</button><button id="chstyb" aria-label="How the AI answers" title="How the AI answers">Aa</button><button id="chclose" aria-label="Close chat" title="Close">✕</button></div>'
+  if(!pan){pan=document.createElement('div');pan.id='chatpanel';pan.className='chatpanel';pan.setAttribute('role','dialog');pan.setAttribute('aria-label','Revi, AI study buddy');
+    pan.innerHTML='<div class="chd" title="Drag to move"><div class="cht"><b>Ask '+esc(AINAME)+'</b><div id="chwhere"></div></div><button id="chsplit" aria-label="Split screen" title="Split screen" aria-pressed="false">◫</button><button id="chstyb" aria-label="How the AI answers" title="How the AI answers">Aa</button>'+toolPinControls('Revi',true)+'<button id="chclose" aria-label="Close chat" title="Close">✕</button></div>'
       +'<div class="chthreads" hidden><select id="chat-thread" aria-label="Conversation"></select><button class="chip" id="chat-new" type="button">+ New chat</button></div><div class="chdel" id="chdel" role="alertdialog" aria-label="Delete chat" hidden><span id="chdeltxt"></span><button class="chip" id="chdelyes" type="button">Delete</button><button class="chip" id="chdelno" type="button">Cancel</button></div><div class="chsty" id="chsty" hidden></div><div class="chsub">Or ask in your own app: <button data-sub="claude" title="Opens claude.ai with this question (uses your Claude subscription)">Claude ↗</button><button data-sub="chatgpt" title="Opens chatgpt.com with this question (uses your ChatGPT subscription)">ChatGPT ↗</button></div><div class="chb" id="chatbody" tabindex="0" aria-label="Chat messages"></div>'
       +'<div class="ch-prompts" id="ch-prompts" aria-label="Suggested questions" hidden></div>'+['nw','n','ne','e','se','s','sw','w'].map(side=>`<div class="chgrip" data-resize="${side}" title="Drag to resize" aria-hidden="true"></div>`).join('')+'<div class="chbar"><div class="chmod" id="chmod"></div><button class="chip chreset no-ic" id="chclr" type="button" aria-label="Clear the chats shown" title="Clear the chats shown (start fresh)">'+ic('reset')+'<span>Clear</span></button><button class="chip chlatest" id="chlatest" type="button" aria-label="Jump to latest" title="Jump to latest" hidden>↓</button></div><div class="chatts" id="chatts" aria-live="polite" hidden></div><div class="chf"><button class="chatt no-ic" id="chatt" type="button" aria-label="Attach a picture or file" title="Attach a picture or file. You can also paste a screenshot or drop a file here.">'+ic('clip')+'</button><input type="file" id="chfile" hidden multiple accept="image/*,.pdf,.docx,.pptx,.txt,.md,.csv,.json,.py,.ipynb,.js,.ts,.html,.css,.java,.c,.cpp,.sql,.r"><textarea id="askin" rows="1" placeholder="Ask about this question…" aria-label="Your question"></textarea><button class="chsend" id="chsend" aria-label="Send">➤</button></div>';
     document.body.appendChild(pan);
@@ -3629,7 +3634,7 @@ function chatUI(){
       pan.querySelector('#chdelno').addEventListener('click',hide);
       yes.addEventListener('click',()=>{if(ASKING)return;hide();deleteShownChats();drawChat();chatUI();renderChatThreads()});
     }
-    pan.querySelector('#chsize').addEventListener('click',()=>{pan.classList.toggle('big');document.body.classList.toggle('chat-big',pan.classList.contains('big'));const p=ls.get(CPOS,{});p.big=pan.classList.contains('big');delete p.w;delete p.h;ls.set(CPOS,p);chatPlace()});
+    pan.querySelector('#chsize')?.addEventListener('click',()=>{pan.classList.toggle('big');document.body.classList.toggle('chat-big',pan.classList.contains('big'));const p=ls.get(CPOS,{});p.big=pan.classList.contains('big');delete p.w;delete p.h;ls.set(CPOS,p);chatPlace()});
     /* drag the green bar to move the chat anywhere */
     const hd=pan.querySelector('.chd');let d=null;
     hd.addEventListener('pointerdown',e=>{if(pan.matches('.docked,.tool-pinned')||e.target.closest('button')||e.button>0)return;const r=pan.getBoundingClientRect();d={dx:e.clientX-r.left,dy:e.clientY-r.top,moved:false};pan.classList.add('drag');try{hd.setPointerCapture(e.pointerId)}catch(x){}});
@@ -11758,8 +11763,7 @@ function fabPick(id){
 const MUSIC_PINNED='rq-music-pinned';
 const TOOL_ORDER='rq-tool-pin-order';
 const toolPinKey=id=>id==='music-panel'?MUSIC_PINNED:'rq-pin-'+id;
-/* Revi always floats (drag + resize); only Music, Timer and Calculator can be pinned */
-const toolShouldPin=id=>id!=='chatpanel'&&!UTILITY_MOBILE.matches&&ls.get(toolPinKey(id),false)===true;
+const toolShouldPin=id=>!UTILITY_MOBILE.matches&&ls.get(toolPinKey(id),false)===true;
 const utilityOrder=()=>{const order=ls.get(TOOL_ORDER,[]);return Array.isArray(order)?order:[]};
 function toolPinControls(title,icon=false){
   return `<span class="utility-order" hidden><button type="button" class="chip" data-pin-move="-1" aria-label="Move ${title} up" title="Move up">↑</button><button type="button" class="chip" data-pin-move="1" aria-label="Move ${title} down" title="Move down">↓</button></span><button type="button" class="chip tool-pin-button" data-tool-pin="${title}" ${icon?'data-pin-icon':''} aria-pressed="false">Pin</button>`;
@@ -14086,6 +14090,7 @@ function updateNavigation(){
 {const nav=document.getElementById('app-nav');const setH=()=>document.body.style.setProperty('--navh',(nav.hidden?0:nav.offsetHeight)+'px');if('ResizeObserver' in window)new ResizeObserver(setH).observe(nav);addEventListener('resize',setH);setH()}
 document.getElementById('app-nav').addEventListener('click',e=>{
   const button=e.target.closest('button');if(!button||VIEW==='gate')return;
+  if(button.dataset.a==='install-app'){installLockInLah();return}
   if(button.dataset.navtoggle!==undefined){const sub=document.getElementById('nav-sub'),open=sub.classList.toggle('collapsed')===false;button.setAttribute('aria-expanded',open);ls.set('amlq-nav-sub',open);return}
   const page=button.dataset.page;
   if(button.dataset.music){musicAction(button.dataset.music);return}
@@ -15514,7 +15519,7 @@ function restoreTabView(){
 const appInstall={prompt:null,worker:null};
 const appInstalled=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 const appCanInstall=()=>isSecureContext&&'serviceWorker' in navigator&&!(window.claude&&window.claude.use);
-const appInstallButton=()=>appCanInstall()&&!appInstalled()?'<button class="chip" data-a="install-app">Install app</button>':'';
+const appInstallButton=()=>appCanInstall()&&!appInstalled()?'<button class="chip inst-pf" data-a="install-app">Install app</button>':'';
 async function installLockInLah(){
   if(appInstall.prompt){
     const prompt=appInstall.prompt;appInstall.prompt=null;
@@ -15527,6 +15532,8 @@ async function installLockInLah(){
   showModal('Install LockInLah',steps,'Done',()=>{});
 }
 window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();appInstall.prompt=event});
+/* sidebar: a small download icon beside the LockInLah title (phones keep the button in Profile) */
+{const b=document.getElementById('nav-install');if(b)b.hidden=!(appCanInstall()&&!appInstalled())}
 window.addEventListener('appinstalled',()=>{appInstall.prompt=null;document.querySelectorAll('[data-a="install-app"]').forEach(button=>button.remove())});
 window.addEventListener('online',()=>{
   if(offlineAppSession&&AUTH_SCREEN.user){checkAppRegistration(AUTH_SCREEN.user);return}
