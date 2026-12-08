@@ -5743,6 +5743,7 @@ function watchAnimeAccess(user){
   ANIME_MANAGER=false;clearRestrictedAnimeRun();clearUnlimitedCover();
   clearRestrictedAnimeRun(bonusQuiz);bonusQuiz.lastStart=null;
   bonusDurations.clear();
+  bonusFolder=null;
   Object.assign(unlimitedCover,{open:false,titleUrl:'',coverUrl:''});
   Object.assign(restrictedAnime,{allowed:false,unsub:null,sourceUrl:''});
   if(changed)redrawAnimeTabs();
@@ -5866,6 +5867,7 @@ const BONUS_HINT_COST=30;
 const BONUS_CLIP_SECONDS=10;
 const bonusDurations=new Map();
 let bonusDbPromise,bonusPlayer,bonusMediaUrl,bonusImportJob,bonusSetupPanel,bonusSetupOwner,bonusExport;
+let bonusFolder;
 const bonusImportFiles=new WeakMap();
 function bonusQuizOwner(){return adultAnimeAllowed()&&!SY.user?.isAnonymous?SY.user?.uid:''}
 function bonusLibraryOwner(){return ISADMIN&&ANIME_MANAGER&&!SY.user?.isAnonymous?SY.user?.uid:''}
@@ -5875,24 +5877,32 @@ function stopBonusClip(){
   if(bonusMediaUrl)URL.revokeObjectURL(bonusMediaUrl);
   bonusPlayer=bonusMediaUrl=null;
 }
-async function bonusClipStorage(mode,operation,signal){
+async function bonusClipStorage(mode,operation,signal,storeName='clips'){
   if(!bonusDbPromise)bonusDbPromise=new Promise((resolve,reject)=>{
-    const request=indexedDB.open('revision-quiz-bonus',1);
-    request.onupgradeneeded=()=>request.result.createObjectStore('clips',{keyPath:['owner','id']}).createIndex('owner','owner');
-    request.onsuccess=()=>resolve(request.result);
+    const request=indexedDB.open('revision-quiz-bonus',2);
+    request.onupgradeneeded=event=>{
+      const db=request.result;
+      if(event.oldVersion<1)db.createObjectStore('clips',{keyPath:['owner','id']}).createIndex('owner','owner');
+      if(event.oldVersion<2)db.createObjectStore('folders',{keyPath:'owner'});
+    };
+    request.onsuccess=()=>{
+      const db=request.result;
+      db.onversionchange=()=>{db.close();bonusDbPromise=null};
+      resolve(db);
+    };
     request.onerror=()=>reject(request.error);
     request.onblocked=()=>reject(new Error('Clip storage is blocked.'));
   }).catch(error=>{bonusDbPromise=null;throw error});
   const db=await bonusDbPromise;
   if(signal?.aborted)throw signal.reason;
   return new Promise((resolve,reject)=>{
-    const tx=db.transaction('clips',mode);
+    const tx=db.transaction(storeName,mode);
     const abort=()=>{try{tx.abort()}catch{/* The write may have committed already. */}};
     signal?.addEventListener('abort',abort,{once:true});
     const finish=()=>signal?.removeEventListener('abort',abort);
     tx.oncomplete=()=>{finish();resolve(request?.result)};
     tx.onabort=()=>{finish();reject(signal?.aborted?signal.reason:tx.error)};
-    const request=operation(tx.objectStore('clips'));
+    const request=operation(tx.objectStore(storeName));
   });
 }
 function bonusQuizSetup(){
@@ -5920,10 +5930,14 @@ async function refreshBonusPlay(){
   try{
     const clips=await bonusClipStorage('readonly',store=>store.index('owner').getAll(owner));
     if(!panel.isConnected||owner!==bonusQuizOwner())return;
-    const count=clips.filter(clip=>clip.video).length;
+    const folder=await loadBonusFolder(owner);
+    if(folder.handle&&folder.files===null)await syncBonusFolder(folder);
+    if(!panel.isConnected||owner!==bonusQuizOwner())return;
+    const linked=folder.files?.length||0;
+    const count=clips.filter(clip=>clip.video).length+linked;
     play.disabled=!count;
-    status.textContent=count?`${count} saved video${count===1?'':'s'}`
-      :bonusLibraryOwner()?'Import a video in Admin → Bonus Quiz videos to start.':'No saved videos for this account in this browser.';
+    status.textContent=count?`${count} video${count===1?'':'s'} ${linked?'available':'saved'}`
+      :bonusLibraryOwner()?'Link a folder or import a video in Admin → Bonus Quiz videos.':'No saved videos for this account in this browser.';
   }catch{status.textContent='Could not read saved videos.'}
 }
 function bonusLibraryPanel(){
@@ -5938,12 +5952,20 @@ function bonusLibraryPanel(){
       <button class="chip" id="bonus-cancel-import" type="button" hidden>Cancel import</button>
       <small class="mut" id="bonus-import-note" hidden>You can switch pages while videos save. Keep this browser tab open.</small>
     </div>
+    <section class="bonus-panel" aria-labelledby="bonus-folder-title" style="margin-bottom:12px">
+      <div class="bonus-panel-head"><h4 id="bonus-folder-title">Video folder</h4><span class="mut" id="bonus-folder-count"></span></div>
+      <p class="mut" id="bonus-folder-status" role="status"></p>
+      <div class="row">
+        <button class="chip" id="bonus-choose-folder" type="button" hidden>Link folder</button>
+        <input name="folder" id="bonus-folder-picker" type="file" aria-label="Video folder" webkitdirectory multiple hidden>
+        <button class="chip" id="bonus-sync-folder" type="button" disabled>Sync folder</button>
+        <button class="chip" id="bonus-unlink-folder" type="button" disabled>Unlink</button>
+      </div>
+    </section>
     <div class="bonus-columns">
       <form id="bonus-add" class="bonus-panel">
         <div class="bonus-panel-head"><h4>Import videos</h4><span class="mut" id="bonus-queued"></span></div>
         <div class="row" style="margin-top:8px">
-          <button class="chip" id="bonus-choose-folder" type="button" hidden>Choose folder</button>
-          <input name="folder" type="file" aria-label="Video folder" webkitdirectory multiple hidden>
           <button class="chip" id="bonus-choose" type="button">Choose videos</button>
           <input name="clip" type="file" aria-label="Video files" accept="video/mp4,video/webm,.mp4,.webm" multiple hidden>
           <button class="chip" type="submit" disabled>Import clips</button>
@@ -5952,11 +5974,12 @@ function bonusLibraryPanel(){
       </form>
       <section class="bonus-panel" aria-labelledby="bonus-library-title">
         <div class="bonus-panel-head"><h4 id="bonus-library-title" tabindex="-1">Saved clips</h4><span class="mut" id="bonus-saved-count"></span></div>
+        <button class="chip" id="bonus-delete-all" type="button" disabled style="margin-top:8px">Delete all saved clips</button>
         <p class="mut" id="bonus-empty" hidden>Add a video to start.</p>
         <ul id="bonus-clips"></ul>
         <details class="bonus-storage-guide">
           <summary>Where clips are stored</summary>
-          <p class="mut">Your videos are saved in this browser profile on this device. To inspect the saved records in Chrome or Edge:</p>
+          <p class="mut">Imported clips are saved in this browser profile. Linked folder videos are read from their original files. To inspect saved copies in Chrome or Edge:</p>
           <ol class="mut">
             <li>Open this site and press <kbd>F12</kbd> to open DevTools.</li>
             <li>Select <strong>Application</strong>. Check the <strong>»</strong> menu if the tab is hidden.</li>
@@ -5975,19 +5998,18 @@ function bonusQueueChanged(form){
   form.querySelector('#bonus-queued').textContent=count?`${count} selected`:'';
   form.querySelector('button[type="submit"]').disabled=!count;
 }
+const bonusVideoName=name=>/\.(mp4|webm)$/i.test(name);
+function bonusTitleFromName(name){
+  return name.replace(/\.[^.]+$/,'')
+    .replace(/(?:-\d+)?[_ .-](?:360p|480p|540p|576p|720p|1080p|1440p|2160p|4k)$/i,'')
+    .replace(/[_-]+/g,' ').trim().slice(0,160)||name.slice(0,160);
+}
 function addBonusImportFiles(form,picker){
   const files=bonusImportFiles.get(form);
-  const selected=[...picker.files];
-  const videos=picker.webkitdirectory?selected.filter(file=>/\.(mp4|webm)$/i.test(file.name)):selected;
   const status=form.closest('#bonus-library').querySelector('#bonus-status');
-  const skipped=selected.length-videos.length;
-  status.textContent=!videos.length&&picker.webkitdirectory?'No MP4 or WebM videos found in this folder.'
-    :skipped?`Skipped ${skipped} non-video file${skipped===1?'':'s'}.`:'';
-  for(const file of videos){
-    const path=file.webkitRelativePath||file.name;
-    const title=file.name.replace(/\.[^.]+$/,'')
-      .replace(/(?:-\d+)?[_ .-](?:360p|480p|540p|576p|720p|1080p|1440p|2160p|4k)$/i,'')
-      .replace(/[_-]+/g,' ').trim().slice(0,160);
+  status.textContent='';
+  for(const file of picker.files){
+    const path=file.name,title=bonusTitleFromName(file.name);
     form.querySelector('#bonus-titles').insertAdjacentHTML('beforeend',`
       <li class="bonus-file-row">
         <label class="bonus-file-meta">
@@ -6001,6 +6023,140 @@ function addBonusImportFiles(form,picker){
   }
   picker.value='';
   bonusQueueChanged(form);
+}
+async function loadBonusFolder(owner){
+  if(bonusFolder?.owner===owner)return bonusFolder;
+  const saved=await bonusClipStorage('readonly',store=>store.get(owner),undefined,'folders');
+  if(bonusFolder?.owner===owner)return bonusFolder;
+  const entry={owner,handle:saved?.handle,name:saved?.handle?.name||'',files:null,job:null,message:''};
+  if(owner===bonusQuizOwner()||owner===bonusLibraryOwner())bonusFolder=entry;
+  return entry;
+}
+function bonusFolderClip(file,path){
+  return {id:`folder:${path}:${file.lastModified}:${file.size}`,title:bonusTitleFromName(file.name),file,video:true};
+}
+async function scanBonusDirectory(directory,prefix='',clips=[]){
+  for await(const [name,handle] of directory.entries()){
+    const path=prefix+name;
+    try{
+      if(handle.kind==='directory')await scanBonusDirectory(handle,path+'/',clips);
+      else if(bonusVideoName(name)){
+        const file=await handle.getFile();
+        if(file.size)clips.push(bonusFolderClip(file,path));
+      }
+    }catch(error){if(error?.name!=='NotFoundError')throw error}
+  }
+  return clips;
+}
+function renderBonusFolder(panel,entry){
+  if(!panel?.isConnected||!entry||entry.owner!==bonusLibraryOwner())return;
+  const count=entry.files?.length??0;
+  panel.querySelector('#bonus-folder-count').textContent=entry.files?`${count} video${count===1?'':'s'}`:'';
+  panel.querySelector('#bonus-folder-status').textContent=entry.message||
+    (entry.name?entry.handle?`Linked to ${entry.name}. The folder is checked when you start a quiz.`
+      :`Selected ${entry.name} for this tab. Select it again to refresh its contents.`
+      :panel.querySelector('#bonus-choose-folder').hidden?'This browser cannot select folders. Use Choose videos below.'
+        :'Link an MP4 or WebM folder to play videos directly from it.');
+  panel.querySelector('#bonus-sync-folder').disabled=!entry.name||!!entry.job;
+  panel.querySelector('#bonus-unlink-folder').disabled=!entry.name||!!entry.job;
+  panel.querySelector('#bonus-choose-folder').disabled=!!entry.job;
+}
+async function syncBonusFolder(entry,askPermission=false){
+  if(!entry.handle)return entry.files||[];
+  if(entry.job)return entry.job;
+  entry.job=(async()=>{
+    try{
+      const options={mode:'read'};
+      const permission=askPermission?await entry.handle.requestPermission(options):await entry.handle.queryPermission(options);
+      if(permission==='granted'){
+        entry.files=await scanBonusDirectory(entry.handle);
+        entry.message='';
+      }else{
+        entry.files=[];
+        entry.message=`Allow access to ${entry.name} using Sync folder.`;
+      }
+    }catch{
+      entry.files=[];
+      entry.message=`Could not read ${entry.name}. Link the folder again if it was moved or renamed.`;
+    }
+    return entry.files;
+  })();
+  try{return await entry.job}
+  finally{entry.job=null}
+}
+function bindBonusFolder(panel){
+  const choose=panel.querySelector('#bonus-choose-folder'),picker=panel.querySelector('#bonus-folder-picker');
+  const sync=panel.querySelector('#bonus-sync-folder'),unlink=panel.querySelector('#bonus-unlink-folder');
+  const canLink=typeof window.showDirectoryPicker==='function';
+  choose.hidden=!canLink&&!('webkitdirectory' in picker);
+  if(!canLink)choose.textContent='Choose folder';
+  const render=()=>renderBonusFolder(panel,bonusFolder);
+  function saveFolderSelection(entry){
+    if(entry.owner!==bonusLibraryOwner())return;
+    bonusFolder=entry;
+    bonusDurations.clear();
+    render();
+    refreshBonusPlay();
+  }
+  choose.addEventListener('click',async()=>{
+    const owner=bonusLibraryOwner();
+    if(!owner)return;
+    if(!canLink){picker.click();return}
+    choose.disabled=true;
+    try{
+      const handle=await window.showDirectoryPicker({mode:'read',id:'bonus-quiz-videos'});
+      if(owner!==bonusLibraryOwner())return;
+      const entry={owner,handle,name:handle.name,files:null,job:null,message:''};
+      await bonusClipStorage('readwrite',store=>store.put({owner,handle}),undefined,'folders');
+      if(owner!==bonusLibraryOwner())return;
+      bonusFolder=entry;
+      const checking=syncBonusFolder(entry);
+      render();
+      await checking;
+      saveFolderSelection(entry);
+    }catch(error){
+      if(error?.name!=='AbortError'&&owner===bonusLibraryOwner()){
+        panel.querySelector('#bonus-folder-status').textContent='Could not link this folder. Check browser permission and try again.';
+      }
+    }finally{choose.disabled=false}
+  });
+  picker.addEventListener('change',async()=>{
+    const owner=bonusLibraryOwner(),files=[...picker.files];
+    picker.value='';
+    if(!owner||!files.length)return;
+    const clips=files.filter(file=>file.size&&bonusVideoName(file.name)).map(file=>bonusFolderClip(file,file.webkitRelativePath||file.name));
+    const name=files[0].webkitRelativePath.split('/')[0]||'folder';
+    try{
+      await bonusClipStorage('readwrite',store=>store.delete(owner),undefined,'folders');
+      saveFolderSelection({owner,name,files:clips,message:'',job:null});
+    }catch{panel.querySelector('#bonus-folder-status').textContent='Could not save this folder selection.'}
+  });
+  sync.addEventListener('click',async()=>{
+    const entry=bonusFolder;
+    if(!entry||entry.owner!==bonusLibraryOwner()||!entry.name)return;
+    if(!entry.handle){picker.click();return}
+    const checking=syncBonusFolder(entry,true);
+    panel.querySelector('#bonus-folder-status').textContent=`Checking ${entry.name}…`;
+    sync.disabled=unlink.disabled=choose.disabled=true;
+    await checking;
+    render();
+    refreshBonusPlay();
+  });
+  unlink.addEventListener('click',async()=>{
+    const owner=bonusLibraryOwner();
+    if(!owner)return;
+    try{
+      await bonusClipStorage('readwrite',store=>store.delete(owner),undefined,'folders');
+      saveFolderSelection({owner,name:'',files:null,message:'',job:null});
+    }catch{panel.querySelector('#bonus-folder-status').textContent='Could not unlink this folder.'}
+  });
+}
+async function refreshBonusFolderPanel(panel,owner){
+  try{
+    const entry=await loadBonusFolder(owner);
+    if(entry.handle&&entry.files===null)await syncBonusFolder(entry);
+    renderBonusFolder(panel,entry);
+  }catch{if(panel.isConnected)panel.querySelector('#bonus-folder-status').textContent='Could not load the folder link.'}
 }
 function bonusClipHasVideo(file,signal){
   if(signal.aborted)return Promise.reject(signal.reason);
@@ -6029,11 +6185,19 @@ async function updateBonusClips(panel,remove){
   const owner=bonusLibraryOwner();
   if(!owner||!panel?.isConnected)return;
   const status=panel.querySelector('#bonus-status');
+  const all=remove?.id==='bonus-delete-all';
   try{
-    if(remove&&!confirm(`Delete “${remove.dataset.title}” from this browser?`))return;
+    if(remove&&!confirm(all?'Delete all saved clips from this browser?':`Delete “${remove.dataset.title}” from this browser?`))return;
     if(remove){
       remove.disabled=true;
-      await bonusClipStorage('readwrite',store=>store.delete([owner,remove.dataset.bonusDelete]));
+      await bonusClipStorage('readwrite',store=>{
+        if(!all)return store.delete([owner,remove.dataset.bonusDelete]);
+        const request=store.index('owner').openKeyCursor(IDBKeyRange.only(owner));
+        request.onsuccess=()=>{
+          const cursor=request.result;
+          if(cursor){store.delete(cursor.primaryKey);cursor.continue()}
+        };
+      });
     }
     const clips=await bonusClipStorage('readonly',store=>store.index('owner').getAll(owner));
     if(!panel.isConnected||owner!==bonusLibraryOwner())return;
@@ -6045,9 +6209,10 @@ async function updateBonusClips(panel,remove){
         aria-label="Delete ${esc(clip.title)}">Delete</button>
     </li>`).join('');
     panel.querySelector('#bonus-saved-count').textContent=`${count} saved video${count===1?'':'s'}`;
+    panel.querySelector('#bonus-delete-all').disabled=!clips.length;
     panel.querySelector('#bonus-empty').hidden=!!clips.length;
     if(remove){
-      status.textContent='Saved clip deleted.';
+      status.textContent=all?'All saved clips deleted.':'Saved clip deleted.';
       (list.querySelector('button')||panel.querySelector('#bonus-library-title')).focus();
     }
   }catch(error){
@@ -6162,9 +6327,11 @@ async function startBonusQuiz(){
   const {mode,difficulty}=bonusQuiz;
   restrictedAnimePage();
   try{
-    const clips=(await bonusClipStorage('readonly',store=>store.index('owner').getAll(owner))).filter(clip=>clip.video);
+    const saved=(await bonusClipStorage('readonly',store=>store.index('owner').getAll(owner))).filter(clip=>clip.video);
+    const folder=await loadBonusFolder(owner);
+    const clips=saved.concat(await syncBonusFolder(folder));
     if(request.signal.aborted||owner!==bonusQuizOwner())return;
-    if(!clips.length)throw new Error('No saved videos for this account in this browser.');
+    if(!clips.length)throw new Error(folder.message||'No saved videos for this account in this browser.');
     const rounds=shuffle(await buildBonusRounds(clips,mode,difficulty,request.signal));
     if(request.signal.aborted||owner!==bonusQuizOwner())return;
     if(rounds.length>1&&(rounds[0].key||rounds[0].id)===bonusQuiz.lastStart){
@@ -6349,18 +6516,15 @@ function mountBonusLibrary(){
     else if(!link)existing?.remove();
     bonusPanel.replaceWith(bonusSetupPanel);
     if(!bonusImportJob)updateBonusClips(bonusSetupPanel);
+    refreshBonusFolderPanel(bonusSetupPanel,owner);
   }else{
     bonusSetupPanel=bonusPanel;bonusSetupOwner=owner;
     const form=bonusPanel.querySelector('#bonus-add');
     bonusImportFiles.set(form,[]);
     form.querySelector('#bonus-choose').addEventListener('click',()=>form.elements.clip.click());
     form.elements.clip.addEventListener('change',event=>addBonusImportFiles(form,event.target));
-    const folder=form.elements.folder,chooseFolder=form.querySelector('#bonus-choose-folder');
-    if('webkitdirectory' in folder){
-      chooseFolder.hidden=false;
-      chooseFolder.addEventListener('click',()=>folder.click());
-      folder.addEventListener('change',event=>addBonusImportFiles(form,event.target));
-    }
+    bindBonusFolder(bonusPanel);
+    refreshBonusFolderPanel(bonusPanel,owner);
     form.addEventListener('click',event=>{
       const remove=event.target.closest('[data-bonus-remove]');
       if(!remove)return;
@@ -6375,6 +6539,8 @@ function mountBonusLibrary(){
       const remove=event.target.closest('[data-bonus-delete]');
       if(remove)updateBonusClips(bonusPanel,remove);
     });
+    const deleteAll=bonusPanel.querySelector('#bonus-delete-all');
+    deleteAll.addEventListener('click',()=>updateBonusClips(bonusPanel,deleteAll));
     bonusPanel.querySelector('#bonus-cancel-import').addEventListener('click',()=>bonusImportJob?.controller.abort());
     updateBonusClips(bonusPanel);
   }
