@@ -166,7 +166,7 @@ h1:focus,h2:focus,h3:focus,[tabindex="-1"]:focus{outline:none}.start-timer b{dis
 .nav-brand>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .upd-btn{display:inline-grid;place-items:center;width:26px;height:26px;padding:0;border-radius:50%;border:1px solid var(--co);background:transparent;color:var(--co);cursor:pointer;position:relative;flex:none}
 .app-nav [data-page="help"].dot{position:relative}.app-nav [data-page="help"].dot::after{content:'';position:absolute;top:6px;right:8px;width:8px;height:8px;border-radius:50%;background:#f0883e}
-#ov-title{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.ov-ren{background:none;border:0;cursor:pointer;font-size:18px;opacity:.55;padding:4px;border-radius:8px}.ov-ren:hover,.ov-ren:focus-visible{opacity:1;background:var(--line)}#ov-name{font:inherit;font-size:.8em;min-width:0;flex:1 1 220px;max-width:460px}.linkbtn{background:none;border:0;padding:0;color:var(--co);text-decoration:underline;cursor:pointer;font:inherit}
+#ov-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.ov-ren{background:none;border:0;cursor:pointer;font-size:18px;opacity:.55;padding:4px;border-radius:8px}.ov-ren:hover,.ov-ren:focus-visible{opacity:1;background:var(--line)}#ov-name{font:inherit;font-size:.8em;min-width:0;flex:1 1 220px;max-width:460px}.linkbtn{background:none;border:0;padding:0;color:var(--co);text-decoration:underline;cursor:pointer;font:inherit}
 .fb-kinds{margin:10px 0 12px}.fb-form textarea{width:100%;min-height:110px;resize:vertical;font:inherit}.fb-meta{font-size:12.5px;margin:6px 0 10px}
 .fb-list{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:10px}.fb-list li{border:1px solid var(--line);border-radius:12px;padding:12px 14px}.fb-list p{margin:6px 0 0;white-space:pre-wrap;word-break:break-word}
 .fb-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13.5px}.fb-st{font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--line)}.fb-st.st-new{background:#f59e0b33;color:#f59e0b}.fb-st.st-doing{background:#60a5fa33;color:#60a5fa}.fb-st.st-fixed{background:#22c55e33;color:#22c55e}
@@ -7801,7 +7801,7 @@ function overviewPage(){
     return `<li class="k-${k}${n<0?' past':''}"><div class="ov-date" aria-hidden="true"><b>${d.getDate()}</b><span>${esc(ovMon(d))}</span></div><div class="ov-body"><b>${esc(e.title)}</b><span class="ov-tag">${esc(OV_KINDS[k])}</span><div class="when">${esc(d.toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long',year:'numeric'}))} · <span class="${n>=0&&n<=7?'soon':''}">${ovWhen(n)}</span></div></div><div class="ov-acts"><button class="chip ov-ic" data-a="ov-edit" data-v="${esc(e.id)}" title="Edit" aria-label="Edit ${esc(e.title)}">✏️</button><button class="chip ov-ic" data-a="ov-del" data-v="${esc(e.id)}" title="Delete" aria-label="Delete ${esc(e.title)}">🗑️</button></div></li>`};
   const kpi=(v,l,a,cls='')=>`<button class="ov-kpi${cls}" data-a="${a}"><b>${v}</b><span>${l}</span></button>`;
   const conf=OV.confirm==='all'?`Delete all ${ev.length} dates? This cannot be undone.`:OV.confirm==='past'?`Delete ${past.length} past date${past.length===1?'':'s'}?`:'';
-  app.innerHTML=`<div class="dashboard-head"><div><h2 id="ov-title">📁 <span>${esc(PNAME)}</span>${EMPTY?'':'<button class="ov-ren" data-a="ov-rename" title="Rename project" aria-label="Rename project">✏️</button>'}</h2><p class="mut">Project overview</p></div><div class="row"><button class="btn alt" data-a="projects" title="See, add or switch projects">📁 Switch project</button></div></div>
+  app.innerHTML=`<div class="dashboard-head"><div><h2 id="ov-head">📁 <span>${esc(PNAME)}</span>${EMPTY?'':'<button class="ov-ren" data-a="ov-rename" title="Rename project" aria-label="Rename project">✏️</button>'}</h2><p class="mut">Project overview</p></div><div class="row"><button class="btn alt" data-a="projects" title="See, add or switch projects">📁 Switch project</button></div></div>
   <div class="ov-kpis">${kpi(`${tried}/${all.t}`,'questions tried','home')}${kpi(tried?acc+'%':'–','right so far','home')}${kpi(tu?tasks.length:'–',tu?'to-do left':'to-do (sign in)',tu?'tracker-open':'overview')}${kpi(next?esc(ovWhen(nIn)):'＋',next?'until '+esc(next.title):'add your next test','ov-jump',next&&nIn<=7?' soon':'')}</div>
   <div class="gap"></div>
   <div class="ov-grid">
@@ -9210,7 +9210,7 @@ async function addShared(file){
   p.shared=file;addProj(p,'Added "'+p.name+'". Press Open to use it.');
 }
 function ovRename(){
-  const h=document.getElementById('ov-title');if(!h||h.querySelector('input'))return;
+  const h=document.getElementById('ov-head');if(!h||h.querySelector('input'))return;
   const id=PROJ?PROJ.id:'aml';
   h.innerHTML=`📁 <input id="ov-name" type="text" maxlength="60" value="${esc(PNAME)}" aria-label="Project name"><button class="btn" id="ov-name-ok">Save</button><button class="btn alt" id="ov-name-no">Cancel</button>`;
   const i=h.querySelector('input');i.focus();i.select();
