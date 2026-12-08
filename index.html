@@ -8926,7 +8926,7 @@ function menuFab(){
     fab.addEventListener('click',()=>toggleFabMenu());
     fab.addEventListener('pointermove',()=>requestAnimationFrame(placeFabMenu));
     fab.addEventListener('pointerup',()=>requestAnimationFrame(placeFabMenu));
-    document.body.appendChild(fab);dragMove(fab,'amlq-pos-menufab');
+    document.body.appendChild(fab);dragMove(fab,'amlq-pos-menufab',null,true);
     const menu=document.createElement('div');menu.id='fabmenu';menu.className='fabmenu';menu.hidden=true;menu.setAttribute('role','menu');
     menu.addEventListener('click',e=>{const b=e.target.closest('[data-fm]');if(!b||b.disabled)return;toggleFabMenu(false);fabPick(b.dataset.fm)});
     document.body.appendChild(menu);
@@ -9138,14 +9138,18 @@ function calculate(text){
 
 const calcState={input:'',message:'',recent:[]};
 /* drag to move a floating button or panel; the spot is saved per item. A short tap still works as a click. */
-function dragMove(el,key,handle){
+/* temp=true: the spot is kept only until the page reloads (the menu bubble goes back to the bottom-right corner on refresh) */
+const POS_MEM={};
+function dragMove(el,key,handle,temp){
   let d=null;
+  const store=temp?{get:k=>POS_MEM[k]||null,set:(k,v)=>{POS_MEM[k]=v},del:k=>{delete POS_MEM[k]}}:{get:k=>ls.get(k,null),set:(k,v)=>ls.set(k,v),del:k=>ls.del(k)};
+  if(temp)ls.del(key);
   const clampTo=(x,y)=>{const w=el.offsetWidth,h=el.offsetHeight;Object.assign(el.style,{left:Math.max(4,Math.min(innerWidth-w-4,x))+'px',top:Math.max(4,Math.min(innerHeight-h-4,y))+'px',right:'auto',bottom:'auto'})};
-  el._place=()=>{const p=ls.get(key,null);if(!p||el.hidden)return;clampTo(p.x*innerWidth-el.offsetWidth/2,p.y*innerHeight-el.offsetHeight/2)};
-  el._reset=()=>{ls.del(key);['left','top','right','bottom'].forEach(k=>el.style[k]='')};
+  el._place=()=>{const p=store.get(key);if(!p||el.hidden)return;clampTo(p.x*innerWidth-el.offsetWidth/2,p.y*innerHeight-el.offsetHeight/2)};
+  el._reset=()=>{store.del(key);['left','top','right','bottom'].forEach(k=>el.style[k]='')};
   el.addEventListener('pointerdown',e=>{if(e.button>0)return;if(handle&&(!e.target.closest(handle)||e.target.closest('button,input')))return;const r=el.getBoundingClientRect();d={sx:e.clientX,sy:e.clientY,dx:e.clientX-r.left,dy:e.clientY-r.top,moved:false,id:e.pointerId};try{el.setPointerCapture(e.pointerId)}catch(x){}});
   el.addEventListener('pointermove',e=>{if(!d)return;if(!d.moved){if(Math.hypot(e.clientX-d.sx,e.clientY-d.sy)<6)return;d.moved=true;el.classList.add('dragging')}e.preventDefault();clampTo(e.clientX-d.dx,e.clientY-d.dy)});
-  el.addEventListener('pointerup',()=>{if(!d)return;if(d.moved){const r=el.getBoundingClientRect();ls.set(key,{x:(r.left+r.width/2)/innerWidth,y:(r.top+r.height/2)/innerHeight});el._dragEnd=Date.now();el.classList.remove('dragging')}d=null});
+  el.addEventListener('pointerup',()=>{if(!d)return;if(d.moved){const r=el.getBoundingClientRect();store.set(key,{x:(r.left+r.width/2)/innerWidth,y:(r.top+r.height/2)/innerHeight});el._dragEnd=Date.now();el.classList.remove('dragging')}d=null});
   el.addEventListener('pointercancel',()=>{d=null;el.classList.remove('dragging')});
   el.addEventListener('click',e=>{if(Date.now()-(el._dragEnd||0)<400){e.stopPropagation();e.preventDefault()}},true);
   addEventListener('resize',()=>el._place());
