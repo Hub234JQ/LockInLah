@@ -4,11 +4,28 @@ A one-page quiz for polytechnic students revising. Open the built-in **AML Test 
 
 Live site: https://hub234jq.github.io/LockInLah/
 
-The link preview shows the [LockInLah icon on a wide background](https://hub234jq.github.io/LockInLah/lockinlah-preview.png).
+The link preview shows the [LockInLah icon on a wide background](https://hub234jq.github.io/LockInLah/assets/lockinlah-preview.png).
 
 [LockInLah Privacy Policy](https://hub234jq.github.io/LockInLah/privacy.html)
 
 For an optional Spotify developer client, use `https://hub234jq.github.io/LockInLah/` as the redirect URL.
+
+## Folder layout
+
+| Path | What it is |
+|---|---|
+| `index.html` | The whole app (HTML, CSS and JavaScript in one file) |
+| `sw.js`, `manifest.webmanifest` | Offline support and install details (must stay at the top level) |
+| `privacy.html`, `robots.txt`, `sitemap.xml` | Public pages and search engine files (top level, linked from Google) |
+| `js/` | Background workers: karaoke romaji and video compilation export |
+| `icons/` | App icons and logo |
+| `assets/` | Link preview image |
+| `scenes/` | Anime quiz scene images |
+| `projects/` | Shared projects shown to every visitor |
+| `firestore/` | Firebase database security rules |
+| `tools/` | Windows music helper (source and download) |
+| `docs/` | Handoff notes and Tracker guide |
+| `.github/workflows/` | Builds the Windows music helper |
 
 ## Run locally
 
