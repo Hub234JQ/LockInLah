@@ -351,6 +351,11 @@ body.chat-open #menufab:not(.open){z-index:40}
 .mi-c{width:var(--s);height:var(--s);border:0;border-radius:4px;padding:0;background:color-mix(in srgb,var(--co) 30%,var(--bg));font:700 calc(var(--s)*.55) Inter,sans-serif;display:grid;place-items:center;cursor:pointer;color:var(--ink)}
 .mi-c:hover:not(.o){background:color-mix(in srgb,var(--co) 45%,var(--bg))}.mi-c.o{background:var(--bg);cursor:default}.mi-c.boom{background:var(--no)}
 .mi-c.n1{color:#3b82f6}.mi-c.n2{color:#16a34a}.mi-c.n3{color:#e5534b}.mi-c.n4{color:#7c3aed}.mi-c.n5{color:#b45309}.mi-c.n6{color:#0891b2}.mi-c.n7{color:var(--ink)}.mi-c.n8{color:var(--mut)}
+.kk-cv{width:100%;height:240px;border-radius:12px;background:#0f1420;display:block;margin-top:10px}
+.kk-row{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:center;margin-top:10px}
+.kk-meter{font-weight:700;font-size:18px}.kk-meter.ok{color:var(--ok)}.kk-meter.off{color:#e0a040}
+.kk-lyric{margin-top:12px;text-align:center;font:700 clamp(20px,5vw,30px)/1.35 'Space Grotesk',Inter,sans-serif;min-height:2.6em}.kk-lyric .sung{color:var(--co)}.kk-lyric .now{color:var(--co);text-decoration:underline;text-underline-offset:6px}.kk-next{font-size:.6em;color:var(--mut);margin-top:4px;font-weight:500}
+.kk-result{margin-top:12px;font-size:18px}.kk-result b{color:#e0b84c;font-size:24px;letter-spacing:2px}
 .bd-wrap{display:flex;gap:14px;justify-content:center;align-items:flex-start;flex-wrap:wrap}
 .bd-cv{width:min(300px,68vw);aspect-ratio:1/2;border-radius:10px;border:2px solid var(--line);background:#0f1420;display:block;touch-action:none}
 .bd-side{display:flex;flex-direction:column;gap:10px;min-width:120px}.bd-side canvas{width:96px;height:96px;border-radius:8px;background:#0f1420;border:1px solid var(--line)}
@@ -386,6 +391,20 @@ body.chat-open #menufab:not(.open){z-index:40}
 .aq-start details{margin-top:14px}
 .aq-start details p{margin:8px 0 0}
 .aq-start [role=status]:empty{display:none}
+.aq-start .aq-group{padding:12px 0;border-top:1px solid var(--line)}
+.aq-start .aq-group:first-of-type{border-top:0;padding-top:4px}
+.aq-start .aq-group .field{margin:0}
+.aq-start .aq-hint{margin:6px 0 0!important;font-size:13px}
+.aq-levels.aq-type{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+.aq-type .chip{display:flex;align-items:center;flex-direction:column;justify-content:center;gap:2px;min-height:60px;padding:8px 6px;white-space:normal;text-align:center;line-height:1.2}
+.aq-type .chip small{font-size:12px;font-weight:500;opacity:.75}
+.aq-row2{display:grid;grid-template-columns:minmax(100px,150px) 1fr;gap:14px;align-items:start}
+.aq-row2 .aq-levels{margin:6px 0 0}
+.aq-row2 .lbl{margin-top:0}
+.aq-more{margin:12px 0 14px!important;border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+.aq-more summary{cursor:pointer;font-weight:600;min-height:28px;display:flex;align-items:center;gap:6px}
+.aq-more[open] summary{margin-bottom:4px}
+@media(max-width:650px){.aq-levels.aq-type{grid-template-columns:repeat(2,minmax(0,1fr))}.aq-row2{grid-template-columns:1fr;gap:10px}}
 .aq-result .aq-score{font-size:clamp(26px,5vw,34px);font-weight:700;margin-bottom:8px}
 .aq-result-actions{display:flex;flex-wrap:wrap;gap:8px}
 @media(max-width:650px){
@@ -3949,7 +3968,7 @@ function drawLiveGame(){
     const si=document.getElementById('live-series');if(si)game.series=si.value;
     const anime=game.kind==='anime';
     const head=anime?`<div class="dashboard-head"><div class="row" style="align-items:center;gap:12px;flex-wrap:nowrap"><button class="backbtn" data-a="anime-play" title="Back to Anime quiz" aria-label="Back to Anime quiz"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2>Live anime game</h2></div></div>`:`<div class="dashboard-head"><h2>Live game</h2>${back}</div>`;
-    const modes=[['scene','film','Scene'],['song','music','Opening'],['char','user','Character'],['mix','shuffle','Mix']];
+    const modes=[['mix','shuffle','All'],['scene','film','Scene'],['char','user','Character'],['song','music','Opening']];
     const animeOpts=`<p class="lbl">Round type</p><div class="chips">${modes.map(([v,i,t])=>`<button class="chip ${game.src===v?'on':''}" aria-pressed="${game.src===v}" data-a="live-src" data-v="${v}">${ic(i)}${t}</button>`).join('')}</div>
       <p class="mut">${{scene:'10 rounds. Everyone sees a screenshot and picks the anime.',song:'10 rounds. Everyone hears a song clip on their own phone (sound on) and picks the anime.',char:'10 rounds. Everyone sees a zoomed-in character and picks their name.',mix:'10 rounds: 5 scenes and 5 openings, mixed up. Sound on.'}[game.src]||''}</p>
       ${game.src==='char'?`<label class="field">Anime or manga<input id="live-series" type="text" maxlength="80" value="${esc(game.series)}" placeholder="Example: Naruto"></label>`:''}`;
@@ -4357,8 +4376,19 @@ const SCENE_LEVELS={
   normal:{label:'Normal',tiles:[3,6,11,20],clip:[3,6,12,30],zoom:[4,2.6,1.7,1]},
   hard:{label:'Hard',tiles:[1,3,7,20],clip:[1,3,6,30],zoom:[6,4,2.6,1]}
 };
-const ANIME_MEDIA_MODES={scene:'Scene',char:'Character',song:'Opening',mix:'Mix'};
-const ANIME_MEDIA_TITLES={scene:'Popular anime',char:'Anime characters',song:'Openings',mix:'Scenes & openings'};
+const ANIME_MEDIA_MODES={mix:'All',scene:'Scene',char:'Character',song:'Opening'};
+const ANIME_MEDIA_SUB={mix:'Every type mixed',scene:'Name the anime',char:'Name the character',song:'Name the anime'};
+const ANIME_MEDIA_TITLES={scene:'Popular anime',char:'Anime characters',song:'Openings',mix:'All types'};
+/* Scene / All with an anime typed in: find it (our own scenery frames first, else AniList + Kitsu episode pictures) */
+async function scenePickLoad(s){
+  const n=normT(s),local=SCENE_SHOTS.find(x=>normT(x[0])===n);
+  if(local)return {name:local[0],imgs:local[1]};
+  const r=await fetch('https://graphql.anilist.co',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({query:'query($s:String){Media(search:$s,type:ANIME,isAdult:false,sort:[POPULARITY_DESC]){title{romaji english} bannerImage}}',variables:{s}}),signal:AbortSignal.timeout(12000),credentials:'omit'});
+  const m=(await r.json())?.data?.Media;
+  if(!m)throw new Error('No anime found with that name. Check the spelling, or leave the box empty.');
+  const names=[m.title?.english,m.title?.romaji].filter(Boolean),loc=SCENE_SHOTS.find(x=>names.some(t=>normT(t)===normT(x[0])));
+  return loc?{name:loc[0],imgs:loc[1]}:{name:String(names[0]).slice(0,80),romaji:m.title?.romaji||names[0],banner:allowedWebUrl(m.bannerImage,WEB_IMAGE_HOSTS)||''};
+}
 const SONG_MEDIA={audio:'Audio',video:'Video'};
 const HIDE_STYLES={tiles:'Square tiles',zoom:'Zoom in'};
 /* [anime, [still images in scenes/]]: frames taken from AnimeThemes opening videos and hand-checked: scenery only, no characters. */
@@ -4468,10 +4498,21 @@ async function guessNewRound(g){
   const track=g.plan?.[g.n-1];
   if(track&&typeof track==='object'){g.round=guessOpeningRound(track);return}
   const charRound=track==='char',hasPeople=c=>!charRound||c.people?.length;
+  /* the anime typed in: about 1 in 3 picture rounds show it; the other choices are still different anime */
+  if(g.mode==='scene'&&!charRound&&g.pick&&g.n%3===1){
+    const p=g.pick,req=g.request;let image='';
+    if(p.imgs)image='scenes/'+p.imgs[Math.floor(Math.random()*p.imgs.length)];
+    else{g.round=null;g.loading=true;if(VIEW==='guess'&&guess===g)guessPage();for(let k=0;k<2&&!image;k++){image=await sceneImage({romaji:p.romaji});if(g.request!==req)return}image=image||p.banner;g.loading=false}
+    if(image){
+      const ans={name:p.name,image},others=[...new Set([...g.chars.map(c=>c.name),...SCENE_SHOTS.map(s=>s[0])])].filter(x=>normT(x)!==normT(p.name));
+      g.round={kind:'scene',ans,opts:shuffle([ans,...shuffle(others).slice(0,3).map(x=>({name:x}))]),zoom:0,x:15+Math.random()*70,y:15+Math.random()*70,tiles:shuffle([...Array(SCENE_TILES).keys()]),part:'Which anime is this scene from?',picked:null};
+      return;
+    }
+  }
   if(g.mode==='scene'&&!charRound&&SCENE_SHOTS.length){
     /* scenery frames picked by hand from opening videos (no characters), shown as a paused video frame */
     const used=Array.isArray(g.usedShots)?g.usedShots:(g.usedShots=[]);
-    let pool=SCENE_SHOTS.filter(s=>!used.includes(s[0]));if(!pool.length){used.length=0;pool=SCENE_SHOTS.slice()}
+    let pool=SCENE_SHOTS.filter(s=>!used.includes(s[0])&&s[0]!==g.pick?.name);if(!pool.length){used.length=0;pool=SCENE_SHOTS.filter(s=>s[0]!==g.pick?.name)}
     const [name,imgs]=pool[Math.floor(Math.random()*pool.length)];used.push(name);
     const others=[...new Set([...g.chars.map(c=>c.name),...SCENE_SHOTS.map(s=>s[0])])].filter(n=>n!==name);
     const ans={name,image:'scenes/'+imgs[Math.floor(Math.random()*imgs.length)]};
@@ -4515,17 +4556,22 @@ function guessPage(){
     body=`<section class="zone"><p class="mut" role="status">Loading the next question…</p></section>`;
   }else if(!active&&g.mode==='scene'){
     const level=sceneLevel(g),hi=best[guessBestKey(g,Number(g.mediaCount))];
+    const t=g.mediaType,aud=t==='song'||t==='mix',pic=t!=='song',ser=guessRuns.char.series.trim(),dis=g.busy?'disabled':'';
+    const row=(id,act,items,cur)=>`<div class="aq-levels" role="group" aria-labelledby="${id}">${items.map(([key,label])=>`<button class="chip${key===cur?' on':''}" aria-pressed="${key===cur}" data-a="${act}" data-v="${key}" ${dis}>${label}</button>`).join('')}</div>`;
+    const hint=t==='char'?(ser?'Characters from this anime only, picked from its cast.':'Characters from many popular anime.'):ser?'About 1 in 3 picture questions will be from this anime. The rest are other anime.':'Pictures from many popular anime.';
+    const optSum=[aud?SONG_MEDIA[g.songMedia]:'',pic?HIDE_STYLES[g.hide]:''].filter(Boolean).join(' · ');
+    /* "All" keeps the extra options folded away; one type shows them open. Opening or closing it is remembered until the type changes. */
+    const moreOpen=g.moreOpen??t!=='mix';
     body=`<section class="zone aq-start"><h3>Scene &amp; Opening</h3>
-      <div class="lbl" id="aq-media-label">Question type</div>
-      <div class="aq-levels" role="group" aria-labelledby="aq-media-label">${Object.entries(ANIME_MEDIA_MODES).map(([key,label])=>`<button class="chip${key===g.mediaType?' on':''}" aria-pressed="${key===g.mediaType}" data-a="guess-media" data-v="${key}" ${g.busy?'disabled':''}>${label}</button>`).join('')}</div>
-      ${g.mediaType==='char'?`<label class="field">Anime or manga (optional)<input id="guess-series" type="text" maxlength="80" value="${esc(guessRuns.char.series)}" placeholder="Empty = popular anime. Or type one, e.g. Dagashi Kashi" ${g.busy?'disabled':''}></label>
-      <p class="mut" style="margin:-4px 0 0;font-size:13px">${guessRuns.char.series.trim()?'Characters from this anime only, picked from its cast.':'Characters from many popular anime.'}</p>`:''}
-      <label class="field">Questions<input id="guess-count" type="number" min="${g.mediaType==='mix'?3:1}" max="20" step="1" inputmode="numeric" required value="${esc(g.mediaCount)}" ${g.busy?'disabled':''}></label>
-      ${g.mediaType==='song'||g.mediaType==='mix'?`<div class="lbl" id="aq-songmedia-label">Opening as</div>
-      <div class="aq-levels" role="group" aria-labelledby="aq-songmedia-label">${Object.entries(SONG_MEDIA).map(([key,label])=>`<button class="chip${key===g.songMedia?' on':''}" aria-pressed="${key===g.songMedia}" data-a="guess-songmedia" data-v="${key}" ${g.busy?'disabled':''}>${label}</button>`).join('')}</div>`:''}
-      ${g.mediaType==='song'?'':guessHideChips(g)}
-      <div class="lbl" id="aq-level-label">Difficulty</div>
-      <div class="aq-levels" role="group" aria-labelledby="aq-level-label">${Object.entries(SCENE_LEVELS).map(([key,item])=>`<button class="chip${key===g.difficulty?' on':''}" aria-pressed="${key===g.difficulty}" data-a="guess-level" data-v="${key}" ${g.busy?'disabled':''}>${item.label}</button>`).join('')}</div>
+      <div class="aq-group"><div class="lbl" id="aq-media-label">Question type</div>
+      <div class="aq-levels aq-type" role="group" aria-labelledby="aq-media-label">${Object.entries(ANIME_MEDIA_MODES).map(([key,label])=>`<button class="chip${key===t?' on':''}" aria-pressed="${key===t}" data-a="guess-media" data-v="${key}" ${dis}><b>${label}</b><small>${ANIME_MEDIA_SUB[key]}</small></button>`).join('')}</div></div>
+      ${t!=='song'?`<div class="aq-group"><label class="field">Anime or manga (optional)<input id="guess-series" type="text" maxlength="80" value="${esc(guessRuns.char.series)}" placeholder="Empty = popular anime. Or type one, e.g. Dagashi Kashi" ${dis}></label>
+      <p class="mut aq-hint" id="aq-series-hint">${hint}</p></div>`:''}
+      <div class="aq-group aq-row2"><label class="field">Questions<input id="guess-count" type="number" min="${t==='mix'?3:1}" max="20" step="1" inputmode="numeric" required value="${esc(g.mediaCount)}" ${dis}></label>
+      <div><div class="lbl" id="aq-level-label">Difficulty</div>${row('aq-level-label','guess-level',Object.entries(SCENE_LEVELS).map(([k,i])=>[k,i.label]),g.difficulty)}</div></div>
+      <details class="aq-more" id="aq-more" ${moreOpen?'open':''}><summary>⚙ More options <span class="mut" style="font-weight:500">· ${optSum}</span></summary>
+      ${aud?`<div class="lbl" id="aq-songmedia-label">Opening as</div>${row('aq-songmedia-label','guess-songmedia',Object.entries(SONG_MEDIA),g.songMedia)}`:''}
+      ${pic?guessHideChips(g):''}</details>
       <p class="mut" aria-live="polite">${[g.mediaType==='song'?'':g.hide==='zoom'?'pictures start zoomed in '+level.zoom[0]+'×':level.tiles[0]+' of '+SCENE_TILES+' tiles shown at the start',g.mediaType==='song'||g.mediaType==='mix'?'first clip '+level.clip[0]+' s':''].filter(Boolean).join(' · ').replace(/^./,c=>c.toUpperCase())}.</p>
       ${hi!=null?`<p class="mut">Best: ${hi} points.</p>`:''}
       <button class="btn" data-a="guess-start" ${g.busy?'disabled':''}>${g.busy?'Loading…':'Start'}</button>
@@ -4592,9 +4638,10 @@ function guessSongClue(round){
   if(p.video)return `<div class="song-video"><video id="song-audio" src="${esc(p.video)}" preload="auto" playsinline></video><div class="song-box"><button class="song-play" data-a="guess-play-clip" aria-label="Play the clip again">▶</button><div><b id="song-time">0 / ${lim} s</b><p class="mut" style="margin:2px 0 0;font-size:13px">${r.picked!=null&&p.song?`“${esc(p.song)}”`:'Tap ▶ to play again'}</p></div></div></div>`;
   return `<div class="song-box"><button class="song-play" data-a="guess-play-clip" aria-label="Play the clip again">▶</button><div><b id="song-time">0 / ${lim} s</b><p class="mut" style="margin:2px 0 0;font-size:13px">${r.picked!=null?`“${esc(p.song)}”${p.artist?' by '+esc(p.artist):''}${p.link?` · <a href="${esc(p.link)}" target="_blank" rel="noopener noreferrer">Apple Music ↗</a>`:''}`:'Tap ▶ to play again'}</p></div></div><audio id="song-audio" src="${esc(p.audio)}" preload="auto"></audio>`;
 }
+app.addEventListener('toggle',e=>{if(e.target.id==='aq-more'&&VIEW==='guess')guess.moreOpen=e.target.open},true);
 app.addEventListener('input',event=>{
   if(event.target.id==='guess-count')guessRuns.scene.mediaCount=event.target.value;
-  else if(event.target.id==='guess-series')guessRuns.char.series=event.target.value;
+  else if(event.target.id==='guess-series'){guessRuns.char.series=event.target.value;const h=document.getElementById('aq-series-hint'),s=event.target.value.trim(),t=guess.mediaType;if(h)h.textContent=t==='char'?(s?'Characters from this anime only, picked from its cast.':'Characters from many popular anime.'):s?'About 1 in 3 picture questions will be from this anime. The rest are other anime.':'Pictures from many popular anime.'}
 });
 /* Keys: 1–4 pick, Z for a longer clue, N next. Enter starts from a setup input. */
 document.addEventListener('keydown',e=>{
@@ -4654,8 +4701,12 @@ async function guessStart(){
   if(g.mode==='char'&&!g.series){g.msg='Type an anime or manga first.';guessPage();return}
   if(countInput&&!countInput.reportValidity())return;
   const count=Number(g.mediaCount),request=++g.request;
+  /* Scene or All with an anime typed in: some picture rounds come from it */
+  const pickName=g.mode==='scene'&&(g.mediaType==='scene'||g.mediaType==='mix')?guessRuns.char.series.trim():'';
   g.busy=true;g.msg='';guessPage();
   try{
+    g.pick=pickName?await scenePickLoad(pickName):null;
+    if(g.request!==request)return;
     const d=g.mode==='scene'?await makeAnimeMediaPlan(count,g.mediaType,g.songMedia):await guessLoad(g.series);
     if(g.request!==request)return;
     Object.assign(g,{chars:d.chars,title:d.title,plan:d.plan||null,n:1,score:0,used:new Set(),done:false,round:null});
@@ -4695,7 +4746,7 @@ function guessAction(a,b){
   else if(a==='guess-quit'){if(guess.score&&!confirm('Quit this game? Your points so far will not count.'))return;resetGuessRun();guessPage();window.scrollTo(0,0)}
   else if(a==='guess-mode')openGuessMode(b.dataset.v==='char'&&guessRunning(guessRuns.char)?'char':'scene',b.dataset.v==='char'?'char':undefined);
   else if(a==='guess-media'&&!guess.busy&&!guessRunning(guess)&&Object.hasOwn(ANIME_MEDIA_MODES,b.dataset.v)){
-    guess.mediaType=b.dataset.v;guess.msg='';
+    guess.mediaType=b.dataset.v;guess.msg='';guess.moreOpen=null;
     if(guess.mediaType==='mix'&&Number(guess.mediaCount)<3)guess.mediaCount=3;
     guessPage();app.querySelector('[data-a="guess-media"][aria-pressed="true"]')?.focus({preventScroll:true});
   }
@@ -5294,7 +5345,7 @@ async function chGuestJoin(){
 /* Games hub: add new games to GAMES and they show up here */
 /* ---------- Arcade: Sudoku, Mines and Block Drop. Played on this device; best scores are kept here. ---------- */
 const ARC_BEST='amlq-arcade-best';
-const ARC_GAMES={sudoku:{name:'Sudoku',icon:'pencil',desc:'Fill the 9×9 grid so every row, column and box has 1 to 9. Three levels.'},mines:{name:'Mines',icon:'flag',desc:'Open every safe square without hitting a mine. A number tells how many mines touch it.'},blocks:{name:'Block Drop',icon:'gamepad',desc:'Turn and drop the falling blocks. Fill a whole row to clear it.'}};
+const ARC_GAMES={sudoku:{name:'Sudoku',icon:'pencil',desc:'Fill the 9×9 grid so every row, column and box has 1 to 9. Three levels.'},mines:{name:'Mines',icon:'flag',desc:'Open every safe square without hitting a mine. A number tells how many mines touch it.'},blocks:{name:'Block Drop',icon:'gamepad',desc:'Turn and drop the falling blocks. Fill a whole row to clear it.'},karaoke:{name:'Karaoke',icon:'music',desc:'Sing into your mic. Hit the notes, or sing along to a song with a backing track.'}};
 const ARC={game:'',tick:null};
 const arcBest=()=>{const b=ls.get(ARC_BEST,{});return b&&typeof b==='object'?b:{}};
 function arcSaveBest(key,val,lower){const b=arcBest(),old=b[key],better=!Number.isFinite(old)||(lower?val<old:val>old);if(better){b[key]=val;ls.set(ARC_BEST,b)}return better}
@@ -5308,10 +5359,11 @@ function arcPage(){
   VIEW='arcade';const g=ARC.game,back='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   const puz=ARC_PUZ.includes(g);if(puz)ls.set(ARC_LAST,g);
   const tabs=!puz?'':`<div class="set-tabs" role="tablist" aria-label="Puzzle">${Object.entries(ARC_GAMES).filter(([k])=>ARC_PUZ.includes(k)).map(([k,x])=>`<button class="chip${k===g?' on':''}" role="tab" aria-selected="${k===g}" data-arc="open" data-v="${k}">${ic(x.icon)}${x.name}</button>`).join('')}</div>`;
-  const body=g==='sudoku'?suHTML():g==='mines'?miHTML():bdHTML();
+  const body=g==='sudoku'?suHTML():g==='mines'?miHTML():g==='karaoke'?kkHTML():bdHTML();
   app.innerHTML=`<div class="dashboard-head"><div class="row" style="align-items:center;gap:12px;flex-wrap:nowrap"><button class="backbtn" data-a="games" title="Back to Games" aria-label="Back to Games">${back}</button><h2>${puz?ic('puzzle')+' Puzzles':ic(ARC_GAMES[g].icon)+' '+ARC_GAMES[g].name}</h2></div></div>${tabs}<div class="gap"></div><section class="zone">${body}</section>`;
   clearInterval(ARC.tick);ARC.tick=setInterval(arcTickDraw,500);
   if(g==='blocks')bdMount();
+  if(g==='karaoke'&&!KK.run)kkDraw(0,null);
 }
 function arcTickDraw(){
   if(VIEW!=='arcade'){clearInterval(ARC.tick);ARC.tick=null;if(BD&&!BD.over)BD.paused=true;return}
@@ -5457,6 +5509,206 @@ function bdDraw(){
   const nv=document.getElementById('bd-next');if(nv){const n=nv.getContext('2d'),k=BD.next,ns=20,sz=BD_SIZE[k];n.fillStyle='#0f1420';n.fillRect(0,0,96,96);n.save();n.translate((96-sz*ns)/2,(96-sz*ns)/2+(k==='I'?-ns/2:0));for(const [x,y] of BD_SHAPES[k])bdCell(n,x,y,ns,BD_COL[k]);n.restore()}
 }
 function bdMount(){bdDraw();if(!BD.raf)BD.raf=requestAnimationFrame(bdLoop)}
+/* ----- Karaoke: sing into the mic. Pitch match = hit the target notes; Sing-along = our own short songs with a backing track and lyrics.
+   The pitch is worked out on this device (YIN method); nothing is recorded or sent. Any octave counts, so low and high voices both score. ----- */
+const KK={mode:'pitch',lv:'normal',song:0,backing:true,guide:true,run:null,msg:'',result:null,anime:null,finding:false,starting:false};
+/* an anime opening for Sing-along: the same 30-second Apple Music previews the anime quiz uses (they allow the browser to read the sound, so the melody can be followed) */
+async function kkFindAnime(){
+  if(KK.finding)return;KK.finding=true;KK.anime=null;KK.result=null;KK.msg='Finding an anime opening…';if(VIEW==='arcade'&&ARC.game==='karaoke')arcPage();
+  try{KK.anime=(await songPick(1))[0]||null;KK.msg=KK.anime?'':'Could not find a song. Press 🔀 to try again.'}
+  catch(e){KK.msg='Could not reach Apple Music. Check your internet and try again.'}
+  KK.finding=false;if(VIEW==='arcade'&&ARC.game==='karaoke'&&!KK.run)arcPage();
+}
+async function kkStartAnime(ctx,stream){
+  const S=KK.anime,el=new Audio();el.crossOrigin='anonymous';el.preload='auto';el.src=S.audio;
+  const ok=await new Promise(res=>{const t=setTimeout(()=>res(false),12000);el.addEventListener('canplay',()=>{clearTimeout(t);res(true)},{once:true});el.addEventListener('error',()=>{clearTimeout(t);res(false)},{once:true});el.load()});
+  if(!ok||VIEW!=='arcade'||ARC.game!=='karaoke'||KK.run){stream.getTracks().forEach(t=>t.stop());try{ctx.close()}catch(e){}if(!ok){KK.msg='Could not play this song. Press 🔀 for another one.';if(VIEW==='arcade'&&ARC.game==='karaoke')arcPage()}return}
+  try{await ctx.resume()}catch(e){}
+  const an=ctx.createAnalyser();an.fftSize=2048;ctx.createMediaStreamSource(stream).connect(an);
+  const san=ctx.createAnalyser();san.fftSize=2048;const src=ctx.createMediaElementSource(el),master=ctx.createGain();master.gain.value=0.9;const hp=ctx.createBiquadFilter(),lp=ctx.createBiquadFilter();hp.type='highpass';hp.frequency.value=180;lp.type='lowpass';lp.frequency.value=1100;src.connect(hp).connect(lp).connect(san);src.connect(master);master.connect(ctx.destination);
+  const spb=0.6,lead=4*spb,t0=ctx.currentTime+lead+0.15;
+  for(let i=0;i<4;i++)kkTone(ctx,master,i?84:91,t0-lead+i*spb,0.08,'square',0.1);
+  KK.run={anime:true,ctx,stream,an,san,el,buf:new Float32Array(2048),sbuf:new Float32Array(2048),t0,spb,end:Math.min(30,Number.isFinite(el.duration)&&el.duration>5?el.duration:30),trail:[],strail:[],f:0,last:0,pm:0,sm:0,hit:0,voiced:0,played:false,P:{title:S.song+' · '+S.anime}};
+  KK.msg='';arcPage();KK.run.raf=requestAnimationFrame(kkLoop);
+}
+/* follow the song: its own pitch (read from the music) is the target; any octave counts */
+function kkLoopAnime(R){
+  let now=R.ctx.currentTime-R.t0;
+  if(now>=0&&!R.played){R.played=true;R.el.play().catch(()=>{})}
+  if(R.played)now=R.el.currentTime;
+  const dt=R.last?Math.min(0.1,Math.max(0,now-R.last)):0;R.last=now;
+  if(R.f++%2===0){R.an.getFloatTimeDomainData(R.buf);R.san.getFloatTimeDomainData(R.sbuf);const f=kkPitch(R.buf,R.ctx.sampleRate),sf=kkPitch(R.sbuf,R.ctx.sampleRate,0.35);R.pm=f>60&&f<1200?69+12*Math.log2(f/440):0;R.sm=sf>80&&sf<1000?69+12*Math.log2(sf/440):0}
+  const m=R.pm,s=R.sm,fm=m&&s?m+12*Math.round((s-m)/12):m,cents=m&&s?(fm-s)*100:0,ok=!!m&&!!s&&Math.abs(cents)<=KK_LV[KK.lv].tol+40;
+  if(R.played&&s){R.voiced+=dt;if(ok)R.hit+=dt}
+  if(now>-0.3){R.trail.push({t:now,m:fm,ok});R.strail.push({t:now,m:s})}
+  while(R.trail.length&&R.trail[0].t<now-4)R.trail.shift();while(R.strail.length&&R.strail[0].t<now-4)R.strail.shift();
+  kkDraw(now,null);
+  const el=document.getElementById('kk-meter');
+  if(el){el.className='kk-meter'+(ok?' ok':m&&s&&now>=0?' off':'');el.textContent=now<0?'Get ready…':!s?'Listen…':!m?'Sing!':ok?'On pitch ✓':cents<0?'A bit low ↑ go higher':'A bit high ↓ go lower'}
+  const y=document.getElementById('kk-you');if(y)y.textContent=m?kkName(fm):'–';const tg=document.getElementById('kk-target');if(tg)tg.textContent=s?kkName(s):'–';
+  if(R.played&&(R.el.ended||now>=R.end))return kkFinish();
+  R.raf=requestAnimationFrame(kkLoop);
+}
+function kkDrawAnime(c,W,H,now,R){
+  const lo=50,hi=82,fold=m=>{while(m<lo+2)m+=12;while(m>hi-2)m-=12;return m},Y=m=>H-14-(fold(m)-lo)/(hi-lo)*(H-28),nx=W*0.8,X=t=>nx+(t-now)*(nx/4);
+  c.strokeStyle='rgba(255,255,255,.06)';c.lineWidth=1;for(let m=lo;m<=hi;m+=2){c.beginPath();c.moveTo(0,Y(m));c.lineTo(W,Y(m));c.stroke()}
+  c.strokeStyle='rgba(255,255,255,.55)';c.lineWidth=2;c.beginPath();c.moveTo(nx,0);c.lineTo(nx,H);c.stroke();
+  for(const p of R.strail){if(!p.m)continue;c.fillStyle='rgba(127,160,255,.75)';c.fillRect(X(p.t)-2,Y(p.m)-5,4,10)}
+  for(const p of R.trail){if(!p.m)continue;c.fillStyle=p.ok?'#5cf08a':'#f2a654';c.beginPath();c.arc(X(p.t),Y(p.m),3.2,0,7);c.fill()}
+  c.fillStyle='rgba(255,255,255,.6)';c.font='600 12px Inter,sans-serif';c.textAlign='left';c.fillText('Blue = song · dots = you',10,18);
+  if(now<0){c.fillStyle='#fff';c.font='700 44px Inter,sans-serif';c.textAlign='center';c.fillText(String(Math.min(4,Math.ceil(-now/R.spb))),W/2,H/2+15)}
+}
+const KK_LV={easy:{label:'Easy',tol:100},normal:{label:'Normal',tol:60},hard:{label:'Hard',tol:35}};
+const KK_ROOT={C:0,D:2,E:4,F:5,G:7,A:9,B:11};
+/* [midi, beats, syllable]; midi 0 = rest; a syllable ending in "-" joins the next one */
+const KK_SONGS=[
+  {title:'Study Night',bpm:96,chords:['C','G','Am','F'],lines:[
+    [[64,1,'Late'],[64,1,'at'],[67,2,'night'],[65,1,'the'],[64,1,'lamp'],[62,1,'is'],[60,3,'on'],[0,6]],
+    [[64,1,'Notes'],[64,1,'and'],[67,1,'cof-'],[69,1,'fee,'],[67,1,'al-'],[65,1,'most'],[64,4,'done'],[0,6]],
+    [[65,1,'One'],[65,1,'more'],[69,2,'page'],[67,1,'and'],[65,1,'then'],[64,1,"I'm"],[62,3,'free'],[0,6]],
+    [[60,1,'To-'],[62,1,'mor-'],[64,1,"row's"],[65,1,'test'],[67,1,'is'],[65,1,'fine'],[64,1,'with'],[60,5,'me'],[0,4]]]},
+  {title:'Bus Stop Rain',bpm:84,chords:['Am','F','C','G'],lines:[
+    [[69,2,'Wait-'],[67,1,'ing'],[65,1,'at'],[64,1,'the'],[62,1,'bus'],[64,2,'stop,']],
+    [[60,2,'rain'],[62,1,'is'],[64,1,'fall-'],[65,1,'ing'],[64,3,'down']],
+    [[69,2,'Grey'],[67,1,'clouds'],[65,1,'cov-'],[64,1,'er'],[62,1,'all'],[60,1,'the'],[62,1,'town']],
+    [[64,1,'Still'],[65,1,'I'],[67,2,'hum'],[65,1,'a'],[64,3,'song']],
+    [[72,1,'Splash-'],[71,1,'es'],[69,1,'on'],[67,1,'my'],[69,2,'shoes,'],[0,2]],
+    [[67,1,'um-'],[65,1,'brel-'],[64,1,'la'],[62,1,'too'],[64,2,'small'],[0,2]],
+    [[65,1,'But'],[64,1,'the'],[65,1,'bus'],[67,1,'is'],[69,1,'com-'],[71,1,'ing'],[72,2,'soon']],
+    [[71,1,'I'],[69,1,"don't"],[67,1,'mind'],[65,1,'at'],[64,4,'all']]]},
+  {title:'Weekend',bpm:108,chords:['F','G','C','Am'],lines:[
+    [[60,1,'Sat-'],[62,1,'ur-'],[64,1,'day'],[65,1,'morn-'],[67,2,'ing'],[0,2]],
+    [[67,1,'no'],[69,1,'a-'],[67,1,'larm'],[65,1,'to'],[64,2,'ring'],[0,2]],
+    [[65,1,'Call'],[65,1,'my'],[69,1,'friends'],[69,1,'and'],[67,1,'head'],[65,1,'out-'],[64,2,'side']],
+    [[62,1,'Sun'],[64,1,'is'],[65,1,'out,'],[64,1,"let's"],[62,1,'go'],[60,1,'for'],[62,2,'rides']],
+    [[67,1,'Play'],[67,1,'some'],[72,2,'games'],[71,1,'and'],[69,1,'eat'],[67,2,'some']],
+    [[65,1,'food'],[64,1,'we'],[65,1,'like'],[67,1,'the'],[64,4,'best']],
+    [[64,1,'Sun-'],[65,1,'day'],[67,1,'comes'],[69,1,'a-'],[67,2,'round'],[0,2]],
+    [[65,1,'then'],[64,1,'we'],[62,1,'take'],[62,1,'a'],[60,4,'rest']]]}];
+const kkName=m=>['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'][((Math.round(m)%12)+12)%12]+(Math.floor(Math.round(m)/12)-1);
+/* pitch in Hz from about 1/20 s of sound, or 0 when quiet or unclear */
+function kkPitch(buf,sr,thr=0.15){
+  const W=1024;let e=0;for(let i=0;i<W;i++)e+=buf[i]*buf[i];if(Math.sqrt(e/W)<0.01)return 0;
+  const minL=Math.floor(sr/1100),maxL=Math.min(Math.floor(sr/70),buf.length-W-2),d=new Float32Array(maxL+2);let sum=0,best=-1;d[0]=1;
+  for(let L=1;L<=maxL+1;L++){let s=0;for(let i=0;i<W;i++){const x=buf[i]-buf[i+L];s+=x*x}sum+=s;d[L]=sum?s*L/sum:1}
+  for(let L=Math.max(2,minL);L<=maxL;L++)if(d[L]<thr){while(L+1<=maxL&&d[L+1]<d[L])L++;best=L;break}
+  if(best<0)return 0;
+  const a=d[best-1],b=d[best],c=d[best+1],den=a+c-2*b;return sr/(best+(den?(a-c)/(2*den):0));
+}
+function kkBuild(){
+  if(KK.mode==='pitch'){
+    const cfg={easy:{n:6,bpm:66,len:[2],gap:1,lo:60,hi:67,jump:4},normal:{n:10,bpm:84,len:[1,2],gap:.5,lo:57,hi:69,jump:4},hard:{n:14,bpm:104,len:[1],gap:.5,lo:55,hi:72,jump:7}}[KK.lv];
+    const pool=[];for(let m=cfg.lo;m<=cfg.hi;m++)if([0,2,4,5,7,9,11].includes(m%12))pool.push(m);
+    let prev=pool[pool.length>>1],beat=0;const notes=[];
+    for(let i=0;i<cfg.n;i++){const near=pool.filter(m=>m!==prev&&Math.abs(m-prev)<=cfg.jump),m=near[Math.floor(Math.random()*near.length)]||prev,d=cfg.len[Math.floor(Math.random()*cfg.len.length)];
+      notes.push({b:beat,d,m,s:kkName(m),line:0});beat+=d+cfg.gap;prev=m}
+    return {bpm:cfg.bpm,notes,beats:beat,chords:null,lines:null,title:'Pitch match · '+KK_LV[KK.lv].label};
+  }
+  const S=KK_SONGS[KK.song];let beat=0;const notes=[];
+  S.lines.forEach((L,li)=>{for(const [m,d,s] of L){if(m)notes.push({b:beat,d,m,s,line:li});beat+=d}});
+  return {bpm:S.bpm,notes,beats:beat,chords:S.chords,lines:true,title:S.title+' · '+KK_LV[KK.lv].label};
+}
+function kkTone(ctx,dest,m,t,d,type,vol){const o=ctx.createOscillator(),g=ctx.createGain();o.type=type;o.frequency.value=440*2**((m-69)/12);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+0.02);g.gain.setValueAtTime(vol,t+Math.max(0.03,d-0.06));g.gain.linearRampToValueAtTime(0,t+d);o.connect(g).connect(dest);o.start(t);o.stop(t+d+0.05)}
+function kkNoiseBuf(ctx){const len=ctx.sampleRate*0.3|0,b=ctx.createBuffer(1,len,ctx.sampleRate),a=b.getChannelData(0);for(let i=0;i<len;i++)a[i]=(Math.random()*2-1)*Math.pow(1-i/len,2);return b}
+function kkHit(ctx,dest,buf,t,d,vol,hp){const s=ctx.createBufferSource(),f=ctx.createBiquadFilter(),g=ctx.createGain();s.buffer=buf;f.type='highpass';f.frequency.value=hp;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(0.001,t+d);s.connect(f).connect(g).connect(dest);s.start(t);s.stop(t+d+0.02)}
+function kkKick(ctx,dest,t){const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.setValueAtTime(130,t);o.frequency.exponentialRampToValueAtTime(40,t+0.15);g.gain.setValueAtTime(0.5,t);g.gain.exponentialRampToValueAtTime(0.001,t+0.2);o.connect(g).connect(dest);o.start(t);o.stop(t+0.22)}
+/* backing track made in the browser: soft chords, bass and a simple beat */
+function kkBacking(ctx,dest,t0,P,spb){
+  const bars=Math.ceil(P.beats/4),noise=kkNoiseBuf(ctx);
+  for(let b=0;b<bars;b++){const name=P.chords[b%P.chords.length],r=KK_ROOT[name[0]],minor=name.endsWith('m'),tb=t0+b*4*spb;
+    for(const iv of [0,minor?3:4,7])kkTone(ctx,dest,48+r+iv,tb,4*spb*0.98,'triangle',0.045);
+    kkTone(ctx,dest,36+r,tb,spb*1.8,'sine',0.22);kkTone(ctx,dest,36+r,tb+2*spb,spb*1.8,'sine',0.18);
+    for(let k=0;k<4;k++){const t=tb+k*spb;if(k%2===0)kkKick(ctx,dest,t);else kkHit(ctx,dest,noise,t,0.18,0.12,1500);kkHit(ctx,dest,noise,t,0.04,0.05,7000);kkHit(ctx,dest,noise,t+spb/2,0.03,0.04,7000)}}
+}
+async function kkStart(){
+  if(KK.run||KK.starting)return;
+  const AC=window.AudioContext||window.webkitAudioContext;
+  if(!navigator.mediaDevices?.getUserMedia||!AC){KK.msg='This browser cannot use the microphone.';return arcPage()}
+  const anime=KK.mode==='sing'&&KK.song==='anime';
+  if(anime&&!KK.anime){await kkFindAnime();if(!KK.anime)return}
+  KK.starting=true;
+  const ctx=new AC();KK.msg='Allow the microphone to start…';KK.result=null;arcPage();
+  let stream;
+  try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:false,autoGainControl:false}})}
+  catch(e){KK.starting=false;try{ctx.close()}catch(x){}KK.msg=e?.name==='NotAllowedError'?'The microphone is blocked. Allow it for this site (the icon next to the address) and press Start again.':'Could not open the microphone.';if(VIEW==='arcade'&&ARC.game==='karaoke')arcPage();return}
+  if(anime){KK.msg='Loading the song…';if(VIEW==='arcade'&&ARC.game==='karaoke')arcPage();try{await kkStartAnime(ctx,stream)}finally{KK.starting=false}return}
+  KK.starting=false;
+  if(VIEW!=='arcade'||ARC.game!=='karaoke'||KK.run){stream.getTracks().forEach(t=>t.stop());ctx.close();return}
+  try{await ctx.resume()}catch(e){}
+  const an=ctx.createAnalyser();an.fftSize=2048;ctx.createMediaStreamSource(stream).connect(an);
+  const P=kkBuild(),spb=60/P.bpm,lead=4*spb,t0=ctx.currentTime+lead+0.15,master=ctx.createGain();master.gain.value=0.8;master.connect(ctx.destination);
+  for(let i=0;i<4;i++)kkTone(ctx,master,i?84:91,t0-lead+i*spb,0.08,'square',0.1); /* count-in: 4 clicks */
+  const notes=P.notes.map(n=>({...n,t:n.b*spb,dur:n.d*spb,hit:0,tot:0}));
+  if(KK.guide)for(const n of notes)kkTone(ctx,master,n.m,n.t+t0,n.dur*0.95,'triangle',KK.mode==='sing'?0.05:0.08);
+  if(P.chords&&KK.backing)kkBacking(ctx,master,t0,P,spb);
+  KK.run={ctx,stream,an,buf:new Float32Array(an.fftSize),P,notes,t0,spb,end:P.beats*spb,trail:[],f:0,last:0,pm:0,lk:'',lo:Math.min(...notes.map(n=>n.m))-4,hi:Math.max(...notes.map(n=>n.m))+4};
+  KK.msg='';arcPage();KK.run.raf=requestAnimationFrame(kkLoop);
+}
+function kkStop(){const R=KK.run;if(!R)return;KK.run=null;cancelAnimationFrame(R.raf);try{R.el?.pause()}catch(e){}try{R.stream.getTracks().forEach(t=>t.stop())}catch(e){}try{R.ctx.close()}catch(e){}}
+function kkFinish(){
+  const R=KK.run,sc=R.anime?[]:R.notes.map(n=>Math.min(1,n.hit/(n.dur*0.7))),pct=R.anime?Math.min(100,Math.round(100*R.hit/Math.max(0.5,R.voiced)/0.7)):Math.round(100*sc.reduce((a,b)=>a+b,0)/Math.max(1,sc.length));
+  const best=arcSaveBest(KK.mode==='pitch'?'karaoke:pitch:'+KK.lv:'karaoke:sing:'+KK.song+':'+KK.lv,pct,false);
+  KK.result={pct,best,title:R.P.title,stars:pct>=85?3:pct>=60?2:pct>=30?1:0};kkStop();arcPage();
+}
+function kkLoop(){
+  const R=KK.run;if(!R)return;
+  if(VIEW!=='arcade'||ARC.game!=='karaoke'){kkStop();return}
+  if(R.anime)return kkLoopAnime(R);
+  const now=R.ctx.currentTime-R.t0,dt=R.last?Math.min(0.1,Math.max(0,now-R.last)):0;R.last=now;
+  if(R.f++%2===0){R.an.getFloatTimeDomainData(R.buf);const f=kkPitch(R.buf,R.ctx.sampleRate);R.pm=f>60&&f<1200?69+12*Math.log2(f/440):0}
+  const m=R.pm,cur=R.notes.find(n=>now>=n.t&&now<n.t+n.dur),next=cur||R.notes.find(n=>n.t>now)||R.notes[R.notes.length-1];
+  const fm=m?m+12*Math.round((next.m-m)/12):0,cents=m?(fm-next.m)*100:0,ok=!!m&&Math.abs(cents)<=KK_LV[KK.lv].tol;
+  if(cur){cur.tot+=dt;if(ok)cur.hit+=dt}
+  if(now>-0.3)R.trail.push({t:now,m:fm,ok});while(R.trail.length&&R.trail[0].t<now-2)R.trail.shift();
+  kkDraw(now,cur);kkMeter(m,fm,next,cents,ok,now);kkLyric(now);
+  if(now>R.end+0.6)return kkFinish();
+  R.raf=requestAnimationFrame(kkLoop);
+}
+const kkRound=(c,x,y,w,h,r)=>{c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()};
+/* the note line: bars are the notes to sing (height = pitch), dots are your voice; the white line is "now" */
+function kkDraw(now,cur){
+  const cv=document.getElementById('kk-cv'),R=KK.run;if(!cv)return;
+  const dpr=window.devicePixelRatio||1,W=cv.clientWidth||600,H=cv.clientHeight||240;if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr)}
+  const c=cv.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);c.fillStyle='#0f1420';c.fillRect(0,0,W,H);
+  if(!R){c.fillStyle='rgba(255,255,255,.55)';c.font='600 16px Inter,sans-serif';c.textAlign='center';c.fillText(KK.mode==='sing'&&KK.song==='anime'?'Press Start, then sing along with the opening':'Press Start, then sing the bars as they reach the line',W/2,H/2);return}
+  if(R.anime)return kkDrawAnime(c,W,H,now,R);
+  const pps=W/6,nx=W*0.25,X=t=>nx+(t-now)*pps,Y=m=>H-18-(m-R.lo)/(R.hi-R.lo)*(H-36);
+  c.strokeStyle='rgba(255,255,255,.06)';c.lineWidth=1;for(let m=Math.ceil(R.lo);m<=R.hi;m++){c.beginPath();c.moveTo(0,Y(m));c.lineTo(W,Y(m));c.stroke()}
+  for(const n of R.notes){const x=X(n.t),w=n.dur*pps;if(x>W||x+w<0)continue;const y=Y(n.m),past=n.t+n.dur<now,frac=n.tot?n.hit/n.tot:0;
+    c.fillStyle=n===cur?'#7fa0ff':past?(frac>=.5?'#4fbf7f':'#8a6a6a'):'rgba(127,160,255,.38)';kkRound(c,x,y-7,Math.max(6,w-3),14,7);c.fill();
+    c.fillStyle=n===cur?'#fff':'rgba(255,255,255,.6)';c.font='600 12px Inter,sans-serif';c.textAlign='left';c.fillText(n.s.replace(/-$/,''),x+2,y-11)}
+  c.strokeStyle='rgba(255,255,255,.55)';c.lineWidth=2;c.beginPath();c.moveTo(nx,0);c.lineTo(nx,H);c.stroke();
+  for(const p of R.trail){if(!p.m)continue;const x=X(p.t);if(x<0)continue;c.fillStyle=p.ok?'#5cf08a':'#f2a654';c.beginPath();c.arc(x,Math.max(4,Math.min(H-4,Y(p.m))),3.2,0,7);c.fill()}
+  if(now<0){c.fillStyle='#fff';c.font='700 44px Inter,sans-serif';c.textAlign='center';c.fillText(String(Math.min(4,Math.ceil(-now/R.spb))),W/2,H/2+15)}
+}
+function kkMeter(m,fm,next,cents,ok,now){
+  const el=document.getElementById('kk-meter');
+  if(el){el.className='kk-meter'+(ok?' ok':m&&now>=0?' off':'');el.textContent=now<0?'Get ready…':!m?'Sing!':ok?'On pitch ✓':cents<0?'A bit low ↑ go higher':'A bit high ↓ go lower'}
+  const y=document.getElementById('kk-you');if(y)y.textContent=m?kkName(fm):'–';const t=document.getElementById('kk-target');if(t)t.textContent=kkName(next.m);
+}
+function kkLyric(now){
+  const R=KK.run,el=document.getElementById('kk-lyric');if(!el||!R.P.lines)return;
+  const cur=R.notes.find(n=>n.t+n.dur>now)||R.notes[R.notes.length-1],li=cur.line,ns=R.notes.filter(n=>n.line===li),done=ns.filter(n=>n.t+n.dur<=now).length,act=ns.findIndex(n=>now>=n.t&&now<n.t+n.dur),key=li+':'+done+':'+act;
+  if(key===R.lk)return;R.lk=key;
+  const txt=n=>esc(n.s.replace(/-$/,''))+(n.s.endsWith('-')?'':' '),nxt=R.notes.filter(n=>n.line===li+1);
+  el.innerHTML=`<div>${ns.map((n,i)=>`<span class="${i<done?'sung':i===act?'now':''}">${esc(n.s.replace(/-$/,''))}</span>${n.s.endsWith('-')?'':' '}`).join('')}</div>${nxt.length?`<div class="kk-next">${nxt.map(txt).join('')}</div>`:''}`;
+}
+function kkHTML(){
+  const R=KK.run,best=arcBest()[KK.mode==='pitch'?'karaoke:pitch:'+KK.lv:'karaoke:sing:'+KK.song+':'+KK.lv],dis=R||KK.starting?' disabled':'',r=KK.result,an=KK.mode==='sing'&&KK.song==='anime',A=KK.anime;
+  const chips=(act,cur,items)=>`<div class="aq-levels" role="group">${items.map(([k,l])=>`<button class="chip${String(k)===String(cur)?' on':''}" aria-pressed="${String(k)===String(cur)}" data-arc="${act}" data-v="${k}"${dis}>${l}</button>`).join('')}</div>`;
+  return `${chips('kk-mode',KK.mode,[['pitch','🎯 Pitch match'],['sing','🎤 Sing-along']])}
+    ${KK.mode==='sing'?chips('kk-song',KK.song,[...KK_SONGS.map((s,i)=>[i,esc(s.title)]),['anime','🎌 Anime opening']]):''}
+    ${an?`<div class="arc-bar"><span>${A?`<b>${esc(A.song)}</b> · ${esc(A.anime)}${A.artist?' · '+esc(A.artist):''}`:`<span class="mut">${KK.finding?'Finding a song…':'A random anime opening'}</span>`}</span><button class="chip" data-arc="kk-another"${dis||(KK.finding?' disabled':'')}>🔀 Another song</button></div>`:''}
+    ${chips('kk-lv',KK.lv,Object.entries(KK_LV).map(([k,x])=>[k,x.label]))}
+    <div class="arc-bar">${KK.mode==='sing'&&!an?`<button class="chip${KK.backing?' on':''}" data-arc="kk-backing" aria-pressed="${KK.backing}"${dis}>🥁 Backing ${KK.backing?'on':'off'}</button>`:''}${an?'':`<button class="chip${KK.guide?' on':''}" data-arc="kk-guide" aria-pressed="${KK.guide}"${dis}>🎹 Guide notes ${KK.guide?'on':'off'}</button>`}${Number.isFinite(best)?`<span class="mut">Best <b>${best}%</b></span>`:''}</div>
+    <canvas id="kk-cv" class="kk-cv" role="img" aria-label="Notes to sing: bars show the pitch, dots show your voice"></canvas>
+    <div class="kk-row"><span id="kk-meter" class="kk-meter" aria-live="off">${R?'Get ready…':'Press Start'}</span><span class="mut">You <b id="kk-you">–</b> · Target <b id="kk-target">–</b></span></div>
+    ${an?`<div class="kk-lyric"><span class="mut" style="font-size:.6em;font-weight:500">Lyrics are not shown. Sing or hum along with the singer: blue marks show the song's melody. 30-second preview from Apple Music.</span></div>`:KK.mode==='sing'?`<div class="kk-lyric" id="kk-lyric">${R?'':`<span class="mut" style="font-size:.6em;font-weight:500">${esc(KK_SONGS[KK.song].lines[0].filter(x=>x[0]).map(x=>x[2].replace(/-$/,'')+(x[2].endsWith('-')?'':' ')).join(''))}…</span>`}</div>`:''}
+    <div class="arc-bar">${R?'<button class="btn alt" data-arc="kk-stop">■ Stop</button>':`<button class="btn" data-arc="kk-start"${KK.starting||KK.finding?' disabled':''}>🎤 Start</button>`}</div>
+    ${r?`<div class="kk-result" role="status"><b aria-label="${r.stars} of 3 stars">${'★'.repeat(r.stars)}${'☆'.repeat(3-r.stars)}</b> ${r.pct}% on pitch · ${esc(r.title)}${r.best&&r.pct?' · New best 🎉':''}</div>`:''}
+    ${KK.msg?`<p class="mut" role="status">${esc(KK.msg)}</p>`:''}
+    <p class="mut" style="font-size:13px;margin-top:10px">Sing each bar when it reaches the white line. Green dots = on pitch. Any octave counts, so low and high voices both score. Your microphone is only listened to on this device: nothing is recorded or sent. ${an?' Use headphones for anime openings, so the mic hears only you.':' Headphones work best.'}</p>`;
+}
 /* arcade clicks, right-click / long-press flags, and keys */
 let arcHold=null,arcLong=false;
 app.addEventListener('click',e=>{
@@ -5473,6 +5725,15 @@ app.addEventListener('click',e=>{
   if(a==='mi-new'){miNew(MI_LV[v]?v:'easy');return arcPage()}
   if(a==='mi-flagmode'){MI.flagMode=!MI.flagMode;return arcPage()}
   if(a==='mi-cell'){if(arcLong){arcLong=false;return}(MI.flagMode&&!MI.open[+v]?miFlag:miOpen)(+v);return arcPage()}
+  if(a==='kk-start')return kkStart();
+  if(a==='kk-stop'){kkStop();KK.msg='Stopped.';return arcPage()}
+  if(KK.run&&a.startsWith('kk-'))return;
+  if(a==='kk-mode'){KK.mode=v==='sing'?'sing':'pitch';KK.result=null;KK.msg='';return arcPage()}
+  if(a==='kk-song'){KK.song=v==='anime'?'anime':Math.max(0,Math.min(KK_SONGS.length-1,+v||0));KK.result=null;if(KK.song==='anime'&&!KK.anime)return kkFindAnime();return arcPage()}
+  if(a==='kk-another')return kkFindAnime();
+  if(a==='kk-lv'){KK.lv=KK_LV[v]?v:'normal';KK.result=null;return arcPage()}
+  if(a==='kk-backing'){KK.backing=!KK.backing;return arcPage()}
+  if(a==='kk-guide'){KK.guide=!KK.guide;return arcPage()}
   if(a==='bd-start'){bdNew();BD.started=true;arcPage();return}
   if(a==='bd-key'){bdAct(v);if(v==='pause'&&BD)bdDraw();return}
 });
