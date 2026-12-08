@@ -546,6 +546,7 @@ table{width:100%;border-collapse:collapse;font-size:15px}td,th{padding:8px 6px;b
 .pf-pic-wrap{position:relative;flex:none}
 .pf-pic{border:0;padding:0;cursor:pointer;font:inherit;font-weight:700;font-size:22px}.pf-pic:focus-visible{outline:3px solid var(--co);outline-offset:4px}
 .pf-cam{position:absolute;right:0;bottom:0;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:14px;background:var(--zone);border:2px solid var(--line);z-index:1;pointer-events:none}
+.xio{position:relative}.xio>summary{list-style:none;cursor:pointer}.xio>summary::-webkit-details-marker{display:none}.xio .pf-menu{left:auto;right:0}
 .pf-menu{position:absolute;top:calc(100% + 8px);left:0;z-index:20;min-width:180px;display:flex;flex-direction:column;padding:6px;border:1px solid var(--line);border-radius:12px;background:var(--zone);box-shadow:0 10px 30px rgba(0,0,0,.35)}
 .pf-menu button,.pf-menu label{display:flex;align-items:center;gap:8px;min-height:42px;padding:8px 12px;border:0;border-radius:8px;background:transparent;color:var(--ink);font:inherit;font-size:14px;text-align:left;cursor:pointer;margin:0}
 .pf-menu button:hover,.pf-menu label:hover,.pf-menu label:focus-visible{background:var(--bg)}.pf-menu .del{color:var(--no)}
@@ -3466,6 +3467,8 @@ function shareSprintScore(){
 let profileDraft=null,PF={menu:false,busy:false,msg:'',view:false};
 /* photo menu: Escape or a click outside closes it; Escape also closes the big photo */
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&VIEW==='profile'&&(PF.view||PF.menu)){PF.view=false;PF.menu=false;profile();app.querySelector('.pf-pic')?.focus()}});
+/* the Export / Import menu on the Study page closes after a choice or a click outside it */
+document.addEventListener('click',e=>{document.querySelectorAll('details.xio[open]').forEach(d=>{if(!d.contains(e.target)||e.target.closest('.pf-menu [data-a]'))d.open=false})});
 document.addEventListener('click',e=>{if(PF.menu&&!e.target.closest('.pf-pic-wrap')){PF.menu=false;app.querySelector('.pf-menu')?.remove();app.querySelector('.pf-pic')?.setAttribute('aria-expanded','false')}});
 /* noPhoto: the student removed their photo, so show initials even when Google has a photo */
 function saveProfileDetails(name,photo,noPhoto){noPhoto=!photo&&!!noPhoto;if(name||photo||noPhoto)ls.set(USER_PROFILE,{name,photo,...(noPhoto?{noPhoto:true}:{})});else ls.del(USER_PROFILE);boardsPush()}
@@ -3563,7 +3566,7 @@ function home(){if(takePendingJoin())return;if(signedUser()&&PENDING_CHESS){cons
   const all=count(B.filter(q=>!q.g).map(q=>q.id));
   const resumeIndex=resumeQuestionIndex(),focus=studyFocus(resumeIndex);
   const resumeLabel=resumeIndex>=0?`Continue: question ${resumeIndex+1} of ${S.ids.length}`:'';
-  let h=`<div class="dashboard-head"><div><h2>${esc(PNAME)}</h2><p class="mut">${all.c+all.w} of ${all.t} questions tried</p></div><div class="row"><button class="btn alt" data-a="projects" title="See, add or switch projects">📁 Projects</button>${trackerUser()?`<button class="btn alt" data-a="tracker-open" title="This project's to-do list and steps">📋 Tracker${(n=>n?' ('+n+')':'')(tkMine(tkLoad()).length)}</button>`:''}<button class="btn alt" data-a="ai-export" title="Copy or download your progress to paste into any AI">Export for AI</button><button class="btn alt" data-a="imp">Import file</button></div><input type="file" id="impfile" accept=".json,.pdf,.docx,.pptx,.html,.htm,.ipynb,.txt,.md,.py,.csv,.doc,.ppt" hidden></div>`;
+  let h=`<div class="dashboard-head"><div><h2>${esc(PNAME)}</h2><p class="mut">${all.c+all.w} of ${all.t} questions tried</p></div><div class="row"><button class="btn alt" data-a="projects" title="See, add or switch projects">📁 Projects</button>${trackerUser()?`<button class="btn alt" data-a="tracker-open" title="This project's to-do list and steps">📋 Tracker${(n=>n?' ('+n+')':'')(tkMine(tkLoad()).length)}</button>`:''}<details class="xio"><summary class="btn alt" title="Export your progress for an AI, or import a file">⇅ Export / Import</summary><div class="pf-menu" role="menu"><button role="menuitem" data-a="ai-export" title="Copy or download your progress to paste into any AI">📤 Export for AI</button><button role="menuitem" data-a="imp" title="Import a project file, notes or slides">📥 Import file</button></div></details></div><input type="file" id="impfile" accept=".json,.pdf,.docx,.pptx,.html,.htm,.ipynb,.txt,.md,.py,.csv,.doc,.ppt" hidden></div>`;
   /* every unfinished set gets its own Continue button, filtered by the labs picked below */
   const pickedLabs=CFG.labs.length>0&&CFG.labs.length<LABS.length;
   const resumeItems=continueItems();
