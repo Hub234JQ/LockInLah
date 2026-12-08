@@ -391,10 +391,25 @@ body.chat-open #menufab:not(.open){z-index:40}
 .uq-genres{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
 .uq-genres .chip{min-height:46px;justify-content:center;font-weight:600}
 .uq-link-row{display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap}.uq-link-row .field{flex:1 1 260px;margin:0}
-#bonus-quiz .field,#bonus-quiz input,#bonus-quiz select{min-width:0;max-width:100%}
-#bonus-clips{width:min(20rem,72vw)}
-#bonus-titles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));gap:10px;width:100%}
-#bonus-titles .mut{overflow-wrap:anywhere}
+#bonus-quiz .field,#bonus-quiz input{min-width:0;max-width:100%}
+.bonus-head,.bonus-panel-head,.bonus-file-row,.bonus-progress{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.bonus-head{flex-wrap:wrap;margin-bottom:12px}
+.bonus-head p{margin:4px 0 0}
+.bonus-columns{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:12px;align-items:start}
+.bonus-panel{min-width:0;padding:12px;border:1px solid var(--line);border-radius:12px}
+.bonus-panel h4{margin:0}
+.bonus-panel ul{list-style:none;padding:0;margin:8px 0;max-height:min(45vh,26rem);overflow:auto}
+.bonus-file-row{padding:8px 0;align-items:center}
+.bonus-file-row+.bonus-file-row{border-top:1px solid var(--line)}
+.bonus-file-meta{min-width:0;flex:1;overflow-wrap:anywhere}
+.bonus-file-meta .mut{display:block;font-size:.86em}
+.bonus-file-meta input{width:100%;margin-top:3px}
+.bonus-file-row button{flex:none}
+.bonus-progress{align-items:baseline;flex-wrap:wrap;margin:8px 0}
+.bonus-progress p{margin:0;overflow-wrap:anywhere}
+.bonus-storage-guide{margin-top:10px}
+.bonus-storage-guide ol{margin:8px 0;padding-inline-start:24px}
+@media(max-width:740px){.bonus-columns{grid-template-columns:minmax(0,1fr)}}
 #bonus-player{display:block;width:min(100%,45rem);max-height:60vh;background:#000;border-radius:10px}
 .uq-top{display:flex;align-items:center;gap:10px;margin-bottom:8px}.uq-top .mut{flex:1}
 .uq-bar{height:6px;border-radius:99px;background:var(--line);overflow:hidden;margin-bottom:16px}.uq-bar i{display:block;height:100%;background:var(--co);transition:width .3s}
@@ -5591,14 +5606,15 @@ function readAnimeTitles(raw){
   }).slice(0,50);
 }
 const UQ_RECENT='amlq-uq-recent';
-let bonusDbPromise,bonusPlayer,bonusMediaUrl;
+let bonusDbPromise,bonusPlayer,bonusMediaUrl,bonusImportJob;
+const bonusImportFiles=new WeakMap();
 function bonusQuizOwner(){return adultAnimeAllowed()&&!SY.user?.isAnonymous?SY.user?.uid:''}
 function stopBonusClip(){
   bonusPlayer?.pause();
   if(bonusMediaUrl)URL.revokeObjectURL(bonusMediaUrl);
   bonusPlayer=bonusMediaUrl=null;
 }
-async function bonusClipStorage(mode,operation){
+async function bonusClipStorage(mode,operation,signal){
   if(!bonusDbPromise)bonusDbPromise=new Promise((resolve,reject)=>{
     const request=indexedDB.open('revision-quiz-bonus',1);
     request.onupgradeneeded=()=>request.result.createObjectStore('clips',{keyPath:['owner','id']}).createIndex('owner','owner');
@@ -5607,43 +5623,91 @@ async function bonusClipStorage(mode,operation){
     request.onblocked=()=>reject(new Error('Clip storage is blocked.'));
   }).catch(error=>{bonusDbPromise=null;throw error});
   const db=await bonusDbPromise;
+  if(signal?.aborted)throw signal.reason;
   return new Promise((resolve,reject)=>{
     const tx=db.transaction('clips',mode);
+    const abort=()=>{try{tx.abort()}catch{/* The write may have committed already. */}};
+    signal?.addEventListener('abort',abort,{once:true});
+    const finish=()=>signal?.removeEventListener('abort',abort);
+    tx.oncomplete=()=>{finish();resolve(request?.result)};
+    tx.onabort=()=>{finish();reject(signal?.aborted?signal.reason:tx.error)};
     const request=operation(tx.objectStore('clips'));
-    tx.oncomplete=()=>resolve(request?.result);
-    tx.onabort=()=>reject(tx.error);
   });
 }
 function bonusQuizSetup(){
   return `<section id="bonus-quiz">
-    <h3 id="unlimited-quiz-title" tabindex="-1">Bonus Quiz</h3>
-    <p class="mut">Add MP4 or WebM clips. Videos stay in this browser.</p>
-    <form id="bonus-add" class="uq-link-row">
-      <label class="field">Video clips<input name="clip" type="file" accept="video/mp4,video/webm,.mp4,.webm" multiple required></label>
-      <button class="btn" type="submit" disabled>Import clips</button>
-      <div id="bonus-titles"></div>
-    </form>
-    <div class="row" style="margin-top:12px">
-      <button class="chip" data-a="restricted-anime-bonus" disabled>Play Bonus Quiz</button>
-      <label class="field" style="margin:0">Saved clips<select id="bonus-clips" disabled></select></label>
-      <button class="chip" data-a="restricted-anime-bonus-delete" disabled>Remove clip</button>
+    <div class="bonus-head">
+      <div><h3 id="unlimited-quiz-title" tabindex="-1">Bonus Quiz</h3><p class="mut">MP4 and WebM clips stay in this browser.</p></div>
+      <button class="btn" data-a="restricted-anime-bonus" disabled>Play Bonus Quiz</button>
     </div>
-    <p class="mut" id="bonus-status" role="status"></p>
+    <div class="bonus-progress">
+      <p class="mut" id="bonus-status" role="status"></p>
+      <button class="chip" id="bonus-cancel-import" type="button" hidden>Cancel import</button>
+    </div>
+    <div class="bonus-columns">
+      <form id="bonus-add" class="bonus-panel">
+        <div class="bonus-panel-head"><h4>Import videos</h4><span class="mut" id="bonus-queued"></span></div>
+        <div class="row" style="margin-top:8px">
+          <button class="chip" id="bonus-choose" type="button">Choose videos</button>
+          <input name="clip" type="file" aria-label="Video files" accept="video/mp4,video/webm,.mp4,.webm" multiple hidden>
+          <button class="chip" type="submit" disabled>Import clips</button>
+        </div>
+        <ul id="bonus-titles" aria-label="Videos ready to import" hidden></ul>
+      </form>
+      <section class="bonus-panel" aria-labelledby="bonus-library-title">
+        <div class="bonus-panel-head"><h4 id="bonus-library-title" tabindex="-1">Saved clips</h4><span class="mut" id="bonus-saved-count"></span></div>
+        <p class="mut" id="bonus-empty" hidden>Add a video to start.</p>
+        <ul id="bonus-clips"></ul>
+        <details class="bonus-storage-guide">
+          <summary>Where clips are stored</summary>
+          <p class="mut">Your videos are saved in this browser profile on this device. To inspect the saved records in Chrome or Edge:</p>
+          <ol class="mut">
+            <li>Open this site and press <kbd>F12</kbd> to open DevTools.</li>
+            <li>Select <strong>Application</strong>. Check the <strong>»</strong> menu if the tab is hidden.</li>
+            <li>Under <strong>IndexedDB</strong>, expand <strong>revision-quiz-bonus → clips</strong>.</li>
+          </ol>
+          <p class="mut">Open <strong>Application → Storage</strong> for the site’s storage estimate. Use <strong>Delete</strong> here to remove a saved clip.</p>
+        </details>
+      </section>
+    </div>
   </section>`;
 }
-function showBonusImportTitles(form){
-  const files=[...form.elements.clip.files];
-  form.querySelector('#bonus-titles').innerHTML=files.map(file=>`
-    <label class="field">Answer title <span class="mut">${esc(file.name)}</span><input name="title" required maxlength="160"
-      value="${esc(file.name.replace(/\.[^.]+$/,'').replace(/_/g,' ').trim().slice(0,160))}"></label>`).join('');
-  form.querySelector('button[type="submit"]').disabled=!files.length;
+function bonusQueueChanged(form){
+  const list=form.querySelector('#bonus-titles');
+  const count=list.childElementCount;
+  list.hidden=!count;
+  form.querySelector('#bonus-queued').textContent=count?`${count} selected`:'';
+  form.querySelector('button[type="submit"]').disabled=!count;
 }
-function bonusClipHasVideo(file){
+function addBonusImportFiles(form){
+  const files=bonusImportFiles.get(form);
+  for(const file of form.elements.clip.files){
+    const title=file.name.replace(/\.[^.]+$/,'')
+      .replace(/(?:-\d+)?[_ .-](?:360p|480p|540p|576p|720p|1080p|1440p|2160p|4k)$/i,'')
+      .replace(/[_-]+/g,' ').trim().slice(0,160);
+    form.querySelector('#bonus-titles').insertAdjacentHTML('beforeend',`
+      <li class="bonus-file-row">
+        <label class="bonus-file-meta">
+          <span class="mut">${esc(file.name)}</span>
+          <input name="title" aria-label="Answer title for ${esc(file.name)}" value="${esc(title)}" maxlength="160" required>
+          <span class="mut bonus-file-error" hidden></span>
+        </label>
+        <button class="chip" type="button" data-bonus-remove aria-label="Remove ${esc(file.name)} from import">Remove</button>
+      </li>`);
+    files.push(file);
+  }
+  form.elements.clip.value='';
+  bonusQueueChanged(form);
+}
+function bonusClipHasVideo(file,signal){
+  if(signal.aborted)return Promise.reject(signal.reason);
   return new Promise((resolve,reject)=>{
     const media=document.createElement('video'),url=URL.createObjectURL(file);
     const timeout=setTimeout(()=>finish(new Error('Could not read this clip.')),5000);
+    const abort=()=>finish(signal.reason);
     function finish(error){
       clearTimeout(timeout);
+      signal.removeEventListener('abort',abort);
       const video=media.videoWidth>0;
       media.onloadedmetadata=media.onerror=null;
       media.removeAttribute('src');
@@ -5651,53 +5715,109 @@ function bonusClipHasVideo(file){
       URL.revokeObjectURL(url);
       if(error)reject(error);else resolve(video);
     }
+    signal.addEventListener('abort',abort,{once:true});
     media.onloadedmetadata=()=>finish();
     media.onerror=()=>finish(new Error('This clip format could not be played in this browser.'));
     media.preload='metadata';
     media.src=url;
   });
 }
-async function updateBonusClips(panel,command,form){
+async function updateBonusClips(panel,remove){
   const owner=bonusQuizOwner();
-  if(!owner||!panel?.isConnected||panel.inert)return;
-  const status=panel.querySelector('#bonus-status'),list=panel.querySelector('#bonus-clips');
-  panel.inert=true;
+  if(!owner||!panel?.isConnected)return;
+  const status=panel.querySelector('#bonus-status');
   try{
-    if(command==='add'){
-      const files=[...form.elements.clip.files];
-      const titles=[...form.querySelectorAll('input[name="title"]')].map(input=>input.value.trim());
-      if(!files.length||titles.length!==files.length||titles.some(title=>!bonusTitleKey(title)))throw new Error('Enter an answer title for each video.');
-      status.textContent=`Checking ${files.length} video${files.length===1?'':'s'}…`;
-      for(const file of files){
-        if(!file.size||!(/\.(mp4|webm)$/i.test(file.name)))throw new Error(`${file.name} could not be imported. Choose an MP4 or WebM video.`);
-        const hasVideo=await bonusClipHasVideo(file).catch(error=>{throw new Error(`${file.name} could not be imported. ${error.message}`)});
-        if(!hasVideo)throw new Error(`${file.name} contains audio only. Choose a clip with video.`);
-        if(owner!==bonusQuizOwner()||!panel.isConnected)return;
-      }
-      await bonusClipStorage('readwrite',store=>{
-        files.forEach((file,i)=>store.add({owner,id:crypto.randomUUID(),title:titles[i],file,video:true}));
-      });
-      form.reset();
-      showBonusImportTitles(form);
-    }else if(command==='delete'){
-      if(!list.value||!confirm('Remove this clip from this browser?'))return;
-      await bonusClipStorage('readwrite',store=>store.delete([owner,list.value]));
+    if(remove&&!confirm(`Delete “${remove.dataset.title}” from this browser?`))return;
+    if(remove){
+      remove.disabled=true;
+      await bonusClipStorage('readwrite',store=>store.delete([owner,remove.dataset.bonusDelete]));
     }
     const clips=await bonusClipStorage('readonly',store=>store.index('owner').getAll(owner));
     if(!panel.isConnected||owner!==bonusQuizOwner())return;
     const count=clips.filter(clip=>clip.video).length;
-    list.replaceChildren(...clips.map(clip=>new Option(clip.title+(clip.video?'':' (audio only)'),clip.id)));
-    list.disabled=panel.querySelector('[data-a="restricted-anime-bonus-delete"]').disabled=!clips.length;
-    panel.querySelector('[data-a="restricted-anime-bonus"]').disabled=!count;
-    status.textContent=count?`${count} saved video${count===1?'':'s'}.`:'Add a video to start.';
+    const list=panel.querySelector('#bonus-clips');
+    list.innerHTML=clips.map(clip=>`<li class="bonus-file-row">
+      <div class="bonus-file-meta">${esc(clip.title)}${clip.video?'':'<span class="mut">Audio only</span>'}</div>
+      <button class="chip" type="button" data-bonus-delete="${esc(clip.id)}" data-title="${esc(clip.title)}"
+        aria-label="Delete ${esc(clip.title)}">Delete</button>
+    </li>`).join('');
+    panel.querySelector('#bonus-saved-count').textContent=`${count} saved video${count===1?'':'s'}`;
+    panel.querySelector('#bonus-empty').hidden=!!clips.length;
+    panel.querySelector('[data-a="restricted-anime-bonus"]').disabled=!count||bonusImportJob?.panel===panel;
+    if(remove){
+      status.textContent='Saved clip deleted.';
+      (list.querySelector('button')||panel.querySelector('#bonus-library-title')).focus();
+    }
   }catch(error){
-    status.textContent=error instanceof Error?error.message:'Could not access clips stored in this browser.';
-  }finally{panel.inert=false}
+    if(remove)remove.disabled=false;
+    status.textContent=error?.message||'Could not access clips stored in this browser.';
+  }
+}
+async function importBonusClips(form){
+  const owner=bonusQuizOwner(),panel=form.closest('#bonus-quiz');
+  if(!owner||bonusImportJob||!panel?.isConnected)return;
+  const queue=bonusImportFiles.get(form),list=form.querySelector('#bonus-titles');
+  if(!queue.length)return;
+  const rows=[...list.children],files=queue.slice();
+  const status=panel.querySelector('#bonus-status'),cancel=panel.querySelector('#bonus-cancel-import');
+  const controller=new AbortController(),signal=controller.signal;
+  bonusImportJob={panel,controller};
+  form.inert=true;
+  panel.querySelector('[data-a="restricted-anime-bonus"]').disabled=true;
+  cancel.hidden=false;
+  let saved=0,failed=0;
+  const check=async index=>{
+    const file=files[index],title=rows[index].querySelector('input').value.trim();
+    try{
+      if(!bonusTitleKey(title))throw new Error('Enter an answer title.');
+      if(!file.size||!(/\.(mp4|webm)$/i.test(file.name)))throw new Error('Choose an MP4 or WebM video.');
+      if(!await bonusClipHasVideo(file,signal))throw new Error('This file contains audio only.');
+      return {title};
+    }catch(error){return {error}}
+  };
+  let nextCheck=check(0);
+  try{
+    for(const [index,file] of files.entries()){
+      if(signal.aborted||!panel.isConnected||owner!==bonusQuizOwner())break;
+      const row=rows[index],note=row.querySelector('.bonus-file-error');
+      note.hidden=true;
+      try{
+        status.textContent=`Checking video ${index+1} of ${files.length} · ${file.name}`;
+        const currentCheck=nextCheck;
+        if(index+1<files.length)nextCheck=check(index+1);
+        const {title,error}=await currentCheck;
+        if(signal.aborted||!panel.isConnected||owner!==bonusQuizOwner())break;
+        if(error)throw error;
+        status.textContent=`Saving video ${index+1} of ${files.length} · ${file.name}`;
+        await bonusClipStorage('readwrite',store=>store.add({owner,id:crypto.randomUUID(),title,file,video:true}),signal);
+        queue.splice([...list.children].indexOf(row),1);
+        row.remove();
+        saved++;
+        bonusQueueChanged(form);
+      }catch(error){
+        if(signal.aborted)break;
+        note.textContent=error?.name==='QuotaExceededError'?'Browser storage is full.':error?.message||'Could not save this clip.';
+        note.hidden=false;
+        failed++;
+        if(error?.name==='QuotaExceededError')break;
+      }
+    }
+  }finally{
+    const canceled=signal.aborted;
+    controller.abort();
+    bonusImportJob=null;
+    form.inert=false;
+    cancel.hidden=true;
+    if(panel.isConnected&&owner===bonusQuizOwner()){
+      status.textContent=`${canceled?'Import canceled. ':''}${saved} imported${failed?` · ${failed} failed`:''}${queue.length?` · ${queue.length} left in the queue`:''}.`;
+      await updateBonusClips(panel);
+    }
+  }
 }
 const bonusTitleKey=title=>title.toLowerCase().normalize('NFKC').replace(/[^\p{L}\p{N}]/gu,'');
 async function startBonusQuiz(){
   const owner=bonusQuizOwner(),panel=app.querySelector('#bonus-quiz');
-  if(!owner||bonusQuiz.pending||panel?.inert)return;
+  if(!owner||bonusQuiz.pending||(panel&&bonusImportJob?.panel===panel))return;
   clearRestrictedAnimeRun(bonusQuiz);
   const request=new AbortController();
   bonusQuiz.pending=request;
@@ -5775,7 +5895,24 @@ function restrictedAnimePage(bonus=VIEW==='bonus-quiz'){
   const bonusPanel=app.querySelector('#bonus-quiz');
   if(bonusPanel){
     const form=bonusPanel.querySelector('#bonus-add');
-    form.elements.clip.addEventListener('change',()=>showBonusImportTitles(form));
+    bonusImportFiles.set(form,[]);
+    form.querySelector('#bonus-choose').addEventListener('click',()=>form.elements.clip.click());
+    form.elements.clip.addEventListener('change',()=>addBonusImportFiles(form));
+    form.addEventListener('click',event=>{
+      const remove=event.target.closest('[data-bonus-remove]');
+      if(!remove)return;
+      const row=remove.closest('.bonus-file-row');
+      bonusImportFiles.get(form).splice([...row.parentElement.children].indexOf(row),1);
+      const focus=row.nextElementSibling||row.previousElementSibling;
+      row.remove();
+      bonusQueueChanged(form);
+      (focus?.querySelector('button')||form.elements.clip).focus();
+    });
+    bonusPanel.querySelector('#bonus-clips').addEventListener('click',event=>{
+      const remove=event.target.closest('[data-bonus-delete]');
+      if(remove)updateBonusClips(bonusPanel,remove);
+    });
+    bonusPanel.querySelector('#bonus-cancel-import').addEventListener('click',()=>bonusImportJob?.controller.abort());
     updateBonusClips(bonusPanel);
   }
   unlimitedCoverFeedback();
@@ -5791,7 +5928,6 @@ async function restrictedAnimeAction(action,choice){
   if(VIEW!=='restricted-anime'&&!bonus)return;
   const state=bonus?bonusQuiz:restrictedAnime,run=state.run,r=run?.rounds[run.index];
   if(bonus&&action==='restricted-anime-bonus')return startBonusQuiz();
-  if(bonus&&action==='restricted-anime-bonus-delete')return updateBonusClips(app.querySelector('#bonus-quiz'),'delete');
   if(run?.bonusOwner&&run.bonusOwner!==bonusQuizOwner())return restrictedAnimePage();
   if(action==='restricted-anime-bonus-reveal'&&run?.bonusOwner&&r&&run.picked===null){
     run.picked=false;
@@ -8411,6 +8547,7 @@ function signedOutVisitor(){try{return !!GATE&&!SY.user&&!GUEST}catch(e){return 
 function updateAppView(){
   if(VIEW!=='restricted-anime')stopUnlimitedQuizHint();
   if(VIEW!=='bonus-quiz')stopBonusClip();
+  if(bonusImportJob&&!bonusImportJob.panel.isConnected)bonusImportJob.controller.abort();
   if(VIEW!=='guess'&&songPreviewTick!=null)stopSongPreview();
   /* not signed in (or a guest player): only the sign-in page, the live game and (signed out) the Games pages are allowed */
   let locked=false;try{locked=GATE&&(!SY.user||SY.user.isAnonymous)}catch(e){}
@@ -9007,7 +9144,7 @@ app.addEventListener('submit',event=>{
   if(event.target.id==='restricted-anime-source'){event.preventDefault();restrictedAnimeAction('restricted-anime-start',1)}
   if(event.target.id==='bonus-add'){
     event.preventDefault();
-    if(VIEW==='bonus-quiz')updateBonusClips(event.target.closest('#bonus-quiz'),'add',event.target);
+    if(VIEW==='bonus-quiz')importBonusClips(event.target);
   }
   if(event.target.id==='bonus-guess'){
     event.preventDefault();
