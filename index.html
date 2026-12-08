@@ -25,6 +25,10 @@
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Revision Quiz","url":"https://hub234jq.github.io/Revision-Quiz/","description":"Free revision quiz for polytechnic students. Practise lab questions, MCQ and short answers with simple explanations, make quizzes from your own notes, track tests and deadlines, and play study games.","applicationCategory":"EducationalApplication","operatingSystem":"Any (web browser)","inLanguage":"en","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"SGD"},"audience":{"@type":"EducationalAudience","educationalRole":"student"}}</script>
 <meta name="theme-color" content="#0a0d18" media="(prefers-color-scheme: dark)">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./icons/icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Revision Quiz">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230a0d18'/%3E%3Cpath d='M18 34l9 9 19-21' fill='none' stroke='%239fb4ff' stroke-width='7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -428,6 +432,7 @@ body.chat-open #menufab:not(.open){z-index:40}
 .ch-board .ch-markup{position:absolute;inset:0;width:100%;height:100%;z-index:4;pointer-events:none}
 .ch-sq.queued{box-shadow:inset 0 0 0 4px #cf3994}
 .ch-sq .pc-anime{display:grid;place-items:center;width:86%;max-width:60px}
+@media(max-width:600px){.ch-sq{font-size:11.2cqi}.ch-sq .pc-anime{width:94%}}
 /* arcade: Sudoku, Mines, Block Drop */
 .arc-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0}
 .arc-stats{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;font-size:14px;color:var(--mut)}.arc-stats b{color:var(--ink);font-variant-numeric:tabular-nums}
@@ -448,12 +453,10 @@ body.chat-open #menufab:not(.open){z-index:40}
 .kk-cv{width:100%;height:240px;border-radius:12px;background:#0f1420;display:block;margin-top:10px}
 .kk-row{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:center;margin-top:12px}
 .kk-meter{font-weight:700;font-size:18px}.kk-meter.ok{color:var(--ok)}.kk-meter.off{color:#e0a040}
-.kk-stats{display:flex;gap:8px}.kk-stat{display:grid;text-align:center;min-width:64px;padding:4px 10px;border-radius:10px;background:var(--zone);border:1px solid var(--line)}.kk-stat small{font-size:11px;color:var(--mut)}.kk-stat b{font-size:16px}
+.kk-stat{display:grid;text-align:center;min-width:64px;padding:4px 10px;border-radius:10px;background:var(--zone);border:1px solid var(--line)}.kk-stat small{font-size:11px;color:var(--mut)}.kk-stat b{font-size:16px}
 .kk-best{font-size:14px;color:var(--mut)}
 .kk-lyric{margin-top:12px;text-align:center;font:700 clamp(20px,5vw,30px)/1.35 'Space Grotesk',Inter,sans-serif;min-height:2.6em;padding:10px;border-radius:12px;background:var(--zone)}.kk-lyric .sung{color:var(--co)}.kk-lyric .now{color:var(--co);text-decoration:underline;text-underline-offset:6px}.kk-next{font-size:.6em;color:var(--mut);margin-top:4px;font-weight:500}
-.kk-lyrhint{font-size:.6em;font-weight:500}
 .kk-tr{display:block;font:italic 500 .58em/1.4 Inter,sans-serif;color:var(--mut);margin-top:2px}.kk-lyrbox .kk-tr{font-size:13px}
-.kk-modes.aq-type{grid-template-columns:repeat(2,minmax(0,1fr))!important;margin-bottom:12px}
 .kk-card{border:1px solid var(--line);border-radius:16px;padding:14px;margin:0 0 12px;background:var(--bg)}
 .kk-note{font-size:13px;margin:10px 0 0}
 .kk-searchrow{display:flex;gap:8px}.kk-searchrow input{flex:1;min-width:0;min-height:46px}.kk-searchrow .btn{flex:none;min-height:46px}
@@ -474,7 +477,7 @@ body.chat-open #menufab:not(.open){z-index:40}
 .kk-more{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}.kk-more summary{cursor:pointer;color:var(--mut);font-size:14px}
 .kk-lyrfix{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:end;margin-top:8px}.kk-lyrfix .field{margin:0}
 .kk-more textarea{min-height:90px}
-.kk-set{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px 12px}.kk-toggles{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.kk-set{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px 12px}
 .kk-progress{height:5px;border-radius:99px;background:var(--line);margin-top:8px;overflow:hidden}.kk-progress i{display:block;height:100%;width:0;background:var(--co)}
 .kk-lyric .now-line{color:var(--co)}
 .kk-lyrbox{margin-top:12px;max-height:240px;overflow:auto;border-radius:12px;padding:8px 14px;text-align:center;background:var(--zone)}.kk-lyrbox p{margin:8px 0;font-size:16px}
@@ -1088,6 +1091,11 @@ h3 small.mut{font-size:13px;font-weight:600;margin-left:6px}
   .study-layout:has(.kk-live) #app>.zone{padding:8px}
   body:has(.kk-live) #menufab{display:none}
 }
+.guest-games{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.guest-games h3,.guest-games p{margin:0}
+.guest-games p{margin-top:4px}
+.guest-games .btn,.auth-games .btn,.auth-card [data-a="install-app"]{min-height:44px}
+.auth-card [data-a="install-app"]{margin-top:8px}
 </style>
 </head>
 <body>
@@ -3957,7 +3965,7 @@ function profile(){
     ${`<div class="pf-links"><button class="pf-link" data-a="friends" title="Your friends and invite link">👥<span>Friends</span></button><button class="pf-link" data-a="leaderboard">🏆<span>Leaderboard</span></button><button class="pf-link" data-a="settings" title="Look, study, AI and account settings">⚙️<span>Settings</span></button><button class="pf-link profile-help" data-a="help-open">❓<span>Help</span></button></div>`}</section>
     ${rows?`<details class="zone pf-progress"><summary>Project accuracy</summary><ul>${rows}</ul></details>`:''}
     ${PF.view&&avatar?`<div class="pf-view" data-a="pf-view-close" role="dialog" aria-label="Profile photo, click to close"><img src="${esc(avatar)}" alt="" referrerpolicy="no-referrer"></div>`:''}
-    ${SY.user&&!SY.user.isAnonymous?'<p class="pf-out"><button class="chip" data-a="syncin">Switch Google account</button> <button class="chip" data-a="syncout">↪ Sign out</button></p>':''}`;
+    ${SY.user&&!SY.user.isAnonymous?`<p class="pf-out">${appInstallButton()} <button class="chip" data-a="syncin">Switch Google account</button> <button class="chip" data-a="syncout">↪ Sign out</button></p>`:''}`;
   const nameBox=document.getElementById('profile-name');
   nameBox?.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();app.querySelector('[data-a=profile-save]')?.click()}else if(e.key==='Escape')app.querySelector('[data-a=profile-cancel]')?.click()});
   const image=document.getElementById('profile-avatar-image');
@@ -5604,7 +5612,7 @@ async function chGuestJoin(){
 /* Games hub: add new games to GAMES and they show up here */
 /* ---------- Arcade: Sudoku, Mines and Block Drop. Played on this device; best scores are kept here. ---------- */
 const ARC_BEST='amlq-arcade-best';
-const ARC_GAMES={sudoku:{name:'Sudoku',icon:'pencil',desc:'Fill the 9×9 grid so every row, column and box has 1 to 9. Three levels.'},mines:{name:'Mines',icon:'flag',desc:'Open every safe square without hitting a mine. A number tells how many mines touch it.'},blocks:{name:'Block Drop',icon:'gamepad',desc:'Turn and drop the falling blocks. Fill a whole row to clear it.'},karaoke:{name:'Karaoke',icon:'music',desc:'Sing into your mic. Hit the notes, or sing along to a song with a backing track.'}};
+const ARC_GAMES={sudoku:{name:'Sudoku',icon:'pencil',desc:'Fill the 9×9 grid so every row, column and box has 1 to 9. Three levels.'},mines:{name:'Mines',icon:'flag',desc:'Open every safe square without hitting a mine. A number tells how many mines touch it.'},blocks:{name:'Block Drop',icon:'gamepad',desc:'Turn and drop the falling blocks. Fill a whole row to clear it.'},karaoke:{name:'Karaoke',icon:'music',desc:'Pick a song and sing along with lyrics and a pitch guide.'}};
 const ARC={game:'',tick:null};
 const arcBest=()=>{const b=ls.get(ARC_BEST,{});return b&&typeof b==='object'?b:{}};
 function arcSaveBest(key,val,lower){const b=arcBest(),old=b[key],better=!Number.isFinite(old)||(lower?val<old:val>old);if(better){b[key]=val;ls.set(ARC_BEST,b)}return better}
@@ -5622,7 +5630,6 @@ function arcPage(){
   app.innerHTML=`<div class="dashboard-head"><div class="row" style="align-items:center;gap:12px;flex-wrap:nowrap"><button class="backbtn" data-a="games" title="Back to Games" aria-label="Back to Games">${back}</button><h2>${puz?ic('puzzle')+' Puzzles':ic(ARC_GAMES[g].icon)+' '+ARC_GAMES[g].name}</h2></div></div>${tabs}<div class="gap"></div><section class="zone">${body}</section>`;
   clearInterval(ARC.tick);ARC.tick=setInterval(arcTickDraw,500);
   if(g==='blocks')bdMount();
-  if(g==='karaoke'&&!KK.run)kkDraw(0,null);
 }
 function arcTickDraw(){
   if(VIEW!=='arcade'){clearInterval(ARC.tick);ARC.tick=null;if(BD&&!BD.over)BD.paused=true;return}
@@ -5768,17 +5775,13 @@ function bdDraw(){
   const nv=document.getElementById('bd-next');if(nv){const n=nv.getContext('2d'),k=BD.next,ns=20,sz=BD_SIZE[k];n.fillStyle='#0f1420';n.fillRect(0,0,96,96);n.save();n.translate((96-sz*ns)/2,(96-sz*ns)/2+(k==='I'?-ns/2:0));for(const [x,y] of BD_SHAPES[k])bdCell(n,x,y,ns,BD_COL[k]);n.restore()}
 }
 function bdMount(){bdDraw();if(!BD.raf)BD.raf=requestAnimationFrame(bdLoop)}
-/* ----- Karaoke: sing into the mic. Pitch match = hit the target notes; Sing-along = our own short songs with a backing track and lyrics.
-   The pitch is worked out on this device (YIN method); nothing is recorded or sent. Any octave counts, so low and high voices both score. ----- */
-const KK={mode:'pitch',lv:'normal',src:'ours',song:0,backing:true,guide:true,run:null,msg:'',result:null,starting:false,
+/* ----- Karaoke: recognize pitch locally and score notes in the selected song. ----- */
+const KK={lv:'normal',run:null,msg:'',result:null,starting:false,
   q:'',results:null,anime:null,searching:false,track:null,prep:null,lyr:null,lyrBusy:false,lyrOff:0,ttl:'',art:'',paste:'',
   trOn:ls.get('amlq-kk-tr',true)!==false,tr:null,trBusy:false};
 const KK_LV={easy:{label:'Easy',tol:100},normal:{label:'Normal',tol:60},hard:{label:'Hard',tol:35}};
-const KK_ROOT={C:0,D:2,E:4,F:5,G:7,A:9,B:11};
 const kkRefresh=()=>{if(VIEW==='arcade'&&ARC.game==='karaoke'&&!KK.run)arcPage()};
-const kkReal=()=>KK.mode==='sing';
-const kkFmt=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
-const kkBestKey=()=>KK.mode==='pitch'?'karaoke:pitch:'+KK.lv:kkReal()?'karaoke:song:'+(KK.track?.key||'')+':'+KK.lv:'karaoke:sing:'+KK.song+':'+KK.lv;
+const kkBestKey=()=>'karaoke:song:'+(KK.track?.key||'')+':'+KK.lv;
 /* ----- choosing a song: type an anime (short names like AOT work), a song or a singer.
    Anime: AniList finds the show, AnimeThemes lists its openings and endings, then Apple Music gives a 30-second preview. ----- */
 const KK_ALIAS={aot:'Attack on Titan',snk:'Attack on Titan',jjk:'Jujutsu Kaisen',mha:'My Hero Academia',bnha:'My Hero Academia',kny:'Demon Slayer',ds:'Demon Slayer',opm:'One Punch Man',fmab:'Fullmetal Alchemist Brotherhood',fma:'Fullmetal Alchemist',csm:'Chainsaw Man',hxh:'Hunter x Hunter',sao:'Sword Art Online',sxf:'Spy x Family',op:'One Piece',tg:'Tokyo Ghoul',dbs:'Dragon Ball Super',dbz:'Dragon Ball Z',nge:'Neon Genesis Evangelion',eva:'Neon Genesis Evangelion',kaguya:'Kaguya-sama: Love is War',rezero:'Re:Zero',konosuba:'KonoSuba',bsd:'Bungo Stray Dogs',tpn:'The Promised Neverland',oshi:'Oshi no Ko',bocchi:'Bocchi the Rock',mob:'Mob Psycho 100',haikyu:'Haikyuu',tr:'Tokyo Revengers',vinland:'Vinland Saga',solo:'Solo Leveling'};
@@ -6011,30 +6014,6 @@ function kkSongNotes(){
   }
   return notes.map(n=>({...n,hit:0,tot:0}));
 }
-const KK_SONGS=[
-  {title:'Study Night',bpm:96,chords:['C','G','Am','F'],lines:[
-    [[64,1,'Late'],[64,1,'at'],[67,2,'night'],[65,1,'the'],[64,1,'lamp'],[62,1,'is'],[60,3,'on'],[0,6]],
-    [[64,1,'Notes'],[64,1,'and'],[67,1,'cof-'],[69,1,'fee,'],[67,1,'al-'],[65,1,'most'],[64,4,'done'],[0,6]],
-    [[65,1,'One'],[65,1,'more'],[69,2,'page'],[67,1,'and'],[65,1,'then'],[64,1,"I'm"],[62,3,'free'],[0,6]],
-    [[60,1,'To-'],[62,1,'mor-'],[64,1,"row's"],[65,1,'test'],[67,1,'is'],[65,1,'fine'],[64,1,'with'],[60,5,'me'],[0,4]]]},
-  {title:'Bus Stop Rain',bpm:84,chords:['Am','F','C','G'],lines:[
-    [[69,2,'Wait-'],[67,1,'ing'],[65,1,'at'],[64,1,'the'],[62,1,'bus'],[64,2,'stop,']],
-    [[60,2,'rain'],[62,1,'is'],[64,1,'fall-'],[65,1,'ing'],[64,3,'down']],
-    [[69,2,'Grey'],[67,1,'clouds'],[65,1,'cov-'],[64,1,'er'],[62,1,'all'],[60,1,'the'],[62,1,'town']],
-    [[64,1,'Still'],[65,1,'I'],[67,2,'hum'],[65,1,'a'],[64,3,'song']],
-    [[72,1,'Splash-'],[71,1,'es'],[69,1,'on'],[67,1,'my'],[69,2,'shoes,'],[0,2]],
-    [[67,1,'um-'],[65,1,'brel-'],[64,1,'la'],[62,1,'too'],[64,2,'small'],[0,2]],
-    [[65,1,'But'],[64,1,'the'],[65,1,'bus'],[67,1,'is'],[69,1,'com-'],[71,1,'ing'],[72,2,'soon']],
-    [[71,1,'I'],[69,1,"don't"],[67,1,'mind'],[65,1,'at'],[64,4,'all']]]},
-  {title:'Weekend',bpm:108,chords:['F','G','C','Am'],lines:[
-    [[60,1,'Sat-'],[62,1,'ur-'],[64,1,'day'],[65,1,'morn-'],[67,2,'ing'],[0,2]],
-    [[67,1,'no'],[69,1,'a-'],[67,1,'larm'],[65,1,'to'],[64,2,'ring'],[0,2]],
-    [[65,1,'Call'],[65,1,'my'],[69,1,'friends'],[69,1,'and'],[67,1,'head'],[65,1,'out-'],[64,2,'side']],
-    [[62,1,'Sun'],[64,1,'is'],[65,1,'out,'],[64,1,"let's"],[62,1,'go'],[60,1,'for'],[62,2,'rides']],
-    [[67,1,'Play'],[67,1,'some'],[72,2,'games'],[71,1,'and'],[69,1,'eat'],[67,2,'some']],
-    [[65,1,'food'],[64,1,'we'],[65,1,'like'],[67,1,'the'],[64,4,'best']],
-    [[64,1,'Sun-'],[65,1,'day'],[67,1,'comes'],[69,1,'a-'],[67,2,'round'],[0,2]],
-    [[65,1,'then'],[64,1,'we'],[62,1,'take'],[62,1,'a'],[60,4,'rest']]]}];
 const kkName=m=>['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'][((Math.round(m)%12)+12)%12]+(Math.floor(Math.round(m)/12)-1);
 /* pitch in Hz from about 1/20 s of sound, or 0 when quiet or unclear */
 function kkPitch(buf,sr,thr=0.15){
@@ -6045,36 +6024,12 @@ function kkPitch(buf,sr,thr=0.15){
   if(best<0)return 0;
   const a=d[best-1],b=d[best],c=d[best+1],den=a+c-2*b;return sr/(best+(den?(a-c)/(2*den):0));
 }
-function kkBuild(){
-  if(KK.mode==='pitch'){
-    const cfg={easy:{n:6,bpm:66,len:[2],gap:1,lo:60,hi:67,jump:4},normal:{n:10,bpm:84,len:[1,2],gap:.5,lo:57,hi:69,jump:4},hard:{n:14,bpm:104,len:[1],gap:.5,lo:55,hi:72,jump:7}}[KK.lv];
-    const pool=[];for(let m=cfg.lo;m<=cfg.hi;m++)if([0,2,4,5,7,9,11].includes(m%12))pool.push(m);
-    let prev=pool[pool.length>>1],beat=0;const notes=[];
-    for(let i=0;i<cfg.n;i++){const near=pool.filter(m=>m!==prev&&Math.abs(m-prev)<=cfg.jump),m=near[Math.floor(Math.random()*near.length)]||prev,d=cfg.len[Math.floor(Math.random()*cfg.len.length)];
-      notes.push({b:beat,d,m,s:kkName(m),line:0});beat+=d+cfg.gap;prev=m}
-    return {bpm:cfg.bpm,notes,beats:beat,chords:null,lines:null,title:'Pitch match · '+KK_LV[KK.lv].label};
-  }
-  const S=KK_SONGS[KK.song];let beat=0;const notes=[];
-  S.lines.forEach((L,li)=>{for(const [m,d,s] of L){if(m)notes.push({b:beat,d,m,s,line:li});beat+=d}});
-  return {bpm:S.bpm,notes,beats:beat,chords:S.chords,lines:true,title:S.title+' · '+KK_LV[KK.lv].label};
-}
 function kkTone(ctx,dest,m,t,d,type,vol){const o=ctx.createOscillator(),g=ctx.createGain();o.type=type;o.frequency.value=440*2**((m-69)/12);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+0.02);g.gain.setValueAtTime(vol,t+Math.max(0.03,d-0.06));g.gain.linearRampToValueAtTime(0,t+d);o.connect(g).connect(dest);o.start(t);o.stop(t+d+0.05)}
-function kkNoiseBuf(ctx){const len=ctx.sampleRate*0.3|0,b=ctx.createBuffer(1,len,ctx.sampleRate),a=b.getChannelData(0);for(let i=0;i<len;i++)a[i]=(Math.random()*2-1)*Math.pow(1-i/len,2);return b}
-function kkHit(ctx,dest,buf,t,d,vol,hp){const s=ctx.createBufferSource(),f=ctx.createBiquadFilter(),g=ctx.createGain();s.buffer=buf;f.type='highpass';f.frequency.value=hp;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(0.001,t+d);s.connect(f).connect(g).connect(dest);s.start(t);s.stop(t+d+0.02)}
-function kkKick(ctx,dest,t){const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.setValueAtTime(130,t);o.frequency.exponentialRampToValueAtTime(40,t+0.15);g.gain.setValueAtTime(0.5,t);g.gain.exponentialRampToValueAtTime(0.001,t+0.2);o.connect(g).connect(dest);o.start(t);o.stop(t+0.22)}
-/* backing track made in the browser: soft chords, bass and a simple beat */
-function kkBacking(ctx,dest,t0,P,spb){
-  const bars=Math.ceil(P.beats/4),noise=kkNoiseBuf(ctx);
-  for(let b=0;b<bars;b++){const name=P.chords[b%P.chords.length],r=KK_ROOT[name[0]],minor=name.endsWith('m'),tb=t0+b*4*spb;
-    for(const iv of [0,minor?3:4,7])kkTone(ctx,dest,48+r+iv,tb,4*spb*0.98,'triangle',0.045);
-    kkTone(ctx,dest,36+r,tb,spb*1.8,'sine',0.22);kkTone(ctx,dest,36+r,tb+2*spb,spb*1.8,'sine',0.18);
-    for(let k=0;k<4;k++){const t=tb+k*spb;if(k%2===0)kkKick(ctx,dest,t);else kkHit(ctx,dest,noise,t,0.18,0.12,1500);kkHit(ctx,dest,noise,t,0.04,0.05,7000);kkHit(ctx,dest,noise,t+spb/2,0.03,0.04,7000)}}
-}
 async function kkStart(){
   if(KK.run||KK.starting)return;
-  const AC=window.AudioContext||window.webkitAudioContext,real=kkReal();
+  const AC=window.AudioContext||window.webkitAudioContext;
   if(!navigator.mediaDevices?.getUserMedia||!AC){KK.msg='This browser cannot use the microphone.';return arcPage()}
-  if(real&&KK.prep?.state!=='ready'){KK.msg='Pick a song first and wait until it is ready.';return arcPage()}
+  if(!KK.track||KK.prep?.state!=='ready'){KK.msg='Pick a song first and wait until it is ready.';return arcPage()}
   KK.starting=true;
   const ctx=new AC();KK.msg='Allow the microphone to start…';KK.result=null;arcPage();
   let stream;
@@ -6085,20 +6040,13 @@ async function kkStart(){
   if(VIEW!=='arcade'||ARC.game!=='karaoke'||KK.run){stream.getTracks().forEach(t=>t.stop());ctx.close();return}
   const an=ctx.createAnalyser();an.fftSize=2048;ctx.createMediaStreamSource(stream).connect(an);
   const master=ctx.createGain();master.gain.value=0.85;master.connect(ctx.destination);
-  let P,notes,spb,end,src=null;
-  if(real){
-    const t=KK.track;spb=0.5;notes=kkSongNotes();end=KK.prep.abuf.duration;
-    P={real:true,title:t.title+(t.artist?' · '+t.artist:'')};
-  }else{
-    P=kkBuild();spb=60/P.bpm;notes=P.notes.map(n=>({...n,t:n.b*spb,dur:n.d*spb,hit:0,tot:0}));end=P.beats*spb;
-  }
+  const {title,artist}=KK.track;
+  const P={title:artist?title+' · '+artist:title};
+  const notes=kkSongNotes(),spb=.5,end=KK.prep.abuf.duration;
   const lead=4*spb,t0=ctx.currentTime+lead+0.15;
-  for(let i=0;i<4;i++)kkTone(ctx,master,i?84:91,t0-lead+i*spb,0.08,'square',0.1); /* count-in: 4 clicks */
-  if(real){src=ctx.createBufferSource();src.buffer=KK.prep.abuf;src.connect(master);src.start(t0)}
-  else{
-    if(KK.guide)for(const n of notes)kkTone(ctx,master,n.m,n.t+t0,n.dur*0.95,'triangle',KK.mode==='sing'?0.05:0.08);
-    if(P.chords&&KK.backing)kkBacking(ctx,master,t0,P,spb);
-  }
+  for(let i=0;i<4;i++)kkTone(ctx,master,i?84:91,t0-lead+i*spb,0.08,'square',0.1);
+  const src=ctx.createBufferSource();
+  src.buffer=KK.prep.abuf;src.connect(master);src.start(t0);
   const ms=notes.map(n=>n.m);
   KK.run={ctx,stream,an,src,buf:new Float32Array(an.fftSize),P,notes,t0,spb,end,trail:[],ph:[],f:0,last:0,pm:0,lk:'',lo:Math.min(...ms)-4,hi:Math.max(...ms)+4};
   KK.msg='';arcPage();window.scrollTo(0,0);KK.run.raf=requestAnimationFrame(kkLoop);
@@ -6126,7 +6074,7 @@ function kkLoop(){
   if(cur){cur.tot+=dt;if(ok)cur.hit+=dt}
   if(now>-0.3)R.trail.push({t:now,m:fm,ok});while(R.trail.length&&R.trail[0].t<now-2)R.trail.shift();
   kkDraw(now,show);kkMeter(m,fm,next,cents,ok,now,!!(cur||show));
-  if(R.P.real)kkLyricReal(now);else kkLyric(now);
+  kkLyricReal(now);
   const pr=document.getElementById('kk-prog');if(pr&&R.f%10===0)pr.style.width=Math.max(0,Math.min(100,now/R.end*100))+'%';
   if(now>R.end+0.6)return kkFinish();
   R.raf=requestAnimationFrame(kkLoop);
@@ -6134,18 +6082,14 @@ function kkLoop(){
 const kkRound=(c,x,y,w,h,r)=>{r=Math.min(r,w/2,h/2);c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()};
 /* the note line: bars are the notes to sing (height = pitch), dots are your voice; the white line is "now" */
 function kkDraw(now,cur){
-  const cv=document.getElementById('kk-cv'),R=KK.run;if(!cv)return;
-  const dpr=window.devicePixelRatio||1,W=cv.clientWidth||600,H=cv.clientHeight||240;if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr)}
+  const cv=document.getElementById('kk-cv'),R=KK.run;if(!cv||!R)return;
+  const dpr=window.devicePixelRatio||1,W=cv.clientWidth||600,H=cv.clientHeight||240;
+  if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr)}
   const c=cv.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);c.fillStyle='#0f1420';c.fillRect(0,0,W,H);
-  if(!R){
-    const real=kkReal(),P=KK.prep,msg=!real?'Press Start, then sing the bars as they reach the line':!KK.track?'Pick a song above':P?.state==='ready'?`${P.notes.length} notes ready. Press Start and sing along`:P?.state==='error'?'This song could not be loaded':'Getting the song ready…';
-    c.fillStyle='rgba(255,255,255,.55)';c.font=`600 ${W<420?14:16}px Inter,sans-serif`;c.textAlign='center';c.fillText(msg,W/2,H/2);return;
-  }
   const pps=W<420?W/4:W/6,nx=W*0.25,X=t=>nx+(t-now)*pps,Y=m=>H-18-(m-R.lo)/(R.hi-R.lo)*(H-36);
   c.strokeStyle='rgba(255,255,255,.06)';c.lineWidth=1;for(let m=Math.ceil(R.lo);m<=R.hi;m++){c.beginPath();c.moveTo(0,Y(m));c.lineTo(W,Y(m));c.stroke()}
   for(const n of R.notes){const x=X(n.t),w=n.dur*pps;if(x>W||x+w<0)continue;const y=Y(n.m),past=n.t+n.dur<now,frac=n.tot?n.hit/n.tot:0;
-    c.fillStyle=n===cur?'#7fa0ff':past?(frac>=.5?'#4fbf7f':'#8a6a6a'):'rgba(127,160,255,.38)';kkRound(c,x,y-7,Math.max(6,w-3),14,7);c.fill();
-    if(n.s){c.fillStyle=n===cur?'#fff':'rgba(255,255,255,.6)';c.font='600 12px Inter,sans-serif';c.textAlign='left';c.fillText(n.s.replace(/-$/,''),x+2,y-11)}}
+    c.fillStyle=n===cur?'#7fa0ff':past?(frac>=.5?'#4fbf7f':'#8a6a6a'):'rgba(127,160,255,.38)';kkRound(c,x,y-7,Math.max(6,w-3),14,7);c.fill()}
   c.strokeStyle='rgba(255,255,255,.55)';c.lineWidth=2;c.beginPath();c.moveTo(nx,0);c.lineTo(nx,H);c.stroke();
   for(const p of R.trail){if(!p.m)continue;const x=X(p.t);if(x<0)continue;c.fillStyle=p.ok?'#5cf08a':'#f2a654';c.beginPath();c.arc(x,Math.max(4,Math.min(H-4,Y(p.m))),3.2,0,7);c.fill()}
   if(now<0){c.fillStyle='#fff';c.font='700 44px Inter,sans-serif';c.textAlign='center';c.fillText(String(Math.min(4,Math.ceil(-now/R.spb))),W/2,H/2+15)}
@@ -6169,13 +6113,6 @@ function kkMeter(m,fm,next,cents,ok,now,inNote){
   if(y&&y.textContent!==voice)y.textContent=voice;
   if(t&&t.textContent!==target)t.textContent=target;
 }
-function kkLyric(now){
-  const R=KK.run,el=document.getElementById('kk-lyric');if(!el||!R.P.lines)return;
-  const cur=R.notes.find(n=>n.t+n.dur>now)||R.notes[R.notes.length-1],li=cur.line,ns=R.notes.filter(n=>n.line===li),done=ns.filter(n=>n.t+n.dur<=now).length,act=ns.findIndex(n=>now>=n.t&&now<n.t+n.dur),key=li+':'+done+':'+act;
-  if(key===R.lk)return;R.lk=key;
-  const txt=n=>esc(n.s.replace(/-$/,''))+(n.s.endsWith('-')?'':' '),nxt=R.notes.filter(n=>n.line===li+1);
-  el.innerHTML=`<div>${ns.map((n,i)=>`<span class="${i<done?'sung':i===act?'now':''}">${esc(n.s.replace(/-$/,''))}</span>${n.s.endsWith('-')?'':' '}`).join('')}</div>${nxt.length?`<div class="kk-next">${nxt.map(txt).join('')}</div>`:''}`;
-}
 /* timed lyrics for a real song: the line being sung now, and the next one */
 function kkLyricReal(now){
   const el=document.getElementById('kk-lyric'),L=KK.lyr;if(!el||!kkTimed())return;
@@ -6186,38 +6123,34 @@ function kkLyricReal(now){
   el.innerHTML=`<div class="${cur?.text?'now-line':'mut'}">${cur?.text?esc(cur.text):i<0?'…':'♪'}</div>${en?`<div class="kk-tr">${esc(en)}</div>`:''}${nx?`<div class="kk-next">${esc(nx.text)}</div>`:''}`;
 }
 function kkHTML(){
-  const R=KK.run,busy=!!(R||KK.starting),dis=busy?' disabled':'',r=KK.result,t=KK.track,P=KK.prep,L=KK.lyr,real=kkReal(),best=arcBest()[kkBestKey()];
+  const R=KK.run,busy=!!(R||KK.starting),dis=busy?' disabled':'',r=KK.result,t=KK.track,P=KK.prep,L=KK.lyr,best=t?arcBest()[kkBestKey()]:null;
   const chips=(act,cur,items,label)=>`<div class="aq-levels" role="group"${label?` aria-label="${label}"`:''}>${items.map(([k,l])=>`<button class="chip${String(k)===String(cur)?' on':''}" aria-pressed="${String(k)===String(cur)}" data-arc="${act}" data-v="${k}"${dis}>${l}</button>`).join('')}</div>`;
-  const modes=`<div class="aq-levels aq-type kk-modes" role="group" aria-label="Game">${[['pitch','🎯 Pitch match','Hit single notes'],['sing','🎤 Sing-along','Sing a whole song']].map(([k,l,sub])=>`<button class="chip${KK.mode===k?' on':''}" aria-pressed="${KK.mode===k}" data-arc="kk-mode" data-v="${k}"${dis}><b>${l}</b><small>${sub}</small></button>`).join('')}</div>`;
   const row=(x,attrs,sel)=>`<li><button ${attrs} class="${sel?'on':''}"${dis}>${x.art?`<img src="${esc(x.art)}" alt="" width="44" height="44" loading="lazy">`:'<span class="kk-noart">🎵</span>'}<span class="kk-rt"><b>${esc(x.title)}</b><small>${esc(x.artist)}</small></span>${sel?'<span class="kk-sel">✓</span>':''}</button></li>`;
-  let pick='';
-  if(real){
-    const an=KK.anime?.length?KK.anime.map((a,ai)=>`<div class="kk-anime"><div class="kk-ahead">${a.cover?`<img src="${esc(a.cover)}" alt="" width="28" height="38" loading="lazy">`:''}<b>${esc(a.name)}</b></div>
+  const an=KK.anime?.length?KK.anime.map((a,ai)=>`<div class="kk-anime"><div class="kk-ahead">${a.cover?`<img src="${esc(a.cover)}" alt="" width="28" height="38" loading="lazy">`:''}<b>${esc(a.name)}</b></div>
       <ul class="kk-themes">${a.themes.map((th,ti)=>`<li><button data-arc="kk-theme" data-v="${ai}:${ti}"${dis}><span class="kk-tag">${esc(th.label)}</span><span class="kk-rt"><b>${esc(th.title)}</b><small>${esc(th.artist)}</small></span></button></li>`).join('')}</ul></div>`).join(''):'';
-    pick=`<section class="kk-card kk-find">
+  let pick=`<section class="kk-card kk-find">
       <div class="kk-searchrow"><input id="kk-q" type="search" maxlength="100" placeholder="Anime, song or singer, e.g. AOT, Gurenge, LiSA" value="${esc(KK.q)}" aria-label="Search for an anime, song or singer"${dis}><button class="btn" data-arc="kk-search"${dis||(KK.searching?' disabled':'')}>${KK.searching?'…':'Search'}</button></div>
       <div class="kk-quick"><span class="mut">Try</span>${KK_QUICK.map(x=>`<button class="chip" data-arc="kk-quick" data-v="${esc(x)}"${dis}>${esc(x)}</button>`).join('')}<button class="chip" data-arc="kk-random"${dis}>🎲 Random</button></div>
       ${KK.searching?'<p class="mut kk-note">⏳ Searching…</p>':''}
       ${an?`<p class="lbl kk-h">🎌 Anime songs</p>${an}`:''}
       ${KK.results?.length?`<p class="lbl kk-h">🎵 Songs</p><ul class="kk-results">${KK.results.map((x,i)=>row(x,`data-arc="kk-pick" data-v="${i}"`,t&&t.key===x.key)).join('')}</ul>`:''}
       <p class="mut kk-note">Tip: add “op 2” or “ed” after an anime name. Songs play as a 30-second Apple Music preview.</p></section>`;
-    if(t){
-      const pill=(cls,txt)=>`<span class="kk-pill ${cls}">${txt}</span>`;
-      const mel=!P?'':P.state==='loading'?pill('wait','⏳ Loading song'):P.state==='analysing'?pill('wait',`⏳ <span id="kk-prep">Reading the melody… ${P.pct||0}%</span>`):P.state==='ready'?pill('ok',`🎵 ${P.notes.length} notes`):pill('bad','⚠ '+esc(P.msg));
-      const ly=KK.lyrBusy?pill('wait','⏳ Finding lyrics'):!L?'':L.none?pill('bad',L.err?'⚠ Lyrics site offline':'No lyrics found'):kkTimed()?pill('ok','📝 Timed lyrics'):pill('ok','📝 Lyrics (not timed)');
-      const tr=!L||L.none?'':KK.trBusy?pill('wait','⏳ Translating'):KK.tr?.map?pill('ok','🌐 English'):KK.tr?.err?pill('bad','🌐 No translation'):'';
-      pick+=`<section class="kk-card kk-track"><div class="kk-thead">${t.art?`<img src="${esc(t.art)}" alt="" width="72" height="72">`:'<span class="kk-noart big">🎵</span>'}<div class="kk-tmeta"><b>${esc(t.title)}</b><small>${esc([t.artist,t.note].filter(Boolean).join(' · '))}</small><div class="kk-pills">${mel}${ly}${tr}</div></div></div>
-        <div class="kk-tools">${KK.tr?.map?`<button class="chip${KK.trOn?' on':''}" aria-pressed="${KK.trOn}" data-arc="kk-tr"${dis}>🌐 Show English</button>`:''}${kkTimed()?`<div class="kk-off" role="group" aria-label="Lyrics timing"><button class="chip" data-arc="kk-off" data-v="0.5" title="Show the lyrics sooner" aria-label="Lyrics sooner">◀</button><span><small class="mut">Timing</small> <b id="kk-offv">${KK.lyrOff>0?'+':''}${KK.lyrOff.toFixed(1)} s</b></span><button class="chip" data-arc="kk-off" data-v="-0.5" title="Show the lyrics later" aria-label="Lyrics later">▶</button></div>`:''}</div>
-        <details class="kk-more"${L?.none&&!R?' open':''}><summary>✏️ Wrong or missing lyrics?</summary>
-          <div class="kk-lyrfix"><label class="field">Song name<input id="kk-ttl" type="text" maxlength="120" value="${esc(KK.ttl)}"${dis}></label><label class="field">Singer<input id="kk-art" type="text" maxlength="80" value="${esc(KK.art)}"${dis}></label><button class="btn alt" data-arc="kk-lyrsearch"${dis}>Find lyrics</button></div>
-          <label class="field" style="margin-top:10px">Or paste the lyrics<textarea id="kk-paste" maxlength="20000" placeholder="One line per row. Timed lines like [00:12.50] also work."${dis}>${esc(KK.paste)}</textarea></label><button class="btn alt" data-arc="kk-pasteuse"${dis} style="margin-top:8px">Use these lyrics</button>
-        </details></section>`;
-    }
+  if(t){
+    const pill=(cls,txt)=>`<span class="kk-pill ${cls}">${txt}</span>`;
+    const mel=!P?'':P.state==='loading'?pill('wait','⏳ Loading song'):P.state==='analysing'?pill('wait',`⏳ <span id="kk-prep">Reading the melody… ${P.pct||0}%</span>`):P.state==='ready'?pill('ok',`🎵 ${P.notes.length} notes`):pill('bad','⚠ '+esc(P.msg));
+    const ly=KK.lyrBusy?pill('wait','⏳ Finding lyrics'):!L?'':L.none?pill('bad',L.err?'⚠ Lyrics site offline':'No lyrics found'):kkTimed()?pill('ok','📝 Timed lyrics'):pill('ok','📝 Lyrics (not timed)');
+    const tr=!L||L.none?'':KK.trBusy?pill('wait','⏳ Translating'):KK.tr?.map?pill('ok','🌐 English'):KK.tr?.err?pill('bad','🌐 No translation'):'';
+    pick+=`<section class="kk-card kk-track"><div class="kk-thead">${t.art?`<img src="${esc(t.art)}" alt="" width="72" height="72">`:'<span class="kk-noart big">🎵</span>'}<div class="kk-tmeta"><b>${esc(t.title)}</b><small>${esc([t.artist,t.note].filter(Boolean).join(' · '))}</small><div class="kk-pills">${mel}${ly}${tr}</div></div></div>
+      <div class="kk-tools">${KK.tr?.map?`<button class="chip${KK.trOn?' on':''}" aria-pressed="${KK.trOn}" data-arc="kk-tr"${dis}>🌐 Show English</button>`:''}${kkTimed()?`<div class="kk-off" role="group" aria-label="Lyrics timing"><button class="chip" data-arc="kk-off" data-v="0.5" title="Show the lyrics sooner" aria-label="Lyrics sooner">◀</button><span><small class="mut">Timing</small> <b id="kk-offv">${KK.lyrOff>0?'+':''}${KK.lyrOff.toFixed(1)} s</b></span><button class="chip" data-arc="kk-off" data-v="-0.5" title="Show the lyrics later" aria-label="Lyrics later">▶</button></div>`:''}</div>
+      <details class="kk-more"${L?.none&&!R?' open':''}><summary>✏️ Wrong or missing lyrics?</summary>
+        <div class="kk-lyrfix"><label class="field">Song name<input id="kk-ttl" type="text" maxlength="120" value="${esc(KK.ttl)}"${dis}></label><label class="field">Singer<input id="kk-art" type="text" maxlength="80" value="${esc(KK.art)}"${dis}></label><button class="btn alt" data-arc="kk-lyrsearch"${dis}>Find lyrics</button></div>
+        <label class="field" style="margin-top:10px">Or paste the lyrics<textarea id="kk-paste" maxlength="20000" placeholder="One line per row. Timed lines like [00:12.50] also work."${dis}>${esc(KK.paste)}</textarea></label><button class="btn alt" data-arc="kk-pasteuse"${dis} style="margin-top:8px">Use these lyrics</button>
+      </details></section>`;
   }
-  const canStart=!KK.starting&&(!real||P?.state==='ready');
+  const canStart=!KK.starting&&P?.state==='ready';
   let lyr='';
-  if(real&&L&&!L.none){lyr=kkTimed()?`<div class="kk-lyric" id="kk-lyric">${R?'':'<span class="mut kk-lyrhint">The lyrics show here while the song plays.</span>'}</div>`:`<div class="kk-lyrbox" tabindex="0" aria-label="Lyrics">${L.plain.map(x=>{const en=kkTr(x);return `<p>${esc(x)}${en?`<span class="kk-tr">${esc(en)}</span>`:''}</p>`}).join('')}</div>`;lyr+=`<details class="mut kk-src"><summary>Lyrics credits</summary>Lyrics: ${L.source==='LRCLIB'?'<a href="https://lrclib.net" target="_blank" rel="noopener noreferrer">LRCLIB</a>':'pasted by you'}${KK.trOn&&KK.tr?.map?' · English: machine translation by <a href="https://mymemory.translated.net" target="_blank" rel="noopener noreferrer">MyMemory</a>':''}</details>`}
-  const goTxt=real&&!t?'Pick a song first':real&&P&&P.state!=='ready'?'Getting the song ready…':KK.starting?'Starting…':'Start singing';
+  if(L&&!L.none){lyr=kkTimed()?`<div class="kk-lyric" id="kk-lyric"></div>`:`<div class="kk-lyrbox" tabindex="0" aria-label="Lyrics">${L.plain.map(x=>{const en=kkTr(x);return `<p>${esc(x)}${en?`<span class="kk-tr">${esc(en)}</span>`:''}</p>`}).join('')}</div>`;lyr+=`<details class="mut kk-src"><summary>Lyrics credits</summary>Lyrics: ${L.source==='LRCLIB'?'<a href="https://lrclib.net" target="_blank" rel="noopener noreferrer">LRCLIB</a>':'pasted by you'}${KK.trOn&&KK.tr?.map?' · English: machine translation by <a href="https://mymemory.translated.net" target="_blank" rel="noopener noreferrer">MyMemory</a>':''}</details>`}
+  const goTxt=KK.starting?'Starting…':P?.state==='error'?'Choose another song':P?.state==='ready'?'Start singing':'Getting the song ready…';
   if(R)return `<section class="kk-stage kk-live" aria-label="Singing">
     <div class="kk-live-head"><b>${esc(R.P.title)}</b><button class="btn alt" data-arc="kk-stop">Stop</button></div>
     ${lyr}
@@ -6227,16 +6160,12 @@ function kkHTML(){
       <span class="kk-stat"><small>You</small><b id="kk-you">–</b></span>
       <span class="kk-stat"><small>Target</small><b id="kk-target">–</b></span></div>
   </section>`;
-  return `${modes}${pick}
-    <section class="kk-stage">
+  return `${pick}
+    ${t?`<section class="kk-stage" aria-label="Singing setup">
       <div class="kk-set">${chips('kk-lv',KK.lv,Object.entries(KK_LV).map(([k,x])=>[k,x.label]),'Level')}
-        <div class="kk-toggles">${real?'':`<button class="chip${KK.guide?' on':''}" data-arc="kk-guide" aria-pressed="${KK.guide}"${dis}>🎹 Guide notes</button>`}${Number.isFinite(best)?`<span class="kk-best">🏆 Best <b>${best}%</b></span>`:''}</div></div>
-      <canvas id="kk-cv" class="kk-cv" role="img" aria-label="Notes to sing: bars show the pitch, dots show your voice"></canvas>
-      ${R?'<div class="kk-progress" aria-hidden="true"><i id="kk-prog"></i></div>':''}
-      <div class="kk-row"><span id="kk-meter" class="kk-meter" aria-live="off">${R?'Get ready…':'Ready when you are'}</span><span class="kk-stats"><span class="kk-stat"><small>You</small><b id="kk-you">–</b></span><span class="kk-stat"><small>Target</small><b id="kk-target">–</b></span></span></div>
-      ${lyr}
-      <div class="kk-go">${R?`<button class="btn alt" data-arc="kk-stop">■ ${R.P.real?'Stop and see score':'Stop'}</button>`:`<button class="btn kk-startbtn" data-arc="kk-start"${canStart?'':' disabled'}>🎤 ${goTxt}</button>`}<span class="mut kk-hp">🎧 Headphones help the mic hear only you</span></div>
-    </section>
+        ${Number.isFinite(best)?`<span class="kk-best">🏆 Best <b>${best}%</b></span>`:''}</div>
+      <div class="kk-go"><button class="btn kk-startbtn" data-arc="kk-start"${canStart?'':' disabled'}>🎤 ${goTxt}</button><span class="mut kk-hp">🎧 Headphones help the mic hear only you</span></div>
+    </section>`:''}
     ${r?`<div class="kk-result" role="status"><b aria-label="${r.stars} of 3 stars">${'★'.repeat(r.stars)}${'☆'.repeat(3-r.stars)}</b> ${r.pct}% on pitch · ${esc(r.title)}${r.early?` (${r.notes} notes)`:''}${r.best&&r.pct?' · New best 🎉':''}</div>`:''}
     ${KK.msg?`<p class="mut" role="status">${esc(KK.msg)}</p>`:''}
     <details class="kk-help"><summary>How it works</summary><p class="mut">Sing each bar when it reaches the white line. Green dots mean you are on pitch, orange means a bit off. Any octave counts, so low and high voices both score. The melody is read from the music, so the bars follow the singer. Your microphone is only listened to on this device: nothing is recorded or sent.</p></details>`;
@@ -6263,7 +6192,6 @@ app.addEventListener('click',e=>{
   if(a==='kk-stop'){const R=KK.run;if(R&&R.notes.some(n=>n.t+n.dur<=R.ctx.currentTime-R.t0))return kkFinish(true);kkStop();KK.msg='Stopped.';return arcPage()}
   if(a==='kk-off'){KK.lyrOff=Math.max(-60,Math.min(60,Math.round((KK.lyrOff+(+v||0))*10)/10));if(KK.run){KK.run.lk='';const el=document.getElementById('kk-offv');if(el)el.textContent=(KK.lyrOff>0?'+':'')+KK.lyrOff.toFixed(1)+' s';return}return arcPage()}
   if((KK.run||KK.starting)&&a.startsWith('kk-'))return;
-  if(a==='kk-mode'){KK.mode=v==='sing'?'sing':'pitch';KK.result=null;KK.msg='';return arcPage()}
   if(a==='kk-quick'){KK.q=v||'';return kkSearch()}
   if(a==='kk-theme'){const [ai,ti]=String(v).split(':').map(Number);return kkThemePick(ai,ti)}
   if(a==='kk-tr'){KK.trOn=!KK.trOn;ls.set('amlq-kk-tr',KK.trOn);return arcPage()}
@@ -6273,7 +6201,6 @@ app.addEventListener('click',e=>{
   if(a==='kk-lyrsearch'){const t=KK.track;if(!t)return;KK.tr=null;kkFindLyrics(t,KK.ttl,KK.art).then(()=>{kkAlign();kkRefresh()});return arcPage()}
   if(a==='kk-pasteuse'){if(!KK.track||!KK.paste.trim())return;KK.lyr=kkParseLyrics(KK.paste,'you',0);KK.tr=null;KK.lyrOff=0;kkAlign();kkTranslate();return arcPage()}
   if(a==='kk-lv'){KK.lv=KK_LV[v]?v:'normal';KK.result=null;return arcPage()}
-  if(a==='kk-guide'){KK.guide=!KK.guide;return arcPage()}
   if(a==='bd-start'){bdNew();BD.started=true;arcPage();return}
   if(a==='bd-key'){bdAct(v);if(v==='pause'&&BD)bdDraw();return}
 });
@@ -6300,9 +6227,11 @@ document.addEventListener('keydown',e=>{
 const GAMES=[{a:'anime-play',icon:'tv',name:'Anime quiz',desc:()=>'Guess the anime from a picture, its opening song or a character. Win coins.'},{a:'chess',icon:'pawn',name:'Chess',desc:()=>{const br=chBrain();return `Play the computer (4 levels), a friend on one device, or online with a friend or link. Win coins.${br.g?` The learning computer has played ${br.g} game${br.g>1?'s':''}.`:''}`}}];
 function gamesPage(){
   VIEW='games';
+  const guest=signedOutVisitor();
   app.innerHTML=`<div class="dashboard-head"><div class="row" style="align-items:center;gap:12px;flex-wrap:nowrap"><h2>Games</h2></div></div>
-    <section class="zone"><div class="row" style="justify-content:space-between;align-items:center;margin-bottom:10px"><p class="mut" style="margin:0">Pick a game.</p></div>
-    <div class="play-grid">${GAMES.map(g=>`<button class="play-tile" data-a="${g.a}"><b>${ic(g.icon)}${esc(g.name)}</b><span>${esc(g.desc())}</span></button>`).join('')}<button class="play-tile" data-a="arc-${arcPuzLast()}"><b>${ic('puzzle')}Puzzles</b><span>Sudoku, Mines and Block Drop. Pick one inside and switch any time.</span></button>${Object.entries(ARC_GAMES).filter(([k])=>!ARC_PUZ.includes(k)).map(([k,g])=>`<button class="play-tile" data-a="arc-${k}"><b>${ic(g.icon)}${esc(g.name)}</b><span>${esc(g.desc)}</span></button>`).join('')}
+    ${guest?`<div class="zone guest-games"><div><h3>Playing as a guest</h3><p class="mut">Sign in to save your coins or host online games.</p></div><button class="btn alt" data-a="see-login">Sign in</button></div>`:''}
+    <section class="zone" aria-label="Choose a game">
+    <div class="play-grid">${GAMES.map(g=>`<button class="play-tile" data-a="${g.a}"><b>${ic(g.icon)}${esc(g.name)}</b><span>${esc(guest?g.a==='chess'?'Play the computer or a friend on this device.':'Guess the anime from a scene, opening song or character.':g.desc())}</span></button>`).join('')}<button class="play-tile" data-a="arc-${arcPuzLast()}"><b>${ic('puzzle')}Puzzles</b><span>Sudoku, Mines and Block Drop. Pick one inside and switch any time.</span></button>${Object.entries(ARC_GAMES).filter(([k])=>!ARC_PUZ.includes(k)).map(([k,g])=>`<button class="play-tile" data-a="arc-${k}"><b>${ic(g.icon)}${esc(g.name)}</b><span>${esc(g.desc)}</span></button>`).join('')}
     </div></section>`;
 }
 function chessPage(){
@@ -7635,7 +7564,7 @@ async function gen(mix){
 const ovKey=()=>'amlq-timeline:'+(tkPid()||'aml');
 const OV_KINDS={test:'Test',deadline:'Deadline',lab:'Lab / practical',other:'Other'};
 function ovLoad(){const a=ls.get(ovKey(),[]);return (Array.isArray(a)?a:[]).filter(e=>e&&typeof e.title==='string'&&ovValidDate(e.date)).sort((x,y)=>x.date.localeCompare(y.date))}
-function ovSave(a){ls.set(ovKey(),a.slice(0,200))}
+function ovSave(a){ls.set(ovKey(),a.slice(0,200));checkTimelineReminders()}
 const ovDay=d=>{const [y,m,dd]=d.split('-').map(Number);return new Date(y,m-1,dd)};
 const ovIn=d=>{const t=new Date();t.setHours(0,0,0,0);return Math.round((ovDay(d)-t)/864e5)};
 const ovWhen=n=>n===0?'Today':n===1?'Tomorrow':n===-1?'Yesterday':n>0?`In ${n} days`:`${-n} days ago`;
@@ -8261,7 +8190,7 @@ function overviewPage(){
   </div>
   <div class="gap"></div>
   <section class="zone ov-tlz" id="ov-tl"><div class="ov-tlhead"><div><h3>🗓 Timeline</h3><p class="mut">${ev.length?`${up.length} coming up${past.length?' · '+past.length+' past':''} · saved on this device`:'Tests, deadlines and labs for this project. Saved on this device.'}</p></div>
-    <div class="row">${ev.length&&!showForm&&!OV.edit&&!OV.imp?'<button class="btn" data-a="ov-new">＋ Add date</button>':''}${OV.imp?'':`<label class="btn alt ov-pdfbtn" for="ov-pdf" title="Import a PDF, screenshot, photo or spreadsheet">📄 Import timetable</label><input type="file" id="ov-pdf" accept=".pdf,application/pdf,.csv,text/csv,.png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp" multiple hidden>`}${ev.length?`<details class="xio"><summary class="chip ov-ic" aria-label="More timeline options" title="More">⋯</summary><div class="pf-menu" role="menu"><button role="menuitem" data-a="ov-export-csv">Export timeline CSV</button><button role="menuitem" data-a="ov-clearpast"${past.length?'':' disabled'}>Clear past dates</button><button role="menuitem" data-a="ov-clearall">🗑️ Delete all</button></div></details>`:''}</div></div>
+    <div class="row">${remindersAvailable()&&SY.user&&!SY.user.isAnonymous?`<button class="chip" data-a="timeline-reminders" aria-pressed="${ls.get(REMINDERS,false)===true}">Reminders</button>`:''}${ev.length&&!showForm&&!OV.edit&&!OV.imp?'<button class="btn" data-a="ov-new">＋ Add date</button>':''}${OV.imp?'':`<label class="btn alt ov-pdfbtn" for="ov-pdf" title="Import a PDF, screenshot, photo or spreadsheet">📄 Import timetable</label><input type="file" id="ov-pdf" accept=".pdf,application/pdf,.csv,text/csv,.png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp" multiple hidden>`}${ev.length?`<details class="xio"><summary class="chip ov-ic" aria-label="More timeline options" title="More">⋯</summary><div class="pf-menu" role="menu"><button role="menuitem" data-a="ov-export-csv">Export timeline CSV</button><button role="menuitem" data-a="ov-clearpast"${past.length?'':' disabled'}>Clear past dates</button><button role="menuitem" data-a="ov-clearall">🗑️ Delete all</button></div></details>`:''}</div></div>
     ${OV.msg?`<p class="mut ov-msg" role="status">${esc(OV.msg)}</p>`:''}
     ${OV.imp?ovImpHTML():showForm?ovFormHTML(null):''}
     ${up.length?`<ul class="ov-list">${up.map(item).join('')}</ul>`:ev.length?'<p class="mut" style="margin:14px 0 0">Nothing coming up.</p>':''}
@@ -10863,8 +10792,9 @@ function toWhere(){stopSongPreview();if(typeof GATE!=='undefined'&&GATE&&(!SY.us
   if(inQuiz()){if(S.i<0||S.i>=S.ids.length)S.i=0;quiz()}else landing();window.scrollTo(0,0)}
 /* Games are open to everyone: a visitor who is not signed in sees Sign in and the Games pages only */
 /* ----- Help: a short user guide and "What's new" (the version history). A dot on Help shows until you open What's new. ----- */
-const APP_VER='3.6';
+const APP_VER='3.7';
 const CHANGES=[
+  {v:'3.7',d:'8 Dec 2026',items:['Install Revision Quiz from the login page or Profile','Review saved questions offline and sync when you reconnect','Enable notifications for upcoming dates from the Timeline','Karaoke opens at song search and Play as guest opens the game library']},
   {v:'3.6',d:'8 Dec 2026',items:['Account types: Super admin, Admin, User and Guest; your type shows on your Profile','Admin: Feedback list loads for admins','Fixed: adding a date by hand on the Timeline works again']},
   {v:'3.5',d:'8 Dec 2026',items:['Feedback: report a bug or share an idea from Help → Feedback, and see its status','Edit project: name, Quiz topics and Tracker in separate sections','Rename a project from the ✏️ beside its title','Timeline: dates imported from a PDF with only week numbers no longer vanish (set Week 1 first)','Anime quiz: the anime name box sits beside the title and works for Opening too']},
   {v:'3.4',d:'8 Dec 2026',items:['Easier to find on Google: clearer page title and description','A picture preview when you share the link in chats','What\'s new lists every version from 1.0; tap a version to open or close it']},
@@ -10986,7 +10916,7 @@ function fbCopy(){
   navigator.clipboard?.writeText(md).then(()=>{FBA.msg='Copied '+open.length+' open item'+(open.length===1?'':'s')+'. Paste them to Claude to fix.';adminPage()},()=>{FBA.msg='Could not copy.';adminPage()});
 }
 const OPEN_VIEWS=['games','chess','guess','arcade','help'];
-function signedOutVisitor(){try{return !!GATE&&!SY.user&&!GUEST}catch(e){return false}}
+function signedOutVisitor(){try{return !!GATE&&(!SY.user||SY.user.isAnonymous)&&!GUEST}catch(e){return false}}
 function updateAppView(){
   if(VIEW!=='restricted-anime')stopUnlimitedQuizHint();
   if(VIEW!=='bonus-quiz')stopBonusClip();
@@ -11227,6 +11157,9 @@ app.addEventListener('click',e=>{
   else if(a==='gtest'){const pv=settingsProvider();ls.del(OLLAMA_USE);ls.set(AIKEY,pv);setAI();GMSG='Testing…';settings();gtest()}
   else if(a==='gdel'){const pv=settingsProvider();ls.del(PROVS[pv].key);setAI();GMSG='Key removed.'+(SAMPLE?' Now using '+AINAME+'.':'');refreshAI()}
   else if(a==='backup'){backup()}
+  else if(a==='install-app')installRevisionQuiz();
+  else if(a==='timeline-reminders')toggleTimelineReminders();
+  else if(a==='see-login'){AUTH_SCREEN.mode='login';gate();window.scrollTo(0,0)}
   else if(a==='syncin'){syncSignIn()}
   else if(a==='guest-join'){guestJoin()}
   else if(a==='guest-leave'){guestStart('')}
@@ -11425,6 +11358,8 @@ function wipeLocal(){tabView=null;try{sessionStorage.removeItem(TAB_VIEW_KEY)}ca
   PROJS.splice(0,PROJS.length);P={};S=null;SY.pushed={};SY.queue.clear()}
 const SDEV=Math.random().toString(36).slice(2,10);
 const SY={user:null,status:'',ready:false,loading:false,au:null,fs:null,auth:null,db:null,unsub:null,applying:false,queue:new Set(),timer:null,writing:null,pushed:{}};
+const APP_REG_CACHE='amlq-sync-app-registration';
+let offlineAppSession=false;
 const AUTH_SCREEN={mode:'login',user:null,checking:false,retry:false,saving:false,unsub:null};
 const CDB={on:false,col:null,busy:false,first:true,unsub:null};
 const syncable=k=>/^amlq-/.test(k)&&!/^amlq-sync/.test(k)&&!['amlq-est','amlq-flash','amlq-chatpos'].includes(k);
@@ -11442,6 +11377,7 @@ function syncTouch(k){
   Storage.prototype.removeItem=function(k){_rm.call(this,k);if(this===localStorage&&!SY.applying)syncTouch(k)};}
 async function syncPush(){
   if(CDB.on)return cdbPush();
+  if(offlineAppSession||!navigator.onLine)return;
   if(!SY.user||SY.user.isAnonymous||!SY.queue.size)return SY.writing;
   if(SY.writing)return SY.writing;
   const user=SY.user,keys=[...SY.queue];SY.queue.clear();clearTimeout(SY.timer);
@@ -11610,6 +11546,7 @@ function clearAppRegistrationWatch(){
   AUTH_SCREEN.unsub=null;
 }
 function handleGoogleSession(user){
+  offlineAppSession=false;
   const last=lsr(SUID,'');
   clearAppRegistrationWatch();
   AUTH_SCREEN.user=user&&!user.isAnonymous?user:null;
@@ -11632,10 +11569,11 @@ function handleGoogleSession(user){
     return;
   }
   AUTH_SCREEN.mode='login';
-  if(GATE){ENTERED=false;closeModal();CHATOPEN=false;chatUI();gate()}
+  if(GATE){ENTERED=false;closeModal();CHATOPEN=false;chatUI();if(!signedOutVisitor()||!OPEN_VIEWS.includes(VIEW))gate()}
   else{syncStatus('');if(VIEW==='settings')settings()}
 }
 function requireAppRegistration(){
+  offlineAppSession=false;ls.del(APP_REG_CACHE);
   clearAppRegistrationWatch();
   clearTimeout(SY.timer);syncStop();
   if(liveGame&&!liveGame.joinOnly)closeLiveGame();
@@ -11648,9 +11586,11 @@ function requireAppRegistration(){
   gate();
 }
 function activateAppRegistration(user,data){
-  if(AUTH_SCREEN.user!==user||SY.user===user)return;
+  if(AUTH_SCREEN.user!==user||(SY.user===user&&!offlineAppSession))return;
+  offlineAppSession=false;
   AUTH_SCREEN.retry=false;
   registrationName=data?.name||'';
+  ls.set(APP_REG_CACHE,{uid:user.uid,name:registrationName});
   SY.user=user;
   syncStatus('');
   watchAnimeAccess(user);
@@ -11667,9 +11607,16 @@ function activateAppRegistration(user,data){
   if(GATE||VIEW==='gate')enterApp();
   autoJoinLiveInvite();
   if(VIEW==='settings')settings();
+  checkTimelineReminders();
 }
 async function checkAppRegistration(user){
   if(AUTH_SCREEN.user!==user||AUTH_SCREEN.checking)return;
+  const cached=ls.get(APP_REG_CACHE,null);
+  if(!navigator.onLine&&cached?.uid===user.uid){
+    offlineAppSession=true;SY.user=user;registrationName=cached.name||'';
+    syncStatus('Offline · progress is saved on this device.');
+    enterApp();checkTimelineReminders();return;
+  }
   AUTH_SCREEN.checking=true;AUTH_SCREEN.retry=false;
   syncStatus('Checking your registration…');
   if(VIEW==='gate')gate();
@@ -11681,7 +11628,9 @@ async function checkAppRegistration(user){
     else requireAppRegistration();
   }catch{
     if(AUTH_SCREEN.user!==user)return;
-    AUTH_SCREEN.checking=false;AUTH_SCREEN.retry=true;
+    AUTH_SCREEN.checking=false;
+    if(!navigator.onLine&&cached?.uid===user.uid){checkAppRegistration(user);return}
+    AUTH_SCREEN.retry=true;
     syncStatus('Could not check your registration. Check your connection and try again.');
     if(VIEW==='gate')gate();
   }
@@ -12232,7 +12181,7 @@ function gate(){
       <label class="field">Username (optional)<input name="username" maxlength="40" autocomplete="nickname" placeholder="${esc(googleName)}"></label>
       <p class="mut">Leave it blank to use ${esc(googleName)}.</p>
       <div class="row"><button class="btn" type="submit" ${AUTH_SCREEN.saving?'disabled':''}>Register</button><button class="chip" type="button" data-a="syncin">Choose another account</button></div>
-    </form>`:`<button class="btn" data-a="syncin" ${SY.loading||!SY.ready?'disabled':''}>${SY.ready?registering?'Continue with Google':'Sign in with Google':'Loading…'}</button>`;
+    </form>`:`<button class="btn" data-a="syncin" ${SY.loading?'disabled':''}>${SY.loading?'Loading…':registering?'Continue with Google':'Sign in with Google'}</button>`;
   app.innerHTML=`<div class="auth-layout">
     <section class="zone auth-card" aria-labelledby="auth-title">
       <p class="auth-brand">Revision Quiz</p>
@@ -12245,12 +12194,13 @@ function gate(){
       <div class="auth-actions">${action}</div>
       <p class="mut" id="syncst" role="status">${esc(SY.status)}</p>
       ${PRIVACY}
+      ${appInstallButton()}
       <button class="linkbtn auth-help" data-a="help-open">Help</button>
     </section>
     <section class="zone auth-games" aria-labelledby="auth-games-title">
       <h3 id="auth-games-title">${ic('gamepad')} Play without an account</h3>
-      <p class="mut auth-copy">Sign in to save coins and play online.</p>
-      <div class="play-grid">${GAMES.map(g=>`<button class="play-tile" data-a="${g.a}"><b>${ic(g.icon)}${esc(g.name)}</b><span>${g.a==='chess'?'Play the computer or a friend on this device.':'Guess the anime from a scene, opening song or character.'}</span></button>`).join('')}</div>
+      <p class="mut auth-copy">Try Anime quiz, Chess, Puzzles or Karaoke.</p>
+      <button class="btn alt" data-a="games">Play as guest</button>
     </section>
   </div>`;
 }
@@ -12430,6 +12380,83 @@ function restoreTabView(){
   });
   return true;
 }
+const appInstall={prompt:null,worker:null};
+const appInstalled=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const appCanInstall=()=>isSecureContext&&'serviceWorker' in navigator&&!(window.claude&&window.claude.use);
+const appInstallButton=()=>appCanInstall()&&!appInstalled()?'<button class="chip" data-a="install-app">Install app</button>':'';
+async function installRevisionQuiz(){
+  if(appInstall.prompt){
+    const prompt=appInstall.prompt;appInstall.prompt=null;
+    try{await prompt.prompt();return}catch{}
+  }
+  const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  const steps=ios?'In Safari, open Share and choose <b>Add to Home Screen</b>.':/Android/i.test(navigator.userAgent)?
+    'In Chrome, open the menu and choose <b>Add to Home screen</b>, then <b>Install</b>.':
+    'Open your browser menu and choose <b>Install Revision Quiz</b> or <b>Install this site as an app</b>.';
+  showModal('Install Revision Quiz',steps,'Done',()=>{});
+}
+window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();appInstall.prompt=event});
+window.addEventListener('appinstalled',()=>{appInstall.prompt=null;document.querySelectorAll('[data-a="install-app"]').forEach(button=>button.remove())});
+window.addEventListener('online',()=>{
+  if(offlineAppSession&&AUTH_SCREEN.user){checkAppRegistration(AUTH_SCREEN.user);return}
+  if(SY.user)syncPush();
+});
+if(appCanInstall()){
+  appInstall.worker=navigator.serviceWorker.register('./sw.js').catch(()=>null);
+  navigator.serviceWorker.addEventListener('message',event=>{
+    if(event.data==='open-timeline'&&SY.user&&!SY.user.isAnonymous){overviewPage();document.getElementById('ov-tl')?.scrollIntoView()}
+  });
+}
+const REMINDERS='amlq-sync-timeline-reminders',REMINDER_HISTORY='amlq-sync-timeline-notified';
+const remindersAvailable=()=>appCanInstall()&&'Notification' in window;
+let checkingReminders=false;
+async function checkTimelineReminders(){
+  if(checkingReminders||!SY.user||SY.user.isAnonymous||!remindersAvailable()||!ls.get(REMINDERS,false)||Notification.permission!=='granted')return;
+  const user=SY.user,today=ovIso(new Date()),previous=ls.get(REMINDER_HISTORY,null);
+  const seen=new Set(previous?.today===today?previous.ids:[]);
+  const projects=[...(AMLON?['aml']:[]),...PROJS.map(project=>project.id)];
+  const due=[];
+  for(const project of projects){
+    const events=ls.get('amlq-timeline:'+project,[]);
+    if(!Array.isArray(events))continue;
+    for(const entry of events){
+      if(!entry||typeof entry.title!=='string'||!ovValidDate(entry.date))continue;
+      const days=ovIn(entry.date),key=JSON.stringify([project,entry.id,entry.date]);
+      if(days>=0&&days<=1&&!seen.has(key))due.push({key,entry,days});
+    }
+  }
+  if(!due.length)return;
+  checkingReminders=true;
+  try{
+    await appInstall.worker;
+    const worker=await navigator.serviceWorker.getRegistration();
+    if(!worker?.active||user!==SY.user||!ls.get(REMINDERS,false))return;
+    due.sort((a,b)=>a.days-b.days);
+    const text=due.slice(0,3).map(({entry,days})=>(days?'Tomorrow':'Today')+' · '+entry.title).join('\n');
+    await worker.showNotification('Revision Quiz · Timeline', {body:text+(due.length>3?'\n+'+(due.length-3)+' more':''),tag:'revision-quiz-timeline',icon:'./icons/icon-192.png'});
+    if(user===SY.user){
+      due.forEach(({key})=>seen.add(key));
+      ls.set(REMINDER_HISTORY,{today,ids:[...seen]});
+    }
+  }catch{}finally{checkingReminders=false}
+}
+async function toggleTimelineReminders(){
+  if(!remindersAvailable()||!SY.user||SY.user.isAnonymous)return;
+  const user=SY.user;
+  if(ls.get(REMINDERS,false)){ls.set(REMINDERS,false);OV.msg='Timeline reminders off.';return overviewPage()}
+  let permission;
+  try{permission=await Notification.requestPermission()}catch{permission='denied'}
+  if(user!==SY.user)return;
+  if(permission==='granted'){
+    ls.set(REMINDERS,true);
+    OV.msg='Timeline reminders on. The app checks for dates today and tomorrow while open.';
+    checkTimelineReminders();
+  }else OV.msg='Allow notifications for Revision Quiz in your browser or device settings.';
+  if(VIEW==='overview')overviewPage();
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkTimelineReminders()});
+window.addEventListener('focus',checkTimelineReminders);
+setInterval(checkTimelineReminders,5*60*1000);
 function enterApp(){
   if(ENTERED)return;
   ENTERED=true;expireChatHistory();
@@ -12437,10 +12464,21 @@ function enterApp(){
   const flash=sessionStorage.getItem('amlq-flash');
   if(flash){sessionStorage.removeItem('amlq-flash');IMPMSG=flash;projects();return}
   if(PENDING_TRACKER){PENDING_TRACKER=false;try{history.replaceState(history.state,'',location.pathname+location.search)}catch(e){}trackerPage();return}
+  if(location.hash==='#ov-tl'&&!PENDING_JOIN&&!PENDING_CHESS){
+    landing();requestAnimationFrame(()=>document.getElementById('ov-tl')?.scrollIntoView());return;
+  }
   if(PENDING_JOIN||PENDING_CHESS||PENDING_FRIEND||spotOpen||!restoreTabView())landing();
 }
 setInterval(()=>{if(ENTERED)expireChatHistory()},3600000);
-if(GATE){gate();syncLoad().then(()=>{if(!SY.ready){if(VIEW==='live'&&liveGame?.joinOnly){liveGame.status='Could not connect. Check your internet and try again.';drawLiveGame();return}app.innerHTML='<div class="gap"></div><section class="zone" style="max-width:560px;margin:0 auto"><h2 style="font-size:22px">Could not load sign-in</h2><p class="mut">Check your internet connection, then reload the page.</p><button class="btn" onclick="location.reload()">Reload</button></section>'}else if((!SY.user||SY.user.isAnonymous)&&VIEW==='gate')gate()})}
+if(GATE){
+  gate();
+  syncLoad().then(()=>{
+    if(!SY.ready&&VIEW==='live'&&liveGame?.joinOnly){
+      liveGame.status='Could not connect. Check your internet and try again.';drawLiveGame();return;
+    }
+    if((!SY.user||SY.user.isAnonymous)&&VIEW==='gate')gate();
+  });
+}
 else if(FIREBASE&&ls.get(SON,false)&&!(window.claude&&window.claude.use))syncLoad();
 if(window.claude&&window.claude.use)cdbStart();
 if(location.hostname==='localhost')window.__rqsync={SY,syncStart,syncPush,syncHTML,get P(){return P}};
