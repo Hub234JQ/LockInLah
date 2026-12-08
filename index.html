@@ -486,7 +486,12 @@ body.chat-open #menufab:not(.open){z-index:40}
 .bonus-folder-row{padding:8px 0;flex-wrap:wrap}
 .bonus-folder-row+.bonus-folder-row{border-top:1px solid var(--line)}
 .bonus-folder-row>div:first-child{min-width:0;overflow-wrap:anywhere}
-#bonus-folders{list-style:none;margin:8px 0 0;padding:0}
+.bonus-library-toolbar,.bonus-source-toolbar{display:flex;align-items:end;gap:8px;flex-wrap:wrap}
+.bonus-library-toolbar label,.bonus-source-toolbar label{flex:1 1 12rem;margin:0}
+#bonus-library-list,#bonus-source-options{max-height:min(52vh,28rem);overflow:auto;scrollbar-gutter:stable}
+#bonus-library-list ul{list-style:none;margin:4px 0 12px;padding:0}
+.bonus-source-group h5{font-size:14px;margin:12px 0 4px}
+.bonus-source-group .mut{font-weight:400}
 #bonus-sources{border:1px solid var(--line);border-radius:12px;padding:8px 12px}
 #bonus-sources label{display:flex;align-items:center;gap:8px;padding:5px 0;overflow-wrap:anywhere}
 #bonus-player{display:block;width:min(100%,45rem);max-height:60vh;background:#000;border-radius:10px}
@@ -6222,7 +6227,14 @@ function bonusQuizSetup(){
       </select></label>
       <p class="mut" id="bonus-clip-guide" ${bonusQuiz.mode==='clips'?'':'hidden'}>Up to three 10-second excerpts per video. Longer hints cost ${BONUS_HINT_COST} coins.</p>
     </div>
-    <fieldset id="bonus-sources" hidden><legend>Videos to include</legend><div id="bonus-source-options"></div></fieldset>
+    <fieldset id="bonus-sources" hidden><legend>Videos to include</legend>
+      <div class="bonus-source-toolbar">
+        <label>Find a source <input id="bonus-source-filter" type="search" placeholder="Search folders or videos"></label>
+        <button type="button" class="chip" id="bonus-select-all">Select all</button>
+        <button type="button" class="chip" id="bonus-clear-all">Clear all</button>
+      </div>
+      <div id="bonus-source-options"></div>
+    </fieldset>
     <p class="mut" id="bonus-play-status" role="status">Loading videos…</p>
   </section>`;
 }
@@ -6233,27 +6245,43 @@ async function refreshBonusPlay(){
   try{
     const saved=await bonusClipStorage('readonly',store=>store.index('owner').getAll(owner));
     const library=await loadBonusFolders(owner);
-    await Promise.all(library.entries.filter(entry=>entry.handle&&entry.files===null).map(entry=>syncBonusFolder(entry)));
+    await scanBonusSources(library.entries.filter(entry=>entry.handle&&entry.files===null));
     if(!panel.isConnected||owner!==bonusQuizOwner())return;
-    const sources=library.entries.map(entry=>({id:entry.id,name:entry.name,count:entry.files?.length||0}));
+    const sources=sortBonusSources(library.entries).map(entry=>({id:entry.id,name:entry.name,kind:entry.kind,count:entry.files?.length||0}));
     const savedCount=saved.filter(clip=>clip.video).length;
-    if(savedCount)sources.push({id:'saved-copies',name:'Previously imported videos',count:savedCount});
+    if(savedCount)sources.push({id:'saved-copies',name:'Previously imported videos',kind:'saved',count:savedCount});
     panel.querySelector('#bonus-sources').hidden=!sources.length;
     const options=panel.querySelector('#bonus-source-options');
-    options.innerHTML=sources.map(({id,name,count})=>`<label><input type="checkbox" value="${esc(id)}" ${library.excluded.has(id)?'':'checked'}>
-      <span>${esc(name)} · ${count} video${count===1?'':'s'}</span></label>`).join('');
+    const filter=panel.querySelector('#bonus-source-filter');
+    function showSources(){
+      const query=filter.value.trim().toLowerCase();
+      const matches=sources.filter(source=>source.name.toLowerCase().includes(query));
+      options.innerHTML=matches.length?renderBonusSourceGroups(matches,({id,name,kind,count})=>`
+        <label><input type="checkbox" value="${esc(id)}" ${library.excluded.has(id)?'':'checked'}>
+        <span>${esc(name)}${kind==='file'?'':` · ${count} video${count===1?'':'s'}`}</span></label>`):'<p class="mut">No matching sources.</p>';
+    }
     function showCount(){
       const count=sources.reduce((sum,source)=>sum+(library.excluded.has(source.id)?0:source.count),0);
       play.disabled=!count;
       status.textContent=count?`${count} video${count===1?'':'s'} selected`
-        :sources.length?'Select a folder with videos to start.'
-          :bonusLibraryOwner()?'Link a folder in Admin → Bonus Quiz videos.':'No videos available for this account in this browser.';
+        :sources.length?'Select a source with videos to start.'
+          :bonusLibraryOwner()?'Link a folder or video in Admin → Bonus Quiz videos.':'No videos available for this account in this browser.';
     }
     options.onchange=event=>{
       const input=event.target;
       if(input.checked)library.excluded.delete(input.value);else library.excluded.add(input.value);
       showCount();
     };
+    filter.oninput=()=>{showSources();options.scrollTop=0};
+    panel.querySelector('#bonus-select-all').onclick=()=>{
+      for(const source of sources)library.excluded.delete(source.id);
+      showSources();showCount();
+    };
+    panel.querySelector('#bonus-clear-all').onclick=()=>{
+      for(const source of sources)library.excluded.add(source.id);
+      showSources();showCount();
+    };
+    showSources();
     showCount();
   }catch{status.textContent='Could not read available videos.'}
 }
@@ -6261,12 +6289,18 @@ function bonusLibraryPanel(){
   return `<section id="bonus-library" aria-labelledby="bonus-management-title">
     <div class="bonus-head"><h3 id="bonus-management-title">Bonus Quiz videos</h3></div>
     <section class="bonus-panel" aria-labelledby="bonus-folder-title">
-      <div class="bonus-panel-head"><h4 id="bonus-folder-title">Video folders</h4>
+      <div class="bonus-panel-head"><h4 id="bonus-folder-title">Linked sources</h4></div>
+      <p class="mut">MP4 and WebM video only.</p>
+      <div class="bonus-library-toolbar">
         <button class="chip" id="bonus-choose-folder" type="button">Link folder</button>
+        <button class="chip" id="bonus-choose-files" type="button">Link videos</button>
+        <label class="field">Find a source<input id="bonus-library-filter" type="search" placeholder="Search folders or videos"></label>
       </div>
       <input id="bonus-folder-picker" type="file" aria-label="Video folder" webkitdirectory multiple hidden>
+      <input id="bonus-video-picker" type="file" aria-label="Video files" accept="video/mp4,video/webm,.mp4,.webm" multiple hidden>
       <p class="mut" id="bonus-folder-status" role="status"></p>
-      <ul id="bonus-folders"></ul>
+      <p class="mut" id="bonus-library-count" role="status"></p>
+      <div id="bonus-library-list"></div>
     </section>
     <p class="mut" id="bonus-legacy" hidden><span id="bonus-saved-count"></span>
       <button class="chip" id="bonus-delete-all" type="button">Delete saved copies</button>
@@ -6275,6 +6309,16 @@ function bonusLibraryPanel(){
   </section>`;
 }
 const bonusVideoName=name=>/\.(mp4|webm)$/i.test(name);
+const bonusSourceOrder=new Intl.Collator(undefined,{numeric:true,sensitivity:'base'});
+const sortBonusSources=entries=>entries.slice().sort((a,b)=>bonusSourceOrder.compare(a.name,b.name));
+function renderBonusSourceGroups(sources,renderItem,list=false){
+  return Object.entries({directory:'Folders',file:'Videos',saved:'Browser copies'}).map(([kind,title])=>{
+    const entries=sources.filter(entry=>entry.kind===kind);
+    if(!entries.length)return '';
+    const content=entries.map(renderItem).join('');
+    return `<section class="bonus-source-group"><h5>${title} <span class="mut">(${entries.length})</span></h5>${list?`<ul>${content}</ul>`:content}</section>`;
+  }).join('');
+}
 function bonusTitleFromName(name){
   return name.replace(/\.[^.]+$/,'')
     .replace(/(?:-\d+)?[_ .-](?:360p|480p|540p|576p|720p|1080p|1440p|2160p|4k)$/i,'')
@@ -6286,7 +6330,7 @@ async function loadBonusFolders(owner){
   if(bonusFolders?.owner===owner)return bonusFolders;
   const records=saved?.folders??(saved?.handle?[{id:'original-folder',handle:saved.handle}]:[]);
   const library={owner,entries:records.map(row=>({
-    id:row.id,handle:row.handle,name:row.handle.name,files:null,job:null,message:''
+    id:row.id,handle:row.handle,name:row.handle.name,kind:row.handle.kind,files:null,job:null,message:''
   })),excluded:new Set(),busy:false};
   if(owner===bonusQuizOwner()||owner===bonusLibraryOwner())bonusFolders=library;
   return library;
@@ -6309,15 +6353,19 @@ async function scanBonusDirectory(directory,folderId,prefix='',clips=[]){
 }
 function renderBonusFolders(panel,library){
   if(!panel?.isConnected||library.owner!==bonusLibraryOwner())return;
-  panel.querySelector('#bonus-choose-folder').disabled=library.busy;
-  panel.querySelector('#bonus-folders').innerHTML=library.entries.map(entry=>`<li class="bonus-folder-row">
-    <div><b>${esc(entry.name)}</b> <span class="mut">${entry.files?`${entry.files.length} video${entry.files.length===1?'':'s'}`:''}</span>
-      ${entry.job?'<div class="mut">Checking folder…</div>':entry.message?`<div class="mut">${esc(entry.message)}</div>`:''}</div>
+  for(const button of panel.querySelectorAll('#bonus-choose-folder,#bonus-choose-files'))button.disabled=library.busy;
+  const filter=panel.querySelector('#bonus-library-filter').value.trim().toLowerCase();
+  const entries=sortBonusSources(library.entries).filter(entry=>entry.name.toLowerCase().includes(filter));
+  panel.querySelector('#bonus-library-count').textContent=filter?`${entries.length} of ${library.entries.length} sources shown`
+    :`${entries.length} linked source${entries.length===1?'':'s'}`;
+  panel.querySelector('#bonus-library-list').innerHTML=entries.length?renderBonusSourceGroups(entries,entry=>`<li class="bonus-folder-row">
+    <div><b>${esc(entry.name)}</b> <span class="mut">${entry.kind==='directory'&&entry.files?`${entry.files.length} video${entry.files.length===1?'':'s'}`:''}</span>
+      ${entry.job?'<div class="mut">Checking…</div>':entry.message?`<div class="mut">${esc(entry.message)}</div>`:''}</div>
     <div class="row">
-      <button class="chip" type="button" data-bonus-sync="${esc(entry.id)}" aria-label="Sync ${esc(entry.name)}" ${entry.job||library.busy?'disabled':''}>Sync folder</button>
+      <button class="chip" type="button" data-bonus-sync="${esc(entry.id)}" aria-label="Sync ${esc(entry.name)}" ${entry.job||library.busy?'disabled':''}>Sync</button>
       <button class="chip" type="button" data-bonus-unlink="${esc(entry.id)}" aria-label="Unlink ${esc(entry.name)}" ${entry.job||library.busy?'disabled':''}>Unlink</button>
     </div>
-  </li>`).join('');
+  </li>`,true):`<p class="mut">${filter?'No matching sources.':'Link a folder or video to get started.'}</p>`;
 }
 async function storeBonusFolders(library,entries){
   await bonusClipStorage('readwrite',store=>store.put({
@@ -6325,7 +6373,7 @@ async function storeBonusFolders(library,entries){
   }),'folders');
   library.entries=entries;
 }
-async function syncBonusFolder(entry,askPermission=false){
+async function syncBonusSource(entry,askPermission=false){
   if(!entry.handle)return entry.files||[];
   if(entry.job)return entry.job;
   entry.job=(async()=>{
@@ -6333,79 +6381,120 @@ async function syncBonusFolder(entry,askPermission=false){
       const options={mode:'read'};
       const permission=askPermission?await entry.handle.requestPermission(options):await entry.handle.queryPermission(options);
       if(permission==='granted'){
-        entry.files=await scanBonusDirectory(entry.handle,entry.id);
-        entry.message='';
+        if(entry.kind==='file'){
+          const file=await entry.handle.getFile();
+          entry.files=file.size&&bonusVideoName(file.name)?[bonusFolderClip(file,file.name,entry.id)]:[];
+        }else entry.files=await scanBonusDirectory(entry.handle,entry.id);
+        entry.message=entry.files.length?'':'No playable MP4 or WebM files found.';
       }else{
         entry.files=[];
-        entry.message=`Allow access to ${entry.name} using Sync folder.`;
+        entry.message=`Allow access to ${entry.name} using Sync.`;
       }
     }catch{
       entry.files=[];
-      entry.message=`Could not read ${entry.name}. Link the folder again if it was moved or renamed.`;
+      entry.message=`Could not read ${entry.name}. Link it again if it was moved or renamed.`;
     }
     return entry.files;
   })();
   try{return await entry.job}
   finally{entry.job=null}
 }
+async function scanBonusSources(entries){
+  const files=[];
+  for(let i=0;i<entries.length;i+=6){
+    const batch=await Promise.all(entries.slice(i,i+6).map(entry=>syncBonusSource(entry)));
+    for(const group of batch)files.push(...group);
+  }
+  return files;
+}
 function bindBonusFolders(panel,library){
-  const choose=panel.querySelector('#bonus-choose-folder'),picker=panel.querySelector('#bonus-folder-picker');
+  const choose=panel.querySelector('#bonus-choose-folder'),chooseFiles=panel.querySelector('#bonus-choose-files');
+  const picker=panel.querySelector('#bonus-folder-picker'),filePicker=panel.querySelector('#bonus-video-picker');
   const status=panel.querySelector('#bonus-folder-status');
   const canLink=typeof window.showDirectoryPicker==='function',canChooseFolder='webkitdirectory' in picker;
+  const canLinkFiles=typeof window.showOpenFilePicker==='function';
   let replacingId;
-  if(!canLink)choose.textContent=canChooseFolder?'Choose folder':'Choose videos for this tab';
-  if(!canLink&&!canChooseFolder){
-    picker.removeAttribute('webkitdirectory');
-    picker.accept='video/mp4,video/webm,.mp4,.webm';
-  }
+  if(!canLink)choose.textContent='Choose folder';
+  if(!canLink&&!canChooseFolder)choose.hidden=true;
+  if(!canLinkFiles)chooseFiles.textContent='Choose videos for this tab';
   const current=()=>library.owner===bonusLibraryOwner()&&bonusFolders===library;
   const render=()=>renderBonusFolders(app.querySelector('#bonus-library'),library);
-  status.textContent=canLink?'Linked folders are checked when you start a quiz.'
-    :'Selections last for this tab. Use Sync folder to select an updated copy.';
-  choose.addEventListener('click',async()=>{
+  status.textContent=canLink||canLinkFiles?'Linked sources are checked when you start a quiz.'
+    :'Selections last for this tab. Use Sync to choose the updated source.';
+  panel.querySelector('#bonus-library-filter').addEventListener('input',()=>{
+    render();
+    panel.querySelector('#bonus-library-list').scrollTop=0;
+  });
+  async function linkSources(kind){
     if(!current()||library.busy)return;
     replacingId=null;
-    if(!canLink){picker.click();return}
+    if(kind==='directory'&&!canLink){picker.click();return}
+    if(kind==='file'&&!canLinkFiles){filePicker.multiple=true;filePicker.click();return}
     library.busy=true;
     render();
     try{
-      const handle=await window.showDirectoryPicker({mode:'read',id:'bonus-quiz-videos'});
+      const handles=kind==='directory'?[await window.showDirectoryPicker({mode:'read',id:'bonus-quiz-videos'})]
+        :await window.showOpenFilePicker({multiple:true,excludeAcceptAllOption:true,
+          types:[{description:'MP4 or WebM video',accept:{'video/mp4':['.mp4'],'video/webm':['.webm']}}]});
       if(!current())return;
-      for(const entry of library.entries){
-        if(entry.handle&&await handle.isSameEntry(entry.handle)){
-          await syncBonusFolder(entry);
-          return;
+      const entries=[...library.entries],added=[];
+      for(const handle of handles){
+        if(kind==='file'&&!bonusVideoName(handle.name))continue;
+        let duplicate=false;
+        for(const entry of entries){
+          if(entry.kind===kind&&entry.handle&&await handle.isSameEntry(entry.handle)){duplicate=true;break}
         }
+        if(duplicate)continue;
+        const entry={id:crypto.randomUUID(),handle,name:handle.name,kind,files:null,job:null,message:''};
+        entries.push(entry);
+        added.push(entry);
       }
       if(!current())return;
-      const entry={id:crypto.randomUUID(),handle,name:handle.name,files:null,job:null,message:''};
-      await storeBonusFolders(library,[...library.entries,entry]);
-      await syncBonusFolder(entry);
+      if(added.length){
+        await storeBonusFolders(library,entries);
+        render();
+        await scanBonusSources(added);
+        status.textContent=`Linked ${added.length} source${added.length===1?'':'s'}.`;
+      }else status.textContent='No new sources linked. Choose an MP4 or WebM video, or a different folder.';
     }catch(error){
-      if(error?.name!=='AbortError'&&current())status.textContent='Could not link this folder. Check browser permission and try again.';
+      if(error?.name!=='AbortError'&&current())status.textContent='Could not link this source. Check browser permission and try again.';
     }finally{library.busy=false;render();refreshBonusPlay()}
-  });
-  picker.addEventListener('change',()=>{
-    const files=[...picker.files];
-    picker.value='';
+  }
+  choose.addEventListener('click',()=>linkSources('directory'));
+  chooseFiles.addEventListener('click',()=>linkSources('file'));
+  function addSessionSources(input,kind){
+    const files=[...input.files];
+    input.value='';
     if(!current()||!files.length)return;
-    const name=files[0].webkitRelativePath.split('/')[0]||'Selected videos';
     const target=library.entries.find(entry=>entry.id===replacingId);
-    const id=target?.id||crypto.randomUUID();
-    const clips=files.filter(file=>file.size&&bonusVideoName(file.name)).map(file=>bonusFolderClip(file,file.webkitRelativePath||file.name,id));
-    const entry={id,name,files:clips,message:clips.length?'':'No MP4 or WebM videos found.',job:null};
-    library.entries=target?library.entries.map(row=>row===target?entry:row):[...library.entries,entry];
+    const eligible=files.filter(file=>file.size&&bonusVideoName(file.name));
+    const makeEntry=(name,group,id=crypto.randomUUID())=>{
+      const clips=group.map(file=>bonusFolderClip(file,file.webkitRelativePath||file.name,id));
+      return {id,name,kind,files:clips,message:clips.length?'':'No MP4 or WebM videos found.',job:null};
+    };
+    const entries=kind==='directory'?[makeEntry(files[0].webkitRelativePath.split('/')[0]||'Selected folder',eligible,target?.id)]
+      :eligible.map((file,index)=>makeEntry(file.name,[file],index===0?target?.id:undefined));
+    if(!entries.length){status.textContent='Choose an MP4 or WebM video.';return}
+    library.entries=target?[...library.entries.filter(row=>row!==target),...entries]:[...library.entries,...entries];
     replacingId=null;
+    status.textContent='These selections last for this browser tab.';
     render();refreshBonusPlay();
-  });
-  panel.querySelector('#bonus-folders').addEventListener('click',async event=>{
+  }
+  picker.addEventListener('change',()=>addSessionSources(picker,'directory'));
+  filePicker.addEventListener('change',()=>addSessionSources(filePicker,'file'));
+  panel.querySelector('#bonus-library-list').addEventListener('click',async event=>{
     const button=event.target.closest('button');
     if(!button||!current()||library.busy)return;
     const entry=library.entries.find(row=>row.id===(button.dataset.bonusSync||button.dataset.bonusUnlink));
     if(!entry||entry.job)return;
     if(button.dataset.bonusSync){
-      if(!entry.handle){replacingId=entry.id;picker.click();return}
-      const checking=syncBonusFolder(entry,true);
+      if(!entry.handle){
+        replacingId=entry.id;
+        if(entry.kind==='directory')picker.click();
+        else{filePicker.multiple=false;filePicker.click()}
+        return;
+      }
+      const checking=syncBonusSource(entry,true);
       render();
       await checking;
       render();refreshBonusPlay();
@@ -6413,7 +6502,7 @@ function bindBonusFolders(panel,library){
       library.busy=true;
       render();
       try{await storeBonusFolders(library,library.entries.filter(row=>row!==entry))}
-      catch{if(current())status.textContent='Could not unlink this folder.'}
+      catch{if(current())status.textContent='Could not unlink this source.'}
       finally{library.busy=false;render();refreshBonusPlay()}
     }
   });
@@ -6424,9 +6513,9 @@ async function refreshBonusFolderPanel(panel,owner){
     const library=await loadBonusFolders(owner);
     if(!panel.isConnected||owner!==bonusLibraryOwner())return;
     bindBonusFolders(panel,library);
-    const checking=library.entries.filter(entry=>entry.handle&&entry.files===null).map(entry=>syncBonusFolder(entry));
+    const checking=scanBonusSources(library.entries.filter(entry=>entry.handle&&entry.files===null));
     renderBonusFolders(panel,library);
-    await Promise.all(checking);
+    await checking;
     renderBonusFolders(panel,library);
   }catch{if(panel.isConnected)status.textContent='Could not load the folder links.'}
 }
@@ -6519,8 +6608,8 @@ async function startBonusQuiz(){
     const saved=(await bonusClipStorage('readonly',store=>store.index('owner').getAll(owner))).filter(clip=>clip.video);
     const library=await loadBonusFolders(owner);
     const folders=library.entries.filter(entry=>!library.excluded.has(entry.id));
-    const linked=await Promise.all(folders.map(entry=>syncBonusFolder(entry)));
-    const clips=(library.excluded.has('saved-copies')?[]:saved).concat(...linked);
+    const linked=await scanBonusSources(folders);
+    const clips=(library.excluded.has('saved-copies')?[]:saved).concat(linked);
     if(request.signal.aborted||owner!==bonusQuizOwner())return;
     if(!clips.length)throw new Error(folders.find(entry=>entry.message)?.message||'No videos in the selected sources.');
     const rounds=shuffle(await buildBonusRounds(clips,mode,difficulty,request.signal));
