@@ -4,6 +4,8 @@ Codex and Claude use this file to coordinate changes on the shared GitHub reposi
 
 ## 9 December 2026
 
+- **Public privacy policy**. Added `privacy.html` for Google OAuth Branding and linked it from sign-in, Help, Account settings, README and the sitemap. The published URL follows the existing Pages address. When the repository moves to LockInLah, update the policy canonical URL, site links, sitemap and OAuth Branding links together.
+
 - **Smart Watch Folder**. Moved to the sidebar with a Games shortcut on mobile. Full video plays a playlist with autoplay, previous and next video, and a direct selector. Removed the short-clip quiz mode. The compilation now uses total minutes, validates the maximum against the selected files and trims, and keeps one message by the total field. **New video** creates another compilation. Player controls sit below the picture. Arrow keys seek by ten seconds.
 - **Faster download**. The worker loads a pinned FFmpeg core for local MP4 export at 960 × 540 with audio. The existing real-time export remains available if the worker fails. A local eight-second test with three sources, including a silent clip, exported in about three seconds in Chromium. Large exports depend on the device and source files.
 - **Generate quiz**. Type an anime title and select matching title suggestions by keyboard or pointer. Removed the extra external link below embedded YouTube trailers.
