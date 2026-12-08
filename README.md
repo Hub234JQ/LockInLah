@@ -74,7 +74,7 @@ To generate questions from selected labs, go to **Study → Start → Generate n
 Files are read in your browser. Question generation sends the relevant text to your selected AI provider. On the website, projects and notes sync to your account.
 
 ## Sign in (required on the website)
-Use **Sign in with Google** for the main website. Firebase syncs your projects, progress, saved quizzes and Ask chats across your devices. AI key sync is optional. Guest players can join from a **Live game** QR code or an online chess link with a nickname. The Claude artifact works without website sign-in.
+Use **Sign in with Google** for the main website. Firebase syncs your projects, progress, saved quizzes and Ask chats across your devices. AI key sync is optional. **Games** (Anime quiz, Chess against the computer or on one device) are open to everyone: when you are not signed in you see only **Sign in** and **Games**. Coins and online chess need an account. Guest players can join from a **Live game** QR code or an online chess link with a nickname. The Claude artifact works without website sign-in.
 
 Open **Profile → Settings** for **Look** (theme), **Quiz** (chat history), **AI** (providers and keys), and **Account** (sync, backup, account deletion).
 
@@ -112,6 +112,8 @@ Open **AML Test 2** from **Study → Projects**.
 ## Tracker (signed-in accounts only)
 
 **📋 Tracker** in the sidebar keeps a diary of a project: what you did, week by week, and what is left to do. It only appears when you are signed in, and it is saved to your account.
+
+Each project has its own **Study** (notes and quizzes) and its own **Tracker**. The Tracker shows the trackers of the project that is open (**📋 Tracker** on the Study page or in the sidebar); switch project with **📁 Projects**. **All trackers** lists them like the Projects page (Open, Edit, Download as .md, Delete). Trackers that are not in a project yet are listed under **Not in a project** with **Move to** the open project; **Edit** can also move a tracker to another project.
 
 - **What I've done**: counts, an **Ask AI** box, and a timeline of steps grouped by week. Tap a step to see why, what you did, the result, the task and Done/Doing. With an AI connected (**Settings → AI**, the same one the Ask tutor uses), **Ask** answers right in the Tracker, for the whole tracker or one step. **Copy** puts the question on the clipboard for any other AI. If copying is blocked, the text appears in a box to copy by hand.
 - **To do**: tick items off, add your own, remove items, and **Reset list** (click twice) to go back to the imported list. **Suggest next steps** asks your AI for new items; tick the ones you want and press **Add selected**.
