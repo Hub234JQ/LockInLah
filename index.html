@@ -240,7 +240,10 @@ h1:focus,h2:focus,h3:focus,[tabindex="-1"]:focus{outline:none}.start-timer b{dis
 .calculator input{font-family:"JetBrains Mono",monospace;font-size:20px;text-align:right}
 .calc-pad{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:10px}
 .calc-pad button{min-width:0;min-height:42px;padding:6px}
-.calc-history{margin:0;padding-left:22px;overflow-wrap:anywhere}
+.calc-screen{border:1px solid var(--line);border-radius:14px;background:var(--bg);padding:6px 4px 2px;margin-bottom:10px}.calc-screen:focus-within{border-color:var(--co)}
+.calc-screen #calc-input{border:0;background:transparent;box-shadow:none;outline:0;width:100%;padding:6px 10px 8px}
+.calc-hist{display:grid;justify-items:end;gap:1px;padding:0 6px}.calc-hist button{font:inherit;font-family:"JetBrains Mono",monospace;font-size:13px;color:var(--mut);background:none;border:0;padding:2px 6px;border-radius:6px;cursor:pointer;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.calc-hist button:hover{color:var(--ink);background:var(--zone)}
+.calc-msg{margin:8px 0 0;font-size:12.5px}
 .wait{margin:8px 0 2px}.wait .wt{display:flex;justify-content:space-between;gap:10px;font-size:13px;opacity:.85;margin-bottom:5px}
 .wait .wtr{height:8px;border-radius:6px;background:var(--un);overflow:hidden}.wait .wf{height:100%;background:var(--co);border-radius:6px;transition:width .25s linear}
 .wait.over .wf{background:repeating-linear-gradient(45deg,var(--co) 0 10px,transparent 10px 20px);background-size:28px 28px;animation:wmv 1s linear infinite}
@@ -10829,6 +10832,7 @@ function calculator(){
     panel.addEventListener('click',e=>{
       const action=e.target.closest('button');
       if(action?.id==='calc-close')closeCalculator(true);
+      else if(action?.dataset.calcUse!=null){calcState.input=action.dataset.calcUse;calcState.message='';calculator();document.getElementById('calc-input').focus()}
       else if(action?.dataset.calc)calculatorInput(action.dataset.calc);
     });
     panel.addEventListener('input',e=>{if(e.target.id==='calc-input')calcState.input=e.target.value});
@@ -10839,10 +10843,9 @@ function calculator(){
   document.getElementById('calcfab').setAttribute('aria-expanded','true');
   const keys=[['(', 'Open parentheses'],[')', 'Close parentheses'],['⌫','Delete last character'],['C','Clear'],['7'],['8'],['9'],['÷','Divide'],['4'],['5'],['6'],['×','Multiply'],['1'],['2'],['3'],['−','Subtract'],['0'],['.','Decimal point'],['^','Power'],['+','Add'],['%','Percent'],['√','Square root'],['=','Equals']];
   panel.innerHTML=`<header class="calculator-head" title="Drag to move. Double-click to put it back."><h2 id="calc-title">Calculator</h2><button class="chip" id="calc-close" type="button" aria-label="Close calculator">✕</button></header>
-    <section class="zone"><input id="calc-input" type="text" maxlength="100" autocomplete="off" spellcheck="false" inputmode="decimal" aria-label="Expression" value="${esc(calcState.input)}" placeholder="0">
+    <section class="zone"><div class="calc-screen">${calcState.recent.length?`<div class="calc-hist" aria-label="Recent calculations">${calcState.recent.slice(0,3).reverse().map(x=>{const ans=x.split(' = ').pop();return `<button type="button" data-calc-use="${esc(ans)}" title="Use ${esc(ans)}">${esc(x)}</button>`}).join('')}</div>`:''}<input id="calc-input" type="text" maxlength="100" autocomplete="off" spellcheck="false" inputmode="decimal" aria-label="Expression" value="${esc(calcState.input)}" placeholder="0"></div>
     <div class="calc-pad">${keys.map(([key,label])=>`<button class="btn ${key==='='?'':'alt'}" type="button" data-calc="${key}" ${label?`aria-label="${label}"`:''} ${key==='='?'style="grid-column:span 2"':''}>${key}</button>`).join('')}</div>
-    <p class="mut" role="status" style="margin-bottom:0">${esc(calcState.message||'50% = 0.5 · √ or sqrt, ln, log, exp work too.')}</p></section>
-    ${calcState.recent.length?`<section class="card" style="margin-top:14px"><h3>Recent calculations</h3><ol class="calc-history">${calcState.recent.map(x=>`<li>${esc(x)}</li>`).join('')}</ol></section>`:''}`;
+    <p class="mut calc-msg" role="status">${esc(calcState.message||(calcState.recent.length?'Tap an earlier answer to use it again.':'50% = 0.5 · √ or sqrt, ln, log, exp work too.'))}</p></section>`;
 }
 
 function calculatorInput(key){
@@ -10855,7 +10858,7 @@ function calculatorInput(key){
     try{
       const answer=calculate(calcState.input);
       calcState.recent.unshift(`${calcState.input} = ${answer}`);calcState.recent.length=Math.min(calcState.recent.length,5);
-      calcState.input=answer;calcState.message='Result: '+answer;
+      calcState.input=answer;calcState.message='';
     }catch(error){calcState.message=error.message}
     calculator();document.getElementById('calc-input').focus();return;
   }
@@ -12303,7 +12306,7 @@ function toWhere(){stopSongPreview();if(typeof GATE!=='undefined'&&GATE&&(!SY.us
 /* ----- Help: a short user guide and "What's new" (the version history). A dot on Help shows until you open What's new. ----- */
 const APP_VER='3.7';
 const CHANGES=[
-  {v:'3.7',d:'8 Dec 2026',items:['Install Revision Quiz from the login page or Profile','Review saved questions offline and sync when you reconnect','Enable notifications for upcoming dates from the Timeline','Karaoke opens at song search and Play as guest opens the game library','Profile fits better on phones: name no longer hides behind coins, stats in one row','Games page: coins at the top, coloured game cards and a Last played tag','Quiz page: a bigger Start button, and Resume and Settings keep their names on phones','Help: search the guide, and the tabs fit in one row on phones','Project page: Review wrong answers in one tap, Sign in buttons for the Tracker, smaller stats on phones','Music: show what you play in Spotify through ListenBrainz (free, no download)','Study chat: tidier messages with model, time and Copy on one small line','AI model names are short and readable, with the maker shown in the menu','Study chat: one chat per project. Quiz, Tracker and your own questions share it, and each project keeps its own history','Study chat: the AI can now answer questions about any page and feature of the website','Music: one tidy Connect your music box for this laptop and ListenBrainz','The AI chat is now called Revi']},
+  {v:'3.7',d:'8 Dec 2026',items:['Install Revision Quiz from the login page or Profile','Review saved questions offline and sync when you reconnect','Enable notifications for upcoming dates from the Timeline','Karaoke opens at song search and Play as guest opens the game library','Profile fits better on phones: name no longer hides behind coins, stats in one row','Games page: coins at the top, coloured game cards and a Last played tag','Quiz page: a bigger Start button, and Resume and Settings keep their names on phones','Help: search the guide, and the tabs fit in one row on phones','Project page: Review wrong answers in one tap, Sign in buttons for the Tracker, smaller stats on phones','Music: show what you play in Spotify through ListenBrainz (free, no download)','Study chat: tidier messages with model, time and Copy on one small line','AI model names are short and readable, with the maker shown in the menu','Study chat: one chat per project. Quiz, Tracker and your own questions share it, and each project keeps its own history','Study chat: the AI can now answer questions about any page and feature of the website','Music: one tidy Connect your music box for this laptop and ListenBrainz','The AI chat is now called Revi','Calculator: recent answers sit above the display; tap one to use it again']},
   {v:'3.6',d:'8 Dec 2026',items:['Account types: Super admin, Admin, User and Guest; your type shows on your Profile','Admin: Feedback list loads for admins','Fixed: adding a date by hand on the Timeline works again']},
   {v:'3.5',d:'8 Dec 2026',items:['Feedback: report a bug or share an idea from Help → Feedback, and see its status','Edit project: name, Quiz topics and Tracker in separate sections','Rename a project from the ✏️ beside its title','Timeline: dates imported from a PDF with only week numbers no longer vanish (set Week 1 first)','Anime quiz: the anime name box sits beside the title and works for Opening too']},
   {v:'3.4',d:'8 Dec 2026',items:['Easier to find on Google: clearer page title and description','A picture preview when you share the link in chats','What\'s new lists every version from 1.0; tap a version to open or close it']},
