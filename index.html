@@ -1100,12 +1100,16 @@ h3 small.mut{font-size:13px;font-weight:600;margin-left:6px}
 .kk-romaji{font-size:.72em;font-weight:500;line-height:1.4;margin-top:3px;color:var(--ink)}
 .kk-lyrbox .kk-romaji{font-size:14px}
 .kk-lyrbox>div{margin:0 0 8px}
-.kk-full h3{margin:0}
-.kk-full p{margin:4px 0 10px}
 .kk-video-actions{align-items:center;gap:8px;margin-top:10px}
 .kk-video-frame{aspect-ratio:16/9;min-width:0;background:#000;margin:8px 0;border-radius:10px;overflow:hidden}
 .kk-video-frame :is(video,iframe){width:100%;height:100%;display:block;border:0}
 .kk-anime .field{margin-bottom:8px}
+.obs-summary,.obs-preview h3{margin-top:14px;overflow-wrap:anywhere}
+.obs-preview{margin-top:14px;min-width:0;overflow-wrap:anywhere}
+.obs-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,215px),1fr));gap:8px;margin-top:10px}
+.obs-row.btn{min-width:0;display:grid;gap:2px;justify-content:start;text-align:left;white-space:normal;overflow-wrap:anywhere}
+.obs-content{overflow-wrap:anywhere}
+.obs-content pre{overflow:auto}
 </style>
 </head>
 <body>
@@ -5787,7 +5791,7 @@ function bdDraw(){
 function bdMount(){bdDraw();if(!BD.raf)BD.raf=requestAnimationFrame(bdLoop)}
 /* ----- Karaoke: recognize pitch locally and score notes in the selected song. ----- */
 const KK={lv:'normal',run:null,msg:'',result:null,starting:false,
-  q:'',results:null,anime:null,season:0,videoUrl:'',searching:false,track:null,prep:null,lyr:null,lyrBusy:false,lyrOff:0,ttl:'',art:'',paste:'',
+  q:'',results:null,anime:null,season:0,searching:false,track:null,prep:null,lyr:null,lyrBusy:false,lyrOff:0,ttl:'',art:'',paste:'',
   trOn:ls.get('amlq-kk-tr',false)===true,tr:null,trBusy:false};
 const KK_LV={easy:{label:'Easy',tol:100},normal:{label:'Normal',tol:60},hard:{label:'Hard',tol:35}};
 const kkRefresh=()=>{if(VIEW==='arcade'&&ARC.game==='karaoke'&&!KK.run)arcPage()};
@@ -5846,12 +5850,12 @@ function kkThemePick(ai,ti){
   if(!song)return;
   kkChooseVideo({kind:'theme',key:'theme:'+anime.name+':'+song.label,title:song.title,artist:song.artist,
     note:anime.name+' '+song.label,anime:true});
-  app.querySelector('#kk-full-title')?.scrollIntoView({block:'nearest'});
+  app.querySelector('.kk-video-actions')?.scrollIntoView({block:'nearest'});
 }
 /* load the song, read its melody, and look for lyrics at the same time */
 async function kkPickTrack(t){
   KK.track=t;KK.prep={state:'loading',pct:0};KK.lyr=null;KK.tr=null;KK.lyrOff=0;KK.result=null;KK.msg='';KK.ttl=t.lyrTitle||kkClean(t.title);KK.art=t.lyrArtist||t.artist;kkRefresh();
-  const lyrP=kkFindLyrics(t);
+  kkFindLyrics(t);
   try{
     let ab;
     if(t.file){if(t.file.size>40e6)throw new Error('big');ab=await t.file.arrayBuffer()}
@@ -5870,7 +5874,7 @@ async function kkPickTrack(t){
     const m=e?.message;
     KK.prep={state:'error',msg:m==='big'?'This file is too big (over 40 MB).':m==='long'?'This song is over 10 minutes long.':m==='short'?'This audio is too short.':t.file?'Could not read this audio file. Try an MP3, M4A or WAV file.':t.kind==='link'?'Could not load this link. The website may not allow it. Download the song and use Upload instead.':'Could not load this song. Try another one.'};
   }
-  await lyrP;if(KK.track!==t)return;kkAlign();kkRefresh();
+  kkAlign();kkRefresh();
 }
 /* melody of the song, read before playing. For each 20 ms step the sound's spectrum is taken, and every possible sung note
    (C3 to C6, in thirds of a semitone) gets a score from the strength of its overtones. The strongest clear note is the melody.
@@ -5926,9 +5930,13 @@ function kkNotesFrom(mid,hop){
   return out;
 }
 /* lyrics from LRCLIB (free, timed lyrics), or pasted by you; [mm:ss] times are understood */
+let kkLyricLookup=0;
 async function kkFindLyrics(t,title,artist){
-  KK.lyrBusy=true;KK.lyr=null;
-  const get=async qs=>{const r=await fetch('https://lrclib.net/api/search?'+new URLSearchParams(qs),{signal:AbortSignal.timeout(12000),credentials:'omit'});const j=await r.json();return Array.isArray(j)?j:[]};
+  const lookup=++kkLyricLookup, active=()=>KK.track===t&&lookup===kkLyricLookup;
+  KK.lyrBusy=true;KK.lyr=null;KK.tr=null;KK.trBusy=false;
+  kkLyricsUpdated();
+  const deadline=AbortSignal.timeout(10000);
+  const get=async qs=>{const r=await fetch('https://lrclib.net/api/search?'+new URLSearchParams(qs),{signal:deadline,credentials:'omit'});const j=await r.json();return Array.isArray(j)?j:[]};
   try{
     const tt=(title??t.lyrTitle??kkClean(t.title)).trim(),ar=(artist??t.lyrArtist??t.artist).trim();
     let list=await get(ar?{track_name:tt,artist_name:ar}:{q:tt});
@@ -5937,11 +5945,11 @@ async function kkFindLyrics(t,title,artist){
     list=list.filter(x=>!x.instrumental&&(x.syncedLyrics||x.plainLyrics));
     const full=t.kind!=='preview'&&t.dur?t.dur:t.dur||0;
     list.sort((a,b)=>(!!b.syncedLyrics-!!a.syncedLyrics)||(full?Math.abs((a.duration||0)-full)-Math.abs((b.duration||0)-full):0));
-    if(KK.track!==t)return;
+    if(!active())return;
     const x=list[0];KK.lyr=x?kkParseLyrics(x.syncedLyrics||x.plainLyrics,'LRCLIB',x.duration):{none:true};
-  }catch(e){if(KK.track===t)KK.lyr={none:true,err:true}}
-  finally{if(KK.track===t)KK.lyrBusy=false}
-  if(KK.track===t&&KK.lyr&&!KK.lyr.none){kkReadRomaji(KK.lyr);kkTranslate()}
+  }catch(e){if(active())KK.lyr={none:true,err:true}}
+  if(!active())return;
+  KK.lyrBusy=false;kkAlign();kkReadRomaji(KK.lyr);kkTranslate();kkLyricsUpdated();
 }
 /* "Gurenge (TV Size) - From Demon Slayer" -> "Gurenge", so the lyrics site finds it */
 const kkClean=s=>String(s||'').replace(/\s*[\(\[][^)\]]*[\)\]]/g,'').replace(/\s+[-–]\s+.*$/,'').trim()||String(s||'');
@@ -5952,82 +5960,116 @@ function kkNeedsTr(line){
   const w=line.split(/\s+/).filter(Boolean);if(w.length<2)return false;
   return (line.match(KK_EN)||[]).length/w.length<0.25;
 }
+function kkLyricsUpdated(){
+  if(KK.run){
+    KK.run.lk='';KK.run.lyricsRendered=null;
+    const preview=document.getElementById('kk-preview-lyrics');
+    if(preview)preview.innerHTML=kkLyricsView();
+  }
+  else if(VIEW==='arcade'&&ARC.game==='karaoke'){
+    const pills=app.querySelector('.kk-pills'),tools=app.querySelector('.kk-tools');
+    if(pills) pills.innerHTML=kkTrackPills();
+    // Keep timing and English buttons mounted during background translation.
+    if(tools&&(!!tools.querySelector('[data-arc="kk-tr"]')!==!!(KK.lyr&&!KK.lyr.none)||
+        !!tools.querySelector('.kk-off')!==kkTimed()))tools.innerHTML=kkTrackTools(KK.starting?' disabled':'');
+  }
+}
 async function kkTranslate(){
-  const L=KK.lyr,t=KK.track;if(!L||L.none||!t)return;
-  const all=[...new Set((L.synced?L.lines.map(l=>l.text):L.plain).filter(Boolean))],need=all.filter(kkNeedsTr);
-  if(need.length<2){KK.tr={none:true};return kkRefresh()}
-  const ck='amlq-kktr:'+String(t.key||'').slice(0,80)+':'+L.source+':'+need.length,cached=ls.get(ck,null);
-  if(cached&&typeof cached==='object'){KK.tr={map:cached};return kkRefresh()}
-  KK.trBusy=true;kkRefresh();
-  const map={},src=l=>/[가-힯]/.test(l)?'ko':/[぀-ヿ]/.test(l)?'ja':/[㐀-鿿]/.test(l)?(t.anime?'ja':'zh-CN'):t.anime?'ja':'Autodetect';
-  const groups={};for(const l of need)(groups[src(l)]=groups[src(l)]||[]).push(l);
-  const call=async(q,lp)=>{const j=await (await fetch('https://api.mymemory.translated.net/get?'+new URLSearchParams({q,langpair:lp+'|en'}),{credentials:'omit',signal:AbortSignal.timeout(15000)})).json();if(+j.responseStatus!==200)throw new Error(String(j.responseDetails||'tr'));return String(j.responseData?.translatedText||'')};
-  try{
-    let calls=0;
-    for(const [lp,lines] of Object.entries(groups)){
-      let chunk=[];
-      const flush=async()=>{if(!chunk.length||++calls>14){chunk=[];return}const out=(await call(chunk.join('\n'),lp)).split('\n');
-        if(out.length===chunk.length)chunk.forEach((l,i)=>{map[l]=out[i].trim()});else for(const l of chunk.slice(0,6))map[l]=(await call(l,lp)).trim();chunk=[]};
-      for(const l of lines){if(chunk.join('\n').length+l.length>440)await flush();chunk.push(l)}
-      await flush();
+  const lyrics=KK.lyr,track=KK.track;
+  if(!KK.trOn||!lyrics||lyrics.none||!track||lyrics.translating)return;
+  const need=[...new Set(lyrics.plain.filter(kkNeedsTr))];
+  if(!need.length){KK.tr={none:true};return kkLyricsUpdated()}
+  const key='rq-kk-translation-v2:'+pageHash(JSON.stringify([!!track.anime,need]));
+  const cached=ls.get(key,null);
+  if(cached){KK.tr={map:cached};return kkLyricsUpdated()}
+  const active=()=>KK.track===track&&KK.lyr===lyrics;
+  const map=Object.create(null),groups=new Map(),width=new TextEncoder(),queue=[];
+  const lang=line=>/[가-힯]/.test(line)?'ko':/[぀-ヿ]/.test(line)?'ja':/[㐀-鿿]/.test(line)?(track.anime?'ja':'zh-CN'):track.anime?'ja':'Autodetect';
+  for(const line of need){
+    const language=lang(line),group=groups.get(language)||[];
+    if(width.encode(group.concat(line).join('\n')).length>450&&group.length){
+      queue.push({language,lines:group});groups.set(language,[line]);
+    }else{group.push(line);groups.set(language,group)}
+  }
+  for(const [language,lines] of groups)queue.push({language,lines});
+  lyrics.translating=true;KK.trBusy=true;KK.tr={map};kkLyricsUpdated();
+  const deadline=AbortSignal.timeout(12000);
+  let requests=0;
+  const worker=async()=>{
+    while(active()&&KK.trOn&&!deadline.aborted&&queue.length&&requests<24){
+      const {language,lines}=queue.shift();requests++;
+      try{
+        const q=new URLSearchParams({q:lines.join('\n'),langpair:language+'|en'});
+        const response=await fetch('https://api.mymemory.translated.net/get?'+q,{credentials:'omit',signal:requestSignal(AbortSignal.timeout(6500),deadline)});
+        const result=await response.json();
+        if(+result.responseStatus!==200||!active())continue;
+        const translated=String(result.responseData?.translatedText||'').split(/\r?\n/);
+        if(translated.length!==lines.length){
+          queue.push(...lines.map(line=>({language,lines:[line]})));
+          continue;
+        }
+        for(const [i,line] of lines.entries()){
+          const value=translated[i].trim();
+          if(value&&value.toLowerCase()!==line.toLowerCase())map[line]=value;
+        }
+        if(KK.run)kkLyricsUpdated();
+      }catch{}
     }
-    if(KK.track!==t||KK.lyr!==L)return;
-    for(const k in map)if(!map[k]||map[k].toLowerCase()===k.toLowerCase())delete map[k];
-    KK.tr=Object.keys(map).length?{map}:{none:true,err:true};
-    if(KK.tr.map)ls.set(ck,map);
-  }catch(e){if(KK.track===t)KK.tr={none:true,err:true}}
-  finally{if(KK.track===t&&KK.lyr===L){KK.trBusy=false;if(KK.run){KK.run.lk='';if(KK.run.video)KK.run.lyricsRendered=null}}}
-  kkRefresh();
+  };
+  await Promise.all(Array.from({length:Math.min(4,queue.length)},worker));
+  lyrics.translating=false;
+  if(!active())return;
+  KK.trBusy=false;
+  const translated=Object.keys(map).length;
+  KK.tr=translated?{map}:{none:true,err:true};
+  if(translated===need.length)ls.set(key,map);
+  kkLyricsUpdated();
 }
 const kkTr=line=>KK.trOn&&KK.tr?.map?KK.tr.map[line]||'':'';
 
 const KK_JAPANESE=/[\u3040-\u30ff]/;
-let kkJapaneseReader;
-function kkJapanese(){
-  if(!kkJapaneseReader){
-    const load=(name,url)=>window[name]?Promise.resolve():new Promise((resolve,reject)=>{
-      const script=document.createElement('script');
-      script.src=url;script.onload=resolve;script.onerror=()=>{script.remove();reject(new Error('Could not load Japanese readings.'))};
-      document.head.append(script);
-    });
-    const root='https://cdn.jsdelivr.net/npm/';
-    kkJapaneseReader=Promise.all([
-      load('kuromoji',root+'kuromoji@0.1.2/build/kuromoji.js'),
-      load('wanakana',root+'wanakana@5.3.1/wanakana.min.js')
-    ]).then(()=>new Promise((resolve,reject)=>{
-      window.kuromoji.builder({dicPath:root+'kuromoji@0.1.2/dict/'}).build((error,reader)=>error?reject(error):resolve(reader));
-    })).catch(error=>{kkJapaneseReader=null;throw error});
+let kkRomajiWorker,kkRomajiRequest=0;
+const kkRomajiPending=new Map();
+function kkRomanize(lines){
+  if(!kkRomajiWorker){
+    const worker=new Worker('./karaoke-romaji.js');
+    kkRomajiWorker=worker;
+    const fail=()=>{
+      if(kkRomajiWorker!==worker)return;
+      kkRomajiWorker=null;worker.terminate();
+      for(const task of kkRomajiPending.values())task.finish(null);
+      kkRomajiPending.clear();
+    };
+    worker.onerror=fail;
+    worker.onmessage=({data})=>{
+      kkRomajiPending.get(data.id)?.finish(data.failed?null:data.readings);
+      kkRomajiPending.delete(data.id);
+    };
+    worker.stopReading=fail;
   }
-  return kkJapaneseReader;
+  const worker=kkRomajiWorker,id=++kkRomajiRequest;
+  return new Promise(resolve=>{
+    const timer=setTimeout(worker.stopReading,18000);
+    const finish=readings=>{clearTimeout(timer);resolve(readings)};
+    kkRomajiPending.set(id,{finish});worker.postMessage({id,lines});
+  });
 }
 async function kkReadRomaji(lyrics){
   if(!lyrics||lyrics.none||lyrics.romajiPending||lyrics.romaji)return;
   const lines=[...new Set(lyrics.plain.filter(line=>KK_JAPANESE.test(line)||(KK.track?.anime&&/[㐀-鿿]/.test(line))))];
   if(!lines.length)return;
-  lyrics.romajiPending=true;kkRefresh();
+  const key='rq-kk-romaji:'+pageHash(JSON.stringify(lines)),cached=ls.get(key,null);
+  if(cached){lyrics.romaji=cached;kkLyricsUpdated();return}
+  lyrics.romajiPending=true;
   try{
-    const reader=await kkJapanese();
-    const readings=Object.create(null);
-    for(const line of lines){
-      const words=[];
-      for(const token of reader.tokenize(line)){
-        const text=token.surface_form;
-        const particle=token.pos==='助詞'&&({は:'wa',へ:'e',を:'wo'})[text];
-        const word=particle||window.wanakana.toRomaji(token.reading||text);
-        if(words.length&&(token.pos_detail_1==='接尾'||token.pos==='助動詞'))words[words.length-1]+=word;
-        else words.push(word);
-      }
-      const roman=words.join(' ').replace(/\s+([,.;!?、。])/g,'$1').trim();
-      if(roman&&!/[\u3040-\u30ff㐀-鿿]/.test(roman))readings[line]=roman;
-    }
-    lyrics.romaji=readings;
+    const readings=await kkRomanize(lines);
+    if(!readings)throw new Error('Romaji unavailable.');
+    lyrics.romaji=Object.fromEntries(readings);
+    if(readings.length)ls.set(key,lyrics.romaji);
   }catch{lyrics.romajiFailed=true}
   finally{
     lyrics.romajiPending=false;
-    if(KK.lyr===lyrics){
-      if(KK.run){KK.run.lk='';if(KK.run.video)KK.run.lyricsRendered=null}
-      kkRefresh();
-    }
+    if(KK.lyr===lyrics)kkLyricsUpdated();
   }
 }
 function kkLyricSub(line){
@@ -6093,14 +6135,22 @@ function kkChooseVideo(track){
   KK.track=track;KK.prep=track.kind==='theme'?null:{state:'ready'};KK.lyr=null;KK.tr=null;KK.trBusy=false;
   KK.lyrBusy=false;KK.lyrOff=0;KK.result=null;KK.msg='';
   KK.ttl=track.lyrTitle||track.title;KK.art=track.artist;
-  if(KK.ttl)kkFindLyrics(track).then(kkRefresh);
+  if(KK.ttl)kkFindLyrics(track);
   kkRefresh();
 }
-function kkVideoLink(){
-  if(KK.starting||KK.run)return;
-  const id=youtubeId(KK.videoUrl);
-  if(!id){KK.msg='Paste a YouTube video link.';return kkRefresh()}
-  kkChooseVideo({kind:'youtube',id,key:'yt:'+id,title:'',artist:''});
+function kkSearchVideoId(query){
+  return youtubeId(/^(?:www\.|m\.|music\.)?(?:youtube\.com|youtu\.be)\//i.test(query)?'https://'+query:query);
+}
+function kkSubmit(){
+  if(KK.starting||KK.run||KK.searching)return;
+  const query=KK.q.trim(),id=kkSearchVideoId(query);
+  if(id){kkChooseVideo({kind:'youtube',id,key:'yt:'+id,title:'',artist:''});return}
+  if(/^[a-z]+:\/\/|^(?:www\.|m\.|music\.)?(?:youtube\.com|youtu\.be)(?:\/|$)/i.test(query)){
+    KK.msg='Paste a YouTube video link or enter a song to search.';
+    kkRefresh();
+    return;
+  }
+  kkSearch();
 }
 async function kkStartVideo(track){
   const run={video:true,P:{title:track.title||'Full song'},lk:'',lyricsRendered:null};
@@ -6271,6 +6321,18 @@ function kkLyricsView(){
   const source=L.source==='LRCLIB'?'<a href="https://lrclib.net" target="_blank" rel="noopener noreferrer">LRCLIB</a>':'pasted by you';
   return body+`<details class="mut kk-src"><summary>Lyrics credits</summary>Lyrics: ${source}${KK.trOn&&KK.tr?.map?' · English: <a href="https://mymemory.translated.net" target="_blank" rel="noopener noreferrer">MyMemory</a>':''}</details>`;
 }
+function kkTrackPills(){
+  const {track:t,prep:P,lyr:L}=KK,full=['youtube','video'].includes(t?.kind);
+  const pill=(cls,txt)=>`<span class="kk-pill ${cls}">${txt}</span>`;
+  const mel=full?pill('ok','Full video'):!P?'':P.state==='loading'?pill('wait','⏳ Loading song'):P.state==='analysing'?pill('wait',`⏳ <span id="kk-prep">Reading the melody… ${P.pct||0}%</span>`):P.state==='ready'?pill('ok',`🎵 ${P.notes.length} notes`):pill('bad','⚠ '+esc(P.msg));
+  const ly=KK.lyrBusy?pill('wait','⏳ Finding lyrics'):!L?'':L.none?pill('bad',L.err?'⚠ Lyrics site offline':'No lyrics found'):kkTimed()?pill('ok','📝 Timed lyrics'):pill('ok','📝 Lyrics (not timed)');
+  const tr=!L||L.none||!KK.trOn?'':KK.trBusy?pill('wait','⏳ Translating'):KK.tr?.map?pill('ok','🌐 English'):KK.tr?.err?pill('bad','🌐 No translation'):'';
+  return `${mel}${ly}${L?.romajiPending?pill('wait','Reading romaji…'):L?.romajiFailed?pill('bad','Romaji unavailable'):''}${tr}`;
+}
+function kkTrackTools(dis){
+  const L=KK.lyr;
+  return `${L&&!L.none?`<button class="chip${KK.trOn?' on':''}" aria-pressed="${KK.trOn}" data-arc="kk-tr"${dis}>🌐 Show English</button>`:''}${kkTimed()?`<div class="kk-off" role="group" aria-label="Lyrics timing"><button class="chip" data-arc="kk-off" data-v="0.5" title="Show the lyrics sooner" aria-label="Lyrics sooner">◀</button><span><small class="mut">Timing</small> <b id="kk-offv">${KK.lyrOff>0?'+':''}${KK.lyrOff.toFixed(1)} s</b></span><button class="chip" data-arc="kk-off" data-v="-0.5" title="Show the lyrics later" aria-label="Lyrics later">▶</button></div>`:''}`;
+}
 function kkHTML(){
   const R=KK.run,busy=!!(R||KK.starting),dis=busy?' disabled':'',r=KK.result,t=KK.track,P=KK.prep,L=KK.lyr,full=['youtube','video'].includes(t?.kind),best=t?.kind==='preview'?arcBest()[kkBestKey()]:null;
   const chips=(act,cur,items,label)=>`<div class="aq-levels" role="group"${label?` aria-label="${label}"`:''}>${items.map(([k,l])=>`<button class="chip${String(k)===String(cur)?' on':''}" aria-pressed="${String(k)===String(cur)}" data-arc="${act}" data-v="${k}"${dis}>${l}</button>`).join('')}</div>`;
@@ -6280,19 +6342,16 @@ function kkHTML(){
       ${KK.anime.length>1?`<label class="field">Season or title<select id="kk-season"${dis}>${KK.anime.map((a,i)=>`<option value="${i}" ${i===KK.season?'selected':''}>${esc(a.name)}</option>`).join('')}</select></label>`:`<div class="kk-ahead"><b>${esc(season.name)}</b></div>`}
       <ul class="kk-themes">${season.themes.map((th,ti)=>`<li><button data-arc="kk-theme" data-v="${KK.season}:${ti}"${dis}><span class="kk-tag">${esc(th.label)}</span><span class="kk-rt"><b>${esc(th.title)}</b><small>${esc(th.artist)}</small></span></button></li>`).join('')}</ul></div>`:'';
   let pick=`<section class="kk-card kk-find">
-      <div class="kk-searchrow"><input id="kk-q" type="search" maxlength="100" placeholder="Anime, song or singer, e.g. AOT, Gurenge, LiSA" value="${esc(KK.q)}" aria-label="Search for an anime, song or singer"${dis}><button class="btn" data-arc="kk-search"${dis||(KK.searching?' disabled':'')}>${KK.searching?'…':'Search'}</button></div>
+      <div class="kk-searchrow"><input id="kk-q" type="search" maxlength="2048" placeholder="Search songs or paste a YouTube link" value="${esc(KK.q)}" aria-label="Search for an anime or song, or paste a YouTube link"${dis}><button class="btn" data-arc="kk-search"${dis||(KK.searching?' disabled':'')}>${KK.searching?'…':kkSearchVideoId(KK.q.trim())?'Use video':'Search'}</button></div>
       <div class="kk-quick"><span class="mut">Popular anime</span>${KK_QUICK.map(x=>`<button class="chip" data-arc="kk-quick" data-v="${esc(x)}"${dis}>${esc(x)}</button>`).join('')}</div>
       ${KK.searching?'<p class="mut kk-note">⏳ Searching…</p>':''}
       ${an?`<p class="lbl kk-h">🎌 Anime songs</p>${an}`:''}
       ${KK.results?.length?`<details class="kk-more" ${season?'':'open'}><summary>Song previews</summary><ul class="kk-results">${KK.results.slice(0,5).map((x,i)=>row(x,`data-arc="kk-pick" data-v="${i}"`,t&&t.key===x.key)).join('')}</ul></details>`:''}
-      <p class="mut kk-note">Try “Jujutsu Kaisen season 2” or “Attack on Titan op 2”.</p></section>`;
+      <div class="row kk-video-actions"><button class="btn alt" data-arc="kk-video-file"${dis}>Choose video file</button><input id="kk-video-file" type="file" accept=".mp4,.webm,video/mp4,video/webm" hidden${dis}>
+      ${t&&!full?`<a href="https://www.youtube.com/results?search_query=${encodeURIComponent(t.title+' '+(t.artist||'')+' official music video')}" target="_blank" rel="noopener noreferrer">Find full video on YouTube</a>`:''}</div></section>`;
   if(t){
-    const pill=(cls,txt)=>`<span class="kk-pill ${cls}">${txt}</span>`;
-    const mel=full?pill('ok','Full video'):!P?'':P.state==='loading'?pill('wait','⏳ Loading song'):P.state==='analysing'?pill('wait',`⏳ <span id="kk-prep">Reading the melody… ${P.pct||0}%</span>`):P.state==='ready'?pill('ok',`🎵 ${P.notes.length} notes`):pill('bad','⚠ '+esc(P.msg));
-    const ly=KK.lyrBusy?pill('wait','⏳ Finding lyrics'):!L?'':L.none?pill('bad',L.err?'⚠ Lyrics site offline':'No lyrics found'):kkTimed()?pill('ok','📝 Timed lyrics'):pill('ok','📝 Lyrics (not timed)');
-    const tr=!L||L.none?'':KK.trBusy?pill('wait','⏳ Translating'):KK.tr?.map?pill('ok','🌐 English'):KK.tr?.err?pill('bad','🌐 No translation'):'';
-    pick+=`<section class="kk-card kk-track"><div class="kk-thead">${t.art?`<img src="${esc(t.art)}" alt="" width="72" height="72">`:'<span class="kk-noart big">🎵</span>'}<div class="kk-tmeta"><b>${esc(t.title||'YouTube video')}</b><small>${esc([t.artist,t.note].filter(Boolean).join(' · '))}</small><div class="kk-pills">${mel}${ly}${L?.romajiPending?pill('wait','Reading romaji…'):L?.romajiFailed?pill('bad','Romaji unavailable'):''}${tr}</div></div></div>
-      <div class="kk-tools">${KK.tr?.map?`<button class="chip${KK.trOn?' on':''}" aria-pressed="${KK.trOn}" data-arc="kk-tr"${dis}>🌐 Show English</button>`:''}${kkTimed()?`<div class="kk-off" role="group" aria-label="Lyrics timing"><button class="chip" data-arc="kk-off" data-v="0.5" title="Show the lyrics sooner" aria-label="Lyrics sooner">◀</button><span><small class="mut">Timing</small> <b id="kk-offv">${KK.lyrOff>0?'+':''}${KK.lyrOff.toFixed(1)} s</b></span><button class="chip" data-arc="kk-off" data-v="-0.5" title="Show the lyrics later" aria-label="Lyrics later">▶</button></div>`:''}</div>
+    pick+=`<section class="kk-card kk-track"><div class="kk-thead">${t.art?`<img src="${esc(t.art)}" alt="" width="72" height="72">`:'<span class="kk-noart big">🎵</span>'}<div class="kk-tmeta"><b>${esc(t.title||'YouTube video')}</b><small>${esc([t.artist,t.note].filter(Boolean).join(' · '))}</small><div class="kk-pills">${kkTrackPills()}</div></div></div>
+      <div class="kk-tools">${kkTrackTools(dis)}</div>
       <details class="kk-more"${L?.none&&!R?' open':''}><summary>✏️ Wrong or missing lyrics?</summary>
         <div class="kk-lyrfix"><label class="field">Song name<input id="kk-ttl" type="text" maxlength="120" value="${esc(KK.ttl)}"${dis}></label><label class="field">Singer<input id="kk-art" type="text" maxlength="80" value="${esc(KK.art)}"${dis}></label><button class="btn alt" data-arc="kk-lyrsearch"${dis}>Find lyrics</button></div>
         <label class="field" style="margin-top:10px">Or paste the lyrics<textarea id="kk-paste" maxlength="20000" placeholder="One line per row. Timed lines like [00:12.50] also work."${dis}>${esc(KK.paste)}</textarea></label><button class="btn alt" data-arc="kk-pasteuse"${dis} style="margin-top:8px">Use these lyrics</button>
@@ -6303,7 +6362,7 @@ function kkHTML(){
   if(R?.video)return `<section class="kk-stage kk-live kk-video-stage" aria-label="Singing"><div class="kk-live-head"><b>${esc(R.P.title)}</b><button class="btn alt" data-arc="kk-stop">Stop</button></div><div class="kk-video-frame">${t.kind==='youtube'?'<div id="kk-youtube-video"></div>':'<video id="kk-local-video" controls playsinline></video>'}</div><div id="kk-video-lyrics">${kkLyricsView()}</div></section>`;
   if(R)return `<section class="kk-stage kk-live" aria-label="Singing">
     <div class="kk-live-head"><b>${esc(R.P.title)}</b><button class="btn alt" data-arc="kk-stop">Stop</button></div>
-    ${kkLyricsView()}
+    <div id="kk-preview-lyrics">${kkLyricsView()}</div>
     <canvas id="kk-cv" class="kk-cv" role="img" aria-label="Pitch guide"></canvas>
     <div class="kk-progress" aria-hidden="true"><i id="kk-prog"></i></div>
     <div class="kk-row"><span id="kk-meter" class="kk-meter">Get ready</span>
@@ -6311,13 +6370,7 @@ function kkHTML(){
       <span class="kk-stat"><small>Target</small><b id="kk-target">–</b></span></div>
   </section>`;
   return `${pick}
-    <section class="kk-card kk-full" aria-labelledby="kk-full-title">
-      <h3 id="kk-full-title">Full-song video</h3>
-      <p class="mut">Paste a YouTube video link or choose an MP4 or WebM. Full videos play with lyrics when available.</p>
-      <div class="kk-searchrow"><input id="kk-video-url" type="url" value="${esc(KK.videoUrl)}" placeholder="YouTube video link" aria-label="YouTube video link"${dis}><button class="btn alt" data-arc="kk-video-link"${dis}>Use video</button></div>
-      <div class="row kk-video-actions"><button class="btn alt" data-arc="kk-video-file"${dis}>Choose video file</button><input id="kk-video-file" type="file" accept=".mp4,.webm,video/mp4,video/webm" hidden${dis}>
-      ${t&&!full?`<a href="https://www.youtube.com/results?search_query=${encodeURIComponent(t.title+' '+(t.artist||'')+' official music video')}" target="_blank" rel="noopener noreferrer">Find full video on YouTube</a>`:''}</div>
-    </section>
+    ${t?.kind==='theme'?'<p class="mut">Paste a YouTube link in the search box or choose a video file to start singing.</p>':''}
     ${t&&t.kind!=='theme'?`<section class="kk-stage" aria-label="Singing setup">
       ${full?'':`<div class="kk-set">${chips('kk-lv',KK.lv,Object.entries(KK_LV).map(([k,x])=>[k,x.label]),'Level')}
         ${Number.isFinite(best)?`<span class="kk-best">🏆 Best <b>${best}%</b></span>`:''}</div>`}
@@ -6327,8 +6380,18 @@ function kkHTML(){
     ${KK.msg?`<p class="mut" role="status">${esc(KK.msg)}</p>`:''}
     <details class="kk-help"><summary>How it works</summary><p class="mut">Play a full video for a lyrics-only sing-along. For a scored preview, sing each bar when it reaches the white line. Green dots show a match, and any octave counts. Microphone audio stays on this device.</p></details>`;
 }
-app.addEventListener('input',e=>{if(VIEW!=='arcade')return;const id=e.target.id,m={'kk-q':'q','kk-ttl':'ttl','kk-art':'art','kk-paste':'paste','kk-video-url':'videoUrl'}[id];if(m)KK[m]=e.target.value});
-app.addEventListener('keydown',e=>{if(VIEW!=='arcade'||e.key!=='Enter')return;if(e.target.id==='kk-q'){e.preventDefault();kkSearch()}else if(e.target.id==='kk-video-url'){e.preventDefault();kkVideoLink()}});
+app.addEventListener('input',e=>{
+  if(VIEW!=='arcade'||ARC.game!=='karaoke')return;
+  const id=e.target.id,key={'kk-q':'q','kk-ttl':'ttl','kk-art':'art','kk-paste':'paste'}[id];
+  if(key)KK[key]=e.target.value;
+  if(id==='kk-q'&&!KK.searching){
+    const button=app.querySelector('[data-arc="kk-search"]');
+    if(button)button.textContent=kkSearchVideoId(KK.q.trim())?'Use video':'Search';
+  }
+});
+app.addEventListener('keydown',e=>{
+  if(VIEW==='arcade'&&ARC.game==='karaoke'&&e.key==='Enter'&&e.target.id==='kk-q'){e.preventDefault();kkSubmit()}
+});
 app.addEventListener('change',event=>{
   if(VIEW!=='arcade'||ARC.game!=='karaoke'||KK.run||KK.starting)return;
   if(event.target.id==='kk-season'){
@@ -6362,13 +6425,12 @@ app.addEventListener('click',e=>{
   if((KK.run||KK.starting)&&a.startsWith('kk-'))return;
   if(a==='kk-quick'){KK.q=v||'';return kkSearch()}
   if(a==='kk-theme'){const [ai,ti]=String(v).split(':').map(Number);return kkThemePick(ai,ti)}
-  if(a==='kk-tr'){KK.trOn=!KK.trOn;ls.set('amlq-kk-tr',KK.trOn);return arcPage()}
-  if(a==='kk-video-link')return kkVideoLink();
+  if(a==='kk-tr'){KK.trOn=!KK.trOn;ls.set('amlq-kk-tr',KK.trOn);if(KK.trOn)kkTranslate();return arcPage()}
   if(a==='kk-video-file'){document.getElementById('kk-video-file')?.click();return}
-  if(a==='kk-search')return kkSearch();
+  if(a==='kk-search')return kkSubmit();
   if(a==='kk-pick'){const x=KK.results?.[+v];if(x)kkPickTrack(x);return}
-  if(a==='kk-lyrsearch'){const t=KK.track;if(!t)return;KK.tr=null;kkFindLyrics(t,KK.ttl,KK.art).then(()=>{kkAlign();kkRefresh()});return arcPage()}
-  if(a==='kk-pasteuse'){if(!KK.track||!KK.paste.trim())return;KK.lyr=kkParseLyrics(KK.paste,'you',0);KK.tr=null;KK.lyrOff=0;kkAlign();kkReadRomaji(KK.lyr);kkTranslate();return arcPage()}
+  if(a==='kk-lyrsearch'){const t=KK.track;if(!t)return;return kkFindLyrics(t,KK.ttl,KK.art)}
+  if(a==='kk-pasteuse'){if(!KK.track||!KK.paste.trim())return;kkLyricLookup++;KK.lyrBusy=false;KK.trBusy=false;KK.lyr=kkParseLyrics(KK.paste,'you',0);KK.tr=null;KK.lyrOff=0;kkAlign();kkReadRomaji(KK.lyr);kkTranslate();return arcPage()}
   if(a==='kk-lv'){KK.lv=KK_LV[v]?v:'normal';KK.result=null;return arcPage()}
   if(a==='bd-start'){bdNew();BD.started=true;arcPage();return}
   if(a==='bd-key'){bdAct(v);if(v==='pause'&&BD)bdDraw();return}
@@ -8348,7 +8410,7 @@ function overviewPage(){
     const n=ovIn(e.date),d=ovDay(e.date),k=OV_KINDS[e.kind]?e.kind:'other';
     return `<li class="k-${k}${n<0?' past':''}"><div class="ov-date" aria-hidden="true"><b>${d.getDate()}</b><span>${esc(ovMon(d))}</span></div><div class="ov-body"><b>${esc(e.title)}</b><span class="ov-tag">${esc(OV_KINDS[k])}</span><div class="when">${esc(d.toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long',year:'numeric'}))} · <span class="${n>=0&&n<=7?'soon':''}">${ovWhen(n)}</span></div></div><div class="ov-acts"><button class="chip ov-ic" data-a="ov-edit" data-v="${esc(e.id)}" title="Edit" aria-label="Edit ${esc(e.title)}">✏️</button><button class="chip ov-ic" data-a="ov-del" data-v="${esc(e.id)}" title="Delete" aria-label="Delete ${esc(e.title)}">🗑️</button></div></li>`};
   const kpi=(v,l,a,cls='')=>`<button class="ov-kpi${cls}" data-a="${a}"><b>${v}</b><span>${l}</span></button>`;
-  app.innerHTML=`<div class="dashboard-head"><div><h2 id="ov-head">📁 <span>${esc(PNAME)}</span>${EMPTY?'':'<button class="ov-ren" data-a="ov-rename" title="Rename project" aria-label="Rename project">✏️</button>'}</h2><p class="mut">Project overview</p></div><div class="row"><button class="btn alt" data-a="projects" title="See, add or switch projects">📁 Switch project</button></div></div>
+  app.innerHTML=`<div class="dashboard-head"><div><h2 id="ov-head">📁 <span>${esc(PNAME)}</span>${EMPTY?'':'<button class="ov-ren" data-a="ov-rename" title="Rename project" aria-label="Rename project">✏️</button>'}</h2><p class="mut">Project overview</p></div><div class="row"><button class="btn alt" data-a="obs-open">Obsidian notes</button><button class="btn alt" data-a="projects" title="See, add or switch projects">📁 Switch project</button></div></div>
   <div class="ov-kpis">${kpi(`${tried}/${all.t}`,'questions tried','home')}${kpi(tried?acc+'%':'–','right so far','home')}${kpi(tu?tasks.length:'–',tu?'to-do left':'to-do (sign in)',tu?'tracker-open':'overview')}${kpi(next?esc(ovWhen(nIn)):'＋',next?'until '+esc(next.title):'add your next test','ov-jump',next&&nIn<=7?' soon':'')}</div>
   <div class="gap"></div>
   <div class="ov-grid">
@@ -8368,6 +8430,212 @@ function overviewPage(){
   OV.msg='';ovHint();ovUpdateImport();
 }
 app.addEventListener('keydown',e=>{if(VIEW==='overview'&&e.key==='Enter'&&(e.target.id==='ov-title'||e.target.id==='ov-date')){e.preventDefault();ovSaveForm()}});
+/* Linked Markdown files and their browser copies are scoped to the current account. */
+let obsidianState,obsidianDatabase;
+const obsidianOwner=()=>SY.user&&!SY.user.isAnonymous?'user:'+SY.user.uid:!GATE?'local':null;
+function obsidianDB(){
+  if(!obsidianDatabase)obsidianDatabase=new Promise((resolve,reject)=>{
+    const request=indexedDB.open('revision-quiz-obsidian',1);
+    request.onupgradeneeded=()=>{
+      request.result.createObjectStore('folders',{keyPath:'owner'});
+      request.result.createObjectStore('notes',{keyPath:['owner','path']});
+    };
+    request.onsuccess=()=>resolve(request.result);
+    request.onerror=()=>reject(request.error);
+  }).catch(error=>{obsidianDatabase=null;throw error});
+  return obsidianDatabase;
+}
+async function obsidianGet(store,key){
+  const db=await obsidianDB();
+  return new Promise((resolve,reject)=>{
+    const request=db.transaction(store).objectStore(store).get(key);
+    request.onsuccess=()=>resolve(request.result);
+    request.onerror=()=>reject(request.error);
+  });
+}
+async function obsidianSave(state,folder,writes,removed){
+  const db=await obsidianDB();
+  return new Promise((resolve,reject)=>{
+    const tx=db.transaction(['folders','notes'],'readwrite'),folders=tx.objectStore('folders'),notes=tx.objectStore('notes');
+    const current=folders.get(state.owner);
+    let stale=false;
+    current.onsuccess=()=>{
+      if(current.result?.revision!==state.folder?.revision||state.owner!==obsidianOwner()){
+        stale=true;tx.abort();return;
+      }
+      for(const note of writes)notes.put(note);
+      for(const path of removed)notes.delete([state.owner,path]);
+      if(folder)folders.put(folder);
+      else folders.delete(state.owner);
+    };
+    tx.oncomplete=resolve;
+    tx.onabort=()=>reject(stale?new Error('stale'):tx.error);
+  });
+}
+async function* obsidianFiles(dir,prefix=''){
+  for await(const entry of dir.values()){
+    if(entry.name.startsWith('.'))continue;
+    const path=prefix+entry.name;
+    if(entry.kind==='directory')yield* obsidianFiles(entry,path+'/');
+    else if(/\.md$/i.test(path))yield [path,()=>entry.getFile()];
+  }
+}
+async function obsidianSync(state,{pick=false,files,quiet=false}={}){
+  if(state.busy||state.owner!==obsidianOwner())return;
+  state.busy=true;state.checked=Date.now();
+  const previousMessage=state.message,previousFolder=state.folder;
+  if(!quiet){state.message='Reading Markdown notes…';obsidianDraw(state)}
+  try{
+    let handle=null,name='',entries;
+    if(files){
+      const first=files[0]?.webkitRelativePath;
+      if(!first)return;
+      name=first.split('/')[0];
+      entries=files.flatMap(file=>{
+        const path=file.webkitRelativePath.split('/').slice(1);
+        return path.length&&/\.md$/i.test(file.name)&&path.every(part=>!part.startsWith('.'))?[[path.join('/'),()=>file]]:[];
+      });
+    }else{
+      handle=pick?await window.showDirectoryPicker({mode:'read',id:'obsidian-notes'}):state.folder?.handle;
+      if(!handle)return;
+      if(!pick&&await handle.queryPermission({mode:'read'})!=='granted'&&
+          (quiet||await handle.requestPermission({mode:'read'})!=='granted')){
+        state.message='Select Sync now to restore folder access.';
+        return;
+      }
+      name=handle.name;entries=obsidianFiles(handle);
+    }
+    const prior=new Map((state.folder?.notes||[]).map(note=>[note.path,note]));
+    const same=!!(handle&&state.folder?.handle)&&(!pick||await handle.isSameEntry(state.folder.handle));
+    const next=new Map(),writes=[];
+    let skipped=0;
+    for await(const [path,read] of entries){
+      const old=prior.get(path);
+      try{
+        const file=await read();
+        const modified=file.lastModified,size=file.size;
+        if(!same||old?.modified!==modified||old?.size!==size){
+          writes.push({owner:state.owner,path,text:await file.text()});
+        }
+        next.set(path,{path,modified,size});
+      }catch{
+        skipped++;
+        if((same||files&&name===state.folder?.name)&&old)next.set(path,old);
+      }
+    }
+    const removed=[...prior.keys()].filter(path=>!next.has(path));
+    const folder={owner:state.owner,handle,name,notes:[...next.values()].sort((a,b)=>a.path.localeCompare(b.path)),revision:crypto.randomUUID(),updatedAt:Date.now()};
+    if(!same||writes.length||removed.length){
+      await obsidianSave(state,folder,writes,removed);
+      state.folder=folder;
+      if(state.note){
+        const updated=writes.find(note=>note.path===state.note.path);
+        state.note=updated||(removed.includes(state.note.path)?null:state.note);
+      }
+    }
+    state.message=skipped?skipped+' notes could not be read. Make sure the files are available on this device, then sync again.':'';
+  }catch(error){
+    if(error?.name==='AbortError')state.message='';
+    else if(pick&&error?.name==='SecurityError'){
+      state.uploadOnly=true;state.message='Select Choose folder to upload a local copy of your notes.';
+    }else if(error?.message==='stale'){
+      state.folder=await obsidianGet('folders',state.owner).catch(()=>state.folder);
+      state.note=null;state.message='The library changed in another tab. Select Sync now to refresh it.';
+    }else state.message='Could not read or save the folder. Check folder access and try again.';
+  }finally{
+    state.busy=false;
+    if(!quiet||previousFolder!==state.folder||previousMessage!==state.message)obsidianDraw(state);
+  }
+}
+function obsidianRows(state){
+  const list=document.getElementById('obs-list');
+  if(!list)return;
+  const query=state.query.trim().toLowerCase(),notes=state.folder.notes.filter(note=>note.path.toLowerCase().includes(query));
+  list.innerHTML=notes.length?notes.slice(0,state.limit).map(note=>{
+    const parts=note.path.split('/'),name=parts.pop().replace(/\.md$/i,'');
+    return `<button class="btn alt obs-row" data-a="obs-note" data-v="${esc(note.path)}"${state.note?.path===note.path?' aria-current="true"':''}><b>${esc(name)}</b>${parts.length?`<small class="mut">${esc(parts.join(' / '))}</small>`:''}</button>`;
+  }).join('')+(notes.length>state.limit?'<button class="btn alt" data-a="obs-more">Show more notes</button>':''):`<p class="mut">${query?'No matching notes.':'No Markdown notes in this folder.'}</p>`;
+}
+function obsidianDraw(state){
+  if(VIEW!=='obsidian'||state!==obsidianState||state.owner!==obsidianOwner())return;
+  const folder=state.folder,focus=document.activeElement?.id==='obs-query',note=state.note;
+  app.innerHTML=`<div class="dashboard-head"><h2>Obsidian notes</h2><button class="btn alt" data-a="projects">Back to Projects</button></div>
+    <section class="zone"><p class="mut">Link your school notes folder to read its Markdown files. Copies stay in this browser.</p>
+    <div class="row"><button class="btn ${folder?'alt':''}" data-a="obs-link"${state.busy?' disabled':''}>${folder||state.uploadOnly?'Choose folder':'Link folder'}</button>
+      ${folder?.handle?`<button class="btn" data-a="obs-sync"${state.busy?' disabled':''}>Sync now</button>`:''}
+      ${folder?`<button class="chip" data-a="obs-unlink"${state.busy?' disabled':''}>Unlink</button>`:''}
+    </div><input id="obs-folder" type="file" webkitdirectory multiple hidden>
+    ${folder?`<p class="mut obs-summary"><b>${esc(folder.name)}</b> · ${folder.notes.length} ${folder.notes.length===1?'note':'notes'}${folder.handle?'':' · Choose the folder again to refresh'}</p>`:''}
+    ${state.message?`<p class="mut" role="status">${esc(state.message)}</p>`:''}</section>
+    ${note?`<section class="zone obs-preview"><div class="top"><button class="btn alt" data-a="obs-list">All notes</button><button class="btn" data-a="obs-quiz">Make quiz from note</button></div><h3>${esc(note.path.split('/').pop().replace(/\.md$/i,''))}</h3><p class="mut">${esc(note.path)}</p><div class="obs-content">${md(note.text)}</div></section>`:
+      folder?`<section class="zone obs-preview"><label class="field">Find a note<input id="obs-query" type="search" value="${esc(state.query)}" placeholder="Search names or folders"></label><div id="obs-list" class="obs-list"></div></section>`:''}`;
+  if(folder&&!note)obsidianRows(state);
+  if(focus)document.getElementById('obs-query')?.focus({preventScroll:true});
+}
+async function obsidianOpen(){
+  const owner=obsidianOwner();
+  if(!owner)return home();
+  VIEW='obsidian';RV=null;
+  if(obsidianState?.owner===owner){obsidianDraw(obsidianState);obsidianAutoSync();return}
+  const state=obsidianState={owner,busy:true,folder:null,note:null,query:'',limit:40,message:'Opening notes…'};
+  obsidianDraw(state);
+  try{state.folder=await obsidianGet('folders',owner);state.message=''}
+  catch{state.message='This browser could not open local note storage.'}
+  state.busy=false;obsidianDraw(state);obsidianAutoSync();
+}
+function obsidianAutoSync(){
+  const state=obsidianState;
+  if(VIEW==='obsidian'&&state?.folder?.handle&&document.visibilityState==='visible'&&
+      !state.busy&&Date.now()-(state.checked||0)>=60000)obsidianSync(state,{quiet:true});
+}
+async function obsidianAction(action,path){
+  const state=obsidianState;
+  if(!state||state.owner!==obsidianOwner())return;
+  if(action==='obs-link'&&!state.busy){
+    if(!state.uploadOnly&&typeof window.showDirectoryPicker==='function')return obsidianSync(state,{pick:true});
+    return document.getElementById('obs-folder')?.click();
+  }
+  if(action==='obs-sync')return obsidianSync(state);
+  if(action==='obs-list'){state.openPath=null;state.note=null;obsidianDraw(state)}
+  if(action==='obs-more'){state.limit+=40;obsidianRows(state)}
+  if(action==='obs-note'){
+    state.openPath=path;
+    try{
+      const note=await obsidianGet('notes',[state.owner,path]);
+      if(state.openPath!==path)return;
+      state.note=note||null;
+      if(!note)state.message='This note is missing. Sync the folder again.';
+    }catch{state.message='Could not open this note.'}
+    obsidianDraw(state);
+  }
+  if(action==='obs-unlink'&&!state.busy&&state.folder)showModal('Unlink Obsidian folder?',
+    'The browser copies will be removed. Your Obsidian files will stay in the folder.','Unlink',async()=>{
+      if(state.busy)return;
+      state.busy=true;
+      try{
+        await obsidianSave(state,null,[],state.folder.notes.map(note=>note.path));
+        state.folder=null;state.note=null;state.openPath=null;state.query='';state.message='Folder unlinked.';
+      }catch{state.message='Could not unlink the folder. Refresh the library and try again.'}
+      finally{state.busy=false;obsidianDraw(state)}
+    },true);
+  if(action==='obs-quiz'&&state.note){
+    const file=state.note.path.split('/').pop();
+    NPFORM=true;NPT=null;MAN=null;EDP=null;NPMSG='';NPSEL=[new File([state.note.text],file,{type:'text/markdown'})];
+    NP_METHOD='';NPNAME=file.replace(/\.md$/i,'');NPFOCUS='';NPRETRY=false;
+    projects();window.scrollTo(0,0);
+  }
+}
+app.addEventListener('input',e=>{
+  if(VIEW!=='obsidian'||e.target.id!=='obs-query'||!obsidianState?.folder)return;
+  obsidianState.query=e.target.value;obsidianState.limit=40;obsidianRows(obsidianState);
+});
+app.addEventListener('change',e=>{
+  if(VIEW==='obsidian'&&e.target.id==='obs-folder'&&e.target.files.length)obsidianSync(obsidianState,{files:[...e.target.files]});
+});
+document.addEventListener('visibilitychange',obsidianAutoSync);
+window.addEventListener('focus',obsidianAutoSync);
+setInterval(obsidianAutoSync,60000);
+
 function projects(){
   VIEW='proj';RV=null;
   const tgt=NPT?PROJS.find(p=>p.id===NPT):null;
@@ -8406,7 +8674,7 @@ function projects(){
     EDP=null;
   }
   if(!(NPFORM||tgt||MAN)){
-    h=`<div class="top"><h2 style="margin:0">📁 Projects</h2><div class="row" style="margin-left:auto"><button class="backbtn" data-a="overview" title="Back to Project" aria-label="Back to Project"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button class="btn" data-a="npnew">+ New project</button></div></div><p class="mut" id="impmsg" style="margin:8px 0 0">${esc(IMPMSG)}</p><div class="gap"></div><h2 style="font-size:22px;margin-bottom:12px">My projects</h2><div class="plist">`;
+    h=`<div class="top"><h2 style="margin:0">📁 Projects</h2><div class="row" style="margin-left:auto"><button class="backbtn" data-a="overview" title="Back to Project" aria-label="Back to Project"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button class="btn alt" data-a="obs-open">Obsidian notes</button><button class="btn" data-a="npnew">+ New project</button></div></div><p class="mut" id="impmsg" style="margin:8px 0 0">${esc(IMPMSG)}</p><div class="gap"></div><h2 style="font-size:22px;margin-bottom:12px">My projects</h2><div class="plist">`;
     if(AMLON)h+=card('aml',AML_NAME(),'Built in: Test 2 practice and code exercises',false,(PROJ?null:B.filter(q=>!q.g).length));
     PROJS.forEach(p=>{h+=card(p.id,p.name,p.labs.length?p.labs.length+' topic'+(p.labs.length===1?'':'s'):'',true,p.qs.length)});
     if(!PROJS.length)h+=`<p class="mut">No projects of your own yet. Press <b>+ New project</b> to make one from your notes or slides, or <b>Import file</b> on the Quiz page to load one a friend sent you.</p>`;
@@ -11114,7 +11382,7 @@ function updateNavigation(){
   /* signed out: only Games and a Sign in button */
   const out=signedOutVisitor();nav.querySelectorAll('[data-page="home"],[data-page="profile"],[data-page="overview"]').forEach(b=>{b.hidden=out});
   const si=nav.querySelector('[data-page="signin"]');if(si)si.hidden=!out;
-  const page=['tracker','tracker-locked'].includes(VIEW)?'tracker':['overview','proj'].includes(VIEW)?'overview':['music','profile','help'].includes(VIEW)?VIEW:['settings','admin','leaderboard','friends'].includes(VIEW)?'profile':['games','chess','guess','webquiz','restricted-anime','bonus-quiz','arcade'].includes(VIEW)?'games':VIEW==='admin'?'settings':VIEW==='leaderboard'?'profile':'home';
+  const page=['tracker','tracker-locked'].includes(VIEW)?'tracker':['overview','proj','obsidian'].includes(VIEW)?'overview':['music','profile','help'].includes(VIEW)?VIEW:['settings','admin','leaderboard','friends'].includes(VIEW)?'profile':['games','chess','guess','webquiz','restricted-anime','bonus-quiz','arcade'].includes(VIEW)?'games':VIEW==='admin'?'settings':VIEW==='leaderboard'?'profile':'home';
   let active=page;
   if(mobileNav.matches){
     if(page==='home'||page==='tracker')active='overview';
@@ -11412,6 +11680,8 @@ app.addEventListener('click',e=>{
   else if(a==='ov-rename'){ovRename()}
   else if(a==='edback'){EDP=null;EDDEL=null;EDMSG='';projects();window.scrollTo(0,0)}
   else if(a==='tdn'){EDDEL=null;projects()}
+  else if(a==='obs-open'){obsidianOpen();window.scrollTo(0,0)}
+  else if(a?.startsWith('obs-'))obsidianAction(a,b.dataset.v);
   else if(a==='npnew'){NPFORM=true;NPT=null;MAN=null;NPMSG='';NPSEL=[];NP_METHOD='';NPNAME='';NPFOCUS='';NPRETRY=false;projects();window.scrollTo(0,0)}
   else if(a==='npgo'){createProj()}
   else if(a==='np-rm'){NPSEL.splice(+b.dataset.v,1);npCount()}
@@ -12471,6 +12741,7 @@ function restoreTabView(){
     case 'review':
       if(!Object.hasOwn(BY,state.question))return false;
       RV=state.question;review();break;
+    case 'obsidian': obsidianOpen();break;
     case 'proj': {
       const saved=state.projects||{};
       EDP=PROJS.some(p=>p.id===saved.edit)?saved.edit:null;
