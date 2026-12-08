@@ -491,6 +491,11 @@ body.chat-open #menufab:not(.open){z-index:40}
 .kk-romaji-error{margin:7px 0 0;font-size:13px}
 .kk-filter{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;margin-top:10px;font-size:13px}
 .kk-filter .chip{font-size:13px}
+.kk-chart-library .top{margin-bottom:8px}
+.kk-chart-library h3{font-size:16px;margin:0}
+.kk-chart-library .btn{padding:7px 10px;min-height:40px;font-size:13px}
+.kk-chart-library .kk-rt b{white-space:normal}
+.kk-chart-library .kk-chart-links{margin-top:9px;font-size:13px}
 .kk-off{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:99px;padding:2px}
 .kk-off .chip{min-height:40px;min-width:40px;padding:2px 8px}
 #kk-offv{font-variant-numeric:tabular-nums;display:inline-block;min-width:6ch;text-align:center}
@@ -5837,7 +5842,7 @@ function bdDraw(){
 function bdMount(){bdDraw();if(!BD.raf)BD.raf=requestAnimationFrame(bdLoop)}
 /* ----- Karaoke: recognize pitch locally and score notes in the selected song. ----- */
 const KK={lv:'normal',run:null,msg:'',result:null,starting:false,
-  q:'',sample:null,readyOnly:false,readyScan:null,results:null,anime:null,season:0,searching:false,track:null,prep:null,lyr:null,lyrBusy:false,lyrOff:0,ttl:'',art:'',paste:'',
+  q:'',sample:null,readyOnly:false,readyScan:null,chartLoad:null,chartMessage:'',results:null,anime:null,season:0,searching:false,track:null,prep:null,lyr:null,lyrBusy:false,lyrOff:0,ttl:'',art:'',paste:'',
   trOn:ls.get('amlq-kk-tr',false)===true,tr:null,trBusy:false};
 const KK_LV={easy:{label:'Easy',tol:100},normal:{label:'Normal',tol:60},hard:{label:'Hard',tol:35}};
 const kkRefresh=()=>{if(VIEW==='arcade'&&ARC.game==='karaoke'&&!KK.run)arcPage()};
@@ -5901,6 +5906,106 @@ async function kkAnimeSearch(raw){
     }
     return {name:first?title+' · Season 1':title,art:/^https:\/\/s\d+\.anilist\.co\//.test(art)?art:'',themes:[...unique.values()].slice(0,12)};
   }).filter(a=>a.themes.length);
+}
+// Song packages and individual license files from the official UltraStar Deluxe catalog.
+const KK_ULTRASTAR='https://raw.githubusercontent.com/UltraStar-Deluxe/songs/c9246c799050acec96a03183df4b85493d283d51/Creative%20Commons/';
+const KK_CHART_SONGS=[
+  ['Code Monkey','Jonathan Coulton','Jonathan Coulton - Code Monkey','audio.mp3'],
+  ['Better','Jonathan Coulton','Jonathan Coulton - Better','audio.mp3'],
+  ['Big Bad World One','Jonathan Coulton','Jonathan Coulton - Big Bad World One','audio.mp3'],
+  ['I 18','Dead Smiling Pirates','Dead Smiling Pirates - I','audio.ogg']
+].map(([title,artist,folder,file])=>{
+  const base=KK_ULTRASTAR+encodeURIComponent(folder)+'/';
+  return {title,artist,kind:'chart',key:'ultrastar:'+folder,src:base+file,art:base+'cover.jpg',
+    chartURL:base+'song.txt',license:base+'license.txt'};
+});
+function kkParseChart(text){
+  const rows=text.replace(/^\uFEFF/,'').split(/\r?\n/),headers=new Map();
+  for(const row of rows){
+    const header=row.match(/^#([^:]+):\s*(.*)$/);
+    if(header)headers.set(header[1].toUpperCase(),header[2].trim());
+  }
+  const bpm=Number((headers.get('BPM')||'').replace(',','.')),gap=Number((headers.get('GAP')||'0').replace(',','.'))/1000;
+  if(!Number.isFinite(bpm)||bpm<=0||!Number.isFinite(gap)||
+    /^yes$/i.test(headers.get('RELATIVE')||'')||rows.some(row=>/^(?:B\s|P[123](?:\s|$))/.test(row))){
+    throw new Error('Choose a single-singer UltraStar chart with a fixed tempo.');
+  }
+  const tick=15/bpm,notes=[],lines=[];
+  let line=[];
+  const appendLine=()=>{
+    if(!line.length)return;
+    const words=[];
+    for(const syllable of line){
+      const last=words.at(-1),text=syllable.text.replace(/~/g,'').trim();
+      if(!text)continue;
+      if(last&&!/^\s/.test(syllable.text))last.text+=text;
+      else words.push({t:syllable.t,text});
+    }
+    if(words.length)lines.push({t:words[0].t,text:words.map(word=>word.text).join(' '),words});
+    line=[];
+  };
+  for(const row of rows){
+    if(/^(?:-\s|E\s*$)/.test(row)){appendLine();continue}
+    const match=row.match(/^([:*FRG])\s+(-?\d+)\s+(\d+)\s+(-?\d+)[ \t](.*)$/);
+    if(!match)continue;
+    const t=gap+Number(match[2])*tick,dur=Number(match[3])*tick,m=60+Number(match[4]);
+    if(!Number.isFinite(t)||!Number.isFinite(dur)||dur<=0||m<0||m>127)continue;
+    if(match[1]===':'||match[1]==='*')notes.push({t,dur,m});
+    line.push({t,text:match[5]});
+  }
+  appendLine();
+  if(!headers.get('TITLE')||!lines.length||!notes.length)throw new Error('This chart needs a title, lyrics and pitch notes.');
+  return {title:headers.get('TITLE'),artist:headers.get('ARTIST')||'',notes:notes.sort((a,b)=>a.t-b.t),
+    lyrics:{source:'UltraStar',synced:true,base:0,lines:lines.sort((a,b)=>a.t-b.t),plain:lines.map(line=>line.text)}};
+}
+async function kkLoadChart(track,file){
+  const previous=KK.track,request=KK.chartLoad={key:track.key};
+  KK.chartMessage='';kkRefresh();
+  try{
+    let text;
+    if(file){
+      if(file.size>1e6)throw new Error('Choose an UltraStar chart under 1 MB.');
+      text=await file.text();
+    }else{
+      const response=await fetch(track.chartURL,{credentials:'omit',signal:AbortSignal.timeout(8000)});
+      if(!response.ok)throw new Error('Could not load this UltraStar song. Try again.');
+      text=await response.text();
+    }
+    if(KK.chartLoad!==request||KK.track!==previous||VIEW!=='arcade'||ARC.game!=='karaoke')return;
+    const chart=kkParseChart(text);
+    if(file){track.title=chart.title;track.artist=chart.artist}
+    kkStopSample();
+    KK.lyr?.romajiJob?.stop('cancelled');
+    kkLyricLookup++;
+    KK.track={...track,checkedGuide:{source:track.src,notes:chart.notes}};
+    KK.lyr=chart.lyrics;KK.prep={state:'ready',notes:chart.notes};KK.lyrBusy=false;KK.tr=null;KK.trBusy=false;KK.lyrOff=0;KK.result=null;KK.msg='';
+    KK.ttl=track.title;KK.art=track.artist;
+    kkReadRomaji(KK.lyr);kkTranslate();
+  }catch(error){
+    if(KK.chartLoad===request)KK.chartMessage=error?.name==='TimeoutError'?'The UltraStar chart took too long to load. Try again.':error.message||'Could not open the UltraStar chart.';
+  }finally{
+    if(KK.chartLoad===request){
+      KK.chartLoad=null;kkRefresh();
+      if(KK.track?.key===track.key)app.querySelector('.kk-track [data-arc="kk-start"]')?.focus();
+    }
+  }
+}
+function kkImportChart(files){
+  const charts=files.filter(file=>/\.txt$/i.test(file.name));
+  const mediaFiles=files.filter(file=>/\.(mp3|ogg|opus|wav|m4a|aac|mp4|webm)$/i.test(file.name));
+  const chart=charts.length===1?charts[0]:charts.find(file=>/^song\.txt$/i.test(file.name));
+  const media=mediaFiles.length===1?mediaFiles[0]:null;
+  if(!chart||!media){KK.chartMessage='Select the UltraStar .txt chart and its matching audio or video together.';return kkRefresh()}
+  return kkLoadChart({key:'local-chart:'+chart.name+':'+media.name,kind:'chart',file:media,isVideo:/\.(mp4|webm)$/i.test(media.name)},chart);
+}
+function kkChartLibrary(dis){
+  return `<section class="kk-card kk-chart-library"><div class="top"><h3>UltraStar songs</h3><button class="btn alt" data-arc="kk-chart-import"${dis}>Import chart</button></div>
+    <input id="kk-chart-files" type="file" accept=".txt,.mp3,.ogg,.opus,.wav,.m4a,.aac,.mp4,.webm" hidden multiple>
+    <ul class="kk-results">${KK_CHART_SONGS.map((song,index)=>`<li><button data-arc="kk-chart-song" data-v="${index}" ${KK.track?.key===song.key?'aria-current="true"':''}${dis}>
+      <img src="${esc(song.art)}" alt="" width="44" height="44" loading="lazy"><span class="kk-rt"><b>${esc(song.title)}</b><small>${esc(song.artist)}</small></span></button></li>`).join('')}</ul>
+    ${KK.chartLoad||KK.chartMessage?`<p class="mut kk-note" role="status">${KK.chartLoad?'Loading karaoke chart…':esc(KK.chartMessage)}</p>`:''}
+    <div class="row mut kk-chart-links"><a href="https://github.com/UltraStar-Deluxe/songs" target="_blank" rel="noopener noreferrer">UltraStar open catalog</a>
+    <a href="https://usdb.animux.de/" target="_blank" rel="noopener noreferrer">UltraStar Song Database</a></div></section>`;
 }
 async function kkSearch(){
   kkStopSample();kkStopReadyScan();
@@ -6493,7 +6598,7 @@ async function kkSample(track){
   kkStopSample();
   const sample=KK.sample={phase:'loading'};
   const active=()=>KK.sample===sample&&KK.track===track;
-  const sources=[track.tvAudio,track.kind==='preview'?track.src:'',track.preview,track.tvClip].filter(Boolean);
+  const sources=[track.tvAudio,['preview','chart'].includes(track.kind)?track.src:'',track.preview,track.tvClip].filter(Boolean);
   if(track.file){sample.url=URL.createObjectURL(track.file);sources.unshift(sample.url)}
   kkMountSample();
   const audio=sample.audio=new Audio();
@@ -6622,7 +6727,7 @@ async function kkStartVideo(track,clip='',tvPreview=false,previewSeconds=0){
       return kkPlayTheme(track,previewSeconds);
     }
     if(clip)track.preview='';
-    KK.msg=clip?'Could not play the preview. Try the full video or upload a file.':track.kind==='youtube'?'This video could not play here. Try a YouTube video with embedding enabled or choose a video file.':'Your browser could not play this video. Try an MP4 or WebM file.';
+    KK.msg=track.kind==='chart'?'Could not play the audio or video for this chart.':clip?'Could not play the preview. Try the full video or upload a file.':track.kind==='youtube'?'This video could not play here. Try a YouTube video with embedding enabled or choose a video file.':'Your browser could not play this video. Try an MP4 or WebM file.';
     kkRefresh();
   };
   const finish=()=>{
@@ -6630,8 +6735,8 @@ async function kkStartVideo(track,clip='',tvPreview=false,previewSeconds=0){
     kkStop();kkRefresh();
     if(previewSeconds)app.querySelector('[data-arc="kk-preview"]')?.focus();
   };
-  if(clip||track.kind==='video'){
-    const media=app.querySelector(clip&&!tvPreview?'#kk-clip':'#kk-local-video');
+  if(clip||track.kind==='video'||track.kind==='chart'){
+    const media=app.querySelector(track.kind==='chart'?(track.isVideo?'#kk-local-video':'#kk-clip'):clip&&!tvPreview?'#kk-clip':'#kk-local-video');
     run.element=media;
     if(!clip)run.url=URL.createObjectURL(track.file);
     media.addEventListener('ended',finish,{once:true});
@@ -6817,7 +6922,7 @@ async function kkReadVideoGuide(run,voice,track){
     if(!active()||!guide?.notes.length)return false;
     track.guide={...guide,key:guideKey};
     run.notes=guide.notes;run.lo=Math.min(45,...run.notes.map(note=>note.m))-2;run.hi=Math.max(84,...run.notes.map(note=>note.m))+2;
-    document.getElementById('kk-target-status').textContent='Estimated song melody';
+    document.getElementById('kk-target-status').textContent=track.kind==='chart'?'Chart melody':'Estimated song melody';
     return true;
   }catch{return false}
 }
@@ -6827,7 +6932,7 @@ function kkVideoVoice(run,elapsed){
   const playing=run.element?!run.element.paused:run.player?.getPlayerState?.()===1;
   const target=run.notes.find(note=>elapsed>=note.t&&elapsed<note.t+note.dur);
   if(run.notes.length){
-    const text=target?'Target · '+kkName(target.m):'Estimated song melody';
+    const text=target?'Target · '+kkName(target.m):KK.track?.kind==='chart'?'Chart melody':'Estimated song melody';
     const label=document.getElementById('kk-target-status');
     if(label.textContent!==text)label.textContent=text;
   }
@@ -6847,6 +6952,7 @@ function kkVideoVoice(run,elapsed){
 async function kkStart(){
   kkStopSample();
   if(KK.run||KK.starting)return;
+  if(KK.track?.kind==='chart')return kkStartVideo(KK.track,KK.track.src||'');
   if(['youtube','video'].includes(KK.track?.kind))return kkStartVideo(KK.track);
   const AC=window.AudioContext||window.webkitAudioContext;
   if(!navigator.mediaDevices?.getUserMedia||!AC){KK.msg='This browser cannot use the microphone.';return arcPage()}
@@ -6987,13 +7093,13 @@ function kkLyricsView(){
   if(!L||L.none)return KK.lyrBusy?'<p class="mut">Finding lyrics…</p>':L?.none?'<p class="mut">No matching lyrics. You can edit or paste lyrics from the song card.</p>':'';
   const body=kkTimed()?'<div class="kk-lyric" id="kk-lyric"></div>':
     `<div class="kk-lyrbox" tabindex="0" aria-label="Lyrics">${L.plain.map(line=>`<div>${esc(kkDisplayLyric(line))}${kkTr(line)?`<div class="kk-tr">${esc(kkTr(line))}</div>`:''}</div>`).join('')}</div>`;
-  const source=L.source==='LRCLIB'?'<a href="https://lrclib.net" target="_blank" rel="noopener noreferrer">LRCLIB</a>':'pasted by you';
+  const source=L.source==='LRCLIB'?'<a href="https://lrclib.net" target="_blank" rel="noopener noreferrer">LRCLIB</a>':L.source==='UltraStar'?'UltraStar chart':'pasted by you';
   return body+`<details class="mut kk-src"><summary>Lyrics credits</summary>Lyrics: ${source}${KK.trOn&&KK.tr?.map?' · English: <a href="https://mymemory.translated.net" target="_blank" rel="noopener noreferrer">MyMemory</a>':''}</details>`;
 }
 function kkTrackPills(){
   const {track:t,prep:P,lyr:L}=KK,full=['youtube','video'].includes(t?.kind);
   const pill=(cls,txt)=>`<span class="kk-pill ${cls}">${txt}</span>`;
-  const mel=full?pill('ok','Full video'):!P?'':P.state==='loading'?pill('wait','⏳ Loading song'):P.state==='analysing'?pill('wait',`⏳ <span id="kk-prep">Reading the melody… ${P.pct||0}%</span>`):P.state==='ready'?pill('ok',`🎵 ${P.notes.length} notes`):pill('bad','⚠ '+esc(P.msg));
+  const mel=t?.kind==='chart'?pill('ok','Pitch chart'):full?pill('ok','Full video'):!P?'':P.state==='loading'?pill('wait','⏳ Loading song'):P.state==='analysing'?pill('wait',`⏳ <span id="kk-prep">Reading the melody… ${P.pct||0}%</span>`):P.state==='ready'?pill('ok',`🎵 ${P.notes.length} notes`):pill('bad','⚠ '+esc(P.msg));
   const ly=KK.lyrBusy?pill('wait','⏳ Finding lyrics'):!L?'':L.none?pill('bad',L.err?'⚠ Lyrics site offline':'No lyrics found'):kkTimed()?pill('ok','📝 Timed lyrics'):pill('ok','📝 Lyrics (not timed)');
   const tr=!L||L.none||!KK.trOn?'':KK.trBusy?pill('wait','⏳ Translating'):KK.tr?.err?pill('bad','🌐 No translation'):'';
   const romaji=L?.romajiJob?'':L?.romajiPending?pill('wait','Reading romaji…'):
@@ -7046,19 +7152,19 @@ function kkHTML(){
         ${KK.readyOnly?`<span class="mut" id="kk-ready-status" role="status">${KK.readyScan?'Checking clips…':'Timed romaji and a checked pitch guide'}</span>`:''}</div>
       ${KK.searching?'<p class="mut kk-note">⏳ Searching…</p>':''}
       ${an?`<p class="lbl kk-h">🎌 Anime songs</p>${an}`:''}
-      ${KK.readyOnly&&!KK.searching&&!KK.readyScan&&(season||KK.results)&&!(season&&kkVisibleThemes(season).length)?'<p class="mut kk-note">No clips passed both checks. Try another season or turn off the filter.</p>':''}
+      ${KK.readyOnly&&!KK.searching&&!KK.readyScan&&(season||KK.results)&&!(season&&kkVisibleThemes(season).length)?'<p class="mut kk-note">No clips in this season passed both checks. Choose an UltraStar song below to sing with a pitch chart.</p>':''}
       ${!KK.readyOnly&&KK.results?.length?`<details class="kk-more" ${season?'':'open'}><summary>${season?'More song results':'Song previews'}</summary><ul class="kk-results">${kkVisibleResults().map(({track,index})=>row(track,`data-arc="kk-pick" data-v="${index}"`,t&&t.key===track.key)).join('')}</ul></details>`:''}
       ${t?'':'<div class="kk-video-actions"><button class="btn alt" data-arc="kk-video-file">Upload video</button></div>'}</section>
-      <input id="kk-video-file" type="file" accept=".mp4,.webm,video/mp4,video/webm" hidden${dis}>`;
+      <input id="kk-video-file" type="file" accept=".mp4,.webm,video/mp4,video/webm" hidden${dis}>${kkChartLibrary(dis)}`;
   if(t){
     const theme=t.kind==='theme';
-    const findVideo=full?'':t.youtube?`<a class="btn alt" href="https://www.youtube.com/watch?v=${t.youtube}" target="_blank" rel="noopener noreferrer">YouTube</a>`:
+    const findVideo=full||t.kind==='chart'?'':t.youtube?`<a class="btn alt" href="https://www.youtube.com/watch?v=${t.youtube}" target="_blank" rel="noopener noreferrer">YouTube</a>`:
       `<button class="btn alt" data-arc="kk-find-youtube"${dis||t.youtubePending?' disabled':''}>${t.youtubePending?'Checking YouTube…':'YouTube'}</button>`;
     const mediaDisabled=dis||(t.previewPending?' disabled':'');
     const videoActions=`<div class="kk-video-actions">
-      ${theme?`<button class="btn" data-arc="kk-theme-play"${mediaDisabled}>${t.previewPending?'Finding song…':`${ic('play')}Start`}</button>`:full?`<button class="btn" data-arc="kk-start"${dis}>${ic('play')}Play full video</button>`:''}
+      ${theme?`<button class="btn" data-arc="kk-theme-play"${mediaDisabled}>${t.previewPending?'Finding song…':`${ic('play')}Start`}</button>`:full||t.kind==='chart'?`<button class="btn" data-arc="kk-start"${dis}>${ic('play')}${t.kind==='chart'?'Start':'Play full video'}</button>`:''}
       <button class="btn alt" data-arc="kk-preview"${mediaDisabled}>Preview ${KK_PREVIEW_SECONDS}s</button>
-      ${findVideo}<button class="btn alt" data-arc="kk-video-file"${dis}>${full?'Choose another video':'Upload video'}</button>${t.kind==='youtube'?`<a class="btn alt" href="https://www.youtube.com/watch?v=${t.id}" target="_blank" rel="noopener noreferrer">Open on YouTube</a>`:''}</div>
+      ${findVideo}${t.kind==='chart'?(t.license?`<a class="btn alt" href="${esc(t.license)}" target="_blank" rel="noopener noreferrer">Song credits</a>`:''):`<button class="btn alt" data-arc="kk-video-file"${dis}>${full?'Choose another video':'Upload video'}</button>`}${t.kind==='youtube'?`<a class="btn alt" href="https://www.youtube.com/watch?v=${t.id}" target="_blank" rel="noopener noreferrer">Open on YouTube</a>`:''}</div>
       <p id="kk-preview-status" class="mut kk-media-note" role="status" hidden></p>
       ${t.youtubeMessage?`<p class="mut kk-media-note" role="status">${esc(t.youtubeMessage)}</p>`:''}
       ${t.previewMessage?`<p class="mut kk-media-note" role="status">${esc(t.previewMessage)}</p>`:''}`;
@@ -7071,7 +7177,7 @@ function kkHTML(){
   }
   const canStart=!KK.starting&&P?.state==='ready';
   const goTxt=KK.starting?'Starting…':P?.state==='error'?'Choose another song':P?.state==='ready'?'Start singing':'Getting the song ready…';
-  if(R?.video)return `<section class="kk-stage kk-live kk-video-stage" aria-label="Singing"><div class="kk-live-head"><b>${esc(R.P.title)}</b><button class="btn alt" data-arc="kk-stop">Stop</button></div>${R.tvPreview?'<div class="kk-video-frame"><video id="kk-local-video" controls playsinline></video></div><p class="mut kk-media-note">Opening or ending clip from <a href="https://animethemes.moe/" target="_blank" rel="noopener noreferrer">AnimeThemes</a></p>':R.clip?'<p class="mut kk-media-note">Apple Music preview</p><audio id="kk-clip" class="kk-clip" controls aria-label="Song preview"></audio>':`<div class="kk-video-frame">${t.kind==='youtube'?'<div id="kk-youtube-video"></div>':'<video id="kk-local-video" controls playsinline></video>'}</div>`}${t.kind==='youtube'?`<div class="kk-player-note"><span class="mut" id="kk-player-status" role="status">Loading YouTube…</span><a id="kk-watch-youtube" href="https://www.youtube.com/watch?v=${t.id}" target="_blank" rel="noopener noreferrer">Open on YouTube</a></div>`:''}${R.previewSeconds?`<p class="mut kk-media-note">${R.previewSeconds}-second preview</p>`:`<div class="kk-video-time"><progress id="kk-video-progress" max="1" value="0" aria-label="Song progress"></progress><span class="mut" id="kk-video-elapsed">0:00</span></div>
+  if(R?.video)return `<section class="kk-stage kk-live kk-video-stage" aria-label="Singing"><div class="kk-live-head"><b>${esc(R.P.title)}</b><button class="btn alt" data-arc="kk-stop">Stop</button></div>${t.kind==='chart'?(t.isVideo?'<div class="kk-video-frame"><video id="kk-local-video" controls playsinline></video></div>':'<audio id="kk-clip" class="kk-clip" controls aria-label="UltraStar song"></audio>'):R.tvPreview?'<div class="kk-video-frame"><video id="kk-local-video" controls playsinline></video></div><p class="mut kk-media-note">Opening or ending clip from <a href="https://animethemes.moe/" target="_blank" rel="noopener noreferrer">AnimeThemes</a></p>':R.clip?'<p class="mut kk-media-note">Apple Music preview</p><audio id="kk-clip" class="kk-clip" controls aria-label="Song preview"></audio>':`<div class="kk-video-frame">${t.kind==='youtube'?'<div id="kk-youtube-video"></div>':'<video id="kk-local-video" controls playsinline></video>'}</div>`}${t.kind==='youtube'?`<div class="kk-player-note"><span class="mut" id="kk-player-status" role="status">Loading YouTube…</span><a id="kk-watch-youtube" href="https://www.youtube.com/watch?v=${t.id}" target="_blank" rel="noopener noreferrer">Open on YouTube</a></div>`:''}${R.previewSeconds?`<p class="mut kk-media-note">${R.previewSeconds}-second preview</p>`:`<div class="kk-video-time"><progress id="kk-video-progress" max="1" value="0" aria-label="Song progress"></progress><span class="mut" id="kk-video-elapsed">0:00</span></div>
     <div id="kk-live-timing"${kkTimed()?'':' hidden'}>${kkTimingControl('')}</div>${t.kind==='youtube'?'':`<div class="kk-video-tools"><button class="chip" data-arc="kk-voice" aria-pressed="false">Show voice pitch</button><span class="mut" id="kk-voice-status" role="status"></span></div>`}
     <div id="kk-voice-panel" hidden><p class="mut kk-media-note" id="kk-target-status" role="status"></p><canvas id="kk-cv" class="kk-cv" role="img" aria-label="Song and microphone pitch"></canvas></div>`}<div id="kk-video-lyrics">${R.previewSeconds?'':kkLyricsView()}</div>${R.previewSeconds?'':`<div id="kk-romaji-panel" class="kk-romaji-panel">${kkRomajiPanel('',true)}</div>`}</section>`;
   if(R)return `<section class="kk-stage kk-live" aria-label="Singing">
@@ -7114,6 +7220,11 @@ app.addEventListener('change',event=>{
     kkRefresh();
     if(KK.readyOnly)kkCheckReadyTracks();else kkCheckRomajiResults();
     document.getElementById('kk-season')?.focus();return;
+  }
+  if(event.target.id==='kk-chart-files'){
+    const files=[...(event.target.files||[])];event.target.value='';
+    if(files.length)kkImportChart(files);
+    return;
   }
   if(event.target.id!=='kk-video-file')return;
   const file=event.target.files?.[0];
@@ -7173,6 +7284,12 @@ app.addEventListener('click',e=>{
   }
   if(a==='kk-theme-play')return kkPlayTheme(KK.track);
   if(a==='kk-find-youtube')return kkFindYouTube(KK.track);
+  if(a==='kk-chart-import'){document.getElementById('kk-chart-files')?.click();return}
+  if(a==='kk-chart-song'){
+    const song=KK_CHART_SONGS[Number(v)];
+    if(song)return kkLoadChart(song);
+    return;
+  }
   if(a==='kk-preview'&&KK.track){
     const track=KK.track;
     return track.kind==='youtube'?kkStartVideo(track,'',false,KK_PREVIEW_SECONDS):kkSample(track);
