@@ -8565,18 +8565,47 @@ const ACTION_STARTER_CATALOG=[
   ["Black Clover", 2017, 170, "https://cdn.myanimelist.net/images/anime/2/88336.jpg"],
   ["Soul Eater", 2008, 51, "https://cdn.myanimelist.net/images/anime/1071/149486.jpg"]
 ].map(([title,year,episodes,cover])=>({title,year,episodes,type:'TV',media:{cover}}));
+// Title metadata from cedya77 Anime Offline Database 2026-49 (ODbL and DbCL).
+const HENTAI_STARTER_CATALOG=[
+  ["Mei King", 1999, 4, "OVA"],
+  ["Koihime", 2000, 2, "OVA"],
+  ["Soreyuke Marin-chan", 2001, 3, "OVA"],
+  ["Viper GTS", 2002, 3, "OVA"],
+  ["Lingeries", 2003, 3, "OVA"],
+  ["Sensitive Pornograph", 2004, 1, "OVA"],
+  ["Nee, Chanto Shiyou Yo!", 2005, 5, "OVA"],
+  ["Ane Jiru The Animation: Shirakawa Sanshimai ni Omakase", 2006, 2, "OVA"],
+  ["Resort Boin", 2007, 3, "OVA"],
+  ["Tsuma Shibori", 2008, 2, "OVA"],
+  ["Mizugi Kanojo The Animation", 2009, 4, "OVA"],
+  ["Ojousama wa H ga Osuki: The Animation", 2010, 2, "OVA"],
+  ["Nee Summer!", 2011, 2, "OVA"],
+  ["Kyonyuu Fantasy", 2012, 2, "OVA"],
+  ["Soushisouai Note The Animation", 2013, 2, "OVA"],
+  ["Rance 01: Hikari wo Motomete The Animation", 2014, 4, "OVA"],
+  ["Mankitsu Happening", 2015, 4, "OVA"],
+  ["Energy Kyouka!!", 2016, 2, "OVA"],
+  ["Oide yo! Mizuryuu Kei Land", 2017, 2, "OVA"],
+  ["Dokidoki Little Ooyasan", 2018, 6, "OVA"],
+  ["Master Piece The Animation", 2019, 2, "OVA"],
+  ["Ane wa Yanmama Junyuu-chuu", 2020, 2, "OVA"],
+  ["Imaizumin Chi wa Douyara Gal no Tamariba ni Natteru Rashii", 2021, 6, "OVA"],
+  ["Love Me: Kaede to Suzu The Animation", 2022, 3, "OVA"],
+  ["Mignon", 2023, 12, "ONA"],
+  ["Iribitari Gal ni Ma〇ko Tsukawasete Morau Hanashi", 2024, 4, "ONA"],
+].map(([title,year,episodes,type])=>({title,year,episodes,type}));
 /* one page of a catalog, retried once when the API is busy (Jikan allows ~3 requests a second) */
-async function fetchCatalogPage(url,source,signal){
+async function fetchCatalogPage(url,source,signal,retries=1){
   for(let attempt=0;;attempt++){
     let response;
     try{response=await fetch(url,{credentials:'omit',redirect:source==='myanimelist'?'error':'follow',signal:animeCatalogSignal(signal)})}
-    catch(error){if(signal?.aborted||attempt)throw error;await new Promise(r=>setTimeout(r,1200));continue}
+    catch(error){if(signal?.aborted||attempt>=retries)throw error;await new Promise(r=>setTimeout(r,1200));continue}
     if(response.ok){
       const body=await response.text();
       if(body.length>2000000)throw new Error('This source is too large. Use a smaller title list or a paginated API link.');
       return animeSourceRows(body);
     }
-    if(attempt||![429,500,502,503,504].includes(response.status))throw new Error(`The source returned HTTP ${response.status}. Check the link and try again.`);
+    if(attempt>=retries||![429,500,502,503,504].includes(response.status))throw new Error(`The source returned HTTP ${response.status}. Check the link and try again.`);
     await new Promise(r=>setTimeout(r,1200));
   }
 }
@@ -8613,19 +8642,46 @@ async function fetchAniListGenre(name,signal){
 }
 async function fetchAnimeCatalog(sourceUrl,signal){
   const {url,source,genre}=animeCatalogSource(sourceUrl);
+  if(genre===HENTAI_GENRE_ID)return {titles:await fetchHentaiCatalog(url,signal)};
   const chip=source==='myanimelist'&&UQ_GENRES.find(([id])=>id===genre);
   if(chip){try{return {titles:await fetchAniListGenre(chip[1],signal)}}catch(error){if(signal?.aborted)throw error}}
   try{
     const rows=(await fetchCatalogRows(url,source,signal)).filter(row=>adultAnimeAllowed()||safeAnimeRow(row));
     const matches=genre?rows.filter(row=>[row?.genres,row?.explicit_genres].some(list=>Array.isArray(list)&&list.some(item=>item?.mal_id===genre))):rows;
-    return {titles:catalogTitles(matches,source==='myanimelist'&&genre!==HENTAI_GENRE_ID)};
+    return {titles:catalogTitles(matches,source==='myanimelist')};
   }catch(error){
     if(signal?.aborted)throw error;
     if(genre===1)return {titles:readAnimeTitles(ACTION_STARTER_CATALOG),usedActionStarter:true};
-    if(genre!==HENTAI_GENRE_ID||!adultAnimeAllowed())throw error;
-    try{return {titles:await fetchAlternateAnimeCatalog(signal)}}
-    catch{throw new Error('Could not load this genre from Jikan or AniList. Try another public catalog URL or retry later.')}
+    throw error;
   }
+}
+async function fetchHentaiCatalog(url,signal){
+  if(signal?.aborted)throw signal.reason;
+  const request=new AbortController();
+  const stop=()=>request.abort(signal?.reason);
+  signal?.addEventListener('abort',stop,{once:true});
+  const deadline=setTimeout(()=>request.abort(),4000);
+  const aborted=new Promise((_,reject)=>{
+    request.signal.addEventListener('abort',()=>reject(request.signal.reason),{once:true});
+  });
+  let titles;
+  try{
+    const online=Promise.any([
+      fetchCatalogPage(url,'myanimelist',request.signal,0).then(rows=>catalogTitles(rows.filter(row=>
+        [row?.genres,row?.explicit_genres].some(list=>Array.isArray(list)&&list.some(item=>item?.mal_id===HENTAI_GENRE_ID))))),
+      fetchAlternateAnimeCatalog(request.signal)
+    ]);
+    titles=await Promise.race([online,aborted]);
+  }catch{
+    if(signal?.aborted)throw signal.reason;
+    titles=readAnimeTitles(HENTAI_STARTER_CATALOG);
+  }finally{
+    clearTimeout(deadline);
+    signal?.removeEventListener('abort',stop);
+    request.abort();
+  }
+  if(!adultAnimeAllowed())throw new Error('That genre is not available. Pick another one.');
+  return titles;
 }
 async function fetchAlternateAnimeCatalog(signal){
   const query=`query{Page(perPage:50){media(type:ANIME,genre:"Hentai",sort:[POPULARITY_DESC]){title{english romaji native} format seasonYear startDate{year} episodes}}}`;
