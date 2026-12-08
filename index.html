@@ -6652,7 +6652,7 @@ const BONUS_CLIP_SECONDS=10;
 const BONUS_SYNC_INTERVAL=24*60*60*1000;
 const bonusDurations=new Map();
 let bonusDbPromise,bonusPlayer,bonusMediaUrl,bonusExport,bonusFolders;
-function bonusQuizOwner(){return adultAnimeAllowed()&&!SY.user?.isAnonymous?SY.user?.uid:''}
+function bonusQuizOwner(){return folderQuizAllowed()&&!SY.user?.isAnonymous?SY.user?.uid:''}
 function bonusLibraryOwner(){return ISADMIN&&ANIME_MANAGER?bonusQuizOwner():''}
 function refreshFolderQuizAccess(){
   if(bonusQuizOwner())return;
@@ -11672,9 +11672,9 @@ async function setAnimeGrant(uid,allow){
   finally{animeAdmin.busy=false;refreshAnimeAdmin()}
 }
 /* Restricted titles require an account grant. The former genre preset has been retired. */
-const adultAnimeAllowed=()=>ANIME_MANAGER?feat('unlimited-quiz'):restrictedAnime.allowed;
-const ADULT_GENRES=new Set([12,49]);
-const safeAnimeRow=row=>!row?.isAdult&&!/^Rx/i.test(row?.rating||'')&&!row?.explicit_genres?.length&&!row?.genres?.some(g=>ADULT_GENRES.has(g?.mal_id));
+const folderQuizAllowed=()=>ANIME_MANAGER?feat('unlimited-quiz'):restrictedAnime.allowed;
+const FOLDER_QUIZ_GENRES=new Set([12,49]);
+const safeAnimeRow=row=>!row?.isAdult&&!/^Rx/i.test(row?.rating||'')&&!row?.explicit_genres?.length&&!row?.genres?.some(g=>FOLDER_QUIZ_GENRES.has(g?.mal_id));
 function animeCatalogSource(value){
   let url;
   try{url=new URL(value.trim())}catch{throw new Error('Enter a public HTTPS source URL.')}
@@ -11684,9 +11684,9 @@ function animeCatalogSource(value){
   const genre=url.pathname.match(/^\/anime\/genre\/(\d+)(?:\/|$)/)?.[1];
   if(!genre)throw new Error('For MyAnimeList, enter an anime genre page URL.');
   if(Number(genre)===12)throw new Error('This genre is no longer available from a catalog link.');
-  if(ADULT_GENRES.has(Number(genre))&&!adultAnimeAllowed())throw new Error('That genre is not available. Pick another one.');
+  if(FOLDER_QUIZ_GENRES.has(Number(genre))&&!folderQuizAllowed())throw new Error('That genre is not available. Pick another one.');
   const api=new URL('https://api.jikan.moe/v4/anime');
-  api.search=new URLSearchParams({genres:genre,...(adultAnimeAllowed()?{}:{sfw:'true'}),order_by:'members',sort:'desc',limit:'25'});
+  api.search=new URLSearchParams({genres:genre,...(folderQuizAllowed()?{}:{sfw:'true'}),order_by:'members',sort:'desc',limit:'25'});
   return {url:api,source:'myanimelist',genre:Number(genre)};
 }
 function animeSourceRows(body){
@@ -11812,7 +11812,7 @@ async function fetchAnimeCatalog(sourceUrl,signal){
   const chip=source==='myanimelist'&&UQ_GENRES.find(([id])=>id===genre);
   if(chip){try{return {titles:await fetchAniListGenre(chip[1],signal)}}catch(error){if(signal?.aborted)throw error}}
   try{
-    const rows=(await fetchCatalogRows(url,source,signal)).filter(row=>adultAnimeAllowed()||safeAnimeRow(row));
+    const rows=(await fetchCatalogRows(url,source,signal)).filter(row=>folderQuizAllowed()||safeAnimeRow(row));
     const matches=genre?rows.filter(row=>[row?.genres,row?.explicit_genres].some(list=>Array.isArray(list)&&list.some(item=>item?.mal_id===genre))):rows;
     return {titles:catalogTitles(matches,source==='myanimelist')};
   }catch(error){
