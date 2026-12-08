@@ -99,6 +99,32 @@ h1:focus,h2:focus,h3:focus,[tabindex="-1"]:focus{outline:none}.start-timer b{dis
 @media (max-width:520px){.trk-sum .mut{display:none}.trk-del{margin-left:0}}
 .now-strip{margin-top:8px;padding:6px 8px 6px 12px;background:var(--zone);border-radius:12px;display:flex;align-items:center;justify-content:space-between;gap:6px}
 .now-strip[hidden],.app-nav[hidden]{display:none}
+.nav-sub{display:contents}
+.nav-destinations button.in{color:var(--co)}
+@media(min-width:601px){.nav-sub{display:flex;flex-direction:column;gap:2px;margin:-2px 0 4px}.nav-destinations .nav-sub button{padding-left:34px;min-height:38px;font-size:14px}}
+.np-guide{margin:4px 0 14px;border:1px solid var(--line);border-radius:12px;padding:10px 14px;background:var(--bg)}.np-guide summary{cursor:pointer;font-weight:600}.np-guide ol{margin:8px 0 0;padding-left:24px}.np-guide li{margin:5px 0;line-height:1.45}.np-ex{display:block;color:var(--mut);font-size:13px}
+.pj-parts{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.pj-part{font-size:13px;padding:3px 10px;border-radius:99px;background:var(--bg);border:1px solid var(--line)}.pj-part.off{color:var(--mut);border-style:dashed}
+.pj-card.cur{border-color:var(--co)}.pj-card .top{align-items:flex-start}
+.ov-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.ov-kpi{background:var(--zone);border:1px solid var(--line);border-radius:14px;padding:12px 14px;min-width:0}
+.ov-kpi b{display:block;font-size:22px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ov-kpi span{color:var(--mut);font-size:13px}
+.ov-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.ov-grid .zone h3,.ov-tlz h3{margin:0 0 4px}
+.ov-bar{height:8px;border-radius:99px;background:var(--line);overflow:hidden;margin:10px 0}.ov-bar i{display:block;height:100%;background:var(--co)}
+.ov-tasks{list-style:none;margin:8px 0 12px;padding:0}
+.ov-tasks li{border-top:1px solid var(--line)}
+.ov-tasks button{all:unset;box-sizing:border-box;cursor:pointer;display:flex;gap:10px;justify-content:space-between;width:100%;padding:9px 2px}
+.ov-tasks button:hover span:first-child{color:var(--co)}.ov-tasks button:focus-visible{outline:2px solid var(--co);border-radius:6px}
+.ov-tasks .mut{font-size:12px;flex:none;max-width:40%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ov-tl{list-style:none;margin:12px 0 6px 6px;padding:0 0 0 18px;border-left:2px solid var(--line)}
+.ov-tl li{position:relative;padding:4px 0 14px 10px;display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.ov-tl li::before{content:'';position:absolute;left:-27px;top:8px;width:12px;height:12px;border-radius:50%;background:var(--co);border:3px solid var(--bg)}
+.ov-tl li.test::before{background:#f2a654}.ov-tl li.past{opacity:.55}.ov-tl li.past::before{background:var(--line)}
+.ov-tl .when{font-size:13px;color:var(--mut);margin-top:2px}.ov-tl .soon{color:#f2a654;font-weight:600}
+.ov-tag{font-size:12px;padding:1px 8px;border-radius:99px;border:1px solid var(--line);margin-left:6px;font-weight:500;color:var(--mut)}
+.ov-add{display:grid;grid-template-columns:2fr 1fr 1fr auto;gap:8px;align-items:end;margin-top:10px}
+.ov-add .field{margin:0}.ov-add select,.ov-add input{width:100%}
+@media(max-width:700px){.ov-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.ov-grid{grid-template-columns:1fr}.ov-add{grid-template-columns:1fr 1fr}.ov-add .ov-t{grid-column:1/-1}}
 .nav-brand{display:none}
 .nav-brand>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .upd-btn{display:inline-grid;place-items:center;width:26px;height:26px;padding:0;border-radius:50%;border:1px solid var(--co);background:transparent;color:var(--co);cursor:pointer;position:relative;flex:none}
@@ -850,7 +876,7 @@ h3 small.mut{font-size:13px;font-weight:600;margin-left:6px}
 </head>
 <body>
 <nav class="app-nav" id="app-nav" aria-label="Main navigation" hidden><div class="nav-inner">
-  <div class="nav-brand"><span>📘 Revision Quiz</span><button type="button" class="upd-btn" data-upd hidden title="A new version is ready. Click to reload." aria-label="Reload to get the new version"></button></div><div class="nav-destinations"><button type="button" data-page="home"><span class="nav-ic" aria-hidden="true">📚</span>Study</button><button type="button" data-page="games"><span class="nav-ic" aria-hidden="true">🎮</span>Games</button><button type="button" data-page="profile"><span class="nav-ic" aria-hidden="true">👤</span>Profile</button><button type="button" data-page="tracker" hidden><span class="nav-ic" aria-hidden="true">📋</span>Tracker</button><button type="button" data-page="signin" hidden><span class="nav-ic" aria-hidden="true">🔑</span>Sign in</button></div>
+  <div class="nav-brand"><span>📘 Revision Quiz</span><button type="button" class="upd-btn" data-upd hidden title="A new version is ready. Click to reload." aria-label="Reload to get the new version"></button></div><div class="nav-destinations"><button type="button" data-page="overview"><span class="nav-ic" aria-hidden="true">📁</span>Project</button><div class="nav-sub"><button type="button" data-page="home"><span class="nav-ic" aria-hidden="true">📚</span>Quiz</button><button type="button" data-page="tracker" hidden><span class="nav-ic" aria-hidden="true">📋</span>Tracker</button></div><button type="button" data-page="games"><span class="nav-ic" aria-hidden="true">🎮</span>Games</button><button type="button" data-page="profile"><span class="nav-ic" aria-hidden="true">👤</span>Profile</button><button type="button" data-page="signin" hidden><span class="nav-ic" aria-hidden="true">🔑</span>Sign in</button></div>
   <div class="now-strip" id="music-mini" hidden><button type="button" id="mini-track" data-page="music"></button><button type="button" class="chip" id="mini-play" data-music="toggle">Play</button><button type="button" class="chip" id="mini-next" data-music="next" aria-label="Next track">Next</button></div>
 </div></nav>
 <section class="music-video" id="music-video" aria-label="YouTube video" hidden></section>
@@ -3739,11 +3765,11 @@ function home(){if(takePendingJoin())return;if(signedUser()&&PENDING_CHESS){cons
     const regular=ls.get(KEY+':s',null);
     S=Array.isArray(regular?.ids)&&regular.ids.every(id=>BY[id])?regular:null;
   }
-  if(EMPTY){app.innerHTML=`<div class="dashboard-head"><h2>Study</h2></div><section class="zone" style="text-align:center;padding:36px 18px"><h2 style="font-size:24px;margin-bottom:8px">Make your first quiz</h2><p class="mut" style="margin:0 auto 18px;max-width:460px">Upload notes, slides or lab files to make quiz questions, or import a project someone shared.</p><div class="row" style="justify-content:center"><button class="btn" data-a="npnew">+ New project</button><button class="btn alt" data-a="projects">Import or shared projects</button></div></section>`+'<div class="gap"></div>'+playCard();return}
+  if(EMPTY){app.innerHTML=`<div class="dashboard-head"><h2>Quiz</h2></div><section class="zone" style="text-align:center;padding:36px 18px"><h2 style="font-size:24px;margin-bottom:8px">Make your first quiz</h2><p class="mut" style="margin:0 auto 18px;max-width:460px">Upload notes, slides or lab files to make quiz questions, or import a project someone shared.</p><div class="row" style="justify-content:center"><button class="btn" data-a="npnew">+ New project</button><button class="btn alt" data-a="projects">Import or shared projects</button></div></section>`+'<div class="gap"></div>'+playCard();return}
   const all=count(B.filter(q=>!q.g).map(q=>q.id));
   const resumeIndex=resumeQuestionIndex(),focus=studyFocus(resumeIndex);
   const resumeLabel=resumeIndex>=0?`Continue: question ${resumeIndex+1} of ${S.ids.length}`:'';
-  let h=`<div class="dashboard-head"><div><h2>${esc(PNAME)}</h2><p class="mut">${all.c+all.w} of ${all.t} questions tried</p></div><div class="row"><button class="btn alt" data-a="projects" title="See, add or switch projects">📁 Projects</button>${trackerUser()?`<button class="btn alt" data-a="tracker-open" title="This project's to-do list and steps">📋 Tracker${(n=>n?' ('+n+')':'')(tkMine(tkLoad()).length)}</button>`:''}<details class="xio"><summary class="btn alt" title="Export your progress for an AI, or import a file">⇅ Export / Import</summary><div class="pf-menu" role="menu"><button role="menuitem" data-a="ai-export" title="Copy or download your progress to paste into any AI">📤 Export for AI</button><button role="menuitem" data-a="imp" title="Import a project file, notes or slides">📥 Import file</button></div></details></div><input type="file" id="impfile" accept=".json,.pdf,.docx,.pptx,.html,.htm,.ipynb,.txt,.md,.py,.csv,.doc,.ppt" hidden></div>`;
+  let h=`<div class="dashboard-head"><div><h2>${esc(PNAME)}</h2><p class="mut">${all.c+all.w} of ${all.t} questions tried</p></div><div class="row"><button class="btn alt" data-a="projects" title="See, add or switch projects">📁 Projects</button><details class="xio"><summary class="btn alt" title="Export your progress for an AI, or import a file">⇅ Export / Import</summary><div class="pf-menu" role="menu"><button role="menuitem" data-a="ai-export" title="Copy or download your progress to paste into any AI">📤 Export for AI</button><button role="menuitem" data-a="imp" title="Import a project file, notes or slides">📥 Import file</button></div></details></div><input type="file" id="impfile" accept=".json,.pdf,.docx,.pptx,.html,.htm,.ipynb,.txt,.md,.py,.csv,.doc,.ppt" hidden></div>`;
   /* every unfinished set gets its own Continue button, filtered by the labs picked below */
   const pickedLabs=CFG.labs.length>0&&CFG.labs.length<LABS.length;
   const resumeItems=continueItems();
@@ -3959,7 +3985,7 @@ function drawLiveGame(){
   const game=liveGame,room=game.room;
   const joinOnly=!room&&(GUEST||game.joinOnly);
   game.kp=false;document.body.classList.toggle('kp-on',joinOnly);
-  const back=GUEST?'<button class="chip" data-a="guest-leave">Leave game</button>':'<button class="backbtn" data-a="home" title="Back to Study" aria-label="Back to Study"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>';
+  const back=GUEST?'<button class="chip" data-a="guest-leave">Leave game</button>':'<button class="backbtn" data-a="home" title="Back to Quiz" aria-label="Back to Quiz"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>';
   if(joinOnly){game.kp=true;const ci=document.getElementById('live-code'),ni=document.getElementById('live-name');if(ci&&!game.busy)game.code=ci.value;if(ni&&!game.busy)game.nickname=ni.value;app.innerHTML=guestJoinHTML(game);return}
   if(!room){
     /* keep what was typed when the page redraws */
@@ -7090,10 +7116,60 @@ async function gen(){
 }
 
 /* ---------- Projects page: switch, create from uploaded files, add files, delete ---------- */
+/* ----- Project overview (landing page): quiz progress, pending to-do items from the Tracker, and a timeline of tests and deadlines ----- */
+const ovKey=()=>'amlq-timeline:'+(tkPid()||'aml');
+const OV_KINDS={test:'Test',deadline:'Deadline',lab:'Lab / practical',other:'Other'};
+function ovLoad(){const a=ls.get(ovKey(),[]);return (Array.isArray(a)?a:[]).filter(e=>e&&typeof e.title==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(e.date||'')).sort((x,y)=>x.date.localeCompare(y.date))}
+function ovSave(a){ls.set(ovKey(),a.slice(0,200))}
+const ovDay=d=>{const [y,m,dd]=d.split('-').map(Number);return new Date(y,m-1,dd)};
+const ovIn=d=>{const t=new Date();t.setHours(0,0,0,0);return Math.round((ovDay(d)-t)/864e5)};
+const ovWhen=n=>n===0?'Today':n===1?'Tomorrow':n===-1?'Yesterday':n>0?`In ${n} days`:`${-n} days ago`;
+function ovAdd(){
+  const t=document.getElementById('ov-title'),d=document.getElementById('ov-date'),k=document.getElementById('ov-kind');if(!t||!d)return;
+  const title=t.value.trim().slice(0,100);
+  if(!title){t.focus();t.reportValidity?.();return}if(!d.value){d.focus();d.reportValidity?.();return}
+  ovSave([...ovLoad(),{id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),title,date:d.value,kind:OV_KINDS[k?.value]?k.value:'test'}]);
+  overviewPage();document.getElementById('ov-title')?.focus();
+}
+function landing(){if(signedOutVisitor()||EMPTY)return home();overviewPage()}
+function overviewPage(){
+  if(signedOutVisitor())return home();
+  VIEW='overview';RV=null;profileDraft=null;
+  const ids=B.filter(q=>!q.g).map(q=>q.id),all=count(ids),tried=all.c+all.w,pct=all.t?Math.round(tried/all.t*100):0,acc=tried?Math.round(all.c/tried*100):0;
+  const tu=trackerUser(),tasks=[];let doneN=0;
+  if(tu){try{for(const p of tkMine(tkLoad()))for(const t of p.todo){if(t.done)doneN++;else tasks.push({...t,who:p.name})}}catch(e){}}
+  const ev=ovLoad(),up=ev.filter(e=>ovIn(e.date)>=0),past=ev.filter(e=>ovIn(e.date)<0).reverse(),next=up[0];
+  const item=e=>{const n=ovIn(e.date),dt=ovDay(e.date).toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short',year:'numeric'});
+    return `<li class="${e.kind==='test'?'test':''}${n<0?' past':''}"><div><b>${esc(e.title)}</b><span class="ov-tag">${esc(OV_KINDS[e.kind]||'Other')}</span><div class="when">${dt} · <span class="${n>=0&&n<=7?'soon':''}">${ovWhen(n)}</span></div></div><button class="chip" data-a="ov-del" data-v="${esc(e.id)}" aria-label="Remove ${esc(e.title)}" title="Remove">✕</button></li>`};
+  const kpi=(v,l)=>`<div class="ov-kpi"><b>${v}</b><span>${l}</span></div>`;
+  app.innerHTML=`<div class="dashboard-head"><div><h2>📁 ${esc(PNAME)}</h2><p class="mut">Project overview</p></div><div class="row"><button class="btn alt" data-a="projects" title="See, add or switch projects">📁 Switch project</button></div></div>
+  <div class="ov-kpis">${kpi(`${tried}/${all.t}`,'questions tried')}${kpi(tried?acc+'%':'–','right so far')}${kpi(tu?tasks.length:'–','to-do left')}${kpi(next?esc(ovWhen(ovIn(next.date))):'–',next?'next: '+esc(next.title):'no test added')}</div>
+  <div class="gap"></div>
+  <div class="ov-grid">
+    <section class="zone"><h3>📚 Quiz</h3><p class="mut" style="margin:0">${all.t?`${pct}% of questions tried · ${all.w} wrong to review`:'No questions yet. Upload notes to make some.'}</p>
+      <div class="ov-bar" role="progressbar" aria-label="Questions tried" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div>
+      <button class="btn" data-a="home">Open Quiz</button></section>
+    <section class="zone"><h3>📋 Pending tasks</h3>${tu?(tasks.length?`<p class="mut" style="margin:0">${tasks.length} left · ${doneN} done</p><ul class="ov-tasks">${tasks.slice(0,6).map(t=>`<li><button data-a="ov-todo"><span>${esc(t.text)}</span><span class="mut">${esc(t.section&&t.section!=='To do'?t.section:t.who)}</span></button></li>`).join('')}</ul>${tasks.length>6?`<p class="mut" style="margin:-4px 0 10px;font-size:13px">+${tasks.length-6} more</p>`:''}`:`<p class="mut" style="margin:0 0 12px">${doneN?'All done 🎉':'No to-do items yet.'}</p>`)+'<button class="btn alt" data-a="tracker-open">Open Tracker</button>':'<p class="mut" style="margin:0 0 12px">Sign in to keep a to-do list for this project.</p>'}</section>
+  </div>
+  <div class="gap"></div>
+  <section class="zone ov-tlz"><h3>🗓 Timeline</h3><p class="mut" style="margin:0">Tests, deadlines and labs for this project. Saved on this device.</p>
+    ${up.length?`<ol class="ov-tl">${up.map(item).join('')}</ol>`:'<p class="mut" style="margin:12px 0">Nothing coming up. Add your next test below.</p>'}
+    ${past.length?`<details><summary class="mut">Past (${past.length})</summary><ol class="ov-tl">${past.map(item).join('')}</ol></details>`:''}
+    <div class="ov-add"><label class="field ov-t">What<input id="ov-title" type="text" maxlength="100" placeholder="e.g. AML Test 2" required></label><label class="field">Date<input id="ov-date" type="date" required></label><label class="field">Type<select id="ov-kind">${Object.entries(OV_KINDS).map(([k,l])=>`<option value="${k}">${l}</option>`).join('')}</select></label><button class="btn" data-a="ov-add">Add</button></div>
+  </section>`;
+}
+app.addEventListener('keydown',e=>{if(VIEW==='overview'&&e.key==='Enter'&&(e.target.id==='ov-title'||e.target.id==='ov-date')){e.preventDefault();ovAdd()}});
 function projects(){
   VIEW='proj';RV=null;
   const tgt=NPT?PROJS.find(p=>p.id===NPT):null;
-  const card=(id,name,info,custom)=>`<div class="card"><div class="top"><div><b>${esc(name)}</b><div class="mut">${info}</div></div><div class="row">${(PROJ?PROJ.id:'aml')===id?'<span class="tag">Open now</span>':`<button class="btn" data-open="${id}">Open</button>`}<button class="chip" data-edit="${id}">Edit</button><button class="chip" data-dl="${id}">Download</button>${custom?`${DELP===id?`<button class="chip" data-delyes="${id}">Yes, delete</button><button class="chip" data-a="delno">Cancel</button>`:`<button class="chip" data-del="${id}">Delete</button>`}`:''}</div></div></div>`;
+  /* each project card says plainly what it has: Quiz, Tracker and the next date on its Timeline */
+  let TKD=null;if(trackerUser()){try{TKD=tkLoad()}catch(e){}}
+  const parts=(id,nq)=>{
+    const trk=TKD?TKD.people.filter(x=>x.proj===id):null,left=trk?trk.reduce((n,x)=>n+x.todo.filter(t=>!t.done).length,0):0;
+    const ev=(a=>Array.isArray(a)?a:[])(ls.get('amlq-timeline:'+id,[])).filter(e=>e&&/^\d{4}-\d{2}-\d{2}$/.test(e.date||'')&&ovIn(e.date)>=0).sort((a,b)=>a.date.localeCompare(b.date))[0];
+    const tag=(on,t)=>`<span class="pj-part${on?'':' off'}">${t}</span>`;
+    return `<div class="pj-parts">${tag(nq!==0,'📚 Quiz'+(nq==null?'':nq?' · '+nq+' questions':' · empty'))}${trk?tag(trk.length,trk.length?'📋 Tracker'+(left?' · '+left+' to do':' · all done'):'📋 No tracker'):''}${tag(!!ev,ev?'🗓 '+esc(ev.title)+' · '+ovWhen(ovIn(ev.date)).toLowerCase():'🗓 No dates')}</div>`};
+  const card=(id,name,info,custom,nq)=>{const cur=(PROJ?PROJ.id:'aml')===id;return `<div class="card pj-card${cur?' cur':''}"><div class="top"><div style="min-width:0"><b>${esc(name)}</b>${cur?' <span class="tag">Open now</span>':''}${info?`<div class="mut">${info}</div>`:''}${parts(id,nq)}</div><div class="row">${cur?'<button class="btn" data-a="overview">View</button>':`<button class="btn" data-open="${id}">Open</button>`}<details class="xio"><summary class="chip" aria-label="More for ${esc(name)}">⋯</summary><div class="pf-menu" role="menu"><button role="menuitem" data-edit="${id}">✏️ Edit</button><button role="menuitem" data-dl="${id}">📤 Download</button>${custom?`<button role="menuitem" data-del="${id}">🗑️ Delete</button>`:''}</div></details></div></div>${custom&&DELP===id?`<div class="row" style="margin-top:10px"><span class="mut">Delete ${esc(name)}?</span><button class="chip" data-delyes="${id}">Yes, delete</button><button class="chip" data-a="delno">Cancel</button></div>`:''}</div>`};
   let h;
   if(EDP&&!(NPFORM||tgt||MAN)){
     const p=PROJS.find(x=>x.id===EDP);
@@ -7108,10 +7184,10 @@ function projects(){
     EDP=null;
   }
   if(!(NPFORM||tgt||MAN)){
-    h=`<div class="top"><h2 style="margin:0">📁 Projects</h2><div class="row" style="margin-left:auto"><button class="backbtn" data-a="home" title="Back to Study" aria-label="Back to Study"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button class="btn" data-a="npnew">+ New project</button></div></div><p class="mut" id="impmsg" style="margin:8px 0 0">${esc(IMPMSG)}</p><div class="gap"></div><h2 style="font-size:22px;margin-bottom:12px">My projects</h2><div class="plist">`;
-    if(AMLON)h+=card('aml','AML Test 2','Built in · Test 2 practice, code exercises and Quiz Sprint',false);
-    PROJS.forEach(p=>{h+=card(p.id,p.name,p.labs.length+' topics · '+p.qs.length+' questions',true)});
-    if(!PROJS.length)h+=`<p class="mut">No projects of your own yet. Press <b>+ New project</b> to make one from your notes or slides, or <b>Import file</b> on the Study page to load one a friend sent you.</p>`;
+    h=`<div class="top"><h2 style="margin:0">📁 Projects</h2><div class="row" style="margin-left:auto"><button class="backbtn" data-a="overview" title="Back to Project" aria-label="Back to Project"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button class="btn" data-a="npnew">+ New project</button></div></div><p class="mut" id="impmsg" style="margin:8px 0 0">${esc(IMPMSG)}</p><div class="gap"></div><h2 style="font-size:22px;margin-bottom:12px">My projects</h2><div class="plist">`;
+    if(AMLON)h+=card('aml','AML Test 2','Built in: Test 2 practice and code exercises',false,(PROJ?null:B.filter(q=>!q.g).length));
+    PROJS.forEach(p=>{h+=card(p.id,p.name,p.labs.length?p.labs.length+' topic'+(p.labs.length===1?'':'s'):'',true,p.qs.length)});
+    if(!PROJS.length)h+=`<p class="mut">No projects of your own yet. Press <b>+ New project</b> to make one from your notes or slides, or <b>Import file</b> on the Quiz page to load one a friend sent you.</p>`;
     h+=`</div>`;
     if(SHARED&&SHARED.length){
       h+=`<div class="gap"></div><h2 style="font-size:22px;margin-bottom:4px">Shared projects</h2><p class="mut" style="margin:0 0 12px">Ready-made projects anyone can add.</p><div class="plist">`;
@@ -7134,12 +7210,12 @@ function projects(){
   }
   const method=projectMethod();
   if(!tgt)h+=`<label class="lbl" for="npname" style="display:block;margin-top:0">Project name</label><input type="text" id="npname" placeholder="e.g. Data Structures Test 1" maxlength="60" value="${esc(NPNAME)}">
-    <p class="mut" style="margin:6px 0 0">A project has a <b>Study</b> part (notes and quiz questions) and a <b>Tracker</b> (to-do list and steps).</p>
+    <p class="mut" style="margin:6px 0 0">A project has a <b>Quiz</b> part (notes and quiz questions) and a <b>Tracker</b> (to-do list and steps).</p>
     <div class="np-part"><h4>📚 Study <span class="mut">(optional: add files now or later)</span></h4>`;
   h+=`<p class="lbl">How to create questions</p><div class="chips" role="group" aria-label="How to create questions">
     <button class="chip ${method==='built-in'?'on':''}" data-a="np-method" data-v="built-in" aria-pressed="${method==='built-in'}" ${!SAMPLE||NPBUSY?'disabled':''}>Built-in AI</button>
     <button class="chip ${method==='manual'?'on':''}" data-a="np-method" data-v="manual" aria-pressed="${method==='manual'}" ${NPBUSY?'disabled':''}>Use your own AI</button>
-  </div><p id="np-method-note" class="mut">${projectMethodNote()}</p>
+  </div><p id="np-method-note" class="mut">${projectMethodNote()}</p><div id="np-guide">${npGuide(tgt)}</div>
   <label class="lbl" style="display:block">Files</label><div class="drop" id="npdrop"><div class="row" style="justify-content:center;gap:8px"><label class="btn alt" for="npfiles" style="cursor:pointer">＋ Add files</label><label class="btn alt" for="npdir" style="cursor:pointer">＋ Add a folder</label></div>
     <p class="mut" style="margin:8px 0 0;font-size:12.5px">or drop files here · PDF, Word, PowerPoint, photos of notes, HTML, .ipynb, .txt, .md, .py, .csv</p>
     <input type="file" id="npfiles" multiple accept=".pdf,.docx,.pptx,.html,.htm,.ipynb,.txt,.md,.py,.csv,.json,.jpg,.jpeg,.png,.webp,.heic,.heif" hidden><input type="file" id="npdir" webkitdirectory multiple hidden>
@@ -7239,6 +7315,31 @@ async function readFile(f){
 function saveProjs(){try{localStorage.setItem(PKEY,JSON.stringify(PROJS));return true}catch(e){return false}}
 const projectMethod=()=>!SAMPLE||NP_METHOD==='manual'?'manual':'built-in';
 const projectMethodNote=()=>projectMethod()==='manual'?'Copy a prompt into Claude, ChatGPT or Gemini, then paste the reply back.':`${AINAME} writes questions from each file.`;
+/* step-by-step guide under "How to create questions", with an example for each step */
+function npGuide(tgt){
+  const ex=t=>` <span class="np-ex">e.g. ${t}</span>`,first=tgt?`Check the title says you are adding to <b>${esc(tgt.name)}</b>.`:`Type a <b>Project name</b> at the top.${ex('AIM, or Year 2 Maths')}`,go=`<b>${esc(projectSubmitLabel(tgt))}</b>`;
+  const steps=projectMethod()==='manual'?[first,
+    'Choose <b>Use your own AI</b> (above).',
+    `Press <b>＋ Add files</b> and pick your notes or slides, or <b>＋ Add a folder</b> for a whole week.${ex('Week1_Intro.pdf, Week2_Search.pptx')}`,
+    'Check the file list. Remove any file you do not need.',
+    `Optional: type what to <b>focus on</b>.${ex('definitions and formulas, week 3 only')}`,
+    `Pick <b>Questions per file</b>.${ex('10')}`,
+    `Press ${go}. You get one prompt for each file.`,
+    'Press <b>Copy prompt</b>, then open Claude, ChatGPT or Gemini in a new tab. Paste it and send.',
+    `Copy the AI's <b>whole reply</b> and paste it in <b>Paste the AI's reply here</b>.${ex('it starts with [{"l": "S1", "q": ...')}`,
+    'Press <b>Add questions</b>. Repeat steps 8–9 for each file, then open <b>Quiz</b> to practise.']
+  :[first,
+    'Keep <b>Built-in AI</b> chosen (above).',
+    `Press <b>＋ Add files</b> and pick your notes or slides, or <b>＋ Add a folder</b> for a whole week.${ex('Week1_Intro.pdf, Week2_Search.pptx')}`,
+    'Check the file list. Remove any file you do not need.',
+    `Optional: type what to <b>focus on</b>.${ex('definitions and formulas, week 3 only')}`,
+    `Pick <b>Questions per file</b>.${ex('10')}`,
+    `Optional: open <b>Choose question types</b> to set the mix.${ex('6 single answer, 2 multiple answers, 2 short answer')}`,
+    `Press ${go}.`,
+    'Wait while it works and keep this tab open. Each file becomes a topic with its own questions.',
+    'Open <b>Quiz</b> and start. To add more notes later: Project → Switch project → ⋯ → Edit → Add files.'];
+  return `<details class="np-guide" open><summary>📖 Step-by-step guide</summary><ol>${steps.map(x=>`<li>${x}</li>`).join('')}</ol></details>`;
+}
 const projectSubmitLabel=tgt=>projectMethod()==='manual'?'Next: make the prompt':tgt?'Add and make questions':'Create project';
 async function createProj(){
   if(NPBUSY)return;
@@ -9391,7 +9492,7 @@ async function tkGitSync(){
 const tkMoreMenu=(id,edit,del)=>`<details class="xio tk-more"><summary class="chip" aria-label="More: edit, download or delete" title="More"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="5" cy="12" r="2" fill="currentColor"/><circle cx="12" cy="12" r="2" fill="currentColor"/><circle cx="19" cy="12" r="2" fill="currentColor"/></svg></summary><div class="pf-menu" role="menu">${edit?`<button role="menuitem" data-tk="${edit}" data-tv="${esc(id)}">✏️ Edit</button>`:''}<button role="menuitem" data-tk="dl" data-tv="${esc(id)}">📥 Download (.md)</button><button role="menuitem" class="del" data-tk="${del}" data-tv="${esc(id)}">🗑 Delete</button></div></details>`;
 const tkDelRow=(x,del,id)=>`<div class="tk-delrow" role="alert"><span>Delete “${esc(x.name)}” and its ${tkPlural(x.steps.length,'step')}? This cannot be undone. Download it first to keep a copy.</span><div class="row"><button class="chip tk-arm" data-tk="${del}" data-tv="${esc(id)}">Yes, delete</button><button class="chip" data-tk="list-nodel">Cancel</button></div></div>`;
 /* "Project: X · Switch project" under the Tracker heading */
-function tkProjLine(n){const pn=tkPname(tkPid());return pn?`Project: <b>${esc(pn)}</b> · its Study and Tracker go together. ${n?'':'<button class="chip" data-a="projects">📁 Switch project</button>'}`:'Keep track of what you did and what is left, step by step. Make a project on Study → Projects to group trackers with their Study.'}
+function tkProjLine(n){const pn=tkPname(tkPid());return pn?`Project: <b>${esc(pn)}</b> · its Quiz and Tracker go together. ${n?'':'<button class="chip" data-a="projects">📁 Switch project</button>'}`:'Keep track of what you did and what is left, step by step. Make a project on Project → Switch project to group trackers with their Study.'}
 /* a tracker as Markdown in the same layout the importer reads, so a download can be imported again */
 function tkToMd(p){
   const M=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],day=s=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s||'');return m?`${+m[3]} ${M[m[2]-1]} ${m[1]} – `:''};
@@ -9608,7 +9709,7 @@ addEventListener('hashchange',()=>{if(location.hash!=='#tracker')return;try{hist
 
 const inQuiz=()=>!!(S&&!S.done&&S.ids.length&&S.ids.every(id=>BY[id]&&(S.mode||BY[id].g||CFG.labs.includes(BY[id].l))));
 function toWhere(){stopSongPreview();if(typeof GATE!=='undefined'&&GATE&&(!SY.user||SY.user.isAnonymous))return;closeModal();RV=null;EDP=null;EDDEL=null;NPFORM=false;
-  if(inQuiz()){if(S.i<0||S.i>=S.ids.length)S.i=0;quiz()}else home();window.scrollTo(0,0)}
+  if(inQuiz()){if(S.i<0||S.i>=S.ids.length)S.i=0;quiz()}else landing();window.scrollTo(0,0)}
 /* Games are open to everyone: a visitor who is not signed in sees Sign in and the Games pages only */
 const OPEN_VIEWS=['games','chess','guess','arcade'];
 function signedOutVisitor(){try{return !!GATE&&!SY.user&&!GUEST}catch(e){return false}}
@@ -9637,12 +9738,13 @@ function updateNavigation(){
   nav.hidden=VIEW==='gate'||!app.firstElementChild;
   const tk=nav.querySelector('[data-page="tracker"]');if(tk)tk.hidden=!trackerUser();
   /* signed out: only Games and a Sign in button */
-  const out=signedOutVisitor();nav.querySelectorAll('[data-page="home"],[data-page="profile"]').forEach(b=>{b.hidden=out});
+  const out=signedOutVisitor();nav.querySelectorAll('[data-page="home"],[data-page="profile"],[data-page="overview"]').forEach(b=>{b.hidden=out});
   const si=nav.querySelector('[data-page="signin"]');if(si)si.hidden=!out;
-  const page=VIEW==='tracker'?'tracker':['music','profile'].includes(VIEW)?VIEW:['settings','admin','leaderboard','friends'].includes(VIEW)?'profile':['games','chess','guess','webquiz','restricted-anime','bonus-quiz','arcade'].includes(VIEW)?'games':VIEW==='admin'?'settings':VIEW==='leaderboard'?'profile':'home';
+  const page=VIEW==='tracker'?'tracker':['overview','proj'].includes(VIEW)?'overview':['music','profile'].includes(VIEW)?VIEW:['settings','admin','leaderboard','friends'].includes(VIEW)?'profile':['games','chess','guess','webquiz','restricted-anime','bonus-quiz','arcade'].includes(VIEW)?'games':VIEW==='admin'?'settings':VIEW==='leaderboard'?'profile':'home';
   nav.querySelectorAll('.nav-destinations [data-page]').forEach(button=>{
     if(button.dataset.page===page)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');
   });
+  nav.querySelector('[data-page="overview"]')?.classList.toggle('in',page==='home'||page==='tracker');
   updateMusicControls();
 }
 {const nav=document.getElementById('app-nav');const setH=()=>document.body.style.setProperty('--navh',(nav.hidden?0:nav.offsetHeight)+'px');if('ResizeObserver' in window)new ResizeObserver(setH).observe(nav);addEventListener('resize',setH);setH()}
@@ -9653,6 +9755,7 @@ document.getElementById('app-nav').addEventListener('click',e=>{
   if(page===VIEW){if(page==='home')window.scrollTo(0,0);return}
   profileDraft=null;closeModal();
   if(page==='home')home();
+  else if(page==='overview')overviewPage();
   else if(page==='proj'){EDP=null;EDDEL=null;NPT=null;NPFORM=false;MAN=null;NPMSG='';DELP=null;projects()}
   else if(page==='games'){gamesPage();window.scrollTo(0,0)}
   else if(page==='settings')settings();
@@ -9749,6 +9852,10 @@ app.addEventListener('click',e=>{
   else if(a==='friends'||a.startsWith('fr-')){friendsAction(a,b)}
   else if(a==='games'||a==='chess'||a.startsWith('ch-')){chessAction(a,b)}
   else if(a==='tracker-open'){trackerPage();window.scrollTo(0,0)}
+  else if(a==='overview'){overviewPage();window.scrollTo(0,0)}
+  else if(a==='ov-todo'){if(trackerUser()){TK.tab='todo';trackerPage();window.scrollTo(0,0)}}
+  else if(a==='ov-add')ovAdd();
+  else if(a==='ov-del'){ovSave(ovLoad().filter(e=>e.id!==b.dataset.v));overviewPage()}
   else if(a==='anime-play'){guessAction('guess-mode',{dataset:{v:'scene'}})}
   else if(a.startsWith('arc-')){arcOpen(a.slice(4))}
   else if(a==='char-play'){guessAction('guess-mode',{dataset:{v:'char'}})}
@@ -9860,6 +9967,7 @@ app.addEventListener('click',e=>{
       button.classList.toggle('on',chosen);button.setAttribute('aria-pressed',chosen);
     });
     document.getElementById('np-method-note').textContent=projectMethodNote();
+    {const gd=document.getElementById('np-guide');if(gd)gd.innerHTML=npGuide(NPT?PROJS.find(p=>p.id===NPT):null)}
     const pv=document.getElementById('np-privacy');if(pv)pv.textContent='🔒 '+npPrivacy();npCount();
     app.querySelector('[data-a=npgo]').textContent=projectSubmitLabel(NPT);
   }
@@ -10668,6 +10776,7 @@ function restoreTabView(){
       webQuizPage();break;
     case 'live': if(!restoreTabLive(state.live))return false;break;
     case 'home': home();break;
+    case 'overview': overviewPage();break;
     default: return false;
   }
   if(state.tracker&&app.querySelector('.question-tracker'))app.querySelector('.question-tracker').open=true;
@@ -10702,7 +10811,7 @@ function enterApp(){
   const flash=sessionStorage.getItem('amlq-flash');
   if(flash){sessionStorage.removeItem('amlq-flash');IMPMSG=flash;projects();return}
   if(PENDING_TRACKER){PENDING_TRACKER=false;try{history.replaceState(history.state,'',location.pathname+location.search)}catch(e){}trackerPage();return}
-  if(PENDING_JOIN||PENDING_CHESS||PENDING_FRIEND||spotOpen||!restoreTabView())home();
+  if(PENDING_JOIN||PENDING_CHESS||PENDING_FRIEND||spotOpen||!restoreTabView())landing();
 }
 setInterval(()=>{if(ENTERED)expireChatHistory()},3600000);
 if(GATE){gate();syncLoad().then(()=>{if(!SY.ready){if(VIEW==='live'&&liveGame?.joinOnly){liveGame.status='Could not connect. Check your internet and try again.';drawLiveGame();return}app.innerHTML='<div class="gap"></div><section class="zone" style="max-width:560px;margin:0 auto"><h2 style="font-size:22px">Could not load sign-in</h2><p class="mut">Check your internet connection, then reload the page.</p><button class="btn" onclick="location.reload()">Reload</button></section>'}else if((!SY.user||SY.user.isAnonymous)&&VIEW==='gate')gate()})}
