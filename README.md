@@ -55,13 +55,13 @@ The repository's default Firebase configuration connects the local copy to the s
 
 ### Detect music playing on Windows
 
-1. On the Windows laptop playing your music, download [RevisionQuiz-Music.exe](https://hub234jq.github.io/LockInLah/tools/RevisionQuiz-Music.exe) and open it once. If Windows says it protected your PC, click **More info**, then **Run anyway** (the file is not code-signed). It installs itself to `%LOCALAPPDATA%\RevisionQuiz` and asks whether to start with Windows.
-2. It runs hidden as a ♪ icon near the clock (right-click it to turn **Start with Windows** on or off, or **Quit**).
+1. On the Windows laptop playing your music, download [LockInLah-Music.exe](https://hub234jq.github.io/LockInLah/tools/LockInLah-Music.exe) and open it once. If Windows says it protected your PC, click **More info**, then **Run anyway** (the file is not code-signed). It installs itself to `%LOCALAPPDATA%\RevisionQuiz` and asks whether to start with Windows.
+2. It runs hidden as a purple LockInLah icon near the clock (right-click it to turn **Start with Windows** on or off, or **Quit**).
 3. In LockInLah, tap the ✦ menu bubble, choose **Music**, then **Connect** beside **This laptop**. If your browser asks to look for devices on your network, click **Allow**.
 
-To update it, right-click the ♪ icon, choose **Quit**, then open the new file.
+To update it, right-click the LockInLah icon, choose **Quit**, then open the new file. It upgrades the old RevisionQuiz helper in place (same install folder and startup entry).
 
-SHA-256 of the current `RevisionQuiz-Music.exe`: `6c8f7b6632339a0d63e1d3bce1c2000bd3f989a01fb833ca18939ff26c2cbe79`. It is built with PyInstaller from `tools/windows-now-playing.py`; if you prefer, run that script with `tools/start-windows-now-playing.cmd` instead (needs Python 3.11 or newer).
+SHA-256 of the current `LockInLah-Music.exe` (v5.1): `ad041006a0f35991b07a106ca04f17ee31cc759e8702c7f5589ccffd2fbfe81a`. The same build is on [GitHub Releases](https://github.com/Hub234JQ/LockInLah/releases/tag/windows-helper-v5.1). It is built with PyInstaller from `tools/windows-now-playing.py`; if you prefer, run that script with `tools/start-windows-now-playing.cmd` instead (needs Python 3.11 or newer).
 
 **Security:** the helper only listens on `127.0.0.1` (this laptop), only answers requests from the LockInLah site (checked by `Origin` and `Host`, which also blocks DNS rebinding), takes the port exclusively so no other program can share it, and only allows play/pause, next, previous and seeking. It shares the current song's title, artist, app and position and nothing else. Windows generally does not give it the next track in another app's queue.
 
