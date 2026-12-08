@@ -377,7 +377,7 @@ body.chat-open #menufab:not(.open){z-index:40}
 .chatpanel .cht b{display:flex;align-items:center;gap:7px}.chatpanel .cht b::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--ok);flex:none}
 .chatpanel #chwhere{color:var(--mut);opacity:1}
 .chatpanel .chb{scrollbar-width:thin;scrollbar-color:var(--line) transparent}
-.chatpanel .chb>p.mut,.chatpanel #askmsgs>p.mut{align-self:center;margin:6px 0 2px;padding:3px 10px;border-radius:99px;background:var(--bg);border:1px solid var(--line);font-size:11px;max-width:92%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chatpanel .chb>p.mut,.chatpanel #askmsgs>p.mut{flex:none;line-height:1.4;color:var(--mut);align-self:center;margin:6px 0 2px;padding:3px 10px;border-radius:99px;background:var(--bg);border:1px solid var(--line);font-size:11px;max-width:92%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .chatpanel .chthreads{padding:6px 10px;gap:6px}.chatpanel .chthreads select{min-height:32px;font-size:13px;border-radius:10px}.chatpanel .chthreads button{min-height:32px;font-size:12px}
 .helper-steps{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-top:6px}.helper-steps ol{margin:0 0 8px;padding-left:20px;display:grid;gap:8px}.helper-steps a.btn{display:inline-block;text-decoration:none}
 .cmp{margin-top:12px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--zone)}
@@ -968,7 +968,7 @@ body.chat-open #menufab:not(.open){z-index:40}
 .chatpanel .chempty button{margin:4px 3px 0;font-size:13px;min-height:34px;padding:4px 12px}
 .chatpanel .chmore{align-self:center;font-size:12px;min-height:30px;padding:3px 12px}
 .chatpanel .chf{flex:none;display:flex;gap:8px;align-items:flex-end;padding:8px 22px 8px 8px;border-top:1px solid var(--line);background:var(--bg)}
-.chatpanel .chf #askin{flex:1;min-height:42px;max-height:120px;border-radius:21px;padding:10px 14px;line-height:1.35;resize:none;overflow-y:auto}
+.chatpanel .chf #askin{flex:1;min-width:0;min-height:42px;max-height:120px;border-radius:21px;padding:10px 14px;font-size:15px;line-height:1.35;resize:none;overflow-y:auto;scrollbar-width:none}.chatpanel .chf #askin::-webkit-scrollbar{display:none}.chatpanel .chf #askin::placeholder{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .chatpanel .chsend{flex:none;width:42px;height:42px;border:0;border-radius:50%;background:var(--co);color:var(--coi);font-size:18px;display:grid;place-items:center}
 .chatpanel .chsend:disabled{opacity:.45}
 .chatpanel .chatt{flex:none;width:42px;height:42px;border:1px solid var(--line);border-radius:50%;background:transparent;color:var(--mut);display:grid;place-items:center;padding:0;cursor:pointer}
@@ -987,10 +987,11 @@ body.chat-open #menufab:not(.open){z-index:40}
 .chatpanel .chbar{flex:none;display:flex;align-items:center;gap:8px;padding:4px 12px 0 0;border-top:1px solid var(--line);background:var(--bg)}
 .chatpanel .chmod{font-size:11px}.chatpanel .chmod select{min-height:28px!important;font-size:12px!important;border-radius:8px;padding-block:2px!important}
 .chatpanel .chbar .chmod{flex:1;min-width:0;border:0}
+.chatpanel .chreset{flex:none;display:inline-flex;align-items:center;gap:5px;min-height:28px;padding:2px 10px;font-size:12px;color:var(--mut);margin-left:auto}.chatpanel .chreset:hover{color:var(--co)}.chatpanel .chreset .svi{width:14px;height:14px;margin:0}
 .chatpanel .chlatest{position:absolute;right:12px;top:var(--jump-top,56px);z-index:3;width:36px;height:36px;min-height:36px;padding:0;border-radius:50%;font-size:18px;display:grid;place-items:center;box-shadow:0 2px 8px rgba(0,0,0,.35)}
 .chatpanel .chlatest[hidden]{display:none}
 .chatpanel .ch-prompts{display:flex;gap:6px;overflow-x:auto;flex:none;padding:6px 10px;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,#000 88%,transparent);mask-image:linear-gradient(90deg,#000 88%,transparent);background:var(--zone)}.chatpanel .ch-prompts::-webkit-scrollbar{display:none}
-.chatpanel .ch-prompts>*{background:var(--bg)}.chatpanel .ch-prompts>*:last-child{margin-right:24px}
+.chatpanel .ch-prompts>*{background:var(--bg);flex:none;white-space:nowrap;min-height:32px;padding:4px 12px;font-size:13px}.chatpanel .ch-prompts>*:last-child{margin-right:24px}
 .chatpanel .ch-prompts[hidden]{display:none}
 .chatpanel [data-chat-prompt]{white-space:nowrap;font-size:12px;min-height:30px;flex:none}
 .chatpanel .msg time{display:inline;margin:0;font-size:11px}
@@ -3186,7 +3187,7 @@ const ICONS={
   zap:'<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',
   camera:'<path d="M3 8a2 2 0 0 1 2-2h2l2-3h6l2 3h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><circle cx="12" cy="13" r="4"/>',
   search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>',
-  undo:'<path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/>',
+  reset:'<path d="M3 12a9 9 0 1 0 2.6-6.4L3 8"/><path d="M3 3v5h5"/>',undo:'<path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/>',
   pencil:'<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>',
   users:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.5 3-5.5 6.5-5.5s6.5 2 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.8c2.2.6 3.5 2.4 3.5 5.2"/>',
   gear:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1"/>',
@@ -3496,7 +3497,7 @@ function syncChatLayout(pan,visible){
   if(PHONE()&&!canDock){const sp=!pan.classList.contains('big');toggle.setAttribute('aria-pressed',sp);toggle.title=sp?'Full screen chat':'Split screen';}
   if(docked){
     pan.style.cssText='';
-    pan.style.setProperty('--dock-nav',document.getElementById('app-nav').offsetHeight+'px');
+    {const r=document.getElementById('app-nav').getBoundingClientRect();/* only a bar across the top pushes the chat down; the desktop sidebar is full height */pan.style.setProperty('--dock-nav',(r.top<=1&&r.width>innerWidth*.6?Math.round(r.height):0)+'px')}
     if(pan.parentElement!==dock)dock.appendChild(pan);
   }else if(pan.parentElement===dock){pan.style.cssText='';document.body.appendChild(pan)}
 }
@@ -3521,11 +3522,11 @@ function chatUI(){
     document.body.appendChild(calc);dragMove(calc,'amlq-pos-calcfab');calc.title='Tap to open. Drag to move.';
   }
   if(!pan){pan=document.createElement('div');pan.id='chatpanel';pan.className='chatpanel'+(ls.get(CPOS,{}).big&&!PHONE()?' big':'');pan.setAttribute('role','dialog');pan.setAttribute('aria-label','Revi, AI study buddy');
-    pan.innerHTML='<div class="chd" title="Drag to move"><div class="cht"><b>Ask '+esc(AINAME)+'</b><div id="chwhere"></div></div><button id="chsplit" aria-label="Split screen" title="Split screen" aria-pressed="false">◫</button><button id="chsize" aria-label="Bigger or smaller" title="Bigger / smaller (or pinch with two fingers)">⤢</button><button id="chstyb" aria-label="How the AI answers" title="How the AI answers">Aa</button><button id="chclr" aria-label="Delete chats shown" title="Delete the chats shown">🗑</button>'+toolPinControls('Revi',true)+'<button id="chclose" aria-label="Close chat" title="Close">✕</button></div>'
+    pan.innerHTML='<div class="chd" title="Drag to move"><div class="cht"><b>Ask '+esc(AINAME)+'</b><div id="chwhere"></div></div><button id="chsplit" aria-label="Split screen" title="Split screen" aria-pressed="false">◫</button><button id="chsize" aria-label="Bigger or smaller" title="Bigger / smaller (or pinch with two fingers)">⤢</button><button id="chstyb" aria-label="How the AI answers" title="How the AI answers">Aa</button><button id="chclose" aria-label="Close chat" title="Close">✕</button></div>'
       +'<div class="chthreads" hidden><select id="chat-thread" aria-label="Conversation"></select><button class="chip" id="chat-new" type="button">+ New chat</button></div><div class="chdel" id="chdel" role="alertdialog" aria-label="Delete chat" hidden><span id="chdeltxt"></span><button class="chip" id="chdelyes" type="button">Delete</button><button class="chip" id="chdelno" type="button">Cancel</button></div><div class="chsty" id="chsty" hidden></div><div class="chsub">Or ask in your own app: <button data-sub="claude" title="Opens claude.ai with this question (uses your Claude subscription)">Claude ↗</button><button data-sub="chatgpt" title="Opens chatgpt.com with this question (uses your ChatGPT subscription)">ChatGPT ↗</button></div><div class="chb" id="chatbody" tabindex="0" aria-label="Chat messages"></div>'
-      +'<div class="ch-prompts" id="ch-prompts" aria-label="Suggested questions" hidden></div>'+['nw','n','ne','e','se','s','sw','w'].map(side=>`<div class="chgrip" data-resize="${side}" title="Drag to resize" aria-hidden="true"></div>`).join('')+'<div class="chbar"><div class="chmod" id="chmod"></div><button class="chip chlatest" id="chlatest" type="button" aria-label="Jump to latest" title="Jump to latest" hidden>↓</button></div><div class="chatts" id="chatts" aria-live="polite" hidden></div><div class="chf"><button class="chatt no-ic" id="chatt" type="button" aria-label="Attach a picture or file" title="Attach a picture or file. You can also paste a screenshot or drop a file here.">'+ic('clip')+'</button><input type="file" id="chfile" hidden multiple accept="image/*,.pdf,.docx,.pptx,.txt,.md,.csv,.json,.py,.ipynb,.js,.ts,.html,.css,.java,.c,.cpp,.sql,.r"><textarea id="askin" rows="1" placeholder="Ask about this question…" aria-label="Your question"></textarea><button class="chsend" id="chsend" aria-label="Send">➤</button></div>';
+      +'<div class="ch-prompts" id="ch-prompts" aria-label="Suggested questions" hidden></div>'+['nw','n','ne','e','se','s','sw','w'].map(side=>`<div class="chgrip" data-resize="${side}" title="Drag to resize" aria-hidden="true"></div>`).join('')+'<div class="chbar"><div class="chmod" id="chmod"></div><button class="chip chreset no-ic" id="chclr" type="button" aria-label="Clear the chats shown" title="Clear the chats shown (start fresh)">'+ic('reset')+'<span>Clear</span></button><button class="chip chlatest" id="chlatest" type="button" aria-label="Jump to latest" title="Jump to latest" hidden>↓</button></div><div class="chatts" id="chatts" aria-live="polite" hidden></div><div class="chf"><button class="chatt no-ic" id="chatt" type="button" aria-label="Attach a picture or file" title="Attach a picture or file. You can also paste a screenshot or drop a file here.">'+ic('clip')+'</button><input type="file" id="chfile" hidden multiple accept="image/*,.pdf,.docx,.pptx,.txt,.md,.csv,.json,.py,.ipynb,.js,.ts,.html,.css,.java,.c,.cpp,.sql,.r"><textarea id="askin" rows="1" placeholder="Ask about this question…" aria-label="Your question"></textarea><button class="chsend" id="chsend" aria-label="Send">➤</button></div>';
     document.body.appendChild(pan);
-    pan.querySelector('[data-tool-pin]').onclick=()=>{
+    if(pan.querySelector('[data-tool-pin]'))pan.querySelector('[data-tool-pin]').onclick=()=>{
       toggleToolPin(pan);
       syncChatLayout(pan,true);chatPlace();
       pan.querySelector('[data-tool-pin]').focus({preventScroll:true});
@@ -3611,7 +3612,7 @@ function chatUI(){
       resize=null;pan.classList.remove('drag');
       if(!pan.classList.contains('docked'))saveChatSize(pan);
     };
-    pan.addEventListener('lostpointercapture',endResize);
+    pan.addEventListener('lostpointercapture',endResize);pan.addEventListener('pointerup',endResize);pan.addEventListener('pointercancel',endResize);
     /* two fingers: pinch out = bigger, pinch in = smaller (keeps its centre) */
     let pz=null;const dist=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
     pan.addEventListener('touchstart',e=>{if(pan.classList.contains('docked')||e.touches.length!==2)return;const r=pan.getBoundingClientRect();pz={d:dist(e.touches),w:r.width,h:r.height,cx:r.left+r.width/2,cy:r.top+r.height/2};pan.classList.add('drag')},{passive:true});
@@ -11703,7 +11704,8 @@ function fabPick(id){
 const MUSIC_PINNED='rq-music-pinned';
 const TOOL_ORDER='rq-tool-pin-order';
 const toolPinKey=id=>id==='music-panel'?MUSIC_PINNED:'rq-pin-'+id;
-const toolShouldPin=id=>!UTILITY_MOBILE.matches&&ls.get(toolPinKey(id),false)===true;
+/* Revi always floats (drag + resize); only Music, Timer and Calculator can be pinned */
+const toolShouldPin=id=>id!=='chatpanel'&&!UTILITY_MOBILE.matches&&ls.get(toolPinKey(id),false)===true;
 const utilityOrder=()=>{const order=ls.get(TOOL_ORDER,[]);return Array.isArray(order)?order:[]};
 function toolPinControls(title,icon=false){
   return `<span class="utility-order" hidden><button type="button" class="chip" data-pin-move="-1" aria-label="Move ${title} up" title="Move up">↑</button><button type="button" class="chip" data-pin-move="1" aria-label="Move ${title} down" title="Move down">↓</button></span><button type="button" class="chip tool-pin-button" data-tool-pin="${title}" ${icon?'data-pin-icon':''} aria-pressed="false">Pin</button>`;
@@ -11775,12 +11777,10 @@ function dockUtilityPanel(panel,pinned){
   const header=panel.querySelector('.calculator-head');
   if(header)header.toggleAttribute('data-floating',!pinned);
   const button=panel.querySelector('[data-tool-pin]');
-  const label=(pinned?'Expand ':'Pin ')+button.dataset.toolPin;
-  button.innerHTML=pinned?MUSIC_IC.expand:MUSIC_IC.pin;button.classList.add('mpin');
   const head=panel.querySelector('.calculator-head,.chd');if(head){if(pinned)head.title='Drag to move up or down';else if(head.classList.contains('chd'))head.title='Drag to move';}
-  button.setAttribute('aria-label',label);
-  button.title=label;
-  button.setAttribute('aria-pressed',pinned);
+  if(button){const label=(pinned?'Expand ':'Pin ')+button.dataset.toolPin;
+    button.innerHTML=pinned?MUSIC_IC.expand:MUSIC_IC.pin;button.classList.add('mpin');
+    button.setAttribute('aria-label',label);button.title=label;button.setAttribute('aria-pressed',pinned)}
   if(pinned){
     const dock=utilityDock();
     if(panel.parentElement!==dock){
@@ -11790,7 +11790,7 @@ function dockUtilityPanel(panel,pinned){
       if(index<0)ls.set(TOOL_ORDER,[...order,panel.id]);
     }
   }else if(panel.parentElement?.id==='utility-dock'){
-    panel.querySelector('.utility-order').hidden=true;
+    const uo=panel.querySelector('.utility-order');if(uo)uo.hidden=true;
     document.body.append(panel);
   }
   refreshUtilityOrder();
