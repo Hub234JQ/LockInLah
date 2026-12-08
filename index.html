@@ -246,7 +246,7 @@ body.chat-open #menufab:not(.open){z-index:40}
 .guess-pic{width:auto;max-width:100%;height:min(42vh,400px);aspect-ratio:3/4;margin:12px auto;border-radius:14px;border:1px solid var(--line);background-color:var(--bg);background-repeat:no-repeat;transition:background-size .35s,background-position .35s}
 .guess-pic.scene{width:min(100%,560px);height:auto;aspect-ratio:16/9}
 @media (hover:none){#guess-keys{display:none}}
-.guess-pic{position:relative;overflow:hidden}@@@END.scene-covers{position:absolute;inset:0;display:grid;grid-template-columns:repeat(5,1fr);grid-template-rows:repeat(4,1fr)}.scene-covers i{background:var(--zone);border:1px solid var(--bg);transition:opacity .35s}.scene-covers i.open{opacity:0}
+.guess-pic{position:relative;overflow:hidden}.scene-covers{position:absolute;inset:0;display:grid;grid-template-columns:repeat(5,1fr);grid-template-rows:repeat(4,1fr)}.scene-covers i{background:var(--zone);border:1px solid var(--bg);transition:opacity .35s}.scene-covers i.open{opacity:0}
 .song-video{margin:14px 0}.song-video video{display:block;width:100%;max-height:min(56vh,420px);border-radius:14px;background:#000}.song-video .song-box{margin-top:10px}.song-box{display:flex;align-items:center;gap:14px;margin:14px 0;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--bg)}.song-play{width:56px;height:56px;border-radius:50%;border:0;background:var(--co);color:var(--bg);font-size:22px;cursor:pointer;flex:none}
 .ch-board{display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);width:min(100%,480px);aspect-ratio:1;margin:0 auto;border-radius:10px;overflow:hidden;border:2px solid var(--line)}
 .ch-sq{border:0;padding:0;margin:0;display:flex;align-items:center;justify-content:center;position:relative;cursor:pointer;font-size:clamp(22px,7.5vw,44px);line-height:1;min-height:0;min-width:0;width:100%;height:100%}
@@ -679,7 +679,7 @@ table{width:100%;border-collapse:collapse;font-size:15px}td,th{padding:8px 6px;b
 </head>
 <body>
 <nav class="app-nav" id="app-nav" aria-label="Main navigation" hidden><div class="nav-inner">
-  <div class="nav-brand"><span>📘 Revision Quiz</span><button type="button" class="upd-btn" data-upd hidden title="A new version is ready. Click to reload." aria-label="Reload to get the new version"></button></div><div class="nav-destinations"><button type="button" data-page="home"><span class="nav-ic" aria-hidden="true">📚</span>Study</button><button type="button" data-page="games"><span class="nav-ic" aria-hidden="true">🎮</span>Games</button><button type="button" data-page="profile"><span class="nav-ic" aria-hidden="true">👤</span>Profile</button><button type="button" data-page="tracker" hidden><span class="nav-ic" aria-hidden="true">📋</span>Tracker</button></div>
+  <div class="nav-brand"><span>📘 Revision Quiz</span><button type="button" class="upd-btn" data-upd hidden title="A new version is ready. Click to reload." aria-label="Reload to get the new version"></button></div><div class="nav-destinations"><button type="button" data-page="home"><span class="nav-ic" aria-hidden="true">📚</span>Study</button><button type="button" data-page="games"><span class="nav-ic" aria-hidden="true">🎮</span>Games</button><button type="button" data-page="profile"><span class="nav-ic" aria-hidden="true">👤</span>Profile</button><button type="button" data-page="tracker" hidden><span class="nav-ic" aria-hidden="true">📋</span>Tracker</button><button type="button" data-page="signin" hidden><span class="nav-ic" aria-hidden="true">🔑</span>Sign in</button></div>
   <div class="now-strip" id="music-mini" hidden><button type="button" id="mini-track" data-page="music"></button><button type="button" class="chip" id="mini-play" data-music="toggle">Play</button><button type="button" class="chip" id="mini-next" data-music="next" aria-label="Next track">Next</button></div>
 </div></nav>
 <section class="music-video" id="music-video" aria-label="YouTube video" hidden></section>
@@ -3561,7 +3561,7 @@ function home(){if(takePendingJoin())return;if(signedUser()&&PENDING_CHESS){cons
   const all=count(B.filter(q=>!q.g).map(q=>q.id));
   const resumeIndex=resumeQuestionIndex(),focus=studyFocus(resumeIndex);
   const resumeLabel=resumeIndex>=0?`Continue: question ${resumeIndex+1} of ${S.ids.length}`:'';
-  let h=`<div class="dashboard-head"><div><h2>${esc(PNAME)}</h2><p class="mut">${all.c+all.w} of ${all.t} questions tried</p></div><div class="row"><button class="btn alt" data-a="projects" title="See, add or switch projects">📁 Projects</button><button class="btn alt" data-a="ai-export" title="Copy or download your progress to paste into any AI">Export for AI</button><button class="btn alt" data-a="imp">Import file</button></div><input type="file" id="impfile" accept=".json,.pdf,.docx,.pptx,.html,.htm,.ipynb,.txt,.md,.py,.csv,.doc,.ppt" hidden></div>`;
+  let h=`<div class="dashboard-head"><div><h2>${esc(PNAME)}</h2><p class="mut">${all.c+all.w} of ${all.t} questions tried</p></div><div class="row"><button class="btn alt" data-a="projects" title="See, add or switch projects">📁 Projects</button>${trackerUser()?`<button class="btn alt" data-a="tracker-open" title="This project's to-do list and steps">📋 Tracker${(n=>n?' ('+n+')':'')(tkMine(tkLoad()).length)}</button>`:''}<button class="btn alt" data-a="ai-export" title="Copy or download your progress to paste into any AI">Export for AI</button><button class="btn alt" data-a="imp">Import file</button></div><input type="file" id="impfile" accept=".json,.pdf,.docx,.pptx,.html,.htm,.ipynb,.txt,.md,.py,.csv,.doc,.ppt" hidden></div>`;
   /* every unfinished set gets its own Continue button, filtered by the labs picked below */
   const pickedLabs=CFG.labs.length>0&&CFG.labs.length<LABS.length;
   const resumeItems=continueItems();
@@ -4193,6 +4193,7 @@ const SCENE_LEVELS={
 const ANIME_MEDIA_MODES={scene:'Scene',char:'Character',song:'Opening',mix:'Mix'};
 const ANIME_MEDIA_TITLES={scene:'Popular anime',char:'Anime characters',song:'Openings',mix:'Scenes & openings'};
 const SONG_MEDIA={audio:'Audio',video:'Video'};
+const HIDE_STYLES={tiles:'Square tiles',zoom:'Zoom in'};
 /* [anime, [still images in scenes/]]: frames taken from AnimeThemes opening videos and hand-checked: scenery only, no characters. */
 const SCENE_SHOTS=[
   ["Attack on Titan",["shingekinokyojins4-88.webp", "shingekinokyojins4-462.webp"]],
@@ -4225,7 +4226,7 @@ const SCENE_SHOTS=[
   ["DARLING in the FRANXX",["darlinginthefranxx-700.webp"]]
 ];
 function newGuessRun(mode){
-  return {mode,mediaType:'scene',songMedia:'audio',mediaCount:10,plan:null,difficulty:'normal',series:'',busy:false,msg:'',chars:[],round:null,n:0,score:0,title:'',request:0};
+  return {mode,mediaType:'scene',songMedia:'audio',hide:mode==='scene'?'tiles':'zoom',mediaCount:10,plan:null,difficulty:'normal',series:'',busy:false,msg:'',chars:[],round:null,n:0,score:0,title:'',request:0};
 }
 const guessRuns={scene:newGuessRun('scene'),char:newGuessRun('char')};
 let guess=guessRuns.char;
@@ -4240,15 +4241,15 @@ function resetGuessRun(){
 }
 const sceneLevel=g=>SCENE_LEVELS[g.difficulty]||SCENE_LEVELS.normal;
 function guessBestKey(g,count=guessRoundCount(g)){
-  if(g.mode!=='scene')return g.mode+':'+g.title;
+  if(g.mode!=='scene')return g.mode+':'+g.title+(g.hide==='tiles'?':tiles':'');
   const type=g.mediaType;
   const base=type+':'+ANIME_MEDIA_TITLES[type];
   const difficulty=g.difficulty!=='normal'?':'+g.difficulty:'';
   const media=(type==='song'||type==='mix')&&g.songMedia==='video'?':video':'';
-  return base+difficulty+media+(count===10?'':':'+count);
+  return base+difficulty+media+(g.hide==='zoom'&&type!=='song'?':zoom':'')+(count===10?'':':'+count);
 }
 function guessQualifiesForBoard(g){
-  return g.mode==='scene'&&guessRoundCount(g)===10&&g.difficulty==='normal'&&(g.mediaType==='song'||g.mediaType==='scene');
+  return g.mode==='scene'&&guessRoundCount(g)===10&&g.difficulty==='normal'&&(g.mediaType==='song'||g.mediaType==='scene'&&g.hide!=='zoom');
 }
 const songClip=(g,zoom)=>sceneLevel(g).clip[zoom];
 /* scene mode: popular anime. Scene = an episode screenshot from Kitsu (no AniList banner: those are character posters). Character = a main character's AniList picture. */
@@ -4307,7 +4308,7 @@ async function guessNewRound(g){
     const [name,imgs]=pool[Math.floor(Math.random()*pool.length)];used.push(name);
     const others=[...new Set([...g.chars.map(c=>c.name),...SCENE_SHOTS.map(s=>s[0])])].filter(n=>n!==name);
     const ans={name,image:'scenes/'+imgs[Math.floor(Math.random()*imgs.length)]};
-    g.round={kind:'scene',ans,opts:shuffle([ans,...shuffle(others).slice(0,3).map(n=>({name:n}))]),zoom:0,tiles:shuffle([...Array(SCENE_TILES).keys()]),part:'Which anime is this scene from?',picked:null};
+    g.round={kind:'scene',ans,opts:shuffle([ans,...shuffle(others).slice(0,3).map(n=>({name:n}))]),zoom:0,x:15+Math.random()*70,y:15+Math.random()*70,tiles:shuffle([...Array(SCENE_TILES).keys()]),part:'Which anime is this scene from?',picked:null};
     return;
   }
   const used=g.used||(g.used=new Set()),chars=g.chars,request=g.request;
@@ -4325,12 +4326,11 @@ async function guessNewRound(g){
   g.loading=false;
   if(!ans){g.msg='Could not load a scene. Try again.';g.chars=[];g.plan=null;return}
   if(g.mode==='scene'){const R=(a,b)=>a+Math.random()*(b-a);const others=charRound?[...new Set(g.chars.flatMap(c=>(c.people||[]).map(p=>p.who)))].filter(n=>n!==ans.name).map(name=>({name})):g.chars.filter(c=>c.name!==ans.name);
-    g.round={kind:charRound?'char':'scene',ans,opts:shuffle([ans,...shuffle(others).slice(0,3)]),zoom:0,x:R(15,85),y:R(15,85),tiles:shuffle([...Array(SCENE_TILES).keys()]),part:'Which anime is this scene from?',picked:null};if(charRound){const [part,x,y]=guessCharPart();Object.assign(g.round,{tiles:null,part,x,y})}return}
+    g.round={kind:charRound?'char':'scene',ans,opts:shuffle([ans,...shuffle(others).slice(0,3)]),zoom:0,x:R(15,85),y:R(15,85),tiles:shuffle([...Array(SCENE_TILES).keys()]),part:'Which anime is this scene from?',picked:null};if(charRound){const [part,x,y]=guessCharPart();Object.assign(g.round,{part,x,y})}return}
   const opts=shuffle([ans,...shuffle(g.chars.filter(c=>c.name!==ans.name)).slice(0,3)]);
   /* zoom on one part of the picture; AniList pictures are mostly upper body, so the areas are approximate */
-  const R=(a,b)=>a+Math.random()*(b-a);
   const [part,x,y]=guessCharPart();
-  g.round={ans,opts,zoom:0,x,y,part,picked:null};
+  g.round={ans,opts,zoom:0,x,y,part,tiles:shuffle([...Array(SCENE_TILES).keys()]),picked:null};
 }
 /* zoom on one part of a character picture (same as the Character tab) */
 function guessCharPart(){
@@ -4354,10 +4354,10 @@ function guessPage(){
       <label class="field">Questions<input id="guess-count" type="number" min="${g.mediaType==='mix'?3:1}" max="20" step="1" inputmode="numeric" required value="${esc(g.mediaCount)}" ${g.busy?'disabled':''}></label>
       ${g.mediaType==='song'||g.mediaType==='mix'?`<div class="lbl" id="aq-songmedia-label">Opening as</div>
       <div class="aq-levels" role="group" aria-labelledby="aq-songmedia-label">${Object.entries(SONG_MEDIA).map(([key,label])=>`<button class="chip${key===g.songMedia?' on':''}" aria-pressed="${key===g.songMedia}" data-a="guess-songmedia" data-v="${key}" ${g.busy?'disabled':''}>${label}</button>`).join('')}</div>`:''}
-      ${g.mediaType==='char'?'<p class="mut">You see a zoomed-in part of a character (hair, eyes, outfit…). Pick their name. Zoom out if stuck, for fewer points.</p>':''}
+      ${g.mediaType==='song'?'':guessHideChips(g)}
       <div class="lbl" id="aq-level-label">Difficulty</div>
       <div class="aq-levels" role="group" aria-labelledby="aq-level-label">${Object.entries(SCENE_LEVELS).map(([key,item])=>`<button class="chip${key===g.difficulty?' on':''}" aria-pressed="${key===g.difficulty}" data-a="guess-level" data-v="${key}" ${g.busy?'disabled':''}>${item.label}</button>`).join('')}</div>
-      <p class="mut" aria-live="polite">${[g.mediaType==='scene'||g.mediaType==='mix'?level.tiles[0]+' of '+SCENE_TILES+' tiles shown at the start':'',g.mediaType==='song'||g.mediaType==='mix'?'first clip '+level.clip[0]+' s':'',g.mediaType==='char'||g.mediaType==='mix'?'characters start zoomed in '+level.zoom[0]+'×':''].filter(Boolean).join(' · ').replace(/^./,c=>c.toUpperCase())}.</p>
+      <p class="mut" aria-live="polite">${[g.mediaType==='song'?'':g.hide==='zoom'?'pictures start zoomed in '+level.zoom[0]+'×':level.tiles[0]+' of '+SCENE_TILES+' tiles shown at the start',g.mediaType==='song'||g.mediaType==='mix'?'first clip '+level.clip[0]+' s':''].filter(Boolean).join(' · ').replace(/^./,c=>c.toUpperCase())}.</p>
       ${hi!=null?`<p class="mut">Best: ${hi} points.</p>`:''}
       <button class="btn" data-a="guess-start" ${g.busy?'disabled':''}>${g.busy?'Loading…':'Start'}</button>
       <p class="mut" role="status">${esc(g.msg)}</p>
@@ -4366,8 +4366,8 @@ function guessPage(){
   }else if(!active){
     body=`<section class="zone"><h3 style="margin-bottom:8px">How to play</h3><ol class="how">
       <li>Type an anime or manga you know, then press <b>Start</b>.</li>
-      <li>You see a <b>zoomed-in part</b> of a character (hair, eyes, outfit…).</li>
-      <li>Pick their name from 4 choices. <b>Zoom out</b> if stuck, for fewer points.</li></ol>
+      ${g.hide==='tiles'?'<li>You see a character picture <b>hidden behind square tiles</b>.</li><li>Pick their name from 4 choices. <b>Reveal more</b> tiles if stuck, for fewer points.</li>':'<li>You see a <b>zoomed-in part</b> of a character (hair, eyes, outfit…).</li><li>Pick their name from 4 choices. <b>Zoom out</b> if stuck, for fewer points.</li>'}</ol>
+    ${guessHideChips(g)}
     <label class="field">Anime or manga<input id="guess-series" type="text" maxlength="80" value="${esc(g.series)}" placeholder="Example: Dagashi Kashi"></label>
     <button class="btn" data-a="guess-start" ${g.busy?'disabled':''}>${g.busy?'Loading…':'Start'}</button>
     <p class="mut" role="status">${esc(g.msg)}</p>
@@ -4380,10 +4380,12 @@ function guessPage(){
     ${guessQualifiesForBoard(g)?`<button class="btn alt aq-share" data-a="leaderboard" data-v="${guessBoard(g)}">Share on leaderboard</button>`:''}</div></section>`;
   }else{
     const opening=r.kind==='song',isChar=r.kind==='char',scene=g.mode==='scene'&&!opening&&!isChar,points=guessRoundPoints(r),right=r.picked!=null&&r.opts[r.picked]===r.ans;
-    const prompt=opening?'Which anime is this song from?':scene?r.part:'Guess from: '+(r.part||'Hair');
-    const z=r.picked!=null?1:(scene?SCENE_ZOOM:isChar&&g.mode==='scene'?sceneLevel(g).zoom:GUESS_ZOOM)[r.zoom];
-    const media=opening?guessSongClue(r):`<div class="guess-pic${scene?' scene':''}" role="img" aria-label="${isChar?'Partly hidden anime character':scene?'Partly hidden anime scene':'Zoomed-in picture of a character'}" style="background-image:url('${esc(r.ans.image)}');background-repeat:no-repeat;background-size:${scene?'cover':z*100+'% auto'};background-position:${scene||z===1?(scene?'50% 50%':'50% 20%'):r.x+'% '+r.y+'%'}">${scene&&r.tiles?sceneTileClue(r,g):''}</div>`;
-    const hint=opening?`<button class="chip" data-a="guess-zoom">Longer clip: ${songClip(g,r.zoom+1)} s (−${points-SONG_PTS[r.zoom+1]})</button>`:guessImageHint(r,scene);
+    /* picture rounds are hidden by square tiles or by zooming in, as picked on the setup page */
+    const tiles=!opening&&g.hide!=='zoom'&&Array.isArray(r.tiles);
+    const prompt=opening?'Which anime is this song from?':scene?r.part:tiles?(g.mode==='scene'?'Who is this character?':'Who is this?'):'Guess from: '+(r.part||'Hair');
+    const z=r.picked!=null||tiles?1:(g.mode==='scene'?sceneLevel(g).zoom:GUESS_ZOOM)[r.zoom];
+    const media=opening?guessSongClue(r):`<div class="guess-pic${scene?' scene':''}" role="img" aria-label="${tiles?'Picture partly hidden by tiles':scene?'Zoomed-in anime scene':'Zoomed-in picture of a character'}" style="background-image:url('${esc(r.ans.image)}');background-repeat:no-repeat;background-size:${scene&&z===1?'cover':z*100+'% auto'};background-position:${z===1?(scene?'50% 50%':'50% 20%'):r.x+'% '+r.y+'%'}">${tiles?sceneTileClue(r,g):''}</div>`;
+    const hint=opening?`<button class="chip" data-a="guess-zoom">Longer clip: ${songClip(g,r.zoom+1)} s (−${points-SONG_PTS[r.zoom+1]})</button>`:guessImageHint(r,tiles);
     body=`<section class="zone"><div class="row" style="justify-content:space-between"><span class="mut">${esc(g.title)} · Round ${g.n} of ${total}${g.mode==='scene'?' · '+sceneLevel(g).label:''} · <b>${esc(prompt)}</b></span><b>${g.score} points</b></div>
     ${media}
     <div class="aq-quit"><button class="chip" data-a="guess-quit">✕ Quit game</button></div>
@@ -4391,13 +4393,17 @@ function guessPage(){
       `<p style="color:var(${right?'--ok':'--no'})" role="status"><b>${right?`Correct! +${points}`:`It was ${esc(r.ans.name)}`}</b>${isChar&&r.ans.anime?` <span class="mut">(${esc(r.ans.anime)})</span>`:''}</p>`}
     <div class="guess-opts">${r.opts.map((o,i)=>`<button class="opt${r.picked!=null&&o===r.ans?' ok':''}${r.picked===i&&o!==r.ans?' no':''}" data-a="guess-pick" data-v="${i}" ${r.picked!=null?'disabled':''}>${esc(o.name)}</button>`).join('')}</div>
     ${r.picked!=null?`<button class="btn" data-a="guess-next">${g.n>=total?'See score':'Next'}</button>`:''}
-    <p class="mut" id="guess-keys" style="font-size:12px;margin:8px 0 0">Keys: 1–4 pick · Z ${opening?'longer clip':scene?'reveal more':'zoom out'} · N next</p>
+    <p class="mut" id="guess-keys" style="font-size:12px;margin:8px 0 0">Keys: 1–4 pick · Z ${opening?'longer clip':tiles?'reveal more':'zoom out'} · N next</p>
     <p class="mut" style="font-size:12px;margin-top:10px">${opening?(r.track.video?'Opening videos from <a href="https://animethemes.moe" target="_blank" rel="noopener noreferrer">AnimeThemes</a>':'30-second previews from Apple Music (iTunes Search API).'):isChar?'Pictures from <a href="https://anilist.co" target="_blank" rel="noopener noreferrer">AniList</a>':scene?(/^scenes\//.test(r.ans.image||'')?'Scenery from opening videos on <a href="https://animethemes.moe" target="_blank" rel="noopener noreferrer">AnimeThemes</a>':'Episode scenes from <a href="https://kitsu.app" target="_blank" rel="noopener noreferrer">Kitsu</a>'):'Pictures from <a href="https://anilist.co" target="_blank" rel="noopener noreferrer">AniList</a>'}</p></section>`;
   }
   app.innerHTML=`<div class="dashboard-head"><div class="row" style="align-items:center;gap:12px;flex-wrap:nowrap"><button class="backbtn" data-a="games" title="Back to Games" aria-label="Back to Games"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2>🎌 Anime quiz</h2></div></div>${webTabs(g.mode)}${body}`;
   /* keep keyboard focus in the game: Next after answering, else the first choice */
   if(g.focus){g.focus=false;(app.querySelector('[data-a="guess-next"]')||app.querySelector('[data-a="guess-pick"]')||app.querySelector('[data-a="guess-again"]'))?.focus({preventScroll:true})}
   if(r&&r.picked==null&&active)app.querySelector('.guess-opts')?.setAttribute('aria-describedby','guess-keys');
+}
+function guessHideChips(g){
+  return `<div class="lbl" id="aq-hide-label">Hide the picture with</div>
+      <div class="aq-levels" role="group" aria-labelledby="aq-hide-label">${Object.entries(HIDE_STYLES).map(([key,label])=>`<button class="chip${key===g.hide?' on':''}" aria-pressed="${key===g.hide}" data-a="guess-hide" data-v="${key}" ${g.busy?'disabled':''}>${label}</button>`).join('')}</div>`;
 }
 function sceneTileClue(round,g){
   const open=new Set(round.picked!=null?round.tiles:round.tiles.slice(0,sceneLevel(g).tiles[round.zoom]));
@@ -4505,6 +4511,10 @@ function guessAction(a,b){
     guess.mediaType=b.dataset.v;guess.msg='';
     if(guess.mediaType==='mix'&&Number(guess.mediaCount)<3)guess.mediaCount=3;
     guessPage();app.querySelector('[data-a="guess-media"][aria-pressed="true"]')?.focus({preventScroll:true});
+  }
+  else if(a==='guess-hide'&&!guess.busy&&!guessRunning(guess)&&Object.hasOwn(HIDE_STYLES,b.dataset.v)){
+    guess.hide=b.dataset.v;guessPage();
+    app.querySelector('[data-a="guess-hide"][aria-pressed="true"]')?.focus({preventScroll:true});
   }
   else if(a==='guess-songmedia'&&guess.mode==='scene'&&!guess.busy&&!guessRunning(guess)&&Object.hasOwn(SONG_MEDIA,b.dataset.v)){
     guess.songMedia=b.dataset.v;guessPage();
@@ -7318,7 +7328,13 @@ function tkSave(d,touch=d.cur){
   if(j.length>800000){TK.msg='Too big to save (over 800 KB). Delete a tracker or some steps first.';return false}
   localStorage.setItem(TK_KEY,j);return true;
 }
-const tkCur=d=>d.people.find(p=>p.id===d.cur)||d.people[0]||null;
+/* each project has its own Study and its own trackers: a tracker keeps the id of its project in .proj.
+   Trackers with no project (or whose project was deleted) are "not in a project" and can be moved into the open one. */
+const tkPid=()=>{try{return PROJ?PROJ.id:AMLON?'aml':''}catch(e){return ''}};
+const tkPname=id=>{try{return id==='aml'?(AMLON?'AML Test 2':''):PROJS.find(x=>x.id===id)?.name||''}catch(e){return ''}};
+const tkLoose=d=>d.people.filter(p=>!p.proj||!tkPname(p.proj));
+const tkMine=d=>tkPid()?d.people.filter(p=>p.proj===tkPid()):tkLoose(d);
+const tkCur=d=>{const m=tkMine(d);return m.find(p=>p.id===d.cur)||m[0]||null};
 const tkDay=s=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s||'');return m?Date.UTC(+m[1],+m[2]-1,+m[3]):NaN};
 const tkFmt=(s,o={weekday:'short',day:'numeric',month:'short',year:'numeric'})=>{const t=tkDay(s);return isNaN(t)?'':new Intl.DateTimeFormat('en-GB',{...o,timeZone:'UTC'}).format(t)};
 /* group steps into Week 1, Week 2… counted from the Monday of the first dated step; undated steps go last */
@@ -7587,7 +7603,7 @@ function tkSaveDraft(D,target=''){
       for(const t of todo){const k=t.text.trim().toLowerCase();if(haveT.has(k))continue;haveT.add(k);into.todo.push(t);(into.todo0??=[]).push({...t});addT++}
       continue;
     }
-    added.push({id:tkId(),name:tkCut(q.name,80)||'Imported conversation',role:tkCut(q.role,60),steps,todo,todo0:todo.map(t=>({...t}))});
+    added.push({id:tkId(),name:tkCut(q.name,80)||'Imported conversation',role:tkCut(q.role,60),...(tkPid()?{proj:tkPid()}:{}),steps,todo,todo0:todo.map(t=>({...t}))});
   }
   if(into){
     if(!addS&&!addT)return `Nothing new to add: those steps and items are already in “${into.name}”.`;
@@ -7665,17 +7681,17 @@ function trackerPage(){
   VIEW='tracker';
   const d=tkLoad(),p=tkCur(d);
   if(p&&d.cur!==p.id)d.cur=p.id;
-  if(TK.list&&d.people.length&&!TK.imp){app.innerHTML=tkListHTML(d,p);return}
-  let h=head+`<div class="row" style="gap:8px"><button class="chip" data-tk="imp-open">📥 Import</button><button class="chip" data-tk="new">＋ New tracker</button></div></div><p class="mut" style="margin-top:6px">Keep track of what you did and what is left, step by step.</p></div>`;
+  if(TK.list&&!TK.imp){app.innerHTML=tkListHTML(d,p);return}
+  let h=head+`<div class="row" style="gap:8px"><button class="chip" data-tk="imp-open">📥 Import</button><button class="chip" data-tk="new">＋ New tracker</button></div></div><p class="mut" style="margin-top:6px">${tkProjLine()}</p></div>`;
   if(TK.msg)h+=`<p class="mut" role="status" style="margin:10px 0 0">${esc(TK.msg)}</p>`;
   if(TK.form)h+=tkFormHTML(TK.form==='edit'?p:null);
   if(TK.imp){app.innerHTML=h+tkImportHTML();return}
   if(!p){
-    app.innerHTML=h+`<div class="gap"></div><section class="zone"><h3>No tracker yet</h3><p class="mut" style="margin:8px 0 14px">Export a chat with any AI (Claude, ChatGPT, Gemini…) as a Markdown (.md) file and import it. The steps, dates and to-do items are picked out for you. Or start an empty tracker.</p><div class="row"><button class="btn" data-tk="imp-open">📥 Import conversation</button><button class="btn alt" data-tk="new">＋ New tracker</button></div></section>`;
+    app.innerHTML=h+`<div class="gap"></div><section class="zone"><h3>No tracker in this project yet</h3>${tkLoose(d).length&&tkPid()?`<p class="mut" style="margin:8px 0 0">You have ${tkPlural(tkLoose(d).length,'tracker')} not in a project. <button class="chip" data-tk="list">Show them</button></p>`:''}<p class="mut" style="margin:8px 0 14px">Export a chat with any AI (Claude, ChatGPT, Gemini…) as a Markdown (.md) file and import it. The steps, dates and to-do items are picked out for you. Or start an empty tracker.</p><div class="row"><button class="btn" data-tk="imp-open">📥 Import conversation</button><button class="btn alt" data-tk="new">＋ New tracker</button></div></section>`;
     return;
   }
   const open=p.todo.filter(t=>!t.done).length,done=p.steps.filter(s=>s.status!=='doing').length,ai=tkAI(),allKey='all:'+p.id;
-  h+=`<div class="gap"></div><section class="zone tk-top"><label class="tk-view"><span>Viewing</span><select id="tk-person" aria-label="Choose a tracker">${d.people.map(x=>`<option value="${esc(x.id)}"${x.id===p.id?' selected':''}>${esc(x.name)}</option>`).join('')}</select></label><button class="chip" data-tk="list">📁 All trackers (${d.people.length})</button>${p.role?`<span class="tk-role">${esc(p.role)}</span>`:''}
+  h+=`<div class="gap"></div><section class="zone tk-top"><label class="tk-view"><span>Viewing</span><select id="tk-person" aria-label="Choose a tracker">${tkMine(d).map(x=>`<option value="${esc(x.id)}"${x.id===p.id?' selected':''}>${esc(x.name)}</option>`).join('')}</select></label><button class="chip" data-tk="list">📁 All trackers (${tkMine(d).length})</button>${p.role?`<span class="tk-role">${esc(p.role)}</span>`:''}
     <div class="tk-acts"><button class="chip" data-tk="edit">✏️ Rename</button><button class="chip${TK.delArm?' tk-arm':''}" data-tk="del-person">${TK.delArm?'Click again to delete':'🗑 Delete'}</button></div></section>
     <div class="set-tabs" role="tablist" aria-label="Tracker" style="margin-top:12px"><button class="chip${TK.tab==='done'?' on':''}" role="tab" aria-selected="${TK.tab==='done'}" data-tk="tab" data-tv="done">✅ What I've done</button><button class="chip${TK.tab==='todo'?' on':''}" role="tab" aria-selected="${TK.tab==='todo'}" data-tk="tab" data-tv="todo">📝 To do<span class="tk-badge" aria-label="${open} open">${open}</span></button></div>`;
   if(TK.tab==='todo')h+=tkTodoHTML(p);
@@ -7707,12 +7723,21 @@ function tkListHTML(d,p){
   let h=`<div class="top"><h2 style="margin:0">📋 Trackers</h2><div class="row" style="margin-left:auto"><button class="backbtn" data-tk="list-back" title="Back to the tracker" aria-label="Back to the tracker">${back}</button><button class="chip" data-tk="imp-open">📥 Import</button><button class="btn" data-tk="new">+ New tracker</button></div></div>`;
   if(TK.msg)h+=`<p class="mut" role="status" style="margin:8px 0 0">${esc(TK.msg)}</p>`;
   if(TK.form)h+=tkFormHTML(TK.form==='edit'?p:null);
-  h+=`<div class="gap"></div><h2 style="font-size:22px;margin-bottom:12px">My trackers</h2><div class="plist">`;
-  for(const x of d.people){const id=esc(x.id),td=x.todo.length,dn=x.todo.filter(t=>t.done).length,arm=TK.listDel===x.id;
+  const mine=tkMine(d),loose=tkPid()?tkLoose(d):[],pn=tkPname(tkPid());
+  h+=`<p class="mut" style="margin:8px 0 0">${tkProjLine()}</p><div class="gap"></div><h2 style="font-size:22px;margin-bottom:12px">${pn?'Trackers in '+esc(pn):'My trackers'}</h2><div class="plist">`;
+  if(!mine.length)h+=`<p class="mut">No trackers in this project yet. Press <b>+ New tracker</b> or <b>📥 Import</b>${loose.length?', or move one in from below':''}.</p>`;
+  for(const x of mine){const id=esc(x.id),td=x.todo.length,dn=x.todo.filter(t=>t.done).length,arm=TK.listDel===x.id;
     const info=[x.role,tkPlural(x.steps.length,'step'),td?`${dn} of ${td} to-do done`:'no to-do items',x.updated?'changed '+tkWhen(x.updated):''].filter(Boolean).map(esc).join(' · ');
     h+=`<div class="card"><div class="top"><div><b>${esc(x.name)}</b><div class="mut">${info}</div></div><div class="row">${x.id===d.cur?'<span class="tag">Open now</span>':`<button class="btn" data-tk="open" data-tv="${id}">Open</button>`}<button class="chip" data-tk="rename" data-tv="${id}">Edit</button><button class="chip" data-tk="dl" data-tv="${id}">Download</button>${arm?`<button class="chip tk-arm" data-tk="list-del" data-tv="${id}">Yes, delete</button><button class="chip" data-tk="list-nodel">Cancel</button>`:`<button class="chip" data-tk="list-del" data-tv="${id}">Delete</button>`}</div></div></div>`}
-  return h+'</div>';
+  h+='</div>';
+  if(loose.length){h+=`<div class="gap"></div><h2 style="font-size:22px;margin-bottom:4px">Not in a project</h2><p class="mut" style="margin:0 0 12px">Move a tracker into ${esc(pn)} to see it here with its Study.</p><div class="plist">`;
+    for(const x of loose){const id=esc(x.id),arm=TK.listDel===x.id;
+      h+=`<div class="card"><div class="top"><div><b>${esc(x.name)}</b><div class="mut">${[x.role,tkPlural(x.steps.length,'step'),tkPlural(x.todo.length,'to-do item')].filter(Boolean).map(esc).join(' · ')}</div></div><div class="row"><button class="btn" data-tk="link" data-tv="${id}">Move to ${esc(pn)}</button><button class="chip" data-tk="dl" data-tv="${id}">Download</button>${arm?`<button class="chip tk-arm" data-tk="list-del" data-tv="${id}">Yes, delete</button><button class="chip" data-tk="list-nodel">Cancel</button>`:`<button class="chip" data-tk="list-del" data-tv="${id}">Delete</button>`}</div></div></div>`}
+    h+='</div>'}
+  return h;
 }
+/* "Project: X · Switch project" under the Tracker heading */
+function tkProjLine(){const pn=tkPname(tkPid());return pn?`Project: <b>${esc(pn)}</b> · its Study and Tracker go together. <button class="chip" data-a="projects">📁 Switch project</button>`:'Keep track of what you did and what is left, step by step. Make a project on Study → Projects to group trackers with their Study.'}
 /* a tracker as Markdown in the same layout the importer reads, so a download can be imported again */
 function tkToMd(p){
   const M=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],day=s=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s||'');return m?`${+m[3]} ${M[m[2]-1]} ${m[1]} – `:''};
@@ -7727,8 +7752,15 @@ function tkDownload(p){
   a.href=url;a.download=(p.name.replace(/[\\/:*?"<>|]+/g,' ').trim()||'tracker')+'.md';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 function tkFormHTML(p){
-  return `<div class="gap"></div><form class="zone" id="tk-pform"><h3>${p?'Rename tracker':'New tracker'}</h3><div class="row field-row" style="margin-top:10px"><label class="field">Project name<input id="tk-fname" type="text" maxlength="80" required value="${esc(p?.name||'')}" placeholder="e.g. AIM ShopSphere"></label><label class="field">Label (optional)<input id="tk-frole" type="text" maxlength="60" value="${esc(p?.role||'')}" placeholder="e.g. School, Personal"></label></div>
+  return `<div class="gap"></div><form class="zone" id="tk-pform"><h3>${p?'Rename tracker':'New tracker'}</h3><div class="row field-row" style="margin-top:10px"><label class="field">Project name<input id="tk-fname" type="text" maxlength="80" required value="${esc(p?.name||'')}" placeholder="e.g. AIM ShopSphere"></label><label class="field">Label (optional)<input id="tk-frole" type="text" maxlength="60" value="${esc(p?.role||'')}" placeholder="e.g. School, Personal"></label>${p?tkProjSelect(p.proj):''}</div>
     <div class="row" style="margin-top:12px"><button class="btn">${p?'Save':'Create'}</button><button type="button" class="btn alt" data-tk="form-cancel">Cancel</button></div></form>`;
+}
+/* Edit form: which project the tracker belongs to */
+function tkProjSelect(cur){
+  let ids=[];try{ids=[...(AMLON?['aml']:[]),...PROJS.map(x=>x.id)]}catch(e){}
+  if(!ids.length)return '';
+  const has=cur&&ids.includes(cur);
+  return `<label class="field">Project<select id="tk-fproj">${has?'':'<option value="" selected>Not in a project</option>'}${ids.map(id=>`<option value="${esc(id)}"${id===cur?' selected':''}>${esc(tkPname(id))}</option>`).join('')}</select></label>`;
 }
 function tkTodoHTML(p){
   const total=p.todo.length,doneN=p.todo.filter(t=>t.done).length,pct=total?Math.round(doneN/total*100):0;
@@ -7767,9 +7799,9 @@ function tkImportHTML(){
 }
 /* import into: a new tracker per file, or add to one you already have */
 function tkTargetHTML(dis=''){
-  const d=tkLoad();if(!d.people.length)return '';
-  if(TK.target&&!d.people.some(p=>p.id===TK.target))TK.target='';
-  return `<label class="field tk-target">Save to<select id="tk-target"${dis}><option value="">New tracker for each file</option>${d.people.map(p=>`<option value="${esc(p.id)}"${p.id===TK.target?' selected':''}>Add to “${esc(p.name)}”</option>`).join('')}</select></label>`;
+  const d=tkLoad(),mine=tkMine(d);if(!mine.length)return '';
+  if(TK.target&&!mine.some(p=>p.id===TK.target))TK.target='';
+  return `<label class="field tk-target">Save to<select id="tk-target"${dis}><option value="">New tracker for each file</option>${mine.map(p=>`<option value="${esc(p.id)}"${p.id===TK.target?' selected':''}>Add to “${esc(p.name)}”</option>`).join('')}</select></label>`;
 }
 /* copy what the user typed in the preview back into TK.draft */
 function tkCollect(){
@@ -7788,12 +7820,13 @@ function trackerAction(a,v,b){
   const d=tkLoad(),p=tkCur(d),redraw=()=>trackerPage();
   if(a!=='reset')TK.resetArm=false;if(a!=='del-person')TK.delArm=false;if(a!=='list-del')TK.listDel='';
   if(a==='list'){TK.list=true;TK.form=null;TK.imp=false;TK.msg='';return redraw()}
+  if(a==='link'){const x=d.people.find(y=>y.id===v);if(x&&tkPid()){x.proj=tkPid();d.cur=x.id;tkSave(d,x.id);TK.msg=`Moved “${x.name}” into ${tkPname(tkPid())}.`}return redraw()}
   if(a==='list-back'||a==='list-nodel'){if(a==='list-back'){TK.list=false;TK.form=null;TK.msg=''}return redraw()}
   if(a==='dl'){const x=d.people.find(y=>y.id===v);if(x){tkDownload(x);TK.msg=`Downloaded “${x.name}” as a .md file. Import it again any time.`}return redraw()}
   if(a==='open'||a==='rename'){if(d.people.some(x=>x.id===v)){d.cur=v;tkSave(d,null)}TK.list=a==='rename';TK.open.clear();TK.msg='';TK.form=a==='rename'?'edit':null;redraw();if(a==='rename')document.getElementById('tk-fname')?.focus();window.scrollTo(0,0);return}
   if(a==='list-del'){const x=d.people.find(y=>y.id===v);if(!x)return redraw();
     if(TK.listDel!==v){TK.listDel=v;return redraw()}
-    TK.listDel='';d.people=d.people.filter(y=>y.id!==v);if(d.cur===v)d.cur=d.people[0]?.id||'';tkSave(d,null);TK.msg=`Deleted “${x.name}”.`;TK.list=d.people.length>0;return redraw()}
+    TK.listDel='';d.people=d.people.filter(y=>y.id!==v);if(d.cur===v)d.cur=tkMine(d)[0]?.id||'';tkSave(d,null);TK.msg=`Deleted “${x.name}”.`;TK.list=true;return redraw()}
   if(!['ask','ask-step','ask-ai','ask-step-ai'].includes(a))TK.msg='';
   if(a==='ai-settings'){SETTAB='ai';ls.set('amlq-settab','ai');settings();window.scrollTo(0,0);return}
   if(TK.aiBusy&&a.startsWith('imp'))return;
@@ -7813,7 +7846,7 @@ function trackerAction(a,v,b){
   if(a==='form-cancel'){TK.form=null;return redraw()}
   if(a==='del-person'&&p){
     if(!TK.delArm){TK.delArm=true;return redraw()}
-    TK.delArm=false;d.people=d.people.filter(x=>x.id!==p.id);d.cur=d.people[0]?.id||'';tkSave(d,null);TK.msg=`Deleted “${p.name}”.`;TK.list=d.people.length>0;return redraw()}
+    TK.delArm=false;d.people=d.people.filter(x=>x.id!==p.id);d.cur=tkMine(d)[0]?.id||'';tkSave(d,null);TK.msg=`Deleted “${p.name}”.`;TK.list=tkMine(d).length>0||tkLoose(d).length>0;return redraw()}
   if(!p)return;
   if(a==='ask'){tkCopy(tkAskText(p,document.getElementById('tk-ask')?.value.trim()),b.closest('.tk-askwrap'));return}
   if(a==='ask-step'||a==='ask-step-ai'){const s=p.steps.find(x=>x.id===v);if(!s)return;const q=app.querySelector(`[data-stepq="${CSS.escape(v)}"]`)?.value.trim()||'';
@@ -7858,8 +7891,8 @@ app.addEventListener('submit',e=>{
     if(!text)return;p.todo.push({id:tkId(),section:tkCut(section,60),text:tkCut(text,300),note:tkCut(note,300),done:false});TK.resetArm=false;TK.msg='';
     tkSave(d);trackerPage();document.getElementById('tk-new-text')?.focus();return}
   if(f.id==='tk-pform'){e.preventDefault();const d=tkLoad(),name=tkCut(document.getElementById('tk-fname').value,80),role=tkCut(document.getElementById('tk-frole').value,60);if(!name)return;
-    if(TK.form==='edit'){const p=tkCur(d);if(p){p.name=name;p.role=role}}
-    else{const p={id:tkId(),name,role,steps:[],todo:[],todo0:[]};d.people.push(p);d.cur=p.id;TK.tab='done';TK.list=false}
+    if(TK.form==='edit'){const p=tkCur(d),pj=document.getElementById('tk-fproj')?.value;if(p){p.name=name;p.role=role;if(pj&&pj!==p.proj){p.proj=pj;if(pj!==tkPid()){TK.msg=`Moved “${name}” to ${tkPname(pj)}. Open that project to see it.`;d.cur=tkMine(d).find(x=>x.id!==p.id)?.id||''}}}}
+    else{const p={id:tkId(),name,role,...(tkPid()?{proj:tkPid()}:{}),steps:[],todo:[],todo0:[]};d.people.push(p);d.cur=p.id;TK.tab='done';TK.list=false}
     TK.form=null;tkSave(d);trackerPage()}
 });
 /* #tracker in the address bar opens the Tracker (after sign-in); people without an account get the sign-in message */
@@ -7869,19 +7902,22 @@ addEventListener('hashchange',()=>{if(location.hash!=='#tracker')return;try{hist
 const inQuiz=()=>!!(S&&!S.done&&S.ids.length&&S.ids.every(id=>BY[id]&&(S.mode||BY[id].g||CFG.labs.includes(BY[id].l))));
 function toWhere(){stopSongPreview();if(typeof GATE!=='undefined'&&GATE&&(!SY.user||SY.user.isAnonymous))return;closeModal();RV=null;EDP=null;EDDEL=null;NPFORM=false;
   if(inQuiz()){if(S.i<0||S.i>=S.ids.length)S.i=0;quiz()}else home();window.scrollTo(0,0)}
+/* Games are open to everyone: a visitor who is not signed in sees Sign in and the Games pages only */
+const OPEN_VIEWS=['games','chess','guess'];
+function signedOutVisitor(){try{return !!GATE&&!SY.user&&!GUEST}catch(e){return false}}
 function updateAppView(){
   if(VIEW!=='restricted-anime')stopUnlimitedQuizHint();
   if(VIEW!=='guess'&&songPreviewTick!=null)stopSongPreview();
-  /* not signed in (or a guest player): only the sign-in page and the live game are allowed */
+  /* not signed in (or a guest player): only the sign-in page, the live game and (signed out) the Games pages are allowed */
   let locked=false;try{locked=GATE&&(!SY.user||SY.user.isAnonymous)}catch(e){}
-  if(locked&&!['gate','live'].includes(VIEW)&&!(VIEW==='chess'&&GUEST&&CH?.online)){if(GUEST&&liveGame?.room){VIEW='live';return drawLiveGame()}return gate()}
+  if(locked&&!['gate','live'].includes(VIEW)&&!(VIEW==='chess'&&GUEST&&CH?.online)&&!(signedOutVisitor()&&OPEN_VIEWS.includes(VIEW))){if(GUEST&&liveGame?.room){VIEW='live';return drawLiveGame()}return gate()}
   if(VIEW==='tracker'&&!trackerUser())return trackerPage(); /* signed out while on the Tracker */
   if(VIEW!=='live'&&!(VIEW==='chess'&&GUEST))document.body.classList.remove('kp-on');
   updateNavigation();
   musicFab();menuFab();watchLaptopMusic();watchSpotify();
   updateQuizClock();
   if(VIEW!=='live'&&liveGame)closeLiveGame();
-  if(VIEW==='gate'){
+  if(VIEW==='gate'||locked){
     for(const id of ['chatfab','calcfab','chatpanel']){const element=document.getElementById(id);if(element)element.hidden=true}
     const pan=document.getElementById('chatpanel');if(pan)syncChatLayout(pan,false);
   }else if(app.firstElementChild&&!document.getElementById('askslot')&&(!ASKQ||CHAT_SCREEN.q))fillAsk();
@@ -7890,6 +7926,9 @@ function updateNavigation(){
   const nav=document.getElementById('app-nav');
   nav.hidden=VIEW==='gate'||!app.firstElementChild;
   const tk=nav.querySelector('[data-page="tracker"]');if(tk)tk.hidden=!trackerUser();
+  /* signed out: only Games and a Sign in button */
+  const out=signedOutVisitor();nav.querySelectorAll('[data-page="home"],[data-page="profile"]').forEach(b=>{b.hidden=out});
+  const si=nav.querySelector('[data-page="signin"]');if(si)si.hidden=!out;
   const page=VIEW==='tracker'?'tracker':['music','profile'].includes(VIEW)?VIEW:['settings','admin','leaderboard','friends'].includes(VIEW)?'profile':['games','chess','guess','webquiz','restricted-anime'].includes(VIEW)?'games':VIEW==='admin'?'settings':VIEW==='leaderboard'?'profile':'home';
   nav.querySelectorAll('.nav-destinations [data-page]').forEach(button=>{
     if(button.dataset.page===page)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');
@@ -7909,6 +7948,7 @@ document.getElementById('app-nav').addEventListener('click',e=>{
   else if(page==='settings')settings();
   else if(page==='profile')profile();
   else if(page==='tracker')trackerPage();
+  else if(page==='signin')return gate();
   else if(page==='music')return openMusic();
   window.scrollTo(0,0);
 });
@@ -7998,6 +8038,7 @@ app.addEventListener('click',e=>{
   else if(a==='scene-tab')openGuessMode('scene','scene');
   else if(a==='friends'||a.startsWith('fr-')){friendsAction(a,b)}
   else if(a==='games'||a==='chess'||a.startsWith('ch-')){chessAction(a,b)}
+  else if(a==='tracker-open'){trackerPage();window.scrollTo(0,0)}
   else if(a==='anime-play'){guessAction('guess-mode',{dataset:{v:'scene'}})}
   else if(a==='char-play'){guessAction('guess-mode',{dataset:{v:'char'}})}
   else if(a==='live-copylink'&&liveGame){navigator.clipboard?.writeText(liveJoinURL(liveGame.code)).then(()=>{b.textContent='Link copied';setTimeout(()=>{if(b.isConnected)b.textContent='Copy join link'},1500)},()=>{})}
@@ -8819,7 +8860,9 @@ function gate(){if(GUEST&&CH?.online){VIEW='chess';return chessPage()}if(PENDING
   app.innerHTML=`<div class="gap"></div><section class="zone" style="max-width:560px;margin:0 auto"><p style="margin:0 0 6px;font:700 15px 'Space Grotesk',Inter,sans-serif;color:var(--co)">Revision Quiz</p><h2 style="font-size:24px;margin-bottom:6px">${PENDING_TRACKER?'Sign in to use Tracker':'Sign in to start revising'}</h2>
   <p class="mut" style="margin:0 0 14px">Use your Google account. Your progress, Ask chats and settings are saved to your account, so you can carry on from your phone or laptop.</p>
   <div class="row"><button class="btn" data-a="syncin" ${SY.loading||!SY.ready?'disabled':''}>${SY.ready?'Sign in with Google':'Loading…'}</button></div>
-  <p class="mut" id="syncst" style="margin:10px 0 0">${esc(SY.status)}</p>${PRIVACY}</section>`}
+  <p class="mut" id="syncst" style="margin:10px 0 0">${esc(SY.status)}</p>${PRIVACY}</section>
+  <div class="gap"></div><section class="zone" style="max-width:560px;margin:0 auto"><h3 style="margin-bottom:4px">🎮 Play without an account</h3><p class="mut" style="margin:0 0 12px">Games are open to everyone. Sign in to save coins and play online.</p>
+  <div class="play-grid">${GAMES.map(g=>`<button class="play-tile" data-a="${g.a}"><b>${ic(g.icon)}${esc(g.name)}</b><span>${esc(g.desc())}</span></button>`).join('')}</div></section>`}
 function saveTabView(){
   if(VIEW==='gate'||!app.firstElementChild)return;
   const state={view:VIEW,project:KEY,account:SY.user?.uid||null,scroll:window.scrollY};
@@ -8887,7 +8930,8 @@ function restoreGuessRuns(state){
     const difficulty=Object.hasOwn(SCENE_LEVELS,saved.difficulty)?saved.difficulty:'normal';
     const mediaType=Object.hasOwn(ANIME_MEDIA_MODES,saved.mediaType)?saved.mediaType:'scene';
     const songMedia=Object.hasOwn(SONG_MEDIA,saved.songMedia)?saved.songMedia:'audio';
-    Object.assign(g,saved,{mode,difficulty,mediaType,songMedia,used:new Set(saved.used||[]),busy:false,loading:false,focus:false});
+    const hide=Object.hasOwn(HIDE_STYLES,saved.hide)?saved.hide:mode==='scene'?'tiles':'zoom';
+    Object.assign(g,saved,{mode,difficulty,mediaType,songMedia,hide,used:new Set(saved.used||[]),busy:false,loading:false,focus:false});
     if(g.round)g.round.ans=g.round.opts.find(option=>option.name===g.round.ans?.name)||g.round.ans;
   }
   if(state.song&&!state.guessRuns){
