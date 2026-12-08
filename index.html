@@ -8597,7 +8597,7 @@ function tkGitLine(d,p){
   const repo=tkRepo(d,p),g=repo&&tkGitInfo(repo),top=tkTopOf(d,p),kids=top===p?tkKids(d,p):[];
   if(!g)return `<p class="tk-git"><button type="button" class="tk-fold" data-tk="edit">🔗 Link GitHub or GitLab</button> <span class="mut">to bring in commits and open pull requests</span></p>`;
   const users=[p.gituser,...kids.map(k=>k.gituser)].filter(Boolean),busy=TK_GIT.busy===p.id;
-  return `<p class="tk-git"><a href="${esc(repo)}" target="_blank" rel="noopener noreferrer">🔗 ${esc(g.label)} · ${esc(g.path)}</a>${p.gituser?' · @'+esc(p.gituser):kids.length&&users.length?' · '+tkPlural(users.length,'person','people')+' linked':' · <span class="mut">everyone’s work</span>'}${p.gitAt?' · <span class="mut">checked '+esc(tkWhen(p.gitAt))+'</span>':''}
+  return `<p class="tk-git"><a href="${esc(repo)}" target="_blank" rel="noopener noreferrer">🔗 ${esc(g.label)} · ${esc(g.path)}</a>${p.gituser?' · '+esc(p.gituser.split(',').map(x=>x.trim()).map(x=>/ /.test(x)?x:'@'+x).join(', ')):kids.length&&users.length?' · '+tkPlural(users.length,'person','people')+' linked':' · <span class="mut">everyone’s work</span>'}${p.gitAt?' · <span class="mut">checked '+esc(tkWhen(p.gitAt))+'</span>':''}
     <button type="button" class="chip" data-tk="git-sync"${busy?' disabled':''}>${busy?'Checking…':'🔄 Get new work'}</button>${tkGitTok(g)?' <span class="mut" title="A token for this site is saved on this device">🔑</span>':''}</p>`;
 }
 async function tkGitGet(g,url){
@@ -8611,9 +8611,11 @@ async function tkGitGet(g,url){
 /* one tracker: its new commits (grouped into one step per day) and its open pull / merge requests */
 async function tkGitPull(g,p,user,all){
   const have=new Set(all.flatMap(x=>x.steps.flatMap(s=>tkArr(s.commits).map(c=>c.hash.slice(0,7))))),links=new Set(all.flatMap(x=>x.steps.map(s=>s.link).filter(Boolean)));
-  const q=user?(g.gh?'&author=':'&author=')+encodeURIComponent(user):'';
-  const raw=await tkGitGet(g,g.api+(g.gh?'/commits?per_page=50':'/repository/commits?per_page=50')+q);
-  const list=tkArr(raw).map(c=>g.gh?{hash:c.sha,msg:c.commit?.message||'',date:(c.commit?.author?.date||'').slice(0,10),who:c.author?.login||c.commit?.author?.name||''}:{hash:c.id,msg:c.message||c.title||'',date:(c.committed_date||c.created_at||'').slice(0,10),who:c.author_name||''})
+  /* a person may commit under several names ("Kok Jun Qi, Hub234JQ"): ask for each and put them together */
+  const names=user?[...new Set(user.split(',').map(x=>x.trim()).filter(Boolean))].slice(0,4):[''],seen=new Set();let raw=[];
+  for(const n of names)raw.push(...tkArr(await tkGitGet(g,g.api+(g.gh?'/commits?per_page=50':'/repository/commits?per_page=50')+(n?'&author='+encodeURIComponent(n):''))));
+  raw=raw.filter(c=>{const h=c.sha||c.id;if(!h||seen.has(h))return false;seen.add(h);return true}).sort((a,b)=>String(b.committed_date||b.commit?.author?.date||'').localeCompare(String(a.committed_date||a.commit?.author?.date||'')));
+  const list=raw.map(c=>g.gh?{hash:c.sha,msg:c.commit?.message||'',date:(c.commit?.author?.date||'').slice(0,10),who:c.author?.login||c.commit?.author?.name||''}:{hash:c.id,msg:c.message||c.title||'',date:(c.committed_date||c.created_at||'').slice(0,10),who:c.author_name||''})
     .filter(c=>/^[0-9a-f]{7,40}$/i.test(c.hash)&&!have.has(c.hash.slice(0,7).toLowerCase())&&!/^merge (branch|remote-tracking|pull request|.*into )/i.test(c.msg));
   const fresh=list.slice(0,20);
   /* files and the change itself, for the newest commits */
@@ -8629,8 +8631,8 @@ async function tkGitPull(g,p,user,all){
       ...(!user&&cs[0].who?{who:cs[0].who}:{}),commits:cs.map(c=>({hash:c.hash,msg:first(c.msg)})),files:fl,...(big?{code:{file:big.f,lang:'diff',text:big.patch}}:{}),status:'done',fromGit:true}});
   /* open pull / merge requests: "In review" steps */
   try{
-    const prs=g.gh?tkArr(await tkGitGet(g,g.api+'/pulls?state=open&per_page=30')).filter(x=>!user||x.user?.login?.toLowerCase()===user.toLowerCase()).map(x=>({t:x.title,u:x.html_url,d:(x.created_at||'').slice(0,10),w:x.user?.login||''}))
-      :tkArr(await tkGitGet(g,g.api+'/merge_requests?state=opened&per_page=30'+(user?'&author_username='+encodeURIComponent(user):''))).map(x=>({t:x.title,u:x.web_url,d:(x.created_at||'').slice(0,10),w:x.author?.username||''}));
+    const prs=g.gh?tkArr(await tkGitGet(g,g.api+'/pulls?state=open&per_page=30')).filter(x=>!user||names.some(n=>x.user?.login?.toLowerCase()===n.toLowerCase())).map(x=>({t:x.title,u:x.html_url,d:(x.created_at||'').slice(0,10),w:x.user?.login||''}))
+      :(await Promise.all(names.filter(n=>!user||!/ /.test(n)).map(n=>tkGitGet(g,g.api+'/merge_requests?state=opened&per_page=30'+(n?'&author_username='+encodeURIComponent(n):'')).catch(e=>{if(e?.git==='limit')throw e;return []})))).flatMap(tkArr).filter((x,i,a)=>a.findIndex(y=>y.web_url===x.web_url)===i).map(x=>({t:x.title,u:x.web_url,d:(x.created_at||'').slice(0,10),w:x.author?.username||''}));
     for(const x of prs)if(x.u&&!links.has(x.u))steps.push({title:tkCut(x.t,90),date:x.d,why:'',did:[],result:'',task:tkTask(x.t),...(!user&&x.w?{who:x.w}:{}),link:x.u,status:'review'});
   }catch(e){if(e?.git!=='nf')throw e}
   return {steps,n:fresh.length,more:list.length>fresh.length};
@@ -8678,7 +8680,7 @@ function tkDownload(p){
 function tkFormHTML(p){
   return `<div class="gap"></div><form class="zone" id="tk-pform"><h3>${p?'Edit tracker':'New tracker'}</h3><div class="row field-row" style="margin-top:10px"><label class="field">Project name<input id="tk-fname" type="text" maxlength="80" required value="${esc(p?.name||'')}" placeholder="e.g. AIM ShopSphere"></label><label class="field">Label (optional)<input id="tk-frole" type="text" maxlength="60" value="${esc(p?.role||'')}" placeholder="e.g. School, Personal"></label>${p?tkProjSelect(p.proj):''}${tkParentSelect(p)}</div>
     <label class="field" style="margin-top:10px">Code repository link (optional, so commits open the full change)<input id="tk-frepo" type="url" maxlength="220" value="${esc(p?.repo||'')}" placeholder="https://github.com/you/project or https://gitlab.com/group/project"></label>
-    <div class="row field-row" style="margin-top:10px"><label class="field">GitHub or GitLab username (optional: only this person’s work)<input id="tk-fgituser" type="text" maxlength="60" value="${esc(p?.gituser||'')}" placeholder="e.g. junqi" autocomplete="off"></label>
+    <div class="row field-row" style="margin-top:10px"><label class="field">GitHub or GitLab username or commit name (optional: only this person’s work; separate several with commas)<input id="tk-fgituser" type="text" maxlength="120" value="${esc(p?.gituser||'')}" placeholder="e.g. junqi, Kok Jun Qi" autocomplete="off"></label>
     <label class="field">Access token, only for a private repo<input id="tk-ftoken" type="password" maxlength="200" autocomplete="off" placeholder="${p&&tkRepo(tkLoad(),p)&&tkGitTok(tkGitInfo(tkRepo(tkLoad(),p)))?'Saved on this device (type to replace, or a space to remove)':'Read-only token'}"></label></div>
     <p class="mut" style="margin:6px 0 0;font-size:13px">The token stays on this device and is never synced or sent anywhere except to GitHub or GitLab. Make one that can only read (GitHub: fine-grained, Contents and Pull requests read-only; GitLab: read_api).</p>
     <label class="field" style="margin-top:10px">Team (optional, one per line: Name – Role)<textarea id="tk-fteam" rows="3" maxlength="2000" placeholder="Alex – Frontend&#10;Sam – Backend">${esc(tkArr(p?.team).map(m=>m.name+(m.role?' – '+m.role:'')).join('\n'))}</textarea></label>
@@ -8854,7 +8856,7 @@ app.addEventListener('submit',e=>{
   if(f.id==='tk-pform'){e.preventDefault();const d=tkLoad(),name=tkCut(document.getElementById('tk-fname').value,80),role=tkCut(document.getElementById('tk-frole').value,60);if(!name)return;
     const par=document.getElementById('tk-fpar');
     const repo=(document.getElementById('tk-frepo')?.value||'').trim().replace(/\/+$/,'');if(repo&&!TK_REPO.test(repo)){TK.msg='The repository link must be a https:// GitLab or GitHub address.';return trackerPage()}
-    const gituser=tkCut((document.getElementById('tk-fgituser')?.value||'').trim().replace(/^@/,''),60),tokIn=document.getElementById('tk-ftoken')?.value;
+    const gituser=tkCut((document.getElementById('tk-fgituser')?.value||'').split(',').map(x=>x.trim().replace(/^@/,'')).filter(Boolean).join(', '),120),tokIn=document.getElementById('tk-ftoken')?.value;
     if(tokIn){const rp=repo||tkRepo(d,tkCur(d)),gi=rp&&tkGitInfo(rp);if(gi){try{tokIn.trim()?localStorage.setItem(tkGitTokKey(gi),tokIn.trim()):localStorage.removeItem(tkGitTokKey(gi))}catch(e){}}}
     if(TK.form==='edit'){const p=tkCur(d),pj=document.getElementById('tk-fproj')?.value;if(p){p.name=name;p.role=role;if(repo)p.repo=repo;else delete p.repo;if(gituser)p.gituser=gituser;else delete p.gituser;if(par){if(par.value&&par.value!==p.id)p.parent=par.value;else delete p.parent}p.team=tkTeam(document.getElementById('tk-fteam')?.value);if(!p.team.length)delete p.team;if(pj&&pj!==p.proj){p.proj=pj;delete p.parent;if(pj!==tkPid()){TK.msg=`Moved “${name}” to ${tkPname(pj)}. Open that project to see it.`;d.cur=tkMine(d).find(x=>x.id!==p.id)?.id||''}}}}
     else{const team=tkTeam(document.getElementById('tk-fteam')?.value),p={id:tkId(),name,role,...(repo?{repo}:{}),...(gituser?{gituser}:{}),...(team.length?{team}:{}),...(tkPid()?{proj:tkPid()}:{}),...(par?.value?{parent:par.value}:{}),steps:[],todo:[],todo0:[]};d.people.push(p);d.cur=p.id;TK.tab='done';TK.list=false}
