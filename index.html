@@ -597,6 +597,7 @@ table{width:100%;border-collapse:collapse;font-size:15px}td,th{padding:8px 6px;b
 .tk-view{display:flex;align-items:center;gap:10px;font-weight:600}
 .tk-view select{min-width:min(14rem,60vw)}
 .np-part{margin-top:16px;padding:14px;border:1px solid var(--line);border-radius:14px}.np-part h4{margin:0;font-size:16px}.np-part h4 .mut{font-weight:400;font-size:13px}.np-part>.lbl:first-of-type{margin-top:10px}
+.tk-space.warn{color:var(--no);font-weight:600}
 .tk-who{font-size:12.5px;font-weight:600;border:1px solid var(--line);border-radius:999px;padding:2px 9px}.tk-target{margin-top:12px;max-width:360px}
 .tk-role{font-size:13px;font-weight:600;color:var(--co);background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:3px 10px}
 .tk-acts{margin-left:auto;display:flex;flex-wrap:wrap;gap:6px}
@@ -4382,7 +4383,7 @@ function guessPage(){
     body=`<section class="zone aq-result"><h3>${esc(g.title)}${scene?' · '+sceneLevel(g).label:''}</h3><p class="aq-score">${g.score.toLocaleString()} points</p>
     <p>${g.earned?`<span class="coin-tag">+${g.earned} 🪙</span> `:''}<span class="mut">Best: ${hi.toLocaleString()} · Total ${coins().toLocaleString()} coins</span></p>
     <div class="aq-result-actions"><button class="btn" data-a="guess-again">Play again</button>${scene?'<button class="btn alt" data-a="guess-new">Quiz settings</button>':'<button class="btn alt" data-a="guess-new">Another series</button>'}
-    ${guessQualifiesForBoard(g)?`<button class="btn alt aq-share" data-a="leaderboard" data-v="${guessBoard(g)}">Share on leaderboard</button>`:''}</div></section>`;
+    ${guessQualifiesForBoard(g)&&!signedOutVisitor()?`<button class="btn alt aq-share" data-a="leaderboard" data-v="${guessBoard(g)}">Share on leaderboard</button>`:''}</div></section>`;
   }else{
     const opening=r.kind==='song',isChar=r.kind==='char',scene=g.mode==='scene'&&!opening&&!isChar,points=guessRoundPoints(r),right=r.picked!=null&&r.opts[r.picked]===r.ans;
     /* picture rounds are hidden by square tiles or by zooming in, as picked on the setup page */
@@ -5652,10 +5653,11 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkForUp
 setInterval(checkForUpdate,5*60000);checkForUpdate();
 function webTabs(cur){
   const t=[['scene','guess-mode','scene','Scene & Opening','film'],['char','guess-mode','char','Character','user']];
-  if(canOpenUnlimitedQuiz())t.push(['restricted','restricted-anime','','Generate quiz','dice']);
+  const out=signedOutVisitor();
+  if(canOpenUnlimitedQuiz()&&!out)t.push(['restricted','restricted-anime','','Generate quiz','dice']);
   const lb=cur==='scene'?guessBoard(guess):cur==='char'?'char':'coins';
   return `<div class="aq-bar"><div class="set-tabs aq-tabs" role="tablist" aria-label="Game mode">${t.map(([k,a,v,l,icon])=>`<button class="chip${cur===k?' on':''}" role="tab" aria-selected="${cur===k}" data-a="${a}" ${v?`data-v="${v}"`:''}>${ic(icon)}${l}</button>`).join('')}</div>
-    ${cur==='restricted'?'':`<div class="aq-acts"><button class="chip${cur==='live'?' on':''}" data-a="live-anime" title="Play live with friends (QR code)" ${cur==='live'?'aria-current="page"':''}>${ic('radio')}Live</button><button class="chip" data-a="leaderboard" data-v="${lb}" title="Leaderboard">${ic('trophy')}Leaderboard</button></div>`}</div>`;
+    ${cur==='restricted'?'':out?'<div class="aq-acts"><button class="chip" data-a="syncin" title="Sign in with Google for Live games, the Leaderboard and saved coins">🔑 Sign in for Live and Leaderboard</button></div>':`<div class="aq-acts"><button class="chip${cur==='live'?' on':''}" data-a="live-anime" title="Play live with friends (QR code)" ${cur==='live'?'aria-current="page"':''}>${ic('radio')}Live</button><button class="chip" data-a="leaderboard" data-v="${lb}" title="Leaderboard">${ic('trophy')}Leaderboard</button></div>`}</div>`;
 }
 function webQuizPage(){
   VIEW='webquiz';
@@ -7756,6 +7758,9 @@ function tkListHTML(d,p){
     const info=[x.role,tkPlural(x.steps.length,'step'),td?`${dn} of ${td} to-do done`:'no to-do items',x.updated?'changed '+tkWhen(x.updated):''].filter(Boolean).map(esc).join(' · ');
     h+=`<div class="card"><div class="top"><div><b>${esc(x.name)}</b><div class="mut">${info}</div></div><div class="row">${x.id===d.cur?'<span class="tag">Open now</span>':`<button class="btn" data-tk="open" data-tv="${id}">Open</button>`}<button class="chip" data-tk="rename" data-tv="${id}">Edit</button><button class="chip" data-tk="dl" data-tv="${id}">Download</button>${arm?`<button class="chip tk-arm" data-tk="list-del" data-tv="${id}">Yes, delete</button><button class="chip" data-tk="list-nodel">Cancel</button>`:`<button class="chip" data-tk="list-del" data-tv="${id}">Delete</button>`}</div></div></div>`}
   h+='</div>';
+  /* all trackers share one synced item, capped at 800 KB (Firebase allows 1 MB per item) */
+  const kb=Math.ceil((localStorage.getItem(TK_KEY)||'').length/1024),pct=Math.min(100,Math.round(kb/800*100));
+  h+=`<p class="mut tk-space${pct>=75?' warn':''}" style="margin:10px 0 0">Space used by all your trackers: ${kb} KB of 800 KB (${pct}%).${pct>=75?' Download and delete old trackers to make room.':''}</p>`;
   if(loose.length){h+=`<div class="gap"></div><h2 style="font-size:22px;margin-bottom:4px">Not in a project</h2><p class="mut" style="margin:0 0 12px">Move a tracker into ${esc(pn)} to see it here with its Study.</p><div class="plist">`;
     for(const x of loose){const id=esc(x.id),arm=TK.listDel===x.id;
       h+=`<div class="card"><div class="top"><div><b>${esc(x.name)}</b><div class="mut">${[x.role,tkPlural(x.steps.length,'step'),tkPlural(x.todo.length,'to-do item')].filter(Boolean).map(esc).join(' · ')}</div></div><div class="row"><button class="btn" data-tk="link" data-tv="${id}">Move to ${esc(pn)}</button><button class="chip" data-tk="dl" data-tv="${id}">Download</button>${arm?`<button class="chip tk-arm" data-tk="list-del" data-tv="${id}">Yes, delete</button><button class="chip" data-tk="list-nodel">Cancel</button>`:`<button class="chip" data-tk="list-del" data-tv="${id}">Delete</button>`}</div></div></div>`}
