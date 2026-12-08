@@ -4331,13 +4331,19 @@ async function guessNewRound(g){
   g.loading=false;
   if(!ans){g.msg='Could not load a scene. Try again.';g.chars=[];g.plan=null;return}
   if(g.mode==='scene'){const R=(a,b)=>a+Math.random()*(b-a);const others=charRound?[...new Set(g.chars.flatMap(c=>(c.people||[]).map(p=>p.who)))].filter(n=>n!==ans.name).map(name=>({name})):g.chars.filter(c=>c.name!==ans.name);
-    g.round={kind:charRound?'char':'scene',ans,opts:shuffle([ans,...shuffle(others).slice(0,3)]),zoom:0,x:R(15,85),y:R(15,85),tiles:shuffle([...Array(SCENE_TILES).keys()]),part:charRound?'Who is this character?':'Which anime is this scene from?',picked:null};return}
+    g.round={kind:charRound?'char':'scene',ans,opts:shuffle([ans,...shuffle(others).slice(0,3)]),zoom:0,x:R(15,85),y:R(15,85),tiles:shuffle([...Array(SCENE_TILES).keys()]),part:'Which anime is this scene from?',picked:null};if(charRound){const [part,x,y]=guessCharPart();Object.assign(g.round,{tiles:null,part,x,y})}return}
   const opts=shuffle([ans,...shuffle(g.chars.filter(c=>c.name!==ans.name)).slice(0,3)]);
   /* zoom on one part of the picture; AniList pictures are mostly upper body, so the areas are approximate */
   const R=(a,b)=>a+Math.random()*(b-a);
-  const parts=[['Hair',()=>[R(25,75),R(2,16)]],['Eyes',()=>[R(35,65),R(22,34)]],['Outfit',()=>[R(25,75),R(62,92)]],['Arm or hand',()=>[Math.random()<.5?R(2,18):R(82,98),R(55,90)]],['Accessory or weapon',()=>[Math.random()<.5?R(5,25):R(75,95),R(20,60)]]];
-  const [part,pos]=parts[Math.floor(Math.random()*parts.length)],[x,y]=pos();
+  const [part,x,y]=guessCharPart();
   g.round={ans,opts,zoom:0,x,y,part,picked:null};
+}
+/* zoom on one part of a character picture (same as the Character tab) */
+function guessCharPart(){
+  const R=(a,b)=>a+Math.random()*(b-a);
+  const parts=[['Hair',()=>[R(25,75),R(2,16)]],['Eyes',()=>[R(35,65),R(22,34)]],['Outfit',()=>[R(25,75),R(62,92)]],['Arm or hand',()=>[Math.random()<.5?R(2,18):R(82,98),R(55,90)]],['Accessory or weapon',()=>[Math.random()<.5?R(5,25):R(75,95),R(20,60)]]];
+  const [part,pos]=parts[Math.floor(Math.random()*parts.length)];
+  return [part,...pos()];
 }
 function guessPage(){
   VIEW='guess';
@@ -4354,9 +4360,9 @@ function guessPage(){
       <label class="field">Questions<input id="guess-count" type="number" min="${g.mediaType==='mix'?3:1}" max="20" step="1" inputmode="numeric" required value="${esc(g.mediaCount)}" ${g.busy?'disabled':''}></label>
       ${g.mediaType==='song'||g.mediaType==='mix'?`<div class="lbl" id="aq-songmedia-label">Opening as</div>
       <div class="aq-levels" role="group" aria-labelledby="aq-songmedia-label">${Object.entries(SONG_MEDIA).map(([key,label])=>`<button class="chip${key===g.songMedia?' on':''}" aria-pressed="${key===g.songMedia}" data-a="guess-songmedia" data-v="${key}" ${g.busy?'disabled':''}>${label}</button>`).join('')}</div>`:''}
-      <div class="lbl" id="aq-level-label">Difficulty</div>
+      ${g.mediaType==='char'?'<p class="mut">You see a zoomed-in part of a character (hair, eyes, outfit…). Pick their name. Zoom out if stuck, for fewer points.</p>':`<div class="lbl" id="aq-level-label">Difficulty</div>
       <div class="aq-levels" role="group" aria-labelledby="aq-level-label">${Object.entries(SCENE_LEVELS).map(([key,item])=>`<button class="chip${key===g.difficulty?' on':''}" aria-pressed="${key===g.difficulty}" data-a="guess-level" data-v="${key}" ${g.busy?'disabled':''}>${item.label}</button>`).join('')}</div>
-      <p class="mut" aria-live="polite">${[g.mediaType!=='song'?level.tiles[0]+' of '+SCENE_TILES+' tiles shown at the start':'',g.mediaType==='song'||g.mediaType==='mix'?'first clip '+level.clip[0]+' s':''].filter(Boolean).join(' · ').replace(/^./,c=>c.toUpperCase())}.</p>
+      <p class="mut" aria-live="polite">${[g.mediaType==='scene'||g.mediaType==='mix'?level.tiles[0]+' of '+SCENE_TILES+' tiles shown at the start':'',g.mediaType==='song'||g.mediaType==='mix'?'first clip '+level.clip[0]+' s':''].filter(Boolean).join(' · ').replace(/^./,c=>c.toUpperCase())}.</p>`}
       ${hi!=null?`<p class="mut">Best: ${hi} points.</p>`:''}
       <button class="btn" data-a="guess-start" ${g.busy?'disabled':''}>${g.busy?'Loading…':'Start'}</button>
       <p class="mut" role="status">${esc(g.msg)}</p>
@@ -4378,10 +4384,10 @@ function guessPage(){
     <div class="aq-result-actions"><button class="btn" data-a="guess-again">Play again</button>${scene?'<button class="btn alt" data-a="guess-new">Quiz settings</button>':'<button class="btn alt" data-a="guess-new">Another series</button>'}
     ${guessQualifiesForBoard(g)?`<button class="btn alt aq-share" data-a="leaderboard" data-v="${guessBoard(g)}">Share on leaderboard</button>`:''}</div></section>`;
   }else{
-    const opening=r.kind==='song',scene=g.mode==='scene'&&!opening,isChar=r.kind==='char',points=guessRoundPoints(r),right=r.picked!=null&&r.opts[r.picked]===r.ans;
+    const opening=r.kind==='song',isChar=r.kind==='char',scene=g.mode==='scene'&&!opening&&!isChar,points=guessRoundPoints(r),right=r.picked!=null&&r.opts[r.picked]===r.ans;
     const prompt=opening?'Which anime is this song from?':scene?r.part:'Guess from: '+(r.part||'Hair');
     const z=r.picked!=null?1:(scene?SCENE_ZOOM:GUESS_ZOOM)[r.zoom];
-    const media=opening?guessSongClue(r):`<div class="guess-pic${scene?' scene':''}" role="img" aria-label="${isChar?'Partly hidden anime character':scene?'Partly hidden anime scene':'Zoomed-in picture of a character'}" style="${r.ans.video?'':`background-image:url('${esc(r.ans.image)}');`}background-repeat:no-repeat;background-size:${isChar?'contain':scene?'cover':z*100+'% auto'};background-position:${scene||z===1?(scene?'50% 50%':'50% 20%'):r.x+'% '+r.y+'%'}">${r.ans.video?`<video class="scene-vid" src="${esc(r.ans.video)}#t=${Number(r.ans.t)||0}" preload="auto" muted playsinline disablepictureinpicture tabindex="-1" aria-hidden="true"></video>`:''}${scene&&r.tiles?sceneTileClue(r,g):''}</div>`;
+    const media=opening?guessSongClue(r):`<div class="guess-pic${scene?' scene':''}" role="img" aria-label="${isChar?'Partly hidden anime character':scene?'Partly hidden anime scene':'Zoomed-in picture of a character'}" style="${r.ans.video?'':`background-image:url('${esc(r.ans.image)}');`}background-repeat:no-repeat;background-size:${scene?'cover':z*100+'% auto'};background-position:${scene||z===1?(scene?'50% 50%':'50% 20%'):r.x+'% '+r.y+'%'}">${r.ans.video?`<video class="scene-vid" src="${esc(r.ans.video)}#t=${Number(r.ans.t)||0}" preload="auto" muted playsinline disablepictureinpicture tabindex="-1" aria-hidden="true"></video>`:''}${scene&&r.tiles?sceneTileClue(r,g):''}</div>`;
     const hint=opening?`<button class="chip" data-a="guess-zoom">Longer clip: ${songClip(g,r.zoom+1)} s (−${points-SONG_PTS[r.zoom+1]})</button>`:guessImageHint(r,scene);
     body=`<section class="zone"><div class="row" style="justify-content:space-between"><span class="mut">${esc(g.title)} · Round ${g.n} of ${total}${scene?' · '+sceneLevel(g).label:''} · <b>${esc(prompt)}</b></span><b>${g.score} points</b></div>
     ${media}
