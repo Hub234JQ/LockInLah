@@ -14,7 +14,7 @@ How the Tracker page works. The app's chat AI reads this file to answer "how do 
 - **To do**: the to-do list, by section.
 - **Project map**: every file named in the steps, as a chart or a list. Colours show who created a file and who changed it. Click a file to see each step that touched it.
 - **⇄ Switch tracker**: list of trackers. People are shown as cards under their main tracker. **Hide people** folds them.
-- **＋ Add**: make a new tracker, or import a chat or notes (.md) to fill one in.
+- **＋ Add**: make a new tracker or import Markdown notes and exported chats. Files are read on this device by default. Optional AI reading can run for up to 30 seconds per import. Use **Finish on this device** to continue immediately with the local reader.
 - **⋯** on a tracker: Edit, Download (.md), Delete.
 
 ## Ask AI

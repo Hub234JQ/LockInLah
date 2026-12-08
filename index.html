@@ -226,6 +226,7 @@ h1:focus,h2:focus,h3:focus,[tabindex="-1"]:focus{outline:none}.start-timer b{dis
 .music-info>div{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px;overflow-wrap:anywhere}
 .music-player audio{display:block;width:100%;margin:10px 0}
 .music-video{max-width:1040px;margin:16px auto 0;padding:0 max(4vw,16px)}
+.music-helper-video iframe{display:block;width:100%;aspect-ratio:16/9;border:0;border-radius:10px}.music-helper-video details{margin:8px 0}.music-helper-video #music-helper-status:empty{display:none}.music-info:has(#music-next-info[hidden]){grid-template-columns:1fr}
 .music-video iframe{display:block;width:min(100%,480px);height:auto;aspect-ratio:16/9;min-width:200px;min-height:200px;border:0;border-radius:12px;background:var(--zone)}
 .music-queue{list-style:none;margin:10px 0 0;padding:0}
 .music-queue li{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;padding:8px 0;border-bottom:1px solid var(--line)}
@@ -557,6 +558,9 @@ body.chat-open #menufab:not(.open){z-index:40}
 .aq-levels.aq-type{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
 .aq-type .chip{display:flex;align-items:center;flex-direction:column;justify-content:center;gap:2px;min-height:60px;padding:8px 6px;white-space:normal;text-align:center;line-height:1.2}
 .aq-type .chip small{font-size:12px;font-weight:500;opacity:.75}
+.guess-clock{display:flex;align-items:center;gap:12px;margin:12px 0;color:var(--co)}
+.guess-clock progress{flex:1;min-width:0;height:8px;accent-color:currentColor}
+.guess-clock b{min-width:4ch;text-align:right;font-variant-numeric:tabular-nums}.guess-clock.low{color:var(--no)}
 .aq-row2{display:grid;grid-template-columns:minmax(100px,150px) 1fr;gap:14px;align-items:start}
 .aq-row2 .aq-levels{margin:6px 0 0}
 .aq-row2 .lbl{margin-top:0}
@@ -671,7 +675,7 @@ body.chat-open #menufab:not(.open){z-index:40}
 .bonus-source-group h5{font-size:14px;margin:12px 0 4px}
 .bonus-source-group .mut{font-weight:400}
 #bonus-quiz .aq-group>.lbl{margin-top:0}
-.aq-levels.folder-quiz-modes{grid-template-columns:repeat(2,minmax(0,1fr))}
+.aq-levels.folder-quiz-modes{grid-template-columns:repeat(3,minmax(0,1fr))}
 .bonus-source-picker{min-width:0;margin-top:8px;border:1px solid var(--line);border-radius:12px;padding:10px 12px}
 #bonus-sources .bonus-source-group label{display:flex;align-items:center;gap:8px;min-height:40px;padding:6px 8px;border-radius:8px;overflow-wrap:anywhere;cursor:pointer}
 #bonus-sources .bonus-source-group label:hover{background:var(--bg)}
@@ -680,11 +684,15 @@ body.chat-open #menufab:not(.open){z-index:40}
 @media(max-width:520px){.bonus-source-toolbar .bonus-search{flex-basis:100%}.folder-quiz-start .btn{width:100%}}
 @media(max-width:520px){
   .bonus-library-toolbar .bonus-search{flex-basis:100%}
-  .bonus-library-actions{flex-wrap:wrap}
-  .bonus-row-actions{gap:2px}
-  .bonus-row-actions button span{display:none}
+  .bonus-library-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}
+  .bonus-library-actions button{min-width:0;white-space:normal;padding-inline:6px;line-height:1.2}
+  .bonus-folder-row{align-items:stretch;flex-direction:column;gap:4px}
+  .bonus-row-actions{justify-content:flex-end;gap:4px}
 }
 #bonus-player{display:block;width:min(100%,45rem);max-height:60vh;background:#000;border-radius:10px}
+#bonus-compilation progress{width:100%;accent-color:var(--co)}
+#bonus-compilation .row{margin:10px 0;justify-content:space-between}
+@media(max-width:480px){.aq-levels.folder-quiz-modes{grid-template-columns:1fr}.folder-quiz-modes .chip{display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:left}}
 #bonus-difficulty-field[hidden]{display:none}
 .uq-top{display:flex;align-items:center;gap:10px;margin-bottom:8px}.uq-top .mut{flex:1}
 .uq-bar{height:6px;border-radius:99px;background:var(--line);overflow:hidden;margin-bottom:16px}.uq-bar i{display:block;height:100%;background:var(--co);transition:width .3s}
@@ -726,8 +734,13 @@ body.chat-open #menufab:not(.open){z-index:40}
 .gm-tile{position:relative;gap:6px;padding:16px;min-height:170px;transition:transform .15s,border-color .15s,box-shadow .15s}
 .gm-tile:hover,.gm-tile:focus-visible{border-color:var(--tc);transform:translateY(-2px);box-shadow:0 6px 18px -8px var(--tc)}
 .gm-ic{display:grid;place-items:center;width:42px;height:42px;border-radius:12px;background:color-mix(in srgb,var(--tc) 18%,transparent);color:var(--tc);margin-bottom:4px}.gm-ic .svi{margin:0;width:22px;height:22px}
-.gm-tile .gm-desc{flex:1}.gm-go{font-size:12.5px;font-weight:700;color:var(--tc)!important;margin-top:4px}.gm-badge{position:absolute;top:12px;right:12px;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:color-mix(in srgb,var(--tc) 20%,transparent);color:var(--tc)!important}.gm-last{border-color:color-mix(in srgb,var(--tc) 60%,var(--line))}
-@media (max-width:560px){.gm-grid{grid-template-columns:1fr 1fr;gap:10px}.gm-tile{min-height:150px;padding:12px}.gm-tile .gm-desc{font-size:12px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}}
+.gm-tile .gm-desc{flex:1}.gm-go{font-size:12.5px;font-weight:700;color:var(--tc)!important;margin-top:4px}.gm-badge{justify-self:start;font-weight:700;color:var(--tc)!important}.gm-last{border-color:color-mix(in srgb,var(--tc) 60%,var(--line))}
+@media (max-width:560px){
+  .gm-grid{grid-template-columns:1fr;gap:8px}
+  .gm-tile{display:grid;grid-template-columns:42px minmax(0,1fr) auto;align-items:center;gap:2px 10px;min-height:70px;padding:10px}
+  .gm-tile .gm-ic{grid-row:1/span 3;margin:0}.gm-tile b,.gm-tile .gm-desc,.gm-tile .gm-badge{grid-column:2}
+  .gm-tile .gm-go{grid-column:3;grid-row:1/span 3;margin:0}.gm-tile .gm-desc,.gm-tile .gm-badge{font-size:12px}
+}
 .play-tile.soon{border-style:dashed;cursor:default;opacity:.7}.play-tile b{font-size:16px}.play-tile span{color:var(--mut);font-size:13px}.play-tile:hover,.play-tile:focus-visible{border-color:var(--co)}
 .music-art{display:block;width:100%;max-height:190px;object-fit:cover;border-radius:12px;margin-bottom:10px;background:var(--bg)}.music-art[hidden]{display:none}
 .musicpanel{overflow-x:hidden}.music-sources{margin-top:10px;display:grid;gap:8px}.music-sources h3{margin:0}
@@ -898,6 +911,12 @@ table{width:100%;border-collapse:collapse;font-size:15px}td,th{padding:8px 6px;b
   .nav-destinations button[data-page]:not([data-page="help"]):not([hidden]){display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:48px;font-size:13px}
   .nav-destinations .nav-grp .nav-caret{display:none}
   .nav-destinations .nav-ic{margin:0;line-height:1}
+  .nav-destinations button[data-page="games"]:not([hidden]){position:relative;transform:translateY(-5px);background:var(--co);color:var(--coi);border:1px solid var(--co);box-shadow:0 4px 12px color-mix(in srgb,var(--co) 38%,transparent);font-weight:800}
+  .nav-destinations button[data-page="games"][aria-current="page"]{outline:1px solid var(--co);outline-offset:2px}
+  .nav-destinations button[data-page="games"]:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+  .set-tabs.settings-tabs{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
+  .settings-tabs .chip{min-width:0;min-height:44px;padding:4px 0;font-size:12px;display:flex;flex-direction:column;gap:0}
+  .settings-tabs .chip .svi{margin:0}
   .pf-links{grid-template-columns:repeat(2,minmax(0,1fr))}
   .pf-links .pf-link{flex-direction:row;min-width:0;padding:8px;overflow-wrap:anywhere}
   .pf-out{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
@@ -4896,6 +4915,60 @@ function guessCharPart(){
   return [part,...pos()];
 }
 const aqSeriesHint=(t,ser)=>t==='char'?(ser?'Characters from this anime only.':'Characters from many popular anime.'):t==='song'?(ser?'About 1 in 3 openings from this anime.':'Openings from many popular anime.'):ser?'About 1 in 3 questions from this anime.':'Many popular anime.';
+const GUESS_TIMER_KEY='amlq-anime-round-seconds';
+const GUESS_TIMER_CHOICES=[0,15,30,45,60];
+const guessTimerSetting=()=>{const value=ls.get(GUESS_TIMER_KEY,30);return GUESS_TIMER_CHOICES.includes(value)?value:30};
+let guessClock=null,guessClockAt=0;
+function pauseGuessClock(){
+  if(!guessClockAt)return;
+  guessClock.remaining=Math.max(0,guessClock.remaining-(performance.now()-guessClockAt));
+  guessClockAt=0;
+}
+function paintGuessClock(){
+  const meter=document.getElementById('guess-clock'),round=guess.round;
+  if(VIEW!=='guess'||document.hidden||!meter||round?.picked!=null){pauseGuessClock();return}
+  if(!round?.clockReady)return;
+  if(guessClock!==round){pauseGuessClock();guessClock=round}
+  const now=performance.now();
+  if(guessClockAt)round.remaining=Math.max(0,round.remaining-(now-guessClockAt));
+  guessClockAt=now;
+  const seconds=Math.ceil(round.remaining/1000);
+  const label=meter.querySelector('b'),text=seconds+' s';
+  if(label.textContent!==text)label.textContent=text;
+  meter.classList.toggle('low',seconds<=5);
+  meter.querySelector('progress').value=round.remaining/1000;
+  if(!seconds)finishGuessAnswer(-1);
+}
+function mountGuessClock(g,round){
+  if(!g.seconds||!round||round.picked!=null)return;
+  round.remaining??=g.seconds*1000;
+  if(round.clockReady){paintGuessClock();return}
+  if(round.clockLoading)return;
+  round.clockLoading=true;
+  const media=round.kind==='song'?songAudio():new Image();
+  const ready=()=>{
+    round.clockReady=true;
+    if(guess===g&&g.round===round)paintGuessClock();
+  };
+  if(!media||media.readyState>=2){ready();return}
+  const fallback=setTimeout(ready,6000);
+  const finish=()=>{clearTimeout(fallback);ready()};
+  media.addEventListener(round.kind==='song'?'loadeddata':'load',finish,{once:true});
+  media.addEventListener('error',finish,{once:true});
+  if(round.kind!=='song')media.src=round.ans.image;
+}
+setInterval(paintGuessClock,125);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseGuessClock();else paintGuessClock()});
+function finishGuessAnswer(picked){
+  const r=guess.round;
+  if(!r||r.picked!=null)return;
+  pauseGuessClock();stopSongPreview();r.picked=picked;
+  const correct=r.opts[picked]===r.ans;
+  recordAnimeAnswer(correct);
+  if(correct)guess.score+=guessRoundPoints(r);
+  if(picked<0)guess.focus=true;
+  guessPage();songPlay();
+}
 function guessPage(){
   VIEW='guess';
   const g=guess,r=g.round,best=lsr(GUESS_BEST,{});
@@ -4916,6 +4989,7 @@ function guessPage(){
       <div class="aq-levels aq-type" role="group" aria-labelledby="aq-media-label">${Object.entries(ANIME_MEDIA_MODES).map(([key,label])=>`<button class="chip${key===t?' on':''}" aria-pressed="${key===t}" data-a="guess-media" data-v="${key}" ${dis}><b>${label}</b><small>${ANIME_MEDIA_SUB[key]}</small></button>`).join('')}</div></div>
       <div class="aq-group aq-row2"><label class="field">Questions<input id="guess-count" type="number" min="${t==='mix'?3:1}" max="20" step="1" inputmode="numeric" required value="${esc(g.mediaCount)}" ${dis}></label>
       <div><div class="lbl" id="aq-level-label">Difficulty</div>${row('aq-level-label','guess-level',Object.entries(SCENE_LEVELS).map(([k,i])=>[k,i.label]),g.difficulty)}</div></div>
+      <div class="aq-group"><div class="lbl" id="aq-timer-label">Time per question</div>${row('aq-timer-label','guess-timer',GUESS_TIMER_CHOICES.map(seconds=>[seconds,seconds?seconds+' s':'Off']),guessTimerSetting())}</div>
       <details class="aq-more" id="aq-more" ${moreOpen?'open':''}><summary>⚙ More options <span class="mut" style="font-weight:500">· ${optSum}</span></summary>
       ${aud?`<div class="lbl" id="aq-songmedia-label">Opening as</div>${row('aq-songmedia-label','guess-songmedia',Object.entries(SONG_MEDIA),g.songMedia)}`:''}
       ${pic?guessHideChips(g):''}</details>
@@ -4954,10 +5028,11 @@ function guessPage(){
     const media=opening?guessSongClue(r):`<div class="guess-pic${scene?' scene':''}" role="img" aria-label="${tiles?'Picture partly hidden by tiles':scene?'Zoomed-in anime scene':'Zoomed-in picture of a character'}" style="background-image:url('${esc(r.ans.image)}');background-repeat:no-repeat;background-size:${scene&&z===1?'cover':z*100+'% auto'};background-position:${z===1?(scene?'50% 50%':'50% 20%'):r.x+'% '+r.y+'%'}">${tiles?sceneTileClue(r,g):''}</div>`;
     const hint=opening?`<button class="chip" data-a="guess-zoom">Longer clip: ${songClip(g,r.zoom+1)} s (−${points-SONG_PTS[r.zoom+1]})</button>`:guessImageHint(r,tiles);
     body=`<section class="zone"><div class="row" style="justify-content:space-between"><span class="mut">${esc(g.title)} · Round ${g.n} of ${total}${g.mode==='scene'?' · '+sceneLevel(g).label:''} · <b>${esc(prompt)}</b></span><b>${g.score} points</b></div>
+    ${g.seconds&&r.picked==null?`<div class="guess-clock" id="guess-clock"><progress aria-label="Round time remaining" max="${g.seconds}" value="${(r.remaining??g.seconds*1000)/1000}"></progress><b role="timer" aria-label="Time remaining">${Math.ceil((r.remaining??g.seconds*1000)/1000)} s</b></div>`:''}
     ${media}
     <div class="aq-quit"><button class="chip" data-a="guess-quit">✕ Quit game</button></div>
     ${r.picked==null?`<p class="mut">Worth ${points} points${r.zoom<GUESS_ZOOM.length-1?' · '+hint:''}</p>`:
-      `<p style="color:var(${right?'--ok':'--no'})" role="status"><b>${right?`Correct! +${points}`:`It was ${esc(r.ans.name)}`}</b>${isChar&&r.ans.anime?` <span class="mut">(${esc(r.ans.anime)})</span>`:''}</p>`}
+      `<p style="color:var(${right?'--ok':'--no'})" role="status"><b>${right?`Correct! +${points}`:`${r.picked===-1?"Time’s up. ":""}It was ${esc(r.ans.name)}`}</b>${isChar&&r.ans.anime?` <span class="mut">(${esc(r.ans.anime)})</span>`:''}</p>`}
     <div class="guess-opts">${r.opts.map((o,i)=>`<button class="opt${r.picked!=null&&o===r.ans?' ok':''}${r.picked===i&&o!==r.ans?' no':''}" data-a="guess-pick" data-v="${i}" ${r.picked!=null?'disabled':''}>${esc(o.name)}</button>`).join('')}</div>
     ${r.picked!=null?`<button class="btn" data-a="guess-next">${g.n>=total?'See score':'Next'}</button>`:''}
     <p class="mut" id="guess-keys" style="font-size:12px;margin:8px 0 0">Keys: 1–4 pick · Z ${opening?'longer clip':tiles?'reveal more':'zoom out'} · N next</p>
@@ -4967,6 +5042,7 @@ function guessPage(){
   /* keep keyboard focus in the game: Next after answering, else the first choice */
   if(g.focus){g.focus=false;(app.querySelector('[data-a="guess-next"]')||app.querySelector('[data-a="guess-pick"]')||app.querySelector('[data-a="guess-again"]'))?.focus({preventScroll:true})}
   if(r&&r.picked==null&&active)app.querySelector('.guess-opts')?.setAttribute('aria-describedby','guess-keys');
+  mountGuessClock(g,r);
 }
 function guessHideChips(g){
   return `<div class="lbl" id="aq-hide-label">Hide the picture with</div>
@@ -5073,6 +5149,7 @@ async function guessStart(){
   if(g.mode==='char'&&!g.series){g.msg='Type an anime or manga first.';guessPage();return}
   if(countInput&&!countInput.reportValidity())return;
   const count=Number(g.mediaCount),request=++g.request;
+  g.seconds=guessTimerSetting();
   /* Scene or All with an anime typed in: some picture rounds come from it */
   const pickName=g.mode==='scene'&&g.mediaType!=='char'?guessRuns.char.series.trim():'';
   g.busy=true;g.msg='';guessPage();
@@ -5134,6 +5211,14 @@ function guessAction(a,b){
     guess.difficulty=b.dataset.v;guessPage();
     app.querySelector('[data-a="guess-level"][aria-pressed="true"]')?.focus({preventScroll:true});
   }
+  else if(a==='guess-timer'&&!guess.busy&&!guessRunning(guess)){
+    const value=Number(b.dataset.v);
+    if(!GUESS_TIMER_CHOICES.includes(value))return;
+    ls.set(GUESS_TIMER_KEY,value);
+    for(const chip of b.parentElement.querySelectorAll('button')){
+      chip.classList.toggle('on',chip===b);chip.setAttribute('aria-pressed',chip===b);
+    }
+  }
   else if(a==='guess-start')guessStart();
   else if(a==='guess-play-clip')songPlay();
   else if(a==='guess-zoom'&&r&&r.picked==null&&r.zoom<GUESS_ZOOM.length-1){
@@ -5143,11 +5228,7 @@ function guessAction(a,b){
   else if(a==='guess-pick'&&r&&r.picked==null){
     const picked=Number(b.dataset.v);
     if(!Number.isInteger(picked)||!r.opts[picked])return;
-    stopSongPreview();r.picked=picked;
-    const correct=r.opts[picked]===r.ans;
-    recordAnimeAnswer(correct);
-    if(correct)guess.score+=guessRoundPoints(r);
-    guessPage();songPlay();
+    finishGuessAnswer(picked);
   }
   else if(a==='guess-next'&&r&&r.picked!=null&&!guess.done){
     if(guess.n>=guessRoundCount(guess)){
@@ -6722,37 +6803,41 @@ async function kkFindYouTube(track){
   if(!track||track.youtubePending||track.youtube)return;
   track.youtubePending=true;track.youtubeMessage='';kkRefresh();
   try{
-    if(!track.artist)return;
-    const escapeQuery=value=>value.replace(/["\\]/g,' ');
-    const artist=track.artist.replace(/([a-z])([0-9])/ig,'$1 $2');
-    const key=value=>kkSongName(String(value||'').normalize('NFD').replace(/([a-z])\p{M}+/giu,'$1'));
-    const titles=[track.title,track.native].filter(Boolean);
-    if(key(track.artist)==='linkedhorizon'&&titles.some(title=>['jiyuunotsubasa','jiyunotsubasa','自由の翼'].includes(key(title)))){
-      titles.push('Jiyū no Tsubasa','Wings of Freedom','自由の翼');
-    }
-    const keys=new Set(titles.map(key));
-    const query='('+[...new Set(titles)].map(title=>'recording:"'+escapeQuery(title)+'"').join(' OR ')+') AND artist:"'+escapeQuery(artist)+'"';
-    const get=async path=>{
-      const response=await fetch('https://musicbrainz.org/ws/2/'+path,{credentials:'omit',signal:AbortSignal.timeout(6000)});
-      if(!response.ok)throw new Error('MusicBrainz unavailable');
-      return response.json();
-    };
-    const result=await get('recording?'+new URLSearchParams({query,fmt:'json',limit:'12'}));
-    const matches=(result.recordings||[]).filter(item=>keys.has(key(item.title))&&
-      item['artist-credit']?.some(credit=>kkVideoArtistMatches(track.artist,credit.name))&&/^[a-f0-9-]{36}$/i.test(item.id));
-    for(const recording of matches.slice(0,2)){
-      await new Promise(resolve=>setTimeout(resolve,1050));
-      if(KK.track!==track)return;
-      const details=await get('recording/'+recording.id+'?inc=url-rels&fmt=json');
-      track.youtube=(details.relations||[]).map(link=>youtubeId(link.url?.resource||'')).find(Boolean);
-      if(track.youtube)break;
-    }
+    track.youtube=await recordingYouTube(track,()=>KK.track===track);
   }catch{track.youtubeMessage='Could not check for a YouTube link. Try again.'}
   finally{
     if(!track.youtube&&!track.youtubeMessage)track.youtubeMessage='No verified YouTube link for this song.';
     track.youtubePending=false;
     if(KK.track===track)kkRefresh();
   }
+}
+async function recordingYouTube(track,isCurrent){
+  if(!track.artist)return;
+  const escapeQuery=value=>value.replace(/["\\]/g,' ');
+  const artist=track.artist.replace(/([a-z])([0-9])/ig,'$1 $2');
+  const key=value=>kkSongName(String(value||'').normalize('NFD').replace(/([a-z])\p{M}+/giu,'$1'));
+  const titles=[track.title,track.native].filter(Boolean);
+  if(key(track.artist)==='linkedhorizon'&&titles.some(title=>['jiyuunotsubasa','jiyunotsubasa','自由の翼'].includes(key(title)))){
+    titles.push('Jiyū no Tsubasa','Wings of Freedom','自由の翼');
+  }
+  const keys=new Set(titles.map(key));
+  const query='('+[...new Set(titles)].map(title=>'recording:"'+escapeQuery(title)+'"').join(' OR ')+') AND artist:"'+escapeQuery(artist)+'"';
+  const get=async path=>{
+    const response=await fetch('https://musicbrainz.org/ws/2/'+path,{credentials:'omit',signal:AbortSignal.timeout(6000)});
+    if(!response.ok)throw new Error('MusicBrainz unavailable');
+    return response.json();
+  };
+  const result=await get('recording?'+new URLSearchParams({query,fmt:'json',limit:'12'}));
+  const matches=(result.recordings||[]).filter(item=>keys.has(key(item.title))&&
+    item['artist-credit']?.some(credit=>kkVideoArtistMatches(track.artist,credit.name))&&/^[a-f0-9-]{36}$/i.test(item.id));
+  for(const recording of matches.slice(0,2)){
+    await new Promise(resolve=>setTimeout(resolve,1050));
+    if(!isCurrent())return '';
+    const details=await get('recording/'+recording.id+'?inc=url-rels&fmt=json');
+    const id=(details.relations||[]).map(link=>youtubeId(link.url?.resource||'')).find(Boolean);
+    if(id)return id;
+  }
+  return '';
 }
 function kkYouTubeSong(data){
   const title=data.title.trim();
@@ -7391,18 +7476,18 @@ document.addEventListener('keydown',e=>{
     else return;
     arcPage();if(s.sel>=0)app.querySelector(`[data-arc="su-cell"][data-v="${s.sel}"]`)?.focus()}
 });
-const GAMES=[{a:'anime-play',icon:'tv',name:'Anime quiz',desc:()=>'Guess the anime from a picture, its opening song or a character. Win coins.'},{a:'chess',icon:'pawn',name:'Chess',desc:()=>{const br=chBrain();return `Play the computer (4 levels), a friend on one device, or online with a friend or link. Win coins.${br.g?` The learning computer has played ${br.g} game${br.g>1?'s':''}.`:''}`}}];
+const GAMES=[{a:'anime-play',icon:'tv',name:'Anime quiz',desc:'Guess from scenes, characters or opening songs.'},{a:'chess',icon:'pawn',name:'Chess',desc:'Play the computer, on one device or online.'}];
 const GAME_LAST='amlq-last-game',GAME_TINT={'anime-play':'#f472b6',chess:'#a78bfa',puz:'#34d399','arc-karaoke':'#fbbf24'};
 function gamesPage(){
   VIEW='games';
   const guest=signedOutVisitor(),last=ls.get(GAME_LAST,'');
   const tile=(a,icon,name,desc,key)=>{const k=key||a,on=last===k;return `<button class="play-tile gm-tile${on?' gm-last':''}" data-a="${a}" data-gk="${k}" style="--tc:${GAME_TINT[k]||'var(--co)'}"><span class="gm-ic">${ic(icon)}</span><b>${esc(name)}</b><span class="gm-desc">${esc(desc)}</span>${on?'<span class="gm-badge">Last played</span>':''}<span class="gm-go">Play →</span></button>`};
-  const tiles=[...GAMES.map(g=>tile(g.a,g.icon,g.name,guest?g.a==='chess'?'Play the computer or a friend on this device.':'Guess the anime from a scene, opening song or character.':g.desc())),
-    tile('arc-'+arcPuzLast(),'puzzle','Puzzles','Sudoku, Mines and Block Drop. Pick one inside and switch any time.','puz'),
+  const tiles=[...GAMES.map(g=>tile(g.a,g.icon,g.name,guest&&g.a==='chess'?'Play the computer or a friend on this device.':g.desc)),
+    tile('arc-'+arcPuzLast(),'puzzle','Puzzles','Sudoku, Mines and Block Drop.','puz'),
     ...Object.entries(ARC_GAMES).filter(([k])=>!ARC_PUZ.includes(k)).map(([k,g])=>tile('arc-'+k,g.icon,g.name,g.desc))].join('');
   app.innerHTML=`<div class="dashboard-head"><h2>Games</h2><button class="chip" data-a="leaderboard" data-v="coins" title="Coins from all games · open the coins leaderboard">${coinTag()}</button></div>
     ${guest?`<div class="zone guest-games"><div><h3>Playing as a guest</h3><p class="mut">Sign in to save your coins or host online games.</p></div><button class="btn alt" data-a="see-login">Sign in</button></div>`:''}
-    <section class="zone" aria-label="Choose a game"><p class="mut gm-sub">Win coins in any game and climb the leaderboard.</p><div class="play-grid gm-grid">${tiles}</div></section>`;
+    <section class="zone" aria-label="Choose a game"><div class="play-grid gm-grid">${tiles}</div></section>`;
   app.querySelectorAll('.gm-tile').forEach(b=>b.addEventListener('click',()=>ls.set(GAME_LAST,b.dataset.gk)));
 }
 function chessPage(){
@@ -7781,6 +7866,7 @@ const UQ_RECENT='amlq-uq-recent';
 const BONUS_LENGTHS={hard:2,normal:5,easy:10};
 const BONUS_HINT_COST=30;
 const BONUS_CLIP_SECONDS=10;
+const COMPILATION_CLIPS=10,COMPILATION_SECONDS=30;
 const BONUS_SYNC_INTERVAL=24*60*60*1000;
 const bonusDurations=new Map();
 let bonusDbPromise,bonusPlayer,bonusMediaUrl,bonusExport,bonusFolders;
@@ -7794,6 +7880,7 @@ function refreshFolderQuizAccess(){
 }
 function stopBonusClip(){
   bonusExport?.abort();
+  cancelAnimationFrame(bonusQuiz.run?.frame);
   bonusPlayer?.pause();
   if(bonusMediaUrl)URL.revokeObjectURL(bonusMediaUrl);
   bonusPlayer=bonusMediaUrl=null;
@@ -7837,6 +7924,7 @@ function bonusQuizSetup(){
       <div class="aq-levels aq-type folder-quiz-modes" role="group" aria-labelledby="bonus-mode-label">
         ${choice('mode','full','Full video','Use the entire video')}
         ${choice('mode','clips','Clips','Guess from short excerpts')}
+        ${choice('mode','compile','Compilation','Watch 5 minutes')}
       </div>
     </div>
     <div class="aq-group" id="bonus-difficulty-field" ${clips?'':'hidden'}>
@@ -7859,7 +7947,8 @@ function bonusQuizSetup(){
     </div>
     <div class="aq-group folder-quiz-start">
       <p class="mut" id="bonus-play-status" role="status">Loading videos…</p>
-      <button class="btn" data-a="restricted-anime-bonus" disabled>Start</button>
+      <p class="mut" id="bonus-compile-help" ${bonusQuiz.mode==='compile'?'':'hidden'}>Choose 10 or more videos at least 30 seconds long. The compilation plays one excerpt from each of 10 different videos.</p>
+      <button class="btn" data-a="restricted-anime-bonus" disabled>${bonusQuiz.mode==='compile'?'Compile':'Start'}</button>
     </div>
   </section>`;
 }
@@ -8232,6 +8321,26 @@ function bonusClipRounds(clip,duration,difficulty){
 }
 async function buildBonusRounds(clips,mode,difficulty,signal){
   if(mode==='full')return clips;
+  if(mode==='compile'){
+    const rounds=[],seen=new Set();
+    const distinct=shuffle(clips).filter(({file})=>{
+      const key=JSON.stringify([file.name,file.size,file.lastModified]);
+      if(seen.has(key))return false;
+      seen.add(key);return true;
+    });
+    for(let i=0;i<distinct.length&&!signal.aborted&&rounds.length<COMPILATION_CLIPS;i+=4){
+      const group=await Promise.all(distinct.slice(i,i+4).map(async clip=>{
+        const duration=clip.duration??bonusDurations.get(clip.id)??(await bonusClipHasVideo(clip.file,signal).catch(()=>null))?.duration??0;
+        if(duration<COMPILATION_SECONDS)return null;
+        bonusDurations.set(clip.id,duration);
+        const start=Math.floor(Math.random()*(duration-COMPILATION_SECONDS)*1000)/1000;
+        return {...clip,clipStart:start,clipLength:COMPILATION_SECONDS};
+      }));
+      rounds.push(...group.filter(Boolean));
+    }
+    if(!signal.aborted&&rounds.length<COMPILATION_CLIPS)throw new Error(`Found ${rounds.length} usable videos. Select at least 10 different videos that are 30 seconds or longer.`);
+    return rounds.slice(0,COMPILATION_CLIPS);
+  }
   const rounds=[];
   for(let i=0;i<clips.length&&!signal.aborted;i+=4){
     const group=await Promise.all(clips.slice(i,i+4).map(async clip=>{
@@ -8263,14 +8372,15 @@ async function startBonusQuiz(){
     const clips=(library.excluded.has('saved-copies')?[]:saved).concat(linked);
     if(request.signal.aborted||owner!==bonusQuizOwner())return;
     if(!clips.length)throw new Error(folders.find(entry=>entry.message)?.message||'No videos in the selected sources.');
-    const rounds=shuffle(await buildBonusRounds(clips,mode,difficulty,request.signal));
+    const prepared=await buildBonusRounds(clips,mode,difficulty,request.signal);
+    const rounds=mode==='compile'?prepared:shuffle(prepared);
     if(request.signal.aborted||owner!==bonusQuizOwner())return;
     if(rounds.length>1&&(rounds[0].key||rounds[0].id)===bonusQuiz.lastStart){
       const next=1+Math.floor(Math.random()*(rounds.length-1));
       [rounds[0],rounds[next]]=[rounds[next],rounds[0]];
     }
     bonusQuiz.lastStart=rounds[0].key||rounds[0].id;
-    bonusQuiz.run={bonusOwner:owner,rounds,index:0,score:0,picked:null};
+    bonusQuiz.run={bonusOwner:owner,rounds,index:0,score:0,picked:null,compilation:mode==='compile'};
   }catch(error){
     if(!request.signal.aborted&&owner===bonusQuizOwner())bonusQuiz.error=error.message||'Could not load the saved clips.';
   }finally{
@@ -8279,6 +8389,53 @@ async function startBonusQuiz(){
       if(VIEW==='bonus-quiz')restrictedAnimePage();
     }
   }
+}
+function compilationHTML(run,clip){
+  const exit='<button class="chip" data-a="restricted-anime-setup">Back to setup</button>';
+  if(!clip)return `<h3>Compilation finished</h3><p class="mut">10 clips · 5:00</p>${exit}`;
+  bonusMediaUrl=URL.createObjectURL(clip.file);
+  return `<section id="bonus-compilation"><div class="row"><h3>5-minute compilation</h3>${exit}</div>
+    <video id="bonus-player" aria-label="Video compilation" controls playsinline preload="auto" src="${esc(bonusMediaUrl)}"></video>
+    <div class="row"><b>Clip ${run.index+1} of ${run.rounds.length}</b><span class="mut" id="bonus-compile-time">${musicTime(run.index*COMPILATION_SECONDS)} / 5:00</span></div>
+    <progress aria-label="Compilation progress" value="${run.index*COMPILATION_SECONDS}" max="300"></progress>
+    <p id="bonus-media-error" class="mut" role="status" hidden>This clip could not play. Return to setup and try a different selection.</p>
+    </section>`;
+}
+function playCompilation(run,clip){
+  const player=bonusPlayer,progress=app.querySelector('#bonus-compilation progress');
+  const clock=app.querySelector('#bonus-compile-time');
+  const active=()=>bonusQuiz.run===run&&bonusPlayer===player&&VIEW==='bonus-quiz'&&bonusQuizOwner()===run.bonusOwner;
+  const end=clip.clipStart+clip.clipLength;
+  const advance=()=>{
+    if(!active())return;
+    run.volume=player.volume;run.muted=player.muted;
+    run.index++;restrictedAnimePage();
+  };
+  const update=()=>{
+    if(!active()||player.seeking)return;
+    const elapsed=run.index*COMPILATION_SECONDS+Math.max(0,Math.min(clip.clipLength,player.currentTime-clip.clipStart));
+    progress.value=elapsed;
+    const text=musicTime(elapsed)+' / 5:00';
+    if(clock.textContent!==text)clock.textContent=text;
+    if(player.currentTime>=end-.001)advance();
+  };
+  const tick=()=>{
+    update();
+    if(active()&&!player.paused)run.frame=requestAnimationFrame(tick);
+  };
+  player.volume=run.volume??1;player.muted=run.muted??false;
+  player.addEventListener('loadedmetadata',()=>{
+    if(!active())return;
+    player.currentTime=clip.clipStart;
+    player.play().catch(()=>{});
+  },{once:true});
+  player.addEventListener('seeking',()=>{
+    if(player.currentTime<clip.clipStart-.001)player.currentTime=clip.clipStart;
+    else if(player.currentTime>end+.001)player.currentTime=end;
+  });
+  player.addEventListener('playing',()=>{cancelAnimationFrame(run.frame);tick()});
+  player.addEventListener('timeupdate',update);
+  player.addEventListener('ended',advance);
 }
 function bonusQuizQuestion(run,clip){
   bonusMediaUrl=URL.createObjectURL(clip.file);
@@ -8394,7 +8551,8 @@ function restrictedAnimePage(bonus=VIEW==='bonus-quiz'){
   if(run&&gallery)run.coverGalleryOpen=gallery.open;
   const cancel='<button class="chip" data-a="restricted-anime-cancel">Cancel quiz</button>';
   let body;
-  if(finished){const pct=Math.round(run.score/run.rounds.length*100);
+  if(run?.compilation)body=compilationHTML(run,r);
+  else if(finished){const pct=Math.round(run.score/run.rounds.length*100);
     body=`<div class="uq-result"><p class="mut" style="margin:0">Your score</p><p class="big">${run.score} / ${run.rounds.length}</p><p class="mut" role="status">${pct===100?'Perfect run! 🎉':pct>=70?'Great job!':pct>=40?'Not bad. Play again to beat it.':'Tough one. Try again or pick another genre.'}</p>
       <div class="row"><button class="btn" data-a="${run.bonusOwner?'restricted-anime-bonus':'restricted-anime-start'}" data-v="${run.fromUrl?1:0}">Play again</button><button class="btn alt" data-a="restricted-anime-setup">${run.bonusOwner?'Back to setup':'Pick another genre'}</button></div></div>`}
   else if(r)body=`<div class="uq-top"><span class="mut">Question ${run.index+1} of ${run.rounds.length}</span><span class="tag">Score ${run.score}</span>${cancel}</div>
@@ -8406,7 +8564,7 @@ function restrictedAnimePage(bonus=VIEW==='bonus-quiz'){
       ${r.hintShown?`<span class="mut" role="status">Title initials: ${esc(r.initials.join(' · '))}</span>`:''}</div>`:''}
     <div class="guess-opts" style="margin-top:12px">${r.options.map((title,i)=>`<button class="opt${run.picked!==null&&i===r.correct?' ok':''}${run.picked===i&&i!==r.correct?' no':''}" data-a="restricted-anime-pick" data-v="${i}" ${run.picked!==null?'disabled':''}>${esc(title)}</button>`).join('')}</div>
     ${run.picked!==null?`<p role="status">${run.picked===r.correct?'Correct!':'Answer: '+esc(r.options[r.correct])}</p><button class="btn" data-a="restricted-anime-next">${run.index===run.rounds.length-1?'See results':'Next'}</button>`:''}`}`;
-  else if(pending)body=`<div class="row" style="justify-content:space-between;align-items:center"><p class="mut" role="status">Loading quiz…</p>${cancel}</div>`;
+  else if(pending)body=`<div class="row" style="justify-content:space-between;align-items:center"><p class="mut" role="status">${bonus&&bonusQuiz.mode==='compile'?'Checking selected videos…':'Loading quiz…'}</p>${bonus&&bonusQuiz.mode==='compile'?'<button class="chip" data-a="restricted-anime-cancel">Cancel</button>':cancel}</div>`;
   else if(bonus)body=bonusQuizSetup();
   else body=`<h3 id="unlimited-quiz-title" tabindex="-1">Generate quiz</h3><p class="mut uq-intro">10 rounds. Guess the anime from its type, year and number of episodes. Some titles also show a cover or trailer.</p>
     <p class="lbl">Pick a genre</p><div class="uq-genres">${UQ_GENRES.map(([id,name])=>`<button class="chip" data-a="restricted-anime-genre" data-v="${id}">${name}</button>`).join('')}</div>
@@ -8418,7 +8576,8 @@ function restrictedAnimePage(bonus=VIEW==='bonus-quiz'){
   app.innerHTML=`<div class="dashboard-head"><h2>Anime quiz</h2></div>${webTabs(bonus?'bonus':'restricted')}<section class="zone">${body}<p class="mut" role="status">${esc(error)}</p></section>`;
   bonusPlayer=app.querySelector('#bonus-player');
   bonusPlayer?.addEventListener('error',()=>{app.querySelector('#bonus-media-error')?.removeAttribute('hidden')});
-  if(bonusPlayer&&r?.clipLength!=null){
+  if(bonusPlayer&&run?.compilation)playCompilation(run,r);
+  else if(bonusPlayer&&r?.clipLength!=null){
     const player=bonusPlayer,play=app.querySelector('[data-a="restricted-anime-bonus-play"]');
     player.addEventListener('play',()=>{play.textContent='Pause clip'});
     player.addEventListener('pause',()=>{play.textContent=`Play ${bonusSeconds(r.visibleLength)}s clip`});
@@ -8436,6 +8595,8 @@ function restrictedAnimePage(bonus=VIEW==='bonus-quiz'){
         button.setAttribute('aria-pressed',button===choice);
       }
       bonusPanel.querySelector('#bonus-difficulty-field').hidden=bonusQuiz.mode!=='clips';
+      bonusPanel.querySelector('#bonus-compile-help').hidden=bonusQuiz.mode!=='compile';
+      bonusPanel.querySelector('[data-a="restricted-anime-bonus"]').textContent=bonusQuiz.mode==='compile'?'Compile':'Start';
     });
     refreshBonusPlay();
   }
@@ -10182,43 +10343,56 @@ function lbStatus(){
   if(lb.state==='empty')return 'Not receiving songs yet. On listenbrainz.org, open Settings → Connect services and connect Spotify.';
   const ago=l?lbAgo(Date.now()/1000-l.at):'';
   if(lb.state==='stale')return 'Not receiving songs. The last one came in '+ago+'. On listenbrainz.org, open Settings → Connect services, then disconnect and reconnect Spotify.';
-  return 'Connected. Last song '+ago+': '+l.title+'. New songs can take a few minutes to show up.';
+  return l?'Connected. Last song '+ago+': '+l.title+'. New songs can take a few minutes to show up.':'Waiting for a Spotify listen.';
 }
 function lbPaint(){
   const st=document.getElementById('lb-status');if(st)st.textContent=lbStatus();
   const c=document.getElementById('lb-card');if(c)c.className='msrc '+lbClass();
 }
 function listenbrainzSet(on){
-  clearTimeout(lb.timer);lb.timer=null;lb.msg='';lb.track=null;lb.state='check';lb.last=null;
+  stopListenbrainz();lb.msg='';lb.track=null;lb.state='check';lb.last=null;
   if(on){const v=(document.getElementById('lb-user')?.value||'').trim();if(!/^[\w.-]{1,64}$/.test(v)){lb.msg='Type your ListenBrainz username.';drawMusic();return}lb.user=v;ls.set(LB_USER,v)}
   else{lb.user='';ls.del(LB_USER)}
   drawMusic();updateMusicControls();
 }
-async function watchListenbrainz(){
-  if(!lb.user||lb.timer!==null||!MUSICOPEN||document.hidden)return;
-  lb.timer=0;let wait=15000;
-  try{
-    const r=await fetch('https://api.listenbrainz.org/1/user/'+encodeURIComponent(lb.user)+'/playing-now',{cache:'no-store',credentials:'omit'});
-    if(r.status===404){lb.track=null;lb.state='bad';lb.msg='No ListenBrainz user called '+lb.user+'. Check the spelling.';wait=60000}
-    else if(!r.ok){lb.state='bad';lb.msg='ListenBrainz is not answering. Trying again soon.';wait=30000}
-    else{const j=await r.json(),m=j?.payload?.listens?.[0]?.track_metadata;lb.msg='';
-      let meta=m,recent=false;
-      /* Spotify's live "now playing" can be missing: fall back to the last song saved in the past 15 minutes */
-      /* the last saved song also tells us if the Spotify import is still working (none for 12 hours = stuck) */
-      try{const h=await fetch('https://api.listenbrainz.org/1/user/'+encodeURIComponent(lb.user)+'/listens?count=1',{cache:'no-store',credentials:'omit'});
-        if(h.ok){const l=(await h.json())?.payload?.listens?.[0];lb.last=l?{at:l.listened_at,title:String(l.track_metadata?.track_name||'a song')}:null;
-          if(!meta?.track_name&&l&&Date.now()/1000-l.listened_at<900){meta=l.track_metadata;recent=true}
-          lb.state=meta?.track_name?'live':!l?'empty':Date.now()/1000-l.listened_at>43200?'stale':'idle'}}catch{}
-      lb.track=meta&&meta.track_name?{source:'listenbrainz',title:String(meta.track_name),artist:String(meta.artist_name||''),app:'ListenBrainz',playing:true,recent,position:0,duration:0,canNext:false,canPrevious:false,canToggle:false,canSeek:false}:null}
-  }catch{lb.state='bad';lb.msg='Cannot reach ListenBrainz. Check your internet.';wait=30000}
-  lbPaint();
-  updateMusicControls();
-  lb.timer=null;
-  if(lb.user&&MUSICOPEN&&!document.hidden)lb.timer=setTimeout(()=>{lb.timer=null;watchListenbrainz()},wait);
+function stopListenbrainz(){
+  clearTimeout(lb.timer);lb.timer=null;
+  lb.request?.abort();lb.request=null;
 }
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)watchListenbrainz()});
-/* the Player follows the song playing in Spotify or on this laptop (Windows helper) whenever the queue here is not playing */
-const extTrack=()=>{const a=spot.track,b=laptopMusic.track,c=lb.track;return [a,b,c].find(t=>t?.playing)||a||b||c};
+async function watchListenbrainz(){
+  if(!lb.user||lb.request||lb.timer!==null||!MUSICOPEN||document.hidden)return;
+  const controller=new AbortController(),username=lb.user;
+  lb.request=controller;
+  const base='https://api.listenbrainz.org/1/user/'+encodeURIComponent(username)+'/';
+  const get=path=>fetch(base+path,{cache:'no-store',credentials:'omit',
+    signal:AbortSignal.any([controller.signal,AbortSignal.timeout(6500)])});
+  const results=await Promise.allSettled([get('playing-now'),get('listens?count=1')].map(async response=>{
+    const r=await response;
+    return {status:r.status,data:r.ok?(await r.json())?.payload:null};
+  }));
+  if(lb.request!==controller||lb.user!==username)return;
+  const [live,history]=results.map(result=>result.value);
+  const current=live?.data?.listens?.[0]?.track_metadata;
+  const latest=history?.data?.listens?.[0];
+  if(history?.data)lb.last=latest?{at:latest.listened_at,title:String(latest.track_metadata?.track_name||'a song')}:null;
+  const recent=!current?.track_name&&latest&&Date.now()/1000-latest.listened_at<900;
+  const meta=current?.track_name?current:recent?latest.track_metadata:null;
+  lb.track=meta?.track_name?{source:'listenbrainz',title:String(meta.track_name),artist:String(meta.artist_name||''),
+    playing:!recent,recent,canNext:false,canPrevious:false,canToggle:false,canSeek:false}:null;
+  lb.msg='';
+  if(current?.track_name)lb.state='live';
+  else if(history?.data)lb.state=!latest?'empty':Date.now()/1000-latest.listened_at>43200?'stale':'idle';
+  else if(live?.status===404||history?.status===404){lb.state='bad';lb.msg='Check your ListenBrainz username.'}
+  else{lb.state='bad';lb.msg='Could not check listening history. Retrying…'}
+  lbPaint();updateMusicControls();
+  lb.request=null;
+  if(MUSICOPEN&&!document.hidden)lb.timer=setTimeout(()=>{lb.timer=null;watchListenbrainz()},lb.state==='bad'?30000:15000);
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stopListenbrainz();else watchListenbrainz()});
+const extTrack=()=>{
+  const laptop=laptopMusic.track,spotify=spot.track,listen=lb.track;
+  return [laptop,spotify].find(t=>t?.playing)||laptop||spotify||(!musicTrack()?listen:null);
+};
 const laptopMode=()=>!!extTrack()&&!(musicTrack()&&musicPlaying());
 function laptopPosition(){
   const t=extTrack();if(!t||!t.duration)return [0,0];
@@ -10419,6 +10593,63 @@ function updateMusicTime(){
   document.getElementById('music-time').textContent=time;
 }
 
+const helperVideo={key:'',id:'',links:new Map()};
+function updateHelperVideo(track){
+  const area=document.getElementById('music-helper-video');
+  if(!area)return;
+  const supported=track&&['Chrome','Edge','Firefox','YouTube Music'].includes(track.app);
+  const key=supported?JSON.stringify([track.title,track.artist]):'';
+  const frame=document.getElementById('music-helper-player');
+  if(helperVideo.key!==key){
+    helperVideo.key=key;helperVideo.id='';
+    frame.replaceChildren();
+    document.getElementById('music-helper-link').value='';
+    document.getElementById('music-helper-status').textContent='';
+    document.getElementById('music-helper-link-box').open=false;
+  }
+  area.hidden=!key;
+  if(!key)return;
+  helperVideo.id=youtubeId(track.url||'')||helperVideo.links.get(key)||'';
+  document.getElementById('music-helper-play').hidden=!helperVideo.id||!!frame.firstChild;
+  const link=document.getElementById('music-helper-watch');
+  link.hidden=!helperVideo.id;
+  if(helperVideo.id)link.href='https://music.youtube.com/watch?v='+helperVideo.id;
+}
+async function findHelperVideo(){
+  const {key}=helperVideo,track=laptopMusic.track;
+  const status=document.getElementById('music-helper-status');
+  if(!track||!key||!status)return;
+  const manual=document.getElementById('music-helper-link').value.trim();
+  if(manual){
+    const id=youtubeId(manual);
+    if(!id){status.textContent='Paste a YouTube Music or YouTube video link.';return}
+    helperVideo.links.set(key,id);updateHelperVideo(track);playHelperVideo();return;
+  }
+  const parsed=kkYouTubeSong({title:track.title,author:track.artist});
+  const title=parsed.title,artist=parsed.artist||track.artist;
+  if(!artist){status.textContent='Paste the video link from YouTube Music.';return}
+  status.textContent='Looking for a matching video…';
+  try{
+    const id=await recordingYouTube({title,artist},()=>helperVideo.key===key&&MUSICOPEN);
+    if(helperVideo.key!==key||!status.isConnected||!MUSICOPEN)return;
+    if(!id){status.textContent='No matching video link found. Paste the link from YouTube Music.';return}
+    helperVideo.links.set(key,id);updateHelperVideo(track);
+    status.textContent='';document.getElementById('music-helper-link-box').open=false;
+    document.getElementById('music-helper-play').focus();
+  }catch{
+    if(helperVideo.key===key&&status.isConnected)status.textContent='Video lookup is unavailable. You can paste the link from YouTube Music.';
+  }
+}
+function playHelperVideo(){
+  if(!helperVideo.id)return;
+  const frame=document.getElementById('music-helper-player');
+  const iframe=youtubeFrame(helperVideo.id);
+  iframe.title='YouTube Music video';
+  frame.replaceChildren(iframe);
+  document.getElementById('music-helper-play').hidden=true;
+  document.getElementById('music-helper-link-box').open=false;
+  iframe.focus();
+}
 function updateMusicControls(){
   const current=musicTrack(),next=nextMusicTrack();
   document.getElementById('music-video').hidden=!MUSICOPEN||!youtube.session;
@@ -10435,20 +10666,24 @@ function updateMusicControls(){
   const art=document.getElementById('music-art');
   if(art){const url=laptopMode()&&extTrack().thumb&&laptopMusic.art?.id===extTrack().thumb?laptopMusic.art.url:'';art.hidden=!url;if(url&&art.src!==url)art.src=url}
   if(laptopMode()&&extTrack().thumb&&laptopMusic.art?.id!==extTrack().thumb)loadLaptopArt(extTrack().thumb);
+  updateHelperVideo(laptopMode()&&extTrack()===laptopMusic.track?laptopMusic.track:null);
   if(laptopMode()){
     const t=extTrack(),sp=t.source==='spotify';
     now.textContent=t.title+(t.artist?' · '+t.artist:'');
-    const lf=t.source==='listenbrainz';document.getElementById('music-next-title').textContent=sp?(t.next||'Checking…'):lf?'Check your music app':'Check '+(t.app||'your music app');
+    const lf=t.source==='listenbrainz';document.getElementById('music-external-controls').hidden=lf;document.getElementById('music-current-label').textContent=t.recent?'Last played':'Current track';document.getElementById('music-next-info').hidden=lf;document.getElementById('music-next-title').textContent=sp?(t.next||'Checking…'):lf?'Check your music app':'Check '+(t.app||'your music app');
     const play=document.getElementById('music-play');play.textContent=t.playing?'Pause':'Play';play.disabled=t.canToggle===false;
     const seekable=!sp&&t.canSeek&&t.duration>0;
     document.getElementById('music-prev').disabled=t.canPrevious===false&&!seekable;
     document.getElementById('music-next').disabled=t.canNext===false&&!seekable;
-    document.getElementById('music-status').textContent=lf?'Now playing, from ListenBrainz. Use your music app to pause or skip.':sp?(t.playing?'Playing':'Paused')+' in Spotify'+(t.device?' on '+t.device:'')+'. These buttons control it (Spotify Premium).':(t.playing?'Playing':'Paused')+(t.app?' in '+t.app:'')+' on this laptop';
+    document.getElementById('music-status').textContent=lf?(t.recent?'Recent Spotify listen from ListenBrainz. Live playback is unavailable.':'Now playing on Spotify via ListenBrainz. Control playback in Spotify.'):sp?(t.playing?'Playing':'Paused')+' in Spotify'+(t.device?' on '+t.device:'')+'. These buttons control it (Spotify Premium).':(t.playing?'Playing':'Paused')+(t.app?' in '+t.app:'')+' on this laptop';
     document.getElementById('music-watch').hidden=true;
     updateMusicTime();
     if(!laptopMusic.tick)laptopMusic.tick=setInterval(()=>{if(!MUSICOPEN||!laptopMode()){clearInterval(laptopMusic.tick);laptopMusic.tick=null;return}updateMusicTime()},1000);
     return;
   }
+  document.getElementById('music-external-controls').hidden=false;
+  document.getElementById('music-next-info').hidden=false;
+  document.getElementById('music-current-label').textContent='Current track';
   now.textContent=current?current.name:'No track selected';
   document.getElementById('music-next-title').textContent=next?.name||'End of queue';
   document.getElementById('music-play').textContent=running?'Pause':'Play';
@@ -10503,13 +10738,15 @@ function musicButton(b){
   else if(action==='spotify-connect')spotLogin();
   else if(action==='spotify-disconnect')spotDisconnect();
   else if(action==='spotify-client')spotSaveClient();
+  else if(action==='helper-video-find')findHelperVideo();
+  else if(action==='helper-video-play')playHelperVideo();
   else if(action==='lb-connect')listenbrainzSet(true);
   else if(action==='lb-off')listenbrainzSet(false);
   else if(['up','down','remove'].includes(action))editMusic(action,id);
   else musicAction(action,id);
 }
 function musicAction(action,id){
-  if(['toggle','next','previous'].includes(action)&&laptopMode()){const t=extTrack();if(t.source==='spotify'){spotControl(action);return}
+  if(['toggle','next','previous'].includes(action)&&laptopMode()){const t=extTrack();if(t.source==='listenbrainz')return;if(t.source==='spotify'){spotControl(action);return}
     /* a single YouTube video has no Next/Previous: jump to its end (autoplay plays the next one) or back to the start */
     if(action==='next'&&t.canNext===false&&t.canSeek&&t.duration){t.position=Math.max(0,t.duration-1);laptopMusic.at=Date.now();laptopControl('seek',t.position);return}
     if(action==='previous'&&t.canPrevious===false&&t.canSeek){t.position=0;laptopMusic.at=Date.now();laptopControl('seek',0);return}
@@ -10659,7 +10896,7 @@ function musicPanel(){
 }
 function closeMusic(restoreFocus=false){
   const panel=document.getElementById('music-panel');if(!panel||panel.hidden)return;
-  panel.hidden=true;MUSICOPEN=false;stopLaptopMusicCheck();updateMusicControls();
+  panel.hidden=true;MUSICOPEN=false;stopLaptopMusicCheck();stopListenbrainz();document.getElementById('music-helper-player')?.replaceChildren();updateMusicControls();
   const fab=document.getElementById('musicfab');fab?.setAttribute('aria-expanded','false');if(restoreFocus)fab?.focus({preventScroll:true});
 }
 function musicFab(){
@@ -10689,15 +10926,26 @@ async function openMusic(){
 function drawMusic(){
   const box=document.getElementById('music-body');
   if(!MUSICOPEN||!box)return;
+  const video=box.querySelector('#music-helper-player iframe');
   box.innerHTML=`<section class="zone music-player"><img id="music-art" class="music-art" alt="Cover of the song playing" hidden>
-      <div class="music-info"><div><span class="mut">Current track</span><div id="music-current"></div></div><div><span class="mut">Up next</span><div id="music-next-title"></div></div></div>
+      <div id="music-helper-video" class="music-helper-video" hidden>
+        <div id="music-helper-player"></div>
+        <div class="row"><button type="button" class="chip" id="music-helper-play" data-music="helper-video-play" hidden>Show video</button>
+        <a id="music-helper-watch" target="_blank" rel="noopener noreferrer" hidden>Open in YouTube Music</a></div>
+        <details id="music-helper-link-box"><summary>YouTube Music video</summary><div class="msrc-form">
+          <input type="url" id="music-helper-link" aria-label="YouTube Music video link" maxlength="2000" placeholder="Paste video link (optional)">
+          <button type="button" class="btn alt" data-music="helper-video-find">Find or open video</button></div><p id="music-helper-status" class="mut" role="status"></p></details>
+      </div>
+      <div class="music-info"><div><span class="mut" id="music-current-label">Current track</span><div id="music-current"></div></div><div id="music-next-info"><span class="mut">Up next</span><div id="music-next-title"></div></div></div>
+      <div id="music-external-controls">
       <div class="row" style="margin-top:12px"><button class="chip" data-music="previous" id="music-prev">Previous</button><button class="btn" data-music="toggle" id="music-play">Play</button><button class="chip" data-music="next" id="music-next">Next</button></div>
-      <div class="row" style="margin-top:8px"><input id="music-seek" style="flex:1;accent-color:var(--co)" type="range" min="0" max="0" step="0.1" value="0" aria-label="Track position"><span class="mut" id="music-time">0:00 / 0:00</span></div>
+      <div class="row" style="margin-top:8px"><input id="music-seek" style="flex:1;accent-color:var(--co)" type="range" min="0" max="0" step="0.1" value="0" aria-label="Track position"><span class="mut" id="music-time">0:00 / 0:00</span></div></div>
       <p id="music-status" class="mut" role="status" style="margin:4px 0 0"></p><a id="music-watch" target="_blank" rel="noopener noreferrer" hidden>Open on YouTube</a></section><section class="zone music-sources"><h3>Connect your music</h3>${laptopMusicCard()}${listenbrainzCard()}</section>
     <section class="zone" style="margin-top:14px"><div class="row" style="justify-content:space-between"><h3>Queue</h3><button class="btn alt" data-music="import" ${music.busy?'disabled':''}>Add audio files</button></div>
       <input id="music-files" type="file" accept="audio/*,.mp3,.m4a,.wav,.flac,.ogg,.opus" multiple hidden>
       ${music.tracks.length?`<ol class="music-queue">${music.tracks.map((track,i)=>`<li><button type="button" class="music-track" data-music="play" data-track="${esc(track.id)}">${i+1}. ${esc(track.name)}</button>
         <div class="row"><button class="chip" data-music="up" data-track="${esc(track.id)}" ${music.busy||i===0?'disabled':''} aria-label="Move ${esc(track.name)} up">↑</button><button class="chip" data-music="down" data-track="${esc(track.id)}" ${music.busy||i===music.tracks.length-1?'disabled':''} aria-label="Move ${esc(track.name)} down">↓</button><button class="chip" data-music="remove" data-track="${esc(track.id)}" ${music.busy?'disabled':''} aria-label="Remove ${esc(track.name)}">Remove</button></div></li>`).join('')}</ol>`:`<p class="mut">${music.busy?'Loading playlist…':'Your queue is empty.'}</p>`}</section>`;
+  if(video)box.querySelector('#music-helper-player').append(video);
   updateMusicControls();
 }
 
@@ -10916,9 +11164,9 @@ function settings(){VIEW='settings';RV=null;const g={look:appearance(),study:'',
       ${hasK?'<label class="row" style="gap:8px;margin:0 0 10px;align-items:flex-start"><input type="checkbox" id="bkkey" checked style="margin-top:4px"><span>Include my AI keys <span class="mut">(so you do not need to paste it again. Only send this file to yourself; anyone with it can use your key.)</span></span></label>':''}
       <div class="row"><button class="btn" data-a="backup">Download backup</button><button class="btn alt" data-a="bkimp">Restore backup</button></div><input type="file" id="bkfile" accept=".json,application/json" hidden><p class="mut" id="setmsg" style="margin:8px 0 0">${esc(SETMSG)}</p><p class="mut" style="margin:8px 0 0;font-size:13px">The backup has your projects, right/wrong progress, AI questions${hasK?' and (if ticked) your key':''}. Importing it on the other device adds the projects and replaces progress there with this one.</p></section>`;}
   if(window.claude&&SAMPLE&&!SAMPLE.gemini)g.ai+=`<div class="gap"></div><section class="zone"><h3 style="margin-bottom:6px">AI</h3><p class="mut" style="margin:0">On claude.ai the AI features use Claude, so no key is needed.</p></section>`;
-  const tabs=[['look','🎨 Look'],['study','📝 Quiz'],['ai','🤖 AI'],['account','👤 Account']].filter(([k])=>g[k]);
+  const tabs=[['look','Look','palette'],['study','Quiz','pencil'],['ai','AI','bot'],['account','Account','user']].filter(([k])=>g[k]);
   if(!g[SETTAB])SETTAB='look';
-  app.innerHTML=`<div class="dashboard-head"><div class="row" style="align-items:center;gap:12px;flex-wrap:nowrap"><button class="backbtn" data-a="profile" title="Back to Profile" aria-label="Back to Profile"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2>⚙️ Settings</h2></div></div><div class="chips set-tabs" role="tablist" aria-label="Settings sections">${tabs.map(([k,t])=>`<button class="chip ${k===SETTAB?'on':''}" role="tab" aria-selected="${k===SETTAB}" data-settab="${k}">${t}</button>`).join('')}${ISADMIN?'<button class="chip" data-a="admin" title="Only admins see this tab">🛡️ Admin</button>':''}</div>`+g[SETTAB];
+  app.innerHTML=`<div class="dashboard-head"><div class="row" style="align-items:center;gap:12px;flex-wrap:nowrap"><button class="backbtn" data-a="profile" title="Back to Profile" aria-label="Back to Profile"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2>⚙️ Settings</h2></div></div><div class="chips set-tabs settings-tabs" role="tablist" aria-label="Settings sections">${tabs.map(([k,t,i])=>`<button class="chip ${k===SETTAB?'on':''}" role="tab" aria-selected="${k===SETTAB}" data-settab="${k}">${ic(i)}<span>${t}</span></button>`).join('')}${ISADMIN?`<button class="chip" data-a="admin">${ic('shield')}<span>Admin</span></button>`:''}</div>`+g[SETTAB];
 }
 /* Export for AI: progress + wrong answers as Markdown, ready to paste into ChatGPT, Claude, Gemini… */
 function aiExportText(){
@@ -11263,7 +11511,7 @@ function buildTest2(){
    Import reads a Markdown chat export in the browser (tkParse); nothing is sent anywhere. All text is shown with esc(). ---------- */
 const TK_KEY='amlq-tracker';
 let PENDING_TRACKER=false;try{PENDING_TRACKER=location.hash==='#tracker'}catch(e){}
-const TK={tab:'done',open:new Set(),imp:false,draft:null,pasted:'',fname:'',impMsg:'',resetArm:false,delArm:false,form:null,msg:'',replies:{},aiBusy:false,sugg:null,files:[],useAI:ls.get('amlq-tracker-ai',false)===true,busyMsg:'',list:false,listDel:'',target:'',who:'',mapView:'chart',mapSel:'',mapStep:'',mapPath:'',mapOnly:'',repo:''};
+const TK={tab:'done',open:new Set(),imp:false,draft:null,pasted:'',fname:'',impMsg:'',resetArm:false,delArm:false,form:null,msg:'',replies:{},aiBusy:false,sugg:null,files:[],useAI:false,importRead:null,busyMsg:'',list:false,listDel:'',target:'',who:'',mapView:'chart',mapSel:'',mapStep:'',mapPath:'',mapOnly:'',repo:''};
 /* who may use the Tracker: a signed-in Google account (not a live-game guest), or the claude.ai account in the artifact copy */
 function trackerUser(){
   try{if(GUEST)return null}catch(e){}
@@ -11415,7 +11663,7 @@ function tkTeamOf(p){
   return [...m.values()];
 }
 
-function tkParse(text,fname){
+function tkParse(text,fname,qualifyHeadings=false){
   text=String(text||'').replace(/^﻿/,'').replace(/\r\n?/g,'\n');
   let lines=text.split('\n'),title='';
   if(lines[0]?.trim()==='---'){const end=lines.findIndex((l,i)=>i>0&&l.trim()==='---');
@@ -11483,18 +11731,29 @@ function tkParse(text,fname){
   }else{
     /* notes / report: "# Name" is a person or project, "##"/"###" headings are steps with Why:/Result:/Task: lines and bullets */
     let st=null,skip=false;
+    const hierarchy=[];
+    const headingGroups=new Map();
     for(let i=0;i<L.length;i++){
       if(st)(st._blocks||=[]).push(...codeAt(i));
       if(used.has(i))continue;const t=L[i].trim();if(!t)continue;let m;
       if((m=/^(#{1,6})\s+(.*)$/.exec(t))){
         const ht=tkClean(m[2]).replace(/:$/,'');st=null;skip=false;
-        if(m[1].length===1){if(!person||person.steps.length||person.todo.length)newPerson(ht);else person.name=tkCut(ht,80);continue}
+        const level=m[1].length-1;
+        hierarchy.length=level;
+        hierarchy[level]=ht;
+        if(level===0){if(!person||person.steps.length||person.todo.length)newPerson(ht);else person.name=tkCut(ht,80);continue}
         if(TK_TODOHEAD.test(ht)){skip=true;continue}
         const d=tkDate(ht,yr);if(d)setYear(d);
         if(dateOnly(ht)){lastDate=dateOnly(ht);continue}
         if(!person)newPerson(title||fileName||'Imported notes');
         const name=d?ht.replace(TK_D1,'').replace(TK_D2,'').replace(/\b20\d\d[-/.]\d{1,2}[-/.]\d{1,2}\b/,'').replace(/\(\s*\)/g,'').replace(/^[\s,.:;–—|()-]+|[\s,.:;–—|(-]+$/g,'').trim():ht;
-        st={title:tkCut(name||ht,90),date:d||lastDate,why:'',did:[],result:'',task:tkTask(ht),status:''};person.steps.push(st);continue}
+        st={title:tkCut(name||ht,90),date:d||lastDate,why:'',did:[],result:'',task:tkTask(ht),status:''};person.steps.push(st);
+        if(qualifyHeadings){
+          const key=st.title.toLowerCase();
+          if(!headingGroups.has(key))headingGroups.set(key,[]);
+          headingGroups.get(key).push({step:st,parent:hierarchy.slice(1,level).filter(Boolean).at(-1)});
+        }
+        continue}
       if(skip)continue;
       const f=TK_FIELD.exec(t);
       if(f){const k=f[1].toLowerCase(),v=tkClean(f[2]);
@@ -11513,6 +11772,10 @@ function tkParse(text,fname){
       if(!person)newPerson(title||fileName||'Imported notes');
     }
     if(st)(st._blocks||=[]).push(...codeAt(L.length));
+    for(const group of headingGroups.values()){
+      if(group.length<2)continue;
+      for(const {step,parent} of group)if(parent)step.title=tkCut(parent+' · '+step.title,90);
+    }
     for(const p of people)for(const s of p.steps){if(!s.task)s.task=tkTask(s.title+' '+s.why+' '+s.did.join(' '));if(!s.status)s.status=tkStatus(s.title+' '+s.why+' '+s.did.join(' ')+' '+s.result);
       tkEnrich(s,[s.title,s.why,...s.did,s.result].join('\n'),s._blocks);delete s._blocks}
   }
@@ -11611,7 +11874,7 @@ function tkFromAI(out){
   return people.length?{people,fallback:false}:null;
 }
 /* read one conversation with the selected AI → {people,cut}; throws if the reply is unusable */
-async function tkAIRead(text,ai){
+async function tkAIRead(text,ai,signal){
   const LIM=60000,cut=text.length>LIM;
   const prompt=`Read this conversation between a student and an AI, exported as Markdown, and build a project tracker from it.
 Return ONLY a JSON array with exactly one tracker for the whole project, with no other text. If the text covers several people, keep one tracker and put the person's name in "who" on each step.
@@ -11625,7 +11888,7 @@ Conversation${cut?' (first part only)':''}:
 """
 ${cut?text.slice(0,LIM):text}
 """`;
-  const D=tkFromAI(await askJson(prompt,ai));if(!D)throw {detail:'the reply was not in the expected format'};
+  const D=tkFromAI(await askJson(prompt,ai,{signal}));if(!D)throw {detail:'the reply was not in the expected format'};
   D.cut=cut;return D;
 }
 /* one file = one tracker: when a file covers several people, they become "who" tags on its steps */
@@ -11639,18 +11902,41 @@ function tkOneTracker(people,fname){
 const tkSources=()=>[...TK.files.map(f=>({name:f.name,fname:f.name,text:f.text})),...(TK.pasted.trim()?[{name:'the pasted text',fname:'',text:TK.pasted}]:[])];
 const tkPlural=(n,w,many)=>n+' '+(n===1?w:many||w+'s');
 /* read all sources: with the AI when ticked (simple reader if it fails), else the simple reader on this device */
-async function tkReadAll(){
-  const src=tkSources(),ai=TK.useAI?tkAI():null,people=[],notes=[];
-  for(let i=0;i<src.length;i++){const s=src[i];
-    if(ai){
-      TK.busyMsg=`Reading ${src.length>1?(i+1)+' of '+src.length+' ':''}with ${AINAME}… this can take up to a minute each.`;const st=document.getElementById('tk-impstatus');if(st)st.textContent=TK.busyMsg;
-      try{const D=await tkAIRead(s.text,ai);people.push(...tkOneTracker(D.people,s.fname));if(D.cut)notes.push(`only the first part of ${s.name} was sent`);continue}
-      catch(e){notes.push(`${AINAME} could not read ${s.name} (${errMsg(e)}), so the simple reader was used`)}
+async function tkReadAll(job){
+  const src=tkSources(),ai=TK.useAI?tkAI():null;
+  const people=[],notes=[];
+  const signal=job.controller.signal;
+  const stopped=new Promise(resolve=>signal.addEventListener('abort',()=>resolve(null),{once:true}));
+  const deadline=ai?setTimeout(()=>job.controller.abort(),30000):null;
+  let aiReads=0;
+  try{
+    for(let i=0;i<src.length;i++){
+      if(job.cancelled)return;
+      const source=src[i];
+      if(ai&&!signal.aborted){
+        TK.busyMsg=`Reading file ${i+1} of ${src.length} with ${AINAME}…`;
+        const status=document.getElementById('tk-impstatus');if(status)status.textContent=TK.busyMsg;
+        try{
+          const data=await Promise.race([tkAIRead(source.text,ai,signal),stopped]);
+          if(job.cancelled)return;
+          if(data){
+            aiReads++;
+            people.push(...tkOneTracker(data.people,source.fname));
+            if(data.cut)notes.push(`only the first part of ${source.name} was sent`);
+            continue;
+          }
+        }catch{
+          if(!signal.aborted)notes.push(`${source.name} was read on this device after the AI request failed`);
+        }
+      }
+      const data=tkParse(source.text,source.fname,true);
+      people.push(...tkOneTracker(data.people,source.fname));
+      if(data.fallback)notes.push(`${source.name} had no clear steps, so it was kept as notes`);
     }
-    const D=tkParse(s.text,s.fname);people.push(...tkOneTracker(D.people,s.fname));if(D.fallback)notes.push(`${s.name} had no clear steps, so it was kept as notes`);
-  }
+  }finally{clearTimeout(deadline)}
+  if(signal.aborted)notes.unshift('Finished remaining files on this device');
   const nS=people.reduce((n,p)=>n+p.steps.length,0),nT=people.reduce((n,p)=>n+p.todo.length,0);
-  return {people,src:ai?'ai':'local',msg:`Read ${tkPlural(src.length,'conversation')}: ${tkPlural(people.length,'tracker')}, ${tkPlural(nS,'step')}, ${tkPlural(nT,'to-do item')}.${notes.length?' Note: '+notes.join('; ')+'.':''}`};
+  return {people,src:aiReads?'ai':'local',msg:`Read ${tkPlural(src.length,'file','files')}: ${tkPlural(people.length,'tracker')}, ${tkPlural(nS,'step')}, ${tkPlural(nT,'to-do item')}.${notes.length?' Note: '+notes.join('; ')+'.':''}`};
 }
 const tkCleanStep=s=>({id:tkId(),title:tkCut(s.title,90)||'Step',date:s.date||'',why:tkCut(s.why,300),did:s.did.map(x=>tkCut(x,300)).slice(0,20),result:tkCut(s.result,300),task:tkCut(s.task,40),...(s.who?.trim()?{who:tkCut(s.who,40)}:{}),...tkExtra(s),status:tkSt(s.status)});
 const tkCleanTodo=t=>({id:tkId(),section:tkCut(t.section,60)||'To do',text:tkCut(t.text,300),note:tkCut(t.note,300),done:!!t.done});
@@ -11694,9 +11980,12 @@ function tkImpDone(added,extra=''){
 async function tkImportGo(mode){
   const ta=document.getElementById('tk-paste');if(ta)TK.pasted=ta.value;
   if(!tkSources().length){TK.impMsg='Add a .md file or paste a conversation first.';return trackerPage()}
+  const job=TK.importRead={controller:new AbortController(),cancelled:false};
   TK.aiBusy=true;TK.impMsg='';TK.busyMsg='Reading…';trackerPage();
-  let D;try{D=await tkReadAll()}finally{TK.aiBusy=false}
-  if(VIEW!=='tracker'||!TK.imp)return;
+  let D;
+  try{D=await tkReadAll(job)}
+  finally{if(TK.importRead===job){TK.importRead=null;TK.aiBusy=false}}
+  if(!D||job.cancelled||VIEW!=='tracker'||!TK.imp)return;
   if(mode==='all'){const r=tkSaveDraft(D,TK.target);if(Array.isArray(r)){tkImpDone(r,/Note:/.test(D.msg)?D.msg.slice(D.msg.indexOf('Note:')):'');trackerPage();window.scrollTo(0,0);return}D.msg=r+' '+D.msg}
   TK.draft=D;trackerPage();window.scrollTo(0,0);
 }
@@ -12165,14 +12454,14 @@ function tkImportHTML(){
   const D=TK.draft,ai=tkAI();
   if(!D||TK.aiBusy){
     const busy=TK.aiBusy,dis=busy?' disabled':'',n=TK.files.length;
-    return `<div class="gap"></div><section class="zone"><div class="row" style="justify-content:space-between"><h3>📥 Import conversations</h3><button class="chip" data-tk="imp-close">✕ Cancel</button></div>
-    <p class="mut" style="margin:6px 0 12px">Add chats you exported from Claude, ChatGPT, Gemini or any AI as .md files. You can add several at once.</p>
+    return `<div class="gap"></div><section class="zone"><div class="row" style="justify-content:space-between"><h3>📥 Import Markdown</h3><button class="chip" data-tk="imp-close">✕ Cancel</button></div>
+    <p class="mut" style="margin:6px 0 12px">Add Markdown notes or exported chats. Tracker reads them on this device by default.</p>
     <label class="tk-drop"><input type="file" id="tk-file" multiple accept=".md,.markdown,.txt,text/markdown,text/plain"${dis}><span class="tk-drop-ic" aria-hidden="true">📄</span><b>Drop .md files here</b><span class="mut">or click to choose</span></label>
     ${n?`<ul class="tk-files" aria-label="Files to import">${TK.files.map((f,i)=>`<li><span>📄 ${esc(f.name)}</span><small class="mut">${Math.max(1,Math.round(f.size/1024))} KB</small><button type="button" class="tk-x" data-tk="imp-rmfile" data-tv="${i}" aria-label="Remove ${esc(f.name)}" title="Remove"${dis}>×</button></li>`).join('')}</ul>`:''}
     <details class="tk-pastebox"${TK.pasted.trim()?' open':''}><summary>Or paste text</summary><textarea id="tk-paste" placeholder="User: …&#10;Assistant: …" aria-label="Paste a conversation"${busy?' readonly':''}>${esc(TK.pasted)}</textarea></details>
-    ${ai?`<label class="tk-aiopt"><input type="checkbox" id="tk-useai"${TK.useAI?' checked':''}${dis}><span><b>✨ Smarter read with ${esc(AINAME)}</b><small class="mut">Sends the text to ${esc(AINAME)}, your AI from Settings. When off, files are read on this device only.</small></span></label>`:'<p class="mut" style="margin:12px 0 0">🔒 Read on this device only. Nothing is uploaded.</p>'}
+    ${ai?`<label class="tk-aiopt"><input type="checkbox" id="tk-useai"${TK.useAI?' checked':''}${dis}><span><b>✨ Read with ${esc(AINAME)}</b><small class="mut">Optional. Sends the text to ${esc(AINAME)} for up to 30 seconds, then reads any remaining files on this device.</small></span></label>`:'<p class="mut" style="margin:12px 0 0">🔒 Read on this device only. Nothing is uploaded.</p>'}
     ${tkTargetHTML(dis)}
-    <div class="row" style="margin-top:14px"><button class="btn" data-tk="imp-go" data-tv="all"${dis}>${n>1?'Import all '+n:'Import'}</button><button class="btn alt" data-tk="imp-go" data-tv="review"${dis}>Review first</button><span class="mut" role="status" id="tk-impstatus">${busy?esc(TK.busyMsg):esc(TK.impMsg)}</span></div></section>`;
+    <div class="row" style="margin-top:14px"><button class="btn" data-tk="imp-go" data-tv="all"${dis}>${n>1?'Import all '+n:'Import'}</button><button class="btn alt" data-tk="imp-go" data-tv="review"${dis}>Review first</button><span class="mut" role="status" id="tk-impstatus">${busy?esc(TK.busyMsg):esc(TK.impMsg)}</span>${busy&&TK.useAI?'<button class="chip" data-tk="imp-local">Finish on this device</button>':''}</div></section>`;
   }
   const field=(label,f,v,extra='')=>`<label class="field">${label}<input type="text" data-f="${f}" value="${esc(v||'')}" ${extra}></label>`;
   return `<div class="gap"></div><section class="zone"><div class="row" style="justify-content:space-between"><h3>Check before saving</h3><button class="chip" data-tk="imp-close">✕ Cancel</button></div><p class="mut" role="status" style="margin:8px 0 0">${esc(D.msg)}</p>${ai&&D.src!=='ai'&&tkSources().length?`<div class="row" style="margin-top:10px"><button class="btn alt" data-tk="imp-ai">✨ Read again with ${esc(AINAME)}</button><span class="mut">Sends the text to ${esc(AINAME)} for a smarter read.</span></div>`:''}
@@ -12228,12 +12517,17 @@ function trackerAction(a,v,b){
     TK.listDel='';d.people=d.people.filter(y=>y.id!==v);if(d.cur===v)d.cur=tkMine(d)[0]?.id||'';tkSave(d,null);TK.msg=`Deleted “${x.name}”.`;TK.list=true;return redraw()}
   if(!['ask','ask-step','ask-ai','ask-step-ai','ask-file','ask-file-ai','ask-follow'].includes(a))TK.msg='';
   if(a==='ai-settings'){SETTAB='ai';ls.set('amlq-settab','ai');settings();window.scrollTo(0,0);return}
+  if(a==='imp-local'&&TK.importRead){TK.importRead.controller.abort();return}
+  if(a==='imp-close'&&TK.importRead){
+    TK.importRead.cancelled=true;TK.importRead.controller.abort();
+    TK.importRead=null;TK.aiBusy=false;
+  }
   if(TK.aiBusy&&a.startsWith('imp'))return;
-  if(a==='imp-ai'){TK.useAI=true;ls.set('amlq-tracker-ai',true);TK.draft=null;tkImportGo('review');return}
+  if(a==='imp-ai'){TK.useAI=true;TK.draft=null;tkImportGo('review');return}
   if(a==='imp-go'){tkImportGo(v==='all'?'all':'review');return}
   if(a==='imp-rmfile'){const ta=document.getElementById('tk-paste');if(ta)TK.pasted=ta.value;TK.files.splice(+v,1);TK.impMsg='';return redraw()}
   if(a==='tab'){TK.tab=['todo','map'].includes(v)?v:'done';redraw();app.querySelector('.set-tabs .chip.on')?.focus();return}
-  if(a==='imp-open'){TK.imp=true;TK.list=false;TK.draft=null;TK.impMsg='';TK.form=null;redraw();document.getElementById('tk-file')?.focus();return}
+  if(a==='imp-open'){TK.useAI=false;TK.imp=true;TK.list=false;TK.draft=null;TK.impMsg='';TK.form=null;redraw();document.getElementById('tk-file')?.focus();return}
   if(a==='imp-close'){TK.imp=false;TK.draft=null;TK.pasted='';TK.files=[];TK.impMsg='';return redraw()}
   if(a==='pv-back'){tkCollect();TK.draft=null;return redraw()}
   if(a==='pv-del-step'||a==='pv-del-todo'){tkCollect();const [i,j]=v.split(':').map(Number),q=TK.draft?.people[i];if(q)(a==='pv-del-step'?q.steps:q.todo).splice(j,1);return redraw()}
@@ -12289,7 +12583,7 @@ app.addEventListener('change',e=>{
   if(el.id==='tk-new-sec'){const n=document.getElementById('tk-new-secname');if(n){n.hidden=el.value!=='__new';if(!n.hidden)n.focus()}return}
   if(el.dataset.tkid){const d=tkLoad(),p=tkCur(d),t=p?.todo.find(x=>x.id===el.dataset.tkid);if(!t)return;t.done=el.checked;tkSave(d);TK.resetArm=false;trackerPage();app.querySelector(`[data-tkid="${CSS.escape(t.id)}"]`)?.focus();return}
   if(el.id==='tk-target'){if(TK.draft)tkCollect();TK.target=el.value;if(TK.draft)trackerPage();return}
-  if(el.id==='tk-useai'){TK.useAI=el.checked;ls.set('amlq-tracker-ai',el.checked);return}
+  if(el.id==='tk-useai'){TK.useAI=el.checked;return}
   if(el.id==='tk-fsin'){const f=el.files?.[0];el.value='';if(f)tkFsFile(f);return}
   if(el.id==='tk-file'){const files=[...(el.files||[])];el.value='';tkAddFiles(files)}
 });
@@ -12458,7 +12752,7 @@ function updateAppView(){
   }
   if(VIEW!=='restricted-anime')stopUnlimitedQuizHint();
   if(VIEW!=='bonus-quiz')stopBonusClip();
-  if(VIEW!=='guess'&&songPreviewTick!=null)stopSongPreview();
+  if(VIEW!=='guess'){pauseGuessClock();if(songPreviewTick!=null)stopSongPreview()}
   /* not signed in (or a guest player): only the sign-in page, the live game and (signed out) the Games pages are allowed */
   let locked=false;try{locked=GATE&&(!SY.user||SY.user.isAnonymous)}catch(e){}
   if(locked&&!['gate','live'].includes(VIEW)&&!(VIEW==='chess'&&GUEST&&CH?.online)&&!(signedOutVisitor()&&OPEN_VIEWS.includes(VIEW))){if(GUEST&&liveGame?.room){VIEW='live';return drawLiveGame()}return gate()}
@@ -13696,8 +13990,7 @@ function syncHTML(){
     h+=`<p class="mut" style="margin:0 0 10px">Sign in with the same Google account on your phone and laptop. Everything (projects, progress, where you are in the quiz, Ask chats and your AI keys) then stays the same on both, even when both are open.</p>
     <div class="row"><button class="btn" data-a="syncin" ${SY.loading?'disabled':''}>${SY.loading?'Loading…':'Sign in with Google'}</button></div>`+PRIVACY;
   }else{
-    h+=`<p class="mut" style="margin:0 0 10px">Signed in as <b style="color:var(--ink)">${esc(maskEmail(SY.user.email)||firstName(SY.user.displayName)||'you')}</b>. Changes sync within a few seconds.</p><p class="mut" style="margin:0 0 10px;font-size:13px">Synced: your projects, right/wrong progress, where you are in the quiz, Ask chats, AI questions, Gemini key and model, and usage count.</p>
-    <p class="mut" style="margin:0;font-size:13px">Sign out from your Profile page.</p>
+    h+=`<p class="mut" style="margin:0 0 10px">Signed in as <b style="color:var(--ink)">${esc(maskEmail(SY.user.email)||firstName(SY.user.displayName)||'you')}</b>.</p><p class="mut" style="margin:0;font-size:13px">Projects, quiz progress, Revi chats and AI settings sync automatically.</p>
     <details class="old" style="margin-top:14px"><summary>Account ID</summary><p class="mut" style="margin:0;padding:0 14px 12px;font-size:13px">Your user ID: <code style="user-select:all">${esc(SY.user.uid)}</code></p></details>
     <details class="old"><summary>Delete my account</summary><div style="padding:0 14px 12px"><p class="mut" style="margin:8px 0">Deletes your saved projects, answers, settings and leaderboard score from the cloud and this device, and removes your Google sign-in from this site. This can't be undone. Your Google account itself is not affected.</p><label class="field" style="margin:0 0 10px;max-width:360px">${SY.user.email?`Type your Gmail address to confirm <span class="mut">(${esc(maskEmail(SY.user.email))})</span>`:'Type DELETE to confirm'}<input id="del-confirm" type="email" autocomplete="off" spellcheck="false" placeholder="${SY.user.email?'you@gmail.com':'DELETE'}"></label><button class="btn bad" data-a="sync-delete" id="del-btn" disabled>Delete my account</button></div></details>`+PRIVACY;
   }
