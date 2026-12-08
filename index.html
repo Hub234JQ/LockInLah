@@ -7180,7 +7180,7 @@ function kkHTML(){
       ${an?`<p class="lbl kk-h">🎌 Anime songs</p>${an}`:''}
       ${(!KK.readyOnly||!season)&&KK.results?.length?`<details class="kk-more" ${season?'':'open'}><summary>${season?'More song results':'Song previews'}</summary><ul class="kk-results">${kkVisibleResults().map(({track,index})=>row(track,`data-arc="kk-pick" data-v="${index}"`,t&&t.key===track.key)).join('')}</ul></details>`:''}
       ${t?'':'<div class="kk-video-actions"><button class="btn alt" data-arc="kk-video-file">Upload video</button></div>'}</section>
-      <input id="kk-video-file" type="file" accept=".mp4,.webm,video/mp4,video/webm" hidden${dis}>${kkChartLibrary(dis)}`;
+      <input id="kk-video-file" type="file" accept=".mp4,.webm,video/mp4,video/webm" hidden${dis}>`;
   if(t){
     const theme=t.kind==='theme';
     const findVideo=full||t.kind==='chart'?'':t.youtube?`<a class="btn alt" href="https://www.youtube.com/watch?v=${t.youtube}" target="_blank" rel="noopener noreferrer">YouTube</a>`:
@@ -7223,7 +7223,7 @@ function kkHTML(){
     </section>`:''}
     ${r?`<div class="kk-result" role="status"><b aria-label="${r.stars} of 3 stars">${'★'.repeat(r.stars)}${'☆'.repeat(3-r.stars)}</b> ${r.pct}% on pitch · ${esc(r.title)}${r.early?` (${r.notes} notes)`:''}${r.best&&r.pct?' · New best 🎉':''}</div>`:''}
     ${KK.msg?`<p class="mut" role="status">${esc(KK.msg)}</p>`:''}
-    <details class="kk-help"><summary>How it works</summary><p class="mut">Play a full video for a lyrics-only sing-along. For a scored preview, sing each bar when it reaches the white line. Green dots show a match, and any octave counts. Microphone audio stays on this device.</p></details>`;
+    <details class="kk-help"${KK.chartLoad||KK.chartMessage?' open':''}><summary>How it works</summary><p class="mut">Play a full video for a lyrics-only sing-along. For a scored preview, sing each bar when it reaches the white line. Green dots show a match, and any octave counts. Microphone audio stays on this device.</p>${kkChartLibrary(dis)}</details>`;
 }
 app.addEventListener('input',e=>{
   if(VIEW!=='arcade'||ARC.game!=='karaoke')return;
