@@ -3613,6 +3613,12 @@ async function liveSongBank(){
 }
 /* anime live rounds: scenes (Kitsu/AniList), characters of one series, or a mix of scenes and songs */
 async function liveSceneBank(n){
+  if(SCENE_SHOTS.length){
+    /* same hand-checked scenery frames as Scene mode: no characters */
+    const names=[...new Set(SCENE_SHOTS.map(s=>s[0]))];
+    return shuffle(SCENE_SHOTS.slice()).slice(0,n).map(([name,file,times])=>{const opts=shuffle([name,...shuffle(names.filter(x=>x!==name)).slice(0,3)]);
+      return {question:{text:'🎬 Which anime is this scene from?',code:'',options:opts,video:'https://v.animethemes.moe/'+file,t:times[Math.floor(Math.random()*times.length)]},solution:{correct:opts.indexOf(name),explanation:`It's from ${name}.`}}});
+  }
   const d=await guessLoadScenes(),names=d.chars.map(c=>c.name);
   const picks=shuffle(d.chars.slice()).slice(0,n+4),got=await Promise.all(picks.map(c=>sceneImage(c).then(image=>image?{...c,image}:null).catch(()=>null)));
   return got.filter(Boolean).slice(0,n).map(c=>{const opts=shuffle([c.name,...shuffle(names.filter(x=>x!==c.name)).slice(0,3)]);
@@ -3631,6 +3637,8 @@ async function liveAnimeBank(game){
 }
 /* picture for scene / character rounds; zoomed in while answering, full picture after the reveal */
 function liveImage(q,full){
+  const vid=/^https:\/\/v\.animethemes\.moe\/[\w.-]+\.webm$/.test(q?.video||'')?q.video:'';
+  if(vid)return `<div class="guess-pic scene" role="img" aria-label="Anime scene"><video class="scene-vid" src="${esc(vid)}#t=${Number(q.t)||0}" preload="auto" muted playsinline disablepictureinpicture tabindex="-1" aria-hidden="true"></video></div>`;
   const src=allowedWebUrl(q?.image,WEB_IMAGE_HOSTS);if(!src)return '';
   const z=!full&&q.zoom>1?q.zoom:0,scene=!q.zoom;
   return `<div class="guess-pic${scene?' scene':''}" role="img" aria-label="${scene?'Anime scene':'Picture of a character'}" style="background-image:url('${esc(src)}');background-size:${scene?'cover':z?z*100+'% auto':'100% auto'};background-position:${z?(+q.x||50)+'% '+(+q.y||30)+'%':'50% 20%'}"></div>`;
