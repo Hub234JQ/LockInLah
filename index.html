@@ -174,6 +174,8 @@ h1:focus,h2:focus,h3:focus,[tabindex="-1"]:focus{outline:none}.start-timer b{dis
 .fb-acts{margin-top:10px;gap:6px}.fb-filters{gap:6px;margin:12px 0}.fb-stats{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}.fb-note{font-style:italic}
 .ed-sec>summary{display:flex;align-items:baseline;gap:10px;cursor:pointer;list-style:none}.ed-sec>summary::-webkit-details-marker{display:none}.ed-sec>summary h3{margin:0}.ed-sec>summary::after{content:'+';margin-left:auto;color:var(--mut);font-size:20px}.ed-sec[open]>summary::after{content:'–'}
 .ed-trk{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px}.ed-trk li{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:12px;padding:10px 12px}.ed-trk li>div{display:grid;gap:2px;min-width:0;flex:1}
+.role-tag{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;font-size:11.5px;font-weight:700;letter-spacing:.02em;background:var(--line);color:var(--fg)}.role-superadmin{background:#f59e0b33;color:#f59e0b}.role-admin{background:#a5b4fc33;color:#a5b4fc}.role-guest{opacity:.8}
+.own-links{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-top:12px}.own-links section{border:1px solid var(--line);border-radius:12px;padding:12px 14px}.own-links h4{margin:0 0 8px}.own-links ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}.own-links li{display:grid;gap:1px;min-width:0}.own-links li .mut{font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .help-tabs{display:flex;gap:8px;margin:4px 0 14px}.help-list{display:grid;gap:10px}
 .help-sec summary{cursor:pointer;font-weight:700;font-size:17px;display:flex;align-items:center;gap:10px;list-style:none}.help-sec summary::-webkit-details-marker{display:none}.help-sec summary::after{content:'+';margin-left:auto;color:var(--mut);font-weight:400;font-size:20px}.help-sec[open] summary::after{content:'–'}
 .help-ic{width:32px;height:32px;border-radius:9px;display:grid;place-items:center;background:var(--bg);font-size:17px;flex:none}
@@ -3903,7 +3905,7 @@ function profile(){
     <div class="pf-pic-wrap"><button class="profile-avatar pf-pic" data-a="pf-photo" aria-haspopup="menu" aria-expanded="${PF.menu}" aria-label="Profile photo options" title="Profile photo" ${PF.busy?'disabled':''}>${esc(initials)}${avatar?`<img id="profile-avatar-image" src="${esc(avatar)}" alt="" referrerpolicy="no-referrer">`:''}</button><span class="pf-cam" aria-hidden="true">📷</span>
       ${PF.menu?`<div class="pf-menu" role="menu">${avatar?'<button role="menuitem" data-a="pf-view">🔍 View photo</button>':''}<label role="menuitem" for="profile-photo" tabindex="0">📷 ${avatar?'Change photo':'Add photo'}</label>${own.noPhoto&&googlePhoto()?'<button role="menuitem" data-a="pf-google">↩️ Use Google photo</button>':''}${avatar?`<button role="menuitem" class="del" data-a="pf-remove">🗑️ Remove photo</button>`:''}</div>`:''}
       <input id="profile-photo" type="file" accept="image/jpeg,image/png,image/webp" hidden></div>
-    <div class="pf-id"><p class="mut pf-kicker">Profile</p>${editing?`<div class="pf-name-edit"><input id="profile-name" type="text" maxlength="40" aria-label="Display name" value="${esc(profileDraft.name)}" placeholder="${esc(defaultName)}"><button class="chip" data-a="profile-save" title="Save name" aria-label="Save name">✓</button><button class="chip" data-a="profile-cancel" title="Cancel" aria-label="Cancel">✕</button></div>`
+    <div class="pf-id"><p class="mut pf-kicker">Profile <span class="role-tag role-${accountRole()}">${ROLE_LABEL[accountRole()]}</span></p>${editing?`<div class="pf-name-edit"><input id="profile-name" type="text" maxlength="40" aria-label="Display name" value="${esc(profileDraft.name)}" placeholder="${esc(defaultName)}"><button class="chip" data-a="profile-save" title="Save name" aria-label="Save name">✓</button><button class="chip" data-a="profile-cancel" title="Cancel" aria-label="Cancel">✕</button></div>`
       :`<div class="pf-name"><h2>${esc(identity)}</h2><button class="pf-pen" data-a="profile-edit" title="Edit name" aria-label="Edit name">✏️</button></div>`}
       ${PF.msg?`<p class="mut" role="status" style="margin:4px 0 0;font-size:13px">${esc(PF.msg)}</p>`:''}</div>
     <button class="chip pf-coins" data-a="leaderboard" data-v="coins" title="Coins from all games · open the coins leaderboard">${coinTag()}</button></div>
@@ -10417,8 +10419,9 @@ function toWhere(){stopSongPreview();if(typeof GATE!=='undefined'&&GATE&&(!SY.us
   if(inQuiz()){if(S.i<0||S.i>=S.ids.length)S.i=0;quiz()}else landing();window.scrollTo(0,0)}
 /* Games are open to everyone: a visitor who is not signed in sees Sign in and the Games pages only */
 /* ----- Help: a short user guide and "What's new" (the version history). A dot on Help shows until you open What's new. ----- */
-const APP_VER='3.5';
+const APP_VER='3.6';
 const CHANGES=[
+  {v:'3.6',d:'8 Dec 2026',items:['Account types: Super admin, Admin, User and Guest; your type shows on your Profile','Admin: Feedback list loads for admins','Fixed: adding a date by hand on the Timeline works again']},
   {v:'3.5',d:'8 Dec 2026',items:['Feedback: report a bug or share an idea from Help → Feedback, and see its status','Edit project: name, Quiz topics and Tracker in separate sections','Rename a project from the ✏️ beside its title','Timeline: dates imported from a PDF with only week numbers no longer vanish (set Week 1 first)','Anime quiz: the anime name box sits beside the title and works for Opening too']},
   {v:'3.4',d:'8 Dec 2026',items:['Easier to find on Google: clearer page title and description','A picture preview when you share the link in chats','What\'s new lists every version from 1.0; tap a version to open or close it']},
   {v:'3.3',d:'8 Dec 2026',items:['New Help page: a user guide and this list of what changed','Timeline: type a date any way (23/11, 23 Nov, next Fri, week 6 Sun) or pick it on a calendar','Timeline: import tests and deadlines from a lesson plan or timetable PDF, then tick and fix them before adding','Quiz: Start, Resume, Settings and AI as small icon buttons; old answers reset by themselves when you start']},
@@ -10766,6 +10769,7 @@ app.addEventListener('click',e=>{
   }
   else if(a==='adm-tab'){
     if(b.dataset.v==='bonus-videos'&&!bonusLibraryOwner())return;
+    if(b.dataset.v==='links'&&accountRole()!=='superadmin')return;
     if(ADM.tab!==b.dataset.v){ADM.accountPage=0;ADM.accountQuery=''}
     ADM.tab=b.dataset.v;adminPage();if(ADM.tab==='bonus-videos')loadAnimeAccess();
   }
@@ -11267,6 +11271,22 @@ async function syncDeleteAccount(){
 }
 async function syncSignOut(){if(!SY.ready)return;await syncPush();chForgetRoom();chOnlineStop();ls.del(SON);await SY.au.signOut(SY.auth);syncStatus('Signed out. This device no longer has your data; sign in again to get it back.');if(GATE){location.reload()}else settings()}
 /* ---------- Admin: roles live in Firestore (admins/{uid}); the rules in firestore/admin.rules enforce them ---------- */
+/* Four account types. Super admin = the owner UID set by hand in Firebase (restrictedAnimeControl/manager); admin = admins/{uid};
+   user = any signed-in Google account; guest = signed out or a live-game nickname (anonymous). */
+const ROLE_LABEL={superadmin:'Super admin',admin:'Admin',user:'User',guest:'Guest'};
+function accountRole(){try{if(!SY.user||SY.user.isAnonymous)return 'guest';if(ISADMIN&&ANIME_MANAGER)return 'superadmin';return ISADMIN?'admin':'user'}catch(e){return 'guest'}}
+/* the services this app is built on: only the super admin sees this list */
+const OWNER_LINKS=[
+  ['🌐','Site',[['Live site','https://hub234jq.github.io/Revision-Quiz/'],['GitHub repository','https://github.com/Hub234JQ/Revision-Quiz'],['GitHub Pages settings','https://github.com/Hub234JQ/Revision-Quiz/settings/pages'],['Commits','https://github.com/Hub234JQ/Revision-Quiz/commits/main'],['Claude artifact copy','https://claude.ai/artifact/4VESpZS2CiwPHGQUELNd7v']]],
+  ['🔥','Firebase',[['Project overview','https://console.firebase.google.com/project/revision-quiz-aab03/overview'],['Firestore data','https://console.firebase.google.com/project/revision-quiz-aab03/firestore/databases/-default-/data'],['Firestore rules','https://console.firebase.google.com/project/revision-quiz-aab03/firestore/databases/-default-/security/rules'],['Sign-in users','https://console.firebase.google.com/project/revision-quiz-aab03/authentication/users'],['Sign-in methods and domains','https://console.firebase.google.com/project/revision-quiz-aab03/authentication/settings'],['Usage and billing','https://console.firebase.google.com/project/revision-quiz-aab03/usage']]],
+  ['🔎','Google',[['Search Console','https://search.google.com/search-console?resource_id=https%3A%2F%2Fhub234jq.github.io%2FRevision-Quiz%2F'],['Google Cloud credentials (OAuth)','https://console.cloud.google.com/apis/credentials?project=revision-quiz-aab03'],['Gemini API keys (AI Studio)','https://aistudio.google.com/apikey']]],
+  ['🎵','Music',[['Spotify developer dashboard','https://developer.spotify.com/dashboard']]],
+  ['🧩','Free data sources used',[['AniList API','https://docs.anilist.co/'],['AnimeThemes','https://animethemes.moe/'],['LRCLIB (lyrics)','https://lrclib.net/'],['MyMemory (translation)','https://mymemory.translated.net/'],['Wikimedia Commons','https://commons.wikimedia.org/']]]
+];
+function ownerLinksPanel(){
+  return `<div class="adm-directory-head"><div><h3>🔐 Owner links</h3><p class="mut">Only the super admin sees this. These are the services the app is built on.</p></div></div>
+    <div class="own-links">${OWNER_LINKS.map(([ic,t,items])=>`<section><h4>${ic} ${esc(t)}</h4><ul>${items.map(([l,u])=>`<li><a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(l)} ↗</a><span class="mut">${esc(u.replace(/^https:\/\//,'').split(/[?#]/)[0])}</span></li>`).join('')}</ul></section>`).join('')}</div>`;
+}
 let ISADMIN=false,ANIME_MANAGER=false,ADM={busy:false,rows:null,admins:new Set(),msg:'',show:false};
 async function adminCheck(){
   ISADMIN=false;ANIME_MANAGER=false;
@@ -11576,6 +11596,7 @@ function adminPage(){
   const isAdm=r=>ADM.admins.has(r.uid),users=rows.filter(r=>!isAdm(r)&&seen(r)),onU=users.filter(online),onA=rows.filter(r=>isAdm(r)&&online(r));
   const canManageVideos=!!bonusLibraryOwner();
   if(ADM.tab==='bonus-videos'&&!canManageVideos)ADM.tab='features';
+  if(ADM.tab==='links'&&accountRole()!=='superadmin')ADM.tab='online';
   const tab=ADM.tab||'online';
   const fbOpenN=(FBA.rows||[]).filter(fbOpen).length;
   const admins=rows.filter(isAdm),byLast=(a,b)=>seen(b)-seen(a);
@@ -11586,7 +11607,7 @@ function adminPage(){
       <div class="adm-card-top"><span class="adm-av ${isA?'a':''}" aria-hidden="true">${esc((r.name||'?').trim().charAt(0).toUpperCase()||'?')}${on?'<i></i>':''}</span>
         <b>${esc(r.name||'(no name)')}${self?' <span class="mut">(you)</span>':''}</b></div>
       <div class="adm-who">${email?`<span class="mut">${esc(email)}</span>`:''}<span class="mut adm-seen">${on?'<span class="adm-on">Online now</span>':'Last seen '+esc(when(r.lastSeen))}</span>
-        ${isA?'<span><span class="tag">Admin</span></span>':''}</div>
+        ${isA?`<span><span class="tag">${self&&accountRole()==='superadmin'?'Super admin':'Admin'}</span></span>`:''}</div>
       ${self?'':`<div class="adm-act"><button class="chip" data-a="adm-set" data-uid="${esc(r.uid)}" data-v="${isA?0:1}">${isA?'Remove admin':'Make admin'}</button>
         ${tab==='users'?`<button class="adm-delete" data-a="adm-registration" data-uid="${esc(r.uid)}">Delete account</button>`:''}</div>`}
     </article>`;
@@ -11594,7 +11615,7 @@ function adminPage(){
   const tb=(k,label)=>`<button class="chip${tab===k?' on':''}" aria-pressed="${tab===k}" data-a="adm-tab" data-v="${k}">${label}</button>`;
   const directory=tab==='users'?users:tab==='admins'?admins:tab==='online'?[...onU,...onA]:null;
   const directoryTitle=tab==='users'?'Users':tab==='admins'?'Admins':'Online accounts';
-  const panel=tab==='feedback'?fbAdminPanel():tab==='bonus-videos'?bonusLibraryPanel()+animeAccountsPanel()
+  const panel=tab==='links'?ownerLinksPanel():tab==='feedback'?fbAdminPanel():tab==='bonus-videos'?bonusLibraryPanel()+animeAccountsPanel()
     :tab==='features'?`<div class="adm-directory-head"><div><h3>Add-ons</h3><p class="mut">Preferences are saved to your account.</p></div></div>
       <div class="adm-feats">${ADMIN_FEATURES.filter(f=>!f.manager||ANIME_MANAGER).map(f=>{
         const on=feat(f.key);
@@ -11606,6 +11627,7 @@ function adminPage(){
   const body=ADM.busy?'<p class="mut" role="status">Loading admin data…</p>':`<div class="adm-stats">${stat(users.length,'Users signed up','👥')}${stat(onU.length+onA.length,'Online now','🟢')}</div>
     <nav class="adm-bar" aria-label="Admin sections">
       <div class="adm-nav-group"><p id="adm-accounts-nav">Accounts</p><div class="set-tabs" role="group" aria-labelledby="adm-accounts-nav">${tb('online','🟢 Online')}${tb('users','👥 Users ('+users.length+')')}${tb('admins','🛡️ Admins ('+admins.length+')')}</div></div>
+      ${accountRole()==='superadmin'?`<div class="adm-nav-group"><p id="adm-owner-nav">Owner</p><div class="set-tabs" role="group" aria-labelledby="adm-owner-nav">${tb('links','🔐 Links')}</div></div>`:''}
       <div class="adm-nav-group"><p id="adm-support-nav">Support</p><div class="set-tabs" role="group" aria-labelledby="adm-support-nav">${tb('feedback','💬 Feedback'+(fbOpenN?' ('+fbOpenN+')':''))}</div></div>
       <div class="adm-nav-group"><p id="adm-settings-nav">Settings</p><div class="set-tabs" role="group" aria-labelledby="adm-settings-nav">${tb('features','⚙️ Add-on')}${canManageVideos?tb('bonus-videos',ic('film')+' Folder Quiz'):''}</div></div>
     </nav>

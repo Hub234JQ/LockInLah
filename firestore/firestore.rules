@@ -366,8 +366,10 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['role', 'by'])
         && request.resource.data.role == 'admin'
         && request.resource.data.by == request.auth.uid;
-      // An admin can remove other admins, never themselves (so there is always one left).
-      allow delete: if isAdmin() && uid != request.auth.uid;
+      // An admin can remove other admins, never themselves and never the super admin (the owner in restrictedAnimeControl/manager).
+      allow delete: if isAdmin() && uid != request.auth.uid
+        && (!exists(/databases/$(database)/documents/restrictedAnimeControl/manager)
+          || get(/databases/$(database)/documents/restrictedAnimeControl/manager).data.uid != uid);
     }
 
     // Members: each signed-in user keeps one small record (first name, masked email, last seen).
