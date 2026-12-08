@@ -602,7 +602,52 @@ table{width:100%;border-collapse:collapse;font-size:15px}td,th{padding:8px 6px;b
 .tk-top{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px}
 .tk-id{flex:1 1 260px;min-width:0}.tk-name{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}.tk-name h3{margin:0;font-size:22px}.tk-id .mut{margin:4px 0 0}
 .tk-top .tk-acts{align-items:center}.tk-top select{max-width:min(16rem,70vw)}
-.tk-more>summary{min-width:44px;justify-content:center;font-size:18px;line-height:1}
+.tk-more>summary{width:44px;height:44px;min-width:44px;padding:0;display:inline-flex;align-items:center;justify-content:center}
+.tk-more .pf-menu{user-select:none;-webkit-user-select:none;min-width:210px}
+.tk-crumb{margin:0 0 4px;font-size:13px;color:var(--mut)}.tk-crumb button{border:0;background:none;padding:0;color:var(--co);font:inherit;font-weight:700;cursor:pointer}.tk-crumb button:hover{text-decoration:underline}
+.tk-lrow.kid{margin-left:28px;position:relative}.tk-lrow.kid::before{content:"";position:absolute;left:-18px;top:-12px;bottom:50%;width:12px;border-left:2px solid var(--line);border-bottom:2px solid var(--line);border-bottom-left-radius:8px}
+.tk-people{margin-top:12px}.tk-plist{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px;margin-top:10px}
+.tk-pcard{display:flex;flex-direction:column;gap:2px;text-align:left;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font:inherit;cursor:pointer}.tk-pcard:hover{border-color:var(--co)}.tk-pcard .mut{font-size:13px}
+.tk-mapbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:10px}.tk-mapbar .tk-view{flex:1 1 280px}.tk-mapbar select{flex:1;min-width:0;max-width:none}
+.tk-vtog{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}.tk-vtog button{border:0;background:var(--bg);color:var(--mut);font:inherit;font-size:13px;font-weight:600;padding:6px 14px;min-height:38px;cursor:pointer}.tk-vtog button[aria-pressed=true]{background:var(--co);color:var(--coi)}
+.tk-legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--mut);margin-bottom:10px}.tk-legend span{display:flex;align-items:center;gap:6px}
+.tk-sw{width:12px;height:12px;border-radius:3px;display:inline-block}.tk-sw.c{background:var(--co)}.tk-sw.t{border:2px solid var(--co)}.tk-sw.s{background:var(--amb)}.tk-sw.o{background:var(--line)}
+.tk-kpi.selk{border-color:var(--amb)}.tk-kpi.selk b{color:var(--amb)}
+.tk-mapgrid{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:12px;align-items:start;margin-top:12px}.tk-mapgrid.wide{grid-template-columns:minmax(0,1fr)}
+@media(max-width:860px){.tk-mapgrid{grid-template-columns:minmax(0,1fr)}}
+.tk-chart{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px;overflow-x:auto}
+.tk-crumbs{display:flex;flex-wrap:wrap;gap:4px;align-items:center;font-size:13px;color:var(--mut);margin-bottom:10px}.tk-crumbs button{border:0;background:none;color:var(--co);font:inherit;font-weight:600;cursor:pointer;padding:2px 4px;border-radius:6px}.tk-crumbs button:hover{background:color-mix(in srgb,var(--co) 15%,transparent)}
+.tk-ob{display:block;margin:0 auto;border-radius:10px;padding:8px 12px;font:inherit;font-size:14px;text-align:center;border:2px solid var(--line);background:var(--zone);color:var(--ink);cursor:pointer;line-height:1.3;overflow-wrap:anywhere}
+.tk-ob small{display:block;font-size:11.5px;font-weight:400;color:var(--mut)}
+.tk-ob.root{background:var(--co);border-color:var(--co);color:var(--coi);font-weight:800;font-size:16px;min-width:200px;cursor:default}.tk-ob.root small{color:var(--coi);opacity:.85}
+.tk-ob.head{font-weight:700;width:100%}.tk-ob.head.has{border-color:var(--co)}.tk-ob.head.hsel{border-color:var(--amb);background:color-mix(in srgb,var(--amb) 18%,var(--zone))}.tk-ob.head.none{opacity:.55}
+.tk-ostem{width:2px;height:16px;background:var(--line);margin:0 auto}
+.tk-otree{min-width:max-content;display:flex;flex-direction:column;align-items:center}
+.tk-ocols{display:flex;align-items:flex-start;gap:14px;min-width:max-content;padding:0 2px}
+.tk-ocol{position:relative;padding-top:16px;width:180px}
+.tk-ocol::before{content:"";position:absolute;top:0;left:-7px;right:-7px;border-top:2px solid var(--line)}.tk-ocol:first-child::before{left:50%}.tk-ocol:last-child::before{right:50%}.tk-ocol:only-child::before{display:none}
+.tk-ocol::after{content:"";position:absolute;top:0;left:50%;width:2px;height:16px;background:var(--line)}
+.tk-olist{position:relative;margin:0 0 0 12px;padding:8px 0 0 16px;list-style:none}.tk-olist::before{content:"";position:absolute;left:0;top:0;bottom:18px;width:2px;background:var(--line)}
+.tk-olist li{position:relative;margin-bottom:8px}.tk-olist li::before{content:"";position:absolute;left:-16px;top:18px;width:16px;border-top:2px solid var(--line)}
+.tk-oc{display:block;width:100%;text-align:left;border-radius:8px;padding:7px 9px;font:inherit;font-size:13px;line-height:1.3;cursor:pointer;border:2px solid transparent;background:var(--zone);color:var(--mut);overflow-wrap:anywhere}
+.tk-oc small{display:block;font-size:11px;opacity:.85}
+.tk-oc.c{background:var(--co);color:var(--coi);font-weight:600}.tk-oc.t{border-color:var(--co);color:var(--ink)}.tk-oc.s{background:var(--amb);color:#1a1300;font-weight:700}.tk-oc.o{opacity:.6}
+.tk-oc.dir{font-weight:700;color:var(--ink)}.tk-oc.dir.none{color:var(--mut);opacity:.6}.tk-oc.dir.has{border-color:var(--co)}.tk-oc.dir.hsel{border-color:var(--amb);background:color-mix(in srgb,var(--amb) 18%,var(--zone))}
+.tk-oc.on{outline:3px solid var(--ink);outline-offset:1px}.tk-oc:hover,.tk-ob.head:hover{filter:brightness(1.12)}
+.tk-omore{font-size:12px;color:var(--mut);padding-left:4px}
+.tk-tree{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:8px 6px;font:13.5px ui-monospace,Consolas,monospace}
+.tk-tree details.dir>summary{display:flex;justify-content:space-between;gap:8px;padding:3px 6px;border-radius:6px;cursor:pointer;color:var(--mut);list-style:none}
+.tk-tree details.dir>summary::-webkit-details-marker{display:none}.tk-tree details.dir>summary::before{content:"▸";margin-right:4px;transition:transform .15s}.tk-tree details.dir[open]>summary::before{transform:rotate(90deg)}
+.tk-tree .dn{flex:1}.tk-tree details.has>summary{color:var(--ink);font-weight:700}.tk-tree details.hsel>summary{color:var(--amb)}
+.tk-tree .cnt{font-size:11.5px;color:var(--mut);font-weight:400;white-space:nowrap}
+.tk-tree .kids{margin-left:14px;border-left:1px dashed var(--line);padding-left:6px}
+.tk-tree .file{display:flex;align-items:center;gap:7px;width:100%;text-align:left;border:0;background:none;color:var(--mut);font:inherit;padding:3px 6px;border-radius:6px;cursor:pointer}
+.tk-tree .file:hover{background:color-mix(in srgb,var(--co) 12%,transparent)}
+.tk-tree .file .dot{width:10px;height:10px;border-radius:3px;flex:none;background:var(--line)}
+.tk-tree .file.c{color:var(--ink);font-weight:600}.tk-tree .file.c .dot{background:var(--co)}.tk-tree .file.t{color:var(--ink)}.tk-tree .file.t .dot{background:none;border:2px solid var(--co)}
+.tk-tree .file.s{color:var(--ink);font-weight:700;background:color-mix(in srgb,var(--amb) 18%,transparent)}.tk-tree .file.s .dot{background:var(--amb)}.tk-tree .file.on{outline:2px solid var(--co);outline-offset:-2px}
+.tk-finfo{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px;font-size:14.5px;position:sticky;top:10px}.tk-mapgrid.wide .tk-finfo{position:static}
+.tk-finfo h4{margin:10px 0 6px;font-size:13px;color:var(--co)}.tk-fpath code{font:13px ui-monospace,Consolas,monospace;overflow-wrap:anywhere}.tk-finfo .tk-eff{margin:8px 0 0}
 .tk-delrow{flex:1 1 100%;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;margin-top:12px;padding:10px 12px;border:1px solid var(--no);border-radius:12px;background:var(--noz);color:var(--ink)}
 .tk-lrow.cur{border-color:var(--co)}.tk-lmain{flex:1;min-width:0}.tk-lmain .tk-bar{margin-top:8px;max-width:340px;height:6px}.tk-lacts{flex-wrap:nowrap;align-items:center}
 .tk-view{display:flex;align-items:center;gap:10px;font-weight:600}
@@ -7540,7 +7585,7 @@ function buildTest2(){
    Import reads a Markdown chat export in the browser (tkParse); nothing is sent anywhere. All text is shown with esc(). ---------- */
 const TK_KEY='amlq-tracker';
 let PENDING_TRACKER=false;try{PENDING_TRACKER=location.hash==='#tracker'}catch(e){}
-const TK={tab:'done',open:new Set(),imp:false,draft:null,pasted:'',fname:'',impMsg:'',resetArm:false,delArm:false,form:null,msg:'',replies:{},aiBusy:false,sugg:null,files:[],useAI:ls.get('amlq-tracker-ai',false)===true,busyMsg:'',list:false,listDel:'',target:'',who:'',mapView:'chart',mapSel:'',mapStep:''};
+const TK={tab:'done',open:new Set(),imp:false,draft:null,pasted:'',fname:'',impMsg:'',resetArm:false,delArm:false,form:null,msg:'',replies:{},aiBusy:false,sugg:null,files:[],useAI:ls.get('amlq-tracker-ai',false)===true,busyMsg:'',list:false,listDel:'',target:'',who:'',mapView:'chart',mapSel:'',mapStep:'',mapPath:''};
 /* who may use the Tracker: a signed-in Google account (not a live-game guest), or the claude.ai account in the artifact copy */
 function trackerUser(){
   try{if(GUEST)return null}catch(e){}
@@ -7571,6 +7616,16 @@ const tkPname=id=>{try{return id==='aml'?(AMLON?'AML Test 2':''):PROJS.find(x=>x
 const tkLoose=d=>d.people.filter(p=>!p.proj||!tkPname(p.proj));
 const tkMine=d=>tkPid()?d.people.filter(p=>p.proj===tkPid()):tkLoose(d);
 const tkCur=d=>{const m=tkMine(d);return m.find(p=>p.id===d.cur)||m[0]||null};
+/* a main tracker can hold people's trackers under it: a person's tracker keeps .parent = the main tracker's id (same project) */
+const tkIsTop=(d,x)=>!x.parent||!d.people.some(y=>y.id===x.parent&&y.id!==x.id&&y.proj===x.proj&&!y.parent);
+const tkTopOf=(d,p)=>p&&!tkIsTop(d,p)?d.people.find(y=>y.id===p.parent):p;
+const tkKids=(d,top)=>top?d.people.filter(x=>x.id!==top.id&&x.parent===top.id&&x.proj===top.proj):[];
+/* "ShopSphere – Jun Qi" → "Jun Qi" */
+const tkShort=n=>{n=String(n||'');const i=n.lastIndexOf(' – ');return i>0?n.slice(i+3):n};
+/* the main tracker new trackers go under: the one named after the project, else the one that already has people */
+const tkMainOf=d=>{const tops=tkMine(d).filter(x=>tkIsTop(d,x)),pn=tkPname(tkPid()).toLowerCase();return tops.find(x=>pn&&x.name.toLowerCase()===pn)||tops.find(x=>tkKids(d,x).length)||null};
+/* tops first, each followed by its people */
+const tkOrdered=d=>tkMine(d).filter(x=>tkIsTop(d,x)).flatMap(t=>[t,...tkKids(d,t)]);
 const tkDay=s=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s||'');return m?Date.UTC(+m[1],+m[2]-1,+m[3]):NaN};
 const tkFmt=(s,o={weekday:'short',day:'numeric',month:'short',year:'numeric'})=>{const t=tkDay(s);return isNaN(t)?'':new Intl.DateTimeFormat('en-GB',{...o,timeZone:'UTC'}).format(t)};
 /* group steps into Week 1, Week 2… counted from the Monday of the first dated step; undated steps go last */
@@ -7880,7 +7935,7 @@ function tkOneTracker(people,fname){
 }
 /* everything to import: each chosen file, plus the pasted text */
 const tkSources=()=>[...TK.files.map(f=>({name:f.name,fname:f.name,text:f.text})),...(TK.pasted.trim()?[{name:'the pasted text',fname:'',text:TK.pasted}]:[])];
-const tkPlural=(n,w)=>n+' '+w+(n===1?'':'s');
+const tkPlural=(n,w,many)=>n+' '+(n===1?w:many||w+'s');
 /* read all sources: with the AI when ticked (simple reader if it fails), else the simple reader on this device */
 async function tkReadAll(){
   const src=tkSources(),ai=TK.useAI?tkAI():null,people=[],notes=[];
@@ -7992,7 +8047,7 @@ function trackerPage(){
   const d=tkLoad(),p=tkCur(d);
   if(p&&d.cur!==p.id)d.cur=p.id;
   if(TK.list&&!TK.imp){app.innerHTML=tkListHTML(d,p);return}
-  let h=head+`<div class="row" style="gap:8px">${p?`<button class="chip" data-tk="list">📁 All trackers (${tkMine(d).length})</button>`:''}<button class="chip" data-tk="imp-open">📥 Import</button><button class="chip" data-tk="new">＋ New tracker</button></div></div><p class="mut" style="margin-top:6px">${tkProjLine()}</p></div>`;
+  let h=head+`<div class="row" style="gap:8px"><button class="chip" data-tk="imp-open">📥 Import</button><button class="chip" data-tk="new">＋ New tracker</button></div></div><p class="mut" style="margin-top:6px">${tkProjLine(p?tkMine(d).length:0)}</p></div>`;
   if(TK.msg)h+=`<p class="mut" role="status" style="margin:10px 0 0">${esc(TK.msg)}</p>`;
   if(TK.form)h+=tkFormHTML(TK.form==='edit'?p:null);
   if(TK.imp){app.innerHTML=h+tkImportHTML();return}
@@ -8004,22 +8059,23 @@ function trackerPage(){
   const team=tkTeamOf(p);if(TK.who&&!team.some(m=>m.name===TK.who))TK.who='';
   const steps=TK.who?p.steps.filter(s=>s.who===TK.who):p.steps,cnt=k=>steps.filter(s=>tkSt(s.status)===k).length;
   const open=p.todo.filter(t=>!t.done).length,ai=tkAI(),allKey='all:'+p.id,tab=(v,l)=>`<button class="chip${TK.tab===v?' on':''}" role="tab" aria-selected="${TK.tab===v}" data-tk="tab" data-tv="${v}">${l}</button>`;
-  const mine=tkMine(d),sDone=p.steps.filter(s=>tkSt(s.status)==='done').length;
-  h+=`<div class="gap"></div><section class="zone tk-top"><div class="tk-id"><div class="tk-name"><h3>${esc(p.name)}</h3>${p.role?`<span class="tk-role">${esc(p.role)}</span>`:''}</div><p class="mut">${[tkPlural(p.steps.length,'step')+(p.steps.length?` (${sDone} done)`:''),p.todo.length?`${open} of ${p.todo.length} to-do left`:'no to-do items',p.updated?'changed '+tkWhen(p.updated):''].filter(Boolean).join(' · ')}</p></div>
-    <div class="tk-acts">${mine.length>1?`<select id="tk-person" aria-label="Switch tracker" title="Switch tracker">${mine.map(x=>`<option value="${esc(x.id)}"${x.id===p.id?' selected':''}>${esc(x.name)}</option>`).join('')}</select>`:''}${tkMoreMenu(p.id,'edit','del-person')}</div>${TK.delArm?tkDelRow(p,'del-person',p.id):''}</section>
+  const mine=tkOrdered(d),sDone=p.steps.filter(s=>tkSt(s.status)==='done').length,top=tkTopOf(d,p),kids=tkKids(d,top);
+  h+=`<div class="gap"></div><section class="zone tk-top"><div class="tk-id">${top!==p?`<p class="tk-crumb"><button type="button" data-tk="open" data-tv="${esc(top.id)}">${esc(top.name)}</button> › ${esc(tkShort(p.name))}</p>`:''}<div class="tk-name"><h3>${esc(p.name)}</h3>${p.role?`<span class="tk-role">${esc(p.role)}</span>`:''}</div><p class="mut">${[tkPlural(p.steps.length,'step')+(p.steps.length?` (${sDone} done)`:''),p.todo.length?`${open} of ${p.todo.length} to-do left`:'no to-do items',p.updated?'changed '+tkWhen(p.updated):''].filter(Boolean).join(' · ')}</p></div>
+    <div class="tk-acts">${mine.length>1?`<select id="tk-person" aria-label="Switch tracker" title="Switch tracker">${mine.map(x=>`<option value="${esc(x.id)}"${x.id===p.id?' selected':''}>${tkIsTop(d,x)?esc(x.name):'\u2003↳ '+esc(tkShort(x.name))}</option>`).join('')}</select>`:''}${tkMoreMenu(p.id,'edit','del-person')}</div>${TK.delArm?tkDelRow(p,'del-person',p.id):''}</section>
 
     <div class="set-tabs" role="tablist" aria-label="Tracker" style="margin-top:12px">${tab('done',"✅ What I've done")}${tab('todo',`📝 To do<span class="tk-badge" aria-label="${open} open">${open}</span>`)}${tab('map','🗺 Project map')}</div>`;
   if(TK.tab==='todo')h+=tkTodoHTML(p);
-  else if(TK.tab==='map')h+=tkMapHTML(p,all,num,ai);
+  else if(TK.tab==='map')h+=tkMapHTML(d,p,ai);
   else{
     const weeks=tkWeeks(steps),ALLQ=['What should I do next?','What is behind or at risk?','Sum up my progress for my report'];
     h+=`<div class="tk-kpis"><div class="tk-kpi"><b>${steps.length}</b><span>Steps</span></div><div class="tk-kpi"><b>${cnt('done')}</b><span>Done</span></div><div class="tk-kpi"><b>${cnt('doing')}</b><span>Doing</span></div>${cnt('review')?`<div class="tk-kpi"><b>${cnt('review')}</b><span>In review</span></div>`:''}<div class="tk-kpi"><b>${open}</b><span>To do left</span></div></div>`;
+    if(top===p&&kids.length)h+=tkPeopleHTML(d,p,kids);
     if(team.length>1||(team.length&&tkArr(p.team).length))h+=`<section class="zone tk-team"><label class="tk-view"><span>Show</span><select id="tk-whof" aria-label="Whose steps to show"><option value="">Whole team (${tkPlural(p.steps.length,'step')})</option>${team.map(m=>`<option value="${esc(m.name)}"${m.name===TK.who?' selected':''}>👤 ${esc(m.name)}${m.role?' · '+esc(m.role):''} · ${tkPlural(m.steps,'step')}${m.commits?' · '+tkPlural(m.commits,'commit'):''}</option>`).join('')}</select></label><span class="mut">${team.map(m=>esc(m.name)+(m.role?' ('+esc(m.role)+')':'')).join(' · ')}</span></section>`;
     h+=`<section class="zone tk-askwrap"><h3>💬 Ask AI</h3><p class="mut" style="margin:6px 0 10px">${ai?`Ask ${esc(AINAME)} about this tracker. It sees a short summary of your steps and to-do list. Or copy the question for another AI.`:'No AI is connected, so the question is copied with a short summary of this tracker, ready to paste into any AI chat.'}</p>
       <div class="tk-chips">${ALLQ.map(q=>`<button type="button" class="chip" data-tk="${ai?'ask-ai':'ask'}" data-q="${esc(q)}"${ai?` data-askkey="${esc(allKey)}"${TK.replies[allKey]?.busy?' disabled':''}`:''}>${esc(q)}</button>`).join('')}</div>
       <form class="row tk-askrow"><input id="tk-ask" type="text" placeholder="Or type your own question" maxlength="500" aria-label="Your question">${ai?`<button class="btn" data-tk="ask-ai" data-askkey="${esc(allKey)}"${TK.replies[allKey]?.busy?' disabled':''}>Ask</button><button type="button" class="chip" data-tk="ask">Copy</button>`:'<button class="btn" data-tk="ask">Copy question</button>'}</form>
       ${ai?'':'<button class="chip" data-tk="ai-settings" style="margin-top:10px">⚙️ Connect an AI</button>'}${tkReplyHTML(allKey)}${tkFbBox}</section>`;
-    if(!steps.length)h+=`<div class="gap"></div><p class="mut">${TK.who?'No steps for '+esc(TK.who)+' yet.':'No steps yet. Import a conversation to fill this in.'}</p>`;
+    if(!steps.length)h+=`<div class="gap"></div><p class="mut">${TK.who?'No steps for '+esc(TK.who)+' yet.':kids.length?'Steps live in each person’s tracker above. Open one, or import steps for the whole team here.':'No steps yet. Import a conversation to fill this in.'}</p>`;
     for(const g of weeks){
       h+=`<h3 class="tk-week">${esc(g.label)}${g.range?` <span class="mut">${esc(g.range)}</span>`:''}</h3><ol class="tk-steps">`;
       for(const s of g.items){const sid=esc(s.id),st=tkSt(s.status),fs=tkStepFiles(s),key='step:'+s.id,busy=TK.replies[key]?.busy?' disabled':'';
@@ -8034,6 +8090,8 @@ function trackerPage(){
     }
   }
   app.innerHTML=h;
+  /* chart wider than the box: start centred on the top box, or on the chosen file */
+  const ch=app.querySelector('.tk-chart');if(ch){const on=ch.querySelector('.tk-oc.on');ch.scrollLeft=on?on.getBoundingClientRect().left-ch.getBoundingClientRect().left-ch.clientWidth/2+on.offsetWidth/2:(ch.scrollWidth-ch.clientWidth)/2}
 }
 /* extra step details, shown only when filled in */
 function tkStepMore(s){
@@ -8046,36 +8104,70 @@ function tkStepMore(s){
   return h;
 }
 const tkLinkTag=s=>s.link&&TK_LINK.test(s.link)?`<a class="tag tk-link" href="${esc(s.link)}" target="_blank" rel="noopener noreferrer">🔗 ${/merge_requests/.test(s.link)?'Merge request':/\/pull\//.test(s.link)?'Pull request':'Link'}</a>`:'';
-/* Project map: built only from the files the steps name (the page cannot read the repo). Chart = folders with file tiles shaded by how many steps touched them; List = a file tree. */
-function tkMapHTML(p,all,num,ai){
-  const files=new Map();for(const s of all)for(const f of tkStepFiles(s)){if(!files.has(f))files.set(f,[]);files.get(f).push(s)}
-  if(!files.size)return `<div class="gap"></div><section class="zone"><h3>🗺 Project map</h3><p class="mut" style="margin:6px 0 0">No files yet. The map is built from the file names in your steps (in what you did, a code snippet or a “Files:” line). Import a chat that names files, or add them under “More” when you check an import.</p></section>`;
-  const dir=f=>f.includes('/')?f.slice(0,f.lastIndexOf('/')):'(top level)',base=f=>f.slice(f.lastIndexOf('/')+1),heat=n=>n>=4?3:n>=2?2:1;
-  const dirs=new Map();for(const [f,ss] of files){const k=dir(f),o=dirs.get(k)||{files:[],touch:0};o.files.push(f);o.touch+=ss.length;dirs.set(k,o)}
-  const busiest=[...dirs].sort((a,b)=>b[1].touch-a[1].touch)[0],withF=all.filter(s=>tkStepFiles(s).length).length;
+/* people's trackers as rows under the main tracker */
+function tkPeopleHTML(d,top,kids){
+  return `<section class="zone tk-people"><h3>👥 People in ${esc(top.name)}</h3><div class="tk-plist">${kids.map(k=>{const td=k.todo.length,dn=k.todo.filter(t=>t.done).length;
+    return `<button type="button" class="tk-pcard" data-tk="open" data-tv="${esc(k.id)}"><b>${esc(tkShort(k.name))}</b><span class="mut">${[k.role,tkPlural(k.steps.length,'step'),td?`${td-dn} to do left`:''].filter(Boolean).map(esc).join(' · ')}</span></button>`}).join('')}</div></section>`;
+}
+/* Project map data: every file the steps of the main tracker and its people name. Who made a file = the earliest step that names it */
+function tkMapData(d,p){
+  const top=tkTopOf(d,p),mem=[top,...tkKids(d,top)],names=new Map(),files=new Map(),all=[];
+  for(const m of mem)for(const s of m.steps){const k=s.who?'w:'+s.who:m.id;if(!names.has(k))names.set(k,s.who||tkShort(m.name));for(const f of tkStepFiles(s))all.push({f,k,s,m})}
+  const t=x=>{const v=tkDay(x.s.date);return isNaN(v)?9e15:v};all.sort((a,b)=>t(a)-t(b));
+  for(const o of all){let x=files.get(o.f);if(!x)files.set(o.f,x={c:o.k,p:new Set(),steps:[]});x.p.add(o.k);if(!x.steps.some(y=>y.s===o.s))x.steps.push(o)}
+  return {top,mem,names,files};
+}
+function tkNest(paths){const root={d:new Map(),f:[]};for(const f of paths){let n=root;for(const x of f.split('/').slice(0,-1)){if(!n.d.has(x))n.d.set(x,{d:new Map(),f:[]});n=n.d.get(x)}n.f.push(f)}return root}
+const tkUnder=n=>[...n.f,...[...n.d.values()].flatMap(tkUnder)];
+function tkMapHTML(d,p,ai){
+  const M=tkMapData(d,p),{files,names}=M;
+  if(!files.size)return `<div class="gap"></div><section class="zone"><h3>🗺 Project map</h3><p class="mut" style="margin:6px 0 0">No files yet. The map is built from the file names in the steps of this tracker${M.mem.length>1?' and the people under it':''} (in what was done, a code snippet or a “Files:” line). Import a chat or notes that name files.</p></section>`;
+  /* whose files count as "mine": this tracker's people, or the one picked in Highlight */
+  const ownK=new Set(p.steps.map(s=>s.who?'w:'+s.who:p.id));
+  const stepOpts=p.steps.filter(s=>tkStepFiles(s).length),hs=TK.mapStep.startsWith('s:')?stepOpts.find(s=>s.id===TK.mapStep.slice(2)):null,hm=TK.mapStep.startsWith('m:')&&names.has(TK.mapStep.slice(2))?TK.mapStep.slice(2):'';
+  if(TK.mapStep&&!hs&&!hm)TK.mapStep='';
+  const ck=hm?new Set([hm]):TK.who?new Set(['w:'+TK.who]):p.steps.length?ownK:new Set(names.keys());
+  const who=ck.size===1?names.get([...ck][0])||p.name:M.mem.length>1&&!p.steps.length?'the team':tkShort(p.name);
+  const sel=hs?new Set(tkStepFiles(hs)):null;
+  const cls=f=>{const x=files.get(f);return sel&&sel.has(f)?'s':ck.has(x.c)?'c':[...x.p].some(k=>ck.has(k))?'t':'o'};
+  const mineN=a=>a.filter(f=>cls(f)!=='o').length;
+  const all=[...files.keys()].sort(),touched=all.filter(f=>[...files.get(f).p].some(k=>ck.has(k))),created=all.filter(f=>ck.has(files.get(f).c));
+  const tops={};for(const f of touched){const t=f.includes('/')?f.split('/')[0]+'/':f;tops[t]=(tops[t]||0)+1}const busy=Object.entries(tops).sort((a,b)=>b[1]-a[1])[0];
   if(TK.mapSel&&!files.has(TK.mapSel))TK.mapSel='';
-  const hs=TK.mapStep&&all.find(s=>s.id===TK.mapStep),hf=new Set(hs?tkStepFiles(hs):[]);if(TK.mapStep&&!hs)TK.mapStep='';
-  const mk=f=>hs?(hf.has(f)?' hl':' dim'):'';
-  const tile=f=>{const n=files.get(f).length;return `<button type="button" class="tk-tile h${heat(n)}${mk(f)}${TK.mapSel===f?' sel':''}" data-tk="map-file" data-tv="${esc(f)}" title="${esc(f)} · ${tkPlural(n,'step')}" aria-pressed="${TK.mapSel===f}">${esc(base(f))}<small>${n}</small></button>`};
-  let h=`<div class="tk-kpis"><div class="tk-kpi"><b>${files.size}</b><span>Files named</span></div><div class="tk-kpi"><b>${dirs.size}</b><span>Folders</span></div><div class="tk-kpi"><b>${withF} of ${all.length}</b><span>Steps with files</span></div><div class="tk-kpi"><b class="tk-kpi-sm" title="${esc(busiest[0])}">${esc(busiest[0])}</b><span>Busiest folder</span></div></div>
-    <section class="zone tk-map"><div class="row" style="justify-content:space-between"><h3>🗺 Project map</h3><div class="row" style="gap:6px" role="group" aria-label="Map view"><button class="chip${TK.mapView!=='list'?' on':''}" data-tk="map-view" data-tv="chart" aria-pressed="${TK.mapView!=='list'}">Chart</button><button class="chip${TK.mapView==='list'?' on':''}" data-tk="map-view" data-tv="list" aria-pressed="${TK.mapView==='list'}">List</button></div></div>
-    <div class="row tk-maptools"><label class="tk-view"><span>Highlight</span><select id="tk-mapstep" aria-label="Highlight the files of one step"><option value="">Everything touched</option>${all.filter(s=>tkStepFiles(s).length).map(s=>`<option value="${esc(s.id)}"${s.id===TK.mapStep?' selected':''}>Step ${num.get(s.id)}: ${esc(tkCut(s.title,50))}</option>`).join('')}</select></label>${TK.mapView==='list'?'<button class="chip" data-tk="map-fold" data-tv="open">Open all</button><button class="chip" data-tk="map-fold" data-tv="close">Close all</button>':''}</div>
-    <p class="mut" style="margin:6px 0 12px">Only the files your steps name, not the whole repo. Click a file to see the steps that touched it.</p>`;
+  const keys=[...names.keys()];
+  let h=`<section class="zone tk-map"><div class="tk-mapbar"><label class="tk-view"><span>Highlight</span><select id="tk-mapstep" aria-label="What to highlight"><option value="">Everything ${esc(who)} touched</option>${keys.length>1?`<optgroup label="People">${keys.map(k=>`<option value="m:${esc(k)}"${TK.mapStep==='m:'+k?' selected':''}>Everything ${esc(names.get(k))} touched</option>`).join('')}</optgroup>`:''}${stepOpts.length?`<optgroup label="One step">${stepOpts.map(s=>`<option value="s:${esc(s.id)}"${TK.mapStep==='s:'+s.id?' selected':''}>${esc(tkCut(s.title,60))}${s.date?' ('+esc(tkFmt(s.date,{day:'numeric',month:'short'}))+')':''}</option>`).join('')}</optgroup>`:''}</select></label>
+    <span class="tk-vtog" role="group" aria-label="Map view"><button type="button" data-tk="map-view" data-tv="chart" aria-pressed="${TK.mapView!=='list'}">Chart</button><button type="button" data-tk="map-view" data-tv="list" aria-pressed="${TK.mapView==='list'}">List</button></span>${TK.mapView==='list'?'<button class="chip" data-tk="map-fold" data-tv="open">Open all</button><button class="chip" data-tk="map-fold" data-tv="close">Close all</button>':''}</div>
+    <div class="tk-legend"><span><i class="tk-sw c"></i>Created by <b>${esc(who)}</b></span><span><i class="tk-sw t"></i>Changed by <b>${esc(who)}</b></span><span><i class="tk-sw s"></i>In the chosen step</span><span><i class="tk-sw o"></i>Others’ files</span></div>
+    <div class="tk-kpis"><div class="tk-kpi"><b>${touched.length}</b><span>Files touched</span></div><div class="tk-kpi"><b>${created.length}</b><span>Files created</span></div><div class="tk-kpi"><b>${Math.round(touched.length/all.length*100)}%</b><span>Of the files named</span></div><div class="tk-kpi"><b class="tk-kpi-sm">${esc(busy?busy[0]:'-')}</b><span>Busiest folder</span></div>${sel?`<div class="tk-kpi selk"><b>${sel.size}</b><span>Files in this step</span></div>`:''}</div>
+    <div class="tk-mapgrid${TK.mapView==='list'?'':' wide'}"><div>`;
+  const root=tkNest(all);
+  const card=f=>{const k=cls(f);return `<li><button type="button" class="tk-oc ${k}${f===TK.mapSel?' on':''}" data-tk="map-file" data-tv="${esc(f)}">${esc(f.split('/').pop())}${k==='s'?'<small>in this step</small>':k==='c'?'<small>created</small>':k==='t'?'<small>changed</small>':''}</button></li>`};
   if(TK.mapView==='list'){
-    const root={d:new Map(),f:[]};for(const f of [...files.keys()].sort()){let n=root;const parts=f.split('/');for(const x of parts.slice(0,-1)){if(!n.d.has(x))n.d.set(x,{d:new Map(),f:[]});n=n.d.get(x)}n.f.push(f)}
-    const count=n=>n.f.length+[...n.d.values()].reduce((a,c)=>a+count(c),0);
-    const tree=n=>`<ul>${[...n.d].map(([k,c])=>`<li><details open><summary>📁 ${esc(k)} <span class="mut">(${count(c)})</span></summary>${tree(c)}</details></li>`).join('')}${n.f.map(f=>`<li><button type="button" class="tk-file${mk(f)}${TK.mapSel===f?' sel':''}" data-tk="map-file" data-tv="${esc(f)}">📄 ${esc(base(f))}</button> <span class="mut">· ${tkPlural(files.get(f).length,'step')}</span></li>`).join('')}</ul>`;
-    h+=`<div class="tk-tree">${tree(root)}</div>`;
+    const walk=(n,path)=>[...n.d.keys()].sort().map(dn=>{const sub=n.d.get(dn),full=path?path+'/'+dn:dn,a=tkUnder(sub),m=mineN(a),hsel=sel&&a.some(f=>sel.has(f)),open=sel?hsel:m>0;
+        return `<details class="dir${m?' has':''}${hsel?' hsel':''}"${open?' open':''}><summary><span class="dn">${esc(dn)}/</span><span class="cnt">${m} of ${a.length}</span></summary><div class="kids">${walk(sub,full)}</div></details>`}).join('')
+      +n.f.slice().sort().map(f=>{const k=cls(f);return `<button type="button" class="file ${k}${f===TK.mapSel?' on':''}" data-tk="map-file" data-tv="${esc(f)}"><span class="dot"></span><span class="fn">${esc(f.split('/').pop())}</span></button>`}).join('');
+    h+=`<div class="tk-tree" role="tree">${walk(root,'')}</div>`;
   }else{
-    h+=[...dirs].sort((a,b)=>a[0].localeCompare(b[0])).map(([k,o])=>`<div class="tk-mapdir"><b>📁 ${esc(k)}</b> <span class="mut">${tkPlural(o.files.length,'file')} · touched ${o.touch}×</span><div class="tk-tiles">${o.files.sort().map(tile).join('')}</div></div>`).join('');
-    h+=`<div class="tk-legend mut"><span><i class="tk-tile h1"></i>1 step</span><span><i class="tk-tile h2"></i>2–3 steps</span><span><i class="tk-tile h3"></i>4+ steps</span>${hs?'<span><i class="tk-tile hl"></i>In chosen step</span>':''}<span><i class="tk-tile sel"></i>Selected</span></div>`;
+    let n=root;const parts=TK.mapPath?TK.mapPath.split('/'):[];for(const x of parts){if(!n.d.has(x)){TK.mapPath='';n=root;break}n=n.d.get(x)}
+    const path=TK.mapPath?TK.mapPath.split('/'):[],base=tkPname(M.top.proj)||M.top.name;
+    const meta=x=>{const a=tkUnder(x),m=mineN(a),hsel=sel&&a.some(f=>sel.has(f));return {a,m,c:hsel?' hsel':m?' has':' none'}};
+    const cols=[...n.d.keys()].sort().map(dn=>{const sub=n.d.get(dn),full=TK.mapPath?TK.mapPath+'/'+dn:dn,dm=meta(sub);
+      const kidsH=[...sub.d.keys()].sort().map(k=>{const km=meta(sub.d.get(k));return `<li><button type="button" class="tk-oc dir${km.c}" data-tk="map-cd" data-tv="${esc(full+'/'+k)}">${esc(k)}/<small>${km.m} of ${km.a.length}</small></button></li>`});
+      const fl=sub.f.slice().sort(),mineF=fl.filter(f=>cls(f)!=='o'),oth=fl.filter(f=>cls(f)==='o'),cap=mineF.length?3:6,more=oth.length-Math.min(oth.length,cap);
+      const li=[...kidsH,...[...mineF,...oth.slice(0,cap)].map(card),...(more>0?[`<li class="tk-omore">+ ${more} more (open the folder)</li>`]:[])];
+      return `<div class="tk-ocol"><button type="button" class="tk-ob head${dm.c}" data-tk="map-cd" data-tv="${esc(full)}">${esc(dn)}/<small>${dm.m} of ${dm.a.length}</small></button>${li.length?`<ul class="tk-olist">${li.join('')}</ul>`:''}</div>`});
+    if(n.f.length)cols.push(`<div class="tk-ocol"><div class="tk-ob head${mineN(n.f)?' has':' none'}">Files here<small>${mineN(n.f)} of ${n.f.length}</small></div><ul class="tk-olist">${n.f.slice().sort().map(card).join('')}</ul></div>`);
+    const me=meta(n);
+    h+=`<div class="tk-chart"><nav class="tk-crumbs" aria-label="Folder path"><button type="button" data-tk="map-cd" data-tv="">${esc(base)}</button>${path.map((x,i)=>` / <button type="button" data-tk="map-cd" data-tv="${esc(path.slice(0,i+1).join('/'))}">${esc(x)}</button>`).join('')}</nav><div class="tk-otree"><div class="tk-ob root">${esc(path.length?path[path.length-1]+'/':base)}<small>${me.m} of ${me.a.length} files are ${esc(who)}’s</small></div><div class="tk-ostem"></div><div class="tk-ocols">${cols.join('')}</div></div><p class="tk-omore" style="margin-top:8px">Click a folder to open it. Click a file to see who made it.</p></div>`;
   }
-  h+='</section>';
-  if(TK.mapSel){const f=TK.mapSel,ss=files.get(f),first=ss[0],key='file:'+f;
-    h+=`<div class="gap"></div><section class="zone tk-mapsel tk-askwrap"><h3>📄 ${esc(f)}</h3><p class="mut" style="margin:6px 0 10px">First named in step ${num.get(first.id)}${first.date?' · '+esc(tkFmt(first.date)):''}. ${tkPlural(ss.length,'step')} touched it.</p>${(()=>{const by=[...new Set(ss.slice(1).map(s=>s.who).filter(Boolean))];return first.who||by.length?`<dl class="tk-eff">${first.who?`<dt>Created by</dt><dd>👤 ${esc(first.who)}</dd>`:''}${by.length?`<dt>Changed by</dt><dd>${by.map(w=>'👤 '+esc(w)).join(', ')}</dd>`:''}</dl>`:''})()}
-      <ul class="tk-flist">${ss.map(s=>`<li><button type="button" class="tk-file" data-tk="map-step" data-tv="${esc(s.id)}">Step ${num.get(s.id)}: ${esc(s.title)}</button> <span class="mut">${[s.who?'👤 '+esc(s.who):'',esc(tkFmt(s.date)),TK_STL[tkSt(s.status)]].filter(Boolean).join(' · ')}</span></li>`).join('')}</ul>
-      <div class="row" style="margin-top:12px">${ai?`<button class="btn alt" data-tk="ask-file-ai" data-tv="${esc(f)}" data-askkey="${esc(key)}"${TK.replies[key]?.busy?' disabled':''}>💬 Ask what this file does</button><button class="chip" data-tk="ask-file" data-tv="${esc(f)}">Copy</button>`:`<button class="btn alt" data-tk="ask-file" data-tv="${esc(f)}">💬 Copy “what does this file do?”</button>`}<button class="chip" data-tk="map-file" data-tv="">✕ Close</button></div>${tkReplyHTML(key)}${tkFbBox}</section>`}
-  return h;
+  h+='</div>';
+  /* file panel */
+  if(TK.mapSel){const f=TK.mapSel,x=files.get(f),ch=[...x.p].filter(k=>k!==x.c).map(k=>names.get(k)),key='file:'+f;
+    h+=`<aside class="tk-finfo tk-askwrap" aria-live="polite"><div class="tk-fpath"><code>${esc(f)}</code></div><dl class="tk-eff"><dt>Created by</dt><dd>${esc(names.get(x.c))}</dd>${ch.length?`<dt>Changed by</dt><dd>${ch.map(esc).join(', ')}</dd>`:''}</dl>
+      <h4>Steps that touched it</h4><div class="tk-chips">${x.steps.map(o=>`<button type="button" class="chip" data-tk="map-step" data-tv="${esc(o.m.id+'|'+o.s.id)}">${esc(tkCut(o.s.title,50))}${o.m!==p||o.s.who?' · '+esc(o.s.who||tkShort(o.m.name)):''}</button>`).join('')}</div>
+      <div class="row" style="margin-top:10px">${ai?`<button class="btn alt" data-tk="ask-file-ai" data-tv="${esc(f)}" data-askkey="${esc(key)}"${TK.replies[key]?.busy?' disabled':''}>💬 Ask what this file does</button><button class="chip" data-tk="ask-file" data-tv="${esc(f)}">Copy</button>`:`<button class="btn alt" data-tk="ask-file" data-tv="${esc(f)}">💬 Copy “what does this file do?”</button>`}</div>${tkReplyHTML(key)}${tkFbBox}</aside>`}
+  else h+='<aside class="tk-finfo"><p class="mut" style="margin:0">Click a file to see who made it, who changed it and which steps touched it.</p></aside>';
+  return h+'</div></section>';
 }
 /* My trackers: every tracker with its progress, to open, rename or delete */
 const tkWhen=t=>{if(!t)return '';const days=Math.floor((Date.now()-t)/864e5);return days<1?'today':days===1?'yesterday':days<7?days+' days ago':new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'short',year:'numeric'}).format(t)};
@@ -8088,10 +8180,10 @@ function tkListHTML(d,p){
   const mine=tkMine(d),loose=tkPid()?tkLoose(d):[],pn=tkPname(tkPid());
   h+=`<p class="mut" style="margin:8px 0 0">${tkProjLine()}</p><div class="gap"></div><h2 style="font-size:22px;margin-bottom:12px">${pn?'Trackers in '+esc(pn):'My trackers'}</h2><div class="plist">`;
   if(!mine.length)h+=`<p class="mut">No trackers in this project yet. Press <b>+ New tracker</b> or <b>📥 Import</b>${loose.length?', or move one in from below':''}.</p>`;
-  for(const x of mine){const id=esc(x.id),td=x.todo.length,dn=x.todo.filter(t=>t.done).length,arm=TK.listDel===x.id;
-    const info=[x.role,tkPlural(x.steps.length,'step'),td?`${dn} of ${td} to-do done`:x.steps.length?'':'empty',x.updated?'changed '+tkWhen(x.updated):''].filter(Boolean).map(esc).join(' · ');
+  for(const x of tkOrdered(d)){const id=esc(x.id),td=x.todo.length,dn=x.todo.filter(t=>t.done).length,arm=TK.listDel===x.id,kid=!tkIsTop(d,x),nk=kid?0:tkKids(d,x).length;
+    const info=[x.role,nk?tkPlural(nk,'person','people'):'',x.steps.length||!nk?tkPlural(x.steps.length,'step'):'',td?`${dn} of ${td} to-do done`:'',x.updated?'changed '+tkWhen(x.updated):''].filter(Boolean).map(esc).join(' · ');
     const pct=td?Math.round(dn/td*100):0;
-    h+=`<div class="card tk-lrow${x.id===d.cur?' cur':''}"><div class="top"><div class="tk-lmain"><b>${esc(x.name)}</b>${x.id===d.cur?' <span class="tag">Open now</span>':''}<div class="mut">${info}</div>${td?`<div class="bar tk-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-label="To-do done"><i style="width:${pct}%"></i></div>`:''}</div><div class="row tk-lacts"><button class="btn${x.id===d.cur?' alt':''}" data-tk="open" data-tv="${id}">${x.id===d.cur?'Back to it':'Open'}</button>${tkMoreMenu(x.id,'rename','list-del')}</div></div>${arm?tkDelRow(x,'list-del',x.id):''}</div>`}
+    h+=`<div class="card tk-lrow${x.id===d.cur?' cur':''}${kid?' kid':''}"><div class="top"><div class="tk-lmain"><b>${nk?'👥 ':''}${esc(kid?tkShort(x.name):x.name)}</b>${x.id===d.cur?' <span class="tag">Open now</span>':''}<div class="mut">${info}</div>${dn?`<div class="bar tk-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-label="To-do done"><i style="width:${pct}%"></i></div>`:''}</div><div class="row tk-lacts"><button class="btn${x.id===d.cur?' alt':''}" data-tk="open" data-tv="${id}">Open</button>${tkMoreMenu(x.id,'rename','list-del')}</div></div>${arm?tkDelRow(x,'list-del',x.id):''}</div>`}
   h+='</div>';
   /* all trackers share one synced item, capped at 800 KB (Firebase allows 1 MB per item) */
   const kb=Math.ceil((localStorage.getItem(TK_KEY)||'').length/1024),pct=Math.min(100,Math.round(kb/800*100));
@@ -8110,10 +8202,10 @@ function npMakeTracker(pid,pname){
   d.people.push(t);d.cur=t.id;tkSave(d,null);
 }
 /* ⋯ menu: Edit, Download, Delete (Delete asks first in a row under the card) */
-const tkMoreMenu=(id,edit,del)=>`<details class="xio tk-more"><summary class="chip" aria-label="More: edit, download or delete" title="More">⋯</summary><div class="pf-menu" role="menu">${edit?`<button role="menuitem" data-tk="${edit}" data-tv="${esc(id)}">✏️ Edit name, label, team</button>`:''}<button role="menuitem" data-tk="dl" data-tv="${esc(id)}">⬇️ Download as .md</button><button role="menuitem" class="del" data-tk="${del}" data-tv="${esc(id)}">🗑 Delete</button></div></details>`;
+const tkMoreMenu=(id,edit,del)=>`<details class="xio tk-more"><summary class="chip" aria-label="More: edit, download or delete" title="More"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="5" cy="12" r="2" fill="currentColor"/><circle cx="12" cy="12" r="2" fill="currentColor"/><circle cx="19" cy="12" r="2" fill="currentColor"/></svg></summary><div class="pf-menu" role="menu">${edit?`<button role="menuitem" data-tk="${edit}" data-tv="${esc(id)}">✏️ Edit name, label, team</button>`:''}<button role="menuitem" data-tk="dl" data-tv="${esc(id)}">📥 Download as .md</button><button role="menuitem" class="del" data-tk="${del}" data-tv="${esc(id)}">🗑 Delete</button></div></details>`;
 const tkDelRow=(x,del,id)=>`<div class="tk-delrow" role="alert"><span>Delete “${esc(x.name)}” and its ${tkPlural(x.steps.length,'step')}? This cannot be undone. Download it first to keep a copy.</span><div class="row"><button class="chip tk-arm" data-tk="${del}" data-tv="${esc(id)}">Yes, delete</button><button class="chip" data-tk="list-nodel">Cancel</button></div></div>`;
 /* "Project: X · Switch project" under the Tracker heading */
-function tkProjLine(){const pn=tkPname(tkPid());return pn?`Project: <b>${esc(pn)}</b> · its Study and Tracker go together. <button class="chip" data-a="projects">📁 Switch project</button>`:'Keep track of what you did and what is left, step by step. Make a project on Study → Projects to group trackers with their Study.'}
+function tkProjLine(n){const pn=tkPname(tkPid());return pn?`Project: <b>${esc(pn)}</b> · its Study and Tracker go together. ${n?`<button class="chip" data-tk="list">⇄ Switch tracker${n>1?' ('+n+')':''}</button>`:'<button class="chip" data-a="projects">📁 Switch project</button>'}`:'Keep track of what you did and what is left, step by step. Make a project on Study → Projects to group trackers with their Study.'}
 /* a tracker as Markdown in the same layout the importer reads, so a download can be imported again */
 function tkToMd(p){
   const M=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],day=s=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s||'');return m?`${+m[3]} ${M[m[2]-1]} ${m[1]} – `:''};
@@ -8132,9 +8224,16 @@ function tkDownload(p){
   a.href=url;a.download=(p.name.replace(/[\\/:*?"<>|]+/g,' ').trim()||'tracker')+'.md';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 function tkFormHTML(p){
-  return `<div class="gap"></div><form class="zone" id="tk-pform"><h3>${p?'Edit tracker':'New tracker'}</h3><div class="row field-row" style="margin-top:10px"><label class="field">Project name<input id="tk-fname" type="text" maxlength="80" required value="${esc(p?.name||'')}" placeholder="e.g. AIM ShopSphere"></label><label class="field">Label (optional)<input id="tk-frole" type="text" maxlength="60" value="${esc(p?.role||'')}" placeholder="e.g. School, Personal"></label>${p?tkProjSelect(p.proj):''}</div>
+  return `<div class="gap"></div><form class="zone" id="tk-pform"><h3>${p?'Edit tracker':'New tracker'}</h3><div class="row field-row" style="margin-top:10px"><label class="field">Project name<input id="tk-fname" type="text" maxlength="80" required value="${esc(p?.name||'')}" placeholder="e.g. AIM ShopSphere"></label><label class="field">Label (optional)<input id="tk-frole" type="text" maxlength="60" value="${esc(p?.role||'')}" placeholder="e.g. School, Personal"></label>${p?tkProjSelect(p.proj):''}${tkParentSelect(p)}</div>
     <label class="field" style="margin-top:10px">Team (optional, one per line: Name – Role)<textarea id="tk-fteam" rows="3" maxlength="2000" placeholder="Alex – Frontend&#10;Sam – Backend">${esc(tkArr(p?.team).map(m=>m.name+(m.role?' – '+m.role:'')).join('\n'))}</textarea></label>
     <div class="row" style="margin-top:12px"><button class="btn">${p?'Save':'Create'}</button><button type="button" class="btn alt" data-tk="form-cancel">Cancel</button></div></form>`;
+}
+/* Edit / New form: which main tracker this one sits under (new trackers go under the project's main tracker) */
+function tkParentSelect(p){
+  const d=tkLoad();if(p&&tkKids(d,p).length&&tkIsTop(d,p))return '';
+  const tops=tkMine(d).filter(x=>tkIsTop(d,x)&&x.id!==p?.id);if(!tops.length)return '';
+  const cur=p?(tkIsTop(d,p)?'':p.parent):tkMainOf(d)?.id||'';
+  return `<label class="field">Part of<select id="tk-fpar"><option value="">Nothing (a main tracker)</option>${tops.map(x=>`<option value="${esc(x.id)}"${x.id===cur?' selected':''}>${esc(x.name)}</option>`).join('')}</select></label>`;
 }
 /* Edit form: which project the tracker belongs to */
 function tkProjSelect(cur){
@@ -8215,7 +8314,7 @@ function trackerAction(a,v,b){
   if(a==='link'){const x=d.people.find(y=>y.id===v);if(x&&tkPid()){x.proj=tkPid();d.cur=x.id;tkSave(d,x.id);TK.msg=`Moved “${x.name}” into ${tkPname(tkPid())}.`}return redraw()}
   if(a==='list-back'||a==='list-nodel'){if(a==='list-back'){TK.list=false;TK.form=null;TK.msg=''}return redraw()}
   if(a==='dl'){const x=d.people.find(y=>y.id===v);if(x){tkDownload(x);TK.msg=`Downloaded “${x.name}” as a .md file. Import it again any time.`}return redraw()}
-  if(a==='open'||a==='rename'){if(d.people.some(x=>x.id===v)){d.cur=v;tkSave(d,null)}TK.list=a==='rename';TK.open.clear();TK.msg='';TK.form=a==='rename'?'edit':null;redraw();if(a==='rename')document.getElementById('tk-fname')?.focus();window.scrollTo(0,0);return}
+  if(a==='open'||a==='rename'){if(d.people.some(x=>x.id===v)){if(d.cur!==v){TK.mapSel='';TK.mapStep='';TK.mapPath='';TK.who=''}d.cur=v;tkSave(d,null)}TK.list=a==='rename';TK.open.clear();TK.msg='';TK.form=a==='rename'?'edit':null;redraw();if(a==='rename')document.getElementById('tk-fname')?.focus();window.scrollTo(0,0);return}
   if(a==='list-del'){const x=d.people.find(y=>y.id===v);if(!x)return redraw();
     if(TK.listDel!==v){TK.listDel=v;return redraw()}
     TK.listDel='';d.people=d.people.filter(y=>y.id!==v);if(d.cur===v)d.cur=tkMine(d)[0]?.id||'';tkSave(d,null);TK.msg=`Deleted “${x.name}”.`;TK.list=true;return redraw()}
@@ -8243,9 +8342,10 @@ function trackerAction(a,v,b){
   if(a==='map-view'){TK.mapView=v==='list'?'list':'chart';return redraw()}
   if(a==='map-fold'){app.querySelectorAll('.tk-tree details').forEach(x=>x.open=v==='open');return}
   if(a==='ask-clear'){if(TK.replies[v]?.busy)return;delete TK.replies[v];tkReplyDraw(v);return}
-  if(a==='map-file'){TK.tab='map';TK.mapSel=v;redraw();(app.querySelector('.tk-mapsel')||app.querySelector('.set-tabs'))?.scrollIntoView({block:'nearest'});return}
-  if(a==='map-step'){TK.tab='done';TK.who='';TK.open.add(v);redraw();const el=app.querySelector(`[data-sid="${CSS.escape(v)}"]`);el?.scrollIntoView({block:'center'});el?.querySelector('summary')?.focus();return}
-  if(a==='ask-file'||a==='ask-file-ai'){const ss=p.steps.filter(s=>tkStepFiles(s).includes(v));if(!ss.length)return;const t=tkFileText(p,v,ss);
+  if(a==='map-file'){TK.tab='map';TK.mapSel=v;if(v&&!b.closest('.tk-map'))TK.mapPath=v.split('/').slice(0,-2).join('/');redraw();(app.querySelector('.tk-finfo')||app.querySelector('.set-tabs'))?.scrollIntoView({block:'nearest'});return}
+  if(a==='map-cd'){TK.mapPath=v;TK.mapSel='';redraw();app.querySelector('.tk-chart')?.scrollIntoView({block:'nearest'});return}
+  if(a==='map-step'){const [tid,sid]=v.includes('|')?v.split('|'):[p?.id,v];if(tid&&tid!==p?.id&&d.people.some(x=>x.id===tid)){d.cur=tid;tkSave(d,null)}v=sid;TK.tab='done';TK.who='';TK.open.add(v);redraw();const el=app.querySelector(`[data-sid="${CSS.escape(v)}"]`);el?.scrollIntoView({block:'center'});el?.querySelector('summary')?.focus();return}
+  if(a==='ask-file'||a==='ask-file-ai'){const ss=(tkMapData(d,p).files.get(v)?.steps||[]).map(o=>({...o.s,who:o.s.who||(o.m!==p?tkShort(o.m.name):'')}));if(!ss.length)return;const t=tkFileText(p,v,ss);
     if(a==='ask-file')return tkCopy(t,b.closest('.tk-askwrap'));return tkAskAI('file:'+v,t,'What does '+v+' do?')}
   if(a==='ask-follow'){if(!TK.replies[v]?.turns?.length)return;const q=b.dataset.q||app.querySelector(`[data-followq="${CSS.escape(v)}"]`)?.value.trim()||'';if(!q)return;return tkAskAI(v,'',q,true)}
   if(a==='ask'){tkCopy(tkAskText(p,b.dataset.q||document.getElementById('tk-ask')?.value.trim()),b.closest('.tk-askwrap'));return}
@@ -8270,9 +8370,9 @@ app.addEventListener('click',e=>{
 app.addEventListener('toggle',e=>{const el=e.target;if(VIEW==='tracker'&&el.matches?.('.tk-step details'))el.open?TK.open.add(el.dataset.sid):TK.open.delete(el.dataset.sid)},true);
 app.addEventListener('change',e=>{
   if(VIEW!=='tracker')return;const el=e.target;
-  if(el.id==='tk-person'){const d=tkLoad();d.cur=el.value;tkSave(d,null);TK.open.clear();TK.form=null;TK.who='';TK.mapSel='';TK.mapStep='';trackerPage();document.getElementById('tk-person')?.focus();return}
+  if(el.id==='tk-person'){const d=tkLoad();d.cur=el.value;tkSave(d,null);TK.open.clear();TK.form=null;TK.who='';TK.mapSel='';TK.mapStep='';TK.mapPath='';trackerPage();document.getElementById('tk-person')?.focus();return}
   if(el.id==='tk-whof'){TK.who=el.value;trackerPage();document.getElementById('tk-whof')?.focus();return}
-  if(el.id==='tk-mapstep'){TK.mapStep=el.value;trackerPage();document.getElementById('tk-mapstep')?.focus();return}
+  if(el.id==='tk-mapstep'){TK.mapStep=el.value;TK.mapSel='';TK.mapPath='';if(el.value.startsWith('s:')){const d=tkLoad(),st=tkCur(d)?.steps.find(s=>s.id===el.value.slice(2)),ds=st?tkStepFiles(st).map(f=>f.split('/').slice(0,-1)):[];let c=ds[0]||[];for(const x of ds){let i=0;while(i<c.length&&c[i]===x[i])i++;c=c.slice(0,i)}TK.mapPath=c.slice(0,-1).join('/')}trackerPage();document.getElementById('tk-mapstep')?.focus();return}
   if(el.dataset.sug!==undefined){const x=TK.sugg?.items[+el.dataset.sug];if(x)x.on=el.checked;return}
   if(el.id==='tk-new-sec'){const n=document.getElementById('tk-new-secname');if(n){n.hidden=el.value!=='__new';if(!n.hidden)n.focus()}return}
   if(el.dataset.tkid){const d=tkLoad(),p=tkCur(d),t=p?.todo.find(x=>x.id===el.dataset.tkid);if(!t)return;t.done=el.checked;tkSave(d);TK.resetArm=false;trackerPage();app.querySelector(`[data-tkid="${CSS.escape(t.id)}"]`)?.focus();return}
@@ -8293,8 +8393,9 @@ app.addEventListener('submit',e=>{
     if(!text)return;p.todo.push({id:tkId(),section:tkCut(section,60),text:tkCut(text,300),note:tkCut(note,300),done:false});TK.resetArm=false;TK.msg='';
     tkSave(d);trackerPage();document.getElementById('tk-new-text')?.focus();return}
   if(f.id==='tk-pform'){e.preventDefault();const d=tkLoad(),name=tkCut(document.getElementById('tk-fname').value,80),role=tkCut(document.getElementById('tk-frole').value,60);if(!name)return;
-    if(TK.form==='edit'){const p=tkCur(d),pj=document.getElementById('tk-fproj')?.value;if(p){p.name=name;p.role=role;p.team=tkTeam(document.getElementById('tk-fteam')?.value);if(!p.team.length)delete p.team;if(pj&&pj!==p.proj){p.proj=pj;if(pj!==tkPid()){TK.msg=`Moved “${name}” to ${tkPname(pj)}. Open that project to see it.`;d.cur=tkMine(d).find(x=>x.id!==p.id)?.id||''}}}}
-    else{const team=tkTeam(document.getElementById('tk-fteam')?.value),p={id:tkId(),name,role,...(team.length?{team}:{}),...(tkPid()?{proj:tkPid()}:{}),steps:[],todo:[],todo0:[]};d.people.push(p);d.cur=p.id;TK.tab='done';TK.list=false}
+    const par=document.getElementById('tk-fpar');
+    if(TK.form==='edit'){const p=tkCur(d),pj=document.getElementById('tk-fproj')?.value;if(p){p.name=name;p.role=role;if(par){if(par.value&&par.value!==p.id)p.parent=par.value;else delete p.parent}p.team=tkTeam(document.getElementById('tk-fteam')?.value);if(!p.team.length)delete p.team;if(pj&&pj!==p.proj){p.proj=pj;delete p.parent;if(pj!==tkPid()){TK.msg=`Moved “${name}” to ${tkPname(pj)}. Open that project to see it.`;d.cur=tkMine(d).find(x=>x.id!==p.id)?.id||''}}}}
+    else{const team=tkTeam(document.getElementById('tk-fteam')?.value),p={id:tkId(),name,role,...(team.length?{team}:{}),...(tkPid()?{proj:tkPid()}:{}),...(par?.value?{parent:par.value}:{}),steps:[],todo:[],todo0:[]};d.people.push(p);d.cur=p.id;TK.tab='done';TK.list=false}
     TK.form=null;tkSave(d);trackerPage()}
 });
 /* #tracker in the address bar opens the Tracker (after sign-in); people without an account get the sign-in message */
