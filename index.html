@@ -3097,7 +3097,12 @@ function discover(pv,key){const P_=PROVS[pv];if(DISC[pv])return DISC[pv];
     if(ids.length){P_.models=ids;updAIsel()}}catch(e){}})();
   return DISC[pv]}
 function updAIsel(){document.querySelectorAll('select[data-gm]').forEach(el=>{const pv=el.dataset.gm,P_=PROVS[pv];if(!P_)return;const cur=ls.get(P_.mkey,'');el.innerHTML=mOpts(P_,cur)})}
-const mName=m=>MOPT[m]||String(m).replace(/:free$/,'').split('/').pop();
+/* short, readable model names: nvidia/nemotron-3-ultra-550b-a55b:free → Nemotron 3 Ultra 550B, with the maker in the menu */
+const MMAKER={gemma:'Google',gemini:'Google',nemotron:'NVIDIA',llama:'Meta',qwen:'Alibaba',deepseek:'DeepSeek',mistral:'Mistral',phi:'Microsoft',gpt:'OpenAI',kimi:'Moonshot',glm:'Zhipu'};
+const mShort=m=>{const id=String(m).replace(/:free$/,'').split('/').pop();let size=false;
+  return id.split('-').filter(w=>{if(/^(it|instruct|chat|preview|latest|a\d+(\.\d+)?b)$/i.test(w))return false;if(/^\d+(\.\d+)?b$/i.test(w)){if(size)return false;size=true}return true})
+    .map(w=>/^\d+(\.\d+)?b$/i.test(w)?w.toUpperCase():/^(vl|ai|gpt)$/i.test(w)?w.toUpperCase():w.charAt(0).toUpperCase()+w.slice(1)).join(' ')||id};
+const mName=m=>{if(MOPT[m])return MOPT[m];const id=String(m).toLowerCase(),fam=Object.keys(MMAKER).find(k=>id.includes(k));return mShort(m)+(fam?' · '+MMAKER[fam]:'')+(/-vl\b|vision/.test(id)?' · reads images':'')};
 const mOpts=(P_,cur)=>[...(P_.local?[]:['']),...P_.models,...(cur&&!P_.models.includes(cur)?[cur]:[])].map(m=>`<option value="${esc(m)}"${cur===m?' selected':''}>${esc(mName(m))}</option>`).join('');
 /* the provider in use: the one picked in Settings if it has a key, else any provider with a key */
 const provNow=()=>{
@@ -3157,7 +3162,7 @@ function drawWait(){if(!WAIT)return;const w=WAIT,sec=Math.floor((Date.now()-w.t0
   document.querySelectorAll('[data-wait]').forEach(el=>{el.classList.toggle('over',over);el.setAttribute('aria-valuenow',sec);
     el.innerHTML='<div class="wt"><span>'+esc(left)+'</span><span>'+esc(who)+'</span></div><div class="wtr"><div class="wf" style="width:'+pct+'%"></div></div>'})}
 setInterval(()=>{if(WAIT)drawWait()},250);
-const curModel=()=>SAMPLE&&SAMPLE.prov&&GTRY?(MNAME[GTRY]||mName(GTRY)):'';
+const curModel=()=>SAMPLE&&SAMPLE.prov&&GTRY?(MNAME[GTRY]||mShort(GTRY)):'';
 const refreshAI=()=>{if(ASKQ)fillAsk(CHAT_SCREEN.q,CHAT_SCREEN.reveal);if(VIEW==='home')home();if(VIEW==='proj')projects();if(VIEW==='settings')settings();if(VIEW==='tracker')trackerPage()};
 const initAsk=()=>{
   if(window.claude&&claude.use){claude.use('sample').then(s=>{if(!s){SAMPLE=null;return}
@@ -3593,7 +3598,7 @@ async function ask(){
   try{const res=await SAMPLE(arr,{cache:false,modelTier:'quick',onText:({text})=>{a.content=text;if(CHAT!==chat||chat.removed)return;const answer=document.querySelector('#askmsgs .msg.pending .msg-answer');if(answer){answer.innerHTML=md(text);updateChatJump()}}});a.content=res.text||a.content;}
   catch(e){a.err=1;a.content=errMsg(e)+(SAMPLE.prov&&e.code!=='bad_key'?' Tip: pick a different model at the top of the chat and ask again.':'');}
   waitEnd(a.wait,a.err?null:'ask');a.wait=null;a.pending=false;a.time=Date.now();ASKING=false;
-  if(SAMPLE.prov&&!a.err)a.foot=(MNAME[GTRY]||mName(GTRY))+' · '+Math.round((Date.now()-t0)/1000)+'s'+(SAMPLE.gemini?' · '+((usage().m[GTRY]||{n:0}).n)+' used today on this model':'');
+  if(SAMPLE.prov&&!a.err)a.foot=(MNAME[GTRY]||mShort(GTRY))+' · '+Math.round((Date.now()-t0)/1000)+'s'+(SAMPLE.gemini?' · '+((usage().m[GTRY]||{n:0}).n)+' used today on this model':'');
   chatSave(chat);
   if(CHAT.id===chat.id&&!chat.removed)CHAT={...chat,m:a.err?chat.m:chatLoad(chat.id)};
   drawChat();
@@ -12277,7 +12282,7 @@ function toWhere(){stopSongPreview();if(typeof GATE!=='undefined'&&GATE&&(!SY.us
 /* ----- Help: a short user guide and "What's new" (the version history). A dot on Help shows until you open What's new. ----- */
 const APP_VER='3.7';
 const CHANGES=[
-  {v:'3.7',d:'8 Dec 2026',items:['Install Revision Quiz from the login page or Profile','Review saved questions offline and sync when you reconnect','Enable notifications for upcoming dates from the Timeline','Karaoke opens at song search and Play as guest opens the game library','Profile fits better on phones: name no longer hides behind coins, stats in one row','Games page: coins at the top, coloured game cards and a Last played tag','Quiz page: a bigger Start button, and Resume and Settings keep their names on phones','Help: search the guide, and the tabs fit in one row on phones','Project page: Review wrong answers in one tap, Sign in buttons for the Tracker, smaller stats on phones','Music: show what you play in Spotify through ListenBrainz (free, no download)','Study chat: tidier messages with model, time and Copy on one small line']},
+  {v:'3.7',d:'8 Dec 2026',items:['Install Revision Quiz from the login page or Profile','Review saved questions offline and sync when you reconnect','Enable notifications for upcoming dates from the Timeline','Karaoke opens at song search and Play as guest opens the game library','Profile fits better on phones: name no longer hides behind coins, stats in one row','Games page: coins at the top, coloured game cards and a Last played tag','Quiz page: a bigger Start button, and Resume and Settings keep their names on phones','Help: search the guide, and the tabs fit in one row on phones','Project page: Review wrong answers in one tap, Sign in buttons for the Tracker, smaller stats on phones','Music: show what you play in Spotify through ListenBrainz (free, no download)','Study chat: tidier messages with model, time and Copy on one small line','AI model names are short and readable, with the maker shown in the menu']},
   {v:'3.6',d:'8 Dec 2026',items:['Account types: Super admin, Admin, User and Guest; your type shows on your Profile','Admin: Feedback list loads for admins','Fixed: adding a date by hand on the Timeline works again']},
   {v:'3.5',d:'8 Dec 2026',items:['Feedback: report a bug or share an idea from Help → Feedback, and see its status','Edit project: name, Quiz topics and Tracker in separate sections','Rename a project from the ✏️ beside its title','Timeline: dates imported from a PDF with only week numbers no longer vanish (set Week 1 first)','Anime quiz: the anime name box sits beside the title and works for Opening too']},
   {v:'3.4',d:'8 Dec 2026',items:['Easier to find on Google: clearer page title and description','A picture preview when you share the link in chats','What\'s new lists every version from 1.0; tap a version to open or close it']},
