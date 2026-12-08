@@ -5902,7 +5902,8 @@ async function friendAdd(code){
     if(uid===me){FR.msg='That is your own code. Send it to a friend instead.';return friendsPage()}
     if((FR.rows||[]).some(r=>r.uid===uid)){FR.msg=name+' is already your friend.';return friendsPage()}
     await fs.setDoc(fs.doc(SY.db,'friends',me,'list',uid),{name:String(name||'Friend').slice(0,24),at:fs.serverTimestamp()});
-    await fs.setDoc(fs.doc(SY.db,'friends',uid,'list',me),{name:myNick(),at:fs.serverTimestamp()});
+    /* the code proves they shared it with you (checked by the Firestore rules) */
+    await fs.setDoc(fs.doc(SY.db,'friends',uid,'list',me),{name:myNick(),at:fs.serverTimestamp(),code});
     FR.msg='🎉 '+name+' is now your friend.';FR.rows=null;
   }catch(e){FR.msg='Could not add friend ('+(e?.code||'error')+').'}
   friendsPage();
@@ -9440,7 +9441,8 @@ function showUpdate(){
   if(!p){p=document.createElement('button');p.type='button';p.className='upd-pill no-ic';p.dataset.upd='';p.innerHTML=ic('update')+'New version · Tap to update';document.body.append(p)}
   p.hidden=false;
 }
-document.addEventListener('click',e=>{if(e.target.closest('[data-upd]'))location.reload()});
+/* refresh the browser's own copy first, or a reload within ~10 min can show the old page again */
+document.addEventListener('click',async e=>{if(!e.target.closest('[data-upd]'))return;try{await fetch(location.pathname,{cache:'reload',credentials:'same-origin'})}catch(er){}location.reload()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkForUpdate()});
 setInterval(checkForUpdate,5*60000);checkForUpdate();
 function webTabs(cur){

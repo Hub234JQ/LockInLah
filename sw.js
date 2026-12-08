@@ -1,4 +1,4 @@
-const CACHE = 'revision-quiz-app-shell-v8';
+const CACHE = 'revision-quiz-app-shell-v9';
 const app = self.registration.scope;
 const index = new URL('./', app).href;
 const sdk = ['firebase-app.js', 'firebase-auth.js', 'firebase-firestore.js'].map(
@@ -33,7 +33,8 @@ self.addEventListener('fetch', event => {
     event.respondWith((async () => {
       const cache = await caches.open(CACHE);
       try {
-        const response = await fetch(request);
+        // no-cache: always ask the server, so an update is never hidden by the browser's HTTP cache
+        const response = await fetch(new Request(request, { cache: 'no-cache' }));
         if (response.ok && response.headers.get('content-type')?.includes('text/html')) {
           await cache.put(index, response.clone()).catch(() => {});
           return response;

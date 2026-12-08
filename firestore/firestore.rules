@@ -301,14 +301,21 @@ service cloud.firestore {
     }
 
     // Friends: friends/{owner}/list/{friend}. Adding a friend writes both sides.
+    // You can write your own list freely. To write yourself into someone else's list you must
+    // send their friend code (the one they shared with you), so nobody can add themselves by user ID alone.
     match /friends/{owner}/list/{fid} {
       function google() {
         return request.auth != null && request.auth.token.firebase.sign_in_provider != 'anonymous';
       }
+      function knowsOwnersCode() {
+        let c = request.resource.data.get('code', '');
+        return c is string && c.matches('^[A-Z0-9]{6}$')
+          && get(/databases/$(database)/documents/friendCodes/$(c)).data.uid == owner;
+      }
       allow read: if google() && request.auth.uid == owner;
       allow create, update: if google() && owner != fid
-        && (request.auth.uid == owner || request.auth.uid == fid)
-        && request.resource.data.keys().hasOnly(['name', 'at'])
+        && (request.auth.uid == owner || (request.auth.uid == fid && knowsOwnersCode()))
+        && request.resource.data.keys().hasOnly(['name', 'at', 'code'])
         && request.resource.data.name is string
         && request.resource.data.name.size() >= 1 && request.resource.data.name.size() <= 24
         && request.resource.data.at == request.time;
@@ -316,7 +323,7 @@ service cloud.firestore {
     }
 
     // Friend chat: chats/{uidA_uidB}/messages/{id}. The id is the two Google UIDs sorted and joined by "_".
-    // Only those two people can read; only a current friend can send; you can delete your own messages.
+    // Only those two people can read; only people on each other's lists can send; you can delete your own messages.
     match /chats/{cid}/messages/{mid} {
       function inChat() {
         let ids = cid.split('_');
@@ -330,6 +337,7 @@ service cloud.firestore {
       allow read: if inChat();
       allow create: if inChat()
         && exists(/databases/$(database)/documents/friends/$(request.auth.uid)/list/$(otherId()))
+        && exists(/databases/$(database)/documents/friends/$(otherId())/list/$(request.auth.uid))
         && request.resource.data.keys().hasOnly(['from', 'text', 'at'])
         && request.resource.data.from == request.auth.uid
         && request.resource.data.text is string
