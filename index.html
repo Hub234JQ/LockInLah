@@ -98,12 +98,18 @@ h1:focus,h2:focus,h3:focus,[tabindex="-1"]:focus{outline:none}.start-timer b{dis
 @media (max-width:520px){.trk-sum .mut{display:none}.trk-del{margin-left:0}}
 .now-strip{margin-top:8px;padding:6px 8px 6px 12px;background:var(--zone);border-radius:12px;display:flex;align-items:center;justify-content:space-between;gap:6px}
 .now-strip[hidden],.app-nav[hidden]{display:none}
-.nav-brand{display:none}.nav-ic{margin-right:6px}
+.nav-brand{display:none}
+.nav-brand>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.upd-btn{display:inline-grid;place-items:center;width:26px;height:26px;padding:0;border-radius:50%;border:1px solid var(--co);background:transparent;color:var(--co);cursor:pointer;position:relative;flex:none}
+.upd-btn[hidden]{display:none}.upd-btn:hover{background:var(--co);color:var(--bg)}.upd-btn .svi{margin:0}
+.upd-btn::after{content:'';position:absolute;top:-2px;right:-2px;width:9px;height:9px;border-radius:50%;background:#f0883e;border:2px solid var(--bg)}
+.upd-pill{position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:6px;padding:8px 14px;border-radius:999px;border:1px solid var(--co);background:var(--zone);color:var(--ink);font-weight:600;white-space:nowrap;box-shadow:0 4px 16px #0006;cursor:pointer}
+.upd-pill[hidden]{display:none}@media(min-width:601px){.upd-pill{display:none!important}}.nav-ic{margin-right:6px}
 /* tablet/laptop/desktop: navigation is a left sidebar (phones keep the bottom bar) */
 @media(min-width:601px){
   .app-nav{--sbw:210px;position:fixed;top:0;bottom:0;left:0;width:var(--sbw);border-bottom:0;border-right:1px solid var(--line)}
   .app-nav .nav-inner{max-width:none;height:100%;padding:18px 12px;display:flex;flex-direction:column;gap:14px}
-  .nav-brand{display:block;font:700 17px 'Space Grotesk',Inter,sans-serif;color:var(--co);padding:4px 10px 10px;border-bottom:1px solid var(--line)}
+  .nav-brand{display:flex;align-items:center;justify-content:space-between;gap:8px;font:700 17px 'Space Grotesk',Inter,sans-serif;color:var(--co);padding:4px 10px 10px;border-bottom:1px solid var(--line)}
   .nav-destinations{grid-auto-flow:row;grid-template-columns:1fr;gap:4px}
   .nav-destinations button{text-align:left;padding:10px 14px;font-size:15px;min-height:44px}
   .nav-ic{display:inline-block;width:24px;margin-right:8px}
@@ -672,7 +678,7 @@ table{width:100%;border-collapse:collapse;font-size:15px}td,th{padding:8px 6px;b
 </head>
 <body>
 <nav class="app-nav" id="app-nav" aria-label="Main navigation" hidden><div class="nav-inner">
-  <div class="nav-brand">📘 Revision Quiz</div><div class="nav-destinations"><button type="button" data-page="home"><span class="nav-ic" aria-hidden="true">📚</span>Study</button><button type="button" data-page="games"><span class="nav-ic" aria-hidden="true">🎮</span>Games</button><button type="button" data-page="profile"><span class="nav-ic" aria-hidden="true">👤</span>Profile</button><button type="button" data-page="tracker" hidden><span class="nav-ic" aria-hidden="true">📋</span>Tracker</button></div>
+  <div class="nav-brand"><span>📘 Revision Quiz</span><button type="button" class="upd-btn" data-upd hidden title="A new version is ready. Click to reload." aria-label="Reload to get the new version"></button></div><div class="nav-destinations"><button type="button" data-page="home"><span class="nav-ic" aria-hidden="true">📚</span>Study</button><button type="button" data-page="games"><span class="nav-ic" aria-hidden="true">🎮</span>Games</button><button type="button" data-page="profile"><span class="nav-ic" aria-hidden="true">👤</span>Profile</button><button type="button" data-page="tracker" hidden><span class="nav-ic" aria-hidden="true">📋</span>Tracker</button></div>
   <div class="now-strip" id="music-mini" hidden><button type="button" id="mini-track" data-page="music"></button><button type="button" class="chip" id="mini-play" data-music="toggle">Play</button><button type="button" class="chip" id="mini-next" data-music="next" aria-label="Next track">Next</button></div>
 </div></nav>
 <section class="music-video" id="music-video" aria-label="YouTube video" hidden></section>
@@ -2387,6 +2393,7 @@ const ICONS={
   pawn:'<circle cx="12" cy="6" r="3"/><path d="M10 9.5 8.5 17h7L14 9.5M6 21h12M7.5 17h9l.5 4h-10z"/>',
   book:'<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/>',
   plus:'<path d="M12 5v14M5 12h14"/>',
+  refresh:'<path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/>',
   gamepad:'<rect x="2" y="7" width="20" height="11" rx="5"/><path d="M7 11v3M5.5 12.5h3"/><circle cx="16" cy="11.5" r="1" fill="currentColor"/><circle cx="18" cy="13.5" r="1" fill="currentColor"/>',
   clipboard:'<rect x="5" y="4" width="14" height="18" rx="2"/><path d="M9 4V2h6v2M9 10h6M9 14h6M9 18h4"/>',
   trash:'<path d="M3 6h18M8 6V4h8v2M6 6l1 15h10l1-15M10 11v6M14 11v6"/>',
@@ -5492,6 +5499,28 @@ function iconize(root){
 }
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
+/* update check: compare the page on the server with the one loaded; show a reload button when it changed */
+const UPD={base:null,last:0,ready:false};
+const pageHash=t=>{let h=5381;for(let i=0;i<t.length;i++)h=(h*33^t.charCodeAt(i))>>>0;return h};
+async function checkForUpdate(){
+  if(UPD.ready||!/^https?:$/.test(location.protocol)||Date.now()-UPD.last<60000)return;
+  UPD.last=Date.now();
+  try{
+    const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store',credentials:'omit'});
+    if(!r.ok)return;const h=pageHash(await r.text());
+    if(UPD.base==null){UPD.base=h;return}
+    if(h!==UPD.base){UPD.ready=true;showUpdate()}
+  }catch(e){}
+}
+function showUpdate(){
+  const b=document.querySelector('.upd-btn');if(b){b.innerHTML=ic('refresh');b.hidden=false}
+  let p=document.querySelector('.upd-pill');
+  if(!p){p=document.createElement('button');p.type='button';p.className='upd-pill no-ic';p.dataset.upd='';p.innerHTML=ic('refresh')+'Update ready · Reload';document.body.append(p)}
+  p.hidden=false;
+}
+document.addEventListener('click',e=>{if(e.target.closest('[data-upd]'))location.reload()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkForUpdate()});
+setInterval(checkForUpdate,5*60000);checkForUpdate();
 function webTabs(cur){
   const t=[['scene','guess-mode','scene','Scene & Opening','film'],['char','guess-mode','char','Character','user']];
   if(canOpenUnlimitedQuiz())t.push(['restricted','restricted-anime','','Generate quiz','dice']);
