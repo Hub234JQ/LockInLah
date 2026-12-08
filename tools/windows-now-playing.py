@@ -275,7 +275,10 @@ QUIT = Event()
 RUN_KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"
 RUN_NAME = "RevisionQuizMusic"
 HOME = Path(os.environ.get("LOCALAPPDATA", str(Path.home()))) / "RevisionQuiz"
+# Keep the existing install and startup entry so upgrades replace older copies.
 INSTALLED = HOME / "RevisionQuiz-Music.exe"
+ASSETS = Path(sys._MEIPASS) if FROZEN else Path(__file__).resolve().parents[1]
+TRAY_ICON = ASSETS / "icons" / "icon-64.png"
 
 
 def say(message):
@@ -328,7 +331,7 @@ def install():
     except OSError:
         return False  # cannot copy (in use): just run from here
     if first and box("Installed. Start the music helper automatically when Windows starts?\n\n"
-                     "You can change this later from the ♪ icon near the clock.", 0x24) == 6:
+                     "You can change this later from the LockInLah icon near the clock.", 0x24) == 6:
         autostart(True)
     elif autostart():
         autostart(True)  # keep the startup entry pointing at the new copy
@@ -339,15 +342,12 @@ def install():
 def tray():
     try:
         import pystray
-        from PIL import Image, ImageDraw
-    except ImportError:
+        from PIL import Image
+
+        with Image.open(TRAY_ICON) as icon_file:
+            img = icon_file.convert("RGBA")
+    except (ImportError, OSError):
         return None
-    img = Image.new("RGBA", (64, 64), (0, 0, 0, 0))
-    d = ImageDraw.Draw(img)
-    d.ellipse((2, 2, 62, 62), fill=(152, 175, 255, 255))
-    d.ellipse((14, 38, 32, 52), fill=(16, 21, 37, 255))
-    d.rectangle((28, 14, 33, 46), fill=(16, 21, 37, 255))
-    d.polygon([(33, 14), (48, 20), (48, 27), (33, 22)], fill=(16, 21, 37, 255))
 
     def toggle_start(icon, _item):
         autostart(not autostart())
@@ -370,7 +370,7 @@ if __name__ == "__main__":
     if sys.platform != "win32":
         sys.exit("Run this helper on the Windows laptop playing your music.")
     if port_busy():
-        box("The music helper is already running. Look for the ♪ icon near the clock.\n\n"
+        box("The music helper is already running. Look for the LockInLah icon near the clock.\n\n"
             "To update it, right-click that icon, choose Quit, then open the new file again.")
         sys.exit(0)
     if FROZEN and install():
@@ -379,7 +379,7 @@ if __name__ == "__main__":
     try:
         asyncio.run(main())
     except ModuleNotFoundError:
-        box("Install Windows media support: py -m pip install winrt-Windows.Foundation winrt-Windows.Media.Control", 0x30)
+        box("Install Windows media support: py -m pip install winrt-Windows.Foundation winrt-Windows.Media.Control winrt-Windows.Storage.Streams", 0x30)
     except OSError as error:
         box(str(error), 0x30)
     except KeyboardInterrupt:

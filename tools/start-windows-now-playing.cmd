@@ -21,9 +21,9 @@ if errorlevel 1 goto no_python
 if errorlevel 1 goto failed
 
 :check_env
-"%RQ_PY%" -c "import winrt.windows.foundation, winrt.windows.media.control" >nul 2>&1
+"%RQ_PY%" -c "import winrt.windows.foundation, winrt.windows.media.control, winrt.windows.storage.streams" >nul 2>&1
 if errorlevel 1 (
-    "%RQ_PY%" -m pip install winrt-Windows.Foundation winrt-Windows.Media.Control
+    "%RQ_PY%" -m pip install winrt-Windows.Foundation winrt-Windows.Media.Control winrt-Windows.Storage.Streams
     if errorlevel 1 goto failed
 )
 "%RQ_PY%" "%~dp0windows-now-playing.py"
