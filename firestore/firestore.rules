@@ -384,6 +384,24 @@ service cloud.firestore {
       allow delete: if signedIn() && request.auth.uid == resource.data.w;
     }
 
+    // Tracker view-only links: anyone with the 12-character id can read one (no account needed); nobody can list them.
+    // Only the Google account that made it can write or delete it.
+    match /sharedTrackers/{id} {
+      function okShare() {
+        return request.resource.data.keys().hasOnly(['owner', 'name', 'at', 'people'])
+          && request.resource.data.owner == request.auth.uid
+          && request.resource.data.name is string && request.resource.data.name.size() <= 80
+          && request.resource.data.people is list && request.resource.data.people.size() <= 12
+          && request.resource.data.at == request.time;
+      }
+      allow get: if id.matches('^[a-z0-9]{12}$');
+      allow list: if false;
+      allow create: if request.auth != null && request.auth.token.firebase.sign_in_provider != 'anonymous'
+        && id.matches('^[a-z0-9]{12}$') && okShare();
+      allow update: if request.auth != null && resource.data.owner == request.auth.uid && okShare();
+      allow delete: if request.auth != null && resource.data.owner == request.auth.uid;
+    }
+
     // Admins: a document admins/{uid} makes that Google account an admin.
     // Create the first one yourself in the Firebase console (Firestore > admins > Document ID = your user ID).
     match /admins/{uid} {
