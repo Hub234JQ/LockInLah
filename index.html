@@ -816,6 +816,8 @@ table{width:100%;border-collapse:collapse;font-size:15px}td,th{padding:8px 6px;b
 .pf-stat{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px 14px;min-width:0}.pf-stat b{display:block;font-size:26px;line-height:1.2}.pf-stat span{color:var(--mut);font-size:13px}
 .pf-links{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
 .pf-link{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--ink);font:inherit;font-weight:600;cursor:pointer}.pf-link:hover{border-color:var(--co)}
+.pf-link.profile-help,.auth-help{display:none}
+@media (max-width:600px), (max-width:950px) and (max-height:500px) and (pointer:coarse){.pf-link.profile-help{display:flex}.auth-help{display:inline-flex;min-height:44px;align-items:center}}
 .pf-projs{display:flex;flex-direction:column;gap:14px;margin-top:10px}
 .pf-proj-top{display:flex;justify-content:space-between;gap:10px;margin-bottom:6px}.pf-proj-top b{min-width:0;overflow-wrap:anywhere}.pf-proj-top span{flex:none}
 .pf-bar{height:8px;border-radius:99px;background:var(--line);overflow:hidden}.pf-bar i{display:block;height:100%;background:var(--ok)}
@@ -826,10 +828,26 @@ table{width:100%;border-collapse:collapse;font-size:15px}td,th{padding:8px 6px;b
 @media(max-width:600px){.q{font-size:17px}pre{font-size:13px}}
 @media(prefers-reduced-motion:no-preference){.bar i{transition:width .3s}}
 /* phones: navigation bar at the bottom, like a phone app; floating buttons and panels sit above it */
-@media (max-width:600px){
-  .app-nav{position:fixed;top:auto;bottom:0;left:0;right:0;border-bottom:0;border-top:1px solid var(--line);z-index:39}
-  .app-nav .nav-inner{display:flex;flex-direction:column-reverse;padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
+@media (max-width:600px), (max-width:950px) and (max-height:500px) and (pointer:coarse){
+  .app-nav{position:fixed;top:auto;bottom:0;left:0;right:0;width:auto;border-right:0;border-bottom:0;border-top:1px solid var(--line);z-index:39}
+  .app-nav .nav-inner{display:flex;flex-direction:column-reverse;height:auto;gap:0;padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
+  .app-nav .nav-brand{display:none}
+  .upd-pill:not([hidden]){display:flex!important}
+  .nav-destinations{grid-auto-flow:column;grid-template-columns:none}
+  .nav-grp{display:contents}
+  body:has(#app-nav:not([hidden])) .study-layout,body:has(#app-nav:not([hidden])) .music-video{margin-left:0}
   .app-nav .now-strip{margin:0 0 6px}
+  .nav-destinations .nav-sub,.nav-destinations [data-page="help"]{display:none}
+  .nav-destinations button[data-page]:not([data-page="help"]):not([hidden]){display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:48px;font-size:13px}
+  .nav-destinations .nav-grp .nav-caret{display:none}
+  .nav-destinations .nav-ic{margin:0;line-height:1}
+  .pf-links{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .pf-links .pf-link{flex-direction:row;min-width:0;padding:8px;overflow-wrap:anywhere}
+  .pf-out{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+  .help-tabs{flex-wrap:wrap}
+  .help-tabs .chip{min-height:44px;white-space:normal}
+  #ov-head{overflow-wrap:anywhere}
+  .ov-card .ov-cta .btn{min-height:44px}
   body{padding-bottom:var(--navh,64px)}
   #chatfab,#calcfab,#musicfab,#menufab{bottom:calc(var(--navh,64px) + 10px)}
   .musicpanel{bottom:calc(var(--navh,64px) + 70px);max-height:calc(100dvh - var(--navh,64px) - 90px)}
@@ -3919,7 +3937,7 @@ function profile(){
       <div class="pf-stat"><b>${correct}${attempted?`<small class="mut" style="font-size:14px;font-weight:600"> · ${acc}%</small>`:''}</b><span>Correct (latest try)</span></div>
       <div class="pf-stat"><b>${best===null?'–':esc(best)}</b><span>${best===null?'Quiz Sprint: play to set a best':'Quiz Sprint best'}</span></div>
     </div>
-    ${`<div class="pf-links"><button class="pf-link" data-a="friends" title="Your friends and invite link">👥<span>Friends</span></button><button class="pf-link" data-a="leaderboard">🏆<span>Leaderboard</span></button><button class="pf-link" data-a="settings" title="Look, study, AI and account settings">⚙️<span>Settings</span></button></div>`}</section>
+    ${`<div class="pf-links"><button class="pf-link" data-a="friends" title="Your friends and invite link">👥<span>Friends</span></button><button class="pf-link" data-a="leaderboard">🏆<span>Leaderboard</span></button><button class="pf-link" data-a="settings" title="Look, study, AI and account settings">⚙️<span>Settings</span></button><button class="pf-link profile-help" data-a="help-open">❓<span>Help</span></button></div>`}</section>
     ${rows?`<section class="zone" style="margin-top:14px"><h3>Progress by project</h3><div class="pf-projs">${rows}</div></section>`:''}
     ${PF.view&&avatar?`<div class="pf-view" data-a="pf-view-close" role="dialog" aria-label="Profile photo, click to close"><img src="${esc(avatar)}" alt="" referrerpolicy="no-referrer"></div>`:''}
     ${SY.user&&!SY.user.isAnonymous?'<p class="pf-out"><button class="chip" data-a="syncin">Switch Google account</button> <button class="chip" data-a="syncout">↪ Sign out</button></p>':''}`;
@@ -6245,8 +6263,7 @@ function gamesPage(){
   app.innerHTML=`<div class="dashboard-head"><div class="row" style="align-items:center;gap:12px;flex-wrap:nowrap"><h2>Games</h2></div></div>
     <section class="zone"><div class="row" style="justify-content:space-between;align-items:center;margin-bottom:10px"><p class="mut" style="margin:0">Pick a game.</p></div>
     <div class="play-grid">${GAMES.map(g=>`<button class="play-tile" data-a="${g.a}"><b>${ic(g.icon)}${esc(g.name)}</b><span>${esc(g.desc())}</span></button>`).join('')}<button class="play-tile" data-a="arc-${arcPuzLast()}"><b>${ic('puzzle')}Puzzles</b><span>Sudoku, Mines and Block Drop. Pick one inside and switch any time.</span></button>${Object.entries(ARC_GAMES).filter(([k])=>!ARC_PUZ.includes(k)).map(([k,g])=>`<button class="play-tile" data-a="arc-${k}"><b>${ic(g.icon)}${esc(g.name)}</b><span>${esc(g.desc)}</span></button>`).join('')}
-    
-    <div class="play-tile soon" aria-disabled="true"><b>${ic('plus')}More games</b><span>Coming soon</span></div></div></section>`;
+    </div></section>`;
 }
 function chessPage(){
   VIEW='chess';if(!CH)chNew('ai',2);
@@ -7930,7 +7947,7 @@ function overviewPage(){
     <section class="zone ov-card"><h3>📚 Quiz</h3><p class="mut">${all.t?`${pct}% of questions tried · ${all.w} wrong to review`:'No questions yet. Upload notes to make some.'}</p>
       <div class="ov-bar" role="progressbar" aria-label="Questions tried" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div>
       <div class="ov-cta"><button class="btn" data-a="home">Open Quiz</button></div></section>
-    <section class="zone ov-card"><h3>📋 Pending tasks</h3>${tu?(tasks.length?`<p class="mut">${tasks.length} left · ${doneN} done</p><p class="lbl ov-next">Next up</p><ul class="ov-tasks">${tasks.slice(0,1).map(t=>`<li><button data-a="ov-todo"><span>${esc(t.text)}</span><span class="mut">${esc(t.section&&t.section!=='To do'?t.section:t.who)}</span></button></li>`).join('')}</ul>${tasks.length>1?`<p class="mut" style="font-size:13px">+${tasks.length-1} more in the Tracker</p>`:''}`:`<p class="mut">${doneN?'All done 🎉':'No to-do items yet. Add them in the Tracker.'}</p>`)+'<div class="ov-cta"><button class="btn alt" data-a="tracker-open">Open Tracker</button></div>':'<p class="mut">Sign in to keep a to-do list for this project.</p>'}</section>
+    <section class="zone ov-card"><h3>📋 Tracker</h3>${tu?(tasks.length?`<p class="mut">${tasks.length} left · ${doneN} done</p><p class="lbl ov-next">Next up</p><ul class="ov-tasks">${tasks.slice(0,1).map(t=>`<li><button data-a="ov-todo"><span>${esc(t.text)}</span><span class="mut">${esc(t.section&&t.section!=='To do'?t.section:t.who)}</span></button></li>`).join('')}</ul>${tasks.length>1?`<p class="mut" style="font-size:13px">+${tasks.length-1} more in the Tracker</p>`:''}`:`<p class="mut">${doneN?'All done 🎉':'No to-do items yet. Add them in the Tracker.'}</p>`)+'<div class="ov-cta"><button class="btn alt" data-a="tracker-open">Open Tracker</button></div>':'<p class="mut">Sign in to keep a to-do list for this project.</p>'}</section>
   </div>
   <div class="gap"></div>
   <section class="zone ov-tlz" id="ov-tl"><div class="ov-tlhead"><div><h3>🗓 Timeline</h3><p class="mut">${ev.length?`${up.length} coming up${past.length?' · '+past.length+' past':''} · saved on this device`:'Tests, deadlines and labs for this project. Saved on this device.'}</p></div>
@@ -10679,6 +10696,8 @@ function updateAppView(){
     const pan=document.getElementById('chatpanel');if(pan)syncChatLayout(pan,false);
   }else if(app.firstElementChild&&!document.getElementById('askslot')&&(!ASKQ||CHAT_SCREEN.q||!!ASKQ.tk!==(VIEW==='tracker')))fillAsk();
 }
+const mobileNav=matchMedia('(max-width:600px), (max-width:950px) and (max-height:500px) and (pointer:coarse)');
+mobileNav.addEventListener('change',updateNavigation);
 function updateNavigation(){
   const nav=document.getElementById('app-nav');
   nav.hidden=VIEW==='gate'||!app.firstElementChild;
@@ -10686,11 +10705,16 @@ function updateNavigation(){
   /* signed out: only Games and a Sign in button */
   const out=signedOutVisitor();nav.querySelectorAll('[data-page="home"],[data-page="profile"],[data-page="overview"]').forEach(b=>{b.hidden=out});
   const si=nav.querySelector('[data-page="signin"]');if(si)si.hidden=!out;
-  const page=VIEW==='tracker'?'tracker':['overview','proj'].includes(VIEW)?'overview':['music','profile','help'].includes(VIEW)?VIEW:['settings','admin','leaderboard','friends'].includes(VIEW)?'profile':['games','chess','guess','webquiz','restricted-anime','bonus-quiz','arcade'].includes(VIEW)?'games':VIEW==='admin'?'settings':VIEW==='leaderboard'?'profile':'home';
+  const page=['tracker','tracker-locked'].includes(VIEW)?'tracker':['overview','proj'].includes(VIEW)?'overview':['music','profile','help'].includes(VIEW)?VIEW:['settings','admin','leaderboard','friends'].includes(VIEW)?'profile':['games','chess','guess','webquiz','restricted-anime','bonus-quiz','arcade'].includes(VIEW)?'games':VIEW==='admin'?'settings':VIEW==='leaderboard'?'profile':'home';
+  let active=page;
+  if(mobileNav.matches){
+    if(page==='home'||page==='tracker')active='overview';
+    if(page==='help')active=out?'signin':'profile';
+  }
   nav.querySelectorAll('.nav-destinations [data-page]').forEach(button=>{
-    if(button.dataset.page===page)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');
+    if(button.dataset.page===active)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');
   });
-  nav.querySelector('[data-page="overview"]')?.classList.toggle('in',page==='home'||page==='tracker');helpDot();
+  nav.querySelector('[data-page="overview"]')?.classList.toggle('in',!mobileNav.matches&&(page==='home'||page==='tracker'));helpDot();
   updateMusicControls();
 }
 {const open=ls.get('amlq-nav-sub',true);if(!open){document.getElementById('nav-sub')?.classList.add('collapsed');document.querySelector('[data-navtoggle]')?.setAttribute('aria-expanded','false')}}
@@ -10700,7 +10724,7 @@ document.getElementById('app-nav').addEventListener('click',e=>{
   if(button.dataset.navtoggle!==undefined){const sub=document.getElementById('nav-sub'),open=sub.classList.toggle('collapsed')===false;button.setAttribute('aria-expanded',open);ls.set('amlq-nav-sub',open);return}
   const page=button.dataset.page;
   if(button.dataset.music){musicAction(button.dataset.music);return}
-  if(page===VIEW){if(page==='home')window.scrollTo(0,0);return}
+  if(page===VIEW){if(page==='home'||page==='overview')window.scrollTo(0,0);return}
   profileDraft=null;closeModal();
   if(page==='home')home();
   else if(page==='overview')overviewPage();
@@ -10812,6 +10836,7 @@ app.addEventListener('click',e=>{
   else if(a==='overview'){overviewPage();window.scrollTo(0,0)}
   else if(a==='ov-todo'){if(trackerUser()){TK.tab='todo';trackerPage();window.scrollTo(0,0)}}
   else if(a==='ov-save')ovSaveForm();
+  else if(a==='help-open'){helpPage('guide');window.scrollTo(0,0)}
   else if(a==='help-all'){document.querySelectorAll('.help-ver').forEach(d=>d.open=b.dataset.v==='1')}
   else if(a==='help-tab'){helpPage(['new','fb'].includes(b.dataset.v)?b.dataset.v:'guide');window.scrollTo(0,0)}
   else if(a==='ov-cal'){const pk=document.getElementById('ov-dpick');if(pk){const d=ovParseDate(document.getElementById('ov-date')?.value||'');if(d)pk.value=d;try{pk.showPicker()}catch(e){pk.focus();pk.click()}}}
@@ -11856,6 +11881,7 @@ function gate(){
       <div class="auth-actions">${action}</div>
       <p class="mut" id="syncst" role="status">${esc(SY.status)}</p>
       ${PRIVACY}
+      <button class="linkbtn auth-help" data-a="help-open">Help</button>
     </section>
     <section class="zone auth-games" aria-labelledby="auth-games-title">
       <h3 id="auth-games-title">${ic('gamepad')} Play without an account</h3>
