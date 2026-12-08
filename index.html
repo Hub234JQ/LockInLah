@@ -11574,13 +11574,9 @@ function adminPage(){
   const now=Date.now(),seen=r=>r.lastSeen?.toMillis?.()||0,online=r=>now-seen(r)<ONLINE_MS;
   const isAdm=r=>ADM.admins.has(r.uid),users=rows.filter(r=>!isAdm(r)&&seen(r)),onU=users.filter(online),onA=rows.filter(r=>isAdm(r)&&online(r));
   const canManageVideos=!!bonusLibraryOwner();
-<<<<<<< Updated upstream
   if(ADM.tab==='bonus-videos'&&!canManageVideos)ADM.tab='features';
   const tab=ADM.tab||'online';
-=======
-  const tab=ADM.tab==='bonus-videos'&&!canManageVideos?'features':ADM.tab||'online';
   const fbOpenN=(FBA.rows||[]).filter(fbOpen).length;
->>>>>>> Stashed changes
   const admins=rows.filter(isAdm),byLast=(a,b)=>seen(b)-seen(a);
   const stat=(n,t,ic)=>`<div class="adm-stat"><span class="adm-ic">${ic}</span><div><b>${n}</b><span>${t}</span></div></div>`;
   const card=r=>{
