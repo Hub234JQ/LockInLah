@@ -41,7 +41,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-
 h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;margin:0;line-height:1.1}
 button{font:inherit;color:inherit;cursor:pointer}
 button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--co);outline-offset:2px}
-input:where(:not([type]),[type=text],[type=password],[type=number],[type=url],[type=email],[type=search],[type=file]):not([hidden]),textarea,select{
+input:where(:not([type]),[type=text],[type=password],[type=number],[type=url],[type=email],[type=search],[type=file],[type=date]):not([hidden]),textarea,select{
   max-width:100%;min-height:46px;padding:10px 12px;border:1px solid color-mix(in srgb,var(--line),var(--mut) 30%);
   border-radius:12px;background:var(--bg);color:var(--ink);font:400 1rem/1.4 Inter,system-ui,sans-serif
 }
@@ -105,25 +105,37 @@ h1:focus,h2:focus,h3:focus,[tabindex="-1"]:focus{outline:none}.start-timer b{dis
 .np-guide{margin:4px 0 14px;border:1px solid var(--line);border-radius:12px;padding:10px 14px;background:var(--bg)}.np-guide summary{cursor:pointer;font-weight:600}.np-guide ol{margin:8px 0 0;padding-left:24px}.np-guide li{margin:5px 0;line-height:1.45}.np-ex{display:block;color:var(--mut);font-size:13px}
 .pj-parts{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.pj-part{font-size:13px;padding:3px 10px;border-radius:99px;background:var(--bg);border:1px solid var(--line)}.pj-part.off{color:var(--mut);border-style:dashed}
 .pj-card.cur{border-color:var(--co)}.pj-card .top{align-items:flex-start}
+.ov-card h3,.ov-tlz h3{margin:0 0 4px}
 .ov-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
 .ov-kpi{background:var(--zone);border:1px solid var(--line);border-radius:14px;padding:12px 14px;min-width:0}
 .ov-kpi b{display:block;font-size:22px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ov-kpi span{color:var(--mut);font-size:13px}
 .ov-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-.ov-grid .zone h3,.ov-tlz h3{margin:0 0 4px}
 .ov-bar{height:8px;border-radius:99px;background:var(--line);overflow:hidden;margin:10px 0}.ov-bar i{display:block;height:100%;background:var(--co)}
 .ov-tasks{list-style:none;margin:8px 0 12px;padding:0}
 .ov-tasks li{border-top:1px solid var(--line)}
 .ov-tasks button{all:unset;box-sizing:border-box;cursor:pointer;display:flex;gap:10px;justify-content:space-between;width:100%;padding:9px 2px}
 .ov-tasks button:hover span:first-child{color:var(--co)}.ov-tasks button:focus-visible{outline:2px solid var(--co);border-radius:6px}
 .ov-tasks .mut{font-size:12px;flex:none;max-width:40%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ov-tl{list-style:none;margin:12px 0 6px 6px;padding:0 0 0 18px;border-left:2px solid var(--line)}
-.ov-tl li{position:relative;padding:4px 0 14px 10px;display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
-.ov-tl li::before{content:'';position:absolute;left:-27px;top:8px;width:12px;height:12px;border-radius:50%;background:var(--co);border:3px solid var(--bg)}
-.ov-tl li.test::before{background:#f2a654}.ov-tl li.past{opacity:.55}.ov-tl li.past::before{background:var(--line)}
-.ov-tl .when{font-size:13px;color:var(--mut);margin-top:2px}.ov-tl .soon{color:#f2a654;font-weight:600}
-.ov-tag{font-size:12px;padding:1px 8px;border-radius:99px;border:1px solid var(--line);margin-left:6px;font-weight:500;color:var(--mut)}
-.ov-add{display:grid;grid-template-columns:2fr 1fr 1fr auto;gap:8px;align-items:end;margin-top:10px}
-.ov-add .field{margin:0}.ov-add select,.ov-add input{width:100%}
+.ov-kpi{display:block;text-align:left;font:inherit;color:inherit;cursor:pointer;transition:border-color .15s}.ov-kpi:hover{border-color:var(--co)}.ov-kpi:focus-visible{outline:2px solid var(--co);outline-offset:2px}.ov-kpi.soon b{color:#f2a654}
+.ov-card{display:flex;flex-direction:column}.ov-card>p{margin:0}.ov-card .ov-cta{margin-top:auto;padding-top:12px}
+.ov-tlhead{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;flex-wrap:wrap}.ov-tlhead p{margin:0}.ov-tlhead .row{gap:8px}
+.ov-tag{font-size:12px;padding:1px 8px;border-radius:99px;border:1px solid var(--line);margin-left:8px;font-weight:500;color:var(--mut);white-space:nowrap}
+.ov-ic{min-width:40px;min-height:40px;justify-content:center;padding:0 10px}
+.ov-list{list-style:none;margin:14px 0 0;padding:0}
+.ov-list>li{display:flex;gap:14px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}.ov-list>li:first-child{border-top:0;padding-top:4px}
+.ov-date{flex:none;width:58px;text-align:center;border-radius:12px;background:var(--bg);border:1px solid var(--line);border-left:4px solid var(--co);padding:6px 0;line-height:1.15}
+.ov-date b{display:block;font-size:21px}.ov-date span{font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
+.k-test .ov-date{border-left-color:#f2a654}.k-deadline .ov-date{border-left-color:#e06c75}.k-lab .ov-date{border-left-color:#4fbf9f}
+.ov-body{flex:1;min-width:0}.ov-body>b{overflow-wrap:anywhere}.ov-body .when{font-size:13px;color:var(--mut);margin-top:3px}.ov-body .soon{color:#f2a654;font-weight:600}
+.ov-acts{display:flex;gap:6px;flex:none}
+.ov-list>li.past{opacity:.6}.ov-list>li.editing{display:block}.ov-list>li.editing .ov-form{margin:0}
+.ov-past{margin-top:12px}.ov-past summary{cursor:pointer;padding:4px 0}
+.ov-form{margin-top:14px;padding:14px;border:1px dashed var(--line);border-radius:14px;background:var(--bg)}
+.ov-add{display:grid;grid-template-columns:minmax(0,2fr) minmax(150px,1fr) minmax(130px,1fr) auto;gap:10px;align-items:end;margin-top:10px}
+.ov-add .field{margin:0;min-width:0}.ov-add input,.ov-add select{width:100%;height:46px;box-sizing:border-box}
+.ov-fbtn{display:flex;gap:8px}.ov-fbtn .btn{height:46px;min-height:0;padding-block:0}
+.ov-confirm{margin-top:12px;padding:10px 14px;border-radius:12px;border:1px solid #e06c7588;display:flex;gap:8px 12px;align-items:center;flex-wrap:wrap}.ov-confirm span{flex:1 1 200px}
+@media(max-width:700px){.ov-add{grid-template-columns:1fr 1fr!important}.ov-add .ov-t,.ov-fbtn{grid-column:1/-1}.ov-fbtn .btn{flex:1}.ov-date{width:50px}.ov-body .when{font-size:12.5px}}
 @media(max-width:700px){.ov-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.ov-grid{grid-template-columns:1fr}.ov-add{grid-template-columns:1fr 1fr}.ov-add .ov-t{grid-column:1/-1}}
 .nav-brand{display:none}
 .nav-brand>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
@@ -6969,12 +6981,21 @@ function ovSave(a){ls.set(ovKey(),a.slice(0,200))}
 const ovDay=d=>{const [y,m,dd]=d.split('-').map(Number);return new Date(y,m-1,dd)};
 const ovIn=d=>{const t=new Date();t.setHours(0,0,0,0);return Math.round((ovDay(d)-t)/864e5)};
 const ovWhen=n=>n===0?'Today':n===1?'Tomorrow':n===-1?'Yesterday':n>0?`In ${n} days`:`${-n} days ago`;
-function ovAdd(){
+const OV={form:false,edit:null,confirm:''};
+const ovMon=d=>d.toLocaleDateString(undefined,{month:'short'});
+function ovFormHTML(e){
+  const v=e||{title:'',date:'',kind:'test'};
+  return `<div class="ov-form"><b>${e?'Edit date':'Add a date'}</b><div class="ov-add"><label class="field ov-t">What<input id="ov-title" type="text" maxlength="100" placeholder="e.g. AML Test 2" value="${esc(v.title)}" required></label><label class="field">Date<input id="ov-date" type="date" value="${esc(v.date)}" required></label><label class="field">Type<select id="ov-kind">${Object.entries(OV_KINDS).map(([k,l])=>`<option value="${k}"${k===v.kind?' selected':''}>${l}</option>`).join('')}</select></label><div class="ov-fbtn"><button class="btn" data-a="ov-save">${e?'Save':'Add'}</button>${e||ovLoad().length?'<button class="btn alt" data-a="ov-cancel">Cancel</button>':''}</div></div></div>`;
+}
+function ovSaveForm(){
   const t=document.getElementById('ov-title'),d=document.getElementById('ov-date'),k=document.getElementById('ov-kind');if(!t||!d)return;
-  const title=t.value.trim().slice(0,100);
-  if(!title){t.focus();t.reportValidity?.();return}if(!d.value){d.focus();d.reportValidity?.();return}
-  ovSave([...ovLoad(),{id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),title,date:d.value,kind:OV_KINDS[k?.value]?k.value:'test'}]);
-  overviewPage();document.getElementById('ov-title')?.focus();
+  const title=t.value.trim().slice(0,100),kind=OV_KINDS[k?.value]?k.value:'test';
+  if(!title){t.focus();t.reportValidity?.();return}if(!/^\d{4}-\d{2}-\d{2}$/.test(d.value)){d.focus();d.reportValidity?.();return}
+  const list=ovLoad();
+  if(OV.edit&&list.some(e=>e.id===OV.edit))ovSave(list.map(e=>e.id===OV.edit?{...e,title,date:d.value,kind}:e));
+  else ovSave([...list,{id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),title,date:d.value,kind}]);
+  const wasEdit=!!OV.edit;OV.edit=null;OV.form=false;overviewPage();
+  if(!wasEdit)document.querySelector('[data-a="ov-new"]')?.focus({preventScroll:true});
 }
 function landing(){if(signedOutVisitor()||EMPTY)return home();overviewPage()}
 function overviewPage(){
@@ -6983,27 +7004,34 @@ function overviewPage(){
   const ids=B.filter(q=>!q.g).map(q=>q.id),all=count(ids),tried=all.c+all.w,pct=all.t?Math.round(tried/all.t*100):0,acc=tried?Math.round(all.c/tried*100):0;
   const tu=trackerUser(),tasks=[];let doneN=0;
   if(tu){try{for(const p of tkMine(tkLoad()))for(const t of p.todo){if(t.done)doneN++;else tasks.push({...t,who:p.name})}}catch(e){}}
-  const ev=ovLoad(),up=ev.filter(e=>ovIn(e.date)>=0),past=ev.filter(e=>ovIn(e.date)<0).reverse(),next=up[0];
-  const item=e=>{const n=ovIn(e.date),dt=ovDay(e.date).toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short',year:'numeric'});
-    return `<li class="${e.kind==='test'?'test':''}${n<0?' past':''}"><div><b>${esc(e.title)}</b><span class="ov-tag">${esc(OV_KINDS[e.kind]||'Other')}</span><div class="when">${dt} · <span class="${n>=0&&n<=7?'soon':''}">${ovWhen(n)}</span></div></div><button class="chip" data-a="ov-del" data-v="${esc(e.id)}" aria-label="Remove ${esc(e.title)}" title="Remove">✕</button></li>`};
-  const kpi=(v,l)=>`<div class="ov-kpi"><b>${v}</b><span>${l}</span></div>`;
+  const ev=ovLoad(),up=ev.filter(e=>ovIn(e.date)>=0),past=ev.filter(e=>ovIn(e.date)<0).reverse(),next=up[0],nIn=next?ovIn(next.date):null;
+  if(OV.edit&&!ev.some(e=>e.id===OV.edit))OV.edit=null;
+  const showForm=!OV.edit&&(OV.form||!ev.length);
+  const item=e=>{
+    if(OV.edit===e.id)return `<li class="editing">${ovFormHTML(e)}</li>`;
+    const n=ovIn(e.date),d=ovDay(e.date),k=OV_KINDS[e.kind]?e.kind:'other';
+    return `<li class="k-${k}${n<0?' past':''}"><div class="ov-date" aria-hidden="true"><b>${d.getDate()}</b><span>${esc(ovMon(d))}</span></div><div class="ov-body"><b>${esc(e.title)}</b><span class="ov-tag">${esc(OV_KINDS[k])}</span><div class="when">${esc(d.toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long',year:'numeric'}))} · <span class="${n>=0&&n<=7?'soon':''}">${ovWhen(n)}</span></div></div><div class="ov-acts"><button class="chip ov-ic" data-a="ov-edit" data-v="${esc(e.id)}" title="Edit" aria-label="Edit ${esc(e.title)}">✏️</button><button class="chip ov-ic" data-a="ov-del" data-v="${esc(e.id)}" title="Delete" aria-label="Delete ${esc(e.title)}">🗑️</button></div></li>`};
+  const kpi=(v,l,a,cls='')=>`<button class="ov-kpi${cls}" data-a="${a}"><b>${v}</b><span>${l}</span></button>`;
+  const conf=OV.confirm==='all'?`Delete all ${ev.length} dates? This cannot be undone.`:OV.confirm==='past'?`Delete ${past.length} past date${past.length===1?'':'s'}?`:'';
   app.innerHTML=`<div class="dashboard-head"><div><h2>📁 ${esc(PNAME)}</h2><p class="mut">Project overview</p></div><div class="row"><button class="btn alt" data-a="projects" title="See, add or switch projects">📁 Switch project</button></div></div>
-  <div class="ov-kpis">${kpi(`${tried}/${all.t}`,'questions tried')}${kpi(tried?acc+'%':'–','right so far')}${kpi(tu?tasks.length:'–','to-do left')}${kpi(next?esc(ovWhen(ovIn(next.date))):'–',next?'next: '+esc(next.title):'no test added')}</div>
+  <div class="ov-kpis">${kpi(`${tried}/${all.t}`,'questions tried','home')}${kpi(tried?acc+'%':'–','right so far','home')}${kpi(tu?tasks.length:'–',tu?'to-do left':'to-do (sign in)',tu?'tracker-open':'overview')}${kpi(next?esc(ovWhen(nIn)):'＋',next?'until '+esc(next.title):'add your next test','ov-jump',next&&nIn<=7?' soon':'')}</div>
   <div class="gap"></div>
   <div class="ov-grid">
-    <section class="zone"><h3>📚 Quiz</h3><p class="mut" style="margin:0">${all.t?`${pct}% of questions tried · ${all.w} wrong to review`:'No questions yet. Upload notes to make some.'}</p>
+    <section class="zone ov-card"><h3>📚 Quiz</h3><p class="mut">${all.t?`${pct}% of questions tried · ${all.w} wrong to review`:'No questions yet. Upload notes to make some.'}</p>
       <div class="ov-bar" role="progressbar" aria-label="Questions tried" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div>
-      <button class="btn" data-a="home">Open Quiz</button></section>
-    <section class="zone"><h3>📋 Pending tasks</h3>${tu?(tasks.length?`<p class="mut" style="margin:0">${tasks.length} left · ${doneN} done</p><ul class="ov-tasks">${tasks.slice(0,6).map(t=>`<li><button data-a="ov-todo"><span>${esc(t.text)}</span><span class="mut">${esc(t.section&&t.section!=='To do'?t.section:t.who)}</span></button></li>`).join('')}</ul>${tasks.length>6?`<p class="mut" style="margin:-4px 0 10px;font-size:13px">+${tasks.length-6} more</p>`:''}`:`<p class="mut" style="margin:0 0 12px">${doneN?'All done 🎉':'No to-do items yet.'}</p>`)+'<button class="btn alt" data-a="tracker-open">Open Tracker</button>':'<p class="mut" style="margin:0 0 12px">Sign in to keep a to-do list for this project.</p>'}</section>
+      <div class="ov-cta"><button class="btn" data-a="home">Open Quiz</button></div></section>
+    <section class="zone ov-card"><h3>📋 Pending tasks</h3>${tu?(tasks.length?`<p class="mut">${tasks.length} left · ${doneN} done</p><ul class="ov-tasks">${tasks.slice(0,5).map(t=>`<li><button data-a="ov-todo"><span>${esc(t.text)}</span><span class="mut">${esc(t.section&&t.section!=='To do'?t.section:t.who)}</span></button></li>`).join('')}</ul>${tasks.length>5?`<p class="mut" style="font-size:13px">+${tasks.length-5} more in the Tracker</p>`:''}`:`<p class="mut">${doneN?'All done 🎉':'No to-do items yet. Add them in the Tracker.'}</p>`)+'<div class="ov-cta"><button class="btn alt" data-a="tracker-open">Open Tracker</button></div>':'<p class="mut">Sign in to keep a to-do list for this project.</p>'}</section>
   </div>
   <div class="gap"></div>
-  <section class="zone ov-tlz"><h3>🗓 Timeline</h3><p class="mut" style="margin:0">Tests, deadlines and labs for this project. Saved on this device.</p>
-    ${up.length?`<ol class="ov-tl">${up.map(item).join('')}</ol>`:'<p class="mut" style="margin:12px 0">Nothing coming up. Add your next test below.</p>'}
-    ${past.length?`<details><summary class="mut">Past (${past.length})</summary><ol class="ov-tl">${past.map(item).join('')}</ol></details>`:''}
-    <div class="ov-add"><label class="field ov-t">What<input id="ov-title" type="text" maxlength="100" placeholder="e.g. AML Test 2" required></label><label class="field">Date<input id="ov-date" type="date" required></label><label class="field">Type<select id="ov-kind">${Object.entries(OV_KINDS).map(([k,l])=>`<option value="${k}">${l}</option>`).join('')}</select></label><button class="btn" data-a="ov-add">Add</button></div>
+  <section class="zone ov-tlz" id="ov-tl"><div class="ov-tlhead"><div><h3>🗓 Timeline</h3><p class="mut">${ev.length?`${up.length} coming up${past.length?' · '+past.length+' past':''} · saved on this device`:'Tests, deadlines and labs for this project. Saved on this device.'}</p></div>
+    <div class="row">${ev.length&&!showForm&&!OV.edit?'<button class="btn" data-a="ov-new">＋ Add date</button>':''}${ev.length?`<details class="xio"><summary class="chip ov-ic" aria-label="More timeline options" title="More">⋯</summary><div class="pf-menu" role="menu"><button role="menuitem" data-a="ov-clearpast"${past.length?'':' disabled'}>Clear past dates</button><button role="menuitem" data-a="ov-clearall">🗑️ Delete all</button></div></details>`:''}</div></div>
+    ${conf?`<div class="ov-confirm" role="alert"><span>${conf}</span><button class="btn" data-a="ov-yes">Yes, delete</button><button class="btn alt" data-a="ov-no">Cancel</button></div>`:''}
+    ${showForm?ovFormHTML(null):''}
+    ${up.length?`<ul class="ov-list">${up.map(item).join('')}</ul>`:ev.length?'<p class="mut" style="margin:14px 0 0">Nothing coming up.</p>':''}
+    ${past.length?`<details class="ov-past"${past.some(e=>e.id===OV.edit)?' open':''}><summary class="mut">Past (${past.length})</summary><ul class="ov-list">${past.map(item).join('')}</ul></details>`:''}
   </section>`;
 }
-app.addEventListener('keydown',e=>{if(VIEW==='overview'&&e.key==='Enter'&&(e.target.id==='ov-title'||e.target.id==='ov-date')){e.preventDefault();ovAdd()}});
+app.addEventListener('keydown',e=>{if(VIEW==='overview'&&e.key==='Enter'&&(e.target.id==='ov-title'||e.target.id==='ov-date')){e.preventDefault();ovSaveForm()}});
 function projects(){
   VIEW='proj';RV=null;
   const tgt=NPT?PROJS.find(p=>p.id===NPT):null;
@@ -9697,8 +9725,15 @@ app.addEventListener('click',e=>{
   else if(a==='tracker-open'){trackerPage();window.scrollTo(0,0)}
   else if(a==='overview'){overviewPage();window.scrollTo(0,0)}
   else if(a==='ov-todo'){if(trackerUser()){TK.tab='todo';trackerPage();window.scrollTo(0,0)}}
-  else if(a==='ov-add')ovAdd();
-  else if(a==='ov-del'){ovSave(ovLoad().filter(e=>e.id!==b.dataset.v));overviewPage()}
+  else if(a==='ov-save')ovSaveForm();
+  else if(a==='ov-new'){OV.form=true;OV.edit=null;OV.confirm='';overviewPage();document.getElementById('ov-title')?.focus()}
+  else if(a==='ov-cancel'){OV.form=false;OV.edit=null;overviewPage()}
+  else if(a==='ov-edit'){OV.edit=b.dataset.v;OV.form=false;OV.confirm='';overviewPage();document.getElementById('ov-title')?.focus()}
+  else if(a==='ov-del'){ovSave(ovLoad().filter(e=>e.id!==b.dataset.v));if(OV.edit===b.dataset.v)OV.edit=null;overviewPage()}
+  else if(a==='ov-clearpast'||a==='ov-clearall'){OV.confirm=a==='ov-clearall'?'all':'past';OV.edit=null;OV.form=false;overviewPage()}
+  else if(a==='ov-yes'){ovSave(OV.confirm==='all'?[]:ovLoad().filter(e=>ovIn(e.date)>=0));OV.confirm='';overviewPage()}
+  else if(a==='ov-no'){OV.confirm='';overviewPage()}
+  else if(a==='ov-jump'){if(!ovLoad().length||!OV.edit){if(!ovLoad().filter(e=>ovIn(e.date)>=0).length){OV.form=true;overviewPage()}}document.getElementById('ov-tl')?.scrollIntoView({behavior:'smooth',block:'start'});setTimeout(()=>document.getElementById('ov-title')?.focus({preventScroll:true}),350)}
   else if(a==='anime-play'){guessAction('guess-mode',{dataset:{v:'scene'}})}
   else if(a.startsWith('arc-')){arcOpen(a.slice(4))}
   else if(a==='char-play'){guessAction('guess-mode',{dataset:{v:'char'}})}
