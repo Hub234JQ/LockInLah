@@ -719,6 +719,9 @@ body.chat-open #menufab:not(.open){z-index:40}
 .bonus-source-group .mut{font-weight:400}
 #bonus-quiz .aq-group>.lbl{margin-top:0}
 .aq-levels.folder-quiz-modes{grid-template-columns:repeat(2,minmax(0,1fr))}
+#bonus-quiz{max-width:46rem}
+.folder-quiz-modes .chip{display:flex;flex-direction:column;align-items:flex-start;gap:2px;border-radius:12px;padding:12px 16px;text-align:left;font-weight:600}
+.folder-quiz-modes .chip small{font-weight:400;opacity:.85}
 .bonus-source-picker{min-width:0;margin-top:8px;border:1px solid var(--line);border-radius:12px;padding:10px 12px}
 #bonus-sources .bonus-source-group label{display:flex;align-items:center;gap:8px;min-height:40px;padding:6px 8px;border-radius:8px;overflow-wrap:anywhere;cursor:pointer}
 #bonus-sources .bonus-source-group label:hover{background:var(--bg)}
@@ -736,11 +739,16 @@ body.chat-open #menufab:not(.open){z-index:40}
 #bonus-player{display:block;width:min(100%,45rem);max-height:60vh;background:#000;border-radius:10px}
 #bonus-compilation{max-width:45rem;margin-inline:auto}
 #bonus-compilation>.row{margin:0 0 10px;justify-content:space-between}
-.compilation-settings{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px}
-.compilation-settings .field{min-width:0;margin:0}.compilation-settings input{width:100%}
-#bonus-compile-limit{display:block;margin-top:4px}
+.compilation-settings{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px;align-items:start}
+.compilation-settings .field{display:flex;flex-direction:column;gap:6px;min-width:0;margin:0;font-weight:600}
+.compilation-settings .field small{font-weight:400;font-size:13px;line-height:1.35}
+.unit-input{display:flex;align-items:center;border:1px solid var(--line);border-radius:10px;background:var(--bg);overflow:hidden}
+.unit-input:focus-within{border-color:var(--co);box-shadow:0 0 0 3px color-mix(in srgb,var(--co) 20%,transparent)}
+.compilation-settings .unit-input input{flex:1;width:100%;min-width:0;border:0;background:transparent;box-shadow:none;outline:0;padding:10px 12px;font-size:16px;font-variant-numeric:tabular-nums}
+.unit-input>span{padding:0 12px;color:var(--mut);font-size:13px;font-weight:500;border-left:1px solid var(--line);align-self:stretch;display:flex;align-items:center;background:var(--zone)}
+#bonus-compile-limit{display:block}
 #bonus-compile-limit.invalid{color:var(--no)}
-.compilation-settings details{grid-column:1/-1}.compilation-settings summary{padding:8px 0;cursor:pointer}
+.compilation-settings details{grid-column:1/-1;border:1px solid var(--line);border-radius:10px;padding:0 12px}.compilation-settings summary{padding:10px 0;cursor:pointer;font-weight:600}.compilation-settings details[open]{padding-bottom:10px}
 .compilation-settings details .compilation-settings{margin-top:6px}
 #bonus-compile-export{margin-top:12px}#bonus-compile-export .row{flex-wrap:wrap}
 .compilation-player{position:relative;display:grid;overflow:hidden;border-radius:10px;background:#000;color:#fff}
@@ -754,7 +762,7 @@ body.chat-open #menufab:not(.open){z-index:40}
 .compilation-buttons button:disabled{opacity:.45;cursor:default}
 .compilation-player:fullscreen{grid-template-rows:minmax(0,1fr) auto}
 .compilation-player:fullscreen #bonus-player{max-height:none;min-height:0;height:100%}
-@media(max-width:480px){.aq-levels.folder-quiz-modes{grid-template-columns:1fr}.folder-quiz-modes .chip{display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:left}}
+@media(max-width:480px){.aq-levels.folder-quiz-modes{grid-template-columns:1fr}.compilation-settings{grid-template-columns:1fr}}
 .watch-folder-mobile{display:none}
 @media(max-width:600px), (max-width:950px) and (max-height:500px) and (pointer:coarse){.nav-destinations [data-page="watch-folder"]{display:none!important}.watch-folder-mobile{display:inline-flex;margin-bottom:10px}}
 .uq-top{display:flex;align-items:center;gap:10px;margin-bottom:8px}.uq-top .mut{flex:1}
@@ -8083,7 +8091,8 @@ async function bonusClipStorage(mode,operation,storeName='clips'){
 
 function bonusQuizSetup(){
   const settings={...COMPILATION_DEFAULTS,...ls.get(COMPILATION_SETTINGS_KEY,{})};
-  const seconds=(name,label,min)=>`<label class="field">${label} (seconds)<input type="number" inputmode="numeric" step="1" min="${min}" data-compile-setting="${name}" value="${esc(settings[name])}" required></label>`;
+  const minutes=typeof settings.minutes==='string'&&+settings.minutes>0?settings.minutes:'5';
+  const seconds=(name,label,min,hint='')=>`<label class="field">${label}<span class="unit-input"><input type="number" inputmode="numeric" step="1" min="${min}" data-compile-setting="${name}" value="${esc(settings[name])}" required><span>sec</span></span>${hint?`<small class="mut">${hint}</small>`:''}</label>`;
   const choice=(setting,value,label,detail='')=>{
     const selected=bonusQuiz[setting]===value;
     return `<button type="button" class="chip${selected?' on':''}" data-bonus-setting="${setting}" value="${value}" aria-pressed="${selected}">${label}${detail?'<small>'+detail+'</small>':''}</button>`;
@@ -8101,11 +8110,11 @@ function bonusQuizSetup(){
     <div class="aq-group" id="bonus-compile-options" ${bonusQuiz.mode==='compile'?'':'hidden'}>
       <div class="lbl" id="bonus-compile-label">Compilation length</div>
       <div class="compilation-settings" role="group" aria-labelledby="bonus-compile-label">
-        ${seconds('clipSeconds','Per clip',1)}
-        <label class="field">Total video (minutes)<input type="number" inputmode="decimal" step="any" min="0.016666666666666666" data-compile-setting="duration" aria-describedby="bonus-compile-limit" value="${esc(settings.duration/60)}" required><span class="mut" id="bonus-compile-limit" aria-live="polite"></span></label>
-        <details><summary>Exclude intros and credits <span class="mut" id="bonus-compile-trims"></span></summary>
+        <label class="field">Total length<span class="unit-input"><input type="number" inputmode="decimal" step="any" min="0.1" data-compile-setting="duration" aria-describedby="bonus-compile-limit" value="${esc(minutes)}" required><span>min</span></span><small class="mut" id="bonus-compile-limit" aria-live="polite"></small></label>
+        ${seconds('clipSeconds','Each clip',1,'How long each video plays')}
+        <details><summary>Skip intros and credits <span class="mut" id="bonus-compile-trims"></span></summary>
           <div class="compilation-settings">${seconds('intro','Skip from start',0)}${seconds('outro','Skip from end',0)}</div>
-          <p class="mut aq-hint">Excludes these ranges from every source video. Increase the ranges for longer openings or credits.</p>
+          <p class="mut aq-hint">These parts are cut from every video.</p>
         </details>
       </div>
     </div>
@@ -8139,7 +8148,7 @@ function readCompilationSettings(panel,report=false){
     return null;
   }
   const settings=Object.fromEntries(inputs.map(field=>[field.dataset.compileSetting,field.valueAsNumber]));
-  return {...settings,duration:Math.round(settings.duration*60)};
+  return {...settings,duration:Math.round(settings.duration*60),minutes:panel.querySelector('[data-compile-setting="duration"]').value.trim()};
 }
 async function refreshBonusPlay(){
   const panel=app.querySelector('#bonus-quiz'),owner=bonusQuizOwner();
