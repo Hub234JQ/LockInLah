@@ -596,9 +596,6 @@ table{width:100%;border-collapse:collapse;font-size:15px}td,th{padding:8px 6px;b
 .tk-top{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px}
 .tk-view{display:flex;align-items:center;gap:10px;font-weight:600}
 .tk-view select{min-width:min(14rem,60vw)}
-.tk-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:12px;margin-top:12px}
-.tk-card{display:flex;flex-direction:column;gap:8px;padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}.tk-card.cur{border-color:var(--co)}
-.tk-card-h{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.tk-card p{margin:0;font-size:13.5px}.tk-card-acts{margin-top:auto;gap:6px}
 .tk-who{font-size:12.5px;font-weight:600;border:1px solid var(--line);border-radius:999px;padding:2px 9px}.tk-target{margin-top:12px;max-width:360px}
 .tk-role{font-size:13px;font-weight:600;color:var(--co);background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:3px 10px}
 .tk-acts{margin-left:auto;display:flex;flex-wrap:wrap;gap:6px}
@@ -7398,7 +7395,7 @@ function tkParse(text,fname){
     const line=L[i],t=line.trim();let m;
     if(!t){if(block){const nx=L.slice(i+1).find(x=>x.trim());if(!nx||!TK_BULLET.test(nx))block=''}continue}
     if(tkSpeaker(line)){block='';last=null;continue}
-    if((m=/^(#{1,6})\s+(.*)$/.exec(t))){const ht=tkClean(m[2]).replace(/:$/,'');last=null;block=TK_TODOHEAD.test(ht)?ht:'';if(m[1].length>=2&&!block)sec=ht;continue}
+    if((m=/^(#{1,6})\s+(.*)$/.exec(t))){const ht=tkClean(m[2]).replace(/:$/,'');last=null;block=TK_TODOHEAD.test(ht)?(ht.replace(/^to[\s-]?do\s*[:\-–]\s*/i,'')||ht):'';if(m[1].length>=2&&!block)sec=ht;continue}
     if((m=TK_CHECK.exec(line))){addTodo(m[3],m[2]!==' ',block||sec,i);lastIndent=m[1].length;continue}
     if((m=TK_TODOLABEL.exec(t))){
       if(m[2].trim()){addTodo(m[2],false,block||sec||'To do',i);lastIndent=(/^\s*/.exec(line)[0]).length}else{block=tkClean(m[1]).replace(/^./,c=>c.toUpperCase());used.add(i);last=null}
@@ -7668,11 +7665,11 @@ function trackerPage(){
   VIEW='tracker';
   const d=tkLoad(),p=tkCur(d);
   if(p&&d.cur!==p.id)d.cur=p.id;
+  if(TK.list&&d.people.length&&!TK.imp){app.innerHTML=tkListHTML(d,p);return}
   let h=head+`<div class="row" style="gap:8px"><button class="chip" data-tk="imp-open">📥 Import</button><button class="chip" data-tk="new">＋ New tracker</button></div></div><p class="mut" style="margin-top:6px">Keep track of what you did and what is left, step by step.</p></div>`;
   if(TK.msg)h+=`<p class="mut" role="status" style="margin:10px 0 0">${esc(TK.msg)}</p>`;
   if(TK.form)h+=tkFormHTML(TK.form==='edit'?p:null);
   if(TK.imp){app.innerHTML=h+tkImportHTML();return}
-  if(TK.list&&d.people.length){app.innerHTML=h+tkListHTML(d);return}
   if(!p){
     app.innerHTML=h+`<div class="gap"></div><section class="zone"><h3>No tracker yet</h3><p class="mut" style="margin:8px 0 14px">Export a chat with any AI (Claude, ChatGPT, Gemini…) as a Markdown (.md) file and import it. The steps, dates and to-do items are picked out for you. Or start an empty tracker.</p><div class="row"><button class="btn" data-tk="imp-open">📥 Import conversation</button><button class="btn alt" data-tk="new">＋ New tracker</button></div></section>`;
     return;
@@ -7704,12 +7701,30 @@ function trackerPage(){
 }
 /* My trackers: every tracker with its progress, to open, rename or delete */
 const tkWhen=t=>{if(!t)return '';const days=Math.floor((Date.now()-t)/864e5);return days<1?'today':days===1?'yesterday':days<7?days+' days ago':new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'short',year:'numeric'}).format(t)};
-function tkListHTML(d){
-  return `<div class="gap"></div><section class="zone"><div class="row" style="justify-content:space-between;align-items:center"><h3>My trackers (${d.people.length})</h3><button class="chip" data-tk="new">＋ New tracker</button></div>
-    <div class="tk-list">${d.people.slice().sort((a,b)=>(b.updated||0)-(a.updated||0)).map(x=>{const id=esc(x.id),td=x.todo.length,dn=x.todo.filter(t=>t.done).length,pct=td?Math.round(dn/td*100):0,arm=TK.listDel===x.id;
-      return `<div class="tk-card${x.id===d.cur?' cur':''}"><div class="tk-card-h"><b>${esc(x.name)}</b>${x.role?`<span class="tk-role">${esc(x.role)}</span>`:''}</div>
-        <p class="mut">${tkPlural(x.steps.length,'step')} · ${dn} of ${td} to-do done${x.updated?' · changed '+tkWhen(x.updated):''}</p><div class="bar tk-bar" role="img" aria-label="${pct}% of to-do done"><i style="width:${pct}%"></i></div>
-        <div class="row tk-card-acts"><button class="btn" data-tk="open" data-tv="${id}">Open</button><button class="chip" data-tk="rename" data-tv="${id}">Rename</button><button class="chip${arm?' tk-arm':''}" data-tk="list-del" data-tv="${id}">${arm?'Click again to delete':'Delete'}</button></div></div>`}).join('')}</div></section>`;
+/* laid out like the Projects page: header with back + New, then one row per tracker with Open / Edit / Download / Delete */
+function tkListHTML(d,p){
+  const back='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  let h=`<div class="top"><h2 style="margin:0">📋 Trackers</h2><div class="row" style="margin-left:auto"><button class="backbtn" data-tk="list-back" title="Back to the tracker" aria-label="Back to the tracker">${back}</button><button class="chip" data-tk="imp-open">📥 Import</button><button class="btn" data-tk="new">+ New tracker</button></div></div>`;
+  if(TK.msg)h+=`<p class="mut" role="status" style="margin:8px 0 0">${esc(TK.msg)}</p>`;
+  if(TK.form)h+=tkFormHTML(TK.form==='edit'?p:null);
+  h+=`<div class="gap"></div><h2 style="font-size:22px;margin-bottom:12px">My trackers</h2><div class="plist">`;
+  for(const x of d.people){const id=esc(x.id),td=x.todo.length,dn=x.todo.filter(t=>t.done).length,arm=TK.listDel===x.id;
+    const info=[x.role,tkPlural(x.steps.length,'step'),td?`${dn} of ${td} to-do done`:'no to-do items',x.updated?'changed '+tkWhen(x.updated):''].filter(Boolean).map(esc).join(' · ');
+    h+=`<div class="card"><div class="top"><div><b>${esc(x.name)}</b><div class="mut">${info}</div></div><div class="row">${x.id===d.cur?'<span class="tag">Open now</span>':`<button class="btn" data-tk="open" data-tv="${id}">Open</button>`}<button class="chip" data-tk="rename" data-tv="${id}">Edit</button><button class="chip" data-tk="dl" data-tv="${id}">Download</button>${arm?`<button class="chip tk-arm" data-tk="list-del" data-tv="${id}">Yes, delete</button><button class="chip" data-tk="list-nodel">Cancel</button>`:`<button class="chip" data-tk="list-del" data-tv="${id}">Delete</button>`}</div></div></div>`}
+  return h+'</div>';
+}
+/* a tracker as Markdown in the same layout the importer reads, so a download can be imported again */
+function tkToMd(p){
+  const M=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],day=s=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s||'');return m?`${+m[3]} ${M[m[2]-1]} ${m[1]} – `:''};
+  const one=s=>String(s||'').replace(/\s*\n\s*/g,' ').trim();
+  let o=`# ${one(p.name)}\n${p.role?'Role: '+one(p.role)+'\n':''}\n`;
+  for(const s of p.steps){o+=`## ${day(s.date)}${one(s.title)}\n`;if(s.why)o+=`Why: ${one(s.why)}\n`;for(const x of s.did)o+=`- ${one(x)}\n`;if(s.result)o+=`Result: ${one(s.result)}\n`;if(s.task)o+=`Task: ${one(s.task).replace(/^Task\s*/i,'')}\n`;o+=`Status: ${s.status==='doing'?'Doing':'Done'}\n\n`}
+  for(const sec of [...new Set(p.todo.map(t=>t.section||'To do'))]){o+=`## To do: ${one(sec)}\n`;for(const t of p.todo.filter(t=>(t.section||'To do')===sec)){o+=`- [${t.done?'x':' '}] ${one(t.text)}\n`;if(t.note)o+=`  - ${one(t.note)}\n`}o+='\n'}
+  return o;
+}
+function tkDownload(p){
+  const a=document.createElement('a'),url=URL.createObjectURL(new Blob([tkToMd(p)],{type:'text/markdown'}));
+  a.href=url;a.download=(p.name.replace(/[\\/:*?"<>|]+/g,' ').trim()||'tracker')+'.md';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 function tkFormHTML(p){
   return `<div class="gap"></div><form class="zone" id="tk-pform"><h3>${p?'Rename tracker':'New tracker'}</h3><div class="row field-row" style="margin-top:10px"><label class="field">Project name<input id="tk-fname" type="text" maxlength="80" required value="${esc(p?.name||'')}" placeholder="e.g. AIM ShopSphere"></label><label class="field">Label (optional)<input id="tk-frole" type="text" maxlength="60" value="${esc(p?.role||'')}" placeholder="e.g. School, Personal"></label></div>
@@ -7773,7 +7788,9 @@ function trackerAction(a,v,b){
   const d=tkLoad(),p=tkCur(d),redraw=()=>trackerPage();
   if(a!=='reset')TK.resetArm=false;if(a!=='del-person')TK.delArm=false;if(a!=='list-del')TK.listDel='';
   if(a==='list'){TK.list=true;TK.form=null;TK.imp=false;TK.msg='';return redraw()}
-  if(a==='open'||a==='rename'){if(d.people.some(x=>x.id===v)){d.cur=v;tkSave(d,null)}TK.list=false;TK.open.clear();TK.msg='';TK.form=a==='rename'?'edit':null;redraw();if(a==='rename')document.getElementById('tk-fname')?.focus();window.scrollTo(0,0);return}
+  if(a==='list-back'||a==='list-nodel'){if(a==='list-back'){TK.list=false;TK.form=null;TK.msg=''}return redraw()}
+  if(a==='dl'){const x=d.people.find(y=>y.id===v);if(x){tkDownload(x);TK.msg=`Downloaded “${x.name}” as a .md file. Import it again any time.`}return redraw()}
+  if(a==='open'||a==='rename'){if(d.people.some(x=>x.id===v)){d.cur=v;tkSave(d,null)}TK.list=a==='rename';TK.open.clear();TK.msg='';TK.form=a==='rename'?'edit':null;redraw();if(a==='rename')document.getElementById('tk-fname')?.focus();window.scrollTo(0,0);return}
   if(a==='list-del'){const x=d.people.find(y=>y.id===v);if(!x)return redraw();
     if(TK.listDel!==v){TK.listDel=v;return redraw()}
     TK.listDel='';d.people=d.people.filter(y=>y.id!==v);if(d.cur===v)d.cur=d.people[0]?.id||'';tkSave(d,null);TK.msg=`Deleted “${x.name}”.`;TK.list=d.people.length>0;return redraw()}
@@ -7792,7 +7809,7 @@ function trackerAction(a,v,b){
     tkCollect();if(!TK.draft)return;
     const r=tkSaveDraft(TK.draft,TK.target);if(!Array.isArray(r)){TK.draft.msg=r;return redraw()}
     tkImpDone(r);redraw();window.scrollTo(0,0);return}
-  if(a==='new'||a==='edit'){TK.form=a==='edit'&&p?'edit':'new';TK.imp=false;TK.list=false;redraw();document.getElementById('tk-fname')?.focus();return}
+  if(a==='new'||a==='edit'){TK.form=a==='edit'&&p?'edit':'new';TK.imp=false;if(a==='edit')TK.list=false;redraw();document.getElementById('tk-fname')?.focus();return}
   if(a==='form-cancel'){TK.form=null;return redraw()}
   if(a==='del-person'&&p){
     if(!TK.delArm){TK.delArm=true;return redraw()}
@@ -7842,7 +7859,7 @@ app.addEventListener('submit',e=>{
     tkSave(d);trackerPage();document.getElementById('tk-new-text')?.focus();return}
   if(f.id==='tk-pform'){e.preventDefault();const d=tkLoad(),name=tkCut(document.getElementById('tk-fname').value,80),role=tkCut(document.getElementById('tk-frole').value,60);if(!name)return;
     if(TK.form==='edit'){const p=tkCur(d);if(p){p.name=name;p.role=role}}
-    else{const p={id:tkId(),name,role,steps:[],todo:[],todo0:[]};d.people.push(p);d.cur=p.id;TK.tab='done'}
+    else{const p={id:tkId(),name,role,steps:[],todo:[],todo0:[]};d.people.push(p);d.cur=p.id;TK.tab='done';TK.list=false}
     TK.form=null;tkSave(d);trackerPage()}
 });
 /* #tracker in the address bar opens the Tracker (after sign-in); people without an account get the sign-in message */
