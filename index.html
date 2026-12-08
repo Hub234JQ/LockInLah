@@ -822,6 +822,23 @@ body.chat-open #menufab:not(.open){z-index:40}
   .gm-tile .gm-ic{grid-row:1/span 3;margin:0}.gm-tile b,.gm-tile .gm-desc,.gm-tile .gm-badge{grid-column:2}
   .gm-tile .gm-go{grid-column:3;grid-row:1/span 3;margin:0}.gm-tile .gm-desc,.gm-tile .gm-badge{font-size:12px}
 }
+/* accent cards: same colour language as the Games tiles (tinted icon, soft corner glow, coloured numbers) */
+.ov-kpi:nth-child(1),.ov-grid>.ov-card:nth-child(1),.pf-stat:nth-child(1),.pf-link:nth-child(3){--tc:#a78bfa}
+.ov-kpi:nth-child(2),.ov-grid>.ov-card:nth-child(2),.pf-stat:nth-child(2),.pf-link:nth-child(4){--tc:#34d399}
+.ov-kpi:nth-child(3),.ov-tlz,.pf-link:nth-child(2){--tc:#fbbf24}
+.ov-kpi:nth-child(4),.pf-stat:nth-child(3){--tc:#f472b6}
+.pf-link:nth-child(1){--tc:#60a5fa}
+.ov-kpi,.ov-card,.ov-tlz,.pf-stat,.pf-link{--tcx:light-dark(color-mix(in srgb,var(--tc,var(--co)) 60%,#000),var(--tc,var(--co)));background:radial-gradient(140% 100% at 100% 0%,color-mix(in srgb,var(--tc,var(--co)) 13%,transparent),transparent 62%),var(--bg);border:1px solid var(--line)}
+.ov-card,.ov-tlz{border-color:color-mix(in srgb,var(--tc) 22%,var(--line))}
+.ov-kpi b,.pf-stat b{color:var(--tcx)}
+.pp-tile{min-height:0;background:radial-gradient(140% 100% at 100% 0%,color-mix(in srgb,var(--tc) 12%,transparent),transparent 62%),var(--bg)}
+.ov-kic{display:grid;place-items:center;width:30px;height:30px;margin-bottom:8px;border-radius:9px;background:color-mix(in srgb,var(--tc) 18%,transparent);color:var(--tcx)}.ov-kic .svi{width:17px;height:17px;margin:0}
+.ov-kpi,.pf-link{transition:transform .15s,border-color .15s,box-shadow .15s}
+.ov-kpi:hover,.ov-kpi:focus-visible,.pf-link:hover,.pf-link:focus-visible{border-color:color-mix(in srgb,var(--tc) 65%,var(--line));transform:translateY(-2px);box-shadow:0 8px 22px -12px var(--tc)}
+.ov-card h3,.ov-tlz h3{display:flex;align-items:center;gap:10px;font-size:18px}
+.ov-card h3>.svi,.ov-tlz h3>.svi,.ov-card h3>svg,.ov-tlz h3>svg{flex:none;box-sizing:content-box;width:20px;height:20px;padding:8px;margin:0;border-radius:11px;background:color-mix(in srgb,var(--tc) 18%,transparent);color:var(--tcx)}
+.ov-card .ov-bar i{background:linear-gradient(90deg,var(--tc),color-mix(in srgb,var(--tc) 60%,#fff))}
+.pf-link{gap:10px}.pf-link>.svi,.pf-link>svg{box-sizing:content-box;width:18px;height:18px;padding:6px;margin:0;border-radius:9px;background:color-mix(in srgb,var(--tc) 18%,transparent);color:var(--tcx)}
 .play-tile.soon{border-style:dashed;cursor:default;opacity:.7}.play-tile b{font-size:16px}.play-tile span{color:var(--mut);font-size:13px}.play-tile:hover,.play-tile:focus-visible{border-color:var(--co)}
 .music-art{display:block;width:100%;max-height:190px;object-fit:cover;border-radius:12px;margin-bottom:10px;background:var(--bg)}.music-art[hidden]{display:none}
 .musicpanel{overflow-x:hidden}.music-sources{margin-top:10px;display:grid;gap:8px}.music-sources h3{margin:0}
@@ -3128,6 +3145,8 @@ const ICONS={
   star:'<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9z"/>',
   hourglass:'<path d="M6 2h12M6 22h12M7 2c0 5 5 6 5 10S7 17 7 22M17 2c0 5-5 6-5 10s5 5 5 10"/>',
   clock:'<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/>',
+  calendar:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+  target:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2"/>',
   code:'<path d="m8 7-5 5 5 5M16 7l5 5-5 5"/>',
   link:'<path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"/>',
   share:'<path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/>',
@@ -4057,8 +4076,8 @@ function continueRows(items){
 /* games and quizzes made from the internet, kept apart from the normal quiz settings */
 function playCard(){
   return `<section class="zone play-card"><div class="row" style="justify-content:space-between;align-items:center"><p class="lbl" style="margin:0">Practise and play</p></div><div class="play-grid">
-    ${PROJ||EMPTY?'':`<button class="play-tile" data-a="sprint"><b>${loadMode('sprint')?'Continue Quiz Sprint':'Quiz Sprint'}</b><span>Race the clock, beat your best</span></button>`}
-    <button class="play-tile" data-a="live-game"><b>${ic('radio')}Live game</b><span>Revision questions with friends (QR code)</span></button>
+    ${PROJ||EMPTY?'':`<button class="play-tile gm-tile pp-tile" data-a="sprint" style="--tc:#fbbf24"><span class="gm-ic">${ic('zap')}</span><b>${loadMode('sprint')?'Continue Quiz Sprint':'Quiz Sprint'}</b><span class="gm-desc">Race the clock, beat your best.</span><span class="gm-go">Play →</span></button>`}
+    <button class="play-tile gm-tile pp-tile" data-a="live-game" style="--tc:#60a5fa"><span class="gm-ic">${ic('radio')}</span><b>Live game</b><span class="gm-desc">Revision questions with friends (QR code).</span><span class="gm-go">Start →</span></button>
 
   </div></section>`;
 }
@@ -9188,7 +9207,7 @@ async function restrictedAnimeAction(action,choice){
   if(VIEW==='restricted-anime'||VIEW==='bonus-quiz')restrictedAnimePage();
 }
 /* swap emoji in the page for the line icons above (skips chat, inputs and the chess board) */
-const EMOJI_ICON={'📚':'book','📘':'book','🎮':'gamepad','👤':'user','📋':'clipboard','🗑️':'trash','🗑':'trash','✨':'bulb','🪙':'coin','🔞':'eyeoff','⚡':'zap','🎬':'film','🎵':'music','🧑':'user','🎌':'tv','🏆':'trophy','📷':'camera','🔍':'search','↩️':'undo','✏️':'pencil','👥':'users','⚙️':'gear','📁':'folder','⭐':'star','⏳':'hourglass','⏰':'clock','💻':'code','🎉':'star','🔗':'link','👋':'wave','📤':'share','🙂':'user','🌐':'globe','🤖':'bot','🏁':'flag','🏳️':'flag','🖼️':'image','📄':'file','⏱️':'clock','⏱':'clock','💬':'chat','🎨':'palette','📝':'pencil','✅':'check','📥':'inbox','🔒':'lock','🛡️':'shield','🟢':'dot','♟️':'pawn','🎲':'dice'};
+const EMOJI_ICON={'📚':'book','📘':'book','🎮':'gamepad','👤':'user','📋':'clipboard','🗑️':'trash','🗑':'trash','✨':'bulb','🪙':'coin','🔞':'eyeoff','⚡':'zap','🎬':'film','🎵':'music','🧑':'user','🎌':'tv','🏆':'trophy','📷':'camera','🔍':'search','↩️':'undo','✏️':'pencil','👥':'users','⚙️':'gear','📁':'folder','⭐':'star','⏳':'hourglass','⏰':'clock','🗓':'calendar','🗓️':'calendar','🎯':'target','💻':'code','🎉':'star','🔗':'link','👋':'wave','📤':'share','🙂':'user','🌐':'globe','🤖':'bot','🏁':'flag','🏳️':'flag','🖼️':'image','📄':'file','⏱️':'clock','⏱':'clock','💬':'chat','🎨':'palette','📝':'pencil','✅':'check','📥':'inbox','🔒':'lock','🛡️':'shield','🟢':'dot','♟️':'pawn','🎲':'dice'};
 const EMOJI_RE=new RegExp(Object.keys(EMOJI_ICON).sort((a,b)=>b.length-a.length).map(k=>k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|'),'gu');
 const EMOJI_SKIP='#chatbody,.ch-board,textarea,input,script,style,code,pre,[contenteditable],.q-text,.msg-answer,.no-ic';
 function iconizeText(node){
@@ -10002,9 +10021,9 @@ function overviewPage(){
     if(OV.edit===e.id)return `<li class="editing">${ovFormHTML(e)}</li>`;
     const n=ovIn(e.date),d=ovDay(e.date),k=OV_KINDS[e.kind]?e.kind:'other';
     return `<li class="k-${k}${n<0?' past':''}"><div class="ov-date" aria-hidden="true"><b>${d.getDate()}</b><span>${esc(ovMon(d))}</span></div><div class="ov-body"><b>${esc(e.title)}</b><span class="ov-tag">${esc(OV_KINDS[k])}</span><div class="when">${esc(d.toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long',year:'numeric'}))} · <span class="${n>=0&&n<=7?'soon':''}">${ovWhen(n)}</span></div></div><div class="ov-acts"><button class="chip ov-ic" data-a="ov-edit" data-v="${esc(e.id)}" title="Edit" aria-label="Edit ${esc(e.title)}">✏️</button><button class="chip ov-ic" data-a="ov-del" data-v="${esc(e.id)}" title="Delete" aria-label="Delete ${esc(e.title)}">🗑️</button></div></li>`};
-  const kpi=(v,l,a,cls='')=>`<button class="ov-kpi${cls}" data-a="${a}"><b>${v}</b><span>${l}</span></button>`;
+  const kpi=(v,l,a,cls='',icon='')=>`<button class="ov-kpi${cls}" data-a="${a}">${icon?`<i class="ov-kic" aria-hidden="true">${ic(icon)}</i>`:''}<b>${v}</b><span>${l}</span></button>`;
   app.innerHTML=`<div class="dashboard-head"><div><h2 id="ov-head">📁 <span>${esc(PNAME)}</span>${EMPTY?'':'<button class="ov-ren" data-a="ov-rename" title="Rename project" aria-label="Rename project">✏️</button>'}</h2><p class="mut">Project overview</p></div><div class="row"><button class="btn alt" data-a="obs-open">Obsidian notes</button><button class="btn alt" data-a="projects" title="See, add or switch projects">📁 Switch project</button></div></div>
-  <div class="ov-kpis">${kpi(`${tried}/${all.t}`,'questions tried','home')}${kpi(tried?acc+'%':'–','right so far','home')}${kpi(tu?tasks.length:'–',tu?'to-do left':'sign in for to-do',tu?'tracker-open':'see-login')}${kpi(next?esc(ovWhen(nIn)):'＋',next?'until '+esc(next.title):'add your next test','ov-jump',next&&nIn<=7?' soon':'')}</div>
+  <div class="ov-kpis">${kpi(`${tried}/${all.t}`,'questions tried','home','','book')}${kpi(tried?acc+'%':'–','right so far','home','','target')}${kpi(tu?tasks.length:'–',tu?'to-do left':'sign in for to-do',tu?'tracker-open':'see-login','','clipboard')}${kpi(next?esc(ovWhen(nIn)):'＋',next?'until '+esc(next.title):'add your next test','ov-jump',next&&nIn<=7?' soon':'','calendar')}</div>
   <div class="gap"></div>
   <div class="ov-grid">
     <section class="zone ov-card"><h3>📚 Quiz</h3><p class="mut">${all.t?`${pct}% of questions tried · ${all.w} wrong to review`:'No questions yet. Upload notes to make some.'}</p>
