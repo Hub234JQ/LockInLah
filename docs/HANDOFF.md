@@ -4,7 +4,7 @@ Codex and Claude use this file to coordinate changes on the shared GitHub reposi
 
 ## 9 December 2026
 
-- **Public privacy policy**. Added `privacy.html` for Google OAuth Branding and linked it from sign-in, Help, Account settings, README and the sitemap. The published URL follows the existing Pages address. When the repository moves to LockInLah, update the policy canonical URL, site links, sitemap and OAuth Branding links together.
+- **Public privacy policy and Pages migration**. The GitHub repository is now `Hub234JQ/LockInLah` and Pages uses `/LockInLah/`. Updated canonical URLs, share metadata, sitemap, robots, downloads, invite URLs and repository links. The public policy at `https://hub234jq.github.io/LockInLah/privacy.html` is linked from sign-in, Help and Account settings.
 
 - **Smart Watch Folder**. Moved to the sidebar with a Games shortcut on mobile. Full video plays a playlist with autoplay, previous and next video, and a direct selector. Removed the short-clip quiz mode. The compilation now uses total minutes, validates the maximum against the selected files and trims, and keeps one message by the total field. **New video** creates another compilation. Player controls sit below the picture. Arrow keys seek by ten seconds.
 - **Faster download**. The worker loads a pinned FFmpeg core for local MP4 export at 960 × 540 with audio. The existing real-time export remains available if the worker fails. A local eight-second test with three sources, including a silent clip, exported in about three seconds in Chromium. Large exports depend on the device and source files.
@@ -38,9 +38,9 @@ Codex and Claude use this file to coordinate changes on the shared GitHub reposi
 - Prior pending checks include PWA installation on a physical iPhone or iPad and online play against production Firebase.
 
 
-## Owner access needed for the rename
+## Owner console updates
 
 1. In **Firebase → Project settings → General**, set the project display name and public-facing name to **LockInLah** where available. The project ID is still `revision-quiz-aab03`.
 2. In **Google Auth Platform → Branding**, set the app name to **LockInLah**. Upload `icons/icon-512.png` if the OAuth logo needs to match the website. Google may ask to review changes to the consent screen.
-3. In the GitHub repository’s **Settings → General**, change the repository name to **LockInLah**. Pages will move to the new path. Coordinate the rename with updating canonical URLs, sitemap and robots links, shared invites, and OAuth redirects registered by path. Verify the old Pages URL before relying on it for redirects.
+3. In **Google Auth Platform → Branding**, use the new Pages home and privacy-policy URLs and keep `hub234jq.github.io` in Authorised domains. If a Spotify client is configured for this site, add the new Pages URL to that client’s allowed redirect URLs.
 4. Once Pages serves the new location, add that URL-prefix property in **Search Console**, verify ownership and submit its sitemap. Keep the old property for its existing history.
