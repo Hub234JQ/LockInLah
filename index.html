@@ -598,6 +598,11 @@ table{width:100%;border-collapse:collapse;font-size:15px}td,th{padding:8px 6px;b
 }
 /* 📋 Tracker (trackerPage) */
 .tk-top{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px}
+.tk-id{flex:1 1 260px;min-width:0}.tk-name{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}.tk-name h3{margin:0;font-size:22px}.tk-id .mut{margin:4px 0 0}
+.tk-top .tk-acts{align-items:center}.tk-top select{max-width:min(16rem,70vw)}
+.tk-more>summary{min-width:44px;justify-content:center;font-size:18px;line-height:1}
+.tk-delrow{flex:1 1 100%;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;margin-top:12px;padding:10px 12px;border:1px solid var(--no);border-radius:12px;background:var(--noz);color:var(--ink)}
+.tk-lrow.cur{border-color:var(--co)}.tk-lmain{flex:1;min-width:0}.tk-lmain .tk-bar{margin-top:8px;max-width:340px;height:6px}.tk-lacts{flex-wrap:nowrap;align-items:center}
 .tk-view{display:flex;align-items:center;gap:10px;font-weight:600}
 .tk-view select{min-width:min(14rem,60vw)}
 .np-part{margin-top:16px;padding:14px;border:1px solid var(--line);border-radius:14px}.np-part h4{margin:0;font-size:16px}.np-part h4 .mut{font-weight:400;font-size:13px}.np-part>.lbl:first-of-type{margin-top:10px}
@@ -3494,7 +3499,7 @@ let profileDraft=null,PF={menu:false,busy:false,msg:'',view:false};
 /* photo menu: Escape or a click outside closes it; Escape also closes the big photo */
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&VIEW==='profile'&&(PF.view||PF.menu)){PF.view=false;PF.menu=false;profile();app.querySelector('.pf-pic')?.focus()}});
 /* the Export / Import menu on the Study page closes after a choice or a click outside it */
-document.addEventListener('click',e=>{document.querySelectorAll('details.xio[open]').forEach(d=>{if(!d.contains(e.target)||e.target.closest('.pf-menu [data-a]'))d.open=false})});
+document.addEventListener('click',e=>{document.querySelectorAll('details.xio[open]').forEach(d=>{if(!d.contains(e.target)||e.target.closest('.pf-menu [data-a],.pf-menu [data-tk]'))d.open=false})});
 document.addEventListener('click',e=>{if(PF.menu&&!e.target.closest('.pf-pic-wrap')){PF.menu=false;app.querySelector('.pf-menu')?.remove();app.querySelector('.pf-pic')?.setAttribute('aria-expanded','false')}});
 /* noPhoto: the student removed their photo, so show initials even when Google has a photo */
 function saveProfileDetails(name,photo,noPhoto){noPhoto=!photo&&!!noPhoto;if(name||photo||noPhoto)ls.set(USER_PROFILE,{name,photo,...(noPhoto?{noPhoto:true}:{})});else ls.del(USER_PROFILE);boardsPush()}
@@ -7949,7 +7954,7 @@ function trackerPage(){
   const d=tkLoad(),p=tkCur(d);
   if(p&&d.cur!==p.id)d.cur=p.id;
   if(TK.list&&!TK.imp){app.innerHTML=tkListHTML(d,p);return}
-  let h=head+`<div class="row" style="gap:8px"><button class="chip" data-tk="imp-open">📥 Import</button><button class="chip" data-tk="new">＋ New tracker</button></div></div><p class="mut" style="margin-top:6px">${tkProjLine()}</p></div>`;
+  let h=head+`<div class="row" style="gap:8px">${p?`<button class="chip" data-tk="list">📁 All trackers (${tkMine(d).length})</button>`:''}<button class="chip" data-tk="imp-open">📥 Import</button><button class="chip" data-tk="new">＋ New tracker</button></div></div><p class="mut" style="margin-top:6px">${tkProjLine()}</p></div>`;
   if(TK.msg)h+=`<p class="mut" role="status" style="margin:10px 0 0">${esc(TK.msg)}</p>`;
   if(TK.form)h+=tkFormHTML(TK.form==='edit'?p:null);
   if(TK.imp){app.innerHTML=h+tkImportHTML();return}
@@ -7961,8 +7966,10 @@ function trackerPage(){
   const team=tkTeamOf(p);if(TK.who&&!team.some(m=>m.name===TK.who))TK.who='';
   const steps=TK.who?p.steps.filter(s=>s.who===TK.who):p.steps,cnt=k=>steps.filter(s=>tkSt(s.status)===k).length;
   const open=p.todo.filter(t=>!t.done).length,ai=tkAI(),allKey='all:'+p.id,tab=(v,l)=>`<button class="chip${TK.tab===v?' on':''}" role="tab" aria-selected="${TK.tab===v}" data-tk="tab" data-tv="${v}">${l}</button>`;
-  h+=`<div class="gap"></div><section class="zone tk-top"><label class="tk-view"><span>Viewing</span><select id="tk-person" aria-label="Choose a tracker">${tkMine(d).map(x=>`<option value="${esc(x.id)}"${x.id===p.id?' selected':''}>${esc(x.name)}</option>`).join('')}</select></label><button class="chip" data-tk="list">📁 All trackers (${tkMine(d).length})</button>${p.role?`<span class="tk-role">${esc(p.role)}</span>`:''}
-    <div class="tk-acts"><button class="chip" data-tk="edit">✏️ Edit</button><button class="chip${TK.delArm?' tk-arm':''}" data-tk="del-person">${TK.delArm?'Click again to delete':'🗑 Delete'}</button></div></section>
+  const mine=tkMine(d),sDone=p.steps.filter(s=>tkSt(s.status)==='done').length;
+  h+=`<div class="gap"></div><section class="zone tk-top"><div class="tk-id"><div class="tk-name"><h3>${esc(p.name)}</h3>${p.role?`<span class="tk-role">${esc(p.role)}</span>`:''}</div><p class="mut">${[tkPlural(p.steps.length,'step')+(p.steps.length?` (${sDone} done)`:''),p.todo.length?`${open} of ${p.todo.length} to-do left`:'no to-do items',p.updated?'changed '+tkWhen(p.updated):''].filter(Boolean).join(' · ')}</p></div>
+    <div class="tk-acts">${mine.length>1?`<select id="tk-person" aria-label="Switch tracker" title="Switch tracker">${mine.map(x=>`<option value="${esc(x.id)}"${x.id===p.id?' selected':''}>${esc(x.name)}</option>`).join('')}</select>`:''}${tkMoreMenu(p.id,'edit','del-person')}</div>${TK.delArm?tkDelRow(p,'del-person',p.id):''}</section>
+
     <div class="set-tabs" role="tablist" aria-label="Tracker" style="margin-top:12px">${tab('done',"✅ What I've done")}${tab('todo',`📝 To do<span class="tk-badge" aria-label="${open} open">${open}</span>`)}${tab('map','🗺 Project map')}</div>`;
   if(TK.tab==='todo')h+=tkTodoHTML(p);
   else if(TK.tab==='map')h+=tkMapHTML(p,all,num,ai);
@@ -8044,15 +8051,16 @@ function tkListHTML(d,p){
   h+=`<p class="mut" style="margin:8px 0 0">${tkProjLine()}</p><div class="gap"></div><h2 style="font-size:22px;margin-bottom:12px">${pn?'Trackers in '+esc(pn):'My trackers'}</h2><div class="plist">`;
   if(!mine.length)h+=`<p class="mut">No trackers in this project yet. Press <b>+ New tracker</b> or <b>📥 Import</b>${loose.length?', or move one in from below':''}.</p>`;
   for(const x of mine){const id=esc(x.id),td=x.todo.length,dn=x.todo.filter(t=>t.done).length,arm=TK.listDel===x.id;
-    const info=[x.role,tkPlural(x.steps.length,'step'),td?`${dn} of ${td} to-do done`:'no to-do items',x.updated?'changed '+tkWhen(x.updated):''].filter(Boolean).map(esc).join(' · ');
-    h+=`<div class="card"><div class="top"><div><b>${esc(x.name)}</b><div class="mut">${info}</div></div><div class="row">${x.id===d.cur?'<span class="tag">Open now</span>':`<button class="btn" data-tk="open" data-tv="${id}">Open</button>`}<button class="chip" data-tk="rename" data-tv="${id}">Edit</button><button class="chip" data-tk="dl" data-tv="${id}">Download</button>${arm?`<button class="chip tk-arm" data-tk="list-del" data-tv="${id}">Yes, delete</button><button class="chip" data-tk="list-nodel">Cancel</button>`:`<button class="chip" data-tk="list-del" data-tv="${id}">Delete</button>`}</div></div></div>`}
+    const info=[x.role,tkPlural(x.steps.length,'step'),td?`${dn} of ${td} to-do done`:x.steps.length?'':'empty',x.updated?'changed '+tkWhen(x.updated):''].filter(Boolean).map(esc).join(' · ');
+    const pct=td?Math.round(dn/td*100):0;
+    h+=`<div class="card tk-lrow${x.id===d.cur?' cur':''}"><div class="top"><div class="tk-lmain"><b>${esc(x.name)}</b>${x.id===d.cur?' <span class="tag">Open now</span>':''}<div class="mut">${info}</div>${td?`<div class="bar tk-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-label="To-do done"><i style="width:${pct}%"></i></div>`:''}</div><div class="row tk-lacts"><button class="btn${x.id===d.cur?' alt':''}" data-tk="open" data-tv="${id}">${x.id===d.cur?'Back to it':'Open'}</button>${tkMoreMenu(x.id,'rename','list-del')}</div></div>${arm?tkDelRow(x,'list-del',x.id):''}</div>`}
   h+='</div>';
   /* all trackers share one synced item, capped at 800 KB (Firebase allows 1 MB per item) */
   const kb=Math.ceil((localStorage.getItem(TK_KEY)||'').length/1024),pct=Math.min(100,Math.round(kb/800*100));
   h+=`<p class="mut tk-space${pct>=75?' warn':''}" style="margin:10px 0 0">Space used by all your trackers: ${kb} KB of 800 KB (${pct}%).${pct>=75?' Download and delete old trackers to make room.':''}</p>`;
   if(loose.length){h+=`<div class="gap"></div><h2 style="font-size:22px;margin-bottom:4px">Not in a project</h2><p class="mut" style="margin:0 0 12px">Move a tracker into ${esc(pn)} to see it here with its Study.</p><div class="plist">`;
     for(const x of loose){const id=esc(x.id),arm=TK.listDel===x.id;
-      h+=`<div class="card"><div class="top"><div><b>${esc(x.name)}</b><div class="mut">${[x.role,tkPlural(x.steps.length,'step'),tkPlural(x.todo.length,'to-do item')].filter(Boolean).map(esc).join(' · ')}</div></div><div class="row"><button class="btn" data-tk="link" data-tv="${id}">Move to ${esc(pn)}</button><button class="chip" data-tk="dl" data-tv="${id}">Download</button>${arm?`<button class="chip tk-arm" data-tk="list-del" data-tv="${id}">Yes, delete</button><button class="chip" data-tk="list-nodel">Cancel</button>`:`<button class="chip" data-tk="list-del" data-tv="${id}">Delete</button>`}</div></div></div>`}
+      h+=`<div class="card"><div class="top"><div><b>${esc(x.name)}</b><div class="mut">${[x.role,tkPlural(x.steps.length,'step'),tkPlural(x.todo.length,'to-do item')].filter(Boolean).map(esc).join(' · ')}</div></div><div class="row tk-lacts"><button class="btn" data-tk="link" data-tv="${id}">Move to ${esc(pn)}</button>${tkMoreMenu(x.id,'','list-del')}</div></div>${arm?tkDelRow(x,'list-del',x.id):''}</div>`}
     h+='</div>'}
   return h;
 }
@@ -8063,6 +8071,9 @@ function npMakeTracker(pid,pname){
   const t={id:tkId(),name:tkCut(pname,80)||'Tracker',role:'',proj:pid,updated:Date.now(),steps:[],todo:[],todo0:[]};
   d.people.push(t);d.cur=t.id;tkSave(d,null);
 }
+/* ⋯ menu: Edit, Download, Delete (Delete asks first in a row under the card) */
+const tkMoreMenu=(id,edit,del)=>`<details class="xio tk-more"><summary class="chip" aria-label="More: edit, download or delete" title="More">⋯</summary><div class="pf-menu" role="menu">${edit?`<button role="menuitem" data-tk="${edit}" data-tv="${esc(id)}">✏️ Edit name, label, team</button>`:''}<button role="menuitem" data-tk="dl" data-tv="${esc(id)}">⬇️ Download as .md</button><button role="menuitem" class="del" data-tk="${del}" data-tv="${esc(id)}">🗑 Delete</button></div></details>`;
+const tkDelRow=(x,del,id)=>`<div class="tk-delrow" role="alert"><span>Delete “${esc(x.name)}” and its ${tkPlural(x.steps.length,'step')}? This cannot be undone. Download it first to keep a copy.</span><div class="row"><button class="chip tk-arm" data-tk="${del}" data-tv="${esc(id)}">Yes, delete</button><button class="chip" data-tk="list-nodel">Cancel</button></div></div>`;
 /* "Project: X · Switch project" under the Tracker heading */
 function tkProjLine(){const pn=tkPname(tkPid());return pn?`Project: <b>${esc(pn)}</b> · its Study and Tracker go together. <button class="chip" data-a="projects">📁 Switch project</button>`:'Keep track of what you did and what is left, step by step. Make a project on Study → Projects to group trackers with their Study.'}
 /* a tracker as Markdown in the same layout the importer reads, so a download can be imported again */
