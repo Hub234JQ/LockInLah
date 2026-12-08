@@ -773,7 +773,7 @@ body.chat-open #menufab:not(.open){z-index:40}
 .chatpanel #ansown{min-height:72px;margin-top:4px}
 .chatpanel .chd #chstyb{font-size:14px;font-weight:700}
 .chatpanel .chd #chstyb.on{background:rgba(255,255,255,.24)}
-.chatpanel[hidden],.chatpanel .chsty[hidden],.chatfab[hidden],.chatpanel .chsub[hidden]{display:none!important}
+.chatpanel .chthreads[hidden],.chatpanel[hidden],.chatpanel .chsty[hidden],.chatfab[hidden],.chatpanel .chsub[hidden]{display:none!important}
 @keyframes chin{from{transform:translateY(12px) scale(.98);opacity:0}}@keyframes fade{from{opacity:0}}
 @media (max-width:600px){.chatpanel{width:min(360px,calc(100vw - 16px));height:min(56dvh,520px);right:8px;bottom:calc(8px + env(safe-area-inset-bottom))}
 .chatpanel.big{width:calc(100vw - 16px);height:calc(100dvh - 90px)}
@@ -3223,7 +3223,7 @@ function chatUI(){
   }
   if(!pan){pan=document.createElement('div');pan.id='chatpanel';pan.className='chatpanel'+(ls.get(CPOS,{}).big&&!PHONE()?' big':'');pan.setAttribute('role','dialog');pan.setAttribute('aria-label','Study chat');
     pan.innerHTML='<div class="chd" title="Drag to move"><div class="cht"><b>Ask '+esc(AINAME)+'</b><div id="chwhere"></div></div><button id="chsplit" aria-label="Split screen" title="Split screen" aria-pressed="false">◫</button><button id="chsize" aria-label="Bigger or smaller" title="Bigger / smaller (or pinch with two fingers)">⤢</button><button id="chstyb" aria-label="How the AI answers" title="How the AI answers">Aa</button><button id="chclr" aria-label="Delete chats shown" title="Delete the chats shown">🗑</button><button id="chclose" aria-label="Close chat" title="Close">✕</button></div>'
-      +'<div class="chthreads"><select id="chat-thread" aria-label="Conversation"></select><button class="chip" id="chat-new" type="button">+ New chat</button></div><div class="chdel" id="chdel" role="alertdialog" aria-label="Delete chat" hidden><span id="chdeltxt"></span><button class="chip" id="chdelyes" type="button">Delete</button><button class="chip" id="chdelno" type="button">Cancel</button></div><div class="chsty" id="chsty" hidden></div><div class="chsub">Or ask in your own app: <button data-sub="claude" title="Opens claude.ai with this question (uses your Claude subscription)">Claude ↗</button><button data-sub="chatgpt" title="Opens chatgpt.com with this question (uses your ChatGPT subscription)">ChatGPT ↗</button></div><div class="chb" id="chatbody" tabindex="0" aria-label="Chat messages"></div>'
+      +'<div class="chthreads" hidden><select id="chat-thread" aria-label="Conversation"></select><button class="chip" id="chat-new" type="button">+ New chat</button></div><div class="chdel" id="chdel" role="alertdialog" aria-label="Delete chat" hidden><span id="chdeltxt"></span><button class="chip" id="chdelyes" type="button">Delete</button><button class="chip" id="chdelno" type="button">Cancel</button></div><div class="chsty" id="chsty" hidden></div><div class="chsub">Or ask in your own app: <button data-sub="claude" title="Opens claude.ai with this question (uses your Claude subscription)">Claude ↗</button><button data-sub="chatgpt" title="Opens chatgpt.com with this question (uses your ChatGPT subscription)">ChatGPT ↗</button></div><div class="chb" id="chatbody" tabindex="0" aria-label="Chat messages"></div>'
       +'<div class="ch-prompts" id="ch-prompts" aria-label="Suggested questions" hidden></div>'+['nw','n','ne','e','se','s','sw','w'].map(side=>`<div class="chgrip" data-resize="${side}" title="Drag to resize" aria-hidden="true"></div>`).join('')+'<div class="chbar"><div class="chmod" id="chmod"></div><button class="chip chlatest" id="chlatest" type="button" aria-label="Jump to latest" title="Jump to latest" hidden>↓</button></div><div class="chf"><textarea id="askin" rows="1" placeholder="Ask about this question…" aria-label="Your question"></textarea><button class="chsend" id="chsend" aria-label="Send">➤</button></div>';
     document.body.appendChild(pan);
     pan.querySelector('#chat-thread').addEventListener('change',e=>openChatThread(e.target.value));
@@ -3310,7 +3310,7 @@ function chatUI(){
     const pend=e=>{if(!pz||e.touches.length>=2)return;pz=null;pan.classList.remove('drag');saveChatSize(pan)};
     pan.addEventListener('touchend',pend);pan.addEventListener('touchcancel',pend);
   }
-  {const label='Ask '+(SAMPLE?AINAME:'AI');fab.setAttribute('aria-label',label);fab.title=label;pan.querySelector('.cht b').textContent=ASKQ?.tk?'Tracker chat':'Study chat';
+  {const label='Ask '+(SAMPLE?AINAME:'AI');fab.setAttribute('aria-label',label);fab.title=label;pan.querySelector('.cht b').textContent='Study chat';
    const ai=document.getElementById('askin'),sb=document.getElementById('chsend');if(ai)ai.placeholder=SAMPLE?(ASKQ?.q?'Ask about this question…':ASKQ?.tk?'Ask about this tracker…':'Ask a study question…'):'Set up an AI provider in Settings to ask here';if(sb)sb.disabled=!SAMPLE||ASKING;const cs=pan.querySelector('.chsub');if(cs)cs.hidden=!(ls.get(PROVS.claude.key,'')||ls.get(PROVS.openai.key,''));}
   const was=pan.hidden;fab.hidden=!show||CHATOPEN;
   calc.hidden=!show||!question;
@@ -3444,8 +3444,8 @@ function expireChatHistory(){
 function fillAsk(q=null,reveal=true){
   CHAT_SCREEN={q,reveal};
   const tk=q?null:tkChatInfo();
-  if(tk&&((CHAT_VIEW===''&&ASKQ?.tk?.pid!==tk.pid)||(CHAT_VIEW.startsWith('tracker@')&&CHAT_VIEW!==tk.id))){CHAT_VIEW=tk.id;chatOffset=null}
-  else if(!tk&&CHAT_VIEW.startsWith('tracker@')){CHAT_VIEW='';chatOffset=null}
+  /* one chat per project: every message of this project shows together; the screen you are on only changes what the AI is told */
+  if(CHAT_VIEW){CHAT_VIEW='';chatOffset=null}
   let lab=CHAT_VIEW.startsWith('lab@')?CHAT_VIEW.slice(4):null;
   const thread=chatThreads().find(row=>row.id===CHAT_VIEW);
   if((lab&&!Object.hasOwn(LN,lab))||(!lab&&CHAT_VIEW&&!thread&&!CHAT_VIEW.startsWith('tracker@'))){CHAT_VIEW='';lab=null;chatOffset=null}
@@ -3509,7 +3509,7 @@ function chatGroups(){
     else if(key.endsWith(':chat'))for(const [id,rows] of Object.entries(ls.get(key,{})||{}))if(Array.isArray(rows))group(key.slice(0,-5),id).legacy=rows;
   }
   if(CHAT.id)group(KEY,CHAT.id);
-  const visible=({key,id})=>!CHAT_VIEW||(key===KEY&&(id===CHAT_VIEW||CHAT_VIEW===labThread(BY[id]?.l)));
+  const visible=({key,id})=>key===KEY&&(!CHAT_VIEW||(id===CHAT_VIEW||CHAT_VIEW===labThread(BY[id]?.l)));
   return [...groups.values()].filter(visible);
 }
 /* delete every conversation shown in the chat right now (all chats, one lab, or one thread) */
@@ -12282,7 +12282,7 @@ function toWhere(){stopSongPreview();if(typeof GATE!=='undefined'&&GATE&&(!SY.us
 /* ----- Help: a short user guide and "What's new" (the version history). A dot on Help shows until you open What's new. ----- */
 const APP_VER='3.7';
 const CHANGES=[
-  {v:'3.7',d:'8 Dec 2026',items:['Install Revision Quiz from the login page or Profile','Review saved questions offline and sync when you reconnect','Enable notifications for upcoming dates from the Timeline','Karaoke opens at song search and Play as guest opens the game library','Profile fits better on phones: name no longer hides behind coins, stats in one row','Games page: coins at the top, coloured game cards and a Last played tag','Quiz page: a bigger Start button, and Resume and Settings keep their names on phones','Help: search the guide, and the tabs fit in one row on phones','Project page: Review wrong answers in one tap, Sign in buttons for the Tracker, smaller stats on phones','Music: show what you play in Spotify through ListenBrainz (free, no download)','Study chat: tidier messages with model, time and Copy on one small line','AI model names are short and readable, with the maker shown in the menu']},
+  {v:'3.7',d:'8 Dec 2026',items:['Install Revision Quiz from the login page or Profile','Review saved questions offline and sync when you reconnect','Enable notifications for upcoming dates from the Timeline','Karaoke opens at song search and Play as guest opens the game library','Profile fits better on phones: name no longer hides behind coins, stats in one row','Games page: coins at the top, coloured game cards and a Last played tag','Quiz page: a bigger Start button, and Resume and Settings keep their names on phones','Help: search the guide, and the tabs fit in one row on phones','Project page: Review wrong answers in one tap, Sign in buttons for the Tracker, smaller stats on phones','Music: show what you play in Spotify through ListenBrainz (free, no download)','Study chat: tidier messages with model, time and Copy on one small line','AI model names are short and readable, with the maker shown in the menu','Study chat: one chat per project. Quiz, Tracker and your own questions share it, and each project keeps its own history']},
   {v:'3.6',d:'8 Dec 2026',items:['Account types: Super admin, Admin, User and Guest; your type shows on your Profile','Admin: Feedback list loads for admins','Fixed: adding a date by hand on the Timeline works again']},
   {v:'3.5',d:'8 Dec 2026',items:['Feedback: report a bug or share an idea from Help → Feedback, and see its status','Edit project: name, Quiz topics and Tracker in separate sections','Rename a project from the ✏️ beside its title','Timeline: dates imported from a PDF with only week numbers no longer vanish (set Week 1 first)','Anime quiz: the anime name box sits beside the title and works for Opening too']},
   {v:'3.4',d:'8 Dec 2026',items:['Easier to find on Google: clearer page title and description','A picture preview when you share the link in chats','What\'s new lists every version from 1.0; tap a version to open or close it']},
