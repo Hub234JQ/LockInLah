@@ -2,9 +2,11 @@
 
 A one-page quiz for polytechnic students revising. Open the built-in **AML Test 2** practice or make quizzes from your own notes.
 
-Live site: https://hub234jq.github.io/Revision-Quiz/
+Live site: https://hub234jq.github.io/LockInLah/
 
-[LockInLah Privacy Policy](https://hub234jq.github.io/Revision-Quiz/privacy.html)
+[LockInLah Privacy Policy](https://hub234jq.github.io/LockInLah/privacy.html)
+
+For an optional Spotify developer client, use `https://hub234jq.github.io/LockInLah/` as the redirect URL.
 
 ## Run locally
 
@@ -51,7 +53,7 @@ The repository's default Firebase configuration connects the local copy to the s
 
 ### Detect music playing on Windows
 
-1. On the Windows laptop playing your music, download [RevisionQuiz-Music.exe](https://hub234jq.github.io/Revision-Quiz/tools/RevisionQuiz-Music.exe) and open it once. If Windows says it protected your PC, click **More info**, then **Run anyway** (the file is not code-signed). It installs itself to `%LOCALAPPDATA%\RevisionQuiz` and asks whether to start with Windows.
+1. On the Windows laptop playing your music, download [RevisionQuiz-Music.exe](https://hub234jq.github.io/LockInLah/tools/RevisionQuiz-Music.exe) and open it once. If Windows says it protected your PC, click **More info**, then **Run anyway** (the file is not code-signed). It installs itself to `%LOCALAPPDATA%\RevisionQuiz` and asks whether to start with Windows.
 2. It runs hidden as a ♪ icon near the clock (right-click it to turn **Start with Windows** on or off, or **Quit**).
 3. In LockInLah, tap the ✦ menu bubble, choose **Music**, then **Connect** beside **This laptop**. If your browser asks to look for devices on your network, click **Allow**.
 
@@ -107,7 +109,7 @@ AI can write questions from your notes, generate new quizzes and help you unders
 - **Ask AI** is available from the ✦ menu. In a quiz, the tutor and its suggested prompts use the current question. New messages show the date and time. Set automatic deletion under **Profile → Settings → Quiz → Chat history**, or choose **Keep**. Expiration is checked while the app is open.
 - **On the website**, go to **Settings → AI** and choose a provider. Follow the link to create an API key, paste it into the app and press **Save key**. To switch to a provider with a saved key, press **Select** next to its name. Use **Test it** to check the key.
 - **Provider options** include Gemini, OpenRouter and Mistral (free), Cerebras (free with a card required at sign-up), and Claude and ChatGPT (pay per use).
-- **On claude.ai**, the artifact uses Claude without a separate API key. To refresh the artifact, give Claude the current repository file. GitHub Pages updates separately. [Latest index.html](https://github.com/Hub234JQ/Revision-Quiz/blob/main/index.html)
+- **On claude.ai**, the artifact uses Claude without a separate API key. To refresh the artifact, give Claude the current repository file. GitHub Pages updates separately. [Latest index.html](https://github.com/Hub234JQ/LockInLah/blob/main/index.html)
 
 ### Ollama on your computer
 
