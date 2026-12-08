@@ -1,10 +1,10 @@
-const CACHE = 'revision-quiz-app-shell-v4';
+const CACHE = 'revision-quiz-app-shell-v6';
 const app = self.registration.scope;
 const index = new URL('./', app).href;
 const sdk = ['firebase-app.js', 'firebase-auth.js', 'firebase-firestore.js'].map(
   file => 'https://www.gstatic.com/firebasejs/11.0.2/' + file
 );
-const files = ['manifest.webmanifest', 'karaoke-romaji.js', 'icons/icon-64.png', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'];
+const files = ['manifest.webmanifest', 'karaoke-romaji.js', 'compilation-export-worker.js', 'icons/icon-64.png', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-192.png?v=lockinlah', 'icons/icon-512.png?v=lockinlah', 'icons/lockinlah-maskable.png', 'icons/lockinlah.ico'];
 const assets = new Set(files.map(path => new URL(path, app).href).concat(sdk));
 
 self.addEventListener('install', event => {
