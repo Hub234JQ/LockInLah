@@ -31,7 +31,7 @@ The repository's default Firebase configuration connects the local copy to the s
 - Open **Study** to pick labs and filters, or use a **Continue** card to resume a saved quiz.
 - Open the **Question tracker** and tap a numbered square to review your answer. Deleting a saved quiz keeps the answers already recorded in the lab’s progress.
 - The phone navigation has **Project**, **Games** and **Profile**. Use the Quiz and Tracker cards in Project, and open Help from Profile.
-- **Project → Timeline → Import PDF or CSV** turns lesson plans into an editable review. Dates in the PDF take precedence over teaching-week estimates. If the plan has only week numbers, confirm or enter the Monday of Week 1. Download the review as a CSV to edit it in a spreadsheet. To update previously saved dates, use **More timeline options → Export timeline CSV**, edit the spreadsheet and import it again. Keep the ID column so edits update existing entries.
+- **Project → Timeline → Import timetable** accepts PDFs, PNG/JPEG/WebP screenshots or photos, and CSV. Scans and images use English text recognition in the browser. Review the dates before saving. Exact dates take precedence over week estimates, and plans with only week numbers may need the Monday of Week 1. To update existing entries in a spreadsheet, export the saved timeline CSV and keep its ID column when importing it again.
 - Google sign-in syncs quiz progress and saved quizzes across devices. Refreshing in the same tab returns to the current page or question and restores your scroll position. If you refresh while creating a project, select any pending upload files again.
 
 ## Study tools
