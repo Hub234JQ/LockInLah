@@ -511,6 +511,20 @@ body.chat-open #menufab:not(.open){z-index:40}
 .aq-more summary{cursor:pointer;font-weight:600;min-height:28px;display:flex;align-items:center;gap:6px}
 .aq-more[open] summary{margin-bottom:4px}
 @media(max-width:650px){.aq-levels.aq-type{grid-template-columns:repeat(2,minmax(0,1fr))}.aq-row2{grid-template-columns:1fr;gap:10px}}
+.auth-layout{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:14px;max-width:850px;margin:clamp(18px,6vh,60px) auto 0;align-items:start}
+.auth-layout .zone{margin:0;padding:clamp(16px,3vw,24px);min-width:0}
+.auth-brand{margin:0 0 6px;color:var(--co);font-weight:700;font-size:14px}
+.auth-card h2{font-size:clamp(21px,3vw,26px);margin:0 0 14px}
+.auth-card .set-tabs{display:grid;grid-template-columns:1fr 1fr;margin:0 0 14px;width:100%}
+.auth-copy{margin:0 0 14px;color:var(--mut)}
+.auth-actions .btn{min-height:44px}
+.auth-actions> .btn{width:100%}
+.auth-card #syncst{margin:10px 0 0}
+.auth-card #syncst:empty{display:none}
+.auth-games h3{display:flex;align-items:center;gap:8px;margin:0 0 6px}
+.auth-games .play-grid{grid-template-columns:1fr;gap:8px}
+.auth-games .play-tile{padding:12px}
+@media(max-width:700px){.auth-layout{grid-template-columns:1fr;max-width:520px}}
 .aq-result .aq-score{font-size:clamp(26px,5vw,34px);font-weight:700;margin-bottom:8px}
 .aq-result-actions{display:flex;flex-wrap:wrap;gap:8px}
 @media(max-width:650px){
@@ -552,6 +566,10 @@ body.chat-open #menufab:not(.open){z-index:40}
 .adm-directory-grid .adm-who{font-size:13px}
 .adm-directory-grid .adm-who b{font-size:14px}
 .adm-directory-grid .adm-act .chip{width:100%;white-space:normal;padding-inline:6px}
+.adm-directory-grid .adm-act{display:grid;gap:2px;margin-top:auto}
+.adm-delete{border:0;border-radius:8px;padding:6px;min-height:36px;background:transparent;color:var(--mut);font-size:12px;cursor:pointer}
+.adm-delete:hover,.adm-delete:focus-visible{color:var(--no);background:var(--zone)}
+
 @media(max-width:1020px){.adm-directory-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:660px){.adm-directory-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .aq-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin:0 0 12px}.aq-bar .set-tabs{margin:0;flex-wrap:wrap;overflow:visible}.aq-tabs .chip{min-height:44px}.aq-tabs .chip span{margin-inline-end:4px}.aq-acts{display:flex;gap:6px;flex-wrap:wrap}.aq-quit{display:flex;justify-content:flex-end;margin:-4px 0 6px}
@@ -599,8 +617,14 @@ body.chat-open #menufab:not(.open){z-index:40}
 #bonus-library-list ul{list-style:none;margin:0 0 8px;padding:0;border:1px solid var(--line);border-radius:9px;background:var(--bg)}
 .bonus-source-group h5{font-size:14px;margin:12px 0 4px}
 .bonus-source-group .mut{font-weight:400}
-#bonus-sources{border:1px solid var(--line);border-radius:12px;padding:8px 12px}
-#bonus-sources .bonus-source-group label{display:flex;align-items:center;gap:8px;padding:5px 0;overflow-wrap:anywhere}
+#bonus-quiz .aq-group>.lbl{margin-top:0}
+.aq-levels.folder-quiz-modes{grid-template-columns:repeat(2,minmax(0,1fr))}
+.bonus-source-picker{min-width:0;margin-top:8px;border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+#bonus-sources .bonus-source-group label{display:flex;align-items:center;gap:8px;min-height:40px;padding:6px 8px;border-radius:8px;overflow-wrap:anywhere;cursor:pointer}
+#bonus-sources .bonus-source-group label:hover{background:var(--bg)}
+#bonus-sources .bonus-source-group label input{flex:none;margin:0;accent-color:var(--co)}
+.folder-quiz-start p{margin-bottom:8px}
+@media(max-width:520px){.bonus-source-toolbar .bonus-search{flex-basis:100%}.folder-quiz-start .btn{width:100%}}
 @media(max-width:520px){
   .bonus-library-toolbar .bonus-search{flex-basis:100%}
   .bonus-library-actions{flex-wrap:wrap}
@@ -3678,7 +3702,7 @@ function spendCoins(n){n=Math.max(0,Math.round(+n||0));if(coins()<n)return false
 /* Admin add-ons with account-level preferences. */
 const ADMIN_FEATURES=[
   {key:'free-reveal',icon:'🪙',name:'Free "Reveal more" for admins',desc:'On: admins reveal for free in Anime quiz. Off: admins pay coins like everyone.',def:true},
-  {key:'unlimited-quiz',icon:'🔞',name:'Bonus Quiz access',desc:'Show the Bonus Quiz tab on your account.',def:true,manager:true},
+  {key:'unlimited-quiz',icon:'🎬',name:'Folder Quiz access',desc:'Show Folder Quiz in Anime quiz and Admin for your account.',def:true,manager:true},
 ];
 const featKey=k=>'amlq-admin-feat-'+k;
 function feat(k){const f=ADMIN_FEATURES.find(x=>x.key===k);const v=ls.get(featKey(k),null);return v==null?!!f?.def:v===true}
@@ -6590,7 +6614,13 @@ const BONUS_SYNC_INTERVAL=24*60*60*1000;
 const bonusDurations=new Map();
 let bonusDbPromise,bonusPlayer,bonusMediaUrl,bonusExport,bonusFolders;
 function bonusQuizOwner(){return adultAnimeAllowed()&&!SY.user?.isAnonymous?SY.user?.uid:''}
-function bonusLibraryOwner(){return ISADMIN&&ANIME_MANAGER&&!SY.user?.isAnonymous?SY.user?.uid:''}
+function bonusLibraryOwner(){return ISADMIN&&ANIME_MANAGER?bonusQuizOwner():''}
+function refreshFolderQuizAccess(){
+  if(bonusQuizOwner())return;
+  clearRestrictedAnimeRun(bonusQuiz);
+  stopBonusClip();
+  if(ADM.tab==='bonus-videos')ADM.tab='features';
+}
 function stopBonusClip(){
   bonusExport?.abort();
   bonusPlayer?.pause();
@@ -6623,29 +6653,43 @@ async function bonusClipStorage(mode,operation,storeName='clips'){
 }
 
 function bonusQuizSetup(){
-  return `<section id="bonus-quiz">
-    <div class="bonus-head">
-      <div><h3 id="unlimited-quiz-title" tabindex="-1">Bonus Quiz</h3><p class="mut">MP4 and WebM clips stay in this browser.</p></div>
-      <button class="btn" data-a="restricted-anime-bonus" disabled>Play Bonus Quiz</button>
-    </div>
-    <div id="bonus-options" class="uq-link-row" style="margin-bottom:12px">
-      <label class="field">Mode<select id="bonus-mode" aria-label="Mode">
-        <option value="full" ${bonusQuiz.mode==='full'?'selected':''}>Full video</option><option value="clips" ${bonusQuiz.mode==='clips'?'selected':''}>Clips</option>
-      </select></label>
-      <label class="field" id="bonus-difficulty-field" ${bonusQuiz.mode==='clips'?'':'hidden'}>Difficulty<select id="bonus-difficulty" aria-label="Difficulty">
-        ${Object.entries(BONUS_LENGTHS).map(([key,length])=>`<option value="${key}" ${bonusQuiz.difficulty===key?'selected':''}>${key[0].toUpperCase()+key.slice(1)} (${length} seconds)</option>`).join('')}
-      </select></label>
-      <p class="mut" id="bonus-clip-guide" ${bonusQuiz.mode==='clips'?'':'hidden'}>Up to three 10-second excerpts per video. Longer hints cost ${BONUS_HINT_COST} coins.</p>
-    </div>
-    <fieldset id="bonus-sources" hidden><legend>Videos to include</legend>
-      <div class="bonus-source-toolbar">
-        <label class="bonus-search">${ic('search')}<input id="bonus-source-filter" type="search" aria-label="Find a source" placeholder="Search folders or videos"></label>
-        <button type="button" class="chip" id="bonus-select-all">Select all</button>
-        <button type="button" class="chip" id="bonus-clear-all">Clear all</button>
+  const clips=bonusQuiz.mode==='clips';
+  const choice=(setting,value,label,detail='')=>{
+    const selected=bonusQuiz[setting]===value;
+    return `<button type="button" class="chip${selected?' on':''}" data-bonus-setting="${setting}" value="${value}" aria-pressed="${selected}">${label}${detail?'<small>'+detail+'</small>':''}</button>`;
+  };
+  return `<section id="bonus-quiz" class="aq-start" aria-labelledby="unlimited-quiz-title">
+    <h3 id="unlimited-quiz-title" tabindex="-1">Folder Quiz</h3>
+    <p class="mut">Play with linked MP4 or WebM videos from this device.</p>
+    <div class="aq-group">
+      <div class="lbl" id="bonus-mode-label">Playback mode</div>
+      <div class="aq-levels aq-type folder-quiz-modes" role="group" aria-labelledby="bonus-mode-label">
+        ${choice('mode','full','Full video','Use the entire video')}
+        ${choice('mode','clips','Clips','Guess from short excerpts')}
       </div>
-      <div id="bonus-source-options"></div>
-    </fieldset>
-    <p class="mut" id="bonus-play-status" role="status">Loading videos…</p>
+    </div>
+    <div class="aq-group" id="bonus-difficulty-field" ${clips?'':'hidden'}>
+      <div class="lbl" id="bonus-level-label">Difficulty</div>
+      <div class="aq-levels" role="group" aria-labelledby="bonus-level-label">
+        ${['easy','normal','hard'].map(key=>choice('difficulty',key,key[0].toUpperCase()+key.slice(1)+' · '+BONUS_LENGTHS[key]+'s')).join('')}
+      </div>
+      <p class="mut aq-hint">Up to three 10-second clips per video. Longer hints cost ${BONUS_HINT_COST} coins.</p>
+    </div>
+    <div class="aq-group" id="bonus-sources" hidden>
+      <div class="lbl" id="bonus-sources-label">Videos to include</div>
+      <div class="bonus-source-picker" role="group" aria-labelledby="bonus-sources-label">
+        <div class="bonus-source-toolbar">
+          <label class="bonus-search">${ic('search')}<input id="bonus-source-filter" type="search" aria-label="Find a source" placeholder="Search folders or videos"></label>
+          <button type="button" class="chip" id="bonus-select-all">Select all</button>
+          <button type="button" class="chip" id="bonus-clear-all">Clear all</button>
+        </div>
+        <div id="bonus-source-options"></div>
+      </div>
+    </div>
+    <div class="aq-group folder-quiz-start">
+      <p class="mut" id="bonus-play-status" role="status">Loading videos…</p>
+      <button class="btn" data-a="restricted-anime-bonus" disabled>Start</button>
+    </div>
   </section>`;
 }
 async function refreshBonusPlay(){
@@ -7211,13 +7255,17 @@ function restrictedAnimePage(bonus=VIEW==='bonus-quiz'){
   }
   const bonusPanel=app.querySelector('#bonus-quiz');
   if(bonusPanel){
-    bonusPanel.querySelector('#bonus-mode').addEventListener('change',event=>{
-      bonusQuiz.mode=event.target.value;
-      const clips=bonusQuiz.mode==='clips';
-      bonusPanel.querySelector('#bonus-difficulty-field').hidden=!clips;
-      bonusPanel.querySelector('#bonus-clip-guide').hidden=!clips;
+    bonusPanel.addEventListener('click',event=>{
+      const choice=event.target.closest('[data-bonus-setting]');
+      if(!choice)return;
+      const setting=choice.dataset.bonusSetting;
+      bonusQuiz[setting]=choice.value;
+      for(const button of choice.parentElement.querySelectorAll('button')){
+        button.classList.toggle('on',button===choice);
+        button.setAttribute('aria-pressed',button===choice);
+      }
+      bonusPanel.querySelector('#bonus-difficulty-field').hidden=bonusQuiz.mode!=='clips';
     });
-    bonusPanel.querySelector('#bonus-difficulty').addEventListener('change',event=>{bonusQuiz.difficulty=event.target.value});
     refreshBonusPlay();
   }
   unlimitedCoverFeedback();
@@ -7370,7 +7418,7 @@ function webTabs(cur){
   const t=[['scene','guess-mode','scene','Scene & Opening','film']];
   const out=signedOutVisitor();
   if(canOpenUnlimitedQuiz()&&!out)t.push(['restricted','restricted-anime','','Generate quiz','dice']);
-  if(!out&&bonusQuizOwner())t.push(['bonus','restricted-anime-bonus-tab','','Bonus Quiz','film']);
+  if(!out&&bonusQuizOwner())t.push(['bonus','restricted-anime-bonus-tab','','Folder Quiz','film']);
   const lb=cur==='scene'?guessBoard(guess):cur==='char'?'char':'coins';
   const on=cur==='char'?'scene':cur;
   return `<div class="aq-bar"><div class="set-tabs aq-tabs" role="tablist" aria-label="Game mode">${t.map(([k,a,v,l,icon])=>`<button class="chip${on===k?' on':''}" role="tab" aria-selected="${on===k}" data-a="${a}" ${v?`data-v="${v}"`:''}>${ic(icon)}${l}</button>`).join('')}</div>
@@ -10609,7 +10657,7 @@ app.addEventListener('click',e=>{
     const feature=ADMIN_FEATURES.find(f=>f.key===b.dataset.v);
     if(!ISADMIN||!feature||(feature.manager&&!ANIME_MANAGER))return;
     ls.set(featKey(feature.key),!feat(feature.key));
-    if(feature.manager&&!canOpenUnlimitedQuiz())clearRestrictedAnimeRun();
+    if(feature.manager)refreshFolderQuizAccess();
     adminPage();app.querySelector(`[data-a="adm-feat"][data-v="${feature.key}"]`)?.focus({preventScroll:true});
   }
   else if(a==='adm-tab'){
@@ -10870,8 +10918,8 @@ function syncRefresh(ch){
   if(has(THEME_KEY)||has(THEME_MODE))applyTheme();
   if(has(CHAT_RETENTION)||ch.some(key=>key.includes(':chat-log:')))expireChatHistory();
   if(has(featKey('unlimited-quiz'))&&ANIME_MANAGER){
-    if(!canOpenUnlimitedQuiz())clearRestrictedAnimeRun();
-    if(VIEW==='admin'&&ADM.tab==='features')adminPage();else redrawAnimeTabs();
+    refreshFolderQuizAccess();
+    if(VIEW==='admin')adminPage();else redrawAnimeTabs();
   }
   if(ch.includes(TK_KEY)&&VIEW==='tracker'&&!TK.imp&&!TK.form)trackerPage();
   if(VIEW==='home')home();else if(VIEW==='proj'&&!NPFORM&&!EDP&&!NPT&&!MAN)projects();else if(VIEW==='settings')settings();else if(VIEW==='profile')profile();
@@ -11182,7 +11230,7 @@ async function setAnimeGrant(uid,allow){
   try{
     if(allow){await SY.fs.setDoc(animeAccessRef(uid),{granted:true,by:SY.user.uid,at:SY.fs.serverTimestamp()});animeAdmin.allowed.add(uid)}
     else{await SY.fs.deleteDoc(animeAccessRef(uid));animeAdmin.allowed.delete(uid)}
-    animeAdmin.msg=allow?'Bonus Quiz access granted.':'Bonus Quiz access removed.';
+    animeAdmin.msg=allow?'Folder Quiz access granted.':'Folder Quiz access removed.';
   }catch{animeAdmin.msg='Could not update access.'}
   finally{animeAdmin.busy=false;refreshAnimeAdmin()}
 }
@@ -11412,7 +11460,8 @@ function adminPage(){
   const now=Date.now(),seen=r=>r.lastSeen?.toMillis?.()||0,online=r=>now-seen(r)<ONLINE_MS;
   const isAdm=r=>ADM.admins.has(r.uid),users=rows.filter(r=>!isAdm(r)&&seen(r)),onU=users.filter(online),onA=rows.filter(r=>isAdm(r)&&online(r));
   const canManageVideos=!!bonusLibraryOwner();
-  const tab=ADM.tab==='bonus-videos'&&!canManageVideos?'features':ADM.tab||'online';
+  if(ADM.tab==='bonus-videos'&&!canManageVideos)ADM.tab='features';
+  const tab=ADM.tab||'online';
   const admins=rows.filter(isAdm),byLast=(a,b)=>seen(b)-seen(a);
   const stat=(n,t,ic)=>`<div class="adm-stat"><span class="adm-ic">${ic}</span><div><b>${n}</b><span>${t}</span></div></div>`;
   const card=r=>{
@@ -11422,8 +11471,8 @@ function adminPage(){
         <b>${esc(r.name||'(no name)')}${self?' <span class="mut">(you)</span>':''}</b></div>
       <div class="adm-who">${email?`<span class="mut">${esc(email)}</span>`:''}<span class="mut adm-seen">${on?'<span class="adm-on">Online now</span>':'Last seen '+esc(when(r.lastSeen))}</span>
         ${isA?'<span><span class="tag">Admin</span></span>':''}</div>
-      ${self?'':`<div class="adm-act"><button class="chip" data-a="adm-set" data-uid="${esc(r.uid)}" data-v="${isA?0:1}">${isA?'Remove admin':'Make admin'}</button></div>
-        ${tab==='users'?`<button class="linkbtn" data-a="adm-registration" data-uid="${esc(r.uid)}">Delete account</button>`:''}`}
+      ${self?'':`<div class="adm-act"><button class="chip" data-a="adm-set" data-uid="${esc(r.uid)}" data-v="${isA?0:1}">${isA?'Remove admin':'Make admin'}</button>
+        ${tab==='users'?`<button class="adm-delete" data-a="adm-registration" data-uid="${esc(r.uid)}">Delete account</button>`:''}</div>`}
     </article>`;
   };
   const tb=(k,label)=>`<button class="chip${tab===k?' on':''}" aria-pressed="${tab===k}" data-a="adm-tab" data-v="${k}">${label}</button>`;
@@ -11528,17 +11577,25 @@ function gate(){
       <p class="mut">Leave it blank to use ${esc(googleName)}.</p>
       <div class="row"><button class="btn" type="submit" ${AUTH_SCREEN.saving?'disabled':''}>Register</button><button class="chip" type="button" data-a="syncin">Choose another account</button></div>
     </form>`:`<button class="btn" data-a="syncin" ${SY.loading||!SY.ready?'disabled':''}>${SY.ready?registering?'Continue with Google':'Sign in with Google':'Loading…'}</button>`;
-  app.innerHTML=`<div class="gap"></div><section class="zone" style="max-width:560px;margin:0 auto">
-    <p style="margin:0 0 6px;font:700 15px 'Space Grotesk',Inter,sans-serif;color:var(--co)">Revision Quiz</p>
-    <nav class="set-tabs" aria-label="Account">
-      <button class="chip${registering?'':' on'}" data-a="auth-screen" data-v="login" aria-pressed="${!registering}">Login</button>
-      <button class="chip${registering?' on':''}" data-a="auth-screen" data-v="register" aria-pressed="${registering}">Register</button>
-    </nav>
-    <h2 style="font-size:24px;margin-bottom:6px">${registering?'Register your account':'Log in to Revision Quiz'}</h2>
-    <p class="mut" style="margin:0 0 14px">${registering?'Use a Google account, then choose a username or keep your default name.':'Choose the Google account you registered with. This browser keeps you signed in.'}</p>
-    ${action}<p class="mut" id="syncst" style="margin:10px 0 0" role="status">${esc(SY.status)}</p>${PRIVACY}</section>
-    <div class="gap"></div><section class="zone" style="max-width:560px;margin:0 auto"><h3 style="margin-bottom:4px">🎮 Play without an account</h3><p class="mut" style="margin:0 0 12px">Games are open to everyone. Sign in to save coins and play online.</p>
-    <div class="play-grid">${GAMES.map(g=>`<button class="play-tile" data-a="${g.a}"><b>${ic(g.icon)}${esc(g.name)}</b><span>${esc(g.desc())}</span></button>`).join('')}</div></section>`;
+  app.innerHTML=`<div class="auth-layout">
+    <section class="zone auth-card" aria-labelledby="auth-title">
+      <p class="auth-brand">Revision Quiz</p>
+      <h2 id="auth-title">${registering?'Register your account':'Log in to Revision Quiz'}</h2>
+      <nav class="set-tabs" aria-label="Account">
+        <button class="chip${registering?'':' on'}" data-a="auth-screen" data-v="login" aria-pressed="${!registering}">Login</button>
+        <button class="chip${registering?' on':''}" data-a="auth-screen" data-v="register" aria-pressed="${registering}">Register</button>
+      </nav>
+      <p class="mut auth-copy">${registering?'Choose a Google account, then pick a username or use your default name.':'Choose the Google account you registered with. This browser keeps you signed in.'}</p>
+      <div class="auth-actions">${action}</div>
+      <p class="mut" id="syncst" role="status">${esc(SY.status)}</p>
+      ${PRIVACY}
+    </section>
+    <section class="zone auth-games" aria-labelledby="auth-games-title">
+      <h3 id="auth-games-title">${ic('gamepad')} Play without an account</h3>
+      <p class="mut auth-copy">Sign in to save coins and play online.</p>
+      <div class="play-grid">${GAMES.map(g=>`<button class="play-tile" data-a="${g.a}"><b>${ic(g.icon)}${esc(g.name)}</b><span>${g.a==='chess'?'Play the computer or a friend on this device.':'Guess the anime from a scene, opening song or character.'}</span></button>`).join('')}</div>
+    </section>
+  </div>`;
 }
 function saveTabView(){
   if(VIEW==='gate'||!app.firstElementChild)return;
