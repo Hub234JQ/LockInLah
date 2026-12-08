@@ -909,6 +909,7 @@ h3 small.mut{font-size:13px;font-weight:600;margin-left:6px}
 .tk-pvtodo .tk-pvsec{flex:1 1 0}
 .tk-pvtodo input[type=checkbox]{width:20px;height:20px;flex:none}
 @media(max-width:600px){.tk-pvtodo{flex-wrap:wrap}.tk-pvtodo input[type=text],.tk-pvtodo .tk-pvsec{flex:1 1 100%}.tk-step{padding-left:40px}.tk-acts{margin-left:0}.tk-askwrap .row{flex-wrap:wrap!important}}
+.quiz-go{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.quiz-go .btn{justify-content:center;text-align:center;padding-left:8px;padding-right:8px;white-space:nowrap}.set-sum{margin:0 0 10px}.set-more summary{cursor:pointer;font-weight:600;margin:10px 0 4px}
 </style>
 </head>
 <body>
@@ -2685,7 +2686,7 @@ let CFG=ls.get(KEY+':cfg',{labs:LABS.map(l=>l[0]),pool:'all',type:'mix',n:20});
 LABS.forEach(l=>{if(!(CFG.known||[]).includes(l[0])&&!CFG.labs.includes(l[0]))CFG.labs.push(l[0])});CFG.known=LABS.map(l=>l[0]);CFG.labs=CFG.labs.filter(k=>LN[k]);if(!CFG.order)CFG.order='in';
 if(CFG.labs.length>1)CFG.labs=[]; /* labs are picked one at a time */
 let S=ls.get(KEY+':s',null);           // current run: {ids,i,res:{id:'c'|'w'},ord:{id:[..]},sel,done}
-let RV=null;
+let RV=null,RVLIST=null;
 const usableGenerated=q=>q&&LN[q.l]&&(q.t==='s'?typeof q.a==='string'&&Array.isArray(q.k):Array.isArray(q.o)&&q.o.length===4);
 B.push(...ls.get(KEY+':gen',[]).filter(usableGenerated));
 const BY=Object.fromEntries(B.map(q=>[q.id,q]));
@@ -3488,7 +3489,7 @@ function status(){
 
 function review(){
   VIEW='review';
-  const q=BY[RV],r=P[q.id],lids=q.g?aiIds():idsOf(q.l),li=lids.indexOf(q.id),lx=count(lids);
+  const q=BY[RV],r=P[q.id],lids=RVLIST&&RVLIST.length&&RVLIST.includes(q.id)&&RVLIST.every(id=>BY[id])?RVLIST:q.g?aiIds():idsOf(q.l),li=lids.indexOf(q.id),lx=count(lids);
   let h=`<div class="top" style="justify-content:flex-start;gap:10px;flex-wrap:nowrap"><button class="backbtn" data-a="home" title="Back to tracker" aria-label="Back to tracker"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><span class="mut">${q.l} · ${esc(LN[q.l])} · <span class="c" title="right" aria-label="${lx.c} right"><b>${lx.c}</b></span> · <span class="w" title="wrong" aria-label="${lx.w} wrong"><b>${lx.w}</b></span></span><span style="display:flex;gap:8px;margin-left:auto;flex:none"><button class="backbtn" data-rev="${lids[li-1]||''}" title="Previous question" aria-label="Previous question" ${li?'':'disabled'}><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button class="backbtn" data-rev="${lids[li+1]||''}" title="Next question" aria-label="Next question" ${li<lids.length-1?'':'disabled'}><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button></span></div><div class="gap"></div><div class="cells big" style="margin:0 0 14px">${lids.map((id,j)=>`<button class="sq ${P[id]?P[id].r:''}" data-rev="${id}" style="${id===q.id?'outline:2px solid var(--co);outline-offset:2px':''}">${j+1}</button>`).join('')}</div><section class="card"><span class="tag">${r?(r.r==='c'?'You got it right':'You got it wrong'):'Not tried yet'}</span>${q.g?'<span class="tag">AI-generated</span>':''}<div class="q">${fmt(q.q)}</div>${q.c?`<pre class="qc">${codeHTML(q.c)}</pre>`:''}${questionImage(q)}`;
   if(q.t==='m'){
     const mu=MULTI(q),ok=i=>mu?q.a.includes(i):i===q.a,mine=i=>!!r&&(Array.isArray(r.ans)?r.ans.includes(i):r.ans===i);
@@ -3818,10 +3819,11 @@ function home(){if(takePendingJoin())return;if(signedUser()&&PENDING_CHESS){cons
   const ch=(g,v,t)=>`<button class="chip ${CFG[g]===v?'on':''}" aria-pressed="${CFG[g]===v}" data-g="${g}" data-v="${v}">${t}</button>`;
   h+=`<p class="lbl">Which questions</p><div class="chips">${ch('pool','wrong','Only my wrong ones')}${ch('pool','right','Only my correct ones')}</div>
   <p class="lbl">Type</p><div class="chips">${ch('type','mix','Mixed')}${ch('type','m','Single answer')}${ch('type','x','Multiple answers')}${ch('type','s','SAQ (write it)')}</div>
-  <p class="lbl">How many</p><div class="chips">${[10,20,30].map(v=>ch('n',v,v)).join('')}${ch('n','all','All')}</div>
-  <div class="gap"></div><div class="row">
-    <button class="btn ${resumeItems.length?'alt':''}" data-a="start-setup" ${CFG.labs.length?'':'disabled'}>Start</button>
-  </div>`;
+  <div class="gap"></div><p class="mut set-sum">${esc(quizSetSummary())}</p><div class="row quiz-go">
+    <button class="btn" data-a="quiz-start" ${CFG.labs.length?'':'disabled'}>▶ Start</button>
+    <button class="btn alt" data-a="resume-any" ${resumeAny()?'':'disabled'} title="${resumeAny()?'Carry on where you stopped':'Nothing to resume yet'}">⏯ Resume</button>
+    <button class="btn alt" data-a="start-setup" title="How many, order, timer, auto reset">⚙ Settings</button>
+  </div>${STARTMSG?`<p class="mut" role="status" style="margin:10px 0 0">${esc(STARTMSG)}</p>`:''}`;STARTMSG='';
   h+='</section>';
   /* a project made without files: its Study part is empty until files are added */
   if(PROJ&&!LABS.length)h=h.slice(0,cfgAt)+`<section class="card"><h3 style="margin:0 0 6px">📚 No study files yet</h3><p class="mut" style="margin:0 0 12px">Add notes, slides or PDFs and the AI writes quiz questions from them.</p><div class="row"><button class="btn" data-addto="${esc(PROJ.id)}">＋ Add files</button>${trackerUser()?'<button class="btn alt" data-a="tracker-open">📋 Open the tracker</button>':''}</div></section>`;
@@ -8753,19 +8755,52 @@ function showModal(title,body,okText,onOk,bad,alternate){
   MODAL.addEventListener('click',e=>{const action=e.target.closest('[data-m]')?.dataset.m;if(e.target===MODAL||action==='no')return closeModal();if(action==='ok'||action==='alternate'){closeModal();if(action==='ok')onOk();else alternate.run()}});
   document.body.appendChild(MODAL);MODAL.querySelector(bad?'[data-m=no]':'[data-m=ok]').focus();
 }
-function startSetup(){
+let STARTMSG='';
+function quizSetSummary(){
+  const m=CFG.mix&&mixTotal(CFG.mix)?Object.entries(CFG.mix).filter(([,n])=>n).map(([t,n])=>n+' '+(MIX_TYPES[t]||t).toLowerCase()).join(', '):(CFG.n==='all'?'All':CFG.n||20)+' questions';
+  const t=quizSeconds();
+  return [m,CFG.order==='lab'?'in lab order':'shuffled',t?(t<60?t+' s':t/60+' min')+' timer':'no timer',CFG.reset?'auto reset on':''].filter(Boolean).join(' · ');
+}
+/* the newest unfinished set: the open lab quiz first, then any saved one */
+function resumeAny(){
+  if(S&&!S.mode&&!S.done&&Array.isArray(S.ids)&&S.ids.some(id=>!S.res[id]))return {cur:true};
+  return continueItems()[0]||null;
+}
+function quizStart(){
   if(!CFG.labs.length)return;
+  const counts=CFG.mix&&mixTotal(CFG.mix)?CFG.mix:null,reset=!!CFG.reset;
+  const available=pool(counts?'mix':CFG.type,reset?'all':CFG.pool);
+  const ordered=CFG.order==='lab'?sortLabQuestions(available):shuffle(available);
+  let questions;
+  if(counts){
+    const remaining={...counts};
+    questions=ordered.filter(q=>{const type=questionType(q);if(!remaining[type])return false;remaining[type]--;return true});
+    if(mixTotal(remaining)){STARTMSG='Some question types have fewer questions than set in Settings. Lower the counts or pick more '+UNIT.toLowerCase()+'.';return home()}
+  }else questions=ordered.slice(0,CFG.n==='all'?undefined:CFG.n);
+  if(!questions.length){STARTMSG='No questions match. Change the filters or pick more '+UNIT.toLowerCase()+'.';return home()}
+  const begin=()=>{
+    if(reset){ls.del(KEY+':undo');B.forEach(q=>{if(CFG.labs.includes(q.l)&&!q.g)delete P[q.id]});CFG.pool='all'}
+    start(questions.map(q=>q.id));window.scrollTo(0,0);
+  };
+  if(reset&&B.some(q=>CFG.labs.includes(q.l)&&!q.g&&P[q.id]))showModal('Start fresh?','Auto reset is on, so this clears saved answers for the selected '+UNIT.toLowerCase()+'.','Start fresh',begin,true);
+  else begin();
+}
+function startSetup(){
   closeModal();
   const dialog=document.createElement('dialog');
   MODAL=dialog;dialog.className='start-dialog';dialog.setAttribute('aria-labelledby','start-title');
-  dialog.innerHTML=`<h2 id="start-title" tabindex="-1" autofocus>Start a quiz</h2>
-    <p class="mut">Set counts by question type, or leave them blank to use the Study filters.</p>
-    ${mixFields('start',{})}
-    <div class="start-timer"><b>⏱️ Timer per question</b><div class="chips">${[[0,'Off'],[15,'15 s'],[30,'30 s'],[60,'1 min'],[120,'2 min']].map(([v,l])=>`<button class="chip ${quizSeconds()===v?'on':''}" aria-pressed="${quizSeconds()===v}" data-start-timer="${v}">${l}</button>`).join('')}</div></div>
+  const chip=(k,v,l,on)=>`<button class="chip ${on?'on':''}" aria-pressed="${on}" data-set="${k}" data-v="${v}">${l}</button>`;
+  const d={n:CFG.n||20,order:CFG.order||'shuffle',reset:!!CFG.reset,timer:quizSeconds()};
+  dialog.innerHTML=`<h2 id="start-title" tabindex="-1" autofocus>Quiz settings</h2>
+    <p class="mut">Saved for next time. Press Start on the Quiz page to begin.</p>
+    <div class="start-timer"><b>🔢 Question limit</b><div class="chips">${[10,20,30,'all'].map(v=>chip('n',v,v==='all'?'All':v,d.n===v)).join('')}</div></div>
+    <details class="set-more" ${CFG.mix&&mixTotal(CFG.mix)?'open':''}><summary>Or set counts by type</summary><p class="mut" style="margin:6px 0">Leave blank to use the limit above.</p>${mixFields('start',CFG.mix||{})}</details>
+    <div class="start-timer"><b>🔀 Order</b><div class="chips">${chip('order','shuffle','Shuffled',d.order!=='lab')}${chip('order','lab','In lab order',d.order==='lab')}</div></div>
+    <div class="start-timer"><b>♻️ Auto reset</b><p class="mut" style="margin:2px 0 6px">On: each Start clears your old answers for the picked ${UNIT.toLowerCase()} and uses every question.</p><div class="chips">${chip('reset','0','Off',!d.reset)}${chip('reset','1','On',d.reset)}</div></div>
+    <div class="start-timer"><b>⏱️ Timer per question</b><div class="chips">${[[0,'Off'],[15,'15 s'],[30,'30 s'],[60,'1 min'],[120,'2 min']].map(([v,l])=>chip('timer',v,l,d.timer===v)).join('')}</div></div>
     <p class="mut" role="status"></p>
     <div class="row start-actions">
-      <button class="btn" data-start-choice="fresh">Start fresh</button>
-      <button class="btn alt" data-start-choice="ordered">In lab order</button>
+      <button class="btn" data-start-choice="save">Save</button>
       <button class="chip" data-start-choice="cancel">Cancel</button>
     </div>
     ${SAMPLE?`<div class="row start-actions">
@@ -8775,46 +8810,22 @@ function startSetup(){
   dialog.addEventListener('click',e=>{
     const choice=e.target.closest('[data-start-choice]')?.dataset.startChoice;
     if(e.target===dialog||choice==='cancel'){closeModal();return}
-    const tb=e.target.closest('[data-start-timer]');
-    if(tb){ls.set(TIMER_KEY,+tb.dataset.startTimer||0);dialog.querySelectorAll('[data-start-timer]').forEach(x=>{const on=x===tb;x.classList.toggle('on',on);x.setAttribute('aria-pressed',on)});return}
+    const sb=e.target.closest('[data-set]');
+    if(sb){const k=sb.dataset.set,v=sb.dataset.v;d[k]=k==='n'?(v==='all'?'all':+v):k==='reset'?v==='1':k==='timer'?+v:v;dialog.querySelectorAll(`[data-set="${k}"]`).forEach(x=>{const on=x===sb;x.classList.toggle('on',on);x.setAttribute('aria-pressed',on)});return}
     if(!choice)return;
     const inputs=[...dialog.querySelectorAll('[data-mix=start]')];
     const status=dialog.querySelector('[role=status]');
     const hasCounts=inputs.some(input=>input.value!=='');
     if(inputs.some(input=>!input.validity.valid)){status.textContent='Enter whole numbers from 0 to 30.';return}
     const counts=Object.fromEntries(inputs.map(input=>[input.dataset.mixType,Number(input.value)]));
-    if(hasCounts&&!mixTotal(counts)){status.textContent='Choose at least one question.';return}
+    if(hasCounts&&!mixTotal(counts)){status.textContent='Choose at least one question, or clear the counts.';return}
     if(choice==='generate'){
       if(hasCounts&&mixTotal(counts)>30){status.textContent='Generate up to 30 questions at a time.';return}
       if(hasCounts)mixes.labs=counts;
       closeModal();gen();setTimeout(()=>document.getElementById('genbox')?.scrollIntoView({behavior:'smooth',block:'center'}),60);return;
     }
-    const fresh=choice==='fresh';
-    const available=pool(hasCounts?'mix':CFG.type,fresh?'all':CFG.pool);
-    const ordered=fresh?shuffle(available):sortLabQuestions(available);
-    let questions;
-    if(hasCounts){
-      const remaining={...counts};
-      questions=ordered.filter(q=>{
-        const type=questionType(q);
-        if(!remaining[type])return false;
-        remaining[type]--;return true;
-      });
-      if(mixTotal(remaining)){status.textContent='Some question types have fewer questions than requested. Lower the counts or select more labs.';return}
-    }else questions=ordered.slice(0,CFG.n==='all'?undefined:CFG.n);
-    if(!questions.length){status.textContent='No questions match. Change the Study filters or select more labs.';return}
-    const begin=()=>{
-      if(fresh){
-        ls.del(KEY+':undo');
-        B.forEach(q=>{if(CFG.labs.includes(q.l)&&!q.g)delete P[q.id]});
-        CFG.pool='all';
-      }
-      start(questions.map(q=>q.id));window.scrollTo(0,0);
-    };
-    const hasSaved=fresh&&B.some(q=>CFG.labs.includes(q.l)&&!q.g&&P[q.id]);
-    closeModal();
-    if(hasSaved)showModal('Start fresh?','This clears saved answers for the selected '+UNIT.toLowerCase()+'.','Start fresh',begin,true);
-    else begin();
+    CFG.n=d.n;CFG.order=d.order;CFG.reset=d.reset;CFG.mix=hasCounts?counts:null;ls.set(TIMER_KEY,d.timer||0);
+    save();closeModal();if(VIEW==='home')home();
   });
   document.body.append(dialog);dialog.showModal();
 }
@@ -9967,7 +9978,7 @@ app.addEventListener('click',e=>{
     return;
   }
   if(b.dataset.qi!==undefined){goQ(+b.dataset.qi);return}
-  if(b.dataset.rev){RV=b.dataset.rev;return review()}
+  if(b.dataset.rev){const cells=b.closest('.cells');if(cells)RVLIST=[...cells.querySelectorAll('[data-rev]')].map(x=>x.dataset.rev).filter(Boolean);RV=b.dataset.rev;return review()}
   if(b.dataset.open){return openProj(b.dataset.open)}
   if(b.dataset.prov){SETP=b.dataset.prov;GMSG='';return settings()}
   if(b.dataset.settab){SETTAB=b.dataset.settab;ls.set('amlq-settab',SETTAB);return settings()}
@@ -9990,6 +10001,13 @@ app.addEventListener('click',e=>{
   else if(a==='noLabs'){CFG.labs=[];save();home()}
   else if(['test2','code','sprint'].includes(a)&&!PROJ)openPractice(a);
   else if(a==='start-setup')startSetup();
+  else if(a==='quiz-start')quizStart();
+  else if(a==='resume-any'){
+    const r=resumeAny();if(!r)return home();
+    if(r.cur){try{ls.set(KEY+':last-mode','')}catch{}let i=S.ids.findIndex((id,k)=>k>=S.i&&!S.res[id]);if(i<0)i=S.ids.findIndex(id=>!S.res[id]);if(i>=0&&i!==S.i)goQ(i);else{quiz();window.scrollTo(0,0)}}
+    else if(r.sig){const x=ls.get(KEY+':saved',{})[r.sig];if(!x)return home();S=x;try{ls.set(KEY+':last-mode','')}catch{}let i=S.ids.findIndex((id,k)=>k>=S.i&&!S.res[id]);if(i<0)i=S.ids.findIndex(id=>!S.res[id]);if(i>=0)goQ(i);else{save();quiz();window.scrollTo(0,0)}}
+    else openPractice(r.a);
+  }
   else if(a==='resume-study'){
     const index=resumeQuestionIndex();
     if(index<0)return startSetup();
