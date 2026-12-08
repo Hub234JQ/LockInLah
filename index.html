@@ -109,7 +109,7 @@ h1:focus,h2:focus,h3:focus,[tabindex="-1"]:focus{outline:none}.start-timer b{dis
 .ov-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
 .ov-kpi{background:var(--zone);border:1px solid var(--line);border-radius:14px;padding:12px 14px;min-width:0}
 .ov-kpi b{display:block;font-size:22px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ov-kpi span{color:var(--mut);font-size:13px}
-.ov-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}.ov-next{margin:10px 0 0}
+.ov-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.ov-next{margin:10px 0 0}
 .ov-bar{height:8px;border-radius:99px;background:var(--line);overflow:hidden;margin:10px 0}.ov-bar i{display:block;height:100%;background:var(--co)}
 .ov-tasks{list-style:none;margin:8px 0 12px;padding:0}
 .ov-tasks li{border-top:1px solid var(--line)}
@@ -133,6 +133,17 @@ h1:focus,h2:focus,h3:focus,[tabindex="-1"]:focus{outline:none}.start-timer b{dis
 .ov-form{margin-top:14px;padding:14px;border:1px dashed var(--line);border-radius:14px;background:var(--bg)}
 .ov-add{display:grid;grid-template-columns:minmax(0,2fr) minmax(150px,1fr) minmax(130px,1fr) auto;gap:10px;align-items:end;margin-top:10px}
 .ov-add .field{margin:0;min-width:0}.ov-add input,.ov-add select{width:100%;height:46px;box-sizing:border-box}
+.ov-dwrap{position:relative;display:block}.ov-dwrap #ov-date{padding-right:44px}.ov-cal{all:unset;cursor:pointer;position:absolute;right:6px;top:50%;transform:translateY(-50%);width:34px;height:34px;display:grid;place-items:center;border-radius:8px}.ov-cal:hover,.ov-cal:focus-visible{background:var(--zone)}#ov-dpick{position:absolute;right:0;bottom:0;width:1px;height:1px;opacity:0;pointer-events:none}
+.ov-dhint{margin:8px 0 0;font-size:13px;color:var(--mut)}.ov-dhint.bad,.ov-implist .bad{color:#e0a040}
+.ov-pdfbtn{cursor:pointer}.ov-msg{margin:10px 0 0}
+.ov-imp{margin-top:14px;padding:14px;border:1px dashed var(--line);border-radius:14px;background:var(--bg)}.ov-imphead{display:grid;gap:2px}.ov-imphead .mut{font-size:13px}
+.ov-w1{max-width:320px;margin:10px 0 0}.ov-w1 input{height:42px}
+.ov-implist{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:6px}
+.ov-implist li{display:grid;grid-template-columns:22px minmax(0,2fr) minmax(150px,1fr) 150px;gap:8px;align-items:center;padding:6px 8px;border:1px solid var(--line);border-radius:10px}
+.ov-implist li.off{opacity:.55}.ov-implist input[type=checkbox]{width:18px;height:18px;margin:0}.ov-implist input[type=text],.ov-implist select{height:38px;width:100%;box-sizing:border-box;margin:0}
+.ov-id{display:grid;gap:2px}.ov-id small{font-size:11.5px}
+.ov-impbtn{margin-top:12px;gap:8px}
+@media(max-width:700px){.ov-implist li{grid-template-columns:22px 1fr 1fr}.ov-implist .ov-it{grid-column:2/-1}.ov-implist .ov-id{grid-column:2}.ov-implist select{grid-column:3}}
 .ov-fbtn{display:flex;gap:8px}.ov-fbtn .btn{height:46px;min-height:0;padding-block:0}
 .ov-confirm{margin-top:12px;padding:10px 14px;border-radius:12px;border:1px solid #e06c7588;display:flex;gap:8px 12px;align-items:center;flex-wrap:wrap}.ov-confirm span{flex:1 1 200px}
 @media(max-width:700px){.ov-add{grid-template-columns:1fr 1fr!important}.ov-add .ov-t,.ov-fbtn{grid-column:1/-1}.ov-fbtn .btn{flex:1}.ov-date{width:50px}.ov-body .when{font-size:12.5px}}
@@ -7422,19 +7433,227 @@ function ovSave(a){ls.set(ovKey(),a.slice(0,200))}
 const ovDay=d=>{const [y,m,dd]=d.split('-').map(Number);return new Date(y,m-1,dd)};
 const ovIn=d=>{const t=new Date();t.setHours(0,0,0,0);return Math.round((ovDay(d)-t)/864e5)};
 const ovWhen=n=>n===0?'Today':n===1?'Tomorrow':n===-1?'Yesterday':n>0?`In ${n} days`:`${-n} days ago`;
-const OV={form:false,edit:null,confirm:''};
+const OV={form:false,edit:null,confirm:'',imp:null,msg:''};
 const ovMon=d=>d.toLocaleDateString(undefined,{month:'short'});
+/* ----- dates typed in any common format: "23/11", "23 Nov 2026", "Nov 23", "next fri", "in 3 days", "week 6 sun" (day first, like in Singapore) ----- */
+const OV_MON=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'],OV_WD=['sun','mon','tue','wed','thu','fri','sat'];
+const ovIso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const ovW1=()=>{const v=ls.get('amlq-sem-w1','');return /^\d{4}-\d{2}-\d{2}$/.test(v)?v:''};
+function ovMk(y,m,d){if(y<2000||y>2099)return null;const x=new Date(y,m-1,d);return x.getFullYear()===y&&x.getMonth()===m-1&&x.getDate()===d?x:null}
+let OV_NEAR=null; /* while reading a PDF: dates without a year are put next to this date (the semester) */
+function ovYear(m,d){const t=OV_NEAR?ovDay(OV_NEAR):new Date();t.setHours(0,0,0,0);const lo=OV_NEAR?200:60;let x=ovMk(t.getFullYear(),m,d);if(x&&x<new Date(t-lo*864e5))x=ovMk(t.getFullYear()+1,m,d);if(OV_NEAR&&x&&x>new Date(+t+200*864e5))x=ovMk(t.getFullYear()-1,m,d);return x}
+function ovWeekDate(n,day,w1=ovW1()){if(!w1||!(n>=1&&n<=60))return null;const x=ovDay(w1);x.setDate(x.getDate()+7*(n-1)+(day>=0?(day+6)%7:0));return x}
+function ovParseDate(raw,w1=ovW1()){
+  let s=String(raw||'').toLowerCase().replace(/(\d)(st|nd|rd|th)\b/g,'$1').replace(/[,]/g,' ').replace(/\s+/g,' ').trim();if(!s)return '';
+  const t=new Date();t.setHours(0,0,0,0);const add=n=>{const x=new Date(t);x.setDate(x.getDate()+n);return x};
+  const wd=w=>OV_WD.indexOf(String(w).slice(0,3));
+  let m,x=null;
+  if(/^(today|tdy)$/.test(s))x=t;
+  else if(/^(tomorrow|tmr|tmrw|tml)$/.test(s))x=add(1);
+  else if(/^yesterday$/.test(s))x=add(-1);
+  else if(m=s.match(/^in (\d{1,3}) (day|week|month)s?$/))x=m[2]==='day'?add(+m[1]):m[2]==='week'?add(7*m[1]):new Date(t.getFullYear(),t.getMonth()+ +m[1],t.getDate());
+  else if(m=s.match(/^(?:(next|this) )?(sun|mon|tue|wed|thu|fri|sat)[a-z]*$/)){let d=(wd(m[2])-t.getDay()+7)%7;if(m[1]==='next'&&d===0)d=7;x=add(d)}
+  else if(m=s.match(/^(?:week|wk|w) ?(\d{1,2})(?: (sun|mon|tue|wed|thu|fri|sat)[a-z]*)?$/)||(m=s.match(/^(sun|mon|tue|wed|thu|fri|sat)[a-z]* (?:of )?(?:week|wk|w) ?(\d{1,2})$/))&&(m=[m[0],m[2],m[1]]))x=ovWeekDate(+m[1],m[2]?wd(m[2]):-1,w1);
+  else{
+    s=s.replace(/\b(sun|mon|tue|wed|thu|fri|sat)[a-z]*\.?\b/g,' ').replace(/\s+/g,' ').trim();
+    const yy=v=>v==null?null:+v<100?2000+ +v:+v;
+    if(m=s.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})$/))x=ovMk(+m[1],+m[2],+m[3]);
+    else if(m=s.match(/^(\d{1,2})[-/.](\d{1,2})(?:[-/.](\d{2}|\d{4}))?$/))x=m[3]?ovMk(yy(m[3]),+m[2],+m[1]):ovYear(+m[2],+m[1]);
+    else if(m=s.match(/^(\d{1,2})[ -]?([a-z]{3,9})\.?(?:[ -]?(\d{2}|\d{4}))?$/)){const mo=OV_MON.indexOf(m[2].slice(0,3))+1;if(mo)x=m[3]?ovMk(yy(m[3]),mo,+m[1]):ovYear(mo,+m[1])}
+    else if(m=s.match(/^([a-z]{3,9})\.? (\d{1,2})(?: (\d{4}))?$/)){const mo=OV_MON.indexOf(m[1].slice(0,3))+1;if(mo)x=m[3]?ovMk(+m[3],mo,+m[2]):ovYear(mo,+m[2])}
+  }
+  return x?ovIso(x):'';
+}
+/* ----- lesson plan / timetable PDF: read where each piece of text sits, find the Week column, then the tests and deadlines in each week ----- */
+const OV_KEY=/\b(tests?\s*\d*|quiz(?:zes)?|exam|mcq|assignments?|assn\s*\d*|proj\s*\d|project|presentation|interview|practical\s*\d|submission|deadline|due|pitch)\b/i;
+const OV_STRONG=/%|\bdue\b|deadline|submi|\btest\s*\d|\bquiz\s*\d|exam|mcq|interview|presentation|releas/i;
+const OV_SKIP=/revision|consult|tutorial ?\/|e-?learning|show combined|please do|preparation|discussion|please indicate|weightage|assessment type|^assessment|^remarks/i;
+async function ovPdfRows(f){
+  if(!PDFJS){PDFJS=await import('https://cdn.jsdelivr.net/npm/pdfjs-dist@4.4.168/build/pdf.min.mjs');PDFJS.GlobalWorkerOptions.workerSrc='https://cdn.jsdelivr.net/npm/pdfjs-dist@4.4.168/build/pdf.worker.min.mjs'}
+  const doc=await PDFJS.getDocument({data:await f.arrayBuffer()}).promise,items=[];
+  for(let p=1;p<=Math.min(doc.numPages,12);p++){const pg=await doc.getPage(p),tc=await pg.getTextContent();for(const it of tc.items){const s=String(it.str||'').replace(/\s+/g,' ').trim();if(s)items.push({p,x:it.transform[4],y:it.transform[5],s})}}
+  return items;
+}
+function ovDateIn(text){
+  /* a written date inside a sentence: "due 29 Nov 2026", "13/12/2026", "Mon, 9 Nov 2026" */
+  const re=/\b(\d{1,2}\s*(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?(?:\s*,?\s*(?:19|20)\d{2}\b)?|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+\d{1,2}(?:\s*,?\s*(?:19|20)\d{2}\b)?|\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4})\b/gi;
+  const all=[...String(text).matchAll(re)].map(m=>({i:m.index,d:ovParseDate(m[1])})).filter(x=>x.d);
+  if(!all.length)return '';
+  const due=String(text).search(/\bdue\b|deadline|submi/i);
+  return (due>=0&&all.find(x=>x.i>due)||all[0]).d;
+}
+function ovPlanParse(items,name,w1Hint=''){
+  const out={w1:'',items:[],weeks:0};
+  const yrs={};for(const i of items){const m=i.s.match(/\b(?:AY\s*)?(20\d{2})\b/);if(m)yrs[m[1]]=(yrs[m[1]]||0)+1}
+  const baseYear=+(Object.entries(yrs).sort((a,b)=>b[1]-a[1])[0]?.[0]||new Date().getFullYear());
+  /* the Week column: whole numbers 1-30 lined up at one x that mostly count upwards */
+  const ints=items.filter(i=>/^\d{1,2}(?:\s*&\s*\d{1,2})?$/.test(i.s)&&+i.s.split('&')[0]>=1&&+i.s.split('&')[0]<=30).map(i=>({...i,n:+i.s.split('&')[0]}));
+  let weeks=[],bestRun=0;
+  for(const c0 of ints){
+    const seq=ints.filter(i=>Math.abs(i.x-c0.x)<=6).sort((a,b)=>a.p-b.p||b.y-a.y);let run=0;
+    for(let k=1;k<seq.length;k++)if(seq[k].n>seq[k-1].n&&seq[k].n<=seq[k-1].n+2)run++;
+    if(run>bestRun){bestRun=run;weeks=seq}
+  }
+  if(bestRun<3)weeks=[];
+  weeks=weeks.filter((w,k,a)=>{if(k===0)return true;const prev=a.slice(0,k).reduce((m,x)=>Math.max(m,x.n),0);return w.n>prev&&w.n<=prev+3}).map(w=>({p:w.p,x:w.x,y:w.y,n:w.n,dy:null}));
+  /* AIM style: the date and the week number glued in one piece of text, "19/10/261" */
+  for(const i of items){const m=i.s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2})(\d{1,2})\b/);if(!m||m[3]==='20')continue;const n=+m[4];if(n<1||n>30)continue;
+    let w=weeks.find(w=>w.p===i.p&&w.n===n);if(!w){w={p:i.p,x:i.x,y:i.y,n,dy:null};weeks.push(w)}w.dy=i.y;w.d=ovIso(ovMk(2000+ +m[3],+m[2],+m[1])||new Date(NaN))}
+  weeks.sort((a,b)=>a.p-b.p||b.y-a.y);
+  out.weeks=weeks.length;
+  /* each date in the Week column belongs to the nearest week number above it */
+  const wx=weeks.length?Math.max(...weeks.map(w=>w.x)):0;
+  const DRE=/^\(?(\d{1,2}[\/.-]\d{1,2}[\/.-](?:19|20)?\d{2}|\d{1,2}[\/. -](?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?(?:[\/. -](?:19|20)?\d{2})?)\)?$/i;
+  OV_NEAR=baseYear+'-07-01';
+  for(const i of items){
+    if(!weeks.length||i.x>wx+60)continue;const m=i.s.match(DRE);if(!m)continue;const d=ovParseDate(m[1]);if(!d)continue;
+    const above=weeks.filter(w=>w.p===i.p&&w.y>=i.y-3&&w.y-i.y<80).pop();if(!above||above.dy!=null)continue;above.dy=i.y;above.d=d;
+  }
+  const votes={};
+  for(const w of weeks){if(!w.d||!/^\d{4}/.test(w.d))continue;const x=ovDay(w.d);x.setDate(x.getDate()-(x.getDay()+6)%7-7*(w.n-1));const k=ovIso(x);votes[k]=(votes[k]||0)+1}
+  out.w1=Object.entries(votes).sort((a,b)=>b[1]-a[1])[0]?.[0]||'';
+  const w1=out.w1||w1Hint;
+  OV_NEAR=w1?ovIso(new Date(+ovDay(w1)+120*864e5)):baseYear+'-07-01';
+  /* the Activities column: what happens in class, not the assessment list */
+  const hdr=items.filter(i=>/^(sub-?tasks|topics|tutorial via)/i.test(i.s)).sort((a,b)=>a.x-b.x)[0];
+  const hdrs=hdr?items.filter(i=>i.p===hdr.p&&Math.abs(i.y-hdr.y)<16&&i.x>hdr.x+40).map(i=>i.x).sort((a,b)=>a-b):[];
+  const actL=hdr?Math.max(wx+12,hdr.x-80):-1,actR=hdr?(hdrs[0]||hdr.x+150)-4:-1;
+  /* text blocks: lines in the same column that sit close together */
+  const sorted=items.slice().sort((a,b)=>a.p-b.p||b.y-a.y||a.x-b.x),blocks=[];
+  for(const i of sorted){const b=blocks.find(b=>b.p===i.p&&Math.abs(b.x-i.x)<8&&b.y-i.y>0&&b.y-i.y<=14);if(b){b.s+=' '+i.s;b.y=i.y;b.ys.push(i.y)}else blocks.push({p:i.p,x:i.x,y:i.y,ys:[i.y],s:i.s})}
+  /* a lone "30%" printed beside its title joins it */
+  for(const b of blocks.filter(b=>/^\(?\d{1,3}%\)?[;,.]?$/.test(b.s))){const t=blocks.filter(o=>o!==b&&o.p===b.p&&Math.abs(o.x-b.x)<70&&o.y-Math.max(...b.ys)>=-2&&o.y-Math.max(...b.ys)<=16&&!/%/.test(o.s)).sort((a,c)=>Math.abs(a.x-b.x)-Math.abs(c.x-b.x))[0];if(t){t.s+=' '+b.s;b.s=''}}
+  /* "(Due Week 3, Sunday)" or "Due: Sun 31 May" printed under its title joins it */
+  for(const b of blocks.filter(b=>/^\(?due\b/i.test(b.s))){const t=blocks.filter(o=>o!==b&&o.s&&o.p===b.p&&Math.abs(o.x-b.x)<40&&o.y>b.y&&o.y-Math.max(...b.ys)<=30).sort((a,c)=>(/%|submi/i.test(c.s)-/%|submi/i.test(a.s))||a.y-c.y)[0];if(t){t.s+=' '+b.s;t.ys.push(...b.ys);b.s=''}}
+  const top=weeks[0];
+  const center=w=>w.y;
+  const wkOf=b=>{const cy=(Math.max(...b.ys)+Math.min(...b.ys))/2;let best=null,bd=1e9;for(const w of weeks){if(w.p!==b.p)continue;const d=Math.abs(center(w)-cy);if(d<bd){bd=d;best=w}}if(!best){const prev=weeks.filter(w=>w.p<b.p).pop();return prev?prev.n:0}return best.n};
+  const code=String(name||'').replace(/\.pdf$/i,'').replace(/\s*(lesson|unit learning|learning|module weekly)?\s*plan.*$/i,'').trim().slice(0,16);
+  const seen=new Map();
+  for(const b of blocks){
+    const T=b.s.replace(/\s+/g,' ').trim();
+    if(top&&b.p===top.p&&Math.min(...b.ys)>top.y+45)continue;
+    if(T.length<4||T.length>260||!OV_KEY.test(T)||!OV_STRONG.test(T)||(OV_SKIP.test(T)&&!/%/.test(T)))continue;
+    if(/^(sun|mon|tue|wed|thu|fri|sat)[a-z]*,|make up ph|\bph\b:?|public holiday|replacement class|term break/i.test(T))continue;
+    if(hdr&&b.p>=1&&b.x>=actL&&b.x<actR&&!/%|\btest\s*\d|\bquiz\s*\d|\bexam\b|\bmcq\b/i.test(T))continue;
+    const release=/releas|instructions for|\bstarts?\b/i.test(T)&&!/\bdue\b|submi/i.test(T);
+    let date=ovDateIn(T),wk=0,day=-1,m;
+    const DW='(sun|mon|tue|wed|thu|fri|sat)[a-z]*';
+    if(!date&&((m=T.match(new RegExp('\\bdue\\b[^.]{0,8}?\\b(?:week|wk)\\s*(\\d{1,2})\\b[,\\s]*'+DW,'i')))||(m=T.match(new RegExp(DW+'\\s+of\\s+(?:week|wk)\\s*(\\d{1,2})','i')))&&(m=[m[0],m[2],m[1]])||(m=T.match(new RegExp('\\b(?:week|wk)\\s*(\\d{1,2})\\b[,\\s]*'+DW,'i'))))){wk=+m[1];day=OV_WD.indexOf(m[2].slice(0,3).toLowerCase())}
+    if(!date&&!wk){wk=wkOf(b);if(/\(sun\)|sunday/i.test(T))day=0}
+    const sent=T.split(/(?<=[.;])\s+/).find(x=>OV_KEY.test(x)&&OV_STRONG.test(x))||T;
+    let title=sent.split(/\s*(?:,?\s*\bdue\b|\(due|\(wk|\bwk\s*\d|coverage|covers\b|\d{4}\s*hrs|\(\s*sun|[-–]?\s*non[- ]?proctored|[-–]?\s*closed book|\d+(?:\.\d+)?\s*hrs?\b|;\s*project submission|individual assignment)/i)[0].replace(/[\s,;:(\-–]+$/,'').trim();
+    if(title.length<3)title=sent.slice(0,60);
+    if(release&&!/releas/i.test(title))title=title.replace(/^instructions for\s*/i,'')+' released';
+    title=(code?code+' · ':'')+title.slice(0,80);
+    const kind=release?'other':/test|quiz|exam|mcq/i.test(T)&&!/assignment|proj/i.test(T.slice(0,20))?'test':/practical\s*\d/i.test(T)?'lab':'deadline';
+    const km=T.match(/\b(test|quiz|assignment|assn|proj|practical|mcq|exam|project|ica)\s*#?\s*(\d+[ab]?)?/i);
+    const key=(km?km[1].toLowerCase().replace('assignment','assn')+(km[2]||''):T.slice(0,20).toLowerCase())+(release?':r':'')+(/interview/i.test(T)?':i':/review/i.test(T)?':v':/update/i.test(T)?':u':/submi|\bdue\b/i.test(T)&&!km?.[2]?':s':'');
+    const it={on:!release,title,date,wk,day,kind,src:T};
+    const prev=seen.get(key);
+    if(prev){if(/%/.test(T)&&!/%/.test(prev.src)||!prev.date&&date&&!release)Object.assign(prev,it);continue}
+    seen.set(key,it);out.items.push(it);
+  }
+  OV_NEAR=null;
+  return out;
+}
+const ovNice=d=>d?ovDay(d).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}):'';
+function ovHint(){
+  const i=document.getElementById('ov-date'),h=document.getElementById('ov-dhint');if(!i||!h)return;
+  const v=i.value.trim(),d=ovParseDate(v);
+  h.className='ov-dhint'+(v&&!d?' bad':'');
+  h.textContent=!v?'Type it any way: 23/11, 23 Nov, next Fri, in 3 days'+(ovW1()?', week 6 Sun':''):d?'✓ '+ovDay(d).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'})+' · '+ovWhen(ovIn(d)):/\b(week|wk)\b/i.test(v)&&!ovW1()?'Set "Week 1 starts on" first (import a timetable), or type the date.':'Can’t read this date. Try 23/11/2026 or 23 Nov.';
+}
+/* ----- import a timetable / lesson plan PDF: read it, show what was found, you tick and fix, then add ----- */
+function ovImpRaw(items){
+  const rows=[];for(const i of items.slice().sort((a,b)=>a.p-b.p||b.y-a.y||a.x-b.x)){let r=rows.find(r=>r.p===i.p&&Math.abs(r.y-i.y)<3);if(!r){r={p:i.p,y:i.y,c:[]};rows.push(r)}r.c.push(i)}
+  return rows.map(r=>r.c.sort((a,b)=>a.x-b.x).map(c=>c.s).join(' | ')).join('\n');
+}
+async function ovImport(files){
+  files=[...files||[]].filter(f=>/\.pdf$/i.test(f.name)||f.type==='application/pdf').slice(0,12);
+  if(!files.length){OV.imp={list:[],msg:'Pick a PDF file.'};return overviewPage()}
+  OV.imp={busy:true,list:[],msg:'Reading '+files.length+' file'+(files.length>1?'s':'')+'…',w1:ovW1(),raw:{}};OV.form=false;OV.edit=null;overviewPage();
+  const list=[],bad=[];let w1=OV.imp.w1;
+  for(const f of files){
+    try{
+      if(f.size>20e6)throw new Error('big');
+      const items=await ovPdfRows(f);if(!items.length)throw new Error('empty');
+      const r=ovPlanParse(items,f.name,w1);if(r.w1&&!w1)w1=r.w1;
+      OV.imp.raw[f.name]=ovImpRaw(items).slice(0,14000);
+      for(const it of r.items)list.push({...it,file:f.name,w1:r.w1||''});
+    }catch(e){bad.push(f.name)}
+  }
+  OV.imp={busy:false,list,w1,raw:OV.imp.raw,msg:(list.length?'':'No tests or deadlines were found. ')+(bad.length?'Could not read: '+bad.join(', ')+' (scanned images cannot be read).':'')};
+  overviewPage();
+}
+const ovImpDate=it=>it.date||(it.wk?ovIso(ovWeekDate(it.wk,it.day,it.w1||OV.imp.w1)||new Date(NaN)):'');
+async function ovImpAI(){
+  const I=OV.imp;if(!I||!SAMPLE||I.busy)return;
+  I.busy=true;I.msg='Asking '+(typeof AINAME!=='undefined'?AINAME:'the AI')+' to read the timetable…';overviewPage();
+  const out=[];
+  try{
+    for(const [name,raw] of Object.entries(I.raw||{})){
+      const code=name.replace(/\.pdf$/i,'').replace(/\s*(lesson|unit learning|learning|module weekly)?\s*plan.*$/i,'').trim().slice(0,16);
+      const prompt=`Below is the text of a school lesson plan / timetable PDF ("${name}"), one table row per line, cells split by " | ". Week 1 starts on Monday ${I.w1||'(unknown: use the dates written in the file)'}; weeks run on without gaps unless the file says otherwise.
+List every test, quiz, exam, assignment or project deadline, presentation, interview, and every release of an assignment or test. Use the exact date when the file gives one (a "due" date wins). If only a week is given, use the Monday of that week, or the named day of that week (for example "Sunday of Week 17"). Do not list public holidays, lessons or tutorials.
+Return only a JSON array: [{"title":"short name with the weight, e.g. Test 2 (25%)","date":"YYYY-MM-DD","kind":"test|deadline|lab|other","release":true|false}]
+---
+${raw}`;
+      const arr=await askJson(prompt);
+      for(const x of Array.isArray(arr)?arr:[]){const d=ovParseDate(String(x?.date||''));if(!d||!x.title)continue;out.push({on:!x.release,title:(code?code+' · ':'')+String(x.title).slice(0,80),date:d,wk:0,day:-1,kind:OV_KINDS[x.kind]?x.kind:x.release?'other':'deadline',file:name})}
+    }
+    I.list=out.length?out:I.list;I.msg=out.length?'✓ Read again by the AI. Still check each date before you add.':'The AI found nothing, so the first reading is kept.';
+  }catch(e){I.msg=typeof errMsg==='function'?errMsg(e):'The AI could not read it.'}
+  I.busy=false;overviewPage();
+}
+function ovImpAdd(){
+  const I=OV.imp;if(!I)return;
+  const list=ovLoad(),have=new Set(list.map(e=>e.title.toLowerCase()+'|'+e.date));let n=0,miss=0;
+  for(const it of I.list){if(!it.on)continue;const d=ovImpDate(it);if(!d){miss++;continue}const k=it.title.trim().toLowerCase()+'|'+d;if(have.has(k))continue;have.add(k);list.push({id:'e'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),title:it.title.trim().slice(0,100)||'Date',date:d,kind:OV_KINDS[it.kind]?it.kind:'other'});n++}
+  if(miss&&!n){I.msg='Some ticked rows have no date. Set "Week 1 starts on" or type the dates.';return overviewPage()}
+  if(I.w1)ls.set('amlq-sem-w1',I.w1);
+  ovSave(list);OV.imp=null;OV.msg=`Added ${n} date${n===1?'':'s'}`+(miss?` · ${miss} skipped (no date)`:'')+'.';overviewPage();
+}
+function ovImpHTML(){
+  const I=OV.imp;if(!I)return '';
+  if(I.busy)return `<div class="ov-imp"><p class="mut" role="status">⏳ ${esc(I.msg||'Working…')}</p></div>`;
+  const needW1=I.list.some(it=>!it.date&&it.wk&&!it.w1),on=I.list.filter(it=>it.on).length;
+  const files=[...new Set(I.list.map(it=>it.file))];
+  return `<div class="ov-imp"><div class="ov-imphead"><b>Check the dates found</b><span class="mut">${I.list.length} found in ${files.length} file${files.length===1?'':'s'} · tick the ones to add and fix anything that looks wrong</span></div>
+    ${I.msg?`<p class="mut" role="status" style="margin:6px 0">${esc(I.msg)}</p>`:''}
+    ${needW1||I.list.some(it=>it.wk)?`<label class="field ov-w1">Week 1 starts on <small class="mut">(used for rows that only say a week)</small><input id="ov-w1" type="text" value="${esc(I.w1?ovNice(I.w1):'')}" placeholder="e.g. 19 Oct 2026"></label>`:''}
+    ${I.list.length?`<ul class="ov-implist">${I.list.map((it,i)=>{const d=ovImpDate(it);return `<li class="${it.on?'':'off'}"><input type="checkbox" data-ovi="${i}" data-f="on" ${it.on?'checked':''} aria-label="Add this date"><input type="text" class="ov-it" data-ovi="${i}" data-f="title" value="${esc(it.title)}" maxlength="100" aria-label="What"><span class="ov-id"><input type="text" data-ovi="${i}" data-f="date" value="${esc(it.dtxt??(d?ovNice(d):''))}" placeholder="date" aria-label="Date"><small class="${d?'mut':'bad'}">${d?(it.wk&&!it.date?'Week '+it.wk+' · ':'')+esc(ovWhen(ovIn(d))):'No date'}</small></span><select data-ovi="${i}" data-f="kind" aria-label="Type">${Object.entries(OV_KINDS).map(([k,l])=>`<option value="${k}"${k===it.kind?' selected':''}>${l}</option>`).join('')}</select></li>`}).join('')}</ul>`:''}
+    <div class="row ov-impbtn">${I.list.length?`<button class="btn" data-a="ov-imp-add"${on?'':' disabled'}>Add ${on} date${on===1?'':'s'}</button>`:''}${SAMPLE&&Object.keys(I.raw||{}).length?`<button class="btn alt" data-a="ov-imp-ai" title="Let the AI read the file again">✨ Read with AI</button>`:''}<button class="btn alt" data-a="ov-imp-cancel">Cancel</button></div></div>`;
+}
+app.addEventListener('input',e=>{
+  if(VIEW!=='overview')return;
+  if(e.target.id==='ov-date')return ovHint();
+  const i=e.target.dataset?.ovi;if(i==null||!OV.imp)return;const it=OV.imp.list[+i];if(!it)return;const f=e.target.dataset.f;
+  if(f==='title')it.title=e.target.value;
+  else if(f==='date'){it.dtxt=e.target.value;const d=ovParseDate(e.target.value,OV.imp.w1);it.date=d;if(d)it.wk=0;const s=e.target.nextElementSibling;if(s){s.className=d?'mut':'bad';s.textContent=d?ovWhen(ovIn(d)):'Can’t read this date'}}
+});
+app.addEventListener('change',e=>{
+  if(VIEW!=='overview')return;const t=e.target;
+  if(t.id==='ov-pdf'){const fs=t.files;if(fs?.length)ovImport(fs);t.value='';return}
+  if(t.id==='ov-dpick'){const i=document.getElementById('ov-date');if(i&&t.value){i.value=ovNice(t.value);ovHint()}return}
+  if(t.id==='ov-w1'&&OV.imp){const d=ovParseDate(t.value);if(d){const x=ovDay(d);x.setDate(x.getDate()-(x.getDay()+6)%7);OV.imp.w1=ovIso(x);OV.imp.list.forEach(it=>{if(!it.date)it.w1=''})}return overviewPage()}
+  const i=t.dataset?.ovi;if(i==null||!OV.imp)return;const it=OV.imp.list[+i];if(!it)return;
+  if(t.dataset.f==='on'){it.on=t.checked;return overviewPage()}
+  if(t.dataset.f==='kind')it.kind=OV_KINDS[t.value]?t.value:'other';
+  if(t.dataset.f==='date'){delete it.dtxt;return overviewPage()}
+});
 function ovFormHTML(e){
   const v=e||{title:'',date:'',kind:'test'};
-  return `<div class="ov-form"><b>${e?'Edit date':'Add a date'}</b><div class="ov-add"><label class="field ov-t">What<input id="ov-title" type="text" maxlength="100" placeholder="e.g. AML Test 2" value="${esc(v.title)}" required></label><label class="field">Date<input id="ov-date" type="date" value="${esc(v.date)}" required></label><label class="field">Type<select id="ov-kind">${Object.entries(OV_KINDS).map(([k,l])=>`<option value="${k}"${k===v.kind?' selected':''}>${l}</option>`).join('')}</select></label><div class="ov-fbtn"><button class="btn" data-a="ov-save">${e?'Save':'Add'}</button>${e||ovLoad().length?'<button class="btn alt" data-a="ov-cancel">Cancel</button>':''}</div></div></div>`;
+  return `<div class="ov-form"><b>${e?'Edit date':'Add a date'}</b><div class="ov-add"><label class="field ov-t">What<input id="ov-title" type="text" maxlength="100" placeholder="e.g. AML Test 2" value="${esc(v.title)}" required></label><label class="field">Date<span class="ov-dwrap"><input id="ov-date" type="text" autocomplete="off" maxlength="40" placeholder="23/11, 23 Nov, next Fri…" value="${esc(v.date?ovNice(v.date):'')}" required><button type="button" class="ov-cal" data-a="ov-cal" title="Pick on a calendar" aria-label="Pick on a calendar">📅</button><input type="date" id="ov-dpick" tabindex="-1" aria-hidden="true" value="${esc(v.date)}"></span></label><label class="field">Type<select id="ov-kind">${Object.entries(OV_KINDS).map(([k,l])=>`<option value="${k}"${k===v.kind?' selected':''}>${l}</option>`).join('')}</select></label><div class="ov-fbtn"><button class="btn" data-a="ov-save">${e?'Save':'Add'}</button>${e||ovLoad().length?'<button class="btn alt" data-a="ov-cancel">Cancel</button>':''}</div></div><p id="ov-dhint" class="ov-dhint" aria-live="polite"></p></div>`;
 }
 function ovSaveForm(){
   const t=document.getElementById('ov-title'),d=document.getElementById('ov-date'),k=document.getElementById('ov-kind');if(!t||!d)return;
   const title=t.value.trim().slice(0,100),kind=OV_KINDS[k?.value]?k.value:'test';
-  if(!title){t.focus();t.reportValidity?.();return}if(!/^\d{4}-\d{2}-\d{2}$/.test(d.value)){d.focus();d.reportValidity?.();return}
+  const date=ovParseDate(d.value);
+  if(!title){t.focus();t.reportValidity?.();return}if(!date){d.focus();ovHint();const h=document.getElementById('ov-dhint');if(h&&!d.value.trim()){h.className='ov-dhint bad';h.textContent='Type a date, e.g. 23/11 or 23 Nov.'}return}
   const list=ovLoad();
-  if(OV.edit&&list.some(e=>e.id===OV.edit))ovSave(list.map(e=>e.id===OV.edit?{...e,title,date:d.value,kind}:e));
-  else ovSave([...list,{id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),title,date:d.value,kind}]);
+  if(OV.edit&&list.some(e=>e.id===OV.edit))ovSave(list.map(e=>e.id===OV.edit?{...e,title,date,kind}:e));
+  else ovSave([...list,{id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),title,date,kind}]);
   const wasEdit=!!OV.edit;OV.edit=null;OV.form=false;overviewPage();
   if(!wasEdit)document.querySelector('[data-a="ov-new"]')?.focus({preventScroll:true});
 }
@@ -7447,7 +7666,7 @@ function overviewPage(){
   if(tu){try{for(const p of tkMine(tkLoad()))for(const t of p.todo){if(t.done)doneN++;else tasks.push({...t,who:p.name})}}catch(e){}}
   const ev=ovLoad(),up=ev.filter(e=>ovIn(e.date)>=0),past=ev.filter(e=>ovIn(e.date)<0).reverse(),next=up[0],nIn=next?ovIn(next.date):null;
   if(OV.edit&&!ev.some(e=>e.id===OV.edit))OV.edit=null;
-  const showForm=!OV.edit&&(OV.form||!ev.length);
+  const showForm=!OV.edit&&!OV.imp&&(OV.form||!ev.length);
   const item=e=>{
     if(OV.edit===e.id)return `<li class="editing">${ovFormHTML(e)}</li>`;
     const n=ovIn(e.date),d=ovDay(e.date),k=OV_KINDS[e.kind]?e.kind:'other';
@@ -7465,12 +7684,14 @@ function overviewPage(){
   </div>
   <div class="gap"></div>
   <section class="zone ov-tlz" id="ov-tl"><div class="ov-tlhead"><div><h3>🗓 Timeline</h3><p class="mut">${ev.length?`${up.length} coming up${past.length?' · '+past.length+' past':''} · saved on this device`:'Tests, deadlines and labs for this project. Saved on this device.'}</p></div>
-    <div class="row">${ev.length&&!showForm&&!OV.edit?'<button class="btn" data-a="ov-new">＋ Add date</button>':''}${ev.length?`<details class="xio"><summary class="chip ov-ic" aria-label="More timeline options" title="More">⋯</summary><div class="pf-menu" role="menu"><button role="menuitem" data-a="ov-clearpast"${past.length?'':' disabled'}>Clear past dates</button><button role="menuitem" data-a="ov-clearall">🗑️ Delete all</button></div></details>`:''}</div></div>
+    <div class="row">${ev.length&&!showForm&&!OV.edit&&!OV.imp?'<button class="btn" data-a="ov-new">＋ Add date</button>':''}${OV.imp?'':`<label class="btn alt ov-pdfbtn" for="ov-pdf" title="Read tests and deadlines from a lesson plan or timetable PDF">📄 Import timetable</label><input type="file" id="ov-pdf" accept=".pdf,application/pdf" multiple hidden>`}${ev.length?`<details class="xio"><summary class="chip ov-ic" aria-label="More timeline options" title="More">⋯</summary><div class="pf-menu" role="menu"><button role="menuitem" data-a="ov-clearpast"${past.length?'':' disabled'}>Clear past dates</button><button role="menuitem" data-a="ov-clearall">🗑️ Delete all</button></div></details>`:''}</div></div>
     ${conf?`<div class="ov-confirm" role="alert"><span>${conf}</span><button class="btn" data-a="ov-yes">Yes, delete</button><button class="btn alt" data-a="ov-no">Cancel</button></div>`:''}
-    ${showForm?ovFormHTML(null):''}
+    ${OV.msg?`<p class="mut ov-msg" role="status">${esc(OV.msg)}</p>`:''}
+    ${OV.imp?ovImpHTML():showForm?ovFormHTML(null):''}
     ${up.length?`<ul class="ov-list">${up.map(item).join('')}</ul>`:ev.length?'<p class="mut" style="margin:14px 0 0">Nothing coming up.</p>':''}
     ${past.length?`<details class="ov-past"${past.some(e=>e.id===OV.edit)?' open':''}><summary class="mut">Past (${past.length})</summary><ul class="ov-list">${past.map(item).join('')}</ul></details>`:''}
   </section>`;
+  OV.msg='';ovHint();
 }
 app.addEventListener('keydown',e=>{if(VIEW==='overview'&&e.key==='Enter'&&(e.target.id==='ov-title'||e.target.id==='ov-date')){e.preventDefault();ovSaveForm()}});
 function projects(){
@@ -10182,6 +10403,10 @@ app.addEventListener('click',e=>{
   else if(a==='overview'){overviewPage();window.scrollTo(0,0)}
   else if(a==='ov-todo'){if(trackerUser()){TK.tab='todo';trackerPage();window.scrollTo(0,0)}}
   else if(a==='ov-save')ovSaveForm();
+  else if(a==='ov-cal'){const pk=document.getElementById('ov-dpick');if(pk){const d=ovParseDate(document.getElementById('ov-date')?.value||'');if(d)pk.value=d;try{pk.showPicker()}catch(e){pk.focus();pk.click()}}}
+  else if(a==='ov-imp-add')ovImpAdd();
+  else if(a==='ov-imp-ai')ovImpAI();
+  else if(a==='ov-imp-cancel'){OV.imp=null;overviewPage()}
   else if(a==='ov-new'){OV.form=true;OV.edit=null;OV.confirm='';overviewPage();document.getElementById('ov-title')?.focus()}
   else if(a==='ov-cancel'){OV.form=false;OV.edit=null;overviewPage()}
   else if(a==='ov-edit'){OV.edit=b.dataset.v;OV.form=false;OV.confirm='';overviewPage();document.getElementById('ov-title')?.focus()}
