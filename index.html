@@ -826,9 +826,13 @@ table{width:100%;border-collapse:collapse;font-size:15px}td,th{padding:8px 6px;b
 .pf-link{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--ink);font:inherit;font-weight:600;cursor:pointer}.pf-link:hover{border-color:var(--co)}
 .pf-link.profile-help,.auth-help{display:none}
 @media (max-width:600px), (max-width:950px) and (max-height:500px) and (pointer:coarse){.pf-link.profile-help{display:flex}.auth-help{display:inline-flex;min-height:44px;align-items:center}}
-.pf-projs{display:flex;flex-direction:column;gap:14px;margin-top:10px}
-.pf-proj-top{display:flex;justify-content:space-between;gap:10px;margin-bottom:6px}.pf-proj-top b{min-width:0;overflow-wrap:anywhere}.pf-proj-top span{flex:none}
-.pf-bar{height:8px;border-radius:99px;background:var(--line);overflow:hidden}.pf-bar i{display:block;height:100%;background:var(--ok)}
+.pf-progress{margin-top:14px;padding:12px 18px}
+.pf-progress summary{cursor:pointer;font-weight:650;min-height:24px}
+.pf-progress ul{margin:6px 0 0;padding:0;list-style:none;max-height:15rem;overflow:auto}
+.pf-progress li{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
+.pf-progress li:last-child{border-bottom:0}
+.pf-progress b{overflow-wrap:anywhere}
+.pf-progress li span{flex:none}
 .pf-out{text-align:center;margin-top:16px}.pf-head{position:relative}
 @media (max-width:560px){.pf-coins{position:absolute;top:0;right:0}.pf-id{padding-right:70px}.pf-stats{grid-template-columns:1fr 1fr}.pf-stats .pf-stat:last-child{grid-column:span 2}.pf-link{flex-direction:column;gap:2px;font-size:13px}}
 .modal{position:fixed;inset:0;background:rgba(5,8,20,.6);display:grid;place-items:center;padding:16px;z-index:50}
@@ -1060,6 +1064,30 @@ h3 small.mut{font-size:13px;font-weight:600;margin-left:6px}
 .tk-pvtodo input[type=checkbox]{width:20px;height:20px;flex:none}
 @media(max-width:600px){.tk-pvtodo{flex-wrap:wrap}.tk-pvtodo input[type=text],.tk-pvtodo .tk-pvsec{flex:1 1 100%}.tk-step{padding-left:40px}.tk-acts{margin-left:0}.tk-askwrap .row{flex-wrap:wrap!important}}
 .quiz-go{display:flex;flex-wrap:wrap;gap:8px}.qg-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:52px;padding-left:14px;padding-right:14px;white-space:nowrap}.qg-btn .svi{width:18px;height:18px}.qg-btn[data-a=quiz-start] .svi{fill:currentColor}@media(max-width:600px){.qg-btn span{display:none}.qg-btn{min-width:56px;min-height:48px}}.set-sum{margin:0 0 10px}.set-more summary{cursor:pointer;font-weight:600;margin:10px 0 4px}
+
+#quiz-resume-list{margin-top:10px}
+.quiz-resume-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--line)}
+.quiz-resume-row>div{flex:1 1 130px;min-width:0}
+.quiz-resume-row small{display:block}
+.study-config #genbox{margin-top:12px;padding:12px}
+#genbox .gen-cancel{margin-top:10px}
+.kk-live-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.kk-live-head b{overflow-wrap:anywhere}
+.kk-live-head button{min-height:44px}
+.kk-live .kk-row{display:grid;grid-template-columns:minmax(0,1fr) repeat(2,auto)}
+.kk-live .kk-stat{min-width:48px}
+.kk-live .kk-meter{font-size:15px;line-height:1.2}
+.kk-live .kk-src{font-size:12px;margin:5px 0}
+.kk-live .kk-lyric{height:7.4em;overflow:auto;overflow-wrap:anywhere}
+.kk-live .kk-lyrbox{max-height:9em}
+@media(max-width:600px){
+  .kk-live{padding:10px}
+  .kk-live .kk-cv{height:clamp(110px,24dvh,160px);margin-top:8px}
+  .kk-live .kk-lyric{font-size:clamp(17px,5vw,22px);margin-top:8px}
+  .kk-live .kk-row{margin-top:8px}
+  .study-layout:has(.kk-live) #app>.zone{padding:8px}
+  body:has(.kk-live) #menufab{display:none}
+}
 </style>
 </head>
 <body>
@@ -2869,16 +2897,17 @@ function resetIn(){const p=Object.fromEntries(new Intl.DateTimeFormat('en-GB',{t
   return {at:at.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}),h:Math.floor(left/3600000),m:Math.floor(left%3600000/60000)}}
 function usageHTML(){const u=usage(),r=resetIn(),rows=GMODELS.map(m=>{const e=u.m[m]||{n:0};return `<tr><td style="padding:2px 12px 2px 0">${esc(MNAME[m]||m)}</td><td style="padding:2px 12px 2px 0"><b>${e.n}</b></td><td class="mut">${e.lim?'<span style="color:var(--no)">limit reached</span>':''}</td></tr>`}).join('');
   return `<div class="gap"></div><b>Used today</b><table style="font-size:14px;margin:6px 0">${rows}</table><p class="mut" style="margin:0;font-size:13px">Counts this device only. Google resets the free daily limit at ${r.at} your time (in ${r.h}h ${r.m}m). Your exact limits per model are on <a href="https://aistudio.google.com/rate-limit" target="_blank" rel="noopener">AI Studio → Rate limit</a>. If one model says "limit reached", pick another model: each has its own limit.</p>`}
+const requestSignal=(timeout,signal)=>signal?(AbortSignal.any?.([timeout,signal])||signal):timeout;
 function makeGemini(key){
-  async function call(contents,json,first){
+  async function call(contents,json,first,signal){
     /* first: a model to try before the saved pick (making projects uses the smartest one) */
     const pick=first||ls.get(GPKEY,'')||GMODEL;const list=pick?[pick,...GMODELS.filter(x=>x!==pick)]:GMODELS;let last=null,busy=false;
     for(const m of list){
       let r;GTRY=m;
       /* chat: if a model is slow or the connection drops, move on to the next (faster) model instead of failing */
       const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),json?180000:(m===list[0]?30000:25000));
-      try{r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+m+':generateContent',{method:'POST',signal:ac.signal,headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify({contents,generationConfig:json?{responseMimeType:'application/json'}:{}})})}
-      catch(e){clearTimeout(tm);const code=e&&e.name==='AbortError'?'timeout':'network';
+      try{r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+m+':generateContent',{method:'POST',signal:requestSignal(ac.signal,signal),headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify({contents,generationConfig:json?{responseMimeType:'application/json'}:{}})})}
+      catch(e){clearTimeout(tm);signal?.throwIfAborted();const code=e&&e.name==='AbortError'?'timeout':'network';
         if(!json&&m!==list[list.length-1]){last={status:code};if(code==='timeout')busy=true;continue}
         const er=new Error('network');er.code=code;throw er}
       clearTimeout(tm);
@@ -2897,12 +2926,12 @@ function makeGemini(key){
   const s=async(x,o={})=>{const text=await call(toContents(x),false);if(o.onText)o.onText({text});return{text}};
   /* o.media: [{mime,data(base64)}] PDFs or pictures, so Gemini reads the pages themselves (diagrams, tables, scans, photos), not just the text */
   s.json=async(x,o={})=>{const c=toContents(x);if(o.media&&o.media.length&&typeof x==='string')c[0].parts.unshift(...o.media.map(m=>({inline_data:{mime_type:m.mime,data:m.data}})));
-    const t=await call(c,true,o.best?GMODELS[0]:'');try{return JSON.parse(t)}catch(e){return JSON.parse(t.slice(t.indexOf('['),t.lastIndexOf(']')+1))}};
+    const t=await call(c,true,o.best?GMODELS[0]:'',o.signal);try{return JSON.parse(t)}catch(e){return JSON.parse(t.slice(t.indexOf('['),t.lastIndexOf(']')+1))}};
   s.gemini=true;return s;
 }
 /* Claude (Anthropic API, the student's own key, called straight from the browser) */
 function makeClaude(key){
-  async function call(messages,json){
+  async function call(messages,json,signal){
     const pick=ls.get(PROVS.claude.mkey,'');const L=PROVS.claude.models,list=pick?[pick,...L.filter(x=>x!==pick)]:L;let last=null,busy=false;
     for(const m of list){
       GTRY=m;let fb=m!=='claude-haiku-5-5';
@@ -2911,8 +2940,8 @@ function makeClaude(key){
         const hd={'content-type':'application/json','x-api-key':key,'anthropic-version':'2026-10-21','anthropic-dangerous-direct-browser-access':'true'};
         if(fb){hd['anthropic-beta']='server-side-fallback-2026-07-01';body.fallbacks='default'}
         const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),json?240000:(m===list[0]?40000:30000));let r;
-        try{r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',signal:ac.signal,headers:hd,body:JSON.stringify(body)})}
-        catch(e){clearTimeout(tm);const code=e&&e.name==='AbortError'?'timeout':'network';if(!json&&m!==list[list.length-1]){last={status:code};if(code==='timeout')busy=true;break}const er=new Error(code);er.code=code;throw er}
+        try{r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',signal:requestSignal(ac.signal,signal),headers:hd,body:JSON.stringify(body)})}
+        catch(e){clearTimeout(tm);signal?.throwIfAborted();const code=e&&e.name==='AbortError'?'timeout':'network';if(!json&&m!==list[list.length-1]){last={status:code};if(code==='timeout')busy=true;break}const er=new Error(code);er.code=code;throw er}
         clearTimeout(tm);
         if(r.status===404||r.status===529||r.status===500||r.status===503){last=r;busy=r.status!==404;break}
         if(!r.ok){let msg='';try{msg=(await r.json()).error.message||''}catch(e){}
@@ -2929,21 +2958,21 @@ function makeClaude(key){
   }
   const toM=x=>typeof x==='string'?[{role:'user',content:x}]:x.map(m=>({role:m.role==='assistant'?'assistant':'user',content:String(m.content)}));
   const s=async(x,o={})=>{const text=await call(toM(x),false);if(o.onText)o.onText({text});return{text}};
-  s.json=async x=>{const t=await call(toM(x),true);try{return JSON.parse(t)}catch(e){return JSON.parse(t.slice(t.indexOf('['),t.lastIndexOf(']')+1))}};
+  s.json=async(x,o={})=>{const t=await call(toM(x),true,o.signal);try{return JSON.parse(t)}catch(e){return JSON.parse(t.slice(t.indexOf('['),t.lastIndexOf(']')+1))}};
   return s;
 }
 /* ChatGPT (OpenAI API, the student's own key) */
 function makeOpenAI(key,pv='openai'){
   const PV=PROVS[pv],NM=PV.name,FREE=!!PV.free;
-  async function call(messages,json){
+  async function call(messages,json,signal){
     if(PV.auto)await discover(pv,key);
     const pick=ls.get(PV.mkey,'');const L=PV.models,list=pick?[pick,...L.filter(x=>x!==pick)]:L;let last=null,busy=false;
     const headers={'Content-Type':'application/json'};
     if(key)headers.Authorization='Bearer '+key;
     for(const m of list){
       GTRY=m;const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),json?240000:PV.local?180000:(m===list[0]?40000:30000));let r;
-      try{r=await fetch(PV.url+'/chat/completions',{method:'POST',signal:ac.signal,headers,body:JSON.stringify(Object.assign({model:m,messages},pv==='openai'&&/^(gpt-5|o\d)/.test(m)?{reasoning_effort:json?'medium':'low'}:{}))})}
-      catch(e){clearTimeout(tm);const code=e&&e.name==='AbortError'?'timeout':'network';if(!json&&m!==list[list.length-1]){last={status:code};if(code==='timeout')busy=true;continue}const er=new Error(code);er.code=code;throw er}
+      try{r=await fetch(PV.url+'/chat/completions',{method:'POST',signal:requestSignal(ac.signal,signal),headers,body:JSON.stringify(Object.assign({model:m,messages},pv==='openai'&&/^(gpt-5|o\d)/.test(m)?{reasoning_effort:json?'medium':'low'}:{}))})}
+      catch(e){clearTimeout(tm);signal?.throwIfAborted();const code=e&&e.name==='AbortError'?'timeout':'network';if(!json&&m!==list[list.length-1]){last={status:code};if(code==='timeout')busy=true;continue}const er=new Error(code);er.code=code;throw er}
       clearTimeout(tm);
       let msg='';if(!r.ok){try{msg=(await r.json()).error.message||''}catch(e){}}
       if(r.status===404||(r.status===400&&/model/i.test(msg))||r.status>=500||(FREE&&r.status===429&&m!==list[list.length-1])){last=r;busy=r.status>=500||r.status===429;continue}
@@ -2957,7 +2986,7 @@ function makeOpenAI(key,pv='openai'){
   }
   const toM=x=>typeof x==='string'?[{role:'user',content:x}]:x.map(m=>({role:m.role==='assistant'?'assistant':'user',content:String(m.content)}));
   const s=async(x,o={})=>{const text=await call(toM(x),false);if(o.onText)o.onText({text});return{text}};
-  s.json=async x=>{const t=await call(toM(x),true);try{return JSON.parse(t)}catch(e){return JSON.parse(t.slice(t.indexOf('['),t.lastIndexOf(']')+1))}};
+  s.json=async(x,o={})=>{const t=await call(toM(x),true,o.signal);try{return JSON.parse(t)}catch(e){return JSON.parse(t.slice(t.indexOf('['),t.lastIndexOf(']')+1))}};
   return s;
 }
 const AIKEY='amlq-ai';
@@ -3664,22 +3693,6 @@ function review(){
   app.innerHTML=h;window.scrollTo(0,0);fillAsk(q,true);
 }
 
-function studyFocus(resumeIndex){
-  const recentMode=ls.get(KEY+':last-mode','');
-  const modeRun=!PROJ&&CFG.labs.length!==1&&Object.hasOwn(MODE_NAMES,recentMode)?loadMode(recentMode):null;
-  const lab=CFG.labs.length===1?CFG.labs[0]:modeRun?BY[modeRun.ids[modeRun.i]]?.l:resumeIndex>=0?BY[S.ids[resumeIndex]].l:null;
-  if(!lab||!LN[lab])return null;
-  return {lab,run:modeRun};
-}
-
-function studyCard(focus,resumeLabel){
-  const {lab,run}=focus;
-  const title=PROJ?LN[lab]:`${/^P\d/.test(lab)?'Lab ':''}${lab} · ${LN[lab]}`;
-  const description=run?`${MODE_NAMES[run.mode]} · Question ${run.i+1} of ${run.ids.length}`:'';
-  return `<section class="zone test-hero"><div><h3>${esc(title)}</h3>${description?`<p>${esc(description)}</p>`:''}</div>
-    ${run||resumeLabel?`<div class="row"><button class="btn" data-a="${run?run.mode:'resume-study'}">${esc(run?'Continue '+MODE_NAMES[run.mode]:resumeLabel)}</button></div>`:''}</section>`;
-}
-
 function continueItems(){
   const sel=CFG.labs,items=[];
   if(!sel.length)return items;
@@ -3708,13 +3721,10 @@ function continueItems(){
   }
   return items;
 }
-function continueCard(items){
-  /* same look as the Test 2 card: title, one line of detail, then the buttons */
-  return items.map(it=>{
-    const L=it.labs||[],title=L.length===1?(PROJ?LN[L[0]]:`${/^P\d/.test(L[0])?'Lab ':''}${L[0]} · ${LN[L[0]]}`):it.name;
-    return `<section class="zone test-hero"><div><h3>${esc(title)}</h3><p>${esc(L.length===1?it.name+' · '+it.prog:it.sub)}</p></div>
-    <div class="row"><button class="btn" data-a="${it.a}"${it.sig?` data-sig="${esc(it.sig)}"`:''}>Continue ${esc(it.name)}</button><button class="chip" data-a="resume-del" ${it.sig?`data-sig="${esc(it.sig)}"`:`data-mode="${it.a}"`} title="Delete and start over later">Delete</button></div></section>`;
-  }).join('');
+function continueRows(items){
+  return items.map(it=>`<div class="quiz-resume-row"><div><b>${esc(it.name)}</b><small class="mut">${esc(it.sub)}</small></div>
+    <button class="chip" data-a="${it.a}"${it.sig?` data-sig="${esc(it.sig)}"`:''}>Continue</button>
+    <button class="chip" data-a="resume-del" ${it.sig?`data-sig="${esc(it.sig)}"`:`data-mode="${it.a}"`} aria-label="Delete saved ${esc(it.name)}">Delete</button></div>`).join('');
 }
 /* games and quizzes made from the internet, kept apart from the normal quiz settings */
 function playCard(){
@@ -3927,11 +3937,10 @@ function profile(){
     const records=Object.values((key===KEY?P:ls.get(key+':p',{}))||{}).filter(r=>r?.r==='c'||r?.r==='w');
     const right=records.filter(r=>r.r==='c').length;
     attempted+=records.length;correct+=right;
-    const pct=records.length?Math.round(right/records.length*100):0;
-    return `<div class="pf-proj"><div class="pf-proj-top"><b>${esc(name)}</b><span class="mut">${right} / ${records.length} correct</span></div><div class="pf-bar" role="img" aria-label="${pct}% correct"><i style="width:${pct}%"></i></div></div>`;
+    return records.length?`<li><b>${esc(name)}</b><span class="mut">${right} of ${records.length} correct</span></li>`:'';
   }).join('');
-  const best=ls.get(SPRINT_BEST,null);
-  const acc=attempted?Math.round(correct/attempted*100):0;
+  const anime=ls.get(ANIME_ACCURACY,{tried:0,correct:0});
+  const acc=attempted?Math.round(correct/attempted*100)+'%':'–';
   app.innerHTML=`<section class="zone"><div class="pf-head">
     <div class="pf-pic-wrap"><button class="profile-avatar pf-pic" data-a="pf-photo" aria-haspopup="menu" aria-expanded="${PF.menu}" aria-label="Profile photo options" title="Profile photo" ${PF.busy?'disabled':''}>${esc(initials)}${avatar?`<img id="profile-avatar-image" src="${esc(avatar)}" alt="" referrerpolicy="no-referrer">`:''}</button><span class="pf-cam" aria-hidden="true">📷</span>
       ${PF.menu?`<div class="pf-menu" role="menu">${avatar?'<button role="menuitem" data-a="pf-view">🔍 View photo</button>':''}<label role="menuitem" for="profile-photo" tabindex="0">📷 ${avatar?'Change photo':'Add photo'}</label>${own.noPhoto&&googlePhoto()?'<button role="menuitem" data-a="pf-google">↩️ Use Google photo</button>':''}${avatar?`<button role="menuitem" class="del" data-a="pf-remove">🗑️ Remove photo</button>`:''}</div>`:''}
@@ -3941,12 +3950,12 @@ function profile(){
       ${PF.msg?`<p class="mut" role="status" style="margin:4px 0 0;font-size:13px">${esc(PF.msg)}</p>`:''}</div>
     <button class="chip pf-coins" data-a="leaderboard" data-v="coins" title="Coins from all games · open the coins leaderboard">${coinTag()}</button></div>
     <div class="pf-stats">
-      <div class="pf-stat"><b>${attempted}</b><span>Questions tried</span></div>
-      <div class="pf-stat"><b>${correct}${attempted?`<small class="mut" style="font-size:14px;font-weight:600"> · ${acc}%</small>`:''}</b><span>Correct (latest try)</span></div>
-      <div class="pf-stat"><b>${best===null?'–':esc(best)}</b><span>${best===null?'Quiz Sprint: play to set a best':'Quiz Sprint best'}</span></div>
+      <div class="pf-stat"><b>${modules.length}</b><span>Projects</span></div>
+      <div class="pf-stat"><b>${acc}</b><span>Quiz accuracy${attempted?` · ${correct} of ${attempted}`:''}</span></div>
+      <div class="pf-stat"><b>${anime?.tried?Math.round(anime.correct/anime.tried*100)+'%':'–'}</b><span>Anime accuracy${anime?.tried?` · ${anime.correct} of ${anime.tried}`:''}</span></div>
     </div>
     ${`<div class="pf-links"><button class="pf-link" data-a="friends" title="Your friends and invite link">👥<span>Friends</span></button><button class="pf-link" data-a="leaderboard">🏆<span>Leaderboard</span></button><button class="pf-link" data-a="settings" title="Look, study, AI and account settings">⚙️<span>Settings</span></button><button class="pf-link profile-help" data-a="help-open">❓<span>Help</span></button></div>`}</section>
-    ${rows?`<section class="zone" style="margin-top:14px"><h3>Progress by project</h3><div class="pf-projs">${rows}</div></section>`:''}
+    ${rows?`<details class="zone pf-progress"><summary>Project accuracy</summary><ul>${rows}</ul></details>`:''}
     ${PF.view&&avatar?`<div class="pf-view" data-a="pf-view-close" role="dialog" aria-label="Profile photo, click to close"><img src="${esc(avatar)}" alt="" referrerpolicy="no-referrer"></div>`:''}
     ${SY.user&&!SY.user.isAnonymous?'<p class="pf-out"><button class="chip" data-a="syncin">Switch Google account</button> <button class="chip" data-a="syncout">↪ Sign out</button></p>':''}`;
   const nameBox=document.getElementById('profile-name');
@@ -3965,15 +3974,8 @@ function home(){if(takePendingJoin())return;if(signedUser()&&PENDING_CHESS){cons
   }
   if(EMPTY){app.innerHTML=`<div class="dashboard-head"><h2>Quiz</h2></div><section class="zone" style="text-align:center;padding:36px 18px"><h2 style="font-size:24px;margin-bottom:8px">Make your first quiz</h2><p class="mut" style="margin:0 auto 18px;max-width:460px">Upload notes, slides or lab files to make quiz questions, or import a project someone shared.</p><div class="row" style="justify-content:center"><button class="btn" data-a="npnew">+ New project</button><button class="btn alt" data-a="projects">Import or shared projects</button></div></section>`+'<div class="gap"></div>'+playCard();return}
   const all=count(B.filter(q=>!q.g).map(q=>q.id));
-  const resumeIndex=resumeQuestionIndex(),focus=studyFocus(resumeIndex);
-  const resumeLabel=resumeIndex>=0?`Continue: question ${resumeIndex+1} of ${S.ids.length}`:'';
   let h=`<div class="dashboard-head"><div><h2>${esc(PNAME)}</h2><p class="mut">${all.c+all.w} of ${all.t} questions tried</p></div><div class="row"><button class="btn alt" data-a="projects" title="See, add or switch projects">📁 Projects</button><details class="xio"><summary class="btn alt" title="Export your progress for an AI, or import a file">⇅ Export / Import</summary><div class="pf-menu" role="menu"><button role="menuitem" data-a="ai-export" title="Copy or download your progress to paste into any AI">📤 Export for AI</button><button role="menuitem" data-a="imp" title="Import a project file, notes or slides">📥 Import file</button></div></details></div><input type="file" id="impfile" accept=".json,.pdf,.docx,.pptx,.html,.htm,.ipynb,.txt,.md,.py,.csv,.doc,.ppt" hidden></div>`;
-  /* every unfinished set gets its own Continue button, filtered by the labs picked below */
-  const pickedLabs=CFG.labs.length>0&&CFG.labs.length<LABS.length;
   const resumeItems=continueItems();
-  if(resumeItems.length)h+=continueCard(resumeItems);
-  /* picking some labs hides Test 2 practice (it is a mix of every lab); Select all brings it back */
-
   const cfgAt=h.length;
   h+=`<section class="card study-config"><p class="lbl">${UNIT}</p><div class="labs">`+LABS.map(([k,name])=>{const x=count(B.filter(q=>q.l===k&&!q.g&&typeMatch(q)).map(q=>q.id));return`<button class="lab ${CFG.labs.includes(k)?'on':''}" title="${esc(name)}" data-lab="${k}" aria-pressed="${CFG.labs.includes(k)}"><span class="t"><span class="k">${k}</span><span class="mut">${x.t}</span></span>${bar(x)}</button>`}).join('')+`</div>`;
   const ch=(g,v,t)=>`<button class="chip ${CFG[g]===v?'on':''}" aria-pressed="${CFG[g]===v}" data-g="${g}" data-v="${v}">${t}</button>`;
@@ -3981,14 +3983,14 @@ function home(){if(takePendingJoin())return;if(signedUser()&&PENDING_CHESS){cons
   <p class="lbl">Type</p><div class="chips">${ch('type','mix','Mixed')}${ch('type','m','Single answer')}${ch('type','x','Multiple answers')}${ch('type','s','SAQ (write it)')}</div>
   <div class="gap"></div><p class="mut set-sum">${esc(quizSetSummary())}</p><div class="row quiz-go">
     <button class="btn qg-btn" data-a="quiz-start" ${CFG.labs.length?'':'disabled'} title="Start a new quiz" aria-label="Start">${ic('play')}<span>Start</span></button>
-    <button class="btn alt qg-btn" data-a="resume-any" ${resumeAny()?'':'disabled'} title="${resumeAny()?'Resume where you stopped':'Nothing to resume yet'}" aria-label="Resume">${ic('resume')}<span>Resume</span></button>
+    <button class="btn alt qg-btn" data-a="resume-any" ${resumeItems.length||resumeAny()?'':'disabled'} title="${resumeAny()?'Resume where you stopped':'Nothing to resume yet'}" aria-label="Resume"${resumeItems.length?' aria-expanded="false" aria-controls="quiz-resume-list"':''}>${ic('resume')}<span>Resume</span></button>
     <button class="btn alt qg-btn" data-a="start-setup" title="Settings: limit, order, timer" aria-label="Settings">${ic('gear')}<span>Settings</span></button>
-    ${SAMPLE?`<button class="btn alt qg-btn" data-a="quiz-gen" ${GENNING?'disabled':''} title="Generate new questions with AI" aria-label="Generate with AI">${ic('sparkle')}<span>AI</span></button>`:''}
-  </div>${STARTMSG?`<p class="mut" role="status" style="margin:10px 0 0">${esc(STARTMSG)}</p>`:''}`;STARTMSG='';
+    ${SAMPLE?`<button class="btn alt qg-btn" data-a="quiz-gen" ${GENNING||!CFG.labs.length?'disabled':''} title="Generate new questions with AI" aria-label="Generate with AI">${ic('sparkle')}<span>AI</span></button>`:''}
+  </div>${resumeItems.length?`<div id="quiz-resume-list" hidden>${continueRows(resumeItems)}</div>`:''}${genBox()}${STARTMSG?`<p class="mut" role="status" style="margin:10px 0 0">${esc(STARTMSG)}</p>`:''}`;STARTMSG='';
   h+='</section>';
   /* a project made without files: its Study part is empty until files are added */
   if(PROJ&&!LABS.length)h=h.slice(0,cfgAt)+`<section class="card"><h3 style="margin:0 0 6px">📚 No study files yet</h3><p class="mut" style="margin:0 0 12px">Add notes, slides or PDFs and the AI writes quiz questions from them.</p><div class="row"><button class="btn" data-addto="${esc(PROJ.id)}">＋ Add files</button>${trackerUser()?'<button class="btn alt" data-a="tracker-open">📋 Open the tracker</button>':''}</div></section>`;
-  h+=playCard()+status()+genBox();
+  h+=playCard()+status();
   app.innerHTML=h;
 }
 
@@ -4594,6 +4596,11 @@ function mixQuestions(questions,mix,existing=[]){
 
 const webQuiz={topic:'',images:true,busy:false,message:'',project:null,newProj:false};
 /* ---------- Guess the character: zoomed-in official AniList art, zooms out for fewer points ---------- */
+const ANIME_ACCURACY='amlq-anime-accuracy';
+function recordAnimeAnswer(correct){
+  const stats=ls.get(ANIME_ACCURACY,{tried:0,correct:0})||{};
+  ls.set(ANIME_ACCURACY,{tried:(stats.tried||0)+1,correct:(stats.correct||0)+(correct?1:0)});
+}
 const GUESS_BEST='amlq-guess-best'; /* amlq- so best scores sync to the account (was rq-guess-best, device only) */
 try{const old=JSON.parse(localStorage.getItem('rq-guess-best')||'null');if(old&&typeof old==='object'){const cur=JSON.parse(localStorage.getItem(GUESS_BEST)||'{}');for(const k in old)if(Number.isInteger(old[k]))cur[k]=Math.max(cur[k]||0,old[k]);localStorage.setItem(GUESS_BEST,JSON.stringify(cur));localStorage.removeItem('rq-guess-best')}}catch(e){}
 const GUESS_ZOOM=[4,2.6,1.7,1],SCENE_ZOOM=[1,1,1,1],SCENE_TILES=20,GUESS_PTS=[100,70,40,20],GUESS_ROUNDS=10;
@@ -5022,7 +5029,9 @@ function guessAction(a,b){
     const picked=Number(b.dataset.v);
     if(!Number.isInteger(picked)||!r.opts[picked])return;
     stopSongPreview();r.picked=picked;
-    if(r.opts[picked]===r.ans)guess.score+=guessRoundPoints(r);
+    const correct=r.opts[picked]===r.ans;
+    recordAnimeAnswer(correct);
+    if(correct)guess.score+=guessRoundPoints(r);
     guessPage();songPlay();
   }
   else if(a==='guess-next'&&r&&r.picked!=null&&!guess.done){
@@ -6071,9 +6080,9 @@ async function kkStart(){
   let stream;
   try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:false,autoGainControl:false}})}
   catch(e){KK.starting=false;try{ctx.close()}catch(x){}KK.msg=e?.name==='NotAllowedError'?'The microphone is blocked. Allow it for this site (the icon next to the address) and press Start again.':'Could not open the microphone.';kkRefresh();return}
+  try{if(VIEW==='arcade'&&ARC.game==='karaoke')await ctx.resume()}catch(e){}
   KK.starting=false;
   if(VIEW!=='arcade'||ARC.game!=='karaoke'||KK.run){stream.getTracks().forEach(t=>t.stop());ctx.close();return}
-  try{await ctx.resume()}catch(e){}
   const an=ctx.createAnalyser();an.fftSize=2048;ctx.createMediaStreamSource(stream).connect(an);
   const master=ctx.createGain();master.gain.value=0.85;master.connect(ctx.destination);
   let P,notes,spb,end,src=null;
@@ -6092,7 +6101,7 @@ async function kkStart(){
   }
   const ms=notes.map(n=>n.m);
   KK.run={ctx,stream,an,src,buf:new Float32Array(an.fftSize),P,notes,t0,spb,end,trail:[],ph:[],f:0,last:0,pm:0,lk:'',lo:Math.min(...ms)-4,hi:Math.max(...ms)+4};
-  KK.msg='';arcPage();KK.run.raf=requestAnimationFrame(kkLoop);
+  KK.msg='';arcPage();window.scrollTo(0,0);KK.run.raf=requestAnimationFrame(kkLoop);
 }
 function kkStop(){const R=KK.run;if(!R)return;KK.run=null;cancelAnimationFrame(R.raf);try{R.src?.stop()}catch(e){}try{R.stream.getTracks().forEach(t=>t.stop())}catch(e){}try{R.ctx.close()}catch(e){}}
 /* score = how much of each note you held on pitch; stopping a long song early scores the notes so far */
@@ -6122,7 +6131,7 @@ function kkLoop(){
   if(now>R.end+0.6)return kkFinish();
   R.raf=requestAnimationFrame(kkLoop);
 }
-const kkRound=(c,x,y,w,h,r)=>{c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()};
+const kkRound=(c,x,y,w,h,r)=>{r=Math.min(r,w/2,h/2);c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()};
 /* the note line: bars are the notes to sing (height = pitch), dots are your voice; the white line is "now" */
 function kkDraw(now,cur){
   const cv=document.getElementById('kk-cv'),R=KK.run;if(!cv)return;
@@ -6142,9 +6151,23 @@ function kkDraw(now,cur){
   if(now<0){c.fillStyle='#fff';c.font='700 44px Inter,sans-serif';c.textAlign='center';c.fillText(String(Math.min(4,Math.ceil(-now/R.spb))),W/2,H/2+15)}
 }
 function kkMeter(m,fm,next,cents,ok,now,inNote){
-  const el=document.getElementById('kk-meter');
-  if(el){el.className='kk-meter'+(ok?' ok':m&&now>=0&&inNote?' off':'');el.textContent=now<0?'Get ready…':!inNote?(m?'Wait for the next bar…':'Listen…'):!m?'Sing!':ok?'On pitch ✓':cents<0?'A bit low ↑ go higher':'A bit high ↓ go lower'}
-  const y=document.getElementById('kk-you');if(y)y.textContent=m?kkName(fm):'–';const t=document.getElementById('kk-target');if(t)t.textContent=next?kkName(next.m):'–';
+  const run=KK.run,el=document.getElementById('kk-meter');
+  if(!run||!el)return;
+  const stamp=performance.now();
+  if(m){run.lastVoice=stamp;run.voice=kkName(fm)}
+  const heard=stamp-(run.lastVoice||-1000)<220;
+  const state=now<0?'Get ready':!inNote?'Rest':!heard?'Sing':!m?(run.feedback||'Sing'):ok?'On pitch':cents<0?'Aim higher':'Aim lower';
+  if(state!==run.pendingFeedback){run.pendingFeedback=state;run.feedbackSince=stamp}
+  if(!run.feedback||stamp-run.feedbackSince>=140){
+    if(run.feedback!==state){
+      run.feedback=state;el.textContent=state;
+      el.className='kk-meter'+(state==='On pitch'?' ok':state.startsWith('Aim')?' off':'');
+    }
+  }
+  const y=document.getElementById('kk-you'),t=document.getElementById('kk-target');
+  const voice=heard?run.voice:'–',target=next?kkName(next.m):'–';
+  if(y&&y.textContent!==voice)y.textContent=voice;
+  if(t&&t.textContent!==target)t.textContent=target;
 }
 function kkLyric(now){
   const R=KK.run,el=document.getElementById('kk-lyric');if(!el||!R.P.lines)return;
@@ -6193,8 +6216,17 @@ function kkHTML(){
   }
   const canStart=!KK.starting&&(!real||P?.state==='ready');
   let lyr='';
-  if(real&&L&&!L.none){lyr=kkTimed()?`<div class="kk-lyric" id="kk-lyric">${R?'':'<span class="mut kk-lyrhint">The lyrics show here while the song plays.</span>'}</div>`:`<div class="kk-lyrbox" tabindex="0" aria-label="Lyrics">${L.plain.map(x=>{const en=kkTr(x);return `<p>${esc(x)}${en?`<span class="kk-tr">${esc(en)}</span>`:''}</p>`}).join('')}</div>`;lyr+=`<p class="mut kk-src">Lyrics: ${L.source==='LRCLIB'?'<a href="https://lrclib.net" target="_blank" rel="noopener noreferrer">LRCLIB</a>':'pasted by you'}${KK.trOn&&KK.tr?.map?' · English: machine translation by <a href="https://mymemory.translated.net" target="_blank" rel="noopener noreferrer">MyMemory</a>':''}</p>`}
+  if(real&&L&&!L.none){lyr=kkTimed()?`<div class="kk-lyric" id="kk-lyric">${R?'':'<span class="mut kk-lyrhint">The lyrics show here while the song plays.</span>'}</div>`:`<div class="kk-lyrbox" tabindex="0" aria-label="Lyrics">${L.plain.map(x=>{const en=kkTr(x);return `<p>${esc(x)}${en?`<span class="kk-tr">${esc(en)}</span>`:''}</p>`}).join('')}</div>`;lyr+=`<details class="mut kk-src"><summary>Lyrics credits</summary>Lyrics: ${L.source==='LRCLIB'?'<a href="https://lrclib.net" target="_blank" rel="noopener noreferrer">LRCLIB</a>':'pasted by you'}${KK.trOn&&KK.tr?.map?' · English: machine translation by <a href="https://mymemory.translated.net" target="_blank" rel="noopener noreferrer">MyMemory</a>':''}</details>`}
   const goTxt=real&&!t?'Pick a song first':real&&P&&P.state!=='ready'?'Getting the song ready…':KK.starting?'Starting…':'Start singing';
+  if(R)return `<section class="kk-stage kk-live" aria-label="Singing">
+    <div class="kk-live-head"><b>${esc(R.P.title)}</b><button class="btn alt" data-arc="kk-stop">Stop</button></div>
+    ${lyr}
+    <canvas id="kk-cv" class="kk-cv" role="img" aria-label="Pitch guide"></canvas>
+    <div class="kk-progress" aria-hidden="true"><i id="kk-prog"></i></div>
+    <div class="kk-row"><span id="kk-meter" class="kk-meter">Get ready</span>
+      <span class="kk-stat"><small>You</small><b id="kk-you">–</b></span>
+      <span class="kk-stat"><small>Target</small><b id="kk-target">–</b></span></div>
+  </section>`;
   return `${modes}${pick}
     <section class="kk-stage">
       <div class="kk-set">${chips('kk-lv',KK.lv,Object.entries(KK_LV).map(([k,x])=>[k,x.label]),'Level')}
@@ -6228,7 +6260,7 @@ app.addEventListener('click',e=>{
   if(a==='mi-flagmode'){MI.flagMode=!MI.flagMode;return arcPage()}
   if(a==='mi-cell'){if(arcLong){arcLong=false;return}(MI.flagMode&&!MI.open[+v]?miFlag:miOpen)(+v);return arcPage()}
   if(a==='kk-start')return kkStart();
-  if(a==='kk-stop'){const R=KK.run;if(R&&R.P.real&&R.ctx.currentTime-R.t0>8)return kkFinish(true);kkStop();KK.msg='Stopped.';return arcPage()}
+  if(a==='kk-stop'){const R=KK.run;if(R&&R.notes.some(n=>n.t+n.dur<=R.ctx.currentTime-R.t0))return kkFinish(true);kkStop();KK.msg='Stopped.';return arcPage()}
   if(a==='kk-off'){KK.lyrOff=Math.max(-60,Math.min(60,Math.round((KK.lyrOff+(+v||0))*10)/10));if(KK.run){KK.run.lk='';const el=document.getElementById('kk-offv');if(el)el.textContent=(KK.lyrOff>0?'+':'')+KK.lyrOff.toFixed(1)+' s';return}return arcPage()}
   if((KK.run||KK.starting)&&a.startsWith('kk-'))return;
   if(a==='kk-mode'){KK.mode=v==='sing'?'sing':'pitch';KK.result=null;KK.msg='';return arcPage()}
@@ -7371,7 +7403,7 @@ async function restrictedAnimeAction(action,choice){
     return restrictedAnimeAction('restricted-anime-start',1);
   }
   else if(!bonus&&action==='restricted-anime-pick'&&r&&run.picked===null&&Number.isInteger(choice)&&choice>=0&&choice<r.options.length){
-    run.picked=choice;if(choice===r.correct)run.score++;
+    run.picked=choice;recordAnimeAnswer(choice===r.correct);if(choice===r.correct)run.score++;
   }else if(action==='restricted-anime-next'&&r&&run.picked!==null){
     stopUnlimitedQuizHint();run.index++;run.picked=null;
   }else if(!bonus&&action==='restricted-anime-start'&&!restrictedAnime.pending){
@@ -7541,7 +7573,7 @@ async function generateWebQuiz(){
 
 async function askJson(prompt,model=SAMPLE,extra={}){
   if(typeof model.json==='function')return await model.json(prompt,{modelTier:'default',cache:false,...extra});
-  const t=(await model(prompt,{modelTier:'default',cache:false})).text;return JSON.parse(t.slice(t.indexOf('['),t.lastIndexOf(']')+1));
+  const t=(await model(prompt,{modelTier:'default',cache:false,...extra})).text;return JSON.parse(t.slice(t.indexOf('['),t.lastIndexOf(']')+1));
 }
 function errMsg(e){
   switch(e?.code){
@@ -7555,31 +7587,45 @@ function errMsg(e){
   }
 }
 
-const genN=()=>mixTotal(mixes.labs);
+let genJob;
 function genBox(){
-  if(!SAMPLE&&!B.some(q=>q.g))return '';
-  /* AI question progress now lives in the Question tracker; this box only shows writing status */
-  if(!GENMSG&&!GENNING)return '';
-  return `<div class="gap"></div><section class="zone" id="genbox">${GENNING?'<p class="mut" style="margin:0">Writing '+genN()+' new questions…</p>'+waitHTML():''}${GENMSG?`<p class="mut" style="margin:${GENNING?'10px':'0'} 0 0">${esc(GENMSG)}</p>`:''}</section>`;
+  if(!GENMSG&&!genJob)return '';
+  return `<section class="zone" id="genbox">${genJob?`<p class="mut" role="status" style="margin:0">Writing ${genJob.count} new questions…</p>${waitHTML()}<button class="chip gen-cancel" data-a="gen-cancel">Cancel generation</button>`:''}${GENMSG?`<p class="mut" role="status" style="margin:0">${esc(GENMSG)}</p>`:''}</section>`;
 }
-
-async function gen(){
+function confirmGeneration(){
   if(GENNING||!SAMPLE||!CFG.labs.length)return;
-  const mix=selectedMix('labs');
+  const mix=CFG.mix&&mixTotal(CFG.mix)&&mixTotal(CFG.mix)<=30?{...CFG.mix}:selectedMix('labs');
   if(!mix){GENMSG='Choose a total of 1–30 questions.';return home()}
-  GENNING=true;GENMSG='';home();
+  showModal('Generate questions with AI?',`Create ${mixTotal(mix)} questions from the selected topics. This uses your configured AI connection.`,'Generate',()=>gen(mix));
+}
+function cancelGeneration(){
+  if(!genJob)return;
+  const job=genJob;
+  genJob=null;GENNING=false;
+  job.request.abort();
+  waitEnd(job.wait);
+  GENMSG='Generation cancelled.';
+  if(VIEW==='home'){home();app.querySelector('[data-a="quiz-gen"]')?.focus({preventScroll:true})}
+}
+async function gen(mix){
+  if(GENNING||!SAMPLE||!CFG.labs.length)return;
+  if(!mix){GENMSG='Choose a total of 1–30 questions.';return home()}
   const n=mixTotal(mix),labs=CFG.labs.slice();
+  const job={request:new AbortController(),count:n,key:KEY,user:SY.user?.uid,wait:waitStart('genq',estGet('genq',2.5)*n+5,180,curModel)};
+  genJob=job;GENNING=true;GENMSG='';home();
+  app.querySelector('#genbox')?.scrollIntoView({block:'nearest'});
   const src=PROJ&&PROJ.files?labs.map(l=>'['+l+'] '+LN[l]+'\n'+(PROJ.files[l]||'').slice(0,Math.floor(40000/labs.length))).join('\n\n')
     :labs.flatMap(lab=>shuffle(B.filter(q=>q.l===lab&&!q.g)).slice(0,Math.max(2,Math.floor(120/labs.length)))).map(q=>'['+q.l+'] Q: '+q.q+(q.c?' | Code: '+q.c:'')+' | Answer: '+(q.t==='m'?ansText(q):q.a)+' | Why: '+(q.e||(q.k||[]).join('; '))).join('\n');
   const prompt=questionMixPrompt(mix)+' Use only facts found in the SOURCE MATERIAL. Create new questions rather than copying examples. '+STYLE+CTXRULE+' Add an "l" property to each question with a lab code from '+labs.join(', ')+'.\n\nSOURCE MATERIAL:\n'+src;
-  let out=null;
-  const wt=waitStart('genq',estGet('genq',2.5)*n+5,180,curModel);home();
-  let ok=false;try{out=await askJson(prompt+avoidQuestions(B.filter(q=>labs.includes(q.l))));ok=true}catch(e){GENMSG=errMsg(e)}
-  waitEnd(wt,ok?'genq':null,n);
+  let out=null,ok=false;
+  try{out=await askJson(prompt+avoidQuestions(B.filter(q=>labs.includes(q.l))),SAMPLE,{signal:job.request.signal});ok=true}
+  catch(error){if(genJob===job)GENMSG=errMsg(error)}
+  if(genJob!==job)return;
+  genJob=null;GENNING=false;waitEnd(job.wait,ok?'genq':null,n);
+  if(KEY!==job.key||SY.user?.uid!==job.user)return;
   const stamp=Date.now().toString(36);
   const good=mixQuestions(parseQs(out).map((x,i)=>{const l=labs.includes(x.l)?x.l:(labs.length===1?labs[0]:null);return l?Object.assign(x,{id:'G'+stamp+i,l,g:true}):null}).filter(Boolean),mix,B);
-  GENNING=false;
-  if(!good.length){if(!GENMSG)GENMSG='No usable questions came back. Try again.';return home()}
+  if(!good.length){if(!GENMSG)GENMSG='No usable questions came back. Try again.';if(VIEW==='home')home();return}
   good.forEach(q=>{B.push(q);BY[q.id]=q});ls.set(KEY+':gen',B.filter(q=>q.g));
   GENMSG='Added '+good.length+' of '+n+' requested questions.';if(VIEW==='home')start(good.map(q=>q.id));
 }
@@ -9711,7 +9757,7 @@ function quizStart(){
     if(reset){ls.del(KEY+':undo');B.forEach(q=>{if(CFG.labs.includes(q.l)&&!q.g)delete P[q.id]})}
     start(questions.map(q=>q.id));window.scrollTo(0,0);
   };
-  begin();
+  showModal('Start a new quiz?',`${questions.length} questions · ${esc(quizSetSummary())}.${reset?' Previous answers in the selected topics will be cleared.':''}`,'Start quiz',begin);
 }
 function startSetup(){
   closeModal();
@@ -9744,11 +9790,6 @@ function startSetup(){
     if(inputs.some(input=>!input.validity.valid)){status.textContent='Enter whole numbers from 0 to 30.';return}
     const counts=Object.fromEntries(inputs.map(input=>[input.dataset.mixType,Number(input.value)]));
     if(hasCounts&&!mixTotal(counts)){status.textContent='Choose at least one question, or clear the counts.';return}
-    if(choice==='generate'){
-      if(hasCounts&&mixTotal(counts)>30){status.textContent='Generate up to 30 questions at a time.';return}
-      if(hasCounts)mixes.labs=counts;
-      closeModal();gen();setTimeout(()=>document.getElementById('genbox')?.scrollIntoView({behavior:'smooth',block:'center'}),60);return;
-    }
     CFG.n=d.n;CFG.order=d.order;delete CFG.reset;CFG.mix=hasCounts?counts:null;ls.set(TIMER_KEY,d.timer||0);
     save();closeModal();if(VIEW==='home')home();
   });
@@ -11058,8 +11099,11 @@ app.addEventListener('click',e=>{
   else if(['test2','code','sprint'].includes(a)&&!PROJ)openPractice(a);
   else if(a==='start-setup')startSetup();
   else if(a==='quiz-start')quizStart();
-  else if(a==='quiz-gen'){if(CFG.mix&&mixTotal(CFG.mix)&&mixTotal(CFG.mix)<=30)mixes.labs={...CFG.mix};gen();setTimeout(()=>document.getElementById('genbox')?.scrollIntoView({behavior:'smooth',block:'center'}),60)}
+  else if(a==='quiz-gen')confirmGeneration();
+  else if(a==='gen-cancel')cancelGeneration();
   else if(a==='resume-any'){
+    const list=app.querySelector('#quiz-resume-list');
+    if(list){list.hidden=!list.hidden;b.setAttribute('aria-expanded',String(!list.hidden));return}
     const r=resumeAny();if(!r)return home();
     if(r.cur){try{ls.set(KEY+':last-mode','')}catch{}let i=S.ids.findIndex((id,k)=>k>=S.i&&!S.res[id]);if(i<0)i=S.ids.findIndex(id=>!S.res[id]);if(i>=0&&i!==S.i)goQ(i);else{quiz();window.scrollTo(0,0)}}
     else if(r.sig){const x=ls.get(KEY+':saved',{})[r.sig];if(!x)return home();S=x;try{ls.set(KEY+':last-mode','')}catch{}let i=S.ids.findIndex((id,k)=>k>=S.i&&!S.res[id]);if(i<0)i=S.ids.findIndex(id=>!S.res[id]);if(i>=0)goQ(i);else{save();quiz();window.scrollTo(0,0)}}
