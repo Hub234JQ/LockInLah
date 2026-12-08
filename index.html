@@ -167,6 +167,12 @@ h1:focus,h2:focus,h3:focus,[tabindex="-1"]:focus{outline:none}.start-timer b{dis
 .upd-btn{display:inline-grid;place-items:center;width:26px;height:26px;padding:0;border-radius:50%;border:1px solid var(--co);background:transparent;color:var(--co);cursor:pointer;position:relative;flex:none}
 .app-nav [data-page="help"].dot{position:relative}.app-nav [data-page="help"].dot::after{content:'';position:absolute;top:6px;right:8px;width:8px;height:8px;border-radius:50%;background:#f0883e}
 #ov-title{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.ov-ren{background:none;border:0;cursor:pointer;font-size:18px;opacity:.55;padding:4px;border-radius:8px}.ov-ren:hover,.ov-ren:focus-visible{opacity:1;background:var(--line)}#ov-name{font:inherit;font-size:.8em;min-width:0;flex:1 1 220px;max-width:460px}.linkbtn{background:none;border:0;padding:0;color:var(--co);text-decoration:underline;cursor:pointer;font:inherit}
+.fb-kinds{margin:10px 0 12px}.fb-form textarea{width:100%;min-height:110px;resize:vertical;font:inherit}.fb-meta{font-size:12.5px;margin:6px 0 10px}
+.fb-list{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:10px}.fb-list li{border:1px solid var(--line);border-radius:12px;padding:12px 14px}.fb-list p{margin:6px 0 0;white-space:pre-wrap;word-break:break-word}
+.fb-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13.5px}.fb-st{font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--line)}.fb-st.st-new{background:#f59e0b33;color:#f59e0b}.fb-st.st-doing{background:#60a5fa33;color:#60a5fa}.fb-st.st-fixed{background:#22c55e33;color:#22c55e}
+.fb-acts{margin-top:10px;gap:6px}.fb-filters{gap:6px;margin:12px 0}.fb-stats{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}.fb-note{font-style:italic}
+.ed-sec>summary{display:flex;align-items:baseline;gap:10px;cursor:pointer;list-style:none}.ed-sec>summary::-webkit-details-marker{display:none}.ed-sec>summary h3{margin:0}.ed-sec>summary::after{content:'+';margin-left:auto;color:var(--mut);font-size:20px}.ed-sec[open]>summary::after{content:'–'}
+.ed-trk{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px}.ed-trk li{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:12px;padding:10px 12px}.ed-trk li>div{display:grid;gap:2px;min-width:0;flex:1}
 .help-tabs{display:flex;gap:8px;margin:4px 0 14px}.help-list{display:grid;gap:10px}
 .help-sec summary{cursor:pointer;font-weight:700;font-size:17px;display:flex;align-items:center;gap:10px;list-style:none}.help-sec summary::-webkit-details-marker{display:none}.help-sec summary::after{content:'+';margin-left:auto;color:var(--mut);font-weight:400;font-size:20px}.help-sec[open] summary::after{content:'–'}
 .help-ic{width:32px;height:32px;border-radius:9px;display:grid;place-items:center;background:var(--bg);font-size:17px;flex:none}
@@ -7707,7 +7713,8 @@ async function ovImport(files){
   OV.imp={busy:false,list,w1,raw:OV.imp.raw,msg:(list.length?'':'No tests or deadlines were found. ')+(bad.length?'Could not read: '+bad.join(', ')+' (scanned images cannot be read).':'')};
   overviewPage();
 }
-const ovImpDate=it=>it.date||(it.wk?ovIso(ovWeekDate(it.wk,it.day,it.w1||OV.imp.w1)||new Date(NaN)):'');
+/* a real yyyy-mm-dd or '' (a week number with no Week 1 date gives '', so the row is reported as skipped, never saved as a bad date) */
+const ovImpDate=it=>{const w=it.wk?ovWeekDate(it.wk,it.day,it.w1||OV.imp?.w1):null,d=it.date||(w&&!isNaN(w)?ovIso(w):'');return /^\d{4}-\d{2}-\d{2}$/.test(d)&&!isNaN(ovDay(d))?d:''};
 async function ovImpAI(){
   const I=OV.imp;if(!I||!SAMPLE||I.busy)return;
   I.busy=true;I.msg='Asking '+(typeof AINAME!=='undefined'?AINAME:'the AI')+' to read the timetable…';overviewPage();
@@ -7830,11 +7837,24 @@ function projects(){
   if(EDP&&!(NPFORM||tgt||MAN)){
     const p=edProj(EDP),built=EDP==='aml';
     if(p){
-      h=`<div class="top"><button class="btn alt" data-a="edback">← Projects</button></div><div class="gap"></div><section class="zone"><h3 style="margin-bottom:12px">Edit project</h3>
+      const topic=([c,n])=>{const k=p.qs.filter(q=>q.l===c).length;return `<div class="row" style="margin-bottom:8px"><b style="color:var(--co);width:34px">${esc(c)}</b><input type="text" data-tn="${esc(c)}" maxlength="80" value="${esc(n)}" style="flex:1 1 220px" aria-label="Topic ${esc(c)} name"><span class="mut">${k} question${k===1?'':'s'}</span>${built?'':EDDEL===c?`<button class="chip" data-tdy="${esc(c)}">Yes, delete topic</button><button class="chip" data-a="tdn">Cancel</button>`:`<button class="chip" data-td="${esc(c)}">Delete</button>`}</div>`};
+      /* trackers that belong to this project (signed-in only); editing opens the Tracker page's own edit form */
+      let trks=null;if(trackerUser()){try{trks=tkLoad().people.filter(x=>x.proj===p.id)}catch(e){trks=[]}}
+      const isOpen=(PROJ?PROJ.id:'aml')===p.id;
+      const trkHTML=trks==null?'<p class="mut">Sign in to use the Tracker.</p>'
+        :trks.length?`<ul class="ed-trk">${trks.map(x=>{const left=(x.todo||[]).filter(t=>!t.done).length,steps=(x.steps||[]).length;return `<li><div><b>${esc(x.name)}</b><span class="mut">${steps} step${steps===1?'':'s'} · ${left} to do${x.repo?' · 🔗 '+esc(x.repo):''}</span></div>${isOpen?`<button class="chip" data-a="ed-tk" data-v="${esc(x.id)}">✏️ Edit</button>`:''}</li>`}).join('')}</ul>${isOpen?'':'<p class="mut">Open this project to edit its tracker.</p>'}`
+        :`<p class="mut">No tracker yet.</p>${isOpen?'<button class="chip" data-a="tracker-open">Open Tracker</button>':''}`;
+      h=`<div class="top"><button class="btn alt" data-a="edback">← Projects</button></div><div class="gap"></div>
+      <section class="zone"><h3 style="margin-bottom:12px">📁 Edit project</h3>
       <label class="lbl" for="edname" style="display:block;margin-top:0">Project name</label><input type="text" id="edname" maxlength="60" value="${esc(p.name)}">
-      <p class="lbl">Topics</p>`+p.labs.map(([c,n])=>{const k=p.qs.filter(q=>q.l===c).length;return `<div class="row" style="margin-bottom:8px"><b style="color:var(--co);width:34px">${esc(c)}</b><input type="text" data-tn="${esc(c)}" maxlength="80" value="${esc(n)}" style="flex:1 1 220px"><span class="mut">${k} question${k===1?'':'s'}</span>${built?'':EDDEL===c?`<button class="chip" data-tdy="${esc(c)}">Yes, delete topic</button><button class="chip" data-a="tdn">Cancel</button>`:`<button class="chip" data-td="${esc(c)}">Delete</button>`}</div>`}).join('')+
-      (built?`<p class="mut" style="margin-top:6px">This is the built-in project: you can rename it and its topics. To delete topics or add files, <button class="linkbtn" data-a="edcopy">make an editable copy</button>.</p>`:`<div class="row" style="margin-top:6px"><button class="chip" data-addto="${p.id}">+ Add files (new topics)</button></div>`)+`
-<div class="gap"></div><div class="row"><button class="btn" data-a="edsave">Save changes</button><button class="btn alt" data-a="edback">Cancel</button></div><p class="mut" id="edmsg">${esc(EDMSG)}</p></section>`;
+      <div class="gap"></div><div class="row"><button class="btn" data-a="edsave">Save name</button><button class="btn alt" data-a="edback">Cancel</button></div><p class="mut" id="edmsg" role="status">${esc(EDMSG)}</p></section>
+      <div class="gap"></div>
+      <details class="zone ed-sec" open><summary><h3>📚 Quiz</h3><span class="mut">${p.labs.length} topic${p.labs.length===1?'':'s'} · ${p.qs.length} questions</span></summary>
+      <p class="lbl">Topics</p>${p.labs.map(topic).join('')}
+      ${built?`<p class="mut" style="margin-top:6px">This is the built-in quiz: you can rename its topics. To delete topics or add files, <button class="linkbtn" data-a="edcopy">make an editable copy</button>.</p>`:`<div class="row" style="margin-top:6px"><button class="chip" data-addto="${p.id}">+ Add files (new topics)</button></div>`}
+      <div class="gap"></div><div class="row"><button class="btn" data-a="edsave-quiz">Save topics</button></div><p class="mut" role="status">${esc(EDQMSG)}</p></details>
+      <div class="gap"></div>
+      <details class="zone ed-sec" open><summary><h3>📋 Tracker</h3><span class="mut">${trks==null?'sign in':trks.length?trks.length+' tracker'+(trks.length===1?'':'s'):'none yet'}</span></summary>${trkHTML}</details>`;
       app.innerHTML=h;return;
     }
     EDP=null;
@@ -9198,20 +9218,21 @@ function ovRename(){
   i.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();done(true)}else if(e.key==='Escape')done(false)});
   h.querySelector('#ov-name-ok').onclick=()=>done(true);h.querySelector('#ov-name-no').onclick=()=>done(false);
 }
+let EDQMSG='';
+const edIsOpen=id=>(PROJ?PROJ.id:'aml')===id;
+/* Edit project: the name, and the quiz topics, save separately */
 function edSave(){
   const nm=((document.getElementById('edname')||{}).value||'').trim();if(!nm){EDMSG='The project needs a name.';return projects()}
-  if(EDP==='aml'){
-    renameProj('aml',nm);
-    const t={};document.querySelectorAll('[data-tn]').forEach(i=>{const v=i.value.trim();if(v)t[i.dataset.tn]=v.slice(0,80)});ls.set(AMLTK,t);
-    EDP=null;EDMSG='';if(!PROJ){location.reload();return}
-    IMPMSG='Saved "'+AML_NAME()+'".';return projects();
-  }
-  const p=PROJS.find(x=>x.id===EDP);if(!p)return;
-  p.name=nm.slice(0,60);
-  document.querySelectorAll('[data-tn]').forEach(i=>{const l=p.labs.find(x=>x[0]===i.dataset.tn);const v=i.value.trim();if(l&&v)l[1]=v.slice(0,80)});
-  saveProjs();EDP=null;EDMSG='';
-  if(PROJ&&PROJ.id===p.id){location.reload();return}
-  IMPMSG='Saved "'+p.name+'".';projects();
+  const id=EDP;if(!renameProj(id,nm)){EDMSG='Could not save.';return projects()}
+  if(edIsOpen(id)){location.reload();return}
+  EDMSG='Name saved ✓';projects();
+}
+function edSaveQuiz(){
+  const id=EDP;
+  if(id==='aml'){const t={};document.querySelectorAll('[data-tn]').forEach(i=>{const v=i.value.trim();if(v)t[i.dataset.tn]=v.slice(0,80)});ls.set(AMLTK,t)}
+  else{const p=PROJS.find(x=>x.id===id);if(!p)return;document.querySelectorAll('[data-tn]').forEach(i=>{const l=p.labs.find(x=>x[0]===i.dataset.tn);const v=i.value.trim();if(l&&v)l[1]=v.slice(0,80)});if(!saveProjs()){EDQMSG='Browser storage is full.';return projects()}}
+  if(edIsOpen(id)){location.reload();return}
+  EDQMSG='Topics saved ✓';projects();
 }
 function edDelTopic(c){
   const p=PROJS.find(x=>x.id===EDP);if(!p)return;
@@ -9227,7 +9248,7 @@ function amlCopy(){
   IMPMSG='Made an editable copy: "'+p.name+'". Open it to use it.';EDP=p.id;EDDEL=null;EDMSG='';projects();window.scrollTo(0,0);
 }
 function editProj(id){
-  EDP=id;EDDEL=null;EDMSG='';projects();window.scrollTo(0,0);
+  EDP=id;EDDEL=null;EDMSG='';EDQMSG='';projects();window.scrollTo(0,0);
 }
 /* rename a project (the built-in one keeps its name in a small override) */
 function renameProj(id,name){
@@ -10395,8 +10416,9 @@ function toWhere(){stopSongPreview();if(typeof GATE!=='undefined'&&GATE&&(!SY.us
   if(inQuiz()){if(S.i<0||S.i>=S.ids.length)S.i=0;quiz()}else landing();window.scrollTo(0,0)}
 /* Games are open to everyone: a visitor who is not signed in sees Sign in and the Games pages only */
 /* ----- Help: a short user guide and "What's new" (the version history). A dot on Help shows until you open What's new. ----- */
-const APP_VER='3.4';
+const APP_VER='3.5';
 const CHANGES=[
+  {v:'3.5',d:'8 Dec 2026',items:['Feedback: report a bug or share an idea from Help → Feedback, and see its status','Edit project: name, Quiz topics and Tracker in separate sections','Rename a project from the ✏️ beside its title','Timeline: dates imported from a PDF with only week numbers no longer vanish (set Week 1 first)','Anime quiz: the anime name box sits beside the title and works for Opening too']},
   {v:'3.4',d:'8 Dec 2026',items:['Easier to find on Google: clearer page title and description','A picture preview when you share the link in chats','What\'s new lists every version from 1.0; tap a version to open or close it']},
   {v:'3.3',d:'8 Dec 2026',items:['New Help page: a user guide and this list of what changed','Timeline: type a date any way (23/11, 23 Nov, next Fri, week 6 Sun) or pick it on a calendar','Timeline: import tests and deadlines from a lesson plan or timetable PDF, then tick and fix them before adding','Quiz: Start, Resume, Settings and AI as small icon buttons; old answers reset by themselves when you start']},
   {v:'3.2',d:'8 Dec 2026',items:['Karaoke: search by anime, even short names like AOT or JJK, and pick an opening or ending','Karaoke: English meaning under each lyric line','Quiz: Settings holds the question limit, order and timer; Resume carries on where you stopped','Review: the number strip shows only the questions in your filter']},
@@ -10419,20 +10441,101 @@ const HELP_GUIDE=[
   ['📋','Tracker',['Keep a to-do list and the steps you did for a project.','Your next to-do shows on the Project page.']],
   ['🎮','Games',['<b>Anime quiz</b>: guess from a picture, an opening or a character.','<b>Karaoke</b>: search an anime (AOT, Demon Slayer, "jjk op 2") or a song, pick it, then press Start and sing. Use headphones so the mic hears only you.','<b>Chess</b> and <b>Puzzles</b> (Sudoku, Mines, Block Drop).']],
   ['✨','AI help',['Add an AI in <b>Profile → Settings → AI</b> to ask about a question or make new questions from your notes.','AI answers can be wrong. Check them against your notes.']],
+  ['💬','Feedback and bugs',['Found a problem or have an idea? Open <b>Help → Feedback</b>, pick Bug, Idea or Other, and write what happened.','The page you were on, the app version and your browser are added for you.','Your reports show below the form with their status: New, In progress, Fixed or Won’t fix.']],
   ['🔒','Your data',['Your answers and timeline are saved in this browser. Signing in keeps a copy in your account.','Use <b>Export / Import</b> on the Quiz page to move or back up a project.']]
 ];
 const helpSeen=()=>ls.get('amlq-seen-ver','')===APP_VER;
 function helpDot(){const b=document.querySelector('#app-nav [data-page="help"]');if(b)b.classList.toggle('dot',!helpSeen())}
 let HELP_TAB='guide';
 function helpPage(tab){
+  if(VIEW!=='help')FB.from=VIEW;
   if(tab)HELP_TAB=tab;VIEW='help';RV=null;
   if(HELP_TAB==='new'){ls.set('amlq-seen-ver',APP_VER)}
-  const tabs=[['guide','📖 User guide'],['new',`🆕 What's new${helpSeen()?'':' <span class="help-new">new</span>'}`]];
+  const tabs=[['guide','📖 User guide'],['new',`🆕 What's new${helpSeen()?'':' <span class="help-new">new</span>'}`],['fb','💬 Feedback']];
   app.innerHTML=`<div class="dashboard-head"><div><h2>Help</h2><p class="mut">Version ${APP_VER} · how to use the app and what changed</p></div></div>
   <div class="help-tabs" role="tablist">${tabs.map(([k,l])=>`<button role="tab" class="chip${HELP_TAB===k?' on':''}" aria-selected="${HELP_TAB===k}" data-a="help-tab" data-v="${k}">${l}</button>`).join('')}</div>
-  ${HELP_TAB==='guide'?`<div class="help-list">${HELP_GUIDE.map(([icon,title,steps],i)=>`<details class="zone help-sec"${i===0?' open':''}><summary><span class="help-ic" aria-hidden="true">${icon}</span>${title}</summary><ol>${steps.map(s=>`<li>${s}</li>`).join('')}</ol></details>`).join('')}</div>`
+  ${HELP_TAB==='fb'?fbHTML():HELP_TAB==='guide'?`<div class="help-list">${HELP_GUIDE.map(([icon,title,steps],i)=>`<details class="zone help-sec"${i===0?' open':''}><summary><span class="help-ic" aria-hidden="true">${icon}</span>${title}</summary><ol>${steps.map(s=>`<li>${s}</li>`).join('')}</ol></details>`).join('')}</div>`
   :`<div class="help-acts"><button class="chip" data-a="help-all" data-v="1">Open all</button><button class="chip" data-a="help-all" data-v="0">Close all</button></div><div class="help-list">${CHANGES.map((c,i)=>`<details class="zone help-ver"${i===0?' open':''}><summary class="help-vh"><b>Version ${esc(c.v)}</b>${i===0?'<span class="help-new">latest</span>':''}<span class="mut">${esc(c.d)}</span></summary><ul>${c.items.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></details>`).join('')}</div>`}`;
   helpDot();
+}
+/* Feedback and bug reports: saved to Firestore feedback/{id}; the sender sees their own, admins see all and set a status */
+const FB_KINDS={bug:'🐞 Bug',idea:'💡 Idea',other:'💬 Other'};
+const FB_STATUS={new:'New',doing:'In progress',fixed:'Fixed',wont:'Won’t fix'};
+const FB={kind:'bug',text:'',msg:'',busy:false,mine:null,from:'',last:0};
+const FBA={rows:null,busy:false,filter:'open',kind:'all',msg:''};
+const fbOpen=r=>r.status==='new'||r.status==='doing';
+const fbWhen=t=>{const ms=t?.toMillis?.();return ms?new Date(ms).toLocaleString([], {dateStyle:'medium',timeStyle:'short'}):'just now'};
+function fbBrowser(){const u=navigator.userAgent;const b=/Edg\//.test(u)?'Edge':/OPR\//.test(u)?'Opera':/Chrome\//.test(u)?'Chrome':/Firefox\//.test(u)?'Firefox':/Safari\//.test(u)?'Safari':'Browser';const o=/Android/.test(u)?'Android':/iPhone|iPad/.test(u)?'iOS':/Windows/.test(u)?'Windows':/Mac OS/.test(u)?'Mac':/Linux/.test(u)?'Linux':'';return (b+(o?' · '+o:'')+' · '+innerWidth+'px').slice(0,60)}
+const fbUser=()=>!!(SY.user&&!SY.user.isAnonymous&&SY.fs&&SY.db);
+async function fbLoadMine(){
+  if(!fbUser())return;const fs=SY.fs;
+  try{const q=await fs.getDocs(fs.query(fs.collection(SY.db,'feedback'),fs.where('uid','==',SY.user.uid)));FB.mine=q.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.at?.toMillis?.()||0)-(a.at?.toMillis?.()||0))}
+  catch(e){FB.mine=[]}
+  if(VIEW==='help'&&HELP_TAB==='fb')helpPage();
+}
+function fbHTML(){
+  if(!fbUser())return `<section class="zone"><h3>Send feedback</h3><p class="mut">Sign in to report a bug or share an idea, so we can tell you when it is fixed.</p></section>`;
+  if(FB.mine==null)fbLoadMine();
+  const kinds=Object.entries(FB_KINDS).map(([k,l])=>`<button class="chip${FB.kind===k?' on':''}" aria-pressed="${FB.kind===k}" data-a="fb-kind" data-v="${k}">${l}</button>`).join('');
+  const ph=FB.kind==='bug'?'What happened? What did you expect? Steps to make it happen again help a lot.':FB.kind==='idea'?'What would make the app better for you?':'Tell us anything.';
+  const mine=(FB.mine||[]).map(r=>`<li><div class="fb-top"><span class="fb-k">${FB_KINDS[r.kind]||''}</span><span class="fb-st st-${esc(r.status)}">${esc(FB_STATUS[r.status]||r.status)}</span><span class="mut">${esc(fbWhen(r.at))}</span></div><p>${esc(r.text)}</p>${r.note?`<p class="mut fb-note">Reply: ${esc(r.note)}</p>`:''}</li>`).join('');
+  return `<section class="zone fb-form"><h3>Send feedback</h3><p class="mut">Found a problem or have an idea? Tell us here. The page you were on, the app version and your browser are added for you.</p>
+    <div class="row fb-kinds" role="group" aria-label="Type">${kinds}</div>
+    <label class="field">Details<textarea id="fb-text" maxlength="2000" rows="5" placeholder="${esc(ph)}">${esc(FB.text)}</textarea></label>
+    <p class="mut fb-meta">From: ${esc(FB.from||'Help')} · version ${APP_VER} · ${esc(fbBrowser())}</p>
+    <div class="row"><button class="btn" data-a="fb-send" ${FB.busy?'disabled':''}>${FB.busy?'Sending…':'Send'}</button><span class="mut" role="status">${esc(FB.msg)}</span></div></section>
+    ${FB.mine&&FB.mine.length?`<section class="zone"><h3>Your reports (${FB.mine.length})</h3><ul class="fb-list">${mine}</ul></section>`:''}`;
+}
+async function fbSend(){
+  const ta=document.getElementById('fb-text'),text=(ta?.value||'').trim();FB.text=ta?.value||'';
+  if(text.length<5){FB.msg='Please write a little more.';return helpPage()}
+  if(Date.now()-FB.last<30000){FB.msg='Please wait a few seconds before sending another.';return helpPage()}
+  if(!fbUser()||FB.busy)return;
+  FB.busy=true;FB.msg='';helpPage();
+  const fs=SY.fs;
+  try{
+    await fs.addDoc(fs.collection(SY.db,'feedback'),{uid:SY.user.uid,name:myNick(),kind:FB.kind,text:text.slice(0,2000),page:String(FB.from||'help').slice(0,40),ver:APP_VER,ua:fbBrowser(),status:'new',at:fs.serverTimestamp()});
+    FB.text='';FB.msg='Thanks! Sent ✓';FB.last=Date.now();FB.mine=null;
+  }catch(e){FB.msg='Could not send: '+(/permission/i.test(e?.message||'')?'feedback is not switched on yet.':e?.message||'try again.')}
+  FB.busy=false;helpPage();
+}
+async function fbAdminLoad(){
+  if(!ISADMIN||!SY.fs)return;FBA.busy=true;if(VIEW==='admin')adminPage();
+  const fs=SY.fs;
+  try{const q=await fs.getDocs(fs.query(fs.collection(SY.db,'feedback'),fs.orderBy('at','desc'),fs.limit(500)));FBA.rows=q.docs.map(d=>({id:d.id,...d.data()}));FBA.msg=''}
+  catch(e){FBA.rows=[];FBA.msg='Could not load feedback: '+(e?.message||e)}
+  FBA.busy=false;if(VIEW==='admin')adminPage();
+}
+function fbAdminPanel(){
+  if(FBA.rows==null&&!FBA.busy){fbAdminLoad();return '<p class="mut">Loading feedback…</p>'}
+  if(FBA.busy)return '<p class="mut">Loading feedback…</p>';
+  const R=FBA.rows||[],openB=R.filter(r=>r.kind==='bug'&&fbOpen(r)).length,openI=R.filter(r=>r.kind!=='bug'&&fbOpen(r)).length,fixed=R.filter(r=>r.status==='fixed').length,doing=R.filter(r=>r.status==='doing').length;
+  const rows=R.filter(r=>(FBA.filter==='all'||(FBA.filter==='open'?fbOpen(r):r.status===FBA.filter))&&(FBA.kind==='all'||(FBA.kind==='bug'?r.kind==='bug':r.kind!=='bug')));
+  const chip=(a,v,cur,l)=>`<button class="chip${cur===v?' on':''}" aria-pressed="${cur===v}" data-a="${a}" data-v="${v}">${l}</button>`;
+  const item=r=>`<li class="fb-item"><div class="fb-top"><span class="fb-k">${FB_KINDS[r.kind]||esc(r.kind)}</span><span class="fb-st st-${esc(r.status)}">${esc(FB_STATUS[r.status]||r.status)}</span><b>${esc(r.name||'?')}</b><span class="mut">${esc(fbWhen(r.at))} · ${esc(r.page||'')} · v${esc(r.ver||'')} · ${esc(r.ua||'')}</span></div>
+    <p>${esc(r.text)}</p>${r.note?`<p class="mut fb-note">Reply: ${esc(r.note)}</p>`:''}
+    <div class="row fb-acts">${Object.entries(FB_STATUS).map(([k,l])=>`<button class="chip${r.status===k?' on':''}" data-a="fb-status" data-id="${esc(r.id)}" data-v="${k}">${l}</button>`).join('')}<button class="chip" data-a="fb-note" data-id="${esc(r.id)}">Reply</button><button class="chip" data-a="fb-del" data-id="${esc(r.id)}">Delete</button></div></li>`;
+  return `<div class="adm-directory-head"><div><h3>Feedback</h3><p class="mut">Bugs and ideas sent from Help → Feedback.</p></div><div class="row"><button class="chip" data-a="fb-copy" title="Copy open items as a list you can paste to Claude">📋 Copy open for Claude</button><button class="chip" data-a="fb-reload">↻ Refresh</button></div></div>
+    <div class="adm-stats fb-stats"><div class="adm-stat"><span class="adm-ic">🐞</span><div><b>${openB}</b><span>Bugs to fix</span></div></div><div class="adm-stat"><span class="adm-ic">💡</span><div><b>${openI}</b><span>Ideas and other</span></div></div><div class="adm-stat"><span class="adm-ic">🔧</span><div><b>${doing}</b><span>In progress</span></div></div><div class="adm-stat"><span class="adm-ic">✅</span><div><b>${fixed}</b><span>Fixed</span></div></div></div>
+    <div class="row fb-filters">${chip('fb-filter','open',FBA.filter,'Open')}${chip('fb-filter','fixed',FBA.filter,'Fixed')}${chip('fb-filter','wont',FBA.filter,'Won’t fix')}${chip('fb-filter','all',FBA.filter,'All')}<span class="mut">·</span>${chip('fb-kindf','all',FBA.kind,'Any type')}${chip('fb-kindf','bug',FBA.kind,'Bugs')}${chip('fb-kindf','idea',FBA.kind,'Ideas / other')}</div>
+    ${FBA.msg?`<p class="mut" role="status">${esc(FBA.msg)}</p>`:''}
+    ${rows.length?`<ul class="fb-list">${rows.map(item).join('')}</ul>`:'<p class="mut adm-none">Nothing here.</p>'}`;
+}
+async function fbUpdate(id,data){
+  const fs=SY.fs;
+  try{await fs.updateDoc(fs.doc(SY.db,'feedback',id),data);const r=(FBA.rows||[]).find(x=>x.id===id);if(r)Object.assign(r,data);FBA.msg=''}
+  catch(e){FBA.msg='Could not save: '+(e?.message||e)}
+  adminPage();
+}
+async function fbDelete(id){
+  const fs=SY.fs;
+  try{await fs.deleteDoc(fs.doc(SY.db,'feedback',id));FBA.rows=(FBA.rows||[]).filter(r=>r.id!==id)}catch(e){FBA.msg='Could not delete: '+(e?.message||e)}
+  adminPage();
+}
+function fbCopy(){
+  const open=(FBA.rows||[]).filter(fbOpen);
+  const md='Open feedback for Revision Quiz ('+open.length+')\n\n'+open.map((r,i)=>`${i+1}. [${r.kind}${r.status==='doing'?', in progress':''}] ${String(r.text).replace(/\s+/g,' ')}\n   (id ${r.id} · page ${r.page||'?'} · v${r.ver||'?'} · ${r.ua||''} · ${fbWhen(r.at)})`).join('\n');
+  navigator.clipboard?.writeText(md).then(()=>{FBA.msg='Copied '+open.length+' open item'+(open.length===1?'':'s')+'. Paste them to Claude to fix.';adminPage()},()=>{FBA.msg='Could not copy.';adminPage()});
 }
 const OPEN_VIEWS=['games','chess','guess','arcade','help'];
 function signedOutVisitor(){try{return !!GATE&&!SY.user&&!GUEST}catch(e){return false}}
@@ -10588,7 +10691,7 @@ app.addEventListener('click',e=>{
   else if(a==='ov-todo'){if(trackerUser()){TK.tab='todo';trackerPage();window.scrollTo(0,0)}}
   else if(a==='ov-save')ovSaveForm();
   else if(a==='help-all'){document.querySelectorAll('.help-ver').forEach(d=>d.open=b.dataset.v==='1')}
-  else if(a==='help-tab'){helpPage(b.dataset.v==='new'?'new':'guide');window.scrollTo(0,0)}
+  else if(a==='help-tab'){helpPage(['new','fb'].includes(b.dataset.v)?b.dataset.v:'guide');window.scrollTo(0,0)}
   else if(a==='ov-cal'){const pk=document.getElementById('ov-dpick');if(pk){const d=ovParseDate(document.getElementById('ov-date')?.value||'');if(d)pk.value=d;try{pk.showPicker()}catch(e){pk.focus();pk.click()}}}
   else if(a==='ov-imp-add')ovImpAdd();
   else if(a==='ov-imp-ai')ovImpAI();
@@ -10708,6 +10811,17 @@ app.addEventListener('click',e=>{
   else if(a==='ai-export'){aiExport()}
   else if(a==='imp'){const i=document.getElementById('impfile');if(i)i.click()}
   else if(a==='edsave'){edSave()}
+  else if(a==='edsave-quiz'){edSaveQuiz()}
+  else if(a==='ed-tk'){const d=tkLoad();if(d.people.some(x=>x.id===b.dataset.v)){d.cur=b.dataset.v;tkSave(d,null)}EDP=null;TK.form='edit';TK.list=false;TK.imp=false;trackerPage();window.scrollTo(0,0)}
+  else if(a==='fb-kind'){FB.kind=b.dataset.v;FB.text=document.getElementById('fb-text')?.value||FB.text;helpPage()}
+  else if(a==='fb-send'){fbSend()}
+  else if(a==='fb-status'){fbUpdate(b.dataset.id,{status:b.dataset.v})}
+  else if(a==='fb-note'){const id=b.dataset.id,r=(FBA.rows||[]).find(x=>x.id===id);let v=r?.note||'';showModal('Reply to sender',`They see this under their report. Leave empty to clear.<textarea id="fb-note-in" maxlength="500" rows="4" style="width:100%;margin-top:10px;font:inherit">${esc(v)}</textarea>`,'Save',()=>fbUpdate(id,{note:v.trim().slice(0,500)}));const t=document.getElementById('fb-note-in');if(t){t.addEventListener('input',()=>v=t.value);t.focus()}}
+  else if(a==='fb-del'){const id=b.dataset.id;showModal('Delete this feedback?','This cannot be undone.','Delete',()=>fbDelete(id),true)}
+  else if(a==='fb-filter'){FBA.filter=b.dataset.v;adminPage()}
+  else if(a==='fb-kindf'){FBA.kind=b.dataset.v;adminPage()}
+  else if(a==='fb-reload'){FBA.rows=null;fbAdminLoad()}
+  else if(a==='fb-copy'){fbCopy()}
   else if(a==='edcopy'){amlCopy()}
   else if(a==='ov-rename'){ovRename()}
   else if(a==='edback'){EDP=null;EDDEL=null;EDMSG='';projects();window.scrollTo(0,0)}
@@ -11460,8 +11574,13 @@ function adminPage(){
   const now=Date.now(),seen=r=>r.lastSeen?.toMillis?.()||0,online=r=>now-seen(r)<ONLINE_MS;
   const isAdm=r=>ADM.admins.has(r.uid),users=rows.filter(r=>!isAdm(r)&&seen(r)),onU=users.filter(online),onA=rows.filter(r=>isAdm(r)&&online(r));
   const canManageVideos=!!bonusLibraryOwner();
+<<<<<<< Updated upstream
   if(ADM.tab==='bonus-videos'&&!canManageVideos)ADM.tab='features';
   const tab=ADM.tab||'online';
+=======
+  const tab=ADM.tab==='bonus-videos'&&!canManageVideos?'features':ADM.tab||'online';
+  const fbOpenN=(FBA.rows||[]).filter(fbOpen).length;
+>>>>>>> Stashed changes
   const admins=rows.filter(isAdm),byLast=(a,b)=>seen(b)-seen(a);
   const stat=(n,t,ic)=>`<div class="adm-stat"><span class="adm-ic">${ic}</span><div><b>${n}</b><span>${t}</span></div></div>`;
   const card=r=>{
@@ -11478,7 +11597,7 @@ function adminPage(){
   const tb=(k,label)=>`<button class="chip${tab===k?' on':''}" aria-pressed="${tab===k}" data-a="adm-tab" data-v="${k}">${label}</button>`;
   const directory=tab==='users'?users:tab==='admins'?admins:tab==='online'?[...onU,...onA]:null;
   const directoryTitle=tab==='users'?'Users':tab==='admins'?'Admins':'Online accounts';
-  const panel=tab==='bonus-videos'?bonusLibraryPanel()+animeAccountsPanel()
+  const panel=tab==='feedback'?fbAdminPanel():tab==='bonus-videos'?bonusLibraryPanel()+animeAccountsPanel()
     :tab==='features'?`<div class="adm-directory-head"><div><h3>Add-ons</h3><p class="mut">Preferences are saved to your account.</p></div></div>
       <div class="adm-feats">${ADMIN_FEATURES.filter(f=>!f.manager||ANIME_MANAGER).map(f=>{
         const on=feat(f.key);
@@ -11490,6 +11609,7 @@ function adminPage(){
   const body=ADM.busy?'<p class="mut" role="status">Loading admin data…</p>':`<div class="adm-stats">${stat(users.length,'Users signed up','👥')}${stat(onU.length+onA.length,'Online now','🟢')}</div>
     <nav class="adm-bar" aria-label="Admin sections">
       <div class="adm-nav-group"><p id="adm-accounts-nav">Accounts</p><div class="set-tabs" role="group" aria-labelledby="adm-accounts-nav">${tb('online','🟢 Online')}${tb('users','👥 Users ('+users.length+')')}${tb('admins','🛡️ Admins ('+admins.length+')')}</div></div>
+      <div class="adm-nav-group"><p id="adm-support-nav">Support</p><div class="set-tabs" role="group" aria-labelledby="adm-support-nav">${tb('feedback','💬 Feedback'+(fbOpenN?' ('+fbOpenN+')':''))}</div></div>
       <div class="adm-nav-group"><p id="adm-settings-nav">Settings</p><div class="set-tabs" role="group" aria-labelledby="adm-settings-nav">${tb('features','⚙️ Add-on')}${canManageVideos?tb('bonus-videos',ic('film')+' Folder Quiz'):''}</div></div>
     </nav>
     <section class="zone">${panel}</section>

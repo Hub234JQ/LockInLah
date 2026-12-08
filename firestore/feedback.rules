@@ -1,0 +1,29 @@
+// Merge inside match /databases/{database}/documents in the existing rules.
+// Feedback and bug reports from Help -> Feedback.
+// Signed-in (not guest) users can send and read their own; admins read all and set status or a reply.
+match /feedback/{id} {
+  function isAdmin() {
+    return request.auth != null
+      && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+  }
+  allow get: if request.auth != null && (resource.data.uid == request.auth.uid || isAdmin());
+  allow list: if request.auth != null && (resource.data.uid == request.auth.uid || isAdmin());
+  allow create: if request.auth != null
+    && request.auth.token.firebase.sign_in_provider != 'anonymous'
+    && request.resource.data.keys().hasOnly(['uid', 'name', 'kind', 'text', 'page', 'ver', 'ua', 'status', 'at'])
+    && request.resource.data.uid == request.auth.uid
+    && request.resource.data.kind in ['bug', 'idea', 'other']
+    && request.resource.data.text is string
+    && request.resource.data.text.size() >= 5 && request.resource.data.text.size() <= 2000
+    && request.resource.data.name is string && request.resource.data.name.size() <= 40
+    && request.resource.data.page is string && request.resource.data.page.size() <= 40
+    && request.resource.data.ver is string && request.resource.data.ver.size() <= 10
+    && request.resource.data.ua is string && request.resource.data.ua.size() <= 60
+    && request.resource.data.status == 'new'
+    && request.resource.data.at == request.time;
+  allow update: if isAdmin()
+    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'note'])
+    && request.resource.data.status in ['new', 'doing', 'fixed', 'wont']
+    && (!('note' in request.resource.data) || (request.resource.data.note is string && request.resource.data.note.size() <= 500));
+  allow delete: if isAdmin();
+}
