@@ -41,8 +41,8 @@ The repository's default Firebase configuration connects the local copy to the s
 ## Study tools
 
 - **Study** opens the dashboard. Use **Continue** to resume a saved quiz.
-- The **✦ menu bubble** (bottom right, drag to move) opens **Ask AI**, **Calculator**, **Timer** (study countdown shown on the bubble) and **Music** from anywhere.
-- **Music** plays your local audio queue. Use **Connect your music** to show Spotify track information through ListenBrainz or control playback on the same laptop with the optional Windows helper. Open **YouTube Music video** to enable **Auto-play muted**, find a matching recording, or paste its exact link. **Pin player** keeps compact Music controls available beside the page. **Expand player** brings back the full panel.
+- The **✦ menu** opens Revi, Calculator and the study Timer. On desktop it also opens Music. Pin any of these tools beside the page on desktop and use the header arrows to reorder pinned panels.
+- **Music → Play here** searches by song or artist. Pick a result and the player queues the remaining results so playback continues. Search offers Apple Music previews by default. Save a YouTube Data API key under **YouTube search setup** to search embeddable music videos. You can also paste a YouTube Music playlist link or add local audio files. **Connect your music** can show Spotify activity through ListenBrainz or control a supported session through the Windows helper.
 - **Calculator** opens from the ✦ menu in a floating panel. It handles arithmetic, powers, percentages, square roots and logarithms. Close it with **×** or Escape to keep working on the same question.
 - **Profile → Settings → Look** lets you choose Light, Dark, or System separately from the color palette. Palettes include White, Grey, Purple, Rose, Forest, Orange and more.
 - **Study → Start** offers a timer for each question, with **Off**, **15 s**, **30 s**, **1 min**, and **2 min** presets. When time runs out, a selected choice is checked and an unanswered question is marked wrong. The **Timer** in the ✦ menu is a separate study countdown.
@@ -83,11 +83,11 @@ Files are read in your browser. Question generation sends the relevant text to y
 
 ## Install LockInLah
 
-Choose **Install app** from the login page or Profile. On iPhone or iPad, open the site in Safari and choose **Share → Add to Home Screen**. Android and desktop browsers that support installation can add it from the browser menu. The installed app uses the same website and Google account.
+Choose **Install app** from the login page or Profile. On iPhone or iPad, open the site in Safari and choose **Share → Add to Home Screen**. Android and desktop browsers that support installation can add it from the browser menu. The installed app uses the same website and Google account. If a Windows taskbar pin or Android home screen shortcut still shows the previous icon, remove that shortcut or pin and recreate it from the installed app.
 
 Open the app and sign in online once before using it offline. Saved questions and progress are available when returning offline on that device. Progress syncs after reconnecting and checking your registration. Live games, AI, and streaming songs need a connection.
 
-Select **Reminders** in the project timeline to get device notifications for dates today and tomorrow. The app checks while it is open and when it comes back into view. On iPhone or iPad, add it to the Home Screen before enabling notifications.
+After adding your first timetable dates, choose **Turn on** or **Later** when asked about reminders. Change the preference anytime in **Profile → Settings → Notifications**. LockInLah checks for dates today and tomorrow while open. On iPhone or iPad, add it to the Home Screen before enabling notifications.
 
 ## Sign in or play as a guest
 Use **Sign in with Google** for the main website. Firebase syncs your projects, progress, saved quizzes and Ask chats across your devices. AI key sync is optional. Choose **Play as guest** to open Anime quiz, Chess against the computer or on one device, Puzzles, and Karaoke. Sign in to save coins or host online games. Guests can join from a **Live game** QR code or online chess link with a nickname. The Claude artifact works without website sign-in.
@@ -124,7 +124,7 @@ Open **AML Test 2** from **Study → Projects**.
 - **Games → Anime quiz → Scene & Opening** lets you play scene questions, opening-song questions, or a mix. Choose 1–20 questions, with at least two for Mix. Scene difficulty changes how much of the screenshot is visible. Ten-question Opening and Normal Scene games count toward their leaderboards. Character rounds, quiz creation and live games have their own tabs.
 - **Games → Chess** lets you play against the computer, share one device with a friend, or play online through a friend invite or game link. The setup card includes game options, appearance, and sound. On wide screens it sits beside the board preview. On phones it appears above the board. **End game** takes you back to setup. Click or drag to move, queue a premove while your opponent plays, right-drag to draw an arrow, and use **Move history** to revisit a position. Online move history is available to both players after reopening the game link or refreshing. For games started before this update, history begins with the first move saved by the updated app. The computer uses Stockfish 17.1 Lite when available. Learning gets stronger as you win. [Stockfish source and license](https://github.com/nmrugg/stockfish.js/tree/v17.1.0)
 - **Games → Anime quiz → Generate quiz** can build a quiz from a genre preset or a supported public catalog URL.
-- **Games → Anime quiz → Folder Quiz** uses linked MP4 and WebM videos from this device. Choose Full video or Clips, select your video sources, then press Start. In Clips, Easy starts at 10 seconds, Normal at 5, and Hard at 2. Managers can link sources in **Admin → Folder Quiz** and hide the tab for their account in **Admin → Add-on**.
+- **Smart Watch Folder** in the desktop sidebar or under **Games** on mobile plays linked MP4 and WebM files from this device. Managers link sources under **Admin → Smart Watch Folder**.
 - **Profile → Leaderboard** shows the top 20 for Coins, Quiz Sprint, Scene, Opening and Character. Scores appear under your profile name. Use **Hide me** to remove your entries.
 - **Profile** shows your Google name and photo by default, progress by project, and your Quiz Sprint best score. Use **Edit profile** to set a display name and upload a JPG, PNG or WebP photo.
 
@@ -146,15 +146,17 @@ With Google sign-in, open **Study → Practise and play → Live game** to host 
 
 The full Firestore rules are in [firestore/firestore.rules](firestore/firestore.rules). Paste that whole file into Firebase console → Firestore → Rules and publish. Guests need **Anonymous** sign-in turned on under Authentication → Sign-in method. For long-term use, add a cleanup process for expired rooms and their subcollections.
 
-## Anime Quiz and Folder Quiz
+## Anime Quiz and Smart Watch Folder
 
-**Scene & Opening** gives each question 30 seconds by default. Set **Time per question** to change the duration or turn it off.
+**Scene & Opening** gives each question 30 seconds by default. Set **Time per question** to change the duration or turn it off. In **Generate quiz**, type the anime title or pick one of the matching suggestions, then check your answer.
 
-In **Folder Quiz → Compilation**, set the length per clip and the total video length before pressing **Compile**. The defaults are 30 seconds per clip and five minutes total. Each excerpt uses a different linked MP4 or WebM. The final clip can be shorter to reach the exact total.
+**Smart Watch Folder → Full video** plays the selected files as a playlist. Use **Previous**, **Next** or the playlist selector to move between videos. The next file plays automatically.
 
-**Exclude intros and credits** skips the first 15 and last 60 seconds of each source by default. Set either range to 0 to include that end of the video. Increase the range if a video has a longer opening or credits.
+In **Compilation**, set the clip length in seconds and the total in minutes. The maximum updates for your selection after checking the available durations. Each excerpt uses a different source, and the last clip can be shorter. **New video** creates another compilation with the same settings.
 
-Use the timeline, **−10s** and **+10s**, previous and next clip, or the keyboard’s **←** and **→** keys to move through the compilation. **Download video** creates one local video file with audio. The browser uses MP4 when supported and WebM otherwise. Leave the tab open while it exports.
+**Exclude intros and credits** skips the first 15 and last 60 seconds of each source by default. Change either range if a video has a longer opening or credits.
+
+The timeline and **←** or **→** keys seek across clip boundaries. Playback controls sit below the picture so subtitles stay visible. **Download video** exports one MP4 with audio on the device. If the faster encoder is unavailable, choose **Export in real time**.
 
 ## Development handoff
 

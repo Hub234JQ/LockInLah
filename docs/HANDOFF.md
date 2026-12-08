@@ -2,6 +2,16 @@
 
 Codex and Claude use this file to coordinate changes on the shared GitHub repository. Before starting, fetch `origin/main`, check the recent commits and compare the handoff with the current code. Update this file in the same commit as each completed fix or feature. Record the user-visible behavior, what was verified, and any remaining checks. Keep account details, keys and private notes in local files only.
 
+## 9 December 2026
+
+- **Smart Watch Folder**. Moved to the sidebar with a Games shortcut on mobile. Full video plays a playlist with autoplay, previous and next video, and a direct selector. Removed the short-clip quiz mode. The compilation now uses total minutes, validates the maximum against the selected files and trims, and keeps one message by the total field. **New video** creates another compilation. Player controls sit below the picture. Arrow keys seek by ten seconds.
+- **Faster download**. The worker loads a pinned FFmpeg core for local MP4 export at 960 × 540 with audio. The existing real-time export remains available if the worker fails. A local eight-second test with three sources, including a silent clip, exported in about three seconds in Chromium. Large exports depend on the device and source files.
+- **Generate quiz**. Type an anime title and select matching title suggestions by keyboard or pointer. Removed the extra external link below embedded YouTube trailers.
+- **Desktop tools and Music**. Pin and reorder Music, Timer, Calculator and Revi. Mobile keeps unpinned Timer, Calculator and Revi. Song search queues the remaining results and advances automatically. Search uses Apple Music previews unless the user supplies a YouTube Data API key. Embeddable YouTube Music playlists and local audio can play inside the Music panel. Spotify activity remains available through the connected sources.
+- **Timetable reminders**. First timetable dates prompt once per signed-in account on each browser, with **Turn on** and **Later**. The toggle is in **Profile → Settings → Notifications**. The browser controls notification permissions.
+- **Installed app icons**. The Windows app has refreshed install icon URLs and a multi-size ICO. Android has a dedicated maskable launcher image. Both use the purple LockInLah mark. Browser assets are covered by the offline cache. Verify existing Windows pins and Android home screen shortcuts on physical devices.
+- **Browser checks**. At 375 and 1440 px, checked Smart Watch Folder, typed answers, the tool dock, branding and reminders. Music search used simulated provider responses and actual short audio fixtures to verify automatic advancement. Tested the YouTube Music playlist controls with a simulated embedded player.
+
 ## 8 December 2026
 
 - **Logo assets**. Used the supplied purple bulb and graduation cap as the reference for a cleaned-up mark. The exported icons, sign-in header, desktop navigation, share card and structured logo metadata use the new artwork. Verified the manifest, favicon and cached logo after an offline reload in Chromium at 375 and 1440 px.
