@@ -13323,8 +13323,9 @@ async function tkShareStart(pid){
   const had=top.share?.id;if(!had){top.share={id:Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>'abcdefghijklmnopqrstuvwxyz0123456789'[b%36]).join('')};tkSave(d,null)}
   TK.msg='Sharing…';trackerPage();
   try{const m=await tkSharePush(top.id);if(m)throw new Error(m);
-    const url=tkShareUrl(top.share.id);try{await navigator.clipboard.writeText(url);TK.msg=`View-only link copied ✓ Anyone with it can see “${top.name}” and its people (no account needed). It updates when you change the tracker.`}
-    catch(e){TK.msg='View-only link ready: '+url}}
+    /* copying can wait for ever when the tab is not in front, so give up after 1.5 s and show the link instead */
+    const url=tkShareUrl(top.share.id),cp=await Promise.race([navigator.clipboard?.writeText(url).then(()=>true,()=>false)??false,new Promise(r=>setTimeout(()=>r(false),1500))]);
+    TK.msg=`${cp?'View-only link copied ✓':'View-only link ready: '+url+' ·'} Anyone with it can see “${top.name}” and its people (no account needed). It updates when you change the tracker.`}
   catch(e){if(!had){const d2=tkLoad(),t2=d2.people.find(x=>x.id===top.id);if(t2){delete t2.share;tkSave(d2,null)}}
     TK.msg=/permission/i.test(String(e?.code||e?.message))?'Sharing is not switched on yet: the Firestore rules for sharedTrackers need publishing.':'Could not share ('+errMsg(e)+').'}
   trackerPage();
