@@ -233,6 +233,9 @@ body.chat-open #menufab:not(.open){z-index:40}
 .cmp-bad{border-left-color:var(--no)!important;background:var(--noz)}.cmp-bad .cmp-m{color:var(--no)}
 .cmp-miss{border-left-color:var(--mut)!important;border:1px dashed var(--line)}
 .play-card{margin-top:14px}.play-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
+.ic{flex:none;display:inline-block;vertical-align:-3px;margin-inline-end:6px}.play-tile b{display:inline-flex;align-items:center}
+.lv-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px;align-items:stretch}.lv-grid .zone{margin:0}
+.lv-card{display:flex;flex-direction:column;gap:10px}.lv-card h3{margin:0}.lv-card .lbl{margin:4px 0 0}.lv-card .mut{margin:0}.lv-sub{font-size:14px;margin-top:4px!important}.lv-card .field{margin:0}.lv-acts{margin-top:auto;padding-top:6px}
 .play-tile{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;padding:14px 16px;border-radius:14px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
 .guess-pic{width:auto;max-width:100%;height:min(42vh,400px);aspect-ratio:3/4;margin:12px auto;border-radius:14px;border:1px solid var(--line);background-color:var(--bg);background-repeat:no-repeat;transition:background-size .35s,background-position .35s}
 .guess-pic.scene{width:min(100%,560px);height:auto;aspect-ratio:16/9}
@@ -2371,6 +2374,21 @@ const CODE_QUESTIONS=['1a24','1b16','3-21','4-24','5-26','6-21'];
 /* these SAQs are answered with code and checked against the lab solution, in any quiz */
 const isCodeQ=q=>!!q&&(S?.mode==='code'||(!PROJ&&CODE_QUESTIONS.includes(q.id)));
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+/* simple line icons (stroke follows the text colour) used instead of emoji */
+const ICONS={
+  film:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4"/>',
+  user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/>',
+  dice:'<rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1.2" fill="currentColor"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.2" fill="currentColor"/>',
+  radio:'<circle cx="12" cy="12" r="2"/><path d="M8.5 8.5a5 5 0 0 0 0 7M15.5 8.5a5 5 0 0 1 0 7M5.6 5.6a9 9 0 0 0 0 12.8M18.4 5.6a9 9 0 0 1 0 12.8"/>',
+  trophy:'<path d="M8 21h8M12 16v5M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/>',
+  music:'<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
+  shuffle:'<path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/>',
+  tv:'<rect x="2" y="7" width="20" height="14" rx="2"/><path d="m17 2-5 5-5-5"/>',
+  pawn:'<circle cx="12" cy="6" r="3"/><path d="M10 9.5 8.5 17h7L14 9.5M6 21h12M7.5 17h9l.5 4h-10z"/>',
+  book:'<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/>',
+  plus:'<path d="M12 5v14M5 12h14"/>'
+};
+const ic=n=>ICONS[n]?`<svg class="ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n]}</svg>`:'';
 const THEME_KEY='amlq-theme';
 const THEME_MODE='amlq-theme-mode';
 const THEMES={system:['Classic blue','#eef2ff','#1240e0','#0a0d18','#98afff'],white:['White','#fff','#224eaa','#15171a','#b6cdf9'],grey:['Grey','#eef1f4','#364c63','#171d24','#b6cde7'],brown:['Brown','#fbf3e7','#81502f','#201711','#eab584'],purple:['Purple','#f9f5ff','#6740aa','#181225','#d7b9ff'],orange:['Orange','#fff7ed','#a34419','#21150f','#ffb281'],teal:['Teal','#f0faf8','#096a5c','#10201f','#79dfcc'],rose:['Rose','#fff4f7','#9b345c','#22131c','#f5a9c7'],forest:['Forest','#f3f8ec','#306643','#131e16','#9ee2a7'],indigo:['Indigo','#f3f4ff','#484ba7','#131628','#b0b9ff'],sand:['Sand','#faf7ed','#755c20','#1d1b13','#edcf82'],dark:['Midnight','#edf2ff','#234b9b','#090f1e','#9fb7ff']};
@@ -3257,7 +3275,7 @@ function continueCard(items){
 function playCard(){
   return `<section class="zone play-card"><div class="row" style="justify-content:space-between;align-items:center"><p class="lbl" style="margin:0">Practise and play</p></div><div class="play-grid">
     ${PROJ||EMPTY?'':`<button class="play-tile" data-a="sprint"><b>${loadMode('sprint')?'Continue Quiz Sprint':'Quiz Sprint'}</b><span>Race the clock, beat your best</span></button>`}
-    <button class="play-tile" data-a="live-game"><b>📚 Live game</b><span>Revision questions with friends (QR code)</span></button>
+    <button class="play-tile" data-a="live-game"><b>${ic('radio')}Live game</b><span>Revision questions with friends (QR code)</span></button>
 
   </div></section>`;
 }
@@ -3715,17 +3733,21 @@ function drawLiveGame(){
     const plan=(p=>p&&(p.kind||'school')===game.kind?p:null)(getLivePlan());
     const si=document.getElementById('live-series');if(si)game.series=si.value;
     const anime=game.kind==='anime';
-    const head=anime?`<div class="dashboard-head"><div class="row" style="align-items:center;gap:12px;flex-wrap:nowrap"><button class="backbtn" data-a="games" title="Back to Games" aria-label="Back to Games"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2>🎌 Anime quiz</h2></div></div>${webTabs('live')}`:`<div class="dashboard-head"><h2>📚 Live game</h2>${back}</div>`;
-    const modes=[['scene','🎬 Scene'],['song','🎵 Opening'],['char','🧑 Character'],['mix','🎲 Mix']];
-    const animeOpts=`<p class="lbl" style="margin-top:14px">Rounds</p><div class="chips">${modes.map(([v,t])=>`<button class="chip ${game.src===v?'on':''}" aria-pressed="${game.src===v}" data-a="live-src" data-v="${v}">${t}</button>`).join('')}</div>
+    const head=anime?`<div class="dashboard-head"><div class="row" style="align-items:center;gap:12px;flex-wrap:nowrap"><button class="backbtn" data-a="anime-play" title="Back to Anime quiz" aria-label="Back to Anime quiz"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2>Live anime game</h2></div></div>`:`<div class="dashboard-head"><h2>Live game</h2>${back}</div>`;
+    const modes=[['scene','film','Scene'],['song','music','Opening'],['char','user','Character'],['mix','shuffle','Mix']];
+    const animeOpts=`<p class="lbl">Round type</p><div class="chips">${modes.map(([v,i,t])=>`<button class="chip ${game.src===v?'on':''}" aria-pressed="${game.src===v}" data-a="live-src" data-v="${v}">${ic(i)}${t}</button>`).join('')}</div>
       <p class="mut">${{scene:'10 rounds. Everyone sees a screenshot and picks the anime.',song:'10 rounds. Everyone hears a song clip on their own phone (sound on) and picks the anime.',char:'10 rounds. Everyone sees a zoomed-in character and picks their name.',mix:'10 rounds: 5 scenes and 5 openings, mixed up. Sound on.'}[game.src]||''}</p>
       ${game.src==='char'?`<label class="field">Anime or manga<input id="live-series" type="text" maxlength="80" value="${esc(game.series)}" placeholder="Example: Naruto"></label>`:''}`;
-    app.innerHTML=`${head}<section class="zone">
-      ${!liveAccess()?'<p>Live games need Google sign-in, so they only work on the website. <a href="https://hub234jq.github.io/Revision-Quiz/" target="_blank" rel="noopener">Open the live site ↗</a></p>':`<div class="row"><button class="btn" data-a="live-host" ${game.busy?'disabled':''}>Host live game</button>${plan?`<button class="chip" data-a="live-resume" ${game.busy?'disabled':''}>Resume hosting</button>`:''}</div>
-      ${anime?animeOpts:`<p class="lbl" style="margin-top:14px">${UNIT} for hosting</p><div class="chips">${(()=>{const L=game.labs||[];const chip=(v,t,on)=>`<button class="chip ${on?'on':''}" aria-pressed="${on}" data-a="live-lab" data-v="${esc(v)}">${esc(t)}</button>`;return chip('','All',!L.length)+LABS.map(([k])=>chip(k,PROJ?(LN[k]||k):k,L.includes(k))).join('')})()}</div>
-      <p class="mut">Hosting uses up to 20 random single-answer questions from the ${UNIT.toLowerCase()} picked above.</p>`}
-      <div class="row field-row"><label class="field">Join code<input id="live-code" type="text" maxlength="6" autocomplete="off" value="${esc(game.code)}"></label><label class="field">Nickname<input id="live-name" type="text" maxlength="24" autocomplete="off" value="${esc(game.nickname)}"></label><button class="btn alt" data-a="live-join" ${game.busy?'disabled':''}>Join game</button></div>`}
-      <p class="mut" role="status">${esc(game.status)}</p></section>`;
+    app.innerHTML=`${head}
+      ${!liveAccess()?'<section class="zone"><p>Live games need Google sign-in, so they only work on the website. <a href="https://hub234jq.github.io/Revision-Quiz/" target="_blank" rel="noopener">Open the live site ↗</a></p></section>':`<div class="lv-grid">
+      <section class="zone lv-card"><div><h3>Host a game</h3><p class="mut lv-sub">Show a QR code on your screen. Friends join on their phones.</p></div>
+      ${anime?animeOpts:`<p class="lbl">${UNIT}</p><div class="chips">${(()=>{const L=game.labs||[];const chip=(v,t,on)=>`<button class="chip ${on?'on':''}" aria-pressed="${on}" data-a="live-lab" data-v="${esc(v)}">${esc(t)}</button>`;return chip('','All',!L.length)+LABS.map(([k])=>chip(k,PROJ?(LN[k]||k):k,L.includes(k))).join('')})()}</div>
+      <p class="mut">Up to 20 random single-answer questions from the ${UNIT.toLowerCase()} you pick.</p>`}
+      <div class="row lv-acts"><button class="btn" data-a="live-host" ${game.busy?'disabled':''}>Host game</button>${plan?`<button class="chip" data-a="live-resume" ${game.busy?'disabled':''}>Resume hosting</button>`:''}</div></section>
+      <section class="zone lv-card"><div><h3>Join a game</h3><p class="mut lv-sub">Type the 6-character code from the host's screen.</p></div>
+      <label class="field">Join code<input id="live-code" type="text" maxlength="6" autocomplete="off" autocapitalize="characters" placeholder="ABC123" value="${esc(game.code)}"></label><label class="field">Nickname<input id="live-name" type="text" maxlength="24" autocomplete="off" value="${esc(game.nickname)}"></label>
+      <div class="row lv-acts"><button class="btn" data-a="live-join" ${game.busy?'disabled':''}>Join game</button></div></section></div>`}
+      <p class="mut" role="status">${esc(game.status)}</p>`;
     return;
   }
   const host=room.host===SY.user?.uid&&!game.asPlayer,waiting=room.phase==='lobby',asking=room.phase==='question',reveal=room.phase==='reveal';
@@ -4933,14 +4955,14 @@ async function chGuestJoin(){
   if(CH?.online){PENDING_CHESS=null;CHG.busy=false}
 }
 /* Games hub: add new games to GAMES and they show up here */
-const GAMES=[{a:'anime-play',icon:'🎌',name:'Anime quiz',desc:()=>'Guess the anime from a picture, its opening song or a character. Win coins.'},{a:'chess',icon:'♟️',name:'Chess',desc:()=>{const br=chBrain();return `Play the computer (4 levels), a friend on one device, or online with a friend or link. Win coins.${br.g?` The learning computer has played ${br.g} game${br.g>1?'s':''}.`:''}`}}];
+const GAMES=[{a:'anime-play',icon:'tv',name:'Anime quiz',desc:()=>'Guess the anime from a picture, its opening song or a character. Win coins.'},{a:'chess',icon:'pawn',name:'Chess',desc:()=>{const br=chBrain();return `Play the computer (4 levels), a friend on one device, or online with a friend or link. Win coins.${br.g?` The learning computer has played ${br.g} game${br.g>1?'s':''}.`:''}`}}];
 function gamesPage(){
   VIEW='games';
   app.innerHTML=`<div class="dashboard-head"><div class="row" style="align-items:center;gap:12px;flex-wrap:nowrap"><h2>Games</h2></div></div>
     <section class="zone"><div class="row" style="justify-content:space-between;align-items:center;margin-bottom:10px"><p class="mut" style="margin:0">Pick a game.</p></div>
-    <div class="play-grid">${GAMES.map(g=>`<button class="play-tile" data-a="${g.a}"><b>${g.icon} ${esc(g.name)}</b><span>${esc(g.desc())}</span></button>`).join('')}
+    <div class="play-grid">${GAMES.map(g=>`<button class="play-tile" data-a="${g.a}"><b>${ic(g.icon)}${esc(g.name)}</b><span>${esc(g.desc())}</span></button>`).join('')}
     
-    <div class="play-tile soon" aria-disabled="true"><b>➕ More games</b><span>Coming soon</span></div></div></section>`;
+    <div class="play-tile soon" aria-disabled="true"><b>${ic('plus')}More games</b><span>Coming soon</span></div></div></section>`;
 }
 function chessPage(){
   VIEW='chess';if(!CH)chNew('ai',2);
@@ -5204,11 +5226,11 @@ function watchAnimeAccess(user){
     update(!snapshot.metadata?.fromCache&&snapshot.data()?.granted===true);
   },()=>update(false));
 }
-const ANIME_COVER_HOSTS=new Set(['cdn.myanimelist.net']);
+const ANIME_COVER_HOSTS=new Set(['cdn.myanimelist.net','s4.anilist.co']);
 const ANIME_CLUE_RATINGS=new Set(['G - All Ages','PG - Children','PG-13 - Teens 13 or older']);
 function animeCoverUrl(value){
   const url=allowedWebUrl(value,ANIME_COVER_HOSTS);
-  return /^https:\/\/cdn\.myanimelist\.net\/images\/anime\/[a-z0-9/_-]+\.(?:jpg|jpeg|png|webp)$/i.test(url)?url:'';
+  return /^https:\/\/(?:cdn\.myanimelist\.net\/images\/anime|s4\.anilist\.co\/file\/anilistcdn\/media\/anime\/cover)\/[a-z0-9/_-]+\.(?:jpg|jpeg|png|webp)$/i.test(url)?url:'';
 }
 function animeClueMedia(value){
   const cover=animeCoverUrl(value?.cover);
@@ -5306,6 +5328,7 @@ function readAnimeTitles(raw){
     return [{title,year,episodes,type,...(media.cover||media.trailer?{media}:{})}];
   }).slice(0,50);
 }
+const UQ_RECENT='amlq-uq-recent';
 /* general-audience MyAnimeList genres for one-tap start */
 const UQ_GENRES=[[1,'Action'],[2,'Adventure'],[4,'Comedy'],[8,'Drama'],[10,'Fantasy'],[7,'Mystery'],[22,'Romance'],[24,'Sci-Fi'],[36,'Slice of Life'],[30,'Sports']];
 function restrictedAnimePage(){
@@ -5379,7 +5402,10 @@ async function restrictedAnimeAction(action,choice){
         :{titles:readAnimeTitles((await SY.fs.getDocFromServer(animeCatalogRef())).data()?.titles)};
       if(!current())return;
       if(titles.length<4)throw new Error('No saved catalog is available. Use Play from URL to start a quiz.');
-      const rounds=shuffle(titles).slice(0,10).flatMap(row=>{
+      /* answers you had recently come last, so new titles show up first */
+      const recent=new Set(ls.get(UQ_RECENT,[])),picks=[...shuffle(titles.filter(t=>!recent.has(t.title))),...shuffle(titles.filter(t=>recent.has(t.title)))].slice(0,10);
+      ls.set(UQ_RECENT,[...new Set([...picks.map(t=>t.title),...recent])].slice(0,80));
+      const rounds=picks.flatMap(row=>{
         const sameClue=other=>row.year===other.year&&row.episodes===other.episodes&&row.type===other.type;
         const options=shuffle([row,...shuffle(titles.filter(other=>!sameClue(other))).slice(0,3)]).map(other=>other.title);
         const initials=row.media?[]:(row.title.match(/[\p{L}\p{N}]+/gu)||[]).map(word=>[...word][0].toUpperCase());
@@ -5399,11 +5425,11 @@ async function restrictedAnimeAction(action,choice){
   if(VIEW==='restricted-anime')restrictedAnimePage();
 }
 function webTabs(cur){
-  const t=[['scene','guess-mode','scene','Scene & Opening','🎬'],['char','guess-mode','char','Character','🧑']];
-  if(canOpenUnlimitedQuiz())t.push(['restricted','restricted-anime','','Generate quiz','✨']);
+  const t=[['scene','guess-mode','scene','Scene & Opening','film'],['char','guess-mode','char','Character','user']];
+  if(canOpenUnlimitedQuiz())t.push(['restricted','restricted-anime','','Generate quiz','dice']);
   const lb=cur==='scene'?guessBoard(guess):cur==='char'?'char':'coins';
-  return `<div class="aq-bar"><div class="set-tabs aq-tabs" role="tablist" aria-label="Game mode">${t.map(([k,a,v,l,icon])=>`<button class="chip${cur===k?' on':''}" role="tab" aria-selected="${cur===k}" data-a="${a}" ${v?`data-v="${v}"`:''}>${icon?`<span aria-hidden="true">${icon}</span>`:''}${l}</button>`).join('')}</div>
-    ${cur==='restricted'?'':`<div class="aq-acts"><button class="chip${cur==='live'?' on':''}" data-a="live-anime" title="Play live with friends (QR code)" ${cur==='live'?'aria-current="page"':''}>🎉 Live</button><button class="chip" data-a="leaderboard" data-v="${lb}" title="Leaderboard">🏆 Leaderboard</button></div>`}</div>`;
+  return `<div class="aq-bar"><div class="set-tabs aq-tabs" role="tablist" aria-label="Game mode">${t.map(([k,a,v,l,icon])=>`<button class="chip${cur===k?' on':''}" role="tab" aria-selected="${cur===k}" data-a="${a}" ${v?`data-v="${v}"`:''}>${ic(icon)}${l}</button>`).join('')}</div>
+    ${cur==='restricted'?'':`<div class="aq-acts"><button class="chip${cur==='live'?' on':''}" data-a="live-anime" title="Play live with friends (QR code)" ${cur==='live'?'aria-current="page"':''}>${ic('radio')}Live</button><button class="chip" data-a="leaderboard" data-v="${lb}" title="Leaderboard">${ic('trophy')}Leaderboard</button></div>`}</div>`;
 }
 function webQuizPage(){
   VIEW='webquiz';
@@ -8288,14 +8314,58 @@ const ACTION_STARTER_CATALOG=[
   ["Black Clover", 2017, 170, "https://cdn.myanimelist.net/images/anime/2/88336.jpg"],
   ["Soul Eater", 2008, 51, "https://cdn.myanimelist.net/images/anime/1071/149486.jpg"]
 ].map(([title,year,episodes,cover])=>({title,year,episodes,type:'TV',media:{cover}}));
+/* one page of a catalog, retried once when the API is busy (Jikan allows ~3 requests a second) */
+async function fetchCatalogPage(url,source,signal){
+  for(let attempt=0;;attempt++){
+    let response;
+    try{response=await fetch(url,{credentials:'omit',redirect:source==='myanimelist'?'error':'follow',signal:animeCatalogSignal(signal)})}
+    catch(error){if(signal?.aborted||attempt)throw error;await new Promise(r=>setTimeout(r,1200));continue}
+    if(response.ok){
+      const body=await response.text();
+      if(body.length>2000000)throw new Error('This source is too large. Use a smaller title list or a paginated API link.');
+      return animeSourceRows(body);
+    }
+    if(attempt||![429,500,502,503,504].includes(response.status))throw new Error(`The source returned HTTP ${response.status}. Check the link and try again.`);
+    await new Promise(r=>setTimeout(r,1200));
+  }
+}
+/* MyAnimeList genres: two random pages out of the top 150, so each quiz gets different titles */
+async function fetchCatalogRows(url,source,signal){
+  if(source!=='myanimelist')return fetchCatalogPage(url,source,signal);
+  const pages=shuffle([1,2,3,4,5,6]).slice(0,2);let rows=[],lastError;
+  for(const page of [...pages,1]){
+    if(rows.length>=20)break;
+    if(page===1&&pages.includes(1))continue;
+    const u=new URL(url);u.searchParams.set('page',page);
+    try{rows=rows.concat(await fetchCatalogPage(u,source,signal))}catch(error){if(signal?.aborted)throw error;lastError=error;if(!/HTTP/.test(error?.message||''))break}
+    await new Promise(r=>setTimeout(r,400));
+  }
+  if(!rows.length)throw lastError||new Error('No titles found for this genre.');
+  return rows;
+}
+/* the genre chips use AniList first (fast and reliable), with a random page so each quiz differs */
+async function fetchAniListGenre(name,signal){
+  const query=`query($g:String,$p:Int){Page(page:$p,perPage:50){media(type:ANIME,genre:$g,isAdult:false,sort:[POPULARITY_DESC]){title{english romaji} format seasonYear startDate{year} episodes coverImage{large} trailer{id site}}}}`;
+  const response=await fetch('https://graphql.anilist.co',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},
+    body:JSON.stringify({query,variables:{g:name,p:1+Math.floor(Math.random()*6)}}),credentials:'omit',signal:animeCatalogSignal(signal)});
+  if(!response.ok)throw new Error('AniList could not provide a catalog.');
+  const {data}=await response.json();
+  const titles=readAnimeTitles(shuffle(data?.Page?.media||[]).map(item=>({
+    title:item.title?.english||item.title?.romaji,
+    year:item.seasonYear||item.startDate?.year,
+    type:item.format==='TV_SHORT'?'TV':item.format==='MOVIE'?'Movie':item.format==='SPECIAL'?'Special':item.format,
+    episodes:item.episodes,
+    media:{cover:item.coverImage?.large,trailer:item.trailer?.site==='youtube'?item.trailer.id:''}
+  })));
+  if(titles.length<4)throw new Error('AniList returned too few titles.');
+  return titles;
+}
 async function fetchAnimeCatalog(sourceUrl,signal){
   const {url,source,genre}=animeCatalogSource(sourceUrl);
+  const chip=source==='myanimelist'&&UQ_GENRES.find(([id])=>id===genre);
+  if(chip){try{return {titles:await fetchAniListGenre(chip[1],signal)}}catch(error){if(signal?.aborted)throw error}}
   try{
-    const response=await fetch(url,{credentials:'omit',redirect:source==='myanimelist'?'error':'follow',signal:animeCatalogSignal(signal)});
-    if(!response.ok)throw new Error(`The source returned HTTP ${response.status}. Check the link and try again.`);
-    const body=await response.text();
-    if(body.length>2000000)throw new Error('This source is too large. Use a smaller title list or a paginated API link.');
-    const rows=animeSourceRows(body).filter(row=>adultAnimeAllowed()||safeAnimeRow(row));
+    const rows=(await fetchCatalogRows(url,source,signal)).filter(row=>adultAnimeAllowed()||safeAnimeRow(row));
     const matches=genre?rows.filter(row=>[row?.genres,row?.explicit_genres].some(list=>Array.isArray(list)&&list.some(item=>item?.mal_id===genre))):rows;
     return {titles:catalogTitles(matches,source==='myanimelist'&&genre!==12)};
   }catch(error){
