@@ -315,6 +315,29 @@ service cloud.firestore {
       allow delete: if google() && (request.auth.uid == owner || request.auth.uid == fid);
     }
 
+    // Friend chat: chats/{uidA_uidB}/messages/{id}. The id is the two Google UIDs sorted and joined by "_".
+    // Only those two people can read; only a current friend can send; you can delete your own messages.
+    match /chats/{cid}/messages/{mid} {
+      function inChat() {
+        let ids = cid.split('_');
+        return request.auth != null && request.auth.token.firebase.sign_in_provider != 'anonymous'
+          && ids.size() == 2 && ids[0] < ids[1] && request.auth.uid in ids;
+      }
+      function otherId() {
+        let ids = cid.split('_');
+        return ids[0] == request.auth.uid ? ids[1] : ids[0];
+      }
+      allow read: if inChat();
+      allow create: if inChat()
+        && exists(/databases/$(database)/documents/friends/$(request.auth.uid)/list/$(otherId()))
+        && request.resource.data.keys().hasOnly(['from', 'text', 'at'])
+        && request.resource.data.from == request.auth.uid
+        && request.resource.data.text is string
+        && request.resource.data.text.size() >= 1 && request.resource.data.text.size() <= 1000
+        && request.resource.data.at == request.time;
+      allow delete: if inChat() && resource.data.from == request.auth.uid;
+    }
+
     // Online chess: chessGames/{id}. White (Google account) creates; Black joins (a friend, or a guest with the link).
     match /chessGames/{id} {
       function signedIn() {

@@ -807,8 +807,37 @@ body.chat-open #menufab:not(.open){z-index:40}
 .fr-since{font-size:12px}.fr-x{width:36px;height:36px;padding:0!important;justify-content:center;opacity:.7}.fr-x:hover{opacity:1;color:var(--no)}
 .fr-confirm{border-color:var(--no)}.fr-danger{background:var(--no)!important;color:#fff!important;border-color:var(--no)!important}
 .fr-empty{text-align:center;padding:18px 8px}
+/* friends list rows: tap the name or Chat to open the conversation */
+.fr-list{display:flex;flex-direction:column;gap:8px}
+.fr-row{padding:10px 12px;background:var(--bg)}
+.fr-row.unread{border-color:color-mix(in srgb,var(--co) 60%,var(--line))}
+.fr-open{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:2px;border:0;background:transparent;color:var(--ink);font:inherit;text-align:left;cursor:pointer;padding:2px 0}
+.fr-open b{display:flex;align-items:center;gap:8px}.fr-open .mut{font-size:12.5px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fr-row.unread .fr-open .mut{color:var(--ink)}
+.fr-dot{width:8px;height:8px;border-radius:50%;background:var(--co);display:inline-block}
+.fr-row .adm-act{display:flex;align-items:center;gap:6px;flex:none}
+.fr-chatbtn{display:inline-flex;align-items:center;gap:6px;min-height:38px;padding:6px 14px}.fr-chatbtn .svi{margin:0}
+.fr-ico{width:38px;height:38px;padding:0!important;justify-content:center}.fr-ico .svi{margin:0}
+/* invite + add in one card */
+.fr-addbox{display:grid;grid-template-columns:1fr 1fr;gap:0}
+.fr-half{padding:2px 18px}.fr-half:first-child{padding-left:0;border-right:1px solid var(--line)}.fr-half:last-child{padding-right:0}
+.fr-half .lbl{margin:0 0 8px}
+.fr-codeline{display:flex;align-items:center;gap:10px;margin-bottom:12px}.fr-codeline .fr-code{margin:0;font-size:28px}
+.fr-hint{font-size:12.5px;margin:8px 0 0}
+/* chat */
+.fr-chat-name{font-size:22px!important;margin:0}
+.fr-chat{display:flex;flex-direction:column;padding:0;overflow:hidden}
+.fr-msgs{display:flex;flex-direction:column;gap:6px;height:min(60vh,520px);overflow-y:auto;padding:16px}
+.fr-chat-empty{margin:auto;text-align:center}
+.fr-day{align-self:center;margin:8px 0 2px;font-size:11.5px;color:var(--mut);background:var(--bg);padding:2px 10px;border-radius:999px}
+.fr-bub{max-width:min(78%,30rem);align-self:flex-start;padding:8px 12px;border-radius:16px 16px 16px 4px;background:var(--bg);border:1px solid var(--line)}
+.fr-bub.me{align-self:flex-end;border-radius:16px 16px 4px 16px;background:var(--co);border-color:var(--co);color:var(--coi)}
+.fr-bub p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}.fr-bub small{display:block;margin-top:2px;font-size:11px;opacity:.7;text-align:right}
+.fr-send{display:flex;gap:8px;padding:12px;border-top:1px solid var(--line);background:var(--zone)}
+.fr-send input{flex:1;min-width:0;border-radius:999px;padding:10px 16px}
+.fr-send .btn{border-radius:999px}
 .fr-add{display:flex;gap:8px}.fr-add .adm-q{margin:0;flex:1;min-width:0;text-transform:uppercase;letter-spacing:.2em;font-weight:700}
-@media (max-width:520px){.fr-row{flex-wrap:wrap}.fr-row .adm-act{width:100%;justify-content:flex-end}.fr-list-head .adm-q{flex-basis:100%}}
+@media (max-width:520px){.fr-row.fr-confirm{flex-wrap:wrap}.fr-confirm .adm-act{width:100%;justify-content:flex-end}.fr-list-head .adm-q{flex-basis:100%}.fr-chatbtn span{display:none}.fr-chatbtn{width:38px;padding:0;justify-content:center}.fr-addbox{grid-template-columns:1fr;gap:16px}.fr-half{padding:0!important;border:0!important}.fr-msgs{height:calc(100dvh - 280px)}}
 .ch-friends{display:flex;flex-wrap:wrap;gap:6px}.ch-linkbox{display:flex;flex-direction:column;gap:6px;margin:0 0 12px;padding:10px;border:1px dashed var(--line);border-radius:12px}.ch-linkbox code{font-size:12px;overflow-wrap:anywhere}.ch-linkbox .chip{align-self:flex-start}
 .adm-list{display:grid;gap:6px;max-height:min(62vh,640px);overflow:auto;padding-right:2px}.adm-row{padding:8px 10px!important}.adm-q{width:100%;margin:0 0 10px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit}.adm-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;flex-wrap:wrap}
 
@@ -3153,6 +3182,7 @@ const ICONS={
   star:'<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9z"/>',
   hourglass:'<path d="M6 2h12M6 22h12M7 2c0 5 5 6 5 10S7 17 7 22M17 2c0 5-5 6-5 10s5 5 5 10"/>',
   clock:'<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/>',
+  copy:'<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/>',
   calendar:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>',
   target:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2"/>',
   code:'<path d="m8 7-5 5 5 5M16 7l5 5-5 5"/>',
@@ -5773,6 +5803,8 @@ async function friendsLoad(){
       fs.getDocs(fs.query(fs.collection(SY.db,'chessGames'),fs.where('invite','==',me),fs.where('status','==','waiting'))).catch(()=>null)]);
     FR.code=code;FR.rows=snap.docs.map(d=>({uid:d.id,...d.data()})).sort((a,b)=>String(a.name).localeCompare(String(b.name)));
     FR.invites=inv?inv.docs.map(d=>({id:d.id,...d.data()})).filter(g=>(g.expiresAt?.toMillis?.()||0)>Date.now()):[];
+    if(FR.chat==='__first')FR.chat=FR.rows.length===1?FR.rows[0].uid:null;
+    frLoadLast();
   }catch(e){FR.msg='Could not load friends ('+(e?.code||'error')+'). If this keeps happening, the Firestore rules may need publishing.';FR.rows=FR.rows||[]}
   FR.busy=false;
   if(PENDING_FRIEND){const c=PENDING_FRIEND;PENDING_FRIEND=null;return friendAdd(c)}
@@ -5810,25 +5842,87 @@ function friendsPage(){
   const av=n=>`<span class="adm-av">${esc(String(n||'?').trim().charAt(0).toUpperCase()||'?')}</span>`;
   const inv=FR.invites.length?`<section class="zone fr-inv"><p class="lbl" style="margin:0 0 8px">♟️ Chess challenges</p><div class="adm-list">${FR.invites.map(g=>`<div class="adm-row">${av(g.wName)}<div class="adm-who"><b>${esc(g.wName||'A friend')}</b><span class="mut">challenged you to chess</span></div><div class="adm-act"><button class="btn" data-a="fr-accept" data-v="${esc(g.id)}">Play</button></div></div>`).join('')}</div></section><div class="gap"></div>`:'';
   const since=r=>{const d=r.at?.toDate?.();return d?'Friends since '+d.toLocaleDateString([],{day:'numeric',month:'short',year:d.getFullYear()===new Date().getFullYear()?undefined:'numeric'}):'Friend'};
-  const row=r=>{const n=r.name||'Friend';
-    if(FR.del===r.uid)return `<div class="adm-row fr-row fr-confirm" data-name="${esc(n.toLowerCase())}">${av(n)}<div class="adm-who"><b>Remove ${esc(n)}?</b><span class="mut">You can add them again with their code.</span></div><div class="adm-act"><button class="chip fr-danger" data-a="fr-remove-yes" data-uid="${esc(r.uid)}" data-name="${esc(n)}">Remove</button><button class="chip" data-a="fr-remove-no">Cancel</button></div></div>`;
-    return `<div class="adm-row fr-row" data-name="${esc(n.toLowerCase())}">${av(n)}<div class="adm-who"><b>${esc(n)}</b><span class="mut fr-since">${esc(since(r))}</span></div><div class="adm-act"><button class="chip" data-a="fr-challenge" data-uid="${esc(r.uid)}" data-name="${esc(n)}">♟️ Challenge</button><button class="chip fr-x" data-a="fr-remove" data-uid="${esc(r.uid)}" title="Remove friend" aria-label="Remove ${esc(n)}">✕</button></div></div>`};
+  /* chat with one friend */
+  const chatFriend=FR.chat&&(FR.rows||[]).find(r=>r.uid===FR.chat);
+  if(chatFriend){
+    const n=chatFriend.name||'Friend';
+    app.innerHTML=`<div class="dashboard-head"><div class="row" style="align-items:center;gap:12px;flex-wrap:nowrap"><button class="backbtn" data-a="fr-chat-close" title="Back to Friends" aria-label="Back to Friends"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>${av(n)}<div><h2 class="fr-chat-name">${esc(n)}</h2><p class="mut" style="margin:0;font-size:13px">${esc(since(chatFriend))}</p></div></div>${FEAT.games?`<button class="chip" data-a="fr-challenge" data-uid="${esc(chatFriend.uid)}" data-name="${esc(n)}" title="Challenge ${esc(n)} to chess">${ic('pawn')} Challenge</button>`:''}</div>
+      <section class="zone fr-chat"><div id="fr-msgs" class="fr-msgs" role="log" aria-live="polite" aria-label="Messages with ${esc(n)}"><p class="mut fr-chat-empty">Loading messages…</p></div>
+      <form id="fr-send" class="fr-send"><input id="fr-text" maxlength="1000" placeholder="Message ${esc(n)}" aria-label="Message ${esc(n)}" autocomplete="off"><button class="btn" type="submit" aria-label="Send">Send</button></form></section>`;
+    document.getElementById('fr-send').addEventListener('submit',e=>{e.preventDefault();const input=document.getElementById('fr-text');frChatSend(input.value);input.value='';input.focus()});
+    frChatStart(chatFriend.uid);frChatPaint();
+    document.getElementById('fr-text')?.focus({preventScroll:true});
+    return;
+  }
+  if(FRCHAT.uid)frChatStop();
+  const row=r=>{const n=r.name||'Friend',unread=FR.last?.[r.uid];
+    if(FR.del===r.uid)return `<div class="fr-row fr-confirm" data-name="${esc(n.toLowerCase())}">${av(n)}<div class="adm-who"><b>Remove ${esc(n)}?</b><span class="mut">You can add them again with their code.</span></div><div class="adm-act"><button class="chip fr-danger" data-a="fr-remove-yes" data-uid="${esc(r.uid)}" data-name="${esc(n)}">Remove</button><button class="chip" data-a="fr-remove-no">Cancel</button></div></div>`;
+    return `<div class="fr-row${unread?' unread':''}" data-name="${esc(n.toLowerCase())}">${av(n)}<button class="fr-open" data-a="fr-chat" data-uid="${esc(r.uid)}"><b>${esc(n)}${unread?'<i class="fr-dot" aria-label="New message"></i>':''}</b><span class="mut">${unread?esc(String(unread).slice(0,70)):esc(since(r))}</span></button><div class="adm-act"><button class="${unread?'btn':'chip'} fr-chatbtn" data-a="fr-chat" data-uid="${esc(r.uid)}">${ic('chat')}<span>Chat</span></button>${FEAT.games?`<button class="chip fr-ico" data-a="fr-challenge" data-uid="${esc(r.uid)}" data-name="${esc(n)}" title="Challenge ${esc(n)} to chess" aria-label="Challenge ${esc(n)} to chess">${ic('pawn')}</button>`:''}<button class="chip fr-ico fr-x" data-a="fr-remove" data-uid="${esc(r.uid)}" title="Remove friend" aria-label="Remove ${esc(n)}">✕</button></div></div>`};
   const list=FR.rows==null?'<p class="mut" style="margin:0">Loading…</p>'
-    :FR.rows.length?`<div class="adm-list fr-list">${FR.rows.map(row).join('')}</div><p class="mut fr-none" hidden style="margin:8px 0 0">No friend matches that name.</p>`
-    :`<div class="fr-empty"><p style="font-size:34px;margin:0">👋</p><p style="margin:6px 0 4px"><b>No friends yet</b></p><p class="mut" style="margin:0 0 12px">Send your invite link. When they open it and sign in, you're friends.</p><button class="btn" data-a="fr-copylink" ${link?'':'disabled'}>🔗 Copy invite link</button></div>`;
+    :FR.rows.length?`<div class="fr-list">${FR.rows.map(row).join('')}</div><p class="mut fr-none" hidden style="margin:8px 0 0">No friend matches that name.</p>`
+    :`<div class="fr-empty"><p style="font-size:34px;margin:0">👋</p><p style="margin:6px 0 4px"><b>No friends yet</b></p><p class="mut" style="margin:0">Share your invite link below. When they open it and sign in, you're friends.</p></div>`;
   app.innerHTML=head+`${FR.msg?`<p class="fr-msg" role="status">${esc(FR.msg)}</p>`:''}${inv}
     <section class="zone"><div class="fr-list-head"><h3 style="margin:0">Your friends${FR.rows?.length?` <span class="mut" style="font-weight:600">· ${FR.rows.length}</span>`:''}</h3>${FR.rows?.length>3?'<input id="fr-search" class="adm-q" type="search" placeholder="Search friends" aria-label="Search friends" autocomplete="off">':''}</div>${list}</section>
-    <div class="gap"></div><div class="fr-grid">
-    <section class="zone fr-me"><p class="lbl" style="margin:0 0 6px">Invite friends</p><p class="fr-code" aria-label="Your friend code">${FR.code?esc(FR.code):'······'}</p>
-      <div class="row"><button class="btn" data-a="fr-copylink" ${link?'':'disabled'}>🔗 Copy invite link</button>${navigator.share?`<button class="chip" data-a="fr-share" ${link?'':'disabled'}>📤 Share</button>`:''}<button class="chip" data-a="fr-copycode" ${FR.code?'':'disabled'}>Copy code</button></div>
-      <p class="mut" style="font-size:13px;margin:10px 0 0">Anyone who opens your link and signs in becomes your friend.</p></section>
-    <section class="zone"><p class="lbl" style="margin:0 0 6px">Add by code</p><form id="fr-add-form" class="fr-add"><input id="fr-code" class="adm-q" maxlength="6" placeholder="ABC123" aria-label="Friend's 6-character code" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="btn" type="submit">Add</button></form>
-      <p class="mut" style="font-size:13px;margin:10px 0 0">Ask your friend for the code on their Friends page.</p></section></div>`;
+    <div class="gap"></div>
+    <section class="zone fr-addbox">
+      <div class="fr-half"><p class="lbl">Your code</p><div class="fr-codeline"><span class="fr-code" aria-label="Your friend code">${FR.code?esc(FR.code):'······'}</span><button class="chip fr-ico" data-a="fr-copycode" ${FR.code?'':'disabled'} title="Copy code" aria-label="Copy code">${ic('copy')}</button></div>
+        <div class="row"><button class="btn" data-a="fr-copylink" ${link?'':'disabled'}>${ic('link')} Copy invite link</button>${navigator.share?`<button class="chip" data-a="fr-share" ${link?'':'disabled'}>${ic('share')} Share</button>`:''}</div></div>
+      <div class="fr-half"><p class="lbl">Add a friend</p><form id="fr-add-form" class="fr-add"><input id="fr-code" class="adm-q" maxlength="6" placeholder="Their code" aria-label="Friend's 6-character code" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="btn" type="submit">Add</button></form><p class="mut fr-hint">Their code is on their Friends page.</p></div>
+    </section>`;
   document.getElementById('fr-add-form')?.addEventListener('submit',e=>{e.preventDefault();friendAdd(document.getElementById('fr-code').value)});
   document.getElementById('fr-search')?.addEventListener('input',e=>{const q=e.target.value.trim().toLowerCase();let shown=0;app.querySelectorAll('.fr-row').forEach(el=>{const ok=!q||el.dataset.name.includes(q);el.hidden=!ok;if(ok)shown++});const none=app.querySelector('.fr-none');if(none)none.hidden=shown>0});
 }
+/* friend chat: chats/{uidA_uidB}/messages, live while the chat is open */
+const CHAT_SEEN='lil-chat-seen';
+const chatId=uid=>[SY.user.uid,uid].sort().join('_');
+let FRCHAT={uid:null,unsub:null,msgs:[],err:''};
+function frChatStop(){try{FRCHAT.unsub?.()}catch{}FRCHAT={uid:null,unsub:null,msgs:[],err:''}}
+function frChatStart(uid){
+  if(FRCHAT.uid===uid&&FRCHAT.unsub)return;
+  frChatStop();FRCHAT.uid=uid;
+  const fs=SY.fs,q=fs.query(fs.collection(SY.db,'chats',chatId(uid),'messages'),fs.orderBy('at','asc'),fs.limitToLast(100));
+  FRCHAT.unsub=fs.onSnapshot(q,snap=>{
+    if(VIEW!=='friends'||FR.chat!==uid){frChatStop();return}
+    FRCHAT.err='';FRCHAT.msgs=snap.docs.map(d=>({id:d.id,...d.data({serverTimestamps:'estimate'})}));frChatPaint();
+  },e=>{FRCHAT.err=e?.code||'error';frChatPaint()});
+}
+function frChatPaint(){
+  const box=document.getElementById('fr-msgs');if(!box||!FRCHAT.uid)return;
+  const me=SY.user.uid;
+  if(FRCHAT.err){box.innerHTML=`<p class="mut fr-chat-empty">Chat could not load (${esc(FRCHAT.err)}). If this keeps happening, the Firestore rules need publishing.</p>`;return}
+  if(!FRCHAT.unsub&&!FRCHAT.msgs.length)return;
+  let lastDay='';
+  box.innerHTML=FRCHAT.msgs.length?FRCHAT.msgs.map(m=>{
+    const t=m.at?.toDate?.(),mine=m.from===me,day=t?t.toLocaleDateString([],{weekday:'short',day:'numeric',month:'short'}):'';
+    const sep=day&&day!==lastDay?`<p class="fr-day">${esc(day)}</p>`:'';if(day)lastDay=day;
+    return `${sep}<div class="fr-bub${mine?' me':''}"><p>${esc(m.text)}</p><small>${t?t.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):'Sending…'}</small></div>`}).join('')
+    :`<p class="mut fr-chat-empty">No messages yet. Say hi 👋</p>`;
+  box.scrollTop=box.scrollHeight;
+  const seen=ls.get(CHAT_SEEN,{});seen[chatId(FRCHAT.uid)]=Date.now();ls.set(CHAT_SEEN,seen);
+  if(FR.last?.[FRCHAT.uid]){delete FR.last[FRCHAT.uid];FR.unread=Object.keys(FR.last).length}
+}
+async function frChatSend(text){
+  text=String(text||'').trim().slice(0,1000);if(!text||!FRCHAT.uid)return;
+  const fs=SY.fs;
+  try{await fs.addDoc(fs.collection(SY.db,'chats',chatId(FRCHAT.uid),'messages'),{from:SY.user.uid,text,at:fs.serverTimestamp()})}
+  catch(e){FRCHAT.err=e?.code||'error';frChatPaint()}
+}
+/* newest message per friend, for the unread dot */
+async function frLoadLast(){
+  if(!signedUser())return;
+  const fs=SY.fs,me=SY.user.uid,seen=ls.get(CHAT_SEEN,{}),last={};
+  await Promise.all((FR.rows||[]).map(async r=>{try{
+    const snap=await fs.getDocs(fs.query(fs.collection(SY.db,'chats',chatId(r.uid),'messages'),fs.orderBy('at','desc'),fs.limit(1)));
+    const d=snap.docs[0]?.data();const ms=d?.at?.toMillis?.()||0;
+    if(d&&d.from!==me&&ms>(seen[chatId(r.uid)]||0))last[r.uid]=d.text;
+  }catch{}}));
+  FR.last=last;FR.unread=Object.keys(last).length;
+  if(VIEW==='friends'&&!FR.chat)friendsPage();
+}
 function friendsAction(a,b){
-  if(a==='friends'){FR.msg='';FR.rows=null;friendsPage();window.scrollTo(0,0);return}
+  if(a==='friends'){FR.msg='';FR.rows=null;FR.chat=null;friendsPage();window.scrollTo(0,0);return}
+  if(a==='fr-chat'){FR.chat=b.dataset.uid;FR.msg='';friendsPage();window.scrollTo(0,0);return}
+  if(a==='fr-chat-close'){FR.chat=null;frChatStop();friendsPage();window.scrollTo(0,0);return}
   if(a==='fr-refresh'){FR.rows=null;FR.msg='';return friendsPage()}
   if(a==='fr-copylink'&&FR.code){navigator.clipboard?.writeText(siteURL()+'?friend='+FR.code);FR.msg='Invite link copied. Send it to your friend.';return friendsPage()}
   if(a==='fr-copycode'&&FR.code){navigator.clipboard?.writeText(FR.code);FR.msg='Code copied.';return friendsPage()}
@@ -11471,6 +11565,7 @@ function fabItems(){
     ['ai','AI','Revi',aiOK,CHATOPEN,aiOK?'':'Open a question or Study to ask'],
     ['calc','＋−','Calculator',true,!!(calc&&!calc.hidden),''],
     ['timer','⏱','Timer',true,!!document.getElementById('timer-panel')&&!document.getElementById('timer-panel').hidden,timer.run||timerLeft()<timer.len?fmtT(timerLeft())+(timer.run?' left':' paused'):''],
+    ...(signedUser()?[['chat','💬','Chat',true,VIEW==='friends'&&!!FR.chat,FR.unread?FR.unread+' unread':'Message your friends']]:[]),
     ['music','♪','Music',true,MUSICOPEN,musicTrack()&&musicPlaying()?'Playing: '+musicTrack().name:laptopMusic.track?.title?(laptopMusic.track.playing?'Playing: ':'Paused: ')+laptopMusic.track.title:'']
   ].filter(([id])=>id!=='ai'||FEAT.ai).concat(pinnedTools().length?[['unpin','⤢','Unpin all',true,false,pinnedTools().length+' pinned to the side']]:[]).filter(([id])=>id!=='music'||!UTILITY_MOBILE.matches);
 }
@@ -11502,6 +11597,7 @@ function placeFabMenu(){
 addEventListener('resize',placeFabMenu);
 function fabPick(id){
   if(id==='unpin'){unpinAllTools();return}
+  if(id==='chat'){FR.msg='';FR.chat=FR.rows?.length===1?FR.rows[0].uid:null;if(FR.rows==null&&!FR.busy)FR.chat='__first';friendsPage();window.scrollTo(0,0);return}
   if(id==='ai'){if(CHATOPEN){chatClose();return}document.getElementById('chatfab')?.click();return}
   if(id==='calc'){const panel=document.getElementById('calc-panel');if(panel&&!panel.hidden){closeCalculator();return}if(PHONE()){if(CHATOPEN)chatClose();if(!musicIsPinned())closeMusic()}calculator();document.getElementById(PHONE()?'calc-close':'calc-input')?.focus({preventScroll:true});return}
   if(id==='timer'){const t=document.getElementById('timer-panel');if(t&&!t.hidden){closeTimer();return}if(PHONE()){closeCalculator();if(!musicIsPinned())closeMusic();if(CHATOPEN)chatClose()}openTimer();return}
