@@ -5694,6 +5694,8 @@ function bonusLibraryPanel(){
       <form id="bonus-add" class="bonus-panel">
         <div class="bonus-panel-head"><h4>Import videos</h4><span class="mut" id="bonus-queued"></span></div>
         <div class="row" style="margin-top:8px">
+          <button class="chip" id="bonus-choose-folder" type="button" hidden>Choose folder</button>
+          <input name="folder" type="file" aria-label="Video folder" webkitdirectory multiple hidden>
           <button class="chip" id="bonus-choose" type="button">Choose videos</button>
           <input name="clip" type="file" aria-label="Video files" accept="video/mp4,video/webm,.mp4,.webm" multiple hidden>
           <button class="chip" type="submit" disabled>Import clips</button>
@@ -5725,24 +5727,31 @@ function bonusQueueChanged(form){
   form.querySelector('#bonus-queued').textContent=count?`${count} selected`:'';
   form.querySelector('button[type="submit"]').disabled=!count;
 }
-function addBonusImportFiles(form){
+function addBonusImportFiles(form,picker){
   const files=bonusImportFiles.get(form);
-  for(const file of form.elements.clip.files){
+  const selected=[...picker.files];
+  const videos=picker.webkitdirectory?selected.filter(file=>/\.(mp4|webm)$/i.test(file.name)):selected;
+  const status=form.closest('#bonus-library').querySelector('#bonus-status');
+  const skipped=selected.length-videos.length;
+  status.textContent=!videos.length&&picker.webkitdirectory?'No MP4 or WebM videos found in this folder.'
+    :skipped?`Skipped ${skipped} non-video file${skipped===1?'':'s'}.`:'';
+  for(const file of videos){
+    const path=file.webkitRelativePath||file.name;
     const title=file.name.replace(/\.[^.]+$/,'')
       .replace(/(?:-\d+)?[_ .-](?:360p|480p|540p|576p|720p|1080p|1440p|2160p|4k)$/i,'')
       .replace(/[_-]+/g,' ').trim().slice(0,160);
     form.querySelector('#bonus-titles').insertAdjacentHTML('beforeend',`
       <li class="bonus-file-row">
         <label class="bonus-file-meta">
-          <span class="mut">${esc(file.name)}</span>
-          <input name="title" aria-label="Answer title for ${esc(file.name)}" value="${esc(title)}" maxlength="160" required>
+          <span class="mut">${esc(path)}</span>
+          <input name="title" aria-label="Answer title for ${esc(path)}" value="${esc(title)}" maxlength="160" required>
           <span class="mut bonus-file-error" hidden></span>
         </label>
-        <button class="chip" type="button" data-bonus-remove aria-label="Remove ${esc(file.name)} from import">Remove</button>
+        <button class="chip" type="button" data-bonus-remove aria-label="Remove ${esc(path)} from import">Remove</button>
       </li>`);
     files.push(file);
   }
-  form.elements.clip.value='';
+  picker.value='';
   bonusQueueChanged(form);
 }
 function bonusClipHasVideo(file,signal){
@@ -6097,7 +6106,13 @@ function mountBonusLibrary(){
     const form=bonusPanel.querySelector('#bonus-add');
     bonusImportFiles.set(form,[]);
     form.querySelector('#bonus-choose').addEventListener('click',()=>form.elements.clip.click());
-    form.elements.clip.addEventListener('change',()=>addBonusImportFiles(form));
+    form.elements.clip.addEventListener('change',event=>addBonusImportFiles(form,event.target));
+    const folder=form.elements.folder,chooseFolder=form.querySelector('#bonus-choose-folder');
+    if('webkitdirectory' in folder){
+      chooseFolder.hidden=false;
+      chooseFolder.addEventListener('click',()=>folder.click());
+      folder.addEventListener('change',event=>addBonusImportFiles(form,event.target));
+    }
     form.addEventListener('click',event=>{
       const remove=event.target.closest('[data-bonus-remove]');
       if(!remove)return;
@@ -6106,7 +6121,7 @@ function mountBonusLibrary(){
       const focus=row.nextElementSibling||row.previousElementSibling;
       row.remove();
       bonusQueueChanged(form);
-      (focus?.querySelector('button')||form.elements.clip).focus();
+      (focus?.querySelector('button')||form.querySelector('#bonus-choose')).focus();
     });
     bonusPanel.querySelector('#bonus-clips').addEventListener('click',event=>{
       const remove=event.target.closest('[data-bonus-delete]');
