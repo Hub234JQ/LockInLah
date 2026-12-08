@@ -13298,6 +13298,14 @@ const tkGitTok=g=>{try{return localStorage.getItem(tkGitTokKey(g))||''}catch(e){
    Steps and open to-do items that came from the file and are gone from it are removed; steps from GitHub/GitLab or typed in stay. */
 const TK_FS={busy:false,need:'',chk:{}};
 const tkFsOk=()=>typeof window.showOpenFilePicker==='function'&&typeof indexedDB!=='undefined';
+/* every tracker file picker shares one id, so Chrome opens the folder used last (not Downloads); the first time it starts next to the last file picked */
+async function tkPick(pid,multiple){
+  let at=null;try{at=(pid&&await tkFsH(pid))||await tkFsH('__last')}catch(e){}
+  const o={id:'tracker-md',multiple:!!multiple,types:[{description:'Markdown',accept:{'text/markdown':['.md','.markdown','.txt']}}]};if(at)o.startIn=at;
+  let hs;try{hs=await window.showOpenFilePicker(o)}catch(e){if(e?.name==='AbortError')return [];delete o.startIn;try{hs=await window.showOpenFilePicker(o)}catch(e2){return []}}
+  try{if(hs[0])await tkFsH('__last',hs[0])}catch(e){}
+  return hs;
+}
 function tkFsDB(){return new Promise((ok,no)=>{const r=indexedDB.open('revision-quiz-tkfiles',1);r.onupgradeneeded=()=>r.result.createObjectStore('h');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})}
 async function tkFsH(pid,h){const db=await tkFsDB();return new Promise((ok,no)=>{const w=h!==undefined,st=db.transaction('h',w?'readwrite':'readonly').objectStore('h'),r=!w?st.get(pid):h===null?st.delete(pid):st.put(h,pid);r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})}
 const tkHash=s=>{let h=5381;for(let i=0;i<s.length;i++)h=((h*33)^s.charCodeAt(i))>>>0;return h.toString(36)+':'+s.length};
@@ -13342,7 +13350,7 @@ async function tkFsSync(pid,ask,quiet){
     if(r==='ask'){show=TK_FS.need!==pid;TK_FS.need=pid;return}
     TK_FS.need='';
     if(r==='denied'){TK.msg='The browser did not allow reading the file. Press Update now and choose Allow.';show=true;return}
-    if(!r){if(!quiet){TK.fsPick=pid;document.getElementById('tk-fsin')?.click()}return}
+    if(!r){if(!quiet){TK_FS.busy=false;if(tkFsOk())return tkFsLink(pid);TK.fsPick=pid;document.getElementById('tk-fsin')?.click()}return}
     const p=tkLoad().people.find(x=>x.id===pid);
     if(p?.fsync?.hash===tkHash(r.text)){if(!quiet)TK.msg=`Already up to date with ${r.name}.`;return}
     TK.msg=tkFsApply(pid,r.text,r.name);show=true;
@@ -13351,7 +13359,7 @@ async function tkFsSync(pid,ask,quiet){
 }
 async function tkFsLink(pid){
   if(!tkFsOk()){TK.fsPick=pid;document.getElementById('tk-fsin')?.click();return}
-  let h;try{[h]=await window.showOpenFilePicker({types:[{description:'Markdown',accept:{'text/markdown':['.md','.markdown','.txt']}}]})}catch(e){return}
+  const [h]=await tkPick(pid);if(!h)return;
   try{await tkFsH(pid,h)}catch(e){}
   TK_FS.chk[pid]=Date.now();TK_FS.need='';
   const d=tkLoad(),p=d.people.find(x=>x.id===pid);if(p?.fsync){delete p.fsync.hash;tkSave(d,null)}
@@ -13695,6 +13703,8 @@ app.addEventListener('change',e=>{
   if(el.id==='tk-file'){const files=[...(el.files||[])];el.value='';tkAddFiles(files)}
 });
 /* drag .md files onto the import box */
+app.addEventListener('click',e=>{const z=VIEW==='tracker'&&e.target.closest?.('.tk-drop');if(!z||!tkFsOk()||TK.aiBusy||z.querySelector('input')?.disabled)return;e.preventDefault();
+  tkPick('',true).then(async hs=>{const fl=[];for(const h of hs)try{fl.push(await h.getFile())}catch(e){}if(fl.length)tkAddFiles(fl)})});
 app.addEventListener('dragover',e=>{const z=VIEW==='tracker'&&e.target.closest?.('.tk-drop');if(!z||TK.aiBusy)return;e.preventDefault();z.classList.add('over')});
 app.addEventListener('dragleave',e=>{e.target.closest?.('.tk-drop')?.classList.remove('over')});
 app.addEventListener('drop',e=>{const z=VIEW==='tracker'&&e.target.closest?.('.tk-drop');if(!z)return;e.preventDefault();z.classList.remove('over');if(!TK.aiBusy)tkAddFiles(e.dataTransfer?.files)});
