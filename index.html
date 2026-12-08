@@ -411,6 +411,7 @@ body.chat-open #menufab:not(.open){z-index:40}
 .bonus-storage-guide ol{margin:8px 0;padding-inline-start:24px}
 @media(max-width:740px){.bonus-columns{grid-template-columns:minmax(0,1fr)}}
 #bonus-player{display:block;width:min(100%,45rem);max-height:60vh;background:#000;border-radius:10px}
+#bonus-difficulty-field[hidden]{display:none}
 .uq-top{display:flex;align-items:center;gap:10px;margin-bottom:8px}.uq-top .mut{flex:1}
 .uq-bar{height:6px;border-radius:99px;background:var(--line);overflow:hidden;margin-bottom:16px}.uq-bar i{display:block;height:100%;background:var(--co);transition:width .3s}
 .uq-ask{margin:0 0 10px;font-size:15px;color:var(--mut);font-weight:600}
@@ -5440,7 +5441,7 @@ function bindChessBoard(st){
   board.addEventListener('pointercancel',()=>{mark=null});
 }
 const restrictedAnime={allowed:false,unsub:null,run:null,pending:null,error:'',sourceUrl:'',hintAudio:null};
-const bonusQuiz={run:null,pending:null,error:'',lastStart:null};
+const bonusQuiz={run:null,pending:null,error:'',lastStart:null,mode:'full',difficulty:'normal'};
 const UNLIMITED_COVER_PREFS='amlq-unlimited-cover-variants';
 const unlimitedCover={open:false,titleUrl:'',coverUrl:'',request:null,preview:null,message:''};
 function stopUnlimitedQuizHint(){
@@ -5488,6 +5489,7 @@ function watchAnimeAccess(user){
   const changed=canOpenUnlimitedQuiz();
   ANIME_MANAGER=false;clearRestrictedAnimeRun();clearUnlimitedCover();
   clearRestrictedAnimeRun(bonusQuiz);bonusQuiz.lastStart=null;
+  bonusDurations.clear();
   Object.assign(unlimitedCover,{open:false,titleUrl:'',coverUrl:''});
   Object.assign(restrictedAnime,{allowed:false,unsub:null,sourceUrl:''});
   if(changed)redrawAnimeTabs();
@@ -5606,10 +5608,15 @@ function readAnimeTitles(raw){
   }).slice(0,50);
 }
 const UQ_RECENT='amlq-uq-recent';
-let bonusDbPromise,bonusPlayer,bonusMediaUrl,bonusImportJob;
+const BONUS_LENGTHS={hard:2,normal:5,easy:10};
+const BONUS_HINT_COST=30;
+const BONUS_CLIP_SECONDS=10;
+const bonusDurations=new Map();
+let bonusDbPromise,bonusPlayer,bonusMediaUrl,bonusImportJob,bonusSetupPanel,bonusSetupOwner,bonusExport;
 const bonusImportFiles=new WeakMap();
 function bonusQuizOwner(){return adultAnimeAllowed()&&!SY.user?.isAnonymous?SY.user?.uid:''}
 function stopBonusClip(){
+  bonusExport?.abort();
   bonusPlayer?.pause();
   if(bonusMediaUrl)URL.revokeObjectURL(bonusMediaUrl);
   bonusPlayer=bonusMediaUrl=null;
@@ -5640,9 +5647,20 @@ function bonusQuizSetup(){
       <div><h3 id="unlimited-quiz-title" tabindex="-1">Bonus Quiz</h3><p class="mut">MP4 and WebM clips stay in this browser.</p></div>
       <button class="btn" data-a="restricted-anime-bonus" disabled>Play Bonus Quiz</button>
     </div>
+    <div id="bonus-options" class="uq-link-row" style="margin-bottom:12px">
+      <label class="field">Mode<select id="bonus-mode" aria-label="Mode">
+        <option value="full" ${bonusQuiz.mode==='full'?'selected':''}>Full video</option><option value="clips" ${bonusQuiz.mode==='clips'?'selected':''}>Clips</option>
+      </select></label>
+      <label class="field" id="bonus-difficulty-field" ${bonusQuiz.mode==='clips'?'':'hidden'}>Difficulty<select id="bonus-difficulty" aria-label="Difficulty">
+        ${Object.entries(BONUS_LENGTHS).map(([key,length])=>`<option value="${key}" ${bonusQuiz.difficulty===key?'selected':''}>${key[0].toUpperCase()+key.slice(1)} (${length} seconds)</option>`).join('')}
+      </select></label>
+      <p class="mut" id="bonus-clip-guide" ${bonusQuiz.mode==='clips'?'':'hidden'}>Up to three 10-second excerpts per video. Longer hints cost ${BONUS_HINT_COST} coins.</p>
+    </div>
     <div class="bonus-progress">
       <p class="mut" id="bonus-status" role="status"></p>
+      <progress id="bonus-import-progress" aria-label="Videos processed" hidden></progress>
       <button class="chip" id="bonus-cancel-import" type="button" hidden>Cancel import</button>
+      <small class="mut" id="bonus-import-note" hidden>You can switch pages while videos save. Keep this browser tab open.</small>
     </div>
     <div class="bonus-columns">
       <form id="bonus-add" class="bonus-panel">
@@ -5708,7 +5726,7 @@ function bonusClipHasVideo(file,signal){
     function finish(error){
       clearTimeout(timeout);
       signal.removeEventListener('abort',abort);
-      const video=media.videoWidth>0;
+      const video=media.videoWidth>0?{duration:Number.isFinite(media.duration)?media.duration:0}:null;
       media.onloadedmetadata=media.onerror=null;
       media.removeAttribute('src');
       media.load();
@@ -5760,36 +5778,41 @@ async function importBonusClips(form){
   if(!queue.length)return;
   const rows=[...list.children],files=queue.slice();
   const status=panel.querySelector('#bonus-status'),cancel=panel.querySelector('#bonus-cancel-import');
+  const progress=panel.querySelector('#bonus-import-progress');
+  const note=panel.querySelector('#bonus-import-note');
   const controller=new AbortController(),signal=controller.signal;
-  bonusImportJob={panel,controller};
+  bonusImportJob={panel,controller,owner};
   form.inert=true;
   panel.querySelector('[data-a="restricted-anime-bonus"]').disabled=true;
   cancel.hidden=false;
+  note.hidden=false;
+  progress.max=files.length;progress.value=0;progress.hidden=false;
   let saved=0,failed=0;
   const check=async index=>{
     const file=files[index],title=rows[index].querySelector('input').value.trim();
     try{
       if(!bonusTitleKey(title))throw new Error('Enter an answer title.');
       if(!file.size||!(/\.(mp4|webm)$/i.test(file.name)))throw new Error('Choose an MP4 or WebM video.');
-      if(!await bonusClipHasVideo(file,signal))throw new Error('This file contains audio only.');
-      return {title};
+      const media=await bonusClipHasVideo(file,signal);
+      if(!media)throw new Error('This file contains audio only.');
+      return {title,duration:media.duration};
     }catch(error){return {error}}
   };
   let nextCheck=check(0);
   try{
     for(const [index,file] of files.entries()){
-      if(signal.aborted||!panel.isConnected||owner!==bonusQuizOwner())break;
+      if(signal.aborted||owner!==bonusQuizOwner())break;
       const row=rows[index],note=row.querySelector('.bonus-file-error');
       note.hidden=true;
       try{
-        status.textContent=`Checking video ${index+1} of ${files.length} · ${file.name}`;
+        status.textContent=`${saved} / ${files.length} saved · Checking video ${index+1} · ${file.name}`;
         const currentCheck=nextCheck;
         if(index+1<files.length)nextCheck=check(index+1);
-        const {title,error}=await currentCheck;
-        if(signal.aborted||!panel.isConnected||owner!==bonusQuizOwner())break;
+        const {title,duration,error}=await currentCheck;
+        if(signal.aborted||owner!==bonusQuizOwner())break;
         if(error)throw error;
-        status.textContent=`Saving video ${index+1} of ${files.length} · ${file.name}`;
-        await bonusClipStorage('readwrite',store=>store.add({owner,id:crypto.randomUUID(),title,file,video:true}),signal);
+        status.textContent=`${saved} / ${files.length} saved · Saving video ${index+1} · ${file.name}`;
+        await bonusClipStorage('readwrite',store=>store.add({owner,id:crypto.randomUUID(),title,file,video:true,duration}),signal);
         queue.splice([...list.children].indexOf(row),1);
         row.remove();
         saved++;
@@ -5800,7 +5823,7 @@ async function importBonusClips(form){
         note.hidden=false;
         failed++;
         if(error?.name==='QuotaExceededError')break;
-      }
+      }finally{progress.value=saved+failed}
     }
   }finally{
     const canceled=signal.aborted;
@@ -5808,30 +5831,63 @@ async function importBonusClips(form){
     bonusImportJob=null;
     form.inert=false;
     cancel.hidden=true;
-    if(panel.isConnected&&owner===bonusQuizOwner()){
+    note.hidden=true;
+    progress.hidden=true;
+    if(owner===bonusQuizOwner()){
       status.textContent=`${canceled?'Import canceled. ':''}${saved} imported${failed?` · ${failed} failed`:''}${queue.length?` · ${queue.length} left in the queue`:''}.`;
       await updateBonusClips(panel);
     }
   }
 }
 const bonusTitleKey=title=>title.toLowerCase().normalize('NFKC').replace(/[^\p{L}\p{N}]/gu,'');
+const bonusNextHint=clip=>[5,10].map(length=>Math.min(length,clip.clipLength)).find(length=>length>clip.visibleLength);
+const bonusSeconds=length=>Math.round(length*10)/10;
+function bonusClipRounds(clip,duration,difficulty){
+  const length=Math.min(duration||BONUS_CLIP_SECONDS,BONUS_CLIP_SECONDS);
+  const count=Math.min(3,Math.max(1,Math.floor(duration/BONUS_CLIP_SECONDS)));
+  const segment=duration/count;
+  return Array.from({length:count},(_,i)=>({
+    ...clip,key:`${clip.id}:${i}`,
+    clipStart:i*segment+Math.random()*Math.max(0,segment-length),
+    clipLength:length,visibleLength:Math.min(length,BONUS_LENGTHS[difficulty])
+  }));
+}
+async function buildBonusRounds(clips,mode,difficulty,signal){
+  if(mode==='full')return clips;
+  const rounds=[];
+  for(let i=0;i<clips.length&&!signal.aborted;i+=4){
+    const group=await Promise.all(clips.slice(i,i+4).map(async clip=>{
+      let duration=clip.duration??bonusDurations.get(clip.id);
+      if(duration==null){
+        const media=await bonusClipHasVideo(clip.file,signal).catch(()=>null);
+        duration=media?.duration||0;
+        if(media)bonusDurations.set(clip.id,duration);
+      }
+      return bonusClipRounds(clip,duration,difficulty);
+    }));
+    for(const groupRounds of group)rounds.push(...groupRounds);
+  }
+  return rounds;
+}
 async function startBonusQuiz(){
   const owner=bonusQuizOwner(),panel=app.querySelector('#bonus-quiz');
   if(!owner||bonusQuiz.pending||(panel&&bonusImportJob?.panel===panel))return;
   clearRestrictedAnimeRun(bonusQuiz);
   const request=new AbortController();
   bonusQuiz.pending=request;
+  const {mode,difficulty}=bonusQuiz;
   restrictedAnimePage();
   try{
     const clips=(await bonusClipStorage('readonly',store=>store.index('owner').getAll(owner))).filter(clip=>clip.video);
     if(request.signal.aborted||owner!==bonusQuizOwner())return;
     if(!clips.length)throw new Error('Add a video to start Bonus Quiz.');
-    const rounds=shuffle(clips);
-    if(rounds.length>1&&rounds[0].id===bonusQuiz.lastStart){
+    const rounds=shuffle(await buildBonusRounds(clips,mode,difficulty,request.signal));
+    if(request.signal.aborted||owner!==bonusQuizOwner())return;
+    if(rounds.length>1&&(rounds[0].key||rounds[0].id)===bonusQuiz.lastStart){
       const next=1+Math.floor(Math.random()*(rounds.length-1));
       [rounds[0],rounds[next]]=[rounds[next],rounds[0]];
     }
-    bonusQuiz.lastStart=rounds[0].id;
+    bonusQuiz.lastStart=rounds[0].key||rounds[0].id;
     bonusQuiz.run={bonusOwner:owner,rounds,index:0,score:0,picked:null};
   }catch(error){
     if(!request.signal.aborted&&owner===bonusQuizOwner())bonusQuiz.error=error.message||'Could not load the saved clips.';
@@ -5844,15 +5900,103 @@ async function startBonusQuiz(){
 }
 function bonusQuizQuestion(run,clip){
   bonusMediaUrl=URL.createObjectURL(clip.file);
+  const isClip=clip.clipLength!=null;
+  const hint=bonusNextHint(clip);
+  const free=revealFree(),canAfford=free||coins()>=BONUS_HINT_COST;
+  const source=isClip?`${bonusMediaUrl}#t=${clip.clipStart.toFixed(3)},${(clip.clipStart+clip.visibleLength).toFixed(3)}`:bonusMediaUrl;
   return `<p class="uq-ask">Which anime is this?</p>
-    <video id="bonus-player" controls playsinline preload="metadata" src="${esc(bonusMediaUrl)}" aria-label="Video clue"></video>
+    <video id="bonus-player" ${isClip?'disablepictureinpicture':'controls'} playsinline preload="metadata" src="${esc(source)}" aria-label="Video clue"></video>
     <p class="mut" id="bonus-media-error" role="status" hidden>This clip could not be played in this browser.</p>
+    ${isClip?`<div class="row" style="margin-top:8px">
+      <button class="chip" data-a="restricted-anime-bonus-play">Play ${bonusSeconds(clip.visibleLength)}s clip</button>
+      ${run.picked===null&&hint?`<button class="chip" data-a="restricted-anime-bonus-hint" ${canAfford?'':'disabled title="Not enough coins"'}>Reveal ${bonusSeconds(hint)}s (${free?'free · admin':BONUS_HINT_COST+' coins'})</button>${coinTag()}`:''}
+      ${run.picked!==null&&window.MediaRecorder?.isTypeSupported?.('video/mp4')&&HTMLVideoElement.prototype.captureStream
+        ?'<button class="chip" data-a="restricted-anime-bonus-download">Download MP4 clip</button><span class="mut" id="bonus-export-status" role="status"></span>':''}
+    </div>`:''}
     ${run.picked===null?`<form id="bonus-guess" class="uq-link-row" style="margin-top:12px">
       <label class="field">Your guess<input name="guess" required maxlength="160" autocomplete="off"></label>
       <button class="btn" type="submit">Check answer</button>
       <button class="chip" data-a="restricted-anime-bonus-reveal" type="button">Show answer</button>
     </form>`:`<p role="status">${run.picked?'Correct!':'Answer: '+esc(clip.title)}</p>
       <button class="btn" data-a="restricted-anime-next">${run.index===run.rounds.length-1?'See results':'Next'}</button>`}`;
+}
+function waitForBonusMedia(media,event,signal){
+  return new Promise((resolve,reject)=>{
+    const listeners=new AbortController();
+    function finish(error){
+      signal.removeEventListener('abort',abort);
+      listeners.abort();
+      if(error)reject(error);else resolve();
+    }
+    const abort=()=>finish(signal.reason);
+    if(signal.aborted){abort();return}
+    signal.addEventListener('abort',abort,{once:true});
+    media.addEventListener(event,()=>finish(),{signal:listeners.signal});
+    media.addEventListener('error',()=>finish(new Error('Could not read this video.')),{signal:listeners.signal});
+  });
+}
+async function downloadBonusClip(clip){
+  if(bonusExport)return;
+  const button=app.querySelector('[data-a="restricted-anime-bonus-download"]');
+  const status=app.querySelector('#bonus-export-status');
+  if(!button||!status)return;
+  const controller=new AbortController(),signal=controller.signal;
+  bonusExport=controller;
+  button.disabled=true;
+  status.textContent='Preparing MP4…';
+  const media=document.createElement('video'),url=URL.createObjectURL(clip.file);
+  const deadline=setTimeout(()=>controller.abort(new Error('MP4 export timed out.')),20000);
+  let timer,recorder,stream;
+  try{
+    media.muted=true;
+    media.playsInline=true;
+    const end=clip.clipStart+clip.clipLength;
+    const loaded=waitForBonusMedia(media,'loadeddata',signal);
+    media.src=`${url}#t=${clip.clipStart.toFixed(3)},${end.toFixed(3)}`;
+    await loaded;
+    if(Math.abs(media.currentTime-clip.clipStart)>.02){
+      const seeked=waitForBonusMedia(media,'seeked',signal);
+      media.currentTime=clip.clipStart;
+      await seeked;
+    }
+    stream=media.captureStream();
+    const compatibleMp4='video/mp4;codecs=avc1,mp4a.40.2';
+    recorder=new MediaRecorder(stream,{mimeType:MediaRecorder.isTypeSupported(compatibleMp4)?compatibleMp4:'video/mp4'});
+    const parts=[];
+    recorder.ondataavailable=event=>{if(event.data.size)parts.push(event.data)};
+    const finished=new Promise((resolve,reject)=>{
+      signal.addEventListener('abort',()=>reject(signal.reason),{once:true});
+      recorder.onerror=()=>reject(new Error('This browser could not encode the MP4.'));
+      recorder.onstop=()=>resolve(new Blob(parts,{type:'video/mp4'}));
+    });
+    recorder.start();
+    const playback=media.play().then(()=>{
+      timer=setInterval(()=>{
+        if(media.ended||media.currentTime>=end-.025){
+          clearInterval(timer);
+          media.pause();
+          if(recorder.state==='recording')recorder.stop();
+        }
+      },30);
+    });
+    const [output]=await Promise.all([finished,playback]);
+    if(!output.size)throw new Error('This browser could not encode the MP4.');
+    const downloadUrl=URL.createObjectURL(output),link=document.createElement('a');
+    link.href=downloadUrl;link.download='bonus-clip.mp4';link.click();
+    setTimeout(()=>URL.revokeObjectURL(downloadUrl),30000);
+    status.textContent='MP4 ready.';
+  }catch(error){
+    if(status.isConnected)status.textContent=error?.message||'Could not export this MP4.';
+  }finally{
+    clearTimeout(deadline);clearInterval(timer);
+    media.pause();
+    if(recorder&&recorder.state!=='inactive')recorder.stop();
+    stream?.getTracks().forEach(track=>track.stop());
+    media.removeAttribute('src');media.load();
+    URL.revokeObjectURL(url);
+    if(bonusExport===controller)bonusExport=null;
+    button.disabled=false;
+  }
 }
 /* general-audience MyAnimeList genres for one-tap start */
 const UQ_GENRES=[[1,'Action'],[2,'Adventure'],[4,'Comedy'],[8,'Drama'],[10,'Fantasy'],[7,'Mystery'],[22,'Romance'],[24,'Sci-Fi'],[36,'Slice of Life'],[30,'Sports']];
@@ -5892,9 +6036,26 @@ function restrictedAnimePage(bonus=VIEW==='bonus-quiz'){
   app.innerHTML=`<div class="dashboard-head"><h2>Anime quiz</h2></div>${webTabs(bonus?'bonus':'restricted')}<section class="zone">${body}<p class="mut" role="status">${esc(error)}</p></section>`;
   bonusPlayer=app.querySelector('#bonus-player');
   bonusPlayer?.addEventListener('error',()=>{app.querySelector('#bonus-media-error')?.removeAttribute('hidden')});
+  if(bonusPlayer&&r?.clipLength!=null){
+    const player=bonusPlayer,play=app.querySelector('[data-a="restricted-anime-bonus-play"]');
+    player.addEventListener('play',()=>{play.textContent='Pause clip'});
+    player.addEventListener('pause',()=>{play.textContent=`Play ${bonusSeconds(r.visibleLength)}s clip`});
+    player.addEventListener('timeupdate',()=>{if(player.currentTime>=r.clipStart+r.visibleLength-.02)player.pause()});
+  }
   const bonusPanel=app.querySelector('#bonus-quiz');
-  if(bonusPanel){
+  if(bonusPanel&&bonusSetupPanel&&bonusSetupOwner===bonusQuizOwner()){
+    bonusPanel.replaceWith(bonusSetupPanel);
+    if(!bonusImportJob)updateBonusClips(bonusSetupPanel);
+  }else if(bonusPanel){
+    bonusSetupPanel=bonusPanel;bonusSetupOwner=bonusQuizOwner();
     const form=bonusPanel.querySelector('#bonus-add');
+    bonusPanel.querySelector('#bonus-mode').addEventListener('change',event=>{
+      bonusQuiz.mode=event.target.value;
+      const clips=bonusQuiz.mode==='clips';
+      bonusPanel.querySelector('#bonus-difficulty-field').hidden=!clips;
+      bonusPanel.querySelector('#bonus-clip-guide').hidden=!clips;
+    });
+    bonusPanel.querySelector('#bonus-difficulty').addEventListener('change',event=>{bonusQuiz.difficulty=event.target.value});
     bonusImportFiles.set(form,[]);
     form.querySelector('#bonus-choose').addEventListener('click',()=>form.elements.clip.click());
     form.elements.clip.addEventListener('change',()=>addBonusImportFiles(form));
@@ -5929,6 +6090,22 @@ async function restrictedAnimeAction(action,choice){
   const state=bonus?bonusQuiz:restrictedAnime,run=state.run,r=run?.rounds[run.index];
   if(bonus&&action==='restricted-anime-bonus')return startBonusQuiz();
   if(run?.bonusOwner&&run.bonusOwner!==bonusQuizOwner())return restrictedAnimePage();
+  if(bonus&&r?.clipLength!=null&&action==='restricted-anime-bonus-play'){
+    if(!bonusPlayer.paused){bonusPlayer.pause();return}
+    bonusPlayer.currentTime=r.clipStart;
+    bonusPlayer.play().catch(()=>app.querySelector('#bonus-media-error')?.removeAttribute('hidden'));
+    return;
+  }
+  if(bonus&&r?.clipLength!=null&&run.picked===null&&action==='restricted-anime-bonus-hint'){
+    const length=bonusNextHint(r);
+    if(length&&(revealFree()||spendCoins(BONUS_HINT_COST))){
+      r.visibleLength=length;
+      restrictedAnimePage();
+      app.querySelector('[data-a="restricted-anime-bonus-play"]')?.focus();
+    }
+    return;
+  }
+  if(bonus&&r?.clipLength!=null&&run.picked!==null&&action==='restricted-anime-bonus-download')return downloadBonusClip(r);
   if(action==='restricted-anime-bonus-reveal'&&run?.bonusOwner&&r&&run.picked===null){
     run.picked=false;
     return restrictedAnimePage();
@@ -8547,7 +8724,8 @@ function signedOutVisitor(){try{return !!GATE&&!SY.user&&!GUEST}catch(e){return 
 function updateAppView(){
   if(VIEW!=='restricted-anime')stopUnlimitedQuizHint();
   if(VIEW!=='bonus-quiz')stopBonusClip();
-  if(bonusImportJob&&!bonusImportJob.panel.isConnected)bonusImportJob.controller.abort();
+  if(bonusImportJob&&bonusImportJob.owner!==bonusQuizOwner())bonusImportJob.controller.abort();
+  if(bonusSetupPanel&&bonusSetupOwner!==bonusQuizOwner()){bonusSetupPanel=null;bonusSetupOwner=null}
   if(VIEW!=='guess'&&songPreviewTick!=null)stopSongPreview();
   /* not signed in (or a guest player): only the sign-in page, the live game and (signed out) the Games pages are allowed */
   let locked=false;try{locked=GATE&&(!SY.user||SY.user.isAnonymous)}catch(e){}
