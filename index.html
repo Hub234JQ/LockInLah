@@ -731,7 +731,7 @@ body.chat-open #menufab:not(.open){z-index:40}
 .play-tile.soon{border-style:dashed;cursor:default;opacity:.7}.play-tile b{font-size:16px}.play-tile span{color:var(--mut);font-size:13px}.play-tile:hover,.play-tile:focus-visible{border-color:var(--co)}
 .music-art{display:block;width:100%;max-height:190px;object-fit:cover;border-radius:12px;margin-bottom:10px;background:var(--bg)}.music-art[hidden]{display:none}
 .musicpanel{overflow-x:hidden}.music-sources{margin-top:10px;display:grid;gap:8px}.music-sources h3{margin:0}
-.msrc{display:flex;align-items:center;gap:10px;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--bg);min-width:0}.msrc.on{border-color:color-mix(in srgb,var(--ok) 55%,var(--line))}
+.msrc{display:flex;align-items:center;gap:10px;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--bg);min-width:0}.msrc.on{border-color:color-mix(in srgb,var(--ok) 55%,var(--line))}.msrc.warn{border-color:color-mix(in srgb,#e0a83a 60%,var(--line))}.msrc.bad{border-color:color-mix(in srgb,var(--no) 55%,var(--line))}
 .msrc-ic{flex:none;width:34px;height:34px;display:grid;place-items:center;border-radius:10px;background:var(--zone);font-size:17px}
 .msrc-t{flex:1;min-width:0;display:grid;gap:1px}.msrc-t b{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.msrc-t span{font-size:12.5px;line-height:1.35}
 .msrc .chip{flex:none;min-height:32px;padding:4px 12px}
@@ -10163,20 +10163,33 @@ function spotifyCard(){
 /* ListenBrainz: free "now playing" with no download and no key. The student links Spotify to ListenBrainz once,
    then types their ListenBrainz username here. It shares the song name and artist, not the time in the song. */
 const LB_USER='rq-listenbrainz-user';
-const lb={user:ls.get(LB_USER,''),track:null,timer:null,msg:''};
+const lb={user:ls.get(LB_USER,''),track:null,timer:null,msg:'',state:'check',last:null};
 function listenbrainzCard(){
   if(!lb.user)return `<div class="msrc"><span class="msrc-ic" aria-hidden="true">🎧</span><div class="msrc-t"><b>ListenBrainz</b><span class="mut">Phone or laptop, no download. Song name only.</span></div></div>
     <div class="msrc-form"><input id="lb-user" type="text" placeholder="ListenBrainz username" aria-label="ListenBrainz username" autocomplete="off" maxlength="64"><button class="btn alt" data-music="lb-connect">Connect</button></div>
     <p class="mut msrc-help">First time: sign in free at <a href="https://listenbrainz.org/settings/music-services/details/" target="_blank" rel="noopener noreferrer">ListenBrainz → Connect services</a> and connect Spotify.</p>${lb.msg?`<p class="mut msrc-help" role="status">${esc(lb.msg)}</p>`:''}`;
   setTimeout(watchListenbrainz,0);
-  return `<div class="msrc on"><span class="msrc-ic" aria-hidden="true">🎧</span><div class="msrc-t"><b>ListenBrainz · ${esc(lb.user)}</b><span id="lb-status" class="mut" role="status">${esc(lbStatus())}</span></div><button class="chip" data-music="lb-off">Disconnect</button></div>`;
+  return `<div class="msrc ${lbClass()}" id="lb-card"><span class="msrc-ic" aria-hidden="true">🎧</span><div class="msrc-t"><b>ListenBrainz · ${esc(lb.user)}</b><span id="lb-status" class="mut" role="status">${esc(lbStatus())}</span></div><button class="chip" data-music="lb-off">Disconnect</button></div>`;
 }
+/* the card says what ListenBrainz really has: green only when songs are arriving */
+const lbAgo=sec=>sec<3600?Math.max(1,Math.round(sec/60))+' min ago':sec<86400?Math.round(sec/3600)+' h ago':Math.round(sec/86400)+' days ago';
+const lbClass=()=>({live:'on',idle:'on',stale:'warn',empty:'warn',bad:'bad'})[lb.state]||'';
 function lbStatus(){
   if(lb.msg)return lb.msg;
-  const t=lb.track;return t?(t.recent?'Just played: ':'Now playing: ')+t.title+(t.artist?' · '+t.artist:''):'Connected. Songs from Spotify can take a few minutes to show up here.';
+  const t=lb.track,l=lb.last;
+  if(t)return (t.recent?'Just played: ':'Now playing: ')+t.title+(t.artist?' · '+t.artist:'');
+  if(lb.state==='check')return 'Checking ListenBrainz…';
+  if(lb.state==='empty')return 'Not receiving songs yet. On listenbrainz.org, open Settings → Connect services and connect Spotify.';
+  const ago=l?lbAgo(Date.now()/1000-l.at):'';
+  if(lb.state==='stale')return 'Not receiving songs. The last one came in '+ago+'. On listenbrainz.org, open Settings → Connect services, then disconnect and reconnect Spotify.';
+  return 'Connected. Last song '+ago+': '+l.title+'. New songs can take a few minutes to show up.';
+}
+function lbPaint(){
+  const st=document.getElementById('lb-status');if(st)st.textContent=lbStatus();
+  const c=document.getElementById('lb-card');if(c)c.className='msrc '+lbClass();
 }
 function listenbrainzSet(on){
-  clearTimeout(lb.timer);lb.timer=null;lb.msg='';lb.track=null;
+  clearTimeout(lb.timer);lb.timer=null;lb.msg='';lb.track=null;lb.state='check';lb.last=null;
   if(on){const v=(document.getElementById('lb-user')?.value||'').trim();if(!/^[\w.-]{1,64}$/.test(v)){lb.msg='Type your ListenBrainz username.';drawMusic();return}lb.user=v;ls.set(LB_USER,v)}
   else{lb.user='';ls.del(LB_USER)}
   drawMusic();updateMusicControls();
@@ -10186,15 +10199,19 @@ async function watchListenbrainz(){
   lb.timer=0;let wait=15000;
   try{
     const r=await fetch('https://api.listenbrainz.org/1/user/'+encodeURIComponent(lb.user)+'/playing-now',{cache:'no-store',credentials:'omit'});
-    if(r.status===404){lb.track=null;lb.msg='No ListenBrainz user called '+lb.user+'. Check the spelling.';wait=60000}
-    else if(!r.ok){lb.msg='ListenBrainz is not answering. Trying again soon.';wait=30000}
+    if(r.status===404){lb.track=null;lb.state='bad';lb.msg='No ListenBrainz user called '+lb.user+'. Check the spelling.';wait=60000}
+    else if(!r.ok){lb.state='bad';lb.msg='ListenBrainz is not answering. Trying again soon.';wait=30000}
     else{const j=await r.json(),m=j?.payload?.listens?.[0]?.track_metadata;lb.msg='';
       let meta=m,recent=false;
       /* Spotify's live "now playing" can be missing: fall back to the last song saved in the past 15 minutes */
-      if(!meta?.track_name){try{const h=await fetch('https://api.listenbrainz.org/1/user/'+encodeURIComponent(lb.user)+'/listens?count=1',{cache:'no-store',credentials:'omit'});const l=h.ok?(await h.json())?.payload?.listens?.[0]:null;if(l&&Date.now()/1000-l.listened_at<900){meta=l.track_metadata;recent=true}}catch{}}
+      /* the last saved song also tells us if the Spotify import is still working (none for 12 hours = stuck) */
+      try{const h=await fetch('https://api.listenbrainz.org/1/user/'+encodeURIComponent(lb.user)+'/listens?count=1',{cache:'no-store',credentials:'omit'});
+        if(h.ok){const l=(await h.json())?.payload?.listens?.[0];lb.last=l?{at:l.listened_at,title:String(l.track_metadata?.track_name||'a song')}:null;
+          if(!meta?.track_name&&l&&Date.now()/1000-l.listened_at<900){meta=l.track_metadata;recent=true}
+          lb.state=meta?.track_name?'live':!l?'empty':Date.now()/1000-l.listened_at>43200?'stale':'idle'}}catch{}
       lb.track=meta&&meta.track_name?{source:'listenbrainz',title:String(meta.track_name),artist:String(meta.artist_name||''),app:'ListenBrainz',playing:true,recent,position:0,duration:0,canNext:false,canPrevious:false,canToggle:false,canSeek:false}:null}
-  }catch{wait=30000}
-  const st=document.getElementById('lb-status');if(st)st.textContent=lbStatus();
+  }catch{lb.state='bad';lb.msg='Cannot reach ListenBrainz. Check your internet.';wait=30000}
+  lbPaint();
   updateMusicControls();
   lb.timer=null;
   if(lb.user&&MUSICOPEN&&!document.hidden)lb.timer=setTimeout(()=>{lb.timer=null;watchListenbrainz()},wait);
@@ -12308,7 +12325,7 @@ function toWhere(){stopSongPreview();if(typeof GATE!=='undefined'&&GATE&&(!SY.us
 /* ----- Help: a short user guide and "What's new" (the version history). A dot on Help shows until you open What's new. ----- */
 const APP_VER='3.7';
 const CHANGES=[
-  {v:'3.7',d:'8 Dec 2026',items:['Install Revision Quiz from the login page or Profile','Review saved questions offline and sync when you reconnect','Enable notifications for upcoming dates from the Timeline','Karaoke opens at song search and Play as guest opens the game library','Profile fits better on phones: name no longer hides behind coins, stats in one row','Games page: coins at the top, coloured game cards and a Last played tag','Quiz page: a bigger Start button, and Resume and Settings keep their names on phones','Help: search the guide, and the tabs fit in one row on phones','Project page: Review wrong answers in one tap, Sign in buttons for the Tracker, smaller stats on phones','Music: show what you play in Spotify through ListenBrainz (free, no download)','Study chat: tidier messages with model, time and Copy on one small line','AI model names are short and readable, with the maker shown in the menu','Study chat: one chat per project. Quiz, Tracker and your own questions share it, and each project keeps its own history','Study chat: the AI can now answer questions about any page and feature of the website','Music: one tidy Connect your music box for this laptop and ListenBrainz','The AI chat is now called Revi','Calculator: recent answers sit above the display; tap one to use it again','Obsidian notes: Make quiz in this project adds the note to the project you have open instead of making a new one']},
+  {v:'3.7',d:'8 Dec 2026',items:['Install Revision Quiz from the login page or Profile','Review saved questions offline and sync when you reconnect','Enable notifications for upcoming dates from the Timeline','Karaoke opens at song search and Play as guest opens the game library','Profile fits better on phones: name no longer hides behind coins, stats in one row','Games page: coins at the top, coloured game cards and a Last played tag','Quiz page: a bigger Start button, and Resume and Settings keep their names on phones','Help: search the guide, and the tabs fit in one row on phones','Project page: Review wrong answers in one tap, Sign in buttons for the Tracker, smaller stats on phones','Music: show what you play in Spotify through ListenBrainz (free, no download)','Study chat: tidier messages with model, time and Copy on one small line','AI model names are short and readable, with the maker shown in the menu','Study chat: one chat per project. Quiz, Tracker and your own questions share it, and each project keeps its own history','Study chat: the AI can now answer questions about any page and feature of the website','Music: one tidy Connect your music box for this laptop and ListenBrainz','The AI chat is now called Revi','Calculator: recent answers sit above the display; tap one to use it again','Music: the ListenBrainz card turns amber and says how to fix it when no new songs are arriving','Obsidian notes: Make quiz in this project adds the note to the project you have open instead of making a new one']},
   {v:'3.6',d:'8 Dec 2026',items:['Account types: Super admin, Admin, User and Guest; your type shows on your Profile','Admin: Feedback list loads for admins','Fixed: adding a date by hand on the Timeline works again']},
   {v:'3.5',d:'8 Dec 2026',items:['Feedback: report a bug or share an idea from Help → Feedback, and see its status','Edit project: name, Quiz topics and Tracker in separate sections','Rename a project from the ✏️ beside its title','Timeline: dates imported from a PDF with only week numbers no longer vanish (set Week 1 first)','Anime quiz: the anime name box sits beside the title and works for Opening too']},
   {v:'3.4',d:'8 Dec 2026',items:['Easier to find on Google: clearer page title and description','A picture preview when you share the link in chats','What\'s new lists every version from 1.0; tap a version to open or close it']},
