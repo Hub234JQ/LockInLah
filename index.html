@@ -151,6 +151,13 @@ h1:focus,h2:focus,h3:focus,[tabindex="-1"]:focus{outline:none}.start-timer b{dis
 .nav-brand{display:none}
 .nav-brand>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .upd-btn{display:inline-grid;place-items:center;width:26px;height:26px;padding:0;border-radius:50%;border:1px solid var(--co);background:transparent;color:var(--co);cursor:pointer;position:relative;flex:none}
+.app-nav [data-page="help"].dot{position:relative}.app-nav [data-page="help"].dot::after{content:'';position:absolute;top:6px;right:8px;width:8px;height:8px;border-radius:50%;background:#f0883e}
+.help-tabs{display:flex;gap:8px;margin:4px 0 14px}.help-list{display:grid;gap:10px}
+.help-sec summary{cursor:pointer;font-weight:700;font-size:17px;display:flex;align-items:center;gap:10px;list-style:none}.help-sec summary::-webkit-details-marker{display:none}.help-sec summary::after{content:'+';margin-left:auto;color:var(--mut);font-weight:400;font-size:20px}.help-sec[open] summary::after{content:'–'}
+.help-ic{width:32px;height:32px;border-radius:9px;display:grid;place-items:center;background:var(--bg);font-size:17px;flex:none}
+.help-sec ol{margin:12px 0 0;padding-left:22px;display:grid;gap:8px;line-height:1.5}
+.help-vh{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.help-vh .mut{margin-left:auto;font-size:13px}.help-ver ul{margin:10px 0 0;padding-left:20px;display:grid;gap:6px;line-height:1.5}
+.help-new{font-size:11px;font-weight:700;padding:2px 8px;border-radius:99px;background:#f0883e;color:#111;text-transform:uppercase;letter-spacing:.4px}
 .upd-btn[hidden]{display:none}.upd-btn:hover{background:var(--co);color:var(--bg)}.upd-btn .svi{margin:0}
 .upd-btn::after{content:'';position:absolute;top:-2px;right:-2px;width:9px;height:9px;border-radius:50%;background:#f0883e;border:2px solid var(--bg)}
 .upd-pill{position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:6px;padding:8px 14px;border-radius:999px;border:1px solid var(--co);background:var(--zone);color:var(--ink);font-weight:600;white-space:nowrap;box-shadow:0 4px 16px #0006;cursor:pointer}
@@ -977,7 +984,7 @@ h3 small.mut{font-size:13px;font-weight:600;margin-left:6px}
 </head>
 <body>
 <nav class="app-nav" id="app-nav" aria-label="Main navigation" hidden><div class="nav-inner">
-  <div class="nav-brand"><span>📘 Revision Quiz</span><button type="button" class="upd-btn" data-upd hidden title="A new version is ready. Click to reload." aria-label="Reload to get the new version"></button></div><div class="nav-destinations"><div class="nav-grp"><button type="button" data-page="overview"><span class="nav-ic" aria-hidden="true">📁</span>Project</button><button type="button" class="nav-caret" data-navtoggle aria-expanded="true" aria-controls="nav-sub" title="Show or hide Quiz and Tracker" aria-label="Show or hide Quiz and Tracker"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div><div class="nav-sub" id="nav-sub"><button type="button" data-page="home"><span class="nav-ic" aria-hidden="true">📚</span>Quiz</button><button type="button" data-page="tracker" hidden><span class="nav-ic" aria-hidden="true">📋</span>Tracker</button></div><button type="button" data-page="games"><span class="nav-ic" aria-hidden="true">🎮</span>Games</button><button type="button" data-page="profile"><span class="nav-ic" aria-hidden="true">👤</span>Profile</button><button type="button" data-page="signin" hidden><span class="nav-ic" aria-hidden="true">🔑</span>Sign in</button></div>
+  <div class="nav-brand"><span>📘 Revision Quiz</span><button type="button" class="upd-btn" data-upd hidden title="A new version is ready. Click to reload." aria-label="Reload to get the new version"></button></div><div class="nav-destinations"><div class="nav-grp"><button type="button" data-page="overview"><span class="nav-ic" aria-hidden="true">📁</span>Project</button><button type="button" class="nav-caret" data-navtoggle aria-expanded="true" aria-controls="nav-sub" title="Show or hide Quiz and Tracker" aria-label="Show or hide Quiz and Tracker"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div><div class="nav-sub" id="nav-sub"><button type="button" data-page="home"><span class="nav-ic" aria-hidden="true">📚</span>Quiz</button><button type="button" data-page="tracker" hidden><span class="nav-ic" aria-hidden="true">📋</span>Tracker</button></div><button type="button" data-page="games"><span class="nav-ic" aria-hidden="true">🎮</span>Games</button><button type="button" data-page="profile"><span class="nav-ic" aria-hidden="true">👤</span>Profile</button><button type="button" data-page="help" title="User guide and what's new"><span class="nav-ic" aria-hidden="true">❓</span>Help</button><button type="button" data-page="signin" hidden><span class="nav-ic" aria-hidden="true">🔑</span>Sign in</button></div>
   <div class="now-strip" id="music-mini" hidden><button type="button" id="mini-track" data-page="music"></button><button type="button" class="chip" id="mini-play" data-music="toggle">Play</button><button type="button" class="chip" id="mini-next" data-music="next" aria-label="Next track">Next</button></div>
 </div></nav>
 <section class="music-video" id="music-video" aria-label="YouTube video" hidden></section>
@@ -10272,7 +10279,37 @@ const inQuiz=()=>!!(S&&!S.done&&S.ids.length&&S.ids.every(id=>BY[id]&&(S.mode||B
 function toWhere(){stopSongPreview();if(typeof GATE!=='undefined'&&GATE&&(!SY.user||SY.user.isAnonymous))return;closeModal();RV=null;EDP=null;EDDEL=null;NPFORM=false;
   if(inQuiz()){if(S.i<0||S.i>=S.ids.length)S.i=0;quiz()}else landing();window.scrollTo(0,0)}
 /* Games are open to everyone: a visitor who is not signed in sees Sign in and the Games pages only */
-const OPEN_VIEWS=['games','chess','guess','arcade'];
+/* ----- Help: a short user guide and "What's new" (the version history). A dot on Help shows until you open What's new. ----- */
+const APP_VER='3.3';
+const CHANGES=[
+  {v:'3.3',d:'8 Dec 2026',items:['New Help page: a user guide and this list of what changed','Timeline: type a date any way (23/11, 23 Nov, next Fri, week 6 Sun) or pick it on a calendar','Timeline: import tests and deadlines from a lesson plan or timetable PDF, then tick and fix them before adding','Quiz: Start, Resume, Settings and AI as small icon buttons; old answers reset by themselves when you start']},
+  {v:'3.2',d:'8 Dec 2026',items:['Karaoke: search by anime, even short names like AOT or JJK, and pick an opening or ending','Karaoke: English meaning under each lyric line','Quiz: Settings holds the question limit, order and timer; Resume carries on where you stopped','Review: the number strip shows only the questions in your filter']},
+  {v:'3.1',d:'8 Dec 2026',items:['Project overview page: progress, your next to-do and a timeline of tests and deadlines','Quiz and Tracker now sit under Project in the menu (tap the arrow to hide them)','Projects list shows what each project has (Quiz, Tracker, next date)','New project: a 10-step guide for each way of making one']},
+  {v:'3.0',d:'Dec 2026',items:['Games: Karaoke, Sudoku, Mines and Block Drop','Anime quiz: All first, anime name box, picture rounds, tidier options','Tracker: one tracker per project, steps, to-do, links to GitHub or GitLab','A reload button appears beside the title when a new version is out']}
+];
+const HELP_GUIDE=[
+  ['🚀','Getting started',['Sign in so your progress is saved to your account and works on other devices.','Pick a project from <b>Project → Switch project</b>, or make a new one with <b>＋ New project</b> and upload your notes, slides or lab files.','The <b>Project</b> page shows how far you are, your next to-do and your timeline.']],
+  ['📚','Doing a quiz',['Open <b>Quiz</b>, tap the labs or topics you want, and choose the type (Single answer, Multiple answers or SAQ).','<b>▶ Start</b> begins a new set. <b>⏯ Resume</b> carries on where you stopped. <b>⚙ Settings</b> sets the limit, order and timer.','Each new Start clears your old answers for those labs, so you start fresh. To practise only mistakes, pick <b>Only my wrong ones</b> first.','After answering, read the explanation. Tap a number in the tracker to look back at any question.']],
+  ['🗓','Timeline (tests and deadlines)',['On the Project page, type what it is and the date in any form: <i>23/11</i>, <i>23 Nov 2026</i>, <i>next Fri</i>, <i>in 3 days</i> or <i>week 6 Sun</i>.','<b>📄 Import timetable</b> reads lesson plan PDFs. You can pick several at once.','Always check the list it finds: tick what to add, fix any date, then press <b>Add</b>. Releases start unticked.','If a plan only says "Week 8", set <b>Week 1 starts on</b> and the dates fill in.']],
+  ['📋','Tracker',['Keep a to-do list and the steps you did for a project.','Your next to-do shows on the Project page.']],
+  ['🎮','Games',['<b>Anime quiz</b>: guess from a picture, an opening or a character.','<b>Karaoke</b>: search an anime (AOT, Demon Slayer, "jjk op 2") or a song, pick it, then press Start and sing. Use headphones so the mic hears only you.','<b>Chess</b> and <b>Puzzles</b> (Sudoku, Mines, Block Drop).']],
+  ['✨','AI help',['Add an AI in <b>Profile → Settings → AI</b> to ask about a question or make new questions from your notes.','AI answers can be wrong. Check them against your notes.']],
+  ['🔒','Your data',['Your answers and timeline are saved in this browser. Signing in keeps a copy in your account.','Use <b>Export / Import</b> on the Quiz page to move or back up a project.']]
+];
+const helpSeen=()=>ls.get('amlq-seen-ver','')===APP_VER;
+function helpDot(){const b=document.querySelector('#app-nav [data-page="help"]');if(b)b.classList.toggle('dot',!helpSeen())}
+let HELP_TAB='guide';
+function helpPage(tab){
+  if(tab)HELP_TAB=tab;VIEW='help';RV=null;
+  if(HELP_TAB==='new'){ls.set('amlq-seen-ver',APP_VER)}
+  const tabs=[['guide','📖 User guide'],['new',`🆕 What's new${helpSeen()?'':' <span class="help-new">new</span>'}`]];
+  app.innerHTML=`<div class="dashboard-head"><div><h2>Help</h2><p class="mut">Version ${APP_VER} · how to use the app and what changed</p></div></div>
+  <div class="help-tabs" role="tablist">${tabs.map(([k,l])=>`<button role="tab" class="chip${HELP_TAB===k?' on':''}" aria-selected="${HELP_TAB===k}" data-a="help-tab" data-v="${k}">${l}</button>`).join('')}</div>
+  ${HELP_TAB==='guide'?`<div class="help-list">${HELP_GUIDE.map(([icon,title,steps],i)=>`<details class="zone help-sec"${i===0?' open':''}><summary><span class="help-ic" aria-hidden="true">${icon}</span>${title}</summary><ol>${steps.map(s=>`<li>${s}</li>`).join('')}</ol></details>`).join('')}</div>`
+  :`<div class="help-list">${CHANGES.map((c,i)=>`<section class="zone help-ver"><div class="help-vh"><b>Version ${esc(c.v)}</b>${i===0?'<span class="help-new">latest</span>':''}<span class="mut">${esc(c.d)}</span></div><ul>${c.items.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></section>`).join('')}</div>`}`;
+  helpDot();
+}
+const OPEN_VIEWS=['games','chess','guess','arcade','help'];
 function signedOutVisitor(){try{return !!GATE&&!SY.user&&!GUEST}catch(e){return false}}
 function updateAppView(){
   if(VIEW!=='restricted-anime')stopUnlimitedQuizHint();
@@ -10299,11 +10336,11 @@ function updateNavigation(){
   /* signed out: only Games and a Sign in button */
   const out=signedOutVisitor();nav.querySelectorAll('[data-page="home"],[data-page="profile"],[data-page="overview"]').forEach(b=>{b.hidden=out});
   const si=nav.querySelector('[data-page="signin"]');if(si)si.hidden=!out;
-  const page=VIEW==='tracker'?'tracker':['overview','proj'].includes(VIEW)?'overview':['music','profile'].includes(VIEW)?VIEW:['settings','admin','leaderboard','friends'].includes(VIEW)?'profile':['games','chess','guess','webquiz','restricted-anime','bonus-quiz','arcade'].includes(VIEW)?'games':VIEW==='admin'?'settings':VIEW==='leaderboard'?'profile':'home';
+  const page=VIEW==='tracker'?'tracker':['overview','proj'].includes(VIEW)?'overview':['music','profile','help'].includes(VIEW)?VIEW:['settings','admin','leaderboard','friends'].includes(VIEW)?'profile':['games','chess','guess','webquiz','restricted-anime','bonus-quiz','arcade'].includes(VIEW)?'games':VIEW==='admin'?'settings':VIEW==='leaderboard'?'profile':'home';
   nav.querySelectorAll('.nav-destinations [data-page]').forEach(button=>{
     if(button.dataset.page===page)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');
   });
-  nav.querySelector('[data-page="overview"]')?.classList.toggle('in',page==='home'||page==='tracker');
+  nav.querySelector('[data-page="overview"]')?.classList.toggle('in',page==='home'||page==='tracker');helpDot();
   updateMusicControls();
 }
 {const open=ls.get('amlq-nav-sub',true);if(!open){document.getElementById('nav-sub')?.classList.add('collapsed');document.querySelector('[data-navtoggle]')?.setAttribute('aria-expanded','false')}}
@@ -10321,6 +10358,7 @@ document.getElementById('app-nav').addEventListener('click',e=>{
   else if(page==='games'){gamesPage();window.scrollTo(0,0)}
   else if(page==='settings')settings();
   else if(page==='profile')profile();
+  else if(page==='help')helpPage();
   else if(page==='tracker')trackerPage();
   else if(page==='signin')return gate();
   else if(page==='music')return openMusic();
@@ -10424,6 +10462,7 @@ app.addEventListener('click',e=>{
   else if(a==='overview'){overviewPage();window.scrollTo(0,0)}
   else if(a==='ov-todo'){if(trackerUser()){TK.tab='todo';trackerPage();window.scrollTo(0,0)}}
   else if(a==='ov-save')ovSaveForm();
+  else if(a==='help-tab'){helpPage(b.dataset.v==='new'?'new':'guide');window.scrollTo(0,0)}
   else if(a==='ov-cal'){const pk=document.getElementById('ov-dpick');if(pk){const d=ovParseDate(document.getElementById('ov-date')?.value||'');if(d)pk.value=d;try{pk.showPicker()}catch(e){pk.focus();pk.click()}}}
   else if(a==='ov-imp-add')ovImpAdd();
   else if(a==='ov-imp-ai')ovImpAI();
@@ -11539,6 +11578,7 @@ function restoreTabView(){
       else if(['online','users','admins','features','bonus-videos'].includes(state.adminTab))ADM.tab=state.adminTab;
       adminPage();break;
     case 'profile': profile();break;
+    case 'help': helpPage();break;
     case 'leaderboard': leaderboard(state.board);break;
     case 'friends': friendsPage();break;
     case 'games': gamesPage();break;
