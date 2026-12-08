@@ -2,6 +2,14 @@
 
 Codex and Claude use this file to coordinate changes on the shared GitHub repository. Before starting, fetch `origin/main`, check the recent commits and compare the handoff with the current code. Update this file in the same commit as each completed fix or feature. Record the user-visible behavior, what was verified, and any remaining checks. Keep account details, keys and private notes in local files only.
 
+## Current checkpoint
+
+- GitHub Pages deployed the new `/LockInLah/` address, public privacy policy and icon-only link preview. Indexing and share-card refresh are controlled by the receiving services.
+- The owner added the new Search Console property and submitted the sitemap. Google's live test could fetch it. The sitemap report still showed **Couldn't fetch** at the last check. The owner showed an indexing request was accepted, but the screenshot did not show the requested URL. Check the homepage under **URL Inspection → Google Index** and the sitemap row under **Sitemaps**.
+- The Google OAuth consent screen should list both `hub234jq.github.io` and `revision-quiz-aab03.firebaseapp.com`. Google Branding verification, Firebase display-name changes and live Google sign-in remain unconfirmed. Do not replace the Firebase project ID to change the visible name.
+- **In progress**. Update the Windows music helper's installer and tray branding. The current download is the previous executable. Keep the existing installation and startup registry paths so the new executable can upgrade it in place.
+- Physical iOS/Android/Windows installation checks, real Spotify playback, and a production Firebase host/guest game still need an authorized account or device. Existing browser fixture checks are listed below.
+
 ## 9 December 2026
 
 - **Link preview**. Open Graph and X use the LockInLah title and a new 1200 × 630 image of the centered app icon with no screenshot or text. The new image has a distinct URL for preview caches.
