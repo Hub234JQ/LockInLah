@@ -653,6 +653,10 @@ table{width:100%;border-collapse:collapse;font-size:15px}td,th{padding:8px 6px;b
 .tk-tile{border:1px solid var(--line);border-radius:8px;padding:6px 9px;font:12.5px Inter,sans-serif;cursor:pointer;background:var(--bg);color:inherit;display:inline-flex;gap:6px;align-items:center;max-width:100%;overflow-wrap:anywhere}
 .tk-tile small{color:var(--mut);font-weight:700}.tk-tile.h2{background:color-mix(in srgb,var(--co) 22%,var(--bg))}.tk-tile.h3{background:color-mix(in srgb,var(--co) 48%,var(--bg))}
 .tk-tile.sel{outline:2px solid var(--co);outline-offset:1px}
+.tk-tile.hl,.tk-file.hl{background:color-mix(in srgb,var(--ok) 30%,var(--bg));border-color:var(--ok)}.tk-tile.dim,.tk-file.dim{opacity:.45}
+.tk-maptools{gap:8px;align-items:center;margin-top:8px}
+.tk-eff{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:0 0 10px;font-size:14px}.tk-eff dt{font-weight:700;color:var(--mut)}.tk-eff dd{margin:0}
+h3 small.mut{font-size:13px;font-weight:600;margin-left:6px}
 .tk-legend{display:flex;flex-wrap:wrap;gap:14px;font-size:12.5px;margin-top:10px}.tk-legend span{display:inline-flex;gap:6px;align-items:center}.tk-legend i{width:14px;height:14px;padding:0}
 .tk-tree ul{list-style:none;padding-left:18px;margin:4px 0}.tk-tree>ul{padding-left:0}.tk-tree li{margin:3px 0}.tk-tree summary{cursor:pointer}
 .tk-kpi-sm{font-size:16px!important;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -7493,7 +7497,7 @@ function buildTest2(){
    Import reads a Markdown chat export in the browser (tkParse); nothing is sent anywhere. All text is shown with esc(). ---------- */
 const TK_KEY='amlq-tracker';
 let PENDING_TRACKER=false;try{PENDING_TRACKER=location.hash==='#tracker'}catch(e){}
-const TK={tab:'done',open:new Set(),imp:false,draft:null,pasted:'',fname:'',impMsg:'',resetArm:false,delArm:false,form:null,msg:'',replies:{},aiBusy:false,sugg:null,files:[],useAI:ls.get('amlq-tracker-ai',false)===true,busyMsg:'',list:false,listDel:'',target:'',who:'',mapView:'chart',mapSel:''};
+const TK={tab:'done',open:new Set(),imp:false,draft:null,pasted:'',fname:'',impMsg:'',resetArm:false,delArm:false,form:null,msg:'',replies:{},aiBusy:false,sugg:null,files:[],useAI:ls.get('amlq-tracker-ai',false)===true,busyMsg:'',list:false,listDel:'',target:'',who:'',mapView:'chart',mapSel:'',mapStep:''};
 /* who may use the Tracker: a signed-in Google account (not a live-game guest), or the claude.ai account in the artifact copy */
 function trackerUser(){
   try{if(GUEST)return null}catch(e){}
@@ -7778,7 +7782,7 @@ function tkReplyHTML(key){
   const ek=esc(key),last=r.turns[r.turns.length-1],more=!r.busy&&!last.err&&last.text&&r.turns.length<TK_TURNS;
   return `<div class="tk-reply" data-reply="${ek}" aria-live="polite">${r.turns.map(t=>`<div class="tk-turn${t.err?' err':''}">${t.q?`<p class="tk-q">${esc(t.q)}</p>`:''}<div class="tk-ans">${t.err?esc(t.err):t.text?md(t.text):'<span class="mut">Thinking…</span>'}</div></div>`).join('')}
     ${more?`<div class="tk-chips">${TK_FOLLOW.map(q=>`<button type="button" class="chip" data-tk="ask-follow" data-tv="${ek}" data-q="${esc(q)}">${esc(q)}</button>`).join('')}</div><form class="row tk-askrow"><input type="text" data-followq="${ek}" placeholder="Ask a follow-up…" maxlength="300" aria-label="Follow-up question"><button class="btn alt" data-tk="ask-follow" data-tv="${ek}">Send</button></form>`:''}
-    ${!r.busy&&r.turns.length>=TK_TURNS?'<p class="mut" style="margin:8px 0 0">That is the end of this thread. Ask a new question to start again.</p>':''}</div>`;
+    ${!r.busy&&r.turns.length>=TK_TURNS?'<p class="mut" style="margin:8px 0 0">That is the end of this thread. Ask a new question to start again.</p>':''}${r.busy?'':`<div class="row" style="margin-top:8px"><button type="button" class="chip" data-tk="ask-clear" data-tv="${ek}">🆕 New topic</button></div>`}</div>`;
 }
 function tkReplyDraw(key){
   const el=app.querySelector(`[data-reply="${CSS.escape(key)}"]`);if(el)el.outerHTML=tkReplyHTML(key);
@@ -8003,22 +8007,25 @@ function tkMapHTML(p,all,num,ai){
   const dirs=new Map();for(const [f,ss] of files){const k=dir(f),o=dirs.get(k)||{files:[],touch:0};o.files.push(f);o.touch+=ss.length;dirs.set(k,o)}
   const busiest=[...dirs].sort((a,b)=>b[1].touch-a[1].touch)[0],withF=all.filter(s=>tkStepFiles(s).length).length;
   if(TK.mapSel&&!files.has(TK.mapSel))TK.mapSel='';
-  const tile=f=>{const n=files.get(f).length;return `<button type="button" class="tk-tile h${heat(n)}${TK.mapSel===f?' sel':''}" data-tk="map-file" data-tv="${esc(f)}" title="${esc(f)} · ${tkPlural(n,'step')}" aria-pressed="${TK.mapSel===f}">${esc(base(f))}<small>${n}</small></button>`};
+  const hs=TK.mapStep&&all.find(s=>s.id===TK.mapStep),hf=new Set(hs?tkStepFiles(hs):[]);if(TK.mapStep&&!hs)TK.mapStep='';
+  const mk=f=>hs?(hf.has(f)?' hl':' dim'):'';
+  const tile=f=>{const n=files.get(f).length;return `<button type="button" class="tk-tile h${heat(n)}${mk(f)}${TK.mapSel===f?' sel':''}" data-tk="map-file" data-tv="${esc(f)}" title="${esc(f)} · ${tkPlural(n,'step')}" aria-pressed="${TK.mapSel===f}">${esc(base(f))}<small>${n}</small></button>`};
   let h=`<div class="tk-kpis"><div class="tk-kpi"><b>${files.size}</b><span>Files named</span></div><div class="tk-kpi"><b>${dirs.size}</b><span>Folders</span></div><div class="tk-kpi"><b>${withF} of ${all.length}</b><span>Steps with files</span></div><div class="tk-kpi"><b class="tk-kpi-sm" title="${esc(busiest[0])}">${esc(busiest[0])}</b><span>Busiest folder</span></div></div>
     <section class="zone tk-map"><div class="row" style="justify-content:space-between"><h3>🗺 Project map</h3><div class="row" style="gap:6px" role="group" aria-label="Map view"><button class="chip${TK.mapView!=='list'?' on':''}" data-tk="map-view" data-tv="chart" aria-pressed="${TK.mapView!=='list'}">Chart</button><button class="chip${TK.mapView==='list'?' on':''}" data-tk="map-view" data-tv="list" aria-pressed="${TK.mapView==='list'}">List</button></div></div>
+    <div class="row tk-maptools"><label class="tk-view"><span>Highlight</span><select id="tk-mapstep" aria-label="Highlight the files of one step"><option value="">Everything touched</option>${all.filter(s=>tkStepFiles(s).length).map(s=>`<option value="${esc(s.id)}"${s.id===TK.mapStep?' selected':''}>Step ${num.get(s.id)}: ${esc(tkCut(s.title,50))}</option>`).join('')}</select></label>${TK.mapView==='list'?'<button class="chip" data-tk="map-fold" data-tv="open">Open all</button><button class="chip" data-tk="map-fold" data-tv="close">Close all</button>':''}</div>
     <p class="mut" style="margin:6px 0 12px">Only the files your steps name, not the whole repo. Click a file to see the steps that touched it.</p>`;
   if(TK.mapView==='list'){
     const root={d:new Map(),f:[]};for(const f of [...files.keys()].sort()){let n=root;const parts=f.split('/');for(const x of parts.slice(0,-1)){if(!n.d.has(x))n.d.set(x,{d:new Map(),f:[]});n=n.d.get(x)}n.f.push(f)}
     const count=n=>n.f.length+[...n.d.values()].reduce((a,c)=>a+count(c),0);
-    const tree=n=>`<ul>${[...n.d].map(([k,c])=>`<li><details open><summary>📁 ${esc(k)} <span class="mut">(${count(c)})</span></summary>${tree(c)}</details></li>`).join('')}${n.f.map(f=>`<li><button type="button" class="tk-file${TK.mapSel===f?' sel':''}" data-tk="map-file" data-tv="${esc(f)}">📄 ${esc(base(f))}</button> <span class="mut">· ${tkPlural(files.get(f).length,'step')}</span></li>`).join('')}</ul>`;
+    const tree=n=>`<ul>${[...n.d].map(([k,c])=>`<li><details open><summary>📁 ${esc(k)} <span class="mut">(${count(c)})</span></summary>${tree(c)}</details></li>`).join('')}${n.f.map(f=>`<li><button type="button" class="tk-file${mk(f)}${TK.mapSel===f?' sel':''}" data-tk="map-file" data-tv="${esc(f)}">📄 ${esc(base(f))}</button> <span class="mut">· ${tkPlural(files.get(f).length,'step')}</span></li>`).join('')}</ul>`;
     h+=`<div class="tk-tree">${tree(root)}</div>`;
   }else{
     h+=[...dirs].sort((a,b)=>a[0].localeCompare(b[0])).map(([k,o])=>`<div class="tk-mapdir"><b>📁 ${esc(k)}</b> <span class="mut">${tkPlural(o.files.length,'file')} · touched ${o.touch}×</span><div class="tk-tiles">${o.files.sort().map(tile).join('')}</div></div>`).join('');
-    h+=`<div class="tk-legend mut"><span><i class="tk-tile h1"></i>1 step</span><span><i class="tk-tile h2"></i>2–3 steps</span><span><i class="tk-tile h3"></i>4+ steps</span><span><i class="tk-tile sel"></i>Selected</span></div>`;
+    h+=`<div class="tk-legend mut"><span><i class="tk-tile h1"></i>1 step</span><span><i class="tk-tile h2"></i>2–3 steps</span><span><i class="tk-tile h3"></i>4+ steps</span>${hs?'<span><i class="tk-tile hl"></i>In chosen step</span>':''}<span><i class="tk-tile sel"></i>Selected</span></div>`;
   }
   h+='</section>';
   if(TK.mapSel){const f=TK.mapSel,ss=files.get(f),first=ss[0],key='file:'+f;
-    h+=`<div class="gap"></div><section class="zone tk-mapsel tk-askwrap"><h3>📄 ${esc(f)}</h3><p class="mut" style="margin:6px 0 10px">First named in step ${num.get(first.id)}${first.who?' by 👤 '+esc(first.who):''}${first.date?' · '+esc(tkFmt(first.date)):''}. ${tkPlural(ss.length,'step')} touched it.</p>
+    h+=`<div class="gap"></div><section class="zone tk-mapsel tk-askwrap"><h3>📄 ${esc(f)}</h3><p class="mut" style="margin:6px 0 10px">First named in step ${num.get(first.id)}${first.date?' · '+esc(tkFmt(first.date)):''}. ${tkPlural(ss.length,'step')} touched it.</p>${(()=>{const by=[...new Set(ss.slice(1).map(s=>s.who).filter(Boolean))];return first.who||by.length?`<dl class="tk-eff">${first.who?`<dt>Created by</dt><dd>👤 ${esc(first.who)}</dd>`:''}${by.length?`<dt>Changed by</dt><dd>${by.map(w=>'👤 '+esc(w)).join(', ')}</dd>`:''}</dl>`:''})()}
       <ul class="tk-flist">${ss.map(s=>`<li><button type="button" class="tk-file" data-tk="map-step" data-tv="${esc(s.id)}">Step ${num.get(s.id)}: ${esc(s.title)}</button> <span class="mut">${[s.who?'👤 '+esc(s.who):'',esc(tkFmt(s.date)),TK_STL[tkSt(s.status)]].filter(Boolean).join(' · ')}</span></li>`).join('')}</ul>
       <div class="row" style="margin-top:12px">${ai?`<button class="btn alt" data-tk="ask-file-ai" data-tv="${esc(f)}" data-askkey="${esc(key)}"${TK.replies[key]?.busy?' disabled':''}>💬 Ask what this file does</button><button class="chip" data-tk="ask-file" data-tv="${esc(f)}">Copy</button>`:`<button class="btn alt" data-tk="ask-file" data-tv="${esc(f)}">💬 Copy “what does this file do?”</button>`}<button class="chip" data-tk="map-file" data-tv="">✕ Close</button></div>${tkReplyHTML(key)}${tkFbBox}</section>`}
   return h;
@@ -8092,7 +8099,8 @@ function tkTodoHTML(p){
   h+=tkSuggHTML(p);
   if(!total)h+=`<div class="gap"></div><p class="mut">Nothing to do yet. Add an item below.</p>`;
   for(const sec of secs){
-    h+=`<div class="gap"></div><section class="zone"><h3>${esc(sec)}</h3><ul class="tk-todo">${p.todo.filter(t=>(t.section||'To do')===sec).map(t=>`<li class="${t.done?'done':''}"><label><input type="checkbox" data-tkid="${esc(t.id)}"${t.done?' checked':''}><span><span class="tk-txt">${esc(t.text)}</span>${t.note?`<small class="mut">${esc(t.note)}</small>`:''}</span></label><button class="tk-x" data-tk="todo-del" data-tv="${esc(t.id)}" aria-label="Remove ${esc(t.text)}" title="Remove">×</button></li>`).join('')}</ul></section>`;
+    const secOpen=p.todo.filter(t=>(t.section||'To do')===sec&&!t.done).length;
+    h+=`<div class="gap"></div><section class="zone"><h3>${esc(sec)} <small class="mut">${secOpen?secOpen+' open':'all done ✓'}</small></h3><ul class="tk-todo">${p.todo.filter(t=>(t.section||'To do')===sec).map(t=>`<li class="${t.done?'done':''}"><label><input type="checkbox" data-tkid="${esc(t.id)}"${t.done?' checked':''}><span><span class="tk-txt">${esc(t.text)}</span>${t.note?`<small class="mut">${esc(t.note)}</small>`:''}</span></label><button class="tk-x" data-tk="todo-del" data-tv="${esc(t.id)}" aria-label="Remove ${esc(t.text)}" title="Remove">×</button></li>`).join('')}</ul></section>`;
   }
   const opts=(secs.length?secs:['To do']).map(s=>`<option value="${esc(s)}">${esc(s)}</option>`).join('');
   h+=`<div class="gap"></div><form class="zone tk-add" id="tk-add"><h3>Add your own item</h3><div class="row" style="margin-top:10px"><input id="tk-new-text" type="text" required maxlength="300" placeholder="What needs doing?" aria-label="New item"><input id="tk-new-note" type="text" maxlength="300" placeholder="Note (optional)" aria-label="Note"><select id="tk-new-sec" aria-label="Section">${opts}<option value="__new">＋ New section…</option></select><input id="tk-new-secname" type="text" maxlength="60" placeholder="New section name" aria-label="New section name" hidden><button class="btn" style="flex:none">Add</button></div></form>
@@ -8182,6 +8190,8 @@ function trackerAction(a,v,b){
     TK.delArm=false;d.people=d.people.filter(x=>x.id!==p.id);d.cur=tkMine(d)[0]?.id||'';tkSave(d,null);TK.msg=`Deleted “${p.name}”.`;TK.list=tkMine(d).length>0||tkLoose(d).length>0;return redraw()}
   if(!p)return;
   if(a==='map-view'){TK.mapView=v==='list'?'list':'chart';return redraw()}
+  if(a==='map-fold'){app.querySelectorAll('.tk-tree details').forEach(x=>x.open=v==='open');return}
+  if(a==='ask-clear'){if(TK.replies[v]?.busy)return;delete TK.replies[v];tkReplyDraw(v);return}
   if(a==='map-file'){TK.tab='map';TK.mapSel=v;redraw();(app.querySelector('.tk-mapsel')||app.querySelector('.set-tabs'))?.scrollIntoView({block:'nearest'});return}
   if(a==='map-step'){TK.tab='done';TK.who='';TK.open.add(v);redraw();const el=app.querySelector(`[data-sid="${CSS.escape(v)}"]`);el?.scrollIntoView({block:'center'});el?.querySelector('summary')?.focus();return}
   if(a==='ask-file'||a==='ask-file-ai'){const ss=p.steps.filter(s=>tkStepFiles(s).includes(v));if(!ss.length)return;const t=tkFileText(p,v,ss);
@@ -8209,8 +8219,9 @@ app.addEventListener('click',e=>{
 app.addEventListener('toggle',e=>{const el=e.target;if(VIEW==='tracker'&&el.matches?.('.tk-step details'))el.open?TK.open.add(el.dataset.sid):TK.open.delete(el.dataset.sid)},true);
 app.addEventListener('change',e=>{
   if(VIEW!=='tracker')return;const el=e.target;
-  if(el.id==='tk-person'){const d=tkLoad();d.cur=el.value;tkSave(d,null);TK.open.clear();TK.form=null;TK.who='';TK.mapSel='';trackerPage();document.getElementById('tk-person')?.focus();return}
+  if(el.id==='tk-person'){const d=tkLoad();d.cur=el.value;tkSave(d,null);TK.open.clear();TK.form=null;TK.who='';TK.mapSel='';TK.mapStep='';trackerPage();document.getElementById('tk-person')?.focus();return}
   if(el.id==='tk-whof'){TK.who=el.value;trackerPage();document.getElementById('tk-whof')?.focus();return}
+  if(el.id==='tk-mapstep'){TK.mapStep=el.value;trackerPage();document.getElementById('tk-mapstep')?.focus();return}
   if(el.dataset.sug!==undefined){const x=TK.sugg?.items[+el.dataset.sug];if(x)x.on=el.checked;return}
   if(el.id==='tk-new-sec'){const n=document.getElementById('tk-new-secname');if(n){n.hidden=el.value!=='__new';if(!n.hidden)n.focus()}return}
   if(el.dataset.tkid){const d=tkLoad(),p=tkCur(d),t=p?.todo.find(x=>x.id===el.dataset.tkid);if(!t)return;t.done=el.checked;tkSave(d);TK.resetArm=false;trackerPage();app.querySelector(`[data-tkid="${CSS.escape(t.id)}"]`)?.focus();return}
