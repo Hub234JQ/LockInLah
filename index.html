@@ -246,7 +246,7 @@ body.chat-open #menufab:not(.open){z-index:40}
 .guess-pic{width:auto;max-width:100%;height:min(42vh,400px);aspect-ratio:3/4;margin:12px auto;border-radius:14px;border:1px solid var(--line);background-color:var(--bg);background-repeat:no-repeat;transition:background-size .35s,background-position .35s}
 .guess-pic.scene{width:min(100%,560px);height:auto;aspect-ratio:16/9}
 @media (hover:none){#guess-keys{display:none}}
-.guess-pic{position:relative;overflow:hidden}.scene-covers{position:absolute;inset:0;display:grid;grid-template-columns:repeat(5,1fr);grid-template-rows:repeat(4,1fr)}.scene-covers i{background:var(--zone);border:1px solid var(--bg);transition:opacity .35s}.scene-covers i.open{opacity:0}
+.guess-pic{position:relative;overflow:hidden}.scene-vid{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;background:#000}.scene-covers{position:absolute;inset:0;display:grid;grid-template-columns:repeat(5,1fr);grid-template-rows:repeat(4,1fr)}.scene-covers i{background:var(--zone);border:1px solid var(--bg);transition:opacity .35s}.scene-covers i.open{opacity:0}
 .song-video{margin:14px 0}.song-video video{display:block;width:100%;max-height:min(56vh,420px);border-radius:14px;background:#000}.song-video .song-box{margin-top:10px}.song-box{display:flex;align-items:center;gap:14px;margin:14px 0;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--bg)}.song-play{width:56px;height:56px;border-radius:50%;border:0;background:var(--co);color:var(--bg);font-size:22px;cursor:pointer;flex:none}
 .ch-board{display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);width:min(100%,480px);aspect-ratio:1;margin:0 auto;border-radius:10px;overflow:hidden;border:2px solid var(--line)}
 .ch-sq{border:0;padding:0;margin:0;display:flex;align-items:center;justify-content:center;position:relative;cursor:pointer;font-size:clamp(22px,7.5vw,44px);line-height:1;min-height:0;min-width:0;width:100%;height:100%}
@@ -4190,6 +4190,37 @@ const SCENE_LEVELS={
 const ANIME_MEDIA_MODES={scene:'Scene',char:'Character',song:'Opening',mix:'Mix'};
 const ANIME_MEDIA_TITLES={scene:'Popular anime',char:'Anime characters',song:'Openings',mix:'Scenes & openings'};
 const SONG_MEDIA={audio:'Audio',video:'Video'};
+/* [anime, AnimeThemes video file, seconds where the frame shows only scenery]. Hand-checked: no characters in these frames. */
+const SCENE_SHOTS=[
+  ["Attack on Titan","ShingekiNoKyojinS4-OP1-NCBD1080.webm",[8.8, 46.2]],
+  ["JUJUTSU KAISEN","JujutsuKaisen-OP1-NCBD1080.webm",[19.0]],
+  ["Death Note","DeathNote-OP1.webm",[25.8, 36.0]],
+  ["My Hero Academia","BokuNoHeroAcademia-OP1-NCBD1080.webm",[29.2]],
+  ["Hunter x Hunter (2011)","HunterHunter2011-OP1.webm",[5.4, 15.6]],
+  ["One-Punch Man","OnePunchMan-OP1.webm",[19.0, 42.8]],
+  ["ONE PIECE","OnePiece-OP1-NCDVD480.webm",[25.8, 49.6, 53.0, 70.0]],
+  ["Fullmetal Alchemist","FullmetalAlchemistBrotherhood-OP1.webm",[59.8]],
+  ["A Silent Voice","KoeNoKatachi-OP1.webm",[19.0]],
+  ["Your Name.","KimiNoNaWa-OP1.webm",[46.2, 63.2, 66.6, 70.0]],
+  ["Mob Psycho 100","MobPsycho100-OP1.webm",[2.0]],
+  ["The Promised Neverland","YakusokuNoNeverland-OP1-NCBD1080.webm",[15.6, 53.0]],
+  ["Assassination Classroom","AnsatsuKyoushitsu-OP1.webm",[2.0, 12.2, 22.4, 25.8]],
+  ["ERASED","BokuDakeGaInaiMachi-OP1.webm",[36.0, 59.8, 73.4]],
+  ["Steins;Gate","SteinsGate-OP1.webm",[8.8, 53.0]],
+  ["HAIKYU!!","Haikyuu-OP1.webm",[2.0, 15.6]],
+  ["Rascal Does Not Dream of Bunny Girl Senpai","Aobuta-OP1-NCBD1080.webm",[2.0, 66.6]],
+  ["Dr. STONE","DrStone-OP1-NCBD1080.webm",[8.8]],
+  ["Vinland Saga","VinlandSaga-OP1-NCBD1080.webm",[8.8, 46.2, 63.2]],
+  ["Violet Evergarden","VioletEvergarden-OP1-NCBD1080.webm",[32.6, 39.4, 66.6, 70.0]],
+  ["Horimiya","Horimiya-OP1.webm",[73.4]],
+  ["Toradora!","Toradora-OP1.webm",[32.6]],
+  ["No Game, No Life","NoGameNoLife-OP1.webm",[46.2, 66.6]],
+  ["Noragami","Noragami-OP1.webm",[2.0, 80.2]],
+  ["The Seven Deadly Sins","NanatsuNoTaizai-OP1.webm",[32.6, 42.8, 83.6]],
+  ["KONOSUBA -God's blessing on this wonderful world!","Konosuba-OP1.webm",[2.0, 5.4]],
+  ["Code Geass","CodeGeass-OP1.webm",[2.0, 32.6, 80.2]],
+  ["DARLING in the FRANXX","DarlingInTheFranXX-OP1-NCBD1080.webm",[70.0]]
+];
 function newGuessRun(mode){
   return {mode,mediaType:'scene',songMedia:'audio',mediaCount:10,plan:null,difficulty:'normal',series:'',busy:false,msg:'',chars:[],round:null,n:0,score:0,title:'',request:0};
 }
@@ -4266,6 +4297,17 @@ async function guessNewRound(g){
   const track=g.plan?.[g.n-1];
   if(track&&typeof track==='object'){g.round=guessOpeningRound(track);return}
   const charRound=track==='char',hasPeople=c=>!charRound||c.people?.length;
+  if(g.mode==='scene'&&!charRound&&SCENE_SHOTS.length){
+    /* scenery frames picked by hand from opening videos (no characters), shown as a paused video frame */
+    const used=Array.isArray(g.usedShots)?g.usedShots:(g.usedShots=[]);
+    let pool=SCENE_SHOTS.filter(s=>!used.includes(s[1]));if(!pool.length){used.length=0;pool=SCENE_SHOTS.slice()}
+    const [name,file,times]=pool[Math.floor(Math.random()*pool.length)];used.push(file);
+    const t=times[Math.floor(Math.random()*times.length)];
+    const others=[...new Set([...g.chars.map(c=>c.name),...SCENE_SHOTS.map(s=>s[0])])].filter(n=>n!==name);
+    const ans={name,video:'https://v.animethemes.moe/'+file,t};
+    g.round={kind:'scene',ans,opts:shuffle([ans,...shuffle(others).slice(0,3).map(n=>({name:n}))]),zoom:0,tiles:shuffle([...Array(SCENE_TILES).keys()]),part:'Which anime is this scene from?',picked:null};
+    return;
+  }
   const used=g.used||(g.used=new Set()),chars=g.chars,request=g.request;
   let ans;
   for(let i=0;i<4;i++){
@@ -4331,7 +4373,7 @@ function guessPage(){
     const opening=r.kind==='song',scene=g.mode==='scene'&&!opening,isChar=r.kind==='char',points=guessRoundPoints(r),right=r.picked!=null&&r.opts[r.picked]===r.ans;
     const prompt=opening?'Which anime is this song from?':scene?r.part:'Guess from: '+(r.part||'Hair');
     const z=r.picked!=null?1:(scene?SCENE_ZOOM:GUESS_ZOOM)[r.zoom];
-    const media=opening?guessSongClue(r):`<div class="guess-pic${scene?' scene':''}" role="img" aria-label="${isChar?'Partly hidden anime character':scene?'Partly hidden anime scene':'Zoomed-in picture of a character'}" style="background-image:url('${esc(r.ans.image)}');background-repeat:no-repeat;background-size:${isChar?'contain':scene?'cover':z*100+'% auto'};background-position:${scene||z===1?(scene?'50% 50%':'50% 20%'):r.x+'% '+r.y+'%'}">${scene&&r.tiles?sceneTileClue(r,g):''}</div>`;
+    const media=opening?guessSongClue(r):`<div class="guess-pic${scene?' scene':''}" role="img" aria-label="${isChar?'Partly hidden anime character':scene?'Partly hidden anime scene':'Zoomed-in picture of a character'}" style="${r.ans.video?'':`background-image:url('${esc(r.ans.image)}');`}background-repeat:no-repeat;background-size:${isChar?'contain':scene?'cover':z*100+'% auto'};background-position:${scene||z===1?(scene?'50% 50%':'50% 20%'):r.x+'% '+r.y+'%'}">${r.ans.video?`<video class="scene-vid" src="${esc(r.ans.video)}#t=${Number(r.ans.t)||0}" preload="auto" muted playsinline disablepictureinpicture tabindex="-1" aria-hidden="true"></video>`:''}${scene&&r.tiles?sceneTileClue(r,g):''}</div>`;
     const hint=opening?`<button class="chip" data-a="guess-zoom">Longer clip: ${songClip(g,r.zoom+1)} s (−${points-SONG_PTS[r.zoom+1]})</button>`:guessImageHint(r,scene);
     body=`<section class="zone"><div class="row" style="justify-content:space-between"><span class="mut">${esc(g.title)} · Round ${g.n} of ${total}${scene?' · '+sceneLevel(g).label:''} · <b>${esc(prompt)}</b></span><b>${g.score} points</b></div>
     ${media}
@@ -4341,7 +4383,7 @@ function guessPage(){
     <div class="guess-opts">${r.opts.map((o,i)=>`<button class="opt${r.picked!=null&&o===r.ans?' ok':''}${r.picked===i&&o!==r.ans?' no':''}" data-a="guess-pick" data-v="${i}" ${r.picked!=null?'disabled':''}>${esc(o.name)}</button>`).join('')}</div>
     ${r.picked!=null?`<button class="btn" data-a="guess-next">${g.n>=total?'See score':'Next'}</button>`:''}
     <p class="mut" id="guess-keys" style="font-size:12px;margin:8px 0 0">Keys: 1–4 pick · Z ${opening?'longer clip':scene?'reveal more':'zoom out'} · N next</p>
-    <p class="mut" style="font-size:12px;margin-top:10px">${opening?(r.track.video?'Opening videos from <a href="https://animethemes.moe" target="_blank" rel="noopener noreferrer">AnimeThemes</a>':'30-second previews from Apple Music (iTunes Search API).'):isChar?'Pictures from <a href="https://anilist.co" target="_blank" rel="noopener noreferrer">AniList</a>':scene?'Episode scenes from <a href="https://kitsu.app" target="_blank" rel="noopener noreferrer">Kitsu</a>':'Pictures from <a href="https://anilist.co" target="_blank" rel="noopener noreferrer">AniList</a>'}</p></section>`;
+    <p class="mut" style="font-size:12px;margin-top:10px">${opening?(r.track.video?'Opening videos from <a href="https://animethemes.moe" target="_blank" rel="noopener noreferrer">AnimeThemes</a>':'30-second previews from Apple Music (iTunes Search API).'):isChar?'Pictures from <a href="https://anilist.co" target="_blank" rel="noopener noreferrer">AniList</a>':scene?(r.ans.video?'Scenery from opening videos on <a href="https://animethemes.moe" target="_blank" rel="noopener noreferrer">AnimeThemes</a>':'Episode scenes from <a href="https://kitsu.app" target="_blank" rel="noopener noreferrer">Kitsu</a>'):'Pictures from <a href="https://anilist.co" target="_blank" rel="noopener noreferrer">AniList</a>'}</p></section>`;
   }
   app.innerHTML=`<div class="dashboard-head"><div class="row" style="align-items:center;gap:12px;flex-wrap:nowrap"><button class="backbtn" data-a="games" title="Back to Games" aria-label="Back to Games"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2>🎌 Anime quiz</h2></div></div>${webTabs(g.mode)}${body}`;
   /* keep keyboard focus in the game: Next after answering, else the first choice */
