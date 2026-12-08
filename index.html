@@ -690,8 +690,18 @@ body.chat-open #menufab:not(.open){z-index:40}
   .bonus-row-actions{justify-content:flex-end;gap:4px}
 }
 #bonus-player{display:block;width:min(100%,45rem);max-height:60vh;background:#000;border-radius:10px}
-#bonus-compilation progress{width:100%;accent-color:var(--co)}
-#bonus-compilation .row{margin:10px 0;justify-content:space-between}
+#bonus-compilation{max-width:45rem;margin-inline:auto}
+#bonus-compilation>.row{margin:0 0 10px;justify-content:space-between}
+.compilation-player{position:relative;display:grid;overflow:hidden;border-radius:10px;background:#000;color:#fff}
+.compilation-player #bonus-player{grid-area:1/1;width:100%;height:100%;min-height:200px;aspect-ratio:16/9;object-fit:contain;border-radius:0}
+.compilation-controls{grid-area:1/1;align-self:end;z-index:1;padding:24px 12px 6px;background:linear-gradient(transparent,rgba(0,0,0,.92) 44%)}
+.compilation-controls input{display:block;width:100%;margin:0;height:26px;accent-color:#fff;cursor:pointer}
+.compilation-readout,.compilation-buttons{display:flex;align-items:center;justify-content:space-between;gap:4px}
+.compilation-readout{font-size:13px;font-variant-numeric:tabular-nums}
+.compilation-buttons button{min-width:36px;min-height:44px;padding:4px;border:0;border-radius:6px;background:transparent;color:inherit;font-size:14px;cursor:pointer}
+.compilation-buttons button:hover,.compilation-buttons button:focus-visible{background:#ffffff26}
+.compilation-buttons button:disabled{opacity:.45;cursor:default}
+.compilation-player:fullscreen #bonus-player{max-height:100%;height:100dvh}
 @media(max-width:480px){.aq-levels.folder-quiz-modes{grid-template-columns:1fr}.folder-quiz-modes .chip{display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:left}}
 #bonus-difficulty-field[hidden]{display:none}
 .uq-top{display:flex;align-items:center;gap:10px;margin-bottom:8px}.uq-top .mut{flex:1}
@@ -752,6 +762,31 @@ body.chat-open #menufab:not(.open){z-index:40}
 .music-sources .helper-steps{margin:0;font-size:13px}.music-sources .helper-steps summary{cursor:pointer;font-weight:600;color:var(--co)}.music-sources .helper-steps[open] summary{margin-bottom:8px}
 .music-src{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;font-size:13px}.music-src .chip{min-height:32px;padding:4px 12px}
 .musicpanel .music-player .row{flex-wrap:nowrap}
+.music-head-actions{display:flex;gap:6px}
+#music-panel.music-pinned{top:auto!important;left:auto!important;right:12px!important;bottom:82px!important;width:min(290px,calc(100vw - 24px))}
+.music-pinned .calculator-head{cursor:default;padding:4px 8px;border:0}
+.music-pinned .calculator-head h2{font-size:14px}
+.music-pinned .music-sources,.music-pinned .music-queue-section,.music-pinned .music-helper-video,.music-pinned #music-next-info,.music-pinned #music-current-label,.music-pinned #music-status,.music-pinned #music-watch{display:none}
+.music-pinned #music-body{padding:0 8px 8px}
+.music-pinned .music-player{display:grid;grid-template-columns:minmax(0,1fr);align-items:start;gap:5px;padding:6px;margin:0}
+.music-pinned .music-player:has(.music-art:not([hidden])){grid-template-columns:56px minmax(0,1fr);column-gap:8px}
+.music-pinned .music-art{grid-row:1/span 2;width:56px;height:56px;margin:0;border-radius:7px}
+.music-pinned .music-info{display:block;margin:0}
+.music-pinned .music-info>div{border:0;background:transparent;padding:0;font-size:13px;font-weight:650}
+.music-pinned #music-current{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.music-pinned #music-external-controls .row{gap:4px;margin-top:3px!important}
+.music-pinned #music-external-controls button{padding:4px 6px;font-size:12px;min-height:34px}
+.music-pinned #music-time{font-size:11px;white-space:nowrap}
+.music-pinned #music-seek{min-width:0;width:100%}
+@media(min-width:1180px){
+  #music-panel.music-pinned{top:14px!important;bottom:auto!important}
+  body:has(#music-panel.music-pinned:not([hidden])) .study-layout,
+  body:has(#music-panel.music-pinned:not([hidden])) .music-video{margin-right:314px}
+}
+@media(max-width:600px), (max-width:950px) and (max-height:500px) and (pointer:coarse){
+  #music-panel.music-pinned{left:8px!important;right:auto!important;bottom:calc(var(--navh,64px) + 8px)!important;width:min(290px,calc(100vw - 80px))}
+  body:has(#music-panel.music-pinned:not([hidden])) .study-layout{padding-bottom:140px}
+}
 .chdel{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 12px;background:color-mix(in srgb,var(--no) 18%,transparent);border-bottom:1px solid var(--line)}.chdel[hidden]{display:none}.chdel span{flex:1 1 160px}#chdelyes{background:var(--no);color:#fff;border-color:var(--no)}
 .chatpanel .chmod,.chatpanel .chthreads{flex:none;display:flex;align-items:center;gap:6px;padding:5px 12px;font-size:12px;color:var(--mut);border-bottom:1px solid var(--line)}
 .chatpanel .chthreads select{flex:1;min-height:36px;padding-block:5px;font-size:14px}
@@ -1089,8 +1124,21 @@ h3 small.mut{font-size:13px;font-weight:600;margin-left:6px}
 .tk-askbtn{margin-left:auto;min-height:38px;padding:6px 12px;font-size:14px}
 .tk-copied:empty{display:none}
 .tk-fb textarea{min-height:150px;margin-top:6px;font:13px/1.45 'JetBrains Mono',monospace}
-.tk-md-guide .tk-how{margin:0 0 12px;font-size:inherit}
-.tk-md-guide pre{white-space:pre-wrap;overflow-wrap:anywhere}
+.tk-heading{display:flex;align-items:center;gap:8px}
+.tk-guide-button{display:grid;place-items:center;min-width:44px;min-height:44px;padding:0;font-weight:750;color:var(--co)}
+.tk-md-guide{width:min(720px,calc(100% - 24px));max-height:calc(100dvh - 24px);padding:0;border:1px solid var(--line);border-radius:16px;background:var(--zone);color:var(--ink);overscroll-behavior:contain}
+.tk-md-guide::backdrop{background:#0009}
+.tk-guide-head{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 18px;background:var(--zone);border-bottom:1px solid var(--line)}
+.tk-guide-head h3{margin:0;font-size:18px}.tk-guide-head button{min-width:44px;min-height:44px;padding:0}
+.tk-guide-body{padding:16px 18px 18px}
+.tk-guide-fields{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.tk-guide-fields section{padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.tk-guide-fields h4{margin:0 0 4px}.tk-guide-fields p,.tk-guide-body ol{margin:0;color:var(--mut);line-height:1.5}
+.tk-guide-body ol{padding-left:22px}.tk-guide-body li+li{margin-top:6px}
+.tk-guide-actions{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 8px}
+.tk-guide-example summary{cursor:pointer;padding:10px 0;font-weight:650;list-style:revert}
+.tk-md-guide pre{margin:2px 0 0;padding:12px;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--bg);border-radius:10px}
+@media(max-width:560px){.tk-guide-fields{grid-template-columns:1fr}.tk-guide-actions{display:grid}.tk-guide-head,.tk-guide-body{padding-inline:12px}}
 .tk-askrow{flex-wrap:nowrap;gap:8px}.tk-askrow input{flex:1 1 auto}.tk-askrow button{flex:none}
 .tk-stepask{margin-top:14px}.tk-stepask input{min-height:40px}.tk-stepask .btn{min-height:40px;padding:8px 14px;font-size:15px}.tk-stepask .chip{min-height:40px}
 .tk-reply{margin-top:12px;padding:12px 14px;border-radius:12px;background:var(--bg);border:1px solid var(--line);overflow-wrap:anywhere}
@@ -7871,7 +7919,7 @@ const BONUS_CLIP_SECONDS=10;
 const COMPILATION_CLIPS=10,COMPILATION_SECONDS=30;
 const BONUS_SYNC_INTERVAL=24*60*60*1000;
 const bonusDurations=new Map();
-let bonusDbPromise,bonusPlayer,bonusMediaUrl,bonusExport,bonusFolders;
+let bonusDbPromise,bonusPlayer,bonusMediaUrl,bonusExport,bonusFolders,stopCompilation;
 function bonusQuizOwner(){return folderQuizAllowed()&&!SY.user?.isAnonymous?SY.user?.uid:''}
 function bonusLibraryOwner(){return ISADMIN&&ANIME_MANAGER?bonusQuizOwner():''}
 function refreshFolderQuizAccess(){
@@ -7882,7 +7930,8 @@ function refreshFolderQuizAccess(){
 }
 function stopBonusClip(){
   bonusExport?.abort();
-  cancelAnimationFrame(bonusQuiz.run?.frame);
+  stopCompilation?.();
+  stopCompilation=null;
   bonusPlayer?.pause();
   if(bonusMediaUrl)URL.revokeObjectURL(bonusMediaUrl);
   bonusPlayer=bonusMediaUrl=null;
@@ -8392,52 +8441,142 @@ async function startBonusQuiz(){
     }
   }
 }
-function compilationHTML(run,clip){
-  const exit='<button class="chip" data-a="restricted-anime-setup">Back to setup</button>';
-  if(!clip)return `<h3>Compilation finished</h3><p class="mut">10 clips · 5:00</p>${exit}`;
-  bonusMediaUrl=URL.createObjectURL(clip.file);
-  return `<section id="bonus-compilation"><div class="row"><h3>5-minute compilation</h3>${exit}</div>
-    <video id="bonus-player" aria-label="Video compilation" controls playsinline preload="auto" src="${esc(bonusMediaUrl)}"></video>
-    <div class="row"><b>Clip ${run.index+1} of ${run.rounds.length}</b><span class="mut" id="bonus-compile-time">${musicTime(run.index*COMPILATION_SECONDS)} / 5:00</span></div>
-    <progress aria-label="Compilation progress" value="${run.index*COMPILATION_SECONDS}" max="300"></progress>
-    <p id="bonus-media-error" class="mut" role="status" hidden>This clip could not play. Return to setup and try a different selection.</p>
+function compilationHTML(run){
+  return `<section id="bonus-compilation"><div class="row"><h3>5-minute compilation</h3><button class="chip" data-a="restricted-anime-setup">Back to setup</button></div>
+    <div class="compilation-player">
+      <video id="bonus-player" aria-label="Video compilation" playsinline preload="auto"></video>
+      <div class="compilation-controls" role="group" aria-label="Compilation playback">
+        <div class="compilation-readout"><span id="bonus-compile-clip"></span><span id="bonus-compile-time"></span></div>
+        <input type="range" id="bonus-compile-seek" aria-label="Compilation position" min="0" max="${run.rounds.length*COMPILATION_SECONDS}" step="0.1" value="0">
+        <div class="compilation-buttons">
+          <button type="button" data-compile="play">Pause</button>
+          <button type="button" data-compile="back" aria-label="Go back 10 seconds">−10s</button>
+          <button type="button" data-compile="forward" aria-label="Skip forward 10 seconds">+10s</button>
+          <button type="button" data-compile="previous" aria-label="Previous clip" title="Previous clip">⏮</button>
+          <button type="button" data-compile="next" aria-label="Next clip" title="Next clip">⏭</button>
+          <button type="button" data-compile="mute">Mute</button>
+          <button type="button" data-compile="fullscreen" aria-label="Enter fullscreen" title="Fullscreen">⛶</button>
+        </div>
+      </div>
+    </div>
+    <p id="bonus-media-error" class="mut" role="status" hidden>This clip could not play. Choose another clip on the timeline.</p>
     </section>`;
 }
-function playCompilation(run,clip){
-  const player=bonusPlayer,progress=app.querySelector('#bonus-compilation progress');
-  const clock=app.querySelector('#bonus-compile-time');
+function playCompilation(run){
+  const player=bonusPlayer,view=app.querySelector('#bonus-compilation');
+  const frameBox=view.querySelector('.compilation-player'),seek=view.querySelector('input');
+  const clock=view.querySelector('#bonus-compile-time'),clipLabel=view.querySelector('#bonus-compile-clip');
+  const error=view.querySelector('#bonus-media-error');
+  const buttons=Object.fromEntries([...view.querySelectorAll('[data-compile]')].map(b=>[b.dataset.compile,b]));
+  const duration=run.rounds.length*COMPILATION_SECONDS;
   const active=()=>bonusQuiz.run===run&&bonusPlayer===player&&VIEW==='bonus-quiz'&&bonusQuizOwner()===run.bonusOwner;
-  const end=clip.clipStart+clip.clipLength;
-  const advance=()=>{
+  let loadedIndex=-1,ready=false,frame=null,preview=null,playRequest=0;
+  run.position??=0;
+  run.playing??=true;
+  player.muted=run.muted??false;
+  buttons.mute.textContent=player.muted?'Unmute':'Mute';
+  buttons.fullscreen.hidden=!document.fullscreenEnabled;
+
+  const clipAt=time=>Math.min(run.rounds.length-1,Math.floor(time/COMPILATION_SECONDS));
+  const paint=()=>{
+    const time=preview??run.position,index=clipAt(time),complete=time===duration;
+    const label=complete?'Compilation finished':`Clip ${index+1} of ${run.rounds.length}`;
+    const timestamp=musicTime(time)+' / '+musicTime(duration);
+    if(clock.textContent!==timestamp)clock.textContent=timestamp;
+    if(clipLabel.textContent!==label)clipLabel.textContent=label;
+    if(preview===null)seek.value=time;
+    seek.setAttribute('aria-valuetext',timestamp+' · '+label);
+    const action=run.position===duration?'Replay':run.playing?'Pause':'Play';
+    if(buttons.play.textContent!==action)buttons.play.textContent=action;
+    buttons.back.disabled=time<=0;
+    buttons.forward.disabled=complete;
+    buttons.previous.disabled=index===0;
+    buttons.next.disabled=index===run.rounds.length-1;
+  };
+  const start=()=>{
+    const request=++playRequest;
+    player.play().catch(()=>{
+      if(!active()||request!==playRequest)return;
+      run.playing=false;paint();
+    });
+  };
+  const seekTo=(time,keepPreview=false)=>{
     if(!active())return;
-    run.volume=player.volume;run.muted=player.muted;
-    run.index++;restrictedAnimePage();
+    if(!keepPreview)preview=null;
+    run.position=Math.max(0,Math.min(duration,time));
+    run.index=clipAt(run.position);
+    if(run.position===duration){
+      run.playing=false;
+      ++playRequest;
+      player.pause();
+    }
+    if(loadedIndex!==run.index){
+      ready=false;loadedIndex=run.index;
+      ++playRequest;
+      player.pause();
+      error.hidden=true;
+      if(bonusMediaUrl)URL.revokeObjectURL(bonusMediaUrl);
+      bonusMediaUrl=URL.createObjectURL(run.rounds[loadedIndex].file);
+      player.src=bonusMediaUrl;
+    }else if(ready){
+      player.currentTime=run.rounds[loadedIndex].clipStart+run.position-loadedIndex*COMPILATION_SECONDS;
+      if(run.playing&&player.paused)start();
+    }
+    paint();
   };
   const update=()=>{
-    if(!active()||player.seeking)return;
-    const elapsed=run.index*COMPILATION_SECONDS+Math.max(0,Math.min(clip.clipLength,player.currentTime-clip.clipStart));
-    progress.value=elapsed;
-    const text=musicTime(elapsed)+' / 5:00';
-    if(clock.textContent!==text)clock.textContent=text;
-    if(player.currentTime>=end-.001)advance();
+    if(!active()||!ready||player.seeking||run.position===duration)return;
+    const clip=run.rounds[loadedIndex];
+    const elapsed=Math.max(0,player.currentTime-clip.clipStart);
+    if(elapsed>=clip.clipLength-.001)seekTo((loadedIndex+1)*COMPILATION_SECONDS,true);
+    else{run.position=loadedIndex*COMPILATION_SECONDS+elapsed;paint()}
   };
   const tick=()=>{
     update();
-    if(active()&&!player.paused)run.frame=requestAnimationFrame(tick);
+    frame=active()&&!player.paused?requestAnimationFrame(tick):null;
   };
-  player.volume=run.volume??1;player.muted=run.muted??false;
+  stopCompilation=()=>cancelAnimationFrame(frame);
   player.addEventListener('loadedmetadata',()=>{
-    if(!active())return;
-    player.currentTime=clip.clipStart;
-    player.play().catch(()=>{});
-  },{once:true});
-  player.addEventListener('seeking',()=>{
-    if(player.currentTime<clip.clipStart-.001)player.currentTime=clip.clipStart;
-    else if(player.currentTime>end+.001)player.currentTime=end;
+    if(!active()||player.currentSrc!==bonusMediaUrl)return;
+    ready=true;seekTo(run.position,true);
   });
-  player.addEventListener('playing',()=>{cancelAnimationFrame(run.frame);tick()});
+  player.addEventListener('playing',()=>{cancelAnimationFrame(frame);tick()});
   player.addEventListener('timeupdate',update);
-  player.addEventListener('ended',advance);
+  player.addEventListener('ended',()=>{
+    if(ready&&run.position<duration&&player.currentSrc===bonusMediaUrl)seekTo((loadedIndex+1)*COMPILATION_SECONDS,true);
+  });
+  player.addEventListener('error',()=>{
+    if(!active()||player.currentSrc!==bonusMediaUrl)return;
+    run.playing=false;ready=false;error.hidden=false;paint();
+  });
+  seek.addEventListener('input',()=>{preview=Number(seek.value);paint()});
+  seek.addEventListener('change',()=>seekTo(Number(seek.value)));
+  seek.addEventListener('pointercancel',()=>{preview=null;paint()});
+  seek.addEventListener('blur',()=>{if(preview!==null)seekTo(preview)});
+  buttons.play.onclick=()=>{
+    if(run.position===duration){run.playing=true;seekTo(0);return}
+    run.playing=!run.playing;
+    if(!run.playing){++playRequest;player.pause()}
+    else if(ready)start();
+    else if(!error.hidden){error.hidden=true;player.load()}
+    paint();
+  };
+  buttons.back.onclick=()=>seekTo(run.position-10);
+  buttons.forward.onclick=()=>seekTo(run.position+10);
+  buttons.previous.onclick=()=>seekTo((run.index-1)*COMPILATION_SECONDS);
+  buttons.next.onclick=()=>seekTo((run.index+1)*COMPILATION_SECONDS);
+  buttons.mute.onclick=()=>{
+    run.muted=player.muted=!player.muted;
+    buttons.mute.textContent=player.muted?'Unmute':'Mute';
+  };
+  buttons.fullscreen.onclick=async()=>{
+    try{
+      if(document.fullscreenElement===frameBox)await document.exitFullscreen();
+      else await frameBox.requestFullscreen();
+    }catch{}
+  };
+  frameBox.addEventListener('fullscreenchange',()=>buttons.fullscreen.setAttribute('aria-label',document.fullscreenElement===frameBox?'Exit fullscreen':'Enter fullscreen'));
+  seekTo(run.position);
 }
 function bonusQuizQuestion(run,clip){
   bonusMediaUrl=URL.createObjectURL(clip.file);
@@ -8553,7 +8692,7 @@ function restrictedAnimePage(bonus=VIEW==='bonus-quiz'){
   if(run&&gallery)run.coverGalleryOpen=gallery.open;
   const cancel='<button class="chip" data-a="restricted-anime-cancel">Cancel quiz</button>';
   let body;
-  if(run?.compilation)body=compilationHTML(run,r);
+  if(run?.compilation)body=compilationHTML(run);
   else if(finished){const pct=Math.round(run.score/run.rounds.length*100);
     body=`<div class="uq-result"><p class="mut" style="margin:0">Your score</p><p class="big">${run.score} / ${run.rounds.length}</p><p class="mut" role="status">${pct===100?'Perfect run! 🎉':pct>=70?'Great job!':pct>=40?'Not bad. Play again to beat it.':'Tough one. Try again or pick another genre.'}</p>
       <div class="row"><button class="btn" data-a="${run.bonusOwner?'restricted-anime-bonus':'restricted-anime-start'}" data-v="${run.fromUrl?1:0}">Play again</button><button class="btn alt" data-a="restricted-anime-setup">${run.bonusOwner?'Back to setup':'Pick another genre'}</button></div></div>`}
@@ -8577,8 +8716,8 @@ function restrictedAnimePage(bonus=VIEW==='bonus-quiz'){
     </form>${unlimitedCoverPicker()}`;
   app.innerHTML=`<div class="dashboard-head"><h2>Anime quiz</h2></div>${webTabs(bonus?'bonus':'restricted')}<section class="zone">${body}<p class="mut" role="status">${esc(error)}</p></section>`;
   bonusPlayer=app.querySelector('#bonus-player');
-  bonusPlayer?.addEventListener('error',()=>{app.querySelector('#bonus-media-error')?.removeAttribute('hidden')});
-  if(bonusPlayer&&run?.compilation)playCompilation(run,r);
+  if(!run?.compilation)bonusPlayer?.addEventListener('error',()=>{app.querySelector('#bonus-media-error')?.removeAttribute('hidden')});
+  if(bonusPlayer&&run?.compilation)playCompilation(run);
   else if(bonusPlayer&&r?.clipLength!=null){
     const player=bonusPlayer,play=app.querySelector('[data-a="restricted-anime-bonus-play"]');
     player.addEventListener('play',()=>{play.textContent='Pause clip'});
@@ -10595,15 +10734,18 @@ function updateMusicTime(){
   document.getElementById('music-time').textContent=time;
 }
 
-const helperVideo={key:'',id:'',links:new Map()};
+const HELPER_VIDEO_AUTOPLAY='rq-music-helper-video-autoplay';
+const helperVideo={key:'',id:'',links:new Map(),attempted:false,lookup:null,message:''};
+const helperVideoAutoplay=track=>ls.get(HELPER_VIDEO_AUTOPLAY,track.app==='YouTube Music'||!!youtubeId(track.url||''));
 function updateHelperVideo(track){
   const area=document.getElementById('music-helper-video');
   if(!area)return;
   const supported=track&&['Chrome','Edge','Firefox','YouTube Music'].includes(track.app);
-  const key=supported?JSON.stringify([track.title,track.artist]):'';
+  const direct=supported?youtubeId(track.url||''):'';
+  const key=supported?JSON.stringify([track.app,track.title,track.artist,direct]):'';
   const frame=document.getElementById('music-helper-player');
   if(helperVideo.key!==key){
-    helperVideo.key=key;helperVideo.id='';
+    Object.assign(helperVideo,{key,id:'',attempted:false,lookup:null,message:''});
     frame.replaceChildren();
     document.getElementById('music-helper-link').value='';
     document.getElementById('music-helper-status').textContent='';
@@ -10611,46 +10753,76 @@ function updateHelperVideo(track){
   }
   area.hidden=!key;
   if(!key)return;
-  helperVideo.id=youtubeId(track.url||'')||helperVideo.links.get(key)||'';
+  const auto=helperVideoAutoplay(track);
+  document.getElementById('music-helper-autoplay').checked=auto;
+  helperVideo.id=helperVideo.links.get(key)||direct;
+  if(auto&&track.playing){
+    if(helperVideo.id)playHelperVideo();
+    else if(!helperVideo.attempted)findHelperVideo(true);
+  }
+  if(frame.firstChild&&!musicIsPinned())document.getElementById('music-art').hidden=true;
   document.getElementById('music-helper-play').hidden=!helperVideo.id||!!frame.firstChild;
   const link=document.getElementById('music-helper-watch');
   link.hidden=!helperVideo.id;
   if(helperVideo.id)link.href='https://music.youtube.com/watch?v='+helperVideo.id;
+  document.getElementById('music-helper-status').textContent=helperVideo.message;
 }
-async function findHelperVideo(){
+async function findHelperVideo(automatic=false){
   const {key}=helperVideo,track=laptopMusic.track;
-  const status=document.getElementById('music-helper-status');
-  if(!track||!key||!status)return;
-  const manual=document.getElementById('music-helper-link').value.trim();
+  if(!MUSICOPEN||!track||!key)return;
+  const show=message=>{
+    helperVideo.message=message;
+    const status=document.getElementById('music-helper-status');
+    if(status)status.textContent=message;
+  };
+  const manual=automatic?'':document.getElementById('music-helper-link').value.trim();
   if(manual){
     const id=youtubeId(manual);
-    if(!id){status.textContent='Paste a YouTube Music or YouTube video link.';return}
-    helperVideo.links.set(key,id);updateHelperVideo(track);playHelperVideo();return;
+    if(!id){show('Paste a YouTube Music or YouTube video link.');return}
+    helperVideo.lookup=null;
+    helperVideo.links.set(key,id);show('');
+    updateHelperVideo(track);playHelperVideo(true);
+    return;
   }
+  if(helperVideo.lookup)return;
+  helperVideo.attempted=true;
   const parsed=kkYouTubeSong({title:track.title,author:track.artist});
   const title=parsed.title,artist=parsed.artist||track.artist;
-  if(!artist){status.textContent='Paste the video link from YouTube Music.';return}
-  status.textContent='Looking for a matching video…';
+  if(!artist){show('Paste the video link from YouTube Music.');return}
+  const request=helperVideo.lookup={};
+  const current=()=>MUSICOPEN&&helperVideo.lookup===request&&helperVideo.key===key;
+  show('Looking for a matching video…');
   try{
-    const id=await recordingYouTube({title,artist},()=>helperVideo.key===key&&MUSICOPEN);
-    if(helperVideo.key!==key||!status.isConnected||!MUSICOPEN)return;
-    if(!id){status.textContent='No matching video link found. Paste the link from YouTube Music.';return}
-    helperVideo.links.set(key,id);updateHelperVideo(track);
-    status.textContent='';document.getElementById('music-helper-link-box').open=false;
-    document.getElementById('music-helper-play').focus();
+    const id=await recordingYouTube({title,artist},current);
+    if(!current())return;
+    if(!id){show('No matching video link found. Paste the link from YouTube Music.');return}
+    helperVideo.links.set(key,id);show('');
+    updateHelperVideo(laptopMusic.track);
+    if(!automatic)playHelperVideo(true);
   }catch{
-    if(helperVideo.key===key&&status.isConnected)status.textContent='Video lookup is unavailable. You can paste the link from YouTube Music.';
+    if(current())show('Video lookup is unavailable. Paste the link from YouTube Music.');
+  }finally{
+    if(helperVideo.lookup===request)helperVideo.lookup=null;
   }
 }
-function playHelperVideo(){
+function playHelperVideo(focus=false){
   if(!helperVideo.id)return;
   const frame=document.getElementById('music-helper-player');
+  if(frame.firstChild?.dataset.videoId===helperVideo.id){
+    if(focus)frame.firstChild.focus();
+    return;
+  }
   const iframe=youtubeFrame(helperVideo.id);
+  const src=new URL(iframe.src);
+  src.searchParams.set('autoplay','1');
+  src.searchParams.set('mute','1');
+  iframe.src=src.href;
+  iframe.dataset.videoId=helperVideo.id;
   iframe.title='YouTube Music video';
   frame.replaceChildren(iframe);
+  if(!musicIsPinned())document.getElementById('music-art').hidden=true;
   document.getElementById('music-helper-play').hidden=true;
-  document.getElementById('music-helper-link-box').open=false;
-  iframe.focus();
+  if(focus){document.getElementById('music-helper-link-box').open=false;iframe.focus()}
 }
 function updateMusicControls(){
   const current=musicTrack(),next=nextMusicTrack();
@@ -10741,7 +10913,7 @@ function musicButton(b){
   else if(action==='spotify-disconnect')spotDisconnect();
   else if(action==='spotify-client')spotSaveClient();
   else if(action==='helper-video-find')findHelperVideo();
-  else if(action==='helper-video-play')playHelperVideo();
+  else if(action==='helper-video-play')playHelperVideo(true);
   else if(action==='lb-connect')listenbrainzSet(true);
   else if(action==='lb-off')listenbrainzSet(false);
   else if(['up','down','remove'].includes(action))editMusic(action,id);
@@ -10876,29 +11048,50 @@ function placeFabMenu(){
 addEventListener('resize',placeFabMenu);
 function fabPick(id){
   if(id==='ai'){if(CHATOPEN){chatClose();return}document.getElementById('chatfab')?.click();return}
-  if(id==='calc'){const panel=document.getElementById('calc-panel');if(panel&&!panel.hidden){closeCalculator();return}if(PHONE()){if(CHATOPEN)chatClose();closeMusic()}calculator();document.getElementById(PHONE()?'calc-close':'calc-input')?.focus({preventScroll:true});return}
-  if(id==='timer'){const t=document.getElementById('timer-panel');if(t&&!t.hidden){t.hidden=true;return}if(PHONE()){closeCalculator();closeMusic();if(CHATOPEN)chatClose()}openTimer();return}
+  if(id==='calc'){const panel=document.getElementById('calc-panel');if(panel&&!panel.hidden){closeCalculator();return}if(PHONE()){if(CHATOPEN)chatClose();if(!musicIsPinned())closeMusic()}calculator();document.getElementById(PHONE()?'calc-close':'calc-input')?.focus({preventScroll:true});return}
+  if(id==='timer'){const t=document.getElementById('timer-panel');if(t&&!t.hidden){t.hidden=true;return}if(PHONE()){closeCalculator();if(!musicIsPinned())closeMusic();if(CHATOPEN)chatClose()}openTimer();return}
   if(id==='music'){if(MUSICOPEN){closeMusic();return}if(PHONE()){closeCalculator();if(CHATOPEN)chatClose()}openMusic()}
+}
+const MUSIC_PINNED='rq-music-pinned';
+const musicIsPinned=()=>!!document.getElementById('music-panel')?.classList.contains('music-pinned');
+function setMusicPinned(panel,pinned){
+  panel.classList.toggle('music-pinned',pinned);
+  panel.setAttribute('role',pinned?'complementary':'dialog');
+  const header=panel.querySelector('.calculator-head');
+  header.toggleAttribute('data-floating',!pinned);
+  header.title=pinned?'':'Drag to move. Double-click to put it back.';
+  const button=panel.querySelector('#music-pin');
+  button.textContent=pinned?'Expand player':'Pin player';
+  button.setAttribute('aria-pressed',pinned);
+  if(!pinned)panel._place();
 }
 function musicPanel(){
   let panel=document.getElementById('music-panel');
   if(!panel){
     panel=document.createElement('aside');panel.id='music-panel';panel.className='calculator musicpanel';panel.hidden=true;
     panel.setAttribute('role','dialog');panel.setAttribute('aria-labelledby','music-title');
-    panel.innerHTML='<header class="calculator-head" title="Drag to move. Double-click to put it back."><h2 id="music-title">Music</h2><button class="chip" id="music-close" type="button" aria-label="Close music">✕</button></header><div id="music-body"></div>';
+    panel.innerHTML='<header class="calculator-head"><h2 id="music-title">Music</h2><div class="music-head-actions"><button class="chip" id="music-pin" type="button">Pin player</button><button class="chip" id="music-close" type="button" aria-label="Close music">✕</button></div></header><div id="music-body"></div>';
     panel.addEventListener('click',e=>{
       const b=e.target.closest('button');if(!b)return;
       if(b.id==='music-close'){closeMusic(true);return}
+      if(b.id==='music-pin'){
+        const pinned=!musicIsPinned();
+        ls.set(MUSIC_PINNED,pinned);setMusicPinned(panel,pinned);updateMusicControls();
+        return;
+      }
       if(b.dataset.music)musicButton(b);
     });
-    document.body.append(panel);dragMove(panel,'amlq-pos-music','.calculator-head');
-    panel.addEventListener('dblclick',e=>{if(e.target.closest('.calculator-head')&&!e.target.closest('button'))panel._reset()});
+    document.body.append(panel);dragMove(panel,'amlq-pos-music','.calculator-head[data-floating]');
+    panel.addEventListener('dblclick',e=>{if(e.target.closest('[data-floating]')&&!e.target.closest('button'))panel._reset()});
   }
   return panel;
 }
-function closeMusic(restoreFocus=false){
+function closeMusic(restoreFocus=false,keepPin=false){
   const panel=document.getElementById('music-panel');if(!panel||panel.hidden)return;
-  panel.hidden=true;MUSICOPEN=false;stopLaptopMusicCheck();stopListenbrainz();document.getElementById('music-helper-player')?.replaceChildren();updateMusicControls();
+  panel.hidden=true;MUSICOPEN=false;stopLaptopMusicCheck();stopListenbrainz();
+  if(!keepPin&&musicIsPinned())ls.set(MUSIC_PINNED,false);
+  Object.assign(helperVideo,{key:'',id:'',lookup:null});
+  document.getElementById('music-helper-player')?.replaceChildren();updateMusicControls();
   const fab=document.getElementById('musicfab');fab?.setAttribute('aria-expanded','false');if(restoreFocus)fab?.focus({preventScroll:true});
 }
 function musicFab(){
@@ -10910,10 +11103,13 @@ function musicFab(){
     document.body.appendChild(fab);dragMove(fab,'amlq-pos-musicfab');fab.title='Music. Tap to open. Drag to move.';
   }
   fab.hidden=VIEW==='gate';
-  if(fab.hidden)closeMusic();
+  if(fab.hidden)closeMusic(false,true);
+  else if(!MUSICOPEN&&ls.get(MUSIC_PINNED,false))openMusic();
 }
 async function openMusic(){
-  const panel=musicPanel();MUSICOPEN=true;panel.hidden=false;requestAnimationFrame(()=>panel._place());
+  const panel=musicPanel();MUSICOPEN=true;panel.hidden=false;
+  setMusicPinned(panel,!!ls.get(MUSIC_PINNED,false));
+  if(!musicIsPinned())requestAnimationFrame(()=>panel._place());
   document.getElementById('musicfab')?.setAttribute('aria-expanded','true');
   setTimeout(()=>{watchLaptopMusic();watchSpotify()});
   if(music.loaded||music.busy){drawMusic();return}
@@ -10934,22 +11130,36 @@ function drawMusic(){
         <div id="music-helper-player"></div>
         <div class="row"><button type="button" class="chip" id="music-helper-play" data-music="helper-video-play" hidden>Show video</button>
         <a id="music-helper-watch" target="_blank" rel="noopener noreferrer" hidden>Open in YouTube Music</a></div>
-        <details id="music-helper-link-box"><summary>YouTube Music video</summary><div class="msrc-form">
+        <details id="music-helper-link-box"><summary>YouTube Music video</summary>
+          <label class="row"><input type="checkbox" id="music-helper-autoplay">Auto-play muted</label>
+          <p class="mut msrc-help">Looks up the title and artist in MusicBrainz when a video link is missing.</p><div class="msrc-form">
           <input type="url" id="music-helper-link" aria-label="YouTube Music video link" maxlength="2000" placeholder="Paste video link (optional)">
-          <button type="button" class="btn alt" data-music="helper-video-find">Find or open video</button></div><p id="music-helper-status" class="mut" role="status"></p></details>
+          <button type="button" class="btn alt" data-music="helper-video-find">Find or open video</button></div></details>
+        <p id="music-helper-status" class="mut" role="status"></p>
       </div>
       <div class="music-info"><div><span class="mut" id="music-current-label">Current track</span><div id="music-current"></div></div><div id="music-next-info"><span class="mut">Up next</span><div id="music-next-title"></div></div></div>
       <div id="music-external-controls">
       <div class="row" style="margin-top:12px"><button class="chip" data-music="previous" id="music-prev">Previous</button><button class="btn" data-music="toggle" id="music-play">Play</button><button class="chip" data-music="next" id="music-next">Next</button></div>
       <div class="row" style="margin-top:8px"><input id="music-seek" style="flex:1;accent-color:var(--co)" type="range" min="0" max="0" step="0.1" value="0" aria-label="Track position"><span class="mut" id="music-time">0:00 / 0:00</span></div></div>
       <p id="music-status" class="mut" role="status" style="margin:4px 0 0"></p><a id="music-watch" target="_blank" rel="noopener noreferrer" hidden>Open on YouTube</a></section><section class="zone music-sources"><h3>Connect your music</h3>${laptopMusicCard()}${listenbrainzCard()}</section>
-    <section class="zone" style="margin-top:14px"><div class="row" style="justify-content:space-between"><h3>Queue</h3><button class="btn alt" data-music="import" ${music.busy?'disabled':''}>Add audio files</button></div>
+    <section class="zone music-queue-section" style="margin-top:14px"><div class="row" style="justify-content:space-between"><h3>Queue</h3><button class="btn alt" data-music="import" ${music.busy?'disabled':''}>Add audio files</button></div>
       <input id="music-files" type="file" accept="audio/*,.mp3,.m4a,.wav,.flac,.ogg,.opus" multiple hidden>
       ${music.tracks.length?`<ol class="music-queue">${music.tracks.map((track,i)=>`<li><button type="button" class="music-track" data-music="play" data-track="${esc(track.id)}">${i+1}. ${esc(track.name)}</button>
         <div class="row"><button class="chip" data-music="up" data-track="${esc(track.id)}" ${music.busy||i===0?'disabled':''} aria-label="Move ${esc(track.name)} up">↑</button><button class="chip" data-music="down" data-track="${esc(track.id)}" ${music.busy||i===music.tracks.length-1?'disabled':''} aria-label="Move ${esc(track.name)} down">↓</button><button class="chip" data-music="remove" data-track="${esc(track.id)}" ${music.busy?'disabled':''} aria-label="Remove ${esc(track.name)}">Remove</button></div></li>`).join('')}</ol>`:`<p class="mut">${music.busy?'Loading playlist…':'Your queue is empty.'}</p>`}</section>`;
   if(video)box.querySelector('#music-helper-player').append(video);
   updateMusicControls();
 }
+document.addEventListener('change',event=>{
+  if(event.target.id!=='music-helper-autoplay')return;
+  const enabled=event.target.checked;
+  ls.set(HELPER_VIDEO_AUTOPLAY,enabled);
+  if(enabled)helperVideo.attempted=false;
+  else if(helperVideo.lookup){
+    helperVideo.lookup=null;
+    helperVideo.message='';
+  }
+  updateMusicControls();
+});
 
 function finishMusicEdit(){
   music.busy=false;
@@ -12032,7 +12242,7 @@ function tkSuggHTML(p){
 /* ---------- page ---------- */
 function trackerPage(){
   RV=null;
-  const head=`<div class="dashboard-head"><div class="row" style="align-items:center;gap:12px;justify-content:space-between"><h2>📋 Tracker</h2>`;
+  const head=`<div class="dashboard-head"><div class="row" style="align-items:center;gap:12px;justify-content:space-between"><div class="tk-heading"><h2>📋 Tracker</h2>${trackerUser()?'<button class="chip tk-guide-button" type="button" aria-label="Markdown import help" title="Markdown import help" aria-haspopup="dialog" aria-controls="tk-md-guide" data-tk="md-help">?</button>':''}</div>`;
   if(!trackerUser()){
     VIEW='tracker-locked';
     app.innerHTML=head+`</div></div><div class="gap"></div><section class="zone" style="max-width:560px"><h3>Sign in to use Tracker</h3><p class="mut" style="margin:8px 0 14px">Tracker is only for signed-in accounts, so your project notes are saved to your own account.</p>${typeof FIREBASE!=='undefined'&&FIREBASE&&!(window.claude&&window.claude.use)?'<button class="btn" data-tk="signin">Sign in with Google</button>':''}<p class="mut" id="syncst" style="margin:10px 0 0"></p></section>`;
@@ -12046,8 +12256,8 @@ function trackerPage(){
   let h=head+`<div class="row" style="gap:8px">${p&&tkMine(d).length>1?`<button class="chip" data-tk="list">⇄ Switch tracker (${tkMine(d).length})</button>`:''}<details class="xio tk-addm"><summary class="chip">＋ Add ▾</summary><div class="pf-menu" role="menu"><button role="menuitem" data-tk="new">＋ New tracker</button><button role="menuitem" data-tk="imp-open">📥 Import a chat or notes</button></div></details></div></div><p class="mut" style="margin-top:6px">${tkProjLine(p?1:0)}</p></div>`;
   if(TK.msg)h+=`<p class="mut" role="status" style="margin:10px 0 0">${esc(TK.msg)}</p>`;
   if(TK.form)h+=tkFormHTML(TK.form==='edit'?p:null);
-  if(TK.imp){app.innerHTML=h+tkImportHTML();return}
   h+=tkMarkdownGuide();
+  if(TK.imp){app.innerHTML=h+tkImportHTML();return}
   if(!p){
     app.innerHTML=h+`<div class="gap"></div><section class="zone"><h3>No tracker in this project yet</h3>${tkLoose(d).length&&tkPid()?`<p class="mut" style="margin:8px 0 0">You have ${tkPlural(tkLoose(d).length,'tracker')} not in a project. <button class="chip" data-tk="list">Show them</button></p>`:''}<p class="mut" style="margin:8px 0 14px">Export a chat with any AI (Claude, ChatGPT, Gemini…) as a Markdown (.md) file and import it. The steps, dates and to-do items are picked out for you. Or start an empty tracker.</p><div class="row"><button class="btn" data-tk="imp-open">📥 Import conversation</button><button class="btn alt" data-tk="new">＋ New tracker</button></div></section>`;
     return;
@@ -12480,18 +12690,23 @@ ${TK_MD_EXAMPLE}
 My notes or chat:
 [Paste your notes or chat here]`;
 function tkMarkdownGuide(){
-  return `<details class="tk-fsec tk-md-guide"><summary>How to prepare Markdown for Tracker</summary>
-    <ol class="tk-how">
-      <li><b>Start with the project name and the work you actually did.</b> Use one <code>#</code> heading for the project and one <code>##</code> heading per step. Choose specific titles such as “Tested the login form” so repeated imports can recognise the same work. Add one or two bullets about what you did and a <code>Result:</code> when you know the outcome.</li>
-      <li><b>Separate progress from plans.</b> Use <code>Status: Done</code>, <code>Doing</code> or <code>In review</code> to record progress. Put planned work under <code>## To do</code> with <code>- [ ]</code>. Use <code>- [x]</code> for finished checklist items. Turn lab instructions into to-dos until you have evidence you did the work.</li>
-      <li><b>Add details you can verify.</b> Use <code>Date: YYYY-MM-DD</code> for grouping by week and <code>Who:</code> for team work. <code>Files:</code> adds relevant paths to Project map. <code>Commit:</code> can record a real commit hash. Skip fields you don't know and remove passwords, keys and private details.</li>
-      <li><b>Use any AI tool or write it yourself.</b> Copy the prompt into your AI tool and replace its last line with your notes or chat. Check the output against your actual work. Save the Markdown as a plain-text <code>.md</code> file or paste it under <b>Or paste text</b>.</li>
-      <li><b>Review before saving.</b> In <b>＋ Add → Import a chat or notes</b>, choose your tracker under <b>Save to</b> and select <b>Review first</b>. Use the default on-device reader for formatted Markdown, then confirm the steps and to-dos before saving.</li>
-    </ol>
-    <div class="row"><button type="button" class="chip" data-tk="md-copy" data-tv="prompt">Copy prompt for any AI</button><button type="button" class="chip" data-tk="md-copy" data-tv="example">Copy example Markdown</button></div>
-    ${tkFbBox}
-    <details class="tk-more"><summary>See example Markdown</summary><pre><code>${esc(TK_MD_EXAMPLE)}</code></pre></details>
-  </details>`;
+  return `<dialog id="tk-md-guide" class="tk-md-guide" aria-labelledby="tk-md-title">
+    <div class="tk-guide-head"><h3 id="tk-md-title">Prepare Markdown for Tracker</h3><button type="button" class="chip" aria-label="Close Markdown help" data-tk="md-close">✕</button></div>
+    <div class="tk-guide-body">
+      <div class="tk-guide-fields">
+        <section><h4>Project and steps</h4><p>Use <code># Project name</code> and one specific <code>##</code> title per step. Add short bullets about what you did and a <code>Result:</code> when you know it. Keep titles consistent for future imports.</p></section>
+        <section><h4>Progress and to-dos</h4><p>Use <code>Status: Done</code>, <code>Doing</code> or <code>In review</code>. Under <code>## To do</code>, use <code>- [ ]</code> for plans and <code>- [x]</code> for finished checklist items. Keep lab instructions as plans until you’ve done them.</p></section>
+      </div>
+      <ol>
+        <li><b>Add details you know.</b> Use <code>Date: YYYY-MM-DD</code> to group work by week and <code>Who:</code> for team work. Add <code>Files:</code> for Project map or <code>Commit:</code> for a real Git hash. Leave out private details and keys.</li>
+        <li><b>Write it yourself or use any AI.</b> Paste the prompt into your AI tool, replace its last line with your notes, and check the result against your work. Save as plain-text <code>.md</code> or use <b>Or paste text</b>.</li>
+        <li><b>Import and review.</b> Open <b>＋ Add → Import a chat or notes</b>, choose <b>Save to</b>, then use <b>Review first</b>. The on-device reader understands this format.</li>
+      </ol>
+      <div class="tk-guide-actions"><button type="button" class="btn" data-tk="md-copy" data-tv="prompt">Copy prompt for any AI</button><button type="button" class="btn alt" data-tk="md-copy" data-tv="example">Copy example Markdown</button></div>
+      ${tkFbBox}
+      <details class="tk-guide-example"><summary>See example Markdown</summary><pre><code>${esc(TK_MD_EXAMPLE)}</code></pre></details>
+    </div>
+  </dialog>`;
 }
 function tkImportHTML(){
   const D=TK.draft,ai=tkAI();
@@ -12499,7 +12714,6 @@ function tkImportHTML(){
     const busy=TK.aiBusy,dis=busy?' disabled':'',n=TK.files.length;
     return `<div class="gap"></div><section class="zone"><div class="row" style="justify-content:space-between"><h3>📥 Import Markdown</h3><button class="chip" data-tk="imp-close">✕ Cancel</button></div>
     <p class="mut" style="margin:6px 0 12px">Add Markdown notes or exported chats. Tracker reads them on this device by default.</p>
-    ${tkMarkdownGuide()}
     <label class="tk-drop"><input type="file" id="tk-file" multiple accept=".md,.markdown,.txt,text/markdown,text/plain"${dis}><span class="tk-drop-ic" aria-hidden="true">📄</span><b>Drop .md files here</b><span class="mut">or click to choose</span></label>
     ${n?`<ul class="tk-files" aria-label="Files to import">${TK.files.map((f,i)=>`<li><span>📄 ${esc(f.name)}</span><small class="mut">${Math.max(1,Math.round(f.size/1024))} KB</small><button type="button" class="tk-x" data-tk="imp-rmfile" data-tv="${i}" aria-label="Remove ${esc(f.name)}" title="Remove"${dis}>×</button></li>`).join('')}</ul>`:''}
     <details class="tk-pastebox"${TK.pasted.trim()?' open':''}><summary>Or paste text</summary><textarea id="tk-paste" placeholder="User: …&#10;Assistant: …" aria-label="Paste a conversation"${busy?' readonly':''}>${esc(TK.pasted)}</textarea></details>
@@ -12545,6 +12759,8 @@ function tkCollect(){
 function trackerAction(a,v,b){
   if(a==='signin'){if(typeof syncSignIn==='function')syncSignIn();return}
   if(!trackerUser())return trackerPage();
+  if(a==='md-help'){app.querySelector('#tk-md-guide').showModal();return}
+  if(a==='md-close'){b.closest('dialog').close();return}
   if(a==='md-copy'){
     const prompt=v==='prompt';
     tkCopy(prompt?TK_MD_PROMPT:TK_MD_EXAMPLE,b.closest('.tk-md-guide'),
