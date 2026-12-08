@@ -4394,7 +4394,7 @@ function guessPage(){
     <div class="guess-opts">${r.opts.map((o,i)=>`<button class="opt${r.picked!=null&&o===r.ans?' ok':''}${r.picked===i&&o!==r.ans?' no':''}" data-a="guess-pick" data-v="${i}" ${r.picked!=null?'disabled':''}>${esc(o.name)}</button>`).join('')}</div>
     ${r.picked!=null?`<button class="btn" data-a="guess-next">${g.n>=total?'See score':'Next'}</button>`:''}
     <p class="mut" id="guess-keys" style="font-size:12px;margin:8px 0 0">Keys: 1–4 pick · Z ${opening?'longer clip':tiles?'reveal more':'zoom out'} · N next</p>
-    <p class="mut" style="font-size:12px;margin-top:10px">${opening?(r.track.video?'Opening videos from <a href="https://animethemes.moe" target="_blank" rel="noopener noreferrer">AnimeThemes</a>':'30-second previews from Apple Music (iTunes Search API).'):isChar?'Pictures from <a href="https://anilist.co" target="_blank" rel="noopener noreferrer">AniList</a>':scene?(/^scenes\//.test(r.ans.image||'')?'Scenery from opening videos on <a href="https://animethemes.moe" target="_blank" rel="noopener noreferrer">AnimeThemes</a>':'Episode scenes from <a href="https://kitsu.app" target="_blank" rel="noopener noreferrer">Kitsu</a>'):'Pictures from <a href="https://anilist.co" target="_blank" rel="noopener noreferrer">AniList</a>'}</p></section>`;
+    <p class="mut" style="font-size:12px;margin-top:10px">${opening?(r.track.video?'Opening videos from <a href="https://animethemes.moe" target="_blank" rel="noopener noreferrer">AnimeThemes</a>':(r.track.src==='at'?'Opening audio from <a href="https://animethemes.moe" target="_blank" rel="noopener noreferrer">AnimeThemes</a>':'30-second previews from Apple Music (iTunes Search API).')):isChar?'Pictures from <a href="https://anilist.co" target="_blank" rel="noopener noreferrer">AniList</a>':scene?(/^scenes\//.test(r.ans.image||'')?'Scenery from opening videos on <a href="https://animethemes.moe" target="_blank" rel="noopener noreferrer">AnimeThemes</a>':'Episode scenes from <a href="https://kitsu.app" target="_blank" rel="noopener noreferrer">Kitsu</a>'):'Pictures from <a href="https://anilist.co" target="_blank" rel="noopener noreferrer">AniList</a>'}</p></section>`;
   }
   app.innerHTML=`<div class="dashboard-head"><div class="row" style="align-items:center;gap:12px;flex-wrap:nowrap"><button class="backbtn" data-a="games" title="Back to Games" aria-label="Back to Games"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2>🎌 Anime quiz</h2></div></div>${webTabs(g.mode)}${body}`;
   /* keep keyboard focus in the game: Next after answering, else the first choice */
@@ -4416,7 +4416,7 @@ function guessImageHint(round,scene){
 function guessSongClue(round){
   const p=round.track,r=round,lim=r.picked!=null?30:songClip(guess,r.zoom);
   if(p.video)return `<div class="song-video"><video id="song-audio" src="${esc(p.video)}" preload="auto" playsinline></video><div class="song-box"><button class="song-play" data-a="guess-play-clip" aria-label="Play the clip again">▶</button><div><b id="song-time">0 / ${lim} s</b><p class="mut" style="margin:2px 0 0;font-size:13px">${r.picked!=null&&p.song?`“${esc(p.song)}”`:'Tap ▶ to play again'}</p></div></div></div>`;
-  return `<div class="song-box"><button class="song-play" data-a="guess-play-clip" aria-label="Play the clip again">▶</button><div><b id="song-time">0 / ${lim} s</b><p class="mut" style="margin:2px 0 0;font-size:13px">${r.picked!=null?`“${esc(p.song)}” by ${esc(p.artist)}${p.link?` · <a href="${esc(p.link)}" target="_blank" rel="noopener noreferrer">Apple Music ↗</a>`:''}`:'Tap ▶ to play again'}</p></div></div><audio id="song-audio" src="${esc(p.audio)}" preload="auto"></audio>`;
+  return `<div class="song-box"><button class="song-play" data-a="guess-play-clip" aria-label="Play the clip again">▶</button><div><b id="song-time">0 / ${lim} s</b><p class="mut" style="margin:2px 0 0;font-size:13px">${r.picked!=null?`“${esc(p.song)}”${p.artist?' by '+esc(p.artist):''}${p.link?` · <a href="${esc(p.link)}" target="_blank" rel="noopener noreferrer">Apple Music ↗</a>`:''}`:'Tap ▶ to play again'}</p></div></div><audio id="song-audio" src="${esc(p.audio)}" preload="auto"></audio>`;
 }
 app.addEventListener('input',event=>{
   if(event.target.id==='guess-count')guessRuns.scene.mediaCount=event.target.value;
@@ -4436,17 +4436,27 @@ async function makeAnimeMediaPlan(count,type,songMedia='audio'){
   const songCount=type==='song'?count:type==='mix'?Math.max(1,Math.floor(count/3)):0;
   const charCount=type==='char'?count:type==='mix'?Math.floor((count-songCount)/2):0;
   const sceneCount=count-songCount-charCount,video=songMedia==='video';
-  const scenes=sceneCount||charCount||(songCount&&video)?await guessLoadScenes():{chars:[]};
-  const songs=songCount?await(video?videoPick(songCount,scenes.chars):songPick(songCount)):[];
+  /* audio: AnimeThemes opening audio (many more anime) where the browser plays .ogg, topped up with Apple Music previews */
+  const ogg=!video&&!!document.createElement('audio').canPlayType('audio/ogg; codecs="opus"');
+  const scenes=sceneCount||charCount||(songCount&&(video||ogg))?await guessLoadScenes():{chars:[]};
+  let songs=[];
+  if(songCount&&video)songs=await videoPick(songCount,scenes.chars);
+  else if(songCount){
+    const want=ogg?Math.ceil(songCount*2/3):0;
+    const [themes,apple]=await Promise.all([want?videoPick(want,scenes.chars,'audio').catch(()=>[]):[],songPick(songCount).catch(()=>[])]);
+    songs=[...themes,...apple.filter(a=>!themes.some(t=>normT(t.anime).startsWith(normT(a.anime).split(' ')[0])))].slice(0,songCount);
+    if(songs.length<songCount&&ogg)songs=[...songs,...(await videoPick(songCount,scenes.chars,'audio').catch(()=>[])).filter(t=>!songs.some(s=>s.anime===t.anime))].slice(0,songCount);
+    songs=shuffle(songs);
+  }
   if(songs.length<songCount)throw new Error(`Found ${songs.length} playable opening clips. Choose fewer questions or try Scene.`);
   if((sceneCount||charCount)&&scenes.chars.length<4)throw new Error('Could not load the anime list. Try again.');
   return {chars:scenes.chars,plan:shuffle([...Array(sceneCount).fill(null),...Array(charCount).fill('char'),...songs]),title:ANIME_MEDIA_TITLES[type]};
 }
 /* opening videos: AnimeThemes GraphQL, looked up by AniList id. Prefers creditless (NC) cuts so on-screen credits do not give the title away. */
-async function videoPick(n,list){
+async function videoPick(n,list,kind='video'){
   const pool=shuffle(list.filter(c=>c.id)).slice(0,n+8);
   if(!pool.length)return [];
-  const q='{'+pool.map((c,i)=>'a'+i+':findAnimeByExternalSite(site:ANILIST,id:'+Number(c.id)+'){animethemes{type song{title{romaji}} animethemeentries{nsfw spoiler videos{nodes{link basename}}}}}').join(' ')+'}';
+  const q='{'+pool.map((c,i)=>'a'+i+':findAnimeByExternalSite(site:ANILIST,id:'+Number(c.id)+'){animethemes{type song{title{romaji}} animethemeentries{nsfw spoiler videos{nodes{link basename audio{link}}}}}}').join(' ')+'}';
   const r=await fetch('https://graphql.animethemes.moe/',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({query:q}),signal:AbortSignal.timeout(15000),credentials:'omit'});
   const data=(await r.json())?.data||{},out=[],names=list.map(c=>c.name);
   pool.forEach((c,i)=>{
@@ -4455,7 +4465,8 @@ async function videoPick(n,list){
     const op=ops[Math.floor(Math.random()*ops.length)];if(!op)return;
     const vids=(op.animethemeentries||[]).filter(e=>!e.nsfw&&!e.spoiler).flatMap(e=>e.videos?.nodes||[]).filter(v=>/^https:\/\/v\.animethemes\.moe\/[\w.-]+\.webm$/.test(v.link||''));
     const v=vids.find(x=>/-NC/.test(x.basename||''))||vids[0];if(!v)return;
-    out.push({anime:c.name,song:String(op.song?.title?.romaji||'').slice(0,120),artist:'',video:v.link,opts:shuffle([c.name,...shuffle(names.filter(a=>a!==c.name)).slice(0,3)])});
+    const media=kind==='audio'?(/^https:\/\/a\.animethemes\.moe\/[\w.-]+\.ogg$/.test(v.audio?.link||'')?{audio:v.audio.link,src:'at'}:null):{video:v.link};if(!media)return;
+    out.push({anime:c.name,song:String(op.song?.title?.romaji||'').slice(0,120),artist:'',...media,opts:shuffle([c.name,...shuffle(names.filter(a=>a!==c.name)).slice(0,3)])});
   });
   return out;
 }
