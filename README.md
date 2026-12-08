@@ -76,6 +76,8 @@ Files are read in your browser. Question generation sends the relevant text to y
 ## Sign in (required on the website)
 Use **Sign in with Google** for the main website. Firebase syncs your projects, progress, saved quizzes and Ask chats across your devices. AI key sync is optional. **Games** (Anime quiz, Chess against the computer or on one device) are open to everyone: when you are not signed in you see only **Sign in** and **Games**. Coins and online chess need an account. Guest players can join from a **Live game** QR code or an online chess link with a nickname. The Claude artifact works without website sign-in.
 
+First-time users open **Register**, choose their Google account, and can enter a username or keep their default name. Returning users use **Login**. The browser remembers the signed-in account. Use **Switch Google account** on Profile to choose a different one. An admin can remove a site registration under **Admin → Users**, which takes that user back to Register. The same Google account can recover its existing quiz progress after registering again.
+
 Open **Profile → Settings** for **Look** (theme), **Quiz** (chat history), **AI** (providers and keys), and **Account** (sync, backup, account deletion).
 
 ## AI

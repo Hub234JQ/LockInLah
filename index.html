@@ -517,7 +517,7 @@ body.chat-open #menufab:not(.open){z-index:40}
 .adm-directory-head{margin-bottom:12px}
 .adm-directory-head h3{margin:0}
 .adm-directory-head p{margin:3px 0 0;font-size:13px}
-.adm-directory-head .adm-q{flex:0 1 17rem;min-width:0;margin:0}
+.adm-directory-head .adm-q{flex:1 1 16rem;min-width:0;margin:0}
 .adm-directory-footer{margin-bottom:8px;font-size:13px}
 .adm-directory-footer button{min-height:44px}
 .adm-directory-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
@@ -3780,9 +3780,10 @@ document.addEventListener('click',e=>{document.querySelectorAll('details.xio[ope
 document.addEventListener('click',e=>{if(PF.menu&&!e.target.closest('.pf-pic-wrap')){PF.menu=false;app.querySelector('.pf-menu')?.remove();app.querySelector('.pf-pic')?.setAttribute('aria-expanded','false')}});
 /* noPhoto: the student removed their photo, so show initials even when Google has a photo */
 function saveProfileDetails(name,photo,noPhoto){noPhoto=!photo&&!!noPhoto;if(name||photo||noPhoto)ls.set(USER_PROFILE,{name,photo,...(noPhoto?{noPhoto:true}:{})});else ls.del(USER_PROFILE);boardsPush()}
+let registrationName='';
 function profileDetails(){
   const saved=ls.get(USER_PROFILE,null);
-  return {name:typeof saved?.name==='string'?saved.name.slice(0,40):'',photo:profilePhotoData(saved?.photo)?saved.photo:'',noPhoto:saved?.noPhoto===true};
+  return {name:(typeof saved?.name==='string'?saved.name.slice(0,40):'')||registrationName,photo:profilePhotoData(saved?.photo)?saved.photo:'',noPhoto:saved?.noPhoto===true};
 }
 function profilePhotoData(value){
   return typeof value==='string'&&value.length<=140000&&/^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(value);
@@ -3855,7 +3856,7 @@ function profile(){
     ${`<div class="pf-links"><button class="pf-link" data-a="friends" title="Your friends and invite link">👥<span>Friends</span></button><button class="pf-link" data-a="leaderboard">🏆<span>Leaderboard</span></button><button class="pf-link" data-a="settings" title="Look, study, AI and account settings">⚙️<span>Settings</span></button></div>`}</section>
     ${rows?`<section class="zone" style="margin-top:14px"><h3>Progress by project</h3><div class="pf-projs">${rows}</div></section>`:''}
     ${PF.view&&avatar?`<div class="pf-view" data-a="pf-view-close" role="dialog" aria-label="Profile photo, click to close"><img src="${esc(avatar)}" alt="" referrerpolicy="no-referrer"></div>`:''}
-    ${SY.user&&!SY.user.isAnonymous?'<p class="pf-out"><button class="chip" data-a="syncout">↪ Sign out</button></p>':''}`;
+    ${SY.user&&!SY.user.isAnonymous?'<p class="pf-out"><button class="chip" data-a="syncin">Switch Google account</button> <button class="chip" data-a="syncout">↪ Sign out</button></p>':''}`;
   const nameBox=document.getElementById('profile-name');
   nameBox?.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();app.querySelector('[data-a=profile-save]')?.click()}else if(e.key==='Escape')app.querySelector('[data-a=profile-cancel]')?.click()});
   const image=document.getElementById('profile-avatar-image');
@@ -6418,6 +6419,7 @@ function watchAnimeAccess(user){
   const update=allowed=>{
     if(SY.user?.uid!==user.uid||restrictedAnime.allowed===allowed)return;
     restrictedAnime.allowed=allowed;
+    if(allowed)checkDailyFolderSync();
     if(!bonusQuizOwner())clearRestrictedAnimeRun(bonusQuiz);
     if(!canOpenUnlimitedQuiz()){clearRestrictedAnimeRun();clearUnlimitedCover();restrictedAnime.sourceUrl=''}
     if(!restoreUnlimitedQuiz())redrawAnimeTabs();
@@ -6532,6 +6534,7 @@ const UQ_RECENT='amlq-uq-recent';
 const BONUS_LENGTHS={hard:2,normal:5,easy:10};
 const BONUS_HINT_COST=30;
 const BONUS_CLIP_SECONDS=10;
+const BONUS_SYNC_INTERVAL=24*60*60*1000;
 const bonusDurations=new Map();
 let bonusDbPromise,bonusPlayer,bonusMediaUrl,bonusExport,bonusFolders;
 function bonusQuizOwner(){return adultAnimeAllowed()&&!SY.user?.isAnonymous?SY.user?.uid:''}
@@ -6620,7 +6623,7 @@ async function refreshBonusPlay(){
       play.disabled=!count;
       status.textContent=count?`${count} video${count===1?'':'s'} selected`
         :sources.length?'Select a source with videos to start.'
-          :bonusLibraryOwner()?'Link a folder or video in Admin → Bonus Quiz videos.':'No videos available for this account in this browser.';
+          :bonusLibraryOwner()?'Link a folder or video in Admin → Folder Quiz.':'No videos available for this account in this browser.';
     }
     options.onchange=event=>{
       const input=event.target;
@@ -6642,8 +6645,8 @@ async function refreshBonusPlay(){
 }
 function bonusLibraryPanel(){
   return `<section id="bonus-library" aria-labelledby="bonus-management-title">
-    <div class="bonus-head"><div><h3 id="bonus-management-title">Bonus Quiz videos</h3>
-      <p class="mut">MP4 and WebM video only.</p></div></div>
+      <div class="bonus-head"><div><h3 id="bonus-management-title">Folder Quiz</h3>
+      <p class="mut">MP4 and WebM only. Linked folders sync daily while the site is open and whenever you start a quiz.</p></div></div>
     <section class="bonus-panel" aria-label="Linked sources">
       <div class="bonus-library-toolbar">
         <label class="bonus-search">${ic('search')}<input id="bonus-library-filter" type="search" aria-label="Find a source" placeholder="Search folders or videos"></label>
@@ -6760,7 +6763,7 @@ async function syncBonusSource(entry,askPermission=false){
     return entry.files;
   })();
   try{return await entry.job}
-  finally{entry.job=null}
+  finally{entry.job=null;entry.checkedAt=Date.now()}
 }
 async function scanBonusSources(entries){
   const files=[];
@@ -6770,6 +6773,24 @@ async function scanBonusSources(entries){
   }
   return files;
 }
+let bonusDailyJob;
+function checkDailyFolderSync(){
+  const owner=bonusQuizOwner();
+  if(!owner||document.hidden||bonusDailyJob)return;
+  bonusDailyJob=(async()=>{
+    const library=await loadBonusFolders(owner);
+    if(owner!==bonusQuizOwner())return;
+    const due=library.entries.filter(entry=>entry.handle&&Date.now()-(entry.checkedAt||0)>=BONUS_SYNC_INTERVAL);
+    if(!due.length)return;
+    await scanBonusSources(due);
+    if(owner!==bonusQuizOwner())return;
+    renderBonusFolders(app.querySelector('#bonus-library'),library);
+    refreshBonusPlay();
+  })().catch(()=>{}).finally(()=>{bonusDailyJob=null});
+}
+setInterval(checkDailyFolderSync,5*60*1000);
+document.addEventListener('visibilitychange',checkDailyFolderSync);
+window.addEventListener('focus',checkDailyFolderSync);
 function bindBonusFolders(panel,library){
   const choose=panel.querySelector('#bonus-choose-folder'),chooseFiles=panel.querySelector('#bonus-choose-files');
   const picker=panel.querySelector('#bonus-folder-picker'),filePicker=panel.querySelector('#bonus-video-picker');
@@ -10462,6 +10483,10 @@ app.addEventListener('click',e=>{
   else if(a==='guest-join'){guestJoin()}
   else if(a==='guest-leave'){guestStart('')}
   else if(a==='syncout'){syncSignOut()}
+  else if(a==='auth-screen'){
+    AUTH_SCREEN.mode=b.dataset.v==='register'?'register':'login';gate();
+  }
+  else if(a==='auth-retry'&&AUTH_SCREEN.user)checkAppRegistration(AUTH_SCREEN.user)
   else if(a==='admin'||a==='adm-load'){adminLoad();if(a==='admin')window.scrollTo(0,0)}
   else if(a==='adm-feat'){
     const feature=ADMIN_FEATURES.find(f=>f.key===b.dataset.v);
@@ -10473,12 +10498,16 @@ app.addEventListener('click',e=>{
   else if(a==='adm-tab'){
     if(b.dataset.v==='bonus-videos'&&!bonusLibraryOwner())return;
     if(ADM.tab!==b.dataset.v){ADM.accountPage=0;ADM.accountQuery=''}
-    ADM.tab=b.dataset.v;adminPage();if(ADM.tab==='features')loadAnimeAccess();
+    ADM.tab=b.dataset.v;adminPage();if(ADM.tab==='bonus-videos')loadAnimeAccess();
   }
   else if(a==='adm-anime-grant')setAnimeGrant(b.dataset.uid,b.dataset.v==='on')
   else if(a==='adm-anime-refresh')loadAnimeAccess()
   else if(a==='uq-cover-save'||a==='uq-cover-reset')saveUnlimitedCover(a==='uq-cover-reset')
-  else if(a==='adm-registration')openAdminRegistration(b.dataset.uid)
+  else if(a==='adm-registration'){
+    const name=b.closest('.adm-row')?.querySelector('b')?.textContent||'this user';
+    showModal('Delete registration?',`Remove the site registration for ${esc(name)}? They’ll need to register again after signing in with Google. Registering again restores their existing quiz progress.`,
+      'Delete registration',()=>removeAppRegistration(b.dataset.uid),true);
+  }
   else if(a==='adm-set'){const on=b.dataset.v==='1',name=b.closest('.adm-row')?.querySelector('b')?.textContent||'this user';showModal(on?'Make admin?':'Remove admin?',on?esc(name)+' will be able to see every user and change admins.':esc(name)+' will become a normal user.',on?'Make admin':'Remove admin',()=>adminSet(b.dataset.uid,on),!on)}
   else if(a==='sync-delete'){if(!delOk())return;showModal('Delete your account?','All your projects, answers, settings and leaderboard score on this site will be deleted from the cloud and this device. <b>This can’t be undone.</b> Google will ask you to confirm.','Delete forever',()=>syncDeleteAccount(),true)}
   else if(a==='syncnow'){if(SY.user){syncStatus('Syncing…');syncStart()}}
@@ -10632,6 +10661,7 @@ function wipeLocal(){tabView=null;try{sessionStorage.removeItem(TAB_VIEW_KEY)}ca
   PROJS.splice(0,PROJS.length);P={};S=null;SY.pushed={};SY.queue.clear()}
 const SDEV=Math.random().toString(36).slice(2,10);
 const SY={user:null,status:'',ready:false,loading:false,au:null,fs:null,auth:null,db:null,unsub:null,applying:false,queue:new Set(),timer:null,writing:null,pushed:{}};
+const AUTH_SCREEN={mode:'login',user:null,checking:false,retry:false,saving:false,unsub:null};
 const CDB={on:false,col:null,busy:false,first:true,unsub:null};
 const syncable=k=>/^amlq-/.test(k)&&!/^amlq-sync/.test(k)&&!['amlq-est','amlq-flash','amlq-chatpos'].includes(k);
 const sref=id=>SY.fs.doc(SY.db,'users',SY.user.uid,'kv',id);
@@ -10728,20 +10758,24 @@ function syncRefresh(ch){
   if(VIEW==='home')home();else if(VIEW==='proj'&&!NPFORM&&!EDP&&!NPT&&!MAN)projects();else if(VIEW==='settings')settings();else if(VIEW==='profile')profile();
 }
 async function syncStart(){
-  const F=SY.fs,col=F.collection(SY.db,'users',SY.user.uid,'kv');syncStatus('Syncing…');
-  let snap;try{snap=await F.getDocs(col)}catch(e){syncStatus('Could not reach the sync database ('+(e.code||'error')+').');return}
+  const user=SY.user;
+  if(!user)return;
+  const F=SY.fs,col=F.collection(SY.db,'users',user.uid,'kv');syncStatus('Syncing…');
+  let snap;try{snap=await F.getDocs(col)}catch(e){if(SY.user===user)syncStatus('Could not reach the sync database ('+(e.code||'error')+').');return}
+  if(SY.user!==user)return;
   const remote={},ch=[];snap.forEach(d=>{remote[d.id]=d.data()});
   for(const id in remote){const r=syncApply(id,remote[id]);if(r)ch.push(r)}
   const m=lsr(SMETA,{});
   for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!syncable(k))continue;if(k===PKEY){SY.queue.add(k);continue}const r=remote[k];if(!r||(m[k]||0)>r.t)SY.queue.add(k)}
   SY.queue.add(PKEY);await syncPush();
+  if(SY.user!==user)return;
   if(!lsr(AMLK,false)&&!lsr(AMLOFF,false)&&remote['amlq-lab-v1:p']&&!remote['amlq-lab-v1:p'].del){ls.set(AMLK,true);await syncPush()}
   if(lsr(AMLK,false)&&!AMLON){location.reload();return}
   if(ch.includes(AKEY)&&(lsr(AKEY,'aml')!==(PROJ?PROJ.id:'aml'))){location.reload();return}
   syncRefresh(ch);coinsCatchUp(remote);
   if(SY.status==='Syncing…')syncStatus('Synced ✓');
   if(SY.unsub)SY.unsub();
-  SY.unsub=F.onSnapshot(col,s=>{const c=[];s.docChanges().forEach(x=>{if(x.type==='removed'||x.doc.metadata.hasPendingWrites)return;const d=x.doc.data();if(d.dev===SDEV)return;const r=syncApply(x.doc.id,d);if(r)c.push(r)});
+  SY.unsub=F.onSnapshot(col,s=>{if(SY.user!==user)return;const c=[];s.docChanges().forEach(x=>{if(x.type==='removed'||x.doc.metadata.hasPendingWrites)return;const d=x.doc.data();if(d.dev===SDEV)return;const r=syncApply(x.doc.id,d);if(r)c.push(r)});
     if(c.length){syncRefresh(c);syncStatus('Updated from your other device ✓')}},e=>syncStatus('Sync stopped ('+(e.code||'error')+'). Reload the page.'));
 }
 /* ---------- claude.ai version: progress saved in the viewer's own claude.ai account ---------- */
@@ -10801,26 +10835,130 @@ async function loadSync(){
   try{
     const [a,au,fs]=await Promise.all(['firebase-app.js','firebase-auth.js','firebase-firestore.js'].map(f=>import(SYNC_SDK+f)));
     const fapp=a.initializeApp(FIREBASE);SY.au=au;SY.fs=fs;SY.auth=au.getAuth(fapp);SY.db=fs.getFirestore(fapp);SY.ready=true;
-    au.onAuthStateChanged(SY.auth,u=>{const last=lsr(SUID,'');
-      if(u&&u.isAnonymous){
-        SY.user=u;ISADMIN=false;watchAnimeAccess(u);
-        if(VIEW==='gate'&&!(canRestoreTab()&&tabView.view==='live'&&tabView.live?.player&&restoreTabLive(tabView.live)))gate();
-        return;
-      }
-      if(u&&GUEST){GUEST=false;if(liveGame?.room||!liveGame?.joinOnly){if(liveGame&&!liveGame.room)PENDING_JOIN=liveGame.code||null;closeLiveGame()}}
-      if(u&&last&&last!==u.uid){wipeLocal();rawSet(SUID,JSON.stringify(u.uid));location.reload();return}
-      if(!u&&last){wipeLocal()}
-      if(u)rawSet(SUID,JSON.stringify(u.uid));
-      SY.user=u||null;watchAnimeAccess(SY.user);if(!u)ISADMIN=false;if(u){ls.set(SON,true);syncStart();const adminReady=adminCheck();if(canRestoreTab()&&tabView.view==='admin')adminReady.then(()=>{if(VIEW==='admin'&&ISADMIN)adminLoad()});memberPing();setTimeout(()=>boardsPush(),8000);if(GATE)enterApp();autoJoinLiveInvite()}else{syncStop();if(GATE){ENTERED=false;closeModal();CHATOPEN=false;chatUI();return gate()}syncStatus('')}if(VIEW==='settings')settings()});
+    au.onAuthStateChanged(SY.auth,handleGoogleSession);
     au.getRedirectResult(SY.auth).catch(e=>syncStatus('Sign-in failed ('+(e.code||'error')+').'));
   }catch(e){syncStatus('Could not load sync. Check your internet.')}
   SY.loading=false;if(VIEW==='settings')settings();
 }
+const memberRef=uid=>SY.fs.doc(SY.db,'members',uid);
+function clearAppRegistrationWatch(){
+  AUTH_SCREEN.unsub?.();
+  AUTH_SCREEN.unsub=null;
+}
+function handleGoogleSession(user){
+  const last=lsr(SUID,'');
+  clearAppRegistrationWatch();
+  AUTH_SCREEN.user=user&&!user.isAnonymous?user:null;
+  AUTH_SCREEN.checking=AUTH_SCREEN.retry=AUTH_SCREEN.saving=false;
+  registrationName='';
+  if(user?.isAnonymous){
+    SY.user=user;ISADMIN=false;watchAnimeAccess(user);
+    if(VIEW==='gate'&&!(canRestoreTab()&&tabView.view==='live'&&tabView.live?.player&&restoreTabLive(tabView.live)))gate();
+    return;
+  }
+  if(user&&GUEST){GUEST=false;if(liveGame?.room||!liveGame?.joinOnly){if(liveGame&&!liveGame.room)PENDING_JOIN=liveGame.code||null;closeLiveGame()}}
+  if(user&&last&&last!==user.uid){wipeLocal();rawSet(SUID,JSON.stringify(user.uid));location.reload();return}
+  if(!user&&last)wipeLocal();
+  clearTimeout(SY.timer);
+  syncStop();
+  SY.user=null;ISADMIN=false;watchAnimeAccess(null);
+  if(user){
+    rawSet(SUID,JSON.stringify(user.uid));
+    checkAppRegistration(user);
+    return;
+  }
+  AUTH_SCREEN.mode='login';
+  if(GATE){ENTERED=false;closeModal();CHATOPEN=false;chatUI();gate()}
+  else{syncStatus('');if(VIEW==='settings')settings()}
+}
+function requireAppRegistration(){
+  clearAppRegistrationWatch();
+  clearTimeout(SY.timer);syncStop();
+  if(liveGame&&!liveGame.joinOnly)closeLiveGame();
+  chOnlineStop();
+  SY.user=null;ISADMIN=false;registrationName='';
+  watchAnimeAccess(null);
+  AUTH_SCREEN.mode='register';AUTH_SCREEN.checking=AUTH_SCREEN.retry=false;
+  ENTERED=false;closeModal();CHATOPEN=false;chatUI();
+  syncStatus('');
+  gate();
+}
+function activateAppRegistration(user,data){
+  if(AUTH_SCREEN.user!==user||SY.user===user)return;
+  AUTH_SCREEN.retry=false;
+  registrationName=data?.name||'';
+  SY.user=user;
+  syncStatus('');
+  watchAnimeAccess(user);
+  AUTH_SCREEN.unsub=SY.fs.onSnapshot(memberRef(user.uid),{includeMetadataChanges:true},snapshot=>{
+    if(AUTH_SCREEN.user!==user||SY.user!==user||snapshot.metadata?.fromCache||snapshot.metadata?.hasPendingWrites)return;
+    if(!snapshot.exists())requireAppRegistration();
+  },()=>{});
+  ls.set(SON,true);
+  syncStart();
+  const adminReady=adminCheck();
+  if(canRestoreTab()&&tabView.view==='admin')adminReady.then(()=>{if(VIEW==='admin'&&ISADMIN)adminLoad()});
+  memberPing();
+  setTimeout(()=>{if(SY.user===user)boardsPush()},8000);
+  if(GATE||VIEW==='gate')enterApp();
+  autoJoinLiveInvite();
+  if(VIEW==='settings')settings();
+}
+async function checkAppRegistration(user){
+  if(AUTH_SCREEN.user!==user||AUTH_SCREEN.checking)return;
+  AUTH_SCREEN.checking=true;AUTH_SCREEN.retry=false;
+  syncStatus('Checking your registration…');
+  if(VIEW==='gate')gate();
+  try{
+    const snapshot=await SY.fs.getDocFromServer(memberRef(user.uid));
+    if(AUTH_SCREEN.user!==user)return;
+    AUTH_SCREEN.checking=false;
+    if(snapshot.exists())activateAppRegistration(user,snapshot.data());
+    else requireAppRegistration();
+  }catch{
+    if(AUTH_SCREEN.user!==user)return;
+    AUTH_SCREEN.checking=false;AUTH_SCREEN.retry=true;
+    syncStatus('Could not check your registration. Check your connection and try again.');
+    if(VIEW==='gate')gate();
+  }
+}
+async function registerAppAccount(form){
+  const {user}=AUTH_SCREEN;
+  if(!user||SY.user||AUTH_SCREEN.checking||AUTH_SCREEN.saving)return;
+  const name=String(new FormData(form).get('username')||'').trim().slice(0,40)||firstName(user.displayName).slice(0,40)||'Player';
+  const {fs,db}=SY,ref=memberRef(user.uid);
+  AUTH_SCREEN.saving=true;
+  form.querySelector('button[type="submit"]').disabled=true;
+  syncStatus('Saving your registration…');
+  try{
+    const member=await fs.runTransaction(db,async tx=>{
+      const snapshot=await tx.get(ref);
+      if(snapshot.exists())return snapshot.data();
+      const data={name,email:maskEmail(user.email)};
+      tx.set(ref,{...data,lastSeen:fs.serverTimestamp()});
+      return data;
+    });
+    if(AUTH_SCREEN.user===user)activateAppRegistration(user,member);
+  }catch(error){
+    if(AUTH_SCREEN.user===user)syncStatus('Could not register ('+(error.code||'error')+'). Try again.');
+  }finally{
+    if(AUTH_SCREEN.user===user){AUTH_SCREEN.saving=false;form.querySelector('button[type="submit"]').disabled=false}
+  }
+}
 async function syncSignIn(){
-  await syncLoad();if(!SY.ready)return;const au=SY.au,pr=new au.GoogleAuthProvider();syncStatus('Opening Google sign-in…');
-  try{await au.signInWithPopup(SY.auth,pr)}
-  catch(e){if(/popup-blocked|operation-not-supported|popup-closed-by-user/.test(e.code||'')&&e.code!=='auth/popup-closed-by-user')return au.signInWithRedirect(SY.auth,pr);
-    syncStatus(e.code==='auth/popup-closed-by-user'?'Sign-in cancelled.':e.code==='auth/unauthorized-domain'?'This site address is not allowed in Firebase yet (add it under Authentication → Settings → Authorized domains).':'Sign-in failed ('+(e.code||'error')+').')}
+  await syncLoad();if(!SY.ready)return;
+  const au=SY.au,pr=new au.GoogleAuthProvider();
+  pr.setCustomParameters({prompt:'select_account'});
+  syncStatus('Opening Google sign-in…');
+  try{
+    if(SY.user&&!SY.user.isAnonymous)await syncPush();
+    await au.setPersistence(SY.auth,au.browserLocalPersistence);
+    const {user}=await au.signInWithPopup(SY.auth,pr);
+    if(AUTH_SCREEN.user===user&&!SY.user)checkAppRegistration(user);
+  }catch(e){
+    if(/popup-blocked|operation-not-supported/.test(e.code||''))return au.signInWithRedirect(SY.auth,pr);
+    syncStatus(e.code==='auth/popup-closed-by-user'?'Sign-in cancelled.':e.code==='auth/unauthorized-domain'?'This site address is not allowed in Firebase yet (add it under Authentication → Settings → Authorized domains).':'Sign-in failed ('+(e.code||'error')+').');
+  }
 }
 /* delete the Google sign-in account: saved data in the cloud, leaderboard score, the login, then this device's copy */
 function delOk(){const i=document.getElementById('del-confirm'),v=(i?.value||'').trim().toLowerCase();return !!SY.user&&!!v&&v===(SY.user.email||'delete').toLowerCase()}
@@ -10860,15 +10998,19 @@ async function adminCheck(){
   }
   if(VIEW==='settings')settings();
   if(ANIME_MANAGER){
+    checkDailyFolderSync();
     if(VIEW==='admin'){
       adminPage();
-      if(ADM.tab==='features')loadAnimeAccess();
+      if(ADM.tab==='bonus-videos')loadAnimeAccess();
     }else if(!restoreUnlimitedQuiz())redrawAnimeTabs();
   }
 }
 async function memberPing(){
-  if(!SY.user||!SY.fs||SY.user.isAnonymous)return;memberPing.at=Date.now();
-  try{await SY.fs.setDoc(SY.fs.doc(SY.db,'members',SY.user.uid),{name:firstName(SY.user.displayName).slice(0,40),email:maskEmail(SY.user.email),lastSeen:SY.fs.serverTimestamp()})}catch(e){}
+  const user=SY.user;
+  if(!user||!SY.fs||user.isAnonymous)return;
+  memberPing.at=Date.now();
+  try{await SY.fs.updateDoc(memberRef(user.uid),{email:maskEmail(user.email),lastSeen:SY.fs.serverTimestamp()})}
+  catch(error){if(error?.code==='not-found'&&SY.user===user&&AUTH_SCREEN.user===user)requireAppRegistration()}
 }
 const ONLINE_MS=5*60000;
 setInterval(()=>{if(document.visibilityState==='visible'&&SY.user&&!SY.user.isAnonymous)memberPing()},2*60000);
@@ -10882,6 +11024,7 @@ app.addEventListener('input',event=>{
   }
 });
 app.addEventListener('submit',event=>{
+  if(event.target.id==='app-registration'){event.preventDefault();registerAppAccount(event.target)}
   if(event.target.id==='restricted-anime-source'){event.preventDefault();restrictedAnimeAction('restricted-anime-start',1)}
   if(event.target.id==='bonus-guess'){
     event.preventDefault();
@@ -10896,7 +11039,7 @@ app.addEventListener('submit',event=>{
   else if(event.target.id==='uq-cover-form'){event.preventDefault();previewUnlimitedCover()}
 });
 function refreshAnimeAdmin(){
-  if(VIEW==='admin'&&ADM.tab==='features'&&ANIME_MANAGER)adminPage();
+  if(VIEW==='admin'&&ADM.tab==='bonus-videos'&&ANIME_MANAGER)adminPage();
 }
 async function loadAnimeAccess(){
   if(!ANIME_MANAGER||animeAdmin.busy)return;
@@ -11079,28 +11222,49 @@ function animeSourceError(error){
     ?'Could not read this URL from the browser. Try another public catalog or API link.'
     :error.message;
 }
-function openAdminRegistration(uid){
-  if(!ANIME_MANAGER||!uid||uid===SY.user?.uid||(!animeAdmin.rows.some(row=>row.uid===uid)&&!animeAdmin.allowed.has(uid)))return;
-  const url=`https://console.firebase.google.com/project/${FIREBASE.projectId}/authentication/users`;
-  showModal('Delete account in Firebase',`Find this Account ID in Firebase Authentication and use its Delete account action. This removes the sign-in registration. Saved quiz data is stored separately.<br><br><code style="user-select:all;overflow-wrap:anywhere">${esc(uid)}</code>`,'Open Firebase Authentication',()=>window.open(url,'_blank','noopener,noreferrer'),false);
+async function removeAppRegistration(uid){
+  if(!ISADMIN||!uid||uid===SY.user?.uid||ADM.admins.has(uid)||!ADM.rows?.some(row=>row.uid===uid))return;
+  const {fs,db,user}=SY;
+  try{
+    const batch=fs.writeBatch(db);
+    batch.delete(fs.doc(db,'members',uid));
+    if(ANIME_MANAGER)batch.delete(animeAccessRef(uid));
+    await batch.commit();
+    if(SY.user!==user)return;
+    ADM.rows=ADM.rows.filter(row=>row.uid!==uid);
+    animeAdmin.rows=animeAdmin.rows.filter(row=>row.uid!==uid);
+    if(ANIME_MANAGER)animeAdmin.allowed.delete(uid);
+    ADM.msg='Registration removed. The user must register again after signing in.';
+  }catch(error){
+    if(SY.user!==user)return;
+    ADM.msg='Could not remove registration ('+(error.code||'error')+').';
+  }
+  if(VIEW==='admin')adminPage();
 }
 function animeAccountsPanel(){
   const accounts=new Map(animeAdmin.rows.map(row=>[row.uid,row]));
   for(const uid of animeAdmin.allowed)if(!accounts.has(uid))accounts.set(uid,{uid,name:'Unknown account'});
+  const hasAccess=uid=>uid===SY.user?.uid?feat('unlimited-quiz'):animeAdmin.allowed.has(uid);
+  const accessCount=[...accounts.keys()].filter(hasAccess).length;
   const label=row=>JSON.stringify([(row.name||'Unnamed account').trim().toLowerCase(),maskEmail(row.email).toLowerCase()]);
   const counts=new Map();
   for(const row of accounts.values()){const key=label(row);counts.set(key,(counts.get(key)||0)+1)}
   return `<section class="adm-anime-section" aria-labelledby="adm-anime-heading">
-    <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:10px"><h3 id="adm-anime-heading">Bonus Quiz accounts</h3>
-      <button class="chip" data-a="adm-anime-refresh" ${animeAdmin.busy?'disabled':''}>Refresh accounts</button></div>
-    <p class="mut" role="status">${esc(animeAdmin.msg)}</p>
+    <div class="adm-directory-head"><div><h3 id="adm-anime-heading">Quiz access</h3>
+      <p class="mut">${accessCount} allowed · ${accounts.size} accounts</p></div>
+      <button class="chip" data-a="adm-anime-refresh" ${animeAdmin.busy?'disabled':''}>${ic('refresh')} Refresh</button></div>
+    ${animeAdmin.msg?`<p class="mut" role="status">${esc(animeAdmin.msg)}</p>`:''}
     ${animeAdmin.ready?`<details class="adm-access-list" ${animeAdmin.accountsOpen?'open':''}>
-      <summary>Manage accounts <span class="mut">${animeAdmin.allowed.size} allowed · ${accounts.size} total</span></summary>
+      <summary>Manage access</summary>
       <div class="adm-access-grid">${[...accounts.values()].map(row=>{
-      const allowed=animeAdmin.allowed.has(row.uid);
+      const self=row.uid===SY.user?.uid,allowed=hasAccess(row.uid);
       const email=maskEmail(row.email),duplicate=counts.get(label(row))>1;
-      return `<div class="adm-access-card"><div class="adm-who"><b>${esc(row.name||'Unnamed account')}${row.uid===SY.user?.uid?' <span class="mut">(you)</span>':''}</b>${email?`<span class="mut">${esc(email)}</span>`:''}${duplicate||!email?`<span class="mut adm-account-id">Account ID <code>${esc(row.uid)}</code></span>`:''}</div><button class="chip" data-a="adm-anime-grant" data-uid="${esc(row.uid)}" data-v="${allowed?'off':'on'}" ${animeAdmin.busy?'disabled':''}>${allowed?'Remove 18+':'Allow 18+'}</button>${row.uid===SY.user?.uid?'':`<button class="chip" data-a="adm-registration" data-uid="${esc(row.uid)}">Delete account…</button>`}</div>`;
-    }).join('')||'<p class="mut">No signed-in accounts yet.</p>'}</div></details>`:''}</section>`;
+      const action=self?'data-a="adm-feat" data-v="unlimited-quiz"':`data-a="adm-anime-grant" data-uid="${esc(row.uid)}" data-v="${allowed?'off':'on'}"`;
+      return `<div class="adm-access-card"><div class="adm-who"><b>${esc(row.name||'Unnamed account')}${self?' <span class="mut">(you)</span>':''}</b>
+        ${email?`<span class="mut">${esc(email)}</span>`:''}${duplicate||!email?`<span class="mut adm-account-id"><code>${esc(row.uid)}</code></span>`:''}</div>
+        <button class="chip" ${action} ${animeAdmin.busy?'disabled':''}>${allowed?'Disallow':'Allow'}</button></div>`;
+    }).join('')||'<p class="mut">No registered accounts yet.</p>'}</div></details>`:''}</section>`;
+
 }
 async function adminLoad(){
   if(!ISADMIN)return;ADM.busy=true;ADM.msg='';adminPage();
@@ -11114,7 +11278,7 @@ async function adminLoad(){
     ADM.rows.forEach(r=>{const m=maskEmail(r.email);if(r.email&&m!==r.email){r.email=m;fs.updateDoc(fs.doc(db,'members',r.uid),{email:m}).catch(()=>{})}});
   }catch(e){ADM.msg='Could not load users: '+(e?.code||e?.message||'error')+'. Check that the rules in firestore/admin.rules are added in the Firebase console.'}
   ADM.busy=false;adminPage();
-  if(ADM.tab==='features')loadAnimeAccess();
+  if(ADM.tab==='bonus-videos')loadAnimeAccess();
 }
 function adminPage(){
   const accounts=app.querySelector('.adm-anime-section details');
@@ -11139,25 +11303,26 @@ function adminPage(){
         <b>${esc(r.name||'(no name)')}${self?' <span class="mut">(you)</span>':''}</b></div>
       <div class="adm-who">${email?`<span class="mut">${esc(email)}</span>`:''}<span class="mut adm-seen">${on?'<span class="adm-on">Online now</span>':'Last seen '+esc(when(r.lastSeen))}</span>
         ${isA?'<span><span class="tag">Admin</span></span>':''}</div>
-      ${self?'':`<div class="adm-act"><button class="chip" data-a="adm-set" data-uid="${esc(r.uid)}" data-v="${isA?0:1}">${isA?'Remove admin':'Make admin'}</button></div>`}
+      ${self?'':`<div class="adm-act"><button class="chip" data-a="adm-set" data-uid="${esc(r.uid)}" data-v="${isA?0:1}">${isA?'Remove admin':'Make admin'}</button></div>
+        ${tab==='users'?`<button class="linkbtn" data-a="adm-registration" data-uid="${esc(r.uid)}">Delete account</button>`:''}`}
     </article>`;
   };
   const tb=(k,label)=>`<button class="chip${tab===k?' on':''}" aria-pressed="${tab===k}" data-a="adm-tab" data-v="${k}">${label}</button>`;
   const directory=tab==='users'?users:tab==='admins'?admins:tab==='online'?[...onU,...onA]:null;
   const directoryTitle=tab==='users'?'Users':tab==='admins'?'Admins':'Online accounts';
-  const panel=tab==='bonus-videos'?bonusLibraryPanel()
+  const panel=tab==='bonus-videos'?bonusLibraryPanel()+animeAccountsPanel()
     :tab==='features'?`<div class="adm-directory-head"><div><h3>Add-ons</h3><p class="mut">Preferences are saved to your account.</p></div></div>
       <div class="adm-feats">${ADMIN_FEATURES.filter(f=>!f.manager||ANIME_MANAGER).map(f=>{
         const on=feat(f.key);
         return `<div class="adm-toggle"><div><b>${f.icon} ${esc(f.name)}</b><span class="mut">${esc(f.desc)}</span></div><button class="adm-switch ${on?'on':''}" role="switch" aria-checked="${on}" aria-label="${esc(f.name)}" data-a="adm-feat" data-v="${f.key}"><i></i></button></div>`;
-      }).join('')}</div>${ANIME_MANAGER?animeAccountsPanel():''}`
+      }).join('')}</div>`
     :`<div class="adm-directory-head"><div><h3>${directoryTitle}</h3>${tab==='online'?'<p class="mut">Active in the last 5 minutes</p>':''}</div>
         ${directory.length?`<input class="adm-q" id="adm-q" type="search" placeholder="Search name or email" aria-label="Search accounts" value="${esc(ADM.accountQuery||'')}">`:''}</div>
       <div id="adm-directory-results" tabindex="-1"></div>`;
   const body=ADM.busy?'<p class="mut" role="status">Loading admin data…</p>':`<div class="adm-stats">${stat(users.length,'Users signed up','👥')}${stat(onU.length+onA.length,'Online now','🟢')}</div>
     <nav class="adm-bar" aria-label="Admin sections">
       <div class="adm-nav-group"><p id="adm-accounts-nav">Accounts</p><div class="set-tabs" role="group" aria-labelledby="adm-accounts-nav">${tb('online','🟢 Online')}${tb('users','👥 Users ('+users.length+')')}${tb('admins','🛡️ Admins ('+admins.length+')')}</div></div>
-      <div class="adm-nav-group"><p id="adm-settings-nav">Settings</p><div class="set-tabs" role="group" aria-labelledby="adm-settings-nav">${tb('features','⚙️ Add-on')}${canManageVideos?tb('bonus-videos',ic('film')+' Bonus Quiz videos'):''}</div></div>
+      <div class="adm-nav-group"><p id="adm-settings-nav">Settings</p><div class="set-tabs" role="group" aria-labelledby="adm-settings-nav">${tb('features','⚙️ Add-on')}${canManageVideos?tb('bonus-videos',ic('film')+' Folder Quiz'):''}</div></div>
     </nav>
     <section class="zone">${panel}</section>
     ${directory?`<p class="mut adm-foot"><a href="https://console.firebase.google.com/project/${FIREBASE.projectId}/authentication/users" target="_blank" rel="noopener noreferrer">Firebase sign-in list ↗</a></p>`:''}`;
@@ -11228,13 +11393,34 @@ function syncHTML(){
 /* The website requires Firebase sign-in. The Claude artifact uses its own account. */
 const GATE=!!FIREBASE&&!(window.claude&&window.claude.use)&&!(location.hostname==='localhost'&&/nogate/.test(location.search));
 let ENTERED=false;
-function gate(){if(GUEST&&CH?.online){VIEW='chess';return chessPage()}if(PENDING_CHESS)return chGuestPage();if(PENDING_JOIN){pauseMusic();applyTheme();takePendingJoin();return}if(liveGame?.joinOnly&&VIEW==='live')return;if(GUEST){pauseMusic();applyTheme();if(liveGame&&VIEW==='live')return drawLiveGame();return guestStart('')}if(canRestoreTab()&&tabView.view==='live'&&tabView.live?.joinOnly&&!tabView.live.active){const saved=tabView.live;tabView=null;applyTheme();restoreTabLive(saved);return}VIEW='gate';RV=null;pauseMusic();applyTheme();
-  app.innerHTML=`<div class="gap"></div><section class="zone" style="max-width:560px;margin:0 auto"><p style="margin:0 0 6px;font:700 15px 'Space Grotesk',Inter,sans-serif;color:var(--co)">Revision Quiz</p><h2 style="font-size:24px;margin-bottom:6px">${PENDING_TRACKER?'Sign in to use Tracker':'Sign in to start revising'}</h2>
-  <p class="mut" style="margin:0 0 14px">Use your Google account. Your progress, Ask chats and settings are saved to your account, so you can carry on from your phone or laptop.</p>
-  <div class="row"><button class="btn" data-a="syncin" ${SY.loading||!SY.ready?'disabled':''}>${SY.ready?'Sign in with Google':'Loading…'}</button></div>
-  <p class="mut" id="syncst" style="margin:10px 0 0">${esc(SY.status)}</p>${PRIVACY}</section>
-  <div class="gap"></div><section class="zone" style="max-width:560px;margin:0 auto"><h3 style="margin-bottom:4px">🎮 Play without an account</h3><p class="mut" style="margin:0 0 12px">Games are open to everyone. Sign in to save coins and play online.</p>
-  <div class="play-grid">${GAMES.map(g=>`<button class="play-tile" data-a="${g.a}"><b>${ic(g.icon)}${esc(g.name)}</b><span>${esc(g.desc())}</span></button>`).join('')}</div></section>`}
+function gate(){
+  if(GUEST&&CH?.online){VIEW='chess';return chessPage()}
+  if(PENDING_CHESS&&!AUTH_SCREEN.user)return chGuestPage();
+  if(PENDING_JOIN&&!AUTH_SCREEN.user){pauseMusic();applyTheme();takePendingJoin();return}
+  if(liveGame?.joinOnly&&VIEW==='live')return;
+  if(GUEST){pauseMusic();applyTheme();if(liveGame&&VIEW==='live')return drawLiveGame();}
+  VIEW='gate';applyTheme();
+  const registering=AUTH_SCREEN.mode==='register';
+  const googleName=firstName(AUTH_SCREEN.user?.displayName).slice(0,40)||'Player';
+  const action=AUTH_SCREEN.checking?''
+    :AUTH_SCREEN.retry?'<button class="btn" data-a="auth-retry">Retry registration check</button> <button class="chip" data-a="syncin">Choose another account</button>'
+    :registering&&AUTH_SCREEN.user?`<form id="app-registration">
+      <label class="field">Username (optional)<input name="username" maxlength="40" autocomplete="nickname" placeholder="${esc(googleName)}"></label>
+      <p class="mut">Leave it blank to use ${esc(googleName)}.</p>
+      <div class="row"><button class="btn" type="submit" ${AUTH_SCREEN.saving?'disabled':''}>Register</button><button class="chip" type="button" data-a="syncin">Choose another account</button></div>
+    </form>`:`<button class="btn" data-a="syncin" ${SY.loading||!SY.ready?'disabled':''}>${SY.ready?registering?'Continue with Google':'Sign in with Google':'Loading…'}</button>`;
+  app.innerHTML=`<div class="gap"></div><section class="zone" style="max-width:560px;margin:0 auto">
+    <p style="margin:0 0 6px;font:700 15px 'Space Grotesk',Inter,sans-serif;color:var(--co)">Revision Quiz</p>
+    <nav class="set-tabs" aria-label="Account">
+      <button class="chip${registering?'':' on'}" data-a="auth-screen" data-v="login" aria-pressed="${!registering}">Login</button>
+      <button class="chip${registering?' on':''}" data-a="auth-screen" data-v="register" aria-pressed="${registering}">Register</button>
+    </nav>
+    <h2 style="font-size:24px;margin-bottom:6px">${registering?'Register your account':'Log in to Revision Quiz'}</h2>
+    <p class="mut" style="margin:0 0 14px">${registering?'Use a Google account, then choose a username or keep your default name.':'Choose the Google account you registered with. This browser keeps you signed in.'}</p>
+    ${action}<p class="mut" id="syncst" style="margin:10px 0 0" role="status">${esc(SY.status)}</p>${PRIVACY}</section>
+    <div class="gap"></div><section class="zone" style="max-width:560px;margin:0 auto"><h3 style="margin-bottom:4px">🎮 Play without an account</h3><p class="mut" style="margin:0 0 12px">Games are open to everyone. Sign in to save coins and play online.</p>
+    <div class="play-grid">${GAMES.map(g=>`<button class="play-tile" data-a="${g.a}"><b>${ic(g.icon)}${esc(g.name)}</b><span>${esc(g.desc())}</span></button>`).join('')}</div></section>`;
+}
 function saveTabView(){
   if(VIEW==='gate'||!app.firstElementChild)return;
   const state={view:VIEW,project:KEY,account:SY.user?.uid||null,scroll:window.scrollY};
