@@ -1,0 +1,68 @@
+const CACHE = 'revision-quiz-app-shell-v1';
+const app = self.registration.scope;
+const index = new URL('./', app).href;
+const sdk = ['firebase-app.js', 'firebase-auth.js', 'firebase-firestore.js'].map(
+  file => 'https://www.gstatic.com/firebasejs/11.0.2/' + file
+);
+const files = ['manifest.webmanifest', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'];
+const assets = new Set(files.map(path => new URL(path, app).href).concat(sdk));
+
+self.addEventListener('install', event => {
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE);
+    await cache.addAll([index, ...files.map(path => new URL(path, app).href)]);
+    await Promise.allSettled(sdk.map(url => cache.add(url)));
+    await self.skipWaiting();
+  })());
+});
+
+self.addEventListener('activate', event => {
+  event.waitUntil((async () => {
+    const keys = await caches.keys();
+    await Promise.all(keys.filter(key => key.startsWith('revision-quiz-app-shell-') && key !== CACHE).map(key => caches.delete(key)));
+    await self.clients.claim();
+  })());
+});
+
+self.addEventListener('fetch', event => {
+  const request = event.request;
+  if (request.method !== 'GET') return;
+  const url = new URL(request.url);
+  const path = url.origin + url.pathname;
+  if (request.mode === 'navigate' && (path === index || path === new URL('index.html', app).href)) {
+    event.respondWith((async () => {
+      const cache = await caches.open(CACHE);
+      try {
+        const response = await fetch(request);
+        if (response.ok && response.headers.get('content-type')?.includes('text/html')) {
+          await cache.put(index, response.clone()).catch(() => {});
+          return response;
+        }
+        return await cache.match(index) || response;
+      } catch {
+        return await cache.match(index) || Response.error();
+      }
+    })());
+  } else if (assets.has(url.href)) {
+    event.respondWith((async () => {
+      const cache = await caches.open(CACHE);
+      const cached = await cache.match(request);
+      if (cached) return cached;
+      const response = await fetch(request);
+      if (response.ok) await cache.put(request, response.clone()).catch(() => {});
+      return response;
+    })());
+  }
+});
+
+self.addEventListener('notificationclick', event => {
+  event.notification.close();
+  event.waitUntil((async () => {
+    const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    const current = windows.find(client => client.url.startsWith(app));
+    if (current) {
+      await current.focus();
+      current.postMessage('open-timeline');
+    } else await self.clients.openWindow(index + '#ov-tl');
+  })());
+});

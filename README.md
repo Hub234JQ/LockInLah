@@ -32,7 +32,7 @@ The repository's default Firebase configuration connects the local copy to the s
 - Open the **Question tracker** and tap a numbered square to review your answer. Deleting a saved quiz keeps the answers already recorded in the lab’s progress.
 - **Quiz** asks before starting a new set or generating questions with AI. The generation progress includes **Cancel generation**. **Resume** opens the saved sets inside quiz setup.
 - **Profile** shows project count, revision quiz accuracy and anime quiz accuracy. Anime accuracy counts correct answers in solo anime quiz modes from the time this feature is available. Open **Project accuracy** for a breakdown.
-- While singing, **Karaoke** puts the lyrics, pitch guide and **Stop** together on a compact screen.
+- **Karaoke** opens directly to song search. Pick a song, choose a difficulty, and start singing. The play screen keeps lyrics, the pitch guide and **Stop** together.
 - The phone navigation has **Project**, **Games** and **Profile**. Use the Quiz and Tracker cards in Project, and open Help from Profile.
 - **Project → Timeline → Import timetable** accepts PDFs, PNG/JPEG/WebP screenshots or photos, and CSV. Scans and images use English text recognition in the browser. Review the dates before saving. Exact dates take precedence over week estimates, and plans with only week numbers may need the Monday of Week 1. To update existing entries in a spreadsheet, export the saved timeline CSV and keep its ID column when importing it again.
 - Google sign-in syncs quiz progress and saved quizzes across devices. Refreshing in the same tab returns to the current page or question and restores your scroll position. If you refresh while creating a project, select any pending upload files again.
@@ -78,8 +78,16 @@ To generate questions from selected labs, go to **Study → Start → Generate n
 
 Files are read in your browser. Question generation sends the relevant text to your selected AI provider. On the website, projects and notes sync to your account.
 
-## Sign in (required on the website)
-Use **Sign in with Google** for the main website. Firebase syncs your projects, progress, saved quizzes and Ask chats across your devices. AI key sync is optional. **Games** (Anime quiz, Chess against the computer or on one device) are open to everyone: when you are not signed in you see only **Sign in** and **Games**. Coins and online chess need an account. Guest players can join from a **Live game** QR code or an online chess link with a nickname. The Claude artifact works without website sign-in.
+## Install Revision Quiz
+
+Choose **Install app** from the login page or Profile. On iPhone or iPad, open the site in Safari and choose **Share → Add to Home Screen**. Android and desktop browsers that support installation can add it from the browser menu. The installed app uses the same website and Google account.
+
+Open the app and sign in online once before using it offline. Saved questions and progress are available when returning offline on that device. Progress syncs after reconnecting and checking your registration. Live games, AI, and streaming songs need a connection.
+
+Select **Reminders** in the project timeline to get device notifications for dates today and tomorrow. The app checks while it is open and when it comes back into view. On iPhone or iPad, add it to the Home Screen before enabling notifications.
+
+## Sign in or play as a guest
+Use **Sign in with Google** for the main website. Firebase syncs your projects, progress, saved quizzes and Ask chats across your devices. AI key sync is optional. Choose **Play as guest** to open Anime quiz, Chess against the computer or on one device, Puzzles, and Karaoke. Sign in to save coins or host online games. Guests can join from a **Live game** QR code or online chess link with a nickname. The Claude artifact works without website sign-in.
 
 First-time users open **Register**, choose their Google account, and can enter a username or keep their default name. Returning users use **Login**. The browser remembers the signed-in account. Use **Switch Google account** on Profile to choose a different one. An admin can remove a site registration under **Admin → Users**, which takes that user back to Register. The same Google account can recover its existing quiz progress after registering again.
 
