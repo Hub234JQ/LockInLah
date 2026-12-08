@@ -14,12 +14,14 @@ Codex and Claude use this file to coordinate changes on the shared GitHub reposi
 
 ### Pending and where to resume
 
-1. **Windows download** — Update `MUSIC_HELPER_URL` and the Windows setup copy in `index.html`, plus the corresponding README link, icon description and checksum. They still refer to the previous download. Use `tools/LockInLah-Music.exe` from the current Pages path once that asset is deployed, or use the verified GitHub Release link. Keep the previous download available for older clients. On a Windows laptop, quit the old helper, open the new installer, confirm the purple tray icon, and test playback controls with a real media session.
+1. **Windows download** — Links updated on 9 December (see below). Remaining: on a Windows laptop, quit the old helper, open the new installer, confirm the purple tray icon, and test playback controls with a real media session.
 2. **Google Branding and Firebase** — Confirm that the app name, logo, homepage and privacy policy were saved and that branding verification was submitted if requested. Keep both `hub234jq.github.io` and `revision-quiz-aab03.firebaseapp.com` in Authorised domains. Leave the Firebase project ID in place. Live Google sign-in on the new public URL and the Firebase display-name change remain unconfirmed.
 3. **Search Console** — The owner submitted the new sitemap and Google could fetch it in the live test. The **Sitemaps** report still showed **Couldn't fetch** in the last screenshot. Let Google retry and inspect the row if the error persists. The owner showed an indexing request was accepted. The screenshot did not show which URL was inspected, so confirm the homepage under **URL Inspection → Google Index**.
 4. **Real-device checks** — Verify physical iOS PWA installation and reminders, Android home-screen and Windows launcher icons, live Spotify scrobbling, and a production Firebase host/guest game. These checks require the corresponding device, provider account or authorized Firebase host.
 
 ## 9 December 2026
+
+- **Music helper download** (Claude). `MUSIC_HELPER_URL` and the Music panel setup steps now use `tools/LockInLah-Music.exe` (served from Pages, checked HTTP 200) and describe the purple LockInLah tray icon. README has the new link, the v5.1 SHA-256 `ad041006a0f35991b07a106ca04f17ee31cc759e8702c7f5589ccffd2fbfe81a`, the GitHub Release link and an in-place upgrade note. The previous `RevisionQuiz-Music.exe` stays in `tools/` for older clients. Not yet run on a real Windows laptop.
 
 - **Link preview**. Open Graph and X use the LockInLah title and a new 1200 × 630 image of the centered app icon with no screenshot or text. The new image has a distinct URL for preview caches.
 
