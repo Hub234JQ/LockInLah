@@ -196,7 +196,7 @@ h1:focus,h2:focus,h3:focus,[tabindex="-1"]:focus{outline:none}.start-timer b{dis
 .own-txt{display:grid;flex:1;min-width:0;line-height:1.3}.own-txt b{font-size:14.5px}.own-txt .mut{font-size:12.5px}.own-txt small{font-size:11px;opacity:.6;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .own-go{opacity:.45;font-size:13px}.own-row:hover .own-go{opacity:1}.own-copy{flex:0 0 auto;background:none;border:0;color:var(--mut);cursor:pointer;font-size:15px;padding:6px 8px;margin-right:2px;border-radius:8px;opacity:0}.own-row:hover .own-copy,.own-copy:focus-visible{opacity:1}.own-copy:hover{color:var(--fg);background:color-mix(in srgb,var(--fg) 10%,transparent)}
 @media(hover:none){.own-copy{opacity:.7}}.own-none{margin-top:10px}
-.help-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:4px 0 14px;max-width:480px;padding:4px;border:1px solid var(--line);border-radius:14px;background:var(--bg)}.help-tabs .chip{justify-content:center;border-color:transparent;white-space:nowrap}.help-q{width:100%;margin:0 0 12px;padding:11px 14px;border-radius:12px}.help-list{display:grid;gap:10px}
+.help-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:4px 0 14px;max-width:480px;padding:4px;border:1px solid var(--line);border-radius:14px;background:var(--bg)}.help-tabs .chip{justify-content:center;border-color:transparent;white-space:nowrap}.help-tabrow{display:flex;align-items:center;gap:8px 16px;flex-wrap:wrap;margin:4px 0 14px}.help-tabrow .help-tabs{margin:0;flex:1 1 440px}.help-priv{font-size:14px;white-space:nowrap}.help-q{width:100%;margin:0 0 12px;padding:11px 14px;border-radius:12px}.help-list{display:grid;gap:10px}
 .help-sec summary{cursor:pointer;font-weight:700;font-size:17px;display:flex;align-items:center;gap:10px;list-style:none}.help-sec summary::-webkit-details-marker{display:none}.help-sec summary::after{content:'+';margin-left:auto;color:var(--mut);font-weight:400;font-size:20px}.help-sec[open] summary::after{content:'–'}
 .help-ic{width:32px;height:32px;border-radius:9px;display:grid;place-items:center;background:var(--bg);font-size:17px;flex:none}
 .help-sec ol{margin:12px 0 0;padding-left:22px;display:grid;gap:8px;line-height:1.5}
@@ -235,6 +235,36 @@ h1:focus,h2:focus,h3:focus,[tabindex="-1"]:focus{outline:none}.start-timer b{dis
 .music-queue li{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;padding:8px 0;border-bottom:1px solid var(--line)}
 .music-track{flex:1 1 150px;text-align:left;background:transparent;border:0;overflow-wrap:anywhere;padding:8px;color:var(--ink)}
 .music-track[aria-current=true]{font-weight:700;color:var(--co)}
+/* Music panel: now playing, round icon controls, compact search and queue */
+.music-info{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;margin-top:2px}
+.music-info>div{background:none;border:0;border-radius:0;padding:0}
+#music-current-label{display:block;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+#music-current{font-size:16px;font-weight:700;line-height:1.3;margin-top:2px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.mnext{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mnext #music-next-title{color:var(--ink)}
+.mctl{display:flex;justify-content:center;align-items:center;gap:16px;margin-top:12px}
+.mbtn{width:44px;height:44px;flex:none;border-radius:50%;display:grid;place-items:center;padding:0;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.mbtn svg{width:20px;height:20px;fill:currentColor}
+.mbtn.main{width:56px;height:56px;background:var(--co);border-color:var(--co);color:var(--coi)}.mbtn.main svg{width:24px;height:24px}
+.mbtn:hover:not(:disabled){border-color:var(--co)}.mbtn:disabled{opacity:.4;cursor:default}
+.mseek{display:flex;align-items:center;gap:10px;margin-top:10px}.mseek input{flex:1;min-width:0;accent-color:var(--co)}
+#music-time{font-size:12px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.msearch{display:flex;gap:8px;align-items:stretch}.msearch input{flex:1;min-width:0;font:inherit;font-size:15px}.msearch .btn,.msearch .chip{flex:none;width:auto;padding:0 14px}
+.msearch-go svg{width:18px;height:18px}
+#music-search-results:empty{display:none}#music-search-results .music-queue{margin-top:6px}
+.music-queue li{flex-wrap:nowrap;gap:4px;padding:3px 0}
+.music-track{flex:1 1 auto;min-width:0;padding:8px 6px;border-radius:8px;line-height:1.35;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+.music-track:hover{background:var(--bg)}
+.music-track.mres{display:flex;align-items:center;gap:10px;padding:6px}
+.mres img{width:64px;height:36px;object-fit:cover;border-radius:6px;flex:none;background:var(--bg)}
+.mres span{min-width:0;display:grid;gap:1px}.mres b{font-weight:600;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mres small{font-size:12px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mq-act{display:flex;gap:3px;flex:none}.mq-act .chip{width:30px;height:30px;min-height:0;padding:0;display:grid;place-items:center;font-size:13px}
+.mq-head{display:flex;justify-content:space-between;align-items:baseline;margin-top:14px}.mq-head h3{margin:0}.mq-head .mut{font-size:12px}
+.mq-empty{margin:6px 0 0;font-size:13px}
+.mmore{margin-top:12px}.mmore>summary{cursor:pointer;font-weight:600;color:var(--co);font-size:14px}.mmore[open]>summary{margin-bottom:10px}.mmore>*+*:not(summary){margin-top:8px}.mmore>.btn{width:100%}
+.mmore details summary{cursor:pointer;font-size:13px}
+.mpin{width:34px;height:34px;min-height:0!important;padding:0!important;display:grid;place-items:center}.mpin svg{width:17px;height:17px}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.nav-destinations button[data-page="watch-folder"]{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .calculator{position:fixed;z-index:42;left:18px;bottom:max(18px,env(safe-area-inset-bottom));width:min(335px,calc(100vw - 36px));max-height:calc(100dvh - 36px);overflow:auto;overscroll-behavior:contain;background:var(--zone);border:1px solid var(--line);border-radius:16px;box-shadow:0 12px 40px rgba(0,0,0,.4)}
 .calculator[hidden]{display:none}
 .calculator-head{cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 12px;background:var(--bg);border-bottom:1px solid var(--line)}
@@ -242,6 +272,7 @@ h1:focus,h2:focus,h3:focus,[tabindex="-1"]:focus{outline:none}.start-timer b{dis
 .calculator-head .chip{min-height:36px;padding:4px 10px}
 .calculator section{padding:12px}
 .calculator input{font-family:"JetBrains Mono",monospace;font-size:20px;text-align:right}
+#music-panel input:not([type=range]):not([type=checkbox]){font-family:inherit;font-size:15px;text-align:left}
 .calc-pad{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:10px}
 .calc-pad button{min-width:0;min-height:42px;padding:6px}
 .calc-screen{border:1px solid var(--line);border-radius:14px;background:var(--bg);padding:6px 4px 2px;margin-bottom:10px}.calc-screen:focus-within{border-color:var(--co)}
@@ -795,6 +826,18 @@ body.chat-open #menufab:not(.open){z-index:40}
 .utility-order[hidden]{display:none}
 .utility-order button,.tool-pin-button{min-width:32px;min-height:36px;padding:3px 7px;font-size:13px}
 .utility-order button[aria-disabled=true]{opacity:.42;cursor:default}
+/* pinned side panel: one tidy title bar with small round icon buttons; drag the bar to reorder */
+.utility-dock .utility-order{display:none!important}
+.utility-dock .calculator-head,.utility-dock .chatpanel .chd{cursor:grab;user-select:none;min-height:42px;display:flex;align-items:center;gap:4px;padding:4px 6px 4px 12px}
+.utility-dock.reordering,.utility-dock.reordering *{cursor:grabbing!important}
+.utility-dock .calculator-head h2{flex:1;min-width:0;margin:0;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.utility-dock .calculator-head h2::before,.utility-dock .chatpanel .chd::before{content:'';display:inline-block;flex:none;width:8px;height:12px;margin-right:8px;vertical-align:-1px;opacity:.45;background:radial-gradient(circle,currentColor 1.2px,transparent 1.4px) 0 0/4px 4px}.utility-dock .chatpanel .cht{flex:1;min-width:0}
+.utility-dock .tool-header-actions{gap:2px}
+.utility-dock .tool-header-actions>.chip,.utility-dock .tool-header-actions .tool-pin-button,.utility-dock .calculator-head>.chip{width:30px;height:30px;min-width:0;min-height:0!important;padding:0!important;display:grid;place-items:center;font-size:14px;border-color:transparent;background:transparent}
+.utility-dock .tool-header-actions>.chip:hover,.utility-dock .tool-pin-button:hover{background:var(--bg);border-color:var(--line)}
+.utility-dock .tool-pin-button svg{width:16px;height:16px}
+.utility-dock>.tool-pinned.dragging{opacity:.92;outline:2px solid var(--co);outline-offset:-1px;box-shadow:0 8px 24px rgb(0 0 0/.35)!important;z-index:2}
+.utility-dock .music-player{padding:10px 12px 12px!important}
 .utility-dock .chatpanel{height:min(335px,48dvh)!important}
 .utility-dock .chatpanel .chgrip,.utility-dock .chatpanel #chsize,.utility-dock .chatpanel #chsplit,.utility-dock .chatpanel #chwhere{display:none!important}
 .utility-dock .chatpanel .chd{padding:4px 6px 4px 9px}
@@ -817,6 +860,11 @@ body.chat-open #menufab:not(.open){z-index:40}
 .music-pinned #music-external-controls button{padding:4px 6px;font-size:12px;min-height:34px}
 .music-pinned #music-time{font-size:11px;white-space:nowrap}
 .music-pinned #music-seek{min-width:0;width:100%}
+.music-pinned #music-current{font-size:14px;-webkit-line-clamp:1;display:block;white-space:nowrap;text-overflow:ellipsis}
+.music-pinned .mctl{justify-content:flex-start;gap:8px;margin-top:6px}
+.music-pinned #music-external-controls .mbtn{width:34px;height:34px;min-height:0;padding:0}.music-pinned #music-external-controls .mbtn.main{width:40px;height:40px}
+.music-pinned .mbtn svg{width:16px;height:16px}.music-pinned .mseek{margin-top:4px;gap:8px}
+.music-pinned .music-player:has(.music-art:not([hidden])){grid-template-columns:48px minmax(0,1fr)}.music-pinned .music-art{width:48px;height:48px}
 @media(min-width:1180px){
   .utility-dock{top:14px;bottom:auto;max-height:calc(100dvh - 28px)}
   body:has(.utility-dock>.tool-pinned:not([hidden])) .study-layout,
@@ -10535,6 +10583,30 @@ const LAPTOP_MUSIC_KEY='rq-laptop-music-code';
 const HELPER_ON='rq-music-helper-on';
 const laptopMusic={on:!!ls.get(HELPER_ON,false),checked:false,found:false,code:ls.get(LAPTOP_MUSIC_KEY,''),timer:null,controller:null,track:null,at:0,version:0,tick:null};
 const musicTrack=()=>music.tracks.find(track=>track.id===music.id);
+const MUSIC_IC={prev:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h2.2v14H6zM19 5.6v12.8c0 .8-.9 1.3-1.6.8L8.7 12.8a1 1 0 0 1 0-1.6l8.7-6.4c.7-.5 1.6 0 1.6.8z"/></svg>',
+  play:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.7v12.6c0 .8.9 1.3 1.6.8l9.4-6.3a1 1 0 0 0 0-1.6L9.6 4.9C8.9 4.4 8 4.9 8 5.7z"/></svg>',
+  pause:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="5" width="4" height="14" rx="1.2"/><rect x="13.5" y="5" width="4" height="14" rx="1.2"/></svg>',
+  next:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.8 5H18v14h-2.2zM5 5.6v12.8c0 .8.9 1.3 1.6.8l8.7-6.4a1 1 0 0 0 0-1.6L6.6 4.8C5.9 4.3 5 4.8 5 5.6z"/></svg>',
+  pin:'<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4l5 5-3 1-4 4 1 4-2 2-4-4-4 4M7 13l4 4"/></svg>',
+  expand:'<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></svg>'};
+/* play/pause is an icon; its label stays for screen readers */
+function musicPlayBtn(el,playing){if(!el)return;const k=playing?'pause':'play';if(el.dataset.ic!==k){el.innerHTML=MUSIC_IC[k];el.dataset.ic=k}el.setAttribute('aria-label',playing?'Pause':'Play');el.title=playing?'Pause':'Play'}
+/* full songs: search YouTube through free public Invidious servers (no key); the first one that answers wins */
+const INV_HOSTS=['invidious.f5.si','inv.tux.pizza','invidious.privacyredirect.com'];
+async function invidiousSearch(q,signal){
+  for(const host of INV_HOSTS){
+    try{
+      const r=await fetch('https://'+host+'/api/v1/search?'+new URLSearchParams({q,type:'video',sort_by:'relevance'}),{credentials:'omit',signal:AbortSignal.any([signal,AbortSignal.timeout(7000)])});
+      if(!r.ok)continue;
+      const d=await r.json();if(!Array.isArray(d))continue;
+      const out=d.filter(v=>v&&v.type==='video'&&/^[A-Za-z0-9_-]{11}$/.test(v.videoId||'')&&!v.liveNow&&v.lengthSeconds>=60&&v.lengthSeconds<=900).slice(0,12)
+        .map(v=>{const title=String(v.title||'').slice(0,160),artist=String(v.author||'').replace(/\s*-\s*Topic$/,'').slice(0,80);
+          return {videoId:v.videoId,customName:true,title,artist,len:musicTime(v.lengthSeconds),thumb:'https://i.ytimg.com/vi/'+v.videoId+'/mqdefault.jpg',name:[title,artist].filter(Boolean).join(' · ').slice(0,220)}});
+      if(out.length)return out;
+    }catch(e){if(signal.aborted)throw e}
+  }
+  return null;
+}
 const musicIndex=()=>music.tracks.findIndex(track=>track.id===music.id);
 const nextMusicTrack=()=>music.tracks[musicIndex()+1];
 const musicPlaying=()=>isMusicVideo(musicTrack())?youtube.session?.state===1:!musicAudio.paused&&!musicAudio.ended;
@@ -10941,7 +11013,7 @@ async function playYouTube(track){
         if(youtube.session!==session)return;
         music.message='Press play in the YouTube video.';updateMusicControls();
       },
-      onError:()=>fail('This video could not play here. Try opening it on YouTube.')
+      onError:()=>{const nx=nextMusicTrack();if(youtube.session===session&&nx&&MUSICOPEN){clearYouTube();music.message='Skipped a video that cannot play here.';setMusicTrack(nx,true);return}fail('This video could not play here. Try opening it on YouTube.')}
     }});
   }catch{fail('YouTube could not load. Try opening the video on YouTube.')}
 }
@@ -11095,7 +11167,7 @@ function updateMusicControls(){
   if(isMusicVideo(current)&&!MUSICOPEN)pauseMusic();
   const running=current&&musicPlaying(),finished=musicFinished();
   const mini=document.getElementById('music-mini');
-  mini.hidden=VIEW==='gate'||UTILITY_MOBILE.matches||!current;
+  mini.hidden=true;
   document.getElementById('mini-track').textContent=current?(running?'Playing: ':finished?'Finished: ':'Paused: ')+current.name:'';
   document.getElementById('mini-play').textContent=running?'Pause':'Play';
   document.getElementById('mini-next').disabled=!next&&!musicPlaylistCanStep(1);
@@ -11105,14 +11177,14 @@ function updateMusicControls(){
   const follow=document.getElementById('music-follow-connected');
   if(follow)follow.hidden=!extTrack()||!music.queueActive;
   const art=document.getElementById('music-art');
-  if(art){const url=laptopMode()&&extTrack().thumb&&laptopMusic.art?.id===extTrack().thumb?laptopMusic.art.url:'';art.hidden=!url;if(url&&art.src!==url)art.src=url}
+  if(art){const url=laptopMode()?(extTrack().thumb&&laptopMusic.art?.id===extTrack().thumb?laptopMusic.art.url:''):current&&!isMusicVideo(current)?current.thumb||'':'';art.hidden=!url;if(url&&art.src!==url)art.src=url}
   if(laptopMode()&&extTrack().thumb&&laptopMusic.art?.id!==extTrack().thumb)loadLaptopArt(extTrack().thumb);
   updateHelperVideo(laptopMode()&&extTrack()===laptopMusic.track?laptopMusic.track:null);
   if(laptopMode()){
     const t=extTrack(),sp=t.source==='spotify';
     now.textContent=t.title+(t.artist?' · '+t.artist:'');
     const lf=t.source==='listenbrainz';document.getElementById('music-external-controls').hidden=lf;document.getElementById('music-current-label').textContent=t.recent?'Last played':'Current track';document.getElementById('music-next-info').hidden=lf;document.getElementById('music-next-title').textContent=sp?(t.next||'Checking…'):lf?'Check your music app':'Check '+(t.app||'your music app');
-    const play=document.getElementById('music-play');play.textContent=t.playing?'Pause':'Play';play.disabled=t.canToggle===false;
+    const play=document.getElementById('music-play');musicPlayBtn(play,t.playing);play.disabled=t.canToggle===false;
     const seekable=!sp&&t.canSeek&&t.duration>0;
     document.getElementById('music-prev').disabled=t.canPrevious===false&&!seekable;
     document.getElementById('music-next').disabled=t.canNext===false&&!seekable;
@@ -11127,7 +11199,7 @@ function updateMusicControls(){
   document.getElementById('music-current-label').textContent='Current track';
   now.textContent=current?current.name:'No track selected';
   document.getElementById('music-next-title').textContent=musicPlaylistCanStep(1)?'Next in YouTube playlist':next?.name||'End of queue';
-  document.getElementById('music-play').textContent=running?'Pause':'Play';
+  musicPlayBtn(document.getElementById('music-play'),running);
   document.getElementById('music-play').disabled=!music.tracks.length;
   document.getElementById('music-prev').disabled=musicIndex()<1&&!musicPlaylistCanStep(-1);
   document.getElementById('music-next').disabled=!next&&!musicPlaylistCanStep(1);
@@ -11312,7 +11384,16 @@ function fabItems(){
     ['calc','＋−','Calculator',true,!!(calc&&!calc.hidden),''],
     ['timer','⏱','Timer',true,!!document.getElementById('timer-panel')&&!document.getElementById('timer-panel').hidden,timer.run||timerLeft()<timer.len?fmtT(timerLeft())+(timer.run?' left':' paused'):''],
     ['music','♪','Music',true,MUSICOPEN,musicTrack()&&musicPlaying()?'Playing: '+musicTrack().name:laptopMusic.track?.title?(laptopMusic.track.playing?'Playing: ':'Paused: ')+laptopMusic.track.title:'']
-  ].filter(([id])=>id!=='music'||!UTILITY_MOBILE.matches);
+  ].concat(pinnedTools().length?[['unpin','⤢','Unpin all',true,false,pinnedTools().length+' pinned to the side']]:[]).filter(([id])=>id!=='music'||!UTILITY_MOBILE.matches);
+}
+const pinnedTools=()=>[...(document.getElementById('utility-dock')?.children||[])].filter(p=>p.classList.contains('tool-pinned')&&!p.hidden);
+/* Unpin all: every pinned tool goes back to a floating window */
+function unpinAllTools(){
+  for(const panel of pinnedTools()){
+    if(panel.id==='music-panel'){ls.set(MUSIC_PINNED,false);setMusicPinned(panel,false);updateMusicControls()}
+    else{ls.set(toolPinKey(panel.id),false);dockUtilityPanel(panel,false);panel._place?.()}
+  }
+  if(CHATOPEN)chatPlace?.();
 }
 function toggleFabMenu(open){
   const fab=document.getElementById('menufab'),menu=document.getElementById('fabmenu');if(!fab||!menu)return;
@@ -11332,6 +11413,7 @@ function placeFabMenu(){
 }
 addEventListener('resize',placeFabMenu);
 function fabPick(id){
+  if(id==='unpin'){unpinAllTools();return}
   if(id==='ai'){if(CHATOPEN){chatClose();return}document.getElementById('chatfab')?.click();return}
   if(id==='calc'){const panel=document.getElementById('calc-panel');if(panel&&!panel.hidden){closeCalculator();return}if(PHONE()){if(CHATOPEN)chatClose();if(!musicIsPinned())closeMusic()}calculator();document.getElementById(PHONE()?'calc-close':'calc-input')?.focus({preventScroll:true});return}
   if(id==='timer'){const t=document.getElementById('timer-panel');if(t&&!t.hidden){closeTimer();return}if(PHONE()){closeCalculator();if(!musicIsPinned())closeMusic();if(CHATOPEN)chatClose()}openTimer();return}
@@ -11360,6 +11442,33 @@ function utilityDock(){
   if(dock)return dock;
   dock=document.createElement('aside');dock.className='utility-dock';dock.id='utility-dock';dock.setAttribute('aria-label','Pinned tools');
   document.body.append(dock);
+  /* drag a pinned tool by its title bar to put it above or below the others */
+  dock.addEventListener('pointerdown',e=>{
+    const head=e.target.closest('.calculator-head,.chd');
+    if(!head||e.button>0||e.target.closest('button,input,select,textarea,a,label'))return;
+    const panel=head.closest('.tool-pinned');if(!panel||panel.parentElement!==dock)return;
+    if([...dock.children].filter(c=>!c.hidden).length<2)return;
+    e.preventDefault();head.setPointerCapture?.(e.pointerId);
+    let moved=false;const startY=e.clientY;
+    const move=ev=>{
+      if(!moved&&Math.abs(ev.clientY-startY)<6)return;
+      if(!moved){moved=true;panel.classList.add('dragging');dock.classList.add('reordering')}
+      const y=ev.clientY,others=[...dock.children].filter(c=>!c.hidden&&c!==panel);
+      const before=others.find(o=>{const r=o.getBoundingClientRect();return y<r.top+r.height/2})||null;
+      const now=[...dock.children].filter(c=>!c.hidden);const want=before?others.indexOf(before):others.length;
+      if(now.indexOf(panel)!==want){const ref=before||null;if(dock.moveBefore)dock.moveBefore(panel,ref);else dock.insertBefore(panel,ref)}
+      const dr=dock.getBoundingClientRect();if(y<dr.top+40)dock.scrollTop-=14;else if(y>dr.bottom-40)dock.scrollTop+=14;
+    };
+    const up=()=>{
+      head.removeEventListener('pointermove',move);head.removeEventListener('pointerup',up);head.removeEventListener('pointercancel',up);
+      panel.classList.remove('dragging');dock.classList.remove('reordering');
+      if(!moved)return;
+      const order=[...dock.children].map(child=>child.id);
+      ls.set(TOOL_ORDER,[...order,...utilityOrder().filter(id=>!order.includes(id))]);
+      refreshUtilityOrder();
+    };
+    head.addEventListener('pointermove',move);head.addEventListener('pointerup',up);head.addEventListener('pointercancel',up);
+  });
   dock.addEventListener('click',event=>{
     const button=event.target.closest('[data-pin-move]');
     if(!button||button.getAttribute('aria-disabled')==='true')return;
@@ -11386,8 +11495,8 @@ function dockUtilityPanel(panel,pinned){
   if(header)header.toggleAttribute('data-floating',!pinned);
   const button=panel.querySelector('[data-tool-pin]');
   const label=(pinned?'Expand ':'Pin ')+button.dataset.toolPin;
-  button.textContent=button.hasAttribute('data-pin-icon')?(pinned?'↗':'⌖'):
-    pinned&&panel.id==='music-panel'?'Expand player':label;
+  button.innerHTML=pinned?MUSIC_IC.expand:MUSIC_IC.pin;button.classList.add('mpin');
+  const head=panel.querySelector('.calculator-head,.chd');if(head){if(pinned)head.title='Drag to move up or down';else if(head.classList.contains('chd'))head.title='Drag to move';}
   button.setAttribute('aria-label',label);
   button.title=label;
   button.setAttribute('aria-pressed',pinned);
@@ -11507,34 +11616,28 @@ function drawMusic(){
           <button type="button" class="btn alt" data-music="helper-video-find">Find or open video</button></div></details>
         <p id="music-helper-status" class="mut" role="status"></p>
       </div>
-      <div class="music-info"><div><span class="mut" id="music-current-label">Current track</span><div id="music-current"></div></div><div id="music-next-info"><span class="mut">Up next</span><div id="music-next-title"></div></div></div>
+      <div class="music-info"><div class="mnow"><span class="mut" id="music-current-label">Now playing</span><div id="music-current"></div></div><div id="music-next-info" class="mnext"><span class="mut">Up next</span> <span id="music-next-title"></span></div></div>
       <div id="music-external-controls">
-      <div class="row" style="margin-top:12px"><button class="chip" data-music="previous" id="music-prev">Previous</button><button class="btn" data-music="toggle" id="music-play">Play</button><button class="chip" data-music="next" id="music-next">Next</button></div>
-      <div class="row" style="margin-top:8px"><input id="music-seek" style="flex:1;accent-color:var(--co)" type="range" min="0" max="0" step="0.1" value="0" aria-label="Track position"><span class="mut" id="music-time">0:00 / 0:00</span></div></div>
+      <div class="mctl"><button class="mbtn" data-music="previous" id="music-prev" aria-label="Previous" title="Previous">${MUSIC_IC.prev}</button><button class="mbtn main" data-music="toggle" id="music-play" aria-label="Play" title="Play" data-ic="play">${MUSIC_IC.play}</button><button class="mbtn" data-music="next" id="music-next" aria-label="Next" title="Next">${MUSIC_IC.next}</button></div>
+      <div class="mseek"><input id="music-seek" type="range" min="0" max="0" step="0.1" value="0" aria-label="Track position"><span class="mut" id="music-time">0:00 / 0:00</span></div></div>
       <p id="music-status" class="mut" role="status" style="margin:4px 0 0"></p><a id="music-watch" target="_blank" rel="noopener noreferrer" hidden>Open on YouTube</a></section>
-    <section class="zone music-queue-section" style="margin-top:14px"><div class="row" style="justify-content:space-between"><h3>Play here</h3><button class="btn alt" data-music="import" ${music.busy?'disabled':''}>Add audio files</button></div>
-      <form id="music-search-form" class="uq-link-row" style="margin-top:8px">
-        <label class="field">Song or artist<input type="search" name="song" maxlength="150" placeholder="e.g. Haru Haru" value="${esc(musicSearch.query)}" required></label>
-        <button class="btn" type="submit">Search</button>
-      </form>
-      <p class="mut msrc-help">${ls.get(MUSIC_YOUTUBE_KEY,'')?'Searches YouTube music videos.':'Searches Apple Music previews.'} Pick a song to play it and queue the remaining results.</p>
+    <section class="zone music-queue-section">
+      <form id="music-search-form" class="msearch" role="search"><input type="search" name="song" maxlength="150" placeholder="Search a song or artist" aria-label="Song or artist" value="${esc(musicSearch.query)}" required><button class="btn msearch-go" type="submit" aria-label="Search" title="Search">${ic('search')}</button></form>
       <div id="music-search-results"></div>
-      <details><summary>YouTube search setup</summary>
-        <p class="mut msrc-help">For full YouTube results, enable YouTube Data API v3 in your Google Cloud project and save an API key for this site. The key stays in this browser.</p>
-        <form id="music-search-key-form" class="uq-link-row">
-          <label class="field">YouTube API key<input type="password" name="key" maxlength="200" autocomplete="off" required></label>
-          <button class="chip" type="submit">Save key</button>
-          ${ls.get(MUSIC_YOUTUBE_KEY,'')?'<button class="chip" type="button" data-music="search-key-clear">Remove key</button>':''}
-        </form>
+      <div class="mq-head"><h3>Queue</h3>${music.tracks.length?`<span class="mut">${music.tracks.length} song${music.tracks.length>1?'s':''}</span>`:''}</div>
+      ${music.tracks.length?`<ol class="music-queue" id="music-track-queue">${music.tracks.map((track,i)=>`<li><button type="button" class="music-track" data-music="play" data-track="${esc(track.id)}" title="${esc(track.name)}">${i+1}. ${esc(track.name)}</button>
+        <div class="mq-act"><button class="chip" data-music="up" data-track="${esc(track.id)}" ${music.busy||i===0?'disabled':''} aria-label="Move ${esc(track.name)} up" title="Move up">↑</button><button class="chip" data-music="down" data-track="${esc(track.id)}" ${music.busy||i===music.tracks.length-1?'disabled':''} aria-label="Move ${esc(track.name)} down" title="Move down">↓</button><button class="chip" data-music="remove" data-track="${esc(track.id)}" ${music.busy?'disabled':''} aria-label="Remove ${esc(track.name)}" title="Remove">✕</button></div></li>`).join('')}</ol>`:`<p class="mut mq-empty">${music.busy?'Loading playlist…':'Search for a song to start.'}</p>`}
+      <details class="mmore"><summary>More ways to add music</summary>
+        <button class="btn alt" data-music="import" ${music.busy?'disabled':''}>Add audio files from this device</button>
+        <form id="music-youtube-form" class="msearch"><input id="music-youtube" type="url" placeholder="Paste a YouTube or YouTube Music link" aria-label="YouTube video or playlist link" maxlength="2000" required><button class="btn" type="submit" ${music.busy?'disabled':''}>Add</button></form>
+        <p class="mut msrc-help" id="music-link-status" role="status"></p>
+        <details><summary>Use your own YouTube API key</summary>
+          <p class="mut msrc-help">Optional. Searches YouTube directly instead of the free public servers. Enable YouTube Data API v3 in Google Cloud and paste the key. It stays in this browser.</p>
+          <form id="music-search-key-form" class="msearch"><input type="password" name="key" maxlength="200" autocomplete="off" aria-label="YouTube API key" placeholder="YouTube API key" required><button class="chip" type="submit">Save</button>${ls.get(MUSIC_YOUTUBE_KEY,'')?'<button class="chip" type="button" data-music="search-key-clear">Remove</button>':''}</form>
+        </details>
       </details>
-      <form id="music-youtube-form" class="uq-link-row" style="margin-top:8px">
-        <label class="field">YouTube video or playlist<input id="music-youtube" type="url" placeholder="Paste a YouTube or YouTube Music link" maxlength="2000" required></label>
-        <button class="btn" type="submit" ${music.busy?'disabled':''}>Add and play</button>
-      </form><p class="mut msrc-help" id="music-link-status" role="status"></p>
       <button class="chip" id="music-follow-connected" data-music="follow-connected" type="button" hidden>Follow connected music</button>
-      <input id="music-files" type="file" accept="audio/*,.mp3,.m4a,.wav,.flac,.ogg,.opus" multiple hidden>
-      ${music.tracks.length?`<ol class="music-queue" id="music-track-queue">${music.tracks.map((track,i)=>`<li><button type="button" class="music-track" data-music="play" data-track="${esc(track.id)}">${i+1}. ${esc(track.name)}</button>
-        <div class="row"><button class="chip" data-music="up" data-track="${esc(track.id)}" ${music.busy||i===0?'disabled':''} aria-label="Move ${esc(track.name)} up">↑</button><button class="chip" data-music="down" data-track="${esc(track.id)}" ${music.busy||i===music.tracks.length-1?'disabled':''} aria-label="Move ${esc(track.name)} down">↓</button><button class="chip" data-music="remove" data-track="${esc(track.id)}" ${music.busy?'disabled':''} aria-label="Remove ${esc(track.name)}">Remove</button></div></li>`).join('')}</ol>`:`<p class="mut">${music.busy?'Loading playlist…':'Your queue is empty.'}</p>`}</section><section class="zone music-sources"><h3>Connect your music</h3>${laptopMusicCard()}${listenbrainzCard()}</section>`;
+      <input id="music-files" type="file" accept="audio/*,.mp3,.m4a,.wav,.flac,.ogg,.opus" multiple hidden></section><section class="zone music-sources"><h3>Connect your music</h3>${laptopMusicCard()}${listenbrainzCard()}</section>`;
   if(video)box.querySelector('#music-helper-player').append(video);
   drawMusicSearch();
   updateMusicControls();
@@ -11576,9 +11679,9 @@ function resetMusicSearch(){
 function drawMusicSearch(){
   const box=document.getElementById('music-search-results');
   if(!box)return;
-  box.innerHTML=`<p class="mut msrc-help" role="status">${esc(musicSearch.message)}</p>`+
+  box.innerHTML=(musicSearch.message?`<p class="mut msrc-help" role="status">${esc(musicSearch.message)}</p>`:'<p class="sr-only" role="status"></p>')+
     (musicSearch.results.length?`<ol class="music-queue">${musicSearch.results.map((track,index)=>
-      `<li><button class="music-track" type="button" data-music="search-play" data-result="${index}" ${music.busy?'disabled':''}>Play ${esc(track.name)}</button></li>`).join('')}</ol>`:'');
+      `<li><button class="music-track mres" type="button" data-music="search-play" data-result="${index}" ${music.busy?'disabled':''} aria-label="Play ${esc(track.name)}">${track.thumb?`<img src="${esc(track.thumb)}" alt="" loading="lazy">`:''}<span><b>${esc(track.title||track.name)}</b><small>${esc([track.artist,track.len].filter(Boolean).join(' · '))}</small></span></button></li>`).join('')}</ol>`:'');
 }
 async function searchMusic(query){
   query=query.trim();
@@ -11586,6 +11689,7 @@ async function searchMusic(query){
   resetMusicSearch();
   const request=new AbortController(),key=ls.get(MUSIC_YOUTUBE_KEY,'');
   Object.assign(musicSearch,{query,request,message:'Searching…'});drawMusicSearch();
+  let note='';
   try{
     let results;
     if(key){
@@ -11594,13 +11698,17 @@ async function searchMusic(query){
       if(!response.ok)throw new Error('YouTube search unavailable');
       const data=await response.json();
       results=(data.items||[]).filter(item=>/^[A-Za-z0-9_-]{11}$/.test(item.id?.videoId||'')&&item.snippet?.title)
-        .map(({id,snippet})=>({videoId:id.videoId,customName:true,name:[snippet.title,snippet.channelTitle].filter(Boolean).join(' · ').slice(0,220)}));
+        .map(({id,snippet})=>({videoId:id.videoId,customName:true,title:snippet.title,artist:snippet.channelTitle,thumb:snippet.thumbnails?.medium?.url||'',name:[snippet.title,snippet.channelTitle].filter(Boolean).join(' · ').slice(0,220)}));
     }else{
-      results=(await kkItunesSearch(query,12)).map(song=>({previewUrl:song.previewUrl,name:[song.trackName,song.artistName,'Preview'].filter(Boolean).join(' · ').slice(0,220)}));
+      results=await invidiousSearch(query,request.signal);
+      if(!results){
+        note='Full songs are unavailable right now, so these are 30-second previews.';
+        results=(await kkItunesSearch(query,12)).map(song=>({previewUrl:song.previewUrl,title:song.trackName,artist:song.artistName,len:'30 s preview',thumb:/^https:\/\/[a-z0-9.-]+\.mzstatic\.com\//.test(song.artworkUrl100||'')?song.artworkUrl100:'',name:[song.trackName,song.artistName,'Preview'].filter(Boolean).join(' · ').slice(0,220)}));
+      }
     }
     if(musicSearch.request!==request)return;
     musicSearch.results=[...new Map(results.map(track=>[track.videoId||track.previewUrl,track])).values()];
-    musicSearch.message=musicSearch.results.length?'':'No playable results. Try a different song or artist.';
+    musicSearch.message=musicSearch.results.length?note:'No playable results. Try a different song or artist.';
   }catch{
     if(musicSearch.request!==request)return;
     musicSearch.message=key?'YouTube search is unavailable. Check your key or remove it to search previews.':'Music search is unavailable. Try again in a moment.';
@@ -11804,8 +11912,8 @@ function settingsProvider(){
   return PROVS[SETP]?.key&&!PROVS[SETP].hidden?SETP:current&&!PROVS[current].hidden?current:'gemini';
 }
 let SETTAB=ls.get('amlq-settab','look');
-function settings(){VIEW='settings';RV=null;const g={look:appearance(),study:'',notifications:timelineRemindersSettings(),ai:'',account:''};let h=`<div class="gap"></div><section class="zone"><div class="set-row"><div><h3>💬 Chat history</h3><p class="mut">Auto-delete Ask chat messages after a while.</p></div>
-    <div class="chips">${[[0,'Keep'],[1,'1 day'],[7,'7 days'],[30,'30 days']].map(([d,l])=>`<button class="chip ${ls.get(CHAT_RETENTION,0)===d?'on':''}" aria-pressed="${ls.get(CHAT_RETENTION,0)===d}" data-a="chat-ret" data-v="${d}">${l}</button>`).join('')}</div></div></section>`;g.study=h;h='';g.account=syncHTML();
+function settings(){VIEW='settings';RV=null;const g={look:appearance(),study:'',notifications:timelineRemindersSettings(),ai:'',account:''};let h=`<div class="gap"></div><section class="zone"><div class="set-row"><div><h3>💬 Chat history</h3><p class="mut">Auto-delete Revi chat messages after a while.</p></div>
+    <div class="chips">${[[0,'Keep'],[1,'1 day'],[7,'7 days'],[30,'30 days']].map(([d,l])=>`<button class="chip ${ls.get(CHAT_RETENTION,0)===d?'on':''}" aria-pressed="${ls.get(CHAT_RETENTION,0)===d}" data-a="chat-ret" data-v="${d}">${l}</button>`).join('')}</div></div></section>`;const chatHist=h;h='';g.account=syncHTML();
     if(!(window.claude&&window.claude.use)){
       if(OLLAMA_LOCAL)h+=ollamaSettings();
       const cur=provNow(),pv=settingsProvider(),P_=PROVS[pv],key=ls.get(P_.key,'');
@@ -11825,8 +11933,9 @@ function settings(){VIEW='settings';RV=null;const g={look:appearance(),study:'',
       ${hasK?'<label class="row" style="gap:8px;margin:0 0 10px;align-items:flex-start"><input type="checkbox" id="bkkey" checked style="margin-top:4px"><span>Include my AI keys <span class="mut">(so you do not need to paste it again. Only send this file to yourself; anyone with it can use your key.)</span></span></label>':''}
       <div class="row"><button class="btn" data-a="backup">Download backup</button><button class="btn alt" data-a="bkimp">Restore backup</button></div><input type="file" id="bkfile" accept=".json,application/json" hidden><p class="mut" id="setmsg" style="margin:8px 0 0">${esc(SETMSG)}</p><p class="mut" style="margin:8px 0 0;font-size:13px">The backup has your projects, right/wrong progress, AI questions${hasK?' and (if ticked) your key':''}. Importing it on the other device adds the projects and replaces progress there with this one.</p></section>`;}
   if(window.claude&&SAMPLE&&!SAMPLE.gemini)g.ai+=`<div class="gap"></div><section class="zone"><h3 style="margin-bottom:6px">AI</h3><p class="mut" style="margin:0">On claude.ai the AI features use Claude, so no key is needed.</p></section>`;
-  const tabs=[['look','Look','palette'],['study','Quiz','pencil'],['notifications','Notifications','clock'],['ai','AI','bot'],['account','Account','user']].filter(([k])=>g[k]);
-  if(!g[SETTAB])SETTAB='look';
+  g.ai+=chatHist; /* the old Quiz tab only held chat history, so it now lives in AI */
+  const tabs=[['look','Look','palette'],['notifications','Notifications','clock'],['ai','AI','bot'],['account','Account','user']].filter(([k])=>g[k]);
+  if(!g[SETTAB])SETTAB=SETTAB==='study'?'ai':'look';
   app.innerHTML=`<div class="dashboard-head"><div class="row" style="align-items:center;gap:12px;flex-wrap:nowrap"><button class="backbtn" data-a="profile" title="Back to Profile" aria-label="Back to Profile"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2>⚙️ Settings</h2></div></div><div class="chips set-tabs settings-tabs" role="tablist" aria-label="Settings sections">${tabs.map(([k,t,i])=>`<button class="chip ${k===SETTAB?'on':''}" role="tab" aria-selected="${k===SETTAB}" data-settab="${k}">${ic(i)}<span>${t}</span></button>`).join('')}${ISADMIN?`<button class="chip" data-a="admin">${ic('shield')}<span>Admin</span></button>`:''}</div>`+g[SETTAB];
 }
 /* Export for AI: progress + wrong answers as Markdown, ready to paste into ChatGPT, Claude, Gemini… */
@@ -13334,7 +13443,7 @@ function toWhere(){stopSongPreview();if(typeof GATE!=='undefined'&&GATE&&(!SY.us
 /* ----- Help: a short user guide and "What's new" (the version history). A dot on Help shows until you open What's new. ----- */
 const APP_VER='3.7';
 const CHANGES=[
-  {v:'3.7',d:'8 Dec 2026',items:['Install LockInLah from the login page or Profile','Review saved questions offline and sync when you reconnect','Enable notifications for upcoming dates from the Timeline','Karaoke opens at song search and Play as guest opens the game library','Profile fits better on phones: name no longer hides behind coins, stats in one row','Games page: coins at the top, coloured game cards and a Last played tag','Quiz page: a bigger Start button, and Resume and Settings keep their names on phones','Help: search the guide, and the tabs fit in one row on phones','Project page: Review wrong answers in one tap, Sign in buttons for the Tracker, smaller stats on phones','Music: show what you play in Spotify through ListenBrainz (free, no download)','Study chat: tidier messages with model, time and Copy on one small line','AI model names are short and readable, with the maker shown in the menu','Study chat: one chat per project. Quiz, Tracker and your own questions share it, and each project keeps its own history','Study chat: the AI can now answer questions about any page and feature of the website','Music: one tidy Connect your music box for this laptop and ListenBrainz','The AI chat is now called Revi','Calculator: recent answers sit above the display; tap one to use it again','Music: the laptop music helper download is now the LockInLah version','Music: the ListenBrainz card turns amber and says how to fix it when no new songs are arriving','Obsidian notes: Make quiz in this project adds the note to the project you have open instead of making a new one']},
+  {v:'3.7',d:'8 Dec 2026',items:['Install LockInLah from the login page or Profile','Review saved questions offline and sync when you reconnect','Enable notifications for upcoming dates from the Timeline','Karaoke opens at song search and Play as guest opens the game library','Profile fits better on phones: name no longer hides behind coins, stats in one row','Games page: coins at the top, coloured game cards and a Last played tag','Quiz page: a bigger Start button, and Resume and Settings keep their names on phones','Help: search the guide, and the tabs fit in one row on phones','Project page: Review wrong answers in one tap, Sign in buttons for the Tracker, smaller stats on phones','Music: show what you play in Spotify through ListenBrainz (free, no download)','Study chat: tidier messages with model, time and Copy on one small line','AI model names are short and readable, with the maker shown in the menu','Study chat: one chat per project. Quiz, Tracker and your own questions share it, and each project keeps its own history','Study chat: the AI can now answer questions about any page and feature of the website','Music: one tidy Connect your music box for this laptop and ListenBrainz','The AI chat is now called Revi','Calculator: recent answers sit above the display; tap one to use it again','Music: full songs from search, icon buttons, tidier panel and pinned player; the side strip is gone','Pinned tools: tidy icon title bars, drag a title bar to move it up or down, Unpin all in the ✦ menu','Settings: the Quiz tab (chat history) is now part of the AI tab','Help: Privacy Policy link sits beside the tabs','Music: the laptop music helper download is now the LockInLah version','Music: the ListenBrainz card turns amber and says how to fix it when no new songs are arriving','Obsidian notes: Make quiz in this project adds the note to the project you have open instead of making a new one']},
   {v:'3.6',d:'8 Dec 2026',items:['Account types: Super admin, Admin, User and Guest; your type shows on your Profile','Admin: Feedback list loads for admins','Fixed: adding a date by hand on the Timeline works again']},
   {v:'3.5',d:'8 Dec 2026',items:['Feedback: report a bug or share an idea from Help → Feedback, and see its status','Edit project: name, Quiz topics and Tracker in separate sections','Rename a project from the ✏️ beside its title','Timeline: dates imported from a PDF with only week numbers no longer vanish (set Week 1 first)','Anime quiz: the anime name box sits beside the title and works for Opening too']},
   {v:'3.4',d:'8 Dec 2026',items:['Easier to find on Google: clearer page title and description','A picture preview when you share the link in chats','What\'s new lists every version from 1.0; tap a version to open or close it']},
@@ -13370,8 +13479,8 @@ function helpPage(tab){
   if(tab)HELP_TAB=tab;VIEW='help';RV=null;
   if(HELP_TAB==='new'){ls.set('amlq-seen-ver',APP_VER)}
   const tabs=[['guide','📖 Guide'],['new',`🆕 What's new${helpSeen()?'':' <span class="help-new">new</span>'}`],['fb','💬 Feedback']];
-  app.innerHTML=`<div class="dashboard-head"><div><h2>Help</h2><p class="mut">Version ${APP_VER} · how to use the app and what changed</p>${PRIVACY}</div></div>
-  <div class="help-tabs" role="tablist">${tabs.map(([k,l])=>`<button role="tab" class="chip${HELP_TAB===k?' on':''}" aria-selected="${HELP_TAB===k}" data-a="help-tab" data-v="${k}">${l}</button>`).join('')}</div>
+  app.innerHTML=`<div class="dashboard-head"><div><h2>Help</h2><p class="mut">Version ${APP_VER} · how to use the app and what changed</p></div></div>
+  <div class="help-tabrow"><div class="help-tabs" role="tablist">${tabs.map(([k,l])=>`<button role="tab" class="chip${HELP_TAB===k?' on':''}" aria-selected="${HELP_TAB===k}" data-a="help-tab" data-v="${k}">${l}</button>`).join('')}</div><a class="help-priv" href="https://hub234jq.github.io/LockInLah/privacy.html" target="_blank" rel="noopener">Privacy Policy</a></div>
   ${HELP_TAB==='fb'?fbHTML():HELP_TAB==='guide'?`<input id="help-q" class="help-q" type="search" placeholder="Search the guide, e.g. timer, import, coins" aria-label="Search the guide" autocomplete="off"><p id="help-none" class="mut" hidden>Nothing found. Try another word, or send it as Feedback.</p><div class="help-list">${HELP_GUIDE.map(([icon,title,steps],i)=>`<details class="zone help-sec"${i===0?' open':''}><summary><span class="help-ic" aria-hidden="true">${icon}</span>${title}</summary><ol>${steps.map(s=>`<li>${s}</li>`).join('')}</ol></details>`).join('')}</div>`
   :`<div class="help-acts"><button class="chip" data-a="help-all" data-v="1">Open all</button><button class="chip" data-a="help-all" data-v="0">Close all</button></div><div class="help-list">${CHANGES.map((c,i)=>`<details class="zone help-ver"${i===0?' open':''}><summary class="help-vh"><b>Version ${esc(c.v)}</b>${i===0?'<span class="help-new">latest</span>':''}<span class="mut">${esc(c.d)}</span></summary><ul>${c.items.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></details>`).join('')}</div>`}`;
   helpDot();
