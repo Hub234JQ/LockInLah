@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="How LockInLah uses Google sign-in, handles study data, and lets you delete your account.">
+  <meta name="color-scheme" content="light dark">
+  <title>Privacy Policy · LockInLah</title>
+  <link rel="canonical" href="https://hub234jq.github.io/Revision-Quiz/privacy.html">
+  <link rel="icon" type="image/png" href="./icons/icon-64.png">
+  <style>
+    :root {
+      color-scheme: light dark;
+      --page: #faf7ff;
+      --card: #fff;
+      --ink: #221935;
+      --muted: #625570;
+      --border: #ded3ec;
+      --link: #6525a0;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --page: #141222;
+        --card: #1e1b31;
+        --ink: #f4edff;
+        --muted: #d0c3e6;
+        --border: #45405c;
+        --link: #dcb9ff;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--page);
+      color: var(--ink);
+      font: 1rem/1.65 system-ui, sans-serif;
+    }
+    header, main, footer {
+      width: min(100% - 2rem, 46rem);
+      margin-inline: auto;
+    }
+    header { padding-block: 1.5rem 1rem; }
+    header a { display: inline-flex; align-items: center; gap: .55rem; font-weight: 700; }
+    img { border-radius: .4rem; }
+    a { color: var(--link); text-underline-offset: .15em; }
+    a:focus-visible { outline: 2px solid var(--link); outline-offset: 4px; }
+    main {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 1rem;
+      padding: clamp(1.2rem, 5vw, 2.5rem);
+    }
+    h1, h2 { line-height: 1.2; }
+    h1 { margin: 0; font-size: clamp(1.9rem, 6vw, 2.6rem); }
+    h2 { margin-block: 1.65rem .55rem; font-size: 1.25rem; }
+    p, li { margin-block: .45rem .8rem; }
+    ul { padding-inline-start: 1.25rem; }
+    .updated, footer { color: var(--muted); font-size: .95rem; }
+    footer { padding-block: 1rem 2rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <a href="./"><img src="./icons/icon-64.png" width="32" height="32" alt="">LockInLah</a>
+  </header>
+  <main>
+    <h1>Privacy Policy</h1>
+    <p class="updated">Updated <time datetime="2026-12-09">9 December 2026</time></p>
+    <p>LockInLah is a study website for making quizzes, tracking coursework and playing study games. This policy explains how the website handles your information and how you can manage it.</p>
+
+    <h2>Google sign-in and your account</h2>
+    <p>When you sign in with Google, Firebase Authentication uses your Google account identifier, email address and basic profile information, such as your name and profile picture. LockInLah uses this information to identify your account, let you sign in and sync your data across devices. The site can save your chosen display name, a masked email address and your last active time for registration and administration.</p>
+    <p>Google sign-in provides basic account information. LockInLah does not request access to Gmail, Drive, contacts or calendars. LockInLah does not sell Google account information or use it for advertising.</p>
+
+    <h2>Study data and social features</h2>
+    <p>While you’re signed in, Firebase can save your study projects, imported note text, tracker entries, timetable dates, quiz answers and progress, Revi chats and settings. Firestore access rules restrict private study data to its owner through the app. The project operator can access data stored in Firebase for administration and support.</p>
+    <p>Other players can see information you share in live games, such as your display name and scores. A guest nickname and temporary Firebase account can identify you in an online game. Leaderboards display names and scores. You can hide your leaderboard entries in Profile. When you use Help to submit feedback, the site sends your message, account ID, display name, app page, browser details and app version to the site operator.</p>
+
+    <h2>Files, storage and permissions</h2>
+    <p>Your browser stores preferences, progress, sign-in state and some files to make the app work between visits and offline. LockInLah reads selected files in the browser. Text you save to a signed-in project can sync to Firebase. Linked folders, local audio and video files, and Smart Watch Folder exports are handled on your device.</p>
+    <p>Karaoke requests microphone permission for local pitch scoring. You can revoke it in your browser. Timetable reminders use your browser’s notification permission. Manage reminders under <strong>Profile → Settings → Notifications</strong>.</p>
+
+    <h2>Optional services and sharing</h2>
+    <ul>
+      <li><strong>AI features.</strong> When you use an AI feature, the selected provider receives the material needed for the request. This can include your prompt, relevant study or quiz content, selected note text, and chat context. The provider applies its own privacy policy. Saved AI keys can sync to Firebase if you enable key sync. If you make a backup with keys included, the backup file contains those keys.</li>
+      <li><strong>GitHub and GitLab.</strong> If you link a repository to Tracker and request an update, the app contacts that service for repository activity. Tokens you save for this feature are kept in your browser and used to make those requests.</li>
+      <li><strong>Media and catalogs.</strong> Features can send search terms or media identifiers to third-party catalog and media services. Embedded YouTube players connect to YouTube. If you connect Spotify, ListenBrainz or the Windows music helper, LockInLah reads available playback information for the Music panel. The Windows helper connects on your device. The Spotify connection stores its tokens in your browser. These services handle their own requests according to their policies.</li>
+      <li><strong>Hosting.</strong> GitHub Pages hosts the website. Google provides account sign-in and Firebase storage. These providers can receive ordinary connection information, such as IP addresses and browser details, as part of delivering their services.</li>
+    </ul>
+
+    <h2>Your choices, retention and deletion</h2>
+    <p>Saved study data remains available while you keep it in your account. You can delete individual study items in the app and set Revi chat retention under <strong>Profile → Settings → Quiz → Chat history</strong>. Use <strong>Profile → Settings → Account</strong> for backup options where available.</p>
+    <p>To remove your LockInLah account, use <strong>Profile → Settings → Account → Delete my account</strong>. This removes your LockInLah sign-in record and attempts to delete synced study data, registration and leaderboard entries. Shared game records, feedback, browser-only files, exported copies and data already sent to other services may remain. Clear this site’s browser data to remove browser-only files and preferences. You can manage third-party copies and account access in the relevant provider’s settings.</p>
+
+    <h2>Contact</h2>
+    <p>For a privacy question or help deleting remaining data, sign in and use <strong>Help → Feedback</strong>. If you cannot sign in, use the <a href="https://github.com/Hub234JQ/Revision-Quiz/issues">public GitHub issue tracker</a> to ask how to contact the maintainer privately. Keep personal information, API keys and student records out of public issues.</p>
+  </main>
+  <footer><a href="./">Back to LockInLah</a></footer>
+</body>
+</html>

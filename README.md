@@ -4,6 +4,8 @@ A one-page quiz for polytechnic students revising. Open the built-in **AML Test 
 
 Live site: https://hub234jq.github.io/Revision-Quiz/
 
+[LockInLah Privacy Policy](https://hub234jq.github.io/Revision-Quiz/privacy.html)
+
 ## Run locally
 
 1. Clone this repository, or use **Code → Download ZIP** on GitHub and extract it.
