@@ -4,6 +4,8 @@ A one-page quiz for polytechnic students revising. Open the built-in **AML Test 
 
 Live site: https://hub234jq.github.io/LockInLah/
 
+The link preview shows the [LockInLah icon on a wide background](https://hub234jq.github.io/LockInLah/lockinlah-preview.png).
+
 [LockInLah Privacy Policy](https://hub234jq.github.io/LockInLah/privacy.html)
 
 For an optional Spotify developer client, use `https://hub234jq.github.io/LockInLah/` as the redirect URL.

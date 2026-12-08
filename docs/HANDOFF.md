@@ -4,6 +4,8 @@ Codex and Claude use this file to coordinate changes on the shared GitHub reposi
 
 ## 9 December 2026
 
+- **Link preview**. Open Graph and X use the LockInLah title and a new 1200 × 630 image of the centered app icon with no screenshot or text. The new image has a distinct URL for preview caches.
+
 - **Public privacy policy and Pages migration**. The GitHub repository is now `Hub234JQ/LockInLah` and Pages uses `/LockInLah/`. Updated canonical URLs, share metadata, sitemap, robots, downloads, invite URLs and repository links. The public policy at `https://hub234jq.github.io/LockInLah/privacy.html` is linked from sign-in, Help and Account settings.
 
 - **Smart Watch Folder**. Moved to the sidebar with a Games shortcut on mobile. Full video plays a playlist with autoplay, previous and next video, and a direct selector. Removed the short-clip quiz mode. The compilation now uses total minutes, validates the maximum against the selected files and trims, and keeps one message by the total field. **New video** creates another compilation. Player controls sit below the picture. Arrow keys seek by ten seconds.
