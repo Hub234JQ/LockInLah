@@ -719,6 +719,12 @@ body.chat-open #menufab:not(.open){z-index:40}
 .ch-friends{display:flex;flex-wrap:wrap;gap:6px}.ch-linkbox{display:flex;flex-direction:column;gap:6px;margin:0 0 12px;padding:10px;border:1px dashed var(--line);border-radius:12px}.ch-linkbox code{font-size:12px;overflow-wrap:anywhere}.ch-linkbox .chip{align-self:flex-start}
 .adm-list{display:grid;gap:6px;max-height:min(62vh,640px);overflow:auto;padding-right:2px}.adm-row{padding:8px 10px!important}.adm-q{width:100%;margin:0 0 10px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit}.adm-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;flex-wrap:wrap}
 
+.gm-sub{margin:0 0 12px}.gm-grid{grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
+.gm-tile{position:relative;gap:6px;padding:16px;min-height:170px;transition:transform .15s,border-color .15s,box-shadow .15s}
+.gm-tile:hover,.gm-tile:focus-visible{border-color:var(--tc);transform:translateY(-2px);box-shadow:0 6px 18px -8px var(--tc)}
+.gm-ic{display:grid;place-items:center;width:42px;height:42px;border-radius:12px;background:color-mix(in srgb,var(--tc) 18%,transparent);color:var(--tc);margin-bottom:4px}.gm-ic .svi{margin:0;width:22px;height:22px}
+.gm-tile .gm-desc{flex:1}.gm-go{font-size:12.5px;font-weight:700;color:var(--tc)!important;margin-top:4px}.gm-badge{position:absolute;top:12px;right:12px;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:color-mix(in srgb,var(--tc) 20%,transparent);color:var(--tc)!important}.gm-last{border-color:color-mix(in srgb,var(--tc) 60%,var(--line))}
+@media (max-width:560px){.gm-grid{grid-template-columns:1fr 1fr;gap:10px}.gm-tile{min-height:150px;padding:12px}.gm-tile .gm-desc{font-size:12px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}}
 .play-tile.soon{border-style:dashed;cursor:default;opacity:.7}.play-tile b{font-size:16px}.play-tile span{color:var(--mut);font-size:13px}.play-tile:hover,.play-tile:focus-visible{border-color:var(--co)}
 .music-art{display:block;width:100%;max-height:190px;object-fit:cover;border-radius:12px;margin-bottom:10px;background:var(--bg)}.music-art[hidden]{display:none}
 .music-src{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;font-size:13px}.music-src .chip{min-height:32px;padding:4px 12px}
@@ -7349,14 +7355,18 @@ document.addEventListener('keydown',e=>{
     arcPage();if(s.sel>=0)app.querySelector(`[data-arc="su-cell"][data-v="${s.sel}"]`)?.focus()}
 });
 const GAMES=[{a:'anime-play',icon:'tv',name:'Anime quiz',desc:()=>'Guess the anime from a picture, its opening song or a character. Win coins.'},{a:'chess',icon:'pawn',name:'Chess',desc:()=>{const br=chBrain();return `Play the computer (4 levels), a friend on one device, or online with a friend or link. Win coins.${br.g?` The learning computer has played ${br.g} game${br.g>1?'s':''}.`:''}`}}];
+const GAME_LAST='amlq-last-game',GAME_TINT={'anime-play':'#f472b6',chess:'#a78bfa',puz:'#34d399','arc-karaoke':'#fbbf24'};
 function gamesPage(){
   VIEW='games';
-  const guest=signedOutVisitor();
-  app.innerHTML=`<div class="dashboard-head"><div class="row" style="align-items:center;gap:12px;flex-wrap:nowrap"><h2>Games</h2></div></div>
+  const guest=signedOutVisitor(),last=ls.get(GAME_LAST,'');
+  const tile=(a,icon,name,desc,key)=>{const k=key||a,on=last===k;return `<button class="play-tile gm-tile${on?' gm-last':''}" data-a="${a}" data-gk="${k}" style="--tc:${GAME_TINT[k]||'var(--co)'}"><span class="gm-ic">${ic(icon)}</span><b>${esc(name)}</b><span class="gm-desc">${esc(desc)}</span>${on?'<span class="gm-badge">Last played</span>':''}<span class="gm-go">Play →</span></button>`};
+  const tiles=[...GAMES.map(g=>tile(g.a,g.icon,g.name,guest?g.a==='chess'?'Play the computer or a friend on this device.':'Guess the anime from a scene, opening song or character.':g.desc())),
+    tile('arc-'+arcPuzLast(),'puzzle','Puzzles','Sudoku, Mines and Block Drop. Pick one inside and switch any time.','puz'),
+    ...Object.entries(ARC_GAMES).filter(([k])=>!ARC_PUZ.includes(k)).map(([k,g])=>tile('arc-'+k,g.icon,g.name,g.desc))].join('');
+  app.innerHTML=`<div class="dashboard-head"><h2>Games</h2><button class="chip" data-a="leaderboard" data-v="coins" title="Coins from all games · open the coins leaderboard">${coinTag()}</button></div>
     ${guest?`<div class="zone guest-games"><div><h3>Playing as a guest</h3><p class="mut">Sign in to save your coins or host online games.</p></div><button class="btn alt" data-a="see-login">Sign in</button></div>`:''}
-    <section class="zone" aria-label="Choose a game">
-    <div class="play-grid">${GAMES.map(g=>`<button class="play-tile" data-a="${g.a}"><b>${ic(g.icon)}${esc(g.name)}</b><span>${esc(guest?g.a==='chess'?'Play the computer or a friend on this device.':'Guess the anime from a scene, opening song or character.':g.desc())}</span></button>`).join('')}<button class="play-tile" data-a="arc-${arcPuzLast()}"><b>${ic('puzzle')}Puzzles</b><span>Sudoku, Mines and Block Drop. Pick one inside and switch any time.</span></button>${Object.entries(ARC_GAMES).filter(([k])=>!ARC_PUZ.includes(k)).map(([k,g])=>`<button class="play-tile" data-a="arc-${k}"><b>${ic(g.icon)}${esc(g.name)}</b><span>${esc(g.desc)}</span></button>`).join('')}
-    </div></section>`;
+    <section class="zone" aria-label="Choose a game"><p class="mut gm-sub">Win coins in any game and climb the leaderboard.</p><div class="play-grid gm-grid">${tiles}</div></section>`;
+  app.querySelectorAll('.gm-tile').forEach(b=>b.addEventListener('click',()=>ls.set(GAME_LAST,b.dataset.gk)));
 }
 function chessPage(){
   VIEW='chess';if(!CH)chNew('ai',2);
@@ -12130,7 +12140,7 @@ function toWhere(){stopSongPreview();if(typeof GATE!=='undefined'&&GATE&&(!SY.us
 /* ----- Help: a short user guide and "What's new" (the version history). A dot on Help shows until you open What's new. ----- */
 const APP_VER='3.7';
 const CHANGES=[
-  {v:'3.7',d:'8 Dec 2026',items:['Install Revision Quiz from the login page or Profile','Review saved questions offline and sync when you reconnect','Enable notifications for upcoming dates from the Timeline','Karaoke opens at song search and Play as guest opens the game library','Profile fits better on phones: name no longer hides behind coins, stats in one row']},
+  {v:'3.7',d:'8 Dec 2026',items:['Install Revision Quiz from the login page or Profile','Review saved questions offline and sync when you reconnect','Enable notifications for upcoming dates from the Timeline','Karaoke opens at song search and Play as guest opens the game library','Profile fits better on phones: name no longer hides behind coins, stats in one row','Games page: coins at the top, coloured game cards and a Last played tag']},
   {v:'3.6',d:'8 Dec 2026',items:['Account types: Super admin, Admin, User and Guest; your type shows on your Profile','Admin: Feedback list loads for admins','Fixed: adding a date by hand on the Timeline works again']},
   {v:'3.5',d:'8 Dec 2026',items:['Feedback: report a bug or share an idea from Help → Feedback, and see its status','Edit project: name, Quiz topics and Tracker in separate sections','Rename a project from the ✏️ beside its title','Timeline: dates imported from a PDF with only week numbers no longer vanish (set Week 1 first)','Anime quiz: the anime name box sits beside the title and works for Opening too']},
   {v:'3.4',d:'8 Dec 2026',items:['Easier to find on Google: clearer page title and description','A picture preview when you share the link in chats','What\'s new lists every version from 1.0; tap a version to open or close it']},
