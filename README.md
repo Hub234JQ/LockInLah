@@ -42,7 +42,7 @@ The repository's default Firebase configuration connects the local copy to the s
 
 - **Study** opens the dashboard. Use **Continue** to resume a saved quiz.
 - The **✦ menu bubble** (bottom right, drag to move) opens **Ask AI**, **Calculator**, **Timer** (study countdown shown on the bubble) and **Music** from anywhere.
-- **Music** lets you add audio files, reorder the queue, and see the current and next track in that queue. The optional Windows helper also shows and controls the song playing on that laptop in supported apps or browser tabs, including YouTube Music.
+- **Music** plays your local audio queue. Use **Connect your music** to show Spotify track information through ListenBrainz or control playback on the same laptop with the optional Windows helper. For YouTube Music on that laptop, open **YouTube Music video** to find a matching recording or paste its link and play it inside Revision Quiz.
 - **Calculator** opens from the ✦ menu in a floating panel. It handles arithmetic, powers, percentages, square roots and logarithms. Close it with **×** or Escape to keep working on the same question.
 - **Profile → Settings → Look** lets you choose Light, Dark, or System separately from the color palette. Palettes include White, Grey, Purple, Rose, Forest, Orange and more.
 - **Study → Start** offers a timer for each question, with **Off**, **15 s**, **30 s**, **1 min**, and **2 min** presets. When time runs out, a selected choice is checked and an unanswered question is marked wrong. The **Timer** in the ✦ menu is a separate study countdown.
@@ -51,7 +51,7 @@ The repository's default Firebase configuration connects the local copy to the s
 
 1. On the Windows laptop playing your music, download [RevisionQuiz-Music.exe](https://hub234jq.github.io/Revision-Quiz/tools/RevisionQuiz-Music.exe) and open it once. If Windows says it protected your PC, click **More info**, then **Run anyway** (the file is not code-signed). It installs itself to `%LOCALAPPDATA%\RevisionQuiz` and asks whether to start with Windows.
 2. It runs hidden as a ♪ icon near the clock (right-click it to turn **Start with Windows** on or off, or **Quit**).
-3. In Revision Quiz, tap the ✦ menu bubble, choose **Music**, then **Connect song**. If your browser asks to look for devices on your network, click **Allow**.
+3. In Revision Quiz, tap the ✦ menu bubble, choose **Music**, then **Connect** beside **This laptop**. If your browser asks to look for devices on your network, click **Allow**.
 
 To update it, right-click the ♪ icon, choose **Quit**, then open the new file.
 
@@ -143,3 +143,13 @@ Each project has its own **Study** (notes and quizzes) and its own **Tracker**. 
 With Google sign-in, open **Study → Practise and play → Live game** to host up to 20 single-answer revision questions. Choose labs on the live game screen. Host anime rounds from **Games → Anime quiz → Live**. Players can open the QR link to join directly. Signed-in players use their display name, and guests enter a nickname. Players can also enter the six-character PIN manually. The host starts each round. Live anime rounds reveal automatically after everyone answers or time runs out. The host can also reveal early. Rooms expire after about four hours.
 
 The full Firestore rules are in [firestore/firestore.rules](firestore/firestore.rules). Paste that whole file into Firebase console → Firestore → Rules and publish. Guests need **Anonymous** sign-in turned on under Authentication → Sign-in method. For long-term use, add a cleanup process for expired rooms and their subcollections.
+
+## Anime Quiz and Folder Quiz
+
+**Scene & Opening** gives each question 30 seconds by default. Set **Time per question** to change the duration or turn it off.
+
+In **Folder Quiz**, select **Compilation**, choose videos from your linked sources, and press **Compile**. It plays 30 seconds from each of ten different local MP4 or WebM videos. Use videos that are at least 30 seconds long.
+
+## Development handoff
+
+Codex and Claude record each completed change and its verification in the shared [development handoff](docs/HANDOFF.md).
