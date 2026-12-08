@@ -264,6 +264,12 @@ h1:focus,h2:focus,h3:focus,[tabindex="-1"]:focus{outline:none}.start-timer b{dis
 .mmore details summary{cursor:pointer;font-size:13px}
 .mpin{width:34px;height:34px;min-height:0!important;padding:0!important;display:grid;place-items:center}.mpin svg{width:17px;height:17px}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+html.no-games [data-page="games"],html.no-games .play-card,html.no-games [data-a="leaderboard"],html.no-games .pf-stat-anime,html.no-games [data-a="fr-challenge"],html.no-games [data-a="fr-chess-guest"],
+html.no-obs [data-a="obs-open"],html.no-ai [data-a="np-method"][data-v="built-in"],html.no-ai #chatpanel,html.no-ai .chatfab,html.no-ai [data-a="quiz-gen"],html.no-ai [data-a="ai-settings"]{display:none!important}
+html.no-games .pf-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.feat-off{text-align:center;padding:28px 18px}.feat-off h2{margin:0 0 6px}.feat-off .btn{margin-top:12px}
+.feat-row{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;padding:12px 0;border-top:1px solid var(--line)}.feat-row:first-of-type{border-top:0}
+.feat-row h4{margin:0 0 3px;font-size:15px}.feat-row p{margin:0;font-size:13px}.feat-row .feat-offtxt{margin-top:4px;opacity:.85}
+.feat-sw{flex:none;min-width:64px}
 .nav-destinations button[data-page="watch-folder"]{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .calculator{position:fixed;z-index:42;left:18px;bottom:max(18px,env(safe-area-inset-bottom));width:min(335px,calc(100vw - 36px));max-height:calc(100dvh - 36px);overflow:auto;overscroll-behavior:contain;background:var(--zone);border:1px solid var(--line);border-radius:16px;box-shadow:0 12px 40px rgba(0,0,0,.4)}
 .calculator[hidden]{display:none}
@@ -3046,6 +3052,20 @@ const CODE_QUESTIONS=['1a24','1b16','3-21','4-24','5-26','6-21'];
 /* these SAQs are answered with code and checked against the lab solution, in any quiz */
 const isCodeQ=q=>!!q&&(S?.mode==='code'||(!PROJ&&CODE_QUESTIONS.includes(q.id)));
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+/* Settings → Features: turn AI, Games and Obsidian notes on or off (saved on this device, applied after a reload) */
+const FEATS='lil-features';
+const FEAT=Object.assign({ai:true,games:true,obsidian:true},(o=>o&&typeof o==='object'?o:{})(ls.get(FEATS,{})));
+document.documentElement.classList.toggle('no-ai',!FEAT.ai);
+document.documentElement.classList.toggle('no-games',!FEAT.games);
+document.documentElement.classList.toggle('no-obs',!FEAT.obsidian);
+const featOffHTML=(name)=>`<section class="zone feat-off"><h2>${esc(name)} is turned off</h2><p class="mut">Turn it back on in Settings → Features.</p><button class="btn" data-a="feat-settings">Open Features</button></section>`;
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-a],[data-page],[data-fm]');if(!b)return;
+  const a=b.dataset.a||'',pg=b.dataset.page||'',fm=b.dataset.fm||'';
+  const blocked=(!FEAT.games&&(['games','sprint','live-game','live-anime','leaderboard','fr-challenge','fr-chess-guest'].includes(a)||pg==='games'))
+    ||(!FEAT.obsidian&&a==='obs-open')||(!FEAT.ai&&(fm==='ai'||a==='quiz-gen'||a==='ai-settings'));
+  if(blocked){e.preventDefault();e.stopImmediatePropagation()}
+},true);
 /* simple line icons (stroke follows the text colour) used instead of emoji */
 const ICONS={
   film:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4"/>',
@@ -3277,6 +3297,7 @@ const provNow=()=>{
   return Object.keys(PROVS).find(k=>PROVS[k].key&&ls.get(PROVS[k].key,''))||'';
 };
 function setAI(){
+  if(!FEAT.ai){SAMPLE=null;AINAME='AI';return}
   if(window.claude&&window.claude.use)return;
   const p=provNow(),k=PROVS[p]?.key?ls.get(PROVS[p].key,''):'';GMODEL=null;
   SAMPLE=p?(p==='gemini'?makeGemini(k):p==='claude'?makeClaude(k):makeOpenAI(k,p)):null;
@@ -3330,6 +3351,7 @@ setInterval(()=>{if(WAIT)drawWait()},250);
 const curModel=()=>SAMPLE&&SAMPLE.prov&&GTRY?(MNAME[GTRY]||mShort(GTRY)):'';
 const refreshAI=()=>{if(ASKQ)fillAsk(CHAT_SCREEN.q,CHAT_SCREEN.reveal);if(VIEW==='home')home();if(VIEW==='proj')projects();if(VIEW==='settings')settings();if(VIEW==='tracker')trackerPage()};
 const initAsk=()=>{
+  if(!FEAT.ai){SAMPLE=null;return}
   if(window.claude&&claude.use){claude.use('sample').then(s=>{if(!s){SAMPLE=null;return}
     /* claude.ai: same model picker as the website (Auto lets claude.ai choose) */
     const mo=o=>{const m=ls.get(PROVS.claudeai.mkey,'');GTRY=m||'Claude';return m?Object.assign({},o||{},{model:m}):(o||{})};
@@ -4231,7 +4253,7 @@ function profile(){
     <div class="pf-stats">
       <div class="pf-stat"><b>${modules.length}</b><span>Projects</span></div>
       <div class="pf-stat"><b>${acc}</b><span>Quiz accuracy${attempted?` · ${correct} of ${attempted}`:''}</span></div>
-      <div class="pf-stat"><b>${anime?.tried?Math.round(anime.correct/anime.tried*100)+'%':'–'}</b><span>Anime accuracy${anime?.tried?` · ${anime.correct} of ${anime.tried}`:''}</span></div>
+      <div class="pf-stat pf-stat-anime"><b>${anime?.tried?Math.round(anime.correct/anime.tried*100)+'%':'–'}</b><span>Anime accuracy${anime?.tried?` · ${anime.correct} of ${anime.tried}`:''}</span></div>
     </div>
     ${`<div class="pf-links"><button class="pf-link" data-a="friends" title="Your friends and invite link">👥<span>Friends</span></button><button class="pf-link" data-a="leaderboard">🏆<span>Leaderboard</span></button><button class="pf-link" data-a="settings" title="Look, study, AI and account settings">⚙️<span>Settings</span></button><button class="pf-link profile-help" data-a="help-open">❓<span>Help</span></button></div>`}</section>
     ${rows?`<details class="zone pf-progress"><summary>Project accuracy</summary><ul>${rows}</ul></details>`:''}
@@ -7625,6 +7647,7 @@ const GAMES=[{a:'anime-play',icon:'tv',name:'Anime quiz',desc:'Guess from scenes
 const GAME_LAST='amlq-last-game',GAME_TINT={'anime-play':'#f472b6',chess:'#a78bfa',puz:'#34d399','arc-karaoke':'#fbbf24'};
 function gamesPage(){
   VIEW='games';
+  if(!FEAT.games){app.innerHTML=featOffHTML('Games');return}
   const guest=signedOutVisitor(),last=ls.get(GAME_LAST,'');
   const tile=(a,icon,name,desc,key)=>{const k=key||a,on=last===k;return `<button class="play-tile gm-tile${on?' gm-last':''}" data-a="${a}" data-gk="${k}" style="--tc:${GAME_TINT[k]||'var(--co)'}"><span class="gm-ic">${ic(icon)}</span><b>${esc(name)}</b><span class="gm-desc">${esc(desc)}</span>${on?'<span class="gm-badge">Last played</span>':''}<span class="gm-go">Play →</span></button>`};
   const tiles=[...GAMES.map(g=>tile(g.a,g.icon,g.name,guest&&g.a==='chess'?'Play the computer or a friend on this device.':g.desc)),
@@ -10114,6 +10137,7 @@ function obsidianDraw(state){
   if(focus)document.getElementById('obs-query')?.focus({preventScroll:true});
 }
 async function obsidianOpen(){
+  if(!FEAT.obsidian){VIEW='obsidian';app.innerHTML=featOffHTML('Obsidian notes');return}
   const owner=obsidianOwner();
   if(!owner)return home();
   VIEW='obsidian';RV=null;
@@ -10125,6 +10149,7 @@ async function obsidianOpen(){
   state.busy=false;obsidianDraw(state);obsidianAutoSync();
 }
 function obsidianAutoSync(){
+  if(!FEAT.obsidian)return;
   const state=obsidianState;
   if(VIEW==='obsidian'&&state?.folder?.handle&&document.visibilityState==='visible'&&
       !state.busy&&Date.now()-(state.checked||0)>=60000)obsidianSync(state,{quiet:true});
@@ -11361,7 +11386,7 @@ function menuFab(){
   let fab=document.getElementById('menufab');
   if(!fab){
     fab=document.createElement('button');fab.id='menufab';fab.type='button';fab.className='btn chatfab';
-    fab.innerHTML='<span aria-hidden="true">✦</span><span class="fab-badge" id="fab-badge" hidden></span>';fab.setAttribute('aria-label','Menu: AI, Calc, Timer, Music');fab.setAttribute('aria-expanded','false');fab.setAttribute('aria-controls','fabmenu');
+    fab.innerHTML='<span aria-hidden="true">✦</span><span class="fab-badge" id="fab-badge" hidden></span>';fab.setAttribute('aria-label',FEAT.ai?'Menu: AI, Calc, Timer, Music':'Menu: Calc, Timer, Music');fab.setAttribute('aria-expanded','false');fab.setAttribute('aria-controls','fabmenu');
     fab.title='Tap for AI, Calc, Timer and Music. Drag to move.';
     fab.addEventListener('click',()=>toggleFabMenu());
     fab.addEventListener('pointermove',()=>requestAnimationFrame(placeFabMenu));
@@ -11384,7 +11409,7 @@ function fabItems(){
     ['calc','＋−','Calculator',true,!!(calc&&!calc.hidden),''],
     ['timer','⏱','Timer',true,!!document.getElementById('timer-panel')&&!document.getElementById('timer-panel').hidden,timer.run||timerLeft()<timer.len?fmtT(timerLeft())+(timer.run?' left':' paused'):''],
     ['music','♪','Music',true,MUSICOPEN,musicTrack()&&musicPlaying()?'Playing: '+musicTrack().name:laptopMusic.track?.title?(laptopMusic.track.playing?'Playing: ':'Paused: ')+laptopMusic.track.title:'']
-  ].concat(pinnedTools().length?[['unpin','⤢','Unpin all',true,false,pinnedTools().length+' pinned to the side']]:[]).filter(([id])=>id!=='music'||!UTILITY_MOBILE.matches);
+  ].filter(([id])=>id!=='ai'||FEAT.ai).concat(pinnedTools().length?[['unpin','⤢','Unpin all',true,false,pinnedTools().length+' pinned to the side']]:[]).filter(([id])=>id!=='music'||!UTILITY_MOBILE.matches);
 }
 const pinnedTools=()=>[...(document.getElementById('utility-dock')?.children||[])].filter(p=>p.classList.contains('tool-pinned')&&!p.hidden);
 /* Unpin all: every pinned tool goes back to a floating window */
@@ -11912,7 +11937,7 @@ function settingsProvider(){
   return PROVS[SETP]?.key&&!PROVS[SETP].hidden?SETP:current&&!PROVS[current].hidden?current:'gemini';
 }
 let SETTAB=ls.get('amlq-settab','look');
-function settings(){VIEW='settings';RV=null;const g={look:appearance(),study:'',notifications:timelineRemindersSettings(),ai:'',account:''};let h=`<div class="gap"></div><section class="zone"><div class="set-row"><div><h3>💬 Chat history</h3><p class="mut">Auto-delete Revi chat messages after a while.</p></div>
+function settings(){VIEW='settings';RV=null;const g={look:appearance(),study:'',features:featuresSettings()+timelineRemindersSettings(),ai:'',account:''};let h=`<div class="gap"></div><section class="zone"><div class="set-row"><div><h3>💬 Chat history</h3><p class="mut">Auto-delete Revi chat messages after a while.</p></div>
     <div class="chips">${[[0,'Keep'],[1,'1 day'],[7,'7 days'],[30,'30 days']].map(([d,l])=>`<button class="chip ${ls.get(CHAT_RETENTION,0)===d?'on':''}" aria-pressed="${ls.get(CHAT_RETENTION,0)===d}" data-a="chat-ret" data-v="${d}">${l}</button>`).join('')}</div></div></section>`;const chatHist=h;h='';g.account=syncHTML();
     if(!(window.claude&&window.claude.use)){
       if(OLLAMA_LOCAL)h+=ollamaSettings();
@@ -11934,8 +11959,10 @@ function settings(){VIEW='settings';RV=null;const g={look:appearance(),study:'',
       <div class="row"><button class="btn" data-a="backup">Download backup</button><button class="btn alt" data-a="bkimp">Restore backup</button></div><input type="file" id="bkfile" accept=".json,application/json" hidden><p class="mut" id="setmsg" style="margin:8px 0 0">${esc(SETMSG)}</p><p class="mut" style="margin:8px 0 0;font-size:13px">The backup has your projects, right/wrong progress, AI questions${hasK?' and (if ticked) your key':''}. Importing it on the other device adds the projects and replaces progress there with this one.</p></section>`;}
   if(window.claude&&SAMPLE&&!SAMPLE.gemini)g.ai+=`<div class="gap"></div><section class="zone"><h3 style="margin-bottom:6px">AI</h3><p class="mut" style="margin:0">On claude.ai the AI features use Claude, so no key is needed.</p></section>`;
   g.ai+=chatHist; /* the old Quiz tab only held chat history, so it now lives in AI */
-  const tabs=[['look','Look','palette'],['notifications','Notifications','clock'],['ai','AI','bot'],['account','Account','user']].filter(([k])=>g[k]);
-  if(!g[SETTAB])SETTAB=SETTAB==='study'?'ai':'look';
+  if(!FEAT.ai)g.ai='';
+  const tabs=[['look','Look','palette'],['features','Features','zap'],['ai','AI','bot'],['account','Account','user']].filter(([k])=>g[k]);
+  if(SETTAB==='notifications')SETTAB='features';
+  if(!g[SETTAB])SETTAB=SETTAB==='study'?(g.ai?'ai':'look'):'look';
   app.innerHTML=`<div class="dashboard-head"><div class="row" style="align-items:center;gap:12px;flex-wrap:nowrap"><button class="backbtn" data-a="profile" title="Back to Profile" aria-label="Back to Profile"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2>⚙️ Settings</h2></div></div><div class="chips set-tabs settings-tabs" role="tablist" aria-label="Settings sections">${tabs.map(([k,t,i])=>`<button class="chip ${k===SETTAB?'on':''}" role="tab" aria-selected="${k===SETTAB}" data-settab="${k}">${ic(i)}<span>${t}</span></button>`).join('')}${ISADMIN?`<button class="chip" data-a="admin">${ic('shield')}<span>Admin</span></button>`:''}</div>`+g[SETTAB];
 }
 /* Export for AI: progress + wrong answers as Markdown, ready to paste into ChatGPT, Claude, Gemini… */
@@ -13443,7 +13470,7 @@ function toWhere(){stopSongPreview();if(typeof GATE!=='undefined'&&GATE&&(!SY.us
 /* ----- Help: a short user guide and "What's new" (the version history). A dot on Help shows until you open What's new. ----- */
 const APP_VER='3.7';
 const CHANGES=[
-  {v:'3.7',d:'8 Dec 2026',items:['Install LockInLah from the login page or Profile','Review saved questions offline and sync when you reconnect','Enable notifications for upcoming dates from the Timeline','Karaoke opens at song search and Play as guest opens the game library','Profile fits better on phones: name no longer hides behind coins, stats in one row','Games page: coins at the top, coloured game cards and a Last played tag','Quiz page: a bigger Start button, and Resume and Settings keep their names on phones','Help: search the guide, and the tabs fit in one row on phones','Project page: Review wrong answers in one tap, Sign in buttons for the Tracker, smaller stats on phones','Music: show what you play in Spotify through ListenBrainz (free, no download)','Study chat: tidier messages with model, time and Copy on one small line','AI model names are short and readable, with the maker shown in the menu','Study chat: one chat per project. Quiz, Tracker and your own questions share it, and each project keeps its own history','Study chat: the AI can now answer questions about any page and feature of the website','Music: one tidy Connect your music box for this laptop and ListenBrainz','The AI chat is now called Revi','Calculator: recent answers sit above the display; tap one to use it again','Music: full songs from search, icon buttons, tidier panel and pinned player; the side strip is gone','Pinned tools: tidy icon title bars, drag a title bar to move it up or down, Unpin all in the ✦ menu','Settings: the Quiz tab (chat history) is now part of the AI tab','Help: Privacy Policy link sits beside the tabs','Music: the laptop music helper download is now the LockInLah version','Music: the ListenBrainz card turns amber and says how to fix it when no new songs are arriving','Obsidian notes: Make quiz in this project adds the note to the project you have open instead of making a new one']},
+  {v:'3.7',d:'8 Dec 2026',items:['Install LockInLah from the login page or Profile','Review saved questions offline and sync when you reconnect','Enable notifications for upcoming dates from the Timeline','Karaoke opens at song search and Play as guest opens the game library','Profile fits better on phones: name no longer hides behind coins, stats in one row','Games page: coins at the top, coloured game cards and a Last played tag','Quiz page: a bigger Start button, and Resume and Settings keep their names on phones','Help: search the guide, and the tabs fit in one row on phones','Project page: Review wrong answers in one tap, Sign in buttons for the Tracker, smaller stats on phones','Music: show what you play in Spotify through ListenBrainz (free, no download)','Study chat: tidier messages with model, time and Copy on one small line','AI model names are short and readable, with the maker shown in the menu','Study chat: one chat per project. Quiz, Tracker and your own questions share it, and each project keeps its own history','Study chat: the AI can now answer questions about any page and feature of the website','Music: one tidy Connect your music box for this laptop and ListenBrainz','The AI chat is now called Revi','Calculator: recent answers sit above the display; tap one to use it again','Music: full songs from search, icon buttons, tidier panel and pinned player; the side strip is gone','Pinned tools: tidy icon title bars, drag a title bar to move it up or down, Unpin all in the ✦ menu','Settings: the Quiz tab (chat history) is now part of the AI tab','Help: Privacy Policy link sits beside the tabs','Settings: new Features tab to turn AI, Games and Obsidian notes on or off (notifications moved here)','Music: the laptop music helper download is now the LockInLah version','Music: the ListenBrainz card turns amber and says how to fix it when no new songs are arriving','Obsidian notes: Make quiz in this project adds the note to the project you have open instead of making a new one']},
   {v:'3.6',d:'8 Dec 2026',items:['Account types: Super admin, Admin, User and Guest; your type shows on your Profile','Admin: Feedback list loads for admins','Fixed: adding a date by hand on the Timeline works again']},
   {v:'3.5',d:'8 Dec 2026',items:['Feedback: report a bug or share an idea from Help → Feedback, and see its status','Edit project: name, Quiz topics and Tracker in separate sections','Rename a project from the ✏️ beside its title','Timeline: dates imported from a PDF with only week numbers no longer vanish (set Week 1 first)','Anime quiz: the anime name box sits beside the title and works for Opening too']},
   {v:'3.4',d:'8 Dec 2026',items:['Easier to find on Google: clearer page title and description','A picture preview when you share the link in chats','What\'s new lists every version from 1.0; tap a version to open or close it']},
@@ -13832,6 +13859,8 @@ app.addEventListener('click',e=>{
   else if(a==='gdel'){const pv=settingsProvider();ls.del(PROVS[pv].key);setAI();GMSG='Key removed.'+(SAMPLE?' Now using '+AINAME+'.':'');refreshAI()}
   else if(a==='backup'){backup()}
   else if(a==='install-app')installLockInLah();
+  else if(a==='feat'){const k=b.dataset.v;if(!(k in FEAT))return;FEAT[k]=!FEAT[k];ls.set(FEATS,FEAT);ls.set('amlq-settab','features');location.reload()}
+  else if(a==='feat-settings'){SETTAB='features';ls.set('amlq-settab','features');settings();window.scrollTo(0,0)}
   else if(a==='timeline-reminders')setTimelineReminders(!(ls.get(REMINDERS,false)&&Notification.permission==='granted'));
   else if(a==='see-login'){AUTH_SCREEN.mode='login';gate();window.scrollTo(0,0)}
   else if(a==='syncin'){syncSignIn()}
@@ -14988,7 +15017,7 @@ function restoreTabView(){
       break;
     }
     case 'settings':
-      if(['look','study','ai','account'].includes(state.settings?.tab))SETTAB=state.settings.tab;
+      if(['look','study','ai','account','features','notifications'].includes(state.settings?.tab))SETTAB=state.settings.tab;
       if(Object.hasOwn(PROVS,state.settings?.provider))SETP=state.settings.provider;
       settings();break;
     case 'admin':
@@ -15116,6 +15145,15 @@ async function checkTimelineReminders(){
     }
   }catch{}finally{checkingReminders=false}
 }
+const FEAT_INFO=[
+  ['ai','AI','Revi chat, AI-written questions, and AI help to read timetables and make projects from your notes.','When off: Revi and every AI button are hidden and nothing is sent to an AI. You can still make a project by copying the prompt into your own AI (ChatGPT, Gemini, Claude) and pasting the reply.'],
+  ['games','Games','The Games page (Anime quiz, Chess, Puzzles, Karaoke), Quiz Sprint, Live game, coins and leaderboards.','When off: all of these are hidden. Your coins and best scores are kept for when you turn it back on.'],
+  ['obsidian','Obsidian notes','Read your Obsidian vault on the Project page and make quizzes from a note.','When off: the Obsidian notes button is hidden and the linked folder stops syncing. The link is kept.']];
+function featuresSettings(){
+  return `<div class="gap"></div><section class="zone"><h3 style="margin-bottom:4px">Features</h3><p class="mut" style="margin:0 0 6px">Turn parts of LockInLah on or off for this device. The page reloads to apply the change.</p>
+    ${FEAT_INFO.map(([k,name,what,off])=>`<div class="feat-row"><div><h4>${name}</h4><p class="mut">${what}</p><p class="mut feat-offtxt">${off}</p></div>
+      <button class="chip feat-sw ${FEAT[k]?'on':''}" aria-pressed="${FEAT[k]}" data-a="feat" data-v="${k}" aria-label="${name}: ${FEAT[k]?'on':'off'}">${FEAT[k]?'On':'Off'}</button></div>`).join('')}</section>`;
+}
 function timelineRemindersSettings(){
   if(!remindersAvailable()||!SY.user||SY.user.isAnonymous)return '';
   const on=ls.get(REMINDERS,false)===true&&Notification.permission==='granted';
@@ -15130,7 +15168,7 @@ function offerTimelineReminders(){
   const key=REMINDER_OFFER+':'+user.uid;
   if(ls.get(key,false))return;
   ls.set(key,true);
-  showModal('Turn on timetable reminders?','LockInLah can notify you about dates today and tomorrow while the app is open. You can change this anytime in Settings → Notifications.','Turn on',()=>setTimelineReminders(true),false,undefined,'Later');
+  showModal('Turn on timetable reminders?','LockInLah can notify you about dates today and tomorrow while the app is open. You can change this anytime in Settings → Features.','Turn on',()=>setTimelineReminders(true),false,undefined,'Later');
 }
 async function setTimelineReminders(enabled){
   if(!remindersAvailable()||!SY.user||SY.user.isAnonymous)return;
