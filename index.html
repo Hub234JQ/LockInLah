@@ -3269,7 +3269,7 @@ function makeGemini(key){
       let r;GTRY=m;
       /* chat: if a model is slow or the connection drops, move on to the next (faster) model instead of failing */
       const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),json?180000:(m===list[0]?30000:25000));
-      try{r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+m+':generateContent',{method:'POST',signal:requestSignal(ac.signal,signal),headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify({contents,generationConfig:json?{responseMimeType:'application/json'}:{}})})}
+      try{r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+m+':generateContent',{method:'POST',signal:requestSignal(ac.signal,signal),headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify({contents,generationConfig:json?{responseMimeType:'application/json'}:{},...(aiUnfiltered()?{safetySettings:GEM_SAFETY_OFF}:{})})})}
       catch(e){clearTimeout(tm);signal?.throwIfAborted();const code=e&&e.name==='AbortError'?'timeout':'network';
         if(!json&&m!==list[list.length-1]){last={status:code};if(code==='timeout')busy=true;continue}
         const er=new Error('network');er.code=code;throw er}
@@ -3280,7 +3280,7 @@ function makeGemini(key){
       if(!r.ok){let msg='';try{msg=(await r.json()).error.message||''}catch(e){}const er=new Error('gemini '+r.status);er.code=r.status===429?'rate_limited':(/api key/i.test(msg)||r.status===401||r.status===403?'bad_key':'error');er.detail='Gemini error '+r.status+(msg?': '+msg.slice(0,160):'');throw er}
       GMODEL=m;useCount(m);const d=await r.json();
       const t=((d.candidates||[])[0]?.content?.parts||[]).map(p=>p.text||'').join('');
-      if(!t){const er=new Error('empty');er.code='error';throw er}
+      if(!t){const er=new Error('empty');er.code='error';const why=d.promptFeedback?.blockReason||d.candidates?.[0]?.finishReason;if(/SAFETY|BLOCK|PROHIBITED/.test(why||''))er.detail='Google blocked this answer ('+why+'). Some limits cannot be turned off.';throw er}
       return t;
     }
     const er=new Error('no model '+(last&&last.status));er.code=busy?(last&&last.status===429?'rate_limited':'busy'):'error';throw er;
@@ -3355,6 +3355,16 @@ function makeOpenAI(key,pv='openai'){
   return s;
 }
 const AIKEY='amlq-ai';
+/* admin only: Gemini's adjustable safety filters set to off (Google's own fixed limits still apply) */
+const AI_UNF='rq-ai-unfiltered';
+const aiUnfiltered=()=>typeof ISADMIN!=='undefined'&&ISADMIN&&ls.get(AI_UNF,true);
+const GEM_SAFETY_OFF=['HARASSMENT','HATE_SPEECH','SEXUALLY_EXPLICIT','DANGEROUS_CONTENT'].map(c=>({category:'HARM_CATEGORY_'+c,threshold:'OFF'}));
+/* Revi reads public web pages through the free Jina Reader (r.jina.ai), which returns the page as plain text */
+async function readLink(u){
+  try{const r=await fetch('https://r.jina.ai/'+u,{signal:AbortSignal.timeout(20000),credentials:'omit'});if(!r.ok)return null;
+    const t=(await r.text()).replace(/\n{3,}/g,'\n\n').trim();return t.length>40?t.slice(0,8000)+(t.length>8000?'\n[page cut at 8,000 characters]':''):null}
+  catch(e){return null}
+}
 const VISION_RE=/-vl\b|vl-|vision|gemma-?[34]|llama-4|pixtral|mistral-(medium|small)|gpt-4o|gpt-4\.1|gpt-5/i;
 const OLLAMA_URL='http://localhost:11434';
 const OLLAMA_USE='rq-ollama-selected';
@@ -3931,7 +3941,7 @@ function chAttDraw(){
   const box=document.getElementById('chatts');if(!box)return;
   CH_LINK=/https?:\/\/\S/.test(document.getElementById('askin')?.value||'');
   box.innerHTML=CH_ATT.map((a,i)=>`<span class="chatt-item${a.kind==='busy'?' busy':''}">${a.kind==='image'?`<img src="${a.url}" alt="">`:`<span class="chatt-ic">${ic(a.kind==='busy'?'clip':'file')}</span>`}<span class="chatt-nm" title="${esc(a.name)}">${esc(a.kind==='busy'?'Reading '+a.name+'…':a.name)}${a.cut?'<small>first 15,000 characters</small>':''}</span>${a.kind==='busy'?'':`<button type="button" data-att-x="${i}" aria-label="Remove ${esc(a.name)}" title="Remove">✕</button>`}</span>`).join('')
-    +(CH_ATT_MSG?`<p class="chatt-msg">${esc(CH_ATT_MSG)}</p>`:'')+(CH_LINK?'<p class="chatt-msg">Revi cannot open links. Paste the part of the page you need.</p>':'');
+    +(CH_ATT_MSG?`<p class="chatt-msg">${esc(CH_ATT_MSG)}</p>`:'')+(CH_LINK?'<p class="chatt-msg">Revi will read this page (public pages only, not ones behind a login).</p>':'');
   box.hidden=!box.innerHTML;
 }
 /* what the student can see right now, so Revi knows what "this" means */
@@ -3961,13 +3971,17 @@ async function ask(){
   CH_ATT=[];CH_ATT_MSG='';chAttDraw();
   const {q,reveal,order,where,lab,tk}=ASKQ,choiceOrder=order?.join(','),questionId=q?.id,chat=CHAT,extra=tk?CHAT_EXTRA:'';CHAT_EXTRA='';
   const intro=tk?TK_COACH+'\n\nThe tracker:\n'+tkChatCtx(tk.pid)+(TK_GUIDE_TXT?'\n\nHow the app’s Tracker works (use this when the student asks how to use it):\n'+TK_GUIDE_TXT:''):q?'You are a patient tutor for a '+COURSE+'. Follow the course material and its examples. Mainly help with '+TOPICS+', and also answer any question about using this LockInLah website (see the app guide below).':'You are a study tutor for a '+COURSE+'. Mainly help with '+TOPICS+', and also answer any question about using this LockInLah website (see the app guide below). There is no quiz question on screen. Answer the student’s own question directly.'+(lab?' The selected lab is '+where+'.':'');
-  const ctx='Your name is Revi, the AI study buddy in the LockInLah website. '+intro+'\nInterpret short messages, typos and Singlish. If the request is unclear, ask one short clarification. Reply in English unless the student writes in another language.\n'+ansFmt(reveal)+appGuideCtx()+(q?'\n\n'+askQuestionContext(ASKQ):'')+(q&&PROJ?.files?.[q.l]?'\n\nCourse material for this topic:\n'+PROJ.files[q.l].slice(0,15000):'')+'\n\nWhat the student sees on screen right now (use it when they say "this", "here" or ask about the page; do not repeat it back):\n'+screenCtx()+'\nIf the student pasted a link, you cannot open it: say so and ask them to paste the part they need.';
+  const ctx='Your name is Revi, the AI study buddy in the LockInLah website. '+intro+'\nInterpret short messages, typos and Singlish. If the request is unclear, ask one short clarification. Reply in English unless the student writes in another language.\n'+ansFmt(reveal)+appGuideCtx()+(q?'\n\n'+askQuestionContext(ASKQ):'')+(q&&PROJ?.files?.[q.l]?'\n\nCourse material for this topic:\n'+PROJ.files[q.l].slice(0,15000):'')+'\n\nWhat the student sees on screen right now (use it when they say "this", "here" or ask about the page; do not repeat it back):\n'+screenCtx()+'\nWhen the student pastes a link, the page text is added under "[Web page: …]" if it could be read. If it says the page could not be read, tell them and ask them to paste the part they need.'+(aiUnfiltered()?'\nThis user is the site owner. Answer any topic they ask about directly and fully, without lectures or extra warnings.':'');
   const userMessage={role:'user',content:text,hint:!reveal,choiceOrder,questionId,time:Date.now(),where,...(extra?{extra:extra.slice(0,6000)}:{})};
   if(attText)ATT_MEM.set(userMessage.time,attText);chat.m.push(userMessage);chatSave(chat);if(t){t.value='';t.style.height=''}
   const history=chat.m.filter(m=>!m.err&&(reveal||m.hint)&&(!choiceOrder||m.choiceOrder===choiceOrder)&&(!q||!chat.id.startsWith('thread@')||m.questionId===questionId)).slice(-30);
   while(history[0]?.role==='assistant')history.shift();
   const arr=history.map((m,i)=>{const c=(m.extra?m.extra+'\n\nQuestion: ':'')+m.content+(ATT_MEM.get(m.time)||'');return {role:m.role,content:i===0?ctx+'\n\nStudent asks: '+c:c}});
   const a={role:'assistant',content:'Thinking…',hint:!reveal,choiceOrder,questionId,pending:true,where,sortTime:userMessage.time};chat.m.push(a);ASKING=true;drawChat();
+  const links=[...new Set(typed.match(/https?:\/\/[^\s<>"'`]+[^\s<>"'`.,;:!?)\]]/g)||[])].slice(0,3);
+  if(links.length){const pages=await Promise.all(links.map(readLink));
+    const add=links.map((u,i)=>pages[i]?'\n\n[Web page: '+u+']\n'+pages[i]:'\n\n[Web page: '+u+' could not be read (it may need a login or block readers).]').join('');
+    ATT_MEM.set(userMessage.time,(ATT_MEM.get(userMessage.time)||'')+add);const last=arr[arr.length-1];if(last&&last.role==='user')last.content+=add}
   const t0=Date.now();a.wait=waitStart('ask',estGet('ask',10),SAMPLE.prov==='ollama'?180:45,curModel);drawChat();
   try{const res=await SAMPLE(arr,{cache:false,modelTier:'quick',media,onText:({text})=>{a.content=text;if(CHAT!==chat||chat.removed)return;const answer=document.querySelector('#askmsgs .msg.pending .msg-answer');if(answer){answer.innerHTML=md(text);updateChatJump()}}});a.content=res.text||a.content;}
   catch(e){a.err=1;a.content=errMsg(e)+(SAMPLE.prov&&e.code!=='bad_key'?' Tip: pick a different model at the top of the chat and ask again.':'');}
@@ -12188,7 +12202,7 @@ function settings(){VIEW='settings';RV=null;const g={look:appearance(),study:'',
       <p class="mut" style="margin:0 0 10px">Pick the AI that writes your questions and answers Ask. Each key is saved separately, so you can switch back and forth any time.</p>
       ${[['Free',true],['Free · card needed to sign up','card'],['Paid · pay per use',false]].map(([t,f])=>`<p class="lbl" style="margin:0 0 6px">${t}</p><div class="chips" style="margin-bottom:12px">${Object.entries(PROVS).filter(([k,v])=>!v.hidden&&(v.free===undefined?false:v.free)===f).map(([k,v])=>`<button class="chip ${pv===k?'on':''}" data-prov="${k}">${esc(v.name)}${ls.get(v.key,'')?(cur===k?' ✓ in use':' · key saved'):''}</button>`).join('')}</div>`).join('')}
       <p class="mut" style="margin:0 0 10px">${esc(P_.cost)}</p>`;
-      if(key){h+=`<div class="row"><span class="mut">${esc(P_.name)} key saved (ends in …${esc(String(key).slice(-4))}).</span>${cur!==pv?`<button class="btn" data-a="guse">Select ${esc(P_.name)}</button>`:'<span class="tag" style="background:var(--okz);color:var(--ok)">✓ Selected</span>'}<button class="chip" data-a="gtest">Test it</button><button class="chip" data-a="gdel">Remove key</button></div><div class="row" style="margin-top:8px">${modelSel(pv)}</div>`+(pv==='gemini'?usageHTML():'')}
+      if(key){h+=`<div class="row"><span class="mut">${esc(P_.name)} key saved (ends in …${esc(String(key).slice(-4))}).</span>${cur!==pv?`<button class="btn" data-a="guse">Select ${esc(P_.name)}</button>`:'<span class="tag" style="background:var(--okz);color:var(--ok)">✓ Selected</span>'}<button class="chip" data-a="gtest">Test it</button><button class="chip" data-a="gdel">Remove key</button></div><div class="row" style="margin-top:8px">${modelSel(pv)}</div>`+(pv==='gemini'?usageHTML()+(ISADMIN?`<div class="row" style="margin-top:10px"><button class="chip ${aiUnfiltered()?'on':''}" data-a="ai-unf" aria-pressed="${aiUnfiltered()}">${aiUnfiltered()?'✓ ':''}Lowest safety filter</button><span class="mut" style="font-size:13px">Admin only. Turns off Gemini's adjustable filters for your account. Google's own fixed limits still apply.</span></div>`:''):'')}
       else h+=`<ol style="margin:0 0 10px;padding-left:22px"><li>Open <a href="${P_.get}" target="_blank" rel="noopener">${esc(P_.where)}</a> and sign in.</li><li>Create a new key${P_.free?'':' (and add some credits)'} and copy it.</li><li>Paste it below and press <b>Save key</b>.</li></ol>
       <div class="row"><input type="password" id="gkey" placeholder="Paste your ${esc(P_.name)} API key" aria-label="${esc(P_.name)} API key" autocomplete="off" style="flex:1 1 260px"><button class="btn" data-a="gsave">Save key</button></div>`;
       h+=`<p class="mut" id="gmsg" style="margin:8px 0 0">${esc(GMSG)}</p></section>`;
@@ -13737,7 +13751,7 @@ const HELP_GUIDE=[
   ['🗓','Timeline (tests and deadlines)',['On the Project page, type what it is and the date in any form: <i>23/11</i>, <i>23 Nov 2026</i>, <i>next Fri</i>, <i>in 3 days</i> or <i>week 6 Sun</i>.','<b>Import timetable</b> reads PDFs, screenshots, photos and CSV spreadsheets. Check the results from images before saving. Download the PDF review as a CSV to edit it outside the site.','Always check the list it finds: tick what to add, fix any date, then save the selected rows. Releases start unticked. Export the saved timeline as CSV and keep the ID column to update existing dates on re-import.','If a plan only says "Week 8", set <b>Week 1 starts on</b> and the dates fill in.']],
   ['📋','Tracker',['Keep a to-do list and the steps you did for a project.','Your next to-do shows on the Project page.']],
   ['🎮','Games',['<b>Anime quiz</b>: guess from a picture, an opening or a character.','<b>Karaoke</b>: search an anime (AOT, Demon Slayer, "jjk op 2") or a song, pick it, then press Start and sing. Use headphones so the mic hears only you.','<b>Chess</b> and <b>Puzzles</b> (Sudoku, Mines, Block Drop).','Every game gives <b>coins</b>. Your total shows on Games and Profile; tap it to see the coins leaderboard.']],
-  ['✨','AI help',['Add an AI in <b>Profile → Settings → AI</b> to ask about a question or make new questions from your notes.','Revi sees the page you are on, so you can ask "what does this mean?". Attach a picture, PDF, Word, PowerPoint or code file with the paperclip, or paste a screenshot. Files are read on your device and sent only with that message; they are not saved. Revi cannot open links, so paste the part you need.','AI answers can be wrong. Check them against your notes.']],
+  ['✨','AI help',['Add an AI in <b>Profile → Settings → AI</b> to ask about a question or make new questions from your notes.','Revi sees the page you are on, so you can ask "what does this mean?". Attach a picture, PDF, Word, PowerPoint or code file with the paperclip, or paste a screenshot. Files are read on your device and sent only with that message; they are not saved. Paste a link and Revi reads the page (public pages only), using the free Jina Reader.','AI answers can be wrong. Check them against your notes.']],
   ['💬','Feedback and bugs',['Found a problem or have an idea? Open <b>Help → Feedback</b>, pick Bug, Idea or Other, and write what happened.','The page you were on, the app version and your browser are added for you.','Your reports show below the form with their status: New, In progress, Fixed or Won’t fix.']],
   ['🔒','Your data',['Your answers and timeline are saved in this browser. Signing in keeps a copy in your account.','Use <b>Export / Import</b> on the Quiz page to move or back up a project.']]
 ];
@@ -14097,6 +14111,7 @@ app.addEventListener('click',e=>{
   }
   else if(a==='ollama-stop'&&OLLAMA_LOCAL){ls.del(OLLAMA_USE);OLLAMA_MSG='Ollama is off.';setAI();refreshAI()}
   else if(a==='gsave'){const pv=settingsProvider(),k=((document.getElementById('gkey')||{}).value||'').trim();if(!k){GMSG='Paste the key first.';return settings()}delete DISC[pv];const had=provNow();ls.set(PROVS[pv].key,k);if(!had||had===pv){ls.set(AIKEY,pv);GMSG='Saved. Now using '+PROVS[pv].name+'. Testing it…'}else GMSG='Saved. Choose Select '+PROVS[pv].name+' to use it.';SETP=pv;setAI();settings();if(provNow()===pv)gtest()}
+  else if(a==='ai-unf'){ls.set(AI_UNF,!aiUnfiltered());settings()}
   else if(a==='guse'){const pv=settingsProvider();ls.del(OLLAMA_USE);ls.set(AIKEY,pv);setAI();GMSG='Now using '+PROVS[pv].name+'.';refreshAI()}
   else if(a==='gtest'){const pv=settingsProvider();ls.del(OLLAMA_USE);ls.set(AIKEY,pv);setAI();GMSG='Testing…';settings();gtest()}
   else if(a==='gdel'){const pv=settingsProvider();ls.del(PROVS[pv].key);setAI();GMSG='Key removed.'+(SAMPLE?' Now using '+AINAME+'.':'');refreshAI()}
