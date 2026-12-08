@@ -727,6 +727,13 @@ body.chat-open #menufab:not(.open){z-index:40}
 @media (max-width:560px){.gm-grid{grid-template-columns:1fr 1fr;gap:10px}.gm-tile{min-height:150px;padding:12px}.gm-tile .gm-desc{font-size:12px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}}
 .play-tile.soon{border-style:dashed;cursor:default;opacity:.7}.play-tile b{font-size:16px}.play-tile span{color:var(--mut);font-size:13px}.play-tile:hover,.play-tile:focus-visible{border-color:var(--co)}
 .music-art{display:block;width:100%;max-height:190px;object-fit:cover;border-radius:12px;margin-bottom:10px;background:var(--bg)}.music-art[hidden]{display:none}
+.musicpanel{overflow-x:hidden}.music-sources{margin-top:10px;display:grid;gap:8px}.music-sources h3{margin:0}
+.msrc{display:flex;align-items:center;gap:10px;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--bg);min-width:0}.msrc.on{border-color:color-mix(in srgb,var(--ok) 55%,var(--line))}
+.msrc-ic{flex:none;width:34px;height:34px;display:grid;place-items:center;border-radius:10px;background:var(--zone);font-size:17px}
+.msrc-t{flex:1;min-width:0;display:grid;gap:1px}.msrc-t b{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.msrc-t span{font-size:12.5px;line-height:1.35}
+.msrc .chip{flex:none;min-height:32px;padding:4px 12px}
+.msrc-form{display:flex;gap:8px}.msrc-form input{flex:1;min-width:0;font:inherit;font-size:14px}.msrc-help{margin:0;font-size:12px}
+.music-sources .helper-steps{margin:0;font-size:13px}.music-sources .helper-steps summary{cursor:pointer;font-weight:600;color:var(--co)}.music-sources .helper-steps[open] summary{margin-bottom:8px}
 .music-src{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;font-size:13px}.music-src .chip{min-height:32px;padding:4px 12px}
 .musicpanel .music-player .row{flex-wrap:nowrap}
 .chdel{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 12px;background:color-mix(in srgb,var(--no) 18%,transparent);border-bottom:1px solid var(--line)}.chdel[hidden]{display:none}.chdel span{flex:1 1 160px}#chdelyes{background:var(--no);color:#fff;border-color:var(--no)}
@@ -9969,17 +9976,14 @@ const musicFinished=()=>musicTrack()?.videoId?youtube.session?.state===0:musicAu
 const MUSIC_HELPER_URL='https://hub234jq.github.io/Revision-Quiz/tools/RevisionQuiz-Music.exe';
 function laptopMusicCard(){
   const {on,found,checked}=laptopMusic;
-  let body;
-  if(!on)return `<div class="music-src"><span class="mut">Play from YouTube, Spotify or any app on this laptop</span><button class="chip" data-music="helper-connect">Connect song</button></div>`;
-  if(found)return `<div class="music-src"><span id="laptop-music-status" class="mut" role="status">Connected to this laptop</span><button class="chip" data-music="helper-off">Disconnect</button></div>`;
-  else body=`<p id="laptop-music-status" class="mut" role="status">${checked?'Waiting for the music helper… this connects by itself once it runs.':'Checking for the music helper…'}</p>
-    <div id="laptop-music-help" class="helper-steps" ${checked?'':'hidden'}><p style="margin:0 0 8px"><b>One-time setup (Windows)</b></p>
+  const st=!on?'Spotify, YouTube or any app on this laptop':found?'Connected to this laptop':checked?'Waiting for the music helper…':'Checking for the music helper…';
+  const btn=!on?'<button class="chip" data-music="helper-connect">Connect</button>':`<button class="chip" data-music="helper-off">${found?'Disconnect':'Cancel'}</button>`;
+  const steps=on&&!found&&checked?`<details class="helper-steps" id="laptop-music-help"><summary>Not set up yet? One-time setup (Windows)</summary>
     <ol><li><a class="btn" href="${MUSIC_HELPER_URL}" download>Download music helper</a></li>
-    <li>Open it once. If Windows says it protected your PC, click <b>More info</b>, then <b>Run anyway</b>. Choose <b>Yes</b> to start it with Windows, so you never do this again.</li>
+    <li>Open it once. If Windows says it protected your PC, click <b>More info</b>, then <b>Run anyway</b>. Choose <b>Yes</b> to start it with Windows.</li>
     <li>If the browser asks to look for devices on your network, click <b>Allow</b>.</li></ol>
-    <p class="mut" style="margin:0">It runs quietly as a ♪ icon near the clock (right-click it to quit). It only shares the song name, artist and time with this site.</p></div>
-    <button class="chip" data-music="helper-off" style="margin-top:10px">Cancel</button>`;
-  return `<section class="zone" style="margin-top:10px">${body}</section>`;
+    <p class="mut" style="margin:0">It runs as a ♪ icon near the clock and only shares the song name, artist and time.</p></details>`:'';
+  return `<div class="msrc${found?' on':''}"><span class="msrc-ic" aria-hidden="true">💻</span><div class="msrc-t"><b>This laptop</b><span id="laptop-music-status" class="mut" role="status">${st}</span></div>${btn}</div>${steps}`;
 }
 function laptopMusicFound(found){
   const changed=found!==laptopMusic.found||!laptopMusic.checked;
@@ -10156,14 +10160,15 @@ function spotifyCard(){
 const LB_USER='rq-listenbrainz-user';
 const lb={user:ls.get(LB_USER,''),track:null,timer:null,msg:''};
 function listenbrainzCard(){
-  let body;
-  if(!lb.user)body=`<p class="mut">No download needed. Sign in free at <a href="https://listenbrainz.org/settings/music-services/details/" target="_blank" rel="noopener noreferrer">ListenBrainz → Connect services</a> and connect Spotify once, then type your ListenBrainz username. Shows the song name only, not the time in the song.</p><div class="row"><input id="lb-user" type="text" placeholder="ListenBrainz username" aria-label="ListenBrainz username" autocomplete="off" maxlength="64" style="flex:1 1 180px"><button class="btn alt" data-music="lb-connect">Connect</button></div>${lb.msg?`<p class="mut" role="status">${esc(lb.msg)}</p>`:''}`;
-  else{body=`<div class="music-src"><span id="lb-status" class="mut" role="status">${esc(lbStatus())}</span><button class="chip" data-music="lb-off">Disconnect</button></div>`;setTimeout(watchListenbrainz,0)}
-  return `<section class="zone" style="margin-top:10px"><h3 style="margin:0 0 6px">ListenBrainz (any device)</h3>${body}</section>`;
+  if(!lb.user)return `<div class="msrc"><span class="msrc-ic" aria-hidden="true">🎧</span><div class="msrc-t"><b>ListenBrainz</b><span class="mut">Phone or laptop, no download. Song name only.</span></div></div>
+    <div class="msrc-form"><input id="lb-user" type="text" placeholder="ListenBrainz username" aria-label="ListenBrainz username" autocomplete="off" maxlength="64"><button class="btn alt" data-music="lb-connect">Connect</button></div>
+    <p class="mut msrc-help">First time: sign in free at <a href="https://listenbrainz.org/settings/music-services/details/" target="_blank" rel="noopener noreferrer">ListenBrainz → Connect services</a> and connect Spotify.</p>${lb.msg?`<p class="mut msrc-help" role="status">${esc(lb.msg)}</p>`:''}`;
+  setTimeout(watchListenbrainz,0);
+  return `<div class="msrc on"><span class="msrc-ic" aria-hidden="true">🎧</span><div class="msrc-t"><b>ListenBrainz · ${esc(lb.user)}</b><span id="lb-status" class="mut" role="status">${esc(lbStatus())}</span></div><button class="chip" data-music="lb-off">Disconnect</button></div>`;
 }
 function lbStatus(){
   if(lb.msg)return lb.msg;
-  const t=lb.track;return t?'Now playing: '+t.title+(t.artist?' · '+t.artist:'')+' ('+lb.user+')':'Connected as '+lb.user+'. Play a song in Spotify and it shows up within about 15 seconds.';
+  const t=lb.track;return t?(t.recent?'Just played: ':'Now playing: ')+t.title+(t.artist?' · '+t.artist:''):'Connected. Songs from Spotify can take a few minutes to show up here.';
 }
 function listenbrainzSet(on){
   clearTimeout(lb.timer);lb.timer=null;lb.msg='';lb.track=null;
@@ -10179,7 +10184,10 @@ async function watchListenbrainz(){
     if(r.status===404){lb.track=null;lb.msg='No ListenBrainz user called '+lb.user+'. Check the spelling.';wait=60000}
     else if(!r.ok){lb.msg='ListenBrainz is not answering. Trying again soon.';wait=30000}
     else{const j=await r.json(),m=j?.payload?.listens?.[0]?.track_metadata;lb.msg='';
-      lb.track=m&&m.track_name?{source:'listenbrainz',title:String(m.track_name),artist:String(m.artist_name||''),app:'ListenBrainz',playing:true,position:0,duration:0,canNext:false,canPrevious:false,canToggle:false,canSeek:false}:null}
+      let meta=m,recent=false;
+      /* Spotify's live "now playing" can be missing: fall back to the last song saved in the past 15 minutes */
+      if(!meta?.track_name){try{const h=await fetch('https://api.listenbrainz.org/1/user/'+encodeURIComponent(lb.user)+'/listens?count=1',{cache:'no-store',credentials:'omit'});const l=h.ok?(await h.json())?.payload?.listens?.[0]:null;if(l&&Date.now()/1000-l.listened_at<900){meta=l.track_metadata;recent=true}}catch{}}
+      lb.track=meta&&meta.track_name?{source:'listenbrainz',title:String(meta.track_name),artist:String(meta.artist_name||''),app:'ListenBrainz',playing:true,recent,position:0,duration:0,canNext:false,canPrevious:false,canToggle:false,canSeek:false}:null}
   }catch{wait=30000}
   const st=document.getElementById('lb-status');if(st)st.textContent=lbStatus();
   updateMusicControls();
@@ -10663,7 +10671,7 @@ function drawMusic(){
       <div class="music-info"><div><span class="mut">Current track</span><div id="music-current"></div></div><div><span class="mut">Up next</span><div id="music-next-title"></div></div></div>
       <div class="row" style="margin-top:12px"><button class="chip" data-music="previous" id="music-prev">Previous</button><button class="btn" data-music="toggle" id="music-play">Play</button><button class="chip" data-music="next" id="music-next">Next</button></div>
       <div class="row" style="margin-top:8px"><input id="music-seek" style="flex:1;accent-color:var(--co)" type="range" min="0" max="0" step="0.1" value="0" aria-label="Track position"><span class="mut" id="music-time">0:00 / 0:00</span></div>
-      <p id="music-status" class="mut" role="status" style="margin:4px 0 0"></p><a id="music-watch" target="_blank" rel="noopener noreferrer" hidden>Open on YouTube</a></section>${laptopMusicCard()}${listenbrainzCard()}
+      <p id="music-status" class="mut" role="status" style="margin:4px 0 0"></p><a id="music-watch" target="_blank" rel="noopener noreferrer" hidden>Open on YouTube</a></section><section class="zone music-sources"><h3>Connect your music</h3>${laptopMusicCard()}${listenbrainzCard()}</section>
     <section class="zone" style="margin-top:14px"><div class="row" style="justify-content:space-between"><h3>Queue</h3><button class="btn alt" data-music="import" ${music.busy?'disabled':''}>Add audio files</button></div>
       <input id="music-files" type="file" accept="audio/*,.mp3,.m4a,.wav,.flac,.ogg,.opus" multiple hidden>
       ${music.tracks.length?`<ol class="music-queue">${music.tracks.map((track,i)=>`<li><button type="button" class="music-track" data-music="play" data-track="${esc(track.id)}">${i+1}. ${esc(track.name)}</button>
@@ -12295,7 +12303,7 @@ function toWhere(){stopSongPreview();if(typeof GATE!=='undefined'&&GATE&&(!SY.us
 /* ----- Help: a short user guide and "What's new" (the version history). A dot on Help shows until you open What's new. ----- */
 const APP_VER='3.7';
 const CHANGES=[
-  {v:'3.7',d:'8 Dec 2026',items:['Install Revision Quiz from the login page or Profile','Review saved questions offline and sync when you reconnect','Enable notifications for upcoming dates from the Timeline','Karaoke opens at song search and Play as guest opens the game library','Profile fits better on phones: name no longer hides behind coins, stats in one row','Games page: coins at the top, coloured game cards and a Last played tag','Quiz page: a bigger Start button, and Resume and Settings keep their names on phones','Help: search the guide, and the tabs fit in one row on phones','Project page: Review wrong answers in one tap, Sign in buttons for the Tracker, smaller stats on phones','Music: show what you play in Spotify through ListenBrainz (free, no download)','Study chat: tidier messages with model, time and Copy on one small line','AI model names are short and readable, with the maker shown in the menu','Study chat: one chat per project. Quiz, Tracker and your own questions share it, and each project keeps its own history','Study chat: the AI can now answer questions about any page and feature of the website']},
+  {v:'3.7',d:'8 Dec 2026',items:['Install Revision Quiz from the login page or Profile','Review saved questions offline and sync when you reconnect','Enable notifications for upcoming dates from the Timeline','Karaoke opens at song search and Play as guest opens the game library','Profile fits better on phones: name no longer hides behind coins, stats in one row','Games page: coins at the top, coloured game cards and a Last played tag','Quiz page: a bigger Start button, and Resume and Settings keep their names on phones','Help: search the guide, and the tabs fit in one row on phones','Project page: Review wrong answers in one tap, Sign in buttons for the Tracker, smaller stats on phones','Music: show what you play in Spotify through ListenBrainz (free, no download)','Study chat: tidier messages with model, time and Copy on one small line','AI model names are short and readable, with the maker shown in the menu','Study chat: one chat per project. Quiz, Tracker and your own questions share it, and each project keeps its own history','Study chat: the AI can now answer questions about any page and feature of the website','Music: one tidy Connect your music box for this laptop and ListenBrainz']},
   {v:'3.6',d:'8 Dec 2026',items:['Account types: Super admin, Admin, User and Guest; your type shows on your Profile','Admin: Feedback list loads for admins','Fixed: adding a date by hand on the Timeline works again']},
   {v:'3.5',d:'8 Dec 2026',items:['Feedback: report a bug or share an idea from Help → Feedback, and see its status','Edit project: name, Quiz topics and Tracker in separate sections','Rename a project from the ✏️ beside its title','Timeline: dates imported from a PDF with only week numbers no longer vanish (set Week 1 first)','Anime quiz: the anime name box sits beside the title and works for Opening too']},
   {v:'3.4',d:'8 Dec 2026',items:['Easier to find on Google: clearer page title and description','A picture preview when you share the link in chats','What\'s new lists every version from 1.0; tap a version to open or close it']},
