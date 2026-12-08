@@ -42,7 +42,7 @@ The repository's default Firebase configuration connects the local copy to the s
 
 - **Study** opens the dashboard. Use **Continue** to resume a saved quiz.
 - The **✦ menu bubble** (bottom right, drag to move) opens **Ask AI**, **Calculator**, **Timer** (study countdown shown on the bubble) and **Music** from anywhere.
-- **Music** plays your local audio queue. Use **Connect your music** to show Spotify track information through ListenBrainz or control playback on the same laptop with the optional Windows helper. For YouTube Music on that laptop, open **YouTube Music video** to find a matching recording or paste its link and play it inside Revision Quiz.
+- **Music** plays your local audio queue. Use **Connect your music** to show Spotify track information through ListenBrainz or control playback on the same laptop with the optional Windows helper. Open **YouTube Music video** to enable **Auto-play muted**, find a matching recording, or paste its exact link. **Pin player** keeps compact Music controls available beside the page. **Expand player** brings back the full panel.
 - **Calculator** opens from the ✦ menu in a floating panel. It handles arithmetic, powers, percentages, square roots and logarithms. Close it with **×** or Escape to keep working on the same question.
 - **Profile → Settings → Look** lets you choose Light, Dark, or System separately from the color palette. Palettes include White, Grey, Purple, Rose, Forest, Orange and more.
 - **Study → Start** offers a timer for each question, with **Off**, **15 s**, **30 s**, **1 min**, and **2 min** presets. When time runs out, a selected choice is checked and an unanswered question is marked wrong. The **Timer** in the ✦ menu is a separate study countdown.
@@ -134,7 +134,7 @@ Open **AML Test 2** from **Study → Projects**.
 
 Each project has its own **Study** (notes and quizzes) and its own **Tracker**. Every new project gets a tracker. Study files are optional when you make a project: add them later with **＋ Add files** on the Study page. The Tracker shows the trackers of the project that is open (**📋 Tracker** on the Study page or in the sidebar); switch project with **📁 Projects**. **All trackers** lists them like the Projects page (Open, Edit, Download as .md, Delete). Trackers that are not in a project yet are listed under **Not in a project** with **Move to** the open project; **Edit** can also move a tracker to another project.
 
-Open **How to prepare Markdown for Tracker** for a copyable example and a prompt for any AI tool. The guide shows how to write steps and checklists that the on-device import reader understands.
+Select the **?** beside **Tracker** for a copyable Markdown example and a prompt for any AI tool. The guide shows how to write steps and checklists that the on-device import reader understands.
 
 - **What I've done**: counts, an **Ask AI** box, and a timeline of steps grouped by week. Tap a step to see why, what you did, the result, the task and Done/Doing. With an AI connected (**Settings → AI**, the same one the Ask tutor uses), **Ask** answers right in the Tracker, for the whole tracker or one step. **Copy** puts the question on the clipboard for any other AI. If copying is blocked, the text appears in a box to copy by hand.
 - **To do**: tick items off, add your own, remove items, and **Reset list** (click twice) to go back to the imported list. **Suggest next steps** asks your AI for new items; tick the ones you want and press **Add selected**.
@@ -150,7 +150,7 @@ The full Firestore rules are in [firestore/firestore.rules](firestore/firestore.
 
 **Scene & Opening** gives each question 30 seconds by default. Set **Time per question** to change the duration or turn it off.
 
-In **Folder Quiz**, select **Compilation**, choose videos from your linked sources, and press **Compile**. It plays 30 seconds from each of ten different local MP4 or WebM videos. Use videos that are at least 30 seconds long.
+In **Folder Quiz**, select **Compilation**, choose videos from your linked sources, and press **Compile**. It plays 30 seconds from each of ten different local MP4 or WebM videos. Use videos that are at least 30 seconds long. The timeline on the video scrubs across the entire five minutes. Use the 10-second buttons or jump to the previous or next clip.
 
 ## Development handoff
 

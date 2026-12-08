@@ -19,7 +19,7 @@ How the Tracker page works. The app's chat AI reads this file to answer "how do 
 
 ## Prepare Markdown for import
 
-Open **How to prepare Markdown for Tracker** on the Tracker page or in the import form. You can copy an example or a prompt for any AI tool.
+Select the **?** beside the Tracker title to open **Prepare Markdown for Tracker**. You can copy an example or a prompt for any AI tool.
 
 1. Start with a single `# Project name` heading. Use a specific `## Step title` for each piece of work, with short bullets and a `Result:` if you know the outcome.
 2. Add `Date: YYYY-MM-DD` and `Status: Done`, `Doing` or `In review` when known. `Who:`, `Files:` and `Commit:` are optional. Keep titles and dates consistent when importing updates to the same work.
