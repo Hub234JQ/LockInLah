@@ -393,6 +393,7 @@ body.chat-open #menufab:not(.open){z-index:40}
 .uq-link-row{display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap}.uq-link-row .field{flex:1 1 260px;margin:0}
 #bonus-quiz .field,#bonus-quiz input,#bonus-quiz select{min-width:0;max-width:100%}
 #bonus-clips{width:min(20rem,72vw)}
+#bonus-player{display:block;width:min(100%,45rem);max-height:60vh;background:#000;border-radius:10px}
 .uq-top{display:flex;align-items:center;gap:10px;margin-bottom:8px}.uq-top .mut{flex:1}
 .uq-bar{height:6px;border-radius:99px;background:var(--line);overflow:hidden;margin-bottom:16px}.uq-bar i{display:block;height:100%;background:var(--co);transition:width .3s}
 .uq-ask{margin:0 0 10px;font-size:15px;color:var(--mut);font-weight:600}
@@ -5555,10 +5556,10 @@ async function bonusClipStorage(mode,operation){
 function bonusQuizSetup(){
   return `<details class="aq-source" id="bonus-quiz">
     <summary>Bonus Quiz</summary>
-    <p class="mut">Add a clip and its answer. Clips stay in this browser.</p>
+    <p class="mut">Add a video clip and its answer. Videos stay in this browser.</p>
     <form id="bonus-add" class="uq-link-row">
       <label class="field">Answer title<input name="title" required maxlength="160"></label>
-      <label class="field">Audio or video clip<input name="clip" type="file" accept="audio/*,video/mp4,video/webm,.m4a,.webm" required></label>
+      <label class="field">Video clip<input name="clip" type="file" accept="video/mp4,video/webm,.mp4,.webm" required></label>
       <button class="btn" type="submit">Save clip</button>
     </form>
     <div class="row" style="margin-top:12px">
@@ -5596,11 +5597,11 @@ async function updateBonusClips(panel,command,form){
   try{
     if(command==='add'){
       const data=new FormData(form),title=String(data.get('title')).trim(),file=data.get('clip');
-      if(!bonusTitleKey(title)||!(file instanceof File)||!file.size)throw new Error('Enter an answer and select a clip.');
-      if(!/^audio\//.test(file.type)&&!(/\.(mp4|webm|mp3|m4a|ogg|wav|aac|flac)$/i.test(file.name)))throw new Error('Select an audio file, MP4, or WebM.');
-      const video=await bonusClipHasVideo(file);
+      if(!bonusTitleKey(title)||!(file instanceof File)||!file.size)throw new Error('Enter an answer and select a video clip.');
+      if(!(/\.(mp4|webm)$/i.test(file.name)))throw new Error('Choose an MP4 or WebM video.');
+      if(!await bonusClipHasVideo(file))throw new Error('This file contains audio only. Choose a clip with video.');
       if(owner!==bonusQuizOwner())return;
-      await bonusClipStorage('readwrite',store=>store.add({owner,id:crypto.randomUUID(),title,file,video}));
+      await bonusClipStorage('readwrite',store=>store.add({owner,id:crypto.randomUUID(),title,file,video:true}));
       form.reset();
     }else if(command==='delete'){
       if(!list.value||!confirm('Remove this clip from this browser?'))return;
@@ -5608,9 +5609,11 @@ async function updateBonusClips(panel,command,form){
     }
     const clips=await bonusClipStorage('readonly',store=>store.index('owner').getAll(owner));
     if(!panel.isConnected||owner!==bonusQuizOwner())return;
-    list.replaceChildren(...clips.map(clip=>new Option(clip.title,clip.id)));
-    for(const control of panel.querySelectorAll('select,button[data-a]'))control.disabled=!clips.length;
-    status.textContent=clips.length?`${clips.length} saved clip${clips.length===1?'':'s'}.`:'Add a clip to start.';
+    const count=clips.filter(clip=>clip.video).length;
+    list.replaceChildren(...clips.map(clip=>new Option(clip.title+(clip.video?'':' (audio only)'),clip.id)));
+    list.disabled=panel.querySelector('[data-a="restricted-anime-bonus-delete"]').disabled=!clips.length;
+    panel.querySelector('[data-a="restricted-anime-bonus"]').disabled=!count;
+    status.textContent=count?`${count} saved video${count===1?'':'s'}.`:'Add a video to start.';
   }catch(error){
     status.textContent=error instanceof Error?error.message:'Could not access clips stored in this browser.';
   }finally{panel.inert=false}
@@ -5624,9 +5627,9 @@ async function startBonusQuiz(){
   restrictedAnime.pending=request;
   restrictedAnimePage();
   try{
-    const clips=await bonusClipStorage('readonly',store=>store.index('owner').getAll(owner));
+    const clips=(await bonusClipStorage('readonly',store=>store.index('owner').getAll(owner))).filter(clip=>clip.video);
     if(request.signal.aborted||owner!==bonusQuizOwner())return;
-    if(!clips.length)throw new Error('Add a clip to start Bonus Quiz.');
+    if(!clips.length)throw new Error('Add a video to start Bonus Quiz.');
     restrictedAnime.run={bonusOwner:owner,rounds:shuffle(clips),index:0,score:0,picked:null};
   }catch(error){
     if(!request.signal.aborted&&owner===bonusQuizOwner())restrictedAnime.error=error.message||'Could not load the saved clips.';
@@ -5639,9 +5642,8 @@ async function startBonusQuiz(){
 }
 function bonusQuizQuestion(run,clip){
   bonusMediaUrl=URL.createObjectURL(clip.file);
-  const tag=clip.video?'video':'audio';
   return `<p class="uq-ask">Which anime is this?</p>
-    <${tag} id="bonus-player" controls playsinline preload="metadata" src="${esc(bonusMediaUrl)}" aria-label="Clip clue" style="max-width:100%;max-height:45vh"></${tag}>
+    <video id="bonus-player" controls playsinline preload="metadata" src="${esc(bonusMediaUrl)}" aria-label="Video clue"></video>
     <p class="mut" id="bonus-media-error" role="status" hidden>This clip could not be played in this browser.</p>
     ${run.picked===null?`<form id="bonus-guess" class="uq-link-row" style="margin-top:12px">
       <label class="field">Your guess<input name="guess" required maxlength="160" autocomplete="off"></label>
