@@ -10127,8 +10127,48 @@ function spotifyCard(){
   else body=`<p class="mut" id="spotify-status" role="status">${esc(spotStatusText())}</p><button class="chip" data-music="spotify-disconnect">Disconnect</button>`;
   return `<section class="zone" style="margin-bottom:14px"><h3>Spotify (phone or laptop)</h3>${body}</section>`;
 }
+/* Last.fm: free "now playing" with no download. The student links Spotify (or another app) to Last.fm once,
+   then types their Last.fm username here. Last.fm shares only the song name and artist, not the time in the song. */
+const LASTFM_KEY='',LFM_USER='rq-lastfm-user',LFM_KEY='rq-lastfm-key';
+const lfm={user:ls.get(LFM_USER,''),track:null,timer:null,msg:''};
+const lfmKey=()=>LASTFM_KEY||ls.get(LFM_KEY,'');
+function lastfmCard(){
+  if(!/^[0-9a-f]{32}$/i.test(lfmKey())&&!ISADMIN)return '';
+  let body;
+  if(!/^[0-9a-f]{32}$/i.test(lfmKey()))body=`<p class="mut">One-time setup by the site owner: get a free API key at <a href="https://www.last.fm/api/account/create" target="_blank" rel="noopener noreferrer">last.fm/api/account/create</a> and paste it here.</p><div class="row"><input id="lastfm-key" type="text" placeholder="Last.fm API key" aria-label="Last.fm API key" autocomplete="off" maxlength="32" style="flex:1 1 200px"><button class="btn alt" data-music="lastfm-key">Save</button></div>`;
+  else if(!lfm.user)body=`<p class="mut">No download needed. Link Spotify to Last.fm once (Last.fm → Settings → Applications → Spotify), then type your Last.fm username. Shows the song name only, not the time in the song.</p><div class="row"><input id="lastfm-user" type="text" placeholder="Last.fm username" aria-label="Last.fm username" autocomplete="off" maxlength="40" style="flex:1 1 180px"><button class="btn alt" data-music="lastfm-connect">Connect</button></div>`;
+  else{body=`<div class="music-src"><span id="lastfm-status" class="mut" role="status">${esc(lfmStatus())}</span><button class="chip" data-music="lastfm-off">Disconnect</button></div>`;setTimeout(watchLastfm,0)}
+  return `<section class="zone" style="margin-top:10px"><h3 style="margin:0 0 6px">Last.fm (any device)</h3>${body}${lfm.msg&&!lfm.user?`<p class="mut" role="status">${esc(lfm.msg)}</p>`:''}</section>`;
+}
+function lfmStatus(){
+  if(lfm.msg)return lfm.msg;
+  const t=lfm.track;return t?'Now playing: '+t.title+(t.artist?' · '+t.artist:'')+' ('+lfm.user+')':'Connected as '+lfm.user+'. Play a song and it shows up within about 15 seconds.';
+}
+function lastfmSet(on){
+  clearTimeout(lfm.timer);lfm.timer=null;lfm.msg='';lfm.track=null;
+  if(on==='key'){const v=(document.getElementById('lastfm-key')?.value||'').trim();if(!/^[0-9a-f]{32}$/i.test(v)){lfm.msg='That does not look like a Last.fm API key (32 letters and numbers).';drawMusic();return}ls.set(LFM_KEY,v)}
+  else if(on){const v=(document.getElementById('lastfm-user')?.value||'').trim();if(!/^[A-Za-z][\w-]{1,39}$/.test(v)){lfm.msg='Type your Last.fm username.';drawMusic();return}lfm.user=v;ls.set(LFM_USER,v)}
+  else{lfm.user='';ls.del(LFM_USER)}
+  drawMusic();updateMusicControls();
+}
+async function watchLastfm(){
+  if(!lfm.user||!lfmKey()||lfm.timer!==null||!MUSICOPEN||document.hidden)return;
+  lfm.timer=0;let wait=15000;
+  try{
+    const r=await fetch('https://ws.audioscrobbler.com/2.0/?method=user.getrecenttracks&limit=1&format=json&user='+encodeURIComponent(lfm.user)+'&api_key='+encodeURIComponent(lfmKey()),{cache:'no-store',credentials:'omit'});
+    const j=await r.json().catch(()=>null);
+    if(!r.ok||j?.error){lfm.track=null;lfm.msg=j?.error===6?'No Last.fm user called '+lfm.user+'. Check the spelling.':j?.error===17?'This Last.fm profile hides its recent songs. Turn off "Hide recent listening" in Last.fm privacy settings.':'Last.fm is not answering. Trying again soon.';wait=j?.error===6?60000:30000}
+    else{const it=[].concat(j?.recenttracks?.track||[])[0],now=it?.['@attr']?.nowplaying==='true';lfm.msg='';
+      lfm.track=now?{source:'lastfm',title:String(it.name||''),artist:String(it.artist?.['#text']||it.artist?.name||''),app:'Last.fm',playing:true,position:0,duration:0,canNext:false,canPrevious:false,canToggle:false,canSeek:false}:null}
+  }catch{wait=30000}
+  const st=document.getElementById('lastfm-status');if(st)st.textContent=lfmStatus();
+  updateMusicControls();
+  lfm.timer=null;
+  if(lfm.user&&MUSICOPEN&&!document.hidden)lfm.timer=setTimeout(()=>{lfm.timer=null;watchLastfm()},wait);
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)watchLastfm()});
 /* the Player follows the song playing in Spotify or on this laptop (Windows helper) whenever the queue here is not playing */
-const extTrack=()=>{const a=spot.track,b=laptopMusic.track;return a?.playing?a:b?.playing?b:a||b};
+const extTrack=()=>{const a=spot.track,b=laptopMusic.track,c=lfm.track;return [a,b,c].find(t=>t?.playing)||a||b||c};
 const laptopMode=()=>!!extTrack()&&!(musicTrack()&&musicPlaying());
 function laptopPosition(){
   const t=extTrack();if(!t||!t.duration)return [0,0];
@@ -10348,12 +10388,12 @@ function updateMusicControls(){
   if(laptopMode()){
     const t=extTrack(),sp=t.source==='spotify';
     now.textContent=t.title+(t.artist?' · '+t.artist:'');
-    document.getElementById('music-next-title').textContent=sp?(t.next||'Checking…'):'Check '+(t.app||'your music app');
+    const lf=t.source==='lastfm';document.getElementById('music-next-title').textContent=sp?(t.next||'Checking…'):lf?'Check your music app':'Check '+(t.app||'your music app');
     const play=document.getElementById('music-play');play.textContent=t.playing?'Pause':'Play';play.disabled=t.canToggle===false;
     const seekable=!sp&&t.canSeek&&t.duration>0;
     document.getElementById('music-prev').disabled=t.canPrevious===false&&!seekable;
     document.getElementById('music-next').disabled=t.canNext===false&&!seekable;
-    document.getElementById('music-status').textContent=sp?(t.playing?'Playing':'Paused')+' in Spotify'+(t.device?' on '+t.device:'')+'. These buttons control it (Spotify Premium).':(t.playing?'Playing':'Paused')+(t.app?' in '+t.app:'')+' on this laptop';
+    document.getElementById('music-status').textContent=lf?'Now playing, from Last.fm. Use your music app to pause or skip.':sp?(t.playing?'Playing':'Paused')+' in Spotify'+(t.device?' on '+t.device:'')+'. These buttons control it (Spotify Premium).':(t.playing?'Playing':'Paused')+(t.app?' in '+t.app:'')+' on this laptop';
     document.getElementById('music-watch').hidden=true;
     updateMusicTime();
     if(!laptopMusic.tick)laptopMusic.tick=setInterval(()=>{if(!MUSICOPEN||!laptopMode()){clearInterval(laptopMusic.tick);laptopMusic.tick=null;return}updateMusicTime()},1000);
@@ -10413,6 +10453,9 @@ function musicButton(b){
   else if(action==='spotify-connect')spotLogin();
   else if(action==='spotify-disconnect')spotDisconnect();
   else if(action==='spotify-client')spotSaveClient();
+  else if(action==='lastfm-connect')lastfmSet(true);
+  else if(action==='lastfm-off')lastfmSet(false);
+  else if(action==='lastfm-key')lastfmSet('key');
   else if(['up','down','remove'].includes(action))editMusic(action,id);
   else musicAction(action,id);
 }
@@ -10601,7 +10644,7 @@ function drawMusic(){
       <div class="music-info"><div><span class="mut">Current track</span><div id="music-current"></div></div><div><span class="mut">Up next</span><div id="music-next-title"></div></div></div>
       <div class="row" style="margin-top:12px"><button class="chip" data-music="previous" id="music-prev">Previous</button><button class="btn" data-music="toggle" id="music-play">Play</button><button class="chip" data-music="next" id="music-next">Next</button></div>
       <div class="row" style="margin-top:8px"><input id="music-seek" style="flex:1;accent-color:var(--co)" type="range" min="0" max="0" step="0.1" value="0" aria-label="Track position"><span class="mut" id="music-time">0:00 / 0:00</span></div>
-      <p id="music-status" class="mut" role="status" style="margin:4px 0 0"></p><a id="music-watch" target="_blank" rel="noopener noreferrer" hidden>Open on YouTube</a></section>${laptopMusicCard()}
+      <p id="music-status" class="mut" role="status" style="margin:4px 0 0"></p><a id="music-watch" target="_blank" rel="noopener noreferrer" hidden>Open on YouTube</a></section>${laptopMusicCard()}${lastfmCard()}
     <section class="zone" style="margin-top:14px"><div class="row" style="justify-content:space-between"><h3>Queue</h3><button class="btn alt" data-music="import" ${music.busy?'disabled':''}>Add audio files</button></div>
       <input id="music-files" type="file" accept="audio/*,.mp3,.m4a,.wav,.flac,.ogg,.opus" multiple hidden>
       ${music.tracks.length?`<ol class="music-queue">${music.tracks.map((track,i)=>`<li><button type="button" class="music-track" data-music="play" data-track="${esc(track.id)}">${i+1}. ${esc(track.name)}</button>
@@ -12233,7 +12276,7 @@ function toWhere(){stopSongPreview();if(typeof GATE!=='undefined'&&GATE&&(!SY.us
 /* ----- Help: a short user guide and "What's new" (the version history). A dot on Help shows until you open What's new. ----- */
 const APP_VER='3.7';
 const CHANGES=[
-  {v:'3.7',d:'8 Dec 2026',items:['Install Revision Quiz from the login page or Profile','Review saved questions offline and sync when you reconnect','Enable notifications for upcoming dates from the Timeline','Karaoke opens at song search and Play as guest opens the game library','Profile fits better on phones: name no longer hides behind coins, stats in one row','Games page: coins at the top, coloured game cards and a Last played tag','Quiz page: a bigger Start button, and Resume and Settings keep their names on phones','Help: search the guide, and the tabs fit in one row on phones','Project page: Review wrong answers in one tap, Sign in buttons for the Tracker, smaller stats on phones']},
+  {v:'3.7',d:'8 Dec 2026',items:['Install Revision Quiz from the login page or Profile','Review saved questions offline and sync when you reconnect','Enable notifications for upcoming dates from the Timeline','Karaoke opens at song search and Play as guest opens the game library','Profile fits better on phones: name no longer hides behind coins, stats in one row','Games page: coins at the top, coloured game cards and a Last played tag','Quiz page: a bigger Start button, and Resume and Settings keep their names on phones','Help: search the guide, and the tabs fit in one row on phones','Project page: Review wrong answers in one tap, Sign in buttons for the Tracker, smaller stats on phones','Music: show what you play in Spotify through Last.fm, no download needed']},
   {v:'3.6',d:'8 Dec 2026',items:['Account types: Super admin, Admin, User and Guest; your type shows on your Profile','Admin: Feedback list loads for admins','Fixed: adding a date by hand on the Timeline works again']},
   {v:'3.5',d:'8 Dec 2026',items:['Feedback: report a bug or share an idea from Help → Feedback, and see its status','Edit project: name, Quiz topics and Tracker in separate sections','Rename a project from the ✏️ beside its title','Timeline: dates imported from a PDF with only week numbers no longer vanish (set Week 1 first)','Anime quiz: the anime name box sits beside the title and works for Opening too']},
   {v:'3.4',d:'8 Dec 2026',items:['Easier to find on Google: clearer page title and description','A picture preview when you share the link in chats','What\'s new lists every version from 1.0; tap a version to open or close it']},
