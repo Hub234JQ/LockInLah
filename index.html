@@ -4676,7 +4676,8 @@ function chMove(m){
   Object.assign(CH,chApply(CH,m),{sel:-1,moves:[],last:m,marks:[],queueFrom:null});CH.anim={paths,cap:took?(m.epCap??m.to):null};CH.trail.push({k:chKey(CH),by});
   chSound(chAttacked(CH,CH.b.indexOf(CH.turn+'K'),by)?'check':took?'capture':m.castle?'castle':'move');
 }
-const STOCKFISH='https://cdn.jsdelivr.net/npm/stockfish@17.1.0/src/stockfish-17.1-lite-single-03e3232';
+/* unpkg: jsDelivr refuses this package (over its 150 MB limit) */
+const STOCKFISH='https://unpkg.com/stockfish@17.1.0/src/stockfish-17.1-lite-single-03e3232';
 let chessEngine=null;
 function stopChessEngine(){
   if(!chessEngine)return;
@@ -4687,6 +4688,7 @@ function chEngineMove(st){
   if(!window.Worker||st.engineUnavailable)return Promise.resolve(null);
   return new Promise(resolve=>{
     try{
+      const first=!chessEngine;
       if(!chessEngine){
         const url=URL.createObjectURL(new Blob([`importScripts("${STOCKFISH}.js");`],{type:'text/javascript'}));
         try{chessEngine={url,worker:new Worker(url+'#'+encodeURIComponent(STOCKFISH+'.wasm')),pending:null}}
@@ -4694,7 +4696,7 @@ function chEngineMove(st){
       }
       const engine=chessEngine,worker=engine.worker;
       const fail=()=>{if(chessEngine===engine){st.engineUnavailable=true;stopChessEngine()}};
-      const timeout=setTimeout(fail,6500);
+      const timeout=setTimeout(fail,first?25000:6500);
       engine.pending=move=>{clearTimeout(timeout);engine.pending=null;resolve(move)};
       worker.onerror=fail;
       worker.onmessage=({data})=>{
