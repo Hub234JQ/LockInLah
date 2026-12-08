@@ -499,6 +499,7 @@ body.chat-open #menufab:not(.open){z-index:40}
 .aq-start .aq-group:first-of-type{border-top:0;padding-top:4px}
 .aq-start .aq-group .field{margin:0}
 .aq-start .aq-hint{margin:6px 0 0!important;font-size:13px}
+.aq-head{display:flex;align-items:flex-start;gap:14px;flex-wrap:wrap;margin-bottom:6px}.aq-head h3{margin:8px 0 0!important;flex:0 0 auto}.aq-series{flex:1 1 260px;max-width:420px;margin-left:auto}.aq-series input{width:100%}.aq-series .aq-hint{text-align:right}@media(max-width:560px){.aq-series{max-width:none;margin-left:0}.aq-series .aq-hint{text-align:left}}
 .aq-levels.aq-type{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
 .aq-type .chip{display:flex;align-items:center;flex-direction:column;justify-content:center;gap:2px;min-height:60px;padding:8px 6px;white-space:normal;text-align:center;line-height:1.2}
 .aq-type .chip small{font-size:12px;font-weight:500;opacity:.75}
@@ -4703,6 +4704,7 @@ function guessCharPart(){
   const [part,pos]=parts[Math.floor(Math.random()*parts.length)];
   return [part,...pos()];
 }
+const aqSeriesHint=(t,ser)=>t==='char'?(ser?'Characters from this anime only.':'Characters from many popular anime.'):t==='song'?(ser?'About 1 in 3 openings from this anime.':'Openings from many popular anime.'):ser?'About 1 in 3 questions from this anime.':'Many popular anime.';
 function guessPage(){
   VIEW='guess';
   const g=guess,r=g.round,best=lsr(GUESS_BEST,{});
@@ -4714,15 +4716,13 @@ function guessPage(){
     const level=sceneLevel(g),hi=best[guessBestKey(g,Number(g.mediaCount))];
     const t=g.mediaType,aud=t==='song'||t==='mix',pic=t!=='song',ser=guessRuns.char.series.trim(),dis=g.busy?'disabled':'';
     const row=(id,act,items,cur)=>`<div class="aq-levels" role="group" aria-labelledby="${id}">${items.map(([key,label])=>`<button class="chip${key===cur?' on':''}" aria-pressed="${key===cur}" data-a="${act}" data-v="${key}" ${dis}>${label}</button>`).join('')}</div>`;
-    const hint=t==='char'?(ser?'Characters from this anime only, picked from its cast.':'Characters from many popular anime.'):ser?'About 1 in 3 picture questions will be from this anime. The rest are other anime.':'Pictures from many popular anime.';
+    const hint=aqSeriesHint(t,ser);
     const optSum=[aud?SONG_MEDIA[g.songMedia]:'',pic?HIDE_STYLES[g.hide]:''].filter(Boolean).join(' · ');
     /* "All" keeps the extra options folded away; one type shows them open. Opening or closing it is remembered until the type changes. */
     const moreOpen=g.moreOpen??t!=='mix';
-    body=`<section class="zone aq-start"><h3>Scene &amp; Opening</h3>
+    body=`<section class="zone aq-start"><div class="aq-head"><h3>Scene &amp; Opening</h3><div class="aq-series"><input id="guess-series" type="text" maxlength="80" value="${esc(guessRuns.char.series)}" placeholder="Anime (optional), e.g. Dagashi Kashi" aria-label="Anime or manga (optional)" aria-describedby="aq-series-hint" ${dis}><p class="mut aq-hint" id="aq-series-hint">${hint}</p></div></div>
       <div class="aq-group"><div class="lbl" id="aq-media-label">Question type</div>
       <div class="aq-levels aq-type" role="group" aria-labelledby="aq-media-label">${Object.entries(ANIME_MEDIA_MODES).map(([key,label])=>`<button class="chip${key===t?' on':''}" aria-pressed="${key===t}" data-a="guess-media" data-v="${key}" ${dis}><b>${label}</b><small>${ANIME_MEDIA_SUB[key]}</small></button>`).join('')}</div></div>
-      ${t!=='song'?`<div class="aq-group"><label class="field">Anime or manga (optional)<input id="guess-series" type="text" maxlength="80" value="${esc(guessRuns.char.series)}" placeholder="Empty = popular anime. Or type one, e.g. Dagashi Kashi" ${dis}></label>
-      <p class="mut aq-hint" id="aq-series-hint">${hint}</p></div>`:''}
       <div class="aq-group aq-row2"><label class="field">Questions<input id="guess-count" type="number" min="${t==='mix'?3:1}" max="20" step="1" inputmode="numeric" required value="${esc(g.mediaCount)}" ${dis}></label>
       <div><div class="lbl" id="aq-level-label">Difficulty</div>${row('aq-level-label','guess-level',Object.entries(SCENE_LEVELS).map(([k,i])=>[k,i.label]),g.difficulty)}</div></div>
       <details class="aq-more" id="aq-more" ${moreOpen?'open':''}><summary>⚙ More options <span class="mut" style="font-weight:500">· ${optSum}</span></summary>
@@ -4797,7 +4797,7 @@ function guessSongClue(round){
 app.addEventListener('toggle',e=>{if(e.target.id==='aq-more'&&VIEW==='guess')guess.moreOpen=e.target.open},true);
 app.addEventListener('input',event=>{
   if(event.target.id==='guess-count')guessRuns.scene.mediaCount=event.target.value;
-  else if(event.target.id==='guess-series'){guessRuns.char.series=event.target.value;const h=document.getElementById('aq-series-hint'),s=event.target.value.trim(),t=guess.mediaType;if(h)h.textContent=t==='char'?(s?'Characters from this anime only, picked from its cast.':'Characters from many popular anime.'):s?'About 1 in 3 picture questions will be from this anime. The rest are other anime.':'Pictures from many popular anime.'}
+  else if(event.target.id==='guess-series'){guessRuns.char.series=event.target.value;const h=document.getElementById('aq-series-hint'),s=event.target.value.trim(),t=guess.mediaType;if(h)h.textContent=aqSeriesHint(t,s)}
 });
 /* Keys: 1–4 pick, Z for a longer clue, N next. Enter starts from a setup input. */
 document.addEventListener('keydown',e=>{
@@ -4809,7 +4809,7 @@ document.addEventListener('keydown',e=>{
   else if(r.picked==null&&(e.key==='z'||e.key==='Z')){e.preventDefault();guess.focus=true;guessAction('guess-zoom')}
   else if(r.picked!=null&&(e.key==='n'||e.key==='N')){e.preventDefault();guess.focus=true;guessAction('guess-next')}
 });
-async function makeAnimeMediaPlan(count,type,songMedia='audio'){
+async function makeAnimeMediaPlan(count,type,songMedia='audio',pickName=''){
   const songCount=type==='song'?count:type==='mix'?Math.max(1,Math.floor(count/3)):0;
   const charCount=type==='char'?count:type==='mix'?Math.floor((count-songCount)/2):0;
   const sceneCount=count-songCount-charCount,video=songMedia==='video';
@@ -4825,9 +4825,34 @@ async function makeAnimeMediaPlan(count,type,songMedia='audio'){
     if(songs.length<songCount&&ogg)songs=[...songs,...(await videoPick(songCount,scenes.chars,'audio').catch(()=>[])).filter(t=>!songs.some(s=>s.anime===t.anime))].slice(0,songCount);
     songs=shuffle(songs);
   }
+  /* the anime typed in: about 1 in 3 opening clips come from it (needs AnimeThemes: video, or audio where .ogg plays) */
+  if(pickName&&songCount&&(video||ogg)){
+    const mine=await animeOpsFor(pickName,Math.max(1,Math.round(songCount/3)),video?'video':'audio',scenes.chars.map(c=>c.name)).catch(e=>{if(type==='song')throw e;return []});
+    if(type==='song'&&!mine.length)throw new Error('No opening clips found for that anime. Check the spelling, or leave the box empty.');
+    if(mine.length)songs=shuffle([...mine,...songs.filter(x=>normT(x.anime)!==normT(mine[0].anime))].slice(0,songCount));
+  }
   if(songs.length<songCount)throw new Error(`Found ${songs.length} playable opening clips. Choose fewer questions or try Scene.`);
   if((sceneCount||charCount)&&scenes.chars.length<4)throw new Error('Could not load the anime list. Try again.');
   return {chars:scenes.chars,plan:shuffle([...Array(sceneCount).fill(null),...Array(charCount).fill('char'),...songs]),title:ANIME_MEDIA_TITLES[type]};
+}
+/* openings of one anime (typed by the player): AniList finds it, AnimeThemes gives its OP clips */
+async function animeOpsFor(name,n,kind,others){
+  const r=await fetch('https://graphql.anilist.co',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({query:'query($s:String){Media(search:$s,type:ANIME,isAdult:false,sort:[POPULARITY_DESC]){id title{romaji english}}}',variables:{s:name}}),signal:AbortSignal.timeout(12000),credentials:'omit'});
+  const m=(await r.json())?.data?.Media;
+  if(!m)throw new Error('No anime found with that name. Check the spelling, or leave the box empty.');
+  const title=String(m.title?.english||m.title?.romaji||name).slice(0,80);
+  const q='{a:findAnimeByExternalSite(site:ANILIST,id:'+Number(m.id)+'){animethemes{type song{title{romaji}} animethemeentries{nsfw spoiler videos{nodes{link basename audio{link}}}}}}}';
+  const d=(await (await fetch('https://graphql.animethemes.moe/',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({query:q}),signal:AbortSignal.timeout(15000),credentials:'omit'})).json())?.data||{};
+  const pool=[...new Set(others)].filter(x=>normT(x)!==normT(title)&&normT(x)!==normT(m.title?.romaji||''));
+  const out=[];
+  for(const op of shuffle((d.a?.[0]?.animethemes||[]).filter(t=>t.type==='OP'))){
+    if(out.length>=n)break;
+    const vids=(op.animethemeentries||[]).filter(e=>!e.nsfw&&!e.spoiler).flatMap(e=>e.videos?.nodes||[]).filter(v=>/^https:\/\/v\.animethemes\.moe\/[\w.-]+\.webm$/.test(v.link||''));
+    const v=vids.find(x=>/-NC/.test(x.basename||''))||vids[0];if(!v)continue;
+    const media=kind==='audio'?(/^https:\/\/a\.animethemes\.moe\/[\w.-]+\.ogg$/.test(v.audio?.link||'')?{audio:v.audio.link,src:'at'}:null):{video:v.link};if(!media)continue;
+    out.push({anime:title,song:String(op.song?.title?.romaji||'').slice(0,120),artist:'',...media,opts:shuffle([title,...shuffle(pool).slice(0,3)])});
+  }
+  return out;
 }
 /* opening videos: AnimeThemes GraphQL, looked up by AniList id. Prefers creditless (NC) cuts so on-screen credits do not give the title away. */
 async function videoPick(n,list,kind='video'){
@@ -4858,12 +4883,12 @@ async function guessStart(){
   if(countInput&&!countInput.reportValidity())return;
   const count=Number(g.mediaCount),request=++g.request;
   /* Scene or All with an anime typed in: some picture rounds come from it */
-  const pickName=g.mode==='scene'&&(g.mediaType==='scene'||g.mediaType==='mix')?guessRuns.char.series.trim():'';
+  const pickName=g.mode==='scene'&&g.mediaType!=='char'?guessRuns.char.series.trim():'';
   g.busy=true;g.msg='';guessPage();
   try{
-    g.pick=pickName?await scenePickLoad(pickName):null;
+    g.pick=pickName&&g.mediaType!=='song'?await scenePickLoad(pickName):null;
     if(g.request!==request)return;
-    const d=g.mode==='scene'?await makeAnimeMediaPlan(count,g.mediaType,g.songMedia):await guessLoad(g.series);
+    const d=g.mode==='scene'?await makeAnimeMediaPlan(count,g.mediaType,g.songMedia,pickName):await guessLoad(g.series);
     if(g.request!==request)return;
     Object.assign(g,{chars:d.chars,title:d.title,plan:d.plan||null,n:1,score:0,used:new Set(),done:false,round:null});
     await guessNewRound(g);
