@@ -1,9 +1,10 @@
-# Revision Quiz development handoff
+# LockInLah development handoff
 
 Codex and Claude use this file to coordinate changes on the shared GitHub repository. Before starting, fetch `origin/main`, check the recent commits and compare the handoff with the current code. Update this file in the same commit as each completed fix or feature. Record the user-visible behavior, what was verified, and any remaining checks. Keep account details, keys and private notes in local files only.
 
 ## 8 December 2026
 
+- **LockInLah branding**. The site, manifest, share image, export labels and Windows helper source display LockInLah. Keep browser data keys, export format identifiers and the Firebase project ID `revision-quiz-aab03` for existing users. GitHub rejected the repository rename with HTTP 403 for this integration. Keep the working Pages URL until an administrator can rename the repository and migrate Pages links. The Google consoles could not be reached from Cloud, leaving the Firebase project display name, Google OAuth app name and Search Console URL property pending. The shipped Windows executable still contains its old name.
 - **Compilation controls**. One video surface with an overlay for the full five-minute timeline. Seeking, 10-second skips and clip jumps preserve play/pause and mute across clip boundaries. Playback can restart from the end. The source files are read locally.
 - **Music player**. **Pin player** keeps a compact controller across in-app navigation and reloads. Desktop layouts reserve room beside the page where space allows. **Auto-play muted** starts a linked YouTube video or tries a title-and-artist match. Known YouTube Music sessions enable this by default. Generic browser sessions can opt in from the Music panel. If lookup fails, paste a direct video link.
 - **Tracker help**. The **?** next to Tracker opens an accessible dialog with the guide, its example and copy actions. The guide stacks on narrow screens. Checked at 375 and 1440 px, including clip transitions, paused scrubbing, replay, pin persistence, simulated autoplay and link fallback, and the guide’s copy and import flow.

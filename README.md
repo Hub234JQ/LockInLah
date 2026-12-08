@@ -1,4 +1,4 @@
-# Revision Quiz
+# LockInLah
 
 A one-page quiz for polytechnic students revising. Open the built-in **AML Test 2** practice or make quizzes from your own notes.
 
@@ -31,7 +31,7 @@ The repository's default Firebase configuration connects the local copy to the s
 - Open **Study** to pick labs and filters, or use a **Continue** card to resume a saved quiz.
 - Open the **Question tracker** and tap a numbered square to review your answer. Deleting a saved quiz keeps the answers already recorded in the lab’s progress.
 - **Quiz** asks before starting a new set or generating questions with AI. The generation progress includes **Cancel generation**. **Resume** opens the saved sets inside quiz setup.
-- **Profile** shows project count, revision quiz accuracy and anime quiz accuracy. Anime accuracy counts correct answers in solo anime quiz modes from the time this feature is available. Open **Project accuracy** for a breakdown.
+- **Profile** shows project count, study quiz accuracy and anime quiz accuracy. Anime accuracy counts correct answers in solo anime quiz modes from the time this feature is available. Open **Project accuracy** for a breakdown.
 - **Karaoke** shows five popular anime shortcuts and one season at a time. Japanese lyrics display in romaji during playback when the dictionary has a reading. The automatic lookup waits up to three seconds. If a reading is missing, try **Retry romaji** or use **Use AI for romaji** after connecting a provider in Settings. The AI option sends the missing lines to that provider when you confirm. A progress panel shows actual elapsed time and lines ready. AI generation stops after 30 seconds or when you choose **Cancel**, and saves lines already returned. Use the same box to search by anime, song or artist, or paste an embeddable YouTube link for a full-song sing-along. You can also upload an MP4 or WebM file. Use **Preview 10s** to hear a short sample from the song card and **Stop preview** to end it early. Anime results show cover art and move songs with complete timed romaji higher as checks finish. Turn on **Karaoke-ready only** to prioritize anime clips that pass timing, romaji and pitch-guide checks. If no clip passes, the anime results stay available to play. Karaoke checks for TV-size lyrics when the full-song timings are too long for an anime clip. On an anime song card, **Start** plays the available opening or ending clip from AnimeThemes or an Apple Music sample and **YouTube** opens the exact recording when the song catalog has a linked video. When a link is missing, the button checks for a direct match. After adding a link or file, select **Play full video** on the song card. Karaoke looks up lyrics for the pasted YouTube video once the player identifies it. Timed lyrics follow the player clock. Karaoke displays Japanese lyrics in romaji, with word highlighting based on available timestamps or an indicated estimate. **Show voice pitch** plots the microphone alongside estimated song notes when the source audio can be analyzed. The pitch graph opens when song notes are available. YouTube embeds support lyric playback. If YouTube stops an embed, **Open on YouTube** opens the same video. Turn on **Show English** to translate lyrics while you use the controls or sing. Song previews still support pitch scoring. Full videos use a compact player above the lyrics.
 - In Karaoke, open **How it works** to find **UltraStar songs**, a catalog of Creative Commons songs with authored lyric timings and pitch charts. Choose a song, then **Start** and **Show voice pitch**. **Import chart** accepts a single-singer, fixed-tempo UltraStar `.txt` with its matching audio or video file. Local imports play in the browser. The linked UltraStar Song Database offers more community charts.
 - The phone navigation has **Project**, **Games** and **Profile**. Use the Quiz and Tracker cards in Project, and open Help from Profile.
@@ -51,13 +51,13 @@ The repository's default Firebase configuration connects the local copy to the s
 
 1. On the Windows laptop playing your music, download [RevisionQuiz-Music.exe](https://hub234jq.github.io/Revision-Quiz/tools/RevisionQuiz-Music.exe) and open it once. If Windows says it protected your PC, click **More info**, then **Run anyway** (the file is not code-signed). It installs itself to `%LOCALAPPDATA%\RevisionQuiz` and asks whether to start with Windows.
 2. It runs hidden as a ♪ icon near the clock (right-click it to turn **Start with Windows** on or off, or **Quit**).
-3. In Revision Quiz, tap the ✦ menu bubble, choose **Music**, then **Connect** beside **This laptop**. If your browser asks to look for devices on your network, click **Allow**.
+3. In LockInLah, tap the ✦ menu bubble, choose **Music**, then **Connect** beside **This laptop**. If your browser asks to look for devices on your network, click **Allow**.
 
 To update it, right-click the ♪ icon, choose **Quit**, then open the new file.
 
 SHA-256 of the current `RevisionQuiz-Music.exe`: `6c8f7b6632339a0d63e1d3bce1c2000bd3f989a01fb833ca18939ff26c2cbe79`. It is built with PyInstaller from `tools/windows-now-playing.py`; if you prefer, run that script with `tools/start-windows-now-playing.cmd` instead (needs Python 3.11 or newer).
 
-**Security:** the helper only listens on `127.0.0.1` (this laptop), only answers requests from the Revision Quiz site (checked by `Origin` and `Host`, which also blocks DNS rebinding), takes the port exclusively so no other program can share it, and only allows play/pause, next, previous and seeking. It shares the current song's title, artist, app and position and nothing else. Windows generally does not give it the next track in another app's queue.
+**Security:** the helper only listens on `127.0.0.1` (this laptop), only answers requests from the LockInLah site (checked by `Origin` and `Host`, which also blocks DNS rebinding), takes the port exclusively so no other program can share it, and only allows play/pause, next, previous and seeking. It shares the current song's title, artist, app and position and nothing else. Windows generally does not give it the next track in another app's queue.
 
 ## Test 2 practice
 
@@ -81,7 +81,7 @@ To generate questions from selected labs, go to **Study → Start → Generate n
 
 Files are read in your browser. Question generation sends the relevant text to your selected AI provider. On the website, projects and notes sync to your account.
 
-## Install Revision Quiz
+## Install LockInLah
 
 Choose **Install app** from the login page or Profile. On iPhone or iPad, open the site in Safari and choose **Share → Add to Home Screen**. Android and desktop browsers that support installation can add it from the browser menu. The installed app uses the same website and Google account.
 
