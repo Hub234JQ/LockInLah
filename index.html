@@ -471,13 +471,13 @@ body.chat-open #menufab:not(.open){z-index:40}
 .kk-rt{flex:1;min-width:0;display:grid}.kk-rt b,.kk-rt small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.kk-rt small{color:var(--mut)}.kk-sel{color:var(--co);font-weight:700}
 .kk-thead{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:center}
 .kk-thead img,.kk-thead .kk-noart{width:54px;height:54px;border-radius:10px;object-fit:cover}
-.kk-thead .kk-noart .ic{width:27px;height:27px}
+.kk-thead .kk-noart .svi{width:27px;height:27px}
 .kk-tmeta{display:grid;gap:3px;min-width:0}.kk-tmeta b{font-size:18px;line-height:1.25;overflow-wrap:anywhere}.kk-tmeta small{color:var(--mut);line-height:1.35;overflow-wrap:anywhere}
 .kk-pills{display:flex;flex-wrap:wrap;align-items:center;gap:5px 6px;margin-top:10px;font-size:12px}
 .kk-pills:empty{display:none}
 .kk-pill{display:inline-flex;align-items:center;gap:4px;min-height:26px;font-weight:600;padding:2px 8px;border-radius:8px;border:1px solid var(--line);background:var(--zone)}
-.kk-pill .ic{width:13px;height:13px;flex:none}
-.kk-pill.ok{color:var(--ok)}.kk-pill.bad{color:#e0a040}.kk-pill.wait{color:var(--mut)}
+.kk-pill .svi{width:13px;height:13px;flex:none}
+.kk-pill.ok{color:var(--ok)}.kk-pill.bad{color:var(--ink)}.kk-pill.wait{color:var(--mut)}
 .kk-tools,.kk-romaji-actions{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;margin-top:10px}
 .kk-tools:empty,.kk-romaji-actions:empty{display:none}
 .kk-tools .chip,.kk-romaji-actions .chip{font-size:13px;min-height:40px}
@@ -1112,7 +1112,7 @@ h3 small.mut{font-size:13px;font-weight:600;margin-left:6px}
 .kk-lyrbox>div{margin:0 0 8px}
 .kk-video-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .kk-video-actions .btn{display:inline-flex;align-items:center;justify-content:center;padding:8px 12px;min-height:44px;font-size:14px;text-align:center;text-decoration:none}
-.kk-video-actions .ic{width:16px;height:16px;flex:none}
+.kk-video-actions .svi{width:16px;height:16px;flex:none}
 .kk-media-note{font-size:13px;margin:6px 0 0}
 .kk-clip{display:block;width:100%;margin:10px 0}
 .kk-themes button[aria-pressed="true"]{border-color:var(--co);background:var(--zone)}
@@ -6430,9 +6430,9 @@ function kkHTML(){
       <input id="kk-video-file" type="file" accept=".mp4,.webm,video/mp4,video/webm" hidden${dis}>`;
   if(t){
     const theme=t.kind==='theme';
-    const findVideo=!full?`<a class="btn alt" href="https://www.youtube.com/results?search_query=${encodeURIComponent(t.title+' '+(t.artist||'')+' official music video')}" target="_blank" rel="noopener noreferrer">Find full video on YouTube</a>`:'';
+    const findVideo=!full?`<a class="btn alt" href="https://www.youtube.com/results?search_query=${encodeURIComponent(t.title+' '+(t.artist||'')+' official music video')}" target="_blank" rel="noopener noreferrer" aria-label="Find full video on YouTube">Find on YouTube</a>`:'';
     const videoActions=`<div class="kk-video-actions">
-      ${theme?`<button class="btn" data-arc="kk-theme-play"${dis||(t.previewPending?' disabled':'')}>${t.previewPending?'Finding preview…':'▶ Play preview'}</button>`:full?`<button class="btn" data-arc="kk-start"${dis}>▶ Play full video</button>`:''}
+      ${theme?`<button class="btn" data-arc="kk-theme-play"${dis||(t.previewPending?' disabled':'')}>${t.previewPending?'Finding preview…':`${ic('play')}Play preview`}</button>`:full?`<button class="btn" data-arc="kk-start"${dis}>${ic('play')}Play full video</button>`:''}
       ${findVideo}<button class="btn alt" data-arc="kk-video-file"${dis}>${full?'Choose another video':'Upload video'}</button></div>
       ${!full?`<p class="mut kk-media-note">Paste a YouTube video link into the search box for full playback here.</p>`:''}
       ${t.previewMessage?`<p class="mut kk-media-note" role="status">${esc(t.previewMessage)}</p>`:''}`;
