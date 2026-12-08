@@ -1,4 +1,4 @@
-const CACHE = 'revision-quiz-app-shell-v2';
+const CACHE = 'revision-quiz-app-shell-v3';
 const app = self.registration.scope;
 const index = new URL('./', app).href;
 const sdk = ['firebase-app.js', 'firebase-auth.js', 'firebase-firestore.js'].map(

@@ -1,5 +1,18 @@
 /* The Japanese dictionary is decompressed off the page's interaction thread. */
 const root = 'https://cdn.jsdelivr.net/npm/';
+const dictionaryPath = 'kuromoji@0.1.2/dict/';
+const dictionaryMarker = 'karaoke-dictionary/';
+const BrowserRequest = self.XMLHttpRequest;
+
+// Kuromoji joins paths as filesystem paths, which strips a slash from HTTPS URLs.
+self.XMLHttpRequest = class extends BrowserRequest {
+  open(method, url, ...options) {
+    if (url.startsWith(dictionaryMarker)) {
+      url = root + dictionaryPath + url.slice(dictionaryMarker.length);
+    }
+    return super.open(method, url, ...options);
+  }
+};
 let dictionary;
 
 function japaneseReader() {
@@ -8,7 +21,7 @@ function japaneseReader() {
       if (!self.kuromoji) importScripts(root + 'kuromoji@0.1.2/build/kuromoji.js');
       if (!self.wanakana) importScripts(root + 'wanakana@5.3.1/wanakana.min.js');
       return new Promise((resolve, reject) => {
-        self.kuromoji.builder({ dicPath: root + 'kuromoji@0.1.2/dict/' }).build((error, reader) => {
+        self.kuromoji.builder({ dicPath: dictionaryMarker }).build((error, reader) => {
           if (error) reject(error);
           else resolve(reader);
         });
