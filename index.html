@@ -3717,7 +3717,7 @@ function openLiveGame(presetCode,kind,{joinOnly=false,autoJoin=false,nickname}={
   closeLiveGame();VIEW='live';
   const preset=typeof presetCode==='string'?presetCode:'';
   const name=nickname??(joinOnly?'':(SY.user?.displayName||'').split(' ')[0].slice(0,24));
-  liveGame={kind:kind==='anime'?'anime':'school',src:kind==='anime'?'scene':'lab',series:guess.series||'',code:preset,nickname:name,status:'',busy:false,joinOnly,autoJoin};
+  liveGame={kind:kind==='anime'?'anime':'school',src:kind==='anime'?'scene':'lab',series:guessRuns.char.series||'',code:preset,nickname:name,status:'',busy:false,joinOnly,autoJoin};
   drawLiveGame();window.scrollTo(0,0);
   if(autoJoin)autoJoinLiveInvite();
   if(preset&&!liveGame.busy)document.getElementById('live-name')?.focus();
@@ -4177,14 +4177,17 @@ const SCENE_LEVELS={
 };
 const ANIME_MEDIA_MODES={scene:'Scene',song:'Opening',mix:'Mix'};
 const ANIME_MEDIA_TITLES={scene:'Popular anime',song:'Openings',mix:'Scenes & openings'};
-const guess={mode:'char',mediaType:'scene',mediaCount:10,plan:null,difficulty:'normal',series:'',busy:false,msg:'',chars:[],round:null,n:0,score:0,title:''};
-let guessRequest=0;
+function newGuessRun(mode){
+  return {mode,mediaType:'scene',mediaCount:10,plan:null,difficulty:'normal',series:'',busy:false,msg:'',chars:[],round:null,n:0,score:0,title:'',request:0};
+}
+const guessRuns={scene:newGuessRun('scene'),char:newGuessRun('char')};
+let guess=guessRuns.char;
 const guessRoundCount=g=>g.plan?.length||GUESS_ROUNDS;
 const guessRunning=g=>!!g.plan?.length||g.chars.length>0;
 const guessRoundPoints=r=>(r.kind==='song'?SONG_PTS:GUESS_PTS)[r.zoom];
 const guessBoard=g=>g.mode!=='scene'?'char':g.mediaType==='song'?'song':g.mediaType==='mix'?'coins':'anime';
 function resetGuessRun(){
-  guessRequest++;
+  guess.request++;
   stopSongPreview();
   Object.assign(guess,{plan:null,chars:[],round:null,n:0,score:0,done:false,busy:false,loading:false,msg:''});
 }
@@ -4244,29 +4247,29 @@ function guessOpeningRound(track){
   const opts=track.opts.map(name=>({name}));
   return {kind:'song',track,ans:opts.find(option=>option.name===track.anime),opts,zoom:0,picked:null};
 }
-async function guessNewRound(){
-  const track=guess.plan?.[guess.n-1];
-  if(track){guess.round=guessOpeningRound(track);return}
-  const used=guess.used||(guess.used=new Set()),mode=guess.mode,chars=guess.chars,request=guessRequest;
+async function guessNewRound(g){
+  const track=g.plan?.[g.n-1];
+  if(track){g.round=guessOpeningRound(track);return}
+  const used=g.used||(g.used=new Set()),chars=g.chars,request=g.request;
   let ans;
   for(let i=0;i<4;i++){
     let pool=chars.filter(c=>!used.has(c.name));if(!pool.length){used.clear();pool=chars.slice()}
     const c=pool[Math.floor(Math.random()*pool.length)];used.add(c.name);
-    if(guess.mode!=='scene'){ans=c;break}
-    guess.round=null;guess.loading=true;if(VIEW==='guess')guessPage();
+    if(g.mode!=='scene'){ans=c;break}
+    g.round=null;g.loading=true;if(VIEW==='guess'&&guess===g)guessPage();
     const image=await sceneImage(c);
-    if(guessRequest!==request)return;
+    if(g.request!==request)return;
     if(image){ans={...c,image};break}
   }
-  guess.loading=false;
-  if(!ans){guess.msg='Could not load a scene. Try again.';guess.chars=[];guess.plan=null;return}
-  if(guess.mode==='scene'){const R=(a,b)=>a+Math.random()*(b-a);guess.round={ans,opts:shuffle([ans,...shuffle(guess.chars.filter(c=>c.name!==ans.name)).slice(0,3)]),zoom:0,x:R(15,85),y:R(15,85),tiles:shuffle([...Array(SCENE_TILES).keys()]),part:'Which anime is this scene from?',picked:null};return}
-  const opts=shuffle([ans,...shuffle(guess.chars.filter(c=>c.name!==ans.name)).slice(0,3)]);
+  g.loading=false;
+  if(!ans){g.msg='Could not load a scene. Try again.';g.chars=[];g.plan=null;return}
+  if(g.mode==='scene'){const R=(a,b)=>a+Math.random()*(b-a);g.round={ans,opts:shuffle([ans,...shuffle(g.chars.filter(c=>c.name!==ans.name)).slice(0,3)]),zoom:0,x:R(15,85),y:R(15,85),tiles:shuffle([...Array(SCENE_TILES).keys()]),part:'Which anime is this scene from?',picked:null};return}
+  const opts=shuffle([ans,...shuffle(g.chars.filter(c=>c.name!==ans.name)).slice(0,3)]);
   /* zoom on one part of the picture; AniList pictures are mostly upper body, so the areas are approximate */
   const R=(a,b)=>a+Math.random()*(b-a);
   const parts=[['Hair',()=>[R(25,75),R(2,16)]],['Eyes',()=>[R(35,65),R(22,34)]],['Outfit',()=>[R(25,75),R(62,92)]],['Arm or hand',()=>[Math.random()<.5?R(2,18):R(82,98),R(55,90)]],['Accessory or weapon',()=>[Math.random()<.5?R(5,25):R(75,95),R(20,60)]]];
   const [part,pos]=parts[Math.floor(Math.random()*parts.length)],[x,y]=pos();
-  guess.round={ans,opts,zoom:0,x,y,part,picked:null};
+  g.round={ans,opts,zoom:0,x,y,part,picked:null};
 }
 function guessPage(){
   VIEW='guess';
@@ -4337,7 +4340,10 @@ function guessSongClue(round){
   const p=round.track,r=round;
   return `<div class="song-box"><button class="song-play" data-a="guess-play-clip" aria-label="Play the clip again">▶</button><div><b id="song-time">0 / ${r.picked!=null?30:SONG_CLIP[r.zoom]} s</b><p class="mut" style="margin:2px 0 0;font-size:13px">${r.picked!=null?`“${esc(p.song)}” by ${esc(p.artist)}${p.link?` · <a href="${esc(p.link)}" target="_blank" rel="noopener noreferrer">Apple Music ↗</a>`:''}`:'Tap ▶ to play again'}</p></div></div><audio id="song-audio" src="${esc(p.audio)}" preload="auto"></audio>`;
 }
-app.addEventListener('input',event=>{if(event.target.id==='guess-count')guess.mediaCount=event.target.value});
+app.addEventListener('input',event=>{
+  if(event.target.id==='guess-count')guessRuns.scene.mediaCount=event.target.value;
+  else if(event.target.id==='guess-series')guessRuns.char.series=event.target.value;
+});
 /* Keys: 1–4 pick, Z for a longer clue, N next. Enter starts from a setup input. */
 document.addEventListener('keydown',e=>{
   if(VIEW!=='guess'||e.ctrlKey||e.metaKey||e.altKey)return;
@@ -4357,49 +4363,53 @@ async function makeAnimeMediaPlan(count,type){
   return {chars:scenes.chars,plan:shuffle([...Array(sceneCount).fill(null),...songs]),title:ANIME_MEDIA_TITLES[type]};
 }
 async function guessStart(){
-  if(guess.busy||guessRunning(guess))return;
+  const g=guess;
+  if(g.busy||guessRunning(g))return;
   const input=document.getElementById('guess-series'),countInput=document.getElementById('guess-count');
-  if(input)guess.series=input.value.trim();
-  if(guess.mode==='char'&&!guess.series){guess.msg='Type an anime or manga first.';guessPage();return}
+  if(input)g.series=input.value.trim();
+  if(g.mode==='char'&&!g.series){g.msg='Type an anime or manga first.';guessPage();return}
   if(countInput&&!countInput.reportValidity())return;
-  const mode=guess.mode,count=Number(guess.mediaCount),request=++guessRequest;
-  guess.busy=true;guess.msg='';guessPage();
+  const count=Number(g.mediaCount),request=++g.request;
+  g.busy=true;g.msg='';guessPage();
   try{
-    const d=mode==='scene'?await makeAnimeMediaPlan(count,guess.mediaType):await guessLoad(guess.series);
-    if(guessRequest!==request)return;
-    Object.assign(guess,{chars:d.chars,title:d.title,plan:d.plan||null,n:1,score:0,used:new Set(),done:false,round:null});
-    await guessNewRound();
+    const d=g.mode==='scene'?await makeAnimeMediaPlan(count,g.mediaType):await guessLoad(g.series);
+    if(g.request!==request)return;
+    Object.assign(g,{chars:d.chars,title:d.title,plan:d.plan||null,n:1,score:0,used:new Set(),done:false,round:null});
+    await guessNewRound(g);
   }catch(e){
-    if(guessRequest===request){
+    if(g.request===request){
       const msg=/fetch|network|timed? ?out|abort/i.test(e?.message||e?.name||'')?'Could not reach an anime source. Check your internet and try again.':e.message||'Could not load the quiz.';
-      Object.assign(guess,{plan:null,chars:[],round:null,loading:false,msg});
+      Object.assign(g,{plan:null,chars:[],round:null,loading:false,msg});
     }
   }finally{
-    if(guessRequest===request){
-      guess.busy=false;
-      if(VIEW==='guess'){guessPage();songPlay()}
+    if(g.request===request){
+      g.busy=false;
+      if(VIEW==='guess'&&guess===g){guessPage();songPlay()}
     }
   }
 }
-async function nextGuessRound(){
+async function nextGuessRound(g=guess){
+  if(guess===g)stopSongPreview();
+  const request=g.request;
+  await guessNewRound(g);
+  if(VIEW==='guess'&&guess===g&&g.request===request){g.focus=true;guessPage();songPlay()}
+}
+function resumeGuessPage(){
+  const g=guess;
+  guessPage();
+  if(!g.round&&guessRunning(g)&&g.n>0&&!g.loading&&!g.busy)nextGuessRound(g);
+}
+function openGuessMode(mode,setupType){
   stopSongPreview();
-  const request=guessRequest;
-  await guessNewRound();
-  if(VIEW==='guess'&&guessRequest===request){guess.focus=true;guessPage();songPlay()}
+  guess=guessRuns[mode];
+  if(setupType&&!guessRunning(guess)&&!guess.busy)guess.mediaType=setupType;
+  resumeGuessPage();window.scrollTo(0,0);
 }
 function guessAction(a,b){
   const r=guess.round;
   if(a==='guess'){guessPage();window.scrollTo(0,0)}
   else if(a==='guess-quit'){if(guess.score&&!confirm('Quit this game? Your points so far will not count.'))return;resetGuessRun();guessPage();window.scrollTo(0,0)}
-  else if(a==='guess-mode'){
-    stopSongPreview();
-    const mode=b.dataset.v==='char'?'char':'scene';
-    if(mode!==guess.mode||b.dataset.v==='song'){
-      resetGuessRun();guess.mode=mode;
-      if(b.dataset.v==='song')guess.mediaType='song';
-    }
-    guessPage();window.scrollTo(0,0);
-  }
+  else if(a==='guess-mode')openGuessMode(b.dataset.v==='char'?'char':'scene');
   else if(a==='guess-media'&&!guess.busy&&!guessRunning(guess)&&Object.hasOwn(ANIME_MEDIA_MODES,b.dataset.v)){
     guess.mediaType=b.dataset.v;guess.msg='';
     if(guess.mediaType==='mix'&&Number(guess.mediaCount)===1)guess.mediaCount=2;
@@ -7786,8 +7796,8 @@ app.addEventListener('click',e=>{
   else if(a==='drop'){if(S&&!S.mode&&S.sig){const m=ls.get(KEY+':saved',{});delete m[S.sig];ls.set(KEY+':saved',m)}S=null;save();home()}
   else if(a==='home'){home();window.scrollTo(0,0)}
   else if(a==='live-game')openLiveGame();
-  else if(a==='song-tab'){guessAction('guess-mode',{dataset:{v:'song'}})}
-  else if(a==='scene-tab'){resetGuessRun();guess.mediaType='scene';guessAction('guess-mode',{dataset:{v:'scene'}})}
+  else if(a==='song-tab')openGuessMode('scene','song');
+  else if(a==='scene-tab')openGuessMode('scene','scene');
   else if(a==='friends'||a.startsWith('fr-')){friendsAction(a,b)}
   else if(a==='games'||a==='chess'||a.startsWith('ch-')){chessAction(a,b)}
   else if(a==='anime-play'){guessAction('guess-mode',{dataset:{v:'scene'}})}
@@ -8572,7 +8582,8 @@ function saveTabView(){
     name:document.getElementById('npname')?.value,focus:document.getElementById('npfocus')?.value,
     reply:document.getElementById('manreply')?.value};
   if(VIEW==='chess'&&CH&&!CH.online)state.chess={...CH,anim:null,thinking:false,tickAt:0};
-  if(VIEW==='guess')state.guess={...guess,used:[...(guess.used||[])],series:document.getElementById('guess-series')?.value??guess.series,busy:false,loading:false};
+  state.guessRuns=Object.fromEntries(Object.entries(guessRuns).map(([mode,g])=>[mode,{...g,used:[...(g.used||[])],busy:false,loading:false,focus:false}]));
+  if(VIEW==='guess')state.guessMode=guess.mode;
   if(VIEW==='webquiz')state.web={topic:webQuiz.topic,images:webQuiz.images,project:webQuiz.project,newProj:webQuiz.newProj,mix:mixes.web};
   if(VIEW==='live'&&liveGame)state.live={code:document.getElementById('live-code')?.value??liveGame.code,joinOnly:liveGame.joinOnly,kind:liveGame.kind,src:liveGame.src,series:liveGame.series,labs:liveGame.labs,
     name:document.getElementById('live-name')?.value??liveGame.nickname,active:!!liveGame.room,player:!!liveGame.asPlayer||GUEST,round:liveGame.room?.round,choice:liveGame.choice,submitted:liveGame.submitted};
@@ -8615,9 +8626,28 @@ function restoreTabLive(saved){
   });
   return true;
 }
+function restoreGuessRuns(state){
+  for(const [mode,g] of Object.entries(guessRuns)){
+    const saved=state.guessRuns?.[mode]||(state.guess?.mode===mode?state.guess:null);
+    if(!saved)continue;
+    const difficulty=Object.hasOwn(SCENE_LEVELS,saved.difficulty)?saved.difficulty:'normal';
+    const mediaType=Object.hasOwn(ANIME_MEDIA_MODES,saved.mediaType)?saved.mediaType:'scene';
+    Object.assign(g,saved,{mode,difficulty,mediaType,used:new Set(saved.used||[]),busy:false,loading:false,focus:false});
+    if(g.round)g.round.ans=g.round.opts.find(option=>option.name===g.round.ans?.name)||g.round.ans;
+  }
+  if(state.song&&!state.guessRuns){
+    const old=state.song,g=guessRuns.scene;
+    g.mediaType='song';
+    if(old.list?.length&&old.round&&old.catalogVersion===SONG_CATALOG_VERSION){
+      const round={...guessOpeningRound(old.round),zoom:old.round.level,picked:old.round.picked};
+      Object.assign(g,{plan:old.list,mediaCount:old.list.length,n:old.n,score:old.score,done:old.done,earned:old.earned,title:ANIME_MEDIA_TITLES.song,round});
+    }
+  }
+}
 function restoreTabView(){
   if(!canRestoreTab())return false;
   const state=tabView;
+  restoreGuessRuns(state);
   switch(state.view){
     case 'quiz': case 'result': {
       const modeKey=MODE_KEYS[state.quizMode],run=modeKey?ls.get(modeKey,null):S;
@@ -8664,25 +8694,12 @@ function restoreTabView(){
         CH=state.chess;
       }
       chessPage();chAiTurn();break;
-    case 'guess':
-      if(state.song){
-        const old=state.song;
-        Object.assign(guess,{mode:'scene',mediaType:'song'});
-        if(old.list?.length&&old.round&&old.catalogVersion===SONG_CATALOG_VERSION){
-          const round={...guessOpeningRound(old.round),zoom:old.round.level,picked:old.round.picked};
-          Object.assign(guess,{plan:old.list,mediaCount:old.list.length,n:old.n,score:old.score,done:old.done,earned:old.earned,title:ANIME_MEDIA_TITLES.song,round});
-        }
-        guessPage();
-      }
-      else if(state.guess&&['char','scene'].includes(state.guess.mode)){
-        const difficulty=Object.hasOwn(SCENE_LEVELS,state.guess.difficulty)?state.guess.difficulty:'normal';
-        const mediaType=Object.hasOwn(ANIME_MEDIA_MODES,state.guess.mediaType)?state.guess.mediaType:'scene';
-        Object.assign(guess,state.guess,{difficulty,mediaType,used:new Set(state.guess.used||[])});
-        if(guess.round)guess.round.ans=guess.round.opts.find(option=>option.name===guess.round.ans?.name)||guess.round.ans;
-        else if(guessRunning(guess)&&guess.n>0){guessPage();nextGuessRound();break}
-        guessPage();
-      }else guessPage();
+    case 'guess': {
+      const mode=state.guessMode||(state.song?'scene':state.guess?.mode);
+      guess=mode==='scene'?guessRuns.scene:guessRuns.char;
+      resumeGuessPage();
       break;
+    }
     case 'webquiz':
       if(state.web){
         const {mix,...values}=state.web;Object.assign(webQuiz,values);
