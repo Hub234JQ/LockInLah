@@ -22,14 +22,14 @@
 <meta name="twitter:title" content="LockInLah – Free quiz and study tools for polytechnic students">
 <meta name="twitter:description" content="Free revision quiz for polytechnic students. Practise lab questions, MCQ and short answers with simple explanations, make quizzes from your own notes, track tests and deadlines, and play study games.">
 <meta name="twitter:image" content="https://hub234jq.github.io/Revision-Quiz/og-image.png">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"LockInLah","url":"https://hub234jq.github.io/Revision-Quiz/","description":"Free revision quiz for polytechnic students. Practise lab questions, MCQ and short answers with simple explanations, make quizzes from your own notes, track tests and deadlines, and play study games.","applicationCategory":"EducationalApplication","operatingSystem":"Any (web browser)","inLanguage":"en","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"SGD"},"audience":{"@type":"EducationalAudience","educationalRole":"student"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://hub234jq.github.io/Revision-Quiz/#website","name":"LockInLah","url":"https://hub234jq.github.io/Revision-Quiz/","publisher":{"@id":"https://hub234jq.github.io/Revision-Quiz/#brand"}},{"@type":"Organization","@id":"https://hub234jq.github.io/Revision-Quiz/#brand","name":"LockInLah","url":"https://hub234jq.github.io/Revision-Quiz/","logo":{"@type":"ImageObject","url":"https://hub234jq.github.io/Revision-Quiz/icons/icon-512.png","width":512,"height":512}},{"@type":"WebApplication","name":"LockInLah","url":"https://hub234jq.github.io/Revision-Quiz/","description":"Free revision quiz for polytechnic students. Practise lab questions, MCQ and short answers with simple explanations, make quizzes from your own notes, track tests and deadlines, and play study games.","applicationCategory":"EducationalApplication","operatingSystem":"Any (web browser)","inLanguage":"en","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"SGD"},"audience":{"@type":"EducationalAudience","educationalRole":"student"},"@id":"https://hub234jq.github.io/Revision-Quiz/#app","image":"https://hub234jq.github.io/Revision-Quiz/og-image.png","publisher":{"@id":"https://hub234jq.github.io/Revision-Quiz/#brand"}}]}</script>
 <meta name="theme-color" content="#0a0d18" media="(prefers-color-scheme: dark)">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" href="./icons/icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="LockInLah">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230a0d18'/%3E%3Cpath d='M18 34l9 9 19-21' fill='none' stroke='%239fb4ff' stroke-width='7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="icon" type="image/png" sizes="64x64" href="./icons/icon-64.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
@@ -173,7 +173,7 @@ h1:focus,h2:focus,h3:focus,[tabindex="-1"]:focus{outline:none}.start-timer b{dis
 @media(max-width:700px){.ov-add{grid-template-columns:1fr 1fr!important}.ov-add .ov-t,.ov-fbtn{grid-column:1/-1}.ov-fbtn .btn{flex:1}.ov-date{width:50px}.ov-body .when{font-size:12.5px}}
 @media(max-width:700px){.ov-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.ov-grid{grid-template-columns:1fr}.ov-add{grid-template-columns:1fr 1fr}.ov-add .ov-t{grid-column:1/-1}}
 .nav-brand{display:none}
-.nav-brand>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.nav-brand>span{display:flex;align-items:center;gap:8px;white-space:nowrap;min-width:0}
 .upd-btn{display:inline-grid;place-items:center;width:26px;height:26px;padding:0;border-radius:50%;border:1px solid var(--co);background:transparent;color:var(--co);cursor:pointer;position:relative;flex:none}
 .app-nav [data-page="help"].dot{position:relative}.app-nav [data-page="help"].dot::after{content:'';position:absolute;top:6px;right:8px;width:8px;height:8px;border-radius:50%;background:#f0883e}
 #ov-head>span{user-select:none;caret-color:transparent}#ov-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.ov-ren{background:none;border:0;cursor:pointer;font-size:18px;opacity:.55;padding:4px;border-radius:8px}.ov-ren:hover,.ov-ren:focus-visible{opacity:1;background:var(--line)}#ov-name{font:inherit;font-size:.8em;min-width:0;flex:1 1 220px;max-width:460px}.linkbtn{background:none;border:0;padding:0;color:var(--co);text-decoration:underline;cursor:pointer;font:inherit}
@@ -570,7 +570,7 @@ body.chat-open #menufab:not(.open){z-index:40}
 @media(max-width:650px){.aq-levels.aq-type{grid-template-columns:repeat(2,minmax(0,1fr))}.aq-row2{grid-template-columns:1fr;gap:10px}}
 .auth-layout{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:14px;max-width:850px;margin:clamp(18px,6vh,60px) auto 0;align-items:start}
 .auth-layout .zone{margin:0;padding:clamp(16px,3vw,24px);min-width:0}
-.auth-brand{margin:0 0 6px;color:var(--co);font-weight:700;font-size:14px}
+.auth-brand{display:flex;align-items:center;gap:8px;margin:0 0 6px;color:var(--co);font-weight:700;font-size:14px}.auth-brand img,.nav-brand img{flex:none;border-radius:6px}
 .auth-card h2{font-size:clamp(21px,3vw,26px);margin:0 0 14px}
 .auth-card .set-tabs{display:grid;grid-template-columns:1fr 1fr;margin:0 0 14px;width:100%}
 .auth-copy{margin:0 0 14px;color:var(--mut)}
@@ -692,6 +692,11 @@ body.chat-open #menufab:not(.open){z-index:40}
 #bonus-player{display:block;width:min(100%,45rem);max-height:60vh;background:#000;border-radius:10px}
 #bonus-compilation{max-width:45rem;margin-inline:auto}
 #bonus-compilation>.row{margin:0 0 10px;justify-content:space-between}
+.compilation-settings{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px}
+.compilation-settings .field{min-width:0;margin:0}.compilation-settings input{width:100%}
+.compilation-settings details{grid-column:1/-1}.compilation-settings summary{padding:8px 0;cursor:pointer}
+.compilation-settings details .compilation-settings{margin-top:6px}
+#bonus-compile-export{margin-top:12px}#bonus-compile-export .row{flex-wrap:wrap}
 .compilation-player{position:relative;display:grid;overflow:hidden;border-radius:10px;background:#000;color:#fff}
 .compilation-player #bonus-player{grid-area:1/1;width:100%;height:100%;min-height:200px;aspect-ratio:16/9;object-fit:contain;border-radius:0}
 .compilation-controls{grid-area:1/1;align-self:end;z-index:1;padding:24px 12px 6px;background:linear-gradient(transparent,rgba(0,0,0,.92) 44%)}
@@ -1254,7 +1259,7 @@ h3 small.mut{font-size:13px;font-weight:600;margin-left:6px}
 <body>
 <noscript><div style="max-width:640px;margin:40px auto;padding:0 20px;font-family:system-ui,sans-serif;color:#dde3ff"><h1>LockInLah</h1><p>Free revision quiz for polytechnic students: practise lab questions, MCQ and short answers with simple explanations, make quizzes from your own notes, keep a timeline of tests and deadlines, and play study games.</p><p>Please turn on JavaScript to use the app.</p></div></noscript>
 <nav class="app-nav" id="app-nav" aria-label="Main navigation" hidden><div class="nav-inner">
-  <div class="nav-brand"><span>📘 LockInLah</span><button type="button" class="upd-btn" data-upd hidden title="A new version is ready. Click to reload." aria-label="Reload to get the new version"></button></div><div class="nav-destinations"><div class="nav-grp"><button type="button" data-page="overview"><span class="nav-ic" aria-hidden="true">📁</span>Project</button><button type="button" class="nav-caret" data-navtoggle aria-expanded="true" aria-controls="nav-sub" title="Show or hide Quiz and Tracker" aria-label="Show or hide Quiz and Tracker"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div><div class="nav-sub" id="nav-sub"><button type="button" data-page="home"><span class="nav-ic" aria-hidden="true">📚</span>Quiz</button><button type="button" data-page="tracker" hidden><span class="nav-ic" aria-hidden="true">📋</span>Tracker</button></div><button type="button" data-page="games"><span class="nav-ic" aria-hidden="true">🎮</span>Games</button><button type="button" data-page="profile"><span class="nav-ic" aria-hidden="true">👤</span>Profile</button><button type="button" data-page="help" title="User guide and what's new"><span class="nav-ic" aria-hidden="true">❓</span>Help</button><button type="button" data-page="signin" hidden><span class="nav-ic" aria-hidden="true">🔑</span>Sign in</button></div>
+  <div class="nav-brand"><span><img src="./icons/icon-64.png" alt="" width="28" height="28">LockInLah</span><button type="button" class="upd-btn" data-upd hidden title="A new version is ready. Click to reload." aria-label="Reload to get the new version"></button></div><div class="nav-destinations"><div class="nav-grp"><button type="button" data-page="overview"><span class="nav-ic" aria-hidden="true">📁</span>Project</button><button type="button" class="nav-caret" data-navtoggle aria-expanded="true" aria-controls="nav-sub" title="Show or hide Quiz and Tracker" aria-label="Show or hide Quiz and Tracker"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div><div class="nav-sub" id="nav-sub"><button type="button" data-page="home"><span class="nav-ic" aria-hidden="true">📚</span>Quiz</button><button type="button" data-page="tracker" hidden><span class="nav-ic" aria-hidden="true">📋</span>Tracker</button></div><button type="button" data-page="games"><span class="nav-ic" aria-hidden="true">🎮</span>Games</button><button type="button" data-page="profile"><span class="nav-ic" aria-hidden="true">👤</span>Profile</button><button type="button" data-page="help" title="User guide and what's new"><span class="nav-ic" aria-hidden="true">❓</span>Help</button><button type="button" data-page="signin" hidden><span class="nav-ic" aria-hidden="true">🔑</span>Sign in</button></div>
   <div class="now-strip" id="music-mini" hidden><button type="button" id="mini-track" data-page="music"></button><button type="button" class="chip" id="mini-play" data-music="toggle">Play</button><button type="button" class="chip" id="mini-next" data-music="next" aria-label="Next track">Next</button></div>
 </div></nav>
 <section class="music-video" id="music-video" aria-label="YouTube video" hidden></section>
@@ -2946,7 +2951,7 @@ const COURSE=PROJ?'polytechnic student revising "'+PROJ.name+'"':'polytechnic Ap
 const CTXRULE=' FULL CONTEXT RULE: every question must be answerable from what it shows, without the source. If it uses a variable, DataFrame, array, list, file or earlier output (e.g. df, a2, X_train, y_scores, a confusion matrix), put the code that creates it in "c", copied exactly from the source, plus the printed output the student needs as # comment lines (for a table, a few rows; keep each line under about 40 characters, cut long tables with "# ..."). Never write "Same data" or "the lab\'s X" without showing X again.';
 const STYLE='The users are polytechnic students. Keep every fact, formula, number and piece of code exactly as the source material gives it, but explain in simple, everyday words a polytechnic student understands: short sentences, no unexplained jargon (if a technical term is needed, explain it in a few plain words the first time), and a small concrete example where it helps.';
 const TOPICS=PROJ?'the uploaded course material':'Python/NumPy/pandas, plotting, statistics, data cleaning and preprocessing, linear and logistic regression, classification metrics, Q-learning';
-document.title=PNAME==='Revision'?'LockInLah – Free quiz and study tools for polytechnic students':PNAME+' · LockInLah';
+const APP_TITLE=document.title;
 
 const KEY=PROJ?'amlq-p-'+PROJ.id:EMPTY?'amlq-empty':'amlq-lab-v1';
 const MODE_KEYS={test2:'amlq-lab-v1:test2',code:'amlq-lab-v1:code',sprint:'amlq-lab-v1:sprint'};
@@ -7916,7 +7921,8 @@ const UQ_RECENT='amlq-uq-recent';
 const BONUS_LENGTHS={hard:2,normal:5,easy:10};
 const BONUS_HINT_COST=30;
 const BONUS_CLIP_SECONDS=10;
-const COMPILATION_CLIPS=10,COMPILATION_SECONDS=30;
+const COMPILATION_DEFAULTS={clipSeconds:30,duration:300,intro:15,outro:60};
+const COMPILATION_SETTINGS_KEY='rq-compilation-settings';
 const BONUS_SYNC_INTERVAL=24*60*60*1000;
 const bonusDurations=new Map();
 let bonusDbPromise,bonusPlayer,bonusMediaUrl,bonusExport,bonusFolders,stopCompilation;
@@ -7963,6 +7969,8 @@ async function bonusClipStorage(mode,operation,storeName='clips'){
 
 function bonusQuizSetup(){
   const clips=bonusQuiz.mode==='clips';
+  const settings={...COMPILATION_DEFAULTS,...ls.get(COMPILATION_SETTINGS_KEY,{})};
+  const seconds=(name,label,min)=>`<label class="field">${label} (seconds)<input type="number" inputmode="numeric" step="1" min="${min}" data-compile-setting="${name}" value="${esc(settings[name])}" required></label>`;
   const choice=(setting,value,label,detail='')=>{
     const selected=bonusQuiz[setting]===value;
     return `<button type="button" class="chip${selected?' on':''}" data-bonus-setting="${setting}" value="${value}" aria-pressed="${selected}">${label}${detail?'<small>'+detail+'</small>':''}</button>`;
@@ -7975,7 +7983,17 @@ function bonusQuizSetup(){
       <div class="aq-levels aq-type folder-quiz-modes" role="group" aria-labelledby="bonus-mode-label">
         ${choice('mode','full','Full video','Use the entire video')}
         ${choice('mode','clips','Clips','Guess from short excerpts')}
-        ${choice('mode','compile','Compilation','Watch 5 minutes')}
+        ${choice('mode','compile','Compilation','Watch selected clips')}
+      </div>
+    </div>
+    <div class="aq-group" id="bonus-compile-options" ${bonusQuiz.mode==='compile'?'':'hidden'}>
+      <div class="lbl" id="bonus-compile-label">Compilation length</div>
+      <div class="compilation-settings" role="group" aria-labelledby="bonus-compile-label">
+        ${seconds('clipSeconds','Per clip',1)}${seconds('duration','Total video',1)}
+        <details><summary>Exclude intros and credits <span class="mut" id="bonus-compile-trims"></span></summary>
+          <div class="compilation-settings">${seconds('intro','Skip from start',0)}${seconds('outro','Skip from end',0)}</div>
+          <p class="mut aq-hint">Excludes these ranges from every source video. Increase the ranges for longer openings or credits.</p>
+        </details>
       </div>
     </div>
     <div class="aq-group" id="bonus-difficulty-field" ${clips?'':'hidden'}>
@@ -7998,10 +8016,23 @@ function bonusQuizSetup(){
     </div>
     <div class="aq-group folder-quiz-start">
       <p class="mut" id="bonus-play-status" role="status">Loading videos…</p>
-      <p class="mut" id="bonus-compile-help" ${bonusQuiz.mode==='compile'?'':'hidden'}>Choose 10 or more videos at least 30 seconds long. The compilation plays one excerpt from each of 10 different videos.</p>
+      <p class="mut" id="bonus-compile-help" ${bonusQuiz.mode==='compile'?'':'hidden'} aria-live="polite"></p>
       <button class="btn" data-a="restricted-anime-bonus" disabled>${bonusQuiz.mode==='compile'?'Compile':'Start'}</button>
     </div>
   </section>`;
+}
+function readCompilationSettings(panel,report=false){
+  const inputs=[...panel.querySelectorAll('[data-compile-setting]')];
+  for(const field of inputs){
+    if(field.validity.valid&&Number.isSafeInteger(field.valueAsNumber))continue;
+    if(report){
+      const details=field.closest('details');
+      if(details)details.open=true;
+      field.reportValidity();
+    }
+    return null;
+  }
+  return Object.fromEntries(inputs.map(field=>[field.dataset.compileSetting,field.valueAsNumber]));
 }
 async function refreshBonusPlay(){
   const panel=app.querySelector('#bonus-quiz'),owner=bonusQuizOwner();
@@ -8370,27 +8401,39 @@ function bonusClipRounds(clip,duration,difficulty){
     clipLength:length,visibleLength:Math.min(length,BONUS_LENGTHS[difficulty])
   }));
 }
-async function buildBonusRounds(clips,mode,difficulty,signal){
+async function buildBonusRounds(clips,mode,difficulty,signal,settings){
   if(mode==='full')return clips;
   if(mode==='compile'){
+    const {clipSeconds,duration:total,intro,outro}=settings;
+    const count=Math.ceil(total/clipSeconds),fullCount=count-1,lastLength=total-fullCount*clipSeconds;
     const rounds=[],seen=new Set();
+    let lastCandidate=null;
     const distinct=shuffle(clips).filter(({file})=>{
       const key=JSON.stringify([file.name,file.size,file.lastModified]);
       if(seen.has(key))return false;
       seen.add(key);return true;
     });
-    for(let i=0;i<distinct.length&&!signal.aborted&&rounds.length<COMPILATION_CLIPS;i+=4){
+    const excerpt=(clip,available,length)=>{
+      const start=intro+Math.floor(Math.random()*(available-length)*1000)/1000;
+      return {...clip,clipStart:start,clipLength:length};
+    };
+    for(let i=0;i<distinct.length&&!signal.aborted;i+=4){
       const group=await Promise.all(distinct.slice(i,i+4).map(async clip=>{
         const duration=clip.duration??bonusDurations.get(clip.id)??(await bonusClipHasVideo(clip.file,signal).catch(()=>null))?.duration??0;
-        if(duration<COMPILATION_SECONDS)return null;
-        bonusDurations.set(clip.id,duration);
-        const start=Math.floor(Math.random()*(duration-COMPILATION_SECONDS)*1000)/1000;
-        return {...clip,clipStart:start,clipLength:COMPILATION_SECONDS};
+        if(duration)bonusDurations.set(clip.id,duration);
+        return {clip,available:duration-intro-outro};
       }));
-      rounds.push(...group.filter(Boolean));
+      for(const {clip,available} of group){
+        if(rounds.length<fullCount&&available>=clipSeconds){
+          rounds.push(excerpt(clip,available,clipSeconds));
+        }else if(!lastCandidate&&available>=lastLength){
+          lastCandidate=excerpt(clip,available,lastLength);
+        }
+        if(rounds.length===fullCount&&lastCandidate)return [...rounds,lastCandidate];
+      }
     }
-    if(!signal.aborted&&rounds.length<COMPILATION_CLIPS)throw new Error(`Found ${rounds.length} usable videos. Select at least 10 different videos that are 30 seconds or longer.`);
-    return rounds.slice(0,COMPILATION_CLIPS);
+    if(signal.aborted)return [];
+    throw new Error(`Found ${rounds.length+(lastCandidate?1:0)} usable videos. Choose ${count} different videos with enough time after the intro and outro exclusions, or shorten the compilation.`);
   }
   const rounds=[];
   for(let i=0;i<clips.length&&!signal.aborted;i+=4){
@@ -8410,10 +8453,13 @@ async function buildBonusRounds(clips,mode,difficulty,signal){
 async function startBonusQuiz(){
   const owner=bonusQuizOwner();
   if(!owner||bonusQuiz.pending)return;
+  const {mode,difficulty}=bonusQuiz;
+  const settings=mode==='compile'?readCompilationSettings(app.querySelector('#bonus-quiz'),true):null;
+  if(mode==='compile'&&!settings)return;
+  if(settings)ls.set(COMPILATION_SETTINGS_KEY,settings);
   clearRestrictedAnimeRun(bonusQuiz);
   const request=new AbortController();
   bonusQuiz.pending=request;
-  const {mode,difficulty}=bonusQuiz;
   restrictedAnimePage();
   try{
     const saved=(await bonusClipStorage('readonly',store=>store.index('owner').getAll(owner))).filter(clip=>clip.video);
@@ -8423,15 +8469,16 @@ async function startBonusQuiz(){
     const clips=(library.excluded.has('saved-copies')?[]:saved).concat(linked);
     if(request.signal.aborted||owner!==bonusQuizOwner())return;
     if(!clips.length)throw new Error(folders.find(entry=>entry.message)?.message||'No videos in the selected sources.');
-    const prepared=await buildBonusRounds(clips,mode,difficulty,request.signal);
+    const prepared=await buildBonusRounds(clips,mode,difficulty,request.signal,settings);
     const rounds=mode==='compile'?prepared:shuffle(prepared);
     if(request.signal.aborted||owner!==bonusQuizOwner())return;
-    if(rounds.length>1&&(rounds[0].key||rounds[0].id)===bonusQuiz.lastStart){
-      const next=1+Math.floor(Math.random()*(rounds.length-1));
+    const interchangeable=settings?rounds.filter(clip=>clip.clipLength===rounds[0].clipLength).length:rounds.length;
+    if(interchangeable>1&&(rounds[0].key||rounds[0].id)===bonusQuiz.lastStart){
+      const next=1+Math.floor(Math.random()*(interchangeable-1));
       [rounds[0],rounds[next]]=[rounds[next],rounds[0]];
     }
     bonusQuiz.lastStart=rounds[0].key||rounds[0].id;
-    bonusQuiz.run={bonusOwner:owner,rounds,index:0,score:0,picked:null,compilation:mode==='compile'};
+    bonusQuiz.run={bonusOwner:owner,rounds,index:0,score:0,picked:null,compilation:!!settings,...settings};
   }catch(error){
     if(!request.signal.aborted&&owner===bonusQuizOwner())bonusQuiz.error=error.message||'Could not load the saved clips.';
   }finally{
@@ -8442,16 +8489,16 @@ async function startBonusQuiz(){
   }
 }
 function compilationHTML(run){
-  return `<section id="bonus-compilation"><div class="row"><h3>5-minute compilation</h3><button class="chip" data-a="restricted-anime-setup">Back to setup</button></div>
+  return `<section id="bonus-compilation"><div class="row"><h3>Compilation <span class="mut">· ${musicTime(run.duration)}</span></h3><button class="chip" data-a="restricted-anime-setup">Back to setup</button></div>
     <div class="compilation-player">
       <video id="bonus-player" aria-label="Video compilation" playsinline preload="auto"></video>
       <div class="compilation-controls" role="group" aria-label="Compilation playback">
         <div class="compilation-readout"><span id="bonus-compile-clip"></span><span id="bonus-compile-time"></span></div>
-        <input type="range" id="bonus-compile-seek" aria-label="Compilation position" min="0" max="${run.rounds.length*COMPILATION_SECONDS}" step="0.1" value="0">
+        <input type="range" id="bonus-compile-seek" aria-label="Compilation position" min="0" max="${run.duration}" step="0.1" value="0">
         <div class="compilation-buttons">
           <button type="button" data-compile="play">Pause</button>
-          <button type="button" data-compile="back" aria-label="Go back 10 seconds">−10s</button>
-          <button type="button" data-compile="forward" aria-label="Skip forward 10 seconds">+10s</button>
+          <button type="button" data-compile="back" aria-label="Go back 10 seconds" aria-keyshortcuts="ArrowLeft">−10s</button>
+          <button type="button" data-compile="forward" aria-label="Skip forward 10 seconds" aria-keyshortcuts="ArrowRight">+10s</button>
           <button type="button" data-compile="previous" aria-label="Previous clip" title="Previous clip">⏮</button>
           <button type="button" data-compile="next" aria-label="Next clip" title="Next clip">⏭</button>
           <button type="button" data-compile="mute">Mute</button>
@@ -8460,6 +8507,11 @@ function compilationHTML(run){
       </div>
     </div>
     <p id="bonus-media-error" class="mut" role="status" hidden>This clip could not play. Choose another clip on the timeline.</p>
+    <div id="bonus-compile-export">
+      <div class="row"><button class="btn alt" type="button" data-a="restricted-anime-compilation-download">Download video</button><button class="chip" type="button" data-a="restricted-anime-compilation-cancel" hidden>Cancel export</button></div>
+      <p class="mut aq-hint">Keyboard: ← back 10 seconds · → forward 10 seconds</p>
+      <p class="mut" id="bonus-compile-export-status" role="status"></p>
+    </div>
     </section>`;
 }
 function playCompilation(run){
@@ -8468,7 +8520,7 @@ function playCompilation(run){
   const clock=view.querySelector('#bonus-compile-time'),clipLabel=view.querySelector('#bonus-compile-clip');
   const error=view.querySelector('#bonus-media-error');
   const buttons=Object.fromEntries([...view.querySelectorAll('[data-compile]')].map(b=>[b.dataset.compile,b]));
-  const duration=run.rounds.length*COMPILATION_SECONDS;
+  const {duration,clipSeconds}=run;
   const active=()=>bonusQuiz.run===run&&bonusPlayer===player&&VIEW==='bonus-quiz'&&bonusQuizOwner()===run.bonusOwner;
   let loadedIndex=-1,ready=false,frame=null,preview=null,playRequest=0;
   run.position??=0;
@@ -8477,7 +8529,7 @@ function playCompilation(run){
   buttons.mute.textContent=player.muted?'Unmute':'Mute';
   buttons.fullscreen.hidden=!document.fullscreenEnabled;
 
-  const clipAt=time=>Math.min(run.rounds.length-1,Math.floor(time/COMPILATION_SECONDS));
+  const clipAt=time=>Math.min(run.rounds.length-1,Math.floor(time/clipSeconds));
   const paint=()=>{
     const time=preview??run.position,index=clipAt(time),complete=time===duration;
     const label=complete?'Compilation finished':`Clip ${index+1} of ${run.rounds.length}`;
@@ -8519,7 +8571,7 @@ function playCompilation(run){
       bonusMediaUrl=URL.createObjectURL(run.rounds[loadedIndex].file);
       player.src=bonusMediaUrl;
     }else if(ready){
-      player.currentTime=run.rounds[loadedIndex].clipStart+run.position-loadedIndex*COMPILATION_SECONDS;
+      player.currentTime=run.rounds[loadedIndex].clipStart+run.position-loadedIndex*clipSeconds;
       if(run.playing&&player.paused)start();
     }
     paint();
@@ -8528,14 +8580,22 @@ function playCompilation(run){
     if(!active()||!ready||player.seeking||run.position===duration)return;
     const clip=run.rounds[loadedIndex];
     const elapsed=Math.max(0,player.currentTime-clip.clipStart);
-    if(elapsed>=clip.clipLength-.001)seekTo((loadedIndex+1)*COMPILATION_SECONDS,true);
-    else{run.position=loadedIndex*COMPILATION_SECONDS+elapsed;paint()}
+    if(elapsed>=clip.clipLength-.001)seekTo((loadedIndex+1)*clipSeconds,true);
+    else{run.position=loadedIndex*clipSeconds+elapsed;paint()}
   };
   const tick=()=>{
     update();
     frame=active()&&!player.paused?requestAnimationFrame(tick):null;
   };
-  stopCompilation=()=>cancelAnimationFrame(frame);
+  const keyboard=new AbortController();
+  stopCompilation=()=>{cancelAnimationFrame(frame);keyboard.abort()};
+  document.addEventListener('keydown',event=>{
+    if(!active()||event.defaultPrevented||event.altKey||event.ctrlKey||event.metaKey||event.shiftKey||
+      (event.target!==seek&&event.target.closest?.('input,textarea,select,[contenteditable],[role="dialog"]')))return;
+    if(event.key!=='ArrowLeft'&&event.key!=='ArrowRight')return;
+    event.preventDefault();
+    seekTo(run.position+(event.key==='ArrowLeft'?-10:10));
+  },{signal:keyboard.signal});
   player.addEventListener('loadedmetadata',()=>{
     if(!active()||player.currentSrc!==bonusMediaUrl)return;
     ready=true;seekTo(run.position,true);
@@ -8543,7 +8603,7 @@ function playCompilation(run){
   player.addEventListener('playing',()=>{cancelAnimationFrame(frame);tick()});
   player.addEventListener('timeupdate',update);
   player.addEventListener('ended',()=>{
-    if(ready&&run.position<duration&&player.currentSrc===bonusMediaUrl)seekTo((loadedIndex+1)*COMPILATION_SECONDS,true);
+    if(ready&&run.position<duration&&player.currentSrc===bonusMediaUrl)seekTo((loadedIndex+1)*clipSeconds,true);
   });
   player.addEventListener('error',()=>{
     if(!active()||player.currentSrc!==bonusMediaUrl)return;
@@ -8563,8 +8623,8 @@ function playCompilation(run){
   };
   buttons.back.onclick=()=>seekTo(run.position-10);
   buttons.forward.onclick=()=>seekTo(run.position+10);
-  buttons.previous.onclick=()=>seekTo((run.index-1)*COMPILATION_SECONDS);
-  buttons.next.onclick=()=>seekTo((run.index+1)*COMPILATION_SECONDS);
+  buttons.previous.onclick=()=>seekTo((run.index-1)*clipSeconds);
+  buttons.next.onclick=()=>seekTo((run.index+1)*clipSeconds);
   buttons.mute.onclick=()=>{
     run.muted=player.muted=!player.muted;
     buttons.mute.textContent=player.muted?'Unmute':'Mute';
@@ -8614,6 +8674,105 @@ function waitForBonusMedia(media,event,signal){
     media.addEventListener(event,()=>finish(),{signal:listeners.signal});
     media.addEventListener('error',()=>finish(new Error('Could not read this video.')),{signal:listeners.signal});
   });
+}
+async function downloadCompilation(run){
+  if(bonusExport)return;
+  const download=app.querySelector('[data-a="restricted-anime-compilation-download"]');
+  const cancel=app.querySelector('[data-a="restricted-anime-compilation-cancel"]');
+  const status=app.querySelector('#bonus-compile-export-status');
+  if(!download||!cancel||!status)return;
+  const canvas=document.createElement('canvas'),Audio=window.AudioContext||window.webkitAudioContext;
+  const types=['video/mp4;codecs=avc1,mp4a.40.2','video/mp4','video/webm;codecs=vp8,opus','video/webm'];
+  const type=types.find(value=>window.MediaRecorder?.isTypeSupported(value));
+  if(!type||!canvas.captureStream||!Audio){status.textContent='Video export is unavailable in this browser. Try Chrome or Edge.';return}
+
+  const controller=new AbortController(),signal=controller.signal;
+  bonusExport=controller;download.disabled=true;cancel.hidden=false;
+  if(run.playing)app.querySelector('[data-compile="play"]')?.click();
+  status.textContent='Preparing the download. Keep this tab open while the video exports.';
+  const media=document.createElement('video');
+  media.playsInline=true;media.preload='auto';
+  canvas.width=1280;canvas.height=720;
+  const context=canvas.getContext('2d'),parts=[];
+  let audio,stream,recorder,url;
+  const releaseMedia=()=>{
+    media.pause();media.removeAttribute('src');media.load();
+    if(url){URL.revokeObjectURL(url);url=null}
+  };
+  try{
+    audio=new Audio();
+    const destination=audio.createMediaStreamDestination();
+    audio.createMediaElementSource(media).connect(destination);
+    await audio.resume();
+    signal.throwIfAborted();
+    if(audio.state!=='running')throw new Error('Audio export could not start. Try Download video again.');
+    stream=canvas.captureStream(30);
+    destination.stream.getAudioTracks().forEach(track=>stream.addTrack(track));
+    recorder=new MediaRecorder(stream,{mimeType:type,videoBitsPerSecond:2400000});
+    recorder.ondataavailable=event=>{if(event.data.size)parts.push(event.data)};
+    recorder.onerror=()=>controller.abort(new Error('This browser could not encode the compilation.'));
+    const complete=new Promise(resolve=>recorder.addEventListener('stop',resolve,{once:true}));
+    const draw=()=>{
+      const scale=Math.min(canvas.width/media.videoWidth,canvas.height/media.videoHeight);
+      const width=media.videoWidth*scale,height=media.videoHeight*scale;
+      context.fillStyle='#000';context.fillRect(0,0,canvas.width,canvas.height);
+      context.drawImage(media,(canvas.width-width)/2,(canvas.height-height)/2,width,height);
+    };
+    for(const [index,clip] of run.rounds.entries()){
+      const load=AbortSignal.any([signal,AbortSignal.timeout(15000)]);
+      const loaded=waitForBonusMedia(media,'loadeddata',load);
+      url=URL.createObjectURL(clip.file);media.src=url;
+      await loaded;
+      if(Math.abs(media.currentTime-clip.clipStart)>.001){
+        const seeked=waitForBonusMedia(media,'seeked',load);
+        media.currentTime=clip.clipStart;
+        await seeked;
+      }
+      signal.throwIfAborted();
+      draw();
+      status.textContent=`Exporting clip ${index+1} of ${run.rounds.length}. Keep this tab open.`;
+      if(index===0)recorder.start(1000);
+      else recorder.resume();
+      await media.play();
+      const playing=AbortSignal.any([signal,AbortSignal.timeout((clip.clipLength+20)*1000)]);
+      await new Promise((resolve,reject)=>{
+        const end=clip.clipStart+clip.clipLength;
+        const finish=()=>{
+          clearInterval(timer);
+          playing.removeEventListener('abort',abort);
+          if(playing.aborted)reject(playing.reason);else resolve();
+        };
+        const abort=()=>finish();
+        const timer=setInterval(()=>{
+          if(media.readyState>=2)draw();
+          if(media.error){controller.abort(new Error('A source video could not be read.'));return}
+          if(media.ended||media.currentTime>=end-.01)finish();
+        },25);
+        playing.addEventListener('abort',abort,{once:true});
+        if(playing.aborted)finish();
+      });
+      if(index+1<run.rounds.length)recorder.pause();
+      else recorder.stop();
+      releaseMedia();
+    }
+    await complete;
+    signal.throwIfAborted();
+    const file=new Blob(parts,{type:recorder.mimeType});
+    if(!file.size)throw new Error('This browser returned an empty recording.');
+    const extension=type.startsWith('video/mp4')?'mp4':'webm';
+    saveFile('lockinlah-compilation.'+extension,file,file.type);
+    status.textContent='Video ready. Check your downloads.';
+  }catch(error){
+    if(status.isConnected)status.textContent=error.name==='AbortError'?'Export cancelled.':error.name==='TimeoutError'
+      ?'A clip took too long to load or play. Try the export again.':error.message||'Could not export the compilation.';
+  }finally{
+    releaseMedia();
+    if(recorder&&recorder.state!=='inactive')recorder.stop();
+    stream?.getTracks().forEach(track=>track.stop());
+    audio?.close().catch(()=>{});
+    if(bonusExport===controller)bonusExport=null;
+    download.disabled=false;cancel.hidden=true;
+  }
 }
 async function downloadBonusClip(clip){
   if(bonusExport)return;
@@ -8726,6 +8885,18 @@ function restrictedAnimePage(bonus=VIEW==='bonus-quiz'){
   }
   const bonusPanel=app.querySelector('#bonus-quiz');
   if(bonusPanel){
+    const help=bonusPanel.querySelector('#bonus-compile-help');
+    const trims=bonusPanel.querySelector('#bonus-compile-trims');
+    const updateHelp=()=>{
+      const settings=readCompilationSettings(bonusPanel);
+      if(!settings){trims.textContent='';help.textContent='Enter a valid length for each setting.';return}
+      const count=Math.ceil(settings.duration/settings.clipSeconds);
+      trims.textContent=settings.intro||settings.outro?`· ${settings.intro}s start, ${settings.outro}s end`:'· Off';
+      const shortLast=count>1&&settings.duration%settings.clipSeconds;
+      help.textContent=`Uses ${count} different source ${count===1?'video':'videos'} for ${musicTime(settings.duration)}.${shortLast?` Last clip: ${shortLast}s.`:''}`;
+    };
+    bonusPanel.addEventListener('input',event=>{if(event.target.matches('[data-compile-setting]'))updateHelp()});
+    updateHelp();
     bonusPanel.addEventListener('click',event=>{
       const choice=event.target.closest('[data-bonus-setting]');
       if(!choice)return;
@@ -8737,6 +8908,7 @@ function restrictedAnimePage(bonus=VIEW==='bonus-quiz'){
       }
       bonusPanel.querySelector('#bonus-difficulty-field').hidden=bonusQuiz.mode!=='clips';
       bonusPanel.querySelector('#bonus-compile-help').hidden=bonusQuiz.mode!=='compile';
+      bonusPanel.querySelector('#bonus-compile-options').hidden=bonusQuiz.mode!=='compile';
       bonusPanel.querySelector('[data-a="restricted-anime-bonus"]').textContent=bonusQuiz.mode==='compile'?'Compile':'Start';
     });
     refreshBonusPlay();
@@ -8762,6 +8934,8 @@ async function restrictedAnimeAction(action,choice){
   const state=bonus?bonusQuiz:restrictedAnime,run=state.run,r=run?.rounds[run.index];
   if(bonus&&action==='restricted-anime-bonus')return startBonusQuiz();
   if(run?.bonusOwner&&run.bonusOwner!==bonusQuizOwner())return restrictedAnimePage();
+  if(run?.compilation&&action==='restricted-anime-compilation-download')return downloadCompilation(run);
+  if(run?.compilation&&action==='restricted-anime-compilation-cancel'){bonusExport?.abort();return}
   if(bonus&&r?.clipLength!=null&&action==='restricted-anime-bonus-play'){
     if(!bonusPlayer.paused){bonusPlayer.pause();return}
     bonusPlayer.currentTime=r.clipStart;
@@ -14271,7 +14445,7 @@ function gate(){
   if(PENDING_JOIN&&!AUTH_SCREEN.user){pauseMusic();applyTheme();takePendingJoin();return}
   if(liveGame?.joinOnly&&VIEW==='live')return;
   if(GUEST){pauseMusic();applyTheme();if(liveGame&&VIEW==='live')return drawLiveGame();}
-  VIEW='gate';applyTheme();
+  VIEW='gate';document.title=APP_TITLE;applyTheme();
   const registering=AUTH_SCREEN.mode==='register';
   const googleName=firstName(AUTH_SCREEN.user?.displayName).slice(0,40)||'Player';
   const action=AUTH_SCREEN.checking?''
@@ -14283,7 +14457,7 @@ function gate(){
     </form>`:`<button class="btn" data-a="syncin" ${SY.loading?'disabled':''}>${SY.loading?'Loading…':registering?'Continue with Google':'Sign in with Google'}</button>`;
   app.innerHTML=`<div class="auth-layout">
     <section class="zone auth-card" aria-labelledby="auth-title">
-      <p class="auth-brand">LockInLah</p>
+      <p class="auth-brand"><img src="./icons/icon-64.png" alt="" width="28" height="28">LockInLah</p>
       <h2 id="auth-title">${registering?'Register your account':'Log in to LockInLah'}</h2>
       <nav class="set-tabs" aria-label="Account">
         <button class="chip${registering?'':' on'}" data-a="auth-screen" data-v="login" aria-pressed="${!registering}">Login</button>
@@ -14559,6 +14733,7 @@ window.addEventListener('focus',checkTimelineReminders);
 setInterval(checkTimelineReminders,5*60*1000);
 function enterApp(){
   if(ENTERED)return;
+  if(PROJ)document.title=PNAME+' · LockInLah';
   ENTERED=true;expireChatHistory();
   if(VIEW==='live'&&liveGame?.joinOnly)return;
   const flash=sessionStorage.getItem('amlq-flash');

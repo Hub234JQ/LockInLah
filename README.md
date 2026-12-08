@@ -150,7 +150,11 @@ The full Firestore rules are in [firestore/firestore.rules](firestore/firestore.
 
 **Scene & Opening** gives each question 30 seconds by default. Set **Time per question** to change the duration or turn it off.
 
-In **Folder Quiz**, select **Compilation**, choose videos from your linked sources, and press **Compile**. It plays 30 seconds from each of ten different local MP4 or WebM videos. Use videos that are at least 30 seconds long. The timeline on the video scrubs across the entire five minutes. Use the 10-second buttons or jump to the previous or next clip.
+In **Folder Quiz → Compilation**, set the length per clip and the total video length before pressing **Compile**. The defaults are 30 seconds per clip and five minutes total. Each excerpt uses a different linked MP4 or WebM. The final clip can be shorter to reach the exact total.
+
+**Exclude intros and credits** skips the first 15 and last 60 seconds of each source by default. Set either range to 0 to include that end of the video. Increase the range if a video has a longer opening or credits.
+
+Use the timeline, **−10s** and **+10s**, previous and next clip, or the keyboard’s **←** and **→** keys to move through the compilation. **Download video** creates one local video file with audio. The browser uses MP4 when supported and WebM otherwise. Leave the tab open while it exports.
 
 ## Development handoff
 

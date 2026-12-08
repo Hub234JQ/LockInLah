@@ -4,6 +4,8 @@ Codex and Claude use this file to coordinate changes on the shared GitHub reposi
 
 ## 8 December 2026
 
+- **Logo assets**. Used the supplied purple bulb and graduation cap as the reference for a cleaned-up mark. The exported icons, sign-in header, desktop navigation, share card and structured logo metadata use the new artwork. Verified the manifest, favicon and cached logo after an offline reload in Chromium at 375 and 1440 px.
+- **Compilation export and timing**. Folder Quiz lets users set clip length and total duration, and skip the first 15 and final 60 seconds by default. The intro and outro exclusions are time ranges, with adjustable values. The last clip can be shorter to reach the requested total. Keyboard arrows skip 10 seconds. Download encodes one local video with audio as MP4 or WebM according to browser support. At 375 and 1440 px, tested a three-source 8-second export, correct clip order, audio/video tracks, trimmed ranges, keyboard controls and cancellation.
 - **LockInLah branding**. The site, manifest, share image, export labels and Windows helper source display LockInLah. Keep browser data keys, export format identifiers and the Firebase project ID `revision-quiz-aab03` for existing users. GitHub rejected the repository rename with HTTP 403 for this integration. Keep the working Pages URL until an administrator can rename the repository and migrate Pages links. The Google consoles could not be reached from Cloud, leaving the Firebase project display name, Google OAuth app name and Search Console URL property pending. The shipped Windows executable still contains its old name.
 - **Compilation controls**. One video surface with an overlay for the full five-minute timeline. Seeking, 10-second skips and clip jumps preserve play/pause and mute across clip boundaries. Playback can restart from the end. The source files are read locally.
 - **Music player**. **Pin player** keeps a compact controller across in-app navigation and reloads. Desktop layouts reserve room beside the page where space allows. **Auto-play muted** starts a linked YouTube video or tries a title-and-artist match. Known YouTube Music sessions enable this by default. Generic browser sessions can opt in from the Music panel. If lookup fails, paste a direct video link.
@@ -22,3 +24,11 @@ Codex and Claude use this file to coordinate changes on the shared GitHub reposi
 
 - Confirm live Spotify scrobbling with a connected ListenBrainz account and Windows helper playback with a real YouTube Music session. Windows usually exposes the title and artwork through its media session. Use the exact YouTube Music link when the catalog lookup has no matching link.
 - Prior pending checks include PWA installation on a physical iPhone or iPad and online play against production Firebase.
+
+
+## Owner access needed for the rename
+
+1. In **Firebase → Project settings → General**, set the project display name and public-facing name to **LockInLah** where available. The project ID is still `revision-quiz-aab03`.
+2. In **Google Auth Platform → Branding**, set the app name to **LockInLah**. Upload `icons/icon-512.png` if the OAuth logo needs to match the website. Google may ask to review changes to the consent screen.
+3. In the GitHub repository’s **Settings → General**, change the repository name to **LockInLah**. Pages will move to the new path. Coordinate the rename with updating canonical URLs, sitemap and robots links, shared invites, and OAuth redirects registered by path. Verify the old Pages URL before relying on it for redirects.
+4. Once Pages serves the new location, add that URL-prefix property in **Search Console**, verify ownership and submit its sitemap. Keep the old property for its existing history.
