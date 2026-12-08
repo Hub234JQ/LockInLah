@@ -223,12 +223,18 @@ body.chat-open #menufab:not(.open){z-index:40}
 .chgrip[data-resize]:not([data-resize=n],[data-resize=s],[data-resize=w],[data-resize=e])::after{width:4px;height:4px}
 .chgrip:hover::after{background:var(--co);opacity:1}
 
-.chatpanel .chd{display:flex;align-items:center;gap:2px;padding:6px 6px 6px 14px;background:var(--co);color:var(--coi);cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;flex:none}
+.chatpanel .chd{display:flex;align-items:center;gap:2px;padding:6px 6px 6px 14px;background:var(--zone);color:var(--ink);border-bottom:1px solid var(--line);cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;flex:none}
 .chatpanel.drag .chd{cursor:grabbing}
 .chatpanel .cht{flex:1;min-width:0;line-height:1.25}.chatpanel .cht b{font-size:15px}
 .chatpanel #chwhere{font-size:12px;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .chatpanel .chd button{flex:none;width:38px;height:38px;border:0;border-radius:50%;background:transparent;color:inherit;font-size:17px;display:grid;place-items:center}
-.chatpanel .chd button:hover{background:rgba(255,255,255,.16)}
+.chatpanel .chd button:hover{background:color-mix(in srgb,var(--ink) 12%,transparent)}
+.chatpanel .chd button{width:34px;height:34px;font-size:15px;color:var(--mut)}.chatpanel .chd button:hover{color:var(--ink)}
+.chatpanel .cht b{display:flex;align-items:center;gap:7px}.chatpanel .cht b::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--ok);flex:none}
+.chatpanel #chwhere{color:var(--mut);opacity:1}
+.chatpanel .chb{scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+.chatpanel .chb>p.mut,.chatpanel #askmsgs>p.mut{align-self:center;margin:6px 0 2px;padding:3px 10px;border-radius:99px;background:var(--bg);border:1px solid var(--line);font-size:11px;max-width:92%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chatpanel .chthreads{padding:6px 10px;gap:6px}.chatpanel .chthreads select{min-height:32px;font-size:13px;border-radius:10px}.chatpanel .chthreads button{min-height:32px;font-size:12px}
 .helper-steps{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-top:6px}.helper-steps ol{margin:0 0 8px;padding-left:20px;display:grid;gap:8px}.helper-steps a.btn{display:inline-block;text-decoration:none}
 .cmp{margin-top:12px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--zone)}
 .cmp ul{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px}
@@ -502,11 +508,13 @@ body.chat-open #menufab:not(.open){z-index:40}
 .chatpanel .chsend{flex:none;width:42px;height:42px;border:0;border-radius:50%;background:var(--co);color:var(--coi);font-size:18px;display:grid;place-items:center}
 .chatpanel .chsend:disabled{opacity:.45}
 .chatpanel .chb{overflow-anchor:none}
-.chatpanel .chbar{flex:none;display:flex;align-items:center;gap:8px;padding:4px 12px 0 0;border-top:1px solid var(--line)}
+.chatpanel .chbar{flex:none;display:flex;align-items:center;gap:8px;padding:4px 12px 0 0;border-top:1px solid var(--line);background:var(--bg)}
+.chatpanel .chmod{font-size:11px}.chatpanel .chmod select{min-height:28px!important;font-size:12px!important;border-radius:8px;padding-block:2px!important}
 .chatpanel .chbar .chmod{flex:1;min-width:0;border:0}
 .chatpanel .chlatest{position:absolute;right:12px;top:var(--jump-top,56px);z-index:3;width:36px;height:36px;min-height:36px;padding:0;border-radius:50%;font-size:18px;display:grid;place-items:center;box-shadow:0 2px 8px rgba(0,0,0,.35)}
 .chatpanel .chlatest[hidden]{display:none}
-.chatpanel .ch-prompts{display:flex;gap:6px;overflow-x:auto;flex:none;padding:4px 8px}
+.chatpanel .ch-prompts{display:flex;gap:6px;overflow-x:auto;flex:none;padding:6px 10px;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,#000 88%,transparent);mask-image:linear-gradient(90deg,#000 88%,transparent);background:var(--zone)}.chatpanel .ch-prompts::-webkit-scrollbar{display:none}
+.chatpanel .ch-prompts>*{background:var(--bg)}.chatpanel .ch-prompts>*:last-child{margin-right:24px}
 .chatpanel .ch-prompts[hidden]{display:none}
 .chatpanel [data-chat-prompt]{white-space:nowrap;font-size:12px;min-height:30px;flex:none}
 .chatpanel .msg time{display:block;margin-top:5px;color:var(--mut);font-size:11px}
@@ -645,8 +653,16 @@ table{width:100%;border-collapse:collapse;font-size:15px}td,th{padding:8px 6px;b
 .tk-more .pf-menu{user-select:none;-webkit-user-select:none;min-width:210px}
 .tk-crumb{margin:0 0 4px;font-size:13px;color:var(--mut)}.tk-crumb button{border:0;background:none;padding:0;color:var(--co);font:inherit;font-weight:700;cursor:pointer}.tk-crumb button:hover{text-decoration:underline}
 .tk-lrow.kid{margin-left:28px;position:relative}.tk-lrow.kid::before{content:"";position:absolute;left:-18px;top:-12px;bottom:50%;width:12px;border-left:2px solid var(--line);border-bottom:2px solid var(--line);border-bottom-left-radius:8px}
-.tk-people{margin-top:12px}.tk-plist{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px;margin-top:10px}
-.tk-pcard{display:flex;flex-direction:column;gap:2px;text-align:left;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font:inherit;cursor:pointer}.tk-pcard:hover{border-color:var(--co)}.tk-pcard .mut{font-size:13px}
+.tk-people{margin-top:12px}.tk-people h3 .mut{font-size:13px;font-weight:500}.tk-plist{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;margin-top:12px}
+.tk-pcard{display:flex;flex-direction:column;gap:8px;text-align:left;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink);font:inherit;cursor:pointer;min-width:0;transition:border-color .15s,transform .15s}.tk-pcard:hover{border-color:var(--co);transform:translateY(-1px)}.tk-pcard .mut{font-size:13px}
+.tk-ptop{display:flex;align-items:center;gap:10px;min-width:0}.tk-av{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--co) 24%,var(--zone));color:var(--co);font-weight:700}
+.tk-pname{display:flex;flex-direction:column;min-width:0;flex:1}.tk-pname b,.tk-pname .mut{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tk-pgit{flex:none;font-size:13px;opacity:.8}
+.tk-pnums{display:flex;gap:14px;font-size:13px;color:var(--mut)}.tk-pnums b{color:var(--ink);font-size:18px;font-family:'Space Grotesk',Inter,sans-serif}
+.tk-pbar{display:block;height:6px;border-radius:99px;background:var(--zone);overflow:hidden}.tk-pbar i{display:block;height:100%;background:var(--ok);border-radius:inherit}.tk-psm{font-size:12px!important;margin-top:-4px}
+.tk-plast{font-size:12px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-top:1px solid var(--line);padding-top:8px}
+.tk-tabrow{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-top:12px}.tk-tabrow .set-tabs{margin:0}.tk-askai{flex:none}
+.tk-kcap{grid-column:1/-1;margin:0 0 -4px;font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--mut)}
+.tk-stepchips{align-items:center}.tk-stepchips .chip{font-size:13px;min-height:32px;padding:4px 12px}.tk-stepchips>.mut{font-size:13px;margin-right:2px}.tk-askhint{font-size:12px;margin:6px 0 0}
 .tk-mapbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:10px}.tk-mapbar .tk-view{flex:1 1 280px}.tk-mapbar select{flex:1;min-width:0;max-width:none}
 .tk-vtog{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}.tk-vtog button{border:0;background:var(--bg);color:var(--mut);font:inherit;font-size:13px;font-weight:600;padding:6px 14px;min-height:38px;cursor:pointer}.tk-vtog button[aria-pressed=true]{background:var(--co);color:var(--coi)}
 .tk-legend{display:flex;flex-wrap:wrap;gap:6px;font-size:13px;color:var(--mut);margin-bottom:10px;align-items:center}
@@ -2778,7 +2794,7 @@ function drawWait(){if(!WAIT)return;const w=WAIT,sec=Math.floor((Date.now()-w.t0
     el.innerHTML='<div class="wt"><span>'+esc(left)+'</span><span>'+esc(who)+'</span></div><div class="wtr"><div class="wf" style="width:'+pct+'%"></div></div>'})}
 setInterval(()=>{if(WAIT)drawWait()},250);
 const curModel=()=>SAMPLE&&SAMPLE.prov&&GTRY?(MNAME[GTRY]||mName(GTRY)):'';
-const refreshAI=()=>{if(ASKQ)fillAsk(CHAT_SCREEN.q,CHAT_SCREEN.reveal);if(VIEW==='home')home();if(VIEW==='proj')projects();if(VIEW==='settings')settings()};
+const refreshAI=()=>{if(ASKQ)fillAsk(CHAT_SCREEN.q,CHAT_SCREEN.reveal);if(VIEW==='home')home();if(VIEW==='proj')projects();if(VIEW==='settings')settings();if(VIEW==='tracker')trackerPage()};
 const initAsk=()=>{
   if(window.claude&&claude.use){claude.use('sample').then(s=>{if(!s){SAMPLE=null;return}
     /* claude.ai: same model picker as the website (Auto lets claude.ai choose) */
@@ -2925,8 +2941,8 @@ function chatUI(){
     const pend=e=>{if(!pz||e.touches.length>=2)return;pz=null;pan.classList.remove('drag');saveChatSize(pan)};
     pan.addEventListener('touchend',pend);pan.addEventListener('touchcancel',pend);
   }
-  {const label='Ask '+(SAMPLE?AINAME:'AI');fab.setAttribute('aria-label',label);fab.title=label;pan.querySelector('.cht b').textContent='Study chat';
-   const ai=document.getElementById('askin'),sb=document.getElementById('chsend');if(ai)ai.placeholder=SAMPLE?(ASKQ?.q?'Ask about this question…':'Ask a study question…'):'Set up an AI provider in Settings to ask here';if(sb)sb.disabled=!SAMPLE||ASKING;const cs=pan.querySelector('.chsub');if(cs)cs.hidden=!(ls.get(PROVS.claude.key,'')||ls.get(PROVS.openai.key,''));}
+  {const label='Ask '+(SAMPLE?AINAME:'AI');fab.setAttribute('aria-label',label);fab.title=label;pan.querySelector('.cht b').textContent=ASKQ?.tk?'Tracker chat':'Study chat';
+   const ai=document.getElementById('askin'),sb=document.getElementById('chsend');if(ai)ai.placeholder=SAMPLE?(ASKQ?.q?'Ask about this question…':ASKQ?.tk?'Ask about this tracker…':'Ask a study question…'):'Set up an AI provider in Settings to ask here';if(sb)sb.disabled=!SAMPLE||ASKING;const cs=pan.querySelector('.chsub');if(cs)cs.hidden=!(ls.get(PROVS.claude.key,'')||ls.get(PROVS.openai.key,''));}
   const was=pan.hidden;fab.hidden=!show||CHATOPEN;
   calc.hidden=!show||!question;
   calc.classList.remove('with-chat');fab._place?.();
@@ -2965,6 +2981,10 @@ if(window.visualViewport){visualViewport.addEventListener('resize',chatVV)}
 const CHAT_RETENTION='amlq-chat-retention-days';
 const GENERAL_CHAT='__general__';
 const labThread=lab=>'lab@'+lab;
+/* Tracker page: the chat talks about the open tracker, in its own thread */
+const tkThread=id=>'tracker@'+id;
+let CHAT_EXTRA='';
+function tkChatInfo(){if(VIEW!=='tracker')return null;try{const d=tkLoad(),p=tkCur(d);return p?{pid:p.id,id:tkThread(p.id),where:'Tracker · '+p.name}:null}catch(e){return null}}
 const chatThreads=()=>ls.get(KEY+':chat-threads',[]);
 const chatDrafts=new Map();
 function openChatThread(id){
@@ -2992,6 +3012,7 @@ function renderChatThreads(){
   const has=chatLabs(),used=LABS.filter(([lab])=>has.has(lab)||CHAT_VIEW===labThread(lab));
   select.innerHTML='<option value="">All chats</option>'+
     (used.length?`<optgroup label="${esc(UNIT)}">${options(used.map(([lab,name])=>[labThread(lab),lab+' · '+name]))}</optgroup>`:'')+
+    (ASKQ?.tk?`<optgroup label="Tracker">${options([[ASKQ.tk.id,ASKQ.tk.where]])}</optgroup>`:'')+
     (chatThreads().length?`<optgroup label="My chats">${options(chatThreads().map(({id,name})=>[id,name]))}</optgroup>`:'');
   select.value=CHAT_VIEW;
 }
@@ -3053,15 +3074,18 @@ function expireChatHistory(){
 }
 function fillAsk(q=null,reveal=true){
   CHAT_SCREEN={q,reveal};
+  const tk=q?null:tkChatInfo();
+  if(tk&&((CHAT_VIEW===''&&ASKQ?.tk?.pid!==tk.pid)||(CHAT_VIEW.startsWith('tracker@')&&CHAT_VIEW!==tk.id))){CHAT_VIEW=tk.id;chatOffset=null}
+  else if(!tk&&CHAT_VIEW.startsWith('tracker@')){CHAT_VIEW='';chatOffset=null}
   let lab=CHAT_VIEW.startsWith('lab@')?CHAT_VIEW.slice(4):null;
   const thread=chatThreads().find(row=>row.id===CHAT_VIEW);
-  if((lab&&!Object.hasOwn(LN,lab))||(!lab&&CHAT_VIEW&&!thread)){CHAT_VIEW='';lab=null;chatOffset=null}
+  if((lab&&!Object.hasOwn(LN,lab))||(!lab&&CHAT_VIEW&&!thread&&!CHAT_VIEW.startsWith('tracker@'))){CHAT_VIEW='';lab=null;chatOffset=null}
   if(lab&&q?.l!==lab){q=null;reveal=true}
-  const id=thread?.id||q?.id||(lab?labThread(lab):GENERAL_CHAT);
+  const id=thread?.id||q?.id||(lab?labThread(lab):tk?tk.id:GENERAL_CHAT);
   const inCurrentQuiz=VIEW==='quiz'&&q&&S?.ids[S.i]===q.id;
   const order=q?.t==='m'?(inCurrentQuiz&&S.ord?.[q.id]||q.o.map((_,i)=>i)):null;
-  const where=q?chatWhere(q):thread?.name||(lab?lab+' · '+LN[lab]:'General study chat');
-  ASKQ={q,reveal,order,where,lab};const slot=document.getElementById('askslot');
+  const where=q?chatWhere(q):thread?.name||(lab?lab+' · '+LN[lab]:tk?tk.where:'General study chat');
+  ASKQ={q,reveal,order,where,lab,tk};const slot=document.getElementById('askslot');
   if(CHAT.id!==id||CHAT.removed)CHAT={id,m:chatLoad(id)};
   chatUI();
   if(slot)slot.innerHTML='';if(!CHATOPEN)return;
@@ -3100,7 +3124,8 @@ function chCopy(t,btn){const ok=()=>{btn.textContent='Copied ✓';setTimeout(()=
 const chatDate=new Intl.DateTimeFormat(undefined,{dateStyle:'medium',timeStyle:'short'});
 const chatPrompts=['Why is this the answer?','Explain in simple words','Give me a hint'];
 const chatPromptsGeneral=['Quiz me with one question','Explain a key idea simply','What should I revise first?'];
-const promptButtons=()=>(ASKQ&&ASKQ.q?chatPrompts:chatPromptsGeneral).map(text=>`<button class="chip" data-chat-prompt type="button" ${ASKING?'disabled':''}>${text}</button>`).join('');
+const chatPromptsTracker=['What should I do next?','What is behind or at risk?','Sum up my progress for my report'];
+const promptButtons=()=>(ASKQ&&ASKQ.q?chatPrompts:ASKQ?.tk?chatPromptsTracker:chatPromptsGeneral).map(text=>`<button class="chip" data-chat-prompt type="button" ${ASKING?'disabled':''}>${text}</button>`).join('');
 function chatGroups(){
   const groups=new Map();
   const group=(key,id)=>{
@@ -3150,7 +3175,7 @@ function drawChat(){const box=document.getElementById('askmsgs');if(!box)return;
     if(m.role==='assistant'&&!m.wait&&!m.err&&m.content&&m.content!=='Thinking…'){const c=document.createElement('button');c.className='mcopy';c.textContent='Copy';c.addEventListener('click',e=>{e.stopPropagation();chCopy(m.content,c)});d.appendChild(c)}
     return d};
   if(!messages.length&&!SAMPLE){const e=document.createElement('div');e.className='chempty';e.innerHTML='Set up an AI provider in <b>Settings</b> to ask here.';box.appendChild(e);updateChatJump();return}
-  if(!messages.length){const e=document.createElement('div');e.className='chempty';e.textContent=ASKQ.q?'Ask anything about this question, in your own words.':'Ask a study question. Your messages appear here across the app.';
+  if(!messages.length){const e=document.createElement('div');e.className='chempty';e.textContent=ASKQ.q?'Ask anything about this question, in your own words.':ASKQ.tk?'Ask about this tracker: what to do next, what is at risk, or a summary for your report. The AI sees a short summary of the steps and to-do list.':'Ask a study question. Your messages appear here across the app.';
     {const buttons=document.createElement('div');buttons.innerHTML=promptButtons();e.appendChild(buttons)}box.appendChild(e);updateChatJump();return}
   /* older messages stay hidden until asked for, newest at the bottom like a chat app */
   if(chatOffset===null)chatOffset=Math.max(0,messages.length-12);
@@ -3186,14 +3211,14 @@ function ansUI(){
 }
 async function ask(){
   const t=document.getElementById('askin');const text=((t&&t.value)||'').trim();if(!text||ASKING||!ASKQ||!SAMPLE)return;
-  const {q,reveal,order,where,lab}=ASKQ,choiceOrder=order?.join(','),questionId=q?.id,chat=CHAT;
-  const intro=q?'You are a patient tutor for a '+COURSE+'. Follow the course material and its examples. Stay within '+TOPICS+'.':'You are a study tutor for a '+COURSE+'. Stay within '+TOPICS+'. There is no quiz question on screen. Answer the student’s own question directly.'+(lab?' The selected lab is '+where+'.':'');
+  const {q,reveal,order,where,lab,tk}=ASKQ,choiceOrder=order?.join(','),questionId=q?.id,chat=CHAT,extra=tk?CHAT_EXTRA:'';CHAT_EXTRA='';
+  const intro=tk?TK_COACH+'\n\nThe tracker:\n'+tkChatCtx(tk.pid):q?'You are a patient tutor for a '+COURSE+'. Follow the course material and its examples. Stay within '+TOPICS+'.':'You are a study tutor for a '+COURSE+'. Stay within '+TOPICS+'. There is no quiz question on screen. Answer the student’s own question directly.'+(lab?' The selected lab is '+where+'.':'');
   const ctx=intro+'\nInterpret short messages, typos and Singlish. If the request is unclear, ask one short clarification. Reply in English unless the student writes in another language.\n'+ansFmt(reveal)+(q?'\n\n'+askQuestionContext(ASKQ):'')+(q&&PROJ?.files?.[q.l]?'\n\nCourse material for this topic:\n'+PROJ.files[q.l].slice(0,15000):'');
-  const userMessage={role:'user',content:text,hint:!reveal,choiceOrder,questionId,time:Date.now(),where};
+  const userMessage={role:'user',content:text,hint:!reveal,choiceOrder,questionId,time:Date.now(),where,...(extra?{extra:extra.slice(0,6000)}:{})};
   chat.m.push(userMessage);chatSave(chat);if(t){t.value='';t.style.height=''}
   const history=chat.m.filter(m=>!m.err&&(reveal||m.hint)&&(!choiceOrder||m.choiceOrder===choiceOrder)&&(!q||!chat.id.startsWith('thread@')||m.questionId===questionId)).slice(-30);
   while(history[0]?.role==='assistant')history.shift();
-  const arr=history.map((m,i)=>({role:m.role,content:i===0?ctx+'\n\nStudent asks: '+m.content:m.content}));
+  const arr=history.map((m,i)=>{const c=(m.extra?m.extra+'\n\nQuestion: ':'')+m.content;return {role:m.role,content:i===0?ctx+'\n\nStudent asks: '+c:c}});
   const a={role:'assistant',content:'Thinking…',hint:!reveal,choiceOrder,questionId,pending:true,where,sortTime:userMessage.time};chat.m.push(a);ASKING=true;drawChat();
   const t0=Date.now();a.wait=waitStart('ask',estGet('ask',10),SAMPLE.prov==='ollama'?180:45,curModel);drawChat();
   try{const res=await SAMPLE(arr,{cache:false,modelTier:'quick',onText:({text})=>{a.content=text;if(CHAT!==chat||chat.removed)return;const answer=document.querySelector('#askmsgs .msg.pending .msg-answer');if(answer){answer.innerHTML=md(text);updateChatJump()}}});a.content=res.text||a.content;}
@@ -8456,6 +8481,25 @@ function tkAskText(p,q){
   const steps=tkWeeks(p.steps).flatMap(g=>g.items).slice(-10),open=p.todo.filter(t=>!t.done).slice(0,15);
   return `I'm keeping a tracker for "${p.name}"${p.role?' ('+p.role+')':''}.\n\nDone so far:\n${steps.map(s=>`- ${s.date?s.date+': ':''}${s.title}${s.result?' → '+s.result:''}`).join('\n')||'- (nothing yet)'}\n\nStill to do:\n${open.map(t=>'- '+t.text).join('\n')||'- (nothing open)'}\n\nMy question: ${q||'What should I do next?'}`;
 }
+/* what the chat AI sees about a tracker: its steps and to-dos, and on a main tracker each person's latest work */
+function tkChatCtx(pid){
+  const d=tkLoad(),p=d.people.find(x=>x.id===pid);if(!p)return '(tracker not found)';
+  let t=tkAskText(p,'').replace(/\n\nMy question:[\s\S]*$/,'');
+  const kids=tkTopOf(d,p)===p?tkKids(d,p):[];
+  if(kids.length)t+='\n\nPeople under this tracker:\n'+kids.map(k=>{const last=tkWeeks(k.steps).flatMap(g=>g.items).slice(-3),open=k.todo.filter(x=>!x.done);
+    return `- ${tkShort(k.name)}${k.role?' ('+k.role+')':''}: ${tkPlural(k.steps.length,'step')}, ${open.length} to-do left${last.length?'. Latest: '+last.map(s=>(s.date?s.date+' ':'')+s.title).join('; '):''}${open.length?'. Next: '+open.slice(0,3).map(x=>x.text).join('; '):''}`}).join('\n');
+  return t.slice(0,8000);
+}
+/* send a tracker question to the chat bubble (extra = the step or file it is about) */
+function tkToChat(q,extra){
+  const d=tkLoad(),p=tkCur(d);if(!p||!tkAI()||ASKING)return;
+  if(PHONE()){closeCalculator();document.getElementById('chatpanel')?.classList.remove('big')}
+  if(!CHATOPEN){CHATOPEN=true;try{history.pushState({rqchat:1},'')}catch(e){}}
+  CHAT_VIEW=tkThread(p.id);chatOffset=null;fillAsk();
+  const t=document.getElementById('askin');if(!t)return;
+  if(!q){if(!PHONE())t.focus();return}
+  t.value=q;CHAT_EXTRA=extra||'';ask();
+}
 const tkStepText=(p,s,q)=>{const fs=tkStepFiles(s);return `I'm working on "${p.name}". Help me understand this step from my tracker.\n\nStep: ${s.title}${s.date?' ('+tkFmt(s.date)+')':''}${s.who?'\nWho: '+s.who:''}\nWhy: ${s.why||'-'}\nWhat I did:\n${s.did.map(x=>'- '+x).join('\n')||'- -'}\nResult: ${s.result||'-'}\n${s.does?'What it does: '+s.does+'\n':''}${s.affects?'What it affects: '+s.affects+'\n':''}${s.fixes?'What it fixes: '+s.fixes+'\n':''}${fs.length?'Files: '+fs.join(', ')+'\n':''}${s.commits?.length?'Commits: '+s.commits.map(c=>c.hash.slice(0,7)+(c.msg?' '+c.msg:'')).join('; ')+'\n':''}${s.task?'Task: '+s.task+'\n':''}Status: ${TK_STL[tkSt(s.status)]}\n${s.code?.text?'Code'+(s.code.file?' ('+s.code.file+')':'')+':\n'+TK_F3+'\n'+s.code.text+'\n'+TK_F3+'\n':''}\nMy question: ${q||''}`};
 /* the files on the project map: which steps named a file */
 function tkFileText(p,f,ss){
@@ -8655,22 +8699,20 @@ function trackerPage(){
   const steps=TK.who?p.steps.filter(s=>s.who===TK.who):p.steps,cnt=k=>steps.filter(s=>tkSt(s.status)===k).length;
   const open=p.todo.filter(t=>!t.done).length,ai=tkAI(),allKey='all:'+p.id,tab=(v,l)=>`<button class="chip${TK.tab===v?' on':''}" role="tab" aria-selected="${TK.tab===v}" data-tk="tab" data-tv="${v}">${l}</button>`;
   const mine=tkOrdered(d),sDone=p.steps.filter(s=>tkSt(s.status)==='done').length,top=tkTopOf(d,p),kids=tkKids(d,top);
-  h+=`<div class="gap"></div><section class="zone tk-top"><div class="tk-id">${top!==p?`<p class="tk-crumb"><button type="button" data-tk="open" data-tv="${esc(top.id)}">${esc(top.name)}</button> › ${esc(tkShort(p.name))}</p>`:''}<div class="tk-name"><h3>${esc(p.name)}</h3>${p.role?`<span class="tk-role">${esc(p.role)}</span>`:''}</div><p class="mut">${[tkPlural(p.steps.length,'step')+(p.steps.length?` (${sDone} done)`:''),p.todo.length?`${open} of ${p.todo.length} to-do left`:'no to-do items',p.updated?'changed '+tkWhen(p.updated):''].filter(Boolean).join(' · ')}</p>${tkGitLine(d,p)}</div>
+  /* a main tracker with people: numbers for the whole team */
+  const grp=top===p&&kids.length&&!TK.who?[p,...kids]:null,gS=grp?grp.flatMap(x=>x.steps):steps,gOpen=grp?grp.reduce((n,x)=>n+x.todo.filter(t=>!t.done).length,0):open,gc=k=>gS.filter(s=>tkSt(s.status)===k).length;
+  h+=`<div class="gap"></div><section class="zone tk-top"><div class="tk-id">${top!==p?`<p class="tk-crumb"><button type="button" data-tk="open" data-tv="${esc(top.id)}">${esc(top.name)}</button> › ${esc(tkShort(p.name))}</p>`:''}<div class="tk-name"><h3>${esc(p.name)}</h3>${p.role?`<span class="tk-role">${esc(p.role)}</span>`:''}</div><p class="mut">${(grp?[tkPlural(kids.length,'person','people'),tkPlural(gS.length,'step')+' in all',gOpen+' to do left']:[tkPlural(p.steps.length,'step')+(p.steps.length?` (${sDone} done)`:''),p.todo.length?`${open} of ${p.todo.length} to-do left`:'no to-do items']).concat(p.updated?'changed '+tkWhen(p.updated):'').filter(Boolean).join(' · ')}</p>${tkGitLine(d,p)}</div>
     <div class="tk-acts">${mine.length>1?`<select id="tk-person" aria-label="Switch tracker" title="Switch tracker">${mine.map(x=>`<option value="${esc(x.id)}"${x.id===p.id?' selected':''}>${tkIsTop(d,x)?esc(x.name):'\u2003↳ '+esc(tkShort(x.name))}</option>`).join('')}</select>`:''}${tkMoreMenu(p.id,'edit','del-person')}</div>${TK.delArm?tkDelRow(p,'del-person',p.id):''}</section>
 
-    <div class="set-tabs" role="tablist" aria-label="Tracker" style="margin-top:12px">${tab('done',"✅ What I've done")}${tab('todo',`📝 To do<span class="tk-badge" aria-label="${open} open">${open}</span>`)}${tab('map','🗺 Project map')}</div>`;
+    <div class="tk-tabrow"><div class="set-tabs" role="tablist" aria-label="Tracker">${tab('done',grp?"✅ What we've done":"✅ What I've done")}${tab('todo',`📝 To do<span class="tk-badge" aria-label="${open} open">${open}</span>`)}${tab('map','🗺 Project map')}</div><button type="button" class="chip tk-askai" data-tk="${ai?'ask-ai':'ask-copy'}" title="${ai?'Ask the AI about this tracker in the chat':'Copy a question about this tracker for any AI'}">💬 ${ai?'Ask AI':'Copy for AI'}</button></div>`;
   if(TK.tab==='todo')h+=tkTodoHTML(p);
   else if(TK.tab==='map')h+=tkMapHTML(d,p,ai);
   else{
-    const weeks=tkWeeks(steps),ALLQ=['What should I do next?','What is behind or at risk?','Sum up my progress for my report'];
-    h+=`<div class="tk-kpis"><div class="tk-kpi"><b>${steps.length}</b><span>Steps</span></div><div class="tk-kpi"><b>${cnt('done')}</b><span>Done</span></div><div class="tk-kpi"><b>${cnt('doing')}</b><span>Doing</span></div>${cnt('review')?`<div class="tk-kpi"><b>${cnt('review')}</b><span>In review</span></div>`:''}<div class="tk-kpi"><b>${open}</b><span>To do left</span></div></div>`;
+    const weeks=tkWeeks(steps);
+    h+=`<div class="tk-kpis">${grp?'<p class="tk-kcap">Whole team</p>':''}<div class="tk-kpi"><b>${gS.length}</b><span>Steps</span></div><div class="tk-kpi"><b>${gc('done')}</b><span>Done</span></div><div class="tk-kpi"><b>${gc('doing')}</b><span>Doing</span></div>${gc('review')?`<div class="tk-kpi"><b>${gc('review')}</b><span>In review</span></div>`:''}<div class="tk-kpi"><b>${gOpen}</b><span>To do left</span></div></div>`;
     if(top===p&&kids.length)h+=tkPeopleHTML(d,p,kids);
     if(team.length>1||(team.length&&tkArr(p.team).length))h+=`<section class="zone tk-team"><label class="tk-view"><span>Show</span><select id="tk-whof" aria-label="Whose steps to show"><option value="">Whole team (${tkPlural(p.steps.length,'step')})</option>${team.map(m=>`<option value="${esc(m.name)}"${m.name===TK.who?' selected':''}>👤 ${esc(m.name)}${m.role?' · '+esc(m.role):''} · ${tkPlural(m.steps,'step')}${m.commits?' · '+tkPlural(m.commits,'commit'):''}</option>`).join('')}</select></label><span class="mut">${team.map(m=>esc(m.name)+(m.role?' ('+esc(m.role)+')':'')).join(' · ')}</span></section>`;
-    h+=`<section class="zone tk-askwrap"><h3>💬 Ask AI</h3><p class="mut" style="margin:6px 0 10px">${ai?`Ask ${esc(AINAME)} about this tracker. It sees a short summary of your steps and to-do list. Or copy the question for another AI.`:'No AI is connected, so the question is copied with a short summary of this tracker, ready to paste into any AI chat.'}</p>
-      <div class="tk-chips">${ALLQ.map(q=>`<button type="button" class="chip" data-tk="${ai?'ask-ai':'ask'}" data-q="${esc(q)}"${ai?` data-askkey="${esc(allKey)}"${TK.replies[allKey]?.busy?' disabled':''}`:''}>${esc(q)}</button>`).join('')}</div>
-      <form class="row tk-askrow"><input id="tk-ask" type="text" placeholder="Or type your own question" maxlength="500" aria-label="Your question">${ai?`<button class="btn" data-tk="ask-ai" data-askkey="${esc(allKey)}"${TK.replies[allKey]?.busy?' disabled':''}>Ask</button><button type="button" class="chip" data-tk="ask">Copy</button>`:'<button class="btn" data-tk="ask">Copy question</button>'}</form>
-      ${ai?'':'<button class="chip" data-tk="ai-settings" style="margin-top:10px">⚙️ Connect an AI</button>'}${tkReplyHTML(allKey)}${tkFbBox}</section>`;
-    if(!steps.length)h+=`<div class="gap"></div><p class="mut">${TK.who?'No steps for '+esc(TK.who)+' yet.':kids.length?'Steps live in each person’s tracker above. Open one, or import steps for the whole team here.':'No steps yet. Import a conversation to fill this in.'}</p>`;
+    if(!steps.length)h+=`<div class="gap"></div><p class="mut">${TK.who?'No steps for '+esc(TK.who)+' yet.':kids.length?'Steps live in each person’s tracker. Open a person above to see their work.':'No steps yet. Import a conversation to fill this in.'}</p>`;
     for(const g of weeks){
       h+=`<h3 class="tk-week">${esc(g.label)}${g.range?` <span class="mut">${esc(g.range)}</span>`:''}</h3><ol class="tk-steps">`;
       for(const s of g.items){const sid=esc(s.id),st=tkSt(s.status),fs=tkStepFiles(s),key='step:'+s.id,busy=TK.replies[key]?.busy?' disabled':'';
@@ -8678,14 +8720,15 @@ function trackerPage(){
         h+=`<li class="tk-step"><span class="tk-num${st==='done'?'':' '+st}" aria-hidden="true">${num.get(s.id)}</span><details data-sid="${sid}"${TK.open.has(s.id)?' open':''}><summary><span class="tk-sum"><b>${esc(s.title)}</b><span class="mut">${s.who?'👤 '+esc(s.who)+' · ':''}${esc(tkFmt(s.date)||'No date')}${fs.length?' · '+tkPlural(fs.length,'file'):''}${s.commits?.length?' · '+tkPlural(s.commits.length,'commit'):''}${st==='review'?' · In review':''}</span></span>${s.why?`<span class="tk-why">${esc(s.why)}</span>`:''}</summary>
           <div class="tk-body tk-askwrap">${s.why?`<h4>Why</h4><p>${esc(s.why)}</p>`:''}${s.did.length?`<h4>What I did</h4><ul>${s.did.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}${s.result?`<h4>Result</h4><p>${esc(s.result)}</p>`:''}${tkStepMore(s)}
           <div class="tk-tags">${s.who?`<span class="tk-who">👤 ${esc(s.who)}</span>`:''}${s.task?`<span class="tag">${esc(s.task)}</span>`:''}<span class="tk-st ${st}">${TK_STL[st]}</span>${tkLinkTag(s)}</div>
-          <div class="tk-chips">${SQ.map(q=>`<button type="button" class="chip" data-tk="${ai?'ask-step-ai':'ask-step'}" data-tv="${sid}" data-q="${esc(q)}"${ai?` data-askkey="step:${sid}"${busy}`:''}>${esc(q)}</button>`).join('')}</div>
-          <form class="row tk-askrow tk-stepask"><input type="text" data-stepq="${sid}" placeholder="Or ask your own question about this step…" maxlength="300" aria-label="Ask about this step">${ai?`<button class="btn" data-tk="ask-step-ai" data-tv="${sid}" data-askkey="step:${sid}"${busy}>💬 Ask</button><button type="button" class="chip" data-tk="ask-step" data-tv="${sid}">Copy</button>`:`<button class="btn" data-tk="ask-step" data-tv="${sid}">💬 Copy question</button>`}</form>${tkReplyHTML(key)}${tkFbBox}</div></details></li>`;
+          <div class="tk-chips tk-stepchips"><span class="mut">💬 Ask AI</span>${SQ.map(q=>`<button type="button" class="chip" data-tk="${ai?'ask-step-ai':'ask-step'}" data-tv="${sid}" data-q="${esc(q)}">${esc(q)}</button>`).join('')}</div>
+          ${ai?'':'<p class="mut tk-askhint">No AI connected: a button copies the question with this step, ready to paste into any AI.</p>'}${tkFbBox}</div></details></li>`;
       }
       h+='</ol>';
     }
   }
   app.innerHTML=h;
   /* chart wider than the box: start centred on the top box, or on the chosen file */
+  if(CHATOPEN&&ASKQ?.tk?.pid!==p.id)fillAsk();
   const ch=app.querySelector('.tk-chart');if(ch){const on=ch.querySelector('.tk-oc.on');ch.scrollLeft=on?on.getBoundingClientRect().left-ch.getBoundingClientRect().left-ch.clientWidth/2+on.offsetWidth/2:(ch.scrollWidth-ch.clientWidth)/2}
 }
 /* extra step details, shown only when filled in */
@@ -8701,8 +8744,11 @@ function tkStepMore(s){
 const tkLinkTag=s=>s.link&&TK_LINK.test(s.link)?`<a class="tag tk-link" href="${esc(s.link)}" target="_blank" rel="noopener noreferrer">🔗 ${/merge_requests/.test(s.link)?'Merge request':/\/pull\//.test(s.link)?'Pull request':'Link'}</a>`:'';
 /* people's trackers as rows under the main tracker */
 function tkPeopleHTML(d,top,kids){
-  return `<section class="zone tk-people"><h3>👥 People in ${esc(top.name)}</h3><div class="tk-plist">${kids.map(k=>{const td=k.todo.length,dn=k.todo.filter(t=>t.done).length;
-    return `<button type="button" class="tk-pcard" data-tk="open" data-tv="${esc(k.id)}"><b>${esc(tkShort(k.name))}</b><span class="mut">${[k.role,tkPlural(k.steps.length,'step'),td?`${td-dn} to do left`:''].filter(Boolean).map(esc).join(' · ')}</span></button>`}).join('')}</div></section>`;
+  return `<section class="zone tk-people"><h3>👥 People in ${esc(top.name)} <span class="mut">· tap a person to open their tracker</span></h3><div class="tk-plist">${kids.map(k=>{const td=k.todo.length,dn=k.todo.filter(t=>t.done).length,pc=td?Math.round(dn/td*100):0,last=tkWeeks(k.steps).flatMap(g=>g.items).pop(),nm=tkShort(k.name);
+    return `<button type="button" class="tk-pcard" data-tk="open" data-tv="${esc(k.id)}"><span class="tk-ptop"><span class="tk-av" aria-hidden="true">${esc((nm.trim()[0]||'?').toUpperCase())}</span><span class="tk-pname"><b>${esc(nm)}</b>${k.role?`<span class="mut">${esc(k.role)}</span>`:''}</span>${k.gituser?'<span class="tk-pgit" title="Linked to the repository">🔗</span>':''}</span>
+      <span class="tk-pnums"><span><b>${k.steps.length}</b> ${k.steps.length===1?'step':'steps'}</span><span><b>${td-dn}</b> to do</span></span>
+      ${td?`<span class="tk-pbar" role="img" aria-label="${pc}% of to-do done"><i style="width:${pc}%"></i></span><span class="mut tk-psm">${dn} of ${td} to-do done</span>`:'<span class="mut tk-psm">No to-do items</span>'}
+      ${last?`<span class="tk-plast" title="${esc(last.title)}">Latest: ${esc(last.title)}${last.date?' · '+esc(tkFmt(last.date)):''}</span>`:''}</button>`}).join('')}</div></section>`;
 }
 /* Project map data: every file the steps of the main tracker and its people name. Who made a file = the earliest step that names it */
 function tkMapData(d,p){
@@ -9030,13 +9076,14 @@ function trackerAction(a,v,b){
   if(a==='map-cd'){TK.mapPath=v;TK.mapSel='';redraw();app.querySelector('.tk-chart')?.scrollIntoView({block:'nearest'});return}
   if(a==='map-step'){const [tid,sid]=v.includes('|')?v.split('|'):[p?.id,v];if(tid&&tid!==p?.id&&d.people.some(x=>x.id===tid)){d.cur=tid;tkSave(d,null)}v=sid;TK.tab='done';TK.who='';TK.open.add(v);redraw();const el=app.querySelector(`[data-sid="${CSS.escape(v)}"]`);el?.scrollIntoView({block:'center'});el?.querySelector('summary')?.focus();return}
   if(a==='ask-file'||a==='ask-file-ai'){const ss=(tkMapData(d,p).files.get(v)?.steps||[]).map(o=>({...o.s,who:o.s.who||(o.m!==p?tkShort(o.m.name):'')}));if(!ss.length)return;const t=tkFileText(p,v,ss);
-    if(a==='ask-file')return tkCopy(t,b.closest('.tk-askwrap'));return tkAskAI('file:'+v,t,'What does '+v+' do?')}
+    if(a==='ask-file')return tkCopy(t,b.closest('.tk-askwrap'));return tkToChat('What does '+v+' do?',t.replace(/\nMy question:[\s\S]*$/,''))}
   if(a==='ask-follow'){if(!TK.replies[v]?.turns?.length)return;const q=b.dataset.q||app.querySelector(`[data-followq="${CSS.escape(v)}"]`)?.value.trim()||'';if(!q)return;return tkAskAI(v,'',q,true)}
   if(a==='ask'){tkCopy(tkAskText(p,b.dataset.q||document.getElementById('tk-ask')?.value.trim()),b.closest('.tk-askwrap'));return}
   if(a==='ask-step'||a==='ask-step-ai'){const s=p.steps.find(x=>x.id===v);if(!s)return;const q=b.dataset.q||app.querySelector(`[data-stepq="${CSS.escape(v)}"]`)?.value.trim()||'';
     if(a==='ask-step')return tkCopy(tkStepText(p,s,q),b.closest('.tk-askwrap'));
-    return tkAskAI('step:'+s.id,tkStepText(p,s,q||'Explain this step simply and tell me what I should check next.'),q||'Explain this step and what to check next')}
-  if(a==='ask-ai'){const q=b.dataset.q||document.getElementById('tk-ask')?.value.trim()||'';return tkAskAI('all:'+p.id,tkAskText(p,q),q||'What should I do next?')}
+    return tkToChat((q||'Explain this step simply')+' (step: '+tkCut(s.title,60)+')',tkStepText(p,s,'').replace(/\nMy question:[\s\S]*$/,''))}
+  if(a==='ask-ai'){const q=b.dataset.q||'';return tkToChat(q)}
+  if(a==='ask-copy'){const t=tkAskText(p,'What should I do next?'),done=()=>{TK.msg='Copied a question about this tracker ✓ Paste it into Claude, ChatGPT or Gemini.';redraw()};try{navigator.clipboard.writeText(t).then(done,()=>{TK.msg='Copy was blocked by the browser. Connect an AI in Settings to ask here.';redraw()})}catch(e){}return}
   if(a==='sugg')return tkSuggest(p);
   if(a==='sugg-close'){TK.sugg=null;return redraw()}
   if(a==='sugg-add'&&TK.sugg?.pid===p.id){const pick=TK.sugg.items.filter(x=>x.on);
@@ -9113,7 +9160,7 @@ function updateAppView(){
   if(VIEW==='gate'||locked){
     for(const id of ['chatfab','calcfab','chatpanel']){const element=document.getElementById(id);if(element)element.hidden=true}
     const pan=document.getElementById('chatpanel');if(pan)syncChatLayout(pan,false);
-  }else if(app.firstElementChild&&!document.getElementById('askslot')&&(!ASKQ||CHAT_SCREEN.q))fillAsk();
+  }else if(app.firstElementChild&&!document.getElementById('askslot')&&(!ASKQ||CHAT_SCREEN.q||!!ASKQ.tk!==(VIEW==='tracker')))fillAsk();
 }
 function updateNavigation(){
   const nav=document.getElementById('app-nav');
