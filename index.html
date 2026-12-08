@@ -4272,7 +4272,7 @@ async function guessNewRound(g){
     let pool=chars.filter(c=>!used.has(c.name)&&hasPeople(c));if(!pool.length){used.clear();pool=chars.filter(hasPeople)}
     const c=pool[Math.floor(Math.random()*pool.length)];used.add(c.name);
     if(g.mode!=='scene'){ans=c;break}
-    if(charRound){const p=c.people[Math.floor(Math.random()*c.people.length)];ans={...c,image:p.image,who:p.who};break}
+    if(charRound){const p=c.people[Math.floor(Math.random()*c.people.length)];ans={name:p.who,image:p.image,anime:c.name};break}
     g.round=null;g.loading=true;if(VIEW==='guess'&&guess===g)guessPage();
     const image=await sceneImage(c);
     if(g.request!==request)return;
@@ -4280,7 +4280,8 @@ async function guessNewRound(g){
   }
   g.loading=false;
   if(!ans){g.msg='Could not load a scene. Try again.';g.chars=[];g.plan=null;return}
-  if(g.mode==='scene'){const R=(a,b)=>a+Math.random()*(b-a);g.round={kind:charRound?'char':'scene',ans,opts:shuffle([ans,...shuffle(g.chars.filter(c=>c.name!==ans.name)).slice(0,3)]),zoom:0,x:R(15,85),y:R(15,85),tiles:shuffle([...Array(SCENE_TILES).keys()]),part:charRound?'Which anime is this character from?':'Which anime is this scene from?',picked:null};return}
+  if(g.mode==='scene'){const R=(a,b)=>a+Math.random()*(b-a);const others=charRound?[...new Set(g.chars.flatMap(c=>(c.people||[]).map(p=>p.who)))].filter(n=>n!==ans.name).map(name=>({name})):g.chars.filter(c=>c.name!==ans.name);
+    g.round={kind:charRound?'char':'scene',ans,opts:shuffle([ans,...shuffle(others).slice(0,3)]),zoom:0,x:R(15,85),y:R(15,85),tiles:shuffle([...Array(SCENE_TILES).keys()]),part:charRound?'Who is this character?':'Which anime is this scene from?',picked:null};return}
   const opts=shuffle([ans,...shuffle(g.chars.filter(c=>c.name!==ans.name)).slice(0,3)]);
   /* zoom on one part of the picture; AniList pictures are mostly upper body, so the areas are approximate */
   const R=(a,b)=>a+Math.random()*(b-a);
@@ -4336,7 +4337,7 @@ function guessPage(){
     ${media}
     <div class="aq-quit"><button class="chip" data-a="guess-quit">✕ Quit game</button></div>
     ${r.picked==null?`<p class="mut">Worth ${points} points${r.zoom<GUESS_ZOOM.length-1?' · '+hint:''}</p>`:
-      `<p style="color:var(${right?'--ok':'--no'})" role="status"><b>${right?`Correct! +${points}`:`It was ${esc(r.ans.name)}`}</b>${isChar&&r.ans.who?` <span class="mut">(${esc(r.ans.who)})</span>`:''}</p>`}
+      `<p style="color:var(${right?'--ok':'--no'})" role="status"><b>${right?`Correct! +${points}`:`It was ${esc(r.ans.name)}`}</b>${isChar&&r.ans.anime?` <span class="mut">(${esc(r.ans.anime)})</span>`:''}</p>`}
     <div class="guess-opts">${r.opts.map((o,i)=>`<button class="opt${r.picked!=null&&o===r.ans?' ok':''}${r.picked===i&&o!==r.ans?' no':''}" data-a="guess-pick" data-v="${i}" ${r.picked!=null?'disabled':''}>${esc(o.name)}</button>`).join('')}</div>
     ${r.picked!=null?`<button class="btn" data-a="guess-next">${g.n>=total?'See score':'Next'}</button>`:''}
     <p class="mut" id="guess-keys" style="font-size:12px;margin:8px 0 0">Keys: 1–4 pick · Z ${opening?'longer clip':scene?'reveal more':'zoom out'} · N next</p>
