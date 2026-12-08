@@ -596,6 +596,7 @@ table{width:100%;border-collapse:collapse;font-size:15px}td,th{padding:8px 6px;b
 .tk-top{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px}
 .tk-view{display:flex;align-items:center;gap:10px;font-weight:600}
 .tk-view select{min-width:min(14rem,60vw)}
+.np-part{margin-top:16px;padding:14px;border:1px solid var(--line);border-radius:14px}.np-part h4{margin:0;font-size:16px}.np-part h4 .mut{font-weight:400;font-size:13px}.np-part>.lbl:first-of-type{margin-top:10px}
 .tk-who{font-size:12.5px;font-weight:600;border:1px solid var(--line);border-radius:999px;padding:2px 9px}.tk-target{margin-top:12px;max-width:360px}
 .tk-role{font-size:13px;font-weight:600;color:var(--co);background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:3px 10px}
 .tk-acts{margin-left:auto;display:flex;flex-wrap:wrap;gap:6px}
@@ -3568,6 +3569,7 @@ function home(){if(takePendingJoin())return;if(signedUser()&&PENDING_CHESS){cons
   if(resumeItems.length)h+=continueCard(resumeItems);
   /* picking some labs hides Test 2 practice (it is a mix of every lab); Select all brings it back */
 
+  const cfgAt=h.length;
   h+=`<section class="card study-config"><p class="lbl">${UNIT}</p><div class="labs">`+LABS.map(([k,name])=>{const x=count(B.filter(q=>q.l===k&&!q.g&&typeMatch(q)).map(q=>q.id));return`<button class="lab ${CFG.labs.includes(k)?'on':''}" title="${esc(name)}" data-lab="${k}" aria-pressed="${CFG.labs.includes(k)}"><span class="t"><span class="k">${k}</span><span class="mut">${x.t}</span></span>${bar(x)}</button>`}).join('')+`</div>`;
   const ch=(g,v,t)=>`<button class="chip ${CFG[g]===v?'on':''}" aria-pressed="${CFG[g]===v}" data-g="${g}" data-v="${v}">${t}</button>`;
   h+=`<p class="lbl">Which questions</p><div class="chips">${ch('pool','wrong','Only my wrong ones')}${ch('pool','right','Only my correct ones')}</div>
@@ -3576,7 +3578,10 @@ function home(){if(takePendingJoin())return;if(signedUser()&&PENDING_CHESS){cons
   <div class="gap"></div><div class="row">
     <button class="btn ${resumeItems.length?'alt':''}" data-a="start-setup" ${CFG.labs.length?'':'disabled'}>Start</button>
   </div>`;
-  h+='</section>'+playCard()+status()+genBox();
+  h+='</section>';
+  /* a project made without files: its Study part is empty until files are added */
+  if(PROJ&&!LABS.length)h=h.slice(0,cfgAt)+`<section class="card"><h3 style="margin:0 0 6px">📚 No study files yet</h3><p class="mut" style="margin:0 0 12px">Add notes, slides or PDFs and the AI writes quiz questions from them.</p><div class="row"><button class="btn" data-addto="${esc(PROJ.id)}">＋ Add files</button>${trackerUser()?'<button class="btn alt" data-a="tracker-open">📋 Open the tracker</button>':''}</div></section>`;
+  h+=playCard()+status()+genBox();
   app.innerHTML=h;
 }
 
@@ -5817,7 +5822,9 @@ function projects(){
     app.innerHTML=h;return;
   }
   const method=projectMethod();
-  if(!tgt)h+=`<label class="lbl" for="npname" style="display:block;margin-top:0">Project name</label><input type="text" id="npname" placeholder="e.g. Data Structures Test 1" maxlength="60" value="${esc(NPNAME)}">`;
+  if(!tgt)h+=`<label class="lbl" for="npname" style="display:block;margin-top:0">Project name</label><input type="text" id="npname" placeholder="e.g. Data Structures Test 1" maxlength="60" value="${esc(NPNAME)}">
+    <p class="mut" style="margin:6px 0 0">A project has a <b>Study</b> part (notes and quiz questions) and a <b>Tracker</b> (to-do list and steps).</p>
+    <div class="np-part"><h4>📚 Study <span class="mut">(optional: add files now or later)</span></h4>`;
   h+=`<p class="lbl">How to create questions</p><div class="chips" role="group" aria-label="How to create questions">
     <button class="chip ${method==='built-in'?'on':''}" data-a="np-method" data-v="built-in" aria-pressed="${method==='built-in'}" ${!SAMPLE||NPBUSY?'disabled':''}>Built-in AI</button>
     <button class="chip ${method==='manual'?'on':''}" data-a="np-method" data-v="manual" aria-pressed="${method==='manual'}" ${NPBUSY?'disabled':''}>Use your own AI</button>
@@ -5830,6 +5837,7 @@ function projects(){
   <label class="lbl" for="npfocus" style="display:block">What should the questions focus on? <span class="mut" style="font-weight:400">(optional)</span></label><textarea id="npfocus" maxlength="400" placeholder="e.g. definitions and formulas, week 3 only, reading code output" style="min-height:64px">${esc(NPFOCUS)}</textarea>
   <p class="lbl">Questions per file</p><div class="chips" id="np-preset">${[5,10,15,20].map(n=>`<button class="chip ${mixTotal(mixes.notes)===n?'on':''}" aria-pressed="${mixTotal(mixes.notes)===n}" data-a="np-count" data-v="${n}">${n}</button>`).join('')}</div>
   <details style="margin-top:8px"><summary class="mut" style="cursor:pointer;font-size:13px">Choose question types</summary><div style="margin-top:8px">${mixFields('notes')}</div></details>
+  ${tgt?'':`</div><div class="np-part"><h4>📋 Tracker</h4><p class="mut" style="margin:4px 0 0">${trackerUser()?'A tracker is added to every new project. Import AI chats or add to-do items in it after.':'Sign in to get a tracker with the project.'}</p></div>`}
   <div class="gap"></div><div class="row"><button class="btn" data-a="npgo" ${NPBUSY?'disabled':''}>${NPBUSY?'Working…':NPRETRY&&NPSEL.length?'Retry failed files':projectSubmitLabel(tgt)}</button>${NPRETRY&&tgt?`<button class="btn alt" data-open="${esc(tgt.id)}">Open project</button>`:''}${tgt?'<button class="btn alt" data-a="npcancel">Cancel</button>':''}</div>
   <p class="mut" id="npmsg" style="white-space:pre-line">${esc(NPMSG)}</p><div id="npwait">${waitHTML()}</div></section>`;
   app.innerHTML=h;
@@ -5928,7 +5936,12 @@ async function createProj(){
   const files=npPicked();
   const model=projectMethod()==='built-in'?SAMPLE:null,focus=((document.getElementById('npfocus')||{}).value||'').trim().slice(0,400);
   if(!name){setMsg('Give the project a name first.');return}
-  if(!files.length){setMsg('Add at least one file first.');return}
+  if(!files.length){
+    if(tgt){setMsg('Add at least one file first.');return}
+    const proj={id:'p'+Date.now().toString(36),name:name.slice(0,60),labs:[],qs:[],files:{}};PROJS.push(proj);
+    if(!saveProjs()){PROJS.pop();setMsg('Browser storage is full. Delete an old project and try again.');return}
+    npMakeTracker(proj.id,proj.name);try{localStorage.setItem(AKEY,JSON.stringify(proj.id))}catch(e){}
+    setMsg('Project made'+(trackerUser()?' with its tracker':'')+'. Opening it…');setTimeout(()=>location.reload(),600);return}
   if(!tgt){const got=[];
     for(const f of files.filter(f=>/\.json$/i.test(f.name))){let o=null;try{o=JSON.parse(await f.text())}catch(e){}const pp=cleanProj(o);if(pp)got.push([f,pp])}
     if(got.length){
@@ -6026,6 +6039,7 @@ async function createProj(){
       if(newProject)PROJS.pop();
       warn.push('Browser storage is full. Delete an old project and try again.');break;
     }
+    if(newProject)npMakeTracker(proj.id,proj.name);
     added+=qs.length;
   }
   NPBUSY=false;
@@ -6081,6 +6095,7 @@ function manAdd(){
     if(isNew)PROJS.pop();
     setMsg('Browser storage is full. Delete an old project and try again.');return;
   }
+  if(isNew)npMakeTracker(proj.id,proj.name);
   MAN.tgt=proj.id;MAN.added+=mine.length;
   manNext('Added '+mine.length+' questions from "'+s.name+'".');
 }
@@ -7746,6 +7761,13 @@ function tkListHTML(d,p){
       h+=`<div class="card"><div class="top"><div><b>${esc(x.name)}</b><div class="mut">${[x.role,tkPlural(x.steps.length,'step'),tkPlural(x.todo.length,'to-do item')].filter(Boolean).map(esc).join(' · ')}</div></div><div class="row"><button class="btn" data-tk="link" data-tv="${id}">Move to ${esc(pn)}</button><button class="chip" data-tk="dl" data-tv="${id}">Download</button>${arm?`<button class="chip tk-arm" data-tk="list-del" data-tv="${id}">Yes, delete</button><button class="chip" data-tk="list-nodel">Cancel</button>`:`<button class="chip" data-tk="list-del" data-tv="${id}">Delete</button>`}</div></div></div>`}
     h+='</div>'}
   return h;
+}
+/* every new project gets an empty tracker named after it (signed-in accounts only) */
+function npMakeTracker(pid,pname){
+  if(!trackerUser()||!pid)return;
+  const d=tkLoad();if(d.people.some(p=>p.proj===pid))return;
+  const t={id:tkId(),name:tkCut(pname,80)||'Tracker',role:'',proj:pid,updated:Date.now(),steps:[],todo:[],todo0:[]};
+  d.people.push(t);d.cur=t.id;tkSave(d,null);
 }
 /* "Project: X · Switch project" under the Tracker heading */
 function tkProjLine(){const pn=tkPname(tkPid());return pn?`Project: <b>${esc(pn)}</b> · its Study and Tracker go together. <button class="chip" data-a="projects">📁 Switch project</button>`:'Keep track of what you did and what is left, step by step. Make a project on Study → Projects to group trackers with their Study.'}
