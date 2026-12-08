@@ -3374,8 +3374,8 @@ let OLLAMA_BUSY=false,OLLAMA_MSG='';
 const PROVS={
   gemini:{name:'Gemini',free:true,key:GKEY,mkey:GPKEY,models:GMODELS,get:'https://aistudio.google.com/apikey',where:'Google AI Studio → API keys',cost:'Free. Google gives a free daily limit, no card needed.'},
   openrouter:{name:'OpenRouter',free:true,key:'amlq-openrouter-key',mkey:'amlq-openrouter-model',url:'https://openrouter.ai/api/v1',auto:1,only:/:free$/,models:['google/gemma-4-31b-it:free','nvidia/nemotron-3.5-super-vl:free'],pref:[/deepseek/,/gemma-4-31b/,/nemotron-3-ultra/,/qwen3/,/llama-3\.3-70b/,/gpt-oss/,/nemotron-3\.5-super/,/mistral/,/gemma/],skip:/^~|toolcall|lfm|1\.7b|nano/i,get:'https://openrouter.ai/settings/keys',where:'OpenRouter → Keys',cost:'Free: only uses the free models (names end in "free"). No card needed; a small daily limit.'},
-  mistral:{name:'Mistral',free:true,key:'amlq-mistral-key',mkey:'amlq-mistral-model',url:'https://api.mistral.ai/v1',auto:1,only:/^(mistral-(medium|small|large)-latest|magistral-(small|medium)-latest)$/,models:['mistral-medium-latest','mistral-small-latest'],pref:[/^mistral-medium/,/^mistral-small/,/^mistral-large/,/^magistral-small/,/^magistral-medium/],get:'https://console.mistral.ai/api-keys',where:'Mistral Console → API Keys',cost:'Free "Experiment" plan: verify a phone number, no card. Slower limits.'},
-  cerebras:{name:'Cerebras',free:'card',key:'amlq-cerebras-key',mkey:'amlq-cerebras-model',url:'https://api.cerebras.ai/v1',auto:1,models:['gpt-oss-120b','llama-3.3-70b','llama3.1-8b'],pref:[/gpt-oss-120b/,/qwen-3-235b/,/llama-3\.3-70b/,/llama-4/,/qwen/,/llama3\.1-8b/],get:'https://cloud.cerebras.ai/',where:'Cerebras Cloud → API Keys',cost:'Free to use, but sign-up asks for a card. A daily limit. Very fast answers.'},
+  mistral:{name:'Mistral',hidden:true,free:true,key:'amlq-mistral-key',mkey:'amlq-mistral-model',url:'https://api.mistral.ai/v1',auto:1,only:/^(mistral-(medium|small|large)-latest|magistral-(small|medium)-latest)$/,models:['mistral-medium-latest','mistral-small-latest'],pref:[/^mistral-medium/,/^mistral-small/,/^mistral-large/,/^magistral-small/,/^magistral-medium/],get:'https://console.mistral.ai/api-keys',where:'Mistral Console → API Keys',cost:'Free "Experiment" plan: verify a phone number, no card. Slower limits.'},
+  cerebras:{name:'Cerebras',hidden:true,free:'card',key:'amlq-cerebras-key',mkey:'amlq-cerebras-model',url:'https://api.cerebras.ai/v1',auto:1,models:['gpt-oss-120b','llama-3.3-70b','llama3.1-8b'],pref:[/gpt-oss-120b/,/qwen-3-235b/,/llama-3\.3-70b/,/llama-4/,/qwen/,/llama3\.1-8b/],get:'https://cloud.cerebras.ai/',where:'Cerebras Cloud → API Keys',cost:'Free to use, but sign-up asks for a card. A daily limit. Very fast answers.'},
   claudeai:{name:'Claude',hidden:true,key:'amlq-claudeai-none',mkey:'amlq-claudeai-model',models:['claude-opus-5-5','claude-sonnet-5-5','claude-haiku-5-5']},
   claude:{name:'Claude',key:'amlq-claude-key',mkey:'amlq-claude-model',models:['claude-opus-5-5','claude-sonnet-5-5','claude-haiku-5-5'],get:'https://console.anthropic.com/settings/keys',where:'Claude Console → API keys',cost:'Pay per use: add credits in the Claude Console. This is separate from a Claude Pro or Max subscription.'},
   openai:{name:'ChatGPT',key:'amlq-openai-key',mkey:'amlq-openai-model',url:'https://api.openai.com/v1',models:['gpt-5-mini','gpt-5','gpt-4.1-mini'],get:'https://platform.openai.com/api-keys',where:'OpenAI Platform → API keys',cost:'Pay per use: add credits on the OpenAI Platform. This is separate from a ChatGPT Plus subscription.'},
@@ -3403,8 +3403,9 @@ const mOpts=(P_,cur)=>[...(P_.local?[]:['']),...P_.models,...(cur&&!P_.models.in
 const provNow=()=>{
   if(OLLAMA_LOCAL&&ls.get(OLLAMA_USE,false)&&ls.get(PROVS.ollama.mkey,''))return 'ollama';
   const p=ls.get(AIKEY,'');
-  if(PROVS[p]?.key&&ls.get(PROVS[p].key,''))return p;
-  return Object.keys(PROVS).find(k=>PROVS[k].key&&ls.get(PROVS[k].key,''))||'';
+  /* hidden providers (removed from Settings) are never used, even if a key was saved */
+  if(PROVS[p]?.key&&!PROVS[p].hidden&&ls.get(PROVS[p].key,''))return p;
+  return Object.keys(PROVS).find(k=>PROVS[k].key&&!PROVS[k].hidden&&ls.get(PROVS[k].key,''))||'';
 };
 function setAI(){
   if(!FEAT.ai){SAMPLE=null;AINAME='AI';return}
@@ -4449,7 +4450,7 @@ function profile(){
   }
 }
 
-function home(){if(takePendingJoin())return;if(signedUser()&&PENDING_CHESS){const c=PENDING_CHESS;PENDING_CHESS=null;chOnlineJoin(c);return}if(signedUser()&&PENDING_FRIEND){FR.rows=null;FR.msg='';friendsPage();return}if(spotOpen){spotOpen=false;setTimeout(openMusic)}RV=null;VIEW='home';profileDraft=null;
+function home(){if(PENDING_VIEW&&tkViewOpen())return;if(takePendingJoin())return;if(signedUser()&&PENDING_CHESS){const c=PENDING_CHESS;PENDING_CHESS=null;chOnlineJoin(c);return}if(signedUser()&&PENDING_FRIEND){FR.rows=null;FR.msg='';friendsPage();return}if(spotOpen){spotOpen=false;setTimeout(openMusic)}RV=null;VIEW='home';profileDraft=null;
   if(S?.mode){
     const regular=ls.get(KEY+':s',null);
     S=Array.isArray(regular?.ids)&&regular.ids.every(id=>BY[id])?regular:null;
@@ -5870,8 +5871,8 @@ function chAiTurn(){
 
 /* ---------- Friends (friend code + invite link) and online chess ---------- */
 const CHESS_RESUME='rq-online-chess';
-let PENDING_FRIEND=null,PENDING_CHESS=null,FR={rows:null,invites:[],code:'',msg:'',busy:false},CHG={name:'',status:'',busy:false};
-try{const q=new URLSearchParams(location.search),f=q.get('friend'),c=q.get('chess');
+let PENDING_VIEW=null,PENDING_FRIEND=null,PENDING_CHESS=null,FR={rows:null,invites:[],code:'',msg:'',busy:false},CHG={name:'',status:'',busy:false};
+try{const q=new URLSearchParams(location.search),f=q.get('friend'),c=q.get('chess'),vw=q.get('view');if(vw&&/^[a-z0-9]{12}$/.test(vw))PENDING_VIEW=vw;
   if(f&&/^[A-Za-z0-9]{6}$/.test(f))PENDING_FRIEND=f.toUpperCase();
   const previous=JSON.parse(sessionStorage.getItem(CHESS_RESUME)||'null');
   if(c&&/^[a-z0-9]{10}$/.test(c))PENDING_CHESS=c;
@@ -12200,7 +12201,7 @@ function settings(){VIEW='settings';RV=null;const g={look:appearance(),study:'',
       const cur=provNow(),pv=settingsProvider(),P_=PROVS[pv],key=ls.get(P_.key,'');
       h+=`<div class="gap"></div><section class="zone"><h3 style="margin-bottom:6px">AI ${cur?'<span class="tag" style="background:var(--okz);color:var(--ok)">Using '+esc(PROVS[cur].name)+'</span>':'<span class="tag">Off</span>'}</h3>
       <p class="mut" style="margin:0 0 10px">Pick the AI that writes your questions and answers Ask. Each key is saved separately, so you can switch back and forth any time.</p>
-      ${[['Free',true],['Free · card needed to sign up','card'],['Paid · pay per use',false]].map(([t,f])=>`<p class="lbl" style="margin:0 0 6px">${t}</p><div class="chips" style="margin-bottom:12px">${Object.entries(PROVS).filter(([k,v])=>!v.hidden&&(v.free===undefined?false:v.free)===f).map(([k,v])=>`<button class="chip ${pv===k?'on':''}" data-prov="${k}">${esc(v.name)}${ls.get(v.key,'')?(cur===k?' ✓ in use':' · key saved'):''}</button>`).join('')}</div>`).join('')}
+      ${[['Free',true],['Paid · pay per use',false]].map(([t,f])=>`<p class="lbl" style="margin:0 0 6px">${t}</p><div class="chips" style="margin-bottom:12px">${Object.entries(PROVS).filter(([k,v])=>!v.hidden&&(v.free===undefined?false:v.free)===f).map(([k,v])=>`<button class="chip ${pv===k?'on':''}" data-prov="${k}">${esc(v.name)}${ls.get(v.key,'')?(cur===k?' ✓ in use':' · key saved'):''}</button>`).join('')}</div>`).join('')}
       <p class="mut" style="margin:0 0 10px">${esc(P_.cost)}</p>`;
       if(key){h+=`<div class="row"><span class="mut">${esc(P_.name)} key saved (ends in …${esc(String(key).slice(-4))}).</span>${cur!==pv?`<button class="btn" data-a="guse">Select ${esc(P_.name)}</button>`:'<span class="tag" style="background:var(--okz);color:var(--ok)">✓ Selected</span>'}<button class="chip" data-a="gtest">Test it</button><button class="chip" data-a="gdel">Remove key</button></div><div class="row" style="margin-top:8px">${modelSel(pv)}</div>`+(pv==='gemini'?usageHTML()+(ISADMIN?`<div class="row" style="margin-top:10px"><button class="chip ${aiUnfiltered()?'on':''}" data-a="ai-unf" aria-pressed="${aiUnfiltered()}">${aiUnfiltered()?'✓ ':''}Lowest safety filter</button><span class="mut" style="font-size:13px">Admin only. Turns off Gemini's adjustable filters for your account. Google's own fixed limits still apply.</span></div>`:''):'')}
       else h+=`<ol style="margin:0 0 10px;padding-left:22px"><li>Open <a href="${P_.get}" target="_blank" rel="noopener">${esc(P_.where)}</a> and sign in.</li><li>Create a new key${P_.free?'':' (and add some credits)'} and copy it.</li><li>Paste it below and press <b>Save key</b>.</li></ol>
@@ -12586,7 +12587,7 @@ function tkSave(d,touch=d.cur){
   const t=touch&&d.people.find(x=>x.id===touch);if(t)t.updated=Date.now();
   d.owner=trackerUser();const j=JSON.stringify(d);
   if(j.length>800000){TK.msg='Too big to save (over 800 KB). Delete a tracker or some steps first.';return false}
-  localStorage.setItem(TK_KEY,j);return true;
+  localStorage.setItem(TK_KEY,j);tkShareSoon(d,touch);return true;
 }
 /* each project has its own Study and its own trackers: a tracker keeps the id of its project in .proj.
    Trackers with no project (or whose project was deleted) are "not in a project" and can be moved into the open one. */
@@ -13110,7 +13111,7 @@ function trackerPage(){
   const mine=tkOrdered(d),sDone=p.steps.filter(s=>tkSt(s.status)==='done').length,top=tkTopOf(d,p),kids=tkKids(d,top);
   /* a main tracker with people: numbers for the whole team */
   const grp=top===p&&kids.length&&!TK.who?[p,...kids]:null,gS=grp?grp.flatMap(x=>x.steps):steps,gOpen=grp?grp.reduce((n,x)=>n+x.todo.filter(t=>!t.done).length,0):open,gc=k=>gS.filter(s=>tkSt(s.status)===k).length;
-  h+=`<div class="gap"></div><section class="zone tk-top"><div class="tk-id">${top!==p?`<p class="tk-crumb"><button type="button" data-tk="open" data-tv="${esc(top.id)}">${esc(top.name)}</button> › ${esc(tkShort(p.name))}</p>`:''}<div class="tk-name"><h3>${esc(p.name)}</h3>${p.role?`<span class="tk-role">${esc(p.role)}</span>`:''}</div><p class="mut">${(grp?[tkPlural(kids.length,'person','people'),tkPlural(gS.length,'step')+' in all',gOpen+' to do left']:[tkPlural(p.steps.length,'step')+(p.steps.length?` (${sDone} done)`:''),p.todo.length?`${open} of ${p.todo.length} to-do left`:'no to-do items']).concat(p.updated?'changed '+tkWhen(p.updated):'').filter(Boolean).join(' · ')}</p>${tkGitLine(d,p)}${tkFsLine(p)}</div>
+  h+=`<div class="gap"></div><section class="zone tk-top"><div class="tk-id">${top!==p?`<p class="tk-crumb"><button type="button" data-tk="open" data-tv="${esc(top.id)}">${esc(top.name)}</button> › ${esc(tkShort(p.name))}</p>`:''}<div class="tk-name"><h3>${esc(p.name)}</h3>${p.role?`<span class="tk-role">${esc(p.role)}</span>`:''}</div><p class="mut">${(grp?[tkPlural(kids.length,'person','people'),tkPlural(gS.length,'step')+' in all',gOpen+' to do left']:[tkPlural(p.steps.length,'step')+(p.steps.length?` (${sDone} done)`:''),p.todo.length?`${open} of ${p.todo.length} to-do left`:'no to-do items']).concat(p.updated?'changed '+tkWhen(p.updated):'').filter(Boolean).join(' · ')}</p>${tkGitLine(d,p)}${tkFsLine(p)}${tkShareLine(d,p)}</div>
     <div class="tk-acts">${mine.length>1?`<select id="tk-person" aria-label="Switch tracker" title="Switch tracker">${mine.map(x=>`<option value="${esc(x.id)}"${x.id===p.id?' selected':''}>${tkIsTop(d,x)?esc(x.name):'\u2003↳ '+esc(tkShort(x.name))}</option>`).join('')}</select>`:''}${tkMoreMenu(p.id,'edit','del-person',tkFsMenu(p))}</div>${TK.delArm?tkDelRow(p,'del-person',p.id):''}</section>
 
     ${tkGitHelpHTML(d,p)}<div class="tk-tabrow"><div class="set-tabs" role="tablist" aria-label="Tracker">${tab('done',grp?"✅ What we've done":"✅ What I've done")}${tab('todo',`📝 To do<span class="tk-badge" aria-label="${open} open">${open}</span>`)}${tab('map','🗺 Project map')}</div><button type="button" class="chip tk-askai" data-tk="${ai?'ask-ai':'ask-copy'}" title="${ai?'Ask the AI about this tracker in the chat':'Copy a question about this tracker for any AI'}">💬 ${ai?'Ask AI':'Copy for AI'}</button></div>`;
@@ -13292,6 +13293,103 @@ function tkGitInfo(url){
 }
 const tkGitTokKey=g=>'rq-gittoken:'+g.host;
 const tkGitTok=g=>{try{return localStorage.getItem(tkGitTokKey(g))||''}catch(e){return ''}};
+/* 👁 view-only share link: the main tracker and its people go to Firestore sharedTrackers/{12-char id} (rules: anyone with the id may read it, only the owner writes).
+   Anyone with ?view=<id> sees a read-only copy, no account needed. It updates a few seconds after each change. Code snippets, tokens, chats and AI keys are never shared. */
+const TKV={id:'',data:null,err:'',unsub:null,sel:'',tab:'done'};
+const tkShareUrl=id=>location.origin+location.pathname+'?view='+id;
+const tkCanShare=()=>{try{return !!(SY.user&&!SY.user.isAnonymous&&SY.fs&&SY.db)}catch(e){return false}};
+function tkSharePack(d,top){
+  const one=x=>({id:x.id,name:tkCut(x.name,80),role:tkCut(x.role,60),
+    steps:x.steps.map(s=>({title:s.title,date:s.date||'',why:s.why||'',did:tkArr(s.did).slice(0,20),result:s.result||'',status:tkSt(s.status),...(s.who?{who:s.who}:{}),
+      ...(s.does?{does:s.does}:{}),...(s.affects?{affects:s.affects}:{}),...(s.fixes?{fixes:s.fixes}:{}),...(tkArr(s.files).length?{files:s.files.slice(0,20)}:{}),
+      ...(tkArr(s.commits).length?{commits:s.commits.slice(0,10).map(c=>({hash:String(c.hash).slice(0,12),msg:tkCut(c.msg,120)}))}:{})})),
+    todo:x.todo.map(t=>({section:t.section||'To do',text:t.text,note:t.note||'',done:!!t.done}))});
+  return {owner:SY.user.uid,name:tkCut(top.name,80),at:SY.fs.serverTimestamp(),people:[top,...tkKids(d,top)].slice(0,12).map(one)};
+}
+async function tkSharePush(topId){
+  if(!tkCanShare())return 'Sign in with Google to share.';
+  const d=tkLoad(),top=d.people.find(x=>x.id===topId);if(!top?.share?.id)return '';
+  const pack=tkSharePack(d,top);if(JSON.stringify(pack).length>900000)return 'Too big to share (over 900 KB).';
+  await SY.fs.setDoc(SY.fs.doc(SY.db,'sharedTrackers',top.share.id),pack);return '';
+}
+let tkShareTimer=null;const tkShareDirty=new Set();
+function tkShareSoon(d,touch){
+  try{const p=touch&&d.people.find(x=>x.id===touch),top=p&&tkTopOf(d,p);if(!top?.share?.id||!tkCanShare())return;
+    tkShareDirty.add(top.id);clearTimeout(tkShareTimer);tkShareTimer=setTimeout(()=>{for(const id of tkShareDirty)tkSharePush(id).catch(()=>{});tkShareDirty.clear()},4000)}catch(e){}
+}
+async function tkShareStart(pid){
+  const d=tkLoad(),p=d.people.find(x=>x.id===pid),top=p&&tkTopOf(d,p);if(!top)return;
+  if(!tkCanShare()){TK.msg='Sign in with Google to share a view-only link.';return trackerPage()}
+  const had=top.share?.id;if(!had){top.share={id:Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>'abcdefghijklmnopqrstuvwxyz0123456789'[b%36]).join('')};tkSave(d,null)}
+  TK.msg='Sharing…';trackerPage();
+  try{const m=await tkSharePush(top.id);if(m)throw new Error(m);
+    const url=tkShareUrl(top.share.id);try{await navigator.clipboard.writeText(url);TK.msg=`View-only link copied ✓ Anyone with it can see “${top.name}” and its people (no account needed). It updates when you change the tracker.`}
+    catch(e){TK.msg='View-only link ready: '+url}}
+  catch(e){if(!had){const d2=tkLoad(),t2=d2.people.find(x=>x.id===top.id);if(t2){delete t2.share;tkSave(d2,null)}}
+    TK.msg=/permission/i.test(String(e?.code||e?.message))?'Sharing is not switched on yet: the Firestore rules for sharedTrackers need publishing.':'Could not share ('+errMsg(e)+').'}
+  trackerPage();
+}
+async function tkShareStop(pid){
+  const d=tkLoad(),p=d.people.find(x=>x.id===pid),top=p&&tkTopOf(d,p);if(!top?.share?.id)return;
+  try{await SY.fs.deleteDoc(SY.fs.doc(SY.db,'sharedTrackers',top.share.id))}catch(e){TK.msg='Could not stop sharing ('+errMsg(e)+').';return trackerPage()}
+  delete top.share;tkSave(d,null);TK.msg='Stopped sharing. The old link no longer works.';trackerPage();
+}
+function tkShareLine(d,p){
+  const top=tkTopOf(d,p);if(!top?.share?.id)return '';
+  return `<p class="tk-git">👁 <span>View-only link is on${top!==p?' for '+esc(top.name):''}</span> <button type="button" class="chip" data-tk="share-copy" data-tv="${esc(p.id)}">📋 Copy link</button> <button type="button" class="chip" data-tk="share-stop" data-tv="${esc(p.id)}">Stop sharing</button></p>`;
+}
+/* the guest page */
+function tkViewOpen(){
+  if(!PENDING_VIEW)return false;
+  if(TKV.id!==PENDING_VIEW){TKV.unsub?.();Object.assign(TKV,{id:PENDING_VIEW,data:null,err:'',unsub:null,sel:'',tab:'done'})}
+  tkViewPage();
+  if(!TKV.unsub&&!TKV.err)syncLoad().then(()=>{
+    if(!SY.fs||TKV.unsub||TKV.id!==PENDING_VIEW){if(!SY.fs){TKV.err='Could not connect. Check your internet.';tkViewPage()}return}
+    TKV.unsub=SY.fs.onSnapshot(SY.fs.doc(SY.db,'sharedTrackers',TKV.id),s=>{TKV.data=s.exists()?s.data():null;TKV.err=s.exists()?'':'This link is not shared any more, or it is wrong.';if(VIEW==='tkview')tkViewPage()},
+      e=>{TKV.err='Could not open this link ('+(e?.code||'error')+').';if(VIEW==='tkview')tkViewPage()});
+  });
+  return true;
+}
+function tkViewClose(){
+  TKV.unsub?.();TKV.unsub=null;PENDING_VIEW=null;
+  try{const u=new URL(location.href);u.searchParams.delete('view');history.replaceState(history.state,'',u.pathname+u.search+u.hash)}catch(e){}
+  try{if(signedUser())return home()}catch(e){}gate();
+}
+function tkViewPage(){
+  VIEW='tkview';RV=null;try{applyTheme()}catch(e){}
+  const D=TKV.data,ppl=tkArr(D?.people);
+  let h=`<div class="dashboard-head"><div class="row" style="align-items:center;gap:12px;justify-content:space-between"><h2>📋 ${esc(D?.name||'Tracker')}</h2><button class="chip" data-tkv="close">${(()=>{try{return signedUser()?'← Back to my site':'LockInLah home'}catch(e){return 'Close'}})()}</button></div><p class="mut" style="margin-top:6px">👁 View only · shared from LockInLah${D?.at?.toDate?' · updated '+esc(tkWhen(D.at.toDate().getTime())):''}</p></div>`;
+  if(!D){app.innerHTML=h+`<div class="gap"></div><section class="zone"><p class="mut" role="status">${esc(TKV.err||'Loading…')}</p></section>`;return}
+  if(!ppl.some(x=>x.id===TKV.sel))TKV.sel=ppl[0]?.id||'';
+  const p=ppl.find(x=>x.id===TKV.sel);if(!p){app.innerHTML=h;return}
+  if(ppl.length>1)h+=`<div class="gap"></div><div class="tk-chips" role="tablist" aria-label="Whose tracker">${ppl.map((x,i)=>`<button class="chip${x.id===p.id?' on':''}" role="tab" aria-selected="${x.id===p.id}" data-tkv="sel" data-v="${esc(x.id)}">${i?'👤 '+esc(tkShort(x.name)):'📁 '+esc(x.name)}</button>`).join('')}</div>`;
+  const steps=tkArr(p.steps).map((s,i)=>({...s,id:'v'+i,did:tkArr(s.did)})),todo=tkArr(p.todo),open=todo.filter(t=>!t.done).length,cnt=k=>steps.filter(s=>tkSt(s.status)===k).length;
+  h+=`<div class="gap"></div><section class="zone tk-top"><div class="tk-id"><div class="tk-name"><h3>${esc(p.name)}</h3>${p.role?`<span class="tk-role">${esc(p.role)}</span>`:''}</div></div></section>
+    <div class="tk-tabrow"><div class="set-tabs" role="tablist">${[['done','✅ Done so far'],['todo',`📝 To do <span class="tk-badge">${open}</span>`]].map(([v,l])=>`<button class="chip${TKV.tab===v?' on':''}" role="tab" aria-selected="${TKV.tab===v}" data-tkv="tab" data-v="${v}">${l}</button>`).join('')}</div></div>`;
+  if(TKV.tab==='todo'){
+    if(!todo.length)h+='<p class="mut">No to-do items.</p>';
+    const secs=[...new Set(todo.map(t=>t.section||'To do'))];
+    for(const sec of secs)h+=`<h3 class="tk-week">${esc(sec)}</h3><ul class="tk-files">${todo.filter(t=>(t.section||'To do')===sec).map(t=>`<li><span>${t.done?'☑️':'⬜'} ${t.done?'<s>':''}${esc(t.text)}${t.done?'</s>':''}${t.note?`<br><small class="mut">${esc(t.note)}</small>`:''}</span></li>`).join('')}</ul>`;
+  }else{
+    h+=`<div class="tk-kpis"><div class="tk-kpi"><b>${steps.length}</b><span>Steps</span></div><div class="tk-kpi"><b>${cnt('done')}</b><span>Done</span></div><div class="tk-kpi"><b>${cnt('doing')}</b><span>Doing</span></div><div class="tk-kpi"><b>${open}</b><span>To do left</span></div></div>`;
+    if(!steps.length)h+=`<p class="mut">${ppl.length>1&&p===ppl[0]?'Steps are in each person’s tab above.':'No steps yet.'}</p>`;
+    let n=0;
+    for(const g of tkWeeks(steps)){
+      h+=`<h3 class="tk-week">${esc(g.label)}${g.range?` <span class="mut">${esc(g.range)}</span>`:''}</h3><ol class="tk-steps">`;
+      for(const s of g.items){const st=tkSt(s.status),fs=tkArr(s.files);n++;
+        h+=`<li class="tk-step"><span class="tk-num${st==='done'?'':' '+st}" aria-hidden="true">${n}</span><details><summary><span class="tk-sum"><b>${esc(s.title)}</b><span class="mut">${s.who?'👤 '+esc(s.who)+' · ':''}${esc(tkFmt(s.date)||'No date')}${st==='review'?' · In review':''}</span></span>${s.why?`<span class="tk-why">${esc(s.why)}</span>`:''}</summary>
+          <div class="tk-body">${s.why?`<h4>Why</h4><p>${esc(s.why)}</p>`:''}${s.did.length?`<h4>What was done</h4><ul>${s.did.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}${s.result?`<h4>Result</h4><p>${esc(s.result)}</p>`:''}
+          ${[['does','What it does'],['affects','What it affects'],['fixes','What it fixes']].map(([k,l])=>s[k]?`<h4>${l}</h4><p>${esc(s[k])}</p>`:'').join('')}
+          ${tkArr(s.commits).length?`<h4>Commits</h4><ul>${s.commits.map(c=>`<li><code>${esc(String(c.hash).slice(0,7))}</code> ${esc(c.msg||'')}</li>`).join('')}</ul>`:''}
+          ${fs.length?`<h4>Files</h4><ul>${fs.map(f=>`<li>📄 ${esc(f)}</li>`).join('')}</ul>`:''}
+          <div class="tk-tags"><span class="tk-st ${st}">${TK_STL[st]}</span></div></div></details></li>`}
+      h+='</ol>';
+    }
+  }
+  app.innerHTML=h;
+}
+app.addEventListener('click',e=>{const b=e.target.closest?.('[data-tkv]');if(!b||VIEW!=='tkview')return;const a=b.dataset.tkv,v=b.dataset.v;
+  if(a==='close')return tkViewClose();if(a==='sel'){TKV.sel=v;TKV.tab='done'}if(a==='tab')TKV.tab=v;tkViewPage()});
 /* 🔄 keep a tracker in step with a .md file on this computer (for example one a script rewrites every few hours).
    Chrome and Edge keep the file handle in IndexedDB on this device, so the file is read again when the tracker opens, on focus and every 5 minutes.
    Other browsers pick the file each time. Steps match by title + date, to-do items by text. Ticks stay.
@@ -13380,7 +13478,7 @@ function tkFsLine(p){
   return `<p class="tk-git">📄 Synced with <b>${esc(f.name)}</b> · <span class="mut">last change ${esc(tkWhen(f.at))}${tkFsOk()?'':' · pick the file again to update on this browser'}</span>
     <button type="button" class="chip" data-tk="fs-now"${TK_FS.busy?' disabled':''}>${need?'🔄 Allow and update':'🔄 Update now'}</button></p>${inp}`;
 }
-const tkFsMenu=p=>`<button role="menuitem" data-tk="fs-link" data-tv="${esc(p.id)}">📄 ${p.fsync?'Change synced file':'Keep in sync with a file'}</button>${p.fsync?`<button role="menuitem" data-tk="fs-unlink" data-tv="${esc(p.id)}">✖ Stop syncing the file</button>`:''}`;
+const tkFsMenu=p=>`<button role="menuitem" data-tk="share" data-tv="${esc(p.id)}">👁 Share view-only link</button><button role="menuitem" data-tk="fs-link" data-tv="${esc(p.id)}">📄 ${p.fsync?'Change synced file':'Keep in sync with a file'}</button>${p.fsync?`<button role="menuitem" data-tk="fs-unlink" data-tv="${esc(p.id)}">✖ Stop syncing the file</button>`:''}`;
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&VIEW==='tracker')try{tkFsAuto(tkCur(tkLoad()))}catch(e){}});
 window.addEventListener('focus',()=>{if(VIEW==='tracker')try{tkFsAuto(tkCur(tkLoad()))}catch(e){}});
 setInterval(()=>{if(!document.hidden&&VIEW==='tracker'){const p=(()=>{try{return tkCur(tkLoad())}catch(e){return null}})();if(p)TK_FS.chk[p.id]=0;tkFsAuto(p)}},300000);
@@ -13618,6 +13716,9 @@ function trackerAction(a,v,b){
   }
   const d=tkLoad(),p=tkCur(d),redraw=()=>trackerPage();
   if(a!=='reset')TK.resetArm=false;if(a!=='del-person')TK.delArm=false;if(a!=='list-del')TK.listDel='';
+  if(a==='share'){tkShareStart(v);return}
+  if(a==='share-stop'){tkShareStop(v);return}
+  if(a==='share-copy'){const t=tkTopOf(d,d.people.find(y=>y.id===v));if(t?.share?.id){const u=tkShareUrl(t.share.id);navigator.clipboard?.writeText(u).then(()=>{TK.msg='View-only link copied ✓';redraw()},()=>{TK.msg='Link: '+u;redraw()})}return}
   if(a==='fs-link'){tkFsLink(v);return}
   if(a==='fs-now'){if(p){TK_FS.chk[p.id]=Date.now();tkFsSync(p.id,true,false)}return}
   if(a==='fs-unlink'){const x=d.people.find(y=>y.id===v);if(x){delete x.fsync;tkSave(d,null);tkFsH(v,null).catch(()=>{});TK.msg=`Stopped syncing “${x.name}” with a file. Its steps and to-do items stay.`}return redraw()}
@@ -15137,6 +15238,7 @@ function syncHTML(){
 const GATE=!!FIREBASE&&!(window.claude&&window.claude.use)&&!(location.hostname==='localhost'&&/nogate/.test(location.search));
 let ENTERED=false;
 function gate(){
+  if(PENDING_VIEW&&tkViewOpen())return;
   if(GUEST&&CH?.online){VIEW='chess';return chessPage()}
   if(PENDING_CHESS&&!AUTH_SCREEN.user)return chGuestPage();
   if(PENDING_JOIN&&!AUTH_SCREEN.user){pauseMusic();applyTheme();takePendingJoin();return}
@@ -15469,7 +15571,7 @@ function enterApp(){
   if(location.hash==='#ov-tl'&&!PENDING_JOIN&&!PENDING_CHESS){
     landing();requestAnimationFrame(()=>document.getElementById('ov-tl')?.scrollIntoView());return;
   }
-  if(PENDING_JOIN||PENDING_CHESS||PENDING_FRIEND||spotOpen||!restoreTabView())landing();
+  if(PENDING_VIEW)tkViewOpen();else if(PENDING_JOIN||PENDING_CHESS||PENDING_FRIEND||spotOpen||!restoreTabView())landing();
 }
 setInterval(()=>{if(ENTERED)expireChatHistory()},3600000);
 if(GATE){
