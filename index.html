@@ -1054,12 +1054,20 @@ table{width:100%;border-collapse:collapse;font-size:15px}td,th{padding:8px 6px;b
   body:has(#app-nav:not([hidden])) .study-layout,body:has(#app-nav:not([hidden])) .music-video{margin-left:0}
   .app-nav .now-strip{margin:0 0 6px}
   .nav-destinations .nav-sub,.nav-destinations [data-page="help"]{display:none}
-  .nav-destinations button[data-page]:not([data-page="help"]):not([hidden]){display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:48px;font-size:13px}
+  /* icon-only tabs; the label stays in the button for screen readers */
+  .nav-destinations button[data-page]:not([data-page="help"]):not([hidden]){display:flex;align-items:center;justify-content:center;min-height:52px;font-size:0;background:transparent!important;color:var(--mut);position:relative}
   .nav-destinations .nav-grp .nav-caret{display:none}
-  .nav-destinations .nav-ic{margin:0;line-height:1}
-  .nav-destinations button[data-page="games"]:not([hidden]){position:relative;transform:translateY(-5px);background:var(--co);color:var(--coi);border:1px solid var(--co);box-shadow:0 4px 12px color-mix(in srgb,var(--co) 38%,transparent);font-weight:800}
-  .nav-destinations button[data-page="games"][aria-current="page"]{outline:1px solid var(--co);outline-offset:2px}
-  .nav-destinations button[data-page="games"]:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+  .nav-destinations .nav-ic{display:grid;place-items:center;margin:0;width:56px;height:34px;border-radius:999px;font-size:22px;line-height:1;transition:background .15s,color .15s}
+  .nav-destinations .nav-ic .svi,.nav-destinations .nav-ic svg{width:24px;height:24px;margin:0}
+  .nav-destinations button[aria-current="page"]{color:var(--co)!important}
+  .nav-destinations button[aria-current="page"] .nav-ic{background:color-mix(in srgb,var(--co) 20%,transparent)}
+  .nav-destinations button[data-page]::after{content:"";position:absolute;bottom:3px;left:50%;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:var(--co);opacity:0}
+  .nav-destinations button[aria-current="page"]::after{opacity:1}
+  /* Games: raised round button in the middle, so it reads as the main thing to do */
+  .nav-destinations button[data-page="games"]:not([hidden]) .nav-ic{width:58px;height:58px;margin-top:-26px;background:linear-gradient(145deg,var(--co),color-mix(in srgb,var(--co) 65%,#ff7ab6));color:var(--coi);box-shadow:0 0 0 5px var(--bg),0 8px 20px color-mix(in srgb,var(--co) 45%,transparent)}
+  .nav-destinations button[data-page="games"][aria-current="page"] .nav-ic{background:linear-gradient(145deg,var(--co),color-mix(in srgb,var(--co) 65%,#ff7ab6));box-shadow:0 0 0 5px var(--bg),0 0 0 7px var(--co),0 8px 20px color-mix(in srgb,var(--co) 45%,transparent)}
+  .nav-destinations button[data-page="games"] .nav-ic .svi,.nav-destinations button[data-page="games"] .nav-ic svg{width:28px;height:28px}
+  .nav-destinations button:focus-visible{outline:none}.nav-destinations button:focus-visible .nav-ic{outline:2px solid var(--ink);outline-offset:2px}
   .set-tabs.settings-tabs{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(64px,1fr);overflow-x:auto}
   .settings-tabs .chip{min-width:0;min-height:44px;padding:4px 0;font-size:12px;display:flex;flex-direction:column;gap:0}
   .settings-tabs .chip .svi{margin:0}
