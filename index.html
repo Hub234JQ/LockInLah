@@ -11557,13 +11557,15 @@ async function tkReadAll(){
   const nS=people.reduce((n,p)=>n+p.steps.length,0),nT=people.reduce((n,p)=>n+p.todo.length,0);
   return {people,src:ai?'ai':'local',msg:`Read ${tkPlural(src.length,'conversation')}: ${tkPlural(people.length,'tracker')}, ${tkPlural(nS,'step')}, ${tkPlural(nT,'to-do item')}.${notes.length?' Note: '+notes.join('; ')+'.':''}`};
 }
+const tkCleanStep=s=>({id:tkId(),title:tkCut(s.title,90)||'Step',date:s.date||'',why:tkCut(s.why,300),did:s.did.map(x=>tkCut(x,300)).slice(0,20),result:tkCut(s.result,300),task:tkCut(s.task,40),...(s.who?.trim()?{who:tkCut(s.who,40)}:{}),...tkExtra(s),status:tkSt(s.status)});
+const tkCleanTodo=t=>({id:tkId(),section:tkCut(t.section,60)||'To do',text:tkCut(t.text,300),note:tkCut(t.note,300),done:!!t.done});
 /* save a draft (from the preview or straight from Import all); returns the new trackers, or a message when nothing was saved */
 function tkSaveDraft(D,target=''){
   const d=tkLoad(),added=[],into=target?d.people.find(p=>p.id===target):null;let addS=0,addT=0,upS=0;
   for(const q of D.people){
-    const steps=q.steps.filter(s=>s.title.trim()||s.why.trim()||s.did.length||s.result.trim()).map(s=>({id:tkId(),title:tkCut(s.title,90)||'Step',date:s.date||'',why:tkCut(s.why,300),did:s.did.map(x=>tkCut(x,300)).slice(0,20),result:tkCut(s.result,300),task:tkCut(s.task,40),...(s.who?.trim()?{who:tkCut(s.who,40)}:{}),...tkExtra(s),status:tkSt(s.status)}));
+    const steps=q.steps.filter(s=>s.title.trim()||s.why.trim()||s.did.length||s.result.trim()).map(tkCleanStep);
     const team=tkTeamClean(q.team);
-    const todo=q.todo.filter(t=>t.text.trim()).map(t=>({id:tkId(),section:tkCut(t.section,60)||'To do',text:tkCut(t.text,300),note:tkCut(t.note,300),done:!!t.done}));
+    const todo=q.todo.filter(t=>t.text.trim()).map(tkCleanTodo);
     if(!steps.length&&!todo.length)continue;
     if(into){
       const who=q.name&&q.name!==q.fromFile&&q.name!==into.name&&q.name.trim().split(/\s+/).length<=3?tkCut(q.name,40):'';if(who)steps.forEach(x=>{if(!x.who)x.who=who});
@@ -11670,8 +11672,8 @@ function trackerPage(){
   const mine=tkOrdered(d),sDone=p.steps.filter(s=>tkSt(s.status)==='done').length,top=tkTopOf(d,p),kids=tkKids(d,top);
   /* a main tracker with people: numbers for the whole team */
   const grp=top===p&&kids.length&&!TK.who?[p,...kids]:null,gS=grp?grp.flatMap(x=>x.steps):steps,gOpen=grp?grp.reduce((n,x)=>n+x.todo.filter(t=>!t.done).length,0):open,gc=k=>gS.filter(s=>tkSt(s.status)===k).length;
-  h+=`<div class="gap"></div><section class="zone tk-top"><div class="tk-id">${top!==p?`<p class="tk-crumb"><button type="button" data-tk="open" data-tv="${esc(top.id)}">${esc(top.name)}</button> › ${esc(tkShort(p.name))}</p>`:''}<div class="tk-name"><h3>${esc(p.name)}</h3>${p.role?`<span class="tk-role">${esc(p.role)}</span>`:''}</div><p class="mut">${(grp?[tkPlural(kids.length,'person','people'),tkPlural(gS.length,'step')+' in all',gOpen+' to do left']:[tkPlural(p.steps.length,'step')+(p.steps.length?` (${sDone} done)`:''),p.todo.length?`${open} of ${p.todo.length} to-do left`:'no to-do items']).concat(p.updated?'changed '+tkWhen(p.updated):'').filter(Boolean).join(' · ')}</p>${tkGitLine(d,p)}</div>
-    <div class="tk-acts">${mine.length>1?`<select id="tk-person" aria-label="Switch tracker" title="Switch tracker">${mine.map(x=>`<option value="${esc(x.id)}"${x.id===p.id?' selected':''}>${tkIsTop(d,x)?esc(x.name):'\u2003↳ '+esc(tkShort(x.name))}</option>`).join('')}</select>`:''}${tkMoreMenu(p.id,'edit','del-person')}</div>${TK.delArm?tkDelRow(p,'del-person',p.id):''}</section>
+  h+=`<div class="gap"></div><section class="zone tk-top"><div class="tk-id">${top!==p?`<p class="tk-crumb"><button type="button" data-tk="open" data-tv="${esc(top.id)}">${esc(top.name)}</button> › ${esc(tkShort(p.name))}</p>`:''}<div class="tk-name"><h3>${esc(p.name)}</h3>${p.role?`<span class="tk-role">${esc(p.role)}</span>`:''}</div><p class="mut">${(grp?[tkPlural(kids.length,'person','people'),tkPlural(gS.length,'step')+' in all',gOpen+' to do left']:[tkPlural(p.steps.length,'step')+(p.steps.length?` (${sDone} done)`:''),p.todo.length?`${open} of ${p.todo.length} to-do left`:'no to-do items']).concat(p.updated?'changed '+tkWhen(p.updated):'').filter(Boolean).join(' · ')}</p>${tkGitLine(d,p)}${tkFsLine(p)}</div>
+    <div class="tk-acts">${mine.length>1?`<select id="tk-person" aria-label="Switch tracker" title="Switch tracker">${mine.map(x=>`<option value="${esc(x.id)}"${x.id===p.id?' selected':''}>${tkIsTop(d,x)?esc(x.name):'\u2003↳ '+esc(tkShort(x.name))}</option>`).join('')}</select>`:''}${tkMoreMenu(p.id,'edit','del-person',tkFsMenu(p))}</div>${TK.delArm?tkDelRow(p,'del-person',p.id):''}</section>
 
     ${tkGitHelpHTML(d,p)}<div class="tk-tabrow"><div class="set-tabs" role="tablist" aria-label="Tracker">${tab('done',grp?"✅ What we've done":"✅ What I've done")}${tab('todo',`📝 To do<span class="tk-badge" aria-label="${open} open">${open}</span>`)}${tab('map','🗺 Project map')}</div><button type="button" class="chip tk-askai" data-tk="${ai?'ask-ai':'ask-copy'}" title="${ai?'Ask the AI about this tracker in the chat':'Copy a question about this tracker for any AI'}">💬 ${ai?'Ask AI':'Copy for AI'}</button></div>`;
   if(TK.tab==='todo')h+=tkTodoHTML(p);
@@ -11695,7 +11697,7 @@ function trackerPage(){
       h+='</ol>';
     }
   }
-  app.innerHTML=h;
+  app.innerHTML=h;tkFsAuto(p);
   /* chart wider than the box: start centred on the top box, or on the chosen file */
   tkGuideLoad();
   if(CHATOPEN&&ASKQ?.tk?.pid!==p.id)fillAsk();
@@ -11852,6 +11854,90 @@ function tkGitInfo(url){
 }
 const tkGitTokKey=g=>'rq-gittoken:'+g.host;
 const tkGitTok=g=>{try{return localStorage.getItem(tkGitTokKey(g))||''}catch(e){return ''}};
+/* 🔄 keep a tracker in step with a .md file on this computer (for example one a script rewrites every few hours).
+   Chrome and Edge keep the file handle in IndexedDB on this device, so the file is read again when the tracker opens, on focus and every 5 minutes.
+   Other browsers pick the file each time. Steps match by title + date, to-do items by text. Ticks stay.
+   Steps and open to-do items that came from the file and are gone from it are removed; steps from GitHub/GitLab or typed in stay. */
+const TK_FS={busy:false,need:'',chk:{}};
+const tkFsOk=()=>typeof window.showOpenFilePicker==='function'&&typeof indexedDB!=='undefined';
+function tkFsDB(){return new Promise((ok,no)=>{const r=indexedDB.open('revision-quiz-tkfiles',1);r.onupgradeneeded=()=>r.result.createObjectStore('h');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})}
+async function tkFsH(pid,h){const db=await tkFsDB();return new Promise((ok,no)=>{const w=h!==undefined,st=db.transaction('h',w?'readwrite':'readonly').objectStore('h'),r=!w?st.get(pid):h===null?st.delete(pid):st.put(h,pid);r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})}
+const tkHash=s=>{let h=5381;for(let i=0;i<s.length;i++)h=((h*33)^s.charCodeAt(i))>>>0;return h.toString(36)+':'+s.length};
+function tkFsApply(pid,text,fname){
+  const d=tkLoad(),p=d.people.find(x=>x.id===pid);if(!p)return 'That tracker is gone.';
+  const D=tkParse(text,fname),q=tkOneTracker(D.people,fname)[0];
+  if(!q||D.fallback||(!q.steps.length&&!q.todo.length))return `No steps or to-do items found in ${fname}, so nothing was changed.`;
+  const key=x=>String(x.title||'').trim().toLowerCase()+'|'+(x.date||''),tk=t=>String(t.text||'').trim().toLowerCase(),first=!p.fsync;
+  const steps=q.steps.filter(s=>s.title.trim()||s.why.trim()||s.did.length||s.result.trim()).map(tkCleanStep),todo=q.todo.filter(t=>t.text.trim()).map(tkCleanTodo);
+  const sIn=new Set(steps.map(key)),tIn=new Set(todo.map(tk)),imp0=new Set(tkArr(p.todo0).map(tk));let add=0,up=0,gone=0,tAdd=0,tGone=0;
+  for(const x of steps){const old=p.steps.find(o=>key(o)===key(x));
+    if(!old){x.fsrc=1;p.steps.push(x);add++;continue}
+    old.fsrc=1;const before=JSON.stringify(old);
+    for(const k of ['why','did','result','task','status'])old[k]=x[k];if(x.who)old.who=x.who;
+    for(const k of TK_XK){if(x[k]===undefined)continue;
+      if(k==='commits'){const c=[...x.commits];for(const o of tkArr(old.commits))if(!c.some(n=>n.hash.slice(0,7)===String(o.hash).slice(0,7)))c.push(o);old.commits=c.slice(0,20)}else old[k]=x[k]}
+    if(JSON.stringify(old)!==before)up++}
+  p.steps=p.steps.filter(o=>!o.fsrc||sIn.has(key(o))||(gone++,false));
+  if(first)for(const t of p.todo)if(imp0.has(tk(t)))t.fsrc=1;
+  for(const t of todo){const old=p.todo.find(o=>tk(o)===tk(t));
+    if(old){old.section=t.section;old.note=t.note;old.fsrc=1;if(t.done)old.done=true;continue}
+    t.fsrc=1;p.todo.push(t);tAdd++}
+  p.todo=p.todo.filter(o=>!o.fsrc||o.done||tIn.has(tk(o))||(tGone++,false));
+  p.todo0=todo.map(t=>({...t}));
+  for(const m of tkTeamClean(q.team))if(!tkArr(p.team).some(x=>x.name===m.name))(p.team=tkArr(p.team)).push(m);
+  p.fsync={name:tkCut(fname,120),at:Date.now(),hash:tkHash(text)};
+  if(!tkSave(d,p.id))return TK.msg;
+  const parts=[add&&tkPlural(add,'new step'),up&&tkPlural(up,'step')+' updated',gone&&tkPlural(gone,'old step')+' removed',tAdd&&tkPlural(tAdd,'new to-do item'),tGone&&tkPlural(tGone,'old to-do item')+' removed'].filter(Boolean);
+  return `Updated from ${fname} ✓ ${parts.length?parts.join(', ')+'.':'Nothing changed.'} Your ticks were kept.`;
+}
+/* read the linked file: null = not linked on this device, 'ask' = the browser needs a click first */
+async function tkFsRead(pid,ask){
+  let h=null;try{h=await tkFsH(pid)}catch(e){}
+  if(!h)return null;
+  let perm=h.queryPermission?await h.queryPermission({mode:'read'}):'granted';
+  if(perm!=='granted'){if(!ask)return 'ask';perm=await h.requestPermission({mode:'read'});if(perm!=='granted')return 'denied'}
+  const f=await h.getFile();return {text:await f.text(),name:f.name};
+}
+async function tkFsSync(pid,ask,quiet){
+  if(TK_FS.busy)return;TK_FS.busy=true;let show=!quiet;
+  try{const r=await tkFsRead(pid,ask);
+    if(r==='ask'){show=TK_FS.need!==pid;TK_FS.need=pid;return}
+    TK_FS.need='';
+    if(r==='denied'){TK.msg='The browser did not allow reading the file. Press Update now and choose Allow.';show=true;return}
+    if(!r){if(!quiet){TK.fsPick=pid;document.getElementById('tk-fsin')?.click()}return}
+    const p=tkLoad().people.find(x=>x.id===pid);
+    if(p?.fsync?.hash===tkHash(r.text)){if(!quiet)TK.msg=`Already up to date with ${r.name}.`;return}
+    TK.msg=tkFsApply(pid,r.text,r.name);show=true;
+  }catch(e){TK.msg=`Could not read the synced file (${errMsg(e)}). Use ⋯ › Change synced file to pick it again.`;show=true}
+  finally{TK_FS.busy=false;const a=document.activeElement;if(show&&VIEW==='tracker'&&!TK.imp&&!TK.form&&!(a&&/^(INPUT|TEXTAREA)$/.test(a.tagName)&&a.type!=='checkbox'&&a.type!=='file'))trackerPage()}
+}
+async function tkFsLink(pid){
+  if(!tkFsOk()){TK.fsPick=pid;document.getElementById('tk-fsin')?.click();return}
+  let h;try{[h]=await window.showOpenFilePicker({types:[{description:'Markdown',accept:{'text/markdown':['.md','.markdown','.txt']}}]})}catch(e){return}
+  try{await tkFsH(pid,h)}catch(e){}
+  TK_FS.chk[pid]=Date.now();TK_FS.need='';
+  const d=tkLoad(),p=d.people.find(x=>x.id===pid);if(p?.fsync){delete p.fsync.hash;tkSave(d,null)}
+  tkFsSync(pid,true,false);
+}
+async function tkFsFile(f){
+  const pid=TK.fsPick||tkCur(tkLoad())?.id;TK.fsPick='';if(!pid||!f)return;
+  try{TK.msg=tkFsApply(pid,await f.text(),f.name)}catch(e){TK.msg=`Could not read ${f.name}.`}
+  trackerPage();
+}
+function tkFsAuto(p){
+  if(!p?.fsync||!tkFsOk()||TK_FS.busy||Date.now()-(TK_FS.chk[p.id]||0)<20000)return;
+  TK_FS.chk[p.id]=Date.now();tkFsSync(p.id,false,true);
+}
+function tkFsLine(p){
+  const f=p.fsync,inp='<input type="file" id="tk-fsin" accept=".md,.markdown,.txt" hidden>';if(!f)return inp;
+  const need=TK_FS.need===p.id;
+  return `<p class="tk-git">📄 Synced with <b>${esc(f.name)}</b> · <span class="mut">last change ${esc(tkWhen(f.at))}${tkFsOk()?'':' · pick the file again to update on this browser'}</span>
+    <button type="button" class="chip" data-tk="fs-now"${TK_FS.busy?' disabled':''}>${need?'🔄 Allow and update':'🔄 Update now'}</button></p>${inp}`;
+}
+const tkFsMenu=p=>`<button role="menuitem" data-tk="fs-link" data-tv="${esc(p.id)}">📄 ${p.fsync?'Change synced file':'Keep in sync with a file'}</button>${p.fsync?`<button role="menuitem" data-tk="fs-unlink" data-tv="${esc(p.id)}">✖ Stop syncing the file</button>`:''}`;
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&VIEW==='tracker')try{tkFsAuto(tkCur(tkLoad()))}catch(e){}});
+window.addEventListener('focus',()=>{if(VIEW==='tracker')try{tkFsAuto(tkCur(tkLoad()))}catch(e){}});
+setInterval(()=>{if(!document.hidden&&VIEW==='tracker'){const p=(()=>{try{return tkCur(tkLoad())}catch(e){return null}})();if(p)TK_FS.chk[p.id]=0;tkFsAuto(p)}},300000);
 function tkGitLine(d,p){
   const repo=tkRepo(d,p),g=repo&&tkGitInfo(repo),top=tkTopOf(d,p),kids=top===p?tkKids(d,p):[];
   if(!g)return `<p class="tk-git"><button type="button" class="tk-fold" data-tk="edit">🔗 Link GitHub or GitLab</button> <span class="mut">to bring in commits and open pull requests</span></p>`;
@@ -11915,7 +12001,7 @@ async function tkGitSync(){
   trackerPage();
 }
 /* ⋯ menu: Edit, Download, Delete (Delete asks first in a row under the card) */
-const tkMoreMenu=(id,edit,del)=>`<details class="xio tk-more"><summary class="chip" aria-label="More: edit, download or delete" title="More"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="5" cy="12" r="2" fill="currentColor"/><circle cx="12" cy="12" r="2" fill="currentColor"/><circle cx="19" cy="12" r="2" fill="currentColor"/></svg></summary><div class="pf-menu" role="menu">${edit?`<button role="menuitem" data-tk="${edit}" data-tv="${esc(id)}">✏️ Edit</button>`:''}<button role="menuitem" data-tk="dl" data-tv="${esc(id)}">📥 Download (.md)</button><button role="menuitem" class="del" data-tk="${del}" data-tv="${esc(id)}">🗑 Delete</button></div></details>`;
+const tkMoreMenu=(id,edit,del,more='')=>`<details class="xio tk-more"><summary class="chip" aria-label="More: edit, download or delete" title="More"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="5" cy="12" r="2" fill="currentColor"/><circle cx="12" cy="12" r="2" fill="currentColor"/><circle cx="19" cy="12" r="2" fill="currentColor"/></svg></summary><div class="pf-menu" role="menu">${edit?`<button role="menuitem" data-tk="${edit}" data-tv="${esc(id)}">✏️ Edit</button>`:''}<button role="menuitem" data-tk="dl" data-tv="${esc(id)}">📥 Download (.md)</button>${more}<button role="menuitem" class="del" data-tk="${del}" data-tv="${esc(id)}">🗑 Delete</button></div></details>`;
 const tkDelRow=(x,del,id)=>`<div class="tk-delrow" role="alert"><span>Delete “${esc(x.name)}” and its ${tkPlural(x.steps.length,'step')}? This cannot be undone. Download it first to keep a copy.</span><div class="row"><button class="chip tk-arm" data-tk="${del}" data-tv="${esc(id)}">Yes, delete</button><button class="chip" data-tk="list-nodel">Cancel</button></div></div>`;
 /* "Project: X · Switch project" under the Tracker heading */
 function tkProjLine(n){const pn=tkPname(tkPid());return pn?`Project: <b>${esc(pn)}</b> · its Quiz and Tracker go together. ${n?'':'<button class="chip" data-a="projects">📁 Switch project</button>'}`:'Keep track of what you did and what is left, step by step. Make a project on Project → Switch project to group trackers with their Study.'}
@@ -12033,6 +12119,9 @@ function trackerAction(a,v,b){
   if(!trackerUser())return trackerPage();
   const d=tkLoad(),p=tkCur(d),redraw=()=>trackerPage();
   if(a!=='reset')TK.resetArm=false;if(a!=='del-person')TK.delArm=false;if(a!=='list-del')TK.listDel='';
+  if(a==='fs-link'){tkFsLink(v);return}
+  if(a==='fs-now'){if(p){TK_FS.chk[p.id]=Date.now();tkFsSync(p.id,true,false)}return}
+  if(a==='fs-unlink'){const x=d.people.find(y=>y.id===v);if(x){delete x.fsync;tkSave(d,null);tkFsH(v,null).catch(()=>{});TK.msg=`Stopped syncing “${x.name}” with a file. Its steps and to-do items stay.`}return redraw()}
   if(a==='list'){TK.list=true;TK.form=null;TK.imp=false;TK.msg='';return redraw()}
   if(a==='link'){const x=d.people.find(y=>y.id===v);if(x&&tkPid()){x.proj=tkPid();d.cur=x.id;tkSave(d,x.id);TK.msg=`Moved “${x.name}” into ${tkPname(tkPid())}.`}return redraw()}
   if(a==='list-back'||a==='list-nodel'){if(a==='list-back'){TK.list=false;TK.form=null;TK.msg=''}return redraw()}
@@ -12106,6 +12195,7 @@ app.addEventListener('change',e=>{
   if(el.dataset.tkid){const d=tkLoad(),p=tkCur(d),t=p?.todo.find(x=>x.id===el.dataset.tkid);if(!t)return;t.done=el.checked;tkSave(d);TK.resetArm=false;trackerPage();app.querySelector(`[data-tkid="${CSS.escape(t.id)}"]`)?.focus();return}
   if(el.id==='tk-target'){if(TK.draft)tkCollect();TK.target=el.value;if(TK.draft)trackerPage();return}
   if(el.id==='tk-useai'){TK.useAI=el.checked;ls.set('amlq-tracker-ai',el.checked);return}
+  if(el.id==='tk-fsin'){const f=el.files?.[0];el.value='';if(f)tkFsFile(f);return}
   if(el.id==='tk-file'){const files=[...(el.files||[])];el.value='';tkAddFiles(files)}
 });
 /* drag .md files onto the import box */
