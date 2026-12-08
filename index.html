@@ -650,7 +650,18 @@ table{width:100%;border-collapse:collapse;font-size:15px}td,th{padding:8px 6px;b
 .tk-id{flex:1 1 260px;min-width:0}.tk-name{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}.tk-name h3{margin:0;font-size:22px}.tk-id .mut{margin:4px 0 0}
 .tk-top .tk-acts{align-items:center}.tk-top select{max-width:min(16rem,70vw)}
 .tk-more>summary{width:44px;height:44px;min-width:44px;padding:0;display:inline-flex;align-items:center;justify-content:center}
-.tk-more .pf-menu{user-select:none;-webkit-user-select:none;min-width:210px}
+.tk-more .pf-menu{user-select:none;-webkit-user-select:none;min-width:190px}.tk-more .pf-menu button{white-space:nowrap}
+.tk-lrow .top{align-items:center}.tk-lacts{gap:8px}.tk-lacts .btn{min-height:44px;min-width:88px;display:inline-flex;align-items:center;justify-content:center}
+.tk-kgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:-2px 0 12px 18px;padding-left:14px;border-left:2px solid var(--line)}
+.tk-kcard{display:flex;flex-direction:column;gap:10px;margin:0;padding:14px;min-width:0}.tk-kcard.cur{border-color:var(--co)}.tk-kcard .tag{flex:none}
+.tk-kfoot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:auto;padding-top:10px;border-top:1px solid var(--line)}.tk-kfoot .mut{font-size:12px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tk-kfoot .btn{min-height:38px;min-width:0;padding:6px 16px}.tk-kfoot .tk-more>summary{width:38px;height:38px;min-width:38px}
+@media(max-width:600px){.tk-kgrid{margin-left:6px;padding-left:10px;grid-template-columns:1fr 1fr}.tk-kcard{padding:12px}.tk-kcard .tk-pname .mut{display:none}}
+@media(max-width:380px){.tk-kgrid{grid-template-columns:1fr}}
+.tk-fsec{margin-top:12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);padding:0 14px}.tk-fsec>summary{cursor:pointer;padding:12px 0;font-weight:650;list-style:none}.tk-fsec>summary::-webkit-details-marker{display:none}.tk-fsec>summary::before{content:"▸ ";color:var(--mut)}.tk-fsec[open]>summary::before{content:"▾ "}
+.tk-fsec>summary .mut{font-weight:400;font-size:13px;margin-left:6px}.tk-fsec[open]{padding-bottom:14px}.tk-fsec .field-row{margin-top:10px}.tk-fsec textarea{width:100%;box-sizing:border-box}.tk-form .field .mut{font-weight:400}
+.tk-how{margin:10px 0 0;padding-left:20px;font-size:13.5px;line-height:1.6;color:var(--mut)}.tk-how li{margin:3px 0}.tk-how b{color:var(--ink)}.tk-how a{color:var(--co)}.tk-how .chip{min-height:32px;padding:4px 12px;font-size:13px;vertical-align:middle}
+.tk-githelp{margin-top:12px;border:1px solid var(--amb)}.tk-githelp h3{margin:0 0 4px}.tk-githelp>.mut{margin:0 0 8px}.tk-githelp .row{margin-top:8px;gap:8px}.tk-githelp .tk-small{font-size:12.5px;margin:10px 0 0}
 .tk-crumb{margin:0 0 4px;font-size:13px;color:var(--mut)}.tk-crumb button{border:0;background:none;padding:0;color:var(--co);font:inherit;font-weight:700;cursor:pointer}.tk-crumb button:hover{text-decoration:underline}
 .tk-lrow.kid{margin-left:28px;position:relative}.tk-lrow.kid::before{content:"";position:absolute;left:-18px;top:-12px;bottom:50%;width:12px;border-left:2px solid var(--line);border-bottom:2px solid var(--line);border-bottom-left-radius:8px}
 .tk-people{margin-top:12px}.tk-people h3 .mut{font-size:13px;font-weight:500}.tk-plist{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;margin-top:12px}
@@ -760,7 +771,7 @@ table{width:100%;border-collapse:collapse;font-size:15px}td,th{padding:8px 6px;b
 .tk-file{background:none;border:0;padding:0;color:var(--co);cursor:pointer;font:inherit;text-align:left;overflow-wrap:anywhere}.tk-file:hover{text-decoration:underline}.tk-file.sel{font-weight:700}
 .tk-link{text-decoration:none;margin:0}
 .tk-team{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px}
-.tk-more{margin-top:8px}.tk-more summary{cursor:pointer;color:var(--mut);font-size:13.5px;padding:4px 0}.tk-more .field{margin-top:8px}
+details.tk-more:not(.xio){margin-top:8px}details.tk-more:not(.xio) summary{cursor:pointer;color:var(--mut);font-size:13.5px;padding:4px 0}.tk-more .field{margin-top:8px}
 .tk-mapdir{margin:12px 0}.tk-tiles{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .tk-tile{border:1px solid var(--line);border-radius:8px;padding:6px 9px;font:12.5px Inter,sans-serif;cursor:pointer;background:var(--bg);color:inherit;display:inline-flex;gap:6px;align-items:center;max-width:100%;overflow-wrap:anywhere}
 .tk-tile small{color:var(--mut);font-weight:700}.tk-tile.h2{background:color-mix(in srgb,var(--co) 22%,var(--bg))}.tk-tile.h3{background:color-mix(in srgb,var(--co) 48%,var(--bg))}
@@ -3124,7 +3135,7 @@ function chCopy(t,btn){const ok=()=>{btn.textContent='Copied ✓';setTimeout(()=
 const chatDate=new Intl.DateTimeFormat(undefined,{dateStyle:'medium',timeStyle:'short'});
 const chatPrompts=['Why is this the answer?','Explain in simple words','Give me a hint'];
 const chatPromptsGeneral=['Quiz me with one question','Explain a key idea simply','What should I revise first?'];
-const chatPromptsTracker=['What should I do next?','What is behind or at risk?','Sum up my progress for my report'];
+const chatPromptsTracker=['What should I do next?','What is behind or at risk?','Sum up my progress for my report','How do I link GitHub or GitLab?'];
 const promptButtons=()=>(ASKQ&&ASKQ.q?chatPrompts:ASKQ?.tk?chatPromptsTracker:chatPromptsGeneral).map(text=>`<button class="chip" data-chat-prompt type="button" ${ASKING?'disabled':''}>${text}</button>`).join('');
 function chatGroups(){
   const groups=new Map();
@@ -3212,7 +3223,7 @@ function ansUI(){
 async function ask(){
   const t=document.getElementById('askin');const text=((t&&t.value)||'').trim();if(!text||ASKING||!ASKQ||!SAMPLE)return;
   const {q,reveal,order,where,lab,tk}=ASKQ,choiceOrder=order?.join(','),questionId=q?.id,chat=CHAT,extra=tk?CHAT_EXTRA:'';CHAT_EXTRA='';
-  const intro=tk?TK_COACH+'\n\nThe tracker:\n'+tkChatCtx(tk.pid):q?'You are a patient tutor for a '+COURSE+'. Follow the course material and its examples. Stay within '+TOPICS+'.':'You are a study tutor for a '+COURSE+'. Stay within '+TOPICS+'. There is no quiz question on screen. Answer the student’s own question directly.'+(lab?' The selected lab is '+where+'.':'');
+  const intro=tk?TK_COACH+'\n\nThe tracker:\n'+tkChatCtx(tk.pid)+(TK_GUIDE_TXT?'\n\nHow the app’s Tracker works (use this when the student asks how to use it):\n'+TK_GUIDE_TXT:''):q?'You are a patient tutor for a '+COURSE+'. Follow the course material and its examples. Stay within '+TOPICS+'.':'You are a study tutor for a '+COURSE+'. Stay within '+TOPICS+'. There is no quiz question on screen. Answer the student’s own question directly.'+(lab?' The selected lab is '+where+'.':'');
   const ctx=intro+'\nInterpret short messages, typos and Singlish. If the request is unclear, ask one short clarification. Reply in English unless the student writes in another language.\n'+ansFmt(reveal)+(q?'\n\n'+askQuestionContext(ASKQ):'')+(q&&PROJ?.files?.[q.l]?'\n\nCourse material for this topic:\n'+PROJ.files[q.l].slice(0,15000):'');
   const userMessage={role:'user',content:text,hint:!reveal,choiceOrder,questionId,time:Date.now(),where,...(extra?{extra:extra.slice(0,6000)}:{})};
   chat.m.push(userMessage);chatSave(chat);if(t){t.value='';t.style.height=''}
@@ -8870,7 +8881,7 @@ function trackerPage(){
   h+=`<div class="gap"></div><section class="zone tk-top"><div class="tk-id">${top!==p?`<p class="tk-crumb"><button type="button" data-tk="open" data-tv="${esc(top.id)}">${esc(top.name)}</button> › ${esc(tkShort(p.name))}</p>`:''}<div class="tk-name"><h3>${esc(p.name)}</h3>${p.role?`<span class="tk-role">${esc(p.role)}</span>`:''}</div><p class="mut">${(grp?[tkPlural(kids.length,'person','people'),tkPlural(gS.length,'step')+' in all',gOpen+' to do left']:[tkPlural(p.steps.length,'step')+(p.steps.length?` (${sDone} done)`:''),p.todo.length?`${open} of ${p.todo.length} to-do left`:'no to-do items']).concat(p.updated?'changed '+tkWhen(p.updated):'').filter(Boolean).join(' · ')}</p>${tkGitLine(d,p)}</div>
     <div class="tk-acts">${mine.length>1?`<select id="tk-person" aria-label="Switch tracker" title="Switch tracker">${mine.map(x=>`<option value="${esc(x.id)}"${x.id===p.id?' selected':''}>${tkIsTop(d,x)?esc(x.name):'\u2003↳ '+esc(tkShort(x.name))}</option>`).join('')}</select>`:''}${tkMoreMenu(p.id,'edit','del-person')}</div>${TK.delArm?tkDelRow(p,'del-person',p.id):''}</section>
 
-    <div class="tk-tabrow"><div class="set-tabs" role="tablist" aria-label="Tracker">${tab('done',grp?"✅ What we've done":"✅ What I've done")}${tab('todo',`📝 To do<span class="tk-badge" aria-label="${open} open">${open}</span>`)}${tab('map','🗺 Project map')}</div><button type="button" class="chip tk-askai" data-tk="${ai?'ask-ai':'ask-copy'}" title="${ai?'Ask the AI about this tracker in the chat':'Copy a question about this tracker for any AI'}">💬 ${ai?'Ask AI':'Copy for AI'}</button></div>`;
+    ${tkGitHelpHTML(d,p)}<div class="tk-tabrow"><div class="set-tabs" role="tablist" aria-label="Tracker">${tab('done',grp?"✅ What we've done":"✅ What I've done")}${tab('todo',`📝 To do<span class="tk-badge" aria-label="${open} open">${open}</span>`)}${tab('map','🗺 Project map')}</div><button type="button" class="chip tk-askai" data-tk="${ai?'ask-ai':'ask-copy'}" title="${ai?'Ask the AI about this tracker in the chat':'Copy a question about this tracker for any AI'}">💬 ${ai?'Ask AI':'Copy for AI'}</button></div>`;
   if(TK.tab==='todo')h+=tkTodoHTML(p);
   else if(TK.tab==='map')h+=tkMapHTML(d,p,ai);
   else{
@@ -8894,6 +8905,7 @@ function trackerPage(){
   }
   app.innerHTML=h;
   /* chart wider than the box: start centred on the top box, or on the chosen file */
+  tkGuideLoad();
   if(CHATOPEN&&ASKQ?.tk?.pid!==p.id)fillAsk();
   const ch=app.querySelector('.tk-chart');if(ch){const on=ch.querySelector('.tk-oc.on');ch.scrollLeft=on?on.getBoundingClientRect().left-ch.getBoundingClientRect().left-ch.clientWidth/2+on.offsetWidth/2:(ch.scrollWidth-ch.clientWidth)/2}
 }
@@ -8994,11 +9006,18 @@ function tkListHTML(d,p){
   h+=`<p class="mut" style="margin:8px 0 0">${tkProjLine()}</p><div class="gap"></div><h2 style="font-size:22px;margin-bottom:12px">${pn?'Trackers in '+esc(pn):'My trackers'}</h2><div class="plist">`;
   if(!mine.length)h+=`<p class="mut">No trackers in this project yet. Press <b>+ New tracker</b> or <b>📥 Import</b>${loose.length?', or move one in from below':''}.</p>`;
   const fold=new Set(tkArr(ls.get('amlq-tracker-fold',[])));
-  for(const x of tkOrdered(d)){const id=esc(x.id),td=x.todo.length,dn=x.todo.filter(t=>t.done).length,arm=TK.listDel===x.id,kid=!tkIsTop(d,x),nk=kid?0:tkKids(d,x).length;
-    if(kid&&fold.has(x.parent)&&x.id!==d.cur)continue;
+  let kidBuf=[];const flush=()=>{if(kidBuf.length){h+=`<div class="tk-kgrid">${kidBuf.join('')}</div>`;kidBuf=[]}};
+  for(const x of tkOrdered(d)){const id=esc(x.id),td=x.todo.length,dn=x.todo.filter(t=>t.done).length,arm=TK.listDel===x.id,kid=!tkIsTop(d,x),nk=kid?0:tkKids(d,x).length,cur=x.id===d.cur;
+    if(kid&&fold.has(x.parent)&&!cur)continue;
+    const pct=td?Math.round(dn/td*100):0,acts=`<div class="row tk-lacts"><button class="btn${cur?' alt':''}" data-tk="open" data-tv="${id}">${cur?'Open ✓':'Open'}</button>${tkMoreMenu(x.id,'rename','list-del')}</div>`;
+    if(kid){const nm=tkShort(x.name);
+      kidBuf.push(`<div class="card tk-kcard${cur?' cur':''}"><div class="tk-ptop"><span class="tk-av" aria-hidden="true">${esc((nm.trim()[0]||'?').toUpperCase())}</span><span class="tk-pname"><b>${esc(nm)}</b>${x.role?`<span class="mut">${esc(x.role)}</span>`:''}</span>${cur?'<span class="tag">Open now</span>':''}</div>
+        <div class="tk-pnums"><span><b>${x.steps.length}</b> ${x.steps.length===1?'step':'steps'}</span><span><b>${td?dn+'/'+td:'0'}</b> to-do done</span></div><span class="tk-pbar" role="img" aria-label="${pct}% of to-do done"><i style="width:${pct}%"></i></span>
+        <div class="tk-kfoot"><span class="mut" title="Last changed">${x.updated?'🕒 '+esc(tkWhen(x.updated)):''}</span>${acts}</div>${arm?tkDelRow(x,'list-del',x.id):''}</div>`);continue}
+    flush();
     const info=[x.role,nk?tkPlural(nk,'person','people'):'',x.steps.length||!nk?tkPlural(x.steps.length,'step'):'',td?`${dn} of ${td} to-do done`:'',x.updated?'changed '+tkWhen(x.updated):''].filter(Boolean).map(esc).join(' · ');
-    const pct=td?Math.round(dn/td*100):0;
-    h+=`<div class="card tk-lrow${x.id===d.cur?' cur':''}${kid?' kid':''}"><div class="top"><div class="tk-lmain"><b>${nk?'👥 ':''}${esc(kid?tkShort(x.name):x.name)}</b>${x.id===d.cur?' <span class="tag">Open now</span>':''}<div class="mut">${info}</div>${nk?`<button type="button" class="tk-fold" data-tk="list-fold" data-tv="${id}" aria-expanded="${!fold.has(x.id)}">${fold.has(x.id)?'▸ Show':'▾ Hide'} ${tkPlural(nk,'person','people')}</button>`:''}${dn?`<div class="bar tk-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-label="To-do done"><i style="width:${pct}%"></i></div>`:''}</div><div class="row tk-lacts"><button class="btn${x.id===d.cur?' alt':''}" data-tk="open" data-tv="${id}">Open</button>${tkMoreMenu(x.id,'rename','list-del')}</div></div>${arm?tkDelRow(x,'list-del',x.id):''}</div>`}
+    h+=`<div class="card tk-lrow${cur?' cur':''}"><div class="top"><div class="tk-lmain"><b>${nk?'👥 ':''}${esc(x.name)}</b>${cur?' <span class="tag">Open now</span>':''}<div class="mut">${info}</div>${nk?`<button type="button" class="tk-fold" data-tk="list-fold" data-tv="${id}" aria-expanded="${!fold.has(x.id)}">${fold.has(x.id)?'▸ Show':'▾ Hide'} ${tkPlural(nk,'person','people')}</button>`:''}${dn?`<div class="bar tk-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-label="To-do done"><i style="width:${pct}%"></i></div>`:''}</div>${acts}</div>${arm?tkDelRow(x,'list-del',x.id):''}</div>`}
+  flush();
   h+='</div>';
   /* all trackers share one synced item, capped at 800 KB (Firebase allows 1 MB per item) */
   const kb=Math.ceil((localStorage.getItem(TK_KEY)||'').length/1024),pct=Math.min(100,Math.round(kb/800*100));
@@ -9019,6 +9038,19 @@ function npMakeTracker(pid,pname){
 /* ---------- GitHub / GitLab link: read commits and open pull or merge requests into the tracker (read only, nothing is written to the repo) ----------
    The repo link sits on the main tracker (people under it share it); each tracker can have its own username, so only that person's work comes in.
    A token for a private repo stays on this device only (key not starting with amlq-, so it is never synced). */
+/* how the tracker works, for the tracker chat (docs/TRACKER-GUIDE.md, loaded once) */
+let TK_GUIDE_TXT='',TK_GUIDE_ASKED=false;
+function tkGuideLoad(){if(TK_GUIDE_ASKED)return;TK_GUIDE_ASKED=true;try{fetch('docs/TRACKER-GUIDE.md',{cache:'no-cache'}).then(r=>r.ok?r.text():'').then(t=>{TK_GUIDE_TXT=String(t||'').slice(0,6000)}).catch(()=>{})}catch(e){}}
+const tkTokUrl=g=>g.gh?'https://github.com/settings/personal-access-tokens/new':'https://'+(g.host||'gitlab.com')+'/-/user_settings/personal_access_tokens?name=Revision%20Quiz%20tracker&scopes=read_api';
+/* why Get new work failed, and what to do (shown under the tracker card) */
+function tkGitHelpHTML(d,p){
+  const x=TK.gitHelp;if(!x||x.pid!==p.id)return '';const g=tkGitInfo(tkRepo(d,p));if(!g)return '';
+  const tok=`<a class="chip" href="${esc(tkTokUrl(g))}" target="_blank" rel="noopener noreferrer">🔑 Make a ${g.label} token ↗</a>`;
+  if(x.kind==='limit')return `<section class="zone tk-githelp" role="alert"><h3>⏳ ${g.label} is limiting requests</h3><p class="mut">Without a token you get about 60 requests an hour. Wait an hour, or add a read-only token so the limit is much higher.</p><div class="row">${tok}<button class="chip" data-tk="edit">✏️ Add it in Edit</button><button class="chip" data-tk="githelp-x">Close</button></div></section>`;
+  return `<section class="zone tk-githelp" role="alert"><h3>🔒 ${g.label} can’t see this repository</h3><p class="mut">It is private (or the link is wrong). A read-only token lets this tracker read it. You only do this once per device.</p>
+    <ol class="tk-how"><li>${tok} ${g.gh?'Choose <b>only this repository</b>, give <b>Contents</b> and <b>Pull requests</b> read-only access':'Keep the name, tick only <b>read_api</b>, pick an expiry date'}, then create it and copy the token.</li><li><button class="chip" data-tk="edit">✏️ Open Edit</button> paste it into <b>Access token</b>, then Save.</li><li>Press <b>🔄 Get new work</b> again.</li></ol>
+    <p class="mut tk-small">The token is kept only on this device and sent only to ${g.label}. A public repository needs no token. <button class="linkbtn" data-tk="githelp-x">Close</button></p></section>`;
+}
 const TK_GIT={busy:''};
 function tkGitInfo(url){
   const m=/^https:\/\/([^/]+)\/(.+?)\/?$/.exec(url||'');if(!m)return null;
@@ -9077,13 +9109,13 @@ async function tkGitSync(){
   const repo=tkRepo(d,p),g=repo&&tkGitInfo(repo);if(!g)return;
   /* a main tracker gets the work of each linked person into their own tracker; with nobody linked it gets everyone's work, tagged by author */
   const top=tkTopOf(d,p),linked=top===p?[...(p.gituser?[p]:[]),...tkKids(d,p).filter(k=>k.gituser)]:[],targets=linked.length?linked:[p];
-  TK_GIT.busy=p.id;TK.msg='';trackerPage();
+  TK_GIT.busy=p.id;TK.msg='';TK.gitHelp=null;trackerPage();
   const group=[top,...tkKids(d,top)];let addS=0,addC=0,more=false,err='';
   for(const t of targets){
     try{const r=await tkGitPull(g,t,t.gituser||'',group);
       const steps=r.steps.map(x=>({id:tkId(),title:x.title||'Commit',date:/^\d{4}-\d{2}-\d{2}$/.test(x.date)?x.date:'',why:'',did:x.did.slice(0,20),result:'',task:tkCut(x.task,40),...(x.who?{who:tkCut(x.who,40)}:{}),...tkExtra(x),status:tkSt(x.status)}));
       t.steps.push(...steps);t.gitAt=Date.now();addS+=steps.length;addC+=r.n;more=more||r.more}
-    catch(e){err=e?.git==='nf'?`${g.label} said the repository was not found. If it is private, add a read-only access token under ⋯ → Edit.`:e?.git==='limit'?`${g.label} is limiting requests right now. Try again in an hour, or add an access token under ⋯ → Edit.`:'Could not reach '+g.label+' ('+(e?.detail||errMsg(e))+').';break}
+    catch(e){if(e?.git==='nf'||e?.git==='limit'){TK.gitHelp={pid:p.id,kind:e.git};err='Could not get new work: see the steps below.';break}err=e?.git==='nf'?`${g.label} said the repository was not found. If it is private, add a read-only access token under ⋯ → Edit.`:e?.git==='limit'?`${g.label} is limiting requests right now. Try again in an hour, or add an access token under ⋯ → Edit.`:'Could not reach '+g.label+' ('+(e?.detail||errMsg(e))+').';break}
   }
   p.gitAt=Date.now();TK_GIT.busy='';
   if(addS||!err)tkSave(d,p.id);
@@ -9091,7 +9123,7 @@ async function tkGitSync(){
   trackerPage();
 }
 /* ⋯ menu: Edit, Download, Delete (Delete asks first in a row under the card) */
-const tkMoreMenu=(id,edit,del)=>`<details class="xio tk-more"><summary class="chip" aria-label="More: edit, download or delete" title="More"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="5" cy="12" r="2" fill="currentColor"/><circle cx="12" cy="12" r="2" fill="currentColor"/><circle cx="19" cy="12" r="2" fill="currentColor"/></svg></summary><div class="pf-menu" role="menu">${edit?`<button role="menuitem" data-tk="${edit}" data-tv="${esc(id)}">✏️ Edit name, label, team</button>`:''}<button role="menuitem" data-tk="dl" data-tv="${esc(id)}">📥 Download as .md</button><button role="menuitem" class="del" data-tk="${del}" data-tv="${esc(id)}">🗑 Delete</button></div></details>`;
+const tkMoreMenu=(id,edit,del)=>`<details class="xio tk-more"><summary class="chip" aria-label="More: edit, download or delete" title="More"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="5" cy="12" r="2" fill="currentColor"/><circle cx="12" cy="12" r="2" fill="currentColor"/><circle cx="19" cy="12" r="2" fill="currentColor"/></svg></summary><div class="pf-menu" role="menu">${edit?`<button role="menuitem" data-tk="${edit}" data-tv="${esc(id)}">✏️ Edit</button>`:''}<button role="menuitem" data-tk="dl" data-tv="${esc(id)}">📥 Download (.md)</button><button role="menuitem" class="del" data-tk="${del}" data-tv="${esc(id)}">🗑 Delete</button></div></details>`;
 const tkDelRow=(x,del,id)=>`<div class="tk-delrow" role="alert"><span>Delete “${esc(x.name)}” and its ${tkPlural(x.steps.length,'step')}? This cannot be undone. Download it first to keep a copy.</span><div class="row"><button class="chip tk-arm" data-tk="${del}" data-tv="${esc(id)}">Yes, delete</button><button class="chip" data-tk="list-nodel">Cancel</button></div></div>`;
 /* "Project: X · Switch project" under the Tracker heading */
 function tkProjLine(n){const pn=tkPname(tkPid());return pn?`Project: <b>${esc(pn)}</b> · its Study and Tracker go together. ${n?'':'<button class="chip" data-a="projects">📁 Switch project</button>'}`:'Keep track of what you did and what is left, step by step. Make a project on Study → Projects to group trackers with their Study.'}
@@ -9113,13 +9145,19 @@ function tkDownload(p){
   a.href=url;a.download=(p.name.replace(/[\\/:*?"<>|]+/g,' ').trim()||'tracker')+'.md';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 function tkFormHTML(p){
-  return `<div class="gap"></div><form class="zone" id="tk-pform"><h3>${p?'Edit tracker':'New tracker'}</h3><div class="row field-row" style="margin-top:10px"><label class="field">Project name<input id="tk-fname" type="text" maxlength="80" required value="${esc(p?.name||'')}" placeholder="e.g. AIM ShopSphere"></label><label class="field">Label (optional)<input id="tk-frole" type="text" maxlength="60" value="${esc(p?.role||'')}" placeholder="e.g. School, Personal"></label>${p?tkProjSelect(p.proj):''}${tkParentSelect(p)}</div>
-    <label class="field" style="margin-top:10px">Code repository link (optional, so commits open the full change)<input id="tk-frepo" type="url" maxlength="220" value="${esc(p?.repo||'')}" placeholder="https://github.com/you/project or https://gitlab.com/group/project"></label>
-    <div class="row field-row" style="margin-top:10px"><label class="field">GitHub or GitLab username or commit name (optional: only this person’s work; separate several with commas)<input id="tk-fgituser" type="text" maxlength="120" value="${esc(p?.gituser||'')}" placeholder="e.g. junqi, Kok Jun Qi" autocomplete="off"></label>
-    <label class="field">Access token, only for a private repo<input id="tk-ftoken" type="password" maxlength="200" autocomplete="off" placeholder="${p&&tkRepo(tkLoad(),p)&&tkGitTok(tkGitInfo(tkRepo(tkLoad(),p)))?'Saved on this device (type to replace, or a space to remove)':'Read-only token'}"></label></div>
-    <p class="mut" style="margin:6px 0 0;font-size:13px">The token stays on this device and is never synced or sent anywhere except to GitHub or GitLab. Make one that can only read (GitHub: fine-grained, Contents and Pull requests read-only; GitLab: read_api).</p>
-    <label class="field" style="margin-top:10px">Team (optional, one per line: Name – Role)<textarea id="tk-fteam" rows="3" maxlength="2000" placeholder="Alex – Frontend&#10;Sam – Backend">${esc(tkArr(p?.team).map(m=>m.name+(m.role?' – '+m.role:'')).join('\n'))}</textarea></label>
-    <div class="row" style="margin-top:12px"><button class="btn">${p?'Save':'Create'}</button><button type="button" class="btn alt" data-tk="form-cancel">Cancel</button></div></form>`;
+  const d=tkLoad(),own=p?.repo||'',inh=p&&!own?tkRepo(d,p):'',g=tkGitInfo(own||inh),hasTok=!!(g&&tkGitTok(g)),gitOpen=!!(own||inh||p?.gituser),team=tkArr(p?.team);
+  const tokLinks=g?`<a href="${esc(tkTokUrl(g))}" target="_blank" rel="noopener noreferrer">Make a ${g.label} token ↗</a>`:`<a href="${esc(tkTokUrl({gh:true}))}" target="_blank" rel="noopener noreferrer">GitHub token ↗</a> · <a href="${esc(tkTokUrl({gh:false,host:'gitlab.com'}))}" target="_blank" rel="noopener noreferrer">GitLab token ↗</a>`;
+  return `<div class="gap"></div><form class="zone tk-form" id="tk-pform"><h3>${p?'Edit tracker':'New tracker'}</h3><div class="row field-row" style="margin-top:10px"><label class="field">Name<input id="tk-fname" type="text" maxlength="80" required value="${esc(p?.name||'')}" placeholder="e.g. AIM ShopSphere"></label><label class="field">Label<input id="tk-frole" type="text" maxlength="60" value="${esc(p?.role||'')}" placeholder="Optional, e.g. Front end"></label>${p?tkProjSelect(p.proj):''}${tkParentSelect(p)}</div>
+    <details class="tk-fsec"${gitOpen?' open':''}><summary>🔗 Link GitHub or GitLab <span class="mut">optional · brings in commits and merge requests</span></summary>
+      <label class="field">Repository link<input id="tk-frepo" type="url" maxlength="220" value="${esc(own)}" placeholder="${inh?esc('Uses '+tkTopOf(d,p).name+'’s: '+inh.replace(/^https:\/\//,'')):'https://gitlab.com/group/project'}"></label>
+      <div class="row field-row"><label class="field">Whose work<input id="tk-fgituser" type="text" maxlength="120" value="${esc(p?.gituser||'')}" placeholder="Username or commit name, e.g. Hub234JQ, Kok Jun Qi" title="Several names: put commas between" autocomplete="off"></label>
+      <label class="field">Access token<input id="tk-ftoken" type="password" maxlength="200" autocomplete="off" placeholder="${hasTok?'Saved on this device · type to replace, a space to remove':'Private repo only: paste a read-only token'}"></label></div>
+      <ol class="tk-how"><li><b>Public repo:</b> paste the link. That’s all.</li><li><b>Private repo:</b> ${tokLinks}, tick <b>read_api</b> (GitLab) or <b>Contents + Pull requests: read</b> (GitHub), then paste it above. It stays on this device only.</li><li>Save, then press <b>🔄 Get new work</b> on the tracker.</li></ol>
+    </details>
+    <details class="tk-fsec"${team.length?' open':''}><summary>👥 Team list <span class="mut">optional · one per line: Name – Role</span></summary>
+      <textarea id="tk-fteam" rows="3" maxlength="2000" aria-label="Team, one per line: Name – Role" placeholder="Alex – Frontend&#10;Sam – Backend">${esc(team.map(m=>m.name+(m.role?' – '+m.role:'')).join('\n'))}</textarea>
+    </details>
+    <div class="row" style="margin-top:14px"><button class="btn">${p?'Save':'Create'}</button><button type="button" class="btn alt" data-tk="form-cancel">Cancel</button></div></form>`;
 }
 /* Edit / New form: which main tracker this one sits under (new trackers go under the project's main tracker) */
 function tkParentSelect(p){
@@ -9250,6 +9288,7 @@ function trackerAction(a,v,b){
     return tkToChat((q||'Explain this step simply')+' (step: '+tkCut(s.title,60)+')',tkStepText(p,s,'').replace(/\nMy question:[\s\S]*$/,''))}
   if(a==='ask-ai'){const q=b.dataset.q||'';return tkToChat(q)}
   if(a==='ask-copy'){const t=tkAskText(p,'What should I do next?'),done=()=>{TK.msg='Copied a question about this tracker ✓ Paste it into Claude, ChatGPT or Gemini.';redraw()};try{navigator.clipboard.writeText(t).then(done,()=>{TK.msg='Copy was blocked by the browser. Connect an AI in Settings to ask here.';redraw()})}catch(e){}return}
+  if(a==='githelp-x'){TK.gitHelp=null;return redraw()}
   if(a==='sugg')return tkSuggest(p);
   if(a==='sugg-close'){TK.sugg=null;return redraw()}
   if(a==='sugg-add'&&TK.sugg?.pid===p.id){const pick=TK.sugg.items.filter(x=>x.on);
