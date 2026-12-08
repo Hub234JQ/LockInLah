@@ -193,7 +193,7 @@ h1:focus,h2:focus,h3:focus,[tabindex="-1"]:focus{outline:none}.start-timer b{dis
 .own-txt{display:grid;flex:1;min-width:0;line-height:1.3}.own-txt b{font-size:14.5px}.own-txt .mut{font-size:12.5px}.own-txt small{font-size:11px;opacity:.6;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .own-go{opacity:.45;font-size:13px}.own-row:hover .own-go{opacity:1}.own-copy{flex:0 0 auto;background:none;border:0;color:var(--mut);cursor:pointer;font-size:15px;padding:6px 8px;margin-right:2px;border-radius:8px;opacity:0}.own-row:hover .own-copy,.own-copy:focus-visible{opacity:1}.own-copy:hover{color:var(--fg);background:color-mix(in srgb,var(--fg) 10%,transparent)}
 @media(hover:none){.own-copy{opacity:.7}}.own-none{margin-top:10px}
-.help-tabs{display:flex;gap:8px;margin:4px 0 14px}.help-list{display:grid;gap:10px}
+.help-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:4px 0 14px;max-width:480px;padding:4px;border:1px solid var(--line);border-radius:14px;background:var(--bg)}.help-tabs .chip{justify-content:center;border-color:transparent;white-space:nowrap}.help-q{width:100%;margin:0 0 12px;padding:11px 14px;border-radius:12px}.help-list{display:grid;gap:10px}
 .help-sec summary{cursor:pointer;font-weight:700;font-size:17px;display:flex;align-items:center;gap:10px;list-style:none}.help-sec summary::-webkit-details-marker{display:none}.help-sec summary::after{content:'+';margin-left:auto;color:var(--mut);font-weight:400;font-size:20px}.help-sec[open] summary::after{content:'–'}
 .help-ic{width:32px;height:32px;border-radius:9px;display:grid;place-items:center;background:var(--bg);font-size:17px;flex:none}
 .help-sec ol{margin:12px 0 0;padding-left:22px;display:grid;gap:8px;line-height:1.5}
@@ -890,8 +890,10 @@ table{width:100%;border-collapse:collapse;font-size:15px}td,th{padding:8px 6px;b
   .pf-links{grid-template-columns:repeat(2,minmax(0,1fr))}
   .pf-links .pf-link{flex-direction:row;min-width:0;padding:8px;overflow-wrap:anywhere}
   .pf-out{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
-  .help-tabs{flex-wrap:wrap}
-  .help-tabs .chip{min-height:44px;white-space:normal}
+  .help-tabs{max-width:none}
+  .help-tabs .chip{min-height:42px;padding-left:6px;padding-right:6px;font-size:13.5px;gap:4px}
+  .help-tabs .help-new{display:none}
+  .help-sec summary{font-size:16px}
   #ov-head{overflow-wrap:anywhere}
   .ov-card .ov-cta .btn{min-height:44px}
   body{padding-bottom:var(--navh,64px)}
@@ -12230,7 +12232,7 @@ function toWhere(){stopSongPreview();if(typeof GATE!=='undefined'&&GATE&&(!SY.us
 /* ----- Help: a short user guide and "What's new" (the version history). A dot on Help shows until you open What's new. ----- */
 const APP_VER='3.7';
 const CHANGES=[
-  {v:'3.7',d:'8 Dec 2026',items:['Install Revision Quiz from the login page or Profile','Review saved questions offline and sync when you reconnect','Enable notifications for upcoming dates from the Timeline','Karaoke opens at song search and Play as guest opens the game library','Profile fits better on phones: name no longer hides behind coins, stats in one row','Games page: coins at the top, coloured game cards and a Last played tag','Quiz page: a bigger Start button, and Resume and Settings keep their names on phones']},
+  {v:'3.7',d:'8 Dec 2026',items:['Install Revision Quiz from the login page or Profile','Review saved questions offline and sync when you reconnect','Enable notifications for upcoming dates from the Timeline','Karaoke opens at song search and Play as guest opens the game library','Profile fits better on phones: name no longer hides behind coins, stats in one row','Games page: coins at the top, coloured game cards and a Last played tag','Quiz page: a bigger Start button, and Resume and Settings keep their names on phones','Help: search the guide, and the tabs fit in one row on phones']},
   {v:'3.6',d:'8 Dec 2026',items:['Account types: Super admin, Admin, User and Guest; your type shows on your Profile','Admin: Feedback list loads for admins','Fixed: adding a date by hand on the Timeline works again']},
   {v:'3.5',d:'8 Dec 2026',items:['Feedback: report a bug or share an idea from Help → Feedback, and see its status','Edit project: name, Quiz topics and Tracker in separate sections','Rename a project from the ✏️ beside its title','Timeline: dates imported from a PDF with only week numbers no longer vanish (set Week 1 first)','Anime quiz: the anime name box sits beside the title and works for Opening too']},
   {v:'3.4',d:'8 Dec 2026',items:['Easier to find on Google: clearer page title and description','A picture preview when you share the link in chats','What\'s new lists every version from 1.0; tap a version to open or close it']},
@@ -12253,7 +12255,7 @@ const HELP_GUIDE=[
   ['📚','Doing a quiz',['Open <b>Quiz</b>, tap the labs or topics you want, and choose the type (Single answer, Multiple answers or SAQ).','<b>▶ Start</b> begins a new set. <b>⏯ Resume</b> carries on where you stopped. <b>⚙ Settings</b> sets the limit, order and timer.','Each new Start clears your old answers for those labs, so you start fresh. To practise only mistakes, pick <b>Only my wrong ones</b> first.','After answering, read the explanation. Tap a number in the tracker to look back at any question.']],
   ['🗓','Timeline (tests and deadlines)',['On the Project page, type what it is and the date in any form: <i>23/11</i>, <i>23 Nov 2026</i>, <i>next Fri</i>, <i>in 3 days</i> or <i>week 6 Sun</i>.','<b>Import timetable</b> reads PDFs, screenshots, photos and CSV spreadsheets. Check the results from images before saving. Download the PDF review as a CSV to edit it outside the site.','Always check the list it finds: tick what to add, fix any date, then save the selected rows. Releases start unticked. Export the saved timeline as CSV and keep the ID column to update existing dates on re-import.','If a plan only says "Week 8", set <b>Week 1 starts on</b> and the dates fill in.']],
   ['📋','Tracker',['Keep a to-do list and the steps you did for a project.','Your next to-do shows on the Project page.']],
-  ['🎮','Games',['<b>Anime quiz</b>: guess from a picture, an opening or a character.','<b>Karaoke</b>: search an anime (AOT, Demon Slayer, "jjk op 2") or a song, pick it, then press Start and sing. Use headphones so the mic hears only you.','<b>Chess</b> and <b>Puzzles</b> (Sudoku, Mines, Block Drop).']],
+  ['🎮','Games',['<b>Anime quiz</b>: guess from a picture, an opening or a character.','<b>Karaoke</b>: search an anime (AOT, Demon Slayer, "jjk op 2") or a song, pick it, then press Start and sing. Use headphones so the mic hears only you.','<b>Chess</b> and <b>Puzzles</b> (Sudoku, Mines, Block Drop).','Every game gives <b>coins</b>. Your total shows on Games and Profile; tap it to see the coins leaderboard.']],
   ['✨','AI help',['Add an AI in <b>Profile → Settings → AI</b> to ask about a question or make new questions from your notes.','AI answers can be wrong. Check them against your notes.']],
   ['💬','Feedback and bugs',['Found a problem or have an idea? Open <b>Help → Feedback</b>, pick Bug, Idea or Other, and write what happened.','The page you were on, the app version and your browser are added for you.','Your reports show below the form with their status: New, In progress, Fixed or Won’t fix.']],
   ['🔒','Your data',['Your answers and timeline are saved in this browser. Signing in keeps a copy in your account.','Use <b>Export / Import</b> on the Quiz page to move or back up a project.']]
@@ -12265,12 +12267,14 @@ function helpPage(tab){
   if(VIEW!=='help')FB.from=VIEW;
   if(tab)HELP_TAB=tab;VIEW='help';RV=null;
   if(HELP_TAB==='new'){ls.set('amlq-seen-ver',APP_VER)}
-  const tabs=[['guide','📖 User guide'],['new',`🆕 What's new${helpSeen()?'':' <span class="help-new">new</span>'}`],['fb','💬 Feedback']];
+  const tabs=[['guide','📖 Guide'],['new',`🆕 What's new${helpSeen()?'':' <span class="help-new">new</span>'}`],['fb','💬 Feedback']];
   app.innerHTML=`<div class="dashboard-head"><div><h2>Help</h2><p class="mut">Version ${APP_VER} · how to use the app and what changed</p></div></div>
   <div class="help-tabs" role="tablist">${tabs.map(([k,l])=>`<button role="tab" class="chip${HELP_TAB===k?' on':''}" aria-selected="${HELP_TAB===k}" data-a="help-tab" data-v="${k}">${l}</button>`).join('')}</div>
-  ${HELP_TAB==='fb'?fbHTML():HELP_TAB==='guide'?`<div class="help-list">${HELP_GUIDE.map(([icon,title,steps],i)=>`<details class="zone help-sec"${i===0?' open':''}><summary><span class="help-ic" aria-hidden="true">${icon}</span>${title}</summary><ol>${steps.map(s=>`<li>${s}</li>`).join('')}</ol></details>`).join('')}</div>`
+  ${HELP_TAB==='fb'?fbHTML():HELP_TAB==='guide'?`<input id="help-q" class="help-q" type="search" placeholder="Search the guide, e.g. timer, import, coins" aria-label="Search the guide" autocomplete="off"><p id="help-none" class="mut" hidden>Nothing found. Try another word, or send it as Feedback.</p><div class="help-list">${HELP_GUIDE.map(([icon,title,steps],i)=>`<details class="zone help-sec"${i===0?' open':''}><summary><span class="help-ic" aria-hidden="true">${icon}</span>${title}</summary><ol>${steps.map(s=>`<li>${s}</li>`).join('')}</ol></details>`).join('')}</div>`
   :`<div class="help-acts"><button class="chip" data-a="help-all" data-v="1">Open all</button><button class="chip" data-a="help-all" data-v="0">Close all</button></div><div class="help-list">${CHANGES.map((c,i)=>`<details class="zone help-ver"${i===0?' open':''}><summary class="help-vh"><b>Version ${esc(c.v)}</b>${i===0?'<span class="help-new">latest</span>':''}<span class="mut">${esc(c.d)}</span></summary><ul>${c.items.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></details>`).join('')}</div>`}`;
   helpDot();
+  const hq=document.getElementById('help-q');
+  if(hq)hq.addEventListener('input',()=>{const q=hq.value.trim().toLowerCase();let n=0;app.querySelectorAll('.help-sec').forEach((d,i)=>{const hit=!q||d.textContent.toLowerCase().includes(q);d.hidden=!hit;if(hit)n++;d.open=q?hit:i===0});document.getElementById('help-none').hidden=n>0});
 }
 /* Feedback and bug reports: saved to Firestore feedback/{id}; the sender sees their own, admins see all and set a status */
 const FB_KINDS={bug:'🐞 Bug',idea:'💡 Idea',other:'💬 Other'};
