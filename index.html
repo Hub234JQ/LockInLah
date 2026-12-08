@@ -723,9 +723,15 @@ body.chat-open #menufab:not(.open){z-index:40}
 .folder-quiz-modes .chip{display:flex;flex-direction:column;align-items:flex-start;gap:2px;border-radius:12px;padding:12px 16px;text-align:left;font-weight:600}
 .folder-quiz-modes .chip small{font-weight:400;opacity:.85}
 .bonus-source-picker{min-width:0;margin-top:8px;border:1px solid var(--line);border-radius:12px;padding:10px 12px}
-#bonus-sources .bonus-source-group label{display:flex;align-items:center;gap:8px;min-height:40px;padding:6px 8px;border-radius:8px;overflow-wrap:anywhere;cursor:pointer}
-#bonus-sources .bonus-source-group label:hover{background:var(--bg)}
-#bonus-sources .bonus-source-group label input{flex:none;margin:0;accent-color:var(--co)}
+#bonus-sources .bonus-source-group label.bsrc{--tc:#a78bfa;display:flex;align-items:center;gap:12px;min-height:56px;padding:8px 12px;margin-bottom:6px;border:1px solid var(--line);border-radius:12px;background:var(--bg);cursor:pointer;transition:border-color .15s,background .15s}
+#bonus-sources .bonus-source-group label.bsrc:hover{border-color:color-mix(in srgb,var(--tc) 55%,var(--line))}
+#bonus-sources .bonus-source-group label.bsrc:has(input:checked){border-color:color-mix(in srgb,var(--tc) 60%,var(--line));background:radial-gradient(140% 120% at 100% 0%,color-mix(in srgb,var(--tc) 12%,transparent),transparent 65%),var(--bg)}
+.bsrc-ic{display:grid;place-items:center;flex:none;width:38px;height:38px;border-radius:10px;background:color-mix(in srgb,var(--tc) 18%,transparent);color:var(--tc)}.bsrc-ic .svi{margin:0;width:20px;height:20px}
+.bsrc-txt{flex:1;min-width:0;display:flex;flex-direction:column}.bsrc-txt b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bsrc-txt small{color:var(--mut);font-size:12.5px}
+#bonus-sources .bonus-source-group label.bsrc input{flex:none;width:20px;height:20px;margin:0;accent-color:var(--co);cursor:pointer}
+.bonus-source-group h5{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);margin:14px 0 8px}
+.bonus-source-picker{padding:12px}
+.bonus-bulk{display:flex;gap:2px;flex:none}.bonus-bulk button{border:0;background:transparent;color:var(--co);font:inherit;font-size:13.5px;font-weight:600;padding:8px 10px;border-radius:8px;cursor:pointer}.bonus-bulk button:hover{background:var(--zone)}
 .folder-quiz-start p{margin-bottom:8px}
 .folder-quiz-start p:empty{display:none}
 @media(max-width:520px){.bonus-source-toolbar .bonus-search{flex-basis:100%}.folder-quiz-start .btn{width:100%}}
@@ -750,7 +756,7 @@ body.chat-open #menufab:not(.open){z-index:40}
 #bonus-compile-limit.invalid{color:var(--no)}
 .compilation-settings details{grid-column:1/-1;border:1px solid var(--line);border-radius:10px;padding:0 12px}.compilation-settings summary{padding:10px 0;cursor:pointer;font-weight:600}.compilation-settings details[open]{padding-bottom:10px}
 .compilation-settings details .compilation-settings{margin-top:6px}
-#bonus-compile-export{margin-top:12px}#bonus-compile-export .row{flex-wrap:wrap}
+#bonus-compile-export{margin-top:12px}.export-quality{display:flex;flex-direction:column;gap:4px;max-width:28rem;margin-bottom:10px}.export-quality small{font-size:12.5px}#bonus-compile-export .row{flex-wrap:wrap}
 .compilation-player{position:relative;display:grid;overflow:hidden;border-radius:10px;background:#000;color:#fff}
 .compilation-player #bonus-player{width:100%;min-height:160px;aspect-ratio:16/9;object-fit:contain;border-radius:0}
 .compilation-controls{min-width:0;padding:8px 12px 4px;background:#111318;border-top:1px solid #ffffff26}
@@ -1037,7 +1043,7 @@ table{width:100%;border-collapse:collapse;font-size:15px}td,th{padding:8px 6px;b
 .pf-view{position:fixed;inset:0;z-index:100;display:grid;place-items:center;background:rgba(0,0,0,.78);cursor:zoom-out;padding:20px}.pf-view img{width:min(80vw,360px);aspect-ratio:1;object-fit:cover;border-radius:50%;box-shadow:0 0 0 4px var(--co)}
 .pf-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:18px}
 .pf-stat{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px 14px;min-width:0}.pf-stat b{display:block;font-size:26px;line-height:1.2}.pf-stat span{color:var(--mut);font-size:13px}
-.pf-links{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
+.pf-links{display:grid;grid-template-columns:none;grid-auto-columns:minmax(0,1fr);grid-auto-flow:column;gap:10px;margin-top:12px}
 .pf-link{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--ink);font:inherit;font-weight:600;cursor:pointer}.pf-link:hover{border-color:var(--co)}
 .pf-link.profile-help,.auth-help{display:none}
 @media (max-width:600px), (max-width:950px) and (max-height:500px) and (pointer:coarse){.pf-link.profile-help{display:flex}.auth-help{display:inline-flex;min-height:44px;align-items:center}}
@@ -1054,6 +1060,7 @@ table{width:100%;border-collapse:collapse;font-size:15px}td,th{padding:8px 6px;b
 .pf-acct-btn{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);border-radius:999px;background:transparent;color:var(--mut);font:inherit;font-size:13px;font-weight:500;cursor:pointer}
 .pf-acct-btn:hover,.pf-acct-btn:focus-visible{color:var(--ink);border-color:var(--co)}
 .pf-acct-btn[data-a=syncout]:hover{color:var(--no);border-color:var(--no)}
+.pf-acct .pf-gear{width:34px;padding:0;justify-content:center}.pf-gear .svi{margin:0;width:17px;height:17px}
 @media (max-width:560px){.pf-acct{margin-right:-96px;gap:6px}.pf-acct>*{min-height:30px;padding:3px 10px;font-size:12.5px}}
 @media (max-width:560px){.pf-coins{position:absolute;top:0;right:0}.pf-head{gap:12px}.pf-head .profile-avatar{width:64px;height:64px;font-size:20px}.pf-id{padding-right:96px;min-width:0;flex:1}.pf-name h2,.pf-name b{font-size:20px;overflow-wrap:anywhere}.pf-stats{gap:8px}.pf-stat{padding:10px}.pf-stat b{font-size:20px}.pf-stat span{font-size:11.5px;line-height:1.3;display:block}.pf-link{flex-direction:column;gap:2px;font-size:13px}}
 .modal{position:fixed;inset:0;background:rgba(5,8,20,.6);display:grid;place-items:center;padding:16px;z-index:50}
@@ -1088,7 +1095,7 @@ table{width:100%;border-collapse:collapse;font-size:15px}td,th{padding:8px 6px;b
   .set-tabs.settings-tabs{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(64px,1fr);overflow-x:auto}
   .settings-tabs .chip{min-width:0;min-height:44px;padding:4px 0;font-size:12px;display:flex;flex-direction:column;gap:0}
   .settings-tabs .chip .svi{margin:0}
-  .pf-links{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .pf-links{grid-template-columns:none}
   .pf-links .pf-link{flex-direction:row;min-width:0;padding:8px;overflow-wrap:anywhere}
   .pf-out{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
   .help-tabs{max-width:none}
@@ -3128,6 +3135,7 @@ const ICONS={
   gear:'<circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/>',
   sparkle:'<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/>',
   refresh:'<path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/>',
+  update:'<path d="M12 3v11"/><path d="m7.5 9.5 4.5 4.5 4.5-4.5"/><path d="M4 15v3a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-3"/>',
   puzzle:'<path d="M19.44 7.85c-.05.32.06.65.29.88l1.57 1.57a2.4 2.4 0 0 1 0 3.4l-1.61 1.62a.98.98 0 0 1-.84.27c-.47-.07-.8-.48-.97-.92a2.5 2.5 0 1 0-3.21 3.21c.44.17.85.5.92.97a.98.98 0 0 1-.27.84l-1.61 1.61a2.4 2.4 0 0 1-3.41 0l-1.57-1.57a1.03 1.03 0 0 0-.87-.29c-.5.08-.84.5-1.02.97a2.5 2.5 0 1 1-3.24-3.24c.47-.18.9-.52.97-1.02a1.03 1.03 0 0 0-.29-.87l-1.57-1.57a2.4 2.4 0 0 1 0-3.41l1.53-1.53c.24-.24.58-.35.92-.3.51.08.88.53 1.07 1.01a2.5 2.5 0 1 0 3.26-3.26c-.48-.2-.93-.56-1.01-1.07-.05-.34.06-.68.3-.92l1.53-1.53a2.4 2.4 0 0 1 3.4 0l1.57 1.57c.23.23.56.34.88.29.49-.07.84-.5 1.02-.97a2.5 2.5 0 1 1 3.24 3.24c-.47.18-.9.53-.97 1.02z"/>',gamepad:'<rect x="2" y="7" width="20" height="11" rx="5"/><path d="M7 11v3M5.5 12.5h3"/><circle cx="16" cy="11.5" r="1" fill="currentColor"/><circle cx="18" cy="13.5" r="1" fill="currentColor"/>',
   clipboard:'<rect x="5" y="4" width="14" height="18" rx="2"/><path d="M9 4V2h6v2M9 10h6M9 14h6M9 18h4"/>',
   trash:'<path d="M3 6h18M8 6V4h8v2M6 6l1 15h10l1-15M10 11v6M14 11v6"/>',
@@ -4294,7 +4302,7 @@ function profile(){
       <input id="profile-photo" type="file" accept="image/jpeg,image/png,image/webp" hidden></div>
     <div class="pf-id"><p class="mut pf-kicker">Profile <span class="role-tag role-${accountRole()}">${ROLE_LABEL[accountRole()]}</span></p>${editing?`<div class="pf-name-edit"><input id="profile-name" type="text" maxlength="40" aria-label="Display name" value="${esc(profileDraft.name)}" placeholder="${esc(defaultName)}"><button class="chip" data-a="profile-save" title="Save name" aria-label="Save name">✓</button><button class="chip" data-a="profile-cancel" title="Cancel" aria-label="Cancel">✕</button></div>`
       :`<div class="pf-name"><h2>${esc(identity)}</h2><button class="pf-pen" data-a="profile-edit" title="Edit name" aria-label="Edit name">✏️</button></div>`}
-      ${SY.user&&!SY.user.isAnonymous&&!editing?`<div class="pf-acct">${appInstallButton()}<button class="pf-acct-btn" data-a="syncin" title="Sign in with a different Google account">Switch account</button><button class="pf-acct-btn" data-a="syncout">↪ Sign out</button></div>`:''}
+      ${!editing?`<div class="pf-acct"><button class="pf-acct-btn pf-gear" data-a="settings" title="Settings" aria-label="Settings">${ic('gear')}</button>${SY.user&&!SY.user.isAnonymous?`${appInstallButton()}<button class="pf-acct-btn" data-a="syncin" title="Sign in with a different Google account">Switch account</button><button class="pf-acct-btn" data-a="syncout">↪ Sign out</button>`:''}</div>`:''}
       ${PF.msg?`<p class="mut" role="status" style="margin:4px 0 0;font-size:13px">${esc(PF.msg)}</p>`:''}</div>
     <button class="chip pf-coins" data-a="leaderboard" data-v="coins" title="Coins from all games · open the coins leaderboard">${coinTag()}</button></div>
     <div class="pf-stats">
@@ -4302,7 +4310,7 @@ function profile(){
       <div class="pf-stat"><b>${acc}</b><span>Quiz accuracy${attempted?` · ${correct} of ${attempted}`:''}</span></div>
       <div class="pf-stat pf-stat-anime"><b>${anime?.tried?Math.round(anime.correct/anime.tried*100)+'%':'–'}</b><span>Anime accuracy${anime?.tried?` · ${anime.correct} of ${anime.tried}`:''}</span></div>
     </div>
-    ${`<div class="pf-links"><button class="pf-link" data-a="friends" title="Your friends and invite link">👥<span>Friends</span></button><button class="pf-link" data-a="leaderboard">🏆<span>Leaderboard</span></button><button class="pf-link" data-a="settings" title="Look, study, AI and account settings">⚙️<span>Settings</span></button><button class="pf-link profile-help" data-a="help-open">❓<span>Help</span></button></div>`}</section>
+    ${`<div class="pf-links"><button class="pf-link" data-a="friends" title="Your friends and invite link">👥<span>Friends</span></button><button class="pf-link" data-a="leaderboard">🏆<span>Leaderboard</span></button><button class="pf-link profile-help" data-a="help-open">❓<span>Help</span></button></div>`}</section>
     ${rows?`<details class="zone pf-progress"><summary>Project accuracy</summary><ul>${rows}</ul></details>`:''}
     ${PF.view&&avatar?`<div class="pf-view" data-a="pf-view-close" role="dialog" aria-label="Profile photo, click to close"><img src="${esc(avatar)}" alt="" referrerpolicy="no-referrer"></div>`:''}
 `;
@@ -8162,8 +8170,7 @@ function bonusQuizSetup(){
       <div class="bonus-source-picker" role="group" aria-labelledby="bonus-sources-label">
         <div class="bonus-source-toolbar">
           <label class="bonus-search">${ic('search')}<input id="bonus-source-filter" type="search" aria-label="Find a source" placeholder="Search folders or videos"></label>
-          <button type="button" class="chip" id="bonus-select-all">Select all</button>
-          <button type="button" class="chip" id="bonus-clear-all">Clear all</button>
+          <span class="bonus-bulk"><button type="button" id="bonus-select-all">Select all</button><button type="button" id="bonus-clear-all">Clear all</button></span>
         </div>
         <div id="bonus-source-options"></div>
       </div>
@@ -8252,8 +8259,7 @@ async function refreshBonusPlay(){
       const query=filter.value.trim().toLowerCase();
       const matches=sources.filter(source=>source.name.toLowerCase().includes(query));
       options.innerHTML=matches.length?renderBonusSourceGroups(matches,({id,name,kind,count})=>`
-        <label><input type="checkbox" value="${esc(id)}" ${library.excluded.has(id)?'':'checked'}>
-        <span>${esc(name)}${kind==='file'?'':` · ${count} video${count===1?'':'s'}`}</span></label>`):'<p class="mut">No matching sources.</p>';
+        <label class="bsrc"><span class="bsrc-ic" aria-hidden="true">${ic(kind==='file'?'film':kind==='saved'?'inbox':'folder')}</span><span class="bsrc-txt"><b>${esc(name)}</b>${kind==='file'?'':`<small>${count} video${count===1?'':'s'}</small>`}</span><input type="checkbox" value="${esc(id)}" ${library.excluded.has(id)?'':'checked'}></label>`):'<p class="mut">No matching sources.</p>';
     }
     function showCount(){
       selected=uniqueBonusVideos((library.excluded.has('saved-copies')?[]:saved.filter(clip=>clip.video))
@@ -8702,7 +8708,7 @@ function watchPlayerHTML(run){
     </div>
     <p id="bonus-media-error" class="mut" role="status" hidden>This clip could not play. Choose another clip on the timeline.</p>
     <div id="bonus-compile-export">
-      ${run.compilation?'<div class="row"><button class="btn alt" type="button" data-a="restricted-anime-compilation-download">Download video</button><button class="chip" type="button" data-a="restricted-anime-compilation-new">New video</button><button class="chip" type="button" data-a="restricted-anime-compilation-realtime" hidden>Export in real time</button><button class="chip" type="button" data-a="restricted-anime-compilation-cancel" hidden>Cancel export</button></div>':`<div class="field"><label for="watch-playlist">Playlist</label><select id="watch-playlist">${run.rounds.map((clip,index)=>`<option value="${index}">${esc(clip.title)}</option>`).join('')}</select></div>`}
+      ${run.compilation?`<label class="field export-quality">Download quality<select id="bonus-export-quality">${[['copy','Fastest · original quality (same-format videos)'],['fast','Fast · 360p'],['standard','Standard · 540p'],['high','High · 720p (slowest)']].map(([v,l])=>`<option value="${v}"${ls.get('rq-export-quality','copy')===v?' selected':''}>${l}</option>`).join('')}</select><small class="mut">Fastest skips re-encoding, so clips may start up to a few seconds early. If your videos differ in format it switches to Fast.</small></label>`:''}${run.compilation?'<div class="row"><button class="btn alt" type="button" data-a="restricted-anime-compilation-download">Download video</button><button class="chip" type="button" data-a="restricted-anime-compilation-new">New video</button><button class="chip" type="button" data-a="restricted-anime-compilation-realtime" hidden>Export in real time</button><button class="chip" type="button" data-a="restricted-anime-compilation-cancel" hidden>Cancel export</button></div>':`<div class="field"><label for="watch-playlist">Playlist</label><select id="watch-playlist">${run.rounds.map((clip,index)=>`<option value="${index}">${esc(clip.title)}</option>`).join('')}</select></div>`}
       <p class="mut aq-hint">Keyboard: ← back 10 seconds · → forward 10 seconds</p>
       <p class="mut" id="bonus-compile-export-status" role="status"></p>
     </div>
@@ -8864,7 +8870,14 @@ async function downloadCompilation(run){
   const controller=new AbortController(),signal=controller.signal;
   bonusExport=controller;download.disabled=true;fallback.hidden=true;cancel.hidden=false;
   status.textContent='Loading the video encoder…';
-  let worker;
+  const quality=app.querySelector('#bonus-export-quality')?.value||'copy';ls.set('rq-export-quality',quality);
+  let worker,started=0,step='';
+  const left=f=>{
+    if(!started||f<0.02)return '';
+    const sec=(Date.now()-started)/1000*(1-f)/f;
+    return sec<60?' · under a minute left':` · about ${Math.round(sec/60)} min left`;
+  };
+  const show=f=>{status.textContent=step+` (${Math.round(f*100)}%)`+left(f)};
   const timeout=setTimeout(()=>controller.abort(new Error('The video encoder took too long to load.')),90000);
   try{
     worker=new Worker('./js/compilation-export-worker.js');
@@ -8872,18 +8885,20 @@ async function downloadCompilation(run){
       signal.addEventListener('abort',()=>reject(signal.reason),{once:true});
       worker.onerror=()=>reject(new Error('The video encoder could not start.'));
       worker.onmessage=({data})=>{
-        if(data.type==='ready'){clearTimeout(timeout);status.textContent='Preparing clips…'}
-        else if(data.type==='progress')status.textContent=`Encoding clip ${data.index} of ${data.count}…`;
+        if(data.type==='ready'){clearTimeout(timeout);started=Date.now();status.textContent='Preparing clips…'}
+        else if(data.type==='fallback')status.textContent='Videos differ in format, so using Fast (360p) instead…';
+        else if(data.type==='progress'){step=`${quality==='copy'?'Cutting':'Encoding'} clip ${data.index} of ${data.count}`;show(data.value)}
+        else if(data.type==='fraction')show(data.value);
         else if(data.type==='combine')status.textContent='Joining clips into one MP4…';
         else if(data.type==='complete')resolve(data.bytes);
         else if(data.type==='error')reject(new Error(data.message));
       };
-      worker.postMessage(run.rounds.map(({file,clipStart,clipLength})=>({file,clipStart,clipLength})));
+      worker.postMessage({quality,clips:run.rounds.map(({file,clipStart,clipLength})=>({file,clipStart,clipLength}))});
     });
     signal.throwIfAborted();
     if(!bytes?.length)throw new Error('The video encoder returned an empty file.');
     saveFile('lockinlah-compilation.mp4',bytes,'video/mp4');
-    status.textContent='MP4 ready. Check your downloads.';
+    status.textContent=`MP4 ready in ${Math.max(1,Math.round((Date.now()-started)/1000))} s. Check your downloads.`;
   }catch(error){
     if(status.isConnected){
       const cancelled=error.name==='AbortError';
@@ -9245,9 +9260,9 @@ async function checkForUpdate(){
   }catch(e){}
 }
 function showUpdate(){
-  const b=document.querySelector('.upd-btn');if(b){b.innerHTML=ic('refresh');b.hidden=false}
+  const b=document.querySelector('.upd-btn');if(b){b.innerHTML=ic('update');b.hidden=false}
   let p=document.querySelector('.upd-pill');
-  if(!p){p=document.createElement('button');p.type='button';p.className='upd-pill no-ic';p.dataset.upd='';p.innerHTML=ic('refresh')+'Update ready · Reload';document.body.append(p)}
+  if(!p){p=document.createElement('button');p.type='button';p.className='upd-pill no-ic';p.dataset.upd='';p.innerHTML=ic('update')+'New version · Tap to update';document.body.append(p)}
   p.hidden=false;
 }
 document.addEventListener('click',e=>{if(e.target.closest('[data-upd]'))location.reload()});
