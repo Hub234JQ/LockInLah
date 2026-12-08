@@ -3205,8 +3205,9 @@ const idsOf=l=>runSort(B.filter(q=>q.l===l&&!q.g).map(q=>q.id));
 const aiIds=()=>runSort(B.filter(q=>q.g).map(q=>q.id));
 const UNIT=PROJ?'Topics':'Labs';
 
+const typeMatch=(q,type=CFG.type)=>type==='mix'||(type==='x'?q.t==='m'&&MULTI(q):type==='m'?q.t==='m'&&!MULTI(q):q.t===type);
 function pool(type=CFG.type,result=CFG.pool){
-  return B.filter(q=>!q.g&&CFG.labs.includes(q.l)&&(type==='mix'||(type==='x'?q.t==='m'&&MULTI(q):type==='m'?q.t==='m'&&!MULTI(q):q.t===type))&&(
+  return B.filter(q=>!q.g&&CFG.labs.includes(q.l)&&typeMatch(q,type)&&(
     (result!=='wrong'&&result!=='right')||(result==='wrong'&&P[q.id]?.r==='w')||(result==='right'&&P[q.id]?.r==='c')));
 }
 
@@ -3566,7 +3567,7 @@ function home(){if(takePendingJoin())return;if(signedUser()&&PENDING_CHESS){cons
   if(resumeItems.length)h+=continueCard(resumeItems);
   /* picking some labs hides Test 2 practice (it is a mix of every lab); Select all brings it back */
 
-  h+=`<section class="card study-config"><p class="lbl">${UNIT}</p><div class="labs">`+LABS.map(([k,name])=>{const x=count(idsOf(k));return`<button class="lab ${CFG.labs.includes(k)?'on':''}" title="${esc(name)}" data-lab="${k}" aria-pressed="${CFG.labs.includes(k)}"><span class="t"><span class="k">${k}</span><span class="mut">${x.t}</span></span>${bar(x)}</button>`}).join('')+`</div>`;
+  h+=`<section class="card study-config"><p class="lbl">${UNIT}</p><div class="labs">`+LABS.map(([k,name])=>{const x=count(B.filter(q=>q.l===k&&!q.g&&typeMatch(q)).map(q=>q.id));return`<button class="lab ${CFG.labs.includes(k)?'on':''}" title="${esc(name)}" data-lab="${k}" aria-pressed="${CFG.labs.includes(k)}"><span class="t"><span class="k">${k}</span><span class="mut">${x.t}</span></span>${bar(x)}</button>`}).join('')+`</div>`;
   const ch=(g,v,t)=>`<button class="chip ${CFG[g]===v?'on':''}" aria-pressed="${CFG[g]===v}" data-g="${g}" data-v="${v}">${t}</button>`;
   h+=`<p class="lbl">Which questions</p><div class="chips">${ch('pool','wrong','Only my wrong ones')}${ch('pool','right','Only my correct ones')}</div>
   <p class="lbl">Type</p><div class="chips">${ch('type','mix','Mixed')}${ch('type','m','Single answer')}${ch('type','x','Multiple answers')}${ch('type','s','SAQ (write it)')}</div>
