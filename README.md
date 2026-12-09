@@ -169,6 +169,10 @@ With Google sign-in, open **Study → Practise and play → Live game** to host 
 
 The full Firestore rules are in [firestore/firestore.rules](firestore/firestore.rules). Paste that whole file into Firebase console → Firestore → Rules and publish. Guests need **Anonymous** sign-in turned on under Authentication → Sign-in method. For long-term use, add a cleanup process for expired rooms and their subcollections.
 
+## Import and export notices
+
+A status card shows progress or the result for file imports, exports and backups. When a transfer supports cancellation, the card offers **Cancel**. Imports with a review or confirmation step still open that step before saving.
+
 ## Anime Quiz and Smart Watch Folder
 
 **Scene & Opening** gives each question 30 seconds by default. Set **Time per question** to change the duration or turn it off. In **Generate quiz**, type the anime title or pick one of the matching suggestions, then check your answer.
