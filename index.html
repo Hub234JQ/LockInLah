@@ -10281,6 +10281,7 @@ iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
 const UPD={base:null,last:0,ready:false,idleAt:Date.now(),tick:null,reloading:false};
 const UPD_AUTO_KEY='amlq-upd-auto';
+if(ls.get(UPD_AUTO_KEY,null)===null)ls.set(UPD_AUTO_KEY,!ls.get('amlq-seen-ver',''));
 const updAutoOn=()=>!!ls.get(UPD_AUTO_KEY,false);
 const pageHash=t=>{let h=5381;for(let i=0;i<t.length;i++)h=(h*33^t.charCodeAt(i))>>>0;return h};
 async function doUpdateReload(){
@@ -10291,8 +10292,7 @@ async function doUpdateReload(){
 function stopUpdateAuto(){if(UPD.tick){clearInterval(UPD.tick);UPD.tick=null}}
 function syncUpdatePop(){
   const p=document.querySelector('.upd-pop');if(!p)return;
-  const on=updAutoOn(),btn=p.querySelector('[data-upd-auto]'),sub=p.querySelector('.upd-tx small');
-  if(btn){btn.setAttribute('aria-pressed',on?'true':'false');btn.textContent=on?'Auto 5s: On':'Auto 5s'}
+  const on=updAutoOn(),sub=p.querySelector('.upd-tx small');
   if(!sub)return;
   if(!on||p.hidden){sub.textContent='Reloads the page with the latest fixes.';return}
   if(typeof bonusExport!=='undefined'&&bonusExport?.running){sub.textContent='Auto-reload paused while export runs.';return}
@@ -10328,9 +10328,8 @@ function showUpdate(){
   if(UPD.later&&Date.now()<UPD.later)return;
   let p=document.querySelector('.upd-pop');
   if(!p){p=document.createElement('div');p.className='upd-pop';p.setAttribute('role','status');p.setAttribute('aria-live','polite');
-    p.innerHTML='<span class="upd-ic">'+ic('update')+'</span><span class="upd-tx"><b>New version ready</b><small>Reloads the page with the latest fixes.</small></span><span class="upd-acts"><button type="button" class="chip" data-upd-auto aria-pressed="false" title="Automatically reload after 5 seconds of inactivity">Auto 5s</button><button type="button" class="chip" data-upd-later>Later</button><button type="button" class="btn" data-upd>Update</button></span>';
+    p.innerHTML='<span class="upd-ic">'+ic('update')+'</span><span class="upd-tx"><b>New version ready</b><small>Reloads the page with the latest fixes.</small></span><span class="upd-acts"><button type="button" class="chip" data-upd-later>Later</button><button type="button" class="btn" data-upd>Update</button></span>';
     p.querySelector('[data-upd-later]').onclick=()=>{UPD.later=Date.now()+30*60000;p.hidden=true;stopUpdateAuto()};
-    p.querySelector('[data-upd-auto]').onclick=()=>{const next=!updAutoOn();ls.set(UPD_AUTO_KEY,next);if(next){UPD.ready=true;startUpdateAuto()}else{stopUpdateAuto();syncUpdatePop()}};
     document.body.append(p)}
   p.hidden=false;
   if(updAutoOn())startUpdateAuto();else syncUpdatePop();
@@ -15207,6 +15206,7 @@ app.addEventListener('click',e=>{
   else if(a==='ov-jump'){if(!ovLoad().length||!OV.edit){if(!ovLoad().filter(e=>ovIn(e.date)>=0).length){OV.form=true;overviewPage()}}document.getElementById('ov-tl')?.scrollIntoView({behavior:'smooth',block:'start'});setTimeout(()=>document.getElementById('ov-title')?.focus({preventScroll:true}),350)}
   else if(a==='anime-play'){guessAction('guess-mode',{dataset:{v:'scene'}})}
   else if(a==='manga'){mangaPage();window.scrollTo(0,0)}
+  else if(a==='upd-auto'){const next=!updAutoOn();ls.set(UPD_AUTO_KEY,next);if(next&&UPD.ready)startUpdateAuto();else{stopUpdateAuto();syncUpdatePop()}if(VIEW==='settings')settings()}
   else if(a.startsWith('mg-')){mangaAction(a,b)}
   else if(a.startsWith('arc-')){arcOpen(a.slice(4))}
   else if(a==='char-play'){guessAction('guess-mode',{dataset:{v:'char'}})}
@@ -16548,9 +16548,12 @@ const FEAT_INFO=[
   ['games','Games','The Games page (Anime quiz, Chess, Puzzles, Karaoke), Quiz Sprint, Live game, coins and leaderboards.','When off: all of these are hidden. Your coins and best scores are kept for when you turn it back on.'],
   ['obsidian','Obsidian notes','Read your Obsidian vault on the Project page and make quizzes from a note.','When off: the Obsidian notes button is hidden and the linked folder stops syncing. The link is kept.']];
 function featuresSettings(){
+  const autoUpd=updAutoOn();
   return `<div class="gap"></div><section class="zone"><h3 style="margin-bottom:4px">Features</h3><p class="mut" style="margin:0 0 6px">Turn parts of LockInLah on or off for this device. The page reloads to apply the change.</p>
     ${FEAT_INFO.map(([k,name,what,off])=>`<div class="feat-row"><div><h4>${name}</h4><p class="mut">${what}</p><p class="mut feat-offtxt">${off}</p></div>
-      <button class="chip feat-sw ${FEAT[k]?'on':''}" aria-pressed="${FEAT[k]}" data-a="feat" data-v="${k}" aria-label="${name}: ${FEAT[k]?'on':'off'}">${FEAT[k]?'On':'Off'}</button></div>`).join('')}</section>`;
+      <button class="chip feat-sw ${FEAT[k]?'on':''}" aria-pressed="${FEAT[k]}" data-a="feat" data-v="${k}" aria-label="${name}: ${FEAT[k]?'on':'off'}">${FEAT[k]?'On':'Off'}</button></div>`).join('')}
+    <div class="feat-row"><div><h4>Auto-update when inactive</h4><p class="mut">Reload automatically after 5 seconds of inactivity when a new version is ready (on by default for new users; pauses during exports).</p></div>
+      <button class="chip feat-sw ${autoUpd?'on':''}" aria-pressed="${autoUpd}" data-a="upd-auto" aria-label="Auto-update when inactive: ${autoUpd?'on':'off'}">${autoUpd?'On':'Off'}</button></div></section>`;
 }
 function timelineRemindersSettings(){
   if(!remindersAvailable()||!SY.user||SY.user.isAnonymous)return '';
