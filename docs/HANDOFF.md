@@ -14,11 +14,9 @@ Codex and Claude use this file to coordinate changes on the shared GitHub reposi
 
 ### Pending and where to resume
 
-1. **Windows download** — Links updated on 9 December (see below). Remaining: on a Windows laptop, quit the old helper, open the new installer, confirm the purple tray icon, and test playback controls with a real media session.
-2. **Google Branding and Firebase** — Confirm that the app name, logo, homepage and privacy policy were saved and that branding verification was submitted if requested. Keep both `hub234jq.github.io` and `revision-quiz-aab03.firebaseapp.com` in Authorised domains. Leave the Firebase project ID in place. Live Google sign-in on the new public URL and the Firebase display-name change remain unconfirmed.
-3. **Search Console** — The owner submitted the new sitemap and Google could fetch it in the live test. The **Sitemaps** report still showed **Couldn't fetch** in the last screenshot. Let Google retry and inspect the row if the error persists. The owner showed an indexing request was accepted. The screenshot did not show which URL was inspected, so confirm the homepage under **URL Inspection → Google Index**.
-5. **Friend chat** — Rules published 9 Dec 2026 01:55 (Claude, owner approved). Still to do: test chat with a second real account.
-4. **Real-device checks** — Verify physical iOS PWA installation and reminders, Android home-screen and Windows launcher icons, live Spotify scrobbling, and a production Firebase host/guest game. These checks require the corresponding device, provider account or authorized Firebase host.
+- **Completed by owner (9 Dec 2026):** Windows music helper v5.1 tested on laptop, Friend Chat tested with a second account, Google Auth Branding & Firebase display name updated, Search Console sitemap & homepage indexing confirmed.
+- **Scheduled (1 March 2027):** Delete or archive the old redirect repo `Hub234JQ/Revision-Quiz` and local `LockInLah-redirect` folder once old installs are gone.
+- **Optional real-device checks:** Physical iOS/Android PWA install and reminders (whenever tested on those devices).
 
 ## 9 December 2026
 
@@ -87,15 +85,6 @@ Codex and Claude use this file to coordinate changes on the shared GitHub reposi
 - **Tracker imports**. Markdown notes and exported chats are read on-device by default. Optional AI processing has a 30-second total budget and supports **Finish on this device** or **Cancel**. Repeated nested headings keep their parent context when imported into an existing tracker.
 - **Browser checks**. At 375 and 1440 px, verified Tracker imports, Anime Quiz timeout and next-round reset, 10-clip playback with local media fixtures, Settings and Games navigation, and Music source selection using simulated provider and helper responses.
 
-## Verification still needed on a real account
+## Owner console updates (completed 9 Dec 2026)
 
-- Confirm live Spotify scrobbling with a connected ListenBrainz account and Windows helper playback with a real YouTube Music session. Windows usually exposes the title and artwork through its media session. Use the exact YouTube Music link when the catalog lookup has no matching link.
-- Prior pending checks include PWA installation on a physical iPhone or iPad and online play against production Firebase.
-
-
-## Owner console updates
-
-1. In **Firebase → Project settings → General**, set the project display name and public-facing name to **LockInLah** where available. The project ID is still `revision-quiz-aab03`.
-2. In **Google Auth Platform → Branding**, set the app name to **LockInLah**. Upload `icons/icon-512.png` if the OAuth logo needs to match the website. Google may ask to review changes to the consent screen.
-3. In **Google Auth Platform → Branding**, use the new Pages home and privacy-policy URLs and keep `hub234jq.github.io` in Authorised domains. If a Spotify client is configured for this site, add the new Pages URL to that client’s allowed redirect URLs.
-4. Once Pages serves the new location, add that URL-prefix property in **Search Console**, verify ownership and submit its sitemap. Keep the old property for its existing history.
+All console updates (Firebase display name, Google Auth Branding name/logo/URLs, and Search Console sitemap/indexing) were completed by the owner on 9 Dec 2026. Keep `revision-quiz-aab03` as the Firebase project ID and `hub234jq.github.io` in Authorised domains.
