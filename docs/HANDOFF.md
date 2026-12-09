@@ -20,6 +20,11 @@ Codex and Claude use this file to coordinate changes on the shared GitHub reposi
 
 ## 9 December 2026
 
+- **Manga Updates Tab (Compact, Date-Grouped & Expandable)** (Antigravity, owner asked).
+  - Replaced the static Updates placeholder with a live update checker (`mgCheckLibUpdates`, `mgFetchLatestFor`, cached in `mg-upd-cache`) supporting WeebCentral, MangaDex, MangaPill, and auto-matching synced AniList/Mihon titles.
+  - Shows **1 compact row per updated manga** grouped by date (`Today`, `Yesterday`, `N days ago`, `Last week`, `This month`, `Earlier`), with `Library last updated` timestamp, `↻ Refresh`, `Unread only` filter, unread blue dot, direct `Read` button, and a `+N ▾` expand button to reveal earlier recent chapters cleanly underneath.
+  - **Verified:** `node --check`, headless Edge at 375 px with live `GokuJQ` library (4 manga grouped across `6 days ago`, `This month`, `Earlier`; `+7 ▾` expanded cleanly to 7 sub-rows; zero overflow, zero page errors).
+
 - **Manga AniList Sync & Mihon `.tachibk` Backup Import** (Antigravity, owner asked).
   - **AniList Sync (`Manga → More → AniList Sync`, `amlq-manga-al`, `mgSyncAniList`):** Pulls public `MediaListCollection(type: MANGA)` from AniList using the same username tracked in Mihon (e.g. `GokuJQ`) and merges titles, covers, and chapter progress (`alProg`) into `amlq-manga-lib`.
   - **Mihon `.tachibk` Import (`Manga → More → Import Mihon Backup`, `mgProtoRead`, `mgImportTachibk`):** Decodes gzipped Protobuf `.tachibk` backups 100% locally in-browser (`DecompressionStream('gzip')` + Mihon `BackupManga`/`BackupChapter` wire tags) and imports favorites + max read chapter number.
