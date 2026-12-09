@@ -1666,6 +1666,8 @@ body.mg-shell main,body.mg-shell .wrap{margin-left:0!important;max-width:960px!i
 .mg-reader.ui-hide .mg-r-pill{opacity:1}
 .mg-r-btn.vo-on{background:var(--co);color:var(--coi);border-color:var(--co)}
 .mg-reader.vo-lock #mg-r-body{overflow:hidden!important;touch-action:none!important}
+.mg-vo-pill{position:fixed;left:50%;top:calc(62px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:1209;display:inline-flex;align-items:center;gap:7px;padding:6px 13px;border-radius:999px;background:rgba(12,14,24,.88);color:#fff;border:1px solid color-mix(in srgb,var(--co) 45%,rgba(255,255,255,.15));backdrop-filter:blur(10px);font-size:12px;font-weight:600;pointer-events:none;box-shadow:0 6px 20px rgba(0,0,0,.4)}
+.mg-vo-pill i{width:7px;height:7px;border-radius:50%;background:var(--co);display:inline-block;animation:mgVoPulse 1s ease-in-out infinite}
 .mg-r-strip,.mg-r-paged{position:relative;overflow:hidden}
 .mg-vo-hl{position:absolute;z-index:6;pointer-events:none;border-radius:12px;background:color-mix(in srgb,var(--co) 10%,transparent);border:2px solid var(--co);box-shadow:0 0 0 9999px rgba(4,6,14,.52),0 0 22px color-mix(in srgb,var(--co) 65%,transparent);transition:top .28s cubic-bezier(.22,1,.36,1),left .28s cubic-bezier(.22,1,.36,1),width .28s cubic-bezier(.22,1,.36,1),height .28s cubic-bezier(.22,1,.36,1),opacity .22s ease;animation:mgVoPulse 1.8s ease-in-out infinite}
 @keyframes mgVoPulse{0%,100%{box-shadow:0 0 0 9999px rgba(4,6,14,.52),0 0 16px color-mix(in srgb,var(--co) 50%,transparent)}50%{box-shadow:0 0 0 9999px rgba(4,6,14,.52),0 0 28px color-mix(in srgb,var(--co) 82%,transparent)}}
@@ -9025,7 +9027,19 @@ function mgVoiceStop(){
   const btn=document.querySelector('[data-mg-r="voice"]');if(btn){btn.classList.remove('vo-on');btn.innerHTML=MG_VO_SVG(false)}
   const rd=document.getElementById('mg-reader');if(rd)rd.classList.remove('vo-lock');
   const sb=document.getElementById('mg-r-sub');if(sb)sb.remove();
+  const pl=document.getElementById('mg-vo-pill');if(pl)pl.remove();
   const hl=document.getElementById('mg-vo-hl');if(hl)hl.remove();
+}
+function mgVoiceStatus(txt){
+  const el=document.getElementById('mg-reader');if(!el)return;
+  let pl=document.getElementById('mg-vo-pill');
+  if(!txt){if(pl)pl.remove();return}
+  if(!pl){pl=document.createElement('div');pl.id='mg-vo-pill';pl.className='mg-vo-pill';el.appendChild(pl)}
+  pl.innerHTML=`<i></i><span>${esc(txt)}</span>`;
+}
+function mgFetchT(url,opts,ms=12000){
+  const ac=new AbortController(),t=setTimeout(()=>ac.abort(),ms);
+  return fetch(url,Object.assign({},opts,{signal:ac.signal})).finally(()=>clearTimeout(t));
 }
 function mgVoiceHighlight(pageIdx,box){
   const old=document.getElementById('mg-vo-hl');
@@ -9160,10 +9174,10 @@ async function mgReadScriptVision(b64){
         try{
           const gCfg={temperature:0.2,responseMimeType:'application/json'};
           if(/2\.5|3\./.test(m))gCfg.thinkingConfig={thinkingBudget:0};
-          const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(gKey)}`,{
+          const r=await mgFetchT(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(gKey)}`,{
             method:'POST',headers:{'Content-Type':'application/json'},
             body:JSON.stringify({contents:[{parts:[{text:prompt},{inline_data:{mime_type:'image/jpeg',data:b64}}]}],generationConfig:gCfg})
-          });
+          },12000);
           if(!r.ok){lastErr='Gemini '+r.status;continue}
           const j=await r.json();
           const txt=j.candidates?.[0]?.content?.parts?.map(p=>p.text||'').join('')||'[]';
@@ -9190,41 +9204,44 @@ async function mgReadScriptVision(b64){
 }
 async function mgSynthLineGemini(line,voice,fallbackVoice,gKey){
   const text=String(line.t||'').trim(),style=String(line.style||'expressive anime dub performance').trim();
-  // 1) Try Gemini 3.8 Flash TTS (Interactions API — supports designed voice_... IDs & prebuilt voices)
-  try{
-    const r=await fetch('https://generativelanguage.googleapis.com/v1beta/interactions',{
-      method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':gKey},
-      body:JSON.stringify({
-        model:'gemini-3.8-flash-tts',
-        input:[{type:'user_input',content:[{type:'text',text,annotations:[{type:'speech_metadata',style}]}]}],
-        response_format:{type:'audio'},
-        generation_config:{speech_config:[{voice}]}
-      })
-    });
-    if(r.ok){
-      const j=await r.json();
-      let b64=j.output_audio?.data||'';
-      if(!b64&&Array.isArray(j.steps)){
-        for(const st of j.steps){
-          for(const c of (st.content||[])){if(c.type==='audio'&&c.data)b64=c.data}
+  // 1) Try Gemini 3.8 Flash TTS (skip if already known unavailable on this key)
+  if(!MG_VO.tts38Off){
+    try{
+      const r=await mgFetchT('https://generativelanguage.googleapis.com/v1beta/interactions',{
+        method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':gKey},
+        body:JSON.stringify({
+          model:'gemini-3.8-flash-tts',
+          input:[{type:'user_input',content:[{type:'text',text,annotations:[{type:'speech_metadata',style}]}]}],
+          response_format:{type:'audio'},
+          generation_config:{speech_config:[{voice}]}
+        })
+      },10000);
+      if(r.status===400||r.status===403||r.status===404){MG_VO.tts38Off=true}
+      else if(r.ok){
+        const j=await r.json();
+        let b64=j.output_audio?.data||'';
+        if(!b64&&Array.isArray(j.steps)){
+          for(const st of j.steps){
+            for(const c of (st.content||[])){if(c.type==='audio'&&c.data)b64=c.data}
+          }
         }
+        if(!b64&&Array.isArray(j.outputs)){
+          for(const o of j.outputs){if(o.type==='audio'&&o.data)b64=o.data}
+        }
+        if(b64)return {url:'data:audio/wav;base64,'+b64,revoke:false};
       }
-      if(!b64&&Array.isArray(j.outputs)){
-        for(const o of j.outputs){if(o.type==='audio'&&o.data)b64=o.data}
-      }
-      if(b64)return {url:'data:audio/wav;base64,'+b64,revoke:false};
-    }
-  }catch{}
+    }catch{}
+  }
   // 2) Fallback to Gemini 2.5 Flash Preview TTS (generateContent — prebuilt voices, 24kHz PCM)
   try{
     const pv=MG_VO_VOICES.includes(fallbackVoice)?fallbackVoice:'Puck';
-    const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${encodeURIComponent(gKey)}`,{
+    const r=await mgFetchT(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${encodeURIComponent(gKey)}`,{
       method:'POST',headers:{'Content-Type':'application/json'},
       body:JSON.stringify({
         contents:[{parts:[{text:`Speak in an expressive anime dub style (${style}): ${text}`}]}],
         generationConfig:{responseModalities:['AUDIO'],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:pv}}}}
       })
-    });
+    },12000);
     if(r.ok){
       const j=await r.json();
       const part=j.candidates?.[0]?.content?.parts?.find(p=>p.inlineData?.data||p.inline_data?.data);
@@ -9252,9 +9269,11 @@ async function mgPlayGeminiTTS(lines,runId,pageIdx,preFirstAudioP){
   for(let i=0;i<turns.length;i++){
     if(!MG_VO.on||MG_VO.run!==runId)return playedAny;
     const cur=turns[i];
+    if(i===0)mgVoiceStatus('Generating voice…');
+    const audioRes=await nextP;
+    mgVoiceStatus('');
     mgVoiceSub('','');
     mgVoiceHighlight(pageIdx,cur.b);
-    const audioRes=await nextP;
     if(i+1<turns.length&&MG_VO.on&&MG_VO.run===runId){
       nextP=mgSynthLineGemini(turns[i+1],turns[i+1].voice,turns[i+1].fb,gKey);
     }
@@ -9280,6 +9299,7 @@ async function mgPlayBrowserVoices(lines,runId,pageIdx){
   const baseRate=mgCfg().rate||1;
   for(const l of lines){
     if(MG_VO.run!==runId||!MG_VO.on)return;
+    mgVoiceStatus('');
     mgVoiceSub('','');
     mgVoiceHighlight(pageIdx,l.b);
     await new Promise(res=>{
@@ -9308,6 +9328,7 @@ async function mgVoiceLoop(startIdx){
     if(cfg.mode==='webtoon'){document.querySelector(`#mg-reader [data-mg-p="${idx}"]`)?.scrollIntoView({behavior:'smooth',block:'start'})}
     else{mgRenderReader()}
     mgVoiceHighlight(idx,null);
+    mgVoiceStatus(`Scanning page ${idx+1}…`);
     try{
       let lines,preFirstAudioP=null;
       const pageUrl=r.pages[idx];
@@ -9324,9 +9345,15 @@ async function mgVoiceLoop(startIdx){
         let spoke=false;
         if(wantGem){try{spoke=await mgPlayGeminiTTS(lines,runId,idx,preFirstAudioP)}catch{spoke=false}}
         if(!spoke&&MG_VO.on&&MG_VO.run===runId)await mgPlayBrowserVoices(lines,runId,idx);
+      }else{
+        mgVoiceStatus(`Page ${idx+1} (no text) → next…`);
+        await new Promise(res=>setTimeout(res,550));
       }
+      mgVoiceStatus('');
       mgVoiceHighlight(idx,null);
     }catch(e){
+      mgVoiceStatus('');mgBgmStop();mgVoiceHighlight(idx,null);
+      const rd2=document.getElementById('mg-reader');if(rd2)rd2.classList.remove('vo-lock');
       mgVoiceSub('Voice-over paused',e.message||'Could not voice this page.');
       MG_VO.on=false;MG_VO.busy=false;
       const b2=document.querySelector('[data-mg-r="voice"]');if(b2){b2.classList.remove('vo-on');b2.innerHTML=MG_VO_SVG(false)}
