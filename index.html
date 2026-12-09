@@ -1662,6 +1662,7 @@ body.mg-shell main,body.mg-shell .wrap{margin-left:0!important;max-width:960px!i
 .mg-r-pill{position:fixed;right:14px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:1205;padding:4px 10px;border-radius:999px;background:rgba(12,14,20,.72);color:rgba(255,255,255,.9);font-size:11.5px;font-weight:600;font-variant-numeric:tabular-nums;pointer-events:none;opacity:0;transition:opacity .18s ease}
 .mg-reader.ui-hide .mg-r-pill{opacity:1}
 .mg-r-btn.vo-on{background:var(--co);color:var(--coi);border-color:var(--co)}
+.mg-reader.vo-lock #mg-r-body{overflow:hidden!important;touch-action:none!important}
 .mg-r-strip,.mg-r-paged{position:relative}
 .mg-vo-hl{position:absolute;z-index:6;pointer-events:none;border-radius:10px;background:color-mix(in srgb,var(--co) 22%,transparent);border:2px solid var(--co);box-shadow:0 0 18px color-mix(in srgb,var(--co) 55%,transparent),inset 0 0 8px color-mix(in srgb,var(--co) 25%,transparent);transition:top .22s ease,left .22s ease,width .22s ease,height .22s ease,opacity .2s ease;animation:mgVoPulse 1.6s ease-in-out infinite}
 @keyframes mgVoPulse{0%,100%{box-shadow:0 0 14px color-mix(in srgb,var(--co) 45%,transparent)}50%{box-shadow:0 0 24px color-mix(in srgb,var(--co) 75%,transparent)}}
@@ -8337,7 +8338,7 @@ const mgLib=()=>ls.get(MG_LIB_KEY,[]);
 const mgSaveLib=list=>ls.set(MG_LIB_KEY,list);
 const mgProg=()=>ls.get(MG_PROG_KEY,{});
 const mgSaveProg=p=>ls.set(MG_PROG_KEY,p);
-const mgCfg=()=>Object.assign({mode:'webtoon',fit:'width',qual:'data',bg:'black',rate:1},ls.get(MG_CFG_KEY,{}));
+const mgCfg=()=>Object.assign({mode:'webtoon',fit:'width',qual:'data',bg:'black',rate:1,voMode:'hd'},ls.get(MG_CFG_KEY,{}));
 const mgSaveCfg=c=>ls.set(MG_CFG_KEY,c);
 const mgProxy=()=>String(ls.get(MG_PROXY_KEY,'')||MG_DEFAULT_PROXY).trim().replace(/\/+$/,'');
 const mgSafeUrl=u=>typeof u==='string'&&(/^(https?:\/\/|blob:)/i.test(u))?u:'';
@@ -8969,6 +8970,7 @@ function mgVoiceStop(){
   if(MG_VO.audio){try{MG_VO.audio.pause();MG_VO.audio.src=''}catch{}MG_VO.audio=null}
   try{window.speechSynthesis?.cancel()}catch{}
   const btn=document.querySelector('[data-mg-r="voice"]');if(btn){btn.classList.remove('vo-on');btn.innerHTML=MG_VO_SVG(false)}
+  const rd=document.getElementById('mg-reader');if(rd)rd.classList.remove('vo-lock');
   const sb=document.getElementById('mg-r-sub');if(sb)sb.remove();
   const hl=document.getElementById('mg-vo-hl');if(hl)hl.remove();
 }
@@ -9005,10 +9007,10 @@ async function mgPageToBase64(url){
   const r=await fetch(url);if(!r.ok)throw new Error('Could not read page image ('+r.status+')');
   const blob=await r.blob();
   const bmp=await createImageBitmap(blob);
-  const maxW=768,sc=bmp.width>maxW?maxW/bmp.width:1;
+  const maxW=640,sc=bmp.width>maxW?maxW/bmp.width:1;
   const c=document.createElement('canvas');c.width=Math.round(bmp.width*sc);c.height=Math.round(bmp.height*sc);
   c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);bmp.close?.();
-  return c.toDataURL('image/jpeg',0.62).split(',')[1];
+  return c.toDataURL('image/jpeg',0.55).split(',')[1];
 }
 function mgGetPageScript(url){
   if(!url)return Promise.resolve([]);
@@ -9086,7 +9088,8 @@ async function mgReadScriptVision(b64){
   let lastErr='Add a Gemini or OpenRouter API key in Profile → Settings → AI to use Voice-over.';
   for(const pv of order){
     if(pv==='gemini'&&gKey){
-      for(const m of GMODELS.slice(0,2)){
+      const vModels=['gemini-2.5-flash-lite',...GMODELS.filter(x=>x!=='gemini-2.5-flash-lite').slice(0,1)];
+      for(const m of vModels){
         try{
           const gCfg={temperature:0.2,responseMimeType:'application/json'};
           if(/2\.5|3\./.test(m))gCfg.thinkingConfig={thinkingBudget:0};
@@ -9174,18 +9177,9 @@ async function mgPlayGeminiTTS(lines,runId,pageIdx){
   const mTitle=MG.reader?.manga?.title||'manga';
   const turns=lines.map(l=>{
     const ch=String(l.c||l.s||'Narrator').trim();
-    return {c:ch,g:l.g||'',vp:l.vp||'',fb:mgCastVoice(mTitle,ch,l.v),style:l.style||'expressive anime dub',b:l.b||null,t:String(l.t).trim()};
+    const fb=mgCastVoice(mTitle,ch,l.v);
+    return {c:ch,fb,voice:fb,style:l.style||'expressive anime dub',b:l.b||null,t:String(l.t).trim()};
   });
-  // Design / load custom anime voice personas for all unique characters in parallel
-  const uniq=new Map();
-  for(const t of turns){const k=t.c.toLowerCase();if(!uniq.has(k))uniq.set(k,t)}
-  const resolved=new Map();
-  await Promise.all([...uniq.entries()].map(async([k,t])=>{
-    const dv=await mgEnsureDesignedVoice(mTitle,t.c,t.g,t.vp,t.fb,gKey);
-    resolved.set(k,dv);
-  }));
-  if(!MG_VO.on||MG_VO.run!==runId)return false;
-  for(const t of turns){const dv=resolved.get(t.c.toLowerCase());t.voice=dv.voice;t.designed=dv.designed}
   let playedAny=false;
   let nextP=turns.length?mgSynthLineGemini(turns[0],turns[0].voice,turns[0].fb,gKey):null;
   for(let i=0;i<turns.length;i++){
@@ -9236,6 +9230,7 @@ async function mgVoiceLoop(startIdx){
   const runId=++MG_VO.run;
   MG_VO.on=true;MG_VO.busy=true;
   const btn=document.querySelector('[data-mg-r="voice"]');if(btn){btn.classList.add('vo-on');btn.innerHTML=MG_VO_SVG(true)}
+  const rd=document.getElementById('mg-reader');if(rd)rd.classList.add('vo-lock');
   let idx=startIdx;
   while(MG_VO.on&&MG_VO.run===runId&&MG.reader&&idx<MG.reader.pages.length){
     const r=MG.reader,cfg=mgCfg();
@@ -9249,7 +9244,7 @@ async function mgVoiceLoop(startIdx){
       // Pre-analyze next page in the background while current page plays
       if(idx+1<r.pages.length)mgGetPageScript(r.pages[idx+1]).catch(()=>{});
       if(lines.length){
-        const wantGem=mgVoiceAI()!=='openrouter'&&!!ls.get(GKEY,'');
+        const wantGem=mgCfg().voMode!=='lite'&&mgVoiceAI()!=='openrouter'&&!!ls.get(GKEY,'');
         let spoke=false;
         if(wantGem){try{spoke=await mgPlayGeminiTTS(lines,runId,idx)}catch{spoke=false}}
         if(!spoke&&MG_VO.on&&MG_VO.run===runId)await mgPlayBrowserVoices(lines,runId,idx);
@@ -9302,7 +9297,7 @@ function mgRenderReader(){
   const nextIdx=r.local?-1:(MG.sort==='desc'?r.chIdx-1:r.chIdx+1);
   const hasPrev=!r.local&&prevIdx>=0&&prevIdx<MG.chapters.length;
   const hasNext=!r.local&&nextIdx>=0&&nextIdx<MG.chapters.length;
-  el.className=`mg-reader bg-${cfg.bg}${MG.uiHide?' ui-hide':''}`;
+  el.className=`mg-reader bg-${cfg.bg}${MG.uiHide?' ui-hide':''}${MG_VO.on?' vo-lock':''}`;
   let body='';
   if(r.loading)body=`<div class="mg-r-paged"><p>Loading chapter pages…</p></div>`;
   else if(r.err)body=`<div class="mg-r-paged"><div style="text-align:center;padding:24px;max-width:420px;display:flex;flex-direction:column;gap:12px;align-items:center"><p style="margin:0;line-height:1.5">${esc(r.err)}</p><div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center">${hasPrev?'<button class="mg-r-btn" data-mg-r="prev-ch">← Prev chapter</button>':''}${hasNext?'<button class="mg-r-btn" data-mg-r="next-ch">Next chapter →</button>':''}<button class="mg-r-btn" data-mg-r="close">Back to chapters</button></div></div></div>`;
@@ -9340,6 +9335,7 @@ function mgRenderReader(){
       <div><h4>Page fit</h4><div class="mg-r-opts">${opt('fit',[['width','Fit width'],['height','Fit height'],['orig','Original']])}</div></div>
       <div><h4>Background</h4><div class="mg-r-opts">${opt('bg',[['black','Black'],['dark','Dark'],['white','White']])}</div></div>
       <div><h4>Voice speed</h4><div class="mg-r-opts" style="display:grid;grid-template-columns:repeat(4,1fr)">${opt('rate',[[0.85,'0.85×'],[1,'1×'],[1.15,'1.15×'],[1.3,'1.3×']])}</div></div>
+      <div><h4>Voice quota</h4><div class="mg-r-opts" style="display:grid;grid-template-columns:repeat(2,1fr)">${opt('voMode',[['hd','Gemini HD'],['lite','Save quota (1 call/pg)']])}</div></div>
       ${r.local||r.ch?.src==='weebcentral'?'':`<div><h4>Image quality</h4><div class="mg-r-opts">${opt('qual',[['saver','Data saver'],['data','Original']])}</div></div>`}
     </div>`:''}`;
   const sc=el.querySelector('#mg-r-body'),sl=el.querySelector('#mg-r-slider'),pgLbl=el.querySelector('#mg-r-pg'),pill=el.querySelector('#mg-r-pill');
