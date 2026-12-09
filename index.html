@@ -9555,7 +9555,7 @@ function mgCatalogItems(catalog){
   const host=mgLinkHost(catalog.url);
   const saved=mgCustomSources().filter(item=>{
     const url=mgLinkUrl(item.url);
-    return !item.feed&&url&&mgLinkHost(url)===host&&!mgDisabled().includes(item.id);
+    return !item.feed&&url&&mgLinkHost(url)===host&&(url.pathname!=='/'||url.search||url.hash)&&!mgDisabled().includes(item.id);
   });
   const seen=new Set();
   return [...saved.reverse(),...catalog.items].filter(item=>{
@@ -9606,17 +9606,20 @@ async function mgLoadLinkFeed(catalog,url){
 }
 function mgRenderLinkCatalog(nav){
   const catalog=MG.linkCatalog;
-  const items=catalog.visible=mgCatalogItems(catalog).filter(item=>item.name.toLowerCase().includes(catalog.query.toLowerCase()));
+  const titles=mgCatalogItems(catalog);
+  const items=catalog.visible=titles.filter(item=>item.name.toLowerCase().includes(catalog.query.toLowerCase()));
   if(catalog.sort==='latest')items.sort((a,b)=>(b.added||0)-(a.added||0));
   app.innerHTML=`<div class="mg-link-view">
     <header class="mg-head"><button type="button" class="backbtn" data-a="mg-close-catalog" aria-label="Back to Sources">‹</button><h2>${esc(catalog.item.name)}</h2>
       <a class="chip" href="${esc(catalog.url.href)}" target="_blank" rel="noopener noreferrer">Open original ↗</a></header>
-    <form class="mg-search" id="mg-link-search"><input type="search" name="q" value="${esc(catalog.query)}" placeholder="Search ${esc(catalog.item.name)}…" aria-label="Search saved catalog"><button type="submit" class="btn">Search</button></form>
+    ${titles.length?`<form class="mg-search" id="mg-link-search"><input type="search" name="q" value="${esc(catalog.query)}" placeholder="${catalog.item.feed?'Search catalog titles…':'Search saved titles…'}" aria-label="Search saved catalog"><button type="submit" class="btn">Search</button></form>`:''}
     <div class="mg-src-row">
-      <div class="chips">${[['catalog','Catalog'],['latest','Latest']].map(([key,label])=>`<button type="button" class="chip${catalog.sort===key?' on':''}" data-a="mg-link-sort" data-v="${key}" aria-pressed="${catalog.sort===key}">${label}</button>`).join('')}</div>
-      <button type="button" class="chip" data-a="mg-catalog-add">Add link</button>
+      ${titles.length>1?`<div class="chips">${[['catalog',catalog.item.feed?'Catalog':'Saved titles'],['latest',catalog.item.feed?'Latest':'Recently saved']].map(([key,label])=>`<button type="button" class="chip${catalog.sort===key?' on':''}" data-a="mg-link-sort" data-v="${key}" aria-pressed="${catalog.sort===key}">${label}</button>`).join('')}</div>`:''}
+      <button type="button" class="chip" data-a="mg-catalog-add">Add title link</button>
     </div>
-    ${catalog.busy?'<p class="mut" role="status">Loading catalog…</p>':catalog.error?`<p class="mut" role="status">${esc(catalog.error)}</p>`:!items.length?'<p class="mut">No matching titles.</p>':''}
+    ${catalog.busy?'<p class="mut" role="status">Loading catalog…</p>':catalog.error?`<p class="mut" role="status">${esc(catalog.error)}</p>`
+      :!titles.length&&!catalog.item.feed?'<section class="zone"><h3>No titles saved from this website</h3><p class="mut">Add a manga or chapter link to build your list. To import a catalog automatically, add an OPDS 2 feed.</p></section>'
+      :!items.length?`<p class="mut">${titles.length?'No matching titles.':'This catalog has no readable titles.'}</p>`:''}
     <div class="mg-grid" aria-label="Catalog titles">${items.map((item,i)=>{
       const cover=mgFeedUrl(item.cover||item.url,item.url);
       const showCover=cover&&(item.cover||/\.(?:png|jpe?g|webp|avif|gif)$/i.test(cover.pathname));
@@ -9628,7 +9631,8 @@ function mgRenderLinkCatalog(nav){
     }).join('')}</div>
     ${catalog.next?`<div class="gap"></div><button type="button" class="chip" data-a="mg-link-more" ${catalog.busy?'disabled':''}>Load more</button>`:''}
   </div>${nav}`;
-  document.getElementById('mg-link-search').onsubmit=event=>{
+  const search=document.getElementById('mg-link-search');
+  if(search)search.onsubmit=event=>{
     event.preventDefault();
     catalog.query=String(new FormData(event.currentTarget).get('q')||'').trim();
     mangaPage();
