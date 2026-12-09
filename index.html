@@ -10482,7 +10482,12 @@ async function checkForUpdate(){
     const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store',credentials:'omit'});
     if(!r.ok)return;const h=pageHash(await r.text());
     if(UPD.base==null){UPD.base=h;return}
-    if(h!==UPD.base){UPD.ready=true;showUpdate()}
+    if(h!==UPD.base){
+      UPD.ready=true;
+      const busy=typeof bonusExport!=='undefined'&&bonusExport?.running;
+      if(document.hidden&&updAutoOn()&&!busy&&!(UPD.later&&Date.now()<UPD.later)){doUpdateReload();return}
+      showUpdate();
+    }
   }catch(e){}
 }
 /* a new version: a small popup at the top on every screen size; "Later" hides it for 30 minutes; optional 5s inactive auto-reload */
@@ -10498,7 +10503,16 @@ function showUpdate(){
 }
 /* refresh the browser's own copy first, or a reload within ~10 min can show the old page again */
 document.addEventListener('click',e=>{if(!e.target.closest('[data-upd]'))return;doUpdateReload()});
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkForUpdate()});
+document.addEventListener('visibilitychange',()=>{
+  const busy=typeof bonusExport!=='undefined'&&bonusExport?.running;
+  const canAuto=UPD.ready&&updAutoOn()&&!busy&&!(UPD.later&&Date.now()<UPD.later);
+  if(document.hidden){
+    if(canAuto)setTimeout(()=>{if(document.hidden&&UPD.ready&&updAutoOn()&&!(typeof bonusExport!=='undefined'&&bonusExport?.running))doUpdateReload()},5000);
+  }else{
+    if(canAuto&&Date.now()-UPD.idleAt>=5000){doUpdateReload();return}
+    checkForUpdate();
+  }
+});
 setInterval(checkForUpdate,5*60000);checkForUpdate();
 function webTabs(cur){
   /* the Character tab is now the Character question type inside Scene & Opening (with an optional anime name) */
