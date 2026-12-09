@@ -8137,7 +8137,7 @@ function gamesPage(){
   const tile=(a,icon,name,desc,key=a)=>{
     const recent=last===key;
     return `<button type="button" class="gm-tile${recent?' gm-last':''}" data-a="${a}" data-gk="${key}" style="--tc:${GAME_TINT[key]||'var(--co)'}">
-      <span class="gm-tile-top" aria-hidden="true"><span class="gm-ic">${ic(icon)}</span><span class="gm-go">→</span></span>
+      <span class="gm-tile-top" aria-hidden="true"><span class="gm-ic">${ic(icon)}</span></span>
       <b>${esc(name)}</b><span class="gm-desc">${esc(desc)}</span>${recent?'<span class="gm-badge">Last played</span>':''}
     </button>`;
   };
