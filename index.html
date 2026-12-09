@@ -8824,7 +8824,7 @@ function bindBonusFolders(panel,library){
     library.entries=target?[...library.entries.filter(row=>row!==target),...entries]:[...library.entries,...entries];
     replacingId=null;
     status.textContent='These selections last for this browser tab.';
-    fileResult('Video source import',eligible.length?`${eligible.length} videos available in this tab.`:'No MP4 or WebM videos found.');
+    fileResult('Video source import',eligible.length?`${eligible.length} video${eligible.length===1?'':'s'} available in this tab.`:'No MP4 or WebM videos found.');
     render();refreshBonusPlay();
   }
   picker.addEventListener('change',()=>addSessionSources(picker,'directory'));
@@ -10633,7 +10633,7 @@ async function obsidianSync(state,{pick=false,files,quiet=false}={}){
   }finally{
     state.busy=false;
     if(cancelled||!synced&&!state.message)notice?.element.remove();
-    else notice?.finish(state.message||`${state.folder.notes.length} notes ready.`);
+    else notice?.finish(state.message||(state.folder.notes.length?`${state.folder.notes.length} note${state.folder.notes.length===1?'':'s'} ready.`:'No Markdown notes found.'));
     if(!quiet||previousFolder!==state.folder||previousMessage!==state.message)obsidianDraw(state);
   }
 }
