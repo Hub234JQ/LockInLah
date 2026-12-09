@@ -20,6 +20,8 @@ Codex and Claude use this file to coordinate changes on the shared GitHub reposi
 
 ## 9 December 2026
 
+- **Privacy Policy introduction and section links** (Codex). Shortened the introduction and gave the six section links a labeled, responsive layout with larger tap targets. The in-app and public versions use the same markup and styles. Verified keyboard jumps, layout and offline opening in Chromium at 320, 390 and 1440 px.
+
 - **Privacy Policy link and loading fix** (Codex). Removed the old link from Help. The Account dialog now reads its policy from an HTML template bundled with the app. Run `node tools/sync-privacy-policy.cjs` after editing `privacy.html` to keep both copies in sync. Verified at 320, 390 and 1440 px in Chromium, including Help, blocked policy requests, offline opening, keyboard focus and the public page.
 
 - **Privacy Policy in Account settings** (Codex). The policy opens in a scrollable in-app dialog from Profile → Settings → Account. The sign-in footer link moved to Settings. The dialog and public page share the same policy text and section links. The public URL remains available for Google OAuth. The app shell caches the policy for offline reading. Verified at 320, 390 and 1440 px in Chromium, including focus restoration, section navigation, offline loading and the public URL.
