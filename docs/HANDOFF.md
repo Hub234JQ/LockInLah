@@ -20,6 +20,14 @@ Codex and Claude use this file to coordinate changes on the shared GitHub reposi
 
 ## 9 December 2026
 
+- **Site-wide UI/UX Audit & Study/Profile/Settings/Help Polish** (Antigravity, owner asked).
+  - **Profile (`375 px`):** Stacked the 3 quick-action tiles (`Friends`, `Leaderboard`, `Help`) vertically on mobile (`<= 520 px`) so labels never split mid-word, and gave `Help` a matching tinted monochrome icon box.
+  - **Icon consistency (`ICONS`, `EMOJI_ICON`):** Added `help` SVG and mapped `❓`, `📖`, `🆕`, `🚀` so the desktop sidebar, Profile Help tile, and Help page tabs/accordions all use cohesive monochrome SVGs.
+  - **Settings tabs (`375 px`):** Switched `.set-tabs` on mobile (`<= 600 px`) to a clean 4-column centered icon-above-label grid (`Look`, `Features`, `AI`, `Account`).
+  - **Quiz / Study (`home()`, `data-a="labs-all"`):** Added a 1-tap **Select all / Clear all** toggle beside the Labs heading and a clear inline prompt when 0 labs are selected so students immediately know how to start; shortened Project Timeline Date placeholder to `e.g. 23 Nov` so it doesn't clip.
+  - **Anime Quiz (`375 px`):** Fixed `.aq-bar .aq-tabs` to use `grid-auto-flow: column` instead of hardcoded 3 columns so its 2 tabs fill 100% width evenly.
+  - **Verified:** `node --check` and full-site headless Edge audit + visual before/after screenshots at 375 px and 1366 px (Profile, Settings, Help, Anime Quiz, Study Quiz Select-all → Start → Q1, Project Timeline add date; zero overflow, zero page errors).
+
 - **Saved manga feed recovery** (Codex). Failed OPDS requests now offer Retry feed and Use as website link. Converting the entry keeps its saved URL and name and stops requesting it as a feed. The error distinguishes a request failure from a response without an OPDS publication list. Verified retry, conversion after reload and normal OPDS pagination in Chromium at 320, 390 and 1440 px.
 
 - **Saved website shortcuts** (Codex). A homepage stays available through Open original and no longer appears as a manga card. A saved source with zero titles explains how to add a chapter link or an OPDS 2 feed. Search and sorting appear when there are titles to browse. Verified website shortcuts, saved chapters and OPDS feeds in Chromium at 320, 390 and 1440 px.
