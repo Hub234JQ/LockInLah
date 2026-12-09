@@ -766,17 +766,34 @@ body.chat-open #menufab:not(.open){z-index:40}
 .compilation-settings details{grid-column:1/-1;border:1px solid var(--line);border-radius:10px;padding:0 12px}.compilation-settings summary{padding:10px 0;cursor:pointer;font-weight:600}.compilation-settings details[open]{padding-bottom:10px}
 .compilation-settings details .compilation-settings{margin-top:6px}
 #bonus-compile-export{margin-top:12px}.export-quality{display:flex;flex-direction:column;gap:4px;max-width:28rem;margin-bottom:10px}.export-quality small{font-size:12.5px}#bonus-compile-export .row{flex-wrap:wrap}
-.compilation-player{position:relative;display:grid;overflow:hidden;border-radius:10px;background:#000;color:#fff}
-.compilation-player #bonus-player{width:100%;min-height:160px;aspect-ratio:16/9;object-fit:contain;border-radius:0}
-.compilation-controls{min-width:0;padding:8px 12px 4px;background:#111318;border-top:1px solid #ffffff26}
-.compilation-controls input{display:block;width:100%;margin:0;height:26px;accent-color:#fff;cursor:pointer}
-.compilation-readout,.compilation-buttons{display:flex;align-items:center;justify-content:space-between;gap:4px}
-.compilation-readout{font-size:13px;font-variant-numeric:tabular-nums}
-.compilation-buttons button{min-width:36px;min-height:44px;padding:4px;border:0;border-radius:6px;background:transparent;color:inherit;font-size:14px;cursor:pointer}
-.compilation-buttons button:hover,.compilation-buttons button:focus-visible{background:#ffffff26}
-.compilation-buttons button:disabled{opacity:.45;cursor:default}
+.compilation-player{display:grid;overflow:hidden;border:1px solid #ffffff22;border-radius:16px;background:#07080c;color:#fff}
+.compilation-player #bonus-player{width:100%;min-height:160px;aspect-ratio:16/9;object-fit:contain;border-radius:0;cursor:pointer}
+.compilation-controls{min-width:0;padding:10px 14px;background:#151620;border-top:1px solid #ffffff1a}
+.compilation-controls input[type=range]{display:block;min-width:0;margin:0;height:28px;accent-color:#c1b4ff;cursor:pointer}
+#bonus-compile-seek{width:100%}
+.compilation-readout,.compilation-toolbar,.compilation-group{display:flex;align-items:center;gap:4px}
+.compilation-readout,.compilation-toolbar{justify-content:space-between}
+.compilation-toolbar{flex-wrap:wrap;column-gap:12px}
+.compilation-readout{color:#d9d9e6;font-size:13px;font-variant-numeric:tabular-nums}
+.compilation-group{min-width:0}
+.compilation-audio{margin-left:auto}
+#bonus-compile-volume{width:clamp(64px,11vw,104px)}
+.compilation-group button{display:grid;place-items:center;min-width:44px;min-height:44px;padding:4px;border:0;border-radius:9px;background:transparent;color:inherit;font:600 13px system-ui;cursor:pointer}
+.compilation-group button[hidden]{display:none}
+.compilation-group button svg{width:21px;height:21px;fill:currentColor}
+.compilation-group button:hover:not(:disabled),.compilation-group button:focus-visible{background:#ffffff21}
+.compilation-group button:disabled{opacity:.42;cursor:default}
+.compilation-group .compilation-play{background:#c1b4ff;color:#1b1235}
+.compilation-group .compilation-play:hover:not(:disabled),.compilation-group .compilation-play:focus-visible{background:#d7ceff}
+@media(max-width:360px){.compilation-controls{padding-inline:8px}.compilation-group{gap:2px;flex-wrap:wrap}}
 .compilation-player:fullscreen{grid-template-rows:minmax(0,1fr) auto}
 .compilation-player:fullscreen #bonus-player{max-height:none;min-height:0;height:100%}
+.bonus-export-notice{position:fixed;z-index:38;left:50%;bottom:24px;transform:translateX(-50%);width:min(420px,calc(100% - 24px));display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;background:var(--zone);color:var(--ink);border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 28px #0006}
+.bonus-export-notice[hidden]{display:none}
+.bonus-export-notice strong,.bonus-export-notice small{display:block}
+.bonus-export-notice small{overflow-wrap:anywhere}
+.bonus-export-notice button{flex:none}
+@media(max-width:600px), (max-width:950px) and (max-height:500px) and (pointer:coarse){.bonus-export-notice{bottom:calc(var(--navh,64px) + 68px)}}
 @media(max-width:480px){.aq-levels.folder-quiz-modes{grid-template-columns:1fr}.compilation-settings{grid-template-columns:1fr}}
 .watch-folder-mobile{display:none}
 @media(max-width:600px), (max-width:950px) and (max-height:500px) and (pointer:coarse){.nav-destinations [data-page="watch-folder"]{display:none!important}.watch-folder-mobile{display:inline-flex;margin-bottom:10px}}
@@ -8390,7 +8407,6 @@ function refreshFolderQuizAccess(){
   if(ADM.tab==='bonus-videos')ADM.tab='features';
 }
 function stopBonusClip(){
-  bonusExport?.abort();
   stopCompilation?.();
   stopCompilation=null;
   bonusPlayer?.pause();
@@ -8974,6 +8990,13 @@ async function startBonusQuiz(reuseSettings=null){
     }
   }
 }
+const WATCH_IC={
+  volume:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3z"/><path fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" d="M15 9a4 4 0 0 1 0 6m2.5-8a7 7 0 0 1 0 10"/></svg>',
+  muted:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3z"/><path fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" d="m16 10 4 4m0-4-4 4"/></svg>',
+  fullscreen:'<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg>',
+  exit:'<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M4 9h5V4m6 0v5h5m0 6h-5v5m-6 0v-5H4"/></svg>',
+  replay:'<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M4 11a8 8 0 1 1 2 7M4 5v6h6"/></svg>'
+};
 function watchPlayerHTML(run){
   return `<section id="bonus-compilation"><div class="row"><h3>${run.compilation?'Compilation':'Video playlist'} <span class="mut">· ${musicTime(run.duration)}</span></h3><button class="chip" data-a="restricted-anime-setup">Back to setup</button></div>
     <div class="compilation-player">
@@ -8981,28 +9004,34 @@ function watchPlayerHTML(run){
       <div class="compilation-controls" role="group" aria-label="Video playback">
         <div class="compilation-readout"><span id="bonus-compile-clip"></span><span id="bonus-compile-time"></span></div>
         <input type="range" id="bonus-compile-seek" aria-label="Playback position" min="0" max="${run.duration}" step="any" value="0">
-        <div class="compilation-buttons">
-          <button type="button" data-compile="play">Pause</button>
-          <button type="button" data-compile="back" aria-label="Go back 10 seconds" aria-keyshortcuts="ArrowLeft">−10s</button>
-          <button type="button" data-compile="forward" aria-label="Skip forward 10 seconds" aria-keyshortcuts="ArrowRight">+10s</button>
-          <button type="button" data-compile="previous" aria-label="Previous ${run.compilation?'clip':'video'}" title="Previous">⏮</button>
-          <button type="button" data-compile="next" aria-label="Next ${run.compilation?'clip':'video'}" title="Next">⏭</button>
-          <button type="button" data-compile="mute">Mute</button>
-          <button type="button" data-compile="fullscreen" aria-label="Enter fullscreen" title="Fullscreen">⛶</button>
+        <div class="compilation-toolbar">
+          <div class="compilation-group">
+            <button type="button" class="compilation-play" data-compile="play" aria-label="Pause" aria-keyshortcuts="Space" title="Pause (Space)">${MUSIC_IC.pause}</button>
+            <button type="button" data-compile="back" aria-label="Go back 10 seconds" aria-keyshortcuts="ArrowLeft" title="Back 10 seconds (←)">−10s</button>
+            <button type="button" data-compile="forward" aria-label="Skip forward 10 seconds" aria-keyshortcuts="ArrowRight" title="Forward 10 seconds (→)">+10s</button>
+            <button type="button" data-compile="previous" aria-label="Previous ${run.compilation?'clip':'video'}" title="Previous">${MUSIC_IC.prev}</button>
+            <button type="button" data-compile="next" aria-label="Next ${run.compilation?'clip':'video'}" title="Next">${MUSIC_IC.next}</button>
+          </div>
+          <div class="compilation-group compilation-audio">
+            <button type="button" data-compile="mute" aria-label="Mute" title="Mute">${WATCH_IC.volume}</button>
+            <input type="range" id="bonus-compile-volume" aria-label="Volume" min="0" max="100" step="1" value="100">
+            <button type="button" data-compile="fullscreen" aria-label="Enter fullscreen" title="Enter fullscreen">${WATCH_IC.fullscreen}</button>
+          </div>
         </div>
       </div>
     </div>
     <p id="bonus-media-error" class="mut" role="status" hidden>This clip could not play. Choose another clip on the timeline.</p>
     <div id="bonus-compile-export">
       ${run.compilation?`<label class="field export-quality">Download quality<select id="bonus-export-quality">${[['copy','Fastest · original quality (same-format videos)'],['fast','Fast · 360p'],['standard','Standard · 540p'],['high','High · 720p (slowest)']].map(([v,l])=>`<option value="${v}"${ls.get('rq-export-quality','copy')===v?' selected':''}>${l}</option>`).join('')}</select><small class="mut">Fastest skips re-encoding, so clips may start up to a few seconds early. If your videos differ in format it switches to Fast.</small></label>`:''}${run.compilation?'<div class="row"><button class="btn alt" type="button" data-a="restricted-anime-compilation-download">Download video</button><button class="chip" type="button" data-a="restricted-anime-compilation-new">New video</button><button class="chip" type="button" data-a="restricted-anime-compilation-realtime" hidden>Export in real time</button><button class="chip" type="button" data-a="restricted-anime-compilation-cancel" hidden>Cancel export</button></div>':`<div class="field"><label for="watch-playlist">Playlist</label><select id="watch-playlist">${run.rounds.map((clip,index)=>`<option value="${index}">${esc(clip.title)}</option>`).join('')}</select></div>`}
-      <p class="mut aq-hint">Keyboard: ← back 10 seconds · → forward 10 seconds</p>
+      <p class="mut aq-hint">Keyboard · Space play/pause · ← / → skip 10 seconds</p>
       <p class="mut" id="bonus-compile-export-status" role="status"></p>
     </div>
     </section>`;
 }
 function playWatchPlaylist(run){
   const player=bonusPlayer,view=app.querySelector('#bonus-compilation');
-  const frameBox=view.querySelector('.compilation-player'),seek=view.querySelector('input');
+  const frameBox=view.querySelector('.compilation-player'),seek=view.querySelector('#bonus-compile-seek');
+  const volume=view.querySelector('#bonus-compile-volume');
   const clock=view.querySelector('#bonus-compile-time'),clipLabel=view.querySelector('#bonus-compile-clip');
   const error=view.querySelector('#bonus-media-error');
   const buttons=Object.fromEntries([...view.querySelectorAll('[data-compile]')].map(b=>[b.dataset.compile,b]));
@@ -9012,9 +9041,22 @@ function playWatchPlaylist(run){
   let loadedIndex=-1,ready=false,frame=null,preview=null,playRequest=0;
   run.position??=0;
   run.playing??=true;
+  player.volume=Math.max(0,Math.min(1,Number(ls.get('rq-watch-volume',1))||0));
   player.muted=run.muted??false;
-  buttons.mute.textContent=player.muted?'Unmute':'Mute';
   buttons.fullscreen.hidden=!document.fullscreenEnabled;
+  const setIcon=(button,icon,label,title=label)=>{
+    if(button.dataset.icon===label)return;
+    button.dataset.icon=label;
+    button.innerHTML=icon;button.setAttribute('aria-label',label);button.title=title;
+  };
+  const paintVolume=()=>{
+    const silent=player.muted||player.volume===0;
+    const percent=silent?0:Math.round(player.volume*100);
+    volume.value=percent;
+    volume.setAttribute('aria-valuetext',percent+'%');
+    setIcon(buttons.mute,silent?WATCH_IC.muted:WATCH_IC.volume,silent?'Unmute':'Mute');
+  };
+  paintVolume();
 
   const clipAt=time=>{
     const current=rounds[run.index];
@@ -9031,7 +9073,7 @@ function playWatchPlaylist(run){
     if(preview===null)seek.value=time;
     seek.setAttribute('aria-valuetext',timestamp+' · '+label);
     const action=run.position===duration?'Replay':run.playing?'Pause':'Play';
-    if(buttons.play.textContent!==action)buttons.play.textContent=action;
+    setIcon(buttons.play,action==='Replay'?WATCH_IC.replay:run.playing?MUSIC_IC.pause:MUSIC_IC.play,action,action+' (Space)');
     buttons.back.disabled=time<=0;
     buttons.forward.disabled=complete;
     buttons.previous.disabled=index===0;
@@ -9082,8 +9124,14 @@ function playWatchPlaylist(run){
   const keyboard=new AbortController();
   stopCompilation=()=>{cancelAnimationFrame(frame);keyboard.abort()};
   document.addEventListener('keydown',event=>{
-    if(!active()||event.defaultPrevented||event.altKey||event.ctrlKey||event.metaKey||event.shiftKey||
+    if(!active()||MODAL||event.defaultPrevented||event.altKey||event.ctrlKey||event.metaKey||event.shiftKey||
       (event.target!==seek&&event.target.closest?.('input,textarea,select,[contenteditable],[role="dialog"]')))return;
+    if(event.code==='Space'||event.key===' '){
+      if(event.target.closest?.('button,a[href],summary,[role="button"]'))return;
+      event.preventDefault();
+      if(!event.repeat)buttons.play.click();
+      return;
+    }
     if(event.key!=='ArrowLeft'&&event.key!=='ArrowRight')return;
     event.preventDefault();
     seekTo(run.position+(event.key==='ArrowLeft'?-10:10));
@@ -9118,9 +9166,19 @@ function playWatchPlaylist(run){
   buttons.previous.onclick=()=>seekTo(rounds[run.index-1]?.offset??0);
   buttons.next.onclick=()=>seekTo(rounds[run.index+1]?.offset??duration);
   playlist?.addEventListener('change',()=>seekTo(rounds[playlist.selectedIndex].offset));
+  player.addEventListener('click',()=>buttons.play.click());
+  player.addEventListener('volumechange',paintVolume);
+  volume.addEventListener('input',()=>{
+    player.volume=Number(volume.value)/100;
+    run.muted=player.muted=false;
+    ls.set('rq-watch-volume',player.volume);
+    paintVolume();
+  });
   buttons.mute.onclick=()=>{
-    run.muted=player.muted=!player.muted;
-    buttons.mute.textContent=player.muted?'Unmute':'Mute';
+    const silent=player.muted||player.volume===0;
+    if(silent&&player.volume===0){player.volume=0.5;ls.set('rq-watch-volume',player.volume)}
+    run.muted=player.muted=!silent;
+    paintVolume();
   };
   buttons.fullscreen.onclick=async()=>{
     try{
@@ -9128,7 +9186,10 @@ function playWatchPlaylist(run){
       else await frameBox.requestFullscreen();
     }catch{}
   };
-  frameBox.addEventListener('fullscreenchange',()=>buttons.fullscreen.setAttribute('aria-label',document.fullscreenElement===frameBox?'Exit fullscreen':'Enter fullscreen'));
+  frameBox.addEventListener('fullscreenchange',()=>{
+    const full=document.fullscreenElement===frameBox;
+    setIcon(buttons.fullscreen,full?WATCH_IC.exit:WATCH_IC.fullscreen,full?'Exit fullscreen':'Enter fullscreen');
+  });
   seekTo(run.position);
 }
 function waitForBonusMedia(media,event,signal){
@@ -9146,24 +9207,75 @@ function waitForBonusMedia(media,event,signal){
     media.addEventListener('error',()=>finish(new Error('Could not read this video.')),{signal:listeners.signal});
   });
 }
+function renderBonusExport(){
+  let notice=document.getElementById('bonus-export-notice');
+  if(bonusExport&&bonusExport.owner!==bonusQuizOwner()){
+    bonusExport.controller?.abort();
+    bonusExport=null;
+  }
+  const job=bonusExport,running=!!job?.controller;
+  const inline=VIEW==='bonus-quiz'&&bonusQuiz.run?.compilation&&app.querySelector('#bonus-compile-export');
+  const sameRun=!!job&&!!inline&&bonusQuiz.run.exportKey===job.key;
+  if(inline){
+    inline.querySelector('[data-a="restricted-anime-compilation-download"]').disabled=running;
+    inline.querySelector('#bonus-export-quality').disabled=running;
+    const fallback=inline.querySelector('[data-a="restricted-anime-compilation-realtime"]');
+    fallback.hidden=!sameRun||!job.fallback;
+    fallback.disabled=running;
+    inline.querySelector('[data-a="restricted-anime-compilation-cancel"]').hidden=!sameRun||!running;
+    const status=inline.querySelector('#bonus-compile-export-status');
+    const message=sameRun?job.message:'';
+    if(status.textContent!==message)status.textContent=message;
+  }
+  if(!job||sameRun){
+    if(notice)notice.hidden=true;
+    return;
+  }
+  if(!notice){
+    notice=document.createElement('aside');
+    notice.id='bonus-export-notice';notice.className='bonus-export-notice';
+    notice.setAttribute('aria-label','Video export');
+    notice.innerHTML='<div><strong>Video export</strong><small role="status"></small></div><button type="button" class="chip"></button>';
+    notice.querySelector('button').onclick=()=>{
+      if(bonusExport?.controller)bonusExport.controller.abort();
+      else{bonusExport=null;renderBonusExport()}
+    };
+    document.body.appendChild(notice);
+  }
+  notice.hidden=false;
+  const status=notice.querySelector('small'),button=notice.querySelector('button');
+  if(status.textContent!==job.message)status.textContent=job.message;
+  const action=running?'Cancel export':'Dismiss';
+  if(button.textContent!==action)button.textContent=action;
+}
+function beginBonusExport(run,message,fallback=false){
+  if(bonusExport?.controller)return null;
+  const job={key:run.exportKey??=Symbol(),owner:run.bonusOwner,controller:new AbortController(),message,fallback};
+  bonusExport=job;renderBonusExport();
+  return job;
+}
+function setBonusExportMessage(job,message){
+  if(job.message===message)return;
+  job.message=message;
+  if(bonusExport===job)renderBonusExport();
+}
+function finishBonusExport(job){
+  job.controller=null;
+  if(bonusExport===job)renderBonusExport();
+}
 async function downloadCompilation(run){
-  if(bonusExport)return;
-  const download=app.querySelector('[data-a="restricted-anime-compilation-download"]');
-  const fallback=app.querySelector('[data-a="restricted-anime-compilation-realtime"]');
-  const cancel=app.querySelector('[data-a="restricted-anime-compilation-cancel"]');
-  const status=app.querySelector('#bonus-compile-export-status');
-  if(!download||!fallback||!cancel||!status)return;
-  const controller=new AbortController(),signal=controller.signal;
-  bonusExport=controller;download.disabled=true;fallback.hidden=true;cancel.hidden=false;
-  status.textContent='Loading the video encoder…';
+  const job=beginBonusExport(run,'Loading the video encoder…');
+  if(!job)return;
+  const {controller}=job,signal=controller.signal;
+  const message=text=>setBonusExportMessage(job,text);
   const quality=app.querySelector('#bonus-export-quality')?.value||'copy';ls.set('rq-export-quality',quality);
-  let worker,started=0,step='';
+  let worker,started=0,step='',encoding=quality!=='copy';
   const left=f=>{
     if(!started||f<0.02)return '';
     const sec=(Date.now()-started)/1000*(1-f)/f;
     return sec<60?' · under a minute left':` · about ${Math.round(sec/60)} min left`;
   };
-  const show=f=>{status.textContent=step+` (${Math.round(f*100)}%)`+left(f)};
+  const show=f=>message(step+` (${Math.round(f*100)}%)`+left(f));
   const timeout=setTimeout(()=>controller.abort(new Error('The video encoder took too long to load.')),90000);
   try{
     worker=new Worker('./js/compilation-export-worker.js');
@@ -9171,11 +9283,11 @@ async function downloadCompilation(run){
       signal.addEventListener('abort',()=>reject(signal.reason),{once:true});
       worker.onerror=()=>reject(new Error('The video encoder could not start.'));
       worker.onmessage=({data})=>{
-        if(data.type==='ready'){clearTimeout(timeout);started=Date.now();status.textContent='Preparing clips…'}
-        else if(data.type==='fallback')status.textContent='Videos differ in format, so using Fast (360p) instead…';
-        else if(data.type==='progress'){step=`${quality==='copy'?'Cutting':'Encoding'} clip ${data.index} of ${data.count}`;show(data.value)}
+        if(data.type==='ready'){clearTimeout(timeout);started=Date.now();message('Preparing clips…')}
+        else if(data.type==='fallback'){encoding=true;message('Videos differ in format, so using Fast (360p) instead…')}
+        else if(data.type==='progress'){step=`${encoding?'Encoding':'Cutting'} clip ${data.index} of ${data.count}`;show(data.value)}
         else if(data.type==='fraction')show(data.value);
-        else if(data.type==='combine')status.textContent='Joining clips into one MP4…';
+        else if(data.type==='combine')message('Joining clips into one MP4…');
         else if(data.type==='complete')resolve(data.bytes);
         else if(data.type==='error')reject(new Error(data.message));
       };
@@ -9184,35 +9296,32 @@ async function downloadCompilation(run){
     signal.throwIfAborted();
     if(!bytes?.length)throw new Error('The video encoder returned an empty file.');
     saveFile('lockinlah-compilation.mp4',bytes,'video/mp4');
-    status.textContent=`MP4 ready in ${Math.max(1,Math.round((Date.now()-started)/1000))} s. Check your downloads.`;
+    message(`MP4 ready in ${Math.max(1,Math.round((Date.now()-started)/1000))} s. Check your downloads.`);
   }catch(error){
-    if(status.isConnected){
-      const cancelled=error.name==='AbortError';
-      status.textContent=cancelled?'Export cancelled.':'Fast export failed. Retry or choose Export in real time.';
-      fallback.hidden=cancelled;
-    }
+    const cancelled=error.name==='AbortError';
+    job.fallback=!cancelled;
+    message(cancelled?'Export cancelled.':'Fast export failed. Retry or choose Export in real time.');
   }finally{
     clearTimeout(timeout);worker?.terminate();
-    if(bonusExport===controller)bonusExport=null;
-    download.disabled=false;cancel.hidden=true;
+    finishBonusExport(job);
   }
 }
 async function recordCompilation(run){
-  if(bonusExport)return;
-  const download=app.querySelector('[data-a="restricted-anime-compilation-download"]');
-  const fallback=app.querySelector('[data-a="restricted-anime-compilation-realtime"]');
-  const cancel=app.querySelector('[data-a="restricted-anime-compilation-cancel"]');
-  const status=app.querySelector('#bonus-compile-export-status');
-  if(!download||!cancel||!status)return;
+  if(bonusExport?.controller)return;
   const canvas=document.createElement('canvas'),Audio=window.AudioContext||window.webkitAudioContext;
   const types=['video/mp4;codecs=avc1,mp4a.40.2','video/mp4','video/webm;codecs=vp8,opus','video/webm'];
   const type=types.find(value=>window.MediaRecorder?.isTypeSupported(value));
-  if(!type||!canvas.captureStream||!Audio){status.textContent='Video export is unavailable in this browser. Try Chrome or Edge.';return}
+  const job=beginBonusExport(run,'Preparing the download… Keep this tab open.',true);
+  if(!job)return;
+  const {controller}=job,signal=controller.signal;
+  const message=text=>setBonusExportMessage(job,text);
+  if(!type||!canvas.captureStream||!Audio){
+    message('Video export is unavailable in this browser. Try Chrome or Edge.');
+    finishBonusExport(job);
+    return;
+  }
 
-  const controller=new AbortController(),signal=controller.signal;
-  bonusExport=controller;download.disabled=true;fallback.disabled=true;cancel.hidden=false;
   if(run.playing)app.querySelector('[data-compile="play"]')?.click();
-  status.textContent='Preparing the download. Keep this tab open while the video exports.';
   const media=document.createElement('video');
   media.playsInline=true;media.preload='auto';
   canvas.width=1280;canvas.height=720;
@@ -9253,7 +9362,7 @@ async function recordCompilation(run){
       }
       signal.throwIfAborted();
       draw();
-      status.textContent=`Exporting clip ${index+1} of ${run.rounds.length}. Keep this tab open.`;
+      message(`Exporting clip ${index+1} of ${run.rounds.length}. Keep this tab open.`);
       if(index===0)recorder.start(1000);
       else recorder.resume();
       await media.play();
@@ -9284,17 +9393,17 @@ async function recordCompilation(run){
     if(!file.size)throw new Error('This browser returned an empty recording.');
     const extension=type.startsWith('video/mp4')?'mp4':'webm';
     saveFile('lockinlah-compilation.'+extension,file,file.type);
-    status.textContent='Video ready. Check your downloads.';
+    job.fallback=false;
+    message('Video ready. Check your downloads.');
   }catch(error){
-    if(status.isConnected)status.textContent=error.name==='AbortError'?'Export cancelled.':error.name==='TimeoutError'
-      ?'A clip took too long to load or play. Try the export again.':error.message||'Could not export the compilation.';
+    message(error.name==='AbortError'?'Export cancelled.':error.name==='TimeoutError'
+      ?'A clip took too long to load or play. Try the export again.':error.message||'Could not export the compilation.');
   }finally{
     releaseMedia();
     if(recorder&&recorder.state!=='inactive')recorder.stop();
     stream?.getTracks().forEach(track=>track.stop());
     audio?.close().catch(()=>{});
-    if(bonusExport===controller)bonusExport=null;
-    download.disabled=false;fallback.disabled=false;cancel.hidden=true;
+    finishBonusExport(job);
   }
 }
 /* general-audience MyAnimeList genres for one-tap start */
@@ -9310,6 +9419,7 @@ function smartWatchPage(){
   app.innerHTML=`<div class="dashboard-head"><h2>Smart Watch Folder</h2></div><section class="zone">${body}<p class="mut" role="status">${esc(error)}</p></section>`;
   bonusPlayer=app.querySelector('#bonus-player');
   if(bonusPlayer)playWatchPlaylist(run);
+  renderBonusExport();
   const bonusPanel=app.querySelector('#bonus-quiz');
   if(bonusPanel){
     bonusPanel.addEventListener('click',event=>{
@@ -9447,10 +9557,18 @@ async function restrictedAnimeAction(action,choice){
     if(run?.compilation&&action==='restricted-anime-compilation-new')return startBonusQuiz(run.settings);
     if(run?.compilation&&action==='restricted-anime-compilation-download')return downloadCompilation(run);
     if(run?.compilation&&action==='restricted-anime-compilation-realtime')return recordCompilation(run);
-    if(action==='restricted-anime-compilation-cancel'){bonusExport?.abort();return}
+    if(action==='restricted-anime-compilation-cancel'){bonusExport?.controller?.abort();return}
     if(action==='restricted-anime-cancel'||action==='restricted-anime-setup'){
-      clearRestrictedAnimeRun(bonusQuiz);smartWatchPage();
-      document.getElementById('unlimited-quiz-title')?.focus({preventScroll:true});
+      const setup=()=>{
+        clearRestrictedAnimeRun(bonusQuiz);smartWatchPage();
+        document.getElementById('unlimited-quiz-title')?.focus({preventScroll:true});
+      };
+      if(action==='restricted-anime-setup'&&run){
+        showModal('Back to setup?',bonusExport?.controller
+          ?'This will close the player and reset your playback position. Your video export will continue in this tab.'
+          :'This will close the player and reset your playback position.',
+          'Back to setup',setup,true,undefined,'Keep watching');
+      }else setup();
     }
     return;
   }
@@ -14089,6 +14207,7 @@ function updateAppView(){
   }
   if(VIEW!=='restricted-anime')stopUnlimitedQuizHint();
   if(VIEW!=='bonus-quiz')stopBonusClip();
+  if(bonusExport)renderBonusExport();
   if(VIEW!=='guess'){pauseGuessClock();if(songPreviewTick!=null)stopSongPreview()}
   /* not signed in (or a guest player): only the sign-in page, the live game and (signed out) the Games pages are allowed */
   let locked=false;try{locked=GATE&&(!SY.user||SY.user.isAnonymous)}catch(e){}
