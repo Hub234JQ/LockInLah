@@ -113,9 +113,9 @@ Open the app and sign in online once before using it offline. Saved questions an
 After adding your first timetable dates, choose **Turn on** or **Later** when asked about reminders. Change the preference anytime in **Profile → Settings → Notifications**. LockInLah checks for dates today and tomorrow while open. On iPhone or iPad, add it to the Home Screen before enabling notifications.
 
 ## Sign in or play as a guest
-Use **Sign in with Google** for the main website. Firebase syncs your projects, progress, saved quizzes and Ask chats across your devices. AI key sync is optional. Choose **Play as guest** to open Anime quiz, Chess against the computer or on one device, Puzzles, and Karaoke. Sign in to save coins or host online games. Guests can join from a **Live game** QR code or online chess link with a nickname. The Claude artifact works without website sign-in.
+Use **Sign in with Google** for the main website. Firebase syncs your projects, progress, saved quizzes and Ask chats across your devices. AI key sync is optional. Choose **Play as guest** to open the Games grid. Sign in to save coins or host online games. Guests can join from a **Live game** QR code or online chess link with a nickname. The Claude artifact works without website sign-in.
 
-First-time users open **Register**, choose their Google account, and can enter a username or keep their default name. Returning users use **Login**. The browser remembers the signed-in account. Use **Switch Google account** on Profile to choose a different one. An admin can remove a site registration under **Admin → Users**, which takes that user back to Register. The same Google account can recover its existing quiz progress after registering again.
+First-time users open **Register**, choose their Google account, and select **Create account**. They can enter a username or keep their default name. Returning users use **Sign in**. The browser remembers the signed-in account. Use **Switch Google account** on Profile to choose a different one. An admin can remove a site registration under **Admin → Users**, which takes that user back to Register. The same Google account can recover its existing quiz progress after registering again.
 
 Open **Profile → Settings** for **Look** (theme), **Quiz** (chat history), **AI** (providers and keys), and **Account** (sync, backup, account deletion).
 
