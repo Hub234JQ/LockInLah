@@ -127,6 +127,7 @@ AI can write questions from your notes, generate new quizzes and help you unders
 - Use the conversation picker to see **All chats**, open a single lab’s history, or switch to a separate conversation you started with **New chat**.
 - **Ask AI** is available from the ✦ menu. In a quiz, the tutor and its suggested prompts use the current question. New messages show the date and time. Set automatic deletion under **Profile → Settings → Quiz → Chat history**, or choose **Keep**. Expiration is checked while the app is open.
 - **On the website**, go to **Settings → AI** and choose a provider. Follow the link to create an API key, paste it into the app and press **Save key**. To switch to a provider with a saved key, press **Select** next to its name. Use **Test it** to check the key.
+- **AI today** on the homepage shows your selected provider. A circular meter shows estimated free requests left for OpenRouter or available free models for Gemini. Open **AI settings** for provider details.
 - **Provider options** include Gemini, OpenRouter and Mistral (free), Cerebras (free with a card required at sign-up), and Claude and ChatGPT (pay per use).
 - **On claude.ai**, the artifact uses Claude without a separate API key. To refresh the artifact, give Claude the current repository file. GitHub Pages updates separately. [Latest index.html](https://github.com/Hub234JQ/LockInLah/blob/main/index.html)
 

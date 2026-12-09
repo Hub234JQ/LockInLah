@@ -1044,6 +1044,12 @@ body.chat-open #menufab:not(.open){z-index:40}
 .ai-toggle::after{content:'';position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:transform .2s}
 .ai-toggle.on{background:var(--co)}.ai-toggle.on::after{transform:translateX(18px)}
 .ai-today{--tc:#60a5fa;--tcx:light-dark(color-mix(in srgb,var(--tc) 60%,#000),var(--tc))}.ai-today.in-set{padding:12px 14px;border:1px solid var(--line);border-radius:12px;box-shadow:none}
+.ai-today-home{flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 20px}
+.ai-home-summary{display:flex;align-items:center;gap:12px;min-width:0}
+.ai-home-summary p{margin:0;font-size:13px}
+.ai-home-ring{position:relative;display:grid;place-items:center;flex:none;width:48px;aspect-ratio:1;border-radius:50%;color:var(--tcx)}
+.ai-home-ring::before{content:'';position:absolute;inset:0;border-radius:inherit;padding:4px;background:conic-gradient(var(--tcx) 0 var(--ai-fill),color-mix(in srgb,var(--ink) 16%,transparent) var(--ai-fill) 100%);mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+.ai-home-ring .svi{width:20px;height:20px;margin:0}
 .ai-th{display:flex;align-items:center;gap:12px}.ai-th .ov-kic{margin:0;flex:none}.ai-tt{flex:1;min-width:0}.ai-tt h3{margin:0;font-size:16px}.ai-tt p{margin:2px 0 0;font-size:13px}
 .ai-big{text-align:right;line-height:1}.ai-big b{display:block;font-size:26px;color:var(--tcx)}.ai-big small{font-size:11.5px;color:var(--mut)}
 .ai-models{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:6px}
@@ -3420,8 +3426,35 @@ function resetIn(){const p=Object.fromEntries(new Intl.DateTimeFormat('en-GB',{t
   return {at:at.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}),h:Math.floor(left/3600000),m:Math.floor(left%3600000/60000)}}
 function usageHTML(){const u=usage(),r=resetIn(),rows=GMODELS.map(m=>{const e=u.m[m]||{n:0};return `<tr><td style="padding:2px 12px 2px 0">${esc(MNAME[m]||m)}</td><td style="padding:2px 12px 2px 0"><b>${e.n}</b></td><td class="mut">${e.lim?'<span style="color:var(--no)">limit reached</span>':''}</td></tr>`}).join('');
   return `<div class="gap"></div><b>Used today</b><table style="font-size:14px;margin:6px 0">${rows}</table><p class="mut" style="margin:0;font-size:13px">Counts this device only. Google resets the free daily limit at ${r.at} your time (in ${r.h}h ${r.m}m). Your exact limits per model are on <a href="https://aistudio.google.com/rate-limit" target="_blank" rel="noopener">AI Studio → Rate limit</a>. If one model says "limit reached", pick another model: each has its own limit.</p>`}
-/* "AI today": a simple view of how much AI was used today and whether any model hit its limit (this device only) */
-function aiTodayHTML(inSettings){
+function aiTodayHomeHTML(){
+  if(!FEAT.ai)return '';
+  const provider=provNow();
+  if(!provider)return '';
+  let fill=0,status;
+  if(provider==='openrouter'){
+    const used=pUse(provider);
+    const left=used.lim?0:Math.max(0,OR_FREE_DAY-used.n);
+    fill=left/OR_FREE_DAY*100;
+    status=left?`About ${left} free ${left===1?'request':'requests'} left`:'Daily limit reached';
+  }else if(provider==='gemini'){
+    const {m}=usage();
+    const left=GMODELS.filter(model=>!m[model]?.lim).length;
+    fill=left/GMODELS.length*100;
+    status=left?`${left} of ${GMODELS.length} free models available`:'Daily limit reached';
+  }else{
+    const used=pUse(provider).n;
+    status=provider==='ollama'?'Runs on this device':`${used} ${used===1?'request':'requests'} used today`;
+  }
+  return `<section class="zone ov-card ai-today ai-today-home" aria-labelledby="ai-home-title">
+    <div class="ai-home-summary">
+      <span class="ai-home-ring" style="--ai-fill:${fill}%" aria-hidden="true">${ic('sparkle')}</span>
+      <div><h3 id="ai-home-title">AI today</h3><p><b>${esc(PROVS[provider].name)}</b> <span class="mut">· ${esc(status)}</span></p></div>
+    </div>
+    <button class="chip" type="button" data-a="ai-settings">AI settings</button>
+  </section>`;
+}
+/* Detailed device-local usage and fallback order in AI Settings. */
+function aiTodaySettingsHTML(){
   if(!FEAT.ai)return '';const first=provNow();if(!first)return '';
   const order=first==='ollama'?[first]:[first,...provChain().filter(k=>k!==first)];
   const u=usage(),g=resetIn(),o=orReset();
@@ -3436,10 +3469,10 @@ function aiTodayHTML(inSettings){
     else if(p!=='ollama')body=`<p class="ai-sub">${pu.n} used today</p>`;
     return `<li class="ai-prow"><div class="ai-ph"><span class="ai-rank" aria-hidden="true">${i+1}</span><b>${esc(P_.name)}</b><span class="ai-ms ${i?'':'ok'}">${i?'Backup':'Used first'}</span></div>${body}</li>`}).join('');
   const total=order.reduce((a,p)=>a+pUse(p).n,0);
-  return `<section class="zone ${inSettings?'ai-today in-set':'ov-card ai-today'}"><div class="ai-th"><span class="ov-kic">${ic('sparkle')}</span><div class="ai-tt"><h3>AI today</h3><p class="mut">How much free AI is left today</p></div><div class="ai-big"><b>${total}</b><small>${total===1?'question':'questions'}</small></div></div>
+  return `<section class="zone ai-today in-set"><div class="ai-th"><span class="ov-kic">${ic('sparkle')}</span><div class="ai-tt"><h3>AI today</h3><p class="mut">How much free AI is left today</p></div><div class="ai-big"><b>${total}</b><small>${total===1?'question':'questions'}</small></div></div>
     <ol class="ai-provlist">${rows}</ol>
-    <p class="mut ai-note">${order.length>1?`If ${esc(PROVS[order[0]].name)} is busy or used up, Revi moves to ${esc(PROVS[order[1]].name)} by itself. `:''}Counted on this device, so it's a close guess.${inSettings&&order.includes('gemini')?' <a href="https://aistudio.google.com/rate-limit" target="_blank" rel="noopener">Exact Gemini limits</a>':''}</p>
-    ${inSettings?'':'<div class="ov-cta"><button class="btn alt" data-a="settings">AI settings</button></div>'}</section>`;
+    <p class="mut ai-note">${order.length>1?`If ${esc(PROVS[order[0]].name)} is busy or used up, Revi moves to ${esc(PROVS[order[1]].name)} by itself. `:''}Counted on this device, so it's a close guess.${order.includes('gemini')?' <a href="https://aistudio.google.com/rate-limit" target="_blank" rel="noopener">Exact Gemini limits</a>':''}</p>
+    </section>`;
 }
 const requestSignal=(timeout,signal)=>signal?(AbortSignal.any?.([timeout,signal])||signal):timeout;
 function makeGemini(key){
@@ -11051,6 +11084,7 @@ function overviewPage(){
     const n=ovIn(e.date),d=ovDay(e.date),k=OV_KINDS[e.kind]?e.kind:'other';
     return `<li class="k-${k}${n<0?' past':''}"><div class="ov-date" aria-hidden="true"><b>${d.getDate()}</b><span>${esc(ovMon(d))}</span></div><div class="ov-body"><b>${esc(e.title)}</b><span class="ov-tag">${esc(OV_KINDS[k])}</span><div class="when">${esc(d.toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long',year:'numeric'}))} · <span class="${n>=0&&n<=7?'soon':''}">${ovWhen(n)}</span></div></div><div class="ov-acts"><button class="chip ov-ic" data-a="ov-edit" data-v="${esc(e.id)}" title="Edit" aria-label="Edit ${esc(e.title)}">✏️</button><button class="chip ov-ic" data-a="ov-del" data-v="${esc(e.id)}" title="Delete" aria-label="Delete ${esc(e.title)}">🗑️</button></div></li>`};
   const kpi=(v,l,a,cls='',icon='')=>`<button class="ov-kpi${cls}" data-a="${a}">${icon?`<i class="ov-kic" aria-hidden="true">${ic(icon)}</i>`:''}<b>${v}</b><span>${l}</span></button>`;
+  const aiToday=aiTodayHomeHTML();
   app.innerHTML=`<div class="dashboard-head"><div><h2 id="ov-head">📁 <span>${esc(PNAME)}</span>${EMPTY?'':'<button class="ov-ren" data-a="ov-rename" title="Rename project" aria-label="Rename project">✏️</button>'}</h2><p class="mut">Project overview</p></div><div class="row"><button class="btn alt" data-a="obs-open">Obsidian notes</button><button class="btn alt" data-a="projects" title="See, add or switch projects">📁 Switch project</button></div></div>
   <div class="ov-kpis">${kpi(`${tried}/${all.t}`,'questions tried','home','','book')}${kpi(tried?acc+'%':'–','right so far','home','','target')}${kpi(tu?tasks.length:'–',tu?'to-do left':'sign in for to-do',tu?'tracker-open':'see-login','','clipboard')}${kpi(next?esc(ovWhen(nIn)):'＋',next?'until '+esc(next.title):'add your next test','ov-jump',next&&nIn<=7?' soon':'','calendar')}</div>
   <div class="gap"></div>
@@ -11060,7 +11094,7 @@ function overviewPage(){
       <div class="ov-cta row"><button class="btn" data-a="home">Open Quiz</button>${all.w&&CFG.pool!=='wrong'?`<button class="btn alt" data-g="pool" data-v="wrong">Review ${all.w} wrong</button>`:''}</div></section>
     <section class="zone ov-card"><h3>📋 Tracker</h3>${tu?(tasks.length?`<p class="mut">${tasks.length} left · ${doneN} done</p><p class="lbl ov-next">Next up</p><ul class="ov-tasks">${tasks.slice(0,1).map(t=>`<li><button data-a="ov-todo"><span>${esc(t.text)}</span><span class="mut">${esc(t.section&&t.section!=='To do'?t.section:t.who)}</span></button></li>`).join('')}</ul>${tasks.length>1?`<p class="mut" style="font-size:13px">+${tasks.length-1} more in the Tracker</p>`:''}`:`<p class="mut">${doneN?'All done 🎉':'No to-do items yet. Add them in the Tracker.'}</p>`)+'<div class="ov-cta"><button class="btn alt" data-a="tracker-open">Open Tracker</button></div>':'<p class="mut">Sign in to keep a to-do list for this project.</p><div class="ov-cta"><button class="btn alt" data-a="see-login">Sign in</button></div>'}</section>
   </div>
-  ${provNow()&&FEAT.ai?'<div class="gap"></div>'+aiTodayHTML(false):''}
+  ${aiToday?'<div class="gap"></div>'+aiToday:''}
   <div class="gap"></div>
   <section class="zone ov-tlz" id="ov-tl"><div class="ov-tlhead"><div><h3>🗓 Timeline</h3><p class="mut">${ev.length?`${up.length} coming up${past.length?' · '+past.length+' past':''} · saved on this device`:'Tests, deadlines and labs for this project. Saved on this device.'}</p></div>
     <div class="row">${ev.length&&!showForm&&!OV.edit&&!OV.imp?'<button class="btn" data-a="ov-new">＋ Add date</button>':''}${OV.imp?'':`<label class="btn alt ov-pdfbtn" for="ov-pdf" title="Import a PDF, screenshot, photo or spreadsheet">📄 Import timetable</label><input type="file" id="ov-pdf" accept=".pdf,application/pdf,.csv,text/csv,.png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp" multiple hidden>`}${ev.length?`<details class="xio"><summary class="chip ov-ic" aria-label="More timeline options" title="More">⋯</summary><div class="pf-menu" role="menu"><button role="menuitem" data-a="ov-export-csv">Export timeline CSV</button><button role="menuitem" data-a="ov-clearpast"${past.length?'':' disabled'}>Clear past dates</button><button role="menuitem" data-a="ov-clearall">🗑️ Delete all</button></div></details>`:''}</div></div>
@@ -13072,7 +13106,7 @@ function settings(){VIEW='settings';RV=null;const g={look:appearance(),study:'',
       <div class="ai-detail"><p class="mut ai-cost">${esc(P_.cost)}</p>`;
       if(key){h+=`<div class="ai-keyrow"><span class="ai-key">${esc(P_.name)} key …${esc(String(key).slice(-4))}</span><div class="ai-acts">${cur!==pv?`<button class="btn" data-a="guse">Use ${esc(P_.name)}</button>`:''}<button class="chip" data-a="gtest">Test</button><button class="chip" data-a="gdel">Remove</button></div></div>${modelSel(pv)}`
         +(ISADMIN?`<div class="ai-sw"><button type="button" class="ai-toggle ${aiUnfiltered()?'on':''}" role="switch" aria-checked="${aiUnfiltered()}" data-a="ai-unf" aria-label="Lowest safety filter"></button><div><b>Lowest safety filter</b> <span class="tag">Admin</span><small>${pv==='gemini'?"Gemini's adjustable filters off. Google's fixed limits stay.":'Answers directly. '+esc(P_.name)+' models keep their built-in limits.'}</small></div></div>`:'')
-        +(pv===cur?aiTodayHTML(true):'')}
+        +(pv===cur?aiTodaySettingsHTML():'')}
       else h+=`<p class="ai-steps">Get a key at <a href="${P_.get}" target="_blank" rel="noopener">${esc(P_.where)}</a>${P_.free?'':' (add some credits)'}, then paste it here.</p>
       <div class="row"><input type="password" id="gkey" placeholder="Paste your ${esc(P_.name)} API key" aria-label="${esc(P_.name)} API key" autocomplete="off" style="flex:1 1 240px"><button class="btn" data-a="gsave">Save key</button></div>`;
       h+=`</div>`;
@@ -15140,6 +15174,7 @@ app.addEventListener('click',e=>{
   else if(a==='install-app')installLockInLah();
   else if(a==='feat'){const k=b.dataset.v;if(!(k in FEAT))return;FEAT[k]=!FEAT[k];ls.set(FEATS,FEAT);ls.set('amlq-settab','features');location.reload()}
   else if(a==='feat-settings'){SETTAB='features';ls.set('amlq-settab','features');settings();window.scrollTo(0,0)}
+  else if(a==='ai-settings'){SETTAB='ai';ls.set('amlq-settab','ai');settings();window.scrollTo(0,0)}
   else if(a==='timeline-reminders')setTimelineReminders(!(ls.get(REMINDERS,false)&&Notification.permission==='granted'));
   else if(a==='see-login'){AUTH_SCREEN.mode='login';gate();window.scrollTo(0,0)}
   else if(a==='syncin'){syncSignIn()}
