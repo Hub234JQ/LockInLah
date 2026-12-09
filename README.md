@@ -193,3 +193,5 @@ Use **Space** to play or pause and **←** or **→** to skip 10 seconds across 
 ## Development handoff
 
 Codex and Claude record each completed change and its verification in the shared [development handoff](docs/HANDOFF.md).
+
+After editing `privacy.html`, run `node tools/sync-privacy-policy.cjs` to copy the policy text into the app.
