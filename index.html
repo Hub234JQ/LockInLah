@@ -8212,7 +8212,7 @@ function gamesPage(){
   app.querySelectorAll('.gm-tile').forEach(b=>b.addEventListener('click',()=>ls.set(GAME_LAST,b.dataset.gk)));
 }
 /* ---------- Manga (Mihon-inspired Library, Browse, Local CBZ/images & Reader) ---------- */
-const MG_LIB_KEY='amlq-manga-lib',MG_PROG_KEY='amlq-manga-prog',MG_CFG_KEY='amlq-manga-cfg',MG_PROXY_KEY='amlq-manga-proxy',MG_DEFAULT_PROXY='https://lockinlah-manga.qiqi-kjqkjq.workers.dev';
+const MG_LIB_KEY='amlq-manga-lib',MG_PROG_KEY='amlq-manga-prog',MG_CFG_KEY='amlq-manga-cfg',MG_PROXY_KEY='amlq-manga-proxy',MG_AL_KEY='amlq-manga-al',MG_DEFAULT_PROXY='https://lockinlah-manga.qiqi-kjqkjq.workers.dev';
 const MG_WORKER_CODE=`export default {
   async fetch(request) {
     if (request.method === "OPTIONS") {
@@ -8347,6 +8347,7 @@ async function mgLoadWCChapters(){
     });
     MG.chapters=MG.sort==='asc'?list.reverse():list;
     if(!MG.chapters.length)MG.chErr='No chapters found.';
+    else mgApplySyncedProg(m,MG.chapters);
   }catch(e){MG.chErr=e.message==='WORKER_V1'?'Update your Cloudflare Worker code in ⚙ Source (click Copy Worker code → paste & Deploy) to unlock WeebCentral.':(e.message||'Could not load chapters.')}
   finally{MG.chBusy=false;if(VIEW==='manga')mangaPage()}
 }
@@ -8391,6 +8392,7 @@ async function mgLoadMPChapters(){
     });
     MG.chapters=MG.sort==='asc'?list.reverse():list;
     if(!MG.chapters.length)MG.chErr='No chapters found.';
+    else mgApplySyncedProg(m,MG.chapters);
   }catch(e){MG.chErr=e.message==='WORKER_MP_V3'?'Update your Cloudflare Worker code in More → Configure to unlock MangaPill.':(e.message||'Could not load chapters.')}
   finally{MG.chBusy=false;if(VIEW==='manga')mangaPage()}
 }
@@ -8509,7 +8511,169 @@ async function mgOpenDetail(item){
   if(item.wcId){await mgLoadWCChapters()}
   else if(item.mpPath){await mgLoadMPChapters()}
   else if(item.src==='mangadex'||item.mdId){await mgLoadChapters()}
-  else{mangaPage();window.scrollTo(0,0)}
+  else{await mgAutoMatchSource(item)}
+}
+function mgNormTitle(t){return String(t||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim()}
+function mgApplySyncedProg(m,list){
+  const cap=Number(m?.alProg||0);if(!cap||!m?.id||!list?.length)return;
+  const all=mgProg(),e=all[m.id]||{read:{},last:null};
+  if(!e.read)e.read={};
+  let changed=false;
+  for(const ch of list){
+    const n=parseFloat(ch.ch);
+    if(!isNaN(n)&&n>0&&n<=cap&&!e.read[ch.id]){e.read[ch.id]=1;changed=true}
+  }
+  if(changed){all[m.id]=e;mgSaveProg(all)}
+}
+function mgMergeLib(items){
+  const lib=mgLib();let added=0,updated=0;
+  for(const it of items){
+    const nt=mgNormTitle(it.title);if(!nt)continue;
+    let ex=lib.find(x=>(it.alId&&x.alId&&String(x.alId)===String(it.alId))||mgNormTitle(x.title)===nt);
+    if(ex){
+      if(it.alId&&!ex.alId)ex.alId=it.alId;
+      if(it.cover&&!ex.cover)ex.cover=it.cover;
+      if(it.desc&&!ex.desc)ex.desc=it.desc;
+      if(it.alList)ex.alList=it.alList;
+      if(Number(it.alProg||0)>Number(ex.alProg||0))ex.alProg=Number(it.alProg);
+      updated++;
+    }else{
+      lib.unshift({
+        id:it.id||('al:'+ (it.alId||nt.replace(/\s+/g,'-').slice(0,40))),
+        src:it.src||'anilist',alId:it.alId||null,wcId:it.wcId||null,mdId:it.mdId||null,mpPath:it.mpPath||null,
+        title:it.title,cover:it.cover||'',status:it.status||'',year:it.year||'',tags:it.tags||[],desc:it.desc||'',
+        alList:it.alList||'',alProg:Number(it.alProg||0),addedAt:Date.now()
+      });
+      added++;
+    }
+  }
+  mgSaveLib(lib);
+  return {added,updated,total:items.length};
+}
+async function mgAutoMatchSource(item){
+  if(!item||!item.title){mangaPage();return}
+  MG.chBusy=true;MG.chErr='';mangaPage();window.scrollTo(0,0);
+  const nt=mgNormTitle(item.title);
+  try{
+    if(mgProxy()){
+      const hits=await mgSearchWC(item.title);
+      if(hits.length){
+        const best=hits.find(h=>mgNormTitle(h.title)===nt)||hits[0];
+        item.wcId=best.wcId;item.src='weebcentral';
+        if(!item.cover&&best.cover)item.cover=best.cover;
+        const lib=mgLib(),i=lib.findIndex(x=>x.id===item.id);
+        if(i>=0){lib[i]=Object.assign({},lib[i],{wcId:item.wcId,src:'weebcentral',cover:item.cover});mgSaveLib(lib)}
+        await mgLoadWCChapters();return;
+      }
+      const md=await mgSearchDex(item.title,false);
+      if(md.length){
+        const best=md.find(h=>mgNormTitle(h.title)===nt)||md[0];
+        item.mdId=best.mdId;item.src='mangadex';
+        if(!item.cover&&best.cover)item.cover=best.cover;
+        const lib=mgLib(),i=lib.findIndex(x=>x.id===item.id);
+        if(i>=0){lib[i]=Object.assign({},lib[i],{mdId:item.mdId,src:'mangadex',cover:item.cover});mgSaveLib(lib)}
+        await mgLoadChapters();return;
+      }
+    }
+    MG.chErr='Could not auto-match chapters yet. Try searching this title in Browse.';
+  }catch(e){MG.chErr=e.message||'Could not auto-match chapters.'}
+  finally{MG.chBusy=false;if(VIEW==='manga')mangaPage()}
+}
+async function mgSyncAniList(username){
+  const u=String(username||'').trim().replace(/^@/,'');
+  if(!u){MG.syncMsg='Enter your AniList username first.';mangaPage();return}
+  MG.syncBusy=true;MG.syncMsg='Syncing from AniList…';mangaPage();
+  try{
+    const q='query($u:String){MediaListCollection(userName:$u,type:MANGA){lists{name status entries{progress status media{id title{english romaji} coverImage{large medium} status startDate{year} description(asHtml:false) genres}}}}}';
+    const r=await fetch('https://graphql.anilist.co',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({query:q,variables:{u}})});
+    if(!r.ok)throw new Error('AniList returned HTTP '+r.status+' — check the username.');
+    const j=await r.json();
+    if(j.errors?.length)throw new Error(j.errors[0].message||'AniList user not found.');
+    const lists=j.data?.MediaListCollection?.lists||[];
+    const items=[];
+    for(const l of lists){
+      for(const e of (l.entries||[])){
+        const m=e.media;if(!m)continue;
+        const title=m.title?.english||m.title?.romaji||'';if(!title)continue;
+        items.push({
+          id:'al:'+m.id,src:'anilist',alId:m.id,title,
+          cover:m.coverImage?.large||m.coverImage?.medium||'',
+          status:String(m.status||'').toLowerCase(),
+          year:m.startDate?.year||'',
+          tags:(m.genres||[]).slice(0,4),
+          desc:String(m.description||'').replace(/<[^>]+>/g,'').trim(),
+          alList:l.name||e.status||'',
+          alProg:Number(e.progress||0)
+        });
+      }
+    }
+    const res=mgMergeLib(items);
+    ls.set(MG_AL_KEY,{user:u,at:Date.now(),count:items.length});
+    MG.syncMsg=items.length?`Synced ${items.length} manga from AniList (${u}) — ${res.added} added, ${res.updated} updated.`:`No public manga found for ${u} on AniList.`;
+  }catch(e){MG.syncMsg='AniList sync failed: '+(e.message||e)}
+  finally{MG.syncBusy=false;if(VIEW==='manga')mangaPage()}
+}
+function mgProtoRead(u8){
+  const out=[],dv=new DataView(u8.buffer,u8.byteOffset,u8.byteLength);
+  let i=0,n=u8.length;
+  const varint=()=>{let v=0,sh=0;while(i<n){const b=u8[i++];v+=(b&127)*Math.pow(2,sh);if(!(b&128))break;sh+=7}return v};
+  while(i<n){
+    const tag=varint(),fn=tag>>>3,wt=tag&7;
+    if(!fn)break;
+    if(wt===0)out.push({fn,wt,v:varint()});
+    else if(wt===1){const v=dv.getFloat64(i,true);i+=8;out.push({fn,wt,v})}
+    else if(wt===2){const len=varint();out.push({fn,wt,v:u8.subarray(i,i+len)});i+=len}
+    else if(wt===5){const v=dv.getFloat32(i,true);i+=4;out.push({fn,wt,v})}
+    else break;
+  }
+  return out;
+}
+async function mgImportTachibk(file){
+  if(!file)return;
+  MG.syncBusy=true;MG.syncMsg='Reading Mihon backup…';mangaPage();
+  try{
+    let ab;
+    try{
+      if(typeof DecompressionStream!=='undefined'){
+        ab=await new Response(file.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+      }else{throw new Error('NO_DS')}
+    }catch{
+      ab=await file.arrayBuffer();
+    }
+    const dec=new TextDecoder('utf-8');
+    const root=mgProtoRead(new Uint8Array(ab));
+    const items=[];
+    for(const f of root){
+      if(f.fn!==1||f.wt!==2)continue;
+      const mf=mgProtoRead(f.v);
+      let title='',desc='',cover='',fav=true,maxCh=0;
+      for(const p of mf){
+        if(p.fn===3&&p.wt===2)title=dec.decode(p.v).trim();
+        else if(p.fn===6&&p.wt===2)desc=dec.decode(p.v).trim();
+        else if(p.fn===9&&p.wt===2)cover=dec.decode(p.v).trim();
+        else if(p.fn===100&&p.wt===0)fav=!!p.v;
+        else if(p.fn===16&&p.wt===2){
+          const cf=mgProtoRead(p.v);
+          let isRead=false,chNum=0;
+          for(const cp of cf){
+            if(cp.fn===4&&cp.wt===0)isRead=!!cp.v;
+            else if(cp.fn===9&&cp.wt===5)chNum=cp.v;
+          }
+          if(isRead&&chNum>maxCh)maxCh=Math.floor(chNum*10)/10;
+        }
+      }
+      if(!title||!fav)continue;
+      items.push({
+        src:'mihon',title,desc,
+        cover:cover&&/^https?:\/\//i.test(cover)?mgImgProxy(cover):'',
+        alList:'Mihon',alProg:maxCh
+      });
+    }
+    if(!items.length)throw new Error('No manga found in this backup file.');
+    const res=mgMergeLib(items);
+    MG.syncMsg=`Imported ${items.length} manga from Mihon backup (${res.added} added, ${res.updated} updated).`;
+  }catch(e){MG.syncMsg='Backup import failed: '+(e.message||e)}
+  finally{MG.syncBusy=false;if(VIEW==='manga')mangaPage()}
 }
 async function mgLoadChapters(){
   const m=MG.cur;if(!m||!m.mdId)return;
@@ -8523,6 +8687,7 @@ async function mgLoadChapters(){
       return {id:c.id,vol:a.volume||'',ch:a.chapter||'',title:a.title||'',pages:a.pages||0,lang:a.translatedLanguage||'',group:grp,date:(a.publishAt||'').slice(0,10)};
     });
     if(!MG.chapters.length)MG.chErr='No chapters hosted directly here for this language. Try switching language, searching another edition (e.g. Colored), or opening a Local CBZ/folder.';
+    else mgApplySyncedProg(m,MG.chapters);
   }catch(e){MG.chErr=e.message||'Could not load chapters.'}
   finally{MG.chBusy=false;if(VIEW==='manga')mangaPage()}
 }
@@ -9102,6 +9267,22 @@ function mangaPage(){
       </div>
       <div class="mg-more-row">
         <div class="mg-more-top">
+          <div><b>AniList Sync (Mihon Tracking)</b><div class="mut" style="font-size:12.5px;margin-top:2px">${(()=>{const al=ls.get(MG_AL_KEY,null);return al?.user?`Connected · ${esc(al.user)} (${al.count||0} manga)`:'Enter the same AniList username connected in Mihon.'})()}</div></div>
+        </div>
+        <form id="mg-al-form" style="display:flex;gap:8px;align-items:center">
+          <input type="text" id="mg-al-user" value="${esc(ls.get(MG_AL_KEY,null)?.user||'')}" placeholder="AniList username (e.g. GokuJQ)" style="flex:1;min-width:0;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:13.5px" autocomplete="off">
+          <button type="submit" class="btn sm" data-a="mg-al-sync" ${MG.syncBusy?'disabled':''} style="flex:none;white-space:nowrap">${MG.syncBusy?'Syncing…':'Sync'}</button>
+        </form>
+        ${MG.syncMsg?`<div class="mut" style="font-size:12.5px;color:var(--co)">${esc(MG.syncMsg)}</div>`:''}
+      </div>
+      <div class="mg-more-row">
+        <div class="mg-more-top">
+          <div><b>Import Mihon Backup</b><div class="mut" style="font-size:12.5px;margin-top:2px">Mihon → More → Data and storage → Create backup (.tachibk).</div></div>
+          <label class="chip" style="cursor:pointer;margin:0;flex:none;white-space:nowrap">Import .tachibk<input id="mg-tachibk-file" type="file" accept=".tachibk,.proto.gz,.gz" hidden></label>
+        </div>
+      </div>
+      <div class="mg-more-row">
+        <div class="mg-more-top">
           <div><b>Cloudflare Worker source</b><div class="mut" style="font-size:12.5px;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${px?'Connected · '+esc(px.replace(/^https?:\/\//,'')):'Not configured'}</div></div>
           <button type="button" class="chip" data-a="mg-setup">Configure</button>
         </div>
@@ -9226,6 +9407,9 @@ function mangaPage(){
   const lf=document.getElementById('mg-local-files'),ld=document.getElementById('mg-local-dir'),dr=document.getElementById('mg-drop');
   if(lf)lf.onchange=()=>mgOpenLocalFiles(lf.files);
   if(ld)ld.onchange=()=>mgOpenLocalFiles(ld.files);
+  const tb=document.getElementById('mg-tachibk-file'),af=document.getElementById('mg-al-form');
+  if(tb)tb.onchange=()=>{if(tb.files?.[0])mgImportTachibk(tb.files[0])};
+  if(af)af.onsubmit=e=>{e.preventDefault();mgSyncAniList(document.getElementById('mg-al-user')?.value||'')};
   if(dr){
     dr.ondragover=e=>{e.preventDefault();dr.classList.add('drag')};
     dr.ondragleave=()=>dr.classList.remove('drag');
@@ -9256,6 +9440,7 @@ function mangaAction(a,b){
   else if(a==='mg-src-back'){MG.activeSrc=null;MG.err='';mangaPage()}
   else if(a==='mg-pin-src'){const p=mgPins(),i=p.indexOf(v);if(i>=0)p.splice(i,1);else p.push(v);mgSavePins(p);mangaPage()}
   else if(a==='mg-def-mode'){const c=mgCfg();c.mode=v;mgSaveCfg(c);mangaPage()}
+  else if(a==='mg-al-sync'){mgSyncAniList(document.getElementById('mg-al-user')?.value||'')}
   else if(a==='mg-open-local'){MG.tab='browse';MG.browseTab='local';MG.activeSrc=null;mangaPage()}
   else if(a==='mg-exit'){document.body.classList.remove('mg-shell');MG.cur=null;MG.activeSrc=null;gamesPage();window.scrollTo(0,0)}
   else if(a==='mg-src'){MG.source=v;if(MG.q||v==='doujinshi'||v==='weebcentral')mgDoSearch(MG.q);else mangaPage()}
