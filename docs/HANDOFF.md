@@ -20,6 +20,8 @@ Codex and Claude use this file to coordinate changes on the shared GitHub reposi
 
 ## 9 December 2026
 
+- **Native saved-source catalogs** (Codex). Custom sources open a searchable cover grid with Latest sorting. Add covers to saved links or use a browser-accessible OPDS 2 feed for titles and covers. Direct images open in Manga and website previews are optional. Open original is always available for sites with embedding restrictions or verification screens. Verified layouts, title filtering, direct images, optional embedding, OPDS pagination and account isolation in Chromium at 320, 390 and 1440 px.
+
 - **Saved manga links** (Codex). Restored the add-link form in Manga Sources and added an in-app reader for compatible pages and direct images. Sites that block embedding can be opened from **Open original**. Earlier custom platform links still work. New links are scoped to the current account or guest profile on the device. Verified saving, reopening, in-app reading, browser Back and account isolation in Chromium at 375 and 1440 px.
 
 - **Manga Updates Tab (Compact, Date-Grouped & Expandable)** (Antigravity, owner asked).
