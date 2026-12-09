@@ -34,8 +34,8 @@ self.onmessage = async ({ data }) => {
       const completedProbe = method === 'ffprobe' && result === -1 && !message && FS.analyzePath('/probe.txt').exists;
       if (result !== 0 && !completedProbe) throw new Error(message || 'The video encoder returned an error.');
     }
-    function probe(input, stream, entries) {
-      run('ffprobe', ['-v', 'error', '-select_streams', stream, '-show_entries', 'stream=' + entries, '-of', 'csv=p=0', '-o', '/probe.txt', input]);
+    function probe(input, stream, entries, format = 'csv=p=0') {
+      run('ffprobe', ['-v', 'error', '-select_streams', stream, '-show_entries', 'stream=' + entries, '-of', format, '-o', '/probe.txt', input]);
       const text = FS.readFile('/probe.txt', { encoding: 'utf8' }).trim();
       FS.unlink('/probe.txt');
       return text;
@@ -47,20 +47,39 @@ self.onmessage = async ({ data }) => {
     }, '/sources');
     self.postMessage({ type: 'ready', count: clips.length });
 
-    /* Fastest mode only works when every video has the same format; otherwise fall back to Fast. */
+    let output = SIZES[quality] || SIZES.standard;
+    let matchAudio = false;
+    let sourceAudio, copySize;
     if (quality === 'copy') {
-      const formats = new Set();
+      const videoFormats = new Set(), audioFormats = new Set();
+      let compatibleVideo = true, compatibleAudio = true, largest = [0, 0];
+      sourceAudio = [];
       for (let index = 0; index < clips.length; index++) {
         const input = '/sources/video-' + index;
-        const video = probe(input, 'v:0', 'codec_name,width,height,pix_fmt');
+        const fields = 'codec_name,profile,width,height,pix_fmt,sample_aspect_ratio:stream_side_data=rotation';
+        const video = JSON.parse(probe(input, 'v:0', fields, 'json')).streams?.[0];
+        if (!video?.width || !video.height) throw new Error('Could not determine a source video’s resolution.');
+        const rotation = video.side_data_list?.find(data => data.rotation != null)?.rotation || 0;
+        const rotated = Math.abs(rotation) % 180 === 90;
+        const [width, height] = rotated ? [video.height, video.width] : [video.width, video.height];
+        if (width * height > largest[0] * largest[1]) largest = [width, height];
+        videoFormats.add(JSON.stringify([video.codec_name, video.profile, video.width, video.height, video.pix_fmt, video.sample_aspect_ratio, rotation]));
+        compatibleVideo &&= /^(h264|hevc)$/.test(video.codec_name);
         const audio = probe(input, 'a:0', 'codec_name,sample_rate,channels');
-        const okVideo = /^(h264|hevc),/.test(video);
-        const okAudio = !audio || /^(aac|mp3),/.test(audio);
-        formats.add(okVideo && okAudio ? video + '|' + audio : 'mixed-' + index);
+        sourceAudio.push(audio !== '');
+        audioFormats.add(audio);
+        compatibleAudio &&= !audio || /^(aac|mp3),/.test(audio);
       }
-      if (formats.size !== 1) {
-        quality = 'fast';
-        self.postMessage({ type: 'fallback', quality });
+      copySize = largest;
+      if (!compatibleVideo || videoFormats.size !== 1) {
+        quality = 'source';
+        // H.264 needs even dimensions. Preserve the largest source's display orientation.
+        const [width, height] = largest.map(value => Math.ceil(value / 2) * 2);
+        output = [width, height, 22];
+        self.postMessage({ type: 'fallback', quality, width, height });
+      } else if (!compatibleAudio || audioFormats.size !== 1) {
+        matchAudio = true;
+        self.postMessage({ type: 'audio' });
       }
     }
 
@@ -70,21 +89,23 @@ self.onmessage = async ({ data }) => {
       self.postMessage({ type: 'progress', index: index + 1, count: clips.length, value: index / clips.length });
       const input = '/sources/video-' + index;
       const segment = '/clip-' + index + '.mp4';
-      if (quality === 'copy') {
+      if (quality === 'copy' && !matchAudio) {
         run('exec', [
           '-v', 'error', '-y', '-ss', String(clip.clipStart), '-i', input, '-t', String(clip.clipLength),
           '-map', '0:v:0', '-map', '0:a:0?', '-c', 'copy', '-avoid_negative_ts', 'make_zero', segment
         ]);
       } else {
-        const [width, height, crf] = SIZES[quality] || SIZES.standard;
-        const hasAudio = probe(input, 'a:0', 'index') !== '';
+        const [width, height, crf] = output;
+        const hasAudio = sourceAudio?.[index] ?? (probe(input, 'a:0', 'index') !== '');
         const sources = ['-ss', String(clip.clipStart), '-i', input];
         if (!hasAudio) sources.push('-f', 'lavfi', '-i', 'anullsrc=r=48000:cl=stereo');
+        const videoOptions = matchAudio ? ['-c:v', 'copy', '-avoid_negative_ts', 'make_zero'] : [
+          '-vf', `scale=${width}:${height}:force_original_aspect_ratio=decrease:force_divisible_by=2,pad=${width}:${height}:(ow-iw)/2:(oh-ih)/2,setsar=1,fps=24`,
+          '-c:v', 'libx264', '-preset', 'ultrafast', '-tune', 'fastdecode', '-crf', String(crf), '-pix_fmt', 'yuv420p'
+        ];
         run('exec', [
           '-v', 'error', '-y', ...sources, '-t', String(clip.clipLength),
-          '-map', '0:v:0', '-map', hasAudio ? '0:a:0' : '1:a:0',
-          '-vf', `scale=${width}:${height}:force_original_aspect_ratio=decrease:force_divisible_by=2,pad=${width}:${height}:(ow-iw)/2:(oh-ih)/2,setsar=1,fps=24`,
-          '-c:v', 'libx264', '-preset', 'ultrafast', '-tune', 'fastdecode', '-crf', String(crf), '-pix_fmt', 'yuv420p',
+          '-map', '0:v:0', '-map', hasAudio ? '0:a:0' : '1:a:0', ...videoOptions,
           '-af', 'apad', '-c:a', 'aac', '-ac', '2', '-ar', '48000', '-b:a', '128k', segment
         ]);
       }
@@ -97,7 +118,8 @@ self.onmessage = async ({ data }) => {
       '-c', 'copy', '-movflags', '+faststart', '/compilation.mp4'
     ]);
     const bytes = FS.readFile('/compilation.mp4');
-    self.postMessage({ type: 'complete', bytes }, [bytes.buffer]);
+    const [width, height] = quality === 'copy' ? copySize : output;
+    self.postMessage({ type: 'complete', bytes, width, height }, [bytes.buffer]);
   } catch (error) {
     self.postMessage({ type: 'error', message: error?.message || 'Could not encode the compilation.' });
   }
