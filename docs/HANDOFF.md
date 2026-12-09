@@ -20,6 +20,8 @@ Codex and Claude use this file to coordinate changes on the shared GitHub reposi
 
 ## 9 December 2026
 
+- **Saved manga links** (Codex). Restored the add-link form in Manga Sources and added an in-app reader for compatible pages and direct images. Sites that block embedding can be opened from **Open original**. Earlier custom platform links still work. New links are scoped to the current account or guest profile on the device. Verified saving, reopening, in-app reading, browser Back and account isolation in Chromium at 375 and 1440 px.
+
 - **Manga Updates Tab (Compact, Date-Grouped & Expandable)** (Antigravity, owner asked).
   - Replaced the static Updates placeholder with a live update checker (`mgCheckLibUpdates`, `mgFetchLatestFor`, cached in `mg-upd-cache`) supporting WeebCentral, MangaDex, MangaPill, and auto-matching synced AniList/Mihon titles.
   - Shows **1 compact row per updated manga** grouped by date (`Today`, `Yesterday`, `N days ago`, `Last week`, `This month`, `Earlier`), with `Library last updated` timestamp, `↻ Refresh`, `Unread only` filter, unread blue dot, direct `Read` button, and a `+N ▾` expand button to reveal earlier recent chapters cleanly underneath.
