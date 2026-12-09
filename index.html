@@ -1662,6 +1662,9 @@ body.mg-shell main,body.mg-shell .wrap{margin-left:0!important;max-width:960px!i
 .mg-r-pill{position:fixed;right:14px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:1205;padding:4px 10px;border-radius:999px;background:rgba(12,14,20,.72);color:rgba(255,255,255,.9);font-size:11.5px;font-weight:600;font-variant-numeric:tabular-nums;pointer-events:none;opacity:0;transition:opacity .18s ease}
 .mg-reader.ui-hide .mg-r-pill{opacity:1}
 .mg-r-btn.vo-on{background:var(--co);color:var(--coi);border-color:var(--co)}
+.mg-r-strip,.mg-r-paged{position:relative}
+.mg-vo-hl{position:absolute;z-index:6;pointer-events:none;border-radius:10px;background:color-mix(in srgb,var(--co) 22%,transparent);border:2px solid var(--co);box-shadow:0 0 18px color-mix(in srgb,var(--co) 55%,transparent),inset 0 0 8px color-mix(in srgb,var(--co) 25%,transparent);transition:top .22s ease,left .22s ease,width .22s ease,height .22s ease,opacity .2s ease;animation:mgVoPulse 1.6s ease-in-out infinite}
+@keyframes mgVoPulse{0%,100%{box-shadow:0 0 14px color-mix(in srgb,var(--co) 45%,transparent)}50%{box-shadow:0 0 24px color-mix(in srgb,var(--co) 75%,transparent)}}
 .mg-r-sub{position:fixed;left:16px;right:16px;bottom:calc(74px + env(safe-area-inset-bottom,0px));max-width:620px;margin:0 auto;z-index:1208;padding:8px 14px;border-radius:12px;background:rgba(10,12,20,.86);color:#fff;font-size:13.5px;line-height:1.4;text-align:center;backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.14);pointer-events:none;transition:bottom .2s ease}
 .mg-reader.ui-hide .mg-r-sub{bottom:calc(20px + env(safe-area-inset-bottom,0px))}
 .mg-r-sub small{display:block;font-size:11px;color:var(--co);font-weight:700;margin-bottom:2px}
@@ -8967,6 +8970,27 @@ function mgVoiceStop(){
   try{window.speechSynthesis?.cancel()}catch{}
   const btn=document.querySelector('[data-mg-r="voice"]');if(btn){btn.classList.remove('vo-on');btn.innerHTML=MG_VO_SVG(false)}
   const sb=document.getElementById('mg-r-sub');if(sb)sb.remove();
+  const hl=document.getElementById('mg-vo-hl');if(hl)hl.remove();
+}
+function mgVoiceHighlight(pageIdx,box){
+  const old=document.getElementById('mg-vo-hl');
+  if(!Array.isArray(box)||box.length<4){if(old)old.remove();return}
+  const [y1,x1,y2,x2]=box.map(Number);
+  if([y1,x1,y2,x2].some(isNaN)||y2<=y1||x2<=x1){if(old)old.remove();return}
+  const img=document.querySelector(`#mg-reader img[data-mg-p="${pageIdx}"]`)||document.querySelector('#mg-reader .mg-r-paged img');
+  if(!img||!img.parentElement||!img.offsetWidth||!img.offsetHeight){if(old)old.remove();return}
+  let hl=old;
+  if(!hl||hl.parentElement!==img.parentElement){
+    if(hl)hl.remove();
+    hl=document.createElement('div');hl.id='mg-vo-hl';hl.className='mg-vo-hl';
+    img.parentElement.appendChild(hl);
+  }
+  const pad=4;
+  hl.style.top=Math.max(0,img.offsetTop+(y1/1000)*img.offsetHeight-pad)+'px';
+  hl.style.left=Math.max(0,img.offsetLeft+(x1/1000)*img.offsetWidth-pad)+'px';
+  hl.style.height=Math.max(18,((y2-y1)/1000)*img.offsetHeight+pad*2)+'px';
+  hl.style.width=Math.max(24,((x2-x1)/1000)*img.offsetWidth+pad*2)+'px';
+  if(mgCfg().mode==='webtoon'){hl.scrollIntoView({behavior:'smooth',block:'center'})}
 }
 function mgVoiceSub(who,text){
   MG_VO.who=who||'';MG_VO.sub=text||'';
@@ -9058,7 +9082,7 @@ async function mgReadScriptVision(b64){
   const mTitle=MG.reader?.manga?.title||'this manga';
   const knownCast=MG_VO_CAST[mTitle.toLowerCase().trim()]||{};
   const castHint=Object.keys(knownCast).length?' Reuse these cast voices: '+JSON.stringify(knownCast)+'.':'';
-  const prompt=`Anime dub director for "${mTitle}". Read manga page RTL. Return JSON array ONLY: [{"c":"Character/Narrator","g":"male"|"female","vp":"short vocal persona (age, pitch, anime vibe)","v":"Puck|Fenrir|Charon|Algenib|Orus|Kore|Leda|Aoede|Sulafat|Iapetus","style":"2-4 word emotion","t":"dialogue"}].${castHint} Skip tiny SFX. Empty text -> [].`;
+  const prompt=`Anime dub director for "${mTitle}". Read manga page RTL. Return JSON array ONLY: [{"c":"Character/Narrator","g":"male"|"female","vp":"short vocal persona (age, pitch, anime vibe)","v":"Puck|Fenrir|Charon|Algenib|Orus|Kore|Leda|Aoede|Sulafat|Iapetus","style":"2-4 word emotion","b":[ymin,xmin,ymax,xmax],"t":"dialogue"}]. "b" is the 0-1000 normalized bounding box of that speech bubble/text box on the page.${castHint} Skip tiny SFX. Empty text -> [].`;
   let lastErr='Add a Gemini or OpenRouter API key in Profile → Settings → AI to use Voice-over.';
   for(const pv of order){
     if(pv==='gemini'&&gKey){
@@ -9145,21 +9169,13 @@ async function mgSynthLineGemini(line,voice,fallbackVoice,gKey){
   }catch{}
   return null;
 }
-async function mgPlayGeminiTTS(lines,runId){
+async function mgPlayGeminiTTS(lines,runId,pageIdx){
   const gKey=ls.get(GKEY,'');if(!gKey)return false;
   const mTitle=MG.reader?.manga?.title||'manga';
-  // Group consecutive lines spoken by the same character for smooth delivery & fewer API calls
-  const turns=[];
-  for(const l of lines){
+  const turns=lines.map(l=>{
     const ch=String(l.c||l.s||'Narrator').trim();
-    const fb=mgCastVoice(mTitle,ch,l.v);
-    const prev=turns[turns.length-1];
-    if(prev&&prev.c.toLowerCase()===ch.toLowerCase()&&(prev.t.length+l.t.length)<260){
-      prev.t+=' '+String(l.t).trim();
-    }else{
-      turns.push({c:ch,g:l.g||'',vp:l.vp||'',fb,style:l.style||'expressive anime dub',t:String(l.t).trim()});
-    }
-  }
+    return {c:ch,g:l.g||'',vp:l.vp||'',fb:mgCastVoice(mTitle,ch,l.v),style:l.style||'expressive anime dub',b:l.b||null,t:String(l.t).trim()};
+  });
   // Design / load custom anime voice personas for all unique characters in parallel
   const uniq=new Map();
   for(const t of turns){const k=t.c.toLowerCase();if(!uniq.has(k))uniq.set(k,t)}
@@ -9175,7 +9191,8 @@ async function mgPlayGeminiTTS(lines,runId){
   for(let i=0;i<turns.length;i++){
     if(!MG_VO.on||MG_VO.run!==runId)return playedAny;
     const cur=turns[i];
-    mgVoiceSub(`${cur.c} · ${cur.designed?'Anime Voice':'HD '+cur.fb}`,cur.t);
+    mgVoiceSub('','');
+    mgVoiceHighlight(pageIdx,cur.b);
     const audioRes=await nextP;
     if(i+1<turns.length&&MG_VO.on&&MG_VO.run===runId){
       nextP=mgSynthLineGemini(turns[i+1],turns[i+1].voice,turns[i+1].fb,gKey);
@@ -9194,7 +9211,7 @@ async function mgPlayGeminiTTS(lines,runId){
   }
   return playedAny;
 }
-async function mgPlayBrowserVoices(lines,runId){
+async function mgPlayBrowserVoices(lines,runId,pageIdx){
   if(!('speechSynthesis' in window))throw new Error('Speech synthesis not supported in this browser.');
   const voices=window.speechSynthesis.getVoices()||[];
   const pick=re=>voices.find(v=>/natural|online/i.test(v.name)&&re.test(v.name))||voices.find(v=>/^en/i.test(v.lang)&&re.test(v.name))||voices.find(v=>/^en/i.test(v.lang));
@@ -9202,7 +9219,8 @@ async function mgPlayBrowserVoices(lines,runId){
   const baseRate=mgCfg().rate||1;
   for(const l of lines){
     if(MG_VO.run!==runId||!MG_VO.on)return;
-    mgVoiceSub((l.c||l.s||'Narrator')+' · Browser voice (save Gemini key for Anime HD)',l.t);
+    mgVoiceSub('','');
+    mgVoiceHighlight(pageIdx,l.b);
     await new Promise(res=>{
       const u=new SpeechSynthesisUtterance(String(l.t));
       const v=vMap[l.s]||vMap.Narrator;if(v)u.voice=v;
@@ -9224,7 +9242,7 @@ async function mgVoiceLoop(startIdx){
     r.page=idx;
     if(cfg.mode==='webtoon'){document.querySelector(`#mg-reader [data-mg-p="${idx}"]`)?.scrollIntoView({behavior:'smooth',block:'start'})}
     else{mgRenderReader()}
-    mgVoiceSub('Reading page '+(idx+1)+' of '+r.pages.length,'Analyzing panels…');
+    mgVoiceHighlight(idx,null);
     try{
       const lines=await mgGetPageScript(r.pages[idx]);
       if(MG_VO.run!==runId||!MG_VO.on)return;
@@ -9233,12 +9251,10 @@ async function mgVoiceLoop(startIdx){
       if(lines.length){
         const wantGem=mgVoiceAI()!=='openrouter'&&!!ls.get(GKEY,'');
         let spoke=false;
-        if(wantGem){try{spoke=await mgPlayGeminiTTS(lines,runId)}catch{spoke=false}}
-        if(!spoke&&MG_VO.on&&MG_VO.run===runId)await mgPlayBrowserVoices(lines,runId);
-      }else{
-        mgVoiceSub('Page '+(idx+1),'No dialogue on this page.');
-        await new Promise(res=>setTimeout(res,900));
+        if(wantGem){try{spoke=await mgPlayGeminiTTS(lines,runId,idx)}catch{spoke=false}}
+        if(!spoke&&MG_VO.on&&MG_VO.run===runId)await mgPlayBrowserVoices(lines,runId,idx);
       }
+      mgVoiceHighlight(idx,null);
     }catch(e){
       mgVoiceSub('Voice-over paused',e.message||'Could not voice this page.');
       MG_VO.on=false;MG_VO.busy=false;
