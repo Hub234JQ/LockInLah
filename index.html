@@ -8112,7 +8112,7 @@ function gamesPage(){
   app.querySelectorAll('.gm-tile').forEach(b=>b.addEventListener('click',()=>ls.set(GAME_LAST,b.dataset.gk)));
 }
 /* ---------- Manga (Mihon-inspired Library, Browse, Local CBZ/images & Reader) ---------- */
-const MG_LIB_KEY='amlq-manga-lib',MG_PROG_KEY='amlq-manga-prog',MG_CFG_KEY='amlq-manga-cfg',MG_PROXY_KEY='amlq-manga-proxy';
+const MG_LIB_KEY='amlq-manga-lib',MG_PROG_KEY='amlq-manga-prog',MG_CFG_KEY='amlq-manga-cfg',MG_PROXY_KEY='amlq-manga-proxy',MG_DEFAULT_PROXY='https://lockinlah-manga.qiqi-kjqkjq.workers.dev';
 const MG_WORKER_CODE=`export default {
   async fetch(request) {
     if (request.method === "OPTIONS") {
@@ -8139,7 +8139,7 @@ const mgProg=()=>ls.get(MG_PROG_KEY,{});
 const mgSaveProg=p=>ls.set(MG_PROG_KEY,p);
 const mgCfg=()=>Object.assign({mode:'webtoon',fit:'width',qual:'saver',bg:'black'},ls.get(MG_CFG_KEY,{}));
 const mgSaveCfg=c=>ls.set(MG_CFG_KEY,c);
-const mgProxy=()=>String(ls.get(MG_PROXY_KEY,'')||'').trim().replace(/\/+$/,'');
+const mgProxy=()=>String(ls.get(MG_PROXY_KEY,'')||MG_DEFAULT_PROXY).trim().replace(/\/+$/,'');
 const mgSafeUrl=u=>typeof u==='string'&&(/^(https?:\/\/|blob:)/i.test(u))?u:'';
 const mgInLib=id=>mgLib().some(m=>m.id===id);
 const mgClearBlobs=()=>{for(const u of MG.blobs){try{URL.revokeObjectURL(u)}catch{}}MG.blobs=[]};
