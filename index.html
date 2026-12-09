@@ -890,6 +890,12 @@ body.chat-open #menufab:not(.open){z-index:40}
 .msrc-ic{flex:none;width:34px;height:34px;display:grid;place-items:center;border-radius:10px;background:var(--zone);font-size:17px}
 .msrc-t{flex:1;min-width:0;display:grid;gap:1px}.msrc-t b{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.msrc-t span{font-size:12.5px;line-height:1.35}
 .msrc .chip{flex:none;min-height:32px;padding:4px 12px}
+.msrc-list{border:1px solid var(--line);border-radius:12px;background:var(--bg);overflow:hidden;margin-top:10px}
+.msrc-list>.msrc{border:0;border-radius:0;background:none;padding:12px}
+.msrc-list>*+.msrc{border-top:1px solid var(--line)}
+.msrc-list>.msrc-form,.msrc-list>.msrc-help,.msrc-list>.helper-steps{margin:0;padding:0 12px 12px}
+.msrc-list>.msrc.on .msrc-ic{box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--ok) 70%,transparent)}
+.music-connect-link{margin:10px 2px 0;font-size:13px}.music-connect-link .linkbtn{background:none;border:0;padding:0;font:inherit;color:var(--co);cursor:pointer;text-decoration:underline;text-underline-offset:2px}
 .msrc-form{display:flex;gap:8px}.msrc-form input{flex:1;min-width:0;font:inherit;font-size:14px}.msrc-help{margin:0;font-size:12px}
 .music-sources .helper-steps{margin:0;font-size:13px}.music-sources .helper-steps summary{cursor:pointer;font-weight:600;color:var(--co)}.music-sources .helper-steps[open] summary{margin-bottom:8px}
 .music-src{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;font-size:13px}.music-src .chip{min-height:32px;padding:4px 12px}
@@ -1025,6 +1031,14 @@ body.chat-open #menufab:not(.open){z-index:40}
 .ai-mname{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ai-mn{font-weight:700;min-width:2ch;text-align:right}
 .ai-ms{font-size:11.5px;font-weight:600;padding:2px 8px;border-radius:99px}.ai-ms.ok{color:var(--ok);background:var(--okz)}.ai-ms.no{color:var(--no);background:var(--noz)}
 .ai-note{margin:10px 0 0;font-size:12.5px}
+.ai-provlist{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px}
+.ai-prow{padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--tc) 7%,transparent);display:grid;gap:7px;min-width:0}
+.ai-ph{display:flex;align-items:center;gap:8px;min-width:0}.ai-ph b{flex:1;min-width:0;font-size:14.5px}
+.ai-rank{flex:none;display:grid;place-items:center;width:22px;height:22px;border-radius:50%;font-size:12px;font-weight:700;background:color-mix(in srgb,var(--tc) 22%,transparent);color:var(--tcx)}
+.ai-bar{height:9px;border-radius:99px;background:color-mix(in srgb,var(--ink) 12%,transparent);overflow:hidden}.ai-bar>i{display:block;height:100%;border-radius:inherit;background:var(--ok);transition:width .3s}.ai-bar>i.low{background:#e0a83a}
+.ai-bar.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;background:none}.ai-bar.seg>i{border-radius:99px;background:color-mix(in srgb,var(--ink) 12%,transparent)}.ai-bar.seg>i.on{background:var(--ok)}
+.ai-sub{margin:0;font-size:12.5px;color:var(--mut)}.ai-sub b{color:var(--ink);font-weight:600}
+.ai-chips{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:5px}.ai-chips li{font-size:12px;padding:3px 9px;border-radius:99px;border:1px solid var(--line);display:flex;gap:6px}.ai-chips li span{color:var(--ok)}.ai-chips li.no{opacity:.75}.ai-chips li.no span{color:var(--no)}
 .chatpanel .chreset{flex:none;display:inline-flex;align-items:center;gap:5px;min-height:28px;padding:2px 10px;font-size:12px;color:var(--mut);margin-left:auto}.chatpanel .chreset:hover{color:var(--co)}.chatpanel .chreset .svi{width:14px;height:14px;margin:0}
 .chatpanel .chlatest{position:absolute;right:12px;top:var(--jump-top,56px);z-index:3;width:36px;height:36px;min-height:36px;padding:0;border-radius:50%;font-size:18px;display:grid;place-items:center;box-shadow:0 2px 8px rgba(0,0,0,.35)}
 .chatpanel .chlatest[hidden]{display:none}
@@ -3292,7 +3306,15 @@ let GMODEL=null,GTRY='',AINAME='Claude';const GPKEY='amlq-gemini-model';
 const UKEY='amlq-usage';
 const ptDay=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/Los_Angeles'}).format(new Date());
 function usage(){const u=ls.get(UKEY,null);return u&&u.day===ptDay()?u:{day:ptDay(),m:{}}}
-function useCount(m,limited){const u=usage();const e=u.m[m]||(u.m[m]={n:0});if(limited)e.lim=Date.now();else e.n++;ls.set(UKEY,u)}
+function useCount(m,limited){const u=usage();const e=u.m[m]||(u.m[m]={n:0});if(limited)e.lim=Date.now();else e.n++;ls.set(UKEY,u);if(!limited)pBump(provOf(m))}
+/* per-AI counts for "AI today". OpenRouter's free daily limit resets at midnight UTC, Google's at midnight Pacific time */
+const PUKEY='amlq-usage-p',OR_FREE_DAY=50;
+const utcDay=()=>new Date().toISOString().slice(0,10);
+const provOf=m=>GMODELS.includes(m)?'gemini':/^claude-/.test(m)?'claude':String(m).includes('/')?'openrouter':'openai';
+const pDay=p=>p==='openrouter'?utcDay():ptDay();
+function pUse(p){const a=ls.get(PUKEY,{})[p];return a&&a.day===pDay(p)?a:{day:pDay(p),n:0}}
+function pBump(p,lim){const all=ls.get(PUKEY,{}),a=pUse(p);if(lim)a.lim=Date.now();else a.n++;all[p]=a;ls.set(PUKEY,all)}
+const orReset=()=>{const d=new Date(),n=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate()+1)),left=n-d;return {at:n.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}),h:Math.floor(left/3600000),m:Math.floor(left%3600000/60000)}};
 function resetIn(){const p=Object.fromEntries(new Intl.DateTimeFormat('en-GB',{timeZone:'America/Los_Angeles',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}).formatToParts(new Date()).map(x=>[x.type,x.value]));
   const left=(86400-((+p.hour%24)*3600+(+p.minute)*60+(+p.second)))*1000,at=new Date(Date.now()+left);
   return {at:at.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}),h:Math.floor(left/3600000),m:Math.floor(left%3600000/60000)}}
@@ -3300,14 +3322,23 @@ function usageHTML(){const u=usage(),r=resetIn(),rows=GMODELS.map(m=>{const e=u.
   return `<div class="gap"></div><b>Used today</b><table style="font-size:14px;margin:6px 0">${rows}</table><p class="mut" style="margin:0;font-size:13px">Counts this device only. Google resets the free daily limit at ${r.at} your time (in ${r.h}h ${r.m}m). Your exact limits per model are on <a href="https://aistudio.google.com/rate-limit" target="_blank" rel="noopener">AI Studio → Rate limit</a>. If one model says "limit reached", pick another model: each has its own limit.</p>`}
 /* "AI today": a simple view of how much AI was used today and whether any model hit its limit (this device only) */
 function aiTodayHTML(inSettings){
-  if(!FEAT.ai)return '';const p=provNow();if(!p)return '';
-  const u=usage(),r=resetIn(),P_=PROVS[p],gem=p==='gemini';
-  const rows=gem?GMODELS:Object.keys(u.m).filter(m=>!GMODELS.includes(m));
-  const total=rows.reduce((a,m)=>a+((u.m[m]||{}).n||0),0),hit=rows.filter(m=>(u.m[m]||{}).lim).length;
-  const list=rows.map(m=>{const e=u.m[m]||{n:0};return `<li><span class="ai-mname">${esc(MNAME[m]||mShort(m))}</span><span class="ai-mn">${e.n}</span><span class="ai-ms ${e.lim?'no':'ok'}">${e.lim?'Limit reached':'Ready'}</span></li>`}).join('');
-  return `<section class="zone ${inSettings?'ai-today in-set':'ov-card ai-today'}"><div class="ai-th"><span class="ov-kic">${ic('sparkle')}</span><div class="ai-tt"><h3>AI today</h3><p class="mut">${esc(P_.name)}${gem?` · free limit resets at ${esc(r.at)} (in ${r.h}h ${r.m}m)`:''}</p></div><div class="ai-big"><b>${total}</b><small>${total===1?'request':'requests'}</small></div></div>
-    ${list?`<ul class="ai-models">${list}</ul>`:'<p class="mut" style="margin:10px 0 0">Nothing used yet today.</p>'}
-    <p class="mut ai-note">${provChain().length>1&&p!=='ollama'?'If '+esc(P_.name)+' runs out or is busy, Revi switches to '+esc(provChain().filter(k=>k!==p).map(k=>PROVS[k].name).join(', then '))+' by itself. ':''}${gem?(hit?`${hit} model${hit>1?'s':''} used up today. Revi moves to the next model by itself.`:'Each model has its own free daily limit. If one runs out, Revi moves to the next.')+' Counted on this device.':'Counted on this device.'}${gem&&inSettings?' <a href="https://aistudio.google.com/rate-limit" target="_blank" rel="noopener">See exact limits</a>':''}</p>
+  if(!FEAT.ai)return '';const first=provNow();if(!first)return '';
+  const order=first==='ollama'?[first]:[first,...provChain().filter(k=>k!==first)];
+  const u=usage(),g=resetIn(),o=orReset();
+  const rows=order.map((p,i)=>{const P_=PROVS[p],pu=pUse(p);let body='';
+    if(p==='gemini'){const left=GMODELS.filter(m=>!(u.m[m]||{}).lim).length;
+      body=`<div class="ai-bar seg" role="img" aria-label="${left} of ${GMODELS.length} models still free today">${GMODELS.map(m=>`<i class="${(u.m[m]||{}).lim?'':'on'}"></i>`).join('')}</div>
+      <p class="ai-sub"><b>${left===0?'All used up':left+' of '+GMODELS.length+' models'}</b>${left?' still free today':''} · ${pu.n} used · resets ${esc(g.at)} (in ${g.h}h ${g.m}m)</p>
+      <ul class="ai-chips">${GMODELS.map(m=>{const e=u.m[m]||{n:0};return `<li class="${e.lim?'no':''}">${esc(MNAME[m]||m)}<span>${e.lim?'used up':e.n?e.n+' used':'ready'}</span></li>`}).join('')}</ul>`}
+    else if(p==='openrouter'){const left=Math.max(0,OR_FREE_DAY-pu.n),out=!!pu.lim||left===0,pct=out?0:Math.round(left/OR_FREE_DAY*100);
+      body=`<div class="ai-bar" role="progressbar" aria-label="OpenRouter free requests left today" aria-valuemin="0" aria-valuemax="${OR_FREE_DAY}" aria-valuenow="${out?0:left}"><i style="width:${pct}%" class="${pct<20?'low':''}"></i></div>
+      <p class="ai-sub"><b>${out?'Used up for today':'About '+left+' of '+OR_FREE_DAY+' left'}</b> · ${pu.n} used · resets ${esc(o.at)} (in ${o.h}h ${o.m}m)</p>`}
+    else if(p!=='ollama')body=`<p class="ai-sub">${pu.n} used today</p>`;
+    return `<li class="ai-prow"><div class="ai-ph"><span class="ai-rank" aria-hidden="true">${i+1}</span><b>${esc(P_.name)}</b><span class="ai-ms ${i?'':'ok'}">${i?'Backup':'Used first'}</span></div>${body}</li>`}).join('');
+  const total=order.reduce((a,p)=>a+pUse(p).n,0);
+  return `<section class="zone ${inSettings?'ai-today in-set':'ov-card ai-today'}"><div class="ai-th"><span class="ov-kic">${ic('sparkle')}</span><div class="ai-tt"><h3>AI today</h3><p class="mut">How much free AI is left today</p></div><div class="ai-big"><b>${total}</b><small>${total===1?'question':'questions'}</small></div></div>
+    <ol class="ai-provlist">${rows}</ol>
+    <p class="mut ai-note">${order.length>1?`If ${esc(PROVS[order[0]].name)} is busy or used up, Revi moves to ${esc(PROVS[order[1]].name)} by itself. `:''}Counted on this device, so it's a close guess.${inSettings&&order.includes('gemini')?' <a href="https://aistudio.google.com/rate-limit" target="_blank" rel="noopener">Exact Gemini limits</a>':''}</p>
     ${inSettings?'':'<div class="ov-cta"><button class="btn alt" data-a="settings">AI settings</button></div>'}</section>`;
 }
 const requestSignal=(timeout,signal)=>signal?(AbortSignal.any?.([timeout,signal])||signal):timeout;
@@ -3390,6 +3421,7 @@ function makeOpenAI(key,pv='openai'){
       catch(e){clearTimeout(tm);signal?.throwIfAborted();const code=e&&e.name==='AbortError'?'timeout':'network';if(!json&&m!==list[list.length-1]){last={status:code};if(code==='timeout')busy=true;continue}const er=new Error(code);er.code=code;throw er}
       clearTimeout(tm);
       let msg='';if(!r.ok){try{msg=(await r.json()).error.message||''}catch(e){}}
+      if(r.status===429&&pv==='openrouter'&&/per-day|per day|daily/i.test(msg))pBump('openrouter',true);
       if(r.status===404||(r.status===400&&/model/i.test(msg))||r.status>=500||(FREE&&r.status===429&&m!==list[list.length-1])){last=r;busy=r.status>=500||r.status===429;continue}
       if(!r.ok){const er=new Error('openai '+r.status);er.code=r.status===429?(/quota|billing/i.test(msg)?'error':'rate_limited'):(r.status===401||r.status===403?'bad_key':'error');er.detail=NM+' error '+r.status+(msg?': '+msg.slice(0,160):'');throw er}
       const d=await r.json();useCount(m);
@@ -3463,10 +3495,10 @@ const makeProv=p=>{const k=ls.get(PROVS[p].key,'');const f=p==='gemini'?makeGemi
 function makeAuto(first){
   const order=[first,...provChain().filter(k=>k!==first)],made={};
   const get=p=>made[p]||(made[p]=makeProv(p));
-  const run=async(how,x,o={})=>{let err=null;w.prov=first;w.gemini=first==='gemini';w.switched='';AINAME=PROVS[first].name;
+  const run=async(how,x,o={})=>{let err=null;w.prov=first;w.gemini=first==='gemini';w.switched='';w.why='';AINAME=PROVS[first].name;
     for(const p of order){const f=get(p);
       try{const r=await (how?f.json(x,o):f(x,o));w.prov=p;w.gemini=!!f.gemini;w.switched=p!==first?PROVS[p].name:'';AINAME=PROVS[p].name;return r}
-      catch(e){if(o.signal?.aborted||e?.name==='AbortError'&&!e.code)throw e;err=err||e}}
+      catch(e){if(o.signal?.aborted||e?.name==='AbortError'&&!e.code)throw e;if(!err)w.why=PROVS[p].name+(e.code==='rate_limited'?(/per-day|per day|daily|quota/i.test(e.detail||'')?' used up its free limit for today':' got too many questions a minute'):e.code==='busy'||e.code==='timeout'?' was busy':e.code==='network'?" couldn't be reached":e.code==='bad_key'?"'s key didn't work":e.code==='error'&&/picture/.test(e.detail||'')?" can't read pictures":' had an error');err=err||e}}
     throw err};
   const w=(x,o)=>run(false,x,o);w.json=(x,o)=>run(true,x,o);w.prov=first;w.gemini=first==='gemini';w.switched='';return w}
 function setAI(){
@@ -4050,7 +4082,7 @@ async function ask(){
   try{const res=await SAMPLE(arr,{cache:false,modelTier:'quick',media,onText:({text})=>{a.content=text;if(CHAT!==chat||chat.removed)return;const answer=document.querySelector('#askmsgs .msg.pending .msg-answer');if(answer){answer.innerHTML=md(text);updateChatJump()}}});a.content=res.text||a.content;}
   catch(e){a.err=1;a.content=errMsg(e)+(SAMPLE.prov&&e.code!=='bad_key'?' Tip: pick a different model at the top of the chat and ask again.':'');}
   waitEnd(a.wait,a.err?null:'ask');a.wait=null;a.pending=false;a.time=Date.now();ASKING=false;
-  if(SAMPLE.prov&&!a.err)a.foot=(SAMPLE.switched?SAMPLE.switched+' (switched by itself) · ':'')+(MNAME[GTRY]||mShort(GTRY))+' · '+Math.round((Date.now()-t0)/1000)+'s'+(SAMPLE.gemini?' · '+((usage().m[GTRY]||{n:0}).n)+' used today on this model':'')+(media.length?' · read '+media.length+(media.length>1?' pictures':' picture'):'');
+  if(SAMPLE.prov&&!a.err)a.foot=(SAMPLE.switched?SAMPLE.switched+' ('+(SAMPLE.why||'first AI failed')+', so Revi switched) · ':'')+(MNAME[GTRY]||mShort(GTRY))+' · '+Math.round((Date.now()-t0)/1000)+'s'+(SAMPLE.gemini?' · '+((usage().m[GTRY]||{n:0}).n)+' used today on this model':'')+(media.length?' · read '+media.length+(media.length>1?' pictures':' picture'):'');
   chatSave(chat);
   if(CHAT.id===chat.id&&!chat.removed)CHAT={...chat,m:a.err?chat.m:chatLoad(chat.id)};
   drawChat();
@@ -10975,7 +11007,7 @@ function laptopMusicFound(found){
   const changed=found!==laptopMusic.found||!laptopMusic.checked;
   laptopMusic.found=found;laptopMusic.checked=true;
   if(found&&!ls.get(HELPER_ON,false))ls.set(HELPER_ON,true);
-  if(changed&&MUSICOPEN&&!music.busy)drawMusic();
+  if(changed&&musicWatchOK()&&!music.busy)drawMusic();
 }
 function helperConnect(on){
   laptopMusic.on=on;ls.set(HELPER_ON,on);laptopMusic.checked=false;laptopMusic.found=false;
@@ -10995,7 +11027,7 @@ function stopLaptopMusicCheck(){
 }
 
 function watchLaptopMusic(){
-  if(!MUSICOPEN||document.hidden){stopLaptopMusicCheck();return}
+  if(!musicWatchOK()||document.hidden){stopLaptopMusicCheck();return}
   if(!laptopMusic.on||laptopMusic.controller||laptopMusic.timer!==null)return;
   pollLaptopMusic();
 }
@@ -11015,6 +11047,8 @@ async function pollLaptopMusic(){
     if(laptopMusic.controller!==controller)return;
     laptopMusicFound(true);
     laptopMusic.track=track&&typeof track.title==='string'?track:null;laptopMusic.at=Date.now();
+    /* just after a seek Windows can still report the old time: keep the new spot for up to 3 s so the bar doesn't jump back */
+    {const h=laptopMusic.hold,lt=laptopMusic.track;if(h&&lt){const age=(Date.now()-h.at)/1000,want=h.pos+(lt.playing?age:0);if(age>3||lt.title!==h.title||Math.abs((lt.position||0)-want)<=2)laptopMusic.hold=null;else lt.position=want}}
     if(track&&typeof track.title==='string'){
       laptopMusicStatus('Connected to this laptop');
     }else laptopMusicStatus(unavailable?'Windows media information is temporarily unavailable.':'Connected. No track reported by Windows.');
@@ -11028,7 +11062,7 @@ async function pollLaptopMusic(){
     clearTimeout(timeout);
     if(laptopMusic.controller===controller){
       laptopMusic.controller=null;
-      if(MUSICOPEN&&!document.hidden&&laptopMusic.on)laptopMusic.timer=setTimeout(()=>{laptopMusic.timer=null;watchLaptopMusic()},interval);
+      if(musicWatchOK()&&!document.hidden&&laptopMusic.on)laptopMusic.timer=setTimeout(()=>{laptopMusic.timer=null;watchLaptopMusic()},interval);
     }
   }
 }
@@ -11180,7 +11214,7 @@ function stopListenbrainz(){
   lb.request?.abort();lb.request=null;
 }
 async function watchListenbrainz(){
-  if(!lb.user||lb.request||lb.timer!==null||!MUSICOPEN||document.hidden)return;
+  if(!lb.user||lb.request||lb.timer!==null||!musicWatchOK()||document.hidden)return;
   const controller=new AbortController(),username=lb.user;
   lb.request=controller;
   const base='https://api.listenbrainz.org/1/user/'+encodeURIComponent(username)+'/';
@@ -11206,7 +11240,7 @@ async function watchListenbrainz(){
   else{lb.state='bad';lb.msg='Could not check listening history. Retrying…'}
   lbPaint();updateMusicControls();
   lb.request=null;
-  if(MUSICOPEN&&!document.hidden)lb.timer=setTimeout(()=>{lb.timer=null;watchListenbrainz()},lb.state==='bad'?30000:15000);
+  if(musicWatchOK()&&!document.hidden)lb.timer=setTimeout(()=>{lb.timer=null;watchListenbrainz()},lb.state==='bad'?30000:15000);
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stopListenbrainz();else watchListenbrainz()});
 const extTrack=()=>{
@@ -11233,7 +11267,7 @@ document.addEventListener('change',e=>{
   if(e.target.id!=='music-seek'||!laptopMusic.dragging)return;
   laptopMusic.dragging=false;
   const pos=Number(e.target.value),t=extTrack();
-  if(t&&laptopMode()&&t.source!=='spotify'){t.position=pos;laptopMusic.at=Date.now();laptopControl('seek',pos)}
+  if(t&&laptopMode()&&t.source!=='spotify')laptopSeek(t,pos);
 });
 async function loadLaptopArt(id){
   if(laptopMusic.artLoading===id)return;laptopMusic.artLoading=id;
@@ -11246,6 +11280,7 @@ async function loadLaptopArt(id){
   }catch{laptopMusic.art={id,url:''}}
   finally{laptopMusic.artLoading=null;updateMusicControls()}
 }
+function laptopSeek(t,pos){t.position=pos;laptopMusic.at=Date.now();laptopMusic.hold={title:t.title,pos,at:Date.now()};updateMusicTime();laptopControl('seek',pos)}
 async function laptopControl(action,position){
   try{
     const r=await fetch('http://127.0.0.1:8767/control',{method:'POST',headers:{...(laptopMusic.code?{Authorization:'Bearer '+laptopMusic.code}:{}),'Content-Type':'application/json'},body:JSON.stringify(position===undefined?{action}:{action,position}),cache:'no-store',credentials:'omit',redirect:'error'});
@@ -11437,6 +11472,7 @@ function updateHelperVideo(track){
   }
   area.hidden=!key;
   if(!key)return;
+  document.getElementById('music-helper-link-box').hidden=true;
   const auto=helperVideoAutoplay(track);
   document.getElementById('music-helper-autoplay').checked=auto;
   helperVideo.id=helperVideo.links.get(key)||direct;
@@ -11508,6 +11544,10 @@ function playHelperVideo(focus=false){
   document.getElementById('music-helper-play').hidden=true;
   if(focus){document.getElementById('music-helper-link-box').open=false;iframe.focus()}
 }
+/* bigger YouTube thumbnails: maxres when it exists, else hq (sharper than the 320 px mq) */
+const hiThumb=u=>String(u).replace(/\/(mq)?default\.jpg$/,'/hqdefault.jpg');
+document.addEventListener('load',e=>{const a=e.target;if(a.id!=='music-art')return;if(/maxresdefault/.test(a.src)&&a.naturalWidth<=120)a.src=a.src.replace('maxresdefault','hqdefault')},true);
+document.addEventListener('error',e=>{const a=e.target;if(a.id!=='music-art')return;if(/maxresdefault/.test(a.src))a.src=a.src.replace('maxresdefault','hqdefault');else a.hidden=true},true);
 function updateMusicControls(){
   const current=musicTrack(),next=nextMusicTrack();
   document.getElementById('music-video').hidden=!MUSICOPEN||!youtube.session||laptopMode();
@@ -11524,18 +11564,21 @@ function updateMusicControls(){
   const follow=document.getElementById('music-follow-connected');
   if(follow)follow.hidden=!extTrack()||!music.queueActive;
   const art=document.getElementById('music-art');
-  if(art){const url=laptopMode()?(extTrack().thumb&&laptopMusic.art?.id===extTrack().thumb?laptopMusic.art.url:''):current&&!isMusicVideo(current)?current.thumb||'':'';art.hidden=!url;if(url&&art.src!==url)art.src=url}
+  if(art){const ytid=laptopMode()?(helperVideo.id||youtubeId(extTrack().url||'')):'';
+    const url=ytid?'https://i.ytimg.com/vi/'+ytid+'/maxresdefault.jpg':laptopMode()?(extTrack().thumb&&laptopMusic.art?.id===extTrack().thumb?laptopMusic.art.url:''):current&&!isMusicVideo(current)?hiThumb(current.thumb||''):'';
+    art.hidden=!url;if(url&&art.dataset.want!==url){art.dataset.want=url;art.src=url}}
   if(laptopMode()&&extTrack().thumb&&laptopMusic.art?.id!==extTrack().thumb)loadLaptopArt(extTrack().thumb);
   updateHelperVideo(laptopMode()&&extTrack()===laptopMusic.track?laptopMusic.track:null);
   if(laptopMode()){
     const t=extTrack(),sp=t.source==='spotify';
-    now.textContent=t.title+(t.artist?' · '+t.artist:'');
-    const lf=t.source==='listenbrainz';document.getElementById('music-external-controls').hidden=lf;document.getElementById('music-current-label').textContent=t.recent?'Last played':'Current track';document.getElementById('music-next-info').hidden=lf;document.getElementById('music-next-title').textContent=sp?(t.next||'Checking…'):lf?'Check your music app':'Check '+(t.app||'your music app');
+    const lf=t.source==='listenbrainz';
+    now.textContent=t.title+(lf&&t.artist?' · '+t.artist:'');
+    document.getElementById('music-external-controls').hidden=lf;document.getElementById('music-current-label').textContent=t.recent?'Last played':'Now playing';document.getElementById('music-current-label').hidden=!t.recent;document.getElementById('music-next-info').hidden=true;document.getElementById('music-next-title').textContent=sp?(t.next||'Checking…'):lf?'Check your music app':'Check '+(t.app||'your music app');
     const play=document.getElementById('music-play');musicPlayBtn(play,t.playing);play.disabled=t.canToggle===false;
     const seekable=!sp&&t.canSeek&&t.duration>0;
     document.getElementById('music-prev').disabled=t.canPrevious===false&&!seekable;
     document.getElementById('music-next').disabled=t.canNext===false&&!seekable;
-    document.getElementById('music-status').textContent=lf?(t.recent?'Recent Spotify listen from ListenBrainz. Live playback is unavailable.':'Now playing on Spotify via ListenBrainz. Control playback in Spotify.'):sp?(t.playing?'Playing':'Paused')+' in Spotify'+(t.device?' on '+t.device:'')+'. These buttons control it (Spotify Premium).':(t.playing?'Playing':'Paused')+(t.app?' in '+t.app:'')+' on this laptop';
+    document.getElementById('music-status').textContent=lf?(t.recent?'Recent Spotify listen from ListenBrainz. Live playback is unavailable.':'Now playing on Spotify via ListenBrainz. Control playback in Spotify.'):sp?(t.playing?'Playing':'Paused')+' in Spotify'+(t.device?' on '+t.device:'')+'. These buttons control it (Spotify Premium).':(t.playing?'Playing':'Paused')+' in '+(t.app||'an app on this laptop');
     document.getElementById('music-watch').hidden=true;
     updateMusicTime();
     if(!laptopMusic.tick)laptopMusic.tick=setInterval(()=>{if(!MUSICOPEN||!laptopMode()){clearInterval(laptopMusic.tick);laptopMusic.tick=null;return}updateMusicTime()},1000);
@@ -11543,7 +11586,7 @@ function updateMusicControls(){
   }
   document.getElementById('music-external-controls').hidden=false;
   document.getElementById('music-next-info').hidden=false;
-  document.getElementById('music-current-label').textContent='Current track';
+  document.getElementById('music-current-label').textContent='Current track';document.getElementById('music-current-label').hidden=false;
   now.textContent=current?current.name:'No track selected';
   document.getElementById('music-next-title').textContent=musicPlaylistCanStep(1)?'Next in YouTube playlist':next?.name||'End of queue';
   musicPlayBtn(document.getElementById('music-play'),running);
@@ -11614,8 +11657,8 @@ function musicButton(b){
 function musicAction(action,id){
   if(['toggle','next','previous'].includes(action)&&laptopMode()){const t=extTrack();if(t.source==='listenbrainz')return;if(t.source==='spotify'){spotControl(action);return}
     /* a single YouTube video has no Next/Previous: jump to its end (autoplay plays the next one) or back to the start */
-    if(action==='next'&&t.canNext===false&&t.canSeek&&t.duration){t.position=Math.max(0,t.duration-1);laptopMusic.at=Date.now();laptopControl('seek',t.position);return}
-    if(action==='previous'&&t.canPrevious===false&&t.canSeek){t.position=0;laptopMusic.at=Date.now();laptopControl('seek',0);return}
+    if(action==='next'&&t.canNext===false&&t.canSeek&&t.duration){laptopSeek(t,Math.max(0,t.duration-1));return}
+    if(action==='previous'&&t.canPrevious===false&&t.canSeek){laptopSeek(t,0);return}
     laptopControl(action);return}
   if(action==='next'&&musicPlaylistCanStep(1)){youtube.session.player.nextVideo();return}
   if(action==='previous'&&musicPlaylistCanStep(-1)){youtube.session.player.previousVideo();return}
@@ -11947,7 +11990,11 @@ async function openMusic(){
   finally{music.loaded=true;music.busy=false;drawMusic()}
 }
 
+/* "Connect your music" lives in Settings → Features */
+function musicSourcesSettings(){return `<div class="gap"></div><section class="zone music-sources" id="music-sources"><h3>🎵 Connect your music</h3><p class="mut" style="margin:0">Shows the song playing on this laptop or in Spotify inside the Music panel.</p><div class="msrc-list">${laptopMusicCard()}${listenbrainzCard()}</div></section>`}
+const musicWatchOK=()=>MUSICOPEN||!!document.getElementById('music-sources');
 function drawMusic(){
+  {const ms=document.querySelector('#music-sources .msrc-list');if(ms)ms.innerHTML=laptopMusicCard()+listenbrainzCard()}
   const box=document.getElementById('music-body');
   if(!MUSICOPEN||!box)return;
   const video=box.querySelector('#music-helper-player iframe');
@@ -11984,11 +12031,12 @@ function drawMusic(){
         </details>
       </details>
       <button class="chip" id="music-follow-connected" data-music="follow-connected" type="button" hidden>Follow connected music</button>
-      <input id="music-files" type="file" accept="audio/*,.mp3,.m4a,.wav,.flac,.ogg,.opus" multiple hidden></section><section class="zone music-sources"><h3>Connect your music</h3>${laptopMusicCard()}${listenbrainzCard()}</section>`;
+      <input id="music-files" type="file" accept="audio/*,.mp3,.m4a,.wav,.flac,.ogg,.opus" multiple hidden></section><p class="mut music-connect-link">Show the song playing on this laptop or Spotify: <button type="button" class="linkbtn" data-music-settings>Settings → Features → Connect your music</button></p>`;
   if(video)box.querySelector('#music-helper-player').append(video);
   drawMusicSearch();
   updateMusicControls();
 }
+document.addEventListener('click',e=>{if(!e.target.closest('[data-music-settings]'))return;SETTAB='features';ls.set('amlq-settab','features');settings();setTimeout(()=>{watchLaptopMusic();watchListenbrainz();document.getElementById('music-sources')?.scrollIntoView({block:'start',behavior:'smooth'})},50)});
 document.addEventListener('change',event=>{
   if(event.target.id!=='music-helper-autoplay')return;
   const enabled=event.target.checked;
@@ -12259,7 +12307,7 @@ function settingsProvider(){
   return PROVS[SETP]?.key&&!PROVS[SETP].hidden?SETP:current&&!PROVS[current].hidden?current:'gemini';
 }
 let SETTAB=ls.get('amlq-settab','look');
-function settings(){VIEW='settings';RV=null;const g={look:appearance(),study:'',features:featuresSettings()+timelineRemindersSettings(),ai:'',account:''};let h=`<div class="gap"></div><section class="zone"><div class="set-row"><div><h3>💬 Chat history</h3><p class="mut">Auto-delete Revi chat messages after a while.</p></div>
+function settings(){VIEW='settings';RV=null;const g={look:appearance(),study:'',features:featuresSettings()+musicSourcesSettings()+timelineRemindersSettings(),ai:'',account:''};let h=`<div class="gap"></div><section class="zone"><div class="set-row"><div><h3>💬 Chat history</h3><p class="mut">Auto-delete Revi chat messages after a while.</p></div>
     <div class="chips">${[[0,'Keep'],[1,'1 day'],[7,'7 days'],[30,'30 days']].map(([d,l])=>`<button class="chip ${ls.get(CHAT_RETENTION,0)===d?'on':''}" aria-pressed="${ls.get(CHAT_RETENTION,0)===d}" data-a="chat-ret" data-v="${d}">${l}</button>`).join('')}</div></div></section>`;const chatHist=h;h='';g.account=syncHTML();
     if(!(window.claude&&window.claude.use)){
       if(OLLAMA_LOCAL)h+=ollamaSettings();
