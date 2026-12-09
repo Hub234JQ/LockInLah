@@ -9561,13 +9561,6 @@ function mangaPage(){
             </div>
           </div>`;
         }).join('')}</div>
-        <div class="mg-add-form">
-          <b style="font-size:13px">Add another manga platform</b>
-          <input type="text" id="mg-cust-name" placeholder="Platform name (e.g. Webtoon, Viz)">
-          <input type="url" id="mg-cust-url" placeholder="https://...">
-          <button type="button" class="btn" data-a="mg-cust-add" style="min-height:40px">＋ Add platform</button>
-          ${MG.addMsg?`<p class="mut" style="margin:0;font-size:12px">${esc(MG.addMsg)}</p>`:''}
-        </div>
       </section>`:'';
       const pinnedList=enabled.filter(s=>pins.includes(s.id));
       const otherList=enabled.filter(s=>!pins.includes(s.id));
