@@ -20,6 +20,11 @@ Codex and Claude use this file to coordinate changes on the shared GitHub reposi
 
 ## 9 December 2026
 
+- **Manga Expressive Voice-Over & AI by task** (Antigravity, owner asked).
+  - **Reader Voice-Over (`data-mg-r="voice"`, `mgVoiceLoop`, `mgReadScriptVision`, `mgPlayGeminiTTS`, `mgPlayBrowserVoices`):** Monochrome speaker toggle in the Manga Reader top bar reads each manga page aloud panel-by-panel with character acting (Narrator = Charon, Male = Puck, Female = Kore) using **Gemini 3.8 Flash TTS** (`gemini-3.8-flash-tts`, multi-speaker with per-line emotion/style annotations) with automatic fallback to Natural browser neural voices (`speechSynthesis`), floating live subtitle pill (`#mg-r-sub`), auto-scroll/auto-next page, and **Voice speed** (`0.85×`, `1×`, `1.15×`, `1.3×`) in Reader `⚙` settings.
+  - **Settings → AI → AI by task (`amlq-manga-ai`, `data-a="mg-ai-pick"`):** Lets the user keep **OpenRouter** (or any provider) for **Chat & Study (Revi / Quizzes)** while assigning **Gemini (best)** or **OpenRouter** specifically to **Manga Voice-Over**.
+  - **Verified:** `node --check`, headless Edge at 375 px (Settings → AI → AI by task toggle & zero overflow; Reader top bar monochrome speaker button, missing-key subtitle guidance, 4-column Voice speed row & `1.15×` persistence, clean reader close; zero page errors).
+
 - **Games → Manga (Mihon-inspired standalone reader), Auto-update & icon polish** (Antigravity, owner asked).
   - **Standalone Manga shell (`body.mg-shell`, `MG`, `mangaPage`, `mangaAction`, `mgRenderReader`):** Dedicated full-screen Mihon-inspired layout with 5-tab bottom bar (`Library`, `Updates`, `History`, `Browse`, `More`), clean `← Games` / `← Back to LockInLah` exit, and mobile Back-gesture history stack (`mgPush` + `popstate`: Reader → Detail → Source → Sources → Games).
   - **Sources & Cloudflare Worker (`MG_DEFAULT_PROXY='https://lockinlah-manga.qiqi-kjqkjq.workers.dev'`):** WeebCentral (mainstream catalog, Popular/Latest + `Load more` pagination), MangaDex (in-site readable chapters only via `includeExternalUrl=0` + `✓ Readable only` filter + AniList cover lookup), Doujinshi (MangaDex safe/suggestive tag), AniList catalog, and Local Source (`.cbz`/`.zip` via JSZip + folder upload). Worker handles `?wc=`, `?path=`, and `?img=` (valid `https://` `image/*` proxy).
