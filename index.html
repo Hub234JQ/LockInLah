@@ -8190,7 +8190,7 @@ const mgLib=()=>ls.get(MG_LIB_KEY,[]);
 const mgSaveLib=list=>ls.set(MG_LIB_KEY,list);
 const mgProg=()=>ls.get(MG_PROG_KEY,{});
 const mgSaveProg=p=>ls.set(MG_PROG_KEY,p);
-const mgCfg=()=>Object.assign({mode:'webtoon',fit:'width',qual:'saver',bg:'black'},ls.get(MG_CFG_KEY,{}));
+const mgCfg=()=>Object.assign({mode:'webtoon',fit:'width',qual:'data',bg:'black'},ls.get(MG_CFG_KEY,{}));
 const mgSaveCfg=c=>ls.set(MG_CFG_KEY,c);
 const mgProxy=()=>String(ls.get(MG_PROXY_KEY,'')||MG_DEFAULT_PROXY).trim().replace(/\/+$/,'');
 const mgSafeUrl=u=>typeof u==='string'&&(/^(https?:\/\/|blob:)/i.test(u))?u:'';
@@ -8329,17 +8329,20 @@ async function mgOpenChapter(idx){
     const ah=await mgDexFetch(`/at-home/server/${ch.id}`);
     const base=ah.baseUrl,hash=ah.chapter?.hash;
     const cfg=mgCfg();
-    const useSaver=cfg.qual==='saver'&&ah.chapter?.dataSaver?.length;
-    const files=useSaver?ah.chapter.dataSaver:(ah.chapter?.data||[]);
-    const folder=useSaver?'data-saver':'data';
-    if(!base||!hash||!files.length)throw new Error('No readable pages returned for this chapter.');
-    MG.reader.pages=files.map(f=>`${base}/${folder}/${hash}/${f}`);
+    const dataFiles=ah.chapter?.data||[],saverFiles=ah.chapter?.dataSaver||[];
+    const useSaver=cfg.qual==='saver'&&saverFiles.length>0;
+    const primary=(useSaver?saverFiles:dataFiles).map(f=>`${base}/${useSaver?'data-saver':'data'}/${hash}/${f}`);
+    const alt=(useSaver?dataFiles:saverFiles).map(f=>`${base}/${useSaver?'data':'data-saver'}/${hash}/${f}`);
+    if(!base||!hash||!primary.length)throw new Error('No readable pages returned for this chapter.');
+    MG.reader.pages=primary;
+    MG.reader.altPages=alt;
     MG.reader.loading=false;
     const saved=mgProg()[MG.cur?.id]?.last;
     if(saved&&saved.chId===ch.id&&saved.page<MG.reader.pages.length)MG.reader.page=saved.page;
     mgMarkRead(MG.cur?.id,ch.id,MG.reader.page,MG.reader.pages.length,MG.cur,ch.ch?`Ch. ${ch.ch}${ch.title?' · '+ch.title:''}`:(ch.title||'Chapter'));
   }catch(e){
-    if(MG.reader){MG.reader.loading=false;MG.reader.err=e.message||'Failed to load chapter pages.'}
+    const msg=String(e.message||'Failed to load chapter pages.');
+    if(MG.reader){MG.reader.loading=false;MG.reader.err=/404/.test(msg)?'This chapter is no longer hosted on MangaDex (removed or DMCA). Try another chapter or scanlation group.':msg}
   }
   mgRenderReader();
 }
@@ -8404,13 +8407,13 @@ function mgRenderReader(){
   el.className=`mg-reader bg-${cfg.bg}${MG.uiHide?' ui-hide':''}`;
   let body='';
   if(r.loading)body=`<div class="mg-r-paged"><p>Loading chapter pages…</p></div>`;
-  else if(r.err)body=`<div class="mg-r-paged"><div style="text-align:center;padding:20px;max-width:420px"><p>${esc(r.err)}</p><button class="mg-r-btn" data-mg-r="close">Back to chapters</button></div></div>`;
+  else if(r.err)body=`<div class="mg-r-paged"><div style="text-align:center;padding:24px;max-width:420px;display:flex;flex-direction:column;gap:12px;align-items:center"><p style="margin:0;line-height:1.5">${esc(r.err)}</p><div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center">${hasPrev?'<button class="mg-r-btn" data-mg-r="prev-ch">← Prev chapter</button>':''}${hasNext?'<button class="mg-r-btn" data-mg-r="next-ch">Next chapter →</button>':''}<button class="mg-r-btn" data-mg-r="close">Back to chapters</button></div></div></div>`;
   else if(cfg.mode==='webtoon'){
-    body=`<div class="mg-r-strip fit-${cfg.fit}" data-mg-r="tap-strip">${r.pages.map((u,i)=>`<img src="${esc(mgSafeUrl(u))}" alt="Page ${i+1}" loading="${i<3?'eager':'lazy'}" referrerpolicy="no-referrer" data-mg-p="${i}">`).join('')}
+    body=`<div class="mg-r-strip fit-${cfg.fit}" data-mg-r="tap-strip">${r.pages.map((u,i)=>`<img src="${esc(mgSafeUrl(u))}" alt="Page ${i+1}" loading="${i<3?'eager':'lazy'}" referrerpolicy="no-referrer" data-mg-p="${i}" data-mg-alt="${esc(mgSafeUrl(r.altPages?.[i]||''))}">`).join('')}
       <div class="mg-r-end">${hasPrev?'<button class="mg-r-btn" data-mg-r="prev-ch">← Previous chapter</button>':''}${hasNext?'<button class="mg-r-btn" data-mg-r="next-ch">Next chapter →</button>':''}<button class="mg-r-btn" data-mg-r="close">Done reading</button></div></div>`;
   }else{
     const curUrl=r.pages[r.page]||'';
-    body=`<div class="mg-r-paged fit-${cfg.fit}" data-mg-r="tap-paged"><img src="${esc(mgSafeUrl(curUrl))}" alt="Page ${r.page+1} of ${tot}" referrerpolicy="no-referrer"></div>`;
+    body=`<div class="mg-r-paged fit-${cfg.fit}" data-mg-r="tap-paged"><img src="${esc(mgSafeUrl(curUrl))}" alt="Page ${r.page+1} of ${tot}" referrerpolicy="no-referrer" data-mg-p="${r.page}" data-mg-alt="${esc(mgSafeUrl(r.altPages?.[r.page]||''))}"></div>`;
   }
   const opt=(k,vals)=>vals.map(([v,l])=>`<button type="button" class="${cfg[k]===v?'on':''}" data-mg-opt="${k}" data-v="${v}">${l}</button>`).join('');
   el.innerHTML=`
@@ -8436,6 +8439,16 @@ function mgRenderReader(){
       ${r.local?'':`<div><h4>Image quality</h4><div class="mg-r-opts">${opt('qual',[['saver','Data saver'],['data','Original']])}</div></div>`}
     </div>`:''}`;
   const sc=el.querySelector('#mg-r-body'),sl=el.querySelector('#mg-r-slider'),pgLbl=el.querySelector('#mg-r-pg');
+  el.querySelectorAll('img[data-mg-p]').forEach(im=>{
+    im.onerror=()=>{
+      const alt=im.dataset.mgAlt;
+      if(alt&&im.dataset.mgTried!=='1'){im.dataset.mgTried='1';im.src=alt;return}
+      const box=document.createElement('div');
+      box.style.cssText='padding:28px 16px;text-align:center;color:rgba(255,255,255,.7);font-size:13px;border-bottom:1px solid rgba(255,255,255,.08);width:100%';
+      box.textContent=`Page ${(+im.dataset.mgP||0)+1} could not be loaded from MangaDex.`;
+      im.replaceWith(box);
+    };
+  });
   if(sl){sl.addEventListener('input',()=>{
     const p=+sl.value;r.page=p;if(pgLbl)pgLbl.textContent=`${p+1} / ${tot}`;
     if(cfg.mode==='webtoon'){el.querySelector(`[data-mg-p="${p}"]`)?.scrollIntoView({block:'start'})}
