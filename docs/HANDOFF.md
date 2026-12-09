@@ -20,6 +20,8 @@ Codex and Claude use this file to coordinate changes on the shared GitHub reposi
 
 ## 9 December 2026
 
+- **Quiz page actions** (Codex). Removed the Practise and play panel and moved Live into the Quiz header as a compact button. Quiz Sprint can still be started from the AML leaderboard. Verified the standard and empty Quiz headers, Live setup, Sprint entry and the Games toggle in Chromium at 320, 390 and 1440 px with a simulated account.
+
 - **Privacy Policy introduction and section links** (Codex). Shortened the introduction and gave the six section links a labeled, responsive layout with larger tap targets. The in-app and public versions use the same markup and styles. Verified keyboard jumps, layout and offline opening in Chromium at 320, 390 and 1440 px.
 
 - **Privacy Policy link and loading fix** (Codex). Removed the old link from Help. The Account dialog now reads its policy from an HTML template bundled with the app. Run `node tools/sync-privacy-policy.cjs` after editing `privacy.html` to keep both copies in sync. Verified at 320, 390 and 1440 px in Chromium, including Help, blocked policy requests, offline opening, keyboard focus and the public page.
