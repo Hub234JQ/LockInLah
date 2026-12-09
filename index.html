@@ -8236,6 +8236,14 @@ const MG_SOURCES=[
 ];
 const mgPins=()=>ls.get(MG_PINS_KEY,['weebcentral','auto']);
 const mgSavePins=p=>ls.set(MG_PINS_KEY,p);
+const mgPush=step=>{try{if(history.state?.mg!==step)history.pushState({mg:step},'')}catch(e){}};
+window.addEventListener('popstate',()=>{
+  if(VIEW!=='manga')return;
+  if(MG.reader){mgCloseReader(true);return}
+  if(MG.cur){MG.cur=null;MG.chapters=[];MG.chErr='';MG.descOpen=false;mangaPage();return}
+  if(MG.activeSrc){MG.activeSrc=null;MG.err='';mangaPage();return}
+  document.body.classList.remove('mg-shell');gamesPage();
+});
 const mgLib=()=>ls.get(MG_LIB_KEY,[]);
 const mgSaveLib=list=>ls.set(MG_LIB_KEY,list);
 const mgProg=()=>ls.get(MG_PROG_KEY,{});
@@ -8389,6 +8397,7 @@ async function mgDoSearch(q,append=false){
 }
 async function mgOpenDetail(item){
   MG.cur=item;MG.chapters=[];MG.chErr='';MG.descOpen=false;
+  mgPush('detail');
   if(item.wcId){await mgLoadWCChapters()}
   else if(item.src==='mangadex'||item.mdId){await mgLoadChapters()}
   else{mangaPage();window.scrollTo(0,0)}
@@ -8467,6 +8476,7 @@ function mgToggleRead(mangaId,chId){
 async function mgOpenChapter(idx){
   const ch=MG.chapters[idx];if(!ch)return;
   if(ch.ext&&!ch.pages){window.open(ch.ext,'_blank','noopener,noreferrer');return}
+  mgPush('reader');
   MG.reader={manga:MG.cur,chIdx:idx,ch,pages:[],altPages:[],page:0,restorePage:0,restoreFrac:0,restored:false,loading:true,err:''};
   MG.uiHide=false;MG.setOpen=false;MG.chOpen=false;
   mgRenderReader();
@@ -8508,17 +8518,19 @@ async function mgOpenLocalFiles(fileList){
     }
     if(!imgs.length){MG.err='No images found in that file or folder.';mangaPage();return}
     MG.err='';
+    mgPush('reader');
     MG.reader={manga:{id:'local',title},chIdx:-1,ch:{id:'local',ch:'',title:imgs.length+' pages'},pages:imgs,page:0,loading:false,err:'',local:true};
     MG.uiHide=false;MG.setOpen=false;
     mgRenderReader();
   }catch(e){MG.err='Could not open local manga: '+(e.message||e);mangaPage()}
 }
-function mgCloseReader(){
+function mgCloseReader(fromPop){
   if(document.fullscreenElement)document.exitFullscreen?.().catch(()=>{});
   document.body.classList.remove('mg-lock');
   const el=document.getElementById('mg-reader');if(el)el.remove();
   if(MG.reader?.local)mgClearBlobs();
   MG.reader=null;MG.setOpen=false;MG.chOpen=false;
+  if(!fromPop&&history.state?.mg==='reader'){try{history.back()}catch(e){}}
   if(VIEW==='manga')mangaPage();
 }
 function mgStepPage(delta){
@@ -8703,6 +8715,7 @@ function mangaCardHTML(m,idx,fromLib){
 function mangaPage(){
   VIEW='manga';
   if(!FEAT.games){document.body.classList.remove('mg-shell');app.innerHTML=featOffHTML('Games');return}
+  if(!document.body.classList.contains('mg-shell'))mgPush('hub');
   document.body.classList.add('mg-shell');
   const lib=mgLib(),px=mgProxy();
   const bnav=(cur)=>`<nav class="mg-bnav" aria-label="Manga navigation">
@@ -8924,8 +8937,8 @@ function mangaAction(a,b){
   const v=b?.dataset?.v||'';
   if(a==='mg-tab'){MG.tab=v;MG.cur=null;MG.activeSrc=null;MG.err='';mangaPage();window.scrollTo(0,0)}
   else if(a==='mg-btab'){MG.browseTab=v;MG.activeSrc=null;MG.err='';mangaPage()}
-  else if(a==='mg-pick-src'){MG.activeSrc=v;MG.source=v;MG.browseMode='popular';MG.q='';ls.set(MG_LASTSRC_KEY,v);if(v==='anilist'){MG.results=[];mangaPage()}else mgDoSearch('')}
-  else if(a==='mg-pick-lat'){MG.activeSrc=v;MG.source=v;MG.browseMode='latest';MG.q='';ls.set(MG_LASTSRC_KEY,v);if(v==='anilist'){MG.results=[];mangaPage()}else mgDoSearch('')}
+  else if(a==='mg-pick-src'){MG.activeSrc=v;MG.source=v;MG.browseMode='popular';MG.q='';ls.set(MG_LASTSRC_KEY,v);mgPush('src');if(v==='anilist'){MG.results=[];mangaPage()}else mgDoSearch('')}
+  else if(a==='mg-pick-lat'){MG.activeSrc=v;MG.source=v;MG.browseMode='latest';MG.q='';ls.set(MG_LASTSRC_KEY,v);mgPush('src');if(v==='anilist'){MG.results=[];mangaPage()}else mgDoSearch('')}
   else if(a==='mg-bmode'){MG.browseMode=v;mgDoSearch(MG.q)}
   else if(a==='mg-more'){mgDoSearch(MG.q,true)}
   else if(a==='mg-src-back'){MG.activeSrc=null;MG.err='';mangaPage()}
