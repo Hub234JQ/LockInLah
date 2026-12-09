@@ -1577,6 +1577,9 @@ h3 small.mut{font-size:13px;font-weight:600;margin-left:6px}
 .mg-ch-title{font-size:14px;font-weight:600;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mg-ch-sub{font-size:12px;color:var(--mut);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mg-ch-mark{flex:none;width:30px;height:30px;border-radius:999px;display:grid;place-items:center;padding:0;min-height:30px;font-size:12px}
+.mg-ch-dl{display:inline-flex;align-items:center;justify-content:center;gap:4px;min-width:32px;height:30px;padding:0 8px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--mut);font:600 11px/1 inherit;cursor:pointer;flex:none}
+.mg-ch-dl.done{color:var(--ok);border-color:color-mix(in srgb,var(--ok) 45%,var(--line));background:color-mix(in srgb,var(--ok) 12%,var(--bg))}
+.mg-ch-dl.busy{color:var(--co);border-color:color-mix(in srgb,var(--co) 45%,var(--line))}
 /* Mihon History rows */
 .mg-hist{display:flex;flex-direction:column;gap:8px}
 .mg-upd-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 12px;font-size:12.5px;color:var(--mut)}
@@ -8919,6 +8922,94 @@ function mgToggleRead(mangaId,chId){
   if(e.read[chId])delete e.read[chId];else e.read[chId]=1;
   all[mangaId]=e;mgSaveProg(all);mangaPage();
 }
+/* ---------- Offline Manga Downloads (IndexedDB) ---------- */
+const MG_DL_IDX_KEY='mg-dl-idx';
+const MG_DL_BUSY={};
+const mgDlKey=(mid,cid)=>`${mid}::${cid}`;
+function mgDlIdx(){try{return JSON.parse(localStorage.getItem(MG_DL_IDX_KEY)||'{}')||{}}catch{return{}}}
+function mgSaveDlIdx(x){try{localStorage.setItem(MG_DL_IDX_KEY,JSON.stringify(x))}catch{}}
+function mgDlDb(){
+  return new Promise((res,rej)=>{
+    const req=indexedDB.open('lockinlah-manga-dl',1);
+    req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains('chapters'))req.result.createObjectStore('chapters',{keyPath:'key'})};
+    req.onsuccess=()=>res(req.result);
+    req.onerror=()=>rej(req.error);
+  });
+}
+async function mgDlPut(rec){
+  const db=await mgDlDb();
+  return new Promise((res,rej)=>{const tx=db.transaction('chapters','readwrite');tx.objectStore('chapters').put(rec);tx.oncomplete=res;tx.onerror=()=>rej(tx.error)});
+}
+async function mgDlGet(key){
+  try{
+    const db=await mgDlDb();
+    return await new Promise((res,rej)=>{const tx=db.transaction('chapters','readonly');const r=tx.objectStore('chapters').get(key);r.onsuccess=()=>res(r.result||null);r.onerror=()=>rej(r.error)});
+  }catch{return null}
+}
+async function mgDlDel(key){
+  try{
+    const db=await mgDlDb();
+    await new Promise((res,rej)=>{const tx=db.transaction('chapters','readwrite');tx.objectStore('chapters').delete(key);tx.oncomplete=res;tx.onerror=()=>rej(tx.error)});
+  }catch{}
+  const idx=mgDlIdx();delete idx[key];mgSaveDlIdx(idx);
+}
+async function mgDlClearAll(){
+  if(!confirm('Delete all offline downloaded manga chapters?'))return;
+  try{
+    const db=await mgDlDb();
+    await new Promise((res,rej)=>{const tx=db.transaction('chapters','readwrite');tx.objectStore('chapters').clear();tx.oncomplete=res;tx.onerror=()=>rej(tx.error)});
+  }catch{}
+  mgSaveDlIdx({});
+  if(VIEW==='manga')mangaPage();
+}
+async function mgDownloadChapter(chIdx){
+  const m=MG.cur,ch=MG.chapters[chIdx];if(!m||!ch)return;
+  const k=mgDlKey(m.id,ch.id);
+  if(MG_DL_BUSY[k])return;
+  const idx=mgDlIdx();
+  if(idx[k]){
+    if(confirm('Remove offline copy of this chapter?')){await mgDlDel(k);if(VIEW==='manga')mangaPage()}
+    return;
+  }
+  MG_DL_BUSY[k]='…';if(VIEW==='manga')mangaPage();
+  try{
+    const {pages,altPages}=await mgFetchChPages(ch);
+    if(!pages.length)throw new Error('No pages found.');
+    const blobs=[];let size=0;
+    for(let i=0;i<pages.length;i++){
+      MG_DL_BUSY[k]=`${i+1}/${pages.length}`;
+      if(VIEW==='manga')mangaPage();
+      let r=await fetch(pages[i]).catch(()=>null);
+      if((!r||!r.ok)&&altPages?.[i])r=await fetch(altPages[i]).catch(()=>null);
+      if(!r||!r.ok)throw new Error(`Page ${i+1} failed to download.`);
+      const b=await r.blob();
+      blobs.push(b);size+=b.size;
+    }
+    const chLabel=ch.ch?`Ch. ${ch.ch}${ch.title?' · '+ch.title:''}`:(ch.title||'Chapter');
+    await mgDlPut({key:k,mangaId:m.id,chId:ch.id,manga:{id:m.id,title:m.title,cover:m.cover||'',src:m.src||'',wcId:m.wcId||null,mdId:m.mdId||null,mpPath:m.mpPath||null},ch,blobs,pages:blobs.length,size,at:Date.now()});
+    const nextIdx=mgDlIdx();
+    nextIdx[k]={mangaId:m.id,chId:ch.id,mangaTitle:m.title,chTitle:chLabel,pages:blobs.length,size,at:Date.now()};
+    mgSaveDlIdx(nextIdx);
+  }catch(e){
+    alert('Offline download failed: '+(e.message||e));
+  }finally{
+    delete MG_DL_BUSY[k];
+    if(VIEW==='manga')mangaPage();
+  }
+}
+async function mgOpenOfflineRec(key){
+  const rec=await mgDlGet(key);if(!rec||!rec.blobs?.length)return;
+  MG.cur=rec.manga;MG.chapters=[rec.ch];
+  mgPush('reader');
+  mgClearBlobs();
+  const urls=rec.blobs.map(b=>{const u=URL.createObjectURL(b);MG.blobs.push(u);return u});
+  MG.reader={manga:rec.manga,chIdx:0,ch:rec.ch,pages:urls,altPages:[],page:0,restorePage:0,restoreFrac:0,restored:false,loading:false,err:'',offline:true};
+  MG.uiHide=false;MG.setOpen=false;MG.chOpen=false;
+  const saved=mgProg()[rec.manga.id]?.last;
+  if(saved&&saved.chId===rec.ch.id&&saved.page>0&&saved.page<urls.length){MG.reader.page=saved.page;MG.reader.restorePage=saved.page;MG.reader.restoreFrac=saved.frac||0}
+  mgMarkRead(rec.manga.id,rec.ch.id,MG.reader.page,urls.length,rec.manga,rec.ch.title||'Chapter',MG.reader.restoreFrac);
+  mgRenderReader();
+}
 async function mgOpenChapter(idx){
   const ch=MG.chapters[idx];if(!ch)return;
   if(ch.ext&&!ch.pages){window.open(ch.ext,'_blank','noopener,noreferrer');return}
@@ -8927,7 +9018,16 @@ async function mgOpenChapter(idx){
   MG.uiHide=false;MG.setOpen=false;MG.chOpen=false;
   mgRenderReader();
   try{
-    const {pages,altPages}=await mgFetchChPages(ch);
+    const off=MG.cur?await mgDlGet(mgDlKey(MG.cur.id,ch.id)):null;
+    let pages,altPages=[];
+    if(off&&off.blobs?.length){
+      mgClearBlobs();
+      pages=off.blobs.map(b=>{const u=URL.createObjectURL(b);MG.blobs.push(u);return u});
+      MG.reader.offline=true;
+    }else{
+      const res=await mgFetchChPages(ch);
+      pages=res.pages;altPages=res.altPages;
+    }
     MG.reader.pages=pages;
     MG.reader.altPages=altPages;
     MG.reader.loading=false;
@@ -9734,12 +9834,15 @@ function mangaPage(){
           const isRead=!!pr.read?.[c.id],isLast=pr.last?.chId===c.id;
           const label=[c.vol?'Vol.'+c.vol:'',c.ch?'Ch.'+c.ch:'',c.title||(!c.ch?'Oneshot':'')].filter(Boolean).join(' · ');
           const sub=[c.date,c.group,c.pages?c.pages+'p':'',isLast?'Resume':''].filter(Boolean).join(' · ');
+          const dlK=mgDlKey(m.id,c.id),dlBusy=MG_DL_BUSY[dlK],dlDone=!!mgDlIdx()[dlK];
+          const dlIco=dlBusy?esc(dlBusy):(dlDone?'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>':'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>');
           return `<div class="mg-ch${isRead?' read':''}">
             <span class="mg-ch-dot" aria-hidden="true"></span>
             <button type="button" class="mg-ch-main" data-a="mg-read" data-v="${i}">
               <div class="mg-ch-title">${esc(label)}</div>
-              <div class="mg-ch-sub">${esc(sub)}</div>
+              <div class="mg-ch-sub">${esc([sub,dlDone?'Offline':''].filter(Boolean).join(' · '))}</div>
             </button>
+            <button type="button" class="mg-ch-dl${dlDone?' done':''}${dlBusy?' busy':''}" data-a="mg-dl" data-v="${i}" title="${dlDone?'Downloaded offline (tap to remove)':'Download for offline reading'}" aria-label="${dlDone?'Remove offline chapter':'Download chapter'}">${dlIco}</button>
             <button type="button" class="chip mg-ch-mark" data-a="mg-mark" data-v="${esc(c.id)}" title="${isRead?'Mark unread':'Mark read'}">${isRead?'✓':'○'}</button>
           </div>`;
         }).join('')}</div>`}`
@@ -9880,6 +9983,19 @@ function mangaPage(){
           <button type="button" class="chip" data-a="mg-setup">Configure</button>
         </div>
       </div>
+      ${(()=>{const dls=Object.entries(mgDlIdx()).sort((a,b)=>(b[1].at||0)-(a[1].at||0));const mb=(dls.reduce((s,[,v])=>s+(v.size||0),0)/1048576).toFixed(1);return `<div class="mg-more-row">
+        <div class="mg-more-top">
+          <div><b>Downloaded Chapters (Offline)</b><div class="mut" style="font-size:12.5px;margin-top:2px">${dls.length?`${dls.length} chapter${dls.length===1?'':'s'} · ${mb} MB saved on this device`:'Tap ↓ on any chapter to save it for offline reading.'}</div></div>
+          ${dls.length?'<button type="button" class="chip" data-a="mg-dl-clear">Clear all</button>':''}
+        </div>
+        ${dls.length?`<div class="mg-hist" style="margin-top:4px">${dls.slice(0,12).map(([k,d])=>`<div class="mg-upd-subrow" style="padding:8px 2px">
+          <div><span style="font-weight:600">${esc(d.mangaTitle||'Manga')}</span><small>${esc(d.chTitle||'Chapter')}</small></div>
+          <div style="display:flex;gap:6px;flex:none">
+            <button type="button" class="chip" data-a="mg-dl-open" data-v="${esc(k)}" style="min-height:28px;padding:3px 10px;font-size:11.5px">Read</button>
+            <button type="button" class="chip" data-a="mg-dl-del" data-v="${esc(k)}" title="Delete" style="min-height:28px;padding:3px 8px;font-size:11.5px">✕</button>
+          </div>
+        </div>`).join('')}</div>`:''}
+      </div>`})()}
       <div class="mg-more-row">
         <div class="mg-more-top">
           <div><b>Local CBZ / Folder</b><div class="mut" style="font-size:12.5px;margin-top:2px">Read downloaded chapters offline.</div></div>
@@ -10116,6 +10232,10 @@ function mangaAction(a,b){
     for(const k of Object.keys(all)){if(all[k]){delete all[k].last;if(!Object.keys(all[k].read||{}).length)delete all[k]}}
     mgSaveProg(all);mangaPage();
   }
+  else if(a==='mg-dl'){mgDownloadChapter(+v)}
+  else if(a==='mg-dl-open'){mgOpenOfflineRec(v)}
+  else if(a==='mg-dl-del'){mgDlDel(v).then(()=>mangaPage())}
+  else if(a==='mg-dl-clear'){mgDlClearAll()}
   else if(a==='mg-open-local'){MG.tab='browse';MG.browseTab='local';MG.activeSrc=null;mangaPage()}
   else if(a==='mg-exit'){document.body.classList.remove('mg-shell');MG.cur=null;MG.activeSrc=null;gamesPage();window.scrollTo(0,0)}
   else if(a==='mg-src'){MG.source=v;if(MG.q||v==='doujinshi'||v==='weebcentral')mgDoSearch(MG.q);else mangaPage()}
