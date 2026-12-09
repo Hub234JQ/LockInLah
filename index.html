@@ -1630,6 +1630,11 @@ body.mg-shell main,body.mg-shell .wrap{margin-left:0!important;max-width:960px!i
 .mg-subtabs button.on::after{content:'';position:absolute;left:22%;right:22%;bottom:0;height:3px;border-radius:3px 3px 0 0;background:var(--co)}
 .mg-sec-lbl{font-size:12.5px;font-weight:600;color:var(--mut);margin:14px 2px 8px}
 .mg-src-list{display:flex;flex-direction:column;gap:8px}
+.mg-link-view .mg-head{flex-wrap:wrap}
+.mg-link-view .mg-head h2{min-width:0;overflow-wrap:anywhere}
+.mg-link-view p{margin:0 0 10px}
+.mg-link-view iframe{display:block;width:100%;height:max(24rem,calc(100dvh - 11rem));border:1px solid var(--line);border-radius:12px;background:var(--zone)}
+.mg-link-view img{display:block;max-width:100%;height:auto;margin:auto;border-radius:8px}
 .mg-src-item{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;background:var(--zone);border:1px solid var(--line);transition:border-color .14s ease,transform .12s ease}
 .mg-src-item:hover{border-color:var(--co)}
 .mg-src-go{all:unset;cursor:pointer;flex:1;min-width:0;display:flex;align-items:center;gap:12px}
@@ -8285,7 +8290,7 @@ const MG={
   tab:'browse',browseTab:'sources',activeSrc:null,browseMode:'popular',q:'',source:'all',readableOnly:true,
   offset:0,hasMore:false,busy:false,moreBusy:false,err:'',results:[],
   cur:null,chapters:[],chBusy:false,chErr:'',lang:'en',sort:'desc',descOpen:false,
-  setupOpen:false,setupMsg:'',addOpen:false,addMsg:'',lastLocal:'',cache:{},
+  setupOpen:false,setupMsg:'',addOpen:false,addMsg:'',linked:null,lastLocal:'',cache:{},
   reader:null,uiHide:false,setOpen:false,chOpen:false,blobs:[]
 };
 const MG_PINS_KEY='amlq-manga-pins',MG_LASTSRC_KEY='amlq-manga-lastsrc',MG_DIS_KEY='amlq-manga-disabled',MG_CUST_KEY='amlq-manga-custom',MG_REC_KEY='amlq-manga-recents',MG_AI_KEY='amlq-manga-ai';
@@ -8298,7 +8303,14 @@ const MG_BUILTIN_SOURCES=[
   {id:'doujinshi',name:'Doujinshi',short:'DJ',lang:'Multi · Fan comics (safe)',color:'#c084fc',svg:'<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>'},
   {id:'anilist',name:'AniList Catalog',short:'AL',lang:'English · Search & metadata',color:'#60a5fa',svg:'<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/>'}
 ];
-const mgCustomSources=()=>ls.get(MG_CUST_KEY,[]);
+const mgLinkKey=()=>MG_CUST_KEY+':'+(SY.user&&!SY.user.isAnonymous?SY.user.uid:'guest');
+function mgLinkUrl(value){
+  try{
+    const url=new URL(value);
+    return ['https:','http:'].includes(url.protocol)&&!url.username&&!url.password?url:null;
+  }catch{return null}
+}
+const mgCustomSources=()=>[...ls.get(mgLinkKey(),[]),...ls.get(MG_CUST_KEY,[])];
 const mgAllSources=()=>[...MG_BUILTIN_SOURCES,...mgCustomSources().map(c=>({id:c.id,name:c.name,short:'WEB',lang:'Custom · '+c.url.replace(/^https?:\/\//,'').split('/')[0],color:'#a78bfa',custom:true,url:c.url,svg:'<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>'}))];
 const mgDisabled=()=>ls.get(MG_DIS_KEY,[]);
 const mgSaveDisabled=d=>ls.set(MG_DIS_KEY,d);
@@ -8313,6 +8325,7 @@ const mgPush=step=>{try{if(history.state?.mg!==step)history.pushState({mg:step},
 window.addEventListener('popstate',()=>{
   if(VIEW!=='manga')return;
   if(MG.reader){mgCloseReader(true);return}
+  if(MG.linked){MG.linked=null;mangaPage();return}
   if(MG.cur){MG.cur=null;MG.chapters=[];MG.chErr='';MG.descOpen=false;mangaPage();return}
   if(MG.activeSrc){MG.activeSrc=null;MG.err='';mangaPage();return}
   document.body.classList.remove('mg-shell');gamesPage();
@@ -9419,11 +9432,28 @@ function mangaCardHTML(m,idx,fromLib){
     </button>
   </article>`;
 }
+function mgRenderLinkedManga({item,url}){
+  const address=esc(url.href);
+  const image=/\.(?:png|jpe?g|webp|avif|gif)$/i.test(url.pathname);
+  const secure=url.protocol==='https:';
+  app.innerHTML=`<section class="mg-link-view">
+    <header class="mg-head">
+      <button type="button" class="chip" data-a="mg-close-link">← Sources</button>
+      <h2>${esc(item.name)}</h2>
+      <a class="btn alt" href="${address}" target="_blank" rel="noopener noreferrer">Open original ↗</a>
+    </header>
+    <p class="mut">${!secure?'This link uses HTTP. Open it on its original site.':image?'If the image is unavailable, open the original.':'If this site blocks embedding, open the original.'}</p>
+    ${!secure?'':image?`<img src="${address}" alt="${esc(item.name)}" referrerpolicy="no-referrer">`:`<iframe src="${address}" title="${esc(item.name)}" sandbox="allow-scripts" referrerpolicy="no-referrer"></iframe>`}
+  </section>`;
+}
+
 function mangaPage(){
   VIEW='manga';
   if(!FEAT.games||!FEAT.manga){document.body.classList.remove('mg-shell');app.innerHTML=featOffHTML(!FEAT.manga?'Manga':'Games');return}
   if(!document.body.classList.contains('mg-shell'))mgPush('hub');
   document.body.classList.add('mg-shell');
+  if(MG.linked?.key===mgLinkKey()){mgRenderLinkedManga(MG.linked);return}
+  MG.linked=null;
   const lib=mgLib(),px=mgProxy();
   const bnav=(cur)=>`<nav class="mg-bnav" aria-label="Manga navigation">
     <button type="button" class="${cur==='library'?'on':''}" data-a="mg-tab" data-v="library"><span class="mg-bni"><svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></span>Library</button>
@@ -9688,7 +9718,7 @@ function mangaPage(){
       const row=s=>{
         const pinned=pins.includes(s.id);
         return `<div class="mg-src-item">
-          <button type="button" class="mg-src-go" data-a="${s.custom?'mg-open-cust':'mg-pick-src'}" data-v="${esc(s.custom?s.url:s.id)}">
+          <button type="button" class="mg-src-go" data-a="${s.custom?'mg-open-cust':'mg-pick-src'}" data-v="${esc(s.id)}">
             <span class="mg-src-ic" style="--sc:${s.color}"><svg viewBox="0 0 24 24">${s.svg}</svg></span>
             <span class="mg-src-tx"><b>${esc(s.name)}</b><small>${esc(s.lang)}</small></span>
           </button>
@@ -9708,6 +9738,13 @@ function mangaPage(){
             </div>
           </div>`;
         }).join('')}</div>
+        <form class="mg-add-form" id="mg-link-form">
+          <b style="font-size:13px">Add a manga link</b>
+          <input type="text" id="mg-cust-name" aria-label="Name (optional)" placeholder="Name (optional)" maxlength="80">
+          <input type="url" id="mg-cust-url" aria-label="Manga or chapter URL" placeholder="https://…" required>
+          <button type="submit" class="btn" style="min-height:40px">＋ Add link</button>
+          <p class="mut" id="mg-link-status" role="status" style="margin:0;font-size:12px">${esc(MG.addMsg)}</p>
+        </form>
       </section>`:'';
       const pinnedList=enabled.filter(s=>pins.includes(s.id));
       const otherList=enabled.filter(s=>!pins.includes(s.id));
@@ -9730,6 +9767,8 @@ function mangaPage(){
 
   const sf=document.getElementById('mg-search-form');
   if(sf)sf.onsubmit=e=>{e.preventDefault();mgDoSearch(document.getElementById('mg-q')?.value||'')};
+  const linkForm=document.getElementById('mg-link-form');
+  if(linkForm)linkForm.onsubmit=e=>{e.preventDefault();mangaAction('mg-cust-add')};
   const lf=document.getElementById('mg-local-files'),ld=document.getElementById('mg-local-dir'),dr=document.getElementById('mg-drop');
   if(lf)lf.onchange=()=>mgOpenLocalFiles(lf.files);
   if(ld)ld.onchange=()=>mgOpenLocalFiles(ld.files);
@@ -9756,13 +9795,38 @@ function mangaAction(a,b){
   else if(a==='mg-add-toggle'){MG.addOpen=!MG.addOpen;MG.addMsg='';mangaPage()}
   else if(a==='mg-src-toggle'){const d=mgDisabled(),i=d.indexOf(v);if(i>=0)d.splice(i,1);else d.push(v);mgSaveDisabled(d);mangaPage()}
   else if(a==='mg-cust-add'){
-    const name=String(document.getElementById('mg-cust-name')?.value||'').trim().slice(0,40);
-    const url=String(document.getElementById('mg-cust-url')?.value||'').trim();
-    if(!name||!/^https?:\/\//i.test(url)){MG.addMsg='Enter a platform name and a valid https:// link.';mangaPage();return}
-    const list=mgCustomSources();list.push({id:'cust:'+Date.now().toString(36),name,url});ls.set(MG_CUST_KEY,list);MG.addMsg='Added '+name+'!';mangaPage();
+    const field=document.getElementById('mg-cust-url');
+    const status=document.getElementById('mg-link-status');
+    if(!field||!status)return;
+    const url=mgLinkUrl(field.value.trim());
+    if(!url){status.textContent='Enter a valid HTTP or HTTPS link without login credentials.';field.focus();return}
+    if(mgCustomSources().some(item=>mgLinkUrl(item.url)?.href===url.href)){status.textContent='This link is already saved.';return}
+    const name=document.getElementById('mg-cust-name').value.trim()||url.hostname;
+    const key=mgLinkKey();
+    ls.set(key,[...ls.get(key,[]),{id:'cust:'+crypto.randomUUID(),name,url:url.href}]);
+    MG.addMsg='Saved '+name+'. Open it from Sources.';
+    mangaPage();document.getElementById('mg-cust-url')?.focus();
   }
-  else if(a==='mg-cust-del'){ls.set(MG_CUST_KEY,mgCustomSources().filter(x=>x.id!==v));mangaPage()}
-  else if(a==='mg-open-cust'){if(/^https?:\/\//i.test(v))window.open(v,'_blank','noopener,noreferrer')}
+  else if(a==='mg-cust-del'){
+    for(const key of [mgLinkKey(),MG_CUST_KEY]){
+      const entries=ls.get(key,[]);
+      if(entries.some(item=>item.id===v))ls.set(key,entries.filter(item=>item.id!==v));
+    }
+    mgSavePins(mgPins().filter(id=>id!==v));mgSaveDisabled(mgDisabled().filter(id=>id!==v));
+    mangaPage();
+  }
+  else if(a==='mg-open-cust'){
+    const item=mgCustomSources().find(link=>link.id===v);
+    const url=mgLinkUrl(item?.url);
+    if(!url||mgDisabled().includes(v))return;
+    MG.addOpen=false;
+    MG.linked={item,url,key:mgLinkKey()};mgPush('linked');mangaPage();window.scrollTo(0,0);
+  }
+  else if(a==='mg-close-link'){
+    MG.linked=null;
+    if(history.state?.mg==='linked')history.replaceState({mg:'hub'},'');
+    mangaPage();
+  }
   else if(a==='mg-src-back'){MG.activeSrc=null;MG.err='';mangaPage()}
   else if(a==='mg-pin-src'){const p=mgPins(),i=p.indexOf(v);if(i>=0)p.splice(i,1);else p.push(v);mgSavePins(p);mangaPage()}
   else if(a==='mg-def-mode'){const c=mgCfg();c.mode=v;mgSaveCfg(c);mangaPage()}
@@ -16210,7 +16274,7 @@ function updateAppView(){
   if(VIEW!=='restricted-anime')stopUnlimitedQuizHint();
   if(VIEW!=='bonus-quiz')stopBonusClip();
   if(VIEW!=='manga'&&MG.reader)mgCloseReader();
-  if(VIEW!=='manga')document.body.classList.remove('mg-shell');
+  if(VIEW!=='manga'){MG.linked=null;document.body.classList.remove('mg-shell')}
   if(bonusExport)renderBonusExport();
   if(VIEW!=='guess'){pauseGuessClock();if(songPreviewTick!=null)stopSongPreview()}
   /* not signed in (or a guest player): only the sign-in page, the live game and (signed out) the Games pages are allowed */
