@@ -8164,10 +8164,11 @@ const MG_WORKER_CODE=`export default {
     if (img) {
       let t;
       try { t = new URL(img); } catch { return new Response("Bad img", { status: 400 }); }
-      const ok = /(^|\\.)(mangadex\\.org|mangadex\\.network|weebcentral\\.com|planeptune\\.us|compsci88\\.com|lowee\\.us|readmanga\\.org)$/i.test(t.hostname);
+      const ok = /(^|\\.)(mangadex\\.org|mangadex\\.network|weebcentral\\.com|planeptune\\.us|lastation\\.us|leanbox\\.us|lowee\\.us|compsci88\\.com|readmanga\\.org)$/i.test(t.hostname) || /^https:$/.test(t.protocol) && !/^(localhost|127\\.|10\\.|192\\.168\\.|172\\.(1[6-9]|2\\d|3[01])\\.)/i.test(t.hostname);
       if (!ok) return new Response("Blocked host", { status: 403 });
       const ref = /mangadex/i.test(t.hostname) ? "https://mangadex.org/" : "https://weebcentral.com/";
       const r = await fetch(t.toString(), { headers: { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120.0.0.0", "Referer": ref } });
+      if (!(r.headers.get("content-type") || "").startsWith("image/")) return new Response("Not an image", { status: 403, headers: { "Access-Control-Allow-Origin": "*" } });
       const out = new Response(r.body, r);
       out.headers.set("Access-Control-Allow-Origin", "*");
       out.headers.set("Cache-Control", "public, max-age=86400");
