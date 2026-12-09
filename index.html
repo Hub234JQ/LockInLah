@@ -9532,7 +9532,10 @@ function mangaPage(){
     body=hist.length?`<div class="mg-hist">${hist.map(e=>`<div class="mg-hrow">
       <div class="mg-hcov">${mgCoverHTML(e.manga)}</div>
       <div class="mg-hinfo"><b>${esc(e.manga.title)}</b><small>${esc([e.last.chLabel||'Chapter',e.last.total?`Page ${e.last.page+1}/${e.last.total}`:''].filter(Boolean).join(' · '))}</small></div>
-      <button type="button" class="btn" data-a="mg-open-hist" data-v="${esc(e.manga.id)}" style="padding:6px 12px;min-height:36px">▶</button>
+      <div style="display:flex;align-items:center;gap:6px;flex:none">
+        <button type="button" class="btn" data-a="mg-open-hist" data-v="${esc(e.manga.id)}" title="Resume" aria-label="Resume" style="padding:6px 12px;min-height:36px">▶</button>
+        <button type="button" class="chip" data-a="mg-hist-del" data-v="${esc(e.manga.id)}" title="Remove from history" aria-label="Remove from history" style="padding:6px 9px;min-height:36px"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg></button>
+      </div>
     </div>`).join('')}</div>`
       :`<div class="zone" style="text-align:center;padding:28px 16px"><p class="mut" style="margin:0">No reading history yet.</p></div>`;
   }else if(MG.tab==='more'){
@@ -9668,6 +9671,7 @@ function mangaPage(){
     ${MG.activeSrc?'<button type="button" class="backbtn" data-a="mg-src-back" title="Back to Sources" aria-label="Back to Sources">‹</button>':'<button type="button" class="chip" data-a="mg-exit" title="Back to LockInLah" style="min-height:36px;padding:6px 12px">← Games</button>'}
     <h2>${esc(headTitle)}</h2>
     ${MG.tab==='updates'&&lib.length?`<button type="button" class="chip" data-a="mg-upd-check" ${MG.updBusy?'disabled':''} title="Check for updates" aria-label="Check for updates" style="margin-left:auto;min-height:36px;padding:6px 12px">${MG.updBusy?'Checking…':'↻ Refresh'}</button>`:''}
+    ${MG.tab==='history'&&Object.values(mgProg()).some(e=>e?.manga&&e?.last)?`<button type="button" class="chip" data-a="mg-hist-clear" title="Clear all history" style="margin-left:auto;min-height:36px;padding:6px 12px">Clear all</button>`:''}
   </div>
   ${setupBox}
   ${body}
@@ -9716,6 +9720,17 @@ function mangaAction(a,b){
   else if(a==='mg-upd-filter'){MG.updUnreadOnly=!MG.updUnreadOnly;mangaPage()}
   else if(a==='mg-upd-exp'){if(!MG.updExp)MG.updExp={};MG.updExp[v]=!MG.updExp[v];mangaPage()}
   else if(a==='mg-upd-read'){mgUpdOpenCh(b?.dataset?.m||'',b?.dataset?.c||'')}
+  else if(a==='mg-hist-del'){
+    const all=mgProg();
+    if(all[v]){delete all[v].last;if(!Object.keys(all[v].read||{}).length)delete all[v];mgSaveProg(all)}
+    mangaPage();
+  }
+  else if(a==='mg-hist-clear'){
+    if(!confirm('Clear all manga reading history?'))return;
+    const all=mgProg();
+    for(const k of Object.keys(all)){if(all[k]){delete all[k].last;if(!Object.keys(all[k].read||{}).length)delete all[k]}}
+    mgSaveProg(all);mangaPage();
+  }
   else if(a==='mg-open-local'){MG.tab='browse';MG.browseTab='local';MG.activeSrc=null;mangaPage()}
   else if(a==='mg-exit'){document.body.classList.remove('mg-shell');MG.cur=null;MG.activeSrc=null;gamesPage();window.scrollTo(0,0)}
   else if(a==='mg-src'){MG.source=v;if(MG.q||v==='doujinshi'||v==='weebcentral')mgDoSearch(MG.q);else mangaPage()}
