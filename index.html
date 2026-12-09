@@ -199,7 +199,7 @@ h1:focus,h2:focus,h3:focus,[tabindex="-1"]:focus{outline:none}.start-timer b{dis
 .own-txt{display:grid;flex:1;min-width:0;line-height:1.3}.own-txt b{font-size:14.5px}.own-txt .mut{font-size:12.5px}.own-txt small{font-size:11px;opacity:.6;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .own-go{opacity:.45;font-size:13px}.own-row:hover .own-go{opacity:1}.own-copy{flex:0 0 auto;background:none;border:0;color:var(--mut);cursor:pointer;font-size:15px;padding:6px 8px;margin-right:2px;border-radius:8px;opacity:0}.own-row:hover .own-copy,.own-copy:focus-visible{opacity:1}.own-copy:hover{color:var(--fg);background:color-mix(in srgb,var(--fg) 10%,transparent)}
 @media(hover:none){.own-copy{opacity:.7}}.own-none{margin-top:10px}
-.help-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:4px 0 14px;max-width:480px;padding:4px;border:1px solid var(--line);border-radius:14px;background:var(--bg)}.help-tabs .chip{justify-content:center;border-color:transparent;white-space:nowrap}.help-tabrow{display:flex;align-items:center;gap:8px 16px;flex-wrap:wrap;margin:4px 0 14px}.help-tabrow .help-tabs{margin:0;flex:1 1 440px}.help-priv{font-size:14px;white-space:nowrap}.help-q{width:100%;margin:0 0 12px;padding:11px 14px;border-radius:12px}.help-list{display:grid;gap:10px}
+.help-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:4px 0 14px;max-width:480px;padding:4px;border:1px solid var(--line);border-radius:14px;background:var(--bg)}.help-tabs .chip{justify-content:center;border-color:transparent;white-space:nowrap}.help-q{width:100%;margin:0 0 12px;padding:11px 14px;border-radius:12px}.help-list{display:grid;gap:10px}
 .help-sec summary{cursor:pointer;font-weight:700;font-size:17px;display:flex;align-items:center;gap:10px;list-style:none}.help-sec summary::-webkit-details-marker{display:none}.help-sec summary::after{content:'+';margin-left:auto;color:var(--mut);font-weight:400;font-size:20px}.help-sec[open] summary::after{content:'–'}
 .help-ic{width:32px;height:32px;border-radius:9px;display:grid;place-items:center;background:var(--bg);font-size:17px;flex:none}
 .help-sec ol{margin:12px 0 0;padding-left:22px;display:grid;gap:8px;line-height:1.5}
@@ -13370,15 +13370,16 @@ async function delProj(id){
 
 let MODAL=null;
 function closeModal(){if(MODAL){MODAL.close?.();MODAL.remove();MODAL=null}}
-async function openPrivacyPolicy(){
+function openPrivacyPolicy(){
   closeModal();
   const dialog=document.createElement('dialog');
   MODAL=dialog;
   dialog.className='privacy-dialog';
   dialog.setAttribute('aria-labelledby','privacy-dialog-title');
   dialog.innerHTML=`<header class="privacy-dialog-head"><h2 id="privacy-dialog-title" tabindex="-1" autofocus>Privacy Policy</h2><button type="button" class="chip">Close</button></header>
-    <div class="privacy-dialog-body" tabindex="0" aria-label="Policy text"><p class="mut" role="status">Loading policy…</p></div>`;
+    <div class="privacy-dialog-body" tabindex="0" aria-label="Policy text"></div>`;
   const body=dialog.querySelector('.privacy-dialog-body');
+  body.append(document.getElementById('privacy-policy-content').content.cloneNode(true));
   dialog.querySelector('button').addEventListener('click',closeModal);
   dialog.addEventListener('close',()=>{
     if(MODAL===dialog)MODAL=null;
@@ -13395,16 +13396,6 @@ async function openPrivacyPolicy(){
   });
   document.body.append(dialog);
   dialog.showModal();
-  try{
-    const response=await fetch('./privacy.html');
-    if(!response.ok)throw new Error('Policy unavailable');
-    const page=new DOMParser().parseFromString(await response.text(),'text/html');
-    const article=page.querySelector('main > .privacy-content');
-    if(!article)throw new Error('Policy text missing');
-    if(dialog.open)body.replaceChildren(document.importNode(article,true));
-  }catch{
-    if(dialog.open)body.innerHTML='<p role="status">The policy could not load here. <a href="./privacy.html">Open the public Privacy Policy</a>.</p>';
-  }
 }
 function showModal(title,body,okText,onOk,bad,alternate,cancelText='Cancel'){
   closeModal();MODAL=document.createElement('div');MODAL.className='modal';MODAL.setAttribute('role','dialog');MODAL.setAttribute('aria-modal','true');
@@ -14903,7 +14894,7 @@ function helpPage(tab){
   if(HELP_TAB==='new'){ls.set('amlq-seen-ver',APP_VER)}
   const tabs=[['guide','📖 Guide'],['new',`🆕 What's new${helpSeen()?'':' <span class="help-new">new</span>'}`],['fb','💬 Feedback']];
   app.innerHTML=`<div class="dashboard-head"><div><h2>Help</h2><p class="mut">Version ${APP_VER} · how to use the app and what changed</p></div></div>
-  <div class="help-tabrow"><div class="help-tabs" role="tablist">${tabs.map(([k,l])=>`<button role="tab" class="chip${HELP_TAB===k?' on':''}" aria-selected="${HELP_TAB===k}" data-a="help-tab" data-v="${k}">${l}</button>`).join('')}</div><a class="help-priv" href="https://hub234jq.github.io/LockInLah/privacy.html" target="_blank" rel="noopener">Privacy Policy</a></div>
+  <div class="help-tabs" role="tablist">${tabs.map(([k,l])=>`<button role="tab" class="chip${HELP_TAB===k?' on':''}" aria-selected="${HELP_TAB===k}" data-a="help-tab" data-v="${k}">${l}</button>`).join('')}</div>
   ${HELP_TAB==='fb'?fbHTML():HELP_TAB==='guide'?`<input id="help-q" class="help-q" type="search" placeholder="Search the guide, e.g. timer, import, coins" aria-label="Search the guide" autocomplete="off"><p id="help-none" class="mut" hidden>Nothing found. Try another word, or send it as Feedback.</p><div class="help-list">${HELP_GUIDE.map(([icon,title,steps],i)=>`<details class="zone help-sec"${i===0?' open':''}><summary><span class="help-ic" aria-hidden="true">${icon}</span>${title}</summary><ol>${steps.map(s=>`<li>${s}</li>`).join('')}</ol></details>`).join('')}</div>`
   :`<div class="help-acts"><button class="chip" data-a="help-all" data-v="1">Open all</button><button class="chip" data-a="help-all" data-v="0">Close all</button></div><div class="help-list">${CHANGES.map((c,i)=>`<details class="zone help-ver"${i===0?' open':''}><summary class="help-vh"><b>Version ${esc(c.v)}</b>${i===0?'<span class="help-new">latest</span>':''}<span class="mut">${esc(c.d)}</span></summary><ul>${c.items.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></details>`).join('')}</div>`}`;
   helpDot();
@@ -16626,5 +16617,48 @@ if(location.hostname==='localhost')window.__rqsync={SY,syncStart,syncPush,syncHT
 if(!GATE)enterApp();
 }
 </script>
+<template id="privacy-policy-content">
+    <article class="privacy-content">
+      <p class="privacy-updated">Updated <time datetime="2026-12-09">9 December 2026</time></p>
+      <p>LockInLah uses your account to sync study data across devices. This policy explains what the site collects, what it shares with optional services, and how to manage or delete your data.</p>
+      <nav class="privacy-topics" aria-label="Policy contents">
+        <ul>
+          <li><a href="#privacy-account">Google sign-in</a></li>
+          <li><a href="#privacy-study">Study data and social features</a></li>
+          <li><a href="#privacy-device">Files and permissions</a></li>
+          <li><a href="#privacy-services">Optional services</a></li>
+          <li><a href="#privacy-choices">Retention and deletion</a></li>
+          <li><a href="#privacy-contact">Contact</a></li>
+        </ul>
+      </nav>
+
+      <h2 id="privacy-account" tabindex="-1">Google sign-in and your account</h2>
+      <p>When you sign in with Google, Firebase Authentication uses your Google account identifier, email address and basic profile information, such as your name and profile picture. LockInLah uses this information to identify your account, let you sign in and sync your data across devices. The site can save your chosen display name, a masked email address and your last active time for registration and administration.</p>
+      <p>Google sign-in provides basic account information. LockInLah does not request access to Gmail, Drive, contacts or calendars. LockInLah does not sell Google account information or use it for advertising.</p>
+
+      <h2 id="privacy-study" tabindex="-1">Study data and social features</h2>
+      <p>While you’re signed in, Firebase can save your study projects, imported note text, tracker entries, timetable dates, quiz answers and progress, Revi chats and settings. Firestore access rules restrict private study data to its owner through the app. The project operator can access data stored in Firebase for administration and support.</p>
+      <p>Other players can see information you share in live games, such as your display name and scores. A guest nickname and temporary Firebase account can identify you in an online game. Leaderboards display names and scores. You can hide your leaderboard entries in Profile. When you use Help to submit feedback, the site sends your message, account ID, display name, app page, browser details and app version to the site operator.</p>
+
+      <h2 id="privacy-device" tabindex="-1">Files, storage and permissions</h2>
+      <p>Your browser stores preferences, progress, sign-in state and some files to make the app work between visits and offline. LockInLah reads selected files in the browser. Text you save to a signed-in project can sync to Firebase. Linked folders, local audio and video files, and Smart Watch Folder exports are handled on your device.</p>
+      <p>Karaoke requests microphone permission for local pitch scoring. You can revoke it in your browser. Timetable reminders use your browser’s notification permission. Manage reminders under <strong>Profile → Settings → Features</strong>.</p>
+
+      <h2 id="privacy-services" tabindex="-1">Optional services and sharing</h2>
+      <ul>
+        <li><strong>AI features.</strong> When you use an AI feature, the provider that processes your request receives the material it needs. If your selected provider is unavailable or reaches a limit, LockInLah can try another provider you configured. This can include your prompt, relevant study or quiz content, selected note text, and chat context. The provider applies its own privacy policy. Saved AI keys can sync to Firebase if you enable key sync. If you make a backup with keys included, the backup file contains those keys.</li>
+        <li><strong>GitHub and GitLab.</strong> If you link a repository to Tracker and request an update, the app contacts that service for repository activity. Tokens you save for this feature are kept in your browser and used to make those requests.</li>
+        <li><strong>Media and catalogs.</strong> Features can send search terms or media identifiers to third-party catalog and media services. Embedded YouTube players connect to YouTube. If you connect Spotify, ListenBrainz or the Windows music helper, LockInLah reads available playback information for the Music panel. The Windows helper connects on your device. The Spotify connection stores its tokens in your browser. These services handle their own requests according to their policies.</li>
+        <li><strong>Hosting.</strong> GitHub Pages hosts the website. Google provides account sign-in and Firebase storage. These providers can receive ordinary connection information, such as IP addresses and browser details, as part of delivering their services.</li>
+      </ul>
+
+      <h2 id="privacy-choices" tabindex="-1">Your choices, retention and deletion</h2>
+      <p>Saved study data remains available while you keep it in your account. You can delete individual study items in the app and set Revi chat retention under <strong>Profile → Settings → AI → Chat history</strong>. Use <strong>Profile → Settings → Account</strong> for backup options where available.</p>
+      <p>To remove your LockInLah account, use <strong>Profile → Settings → Account → Delete my account</strong>. This removes your LockInLah sign-in record and attempts to delete synced study data, registration and leaderboard entries. Shared game records, feedback, browser-only files, exported copies and data already sent to other services may remain. Clear this site’s browser data to remove browser-only files and preferences. You can manage third-party copies and account access in the relevant provider’s settings.</p>
+
+      <h2 id="privacy-contact" tabindex="-1">Contact</h2>
+      <p>For a privacy question or help deleting remaining data, sign in and use <strong>Help → Feedback</strong>. If you cannot sign in, use the <a href="https://github.com/Hub234JQ/LockInLah/issues">public GitHub issue tracker</a> to ask how to contact the maintainer privately. Keep personal information, API keys and student records out of public issues.</p>
+    </article>
+</template>
 </body>
 </html>
