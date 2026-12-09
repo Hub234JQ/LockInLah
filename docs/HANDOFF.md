@@ -20,6 +20,8 @@ Codex and Claude use this file to coordinate changes on the shared GitHub reposi
 
 ## 9 December 2026
 
+- **Games and account entry layout** (Codex). Games has a two-column phone grid, a compact guest sign-in prompt, and a separate Smart Watch Folder shortcut for eligible accounts. Mobile navigation has visible labels. The tools button docks into the bottom bar on the mobile Games screen. Sign-in and registration use stacked actions, one footer for Help and Privacy Policy, and a compact guest entry. Verified layouts and browser navigation in Chromium at 320, 390 and 1440 px using simulated account states.
+
 - **Simpler AI today in Settings** (Codex). Settings now uses the same selected-provider summary and circular meter as the homepage. The card follows the provider in use while you browse other providers and updates when you choose **Use**. Verified both screens and provider switching in Chromium at 375 and 1440 px.
 
 - **Simpler AI today on the homepage** (Codex). The card shows the selected provider and one status line. The circular meter shows estimated free requests left for OpenRouter or the fraction of Gemini models still available. Other providers show requests used or local status. The AI settings button opens the full provider breakdown directly. Verified in Chromium at 375 and 1440 px with selected, backup, limited, paid and local providers.
