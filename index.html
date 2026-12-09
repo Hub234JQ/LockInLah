@@ -8980,7 +8980,9 @@ async function mgDownloadChapter(chIdx){
       MG_DL_BUSY[k]=`${i+1}/${pages.length}`;
       if(VIEW==='manga')mangaPage();
       let r=await fetch(pages[i]).catch(()=>null);
+      if((!r||!r.ok)&&mgProxy()&&/^https?:\/\//i.test(pages[i])&&!pages[i].startsWith(mgProxy()))r=await fetch(mgImgProxy(pages[i])).catch(()=>null);
       if((!r||!r.ok)&&altPages?.[i])r=await fetch(altPages[i]).catch(()=>null);
+      if((!r||!r.ok)&&altPages?.[i]&&mgProxy()&&/^https?:\/\//i.test(altPages[i])&&!altPages[i].startsWith(mgProxy()))r=await fetch(mgImgProxy(altPages[i])).catch(()=>null);
       if(!r||!r.ok)throw new Error(`Page ${i+1} failed to download.`);
       const b=await r.blob();
       blobs.push(b);size+=b.size;
