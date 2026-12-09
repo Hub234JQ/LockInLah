@@ -119,6 +119,8 @@ First-time users open **Register**, choose their Google account, and select **Cr
 
 Open **Profile → Settings** for **Look** (theme), **Quiz** (chat history), **AI** (providers and keys), and **Account** (sync, backup, account deletion).
 
+Open **Profile → Settings → Account → Privacy Policy** to read the policy inside LockInLah. You can also share the [public Privacy Policy](https://hub234jq.github.io/LockInLah/privacy.html).
+
 ## AI
 AI can write questions from your notes, generate new quizzes and help you understand questions through **Ask**.
 

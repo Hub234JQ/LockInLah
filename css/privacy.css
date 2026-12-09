@@ -1,0 +1,60 @@
+.privacy-page {
+  color-scheme: light dark;
+  --bg: light-dark(#faf7ff, #141222);
+  --zone: light-dark(#fff, #1e1b31);
+  --ink: light-dark(#221935, #f4edff);
+  --mut: light-dark(#625570, #d0c3e6);
+  --line: light-dark(#ded3ec, #45405c);
+  --co: light-dark(#6525a0, #dcb9ff);
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 1rem/1.6 system-ui, sans-serif;
+}
+
+.privacy-page > :is(header, main, footer) {
+  box-sizing: border-box;
+  width: min(100% - 2rem, 48rem);
+  margin-inline: auto;
+}
+
+.privacy-page > header { padding-block: 1.25rem .9rem; }
+.privacy-page > header a { display: inline-flex; align-items: center; gap: .55rem; font-weight: 700; }
+.privacy-page > header img { border-radius: .4rem; }
+.privacy-page > footer { padding-block: 1rem 2rem; }
+
+.privacy-page > main {
+  background: var(--zone);
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  padding: clamp(1rem, 5vw, 2.5rem);
+}
+
+.privacy-page h1 { margin: 0 0 .5rem; font-size: clamp(1.75rem, 6vw, 2.4rem); line-height: 1.15; }
+.privacy-content { color: var(--ink); font-size: .95rem; line-height: 1.65; overflow-wrap: anywhere; }
+.privacy-content > :first-child { margin-top: 0; }
+.privacy-content > :last-child { margin-bottom: 0; }
+.privacy-content .privacy-updated { color: var(--mut); font-size: .85rem; }
+.privacy-content h2 {
+  margin: 1.35rem 0 .5rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--line);
+  font-size: 1.125rem;
+  line-height: 1.3;
+  scroll-margin-top: .65rem;
+}
+.privacy-content p { margin: .5rem 0 .75rem; }
+.privacy-content ul { padding-inline-start: 1.25rem; }
+.privacy-content li + li { margin-top: .4rem; }
+.privacy-page a, .privacy-content a { color: var(--co); text-underline-offset: .16em; }
+.privacy-topics { border: 1px solid var(--line); border-radius: .75rem; background: var(--bg); padding: .65rem .9rem; }
+.privacy-topics ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: .2rem .8rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.privacy-topics li + li { margin: 0; }
+.privacy-topics a { display: inline-flex; align-items: center; min-height: 34px; }
