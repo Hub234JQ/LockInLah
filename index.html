@@ -912,6 +912,8 @@ body.chat-open #menufab:not(.open){z-index:40}
 .msrc-list>*+.msrc{border-top:1px solid var(--line)}
 .msrc-list>.msrc-form,.msrc-list>.msrc-help,.msrc-list>.helper-steps{margin:0;padding:0 12px 12px}
 .msrc-list>.msrc.on .msrc-ic{box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--ok) 70%,transparent)}
+#music-current-label[hidden],#music-helper-watch.ext-off{display:none!important}
+.mq-show{display:none}.music-queue-section.ext>*:not(.music-connect-link):not(.mq-show){display:none!important}.music-queue-section.ext>.mq-show{display:inline-flex}
 .music-connect-link{margin:10px 2px 0;font-size:13px}.music-connect-link .linkbtn{background:none;border:0;padding:0;font:inherit;color:var(--co);cursor:pointer;text-decoration:underline;text-underline-offset:2px}
 .msrc-form{display:flex;gap:8px}.msrc-form input{flex:1;min-width:0;font:inherit;font-size:14px}.msrc-help{margin:0;font-size:12px}
 .music-sources .helper-steps{margin:0;font-size:13px}.music-sources .helper-steps summary{cursor:pointer;font-weight:600;color:var(--co)}.music-sources .helper-steps[open] summary{margin-bottom:8px}
@@ -11591,6 +11593,7 @@ function updateHelperVideo(track){
   area.hidden=!key;
   if(!key)return;
   document.getElementById('music-helper-link-box').hidden=true;
+  document.getElementById('music-helper-watch')?.classList.add('ext-off');
   const auto=helperVideoAutoplay(track);
   document.getElementById('music-helper-autoplay').checked=auto;
   helperVideo.id=helperVideo.links.get(key)||direct;
@@ -11666,6 +11669,8 @@ function playHelperVideo(focus=false){
 const hiThumb=u=>String(u).replace(/\/(mq)?default\.jpg$/,'/hqdefault.jpg');
 document.addEventListener('load',e=>{const a=e.target;if(a.id!=='music-art')return;if(/maxresdefault/.test(a.src)&&a.naturalWidth<=120)a.src=a.src.replace('maxresdefault','hqdefault')},true);
 document.addEventListener('error',e=>{const a=e.target;if(a.id!=='music-art')return;if(/maxresdefault/.test(a.src))a.src=a.src.replace('maxresdefault','hqdefault');else a.hidden=true},true);
+var musicSearchOpen=false;
+document.addEventListener('click',e=>{if(!e.target.closest('[data-mq-show]'))return;musicSearchOpen=true;updateMusicControls();document.querySelector('#music-search-form input')?.focus()});
 function updateMusicControls(){
   const current=musicTrack(),next=nextMusicTrack();
   document.getElementById('music-video').hidden=!MUSICOPEN||!youtube.session||laptopMode();
@@ -11681,6 +11686,8 @@ function updateMusicControls(){
   if(!now)return;
   const follow=document.getElementById('music-follow-connected');
   if(follow)follow.hidden=!extTrack()||!music.queueActive;
+  /* a song from this laptop or Spotify is showing: hide search and queue until asked */
+  {const q=document.querySelector('#music-body .music-queue-section');if(q)q.classList.toggle('ext',laptopMode()&&!musicSearchOpen)}
   const art=document.getElementById('music-art');
   if(art){const ytid=laptopMode()?(helperVideo.id||youtubeId(extTrack().url||'')):'';
     const url=ytid?'https://i.ytimg.com/vi/'+ytid+'/maxresdefault.jpg':laptopMode()?(extTrack().thumb&&laptopMusic.art?.id===extTrack().thumb?laptopMusic.art.url:''):current&&!isMusicVideo(current)?hiThumb(current.thumb||''):'';
@@ -12134,6 +12141,7 @@ function drawMusic(){
       <div class="mseek"><input id="music-seek" type="range" min="0" max="0" step="0.1" value="0" aria-label="Track position"><span class="mut" id="music-time">0:00 / 0:00</span></div></div>
       <p id="music-status" class="mut" role="status" style="margin:4px 0 0"></p><a id="music-watch" target="_blank" rel="noopener noreferrer" hidden>Open on YouTube</a></section>
     <section class="zone music-queue-section">
+      <button type="button" class="chip mq-show" data-mq-show>Search or play your own songs</button>
       <form id="music-search-form" class="msearch" role="search"><input type="search" name="song" maxlength="150" placeholder="Search a song or artist" aria-label="Song or artist" value="${esc(musicSearch.query)}" required><button class="btn msearch-go" type="submit" aria-label="Search" title="Search">${ic('search')}</button></form>
       <div id="music-search-results"></div>
       <div class="mq-head"><h3>Queue</h3>${music.tracks.length?`<span class="mut">${music.tracks.length} song${music.tracks.length>1?'s':''}</span>`:''}</div>
