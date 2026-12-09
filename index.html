@@ -12980,7 +12980,7 @@ function menuFab(){
 }
 function placeMenuLauncher(fab=document.getElementById('menufab')){
   if(!fab)return;
-  const docked=VIEW==='games'&&mobileNav.matches;
+  const docked=false;
   if(docked===fab.hasAttribute('data-docked'))return;
   toggleFabMenu(false);
   fab.toggleAttribute('data-docked',docked);
