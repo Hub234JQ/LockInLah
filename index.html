@@ -9171,7 +9171,13 @@ function mgVoiceSub(who,text){
 }
 const MG_VO_SCRIPTS=new Map();
 async function mgPageToBase64(url){
-  const r=await fetch(url);if(!r.ok)throw new Error('Could not read page image ('+r.status+')');
+  let r=null;
+  const px=mgProxy(),tryUrls=[url];
+  if(px&&/^https?:\/\//i.test(url)&&!url.startsWith(px))tryUrls.push(mgImgProxy(url));
+  for(const u of tryUrls){
+    try{const res=await mgFetchT(u,{},10000);if(res.ok){r=res;break}}catch{}
+  }
+  if(!r)throw new Error('Could not read page image (CORS/network).');
   const blob=await r.blob();
   const bmp=await createImageBitmap(blob);
   const maxW=640,sc=bmp.width>maxW?maxW/bmp.width:1;
