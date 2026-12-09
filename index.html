@@ -8970,7 +8970,9 @@ async function mgPageToBase64(url){
   return c.toDataURL('image/jpeg',0.82).split(',')[1];
 }
 const MG_VO_VOICES=['Puck','Fenrir','Charon','Algenib','Orus','Kore','Leda','Aoede','Sulafat','Iapetus'];
+const MG_VO_KEY='amlq-manga-voices';
 const MG_VO_CAST={};
+const mgSavedVoices=()=>ls.get(MG_VO_KEY,{});
 function mgCastVoice(mangaTitle,charName,suggested){
   const mk=String(mangaTitle||'manga').toLowerCase().trim();
   const ck=String(charName||'Narrator').toLowerCase().trim();
@@ -8985,6 +8987,36 @@ function mgCastVoice(mangaTitle,charName,suggested){
   }
   MG_VO_CAST[mk][ck]=v;
   return v;
+}
+async function mgEnsureDesignedVoice(mangaTitle,charName,gender,persona,fallbackVoice,gKey){
+  const key=String(mangaTitle||'manga').toLowerCase().trim()+'::'+String(charName||'narrator').toLowerCase().trim();
+  const saved=mgSavedVoices();
+  if(saved[key])return {voice:saved[key],designed:true};
+  if(!persona||!gKey||MG_VO.vdOff)return {voice:fallbackVoice,designed:false};
+  try{
+    const g=/female|woman|girl/i.test(String(gender||''))?'female':'male';
+    const r=await fetch('https://generativelanguage.googleapis.com/v1beta/voices',{
+      method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':gKey},
+      body:JSON.stringify({
+        store:true,
+        voice:{
+          model:'gemini-3.8-flash-tts',
+          type:'prompted',
+          display_name:(`${mangaTitle} - ${charName}`).slice(0,60),
+          gender:g,
+          language_code:'en-US',
+          prompted:{input:String(persona).slice(0,260)}
+        }
+      })
+    });
+    if(!r.ok){if(r.status===403||r.status===404)MG_VO.vdOff=true;return {voice:fallbackVoice,designed:false}}
+    const j=await r.json(),vid=j.id||j.voice?.id||'';
+    if(vid){
+      saved[key]=vid;ls.set(MG_VO_KEY,saved);
+      return {voice:vid,designed:true};
+    }
+  }catch{}
+  return {voice:fallbackVoice,designed:false};
 }
 function mgPcmToWavUrl(b64Pcm,rate=24000){
   const bin=atob(b64Pcm),len=bin.length,buf=new ArrayBuffer(44+len),v=new DataView(buf),u8=new Uint8Array(buf);
@@ -9001,7 +9033,7 @@ async function mgReadScriptVision(b64){
   const mTitle=MG.reader?.manga?.title||'this manga';
   const knownCast=MG_VO_CAST[mTitle.toLowerCase().trim()]||{};
   const castHint=Object.keys(knownCast).length?' Reuse these cast voices: '+JSON.stringify(knownCast)+'.':'';
-  const prompt=`You are directing an anime English dub voice-over for "${mTitle}". Read this manga page in right-to-left panel order. Identify each speaking character by name (or "Narrator" for story boxes) and assign the best-fitting anime voice archetype from: Puck (energetic young male hero), Fenrir (intense/fierce male fighter), Charon (deep cool stoic male), Algenib (gravelly menacing villain/monster), Orus (firm older mentor/man), Kore (confident expressive female), Leda (youthful cute girl), Aoede (bright playful girl), Sulafat (warm gentle female), Iapetus (dramatic narrator).${castHint} Return ONLY a valid JSON array: [{"c":"Character Name","v":"VoiceName","style":"vivid 3-6 word anime acting direction like shouting defiantly in battle, nervous quiet whisper, smug teasing laugh","t":"spoken dialogue"}]. Skip tiny SFX. If no readable text, return [].`;
+  const prompt=`You are directing an anime English dub voice-over for "${mTitle}". Read this manga page in right-to-left panel order. Identify each speaking character by name (or "Narrator" for story boxes), their gender ("male"|"female"), a vivid 1-sentence permanent vocal persona "vp" matching their anime character's age, pitch, timbre and vibe (e.g. "An energetic 19-year-old anime shonen hero with a bright, slightly raspy youthful voice, fearless and loud"), and a fallback voice "v" from: Puck, Fenrir, Charon, Algenib, Orus, Kore, Leda, Aoede, Sulafat, Iapetus.${castHint} Return ONLY a valid JSON array: [{"c":"Character Name","g":"male"|"female","vp":"1-sentence permanent vocal persona","v":"VoiceName","style":"vivid 3-6 word acting direction for this line","t":"spoken dialogue"}]. Skip tiny SFX. If no readable text, return [].`;
   let lastErr='Add a Gemini or OpenRouter API key in Profile → Settings → AI to use Voice-over.';
   for(const pv of order){
     if(pv==='gemini'&&gKey){
@@ -9035,9 +9067,9 @@ async function mgReadScriptVision(b64){
   }
   throw new Error(lastErr);
 }
-async function mgSynthLineGemini(line,voice,gKey){
+async function mgSynthLineGemini(line,voice,fallbackVoice,gKey){
   const text=String(line.t||'').trim(),style=String(line.style||'expressive anime dub performance').trim();
-  // 1) Try Gemini 3.8 Flash TTS (Interactions API — returns WAV in steps[].content[].data)
+  // 1) Try Gemini 3.8 Flash TTS (Interactions API — supports designed voice_... IDs & prebuilt voices)
   try{
     const r=await fetch('https://generativelanguage.googleapis.com/v1beta/interactions',{
       method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':gKey},
@@ -9062,13 +9094,14 @@ async function mgSynthLineGemini(line,voice,gKey){
       if(b64)return {url:'data:audio/wav;base64,'+b64,revoke:false};
     }
   }catch{}
-  // 2) Fallback to Gemini 2.5 Flash Preview TTS (generateContent — returns 24kHz PCM)
+  // 2) Fallback to Gemini 2.5 Flash Preview TTS (generateContent — prebuilt voices, 24kHz PCM)
   try{
+    const pv=MG_VO_VOICES.includes(fallbackVoice)?fallbackVoice:'Puck';
     const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${encodeURIComponent(gKey)}`,{
       method:'POST',headers:{'Content-Type':'application/json'},
       body:JSON.stringify({
         contents:[{parts:[{text:`Speak in an expressive anime dub style (${style}): ${text}`}]}],
-        generationConfig:{responseModalities:['AUDIO'],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:voice}}}}
+        generationConfig:{responseModalities:['AUDIO'],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:pv}}}}
       })
     });
     if(r.ok){
@@ -9092,23 +9125,35 @@ async function mgPlayGeminiTTS(lines,runId){
   const turns=[];
   for(const l of lines){
     const ch=String(l.c||l.s||'Narrator').trim();
-    const v=mgCastVoice(mTitle,ch,l.v);
+    const fb=mgCastVoice(mTitle,ch,l.v);
     const prev=turns[turns.length-1];
     if(prev&&prev.c.toLowerCase()===ch.toLowerCase()&&(prev.t.length+l.t.length)<260){
       prev.t+=' '+String(l.t).trim();
     }else{
-      turns.push({c:ch,v,style:l.style||'expressive anime dub',t:String(l.t).trim()});
+      turns.push({c:ch,g:l.g||'',vp:l.vp||'',fb,style:l.style||'expressive anime dub',t:String(l.t).trim()});
     }
   }
+  // Design / load custom anime voice personas for each unique character on the page
+  const resolved=new Map();
+  for(const t of turns){
+    const k=t.c.toLowerCase();
+    if(!resolved.has(k)){
+      if(!MG_VO.on||MG_VO.run!==runId)return false;
+      const dv=await mgEnsureDesignedVoice(mTitle,t.c,t.g,t.vp,t.fb,gKey);
+      resolved.set(k,dv);
+    }
+    const dv=resolved.get(k);
+    t.voice=dv.voice;t.designed=dv.designed;
+  }
   let playedAny=false;
-  let nextP=turns.length?mgSynthLineGemini(turns[0],turns[0].v,gKey):null;
+  let nextP=turns.length?mgSynthLineGemini(turns[0],turns[0].voice,turns[0].fb,gKey):null;
   for(let i=0;i<turns.length;i++){
     if(!MG_VO.on||MG_VO.run!==runId)return playedAny;
     const cur=turns[i];
-    mgVoiceSub(`${cur.c} · ${cur.v}`,cur.t);
+    mgVoiceSub(`${cur.c} · ${cur.designed?'Anime Voice':'HD '+cur.fb}`,cur.t);
     const audioRes=await nextP;
     if(i+1<turns.length&&MG_VO.on&&MG_VO.run===runId){
-      nextP=mgSynthLineGemini(turns[i+1],turns[i+1].v,gKey);
+      nextP=mgSynthLineGemini(turns[i+1],turns[i+1].voice,turns[i+1].fb,gKey);
     }
     if(!audioRes){if(!playedAny)return false;continue}
     if(!MG_VO.on||MG_VO.run!==runId){if(audioRes.revoke)URL.revokeObjectURL(audioRes.url);return playedAny}
