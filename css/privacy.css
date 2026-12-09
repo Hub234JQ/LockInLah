@@ -34,7 +34,7 @@
 .privacy-content { color: var(--ink); font-size: .95rem; line-height: 1.65; overflow-wrap: anywhere; }
 .privacy-content > :first-child { margin-top: 0; }
 .privacy-content > :last-child { margin-bottom: 0; }
-.privacy-content .privacy-updated { color: var(--mut); font-size: .85rem; }
+.privacy-content .privacy-updated { margin-bottom: .4rem; color: var(--mut); font-size: .85rem; }
 .privacy-content h2 {
   margin: 1.35rem 0 .5rem;
   padding-top: 1rem;
@@ -44,17 +44,51 @@
   scroll-margin-top: .65rem;
 }
 .privacy-content p { margin: .5rem 0 .75rem; }
+.privacy-content .privacy-intro { max-width: 58ch; margin: 0 0 1rem; text-wrap: pretty; }
 .privacy-content ul { padding-inline-start: 1.25rem; }
 .privacy-content li + li { margin-top: .4rem; }
 .privacy-page a, .privacy-content a { color: var(--co); text-underline-offset: .16em; }
-.privacy-topics { border: 1px solid var(--line); border-radius: .75rem; background: var(--bg); padding: .65rem .9rem; }
+.privacy-topics { container-type: inline-size; border: 1px solid var(--line); border-radius: .875rem; background: var(--bg); padding: .75rem; }
+.privacy-topics .privacy-topics-title { margin: 0 0 .55rem; font-size: .875rem; font-weight: 650; }
 .privacy-topics ul {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
-  gap: .2rem .8rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .4rem;
   list-style: none;
   margin: 0;
   padding: 0;
 }
 .privacy-topics li + li { margin: 0; }
-.privacy-topics a { display: inline-flex; align-items: center; min-height: 34px; }
+.privacy-topics a {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .45rem;
+  min-height: 44px;
+  height: 100%;
+  padding: .4rem .65rem;
+  border: 1px solid var(--line);
+  border-radius: .55rem;
+  background: var(--zone);
+  color: var(--ink);
+  font-size: .875rem;
+  line-height: 1.3;
+  text-decoration: none;
+}
+.privacy-topics a::after {
+  content: '';
+  flex: 0 0 auto;
+  width: .35rem;
+  height: .35rem;
+  margin-inline-end: .15rem;
+  border: solid var(--co);
+  border-width: 0 1.5px 1.5px 0;
+  transform: translateY(-1px) rotate(45deg);
+}
+.privacy-topics a:is(:hover, :focus-visible) {
+  border-color: var(--co);
+  background: color-mix(in srgb, var(--co) 9%, var(--zone));
+}
+.privacy-topics a:focus-visible { outline: 2px solid var(--co); outline-offset: 2px; }
+@container (max-width: 17.5rem) { .privacy-topics ul { grid-template-columns: minmax(0, 1fr); } }
