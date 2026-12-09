@@ -179,7 +179,9 @@ In **Compilation**, set the clip length in seconds and the total in minutes. The
 
 **Exclude intros and credits** skips the first 15 and last 60 seconds of each source by default. Change either range if a video has a longer opening or credits.
 
-The timeline and **←** or **→** keys seek across clip boundaries. Playback controls sit below the picture so subtitles stay visible. **Download video** exports one MP4 with audio on the device. If the faster encoder is unavailable, choose **Export in real time**.
+Use **Space** to play or pause and **←** or **→** to skip 10 seconds across clip boundaries. Click or tap the picture to play or pause. The volume slider remembers your last level. The controls sit below the picture so subtitles stay visible.
+
+**Download video** exports one MP4 with audio on the device. You can switch pages inside LockInLah while it works. Keep the browser tab open. Export progress and cancellation are available from other pages. **Back to setup** asks before closing the player, and a running export continues after you confirm. If the faster encoder is unavailable, choose **Export in real time**.
 
 ## Development handoff
 
