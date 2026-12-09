@@ -788,12 +788,13 @@ body.chat-open #menufab:not(.open){z-index:40}
 @media(max-width:360px){.compilation-controls{padding-inline:8px}.compilation-group{gap:2px;flex-wrap:wrap}}
 .compilation-player:fullscreen{grid-template-rows:minmax(0,1fr) auto}
 .compilation-player:fullscreen #bonus-player{max-height:none;min-height:0;height:100%}
-.bonus-export-notice{position:fixed;z-index:38;left:50%;bottom:24px;transform:translateX(-50%);width:min(420px,calc(100% - 24px));display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;background:var(--zone);color:var(--ink);border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 28px #0006}
-.bonus-export-notice[hidden]{display:none}
-.bonus-export-notice strong,.bonus-export-notice small{display:block}
-.bonus-export-notice small{overflow-wrap:anywhere}
-.bonus-export-notice button{flex:none}
-@media(max-width:600px), (max-width:950px) and (max-height:500px) and (pointer:coarse){.bonus-export-notice{bottom:calc(var(--navh,64px) + 68px)}}
+.file-notices{position:fixed;z-index:38;left:50%;bottom:24px;transform:translateX(-50%);width:min(420px,calc(100% - 24px));max-height:45dvh;overflow:auto;display:grid;gap:8px;pointer-events:none}
+.file-notice{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;background:var(--zone);color:var(--ink);border:1px solid var(--line);border-radius:14px;box-shadow:0 4px 14px #0004}
+.file-notice[hidden]{display:none}
+.file-notice strong,.file-notice small{display:block}
+.file-notice small{overflow-wrap:anywhere}
+.file-notice button{flex:none;pointer-events:auto}
+@media(max-width:600px), (max-width:950px) and (max-height:500px) and (pointer:coarse){.file-notices{bottom:calc(var(--navh,64px) + 68px)}}
 @media(max-width:480px){.aq-levels.folder-quiz-modes{grid-template-columns:1fr}.compilation-settings{grid-template-columns:1fr}}
 .watch-folder-mobile{display:none}
 @media(max-width:600px), (max-width:950px) and (max-height:500px) and (pointer:coarse){.nav-destinations [data-page="watch-folder"]{display:none!important}.watch-folder-mobile{display:inline-flex;margin-bottom:10px}}
@@ -6613,6 +6614,8 @@ function kkParseChart(text){
 }
 async function kkLoadChart(track,file){
   const previous=KK.track,request=KK.chartLoad={key:track.key};
+  const notice=file?fileNotice('Karaoke chart import'):null;
+  notice?.update('Reading chart…');
   KK.chartMessage='';kkRefresh();
   try{
     let text;
@@ -6624,7 +6627,7 @@ async function kkLoadChart(track,file){
       if(!response.ok)throw new Error('Could not load this UltraStar song. Try again.');
       text=await response.text();
     }
-    if(KK.chartLoad!==request||KK.track!==previous||VIEW!=='arcade'||ARC.game!=='karaoke')return;
+    if(KK.chartLoad!==request||KK.track!==previous||VIEW!=='arcade'||ARC.game!=='karaoke'){notice?.element.remove();return}
     const chart=kkParseChart(text);
     if(file){track.title=chart.title;track.artist=chart.artist}
     kkStopSample();
@@ -6633,8 +6636,10 @@ async function kkLoadChart(track,file){
     KK.track={...track,checkedGuide:{source:track.src,notes:chart.notes}};
     KK.lyr=chart.lyrics;KK.prep={state:'ready',notes:chart.notes};KK.lyrBusy=false;KK.tr=null;KK.trBusy=false;KK.lyrOff=0;KK.result=null;KK.msg='';
     KK.ttl=track.title;KK.art=track.artist;
+    notice?.finish('Chart imported. Ready to sing.');
     kkReadRomaji(KK.lyr);kkTranslate();
   }catch(error){
+    notice?.finish(error.message||'Could not open the UltraStar chart.');
     if(KK.chartLoad===request)KK.chartMessage=error?.name==='TimeoutError'?'The UltraStar chart took too long to load. Try again.':error.message||'Could not open the UltraStar chart.';
   }finally{
     if(KK.chartLoad===request){
@@ -7911,6 +7916,7 @@ app.addEventListener('change',event=>{
   if(!file)return;
   if(!/\.(mp4|webm)$/i.test(file.name)&&!/^video\/(mp4|webm)$/.test(file.type)){KK.msg='Choose an MP4 or WebM file.';return kkRefresh()}
   kkChooseVideo({kind:'video',file,key:'local:'+file.name,title:file.name.replace(/\.[^.]+$/,''),artist:''});
+  fileResult('Karaoke video import','Video added.');
 });
 /* arcade clicks, right-click / long-press flags, and keys */
 let arcHold=null,arcLong=false;
@@ -8767,11 +8773,13 @@ function bindBonusFolders(panel,library){
     if(kind==='file'&&!canLinkFiles){filePicker.multiple=true;filePicker.click();return}
     library.busy=true;
     render();
+    let notice;
     try{
       const handles=kind==='directory'?[await window.showDirectoryPicker({mode:'read',id:'bonus-quiz-videos'})]
         :await window.showOpenFilePicker({multiple:true,excludeAcceptAllOption:true,
           types:[{description:'MP4 or WebM video',accept:{'video/mp4':['.mp4'],'video/webm':['.webm']}}]});
       if(!current())return;
+      notice=fileNotice('Video source import');notice.update('Checking local videos…');
       const entries=[...library.entries],added=[];
       for(const handle of handles){
         if(kind==='file'&&!bonusVideoName(handle.name))continue;
@@ -8784,7 +8792,7 @@ function bindBonusFolders(panel,library){
         entries.push(entry);
         added.push(entry);
       }
-      if(!current())return;
+      if(!current()){notice.element.remove();return}
       if(added.length){
         await storeBonusFolders(library,entries);
         render();
@@ -8793,7 +8801,10 @@ function bindBonusFolders(panel,library){
       }else status.textContent='No new sources linked. Choose an MP4 or WebM video, or a different folder.';
     }catch(error){
       if(error?.name!=='AbortError'&&current())status.textContent='Could not link this source. Check browser permission and try again.';
-    }finally{library.busy=false;render();refreshBonusPlay()}
+    }finally{
+      if(current()&&status.textContent)notice?.finish(status.textContent);else notice?.element.remove();
+      library.busy=false;render();refreshBonusPlay();
+    }
   }
   choose.addEventListener('click',()=>linkSources('directory'));
   chooseFiles.addEventListener('click',()=>linkSources('file'));
@@ -8809,10 +8820,11 @@ function bindBonusFolders(panel,library){
     };
     const entries=kind==='directory'?[makeEntry(files[0].webkitRelativePath.split('/')[0]||'Selected folder',eligible,target?.id)]
       :eligible.map((file,index)=>makeEntry(file.name,[file],index===0?target?.id:undefined));
-    if(!entries.length){status.textContent='Choose an MP4 or WebM video.';return}
+    if(!entries.length){status.textContent='Choose an MP4 or WebM video.';fileResult('Video source import',status.textContent);return}
     library.entries=target?[...library.entries.filter(row=>row!==target),...entries]:[...library.entries,...entries];
     replacingId=null;
     status.textContent='These selections last for this browser tab.';
+    fileResult('Video source import',eligible.length?`${eligible.length} videos available in this tab.`:'No MP4 or WebM videos found.');
     render();refreshBonusPlay();
   }
   picker.addEventListener('change',()=>addSessionSources(picker,'directory'));
@@ -9209,10 +9221,40 @@ function waitForBonusMedia(media,event,signal){
     media.addEventListener('error',()=>finish(new Error('Could not read this video.')),{signal:listeners.signal});
   });
 }
+function fileNotice(title){
+  let stack=document.getElementById('file-notices');
+  if(!stack){
+    stack=document.createElement('div');stack.id='file-notices';stack.className='file-notices';
+    document.body.appendChild(stack);
+  }
+  for(const settled of stack.querySelectorAll('.file-notice[data-finished]:not([data-keep])'))settled.remove();
+  const element=document.createElement('aside');
+  element.className='file-notice';element.setAttribute('aria-label',title);
+  element.innerHTML='<div><strong></strong><small role="status"></small></div><button type="button" class="chip" hidden></button>';
+  element.querySelector('strong').textContent=title;
+  const status=element.querySelector('small'),button=element.querySelector('button');
+  const update=(message,action,label='Cancel import')=>{
+    if(status.textContent!==message)status.textContent=message;
+    button.hidden=!action;
+    if(action&&button.textContent!==label)button.textContent=label;
+    button.onclick=action||null;
+  };
+  const finish=(message,onDismiss)=>{
+    if(!element.hasAttribute('data-finished'))for(const old of stack.querySelectorAll('.file-notice[data-finished]:not([hidden])')){
+      if(old!==element&&!old.hasAttribute('data-keep'))old.remove();
+    }
+    element.dataset.finished='';
+    if(onDismiss)element.dataset.keep='';
+    update(message,()=>{element.remove();onDismiss?.()},'Dismiss');
+  };
+  stack.appendChild(element);
+  return {element,update,finish};
+}
+function fileResult(title,message){fileNotice(title).finish(message)}
 function renderBonusExport(){
-  let notice=document.getElementById('bonus-export-notice');
   if(bonusExport&&bonusExport.owner!==bonusQuizOwner()){
     bonusExport.controller?.abort();
+    bonusExport.notice?.element.remove();
     bonusExport=null;
   }
   const job=bonusExport,running=!!job?.controller;
@@ -9229,29 +9271,19 @@ function renderBonusExport(){
     const message=sameRun?job.message:'';
     if(status.textContent!==message)status.textContent=message;
   }
-  if(!job||sameRun){
-    if(notice)notice.hidden=true;
+  if(!job)return;
+  if(sameRun){
+    if(job.notice)job.notice.element.hidden=true;
     return;
   }
-  if(!notice){
-    notice=document.createElement('aside');
-    notice.id='bonus-export-notice';notice.className='bonus-export-notice';
-    notice.setAttribute('aria-label','Video export');
-    notice.innerHTML='<div><strong>Video export</strong><small role="status"></small></div><button type="button" class="chip"></button>';
-    notice.querySelector('button').onclick=()=>{
-      if(bonusExport?.controller)bonusExport.controller.abort();
-      else{bonusExport=null;renderBonusExport()}
-    };
-    document.body.appendChild(notice);
-  }
-  notice.hidden=false;
-  const status=notice.querySelector('small'),button=notice.querySelector('button');
-  if(status.textContent!==job.message)status.textContent=job.message;
-  const action=running?'Cancel export':'Dismiss';
-  if(button.textContent!==action)button.textContent=action;
+  const notice=job.notice??=fileNotice('Video export');
+  notice.element.hidden=false;
+  if(running)notice.update(job.message,()=>job.controller?.abort(),'Cancel export');
+  else notice.finish(job.message,()=>{if(bonusExport===job)bonusExport=null});
 }
 function beginBonusExport(run,message,fallback=false){
   if(bonusExport?.controller)return null;
+  bonusExport?.notice?.element.remove();
   const job={key:run.exportKey??=Symbol(),owner:run.bonusOwner,controller:new AbortController(),message,fallback};
   bonusExport=job;renderBonusExport();
   return job;
@@ -9297,7 +9329,7 @@ async function downloadCompilation(run){
     });
     signal.throwIfAborted();
     if(!bytes?.length)throw new Error('The video encoder returned an empty file.');
-    saveFile('lockinlah-compilation.mp4',bytes,'video/mp4');
+    saveFile('lockinlah-compilation.mp4',bytes,'video/mp4',null);
     message(`MP4 ready in ${Math.max(1,Math.round((Date.now()-started)/1000))} s. Check your downloads.`);
   }catch(error){
     const cancelled=error.name==='AbortError';
@@ -9394,7 +9426,7 @@ async function recordCompilation(run){
     const file=new Blob(parts,{type:recorder.mimeType});
     if(!file.size)throw new Error('This browser returned an empty recording.');
     const extension=type.startsWith('video/mp4')?'mp4':'webm';
-    saveFile('lockinlah-compilation.'+extension,file,file.type);
+    saveFile('lockinlah-compilation.'+extension,file,file.type,null);
     job.fallback=false;
     message('Video ready. Check your downloads.');
   }catch(error){
@@ -10153,7 +10185,7 @@ function ovCsvExport(preview=false){
     const text=String(value??'');
     return '"'+(/^\s*[=+@-]/.test(text)?"'":'')+text.replace(/"/g,'""')+'"';
   };
-  saveFile(preview?'timetable-review.csv':'timeline.csv','\uFEFF'+[OV_CSV_FIELDS,...csv].map(row=>row.map(cell).join(',')).join('\r\n')+'\r\n','text/csv;charset=utf-8');
+  saveFile(preview?'timetable-review.csv':'timeline.csv','\uFEFF'+[OV_CSV_FIELDS,...csv].map(row=>row.map(cell).join(',')).join('\r\n')+'\r\n','text/csv;charset=utf-8','Timetable export');
 }
 function ovPrintMonday(items){
   const heading=items.find(it=>it.p===1&&/^week$/i.test(it.s));
@@ -10174,10 +10206,19 @@ async function ovImport(files){
   if(!files.length){OV.imp={list:[],msg:'Pick a PDF, PNG, JPEG, WebP or CSV file.'};return overviewPage()}
   const review={busy:true,list:[],msg:'Reading '+files.length+' file'+(files.length>1?'s':'')+'…',w1:ovW1(),raw:Object.create(null)};
   OV.imp=review;OV.form=false;OV.edit=null;overviewPage();
+  const notice=fileNotice('Timetable import');
+  review.notice=notice;
+  const cancel=()=>{
+    if(OV.imp!==review)return;
+    OV.imp=null;notice.finish('Import cancelled.');
+    if(VIEW==='overview')overviewPage();
+  };
+  notice.update(review.msg,cancel);
   const list=[],bad=[],notes=[],plans=[];
   let w1=review.w1,worker,location='',weekColumn;
   const progress=msg=>{
-    review.msg=msg;
+    if(OV.imp!==review)return;
+    review.msg=msg;notice.update(msg,cancel);
     const status=app.querySelector('#ov-import-progress');
     if(status&&VIEW==='overview'&&OV.imp===review)status.textContent=msg;
   };
@@ -10243,6 +10284,7 @@ async function ovImport(files){
   };
   try{
     for(const [index,file] of files.entries()){
+      if(OV.imp!==review)break;
       weekColumn=null;
       progress('Reading file '+(index+1)+' of '+files.length+'…');
       try{
@@ -10261,6 +10303,7 @@ async function ovImport(files){
       }catch(e){bad.push(file.name+': '+e.message)}
     }
   }finally{if(worker)await worker.terminate().catch(()=>{})}
+  if(OV.imp!==review){notice.finish('Import cancelled.');return}
   const starts=plans.filter(plan=>plan.weekOne).map(plan=>plan.weekOne);
   const suggestions=new Set();
   for(const plan of plans){
@@ -10275,6 +10318,7 @@ async function ovImport(files){
   if(supported.length>files.length)notes.push('Only the first 12 files were read.');
   Object.assign(review,{busy:false,list,w1,suggested:suggestions.size===1?[...suggestions][0]:'',
     msg:[list.length?'':'No tests or deadlines were found.',...notes,bad.length?'Could not read '+bad.join(' · '):''].filter(Boolean).join(' ')});
+  notice.finish(list.length?`${list.length} date${list.length===1?'':'s'} found. Review the timetable before saving.`:review.msg);
   if(VIEW==='overview'&&OV.imp===review)overviewPage();
 }
 /* a real yyyy-mm-dd or '' (a week number with no Week 1 date gives '', so the row is reported as skipped, never saved as a bad date) */
@@ -10326,6 +10370,7 @@ function ovUpdateImport(){
 async function ovImpAI(){
   const I=OV.imp;if(!I||!SAMPLE||I.busy)return;
   I.busy=true;I.msg='Asking '+(typeof AINAME!=='undefined'?AINAME:'the AI')+' to read the timetable…';overviewPage();
+  const notice=fileNotice('Timetable import');notice.update(I.msg);
   const out=[];
   try{
     for(const [name,raw] of Object.entries(I.raw||{})){
@@ -10340,7 +10385,7 @@ ${raw}`;
     }
     I.list=out.length?out:I.list;I.msg=out.length?'✓ Read again by the AI. Still check each date before you add.':'The AI found nothing, so the first reading is kept.';
   }catch(e){I.msg=typeof errMsg==='function'?errMsg(e):'The AI could not read it.'}
-  I.busy=false;overviewPage();
+  I.busy=false;notice.finish(I.msg);if(VIEW==='overview'&&OV.imp===I)overviewPage();
 }
 function ovImpAdd(){
   const I=OV.imp;if(!I)return;
@@ -10365,6 +10410,7 @@ function ovImpAdd(){
   if(I.w1)ls.set('amlq-sem-w1',I.w1);
   ovSave(list);OV.imp=null;
   OV.msg=[added?`Added ${added} date${added===1?'':'s'}.`:'',updated?`Updated ${updated} date${updated===1?'':'s'}.`:'',skipped?`Skipped ${skipped} unchanged or duplicate row${skipped===1?'':'s'}.`:''].filter(Boolean).join(' ');
+  fileResult('Timetable import',OV.msg||'Dates saved.');
   overviewPage();
   if(added)offerTimelineReminders();
 }
@@ -10522,6 +10568,9 @@ async function obsidianSync(state,{pick=false,files,quiet=false}={}){
   if(state.busy||state.owner!==obsidianOwner())return;
   state.busy=true;state.checked=Date.now();
   const previousMessage=state.message,previousFolder=state.folder;
+  const notice=quiet?null:fileNotice('Obsidian notes');
+  let synced=false,cancelled=false;
+  notice?.update('Reading Markdown notes…');
   if(!quiet){state.message='Reading Markdown notes…';obsidianDraw(state)}
   try{
     let handle=null,name='',entries;
@@ -10571,9 +10620,10 @@ async function obsidianSync(state,{pick=false,files,quiet=false}={}){
         state.note=updated||(removed.includes(state.note.path)?null:state.note);
       }
     }
+    synced=true;
     state.message=skipped?skipped+' notes could not be read. Make sure the files are available on this device, then sync again.':'';
   }catch(error){
-    if(error?.name==='AbortError')state.message='';
+    if(error?.name==='AbortError'){state.message='';cancelled=true}
     else if(pick&&error?.name==='SecurityError'){
       state.uploadOnly=true;state.message='Select Choose folder to upload a local copy of your notes.';
     }else if(error?.message==='stale'){
@@ -10582,6 +10632,8 @@ async function obsidianSync(state,{pick=false,files,quiet=false}={}){
     }else state.message='Could not read or save the folder. Check folder access and try again.';
   }finally{
     state.busy=false;
+    if(cancelled||!synced&&!state.message)notice?.element.remove();
+    else notice?.finish(state.message||`${state.folder.notes.length} notes ready.`);
     if(!quiet||previousFolder!==state.folder||previousMessage!==state.message)obsidianDraw(state);
   }
 }
@@ -10771,6 +10823,7 @@ function npAdd(list,fromDir){
   if(fromDir)fs_=fs_.filter(f=>NPEXT.test(f.name)&&!/(^|\/)\./.test(f.webkitRelativePath||f.name)&&!/(^|\/)(\.ipynb_checkpoints|__pycache__|node_modules)\//.test(f.webkitRelativePath||'')).sort((x,y)=>(x.webkitRelativePath||x.name).localeCompare(y.webkitRelativePath||y.name,undefined,{numeric:true}));
   const bad=fs_.filter(f=>!NPEXT.test(f.name));fs_=fs_.filter(f=>NPEXT.test(f.name));
   for(const f of fs_)if(!NPSEL.some(x=>x.name===f.name&&x.size===f.size))NPSEL.push(f);
+  fileResult('Project import','File added. Review your project settings to continue.');
   npCount();setMsg(bad.length?'Skipped '+bad.map(f=>f.name).join(', ')+' (not a supported type).':fromDir&&!fs_.length?'That folder has no supported files.':'');
 }
 const npSize=n=>n>1048576?(n/1048576).toFixed(1)+' MB':Math.max(1,Math.round(n/1024))+' KB';
@@ -10780,7 +10833,8 @@ function npListHTML(){
     +(NPSEL.length>1?'<p style="margin:2px 0 0;text-align:right"><button class="chip" data-a="np-clear" style="min-height:28px;padding:2px 10px;font-size:12px">Remove all</button></p>':'');
 }
 function npCount(){const el=document.getElementById('npcnt');if(!el)return;el.innerHTML=npListHTML();return;const f=npPicked(),dn=0;el.textContent=f.length?f.length+' file'+(f.length>1?'s':'')+' chosen: '+f.slice(0,6).map(x=>x.webkitRelativePath||x.name).join(', ')+(f.length>6?' …':''):dn?'That folder has no supported files (PDF, Word, PowerPoint, HTML, .ipynb, .txt, .md, .py, .csv).':'No files chosen.'}
-const setMsg=t=>{NPMSG=t;const el=document.getElementById('npmsg');if(el)el.textContent=t};
+let projectImportNotice;
+const setMsg=t=>{NPMSG=t;projectImportNotice?.update(t.split('\n')[0]);const el=document.getElementById('npmsg');if(el)el.textContent=t};
 let PDFJS=null;
 /* Gemini takes PDFs up to ~20 MB per request; base64 adds a third, so keep the file itself under 14 MB */
 const PDF_MAX=14*1024*1024,MEDIA_MAX=Math.ceil(PDF_MAX*4/3);
@@ -10874,10 +10928,22 @@ function npGuide(tgt){
 }
 const projectSubmitLabel=tgt=>projectMethod()==='manual'?'Next: make the prompt':tgt?'Add and make questions':'Create project';
 async function createProj(){
-  if(NPBUSY)return;
+  if(NPBUSY||projectImportNotice)return;
+  const files=npPicked();
+  if(!files.length)return createProjFromFiles(files);
+  const notice=projectImportNotice=fileNotice('Project import');
+  notice.update('Preparing your files…');
+  try{
+    await createProjFromFiles(files);
+    notice.finish(NPMSG?.split('\n')[0]||(MAN?'Files ready. Review your AI prompt.':IMPMSG||'Check the project form for details.'));
+  }catch(error){
+    notice.finish('Could not finish the project import.');
+    throw error;
+  }finally{projectImportNotice=null}
+}
+async function createProjFromFiles(files){
   const tgt=NPT?PROJS.find(p=>p.id===NPT):null;
   const name=tgt?tgt.name:((document.getElementById('npname')||{}).value||'').trim();
-  const files=npPicked();
   const model=projectMethod()==='built-in'?SAMPLE:null,focus=((document.getElementById('npfocus')||{}).value||'').trim().slice(0,400);
   if(!name){setMsg('Give the project a name first.');return}
   if(!files.length){
@@ -10892,7 +10958,7 @@ async function createProj(){
       if(got.length===1&&name)got[0][1].name=name;
       const rest=files.length-got.length;
       got.forEach(([f,pp])=>{PROJS.push(pp)});
-      NPFORM=false;
+      NPFORM=false;NPMSG='';
       if(!saveProjs()){got.forEach(()=>PROJS.pop());IMPMSG='Browser storage is full. Delete an old project and try again.';return projects()}
       IMPMSG=(got.length===1?'That was a saved project file, so it was imported as "'+got[0][1].name+'" ('+got[0][1].qs.length+' questions) instead of writing new questions.':'Imported '+got.length+' saved project files.')+' Press Open to use it.'+(rest?' Your other files were not used: add them with Edit → + Add files.':'');
       return projects();
@@ -12267,8 +12333,11 @@ async function addMusic(files){
   const tracks=files.filter(file=>file.size>0&&(file.type.startsWith('audio/')||/\.(mp3|m4a|wav|flac|ogg|opus)$/i.test(file.name)))
     .map(file=>({id:newTrackId(),name:file.name.replace(/\.[^.]+$/,'')||file.name,file,position:++position}));
   music.message=tracks.length<files.length?'Some selected files were not audio files.':'';
-  if(!tracks.length){updateMusicControls();return}
+  if(!tracks.length){fileResult('Audio import','Choose an audio file to add.');updateMusicControls();return}
+  const notice=fileNotice('Audio import');
+  notice.update('Adding audio to the queue…');
   await appendMusic(tracks);
+  notice.finish(`${tracks.length} audio file${tracks.length===1?'':'s'} added${music.local?' to your queue.':' for this session.'}`);
 }
 
 async function editMusic(action,id){
@@ -12501,20 +12570,34 @@ function aiExport(){
   const text=aiExportText(),fname=String(PNAME||'revision').replace(/[^\w-]+/g,'-').toLowerCase()+'-progress-for-ai.md';
   const wrongN=B.filter(q=>P[q.id]?.r==='w').length;
   showModal('Export for AI',`Your progress for each topic and the ${wrongN} question${wrongN===1?'':'s'} you got wrong, with your answers. Paste it into any AI (ChatGPT, Claude, Gemini…) and it will tell you what to revise. No names or emails are included.`,'Copy text',()=>{
-    navigator.clipboard?.writeText(text).then(()=>{IMPMSG='';showModal('Copied','Now paste it into any AI chat.','OK',()=>{})}).catch(()=>saveFile(fname,text));
-  },false,{label:'Download .md',run:()=>saveFile(fname,text)});
+    const download=()=>saveFile(fname,text,'text/markdown;charset=utf-8','AI progress export');
+    if(!navigator.clipboard?.writeText)return download();
+    navigator.clipboard.writeText(text).then(()=>{
+      IMPMSG='';fileResult('AI progress export','Copied. Paste it into your AI chat.');
+    },download);
+  },false,{label:'Download .md',run:()=>saveFile(fname,text,'text/markdown;charset=utf-8','AI progress export')});
 }
-function saveFile(fname,json,type='application/json'){
-  if(window.claude&&claude.use){claude.use('downloads').then(d=>{if(!d){IMPMSG='Download is not available here.';return projects()}return d.save({filename:fname,data:json})}).catch(()=>{IMPMSG='Download was cancelled.';projects()});return}
-  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([json],{type}));a.download=fname;document.body.appendChild(a);a.click();
-  setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);
+function saveFile(fname,data,type='application/json',title='File export'){
+  const notice=title?fileNotice(title):null;
+  if(window.claude&&claude.use){
+    notice?.update('Preparing download…');
+    claude.use('downloads').then(d=>{
+      if(!d)throw new Error('Download is not available here.');
+      return d.save({filename:fname,data});
+    }).then(()=>notice?.finish('Download requested.'),()=>notice?.finish('Download could not be completed.'));
+    return;
+  }
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type}));a.download=fname;
+  document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+  notice?.finish('Download started. Check your downloads.');
 }
 const BKFMT='revision-quiz-backup',BKSKIP=[AKEY,'amlq-est','amlq-usage'];
 function backup(){
   const withKey=!!(document.getElementById('bkkey')||{}).checked,data={};
   for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!/^amlq-/.test(k)||BKSKIP.includes(k))continue;if(Object.values(PROVS).some(v=>v.key===k)&&!withKey)continue;data[k]=localStorage.getItem(k)}
   const d=new Date(),ymd=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
-  saveFile('lockinlah-backup-'+ymd+'.json',JSON.stringify({format:BKFMT,version:1,made:d.toISOString(),data}));
+  saveFile('lockinlah-backup-'+ymd+'.json',JSON.stringify({format:BKFMT,version:1,made:d.toISOString(),data}),'application/json','Backup export');
   SETMSG='Backup downloaded'+(withKey?' (with your AI keys, keep it private)':'')+'. On the other device open this site → Settings → Restore backup.';settings();
 }
 function restore(o){
@@ -12523,7 +12606,7 @@ function restore(o){
   let bp=[];try{bp=data[PKEY]?JSON.parse(data[PKEY]):[]}catch(e){}
   bp=Array.isArray(bp)?bp.filter(p=>p&&typeof p.id==='string'&&typeof p.name==='string'):[];
   const hasKey=Object.values(PROVS).some(v=>keys.includes(v.key));
-  if(!keys.length){IMPMSG='That backup is empty.';return projects()}
+  if(!keys.length){IMPMSG='That backup is empty.';fileResult('Backup restore',IMPMSG);return projects()}
   showModal('Restore this backup?',`It has <b>${bp.length}</b> project${bp.length===1?'':'s'} of your own${hasKey?' and your AI keys':''}. Projects are added (same project = replaced). Your right/wrong progress on this device is replaced by the backup's.`,'Restore',()=>{
     try{
       const mine=PROJS.slice(),ids=new Set(bp.map(p=>p.id));
@@ -12532,14 +12615,14 @@ function restore(o){
       localStorage.setItem(PKEY,JSON.stringify(merged));
       sessionStorage.setItem('amlq-flash','Backup restored: '+bp.length+' project'+(bp.length===1?'':'s')+(hasKey?' and your AI keys':'')+'.');
       location.reload();
-    }catch(e){IMPMSG='Could not restore: browser storage is full. Delete an old project and try again.';projects()}
+    }catch(e){IMPMSG='Could not restore: browser storage is full. Delete an old project and try again.';fileResult('Backup restore',IMPMSG);projects()}
   });
 }
 function dlProj(id){
   const p=id==='aml'?{name:AML_NAME(),labs:AML_LABS,qs:AML_B,files:{}}:PROJS.find(x=>x.id===id);if(!p)return;
   const data={format:PFMT,version:1,name:p.name,labs:p.labs,qs:p.qs.filter(q=>!q.g).map(q=>{const o=q.t==='s'?{l:q.l,t:'s',q:q.q,a:q.a,k:q.k}:{l:q.l,q:q.q,o:q.o,a:q.a,e:q.e};if(q.c)o.c=q.c;if(q.generated)o.generated=true;if(q.web)o.web=q.web;return o}),files:p.files||{}};
   const json=JSON.stringify(data,null,1),fname=(p.name.replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'-')||'project')+'.json';
-  saveFile(fname,json);
+  saveFile(fname,json,'application/json','Project export');
 }
 function addProj(p,msg){
   PROJS.push(p);
@@ -12550,13 +12633,15 @@ async function impFile(f){
   const n=f.name.toLowerCase();
   if(/\.(doc|ppt)$/.test(n)){IMPMSG='Old .doc / .ppt files can\'t be read. Open it in Word or PowerPoint, save as .docx / .pptx (or PDF), then import again.';return projects()}
   if(!n.endsWith('.json'))return impNotes(f);
+  const notice=fileNotice('Project or backup import');
+  notice.update('Reading file…');
   let o=null;try{o=JSON.parse(await f.text())}catch(e){}
-  if(o&&o.format===BKFMT)return restore(o);
+  if(o&&o.format===BKFMT){notice.element.remove();return restore(o)}
   const p=cleanProj(o);
-  if(!p){IMPMSG='That JSON file is not a LockInLah project.';return projects()}
+  if(!p){IMPMSG='That JSON file is not a LockInLah project.';notice.finish(IMPMSG);return projects()}
   PROJS.push(p);
-  if(!saveProjs()){p.files={};if(!saveProjs()){PROJS.pop();IMPMSG='Browser storage is full. Delete an old project and try again.';return projects()}}
-  openProj(p.id);
+  if(!saveProjs()){p.files={};if(!saveProjs()){PROJS.pop();IMPMSG='Browser storage is full. Delete an old project and try again.';notice.finish(IMPMSG);return projects()}}
+  notice.finish('Project imported.');openProj(p.id);
 }
 /* notes or slides: open New project with the file already chosen and a name filled in */
 function impNotes(f){
@@ -12571,10 +12656,11 @@ fetch('projects/index.json',{cache:'no-cache'}).then(r=>r.ok?r.json():[]).then(j
 async function addShared(file){
   const s=(SHARED||[]).find(x=>x.file===file);if(!s)return;
   IMPMSG='Adding "'+(s.name||file)+'"…';projects();
+  const notice=fileNotice('Project import');notice.update('Downloading shared project…');
   let o=null;try{const r=await fetch('projects/'+encodeURIComponent(file),{cache:'no-cache'});o=await r.json()}catch(e){}
   const p=cleanProj(o);
-  if(!p){IMPMSG='Could not load that shared project.';return projects()}
-  p.shared=file;addProj(p,'Added "'+p.name+'". Press Open to use it.');
+  if(!p){IMPMSG='Could not load that shared project.';notice.finish(IMPMSG);return projects()}
+  p.shared=file;addProj(p,'Added "'+p.name+'". Press Open to use it.');notice.finish(IMPMSG);
 }
 function ovRename(){
   const h=document.getElementById('ov-head');if(!h||h.querySelector('input'))return;
@@ -13212,6 +13298,7 @@ async function tkReadAll(job){
       const source=src[i];
       if(ai&&!signal.aborted){
         TK.busyMsg=`Reading file ${i+1} of ${src.length} with ${AINAME}…`;
+        job.progress();
         const status=document.getElementById('tk-impstatus');if(status)status.textContent=TK.busyMsg;
         try{
           const data=await Promise.race([tkAIRead(source.text,ai,signal),stopped]);
@@ -13277,27 +13364,41 @@ function tkImpDone(added,extra=''){
 async function tkImportGo(mode){
   const ta=document.getElementById('tk-paste');if(ta)TK.pasted=ta.value;
   if(!tkSources().length){TK.impMsg='Add a .md file or paste a conversation first.';return trackerPage()}
-  const job=TK.importRead={controller:new AbortController(),cancelled:false};
-  TK.aiBusy=true;TK.impMsg='';TK.busyMsg='Reading…';trackerPage();
+  const notice=fileNotice('Tracker import');
+  const job=TK.importRead={controller:new AbortController(),cancelled:false,progress:()=>notice.update(TK.busyMsg,cancel)};
+  const cancel=()=>{
+    if(TK.importRead!==job)return;
+    job.cancelled=true;job.controller.abort();
+    notice.finish('Import cancelled.');
+  };
+  TK.aiBusy=true;TK.impMsg='';TK.busyMsg='Reading…';job.progress();trackerPage();
   let D;
   try{D=await tkReadAll(job)}
+  catch{TK.impMsg='Could not read the Tracker files.'}
   finally{if(TK.importRead===job){TK.importRead=null;TK.aiBusy=false}}
-  if(!D||job.cancelled||VIEW!=='tracker'||!TK.imp)return;
-  if(mode==='all'){const r=tkSaveDraft(D,TK.target);if(Array.isArray(r)){tkImpDone(r,/Note:/.test(D.msg)?D.msg.slice(D.msg.indexOf('Note:')):'');trackerPage();window.scrollTo(0,0);return}D.msg=r+' '+D.msg}
+  if(job.cancelled){notice.finish('Import cancelled.');if(VIEW==='tracker'&&TK.imp)trackerPage();return}
+  if(!D){notice.finish(TK.impMsg||'Import stopped.');if(VIEW==='tracker'&&TK.imp)trackerPage();return}
+  if(VIEW!=='tracker'||!TK.imp){notice.finish('Import stopped. Open Tracker to try again.');return}
+  if(mode==='all'){const r=tkSaveDraft(D,TK.target);if(Array.isArray(r)){tkImpDone(r,/Note:/.test(D.msg)?D.msg.slice(D.msg.indexOf('Note:')):'');notice.finish('Tracker data saved.');trackerPage();window.scrollTo(0,0);return}D.msg=r+' '+D.msg}
+  notice.finish('Files read. Review the Tracker import before saving.');
   TK.draft=D;trackerPage();window.scrollTo(0,0);
 }
 /* files from the picker or dropped on the box: .md/.markdown/.txt, up to 20 files of 2 MB */
 async function tkAddFiles(list){
   const ta=document.getElementById('tk-paste');if(ta)TK.pasted=ta.value;
-  const skipped=[];
-  for(const f of [...(list||[])]){
+  const files=[...(list||[])];if(!files.length)return;
+  const notice=fileNotice('Tracker import'),skipped=[];
+  let added=0;
+  for(const [index,f] of files.entries()){
+    notice.update(`Reading file ${index+1} of ${files.length}…`);
     if(TK.files.length>=20){skipped.push(f.name+' (20 files max)');continue}
     if(!/\.(md|markdown|txt)$/i.test(f.name)){skipped.push(f.name+' (not a .md file)');continue}
     if(f.size>2e6){skipped.push(f.name+' (over 2 MB)');continue}
     if(TK.files.some(x=>x.name===f.name&&x.size===f.size))continue;
-    try{TK.files.push({name:f.name,size:f.size,text:await f.text()})}catch(e){skipped.push(f.name+' (could not read it)')}
+    try{TK.files.push({name:f.name,size:f.size,text:await f.text()});added++}catch(e){skipped.push(f.name+' (could not read it)')}
   }
   TK.impMsg=skipped.length?'Skipped: '+skipped.join(', ')+'.':'';
+  notice.finish(added?`${tkPlural(added,'file')} ready. Choose Import or Review first.`:TK.impMsg||'These files are already selected.');
   if(VIEW==='tracker'&&TK.imp&&!TK.draft&&!TK.aiBusy)trackerPage();
 }
 /* To do tab: the AI suggests next items; the student picks which to add */
@@ -13709,8 +13810,9 @@ async function tkFsLink(pid){
 }
 async function tkFsFile(f){
   const pid=TK.fsPick||tkCur(tkLoad())?.id;TK.fsPick='';if(!pid||!f)return;
+  const notice=fileNotice('Tracker import');notice.update('Reading linked Markdown…');
   try{TK.msg=tkFsApply(pid,await f.text(),f.name)}catch(e){TK.msg=`Could not read ${f.name}.`}
-  trackerPage();
+  notice.finish(TK.msg);trackerPage();
 }
 function tkFsAuto(p){
   if(!p?.fsync||!tkFsOk()||TK_FS.busy||Date.now()-(TK_FS.chk[p.id]||0)<20000)return;
@@ -13807,8 +13909,8 @@ function tkToMd(p){
   return o;
 }
 function tkDownload(p){
-  const a=document.createElement('a'),url=URL.createObjectURL(new Blob([tkToMd(p)],{type:'text/markdown'}));
-  a.href=url;a.download=(p.name.replace(/[\\/:*?"<>|]+/g,' ').trim()||'tracker')+'.md';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  const filename=(p.name.replace(/[\\/:*?"<>|]+/g,' ').trim()||'tracker')+'.md';
+  saveFile(filename,tkToMd(p),'text/markdown;charset=utf-8','Tracker export');
 }
 function tkFormHTML(p){
   const d=tkLoad(),own=p?.repo||'',inh=p&&!own?tkRepo(d,p):'',g=tkGitInfo(own||inh),hasTok=!!(g&&tkGitTok(g)),gitOpen=!!(own||inh||p?.gituser),team=tkArr(p?.team);
@@ -13994,7 +14096,7 @@ function trackerAction(a,v,b){
   if(a==='pv-save'){
     tkCollect();if(!TK.draft)return;
     const r=tkSaveDraft(TK.draft,TK.target);if(!Array.isArray(r)){TK.draft.msg=r;return redraw()}
-    tkImpDone(r);redraw();window.scrollTo(0,0);return}
+    tkImpDone(r);fileResult('Tracker import','Tracker data saved.');redraw();window.scrollTo(0,0);return}
   if(a==='new'||a==='edit'){TK.form=a==='edit'&&p?'edit':'new';TK.imp=false;if(a==='edit')TK.list=false;redraw();document.getElementById('tk-fname')?.focus();return}
   if(a==='form-cancel'){TK.form=null;return redraw()}
   if(a==='del-person'&&p){
@@ -14410,7 +14512,7 @@ app.addEventListener('click',e=>{
     }
   }
   else if(a==='ov-imp-ai')ovImpAI();
-  else if(a==='ov-imp-cancel'){OV.imp=null;overviewPage()}
+  else if(a==='ov-imp-cancel'){OV.imp?.notice?.element.remove();OV.imp=null;overviewPage()}
   else if(a==='ov-new'){OV.form=true;OV.edit=null;overviewPage();document.getElementById('ov-title')?.focus()}
   else if(a==='ov-cancel'){OV.form=false;OV.edit=null;overviewPage()}
   else if(a==='ov-edit'){OV.edit=b.dataset.v;OV.form=false;overviewPage();document.getElementById('ov-title')?.focus()}
@@ -15814,7 +15916,7 @@ function enterApp(){
   ENTERED=true;expireChatHistory();
   if(VIEW==='live'&&liveGame?.joinOnly)return;
   const flash=sessionStorage.getItem('amlq-flash');
-  if(flash){sessionStorage.removeItem('amlq-flash');IMPMSG=flash;projects();return}
+  if(flash){sessionStorage.removeItem('amlq-flash');IMPMSG=flash;projects();if(flash.startsWith('Backup restored:'))fileResult('Backup restore',flash);return}
   if(PENDING_TRACKER){PENDING_TRACKER=false;try{history.replaceState(history.state,'',location.pathname+location.search)}catch(e){}trackerPage();return}
   if(location.hash==='#ov-tl'&&!PENDING_JOIN&&!PENDING_CHESS){
     landing();requestAnimationFrame(()=>document.getElementById('ov-tl')?.scrollIntoView());return;
