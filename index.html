@@ -1632,6 +1632,10 @@ body.mg-shell main,body.mg-shell .wrap{margin-left:0!important;max-width:960px!i
 .mg-more-seg .chip.on{background:var(--co);color:var(--coi);border-color:var(--co);font-weight:700}
 .mg-r-pill{position:fixed;right:14px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:1205;padding:4px 10px;border-radius:999px;background:rgba(12,14,20,.72);color:rgba(255,255,255,.9);font-size:11.5px;font-weight:600;font-variant-numeric:tabular-nums;pointer-events:none;opacity:0;transition:opacity .18s ease}
 .mg-reader.ui-hide .mg-r-pill{opacity:1}
+.mg-r-btn.vo-on{background:var(--co);color:var(--coi);border-color:var(--co)}
+.mg-r-sub{position:fixed;left:16px;right:16px;bottom:calc(74px + env(safe-area-inset-bottom,0px));max-width:620px;margin:0 auto;z-index:1208;padding:8px 14px;border-radius:12px;background:rgba(10,12,20,.86);color:#fff;font-size:13.5px;line-height:1.4;text-align:center;backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.14);pointer-events:none;transition:bottom .2s ease}
+.mg-reader.ui-hide .mg-r-sub{bottom:calc(20px + env(safe-area-inset-bottom,0px))}
+.mg-r-sub small{display:block;font-size:11px;color:var(--co);font-weight:700;margin-bottom:2px}
 .mg-reader{position:fixed;inset:0;z-index:1200;display:flex;flex-direction:column;height:100dvh;background:#000;color:#fff;overscroll-behavior:contain;user-select:none}
 .mg-reader.bg-dark{background:#121318}
 .mg-reader.bg-white{background:#f5f5f5;color:#111}
@@ -8260,7 +8264,9 @@ const MG={
   setupOpen:false,setupMsg:'',addOpen:false,addMsg:'',lastLocal:'',cache:{},
   reader:null,uiHide:false,setOpen:false,chOpen:false,blobs:[]
 };
-const MG_PINS_KEY='amlq-manga-pins',MG_LASTSRC_KEY='amlq-manga-lastsrc',MG_DIS_KEY='amlq-manga-disabled',MG_CUST_KEY='amlq-manga-custom',MG_REC_KEY='amlq-manga-recents';
+const MG_PINS_KEY='amlq-manga-pins',MG_LASTSRC_KEY='amlq-manga-lastsrc',MG_DIS_KEY='amlq-manga-disabled',MG_CUST_KEY='amlq-manga-custom',MG_REC_KEY='amlq-manga-recents',MG_AI_KEY='amlq-manga-ai';
+const mgVoiceAI=()=>ls.get(MG_AI_KEY,'gemini');
+const MG_VO={on:false,busy:false,run:0,audio:null,sub:'',who:''};
 const MG_BUILTIN_SOURCES=[
   {id:'weebcentral',name:'WeebCentral',short:'WC',lang:'English · Mainstream catalog',color:'#38bdf8',svg:'<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>'},
   {id:'mangapill',name:'MangaPill',short:'MP',lang:'English · Fast backup catalog',color:'#34d399',svg:'<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/>'},
@@ -8291,7 +8297,7 @@ const mgLib=()=>ls.get(MG_LIB_KEY,[]);
 const mgSaveLib=list=>ls.set(MG_LIB_KEY,list);
 const mgProg=()=>ls.get(MG_PROG_KEY,{});
 const mgSaveProg=p=>ls.set(MG_PROG_KEY,p);
-const mgCfg=()=>Object.assign({mode:'webtoon',fit:'width',qual:'data',bg:'black'},ls.get(MG_CFG_KEY,{}));
+const mgCfg=()=>Object.assign({mode:'webtoon',fit:'width',qual:'data',bg:'black',rate:1},ls.get(MG_CFG_KEY,{}));
 const mgSaveCfg=c=>ls.set(MG_CFG_KEY,c);
 const mgProxy=()=>String(ls.get(MG_PROXY_KEY,'')||MG_DEFAULT_PROXY).trim().replace(/\/+$/,'');
 const mgSafeUrl=u=>typeof u==='string'&&(/^(https?:\/\/|blob:)/i.test(u))?u:'';
@@ -8633,7 +8639,150 @@ async function mgOpenLocalFiles(fileList){
     mgRenderReader();
   }catch(e){MG.err='Could not open local manga: '+(e.message||e);mangaPage()}
 }
+const MG_VO_SVG=on=>on?'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>':'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>';
+function mgVoiceStop(){
+  MG_VO.on=false;MG_VO.busy=false;MG_VO.run++;MG_VO.sub='';MG_VO.who='';
+  if(MG_VO.audio){try{MG_VO.audio.pause();MG_VO.audio.src=''}catch{}MG_VO.audio=null}
+  try{window.speechSynthesis?.cancel()}catch{}
+  const btn=document.querySelector('[data-mg-r="voice"]');if(btn){btn.classList.remove('vo-on');btn.innerHTML=MG_VO_SVG(false)}
+  const sb=document.getElementById('mg-r-sub');if(sb)sb.remove();
+}
+function mgVoiceSub(who,text){
+  MG_VO.who=who||'';MG_VO.sub=text||'';
+  const el=document.getElementById('mg-reader');if(!el)return;
+  let sb=document.getElementById('mg-r-sub');
+  if(!text){if(sb)sb.remove();return}
+  if(!sb){sb=document.createElement('div');sb.id='mg-r-sub';sb.className='mg-r-sub';el.appendChild(sb)}
+  sb.innerHTML=(who?`<small>${esc(who)}</small>`:'')+esc(text);
+}
+async function mgPageToBase64(url){
+  const r=await fetch(url);if(!r.ok)throw new Error('Could not read page image ('+r.status+')');
+  const blob=await r.blob();
+  const bmp=await createImageBitmap(blob);
+  const maxW=1024,sc=bmp.width>maxW?maxW/bmp.width:1;
+  const c=document.createElement('canvas');c.width=Math.round(bmp.width*sc);c.height=Math.round(bmp.height*sc);
+  c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);bmp.close?.();
+  return c.toDataURL('image/jpeg',0.82).split(',')[1];
+}
+async function mgReadScriptVision(b64){
+  const pref=mgVoiceAI(),gKey=ls.get(GKEY,''),orKey=ls.get(PROVS.openrouter.key,'');
+  const order=pref==='openrouter'?['openrouter','gemini']:['gemini','openrouter'];
+  const prompt='Read this manga page in right-to-left panel order like an engaging narrator. Return ONLY a valid JSON array of objects: [{"s":"Narrator"|"Male"|"Female","style":"2-3 word emotion like excited, calm, shouting, whispered","t":"spoken dialogue or narration"}]. Skip tiny SFX. If there is no readable text, return [].';
+  let lastErr='Add a Gemini or OpenRouter API key in Profile → Settings → AI to use Voice-over.';
+  for(const pv of order){
+    if(pv==='gemini'&&gKey){
+      for(const m of GMODELS.slice(0,2)){
+        try{
+          const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(gKey)}`,{
+            method:'POST',headers:{'Content-Type':'application/json'},
+            body:JSON.stringify({contents:[{parts:[{text:prompt},{inline_data:{mime_type:'image/jpeg',data:b64}}]}],generationConfig:{temperature:0.2,responseMimeType:'application/json'}})
+          });
+          if(!r.ok){lastErr='Gemini '+r.status;continue}
+          const j=await r.json();
+          const txt=j.candidates?.[0]?.content?.parts?.map(p=>p.text||'').join('')||'[]';
+          const arr=JSON.parse(txt.replace(/^```json\s*|\s*```$/g,''));
+          if(Array.isArray(arr))return arr.filter(x=>x&&x.t&&String(x.t).trim());
+        }catch(e){lastErr=e.message||'Gemini vision failed'}
+      }
+    }
+    if(pv==='openrouter'&&orKey){
+      try{
+        const r=await fetch('https://openrouter.ai/api/v1/chat/completions',{
+          method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+orKey},
+          body:JSON.stringify({model:ls.get(PROVS.openrouter.mkey,'')||'google/gemini-2.0-flash-exp:free',messages:[{role:'user',content:[{type:'text',text:prompt},{type:'image_url',image_url:{url:'data:image/jpeg;base64,'+b64}}]}]})
+        });
+        if(!r.ok){lastErr='OpenRouter '+r.status;continue}
+        const j=await r.json(),txt=j.choices?.[0]?.message?.content||'[]';
+        const m=txt.match(/\[[\s\S]*\]/);
+        const arr=JSON.parse(m?m[0]:'[]');
+        if(Array.isArray(arr))return arr.filter(x=>x&&x.t&&String(x.t).trim());
+      }catch(e){lastErr=e.message||'OpenRouter vision failed'}
+    }
+  }
+  throw new Error(lastErr);
+}
+async function mgPlayGeminiTTS(lines,runId){
+  const gKey=ls.get(GKEY,'');if(!gKey)return false;
+  const content=lines.map(l=>({
+    type:'text',text:String(l.t).trim(),
+    annotations:[{type:'speech_metadata',speaker:['Narrator','Male','Female'].includes(l.s)?l.s:'Narrator',style:String(l.style||'expressive storyteller')}]
+  }));
+  const r=await fetch('https://generativelanguage.googleapis.com/v1beta/interactions',{
+    method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':gKey},
+    body:JSON.stringify({
+      model:'gemini-3.8-flash-tts',
+      input:[{type:'user_input',content}],
+      response_format:{type:'audio'},
+      generation_config:{speech_config:{speakers:[{speaker:'Narrator',voice:'Charon'},{speaker:'Male',voice:'Puck'},{speaker:'Female',voice:'Kore'}]}}
+    })
+  });
+  if(!r.ok)return false;
+  const j=await r.json(),b64=j.output_audio?.data;
+  if(!b64||MG_VO.run!==runId)return false;
+  const au=new Audio('data:audio/wav;base64,'+b64);
+  au.playbackRate=mgCfg().rate||1;
+  MG_VO.audio=au;
+  mgVoiceSub('Gemini Voice-Over',lines.map(l=>l.t).join(' · ').slice(0,140));
+  await new Promise((res,rej)=>{au.onended=res;au.onerror=rej;au.play().catch(rej)});
+  return true;
+}
+async function mgPlayBrowserVoices(lines,runId){
+  if(!('speechSynthesis' in window))throw new Error('Speech synthesis not supported in this browser.');
+  const voices=window.speechSynthesis.getVoices()||[];
+  const pick=re=>voices.find(v=>/natural|online/i.test(v.name)&&re.test(v.name))||voices.find(v=>/^en/i.test(v.lang)&&re.test(v.name))||voices.find(v=>/^en/i.test(v.lang));
+  const vMap={Narrator:pick(/christopher|brian|george|daniel|guy/i),Male:pick(/guy|andrew|ryan|david|mark/i),Female:pick(/aria|jenny|emma|sonia|samantha|zira/i)};
+  const baseRate=mgCfg().rate||1;
+  for(const l of lines){
+    if(MG_VO.run!==runId||!MG_VO.on)return;
+    mgVoiceSub(l.s||'Narrator',l.t);
+    await new Promise(res=>{
+      const u=new SpeechSynthesisUtterance(String(l.t));
+      const v=vMap[l.s]||vMap.Narrator;if(v)u.voice=v;
+      const st=String(l.style||'').toLowerCase();
+      u.rate=Math.max(0.7,Math.min(1.6,baseRate*(/shout|excit|anger|fast/.test(st)?1.1:/whisper|slow|sad|calm/.test(st)?0.9:1)));
+      u.pitch=/shout|excit/.test(st)?1.12:/whisper|deep|dramatic/.test(st)?0.88:l.s==='Female'?1.08:0.96;
+      u.onend=res;u.onerror=res;
+      window.speechSynthesis.speak(u);
+    });
+  }
+}
+async function mgVoiceLoop(startIdx){
+  const runId=++MG_VO.run;
+  MG_VO.on=true;MG_VO.busy=true;
+  const btn=document.querySelector('[data-mg-r="voice"]');if(btn){btn.classList.add('vo-on');btn.innerHTML=MG_VO_SVG(true)}
+  let idx=startIdx;
+  while(MG_VO.on&&MG_VO.run===runId&&MG.reader&&idx<MG.reader.pages.length){
+    const r=MG.reader,cfg=mgCfg();
+    r.page=idx;
+    if(cfg.mode==='webtoon'){document.querySelector(`#mg-reader [data-mg-p="${idx}"]`)?.scrollIntoView({behavior:'smooth',block:'start'})}
+    else{mgRenderReader()}
+    mgVoiceSub('Reading page '+(idx+1)+' of '+r.pages.length,'Analyzing panels…');
+    try{
+      const b64=await mgPageToBase64(r.pages[idx]);
+      if(MG_VO.run!==runId||!MG_VO.on)return;
+      const lines=await mgReadScriptVision(b64);
+      if(MG_VO.run!==runId||!MG_VO.on)return;
+      if(lines.length){
+        const wantGem=mgVoiceAI()!=='openrouter'&&!!ls.get(GKEY,'');
+        let spoke=false;
+        if(wantGem){try{spoke=await mgPlayGeminiTTS(lines,runId)}catch{spoke=false}}
+        if(!spoke&&MG_VO.on&&MG_VO.run===runId)await mgPlayBrowserVoices(lines,runId);
+      }else{
+        mgVoiceSub('Page '+(idx+1),'No dialogue on this page.');
+        await new Promise(res=>setTimeout(res,900));
+      }
+    }catch(e){
+      mgVoiceSub('Voice-over paused',e.message||'Could not voice this page.');
+      MG_VO.on=false;MG_VO.busy=false;
+      const b2=document.querySelector('[data-mg-r="voice"]');if(b2){b2.classList.remove('vo-on');b2.innerHTML=MG_VO_SVG(false)}
+      return;
+    }
+    idx++;
+  }
+  if(MG_VO.run===runId)mgVoiceStop();
+}
 function mgCloseReader(fromPop){
+  mgVoiceStop();
   if(document.fullscreenElement)document.exitFullscreen?.().catch(()=>{});
   document.body.classList.remove('mg-lock');
   const el=document.getElementById('mg-reader');if(el)el.remove();
@@ -8689,6 +8838,7 @@ function mgRenderReader(){
       <button type="button" class="mg-r-btn" data-mg-r="close" aria-label="Exit reader">←</button>
       ${!r.local&&MG.chapters.length?'<button type="button" class="mg-r-btn" data-mg-r="chapters" aria-label="Chapters">☰</button>':''}
       <div class="mg-r-title"><b>${esc(r.manga?.title||'Manga')}</b><small>${esc(chLabel)}</small></div>
+      <button type="button" class="mg-r-btn${MG_VO.on?' vo-on':''}" data-mg-r="voice" aria-label="Voice-over" title="Expressive Voice-Over">${MG_VO_SVG(MG_VO.on)}</button>
       <button type="button" class="mg-r-btn" data-mg-r="settings" aria-label="Reader settings">⚙</button>
       <button type="button" class="mg-r-btn" data-mg-r="fs" aria-label="Fullscreen">⛶</button>
     </div>
@@ -8705,6 +8855,7 @@ function mgRenderReader(){
       <div><h4>Reading mode</h4><div class="mg-r-opts">${opt('mode',[['webtoon','Vertical scroll'],['rtl','RTL Manga'],['ltr','LTR']])}</div></div>
       <div><h4>Page fit</h4><div class="mg-r-opts">${opt('fit',[['width','Fit width'],['height','Fit height'],['orig','Original']])}</div></div>
       <div><h4>Background</h4><div class="mg-r-opts">${opt('bg',[['black','Black'],['dark','Dark'],['white','White']])}</div></div>
+      <div><h4>Voice speed</h4><div class="mg-r-opts" style="display:grid;grid-template-columns:repeat(4,1fr)">${opt('rate',[[0.85,'0.85×'],[1,'1×'],[1.15,'1.15×'],[1.3,'1.3×']])}</div></div>
       ${r.local||r.ch?.src==='weebcentral'?'':`<div><h4>Image quality</h4><div class="mg-r-opts">${opt('qual',[['saver','Data saver'],['data','Original']])}</div></div>`}
     </div>`:''}`;
   const sc=el.querySelector('#mg-r-body'),sl=el.querySelector('#mg-r-slider'),pgLbl=el.querySelector('#mg-r-pg'),pill=el.querySelector('#mg-r-pill');
@@ -8769,10 +8920,11 @@ function mgRenderReader(){
     const jmp=e.target.closest('[data-mg-jump]');
     if(jmp){MG.chOpen=false;mgOpenChapter(+jmp.dataset.mgJump);return}
     const o=e.target.closest('[data-mg-opt]');
-    if(o){const c=mgCfg(),k=o.dataset.mgOpt,v=o.dataset.v;c[k]=v;mgSaveCfg(c);if(k==='qual'&&!r.local&&r.chIdx>=0){mgOpenChapter(r.chIdx)}else mgRenderReader();return}
+    if(o){const c=mgCfg(),k=o.dataset.mgOpt,v=k==='rate'?+o.dataset.v:o.dataset.v;c[k]=v;mgSaveCfg(c);if(k==='rate'&&MG_VO.audio)MG_VO.audio.playbackRate=v;if(k==='qual'&&!r.local&&r.chIdx>=0){mgOpenChapter(r.chIdx)}else mgRenderReader();return}
     const b=e.target.closest('[data-mg-r]');if(!b)return;
     const act=b.dataset.mgR;
     if(act==='close')mgCloseReader();
+    else if(act==='voice'){if(MG_VO.on)mgVoiceStop();else mgVoiceLoop(r.page||0)}
     else if(act==='chapters'){MG.chOpen=!MG.chOpen;MG.setOpen=false;mgRenderReader()}
     else if(act==='settings'){MG.setOpen=!MG.setOpen;MG.chOpen=false;mgRenderReader()}
     else if(act==='fs'){if(document.fullscreenElement)document.exitFullscreen?.();else el.requestFullscreen?.().catch(()=>{})}
@@ -13698,6 +13850,12 @@ function settings(){VIEW='settings';RV=null;const g={look:appearance(),study:'',
       <div class="row"><input type="password" id="gkey" placeholder="Paste your ${esc(P_.name)} API key" aria-label="${esc(P_.name)} API key" autocomplete="off" style="flex:1 1 240px"><button class="btn" data-a="gsave">Save key</button></div>`;
       h+=`</div>`;
       h+=`<p class="mut" id="gmsg" style="margin:8px 0 0">${esc(GMSG)}</p>${aiTodayHTML(true)}</section>`;
+      const mAI=mgVoiceAI(),hasG=!!ls.get(GKEY,''),hasOR=!!ls.get(PROVS.openrouter.key,'');
+      h+=`<div class="gap"></div><section class="zone"><h3 style="margin-bottom:4px">AI by task</h3>
+        <p class="mut" style="margin:0 0 10px;font-size:13px">Use different AIs for different jobs — e.g. OpenRouter for Revi chat and Gemini for expressive Manga Voice-Over.</p>
+        <div class="set-row"><div><b>Chat &amp; Study (Revi / Quizzes)</b><p class="mut" style="margin:2px 0 0;font-size:12.5px">Uses your selected AI above (${cur?esc(PROVS[cur].name):'Off'}).</p></div></div>
+        <div class="set-row" style="margin-top:10px;padding-top:10px;border-top:1px solid var(--line)"><div><b>Manga Voice-Over</b><p class="mut" style="margin:2px 0 0;font-size:12.5px">${mAI==='openrouter'?(hasOR?'Uses OpenRouter vision + Natural browser voices.':'Save an OpenRouter key above.'):(hasG?'Uses Gemini vision + Gemini 3.8 expressive TTS (falls back to Natural voices).':'Save a Gemini key above (keeps OpenRouter for chat).')}</p></div>
+        <div class="chips">${[['gemini','Gemini (best)'],['openrouter','OpenRouter']].map(([v,l])=>`<button type="button" class="chip ${mAI===v?'on':''}" aria-pressed="${mAI===v}" data-a="mg-ai-pick" data-v="${v}">${l}</button>`).join('')}</div></div></section>`;
       g.ai=h;h='';
     }
   if(!GATE&&!(window.claude&&window.claude.use)){const hasK=Object.values(PROVS).some(v=>ls.get(v.key,''));
@@ -15744,6 +15902,7 @@ app.addEventListener('click',e=>{
   else if(a==='anime-play'){guessAction('guess-mode',{dataset:{v:'scene'}})}
   else if(a==='manga'){mangaPage();window.scrollTo(0,0)}
   else if(a==='upd-auto'){const next=!updAutoOn();ls.set(UPD_AUTO_KEY,next);if(next&&UPD.ready)startUpdateAuto();else{stopUpdateAuto();syncUpdatePop()}if(VIEW==='settings')settings()}
+  else if(a==='mg-ai-pick'){ls.set(MG_AI_KEY,b.dataset.v||'gemini');if(VIEW==='settings')settings()}
   else if(a.startsWith('mg-')){mangaAction(a,b)}
   else if(a.startsWith('arc-')){arcOpen(a.slice(4))}
   else if(a==='char-play'){guessAction('guess-mode',{dataset:{v:'char'}})}
