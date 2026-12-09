@@ -1,16 +1,17 @@
-const CACHE = 'revision-quiz-app-shell-v10';
+const CACHE = 'revision-quiz-app-shell-v11';
 const app = self.registration.scope;
 const index = new URL('./', app).href;
+const privacy = new URL('privacy.html', app).href;
 const sdk = ['firebase-app.js', 'firebase-auth.js', 'firebase-firestore.js'].map(
   file => 'https://www.gstatic.com/firebasejs/11.0.2/' + file
 );
-const files = ['manifest.webmanifest', 'js/karaoke-romaji.js', 'js/compilation-export-worker.js?v=source-resolution', 'icons/icon-64.png', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-192.png?v=lockinlah', 'icons/icon-512.png?v=lockinlah', 'icons/lockinlah-maskable.png', 'icons/lockinlah.ico'];
+const files = ['manifest.webmanifest', 'css/privacy.css', 'js/karaoke-romaji.js', 'js/compilation-export-worker.js?v=source-resolution', 'icons/icon-64.png', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-192.png?v=lockinlah', 'icons/icon-512.png?v=lockinlah', 'icons/lockinlah-maskable.png', 'icons/lockinlah.ico'];
 const assets = new Set(files.map(path => new URL(path, app).href).concat(sdk));
 
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE);
-    await cache.addAll([index, ...files.map(path => new URL(path, app).href)]);
+    await cache.addAll([index, privacy, ...files.map(path => new URL(path, app).href)]);
     await Promise.allSettled(sdk.map(url => cache.add(url)));
     await self.skipWaiting();
   })());
@@ -29,19 +30,20 @@ self.addEventListener('fetch', event => {
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
   const path = url.origin + url.pathname;
-  if (request.mode === 'navigate' && (path === index || path === new URL('index.html', app).href)) {
+  if (path === privacy || (request.mode === 'navigate' && (path === index || path === new URL('index.html', app).href))) {
+    const key = path === privacy ? privacy : index;
     event.respondWith((async () => {
       const cache = await caches.open(CACHE);
       try {
         // no-cache: always ask the server, so an update is never hidden by the browser's HTTP cache
         const response = await fetch(new Request(request, { cache: 'no-cache' }));
         if (response.ok && response.headers.get('content-type')?.includes('text/html')) {
-          await cache.put(index, response.clone()).catch(() => {});
+          await cache.put(key, response.clone()).catch(() => {});
           return response;
         }
-        return await cache.match(index) || response;
+        return await cache.match(key) || response;
       } catch {
-        return await cache.match(index) || Response.error();
+        return await cache.match(key) || Response.error();
       }
     })());
   } else if (assets.has(url.href)) {

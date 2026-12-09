@@ -20,6 +20,8 @@ Codex and Claude use this file to coordinate changes on the shared GitHub reposi
 
 ## 9 December 2026
 
+- **Privacy Policy in Account settings** (Codex). The policy opens in a scrollable in-app dialog from Profile → Settings → Account. The sign-in footer link moved to Settings. The dialog and public page share the same policy text and section links. The public URL remains available for Google OAuth. The app shell caches the policy for offline reading. Verified at 320, 390 and 1440 px in Chromium, including focus restoration, section navigation, offline loading and the public URL.
+
 - **Games and account entry layout** (Codex). Games has a two-column phone grid, a compact guest sign-in prompt, and a separate Smart Watch Folder shortcut for eligible accounts. Mobile navigation has visible labels. The tools button docks into the bottom bar on the mobile Games screen. Sign-in and registration use stacked actions, one footer for Help and Privacy Policy, and a compact guest entry. Verified layouts and browser navigation in Chromium at 320, 390 and 1440 px using simulated account states.
 
 - **Simpler AI today in Settings** (Codex). Settings now uses the same selected-provider summary and circular meter as the homepage. The card follows the provider in use while you browse other providers and updates when you choose **Use**. Verified both screens and provider switching in Chromium at 375 and 1440 px.
