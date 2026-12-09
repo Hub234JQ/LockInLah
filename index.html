@@ -275,7 +275,7 @@ h1:focus,h2:focus,h3:focus,[tabindex="-1"]:focus{outline:none}.start-timer b{dis
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 html.no-games [data-page="games"],html.no-games [data-a="leaderboard"],html.no-games .pf-stat-anime,html.no-games [data-a="fr-challenge"],html.no-games [data-a="fr-chess-guest"],
 html.no-obs [data-a="obs-open"],html.no-ai [data-a="np-method"][data-v="built-in"],html.no-ai #chatpanel,html.no-ai .chatfab,html.no-ai [data-a="quiz-gen"],html.no-ai [data-a="ai-settings"]{display:none!important}
-html.no-games .pf-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.feat-off{text-align:center;padding:28px 18px}.feat-off h2{margin:0 0 6px}.feat-off .btn{margin-top:12px}
+html.no-games .pf-stats{grid-template-columns:repeat(2,minmax(0,1fr))}html.no-manga [data-a="manga"]{display:none!important}.feat-off{text-align:center;padding:28px 18px}.feat-off h2{margin:0 0 6px}.feat-off .btn{margin-top:12px}
 .feat-row{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;padding:12px 0;border-top:1px solid var(--line)}.feat-row:first-of-type{border-top:0}
 .feat-row h4{margin:0 0 3px;font-size:15px}.feat-row p{margin:0;font-size:13px}.feat-row .feat-offtxt{margin-top:4px;opacity:.85}
 .feat-sw{flex:none;min-width:64px}
@@ -1511,8 +1511,20 @@ h3 small.mut{font-size:13px;font-weight:600;margin-left:6px}
 .mg-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px;padding:4px;border-radius:14px;background:var(--zone);border:1px solid var(--line)}
 .mg-tabs .chip{flex:1;min-width:74px;justify-content:center;border:none;background:transparent;border-radius:10px;padding:7px 10px;font-weight:600}
 .mg-tabs .chip.on{background:var(--co);color:var(--coi)}
-.mg-search{display:flex;gap:8px;margin-bottom:10px}
-.mg-search input{flex:1;min-width:0}
+.mg-search{display:flex;gap:8px;margin-bottom:10px;position:relative}
+.mg-search-wrap{position:relative;flex:1;min-width:0;display:flex;align-items:center}
+.mg-search-wrap input{width:100%;padding-right:36px}
+.mg-search-clr{all:unset;cursor:pointer;position:absolute;right:8px;width:26px;height:26px;border-radius:999px;display:grid;place-items:center;color:var(--mut);font-size:13px}
+.mg-search-clr:hover{background:color-mix(in srgb,var(--co) 16%,transparent);color:var(--ink)}
+.mg-chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.mg-chips .chip{font-size:12px;padding:5px 11px;min-height:32px}
+.mg-add-box{background:var(--zone);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:14px;display:flex;flex-direction:column;gap:12px}
+.mg-add-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
+.mg-add-row:first-of-type{border-top:none;padding-top:0}
+.mg-add-form{display:flex;flex-direction:column;gap:8px;padding-top:8px;border-top:1px solid var(--line)}
+.mg-steps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:100%;text-align:left;margin:4px 0}
+.mg-step{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:12px;color:var(--mut);line-height:1.4}
+.mg-step b{display:block;color:var(--ink);margin-bottom:2px;font-size:12.5px}
 .mg-src-row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:14px}
 .mg-src-row .chip.on{background:var(--co);color:var(--coi);border-color:var(--co);font-weight:600}
 /* Mihon compact cover-overlay poster grid */
@@ -3381,15 +3393,17 @@ const isCodeQ=q=>!!q&&(S?.mode==='code'||(!PROJ&&CODE_QUESTIONS.includes(q.id)))
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
 /* Settings → Features: turn AI, Games and Obsidian notes on or off (saved on this device, applied after a reload) */
 const FEATS='lil-features';
-const FEAT=Object.assign({ai:true,games:true,obsidian:true},(o=>o&&typeof o==='object'?o:{})(ls.get(FEATS,{})));
+const FEAT=Object.assign({ai:true,games:true,manga:true,obsidian:true},(o=>o&&typeof o==='object'?o:{})(ls.get(FEATS,{})));
 document.documentElement.classList.toggle('no-ai',!FEAT.ai);
 document.documentElement.classList.toggle('no-games',!FEAT.games);
+document.documentElement.classList.toggle('no-manga',!FEAT.manga);
 document.documentElement.classList.toggle('no-obs',!FEAT.obsidian);
 const featOffHTML=(name)=>`<section class="zone feat-off"><h2>${esc(name)} is turned off</h2><p class="mut">Turn it back on in Settings → Features.</p><button class="btn" data-a="feat-settings">Open Features</button></section>`;
 document.addEventListener('click',e=>{
   const b=e.target.closest('[data-a],[data-page],[data-fm]');if(!b)return;
   const a=b.dataset.a||'',pg=b.dataset.page||'',fm=b.dataset.fm||'';
   const blocked=(!FEAT.games&&(['games','sprint','live-game','live-anime','leaderboard','fr-challenge','fr-chess-guest'].includes(a)||pg==='games'))
+    ||(!FEAT.manga&&a==='manga')
     ||(!FEAT.obsidian&&a==='obs-open')||(!FEAT.ai&&(fm==='ai'||a==='quiz-gen'||a==='ai-settings'));
   if(blocked){e.preventDefault();e.stopImmediatePropagation()}
 },true);
@@ -8223,6 +8237,14 @@ const MG_WORKER_CODE=`export default {
       out.headers.set("Access-Control-Allow-Origin", "*");
       return out;
     }
+    const mp = u.searchParams.get("mp") || "";
+    if (mp) {
+      if (!mp.startsWith("/")) return new Response("Bad mp", { status: 400 });
+      const r = await fetch("https://mangapill.com" + mp, { headers: { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120.0.0.0", "Referer": "https://mangapill.com/" } });
+      const out = new Response(r.body, r);
+      out.headers.set("Access-Control-Allow-Origin", "*");
+      return out;
+    }
     const path = u.searchParams.get("path") || "";
     if (!path.startsWith("/")) return new Response(JSON.stringify({ error: "Missing path" }), { status: 400, headers: { "Access-Control-Allow-Origin": "*" } });
     const res = await fetch("https://api.mangadex.org" + path, { headers: { "User-Agent": "LockInLah-Manga/1.0" } });
@@ -8232,19 +8254,28 @@ const MG_WORKER_CODE=`export default {
   }
 };`;
 const MG={
-  tab:'browse',browseTab:'sources',activeSrc:null,browseMode:'popular',q:'',source:'weebcentral',readableOnly:true,
+  tab:'browse',browseTab:'sources',activeSrc:null,browseMode:'popular',q:'',source:'all',readableOnly:true,
   offset:0,hasMore:false,busy:false,moreBusy:false,err:'',results:[],
   cur:null,chapters:[],chBusy:false,chErr:'',lang:'en',sort:'desc',descOpen:false,
-  setupOpen:false,setupMsg:'',cache:{},
+  setupOpen:false,setupMsg:'',addOpen:false,addMsg:'',lastLocal:'',cache:{},
   reader:null,uiHide:false,setOpen:false,chOpen:false,blobs:[]
 };
-const MG_PINS_KEY='amlq-manga-pins',MG_LASTSRC_KEY='amlq-manga-lastsrc';
-const MG_SOURCES=[
-  {id:'weebcentral',name:'WeebCentral',lang:'English · Mainstream catalog',color:'#38bdf8',svg:'<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>'},
-  {id:'auto',name:'MangaDex',lang:'English · Scanlations',color:'#fb923c',svg:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>'},
-  {id:'doujinshi',name:'Doujinshi',lang:'Multi · Fan comics (safe)',color:'#c084fc',svg:'<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>'},
-  {id:'anilist',name:'AniList Catalog',lang:'English · Search & metadata',color:'#60a5fa',svg:'<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/>'}
+const MG_PINS_KEY='amlq-manga-pins',MG_LASTSRC_KEY='amlq-manga-lastsrc',MG_DIS_KEY='amlq-manga-disabled',MG_CUST_KEY='amlq-manga-custom',MG_REC_KEY='amlq-manga-recents';
+const MG_BUILTIN_SOURCES=[
+  {id:'weebcentral',name:'WeebCentral',short:'WC',lang:'English · Mainstream catalog',color:'#38bdf8',svg:'<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>'},
+  {id:'mangapill',name:'MangaPill',short:'MP',lang:'English · Fast backup catalog',color:'#34d399',svg:'<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/>'},
+  {id:'auto',name:'MangaDex',short:'MD',lang:'English · Scanlations',color:'#fb923c',svg:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>'},
+  {id:'doujinshi',name:'Doujinshi',short:'DJ',lang:'Multi · Fan comics (safe)',color:'#c084fc',svg:'<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>'},
+  {id:'anilist',name:'AniList Catalog',short:'AL',lang:'English · Search & metadata',color:'#60a5fa',svg:'<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/>'}
 ];
+const mgCustomSources=()=>ls.get(MG_CUST_KEY,[]);
+const mgAllSources=()=>[...MG_BUILTIN_SOURCES,...mgCustomSources().map(c=>({id:c.id,name:c.name,short:'WEB',lang:'Custom · '+c.url.replace(/^https?:\/\//,'').split('/')[0],color:'#a78bfa',custom:true,url:c.url,svg:'<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>'}))];
+const mgDisabled=()=>ls.get(MG_DIS_KEY,[]);
+const mgSaveDisabled=d=>ls.set(MG_DIS_KEY,d);
+const mgEnabledSources=()=>{const dis=new Set(mgDisabled());return mgAllSources().filter(s=>!dis.has(s.id))};
+const mgRecents=()=>ls.get(MG_REC_KEY,[]);
+const mgAddRecent=q=>{q=String(q||'').trim();if(!q)return;const r=[q,...mgRecents().filter(x=>x.toLowerCase()!==q.toLowerCase())].slice(0,8);ls.set(MG_REC_KEY,r)};
+const MG_POPULAR_Q=['One Piece','Frieren','Blue Lock','Berserk','Solo Leveling','Chainsaw Man'];
 const MG_PIN_SVG='<svg viewBox="0 0 24 24"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>';
 const mgPins=()=>ls.get(MG_PINS_KEY,['weebcentral','auto']);
 const mgSavePins=p=>ls.set(MG_PINS_KEY,p);
@@ -8313,6 +8344,50 @@ async function mgLoadWCChapters(){
   }catch(e){MG.chErr=e.message==='WORKER_V1'?'Update your Cloudflare Worker code in ⚙ Source (click Copy Worker code → paste & Deploy) to unlock WeebCentral.':(e.message||'Could not load chapters.')}
   finally{MG.chBusy=false;if(VIEW==='manga')mangaPage()}
 }
+async function mgMpFetch(path){
+  const px=mgProxy();
+  if(!px)throw new Error('Connect your Cloudflare Worker in Source setup.');
+  const sep=px.includes('?')?'&':'?';
+  const r=await fetch(px+sep+'mp='+encodeURIComponent(path));
+  if(r.status===400)throw new Error('WORKER_MP_V3');
+  if(!r.ok)throw new Error('MangaPill returned '+r.status);
+  return await r.text();
+}
+async function mgSearchMP(q){
+  const path=q?`/search?q=${encodeURIComponent(q)}&type=&status=`:'/mangas/new';
+  const html=await mgMpFetch(path);
+  const doc=new DOMParser().parseFromString(html,'text/html');
+  const seen=new Set(),items=[];
+  doc.querySelectorAll('a[href^="/manga/"]').forEach(a=>{
+    const href=a.getAttribute('href')||'';if(seen.has(href))return;
+    const card=a.closest('div')||a.parentElement;
+    const img=a.querySelector('img')||card?.querySelector('img');
+    const titleEl=card?.querySelector('.font-black, .leading-tight, div.mt-3');
+    const title=(titleEl?.textContent||img?.alt||href.split('/').pop().replace(/-/g,' ')).trim();
+    if(!title)return;
+    seen.add(href);
+    const rawCov=img?.getAttribute('data-src')||img?.getAttribute('src')||'';
+    items.push({id:'mp:'+href,mpPath:href,src:'mangapill',srcTag:'MP',title,cover:rawCov?mgImgProxy(rawCov):'',status:'',year:'',tags:[],desc:''});
+  });
+  return items.slice(0,32);
+}
+async function mgLoadMPChapters(){
+  const m=MG.cur;if(!m||!m.mpPath)return;
+  MG.chBusy=true;MG.chErr='';mangaPage();
+  try{
+    const html=await mgMpFetch(m.mpPath);
+    const doc=new DOMParser().parseFromString(html,'text/html');
+    const list=[];
+    doc.querySelectorAll('a[href^="/chapters/"]').forEach(a=>{
+      const href=a.getAttribute('href')||'';
+      const title=(a.textContent||'').replace(/\s+/g,' ').trim()||'Chapter';
+      list.push({id:href,src:'mangapill',vol:'',ch:'',title,pages:0,lang:'en',group:'MangaPill',date:''});
+    });
+    MG.chapters=MG.sort==='asc'?list.reverse():list;
+    if(!MG.chapters.length)MG.chErr='No chapters found.';
+  }catch(e){MG.chErr=e.message==='WORKER_MP_V3'?'Update your Cloudflare Worker code in More → Configure to unlock MangaPill.':(e.message||'Could not load chapters.')}
+  finally{MG.chBusy=false;if(VIEW==='manga')mangaPage()}
+}
 async function mgDexFetch(path){
   const px=mgProxy();
   if(!px)throw new Error('Add your free Cloudflare Worker URL in Source setup to read MangaDex chapters here.');
@@ -8379,30 +8454,45 @@ async function mgSearchDex(q,opts={}){
 }
 async function mgDoSearch(q,append=false){
   q=String(q||'').trim();
-  if(!append){MG.q=q;MG.offset=0;MG.results=[];MG.hasMore=false}
+  if(!append){MG.q=q;MG.offset=0;MG.results=[];MG.hasMore=false;if(q)mgAddRecent(q)}
   MG.err='';
-  const allowEmpty=MG.source==='doujinshi'||MG.source==='weebcentral'||MG.source==='auto';
+  const allowEmpty=MG.source==='doujinshi'||MG.source==='weebcentral'||MG.source==='auto'||MG.source==='mangapill';
   if(!q&&!allowEmpty){MG.results=[];mangaPage();return}
   if(append)MG.moreBusy=true;else MG.busy=true;
   mangaPage();
   try{
     let batch=[];
-    if(MG.source==='weebcentral'){
-      try{batch=await mgSearchWC(q,MG.offset,MG.browseMode)}
+    if(MG.source==='all'){
+      const enabled=mgEnabledSources().map(s=>s.id);
+      const jobs=[];
+      if(enabled.includes('weebcentral'))jobs.push(mgSearchWC(q,0,'popular').then(xs=>xs.map(x=>({...x,srcTag:'WC'}))).catch(()=>[]));
+      if(enabled.includes('mangapill'))jobs.push(mgSearchMP(q).then(xs=>xs.map(x=>({...x,srcTag:'MP'}))).catch(()=>[]));
+      if(enabled.includes('auto'))jobs.push(mgSearchDex(q,{offset:0,mode:'popular'}).then(xs=>xs.map(x=>({...x,srcTag:'MD'}))).catch(()=>[]));
+      const parts=await Promise.all(jobs);
+      const maxL=Math.max(0,...parts.map(p=>p.length));
+      for(let i=0;i<maxL;i++)for(const p of parts)if(p[i])batch.push(p[i]);
+    }else if(MG.source==='weebcentral'){
+      try{batch=(await mgSearchWC(q,MG.offset,MG.browseMode)).map(x=>({...x,srcTag:'WC'}))}
       catch(e){
         if(e.message==='WORKER_V1'){
           MG.source='auto';
           batch=await mgSearchDex(q,{offset:MG.offset,mode:MG.browseMode});
-          MG.err='Update your Cloudflare Worker in ⚙ Source to unlock WeebCentral.';
+          MG.err='Update your Cloudflare Worker in More → Configure to unlock WeebCentral.';
         }else throw e;
       }
+    }else if(MG.source==='mangapill'){
+      try{batch=await mgSearchMP(q)}
+      catch(e){
+        if(e.message==='WORKER_MP_V3'){MG.err='Update your Cloudflare Worker code in More → Configure to unlock MangaPill.'}
+        else throw e;
+      }
     }else if(MG.source==='anilist'){batch=q?await mgSearchAniList(q):[]}
-    else{batch=await mgSearchDex(q,{doujin:MG.source==='doujinshi',offset:MG.offset,mode:MG.browseMode})}
+    else{batch=(await mgSearchDex(q,{doujin:MG.source==='doujinshi',offset:MG.offset,mode:MG.browseMode})).map(x=>({...x,srcTag:MG.source==='doujinshi'?'DJ':'MD'}))}
     const seen=new Set(MG.results.map(x=>x.id));
     const fresh=batch.filter(x=>!seen.has(x.id));
     MG.results=append?[...MG.results,...fresh]:fresh;
     MG.offset+=batch.length;
-    MG.hasMore=MG.source!=='anilist'&&batch.length>=20;
+    MG.hasMore=!['anilist','all','mangapill'].includes(MG.source)&&batch.length>=20;
     if(!MG.results.length&&!MG.err)MG.err=q?`No readable manga found for "${q}".`:'No titles found.';
   }catch(e){if(!append)MG.results=[];MG.err=e.message||'Search failed.'}
   finally{MG.busy=false;MG.moreBusy=false;if(VIEW==='manga')mangaPage()}
@@ -8411,6 +8501,7 @@ async function mgOpenDetail(item){
   MG.cur=item;MG.chapters=[];MG.chErr='';MG.descOpen=false;
   mgPush('detail');
   if(item.wcId){await mgLoadWCChapters()}
+  else if(item.mpPath){await mgLoadMPChapters()}
   else if(item.src==='mangadex'||item.mdId){await mgLoadChapters()}
   else{mangaPage();window.scrollTo(0,0)}
 }
@@ -8444,7 +8535,7 @@ function mgMarkRead(mangaId,chId,page,total,mangaObj,chLabel,pageFrac){
   if(!mangaId||!chId)return;
   const all=mgProg(),e=all[mangaId]||{read:{},last:null};
   e.last={chId,page:page||0,total:total||0,frac:typeof pageFrac==='number'?pageFrac:(e.last?.chId===chId?(e.last?.frac||0):0),at:Date.now(),chLabel:chLabel||e.last?.chLabel||''};
-  if(mangaObj&&mangaObj.id!=='local')e.manga={id:mangaObj.id,mdId:mangaObj.mdId,wcId:mangaObj.wcId,alId:mangaObj.alId,src:mangaObj.src,title:mangaObj.title,cover:mangaObj.cover,status:mangaObj.status,year:mangaObj.year,tags:mangaObj.tags,desc:mangaObj.desc};
+  if(mangaObj&&mangaObj.id!=='local')e.manga={id:mangaObj.id,mdId:mangaObj.mdId,wcId:mangaObj.wcId,mpPath:mangaObj.mpPath,alId:mangaObj.alId,src:mangaObj.src,title:mangaObj.title,cover:mangaObj.cover,status:mangaObj.status,year:mangaObj.year,tags:mangaObj.tags,desc:mangaObj.desc};
   if(total&&page>=total-1)e.read[chId]=1;
   all[mangaId]=e;mgSaveProg(all);
 }
@@ -8459,6 +8550,12 @@ async function mgFetchChPages(ch){
     const html=await mgWcFetch(`/chapters/${ch.id}/images?is_prev=False&current_page=1&reading_style=long_strip`);
     const doc=new DOMParser().parseFromString(html,'text/html');
     const raw=[...doc.querySelectorAll('img[src]')].map(i=>i.getAttribute('src')).filter(u=>u&&/^https?:\/\//i.test(u));
+    if(!raw.length)throw new Error('No pages returned for this chapter.');
+    res={pages:raw.map(u=>mgImgProxy(u)),altPages:raw};
+  }else if(ch.src==='mangapill'){
+    const html=await mgMpFetch(ch.id);
+    const doc=new DOMParser().parseFromString(html,'text/html');
+    const raw=[...doc.querySelectorAll('img[data-src], chapter-page img')].map(i=>i.getAttribute('data-src')||i.getAttribute('src')).filter(u=>u&&/^https?:\/\//i.test(u));
     if(!raw.length)throw new Error('No pages returned for this chapter.');
     res={pages:raw.map(u=>mgImgProxy(u)),altPages:raw};
   }else{
@@ -8529,7 +8626,7 @@ async function mgOpenLocalFiles(fileList){
       for(const f of imgFiles){const u=URL.createObjectURL(f);MG.blobs.push(u);imgs.push(u)}
     }
     if(!imgs.length){MG.err='No images found in that file or folder.';mangaPage();return}
-    MG.err='';
+    MG.err='';MG.lastLocal=title;
     mgPush('reader');
     MG.reader={manga:{id:'local',title},chIdx:-1,ch:{id:'local',ch:'',title:imgs.length+' pages'},pages:imgs,page:0,loading:false,err:'',local:true};
     MG.uiHide=false;MG.setOpen=false;
@@ -8712,7 +8809,7 @@ function mgCoverHTML(m){
 }
 function mangaCardHTML(m,idx,fromLib){
   const saved=mgInLib(m.id),pr=mgProg()[m.id],readN=Object.keys(pr?.read||{}).length;
-  const badge=fromLib?(readN?`<span class="mg-badge">${readN} read</span>`:''):(saved?'<span class="mg-badge lib">In library</span>':'');
+  const badge=fromLib?(readN?`<span class="mg-badge">${readN} read</span>`:''):(saved?'<span class="mg-badge lib">In library</span>':(m.srcTag&&MG.source==='all'?`<span class="mg-badge">${esc(m.srcTag)}</span>`:''));
   return `<article class="mg-card">
     ${badge}
     <button type="button" class="mg-cov-btn" data-a="mg-open" data-v="${fromLib?'lib':'res'}:${idx}">
@@ -8726,7 +8823,7 @@ function mangaCardHTML(m,idx,fromLib){
 }
 function mangaPage(){
   VIEW='manga';
-  if(!FEAT.games){document.body.classList.remove('mg-shell');app.innerHTML=featOffHTML('Games');return}
+  if(!FEAT.games||!FEAT.manga){document.body.classList.remove('mg-shell');app.innerHTML=featOffHTML(!FEAT.manga?'Manga':'Games');return}
   if(!document.body.classList.contains('mg-shell'))mgPush('hub');
   document.body.classList.add('mg-shell');
   const lib=mgLib(),px=mgProxy();
@@ -8762,7 +8859,7 @@ function mangaPage(){
       }
     }
     const bgCov=mgSafeUrl(m.cover)&&!/uploads\.mangadex\.org/i.test(m.cover)?`style="background-image:url('${esc(m.cover)}')"`:'';
-    const chHTML=(m.mdId||m.wcId)?(
+    const chHTML=(m.mdId||m.wcId||m.mpPath)?(
       `<div class="mg-ch-bar">
         <h3>${MG.chapters.length} chapters</h3>
         ${m.mdId?`<select id="mg-lang" aria-label="Chapter language" style="width:auto;min-width:96px">
@@ -8809,7 +8906,7 @@ function mangaPage(){
       <div class="mg-act-bar">
         ${contIdx>=0?`<button type="button" class="btn" data-a="mg-read" data-v="${contIdx}">${pr.last?.chId?'▶ Resume':'▶ Start'}</button>`:''}
         <button type="button" class="chip${saved?' on':''}" data-a="mg-lib-cur">${saved?'♥ In library':'♡ Add to library'}</button>
-        ${m.mdId||m.wcId?'<button type="button" class="chip" data-a="mg-refresh">↻ Refresh</button>':''}
+        ${m.mdId||m.wcId||m.mpPath?'<button type="button" class="chip" data-a="mg-refresh">↻ Refresh</button>':''}
       </div>
       ${m.desc?`<div class="mg-syn"><p class="mg-desc${MG.descOpen?'':' clamp'}">${esc(m.desc)}</p>${m.desc.length>180?`<button type="button" class="chip" data-a="mg-desc" style="margin-top:6px;font-size:11px;padding:3px 10px">${MG.descOpen?'Show less':'Show more'}</button>`:''}</div>`:''}
       ${(m.tags||[]).length?`<div class="mg-tags">${m.tags.map(t=>`<span class="mg-tag">${esc(String(t))}</span>`).join('')}</div>`:''}
@@ -8866,14 +8963,14 @@ function mangaPage(){
       <button type="button" class="btn alt" data-a="mg-exit" style="width:100%;min-height:46px;justify-content:center">← Back to LockInLah</button>
     </div>`;
   }else if(MG.activeSrc){
-    const sObj=MG_SOURCES.find(x=>x.id===MG.activeSrc)||MG_SOURCES[0];
+    const sObj=mgAllSources().find(x=>x.id===MG.activeSrc)||MG_BUILTIN_SOURCES[0];
     headTitle=sObj.name;
     body=`<form class="mg-search" id="mg-search-form">
-      <input type="search" id="mg-q" value="${esc(MG.q)}" placeholder="Search ${esc(sObj.name)}…" aria-label="Search manga">
+      <div class="mg-search-wrap"><input type="search" id="mg-q" value="${esc(MG.q)}" placeholder="Search ${esc(sObj.name)}…" aria-label="Search manga">${MG.q?'<button type="button" class="mg-search-clr" data-a="mg-q-clr" aria-label="Clear search">✕</button>':''}</div>
       <button type="submit" class="btn" ${MG.busy?'disabled':''}>${MG.busy?'Searching…':'Search'}</button>
     </form>
     <div class="mg-src-row">
-      ${MG.activeSrc!=='anilist'?`<div style="display:flex;gap:6px"><button type="button" class="chip${MG.browseMode==='popular'?' on':''}" data-a="mg-bmode" data-v="popular">Popular</button><button type="button" class="chip${MG.browseMode==='latest'?' on':''}" data-a="mg-bmode" data-v="latest">Latest</button></div>`:'<span></span>'}
+      ${!['anilist','mangapill'].includes(MG.activeSrc)?`<div style="display:flex;gap:6px"><button type="button" class="chip${MG.browseMode==='popular'?' on':''}" data-a="mg-bmode" data-v="popular">Popular</button><button type="button" class="chip${MG.browseMode==='latest'?' on':''}" data-a="mg-bmode" data-v="latest">Latest</button></div>`:'<span></span>'}
       ${MG.activeSrc==='auto'||MG.activeSrc==='doujinshi'?`<button type="button" class="chip${MG.readableOnly?' on':''}" data-a="mg-readable">✓ Readable only</button>`:''}
     </div>
     ${MG.err?`<p class="mut" style="margin:0 0 10px">${esc(MG.err)}</p>`:''}
@@ -8888,43 +8985,79 @@ function mangaPage(){
     </div>`;
     if(MG.browseTab==='local'){
       body=sub+`<div class="mg-local-drop" id="mg-drop">
-        <b>Local Source</b>
-        <p class="mut" style="margin:0;font-size:13px;max-width:300px">Drop a <code>.cbz</code> / <code>.zip</code> file or pick a chapter folder to read offline.</p>
+        <b>Read offline manga</b>
+        <p class="mut" style="margin:0;font-size:13px;max-width:310px">Open downloaded manga chapters directly in the reader — nothing is uploaded.</p>
+        <div class="mg-steps">
+          <div class="mg-step"><b>1. Pick files</b>Choose a <code>.cbz</code> / <code>.zip</code> archive or a folder of page images.</div>
+          <div class="mg-step"><b>2. Read smoothly</b>Vertical scroll, RTL or LTR with saved zoom &amp; swipe support.</div>
+        </div>
         <div class="mg-local-btns">
           <label class="btn mg-local-btn">Choose CBZ / ZIP / Images<input type="file" id="mg-local-files" accept=".cbz,.zip,image/*" multiple hidden></label>
           <label class="btn alt mg-local-btn">Choose chapter folder<input type="file" id="mg-local-dir" webkitdirectory multiple hidden></label>
         </div>
+        ${MG.lastLocal?`<p class="mut" style="margin:2px 0 0;font-size:12px">Last opened: <b>${esc(MG.lastLocal)}</b></p>`:''}
         ${MG.err?`<p class="mut" style="margin:0">${esc(MG.err)}</p>`:''}
       </div>`;
     }else if(MG.browseTab==='search'){
+      const enabled=mgEnabledSources().filter(s=>!s.custom);
+      const recs=mgRecents();
       body=sub+`<form class="mg-search" id="mg-search-form">
-        <input type="search" id="mg-q" value="${esc(MG.q)}" placeholder="Search all manga (One Piece, Frieren, Berserk)…" aria-label="Search manga">
+        <div class="mg-search-wrap"><input type="search" id="mg-q" value="${esc(MG.q)}" placeholder="Type any manga title…" aria-label="Search manga">${MG.q?'<button type="button" class="mg-search-clr" data-a="mg-q-clr" aria-label="Clear search">✕</button>':''}</div>
         <button type="submit" class="btn" ${MG.busy?'disabled':''}>${MG.busy?'Searching…':'Search'}</button>
       </form>
       <div class="mg-src-row">
-        <div style="display:flex;gap:6px;flex-wrap:wrap">${MG_SOURCES.map(s=>`<button type="button" class="chip${MG.source===s.id?' on':''}" data-a="mg-src" data-v="${s.id}">${esc(s.name.replace(' (MangaDex)','').replace(' Catalog',''))}</button>`).join('')}</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          <button type="button" class="chip${MG.source==='all'?' on':''}" data-a="mg-src" data-v="all">All sources</button>
+          ${enabled.map(s=>`<button type="button" class="chip${MG.source===s.id?' on':''}" data-a="mg-src" data-v="${s.id}">${esc(s.name.replace(' Catalog',''))}</button>`).join('')}
+        </div>
       </div>
+      ${!MG.results.length&&!MG.busy?`
+        ${recs.length?`<div class="mg-sec-lbl" style="display:flex;justify-content:space-between;align-items:center"><span>Recent searches</span><button type="button" class="chip" data-a="mg-rec-clr" style="font-size:11px;padding:2px 8px;min-height:24px">Clear</button></div><div class="mg-chips">${recs.map(r=>`<button type="button" class="chip" data-a="mg-q-pick" data-v="${esc(r)}">${esc(r)}</button>`).join('')}</div>`:''}
+        <div class="mg-sec-lbl">Popular searches</div>
+        <div class="mg-chips">${MG_POPULAR_Q.map(r=>`<button type="button" class="chip" data-a="mg-q-pick" data-v="${esc(r)}">${esc(r)}</button>`).join('')}</div>
+      `:''}
       ${MG.err?`<p class="mut" style="margin:0 0 10px">${esc(MG.err)}</p>`:''}
-      ${MG.results.length?`<div class="mg-grid">${MG.results.map((m,i)=>mangaCardHTML(m,i,false)).join('')}</div>`
-        :(MG.busy?'<p class="mut">Searching…</p>':'<p class="mut">Type any manga title above and press Enter.</p>')}`;
+      ${MG.results.length?`<div class="mg-grid">${MG.results.map((m,i)=>mangaCardHTML(m,i,false)).join('')}</div>
+        ${MG.hasMore?`<div style="text-align:center;margin-top:16px"><button type="button" class="btn alt" data-a="mg-more" ${MG.moreBusy?'disabled':''}>${MG.moreBusy?'Loading more…':'Load more manga'}</button></div>`:''}`:(MG.busy?'<p class="mut">Searching across sources…</p>':'')}`;
     }else{
-      const pins=mgPins();
+      const pins=mgPins(),dis=new Set(mgDisabled()),all=mgAllSources(),enabled=all.filter(s=>!dis.has(s.id));
       const row=s=>{
         const pinned=pins.includes(s.id);
         return `<div class="mg-src-item">
-          <button type="button" class="mg-src-go" data-a="mg-pick-src" data-v="${s.id}">
+          <button type="button" class="mg-src-go" data-a="${s.custom?'mg-open-cust':'mg-pick-src'}" data-v="${esc(s.custom?s.url:s.id)}">
             <span class="mg-src-ic" style="--sc:${s.color}"><svg viewBox="0 0 24 24">${s.svg}</svg></span>
             <span class="mg-src-tx"><b>${esc(s.name)}</b><small>${esc(s.lang)}</small></span>
           </button>
-          ${s.id==='anilist'?'':`<button type="button" class="mg-src-lat" data-a="mg-pick-lat" data-v="${s.id}">Latest</button>`}
+          ${s.custom||s.id==='anilist'?'':`<button type="button" class="mg-src-lat" data-a="mg-pick-lat" data-v="${s.id}">Latest</button>`}
           <button type="button" class="mg-src-pin${pinned?' on':''}" data-a="mg-pin-src" data-v="${s.id}" title="${pinned?'Unpin':'Pin'}" aria-label="${pinned?'Unpin':'Pin'}">${MG_PIN_SVG}</button>
         </div>`;
       };
-      const pinnedList=MG_SOURCES.filter(s=>pins.includes(s.id));
-      const otherList=MG_SOURCES.filter(s=>!pins.includes(s.id));
-      body=sub
+      const addBox=MG.addOpen?`<section class="mg-add-box">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><b>Manage &amp; add platforms</b><button type="button" class="chip" data-a="mg-add-toggle">Done</button></div>
+        <div>${all.map(s=>{
+          const on=!dis.has(s.id);
+          return `<div class="mg-add-row">
+            <div style="min-width:0;flex:1"><b>${esc(s.name)}</b><div class="mut" style="font-size:12px">${esc(s.lang)}</div></div>
+            <div style="display:flex;gap:6px;flex:none">
+              <button type="button" class="chip${on?' on':''}" data-a="mg-src-toggle" data-v="${esc(s.id)}" style="min-height:34px;padding:4px 12px">${on?'On':'Off'}</button>
+              ${s.custom?`<button type="button" class="chip" data-a="mg-cust-del" data-v="${esc(s.id)}" title="Remove" style="min-height:34px;padding:4px 9px">✕</button>`:''}
+            </div>
+          </div>`;
+        }).join('')}</div>
+        <div class="mg-add-form">
+          <b style="font-size:13px">Add another manga platform</b>
+          <input type="text" id="mg-cust-name" placeholder="Platform name (e.g. Webtoon, Viz)">
+          <input type="url" id="mg-cust-url" placeholder="https://...">
+          <button type="button" class="btn" data-a="mg-cust-add" style="min-height:40px">＋ Add platform</button>
+          ${MG.addMsg?`<p class="mut" style="margin:0;font-size:12px">${esc(MG.addMsg)}</p>`:''}
+        </div>
+      </section>`:'';
+      const pinnedList=enabled.filter(s=>pins.includes(s.id));
+      const otherList=enabled.filter(s=>!pins.includes(s.id));
+      body=sub+addBox
         +(pinnedList.length?`<div class="mg-sec-lbl">Pinned</div><div class="mg-src-list">${pinnedList.map(row).join('')}</div>`:'')
-        +(otherList.length?`<div class="mg-sec-lbl">${pinnedList.length?'More sources':'Sources'}</div><div class="mg-src-list">${otherList.map(row).join('')}</div>`:'');
+        +(otherList.length?`<div class="mg-sec-lbl">${pinnedList.length?'More sources':'Sources'}</div><div class="mg-src-list">${otherList.map(row).join('')}</div>`:'')
+        +`<div style="margin-top:14px"><button type="button" class="btn alt" data-a="mg-add-toggle" style="width:100%;min-height:44px;justify-content:center">＋ Manage / add platforms</button></div>`;
     }
   }
 
@@ -8956,6 +9089,19 @@ function mangaAction(a,b){
   else if(a==='mg-pick-lat'){MG.activeSrc=v;MG.source=v;MG.browseMode='latest';MG.q='';ls.set(MG_LASTSRC_KEY,v);mgPush('src');if(v==='anilist'){MG.results=[];mangaPage()}else mgDoSearch('')}
   else if(a==='mg-bmode'){MG.browseMode=v;mgDoSearch(MG.q)}
   else if(a==='mg-more'){mgDoSearch(MG.q,true)}
+  else if(a==='mg-q-clr'){MG.q='';MG.results=[];MG.err='';mangaPage();document.getElementById('mg-q')?.focus()}
+  else if(a==='mg-q-pick'){mgDoSearch(v)}
+  else if(a==='mg-rec-clr'){ls.set(MG_REC_KEY,[]);mangaPage()}
+  else if(a==='mg-add-toggle'){MG.addOpen=!MG.addOpen;MG.addMsg='';mangaPage()}
+  else if(a==='mg-src-toggle'){const d=mgDisabled(),i=d.indexOf(v);if(i>=0)d.splice(i,1);else d.push(v);mgSaveDisabled(d);mangaPage()}
+  else if(a==='mg-cust-add'){
+    const name=String(document.getElementById('mg-cust-name')?.value||'').trim().slice(0,40);
+    const url=String(document.getElementById('mg-cust-url')?.value||'').trim();
+    if(!name||!/^https?:\/\//i.test(url)){MG.addMsg='Enter a platform name and a valid https:// link.';mangaPage();return}
+    const list=mgCustomSources();list.push({id:'cust:'+Date.now().toString(36),name,url});ls.set(MG_CUST_KEY,list);MG.addMsg='Added '+name+'!';mangaPage();
+  }
+  else if(a==='mg-cust-del'){ls.set(MG_CUST_KEY,mgCustomSources().filter(x=>x.id!==v));mangaPage()}
+  else if(a==='mg-open-cust'){if(/^https?:\/\//i.test(v))window.open(v,'_blank','noopener,noreferrer')}
   else if(a==='mg-src-back'){MG.activeSrc=null;MG.err='';mangaPage()}
   else if(a==='mg-pin-src'){const p=mgPins(),i=p.indexOf(v);if(i>=0)p.splice(i,1);else p.push(v);mgSavePins(p);mangaPage()}
   else if(a==='mg-def-mode'){const c=mgCfg();c.mode=v;mgSaveCfg(c);mangaPage()}
@@ -8965,8 +9111,8 @@ function mangaAction(a,b){
   else if(a==='mg-readable'){MG.readableOnly=!MG.readableOnly;if(MG.q||MG.source==='doujinshi')mgDoSearch(MG.q);else mangaPage()}
   else if(a==='mg-back'){MG.cur=null;MG.chapters=[];MG.chErr='';MG.descOpen=false;mangaPage();window.scrollTo(0,0)}
   else if(a==='mg-desc'){MG.descOpen=!MG.descOpen;mangaPage()}
-  else if(a==='mg-refresh'){if(MG.cur?.wcId)mgLoadWCChapters();else mgLoadChapters()}
-  else if(a==='mg-sort'){MG.sort=MG.sort==='desc'?'asc':'desc';if(MG.cur?.wcId){MG.chapters.reverse();mangaPage()}else mgLoadChapters()}
+  else if(a==='mg-refresh'){if(MG.cur?.wcId)mgLoadWCChapters();else if(MG.cur?.mpPath)mgLoadMPChapters();else mgLoadChapters()}
+  else if(a==='mg-sort'){MG.sort=MG.sort==='desc'?'asc':'desc';if(MG.cur?.wcId||MG.cur?.mpPath){MG.chapters.reverse();mangaPage()}else mgLoadChapters()}
   else if(a==='mg-open-hist'){const it=mgProg()[v]?.manga;if(it)mgOpenDetail(it)}
   else if(a==='mg-setup'){MG.setupOpen=!MG.setupOpen;MG.setupMsg='';mangaPage()}
   else if(a==='mg-proxy-save'){
@@ -16938,6 +17084,7 @@ async function checkTimelineReminders(){
 const FEAT_INFO=[
   ['ai','AI','Revi chat, AI-written questions, and AI help to read timetables and make projects from your notes.','When off: Revi and every AI button are hidden and nothing is sent to an AI. You can still make a project by copying the prompt into your own AI (ChatGPT, Gemini, Claude) and pasting the reply.'],
   ['games','Games','The Games page (Anime quiz, Chess, Puzzles, Karaoke), Quiz Sprint, Live game, coins and leaderboards.','When off: all of these are hidden. Your coins and best scores are kept for when you turn it back on.'],
+  ['manga','Manga','The Manga reader inside Games (Library, History, Browse, Local CBZ/folder).','When off: the Manga card is hidden from Games. Your Library and reading history are kept.'],
   ['obsidian','Obsidian notes','Read your Obsidian vault on the Project page and make quizzes from a note.','When off: the Obsidian notes button is hidden and the linked folder stops syncing. The link is kept.']];
 function featuresSettings(){
   const autoUpd=updAutoOn();
