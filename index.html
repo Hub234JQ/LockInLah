@@ -1025,7 +1025,7 @@ body.chat-open #menufab:not(.open){z-index:40}
 .chatpanel .chmod{font-size:11px}.chatpanel .chmod select{min-height:28px!important;font-size:12px!important;border-radius:8px;padding-block:2px!important}
 .chatpanel .chbar .chmod{flex:1;min-width:0;border:0}
 .ai-head{display:flex;align-items:center;gap:8px}.ai-head h3{margin:0}
-.ai-sub{margin:4px 0 0;font-size:14px}
+.ai-sub{margin:0;font-size:12.5px}
 .ai-provs{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin:14px 0}
 .ai-prov{display:flex;flex-direction:column;align-items:flex-start;gap:1px;min-height:0;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);text-align:left;cursor:pointer;font:inherit}
 .ai-prov:hover{border-color:color-mix(in srgb,var(--co) 60%,var(--line))}
@@ -1043,28 +1043,13 @@ body.chat-open #menufab:not(.open){z-index:40}
 .ai-toggle{flex:none;width:42px;height:24px;min-height:0;padding:0;margin-top:2px;border:0;border-radius:99px;background:var(--line);position:relative;cursor:pointer}
 .ai-toggle::after{content:'';position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:transform .2s}
 .ai-toggle.on{background:var(--co)}.ai-toggle.on::after{transform:translateX(18px)}
-.ai-today{--tc:#60a5fa;--tcx:light-dark(color-mix(in srgb,var(--tc) 60%,#000),var(--tc))}.ai-today.in-set{padding:12px 14px;border:1px solid var(--line);border-radius:12px;box-shadow:none}
+.ai-today{--tc:#60a5fa;--tcx:light-dark(color-mix(in srgb,var(--tc) 60%,#000),var(--tc))}.ai-today.in-set{margin-top:12px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;box-shadow:none}
 .ai-today-home{flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 20px}
-.ai-home-summary{display:flex;align-items:center;gap:12px;min-width:0}
-.ai-home-summary p{margin:0;font-size:13px}
-.ai-home-ring{position:relative;display:grid;place-items:center;flex:none;width:48px;aspect-ratio:1;border-radius:50%;color:var(--tcx)}
-.ai-home-ring::before{content:'';position:absolute;inset:0;border-radius:inherit;padding:4px;background:conic-gradient(var(--tcx) 0 var(--ai-fill),color-mix(in srgb,var(--ink) 16%,transparent) var(--ai-fill) 100%);mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
-.ai-home-ring .svi{width:20px;height:20px;margin:0}
-.ai-th{display:flex;align-items:center;gap:12px}.ai-th .ov-kic{margin:0;flex:none}.ai-tt{flex:1;min-width:0}.ai-tt h3{margin:0;font-size:16px}.ai-tt p{margin:2px 0 0;font-size:13px}
-.ai-big{text-align:right;line-height:1}.ai-big b{display:block;font-size:26px;color:var(--tcx)}.ai-big small{font-size:11.5px;color:var(--mut)}
-.ai-models{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:6px}
-.ai-models li{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:10px;padding:7px 10px;border-radius:10px;background:color-mix(in srgb,var(--tc) 7%,transparent);font-size:13.5px}
-.ai-mname{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ai-mn{font-weight:700;min-width:2ch;text-align:right}
-.ai-ms{font-size:11.5px;font-weight:600;padding:2px 8px;border-radius:99px}.ai-ms.ok{color:var(--ok);background:var(--okz)}.ai-ms.no{color:var(--no);background:var(--noz)}
-.ai-note{margin:10px 0 0;font-size:12.5px}
-.ai-provlist{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px}
-.ai-prow{padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--tc) 7%,transparent);display:grid;gap:7px;min-width:0}
-.ai-ph{display:flex;align-items:center;gap:8px;min-width:0}.ai-ph b{flex:1;min-width:0;font-size:14.5px}
-.ai-rank{flex:none;display:grid;place-items:center;width:22px;height:22px;border-radius:50%;font-size:12px;font-weight:700;background:color-mix(in srgb,var(--tc) 22%,transparent);color:var(--tcx)}
-.ai-bar{height:9px;border-radius:99px;background:color-mix(in srgb,var(--ink) 12%,transparent);overflow:hidden}.ai-bar>i{display:block;height:100%;border-radius:inherit;background:var(--ok);transition:width .3s}.ai-bar>i.low{background:#e0a83a}
-.ai-bar.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;background:none}.ai-bar.seg>i{border-radius:99px;background:color-mix(in srgb,var(--ink) 12%,transparent)}.ai-bar.seg>i.on{background:var(--ok)}
-.ai-sub{margin:0;font-size:12.5px;color:var(--mut)}.ai-sub b{color:var(--ink);font-weight:600}
-.ai-chips{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:5px}.ai-chips li{font-size:12px;padding:3px 9px;border-radius:99px;border:1px solid var(--line);display:flex;gap:6px}.ai-chips li span{color:var(--ok)}.ai-chips li.no{opacity:.75}.ai-chips li.no span{color:var(--no)}
+.ai-today-summary{display:flex;align-items:center;gap:12px;min-width:0}
+.ai-today-summary p{margin:0;font-size:13px}
+.ai-today-ring{position:relative;display:grid;place-items:center;flex:none;width:48px;aspect-ratio:1;border-radius:50%;color:var(--tcx)}
+.ai-today-ring::before{content:'';position:absolute;inset:0;border-radius:inherit;padding:4px;background:conic-gradient(var(--tcx) 0 var(--ai-fill),color-mix(in srgb,var(--ink) 16%,transparent) var(--ai-fill) 100%);mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+.ai-today-ring .svi{width:20px;height:20px;margin:0}
 .chatpanel .chreset{flex:none;display:inline-flex;align-items:center;gap:5px;min-height:28px;padding:2px 10px;font-size:12px;color:var(--mut);margin-left:auto}.chatpanel .chreset:hover{color:var(--co)}.chatpanel .chreset .svi{width:14px;height:14px;margin:0}
 .chatpanel .chlatest{position:absolute;right:12px;top:var(--jump-top,56px);z-index:3;width:36px;height:36px;min-height:36px;padding:0;border-radius:50%;font-size:18px;display:grid;place-items:center;box-shadow:0 2px 8px rgba(0,0,0,.35)}
 .chatpanel .chlatest[hidden]{display:none}
@@ -3420,13 +3405,12 @@ const provOf=m=>GMODELS.includes(m)?'gemini':/^claude-/.test(m)?'claude':String(
 const pDay=p=>p==='openrouter'?utcDay():ptDay();
 function pUse(p){const a=ls.get(PUKEY,{})[p];return a&&a.day===pDay(p)?a:{day:pDay(p),n:0}}
 function pBump(p,lim){const all=ls.get(PUKEY,{}),a=pUse(p);if(lim)a.lim=Date.now();else a.n++;all[p]=a;ls.set(PUKEY,all)}
-const orReset=()=>{const d=new Date(),n=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate()+1)),left=n-d;return {at:n.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}),h:Math.floor(left/3600000),m:Math.floor(left%3600000/60000)}};
 function resetIn(){const p=Object.fromEntries(new Intl.DateTimeFormat('en-GB',{timeZone:'America/Los_Angeles',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}).formatToParts(new Date()).map(x=>[x.type,x.value]));
   const left=(86400-((+p.hour%24)*3600+(+p.minute)*60+(+p.second)))*1000,at=new Date(Date.now()+left);
   return {at:at.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}),h:Math.floor(left/3600000),m:Math.floor(left%3600000/60000)}}
 function usageHTML(){const u=usage(),r=resetIn(),rows=GMODELS.map(m=>{const e=u.m[m]||{n:0};return `<tr><td style="padding:2px 12px 2px 0">${esc(MNAME[m]||m)}</td><td style="padding:2px 12px 2px 0"><b>${e.n}</b></td><td class="mut">${e.lim?'<span style="color:var(--no)">limit reached</span>':''}</td></tr>`}).join('');
   return `<div class="gap"></div><b>Used today</b><table style="font-size:14px;margin:6px 0">${rows}</table><p class="mut" style="margin:0;font-size:13px">Counts this device only. Google resets the free daily limit at ${r.at} your time (in ${r.h}h ${r.m}m). Your exact limits per model are on <a href="https://aistudio.google.com/rate-limit" target="_blank" rel="noopener">AI Studio → Rate limit</a>. If one model says "limit reached", pick another model: each has its own limit.</p>`}
-function aiTodayHomeHTML(){
+function aiTodayHTML(inSettings=false){
   if(!FEAT.ai)return '';
   const provider=provNow();
   if(!provider)return '';
@@ -3445,34 +3429,13 @@ function aiTodayHomeHTML(){
     const used=pUse(provider).n;
     status=provider==='ollama'?'Runs on this device':`${used} ${used===1?'request':'requests'} used today`;
   }
-  return `<section class="zone ov-card ai-today ai-today-home" aria-labelledby="ai-home-title">
-    <div class="ai-home-summary">
-      <span class="ai-home-ring" style="--ai-fill:${fill}%" aria-hidden="true">${ic('sparkle')}</span>
-      <div><h3 id="ai-home-title">AI today</h3><p><b>${esc(PROVS[provider].name)}</b> <span class="mut">· ${esc(status)}</span></p></div>
+  return `<section class="zone ai-today ${inSettings?'in-set':'ov-card ai-today-home'}" aria-labelledby="ai-today-title">
+    <div class="ai-today-summary">
+      <span class="ai-today-ring" style="--ai-fill:${fill}%" aria-hidden="true">${ic('sparkle')}</span>
+      <div><h3 id="ai-today-title">AI today</h3><p><b>${esc(PROVS[provider].name)}</b> <span class="mut">· ${esc(status)}</span></p></div>
     </div>
-    <button class="chip" type="button" data-a="ai-settings">AI settings</button>
+    ${inSettings?'':'<button class="chip" type="button" data-a="ai-settings">AI settings</button>'}
   </section>`;
-}
-/* Detailed device-local usage and fallback order in AI Settings. */
-function aiTodaySettingsHTML(){
-  if(!FEAT.ai)return '';const first=provNow();if(!first)return '';
-  const order=first==='ollama'?[first]:[first,...provChain().filter(k=>k!==first)];
-  const u=usage(),g=resetIn(),o=orReset();
-  const rows=order.map((p,i)=>{const P_=PROVS[p],pu=pUse(p);let body='';
-    if(p==='gemini'){const left=GMODELS.filter(m=>!(u.m[m]||{}).lim).length;
-      body=`<div class="ai-bar seg" role="img" aria-label="${left} of ${GMODELS.length} models still free today">${GMODELS.map(m=>`<i class="${(u.m[m]||{}).lim?'':'on'}"></i>`).join('')}</div>
-      <p class="ai-sub"><b>${left===0?'All used up':left+' of '+GMODELS.length+' models'}</b>${left?' still free today':''} · ${pu.n} used · resets ${esc(g.at)} (in ${g.h}h ${g.m}m)</p>
-      <ul class="ai-chips">${GMODELS.map(m=>{const e=u.m[m]||{n:0};return `<li class="${e.lim?'no':''}">${esc(MNAME[m]||m)}<span>${e.lim?'used up':e.n?e.n+' used':'ready'}</span></li>`}).join('')}</ul>`}
-    else if(p==='openrouter'){const left=Math.max(0,OR_FREE_DAY-pu.n),out=!!pu.lim||left===0,pct=out?0:Math.round(left/OR_FREE_DAY*100);
-      body=`<div class="ai-bar" role="progressbar" aria-label="OpenRouter free requests left today" aria-valuemin="0" aria-valuemax="${OR_FREE_DAY}" aria-valuenow="${out?0:left}"><i style="width:${pct}%" class="${pct<20?'low':''}"></i></div>
-      <p class="ai-sub"><b>${out?'Used up for today':'About '+left+' of '+OR_FREE_DAY+' left'}</b> · ${pu.n} used · resets ${esc(o.at)} (in ${o.h}h ${o.m}m)</p>`}
-    else if(p!=='ollama')body=`<p class="ai-sub">${pu.n} used today</p>`;
-    return `<li class="ai-prow"><div class="ai-ph"><span class="ai-rank" aria-hidden="true">${i+1}</span><b>${esc(P_.name)}</b><span class="ai-ms ${i?'':'ok'}">${i?'Backup':'Used first'}</span></div>${body}</li>`}).join('');
-  const total=order.reduce((a,p)=>a+pUse(p).n,0);
-  return `<section class="zone ai-today in-set"><div class="ai-th"><span class="ov-kic">${ic('sparkle')}</span><div class="ai-tt"><h3>AI today</h3><p class="mut">How much free AI is left today</p></div><div class="ai-big"><b>${total}</b><small>${total===1?'question':'questions'}</small></div></div>
-    <ol class="ai-provlist">${rows}</ol>
-    <p class="mut ai-note">${order.length>1?`If ${esc(PROVS[order[0]].name)} is busy or used up, Revi moves to ${esc(PROVS[order[1]].name)} by itself. `:''}Counted on this device, so it's a close guess.${order.includes('gemini')?' <a href="https://aistudio.google.com/rate-limit" target="_blank" rel="noopener">Exact Gemini limits</a>':''}</p>
-    </section>`;
 }
 const requestSignal=(timeout,signal)=>signal?(AbortSignal.any?.([timeout,signal])||signal):timeout;
 function makeGemini(key){
@@ -11084,7 +11047,7 @@ function overviewPage(){
     const n=ovIn(e.date),d=ovDay(e.date),k=OV_KINDS[e.kind]?e.kind:'other';
     return `<li class="k-${k}${n<0?' past':''}"><div class="ov-date" aria-hidden="true"><b>${d.getDate()}</b><span>${esc(ovMon(d))}</span></div><div class="ov-body"><b>${esc(e.title)}</b><span class="ov-tag">${esc(OV_KINDS[k])}</span><div class="when">${esc(d.toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long',year:'numeric'}))} · <span class="${n>=0&&n<=7?'soon':''}">${ovWhen(n)}</span></div></div><div class="ov-acts"><button class="chip ov-ic" data-a="ov-edit" data-v="${esc(e.id)}" title="Edit" aria-label="Edit ${esc(e.title)}">✏️</button><button class="chip ov-ic" data-a="ov-del" data-v="${esc(e.id)}" title="Delete" aria-label="Delete ${esc(e.title)}">🗑️</button></div></li>`};
   const kpi=(v,l,a,cls='',icon='')=>`<button class="ov-kpi${cls}" data-a="${a}">${icon?`<i class="ov-kic" aria-hidden="true">${ic(icon)}</i>`:''}<b>${v}</b><span>${l}</span></button>`;
-  const aiToday=aiTodayHomeHTML();
+  const aiToday=aiTodayHTML();
   app.innerHTML=`<div class="dashboard-head"><div><h2 id="ov-head">📁 <span>${esc(PNAME)}</span>${EMPTY?'':'<button class="ov-ren" data-a="ov-rename" title="Rename project" aria-label="Rename project">✏️</button>'}</h2><p class="mut">Project overview</p></div><div class="row"><button class="btn alt" data-a="obs-open">Obsidian notes</button><button class="btn alt" data-a="projects" title="See, add or switch projects">📁 Switch project</button></div></div>
   <div class="ov-kpis">${kpi(`${tried}/${all.t}`,'questions tried','home','','book')}${kpi(tried?acc+'%':'–','right so far','home','','target')}${kpi(tu?tasks.length:'–',tu?'to-do left':'sign in for to-do',tu?'tracker-open':'see-login','','clipboard')}${kpi(next?esc(ovWhen(nIn)):'＋',next?'until '+esc(next.title):'add your next test','ov-jump',next&&nIn<=7?' soon':'','calendar')}</div>
   <div class="gap"></div>
@@ -13105,12 +13068,11 @@ function settings(){VIEW='settings';RV=null;const g={look:appearance(),study:'',
       <div class="ai-provs" role="group" aria-label="AI providers">${provList.map(([k,v])=>{const has=!!ls.get(v.key,''),st=cur===k?['use','In use']:has?['key','Key saved']:['','No key'];return `<button type="button" class="ai-prov ${pv===k?'on':''}" data-prov="${k}" aria-pressed="${pv===k}"><b>${esc(v.name)}</b><small>${v.free?'Free':'Paid'}</small><span class="ai-st ${st[0]}">${st[1]}</span></button>`}).join('')}</div>
       <div class="ai-detail"><p class="mut ai-cost">${esc(P_.cost)}</p>`;
       if(key){h+=`<div class="ai-keyrow"><span class="ai-key">${esc(P_.name)} key …${esc(String(key).slice(-4))}</span><div class="ai-acts">${cur!==pv?`<button class="btn" data-a="guse">Use ${esc(P_.name)}</button>`:''}<button class="chip" data-a="gtest">Test</button><button class="chip" data-a="gdel">Remove</button></div></div>${modelSel(pv)}`
-        +(ISADMIN?`<div class="ai-sw"><button type="button" class="ai-toggle ${aiUnfiltered()?'on':''}" role="switch" aria-checked="${aiUnfiltered()}" data-a="ai-unf" aria-label="Lowest safety filter"></button><div><b>Lowest safety filter</b> <span class="tag">Admin</span><small>${pv==='gemini'?"Gemini's adjustable filters off. Google's fixed limits stay.":'Answers directly. '+esc(P_.name)+' models keep their built-in limits.'}</small></div></div>`:'')
-        +(pv===cur?aiTodaySettingsHTML():'')}
+        +(ISADMIN?`<div class="ai-sw"><button type="button" class="ai-toggle ${aiUnfiltered()?'on':''}" role="switch" aria-checked="${aiUnfiltered()}" data-a="ai-unf" aria-label="Lowest safety filter"></button><div><b>Lowest safety filter</b> <span class="tag">Admin</span><small>${pv==='gemini'?"Gemini's adjustable filters off. Google's fixed limits stay.":'Answers directly. '+esc(P_.name)+' models keep their built-in limits.'}</small></div></div>`:'')}
       else h+=`<p class="ai-steps">Get a key at <a href="${P_.get}" target="_blank" rel="noopener">${esc(P_.where)}</a>${P_.free?'':' (add some credits)'}, then paste it here.</p>
       <div class="row"><input type="password" id="gkey" placeholder="Paste your ${esc(P_.name)} API key" aria-label="${esc(P_.name)} API key" autocomplete="off" style="flex:1 1 240px"><button class="btn" data-a="gsave">Save key</button></div>`;
       h+=`</div>`;
-      h+=`<p class="mut" id="gmsg" style="margin:8px 0 0">${esc(GMSG)}</p></section>`;
+      h+=`<p class="mut" id="gmsg" style="margin:8px 0 0">${esc(GMSG)}</p>${aiTodayHTML(true)}</section>`;
       g.ai=h;h='';
     }
   if(!GATE&&!(window.claude&&window.claude.use)){const hasK=Object.values(PROVS).some(v=>ls.get(v.key,''));
