@@ -9599,14 +9599,19 @@ function mgFeedUrl(value,base){
 }
 async function mgLoadLinkFeed(catalog,url){
   const request=catalog.request=new AbortController();
-  catalog.busy=true;catalog.error='';mangaPage();
+  catalog.busy=true;catalog.error='';catalog.failedUrl=null;mangaPage();
+  let failure='Could not reach the OPDS 2 feed. Use its direct feed URL and check that it allows browser access.';
   try{
     const response=await fetch(url,{signal:request.signal,credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',headers:{Accept:'application/opds+json, application/json'}});
-    if(!response.ok)throw new Error('Catalog unavailable');
+    if(!response.ok){
+      failure=`The feed returned HTTP ${response.status}. Check the direct feed URL or try again.`;
+      throw new Error(failure);
+    }
+    failure='This URL did not return an OPDS 2 catalog with a publication list.';
     const data=await response.json();
-    const groups=Array.isArray(data.groups)?data.groups:[];
-    const publications=[...(Array.isArray(data.publications)?data.publications:[]),...groups.flatMap(group=>Array.isArray(group?.publications)?group.publications:[])];
-    if(!Array.isArray(data.publications)&&!Array.isArray(data.groups))throw new Error('Invalid catalog');
+    const groups=Array.isArray(data?.groups)?data.groups:[];
+    const publications=[...(Array.isArray(data?.publications)?data.publications:[]),...groups.flatMap(group=>Array.isArray(group?.publications)?group.publications:[])];
+    if(!Array.isArray(data?.publications)&&!groups.some(group=>Array.isArray(group?.publications)))throw new Error(failure);
     for(const publication of publications){
       const title=publication?.metadata?.title;
       if(typeof title!=='string'||!title.trim())continue;
@@ -9626,7 +9631,7 @@ async function mgLoadLinkFeed(catalog,url){
     const nextUrl=mgFeedUrl(next?.href,url);
     catalog.next=nextUrl?.origin===catalog.url.origin&&nextUrl.href!==url.href?nextUrl:null;
   }catch{
-    if(!request.signal.aborted)catalog.error='This catalog could not load. Check that it is an OPDS 2 feed that allows browser access.';
+    if(!request.signal.aborted){catalog.error=failure;catalog.failedUrl=url}
   }finally{
     if(MG.linkCatalog===catalog){catalog.busy=false;mangaPage()}
   }
@@ -9644,7 +9649,12 @@ function mgRenderLinkCatalog(nav){
       ${titles.length>1?`<div class="chips">${[['catalog',catalog.item.feed?'Catalog':'Saved titles'],['latest',catalog.item.feed?'Latest':'Recently saved']].map(([key,label])=>`<button type="button" class="chip${catalog.sort===key?' on':''}" data-a="mg-link-sort" data-v="${key}" aria-pressed="${catalog.sort===key}">${label}</button>`).join('')}</div>`:''}
       <button type="button" class="chip" data-a="mg-catalog-add">Add title link</button>
     </div>
-    ${catalog.busy?'<p class="mut" role="status">Loading catalog…</p>':catalog.error?`<p class="mut" role="status">${esc(catalog.error)}</p>`
+    ${catalog.busy?'<p class="mut" role="status">Loading catalog…</p>':catalog.error?`<section class="zone mg-link-actions">
+      <h3>Catalog unavailable</h3>
+      <p class="mut" role="status">${esc(catalog.error)}</p>
+      <div class="row"><button type="button" class="btn alt" data-a="mg-link-website">Use as website link</button>
+        <button type="button" class="chip" data-a="mg-link-retry">Retry feed</button></div>
+    </section>`
       :!titles.length&&!catalog.item.feed?'<section class="zone"><h3>No titles saved from this website</h3><p class="mut">Add a manga or chapter link to build your list. To import a catalog automatically, add an OPDS 2 feed.</p></section>'
       :!items.length?`<p class="mut">${titles.length?'No matching titles.':'This catalog has no readable titles.'}</p>`:''}
     <div class="mg-grid" aria-label="Catalog titles">${items.map((item,i)=>{
@@ -9656,7 +9666,7 @@ function mgRenderLinkCatalog(nav){
         <div class="mg-card-grad"><h3 class="mg-card-title">${esc(item.name)}</h3></div>
       </button></article>`;
     }).join('')}</div>
-    ${catalog.next?`<div class="gap"></div><button type="button" class="chip" data-a="mg-link-more" ${catalog.busy?'disabled':''}>Load more</button>`:''}
+    ${catalog.next&&!catalog.error?`<div class="gap"></div><button type="button" class="chip" data-a="mg-link-more" ${catalog.busy?'disabled':''}>Load more</button>`:''}
   </div>${nav}`;
   const search=document.getElementById('mg-link-search');
   if(search)search.onsubmit=event=>{
@@ -9965,7 +9975,7 @@ function mangaPage(){
           <input type="text" id="mg-cust-name" aria-label="Name (optional)" placeholder="Name (optional)" maxlength="80">
           <input type="url" id="mg-cust-url" aria-label="Manga or chapter URL" placeholder="https://…" required>
           <input type="url" id="mg-cust-cover" aria-label="Cover image URL (optional)" placeholder="Cover image URL (optional)">
-          <label><input type="checkbox" id="mg-cust-feed"> OPDS 2 catalog link</label>
+          <label><input type="checkbox" id="mg-cust-feed"> This URL is a direct OPDS 2 feed</label>
           <button type="submit" class="btn" style="min-height:40px">＋ Add link</button>
           <p class="mut" id="mg-link-status" role="status" style="margin:0;font-size:12px">${esc(MG.addMsg)}</p>
         </form>
@@ -10063,6 +10073,19 @@ function mangaAction(a,b){
   else if(a==='mg-preview-link'&&MG.linked){MG.linked.preview=true;mangaPage()}
   else if(a==='mg-link-sort'&&MG.linkCatalog){MG.linkCatalog.sort=v;mangaPage()}
   else if(a==='mg-link-more'&&MG.linkCatalog?.next&&!MG.linkCatalog.busy)mgLoadLinkFeed(MG.linkCatalog,MG.linkCatalog.next);
+  else if(a==='mg-link-retry'&&MG.linkCatalog?.failedUrl&&!MG.linkCatalog.busy)mgLoadLinkFeed(MG.linkCatalog,MG.linkCatalog.failedUrl);
+  else if(a==='mg-link-website'&&MG.linkCatalog?.item.feed&&MG.linkCatalog.key===mgLinkKey()){
+    const catalog=MG.linkCatalog, item={...catalog.item,feed:false};
+    for(const key of [catalog.key,MG_CUST_KEY]){
+      const entries=ls.get(key,[]);
+      if(entries.some(entry=>entry.id===item.id)){
+        ls.set(key,entries.map(entry=>entry.id===item.id?item:entry));
+        break;
+      }
+    }
+    Object.assign(catalog,{item,items:[],next:null,query:'',sort:'catalog',error:'',failedUrl:null});
+    mangaPage();app.querySelector('[data-a="mg-catalog-add"]')?.focus();
+  }
   else if(a==='mg-close-catalog'||a==='mg-catalog-add'){
     mgClearLinkCatalog();
     if(history.state?.mg==='link-catalog')history.replaceState({mg:'hub'},'');

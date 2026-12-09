@@ -20,6 +20,8 @@ Codex and Claude use this file to coordinate changes on the shared GitHub reposi
 
 ## 9 December 2026
 
+- **Saved manga feed recovery** (Codex). Failed OPDS requests now offer Retry feed and Use as website link. Converting the entry keeps its saved URL and name and stops requesting it as a feed. The error distinguishes a request failure from a response without an OPDS publication list. Verified retry, conversion after reload and normal OPDS pagination in Chromium at 320, 390 and 1440 px.
+
 - **Saved website shortcuts** (Codex). A homepage stays available through Open original and no longer appears as a manga card. A saved source with zero titles explains how to add a chapter link or an OPDS 2 feed. Search and sorting appear when there are titles to browse. Verified website shortcuts, saved chapters and OPDS feeds in Chromium at 320, 390 and 1440 px.
 
 - **Native saved-source catalogs** (Codex). Custom sources open a searchable cover grid with Latest sorting. Add covers to saved links or use a browser-accessible OPDS 2 feed for titles and covers. Direct images open in Manga and website previews are optional. Open original is always available for sites with embedding restrictions or verification screens. Verified layouts, title filtering, direct images, optional embedding, OPDS pagination and account isolation in Chromium at 320, 390 and 1440 px.
