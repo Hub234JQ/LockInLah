@@ -9036,7 +9036,7 @@ function watchPlayerHTML(run){
     </div>
     <p id="bonus-media-error" class="mut" role="status" hidden>This clip could not play. Choose another clip on the timeline.</p>
     <div id="bonus-compile-export">
-      ${run.compilation?`<label class="field export-quality">Download quality<select id="bonus-export-quality">${[['copy','Fastest · original quality (same-format videos)'],['fast','Fast · 360p'],['standard','Standard · 540p'],['high','High · 720p (slowest)']].map(([v,l])=>`<option value="${v}"${ls.get('rq-export-quality','copy')===v?' selected':''}>${l}</option>`).join('')}</select><small class="mut">Fastest skips re-encoding, so clips may start up to a few seconds early. If your videos differ in format it switches to Fast.</small></label>`:''}${run.compilation?'<div class="row"><button class="btn alt" type="button" data-a="restricted-anime-compilation-download">Download video</button><button class="chip" type="button" data-a="restricted-anime-compilation-new">New video</button><button class="chip" type="button" data-a="restricted-anime-compilation-realtime" hidden>Export in real time</button><button class="chip" type="button" data-a="restricted-anime-compilation-cancel" hidden>Cancel export</button></div>':`<div class="field"><label for="watch-playlist">Playlist</label><select id="watch-playlist">${run.rounds.map((clip,index)=>`<option value="${index}">${esc(clip.title)}</option>`).join('')}</select></div>`}
+      ${run.compilation?`<label class="field export-quality">Download quality<select id="bonus-export-quality">${[['copy','Fastest · source resolution'],['fast','Fast · 360p'],['standard','Standard · 540p'],['high','High · 720p (slowest)']].map(([v,l])=>`<option value="${v}"${ls.get('rq-export-quality','copy')===v?' selected':''}>${l}</option>`).join('')}</select><small class="mut">Fastest copies compatible video, so clips may start a little early. Mixed video formats are encoded at the largest source resolution and may take longer.</small></label>`:''}${run.compilation?'<div class="row"><button class="btn alt" type="button" data-a="restricted-anime-compilation-download">Download video</button><button class="chip" type="button" data-a="restricted-anime-compilation-new">New video</button><button class="chip" type="button" data-a="restricted-anime-compilation-realtime" hidden>Export in real time</button><button class="chip" type="button" data-a="restricted-anime-compilation-cancel" hidden>Cancel export</button></div>':`<div class="field"><label for="watch-playlist">Playlist</label><select id="watch-playlist">${run.rounds.map((clip,index)=>`<option value="${index}">${esc(clip.title)}</option>`).join('')}</select></div>`}
       <p class="mut aq-hint">Keyboard · Space play/pause · ← / → skip 10 seconds</p>
       <p class="mut" id="bonus-compile-export-status" role="status"></p>
     </div>
@@ -9303,7 +9303,7 @@ async function downloadCompilation(run){
   const {controller}=job,signal=controller.signal;
   const message=text=>setBonusExportMessage(job,text);
   const quality=app.querySelector('#bonus-export-quality')?.value||'copy';ls.set('rq-export-quality',quality);
-  let worker,started=0,step='',encoding=quality!=='copy';
+  let worker,started=0,step='',operation=quality==='copy'?'Cutting':'Encoding';
   const left=f=>{
     if(!started||f<0.02)return '';
     const sec=(Date.now()-started)/1000*(1-f)/f;
@@ -9312,17 +9312,18 @@ async function downloadCompilation(run){
   const show=f=>message(step+` (${Math.round(f*100)}%)`+left(f));
   const timeout=setTimeout(()=>controller.abort(new Error('The video encoder took too long to load.')),90000);
   try{
-    worker=new Worker('./js/compilation-export-worker.js');
-    const bytes=await new Promise((resolve,reject)=>{
+    worker=new Worker('./js/compilation-export-worker.js?v=source-resolution');
+    const {bytes,width,height}=await new Promise((resolve,reject)=>{
       signal.addEventListener('abort',()=>reject(signal.reason),{once:true});
       worker.onerror=()=>reject(new Error('The video encoder could not start.'));
       worker.onmessage=({data})=>{
         if(data.type==='ready'){clearTimeout(timeout);started=Date.now();message('Preparing clips…')}
-        else if(data.type==='fallback'){encoding=true;message('Videos differ in format, so using Fast (360p) instead…')}
-        else if(data.type==='progress'){step=`${encoding?'Encoding':'Cutting'} clip ${data.index} of ${data.count}`;show(data.value)}
+        else if(data.type==='fallback'){operation='Encoding';message(`Mixed video formats. Encoding at ${data.width} × ${data.height}…`)}
+        else if(data.type==='audio'){operation='Matching audio for';message('Keeping the original video and matching audio…')}
+        else if(data.type==='progress'){step=`${operation} clip ${data.index} of ${data.count}`;show(data.value)}
         else if(data.type==='fraction')show(data.value);
         else if(data.type==='combine')message('Joining clips into one MP4…');
-        else if(data.type==='complete')resolve(data.bytes);
+        else if(data.type==='complete')resolve(data);
         else if(data.type==='error')reject(new Error(data.message));
       };
       worker.postMessage({quality,clips:run.rounds.map(({file,clipStart,clipLength})=>({file,clipStart,clipLength}))});
@@ -9330,7 +9331,8 @@ async function downloadCompilation(run){
     signal.throwIfAborted();
     if(!bytes?.length)throw new Error('The video encoder returned an empty file.');
     saveFile('lockinlah-compilation.mp4',bytes,'video/mp4',null);
-    message(`MP4 ready in ${Math.max(1,Math.round((Date.now()-started)/1000))} s. Check your downloads.`);
+    const size=width&&height?` · ${width} × ${height}`:'';
+    message(`MP4 ready in ${Math.max(1,Math.round((Date.now()-started)/1000))} s${size}. Check your downloads.`);
   }catch(error){
     const cancelled=error.name==='AbortError';
     job.fallback=!cancelled;

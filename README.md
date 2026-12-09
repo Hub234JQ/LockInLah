@@ -185,7 +185,7 @@ In **Compilation**, set the clip length in seconds and the total in minutes. The
 
 Use **Space** to play or pause and **←** or **→** to skip 10 seconds across clip boundaries. Click or tap the picture to play or pause. The volume slider remembers your last level. The controls sit below the picture so subtitles stay visible.
 
-**Download video** exports one MP4 with audio on the device. You can switch pages inside LockInLah while it works. Keep the browser tab open. Export progress and cancellation are available from other pages. **Back to setup** asks before closing the player, and a running export continues after you confirm. If the faster encoder is unavailable, choose **Export in real time**.
+**Download video** exports one MP4 with audio on the device. You can switch pages inside LockInLah while it works. Keep the browser tab open. Export progress and cancellation are available from other pages. **Back to setup** asks before closing the player, and a running export continues after you confirm. If the faster encoder is unavailable, choose **Export in real time**. **Fastest · source resolution** copies compatible video and matches the audio separately when needed. Mixed video formats encode at the largest source resolution. Choose **Fast · 360p** when a smaller file is more important.
 
 ## Development handoff
 
