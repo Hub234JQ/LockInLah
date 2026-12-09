@@ -20,6 +20,12 @@ Codex and Claude use this file to coordinate changes on the shared GitHub reposi
 
 ## 9 December 2026
 
+- **Manga AniList Sync & Mihon `.tachibk` Backup Import** (Antigravity, owner asked).
+  - **AniList Sync (`Manga → More → AniList Sync`, `amlq-manga-al`, `mgSyncAniList`):** Pulls public `MediaListCollection(type: MANGA)` from AniList using the same username tracked in Mihon (e.g. `GokuJQ`) and merges titles, covers, and chapter progress (`alProg`) into `amlq-manga-lib`.
+  - **Mihon `.tachibk` Import (`Manga → More → Import Mihon Backup`, `mgProtoRead`, `mgImportTachibk`):** Decodes gzipped Protobuf `.tachibk` backups 100% locally in-browser (`DecompressionStream('gzip')` + Mihon `BackupManga`/`BackupChapter` wire tags) and imports favorites + max read chapter number.
+  - **Auto-match & Resume (`mgAutoMatchSource`, `mgApplySyncedProg`):** Opening any synced/imported manga automatically matches readable chapters on WeebCentral (or MangaDex fallback) and marks chapters `<= alProg` as read so Resume jumps straight to the next unread chapter.
+  - **Verified:** `node --check`, headless Edge at 375 px (live AniList sync for `GokuJQ` imported 4 manga + covers cleanly; synthetic gzipped `.tachibk` decoded title & `12.5` read chapter; zero overflow, zero page errors).
+
 - **Manga Expressive Voice-Over & AI by task** (Antigravity, owner asked).
   - **Reader Voice-Over (`data-mg-r="voice"`, `mgVoiceLoop`, `mgReadScriptVision`, `mgPlayGeminiTTS`, `mgPlayBrowserVoices`):** Monochrome speaker toggle in the Manga Reader top bar reads each manga page aloud panel-by-panel with character acting (Narrator = Charon, Male = Puck, Female = Kore) using **Gemini 3.8 Flash TTS** (`gemini-3.8-flash-tts`, multi-speaker with per-line emotion/style annotations) with automatic fallback to Natural browser neural voices (`speechSynthesis`), floating live subtitle pill (`#mg-r-sub`), auto-scroll/auto-next page, and **Voice speed** (`0.85×`, `1×`, `1.15×`, `1.3×`) in Reader `⚙` settings.
   - **Settings → AI → AI by task (`amlq-manga-ai`, `data-a="mg-ai-pick"`):** Lets the user keep **OpenRouter** (or any provider) for **Chat & Study (Revi / Quizzes)** while assigning **Gemini (best)** or **OpenRouter** specifically to **Manga Voice-Over**.
