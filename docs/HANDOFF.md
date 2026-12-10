@@ -20,6 +20,11 @@ Codex and Claude use this file to coordinate changes on the shared GitHub reposi
 
 ## 10 December 2026
 
+- **Customizable Sidebar (Manga under Fun, Animated Edit Mode, Drag & Drop, Add/Delete, Save)** (Antigravity, owner asked).
+  - Moved **Manga** directly under **Fun ▾** alongside **Games** and **Smart Watch Folder** (`navDefaultLayout`, `html.no-manga [data-page="manga"]`).
+  - Built a dynamic, customizable desktop sidebar (`amlq-nav-layout`, synced via Firebase) with an **Edit sidebar** mode featuring subtle wiggle/pop animations, drag-and-drop reordering and cross-section moves (with glowing `.nav-drop-before` / `.nav-drop-inside` drop indicators), **+ Section**, **+ Page** (any LockInLah page or custom URL), **Delete (`✕`)**, **Reset default**, and **Save / Cancel**.
+  - **Verified:** `node --check` and headless Edge visual screenshots at 1366 px (normal, Edit mode, add custom section + page + Save, click Manga from sidebar) and mobile 375 px (zero overflow, zero page errors).
+
 - **AI Token & Quota Optimization (3 Iterations)** (Antigravity, owner asked).
   - **Iteration 1 (Context pruning in `ask()`):** Only inject `appGuideCtx()` when the user asks about app/website features; only inject `screenCtx()` (capped at 1,400 chars) when relevant; slice `PROJ.files[q.l]` to a keyword-centered 4,500-char excerpt instead of 15,000 chars; trim Revi history from 30 to 10 turns and compact older assistant replies to 650 chars.
   - **Iteration 2 (Persistent caching & deduplication):** Persisted `Q_DEEP` quiz breakdowns in `localStorage` (`q-deep-cache`, LRU 120), persisted Manga Voice-Over page scripts in `sessionStorage` (`mg-vo-scripts`, LRU 25), and added in-flight dedupe + LRU response cache + object-JSON fallback parsing to `askJson()`.
