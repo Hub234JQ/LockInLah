@@ -275,8 +275,28 @@ h1:focus,h2:focus,h3:focus,[tabindex="-1"]:focus{outline:none}.start-timer b{dis
 .cls-item small{font-size:11px;color:var(--mut);line-height:1.25}
 .cls-pill{display:inline-block;width:fit-content;font-size:10px;font-weight:600;padding:1px 6px;border-radius:99px;border:1px solid var(--line);color:var(--mut);margin-top:2px}
 .cls-item.elearn .cls-pill{border-color:rgba(56,189,248,.4);color:#7dd3fc;background:rgba(56,189,248,.12)}
-@media(max-width:1050px){.cls-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
-@media(max-width:680px){.cls-grid{grid-template-columns:1fr}.sem-wk{flex:0 0 82vw;max-width:290px}.ov-tmeta{grid-template-columns:1fr}}
+.cls-free{font-size:12px;color:var(--mut);padding:10px 4px;text-align:center;border:1px dashed var(--line);border-radius:10px}
+.tt-srow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+.tt-srow:first-child{border-top:0;padding-top:2px}
+.tt-srow b{display:block;font-size:13.5px}
+.tt-srow small{display:block;font-size:12px;color:var(--mut);margin-top:2px}
+.feat-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.feat-search{position:relative;flex:0 1 260px;min-width:180px}
+.feat-search .svi{position:absolute;left:10px;top:50%;transform:translateY(-50%);width:15px;height:15px;margin:0;color:var(--mut);pointer-events:none}
+.feat-search input{width:100%;height:36px;padding:4px 10px 4px 32px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:13px;box-sizing:border-box}
+.feat-search input:focus{outline:none;border-color:var(--co)}
+.feat-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.feat-card{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:8px;min-width:0;transition:border-color .15s}
+.feat-card:hover{border-color:color-mix(in srgb,var(--co) 45%,var(--line))}
+.feat-card-h{display:flex;align-items:center;gap:7px;min-width:0}
+.feat-card-h .svi{margin:0;width:16px;height:16px;color:var(--co);flex:none}
+.feat-card-h h4{margin:0;font-size:13.5px;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.feat-card p{margin:0;font-size:12px;color:var(--mut);line-height:1.35;flex:1}
+.feat-card .feat-sw{width:100%;justify-content:center;min-height:32px;padding:4px 10px;font-size:12.5px}
+.feat-empty{grid-column:1/-1;text-align:center;padding:18px;font-size:13px;color:var(--mut)}
+@media(max-width:1050px){.cls-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.feat-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:680px){.cls-grid{grid-template-columns:1fr}.feat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.sem-wk{flex:0 0 82vw;max-width:290px}.ov-tmeta{grid-template-columns:1fr}}
+@media(max-width:420px){.feat-grid{grid-template-columns:1fr}}
 .ov-ic{min-width:40px;min-height:40px;justify-content:center;padding:0 10px}
 .ov-list{list-style:none;margin:14px 0 0;padding:0}
 .ov-list>li{display:flex;gap:14px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}.ov-list>li:first-child{border-top:0;padding-top:4px}
@@ -14078,7 +14098,7 @@ function ovLoadAll(){
   }
   return out.sort((x,y)=>x.date.localeCompare(y.date));
 }
-const TT={view:['sem','classes','list'].includes(ls.get('amlq-tt-view','sem'))?ls.get('amlq-tt-view','sem'):'sem',proj:'all',form:false,edit:null,editPid:'',prefillDate:'',msg:''};
+const TT={view:['sem','classes','list'].includes(ls.get('amlq-tt-view','sem'))?ls.get('amlq-tt-view','sem'):'sem',proj:'all',form:false,edit:null,editPid:'',prefillDate:'',msg:'',hideEl:ls.get('amlq-cls-hide-el',true)!==false,use24:!!ls.get('amlq-cls-24h',false)};
 const OV_KINDS={test:'Test',deadline:'Project deadline',presentation:'Presentation / Project',lab:'Lab / practical',hbl:'HBL (no class)',other:'Other'};
 const OV_TEST_PROCTOR={'':'— Any',proctored:'Proctored (F2F)','non-proctored':'Non-proctored (Online)'};
 const OV_TEST_BOOK={'':'— Any',open:'Open book',closed:'Closed book'};
@@ -14155,10 +14175,53 @@ const OV_Y2S2_PRESET=[
   {title:'DBBD Assignment — Snowflake (30%)',date:'2027-02-17',kind:'deadline',desc:'Snowflake assignment submission (30%)'},
   {title:'MLO Assignment (45%)',date:'2027-02-18',kind:'deadline',desc:'Assignment submission (45%)'}
 ];
+function ovFmtTimeRange(str,use24){
+  if(use24)return str;
+  return String(str).replace(/\b(\d{1,2}):(\d{2})\b/g,(_,h,m)=>{
+    const n=Number(h),ap=n>=12?'PM':'AM',h12=n%12||12;
+    return `${h12}:${m} ${ap}`;
+  });
+}
 function ovClassesHTML(){
   const todayDow=new Date().getDay();
-  return `<div class="sem-bar"><div><b>Weekly Classes (Mon – Fri)</b><p class="mut">NYP Year 2 Semester 2 · Tests &amp; presentations fall on each module’s class day</p></div></div>
-  <div class="cls-grid">${OV_CLASSES.map(d=>`<div class="cls-day${todayDow===d.day?' today':''}"><div class="cls-dh"><b>${esc(d.label)}</b>${todayDow===d.day?'<span class="sem-now">TODAY</span>':''}</div>${d.items.map(c=>`<div class="cls-item${c.elearn?' elearn':''}"><span class="cls-t">${esc(c.time)}</span><strong>${esc(c.mod)}</strong><small>${esc(c.kind)}</small><small>${esc(c.loc)} · ${esc(c.lec)}</small><span class="cls-pill">${c.elearn?'E-Learning (No F2F)':'In-person · '+esc(c.wks)}</span></div>`).join('')}</div>`).join('')}</div>`;
+  const modeTxt=`${TT.use24?'24-hr':'12-hr'} · ${TT.hideEl?'E-Learning hidden':'Showing E-Learning'}`;
+  return `<div class="sem-bar"><div><b>Weekly Classes (Mon – Fri)</b><p class="mut">NYP Year 2 Semester 2 · ${esc(modeTxt)}</p></div><button type="button" class="btn alt" data-a="tt-settings">${ic('gear')} Timetable settings</button></div>
+  <div class="cls-grid">${OV_CLASSES.map(d=>{
+    const list=TT.hideEl?d.items.filter(c=>!c.elearn):d.items;
+    return `<div class="cls-day${todayDow===d.day?' today':''}"><div class="cls-dh"><b>${esc(d.label)}</b>${todayDow===d.day?'<span class="sem-now">TODAY</span>':''}</div>${list.length?list.map(c=>`<div class="cls-item${c.elearn?' elearn':''}"><span class="cls-t">${esc(ovFmtTimeRange(c.time,TT.use24))}</span><strong>${esc(c.mod)}</strong><small>${esc(c.kind)}</small><small>${esc(c.loc)} · ${esc(c.lec)}</small><span class="cls-pill">${c.elearn?'E-Learning (No F2F)':'In-person · '+esc(c.wks)}</span></div>`).join(''):`<div class="cls-free">No in-person classes</div>`}</div>`;
+  }).join('')}</div>`;
+}
+function ttOpenSettings(){
+  document.getElementById('tt-set-bd')?.remove();
+  const bd=document.createElement('div');
+  bd.id='tt-set-bd';bd.className='ov-mbd';
+  const render=()=>{
+    bd.innerHTML=`<div class="ov-mcard" id="tt-set-modal" role="dialog" aria-modal="true" aria-label="Timetable settings">
+      <div class="ov-mhead"><h3>Timetable settings</h3><button type="button" class="ov-mx" data-tts="close" aria-label="Close">✕</button></div>
+      <div>
+        <div class="tt-srow"><div><b>Hide E-Learning classes</b><small>Only show in-person labs &amp; tutorials in Classes view.</small></div><button type="button" class="chip${TT.hideEl?' on':''}" data-tts="hide-el" aria-pressed="${TT.hideEl}">${TT.hideEl?'On':'Off'}</button></div>
+        <div class="tt-srow"><div><b>Time format</b><small>Display class times in 12-hour or 24-hour format.</small></div><div class="row" style="gap:4px;flex:none;flex-wrap:nowrap"><button type="button" class="chip${!TT.use24?' on':''}" data-tts="12h">12-hr</button><button type="button" class="chip${TT.use24?' on':''}" data-tts="24h">24-hr</button></div></div>
+        <div class="tt-srow"><div><b>Detailed timetable cards</b><small>Show descriptions, full dates, and countdowns.</small></div><button type="button" class="chip${OV.detail?' on':''}" data-tts="detail" aria-pressed="${OV.detail}">${OV.detail?'On':'Off'}</button></div>
+      </div>
+      <div class="ov-mfoot"><span></span><div class="ov-mfoot-r"><button type="button" class="btn" data-tts="close">Done</button></div></div>
+    </div>`;
+  };
+  render();
+  document.body.append(bd);
+  bd.addEventListener('click',ev=>{
+    if(ev.target===bd){bd.remove();return}
+    const b=ev.target.closest('[data-tts]');if(!b)return;
+    const act=b.dataset.tts;
+    if(act==='close'){bd.remove();return}
+    if(act==='hide-el'){TT.hideEl=!TT.hideEl;ls.set('amlq-cls-hide-el',TT.hideEl)}
+    else if(act==='12h'){TT.use24=false;ls.set('amlq-cls-24h',false)}
+    else if(act==='24h'){TT.use24=true;ls.set('amlq-cls-24h',true)}
+    else if(act==='detail'){OV.detail=!OV.detail;ls.set('amlq-ov-detail',OV.detail)}
+    render();
+    if(VIEW==='timetable')timetablePage();else if(VIEW==='overview')overviewPage();
+  });
+  const onKey=ev=>{if(ev.key==='Escape'){bd.remove();document.removeEventListener('keydown',onKey)}};
+  document.addEventListener('keydown',onKey);
 }
 function ovCenterNowWeek(){
   requestAnimationFrame(()=>{
@@ -14926,7 +14989,7 @@ function timetablePage(){
     return `<li class="k-${k}${n<0?' past':''}"><div class="ov-date" aria-hidden="true"><b>${d.getDate()}</b><span>${esc(ovMon(d))}</span></div><div class="ov-body"><b>${esc(e.title)}</b>${ovItemTags(e,false)}<div class="when">${esc(d.toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long',year:'numeric'}))} · <span class="${n>=0&&n<=7?'soon':''}">${ovWhen(n)}</span></div>${det&&e.desc?`<div class="ov-desc">${esc(e.desc)}</div>`:''}</div><div class="ov-acts"><button class="chip" data-a="tt-edit" data-v="${esc(e.id)}" data-pid="${esc(e._pid)}">Edit</button><button class="chip ov-ic" data-a="tt-del" data-v="${esc(e.id)}" data-pid="${esc(e._pid)}" title="Delete" aria-label="Delete ${esc(e.title)}">🗑️</button></div></li>`;
   };
   app.innerHTML=`<div class="dashboard-head"><div><h2>🗓 All Timetables</h2><p class="mut">${up.length} coming up${past.length?' · '+past.length+' past':''} across ${projs.length} project${projs.length===1?'':'s'}</p></div>
-    <div class="row"><div class="set-tabs" style="margin:0" role="tablist" aria-label="Timetable view"><button type="button" role="tab" aria-selected="${TT.view==='sem'}" class="chip${TT.view==='sem'?' on':''}" data-a="tt-view" data-v="sem">Semester (Y2S2)</button><button type="button" role="tab" aria-selected="${TT.view==='classes'}" class="chip${TT.view==='classes'?' on':''}" data-a="tt-view" data-v="classes">Classes (Mon–Fri)</button><button type="button" role="tab" aria-selected="${TT.view==='list'}" class="chip${TT.view==='list'?' on':''}" data-a="tt-view" data-v="list">List</button></div><button class="btn" data-a="tt-new">＋ Add date</button></div></div>
+    <div class="row"><div class="set-tabs" style="margin:0" role="tablist" aria-label="Timetable view"><button type="button" role="tab" aria-selected="${TT.view==='sem'}" class="chip${TT.view==='sem'?' on':''}" data-a="tt-view" data-v="sem">Semester (Y2S2)</button><button type="button" role="tab" aria-selected="${TT.view==='classes'}" class="chip${TT.view==='classes'?' on':''}" data-a="tt-view" data-v="classes">Classes (Mon–Fri)</button><button type="button" role="tab" aria-selected="${TT.view==='list'}" class="chip${TT.view==='list'?' on':''}" data-a="tt-view" data-v="list">List</button></div><button class="btn" data-a="tt-new">＋ Add date</button><button type="button" class="btn alt ov-hico" data-a="tt-settings" title="Timetable settings" aria-label="Timetable settings">${ic('gear')}</button></div></div>
   <section class="zone ov-tlz" id="tt-tl">
     ${TT.view==='classes'?'':`<div class="tt-fbar" role="group" aria-label="Filter by project">
       <button type="button" class="chip${TT.proj==='all'?' on':''}" data-a="tt-proj" data-v="all">All projects (${allEv.length})</button>
@@ -19759,6 +19822,7 @@ app.addEventListener('click',e=>{
     else strip.scrollBy({left:dir*Math.max(280,strip.clientWidth*0.75),behavior:'smooth'});
   }
   else if(a==='tt-proj'){TT.proj=b.dataset.v||'all';timetablePage()}
+  else if(a==='tt-settings')ttOpenSettings();
   else if(a==='ov-detail'){OV.detail=!OV.detail;ls.set('amlq-ov-detail',OV.detail);if(VIEW==='timetable')timetablePage();else overviewPage()}
   else if(a==='tt-new'){TT.form=true;TT.edit=null;TT.editPid='';TT.prefillDate='';ovOpenModal(null,true)}
   else if(a==='tt-add-wk'){TT.form=true;TT.edit=null;TT.editPid='';TT.prefillDate=b.dataset.v||'';ovOpenModal(null,true)}
@@ -21204,18 +21268,37 @@ async function checkTimelineReminders(){
   }catch{}finally{checkingReminders=false}
 }
 const FEAT_INFO=[
-  ['ai','AI','Revi chat, AI-written questions, and AI help to read timetables and make projects from your notes.','When off: Revi and every AI button are hidden and nothing is sent to an AI. You can still make a project by copying the prompt into your own AI (ChatGPT, Gemini, Claude) and pasting the reply.'],
-  ['games','Games','The Games page (Anime quiz, Chess, Puzzles, Karaoke), Quiz Sprint, Live game, coins and leaderboards.','When off: all of these are hidden. Your coins and best scores are kept for when you turn it back on.'],
-  ['manga','Manga','The Manga reader inside Games (Library, History, Browse, Local CBZ/folder).','When off: the Manga card is hidden from Games. Your Library and reading history are kept.'],
-  ['obsidian','Obsidian notes','Read your Obsidian vault on the Project page and make quizzes from a note.','When off: the Obsidian notes button is hidden and the linked folder stops syncing. The link is kept.']];
+  ['ai','AI','Revi chat, AI questions & timetable import','bot','ai revi chat gemini openrouter'],
+  ['games','Games','Anime Quiz, Chess, Puzzles, Karaoke & coins','gamepad','games anime chess puzzles karaoke rhythm'],
+  ['manga','Manga','Manga reader, library & offline chapters','book','manga mihon reader cbz chapters'],
+  ['obsidian','Obsidian','Sync notes from your Obsidian vault','file','obsidian markdown vault notes']
+];
+let FEAT_Q='';
 function featuresSettings(){
   const autoUpd=updAutoOn();
-  return `<div class="gap"></div><section class="zone"><h3 style="margin-bottom:4px">Features</h3><p class="mut" style="margin:0 0 6px">Turn parts of LockInLah on or off for this device. The page reloads to apply the change.</p>
-    ${FEAT_INFO.map(([k,name,what,off])=>`<div class="feat-row"><div><h4>${name}</h4><p class="mut">${what}</p><p class="mut feat-offtxt">${off}</p></div>
-      <button class="chip feat-sw ${FEAT[k]?'on':''}" aria-pressed="${FEAT[k]}" data-a="feat" data-v="${k}" aria-label="${name}: ${FEAT[k]?'on':'off'}">${FEAT[k]?'On':'Off'}</button></div>`).join('')}
-    <div class="feat-row"><div><h4>Auto-update when inactive</h4><p class="mut">Reload automatically after 5 seconds of inactivity when a new version is ready (on by default for new users; pauses during exports).</p></div>
-      <button class="chip feat-sw ${autoUpd?'on':''}" aria-pressed="${autoUpd}" data-a="upd-auto" aria-label="Auto-update when inactive: ${autoUpd?'on':'off'}">${autoUpd?'On':'Off'}</button></div></section>`;
+  const cards=[
+    ...FEAT_INFO.map(([k,name,what,ico,kw])=>({k,name,what,ico,kw,on:!!FEAT[k],act:'feat',v:k})),
+    {k:'auto-upd',name:'Auto-update',what:'Auto-reload after 5s idle when updated',ico:'clock',kw:'auto update reload version inactive',on:autoUpd,act:'upd-auto',v:''}
+  ];
+  const q=FEAT_Q.trim().toLowerCase();
+  const shown=q?cards.filter(c=>(c.name+' '+c.what+' '+c.kw).toLowerCase().includes(q)):cards;
+  return `<div class="gap"></div><section class="zone"><div class="feat-top"><div><h3 style="margin:0 0 2px">Features</h3><p class="mut" style="margin:0;font-size:12.5px">Toggle features on this device.</p></div><div class="feat-search">${ic('search')}<input id="feat-search" type="search" placeholder="Search features…" value="${esc(FEAT_Q)}" aria-label="Search features"></div></div>
+    <div class="feat-grid" id="feat-grid">${shown.length?shown.map(c=>`<div class="feat-card"><div class="feat-card-h">${ic(c.ico)}<h4 title="${esc(c.name)}">${esc(c.name)}</h4></div><p>${esc(c.what)}</p><button class="chip feat-sw ${c.on?'on':''}" aria-pressed="${c.on}" data-a="${c.act}"${c.v?` data-v="${c.v}"`:''} aria-label="${esc(c.name)}: ${c.on?'on':'off'}">${c.on?'On':'Off'}</button></div>`).join(''):`<div class="feat-empty">No features matching “${esc(FEAT_Q)}”.</div>`}</div></section>`;
 }
+app.addEventListener('input',e=>{
+  if(e.target.id!=='feat-search')return;
+  FEAT_Q=e.target.value;
+  const grid=document.getElementById('feat-grid');
+  if(!grid)return;
+  const autoUpd=updAutoOn();
+  const cards=[
+    ...FEAT_INFO.map(([k,name,what,ico,kw])=>({k,name,what,ico,kw,on:!!FEAT[k],act:'feat',v:k})),
+    {k:'auto-upd',name:'Auto-update',what:'Auto-reload after 5s idle when updated',ico:'clock',kw:'auto update reload version inactive',on:autoUpd,act:'upd-auto',v:''}
+  ];
+  const q=FEAT_Q.trim().toLowerCase();
+  const shown=q?cards.filter(c=>(c.name+' '+c.what+' '+c.kw).toLowerCase().includes(q)):cards;
+  grid.innerHTML=shown.length?shown.map(c=>`<div class="feat-card"><div class="feat-card-h">${ic(c.ico)}<h4 title="${esc(c.name)}">${esc(c.name)}</h4></div><p>${esc(c.what)}</p><button class="chip feat-sw ${c.on?'on':''}" aria-pressed="${c.on}" data-a="${c.act}"${c.v?` data-v="${c.v}"`:''} aria-label="${esc(c.name)}: ${c.on?'on':'off'}">${c.on?'On':'Off'}</button></div>`).join(''):`<div class="feat-empty">No features matching “${esc(FEAT_Q)}”.</div>`;
+});
 function timelineRemindersSettings(){
   if(!remindersAvailable()||!SY.user||SY.user.isAnonymous)return '';
   const on=ls.get(REMINDERS,false)===true&&Notification.permission==='granted';
