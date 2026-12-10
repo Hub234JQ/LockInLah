@@ -29,6 +29,8 @@ Codex and Claude use this file to coordinate changes on the shared GitHub reposi
 - **Anime Watch video downloads** — Added a Downloads tab and a title-level Download action. The app sends a URL to the loopback helper on the same device, and the helper waits for the user to start the download before it invokes yt-dlp. See the [setup instructions](../README.md#video-downloads).
   - Verified the full handoff and a byte-for-byte MP4 download in Chromium at 375 and 1440 px. Also checked direct media, a fixture episode page, invalid input, rejection of cross-origin job requests, and rejection of an alternate Host header.
   - Live Animotvslash and YouTube extraction and the Windows launcher still need verification on a machine with access to those sites.
+  - Added **Find video**, a resolution picker, ffprobe file details, and the Chrome Video Finder. A two-resolution HLS fixture saved separate 720p and 1080p files with verified runtime and audio. The simulated extension checked tab filtering, the cross-origin frame fallback and handoff to loopback.
+  - The Anivault Demon Slayer episode page still returns **Unsupported URL** in yt-dlp. The Chrome fallback requires a media link that the local downloader can fetch.
 
 - **Phone bottom bar: round icon tabs + raised glowing Fun button (restored); clearer overview stat cards** (Claude, owner asked).
   - Owner preferred the 9 Dec phone bar (`57851d7`: icon-only round tabs, dot under the active tab, raised gradient circle in the middle) over the flat tinted tabs. Restored it with the middle button `data-page="fun"` (shipped in `14d2f9e`).

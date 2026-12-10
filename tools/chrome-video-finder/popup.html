@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LockInLah Video Finder</title>
+  <style>
+    :root {color-scheme:dark;font:14px system-ui;background:#101521;color:#e9f0ff}
+    body {width:320px;margin:0;padding:16px;box-sizing:border-box}
+    h1 {font-size:1.15rem;margin:0 0 8px}
+    p {line-height:1.4}
+    button {font:inherit;border-radius:8px;padding:.5rem .7rem;border:1px solid #4c5870;background:#1b2333;color:inherit;text-align:left}
+    button:focus-visible {outline:2px solid #bad1ff}
+    #streams {display:grid;gap:6px}
+    #streams button {overflow-wrap:anywhere}
+  </style>
+</head>
+<body>
+  <h1>Find video in this tab</h1>
+  <p id="status" role="status"></p>
+  <div id="streams" aria-label="Media links"></div>
+  <p><button type="button" id="retry">Scan again</button></p>
+  <script src="popup.js"></script>
+</body>
+</html>
