@@ -1637,6 +1637,23 @@ h3 small.mut{font-size:13px;font-weight:600;margin-left:6px}
 .aw-eps{display:grid;grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:6px;margin-top:8px}
 .aw-eps button{min-height:36px;padding:6px 8px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:600 13px/1 inherit;cursor:pointer}
 .aw-eps button.on,.aw-eps button:hover{border-color:var(--co);background:color-mix(in srgb,var(--co) 18%,var(--bg));color:var(--co)}
+/* ---------- Global Quick-Search Spotlight (Ctrl+F / Mobile pull-down) ---------- */
+.cmd-bd{position:fixed;inset:0;z-index:94;background:rgba(5,8,20,.55);backdrop-filter:blur(4px);animation:cmdFade .15s ease}
+.cmd-pop{position:fixed;top:max(14px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:95;width:min(520px,calc(100vw - 24px));border-radius:16px;border:1px solid color-mix(in srgb,var(--co) 38%,var(--line));background:var(--bg);box-shadow:0 18px 50px rgba(0,0,0,.55);overflow:hidden;animation:cmdDrop .18s cubic-bezier(.22,1,.36,1)}
+@keyframes cmdFade{from{opacity:0}to{opacity:1}}
+@keyframes cmdDrop{from{opacity:0;transform:translate(-50%,-14px) scale(.98)}to{opacity:1;transform:translate(-50%,0) scale(1)}}
+.cmd-top{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line)}
+.cmd-top svg{flex:none;color:var(--co)}
+.cmd-top input{flex:1;min-width:0;border:0;background:transparent;color:var(--ink);font:500 15px/1.3 inherit;outline:none;caret-color:auto}
+.cmd-top kbd{font:600 11px/1 inherit;padding:3px 6px;border-radius:6px;border:1px solid var(--line);color:var(--mut)}
+.cmd-list{max-height:min(360px,55dvh);overflow-y:auto;padding:6px;display:flex;flex-direction:column;gap:2px}
+.cmd-item{all:unset;box-sizing:border-box;width:100%;display:flex;align-items:center;gap:10px;padding:9px 10px;min-height:42px;border-radius:10px;cursor:pointer;color:var(--ink);transition:background .1s}
+.cmd-item:hover,.cmd-item.on{background:color-mix(in srgb,var(--co) 16%,var(--zone));color:var(--co)}
+.cmd-item svg{flex:none;opacity:.85}
+.cmd-item b{font-size:14px;font-weight:600;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cmd-item .cmd-cat{font-size:11px;font-weight:600;padding:2px 7px;border-radius:999px;background:var(--zone);color:var(--mut);flex:none}
+.cmd-item.on .cmd-cat{background:color-mix(in srgb,var(--co) 22%,var(--bg));color:var(--co)}
+.cmd-foot{display:flex;justify-content:space-between;align-items:center;padding:7px 14px;border-top:1px solid var(--line);font-size:11.5px;color:var(--mut)}
 .kk-video-time{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:12px;font-variant-numeric:tabular-nums}
 .kk-video-time progress{flex:1;min-width:0;height:8px;accent-color:var(--co)}
 .kk-word-line span{color:var(--mut)}
@@ -17841,6 +17858,113 @@ window.addEventListener('popstate',()=>{
   /* Already on a root tab: keep the user inside the app so left/right edge swipe never exits */
   try{history.pushState({lilGuard:1,v:VIEW},'')}catch{}
 });
+/* ---------- Global Quick-Search Spotlight (Ctrl+F on laptop / pull-down at top on mobile) ---------- */
+const CMD={open:false,q:'',idx:0,items:[]};
+function cmdCatalog(){
+  const list=[
+    {t:'Project overview',k:'home dashboard timeline',cat:'Page',ic:'folder',go:()=>overviewPage()},
+    {t:'Quiz (Study)',k:'study practice questions labs',cat:'Page',ic:'book',go:()=>home()},
+    {t:'Projects',k:'switch new import notes',cat:'Page',ic:'folder',go:()=>{EDP=null;EDDEL=null;NPT=null;NPFORM=false;MAN=null;NPMSG='';DELP=null;projects()}},
+    {t:'Obsidian notes',k:'markdown vault notes',cat:'Page',ic:'file',go:()=>{if(typeof openObsidian==='function')openObsidian();else projects()}},
+    {t:'Tracker',k:'todo tasks steps progress',cat:'Page',ic:'clipboard',go:()=>trackerPage()},
+    {t:'Games',k:'fun arcade hub',cat:'Fun',ic:'gamepad',go:()=>gamesPage()},
+    {t:'Manga',k:'mihon reader chapters library',cat:'Fun',ic:'book',go:()=>mangaPage()},
+    {t:'Anime Watch',k:'stream episodes airing anilist',cat:'Fun',ic:'tv',go:()=>animeWatchPage()},
+    {t:'Anime Quiz',k:'scene opening character guess',cat:'Game',ic:'tv',go:()=>guessAction('guess-mode',{dataset:{v:'scene'}})},
+    {t:'Anime Rhythm',k:'beat tapper music game',cat:'Game',ic:'zap',go:()=>arcOpen('rhythm')},
+    {t:'Karaoke',k:'sing lyrics romaji pitch',cat:'Game',ic:'music',go:()=>arcOpen('karaoke')},
+    {t:'Chess',k:'board solo online',cat:'Game',ic:'trophy',go:()=>{chessPage();chAiTurn()}},
+    {t:'Puzzles — Sudoku',k:'numbers grid',cat:'Game',ic:'pencil',go:()=>arcOpen('sudoku')},
+    {t:'Puzzles — Mines',k:'minesweeper flags',cat:'Game',ic:'flag',go:()=>arcOpen('mines')},
+    {t:'Puzzles — Block Drop',k:'tetris blocks',cat:'Game',ic:'gamepad',go:()=>arcOpen('blocks')},
+    {t:'Profile',k:'account stats coins',cat:'Page',ic:'user',go:()=>profile()},
+    {t:'Friends',k:'chat invite code',cat:'Page',ic:'users',go:()=>{FR.rows=null;FR.msg='';FR.chat=null;friendsPage()}},
+    {t:'Leaderboard',k:'ranks scores coins',cat:'Page',ic:'trophy',go:()=>leaderboard()},
+    {t:'Music panel',k:'player spotify laptop songs',cat:'Tool',ic:'music',go:()=>openMusic()},
+    {t:'Settings — Look',k:'theme color dark light start page',cat:'Settings',ic:'palette',go:()=>{SETTAB='look';settings()}},
+    {t:'Settings — Features',k:'toggle ai games manga music helper',cat:'Settings',ic:'gear',go:()=>{SETTAB='features';settings()}},
+    {t:'Settings — AI',k:'openrouter gemini key model voice',cat:'Settings',ic:'zap',go:()=>{SETTAB='ai';settings()}},
+    {t:'Settings — Account',k:'backup restore privacy delete',cat:'Settings',ic:'user',go:()=>{SETTAB='account';settings()}},
+    {t:'Help — Guide',k:'how to use docs',cat:'Help',ic:'help',go:()=>{HELP_TAB='guide';helpPage()}},
+    {t:'Help — What’s new',k:'changelog updates version',cat:'Help',ic:'star',go:()=>{HELP_TAB='new';helpPage()}},
+    {t:'Help — Feedback',k:'bug report idea',cat:'Help',ic:'chat',go:()=>{HELP_TAB='feedback';helpPage()}}
+  ];
+  if(bonusQuizOwner())list.push({t:'Smart Watch Folder',k:'video clips compilation anime bonus',cat:'Admin',ic:'film',go:()=>openUnlimitedQuiz(true)});
+  if(ISADMIN){
+    list.push(
+      {t:'Admin — Online',k:'dashboard live active users',cat:'Admin',ic:'shield',go:()=>{ADM.tab='online';adminPage()}},
+      {t:'Admin — Users',k:'directory members accounts',cat:'Admin',ic:'users',go:()=>{ADM.tab='users';adminPage()}},
+      {t:'Admin — Admins',k:'roles permissions superadmin',cat:'Admin',ic:'shield',go:()=>{ADM.tab='admins';adminPage()}},
+      {t:'Admin — Features',k:'flags toggles access',cat:'Admin',ic:'gear',go:()=>{ADM.tab='features';adminPage()}},
+      {t:'Admin — Feedback',k:'bug reports inbox',cat:'Admin',ic:'chat',go:()=>{ADM.tab='feedback';adminPage()}},
+      {t:'Admin — Bonus Videos',k:'watch folder manage',cat:'Admin',ic:'film',go:()=>{ADM.tab='bonus-videos';adminPage();if(typeof loadAnimeAccess==='function')loadAnimeAccess()}}
+    );
+  }
+  return list;
+}
+function cmdClose(){
+  CMD.open=false;
+  document.getElementById('cmd-bd')?.remove();
+  document.getElementById('cmd-pop')?.remove();
+}
+function cmdRenderList(){
+  const box=document.getElementById('cmd-list');if(!box)return;
+  const q=CMD.q.trim().toLowerCase();
+  const all=cmdCatalog();
+  CMD.items=q?all.filter(x=>(x.t+' '+x.k+' '+x.cat).toLowerCase().includes(q)):all;
+  if(CMD.idx>=CMD.items.length)CMD.idx=0;
+  box.innerHTML=CMD.items.length
+    ?CMD.items.map((x,i)=>`<button type="button" class="cmd-item${i===CMD.idx?' on':''}" data-cmd-i="${i}">${ic(x.ic)}<b>${esc(x.t)}</b><span class="cmd-cat">${esc(x.cat)}</span></button>`).join('')
+    :'<div class="mut" style="padding:14px;text-align:center;font-size:13.5px">No matching page</div>';
+  box.querySelector('.cmd-item.on')?.scrollIntoView({block:'nearest'});
+}
+function cmdRun(i){
+  const it=CMD.items[i];if(!it)return;
+  cmdClose();
+  try{it.go();window.scrollTo(0,0)}catch(e){}
+}
+function cmdOpen(){
+  if(VIEW==='gate'||signedOutVisitor())return;
+  if(CMD.open){cmdClose();return}
+  CMD.open=true;CMD.q='';CMD.idx=0;
+  const bd=document.createElement('div');bd.id='cmd-bd';bd.className='cmd-bd';bd.onclick=cmdClose;
+  const pop=document.createElement('div');pop.id='cmd-pop';pop.className='cmd-pop';pop.setAttribute('role','dialog');pop.setAttribute('aria-label','Quick page search');
+  pop.innerHTML=`<div class="cmd-top">${ic('search')}<input id="cmd-in" type="search" placeholder="Jump to any page${ISADMIN?' (incl. Admin)':''}…" autocomplete="off"><kbd>Esc</kbd></div><div class="cmd-list" id="cmd-list"></div><div class="cmd-foot"><span>${ISADMIN?'Admin + All pages':'All pages'}</span><span>↑↓ move · Enter open</span></div>`;
+  document.body.append(bd,pop);
+  cmdRenderList();
+  const inp=document.getElementById('cmd-in');
+  inp.focus();
+  inp.oninput=()=>{CMD.q=inp.value;CMD.idx=0;cmdRenderList()};
+  inp.onkeydown=e=>{
+    if(e.key==='Escape'){e.preventDefault();cmdClose()}
+    else if(e.key==='ArrowDown'){e.preventDefault();if(CMD.items.length){CMD.idx=(CMD.idx+1)%CMD.items.length;cmdRenderList()}}
+    else if(e.key==='ArrowUp'){e.preventDefault();if(CMD.items.length){CMD.idx=(CMD.idx-1+CMD.items.length)%CMD.items.length;cmdRenderList()}}
+    else if(e.key==='Enter'){e.preventDefault();cmdRun(CMD.idx)}
+  };
+  document.getElementById('cmd-list').onclick=e=>{
+    const b=e.target.closest('[data-cmd-i]');if(b)cmdRun(+b.dataset.cmdI);
+  };
+}
+document.addEventListener('keydown',e=>{
+  if((e.ctrlKey||e.metaKey)&&!e.altKey&&!e.shiftKey&&e.key.toLowerCase()==='f'){
+    if(VIEW==='gate'||signedOutVisitor()||(VIEW==='manga'&&MG.reader))return;
+    e.preventDefault();
+    cmdOpen();
+  }else if(e.key==='Escape'&&CMD.open){e.preventDefault();cmdClose()}
+});
+let CMD_PULL=null;
+document.addEventListener('touchstart',e=>{
+  if(!mobileNav.matches||CMD.open||VIEW==='gate'||signedOutVisitor()||(VIEW==='manga'&&MG.reader))return;
+  if(window.scrollY<=4&&e.touches.length===1)CMD_PULL={x:e.touches[0].clientX,y:e.touches[0].clientY};
+  else CMD_PULL=null;
+},{passive:true});
+document.addEventListener('touchmove',e=>{
+  if(!CMD_PULL||e.touches.length!==1)return;
+  const dy=e.touches[0].clientY-CMD_PULL.y,dx=Math.abs(e.touches[0].clientX-CMD_PULL.x);
+  if(dy>65&&dy>dx*1.6&&window.scrollY<=4){CMD_PULL=null;cmdOpen()}
+  else if(dy<-12||dx>50)CMD_PULL=null;
+},{passive:true});
+document.addEventListener('touchend',()=>{CMD_PULL=null},{passive:true});
 function animateTabsAndPage(){
   ensureMobileBackGuard();
   if(VIEW!==LAST_VIEW_ANIM){
