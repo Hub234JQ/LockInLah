@@ -1601,6 +1601,41 @@ h3 small.mut{font-size:13px;font-weight:600;margin-left:6px}
 .kk-shelf>.mut{font-size:12px;font-weight:600}
 .kk-shelf .chip{min-height:30px;padding:4px 10px;font-size:12.5px}
 .kk-fav-btn{margin-left:auto;flex:none;min-height:34px;padding:5px 11px;font-size:12.5px}
+/* ---------- Anime Rhythm Game ---------- */
+.rh-stage{display:flex;flex-direction:column;gap:10px;max-width:520px;margin:0 auto}
+.rh-hud{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;padding:8px 12px;border-radius:12px;background:var(--bg);border:1px solid var(--line);text-align:center}
+.rh-hud b{display:block;font:700 18px/1.15 'Space Grotesk',Inter,sans-serif;color:var(--co);font-variant-numeric:tabular-nums}
+.rh-hud small{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
+.rh-cv{width:100%;height:min(420px,54dvh);display:block;border-radius:14px;border:1px solid var(--line);background:#0a0d16;touch-action:none}
+@media(max-width:600px){.rh-cv{height:min(300px,38dvh)}.rh-pad{min-height:58px}}
+.rh-pads{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;touch-action:none;user-select:none}
+.rh-pad{min-height:66px;border-radius:14px;border:2px solid var(--lc,var(--co));background:color-mix(in srgb,var(--lc,var(--co)) 16%,var(--bg));color:var(--ink);font:700 16px/1 'Space Grotesk',Inter,sans-serif;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;transition:transform .06s,background .06s;touch-action:none;-webkit-tap-highlight-color:transparent}
+.rh-pad small{font-size:11px;color:var(--mut);font-weight:600}
+.rh-pad.hit{transform:scale(.94);background:color-mix(in srgb,var(--lc,var(--co)) 52%,var(--bg));box-shadow:0 0 18px color-mix(in srgb,var(--lc,var(--co)) 55%,transparent)}
+.rh-res{padding:16px;border-radius:14px;background:var(--bg);border:1px solid color-mix(in srgb,var(--co) 40%,var(--line));text-align:center;display:flex;flex-direction:column;gap:8px;align-items:center}
+.rh-grade{font:800 44px/1 'Space Grotesk',Inter,sans-serif;color:var(--co)}
+.rh-stats{display:flex;flex-wrap:wrap;justify-content:center;gap:10px 16px;font-size:13px;color:var(--mut)}
+.rh-stats b{color:var(--ink)}
+/* ---------- Anime Watch (Stream-first AniList browser, tracker & player) ---------- */
+.aw-shell{display:flex;flex-direction:column;gap:12px}
+.aw-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(142px,1fr));gap:10px}
+@media(max-width:480px){.aw-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}}
+.aw-card{all:unset;cursor:pointer;display:flex;flex-direction:column;border-radius:12px;overflow:hidden;border:1px solid var(--line);background:var(--zone);transition:transform .14s,border-color .14s}
+.aw-card:hover{border-color:var(--co);transform:translateY(-2px)}
+.aw-cover{position:relative;aspect-ratio:2/3;background:var(--bg);overflow:hidden}
+.aw-cover img{width:100%;height:100%;object-fit:cover;display:block}
+.aw-badge{position:absolute;top:6px;right:6px;padding:2px 7px;border-radius:999px;background:rgba(10,13,22,.82);color:#fff;font-size:11px;font-weight:700;backdrop-filter:blur(4px)}
+.aw-ep-badge{position:absolute;bottom:6px;left:6px;padding:2px 7px;border-radius:999px;background:color-mix(in srgb,var(--co) 88%,#000);color:var(--coi);font-size:11px;font-weight:700}
+.aw-meta{padding:8px;display:flex;flex-direction:column;gap:2px}
+.aw-meta b{font-size:13px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.aw-meta small{font-size:11.5px;color:var(--mut)}
+.aw-hero{display:grid;grid-template-columns:110px minmax(0,1fr);gap:14px;align-items:start}
+.aw-hero img{width:110px;aspect-ratio:2/3;object-fit:cover;border-radius:12px;border:1px solid var(--line)}
+.aw-player{width:100%;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:#000;border:1px solid var(--line)}
+.aw-player iframe,.aw-player video{width:100%;height:100%;border:0;display:block}
+.aw-eps{display:grid;grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:6px;margin-top:8px}
+.aw-eps button{min-height:36px;padding:6px 8px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:600 13px/1 inherit;cursor:pointer}
+.aw-eps button.on,.aw-eps button:hover{border-color:var(--co);background:color-mix(in srgb,var(--co) 18%,var(--bg));color:var(--co)}
 .kk-video-time{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:12px;font-variant-numeric:tabular-nums}
 .kk-video-time progress{flex:1;min-width:0;height:8px;accent-color:var(--co)}
 .kk-word-line span{color:var(--mut)}
@@ -6775,7 +6810,7 @@ async function chGuestJoin(){
 /* Games hub: add new games to GAMES and they show up here */
 /* ---------- Arcade: Sudoku, Mines and Block Drop. Played on this device; best scores are kept here. ---------- */
 const ARC_BEST='amlq-arcade-best';
-const ARC_GAMES={sudoku:{name:'Sudoku',icon:'pencil',desc:'Fill the 9×9 grid so every row, column and box has 1 to 9. Three levels.'},mines:{name:'Mines',icon:'flag',desc:'Open every safe square without hitting a mine. A number tells how many mines touch it.'},blocks:{name:'Block Drop',icon:'gamepad',desc:'Turn and drop the falling blocks. Fill a whole row to clear it.'},karaoke:{name:'Karaoke',icon:'music',desc:'Pick a song and sing along with lyrics and a pitch guide.'}};
+const ARC_GAMES={sudoku:{name:'Sudoku',icon:'pencil',desc:'Fill the 9×9 grid so every row, column and box has 1 to 9. Three levels.'},mines:{name:'Mines',icon:'flag',desc:'Open every safe square without hitting a mine. A number tells how many mines touch it.'},blocks:{name:'Block Drop',icon:'gamepad',desc:'Turn and drop the falling blocks. Fill a whole row to clear it.'},karaoke:{name:'Karaoke',icon:'music',desc:'Pick a song and sing along with lyrics and a pitch guide.'},rhythm:{name:'Anime Rhythm',icon:'zap',desc:'4-lane anime beat tapper. Tap falling notes to any anime song.'}};
 const ARC={game:'',tick:null};
 const arcBest=()=>{const b=ls.get(ARC_BEST,{});return b&&typeof b==='object'?b:{}};
 function arcSaveBest(key,val,lower){const b=arcBest(),old=b[key],better=!Number.isFinite(old)||(lower?val<old:val>old);if(better){b[key]=val;ls.set(ARC_BEST,b)}return better}
@@ -6784,19 +6819,20 @@ const arcBits=m=>{let n=0;while(m){m&=m-1;n++}return n};
 /* Sudoku, Mines and Block Drop share one "Puzzles" tile; tabs switch between them */
 const ARC_PUZ=['sudoku','mines','blocks'],ARC_LAST='amlq-arcade-last';
 const arcPuzLast=()=>{const g=ls.get(ARC_LAST,'');return ARC_PUZ.includes(g)?g:'sudoku'};
-function arcOpen(game){if(!ARC_GAMES[game])return;if(ARC.game==='blocks'&&game!=='blocks'&&BD&&!BD.over)BD.paused=true;ARC.game=game;arcPage();window.scrollTo(0,0)}
+function arcOpen(game){if(!ARC_GAMES[game])return;if(ARC.game==='blocks'&&game!=='blocks'&&BD&&!BD.over)BD.paused=true;if(ARC.game==='rhythm'&&game!=='rhythm')rhStop();ARC.game=game;arcPage();window.scrollTo(0,0)}
 function arcPage(){
   VIEW='arcade';const g=ARC.game,back='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   const puz=ARC_PUZ.includes(g);if(puz)ls.set(ARC_LAST,g);
   const tabs=!puz?'':`<div class="set-tabs" role="tablist" aria-label="Puzzle">${Object.entries(ARC_GAMES).filter(([k])=>ARC_PUZ.includes(k)).map(([k,x])=>`<button class="chip${k===g?' on':''}" role="tab" aria-selected="${k===g}" data-arc="open" data-v="${k}">${ic(x.icon)}${x.name}</button>`).join('')}</div>`;
-  const body=g==='sudoku'?suHTML():g==='mines'?miHTML():g==='karaoke'?kkHTML():bdHTML();
+  const body=g==='sudoku'?suHTML():g==='mines'?miHTML():g==='karaoke'?kkHTML():g==='rhythm'?rhHTML():bdHTML();
   app.innerHTML=`<div class="dashboard-head"><div class="row" style="align-items:center;gap:12px;flex-wrap:nowrap"><button class="backbtn" data-a="games" title="Back to Games" aria-label="Back to Games">${back}</button><h2>${puz?ic('puzzle')+' Puzzles':ic(ARC_GAMES[g].icon)+' '+ARC_GAMES[g].name}</h2></div></div>${tabs}<div class="gap"></div><section class="zone">${body}</section>`;
   clearInterval(ARC.tick);ARC.tick=setInterval(arcTickDraw,500);
   if(g==='blocks')bdMount();
   if(g==='karaoke')kkMountSample();
+  if(g==='rhythm')rhMount();
 }
 function arcTickDraw(){
-  if(VIEW!=='arcade'){clearInterval(ARC.tick);ARC.tick=null;if(BD&&!BD.over)BD.paused=true;return}
+  if(VIEW!=='arcade'){clearInterval(ARC.tick);ARC.tick=null;if(BD&&!BD.over)BD.paused=true;rhStop();return}
   const el=document.getElementById('arc-time');if(!el)return;
   if(ARC.game==='sudoku'&&SU)el.textContent=arcTime((SU.end||Date.now())-SU.start);
   else if(ARC.game==='mines'&&MI)el.textContent=arcTime(MI.start?(MI.end||Date.now())-MI.start:0);
@@ -7186,7 +7222,7 @@ function kkThemePick(ai,ti){
 /* load the song, read its melody, and look for lyrics at the same time */
 async function kkPickTrack(t){
   kkStopSample();
-  KK.track=t;KK.prep={state:'loading',pct:0};KK.lyr=null;KK.tr=null;KK.lyrOff=0;KK.result=null;KK.msg='';KK.ttl=t.lyrTitle||kkClean(t.title);KK.art=t.lyrArtist||t.artist;kkRefresh();
+  KK.track=t;KK.prep={state:'loading',pct:0};KK.lyr=null;KK.tr=null;KK.lyrOff=Number(ls.get(kkOffKey(t),0))||0;KK.result=null;KK.msg='';KK.ttl=t.lyrTitle||kkClean(t.title);KK.art=t.lyrArtist||t.artist;kkRefresh();
   kkFindLyrics(t);
   try{
     let ab;
@@ -7524,7 +7560,7 @@ let kkRomajiWorker,kkRomajiRequest=0;
 const kkRomajiPending=new Map();
 function kkRomanize(lines){
   if(!kkRomajiWorker){
-    const worker=new Worker('./js/karaoke-romaji.js');
+    const worker=new Worker('./js/karaoke-romaji.js?v=3');
     kkRomajiWorker=worker;
     const fail=()=>{
       if(kkRomajiWorker!==worker)return;
@@ -7549,7 +7585,8 @@ function kkRomanize(lines){
 function kkRomajiLines(lyrics,track=KK.track){
   return [...new Set(lyrics.plain.filter(line=>KK_JAPANESE.test(line)||(track?.anime&&/[㐀-鿿]/.test(line))))];
 }
-const kkRomajiKey=lines=>'rq-kk-romaji:'+pageHash(JSON.stringify(lines));
+const kkRomajiKey=lines=>'rq-kk-romaji-v3:'+pageHash(JSON.stringify(lines));
+const kkOffKey=t=>'amlq-kk-off:'+pageHash(String(t?.key||t?.title||''));
 function kkSaveRomaji(lyrics,lines,readings){
   const map=lyrics.romaji=Object.fromEntries(readings);
   lyrics.romajiFailed=lines.some(line=>!Object.hasOwn(map,line));
@@ -8329,7 +8366,14 @@ function kkTrackPills(){
   return `${mel}${ly}${romaji}${tr}`;
 }
 function kkTimingControl(dis){
-  return `<div class="kk-off" role="group" aria-label="Lyrics timing"><button class="chip" data-arc="kk-off" data-v="0.5" title="Show the lyrics sooner" aria-label="Lyrics sooner"${dis}>+</button><span><small class="mut">Timing</small> <b id="kk-offv">${KK.lyrOff>0?'+':''}${KK.lyrOff.toFixed(1)} s</b></span><button class="chip" data-arc="kk-off" data-v="-0.5" title="Show the lyrics later" aria-label="Lyrics later"${dis}>−</button></div>`;
+  return `<div class="kk-off" role="group" aria-label="Lyrics timing">
+    <button class="chip" data-arc="kk-off" data-v="-2" title="Show lyrics 2s later"${dis}>−2s</button>
+    <button class="chip" data-arc="kk-off" data-v="-0.5" title="Show lyrics 0.5s later"${dis}>−0.5</button>
+    <span><small class="mut">Sync</small> <b id="kk-offv">${KK.lyrOff>0?'+':''}${KK.lyrOff.toFixed(1)}s</b></span>
+    <button class="chip" data-arc="kk-off" data-v="0.5" title="Show lyrics 0.5s sooner"${dis}>+0.5</button>
+    <button class="chip" data-arc="kk-off" data-v="2" title="Show lyrics 2s sooner"${dis}>+2s</button>
+    ${KK.lyrOff?`<button class="chip" data-arc="kk-off" data-v="reset" title="Reset sync to 0s"${dis}>0</button>`:''}
+  </div>`;
 }
 function kkTrackTools(dis){
   const L=KK.lyr;
@@ -8528,10 +8572,11 @@ app.addEventListener('click',e=>{
     kkStop();KK.msg=KK.result?.coaching?'':'Stopped.';return arcPage();
   }
   if(a==='kk-off'){
-    KK.lyrOff=Math.max(-60,Math.min(60,Math.round((KK.lyrOff+(+v||0))*10)/10));
+    KK.lyrOff=v==='reset'?0:Math.max(-60,Math.min(60,Math.round((KK.lyrOff+(+v||0))*10)/10));
+    if(KK.track)ls.set(kkOffKey(KK.track),KK.lyrOff);
     if(KK.run)KK.run.lk='';
     const offset=document.getElementById('kk-offv');
-    if(offset)offset.textContent=(KK.lyrOff>0?'+':'')+KK.lyrOff.toFixed(1)+' s';
+    if(offset)offset.textContent=(KK.lyrOff>0?'+':'')+KK.lyrOff.toFixed(1)+'s';
     return;
   }
   if((KK.run||KK.starting)&&a.startsWith('kk-'))return;
@@ -8580,18 +8625,32 @@ app.addEventListener('click',e=>{
   if(a==='kk-lv'){KK.lv=KK_LV[v]?v:'normal';KK.result=null;return arcPage()}
   if(a==='bd-start'){bdNew();BD.started=true;arcPage();return}
   if(a==='bd-key'){bdAct(v);if(v==='pause'&&BD)bdDraw();return}
+  if(a==='rh-search')return rhSearch();
+  if(a==='rh-quick'){RH.q=v||'';return rhSearch()}
+  if(a==='rh-diff'){RH.diff=RH_DIFF[v]?v:'normal';RH.result=null;return arcPage()}
+  if(a==='rh-pick'){const t=RH.results?.[+v];if(t)return rhStart(t);return}
+  if(a==='rh-demo')return rhStart({key:'rh-demo',title:'Anime OP Beat (138 BPM)',artist:'Built-in Synth',demo:true,dur:28});
+  if(a==='rh-replay'&&RH.track)return rhStart(RH.track);
+  if(a==='rh-stop'){rhStop();RH.result=null;return arcPage()}
 });
 app.addEventListener('contextmenu',e=>{if(VIEW!=='arcade')return;const b=e.target.closest('[data-arc="mi-cell"]');if(!b)return;e.preventDefault();miFlag(+b.dataset.v);arcPage()});
 app.addEventListener('pointerdown',e=>{
   if(VIEW!=='arcade')return;
   const m=e.target.closest('[data-arc="mi-cell"]');
   if(m&&e.pointerType!=='mouse'){clearTimeout(arcHold);arcHold=setTimeout(()=>{arcLong=true;miFlag(+m.dataset.v);arcPage()},450);return}
+  const rh=e.target.closest('[data-rh-lane]');
+  if(rh&&ARC.game==='rhythm'&&RH.run){e.preventDefault();rhTap(+rh.dataset.rhLane);return}
   const k=e.target.closest('[data-arc="bd-key"]');
   if(k&&['left','right','down'].includes(k.dataset.v)){clearInterval(arcHold);const v=k.dataset.v;arcHold=setTimeout(()=>{arcHold=setInterval(()=>bdAct(v),70)},230)}
 });
 for(const ev of ['pointerup','pointercancel','pointerleave'])app.addEventListener(ev,()=>{clearTimeout(arcHold);clearInterval(arcHold);arcHold=null},true);
 document.addEventListener('keydown',e=>{
   if(VIEW!=='arcade'||e.ctrlKey||e.metaKey||e.altKey||/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))return;
+  if(ARC.game==='rhythm'&&RH.run){
+    const lm={d:0,D:0,f:1,F:1,j:2,J:2,k:3,K:3};
+    if(e.key in lm){e.preventDefault();if(!e.repeat)rhTap(lm[e.key]);return}
+    if(e.key==='Escape'){e.preventDefault();rhStop();arcPage();return}
+  }
   if(ARC.game==='blocks'&&BD?.started&&!BD.over){const map={ArrowLeft:'left',ArrowRight:'right',ArrowDown:'down',ArrowUp:'rot',x:'rot',X:'rot',z:'rotl',Z:'rotl',' ':'drop',p:'pause',P:'pause',Escape:'pause'};const a=map[e.key];if(a){e.preventDefault();bdAct(a);if(a==='pause')bdDraw()}return}
   if(ARC.game==='sudoku'&&SU){const s=SU;let i=s.sel<0?0:s.sel;
     if(/^[1-9]$/.test(e.key)){e.preventDefault();if(s.sel<0)return;suPut(+e.key)}
@@ -8601,8 +8660,235 @@ document.addEventListener('keydown',e=>{
     else return;
     arcPage();if(s.sel>=0)app.querySelector(`[data-arc="su-cell"][data-v="${s.sel}"]`)?.focus()}
 });
+/* ---------- Anime Rhythm (Mobile-first 4-lane anime beat tapper) ---------- */
+const RH_LANES=['#38bdf8','#a78bfa','#f472b6','#fbbf24'];
+const RH_KEYS=['D','F','J','K'];
+const RH_DIFF={
+  easy:{label:'Easy',minGap:0.42,speed:1.75,dbl:0},
+  normal:{label:'Normal',minGap:0.26,speed:1.35,dbl:0.12},
+  hard:{label:'Hard',minGap:0.17,speed:1.05,dbl:0.25}
+};
+const RH={q:'',searching:false,results:[],diff:'normal',track:null,run:null,result:null,msg:''};
+function rhStop(){
+  const r=RH.run;if(!r)return;
+  RH.run=null;
+  cancelAnimationFrame(r.raf);
+  try{r.src?.stop()}catch{}
+  try{r.ctx?.close()}catch{}
+}
+async function rhSearch(){
+  const q=RH.q.trim();if(!q)return;
+  RH.searching=true;RH.msg='';RH.result=null;arcPage();
+  try{
+    const list=await kkItunesSearch(q,18);
+    RH.results=list.filter(x=>!KK_JUNK.test(x.trackName+' '+x.artistName)).slice(0,12).map(kkItunes);
+    if(!RH.results.length)RH.msg='No songs found. Try an anime name like Your Name, Oshi no Ko, or Demon Slayer.';
+  }catch{RH.msg='Could not search right now. Try the built-in Anime OP Beat below!'}
+  RH.searching=false;
+  if(VIEW==='arcade'&&ARC.game==='rhythm'&&!RH.run)arcPage();
+}
+function rhBuildChart(abuf,diffKey){
+  const d=RH_DIFF[diffKey]||RH_DIFF.normal;
+  const ch=abuf.getChannelData(0),sr=abuf.sampleRate;
+  const hop=Math.round(sr*0.02),win=Math.round(sr*0.04);
+  const nF=Math.max(0,Math.floor((ch.length-win)/hop));
+  const en=new Float32Array(nF);
+  for(let f=0;f<nF;f++){let s=0,o=f*hop;for(let i=0;i<win;i++){const v=ch[o+i];s+=v*v}en[f]=Math.sqrt(s/win)}
+  const flux=new Float32Array(nF);
+  for(let f=1;f<nF;f++)flux[f]=Math.max(0,en[f]-en[f-1]);
+  const sorted=Array.from(flux).filter(v=>v>0.005).sort((a,b)=>a-b);
+  const thr=sorted.length?sorted[Math.floor(sorted.length*0.72)]:0.02;
+  const notes=[];let lastT=0.9,lastLane=-1;
+  for(let f=2;f<nF-2;f++){
+    const t=f*0.02;
+    if(t<1.0||t>abuf.duration-0.8)continue;
+    if(flux[f]>=thr&&flux[f]>=flux[f-1]&&flux[f]>=flux[f+1]&&t-lastT>=d.minGap){
+      let lane=Math.floor((en[f]*97+f)%4);
+      if(lane===lastLane)lane=(lane+1+Math.floor(f%2))%4;
+      notes.push({t,lane,hit:false,missed:false});
+      if(d.dbl&&flux[f]>thr*1.65&&(f%5===0)){
+        notes.push({t,lane:(lane+2)%4,hit:false,missed:false});
+      }
+      lastT=t;lastLane=lane;
+    }
+  }
+  return notes;
+}
+function rhBuildDemo(ctx,diffKey){
+  const d=RH_DIFF[diffKey]||RH_DIFF.normal,bpm=138,spb=60/bpm,dur=26,sr=ctx.sampleRate;
+  const buf=ctx.createBuffer(1,Math.ceil(dur*sr),sr),ch=buf.getChannelData(0);
+  const prog=[64,67,71,72,71,67,69,64];
+  const notes=[];let lane=0;
+  for(let step=0;step*spb*0.5<dur-1.2;step++){
+    const t=1.2+step*spb*0.5;
+    const isBeat=step%2===0;
+    const freq=440*Math.pow(2,(prog[Math.floor(step/2)%prog.length]-69)/12);
+    const start=Math.floor(t*sr),len=Math.floor(0.18*sr);
+    for(let i=0;i<len&&start+i<ch.length;i++){
+      const env=Math.exp(-i/(sr*0.06));
+      ch[start+i]+=(isBeat?0.26:0.13)*env*(Math.sin(2*Math.PI*freq*i/sr)+0.35*Math.sin(4*Math.PI*freq*i/sr));
+      if(isBeat&&i<sr*0.05)ch[start+i]+=0.32*Math.exp(-i/(sr*0.015))*Math.sin(2*Math.PI*(120-i/sr*1200)*i/sr);
+    }
+    if((diffKey==='easy'&&step%2===0)||(diffKey==='normal'&&(step%2===0||step%4===3))||(diffKey==='hard'&&(step%2===0||step%3===1))){
+      lane=(lane+(step%3===0?2:1))%4;
+      notes.push({t,lane,hit:false,missed:false});
+    }
+  }
+  return {buf,notes,dur};
+}
+async function rhStart(track){
+  rhStop();
+  const AC=window.AudioContext||window.webkitAudioContext;
+  if(!AC){RH.msg='Web Audio is unavailable in this browser.';return arcPage()}
+  RH.track=track;RH.result=null;RH.msg='Loading beatmap…';arcPage();
+  const ctx=new AC();
+  try{
+    await ctx.resume();
+    let abuf,notes,dur;
+    if(track.demo){
+      const demo=rhBuildDemo(ctx,RH.diff);
+      abuf=demo.buf;notes=demo.notes;dur=demo.dur;
+    }else{
+      const r=await fetch(track.src,{credentials:'omit',signal:AbortSignal.timeout(15000)});
+      if(!r.ok)throw new Error('Could not load song preview.');
+      abuf=await ctx.decodeAudioData(await r.arrayBuffer());
+      notes=rhBuildChart(abuf,RH.diff);
+      dur=abuf.duration;
+      if(notes.length<8)throw new Error('Could not detect clear beats in this clip. Try another song.');
+    }
+    const src=ctx.createBufferSource();
+    src.buffer=abuf;src.connect(ctx.destination);
+    const t0=ctx.currentTime+1.2;
+    src.start(t0);
+    RH.msg='';
+    RH.run={ctx,src,t0,dur,notes,diff:RH.diff,score:0,combo:0,maxCombo:0,perfect:0,great:0,good:0,miss:0,flash:[0,0,0,0],judge:null,raf:0};
+    arcPage();
+    RH.run.raf=requestAnimationFrame(rhLoop);
+  }catch(e){
+    try{ctx.close()}catch{}
+    RH.msg=e?.message||'Could not start song.';
+    arcPage();
+  }
+}
+function rhTap(lane){
+  const r=RH.run;if(!r)return;
+  const now=r.ctx.currentTime-r.t0;
+  r.flash[lane]=performance.now();
+  const pad=document.querySelector(`[data-rh-lane="${lane}"]`);
+  if(pad){pad.classList.add('hit');setTimeout(()=>pad.classList.remove('hit'),90)}
+  let best=null,bestD=1;
+  for(const n of r.notes){
+    if(n.hit||n.missed||n.lane!==lane)continue;
+    const d=Math.abs(n.t-now);
+    if(d<bestD){bestD=d;best=n}
+  }
+  if(!best||bestD>0.19)return;
+  best.hit=true;
+  let pts=0,lbl='GOOD',col='#38bdf8';
+  if(bestD<=0.065){pts=300;lbl='PERFECT';col='#5cf08a';r.perfect++}
+  else if(bestD<=0.125){pts=200;lbl='GREAT';col='#a78bfa';r.great++}
+  else{pts=100;lbl='GOOD';col='#38bdf8';r.good++}
+  r.combo++;if(r.combo>r.maxCombo)r.maxCombo=r.combo;
+  r.score+=Math.round(pts*(1+Math.min(r.combo,50)*0.02));
+  r.judge={lbl,col,at:performance.now(),combo:r.combo};
+}
+function rhFinish(){
+  const r=RH.run;if(!r)return;
+  const tot=r.notes.length||1;
+  const acc=Math.round(((r.perfect+r.great*0.75+r.good*0.5)/tot)*100);
+  const grade=acc>=93?'S':acc>=82?'A':acc>=68?'B':'C';
+  const key='rhythm:'+String(RH.track?.key||'demo')+':'+r.diff;
+  const isBest=arcSaveBest(key,r.score,false);
+  let earned=0;
+  if(acc>=50&&typeof addCoins==='function'){earned=grade==='S'?25:grade==='A'?15:8;addCoins(earned)}
+  RH.result={title:RH.track?.title||'Song',score:r.score,maxCombo:r.maxCombo,acc,grade,perfect:r.perfect,great:r.great,good:r.good,miss:r.miss,isBest,earned};
+  rhStop();arcPage();
+}
+function rhLoop(){
+  const r=RH.run;
+  if(!r||VIEW!=='arcade'||ARC.game!=='rhythm'){rhStop();return}
+  const now=r.ctx.currentTime-r.t0;
+  for(const n of r.notes){
+    if(!n.hit&&!n.missed&&now-n.t>0.19){n.missed=true;r.miss++;r.combo=0;r.judge={lbl:'MISS',col:'#f87171',at:performance.now(),combo:0}}
+  }
+  const scEl=document.getElementById('rh-score'),cbEl=document.getElementById('rh-combo'),acEl=document.getElementById('rh-acc');
+  if(scEl)scEl.textContent=r.score.toLocaleString();
+  if(cbEl)cbEl.textContent=r.combo+'×';
+  const done=r.perfect+r.great+r.good+r.miss;
+  if(acEl)acEl.textContent=(done?Math.round(((r.perfect+r.great*0.75+r.good*0.5)/done)*100):100)+'%';
+  rhDraw(now);
+  if(now>=r.dur+0.4){rhFinish();return}
+  r.raf=requestAnimationFrame(rhLoop);
+}
+function rhDraw(now){
+  const cv=document.getElementById('rh-cv'),r=RH.run;if(!cv||!r)return;
+  const dpr=window.devicePixelRatio||1,W=cv.clientWidth||460,H=cv.clientHeight||380;
+  if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr)}
+  const c=cv.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);
+  c.fillStyle='#0a0d16';c.fillRect(0,0,W,H);
+  const lw=W/4,hitY=H-36,lead=(RH_DIFF[r.diff]||RH_DIFF.normal).speed;
+  const tNow=performance.now();
+  for(let i=0;i<4;i++){
+    const x=i*lw;
+    const fl=Math.max(0,1-(tNow-r.flash[i])/160);
+    if(fl>0){c.fillStyle=RH_LANES[i]+'2e';c.fillRect(x,0,lw,H)}
+    c.strokeStyle='rgba(255,255,255,.08)';c.lineWidth=1;c.beginPath();c.moveTo(x,0);c.lineTo(x,H);c.stroke();
+    c.strokeStyle=RH_LANES[i];c.lineWidth=2.5;
+    c.beginPath();c.roundRect(x+8,hitY-10,lw-16,20,8);c.stroke();
+  }
+  c.strokeStyle='rgba(255,255,255,.35)';c.lineWidth=2;c.beginPath();c.moveTo(0,hitY);c.lineTo(W,hitY);c.stroke();
+  for(const n of r.notes){
+    if(n.hit||n.missed)continue;
+    const dt=n.t-now;
+    if(dt>lead||dt<-0.22)continue;
+    const y=hitY-(dt/lead)*(hitY-16);
+    const x=n.lane*lw+10,nw=lw-20;
+    c.fillStyle=RH_LANES[n.lane];
+    c.beginPath();c.roundRect(x,y-9,nw,18,7);c.fill();
+    c.fillStyle='rgba(255,255,255,.45)';
+    c.beginPath();c.roundRect(x+4,y-5,nw-8,5,3);c.fill();
+  }
+  if(now<0){
+    c.fillStyle='#fff';c.font='800 48px "Space Grotesk",Inter,sans-serif';c.textAlign='center';
+    c.fillText(String(Math.ceil(-now*2)),W/2,H/2);
+  }else if(r.judge&&tNow-r.judge.at<420){
+    const a=Math.max(0,1-(tNow-r.judge.at)/420);
+    c.globalAlpha=a;c.fillStyle=r.judge.col;c.font='800 24px "Space Grotesk",Inter,sans-serif';c.textAlign='center';
+    c.fillText(r.judge.lbl,W/2,hitY-56-(1-a)*18);
+    if(r.judge.combo>=3){c.fillStyle='#fff';c.font='700 15px Inter,sans-serif';c.fillText(r.judge.combo+' COMBO',W/2,hitY-34-(1-a)*18)}
+    c.globalAlpha=1;
+  }
+  const prog=Math.max(0,Math.min(1,now/Math.max(1,r.dur)));
+  c.fillStyle='#a78bfa';c.fillRect(0,0,W*prog,4);
+}
+function rhMount(){
+  const inp=document.getElementById('rh-q');
+  if(inp){inp.oninput=()=>{RH.q=inp.value};inp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();rhSearch()}}}
+}
+function rhHTML(){
+  const r=RH.run,res=RH.result;
+  if(r){
+    return `<div class="rh-stage">
+      <div class="kk-live-head"><b>${esc(RH.track?.title||'Anime Rhythm')}</b><button type="button" class="btn alt" data-arc="rh-stop">Stop</button></div>
+      <div class="rh-hud"><div><b id="rh-score">0</b><small>Score</small></div><div><b id="rh-combo">0×</b><small>Combo</small></div><div><b id="rh-acc">100%</b><small>Accuracy</small></div></div>
+      <canvas id="rh-cv" class="rh-cv" role="img" aria-label="4-lane rhythm track"></canvas>
+      <div class="rh-pads">${RH_LANES.map((col,i)=>`<button type="button" class="rh-pad" data-rh-lane="${i}" style="--lc:${col}"><span>${RH_KEYS[i]}</span><small>Tap</small></button>`).join('')}</div>
+    </div>`;
+  }
+  const resHTML=res?`<div class="rh-res" role="status"><div class="rh-grade">${res.grade}</div><b>${esc(res.title)} · ${res.score.toLocaleString()} pts${res.isBest?' · New best 🎉':''}</b><div class="rh-stats"><span>Accuracy <b>${res.acc}%</b></span><span>Max combo <b>${res.maxCombo}×</b></span><span>Perfect <b>${res.perfect}</b></span><span>Great <b>${res.great}</b></span><span>Miss <b>${res.miss}</b></span>${res.earned?`<span>+${res.earned} coins</span>`:''}</div><div class="row"><button type="button" class="btn" data-arc="rh-replay">Play again</button></div></div><div class="gap"></div>`:'';
+  const diffChips=Object.entries(RH_DIFF).map(([k,d])=>`<button type="button" class="chip${RH.diff===k?' on':''}" data-arc="rh-diff" data-v="${k}">${d.label}</button>`).join('');
+  const listHTML=RH.results.length?`<ul class="kk-results" style="margin-top:10px">${RH.results.map((x,i)=>`<li><button type="button" data-arc="rh-pick" data-v="${i}">${x.art?`<img src="${esc(x.art)}" alt="" width="44" height="44" loading="lazy">`:'<span class="kk-noart">🎵</span>'}<span class="kk-rt"><b>${esc(x.title)}</b><small>${esc(x.artist)}</small></span><span class="kk-sel">▶</span></button></li>`).join('')}</ul>`:'';
+  return `${resHTML}<div class="kk-card kk-find">
+    <div class="kk-searchrow"><input id="rh-q" type="search" maxlength="120" placeholder="Search any anime song (e.g. Sparkle, Idol, Gurenge)" value="${esc(RH.q)}" aria-label="Search anime song for rhythm game"><button type="button" class="btn" data-arc="rh-search"${RH.searching?' disabled':''}>${RH.searching?'…':'Search'}</button></div>
+    <div class="kk-quick"><span class="mut">Quick pick</span>${KK_QUICK.slice(0,9).map(x=>`<button type="button" class="chip" data-arc="rh-quick" data-v="${esc(x)}">${esc(x)}</button>`).join('')}</div>
+    <div class="row" style="margin-top:10px;align-items:center;gap:8px;flex-wrap:wrap"><span class="mut" style="font-size:12.5px">Difficulty</span><div class="aq-levels">${diffChips}</div><button type="button" class="btn alt" data-arc="rh-demo" style="margin-left:auto">▶ Instant Demo Beat</button></div>
+    ${RH.msg?`<p class="mut kk-note" role="status">${esc(RH.msg)}</p>`:''}
+    ${listHTML}
+    <p class="mut" style="font-size:12.5px;margin:10px 0 0">Mobile: tap the 4 neon pads with your thumbs · Laptop: press <b>D F J K</b></p>
+  </div>`;
+}
 const GAMES=[{a:'anime-play',icon:'tv',name:'Anime quiz',desc:'Scenes, characters and openings.'},{a:'chess',icon:'pawn',name:'Chess',desc:'Solo, local or online.'}];
-const GAME_LAST='amlq-last-game',GAME_TINT={'anime-play':'#f472b6',chess:'#a78bfa',manga:'#38bdf8',puz:'#34d399','arc-karaoke':'#fbbf24'};
+const GAME_LAST='amlq-last-game',GAME_TINT={'anime-play':'#f472b6',chess:'#a78bfa',manga:'#38bdf8',puz:'#34d399','arc-karaoke':'#fbbf24','arc-rhythm':'#fb7185'};
 function gamesPage(){
   VIEW='games';
   if(!FEAT.games){app.innerHTML=featOffHTML('Games');return}
@@ -10610,6 +10896,218 @@ function mangaPage(){
     dr.ondragleave=()=>dr.classList.remove('drag');
     dr.ondrop=e=>{e.preventDefault();dr.classList.remove('drag');mgOpenLocalFiles(e.dataTransfer?.files)};
   }
+}
+/* ---------- Anime Watch (Stream-first AniList Browser, 2-Way Sync & In-Site Player) ---------- */
+const AW_LIB_KEY='amlq-aw-lib',AW_API_KEY='amlq-aw-api';
+const AW={tab:'browse',cat:'TRENDING_DESC',q:'',items:[],busy:false,err:'',sel:null,eps:[],epBusy:false,epErr:'',curEp:null,streamUrl:'',streamMode:'trailer',subDub:'sub',themes:[],alBusy:false,alMsg:''};
+const awLib=()=>ls.get(AW_LIB_KEY,{});
+const awSaveLib=o=>ls.set(AW_LIB_KEY,o);
+const awApi=()=>String(ls.get(AW_API_KEY,'')||'').trim().replace(/\/+$/,'');
+async function awGql(query,variables){
+  const r=await fetch('https://graphql.anilist.co',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({query,variables}),signal:AbortSignal.timeout(12000)});
+  if(!r.ok)throw new Error('AniList HTTP '+r.status);
+  const j=await r.json();
+  if(j.errors?.length)throw new Error(j.errors[0].message||'AniList error');
+  return j.data;
+}
+async function awLoadBrowse(){
+  AW.busy=true;AW.err='';if(VIEW==='anime-watch')animeWatchPage();
+  try{
+    const q=AW.q.trim();
+    const isAir=AW.tab==='airing';
+    const gql=`query($s:String,$sort:[MediaSort],$st:MediaStatus){Page(perPage:24){media(type:ANIME,isAdult:false,search:$s,sort:$sort,status:$st){id title{english romaji native} coverImage{large} bannerImage averageScore episodes status genres description(asHtml:false) trailer{id site} nextAiringEpisode{episode timeUntilAiring}}}}`;
+    const vars=q?{s:q,sort:['POPULARITY_DESC']}:isAir?{sort:['TRENDING_DESC'],st:'RELEASING'}:{sort:[AW.cat||'TRENDING_DESC']};
+    const d=await awGql(gql,vars);
+    AW.items=(d?.Page?.media||[]).map(m=>({
+      id:m.id,title:m.title?.english||m.title?.romaji||'Anime',romaji:m.title?.romaji||'',
+      cover:m.coverImage?.large||'',banner:m.bannerImage||'',score:m.averageScore||0,
+      episodes:m.episodes||0,status:m.status||'',genres:(m.genres||[]).slice(0,4),
+      desc:String(m.description||'').replace(/<[^>]+>/g,'').trim(),
+      trailer:m.trailer?.site==='youtube'?m.trailer.id:'',
+      nextEp:m.nextAiringEpisode||null
+    }));
+  }catch(e){AW.err=e?.message||'Could not load anime list.'}
+  AW.busy=false;
+  if(VIEW==='anime-watch')animeWatchPage();
+}
+async function awSyncAniList(){
+  const user=String(ls.get(MG_AL_KEY,'')||'').trim();
+  if(!user){AW.alMsg='Enter your AniList username in Streams / Sync first.';if(VIEW==='anime-watch')animeWatchPage();return}
+  AW.alBusy=true;AW.alMsg='Syncing from AniList…';if(VIEW==='anime-watch')animeWatchPage();
+  try{
+    const gql=`query($u:String){MediaListCollection(userName:$u,type:ANIME){lists{status entries{progress status media{id title{english romaji} coverImage{large} episodes averageScore status genres description(asHtml:false) trailer{id site} nextAiringEpisode{episode timeUntilAiring}}}}}}`;
+    const d=await awGql(gql,{u:user});
+    const lib=awLib();let n=0;
+    for(const lst of (d?.MediaListCollection?.lists||[])){
+      for(const en of (lst.entries||[])){
+        const m=en.media;if(!m)continue;
+        lib[m.id]={id:m.id,title:m.title?.english||m.title?.romaji||'Anime',romaji:m.title?.romaji||'',cover:m.coverImage?.large||'',episodes:m.episodes||0,score:m.averageScore||0,status:en.status||'WATCHING',progress:en.progress||0,genres:(m.genres||[]).slice(0,4),desc:String(m.description||'').replace(/<[^>]+>/g,'').trim(),trailer:m.trailer?.site==='youtube'?m.trailer.id:'',nextEp:m.nextAiringEpisode||null};
+        n++;
+      }
+    }
+    awSaveLib(lib);
+    AW.alMsg=`Synced ${n} anime from ${user}.`;
+  }catch(e){AW.alMsg='Sync failed: '+(e?.message||e)}
+  AW.alBusy=false;
+  if(VIEW==='anime-watch')animeWatchPage();
+}
+async function awPushAniList(mediaId,progress,status){
+  const tok=String(ls.get(MG_AL_TOK_KEY,'')||'').trim();
+  if(!tok||!mediaId)return;
+  try{
+    await fetch('https://graphql.anilist.co',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+tok},body:JSON.stringify({query:`mutation($m:Int,$p:Int,$s:MediaListStatus){SaveMediaListEntry(mediaId:$m,progress:$p,status:$s){id progress}}`,variables:{m:Number(mediaId),p:Number(progress),s:status||'CURRENT'}})});
+  }catch{}
+}
+async function awOpenDetail(item){
+  AW.sel=item;AW.eps=[];AW.epErr='';AW.curEp=null;AW.streamUrl='';AW.themes=[];
+  AW.streamMode=item.trailer?'trailer':'clips';
+  animeWatchPage();window.scrollTo(0,0);
+  // Load AnimeThemes OP/ED HD clips in background
+  try{
+    const r=await fetch('https://api.animethemes.moe/anime?q='+encodeURIComponent(item.romaji||item.title)+'&include=animethemes.song,animethemes.animethemeentries.videos&page[size]=2',{signal:AbortSignal.timeout(8000)});
+    if(r.ok){
+      const j=await r.json();
+      const first=j.anime?.[0];
+      if(first&&AW.sel?.id===item.id){
+        AW.themes=(first.animethemes||[]).map(t=>({label:t.slug||'OP',title:t.song?.title||t.slug,link:t.animethemeentries?.[0]?.videos?.[0]?.link||''})).filter(x=>x.link).slice(0,6);
+        if(!item.trailer&&AW.themes.length){AW.streamMode='clip';AW.streamUrl=AW.themes[0].link}
+        if(VIEW==='anime-watch')animeWatchPage();
+      }
+    }
+  }catch{}
+  // If user configured a BYO private stream API, fetch episodes
+  const api=awApi();
+  if(api&&AW.sel?.id===item.id)awFetchEpisodes(item);
+}
+async function awFetchEpisodes(item){
+  const api=awApi();if(!api)return;
+  AW.epBusy=true;AW.epErr='';if(VIEW==='anime-watch')animeWatchPage();
+  try{
+    const r=await fetch(`${api}/meta/anilist/info/${item.id}?dub=${AW.subDub==='dub'}`,{signal:AbortSignal.timeout(12000)});
+    if(!r.ok)throw new Error('Stream API HTTP '+r.status);
+    const j=await r.json();
+    if(AW.sel?.id===item.id){
+      AW.eps=(j.episodes||[]).map(e=>({id:e.id,num:e.number,title:e.title||'Episode '+e.number}));
+      if(AW.eps.length)AW.streamMode='episode';
+    }
+  }catch(e){if(AW.sel?.id===item.id)AW.epErr='Could not fetch episodes from your Stream API ('+(e?.message||e)+').'}
+  AW.epBusy=false;
+  if(VIEW==='anime-watch')animeWatchPage();
+}
+async function awPlayEpisode(ep){
+  const api=awApi();if(!api||!ep)return;
+  AW.curEp=ep;AW.streamMode='episode';AW.epErr='Loading stream…';if(VIEW==='anime-watch')animeWatchPage();
+  try{
+    const r=await fetch(`${api}/meta/anilist/watch/${encodeURIComponent(ep.id)}`,{signal:AbortSignal.timeout(12000)});
+    if(!r.ok)throw new Error('Watch HTTP '+r.status);
+    const j=await r.json();
+    const srcs=j.sources||[];
+    const best=srcs.find(s=>s.quality==='1080p'||s.quality==='default'||s.isM3U8)||srcs[0];
+    if(!best?.url)throw new Error('No stream URL returned.');
+    AW.streamUrl=best.url;AW.epErr='';
+    if(VIEW==='anime-watch'){animeWatchPage();awMountHls(best.url)}
+  }catch(e){AW.epErr='Stream failed: '+(e?.message||e);if(VIEW==='anime-watch')animeWatchPage()}
+}
+async function awMountHls(url){
+  const v=document.getElementById('aw-video');if(!v||!url)return;
+  if(/\.m3u8(\?|$)/i.test(url)&&!v.canPlayType('application/vnd.apple.mpegurl')){
+    if(!window.Hls){
+      await new Promise(res=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/hls.js@1.5.15/dist/hls.min.js';s.onload=res;s.onerror=res;document.head.appendChild(s)});
+    }
+    if(window.Hls?.isSupported()){const hls=new window.Hls();hls.loadSource(url);hls.attachMedia(v);return}
+  }
+  v.src=url;
+}
+function awWhen(sec){
+  if(!sec||sec<=0)return 'Airing now';
+  const d=Math.floor(sec/86400),h=Math.floor((sec%86400)/3600);
+  return d>0?`in ${d}d ${h}h`:`in ${h}h ${Math.floor((sec%3600)/60)}m`;
+}
+function animeWatchPage(){
+  VIEW='anime-watch';
+  const lib=awLib();
+  if(AW.sel){
+    const m=AW.sel,saved=lib[m.id],prog=saved?.progress||0,api=awApi();
+    const ytMuse='https://www.youtube.com/results?search_query='+encodeURIComponent(m.title+' Muse Asia');
+    const ytAni='https://www.youtube.com/results?search_query='+encodeURIComponent(m.title+' Ani-One');
+    const crUrl='https://www.crunchyroll.com/search?q='+encodeURIComponent(m.title);
+    let playerHTML='';
+    if(AW.streamMode==='episode'&&AW.streamUrl){
+      playerHTML=`<div class="aw-player"><video id="aw-video" controls playsinline autoplay></video></div>`;
+    }else if(AW.streamMode==='clip'&&AW.streamUrl){
+      playerHTML=`<div class="aw-player"><video id="aw-video" src="${esc(AW.streamUrl)}" controls playsinline autoplay></video></div>`;
+    }else if(m.trailer){
+      playerHTML=`<div class="aw-player"><iframe src="https://www.youtube-nocookie.com/embed/${esc(m.trailer)}?rel=0" title="${esc(m.title)} trailer" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe></div>`;
+    }else{
+      playerHTML=`<div class="zone" style="text-align:center;padding:24px"><p class="mut" style="margin:0">Pick an OP/ED clip below, watch legally on Muse Asia / Ani-One / Crunchyroll, or connect your private Stream API in <b>Streams</b>.</p></div>`;
+    }
+    app.innerHTML=`<div class="aw-shell">
+      <div class="dashboard-head"><div class="row" style="align-items:center;gap:10px;flex-wrap:nowrap"><button type="button" class="backbtn" data-a="aw-back" aria-label="Back to Anime">${ic('chevl')}</button><h2>${esc(m.title)}</h2></div></div>
+      ${playerHTML}
+      <div class="row" style="gap:6px;flex-wrap:wrap">
+        <button type="button" class="btn${saved?' alt':''}" data-a="aw-toggle-lib">${saved?'★ In Library':'＋ Add to Library'}</button>
+        <button type="button" class="chip" data-a="aw-ep-plus">＋1 Ep (${prog}${m.episodes?' / '+m.episodes:''})</button>
+        ${m.trailer?`<button type="button" class="chip${AW.streamMode==='trailer'?' on':''}" data-a="aw-mode-trailer">Trailer</button>`:''}
+        <a class="chip" href="${ytMuse}" target="_blank" rel="noopener noreferrer">Muse Asia ↗</a>
+        <a class="chip" href="${ytAni}" target="_blank" rel="noopener noreferrer">Ani-One ↗</a>
+        <a class="chip" href="${crUrl}" target="_blank" rel="noopener noreferrer">Crunchyroll ↗</a>
+      </div>
+      ${AW.themes.length?`<section class="zone"><b style="display:block;margin-bottom:8px">OP / ED HD Clips (AnimeThemes)</b><div class="row" style="gap:6px;flex-wrap:wrap">${AW.themes.map((th,i)=>`<button type="button" class="chip${AW.streamMode==='clip'&&AW.streamUrl===th.link?' on':''}" data-a="aw-clip" data-v="${i}">${esc(th.label)} · ${esc(th.title)}</button>`).join('')}</div></section>`:''}
+      ${api?`<section class="zone"><div class="row" style="justify-content:space-between;align-items:center"><b>Episodes (Stream API)</b><div class="row" style="gap:6px"><button type="button" class="chip${AW.subDub==='sub'?' on':''}" data-a="aw-subdub" data-v="sub">Sub</button><button type="button" class="chip${AW.subDub==='dub'?' on':''}" data-a="aw-subdub" data-v="dub">Dub</button></div></div>${AW.epBusy?'<p class="mut">Loading episodes…</p>':AW.epErr?`<p class="mut">${esc(AW.epErr)}</p>`:AW.eps.length?`<div class="aw-eps">${AW.eps.map((ep,i)=>`<button type="button" class="${AW.curEp?.id===ep.id?'on':''}" data-a="aw-play-ep" data-v="${i}">Ep ${ep.num}</button>`).join('')}</div>`:'<p class="mut">No episodes returned by your Stream API.</p>'}</section>`:''}
+      <section class="zone"><div class="aw-hero">${m.cover?`<img src="${esc(m.cover)}" alt="">`:''}<div><b>${esc(m.title)}</b><p class="mut" style="margin:4px 0 8px;font-size:13px">${[m.score?`★ ${m.score}%`:'',m.episodes?`${m.episodes} eps`:'',m.nextEp?`Ep ${m.nextEp.episode} ${awWhen(m.nextEp.timeUntilAiring)}`:''].filter(Boolean).join(' · ')}</p><div class="row" style="gap:4px;margin-bottom:8px">${(m.genres||[]).map(g=>`<span class="tag">${esc(g)}</span>`).join('')}</div><p style="margin:0;font-size:13.5px;line-height:1.5;color:var(--mut)">${esc((m.desc||'No synopsis available.').slice(0,480))}</p></div></div></section>
+    </div>`;
+    return;
+  }
+  const tabs=[['browse','Browse'],['library','Library'],['airing','Airing'],['streams','Streams']];
+  let body='';
+  if(AW.tab==='streams'){
+    const alUser=String(ls.get(MG_AL_KEY,'')||'');
+    body=`<section class="zone"><h3 style="margin:0 0 6px">AniList 2-Way Anime Sync</h3><p class="mut" style="margin:0 0 10px;font-size:13.5px">Uses your AniList username${alUser?` (<b>${esc(alUser)}</b>)`:''} to sync your anime watchlist and episode progress.</p><div class="row" style="gap:8px"><input id="aw-al-user" type="text" placeholder="AniList username (e.g. GokuJQ)" value="${esc(alUser)}" style="flex:1;min-width:160px"><button type="button" class="btn" data-a="aw-al-sync"${AW.alBusy?' disabled':''}>${AW.alBusy?'Syncing…':'Sync AniList'}</button></div>${AW.alMsg?`<p class="mut" style="margin:8px 0 0">${esc(AW.alMsg)}</p>`:''}</section>
+    <section class="zone"><h3 style="margin:0 0 6px">Private Stream Source (BYO API)</h3><p class="mut" style="margin:0 0 10px;font-size:13.5px">Optional: connect your own self-hosted Consumet-compatible anime API URL to stream full episodes in-site (saved privately to your account).</p><div class="row" style="gap:8px"><input id="aw-api-url" type="url" placeholder="https://your-private-stream-api.example.com" value="${esc(awApi())}" style="flex:1;min-width:180px"><button type="button" class="btn" data-a="aw-save-api">Save</button>${awApi()?'<button type="button" class="chip" data-a="aw-clear-api">Clear</button>':''}</div></section>`;
+  }else if(AW.tab==='library'){
+    const list=Object.values(lib);
+    body=list.length?`<div class="aw-grid">${list.map(m=>`<button type="button" class="aw-card" data-a="aw-open-lib" data-v="${m.id}"><div class="aw-cover">${m.cover?`<img src="${esc(m.cover)}" alt="" loading="lazy">`:''}<span class="aw-ep-badge">Ep ${m.progress||0}${m.episodes?'/'+m.episodes:''}</span></div><div class="aw-meta"><b>${esc(m.title)}</b><small>${esc(m.status||'Watching')}</small></div></button>`).join('')}</div>`:`<section class="zone" style="text-align:center;padding:26px"><p class="mut" style="margin:0 0 10px">Your anime library is empty. Browse anime or sync your AniList list in <b>Streams</b>.</p><button type="button" class="btn" data-a="aw-tab" data-v="browse">Browse Anime</button></section>`;
+  }else{
+    if(!AW.items.length&&!AW.busy&&!AW.err)awLoadBrowse();
+    const cats=AW.tab==='browse'?`<div class="row" style="gap:6px;flex-wrap:wrap">${[['TRENDING_DESC','Trending'],['POPULARITY_DESC','Popular'],['SCORE_DESC','Top Rated']].map(([k,l])=>`<button type="button" class="chip${AW.cat===k&&!AW.q?' on':''}" data-a="aw-cat" data-v="${k}">${l}</button>`).join('')}</div>`:'';
+    body=`<div class="kk-searchrow"><input id="aw-q" type="search" maxlength="120" placeholder="Search anime (e.g. Frieren, Your Name, Solo Leveling)" value="${esc(AW.q)}" aria-label="Search anime"><button type="button" class="btn" data-a="aw-search"${AW.busy?' disabled':''}>${AW.busy?'…':'Search'}</button></div>${cats}${AW.busy?'<p class="mut">Loading anime…</p>':AW.err?`<p class="mut">${esc(AW.err)}</p>`:`<div class="aw-grid">${AW.items.map((m,i)=>`<button type="button" class="aw-card" data-a="aw-open" data-v="${i}"><div class="aw-cover">${m.cover?`<img src="${esc(m.cover)}" alt="" loading="lazy">`:''}${m.score?`<span class="aw-badge">★ ${m.score}%</span>`:''}${m.nextEp?`<span class="aw-ep-badge">Ep ${m.nextEp.episode} ${awWhen(m.nextEp.timeUntilAiring)}</span>`:''}</div><div class="aw-meta"><b>${esc(m.title)}</b><small>${esc((m.genres||[]).slice(0,2).join(' · ')||(m.episodes?m.episodes+' eps':'Anime'))}</small></div></button>`).join('')}</div>`}`;
+  }
+  app.innerHTML=`<div class="aw-shell">
+    <div class="dashboard-head"><h2>${ic('tv')} Anime Watch</h2></div>
+    <div class="set-tabs" role="tablist" aria-label="Anime Watch">${tabs.map(([k,l])=>`<button type="button" class="chip${AW.tab===k?' on':''}" role="tab" aria-selected="${AW.tab===k}" data-a="aw-tab" data-v="${k}">${l}</button>`).join('')}</div>
+    ${body}
+  </div>`;
+  const qi=document.getElementById('aw-q');
+  if(qi){qi.oninput=()=>{AW.q=qi.value};qi.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();awLoadBrowse()}}}
+}
+function awAction(a,b){
+  const v=b?.dataset?.v||'';
+  if(a==='aw-tab'){AW.tab=v||'browse';AW.sel=null;AW.items=[];animeWatchPage();if(['browse','airing'].includes(AW.tab))awLoadBrowse();return}
+  if(a==='aw-cat'){AW.cat=v;AW.q='';awLoadBrowse();return}
+  if(a==='aw-search'){awLoadBrowse();return}
+  if(a==='aw-open'){const it=AW.items[+v];if(it)awOpenDetail(it);return}
+  if(a==='aw-open-lib'){const it=awLib()[v];if(it)awOpenDetail(it);return}
+  if(a==='aw-back'){AW.sel=null;animeWatchPage();return}
+  if(a==='aw-toggle-lib'&&AW.sel){
+    const lib=awLib(),m=AW.sel;
+    if(lib[m.id])delete lib[m.id];else lib[m.id]={...m,status:'WATCHING',progress:0};
+    awSaveLib(lib);animeWatchPage();return;
+  }
+  if(a==='aw-ep-plus'&&AW.sel){
+    const lib=awLib(),m=AW.sel;
+    if(!lib[m.id])lib[m.id]={...m,status:'WATCHING',progress:0};
+    lib[m.id].progress=(lib[m.id].progress||0)+1;
+    if(m.episodes&&lib[m.id].progress>=m.episodes)lib[m.id].status='COMPLETED';
+    awSaveLib(lib);awPushAniList(m.id,lib[m.id].progress,lib[m.id].status==='COMPLETED'?'COMPLETED':'CURRENT');
+    animeWatchPage();return;
+  }
+  if(a==='aw-mode-trailer'){AW.streamMode='trailer';AW.streamUrl='';animeWatchPage();return}
+  if(a==='aw-clip'){const th=AW.themes[+v];if(th){AW.streamMode='clip';AW.streamUrl=th.link;animeWatchPage()}return}
+  if(a==='aw-subdub'){AW.subDub=v==='dub'?'dub':'sub';if(AW.sel)awFetchEpisodes(AW.sel);return}
+  if(a==='aw-play-ep'){const ep=AW.eps[+v];if(ep)awPlayEpisode(ep);return}
+  if(a==='aw-al-sync'){const u=document.getElementById('aw-al-user')?.value?.trim();if(u)ls.set(MG_AL_KEY,u);awSyncAniList();return}
+  if(a==='aw-save-api'){const u=document.getElementById('aw-api-url')?.value?.trim()||'';ls.set(AW_API_KEY,u);AW.alMsg='';animeWatchPage();return}
+  if(a==='aw-clear-api'){ls.set(AW_API_KEY,'');animeWatchPage();return}
 }
 function mangaAction(a,b){
   const v=b?.dataset?.v||'';
@@ -17373,10 +17871,11 @@ function updateNavigation(){
   const eb=document.getElementById('nav-edit-bar');if(eb)eb.hidden=out||mobileNav.matches;
   const si=nav.querySelector('[data-page="signin"]');if(si)si.hidden=!out;
   const hasNav=k=>!!nav.querySelector(`.nav-destinations [data-page="${k}"]:not([hidden])`);
-  const subGame=VIEW==='chess'?'chess':['guess','webquiz'].includes(VIEW)?'anime-play':VIEW==='arcade'?(ARC.game==='karaoke'?'karaoke':'puzzles'):'';
+  const subGame=VIEW==='chess'?'chess':['guess','webquiz'].includes(VIEW)?'anime-play':VIEW==='arcade'?(ARC.game==='karaoke'?'karaoke':ARC.game==='rhythm'?'rhythm':'puzzles'):'';
   const subProf=['settings','friends','leaderboard'].includes(VIEW)?VIEW:'';
   const page=VIEW==='bonus-quiz'?'watch-folder'
     :VIEW==='manga'?'manga'
+    :VIEW==='anime-watch'?(hasNav('anime-watch')?'anime-watch':'fun')
     :['tracker','tracker-locked'].includes(VIEW)?'tracker'
     :['overview','proj','obsidian'].includes(VIEW)?'overview'
     :subProf?(hasNav(subProf)?subProf:'profile')
@@ -17389,7 +17888,7 @@ function updateNavigation(){
   if(mobileNav.matches){
     if(page==='home'||page==='tracker')active='overview';
     if(['help','settings','friends','leaderboard'].includes(page))active=out?'signin':'profile';
-    if(['games','watch-folder','manga','chess','anime-play','karaoke','puzzles'].includes(page))active='fun';
+    if(['games','watch-folder','manga','anime-watch','chess','anime-play','karaoke','rhythm','puzzles'].includes(page))active='fun';
   }
   nav.querySelectorAll('.nav-destinations [data-page]').forEach(button=>{
     if(button.dataset.page===active)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');
@@ -17407,8 +17906,8 @@ function updateNavigation(){
 const NAV_LAYOUT_KEY='amlq-nav-layout';
 const NAV_ADDABLE_PAGES=[
   ['overview','Project','folder'],['home','Quiz','book'],['tracker','Tracker','clipboard'],
-  ['games','Games','gamepad'],['manga','Manga','book'],['watch-folder','Smart Watch Folder','film'],
-  ['anime-play','Anime Quiz','tv'],['chess','Chess','trophy'],['puzzles','Puzzles','puzzle'],['karaoke','Karaoke','music'],
+  ['games','Games','gamepad'],['manga','Manga','book'],['anime-watch','Anime','tv'],['watch-folder','Smart Watch Folder','film'],
+  ['anime-play','Anime Quiz','tv'],['chess','Chess','trophy'],['puzzles','Puzzles','puzzle'],['karaoke','Karaoke','music'],['rhythm','Anime Rhythm','zap'],
   ['profile','Profile','user'],['settings','Settings','gear'],['friends','Friends','users'],['leaderboard','Leaderboard','trophy'],['help','Help','help']
 ];
 const navDefaultLayout=()=>[
@@ -17419,6 +17918,7 @@ const navDefaultLayout=()=>[
   {id:'sec-fun',type:'section',label:'Fun',page:'fun',icon:'star',open:ls.get('amlq-nav-fun',true),items:[
     {id:'p-games',type:'page',page:'games',label:'Games',icon:'gamepad'},
     {id:'p-manga',type:'page',page:'manga',label:'Manga',icon:'book'},
+    {id:'p-anime',type:'page',page:'anime-watch',label:'Anime',icon:'tv'},
     {id:'p-watch',type:'page',page:'watch-folder',label:'Smart Watch Folder',icon:'film'}
   ]},
   {id:'p-profile',type:'page',page:'profile',label:'Profile',icon:'user'},
@@ -17652,10 +18152,12 @@ document.getElementById('app-nav').addEventListener('click',e=>{
   else if(page==='proj'){EDP=null;EDDEL=null;NPT=null;NPFORM=false;MAN=null;NPMSG='';DELP=null;projects()}
   else if(page==='fun'||page==='games'){gamesPage();window.scrollTo(0,0)}
   else if(page==='manga'){mangaPage();window.scrollTo(0,0)}
+  else if(page==='anime-watch'){animeWatchPage();window.scrollTo(0,0)}
   else if(page==='anime-play'){guessAction('guess-mode',{dataset:{v:'scene'}});window.scrollTo(0,0)}
   else if(page==='chess'){chessPage();window.scrollTo(0,0);chAiTurn()}
   else if(page==='puzzles'){arcOpen(arcPuzLast())}
   else if(page==='karaoke'){arcOpen('karaoke')}
+  else if(page==='rhythm'){arcOpen('rhythm')}
   else if(page==='friends'){FR.rows=null;FR.msg='';FR.chat=null;friendsPage();window.scrollTo(0,0)}
   else if(page==='leaderboard'){leaderboard();window.scrollTo(0,0)}
   else if(page==='watch-folder'&&bonusQuizOwner()){openUnlimitedQuiz(true);window.scrollTo(0,0)}
@@ -17811,6 +18313,7 @@ app.addEventListener('click',e=>{
   else if(a==='upd-auto'){const next=!updAutoOn();ls.set(UPD_AUTO_KEY,next);if(next&&UPD.ready)startUpdateAuto();else{stopUpdateAuto();syncUpdatePop()}if(VIEW==='settings')settings()}
   else if(a==='mg-ai-pick'){ls.set(MG_AI_KEY,b.dataset.v||'gemini');if(VIEW==='settings')settings()}
   else if(a.startsWith('mg-')){mangaAction(a,b)}
+  else if(a.startsWith('aw-')){awAction(a,b)}
   else if(a.startsWith('arc-')){arcOpen(a.slice(4))}
   else if(a==='char-play'){guessAction('guess-mode',{dataset:{v:'char'}})}
   else if(a==='live-copylink'&&liveGame){navigator.clipboard?.writeText(liveJoinURL(liveGame.code)).then(()=>{b.textContent='Link copied';setTimeout(()=>{if(b.isConnected)b.textContent='Copy join link'},1500)},()=>{})}
