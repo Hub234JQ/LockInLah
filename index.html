@@ -183,8 +183,23 @@ h1:focus,h2:focus,h3:focus,[tabindex="-1"]:focus{outline:none}.start-timer b{dis
 }
 @keyframes navEditPop{from{opacity:0;transform:translateY(-4px) scale(.97)}to{opacity:1;transform:none}}
 .np-guide{margin:4px 0 14px;border:1px solid var(--line);border-radius:12px;padding:10px 14px;background:var(--bg)}.np-guide summary{cursor:pointer;font-weight:600}.np-guide ol{margin:8px 0 0;padding-left:24px}.np-guide li{margin:5px 0;line-height:1.45}.np-ex{display:block;color:var(--mut);font-size:13px}
-.pj-parts{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.pj-part{font-size:13px;padding:3px 10px;border-radius:99px;background:var(--bg);border:1px solid var(--line)}.pj-part.off{color:var(--mut);border-style:dashed}
-.pj-card.cur{border-color:var(--co)}.pj-card .top{align-items:flex-start}
+.pj-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.pj-card{display:flex;flex-direction:column;gap:8px;padding:12px!important;min-width:0}
+.pj-card.cur{border-color:var(--co);box-shadow:0 0 0 1px color-mix(in srgb,var(--co) 40%,transparent)}
+.pj-head{display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0}
+.pj-head b{font-size:14.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.pj-head .xio summary{width:28px;height:28px;min-width:0;min-height:0;padding:0!important;display:grid;place-items:center;font-size:14px;line-height:1}
+.pj-grid>.mut{grid-column:1/-1;margin:4px 0 0}
+.pj-meta{display:grid;gap:4px;font-size:12px;flex:1}
+.pj-row{display:flex;align-items:center;gap:6px;color:var(--ink);min-width:0}
+.pj-row.off{color:var(--mut);opacity:.72}
+.pj-row .svi{margin:0;width:13px;height:13px;flex:none;color:var(--co)}
+.pj-row.off .svi{color:var(--mut)}
+.pj-row span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.pj-card .pj-open{width:100%;min-height:32px;padding:4px 10px;font-size:12.5px;margin-top:2px}
+@media(max-width:1080px){.pj-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:680px){.pj-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:420px){.pj-grid{grid-template-columns:1fr}}
 .ov-card h3,.ov-tlz h3{margin:0 0 4px}
 .ov-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
 .ov-kpi{background:var(--zone);border:1px solid var(--line);border-radius:14px;padding:12px 14px;min-width:0}
@@ -15492,9 +15507,12 @@ function projects(){
   const parts=(id,nq)=>{
     const trk=TKD?TKD.people.filter(x=>x.proj===id):null,left=trk?trk.reduce((n,x)=>n+x.todo.filter(t=>!t.done).length,0):0;
     const ev=(a=>Array.isArray(a)?a:[])(ls.get('amlq-timeline:'+id,[])).filter(e=>e&&ovValidDate(e.date)&&ovIn(e.date)>=0).sort((a,b)=>a.date.localeCompare(b.date))[0];
-    const tag=(on,t)=>`<span class="pj-part${on?'':' off'}">${t}</span>`;
-    return `<div class="pj-parts">${tag(nq!==0,'📚 Quiz'+(nq==null?'':nq?' · '+nq+' questions':' · empty'))}${trk?tag(trk.length,trk.length?'📋 Tracker'+(left?' · '+left+' to do':' · all done'):'📋 No tracker'):''}${tag(!!ev,ev?'🗓 '+esc(ev.title)+' · '+ovWhen(ovIn(ev.date)).toLowerCase():'🗓 No dates')}</div>`};
-  const card=(id,name,info,custom,nq)=>{const cur=(PROJ?PROJ.id:'aml')===id;return `<div class="card pj-card${cur?' cur':''}"><div class="top"><div style="min-width:0"><b>${esc(name)}</b>${cur?' <span class="tag">Open now</span>':''}${info?`<div class="mut">${info}</div>`:''}${parts(id,nq)}</div><div class="row">${cur?'<button class="btn" data-a="overview">View</button>':`<button class="btn" data-open="${id}">Open</button>`}<details class="xio"><summary class="chip" aria-label="More for ${esc(name)}">⋯</summary><div class="pf-menu" role="menu"><button role="menuitem" data-edit="${id}">✏️ Edit</button><button role="menuitem" data-dl="${id}">📤 Download</button>${custom?`<button role="menuitem" data-del="${id}">🗑️ Delete</button>`:''}</div></details></div></div>${custom&&DELP===id?`<div class="row" style="margin-top:10px"><span class="mut">Delete ${esc(name)}?</span><button class="chip" data-delyes="${id}">Yes, delete</button><button class="chip" data-a="delno">Cancel</button></div>`:''}</div>`};
+    const row=(on,ico,t)=>`<div class="pj-row${on?'':' off'}">${ic(ico)}<span title="${esc(t)}">${esc(t)}</span></div>`;
+    const qTxt=nq==null?'Quiz':nq?`${nq} Qs`:'No quiz';
+    const tTxt=trk==null?'':trk.length?(left?`${left} to do`:'All done'):'No tracker';
+    const eTxt=ev?`${ev.title} · ${ovWhen(ovIn(ev.date)).toLowerCase()}`:'No upcoming';
+    return `<div class="pj-meta">${row(nq!==0,'book',qTxt)}${trk?row(trk.length,'clipboard',tTxt):''}${row(!!ev,'calendar',eTxt)}</div>`};
+  const card=(id,name,info,custom,nq)=>{const cur=(PROJ?PROJ.id:'aml')===id;return `<div class="card pj-card${cur?' cur':''}"><div class="pj-head"><b title="${esc(name)}">${esc(name)}</b><details class="xio"><summary class="chip" aria-label="More for ${esc(name)}">⋯</summary><div class="pf-menu" role="menu"><button role="menuitem" data-edit="${id}">✏️ Edit</button><button role="menuitem" data-dl="${id}">📤 Download</button>${custom?`<button role="menuitem" data-del="${id}">🗑️ Delete</button>`:''}</div></details></div>${parts(id,nq)}${custom&&DELP===id?`<div class="row" style="gap:4px"><button class="chip" data-delyes="${id}">Delete</button><button class="chip" data-a="delno">Cancel</button></div>`:cur?'<button class="btn pj-open" data-a="overview">View</button>':`<button class="btn alt pj-open" data-open="${id}">Open</button>`}</div>`};
   let h;
   if(EDP&&!(NPFORM||tgt||MAN)){
     const p=edProj(EDP),built=EDP==='aml';
@@ -15522,7 +15540,7 @@ function projects(){
     EDP=null;
   }
   if(!(NPFORM||tgt||MAN)){
-    h=`<div class="top"><h2 style="margin:0">📁 Projects</h2><div class="row" style="margin-left:auto"><button class="backbtn" data-a="overview" title="Back to Project" aria-label="Back to Project"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button class="btn alt" data-a="obs-open">Obsidian notes</button><button class="btn" data-a="npnew">+ New project</button></div></div><p class="mut" id="impmsg" style="margin:8px 0 0">${esc(IMPMSG)}</p><div class="gap"></div><h2 style="font-size:22px;margin-bottom:12px">My projects</h2><div class="plist">`;
+    h=`<div class="top"><h2 style="margin:0">📁 Projects</h2><div class="row" style="margin-left:auto"><button class="backbtn" data-a="overview" title="Back to Project" aria-label="Back to Project"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button class="btn alt ov-hico" data-a="obs-open" title="Obsidian notes" aria-label="Obsidian notes">${ic('file')}</button><button class="btn" data-a="npnew">+ New project</button></div></div><p class="mut" id="impmsg" style="margin:8px 0 0">${esc(IMPMSG)}</p><div class="gap"></div><h2 style="font-size:22px;margin-bottom:12px">My projects</h2><div class="pj-grid">`;
     if(AMLON)h+=card('aml',AML_NAME(),'Built in: Test 2 practice and code exercises',false,(PROJ?null:B.filter(q=>!q.g).length));
     PROJS.forEach(p=>{h+=card(p.id,p.name,p.labs.length?p.labs.length+' topic'+(p.labs.length===1?'':'s'):'',true,p.qs.length)});
     if(!PROJS.length)h+=`<p class="mut">No projects of your own yet. Press <b>+ New project</b> to make one from your notes or slides, or <b>Import file</b> on the Quiz page to load one a friend sent you.</p>`;
