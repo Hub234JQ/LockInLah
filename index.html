@@ -657,6 +657,7 @@ html.no-games .pf-stats{grid-template-columns:repeat(2,minmax(0,1fr))}html.no-ma
 .cells.big{gap:6px}
 .opt,.opt *,.q,pre,.exp,.ans,.msg{user-select:text;-webkit-user-select:text}
 .askbox{margin-top:18px;border-top:1px solid var(--line);padding-top:14px}
+body.is-guest #menufab,body.is-guest #fabmenu,body.is-guest .coin-tag,body.is-guest .gm-coins{display:none!important}
 .chatfab{position:fixed;right:18px;bottom:18px;z-index:40;display:grid;place-items:center;min-width:48px;border-radius:999px;padding:12px 18px;box-shadow:0 6px 20px rgba(0,0,0,.35);animation:fade .2s}
 #chatfab,#calcfab{height:52px;padding-block:0;touch-action:none;user-select:none;-webkit-user-select:none}
 #chatfab.dragging,#calcfab.dragging,.calculator.dragging .calculator-head{cursor:grabbing;opacity:.9}
@@ -1555,13 +1556,13 @@ table{width:100%;border-collapse:collapse;font-size:15px}td,th{padding:8px 6px;b
 .pf-progress b{overflow-wrap:anywhere}
 .pf-progress li span{flex:none}
 .pf-out{text-align:center;margin-top:16px}.pf-head{position:relative}
-.pf-acct{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px}
-.pf-acct>*{min-height:32px;padding:4px 12px;font-size:13px}
-.pf-acct-btn{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);border-radius:999px;background:transparent;color:var(--mut);font:inherit;font-size:13px;font-weight:500;cursor:pointer}
-.pf-acct-btn:hover,.pf-acct-btn:focus-visible{color:var(--ink);border-color:var(--co)}
+.pf-acct{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:10px}
+.pf-acct>*{min-height:36px;height:36px;padding:0 12px;font-size:13px;border-radius:10px}
+.pf-acct-btn{display:inline-flex;align-items:center;justify-content:center;gap:5px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:600 13px/1 inherit;cursor:pointer;white-space:nowrap;transition:border-color .15s,color .15s}
+.pf-acct-btn:hover,.pf-acct-btn:focus-visible{color:var(--co);border-color:var(--co)}
 .pf-acct-btn[data-a=syncout]:hover{color:var(--no);border-color:var(--no)}
-.pf-acct .pf-gear{width:34px;padding:0;justify-content:center}.pf-gear .svi{margin:0;width:17px;height:17px}
-@media (max-width:560px){.pf-acct{margin-right:-96px;gap:6px}.pf-acct>*{min-height:30px;padding:3px 10px;font-size:12.5px}}
+.pf-acct .pf-gear{width:36px;min-width:36px;padding:0;justify-content:center}.pf-gear .svi{margin:0;width:16px;height:16px}
+@media (max-width:560px){.pf-acct{margin-right:-96px;flex-wrap:nowrap;gap:6px}.pf-acct>*{min-height:34px;height:34px;padding:0 10px;font-size:12px}.pf-acct .pf-gear{width:34px;min-width:34px;padding:0}}
 @media (max-width:560px){.pf-coins{position:absolute;top:0;right:0}.pf-head{gap:12px}.pf-head .profile-avatar{width:64px;height:64px;font-size:20px}.pf-id{padding-right:96px;min-width:0;flex:1}.pf-name h2,.pf-name b{font-size:20px;overflow-wrap:anywhere}.pf-stats{gap:8px}.pf-stat{padding:10px}.pf-stat b{font-size:20px}.pf-stat span{font-size:11.5px;line-height:1.3;display:block}.pf-link{flex-direction:column;gap:2px;font-size:13px}}
 .modal{position:fixed;inset:0;background:rgba(5,8,20,.6);display:grid;place-items:center;padding:16px;z-index:50}
 .modal .card{max-width:440px;width:100%;box-shadow:0 10px 40px rgba(0,0,0,.4)}
@@ -9483,27 +9484,33 @@ function gamesPage(){
   VIEW='games';
   if(!FEAT.games){app.innerHTML=featOffHTML('Games');return}
   const guest=signedOutVisitor(),last=ls.get(GAME_LAST,'');
-  const tiles=[...GAMES.map(g=>gameTileHTML(g.a,g.icon,g.name,guest&&g.a==='chess'?'Solo or two on this device.':g.desc,g.a,last)),
+  document.body.classList.toggle('is-guest',guest);
+  const tiles=guest?[
+    gameTileHTML('anime-play','tv','Anime quiz','Scenes, characters and openings.','anime-play',last),
+    gameTileHTML('arc-karaoke','music','Anime Music','Karaoke singing with pitch guide & 4-lane Anime Rhythm.','arc-karaoke',last),
+    gameTileHTML('chess','chess','Chess','Solo or two on this device.','chess',last),
+    gameTileHTML('arc-'+arcPuzLast(),'puzzle','Puzzles','Sudoku, Mines and Block Drop.','puz',last)
+  ].join(''):[...GAMES.map(g=>gameTileHTML(g.a,g.icon,g.name,g.desc,g.a,last)),
     gameTileHTML('arc-'+arcPuzLast(),'puzzle','Puzzles','Sudoku, Mines and Block Drop.','puz',last)].join('');
   app.innerHTML=`<div class="gm-page">
-    <header class="dashboard-head gm-head"><h2>Games</h2><button type="button" class="chip gm-coins" data-a="leaderboard" data-v="coins" aria-label="Coins leaderboard, ${coins().toLocaleString()} coins">${coinTag()}</button></header>
+    <header class="dashboard-head gm-head"><h2>Games</h2>${guest?'':`<button type="button" class="chip gm-coins" data-a="leaderboard" data-v="coins" aria-label="Coins leaderboard, ${coins().toLocaleString()} coins">${coinTag()}</button>`}</header>
     ${bonusQuizOwner()?'<button type="button" class="btn alt watch-folder-mobile" data-a="restricted-anime-bonus-tab">'+ic('film')+'<span>Smart Watch Folder</span><span class="gm-go" aria-hidden="true">'+ic('chevr')+'</span></button>':''}
     <section class="gm-grid" aria-label="Choose a game">${tiles}</section>
-    ${guest?'<aside class="guest-games"><p class="mut">Sign in to save coins and host games.</p><button type="button" class="chip" data-a="see-login">Sign in</button></aside>':''}
+    ${guest?'<aside class="guest-games"><p class="mut">Sign in to unlock projects, quizzes, and host games.</p><button type="button" class="chip" data-a="see-login">Sign in</button></aside>':''}
   </div>`;
   app.querySelectorAll('.gm-tile').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.gk!=='anime-hub')ls.set(GAME_LAST,b.dataset.gk)}));
 }
 function animeHubPage(){
   VIEW='games';
   if(!FEAT.games){app.innerHTML=featOffHTML('Games');return}
-  const last=ls.get(GAME_LAST,'');
+  const guest=signedOutVisitor(),last=ls.get(GAME_LAST,'');
   const tiles=[
     gameTileHTML('anime-play','tv','Anime quiz','Scenes, characters and openings.','anime-play',last),
     gameTileHTML('arc-karaoke','music','Anime Music','Karaoke singing with pitch guide & 4-lane Anime Rhythm.','arc-karaoke',last),
-    gameTileHTML('aw-open-hub','film','Anime Watch','Browse anime, watch episodes and open Downloads.','anime-watch')
+    ...(guest?[]:[gameTileHTML('aw-open-hub','film','Anime Watch','Browse anime, watch episodes and open Downloads.','anime-watch')])
   ].join('');
   app.innerHTML=`<div class="gm-page">
-    <header class="dashboard-head gm-head"><div class="row" style="align-items:center;gap:12px;flex-wrap:nowrap"><button type="button" class="backbtn" data-a="games" title="Back to Games" aria-label="Back to Games">${ic('chevl')}</button><h2>${ic('tv')} Anime</h2></div><button type="button" class="chip gm-coins" data-a="leaderboard" data-v="coins" aria-label="Coins leaderboard, ${coins().toLocaleString()} coins">${coinTag()}</button></header>
+    <header class="dashboard-head gm-head"><div class="row" style="align-items:center;gap:12px;flex-wrap:nowrap"><button type="button" class="backbtn" data-a="games" title="Back to Games" aria-label="Back to Games">${ic('chevl')}</button><h2>${ic('tv')} Anime</h2></div>${guest?'':`<button type="button" class="chip gm-coins" data-a="leaderboard" data-v="coins" aria-label="Coins leaderboard, ${coins().toLocaleString()} coins">${coinTag()}</button>`}</header>
     <section class="gm-grid" aria-label="Anime activities">${tiles}</section>
   </div>`;
   app.querySelectorAll('.gm-tile:not([data-gk="anime-watch"])').forEach(b=>b.addEventListener('click',()=>ls.set(GAME_LAST,b.dataset.gk)));
@@ -18229,7 +18236,8 @@ function menuFab(){
       else if(e.key==='Enter'){const act=menu.querySelector('.fm-item.fm-act');if(act&&!act.disabled){e.preventDefault();toggleFabMenu(false);fabPick(act.dataset.fm)}}
     });
   }
-  fab.hidden=VIEW==='gate';
+  fab.hidden=VIEW==='gate'||signedOutVisitor();
+  document.body.classList.toggle('is-guest',signedOutVisitor());
   if(fab.hidden)toggleFabMenu(false);
   placeMenuLauncher(fab);
 }
@@ -20864,7 +20872,7 @@ function fbCopy(){
   const md='Open feedback for LockInLah ('+open.length+')\n\n'+open.map((r,i)=>`${i+1}. [${r.kind}${r.status==='doing'?', in progress':''}] ${String(r.text).replace(/\s+/g,' ')}\n   (id ${r.id} · page ${r.page||'?'} · v${r.ver||'?'} · ${r.ua||''} · ${fbWhen(r.at)})`).join('\n');
   navigator.clipboard?.writeText(md).then(()=>{FBA.msg='Copied '+open.length+' open item'+(open.length===1?'':'s')+'. Paste them to Claude to fix.';adminPage()},()=>{FBA.msg='Could not copy.';adminPage()});
 }
-const OPEN_VIEWS=['games','chess','guess','arcade','manga','help'];
+const OPEN_VIEWS=['games','chess','guess','arcade','help'];
 function signedOutVisitor(){try{return !!GATE&&(!SY.user||SY.user.isAnonymous)&&!GUEST}catch(e){return false}}
 function updateAppView(){
   if(VIEW!=='arcade'||ARC.game!=='karaoke'){
@@ -21117,7 +21125,7 @@ function updateNavigation(){
   const wf=nav.querySelector('[data-page="watch-folder"]');if(wf)wf.hidden=!bonusQuizOwner()||mobileNav.matches;
   const tk=nav.querySelector('[data-page="tracker"]');if(tk)tk.hidden=!trackerUser();
   /* signed out: only Games/Fun and a Sign in button */
-  const out=signedOutVisitor();nav.querySelectorAll('[data-page="home"],[data-page="profile"],[data-page="overview"],[data-page="timetable"],[data-page="settings"],[data-page="friends"],[data-page="leaderboard"]').forEach(b=>{b.hidden=out});
+  const out=signedOutVisitor();document.body.classList.toggle('is-guest',out);nav.querySelectorAll('[data-page="home"],[data-page="profile"],[data-page="overview"],[data-page="timetable"],[data-page="settings"],[data-page="friends"],[data-page="leaderboard"],[data-page="manga"],[data-page="anime-watch"]').forEach(b=>{b.hidden=out});
   const eb=document.getElementById('nav-edit-bar');if(eb)eb.hidden=out||mobileNav.matches||!NAV_ED.on;
   const eico=document.getElementById('nav-edit-ico');if(eico)eico.hidden=out||mobileNav.matches;
   const si=nav.querySelector('[data-page="signin"]');if(si)si.hidden=!out;
