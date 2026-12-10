@@ -227,7 +227,7 @@ h1:focus,h2:focus,h3:focus,[tabindex="-1"]:focus{outline:none}.start-timer b{dis
 .ov-tasks .mut{font-size:12px;flex:none;max-width:40%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ov-kpi{display:block;text-align:left;font:inherit;color:inherit;cursor:pointer;transition:border-color .15s}.ov-kpi:hover{border-color:var(--co)}.ov-kpi:focus-visible{outline:2px solid var(--co);outline-offset:2px}.ov-kpi.soon b{color:#f2a654}
 .ov-card{display:flex;flex-direction:column}.ov-card>p{margin:0}.ov-card .ov-cta{margin-top:auto;padding-top:12px}
-.ov-tlhead{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;flex-wrap:wrap}.ov-tlhead p{margin:0}.ov-tlhead .row{gap:8px}
+.ov-tlhead{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}.ov-tlhead p{margin:0}.ov-tlhead .row{gap:8px;align-items:center}.ov-tlhead .chip{min-height:40px;height:40px;padding:0 13px;font-size:13.5px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center}.ov-tlhead .ov-ic{width:40px;min-width:40px;padding:0}
 .ov-tag{display:inline-flex;align-items:center;font-size:11.5px;padding:1px 8px;border-radius:99px;border:1px solid var(--line);font-weight:500;color:var(--mut);white-space:nowrap}
 .ov-tags{display:inline-flex;flex-wrap:wrap;gap:5px;margin-left:8px;vertical-align:middle}
 .ov-tag.sub{background:color-mix(in srgb,var(--co) 10%,transparent);border-color:color-mix(in srgb,var(--co) 30%,var(--line));color:var(--tx)}
@@ -287,7 +287,7 @@ h1:focus,h2:focus,h3:focus,[tabindex="-1"]:focus{outline:none}.start-timer b{dis
 .sem-wkh{display:flex;align-items:center;justify-content:space-between;gap:6px}
 .sem-wkh b{font-size:13.5px}
 .sem-wkh small{font-size:11.5px;color:var(--mut)}
-.sem-wkh .sem-add{all:unset;cursor:pointer;width:24px;height:24px;border-radius:99px;border:1px solid var(--line);display:grid;place-items:center;font-size:14px;color:var(--mut);flex:none}
+.sem-wkh .sem-add{all:unset;cursor:pointer;width:26px;height:26px;border-radius:8px;border:1px solid var(--line);display:grid;place-items:center;font-size:14px;color:var(--mut);flex:none;transition:border-color .15s,color .15s}
 .sem-wkh .sem-add:hover{border-color:var(--co);color:var(--co)}
 .sem-now{font-size:10px;font-weight:700;letter-spacing:.04em;padding:1px 6px;border-radius:99px;background:var(--co);color:#0b1020;margin-left:6px}
 .sem-brkpill{font-size:10.5px;padding:1px 7px;border-radius:99px;border:1px solid var(--line);color:var(--mut);margin-left:6px}
@@ -331,21 +331,21 @@ h1:focus,h2:focus,h3:focus,[tabindex="-1"]:focus{outline:none}.start-timer b{dis
 .ov-chk-list li.done span{text-decoration:line-through;color:var(--mut)}
 .ov-chk-list input[type=checkbox]{width:17px;height:17px;margin:0;accent-color:var(--co);cursor:pointer;flex:none}
 .ov-chk-list span{flex:1;min-width:0;font-size:13.5px;overflow-wrap:anywhere}
-.ov-chk-del{all:unset;cursor:pointer;width:22px;height:22px;border-radius:99px;display:grid;place-items:center;color:var(--mut);font-size:11px}
+.ov-chk-del{all:unset;cursor:pointer;width:22px;height:22px;border-radius:7px;display:grid;place-items:center;color:var(--mut);font-size:11px}
 .ov-chk-del:hover{background:var(--no);color:#fff}
 .ov-chk-add{display:flex;gap:6px;margin-top:10px}
 .ov-chk-add input{flex:1;min-width:0;height:36px;padding:4px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:13px}
-.ov-mpills{display:grid;gap:9px;padding:10px 12px;border-radius:12px;background:var(--bg);border:1px solid var(--line)}
+.ov-mpills{display:grid;gap:12px;padding:12px 14px;border-radius:12px;background:var(--bg);border:1px solid var(--line)}
 .ov-mpills[hidden]{display:none}
-.ov-mprow{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
-.ov-mprow>span{font-size:12px;font-weight:600;color:var(--mut);min-width:74px}
-.ov-mpgrp{display:flex;flex-wrap:wrap;gap:5px}
-.ov-mpgrp .chip{min-height:30px;padding:3px 10px;font-size:12px}
+.ov-mprow{display:grid;gap:6px}
+.ov-mprow>span{font-size:11.5px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;color:var(--mut)}
+.ov-mpgrp{display:flex;flex-wrap:wrap;gap:6px}
+.ov-mpgrp .chip{min-height:34px;padding:5px 12px;font-size:12.5px;border-radius:9px;flex:1 1 auto;text-align:center}
 @media(max-width:760px){.ov-det-meta,.ov-det-grid{grid-template-columns:1fr}}
 .sem-ev.k-test{border-left-color:#f2a654}.sem-ev.k-deadline{border-left-color:#e06c75}.sem-ev.k-presentation{border-left-color:#a78bfa}.sem-ev.k-lab{border-left-color:#4fbf9f}.sem-ev.k-hbl{border-left-color:#38bdf8}
 .sem-ev-top{display:flex;align-items:flex-start;justify-content:space-between;gap:6px}
 .sem-ev strong{font-size:12.5px;line-height:1.25;overflow-wrap:anywhere;flex:1;min-width:0}
-.sem-ebtn{flex:none;cursor:pointer;width:26px;height:26px;padding:0;display:grid;place-items:center;border-radius:7px;border:1px solid var(--line);background:var(--bg);color:var(--mut);transition:border-color .15s,color .15s,background .15s}
+.sem-ebtn{flex:none;cursor:pointer;width:26px;height:26px;padding:0;display:grid;place-items:center;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--mut);transition:border-color .15s,color .15s,background .15s}
 .sem-ebtn .svi,.ov-ic .svi{margin:0;width:14px;height:14px;display:block}
 .sem-ebtn:hover,.sem-ebtn:focus-visible{border-color:var(--co);color:var(--co);background:color-mix(in srgb,var(--co) 10%,var(--bg));outline:none}
 .sem-ev .sem-evd{font-size:11px;color:var(--mut);font-weight:500}
@@ -359,7 +359,7 @@ h1:focus,h2:focus,h3:focus,[tabindex="-1"]:focus{outline:none}.start-timer b{dis
 .ov-mcard{width:100%;max-width:470px;max-height:90dvh;overflow:auto;background:var(--zone);border:1px solid color-mix(in srgb,var(--co) 32%,var(--line));border-radius:18px;padding:18px 20px;box-shadow:0 22px 60px rgba(0,0,0,.55);display:grid;gap:14px}
 .ov-mhead{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .ov-mhead h3{margin:0;font-size:17px}
-.ov-mx{all:unset;cursor:pointer;width:30px;height:30px;border-radius:99px;border:1px solid var(--line);display:grid;place-items:center;color:var(--mut);font-size:13px}
+.ov-mx{all:unset;cursor:pointer;width:32px;height:32px;border-radius:10px;border:1px solid var(--line);display:grid;place-items:center;color:var(--mut);font-size:13px;transition:border-color .15s,color .15s}
 .ov-mx:hover{border-color:var(--co);color:var(--co)}
 .ov-mfields{display:grid;gap:11px}
 .ov-mfields .field{margin:0;min-width:0}
@@ -394,7 +394,7 @@ h1:focus,h2:focus,h3:focus,[tabindex="-1"]:focus{outline:none}.start-timer b{dis
 .cls-day-picks{display:flex;flex-wrap:wrap;align-items:center;gap:5px}
 .cls-day-picks input[type=date]{height:32px;padding:2px 8px;border-radius:8px;border:1px solid var(--line);background:var(--zone);color:var(--ink);font:inherit;font-size:12px}
 .cls-day-picks .chip{min-height:30px;padding:3px 9px;font-size:12px}
-.cal-trig{display:inline-flex;align-items:center;gap:6px;min-height:30px;padding:3px 10px;border-radius:999px;border:1px solid var(--line);background:var(--zone);color:var(--ink);font:600 12px/1 inherit;cursor:pointer;transition:border-color .15s,background .15s}
+.cal-trig{display:inline-flex;align-items:center;gap:6px;min-height:30px;padding:3px 10px;border-radius:10px;border:1px solid var(--line);background:var(--zone);color:var(--ink);font:600 12px/1 inherit;cursor:pointer;transition:border-color .15s,background .15s}
 .cal-trig:hover,.cal-trig:focus-visible{border-color:var(--co);background:color-mix(in srgb,var(--co) 10%,var(--zone));outline:none}
 .cal-trig .svi{margin:0;width:13px;height:13px;color:var(--co)}
 .cal-bd{position:fixed;inset:0;z-index:1300;background:rgba(6,8,16,.45);backdrop-filter:blur(2px);display:grid;place-items:center;padding:16px}
@@ -433,8 +433,8 @@ h1:focus,h2:focus,h3:focus,[tabindex="-1"]:focus{outline:none}.start-timer b{dis
 .ord-list{display:grid;gap:6px;max-height:320px;overflow:auto}
 .ord-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border-radius:10px;background:var(--bg);border:1px solid var(--line)}
 .ord-row b{font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
-.ord-acts{display:inline-flex;gap:4px;flex:none}
-.ord-acts button{min-height:28px;padding:2px 8px;font-size:12px}
+.ord-acts{display:inline-flex;gap:5px;flex:none}
+.ord-acts button{min-height:30px;min-width:30px;padding:0 9px;font-size:12px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center}
 @media(max-width:640px){.cls-slot{grid-template-columns:1fr;gap:4px}}
 .tt-srow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
 .tt-srow:first-child{border-top:0;padding-top:2px}
@@ -457,7 +457,7 @@ h1:focus,h2:focus,h3:focus,[tabindex="-1"]:focus{outline:none}.start-timer b{dis
 @media(max-width:1050px){.cls-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.feat-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:680px){.cls-grid{grid-template-columns:1fr}.feat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.sem-wk{flex:0 0 82vw;max-width:290px}.ov-tmeta{grid-template-columns:1fr}}
 @media(max-width:420px){.feat-grid{grid-template-columns:1fr}}
-.ov-ic{min-width:40px;min-height:40px;justify-content:center;padding:0 10px}
+.ov-ic{min-width:40px;min-height:40px;height:40px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;padding:0 10px}
 .ov-list{list-style:none;margin:14px 0 0;padding:0}
 .ov-list>li{display:flex;gap:14px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}.ov-list>li:first-child{border-top:0;padding-top:4px}
 .ov-date{flex:none;width:58px;text-align:center;border-radius:12px;background:var(--bg);border:1px solid var(--line);border-left:4px solid var(--co);padding:6px 0;line-height:1.15}
@@ -1442,7 +1442,7 @@ details.old{margin:8px 0;border:1px solid var(--line);border-radius:10px}details
 .lab .k{font-family:"Space Grotesk",sans-serif;color:var(--co)}
 .lab .bar{margin:6px 0 0;height:6px}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
-.chip{border:1.5px solid var(--line);background:var(--bg);border-radius:999px;padding:9px 14px;min-height:44px;font-size:15px}
+.chip{border:1.5px solid var(--line);background:var(--bg);border-radius:10px;padding:9px 14px;min-height:44px;font-size:15px}
 .chip.on{background:var(--co);border-color:var(--co);color:var(--coi);font-weight:600}
 .lbl{font-weight:600;margin:16px 0 8px}
 .btn{border:0;border-radius:10px;padding:13px 18px;min-height:48px;font-weight:600;background:var(--co);color:var(--coi);font-size:16px}
@@ -15007,6 +15007,7 @@ function ttOpenSettings(){
         <div class="tt-srow"><div><b>Time format</b><small>Display class times in 12-hour or 24-hour format.</small></div><div class="row" style="gap:4px;flex:none;flex-wrap:nowrap"><button type="button" class="chip${!TT.use24?' on':''}" data-tts="12h">12-hr</button><button type="button" class="chip${TT.use24?' on':''}" data-tts="24h">24-hr</button></div></div>
         <div class="tt-srow"><div><b>Detailed timetable cards</b><small>Show descriptions, full dates, and countdowns.</small></div><button type="button" class="chip${OV.detail?' on':''}" data-tts="detail" aria-pressed="${OV.detail}">${OV.detail?'On':'Off'}</button></div>
         <div class="tt-srow"><div><b>Auto-mark past events done</b><small>Automatically tick tests &amp; submissions done after their date.</small></div><button type="button" class="chip${TT.autoDone?' on':''}" data-tts="auto-done" aria-pressed="${TT.autoDone}">${TT.autoDone?'On':'Off'}</button></div>
+        ${(()=>{const dN=ovCountDups();return `<div class="tt-srow"><div><b>Clean duplicate events</b><small>${dN?`${dN} duplicate${dN===1?'':'s'} found across your timetables (same module &amp; week).`:'No duplicate events found.'}</small></div><button type="button" class="btn alt" style="min-height:34px;padding:4px 12px;font-size:12.5px" data-tts="dedupe"${dN?'':' disabled'}>${dN?`Clean (${dN})`:'Clean'}</button></div>`})()}
         ${ls.get(OV_CLASSES_KEY,null)?`<div class="tt-srow"><div><b>Imported weekly classes</b><small>Restore the default NYP Y2S2 class timetable.</small></div><button type="button" class="btn alt" style="min-height:32px;padding:4px 10px;font-size:12px" data-tts="reset-cls">Restore default</button></div>`:''}
         <div class="tt-srow" style="display:block">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><b>Display names</b><button type="button" class="linkbtn" style="font-size:12px" data-tts="reset-lbls">Reset names</button></div>
@@ -15039,6 +15040,7 @@ function ttOpenSettings(){
     else if(act==='24h'){TT.use24=true;ls.set('amlq-cls-24h',true)}
     else if(act==='detail'){OV.detail=!OV.detail;ls.set('amlq-ov-detail',OV.detail)}
     else if(act==='auto-done'){TT.autoDone=!TT.autoDone;ls.set('amlq-tt-autodone',TT.autoDone)}
+    else if(act==='dedupe'){const n=ovDedupeAll();const m=n?`Merged ${n} duplicate event${n===1?'':'s'}.`:'No duplicates found.';TT.msg=m;OV.msg=m;fileResult('Timetable cleanup',m)}
     else if(act==='reset-cls'){ls.set(OV_CLASSES_KEY,null);TT.msg='Restored default Y2S2 weekly classes.'}
     else if(act==='reset-lbls'){ls.set('amlq-ui-lbls',null)}
     render();
@@ -15584,6 +15586,70 @@ function ovImportIssue(it){
   if(!ovImpDate(it))return 'date';
   return it.title.trim()?'':'title';
 }
+function ovWeekMon(iso){
+  if(!ovValidDate(iso))return '';
+  const d=ovDay(iso),wd=(d.getDay()+6)%7;
+  d.setDate(d.getDate()-wd);
+  return ovIso(d);
+}
+function ovSig(e){
+  const raw=String(e?.title||'').toLowerCase();
+  const clean=raw.replace(/[·—–\-:,()[\]/]+/g,' ').replace(/\s+/g,' ').trim();
+  const mod=(clean.match(/^([a-z]{2,6}\d?)\b/)||[])[1]||'';
+  let assess='';
+  const m=clean.match(/\b(practical\s*test|practical|lab\s*test|test|quiz|exam|assign(?:ment)?|proj(?:ect)?|ica|ca|presentation|review|proposal)\s*(\d+[a-z]?)?\b/);
+  if(m){
+    let k=m[1].replace(/\s+/g,' ');
+    if(k==='practical test'||k==='lab test'||k==='practical')k='practical';
+    else if(k.startsWith('assign'))k='assign';
+    else if(k.startsWith('proj'))k='proj';
+    assess=k+(m[2]?' '+m[2]:'');
+  }
+  return {clean,mod,assess,wk:ovWeekMon(e?.date||'')};
+}
+function ovSameEvent(a,b){
+  if(!a||!b)return false;
+  const sa=ovSig(a),sb=ovSig(b);
+  if(sa.clean&&sa.clean===sb.clean)return true;
+  if(!sa.wk||sa.wk!==sb.wk)return false;
+  if(!sa.mod||sa.mod!==sb.mod)return false;
+  return !!(sa.assess&&sb.assess&&sa.assess===sb.assess);
+}
+function ovMergeEvents(a,b){
+  const score=x=>(x.tProctor?3:0)+(x.tBook?3:0)+(x.tFmt?3:0)+(x.desc?2:0)+(x.kind==='test'?1:0)+(x.title&&!x.title.includes('·')?1:0)+(x.title?.length||0)*0.01;
+  const [win,los]=score(b)>score(a)?[b,a]:[a,b];
+  const merged={...los,...win};
+  if(!merged.desc&&los.desc)merged.desc=los.desc;
+  if(!merged.tProctor&&los.tProctor)merged.tProctor=los.tProctor;
+  if(!merged.tBook&&los.tBook)merged.tBook=los.tBook;
+  if(!merged.tFmt&&los.tFmt)merged.tFmt=los.tFmt;
+  if(a.done||b.done)merged.done=true;
+  const chks=[...(Array.isArray(win.checks)?win.checks:[]),...(Array.isArray(los.checks)?los.checks:[])];
+  if(chks.length){const seen=new Set();merged.checks=chks.filter(c=>{const k=String(c?.t||'').toLowerCase();if(!k||seen.has(k))return false;seen.add(k);return true})}
+  return merged;
+}
+function ovCountDups(){
+  let n=0;
+  for(const p of ovAllProjects()){
+    const arr=ovLoadProj(p.id),kept=[];
+    for(const e of arr){if(kept.some(k=>ovSameEvent(k,e)))n++;else kept.push(e)}
+  }
+  return n;
+}
+function ovDedupeAll(){
+  let removed=0;
+  for(const p of ovAllProjects()){
+    const arr=ovLoadProj(p.id),kept=[];
+    let changed=false;
+    for(const e of arr){
+      const idx=kept.findIndex(k=>ovSameEvent(k,e));
+      if(idx>=0){kept[idx]=ovMergeEvents(kept[idx],e);removed++;changed=true}
+      else kept.push(e);
+    }
+    if(changed)ovSaveProj(p.id,kept);
+  }
+  return removed;
+}
 function ovImpCheckDups(I){
   if(!I||!Array.isArray(I.list))return {dups:0,sameFiles:[]};
   const all=I.forTT||VIEW==='timetable'?ovLoadAll():ovLoad();
@@ -15594,8 +15660,8 @@ function ovImpCheckDups(I){
   let dups=0;
   for(const it of I.list){
     if(!it.on)continue;
-    const d=ovImpDate(it),t=norm(it.title);
-    if(all.some(e=>norm(e.title)===t||(d&&e.date===d&&norm(e.title).split(/\s+/)[0]===t.split(/\s+/)[0])))dups++;
+    const probe={title:it.title,date:ovImpDate(it),kind:it.kind};
+    if(all.some(e=>ovSameEvent(e,probe)))dups++;
   }
   return {dups,sameFiles};
 }
@@ -15670,9 +15736,9 @@ function ovImpAdd(){
       const pid=match?match.id:fallbackPid;
       if(!byPid.has(pid))byPid.set(pid,ovLoadProj(pid));
       const arr=byPid.get(pid);
-      const dupIdx=arr.findIndex(e=>norm(e.title)===norm(record.title));
+      const dupIdx=arr.findIndex(e=>ovSameEvent(e,record));
       if(dupIdx>=0){
-        if(dupMode==='overwrite'){arr[dupIdx]={...arr[dupIdx],...record};updated++}
+        if(dupMode==='overwrite'){arr[dupIdx]=ovMergeEvents(arr[dupIdx],{...arr[dupIdx],...record});updated++}
         else if(dupMode==='keep'){arr.push({id:crypto.randomUUID(),...record});added++}
         else skipped++;
       }else{arr.push({id:crypto.randomUUID(),...record});added++}
@@ -15697,9 +15763,9 @@ function ovImpAdd(){
       updatedIds.add(existing.id);
       Object.assign(existing,record);updated++;
     }else{
-      const dupIdx=list.findIndex(e=>norm(e.title)===norm(record.title));
+      const dupIdx=list.findIndex(e=>ovSameEvent(e,record));
       if(dupIdx>=0){
-        if(dupMode==='overwrite'){list[dupIdx]={...list[dupIdx],...record};updated++}
+        if(dupMode==='overwrite'){list[dupIdx]=ovMergeEvents(list[dupIdx],{...list[dupIdx],...record});updated++}
         else if(dupMode==='keep'){list.push({id:crypto.randomUUID(),...record});added++}
         else skipped++;
       }else{list.push({id:crypto.randomUUID(),...record});added++}
@@ -20960,13 +21026,12 @@ app.addEventListener('click',e=>{
   }
   else if(a==='tt-load-y2s2'){
     const projs=ovAllProjects(),allCur=ovLoadAll();
-    const seen=new Set(allCur.map(e=>e.title.toLowerCase()+'|'+e.date));
     const fallbackPid=TT.proj!=='all'?TT.proj:(tkPid()||'aml');
     const byPid=new Map();
     let added=0;
     for(let i=0;i<OV_Y2S2_PRESET.length;i++){
       const p=OV_Y2S2_PRESET[i];
-      if(seen.has(p.title.toLowerCase()+'|'+p.date))continue;
+      if(allCur.some(e=>ovSameEvent(e,p)))continue;
       const code=(p.title.split(/\s+/)[0]||'').toLowerCase();
       const match=projs.find(pr=>pr.name.toLowerCase()===code||pr.id.toLowerCase()===code||pr.name.toLowerCase().startsWith(code+' ')||pr.name.toLowerCase().includes('('+code+')'));
       const pid=match?match.id:fallbackPid;
@@ -21028,9 +21093,9 @@ app.addEventListener('click',e=>{
   else if(a==='ov-add-wk'){OV.form=true;OV.edit=null;OV.prefillDate=b.dataset.v||'';ovOpenModal(null,false)}
   else if(a==='ov-view'){OV.view=b.dataset.v==='sem'?'sem':'list';ls.set('amlq-ov-view',OV.view);overviewPage()}
   else if(a==='ov-load-y2s2'){
-    const cur=ovLoad(),seen=new Set(cur.map(e=>e.title.toLowerCase()+'|'+e.date));
+    const cur=ovLoad();
     const filtered=OV_Y2S2_PRESET.filter(p=>ovBelongsToProject(p,PNAME));
-    const add=filtered.filter(p=>!seen.has(p.title.toLowerCase()+'|'+p.date)).map((p,i)=>({id:(Date.now()+i).toString(36)+Math.random().toString(36).slice(2,6),...p}));
+    const add=filtered.filter(p=>!cur.some(e=>ovSameEvent(e,p))).map((p,i)=>({id:(Date.now()+i).toString(36)+Math.random().toString(36).slice(2,6),...p}));
     if(!ovW1())ls.set('amlq-sem-w1',OV_Y2S2_START);
     if(add.length){ovSave([...cur,...add]);OV.msg=`Loaded ${add.length} ${esc(PNAME)} schedule item${add.length===1?'':'s'}.`}
     else OV.msg=`All ${PNAME} schedule items are already on this timeline.`;
