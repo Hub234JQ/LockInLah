@@ -207,7 +207,18 @@ To keep a video website handy, paste one of its video page URLs and select **Sav
 
 The [hosted downloader](tools/hosted-video) handles supported video pages whose sources restrict browser access. It uses yt-dlp to find downloadable HTTPS files and supports direct downloads up to 1 GiB. When a source offers a higher-resolution H.264 MP4 video track and a compatible AAC audio track separately, the service can join them without re-encoding. The two tracks can be up to 400 MiB in total. If the source only offers a lower resolution, that is the quality available for download.
 
-The [Render Blueprint](render.yaml) sets up a Free Docker web service in Singapore and generates the access key. Open the deploy link, sign into Render, and enter the exact source and media hostnames in `LOCKINLAH_VIDEO_HOSTS`. When the service is live, copy its HTTPS address and the generated `LOCKINLAH_VIDEO_TOKEN` from **Environment**, then save them in **Smart Watch Folder → Downloads → Hosted downloader**. [Deploy to Render](https://render.com/deploy?repo=https%3A%2F%2Fgithub.com%2FHub234JQ%2FLockInLah)
+#### Set up on Render
+
+1. Open the deploy link and sign in to your Render workspace. The Blueprint configures a Free Docker web service in Singapore using the `main` branch and `tools/hosted-video` as the root directory. [Deploy to Render](https://render.com/deploy?repo=https%3A%2F%2Fgithub.com%2FHub234JQ%2FLockInLah)
+2. Enter the exact source and media hostnames in `LOCKINLAH_VIDEO_HOSTS`. Render generates `LOCKINLAH_VIDEO_TOKEN`, and the Blueprint sets `LOCKINLAH_VIDEO_ORIGIN` to `https://hub234jq.github.io`.
+3. Wait for the service to show **Live**. Open the service’s HTTPS address with `/health` appended and check for `{"ready": true}`.
+4. Copy the service’s base HTTPS address. In Render’s **Environment** tab, copy the generated `LOCKINLAH_VIDEO_TOKEN`. In LockInLah, open **Smart Watch Folder → Downloads → Hosted downloader**, enter both values and select **Save connection**.
+5. Paste a watch-page URL from an allowed source, select **Find video**, and download an available quality. This checks the full path through the hosted service.
+
+#### Admin links
+
+- Manage the hosted downloader by signing into the Render Dashboard and selecting **lockinlah-hosted-video**. Open **Environment** for the host allowlist and access key, or **Events** to check the latest deploy. [Render Dashboard](https://dashboard.render.com/)
+- Manage LockInLah by signing in with an admin account and opening **Profile → Settings → Admin**. [LockInLah](https://hub234jq.github.io/LockInLah/)
 
 For another host, use the Docker setup below.
 
