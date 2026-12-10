@@ -17872,51 +17872,41 @@ mobileNav.addEventListener('change',()=>{if(typeof navRender==='function')navRen
 const TAB_PREV=new Map();
 let LAST_VIEW_ANIM='';
 /* Mobile edge-swipe back guard: navigate in-app instead of exiting the PWA; exit only via OS bottom-to-up home gesture */
-let APP_NAV_GUARD_INIT=false,APP_GUARD_TOPUP=true,APP_BACK_AT=0;
+let APP_GUARD_ACTIVATED=false,APP_GUARD_TOPUP=true;
 function topUpMobileGuard(){
   if(!mobileNav.matches||VIEW==='gate'||VIEW==='manga'||history.state?.mg||history.state?.rqchat)return;
   try{
-    const d=Number(history.state?.lilGuard||0);
-    if(d<1){history.replaceState({lilRoot:1},'');history.pushState({lilGuard:1,v:VIEW},'');history.pushState({lilGuard:2,v:VIEW},'')}
-    else if(d<2){history.pushState({lilGuard:2,v:VIEW},'')}
+    if(!APP_GUARD_ACTIVATED||!history.state?.act){
+      APP_GUARD_ACTIVATED=true;
+      history.pushState({lilGuard:1,act:1,v:VIEW},'');
+      history.pushState({lilGuard:2,act:1,v:VIEW},'');
+    }else if((history.state?.lilGuard||0)<2){
+      history.pushState({lilGuard:2,act:1,v:VIEW},'');
+    }
     APP_GUARD_TOPUP=false;
   }catch{}
 }
 function ensureMobileBackGuard(){
   if(!mobileNav.matches)return;
-  try{
-    if(!APP_NAV_GUARD_INIT){
-      APP_NAV_GUARD_INIT=true;
-      if(!history.state?.lilGuard&&!history.state?.mg&&!history.state?.rqchat){
-        history.replaceState({lilRoot:1},'');
-        history.pushState({lilGuard:1,v:VIEW},'');
-        history.pushState({lilGuard:2,v:VIEW},'');
-      }
-    }else if(VIEW&&VIEW!=='gate'&&VIEW!=='manga'&&history.state?.v!==VIEW&&!history.state?.mg&&!history.state?.rqchat){
-      history.pushState({lilGuard:2,v:VIEW},'');
-    }
-  }catch{}
+  if(VIEW&&VIEW!=='gate'&&VIEW!=='manga'&&APP_GUARD_ACTIVATED&&history.state?.v!==VIEW&&!history.state?.mg&&!history.state?.rqchat){
+    try{history.pushState({lilGuard:2,act:1,v:VIEW},'')}catch{}
+  }
 }
-document.addEventListener('pointerdown',()=>{if(APP_GUARD_TOPUP)topUpMobileGuard()},{passive:true});
+for(const ev of ['pointerdown','click'])document.addEventListener(ev,()=>{if(!APP_GUARD_ACTIVATED||APP_GUARD_TOPUP)topUpMobileGuard()},{passive:true,capture:true});
 window.addEventListener('popstate',()=>{
   if(!mobileNav.matches)return;
   if(CHATOPEN||VIEW==='manga'||VIEW==='gate'||VIEW==='tkview')return;
   APP_GUARD_TOPUP=true;
-  if(document.getElementById('mfs-sheet')){mobFolderClose();try{history.pushState({lilGuard:2,v:VIEW},'')}catch{}return}
+  if(document.getElementById('mfs-sheet')){mobFolderClose();try{history.pushState({lilGuard:2,act:1,v:VIEW},'')}catch{}return}
+  if(MODAL){closeModal();try{history.pushState({lilGuard:2,act:1,v:VIEW},'')}catch{}return}
   if(VIEW==='anime-watch'&&AW.sel){AW.sel=null;animeWatchPage();return}
   if(VIEW==='arcade'){if(ARC.game==='rhythm'&&RH.run){rhStop();arcPage();return}if(ARC.game==='karaoke'&&KK.run){kkStop();arcPage();return}gamesPage();return}
   if(['chess','guess','webquiz','restricted-anime','bonus-quiz'].includes(VIEW)){gamesPage();return}
   if(['settings','friends','leaderboard','admin'].includes(VIEW)){profile();return}
   if(VIEW==='quiz'){home();return}
-  /* Already on a root tab: 1st swipe stays quietly, 2nd swipe within 3s asks before leaving */
-  const now=Date.now();
-  try{history.pushState({lilGuard:2,v:VIEW},'')}catch{}
-  if(now-APP_BACK_AT<3200){
-    APP_BACK_AT=0;
-    showModal('Leave LockInLah?','Do you want to exit the app? You can also swipe up from the bottom to switch apps.','Leave',()=>{try{history.go(-3)}catch{}},true,undefined,'Stay');
-  }else{
-    APP_BACK_AT=now;
-  }
+  /* Root tab: warn immediately so user can tap Stay (re-arming user-activated guard) or Leave */
+  try{history.pushState({lilGuard:1,act:1,v:VIEW},'')}catch{}
+  showModal('Leave LockInLah?','Do you want to exit the app? You can also swipe up from the bottom to switch apps.','Leave',()=>{try{history.go(-3)}catch{}},true,undefined,'Stay');
 });
 /* ---------- Global Quick-Search Spotlight (Ctrl+F on laptop / pull-down at top on mobile) ---------- */
 const CMD={open:false,q:'',idx:0,items:[]};
