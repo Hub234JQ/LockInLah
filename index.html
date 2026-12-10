@@ -380,7 +380,7 @@ body.chat-open #menufab:not(.open){z-index:40}
 .musicpanel h3{font-size:16px}
 #calcfab.with-chat{left:18px;right:auto}
 /* chat: small floating window you can drag anywhere, WhatsApp-style bubbles, so the quiz stays visible */
-.chatpanel{position:fixed;right:18px;bottom:18px;z-index:41;width:min(380px,calc(100vw - 16px));height:min(480px,calc(100dvh - 24px));display:flex;flex-direction:column;background:var(--bg);border:1px solid var(--line);border-radius:16px;box-shadow:0 12px 40px rgba(0,0,0,.45);overflow:hidden;animation:chin .2s cubic-bezier(.2,.8,.2,1)}
+.chatpanel{position:fixed;right:18px;bottom:18px;z-index:41;width:min(390px,calc(100vw - 16px));height:min(520px,calc(100dvh - 24px));display:flex;flex-direction:column;background:var(--bg);border:1px solid color-mix(in srgb,var(--co) 22%,var(--line));border-radius:18px;box-shadow:0 22px 58px rgba(0,0,0,.58),0 4px 16px rgba(0,0,0,.35);overflow:hidden;animation:chin .2s cubic-bezier(.2,.8,.2,1)}
 .chatpanel.big{font:inherit;width:min(560px,calc(100vw - 16px));height:min(760px,calc(100dvh - 24px))}
 .chatpanel.docked{position:sticky;inset:auto;top:calc(var(--dock-nav,60px) + 12px);width:100%;height:min(680px,calc(100dvh - var(--dock-nav,60px) - 24px));box-shadow:none}
 .chatpanel.docked .chd{cursor:default}
@@ -397,22 +397,27 @@ body.chat-open #menufab:not(.open){z-index:40}
 .chgrip[data-resize$=w]{left:0}.chgrip[data-resize$=e]{right:0}
 .chgrip[data-resize=nw],.chgrip[data-resize=se]{cursor:nwse-resize}
 .chgrip[data-resize=ne],.chgrip[data-resize=sw]{cursor:nesw-resize}
-.chgrip::after{content:"";position:absolute;inset:0;margin:auto;background:var(--mut);border-radius:4px;opacity:.55;pointer-events:none}
-.chgrip[data-resize=n]::after,.chgrip[data-resize=s]::after{width:24px;height:2px}
-.chgrip[data-resize=w]::after,.chgrip[data-resize=e]::after{width:2px;height:24px}
-.chgrip[data-resize]:not([data-resize=n],[data-resize=s],[data-resize=w],[data-resize=e])::after{width:4px;height:4px}
-.chgrip:hover::after{background:var(--co);opacity:1}
+.chgrip::after{content:"";position:absolute;inset:0;margin:auto;background:var(--co);border-radius:4px;opacity:0;pointer-events:none;transition:opacity .16s ease}
+.chgrip[data-resize=n]::after,.chgrip[data-resize=s]::after{width:28px;height:3px}
+.chgrip[data-resize=w]::after,.chgrip[data-resize=e]::after{width:3px;height:28px}
+.chgrip[data-resize]:not([data-resize=n],[data-resize=s],[data-resize=w],[data-resize=e])::after{width:6px;height:6px;border-radius:50%}
+.chgrip:hover::after{opacity:.85}
 
-.chatpanel .chd{display:flex;align-items:center;gap:2px;padding:6px 6px 6px 14px;background:var(--zone);color:var(--ink);border-bottom:1px solid var(--line);cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;flex:none}
+.chatpanel .chd{display:flex;align-items:center;gap:4px;padding:10px 10px 10px 16px;background:color-mix(in srgb,var(--zone) 92%,var(--bg));color:var(--ink);border-bottom:1px solid var(--line);cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;flex:none}
 .chatpanel.drag .chd{cursor:grabbing}
 .chatpanel .cht{flex:1;min-width:0;line-height:1.25}.chatpanel .cht b{font-size:15px}
 .chatpanel #chwhere{font-size:12px;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.chatpanel .chd button{flex:none;width:38px;height:38px;border:0;border-radius:50%;background:transparent;color:inherit;font-size:17px;display:grid;place-items:center}
-.chatpanel .chd button:hover{background:color-mix(in srgb,var(--ink) 12%,transparent)}
-.chatpanel .chd button{width:34px;height:34px;font-size:15px;color:var(--mut)}.chatpanel .chd button:hover{color:var(--ink)}
-.chatpanel .cht b{display:flex;align-items:center;gap:7px}.chatpanel .cht b::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--ok);flex:none}
+.chatpanel .chd button{flex:none;width:32px;height:32px;border:0;border-radius:9px;background:transparent;color:var(--mut);font-size:15px;display:grid;place-items:center;transition:background .15s,color .15s}
+.chatpanel .chd button:hover{background:color-mix(in srgb,var(--ink) 10%,transparent);color:var(--ink)}
+.chatpanel .cht b{display:flex;align-items:center;gap:8px}.chatpanel .cht b::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 8px color-mix(in srgb,var(--ok) 65%,transparent);flex:none}
 .chatpanel #chwhere{color:var(--mut);opacity:1}
-.chatpanel .chb{scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+.chatpanel .chb{scrollbar-width:thin;scrollbar-color:var(--line) transparent;padding:14px}
+.chatpanel .ch-prompts button,.chatpanel [data-prompt]{background:var(--zone);border:1px solid var(--line);border-radius:12px;padding:9px 14px;font-size:13.5px;font-weight:500;transition:border-color .15s,background .15s,transform .12s}
+.chatpanel .ch-prompts button:hover,.chatpanel [data-prompt]:hover{border-color:var(--co);background:color-mix(in srgb,var(--co) 12%,var(--zone));transform:translateY(-1px)}
+.chatpanel #askin:focus{border-color:var(--co);box-shadow:0 0 0 3px color-mix(in srgb,var(--co) 18%,transparent);outline:none}
+.chatpanel #asksend{transition:transform .12s,filter .12s}
+.chatpanel #asksend:hover:not(:disabled){filter:brightness(1.06);transform:scale(1.04)}
+.chatpanel #asksend:active:not(:disabled){transform:scale(.95)}
 .chatpanel .chb>p.mut,.chatpanel #askmsgs>p.mut{flex:none;line-height:1.4;color:var(--mut);align-self:center;margin:6px 0 2px;padding:3px 10px;border-radius:99px;background:var(--bg);border:1px solid var(--line);font-size:11px;max-width:92%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .chatpanel .chthreads{padding:6px 10px;gap:6px}.chatpanel .chthreads select{min-height:32px;font-size:13px;border-radius:10px}.chatpanel .chthreads button{min-height:32px;font-size:12px}
 .helper-steps{border:1px solid var(--line);border-radius:12px;background:color-mix(in srgb,var(--bg) 65%,var(--zone));margin-top:8px;overflow:hidden}
