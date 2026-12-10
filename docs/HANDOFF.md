@@ -20,6 +20,11 @@ Codex and Claude use this file to coordinate changes on the shared GitHub reposi
 
 ## 10 December 2026
 
+- **Project → + Add files: saved project files merge into the open project** (Claude, owner asked).
+  - Before: adding a `.json` saved project file to an existing project sent it to the AI as notes (slow, hit "Too many requests", no questions added). Only *new* projects detected saved project files.
+  - Now `createProjFromFiles()` runs saved project files through `cleanProj()` when `tgt` is set and merges them: topics with the same label reuse the existing code; a clashing code gets a suffix (`L1-2`); questions already in the project (same topic + question text) are skipped; topic notes are copied when the project has none. Storage-full restores the old state. Other files in the same pick still go to the AI.
+  - **Verified:** extracted the real merge block and ran it in Node against a 172-question MLO file (172 added, re-adding adds 0, unique ids, every question's topic exists, mixed json + pdf falls through to the AI with only the pdf, code-clash renaming). Not clicked through on the live site.
+
 - **Customizable Sidebar (Manga under Fun, Animated Edit Mode, Drag & Drop, Add/Delete, Save)** (Antigravity, owner asked).
   - Moved **Manga** directly under **Fun ▾** alongside **Games** and **Smart Watch Folder** (`navDefaultLayout`, `html.no-manga [data-page="manga"]`).
   - Built a dynamic, customizable desktop sidebar (`amlq-nav-layout`, synced via Firebase) with an **Edit sidebar** mode featuring subtle wiggle/pop animations, drag-and-drop reordering and cross-section moves (with glowing `.nav-drop-before` / `.nav-drop-inside` drop indicators), **+ Section**, **+ Page** (any LockInLah page or custom URL), **Delete (`✕`)**, **Reset default**, and **Save / Cancel**.
