@@ -9016,7 +9016,7 @@ function rhHTML(){
     <p class="mut" style="font-size:12.5px;margin:10px 0 0">Mobile: tap the 4 neon pads with your thumbs · Laptop: press <b>D F J K</b></p>
   </div>`;
 }
-const GAMES=[{a:'anime-hub',icon:'tv',name:'Anime',desc:'Anime quiz, Karaoke & Rhythm.'},{a:'chess',icon:'pawn',name:'Chess',desc:'Solo, local or online.'}];
+const GAMES=[{a:'anime-hub',icon:'tv',name:'Anime',desc:'Anime quiz, music and watch.'},{a:'chess',icon:'pawn',name:'Chess',desc:'Solo, local or online.'}];
 const ANIME_GAME_KEYS=['anime-play','arc-karaoke','arc-rhythm'];
 const GAME_LAST='amlq-last-game',GAME_TINT={'anime-hub':'#f472b6','anime-play':'#f472b6',chess:'#a78bfa',manga:'#38bdf8',puz:'#34d399','arc-karaoke':'#fbbf24','arc-rhythm':'#fb7185'};
 function gameTileHTML(a,icon,name,desc,key=a,last=''){
@@ -9046,13 +9046,14 @@ function animeHubPage(){
   const last=ls.get(GAME_LAST,'');
   const tiles=[
     gameTileHTML('anime-play','tv','Anime quiz','Scenes, characters and openings.','anime-play',last),
-    gameTileHTML('arc-karaoke','music','Anime Music','Karaoke singing with pitch guide & 4-lane Anime Rhythm.','arc-karaoke',last)
+    gameTileHTML('arc-karaoke','music','Anime Music','Karaoke singing with pitch guide & 4-lane Anime Rhythm.','arc-karaoke',last),
+    gameTileHTML('aw-open-hub','film','Anime Watch','Browse anime, watch episodes and open Downloads.','anime-watch')
   ].join('');
   app.innerHTML=`<div class="gm-page">
     <header class="dashboard-head gm-head"><div class="row" style="align-items:center;gap:12px;flex-wrap:nowrap"><button type="button" class="backbtn" data-a="games" title="Back to Games" aria-label="Back to Games">${ic('chevl')}</button><h2>${ic('tv')} Anime</h2></div><button type="button" class="chip gm-coins" data-a="leaderboard" data-v="coins" aria-label="Coins leaderboard, ${coins().toLocaleString()} coins">${coinTag()}</button></header>
-    <section class="gm-grid" aria-label="Choose an anime game">${tiles}</section>
+    <section class="gm-grid" aria-label="Anime activities">${tiles}</section>
   </div>`;
-  app.querySelectorAll('.gm-tile').forEach(b=>b.addEventListener('click',()=>ls.set(GAME_LAST,b.dataset.gk)));
+  app.querySelectorAll('.gm-tile:not([data-gk="anime-watch"])').forEach(b=>b.addEventListener('click',()=>ls.set(GAME_LAST,b.dataset.gk)));
 }
 /* ---------- Manga (Mihon-inspired Library, Browse, Local CBZ/images & Reader) ---------- */
 const MG_LIB_KEY='amlq-manga-lib',MG_PROG_KEY='amlq-manga-prog',MG_CFG_KEY='amlq-manga-cfg',MG_PROXY_KEY='amlq-manga-proxy',MG_AL_KEY='amlq-manga-al',MG_AL_TOK_KEY='amlq-manga-al-tok',MG_DEFAULT_PROXY='';
@@ -11260,7 +11261,7 @@ function animeWatchPage(){
     body=`<div class="kk-searchrow"><input id="aw-q" type="search" maxlength="120" placeholder="Search anime (e.g. Frieren, Your Name, Solo Leveling)" value="${esc(AW.q)}" aria-label="Search anime"><button type="button" class="btn" data-a="aw-search"${AW.busy?' disabled':''}>${AW.busy?'…':'Search'}</button></div>${cats}${AW.busy?'<p class="mut">Loading anime…</p>':AW.err?`<p class="mut">${esc(AW.err)}</p>`:`<div class="aw-grid">${AW.items.map((m,i)=>`<button type="button" class="aw-card" data-a="aw-open" data-v="${i}"><div class="aw-cover">${m.cover?`<img src="${esc(m.cover)}" alt="" loading="lazy">`:''}${m.score?`<span class="aw-badge">★ ${m.score}%</span>`:''}${m.nextEp?`<span class="aw-ep-badge">Ep ${m.nextEp.episode} ${awWhen(m.nextEp.timeUntilAiring)}</span>`:''}</div><div class="aw-meta"><b>${esc(m.title)}</b><small>${esc((m.genres||[]).slice(0,2).join(' · ')||(m.episodes?m.episodes+' eps':'Anime'))}</small></div></button>`).join('')}</div>`}`;
   }
   app.innerHTML=`<div class="aw-shell">
-    <div class="dashboard-head"><h2>${ic('tv')} Anime Watch</h2></div>
+    <div class="dashboard-head"><div class="row" style="align-items:center;gap:10px;flex-wrap:nowrap"><button type="button" class="backbtn" data-a="anime-hub" aria-label="Back to Anime">${ic('chevl')}</button><h2>${ic('tv')} Anime Watch</h2></div></div>
     <div class="set-tabs" role="tablist" aria-label="Anime Watch">${tabs.map(([k,l])=>`<button type="button" class="chip${AW.tab===k?' on':''}" role="tab" aria-selected="${AW.tab===k}" data-a="aw-tab" data-v="${k}">${l}</button>`).join('')}</div>
     ${body}
   </div>`;
@@ -11285,6 +11286,7 @@ function animeWatchPage(){
 }
 function awAction(a,b){
   const v=b?.dataset?.v||'';
+  if(a==='aw-open-hub'){AW.sel=null;animeWatchPage();window.scrollTo(0,0);return}
   if(a==='aw-download-sample'){
     const field=document.getElementById('aw-download-url');
     if(!field)return;
