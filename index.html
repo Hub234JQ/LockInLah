@@ -190,6 +190,20 @@ h1:focus,h2:focus,h3:focus,[tabindex="-1"]:focus{outline:none}.start-timer b{dis
 .pj-head b{font-size:14.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .pj-head .xio summary{width:28px;height:28px;min-width:0;min-height:0;padding:0!important;display:grid;place-items:center;font-size:14px;line-height:1}
 .pj-grid>.mut{grid-column:1/-1;margin:4px 0 0}
+.lf-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:11px 14px;border-radius:14px;background:var(--zone);border:1px solid var(--line);margin-bottom:12px}
+.lf-bar-info{min-width:0;flex:1 1 260px}
+.lf-bar-info b{display:block;font-size:13.5px}
+.lf-path{font-family:ui-monospace,Consolas,monospace;font-size:11.5px;color:var(--mut);word-break:break-all;display:block;margin-top:2px}
+.lf-bar-acts{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.lf-panel{padding:14px;border-radius:14px;background:var(--bg);border:1px dashed color-mix(in srgb,var(--co) 45%,var(--line));margin:10px 0 14px;display:grid;gap:10px}
+.lf-checklist{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:6px;max-height:220px;overflow:auto;padding:2px}
+.lf-chk{display:flex;align-items:center;gap:7px;padding:6px 9px;border-radius:10px;background:var(--zone);border:1px solid var(--line);font-size:12.5px;cursor:pointer;min-width:0}
+.lf-chk input{margin:0;accent-color:var(--co);flex:none}
+.lf-chk span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.lf-chk small{font-size:10.5px;color:var(--mut);flex:none}
+.lf-files{display:grid;gap:6px;max-height:220px;overflow:auto}
+.lf-frow{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 10px;border-radius:10px;background:var(--zone);border:1px solid var(--line);font-size:12.5px}
+.lf-frow span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;flex:1}
 .pj-meta{display:grid;gap:4px;font-size:12px;flex:1}
 .pj-row{display:flex;align-items:center;gap:6px;color:var(--ink);min-width:0}
 .pj-row.off{color:var(--mut);opacity:.72}
@@ -14126,6 +14140,289 @@ async function gen(mix){
 
 /* ---------- Projects page: switch, create from uploaded files, add files, delete ---------- */
 /* ----- Project overview (landing page): quiz progress, pending to-do items from the Tracker, and a timeline of tests and deadlines ----- */
+/* ---------- Linked Folders Manager (Projects, Timetable, Tracker) ---------- */
+const LF_DEF_PROJ_PATH='C:\\Users\\qiqik\\OneDrive\\Desktop\\My Work\\#Poly - New Laptop\\Obsidian Note Taker (NYP Edition)\\N_Year 2 Sem 2';
+const LF_DEF_TT_PATH='C:\\Users\\qiqik\\OneDrive\\Desktop\\My Work\\#Poly - New Laptop\\Obsidian Note Taker (NYP Edition)\\N_Year 2 Sem 2\\!Timetable';
+const LF_DOC_EXT=/\.(pdf|docx|doc|md|txt)$/i;
+const LF_TT_EXT=/\.(pdf|csv|png|jpe?g|webp)$/i;
+let LF_DB=null;
+const LF={
+  projDir:null,projName:ls.get('amlq-lf-proj-name',''),projSubs:[],projPanel:false,
+  ttDir:null,ttName:ls.get('amlq-lf-tt-name',''),ttFiles:[],ttPanel:false,
+  tkDir:null,tkName:'',tkFiles:[],tkPanel:false,tkBusy:'',tkMsg:'',tkLoaded:false,
+  msg:''
+};
+function lfDB(){
+  if(!LF_DB)LF_DB=new Promise((res,rej)=>{
+    const r=indexedDB.open('lockinlah-folders',1);
+    r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains('handles'))r.result.createObjectStore('handles')};
+    r.onsuccess=()=>res(r.result);
+    r.onerror=()=>rej(r.error);
+  }).catch(()=>{LF_DB=null;return null});
+  return LF_DB;
+}
+async function lfSaveHandle(key,handle){
+  const db=await lfDB();if(!db)return false;
+  return new Promise(res=>{
+    try{
+      const tx=db.transaction('handles','readwrite');
+      if(handle)tx.objectStore('handles').put(handle,key);
+      else tx.objectStore('handles').delete(key);
+      tx.oncomplete=()=>res(true);tx.onerror=()=>res(false);
+    }catch{res(false)}
+  });
+}
+async function lfGetHandle(key){
+  const db=await lfDB();if(!db)return null;
+  return new Promise(res=>{
+    const tx=db.transaction('handles','readonly');
+    const req=tx.objectStore('handles').get(key);
+    req.onsuccess=()=>res(req.result||null);req.onerror=()=>res(null);
+  });
+}
+async function lfEnsurePerm(handle){
+  if(!handle)return false;
+  try{
+    if((await handle.queryPermission({mode:'read'}))==='granted')return true;
+    return (await handle.requestPermission({mode:'read'}))==='granted';
+  }catch{return false}
+}
+async function lfCollectFiles(dir,extRe,prefix='',depth=0,out=[]){
+  if(!dir||depth>3||out.length>=120)return out;
+  try{
+    for await(const [name,entry] of dir.entries()){
+      if(name.startsWith('.'))continue;
+      const rel=prefix?prefix+'/'+name:name;
+      if(entry.kind==='file'&&extRe.test(name))out.push({name,rel,handle:entry});
+      else if(entry.kind==='directory'&&depth<3)await lfCollectFiles(entry,extRe,rel,depth+1,out);
+      if(out.length>=120)break;
+    }
+  }catch{}
+  return out;
+}
+async function lfReadDoc(file){
+  const n=(file.name||'').toLowerCase();
+  if(n.endsWith('.pdf'))return await readPdf(file);
+  if(n.endsWith('.docx'))return await readOffice(file);
+  if(n.endsWith('.md')||n.endsWith('.txt'))return await file.text();
+  if(n.endsWith('.doc')){
+    /* Legacy binary .doc fallback: extract readable UTF-16LE / ASCII text runs */
+    const buf=new Uint8Array(await file.arrayBuffer());
+    let ascii='',u16='';
+    for(let i=0;i<buf.length;i++){
+      const c=buf[i];
+      ascii+=(c>=32&&c<=126)||c===9||c===10||c===13?String.fromCharCode(c):' ';
+    }
+    const u16arr=new Uint16Array(buf.buffer,buf.byteOffset,Math.floor(buf.byteLength/2));
+    for(let i=0;i<u16arr.length;i++){
+      const c=u16arr[i];
+      u16+=(c>=32&&c<=126)||c===9||c===10||c===13?String.fromCharCode(c):' ';
+    }
+    const clean=s=>s.replace(/[^\x09\x0a\x0d\x20-\x7e]+/g,' ').replace(/[ \t]{2,}/g,' ').replace(/\n{3,}/g,'\n\n').trim();
+    const a=clean(ascii),b=clean(u16);
+    const best=(b.match(/[A-Za-z]{4,}/g)||[]).length>(a.match(/[A-Za-z]{4,}/g)||[]).length?b:a;
+    return best.slice(0,25000);
+  }
+  return await file.text();
+}
+async function lfPickProjectsFolder(){
+  if(typeof window.showDirectoryPicker!=='function'){
+    document.getElementById('lf-proj-fallback')?.click();return;
+  }
+  try{
+    const dir=await window.showDirectoryPicker({mode:'read',id:'lockinlah-projects-root'});
+    await lfSaveHandle('projects-root',dir);
+    LF.projDir=dir;LF.projName=dir.name;ls.set('amlq-lf-proj-name',dir.name);
+    await lfScanProjectsDir(dir);
+    /* Auto-link !Timetable inside the semester folder if present and no custom timetable dir is set */
+    try{
+      const ttSub=await dir.getDirectoryHandle('!Timetable');
+      if(ttSub&&!(await lfGetHandle('timetable-dir'))){
+        await lfSaveHandle('timetable-dir',ttSub);
+        LF.ttDir=ttSub;LF.ttName=dir.name+'\\!Timetable';ls.set('amlq-lf-tt-name',LF.ttName);
+      }
+    }catch{}
+    LF.projPanel=true;
+    LF.msg=`Linked Project folder “${dir.name}” (${LF.projSubs.length} project folder${LF.projSubs.length===1?'':'s'} found).`;
+    if(VIEW==='proj')projects();
+  }catch(e){if(e?.name!=='AbortError'){LF.msg='Could not open folder: '+(e?.message||e);if(VIEW==='proj')projects()}}
+}
+async function lfScanProjectsDir(dir){
+  const subs=[];
+  for await(const [name,entry] of dir.entries()){
+    if(entry.kind!=='directory'||name.startsWith('.')||/^!timetable$/i.test(name))continue;
+    subs.push({name,handle:entry});
+  }
+  subs.sort((a,b)=>a.name.localeCompare(b.name));
+  LF.projSubs=subs;
+}
+async function lfReopenProjectsFolder(){
+  const dir=LF.projDir||await lfGetHandle('projects-root');
+  if(!dir)return lfPickProjectsFolder();
+  if(!(await lfEnsurePerm(dir)))return lfPickProjectsFolder();
+  LF.projDir=dir;LF.projName=dir.name;
+  await lfScanProjectsDir(dir);
+  LF.projPanel=true;
+  if(VIEW==='proj')projects();
+}
+async function lfCreateProjectsFromFolder(){
+  const checks=[...document.querySelectorAll('[data-lf-sub]:checked')].map(el=>el.dataset.lfSub);
+  if(!checks.length){LF.msg='Select at least one folder to create Projects.';return projects()}
+  let created=0,linked=0;
+  for(const name of checks){
+    const sub=LF.projSubs.find(s=>s.name===name);
+    const existing=PROJS.find(p=>p.name.toLowerCase()===name.toLowerCase())||(name.toUpperCase()==='AML'&&AMLON?{id:'aml',name:'AML'}:null);
+    let pid=existing?.id||'';
+    if(!existing){
+      pid='p'+Date.now().toString(36)+Math.random().toString(36).slice(2,4)+created;
+      PROJS.push({id:pid,name:name.slice(0,60),labs:[],qs:[],files:{},folderName:name});
+      created++;
+    }else linked++;
+    if(sub?.handle&&pid)await lfSaveHandle('proj:'+pid,sub.handle);
+  }
+  saveProjs();
+  LF.projPanel=false;
+  LF.msg=[created?`Created ${created} Project${created===1?'':'s'}`:'',linked?`Linked ${linked} existing Project${linked===1?'':'s'}`:''].filter(Boolean).join(' · ')+'.';
+  projects();
+}
+async function lfLinkSingleProject(pid){
+  if(typeof window.showDirectoryPicker!=='function'){LF.msg='Folder linking requires Chrome or Edge on desktop.';return projects()}
+  try{
+    const dir=await window.showDirectoryPicker({mode:'read',id:'lockinlah-proj-'+pid});
+    await lfSaveHandle('proj:'+pid,dir);
+    const p=PROJS.find(x=>x.id===pid);
+    if(p){p.folderName=dir.name;saveProjs()}
+    LF.msg=`Linked folder “${dir.name}” to Project “${p?p.name:(pid==='aml'?AML_NAME():pid)}”.`;
+    if(VIEW==='proj')projects();else if(VIEW==='tracker')trackerPage();
+  }catch(e){if(e?.name!=='AbortError'){LF.msg='Could not link folder.';if(VIEW==='proj')projects()}}
+}
+async function lfPickTimetableFolder(){
+  if(typeof window.showDirectoryPicker!=='function'){document.getElementById('tt-imp-file')?.click();return}
+  try{
+    const dir=await window.showDirectoryPicker({mode:'read',id:'lockinlah-timetable-dir'});
+    await lfSaveHandle('timetable-dir',dir);
+    LF.ttDir=dir;LF.ttName=dir.name;ls.set('amlq-lf-tt-name',dir.name);
+    LF.ttFiles=await lfCollectFiles(dir,LF_TT_EXT);
+    LF.ttPanel=true;
+    TT.msg=`Linked Timetable folder “${dir.name}” (${LF.ttFiles.length} file${LF.ttFiles.length===1?'':'s'} found).`;
+    if(VIEW==='timetable')timetablePage();
+  }catch(e){if(e?.name!=='AbortError'){TT.msg='Could not open Timetable folder.';if(VIEW==='timetable')timetablePage()}}
+}
+async function lfScanTimetableFolder(){
+  let dir=LF.ttDir||await lfGetHandle('timetable-dir');
+  if(!dir){
+    const root=LF.projDir||await lfGetHandle('projects-root');
+    if(root&&await lfEnsurePerm(root)){try{dir=await root.getDirectoryHandle('!Timetable')}catch{}}
+  }
+  if(!dir)return lfPickTimetableFolder();
+  if(!(await lfEnsurePerm(dir)))return lfPickTimetableFolder();
+  LF.ttDir=dir;LF.ttName=dir.name;ls.set('amlq-lf-tt-name',dir.name);
+  LF.ttFiles=await lfCollectFiles(dir,LF_TT_EXT);
+  LF.ttPanel=true;
+  if(VIEW==='timetable')timetablePage();
+}
+async function lfImportTimetableFiles(indices){
+  const picked=(indices?indices.map(i=>LF.ttFiles[i]):LF.ttFiles).filter(Boolean).slice(0,12);
+  if(!picked.length)return;
+  const files=[];
+  for(const f of picked){try{files.push(await f.handle.getFile())}catch{}}
+  if(files.length)ovImport(files);
+}
+async function lfResolveProjectDir(pid){
+  let dir=await lfGetHandle('proj:'+pid);
+  if(dir&&await lfEnsurePerm(dir))return dir;
+  const root=LF.projDir||await lfGetHandle('projects-root');
+  if(root&&await lfEnsurePerm(root)){
+    const proj=PROJS.find(x=>x.id===pid);
+    const want=(proj?.folderName||proj?.name||(pid==='aml'?'AML':'')).toLowerCase();
+    for await(const [name,entry] of root.entries()){
+      if(entry.kind==='directory'&&(name.toLowerCase()===want||name.toLowerCase().includes(want))){
+        await lfSaveHandle('proj:'+pid,entry);
+        return entry;
+      }
+    }
+  }
+  return null;
+}
+async function lfOpenTrackerFromFolder(pickNew){
+  const pid=tkPid()||'aml';
+  let dir=pickNew?null:await lfResolveProjectDir(pid);
+  if(!dir){
+    if(typeof window.showDirectoryPicker!=='function'){document.getElementById('lf-tk-files')?.click();return}
+    try{
+      dir=await window.showDirectoryPicker({mode:'read',id:'lockinlah-tk-'+pid});
+      await lfSaveHandle('proj:'+pid,dir);
+    }catch(e){if(e?.name!=='AbortError'){LF.tkMsg='Could not open folder.';trackerPage()}return}
+  }
+  LF.tkDir=dir;LF.tkName=dir.name;
+  LF.tkFiles=await lfCollectFiles(dir,LF_DOC_EXT);
+  LF.tkPanel=true;
+  LF.tkMsg=LF.tkFiles.length?`Found ${LF.tkFiles.length} PDF / DOC / DOCX / MD file${LF.tkFiles.length===1?'':'s'} in “${dir.name}”.`:`No PDF, DOC, DOCX or MD files found inside “${dir.name}”.`;
+  trackerPage();
+}
+async function lfBuildTrackerFromFiles(files,sourceName){
+  const valid=[...files||[]].filter(f=>LF_DOC_EXT.test(f.name)).slice(0,25);
+  if(!valid.length){LF.tkMsg='Select at least one PDF, DOC, DOCX, or MD file.';return trackerPage()}
+  LF.tkBusy=`Reading ${valid.length} file${valid.length===1?'':'s'}…`;
+  trackerPage();
+  const docs=[];
+  for(const f of valid){
+    try{
+      LF.tkBusy=`Reading ${f.name}…`;
+      const el=document.getElementById('lf-tk-busy');if(el)el.textContent='⏳ '+LF.tkBusy;
+      const text=(await lfReadDoc(f)||'').trim();
+      docs.push({name:f.name,text:text.slice(0,12000)});
+    }catch{docs.push({name:f.name,text:''})}
+  }
+  const steps=[],todos=[];
+  const today=ovIso(new Date());
+  if(FEAT.ai&&SAMPLE&&docs.some(d=>d.text.length>30)){
+    try{
+      LF.tkBusy='Building Tracker steps & to-dos…';
+      const el=document.getElementById('lf-tk-busy');if(el)el.textContent='⏳ '+LF.tkBusy;
+      const joined=docs.map(d=>`=== FILE: ${d.name} ===\n${d.text.slice(0,3000)}`).join('\n\n').slice(0,18000);
+      const res=await askJson(`Turn these project/lab files into a concise study/project Tracker.
+Return ONLY JSON: {"name":"short tracker name","steps":[{"title":"step or lab title","why":"1-sentence goal","did":["key topic or subtask"],"files":["filename"]}],"todo":["actionable to-do item"]}
+Keep up to 12 steps and 12 to-do items.
+---
+${joined}`);
+      if(Array.isArray(res?.steps)){
+        for(const s of res.steps.slice(0,20)){
+          if(!s?.title)continue;
+          steps.push({id:tkId(),title:String(s.title).slice(0,100),date:today,status:'todo',why:String(s.why||'').slice(0,240),did:Array.isArray(s.did)?s.did.slice(0,8).map(x=>String(x).slice(0,160)):[],result:'',files:Array.isArray(s.files)?s.files.map(String):[]});
+        }
+      }
+      if(Array.isArray(res?.todo)){
+        for(const t of res.todo.slice(0,25)){
+          const txt=String(t||'').trim().slice(0,160);
+          if(txt)todos.push({id:tkId(),text:txt,done:false,section:sourceName||'Files'});
+        }
+      }
+      if(res?.name)sourceName=String(res.name).slice(0,60);
+    }catch{}
+  }
+  if(!steps.length){
+    for(const doc of docs){
+      const lines=doc.text.split(/\r?\n/).map(l=>l.trim()).filter(Boolean);
+      const headings=lines.filter(l=>/^#{1,3}\s+/.test(l)||/^(lab|week|task|part|exercise|assignment|section)\s*\d+/i.test(l)).slice(0,6).map(l=>l.replace(/^#+\s*/,''));
+      const checks=lines.filter(l=>/^[-*]\s*\[[ xX]\]\s+/.test(l)).slice(0,8);
+      steps.push({id:tkId(),title:doc.name.replace(/\.[^.]+$/,'').slice(0,100),date:today,status:'todo',why:headings[0]||lines[0]?.slice(0,140)||'Imported from linked file',did:headings.slice(0,5),result:'',files:[doc.name]});
+      for(const c of checks)todos.push({id:tkId(),text:c.replace(/^[-*]\s*\[[ xX]\]\s+/,'').slice(0,160),done:/\[[xX]\]/.test(c),section:doc.name});
+      if(!checks.length)todos.push({id:tkId(),text:'Review '+doc.name.replace(/\.[^.]+$/,''),done:false,section:sourceName||'Lab files'});
+    }
+  }
+  const d=tkLoad(),pid=tkPid();
+  const tracker={id:tkId(),name:(sourceName||(PNAME||'Project')+' Tracker').slice(0,60),role:'From linked files',...(pid?{proj:pid}:{}),steps,todo:todos,todo0:todos.map(t=>({...t}))};
+  d.people.push(tracker);d.cur=tracker.id;tkSave(d);
+  LF.tkBusy='';LF.tkPanel=false;LF.tkMsg='';
+  TK.tab='done';TK.list=false;TK.msg=`Created Tracker “${tracker.name}” from ${valid.length} file${valid.length===1?'':'s'} (${steps.length} steps · ${todos.length} to-dos).`;
+  trackerPage();
+}
+function lfCopyPath(path,where){
+  navigator.clipboard?.writeText(path).catch(()=>{});
+  if(where==='tt'){TT.msg='Copied default Timetable folder path — paste it in the folder picker address bar.';timetablePage()}
+  else{LF.msg='Copied default Project folder path — paste it in the folder picker address bar.';projects()}
+}
 const ovKey=()=>'amlq-timeline:'+(tkPid()||'aml');
 const ovLoadProj=pid=>{const a=ls.get('amlq-timeline:'+pid,[]);return (Array.isArray(a)?a:[]).filter(e=>e&&typeof e.title==='string'&&ovValidDate(e.date)).sort((x,y)=>x.date.localeCompare(y.date))};
 function ovSaveProj(pid,a){ls.set('amlq-timeline:'+pid,a.slice(0,200));checkTimelineReminders()}
@@ -14748,15 +15045,17 @@ const ovIsImage=file=>/\.(png|jpe?g|webp)$/i.test(file.name)||/^image\/(png|jpeg
 async function ovImport(files){
   const supported=[...files||[]].filter(f=>/\.(pdf|csv)$/i.test(f.name)||f.type==='application/pdf'||ovIsImage(f));
   files=supported.slice(0,12);
-  if(!files.length){OV.imp={list:[],msg:'Pick a PDF, PNG, JPEG, WebP or CSV file.'};return overviewPage()}
-  const review={busy:true,list:[],msg:'Reading '+files.length+' file'+(files.length>1?'s':'')+'…',w1:ovW1(),raw:Object.create(null)};
-  OV.imp=review;OV.form=false;OV.edit=null;overviewPage();
+  const isTT=VIEW==='timetable';
+  const redrawImp=()=>{if(VIEW==='timetable')timetablePage();else if(VIEW==='overview')overviewPage()};
+  if(!files.length){OV.imp={list:[],msg:'Pick a PDF, PNG, JPEG, WebP or CSV file.'};return redrawImp()}
+  const review={busy:true,list:[],msg:'Reading '+files.length+' file'+(files.length>1?'s':'')+'…',w1:ovW1(),raw:Object.create(null),forTT:isTT};
+  OV.imp=review;OV.form=false;OV.edit=null;redrawImp();
   const notice=fileNotice('Timetable import');
   review.notice=notice;
   const cancel=()=>{
     if(OV.imp!==review)return;
     OV.imp=null;notice.finish('Import cancelled.');
-    if(VIEW==='overview')overviewPage();
+    redrawImp();
   };
   notice.update(review.msg,cancel);
   const list=[],bad=[],notes=[],plans=[];
@@ -14765,7 +15064,7 @@ async function ovImport(files){
     if(OV.imp!==review)return;
     review.msg=msg;notice.update(msg,cancel);
     const status=app.querySelector('#ov-import-progress');
-    if(status&&VIEW==='overview'&&OV.imp===review)status.textContent=msg;
+    if(status&&(VIEW==='overview'||VIEW==='timetable')&&OV.imp===review)status.textContent=msg;
   };
   const recognize=async(canvas,page)=>{
     location='page '+page;
@@ -14864,7 +15163,7 @@ async function ovImport(files){
   Object.assign(review,{busy:false,list,w1,suggested:suggestions.size===1?[...suggestions][0]:'',
     msg:[list.length?'':'No tests or deadlines were found.',...notes,bad.length?'Could not read '+bad.join(' · '):''].filter(Boolean).join(' ')});
   notice.finish(list.length?`${list.length} date${list.length===1?'':'s'} found. Review the timetable before saving.`:review.msg);
-  if(VIEW==='overview'&&OV.imp===review)overviewPage();
+  if((VIEW==='overview'||VIEW==='timetable')&&OV.imp===review){if(VIEW==='timetable')timetablePage();else overviewPage()}
 }
 /* a real yyyy-mm-dd or '' (a week number with no Week 1 date gives '', so the row is reported as skipped, never saved as a bad date) */
 function ovImpDate(it){
@@ -14916,7 +15215,7 @@ function ovUpdateImport(){
 }
 async function ovImpAI(){
   const I=OV.imp;if(!I||!SAMPLE||I.busy)return;
-  I.busy=true;I.msg='Asking '+(typeof AINAME!=='undefined'?AINAME:'the AI')+' to read the timetable…';overviewPage();
+  I.busy=true;I.msg='Asking '+(typeof AINAME!=='undefined'?AINAME:'the AI')+' to read the timetable…';if(VIEW==='timetable')timetablePage();else overviewPage();
   const notice=fileNotice('Timetable import');notice.update(I.msg);
   const out=[];
   try{
@@ -14932,12 +15231,35 @@ ${raw}`;
     }
     I.list=out.length?out:I.list;I.msg=out.length?'✓ Read again by the AI. Still check each date before you add.':'The AI found nothing, so the first reading is kept.';
   }catch(e){I.msg=typeof errMsg==='function'?errMsg(e):'The AI could not read it.'}
-  I.busy=false;notice.finish(I.msg);if(VIEW==='overview'&&OV.imp===I)overviewPage();
+  I.busy=false;notice.finish(I.msg);if((VIEW==='overview'||VIEW==='timetable')&&OV.imp===I){if(VIEW==='timetable')timetablePage();else overviewPage()}
 }
 function ovImpAdd(){
   const I=OV.imp;if(!I)return;
   const selected=I.list.filter(it=>it.on);
   if(!selected.length||selected.some(ovImportIssue))return ovUpdateImport();
+  if(I.forTT||VIEW==='timetable'){
+    const projs=ovAllProjects(),fallbackPid=TT.proj!=='all'?TT.proj:(tkPid()||'aml');
+    const byPid=new Map();
+    for(const it of selected){
+      const desc=String(it.desc||(it.src&&it.src.trim()!==it.title.trim()?it.src:'')||'').replace(/\s+/g,' ').trim().slice(0,400);
+      const record={title:it.title.trim().slice(0,100),date:ovImpDate(it),kind:Object.hasOwn(OV_KINDS,it.kind)?it.kind:'other',...(desc?{desc}:{})};
+      const hint=(record.title+' '+(it.file||'')).toLowerCase();
+      const match=projs.find(pr=>new RegExp('\\b'+pr.name.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\b').test(hint));
+      const pid=match?match.id:fallbackPid;
+      if(!byPid.has(pid))byPid.set(pid,ovLoadProj(pid));
+      const arr=byPid.get(pid);
+      if(arr.some(e=>e.title.toLowerCase()===record.title.toLowerCase()&&e.date===record.date))skipped++;
+      else{arr.push({id:crypto.randomUUID(),...record});added++}
+    }
+    for(const [pid,arr] of byPid.entries())ovSaveProj(pid,arr);
+    if(I.w1)ls.set('amlq-sem-w1',I.w1);
+    OV.imp=null;
+    TT.msg=[added?`Added ${added} date${added===1?'':'s'} to Timetable.`:'',skipped?`Skipped ${skipped} duplicate row${skipped===1?'':'s'}.`:''].filter(Boolean).join(' ');
+    fileResult('Timetable import',TT.msg||'Dates saved.');
+    timetablePage();
+    if(added)offerTimelineReminders();
+    return;
+  }
   const list=ovLoad(),byId=new Map(list.map(e=>[e.id,e]));
   const dateKey=e=>JSON.stringify([e.title.toLowerCase(),e.date]);
   let added=0,updated=0,skipped=0;
@@ -14978,7 +15300,7 @@ ${csv?'<p class="mut">Rows with a matching ID can update saved dates in this pro
     <div class="row ov-impbtn">${I.list.length?`<button class="btn" data-a="ov-imp-add" disabled>Add dates</button><button class="btn alt" data-a="ov-imp-csv">Download CSV</button>`:''}${SAMPLE&&Object.keys(I.raw||{}).length?`<button class="btn alt" data-a="ov-imp-ai" title="Let the AI read the file again">✨ Read with AI</button>`:''}<button class="btn alt" data-a="ov-imp-cancel">Cancel</button></div></div>`;
 }
 app.addEventListener('input',e=>{
-  if(VIEW!=='overview')return;
+  if(VIEW!=='overview'&&VIEW!=='timetable')return;
   const t=e.target;
   if(t.id==='ov-date')return ovHint();
   if(t.id==='ov-title')t.setCustomValidity('');
@@ -15006,7 +15328,14 @@ app.addEventListener('change',e=>{
   if(VIEW!=='overview'&&VIEW!=='timetable')return;
   const t=e.target;
   if(t.id==='ov-pdf'&&t.files?.length)return ovImport(t.files);
+  if(t.id==='tt-imp-file'&&t.files?.length){const f=t.files;t.value='';return ovImport(f)}
   if(t.id==='tt-cls-file'&&t.files?.length){const f=t.files;t.value='';return ovImportWeeklyClasses(f)}
+  if(t.id==='lf-tk-files'&&t.files?.length){const f=t.files;t.value='';return lfBuildTrackerFromFiles(f,(PNAME||'Project')+' Tracker')}
+  if(t.id==='lf-proj-fallback'&&t.files?.length){
+    const names=[...new Set([...t.files].map(f=>(f.webkitRelativePath||'').split('/')[1]).filter(n=>n&&!n.startsWith('.')&&!/^!timetable$/i.test(n)))].sort();
+    LF.projSubs=names.map(name=>({name,handle:null}));LF.projName=(t.files[0]?.webkitRelativePath||'').split('/')[0]||'Selected folder';LF.projPanel=true;
+    LF.msg=`Found ${names.length} Project folder${names.length===1?'':'s'}.`;projects();return;
+  }
   if(t.id==='ov-dpick'){const i=document.getElementById('ov-date');if(i&&t.value){i.value=ovNice(t.value);ovHint()}}
   if(t.id==='ov-kind'){const m=document.getElementById('ov-tmeta');if(m)m.hidden=t.value!=='test'}
 });
@@ -15220,8 +15549,10 @@ function timetablePage(){
     const n=ovIn(e.date),d=ovDay(e.date),k=OV_KINDS[e.kind]?e.kind:'other';
     return `<li class="k-${k}${n<0?' past':''}"><div class="ov-date" aria-hidden="true"><b>${d.getDate()}</b><span>${esc(ovMon(d))}</span></div><button type="button" class="ov-body-btn" data-a="ov-open-det" data-v="${esc(e.id)}" data-pid="${esc(e._pid)}"><div class="ov-body"><b>${esc(e.title)}</b>${ovItemTags(e,false)}<div class="when">${esc(d.toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long',year:'numeric'}))} · <span class="${n>=0&&n<=7?'soon':''}">${ovWhen(n)}</span></div>${det&&e.desc?`<div class="ov-desc">${esc(e.desc)}</div>`:''}</div></button><div class="ov-acts"><button class="chip ov-ic" data-a="tt-edit" data-v="${esc(e.id)}" data-pid="${esc(e._pid)}" title="Edit" aria-label="Edit ${esc(e.title)}">${ic('pencil')}</button><button class="chip ov-ic" data-a="tt-del" data-v="${esc(e.id)}" data-pid="${esc(e._pid)}" title="Delete" aria-label="Delete ${esc(e.title)}">🗑️</button></div></li>`;
   };
-  app.innerHTML=`<div class="dashboard-head"><div><h2>🗓 All Timetables</h2><p class="mut">${up.length} coming up${past.length?' · '+past.length+' past':''} across ${projs.length} project${projs.length===1?'':'s'}</p></div>
-    <div class="row"><div class="set-tabs" style="margin:0" role="tablist" aria-label="Timetable view"><button type="button" role="tab" aria-selected="${TT.view==='sem'}" class="chip${TT.view==='sem'?' on':''}" data-a="tt-view" data-v="sem">Semester (Y2S2)</button><button type="button" role="tab" aria-selected="${TT.view==='classes'}" class="chip${TT.view==='classes'?' on':''}" data-a="tt-view" data-v="classes">Classes (Mon–Fri)</button><button type="button" role="tab" aria-selected="${TT.view==='list'}" class="chip${TT.view==='list'?' on':''}" data-a="tt-view" data-v="list">List</button></div><button class="btn" data-a="tt-new">＋ Add date</button><button type="button" class="btn alt ov-hico" data-a="tt-settings" title="Timetable settings" aria-label="Timetable settings">${ic('gear')}</button></div></div>
+  app.innerHTML=`<div class="dashboard-head"><div><h2>🗓 Timetable</h2><p class="mut">${up.length} coming up${past.length?' · '+past.length+' past':''} across ${projs.length} project${projs.length===1?'':'s'}</p></div>
+    <div class="row"><div class="set-tabs" style="margin:0" role="tablist" aria-label="Timetable view"><button type="button" role="tab" aria-selected="${TT.view==='sem'}" class="chip${TT.view==='sem'?' on':''}" data-a="tt-view" data-v="sem">Semester (Y2S2)</button><button type="button" role="tab" aria-selected="${TT.view==='classes'}" class="chip${TT.view==='classes'?' on':''}" data-a="tt-view" data-v="classes">Classes (Mon–Fri)</button><button type="button" role="tab" aria-selected="${TT.view==='list'}" class="chip${TT.view==='list'?' on':''}" data-a="tt-view" data-v="list">List</button></div><label class="btn alt ov-pdfbtn" for="tt-imp-file" title="Upload and import timetable PDFs, images or CSVs">${ic('file')} Import PDF</label><input type="file" id="tt-imp-file" accept=".pdf,application/pdf,.csv,text/csv,.png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp" multiple hidden><button type="button" class="btn alt ov-hico" data-a="lf-tt-open" title="Link Timetable folder" aria-label="Link Timetable folder">${ic('folder')}</button><button class="btn" data-a="tt-new">＋ Add date</button><button type="button" class="btn alt ov-hico" data-a="tt-settings" title="Timetable settings" aria-label="Timetable settings">${ic('gear')}</button></div></div>
+  <div class="lf-bar"><div class="lf-bar-info"><b>${LF.ttName?`Linked Timetable folder: ${esc(LF.ttName)}`:'Timetable folder'}</b><span class="lf-path" title="${esc(LF_DEF_TT_PATH)}">Default: ${esc(LF_DEF_TT_PATH)}</span></div><div class="lf-bar-acts"><button type="button" class="chip" data-a="lf-copy-tt" title="Copy default folder path">${ic('copy')} Copy path</button>${LF.ttName?`<button type="button" class="chip" data-a="lf-tt-open">Browse files</button>`:''}<button type="button" class="btn alt" style="min-height:32px;padding:4px 10px;font-size:12.5px" data-a="lf-tt-pick">${LF.ttName?'Change folder':'Link folder'}</button></div></div>
+  ${LF.ttPanel?`<div class="lf-panel"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><b>Files in ${esc(LF.ttName||'Timetable folder')} (${LF.ttFiles.length})</b><div class="row" style="gap:6px">${LF.ttFiles.length?'<button type="button" class="btn" style="min-height:32px;padding:4px 12px;font-size:12.5px" data-a="lf-tt-impall">Import all</button>':''}<button type="button" class="chip" data-a="lf-tt-close">Close</button></div></div>${LF.ttFiles.length?`<div class="lf-files">${LF.ttFiles.map((f,i)=>`<div class="lf-frow"><span title="${esc(f.rel)}">📄 ${esc(f.rel)}</span><button type="button" class="chip" data-a="lf-tt-impone" data-v="${i}">Import</button></div>`).join('')}</div>`:'<p class="mut" style="margin:0;font-size:12.5px">No PDF, CSV, or image files found in this folder.</p>'}</div>`:''}
   <section class="zone ov-tlz" id="tt-tl">
     ${TT.view==='classes'?'':`<div class="tt-fbar" role="group" aria-label="Filter by project">
       <button type="button" class="chip${TT.proj==='all'?' on':''}" data-a="tt-proj" data-v="all">All projects (${allEv.length})</button>
@@ -15229,9 +15560,10 @@ function timetablePage(){
       ${TT.view==='list'?`<button type="button" class="chip${det?' on':''}" style="margin-left:auto" data-a="ov-detail" aria-pressed="${det}">Detailed</button>`:''}
     </div>`}
     ${TT.msg?`<p class="mut ov-msg" role="status">${esc(TT.msg)}</p>`:''}
-    ${TT.view==='classes'?ovClassesHTML():TT.view==='sem'?ovSemesterHTML(ev,true):`${up.length?`<ul class="ov-list">${up.map(item).join('')}</ul>`:ev.length?'<p class="mut" style="margin:14px 0 0">Nothing coming up.</p>':'<p class="mut" style="margin:14px 0 0">No dates yet. Click <b>＋ Add date</b> or switch to <b>Semester (Y2S2)</b> to load the Y2S2 Sem 4 schedule.</p>'}${past.length?`<details class="ov-past"><summary class="mut">Past (${past.length})</summary><ul class="ov-list">${past.map(item).join('')}</ul></details>`:''}`}
+    ${OV.imp?ovImpHTML():''}
+    ${TT.view==='classes'?ovClassesHTML():TT.view==='sem'?ovSemesterHTML(ev,true):`${up.length?`<ul class="ov-list">${up.map(item).join('')}</ul>`:ev.length?'<p class="mut" style="margin:14px 0 0">Nothing coming up.</p>':'<p class="mut" style="margin:14px 0 0">No dates yet. Click <b>＋ Add date</b>, <b>Import PDF</b>, or load the Y2S2 Sem 4 schedule.</p>'}${past.length?`<details class="ov-past"><summary class="mut">Past (${past.length})</summary><ul class="ov-list">${past.map(item).join('')}</ul></details>`:''}`}
   </section>`;
-  TT.msg='';if(TT.view==='sem')ovCenterNowWeek();
+  TT.msg='';ovUpdateImport();if(TT.view==='sem')ovCenterNowWeek();
 }
 function landing(){
   if(signedOutVisitor()||EMPTY)return home();
@@ -15512,7 +15844,7 @@ function projects(){
     const tTxt=trk==null?'':trk.length?(left?`${left} to do`:'All done'):'No tracker';
     const eTxt=ev?`${ev.title} · ${ovWhen(ovIn(ev.date)).toLowerCase()}`:'No upcoming';
     return `<div class="pj-meta">${row(nq!==0,'book',qTxt)}${trk?row(trk.length,'clipboard',tTxt):''}${row(!!ev,'calendar',eTxt)}</div>`};
-  const card=(id,name,info,custom,nq)=>{const cur=(PROJ?PROJ.id:'aml')===id;return `<div class="card pj-card${cur?' cur':''}"><div class="pj-head"><b title="${esc(name)}">${esc(name)}</b><details class="xio"><summary class="chip" aria-label="More for ${esc(name)}">⋯</summary><div class="pf-menu" role="menu"><button role="menuitem" data-edit="${id}">✏️ Edit</button><button role="menuitem" data-dl="${id}">📤 Download</button>${custom?`<button role="menuitem" data-del="${id}">🗑️ Delete</button>`:''}</div></details></div>${parts(id,nq)}${custom&&DELP===id?`<div class="row" style="gap:4px"><button class="chip" data-delyes="${id}">Delete</button><button class="chip" data-a="delno">Cancel</button></div>`:cur?'<button class="btn pj-open" data-a="overview">View</button>':`<button class="btn alt pj-open" data-open="${id}">Open</button>`}</div>`};
+  const card=(id,name,info,custom,nq)=>{const cur=(PROJ?PROJ.id:'aml')===id;return `<div class="card pj-card${cur?' cur':''}"><div class="pj-head"><b title="${esc(name)}">${esc(name)}</b><details class="xio"><summary class="chip" aria-label="More for ${esc(name)}">⋯</summary><div class="pf-menu" role="menu"><button role="menuitem" data-edit="${id}">✏️ Edit</button><button role="menuitem" data-a="lf-link-one" data-v="${esc(id)}">📁 Link folder</button><button role="menuitem" data-dl="${id}">📤 Download</button>${custom?`<button role="menuitem" data-del="${id}">🗑️ Delete</button>`:''}</div></details></div>${parts(id,nq)}${custom&&DELP===id?`<div class="row" style="gap:4px"><button class="chip" data-delyes="${id}">Delete</button><button class="chip" data-a="delno">Cancel</button></div>`:cur?'<button class="btn pj-open" data-a="overview">View</button>':`<button class="btn alt pj-open" data-open="${id}">Open</button>`}</div>`};
   let h;
   if(EDP&&!(NPFORM||tgt||MAN)){
     const p=edProj(EDP),built=EDP==='aml';
@@ -15540,7 +15872,10 @@ function projects(){
     EDP=null;
   }
   if(!(NPFORM||tgt||MAN)){
-    h=`<div class="top"><h2 style="margin:0">📁 Projects</h2><div class="row" style="margin-left:auto"><button class="backbtn" data-a="overview" title="Back to Project" aria-label="Back to Project"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button class="btn alt ov-hico" data-a="obs-open" title="Obsidian notes" aria-label="Obsidian notes">${ic('file')}</button><button class="btn" data-a="npnew">+ New project</button></div></div><p class="mut" id="impmsg" style="margin:8px 0 0">${esc(IMPMSG)}</p><div class="gap"></div><h2 style="font-size:22px;margin-bottom:12px">My projects</h2><div class="pj-grid">`;
+    const lfSubHTML=LF.projPanel?`<div class="lf-panel"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap"><b>Create Projects from ${esc(LF.projName||'linked folder')} (${LF.projSubs.length})</b><div class="row" style="gap:6px"><button type="button" class="btn" style="min-height:32px;padding:4px 12px;font-size:12.5px" data-a="lf-create-projs">Create selected</button><button type="button" class="chip" data-a="lf-proj-close">Close</button></div></div>${LF.projSubs.length?`<div class="lf-checklist">${LF.projSubs.map(s=>{const has=PROJS.some(p=>p.name.toLowerCase()===s.name.toLowerCase())||(s.name.toUpperCase()==='AML'&&AMLON);return `<label class="lf-chk"><input type="checkbox" data-lf-sub="${esc(s.name)}"${has?'':' checked'}><span title="${esc(s.name)}">${esc(s.name)}</span><small>${has?'exists':'new'}</small></label>`}).join('')}</div>`:'<p class="mut" style="margin:0;font-size:12.5px">No module subfolders found in this folder.</p>'}</div>`:'';
+    h=`<div class="top"><h2 style="margin:0">📁 Project</h2><div class="row" style="margin-left:auto"><button class="backbtn" data-a="overview" title="Back to Project" aria-label="Back to Project"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button class="btn alt ov-hico" data-a="obs-open" title="Obsidian notes" aria-label="Obsidian notes">${ic('file')}</button><button class="btn alt" data-a="lf-pick-projs" title="Link folder to create multiple Projects">${ic('folder')} Link folder</button><button class="btn" data-a="npnew">+ New project</button></div></div><input type="file" id="lf-proj-fallback" webkitdirectory multiple hidden><p class="mut" id="impmsg" style="margin:8px 0 0">${esc(IMPMSG||LF.msg)}</p>${LF.msg?'':''}<div class="gap"></div>
+    <div class="lf-bar"><div class="lf-bar-info"><b>${LF.projName?`Linked Project folder: ${esc(LF.projName)}`:'Project folder'}</b><span class="lf-path" title="${esc(LF_DEF_PROJ_PATH)}">Default: ${esc(LF_DEF_PROJ_PATH)}</span></div><div class="lf-bar-acts"><button type="button" class="chip" data-a="lf-copy-proj" title="Copy default folder path">${ic('copy')} Copy path</button>${LF.projName?'<button type="button" class="chip" data-a="lf-reopen-projs">Sync folders</button>':''}<button type="button" class="btn alt" style="min-height:32px;padding:4px 10px;font-size:12.5px" data-a="lf-pick-projs">${LF.projName?'Change folder':'Link folder'}</button></div></div>
+    ${lfSubHTML}<h2 style="font-size:22px;margin-bottom:12px">My projects</h2><div class="pj-grid">`;LF.msg='';
     if(AMLON)h+=card('aml',AML_NAME(),'Built in: Test 2 practice and code exercises',false,(PROJ?null:B.filter(q=>!q.g).length));
     PROJS.forEach(p=>{h+=card(p.id,p.name,p.labs.length?p.labs.length+' topic'+(p.labs.length===1?'':'s'):'',true,p.qs.length)});
     if(!PROJS.length)h+=`<p class="mut">No projects of your own yet. Press <b>+ New project</b> to make one from your notes or slides, or <b>Import file</b> on the Quiz page to load one a friend sent you.</p>`;
@@ -18353,13 +18688,18 @@ function trackerPage(){
   if(p&&d.cur!==p.id)d.cur=p.id;
   if(TK.list&&!TK.imp){app.innerHTML=tkListHTML(d,p);return}
   TK.repo=tkRepo(d,p);
-  let h=head+`<div class="row" style="gap:8px">${p&&tkMine(d).length>1?`<button class="chip" data-tk="list">⇄ Switch tracker (${tkMine(d).length})</button>`:''}<details class="xio tk-addm"><summary class="chip">＋ Add ▾</summary><div class="pf-menu" role="menu"><button role="menuitem" data-tk="new">＋ New tracker</button><button role="menuitem" data-tk="imp-open">📥 Import a chat or notes</button></div></details></div></div><p class="mut" style="margin-top:6px">${tkProjLine(p?1:0)}</p></div>`;
+  let h=head+`<div class="row" style="gap:8px">${p&&tkMine(d).length>1?`<button class="chip" data-tk="list">⇄ Switch tracker (${tkMine(d).length})</button>`:''}<button type="button" class="btn alt" style="min-height:36px;padding:4px 12px;font-size:13px" data-a="lf-tk-open" title="Create a Tracker from files in this project's lab folder">${ic('folder')} From folder</button><label class="btn alt ov-pdfbtn" style="min-height:36px;padding:4px 12px;font-size:13px" for="lf-tk-files" title="Pick PDF, DOC, DOCX, or MD files manually">${ic('file')} From files</label><input type="file" id="lf-tk-files" accept=".pdf,.doc,.docx,.md,.txt" multiple hidden><details class="xio tk-addm"><summary class="chip">＋ Add ▾</summary><div class="pf-menu" role="menu"><button role="menuitem" data-tk="new">＋ New tracker</button><button role="menuitem" data-a="lf-tk-open">📁 From project lab folder</button><button role="menuitem" data-a="lf-tk-pick">📂 Link different folder</button><button role="menuitem" data-tk="imp-open">📥 Import a chat or notes</button></div></details></div></div><p class="mut" style="margin-top:6px">${tkProjLine(p?1:0)}</p></div>`;
+  if(LF.tkBusy)h+=`<p class="mut" id="lf-tk-busy" role="status" style="margin:10px 0 0">⏳ ${esc(LF.tkBusy)}</p>`;
+  if(LF.tkMsg)h+=`<p class="mut" role="status" style="margin:10px 0 0">${esc(LF.tkMsg)}</p>`;
+  if(LF.tkPanel){
+    h+=`<div class="lf-panel"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap"><b>Create Tracker from “${esc(LF.tkName||'folder')}” (${LF.tkFiles.length} file${LF.tkFiles.length===1?'':'s'})</b><div class="row" style="gap:6px">${LF.tkFiles.length?'<button type="button" class="btn" style="min-height:32px;padding:4px 12px;font-size:12.5px" data-a="lf-tk-build">Create Tracker</button>':''}<button type="button" class="chip" data-a="lf-tk-pick">Change folder</button><button type="button" class="chip" data-a="lf-tk-close">Close</button></div></div>${LF.tkFiles.length?`<div class="lf-checklist">${LF.tkFiles.map((f,i)=>`<label class="lf-chk"><input type="checkbox" data-lf-tkf="${i}" checked><span title="${esc(f.rel)}">${esc(f.rel)}</span></label>`).join('')}</div>`:'<p class="mut" style="margin:0;font-size:12.5px">No PDF, DOC, DOCX, or MD files found here. Click Change folder or From files to pick manually.</p>'}</div>`;
+  }
   if(TK.msg)h+=`<p class="mut" role="status" style="margin:10px 0 0">${esc(TK.msg)}</p>`;
   if(TK.form)h+=tkFormHTML(TK.form==='edit'?p:null);
   h+=tkMarkdownGuide();
   if(TK.imp){app.innerHTML=h+tkImportHTML();return}
   if(!p){
-    app.innerHTML=h+`<div class="gap"></div><section class="zone"><h3>No tracker in this project yet</h3>${tkLoose(d).length&&tkPid()?`<p class="mut" style="margin:8px 0 0">You have ${tkPlural(tkLoose(d).length,'tracker')} not in a project. <button class="chip" data-tk="list">Show them</button></p>`:''}<p class="mut" style="margin:8px 0 14px">Export a chat with any AI (Claude, ChatGPT, Gemini…) as a Markdown (.md) file and import it. The steps, dates and to-do items are picked out for you. Or start an empty tracker.</p><div class="row"><button class="btn" data-tk="imp-open">📥 Import conversation</button><button class="btn alt" data-tk="new">＋ New tracker</button></div></section>`;
+    app.innerHTML=h+`<div class="gap"></div><section class="zone"><h3>No tracker in this project yet</h3>${tkLoose(d).length&&tkPid()?`<p class="mut" style="margin:8px 0 0">You have ${tkPlural(tkLoose(d).length,'tracker')} not in a project. <button class="chip" data-tk="list">Show them</button></p>`:''}<p class="mut" style="margin:8px 0 14px">Create a Tracker from your project’s lab folder (PDF, DOC, DOCX, or MD), pick files manually, or import a Markdown chat.</p><div class="row"><button class="btn" data-a="lf-tk-open">${ic('folder')} From project folder</button><label class="btn alt ov-pdfbtn" for="lf-tk-files">${ic('file')} Pick PDF / DOC / MD</label><button class="btn alt" data-tk="imp-open">📥 Import chat</button><button class="btn alt" data-tk="new">＋ New tracker</button></div></section>`;
     return;
   }
   const all=tkWeeks(p.steps).flatMap(g=>g.items),num=new Map(all.map((s,i)=>[s.id,i+1]));
@@ -20136,7 +20476,26 @@ app.addEventListener('click',e=>{
     }
   }
   else if(a==='ov-imp-ai')ovImpAI();
-  else if(a==='ov-imp-cancel'){OV.imp?.notice?.element.remove();OV.imp=null;overviewPage()}
+  else if(a==='ov-imp-cancel'){OV.imp?.notice?.element.remove();const wasTT=VIEW==='timetable'||OV.imp?.forTT;OV.imp=null;if(wasTT)timetablePage();else overviewPage()}
+  else if(a==='lf-pick-projs')lfPickProjectsFolder();
+  else if(a==='lf-reopen-projs')lfReopenProjectsFolder();
+  else if(a==='lf-create-projs')lfCreateProjectsFromFolder();
+  else if(a==='lf-proj-close'){LF.projPanel=false;projects()}
+  else if(a==='lf-copy-proj')lfCopyPath(LF_DEF_PROJ_PATH,'proj');
+  else if(a==='lf-link-one')lfLinkSingleProject(b.dataset.v);
+  else if(a==='lf-tt-pick')lfPickTimetableFolder();
+  else if(a==='lf-tt-open')lfScanTimetableFolder();
+  else if(a==='lf-tt-close'){LF.ttPanel=false;timetablePage()}
+  else if(a==='lf-tt-impall')lfImportTimetableFiles(null);
+  else if(a==='lf-tt-impone')lfImportTimetableFiles([Number(b.dataset.v)]);
+  else if(a==='lf-copy-tt')lfCopyPath(LF_DEF_TT_PATH,'tt');
+  else if(a==='lf-tk-open')lfOpenTrackerFromFolder(false);
+  else if(a==='lf-tk-pick')lfOpenTrackerFromFolder(true);
+  else if(a==='lf-tk-close'){LF.tkPanel=false;LF.tkMsg='';trackerPage()}
+  else if(a==='lf-tk-build'){
+    const idxs=[...document.querySelectorAll('[data-lf-tkf]:checked')].map(el=>Number(el.dataset.lfTkf));
+    Promise.all(idxs.map(i=>LF.tkFiles[i]?.handle?.getFile()).filter(Boolean)).then(fs=>lfBuildTrackerFromFiles(fs,LF.tkName||(PNAME||'Project')+' Tracker'));
+  }
   else if(a==='ov-new'){OV.form=true;OV.edit=null;OV.prefillDate='';ovOpenModal(null,false)}
   else if(a==='ov-add-wk'){OV.form=true;OV.edit=null;OV.prefillDate=b.dataset.v||'';ovOpenModal(null,false)}
   else if(a==='ov-view'){OV.view=b.dataset.v==='sem'?'sem':'list';ls.set('amlq-ov-view',OV.view);overviewPage()}
