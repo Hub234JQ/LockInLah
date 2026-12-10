@@ -17832,7 +17832,16 @@ mobileNav.addEventListener('change',()=>{updateNavigation();placeMenuLauncher()}
 const TAB_PREV=new Map();
 let LAST_VIEW_ANIM='';
 /* Mobile edge-swipe back guard: navigate in-app instead of exiting the PWA; exit only via OS bottom-to-up home gesture */
-let APP_NAV_GUARD_INIT=false;
+let APP_NAV_GUARD_INIT=false,APP_GUARD_TOPUP=true;
+function topUpMobileGuard(){
+  if(!mobileNav.matches||VIEW==='gate'||VIEW==='manga'||history.state?.mg||history.state?.rqchat)return;
+  try{
+    const d=Number(history.state?.lilGuard||0);
+    if(d<1){history.replaceState({lilRoot:1},'');history.pushState({lilGuard:1,v:VIEW},'');history.pushState({lilGuard:2,v:VIEW},'')}
+    else if(d<2){history.pushState({lilGuard:2,v:VIEW},'')}
+    APP_GUARD_TOPUP=false;
+  }catch{}
+}
 function ensureMobileBackGuard(){
   if(!mobileNav.matches)return;
   try{
@@ -17841,22 +17850,25 @@ function ensureMobileBackGuard(){
       if(!history.state?.lilGuard&&!history.state?.mg&&!history.state?.rqchat){
         history.replaceState({lilRoot:1},'');
         history.pushState({lilGuard:1,v:VIEW},'');
+        history.pushState({lilGuard:2,v:VIEW},'');
       }
     }else if(VIEW&&VIEW!=='gate'&&VIEW!=='manga'&&history.state?.v!==VIEW&&!history.state?.mg&&!history.state?.rqchat){
-      history.pushState({lilGuard:1,v:VIEW},'');
+      history.pushState({lilGuard:2,v:VIEW},'');
     }
   }catch{}
 }
+document.addEventListener('pointerdown',()=>{if(APP_GUARD_TOPUP)topUpMobileGuard()},{passive:true});
 window.addEventListener('popstate',()=>{
   if(!mobileNav.matches)return;
   if(CHATOPEN||VIEW==='manga'||VIEW==='gate'||VIEW==='tkview')return;
+  APP_GUARD_TOPUP=true;
   if(VIEW==='anime-watch'&&AW.sel){AW.sel=null;animeWatchPage();return}
   if(VIEW==='arcade'){if(ARC.game==='rhythm'&&RH.run){rhStop();arcPage();return}if(ARC.game==='karaoke'&&KK.run){kkStop();arcPage();return}gamesPage();return}
   if(['chess','guess','webquiz','restricted-anime','bonus-quiz'].includes(VIEW)){gamesPage();return}
   if(['settings','friends','leaderboard','admin'].includes(VIEW)){profile();return}
   if(VIEW==='quiz'){home();return}
   /* Already on a root tab: keep the user inside the app so left/right edge swipe never exits */
-  try{history.pushState({lilGuard:1,v:VIEW},'')}catch{}
+  try{history.pushState({lilGuard:2,v:VIEW},'')}catch{}
 });
 /* ---------- Global Quick-Search Spotlight (Ctrl+F on laptop / pull-down at top on mobile) ---------- */
 const CMD={open:false,q:'',idx:0,items:[]};
