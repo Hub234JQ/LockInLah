@@ -143,32 +143,45 @@ h1:focus,h2:focus,h3:focus,[tabindex="-1"]:focus{outline:none}.start-timer b{dis
 .nav-edit-bar{display:none}
 @media(min-width:601px){
   .nav-edit-bar{display:flex;flex-direction:column;gap:6px;margin-top:0;padding-top:10px;border-top:1px solid var(--line);flex:none}
-  .nav-edit-bar .nav-eb-row{display:flex;gap:6px}
-  .nav-edit-bar .chip,.nav-edit-bar .btn{min-height:32px;padding:5px 10px;font-size:12px;justify-content:center;flex:1}
+  .nav-editing .nav-edit-bar{padding:10px 0 0;gap:10px}
+  .nav-edit-heading{display:grid;gap:3px}
+  .nav-edit-heading strong{font-size:13px}
+  .nav-edit-heading p,.nav-edit-status{margin:0;color:var(--mut);font-size:12px;line-height:1.4}
+  .nav-eb-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  .nav-edit-bar .btn,.nav-edit-bar .nav-edit-btn{min-height:36px;padding:5px 4px;font-size:12px;justify-content:center;white-space:nowrap}
+  .nav-edit-btn{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);border-radius:9px;background:var(--zone);color:var(--ink);font-family:inherit;font-weight:600;line-height:1.2;cursor:pointer}
+  .nav-edit-btn:hover,.nav-edit-btn[aria-expanded=true]{border-color:var(--co);background:color-mix(in srgb,var(--co) 10%,var(--zone))}
+  .nav-edit-btn svg,.nav-reset-lnk svg{width:14px;height:14px;flex:none}
+  .nav-edit-footer{display:grid;gap:8px;padding-top:9px;border-top:1px solid var(--line)}
+  .nav-edit-footer .nav-eb-row{grid-template-columns:minmax(0,.7fr) minmax(0,1.3fr)}
+  .nav-edit-footer .btn{border-radius:9px}
   .nav-edit-trigger{width:100%;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:34px;padding:6px 10px;border-radius:10px;border:1px dashed var(--line);background:transparent;color:var(--mut);font:600 12.5px/1 inherit;cursor:pointer;transition:border-color .15s,color .15s,background .15s}
   .nav-edit-trigger:hover{border-color:var(--co);color:var(--ink);background:color-mix(in srgb,var(--co) 8%,transparent)}
   .nav-editing .nav-sec-wrap{position:relative;border:1px solid color-mix(in srgb,var(--co) 34%,var(--line));border-radius:14px;padding:4px 4px;margin:4px 0;background:color-mix(in srgb,var(--co) 5%,var(--zone));transition:transform .2s cubic-bezier(.22,1,.36,1),border-color .18s,background .18s,box-shadow .18s;animation:navEditPop .22s ease}
-  .nav-editing .nav-item-row{position:relative;display:flex;align-items:center;gap:6px;border-radius:10px;padding:7px 26px 7px 8px;cursor:grab;transition:transform .18s cubic-bezier(.22,1,.36,1),background .15s,opacity .15s,box-shadow .15s;animation:navJiggle .32s ease-in-out infinite alternate}
-  .nav-editing .nav-item-row:nth-child(even){animation-delay:-.16s}
+  .nav-editing .nav-item-row{position:relative;display:flex;align-items:center;gap:6px;border-radius:10px;padding:3px 28px 3px 4px;cursor:grab;transition:transform .18s cubic-bezier(.22,1,.36,1),background .15s,opacity .15s,box-shadow .15s}
+  .nav-editing .nav-item-row::before{content:'';flex:0 0 8px;height:16px;background:radial-gradient(circle,var(--mut) 0.9px,transparent 1.2px) 0 0/4px 4px;opacity:.75}
   .nav-editing .nav-item-row:active{cursor:grabbing}
   .nav-editing .nav-item-row:hover{background:color-mix(in srgb,var(--co) 12%,transparent)}
-  .nav-editing .nav-item-lbl{flex:1;min-width:0;display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:600;overflow:hidden;cursor:text}
+  .nav-editing .nav-destinations .nav-item-lbl{flex:1;min-width:0;min-height:32px;display:flex;align-items:center;gap:6px;padding:2px 4px;border:0;border-radius:6px;background:none;color:var(--ink);font-size:13px;font-weight:600;overflow:hidden;cursor:pointer}
+  .nav-editing .nav-destinations .nav-item-lbl:hover{background:color-mix(in srgb,var(--co) 12%,transparent)}
   .nav-editing .nav-item-lbl svg{flex:none}
   .nav-editing .nav-item-lbl>span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .nav-editing .nav-ren-in{flex:1;min-width:0;padding:2px 6px;border-radius:6px;border:1px solid var(--co);background:var(--bg);color:var(--ink);font:600 13px/1.3 inherit;outline:none}
-  .nav-editing .nav-destinations .nav-del{position:absolute;top:50%;right:5px;transform:translateY(-50%);width:18px!important;height:18px!important;min-width:0!important;min-height:0!important;padding:0!important;margin:0!important;flex:none!important;border-radius:999px;border:0;background:color-mix(in srgb,var(--mut) 28%,var(--bg));color:var(--ink);display:grid;place-items:center;font-size:10px;font-weight:700;line-height:1;cursor:pointer;transition:background .12s,transform .12s}
-  .nav-editing .nav-destinations .nav-del:hover{background:var(--no);color:#fff;transform:translateY(-50%) scale(1.14)}
+  .nav-editing .nav-destinations .nav-del{position:absolute;top:50%;right:3px;transform:translateY(-50%);width:24px;height:26px;min-height:0;padding:0;flex:none;border-radius:7px;border:0;background:none;color:var(--mut);display:grid;place-items:center;font-size:12px;line-height:1;cursor:pointer}
+  .nav-editing .nav-destinations .nav-del:hover{background:var(--no);color:#fff}
   .nav-editing .nav-dragging{opacity:.35;transform:scale(.95);animation:none!important}
   .nav-editing .nav-drop-before{box-shadow:0 -2.5px 0 0 var(--co)!important;transform:translateY(2px)}
   .nav-editing .nav-drop-inside{border-color:var(--co)!important;background:color-mix(in srgb,var(--co) 20%,var(--zone))!important;box-shadow:0 0 0 3px color-mix(in srgb,var(--co) 25%,transparent);transform:scale(1.025)}
   .nav-add-box{display:flex;flex-direction:column;gap:6px;padding:8px;border-radius:10px;border:1px solid color-mix(in srgb,var(--co) 30%,var(--line));background:var(--zone);margin-top:2px;animation:navEditPop .18s ease}
+  .nav-add-field{display:grid;gap:4px;min-width:0}
+  .nav-add-field[hidden]{display:none}
+  .nav-add-box label{font-size:12px;color:var(--mut)}
   .nav-add-box input,.nav-add-box select{width:100%;min-height:34px;padding:5px 8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:12.5px;box-sizing:border-box}
-  .nav-add-box input:focus,.nav-add-box select:focus{outline:none;border-color:var(--co)}
-  .nav-reset-lnk{background:none;border:0;color:var(--mut);font:500 11.5px/1.2 inherit;padding:2px 0;cursor:pointer;text-align:center;width:100%}
+  .nav-reset-lnk{display:inline-flex;justify-self:start;align-items:center;gap:5px;background:none;border:0;border-radius:6px;color:var(--mut);min-height:28px;padding:2px 4px;font:inherit;font-size:12px;cursor:pointer}
   .nav-reset-lnk:hover{color:var(--ink);text-decoration:underline}
+  .nav-editing button:focus-visible,.nav-add-box :is(input,select):focus-visible{outline:2px solid var(--co);outline-offset:1px}
 }
 @keyframes navEditPop{from{opacity:0;transform:translateY(-4px) scale(.97)}to{opacity:1;transform:none}}
-@keyframes navJiggle{from{transform:rotate(-.55deg)}to{transform:rotate(.55deg)}}
 .np-guide{margin:4px 0 14px;border:1px solid var(--line);border-radius:12px;padding:10px 14px;background:var(--bg)}.np-guide summary{cursor:pointer;font-weight:600}.np-guide ol{margin:8px 0 0;padding-left:24px}.np-guide li{margin:5px 0;line-height:1.45}.np-ex{display:block;color:var(--mut);font-size:13px}
 .pj-parts{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.pj-part{font-size:13px;padding:3px 10px;border-radius:99px;background:var(--bg);border:1px solid var(--line)}.pj-part.off{color:var(--mut);border-style:dashed}
 .pj-card.cur{border-color:var(--co)}.pj-card .top{align-items:flex-start}
@@ -1632,6 +1645,12 @@ h3 small.mut{font-size:13px;font-weight:600;margin-left:6px}
 .aw-download-choice{display:flex;flex-direction:column;gap:8px;min-width:0}
 .aw-download-choice select{width:100%;min-width:0}
 .aw-download-choice button{align-self:flex-start}
+.aw-host-settings{margin-top:14px;padding-top:10px;border-top:1px solid var(--line)}
+.aw-host-settings summary{color:var(--mut);cursor:pointer;font-size:.9rem}
+.aw-host-settings form{display:grid;gap:8px;margin-top:10px}
+.aw-host-settings label{display:grid;gap:4px}
+.aw-host-settings input{width:100%;min-width:0}
+.aw-host-settings p{margin:0}
 .aw-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(142px,1fr));gap:10px}
 @media(max-width:480px){.aw-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}}
 .aw-card{all:unset;cursor:pointer;display:flex;flex-direction:column;border-radius:12px;overflow:hidden;border:1px solid var(--line);background:var(--zone);transition:transform .14s,border-color .14s}
@@ -11514,6 +11533,60 @@ async function awSaveBrowserVideo(file,show){
   saveFile(file.filename,new Blob(chunks,{type:checked.type}),checked.type,'');
   return 'Download started. Check your browser downloads.';
 }
+const awHostKey=()=>'lil-video-host:'+(SY.user?.uid||'device');
+function awHostedConfig(){
+  try{return JSON.parse(localStorage.getItem(awHostKey()))}catch{return null}
+}
+function awBindHostedSettings(section,reset){
+  const form=section.querySelector('#aw-host-form');
+  const endpoint=form.elements.endpoint,token=form.elements.token;
+  const note=form.querySelector('[role="status"]');
+  const clear=form.querySelector('button[type="button"]');
+  function refresh(){
+    const config=awHostedConfig();
+    endpoint.value=config?.endpoint||'';
+    token.value='';clear.hidden=!config;
+    note.textContent=config?'Hosted downloader saved for this browser.':'';
+  }
+  refresh();
+  form.onsubmit=event=>{
+    event.preventDefault();
+    const value=awDownloadUrl(endpoint.value.trim());
+    const address=value?new URL(value):null;
+    const key=token.value.trim();
+    const local=location.hostname==='localhost'&&address?.hostname==='localhost';
+    if(!address||(!local&&address.protocol!=='https:')||address.hash||address.search){
+      note.textContent='Enter the hosted downloader’s HTTPS address.';return;
+    }
+    if(!/^[A-Za-z0-9]{32,}$/.test(key)){note.textContent='Enter the private access key.';return}
+    try{localStorage.setItem(awHostKey(),JSON.stringify({endpoint:address.href.replace(/\/+$/,''),token:key}))}
+    catch{note.textContent='This browser could not save the hosted downloader.';return}
+    reset();refresh();
+  };
+  clear.onclick=()=>{
+    try{localStorage.removeItem(awHostKey())}catch{}
+    reset();refresh();
+  };
+}
+async function awFindHostedVideos(url,config,signal){
+  let response;
+  try{
+    response=await fetch(config.endpoint+'/probe',{
+      method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+config.token},
+      body:JSON.stringify({url}),credentials:'omit',referrerPolicy:'no-referrer',redirect:'error',signal
+    });
+  }catch(error){
+    if(signal.aborted)throw signal.reason;
+    throw new Error('Could not reach the hosted downloader. Check its address and site access.');
+  }
+  const result=await response.json().catch(()=>null);
+  if(!response.ok)throw new Error(typeof result?.error==='string'?result.error.slice(0,300):'The hosted downloader could not check this link.');
+  const files=(Array.isArray(result?.files)?result.files:[]).slice(0,12).flatMap(file=>{
+    if(typeof file?.filename!=='string'||!/^[A-Za-z0-9_-]{43}$/.test(file.ticket||''))return [];
+    return [{...file,duration:result.duration,hosted:config.endpoint+'/download/'+file.ticket}];
+  });
+  return {title:typeof result?.title==='string'?result.title.slice(0,240):'',files};
+}
 function awBindDownloadForm(form){
   const field=form.querySelector('#aw-download-url');
   const status=form.querySelector('#aw-download-status');
@@ -11528,6 +11601,7 @@ function awBindDownloadForm(form){
   function showSelection(){
     const file=files[Number(options.value)];
     if(!file)return;
+    save.disabled=!!file.used;
     title.textContent=pageTitle||file.filename;
     details.textContent=[file.width&&file.height?`${file.width} × ${file.height}`:'',file.duration>0?musicTime(file.duration):'',file.size>0?npSize(file.size):''].filter(Boolean).join(' · ');
     details.hidden=!details.textContent;
@@ -11543,7 +11617,8 @@ function awBindDownloadForm(form){
     return url;
   }
   field.addEventListener('input',reset);
-  options.addEventListener('change',showSelection);
+  options.addEventListener('change',()=>{showSelection();show('')});
+  awBindHostedSettings(form.closest('section'),reset);
   form.onsubmit=async event=>{
     event.preventDefault();
     reset();
@@ -11553,12 +11628,21 @@ function awBindDownloadForm(form){
     find.disabled=true;
     show('Checking the link…');
     try{
-      const found=await awFindBrowserVideos(url,AbortSignal.any([request.signal,AbortSignal.timeout(15000)]));
+      const config=awHostedConfig();
+      const browserSignal=AbortSignal.any([request.signal,AbortSignal.timeout(15000)]);
+      let found=await awFindBrowserVideos(url,browserSignal).catch(error=>{
+        if(request.signal.aborted||!config)throw error;
+        return {title:'',files:[]};
+      });
       if(request.signal.aborted||!form.isConnected)return;
+      if(!found.files.length&&config){
+        show('Checking with your hosted downloader…');
+        found=await awFindHostedVideos(url,config,AbortSignal.any([request.signal,AbortSignal.timeout(65000)]));
+      }
       if(!found.files.length){show('No downloadable video file was found. Try a direct video file URL.');return}
-      const available=await Promise.all(found.files.map(async file=>({
+      const available=await Promise.all(found.files.map(async file=>file.hosted?file:{
         ...file,...await readVideoMetadata(file.url,request.signal).catch(()=>null)
-      })));
+      }));
       if(request.signal.aborted||!form.isConnected)return;
       pageTitle=found.title;
       files=available.sort((a,b)=>awVideoPixels(b)-awVideoPixels(a));
@@ -11577,7 +11661,17 @@ function awBindDownloadForm(form){
   };
   save.onclick=async()=>{
     const file=files[Number(options.value)];
-    if(!file)return;
+    if(!file||file.used)return;
+    if(file.hosted){
+      const frame=document.createElement('iframe');
+      frame.setAttribute('sandbox','allow-downloads');
+      frame.referrerPolicy='no-referrer';frame.hidden=true;
+      frame.src=file.hosted;document.body.appendChild(frame);
+      setTimeout(()=>frame.remove(),600000);
+      file.used=true;save.disabled=true;
+      show('Download requested. Check your browser downloads, or select Find video to retry.');
+      return;
+    }
     save.disabled=field.disabled=find.disabled=options.disabled=true;
     try{show(await awSaveBrowserVideo(file,show))}
     catch(e){show(e.name==='AbortError'?'Save cancelled.':e.message||'The download failed.')}
@@ -11609,6 +11703,16 @@ function awDownloadsHTML(){
           <button id="aw-site-add" type="button" class="chip">Save site</button>
         </div>
       </form>
+      <details class="aw-host-settings">
+        <summary>Hosted downloader</summary>
+        <form id="aw-host-form">
+          <p class="mut">Use your private downloader for video pages the browser can’t read.</p>
+          <label>Downloader address<input name="endpoint" type="url" placeholder="https://downloads.example.com" required></label>
+          <label>Access key<input name="token" type="password" autocomplete="off" required></label>
+          <div class="row"><button type="submit" class="chip">Save connection</button><button type="button" class="chip" hidden>Clear connection</button></div>
+          <p class="mut" role="status"></p>
+        </form>
+      </details>
     </section>
     <section class="zone">
       <h3 style="margin:0 0 8px">Video download guide</h3>
@@ -18753,6 +18857,7 @@ function navFindById(list,id){
   return null;
 }
 const navIcoHTML=k=>`<span class="nav-ic" aria-hidden="true">${typeof ic==='function'&&ICONS[k]?ic(k):ic('folder')}</span>`;
+const navRenameButton=it=>`<button type="button" class="nav-item-lbl" data-nav-ren="${esc(it.id)}" title="Rename ${esc(it.label)}" aria-label="Rename ${esc(it.label)}">${navIcoHTML(it.icon||'folder')}<span>${esc(it.label)}</span></button>`;
 function navFindAndRemove(list,id){
   for(let i=0;i<list.length;i++){
     if(list[i].id===id)return list.splice(i,1)[0];
@@ -18778,6 +18883,7 @@ function navRender(){
   if(!nav||!dest)return;
   NAV_ED.rendered=true;
   nav.classList.toggle('nav-editing',NAV_ED.on);
+  nav.querySelector('#nav-edit-ico')?.setAttribute('aria-pressed',String(NAV_ED.on));
   const mobCustom=mobileNav.matches&&!NAV_ED.on?ls.get('amlq-mobile-nav',null):null;
   const items=NAV_ED.on?NAV_ED.draft:(Array.isArray(mobCustom)&&mobCustom.length?mobCustom.map(p=>{
     const lay=navGetLayout();
@@ -18798,8 +18904,8 @@ function navRender(){
     }).join('')+`<button type="button" data-page="signin" hidden>${navIcoHTML('user')}Sign in</button>`;
   }else{
     const lblHTML=it=>NAV_ED.renId===it.id
-      ?`${navIcoHTML(it.icon||'folder')}<input class="nav-ren-in" id="nav-ren-in" type="text" maxlength="24" value="${esc(it.label)}" data-ren-id="${esc(it.id)}">`
-      :`<span class="nav-item-lbl" data-nav-ren="${esc(it.id)}" title="Click to rename">${navIcoHTML(it.icon||'folder')}<span>${esc(it.label)}</span></span>`;
+      ?`<input class="nav-ren-in" id="nav-ren-in" type="text" aria-label="Name for ${esc(it.label)}" maxlength="24" value="${esc(it.label)}" data-ren-id="${esc(it.id)}">`
+      :navRenameButton(it);
     dest.innerHTML=items.map(it=>{
       if(it.type==='section'){
         return `<div class="nav-sec-wrap" data-nav-id="${esc(it.id)}" data-nav-sec="${esc(it.id)}" draggable="${NAV_ED.renId?false:true}">
@@ -18819,19 +18925,53 @@ function navRender(){
     bar.hidden=false;bar.style.borderTop='';bar.style.paddingTop='';
     const secs=items.filter(x=>x.type==='section');
     const addUI=NAV_ED.addMode==='sec'
-      ?`<div class="nav-add-box"><input id="nav-new-sec" type="text" maxlength="24" placeholder="Folder name (e.g. Tools)"><div class="nav-eb-row"><button type="button" class="btn" data-nav-ed="add-sec-ok">Add</button><button type="button" class="chip" data-nav-ed="add-cancel">Cancel</button></div></div>`
+      ?`<form class="nav-add-box" id="nav-add-box"><div class="nav-add-field"><label for="nav-new-sec">Folder name</label><input id="nav-new-sec" type="text" maxlength="24" required></div><div class="nav-eb-row"><button type="submit" class="nav-edit-btn">Add folder</button><button type="button" class="nav-edit-btn" data-nav-ed="add-cancel">Close</button></div></form>`
       :NAV_ED.addMode==='page'
-      ?`<div class="nav-add-box"><select id="nav-new-pg">${NAV_ADDABLE_PAGES.map(([p,l])=>`<option value="${p}">${esc(l)}</option>`).join('')}<option value="custom-url">Custom link (https://…)</option></select><input id="nav-new-lbl" type="text" maxlength="24" placeholder="Custom label (optional)" hidden><input id="nav-new-url" type="url" placeholder="https://..." hidden><select id="nav-new-parent"><option value="">Top level</option>${secs.map(s=>`<option value="${esc(s.id)}">In ${esc(s.label)}</option>`).join('')}</select><div class="nav-eb-row"><button type="button" class="btn" data-nav-ed="add-pg-ok">Add</button><button type="button" class="chip" data-nav-ed="add-cancel">Cancel</button></div></div>`
+      ?`<form class="nav-add-box" id="nav-add-box">
+        <div class="nav-add-field"><label for="nav-new-pg">Page</label><select id="nav-new-pg">${NAV_ADDABLE_PAGES.map(([p,l])=>`<option value="${p}">${esc(l)}</option>`).join('')}<option value="custom-url">Custom link</option></select></div>
+        <div class="nav-add-field" hidden><label for="nav-new-lbl">Link name (optional)</label><input id="nav-new-lbl" type="text" maxlength="24"></div>
+        <div class="nav-add-field" hidden><label for="nav-new-url">Link URL</label><input id="nav-new-url" type="url" placeholder="https://…"></div>
+        <div class="nav-add-field"><label for="nav-new-parent">Location</label><select id="nav-new-parent"><option value="">Top level</option>${secs.map(s=>`<option value="${esc(s.id)}">${esc(s.label)}</option>`).join('')}</select></div>
+        <div class="nav-eb-row"><button type="submit" class="nav-edit-btn">Add page</button><button type="button" class="nav-edit-btn" data-nav-ed="add-cancel">Close</button></div>
+      </form>`
       :'';
-    bar.innerHTML=`<div class="mut" style="font-size:11px;text-align:center;margin-bottom:2px">Drag to move · Tap name to rename</div><div class="nav-eb-row"><button type="button" class="chip${NAV_ED.addMode==='sec'?' on':''}" data-nav-ed="add-sec">＋ Folder</button><button type="button" class="chip${NAV_ED.addMode==='page'?' on':''}" data-nav-ed="add-pg">＋ Page</button></div>${addUI}<div class="nav-eb-row"><button type="button" class="btn" data-nav-ed="save">Save</button><button type="button" class="chip" data-nav-ed="cancel">Cancel</button></div><button type="button" class="nav-reset-lnk" data-nav-ed="reset">Reset default</button>`;
+    bar.innerHTML=`<div class="nav-edit-heading"><strong>Edit sidebar</strong><p>Drag to reorder. Select a name to rename it.</p></div>
+      <div class="nav-eb-row"><button type="button" class="nav-edit-btn" data-nav-ed="add-sec" aria-expanded="${NAV_ED.addMode==='sec'}">${ic('plus')} Folder</button><button type="button" class="nav-edit-btn" data-nav-ed="add-pg" aria-expanded="${NAV_ED.addMode==='page'}">${ic('plus')} Page</button></div>
+      ${addUI}<div class="nav-edit-footer">
+        <div class="nav-eb-row"><button type="button" class="nav-edit-btn" data-nav-ed="cancel">Cancel</button><button type="button" class="btn" data-nav-ed="save">Save changes</button></div>
+        <button type="button" class="nav-reset-lnk" data-nav-ed="reset">${ic('reset')} Restore defaults</button>
+        <p class="nav-edit-status" role="status" hidden></p>
+      </div>`;
+    const addForm=bar.querySelector('form');
+    if(addForm){
+      addForm.onsubmit=event=>{event.preventDefault();navAddDraftItem()};
+      addForm.oninput=event=>event.target.setCustomValidity('');
+    }
     const pgSel=document.getElementById('nav-new-pg');
-    if(pgSel)pgSel.onchange=()=>{const cu=pgSel.value==='custom-url';document.getElementById('nav-new-lbl').hidden=!cu;document.getElementById('nav-new-url').hidden=!cu};
+    if(pgSel)pgSel.onchange=()=>{
+      const custom=pgSel.value==='custom-url';
+      const url=document.getElementById('nav-new-url');
+      url.closest('.nav-add-field').hidden=document.getElementById('nav-new-lbl').closest('.nav-add-field').hidden=!custom;
+      url.required=custom;
+      url.setCustomValidity('');
+    };
     const ri=document.getElementById('nav-ren-in');
     if(ri){
       ri.focus();ri.select();
-      const commit=()=>{const nd=navFindById(NAV_ED.draft,ri.dataset.renId);const v=ri.value.trim();if(nd&&v)nd.label=v;NAV_ED.renId=null;navRender()};
-      ri.onblur=commit;
-      ri.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();commit()}else if(e.key==='Escape'){NAV_ED.renId=null;navRender()}};
+      const finish=(save,focus)=>{
+        if(NAV_ED.renId!==ri.dataset.renId)return;
+        const item=navFindById(NAV_ED.draft,ri.dataset.renId);
+        if(save&&ri.value.trim())item.label=ri.value.trim();
+        NAV_ED.renId=null;
+        const row=ri.closest('.nav-item-row');
+        ri.outerHTML=navRenameButton(item);
+        row.querySelector('[data-nav-del]').setAttribute('aria-label','Remove '+item.label);
+        dest.querySelectorAll('[draggable="false"]').forEach(el=>el.draggable=true);
+        navBindDrag(dest);
+        if(focus)row.querySelector('[data-nav-ren]').focus();
+      };
+      ri.onblur=()=>finish(true,false);
+      ri.onkeydown=e=>{if(e.key==='Enter'||e.key==='Escape'){e.preventDefault();finish(e.key==='Enter',true)}};
     }
     navBindDrag(dest);
   }
@@ -18853,6 +18993,36 @@ function navBindHold(dest){
   dest.onpointerup=cancel;dest.onpointerleave=cancel;dest.onpointercancel=cancel;
 }
 function navEnsureRendered(){if(!NAV_ED.rendered)navRender()}
+function navAddDraftItem(){
+  const section=NAV_ED.addMode==='sec';
+  const id=Date.now().toString(36);
+  if(section){
+    const input=document.getElementById('nav-new-sec');
+    const label=input.value.trim();
+    if(!label){input.setCustomValidity('Enter a folder name.');input.reportValidity();return}
+    NAV_ED.draft.push({id:'sec-'+id,type:'section',label,page:'sec',icon:'folder',open:true,items:[]});
+  }else{
+    const page=document.getElementById('nav-new-pg').value;
+    const parent=navFindSec(NAV_ED.draft,document.getElementById('nav-new-parent').value);
+    let item;
+    if(page==='custom-url'){
+      const input=document.getElementById('nav-new-url');
+      const url=URL.canParse(input.value.trim())?new URL(input.value.trim()):null;
+      if(!url||!['https:','http:'].includes(url.protocol)||url.username||url.password){
+        input.setCustomValidity('Enter an HTTP or HTTPS link without sign-in details.');input.reportValidity();return;
+      }
+      const label=document.getElementById('nav-new-lbl').value.trim()||url.hostname;
+      item={id:'p-'+id,type:'page',page:'url',url:url.href,label,icon:'link'};
+    }else{
+      const meta=NAV_ADDABLE_PAGES.find(([key])=>key===page);
+      if(!meta)return;
+      item={id:'p-'+id,type:'page',page,label:meta[1],icon:meta[2]};
+    }
+    (parent?(parent.items??=[]):NAV_ED.draft).push(item);
+  }
+  NAV_ED.addMode='';navRender();
+  document.querySelector(`[data-nav-ed="${section?'add-sec':'add-pg'}"]`)?.focus();
+}
 function navBindDrag(dest){
   const clearHi=()=>dest.querySelectorAll('.nav-drop-before,.nav-drop-inside,.nav-dragging').forEach(x=>x.classList.remove('nav-drop-before','nav-drop-inside','nav-dragging'));
   dest.querySelectorAll('[draggable="true"]').forEach(el=>{
@@ -18959,35 +19129,29 @@ document.getElementById('app-nav').addEventListener('click',e=>{
   if(button.dataset.a==='install-app'){installLockInLah();return}
   if(button.dataset.navEd){
     const act=button.dataset.navEd;
-    if(act==='start'){NAV_ED.on=true;NAV_ED.draft=navGetLayout();NAV_ED.addMode='';navRender();return}
-    if(act==='cancel'){NAV_ED.on=false;NAV_ED.draft=null;NAV_ED.addMode='';navRender();return}
-    if(act==='save'){ls.set(NAV_LAYOUT_KEY,NAV_ED.draft);NAV_ED.on=false;NAV_ED.draft=null;NAV_ED.addMode='';navRender();return}
-    if(act==='reset'){NAV_ED.draft=navDefaultLayout();NAV_ED.addMode='';navRender();return}
-    if(act==='add-sec'){NAV_ED.addMode='sec';navRender();document.getElementById('nav-new-sec')?.focus();return}
-    if(act==='add-pg'){NAV_ED.addMode='page';navRender();return}
-    if(act==='add-cancel'){NAV_ED.addMode='';navRender();return}
-    if(act==='add-sec-ok'){
-      const name=(document.getElementById('nav-new-sec')?.value||'').trim();
-      if(name)NAV_ED.draft.push({id:'sec-'+Date.now().toString(36),type:'section',label:name,page:'sec',icon:'folder',open:true,items:[]});
-      NAV_ED.addMode='';navRender();return;
+    if(act==='start'){
+      if(!NAV_ED.on){NAV_ED.on=true;NAV_ED.draft=navGetLayout();NAV_ED.addMode='';navRender()}
+      document.querySelector('[data-nav-ed="add-sec"]')?.focus();return;
     }
-    if(act==='add-pg-ok'){
-      const pg=document.getElementById('nav-new-pg')?.value||'';
-      const parId=document.getElementById('nav-new-parent')?.value||'';
-      let item=null;
-      if(pg==='custom-url'){
-        const u=(document.getElementById('nav-new-url')?.value||'').trim();
-        const l=(document.getElementById('nav-new-lbl')?.value||'').trim()||(u.replace(/^https?:\/\//,'').split('/')[0]||'Link');
-        if(/^https?:\/\//i.test(u))item={id:'p-'+Date.now().toString(36),type:'page',page:'url',url:u,label:l,icon:'link'};
-      }else{
-        const meta=NAV_ADDABLE_PAGES.find(x=>x[0]===pg);
-        if(meta)item={id:'p-'+Date.now().toString(36),type:'page',page:meta[0],label:meta[1],icon:meta[2]};
-      }
-      if(item){
-        const sec=parId?navFindSec(NAV_ED.draft,parId):null;
-        if(sec){if(!sec.items)sec.items=[];sec.items.push(item)}else NAV_ED.draft.push(item);
-      }
-      NAV_ED.addMode='';navRender();return;
+    if(act==='save'||act==='cancel'){
+      if(act==='save')ls.set(NAV_LAYOUT_KEY,NAV_ED.draft);
+      NAV_ED.on=false;NAV_ED.draft=null;NAV_ED.addMode='';NAV_ED.renId=null;navRender();
+      document.getElementById('nav-edit-ico')?.focus();return;
+    }
+    if(act==='reset'){
+      NAV_ED.draft=navDefaultLayout();NAV_ED.addMode='';navRender();
+      const status=document.querySelector('.nav-edit-status');
+      status.hidden=false;status.textContent='Save changes to apply the default layout.';
+      document.querySelector('[data-nav-ed="reset"]')?.focus();return;
+    }
+    if(act==='add-sec'||act==='add-pg'||act==='add-cancel'){
+      const current=NAV_ED.addMode;
+      const next=act==='add-sec'?'sec':act==='add-pg'?'page':'';
+      NAV_ED.addMode=next===current?'':next;navRender();
+      const focus=next||current;
+      if(NAV_ED.addMode)document.getElementById(focus==='sec'?'nav-new-sec':'nav-new-pg')?.focus();
+      else document.querySelector(`[data-nav-ed="${focus==='sec'?'add-sec':'add-pg'}"]`)?.focus();
+      return;
     }
     return;
   }

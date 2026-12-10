@@ -26,6 +26,9 @@ Codex and Claude use this file to coordinate changes on the shared GitHub reposi
 
 ## 10 December 2026
 
+- **Sidebar editor** — Grouped the add actions and save controls, separated **Restore defaults**, and replaced the continuous jiggle with drag grips. Renaming works with the keyboard and commits when the user clicks **Save changes**. Chromium verified adding a folder and a custom link, renaming, saving and cancelling a restore at 768 and 1440 px.
+- **Private hosted video downloader** — **Smart Watch Folder → Downloads** can fall back to a configured hosted extractor. The Docker image starts as a non-root user. The service needs an access key, the LockInLah origin and exact source/media hostnames. Chromium verified a real yt-dlp lookup and a byte-for-byte download from an HTTPS fixture at 375, 768 and 1440 px. Production host selection is deferred. See the [deployment instructions](../README.md#private-hosted-downloader).
+
 - **Anime Watch video downloads** — Added a Downloads tab and a title-level Download action. The app sends a URL to the loopback helper on the same device, and the helper waits for the user to start the download before it invokes yt-dlp. See the [setup instructions](../README.md#video-downloads).
   - Verified the full handoff and a byte-for-byte MP4 download in Chromium at 375 and 1440 px. Also checked direct media, a fixture episode page, invalid input, rejection of cross-origin job requests, and rejection of an alternate Host header.
   - Live Animotvslash and YouTube extraction and the Windows launcher still need verification on a machine with access to those sites.

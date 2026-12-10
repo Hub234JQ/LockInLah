@@ -1,0 +1,11 @@
+FROM python:3.12-slim-bookworm
+
+WORKDIR /app
+COPY --chmod=644 requirements.txt ./
+RUN pip install --no-cache-dir -r requirements.txt
+COPY --chmod=644 server.py ./
+
+USER 65532:65532
+ENV PYTHONDONTWRITEBYTECODE=1
+EXPOSE 8000
+CMD ["python", "server.py", "--bind", "0.0.0.0"]

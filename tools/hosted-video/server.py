@@ -1,0 +1,421 @@
+"""Private HTTPS video lookup and attachment downloads for LockInLah."""
+import argparse
+import hmac
+import http.client
+import ipaddress
+import json
+import math
+import os
+import re
+import secrets
+import selectors
+import socket
+import ssl
+import subprocess
+import sys
+import threading
+import time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import quote, urljoin, urlsplit
+
+HOST_PATTERN = re.compile(r'[a-z0-9-]+(?:\.[a-z0-9-]+)+')
+TICKET_PATTERN = re.compile(r'/download/([A-Za-z0-9_-]{43})')
+VIDEO_TYPES = {'mp4': 'video/mp4', 'webm': 'video/webm', 'mov': 'video/quicktime',
+               'mkv': 'video/x-matroska', 'm4v': 'video/mp4'}
+MAX_BYTES = 1024 ** 3
+TIMEOUT = 15
+TICKET_SECONDS = 600
+MAX_TICKETS = 48
+IPV6_TRANSLATION = tuple(map(ipaddress.ip_network, ('64:ff9b::/96', '64:ff9b:1::/48')))
+
+
+class SourceError(Exception):
+    pass
+
+
+class SourcePolicy:
+    def __init__(self, hosts):
+        self.hosts = frozenset(hosts)
+
+    def address(self, url):
+        if (not isinstance(url, str) or len(url) > 4096
+                or any(char.isspace() or ord(char) < 32 for char in url)):
+            raise SourceError('Enter a valid HTTPS video link.')
+        try:
+            address = urlsplit(url)
+            if (address.scheme != 'https' or address.hostname not in self.hosts
+                    or address.port not in (None, 443) or address.username is not None
+                    or address.password is not None):
+                raise SourceError('The hosted downloader is unavailable for this source.')
+            return address
+        except ValueError as exc:
+            raise SourceError('Enter a valid HTTPS video link.') from exc
+
+    def connect(self, host):
+        if host not in self.hosts:
+            raise OSError('Source host is not configured.')
+        addresses = socket.getaddrinfo(host, 443, type=socket.SOCK_STREAM)
+        for family, sock_type, proto, _, address in addresses:
+            ip = ipaddress.ip_address(address[0])
+            ip = getattr(ip, 'ipv4_mapped', None) or ip
+            # is_global alone also accepts multicast and some IPv6 transition addresses.
+            if (not ip.is_global or ip.is_multicast or ip.is_reserved
+                    or getattr(ip, 'sixtofour', None) or getattr(ip, 'teredo', None)
+                    or any(ip in network for network in IPV6_TRANSLATION)):
+                continue
+            peer = socket.socket(family, sock_type, proto)
+            peer.settimeout(TIMEOUT)
+            try:
+                peer.connect(address)
+                return peer
+            except OSError:
+                peer.close()
+        raise OSError('No public address is available for this source.')
+
+
+class QuietHandler(BaseHTTPRequestHandler):
+    def log_message(self, fmt, *args):
+        # Watch URLs and download tickets belong to the current user.
+        pass
+
+    def setup(self):
+        self.request.settimeout(TIMEOUT)
+        super().setup()
+
+
+class ExtractorProxy(QuietHandler):
+    """Allow only TLS tunnels to configured public source hosts, including redirects."""
+
+    def do_CONNECT(self):
+        host, _, port = self.path.rpartition(':')
+        if port != '443' or host not in self.server.policy.hosts:
+            self.send_error(403)
+            return
+        try:
+            peer = self.server.policy.connect(host)
+        except OSError:
+            self.send_error(502)
+            return
+        try:
+            with peer, selectors.DefaultSelector() as ready:
+                self.send_response(200, 'Connection Established')
+                self.end_headers()
+                for source, target in ((self.connection, peer), (peer, self.connection)):
+                    ready.register(source, selectors.EVENT_READ, target)
+                deadline = time.monotonic() + 55
+                while time.monotonic() < deadline:
+                    events = ready.select(TIMEOUT)
+                    if not events:
+                        break
+                    for key, _ in events:
+                        data = key.fileobj.recv(65536)
+                        if not data:
+                            return
+                        key.data.sendall(data)
+        except OSError:
+            pass
+
+
+class SourceConnection(http.client.HTTPSConnection):
+    def __init__(self, host, policy):
+        super().__init__(host, timeout=TIMEOUT, context=ssl.create_default_context())
+        self.policy = policy
+
+    def connect(self):
+        with_peer = self.policy.connect(self.host)
+        try:
+            self.sock = self._context.wrap_socket(with_peer, server_hostname=self.host)
+        except BaseException:
+            with_peer.close()
+            raise
+
+
+def inspect_video(url, proxy_port):
+    args = [
+        sys.executable, '-I', '-m', 'yt_dlp', '--ignore-config', '--no-plugin-dirs',
+        '--no-js-runtimes', '--no-remote-components', '--no-cache-dir',
+        '--compat-options', 'no-certifi', '--no-playlist', '--playlist-items', '1',
+        '--proxy', f'http://127.0.0.1:{proxy_port}', '--socket-timeout', '12',
+        '--retries', '0', '--extractor-retries', '0', '--skip-download', '--dump-json', '--', url,
+    ]
+    environment = {key: value for key, value in os.environ.items()
+                   if not key.lower().endswith('_proxy') and key != 'LOCKINLAH_VIDEO_TOKEN'}
+    try:
+        result = subprocess.run(args, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                                env=environment, timeout=55, check=True)
+        return json.loads(result.stdout.splitlines()[0])
+    except subprocess.TimeoutExpired as exc:
+        raise SourceError('The video source took too long to respond.') from exc
+    except (subprocess.CalledProcessError, IndexError, ValueError, OSError) as exc:
+        raise SourceError('The hosted downloader could not find a video on this page.') from exc
+
+
+def positive_number(value):
+    return (isinstance(value, (int, float)) and not isinstance(value, bool)
+            and 0 < value < math.inf)
+
+
+def attachment_title(value):
+    title = re.sub(r'[^\w .()-]', '_', str(value), flags=re.UNICODE).strip(' .')
+    return title[:100] or 'Video'
+
+
+def direct_files(info, policy):
+    files = []
+    seen = set()
+    for source in reversed(info.get('formats') or [info]):
+        url = source.get('url')
+        extension = source.get('ext')
+        if (extension not in VIDEO_TYPES or source.get('protocol') != 'https'
+                or source.get('has_drm') or source.get('vcodec') == 'none'
+                or source.get('acodec') == 'none'):
+            continue
+        try:
+            policy.address(url)
+        except SourceError:
+            continue
+        if url in seen:
+            continue
+        seen.add(url)
+        dimensions = {}
+        for name in ('width', 'height', 'filesize'):
+            value = source.get(name)
+            if positive_number(value):
+                dimensions['size' if name == 'filesize' else name] = int(value)
+        headers = {name: value for name, value in (source.get('http_headers') or {}).items()
+                   if name.lower() in ('referer', 'user-agent') and isinstance(value, str)
+                   and len(value) <= 4096 and value.isascii()
+                   and all(32 <= ord(char) <= 126 for char in value)}
+        files.append({'url': url, 'extension': extension, 'headers': headers, **dimensions})
+        if len(files) == 12:
+            break
+    return sorted(files, key=lambda item: item.get('height', 0), reverse=True)
+
+
+def open_file(file, policy):
+    url = file['url']
+    for _ in range(5):
+        address = policy.address(url)
+        path = address.path or '/'
+        if address.query:
+            path += '?' + address.query
+        connection = SourceConnection(address.hostname, policy)
+        try:
+            connection.request('GET', path, headers=file['headers'])
+            response = connection.getresponse()
+            if response.status == 200:
+                return connection, response
+            redirect = response.getheader('Location')
+            if response.status not in (301, 302, 303, 307, 308) or not redirect:
+                raise SourceError('The source declined the video download.')
+            url = urljoin(url, redirect)
+        except Exception:
+            connection.close()
+            raise
+        connection.close()
+    raise SourceError('The source redirected the download too many times.')
+
+
+class DownloadApi(QuietHandler):
+    protocol_version = 'HTTP/1.1'
+
+    def cors(self):
+        if self.headers.get('Origin') == self.server.origin:
+            self.send_header('Access-Control-Allow-Origin', self.server.origin)
+            self.send_header('Vary', 'Origin')
+
+    def send_json(self, code, data):
+        content = json.dumps(data, ensure_ascii=True).encode()
+        self.send_response(code)
+        self.cors()
+        self.send_header('Cache-Control', 'no-store')
+        self.send_header('Content-Type', 'application/json')
+        self.send_header('Content-Length', str(len(content)))
+        self.send_header('Connection', 'close')
+        self.close_connection = True
+        self.end_headers()
+        self.wfile.write(content)
+
+    def do_OPTIONS(self):
+        if self.path != '/probe' or self.headers.get('Origin') != self.server.origin:
+            self.send_json(403, {'error': 'This site is not configured to use the downloader.'})
+            return
+        self.send_response(204)
+        self.cors()
+        self.send_header('Access-Control-Allow-Methods', 'POST')
+        self.send_header('Access-Control-Allow-Headers', 'Authorization, Content-Type')
+        self.end_headers()
+
+    def do_POST(self):
+        if self.path != '/probe':
+            self.send_json(404, {'error': 'Unknown downloader endpoint.'})
+            return
+        authorization = self.headers.get('Authorization', '').encode()
+        if (self.headers.get('Origin') != self.server.origin
+                or not hmac.compare_digest(authorization, self.server.authorization)):
+            self.send_json(403, {'error': 'Check the hosted downloader access key.'})
+            return
+        if not self.server.probes.acquire(blocking=False):
+            self.send_json(429, {'error': 'The downloader is busy. Try again shortly.'})
+            return
+        try:
+            size = int(self.headers.get('Content-Length', '0'))
+            if not 0 < size <= 8192:
+                raise ValueError
+            payload = json.loads(self.rfile.read(size))
+            url = payload['url']
+            self.server.policy.address(url)
+            info = inspect_video(url, self.server.proxy_port)
+            files = direct_files(info, self.server.policy)
+            if not files:
+                raise SourceError('The source did not return a directly downloadable video file.')
+            title = str(info.get('title') or 'Video')[:300]
+            duration = info.get('duration')
+            output = self.server.issue(files, title)
+            self.send_json(200, {'title': title, 'duration': duration if positive_number(duration) else None,
+                                 'files': output})
+        except (ValueError, TypeError, KeyError):
+            self.send_json(400, {'error': 'Enter a valid video link.'})
+        except SourceError as exc:
+            self.send_json(422, {'error': str(exc)})
+        except OSError:
+            pass
+        finally:
+            self.server.probes.release()
+
+    def do_GET(self):
+        if self.path == '/health':
+            self.send_json(200, {'ready': True})
+            return
+        match = TICKET_PATTERN.fullmatch(self.path)
+        if not match:
+            self.send_json(404, {'error': 'Unknown downloader endpoint.'})
+            return
+        if not self.server.downloads.acquire(blocking=False):
+            self.send_json(429, {'error': 'The downloader is busy. Try again shortly.'})
+            return
+        try:
+            file = self.server.redeem(match[1])
+            if file is None:
+                self.send_json(404, {'error': 'This download expired. Find the video again.'})
+                return
+            self.stream_file(file)
+        finally:
+            self.server.downloads.release()
+
+    def stream_file(self, file):
+        try:
+            connection, response = open_file(file, self.server.policy)
+        except (OSError, http.client.HTTPException, SourceError, ValueError):
+            self.send_json(502, {'error': 'The source could not deliver this video file.'})
+            return
+        try:
+            size = response.getheader('Content-Length', '')
+            content_type = response.getheader('Content-Type', '').split(';')[0].lower().strip()
+            if content_type not in {'application/octet-stream', *VIDEO_TYPES.values()}:
+                self.send_json(502, {'error': 'The source did not send a video file.'})
+                return
+            if size.isdecimal() and int(size) > MAX_BYTES:
+                self.send_json(413, {'error': 'This video exceeds the hosted download limit.'})
+                return
+            self.send_response(200)
+            self.send_header('Cache-Control', 'no-store')
+            self.send_header('Referrer-Policy', 'no-referrer')
+            self.send_header('X-Content-Type-Options', 'nosniff')
+            self.send_header('Content-Type', VIDEO_TYPES[file['extension']])
+            self.send_header('Content-Disposition',
+                             f"attachment; filename=video.{file['extension']}; filename*=UTF-8''{quote(file['filename'])}")
+            chunked = not size.isdecimal()
+            if chunked:
+                self.send_header('Transfer-Encoding', 'chunked')
+            else:
+                self.send_header('Content-Length', size)
+            self.send_header('Connection', 'close')
+            self.close_connection = True
+            self.end_headers()
+            remaining = MAX_BYTES
+            deadline = time.monotonic() + TICKET_SECONDS
+            while time.monotonic() < deadline:
+                chunk = response.read(min(65536, remaining + 1))
+                if not chunk:
+                    if chunked:
+                        self.wfile.write(b'0\r\n\r\n')
+                    break
+                if len(chunk) > remaining:
+                    break
+                if chunked:
+                    self.wfile.write(f'{len(chunk):x}\r\n'.encode())
+                self.wfile.write(chunk)
+                if chunked:
+                    self.wfile.write(b'\r\n')
+                remaining -= len(chunk)
+        except (OSError, http.client.HTTPException):
+            pass
+        finally:
+            connection.close()
+
+
+class Downloader(ThreadingHTTPServer):
+    def __init__(self, address, origin, token, policy, proxy_port):
+        super().__init__(address, DownloadApi)
+        self.origin = origin
+        self.authorization = f'Bearer {token}'.encode()
+        self.policy = policy
+        self.proxy_port = proxy_port
+        self.probes = threading.BoundedSemaphore(2)
+        self.downloads = threading.BoundedSemaphore(2)
+        self.tickets = {}
+        self.ticket_lock = threading.Lock()
+
+    def issue(self, files, title):
+        issued = []
+        with self.ticket_lock:
+            expires = time.monotonic() + TICKET_SECONDS
+            self.tickets = {key: value for key, value in self.tickets.items()
+                            if value[0] > time.monotonic()}
+            for file in files:
+                if len(self.tickets) >= MAX_TICKETS:
+                    del self.tickets[next(iter(self.tickets))]
+                ticket = secrets.token_urlsafe(32)
+                name = f"{attachment_title(title)}.{file['extension']}"
+                self.tickets[ticket] = (expires, {**file, 'filename': name})
+                public = {key: file[key] for key in ('width', 'height', 'size') if key in file}
+                issued.append({**public, 'filename': name, 'ticket': ticket})
+        return issued
+
+    def redeem(self, ticket):
+        with self.ticket_lock:
+            entry = self.tickets.pop(ticket, None)
+        return entry[1] if entry and entry[0] > time.monotonic() else None
+
+
+def main():
+    args = argparse.ArgumentParser(description=__doc__)
+    args.add_argument('--bind', default='127.0.0.1')
+    args.add_argument('--port', type=int, default=int(os.environ.get('PORT', '8000')))
+    options = args.parse_args()
+    token = os.environ.get('LOCKINLAH_VIDEO_TOKEN', '')
+    origin = os.environ.get('LOCKINLAH_VIDEO_ORIGIN', 'https://hub234jq.github.io')
+    hosts = os.environ.get('LOCKINLAH_VIDEO_HOSTS', '').lower().split()
+    parsed = urlsplit(origin)
+    if (len(token) < 32 or not token.isascii() or not token.isalnum()
+            or not hosts or not all(HOST_PATTERN.fullmatch(host) for host in hosts)
+            or not parsed.hostname or origin != f'{parsed.scheme}://{parsed.netloc}'
+            or parsed.username is not None
+            or not (parsed.scheme == 'https' or parsed.scheme == 'http' and parsed.hostname == 'localhost')):
+        args.error('Set a private access key (32 or more letters/digits), an app origin, and a list of source hosts.')
+
+    policy = SourcePolicy(hosts)
+    with ThreadingHTTPServer(('127.0.0.1', 0), ExtractorProxy) as proxy:
+        proxy.policy = policy
+        threading.Thread(target=proxy.serve_forever, daemon=True).start()
+        try:
+            with Downloader((options.bind, options.port), origin, token, policy, proxy.server_port) as api:
+                print(f'LockInLah downloader listening on port {api.server_port}.', flush=True)
+                api.serve_forever()
+        finally:
+            proxy.shutdown()
+
+
+if __name__ == '__main__':
+    main()
