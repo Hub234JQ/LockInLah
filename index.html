@@ -14784,11 +14784,12 @@ function ovGetModDay(){
   }
   return map;
 }
-function ovShiftToClassDay(iso,hint,kind){
+function ovShiftToClassDay(iso,hint,kind,tProctor){
   if(!ovValidDate(iso))return iso;
   const d=ovDay(iso);
   if(d.getDay()!==1)return iso;
-  if(kind==='deadline'){
+  const isNonProctor=tProctor==='non-proctored'||/\b(non[-\s]?proctor(?:ed)?|online\s+(?:test|quiz|exam)|async(?:hronous)?\s+(?:test|quiz))\b/i.test(String(hint||''));
+  if(kind==='deadline'||(kind==='test'&&isNonProctor)){
     const sun=new Date(d);sun.setDate(sun.getDate()+6);
     return ovIso(sun);
   }
@@ -14813,23 +14814,23 @@ const OV_Y2S2_PRESET=[
   {title:'AIM Assign 1 Proposal Pitch (10%)',date:'2026-12-01',kind:'presentation',desc:'Proposal Pitch (10%)'},
   {title:'AML Test 2 (25%)',date:'2026-12-07',kind:'test',desc:'25% weighted test'},
   {title:'DBBD Practical Test 1 — AWS (30%)',date:'2026-12-09',kind:'test',tFmt:'practical',desc:'AWS practical test (30%)'},
-  {title:'ADL Assign 1 Project (44%)',date:'2026-12-13',kind:'deadline',desc:'Project submission (44%) · Due Sun 11:59 PM (refer to PDF)'},
+  {title:'ADL Assign 1 Project (44%)',date:'2026-12-13',kind:'deadline',desc:'Project submission (44%) · Due Sun 23:59 (refer to PDF)'},
   {title:'EGX Test 1 (40%)',date:'2026-12-08',kind:'test',desc:'40% weighted test'},
   {title:'AIM · PROJ1 Proposal Presentation + Mockup (30%)',date:'2026-12-15',kind:'presentation',desc:'Proposal Presentation + Mockup (30%)'},
   {title:'MLO Test 1 (40%)',date:'2026-12-17',kind:'test',tFmt:'mcq-saq',desc:'20 MCQs + 8 SAQs · Topics covered: Week 1–8'},
   {title:'RR ICA 2 (60%)',date:'2027-01-20',kind:'test',tFmt:'mcq-saq',desc:'ICA 2 — MCQ + SAQ (60%)'},
-  {title:'AIM Assign 3 (20%)',date:'2027-01-24',kind:'deadline',desc:'Assignment 3 submission (20%) · Due Sun 11:59 PM (refer to PDF)'},
+  {title:'AIM Assign 3 (20%)',date:'2027-01-24',kind:'deadline',desc:'Assignment 3 submission (20%) · Due Sun 23:59 (refer to PDF)'},
   {title:'ADL Test 2 (35%)',date:'2027-01-18',kind:'test',desc:'35% weighted test'},
-  {title:'MLO Test 2 (15%)',date:'2027-02-11',kind:'test',tProctor:'non-proctored',tBook:'open',tFmt:'mcq-saq',desc:'Non-proctored open-book · 15 MCQs'},
-  {title:'PCS2 Assign 2 (50% + FL 10%)',date:'2027-02-07',kind:'deadline',desc:'Assignment 2 (50%) + FL MCQ (10%) · Due Sun 11:59 PM (refer to PDF)'},
+  {title:'MLO Test 2 (15%)',date:'2027-02-14',kind:'test',tProctor:'non-proctored',tBook:'open',tFmt:'mcq-saq',desc:'Non-proctored online test · 15 MCQs · Due Sun 23:59 (refer to PDF)'},
+  {title:'PCS2 Assign 2 (50% + FL 10%)',date:'2027-02-07',kind:'deadline',desc:'Assignment 2 (50%) + FL MCQ (10%) · Due Sun 23:59 (refer to PDF)'},
   {title:'AML Test 3 (25%)',date:'2027-02-01',kind:'test',desc:'25% weighted test'},
   {title:'DBBD Practical Test 2 — Snowflake (25%)',date:'2027-02-03',kind:'test',tFmt:'practical',desc:'Snowflake practical test (25%)'},
   {title:'EGX Test 2 (60%)',date:'2027-02-02',kind:'test',desc:'60% weighted test'},
-  {title:'AML Assignment (40%)',date:'2027-02-14',kind:'deadline',desc:'Project assignment submission (40%) · Due Sun 11:59 PM (refer to PDF)'},
-  {title:'ADL Assign 2 (35%)',date:'2027-02-14',kind:'deadline',desc:'Assignment 2 submission (35%) · Due Sun 11:59 PM (refer to PDF)'},
-  {title:'AIM Assign 4 (40%)',date:'2027-02-21',kind:'deadline',desc:'Final assignment submission (40%) · Due Sun 11:59 PM (refer to PDF)'},
-  {title:'DBBD Assignment — Snowflake (30%)',date:'2027-02-21',kind:'deadline',desc:'Snowflake assignment submission (30%) · Due Sun 11:59 PM (refer to PDF)'},
-  {title:'MLO Assignment (45%)',date:'2027-02-21',kind:'deadline',desc:'Assignment submission (45%) · Due Sun 11:59 PM (refer to PDF)'}
+  {title:'AML Assignment (40%)',date:'2027-02-14',kind:'deadline',desc:'Project assignment submission (40%) · Due Sun 23:59 (refer to PDF)'},
+  {title:'ADL Assign 2 (35%)',date:'2027-02-14',kind:'deadline',desc:'Assignment 2 submission (35%) · Due Sun 23:59 (refer to PDF)'},
+  {title:'AIM Assign 4 (40%)',date:'2027-02-21',kind:'deadline',desc:'Final assignment submission (40%) · Due Sun 23:59 (refer to PDF)'},
+  {title:'DBBD Assignment — Snowflake (30%)',date:'2027-02-21',kind:'deadline',desc:'Snowflake assignment submission (30%) · Due Sun 23:59 (refer to PDF)'},
+  {title:'MLO Assignment (45%)',date:'2027-02-21',kind:'deadline',desc:'Assignment submission (45%) · Due Sun 23:59 (refer to PDF)'}
 ];
 function ovFmtTimeRange(str,use24){
   if(use24)return str;
@@ -15983,7 +15984,7 @@ function ovDetailPage(id,pid,from){
   const fullDate=d.toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long',year:'numeric'});
   const cdCls=dn?' done':n<0?' past':n<=7?' soon':'';
   const cdTxt=dn?'✓ Done':ovWhen(n);
-  const isSunDue=k==='deadline'&&d.getDay()===0;
+  const isSunDue=(k==='deadline'||(k==='test'&&e.tProctor==='non-proctored'))&&d.getDay()===0;
   const checks=Array.isArray(e.checks)?e.checks:[];
   const doneC=checks.filter(x=>x.done).length;
   const testBits=k==='test'?[
@@ -16000,9 +16001,9 @@ function ovDetailPage(id,pid,from){
     <section class="ov-det-hero k-${k}" style="padding:16px 18px">
       <div class="ov-det-top"><div><h2 style="font-size:19px">${esc(e.title)}</h2><div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:5px">${ovItemTags(e,true)}</div></div><span class="ov-det-cd${cdCls}">${esc(cdTxt)}</span></div>
       <div class="ov-det-meta">
-        <div class="ov-det-box"><small>Date</small><b>${esc(fullDate)}</b>${isSunDue?'<small>Default Sun 12:00 AM · refer to PDF</small>':''}</div>
+        <div class="ov-det-box"><small>Date</small><b>${esc(fullDate)}</b>${isSunDue?'<small>Due Sun 23:59 · refer to PDF</small>':''}</div>
         <div class="ov-det-box"><small>${k==='test'?'Test details':'Category'}</small><b>${esc(testBits.length?testBits.join(' · '):OV_KINDS[k])}</b></div>
-        <div class="ov-det-box"><small>Class slot</small><b>${cls?`${esc(cls.dayLabel)} · ${esc(ovFmtTimeRange(cls.time,TT.use24))}`:'—'}</b>${cls?`<small>${esc(cls.loc)}${cls.lec?' · '+esc(cls.lec):''}</small>`:''}</div>
+        <div class="ov-det-box"><small>${isSunDue?'Submission / Online':'Class slot'}</small><b>${isSunDue?'Online · Sun 23:59':cls?`${esc(cls.dayLabel)} · ${esc(ovFmtTimeRange(cls.time,TT.use24))}`:'—'}</b>${!isSunDue&&cls?`<small>${esc(cls.loc)}${cls.lec?' · '+esc(cls.lec):''}</small>`:''}</div>
       </div>
     </section>
     <div class="ov-det-grid" style="margin-top:0">
