@@ -14857,7 +14857,8 @@ function ovDayScheduleData(iso){
   const isBreak=wk>0&&OV_Y2S2_BREAKS.includes(wk);
   const classes=ovGetClasses();
   const dayObj=classes.find(x=>x.day===dow);
-  const allEv=ovLoadAll();
+  const allEvRaw=ovLoadAll();
+  const allEv=OV.pending?allEvRaw.filter(e=>!ovIsDone(e)):allEvRaw;
   const ws=wk?new Date(ovDay(ovW1()||OV_Y2S2_START).getTime()+(wk-1)*7*864e5):null;
   const we=ws?new Date(ws.getTime()+6*864e5):null;
   const hblMods=new Set();
@@ -15178,15 +15179,16 @@ function ovSemesterHTML(items,allMode){
   }
   const curMode=allMode?TT.mode:OV.mode;
   const modeAct=allMode?'tt-mode':'ov-mode';
+  const pend=!!OV.pending;
   const modeToggle=`<div class="tt-seg" role="group" aria-label="Display mode"><button type="button" class="${curMode==='weeks'?'on':''}" data-a="${modeAct}" data-v="weeks">Weeks</button><button type="button" class="${curMode==='list'?'on':''}" data-a="${modeAct}" data-v="list">${esc(uiLbl('list'))}</button></div>`;
-  return `<div class="sem-bar"><div><b>${esc(uiLbl('sem'))} · Y2S2</b><p class="mut">${esc(fmtShort(start))} – ${esc(fmtShort(end))} · ${OV_Y2S2_WEEKS} weeks</p></div><div class="sem-bar-acts">${modeToggle}<button type="button" class="tt-sq${det?' on':''}" data-a="ov-detail" aria-pressed="${det}">Detailed</button>${curMode==='weeks'?`<div class="sem-nav"><button type="button" class="tt-sq" data-a="sem-scroll" data-v="-1" aria-label="Previous weeks">${ic('chevl')}</button><button type="button" class="tt-sq" data-a="sem-scroll" data-v="0">Now</button><button type="button" class="tt-sq" data-a="sem-scroll" data-v="1" aria-label="Next weeks">${ic('chevr')}</button></div>`:''}<button type="button" class="tt-sq" data-a="${loadAct}" title="Load Y2S2 Sem 4 schedule">＋ Y2S2</button></div></div>${curMode==='weeks'?`<div class="sem-strip" id="sem-strip">${weeks.join('')}</div>`:''}`;
+  return `<div class="sem-bar"><div><b>${esc(uiLbl('sem'))} · Y2S2</b><p class="mut">${esc(fmtShort(start))} – ${esc(fmtShort(end))} · ${OV_Y2S2_WEEKS} weeks</p></div><div class="sem-bar-acts">${modeToggle}<button type="button" class="tt-sq${pend?' on':''}" data-a="ov-pending" aria-pressed="${pend}" title="Show only pending (not done) items">Pending</button><button type="button" class="tt-sq${det?' on':''}" data-a="ov-detail" aria-pressed="${det}">Detailed</button>${curMode==='weeks'?`<div class="sem-nav"><button type="button" class="tt-sq" data-a="sem-scroll" data-v="-1" aria-label="Previous weeks">${ic('chevl')}</button><button type="button" class="tt-sq" data-a="sem-scroll" data-v="0">Now</button><button type="button" class="tt-sq" data-a="sem-scroll" data-v="1" aria-label="Next weeks">${ic('chevr')}</button></div>`:''}<button type="button" class="tt-sq" data-a="${loadAct}" title="Load Y2S2 Sem 4 schedule">＋ Y2S2</button></div></div>${curMode==='weeks'?`<div class="sem-strip" id="sem-strip">${weeks.join('')}</div>`:''}`;
 }
 function ovLoad(){const a=ls.get(ovKey(),[]);return (Array.isArray(a)?a:[]).filter(e=>e&&typeof e.title==='string'&&ovValidDate(e.date)).sort((x,y)=>x.date.localeCompare(y.date))}
 function ovSave(a){ls.set(ovKey(),a.slice(0,200));checkTimelineReminders()}
 const ovDay=d=>{const [y,m,dd]=d.split('-').map(Number);return new Date(y,m-1,dd)};
 const ovIn=d=>{const t=new Date();t.setHours(0,0,0,0);return Math.round((ovDay(d)-t)/864e5)};
 const ovWhen=n=>n===0?'Today':n===1?'Tomorrow':n===-1?'Yesterday':n>0?`In ${n} days`:`${-n} days ago`;
-const OV={form:false,edit:null,imp:null,msg:'',view:ls.get('amlq-ov-view','sem')==='today'?'today':'sem',mode:ls.get('amlq-ov-mode','weeks')==='list'?'list':'weeks',prefillDate:'',detail:!!ls.get('amlq-ov-detail',false),wkExp:new Set()};
+const OV={form:false,edit:null,imp:null,msg:'',view:ls.get('amlq-ov-view','sem')==='today'?'today':'sem',mode:ls.get('amlq-ov-mode','weeks')==='list'?'list':'weeks',prefillDate:'',detail:!!ls.get('amlq-ov-detail',false),pending:!!ls.get('amlq-ov-pending',false),wkExp:new Set()};
 const ovMon=d=>d.toLocaleDateString(undefined,{month:'short'});
 /* ----- dates typed in any common format: "23/11", "23 Nov 2026", "Nov 23", "next fri", "in 3 days", "week 6 sun" (day first, like in Singapore) ----- */
 const OV_MON=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'],OV_WD=['sun','mon','tue','wed','thu','fri','sat'];
@@ -16193,7 +16195,8 @@ function timetablePage(){
   ovAutoDedupeOnce();
   VIEW='timetable';RV=null;profileDraft=null;
   const projs=ovAllProjects();
-  const allEv=ovLoadAll();
+  const allEvRaw=ovLoadAll();
+  const allEv=OV.pending?allEvRaw.filter(e=>!ovIsDone(e)):allEvRaw;
   if(TT.proj!=='all'&&!projs.some(p=>p.id===TT.proj))TT.proj='all';
   const curProjObj=TT.proj==='all'?null:projs.find(p=>p.id===TT.proj);
   const projEv=TT.proj==='all'?allEv:allEv.filter(e=>e._pid===TT.proj&&ovBelongsToProject(e,curProjObj?.name));
@@ -16255,7 +16258,7 @@ function overviewPage(){
   const ids=B.filter(q=>!q.g).map(q=>q.id),all=count(ids),tried=all.c+all.w,pct=all.t?Math.round(tried/all.t*100):0,acc=tried?Math.round(all.c/tried*100):0;
   const tu=trackerUser(),tasks=[];let doneN=0;
   if(tu){try{for(const p of tkMine(tkLoad()))for(const t of p.todo){if(t.done)doneN++;else tasks.push({...t,who:p.name})}}catch(e){}}
-  const ev=ovLoad().filter(e=>ovBelongsToProject(e,PNAME)),up=ev.filter(e=>ovIn(e.date)>=0),past=ev.filter(e=>ovIn(e.date)<0).reverse(),next=up[0],nIn=next?ovIn(next.date):null;
+  const evAll=ovLoad().filter(e=>ovBelongsToProject(e,PNAME)),ev=OV.pending?evAll.filter(e=>!ovIsDone(e)):evAll,up=ev.filter(e=>ovIn(e.date)>=0),past=ev.filter(e=>ovIn(e.date)<0).reverse(),next=evAll.filter(e=>ovIn(e.date)>=0&&!ovIsDone(e))[0]||up[0],nIn=next?ovIn(next.date):null;
   const det=!!OV.detail;
   const item=e=>{
     const n=ovIn(e.date),d=ovDay(e.date),k=OV_KINDS[e.kind]?e.kind:'other',dn=ovIsDone(e);
@@ -21441,6 +21444,7 @@ app.addEventListener('click',e=>{
   else if(a==='tt-proj'){TT.proj=b.dataset.v||'all';timetablePage()}
   else if(a==='tt-settings')ttOpenSettings();
   else if(a==='ov-detail'){OV.detail=!OV.detail;ls.set('amlq-ov-detail',OV.detail);if(VIEW==='timetable')timetablePage();else overviewPage()}
+  else if(a==='ov-pending'){OV.pending=!OV.pending;ls.set('amlq-ov-pending',OV.pending);if(VIEW==='timetable')timetablePage();else overviewPage()}
   else if(a==='ov-open-det'){ovDetailPage(b.dataset.v,b.dataset.pid||(tkPid()||'aml'),VIEW);window.scrollTo(0,0)}
   else if(a==='ov-det-back'){if(OV_DET.from==='timetable')timetablePage();else overviewPage();window.scrollTo(0,0)}
   else if(a==='ov-det-edit'){
