@@ -6898,7 +6898,7 @@ const kkBestKey=()=>'karaoke:song:'+(KK.track?.key||'')+':'+KK.lv;
 /* ----- choosing a song: type an anime (short names like AOT work), a song or a singer.
    Anime: AniList finds the show, AnimeThemes lists its openings and endings, then Apple Music gives a 30-second preview. ----- */
 const KK_ALIAS={aot:'Attack on Titan',snk:'Attack on Titan',jjk:'Jujutsu Kaisen',mha:'My Hero Academia',bnha:'My Hero Academia',kny:'Demon Slayer',ds:'Demon Slayer',opm:'One Punch Man',fmab:'Fullmetal Alchemist Brotherhood',fma:'Fullmetal Alchemist',csm:'Chainsaw Man',hxh:'Hunter x Hunter',sao:'Sword Art Online',sxf:'Spy x Family',op:'One Piece',tg:'Tokyo Ghoul',dbs:'Dragon Ball Super',dbz:'Dragon Ball Z',nge:'Neon Genesis Evangelion',eva:'Neon Genesis Evangelion',kaguya:'Kaguya-sama: Love is War',rezero:'Re:Zero',konosuba:'KonoSuba',bsd:'Bungo Stray Dogs',tpn:'The Promised Neverland',oshi:'Oshi no Ko',bocchi:'Bocchi the Rock',mob:'Mob Psycho 100',haikyu:'Haikyuu',tr:'Tokyo Revengers',vinland:'Vinland Saga',solo:'Solo Leveling'};
-const KK_QUICK=['Attack on Titan','Demon Slayer','Jujutsu Kaisen','One Piece','Naruto'];
+const KK_QUICK=['Your Name','Attack on Titan','Demon Slayer','Jujutsu Kaisen','Oshi no Ko','Chainsaw Man','Frieren','One Piece','Naruto','Spy x Family','Tokyo Ghoul','Bleach'];
 const KK_JUNK=/karaoke|orgel|music box|instrumental|backing ?track|originally performed|8.?bit|lullaby|piano ver|cover|remix|nightcore|acapella|a cappella/i;
 function kkItunes(x){return {key:'it'+x.trackId,title:String(x.trackName||'Song').slice(0,120),artist:String(x.artistName||'').slice(0,80),kind:'preview',src:x.previewUrl,dur:(x.trackTimeMillis||0)/1000,art:/^https:\/\/is\d*-ssl\.mzstatic\.com\//.test(x.artworkUrl100||'')?x.artworkUrl100:''}}
 async function kkItunesSearch(term,limit=25,country=''){
@@ -7066,9 +7066,30 @@ async function kkSearch(){
   const q=KK.q.trim();if(!q){document.getElementById('kk-q')?.focus();return}
   KK.searching=true;KK.results=null;KK.anime=null;KK.season=0;KK.msg='';arcPage();
   const {q:plain}=kkParseQ(q);
-  const [it,an]=await Promise.allSettled([kkItunesSearch(plain),kkAnimeSearch(q)]);
+  const [it,an]=await Promise.allSettled([kkItunesSearch(plain,25),kkAnimeSearch(q)]);
   KK.anime=an.status==='fulfilled'?an.value:[];
-  KK.results=it.status==='fulfilled'?it.value.sort((a,b)=>KK_JUNK.test(a.trackName+' '+a.artistName)-KK_JUNK.test(b.trackName+' '+b.artistName)).slice(0,9).map(kkItunes):[];
+  let raw=it.status==='fulfilled'?it.value.slice():[];
+  const topA=KK.anime[0];
+  if(topA){
+    const topArtist=topA.themes?.[0]?.artist||'';
+    const extraTerms=[];
+    const normQ=plain.toLowerCase();
+    const aName=String(topA.name||'').replace(/[^\p{L}\p{N}\s]/gu,' ').trim();
+    if(aName&&!normQ.includes(aName.toLowerCase()))extraTerms.push(aName+(topArtist?' '+topArtist:''));
+    else if(topArtist&&raw.length<8)extraTerms.push(topArtist);
+    if(extraTerms.length){
+      const ex=await Promise.allSettled(extraTerms.slice(0,2).map(t=>kkItunesSearch(t,25)));
+      for(const r of ex)if(r.status==='fulfilled')raw.push(...r.value);
+    }
+  }
+  const seen=new Set();
+  raw=raw.filter(x=>{
+    const k=String(x.trackId||'')+'|'+(kkClean(x.trackName)+' '+x.artistName).toLowerCase();
+    const tk=(kkClean(x.trackName)+'|'+String(x.artistName||'').toLowerCase()).replace(/\s+/g,' ');
+    if(seen.has(k)||seen.has(tk))return false;
+    seen.add(k);seen.add(tk);return true;
+  });
+  KK.results=raw.sort((a,b)=>KK_JUNK.test(a.trackName+' '+a.artistName)-KK_JUNK.test(b.trackName+' '+b.artistName)).slice(0,18).map(kkItunes);
 
   if(!KK.anime.length&&!KK.results.length)KK.msg=it.status==='rejected'&&an.status==='rejected'?'Could not search. Check your internet and try again.':'Nothing found. Try the anime name, the song name or the singer.';
   KK.searching=false;kkRefresh();
@@ -7250,7 +7271,7 @@ function kkUpdateReadyResults(){
   }
 }
 function kkVisibleResults(){
-  return (KK.results||[]).slice(0,5).map((track,index)=>({track,index,ready:kkRomajiReady(track.key)}))
+  return (KK.results||[]).slice(0,12).map((track,index)=>({track,index,ready:kkRomajiReady(track.key)}))
     .sort((a,b)=>Number(b.ready)-Number(a.ready));
 }
 async function kkCheckRomajiResults(){
@@ -7324,12 +7345,14 @@ async function kkRequestLyrics(t,title,artist,timeout=10000,signal){
   };
   const tt=(title??t.lyrTitle??kkClean(t.title)).trim(),ar=(artist??t.lyrArtist??t.artist).trim();
   const expectedTitles=[tt,title==null?t.native:''].map(kkSongName).filter(Boolean);
+  const titleMatch=cand=>expectedTitles.some(exp=>cand===exp||(cand.length>=3&&exp.length>=3&&(cand.includes(exp)||exp.includes(cand))));
   const compatible=x=>!x.instrumental&&(x.syncedLyrics||x.plainLyrics)&&
-    (title!=null||!ar||!['youtube','theme','preview'].includes(t.kind)||(expectedTitles.includes(kkSongName(kkClean(x.trackName)))&&kkVideoArtistMatches(ar,x.artistName)));
+    (title!=null||!ar||!['youtube','theme','preview'].includes(t.kind)||(titleMatch(kkSongName(kkClean(x.trackName)))&&kkVideoArtistMatches(ar,x.artistName)));
   let list=(await get(ar?{track_name:tt,artist_name:ar}:{q:tt})).filter(compatible);
   if(!list.length&&ar&&title==null&&t.native&&kkSongName(t.native)!==kkSongName(tt))list=(await get({track_name:t.native,artist_name:ar})).filter(compatible);
   if(!list.length&&ar)list=(await get({q:tt+' '+ar})).filter(compatible);
   if(!list.length&&title==null&&tt!==t.title)list=(await get({q:t.title})).filter(compatible);
+  if(!list.length&&ar)list=(await get({q:tt+' '+ar})).filter(x=>!x.instrumental&&(x.syncedLyrics||x.plainLyrics)&&titleMatch(kkSongName(kkClean(x.trackName))));
   const full=t.dur||0;
   if(t.kind==='theme'&&full>0&&full<=135&&!list.some(item=>item.syncedLyrics&&Math.abs(Number(item.duration)-full)<=8)){
     const named=t.native||tt;
@@ -7341,7 +7364,7 @@ async function kkRequestLyrics(t,title,artist,timeout=10000,signal){
   return x?kkParseLyrics(x.syncedLyrics||x.plainLyrics,'LRCLIB',x.duration):{none:true};
 }
 /* "Gurenge (TV Size) - From Demon Slayer" -> "Gurenge", so the lyrics site finds it */
-const kkClean=s=>String(s||'').replace(/\s*[\(\[][^)\]]*[\)\]]/g,'').replace(/\s+[-–]\s+.*$/,'').trim()||String(s||'');
+const kkClean=s=>String(s||'').replace(/\s*[\(\[][^)\]]*[\)\]]/g,'').replace(/\s+[-–]\s+.*$/,'').replace(/\b(movie|tv|full|short|anime)\s*(ver\.?|version|size|edit)\b/gi,'').trim()||String(s||'');
 /* English meaning under each line: free machine translation (MyMemory). Kept on this device so a song is only translated once. */
 const KK_EN=/\b(the|you|and|i|my|me|to|is|it|in|of|your|we|be|love|don't|i'm|can|will|on|for)\b/gi;
 function kkNeedsTr(line){
@@ -8254,7 +8277,7 @@ function kkHTML(){
         ${KK.readyOnly?`<span class="mut" id="kk-ready-status" role="status">${kkReadyStatus(season)}</span>`:''}</div>
       ${KK.searching?'<p class="mut kk-note">⏳ Searching…</p>':''}
       ${an?`<p class="lbl kk-h">🎌 Anime songs</p>${an}`:''}
-      ${(!KK.readyOnly||!season)&&KK.results?.length?`<details class="kk-more" ${season?'':'open'}><summary>${season?'More song results':'Song previews'}</summary><ul class="kk-results">${kkVisibleResults().map(({track,index})=>row(track,`data-arc="kk-pick" data-v="${index}"`,t&&t.key===track.key)).join('')}</ul></details>`:''}
+      ${(!KK.readyOnly||!season)&&KK.results?.length?`<details class="kk-more" ${!season||(season.themes?.length||0)<=4?'open':''}><summary>${season?`More songs, insert songs & OSTs (${kkVisibleResults().length})`:`Song previews (${kkVisibleResults().length})`}</summary><ul class="kk-results">${kkVisibleResults().map(({track,index})=>row(track,`data-arc="kk-pick" data-v="${index}"`,t&&t.key===track.key)).join('')}</ul></details>`:''}
       ${t?'':'<div class="kk-video-actions"><button class="btn alt" data-arc="kk-video-file">Upload video</button></div>'}</section>
       <input id="kk-video-file" type="file" accept=".mp4,.webm,video/mp4,video/webm" hidden${dis}>`;
   if(t){
