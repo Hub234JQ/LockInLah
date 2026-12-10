@@ -17382,12 +17382,12 @@ document.getElementById('app-nav').addEventListener('click',e=>{
   else if(page==='proj'){EDP=null;EDDEL=null;NPT=null;NPFORM=false;MAN=null;NPMSG='';DELP=null;projects()}
   else if(page==='fun'||page==='games'){gamesPage();window.scrollTo(0,0)}
   else if(page==='manga'){mangaPage();window.scrollTo(0,0)}
-  else if(page==='anime-play'){guessPage();window.scrollTo(0,0)}
-  else if(page==='chess'){chessPage();window.scrollTo(0,0)}
-  else if(page==='puzzles'){arcPage(arcPuzLast());window.scrollTo(0,0)}
-  else if(page==='karaoke'){arcPage('karaoke');window.scrollTo(0,0)}
-  else if(page==='friends'){FR.rows=null;FR.msg='';friendsPage();window.scrollTo(0,0)}
-  else if(page==='leaderboard'){leaderboardPage();window.scrollTo(0,0)}
+  else if(page==='anime-play'){guessAction('guess-mode',{dataset:{v:'scene'}});window.scrollTo(0,0)}
+  else if(page==='chess'){chessPage();window.scrollTo(0,0);chAiTurn()}
+  else if(page==='puzzles'){arcOpen(arcPuzLast())}
+  else if(page==='karaoke'){arcOpen('karaoke')}
+  else if(page==='friends'){FR.rows=null;FR.msg='';FR.chat=null;friendsPage();window.scrollTo(0,0)}
+  else if(page==='leaderboard'){leaderboard();window.scrollTo(0,0)}
   else if(page==='watch-folder'&&bonusQuizOwner()){openUnlimitedQuiz(true);window.scrollTo(0,0)}
   else if(page==='settings')settings();
   else if(page==='profile')profile();
