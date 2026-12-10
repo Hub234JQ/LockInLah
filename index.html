@@ -13577,13 +13577,17 @@ function fileNotice(title){
     if(action&&button.textContent!==label)button.textContent=label;
     button.onclick=action||null;
   };
+  let timer=0;
   const finish=(message,onDismiss)=>{
+    if(timer){clearTimeout(timer);timer=0}
     if(!element.hasAttribute('data-finished'))for(const old of stack.querySelectorAll('.file-notice[data-finished]:not([hidden])')){
       if(old!==element&&!old.hasAttribute('data-keep'))old.remove();
     }
     element.dataset.finished='';
     if(onDismiss)element.dataset.keep='';
-    update(message,()=>{element.remove();onDismiss?.()},'Dismiss');
+    const close=()=>{if(timer){clearTimeout(timer);timer=0}element.remove();onDismiss?.()};
+    update(message,close,'Dismiss');
+    if(!onDismiss)timer=setTimeout(close,5000);
   };
   stack.appendChild(element);
   return {element,update,finish};
