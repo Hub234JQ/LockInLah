@@ -20,6 +20,9 @@ Codex and Claude use this file to coordinate changes on the shared GitHub reposi
 
 ## 10 December 2026
 
+- **Success popup after a project reload** (Claude, owner asked). The form's "Added N questions" message was lost when the page reloaded. `reloadAfterSync(ms,msg)` now saves `msg` in sessionStorage (`lil-after-reload`); after load it shows as a "Project import" popup (`fileResult`) that stays until Dismiss, e.g. "Done ✓ 172 questions added in 8 new topics. Total now: 172 questions." If the account push throws, the popup says it will retry. `.file-notice small` keeps line breaks.
+  - **Verified:** `node --check` and the merge test. Not clicked through on the live site.
+
 - **Project saves now reach the account before the page reloads; no text cursor on plain text** (Claude, owner asked).
   - Bug: after merging a saved project file (and after AI-generated questions or a new empty project) the page reloaded after 600–900 ms, before the 2.5 s delayed sync push. The cloud kept the old copy, and on the next sync `syncApply()` replaced the local project with it (owner's MLO project went from 172 questions to 0). New `reloadAfterSync(ms)` queues `PKEY`, pushes now (same as `delProj`), then reloads; used at all four "Opening the project…" reloads.
   - Owner rule: no blinking caret on headings or other non-editable text anywhere, now and in future features. Global CSS `html{caret-color:transparent}` with `caret-color:auto` for input, textarea, select and contenteditable.
