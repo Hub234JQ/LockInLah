@@ -194,7 +194,7 @@ Use **Space** to play or pause and **←** or **→** to skip 10 seconds across 
 
 ## Video downloads
 
-Use **Fun → Anime Watch → Downloads** to send an episode page, a YouTube video, or a direct media URL to the local downloader. The **Download** button on a title page can fill in the active video or a YouTube link you’ve pasted. Downloads run on the computer that opens the helper and save to `Downloads/LockInLah` by default.
+Use **Games → Anime → Anime Watch → Downloads** to send an episode page, a YouTube video, or a direct media URL to the local downloader. The **Download** button on a title page can fill in the active video or a YouTube link you’ve pasted. Downloads run on the computer that opens the helper and save to `Downloads/LockInLah` by default.
 
 Select **Download sample** to save a five-second Full HD test clip directly from LockInLah. To test the local helper with that clip, select **Use sample URL**, then **Open downloader**.
 
