@@ -18785,7 +18785,7 @@ function navRender(){
   if(!bar){bar=document.createElement('div');bar.id='nav-edit-bar';bar.className='nav-edit-bar';dest.after(bar)}
   if(!NAV_ED.on){
     bar.style.borderTop='0';bar.style.paddingTop='0';
-    bar.innerHTML=`<button type="button" class="inst-btn" id="nav-edit-ico" data-nav-ed="start" title="Edit sidebar (or hold any item)" aria-label="Edit sidebar" style="width:32px;height:32px;align-self:flex-start;color:var(--mut)">${ic('pencil')}</button>`;
+    bar.innerHTML=`<button type="button" class="inst-btn" id="nav-edit-ico" data-nav-ed="start" title="Edit sidebar (or hold any item)" aria-label="Edit sidebar" style="width:32px;height:32px;align-self:flex-start;color:var(--mut);display:inline-flex;align-items:center;justify-content:center"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block;margin:0"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></svg></button>`;
     navBindHold(dest);
   }else{
     bar.style.borderTop='';bar.style.paddingTop='';
