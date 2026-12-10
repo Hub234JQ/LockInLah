@@ -15739,6 +15739,11 @@ function ovDedupeAll(){
   }
   return removed;
 }
+function ovAutoDedupeOnce(){
+  if(ls.get('amlq-tt-dedupe-v2',false))return;
+  ovDedupeAll();
+  ls.set('amlq-tt-dedupe-v2',true);
+}
 function ovImpCheckDups(I){
   if(!I||!Array.isArray(I.list))return {dups:0,sameFiles:[]};
   const all=I.forTT||VIEW==='timetable'?ovLoadAll():ovLoad();
@@ -16185,6 +16190,7 @@ function ovSaveForm(allMode){
 }
 function timetablePage(){
   if(signedOutVisitor())return home();
+  ovAutoDedupeOnce();
   VIEW='timetable';RV=null;profileDraft=null;
   const projs=ovAllProjects();
   const allEv=ovLoadAll();
@@ -16244,6 +16250,7 @@ function landing(){
 }
 function overviewPage(){
   if(signedOutVisitor())return home();
+  ovAutoDedupeOnce();
   VIEW='overview';RV=null;profileDraft=null;
   const ids=B.filter(q=>!q.g).map(q=>q.id),all=count(ids),tried=all.c+all.w,pct=all.t?Math.round(tried/all.t*100):0,acc=tried?Math.round(all.c/tried*100):0;
   const tu=trackerUser(),tasks=[];let doneN=0;
