@@ -6913,7 +6913,7 @@ function bdMount(){bdDraw();if(!BD.raf)BD.raf=requestAnimationFrame(bdLoop)}
 /* ----- Karaoke: recognize pitch locally and score notes in the selected song. ----- */
 const KK={lv:'normal',run:null,msg:'',result:null,starting:false,
   q:'',sample:null,readyOnly:false,readyScan:null,chartLoad:null,chartMessage:'',results:null,anime:null,season:0,searching:false,track:null,prep:null,lyr:null,lyrBusy:false,lyrOff:0,ttl:'',art:'',paste:'',
-  trOn:ls.get('amlq-kk-tr',false)===true,tr:null,trBusy:false};
+  trOn:ls.get('amlq-kk-tr',true)!==false,tr:null,trBusy:false};
 const KK_LV={easy:{label:'Easy',tol:100},normal:{label:'Normal',tol:60},hard:{label:'Hard',tol:35}};
 const kkRefresh=()=>{if(VIEW==='arcade'&&ARC.game==='karaoke'&&!KK.run)arcPage()};
 const kkBestKey=()=>'karaoke:song:'+(KK.track?.key||'')+':'+KK.lv;
@@ -8272,8 +8272,7 @@ function kkLyricReal(now){
     R.wordTimes=words.map((word,index)=>timed?cur.words[index].t:cur.t+span*index/words.length);
     const english=cur?.text?kkTr(cur.text):'',upNext=next?kkDisplayLyric(next.text):'';
     el.innerHTML=`${words.length?`<div class="now-line kk-word-line" aria-current="true">${words.map(word=>`<span>${esc(word)}</span>`).join(' ')}</div>`:i<0?'<div class="mut">♪</div>':''}
-      ${english?`<div class="kk-tr">${esc(english)}</div>`:''}${upNext?`<div class="kk-next">${esc(upNext)}</div>`:''}
-      ${words.length>1&&!timed?'<small class="kk-estimated mut">Estimated word timing</small>':''}`;
+      ${english?`<div class="kk-tr">${esc(english)}</div>`:''}${upNext?`<div class="kk-next">${esc(upNext)}</div>`:''}`;
   }
   let index=-1;
   while(R.wordTimes?.[index+1]<=st)index++;
@@ -8288,8 +8287,7 @@ function kkLyricsView(){
   if(!L||L.none)return KK.lyrBusy?'<p class="mut">Finding lyrics…</p>':L?.none?'<p class="mut">No matching lyrics. You can edit or paste lyrics from the song card.</p>':'';
   const body=kkTimed()?'<div class="kk-lyric" id="kk-lyric"></div>':
     `<div class="kk-lyrbox" tabindex="0" aria-label="Lyrics">${L.plain.map(line=>`<div>${esc(kkDisplayLyric(line))}${kkTr(line)?`<div class="kk-tr">${esc(kkTr(line))}</div>`:''}</div>`).join('')}</div>`;
-  const source=L.source==='LRCLIB'?'<a href="https://lrclib.net" target="_blank" rel="noopener noreferrer">LRCLIB</a>':L.source==='UltraStar'?'UltraStar chart':'pasted by you';
-  return body+`<details class="mut kk-src"><summary>Lyrics credits</summary>Lyrics: ${source}${KK.trOn&&KK.tr?.map?' · English: <a href="https://mymemory.translated.net" target="_blank" rel="noopener noreferrer">MyMemory</a>':''}</details>`;
+  return body;
 }
 function kkTrackPills(){
   const {track:t,prep:P,lyr:L}=KK,full=['youtube','video'].includes(t?.kind);
