@@ -8317,7 +8317,7 @@ function gamesPage(){
   app.querySelectorAll('.gm-tile').forEach(b=>b.addEventListener('click',()=>ls.set(GAME_LAST,b.dataset.gk)));
 }
 /* ---------- Manga (Mihon-inspired Library, Browse, Local CBZ/images & Reader) ---------- */
-const MG_LIB_KEY='amlq-manga-lib',MG_PROG_KEY='amlq-manga-prog',MG_CFG_KEY='amlq-manga-cfg',MG_PROXY_KEY='amlq-manga-proxy',MG_AL_KEY='amlq-manga-al',MG_DEFAULT_PROXY='https://lockinlah-manga.qiqi-kjqkjq.workers.dev';
+const MG_LIB_KEY='amlq-manga-lib',MG_PROG_KEY='amlq-manga-prog',MG_CFG_KEY='amlq-manga-cfg',MG_PROXY_KEY='amlq-manga-proxy',MG_AL_KEY='amlq-manga-al',MG_DEFAULT_PROXY='';
 const MG_WORKER_CODE=`export default {
   async fetch(request) {
     if (request.method === "OPTIONS") {
@@ -8387,7 +8387,7 @@ function mgLinkUrl(value){
   }catch{return null}
 }
 const mgCustomSources=()=>[...ls.get(mgLinkKey(),[]),...ls.get(MG_CUST_KEY,[])];
-const mgAllSources=()=>[...MG_BUILTIN_SOURCES,...mgCustomSources().map(c=>({id:c.id,name:c.name,short:'WEB',lang:'Custom · '+c.url.replace(/^https?:\/\//,'').split('/')[0],color:'#a78bfa',custom:true,url:c.url,svg:'<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>'}))];
+const mgAllSources=()=>[...(mgProxy()?MG_BUILTIN_SOURCES:MG_BUILTIN_SOURCES.filter(s=>s.id==='anilist')),...mgCustomSources().map(c=>({id:c.id,name:c.name,short:'WEB',lang:'Custom · '+c.url.replace(/^https?:\/\//,'').split('/')[0],color:'#a78bfa',custom:true,url:c.url,svg:'<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>'}))];
 const mgDisabled=()=>ls.get(MG_DIS_KEY,[]);
 const mgSaveDisabled=d=>ls.set(MG_DIS_KEY,d);
 const mgEnabledSources=()=>{const dis=new Set(mgDisabled());return mgAllSources().filter(s=>!dis.has(s.id))};
