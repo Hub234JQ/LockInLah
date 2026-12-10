@@ -19694,7 +19694,7 @@ function trackerPage(){
       h+='</ol>';
     }
   }
-  app.innerHTML=h;tkFsAuto(p);
+  app.innerHTML=h;tkFsAuto(p);tkGitAuto(p);
   /* chart wider than the box: start centred on the top box, or on the chosen file */
   tkGuideLoad();
   if(CHATOPEN&&ASKQ?.tk?.pid!==p.id)fillAsk();
@@ -20039,9 +20039,15 @@ function tkFsLine(p){
     <button type="button" class="chip" data-tk="fs-now"${TK_FS.busy?' disabled':''}>${need?'🔄 Allow and update':'🔄 Update now'}</button></p>${inp}`;
 }
 const tkFsMenu=(p,isShared)=>`<button role="menuitem" data-tk="share" data-tv="${esc(p.id)}">👁 ${isShared?'View-only link (on)':'Share view-only link'}</button>${isShared?`<button role="menuitem" data-tk="share-stop" data-tv="${esc(p.id)}">🚫 Stop sharing</button>`:''}<button role="menuitem" data-tk="fs-link" data-tv="${esc(p.id)}">📄 ${p.fsync?'Change synced file':'Keep in sync with a file'}</button>${p.fsync?`<button role="menuitem" data-tk="fs-unlink" data-tv="${esc(p.id)}">✖ Stop syncing the file</button>`:''}`;
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&VIEW==='tracker')try{tkFsAuto(tkCur(tkLoad()))}catch(e){}});
-window.addEventListener('focus',()=>{if(VIEW==='tracker')try{tkFsAuto(tkCur(tkLoad()))}catch(e){}});
-setInterval(()=>{if(!document.hidden&&VIEW==='tracker'){const p=(()=>{try{return tkCur(tkLoad())}catch(e){return null}})();if(p)TK_FS.chk[p.id]=0;tkFsAuto(p)}},300000);
+function tkGitAuto(p){
+  if(!p||TK_GIT.busy)return;
+  const d=tkLoad(),repo=tkRepo(d,p);if(!repo||!tkGitInfo(repo))return;
+  if(Date.now()-(p.gitAt||0)<3600000)return;
+  tkGitSync(true);
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&VIEW==='tracker')try{const p=tkCur(tkLoad());tkFsAuto(p);tkGitAuto(p)}catch(e){}});
+window.addEventListener('focus',()=>{if(VIEW==='tracker')try{const p=tkCur(tkLoad());tkFsAuto(p);tkGitAuto(p)}catch(e){}});
+setInterval(()=>{if(!document.hidden&&VIEW==='tracker'){const p=(()=>{try{return tkCur(tkLoad())}catch(e){return null}})();if(p){TK_FS.chk[p.id]=0;tkFsAuto(p);tkGitAuto(p)}}},300000);
 function tkGitLine(d,p){
   const repo=tkRepo(d,p),g=repo&&tkGitInfo(repo),top=tkTopOf(d,p),kids=top===p?tkKids(d,p):[];
   if(!g)return `<div class="tk-top-meta"><button type="button" class="tk-fold" data-tk="edit">🔗 Link GitHub / GitLab</button></div>`;
@@ -20090,32 +20096,74 @@ async function tkGitPull(g,p,user,all){
     const big=cs.flatMap(c=>tkArr(c.files)).filter(f=>f.patch).sort((a,b)=>b.patch.length-a.patch.length)[0];
     return {title:tkCut(first(cs[0].msg),90)+(cs.length>1?' (+'+(cs.length-1)+' more)':''),date:cs[0].date,why:'',did:cs.map(c=>tkCut(first(c.msg),300)),result:'',task:tkTask(cs.map(c=>c.msg).join(' ')),
       ...(!user&&cs[0].who?{who:cs[0].who}:{}),commits:cs.map(c=>({hash:c.hash,msg:first(c.msg)})),files:fl,...(big?{code:{file:big.f,lang:'diff',text:big.patch}}:{}),status:'done',fromGit:true}});
-  /* open pull / merge requests: "In review" steps */
+  /* open & recently merged pull / merge requests + reviewers & review feedback */
+  let updR=0;
   try{
-    const prs=g.gh?tkArr(await tkGitGet(g,g.api+'/pulls?state=open&per_page=30')).filter(x=>!user||names.some(n=>x.user?.login?.toLowerCase()===n.toLowerCase())).map(x=>({t:x.title,u:x.html_url,d:(x.created_at||'').slice(0,10),w:x.user?.login||''}))
-      :(await Promise.all(names.filter(n=>!user||!/ /.test(n)).map(n=>tkGitGet(g,g.api+'/merge_requests?state=opened&per_page=30'+(n?'&author_username='+encodeURIComponent(n):'')).catch(e=>{if(e?.git==='limit')throw e;return []})))).flatMap(tkArr).filter((x,i,a)=>a.findIndex(y=>y.web_url===x.web_url)===i).map(x=>({t:x.title,u:x.web_url,d:(x.created_at||'').slice(0,10),w:x.author?.username||''}));
-    for(const x of prs)if(x.u&&!links.has(x.u))steps.push({title:tkCut(x.t,90),date:x.d,why:'',did:[],result:'',task:tkTask(x.t),...(!user&&x.w?{who:x.w}:{}),link:x.u,status:'review'});
+    if(g.gh){
+      const prs=tkArr(await tkGitGet(g,g.api+'/pulls?state=open&per_page=30')).filter(x=>!user||names.some(n=>x.user?.login?.toLowerCase()===n.toLowerCase()));
+      for(const x of prs){
+        if(!x.html_url||links.has(x.html_url))continue;
+        const revs=tkArr(x.requested_reviewers).map(r=>'@'+r.login);
+        steps.push({title:tkCut(x.title,90),date:(x.created_at||'').slice(0,10),why:'',did:[],result:revs.length?'Reviewers: '+revs.join(', '):'',task:tkTask(x.title),...(!user&&x.user?.login?{who:x.user.login}:{}),link:x.html_url,status:'review'});
+      }
+    }else{
+      const mrs=tkArr(await tkGitGet(g,g.api+'/merge_requests?state=all&order_by=updated_at&per_page=20'));
+      const nl=user?names.map(x=>x.toLowerCase().replace(/^@/,'')):[];
+      const mineMrs=user?mrs.filter(x=>{const hay=[x.author?.username,x.author?.name].filter(Boolean).join(' ').toLowerCase();return nl.some(n=>hay.includes(n))}):mrs;
+      for(const x of mineMrs.slice(0,12)){
+        if(!x.web_url)continue;
+        const revs=[...new Set(tkArr(x.reviewers).map(r=>r.name||r.username).filter(Boolean))];
+        let appr=[],notes=[];
+        try{
+          const ap=await tkGitGet(g,g.api+'/merge_requests/'+x.iid+'/approvals').catch(()=>null);
+          if(ap&&Array.isArray(ap.approved_by))appr=ap.approved_by.map(a=>a.user?.name||a.user?.username).filter(Boolean);
+        }catch(e){}
+        try{
+          const ns=tkArr(await tkGitGet(g,g.api+'/merge_requests/'+x.iid+'/notes?per_page=15').catch(()=>[]));
+          notes=ns.filter(n=>!n.system&&n.body).slice(0,5).map(n=>`💬 ${n.author?.name||n.author?.username||'Reviewer'}: ${tkCut(String(n.body).replace(/\s+/g,' ').trim(),180)}`);
+        }catch(e){}
+        const revBits=[];
+        if(appr.length)revBits.push('Approved by: '+appr.join(', '));
+        if(revs.length)revBits.push('Reviewers: '+revs.join(', '));
+        if(x.merged_by?.name)revBits.push('Merged by: '+x.merged_by.name);
+        const resTxt=revBits.join(' · ');
+        const st=x.state==='merged'?'done':'review';
+        const existing=all.flatMap(a=>a.steps).find(s=>s.link===x.web_url);
+        if(existing){
+          if((resTxt&&existing.result!==resTxt)||(notes.length&&notes.length>(existing.did||[]).length)||existing.status!==st){
+            if(resTxt)existing.result=resTxt;
+            if(notes.length)existing.did=notes;
+            existing.status=st;updR++;
+          }
+        }else if(x.state==='opened'||resTxt||notes.length){
+          steps.push({title:tkCut('MR: '+x.title,90),date:(x.created_at||'').slice(0,10),why:'',did:notes,result:resTxt,task:tkTask(x.title),...(!user&&(x.author?.name||x.author?.username)?{who:x.author.name||x.author.username}:{}),link:x.web_url,status:st});
+        }
+      }
+    }
   }catch(e){if(e?.git!=='nf')throw e}
-  return {steps,n:fresh.length,more:list.length>fresh.length};
+  return {steps,n:fresh.length,updR,more:list.length>fresh.length};
 }
-async function tkGitSync(){
+async function tkGitSync(quiet=false){
   const d=tkLoad(),p=tkCur(d);if(!p||TK_GIT.busy)return;
   const repo=tkRepo(d,p),g=repo&&tkGitInfo(repo);if(!g)return;
   /* a main tracker gets the work of each linked person into their own tracker; with nobody linked it gets everyone's work, tagged by author */
   const top=tkTopOf(d,p),linked=top===p?[...(p.gituser?[p]:[]),...tkKids(d,p).filter(k=>k.gituser)]:[],targets=linked.length?linked:[p];
-  TK_GIT.busy=p.id;TK.msg='';TK.gitHelp=null;trackerPage();
-  const group=[top,...tkKids(d,top)];let addS=0,addC=0,more=false,err='';
+  TK_GIT.busy=p.id;if(!quiet){TK.msg='';TK.gitHelp=null;trackerPage()}
+  const group=[top,...tkKids(d,top)];let addS=0,addC=0,updR=0,more=false,err='';
   for(const t of targets){
     try{const r=await tkGitPull(g,t,t.gituser||'',group);
-      const steps=r.steps.map(x=>({id:tkId(),title:x.title||'Commit',date:/^\d{4}-\d{2}-\d{2}$/.test(x.date)?x.date:'',why:'',did:x.did.slice(0,20),result:'',task:tkCut(x.task,40),...(x.who?{who:tkCut(x.who,40)}:{}),...tkExtra(x),status:tkSt(x.status)}));
-      t.steps.push(...steps);t.gitAt=Date.now();addS+=steps.length;addC+=r.n;more=more||r.more}
-    catch(e){if(e?.git==='nf'||e?.git==='limit'){TK.gitHelp={pid:p.id,kind:e.git};err='Could not get new work: see the steps below.';break}err=e?.git==='nf'?`${g.label} said the repository was not found. If it is private, add a read-only access token under ⋯ → Edit.`:e?.git==='limit'?`${g.label} is limiting requests right now. Try again in an hour, or add an access token under ⋯ → Edit.`:'Could not reach '+g.label+' ('+(e?.detail||errMsg(e))+').';break}
+      const steps=r.steps.map(x=>({id:tkId(),title:x.title||'Commit',date:/^\d{4}-\d{2}-\d{2}$/.test(x.date)?x.date:'',why:'',did:x.did.slice(0,20),result:tkCut(x.result||'',240),task:tkCut(x.task,40),...(x.who?{who:tkCut(x.who,40)}:{}),...tkExtra(x),status:tkSt(x.status)}));
+      t.steps.push(...steps);t.gitAt=Date.now();addS+=steps.length;addC+=r.n;updR+=(r.updR||0);more=more||r.more}
+    catch(e){if(e?.git==='nf'||e?.git==='limit'){if(!quiet)TK.gitHelp={pid:p.id,kind:e.git};err='Could not get new work: see the steps below.';break}err=e?.git==='nf'?`${g.label} said the repository was not found. If it is private, add a read-only access token under ⋯ → Edit.`:e?.git==='limit'?`${g.label} is limiting requests right now. Try again in an hour, or add an access token under ⋯ → Edit.`:'Could not reach '+g.label+' ('+(e?.detail||errMsg(e))+').';break}
   }
   p.gitAt=Date.now();TK_GIT.busy='';
-  if(addS||!err)tkSave(d,p.id);
-  TK.msg=(addS?`Brought in ${tkPlural(addC,'new commit')} and open requests as ${tkPlural(addS,'step')} ✓${more?' There are older ones too: press again to get more.':''}`:err?'':'Nothing new since last time.')+(err?' '+err:'');
-  fileResult('Tracker sync',TK.msg);
-  trackerPage();
+  if(addS||updR||!err)tkSave(d,p.id);
+  const summary=addS||updR?[addS?`Brought in ${tkPlural(addC,'new commit')} / MRs as ${tkPlural(addS,'step')}`:'',updR?`updated ${tkPlural(updR,'MR review')}`:''].filter(Boolean).join(' & ')+' ✓'+(more?' There are older ones too: press again to get more.':''):err?'':'Nothing new since last time.';
+  if(!quiet||addS||updR){
+    TK.msg=summary+(err?' '+err:'');
+    fileResult('Tracker sync',TK.msg);
+    if(VIEW==='tracker')trackerPage();
+  }
 }
 /* ⋯ menu: Edit, Download, Delete (Delete asks first in a row under the card) */
 const tkMoreMenu=(id,edit,del,more='')=>`<details class="xio tk-more"><summary class="chip" aria-label="More: edit, download or delete" title="More"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="5" cy="12" r="2" fill="currentColor"/><circle cx="12" cy="12" r="2" fill="currentColor"/><circle cx="19" cy="12" r="2" fill="currentColor"/></svg></summary><div class="pf-menu" role="menu">${edit?`<button role="menuitem" data-tk="${edit}" data-tv="${esc(id)}">✏️ Edit</button>`:''}<button role="menuitem" data-tk="dl" data-tv="${esc(id)}">📥 Download (.md)</button>${more}<button role="menuitem" class="del" data-tk="${del}" data-tv="${esc(id)}">🗑 Delete</button></div></details>`;
