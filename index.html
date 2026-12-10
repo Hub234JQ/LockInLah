@@ -17849,7 +17849,7 @@ mobileNav.addEventListener('change',()=>{if(typeof navRender==='function')navRen
 const TAB_PREV=new Map();
 let LAST_VIEW_ANIM='';
 /* Mobile edge-swipe back guard: navigate in-app instead of exiting the PWA; exit only via OS bottom-to-up home gesture */
-let APP_NAV_GUARD_INIT=false,APP_GUARD_TOPUP=true;
+let APP_NAV_GUARD_INIT=false,APP_GUARD_TOPUP=true,APP_BACK_AT=0;
 function topUpMobileGuard(){
   if(!mobileNav.matches||VIEW==='gate'||VIEW==='manga'||history.state?.mg||history.state?.rqchat)return;
   try{
@@ -17879,13 +17879,21 @@ window.addEventListener('popstate',()=>{
   if(!mobileNav.matches)return;
   if(CHATOPEN||VIEW==='manga'||VIEW==='gate'||VIEW==='tkview')return;
   APP_GUARD_TOPUP=true;
+  if(document.getElementById('mfs-sheet')){mobFolderClose();try{history.pushState({lilGuard:2,v:VIEW},'')}catch{}return}
   if(VIEW==='anime-watch'&&AW.sel){AW.sel=null;animeWatchPage();return}
   if(VIEW==='arcade'){if(ARC.game==='rhythm'&&RH.run){rhStop();arcPage();return}if(ARC.game==='karaoke'&&KK.run){kkStop();arcPage();return}gamesPage();return}
   if(['chess','guess','webquiz','restricted-anime','bonus-quiz'].includes(VIEW)){gamesPage();return}
   if(['settings','friends','leaderboard','admin'].includes(VIEW)){profile();return}
   if(VIEW==='quiz'){home();return}
-  /* Already on a root tab: keep the user inside the app so left/right edge swipe never exits */
+  /* Already on a root tab: 1st swipe stays quietly, 2nd swipe within 3s asks before leaving */
+  const now=Date.now();
   try{history.pushState({lilGuard:2,v:VIEW},'')}catch{}
+  if(now-APP_BACK_AT<3200){
+    APP_BACK_AT=0;
+    showModal('Leave LockInLah?','Do you want to exit the app? You can also swipe up from the bottom to switch apps.','Stay',()=>{topUpMobileGuard()},false,()=>{try{history.go(-3)}catch{}},'Leave');
+  }else{
+    APP_BACK_AT=now;
+  }
 });
 /* ---------- Global Quick-Search Spotlight (Ctrl+F on laptop / pull-down at top on mobile) ---------- */
 const CMD={open:false,q:'',idx:0,items:[]};
