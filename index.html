@@ -135,22 +135,27 @@ h1:focus,h2:focus,h3:focus,[tabindex="-1"]:focus{outline:none}.start-timer b{dis
   .nav-edit-bar .chip,.nav-edit-bar .btn{min-height:32px;padding:5px 10px;font-size:12px;justify-content:center;flex:1}
   .nav-edit-trigger{width:100%;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:34px;padding:6px 10px;border-radius:10px;border:1px dashed var(--line);background:transparent;color:var(--mut);font:600 12.5px/1 inherit;cursor:pointer;transition:border-color .15s,color .15s,background .15s}
   .nav-edit-trigger:hover{border-color:var(--co);color:var(--ink);background:color-mix(in srgb,var(--co) 8%,transparent)}
-  .nav-editing .nav-sec-wrap{border:1px dashed color-mix(in srgb,var(--co) 45%,var(--line));border-radius:12px;padding:4px;margin:3px 0;background:color-mix(in srgb,var(--co) 4%,transparent);transition:transform .18s ease,border-color .18s ease,background .18s ease;animation:navEditPop .22s ease}
-  .nav-editing .nav-item-row{display:flex;align-items:center;gap:4px;border-radius:9px;padding:2px 4px;cursor:grab;transition:transform .16s ease,background .15s ease,opacity .15s ease,box-shadow .15s ease;animation:navWiggle 2.4s ease-in-out infinite}
+  .nav-editing .nav-sec-wrap{position:relative;border:1px solid color-mix(in srgb,var(--co) 34%,var(--line));border-radius:14px;padding:4px 4px;margin:4px 0;background:color-mix(in srgb,var(--co) 5%,var(--zone));transition:transform .2s cubic-bezier(.22,1,.36,1),border-color .18s,background .18s,box-shadow .18s;animation:navEditPop .22s ease}
+  .nav-editing .nav-item-row{position:relative;display:flex;align-items:center;gap:6px;border-radius:10px;padding:7px 26px 7px 8px;cursor:grab;transition:transform .18s cubic-bezier(.22,1,.36,1),background .15s,opacity .15s,box-shadow .15s;animation:navJiggle .32s ease-in-out infinite alternate}
+  .nav-editing .nav-item-row:nth-child(even){animation-delay:-.16s}
   .nav-editing .nav-item-row:active{cursor:grabbing}
-  .nav-editing .nav-item-row:hover{background:color-mix(in srgb,var(--co) 10%,transparent)}
-  .nav-editing .nav-grip{color:var(--mut);font-size:13px;line-height:1;padding:0 3px;user-select:none;flex:none;letter-spacing:-1px}
-  .nav-editing .nav-item-lbl{flex:1;min-width:0;display:flex;align-items:center;gap:7px;font-size:13.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:5px 2px}
-  .nav-editing .nav-del{flex:none;width:24px;height:24px;border-radius:7px;border:0;background:transparent;color:var(--mut);display:grid;place-items:center;font-size:13px;cursor:pointer;transition:background .12s,color .12s}
-  .nav-editing .nav-del:hover{background:color-mix(in srgb,var(--no) 20%,transparent);color:var(--no)}
-  .nav-editing .nav-dragging{opacity:.38;transform:scale(.96);animation:none!important}
+  .nav-editing .nav-item-row:hover{background:color-mix(in srgb,var(--co) 12%,transparent)}
+  .nav-editing .nav-item-lbl{flex:1;min-width:0;display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:600;overflow:hidden;cursor:text}
+  .nav-editing .nav-item-lbl svg{flex:none}
+  .nav-editing .nav-item-lbl>span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .nav-editing .nav-ren-in{flex:1;min-width:0;padding:2px 6px;border-radius:6px;border:1px solid var(--co);background:var(--bg);color:var(--ink);font:600 13px/1.3 inherit;outline:none}
+  .nav-editing .nav-destinations .nav-del{position:absolute;top:50%;right:5px;transform:translateY(-50%);width:18px!important;height:18px!important;min-width:0!important;min-height:0!important;padding:0!important;margin:0!important;flex:none!important;border-radius:999px;border:0;background:color-mix(in srgb,var(--mut) 28%,var(--bg));color:var(--ink);display:grid;place-items:center;font-size:10px;font-weight:700;line-height:1;cursor:pointer;transition:background .12s,transform .12s}
+  .nav-editing .nav-destinations .nav-del:hover{background:var(--no);color:#fff;transform:translateY(-50%) scale(1.14)}
+  .nav-editing .nav-dragging{opacity:.35;transform:scale(.95);animation:none!important}
   .nav-editing .nav-drop-before{box-shadow:0 -2.5px 0 0 var(--co)!important;transform:translateY(2px)}
-  .nav-editing .nav-drop-inside{border-color:var(--co)!important;background:color-mix(in srgb,var(--co) 16%,transparent)!important;transform:scale(1.01)}
-  .nav-add-box{display:flex;flex-direction:column;gap:6px;padding:8px;border-radius:10px;border:1px solid var(--line);background:var(--zone);margin-top:4px;animation:navEditPop .18s ease}
+  .nav-editing .nav-drop-inside{border-color:var(--co)!important;background:color-mix(in srgb,var(--co) 20%,var(--zone))!important;box-shadow:0 0 0 3px color-mix(in srgb,var(--co) 25%,transparent);transform:scale(1.025)}
+  .nav-add-box{display:flex;flex-direction:column;gap:6px;padding:8px;border-radius:10px;border:1px solid var(--line);background:var(--zone);margin-top:2px;animation:navEditPop .18s ease}
   .nav-add-box input,.nav-add-box select{width:100%;padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:12.5px}
+  .nav-reset-lnk{background:none;border:0;color:var(--mut);font:500 11.5px/1.2 inherit;padding:4px 0 2px;cursor:pointer;text-align:center;width:100%}
+  .nav-reset-lnk:hover{color:var(--ink);text-decoration:underline}
 }
-@keyframes navEditPop{from{opacity:0;transform:translateY(-4px) scale(.98)}to{opacity:1;transform:none}}
-@keyframes navWiggle{0%,100%{transform:rotate(0deg)}25%{transform:rotate(-.35deg)}75%{transform:rotate(.35deg)}}
+@keyframes navEditPop{from{opacity:0;transform:translateY(-4px) scale(.97)}to{opacity:1;transform:none}}
+@keyframes navJiggle{from{transform:rotate(-.55deg)}to{transform:rotate(.55deg)}}
 .np-guide{margin:4px 0 14px;border:1px solid var(--line);border-radius:12px;padding:10px 14px;background:var(--bg)}.np-guide summary{cursor:pointer;font-weight:600}.np-guide ol{margin:8px 0 0;padding-left:24px}.np-guide li{margin:5px 0;line-height:1.45}.np-ex{display:block;color:var(--mut);font-size:13px}
 .pj-parts{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.pj-part{font-size:13px;padding:3px 10px;border-radius:99px;background:var(--bg);border:1px solid var(--line)}.pj-part.off{color:var(--mut);border-style:dashed}
 .pj-card.cur{border-color:var(--co)}.pj-card .top{align-items:flex-start}
@@ -17037,7 +17042,14 @@ function navGetLayout(){
   if(Array.isArray(saved)&&saved.length)return JSON.parse(JSON.stringify(saved));
   return navDefaultLayout();
 }
-const NAV_ED={on:false,draft:null,addMode:'',drag:null,rendered:false};
+const NAV_ED={on:false,draft:null,addMode:'',drag:null,renId:null,holdTimer:null,rendered:false};
+function navFindById(list,id){
+  for(const x of list){
+    if(x.id===id)return x;
+    if(x.type==='section'&&Array.isArray(x.items)){const f=navFindById(x.items,id);if(f)return f}
+  }
+  return null;
+}
 const navIcoHTML=k=>`<span class="nav-ic" aria-hidden="true">${typeof ic==='function'&&ICONS[k]?ic(k):ic('folder')}</span>`;
 function navFindAndRemove(list,id){
   for(let i=0;i<list.length;i++){
@@ -17076,33 +17088,58 @@ function navRender(){
       return `<button type="button" data-page="${esc(it.page||'url')}"${it.url?` data-nav-url="${esc(it.url)}"`:''}>${navIcoHTML(it.icon||'file')}${esc(it.label)}</button>`;
     }).join('')+`<button type="button" data-page="signin" hidden>${navIcoHTML('user')}Sign in</button>`;
   }else{
+    const lblHTML=it=>NAV_ED.renId===it.id
+      ?`${navIcoHTML(it.icon||'folder')}<input class="nav-ren-in" id="nav-ren-in" type="text" maxlength="24" value="${esc(it.label)}" data-ren-id="${esc(it.id)}">`
+      :`<span class="nav-item-lbl" data-nav-ren="${esc(it.id)}" title="Click to rename">${navIcoHTML(it.icon||'folder')}<span>${esc(it.label)}</span></span>`;
     dest.innerHTML=items.map(it=>{
       if(it.type==='section'){
-        return `<div class="nav-sec-wrap" data-nav-id="${esc(it.id)}" data-nav-sec="${esc(it.id)}" draggable="true">
-          <div class="nav-item-row" data-drop-id="${esc(it.id)}"><span class="nav-grip" aria-hidden="true">⋮⋮</span><span class="nav-item-lbl">${navIcoHTML(it.icon||'folder')}<span>${esc(it.label)}</span></span><button type="button" class="nav-del" data-nav-del="${esc(it.id)}" title="Delete section" aria-label="Delete ${esc(it.label)}">✕</button></div>
-          <div class="nav-sub" data-drop-sec="${esc(it.id)}" style="padding-left:14px;min-height:18px">${(it.items||[]).map(ch=>`<div class="nav-item-row" data-nav-id="${esc(ch.id)}" data-drop-id="${esc(ch.id)}" draggable="true"><span class="nav-grip" aria-hidden="true">⋮⋮</span><span class="nav-item-lbl">${navIcoHTML(ch.icon||'file')}<span>${esc(ch.label)}</span></span><button type="button" class="nav-del" data-nav-del="${esc(ch.id)}" title="Remove page" aria-label="Remove ${esc(ch.label)}">✕</button></div>`).join('')||'<div class="mut" style="font-size:11.5px;padding:4px 8px">Drop pages here</div>'}</div>
+        return `<div class="nav-sec-wrap" data-nav-id="${esc(it.id)}" data-nav-sec="${esc(it.id)}" draggable="${NAV_ED.renId?false:true}">
+          <div class="nav-item-row" data-drop-id="${esc(it.id)}" data-drop-sec="${esc(it.id)}">${lblHTML(it)}<button type="button" class="nav-del" data-nav-del="${esc(it.id)}" title="Remove folder" aria-label="Remove ${esc(it.label)}">✕</button></div>
+          <div class="nav-sub" data-drop-sec="${esc(it.id)}" style="padding-left:10px;min-height:14px">${(it.items||[]).map(ch=>`<div class="nav-item-row" data-nav-id="${esc(ch.id)}" data-drop-id="${esc(ch.id)}" draggable="${NAV_ED.renId?false:true}">${lblHTML(ch)}<button type="button" class="nav-del" data-nav-del="${esc(ch.id)}" title="Remove page" aria-label="Remove ${esc(ch.label)}">✕</button></div>`).join('')||'<div class="mut" style="font-size:11.5px;padding:4px 8px">Drop pages into folder</div>'}</div>
         </div>`;
       }
-      return `<div class="nav-item-row" data-nav-id="${esc(it.id)}" data-drop-id="${esc(it.id)}" draggable="true"><span class="nav-grip" aria-hidden="true">⋮⋮</span><span class="nav-item-lbl">${navIcoHTML(it.icon||'file')}<span>${esc(it.label)}</span></span><button type="button" class="nav-del" data-nav-del="${esc(it.id)}" title="Remove page" aria-label="Remove ${esc(it.label)}">✕</button></div>`;
+      return `<div class="nav-item-row" data-nav-id="${esc(it.id)}" data-drop-id="${esc(it.id)}" draggable="${NAV_ED.renId?false:true}">${lblHTML(it)}<button type="button" class="nav-del" data-nav-del="${esc(it.id)}" title="Remove page" aria-label="Remove ${esc(it.label)}">✕</button></div>`;
     }).join('');
   }
   let bar=document.getElementById('nav-edit-bar');
   if(!bar){bar=document.createElement('div');bar.id='nav-edit-bar';bar.className='nav-edit-bar';dest.after(bar)}
   if(!NAV_ED.on){
-    bar.innerHTML=`<button type="button" class="nav-edit-trigger" data-nav-ed="start">${ic('pencil')}<span>Edit sidebar</span></button>`;
+    bar.innerHTML=`<button type="button" class="nav-edit-trigger" data-nav-ed="start" title="Or press & hold any sidebar item">${ic('pencil')}<span>Edit sidebar</span></button>`;
+    navBindHold(dest);
   }else{
     const secs=items.filter(x=>x.type==='section');
     const addUI=NAV_ED.addMode==='sec'
-      ?`<div class="nav-add-box"><input id="nav-new-sec" type="text" maxlength="24" placeholder="Section name (e.g. Tools)"><div class="nav-eb-row"><button type="button" class="btn" data-nav-ed="add-sec-ok">Add</button><button type="button" class="chip" data-nav-ed="add-cancel">Cancel</button></div></div>`
+      ?`<div class="nav-add-box"><input id="nav-new-sec" type="text" maxlength="24" placeholder="Folder name (e.g. Tools)"><div class="nav-eb-row"><button type="button" class="btn" data-nav-ed="add-sec-ok">Add</button><button type="button" class="chip" data-nav-ed="add-cancel">Cancel</button></div></div>`
       :NAV_ED.addMode==='page'
-      ?`<div class="nav-add-box"><select id="nav-new-pg">${NAV_ADDABLE_PAGES.map(([p,l])=>`<option value="${p}">${esc(l)}</option>`).join('')}<option value="custom-url">Custom link (https://…)</option></select><input id="nav-new-lbl" type="text" maxlength="24" placeholder="Custom label (optional)" hidden><input id="nav-new-url" type="url" placeholder="https://..." hidden><select id="nav-new-parent"><option value="">Top level</option>${secs.map(s=>`<option value="${esc(s.id)}">Under ${esc(s.label)}</option>`).join('')}</select><div class="nav-eb-row"><button type="button" class="btn" data-nav-ed="add-pg-ok">Add</button><button type="button" class="chip" data-nav-ed="add-cancel">Cancel</button></div></div>`
+      ?`<div class="nav-add-box"><select id="nav-new-pg">${NAV_ADDABLE_PAGES.map(([p,l])=>`<option value="${p}">${esc(l)}</option>`).join('')}<option value="custom-url">Custom link (https://…)</option></select><input id="nav-new-lbl" type="text" maxlength="24" placeholder="Custom label (optional)" hidden><input id="nav-new-url" type="url" placeholder="https://..." hidden><select id="nav-new-parent"><option value="">Top level</option>${secs.map(s=>`<option value="${esc(s.id)}">In ${esc(s.label)}</option>`).join('')}</select><div class="nav-eb-row"><button type="button" class="btn" data-nav-ed="add-pg-ok">Add</button><button type="button" class="chip" data-nav-ed="add-cancel">Cancel</button></div></div>`
       :'';
-    bar.innerHTML=`<div class="nav-eb-row"><button type="button" class="chip" data-nav-ed="add-sec">＋ Section</button><button type="button" class="chip" data-nav-ed="add-pg">＋ Page</button></div>${addUI}<div class="nav-eb-row"><button type="button" class="btn" data-nav-ed="save">Save</button><button type="button" class="chip" data-nav-ed="cancel">Cancel</button></div><button type="button" class="chip" data-nav-ed="reset" style="width:100%">Reset default</button>`;
+    bar.innerHTML=`<div class="mut" style="font-size:11px;text-align:center;margin-bottom:2px">Drag to move · Tap name to rename</div><div class="nav-eb-row"><button type="button" class="chip" data-nav-ed="add-sec">＋ Folder</button><button type="button" class="chip" data-nav-ed="add-pg">＋ Page</button></div>${addUI}<div class="nav-eb-row"><button type="button" class="btn" data-nav-ed="save">Save</button><button type="button" class="chip" data-nav-ed="cancel">Cancel</button></div><button type="button" class="nav-reset-lnk" data-nav-ed="reset">Reset default</button>`;
     const pgSel=document.getElementById('nav-new-pg');
     if(pgSel)pgSel.onchange=()=>{const cu=pgSel.value==='custom-url';document.getElementById('nav-new-lbl').hidden=!cu;document.getElementById('nav-new-url').hidden=!cu};
+    const ri=document.getElementById('nav-ren-in');
+    if(ri){
+      ri.focus();ri.select();
+      const commit=()=>{const nd=navFindById(NAV_ED.draft,ri.dataset.renId);const v=ri.value.trim();if(nd&&v)nd.label=v;NAV_ED.renId=null;navRender()};
+      ri.onblur=commit;
+      ri.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();commit()}else if(e.key==='Escape'){NAV_ED.renId=null;navRender()}};
+    }
     navBindDrag(dest);
   }
   updateNavigation();
+}
+function navBindHold(dest){
+  const cancel=()=>{if(NAV_ED.holdTimer){clearTimeout(NAV_ED.holdTimer);NAV_ED.holdTimer=null}};
+  dest.onpointerdown=e=>{
+    if(mobileNav.matches||signedOutVisitor()||NAV_ED.on)return;
+    if(!e.target.closest('button[data-page]'))return;
+    cancel();
+    NAV_ED.holdTimer=setTimeout(()=>{
+      NAV_ED.holdTimer=null;
+      NAV_ED.on=true;NAV_ED.draft=navGetLayout();NAV_ED.addMode='';NAV_ED.renId=null;
+      navRender();
+    },450);
+  };
+  dest.onpointerup=cancel;dest.onpointerleave=cancel;dest.onpointercancel=cancel;
 }
 function navEnsureRendered(){if(!NAV_ED.rendered)navRender()}
 function navBindDrag(dest){
@@ -17166,6 +17203,8 @@ function navBindDrag(dest){
 }
 {const nav=document.getElementById('app-nav');const setH=()=>document.body.style.setProperty('--navh',(nav.hidden?0:nav.offsetHeight)+'px');if('ResizeObserver' in window)new ResizeObserver(setH).observe(nav);addEventListener('resize',setH);setH()}
 document.getElementById('app-nav').addEventListener('click',e=>{
+  const ren=e.target.closest('[data-nav-ren]');
+  if(ren&&NAV_ED.on&&NAV_ED.draft){NAV_ED.renId=ren.dataset.navRen;navRender();return}
   const button=e.target.closest('button');if(!button||VIEW==='gate')return;
   if(button.dataset.a==='install-app'){installLockInLah();return}
   if(button.dataset.navEd){
