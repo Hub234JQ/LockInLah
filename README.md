@@ -194,12 +194,16 @@ Use **Space** to play or pause and **←** or **→** to skip 10 seconds across 
 
 ## Video downloads
 
-Use **Games → Anime → Anime Watch → Downloads** to send an episode page, a YouTube video, or a direct media URL to the local downloader. The **Download** button on a title page can fill in the active video or a YouTube link you’ve pasted. Downloads run on the computer that opens the helper and save to `Downloads/LockInLah` by default.
+Go to **Games → Anime → Anime Watch → Downloads**. Paste a direct video URL or a page that exposes an accessible video file, then choose **Find video on site → Download here**. The browser saves the source file at its original quality. For large external files, open LockInLah in its own Chrome or Edge tab to use the browser’s **Save As** dialog.
 
-Select **Download sample** to save a five-second Full HD test clip directly from LockInLah. To test the local helper with that clip, select **Use sample URL**, then **Open downloader**.
+Select **Download sample** to save a five-second Full HD test clip. **Use sample URL** fills the link field so you can test either download method.
+
+### Local helper
+
+Use **Open local helper** for supported watch pages, YouTube links and streams that need extraction. The **Download** button on a title page can fill in the active video or a YouTube link you’ve pasted. The helper saves files to `Downloads/LockInLah` by default.
 
 1. On Windows, install Python 3.10 or later. Save [start-video-downloader.cmd](tools/start-video-downloader.cmd) and [video-downloader.py](tools/video-downloader.py) in the same folder, then run the launcher. It installs yt-dlp in an isolated environment on first run.
-2. In LockInLah, paste an individual episode or video URL and select **Open downloader**. In the local tab, select **Find video**, choose an available resolution and select **Download video**. A file with unknown resolution is listed as **Source quality**.
+2. In LockInLah, paste an individual episode or video URL and select **Open local helper**. In the local tab, select **Find video**, choose an available resolution and select **Download video**. A file with unknown resolution is listed as **Source quality**.
 
 On macOS or Linux, install `yt-dlp[default]` in a Python virtual environment and run `python tools/video-downloader.py --open` with that environment active. For YouTube, install a supported JavaScript runtime such as Deno or Node.js. Add FFmpeg and ffprobe to your PATH to combine separate audio and video streams and show the saved file’s actual resolution, duration and audio status.
 

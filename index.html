@@ -11186,6 +11186,167 @@ function awDownloadSource(){
 function awDownloadLink(url){
   return AW_DOWNLOAD_HELPER+(url?'#url='+encodeURIComponent(url):'');
 }
+const AW_VIDEO_EXTENSIONS={'video/mp4':'mp4','video/webm':'webm','video/quicktime':'mov','video/x-matroska':'mkv','video/ogg':'ogv'};
+const AW_BROWSER_SAVE_LIMIT=64*1024*1024;
+const awResponseType=response=>(response.headers.get('content-type')||'').split(';')[0].trim().toLowerCase();
+function awBrowserVideo(response,url){
+  const mediaUrl=awDownloadUrl(response.url||url);
+  if(!mediaUrl)return null;
+  const address=new URL(mediaUrl);
+  const type=awResponseType(response);
+  let filename=address.pathname.split('/').pop()||'video';
+  try{filename=decodeURIComponent(filename)}catch{}
+  const knownExtension=/\.(mp4|webm|mov|mkv|ogv|m4v)$/i.test(filename);
+  const extension=Object.hasOwn(AW_VIDEO_EXTENSIONS,type)?AW_VIDEO_EXTENSIONS[type]:'';
+  if(!extension&&!(type==='application/octet-stream'&&knownExtension))return null;
+  filename=filename.replace(/[^\p{L}\p{N}._() -]/gu,'_').replace(/^\.+/,'').slice(-120)||'video';
+  if(!knownExtension)filename+='.'+extension;
+  return {url:mediaUrl,filename,type:extension?type:'application/octet-stream',size:Number(response.headers.get('content-length'))||0};
+}
+async function awBrowserResponse(url,signal){
+  let response;
+  try{response=await fetch(url,{credentials:'omit',referrerPolicy:'no-referrer',signal})}
+  catch(e){
+    if(e.name==='AbortError'||e.name==='TimeoutError')throw e;
+    throw new Error('LockInLah could not read this link in the browser. Try a direct video link or use the local helper.');
+  }
+  if(!response.ok){
+    await response.body?.cancel();
+    throw new Error('The source returned HTTP '+response.status+'.');
+  }
+  return response;
+}
+async function awReadLimited(response,limit,message){
+  const reader=response.body?.getReader();
+  if(!reader)throw new Error('The response did not include a file.');
+  const chunks=[];
+  let size=0;
+  try{
+    if(Number(response.headers.get('content-length'))>limit)throw new Error(message);
+    while(true){
+      const {value,done}=await reader.read();
+      if(done)return chunks;
+      size+=value.byteLength;
+      if(size>limit)throw new Error(message);
+      chunks.push(value);
+    }
+  }catch(e){
+    await reader.cancel().catch(()=>{});
+    throw e;
+  }finally{reader.releaseLock()}
+}
+async function awFindBrowserVideos(url,signal){
+  const response=await awBrowserResponse(url,signal);
+  const direct=awBrowserVideo(response,url);
+  if(direct){await response.body?.cancel();return [direct]}
+  if(awResponseType(response)!=='text/html'){await response.body?.cancel();return []}
+  const page=await awReadBrowserPage(response);
+  const links=new Set();
+  for(const node of page.querySelectorAll('video[src],video source[src],meta[property="og:video:url"],meta[property="og:video:secure_url"],meta[itemprop="contentUrl"]')){
+    const value=node.getAttribute('src')||node.getAttribute('content');
+    if(!value)continue;
+    try{
+      const link=awDownloadUrl(new URL(value,response.url||url).href);
+      if(link)links.add(link);
+    }catch{}
+    if(links.size>=4)break;
+  }
+  const results=await Promise.allSettled([...links].map(async link=>{
+    const file=await awBrowserResponse(link,signal);
+    const metadata=awBrowserVideo(file,link);
+    await file.body?.cancel();
+    return metadata;
+  }));
+  return results.flatMap(result=>result.status==='fulfilled'&&result.value?[result.value]:[]);
+}
+async function awReadBrowserPage(response){
+  const chunks=await awReadLimited(response,2*1024*1024,'This page is too large to check in the browser.');
+  const page=document.createElement('template');
+  page.innerHTML=await new Blob(chunks).text();
+  return page.content;
+}
+async function awSaveBrowserVideo(file,show){
+  if(new URL(file.url).origin===location.origin){
+    const link=document.createElement('a');
+    link.href=file.url;
+    link.download=file.filename;
+    document.body.appendChild(link);link.click();link.remove();
+    return 'Download started. Check your browser downloads.';
+  }
+  let handle;
+  if(typeof window.showSaveFilePicker==='function'&&window.top===window){
+    try{handle=await window.showSaveFilePicker({suggestedName:file.filename})}
+    catch(e){if(e.name!=='SecurityError')throw e}
+  }
+  const largeMessage='This file needs Chrome or Edge’s Save As dialog. Open LockInLah in its own browser tab and try again.';
+  if(!handle&&file.size>AW_BROWSER_SAVE_LIMIT)throw new Error(largeMessage);
+  show('Downloading video…');
+  const response=await awBrowserResponse(file.url);
+  const checked=awBrowserVideo(response,file.url);
+  if(!checked||!response.body){
+    await response.body?.cancel();
+    throw new Error('The video link no longer returns a video file. Check the page again.');
+  }
+  if(handle){
+    try{await response.body.pipeTo(await handle.createWritable())}
+    catch(e){await response.body.cancel().catch(()=>{});throw e}
+    return 'Video saved.';
+  }
+  const chunks=await awReadLimited(response,AW_BROWSER_SAVE_LIMIT,largeMessage);
+  saveFile(file.filename,new Blob(chunks,{type:checked.type}),checked.type,'');
+  return 'Download started. Check your browser downloads.';
+}
+function awBindDownloadForm(form){
+  const field=form.querySelector('#aw-download-url');
+  const status=form.querySelector('#aw-download-status');
+  const result=form.querySelector('#aw-browser-result');
+  const options=form.querySelector('#aw-browser-video');
+  const find=form.querySelector('button[type="submit"]');
+  const save=form.querySelector('#aw-browser-save');
+  const helper=form.querySelector('#aw-download-helper');
+  let files=[],check;
+  function show(message){status.textContent=message;status.hidden=!message}
+  function reset(){
+    check?.abort();result.hidden=true;files=[];show('');
+    find.disabled=false;
+  }
+  function getUrl(){
+    const url=awDownloadUrl(field.value.trim());
+    if(!url){show('Enter an HTTP or HTTPS video URL without a username or password.');field.focus()}
+    else AW.downloadUrl=url;
+    return url;
+  }
+  field.addEventListener('input',reset);
+  helper.onclick=()=>{const url=getUrl();if(url)window.open(awDownloadLink(url),'_blank','noopener,noreferrer')};
+  form.onsubmit=async event=>{
+    event.preventDefault();
+    reset();
+    const url=getUrl();
+    if(!url)return;
+    const request=check=new AbortController();
+    find.disabled=true;
+    show('Checking the link…');
+    try{
+      const found=await awFindBrowserVideos(url,AbortSignal.any([request.signal,AbortSignal.timeout(15000)]));
+      if(request.signal.aborted||!form.isConnected)return;
+      files=found;
+      if(!files.length){show('No downloadable video file was found. Try a direct video link or use the local helper.');return}
+      options.replaceChildren(...files.map((file,index)=>new Option(file.filename,index)));
+      result.hidden=false;
+      show('');
+    }catch(e){
+      if(!request.signal.aborted)show(e.name==='TimeoutError'?'The source took too long to respond.':e.message);
+    }finally{if(check===request)find.disabled=false}
+  };
+  save.onclick=async()=>{
+    const file=files[Number(options.value)];
+    if(!file)return;
+    save.disabled=field.disabled=find.disabled=options.disabled=true;
+    try{show(await awSaveBrowserVideo(file,show))}
+    catch(e){show(e.name==='AbortError'?'Save cancelled.':e.message||'The download failed.')}
+    finally{save.disabled=field.disabled=find.disabled=options.disabled=false}
+  };
+}
 function animeWatchPage(){
   VIEW='anime-watch';
   const lib=awLib();
@@ -11234,12 +11395,20 @@ function animeWatchPage(){
         <label for="aw-download-url">Video page or direct media URL</label>
         <div class="kk-searchrow" style="margin-top:8px">
           <input id="aw-download-url" type="url" maxlength="4096" value="${esc(AW.downloadUrl)}" placeholder="https://…" required>
-          <button type="submit" class="btn">Open downloader</button>
+          <button type="submit" class="btn">Find video on site</button>
         </div>
         <p id="aw-download-status" class="mut" role="status" hidden></p>
+        <div id="aw-browser-result" hidden>
+          <div class="row" style="gap:8px;margin-top:8px">
+            <select id="aw-browser-video" aria-label="Detected video file" style="min-width:0;max-width:100%"></select>
+            <button id="aw-browser-save" type="button" class="btn">Download here</button>
+          </div>
+        </div>
+        <div class="row" style="gap:8px;margin-top:10px">
+          <button id="aw-download-helper" type="button" class="chip">Open local helper</button>
+          <a class="chip" href="https://github.com/Hub234JQ/LockInLah#video-downloads" target="_blank" rel="noopener noreferrer">Helper setup ↗</a>
+        </div>
       </form>
-      <p class="mut" style="margin:8px 0">Start the local helper on this computer. It checks the available qualities before you download.</p>
-      <a class="chip" href="https://github.com/Hub234JQ/LockInLah#video-downloads" target="_blank" rel="noopener noreferrer">Set up the downloader ↗</a>
     </section>
     <section class="zone">
       <h3 style="margin:0 0 8px">5-second Full HD test clip</h3>
@@ -11268,21 +11437,7 @@ function animeWatchPage(){
   const qi=document.getElementById('aw-q');
   if(qi){qi.oninput=()=>{AW.q=qi.value};qi.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();awLoadBrowse()}}}
   const downloadForm=document.getElementById('aw-download-form');
-  if(downloadForm)downloadForm.onsubmit=event=>{
-    event.preventDefault();
-    const field=document.getElementById('aw-download-url');
-    const status=document.getElementById('aw-download-status');
-    const url=awDownloadUrl(field.value.trim());
-    if(!url){
-      status.textContent='Enter an HTTP or HTTPS video URL without a username or password.';
-      status.hidden=false;
-      field.focus();
-      return;
-    }
-    status.hidden=true;
-    AW.downloadUrl=url;
-    window.open(awDownloadLink(url),'_blank','noopener,noreferrer');
-  };
+  if(downloadForm)awBindDownloadForm(downloadForm);
 }
 function awAction(a,b){
   const v=b?.dataset?.v||'';
@@ -11291,7 +11446,7 @@ function awAction(a,b){
     const field=document.getElementById('aw-download-url');
     if(!field)return;
     field.value=AW.downloadUrl=new URL(AW_DOWNLOAD_SAMPLE,location.href).href;
-    document.getElementById('aw-download-status').hidden=true;
+    field.dispatchEvent(new Event('input'));
     document.querySelector('#aw-download-form button[type="submit"]').focus();
     return;
   }
