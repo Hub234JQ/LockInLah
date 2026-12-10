@@ -1625,6 +1625,11 @@ h3 small.mut{font-size:13px;font-weight:600;margin-left:6px}
 .rh-stats b{color:var(--ink)}
 /* ---------- Anime Watch (Stream-first AniList browser, tracker & player) ---------- */
 .aw-shell{display:flex;flex-direction:column;gap:12px}
+.aw-download-summary{margin:12px 0 8px;overflow-wrap:anywhere}
+.aw-download-summary p{margin:4px 0 0}
+.aw-download-choice{display:flex;flex-direction:column;gap:8px;min-width:0}
+.aw-download-choice select{width:100%;min-width:0}
+.aw-download-choice button{align-self:flex-start}
 .aw-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(142px,1fr));gap:10px}
 @media(max-width:480px){.aw-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}}
 .aw-card{all:unset;cursor:pointer;display:flex;flex-direction:column;border-radius:12px;overflow:hidden;border:1px solid var(--line);background:var(--zone);transition:transform .14s,border-color .14s}
@@ -11185,6 +11190,30 @@ function awDownloadSource(){
 const AW_VIDEO_EXTENSIONS={'video/mp4':'mp4','video/webm':'webm','video/quicktime':'mov','video/x-matroska':'mkv','video/ogg':'ogv'};
 const AW_BROWSER_SAVE_LIMIT=64*1024*1024;
 const awResponseType=response=>(response.headers.get('content-type')||'').split(';')[0].trim().toLowerCase();
+function readVideoMetadata(url,signal){
+  if(signal.aborted)return Promise.reject(signal.reason);
+  return new Promise((resolve,reject)=>{
+    const media=document.createElement('video');
+    const timeout=setTimeout(()=>finish(new Error('Could not read this video.')),5000);
+    const abort=()=>finish(signal.reason);
+    function finish(error){
+      clearTimeout(timeout);
+      signal.removeEventListener('abort',abort);
+      const width=media.videoWidth,height=media.videoHeight;
+      const duration=Number.isFinite(media.duration)?media.duration:0;
+      media.onloadedmetadata=media.onerror=null;
+      media.removeAttribute('src');
+      media.load();
+      if(error)reject(error);else resolve(width>0?{width,height,duration}:null);
+    }
+    signal.addEventListener('abort',abort,{once:true});
+    media.onloadedmetadata=()=>finish();
+    media.onerror=()=>finish(new Error('This video format could not be played in this browser.'));
+    media.crossOrigin='anonymous';
+    media.preload='metadata';
+    media.src=url;
+  });
+}
 function awBrowserVideo(response,url){
   const mediaUrl=awDownloadUrl(response.url||url);
   if(!mediaUrl)return null;
@@ -11234,9 +11263,10 @@ async function awReadLimited(response,limit,message){
 async function awFindBrowserVideos(url,signal){
   const response=await awBrowserResponse(url,signal);
   const direct=awBrowserVideo(response,url);
-  if(direct){await response.body?.cancel();return [direct]}
-  if(awResponseType(response)!=='text/html'){await response.body?.cancel();return []}
+  if(direct){await response.body?.cancel();return {title:'',files:[direct]}}
+  if(awResponseType(response)!=='text/html'){await response.body?.cancel();return {title:'',files:[]}}
   const page=await awReadBrowserPage(response);
+  const title=(page.querySelector('meta[property="og:title"]')?.content||page.querySelector('title')?.textContent||'').replace(/\s+/g,' ').trim().slice(0,240);
   const links=new Set();
   for(const node of page.querySelectorAll('video[src],video source[src],meta[property="og:video:url"],meta[property="og:video:secure_url"],meta[itemprop="contentUrl"]')){
     const value=node.getAttribute('src')||node.getAttribute('content');
@@ -11253,7 +11283,17 @@ async function awFindBrowserVideos(url,signal){
     await file.body?.cancel();
     return metadata;
   }));
-  return results.flatMap(result=>result.status==='fulfilled'&&result.value?[result.value]:[]);
+  signal.throwIfAborted();
+  const files=new Map();
+  for(const result of results){
+    if(result.status==='fulfilled'&&result.value)files.set(result.value.url,result.value);
+  }
+  return {title,files:[...files.values()]};
+}
+const awVideoPixels=file=>(file.width||0)*(file.height||0);
+function awVideoQuality(file){
+  if(!awVideoPixels(file))return 'Source quality';
+  return file.width>=file.height?`${file.height}p`:`${file.width} × ${file.height}`;
 }
 async function awReadBrowserPage(response){
   const chunks=await awReadLimited(response,2*1024*1024,'This page is too large to check in the browser.');
@@ -11420,11 +11460,20 @@ function awBindDownloadForm(form){
   const field=form.querySelector('#aw-download-url');
   const status=form.querySelector('#aw-download-status');
   const result=form.querySelector('#aw-browser-result');
+  const title=form.querySelector('#aw-browser-title');
+  const details=form.querySelector('#aw-browser-details');
   const options=form.querySelector('#aw-browser-video');
   const find=form.querySelector('button[type="submit"]');
   const save=form.querySelector('#aw-browser-save');
-  let files=[],check;
+  let files=[],pageTitle='',check;
   function show(message){status.textContent=message;status.hidden=!message}
+  function showSelection(){
+    const file=files[Number(options.value)];
+    if(!file)return;
+    title.textContent=pageTitle||file.filename;
+    details.textContent=[file.width&&file.height?`${file.width} × ${file.height}`:'',file.duration>0?musicTime(file.duration):'',file.size>0?npSize(file.size):''].filter(Boolean).join(' · ');
+    details.hidden=!details.textContent;
+  }
   function reset(){
     check?.abort();result.hidden=true;files=[];show('');
     find.disabled=false;
@@ -11436,6 +11485,7 @@ function awBindDownloadForm(form){
     return url;
   }
   field.addEventListener('input',reset);
+  options.addEventListener('change',showSelection);
   form.onsubmit=async event=>{
     event.preventDefault();
     reset();
@@ -11447,9 +11497,20 @@ function awBindDownloadForm(form){
     try{
       const found=await awFindBrowserVideos(url,AbortSignal.any([request.signal,AbortSignal.timeout(15000)]));
       if(request.signal.aborted||!form.isConnected)return;
-      files=found;
-      if(!files.length){show('No downloadable video file was found. Try a direct video file URL.');return}
-      options.replaceChildren(...files.map((file,index)=>new Option(file.filename,index)));
+      if(!found.files.length){show('No downloadable video file was found. Try a direct video file URL.');return}
+      const available=await Promise.all(found.files.map(async file=>({
+        ...file,...await readVideoMetadata(file.url,request.signal).catch(()=>null)
+      })));
+      if(request.signal.aborted||!form.isConnected)return;
+      pageTitle=found.title;
+      files=available.sort((a,b)=>awVideoPixels(b)-awVideoPixels(a));
+      const qualities=files.map(awVideoQuality);
+      options.replaceChildren(...files.map((file,index)=>{
+        const quality=qualities[index];
+        const label=qualities.indexOf(quality)===qualities.lastIndexOf(quality)?quality:`${quality} · ${file.filename}`;
+        return new Option(label,index);
+      }));
+      showSelection();
       result.hidden=false;
       show('');
     }catch(e){
@@ -11509,19 +11570,25 @@ function animeWatchPage(){
   let body='';
   if(AW.tab==='downloads'){
     body=`<section class="zone">
+      <h3 style="margin:0 0 12px">Video downloader</h3>
       <form id="aw-download-form">
         <label for="aw-download-url">Video page or direct media URL</label>
         <div class="kk-searchrow" style="margin-top:8px">
           <input id="aw-download-url" type="url" maxlength="4096" value="${esc(AW.downloadUrl)}" placeholder="https://…" required>
-          <button type="submit" class="btn">Find video on site</button>
+          <button type="submit" class="btn">Find video</button>
         </div>
-        <p id="aw-download-status" class="mut" role="status" hidden></p>
         <div id="aw-browser-result" hidden>
-          <div class="row" style="gap:8px;margin-top:8px">
-            <select id="aw-browser-video" aria-label="Detected video file" style="min-width:0;max-width:100%"></select>
-            <button id="aw-browser-save" type="button" class="btn">Download here</button>
+          <div class="aw-download-summary" aria-live="polite">
+            <strong id="aw-browser-title"></strong>
+            <p id="aw-browser-details" class="mut" hidden></p>
+          </div>
+          <div class="aw-download-choice">
+            <label for="aw-browser-video">Download quality</label>
+            <select id="aw-browser-video"></select>
+            <button id="aw-browser-save" type="button" class="btn">Download video</button>
           </div>
         </div>
+        <p id="aw-download-status" class="mut" role="status" hidden></p>
         <div class="row" style="gap:8px;margin-top:10px">
           <button id="aw-site-add" type="button" class="chip">Save site</button>
         </div>
@@ -11531,8 +11598,8 @@ function animeWatchPage(){
       <h3 style="margin:0 0 8px">Video download guide</h3>
       <ol style="padding-left:1.25rem;margin:0 0 10px">
         <li>Open the individual video or episode and copy its address from the browser. A direct file URL ending in <code>.mp4</code> or <code>.webm</code> also works when the source allows browser access.</li>
-        <li>Paste the URL above and select <b>Find video on site</b>.</li>
-        <li>Choose the detected file and select <b>Download here</b>.</li>
+        <li>Paste the URL above and select <b>Find video</b>.</li>
+        <li>Choose an available quality and select <b>Download video</b>.</li>
       </ol>
       <div class="row" style="gap:8px">
         <a class="chip" href="${AW_DOWNLOAD_SAMPLE}" target="_blank" rel="noopener noreferrer">Reference MP4 URL ↗</a>
@@ -12635,28 +12702,11 @@ async function refreshBonusFolderPanel(panel,owner){
     renderBonusFolders(panel,library);
   }catch{if(panel.isConnected)status.textContent='Could not load the folder links.'}
 }
-function bonusClipHasVideo(file,signal){
-  if(signal.aborted)return Promise.reject(signal.reason);
-  return new Promise((resolve,reject)=>{
-    const media=document.createElement('video'),url=URL.createObjectURL(file);
-    const timeout=setTimeout(()=>finish(new Error('Could not read this clip.')),5000);
-    const abort=()=>finish(signal.reason);
-    function finish(error){
-      clearTimeout(timeout);
-      signal.removeEventListener('abort',abort);
-      const video=media.videoWidth>0?{duration:Number.isFinite(media.duration)?media.duration:0}:null;
-      media.onloadedmetadata=media.onerror=null;
-      media.removeAttribute('src');
-      media.load();
-      URL.revokeObjectURL(url);
-      if(error)reject(error);else resolve(video);
-    }
-    signal.addEventListener('abort',abort,{once:true});
-    media.onloadedmetadata=()=>finish();
-    media.onerror=()=>finish(new Error('This clip format could not be played in this browser.'));
-    media.preload='metadata';
-    media.src=url;
-  });
+async function bonusClipHasVideo(file,signal){
+  signal.throwIfAborted();
+  const url=URL.createObjectURL(file);
+  try{return await readVideoMetadata(url,signal)}
+  finally{URL.revokeObjectURL(url)}
 }
 async function updateBonusSavedCopies(panel,remove=false){
   const owner=bonusLibraryOwner();
