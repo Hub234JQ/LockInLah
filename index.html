@@ -17410,20 +17410,22 @@ const nextMusicTrack=()=>music.tracks[musicIndex()+1];
 const musicPlaying=()=>isMusicVideo(musicTrack())?youtube.session?.state===1:!musicAudio.paused&&!musicAudio.ended;
 const musicFinished=()=>isMusicVideo(musicTrack())?youtube.session?.state===0:musicAudio.ended;
 
-const MUSIC_HELPER_URL='https://hub234jq.github.io/LockInLah/tools/LockInLah-Music.exe'; /* older RevisionQuiz-Music.exe stays online for old links */
+const MUSIC_HELPER_LOCAL='C:\\Users\\qiqik\\OneDrive\\Desktop\\My Work\\Personal Project\\Website\\LockInLah\\tools\\LockInLah-Music.exe';
 function laptopMusicCard(){
   const {on,found,checked}=laptopMusic;
   const st=!on?'Spotify, YouTube or any app on this laptop':found?'Connected to this laptop':checked?'Waiting for the music helper…':'Checking for the music helper…';
   const btn=!on?'<button class="chip" data-music="helper-connect">Connect</button>':`<button class="chip" data-music="helper-off">${found?'Disconnect':'Cancel'}</button>`;
-  const steps=on&&!found&&checked?`<details class="helper-steps" id="laptop-music-help" open><summary>Not set up yet? One-time setup (Windows)</summary>
+  const steps=on&&!found&&checked?`<details class="helper-steps" id="laptop-music-help" open><summary>Run the music helper (Windows)</summary>
     <div class="helper-steps-body">
-      <a class="btn" href="${MUSIC_HELPER_URL}" download><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>Download Windows helper</a>
+      <div class="row" style="gap:8px;flex-wrap:wrap">
+        <button type="button" class="btn" style="min-height:38px;padding:6px 14px;font-size:13.5px" data-music="helper-copy-cmd">${ic('copy')} Copy Win+R run command</button>
+      </div>
       <ol>
-        <li><span>Open the downloaded installer once. If Windows SmartScreen appears, click <b>More info</b> → <b>Run anyway</b>, then choose <b>Yes</b> to start with Windows.</span></li>
+        <li><span>Click <b>Copy Win+R run command</b>, press <b>Win + R</b>, paste (<b>Ctrl + V</b>), and press <b>Enter</b>.</span></li>
+        <li><span>Choose <b>Yes</b> when asked to start with Windows so it runs automatically next time you boot.</span></li>
         <li><span>If your browser asks to look for devices on your local network, click <b>Allow</b>.</span></li>
       </ol>
-      <p class="helper-steps-note">Runs quietly as a purple LockInLah icon near the clock and only shares the song title, artist and playback time.</p>
-      <p class="helper-steps-note"><b>Download blocked by a school or work browser?</b> Use <b>ListenBrainz</b> right below instead — it connects Spotify in your browser with no download.</p>
+      <p class="helper-steps-note">Path: <code>\\LockInLah\\tools\\LockInLah-Music.exe</code> · Runs quietly near the clock and only shares song title, artist &amp; playback time.</p>
     </div></details>`:'';
   return `<div class="msrc${found?' on':''}"><span class="msrc-ic" aria-hidden="true">💻</span><div class="msrc-t"><b>This laptop</b><span id="laptop-music-status" class="mut" role="status">${st}</span></div>${btn}</div>${steps}`;
 }
@@ -18072,6 +18074,7 @@ function musicButton(b){
   else if(action==='search-key-clear'){ls.del(MUSIC_YOUTUBE_KEY);resetMusicSearch();drawMusic()}
   else if(action==='follow-connected'){pauseMusic();music.queueActive=false;updateMusicControls()}
   else if(action==='helper-connect')helperConnect(true);
+else if(action==='helper-copy-cmd'){navigator.clipboard?.writeText(`"${MUSIC_HELPER_LOCAL}"`).then(()=>fileResult('Music helper','Copied! Press Win + R, paste, and press Enter.')).catch(()=>fileResult('Music helper',MUSIC_HELPER_LOCAL))}
   else if(action==='helper-off')helperConnect(false);
   else if(action==='spotify-connect')spotLogin();
   else if(action==='spotify-disconnect')spotDisconnect();
@@ -21544,6 +21547,7 @@ app.addEventListener('click',e=>{
     if(action==='import')document.getElementById('music-files')?.click();
     else if(action==='youtube')addYouTube();
     else if(action==='helper-connect')helperConnect(true);
+else if(action==='helper-copy-cmd'){navigator.clipboard?.writeText(`"${MUSIC_HELPER_LOCAL}"`).then(()=>fileResult('Music helper','Copied! Press Win + R, paste, and press Enter.')).catch(()=>fileResult('Music helper',MUSIC_HELPER_LOCAL))}
     else if(action==='helper-off')helperConnect(false);
     else if(action==='spotify-connect')spotLogin();
     else if(action==='spotify-disconnect')spotDisconnect();
