@@ -197,11 +197,20 @@ Use **Space** to play or pause and **←** or **→** to skip 10 seconds across 
 Use **Fun → Anime Watch → Downloads** to send an episode page, a YouTube video, or a direct media URL to the local downloader. The **Download** button on a title page can fill in the active video or a YouTube link you’ve pasted. Downloads run on the computer that opens the helper and save to `Downloads/LockInLah` by default.
 
 1. On Windows, install Python 3.10 or later. Save [start-video-downloader.cmd](tools/start-video-downloader.cmd) and [video-downloader.py](tools/video-downloader.py) in the same folder, then run the launcher. It installs yt-dlp in an isolated environment on first run.
-2. In LockInLah, paste an individual episode or video URL and select **Open downloader**. In the local tab, select **Download video**.
+2. In LockInLah, paste an individual episode or video URL and select **Open downloader**. In the local tab, select **Find video**, choose an available resolution and select **Download video**. A file with unknown resolution is listed as **Source quality**.
 
-On macOS or Linux, install `yt-dlp[default]` in a Python virtual environment and run `python tools/video-downloader.py --open` with that environment active. For YouTube, install a supported JavaScript runtime such as Deno or Node.js. FFmpeg allows yt-dlp to combine separate audio and video streams.
+On macOS or Linux, install `yt-dlp[default]` in a Python virtual environment and run `python tools/video-downloader.py --open` with that environment active. For YouTube, install a supported JavaScript runtime such as Deno or Node.js. Add FFmpeg and ffprobe to your PATH to combine separate audio and video streams and show the saved file’s actual resolution, duration and audio status.
 
-Use links you have permission to download. Site support depends on yt-dlp and the media the site provides. If a video page is unsupported and the site supplies a direct media link, try that link. A playlist link downloads its first item. Use the individual video URL to choose a different one.
+Use links you have permission to download. A playlist link checks and downloads its first item. Use the individual video URL to choose a different one.
+
+### Chrome Video Finder
+
+Use this when **Find video** can’t read a watch page. In Chrome, open `chrome://extensions`, turn on **Developer mode**, select **Load unpacked** and pick the [chrome-video-finder folder](tools/chrome-video-finder) from your extracted helper package or a local copy of this repository.
+
+1. Start the local downloader helper, then open the video page in Chrome and press **Play**.
+2. Click **LockInLah Video Finder** in Chrome’s Extensions menu. Choose a media link to send to the helper, then use **Find video** to check the available resolutions.
+
+The extension scans the selected tab after you click it. It looks for direct HTTP(S) video links and HLS or DASH manifests. Embedded players may keep their stream links out of reach or require credentials. The helper checks each detected link independently.
 
 ## Development handoff
 

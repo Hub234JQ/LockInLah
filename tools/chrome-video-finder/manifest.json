@@ -1,0 +1,8 @@
+{
+  "manifest_version": 3,
+  "name": "LockInLah Video Finder",
+  "version": "1.0.0",
+  "description": "Find direct video and stream URLs in the current tab and open them in the local LockInLah downloader.",
+  "permissions": ["activeTab", "scripting"],
+  "action": { "default_popup": "popup.html" }
+}
