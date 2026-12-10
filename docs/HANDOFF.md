@@ -20,6 +20,12 @@ Codex and Claude use this file to coordinate changes on the shared GitHub reposi
 
 ## 10 December 2026
 
+- **AI Token & Quota Optimization (3 Iterations)** (Antigravity, owner asked).
+  - **Iteration 1 (Context pruning in `ask()`):** Only inject `appGuideCtx()` when the user asks about app/website features; only inject `screenCtx()` (capped at 1,400 chars) when relevant; slice `PROJ.files[q.l]` to a keyword-centered 4,500-char excerpt instead of 15,000 chars; trim Revi history from 30 to 10 turns and compact older assistant replies to 650 chars.
+  - **Iteration 2 (Persistent caching & deduplication):** Persisted `Q_DEEP` quiz breakdowns in `localStorage` (`q-deep-cache`, LRU 120), persisted Manga Voice-Over page scripts in `sessionStorage` (`mg-vo-scripts`, LRU 25), and added in-flight dedupe + LRU response cache + object-JSON fallback parsing to `askJson()`.
+  - **Iteration 3 (Smart model routing & token caps):** Preferred high-quota `flash-lite` models for unpinned routine Gemini chat (`!json && !first`), enabled `thinkingConfig: { thinkingBudget: 0 }` on Gemini 2.5/3 chat & lightweight JSON calls, and added `maxOutputTokens`/`max_tokens: 900` + `temperature: 0.4` on chat replies while keeping heavy JSON generation uncapped.
+  - **Verified:** `node --check` after each iteration + headless Edge regression test at 375 px (zero overflow, zero page errors).
+
 - **Navigation: `Fun` Dropdown Group & Custom Start Page Setting** (Antigravity, owner asked).
   - Added a collapsible **`Fun ▾`** sidebar group (`#nav-fun-grp`, `#nav-fun-sub`, `data-funtoggle`, persisted in `amlq-nav-fun`) containing **Games** and **Smart Watch Folder**, matching the **Project ▾** dropdown on desktop and showing `Project` | `Fun` | `Profile` on mobile.
   - Added a **Start page** setting under **Profile → Settings → Look** (`amlq-start-page`, synced via Firebase) so users can choose which page opens when they sign in (`Project`, `Quiz`, `Tracker`, `Games`, `Manga`, or `Profile`, routed in `landing()`).

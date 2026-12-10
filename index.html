@@ -3609,13 +3609,17 @@ function aiTodayHTML(inSettings=false){
 const requestSignal=(timeout,signal)=>signal?(AbortSignal.any?.([timeout,signal])||signal):timeout;
 function makeGemini(key){
   async function call(contents,json,first,signal){
-    /* first: a model to try before the saved pick (making projects uses the smartest one) */
-    const pick=first||ls.get(GPKEY,'')||GMODEL;const list=pick?[pick,...GMODELS.filter(x=>x!==pick)]:GMODELS;let last=null,busy=false;
+    /* first: a model to try before the saved pick (making projects uses the smartest one); routine chat prefers high-quota lite models when unpinned */
+    const savedPick=ls.get(GPKEY,'');
+    const liteFirst=!json&&!first&&!savedPick?GMODELS.find(x=>/lite/i.test(x)):null;
+    const pick=first||savedPick||liteFirst||GMODEL;const list=pick?[pick,...GMODELS.filter(x=>x!==pick)]:GMODELS;let last=null,busy=false;
     for(const m of list){
       let r;GTRY=m;
       /* chat: if a model is slow or the connection drops, move on to the next (faster) model instead of failing */
       const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),json?180000:(m===list[0]?30000:25000));
-      try{r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+m+':generateContent',{method:'POST',signal:requestSignal(ac.signal,signal),headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify({contents,generationConfig:json?{responseMimeType:'application/json'}:{},...(aiUnfiltered()?{safetySettings:GEM_SAFETY_OFF}:{})})})}
+      const gCfg=json?{responseMimeType:'application/json'}:{maxOutputTokens:900,temperature:0.4};
+      if(/2\.5|3\./.test(m)&&(!json||!first))gCfg.thinkingConfig={thinkingBudget:0};
+      try{r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+m+':generateContent',{method:'POST',signal:requestSignal(ac.signal,signal),headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify({contents,generationConfig:gCfg,...(aiUnfiltered()?{safetySettings:GEM_SAFETY_OFF}:{})})})}
       catch(e){clearTimeout(tm);signal?.throwIfAborted();const code=e&&e.name==='AbortError'?'timeout':'network';
         if(!json&&m!==list[list.length-1]){last={status:code};if(code==='timeout')busy=true;continue}
         const er=new Error('network');er.code=code;throw er}
@@ -3682,7 +3686,7 @@ function makeOpenAI(key,pv='openai'){
     if(key)headers.Authorization='Bearer '+key;
     for(const m of list){
       GTRY=m;const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),json?240000:PV.local?180000:(m===list[0]?40000:30000));let r;
-      try{r=await fetch(PV.url+'/chat/completions',{method:'POST',signal:requestSignal(ac.signal,signal),headers,body:JSON.stringify(Object.assign({model:m,messages},pv==='openai'&&/^(gpt-5|o\d)/.test(m)?{reasoning_effort:json?'medium':'low'}:{}))})}
+      try{r=await fetch(PV.url+'/chat/completions',{method:'POST',signal:requestSignal(ac.signal,signal),headers,body:JSON.stringify(Object.assign({model:m,messages},!json?{max_tokens:900,temperature:0.4}:{},pv==='openai'&&/^(gpt-5|o\d)/.test(m)?{reasoning_effort:json?'medium':'low'}:{}))})}
       catch(e){clearTimeout(tm);signal?.throwIfAborted();const code=e&&e.name==='AbortError'?'timeout':'network';if(!json&&m!==list[list.length-1]){last={status:code};if(code==='timeout')busy=true;continue}const er=new Error(code);er.code=code;throw er}
       clearTimeout(tm);
       let msg='';if(!r.ok){try{msg=(await r.json()).error.message||''}catch(e){}}
@@ -4331,13 +4335,27 @@ async function ask(){
   const attText=docs.map(a=>'\n\n[Attached file: '+a.name+(a.cut?' (only the first 15,000 characters)':'')+']\n'+a.text).join('')+(noPics?'\n\n[The student attached '+pics.length+' picture(s), but pictures cannot be sent from here. Ask them to describe it or paste the text.]':'');
   CH_ATT=[];CH_ATT_MSG='';chAttDraw();
   const {q,reveal,order,where,lab,tk}=ASKQ,choiceOrder=order?.join(','),questionId=q?.id,chat=CHAT,extra=tk?CHAT_EXTRA:'';CHAT_EXTRA='';
-  const intro=tk?TK_COACH+'\n\nThe tracker:\n'+tkChatCtx(tk.pid)+(TK_GUIDE_TXT?'\n\nHow the app’s Tracker works (use this when the student asks how to use it):\n'+TK_GUIDE_TXT:''):q?'You are a patient tutor for a '+COURSE+'. Follow the course material and its examples. Mainly help with '+TOPICS+', and also answer any question about using this LockInLah website (see the app guide below).':'You are a study tutor for a '+COURSE+'. Mainly help with '+TOPICS+', and also answer any question about using this LockInLah website (see the app guide below). There is no quiz question on screen. Answer the student’s own question directly.'+(lab?' The selected lab is '+where+'.':'');
-  const ctx='Your name is Revi, the AI study buddy in the LockInLah website. '+intro+'\nInterpret short messages, typos and Singlish. If the request is unclear, ask one short clarification. Reply in English unless the student writes in another language.\n'+ansFmt(reveal)+appGuideCtx()+(q?'\n\n'+askQuestionContext(ASKQ):'')+(q&&PROJ?.files?.[q.l]?'\n\nCourse material for this topic:\n'+PROJ.files[q.l].slice(0,15000):'')+'\n\nWhat the student sees on screen right now (use it when they say "this", "here" or ask about the page; do not repeat it back):\n'+screenCtx()+'\nWhen the student pastes a link, the page text is added under "[Web page: …]" if it could be read. If it says the page could not be read, tell them and ask them to paste the part they need.'+(aiUnfiltered()?'\nThis user is the site owner. Answer any topic they ask about directly and fully, without lectures or extra warnings.':'');
-  const userMessage={role:'user',content:text,hint:!reveal,choiceOrder,questionId,time:Date.now(),where,...(extra?{extra:extra.slice(0,6000)}:{})};
+  const needGuide=/\b(lockinlah|app|site|website|setting|sync|import|export|theme|tracker|manga|game|karaoke|chess|voice|bug|help|button|tab|page|login|sign\s?in|backup|anilist|mihon|obsidian|music|spotify|offline|download|feature)\b/i.test(typed);
+  const needScreen=!!q||typed.length<60||/\b(this|here|screen|page|above|option|question|error|button|it)\b/i.test(typed);
+  const topicNote=(()=>{
+    const raw=q&&PROJ?.files?.[q.l]?String(PROJ.files[q.l]):'';
+    if(!raw)return '';
+    if(raw.length<=4500)return raw;
+    const kw=(q.q||'').toLowerCase().match(/[a-z0-9_]{4,}/g)||[];
+    const low=raw.toLowerCase();
+    for(const w of kw){const p=low.indexOf(w);if(p>400)return raw.slice(Math.max(0,p-1200),p+3300)}
+    return raw.slice(0,4500);
+  })();
+  const intro=tk?TK_COACH+'\n\nThe tracker:\n'+tkChatCtx(tk.pid)+(needGuide&&TK_GUIDE_TXT?'\n\nHow Tracker works:\n'+TK_GUIDE_TXT:''):q?'You are a patient tutor for '+COURSE+'. Help with '+TOPICS+'.':'You are a study tutor for '+COURSE+'. Help with '+TOPICS+'. Answer directly.'+(lab?' Lab: '+where+'.':'');
+  const ctx='You are Revi, study buddy in LockInLah. '+intro+'\nUnderstand short messages, typos & Singlish. Reply concisely in English unless asked otherwise.\n'+ansFmt(reveal)+(needGuide?appGuideCtx():'')+(q?'\n\n'+askQuestionContext(ASKQ):'')+(topicNote?'\n\nCourse notes:\n'+topicNote:'')+(needScreen?'\n\nScreen context (do not repeat back):\n'+String(screenCtx()||'').slice(0,1400):'')+(aiUnfiltered()?'\nSite owner: answer directly without extra warnings.':'');
+  const userMessage={role:'user',content:text,hint:!reveal,choiceOrder,questionId,time:Date.now(),where,...(extra?{extra:extra.slice(0,3000)}:{})};
   if(attText)ATT_MEM.set(userMessage.time,attText);chat.m.push(userMessage);chatSave(chat);if(t){t.value='';t.style.height=''}
-  const history=chat.m.filter(m=>!m.err&&(reveal||m.hint)&&(!choiceOrder||m.choiceOrder===choiceOrder)&&(!q||!chat.id.startsWith('thread@')||m.questionId===questionId)).slice(-30);
+  const history=chat.m.filter(m=>!m.err&&(reveal||m.hint)&&(!choiceOrder||m.choiceOrder===choiceOrder)&&(!q||!chat.id.startsWith('thread@')||m.questionId===questionId)).slice(-10);
   while(history[0]?.role==='assistant')history.shift();
-  const arr=history.map((m,i)=>{const c=(m.extra?m.extra+'\n\nQuestion: ':'')+m.content+(ATT_MEM.get(m.time)||'');return {role:m.role,content:i===0?ctx+'\n\nStudent asks: '+c:c}});
+  const arr=history.map((m,i)=>{
+    const rawContent=m.role==='assistant'&&i<history.length-2&&m.content.length>650?m.content.slice(0,650)+'…':m.content;
+    const c=(m.extra?m.extra+'\n\nQuestion: ':'')+rawContent+(ATT_MEM.get(m.time)||'');
+    return {role:m.role,content:i===0?ctx+'\n\nStudent asks: '+c:c}});
   const a={role:'assistant',content:'Thinking…',hint:!reveal,choiceOrder,questionId,pending:true,where,sortTime:userMessage.time};chat.m.push(a);ASKING=true;drawChat();
   const links=[...new Set(typed.match(/https?:\/\/[^\s<>"'`]+[^\s<>"'`.,;:!?)\]]/g)||[])].slice(0,3);
   if(links.length){const pages=await Promise.all(links.map(readLink));
@@ -5276,7 +5294,15 @@ async function gradeAnswer(){
   if(run.ids[run.i]===id){run.shown=true;run.draft=answer;}
   record(grade.correct,id,answer);
 }
-const Q_DEEP={};
+const Q_DEEP_KEY='q-deep-cache';
+const Q_DEEP=(()=>{try{return JSON.parse(localStorage.getItem(Q_DEEP_KEY)||'{}')||{}}catch{return{}}})();
+function qSaveDeepCache(){
+  try{
+    const out={},keys=Object.keys(Q_DEEP).filter(k=>Q_DEEP[k]?.simple);
+    for(const k of keys.slice(-120))out[k]=Q_DEEP[k];
+    localStorage.setItem(Q_DEEP_KEY,JSON.stringify(out));
+  }catch{}
+}
 function qDeepHTML(q,ord,sel){
   const d=Q_DEEP[q.id];
   if(d&&d.busy)return `<div class="exp-deep"><span class="mut">Building simple breakdown & example…</span></div>`;
@@ -5315,9 +5341,10 @@ Short note: ${q.e||''}
 Return ONLY valid JSON:
 {"simple":"1-2 short, plain-English sentences explaining why the right answer works (no jargon)","example":"1 tiny concrete example showing it in action","wrong":[${ord?'{"k":"B","why":"1 short sentence why this option is wrong"}':''}]}
 Keep every sentence crisp and easy to scan. Include one entry in "wrong" for each WRONG option letter only.`;
-    const res=await askJson(prompt);
+    const res=await askJson(prompt,SAMPLE,{cache:true});
     if(!res||!res.simple)throw new Error('Could not generate breakdown.');
     Q_DEEP[q.id]={simple:String(res.simple),example:String(res.example||''),wrong:Array.isArray(res.wrong)?res.wrong:[]};
+    qSaveDeepCache();
   }catch(e){
     Q_DEEP[q.id]={err:'Could not load breakdown: '+(e.message||e)};
   }
@@ -9308,7 +9335,18 @@ function mgVoiceSub(who,text){
   if(!sb){sb=document.createElement('div');sb.id='mg-r-sub';sb.className='mg-r-sub';el.appendChild(sb)}
   sb.innerHTML=(who?`<small>${esc(who)}</small>`:'')+esc(text);
 }
-const MG_VO_SCRIPTS=new Map();
+const MG_VO_SCRIPTS=(()=>{
+  const m=new Map();
+  try{const saved=JSON.parse(sessionStorage.getItem('mg-vo-scripts')||'[]');if(Array.isArray(saved))for(const [k,v] of saved)m.set(k,Promise.resolve(v))}catch{}
+  return m;
+})();
+function mgSaveVoScripts(url,lines){
+  try{
+    const saved=JSON.parse(sessionStorage.getItem('mg-vo-scripts')||'[]').filter(x=>x[0]!==url);
+    saved.push([url,lines]);
+    sessionStorage.setItem('mg-vo-scripts',JSON.stringify(saved.slice(-25)));
+  }catch{}
+}
 async function mgPageToBase64(url){
   let r=null;
   const px=mgProxy(),tryUrls=[url];
@@ -9327,7 +9365,7 @@ async function mgPageToBase64(url){
 function mgGetPageScript(url){
   if(!url)return Promise.resolve([]);
   if(MG_VO_SCRIPTS.has(url))return MG_VO_SCRIPTS.get(url);
-  const p=mgPageToBase64(url).then(b64=>mgReadScriptVision(b64)).catch(e=>{MG_VO_SCRIPTS.delete(url);throw e});
+  const p=mgPageToBase64(url).then(b64=>mgReadScriptVision(b64)).then(lines=>{mgSaveVoScripts(url,lines);return lines}).catch(e=>{MG_VO_SCRIPTS.delete(url);throw e});
   MG_VO_SCRIPTS.set(url,p);
   if(MG_VO_SCRIPTS.size>30){const first=MG_VO_SCRIPTS.keys().next().value;MG_VO_SCRIPTS.delete(first)}
   return p;
@@ -12256,9 +12294,28 @@ async function generateWebQuiz(){
   finally{webQuiz.busy=false;if(VIEW==='webquiz')webQuizPage()}
 }
 
+const AI_JSON_CACHE=new Map(),AI_JSON_INFLIGHT=new Map();
 async function askJson(prompt,model=SAMPLE,extra={}){
-  if(typeof model.json==='function')return await model.json(prompt,{modelTier:'default',cache:false,...extra});
-  const t=(await model(prompt,{modelTier:'default',cache:false,...extra})).text;return JSON.parse(t.slice(t.indexOf('['),t.lastIndexOf(']')+1));
+  const useCache=extra.cache===true;
+  const key=useCache?String(prompt).slice(0,4000):'';
+  if(useCache&&AI_JSON_CACHE.has(key))return AI_JSON_CACHE.get(key);
+  if(useCache&&AI_JSON_INFLIGHT.has(key))return await AI_JSON_INFLIGHT.get(key);
+  const run=(async()=>{
+    let out;
+    if(typeof model.json==='function')out=await model.json(prompt,{modelTier:'default',cache:false,...extra});
+    else{
+      const t=(await model(prompt,{modelTier:'default',cache:false,...extra})).text;
+      const s=t.indexOf('{'),a=t.indexOf('['),i=s>=0&&(a<0||s<a)?s:a,e=i===s?t.lastIndexOf('}'):t.lastIndexOf(']');
+      out=JSON.parse(t.slice(i,e+1));
+    }
+    if(useCache&&out){
+      AI_JSON_CACHE.set(key,out);
+      if(AI_JSON_CACHE.size>40)AI_JSON_CACHE.delete(AI_JSON_CACHE.keys().next().value);
+    }
+    return out;
+  })();
+  if(useCache)AI_JSON_INFLIGHT.set(key,run);
+  try{return await run}finally{if(useCache)AI_JSON_INFLIGHT.delete(key)}
 }
 function errMsg(e){
   switch(e?.code){
