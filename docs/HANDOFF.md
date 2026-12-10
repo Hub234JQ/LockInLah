@@ -20,6 +20,11 @@ Codex and Claude use this file to coordinate changes on the shared GitHub reposi
 
 ## 10 December 2026
 
+- **Manga: 2-Way AniList Read-Chapter Sync & JSON Backup Export/Import** (Antigravity, owner asked).
+  - **2-Way AniList Sync (`amlq-manga-al-tok`, `mgPushAniListProgress`):** Added an optional AniList access token input inside **Manga → More → AniList Sync**. When connected, finishing a chapter in the Reader (`mgMarkRead`) or marking a chapter read (`mgToggleRead`) automatically pushes the higher chapter progress back to AniList (`SaveMediaListEntry`) so Mihon stays in sync too.
+  - **JSON Backups (`mgExportBackupJson`, `mgImportBackupJson`):** Added **Export .json** and **Import .json** alongside **Import .tachibk** under **More → Backups (Mihon & LockInLah)** to export/merge Library + all read chapters & exact pages.
+  - **Verified:** `node --check` and headless Edge at 375 px (token save/active/disconnect, JSON backup import merging library + read chapters, zero overflow, zero page errors).
+
 - **Manga: Remove Hardcoded Public Worker URL (BYO Private Source)** (Antigravity, owner asked).
   - Cleared `MG_DEFAULT_PROXY` in `index.html` so no personal Cloudflare Worker URL is exposed in the public GitHub repo.
   - Public visitors without a configured Worker URL only see **AniList Catalog** (metadata/tracking), **Local CBZ / Folder**, and their own saved links/OPDS feeds. Once the owner pastes their private Worker URL in **Manga → More → Configure**, it syncs privately to their Firebase account (`amlq-manga-proxy`) and unlocks all built-in Worker-backed sources.

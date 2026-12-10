@@ -8317,7 +8317,7 @@ function gamesPage(){
   app.querySelectorAll('.gm-tile').forEach(b=>b.addEventListener('click',()=>ls.set(GAME_LAST,b.dataset.gk)));
 }
 /* ---------- Manga (Mihon-inspired Library, Browse, Local CBZ/images & Reader) ---------- */
-const MG_LIB_KEY='amlq-manga-lib',MG_PROG_KEY='amlq-manga-prog',MG_CFG_KEY='amlq-manga-cfg',MG_PROXY_KEY='amlq-manga-proxy',MG_AL_KEY='amlq-manga-al',MG_DEFAULT_PROXY='';
+const MG_LIB_KEY='amlq-manga-lib',MG_PROG_KEY='amlq-manga-prog',MG_CFG_KEY='amlq-manga-cfg',MG_PROXY_KEY='amlq-manga-proxy',MG_AL_KEY='amlq-manga-al',MG_AL_TOK_KEY='amlq-manga-al-tok',MG_DEFAULT_PROXY='';
 const MG_WORKER_CODE=`export default {
   async fetch(request) {
     if (request.method === "OPTIONS") {
@@ -8935,12 +8935,79 @@ async function mgMatchOnDex(){
     await mgLoadChapters();
   }catch(e){MG.chErr=e.message||'MangaDex lookup failed.';MG.chBusy=false;mangaPage()}
 }
+function mgExtractChNum(label){
+  const m=String(label||'').match(/(?:ch(?:apter)?\.?\s*|#)?(\d+(?:\.\d+)?)/i);
+  return m?Math.floor(parseFloat(m[1])):0;
+}
+async function mgPushAniListProgress(mangaObj,chLabel){
+  const tok=String(ls.get(MG_AL_TOK_KEY,'')||'').trim();
+  if(!tok||!mangaObj||mangaObj.id==='local')return;
+  const num=mgExtractChNum(chLabel);
+  if(!num||num<=0)return;
+  const lib=mgLib(),idx=lib.findIndex(x=>x.id===mangaObj.id||(mangaObj.alId&&x.alId===mangaObj.alId));
+  let alId=mangaObj.alId||(idx>=0?lib[idx].alId:null);
+  const prevProg=idx>=0?Number(lib[idx].alProg||0):Number(mangaObj.alProg||0);
+  if(num<=prevProg)return;
+  try{
+    if(!alId&&mangaObj.title){
+      const rq=await fetch('https://graphql.anilist.co',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({query:'query($s:String){Media(search:$s,type:MANGA){id}}',variables:{s:mangaObj.title}})});
+      if(rq.ok){const j=await rq.json();alId=j.data?.Media?.id||null}
+    }
+    if(!alId)return;
+    const r=await fetch('https://graphql.anilist.co',{
+      method:'POST',
+      headers:{'Content-Type':'application/json','Accept':'application/json','Authorization':'Bearer '+tok},
+      body:JSON.stringify({query:'mutation($id:Int,$p:Int){SaveMediaListEntry(mediaId:$id,progress:$p,status:CURRENT){id progress}}',variables:{id:Number(alId),p:num}})
+    });
+    if(!r.ok)return;
+    if(idx>=0){lib[idx].alId=alId;lib[idx].alProg=num;mgSaveLib(lib)}
+    mangaObj.alId=alId;mangaObj.alProg=num;
+  }catch{}
+}
+function mgExportBackupJson(){
+  const payload={app:'LockInLah-Manga',v:1,at:Date.now(),lib:mgLib(),prog:mgProg(),cfg:mgCfg(),al:ls.get(MG_AL_KEY,null)};
+  const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download='lockinlah-manga-backup-'+new Date().toISOString().slice(0,10)+'.json';
+  document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),1500);
+  MG.syncMsg='Exported Manga backup (.json).';
+  if(VIEW==='manga')mangaPage();
+}
+async function mgImportBackupJson(file){
+  if(!file)return;
+  try{
+    const data=JSON.parse(await file.text());
+    if(!data||!Array.isArray(data.lib))throw new Error('Invalid LockInLah backup file.');
+    const res=mgMergeLib(data.lib);
+    if(data.prog&&typeof data.prog==='object'){
+      const cur=mgProg();
+      for(const [k,v] of Object.entries(data.prog)){
+        if(!v||typeof v!=='object')continue;
+        const ex=cur[k]||{read:{},last:null};
+        ex.read=Object.assign({},ex.read||{},v.read||{});
+        if(v.last&&(!ex.last||(v.last.at||0)>(ex.last.at||0)))ex.last=v.last;
+        if(v.manga&&!ex.manga)ex.manga=v.manga;
+        cur[k]=ex;
+      }
+      mgSaveProg(cur);
+    }
+    MG.syncMsg=`Restored backup: ${res.added} added, ${res.updated} updated + read chapters merged.`;
+  }catch(e){MG.syncMsg='JSON import failed: '+(e.message||e)}
+  if(VIEW==='manga')mangaPage();
+}
 function mgMarkRead(mangaId,chId,page,total,mangaObj,chLabel,pageFrac){
   if(!mangaId||!chId)return;
   const all=mgProg(),e=all[mangaId]||{read:{},last:null};
   e.last={chId,page:page||0,total:total||0,frac:typeof pageFrac==='number'?pageFrac:(e.last?.chId===chId?(e.last?.frac||0):0),at:Date.now(),chLabel:chLabel||e.last?.chLabel||''};
   if(mangaObj&&mangaObj.id!=='local')e.manga={id:mangaObj.id,mdId:mangaObj.mdId,wcId:mangaObj.wcId,mpPath:mangaObj.mpPath,alId:mangaObj.alId,src:mangaObj.src,title:mangaObj.title,cover:mangaObj.cover,status:mangaObj.status,year:mangaObj.year,tags:mangaObj.tags,desc:mangaObj.desc};
-  if(total&&page>=total-1)e.read[chId]=1;
+  const finished=!!(total&&page>=total-1);
+  if(finished){
+    const wasRead=!!e.read[chId];
+    e.read[chId]=1;
+    if(!wasRead)mgPushAniListProgress(mangaObj||e.manga,chLabel||e.last.chLabel);
+  }
   all[mangaId]=e;mgSaveProg(all);
 }
 function mgChLabel(c){
@@ -8983,8 +9050,13 @@ function mgPrefetchNext(){
 }
 function mgToggleRead(mangaId,chId){
   const all=mgProg(),e=all[mangaId]||{read:{},last:null};
-  if(e.read[chId])delete e.read[chId];else e.read[chId]=1;
+  const nowRead=!e.read[chId];
+  if(nowRead)e.read[chId]=1;else delete e.read[chId];
   all[mangaId]=e;mgSaveProg(all);mangaPage();
+  if(nowRead&&MG.cur&&MG.cur.id===mangaId){
+    const ch=MG.chapters.find(c=>String(c.id)===String(chId));
+    if(ch)mgPushAniListProgress(MG.cur,mgChLabel(ch));
+  }
 }
 /* ---------- Offline Manga Downloads (IndexedDB) ---------- */
 const MG_DL_IDX_KEY='mg-dl-idx';
@@ -10041,12 +10113,26 @@ function mangaPage(){
           <input type="text" id="mg-al-user" value="${esc(ls.get(MG_AL_KEY,null)?.user||'')}" placeholder="AniList username (e.g. GokuJQ)" style="flex:1;min-width:0;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:13.5px" autocomplete="off">
           <button type="submit" class="btn sm" data-a="mg-al-sync" ${MG.syncBusy?'disabled':''} style="flex:none;white-space:nowrap">${MG.syncBusy?'Syncing…':'Sync'}</button>
         </form>
+        ${(()=>{const hasTok=!!String(ls.get(MG_AL_TOK_KEY,'')||'').trim();return `<div style="margin-top:6px;padding-top:10px;border-top:1px solid var(--line)">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px">
+            <span style="font-size:12.5px;font-weight:600">${hasTok?'2-Way Chapter Sync: Active ✓':'2-Way Chapter Sync (Push to AniList → Mihon)'}</span>
+            ${hasTok?'<button type="button" class="chip" data-a="mg-al-tok-del" style="min-height:28px;padding:3px 10px;font-size:11.5px">Disconnect</button>':'<a href="https://anilist.co/settings/developer" target="_blank" rel="noopener noreferrer" class="mut" style="font-size:11.5px;text-decoration:underline;white-space:nowrap">Get token ↗</a>'}
+          </div>
+          ${hasTok?'<div class="mut" style="font-size:12px">Chapters you finish or mark read in LockInLah automatically update on AniList & Mihon.</div>':`<form id="mg-al-tok-form" style="display:flex;gap:8px;align-items:center">
+            <input type="password" id="mg-al-tok" placeholder="Paste AniList access token" style="flex:1;min-width:0;padding:7px 11px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:13px" autocomplete="off">
+            <button type="submit" class="chip" data-a="mg-al-tok-save" style="flex:none;min-height:36px;padding:6px 12px">Save</button>
+          </form>`}
+        </div>`})()}
         ${MG.syncMsg?`<div class="mut" style="font-size:12.5px;color:var(--co)">${esc(MG.syncMsg)}</div>`:''}
       </div>
       <div class="mg-more-row">
         <div class="mg-more-top">
-          <div><b>Import Mihon Backup</b><div class="mut" style="font-size:12.5px;margin-top:2px">Mihon → More → Data and storage → Create backup (.tachibk).</div></div>
-          <label class="chip" style="cursor:pointer;margin:0;flex:none;white-space:nowrap">Import .tachibk<input id="mg-tachibk-file" type="file" accept=".tachibk,.proto.gz,.gz" hidden></label>
+          <div><b>Backups (Mihon &amp; LockInLah)</b><div class="mut" style="font-size:12.5px;margin-top:2px">Import Mihon .tachibk or export/import LockInLah .json (library + all read chapters).</div></div>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px">
+          <label class="chip" style="cursor:pointer;margin:0;justify-content:center;padding:7px 4px;font-size:12px;white-space:nowrap">Mihon .tachibk<input id="mg-tachibk-file" type="file" accept=".tachibk,.proto.gz,.gz" hidden></label>
+          <button type="button" class="chip" data-a="mg-bak-exp" style="justify-content:center;padding:7px 4px;font-size:12px;white-space:nowrap">Export .json</button>
+          <label class="chip" style="cursor:pointer;margin:0;justify-content:center;padding:7px 4px;font-size:12px;white-space:nowrap">Import .json<input id="mg-json-file" type="file" accept=".json,application/json" hidden></label>
         </div>
       </div>
       <div class="mg-more-row">
@@ -10194,9 +10280,11 @@ function mangaPage(){
   const lf=document.getElementById('mg-local-files'),ld=document.getElementById('mg-local-dir'),dr=document.getElementById('mg-drop');
   if(lf)lf.onchange=()=>mgOpenLocalFiles(lf.files);
   if(ld)ld.onchange=()=>mgOpenLocalFiles(ld.files);
-  const tb=document.getElementById('mg-tachibk-file'),af=document.getElementById('mg-al-form');
+  const tb=document.getElementById('mg-tachibk-file'),jf=document.getElementById('mg-json-file'),af=document.getElementById('mg-al-form'),tf=document.getElementById('mg-al-tok-form');
   if(tb)tb.onchange=()=>{if(tb.files?.[0])mgImportTachibk(tb.files[0])};
+  if(jf)jf.onchange=()=>{if(jf.files?.[0])mgImportBackupJson(jf.files[0])};
   if(af)af.onsubmit=e=>{e.preventDefault();mgSyncAniList(document.getElementById('mg-al-user')?.value||'')};
+  if(tf)tf.onsubmit=e=>{e.preventDefault();const t=(document.getElementById('mg-al-tok')?.value||'').trim();if(!t)return;ls.set(MG_AL_TOK_KEY,t);MG.syncMsg='2-Way AniList sync connected ✓';mangaPage()};
   if(dr){
     dr.ondragover=e=>{e.preventDefault();dr.classList.add('drag')};
     dr.ondragleave=()=>dr.classList.remove('drag');
@@ -10289,6 +10377,9 @@ function mangaAction(a,b){
   else if(a==='mg-pin-src'){const p=mgPins(),i=p.indexOf(v);if(i>=0)p.splice(i,1);else p.push(v);mgSavePins(p);mangaPage()}
   else if(a==='mg-def-mode'){const c=mgCfg();c.mode=v;mgSaveCfg(c);mangaPage()}
   else if(a==='mg-al-sync'){mgSyncAniList(document.getElementById('mg-al-user')?.value||'')}
+  else if(a==='mg-al-tok-save'){const t=(document.getElementById('mg-al-tok')?.value||'').trim();if(!t){MG.syncMsg='Paste an AniList access token first.';mangaPage();return}ls.set(MG_AL_TOK_KEY,t);MG.syncMsg='2-Way AniList sync connected ✓';mangaPage()}
+  else if(a==='mg-al-tok-del'){ls.del(MG_AL_TOK_KEY);MG.syncMsg='Disconnected 2-Way AniList sync.';mangaPage()}
+  else if(a==='mg-bak-exp'){mgExportBackupJson()}
   else if(a==='mg-upd-check'){mgCheckLibUpdates()}
   else if(a==='mg-upd-filter'){MG.updUnreadOnly=!MG.updUnreadOnly;mangaPage()}
   else if(a==='mg-upd-exp'){if(!MG.updExp)MG.updExp={};MG.updExp[v]=!MG.updExp[v];mangaPage()}
