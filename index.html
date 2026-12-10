@@ -17116,12 +17116,24 @@ function updateNavigation(){
   const out=signedOutVisitor();nav.querySelectorAll('[data-page="home"],[data-page="profile"],[data-page="overview"],[data-page="settings"],[data-page="friends"],[data-page="leaderboard"]').forEach(b=>{b.hidden=out});
   const eb=document.getElementById('nav-edit-bar');if(eb)eb.hidden=out||mobileNav.matches;
   const si=nav.querySelector('[data-page="signin"]');if(si)si.hidden=!out;
-  const page=VIEW==='bonus-quiz'?'watch-folder':VIEW==='manga'?'manga':['tracker','tracker-locked'].includes(VIEW)?'tracker':['overview','proj','obsidian'].includes(VIEW)?'overview':['music','profile','help','settings','friends','leaderboard'].includes(VIEW)?VIEW:VIEW==='admin'?'profile':['games','chess','guess','webquiz','restricted-anime','arcade'].includes(VIEW)?'games':'home';
+  const hasNav=k=>!!nav.querySelector(`.nav-destinations [data-page="${k}"]:not([hidden])`);
+  const subGame=VIEW==='chess'?'chess':['guess','webquiz'].includes(VIEW)?'anime-play':VIEW==='arcade'?(ARC.game==='karaoke'?'karaoke':'puzzles'):'';
+  const subProf=['settings','friends','leaderboard'].includes(VIEW)?VIEW:'';
+  const page=VIEW==='bonus-quiz'?'watch-folder'
+    :VIEW==='manga'?'manga'
+    :['tracker','tracker-locked'].includes(VIEW)?'tracker'
+    :['overview','proj','obsidian'].includes(VIEW)?'overview'
+    :subProf?(hasNav(subProf)?subProf:'profile')
+    :['music','profile','help'].includes(VIEW)?VIEW
+    :VIEW==='admin'?'profile'
+    :subGame?(hasNav(subGame)?subGame:'games')
+    :['games','restricted-anime'].includes(VIEW)?'games'
+    :'home';
   let active=page;
   if(mobileNav.matches){
     if(page==='home'||page==='tracker')active='overview';
-    if(page==='help'||page==='settings'||page==='friends'||page==='leaderboard')active=out?'signin':'profile';
-    if(page==='games'||page==='watch-folder'||page==='manga')active='fun';
+    if(['help','settings','friends','leaderboard'].includes(page))active=out?'signin':'profile';
+    if(['games','watch-folder','manga','chess','anime-play','karaoke','puzzles'].includes(page))active='fun';
   }
   nav.querySelectorAll('.nav-destinations [data-page]').forEach(button=>{
     if(button.dataset.page===active)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');
