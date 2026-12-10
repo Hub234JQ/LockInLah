@@ -666,26 +666,29 @@ html.no-games .pf-stats{grid-template-columns:repeat(2,minmax(0,1fr))}html.no-ma
 #menufab.open{transform:rotate(45deg);box-shadow:0 0 0 4px color-mix(in srgb,var(--co) 35%,transparent),0 6px 20px rgba(0,0,0,.35)}
 #menufab.dragging{cursor:grabbing;opacity:.9}
 body.chat-open #menufab:not(.open){z-index:40}
-.fabmenu{position:fixed;z-index:61;display:flex;flex-direction:column-reverse;align-items:flex-end;gap:10px}
-.fabmenu.down{flex-direction:column}
+.fabmenu{position:fixed;z-index:61;width:0;height:0;overflow:visible;pointer-events:none}
 .fab-badge{position:absolute;left:50%;top:-12px;transform:translateX(-50%);padding:1px 7px;border-radius:999px;background:var(--bg);color:var(--ink);border:1px solid var(--co);font:600 11px/1.5 "JetBrains Mono",monospace;white-space:nowrap;pointer-events:none}
 .fab-badge.paused{opacity:.7}.fab-badge.done{background:var(--no);color:#fff;border-color:var(--no);animation:fmin .4s ease infinite alternate}
 #menufab.open .fab-badge{transform:translateX(-50%) rotate(-45deg)}
 .timerpanel{left:auto;right:18px;bottom:82px;width:min(320px,calc(100vw - 24px))}
 .timer-big{font:700 44px/1.1 "JetBrains Mono",monospace;text-align:center;margin:4px 0 12px}
-.timer-presets{margin:12px 0 8px}.timer-presets .chip.on{background:var(--co);color:var(--coi)}.fabmenu.left{align-items:flex-start}
+.timer-presets{margin:12px 0 8px}.timer-presets .chip.on{background:var(--co);color:var(--coi)}
 .fabmenu[hidden]{display:none}
-.fm-item{position:relative;display:flex;align-items:center;justify-content:center;background:none;border:0;padding:0;color:var(--ink);cursor:pointer;animation:fmin .22s cubic-bezier(.2,.9,.3,1.3) both;animation-delay:calc(var(--i)*45ms)}
-.fm-ico{width:50px;height:50px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:17px;background:var(--zone);border:2px solid var(--co);box-shadow:0 4px 16px rgba(0,0,0,.35);transition:transform .2s cubic-bezier(.22,1,.36,1),background .18s,color .18s}
+.fm-ring{position:absolute;left:0;top:0;width:236px;height:236px;margin:-118px 0 0 -118px;border-radius:50%;border:1.5px dashed color-mix(in srgb,var(--co) 28%,transparent);pointer-events:none;opacity:.8}
+.fm-item{position:absolute;left:0;top:0;margin:-23px 0 0 -23px;width:46px;height:46px;display:flex;align-items:center;justify-content:center;background:none;border:0;padding:0;color:var(--ink);cursor:pointer;pointer-events:auto;touch-action:none;transition:transform .26s cubic-bezier(.22,1,.36,1),opacity .2s ease}
+.fm-item.fm-hide{opacity:0!important;pointer-events:none!important}
+.fm-ico{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:15px;line-height:1;background:var(--zone);border:2px solid var(--co);box-shadow:0 4px 16px rgba(0,0,0,.35);transition:transform .2s cubic-bezier(.22,1,.36,1),background .18s,color .18s,box-shadow .18s}
+.fm-ico .svi{margin:0!important;display:block;vertical-align:0;width:19px;height:19px}
 .fm-item.on .fm-ico{background:var(--co);color:var(--coi)}
-.fm-lbl{position:absolute;right:calc(100% + 10px);top:50%;transform:translateY(-50%) translateX(8px) scale(.96);opacity:0;pointer-events:none;display:flex;flex-direction:column;align-items:flex-end;padding:7px 12px;border-radius:10px;background:var(--zone);border:1px solid var(--line);box-shadow:0 6px 20px rgba(0,0,0,.38);font-weight:600;white-space:nowrap;transition:opacity .18s ease,transform .22s cubic-bezier(.22,1,.36,1)}
+.fm-item.fm-act .fm-ico{transform:scale(1.12);box-shadow:0 0 0 4px color-mix(in srgb,var(--co) 28%,transparent),0 6px 20px rgba(0,0,0,.45)}
+.fm-lbl{position:absolute;right:calc(100% + 10px);top:50%;transform:translateY(-50%) translateX(8px) scale(.96);opacity:0;pointer-events:none;display:flex;flex-direction:column;align-items:flex-end;padding:6px 11px;border-radius:10px;background:var(--zone);border:1px solid var(--line);box-shadow:0 6px 20px rgba(0,0,0,.38);font-weight:600;font-size:13px;white-space:nowrap;z-index:5;transition:opacity .18s ease,transform .22s cubic-bezier(.22,1,.36,1)}
 .fabmenu.left .fm-lbl{left:calc(100% + 10px);right:auto;align-items:flex-start;transform:translateY(-50%) translateX(-8px) scale(.96)}
-.fm-lbl small{font-weight:400;color:var(--mut);font-size:12px;max-width:220px;overflow:hidden;text-overflow:ellipsis}
-.fm-item:hover .fm-lbl,.fm-item:focus-visible .fm-lbl{opacity:1;transform:translateY(-50%) translateX(0) scale(1)}
-.fm-item:hover .fm-ico,.fm-item:focus-visible .fm-ico{transform:scale(1.08)}
+.fm-lbl small{font-weight:400;color:var(--mut);font-size:11.5px;max-width:200px;overflow:hidden;text-overflow:ellipsis}
+.fm-item:hover .fm-lbl,.fm-item:focus-visible .fm-lbl,.fm-item.fm-act .fm-lbl{opacity:1;transform:translateY(-50%) translateX(0) scale(1)}
+.fm-item:hover .fm-ico,.fm-item:focus-visible .fm-ico{transform:scale(1.12)}
 .fm-item[disabled]{opacity:.45;cursor:not-allowed}
 @keyframes fmin{from{opacity:0;transform:translateY(12px) scale(.8)}}
-@media (prefers-reduced-motion:reduce){.fm-item{animation:none}.fm-lbl,.fm-ico,#menufab{transition:none}}
+@media (prefers-reduced-motion:reduce){.fm-item,.fm-lbl,.fm-ico,#menufab{transition:none;animation:none}}
 #musicfab{right:150px;bottom:18px;height:52px;padding-block:0;font-size:22px;touch-action:none;user-select:none;-webkit-user-select:none}
 #musicfab.dragging{cursor:grabbing;opacity:.9}
 .musicpanel{left:auto;right:18px;bottom:82px;width:min(420px,calc(100vw - 24px));max-height:min(78dvh,720px)}
@@ -18185,9 +18188,40 @@ function menuFab(){
     document.body.appendChild(fab);dragMove(fab,'amlq-pos-menufab',null,true);
     const menu=document.createElement('div');menu.id='fabmenu';menu.className='fabmenu';menu.hidden=true;menu.setAttribute('role','menu');
     menu.addEventListener('click',e=>{const b=e.target.closest('[data-fm]');if(!b||b.disabled)return;toggleFabMenu(false);fabPick(b.dataset.fm)});
+    const spin=step=>{
+      const btns=[...menu.querySelectorAll('.fm-item')];if(!btns.length)return;
+      FAB_DIAL.idx=(FAB_DIAL.idx+step+btns.length)%btns.length;
+      FAB_DIAL.scrolled=true;
+      placeFabMenu();
+    };
+    const onWheel=e=>{if(menu.hidden)return;e.preventDefault();spin(e.deltaY>0?1:-1)};
+    menu.addEventListener('wheel',onWheel,{passive:false});
+    fab.addEventListener('wheel',onWheel,{passive:false});
+    let tStart=null,tAcc=0;
+    const onTStart=e=>{if(menu.hidden||!e.touches?.length)return;tStart={x:e.touches[0].clientX,y:e.touches[0].clientY};tAcc=0};
+    const onTMove=e=>{
+      if(menu.hidden||!tStart||!e.touches?.length)return;
+      const dx=e.touches[0].clientX-tStart.x,dy=e.touches[0].clientY-tStart.y;
+      const delta=Math.abs(dy)>Math.abs(dx)?dy:dx;
+      if(Math.abs(delta-tAcc)>=34){
+        e.preventDefault();
+        spin(delta>tAcc?1:-1);
+        tAcc=delta;
+      }
+    };
+    const onTEnd=()=>{tStart=null;tAcc=0};
+    menu.addEventListener('touchstart',onTStart,{passive:true});
+    menu.addEventListener('touchmove',onTMove,{passive:false});
+    menu.addEventListener('touchend',onTEnd,{passive:true});
     document.body.appendChild(menu);
     document.addEventListener('pointerdown',e=>{if(!menu.hidden&&!e.target.closest('#fabmenu,#menufab'))toggleFabMenu(false)});
-    document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!menu.hidden){toggleFabMenu(false);fab.focus()}});
+    document.addEventListener('keydown',e=>{
+      if(menu.hidden)return;
+      if(e.key==='Escape'){toggleFabMenu(false);fab.focus()}
+      else if(e.key==='ArrowUp'||e.key==='ArrowLeft'){e.preventDefault();spin(-1)}
+      else if(e.key==='ArrowDown'||e.key==='ArrowRight'){e.preventDefault();spin(1)}
+      else if(e.key==='Enter'){const act=menu.querySelector('.fm-item.fm-act');if(act&&!act.disabled){e.preventDefault();toggleFabMenu(false);fabPick(act.dataset.fm)}}
+    });
   }
   fab.hidden=VIEW==='gate';
   if(fab.hidden)toggleFabMenu(false);
@@ -18228,21 +18262,48 @@ function unpinAllTools(){
   }
   if(CHATOPEN)chatPlace?.();
 }
+const FAB_DIAL={idx:0,scrolled:false};
 function toggleFabMenu(open){
   const fab=document.getElementById('menufab'),menu=document.getElementById('fabmenu');if(!fab||!menu)return;
   open=open===undefined?menu.hidden:open;
   if(!open){menu.hidden=true;fab.classList.remove('open');fab.setAttribute('aria-expanded','false');return}
-  menu.innerHTML=fabItems().map(([id,icon,label,ok,on,sub],i)=>`<button type="button" role="menuitem" class="fm-item${on?' on':''}" data-fm="${id}" style="--i:${i}" ${ok?'':'disabled'}><span class="fm-ico">${icon}</span><span class="fm-lbl"><span>${esc(label)}${on?' <b>· open</b>':''}</span>${sub?`<small>${esc(sub)}</small>`:''}</span></button>`).join('');
+  const items=fabItems();
+  FAB_DIAL.idx=Math.min(FAB_DIAL.idx,Math.max(0,items.length-1));
+  FAB_DIAL.scrolled=false;
+  menu.innerHTML='<span class="fm-ring" aria-hidden="true"></span>'+items.map(([id,icon,label,ok,on,sub],i)=>`<button type="button" role="menuitem" class="fm-item${on?' on':''}" data-fm="${id}" style="--i:${i}" ${ok?'':'disabled'}><span class="fm-ico">${icon}</span><span class="fm-lbl"><span>${esc(label)}${on?' <b>· open</b>':''}</span>${sub?`<small>${esc(sub)}</small>`:''}</span></button>`).join('');
   menu.hidden=false;fab.classList.add('open');fab.setAttribute('aria-expanded','true');
   placeFabMenu();
-  menu.querySelector('[data-fm]:not([disabled])')?.focus({preventScroll:true});
 }
-/* the menu sits on the bubble and follows it while you drag */
+/* Circular radial dial around the bubble: scrolls smoothly with mouse wheel or finger swipe */
 function placeFabMenu(){
   const fab=document.getElementById('menufab'),menu=document.getElementById('fabmenu');if(!fab||!menu||menu.hidden)return;
-  const r=fab.getBoundingClientRect(),up=r.top>innerHeight/2,right=r.left+r.width/2>innerWidth/2,pad=(r.width-50)/2;
+  const r=fab.getBoundingClientRect();
+  const cx=r.left+r.width/2,cy=r.top+r.height/2;
+  const up=cy>innerHeight/2,right=cx>innerWidth/2;
   menu.classList.toggle('down',!up);menu.classList.toggle('left',!right);
-  Object.assign(menu.style,{top:up?'auto':(r.bottom+10)+'px',bottom:up?(innerHeight-r.top+10)+'px':'auto',right:right?(innerWidth-r.right+pad)+'px':'auto',left:right?'auto':(r.left+pad)+'px'});
+  Object.assign(menu.style,{left:cx+'px',top:cy+'px',right:'auto',bottom:'auto'});
+  const btns=[...menu.querySelectorAll('.fm-item')],n=btns.length;
+  if(!n)return;
+  const R=118;
+  /* Center angle pointing inward from whichever quadrant the bubble sits in */
+  const centerDeg=up?(right?-135:-45):(right?135:45);
+  const step=n<=4?30:25;
+  for(let i=0;i<n;i++){
+    let rel=i-FAB_DIAL.idx;
+    if(rel>n/2)rel-=n;
+    if(rel<-n/2)rel+=n;
+    const deg=centerDeg+rel*step;
+    const rad=deg*Math.PI/180;
+    const x=Math.round(Math.cos(rad)*R);
+    const y=Math.round(Math.sin(rad)*R);
+    const visible=Math.abs(rel*step)<=68;
+    const isAct=FAB_DIAL.scrolled&&i===FAB_DIAL.idx;
+    const btn=btns[i];
+    btn.classList.toggle('fm-hide',!visible);
+    btn.classList.toggle('fm-act',isAct);
+    btn.style.transform=`translate(${x}px,${y}px) scale(${visible?(isAct?1.08:1):0.65})`;
+    btn.style.opacity=visible?'1':'0';
+  }
 }
 addEventListener('resize',placeFabMenu);
 function fabPick(id){
