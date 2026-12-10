@@ -1764,6 +1764,15 @@ h3 small.mut{font-size:13px;font-weight:600;margin-left:6px}
 .mob-bar-pill button:hover{background:var(--no);color:#fff}
 .mob-add-sel{width:auto!important;max-width:none!important;min-height:34px!important;padding:4px 26px 4px 12px!important;border-radius:999px!important;border:1px dashed color-mix(in srgb,var(--co) 55%,var(--line))!important;background:color-mix(in srgb,var(--co) 8%,var(--bg))!important;color:var(--co)!important;font:600 12.5px/1 inherit!important;cursor:pointer}
 .mob-add-sel:hover{border-style:solid!important;background:color-mix(in srgb,var(--co) 15%,var(--bg))!important}
+.mob-pick-btn{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;max-width:260px;min-height:38px;padding:6px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:500 13.5px/1.2 inherit;cursor:pointer;text-align:left;transition:border-color .15s,background .15s}
+.mob-pick-btn:hover,.mob-pick-btn:focus-visible{border-color:var(--co);background:color-mix(in srgb,var(--co) 8%,var(--bg));outline:none}
+.mob-pick-btn .mp-l{display:inline-flex;align-items:center;gap:8px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mob-pick-btn .svi{margin:0;width:15px;height:15px;flex:none;color:var(--co)}
+.mob-pick-btn .mp-s{color:var(--mut);width:14px;height:14px}
+.nav-add-box .mob-pick-btn{max-width:none;min-height:34px;padding:5px 10px;font-size:12.5px}
+.mob-add-btn{display:inline-flex;align-items:center;gap:5px;min-height:34px;padding:4px 12px;border-radius:999px;border:1px dashed color-mix(in srgb,var(--co) 55%,var(--line));background:color-mix(in srgb,var(--co) 8%,var(--bg));color:var(--co);font:600 12.5px/1 inherit;cursor:pointer;transition:border-color .15s,background .15s}
+.mob-add-btn:hover,.mob-add-btn:focus-visible{border-style:solid;background:color-mix(in srgb,var(--co) 16%,var(--bg));outline:none}
+@media(max-width:520px){.mob-pick-btn{max-width:none}}
 .mob-acts{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
 .mob-acts .btn{min-height:36px;padding:6px 14px;font-size:13px}
 .mob-status{font-size:12px;color:var(--mut);margin-left:4px}
@@ -3829,15 +3838,19 @@ function mobSavedState(){
 function mobGetDraft(){if(!MOB_DRAFT)MOB_DRAFT=mobSavedState();return MOB_DRAFT}
 function mobIsDirty(d,s){return d.deskSp!==s.deskSp||d.mobSp!==s.mobSp||d.nav.join(',')!==s.nav.join(',')}
 function mobIsDefault(d){return d.deskSp==='overview'&&!d.mobSp&&d.nav.join(',')===MOB_DEF_NAV.join(',')}
+const MOB_START_OPTS=()=>[['overview','Project','folder'],['home','Quiz','book'],['tracker','Tracker','clipboard'],['timetable','Timetable','calendar'],...(FEAT.games?[['games','Games','gamepad']]:[]),...(FEAT.games&&FEAT.manga?[['manga','Manga','book']]:[]),...(FEAT.games?[['anime-watch','Anime','tv']]:[]),['profile','Profile','user']];
+const MOB_NAV_POOL=[['overview','Project','folder'],['home','Quiz','book'],['tracker','Tracker','clipboard'],['timetable','Timetable','calendar'],['fun','Fun','star'],['games','Games','gamepad'],['manga','Manga','book'],['anime-watch','Anime','tv'],['karaoke','Karaoke','music'],['rhythm','Rhythm','zap'],['profile','Profile','user']];
 function appearance(){
   const {theme,themeMode}=document.documentElement.dataset;
-  const startOpts=[['overview','Project','folder'],['home','Quiz','book'],['tracker','Tracker','clipboard'],['timetable','Timetable','calendar'],...(FEAT.games?[['games','Games','gamepad']]:[]),...(FEAT.games&&FEAT.manga?[['manga','Manga','book']]:[]),...(FEAT.games?[['anime-watch','Anime','tv']]:[]),['profile','Profile','user']];
+  const startOpts=MOB_START_OPTS();
   const saved=mobSavedState(),draft=mobGetDraft();
   const deskSp=draft.deskSp,mobSp=draft.mobSp,mobNavList=draft.nav;
   const dirty=mobIsDirty(draft,saved),isDef=mobIsDefault(draft);
   const effMobSp=mobSp||deskSp;
   const effMeta=startOpts.find(x=>x[0]===effMobSp)||['overview','Project','folder'];
-  const mobNavPool=[['overview','Project','folder'],['home','Quiz','book'],['tracker','Tracker','clipboard'],['timetable','Timetable','calendar'],['fun','Fun','star'],['games','Games','gamepad'],['manga','Manga','book'],['anime-watch','Anime','tv'],['karaoke','Karaoke','music'],['rhythm','Rhythm','zap'],['profile','Profile','user']];
+  const deskMeta=startOpts.find(x=>x[0]===deskSp)||['overview','Project','folder'];
+  const mobMeta=mobSp?(startOpts.find(x=>x[0]===mobSp)||['overview','Project','folder']):['','Same as desktop','link'];
+  const mobNavPool=MOB_NAV_POOL;
   const midIdx=mobNavList.length>=3&&mobNavList.length%2===1?(mobNavList.length-1)>>1:-1;
   const prevBar=mobNavList.map((k,i)=>{
     const m=mobNavPool.find(x=>x[0]===k)||[k,k,'star'];
@@ -3858,7 +3871,7 @@ function appearance(){
   const availMob=mobNavPool.filter(([k])=>!mobNavList.includes(k));
   const statusHtml=dirty?`<span class="mob-status dirty">Unsaved changes</span>`:MOB_SAVED_MSG?`<span class="mob-status ok">${esc(MOB_SAVED_MSG)}</span>`:'';
   MOB_SAVED_MSG='';
-  return `<div class="gap"></div><section class="zone"><h3>Start page & Mobile</h3><div class="mob-set-grid" style="margin-top:12px"><div><div class="mob-form-col"><div class="mob-field"><label for="set-desk-sp">Desktop start page</label><select id="set-desk-sp">${startOpts.map(([v,l])=>`<option value="${v}"${deskSp===v?' selected':''}>${l}</option>`).join('')}</select></div><div class="mob-field"><label for="set-mob-sp">Mobile homepage</label><select id="set-mob-sp"><option value=""${!mobSp?' selected':''}>Same as desktop</option>${startOpts.map(([v,l])=>`<option value="${v}"${mobSp===v?' selected':''}>${l}</option>`).join('')}</select></div><div class="mob-field"><label>Mobile bottom bar (${mobNavList.length} of 5)</label><div class="mob-bar-pills">${mobNavList.map(k=>{const m=mobNavPool.find(x=>x[0]===k)||[k,k,'star'];return `<span class="mob-bar-pill">${ic(m[2])}<span>${esc(m[1])}</span>${mobNavList.length>2?`<button type="button" data-a="mob-nav-toggle" data-v="${k}" aria-label="Remove ${esc(m[1])}">✕</button>`:''}</span>`}).join('')}${mobNavList.length<5&&availMob.length?`<select id="set-mob-add" class="mob-add-sel" aria-label="Add tab to mobile bar"><option value="">＋ Add tab…</option>${availMob.map(([v,l])=>`<option value="${v}">${l}</option>`).join('')}</select>`:''}</div></div></div><div class="mob-acts"><button type="button" class="btn" data-a="mob-save"${dirty?'':' disabled'}>Save</button><button type="button" class="btn alt" data-a="mob-default"${isDef?' disabled':''}>Default</button>${dirty?'<button type="button" class="btn alt" data-a="mob-nav-reset">Reset</button>':''}${statusHtml}</div></div><div class="mob-prev-wrap"><div class="mob-prev-phone" aria-hidden="true"><div class="mob-prev-top"><span>9:41</span><span class="mob-prev-notch"></span><span>100%</span></div><div class="mob-prev-body"><div class="mob-prev-h">${ic(effMeta[2])}<span>${esc(effMeta[1])}</span></div>${liveBody}</div><div class="mob-prev-bar">${prevBar}</div></div><span class="mob-prev-cap">Live mobile preview</span></div></div></section><div class="gap"></div><section class="zone"><h3>Theme</h3><p class="lbl">Display mode</p><div class="chips">${THEME_MODES.map(mode=>`<button class="chip ${mode===themeMode?'on':''}" type="button" data-theme-mode="${mode}" aria-pressed="${mode===themeMode}">${mode[0].toUpperCase()+mode.slice(1)}</button>`).join('')}</div>
+  return `<div class="gap"></div><section class="zone"><h3>Start page & Mobile</h3><div class="mob-set-grid" style="margin-top:12px"><div><div class="mob-form-col"><div class="mob-field"><label>Desktop start page</label><button type="button" id="set-desk-sp" class="mob-pick-btn" data-a="mob-pick-desk"><span class="mp-l">${ic(deskMeta[2])}<span>${esc(deskMeta[1])}</span></span>${ic('search').replace('class="svi"','class="svi mp-s"')}</button></div><div class="mob-field"><label>Mobile homepage</label><button type="button" id="set-mob-sp" class="mob-pick-btn" data-a="mob-pick-mob"><span class="mp-l">${ic(mobMeta[2])}<span>${esc(mobMeta[1])}</span></span>${ic('search').replace('class="svi"','class="svi mp-s"')}</button></div><div class="mob-field"><label>Mobile bottom bar (${mobNavList.length} of 5)</label><div class="mob-bar-pills">${mobNavList.map(k=>{const m=mobNavPool.find(x=>x[0]===k)||[k,k,'star'];return `<span class="mob-bar-pill">${ic(m[2])}<span>${esc(m[1])}</span>${mobNavList.length>2?`<button type="button" data-a="mob-nav-toggle" data-v="${k}" aria-label="Remove ${esc(m[1])}">✕</button>`:''}</span>`}).join('')}${mobNavList.length<5&&availMob.length?`<button type="button" id="set-mob-add" class="mob-add-btn" data-a="mob-pick-add">＋ Add tab…</button>`:''}</div></div></div><div class="mob-acts"><button type="button" class="btn" data-a="mob-save"${dirty?'':' disabled'}>Save</button><button type="button" class="btn alt" data-a="mob-default"${isDef?' disabled':''}>Default</button>${dirty?'<button type="button" class="btn alt" data-a="mob-nav-reset">Cancel</button>':''}${statusHtml}</div></div><div class="mob-prev-wrap"><div class="mob-prev-phone" aria-hidden="true"><div class="mob-prev-top"><span>9:41</span><span class="mob-prev-notch"></span><span>100%</span></div><div class="mob-prev-body"><div class="mob-prev-h">${ic(effMeta[2])}<span>${esc(effMeta[1])}</span></div>${liveBody}</div><div class="mob-prev-bar">${prevBar}</div></div><span class="mob-prev-cap">Live mobile preview</span></div></div></section><div class="gap"></div><section class="zone"><h3>Theme</h3><p class="lbl">Display mode</p><div class="chips">${THEME_MODES.map(mode=>`<button class="chip ${mode===themeMode?'on':''}" type="button" data-theme-mode="${mode}" aria-pressed="${mode===themeMode}">${mode[0].toUpperCase()+mode.slice(1)}</button>`).join('')}</div>
     <p class="lbl">Color palette</p><div class="theme-options">${Object.entries(THEMES).map(([id,[name,bg,accent,darkBg,darkAccent]])=>`<button type="button" class="theme-option" data-theme-choice="${id}" aria-pressed="${id===theme}" style="--sample-bg:light-dark(${bg},${darkBg});--sample:light-dark(${accent},${darkAccent})"><span class="theme-swatch" aria-hidden="true"></span>${name}</button>`).join('')}</div></section>`;
 }
 applyTheme();
@@ -18861,7 +18874,7 @@ window.addEventListener('popstate',()=>{
   showModal('Leave LockInLah?','Do you want to exit the app? You can also swipe up from the bottom to switch apps.','Leave',()=>{try{history.go(-3)}catch{}},true,undefined,'Stay');
 });
 /* ---------- Global Quick-Search Spotlight (Ctrl+F on laptop / pull-down at top on mobile) ---------- */
-const CMD={open:false,q:'',idx:0,items:[]};
+const CMD={open:false,q:'',idx:0,items:[],pick:null};
 function cmdCatalog(){
   const list=[
     {t:'Project overview',k:'home dashboard timeline',cat:'Page',ic:'folder',go:()=>overviewPage()},
@@ -18906,33 +18919,37 @@ function cmdCatalog(){
   return list;
 }
 function cmdClose(){
-  CMD.open=false;
+  CMD.open=false;CMD.pick=null;
   document.getElementById('cmd-bd')?.remove();
   document.getElementById('cmd-pop')?.remove();
 }
 function cmdRenderList(){
   const box=document.getElementById('cmd-list');if(!box)return;
   const q=CMD.q.trim().toLowerCase();
-  const all=cmdCatalog();
-  CMD.items=q?all.filter(x=>(x.t+' '+x.k+' '+x.cat).toLowerCase().includes(q)):all;
+  const all=CMD.pick?CMD.pick.items:cmdCatalog();
+  CMD.items=q?all.filter(x=>(x.t+' '+(x.k||'')+' '+(x.cat||'')).toLowerCase().includes(q)):all;
   if(CMD.idx>=CMD.items.length)CMD.idx=0;
   box.innerHTML=CMD.items.length
-    ?CMD.items.map((x,i)=>`<button type="button" class="cmd-item${i===CMD.idx?' on':''}" data-cmd-i="${i}">${ic(x.ic)}<b>${esc(x.t)}</b><span class="cmd-cat">${esc(x.cat)}</span></button>`).join('')
+    ?CMD.items.map((x,i)=>`<button type="button" class="cmd-item${i===CMD.idx?' on':''}" data-cmd-i="${i}">${ic(x.ic)}<b>${esc(x.t)}</b><span class="cmd-cat">${esc(x.cat||'')}</span></button>`).join('')
     :'<div class="mut" style="padding:14px;text-align:center;font-size:13.5px">No matching page</div>';
   box.querySelector('.cmd-item.on')?.scrollIntoView({block:'nearest'});
 }
 function cmdRun(i){
   const it=CMD.items[i];if(!it)return;
+  const pick=CMD.pick;
   cmdClose();
+  if(pick&&typeof pick.onPick==='function'){try{pick.onPick(it)}catch(e){}return}
   try{it.go();window.scrollTo(0,0)}catch(e){}
 }
-function cmdOpen(){
+function cmdOpen(pickOpts){
   if(VIEW==='gate')return;
-  if(CMD.open){cmdClose();return}
-  CMD.open=true;CMD.q='';CMD.idx=0;
+  if(CMD.open){cmdClose();if(!pickOpts)return}
+  CMD.open=true;CMD.q='';CMD.idx=0;CMD.pick=pickOpts||null;
+  const ph=pickOpts?.placeholder||`Jump to any page${ISADMIN?' (incl. Admin)':''}…`;
+  const foot=pickOpts?.title||(ISADMIN?'Admin + All pages':'All pages');
   const bd=document.createElement('div');bd.id='cmd-bd';bd.className='cmd-bd';bd.onclick=cmdClose;
-  const pop=document.createElement('div');pop.id='cmd-pop';pop.className='cmd-pop';pop.setAttribute('role','dialog');pop.setAttribute('aria-label','Quick page search');
-  pop.innerHTML=`<div class="cmd-top">${ic('search')}<input id="cmd-in" type="search" placeholder="Jump to any page${ISADMIN?' (incl. Admin)':''}…" autocomplete="off"><kbd>Esc</kbd></div><div class="cmd-list" id="cmd-list"></div><div class="cmd-foot"><span>${ISADMIN?'Admin + All pages':'All pages'}</span><span>↑↓ move · Enter open</span></div>`;
+  const pop=document.createElement('div');pop.id='cmd-pop';pop.className='cmd-pop';pop.setAttribute('role','dialog');pop.setAttribute('aria-label',pickOpts?.title||'Quick page search');
+  pop.innerHTML=`<div class="cmd-top">${ic('search')}<input id="cmd-in" type="search" placeholder="${esc(ph)}" autocomplete="off"><kbd>Esc</kbd></div><div class="cmd-list" id="cmd-list"></div><div class="cmd-foot"><span>${esc(foot)}</span><span>↑↓ move · Enter ${pickOpts?'select':'open'}</span></div>`;
   document.body.append(bd,pop);
   cmdRenderList();
   const inp=document.getElementById('cmd-in');
@@ -18948,6 +18965,7 @@ function cmdOpen(){
     const b=e.target.closest('[data-cmd-i]');if(b)cmdRun(+b.dataset.cmdI);
   };
 }
+const cmdPick=opts=>cmdOpen(opts);
 document.addEventListener('keydown',e=>{
   if((e.ctrlKey||e.metaKey)&&!e.altKey&&!e.shiftKey&&e.key.toLowerCase()==='f'){
     if(VIEW==='gate'||signedOutVisitor()||(VIEW==='manga'&&MG.reader))return;
@@ -19087,7 +19105,7 @@ function navGetLayout(){
   if(Array.isArray(saved)&&saved.length)return JSON.parse(JSON.stringify(saved));
   return navDefaultLayout();
 }
-const NAV_ED={on:false,draft:null,addMode:'',drag:null,renId:null,holdTimer:null,rendered:false};
+const NAV_ED={on:false,draft:null,addMode:'',newPg:'overview',drag:null,renId:null,holdTimer:null,rendered:false};
 function navFindById(list,id){
   for(const x of list){
     if(x.id===id)return x;
@@ -19166,13 +19184,13 @@ function navRender(){
     const addUI=NAV_ED.addMode==='sec'
       ?`<form class="nav-add-box" id="nav-add-box"><div class="nav-add-field"><label for="nav-new-sec">Folder name</label><input id="nav-new-sec" type="text" maxlength="24" required></div><div class="nav-eb-row"><button type="submit" class="nav-edit-btn">Add folder</button><button type="button" class="nav-edit-btn" data-nav-ed="add-cancel">Close</button></div></form>`
       :NAV_ED.addMode==='page'
-      ?`<form class="nav-add-box" id="nav-add-box">
-        <div class="nav-add-field"><label for="nav-new-pg">Page</label><select id="nav-new-pg">${NAV_ADDABLE_PAGES.map(([p,l])=>`<option value="${p}">${esc(l)}</option>`).join('')}<option value="custom-url">Custom link</option></select></div>
-        <div class="nav-add-field" hidden><label for="nav-new-lbl">Link name (optional)</label><input id="nav-new-lbl" type="text" maxlength="24"></div>
-        <div class="nav-add-field" hidden><label for="nav-new-url">Link URL</label><input id="nav-new-url" type="url" placeholder="https://…"></div>
+      ?(()=>{const sel=NAV_ADDABLE_PAGES.find(x=>x[0]===NAV_ED.newPg)||['custom-url','Custom link','link'];const isCust=sel[0]==='custom-url';return `<form class="nav-add-box" id="nav-add-box">
+        <div class="nav-add-field"><label>Page</label><input type="hidden" id="nav-new-pg" value="${esc(sel[0])}"><button type="button" id="nav-new-pg-btn" class="mob-pick-btn" data-nav-ed="pick-pg"><span class="mp-l">${ic(sel[2]||'file')}<span>${esc(sel[1])}</span></span>${ic('search').replace('class="svi"','class="svi mp-s"')}</button></div>
+        <div class="nav-add-field"${isCust?'':' hidden'}><label for="nav-new-lbl">Link name (optional)</label><input id="nav-new-lbl" type="text" maxlength="24"></div>
+        <div class="nav-add-field"${isCust?'':' hidden'}><label for="nav-new-url">Link URL</label><input id="nav-new-url" type="url" placeholder="https://…"${isCust?' required':''}></div>
         <div class="nav-add-field"><label for="nav-new-parent">Location</label><select id="nav-new-parent"><option value="">Top level</option>${secs.map(s=>`<option value="${esc(s.id)}">${esc(s.label)}</option>`).join('')}</select></div>
         <div class="nav-eb-row"><button type="submit" class="nav-edit-btn">Add page</button><button type="button" class="nav-edit-btn" data-nav-ed="add-cancel">Close</button></div>
-      </form>`
+      </form>`})()
       :'';
     bar.innerHTML=`<div class="nav-edit-heading"><strong>Edit sidebar</strong><p>Drag to reorder. Select a name to rename it.</p></div>
       <div class="nav-eb-row"><button type="button" class="nav-edit-btn" data-nav-ed="add-sec" aria-expanded="${NAV_ED.addMode==='sec'}">${ic('plus')} Folder</button><button type="button" class="nav-edit-btn" data-nav-ed="add-pg" aria-expanded="${NAV_ED.addMode==='page'}">${ic('plus')} Page</button></div>
@@ -19383,12 +19401,17 @@ document.getElementById('app-nav').addEventListener('click',e=>{
       status.hidden=false;status.textContent='Save changes to apply the default layout.';
       document.querySelector('[data-nav-ed="reset"]')?.focus();return;
     }
+    if(act==='pick-pg'){
+      const items=[...NAV_ADDABLE_PAGES.map(([v,l,ico])=>({v,t:l,ic:ico,cat:v===NAV_ED.newPg?'Selected':'Page',k:v})),{v:'custom-url',t:'Custom link',ic:'link',cat:NAV_ED.newPg==='custom-url'?'Selected':'URL',k:'url external website'}];
+      cmdPick({title:'Choose sidebar page',placeholder:'Search page to add…',items,onPick:it=>{NAV_ED.newPg=it.v;navRender();document.getElementById(it.v==='custom-url'?'nav-new-url':'nav-new-pg-btn')?.focus()}});
+      return;
+    }
     if(act==='add-sec'||act==='add-pg'||act==='add-cancel'){
       const current=NAV_ED.addMode;
       const next=act==='add-sec'?'sec':act==='add-pg'?'page':'';
       NAV_ED.addMode=next===current?'':next;navRender();
       const focus=next||current;
-      if(NAV_ED.addMode)document.getElementById(focus==='sec'?'nav-new-sec':'nav-new-pg')?.focus();
+      if(NAV_ED.addMode)document.getElementById(focus==='sec'?'nav-new-sec':'nav-new-pg-btn')?.focus();
       else document.querySelector(`[data-nav-ed="${focus==='sec'?'add-sec':'add-pg'}"]`)?.focus();
       return;
     }
@@ -19504,6 +19527,21 @@ app.addEventListener('click',e=>{
   else if(a==='labs-all'){CFG.labs=CFG.labs.length===LABS.length?[]:LABS.map(([k])=>k);save();home()}
   else if(a==='start-page'){ls.set('amlq-start-page',b.dataset.v||'overview');settings()}
   else if(a==='mob-start-page'){ls.set('amlq-mobile-start-page',b.dataset.v||'');settings()}
+  else if(a==='mob-pick-desk'){
+    const d=mobGetDraft();
+    const items=MOB_START_OPTS().map(([v,l,ico])=>({v,t:l,ic:ico,cat:v===d.deskSp?'Current':'Page',k:v}));
+    cmdPick({title:'Desktop start page',placeholder:'Search desktop start page…',items,onPick:it=>{mobGetDraft().deskSp=it.v||'overview';settings()}});
+  }
+  else if(a==='mob-pick-mob'){
+    const d=mobGetDraft();
+    const items=[{v:'',t:'Same as desktop',ic:'link',cat:!d.mobSp?'Current':'Default',k:'default follow desktop'},...MOB_START_OPTS().map(([v,l,ico])=>({v,t:l,ic:ico,cat:v===d.mobSp?'Current':'Page',k:v}))];
+    cmdPick({title:'Mobile homepage',placeholder:'Search mobile homepage…',items,onPick:it=>{mobGetDraft().mobSp=it.v||'';settings()}});
+  }
+  else if(a==='mob-pick-add'){
+    const d=mobGetDraft();
+    const items=MOB_NAV_POOL.filter(([k])=>!d.nav.includes(k)).map(([v,l,ico])=>({v,t:l,ic:ico,cat:'Tab',k:v}));
+    cmdPick({title:'Add tab to mobile bar',placeholder:'Search tab to add…',items,onPick:it=>{const dr=mobGetDraft();if(!dr.nav.includes(it.v)&&dr.nav.length<5){dr.nav.push(it.v);settings()}}});
+  }
   else if(a==='mob-nav-toggle'){
     const k=b.dataset.v;if(!k)return;
     const d=mobGetDraft();
