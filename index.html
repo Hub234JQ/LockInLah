@@ -1675,6 +1675,27 @@ h3 small.mut{font-size:13px;font-weight:600;margin-left:6px}
 .mfs-item{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:9px;min-height:46px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--zone);color:var(--ink);font:600 13.5px/1.2 inherit;cursor:pointer;transition:border-color .12s,background .12s}
 .mfs-item:hover,.mfs-item:active{border-color:var(--co);background:color-mix(in srgb,var(--co) 16%,var(--zone));color:var(--co)}
 .mfs-item svg{flex:none}
+/* ---------- Settings: Live Mobile Preview Mockup ---------- */
+.mob-set-grid{display:grid;grid-template-columns:minmax(0,1fr) 200px;gap:18px;align-items:start}
+@media(max-width:680px){.mob-set-grid{grid-template-columns:1fr}.mob-prev-wrap{order:-1}}
+.mob-prev-wrap{display:flex;flex-direction:column;align-items:center;gap:6px}
+.mob-prev-phone{width:196px;height:310px;border-radius:26px;border:3px solid color-mix(in srgb,var(--co) 38%,var(--line));background:var(--bg);box-shadow:0 12px 32px rgba(0,0,0,.38);display:flex;flex-direction:column;overflow:hidden;position:relative;user-select:none}
+.mob-prev-top{display:flex;justify-content:space-between;align-items:center;padding:8px 14px 4px;font-size:10px;font-weight:700;color:var(--mut)}
+.mob-prev-notch{width:46px;height:9px;border-radius:999px;background:var(--line)}
+.mob-prev-body{flex:1;padding:8px 12px;display:flex;flex-direction:column;gap:8px;overflow:hidden}
+.mob-prev-h{display:flex;align-items:center;gap:6px;font:700 13px/1.2 'Space Grotesk',Inter,sans-serif;color:var(--ink)}
+.mob-prev-h svg{color:var(--co);width:15px;height:15px;flex:none}
+.mob-prev-sk{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.mob-prev-sk i{display:block;height:42px;border-radius:10px;background:var(--zone);border:1px solid var(--line)}
+.mob-prev-sk.wide{grid-template-columns:1fr}.mob-prev-sk.wide i{height:58px}
+.mob-prev-bar{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);align-items:center;padding:6px 6px 8px;border-top:1px solid var(--line);background:var(--zone);position:relative}
+.mob-prev-tab{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:var(--mut)}
+.mob-prev-tab .ic{width:28px;height:28px;border-radius:999px;display:grid;place-items:center}
+.mob-prev-tab svg{width:14px;height:14px}
+.mob-prev-tab.on .ic{background:color-mix(in srgb,var(--co) 18%,transparent);color:var(--co)}
+.mob-prev-tab.ctr .ic{width:38px;height:38px;margin-top:-18px;background:linear-gradient(145deg,var(--co),color-mix(in srgb,var(--co) 65%,#ff7ab6));color:var(--coi);box-shadow:0 0 0 3px var(--bg),0 4px 12px color-mix(in srgb,var(--co) 45%,transparent)}
+.mob-prev-tab.ctr svg{width:18px;height:18px}
+.mob-prev-cap{font-size:11.5px;color:var(--mut);text-align:center}
 .kk-video-time{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:12px;font-variant-numeric:tabular-nums}
 .kk-video-time progress{flex:1;min-width:0;height:8px;accent-color:var(--co)}
 .kk-word-line span{color:var(--mut)}
@@ -3716,12 +3737,21 @@ function applyTheme(){
 }
 function appearance(){
   const {theme,themeMode}=document.documentElement.dataset;
-  const startOpts=[['overview','Project'],['home','Quiz'],['tracker','Tracker'],...(FEAT.games?[['games','Games']]:[]),...(FEAT.games&&FEAT.manga?[['manga','Manga']]:[]),...(FEAT.games?[['anime-watch','Anime']]:[]),['profile','Profile']];
+  const startOpts=[['overview','Project','folder'],['home','Quiz','book'],['tracker','Tracker','clipboard'],...(FEAT.games?[['games','Games','gamepad']]:[]),...(FEAT.games&&FEAT.manga?[['manga','Manga','book']]:[]),...(FEAT.games?[['anime-watch','Anime','tv']]:[]),['profile','Profile','user']];
+  const deskSp=ls.get('amlq-start-page','overview')||'overview';
   const mobSp=ls.get('amlq-mobile-start-page','')||'';
-  const mobNavPool=[['overview','Project'],['home','Quiz'],['tracker','Tracker'],['fun','Fun'],['games','Games'],['manga','Manga'],['anime-watch','Anime'],['karaoke','Karaoke'],['rhythm','Rhythm'],['profile','Profile']];
+  const effMobSp=mobSp||deskSp;
+  const effMeta=startOpts.find(x=>x[0]===effMobSp)||['overview','Project','folder'];
+  const mobNavPool=[['overview','Project','folder'],['home','Quiz','book'],['tracker','Tracker','clipboard'],['fun','Fun','star'],['games','Games','gamepad'],['manga','Manga','book'],['anime-watch','Anime','tv'],['karaoke','Karaoke','music'],['rhythm','Rhythm','zap'],['profile','Profile','user']];
   const mobNavCur=ls.get('amlq-mobile-nav',null);
   const mobNavList=Array.isArray(mobNavCur)&&mobNavCur.length?mobNavCur:['overview','fun','profile'];
-  return `<div class="gap"></div><section class="zone"><h3>Start page (Desktop)</h3><p class="mut" style="margin:4px 0 10px;font-size:13px">Choose which page opens when you sign in on laptop/desktop.</p><div class="chips">${startOpts.map(([v,l])=>{const on=(ls.get('amlq-start-page','overview')||'overview')===v;return `<button type="button" class="chip${on?' on':''}" data-a="start-page" data-v="${v}" aria-pressed="${on}">${l}</button>`}).join('')}</div></section><div class="gap"></div><section class="zone"><h3>Mobile view</h3><p class="lbl" style="margin-top:6px">Mobile homepage</p><p class="mut" style="margin:2px 0 8px;font-size:12.5px">Pick a separate start page on phones, or follow desktop.</p><div class="chips">${[['','Same as desktop'],...startOpts].map(([v,l])=>{const on=mobSp===v;return `<button type="button" class="chip${on?' on':''}" data-a="mob-start-page" data-v="${v}" aria-pressed="${on}">${l}</button>`}).join('')}</div><p class="lbl" style="margin-top:14px">Mobile bottom navbar (${mobNavList.length} tabs)</p><p class="mut" style="margin:2px 0 8px;font-size:12.5px">Pick 2–5 tabs for your phone bar. With 3 or 5 tabs, the middle one is raised. Tap folders (Project / Fun) to pop open their pages.</p><div class="chips">${mobNavPool.map(([v,l])=>{const on=mobNavList.includes(v);return `<button type="button" class="chip${on?' on':''}" data-a="mob-nav-toggle" data-v="${v}" aria-pressed="${on}">${l}</button>`}).join('')}${mobNavCur?'<button type="button" class="chip" data-a="mob-nav-reset">Reset default</button>':''}</div></section><div class="gap"></div><section class="zone"><h3>Theme</h3><p class="lbl">Display mode</p><div class="chips">${THEME_MODES.map(mode=>`<button class="chip ${mode===themeMode?'on':''}" type="button" data-theme-mode="${mode}" aria-pressed="${mode===themeMode}">${mode[0].toUpperCase()+mode.slice(1)}</button>`).join('')}</div>
+  const midIdx=mobNavList.length>=3&&mobNavList.length%2===1?(mobNavList.length-1)>>1:-1;
+  const prevBar=mobNavList.map((k,i)=>{
+    const m=mobNavPool.find(x=>x[0]===k)||[k,k,'star'];
+    const isCtr=i===midIdx,isOn=!isCtr&&k===effMobSp;
+    return `<span class="mob-prev-tab${isCtr?' ctr':''}${isOn?' on':''}" title="${esc(m[1])}"><span class="ic">${ic(m[2])}</span></span>`;
+  }).join('');
+  return `<div class="gap"></div><section class="zone"><h3>Start page</h3><div class="chips" style="margin-top:8px">${startOpts.map(([v,l,i])=>{const on=deskSp===v;return `<button type="button" class="chip${on?' on':''}" data-a="start-page" data-v="${v}" aria-pressed="${on}">${ic(i)}<span>${l}</span></button>`}).join('')}</div></section><div class="gap"></div><section class="zone"><h3>Mobile layout</h3><div class="mob-set-grid" style="margin-top:10px"><div><p class="lbl" style="margin-top:0">Homepage</p><div class="chips">${[['','Same as desktop',''],...startOpts].map(([v,l,i])=>{const on=mobSp===v;return `<button type="button" class="chip${on?' on':''}" data-a="mob-start-page" data-v="${v}" aria-pressed="${on}">${i?ic(i):''}<span>${l}</span></button>`}).join('')}</div><p class="lbl" style="margin-top:14px">Bottom bar (${mobNavList.length} of 5)</p><div class="chips">${mobNavPool.map(([v,l,i])=>{const on=mobNavList.includes(v);return `<button type="button" class="chip${on?' on':''}" data-a="mob-nav-toggle" data-v="${v}" aria-pressed="${on}">${ic(i)}<span>${l}</span></button>`}).join('')}${mobNavCur?'<button type="button" class="chip" data-a="mob-nav-reset">Reset</button>':''}</div></div><div class="mob-prev-wrap"><div class="mob-prev-phone" aria-hidden="true"><div class="mob-prev-top"><span>9:41</span><span class="mob-prev-notch"></span><span>100%</span></div><div class="mob-prev-body"><div class="mob-prev-h">${ic(effMeta[2])}<span>${esc(effMeta[1])}</span></div><div class="mob-prev-sk"><i></i><i></i></div><div class="mob-prev-sk wide"><i></i></div></div><div class="mob-prev-bar">${prevBar}</div></div><span class="mob-prev-cap">Live phone preview</span></div></div></section><div class="gap"></div><section class="zone"><h3>Theme</h3><p class="lbl">Display mode</p><div class="chips">${THEME_MODES.map(mode=>`<button class="chip ${mode===themeMode?'on':''}" type="button" data-theme-mode="${mode}" aria-pressed="${mode===themeMode}">${mode[0].toUpperCase()+mode.slice(1)}</button>`).join('')}</div>
     <p class="lbl">Color palette</p><div class="theme-options">${Object.entries(THEMES).map(([id,[name,bg,accent,darkBg,darkAccent]])=>`<button type="button" class="theme-option" data-theme-choice="${id}" aria-pressed="${id===theme}" style="--sample-bg:light-dark(${bg},${darkBg});--sample:light-dark(${accent},${darkAccent})"><span class="theme-swatch" aria-hidden="true"></span>${name}</button>`).join('')}</div></section>`;
 }
 applyTheme();
@@ -18754,9 +18784,11 @@ function navRender(){
   let bar=document.getElementById('nav-edit-bar');
   if(!bar){bar=document.createElement('div');bar.id='nav-edit-bar';bar.className='nav-edit-bar';dest.after(bar)}
   if(!NAV_ED.on){
-    bar.innerHTML=`<button type="button" class="nav-edit-trigger" data-nav-ed="start" title="Or press & hold any sidebar item">${ic('pencil')}<span>Edit sidebar</span></button>`;
+    bar.style.borderTop='0';bar.style.paddingTop='0';
+    bar.innerHTML=`<button type="button" class="inst-btn" id="nav-edit-ico" data-nav-ed="start" title="Edit sidebar (or hold any item)" aria-label="Edit sidebar" style="width:32px;height:32px;align-self:flex-start;color:var(--mut)">${ic('pencil')}</button>`;
     navBindHold(dest);
   }else{
+    bar.style.borderTop='';bar.style.paddingTop='';
     const secs=items.filter(x=>x.type==='section');
     const addUI=NAV_ED.addMode==='sec'
       ?`<div class="nav-add-box"><input id="nav-new-sec" type="text" maxlength="24" placeholder="Folder name (e.g. Tools)"><div class="nav-eb-row"><button type="button" class="btn" data-nav-ed="add-sec-ok">Add</button><button type="button" class="chip" data-nav-ed="add-cancel">Cancel</button></div></div>`
