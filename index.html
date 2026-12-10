@@ -212,8 +212,7 @@ h1:focus,h2:focus,h3:focus,[tabindex="-1"]:focus{outline:none}.start-timer b{dis
 .pj-row span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .pj-card .pj-open{width:100%;min-height:32px;padding:4px 10px;font-size:12.5px;margin-top:2px}
 @media(max-width:1080px){.pj-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
-@media(max-width:680px){.pj-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:420px){.pj-grid{grid-template-columns:1fr}}
+@media(max-width:680px){.pj-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.pj-card{padding:10px!important;gap:5px}.pj-head b{font-size:13.5px}.pj-meta{font-size:11.5px;gap:3px}.pj-card .pj-open{min-height:30px;font-size:12px}}
 .ov-card h3,.ov-tlz h3{margin:0 0 4px}
 .ov-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
 .ov-kpi{background:var(--zone);border:1px solid var(--line);border-radius:14px;padding:12px 14px;min-width:0}
@@ -243,10 +242,12 @@ h1:focus,h2:focus,h3:focus,[tabindex="-1"]:focus{outline:none}.start-timer b{dis
 .tt-seg button{all:unset;cursor:pointer;padding:5px 11px;border-radius:8px;font:600 12.5px/1.1 inherit;color:var(--mut);white-space:nowrap;transition:background .15s,color .15s}
 .tt-seg button:hover{color:var(--ink)}
 .tt-seg button.on{background:var(--co);color:var(--coi)}
-.tt-proj-btn{display:inline-flex;align-items:center;gap:7px;min-height:34px;padding:4px 11px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:600 12.5px/1 inherit;cursor:pointer;max-width:210px;transition:border-color .15s}
+.tt-proj-btn{display:inline-flex;align-items:center;justify-content:space-between;gap:8px;min-height:34px;padding:4px 11px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:600 12.5px/1 inherit;cursor:pointer;min-width:170px;max-width:240px;transition:border-color .15s}
 .tt-proj-btn:hover,.tt-proj-btn:focus-visible{border-color:var(--co);outline:none}
-.tt-proj-btn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tt-proj-l{display:inline-flex;align-items:center;gap:7px;min-width:0;overflow:hidden}
+.tt-proj-l span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tt-proj-btn .svi{margin:0;width:14px;height:14px;flex:none;color:var(--co)}
+.tt-proj-btn>.svi:last-child{margin-left:auto;opacity:.8}
 .tt-sq{display:inline-flex!important;align-items:center;justify-content:center;min-width:34px;min-height:34px;padding:0 9px!important;border-radius:10px!important;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:600 12.5px/1 inherit;cursor:pointer;transition:border-color .15s,background .15s}
 .tt-sq:hover{border-color:var(--co)}
 .tt-sq.on{background:var(--co);border-color:var(--co);color:var(--coi)}
@@ -254,6 +255,20 @@ h1:focus,h2:focus,h3:focus,[tabindex="-1"]:focus{outline:none}.start-timer b{dis
 @media(max-width:640px){
   .dashboard-head{gap:10px}
   .dashboard-head .row{width:100%;justify-content:flex-start}
+  .dashboard-head.ov-head-row{flex-wrap:nowrap;align-items:center}
+  .dashboard-head.ov-head-row>div:first-child{min-width:0;flex:1}
+  .dashboard-head.ov-head-row h2{font-size:clamp(20px,5.5vw,26px);display:flex;align-items:center;gap:6px;flex-wrap:nowrap}
+  .dashboard-head.ov-head-row h2>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .dashboard-head.ov-head-row .row{width:auto;flex:none;flex-wrap:nowrap;gap:6px}
+  .dashboard-head.ov-head-row .ov-hico{min-width:36px;min-height:36px;height:36px;padding:0 8px!important}
+  .ov-list>li{flex-wrap:wrap;gap:8px 10px;align-items:flex-start}
+  .ov-date{width:46px;padding:5px 0}
+  .ov-date b{font-size:17px}
+  .ov-date span{font-size:10.5px}
+  .ov-list>li .ov-body-btn{flex:1 1 calc(100% - 82px)}
+  .ov-acts{width:100%;justify-content:flex-end;gap:6px;padding-left:68px}
+  .ov-acts .ov-ic{min-width:34px;min-height:34px;height:34px;padding:0 8px}
+  .pf-acct .chip,.pf-acct .btn{min-height:34px;padding:4px 10px;font-size:12.5px}
   .lf-bar{padding:10px 12px}
   .tt-fbar{gap:6px}
   .tt-fgrp{width:100%}
@@ -292,6 +307,8 @@ h1:focus,h2:focus,h3:focus,[tabindex="-1"]:focus{outline:none}.start-timer b{dis
 .sem-now{font-size:10px;font-weight:700;letter-spacing:.04em;padding:1px 6px;border-radius:99px;background:var(--co);color:#0b1020;margin-left:6px}
 .sem-brkpill{font-size:10.5px;padding:1px 7px;border-radius:99px;border:1px solid var(--line);color:var(--mut);margin-left:6px}
 .sem-evs{display:grid;gap:6px}
+.sem-more{width:100%;min-height:30px;padding:4px 10px;border-radius:8px;border:1px dashed var(--line);background:transparent;color:var(--co);font:600 12px/1 inherit;cursor:pointer;transition:border-color .15s,background .15s}
+.sem-more:hover{border-color:var(--co);background:color-mix(in srgb,var(--co) 10%,transparent)}
 .sem-ev{box-sizing:border-box;display:grid;gap:4px;width:100%;padding:8px 9px;border-radius:10px;background:var(--zone);border:1px solid var(--line);border-left:3px solid var(--co);text-align:left;transition:border-color .15s,background .15s}
 .sem-ev:hover{border-color:color-mix(in srgb,var(--co) 55%,var(--line))}
 .sem-ev-open{all:unset;cursor:pointer;display:grid;gap:3px;min-width:0;flex:1;text-align:left}
@@ -455,7 +472,7 @@ h1:focus,h2:focus,h3:focus,[tabindex="-1"]:focus{outline:none}.start-timer b{dis
 .feat-card .feat-sw{width:100%;justify-content:center;min-height:32px;padding:4px 10px;font-size:12.5px}
 .feat-empty{grid-column:1/-1;text-align:center;padding:18px;font-size:13px;color:var(--mut)}
 @media(max-width:1050px){.cls-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.feat-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
-@media(max-width:680px){.cls-grid{grid-template-columns:1fr}.feat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.sem-wk{flex:0 0 82vw;max-width:290px}.ov-tmeta{grid-template-columns:1fr}}
+@media(max-width:680px){.cls-grid{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 2px 12px;scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--co) 45%,var(--line)) transparent}.cls-day{flex:0 0 84vw;max-width:310px;scroll-snap-align:start}.feat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.sem-wk{flex:0 0 82vw;max-width:290px}.ov-tmeta{grid-template-columns:1fr}}
 @media(max-width:420px){.feat-grid{grid-template-columns:1fr}}
 .ov-ic{min-width:40px;min-height:40px;height:40px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;padding:0 10px}
 .ov-list{list-style:none;margin:14px 0 0;padding:0}
@@ -14928,7 +14945,7 @@ function ovClassesHTML(){
     const list=TT.hideEl?d.items.filter(c=>!c.elearn):d.items;
     return `<div class="cls-day${todayDow===d.day?' today':''}"><div class="cls-dh"><button type="button" class="linkbtn" style="text-decoration:none;color:inherit;font-weight:700" data-a="tt-open-day" data-v="${ovIso(dd)}" title="View full ${esc(d.label)} schedule">${esc(d.label)}</button>${todayDow===d.day?'<span class="sem-now">TODAY</span>':''}</div>${list.length?list.map(c=>`<div class="cls-item${c.elearn?' elearn':''}"><span class="cls-t">${esc(ovFmtTimeRange(c.time,TT.use24))}</span><strong>${esc(c.mod)}</strong><small>${esc(c.kind)}</small><small>${esc(c.loc)}${c.lec?' · '+esc(c.lec):''}</small><span class="cls-pill">${c.elearn?'E-Learning (No F2F)':'In-person'+(c.wks?' · '+esc(c.wks):'')}</span></div>`).join(''):`<div class="cls-free">No in-person classes</div>`}</div>`;
   }).join('')}</div>`;
-  return `<div class="sem-bar"><div><b>${esc(uiLbl('classes'))} (Mon – Fri)</b><p class="mut">${isCustom?'Imported weekly timetable':'NYP Year 2 Semester 2'} · ${esc(modeTxt)}</p></div><div class="sem-bar-acts"><div class="row" style="gap:4px"><button type="button" class="chip${TT.clsMode==='day'?' on':''}" data-a="tt-cls-mode" data-v="day">Day view</button><button type="button" class="chip${TT.clsMode==='week'?' on':''}" data-a="tt-cls-mode" data-v="week">Week</button></div></div></div>
+  return `<div class="sem-bar"><div><b>${esc(uiLbl('classes'))} (Mon – Fri)</b><p class="mut">${isCustom?'Imported weekly timetable':'NYP Year 2 Semester 2'} · ${esc(modeTxt)}</p></div><div class="sem-bar-acts"><div class="tt-seg" role="group" aria-label="Classes view"><button type="button" class="${TT.clsMode==='day'?'on':''}" data-a="tt-cls-mode" data-v="day">Day view</button><button type="button" class="${TT.clsMode==='week'?'on':''}" data-a="tt-cls-mode" data-v="week">Week</button></div></div></div>
   ${TT.clsBusy?`<p class="mut ov-msg" id="tt-cls-prog" role="status">⏳ ${esc(TT.clsBusy)}</p>`:''}
   ${dayBar}
   ${TT.clsMode==='day'?dayBody:weekBody}`;
@@ -15049,6 +15066,12 @@ function ttOpenSettings(){
   const onKey=ev=>{if(ev.key==='Escape'){saveLbls();bd.remove();document.removeEventListener('keydown',onKey)}};
   document.addEventListener('keydown',onKey);
 }
+function ovCenterTodayClass(){
+  requestAnimationFrame(()=>{
+    const grid=document.querySelector('.cls-grid'),tod=grid?.querySelector('.cls-day.today');
+    if(grid&&tod&&grid.scrollWidth>grid.clientWidth){grid.scrollLeft=Math.max(0,tod.offsetLeft-(grid.clientWidth-tod.offsetWidth)/2)}
+  });
+}
 function ovCenterNowWeek(){
   requestAnimationFrame(()=>{
     const strip=document.querySelector('.sem-strip'),now=strip?.querySelector('.sem-wk.now');
@@ -15085,12 +15108,15 @@ function ovSemesterHTML(items,allMode){
     const isPast=today>we;
     const isBrk=OV_Y2S2_BREAKS.includes(w);
     const evs=items.filter(e=>{const d=ovDay(e.date);return d>=ws&&d<=we});
+    const exp=OV.wkExp&&OV.wkExp.has(w);
+    const shown=evs.length>4&&!exp?evs.slice(0,4):evs;
+    const moreBtn=evs.length>4?`<button type="button" class="sem-more" data-a="sem-wk-exp" data-v="${w}">${exp?'Collapse':`Expand (+${evs.length-4} more)`}</button>`:'';
     weeks.push(`<div class="sem-wk${isNow?' now':''}${isPast?' past':''}${isBrk?' brk':''}">
       <div class="sem-wkh">
         <div><b>Week ${w}</b>${isNow?'<span class="sem-now">NOW</span>':''}${isBrk?'<span class="sem-brkpill">Term Break</span>':''}<div><small>${esc(fmtShort(ws))} – ${esc(fmtShort(we))}</small></div></div>
         <button type="button" class="sem-add" data-a="${addAct}" data-v="${esc(ovIso(ws))}" title="Add event to Week ${w}" aria-label="Add event to Week ${w}">＋</button>
       </div>
-      ${evs.length?`<div class="sem-evs">${evs.map(e=>{const k=OV_KINDS[e.kind]?e.kind:'other',ed=ovDay(e.date),n=ovIn(e.date),dn=ovIsDone(e),wd=ed.toLocaleDateString(undefined,det?{weekday:'short',day:'numeric',month:'short',year:'numeric'}:{weekday:'short',day:'numeric',month:'short'});return `<div class="sem-ev k-${k}${dn?' done':''}"><div class="sem-ev-top"><input type="checkbox" class="ov-done-cb" data-ov-done="${esc(e.id)}"${e._pid?` data-pid="${esc(e._pid)}"`:''}${dn?' checked':''} title="${dn?'Mark not done':'Mark done'}" aria-label="Mark ${esc(e.title)} done"><button type="button" class="sem-ev-open" data-a="ov-open-det" data-v="${esc(e.id)}"${e._pid?` data-pid="${esc(e._pid)}"`:''}><strong>${esc(e.title)}</strong><span class="sem-evd">${esc(wd)}${det?' · '+esc(ovWhen(n)):''}</span></button><div class="sem-ev-acts"><button type="button" class="sem-ebtn" data-a="ov-open-det" data-v="${esc(e.id)}"${e._pid?` data-pid="${esc(e._pid)}"`:''} title="View details" aria-label="View details for ${esc(e.title)}">${ic('eye')}</button><button type="button" class="sem-ebtn" data-a="${editAct}" data-v="${esc(e.id)}"${e._pid?` data-pid="${esc(e._pid)}"`:''} title="Edit" aria-label="Edit ${esc(e.title)}">${ic('pencil')}</button></div></div><div class="sem-evm">${ovItemTags(e,!det)}</div>${det&&e.desc?`<div class="sem-evdesc">${esc(e.desc)}</div>`:''}</div>`}).join('')}</div>`:`<p class="sem-empty">${isBrk?'Break — recharge':'No events'}</p>`}
+      ${evs.length?`<div class="sem-evs">${shown.map(e=>{const k=OV_KINDS[e.kind]?e.kind:'other',ed=ovDay(e.date),n=ovIn(e.date),dn=ovIsDone(e),wd=ed.toLocaleDateString(undefined,det?{weekday:'short',day:'numeric',month:'short',year:'numeric'}:{weekday:'short',day:'numeric',month:'short'});return `<div class="sem-ev k-${k}${dn?' done':''}"><div class="sem-ev-top"><input type="checkbox" class="ov-done-cb" data-ov-done="${esc(e.id)}"${e._pid?` data-pid="${esc(e._pid)}"`:''}${dn?' checked':''} title="${dn?'Mark not done':'Mark done'}" aria-label="Mark ${esc(e.title)} done"><button type="button" class="sem-ev-open" data-a="ov-open-det" data-v="${esc(e.id)}"${e._pid?` data-pid="${esc(e._pid)}"`:''}><strong>${esc(e.title)}</strong><span class="sem-evd">${esc(wd)}${det?' · '+esc(ovWhen(n)):''}</span></button><div class="sem-ev-acts"><button type="button" class="sem-ebtn" data-a="ov-open-det" data-v="${esc(e.id)}"${e._pid?` data-pid="${esc(e._pid)}"`:''} title="View details" aria-label="View details for ${esc(e.title)}">${ic('eye')}</button><button type="button" class="sem-ebtn" data-a="${editAct}" data-v="${esc(e.id)}"${e._pid?` data-pid="${esc(e._pid)}"`:''} title="Edit" aria-label="Edit ${esc(e.title)}">${ic('pencil')}</button></div></div><div class="sem-evm">${ovItemTags(e,!det)}</div>${det&&e.desc?`<div class="sem-evdesc">${esc(e.desc)}</div>`:''}</div>`}).join('')}${moreBtn}</div>`:`<p class="sem-empty">${isBrk?'Break — recharge':'No events'}</p>`}
     </div>`);
   }
   const modeToggle=allMode?`<div class="tt-seg" role="group" aria-label="Display mode"><button type="button" class="${TT.mode==='weeks'?'on':''}" data-a="tt-mode" data-v="weeks">Weeks</button><button type="button" class="${TT.mode==='list'?'on':''}" data-a="tt-mode" data-v="list">${esc(uiLbl('list'))}</button></div>`:'';
@@ -15101,7 +15127,7 @@ function ovSave(a){ls.set(ovKey(),a.slice(0,200));checkTimelineReminders()}
 const ovDay=d=>{const [y,m,dd]=d.split('-').map(Number);return new Date(y,m-1,dd)};
 const ovIn=d=>{const t=new Date();t.setHours(0,0,0,0);return Math.round((ovDay(d)-t)/864e5)};
 const ovWhen=n=>n===0?'Today':n===1?'Tomorrow':n===-1?'Yesterday':n>0?`In ${n} days`:`${-n} days ago`;
-const OV={form:false,edit:null,imp:null,msg:'',view:ls.get('amlq-ov-view','list')==='sem'?'sem':'list',prefillDate:'',detail:!!ls.get('amlq-ov-detail',false)};
+const OV={form:false,edit:null,imp:null,msg:'',view:ls.get('amlq-ov-view','list')==='sem'?'sem':'list',prefillDate:'',detail:!!ls.get('amlq-ov-detail',false),wkExp:new Set()};
 const ovMon=d=>d.toLocaleDateString(undefined,{month:'short'});
 /* ----- dates typed in any common format: "23/11", "23 Nov 2026", "Nov 23", "next fri", "in 3 days", "week 6 sun" (day first, like in Singapore) ----- */
 const OV_MON=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'],OV_WD=['sun','mon','tue','wed','thu','fri','sat'];
@@ -16125,7 +16151,7 @@ function timetablePage(){
   <section class="zone ov-tlz" id="tt-tl">
     ${TT.view==='classes'?'':`<div class="tt-fbar">
       <div class="tt-fgrp">
-        <button type="button" class="tt-proj-btn" data-a="tt-pick-proj" title="Filter by project">${ic('folder')}<span>${esc(curProjLabel)}</span>${ic('search')}</button>
+        <button type="button" class="tt-proj-btn" data-a="tt-pick-proj" title="Filter by project"><span class="tt-proj-l">${ic('folder')}<span>${esc(curProjLabel)}</span></span>${ic('search')}</button>
         <button type="button" class="tt-sq" data-a="ov-order" title="Change display order" aria-label="Change display order">${ic('sort')}</button>
       </div>
       <div class="tt-seg" role="group" aria-label="Filter by type">
@@ -16138,7 +16164,7 @@ function timetablePage(){
     ${OV.imp?ovImpHTML():''}
     ${TT.view==='classes'?ovClassesHTML():`${ovSemesterHTML(ev,true)}${TT.mode==='list'?`${up.length?`<ul class="ov-list">${up.map(item).join('')}</ul>`:ev.length?'<p class="mut" style="margin:14px 0 0">Nothing coming up.</p>':'<p class="mut" style="margin:14px 0 0">No dates yet. Click <b>＋</b>, <b>Import</b>, or load the Y2S2 schedule.</p>'}${past.length?`<details class="ov-past"><summary class="mut">Past (${past.length})</summary><ul class="ov-list">${past.map(item).join('')}</ul></details>`:''}`:''}`}
   </section>`;
-  TT.msg='';ovUpdateImport();if(TT.view==='sem'&&TT.mode==='weeks')ovCenterNowWeek();
+  TT.msg='';ovUpdateImport();if(TT.view==='sem'&&TT.mode==='weeks')ovCenterNowWeek();if(TT.view==='classes'&&TT.clsMode==='week')ovCenterTodayClass();
 }
 function landing(){
   if(signedOutVisitor()||EMPTY)return home();
@@ -16170,7 +16196,7 @@ function overviewPage(){
   const accCls=!tried?' quiet':acc>=70?' good':acc>=50?' ok':' low';
   const nextTask=tasks[0];
   const aiToday=aiTodayHTML();
-  app.innerHTML=`<div class="dashboard-head"><div><h2 id="ov-head">📁 <span>${esc(PNAME)}</span>${EMPTY?'':'<button class="ov-ren" data-a="ov-rename" title="Rename project" aria-label="Rename project">✏️</button>'}</h2><p class="mut">Project overview</p></div><div class="row"><button class="btn alt ov-hico" data-a="timetable-open" title="Timetable" aria-label="Timetable">${ic('calendar')}</button><button class="btn alt ov-hico" data-a="obs-open" title="Obsidian notes" aria-label="Obsidian notes">${ic('obsidian')}</button><button class="btn alt ov-hico" data-a="projects" title="Switch project" aria-label="Switch project">${ic('folder')}</button></div></div>
+  app.innerHTML=`<div class="dashboard-head ov-head-row"><div><h2 id="ov-head">📁 <span>${esc(PNAME)}</span>${EMPTY?'':'<button class="ov-ren" data-a="ov-rename" title="Rename project" aria-label="Rename project">✏️</button>'}</h2><p class="mut">Project overview</p></div><div class="row"><button class="btn alt ov-hico" data-a="timetable-open" title="Timetable" aria-label="Timetable">${ic('calendar')}</button><button class="btn alt ov-hico" data-a="obs-open" title="Obsidian notes" aria-label="Obsidian notes">${ic('obsidian')}</button><button class="btn alt ov-hico" data-a="projects" title="Switch project" aria-label="Switch project">${ic('folder')}</button></div></div>
   <div class="ov-kpis">${kpi(`${tried}<i>/${all.t}</i>`,'questions tried','home','','',all.t?(tried?(all.t-tried)+' left to try':'Tap to start'):'Add notes to make questions',ring)}${kpi(tried?acc+'%':'Not yet','right so far','home',accCls,'target',tried?(all.w?all.w+' wrong to review':'No wrong answers 🎉'):'Answer a few to see')}${kpi(tu?(tasks.length||'All clear'):'–',tu?(tasks.length?'to-do left':'no to-dos'):'sign in for to-do',tu?'tracker-open':'see-login',tu&&!tasks.length?' quiet':'','clipboard',tu?(nextTask?'Next: '+esc(nextTask.text):'Add a task in Tracker'):'')}${kpi(next?esc(ovWhen(nIn)):'Add date',next?'until '+esc(next.title):'next test','ov-jump',next&&nIn<=7?' soon':(next?'':' quiet'),'calendar',next?esc(ovDay(next.date).toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short'})):'Get a countdown')}</div>
   <div class="gap"></div>
   <div class="ov-grid">
@@ -20979,6 +21005,13 @@ app.addEventListener('click',e=>{
   else if(a==='tt-open-day'){if(b.dataset.v){TT.selDate=b.dataset.v;TT.clsMode='day';ls.set('amlq-cls-mode','day');timetablePage()}}
   else if(a==='ov-order')ovOpenOrderModal();
   else if(a==='ov-imp-dup'){if(OV.imp){OV.imp.dupMode=b.dataset.v||'overwrite';if(VIEW==='timetable')timetablePage();else overviewPage()}}
+  else if(a==='sem-wk-exp'){
+    const w=Number(b.dataset.v||0);if(!w)return;
+    const strip=document.getElementById('sem-strip'),prevL=strip?strip.scrollLeft:0;
+    if(OV.wkExp.has(w))OV.wkExp.delete(w);else OV.wkExp.add(w);
+    if(VIEW==='timetable')timetablePage();else overviewPage();
+    requestAnimationFrame(()=>{const s=document.getElementById('sem-strip');if(s)s.scrollLeft=prevL});
+  }
   else if(a==='sem-scroll'){
     const strip=document.getElementById('sem-strip');if(!strip)return;
     const dir=Number(b.dataset.v||0);
