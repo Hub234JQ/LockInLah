@@ -18658,14 +18658,14 @@ function updateNavigation(){
   const si=nav.querySelector('[data-page="signin"]');if(si)si.hidden=!out;
   const hasNav=k=>!!nav.querySelector(`.nav-destinations [data-page="${k}"]:not([hidden])`);
   const subGame=VIEW==='chess'?'chess':['guess','webquiz'].includes(VIEW)?'anime-play':VIEW==='arcade'?(ARC.game==='karaoke'?'karaoke':ARC.game==='rhythm'?'rhythm':'puzzles'):'';
-  const subProf=['settings','friends','leaderboard'].includes(VIEW)?VIEW:'';
+  const subProf=['settings','friends','leaderboard','help'].includes(VIEW)?VIEW:'';
   const page=VIEW==='bonus-quiz'?'watch-folder'
     :VIEW==='manga'?'manga'
     :VIEW==='anime-watch'?(hasNav('anime-watch')?'anime-watch':'fun')
     :['tracker','tracker-locked'].includes(VIEW)?'tracker'
     :['overview','proj','obsidian'].includes(VIEW)?'overview'
     :subProf?(hasNav(subProf)?subProf:'profile')
-    :['music','profile','help'].includes(VIEW)?VIEW
+    :['music','profile'].includes(VIEW)?VIEW
     :VIEW==='admin'?'profile'
     :subGame?(hasNav(subGame)?subGame:'games')
     :['games','restricted-anime'].includes(VIEW)?'games'
@@ -18707,8 +18707,7 @@ const navDefaultLayout=()=>[
     {id:'p-anime',type:'page',page:'anime-watch',label:'Anime',icon:'tv'},
     {id:'p-watch',type:'page',page:'watch-folder',label:'Smart Watch Folder',icon:'film'}
   ]},
-  {id:'p-profile',type:'page',page:'profile',label:'Profile',icon:'user'},
-  {id:'p-help',type:'page',page:'help',label:'Help',icon:'help'}
+  {id:'p-profile',type:'page',page:'profile',label:'Profile',icon:'user'}
 ];
 function navGetLayout(){
   const saved=ls.get(NAV_LAYOUT_KEY,null);
