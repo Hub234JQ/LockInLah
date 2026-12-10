@@ -16750,7 +16750,7 @@ function updateAppView(){
   if(VIEW!=='guess'){pauseGuessClock();if(songPreviewTick!=null)stopSongPreview()}
   /* not signed in (or a guest player): only the sign-in page, the live game and (signed out) the Games pages are allowed */
   let locked=false;try{locked=GATE&&(!SY.user||SY.user.isAnonymous)}catch(e){}
-  if(locked&&!['gate','live'].includes(VIEW)&&!(VIEW==='chess'&&GUEST&&CH?.online)&&!(signedOutVisitor()&&OPEN_VIEWS.includes(VIEW))){if(GUEST&&liveGame?.room){VIEW='live';return drawLiveGame()}return gate()}
+  if(locked&&!['gate','live','tkview'].includes(VIEW)&&!(VIEW==='chess'&&GUEST&&CH?.online)&&!(signedOutVisitor()&&OPEN_VIEWS.includes(VIEW))){if(GUEST&&liveGame?.room){VIEW='live';return drawLiveGame()}return gate()}
   if(VIEW==='tracker'&&!trackerUser())return trackerPage(); /* signed out while on the Tracker */
   if(VIEW!=='live'&&!(VIEW==='chess'&&GUEST))document.body.classList.remove('kp-on');
   updateNavigation();
@@ -17429,7 +17429,7 @@ function handleGoogleSession(user){
     return;
   }
   AUTH_SCREEN.mode='login';
-  if(GATE){ENTERED=false;closeModal();CHATOPEN=false;chatUI();if(!signedOutVisitor()||!OPEN_VIEWS.includes(VIEW))gate()}
+  if(GATE){ENTERED=false;closeModal();CHATOPEN=false;chatUI();if(VIEW!=='tkview'&&(!signedOutVisitor()||!OPEN_VIEWS.includes(VIEW)))gate()}
   else{syncStatus('');if(VIEW==='settings')settings()}
 }
 function requireAppRegistration(){
