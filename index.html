@@ -73,7 +73,7 @@ input:where(:not([type]),[type=text],[type=password],[type=number],[type=url],[t
 input:where(:not([type]),[type=text],[type=password],[type=url],[type=email],[type=search]):not([hidden]),textarea{width:100%}
 input::placeholder,textarea::placeholder{color:var(--mut);opacity:1}
 input[type=number]{width:min(100%,8rem);font-variant-numeric:tabular-nums}
-select{padding-inline-end:24px}
+select{appearance:none;-webkit-appearance:none;padding-inline-end:36px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%239aa3bd' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;background-size:14px 14px}
 textarea{min-height:120px;resize:vertical}
 input:is([type=checkbox],[type=range]){accent-color:var(--co)}
 input[type=file]:not([hidden]){padding:5px}
@@ -1713,7 +1713,7 @@ body:has(.privacy-dialog[open]){overflow:hidden}
 .tk-who{font-size:12.5px;font-weight:600;border:1px solid var(--line);border-radius:999px;padding:2px 9px}.tk-target{margin-top:12px;max-width:360px}
 .tk-role{font-size:13px;font-weight:600;color:var(--co);background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:3px 10px}
 .tk-acts{margin-left:auto;display:flex;flex-wrap:wrap;align-items:center;gap:6px}
-.tk-acts select,#tk-whof{appearance:none;-webkit-appearance:none;min-height:40px;height:40px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:600 13.5px/1 inherit;cursor:pointer;transition:border-color .15s}
+.tk-acts select,#tk-whof{min-height:40px;height:40px;padding:0 34px 0 12px;border-radius:10px;border:1px solid var(--line);background-color:var(--bg);color:var(--ink);font:600 13.5px/1 inherit;cursor:pointer;transition:border-color .15s}
 .tk-acts select:hover,#tk-whof:hover,.tk-acts select:focus-visible,#tk-whof:focus-visible{border-color:var(--co);outline:none}
 .tk-top-meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-top:6px;font-size:12.5px;color:var(--mut)}
 .tk-top-meta a{color:var(--co);font-weight:600;text-decoration:none;display:inline-flex;align-items:center;gap:4px}
@@ -2002,7 +2002,7 @@ h3 small.mut{font-size:13px;font-weight:600;margin-left:6px}
 .mob-form-col{display:flex;flex-direction:column;gap:12px}
 .mob-field{display:flex;flex-direction:column;gap:5px}
 .mob-field label{font-size:12px;font-weight:600;color:var(--mut)}
-.mob-field select{width:100%;max-width:260px;min-height:38px;padding:6px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:500 13.5px/1.2 inherit}
+.mob-field select{width:100%;max-width:260px;min-height:38px;padding:6px 34px 6px 12px;border-radius:10px;border:1px solid var(--line);background-color:var(--bg);color:var(--ink);font:500 13.5px/1.2 inherit}
 @media(max-width:520px){.mob-field select{max-width:none}}
 .mob-bar-pills{display:flex;flex-wrap:wrap;gap:7px;align-items:center;margin-top:2px}
 .mob-bar-pill{display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:4px 10px;border-radius:999px;border:1px solid color-mix(in srgb,var(--co) 40%,var(--line));background:color-mix(in srgb,var(--co) 12%,var(--bg));color:var(--ink);font:600 12.5px/1 inherit}
@@ -15809,6 +15809,16 @@ ${raw}`;
   }catch(e){I.msg=typeof errMsg==='function'?errMsg(e):'The AI could not read it.'}
   I.busy=false;notice.finish(I.msg);if((VIEW==='overview'||VIEW==='timetable')&&OV.imp===I){if(VIEW==='timetable')timetablePage();else overviewPage()}
 }
+function ovInferTestMeta(title,desc,kind){
+  if(kind!=='test')return {};
+  const txt=String((title||'')+' '+(desc||'')).toLowerCase();
+  const isNonProctor=/\b(non[-\s]?proctor(?:ed)?|online\s+(?:test|quiz|exam)|async(?:hronous)?\s+(?:test|quiz))\b/.test(txt);
+  const tProctor=isNonProctor?'non-proctored':'proctored';
+  const tBook=/\bopen[-\s]?book\b/.test(txt)?'open':/\bclosed?[-\s]?book\b/.test(txt)?'closed':'';
+  const hasPract=/\bpractical\b/.test(txt),hasMcq=/\b(mcq|saq|multiple\s*choice|short\s*answer)\b/.test(txt);
+  const tFmt=hasPract&&hasMcq?'both':hasPract?'practical':hasMcq?'mcq-saq':'';
+  return {tProctor,...(tBook?{tBook}:{}),...(tFmt?{tFmt}:{})};
+}
 function ovImpAdd(){
   const I=OV.imp;if(!I)return;
   const selected=I.list.filter(it=>it.on);
@@ -15826,7 +15836,8 @@ function ovImpAdd(){
     const byPid=new Map();
     for(const it of selected){
       const desc=String(it.desc||(it.src&&it.src.trim()!==it.title.trim()?it.src:'')||'').replace(/\s+/g,' ').trim().slice(0,400);
-      const record={title:it.title.trim().slice(0,100),date:ovImpDate(it),kind:Object.hasOwn(OV_KINDS,it.kind)?it.kind:'other',...(desc?{desc}:{})};
+      const kd=Object.hasOwn(OV_KINDS,it.kind)?it.kind:'other';
+      const record={title:it.title.trim().slice(0,100),date:ovImpDate(it),kind:kd,...ovInferTestMeta(it.title,desc,kd),...(desc?{desc}:{})};
       const hint=(record.title+' '+(it.file||'')).toLowerCase();
       const match=projs.find(pr=>new RegExp('\\b'+pr.name.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\b').test(hint));
       const pid=match?match.id:fallbackPid;
@@ -15852,7 +15863,8 @@ function ovImpAdd(){
   const updatedIds=new Set();
   for(const it of selected){
     const desc=String(it.desc||(it.src&&it.src.trim()!==it.title.trim()?it.src:'')||'').replace(/\s+/g,' ').trim().slice(0,400);
-    const record={title:it.title.trim().slice(0,100),date:ovImpDate(it),kind:Object.hasOwn(OV_KINDS,it.kind)?it.kind:'other',...(desc?{desc}:{})};
+    const kd=Object.hasOwn(OV_KINDS,it.kind)?it.kind:'other';
+    const record={title:it.title.trim().slice(0,100),date:ovImpDate(it),kind:kd,...ovInferTestMeta(it.title,desc,kd),...(desc?{desc}:{})};
     const existing=byId.get(it.updateId);
     if(existing){
       if(updatedIds.has(existing.id)){skipped++;continue}
@@ -16082,7 +16094,7 @@ function ovCloseModal(){
 }
 function ovOpenModal(e,allMode){
   document.getElementById('ov-modal-bd')?.remove();
-  const v=e||{title:'',date:(allMode?TT.prefillDate:OV.prefillDate)||'',kind:'test',tProctor:'',tBook:'',tFmt:'',desc:''};
+  const v=e?{...e,tProctor:e.kind==='test'&&!e.tProctor?'proctored':(e.tProctor||'')}:{title:'',date:(allMode?TT.prefillDate:OV.prefillDate)||'',kind:'test',tProctor:'proctored',tBook:'',tFmt:'',desc:''};
   const isTest=(v.kind||'test')==='test';
   const projs=allMode?ovAllProjects():[];
   const defPid=e?._pid||(TT.proj!=='all'?TT.proj:(tkPid()||'aml'));
