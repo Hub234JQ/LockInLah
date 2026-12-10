@@ -192,6 +192,17 @@ Use **Space** to play or pause and **←** or **→** to skip 10 seconds across 
 
 **Download video** exports one MP4 with audio on the device. You can switch pages inside LockInLah while it works. Keep the browser tab open. Export progress and cancellation are available from other pages. **Back to setup** asks before closing the player, and a running export continues after you confirm. If the faster encoder is unavailable, choose **Export in real time**. **Fastest · source resolution** copies compatible video and matches the audio separately when needed. Mixed video formats encode at the largest source resolution. Choose **Fast · 360p** when a smaller file is more important.
 
+## Video downloads
+
+Use **Fun → Anime Watch → Downloads** to send an episode page, a YouTube video, or a direct media URL to the local downloader. The **Download** button on a title page can fill in the active video or a YouTube link you’ve pasted. Downloads run on the computer that opens the helper and save to `Downloads/LockInLah` by default.
+
+1. On Windows, install Python 3.10 or later. Save [start-video-downloader.cmd](tools/start-video-downloader.cmd) and [video-downloader.py](tools/video-downloader.py) in the same folder, then run the launcher. It installs yt-dlp in an isolated environment on first run.
+2. In LockInLah, paste an individual episode or video URL and select **Open downloader**. In the local tab, select **Download video**.
+
+On macOS or Linux, install `yt-dlp[default]` in a Python virtual environment and run `python tools/video-downloader.py --open` with that environment active. For YouTube, install a supported JavaScript runtime such as Deno or Node.js. FFmpeg allows yt-dlp to combine separate audio and video streams.
+
+Use links you have permission to download. Site support depends on yt-dlp and the media the site provides. If a video page is unsupported and the site supplies a direct media link, try that link. A playlist link downloads its first item. Use the individual video URL to choose a different one.
+
 ## Development handoff
 
 Codex and Claude record each completed change and its verification in the shared [development handoff](docs/HANDOFF.md).
