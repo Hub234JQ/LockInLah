@@ -130,7 +130,7 @@ h1:focus,h2:focus,h3:focus,[tabindex="-1"]:focus{outline:none}.start-timer b{dis
 @media(min-width:601px){.nav-sec-wrap{display:block}.nav-grp{display:flex;align-items:center;gap:2px}.nav-grp>button[data-page]{flex:1;min-width:0}.nav-destinations .nav-caret{display:grid;place-items:center;flex:none;width:34px;min-height:34px;padding:0;border-radius:8px;color:var(--mut);transition:transform .15s}.nav-caret[aria-expanded=false]{transform:rotate(-90deg)}.nav-sub.collapsed{display:none}.nav-sub{display:flex;flex-direction:column;gap:2px;margin:-2px 0 4px}.nav-destinations .nav-sub button{padding-left:34px;min-height:38px;font-size:14px}}
 .nav-edit-bar{display:none}
 @media(min-width:601px){
-  .nav-edit-bar{display:flex;flex-direction:column;gap:6px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+  .nav-edit-bar{display:flex;flex-direction:column;gap:6px;margin-top:0;padding-top:10px;border-top:1px solid var(--line);flex:none}
   .nav-edit-bar .nav-eb-row{display:flex;gap:6px}
   .nav-edit-bar .chip,.nav-edit-bar .btn{min-height:32px;padding:5px 10px;font-size:12px;justify-content:center;flex:1}
   .nav-edit-trigger{width:100%;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:34px;padding:6px 10px;border-radius:10px;border:1px dashed var(--line);background:transparent;color:var(--mut);font:600 12.5px/1 inherit;cursor:pointer;transition:border-color .15s,color .15s,background .15s}
@@ -149,9 +149,10 @@ h1:focus,h2:focus,h3:focus,[tabindex="-1"]:focus{outline:none}.start-timer b{dis
   .nav-editing .nav-dragging{opacity:.35;transform:scale(.95);animation:none!important}
   .nav-editing .nav-drop-before{box-shadow:0 -2.5px 0 0 var(--co)!important;transform:translateY(2px)}
   .nav-editing .nav-drop-inside{border-color:var(--co)!important;background:color-mix(in srgb,var(--co) 20%,var(--zone))!important;box-shadow:0 0 0 3px color-mix(in srgb,var(--co) 25%,transparent);transform:scale(1.025)}
-  .nav-add-box{display:flex;flex-direction:column;gap:6px;padding:8px;border-radius:10px;border:1px solid var(--line);background:var(--zone);margin-top:2px;animation:navEditPop .18s ease}
-  .nav-add-box input,.nav-add-box select{width:100%;padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:12.5px}
-  .nav-reset-lnk{background:none;border:0;color:var(--mut);font:500 11.5px/1.2 inherit;padding:4px 0 2px;cursor:pointer;text-align:center;width:100%}
+  .nav-add-box{display:flex;flex-direction:column;gap:6px;padding:8px;border-radius:10px;border:1px solid color-mix(in srgb,var(--co) 30%,var(--line));background:var(--zone);margin-top:2px;animation:navEditPop .18s ease}
+  .nav-add-box input,.nav-add-box select{width:100%;min-height:34px;padding:5px 8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:12.5px;box-sizing:border-box}
+  .nav-add-box input:focus,.nav-add-box select:focus{outline:none;border-color:var(--co)}
+  .nav-reset-lnk{background:none;border:0;color:var(--mut);font:500 11.5px/1.2 inherit;padding:2px 0;cursor:pointer;text-align:center;width:100%}
   .nav-reset-lnk:hover{color:var(--ink);text-decoration:underline}
 }
 @keyframes navEditPop{from{opacity:0;transform:translateY(-4px) scale(.97)}to{opacity:1;transform:none}}
@@ -250,9 +251,9 @@ h1:focus,h2:focus,h3:focus,[tabindex="-1"]:focus{outline:none}.start-timer b{dis
 /* tablet/laptop/desktop: navigation is a left sidebar (phones keep the bottom bar) */
 @media(min-width:601px){
   .app-nav{--sbw:210px;position:fixed;top:0;bottom:0;left:0;width:var(--sbw);border-bottom:0;border-right:1px solid var(--line)}
-  .app-nav .nav-inner{max-width:none;height:100%;padding:18px 12px;display:flex;flex-direction:column;gap:14px}
-  .nav-brand{display:flex;align-items:center;justify-content:space-between;gap:8px;font:700 17px 'Space Grotesk',Inter,sans-serif;color:var(--co);padding:4px 10px 10px;border-bottom:1px solid var(--line)}
-  .nav-destinations{grid-auto-flow:row;grid-template-columns:1fr;gap:4px}
+  .app-nav .nav-inner{max-width:none;height:100%;padding:16px 12px 14px;display:flex;flex-direction:column;gap:12px;overflow:hidden;box-sizing:border-box}
+  .nav-brand{flex:none;display:flex;align-items:center;justify-content:space-between;gap:8px;font:700 17px 'Space Grotesk',Inter,sans-serif;color:var(--co);padding:4px 10px 10px;border-bottom:1px solid var(--line)}
+  .nav-destinations{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;align-content:start;grid-auto-flow:row;grid-template-columns:1fr;gap:4px;padding-right:2px}
   .nav-destinations button{text-align:left;padding:10px 14px;font-size:15px;min-height:44px}
   .nav-ic{display:inline-block;width:24px;margin-right:8px}
   .app-nav .now-strip{margin-top:auto;flex-wrap:wrap}
@@ -17150,7 +17151,7 @@ function navRender(){
       :NAV_ED.addMode==='page'
       ?`<div class="nav-add-box"><select id="nav-new-pg">${NAV_ADDABLE_PAGES.map(([p,l])=>`<option value="${p}">${esc(l)}</option>`).join('')}<option value="custom-url">Custom link (https://…)</option></select><input id="nav-new-lbl" type="text" maxlength="24" placeholder="Custom label (optional)" hidden><input id="nav-new-url" type="url" placeholder="https://..." hidden><select id="nav-new-parent"><option value="">Top level</option>${secs.map(s=>`<option value="${esc(s.id)}">In ${esc(s.label)}</option>`).join('')}</select><div class="nav-eb-row"><button type="button" class="btn" data-nav-ed="add-pg-ok">Add</button><button type="button" class="chip" data-nav-ed="add-cancel">Cancel</button></div></div>`
       :'';
-    bar.innerHTML=`<div class="mut" style="font-size:11px;text-align:center;margin-bottom:2px">Drag to move · Tap name to rename</div><div class="nav-eb-row"><button type="button" class="chip" data-nav-ed="add-sec">＋ Folder</button><button type="button" class="chip" data-nav-ed="add-pg">＋ Page</button></div>${addUI}<div class="nav-eb-row"><button type="button" class="btn" data-nav-ed="save">Save</button><button type="button" class="chip" data-nav-ed="cancel">Cancel</button></div><button type="button" class="nav-reset-lnk" data-nav-ed="reset">Reset default</button>`;
+    bar.innerHTML=`<div class="mut" style="font-size:11px;text-align:center;margin-bottom:2px">Drag to move · Tap name to rename</div><div class="nav-eb-row"><button type="button" class="chip${NAV_ED.addMode==='sec'?' on':''}" data-nav-ed="add-sec">＋ Folder</button><button type="button" class="chip${NAV_ED.addMode==='page'?' on':''}" data-nav-ed="add-pg">＋ Page</button></div>${addUI}<div class="nav-eb-row"><button type="button" class="btn" data-nav-ed="save">Save</button><button type="button" class="chip" data-nav-ed="cancel">Cancel</button></div><button type="button" class="nav-reset-lnk" data-nav-ed="reset">Reset default</button>`;
     const pgSel=document.getElementById('nav-new-pg');
     if(pgSel)pgSel.onchange=()=>{const cu=pgSel.value==='custom-url';document.getElementById('nav-new-lbl').hidden=!cu;document.getElementById('nav-new-url').hidden=!cu};
     const ri=document.getElementById('nav-ren-in');
