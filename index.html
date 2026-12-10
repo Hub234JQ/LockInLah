@@ -16763,10 +16763,10 @@ async function obsidianOpen(){
   state.busy=false;obsidianDraw(state);obsidianAutoSync();
 }
 function obsidianAutoSync(){
-  if(!FEAT.obsidian)return;
+  if(!FEAT.obsidian||!folderSyncOn())return;
   const state=obsidianState;
   if(VIEW==='obsidian'&&state?.folder?.handle&&document.visibilityState==='visible'&&
-      !state.busy&&Date.now()-(state.checked||0)>=60000)obsidianSync(state,{quiet:true});
+      !state.busy&&Date.now()-(state.checked||0)>=folderSyncMs())obsidianSync(state,{quiet:true});
 }
 async function obsidianAction(action,path){
   const state=obsidianState;
@@ -18818,8 +18818,23 @@ function settingsProvider(){
   const current=provNow();
   return PROVS[SETP]?.key&&!PROVS[SETP].hidden?SETP:current&&!PROVS[current].hidden?current:'gemini';
 }
+const folderSyncOn=()=>ls.get('amlq-folder-sync-on',true)!==false;
+const folderSyncMs=()=>Number(ls.get('amlq-folder-sync-ms',86400000))||86400000;
+const folderSyncLbl=()=>{const m=folderSyncMs();return m<=900000?'15 min':m<=3600000?'1 hr':m<=21600000?'6 hr':m<=86400000?'1 day':'3 days'};
+function folderSyncSettings(){
+  const on=folderSyncOn(),ms=folderSyncMs();
+  const opts=[[900000,'15 min'],[3600000,'1 hr'],[21600000,'6 hr'],[86400000,'1 day'],[259200000,'3 days']];
+  return `<div class="gap"></div><section class="zone">
+    <div class="set-row"><div><h3>📁 Folder auto-sync</h3><p class="mut">Automatically check linked Tracker &amp; Obsidian folders for new or updated .md files.</p></div>
+      <div class="chips"><button type="button" class="chip${on?' on':''}" aria-pressed="${on}" data-a="fsync-on" data-v="1">On</button><button type="button" class="chip${!on?' on':''}" aria-pressed="${!on}" data-a="fsync-on" data-v="0">Off</button></div>
+    </div>
+    ${on?`<div class="set-row" style="margin-top:10px;padding-top:10px;border-top:1px solid var(--line)"><div><b>Sync interval</b><p class="mut" style="margin:2px 0 0;font-size:12.5px">How often linked folders check for changes automatically (you can always tap ↻ manually).</p></div>
+      <div class="chips">${opts.map(([v,l])=>`<button type="button" class="chip${ms===v?' on':''}" aria-pressed="${ms===v}" data-a="fsync-ms" data-v="${v}">${l}</button>`).join('')}</div>
+    </div>`:''}
+  </section>`;
+}
 let SETTAB=ls.get('amlq-settab','look');
-function settings(){VIEW='settings';RV=null;const g={look:appearance(),study:'',features:featuresSettings()+musicSourcesSettings()+timelineRemindersSettings(),ai:'',account:''};let h=`<div class="gap"></div><section class="zone"><div class="set-row"><div><h3>💬 Chat history</h3><p class="mut">Auto-delete Revi chat messages after a while.</p></div>
+function settings(){VIEW='settings';RV=null;const g={look:appearance(),study:'',features:featuresSettings()+folderSyncSettings()+musicSourcesSettings()+timelineRemindersSettings(),ai:'',account:''};let h=`<div class="gap"></div><section class="zone"><div class="set-row"><div><h3>💬 Chat history</h3><p class="mut">Auto-delete Revi chat messages after a while.</p></div>
     <div class="chips">${[[0,'Keep'],[1,'1 day'],[7,'7 days'],[30,'30 days']].map(([d,l])=>`<button class="chip ${ls.get(CHAT_RETENTION,0)===d?'on':''}" aria-pressed="${ls.get(CHAT_RETENTION,0)===d}" data-a="chat-ret" data-v="${d}">${l}</button>`).join('')}</div></div></section>`;const chatHist=h;h='';g.account=syncHTML();
     if(!(window.claude&&window.claude.use)){
       if(OLLAMA_LOCAL)h+=ollamaSettings();
@@ -20182,7 +20197,8 @@ function tkDirBarHTML(){
   const name=ls.get(tkDirNameKey(),'');
   if(!name)return '';
   const need=TK_DIR.need===tkDirKey();
-  return `<div class="lf-bar" style="margin-top:10px;margin-bottom:0"><div class="lf-bar-info"><b>Auto-sync folder: ${esc(name)}</b><span class="lf-path">${need?'Click sync to allow folder access':'Auto-syncs once a day · tap ↻ anytime'}</span></div><div class="lf-bar-acts"><button type="button" class="chip ov-ic" data-tk="dir-sync"${TK_DIR.busy?' disabled':''} title="${need?'Allow & sync now':'Sync folder now'}" aria-label="Sync folder now">${ic('refresh')}</button><button type="button" class="btn alt ov-hico" data-tk="dir-link" title="Change auto-sync folder" aria-label="Change auto-sync folder">${ic('folder')}</button><button type="button" class="chip ov-ic" data-tk="dir-unlink" title="Unlink auto-sync folder" aria-label="Unlink auto-sync folder">✕</button></div></div>`;
+  const sub=need?'Click sync to allow folder access':folderSyncOn()?`Auto-syncs every ${folderSyncLbl()} · tap ↻ anytime`:'Auto-sync off · tap ↻ anytime';
+  return `<div class="lf-bar" style="margin-top:10px;margin-bottom:0"><div class="lf-bar-info"><b>Auto-sync folder: ${esc(name)}</b><span class="lf-path">${sub}</span></div><div class="lf-bar-acts"><button type="button" class="chip ov-ic" data-tk="dir-sync"${TK_DIR.busy?' disabled':''} title="${need?'Allow & sync now':'Sync folder now'}" aria-label="Sync folder now">${ic('refresh')}</button><button type="button" class="btn alt ov-hico" data-tk="dir-link" title="Change auto-sync folder" aria-label="Change auto-sync folder">${ic('folder')}</button><button type="button" class="chip ov-ic" data-tk="dir-unlink" title="Unlink auto-sync folder" aria-label="Unlink auto-sync folder">✕</button></div></div>`;
 }
 async function tkDirCollectMd(dir,prefix='',depth=0,out=[]){
   if(depth>2||out.length>=60)return out;
@@ -20277,9 +20293,10 @@ async function tkDirSync(ask=false,quiet=false){
   }
 }
 function tkDirAuto(){
+  if(!folderSyncOn())return;
   const dk=tkDirKey();
   const last=Number(ls.get(tkDirAtKey(),0))||TK_DIR.chk[dk]||0;
-  if(!ls.get(tkDirNameKey(),'')||TK_DIR.busy||Date.now()-last<86400000)return;
+  if(!ls.get(tkDirNameKey(),'')||TK_DIR.busy||Date.now()-last<folderSyncMs())return;
   tkDirSync(false,true);
 }
 function tkFsAuto(p){
@@ -21929,6 +21946,8 @@ else if(action==='helper-copy-cmd'){navigator.clipboard?.writeText(`"${MUSIC_HEL
   else if(a==='syncnow'){if(SY.user){syncStatus('Syncing…');syncStart()}}
   else if(a==='settings'){settings();window.scrollTo(0,0)}
   else if(a==='quiz-timer-set'){ls.set(TIMER_KEY,+b.dataset.v||0);settings();const st=document.getElementById('quiz-timer-status');if(st)st.textContent=+b.dataset.v?`Saved: ${b.dataset.v} seconds per question.`:'Timer off for new quizzes.'}
+  else if(a==='fsync-on'){ls.set('amlq-folder-sync-on',b.dataset.v==='1');settings()}
+  else if(a==='fsync-ms'){ls.set('amlq-folder-sync-ms',Number(b.dataset.v)||86400000);settings()}
   else if(a==='chat-ret'){ls.set(CHAT_RETENTION,+b.dataset.v||0);expireChatHistory();settings()}
   else if(a==='quiz-timer-save'){
     const input=document.getElementById('quiz-timer-input'),status=document.getElementById('quiz-timer-status');
