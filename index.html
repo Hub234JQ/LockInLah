@@ -13540,6 +13540,41 @@ async function createProjFromFiles(files){
       return projects();
     }
   }
+  /* adding to an existing project: a saved project file is merged in (its topics and questions), not sent to the AI */
+  if(tgt){const got=[];
+    for(const f of files.filter(f=>/\.json$/i.test(f.name))){let o=null;try{o=JSON.parse(await f.text())}catch(e){}const pp=cleanProj(o);if(pp)got.push([f,pp])}
+    if(got.length){
+      const before=JSON.stringify({labs:tgt.labs,qs:tgt.qs,files:tgt.files||{}});
+      tgt.files=tgt.files||{};
+      const stamp=Date.now().toString(36);let added=0,skipped=0,topics=0;
+      got.forEach(([f,pp],fi)=>{
+        const map={};
+        pp.labs.forEach(([code,label])=>{
+          const same=tgt.labs.find(l=>l[1]===label);
+          if(same){map[code]=same[0];return}
+          let c=code,n=2;const used=new Set(tgt.labs.map(l=>l[0]));
+          while(used.has(c))c=(code.slice(0,9)+'-'+n++).slice(0,12);
+          tgt.labs.push([c,label]);map[code]=c;topics++;
+          if(pp.files[code]&&!tgt.files[c])tgt.files[c]=pp.files[code];
+        });
+        const seen=new Set(tgt.qs.map(q=>q.l+'\u0000'+q.q));
+        pp.qs.forEach((q,i)=>{
+          const l=map[q.l],key=l+'\u0000'+q.q;
+          if(seen.has(key)){skipped++;return}
+          seen.add(key);tgt.qs.push(Object.assign(q,{l,id:l+'-'+stamp+fi+'-'+i}));added++;
+        });
+      });
+      if(!saveProjs()){const b=JSON.parse(before);tgt.labs=b.labs;tgt.qs=b.qs;tgt.files=b.files;setMsg('Browser storage is full. Delete an old project and try again.');return}
+      const msg='Saved project file merged: '+added+' questions added'+(topics?' in '+topics+' new topic'+(topics>1?'s':''):'')+(skipped?', '+skipped+' already here were skipped':'')+'.';
+      files=files.filter(f=>!got.some(([g])=>g===f));
+      if(!files.length){
+        NPRETRY=false;NPSEL=[];
+        try{localStorage.setItem(AKEY,JSON.stringify(tgt.id))}catch(e){}
+        setMsg(msg+'\nOpening the project…');setTimeout(()=>location.reload(),900);return;
+      }
+      NPSEL=files;setMsg(msg+'\nNow writing questions for your other files…');
+    }
+  }
   const mix=selectedMix('notes');
   if(!mix){setMsg('Choose a total of 1–30 questions per source.');return}
   const total=mixTotal(mix);
