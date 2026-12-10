@@ -277,7 +277,7 @@ h1:focus,h2:focus,h3:focus,[tabindex="-1"]:focus{outline:none}.start-timer b{dis
 .mmore details summary{cursor:pointer;font-size:13px}
 .mpin{width:34px;height:34px;min-height:0!important;padding:0!important;display:grid;place-items:center}.mpin svg{width:17px;height:17px}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
-html.no-games [data-page="games"],html.no-games [data-a="leaderboard"],html.no-games .pf-stat-anime,html.no-games [data-a="fr-challenge"],html.no-games [data-a="fr-chess-guest"],
+html.no-games [data-page="games"],html.no-games #nav-fun-grp,html.no-games #nav-fun-sub,html.no-games [data-a="leaderboard"],html.no-games .pf-stat-anime,html.no-games [data-a="fr-challenge"],html.no-games [data-a="fr-chess-guest"],
 html.no-obs [data-a="obs-open"],html.no-ai [data-a="np-method"][data-v="built-in"],html.no-ai #chatpanel,html.no-ai .chatfab,html.no-ai [data-a="quiz-gen"],html.no-ai [data-a="ai-settings"]{display:none!important}
 html.no-games .pf-stats{grid-template-columns:repeat(2,minmax(0,1fr))}html.no-manga [data-a="manga"]{display:none!important}.feat-off{text-align:center;padding:28px 18px}.feat-off h2{margin:0 0 6px}.feat-off .btn{margin-top:12px}
 .feat-row{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;padding:12px 0;border-top:1px solid var(--line)}.feat-row:first-of-type{border-top:0}
@@ -1741,7 +1741,7 @@ body.mg-shell main,body.mg-shell .wrap{margin-left:0!important;max-width:960px!i
 <body>
 <noscript><div style="max-width:640px;margin:40px auto;padding:0 20px;font-family:system-ui,sans-serif;color:#dde3ff"><h1>LockInLah</h1><p>Free revision quiz for polytechnic students: practise lab questions, MCQ and short answers with simple explanations, make quizzes from your own notes, keep a timeline of tests and deadlines, and play study games.</p><p>Please turn on JavaScript to use the app.</p></div></noscript>
 <nav class="app-nav" id="app-nav" aria-label="Main navigation" hidden><div class="nav-inner">
-  <div class="nav-brand"><span><img src="./icons/icon-64.png" alt="" width="28" height="28">LockInLah</span><span class="nav-brand-acts"><button type="button" class="inst-btn" data-a="install-app" id="nav-install" hidden title="Install app" aria-label="Install LockInLah as an app"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></button><button type="button" class="upd-btn" data-upd hidden title="A new version is ready. Click to reload." aria-label="Reload to get the new version"></button></span></div><div class="nav-destinations"><div class="nav-grp"><button type="button" data-page="overview"><span class="nav-ic" aria-hidden="true">📁</span>Project</button><button type="button" class="nav-caret" data-navtoggle aria-expanded="true" aria-controls="nav-sub" title="Show or hide Quiz and Tracker" aria-label="Show or hide Quiz and Tracker"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div><div class="nav-sub" id="nav-sub"><button type="button" data-page="home"><span class="nav-ic" aria-hidden="true">📚</span>Quiz</button><button type="button" data-page="tracker" hidden><span class="nav-ic" aria-hidden="true">📋</span>Tracker</button></div><button type="button" data-page="games"><span class="nav-ic" aria-hidden="true">🎮</span>Games</button><button type="button" data-page="watch-folder" hidden><span class="nav-ic" aria-hidden="true">🎬</span>Smart Watch Folder</button><button type="button" data-page="profile"><span class="nav-ic" aria-hidden="true">👤</span>Profile</button><button type="button" data-page="help" title="User guide and what's new"><span class="nav-ic" aria-hidden="true">❓</span>Help</button><button type="button" data-page="signin" hidden><span class="nav-ic" aria-hidden="true">👤</span>Sign in</button></div>
+  <div class="nav-brand"><span><img src="./icons/icon-64.png" alt="" width="28" height="28">LockInLah</span><span class="nav-brand-acts"><button type="button" class="inst-btn" data-a="install-app" id="nav-install" hidden title="Install app" aria-label="Install LockInLah as an app"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></button><button type="button" class="upd-btn" data-upd hidden title="A new version is ready. Click to reload." aria-label="Reload to get the new version"></button></span></div><div class="nav-destinations"><div class="nav-grp"><button type="button" data-page="overview"><span class="nav-ic" aria-hidden="true">📁</span>Project</button><button type="button" class="nav-caret" data-navtoggle aria-expanded="true" aria-controls="nav-sub" title="Show or hide Quiz and Tracker" aria-label="Show or hide Quiz and Tracker"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div><div class="nav-sub" id="nav-sub"><button type="button" data-page="home"><span class="nav-ic" aria-hidden="true">📚</span>Quiz</button><button type="button" data-page="tracker" hidden><span class="nav-ic" aria-hidden="true">📋</span>Tracker</button></div><div class="nav-grp" id="nav-fun-grp"><button type="button" data-page="fun"><span class="nav-ic" aria-hidden="true">🎉</span>Fun</button><button type="button" class="nav-caret" data-funtoggle aria-expanded="true" aria-controls="nav-fun-sub" title="Show or hide Games and Smart Watch Folder" aria-label="Show or hide Games and Smart Watch Folder"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div><div class="nav-sub" id="nav-fun-sub"><button type="button" data-page="games"><span class="nav-ic" aria-hidden="true">🎮</span>Games</button><button type="button" data-page="watch-folder" hidden><span class="nav-ic" aria-hidden="true">🎬</span>Smart Watch Folder</button></div><button type="button" data-page="profile"><span class="nav-ic" aria-hidden="true">👤</span>Profile</button><button type="button" data-page="help" title="User guide and what's new"><span class="nav-ic" aria-hidden="true">❓</span>Help</button><button type="button" data-page="signin" hidden><span class="nav-ic" aria-hidden="true">👤</span>Sign in</button></div>
   <div class="now-strip" id="music-mini" hidden><button type="button" id="mini-track" data-page="music"></button><button type="button" class="chip" id="mini-play" data-music="toggle">Play</button><button type="button" class="chip" id="mini-next" data-music="next" aria-label="Next track">Next</button></div>
 </div></nav>
 <section class="music-video" id="music-video" aria-label="YouTube video" hidden></section>
@@ -3539,7 +3539,7 @@ function applyTheme(){
 }
 function appearance(){
   const {theme,themeMode}=document.documentElement.dataset;
-  return `<div class="gap"></div><section class="zone"><h3>Theme</h3><p class="lbl">Display mode</p><div class="chips">${THEME_MODES.map(mode=>`<button class="chip ${mode===themeMode?'on':''}" type="button" data-theme-mode="${mode}" aria-pressed="${mode===themeMode}">${mode[0].toUpperCase()+mode.slice(1)}</button>`).join('')}</div>
+  return `<div class="gap"></div><section class="zone"><h3>Start page</h3><p class="mut" style="margin:4px 0 10px;font-size:13px">Choose which page opens when you sign in.</p><div class="chips">${[['overview','Project'],['home','Quiz'],['tracker','Tracker'],...(FEAT.games?[['games','Games']]:[]),...(FEAT.games&&FEAT.manga?[['manga','Manga']]:[]),['profile','Profile']].map(([v,l])=>{const on=(ls.get('amlq-start-page','overview')||'overview')===v;return `<button type="button" class="chip${on?' on':''}" data-a="start-page" data-v="${v}" aria-pressed="${on}">${l}</button>`}).join('')}</div></section><div class="gap"></div><section class="zone"><h3>Theme</h3><p class="lbl">Display mode</p><div class="chips">${THEME_MODES.map(mode=>`<button class="chip ${mode===themeMode?'on':''}" type="button" data-theme-mode="${mode}" aria-pressed="${mode===themeMode}">${mode[0].toUpperCase()+mode.slice(1)}</button>`).join('')}</div>
     <p class="lbl">Color palette</p><div class="theme-options">${Object.entries(THEMES).map(([id,[name,bg,accent,darkBg,darkAccent]])=>`<button type="button" class="theme-option" data-theme-choice="${id}" aria-pressed="${id===theme}" style="--sample-bg:light-dark(${bg},${darkBg});--sample:light-dark(${accent},${darkAccent})"><span class="theme-swatch" aria-hidden="true"></span>${name}</button>`).join('')}</div></section>`;
 }
 applyTheme();
@@ -12938,7 +12938,16 @@ function ovSaveForm(){
     if(!list.length)offerTimelineReminders();
   }
 }
-function landing(){if(signedOutVisitor()||EMPTY)return home();overviewPage()}
+function landing(){
+  if(signedOutVisitor()||EMPTY)return home();
+  const sp=ls.get('amlq-start-page','overview')||'overview';
+  if(sp==='home')return home();
+  if(sp==='tracker'&&trackerUser())return trackerPage();
+  if(sp==='games'&&FEAT.games)return gamesPage();
+  if(sp==='manga'&&FEAT.games&&FEAT.manga)return mangaPage();
+  if(sp==='profile')return profile();
+  overviewPage();
+}
 function overviewPage(){
   if(signedOutVisitor())return home();
   VIEW='overview';RV=null;profileDraft=null;
@@ -16884,20 +16893,23 @@ function updateNavigation(){
   if(mobileNav.matches){
     if(page==='home'||page==='tracker')active='overview';
     if(page==='help')active=out?'signin':'profile';
-    if(page==='watch-folder')active='games';
+    if(page==='games'||page==='watch-folder')active='fun';
   }
   nav.querySelectorAll('.nav-destinations [data-page]').forEach(button=>{
     if(button.dataset.page===active)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');
   });
-  nav.querySelector('[data-page="overview"]')?.classList.toggle('in',!mobileNav.matches&&(page==='home'||page==='tracker'));helpDot();
+  nav.querySelector('[data-page="overview"]')?.classList.toggle('in',!mobileNav.matches&&(page==='home'||page==='tracker'));
+  nav.querySelector('[data-page="fun"]')?.classList.toggle('in',!mobileNav.matches&&(page==='games'||page==='watch-folder'));helpDot();
   updateMusicControls();
 }
 {const open=ls.get('amlq-nav-sub',true);if(!open){document.getElementById('nav-sub')?.classList.add('collapsed');document.querySelector('[data-navtoggle]')?.setAttribute('aria-expanded','false')}}
+{const open=ls.get('amlq-nav-fun',true);if(!open){document.getElementById('nav-fun-sub')?.classList.add('collapsed');document.querySelector('[data-funtoggle]')?.setAttribute('aria-expanded','false')}}
 {const nav=document.getElementById('app-nav');const setH=()=>document.body.style.setProperty('--navh',(nav.hidden?0:nav.offsetHeight)+'px');if('ResizeObserver' in window)new ResizeObserver(setH).observe(nav);addEventListener('resize',setH);setH()}
 document.getElementById('app-nav').addEventListener('click',e=>{
   const button=e.target.closest('button');if(!button||VIEW==='gate')return;
   if(button.dataset.a==='install-app'){installLockInLah();return}
   if(button.dataset.navtoggle!==undefined){const sub=document.getElementById('nav-sub'),open=sub.classList.toggle('collapsed')===false;button.setAttribute('aria-expanded',open);ls.set('amlq-nav-sub',open);return}
+  if(button.dataset.funtoggle!==undefined){const sub=document.getElementById('nav-fun-sub'),open=sub.classList.toggle('collapsed')===false;button.setAttribute('aria-expanded',open);ls.set('amlq-nav-fun',open);return}
   const page=button.dataset.page;
   if(button.dataset.music){musicAction(button.dataset.music);return}
   if(page===VIEW){if(page==='home'||page==='overview')window.scrollTo(0,0);return}
@@ -16905,7 +16917,7 @@ document.getElementById('app-nav').addEventListener('click',e=>{
   if(page==='home')home();
   else if(page==='overview')overviewPage();
   else if(page==='proj'){EDP=null;EDDEL=null;NPT=null;NPFORM=false;MAN=null;NPMSG='';DELP=null;projects()}
-  else if(page==='games'){gamesPage();window.scrollTo(0,0)}
+  else if(page==='fun'||page==='games'){gamesPage();window.scrollTo(0,0)}
   else if(page==='watch-folder'&&bonusQuizOwner()){openUnlimitedQuiz(true);window.scrollTo(0,0)}
   else if(page==='settings')settings();
   else if(page==='profile')profile();
@@ -16968,6 +16980,7 @@ app.addEventListener('click',e=>{
   else if(a==='start-setup')startSetup();
   else if(a==='quiz-start')quizStart();
   else if(a==='labs-all'){CFG.labs=CFG.labs.length===LABS.length?[]:LABS.map(([k])=>k);save();home()}
+  else if(a==='start-page'){ls.set('amlq-start-page',b.dataset.v||'overview');settings()}
   else if(a==='quiz-gen')confirmGeneration();
   else if(a==='gen-cancel')cancelGeneration();
   else if(a==='resume-any'){
