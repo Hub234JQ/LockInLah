@@ -237,8 +237,38 @@ h1:focus,h2:focus,h3:focus,[tabindex="-1"]:focus{outline:none}.start-timer b{dis
 .ov-tag.k-test{background:rgba(242,166,84,.14);border-color:rgba(242,166,84,.4);color:#f6bd78}
 .ov-tag.k-lab{background:rgba(79,191,159,.14);border-color:rgba(79,191,159,.4);color:#6ee7b7}
 .ov-tag.proj{background:color-mix(in srgb,var(--co) 18%,var(--bg));border-color:color-mix(in srgb,var(--co) 48%,var(--line));color:var(--co);font-weight:700}
-.tt-fbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:12px 0 6px}
-.tt-fbar .chip{min-height:34px;padding:4px 12px;font-size:12.5px}
+.tt-fbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin:10px 0 8px}
+.tt-fgrp{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-width:0}
+.tt-seg{display:inline-flex;align-items:center;gap:2px;padding:3px;border-radius:11px;border:1px solid var(--line);background:var(--bg)}
+.tt-seg button{all:unset;cursor:pointer;padding:5px 11px;border-radius:8px;font:600 12.5px/1.1 inherit;color:var(--mut);white-space:nowrap;transition:background .15s,color .15s}
+.tt-seg button:hover{color:var(--ink)}
+.tt-seg button.on{background:var(--co);color:var(--coi)}
+.tt-proj-btn{display:inline-flex;align-items:center;gap:7px;min-height:34px;padding:4px 11px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:600 12.5px/1 inherit;cursor:pointer;max-width:210px;transition:border-color .15s}
+.tt-proj-btn:hover,.tt-proj-btn:focus-visible{border-color:var(--co);outline:none}
+.tt-proj-btn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tt-proj-btn .svi{margin:0;width:14px;height:14px;flex:none;color:var(--co)}
+.tt-sq{display:inline-flex!important;align-items:center;justify-content:center;min-width:34px;min-height:34px;padding:0 9px!important;border-radius:10px!important;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:600 12.5px/1 inherit;cursor:pointer;transition:border-color .15s,background .15s}
+.tt-sq:hover{border-color:var(--co)}
+.tt-sq.on{background:var(--co);border-color:var(--co);color:var(--coi)}
+.tt-sq .svi{margin:0;width:14px;height:14px;display:block}
+@media(max-width:640px){
+  .dashboard-head{gap:10px}
+  .dashboard-head .row{width:100%;justify-content:flex-start}
+  .lf-bar{padding:10px 12px}
+  .tt-fbar{gap:6px}
+  .tt-fgrp{width:100%}
+  .tt-proj-btn{flex:1;max-width:none}
+  .tt-seg{flex:1;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
+  .tt-seg button{text-align:center;padding:6px 6px;font-size:12px}
+  .sem-bar{padding:10px}
+  .sem-bar-acts{width:100%;justify-content:flex-start}
+  .sem-bar-acts .tt-seg{flex:0 0 auto;display:inline-flex}
+  .sem-bar-acts .tt-seg button{padding:5px 10px}
+  .sem-wk{flex:0 0 84vw;max-width:308px;min-height:220px}
+  .cls-day-bar{padding:10px 12px}
+  .cls-day-picks{width:100%}
+  .ov-mcard.ov-det-modal{padding:16px}
+}
 .ov-tmeta{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:10px;padding-top:10px;border-top:1px dashed var(--line)}
 .ov-tmeta[hidden]{display:none}
 .ov-tmeta .field{margin:0;min-width:0}
@@ -250,7 +280,7 @@ h1:focus,h2:focus,h3:focus,[tabindex="-1"]:focus{outline:none}.start-timer b{dis
 .sem-nav button{min-height:34px;padding:4px 10px;font-size:12.5px}
 .sem-nav .svi{margin:0;width:15px;height:15px}
 .sem-strip{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x proximity;padding:6px 2px 14px;scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--co) 45%,var(--line)) transparent}
-.sem-wk{flex:0 0 308px;scroll-snap-align:start;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:12px 13px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.sem-wk{flex:0 0 308px;min-height:220px;scroll-snap-align:start;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:12px 13px;display:flex;flex-direction:column;gap:8px;min-width:0}
 .sem-wk.now{border-color:var(--co);box-shadow:0 0 0 1px color-mix(in srgb,var(--co) 45%,transparent)}
 .sem-wk.past{opacity:.68}
 .sem-wk.brk{border-style:dashed;background:color-mix(in srgb,var(--zone) 65%,var(--bg))}
@@ -14648,7 +14678,12 @@ function ovLoadAll(){
 const UI_LBL_DEF={sem:'Test/Project',classes:'Classes',list:'List',project:'Project'};
 function uiLbls(){const s=ls.get('amlq-ui-lbls',null);return {...UI_LBL_DEF,...(s&&typeof s==='object'?s:{})}}
 const uiLbl=k=>uiLbls()[k]||UI_LBL_DEF[k]||k;
-const TT={view:ls.get('amlq-tt-view','sem')==='classes'?'classes':'sem',mode:ls.get('amlq-tt-mode','weeks')==='list'?'list':'weeks',clsMode:ls.get('amlq-cls-mode','day')==='week'?'week':'day',selDate:'',proj:'all',form:false,edit:null,editPid:'',prefillDate:'',msg:'',hideEl:ls.get('amlq-cls-hide-el',true)!==false,use24:!!ls.get('amlq-cls-24h',false),autoDone:ls.get('amlq-tt-autodone',true)!==false};
+const TT={view:ls.get('amlq-tt-view','sem')==='classes'?'classes':'sem',mode:ls.get('amlq-tt-mode','weeks')==='list'?'list':'weeks',kind:['all','tests','projects'].includes(ls.get('amlq-tt-kind','all'))?ls.get('amlq-tt-kind','all'):'all',clsMode:ls.get('amlq-cls-mode','day')==='week'?'week':'day',selDate:'',proj:'all',form:false,edit:null,editPid:'',prefillDate:'',msg:'',hideEl:ls.get('amlq-cls-hide-el',true)!==false,use24:!!ls.get('amlq-cls-24h',false),autoDone:ls.get('amlq-tt-autodone',true)!==false};
+function ovMatchesKind(e,kf){
+  if(kf==='tests')return e.kind==='test'||e.kind==='lab';
+  if(kf==='projects')return e.kind==='deadline'||e.kind==='presentation';
+  return true;
+}
 function ovIsDone(e){
   if(!e)return false;
   if(e.done===true)return true;
@@ -15056,8 +15091,8 @@ function ovSemesterHTML(items,allMode){
       ${evs.length?`<div class="sem-evs">${evs.map(e=>{const k=OV_KINDS[e.kind]?e.kind:'other',ed=ovDay(e.date),n=ovIn(e.date),dn=ovIsDone(e),wd=ed.toLocaleDateString(undefined,det?{weekday:'short',day:'numeric',month:'short',year:'numeric'}:{weekday:'short',day:'numeric',month:'short'});return `<div class="sem-ev k-${k}${dn?' done':''}"><div class="sem-ev-top"><input type="checkbox" class="ov-done-cb" data-ov-done="${esc(e.id)}"${e._pid?` data-pid="${esc(e._pid)}"`:''}${dn?' checked':''} title="${dn?'Mark not done':'Mark done'}" aria-label="Mark ${esc(e.title)} done"><button type="button" class="sem-ev-open" data-a="ov-open-det" data-v="${esc(e.id)}"${e._pid?` data-pid="${esc(e._pid)}"`:''}><strong>${esc(e.title)}</strong><span class="sem-evd">${esc(wd)}${det?' · '+esc(ovWhen(n)):''}</span></button><div class="sem-ev-acts"><button type="button" class="sem-ebtn" data-a="ov-open-det" data-v="${esc(e.id)}"${e._pid?` data-pid="${esc(e._pid)}"`:''} title="View details" aria-label="View details for ${esc(e.title)}">${ic('eye')}</button><button type="button" class="sem-ebtn" data-a="${editAct}" data-v="${esc(e.id)}"${e._pid?` data-pid="${esc(e._pid)}"`:''} title="Edit" aria-label="Edit ${esc(e.title)}">${ic('pencil')}</button></div></div><div class="sem-evm">${ovItemTags(e,!det)}</div>${det&&e.desc?`<div class="sem-evdesc">${esc(e.desc)}</div>`:''}</div>`}).join('')}</div>`:`<p class="sem-empty">${isBrk?'Break — recharge':'No events'}</p>`}
     </div>`);
   }
-  const modeToggle=allMode?`<div class="row" style="gap:4px"><button type="button" class="chip${TT.mode==='weeks'?' on':''}" data-a="tt-mode" data-v="weeks">Weeks</button><button type="button" class="chip${TT.mode==='list'?' on':''}" data-a="tt-mode" data-v="list">${esc(uiLbl('list'))}</button></div>`:'';
-  return `<div class="sem-bar"><div><b>${esc(uiLbl('sem'))} · Y2S2</b><p class="mut">${esc(fmtShort(start))} – ${esc(fmtShort(end))} · ${OV_Y2S2_WEEKS} weeks</p></div><div class="sem-bar-acts">${modeToggle}<button type="button" class="chip${det?' on':''}" data-a="ov-detail" aria-pressed="${det}">Detailed</button>${!allMode||TT.mode==='weeks'?`<div class="sem-nav"><button type="button" class="chip" data-a="sem-scroll" data-v="-1" aria-label="Previous weeks">${ic('chevl')}</button><button type="button" class="chip" data-a="sem-scroll" data-v="0">Now</button><button type="button" class="chip" data-a="sem-scroll" data-v="1" aria-label="Next weeks">${ic('chevr')}</button></div>`:''}<button type="button" class="btn alt" data-a="${loadAct}">＋ Load Y2S2</button></div></div>${!allMode||TT.mode==='weeks'?`<div class="sem-strip" id="sem-strip">${weeks.join('')}</div>`:''}`;
+  const modeToggle=allMode?`<div class="tt-seg" role="group" aria-label="Display mode"><button type="button" class="${TT.mode==='weeks'?'on':''}" data-a="tt-mode" data-v="weeks">Weeks</button><button type="button" class="${TT.mode==='list'?'on':''}" data-a="tt-mode" data-v="list">${esc(uiLbl('list'))}</button></div>`:'';
+  return `<div class="sem-bar"><div><b>${esc(uiLbl('sem'))} · Y2S2</b><p class="mut">${esc(fmtShort(start))} – ${esc(fmtShort(end))} · ${OV_Y2S2_WEEKS} weeks</p></div><div class="sem-bar-acts">${modeToggle}<button type="button" class="tt-sq${det?' on':''}" data-a="ov-detail" aria-pressed="${det}">Detailed</button>${!allMode||TT.mode==='weeks'?`<div class="sem-nav"><button type="button" class="tt-sq" data-a="sem-scroll" data-v="-1" aria-label="Previous weeks">${ic('chevl')}</button><button type="button" class="tt-sq" data-a="sem-scroll" data-v="0">Now</button><button type="button" class="tt-sq" data-a="sem-scroll" data-v="1" aria-label="Next weeks">${ic('chevr')}</button></div>`:''}<button type="button" class="tt-sq" data-a="${loadAct}" title="Load Y2S2 Sem 4 schedule">＋ Y2S2</button></div></div>${!allMode||TT.mode==='weeks'?`<div class="sem-strip" id="sem-strip">${weeks.join('')}</div>`:''}`;
 }
 function ovLoad(){const a=ls.get(ovKey(),[]);return (Array.isArray(a)?a:[]).filter(e=>e&&typeof e.title==='string'&&ovValidDate(e.date)).sort((x,y)=>x.date.localeCompare(y.date))}
 function ovSave(a){ls.set(ovKey(),a.slice(0,200));checkTimelineReminders()}
@@ -16000,13 +16035,17 @@ function timetablePage(){
   const allEv=ovLoadAll();
   if(TT.proj!=='all'&&!projs.some(p=>p.id===TT.proj))TT.proj='all';
   const curProjObj=TT.proj==='all'?null:projs.find(p=>p.id===TT.proj);
-  const ev=TT.proj==='all'?allEv:allEv.filter(e=>e._pid===TT.proj&&ovBelongsToProject(e,curProjObj?.name));
+  const projEv=TT.proj==='all'?allEv:allEv.filter(e=>e._pid===TT.proj&&ovBelongsToProject(e,curProjObj?.name));
+  const ev=projEv.filter(e=>ovMatchesKind(e,TT.kind));
   const up=ev.filter(e=>ovIn(e.date)>=0),past=ev.filter(e=>ovIn(e.date)<0).reverse();
   const counts=new Map();
   for(const e of allEv){
     const pObj=projs.find(p=>p.id===e._pid);
     if(ovBelongsToProject(e,pObj?.name))counts.set(e._pid,(counts.get(e._pid)||0)+1);
   }
+  const curProjLabel=TT.proj==='all'?`All projects (${allEv.length})`:`${curProjObj?.name||TT.proj} (${counts.get(TT.proj)||0})`;
+  const testCnt=projEv.filter(e=>ovMatchesKind(e,'tests')).length;
+  const projCnt=projEv.filter(e=>ovMatchesKind(e,'projects')).length;
   const det=!!OV.detail;
   const item=e=>{
     const n=ovIn(e.date),d=ovDay(e.date),k=OV_KINDS[e.kind]?e.kind:'other',dn=ovIsDone(e);
@@ -16018,10 +16057,16 @@ function timetablePage(){
   <div class="lf-bar"><div class="lf-bar-info"><b>${LF.ttName?`Linked Timetable folder: ${esc(LF.ttName)}`:'Timetable folder'}</b><span class="lf-path" title="${esc(LF_DEF_TT_PATH)}">Default: ${esc(lfShortPath(LF_DEF_TT_PATH))}</span></div><div class="lf-bar-acts"><button type="button" class="chip ov-ic" data-a="lf-copy-tt" title="Copy default folder path" aria-label="Copy default folder path">${ic('copy')}</button>${LF.ttName?`<button type="button" class="chip ov-ic" data-a="lf-tt-open" title="Browse files in Timetable folder" aria-label="Browse files in Timetable folder">${ic('refresh')}</button>`:''}<button type="button" class="btn alt ov-hico" data-a="lf-tt-pick" title="${LF.ttName?'Change Timetable folder':'Link Timetable folder'}" aria-label="${LF.ttName?'Change Timetable folder':'Link Timetable folder'}">${ic('folder')}</button></div></div>
   ${LF.ttPanel?(()=>{const prev=new Set((ls.get('amlq-tt-imp-files',[])||[]).map(x=>String(x||'').toLowerCase()));return `<div class="lf-panel"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap"><b>Import from ${esc(LF.ttName||'Timetable folder')} (${LF.ttFiles.length})</b><div class="row" style="gap:6px">${LF.ttFiles.length?'<button type="button" class="btn" style="min-height:32px;padding:4px 12px;font-size:12.5px" data-a="lf-tt-impsel">Import selected</button>':''}<button type="button" class="chip" data-a="lf-tt-close">Close</button></div></div>${LF.ttFiles.length?`<div class="lf-checklist">${LF.ttFiles.map((f,i)=>{const done=prev.has(f.name.toLowerCase());return `<label class="lf-chk"><input type="checkbox" data-lf-ttf="${i}"${done?'':' checked'}><span title="${esc(f.rel)}">${esc(f.name)}</span><small>${done?'imported':'new'}</small></label>`}).join('')}</div>`:'<p class="mut" style="margin:0;font-size:12.5px">No PDF, CSV, or image files found in this folder.</p>'}</div>`})():''}
   <section class="zone ov-tlz" id="tt-tl">
-    ${TT.view==='classes'?'':`<div class="tt-fbar" role="group" aria-label="Filter by project">
-      <button type="button" class="chip${TT.proj==='all'?' on':''}" data-a="tt-proj" data-v="all">All projects (${allEv.length})</button>
-      ${projs.map(p=>`<button type="button" class="chip${TT.proj===p.id?' on':''}" data-a="tt-proj" data-v="${esc(p.id)}">${esc(p.name)}${counts.get(p.id)?` (${counts.get(p.id)})`:''}</button>`).join('')}
-      <button type="button" class="chip ov-ic" data-a="ov-order" title="Change display order" aria-label="Change display order" style="margin-left:auto">${ic('sort')}</button>
+    ${TT.view==='classes'?'':`<div class="tt-fbar">
+      <div class="tt-fgrp">
+        <button type="button" class="tt-proj-btn" data-a="tt-pick-proj" title="Filter by project">${ic('folder')}<span>${esc(curProjLabel)}</span>${ic('search')}</button>
+        <button type="button" class="tt-sq" data-a="ov-order" title="Change display order" aria-label="Change display order">${ic('sort')}</button>
+      </div>
+      <div class="tt-seg" role="group" aria-label="Filter by type">
+        <button type="button" class="${TT.kind==='all'?'on':''}" data-a="tt-kind" data-v="all">All (${projEv.length})</button>
+        <button type="button" class="${TT.kind==='tests'?'on':''}" data-a="tt-kind" data-v="tests">Tests (${testCnt})</button>
+        <button type="button" class="${TT.kind==='projects'?'on':''}" data-a="tt-kind" data-v="projects">Projects (${projCnt})</button>
+      </div>
     </div>`}
     ${TT.msg?`<p class="mut ov-msg" role="status">${esc(TT.msg)}</p>`:''}
     ${OV.imp?ovImpHTML():''}
@@ -20855,6 +20900,13 @@ app.addEventListener('click',e=>{
   else if(a==='timetable-open'){timetablePage();window.scrollTo(0,0)}
   else if(a==='tt-view'){TT.view=b.dataset.v==='classes'?'classes':'sem';ls.set('amlq-tt-view',TT.view);timetablePage()}
   else if(a==='tt-mode'){TT.mode=b.dataset.v==='list'?'list':'weeks';ls.set('amlq-tt-mode',TT.mode);timetablePage()}
+  else if(a==='tt-kind'){TT.kind=['all','tests','projects'].includes(b.dataset.v)?b.dataset.v:'all';ls.set('amlq-tt-kind',TT.kind);timetablePage()}
+  else if(a==='tt-pick-proj'){
+    const projs=ovAllProjects(),allEv=ovLoadAll(),counts=new Map();
+    for(const e of allEv){const pObj=projs.find(p=>p.id===e._pid);if(ovBelongsToProject(e,pObj?.name))counts.set(e._pid,(counts.get(e._pid)||0)+1)}
+    const items=[{v:'all',t:`All projects (${allEv.length})`,ic:'folder',cat:TT.proj==='all'?'Current':'All',k:'all projects'},...projs.map(p=>({v:p.id,t:`${p.name} (${counts.get(p.id)||0})`,ic:'folder',cat:TT.proj===p.id?'Current':'Project',k:p.name+' '+p.id}))];
+    cmdPick({title:'Filter Timetable by Project',placeholder:'Search project…',items,onPick:it=>{TT.proj=it.v||'all';timetablePage()}});
+  }
   else if(a==='tt-cls-mode'){TT.clsMode=b.dataset.v==='week'?'week':'day';ls.set('amlq-cls-mode',TT.clsMode);timetablePage()}
   else if(a==='tt-sel-day'){if(b.dataset.v){TT.selDate=b.dataset.v;timetablePage()}}
   else if(a==='tt-cal-pick'){calPick(b.dataset.v||TT.selDate,iso=>{TT.selDate=iso;TT.clsMode='day';ls.set('amlq-cls-mode','day');timetablePage()})}
