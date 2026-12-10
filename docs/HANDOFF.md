@@ -26,6 +26,7 @@ Codex and Claude use this file to coordinate changes on the shared GitHub reposi
 
 ## 11 December 2026
 
+- **Downloads lookup and handoff** — The player shows options while it reads missing resolution metadata, switches slow browser requests to the configured host sooner, and closes quality controls at download handoff. The hosted backend can search allowed websites and read dimensions from bounded MP4 samples. Verified the original watch link as 640 × 360, the saved-site search against the source, and the complete search-to-download flow with fixtures at phone and desktop widths. The updated Render service still needs a live check from a network that can reach it.
 - **Video export quality** — Added a 1920 × 1080 MP4 compilation preset and applied the selected resolution to real-time exports. Verified Full HD and audio through the WASM worker at 1440 px and the real-time fallback at 375 px.
 - **Hosted download quality** — The Docker backend can combine compatible separate H.264 video and AAC audio tracks. The in-site selector shows a quality when the source reports height alone. Fixture tests verified a 1080p merge with identical stream hashes, an unchanged 360p download, allowed host and size checks, and single-use tickets. Cloud denied access to the deployed Render hostname, so its redeploy needs live verification.
 

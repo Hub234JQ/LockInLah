@@ -197,11 +197,11 @@ Use **Space** to play or pause and **←** or **→** to skip 10 seconds across 
 
 Open **Smart Watch Folder → Downloads** from the sidebar or the Anime hub. Paste a direct video URL or a page that exposes an accessible video file and select **Find video**. Choose an available **Download quality** and select **Download video**. LockInLah shows the title, dimensions, runtime and file size when available. **Source quality** means the file’s resolution is unknown. Downloads use the source files as provided. For large external files, open LockInLah in its own Chrome or Edge tab to use the browser’s **Save As** dialog.
 
-The Downloads tab can read sources that allow browser access from LockInLah. Watch pages that require server-side extraction or restrict cross-origin requests may need a direct video URL from the source.
+The Downloads tab can read sources that allow browser access from LockInLah. With a hosted downloader connected, LockInLah switches to it promptly when a browser lookup fails or is slow. It shows the download options as soon as it finds them and checks missing resolution details in the background. If the quality still shows **Source quality**, the resolution could not be determined. After selecting **Download video**, the options close and the browser handles the download.
 
 The **Video download guide** shows where to copy an episode URL and links to a five-second Full HD test clip. Select **Use test URL** to fill the download field with that clip.
 
-To keep a video website handy, paste one of its video page URLs and select **Save site**. In **Saved video sites**, choose the site and select **Search videos**. When the site’s search results are readable by the browser, selecting a result checks its download link. For other sites, use the external search links or enter the site’s search URL under **Search settings**, with `{query}` in place of the search term. Saved sites stay in the current browser.
+To keep a video website handy, paste one of its video page URLs and select **Save site**. In **Saved video sites**, choose the site and select **Search videos**. The hosted downloader can search allowed sites when the browser cannot read their results. Selecting a result checks its download link. If search is unavailable, use the external search links or enter the site’s search URL under **Search settings**, with `{query}` in place of the search term. Saved sites stay in the current browser.
 
 ### Private hosted downloader
 

@@ -30,6 +30,10 @@ MAX_BYTES = 1024 ** 3
 MERGE_BYTES = 400 * 1024 ** 2
 MERGE_SECONDS = 85
 TIMEOUT = 15
+PAGE_BYTES = 2 * 1024 ** 2
+METADATA_BYTES = 512 * 1024
+MP4_TYPES = {'mp4', 'mov', 'm4v'}
+LOOKUP_ENDPOINTS = {'/probe', '/details', '/site-page'}
 TICKET_SECONDS = 600
 MAX_TICKETS = 48
 IPV6_TRANSLATION = tuple(map(ipaddress.ip_network, ('64:ff9b::/96', '64:ff9b:1::/48')))
@@ -123,13 +127,14 @@ class ExtractorProxy(QuietHandler):
 
 
 class SourceConnection(http.client.HTTPSConnection):
-    def __init__(self, host, policy):
-        super().__init__(host, timeout=TIMEOUT, context=ssl.create_default_context())
+    def __init__(self, host, policy, timeout=TIMEOUT):
+        super().__init__(host, timeout=timeout, context=ssl.create_default_context())
         self.policy = policy
 
     def connect(self):
         with_peer = self.policy.connect(self.host)
         try:
+            with_peer.settimeout(self.timeout)
             self.sock = self._context.wrap_socket(with_peer, server_hostname=self.host)
         except BaseException:
             with_peer.close()
@@ -226,28 +231,122 @@ def direct_files(info, policy, can_merge=False):
     return sorted(files, key=lambda item: item.get('height', 0), reverse=True)[:12]
 
 
-def open_file(file, policy):
-    url = file['url']
-    for _ in range(5):
+def open_source(url, policy, headers, *, accepted=(200,), timeout=TIMEOUT, attempts=5):
+    for _ in range(attempts):
         address = policy.address(url)
         path = address.path or '/'
         if address.query:
             path += '?' + address.query
-        connection = SourceConnection(address.hostname, policy)
+        connection = SourceConnection(address.hostname, policy, timeout)
         try:
-            connection.request('GET', path, headers=file['headers'])
+            connection.request('GET', path, headers=headers)
             response = connection.getresponse()
-            if response.status == 200:
-                return connection, response
+            if response.status in accepted:
+                return connection, response, url
             redirect = response.getheader('Location')
             if response.status not in (301, 302, 303, 307, 308) or not redirect:
-                raise SourceError('The source declined the video download.')
+                raise SourceError('The source returned HTTP ' + str(response.status) + '.')
             url = urljoin(url, redirect)
         except Exception:
             connection.close()
             raise
         connection.close()
-    raise SourceError('The source redirected the download too many times.')
+    raise SourceError('The source redirected the request too many times.')
+
+
+def open_file(file, policy):
+    connection, response, _ = open_source(file['url'], policy, file['headers'])
+    return connection, response
+
+
+def read_bounded(response, limit, seconds):
+    data = bytearray()
+    deadline = time.monotonic() + seconds
+    while len(data) < limit:
+        if time.monotonic() >= deadline:
+            raise TimeoutError('Reading the source took too long.')
+        chunk = response.read1(min(65536, limit - len(data)))
+        if not chunk:
+            break
+        data.extend(chunk)
+    return data
+
+
+def read_site_page(url, policy):
+    connection, response, final_url = open_source(url, policy, {'Accept': 'text/html'}, timeout=8)
+    try:
+        if response.headers.get_content_type() not in {'text/html', 'application/xhtml+xml'}:
+            raise SourceError('The saved site did not return a web page.')
+        data = read_bounded(response, PAGE_BYTES + 1, 8)
+        if len(data) > PAGE_BYTES:
+            raise SourceError('The saved site returned a page that is too large to search.')
+        charset = response.headers.get_content_charset() or 'utf-8'
+        try:
+            html = data.decode(charset, errors='replace')
+        except (LookupError, ValueError):
+            html = data.decode('utf-8', errors='replace')
+        return {'url': final_url, 'html': html}
+    finally:
+        connection.close()
+
+
+def read_media_sample(file, policy, byte_range):
+    headers = {**file['headers'], 'Range': byte_range, 'Accept-Encoding': 'identity'}
+    connection, response, _ = open_source(file['url'], policy, headers, accepted=(200, 206),
+                                          timeout=9, attempts=3)
+    try:
+        if response.status == 200:
+            return 0, None, read_bounded(response, METADATA_BYTES, 8)
+        bounds = re.fullmatch(r'bytes (\d+)-(\d+)/(\d+)', response.getheader('Content-Range', ''))
+        if not bounds:
+            raise SourceError('The source did not return a usable video sample.')
+        start, end, total = map(int, bounds.groups())
+        if not 0 <= start <= end < total <= MAX_BYTES or end - start + 1 > METADATA_BYTES:
+            raise SourceError('The source did not return a usable video sample.')
+        data = read_bounded(response, end - start + 1, 8)
+        if len(data) != end - start + 1:
+            raise SourceError('The source returned an incomplete video sample.')
+        return start, total, data
+    finally:
+        connection.close()
+
+
+def inspect_resolution(file, policy, ffprobe):
+    def probe(path):
+        result = subprocess.run([ffprobe, '-v', 'error', '-f', 'mov', '-protocol_whitelist', 'file',
+                                 '-enable_drefs', '0', '-probesize', str(METADATA_BYTES), '-analyzeduration', '0',
+                                 '-select_streams', 'v:0', '-show_entries', 'stream=width,height',
+                                 '-of', 'json', str(path)], capture_output=True, timeout=3, check=True)
+        data = json.loads(result.stdout)
+        video = next(iter(data.get('streams', [])), {})
+        width, height = video.get('width'), video.get('height')
+        if not (positive_number(width) and positive_number(height)):
+            return {}
+        return {'width': width, 'height': height}
+
+    video = file.get('video_track', file)
+    try:
+        start, total, data = read_media_sample(video, policy, f'bytes=0-{METADATA_BYTES - 1}')
+        if start or not data:
+            return {}
+        with tempfile.TemporaryDirectory(prefix='lockinlah-details-') as folder:
+            path = Path(folder) / 'sample.mp4'
+            path.write_bytes(data)
+            try:
+                details = probe(path)
+            except subprocess.CalledProcessError:
+                details = {}
+            if details or not total or total <= len(data):
+                return details
+            offset, end_total, tail = read_media_sample(video, policy, f'bytes=-{METADATA_BYTES}')
+            if total != end_total or offset != total - len(tail):
+                return {}
+            with path.open('r+b') as sample:
+                sample.seek(offset)
+                sample.write(tail)
+            return probe(path)
+    except (OSError, ValueError, http.client.HTTPException, subprocess.SubprocessError, SourceError):
+        return {}
 
 
 def stage_track(track, target, policy, allowed_types, limit, deadline):
@@ -320,7 +419,7 @@ class DownloadApi(QuietHandler):
         self.wfile.write(content)
 
     def do_OPTIONS(self):
-        if self.path != '/probe' or self.headers.get('Origin') != self.server.origin:
+        if self.path not in LOOKUP_ENDPOINTS or self.headers.get('Origin') != self.server.origin:
             self.send_json(403, {'error': 'This site is not configured to use the downloader.'})
             return
         self.send_response(204)
@@ -330,7 +429,7 @@ class DownloadApi(QuietHandler):
         self.end_headers()
 
     def do_POST(self):
-        if self.path != '/probe':
+        if self.path not in LOOKUP_ENDPOINTS:
             self.send_json(404, {'error': 'Unknown downloader endpoint.'})
             return
         authorization = self.headers.get('Authorization', '').encode()
@@ -346,6 +445,16 @@ class DownloadApi(QuietHandler):
             if not 0 < size <= 8192:
                 raise ValueError
             payload = json.loads(self.rfile.read(size))
+            if self.path == '/site-page':
+                self.send_json(200, read_site_page(payload['url'], self.server.policy))
+                return
+            if self.path == '/details':
+                file = self.server.ticket_file(payload['ticket'])
+                if not file or not self.server.ffprobe or file['extension'] not in MP4_TYPES:
+                    self.send_json(200, {})
+                    return
+                self.send_json(200, inspect_resolution(file, self.server.policy, self.server.ffprobe))
+                return
             url = payload['url']
             self.server.policy.address(url)
             info = inspect_video(url, self.server.proxy_port)
@@ -361,6 +470,8 @@ class DownloadApi(QuietHandler):
             self.send_json(400, {'error': 'Enter a valid video link.'})
         except SourceError as exc:
             self.send_json(422, {'error': str(exc)})
+        except (TimeoutError, http.client.HTTPException):
+            self.send_json(502, {'error': 'The source could not be read in time.'})
         except OSError:
             pass
         finally:
@@ -468,6 +579,7 @@ class Downloader(ThreadingHTTPServer):
         self.policy = policy
         self.proxy_port = proxy_port
         self.ffmpeg = shutil.which('ffmpeg')
+        self.ffprobe = shutil.which('ffprobe')
         self.probes = threading.BoundedSemaphore(2)
         self.downloads = threading.BoundedSemaphore(2)
         self.tickets = {}
@@ -486,8 +598,16 @@ class Downloader(ThreadingHTTPServer):
                 name = f"{attachment_title(title)}.{file['extension']}"
                 self.tickets[ticket] = (expires, {**file, 'filename': name})
                 public = {key: file[key] for key in ('width', 'height', 'size') if key in file}
-                issued.append({**public, 'filename': name, 'ticket': ticket, 'merged': bool(file.get('audio_track'))})
+                issued.append({**public, 'filename': name, 'ticket': ticket, 'merged': bool(file.get('audio_track')),
+                               'detailsAvailable': bool(self.ffprobe and file['extension'] in MP4_TYPES and not file.get('height'))})
         return issued
+
+    def ticket_file(self, ticket):
+        if not isinstance(ticket, str):
+            return None
+        with self.ticket_lock:
+            entry = self.tickets.get(ticket)
+        return entry[1] if entry and entry[0] > time.monotonic() else None
 
     def redeem(self, ticket):
         with self.ticket_lock:

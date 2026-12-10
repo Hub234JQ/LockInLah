@@ -11603,8 +11603,11 @@ function awVideoQuality(file){
 }
 async function awReadBrowserPage(response){
   const chunks=await awReadLimited(response,2*1024*1024,'This page is too large to check in the browser.');
+  return awParsePage(await new Blob(chunks).text());
+}
+function awParsePage(html){
   const page=document.createElement('template');
-  page.innerHTML=await new Blob(chunks).text();
+  page.innerHTML=html;
   return page.content;
 }
 const awSiteKey=()=>'lil-video-sites:'+(SY.user?.uid||'device');
@@ -11615,15 +11618,14 @@ function awSiteUrl(value,base){
     return url&&awSiteHost(url)===awSiteHost(base)?url:'';
   }catch{return ''}
 }
-async function awSiteSearchUrl(site,query,signal){
+async function awSiteSearchUrl(site,query,readPage){
   if(site.search)return awSiteUrl(site.search.replaceAll('{query}',encodeURIComponent(query)),site.origin);
-  const response=await awBrowserResponse(site.origin+'/',signal);
-  const page=await awReadBrowserPage(response);
+  const {page,url:base}=await readPage(site.origin+'/');
   for(const form of page.querySelectorAll('form')){
     if((form.getAttribute('method')||'get').toLowerCase()!=='get')continue;
     const field=form.querySelector('input[type="search"][name],input[name="q"],input[name="search"],input[name="query"],input[name="keyword"],input[name="term"],input[name="search_query"],input[name="s"]');
     if(!field)continue;
-    const target=awSiteUrl(form.getAttribute('action')||site.origin,response.url||site.origin);
+    const target=awSiteUrl(form.getAttribute('action')||site.origin,base);
     if(!target||awSiteHost(target)!==awSiteHost(site.origin))continue;
     const url=new URL(target);
     for(const hidden of form.querySelectorAll('input[type="hidden"][name][value]')){
@@ -11706,18 +11708,38 @@ function awBindSavedVideos(section,downloadForm){
     google.searchParams.set('q','site:'+awSiteHost(site.origin)+' '+text);
     web.href=google.href;web.hidden=false;
     const job=request=new AbortController();
-    const signal=AbortSignal.any([job.signal,AbortSignal.timeout(15000)]);
+    const config=awHostedConfig();
+    const signal=AbortSignal.any([job.signal,AbortSignal.timeout(config?35000:15000)]);
+    let useHost=false;
+    async function readPage(url){
+      if(!useHost){
+        const browserSignal=config?AbortSignal.any([signal,AbortSignal.timeout(3000)]):signal;
+        try{
+          const response=await awBrowserResponse(url,browserSignal);
+          const base=awSiteUrl(response.url||url,site.origin);
+          if(!base)throw new Error('The saved site redirected to a different website.');
+          return {page:await awReadBrowserPage(response),url:base};
+        }catch(error){
+          if(!config||signal.aborted)throw error;
+          useHost=true;
+        }
+      }
+      if(!job.signal.aborted&&section.isConnected)note.textContent='Searching with your hosted downloader…';
+      const result=await awHostedRequest(config,'/site-page',{url},signal);
+      const base=typeof result?.url==='string'?awSiteUrl(result.url,site.origin):'';
+      if(!base||typeof result?.html!=='string')throw new Error('The hosted downloader did not return a page from this site.');
+      return {page:awParsePage(result.html),url:base};
+    }
     find.disabled=true;
     note.textContent='Searching this site…';
     try{
-      const target=await awSiteSearchUrl(site,text,signal);
+      const target=await awSiteSearchUrl(site,text,readPage);
       if(job.signal.aborted||!section.isConnected)return;
       if(!target){note.textContent='No website search form was found. Use the web search link or enter a search URL pattern.';return}
       direct.href=target;direct.hidden=false;
-      const response=await awBrowserResponse(target,signal);
-      const page=await awReadBrowserPage(response);
+      const {page,url}=await readPage(target);
       if(job.signal.aborted||!section.isConnected)return;
-      const matches=awSiteSearchResults(page,response.url||target,site);
+      const matches=awSiteSearchResults(page,url,site);
       const buttons=[...matches].map(([url,title])=>{
         const button=document.createElement('button');
         button.type='button';button.className='chip';button.textContent=title;
@@ -11797,12 +11819,12 @@ function awBindHostedSettings(section,reset){
     reset();refresh();
   };
 }
-async function awFindHostedVideos(url,config,signal){
+async function awHostedRequest(config,path,body,signal){
   let response;
   try{
-    response=await fetch(config.endpoint+'/probe',{
+    response=await fetch(config.endpoint+path,{
       method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+config.token},
-      body:JSON.stringify({url}),credentials:'omit',referrerPolicy:'no-referrer',redirect:'error',signal
+      body:JSON.stringify(body),credentials:'omit',referrerPolicy:'no-referrer',redirect:'error',signal
     });
   }catch(error){
     if(signal.aborted)throw signal.reason;
@@ -11810,6 +11832,10 @@ async function awFindHostedVideos(url,config,signal){
   }
   const result=await response.json().catch(()=>null);
   if(!response.ok)throw new Error(typeof result?.error==='string'?result.error.slice(0,300):'The hosted downloader could not check this link.');
+  return result;
+}
+async function awFindHostedVideos(url,config,signal){
+  const result=await awHostedRequest(config,'/probe',{url},signal);
   const files=(Array.isArray(result?.files)?result.files:[]).slice(0,12).flatMap(file=>{
     if(typeof file?.filename!=='string'||!/^[A-Za-z0-9_-]{43}$/.test(file.ticket||''))return [];
     return [{...file,duration:result.duration,hosted:config.endpoint+'/download/'+file.ticket}];
@@ -11835,6 +11861,32 @@ function awBindDownloadForm(form){
     details.textContent=[file.width&&file.height?`${file.width} × ${file.height}`:'',file.duration>0?musicTime(file.duration):'',file.size>0?npSize(file.size):''].filter(Boolean).join(' · ');
     details.hidden=!details.textContent;
   }
+  function showOptions(selected=0){
+    const qualities=files.map(file=>file.checkingQuality?'Checking resolution…':awVideoQuality(file));
+    options.replaceChildren(...files.map((file,index)=>{
+      const quality=qualities[index];
+      const label=qualities.indexOf(quality)===qualities.lastIndexOf(quality)?quality:`${quality} · ${file.filename}`;
+      return new Option(label,index);
+    }));
+    options.selectedIndex=selected;
+    showSelection();
+  }
+  async function checkQuality(file,request,config){
+    if(!file||file.height||file.checkedQuality||file.hosted&&!file.detailsAvailable)return;
+    file.checkedQuality=file.checkingQuality=true;
+    showOptions(options.selectedIndex);
+    try{
+      const data=file.hosted?await awHostedRequest(config,'/details',{ticket:file.ticket},
+        AbortSignal.any([request.signal,AbortSignal.timeout(26000)])):await readVideoMetadata(file.url,request.signal);
+      for(const key of ['width','height','duration']){
+        if(Number.isFinite(data?.[key])&&data[key]>0)file[key]=data[key];
+      }
+    }catch{}
+    finally{
+      file.checkingQuality=false;
+      if(check===request&&!request.signal.aborted&&form.isConnected&&!result.hidden)showOptions(options.selectedIndex);
+    }
+  }
   function reset(){
     check?.abort();result.hidden=true;files=[];show('');
     find.disabled=false;
@@ -11846,7 +11898,15 @@ function awBindDownloadForm(form){
     return url;
   }
   field.addEventListener('input',reset);
-  options.addEventListener('change',()=>{showSelection();show('')});
+  field.addEventListener('focus',()=>{
+    const config=awHostedConfig();
+    if(config)fetch(config.endpoint+'/health',{credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(90000)})
+      .catch(()=>{});
+  },{once:true});
+  options.addEventListener('change',()=>{
+    showSelection();show('');
+    if(check)checkQuality(files[Number(options.value)],check,awHostedConfig());
+  });
   awBindHostedSettings(form.closest('section'),reset);
   form.onsubmit=async event=>{
     event.preventDefault();
@@ -11856,9 +11916,11 @@ function awBindDownloadForm(form){
     const request=check=new AbortController();
     find.disabled=true;
     show('Checking the link…');
+    let waiting;
     try{
       const config=awHostedConfig();
-      const browserSignal=AbortSignal.any([request.signal,AbortSignal.timeout(15000)]);
+      const quickFallback=config&&new URL(url).origin!==location.origin;
+      const browserSignal=AbortSignal.any([request.signal,AbortSignal.timeout(quickFallback?3000:15000)]);
       let found=await awFindBrowserVideos(url,browserSignal).catch(error=>{
         if(request.signal.aborted||!config)throw error;
         return {title:'',files:[]};
@@ -11866,27 +11928,22 @@ function awBindDownloadForm(form){
       if(request.signal.aborted||!form.isConnected)return;
       if(!found.files.length&&config){
         show('Checking with your hosted downloader…');
+        waiting=setTimeout(()=>{
+          if(check===request&&!request.signal.aborted)show('Still waiting for the hosted downloader…');
+        },8000);
         found=await awFindHostedVideos(url,config,AbortSignal.any([request.signal,AbortSignal.timeout(65000)]));
       }
-      if(!found.files.length){show('No downloadable video file was found. Try a direct video file URL.');return}
-      const available=await Promise.all(found.files.map(async file=>file.hosted?file:{
-        ...file,...await readVideoMetadata(file.url,request.signal).catch(()=>null)
-      }));
       if(request.signal.aborted||!form.isConnected)return;
+      if(!found.files.length){show('No downloadable video file was found. Try a direct video file URL.');return}
       pageTitle=found.title;
-      files=available.sort((a,b)=>awVideoPixels(b)-awVideoPixels(a));
-      const qualities=files.map(awVideoQuality);
-      options.replaceChildren(...files.map((file,index)=>{
-        const quality=qualities[index];
-        const label=qualities.indexOf(quality)===qualities.lastIndexOf(quality)?quality:`${quality} · ${file.filename}`;
-        return new Option(label,index);
-      }));
-      showSelection();
+      files=found.files.sort((a,b)=>awVideoPixels(b)-awVideoPixels(a));
+      showOptions();
       result.hidden=false;
       show('');
+      files.filter((file,index)=>!file.hosted||index===0).forEach(file=>checkQuality(file,request,config));
     }catch(e){
       if(!request.signal.aborted)show(e.name==='TimeoutError'?'The source took too long to respond.':e.message);
-    }finally{if(check===request)find.disabled=false}
+    }finally{clearTimeout(waiting);if(check===request)find.disabled=false}
   };
   save.onclick=async()=>{
     const file=files[Number(options.value)];
@@ -11898,13 +11955,17 @@ function awBindDownloadForm(form){
       frame.src=file.hosted;document.body.appendChild(frame);
       setTimeout(()=>frame.remove(),600000);
       file.used=true;save.disabled=true;
-      show(file.merged?'Preparing the video and audio. Check your browser downloads when it’s ready.':'Download requested. Check your browser downloads, or select Find video to retry.');
+      result.hidden=true;
+      show(file.merged?'Download requested. The server joins the video and audio before sending the file.':'Download requested. Check your browser’s downloads.');
       return;
     }
+    const request=check;
     save.disabled=field.disabled=find.disabled=options.disabled=true;
-    try{show(await awSaveBrowserVideo(file,show))}
-    catch(e){show(e.name==='AbortError'?'Save cancelled.':e.message||'The download failed.')}
-    finally{save.disabled=field.disabled=find.disabled=options.disabled=false}
+    try{
+      const message=await awSaveBrowserVideo(file,text=>{if(check===request)show(text)});
+      if(check===request){result.hidden=true;show(message)}
+    }catch(e){if(check===request)show(e.name==='AbortError'?'Save cancelled.':e.message||'The download failed.')}
+    finally{field.disabled=options.disabled=false;if(check===request)save.disabled=find.disabled=false}
   };
 }
 function awDownloadsHTML(){
