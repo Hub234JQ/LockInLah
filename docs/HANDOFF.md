@@ -20,6 +20,13 @@ Codex and Claude use this file to coordinate changes on the shared GitHub reposi
 
 ## 10 December 2026
 
+- **Mobile UI/UX Polish Pass #2 (Quiz Header, Puzzles, Karaoke, Manga More)** (Antigravity, owner asked).
+  - **Quiz (Study) mobile header (`<= 600 px`):** Compacted `.dashboard-head .row` action buttons (`Live`, `Projects`, `Export / Import`) so all 3 fit on one single row on 375 px phones — bringing **Start**, **Resume**, and **Settings** completely above the bottom nav bar without scrolling.
+  - **Puzzles (Sudoku & Mines):** Mapped `💡` (`bulb`) and `🚩` (`flag`) in `EMOJI_ICON` so `Hint` and `Flag mode off` use matching monochrome SVGs.
+  - **Karaoke:** Shortened search placeholder to `Search song or YouTube URL` so it no longer clips on mobile.
+  - **Manga → More:** Centered `<label class="chip">` alignment on the 3-column Backups row (`Mihon .tachibk`, `Export .json`, `Import .json`).
+  - **Verified:** `node --check` and headless Edge screenshots at 375 px across Quiz, Sudoku, Mines, and Manga More (zero overflow, zero page errors).
+
 - **Manga: 2-Way AniList Read-Chapter Sync & JSON Backup Export/Import** (Antigravity, owner asked).
   - **2-Way AniList Sync (`amlq-manga-al-tok`, `mgPushAniListProgress`):** Added an optional AniList access token input inside **Manga → More → AniList Sync**. When connected, finishing a chapter in the Reader (`mgMarkRead`) or marking a chapter read (`mgToggleRead`) automatically pushes the higher chapter progress back to AniList (`SaveMediaListEntry`) so Mihon stays in sync too.
   - **JSON Backups (`mgExportBackupJson`, `mgImportBackupJson`):** Added **Export .json** and **Import .json** alongside **Import .tachibk** under **More → Backups (Mihon & LockInLah)** to export/merge Library + all read chapters & exact pages.
