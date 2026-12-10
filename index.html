@@ -102,6 +102,8 @@ input[type=file]::file-selector-button{border:1px solid var(--line);border-radiu
 .set-tabs{margin:-4px 0 6px;display:flex;gap:4px;padding:4px;border:1px solid var(--line);border-radius:14px;background:var(--zone);width:fit-content;max-width:100%;overflow-x:auto}.set-tabs .chip{border:0;border-radius:10px;padding:8px 14px;white-space:nowrap;flex:0 0 auto}
 :is(.set-tabs,.help-tabs,.mg-subtabs) .chip,:is(.set-tabs,.help-tabs,.mg-subtabs) button{position:relative;z-index:1;transition:color .22s ease}
 :is(.set-tabs,.help-tabs,.mg-subtabs).has-pill :is(.chip.on,button.on){background:transparent!important}
+.mg-subtabs.has-pill button.on::after{display:none}
+.mg-subtabs .tab-pill{top:auto!important;bottom:0;height:3px!important;border-radius:3px 3px 0 0!important}
 .tab-pill{position:absolute;top:0;left:0;z-index:0;border-radius:10px;background:var(--co);pointer-events:none;will-change:transform,width,height;transition:transform .26s cubic-bezier(.22,1,.36,1),width .26s cubic-bezier(.22,1,.36,1),height .26s cubic-bezier(.22,1,.36,1)}
 @keyframes pageIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 .page-enter{animation:pageIn .2s cubic-bezier(.22,1,.36,1)}
@@ -17326,11 +17328,14 @@ function animateTabsAndPage(){
     const on=bar.querySelector('.chip.on,button.on');
     if(!on)return;
     const key=VIEW+':'+(bar.getAttribute('aria-label')||bar.className.split(' ')[0]||idx);
-    const to={x:on.offsetLeft,y:on.offsetTop,w:on.offsetWidth,h:on.offsetHeight};
+    const isLine=bar.classList.contains('mg-subtabs');
+    const to=isLine
+      ?{x:Math.round(on.offsetLeft+on.offsetWidth*0.22),y:0,w:Math.round(on.offsetWidth*0.56),h:3}
+      :{x:on.offsetLeft,y:on.offsetTop,w:on.offsetWidth,h:on.offsetHeight};
     if(!to.w||!to.h)return;
     let pill=bar.querySelector(':scope > .tab-pill');
     if(!pill){pill=document.createElement('span');pill.className='tab-pill';pill.setAttribute('aria-hidden','true');bar.prepend(pill)}
-    pill.style.borderRadius=getComputedStyle(on).borderRadius||'10px';
+    if(!isLine)pill.style.borderRadius=getComputedStyle(on).borderRadius||'10px';
     bar.classList.add('has-pill');
     const prev=TAB_PREV.get(key);
     const apply=r=>{pill.style.width=r.w+'px';pill.style.height=r.h+'px';pill.style.transform=`translate3d(${r.x}px,${r.y}px,0)`};
