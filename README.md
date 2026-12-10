@@ -207,6 +207,10 @@ To keep a video website handy, paste one of its video page URLs and select **Sav
 
 The [hosted downloader](tools/hosted-video) handles supported video pages whose sources restrict browser access. It uses yt-dlp to find downloadable HTTPS files and streams the selected file to the browser. A hosted download can be up to 1 GiB. The service supports formats that already include the video and audio in one file.
 
+The [Render Blueprint](render.yaml) sets up a Free Docker web service in Singapore and generates the access key. Open the deploy link, sign into Render, and enter the exact source and media hostnames in `LOCKINLAH_VIDEO_HOSTS`. When the service is live, copy its HTTPS address and the generated `LOCKINLAH_VIDEO_TOKEN` from **Environment**, then save them in **Smart Watch Folder → Downloads → Hosted downloader**. [Deploy to Render](https://render.com/deploy?repo=https%3A%2F%2Fgithub.com%2FHub234JQ%2FLockInLah)
+
+For another host, use the Docker setup below.
+
 1. Build from `tools/hosted-video/Dockerfile` with `tools/hosted-video` as the build directory. Run the container on an HTTPS host that sends requests to port `8000`, or the port assigned in `PORT`. The health check is `GET /health`.
 2. Set `LOCKINLAH_VIDEO_TOKEN` to a private access key generated with `python -c "import secrets; print(secrets.token_hex(32))"`. Set `LOCKINLAH_VIDEO_HOSTS` to a space-separated list of exact HTTPS source and media hostnames, such as `video.example.com media.example.com`. Use `LOCKINLAH_VIDEO_ORIGIN` to set the app origin if it differs from `https://hub234jq.github.io`.
 3. In **Smart Watch Folder → Downloads → Hosted downloader**, enter the HTTPS service address and access key, then select **Save connection**. Both values stay in this browser. LockInLah checks links in the browser first and sends links it couldn’t read to the configured service. Use the same **Find video** and **Download video** controls for both.

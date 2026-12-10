@@ -19,6 +19,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import quote, urljoin, urlsplit
 
 HOST_PATTERN = re.compile(r'[a-z0-9-]+(?:\.[a-z0-9-]+)+')
+ACCESS_KEY_PATTERN = re.compile(r'[A-Za-z0-9._~+/-]{32,}={0,2}')
 TICKET_PATTERN = re.compile(r'/download/([A-Za-z0-9_-]{43})')
 VIDEO_TYPES = {'mp4': 'video/mp4', 'webm': 'video/webm', 'mov': 'video/quicktime',
                'mkv': 'video/x-matroska', 'm4v': 'video/mp4'}
@@ -398,12 +399,12 @@ def main():
     origin = os.environ.get('LOCKINLAH_VIDEO_ORIGIN', 'https://hub234jq.github.io')
     hosts = os.environ.get('LOCKINLAH_VIDEO_HOSTS', '').lower().split()
     parsed = urlsplit(origin)
-    if (len(token) < 32 or not token.isascii() or not token.isalnum()
+    if (not ACCESS_KEY_PATTERN.fullmatch(token)
             or not hosts or not all(HOST_PATTERN.fullmatch(host) for host in hosts)
             or not parsed.hostname or origin != f'{parsed.scheme}://{parsed.netloc}'
             or parsed.username is not None
             or not (parsed.scheme == 'https' or parsed.scheme == 'http' and parsed.hostname == 'localhost')):
-        args.error('Set a private access key (32 or more letters/digits), an app origin, and a list of source hosts.')
+        args.error('Set a private access key of at least 32 token characters, an app origin, and a list of source hosts.')
 
     policy = SourcePolicy(hosts)
     with ThreadingHTTPServer(('127.0.0.1', 0), ExtractorProxy) as proxy:

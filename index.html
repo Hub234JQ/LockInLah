@@ -11669,7 +11669,7 @@ function awBindHostedSettings(section,reset){
     if(!address||(!local&&address.protocol!=='https:')||address.hash||address.search){
       note.textContent='Enter the hosted downloader’s HTTPS address.';return;
     }
-    if(!/^[A-Za-z0-9]{32,}$/.test(key)){note.textContent='Enter the private access key.';return}
+    if(!/^[A-Za-z0-9._~+\/-]{32,}={0,2}$/.test(key)){note.textContent='Enter the private access key.';return}
     try{localStorage.setItem(awHostKey(),JSON.stringify({endpoint:address.href.replace(/\/+$/,''),token:key}))}
     catch{note.textContent='This browser could not save the hosted downloader.';return}
     reset();refresh();
