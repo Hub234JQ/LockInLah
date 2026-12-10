@@ -357,12 +357,14 @@ h1:focus,h2:focus,h3:focus,[tabindex="-1"]:focus{outline:none}.start-timer b{dis
 .ov-chk-del:hover{background:var(--no);color:#fff}
 .ov-chk-add{display:flex;gap:6px;margin-top:10px}
 .ov-chk-add input{flex:1;min-width:0;height:36px;padding:4px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:13px}
-.ov-mpills{display:grid;gap:12px;padding:12px 14px;border-radius:12px;background:var(--bg);border:1px solid var(--line)}
+.ov-mpills{display:grid;gap:8px;padding:10px 12px;border-radius:12px;background:var(--bg);border:1px solid var(--line)}
 .ov-mpills[hidden]{display:none}
-.ov-mprow{display:grid;gap:6px}
-.ov-mprow>span{font-size:11.5px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;color:var(--mut)}
-.ov-mpgrp{display:flex;flex-wrap:wrap;gap:6px}
-.ov-mpgrp .chip{min-height:34px;padding:5px 12px;font-size:12.5px;border-radius:9px;flex:1 1 auto;text-align:center}
+.ov-mp2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ov-mprow{display:grid;gap:4px}
+.ov-mprow>span{font-size:10.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--mut)}
+.ov-mpgrp{display:flex;flex-wrap:wrap;gap:5px}
+.ov-mpgrp .chip{min-height:30px;padding:3px 9px;font-size:12px;border-radius:8px;flex:1 1 auto;text-align:center}
+@media(max-width:480px){.ov-mp2{grid-template-columns:1fr}}
 @media(max-width:760px){.ov-det-meta,.ov-det-grid{grid-template-columns:1fr}}
 .sem-ev.k-test{border-left-color:#f2a654}.sem-ev.k-deadline{border-left-color:#e06c75}.sem-ev.k-presentation{border-left-color:#a78bfa}.sem-ev.k-lab{border-left-color:#4fbf9f}.sem-ev.k-hbl{border-left-color:#38bdf8}
 .sem-ev-top{display:flex;align-items:flex-start;justify-content:space-between;gap:6px}
@@ -378,20 +380,23 @@ h1:focus,h2:focus,h3:focus,[tabindex="-1"]:focus{outline:none}.start-timer b{dis
 .ov-hico{display:inline-flex!important;align-items:center;justify-content:center;min-width:40px;min-height:40px;padding:0 11px!important;line-height:1}
 .ov-hico .svi{margin:0;width:17px;height:17px;display:block;vertical-align:0}
 .ov-mbd{position:fixed;inset:0;z-index:1200;background:rgba(6,8,16,.68);backdrop-filter:blur(4px);display:grid;place-items:center;padding:16px}
-.ov-mcard{width:100%;max-width:470px;max-height:90dvh;overflow:auto;background:var(--zone);border:1px solid color-mix(in srgb,var(--co) 32%,var(--line));border-radius:18px;padding:18px 20px;box-shadow:0 22px 60px rgba(0,0,0,.55);display:grid;gap:14px}
+.ov-mcard{width:100%;max-width:540px;max-height:92dvh;overflow:auto;background:var(--zone);border:1px solid color-mix(in srgb,var(--co) 32%,var(--line));border-radius:18px;padding:15px 18px;box-shadow:0 22px 60px rgba(0,0,0,.55);display:grid;gap:10px}
 .ov-mhead{display:flex;align-items:center;justify-content:space-between;gap:10px}
-.ov-mhead h3{margin:0;font-size:17px}
-.ov-mx{all:unset;cursor:pointer;width:32px;height:32px;border-radius:10px;border:1px solid var(--line);display:grid;place-items:center;color:var(--mut);font-size:13px;transition:border-color .15s,color .15s}
+.ov-mhead h3{margin:0;font-size:16px}
+.ov-mx{all:unset;cursor:pointer;width:30px;height:30px;border-radius:9px;border:1px solid var(--line);display:grid;place-items:center;color:var(--mut);font-size:13px;transition:border-color .15s,color .15s}
 .ov-mx:hover{border-color:var(--co);color:var(--co)}
-.ov-mfields{display:grid;gap:11px}
-.ov-mfields .field{margin:0;min-width:0}
+.ov-mfields{display:grid;gap:8px}
+.ov-mfields .field{margin:0;min-width:0;font-size:12.5px;gap:4px}
 .ov-mfields input,.ov-mfields select,.ov-mfields textarea{width:100%;box-sizing:border-box}
-.ov-mfields input,.ov-mfields select{height:40px}
-.ov-mfields textarea{padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:13.5px;resize:vertical;min-height:70px}
-.ov-mrow2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.ov-mfoot{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:10px;border-top:1px solid var(--line)}
+.ov-mfields input,.ov-mfields select{height:36px;min-height:36px;padding:6px 10px;font-size:13.5px}
+.ov-mfields select{padding-inline-end:34px}
+.ov-mfields textarea{padding:6px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:13px;resize:vertical;min-height:52px}
+.ov-mrow2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ov-mrow-pt{display:grid;grid-template-columns:152px minmax(0,1fr);gap:8px}
+.ov-mfoot{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:8px;border-top:1px solid var(--line)}
+.ov-mfoot .btn{min-height:36px;padding:6px 14px;font-size:13.5px}
 .ov-mfoot-r{display:flex;gap:8px;margin-left:auto}
-@media(max-width:520px){.ov-mrow2{grid-template-columns:1fr}}
+@media(max-width:520px){.ov-mrow2,.ov-mrow-pt{grid-template-columns:1fr}}
 .sem-empty{font-size:12px;color:var(--mut);margin:2px 0}
 .cls-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-top:12px}
 .cls-day{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:11px 12px;display:flex;flex-direction:column;gap:8px;min-width:0}
@@ -14650,12 +14655,21 @@ const ovKey=()=>'amlq-timeline:'+(tkPid()||'aml');
 const ovLoadProj=pid=>{const a=ls.get('amlq-timeline:'+pid,[]);return (Array.isArray(a)?a:[]).filter(e=>e&&typeof e.title==='string'&&ovValidDate(e.date)).sort((x,y)=>x.date.localeCompare(y.date))};
 function ovSaveProj(pid,a){ls.set('amlq-timeline:'+pid,a.slice(0,200));checkTimelineReminders()}
 function ovSortProjects(list){
-  const ord=ls.get('amlq-proj-order',[]);
-  if(!Array.isArray(ord)||!ord.length)return list;
-  const idx=new Map(ord.map((id,i)=>[id,i]));
+  const sortMode=ls.get('amlq-proj-sort','default')||'default';
+  const pins=new Set(Array.isArray(ls.get('amlq-proj-pins',[]))?ls.get('amlq-proj-pins',[]):[]);
+  const nextDate=id=>{
+    const evs=ovLoadProj(id).filter(e=>!ovIsDone(e)&&ovIn(e.date)>=0);
+    return evs.length?evs[0].date:'9999-12-31';
+  };
+  const pendCount=id=>ovLoadProj(id).filter(e=>!ovIsDone(e)).length;
   return list.slice().sort((a,b)=>{
-    const ia=idx.has(a.id)?idx.get(a.id):9999,ib=idx.has(b.id)?idx.get(b.id):9999;
-    return ia-ib;
+    const pa=pins.has(a.id)?0:1,pb=pins.has(b.id)?0:1;
+    if(pa!==pb)return pa-pb;
+    if(sortMode==='az')return a.name.localeCompare(b.name);
+    if(sortMode==='za')return b.name.localeCompare(a.name);
+    if(sortMode==='soonest')return nextDate(a.id).localeCompare(nextDate(b.id))||a.name.localeCompare(b.name);
+    if(sortMode==='pending')return (pendCount(b.id)-pendCount(a.id))||a.name.localeCompare(b.name);
+    return 0;
   });
 }
 function ovAllProjects(){
@@ -14685,26 +14699,41 @@ function ovOpenOrderModal(){
   document.getElementById('ord-bd')?.remove();
   const bd=document.createElement('div');
   bd.id='ord-bd';bd.className='ov-mbd';
-  let list=ovAllProjects();
-  const save=()=>{ls.set('amlq-proj-order',list.map(p=>p.id));if(VIEW==='timetable')timetablePage();else if(VIEW==='proj')projects();else if(VIEW==='overview')overviewPage()};
+  const sorts=[
+    ['default','Default'],
+    ['soonest','Soonest'],
+    ['pending','Most pending'],
+    ['az','A → Z'],
+    ['za','Z → A']
+  ];
+  const refresh=()=>{if(VIEW==='timetable')timetablePage();else if(VIEW==='proj')projects();else if(VIEW==='overview')overviewPage()};
   const render=()=>{
-    bd.innerHTML=`<div class="ov-mcard" id="ord-modal" role="dialog" aria-modal="true" aria-label="Display order">
-      <div class="ov-mhead"><h3>Project &amp; Timetable order</h3><button type="button" class="ov-mx" data-ord="close" aria-label="Close">✕</button></div>
-      <p class="mut" style="margin:-6px 0 0;font-size:12.5px">Choose which Project or Timetable appears first.</p>
-      <div class="ord-list">${list.map((p,i)=>`<div class="ord-row"><b>${i+1}. ${esc(p.name)}</b><div class="ord-acts">${i>0?`<button type="button" class="chip" data-ord="first" data-i="${i}" title="Move to first">First</button><button type="button" class="chip" data-ord="up" data-i="${i}" aria-label="Move up">↑</button>`:''}${i<list.length-1?`<button type="button" class="chip" data-ord="down" data-i="${i}" aria-label="Move down">↓</button>`:''}</div></div>`).join('')}</div>
-      <div class="ov-mfoot"><button type="button" class="btn alt" data-ord="reset">Reset order</button><div class="ov-mfoot-r"><button type="button" class="btn" data-ord="close">Done</button></div></div>
+    const curSort=ls.get('amlq-proj-sort','default')||'default';
+    const pins=new Set(Array.isArray(ls.get('amlq-proj-pins',[]))?ls.get('amlq-proj-pins',[]):[]);
+    const list=ovAllProjects();
+    bd.innerHTML=`<div class="ov-mcard" id="ord-modal" role="dialog" aria-modal="true" aria-label="Sort and pin projects">
+      <div class="ov-mhead"><h3>Sort &amp; Pin</h3><button type="button" class="ov-mx" data-ord="close" aria-label="Close">✕</button></div>
+      <div class="ov-mpills">
+        <div class="ov-mprow"><span>Sort by</span><div class="ov-mpgrp">${sorts.map(([k,l])=>`<button type="button" class="chip${curSort===k?' on':''}" data-ord="sort" data-v="${k}">${l}</button>`).join('')}</div></div>
+        <div class="ov-mprow"><span>Pin to top (tap to toggle)</span><div class="ov-mpgrp">${list.map(p=>`<button type="button" class="chip${pins.has(p.id)?' on':''}" data-ord="pin" data-v="${esc(p.id)}">${pins.has(p.id)?'📌 ':''}${esc(p.name)}</button>`).join('')}</div></div>
+      </div>
+      <div class="ov-mfoot"><button type="button" class="btn alt" data-ord="reset">Reset</button><div class="ov-mfoot-r"><button type="button" class="btn" data-ord="close">Done</button></div></div>
     </div>`;
   };
   render();document.body.append(bd);
   bd.addEventListener('click',ev=>{
     if(ev.target===bd){bd.remove();return}
     const b=ev.target.closest('[data-ord]');if(!b)return;
-    const act=b.dataset.ord,i=Number(b.dataset.i);
+    const act=b.dataset.ord,val=b.dataset.v||'';
     if(act==='close'){bd.remove();return}
-    if(act==='reset'){ls.set('amlq-proj-order',[]);list=ovAllProjects();save();render();return}
-    if(act==='first'&&i>0){const [it]=list.splice(i,1);list.unshift(it);save();render()}
-    else if(act==='up'&&i>0){[list[i-1],list[i]]=[list[i],list[i-1]];save();render()}
-    else if(act==='down'&&i<list.length-1){[list[i],list[i+1]]=[list[i+1],list[i]];save();render()}
+    if(act==='reset'){ls.set('amlq-proj-sort','default');ls.set('amlq-proj-pins',[]);refresh();render();return}
+    if(act==='sort'){ls.set('amlq-proj-sort',val||'default');refresh();render();return}
+    if(act==='pin'&&val){
+      const pins=new Set(Array.isArray(ls.get('amlq-proj-pins',[]))?ls.get('amlq-proj-pins',[]):[]);
+      if(pins.has(val))pins.delete(val);else pins.add(val);
+      ls.set('amlq-proj-pins',[...pins]);
+      refresh();render();
+    }
   });
   const onKey=ev=>{if(ev.key==='Escape'){bd.remove();document.removeEventListener('keydown',onKey)}};
   document.addEventListener('keydown',onKey);
@@ -16098,25 +16127,31 @@ function ovOpenModal(e,allMode){
   const isTest=(v.kind||'test')==='test';
   const projs=allMode?ovAllProjects():[];
   const defPid=e?._pid||(TT.proj!=='all'?TT.proj:(tkPid()||'aml'));
+  const defPName=(projs.find(p=>p.id===defPid)?.name)||defPid.toUpperCase();
+  const shortProctor={'proctored':'F2F','non-proctored':'Online'};
+  const shortBook={'open':'Open','closed':'Closed'};
+  const shortFmt={'mcq-saq':'MCQ + SAQ','practical':'Practical','both':'Both'};
   const pillRow=(label,id,map,cur)=>`<div class="ov-mprow"><span>${label}</span><input type="hidden" id="${id}" value="${esc(cur||'')}"><div class="ov-mpgrp" data-mp="${id}">${Object.entries(map).filter(([k])=>k).map(([k,l])=>`<button type="button" class="chip${cur===k?' on':''}" data-mpv="${esc(k)}">${esc(l)}</button>`).join('')}</div></div>`;
   const bd=document.createElement('div');
   bd.id='ov-modal-bd';bd.className='ov-mbd';
   bd.innerHTML=`<div class="ov-mcard" id="ov-modal" role="dialog" aria-modal="true" aria-label="${e?'Edit event':'Add event'}">
     <div class="ov-mhead"><h3 style="display:flex;align-items:center;gap:8px">${ic('calendar')} ${e?'Edit event':'Add event'}</h3><button type="button" class="ov-mx" data-ovm="close" aria-label="Close">✕</button></div>
     <div class="ov-mfields">
-      ${allMode?`<label class="field">Project<select id="ov-proj">${projs.map(p=>`<option value="${esc(p.id)}"${p.id===defPid?' selected':''}>${esc(p.name)}</option>`).join('')}</select></label>`:''}
-      <label class="field">Title<input id="ov-title" type="text" maxlength="100" placeholder="e.g. MLO · Test 1 (40%)" value="${esc(v.title)}" required></label>
+      ${allMode?`<div class="ov-mrow-pt"><label class="field">Project<input type="hidden" id="ov-proj" value="${esc(defPid)}"><button type="button" class="tt-proj-btn" id="ov-proj-pick" data-ovm="pick-proj" style="width:100%;max-width:none;min-width:0;height:36px"><span class="tt-proj-l">${ic('folder')}<span id="ov-proj-lbl">${esc(defPName)}</span></span>${ic('search')}</button></label><label class="field">Title<input id="ov-title" type="text" maxlength="100" placeholder="e.g. MLO · Test 1 (40%)" value="${esc(v.title)}" required></label></div>`
+        :`<label class="field">Title<input id="ov-title" type="text" maxlength="100" placeholder="e.g. MLO · Test 1 (40%)" value="${esc(v.title)}" required></label>`}
       <div class="ov-mrow2">
         <label class="field">Date<span class="ov-dwrap"><input id="ov-date" type="text" autocomplete="off" maxlength="40" placeholder="e.g. 17 Dec" value="${esc(v.date?ovNice(v.date):'')}" required><button type="button" class="ov-cal" data-ovm="cal" title="Pick on a calendar" aria-label="Pick on a calendar">${ic('calendar')}</button><input type="date" id="ov-dpick" tabindex="-1" aria-hidden="true" value="${esc(v.date)}"></span></label>
         <label class="field">Type<select id="ov-kind">${Object.entries(OV_KINDS).map(([k,l])=>`<option value="${k}"${k===v.kind?' selected':''}>${l}</option>`).join('')}</select></label>
       </div>
-      <p id="ov-dhint" class="ov-dhint" style="margin:-4px 0 0" aria-live="polite"></p>
+      <p id="ov-dhint" class="ov-dhint" style="margin:-2px 0 0;font-size:12px" aria-live="polite"></p>
       <div id="ov-tmeta" class="ov-mpills"${isTest?'':' hidden'}>
-        ${pillRow('Proctoring','ov-tproctor',OV_TEST_PROCTOR,v.tProctor)}
-        ${pillRow('Book','ov-tbook',OV_TEST_BOOK,v.tBook)}
-        ${pillRow('Format','ov-tfmt',OV_TEST_FMT,v.tFmt)}
+        <div class="ov-mp2">
+          ${pillRow('Proctoring','ov-tproctor',shortProctor,v.tProctor)}
+          ${pillRow('Book','ov-tbook',shortBook,v.tBook)}
+        </div>
+        ${pillRow('Format','ov-tfmt',shortFmt,v.tFmt)}
       </div>
-      <label class="field">Description<textarea id="ov-desc" rows="3" maxlength="400" placeholder="Topics covered, venue, or notes (optional)">${esc(v.desc||'')}</textarea></label>
+      <label class="field">Description<textarea id="ov-desc" rows="2" maxlength="400" placeholder="Topics covered, venue, or notes (optional)">${esc(v.desc||'')}</textarea></label>
     </div>
     <div class="ov-mfoot">
       ${e?`<button type="button" class="btn alt" data-ovm="del" style="color:#f39ca3">Delete</button>`:'<span></span>'}
@@ -16149,6 +16184,14 @@ function ovOpenModal(e,allMode){
     const act=btn.dataset.ovm;
     if(act==='close')ovCloseModal();
     else if(act==='save')ovSaveForm(allMode);
+    else if(act==='pick-proj'){
+      const curId=bd.querySelector('#ov-proj')?.value||defPid;
+      cmdPick('Choose project',projs.map(p=>({id:p.id,label:p.name,ic:'folder',sub:p.id===curId?'Selected':''})),val=>{
+        const hid=bd.querySelector('#ov-proj'),lbl=bd.querySelector('#ov-proj-lbl');
+        if(hid)hid.value=val;
+        if(lbl)lbl.textContent=projs.find(p=>p.id===val)?.name||val;
+      });
+    }
     else if(act==='cal'){const cur=ovParseDate(dateEl?.value||'')||v.date||'';calPick(cur,iso=>{if(dateEl){dateEl.value=ovNice(iso);ovHint()}if(pickEl)pickEl.value=iso})}
     else if(act==='del'&&e){
       const pid=e._pid||(allMode?TT.editPid:(tkPid()||'aml'))||(tkPid()||'aml');
