@@ -194,7 +194,9 @@ Use **Space** to play or pause and **←** or **→** to skip 10 seconds across 
 
 ## Video downloads
 
-Go to **Games → Anime → Anime Watch → Downloads**. Paste a direct video URL or a page that exposes an accessible video file, then choose **Find video on site → Download here**. The browser saves the source file at its original quality. For large external files, open LockInLah in its own Chrome or Edge tab to use the browser’s **Save As** dialog.
+Go to **Games → Anime → Anime Watch → Downloads**. Paste a direct video URL or a page that exposes an accessible video file and select **Find video**. Choose an available **Download quality** and select **Download video**. LockInLah shows the title, dimensions, runtime and file size when available. **Source quality** means the browser could find the file but could not read its resolution. Downloads use the source files as provided. For large external files, open LockInLah in its own Chrome or Edge tab to use the browser’s **Save As** dialog.
+
+The Downloads tab can read sources that allow browser access from LockInLah. Watch pages that require server-side extraction or restrict cross-origin requests may need a direct video URL from the source.
 
 The **Video download guide** shows where to copy an episode URL and links to a five-second Full HD test clip. Select **Use test URL** to fill the download field with that clip.
 
