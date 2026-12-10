@@ -11584,10 +11584,10 @@ async function awFindBrowserVideos(url,signal){
   }
   return {title,files:[...files.values()]};
 }
-const awVideoPixels=file=>(file.width||0)*(file.height||0);
+const awVideoPixels=file=>(file.width||file.height*16/9||0)*(file.height||0);
 function awVideoQuality(file){
-  if(!awVideoPixels(file))return 'Source quality';
-  return file.width>=file.height?`${file.height}p`:`${file.width} × ${file.height}`;
+  if(!file.height)return 'Source quality';
+  return file.width&&file.width<file.height?`${file.width} × ${file.height}`:`${file.height}p`;
 }
 async function awReadBrowserPage(response){
   const chunks=await awReadLimited(response,2*1024*1024,'This page is too large to check in the browser.');
@@ -11886,7 +11886,7 @@ function awBindDownloadForm(form){
       frame.src=file.hosted;document.body.appendChild(frame);
       setTimeout(()=>frame.remove(),600000);
       file.used=true;save.disabled=true;
-      show('Download requested. Check your browser downloads, or select Find video to retry.');
+      show(file.merged?'Preparing the video and audio. Check your browser downloads when it’s ready.':'Download requested. Check your browser downloads, or select Find video to retry.');
       return;
     }
     save.disabled=field.disabled=find.disabled=options.disabled=true;
@@ -13212,6 +13212,13 @@ const WATCH_IC={
   exit:'<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M4 9h5V4m6 0v5h5m0 6h-5v5m-6 0v-5H4"/></svg>',
   replay:'<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M4 11a8 8 0 1 1 2 7M4 5v6h6"/></svg>'
 };
+const BONUS_EXPORT_QUALITIES={
+  copy:{label:'Fastest · source resolution'},
+  fast:{label:'Fast · 360p',width:640,height:360,bitrate:1600000},
+  standard:{label:'Standard · 540p',width:960,height:540,bitrate:2600000},
+  high:{label:'High · 720p',width:1280,height:720,bitrate:4400000},
+  fullhd:{label:'Full HD · 1080p',width:1920,height:1080,bitrate:8000000}
+};
 function watchPlayerHTML(run){
   return `<section id="bonus-compilation"><div class="row"><h3>${run.compilation?'Compilation':'Video playlist'} <span class="mut">· ${musicTime(run.duration)}</span></h3><button class="chip" data-a="restricted-anime-setup">Back to setup</button></div>
     <div class="compilation-player">
@@ -13237,7 +13244,7 @@ function watchPlayerHTML(run){
     </div>
     <p id="bonus-media-error" class="mut" role="status" hidden>This clip could not play. Choose another clip on the timeline.</p>
     <div id="bonus-compile-export">
-      ${run.compilation?`<label class="field export-quality">Download quality<select id="bonus-export-quality">${[['copy','Fastest · source resolution'],['fast','Fast · 360p'],['standard','Standard · 540p'],['high','High · 720p (slowest)']].map(([v,l])=>`<option value="${v}"${ls.get('rq-export-quality','copy')===v?' selected':''}>${l}</option>`).join('')}</select><small class="mut">Fastest copies compatible video, so clips may start a little early. Mixed video formats are encoded at the largest source resolution and may take longer.</small></label>`:''}${run.compilation?'<div class="row"><button class="btn alt" type="button" data-a="restricted-anime-compilation-download">Download video</button><button class="chip" type="button" data-a="restricted-anime-compilation-new">New video</button><button class="chip" type="button" data-a="restricted-anime-compilation-realtime" hidden>Export in real time</button><button class="chip" type="button" data-a="restricted-anime-compilation-cancel" hidden>Cancel export</button></div>':`<div class="field"><label for="watch-playlist">Playlist</label><select id="watch-playlist">${run.rounds.map((clip,index)=>`<option value="${index}">${esc(clip.title)}</option>`).join('')}</select></div>`}
+      ${run.compilation?`<label class="field export-quality">Download quality<select id="bonus-export-quality">${Object.entries(BONUS_EXPORT_QUALITIES).map(([v,preset])=>`<option value="${v}"${ls.get('rq-export-quality','copy')===v?' selected':''}>${preset.label}</option>`).join('')}</select><small class="mut">Fastest preserves compatible source video and may start clips a little early. Full HD exports at 1920 × 1080. Detail depends on the source.</small></label>`:''}${run.compilation?'<div class="row"><button class="btn alt" type="button" data-a="restricted-anime-compilation-download">Download video</button><button class="chip" type="button" data-a="restricted-anime-compilation-new">New video</button><button class="chip" type="button" data-a="restricted-anime-compilation-realtime" hidden>Export in real time</button><button class="chip" type="button" data-a="restricted-anime-compilation-cancel" hidden>Cancel export</button></div>':`<div class="field"><label for="watch-playlist">Playlist</label><select id="watch-playlist">${run.rounds.map((clip,index)=>`<option value="${index}">${esc(clip.title)}</option>`).join('')}</select></div>`}
       <p class="mut aq-hint">Keyboard · Space play/pause · ← / → skip 10 seconds</p>
       <p class="mut" id="bonus-compile-export-status" role="status"></p>
     </div>
@@ -13513,7 +13520,7 @@ async function downloadCompilation(run){
   const show=f=>message(step+` (${Math.round(f*100)}%)`+left(f));
   const timeout=setTimeout(()=>controller.abort(new Error('The video encoder took too long to load.')),90000);
   try{
-    worker=new Worker('./js/compilation-export-worker.js?v=source-resolution');
+    worker=new Worker('./js/compilation-export-worker.js?v=full-hd');
     const {bytes,width,height}=await new Promise((resolve,reject)=>{
       signal.addEventListener('abort',()=>reject(signal.reason),{once:true});
       worker.onerror=()=>reject(new Error('The video encoder could not start.'));
@@ -13561,7 +13568,10 @@ async function recordCompilation(run){
   if(run.playing)app.querySelector('[data-compile="play"]')?.click();
   const media=document.createElement('video');
   media.playsInline=true;media.preload='auto';
-  canvas.width=1280;canvas.height=720;
+  const quality=app.querySelector('#bonus-export-quality')?.value||'copy';
+  const output=Object.hasOwn(BONUS_EXPORT_QUALITIES,quality)&&BONUS_EXPORT_QUALITIES[quality].width
+    ?BONUS_EXPORT_QUALITIES[quality]:BONUS_EXPORT_QUALITIES.high;
+  canvas.width=output.width;canvas.height=output.height;
   const context=canvas.getContext('2d'),parts=[];
   let audio,stream,recorder,url;
   const releaseMedia=()=>{
@@ -13577,7 +13587,7 @@ async function recordCompilation(run){
     if(audio.state!=='running')throw new Error('Audio export could not start. Try Download video again.');
     stream=canvas.captureStream(30);
     destination.stream.getAudioTracks().forEach(track=>stream.addTrack(track));
-    recorder=new MediaRecorder(stream,{mimeType:type,videoBitsPerSecond:2400000});
+    recorder=new MediaRecorder(stream,{mimeType:type,videoBitsPerSecond:output.bitrate,audioBitsPerSecond:quality==='fullhd'?192000:128000});
     recorder.ondataavailable=event=>{if(event.data.size)parts.push(event.data)};
     recorder.onerror=()=>controller.abort(new Error('This browser could not encode the compilation.'));
     const complete=new Promise(resolve=>recorder.addEventListener('stop',resolve,{once:true}));

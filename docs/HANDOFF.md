@@ -24,6 +24,11 @@ Codex and Claude use this file to coordinate changes on the shared GitHub reposi
   - **Verified:** `node --check` and headless Edge screenshots at 375 px with 3 tabs (`fun` raised), 5 tabs (`manga` raised in center, not `fun`), and 4 tabs (none raised); zero errors.
 - **Desktop overview stat cards check (`1440 px`)** (Antigravity). Visually verified the new KPI stat cards (`0%` progress ring, footer hints, muted empty states) at 1440 px: all 4 KPI cards align cleanly at equal height (160 px), zero horizontal overflow, zero console errors.
 
+## 11 December 2026
+
+- **Video export quality** — Added a 1920 × 1080 MP4 compilation preset and applied the selected resolution to real-time exports. Verified Full HD and audio through the WASM worker at 1440 px and the real-time fallback at 375 px.
+- **Hosted download quality** — The Docker backend can combine compatible separate H.264 video and AAC audio tracks. The in-site selector shows a quality when the source reports height alone. Fixture tests verified a 1080p merge with identical stream hashes, an unchanged 360p download, allowed host and size checks, and single-use tickets. Cloud denied access to the deployed Render hostname, so its redeploy needs live verification.
+
 ## 10 December 2026
 
 - **Render Blueprint** — Added a Free Docker web service configuration. Render supplies the access key and prompts for source and media hostnames privately. Local checks covered the service health endpoint and saving a base64 access key in the browser. Cloud network policy blocked Render’s dashboard and API, so live deployment is pending.

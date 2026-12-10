@@ -2,7 +2,7 @@ const coreBase = 'https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.10/dist/umd/';
 const coreScript = coreBase + 'ffmpeg-core.js';
 
 /* Output size for each quality choice. "copy" keeps the original video without re-encoding. */
-const SIZES = { fast: [640, 360, 28], standard: [960, 540, 25], high: [1280, 720, 23] };
+const SIZES = { fast: [640, 360, 28], standard: [960, 540, 25], high: [1280, 720, 23], fullhd: [1920, 1080, 20] };
 
 self.onmessage = async ({ data }) => {
   const clips = Array.isArray(data) ? data : data.clips;
@@ -99,14 +99,15 @@ self.onmessage = async ({ data }) => {
         const hasAudio = sourceAudio?.[index] ?? (probe(input, 'a:0', 'index') !== '');
         const sources = ['-ss', String(clip.clipStart), '-i', input];
         if (!hasAudio) sources.push('-f', 'lavfi', '-i', 'anullsrc=r=48000:cl=stereo');
+        const fullHD = quality === 'fullhd';
         const videoOptions = matchAudio ? ['-c:v', 'copy', '-avoid_negative_ts', 'make_zero'] : [
-          '-vf', `scale=${width}:${height}:force_original_aspect_ratio=decrease:force_divisible_by=2,pad=${width}:${height}:(ow-iw)/2:(oh-ih)/2,setsar=1,fps=24`,
-          '-c:v', 'libx264', '-preset', 'ultrafast', '-tune', 'fastdecode', '-crf', String(crf), '-pix_fmt', 'yuv420p'
+          '-vf', `scale=${width}:${height}:force_original_aspect_ratio=decrease:force_divisible_by=2,pad=${width}:${height}:(ow-iw)/2:(oh-ih)/2,setsar=1,fps=${fullHD ? 30 : 24}`,
+          '-c:v', 'libx264', '-preset', fullHD ? 'superfast' : 'ultrafast', '-tune', 'fastdecode', '-crf', String(crf), '-pix_fmt', 'yuv420p'
         ];
         run('exec', [
           '-v', 'error', '-y', ...sources, '-t', String(clip.clipLength),
           '-map', '0:v:0', '-map', hasAudio ? '0:a:0' : '1:a:0', ...videoOptions,
-          '-af', 'apad', '-c:a', 'aac', '-ac', '2', '-ar', '48000', '-b:a', '128k', segment
+          '-af', 'apad', '-c:a', 'aac', '-ac', '2', '-ar', '48000', '-b:a', fullHD ? '192k' : '128k', segment
         ]);
       }
       segments.push("file '" + segment + "'");
