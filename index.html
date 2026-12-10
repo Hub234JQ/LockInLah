@@ -207,6 +207,9 @@ h1:focus,h2:focus,h3:focus,[tabindex="-1"]:focus{outline:none}.start-timer b{dis
 .ov-tag.k-deadline{background:rgba(224,108,117,.14);border-color:rgba(224,108,117,.4);color:#f39ca3}
 .ov-tag.k-test{background:rgba(242,166,84,.14);border-color:rgba(242,166,84,.4);color:#f6bd78}
 .ov-tag.k-lab{background:rgba(79,191,159,.14);border-color:rgba(79,191,159,.4);color:#6ee7b7}
+.ov-tag.proj{background:color-mix(in srgb,var(--co) 18%,var(--bg));border-color:color-mix(in srgb,var(--co) 48%,var(--line));color:var(--co);font-weight:700}
+.tt-fbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:12px 0 6px}
+.tt-fbar .chip{min-height:34px;padding:4px 12px;font-size:12.5px}
 .ov-tmeta{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:10px;padding-top:10px;border-top:1px dashed var(--line)}
 .ov-tmeta[hidden]{display:none}
 .ov-tmeta .field{margin:0;min-width:0}
@@ -3828,13 +3831,13 @@ function mobIsDirty(d,s){return d.deskSp!==s.deskSp||d.mobSp!==s.mobSp||d.nav.jo
 function mobIsDefault(d){return d.deskSp==='overview'&&!d.mobSp&&d.nav.join(',')===MOB_DEF_NAV.join(',')}
 function appearance(){
   const {theme,themeMode}=document.documentElement.dataset;
-  const startOpts=[['overview','Project','folder'],['home','Quiz','book'],['tracker','Tracker','clipboard'],...(FEAT.games?[['games','Games','gamepad']]:[]),...(FEAT.games&&FEAT.manga?[['manga','Manga','book']]:[]),...(FEAT.games?[['anime-watch','Anime','tv']]:[]),['profile','Profile','user']];
+  const startOpts=[['overview','Project','folder'],['home','Quiz','book'],['tracker','Tracker','clipboard'],['timetable','Timetable','calendar'],...(FEAT.games?[['games','Games','gamepad']]:[]),...(FEAT.games&&FEAT.manga?[['manga','Manga','book']]:[]),...(FEAT.games?[['anime-watch','Anime','tv']]:[]),['profile','Profile','user']];
   const saved=mobSavedState(),draft=mobGetDraft();
   const deskSp=draft.deskSp,mobSp=draft.mobSp,mobNavList=draft.nav;
   const dirty=mobIsDirty(draft,saved),isDef=mobIsDefault(draft);
   const effMobSp=mobSp||deskSp;
   const effMeta=startOpts.find(x=>x[0]===effMobSp)||['overview','Project','folder'];
-  const mobNavPool=[['overview','Project','folder'],['home','Quiz','book'],['tracker','Tracker','clipboard'],['fun','Fun','star'],['games','Games','gamepad'],['manga','Manga','book'],['anime-watch','Anime','tv'],['karaoke','Karaoke','music'],['rhythm','Rhythm','zap'],['profile','Profile','user']];
+  const mobNavPool=[['overview','Project','folder'],['home','Quiz','book'],['tracker','Tracker','clipboard'],['timetable','Timetable','calendar'],['fun','Fun','star'],['games','Games','gamepad'],['manga','Manga','book'],['anime-watch','Anime','tv'],['karaoke','Karaoke','music'],['rhythm','Rhythm','zap'],['profile','Profile','user']];
   const midIdx=mobNavList.length>=3&&mobNavList.length%2===1?(mobNavList.length-1)>>1:-1;
   const prevBar=mobNavList.map((k,i)=>{
     const m=mobNavPool.find(x=>x[0]===k)||[k,k,'star'];
@@ -4577,7 +4580,7 @@ function ansUI(){
   box.querySelector('#ansown').addEventListener('input',e=>ls.set(ANSKEY,{own:e.target.value}));
 }
 /* what the AI knows about the website itself, so it can answer "how do I…" about any page */
-const VIEW_NAME={friends:'Friends',settings:'Settings','watch-folder':'Smart Watch Folder',signin:'Sign in',overview:'Project overview',home:'Quiz setup',quiz:'Quiz (answering questions)',tracker:'Tracker',games:'Games',manga:'Manga',profile:'Profile',help:'Help',projects:'Projects',admin:'Admin',chess:'Chess',edit:'Edit project'};
+const VIEW_NAME={friends:'Friends',settings:'Settings','watch-folder':'Smart Watch Folder',signin:'Sign in',overview:'Project overview',timetable:'All Timetables',home:'Quiz setup',quiz:'Quiz (answering questions)',tracker:'Tracker',games:'Games',manga:'Manga',profile:'Profile',help:'Help',projects:'Projects',admin:'Admin',chess:'Chess',edit:'Edit project'};
 function appGuideCtx(){
   const strip=t=>String(t).replace(/<[^>]+>/g,'').replace(/&amp;/g,'&');
   const guide=(typeof HELP_GUIDE!=='undefined'?HELP_GUIDE:[]).map(([,title,steps])=>'- '+title+': '+steps.map(strip).join(' ')).join('\n');
@@ -14001,6 +14004,29 @@ async function gen(mix){
 /* ---------- Projects page: switch, create from uploaded files, add files, delete ---------- */
 /* ----- Project overview (landing page): quiz progress, pending to-do items from the Tracker, and a timeline of tests and deadlines ----- */
 const ovKey=()=>'amlq-timeline:'+(tkPid()||'aml');
+const ovLoadProj=pid=>{const a=ls.get('amlq-timeline:'+pid,[]);return (Array.isArray(a)?a:[]).filter(e=>e&&typeof e.title==='string'&&ovValidDate(e.date)).sort((x,y)=>x.date.localeCompare(y.date))};
+function ovSaveProj(pid,a){ls.set('amlq-timeline:'+pid,a.slice(0,200));checkTimelineReminders()}
+function ovAllProjects(){
+  const map=new Map();
+  const baseName=(typeof PROJ!=='undefined'&&!PROJ&&typeof PNAME==='string'&&PNAME)?PNAME:'AML';
+  map.set('aml',baseName);
+  if(Array.isArray(PROJS))for(const p of PROJS)if(p&&p.id)map.set(p.id,p.name||p.id);
+  try{
+    for(let i=0;i<localStorage.length;i++){
+      const k=localStorage.key(i);
+      if(k&&k.startsWith('amlq-timeline:')){const id=k.slice(14);if(id&&!map.has(id))map.set(id,id.toUpperCase())}
+    }
+  }catch{}
+  return [...map.entries()].map(([id,name])=>({id,name}));
+}
+function ovLoadAll(){
+  const out=[];
+  for(const p of ovAllProjects()){
+    for(const e of ovLoadProj(p.id))out.push({...e,_pid:p.id,_pname:p.name});
+  }
+  return out.sort((x,y)=>x.date.localeCompare(y.date));
+}
+const TT={view:ls.get('amlq-tt-view','sem')==='list'?'list':'sem',proj:'all',form:false,edit:null,editPid:'',prefillDate:'',msg:''};
 const OV_KINDS={test:'Test',deadline:'Project deadline',presentation:'Presentation / Project',lab:'Lab / practical',hbl:'HBL (no class)',other:'Other'};
 const OV_TEST_PROCTOR={'':'— Any / unset',proctored:'Proctored (F2F)','non-proctored':'Non-proctored (Online)'};
 const OV_TEST_BOOK={'':'— Any / unset',open:'Open book',closed:'Closed book'};
@@ -14039,7 +14065,9 @@ const OV_Y2S2_PRESET=[
 ];
 function ovItemTags(e,compact){
   const k=OV_KINDS[e.kind]?e.kind:'other';
-  const tags=[`<span class="ov-tag k-${k}">${esc(OV_KINDS[k])}</span>`];
+  const tags=[];
+  if(e._pname)tags.push(`<span class="ov-tag proj">${esc(e._pname)}</span>`);
+  tags.push(`<span class="ov-tag k-${k}">${esc(OV_KINDS[k])}</span>`);
   if(k==='test'){
     if(e.tProctor&&OV_TEST_PROCTOR[e.tProctor])tags.push(`<span class="ov-tag sub">${esc(compact?(e.tProctor==='proctored'?'Proctored':'Online'):OV_TEST_PROCTOR[e.tProctor])}</span>`);
     if(e.tBook&&OV_TEST_BOOK[e.tBook])tags.push(`<span class="ov-tag sub">${esc(OV_TEST_BOOK[e.tBook])}</span>`);
@@ -14047,12 +14075,15 @@ function ovItemTags(e,compact){
   }
   return compact?tags.join(''):`<span class="ov-tags">${tags.join('')}</span>`;
 }
-function ovSemesterHTML(items){
+function ovSemesterHTML(items,allMode){
   const startIso=ovW1()||OV_Y2S2_START;
   const start=ovDay(startIso);
   const today=new Date();today.setHours(0,0,0,0);
   const end=new Date(start);end.setDate(end.getDate()+OV_Y2S2_WEEKS*7-1);
   const fmtShort=d=>d.toLocaleDateString(undefined,{day:'numeric',month:'short'});
+  const addAct=allMode?'tt-add-wk':'ov-add-wk';
+  const editAct=allMode?'tt-edit':'ov-edit';
+  const loadAct=allMode?'tt-load-y2s2':'ov-load-y2s2';
   const weeks=[];
   for(let w=1;w<=OV_Y2S2_WEEKS;w++){
     const ws=new Date(start);ws.setDate(ws.getDate()+(w-1)*7);
@@ -14064,12 +14095,12 @@ function ovSemesterHTML(items){
     weeks.push(`<div class="sem-wk${isNow?' now':''}${isPast?' past':''}${isBrk?' brk':''}">
       <div class="sem-wkh">
         <div><b>Week ${w}</b>${isNow?'<span class="sem-now">NOW</span>':''}${isBrk?'<span class="sem-brkpill">Term Break</span>':''}<div><small>${esc(fmtShort(ws))} – ${esc(fmtShort(we))}</small></div></div>
-        <button type="button" class="sem-add" data-a="ov-add-wk" data-v="${esc(ovIso(ws))}" title="Add event to Week ${w}" aria-label="Add event to Week ${w}">＋</button>
+        <button type="button" class="sem-add" data-a="${addAct}" data-v="${esc(ovIso(ws))}" title="Add event to Week ${w}" aria-label="Add event to Week ${w}">＋</button>
       </div>
-      ${evs.length?`<div class="sem-evs">${evs.map(e=>{const k=OV_KINDS[e.kind]?e.kind:'other';return `<button type="button" class="sem-ev k-${k}" data-a="ov-edit" data-v="${esc(e.id)}" title="Click to edit"><strong>${esc(e.title)}</strong><div class="sem-evm">${ovItemTags(e,true)}</div></button>`}).join('')}</div>`:`<p class="sem-empty">${isBrk?'Break — recharge':'No events'}</p>`}
+      ${evs.length?`<div class="sem-evs">${evs.map(e=>{const k=OV_KINDS[e.kind]?e.kind:'other';return `<button type="button" class="sem-ev k-${k}" data-a="${editAct}" data-v="${esc(e.id)}"${e._pid?` data-pid="${esc(e._pid)}"`:''} title="Click to edit"><strong>${esc(e.title)}</strong><div class="sem-evm">${ovItemTags(e,true)}</div></button>`}).join('')}</div>`:`<p class="sem-empty">${isBrk?'Break — recharge':'No events'}</p>`}
     </div>`);
   }
-  return `<div class="sem-bar"><div><b>Year 2 Semester 2 (Sem 4)</b><p class="mut">${esc(fmtShort(start))} – ${esc(fmtShort(end))} · ${OV_Y2S2_WEEKS} weeks · Click any item to edit</p></div><button type="button" class="btn alt" data-a="ov-load-y2s2">＋ Load Y2S2 Sem 4 schedule</button></div><div class="sem-grid">${weeks.join('')}</div>`;
+  return `<div class="sem-bar"><div><b>Year 2 Semester 2 (Sem 4)</b><p class="mut">${esc(fmtShort(start))} – ${esc(fmtShort(end))} · ${OV_Y2S2_WEEKS} weeks · Click any item to edit</p></div><button type="button" class="btn alt" data-a="${loadAct}">＋ Load Y2S2 Sem 4 schedule</button></div><div class="sem-grid">${weeks.join('')}</div>`;
 }
 function ovLoad(){const a=ls.get(ovKey(),[]);return (Array.isArray(a)?a:[]).filter(e=>e&&typeof e.title==='string'&&ovValidDate(e.date)).sort((x,y)=>x.date.localeCompare(y.date))}
 function ovSave(a){ls.set(ovKey(),a.slice(0,200));checkTimelineReminders()}
@@ -14667,24 +14698,49 @@ app.addEventListener('input',e=>{
   ovUpdateImport();
 });
 app.addEventListener('change',e=>{
-  if(VIEW!=='overview')return;
+  if(VIEW!=='overview'&&VIEW!=='timetable')return;
   const t=e.target;
   if(t.id==='ov-pdf'&&t.files?.length)return ovImport(t.files);
   if(t.id==='ov-dpick'){const i=document.getElementById('ov-date');if(i&&t.value){i.value=ovNice(t.value);ovHint()}}
   if(t.id==='ov-kind'){const m=document.getElementById('ov-tmeta');if(m)m.hidden=t.value!=='test'}
 });
-function ovFormHTML(e){
-  const v=e||{title:'',date:OV.prefillDate||'',kind:'test',tProctor:'',tBook:'',tFmt:''};
+function ovFormHTML(e,allMode){
+  const v=e||{title:'',date:(allMode?TT.prefillDate:OV.prefillDate)||'',kind:'test',tProctor:'',tBook:'',tFmt:''};
   const isTest=(v.kind||'test')==='test';
-  return `<div class="ov-form"><b>${e?'Edit date':'Add a date'}</b><div class="ov-add"><label class="field ov-t">What<input id="ov-title" type="text" maxlength="100" placeholder="e.g. AML Test 2" value="${esc(v.title)}" required></label><label class="field">Date<span class="ov-dwrap"><input id="ov-date" type="text" autocomplete="off" maxlength="40" placeholder="e.g. 23 Nov" value="${esc(v.date?ovNice(v.date):'')}" required><button type="button" class="ov-cal" data-a="ov-cal" title="Pick on a calendar" aria-label="Pick on a calendar">📅</button><input type="date" id="ov-dpick" tabindex="-1" aria-hidden="true" value="${esc(v.date)}"></span></label><label class="field">Type<select id="ov-kind">${Object.entries(OV_KINDS).map(([k,l])=>`<option value="${k}"${k===v.kind?' selected':''}>${l}</option>`).join('')}</select></label><div class="ov-fbtn"><button class="btn" data-a="ov-save">${e?'Save':'Add'}</button>${e?`<button class="btn alt" data-a="ov-del" data-v="${esc(e.id)}" title="Delete">🗑️</button>`:''}${e||ovLoad().length?'<button class="btn alt" data-a="ov-cancel">Cancel</button>':''}</div></div><div id="ov-tmeta" class="ov-tmeta"${isTest?'':' hidden'}><label class="field">Proctoring<select id="ov-tproctor">${Object.entries(OV_TEST_PROCTOR).map(([k,l])=>`<option value="${k}"${k===(v.tProctor||'')?' selected':''}>${l}</option>`).join('')}</select></label><label class="field">Book policy<select id="ov-tbook">${Object.entries(OV_TEST_BOOK).map(([k,l])=>`<option value="${k}"${k===(v.tBook||'')?' selected':''}>${l}</option>`).join('')}</select></label><label class="field">Test format<select id="ov-tfmt">${Object.entries(OV_TEST_FMT).map(([k,l])=>`<option value="${k}"${k===(v.tFmt||'')?' selected':''}>${l}</option>`).join('')}</select></label></div><p id="ov-dhint" class="ov-dhint" aria-live="polite"></p></div>`;
+  const projs=allMode?ovAllProjects():[];
+  const defPid=e?._pid||(TT.proj!=='all'?TT.proj:(tkPid()||'aml'));
+  const saveAct=allMode?'tt-save':'ov-save';
+  const cancelAct=allMode?'tt-cancel':'ov-cancel';
+  const delAct=allMode?'tt-del':'ov-del';
+  return `<div class="ov-form"><b>${e?'Edit date':'Add a date'}</b><div class="ov-add">${allMode?`<label class="field">Project<select id="ov-proj">${projs.map(p=>`<option value="${esc(p.id)}"${p.id===defPid?' selected':''}>${esc(p.name)}</option>`).join('')}</select></label>`:''}<label class="field ov-t">What<input id="ov-title" type="text" maxlength="100" placeholder="e.g. AML Test 2" value="${esc(v.title)}" required></label><label class="field">Date<span class="ov-dwrap"><input id="ov-date" type="text" autocomplete="off" maxlength="40" placeholder="e.g. 23 Nov" value="${esc(v.date?ovNice(v.date):'')}" required><button type="button" class="ov-cal" data-a="ov-cal" title="Pick on a calendar" aria-label="Pick on a calendar">📅</button><input type="date" id="ov-dpick" tabindex="-1" aria-hidden="true" value="${esc(v.date)}"></span></label><label class="field">Type<select id="ov-kind">${Object.entries(OV_KINDS).map(([k,l])=>`<option value="${k}"${k===v.kind?' selected':''}>${l}</option>`).join('')}</select></label><div class="ov-fbtn"><button class="btn" data-a="${saveAct}">${e?'Save':'Add'}</button>${e?`<button class="btn alt" data-a="${delAct}" data-v="${esc(e.id)}"${e._pid?` data-pid="${esc(e._pid)}"`:''} title="Delete">🗑️</button>`:''}${e||allMode||ovLoad().length?`<button class="btn alt" data-a="${cancelAct}">Cancel</button>`:''}</div></div><div id="ov-tmeta" class="ov-tmeta"${isTest?'':' hidden'}><label class="field">Proctoring<select id="ov-tproctor">${Object.entries(OV_TEST_PROCTOR).map(([k,l])=>`<option value="${k}"${k===(v.tProctor||'')?' selected':''}>${l}</option>`).join('')}</select></label><label class="field">Book policy<select id="ov-tbook">${Object.entries(OV_TEST_BOOK).map(([k,l])=>`<option value="${k}"${k===(v.tBook||'')?' selected':''}>${l}</option>`).join('')}</select></label><label class="field">Test format<select id="ov-tfmt">${Object.entries(OV_TEST_FMT).map(([k,l])=>`<option value="${k}"${k===(v.tFmt||'')?' selected':''}>${l}</option>`).join('')}</select></label></div><p id="ov-dhint" class="ov-dhint" aria-live="polite"></p></div>`;
 }
-function ovSaveForm(){
+function ovSaveForm(allMode){
   const t=document.getElementById('ov-title'),d=document.getElementById('ov-date'),k=document.getElementById('ov-kind');if(!t||!d)return;
   const title=t.value.trim().slice(0,100),kind=OV_KINDS[k?.value]?k.value:'test';
   const date=ovParseDate(d.value);
   if(!title){t.setCustomValidity('Enter a title.');t.focus();t.reportValidity();return}if(!date){d.focus();ovHint();d.setAttribute('aria-invalid','true');const h=document.getElementById('ov-dhint');if(h&&!d.value.trim()){h.className='ov-dhint bad';h.textContent='Type a date, e.g. 23/11 or 23 Nov.'}return}
   const tp=document.getElementById('ov-tproctor')?.value||'',tb=document.getElementById('ov-tbook')?.value||'',tf=document.getElementById('ov-tfmt')?.value||'';
   const meta=kind==='test'?{tProctor:OV_TEST_PROCTOR[tp]?tp:'',tBook:OV_TEST_BOOK[tb]?tb:'',tFmt:OV_TEST_FMT[tf]?tf:''}:{tProctor:'',tBook:'',tFmt:''};
+  if(allMode){
+    const newPid=document.getElementById('ov-proj')?.value||(tkPid()||'aml');
+    const oldPid=TT.editPid||newPid;
+    if(TT.edit){
+      if(oldPid!==newPid){
+        const oldList=ovLoadProj(oldPid),orig=oldList.find(e=>e.id===TT.edit)||{id:TT.edit};
+        ovSaveProj(oldPid,oldList.filter(e=>e.id!==TT.edit));
+        const newList=ovLoadProj(newPid);
+        ovSaveProj(newPid,[...newList,{...orig,title,date,kind,...meta}]);
+      }else{
+        const cur=ovLoadProj(newPid);
+        ovSaveProj(newPid,cur.map(e=>e.id===TT.edit?{...e,title,date,kind,...meta}:e));
+      }
+    }else{
+      const cur=ovLoadProj(newPid);
+      ovSaveProj(newPid,[...cur,{id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),title,date,kind,...meta}]);
+    }
+    TT.edit=null;TT.editPid='';TT.form=false;TT.prefillDate='';timetablePage();
+    return;
+  }
   const list=ovLoad();
   if(OV.edit&&list.some(e=>e.id===OV.edit))ovSave(list.map(e=>e.id===OV.edit?{...e,title,date,kind,...meta}:e));
   else ovSave([...list,{id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),title,date,kind,...meta}]);
@@ -14694,12 +14750,43 @@ function ovSaveForm(){
     if(!list.length)offerTimelineReminders();
   }
 }
+function timetablePage(){
+  if(signedOutVisitor())return home();
+  VIEW='timetable';RV=null;profileDraft=null;
+  const projs=ovAllProjects();
+  const allEv=ovLoadAll();
+  if(TT.proj!=='all'&&!projs.some(p=>p.id===TT.proj))TT.proj='all';
+  const ev=TT.proj==='all'?allEv:allEv.filter(e=>e._pid===TT.proj);
+  const up=ev.filter(e=>ovIn(e.date)>=0),past=ev.filter(e=>ovIn(e.date)<0).reverse();
+  const editObj=TT.edit?allEv.find(e=>e.id===TT.edit&&(!TT.editPid||e._pid===TT.editPid))||null:null;
+  if(TT.edit&&!editObj){TT.edit=null;TT.editPid=''}
+  const counts=new Map();
+  for(const e of allEv)counts.set(e._pid,(counts.get(e._pid)||0)+1);
+  const item=e=>{
+    if(TT.edit===e.id&&(!TT.editPid||TT.editPid===e._pid))return `<li class="editing">${ovFormHTML(e,true)}</li>`;
+    const n=ovIn(e.date),d=ovDay(e.date),k=OV_KINDS[e.kind]?e.kind:'other';
+    return `<li class="k-${k}${n<0?' past':''}"><div class="ov-date" aria-hidden="true"><b>${d.getDate()}</b><span>${esc(ovMon(d))}</span></div><div class="ov-body"><b>${esc(e.title)}</b>${ovItemTags(e,false)}<div class="when">${esc(d.toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long',year:'numeric'}))} · <span class="${n>=0&&n<=7?'soon':''}">${ovWhen(n)}</span></div></div><div class="ov-acts"><button class="chip ov-ic" data-a="tt-edit" data-v="${esc(e.id)}" data-pid="${esc(e._pid)}" title="Edit" aria-label="Edit ${esc(e.title)}">✏️</button><button class="chip ov-ic" data-a="tt-del" data-v="${esc(e.id)}" data-pid="${esc(e._pid)}" title="Delete" aria-label="Delete ${esc(e.title)}">🗑️</button></div></li>`;
+  };
+  app.innerHTML=`<div class="dashboard-head"><div><h2>🗓 All Timetables</h2><p class="mut">${up.length} coming up${past.length?' · '+past.length+' past':''} across ${projs.length} project${projs.length===1?'':'s'}</p></div>
+    <div class="row"><div class="set-tabs" style="margin:0" role="tablist" aria-label="Timetable view"><button type="button" role="tab" aria-selected="${TT.view==='sem'}" class="chip${TT.view==='sem'?' on':''}" data-a="tt-view" data-v="sem">Semester (Y2S2)</button><button type="button" role="tab" aria-selected="${TT.view==='list'}" class="chip${TT.view==='list'?' on':''}" data-a="tt-view" data-v="list">List</button></div><button class="btn" data-a="tt-new">＋ Add date</button></div></div>
+  <section class="zone ov-tlz" id="tt-tl">
+    <div class="tt-fbar" role="group" aria-label="Filter by project">
+      <button type="button" class="chip${TT.proj==='all'?' on':''}" data-a="tt-proj" data-v="all">All projects (${allEv.length})</button>
+      ${projs.map(p=>`<button type="button" class="chip${TT.proj===p.id?' on':''}" data-a="tt-proj" data-v="${esc(p.id)}">${esc(p.name)}${counts.get(p.id)?` (${counts.get(p.id)})`:''}</button>`).join('')}
+    </div>
+    ${TT.msg?`<p class="mut ov-msg" role="status">${esc(TT.msg)}</p>`:''}
+    ${editObj&&TT.view==='sem'?ovFormHTML(editObj,true):TT.form?ovFormHTML(null,true):''}
+    ${TT.view==='sem'?ovSemesterHTML(ev,true):`${up.length?`<ul class="ov-list">${up.map(item).join('')}</ul>`:ev.length?'<p class="mut" style="margin:14px 0 0">Nothing coming up.</p>':'<p class="mut" style="margin:14px 0 0">No dates yet. Click <b>＋ Add date</b> or switch to <b>Semester (Y2S2)</b> to load the Y2S2 Sem 4 schedule.</p>'}${past.length?`<details class="ov-past"${past.some(e=>e.id===TT.edit)?' open':''}><summary class="mut">Past (${past.length})</summary><ul class="ov-list">${past.map(item).join('')}</ul></details>`:''}`}
+  </section>`;
+  TT.msg='';ovHint();
+}
 function landing(){
   if(signedOutVisitor()||EMPTY)return home();
   const mobSp=mobileNav.matches?(ls.get('amlq-mobile-start-page','')||''):'';
   const sp=mobSp||ls.get('amlq-start-page','overview')||'overview';
   if(sp==='home')return home();
   if(sp==='tracker'&&trackerUser())return trackerPage();
+  if(sp==='timetable')return timetablePage();
   if(sp==='games'&&FEAT.games)return gamesPage();
   if(sp==='manga'&&FEAT.games&&FEAT.manga)return mangaPage();
   if(sp==='anime-watch'&&FEAT.games)return animeWatchPage();
@@ -14737,14 +14824,14 @@ function overviewPage(){
   ${aiToday?'<div class="gap"></div>'+aiToday:''}
   <div class="gap"></div>
   <section class="zone ov-tlz" id="ov-tl"><div class="ov-tlhead"><div><h3>🗓 Timeline</h3><p class="mut">${ev.length?`${up.length} coming up${past.length?' · '+past.length+' past':''} · saved on this device`:'Tests, project deadlines, presentations and HBL weeks. Saved on this device.'}</p></div>
-    <div class="row"><div class="set-tabs" style="margin:0" role="tablist" aria-label="Timeline view"><button type="button" role="tab" aria-selected="${OV.view==='list'}" class="chip${OV.view==='list'?' on':''}" data-a="ov-view" data-v="list">List</button><button type="button" role="tab" aria-selected="${OV.view==='sem'}" class="chip${OV.view==='sem'?' on':''}" data-a="ov-view" data-v="sem">Semester (Y2S2)</button></div>${ev.length&&!showForm&&!OV.edit&&!OV.imp?'<button class="btn" data-a="ov-new">＋ Add date</button>':''}${OV.imp?'':`<label class="btn alt ov-pdfbtn" for="ov-pdf" title="Import a PDF, screenshot, photo or spreadsheet">📄 Import timetable</label><input type="file" id="ov-pdf" accept=".pdf,application/pdf,.csv,text/csv,.png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp" multiple hidden>`}${ev.length?`<details class="xio"><summary class="chip ov-ic" aria-label="More timeline options" title="More">⋯</summary><div class="pf-menu" role="menu"><button role="menuitem" data-a="ov-export-csv">Export timeline CSV</button><button role="menuitem" data-a="ov-clearpast"${past.length?'':' disabled'}>Clear past dates</button><button role="menuitem" data-a="ov-clearall">🗑️ Delete all</button></div></details>`:''}</div></div>
+    <div class="row"><div class="set-tabs" style="margin:0" role="tablist" aria-label="Timeline view"><button type="button" role="tab" aria-selected="${OV.view==='list'}" class="chip${OV.view==='list'?' on':''}" data-a="ov-view" data-v="list">List</button><button type="button" role="tab" aria-selected="${OV.view==='sem'}" class="chip${OV.view==='sem'?' on':''}" data-a="ov-view" data-v="sem">Semester (Y2S2)</button></div><button type="button" class="btn alt" data-a="timetable-open" title="See timetables from all projects together">🗓 All projects</button>${ev.length&&!showForm&&!OV.edit&&!OV.imp?'<button class="btn" data-a="ov-new">＋ Add date</button>':''}${OV.imp?'':`<label class="btn alt ov-pdfbtn" for="ov-pdf" title="Import a PDF, screenshot, photo or spreadsheet">📄 Import timetable</label><input type="file" id="ov-pdf" accept=".pdf,application/pdf,.csv,text/csv,.png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp" multiple hidden>`}${ev.length?`<details class="xio"><summary class="chip ov-ic" aria-label="More timeline options" title="More">⋯</summary><div class="pf-menu" role="menu"><button role="menuitem" data-a="ov-export-csv">Export timeline CSV</button><button role="menuitem" data-a="ov-clearpast"${past.length?'':' disabled'}>Clear past dates</button><button role="menuitem" data-a="ov-clearall">🗑️ Delete all</button></div></details>`:''}</div></div>
     ${OV.msg?`<p class="mut ov-msg" role="status">${esc(OV.msg)}</p>`:''}
     ${OV.imp?ovImpHTML():OV.edit&&OV.view==='sem'?ovFormHTML(ev.find(e=>e.id===OV.edit)||null):showForm?ovFormHTML(null):''}
     ${OV.view==='sem'?ovSemesterHTML(ev):`${up.length?`<ul class="ov-list">${up.map(item).join('')}</ul>`:ev.length?'<p class="mut" style="margin:14px 0 0">Nothing coming up.</p>':''}${past.length?`<details class="ov-past"${past.some(e=>e.id===OV.edit)?' open':''}><summary class="mut">Past (${past.length})</summary><ul class="ov-list">${past.map(item).join('')}</ul></details>`:''}`}
   </section>`;
   OV.msg='';ovHint();ovUpdateImport();
 }
-app.addEventListener('keydown',e=>{if(VIEW==='overview'&&e.key==='Enter'&&(e.target.id==='ov-title'||e.target.id==='ov-date')){e.preventDefault();ovSaveForm()}});
+app.addEventListener('keydown',e=>{if((VIEW==='overview'||VIEW==='timetable')&&e.key==='Enter'&&(e.target.id==='ov-title'||e.target.id==='ov-date')){e.preventDefault();ovSaveForm(VIEW==='timetable')}});
 /* Linked Markdown files and their browser copies are scoped to the current account. */
 let obsidianState,obsidianDatabase;
 const obsidianOwner=()=>SY.user&&!SY.user.isAnonymous?'user:'+SY.user.uid:!GATE?'local':null;
@@ -18782,6 +18869,7 @@ function cmdCatalog(){
     {t:'Projects',k:'switch new import notes',cat:'Page',ic:'folder',go:()=>{EDP=null;EDDEL=null;NPT=null;NPFORM=false;MAN=null;NPMSG='';DELP=null;projects()}},
     {t:'Obsidian notes',k:'markdown vault notes',cat:'Page',ic:'file',go:()=>{if(typeof openObsidian==='function')openObsidian();else projects()}},
     {t:'Tracker',k:'todo tasks steps progress',cat:'Page',ic:'clipboard',go:()=>trackerPage()},
+    {t:'All Timetables',k:'calendar semester schedule exams hbl y2s2 all projects',cat:'Page',ic:'calendar',go:()=>timetablePage()},
     {t:'Games',k:'fun arcade hub',cat:'Fun',ic:'gamepad',go:()=>gamesPage()},
     {t:'Manga',k:'mihon reader chapters library',cat:'Fun',ic:'book',go:()=>mangaPage()},
     {t:'Anime Watch',k:'stream episodes airing anilist',cat:'Fun',ic:'tv',go:()=>animeWatchPage()},
@@ -18935,7 +19023,7 @@ function updateNavigation(){
   const wf=nav.querySelector('[data-page="watch-folder"]');if(wf)wf.hidden=!bonusQuizOwner()||mobileNav.matches;
   const tk=nav.querySelector('[data-page="tracker"]');if(tk)tk.hidden=!trackerUser();
   /* signed out: only Games/Fun and a Sign in button */
-  const out=signedOutVisitor();nav.querySelectorAll('[data-page="home"],[data-page="profile"],[data-page="overview"],[data-page="settings"],[data-page="friends"],[data-page="leaderboard"]').forEach(b=>{b.hidden=out});
+  const out=signedOutVisitor();nav.querySelectorAll('[data-page="home"],[data-page="profile"],[data-page="overview"],[data-page="timetable"],[data-page="settings"],[data-page="friends"],[data-page="leaderboard"]').forEach(b=>{b.hidden=out});
   const eb=document.getElementById('nav-edit-bar');if(eb)eb.hidden=out||mobileNav.matches||!NAV_ED.on;
   const eico=document.getElementById('nav-edit-ico');if(eico)eico.hidden=out||mobileNav.matches;
   const si=nav.querySelector('[data-page="signin"]');if(si)si.hidden=!out;
@@ -18946,6 +19034,7 @@ function updateNavigation(){
     :VIEW==='manga'?'manga'
     :VIEW==='anime-watch'?(hasNav('anime-watch')?'anime-watch':'fun')
     :['tracker','tracker-locked'].includes(VIEW)?'tracker'
+    :VIEW==='timetable'?(hasNav('timetable')?'timetable':'overview')
     :['overview','proj','obsidian'].includes(VIEW)?'overview'
     :subProf?(hasNav(subProf)?subProf:'profile')
     :['music','profile'].includes(VIEW)?VIEW
@@ -18955,7 +19044,7 @@ function updateNavigation(){
     :'home';
   let active=page;
   if(mobileNav.matches){
-    if(page==='home'||page==='tracker')active='overview';
+    if(page==='home'||page==='tracker'||page==='timetable')active='overview';
     if(['help','settings','friends','leaderboard'].includes(page))active=out?'signin':'profile';
     if(['games','watch-folder','manga','anime-watch','chess','anime-play','karaoke','rhythm','puzzles'].includes(page))active='fun';
   }
@@ -18974,7 +19063,7 @@ function updateNavigation(){
 /* ---------- Customizable Sidebar (Sections, Pages, Drag & Drop, Save) ---------- */
 const NAV_LAYOUT_KEY='amlq-nav-layout';
 const NAV_ADDABLE_PAGES=[
-  ['overview','Project','folder'],['home','Quiz','book'],['tracker','Tracker','clipboard'],
+  ['overview','Project','folder'],['home','Quiz','book'],['tracker','Tracker','clipboard'],['timetable','Timetable','calendar'],
   ['games','Games','gamepad'],['manga','Manga','book'],['anime-watch','Anime','tv'],['watch-folder','Smart Watch Folder','film'],
   ['anime-play','Anime Quiz','tv'],['chess','Chess','trophy'],['puzzles','Puzzles','puzzle'],['karaoke','Karaoke','music'],['rhythm','Anime Rhythm','zap'],
   ['profile','Profile','user'],['settings','Settings','gear'],['friends','Friends','users'],['leaderboard','Leaderboard','trophy'],['help','Help','help']
@@ -18982,7 +19071,8 @@ const NAV_ADDABLE_PAGES=[
 const navDefaultLayout=()=>[
   {id:'sec-project',type:'section',label:'Project',page:'overview',icon:'folder',open:ls.get('amlq-nav-sub',true),items:[
     {id:'p-quiz',type:'page',page:'home',label:'Quiz',icon:'book'},
-    {id:'p-tracker',type:'page',page:'tracker',label:'Tracker',icon:'clipboard'}
+    {id:'p-tracker',type:'page',page:'tracker',label:'Tracker',icon:'clipboard'},
+    {id:'p-timetable',type:'page',page:'timetable',label:'Timetable',icon:'calendar'}
   ]},
   {id:'sec-fun',type:'section',label:'Fun',page:'fun',icon:'star',open:ls.get('amlq-nav-fun',true),items:[
     {id:'p-games',type:'page',page:'games',label:'Games',icon:'gamepad'},
@@ -19354,6 +19444,7 @@ document.getElementById('app-nav').addEventListener('click',e=>{
   else if(page==='profile')profile();
   else if(page==='help')helpPage();
   else if(page==='tracker')trackerPage();
+  else if(page==='timetable')timetablePage();
   else if(page==='signin')return gate();
   else if(page==='music')return openMusic();
   window.scrollTo(0,0);
@@ -19478,6 +19569,43 @@ app.addEventListener('click',e=>{
   else if(a==='friends'||a.startsWith('fr-')){friendsAction(a,b)}
   else if(a==='games'||a==='chess'||a.startsWith('ch-')){chessAction(a,b)}
   else if(a==='tracker-open'){trackerPage();window.scrollTo(0,0)}
+  else if(a==='timetable-open'){timetablePage();window.scrollTo(0,0)}
+  else if(a==='tt-view'){TT.view=b.dataset.v==='list'?'list':'sem';ls.set('amlq-tt-view',TT.view);timetablePage()}
+  else if(a==='tt-proj'){TT.proj=b.dataset.v||'all';timetablePage()}
+  else if(a==='tt-new'){TT.form=true;TT.edit=null;TT.editPid='';TT.prefillDate='';timetablePage();document.getElementById('ov-title')?.focus()}
+  else if(a==='tt-add-wk'){TT.form=true;TT.edit=null;TT.editPid='';TT.prefillDate=b.dataset.v||'';timetablePage();document.getElementById('ov-title')?.focus()}
+  else if(a==='tt-save')ovSaveForm(true);
+  else if(a==='tt-cancel'){TT.form=false;TT.edit=null;TT.editPid='';TT.prefillDate='';timetablePage()}
+  else if(a==='tt-edit'){TT.edit=b.dataset.v;TT.editPid=b.dataset.pid||'';TT.form=false;TT.prefillDate='';timetablePage();document.getElementById('ov-title')?.focus()}
+  else if(a==='tt-del'){
+    const id=b.dataset.v,pid=b.dataset.pid||TT.editPid||(tkPid()||'aml');
+    if(!id)return;
+    const cur=ovLoadProj(pid);
+    ovSaveProj(pid,cur.filter(e=>e.id!==id));
+    if(TT.edit===id){TT.edit=null;TT.editPid=''}
+    TT.msg='Deleted date.';timetablePage();
+  }
+  else if(a==='tt-load-y2s2'){
+    const projs=ovAllProjects(),allCur=ovLoadAll();
+    const seen=new Set(allCur.map(e=>e.title.toLowerCase()+'|'+e.date));
+    const fallbackPid=TT.proj!=='all'?TT.proj:(tkPid()||'aml');
+    const byPid=new Map();
+    let added=0;
+    for(let i=0;i<OV_Y2S2_PRESET.length;i++){
+      const p=OV_Y2S2_PRESET[i];
+      if(seen.has(p.title.toLowerCase()+'|'+p.date))continue;
+      const code=(p.title.split(/\s+/)[0]||'').toLowerCase();
+      const match=projs.find(pr=>pr.name.toLowerCase()===code||pr.id.toLowerCase()===code||pr.name.toLowerCase().startsWith(code+' '));
+      const pid=match?match.id:fallbackPid;
+      if(!byPid.has(pid))byPid.set(pid,ovLoadProj(pid));
+      byPid.get(pid).push({id:(Date.now()+i).toString(36)+Math.random().toString(36).slice(2,6),...p});
+      added++;
+    }
+    for(const [pid,arr] of byPid.entries())ovSaveProj(pid,arr);
+    if(!ovW1())ls.set('amlq-sem-w1',OV_Y2S2_START);
+    TT.msg=added?`Loaded ${added} Y2S2 Sem 4 schedule items across your projects.`:'All Y2S2 Sem 4 schedule items are already on your timetables.';
+    timetablePage();
+  }
   else if(a==='overview'){overviewPage();window.scrollTo(0,0)}
   else if(a==='ov-todo'){if(trackerUser()){TK.tab='todo';trackerPage();window.scrollTo(0,0)}}
   else if(a==='ov-save')ovSaveForm();
