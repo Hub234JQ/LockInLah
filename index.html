@@ -415,7 +415,21 @@ body.chat-open #menufab:not(.open){z-index:40}
 .chatpanel .chb{scrollbar-width:thin;scrollbar-color:var(--line) transparent}
 .chatpanel .chb>p.mut,.chatpanel #askmsgs>p.mut{flex:none;line-height:1.4;color:var(--mut);align-self:center;margin:6px 0 2px;padding:3px 10px;border-radius:99px;background:var(--bg);border:1px solid var(--line);font-size:11px;max-width:92%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .chatpanel .chthreads{padding:6px 10px;gap:6px}.chatpanel .chthreads select{min-height:32px;font-size:13px;border-radius:10px}.chatpanel .chthreads button{min-height:32px;font-size:12px}
-.helper-steps{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-top:6px}.helper-steps ol{margin:0 0 8px;padding-left:20px;display:grid;gap:8px}.helper-steps a.btn{display:inline-block;text-decoration:none}
+.helper-steps{border:1px solid var(--line);border-radius:12px;background:color-mix(in srgb,var(--bg) 65%,var(--zone));margin-top:8px;overflow:hidden}
+.helper-steps>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 14px;font-size:13.5px;font-weight:600;color:var(--ink);cursor:pointer;user-select:none;transition:background .15s}
+.helper-steps>summary::-webkit-details-marker{display:none}
+.helper-steps>summary:hover{background:color-mix(in srgb,var(--co) 8%,transparent)}
+.helper-steps>summary:focus{outline:none}
+.helper-steps>summary:focus-visible{box-shadow:inset 0 0 0 2px var(--co);border-radius:11px}
+.helper-steps>summary::after{content:'';width:7px;height:7px;border-right:2px solid var(--mut);border-bottom:2px solid var(--mut);transform:rotate(-45deg);transition:transform .18s ease;flex:none;margin-right:2px}
+.helper-steps[open]>summary{border-bottom:1px solid var(--line)}
+.helper-steps[open]>summary::after{transform:rotate(45deg)}
+.helper-steps-body{padding:14px;display:grid;gap:12px}
+.helper-steps ol{margin:0;padding:0;list-style:none;counter-reset:hs;display:grid;gap:9px}
+.helper-steps li{counter-increment:hs;display:flex;align-items:flex-start;gap:10px;font-size:13px;line-height:1.45;color:var(--ink)}
+.helper-steps li::before{content:counter(hs);flex:none;width:22px;height:22px;border-radius:999px;background:color-mix(in srgb,var(--co) 18%,var(--zone));color:var(--co);font-size:11.5px;font-weight:700;display:grid;place-items:center;margin-top:1px}
+.helper-steps a.btn{display:inline-flex;align-items:center;gap:8px;text-decoration:none;width:fit-content;padding:9px 16px;font-size:13.5px}
+.helper-steps-note{margin:0;padding-top:10px;border-top:1px solid color-mix(in srgb,var(--line) 65%,transparent);font-size:12px;color:var(--mut);line-height:1.45}
 .cmp{margin-top:12px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--zone)}
 .cmp ul{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px}
 .cmp li{display:flex;gap:10px;align-items:flex-start;padding:6px 8px;border-radius:8px;border-left:3px solid var(--line)}
@@ -13732,11 +13746,15 @@ function laptopMusicCard(){
   const {on,found,checked}=laptopMusic;
   const st=!on?'Spotify, YouTube or any app on this laptop':found?'Connected to this laptop':checked?'Waiting for the music helper…':'Checking for the music helper…';
   const btn=!on?'<button class="chip" data-music="helper-connect">Connect</button>':`<button class="chip" data-music="helper-off">${found?'Disconnect':'Cancel'}</button>`;
-  const steps=on&&!found&&checked?`<details class="helper-steps" id="laptop-music-help"><summary>Not set up yet? One-time setup (Windows)</summary>
-    <ol><li><a class="btn" href="${MUSIC_HELPER_URL}" download>Download music helper</a></li>
-    <li>Open it once. If Windows says it protected your PC, click <b>More info</b>, then <b>Run anyway</b>. Choose <b>Yes</b> to start it with Windows.</li>
-    <li>If the browser asks to look for devices on your network, click <b>Allow</b>.</li></ol>
-    <p class="mut" style="margin:0">It runs as a purple LockInLah icon near the clock and only shares the song name, artist and time.</p></details>`:'';
+  const steps=on&&!found&&checked?`<details class="helper-steps" id="laptop-music-help" open><summary>Not set up yet? One-time setup (Windows)</summary>
+    <div class="helper-steps-body">
+      <a class="btn" href="${MUSIC_HELPER_URL}" download><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>Download Windows helper</a>
+      <ol>
+        <li><span>Open the downloaded installer once. If Windows SmartScreen appears, click <b>More info</b> → <b>Run anyway</b>, then choose <b>Yes</b> to start with Windows.</span></li>
+        <li><span>If your browser asks to look for devices on your local network, click <b>Allow</b>.</span></li>
+      </ol>
+      <p class="helper-steps-note">Runs quietly as a purple LockInLah icon near the clock and only shares the song title, artist and playback time.</p>
+    </div></details>`:'';
   return `<div class="msrc${found?' on':''}"><span class="msrc-ic" aria-hidden="true">💻</span><div class="msrc-t"><b>This laptop</b><span id="laptop-music-status" class="mut" role="status">${st}</span></div>${btn}</div>${steps}`;
 }
 function laptopMusicFound(found){
@@ -13923,7 +13941,7 @@ function listenbrainzCard(){
   return `<div class="msrc ${lbClass()}" id="lb-card"><span class="msrc-ic" aria-hidden="true">🎧</span><div class="msrc-t"><b>ListenBrainz · ${esc(lb.user)}</b><span id="lb-status" class="mut" role="status">${esc(lbStatus())}</span></div><button class="chip" data-music="lb-off">Disconnect</button></div>`;
 }
 /* the card says what ListenBrainz really has: green only when songs are arriving */
-const lbAgo=sec=>sec<3600?Math.max(1,Math.round(sec/60))+' min ago':sec<86400?Math.round(sec/3600)+' h ago':Math.round(sec/86400)+' days ago';
+const lbAgo=sec=>{if(sec<3600)return Math.max(1,Math.round(sec/60))+' min ago';if(sec<86400)return Math.round(sec/3600)+' h ago';const d=Math.round(sec/86400);return d+(d===1?' day ago':' days ago')};
 const lbClass=()=>({live:'on',idle:'on',stale:'warn',empty:'warn',bad:'bad'})[lb.state]||'';
 function lbStatus(){
   if(lb.msg)return lb.msg;
