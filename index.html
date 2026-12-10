@@ -250,7 +250,7 @@ h1:focus,h2:focus,h3:focus,[tabindex="-1"]:focus{outline:none}.start-timer b{dis
 .sem-nav button{min-height:34px;padding:4px 10px;font-size:12.5px}
 .sem-nav .svi{margin:0;width:15px;height:15px}
 .sem-strip{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x proximity;padding:6px 2px 14px;scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--co) 45%,var(--line)) transparent}
-.sem-wk{flex:0 0 268px;scroll-snap-align:start;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:11px 12px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.sem-wk{flex:0 0 308px;scroll-snap-align:start;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:12px 13px;display:flex;flex-direction:column;gap:8px;min-width:0}
 .sem-wk.now{border-color:var(--co);box-shadow:0 0 0 1px color-mix(in srgb,var(--co) 45%,transparent)}
 .sem-wk.past{opacity:.68}
 .sem-wk.brk{border-style:dashed;background:color-mix(in srgb,var(--zone) 65%,var(--bg))}
@@ -280,8 +280,12 @@ h1:focus,h2:focus,h3:focus,[tabindex="-1"]:focus{outline:none}.start-timer b{dis
 .ov-det-box{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:11px 13px;display:grid;gap:3px}
 .ov-det-box small{font-size:11.5px;color:var(--mut);font-weight:600}
 .ov-det-box b{font-size:14px;line-height:1.3}
-.ov-det-grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:14px;margin-top:14px}
-.ov-det-modal{max-width:660px;gap:14px}
+.sem-ev.done{opacity:.66}
+.sem-ev.done strong,.ov-list>li.done .ov-body>b{text-decoration:line-through;color:var(--mut)}
+.ov-done-cb{width:16px;height:16px;margin:2px 2px 0 0;accent-color:#4fbf9f;cursor:pointer;flex:none}
+.ov-det-cd.done{background:rgba(79,191,159,.16);border-color:rgba(79,191,159,.5);color:#6ee7b7}
+.ov-det-grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:16px;margin-top:14px}
+.ov-mcard.ov-det-modal{max-width:780px;padding:22px 24px;gap:16px}
 .ov-imp-dup{padding:10px 12px;border-radius:12px;background:rgba(242,166,84,.12);border:1px solid rgba(242,166,84,.45);display:grid;gap:8px;margin-top:10px}
 .ov-imp-dup b{color:#f6bd78;font-size:13px}
 .ov-imp-dup .row{gap:6px}
@@ -14640,7 +14644,13 @@ function ovLoadAll(){
 const UI_LBL_DEF={sem:'Test/Project',classes:'Classes',list:'List',project:'Project'};
 function uiLbls(){const s=ls.get('amlq-ui-lbls',null);return {...UI_LBL_DEF,...(s&&typeof s==='object'?s:{})}}
 const uiLbl=k=>uiLbls()[k]||UI_LBL_DEF[k]||k;
-const TT={view:ls.get('amlq-tt-view','sem')==='classes'?'classes':'sem',mode:ls.get('amlq-tt-mode','weeks')==='list'?'list':'weeks',clsMode:ls.get('amlq-cls-mode','day')==='week'?'week':'day',selDate:'',proj:'all',form:false,edit:null,editPid:'',prefillDate:'',msg:'',hideEl:ls.get('amlq-cls-hide-el',true)!==false,use24:!!ls.get('amlq-cls-24h',false)};
+const TT={view:ls.get('amlq-tt-view','sem')==='classes'?'classes':'sem',mode:ls.get('amlq-tt-mode','weeks')==='list'?'list':'weeks',clsMode:ls.get('amlq-cls-mode','day')==='week'?'week':'day',selDate:'',proj:'all',form:false,edit:null,editPid:'',prefillDate:'',msg:'',hideEl:ls.get('amlq-cls-hide-el',true)!==false,use24:!!ls.get('amlq-cls-24h',false),autoDone:ls.get('amlq-tt-autodone',true)!==false};
+function ovIsDone(e){
+  if(!e)return false;
+  if(e.done===true)return true;
+  if(e.done===false)return false;
+  return TT.autoDone&&ovIn(e.date)<0;
+}
 const OV_KINDS={test:'Test',deadline:'Project deadline',presentation:'Presentation / Project',lab:'Lab / practical',hbl:'HBL (no class)',other:'Other'};
 const OV_TEST_PROCTOR={'':'— Any',proctored:'Proctored (F2F)','non-proctored':'Non-proctored (Online)'};
 const OV_TEST_BOOK={'':'— Any',open:'Open book',closed:'Closed book'};
@@ -14694,10 +14704,15 @@ function ovGetModDay(){
   }
   return map;
 }
-function ovShiftToClassDay(iso,hint){
-  if(!ovValidDate(iso)||!hint)return iso;
+function ovShiftToClassDay(iso,hint,kind){
+  if(!ovValidDate(iso))return iso;
   const d=ovDay(iso);
   if(d.getDay()!==1)return iso;
+  if(kind==='deadline'){
+    const sun=new Date(d);sun.setDate(sun.getDate()+6);
+    return ovIso(sun);
+  }
+  if(!hint)return iso;
   const up=String(hint).toUpperCase(),modMap=ovGetModDay();
   for(const [mod,off] of Object.entries(modMap)){
     if(off>0&&new RegExp('\\b'+mod.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\b').test(up)){
@@ -14718,23 +14733,23 @@ const OV_Y2S2_PRESET=[
   {title:'AIM Assign 1 Proposal Pitch (10%)',date:'2026-12-01',kind:'presentation',desc:'Proposal Pitch (10%)'},
   {title:'AML Test 2 (25%)',date:'2026-12-07',kind:'test',desc:'25% weighted test'},
   {title:'DBBD Practical Test 1 — AWS (30%)',date:'2026-12-09',kind:'test',tFmt:'practical',desc:'AWS practical test (30%)'},
-  {title:'ADL Assign 1 Project (44%)',date:'2026-12-07',kind:'deadline',desc:'Project submission (44%)'},
+  {title:'ADL Assign 1 Project (44%)',date:'2026-12-13',kind:'deadline',desc:'Project submission (44%) · Due Sun 11:59 PM (refer to PDF)'},
   {title:'EGX Test 1 (40%)',date:'2026-12-08',kind:'test',desc:'40% weighted test'},
   {title:'AIM Assign 2 Project Review (30%)',date:'2026-12-15',kind:'presentation',desc:'Project Review (30%)'},
   {title:'MLO Test 1 (40%)',date:'2026-12-17',kind:'test',tFmt:'mcq-saq',desc:'20 MCQs + 8 SAQs · Topics covered: Week 1–8'},
   {title:'RR ICA 2 (60%)',date:'2027-01-20',kind:'test',tFmt:'mcq-saq',desc:'ICA 2 — MCQ + SAQ (60%)'},
-  {title:'AIM Assign 3 (20%)',date:'2027-01-19',kind:'deadline',desc:'Assignment 3 submission (20%)'},
+  {title:'AIM Assign 3 (20%)',date:'2027-01-24',kind:'deadline',desc:'Assignment 3 submission (20%) · Due Sun 11:59 PM (refer to PDF)'},
   {title:'ADL Test 2 (35%)',date:'2027-01-18',kind:'test',desc:'35% weighted test'},
   {title:'MLO Test 2 (15%)',date:'2027-01-28',kind:'test',tProctor:'non-proctored',tBook:'open',tFmt:'mcq-saq',desc:'Non-proctored open-book · 15 MCQs'},
-  {title:'PCS2 Assign 2 (50% + FL 10%)',date:'2027-02-02',kind:'deadline',desc:'Assignment 2 (50%) + FL MCQ (10%)'},
+  {title:'PCS2 Assign 2 (50% + FL 10%)',date:'2027-02-07',kind:'deadline',desc:'Assignment 2 (50%) + FL MCQ (10%) · Due Sun 11:59 PM (refer to PDF)'},
   {title:'AML Test 3 (25%)',date:'2027-02-01',kind:'test',desc:'25% weighted test'},
   {title:'DBBD Practical Test 2 — Snowflake (25%)',date:'2027-02-03',kind:'test',tFmt:'practical',desc:'Snowflake practical test (25%)'},
   {title:'EGX Test 2 (60%)',date:'2027-02-02',kind:'test',desc:'60% weighted test'},
-  {title:'AML Assignment (40%)',date:'2027-02-08',kind:'deadline',desc:'Project assignment submission (40%)'},
-  {title:'ADL Assign 2 (35%)',date:'2027-02-08',kind:'deadline',desc:'Assignment 2 submission (35%)'},
-  {title:'AIM Assign 4 (40%)',date:'2027-02-16',kind:'deadline',desc:'Final assignment submission (40%)'},
-  {title:'DBBD Assignment — Snowflake (30%)',date:'2027-02-17',kind:'deadline',desc:'Snowflake assignment submission (30%)'},
-  {title:'MLO Assignment (45%)',date:'2027-02-18',kind:'deadline',desc:'Assignment submission (45%)'}
+  {title:'AML Assignment (40%)',date:'2027-02-14',kind:'deadline',desc:'Project assignment submission (40%) · Due Sun 11:59 PM (refer to PDF)'},
+  {title:'ADL Assign 2 (35%)',date:'2027-02-14',kind:'deadline',desc:'Assignment 2 submission (35%) · Due Sun 11:59 PM (refer to PDF)'},
+  {title:'AIM Assign 4 (40%)',date:'2027-02-21',kind:'deadline',desc:'Final assignment submission (40%) · Due Sun 11:59 PM (refer to PDF)'},
+  {title:'DBBD Assignment — Snowflake (30%)',date:'2027-02-21',kind:'deadline',desc:'Snowflake assignment submission (30%) · Due Sun 11:59 PM (refer to PDF)'},
+  {title:'MLO Assignment (45%)',date:'2027-02-21',kind:'deadline',desc:'Assignment submission (45%) · Due Sun 11:59 PM (refer to PDF)'}
 ];
 function ovFmtTimeRange(str,use24){
   if(use24)return str;
@@ -14952,6 +14967,7 @@ function ttOpenSettings(){
         <div class="tt-srow"><div><b>Hide E-Learning classes</b><small>Only show in-person labs &amp; tutorials in ${esc(L.classes)}.</small></div><button type="button" class="chip${TT.hideEl?' on':''}" data-tts="hide-el" aria-pressed="${TT.hideEl}">${TT.hideEl?'On':'Off'}</button></div>
         <div class="tt-srow"><div><b>Time format</b><small>Display class times in 12-hour or 24-hour format.</small></div><div class="row" style="gap:4px;flex:none;flex-wrap:nowrap"><button type="button" class="chip${!TT.use24?' on':''}" data-tts="12h">12-hr</button><button type="button" class="chip${TT.use24?' on':''}" data-tts="24h">24-hr</button></div></div>
         <div class="tt-srow"><div><b>Detailed timetable cards</b><small>Show descriptions, full dates, and countdowns.</small></div><button type="button" class="chip${OV.detail?' on':''}" data-tts="detail" aria-pressed="${OV.detail}">${OV.detail?'On':'Off'}</button></div>
+        <div class="tt-srow"><div><b>Auto-mark past events done</b><small>Automatically tick tests &amp; submissions done after their date.</small></div><button type="button" class="chip${TT.autoDone?' on':''}" data-tts="auto-done" aria-pressed="${TT.autoDone}">${TT.autoDone?'On':'Off'}</button></div>
         ${ls.get(OV_CLASSES_KEY,null)?`<div class="tt-srow"><div><b>Imported weekly classes</b><small>Restore the default NYP Y2S2 class timetable.</small></div><button type="button" class="btn alt" style="min-height:32px;padding:4px 10px;font-size:12px" data-tts="reset-cls">Restore default</button></div>`:''}
         <div class="tt-srow" style="display:block">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><b>Display names</b><button type="button" class="linkbtn" style="font-size:12px" data-tts="reset-lbls">Reset names</button></div>
@@ -14983,6 +14999,7 @@ function ttOpenSettings(){
     else if(act==='12h'){TT.use24=false;ls.set('amlq-cls-24h',false)}
     else if(act==='24h'){TT.use24=true;ls.set('amlq-cls-24h',true)}
     else if(act==='detail'){OV.detail=!OV.detail;ls.set('amlq-ov-detail',OV.detail)}
+    else if(act==='auto-done'){TT.autoDone=!TT.autoDone;ls.set('amlq-tt-autodone',TT.autoDone)}
     else if(act==='reset-cls'){ls.set(OV_CLASSES_KEY,null);TT.msg='Restored default Y2S2 weekly classes.'}
     else if(act==='reset-lbls'){ls.set('amlq-ui-lbls',null)}
     render();
@@ -15032,7 +15049,7 @@ function ovSemesterHTML(items,allMode){
         <div><b>Week ${w}</b>${isNow?'<span class="sem-now">NOW</span>':''}${isBrk?'<span class="sem-brkpill">Term Break</span>':''}<div><small>${esc(fmtShort(ws))} – ${esc(fmtShort(we))}</small></div></div>
         <button type="button" class="sem-add" data-a="${addAct}" data-v="${esc(ovIso(ws))}" title="Add event to Week ${w}" aria-label="Add event to Week ${w}">＋</button>
       </div>
-      ${evs.length?`<div class="sem-evs">${evs.map(e=>{const k=OV_KINDS[e.kind]?e.kind:'other',ed=ovDay(e.date),n=ovIn(e.date),wd=ed.toLocaleDateString(undefined,det?{weekday:'short',day:'numeric',month:'short',year:'numeric'}:{weekday:'short',day:'numeric',month:'short'});return `<div class="sem-ev k-${k}"><div class="sem-ev-top"><button type="button" class="sem-ev-open" data-a="ov-open-det" data-v="${esc(e.id)}"${e._pid?` data-pid="${esc(e._pid)}"`:''}><strong>${esc(e.title)}</strong><span class="sem-evd">${esc(wd)}${det?' · '+esc(ovWhen(n)):''}</span></button><div class="sem-ev-acts"><button type="button" class="sem-ebtn" data-a="ov-open-det" data-v="${esc(e.id)}"${e._pid?` data-pid="${esc(e._pid)}"`:''} title="View details" aria-label="View details for ${esc(e.title)}">${ic('eye')}</button><button type="button" class="sem-ebtn" data-a="${editAct}" data-v="${esc(e.id)}"${e._pid?` data-pid="${esc(e._pid)}"`:''} title="Edit" aria-label="Edit ${esc(e.title)}">${ic('pencil')}</button></div></div><div class="sem-evm">${ovItemTags(e,!det)}</div>${det&&e.desc?`<div class="sem-evdesc">${esc(e.desc)}</div>`:''}</div>`}).join('')}</div>`:`<p class="sem-empty">${isBrk?'Break — recharge':'No events'}</p>`}
+      ${evs.length?`<div class="sem-evs">${evs.map(e=>{const k=OV_KINDS[e.kind]?e.kind:'other',ed=ovDay(e.date),n=ovIn(e.date),dn=ovIsDone(e),wd=ed.toLocaleDateString(undefined,det?{weekday:'short',day:'numeric',month:'short',year:'numeric'}:{weekday:'short',day:'numeric',month:'short'});return `<div class="sem-ev k-${k}${dn?' done':''}"><div class="sem-ev-top"><input type="checkbox" class="ov-done-cb" data-ov-done="${esc(e.id)}"${e._pid?` data-pid="${esc(e._pid)}"`:''}${dn?' checked':''} title="${dn?'Mark not done':'Mark done'}" aria-label="Mark ${esc(e.title)} done"><button type="button" class="sem-ev-open" data-a="ov-open-det" data-v="${esc(e.id)}"${e._pid?` data-pid="${esc(e._pid)}"`:''}><strong>${esc(e.title)}</strong><span class="sem-evd">${esc(wd)}${det?' · '+esc(ovWhen(n)):''}</span></button><div class="sem-ev-acts"><button type="button" class="sem-ebtn" data-a="ov-open-det" data-v="${esc(e.id)}"${e._pid?` data-pid="${esc(e._pid)}"`:''} title="View details" aria-label="View details for ${esc(e.title)}">${ic('eye')}</button><button type="button" class="sem-ebtn" data-a="${editAct}" data-v="${esc(e.id)}"${e._pid?` data-pid="${esc(e._pid)}"`:''} title="Edit" aria-label="Edit ${esc(e.title)}">${ic('pencil')}</button></div></div><div class="sem-evm">${ovItemTags(e,!det)}</div>${det&&e.desc?`<div class="sem-evdesc">${esc(e.desc)}</div>`:''}</div>`}).join('')}</div>`:`<p class="sem-empty">${isBrk?'Break — recharge':'No events'}</p>`}
     </div>`);
   }
   const modeToggle=allMode?`<div class="row" style="gap:4px"><button type="button" class="chip${TT.mode==='weeks'?' on':''}" data-a="tt-mode" data-v="weeks">Weeks</button><button type="button" class="chip${TT.mode==='list'?' on':''}" data-a="tt-mode" data-v="list">${esc(uiLbl('list'))}</button></div>`:'';
@@ -15506,11 +15523,11 @@ async function ovImport(files){
 function ovImpDate(it){
   if(it.dtxt!==undefined)return ovParseDate(it.dtxt,OV.imp?.w1);
   const hint=(it.title||'')+' '+(it.file||'')+' '+(typeof PNAME==='string'?PNAME:'');
-  if(ovValidDate(it.date))return it.day>=0?it.date:ovShiftToClassDay(it.date,hint);
+  if(ovValidDate(it.date))return it.day>=0?it.date:ovShiftToClassDay(it.date,hint,it.kind);
   if(it.scanned&&it.kind==='deadline'&&it.day<0&&/\bdue\b|deadline/i.test(it.src))return '';
   const week=it.wk?ovWeekDate(it.wk,it.day,it.w1||OV.imp?.w1):null;
   const iso=week&&ovValidDate(ovIso(week))?ovIso(week):'';
-  return iso?(it.day>=0?iso:ovShiftToClassDay(iso,hint)):'';
+  return iso?(it.day>=0?iso:ovShiftToClassDay(iso,hint,it.kind)):'';
 }
 function ovImportDateStatus(it,date){
   if(!date){
@@ -15585,7 +15602,7 @@ Return only a JSON array: [{"title":"short name with the weight, e.g. Test 2 (25
 ---
 ${raw}`;
       const arr=await askJson(prompt);
-      for(const x of Array.isArray(arr)?arr:[]){const d=ovParseDate(String(x?.date||''));if(!d||!x.title)continue;const t=(code?code+' · ':'')+String(x.title).slice(0,80);const desc=String(x?.desc||'').trim().slice(0,400);out.push({on:!x.release,title:t,date:ovShiftToClassDay(d,t+' '+name),wk:0,day:-1,source:'Read with AI · verify against the PDF',kind:OV_KINDS[x.kind]?x.kind:x.release?'other':'deadline',desc,file:name})}
+      for(const x of Array.isArray(arr)?arr:[]){const d=ovParseDate(String(x?.date||''));if(!d||!x.title)continue;const t=(code?code+' · ':'')+String(x.title).slice(0,80);const desc=String(x?.desc||'').trim().slice(0,400);const kd=OV_KINDS[x.kind]?x.kind:x.release?'other':'deadline';out.push({on:!x.release,title:t,date:ovShiftToClassDay(d,t+' '+name,kd),wk:0,day:-1,source:'Read with AI · verify against the PDF',kind:kd,desc,file:name})}
     }
     I.list=out.length?out:I.list;I.msg=out.length?'✓ Read again by the AI. Still check each date before you add.':'The AI found nothing, so the first reading is kept.';
   }catch(e){I.msg=typeof errMsg==='function'?errMsg(e):'The AI could not read it.'}
@@ -15726,6 +15743,12 @@ app.addEventListener('change',e=>{
     }
     return;
   }
+  if(t.dataset?.ovDone){
+    const id=t.dataset.ovDone,pid=t.dataset.pid||(tkPid()||'aml');
+    ovSaveProj(pid,ovLoadProj(pid).map(x=>x.id===id?{...x,done:t.checked}:x));
+    if(VIEW==='timetable')timetablePage();else overviewPage();
+    return;
+  }
   if(t.id==='ov-dpick'){const i=document.getElementById('ov-date');if(i&&t.value){i.value=ovNice(t.value);ovHint()}}
   if(t.id==='tt-day-pick'&&t.value){TT.selDate=t.value;TT.clsMode='day';ls.set('amlq-cls-mode','day');timetablePage();return}
   if(t.id==='ov-kind'){const m=document.getElementById('ov-tmeta');if(m)m.hidden=t.value!=='test'}
@@ -15762,10 +15785,12 @@ function ovDetailPage(id,pid,from){
   if(!ev){ovCloseDetailModal();return}
   document.getElementById('ov-det-bd')?.remove();
   const e={...ev,_pid:usePid,_pname:proj.name};
-  const d=ovDay(e.date),n=ovIn(e.date),k=OV_KINDS[e.kind]?e.kind:'other';
+  const d=ovDay(e.date),n=ovIn(e.date),k=OV_KINDS[e.kind]?e.kind:'other',dn=ovIsDone(e);
   const wk=ovWeekNum(e.date),cls=ovMatchClass(e);
   const fullDate=d.toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long',year:'numeric'});
-  const cdCls=n<0?' past':n<=7?' soon':'';
+  const cdCls=dn?' done':n<0?' past':n<=7?' soon':'';
+  const cdTxt=dn?'✓ Done':ovWhen(n);
+  const isSunDue=k==='deadline'&&d.getDay()===0;
   const checks=Array.isArray(e.checks)?e.checks:[];
   const doneC=checks.filter(x=>x.done).length;
   const testBits=k==='test'?[
@@ -15777,12 +15802,12 @@ function ovDetailPage(id,pid,from){
   bd.id='ov-det-bd';bd.className='ov-mbd';
   bd.innerHTML=`<div class="ov-mcard ov-det-modal" id="ov-det-modal" role="dialog" aria-modal="true" aria-label="Event details">
     <div class="ov-mhead"><div><h3 style="margin:0;font-size:17px">Event details</h3><small class="mut">${esc(proj.name)}${wk?' · Week '+wk:''}</small></div>
-      <div class="row" style="gap:6px"><button type="button" class="sem-ebtn" data-ovd="edit" title="Edit event" aria-label="Edit event">${ic('pencil')}</button><button type="button" class="sem-ebtn" data-ovd="del" title="Delete event" aria-label="Delete event" style="color:#f39ca3">🗑️</button><button type="button" class="ov-mx" data-ovd="close" aria-label="Close">✕</button></div>
+      <div class="row" style="gap:6px"><button type="button" class="chip${dn?' on':''}" style="min-height:28px;padding:3px 10px;font-size:12px" data-ovd="done">${dn?'✓ Done':'Mark done'}</button><button type="button" class="sem-ebtn" data-ovd="edit" title="Edit event" aria-label="Edit event">${ic('pencil')}</button><button type="button" class="sem-ebtn" data-ovd="del" title="Delete event" aria-label="Delete event" style="color:#f39ca3">🗑️</button><button type="button" class="ov-mx" data-ovd="close" aria-label="Close">✕</button></div>
     </div>
-    <section class="ov-det-hero k-${k}" style="padding:14px 16px">
-      <div class="ov-det-top"><div><h2 style="font-size:18px">${esc(e.title)}</h2><div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:5px">${ovItemTags(e,true)}</div></div><span class="ov-det-cd${cdCls}">${esc(ovWhen(n))}</span></div>
+    <section class="ov-det-hero k-${k}" style="padding:16px 18px">
+      <div class="ov-det-top"><div><h2 style="font-size:19px">${esc(e.title)}</h2><div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:5px">${ovItemTags(e,true)}</div></div><span class="ov-det-cd${cdCls}">${esc(cdTxt)}</span></div>
       <div class="ov-det-meta">
-        <div class="ov-det-box"><small>Date</small><b>${esc(fullDate)}</b></div>
+        <div class="ov-det-box"><small>Date</small><b>${esc(fullDate)}</b>${isSunDue?'<small>Default Sun 12:00 AM · refer to PDF</small>':''}</div>
         <div class="ov-det-box"><small>${k==='test'?'Test details':'Category'}</small><b>${esc(testBits.length?testBits.join(' · '):OV_KINDS[k])}</b></div>
         <div class="ov-det-box"><small>Class slot</small><b>${cls?`${esc(cls.dayLabel)} · ${esc(ovFmtTimeRange(cls.time,TT.use24))}`:'—'}</b>${cls?`<small>${esc(cls.loc)}${cls.lec?' · '+esc(cls.lec):''}</small>`:''}</div>
       </div>
@@ -15829,6 +15854,12 @@ function ovDetailPage(id,pid,from){
     const btn=ev2.target.closest('[data-ovd]');if(!btn)return;
     const act=btn.dataset.ovd;
     if(act==='close')ovCloseDetailModal();
+    else if(act==='done'){
+      const nextDone=!ovIsDone(e);
+      ovSaveProj(usePid,ovLoadProj(usePid).map(x=>x.id===useId?{...x,done:nextDone}:x));
+      if(VIEW==='timetable')timetablePage();else if(VIEW==='overview')overviewPage();
+      ovDetailPage(useId,usePid);
+    }
     else if(act==='edit'){
       ovCloseDetailModal();
       const isAll=OV_DET.from==='timetable';
@@ -15974,8 +16005,8 @@ function timetablePage(){
   }
   const det=!!OV.detail;
   const item=e=>{
-    const n=ovIn(e.date),d=ovDay(e.date),k=OV_KINDS[e.kind]?e.kind:'other';
-    return `<li class="k-${k}${n<0?' past':''}"><div class="ov-date" aria-hidden="true"><b>${d.getDate()}</b><span>${esc(ovMon(d))}</span></div><button type="button" class="ov-body-btn" data-a="ov-open-det" data-v="${esc(e.id)}" data-pid="${esc(e._pid)}"><div class="ov-body"><b>${esc(e.title)}</b>${ovItemTags(e,false)}<div class="when">${esc(d.toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long',year:'numeric'}))} · <span class="${n>=0&&n<=7?'soon':''}">${ovWhen(n)}</span></div>${det&&e.desc?`<div class="ov-desc">${esc(e.desc)}</div>`:''}</div></button><div class="ov-acts"><button class="chip ov-ic" data-a="ov-open-det" data-v="${esc(e.id)}" data-pid="${esc(e._pid)}" title="View details" aria-label="View details for ${esc(e.title)}">${ic('eye')}</button><button class="chip ov-ic" data-a="tt-edit" data-v="${esc(e.id)}" data-pid="${esc(e._pid)}" title="Edit" aria-label="Edit ${esc(e.title)}">${ic('pencil')}</button><button class="chip ov-ic" data-a="tt-del" data-v="${esc(e.id)}" data-pid="${esc(e._pid)}" title="Delete" aria-label="Delete ${esc(e.title)}">🗑️</button></div></li>`;
+    const n=ovIn(e.date),d=ovDay(e.date),k=OV_KINDS[e.kind]?e.kind:'other',dn=ovIsDone(e);
+    return `<li class="k-${k}${n<0?' past':''}${dn?' done':''}"><input type="checkbox" class="ov-done-cb" data-ov-done="${esc(e.id)}" data-pid="${esc(e._pid)}"${dn?' checked':''} title="${dn?'Mark not done':'Mark done'}" aria-label="Mark ${esc(e.title)} done"><div class="ov-date" aria-hidden="true"><b>${d.getDate()}</b><span>${esc(ovMon(d))}</span></div><button type="button" class="ov-body-btn" data-a="ov-open-det" data-v="${esc(e.id)}" data-pid="${esc(e._pid)}"><div class="ov-body"><b>${esc(e.title)}</b>${ovItemTags(e,false)}<div class="when">${esc(d.toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long',year:'numeric'}))} · <span class="${n>=0&&n<=7&&!dn?'soon':''}">${dn?'✓ Done':ovWhen(n)}</span></div>${det&&e.desc?`<div class="ov-desc">${esc(e.desc)}</div>`:''}</div></button><div class="ov-acts"><button class="chip ov-ic" data-a="ov-open-det" data-v="${esc(e.id)}" data-pid="${esc(e._pid)}" title="View details" aria-label="View details for ${esc(e.title)}">${ic('eye')}</button><button class="chip ov-ic" data-a="tt-edit" data-v="${esc(e.id)}" data-pid="${esc(e._pid)}" title="Edit" aria-label="Edit ${esc(e.title)}">${ic('pencil')}</button><button class="chip ov-ic" data-a="tt-del" data-v="${esc(e.id)}" data-pid="${esc(e._pid)}" title="Delete" aria-label="Delete ${esc(e.title)}">🗑️</button></div></li>`;
   };
   const L=uiLbls();
   app.innerHTML=`<div class="dashboard-head"><div><h2>🗓 Timetable</h2><p class="mut">${up.length} coming up${past.length?' · '+past.length+' past':''} across ${projs.length} project${projs.length===1?'':'s'}</p></div>
@@ -16016,8 +16047,8 @@ function overviewPage(){
   const ev=ovLoad().filter(e=>ovBelongsToProject(e,PNAME)),up=ev.filter(e=>ovIn(e.date)>=0),past=ev.filter(e=>ovIn(e.date)<0).reverse(),next=up[0],nIn=next?ovIn(next.date):null;
   const det=!!OV.detail;
   const item=e=>{
-    const n=ovIn(e.date),d=ovDay(e.date),k=OV_KINDS[e.kind]?e.kind:'other';
-    return `<li class="k-${k}${n<0?' past':''}"><div class="ov-date" aria-hidden="true"><b>${d.getDate()}</b><span>${esc(ovMon(d))}</span></div><button type="button" class="ov-body-btn" data-a="ov-open-det" data-v="${esc(e.id)}"><div class="ov-body"><b>${esc(e.title)}</b>${ovItemTags(e,false)}<div class="when">${esc(d.toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long',year:'numeric'}))} · <span class="${n>=0&&n<=7?'soon':''}">${ovWhen(n)}</span></div>${det&&e.desc?`<div class="ov-desc">${esc(e.desc)}</div>`:''}</div></button><div class="ov-acts"><button class="chip ov-ic" data-a="ov-open-det" data-v="${esc(e.id)}" title="View details" aria-label="View details for ${esc(e.title)}">${ic('eye')}</button><button class="chip ov-ic" data-a="ov-edit" data-v="${esc(e.id)}" title="Edit" aria-label="Edit ${esc(e.title)}">${ic('pencil')}</button><button class="chip ov-ic" data-a="ov-del" data-v="${esc(e.id)}" title="Delete" aria-label="Delete ${esc(e.title)}">🗑️</button></div></li>`};
+    const n=ovIn(e.date),d=ovDay(e.date),k=OV_KINDS[e.kind]?e.kind:'other',dn=ovIsDone(e);
+    return `<li class="k-${k}${n<0?' past':''}${dn?' done':''}"><input type="checkbox" class="ov-done-cb" data-ov-done="${esc(e.id)}"${dn?' checked':''} title="${dn?'Mark not done':'Mark done'}" aria-label="Mark ${esc(e.title)} done"><div class="ov-date" aria-hidden="true"><b>${d.getDate()}</b><span>${esc(ovMon(d))}</span></div><button type="button" class="ov-body-btn" data-a="ov-open-det" data-v="${esc(e.id)}"><div class="ov-body"><b>${esc(e.title)}</b>${ovItemTags(e,false)}<div class="when">${esc(d.toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long',year:'numeric'}))} · <span class="${n>=0&&n<=7&&!dn?'soon':''}">${dn?'✓ Done':ovWhen(n)}</span></div>${det&&e.desc?`<div class="ov-desc">${esc(e.desc)}</div>`:''}</div></button><div class="ov-acts"><button class="chip ov-ic" data-a="ov-open-det" data-v="${esc(e.id)}" title="View details" aria-label="View details for ${esc(e.title)}">${ic('eye')}</button><button class="chip ov-ic" data-a="ov-edit" data-v="${esc(e.id)}" title="Edit" aria-label="Edit ${esc(e.title)}">${ic('pencil')}</button><button class="chip ov-ic" data-a="ov-del" data-v="${esc(e.id)}" title="Delete" aria-label="Delete ${esc(e.title)}">🗑️</button></div></li>`};
   const kpi=(v,l,a,cls='',icon='',sub='',lead='')=>`<button class="ov-kpi${cls}" data-a="${a}">${lead||(icon?`<i class="ov-kic" aria-hidden="true">${ic(icon)}</i>`:'')}<b>${v}</b><span>${l}</span>${sub?`<small class="ov-ksub">${sub}</small>`:''}</button>`;
   /* progress ring for "questions tried" */
   const ring=`<i class="ov-kic ov-ring" aria-hidden="true" style="--p:${pct}"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15.5"/><circle cx="18" cy="18" r="15.5" pathLength="100" stroke-dasharray="${pct} 100"/></svg><em>${pct}%</em></i>`;
