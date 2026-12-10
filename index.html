@@ -1654,6 +1654,16 @@ h3 small.mut{font-size:13px;font-weight:600;margin-left:6px}
 .cmd-item .cmd-cat{font-size:11px;font-weight:600;padding:2px 7px;border-radius:999px;background:var(--zone);color:var(--mut);flex:none}
 .cmd-item.on .cmd-cat{background:color-mix(in srgb,var(--co) 22%,var(--bg));color:var(--co)}
 .cmd-foot{display:flex;justify-content:space-between;align-items:center;padding:7px 14px;border-top:1px solid var(--line);font-size:11.5px;color:var(--mut)}
+/* ---------- Mobile Folder Sheet (tap folder in phone bottom bar) ---------- */
+.mfs-bd{position:fixed;inset:0;z-index:88;background:rgba(5,8,20,.45);backdrop-filter:blur(3px);animation:cmdFade .14s ease}
+.mfs-sheet{position:fixed;left:12px;right:12px;bottom:calc(82px + env(safe-area-inset-bottom));z-index:89;max-width:420px;margin:0 auto;padding:12px;border-radius:18px;border:1px solid color-mix(in srgb,var(--co) 34%,var(--line));background:var(--bg);box-shadow:0 16px 44px rgba(0,0,0,.55);animation:mfsUp .18s cubic-bezier(.22,1,.36,1)}
+@keyframes mfsUp{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
+.mfs-head{display:flex;align-items:center;justify-content:space-between;padding:2px 4px 10px;border-bottom:1px solid var(--line);margin-bottom:8px}
+.mfs-head b{font-size:14.5px;display:inline-flex;align-items:center;gap:7px;color:var(--ink)}
+.mfs-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.mfs-item{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:9px;min-height:46px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--zone);color:var(--ink);font:600 13.5px/1.2 inherit;cursor:pointer;transition:border-color .12s,background .12s}
+.mfs-item:hover,.mfs-item:active{border-color:var(--co);background:color-mix(in srgb,var(--co) 16%,var(--zone));color:var(--co)}
+.mfs-item svg{flex:none}
 .kk-video-time{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:12px;font-variant-numeric:tabular-nums}
 .kk-video-time progress{flex:1;min-width:0;height:8px;accent-color:var(--co)}
 .kk-word-line span{color:var(--mut)}
@@ -3695,7 +3705,12 @@ function applyTheme(){
 }
 function appearance(){
   const {theme,themeMode}=document.documentElement.dataset;
-  return `<div class="gap"></div><section class="zone"><h3>Start page</h3><p class="mut" style="margin:4px 0 10px;font-size:13px">Choose which page opens when you sign in.</p><div class="chips">${[['overview','Project'],['home','Quiz'],['tracker','Tracker'],...(FEAT.games?[['games','Games']]:[]),...(FEAT.games&&FEAT.manga?[['manga','Manga']]:[]),['profile','Profile']].map(([v,l])=>{const on=(ls.get('amlq-start-page','overview')||'overview')===v;return `<button type="button" class="chip${on?' on':''}" data-a="start-page" data-v="${v}" aria-pressed="${on}">${l}</button>`}).join('')}</div></section><div class="gap"></div><section class="zone"><h3>Theme</h3><p class="lbl">Display mode</p><div class="chips">${THEME_MODES.map(mode=>`<button class="chip ${mode===themeMode?'on':''}" type="button" data-theme-mode="${mode}" aria-pressed="${mode===themeMode}">${mode[0].toUpperCase()+mode.slice(1)}</button>`).join('')}</div>
+  const startOpts=[['overview','Project'],['home','Quiz'],['tracker','Tracker'],...(FEAT.games?[['games','Games']]:[]),...(FEAT.games&&FEAT.manga?[['manga','Manga']]:[]),...(FEAT.games?[['anime-watch','Anime']]:[]),['profile','Profile']];
+  const mobSp=ls.get('amlq-mobile-start-page','')||'';
+  const mobNavPool=[['overview','Project'],['home','Quiz'],['tracker','Tracker'],['fun','Fun'],['games','Games'],['manga','Manga'],['anime-watch','Anime'],['karaoke','Karaoke'],['rhythm','Rhythm'],['profile','Profile']];
+  const mobNavCur=ls.get('amlq-mobile-nav',null);
+  const mobNavList=Array.isArray(mobNavCur)&&mobNavCur.length?mobNavCur:['overview','fun','profile'];
+  return `<div class="gap"></div><section class="zone"><h3>Start page (Desktop)</h3><p class="mut" style="margin:4px 0 10px;font-size:13px">Choose which page opens when you sign in on laptop/desktop.</p><div class="chips">${startOpts.map(([v,l])=>{const on=(ls.get('amlq-start-page','overview')||'overview')===v;return `<button type="button" class="chip${on?' on':''}" data-a="start-page" data-v="${v}" aria-pressed="${on}">${l}</button>`}).join('')}</div></section><div class="gap"></div><section class="zone"><h3>Mobile view</h3><p class="lbl" style="margin-top:6px">Mobile homepage</p><p class="mut" style="margin:2px 0 8px;font-size:12.5px">Pick a separate start page on phones, or follow desktop.</p><div class="chips">${[['','Same as desktop'],...startOpts].map(([v,l])=>{const on=mobSp===v;return `<button type="button" class="chip${on?' on':''}" data-a="mob-start-page" data-v="${v}" aria-pressed="${on}">${l}</button>`}).join('')}</div><p class="lbl" style="margin-top:14px">Mobile bottom navbar (${mobNavList.length} tabs)</p><p class="mut" style="margin:2px 0 8px;font-size:12.5px">Pick 2–5 tabs for your phone bar. With 3 or 5 tabs, the middle one is raised. Tap folders (Project / Fun) to pop open their pages.</p><div class="chips">${mobNavPool.map(([v,l])=>{const on=mobNavList.includes(v);return `<button type="button" class="chip${on?' on':''}" data-a="mob-nav-toggle" data-v="${v}" aria-pressed="${on}">${l}</button>`}).join('')}${mobNavCur?'<button type="button" class="chip" data-a="mob-nav-reset">Reset default</button>':''}</div></section><div class="gap"></div><section class="zone"><h3>Theme</h3><p class="lbl">Display mode</p><div class="chips">${THEME_MODES.map(mode=>`<button class="chip ${mode===themeMode?'on':''}" type="button" data-theme-mode="${mode}" aria-pressed="${mode===themeMode}">${mode[0].toUpperCase()+mode.slice(1)}</button>`).join('')}</div>
     <p class="lbl">Color palette</p><div class="theme-options">${Object.entries(THEMES).map(([id,[name,bg,accent,darkBg,darkAccent]])=>`<button type="button" class="theme-option" data-theme-choice="${id}" aria-pressed="${id===theme}" style="--sample-bg:light-dark(${bg},${darkBg});--sample:light-dark(${accent},${darkAccent})"><span class="theme-swatch" aria-hidden="true"></span>${name}</button>`).join('')}</div></section>`;
 }
 applyTheme();
@@ -13794,11 +13809,13 @@ function ovSaveForm(){
 }
 function landing(){
   if(signedOutVisitor()||EMPTY)return home();
-  const sp=ls.get('amlq-start-page','overview')||'overview';
+  const mobSp=mobileNav.matches?(ls.get('amlq-mobile-start-page','')||''):'';
+  const sp=mobSp||ls.get('amlq-start-page','overview')||'overview';
   if(sp==='home')return home();
   if(sp==='tracker'&&trackerUser())return trackerPage();
   if(sp==='games'&&FEAT.games)return gamesPage();
   if(sp==='manga'&&FEAT.games&&FEAT.manga)return mangaPage();
+  if(sp==='anime-watch'&&FEAT.games)return animeWatchPage();
   if(sp==='profile')return profile();
   overviewPage();
 }
@@ -17828,7 +17845,7 @@ UTILITY_MOBILE.addEventListener('change',()=>{
   updateAppView();
 });
 const mobileNav=matchMedia('(max-width:600px), (max-width:950px) and (max-height:500px) and (pointer:coarse)');
-mobileNav.addEventListener('change',()=>{updateNavigation();placeMenuLauncher()});
+mobileNav.addEventListener('change',()=>{if(typeof navRender==='function')navRender();updateNavigation();placeMenuLauncher()});
 const TAB_PREV=new Map();
 let LAST_VIEW_ANIM='';
 /* Mobile edge-swipe back guard: navigate in-app instead of exiting the PWA; exit only via OS bottom-to-up home gesture */
@@ -18128,7 +18145,14 @@ function navRender(){
   if(!nav||!dest)return;
   NAV_ED.rendered=true;
   nav.classList.toggle('nav-editing',NAV_ED.on);
-  const items=NAV_ED.on?NAV_ED.draft:navGetLayout();
+  const mobCustom=mobileNav.matches&&!NAV_ED.on?ls.get('amlq-mobile-nav',null):null;
+  const items=NAV_ED.on?NAV_ED.draft:(Array.isArray(mobCustom)&&mobCustom.length?mobCustom.map(p=>{
+    const lay=navGetLayout();
+    const sec=lay.find(x=>x.type==='section'&&x.page===p);
+    if(sec)return sec;
+    const meta=NAV_ADDABLE_PAGES.find(x=>x[0]===p)||(p==='fun'?['fun','Fun','star']:null);
+    return meta?{id:'m-'+p,type:'page',page:meta[0],label:meta[1],icon:meta[2]}:null;
+  }).filter(Boolean):navGetLayout());
   const caretSvg='<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   if(!NAV_ED.on){
     dest.innerHTML=items.map(it=>{
@@ -18255,6 +18279,45 @@ function navBindDrag(dest){
   });
 }
 {const nav=document.getElementById('app-nav');const setH=()=>document.body.style.setProperty('--navh',(nav.hidden?0:nav.offsetHeight)+'px');if('ResizeObserver' in window)new ResizeObserver(setH).observe(nav);addEventListener('resize',setH);setH()}
+function mobFolderClose(){document.getElementById('mfs-bd')?.remove();document.getElementById('mfs-sheet')?.remove()}
+function mobFolderOpen(sec){
+  mobFolderClose();
+  const kids=(sec.items||[]).filter(ch=>{
+    if(ch.page==='watch-folder'&&!bonusQuizOwner())return false;
+    if(ch.page==='tracker'&&!trackerUser())return false;
+    if(ch.page==='manga'&&(!FEAT.games||!FEAT.manga))return false;
+    return true;
+  });
+  const rows=sec.page==='overview'?[{page:'overview',label:'Project overview',icon:'folder'},...kids]:kids;
+  if(!rows.length)return;
+  const bd=document.createElement('div');bd.id='mfs-bd';bd.className='mfs-bd';bd.onclick=mobFolderClose;
+  const sh=document.createElement('div');sh.id='mfs-sheet';sh.className='mfs-sheet';sh.setAttribute('role','dialog');sh.setAttribute('aria-label',sec.label+' folder');
+  sh.innerHTML=`<div class="mfs-head"><b>${ic(sec.icon||'folder')}<span>${esc(sec.label)}</span></b><button type="button" class="chip" id="mfs-x" style="min-height:28px;padding:2px 9px">✕</button></div><div class="mfs-grid">${rows.map((r,i)=>`<button type="button" class="mfs-item" data-mfs-i="${i}">${ic(r.icon||'file')}<span>${esc(r.label)}</span></button>`).join('')}</div>`;
+  document.body.append(bd,sh);
+  document.getElementById('mfs-x').onclick=mobFolderClose;
+  sh.onclick=e=>{
+    const btn=e.target.closest('[data-mfs-i]');if(!btn)return;
+    const it=rows[+btn.dataset.mfsI];mobFolderClose();if(!it)return;
+    if(it.url){window.open(it.url,'_blank','noopener,noreferrer');return}
+    const p=it.page;
+    if(p==='overview')overviewPage();
+    else if(p==='home')home();
+    else if(p==='tracker')trackerPage();
+    else if(p==='games')gamesPage();
+    else if(p==='manga')mangaPage();
+    else if(p==='anime-watch')animeWatchPage();
+    else if(p==='anime-play')guessAction('guess-mode',{dataset:{v:'scene'}});
+    else if(p==='chess'){chessPage();chAiTurn()}
+    else if(p==='puzzles')arcOpen(arcPuzLast());
+    else if(p==='karaoke')arcOpen('karaoke');
+    else if(p==='rhythm')arcOpen('rhythm');
+    else if(p==='watch-folder'&&bonusQuizOwner())openUnlimitedQuiz(true);
+    else if(p==='profile')profile();
+    else if(p==='settings')settings();
+    else if(p==='help')helpPage();
+    window.scrollTo(0,0);
+  };
+}
 document.getElementById('app-nav').addEventListener('click',e=>{
   const ren=e.target.closest('[data-nav-ren]');
   if(ren&&NAV_ED.on&&NAV_ED.draft){NAV_ED.renId=ren.dataset.navRen;navRender();return}
@@ -18309,7 +18372,21 @@ document.getElementById('app-nav').addEventListener('click',e=>{
   if(button.dataset.funtoggle!==undefined){const sub=document.getElementById('nav-fun-sub'),open=sub.classList.toggle('collapsed')===false;button.setAttribute('aria-expanded',open);ls.set('amlq-nav-fun',open);return}
   const page=button.dataset.page;
   if(button.dataset.music){musicAction(button.dataset.music);return}
-  if(page==='sec'){const wrap=button.closest('.nav-sec-wrap');const id=wrap?.dataset?.navId;if(id){const lay=navGetLayout(),sec=navFindSec(lay,id);if(sec){sec.open=sec.open===false;ls.set(NAV_LAYOUT_KEY,lay);navRender()}}return}
+  if(page==='sec'){
+    const wrap=button.closest('.nav-sec-wrap'),id=wrap?.dataset?.navId;
+    if(id){
+      const lay=navGetLayout(),sec=navFindSec(lay,id);
+      if(sec){
+        if(mobileNav.matches){mobFolderOpen(sec);return}
+        sec.open=sec.open===false;ls.set(NAV_LAYOUT_KEY,lay);navRender();
+      }
+    }
+    return;
+  }
+  if(mobileNav.matches&&(page==='fun'||(page==='overview'&&VIEW==='overview'))){
+    const lay=navGetLayout(),sec=lay.find(x=>x.type==='section'&&x.page===page);
+    if(sec&&sec.items?.length){mobFolderOpen(sec);return}
+  }
   if(page===VIEW){if(page==='home'||page==='overview')window.scrollTo(0,0);return}
   profileDraft=null;closeModal();
   if(page==='home')home();
@@ -18388,6 +18465,16 @@ app.addEventListener('click',e=>{
   else if(a==='quiz-start')quizStart();
   else if(a==='labs-all'){CFG.labs=CFG.labs.length===LABS.length?[]:LABS.map(([k])=>k);save();home()}
   else if(a==='start-page'){ls.set('amlq-start-page',b.dataset.v||'overview');settings()}
+  else if(a==='mob-start-page'){ls.set('amlq-mobile-start-page',b.dataset.v||'');settings()}
+  else if(a==='mob-nav-toggle'){
+    const k=b.dataset.v;if(!k)return;
+    const cur=ls.get('amlq-mobile-nav',null);
+    let arr=Array.isArray(cur)&&cur.length?cur.slice():['overview','fun','profile'];
+    if(arr.includes(k)){if(arr.length>2)arr=arr.filter(x=>x!==k)}
+    else if(arr.length<5)arr.push(k);
+    ls.set('amlq-mobile-nav',arr);navRender();settings();
+  }
+  else if(a==='mob-nav-reset'){ls.set('amlq-mobile-nav',null);navRender();settings()}
   else if(a==='quiz-gen')confirmGeneration();
   else if(a==='gen-cancel')cancelGeneration();
   else if(a==='resume-any'){
