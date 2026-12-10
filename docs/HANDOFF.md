@@ -31,6 +31,7 @@ Codex and Claude use this file to coordinate changes on the shared GitHub reposi
   - Live Animotvslash and YouTube extraction and the Windows launcher still need verification on a machine with access to those sites.
   - Added **Find video**, a resolution picker, ffprobe file details, and the Chrome Video Finder. A two-resolution HLS fixture saved separate 720p and 1080p files with verified runtime and audio. The simulated extension checked tab filtering, the cross-origin frame fallback and handoff to loopback.
   - The Anivault Demon Slayer episode page still returns **Unsupported URL** in yt-dlp. The Chrome fallback requires a media link that the local downloader can fetch.
+  - Added a same-origin five-second Full HD MP4 with audio to **Downloads**. Chromium at 375 and 1440 px verified that **Download sample** saves the exact file without opening a tab and **Use sample URL** passes the correct GitHub Pages subpath to the local helper.
 
 - **Phone bottom bar: round icon tabs + raised glowing Fun button (restored); clearer overview stat cards** (Claude, owner asked).
   - Owner preferred the 9 Dec phone bar (`57851d7`: icon-only round tabs, dot under the active tab, raised gradient circle in the middle) over the flat tinted tabs. Restored it with the middle button `data-page="fun"` (shipped in `14d2f9e`).
