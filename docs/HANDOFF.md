@@ -20,6 +20,15 @@ Codex and Claude use this file to coordinate changes on the shared GitHub reposi
 
 ## 10 December 2026
 
+- **Project saves now reach the account before the page reloads; no text cursor on plain text** (Claude, owner asked).
+  - Bug: after merging a saved project file (and after AI-generated questions or a new empty project) the page reloaded after 600–900 ms, before the 2.5 s delayed sync push. The cloud kept the old copy, and on the next sync `syncApply()` replaced the local project with it (owner's MLO project went from 172 questions to 0). New `reloadAfterSync(ms)` queues `PKEY`, pushes now (same as `delProj`), then reloads; used at all four "Opening the project…" reloads.
+  - Owner rule: no blinking caret on headings or other non-editable text anywhere, now and in future features. Global CSS `html{caret-color:transparent}` with `caret-color:auto` for input, textarea, select and contenteditable.
+  - **Verified:** `node --check`; merge test confirms the sync runs before the reload. Not tested against Firestore on the live site.
+
+- **Project form: "Ask your own AI to make the whole project file" guide** (Claude, owner asked).
+  - New collapsible `pfGuide(tgt)` under the step-by-step guide (both methods, new project and Add files). `PF_PROMPT` tells any AI the saved-project format (`revision-quiz-project` v1, labs/qs/files, MCQ / multi-select / code / short-answer shapes, limits from `cleanProj`/`parseQs`) and to keep the same topic codes and labels so later files merge. `data-a="pfcopy"` copies it (textarea fallback). The drop hint now mentions saved project .json files.
+  - **Verified:** `node --check`; rendered `pfGuide()` in Node for both new-project and add-files cases. Not checked visually in a browser.
+
 - **Project → + Add files: saved project files merge into the open project** (Claude, owner asked).
   - Before: adding a `.json` saved project file to an existing project sent it to the AI as notes (slow, hit "Too many requests", no questions added). Only *new* projects detected saved project files.
   - Now `createProjFromFiles()` runs saved project files through `cleanProj()` when `tgt` is set and merges them: topics with the same label reuse the existing code; a clashing code gets a suffix (`L1-2`); questions already in the project (same topic + question text) are skipped; topic notes are copied when the project has none. Storage-full restores the old state. Other files in the same pick still go to the AI.
