@@ -18,10 +18,11 @@ Codex and Claude use this file to coordinate changes on the shared GitHub reposi
 - **Scheduled (1 March 2027):** Delete or archive the old redirect repo `Hub234JQ/Revision-Quiz` and local `LockInLah-redirect` folder once old installs are gone.
 - **Optional real-device checks:** Physical iOS/Android PWA install and reminders (whenever tested on those devices).
 
-### Pending: for the next AI to check (owner, 10 Dec 2026)
+### Completed from handoff (10 Dec 2026)
 
-- **Raised centre button should follow position, not the Fun page.** The phone bar's raised round button is hard-coded to `data-page="fun"` (CSS near `.nav-destinations button[data-page="fun"]`). Owner wants whichever tab is in the **middle** to be the standout one, because more tabs may be added later (3 today). Suggested approach (drafted, not shipped): a `markNavCenter(nav)` helper called right after the `aria-current` loop in the nav update function. It picks the middle visible top-level tab (skip `.nav-sub`, `help`, hidden, `display:none`), only when `mobileNav.matches` and the count is odd, and adds `.nav-center`; swap the four `[data-page="fun"]` selectors for `.nav-center`. Decide with the owner what happens with an even count (no raised button, or always keep one). Check at 375 px with 3 and 5 tabs, and after editing the sidebar.
-- **Check the new overview stat cards on desktop width** (only checked at phone width).
+- **Phone bottom bar raised centre button (`markNavCenter`)** (Antigravity, owner asked). Replaced the hard-coded `[data-page="fun"]` mobile raised-button selectors with `.nav-center`, dynamically assigned by `markNavCenter(nav)` in `updateNavigation()` to the middle visible top-level tab on phones whenever the tab count is odd (3, 5, etc.; even counts stay symmetrical with no raised button).
+  - **Verified:** `node --check` and headless Edge screenshots at 375 px with 3 tabs (`fun` raised), 5 tabs (`manga` raised in center, not `fun`), and 4 tabs (none raised); zero errors.
+- **Desktop overview stat cards check (`1440 px`)** (Antigravity). Visually verified the new KPI stat cards (`0%` progress ring, footer hints, muted empty states) at 1440 px: all 4 KPI cards align cleanly at equal height (160 px), zero horizontal overflow, zero console errors.
 
 ## 10 December 2026
 
