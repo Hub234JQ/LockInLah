@@ -95,6 +95,7 @@ Open **Project → Obsidian notes → Link folder** and choose your school notes
 
 - **+ New project** accepts PDF, Word, PowerPoint, HTML, notebooks, text, Markdown, Python and CSV files. Add files or a folder, or drop files into the form. Each file becomes a topic. Set the question count per file, optionally choose the exact types, and add a focus if needed.
 - Choose **Built-in AI** to use your configured provider, or **Use your own AI** to copy a prompt into Claude, ChatGPT or Gemini and paste the reply back. Both use the same files, focus, and question counts.
+- **Ask your own AI for the whole project file**: in the New project or Add files form, open **🤖 Or: ask your own AI to make the whole project file**, press **Copy prompt**, and give it to an AI that can read all your notes, slides, lab guides and tutorial answers (Claude or ChatGPT with uploads, or Claude Code on your notes folder). Save its reply as a `.json` and add it with **＋ Add files**. In an existing project the file merges in: topics with the same name join up and repeated questions are skipped.
 - **Download**: saves a project as a `.json` file you can send to friends.
 - **Import file** on Study opens a shared project JSON or starts a new project from notes or slides.
 - **Shared projects**: ready-made projects anyone can add. See [projects/README.md](projects/README.md) to publish one.

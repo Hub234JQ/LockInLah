@@ -60,6 +60,8 @@
 :root[data-theme=dark]{--bg:light-dark(#edf2ff,#090f1e);--zone:light-dark(#e1e9fa,#131d33);--line:light-dark(#cad8f3,#2f3c61);--co:light-dark(#234b9b,#9fb7ff)}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 button,a,label,[role="button"],#app-nav,.mg-bnav,.mg-card,.mg-hrow,.mg-upd-card,.mg-src-row,.gm-tile,.chip,.btn{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+/* no blinking text cursor on headings or other non-editable text (owner rule): only fields you type in show it */
+html{caret-color:transparent}input,textarea,select,[contenteditable]:not([contenteditable="false"]){caret-color:auto}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;margin:0;line-height:1.1}
 button{font:inherit;color:inherit;cursor:pointer}
@@ -4423,7 +4425,7 @@ async function ask(){
 const MULTI=q=>Array.isArray(q.a);
 const ansText=q=>MULTI(q)?q.a.map(i=>q.o[i]).join('; '):q.o[q.a];
 const esc=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-const fmt=t=>esc(t).replace(/(df|data|np|pd|plt|sns|X|y|airlines|banking|housing|model|lr_clf|tfidf_vect|scores|class_grades|a2|arr)(\[[^\]\n]*\]|\.[a-zA-Z_][\w.]*\([^()\n]*\))/g,m=>'<code>'+m+'</code>');
+const fmt=t=>esc(t).split(/(`[^`\n]+`)/g).map((p,i)=>i%2?'<code>'+p.slice(1,-1)+'</code>':p.replace(/(df|data|np|pd|plt|sns|X|y|airlines|banking|housing|model|lr_clf|tfidf_vect|scores|class_grades|a2|arr)(\[[^\]\n]*\]|\.[a-zA-Z_][\w.]*\([^()\n]*\))/g,m=>'<code>'+m+'</code>')).join('');
 const WEB_IMAGE_HOSTS=new Set(['upload.wikimedia.org','thumb.wikimedia.org','s4.anilist.co','media.kitsu.app','media.kitsu.io','api.openverse.org']);
 const WEB_SOURCE_HOSTS=new Set(['en.wikipedia.org','commons.wikimedia.org']);
 function allowedWebUrl(value,hosts){
@@ -5354,11 +5356,30 @@ function qSaveDeepCache(){
   }catch{}
 }
 function qDeepHTML(q,ord,sel){
+  const picked=new Set(Array.isArray(sel)?sel:(sel!==null&&sel!==undefined?[sel]:[]));
+  const ansSet=new Set(Array.isArray(q.a)?q.a:[q.a]);
+  const renderBaked=(simple,example,wArr)=>{
+    const wrRows=[];
+    if(Array.isArray(wArr)&&ord){
+      ord.forEach((orig,dispIdx)=>{
+        if(ansSet.has(orig))return;
+        const why=wArr[orig];
+        if(typeof why==='string'&&why.trim())wrRows.push({k:'ABCD'[dispIdx],why:why.trim(),isPick:picked.has(orig)});
+      });
+    }
+    if(!simple&&!example&&!wrRows.length)return '';
+    return `<div class="exp-deep">
+      ${simple?`<div class="exp-sec"><b>In simple terms</b><div>${fmt(simple)}</div></div>`:''}
+      ${example?`<div class="exp-sec"><b>Example</b><div class="exp-ex">${fmt(example)}</div></div>`:''}
+      ${wrRows.length?`<div class="exp-sec"><b>Why other options are wrong</b><ul class="exp-wr">${wrRows.map(w=>`<li><span class="ek">${w.k}</span><span>${fmt(w.why)}${w.isPick?'<span class="ey">your pick</span>':''}</span></li>`).join('')}</ul></div>`:''}
+    </div>`;
+  };
+  if(q.ex||(Array.isArray(q.w)&&q.w.some(Boolean)))return renderBaked('',q.ex||'',q.w);
   const d=Q_DEEP[q.id];
   if(d&&d.busy)return `<div class="exp-deep"><span class="mut">Building simple breakdown & example…</span></div>`;
   if(d&&d.err)return `<div class="exp-deep"><span class="mut">${esc(d.err)}</span></div>`;
+  if(d&&Array.isArray(d.w))return renderBaked(d.simple||'',d.example||'',d.w);
   if(d&&d.simple){
-    const picked=new Set(Array.isArray(sel)?sel:(sel!==null&&sel!==undefined?[sel]:[]));
     const wrRows=Array.isArray(d.wrong)?d.wrong.filter(x=>x&&x.k&&x.why):[];
     return `<div class="exp-deep">
       <div class="exp-sec"><b>In simple terms</b><div>${fmt(d.simple)}</div></div>
@@ -5378,7 +5399,8 @@ async function qLoadDeep(){
   const q=BY[S.ids[S.i]];if(!q)return;
   if(Q_DEEP[q.id]?.busy)return;
   const ord=q.o?(S.ord[q.id]||q.o.map((_,i)=>i)):null;
-  const mu=q.t==='x';
+  const mu=q.t==='x'||MULTI(q);
+  const ansSet=new Set(Array.isArray(q.a)?q.a:[q.a]);
   const ansLetters=ord?(mu?q.a.map(i=>'ABCD'[ord.indexOf(i)]).sort().join(', '):'ABCD'[ord.indexOf(q.a)]):String(q.a||'');
   const optsTxt=ord?ord.map((orig,i)=>`${'ABCD'[i]}: ${q.o[orig]}`).join('\n'):'';
   Q_DEEP[q.id]={busy:true};quiz();
@@ -5393,8 +5415,19 @@ Return ONLY valid JSON:
 Keep every sentence crisp and easy to scan. Include one entry in "wrong" for each WRONG option letter only.`;
     const res=await askJson(prompt,SAMPLE,{cache:true});
     if(!res||!res.simple)throw new Error('Could not generate breakdown.');
-    Q_DEEP[q.id]={simple:String(res.simple),example:String(res.example||''),wrong:Array.isArray(res.wrong)?res.wrong:[]};
+    const wArr=ord?q.o.map(()=>''):null;
+    if(wArr&&Array.isArray(res.wrong)){
+      for(const it of res.wrong){
+        const dispIdx='ABCD'.indexOf(String(it?.k||'').toUpperCase());
+        if(dispIdx>=0&&ord[dispIdx]!==undefined&&!ansSet.has(ord[dispIdx])&&it?.why)wArr[ord[dispIdx]]=String(it.why).trim();
+      }
+    }
+    Q_DEEP[q.id]={simple:String(res.simple),example:String(res.example||''),...(wArr?{w:wArr}:{wrong:Array.isArray(res.wrong)?res.wrong:[]})};
     qSaveDeepCache();
+    if(PROJ&&Array.isArray(PROJ.qs)){
+      const pq=PROJ.qs.find(x=>x.id===q.id);
+      if(pq){if(res.example)pq.ex=String(res.example);if(wArr&&wArr.some(Boolean))pq.w=wArr;q.ex=pq.ex;q.w=pq.w;saveProjs()}
+    }
   }catch(e){
     Q_DEEP[q.id]={err:'Could not load breakdown: '+(e.message||e)};
   }
@@ -5502,9 +5535,11 @@ function parseQs(out){
     const q={q:x.q,e:typeof x.e==='string'?x.e:''};
     if(typeof x.c==='string'&&x.c.trim())q.c=x.c;
     if(typeof x.l==='string')q.l=x.l;
+    if(typeof x.ex==='string'&&x.ex.trim())q.ex=x.ex.trim();
     if(x.t==='s'&&typeof x.a==='string'&&x.a.trim())return [{...q,t:'s',a:x.a,k:Array.isArray(x.k)?x.k.filter(k=>typeof k==='string'&&k.trim()).slice(0,8):[]}];
     const correctIndex=v=>Number.isInteger(v)&&v>=0&&v<4;
     const valid=correctIndex(x.a)||(Array.isArray(x.a)&&x.a.length>=2&&x.a.length<4&&x.a.every(correctIndex)&&new Set(x.a).size===x.a.length);
+    if(Array.isArray(x.w)&&x.w.length===4&&x.w.some(w=>typeof w==='string'&&w.trim()))q.w=x.w.map(w=>typeof w==='string'?w.trim():'');
     return valid&&Array.isArray(x.o)&&x.o.length===4&&x.o.every(o=>typeof o==='string'&&o.trim())?[{...q,t:'m',o:x.o,a:x.a}]:[];
   });
 }
@@ -5519,7 +5554,7 @@ function selectedMix(group){
   return values.every(n=>Number.isInteger(n)&&n>=0&&n<=30)&&mixTotal(mixes[group])>=1&&mixTotal(mixes[group])<=30?{...mixes[group]}:null;
 }
 function questionMixPrompt(mix){
-  return `Write exactly ${mix.single} single-answer MCQs, ${mix.multi} multi-select questions and ${mix.short} short-answer questions. Return one JSON array. For single-answer MCQs use {"t":"m","q":"question","o":["A","B","C","D"],"a":0,"e":"explanation"}. For multi-select use the same format with 2 or 3 different correct option indexes in "a". For short answer use {"t":"s","q":"question","a":"model answer","k":["key point"],"e":"explanation"}. For every item include "c" if it needs code or data to answer.`;
+  return `Write exactly ${mix.single} single-answer MCQs, ${mix.multi} multi-select questions and ${mix.short} short-answer questions. Return one JSON array. For single-answer MCQs use {"t":"m","q":"question","o":["A","B","C","D"],"a":0,"e":"1-2 short plain-English sentences explaining why the right answer works","ex":"1 tiny concrete example showing it in action","w":["","1 short sentence why option 1 is wrong","1 short sentence why option 2 is wrong","1 short sentence why option 3 is wrong"]} where "w" has 4 strings aligned with "o" (empty string "" for correct options). For multi-select use the same format with 2 or 3 different correct option indexes in "a". For short answer use {"t":"s","q":"question","a":"model answer","k":["key point"],"e":"plain-English explanation","ex":"1 tiny concrete example"}. For every item include "c" if it needs code or data to answer.`;
 }
 const questionType=q=>q.t==='s'?'short':MULTI(q)?'multi':'single';
 const questionWords=text=>String(text||'').normalize('NFKC').toLowerCase().match(/[\p{L}\p{N}_]+/gu)||[];
@@ -13378,7 +13413,7 @@ function projects(){
     <button class="chip ${method==='manual'?'on':''}" data-a="np-method" data-v="manual" aria-pressed="${method==='manual'}" ${NPBUSY?'disabled':''}>Use your own AI</button>
   </div><p id="np-method-note" class="mut">${projectMethodNote()}</p><div id="np-guide">${npGuide(tgt)}</div>
   <label class="lbl" style="display:block">Files</label><div class="drop" id="npdrop"><div class="row" style="justify-content:center;gap:8px"><label class="btn alt" for="npfiles" style="cursor:pointer">＋ Add files</label><label class="btn alt" for="npdir" style="cursor:pointer">＋ Add a folder</label></div>
-    <p class="mut" style="margin:8px 0 0;font-size:12.5px">or drop files here · PDF, Word, PowerPoint, photos of notes, HTML, .ipynb, .txt, .md, .py, .csv</p>
+    <p class="mut" style="margin:8px 0 0;font-size:12.5px">or drop files here · PDF, Word, PowerPoint, photos of notes, HTML, .ipynb, .txt, .md, .py, .csv, or a saved project .json</p>
     <input type="file" id="npfiles" multiple accept=".pdf,.docx,.pptx,.html,.htm,.ipynb,.txt,.md,.py,.csv,.json,.jpg,.jpeg,.png,.webp,.heic,.heif" hidden><input type="file" id="npdir" webkitdirectory multiple hidden>
     <div class="np-files" id="npcnt">${npListHTML()}</div></div>
   <p class="mut" id="np-privacy" style="margin:6px 0 0;font-size:12.5px">🔒 ${npPrivacy()}</p>
@@ -13476,6 +13511,11 @@ async function readFile(f){
   return t;
 }
 function saveProjs(){try{localStorage.setItem(PKEY,JSON.stringify(PROJS));return true}catch(e){return false}}
+/* send project changes to the account BEFORE reloading: otherwise the reload cancels the delayed sync and the old cloud copy comes back */
+async function reloadAfterSync(ms){
+  if(SY.user||CDB.on){SY.queue.add(PKEY);clearTimeout(SY.timer);try{await syncPush()}catch(e){}}
+  setTimeout(()=>location.reload(),ms);
+}
 const projectMethod=()=>!SAMPLE||NP_METHOD==='manual'?'manual':'built-in';
 const projectMethodNote=()=>projectMethod()==='manual'?'Copy a prompt into Claude, ChatGPT or Gemini, then paste the reply back.':`${AINAME} writes questions from each file.`;
 /* step-by-step guide under "How to create questions", with an example for each step */
@@ -13501,7 +13541,47 @@ function npGuide(tgt){
     `Press ${go}.`,
     'Wait while it works and keep this tab open. Each file becomes a topic with its own questions.',
     'Open <b>Quiz</b> and start. To add more notes later: Project → Switch project → ⋯ → Edit → Add files.'];
-  return `<details class="np-guide" open><summary>📖 Step-by-step guide</summary><ol>${steps.map(x=>`<li>${x}</li>`).join('')}</ol></details>`;
+  return `<details class="np-guide" open><summary>📖 Step-by-step guide</summary><ol>${steps.map(x=>`<li>${x}</li>`).join('')}</ol></details>`+pfGuide(tgt);
+}
+/* "Ask your AI for a whole project file": for AIs that can read many files at once (Claude Code, ChatGPT/Claude with uploads) */
+const PF_PROMPT=[
+'Make a LockInLah quiz project file from my course materials (attached, or in the folder I point you to).',
+'Read ALL of them first: lecture notes, slides, practical/lab guides, lab code, tutorial questions and answers.',
+'',
+'Output ONE JSON file named <Course>-<Test>.json, e.g. MLO-Test1-Lab1-8.json, in exactly this format:',
+'{"format":"revision-quiz-project","version":1,"name":"MLO Test 1 (Lab 1-8)",',
+' "labs":[["L1","Lab 1 · Topic name"],["L2","Lab 2 · Topic name"]],',
+' "qs":[ ...questions... ],',
+' "files":{"L1":"short revision notes for this topic (max 30000 characters)"}}',
+'',
+'Naming: one topic per lab/week. Code = L1, L2... (max 12 characters). Label = "Lab N · Topic" (max 80 characters).',
+'Keep the SAME codes and labels every time you make a file for this course, so a new file merges into my existing project instead of making duplicate topics.',
+'',
+'Question formats:',
+'- Single-answer MCQ: {"l":"L1","t":"m","q":"question","o":["A","B","C","D"],"a":2,"e":"why the answer is right and the others are wrong"}',
+'- Multi-select MCQ: same, but "a" is an array of 2 or 3 indexes, e.g. "a":[0,3], and say "(choose 2)" in the question',
+'- Code question: add "c":"the code block" (plain text, keep line breaks) and ask what it does / outputs / which option is the best code / what the bug is',
+'- Short answer: {"l":"L1","t":"s","q":"question","a":"model answer","k":["key point 1","key point 2"],"e":"what the marker looks for"} (k has at most 8 points)',
+'',
+'Rules:',
+'- Every question\'s "l" must be one of the codes in "labs". "o" has exactly 4 non-empty options. "a" indexes start at 0.',
+'- Write questions like the real test: concepts, why each step exists, reading and choosing code, spotting mistakes. Use the tutorial and practice questions as style examples and include them with model answers.',
+'- Base everything on my materials. Do not invent facts. Use simple English.',
+'- About 15-30 questions per topic, mostly MCQs plus a few short answers.',
+'- Before giving me the file, check that it is valid JSON and every rule above holds. Then give me the file to download (or the full JSON in one code block).'
+].join('\n');
+function pfGuide(tgt){
+  const tip=tgt?`Here, press <b>＋ Add files</b> and pick the .json. Its questions merge into <b>${esc(tgt.name)}</b> (same topic names join up, questions already here are skipped).`:'Press <b>＋ Add files</b> below, pick the .json and press the button. It becomes a project straight away (no AI needed here).';
+  return `<details class="np-guide"><summary>🤖 Or: ask your own AI to make the whole project file</summary>
+  <p class="mut" style="margin:8px 0 4px">Best when your AI can read many files at once (Claude or ChatGPT with uploads, or Claude Code on your notes folder). It makes all topics and questions in one go.</p>
+  <ol>
+    <li>Press <b>Copy prompt</b>.<div class="row" style="margin-top:6px"><button class="chip" data-a="pfcopy">Copy prompt</button><span class="mut" id="pfcopied"></span></div></li>
+    <li>Open your AI, paste the prompt and attach your notes, slides, lab guides and tutorial answers.<span class="np-ex">e.g. Lecture 1.pdf, Lab 3 practical.docx, Lab 3 answers.docx</span></li>
+    <li>Save its reply as a <b>.json</b> file.<span class="np-ex">e.g. MLO-Test1-Lab1-8.json</span></li>
+    <li>${tip}</li>
+    <li>Later, ask the same AI for more questions or new labs with the <b>same topic codes and names</b>, and add that file the same way.</li>
+  </ol>
+  <details style="margin-top:6px"><summary class="mut" style="cursor:pointer">See the prompt</summary><textarea id="pfprompt" readonly style="min-height:160px;margin-top:8px">${esc(PF_PROMPT)}</textarea></details></details>`;
 }
 const projectSubmitLabel=tgt=>projectMethod()==='manual'?'Next: make the prompt':tgt?'Add and make questions':'Create project';
 async function createProj(){
@@ -13528,7 +13608,7 @@ async function createProjFromFiles(files){
     const proj={id:'p'+Date.now().toString(36),name:name.slice(0,60),labs:[],qs:[],files:{}};PROJS.push(proj);
     if(!saveProjs()){PROJS.pop();setMsg('Browser storage is full. Delete an old project and try again.');return}
     npMakeTracker(proj.id,proj.name);try{localStorage.setItem(AKEY,JSON.stringify(proj.id))}catch(e){}
-    setMsg('Project made'+(trackerUser()?' with its tracker':'')+'. Opening it…');setTimeout(()=>location.reload(),600);return}
+    setMsg('Project made'+(trackerUser()?' with its tracker':'')+'. Opening it…');reloadAfterSync(600);return}
   if(!tgt){const got=[];
     for(const f of files.filter(f=>/\.json$/i.test(f.name))){let o=null;try{o=JSON.parse(await f.text())}catch(e){}const pp=cleanProj(o);if(pp)got.push([f,pp])}
     if(got.length){
@@ -13571,7 +13651,7 @@ async function createProjFromFiles(files){
       if(!files.length){
         NPRETRY=false;NPSEL=[];
         try{localStorage.setItem(AKEY,JSON.stringify(tgt.id))}catch(e){}
-        setMsg(msg+'\nOpening the project…');setTimeout(()=>location.reload(),900);return;
+        setMsg(msg+'\nSaving to your account…');await reloadAfterSync(900);return;
       }
       NPSEL=files;setMsg(msg+'\nNow writing questions for your other files…');
     }
@@ -13676,7 +13756,7 @@ async function createProjFromFiles(files){
   if(added){
     try{localStorage.setItem(AKEY,JSON.stringify(proj.id))}catch(e){}
     setMsg('Added '+added+' questions.'+(warn.length?'\n'+warn.join('\n'):'')+'\nOpening the project…');
-    setTimeout(()=>location.reload(),warn.length?2500:600);
+    reloadAfterSync(warn.length?2500:600);
   }else{setMsg('No questions were made.'+(warn.length?'\n'+warn.join('\n'):''));const b2=document.querySelector('[data-a=npgo]');if(b2){b2.disabled=false;b2.textContent=tgt?'Add and make questions':'Create project'}}
 }
 const MAN_PART_CHARS=24000;
@@ -13689,7 +13769,7 @@ function manNext(msg){
   if(MAN.part>=MAN.srcs.length){
     if(!MAN.added){MAN.part=MAN.srcs.length-1;setMsg('No questions were added yet. Paste a reply, or go Back.');return}
     const id=MAN.tgt;MAN=null;try{localStorage.setItem(AKEY,JSON.stringify(id))}catch(e){}
-    app.innerHTML=`<section class="zone" style="text-align:center"><h3>All parts done</h3><p class="mut" role="status">${esc((msg?msg+' ':'')+'Opening the project…')}</p></section>`;setTimeout(()=>location.reload(),900);return;
+    app.innerHTML=`<section class="zone" style="text-align:center"><h3>All parts done</h3><p class="mut" role="status">${esc((msg?msg+' ':'')+'Opening the project…')}</p></section>`;reloadAfterSync(900);return;
   }
   MAN.prompt=manPartPrompt();NPMSG=msg||'';projects();
   document.querySelector('#app .zone')?.scrollIntoView({block:'start'});
@@ -17616,6 +17696,7 @@ app.addEventListener('click',e=>{
   else if(a==='manadd'){manAdd()}
   else if(a==='manskip'&&MAN){MAN.skipped.push(MAN.srcs[MAN.part].name);manNext('Skipped "'+MAN.srcs[MAN.part].name+'".')}
   else if(a==='manback'){if(MAN?.added){const id=MAN.tgt;MAN=null;try{localStorage.setItem(AKEY,JSON.stringify(id))}catch(e){}location.reload();return}MAN=null;NPMSG='';projects()}
+  else if(a==='pfcopy'){const done=()=>{const el=document.getElementById('pfcopied');if(el)el.textContent='Copied. Paste it into your AI with your files.'};const fb=()=>{const t=document.getElementById('pfprompt');if(t){t.closest('details').open=true;t.select();try{document.execCommand('copy');done()}catch(e){}}};if(navigator.clipboard)navigator.clipboard.writeText(PF_PROMPT).then(done,fb);else fb()}
   else if(a==='mancopy'){const done=()=>{const el=document.getElementById('mancopied');if(el)el.textContent='Copied. Now paste it into Claude.'};const fb=()=>{const t=document.getElementById('manprompt');if(t){t.closest('details').open=true;t.select();try{document.execCommand('copy');done()}catch(e){}}};if(navigator.clipboard)navigator.clipboard.writeText(MAN.prompt).then(done,fb);else fb()}
   else if(a==='npcancel'){NPT=null;NPFORM=false;MAN=null;NPMSG='';NPSEL=[];NPNAME='';NPFOCUS='';NPRETRY=false;projects();window.scrollTo(0,0)}
   else if(a==='delno'){DELP=null;projects()}
