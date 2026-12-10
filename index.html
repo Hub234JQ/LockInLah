@@ -18526,12 +18526,10 @@ function drawMusic(){
       <div class="mseek"><input id="music-seek" type="range" min="0" max="0" step="0.1" value="0" aria-label="Track position"><span class="mut" id="music-time">0:00 / 0:00</span></div></div>
       <p id="music-status" class="mut" role="status" style="margin:4px 0 0"></p><a id="music-watch" target="_blank" rel="noopener noreferrer" hidden>Open on YouTube</a></section>
     <section class="zone music-queue-section">
-      <button type="button" class="chip mq-show" data-mq-show>Search or play your own songs</button>
-      <form id="music-search-form" class="msearch" role="search"><input type="search" name="song" maxlength="150" placeholder="Search a song or artist" aria-label="Song or artist" value="${esc(musicSearch.query)}" required><button class="btn msearch-go" type="submit" aria-label="Search" title="Search">${ic('search')}</button></form>
-      <div id="music-search-results"></div>
+      <button type="button" class="chip mq-show" data-mq-show>Play your own songs</button>
       <div class="mq-head"><h3>Queue</h3>${music.tracks.length?`<span class="mut">${music.tracks.length} song${music.tracks.length>1?'s':''}</span>`:''}</div>
       ${music.tracks.length?`<ol class="music-queue" id="music-track-queue">${music.tracks.map((track,i)=>`<li><button type="button" class="music-track" data-music="play" data-track="${esc(track.id)}" title="${esc(track.name)}">${i+1}. ${esc(track.name)}</button>
-        <div class="mq-act"><button class="chip" data-music="up" data-track="${esc(track.id)}" ${music.busy||i===0?'disabled':''} aria-label="Move ${esc(track.name)} up" title="Move up">↑</button><button class="chip" data-music="down" data-track="${esc(track.id)}" ${music.busy||i===music.tracks.length-1?'disabled':''} aria-label="Move ${esc(track.name)} down" title="Move down">↓</button><button class="chip" data-music="remove" data-track="${esc(track.id)}" ${music.busy?'disabled':''} aria-label="Remove ${esc(track.name)}" title="Remove">✕</button></div></li>`).join('')}</ol>`:`<p class="mut mq-empty">${music.busy?'Loading playlist…':'Search for a song to start.'}</p>`}
+        <div class="mq-act"><button class="chip" data-music="up" data-track="${esc(track.id)}" ${music.busy||i===0?'disabled':''} aria-label="Move ${esc(track.name)} up" title="Move up">↑</button><button class="chip" data-music="down" data-track="${esc(track.id)}" ${music.busy||i===music.tracks.length-1?'disabled':''} aria-label="Move ${esc(track.name)} down" title="Move down">↓</button><button class="chip" data-music="remove" data-track="${esc(track.id)}" ${music.busy?'disabled':''} aria-label="Remove ${esc(track.name)}" title="Remove">✕</button></div></li>`).join('')}</ol>`:`<p class="mut mq-empty">${music.busy?'Loading playlist…':'Add audio files or paste a YouTube link below.'}</p>`}
       <details class="mmore"><summary>More ways to add music</summary>
         <button class="btn alt" data-music="import" ${music.busy?'disabled':''}>Add audio files from this device</button>
         <form id="music-youtube-form" class="msearch"><input id="music-youtube" type="url" placeholder="Paste a YouTube or YouTube Music link" aria-label="YouTube video or playlist link" maxlength="2000" required><button class="btn" type="submit" ${music.busy?'disabled':''}>Add</button></form>
@@ -20179,11 +20177,12 @@ async function tkFsFile(f){
 const TK_DIR={busy:false,need:'',chk:{}};
 const tkDirKey=()=>'dir:'+(tkPid()||'aml');
 const tkDirNameKey=()=>'amlq-tk-syncdir:'+(tkPid()||'aml');
+const tkDirAtKey=()=>'amlq-tk-syncat:'+(tkPid()||'aml');
 function tkDirBarHTML(){
   const name=ls.get(tkDirNameKey(),'');
   if(!name)return '';
   const need=TK_DIR.need===tkDirKey();
-  return `<div class="lf-bar" style="margin-top:10px;margin-bottom:0"><div class="lf-bar-info"><b>Auto-sync folder: ${esc(name)}</b><span class="lf-path">${need?'Click sync to allow folder access':'Watches .md updates automatically (every 15s &amp; on focus)'}</span></div><div class="lf-bar-acts"><button type="button" class="chip ov-ic" data-tk="dir-sync"${TK_DIR.busy?' disabled':''} title="${need?'Allow & sync now':'Sync folder now'}" aria-label="Sync folder now">${ic('refresh')}</button><button type="button" class="btn alt ov-hico" data-tk="dir-link" title="Change auto-sync folder" aria-label="Change auto-sync folder">${ic('folder')}</button><button type="button" class="chip ov-ic" data-tk="dir-unlink" title="Unlink auto-sync folder" aria-label="Unlink auto-sync folder">✕</button></div></div>`;
+  return `<div class="lf-bar" style="margin-top:10px;margin-bottom:0"><div class="lf-bar-info"><b>Auto-sync folder: ${esc(name)}</b><span class="lf-path">${need?'Click sync to allow folder access':'Auto-syncs once a day · tap ↻ anytime'}</span></div><div class="lf-bar-acts"><button type="button" class="chip ov-ic" data-tk="dir-sync"${TK_DIR.busy?' disabled':''} title="${need?'Allow & sync now':'Sync folder now'}" aria-label="Sync folder now">${ic('refresh')}</button><button type="button" class="btn alt ov-hico" data-tk="dir-link" title="Change auto-sync folder" aria-label="Change auto-sync folder">${ic('folder')}</button><button type="button" class="chip ov-ic" data-tk="dir-unlink" title="Unlink auto-sync folder" aria-label="Unlink auto-sync folder">✕</button></div></div>`;
 }
 async function tkDirCollectMd(dir,prefix='',depth=0,out=[]){
   if(depth>2||out.length>=60)return out;
@@ -20237,7 +20236,7 @@ async function tkDirUnlink(){
 async function tkDirSync(ask=false,quiet=false){
   const dk=tkDirKey();
   if(TK_DIR.busy||!ls.get(tkDirNameKey(),''))return;
-  TK_DIR.busy=true;TK_DIR.chk[dk]=Date.now();
+  TK_DIR.busy=true;TK_DIR.chk[dk]=Date.now();ls.set(tkDirAtKey(),Date.now());
   let updated=[],checked=0,needPerm=false;
   try{
     let dir=null;try{dir=await tkFsH(dk)}catch(e){}
@@ -20279,7 +20278,8 @@ async function tkDirSync(ask=false,quiet=false){
 }
 function tkDirAuto(){
   const dk=tkDirKey();
-  if(!ls.get(tkDirNameKey(),'')||TK_DIR.busy||Date.now()-(TK_DIR.chk[dk]||0)<15000)return;
+  const last=Number(ls.get(tkDirAtKey(),0))||TK_DIR.chk[dk]||0;
+  if(!ls.get(tkDirNameKey(),'')||TK_DIR.busy||Date.now()-last<86400000)return;
   tkDirSync(false,true);
 }
 function tkFsAuto(p){
@@ -20301,7 +20301,7 @@ function tkGitAuto(p){
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&VIEW==='tracker')try{const p=tkCur(tkLoad());tkFsAuto(p);tkDirAuto();tkGitAuto(p)}catch(e){}});
 window.addEventListener('focus',()=>{if(VIEW==='tracker')try{const p=tkCur(tkLoad());tkFsAuto(p);tkDirAuto();tkGitAuto(p)}catch(e){}});
-setInterval(()=>{if(!document.hidden&&VIEW==='tracker'){const p=(()=>{try{return tkCur(tkLoad())}catch(e){return null}})();tkDirAuto();if(p){TK_FS.chk[p.id]=0;tkFsAuto(p);tkGitAuto(p)}}},15000);
+setInterval(()=>{if(!document.hidden&&VIEW==='tracker'){const p=(()=>{try{return tkCur(tkLoad())}catch(e){return null}})();tkDirAuto();if(p){TK_FS.chk[p.id]=0;tkFsAuto(p);tkGitAuto(p)}}},300000);
 function tkGitLine(d,p){
   const repo=tkRepo(d,p),g=repo&&tkGitInfo(repo),top=tkTopOf(d,p),kids=top===p?tkKids(d,p):[];
   if(!g)return `<div class="tk-top-meta"><button type="button" class="tk-fold" data-tk="edit">🔗 Link GitHub / GitLab</button></div>`;
