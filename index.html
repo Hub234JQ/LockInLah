@@ -351,6 +351,33 @@ h1:focus,h2:focus,h3:focus,[tabindex="-1"]:focus{outline:none}.start-timer b{dis
 .cls-pill{display:inline-block;width:fit-content;font-size:10px;font-weight:600;padding:1px 6px;border-radius:99px;border:1px solid var(--line);color:var(--mut);margin-top:2px}
 .cls-item.elearn .cls-pill{border-color:rgba(56,189,248,.4);color:#7dd3fc;background:rgba(56,189,248,.12)}
 .cls-free{font-size:12px;color:var(--mut);padding:10px 4px;text-align:center;border:1px dashed var(--line);border-radius:10px}
+.cls-day-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-radius:14px;background:var(--bg);border:1px solid var(--line);margin-top:10px}
+.cls-first{display:flex;align-items:center;gap:10px;min-width:0}
+.cls-first-ic{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:color-mix(in srgb,var(--co) 18%,var(--zone));color:var(--co);flex:none}
+.cls-first-ic .svi{margin:0;width:18px;height:18px}
+.cls-first b{display:block;font-size:14px}
+.cls-first small{display:block;font-size:12px;color:var(--mut)}
+.cls-day-picks{display:flex;flex-wrap:wrap;align-items:center;gap:5px}
+.cls-day-picks input[type=date]{height:32px;padding:2px 8px;border-radius:8px;border:1px solid var(--line);background:var(--zone);color:var(--ink);font:inherit;font-size:12px}
+.cls-day-picks .chip{min-height:30px;padding:3px 9px;font-size:12px}
+.cls-timeline{display:grid;gap:8px;margin-top:12px}
+.cls-slot{display:grid;grid-template-columns:138px minmax(0,1fr) auto;gap:12px;align-items:center;padding:11px 14px;border-radius:12px;background:var(--bg);border:1px solid var(--line);border-left:4px solid var(--co)}
+.cls-slot.brk{border-left-color:var(--line);background:color-mix(in srgb,var(--zone) 55%,var(--bg));border-style:dashed;border-left-style:solid;padding:8px 14px}
+.cls-slot.hbl{border-left-color:#38bdf8;background:rgba(56,189,248,.08);opacity:.85}
+.cls-slot.elearn{border-left-color:#38bdf8;background:rgba(56,189,248,.06)}
+.cls-slot.ev{border-left-color:#f2a654;background:rgba(242,166,84,.08)}
+.cls-slot-t{font-size:12.5px;font-weight:700;color:var(--co);font-variant-numeric:tabular-nums}
+.cls-slot.brk .cls-slot-t{color:var(--mut);font-weight:500}
+.cls-slot.hbl .cls-slot-t,.cls-slot.elearn .cls-slot-t{color:#7dd3fc}
+.cls-slot.ev .cls-slot-t{color:#f6bd78}
+.cls-slot-b b{display:block;font-size:14px}
+.cls-slot-b small{display:block;font-size:12px;color:var(--mut);margin-top:2px}
+.ord-list{display:grid;gap:6px;max-height:320px;overflow:auto}
+.ord-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border-radius:10px;background:var(--bg);border:1px solid var(--line)}
+.ord-row b{font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.ord-acts{display:inline-flex;gap:4px;flex:none}
+.ord-acts button{min-height:28px;padding:2px 8px;font-size:12px}
+@media(max-width:640px){.cls-slot{grid-template-columns:1fr;gap:4px}}
 .tt-srow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
 .tt-srow:first-child{border-top:0;padding-top:2px}
 .tt-srow b{display:block;font-size:13.5px}
@@ -3937,8 +3964,10 @@ const ICONS={
   flag:'<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>',
   image:'<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 17-5-5-9 8"/>',
   file:'<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/>',
+  obsidian:'<polygon points="12.6,2 6.8,6.2 5,13.6 10.6,21.6 17.6,20.2 19.6,13.4 16.4,6.4" fill="#7c3aed" stroke="none"/><polygon points="12.6,2 6.8,6.2 10.8,14.2 13.6,9.2" fill="#ddd6fe" stroke="none"/><polygon points="12.6,2 13.6,9.2 16.4,6.4 19.6,13.4 15.8,15.6 10.8,14.2" fill="#a78bfa" stroke="none"/><polygon points="6.8,6.2 5,13.6 10.6,21.6 10.8,14.2" fill="#5b21b6" stroke="none"/><polygon points="10.8,14.2 15.8,15.6 17.6,20.2 10.6,21.6" fill="#6d28d9" stroke="none"/>',
   eye:'<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/>',
   refresh:'<path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><path d="M21 3v5h-5"/>',
+  sort:'<path d="M7 4v16M7 4l-3 3M7 4l3 3M17 20V4M17 20l-3-3M17 20l3-3"/>',
   chat:'<path d="M4 5h16v11H9l-5 4z"/>',
   palette:'<path d="M12 3a9 9 0 0 0 0 18c1.1 0 1.6-.8 1.6-1.6 0-1.2-1-1.4-1-2.5 0-.9.7-1.6 1.6-1.6H17a4 4 0 0 0 4-4c0-4.6-4-8.3-9-8.3z"/><circle cx="7.5" cy="11" r="1" fill="currentColor"/><circle cx="10" cy="7" r="1" fill="currentColor"/><circle cx="15" cy="7" r="1" fill="currentColor"/>',
   check:'<rect x="3" y="3" width="18" height="18" rx="4"/><path d="m8 12 3 3 5-6"/>',
@@ -14226,6 +14255,14 @@ async function gen(mix){
 /* ---------- Linked Folders Manager (Projects, Timetable, Tracker) ---------- */
 const LF_DEF_PROJ_PATH='C:\\Users\\qiqik\\OneDrive\\Desktop\\My Work\\#Poly - New Laptop\\Obsidian Note Taker (NYP Edition)\\N_Year 2 Sem 2';
 const LF_DEF_TT_PATH='C:\\Users\\qiqik\\OneDrive\\Desktop\\My Work\\#Poly - New Laptop\\Obsidian Note Taker (NYP Edition)\\N_Year 2 Sem 2\\!Timetable';
+function lfShortPath(p){
+  const parts=String(p||'').split(/[\\/]+/).filter(Boolean);
+  if(parts.length<=3)return p;
+  const mw=parts.findIndex(x=>/^my work$/i.test(x));
+  const head=mw>=0?parts[mw]:parts[Math.min(2,parts.length-3)];
+  const tail=parts[parts.length-1].startsWith('!')?parts.slice(-2).join('\\'):parts[parts.length-1];
+  return `\\${head}\\...\\${tail}`;
+}
 const LF_DOC_EXT=/\.(pdf|docx|doc|md|txt)$/i;
 const LF_TT_EXT=/\.(pdf|csv|png|jpe?g|webp)$/i;
 let LF_DB=null;
@@ -14509,6 +14546,15 @@ function lfCopyPath(path,where){
 const ovKey=()=>'amlq-timeline:'+(tkPid()||'aml');
 const ovLoadProj=pid=>{const a=ls.get('amlq-timeline:'+pid,[]);return (Array.isArray(a)?a:[]).filter(e=>e&&typeof e.title==='string'&&ovValidDate(e.date)).sort((x,y)=>x.date.localeCompare(y.date))};
 function ovSaveProj(pid,a){ls.set('amlq-timeline:'+pid,a.slice(0,200));checkTimelineReminders()}
+function ovSortProjects(list){
+  const ord=ls.get('amlq-proj-order',[]);
+  if(!Array.isArray(ord)||!ord.length)return list;
+  const idx=new Map(ord.map((id,i)=>[id,i]));
+  return list.slice().sort((a,b)=>{
+    const ia=idx.has(a.id)?idx.get(a.id):9999,ib=idx.has(b.id)?idx.get(b.id):9999;
+    return ia-ib;
+  });
+}
 function ovAllProjects(){
   const map=new Map();
   const baseName=(typeof PROJ!=='undefined'&&!PROJ&&typeof PNAME==='string'&&PNAME)?PNAME:'AML';
@@ -14520,7 +14566,45 @@ function ovAllProjects(){
       if(k&&k.startsWith('amlq-timeline:')){const id=k.slice(14);if(id&&!map.has(id))map.set(id,id.toUpperCase())}
     }
   }catch{}
-  return [...map.entries()].map(([id,name])=>({id,name}));
+  return ovSortProjects([...map.entries()].map(([id,name])=>({id,name})));
+}
+function ovBelongsToProject(e,projName){
+  const mods=Object.keys(ovGetModDay());
+  const pUp=String(projName||'').toUpperCase();
+  const pMod=mods.find(m=>new RegExp('\\b'+m.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\b').test(pUp)||pUp.includes('('+m+')'));
+  if(!pMod)return true;
+  const tUp=String(e?.title||'').toUpperCase();
+  const firstTok=(tUp.split(/[\s·\-:]+/)[0]||'');
+  if(!firstTok||!mods.includes(firstTok))return true;
+  return firstTok===pMod;
+}
+function ovOpenOrderModal(){
+  document.getElementById('ord-bd')?.remove();
+  const bd=document.createElement('div');
+  bd.id='ord-bd';bd.className='ov-mbd';
+  let list=ovAllProjects();
+  const save=()=>{ls.set('amlq-proj-order',list.map(p=>p.id));if(VIEW==='timetable')timetablePage();else if(VIEW==='proj')projects();else if(VIEW==='overview')overviewPage()};
+  const render=()=>{
+    bd.innerHTML=`<div class="ov-mcard" id="ord-modal" role="dialog" aria-modal="true" aria-label="Display order">
+      <div class="ov-mhead"><h3>Project &amp; Timetable order</h3><button type="button" class="ov-mx" data-ord="close" aria-label="Close">✕</button></div>
+      <p class="mut" style="margin:-6px 0 0;font-size:12.5px">Choose which Project or Timetable appears first.</p>
+      <div class="ord-list">${list.map((p,i)=>`<div class="ord-row"><b>${i+1}. ${esc(p.name)}</b><div class="ord-acts">${i>0?`<button type="button" class="chip" data-ord="first" data-i="${i}" title="Move to first">First</button><button type="button" class="chip" data-ord="up" data-i="${i}" aria-label="Move up">↑</button>`:''}${i<list.length-1?`<button type="button" class="chip" data-ord="down" data-i="${i}" aria-label="Move down">↓</button>`:''}</div></div>`).join('')}</div>
+      <div class="ov-mfoot"><button type="button" class="btn alt" data-ord="reset">Reset order</button><div class="ov-mfoot-r"><button type="button" class="btn" data-ord="close">Done</button></div></div>
+    </div>`;
+  };
+  render();document.body.append(bd);
+  bd.addEventListener('click',ev=>{
+    if(ev.target===bd){bd.remove();return}
+    const b=ev.target.closest('[data-ord]');if(!b)return;
+    const act=b.dataset.ord,i=Number(b.dataset.i);
+    if(act==='close'){bd.remove();return}
+    if(act==='reset'){ls.set('amlq-proj-order',[]);list=ovAllProjects();save();render();return}
+    if(act==='first'&&i>0){const [it]=list.splice(i,1);list.unshift(it);save();render()}
+    else if(act==='up'&&i>0){[list[i-1],list[i]]=[list[i],list[i-1]];save();render()}
+    else if(act==='down'&&i<list.length-1){[list[i],list[i+1]]=[list[i+1],list[i]];save();render()}
+  });
+  const onKey=ev=>{if(ev.key==='Escape'){bd.remove();document.removeEventListener('keydown',onKey)}};
+  document.addEventListener('keydown',onKey);
 }
 function ovLoadAll(){
   const out=[];
@@ -14532,7 +14616,7 @@ function ovLoadAll(){
 const UI_LBL_DEF={sem:'Test/Project',classes:'Classes',list:'List',project:'Project'};
 function uiLbls(){const s=ls.get('amlq-ui-lbls',null);return {...UI_LBL_DEF,...(s&&typeof s==='object'?s:{})}}
 const uiLbl=k=>uiLbls()[k]||UI_LBL_DEF[k]||k;
-const TT={view:ls.get('amlq-tt-view','sem')==='classes'?'classes':'sem',mode:ls.get('amlq-tt-mode','weeks')==='list'?'list':'weeks',proj:'all',form:false,edit:null,editPid:'',prefillDate:'',msg:'',hideEl:ls.get('amlq-cls-hide-el',true)!==false,use24:!!ls.get('amlq-cls-24h',false)};
+const TT={view:ls.get('amlq-tt-view','sem')==='classes'?'classes':'sem',mode:ls.get('amlq-tt-mode','weeks')==='list'?'list':'weeks',clsMode:ls.get('amlq-cls-mode','day')==='week'?'week':'day',selDate:'',proj:'all',form:false,edit:null,editPid:'',prefillDate:'',msg:'',hideEl:ls.get('amlq-cls-hide-el',true)!==false,use24:!!ls.get('amlq-cls-24h',false)};
 const OV_KINDS={test:'Test',deadline:'Project deadline',presentation:'Presentation / Project',lab:'Lab / practical',hbl:'HBL (no class)',other:'Other'};
 const OV_TEST_PROCTOR={'':'— Any',proctored:'Proctored (F2F)','non-proctored':'Non-proctored (Online)'};
 const OV_TEST_BOOK={'':'— Any',open:'Open book',closed:'Closed book'};
@@ -14635,16 +14719,101 @@ function ovFmtTimeRange(str,use24){
     return `${h12}:${m} ${ap}`;
   });
 }
+function ovParseMins(str){
+  const m=String(str||'').match(/(\d{1,2}):(\d{2})\s*[–-]\s*(\d{1,2}):(\d{2})/);
+  if(!m)return null;
+  return {s:Number(m[1])*60+Number(m[2]),e:Number(m[3])*60+Number(m[4])};
+}
+function ovFmtMin(min,use24){
+  const h=Math.floor(min/60),m=String(min%60).padStart(2,'0');
+  if(use24)return `${String(h).padStart(2,'0')}:${m}`;
+  const ap=h>=12?'PM':'AM',h12=h%12||12;
+  return `${h12}:${m} ${ap}`;
+}
+function ovDayScheduleData(iso){
+  const d=ovValidDate(iso)?ovDay(iso):new Date();
+  const dow=d.getDay();
+  const wk=ovWeekNum(ovIso(d));
+  const isBreak=wk>0&&OV_Y2S2_BREAKS.includes(wk);
+  const classes=ovGetClasses();
+  const dayObj=classes.find(x=>x.day===dow);
+  const allEv=ovLoadAll();
+  const ws=wk?new Date(ovDay(ovW1()||OV_Y2S2_START).getTime()+(wk-1)*7*864e5):null;
+  const we=ws?new Date(ws.getTime()+6*864e5):null;
+  const hblMods=new Set();
+  for(const e of allEv){
+    if(e.kind!=='hbl')continue;
+    const ed=ovDay(e.date);
+    const sameDay=e.date===ovIso(d),sameWk=ws&&ed>=ws&&ed<=we;
+    if(sameDay||sameWk){
+      const tok=String(e.title||'').toUpperCase().split(/[\s·\-:]+/)[0];
+      if(tok)hblMods.add(tok);
+      if(/all|school|full/i.test(e.title))hblMods.add('*');
+    }
+  }
+  const dayEvs=allEv.filter(e=>e.date===ovIso(d)&&e.kind!=='hbl');
+  const rawItems=isBreak||!dayObj?[]:dayObj.items.map(c=>{
+    const modUp=String(c.mod||'').toUpperCase();
+    const isHbl=hblMods.has('*')||hblMods.has(modUp);
+    return {...c,isHbl,span:ovParseMins(c.time)};
+  }).filter(c=>!(TT.hideEl&&c.elearn));
+  const activeInPerson=rawItems.filter(c=>!c.isHbl&&!c.elearn);
+  const firstClass=activeInPerson[0]||rawItems.find(c=>!c.isHbl)||null;
+  const timeline=[];
+  const sorted=rawItems.slice().sort((a,b)=>(a.span?.s??9999)-(b.span?.s??9999));
+  for(let i=0;i<sorted.length;i++){
+    const cur=sorted[i];
+    if(i>0&&sorted[i-1].span&&cur.span&&cur.span.s>sorted[i-1].span.e){
+      const gap=cur.span.s-sorted[i-1].span.e;
+      if(gap>=5){
+        const hrs=Math.floor(gap/60),mins=gap%60;
+        const dur=(hrs?hrs+' hr ':'')+(mins?mins+' min':'');
+        timeline.push({type:'brk',time:`${ovFmtMin(sorted[i-1].span.e,TT.use24)} – ${ovFmtMin(cur.span.s,TT.use24)}`,title:gap>=40?'Lunch / Recess':'Break / Recess',sub:dur.trim()});
+      }
+    }
+    timeline.push({type:cur.isHbl?'hbl':cur.elearn?'elearn':'cls',...cur});
+  }
+  return {d,iso:ovIso(d),dow,wk,isBreak,hblMods,dayEvs,timeline,firstClass};
+}
 function ovClassesHTML(){
-  const todayDow=new Date().getDay();
+  const todayIso=ovIso(new Date()),todayDow=new Date().getDay();
   const classes=ovGetClasses(),isCustom=!!ls.get(OV_CLASSES_KEY,null);
   const modeTxt=`${TT.use24?'24-hr':'12-hr'} · ${TT.hideEl?'E-Learning hidden':'Showing E-Learning'}${isCustom?' · Imported':''}`;
-  return `<div class="sem-bar"><div><b>${esc(uiLbl('classes'))} (Mon – Fri)</b><p class="mut">${isCustom?'Imported weekly timetable':'NYP Year 2 Semester 2'} · ${esc(modeTxt)}</p></div></div>
-  ${TT.clsBusy?`<p class="mut ov-msg" id="tt-cls-prog" role="status">⏳ ${esc(TT.clsBusy)}</p>`:''}
-  <div class="cls-grid">${classes.map(d=>{
+  const info=ovDayScheduleData(TT.selDate||todayIso);
+  const dayLabel=info.d.toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'short'});
+  const firstTitle=info.isBreak?`Term Break (Week ${info.wk}) — No classes`
+    :info.dow===0||info.dow===6?`${dayLabel} — Weekend (No classes)`
+    :info.firstClass?`First class: ${ovFmtTimeRange(info.firstClass.time,TT.use24).split(/[–-]/)[0].trim()} · ${info.firstClass.mod}`
+    :`No in-person classes on ${dayLabel}`;
+  const firstSub=info.isBreak?'Recharge — no scheduled lessons'
+    :info.firstClass?`${info.firstClass.kind} · ${info.firstClass.loc}${info.hblMods.size?' · HBL active: '+[...info.hblMods].join(', '):''}`
+    :info.hblMods.size?'HBL day — no need to attend class':'Free day or E-Learning only';
+  const wkDays=[[1,'Mon'],[2,'Tue'],[3,'Wed'],[4,'Thu'],[5,'Fri']];
+  const monOfSel=new Date(info.d);monOfSel.setDate(monOfSel.getDate()-((info.dow+6)%7));
+  const dayBar=`<div class="cls-day-bar">
+    <div class="cls-first"><span class="cls-first-ic">${ic('clock')}</span><div><b>${esc(firstTitle)}</b><small>${esc(dayLabel)}${info.wk?' · Week '+info.wk:''} · ${esc(firstSub)}</small></div></div>
+    <div class="cls-day-picks">
+      ${wkDays.map(([dw,lb])=>{const dd=new Date(monOfSel);dd.setDate(dd.getDate()+(dw-1));const is=ovIso(dd);return `<button type="button" class="chip${info.iso===is?' on':''}" data-a="tt-sel-day" data-v="${is}">${lb}</button>`}).join('')}
+      <button type="button" class="chip${info.iso===todayIso?' on':''}" data-a="tt-sel-day" data-v="${todayIso}">Today</button>
+      <input type="date" id="tt-day-pick" value="${esc(info.iso)}" aria-label="Pick date">
+    </div>
+  </div>`;
+  const dayBody=`<div class="cls-timeline">
+    ${info.dayEvs.map(e=>`<div class="cls-slot ev"><span class="cls-slot-t">${esc(OV_KINDS[e.kind]||'Event')}</span><div class="cls-slot-b"><b>${esc(e.title)}</b><small>${esc(e._pname||'')}${e.desc?' · '+esc(e.desc):''}</small></div><button type="button" class="sem-ebtn" data-a="ov-open-det" data-v="${esc(e.id)}" data-pid="${esc(e._pid||'')}" title="View details">${ic('eye')}</button></div>`).join('')}
+    ${info.timeline.length?info.timeline.map(s=>s.type==='brk'
+      ?`<div class="cls-slot brk"><span class="cls-slot-t">${esc(s.time)}</span><div class="cls-slot-b"><b>☕ ${esc(s.title)}</b><small>${esc(s.sub)}</small></div><span></span></div>`
+      :`<div class="cls-slot ${s.type}"><span class="cls-slot-t">${esc(ovFmtTimeRange(s.time,TT.use24))}</span><div class="cls-slot-b"><b>${esc(s.mod)}${s.isHbl?' · HBL (No class)':''}</b><small>${esc(s.kind)} · ${esc(s.loc)}${s.lec?' · '+esc(s.lec):''}</small></div><span class="cls-pill">${s.isHbl?'HBL — No class':s.elearn?'E-Learning':'In-person'}</span></div>`
+    ).join(''):`<div class="cls-free" style="padding:18px">${esc(firstTitle)}</div>`}
+  </div>`;
+  const weekBody=`<div class="cls-grid">${classes.map(d=>{
+    const dd=new Date(monOfSel);dd.setDate(dd.getDate()+(d.day-1));
     const list=TT.hideEl?d.items.filter(c=>!c.elearn):d.items;
-    return `<div class="cls-day${todayDow===d.day?' today':''}"><div class="cls-dh"><b>${esc(d.label)}</b>${todayDow===d.day?'<span class="sem-now">TODAY</span>':''}</div>${list.length?list.map(c=>`<div class="cls-item${c.elearn?' elearn':''}"><span class="cls-t">${esc(ovFmtTimeRange(c.time,TT.use24))}</span><strong>${esc(c.mod)}</strong><small>${esc(c.kind)}</small><small>${esc(c.loc)}${c.lec?' · '+esc(c.lec):''}</small><span class="cls-pill">${c.elearn?'E-Learning (No F2F)':'In-person'+(c.wks?' · '+esc(c.wks):'')}</span></div>`).join(''):`<div class="cls-free">No in-person classes</div>`}</div>`;
+    return `<div class="cls-day${todayDow===d.day?' today':''}"><div class="cls-dh"><button type="button" class="linkbtn" style="text-decoration:none;color:inherit;font-weight:700" data-a="tt-open-day" data-v="${ovIso(dd)}" title="View full ${esc(d.label)} schedule">${esc(d.label)}</button>${todayDow===d.day?'<span class="sem-now">TODAY</span>':''}</div>${list.length?list.map(c=>`<div class="cls-item${c.elearn?' elearn':''}"><span class="cls-t">${esc(ovFmtTimeRange(c.time,TT.use24))}</span><strong>${esc(c.mod)}</strong><small>${esc(c.kind)}</small><small>${esc(c.loc)}${c.lec?' · '+esc(c.lec):''}</small><span class="cls-pill">${c.elearn?'E-Learning (No F2F)':'In-person'+(c.wks?' · '+esc(c.wks):'')}</span></div>`).join(''):`<div class="cls-free">No in-person classes</div>`}</div>`;
   }).join('')}</div>`;
+  return `<div class="sem-bar"><div><b>${esc(uiLbl('classes'))} (Mon – Fri)</b><p class="mut">${isCustom?'Imported weekly timetable':'NYP Year 2 Semester 2'} · ${esc(modeTxt)}</p></div><div class="sem-bar-acts"><div class="row" style="gap:4px"><button type="button" class="chip${TT.clsMode==='day'?' on':''}" data-a="tt-cls-mode" data-v="day">Day view</button><button type="button" class="chip${TT.clsMode==='week'?' on':''}" data-a="tt-cls-mode" data-v="week">Week</button></div></div></div>
+  ${TT.clsBusy?`<p class="mut ov-msg" id="tt-cls-prog" role="status">⏳ ${esc(TT.clsBusy)}</p>`:''}
+  ${dayBar}
+  ${TT.clsMode==='day'?dayBody:weekBody}`;
 }
 async function ovImportWeeklyClasses(files){
   const supported=[...files||[]].filter(f=>/\.pdf$/i.test(f.name)||f.type==='application/pdf'||ovIsImage(f)).slice(0,6);
@@ -15494,6 +15663,7 @@ app.addEventListener('change',e=>{
     return;
   }
   if(t.id==='ov-dpick'){const i=document.getElementById('ov-date');if(i&&t.value){i.value=ovNice(t.value);ovHint()}}
+  if(t.id==='tt-day-pick'&&t.value){TT.selDate=t.value;TT.clsMode='day';ls.set('amlq-cls-mode','day');timetablePage();return}
   if(t.id==='ov-kind'){const m=document.getElementById('ov-tmeta');if(m)m.hidden=t.value!=='test'}
 });
 let OV_DET={id:'',pid:'',from:'overview'};
@@ -15730,10 +15900,14 @@ function timetablePage(){
   const projs=ovAllProjects();
   const allEv=ovLoadAll();
   if(TT.proj!=='all'&&!projs.some(p=>p.id===TT.proj))TT.proj='all';
-  const ev=TT.proj==='all'?allEv:allEv.filter(e=>e._pid===TT.proj);
+  const curProjObj=TT.proj==='all'?null:projs.find(p=>p.id===TT.proj);
+  const ev=TT.proj==='all'?allEv:allEv.filter(e=>e._pid===TT.proj&&ovBelongsToProject(e,curProjObj?.name));
   const up=ev.filter(e=>ovIn(e.date)>=0),past=ev.filter(e=>ovIn(e.date)<0).reverse();
   const counts=new Map();
-  for(const e of allEv)counts.set(e._pid,(counts.get(e._pid)||0)+1);
+  for(const e of allEv){
+    const pObj=projs.find(p=>p.id===e._pid);
+    if(ovBelongsToProject(e,pObj?.name))counts.set(e._pid,(counts.get(e._pid)||0)+1);
+  }
   const det=!!OV.detail;
   const item=e=>{
     const n=ovIn(e.date),d=ovDay(e.date),k=OV_KINDS[e.kind]?e.kind:'other';
@@ -15742,12 +15916,13 @@ function timetablePage(){
   const L=uiLbls();
   app.innerHTML=`<div class="dashboard-head"><div><h2>🗓 Timetable</h2><p class="mut">${up.length} coming up${past.length?' · '+past.length+' past':''} across ${projs.length} project${projs.length===1?'':'s'}</p></div>
     <div class="row"><div class="set-tabs" style="margin:0" role="tablist" aria-label="Timetable view"><button type="button" role="tab" aria-selected="${TT.view==='sem'}" class="chip${TT.view==='sem'?' on':''}" data-a="tt-view" data-v="sem">${esc(L.sem)}</button><button type="button" role="tab" aria-selected="${TT.view==='classes'}" class="chip${TT.view==='classes'?' on':''}" data-a="tt-view" data-v="classes">${esc(L.classes)}</button></div><label class="btn alt ov-hico ov-pdfbtn" for="tt-imp-file" title="${TT.view==='classes'?'Import weekly class timetable (Image / PDF)':'Import timetable PDF, image or CSV'}" aria-label="Import timetable">${ic('file')}</label><input type="file" id="tt-imp-file" accept=".pdf,application/pdf,.csv,text/csv,.png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp" multiple hidden><button class="btn ov-hico" data-a="tt-new" title="Add date" aria-label="Add date">＋</button><button type="button" class="btn alt ov-hico" data-a="tt-settings" title="Timetable settings" aria-label="Timetable settings">${ic('gear')}</button></div></div>
-  <div class="lf-bar"><div class="lf-bar-info"><b>${LF.ttName?`Linked Timetable folder: ${esc(LF.ttName)}`:'Timetable folder'}</b><span class="lf-path" title="${esc(LF_DEF_TT_PATH)}">Default: ${esc(LF_DEF_TT_PATH)}</span></div><div class="lf-bar-acts"><button type="button" class="chip ov-ic" data-a="lf-copy-tt" title="Copy default folder path" aria-label="Copy default folder path">${ic('copy')}</button>${LF.ttName?`<button type="button" class="chip" data-a="lf-tt-open">Browse files</button>`:''}<button type="button" class="btn alt ov-hico" data-a="lf-tt-pick" title="${LF.ttName?'Change Timetable folder':'Link Timetable folder'}" aria-label="${LF.ttName?'Change Timetable folder':'Link Timetable folder'}">${ic('folder')}</button></div></div>
+  <div class="lf-bar"><div class="lf-bar-info"><b>${LF.ttName?`Linked Timetable folder: ${esc(LF.ttName)}`:'Timetable folder'}</b><span class="lf-path" title="${esc(LF_DEF_TT_PATH)}">Default: ${esc(lfShortPath(LF_DEF_TT_PATH))}</span></div><div class="lf-bar-acts"><button type="button" class="chip ov-ic" data-a="lf-copy-tt" title="Copy default folder path" aria-label="Copy default folder path">${ic('copy')}</button>${LF.ttName?`<button type="button" class="chip ov-ic" data-a="lf-tt-open" title="Browse files in Timetable folder" aria-label="Browse files in Timetable folder">${ic('refresh')}</button>`:''}<button type="button" class="btn alt ov-hico" data-a="lf-tt-pick" title="${LF.ttName?'Change Timetable folder':'Link Timetable folder'}" aria-label="${LF.ttName?'Change Timetable folder':'Link Timetable folder'}">${ic('folder')}</button></div></div>
   ${LF.ttPanel?`<div class="lf-panel"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><b>Files in ${esc(LF.ttName||'Timetable folder')} (${LF.ttFiles.length})</b><div class="row" style="gap:6px">${LF.ttFiles.length?'<button type="button" class="btn" style="min-height:32px;padding:4px 12px;font-size:12.5px" data-a="lf-tt-impall">Import all</button>':''}<button type="button" class="chip" data-a="lf-tt-close">Close</button></div></div>${LF.ttFiles.length?`<div class="lf-files">${LF.ttFiles.map((f,i)=>`<div class="lf-frow"><span title="${esc(f.rel)}">📄 ${esc(f.rel)}</span><button type="button" class="chip" data-a="lf-tt-impone" data-v="${i}">Import</button></div>`).join('')}</div>`:'<p class="mut" style="margin:0;font-size:12.5px">No PDF, CSV, or image files found in this folder.</p>'}</div>`:''}
   <section class="zone ov-tlz" id="tt-tl">
     ${TT.view==='classes'?'':`<div class="tt-fbar" role="group" aria-label="Filter by project">
       <button type="button" class="chip${TT.proj==='all'?' on':''}" data-a="tt-proj" data-v="all">All projects (${allEv.length})</button>
       ${projs.map(p=>`<button type="button" class="chip${TT.proj===p.id?' on':''}" data-a="tt-proj" data-v="${esc(p.id)}">${esc(p.name)}${counts.get(p.id)?` (${counts.get(p.id)})`:''}</button>`).join('')}
+      <button type="button" class="chip ov-ic" data-a="ov-order" title="Change display order" aria-label="Change display order" style="margin-left:auto">${ic('sort')}</button>
     </div>`}
     ${TT.msg?`<p class="mut ov-msg" role="status">${esc(TT.msg)}</p>`:''}
     ${OV.imp?ovImpHTML():''}
@@ -15774,7 +15949,7 @@ function overviewPage(){
   const ids=B.filter(q=>!q.g).map(q=>q.id),all=count(ids),tried=all.c+all.w,pct=all.t?Math.round(tried/all.t*100):0,acc=tried?Math.round(all.c/tried*100):0;
   const tu=trackerUser(),tasks=[];let doneN=0;
   if(tu){try{for(const p of tkMine(tkLoad()))for(const t of p.todo){if(t.done)doneN++;else tasks.push({...t,who:p.name})}}catch(e){}}
-  const ev=ovLoad(),up=ev.filter(e=>ovIn(e.date)>=0),past=ev.filter(e=>ovIn(e.date)<0).reverse(),next=up[0],nIn=next?ovIn(next.date):null;
+  const ev=ovLoad().filter(e=>ovBelongsToProject(e,PNAME)),up=ev.filter(e=>ovIn(e.date)>=0),past=ev.filter(e=>ovIn(e.date)<0).reverse(),next=up[0],nIn=next?ovIn(next.date):null;
   const det=!!OV.detail;
   const item=e=>{
     const n=ovIn(e.date),d=ovDay(e.date),k=OV_KINDS[e.kind]?e.kind:'other';
@@ -15785,7 +15960,7 @@ function overviewPage(){
   const accCls=!tried?' quiet':acc>=70?' good':acc>=50?' ok':' low';
   const nextTask=tasks[0];
   const aiToday=aiTodayHTML();
-  app.innerHTML=`<div class="dashboard-head"><div><h2 id="ov-head">📁 <span>${esc(PNAME)}</span>${EMPTY?'':'<button class="ov-ren" data-a="ov-rename" title="Rename project" aria-label="Rename project">✏️</button>'}</h2><p class="mut">Project overview</p></div><div class="row"><button class="btn alt ov-hico" data-a="timetable-open" title="Timetable" aria-label="Timetable">${ic('calendar')}</button><button class="btn alt ov-hico" data-a="obs-open" title="Obsidian notes" aria-label="Obsidian notes">${ic('file')}</button><button class="btn alt ov-hico" data-a="projects" title="Switch project" aria-label="Switch project">${ic('folder')}</button></div></div>
+  app.innerHTML=`<div class="dashboard-head"><div><h2 id="ov-head">📁 <span>${esc(PNAME)}</span>${EMPTY?'':'<button class="ov-ren" data-a="ov-rename" title="Rename project" aria-label="Rename project">✏️</button>'}</h2><p class="mut">Project overview</p></div><div class="row"><button class="btn alt ov-hico" data-a="timetable-open" title="Timetable" aria-label="Timetable">${ic('calendar')}</button><button class="btn alt ov-hico" data-a="obs-open" title="Obsidian notes" aria-label="Obsidian notes">${ic('obsidian')}</button><button class="btn alt ov-hico" data-a="projects" title="Switch project" aria-label="Switch project">${ic('folder')}</button></div></div>
   <div class="ov-kpis">${kpi(`${tried}<i>/${all.t}</i>`,'questions tried','home','','',all.t?(tried?(all.t-tried)+' left to try':'Tap to start'):'Add notes to make questions',ring)}${kpi(tried?acc+'%':'Not yet','right so far','home',accCls,'target',tried?(all.w?all.w+' wrong to review':'No wrong answers 🎉'):'Answer a few to see')}${kpi(tu?(tasks.length||'All clear'):'–',tu?(tasks.length?'to-do left':'no to-dos'):'sign in for to-do',tu?'tracker-open':'see-login',tu&&!tasks.length?' quiet':'','clipboard',tu?(nextTask?'Next: '+esc(nextTask.text):'Add a task in Tracker'):'')}${kpi(next?esc(ovWhen(nIn)):'Add date',next?'until '+esc(next.title):'next test','ov-jump',next&&nIn<=7?' soon':(next?'':' quiet'),'calendar',next?esc(ovDay(next.date).toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short'})):'Get a countdown')}</div>
   <div class="gap"></div>
   <div class="ov-grid">
@@ -16063,11 +16238,11 @@ function projects(){
   }
   if(!(NPFORM||tgt||MAN)){
     const lfSubHTML=LF.projPanel?`<div class="lf-panel"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap"><b>Create Projects from ${esc(LF.projName||'linked folder')} (${LF.projSubs.length})</b><div class="row" style="gap:6px"><button type="button" class="btn" style="min-height:32px;padding:4px 12px;font-size:12.5px" data-a="lf-create-projs">Create selected</button><button type="button" class="chip" data-a="lf-proj-close">Close</button></div></div>${LF.projSubs.length?`<div class="lf-checklist">${LF.projSubs.map(s=>{const has=PROJS.some(p=>p.name.toLowerCase()===s.name.toLowerCase())||(s.name.toUpperCase()==='AML'&&AMLON);return `<label class="lf-chk"><input type="checkbox" data-lf-sub="${esc(s.name)}"${has?'':' checked'}><span title="${esc(s.name)}">${esc(s.name)}</span><small>${has?'exists':'new'}</small></label>`}).join('')}</div>`:'<p class="mut" style="margin:0;font-size:12.5px">No module subfolders found in this folder.</p>'}</div>`:'';
-    h=`<div class="top"><h2 style="margin:0">📁 ${esc(uiLbl('project'))}</h2><div class="row" style="margin-left:auto"><button class="backbtn" data-a="overview" title="Back to Project" aria-label="Back to Project"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button class="btn alt ov-hico" data-a="obs-open" title="Obsidian notes" aria-label="Obsidian notes">${ic('file')}</button><button class="btn ov-hico" data-a="npnew" title="New project" aria-label="New project">＋</button></div></div><input type="file" id="lf-proj-fallback" webkitdirectory multiple hidden><p class="mut" id="impmsg" style="margin:8px 0 0">${esc(IMPMSG||LF.msg)}</p><div class="gap"></div>
-    <div class="lf-bar"><div class="lf-bar-info"><b>${LF.projName?`Linked Project folder: ${esc(LF.projName)}`:'Project folder'}</b><span class="lf-path" title="${esc(LF_DEF_PROJ_PATH)}">Default: ${esc(LF_DEF_PROJ_PATH)}</span></div><div class="lf-bar-acts"><button type="button" class="chip ov-ic" data-a="lf-copy-proj" title="Copy default folder path" aria-label="Copy default folder path">${ic('copy')}</button>${LF.projName?`<button type="button" class="chip ov-ic" data-a="lf-reopen-projs" title="Sync project subfolders" aria-label="Sync project subfolders">${ic('refresh')}</button>`:''}<button type="button" class="btn alt ov-hico" data-a="lf-pick-projs" title="${LF.projName?'Change Project folder':'Link Project folder'}" aria-label="${LF.projName?'Change Project folder':'Link Project folder'}">${ic('folder')}</button></div></div>
-    ${lfSubHTML}<h2 style="font-size:22px;margin-bottom:12px">My projects</h2><div class="pj-grid">`;LF.msg='';
-    if(AMLON)h+=card('aml',AML_NAME(),'Built in: Test 2 practice and code exercises',false,(PROJ?null:B.filter(q=>!q.g).length));
-    PROJS.forEach(p=>{h+=card(p.id,p.name,p.labs.length?p.labs.length+' topic'+(p.labs.length===1?'':'s'):'',true,p.qs.length)});
+    h=`<div class="top"><h2 style="margin:0">📁 ${esc(uiLbl('project'))}</h2><div class="row" style="margin-left:auto"><button class="backbtn" data-a="overview" title="Back to Project" aria-label="Back to Project"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button class="btn alt ov-hico" data-a="obs-open" title="Obsidian notes" aria-label="Obsidian notes">${ic('obsidian')}</button><button class="btn ov-hico" data-a="npnew" title="New project" aria-label="New project">＋</button></div></div><input type="file" id="lf-proj-fallback" webkitdirectory multiple hidden><p class="mut" id="impmsg" style="margin:8px 0 0">${esc(IMPMSG||LF.msg)}</p><div class="gap"></div>
+    <div class="lf-bar"><div class="lf-bar-info"><b>${LF.projName?`Linked Project folder: ${esc(LF.projName)}`:'Project folder'}</b><span class="lf-path" title="${esc(LF_DEF_PROJ_PATH)}">Default: ${esc(lfShortPath(LF_DEF_PROJ_PATH))}</span></div><div class="lf-bar-acts"><button type="button" class="chip ov-ic" data-a="lf-copy-proj" title="Copy default folder path" aria-label="Copy default folder path">${ic('copy')}</button>${LF.projName?`<button type="button" class="chip ov-ic" data-a="lf-reopen-projs" title="Sync project subfolders" aria-label="Sync project subfolders">${ic('refresh')}</button>`:''}<button type="button" class="btn alt ov-hico" data-a="lf-pick-projs" title="${LF.projName?'Change Project folder':'Link Project folder'}" aria-label="${LF.projName?'Change Project folder':'Link Project folder'}">${ic('folder')}</button></div></div>
+    ${lfSubHTML}<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px"><h2 style="font-size:22px;margin:0">My projects</h2><button type="button" class="chip ov-ic" data-a="ov-order" title="Change display order" aria-label="Change display order">${ic('sort')}</button></div><div class="pj-grid">`;LF.msg='';
+    const orderedCards=ovSortProjects([...(AMLON?[{id:'aml',name:AML_NAME(),info:'',custom:false,nq:(PROJ?null:B.filter(q=>!q.g).length)}]:[]),...PROJS.map(p=>({id:p.id,name:p.name,info:'',custom:true,nq:p.qs.length}))]);
+    orderedCards.forEach(c=>{h+=card(c.id,c.name,c.info,c.custom,c.nq)});
     if(!PROJS.length)h+=`<p class="mut">No projects of your own yet. Press <b>+ New project</b> to make one from your notes or slides, or <b>Import file</b> on the Quiz page to load one a friend sent you.</p>`;
     h+=`</div>`;
     if(SHARED&&SHARED.length){
@@ -20581,6 +20756,10 @@ app.addEventListener('click',e=>{
   else if(a==='timetable-open'){timetablePage();window.scrollTo(0,0)}
   else if(a==='tt-view'){TT.view=b.dataset.v==='classes'?'classes':'sem';ls.set('amlq-tt-view',TT.view);timetablePage()}
   else if(a==='tt-mode'){TT.mode=b.dataset.v==='list'?'list':'weeks';ls.set('amlq-tt-mode',TT.mode);timetablePage()}
+  else if(a==='tt-cls-mode'){TT.clsMode=b.dataset.v==='week'?'week':'day';ls.set('amlq-cls-mode',TT.clsMode);timetablePage()}
+  else if(a==='tt-sel-day'){if(b.dataset.v){TT.selDate=b.dataset.v;timetablePage()}}
+  else if(a==='tt-open-day'){if(b.dataset.v){TT.selDate=b.dataset.v;TT.clsMode='day';ls.set('amlq-cls-mode','day');timetablePage()}}
+  else if(a==='ov-order')ovOpenOrderModal();
   else if(a==='ov-imp-dup'){if(OV.imp){OV.imp.dupMode=b.dataset.v||'overwrite';if(VIEW==='timetable')timetablePage();else overviewPage()}}
   else if(a==='sem-scroll'){
     const strip=document.getElementById('sem-strip');if(!strip)return;
@@ -20637,7 +20816,7 @@ app.addEventListener('click',e=>{
       const p=OV_Y2S2_PRESET[i];
       if(seen.has(p.title.toLowerCase()+'|'+p.date))continue;
       const code=(p.title.split(/\s+/)[0]||'').toLowerCase();
-      const match=projs.find(pr=>pr.name.toLowerCase()===code||pr.id.toLowerCase()===code||pr.name.toLowerCase().startsWith(code+' '));
+      const match=projs.find(pr=>pr.name.toLowerCase()===code||pr.id.toLowerCase()===code||pr.name.toLowerCase().startsWith(code+' ')||pr.name.toLowerCase().includes('('+code+')'));
       const pid=match?match.id:fallbackPid;
       if(!byPid.has(pid))byPid.set(pid,ovLoadProj(pid));
       byPid.get(pid).push({id:(Date.now()+i).toString(36)+Math.random().toString(36).slice(2,6),...p});
@@ -20693,10 +20872,11 @@ app.addEventListener('click',e=>{
   else if(a==='ov-view'){OV.view=b.dataset.v==='sem'?'sem':'list';ls.set('amlq-ov-view',OV.view);overviewPage()}
   else if(a==='ov-load-y2s2'){
     const cur=ovLoad(),seen=new Set(cur.map(e=>e.title.toLowerCase()+'|'+e.date));
-    const add=OV_Y2S2_PRESET.filter(p=>!seen.has(p.title.toLowerCase()+'|'+p.date)).map((p,i)=>({id:(Date.now()+i).toString(36)+Math.random().toString(36).slice(2,6),...p}));
+    const filtered=OV_Y2S2_PRESET.filter(p=>ovBelongsToProject(p,PNAME));
+    const add=filtered.filter(p=>!seen.has(p.title.toLowerCase()+'|'+p.date)).map((p,i)=>({id:(Date.now()+i).toString(36)+Math.random().toString(36).slice(2,6),...p}));
     if(!ovW1())ls.set('amlq-sem-w1',OV_Y2S2_START);
-    if(add.length){ovSave([...cur,...add]);OV.msg=`Loaded ${add.length} Y2S2 Sem 4 schedule items.`}
-    else OV.msg='All Y2S2 Sem 4 schedule items are already on your timeline.';
+    if(add.length){ovSave([...cur,...add]);OV.msg=`Loaded ${add.length} ${esc(PNAME)} schedule item${add.length===1?'':'s'}.`}
+    else OV.msg=`All ${PNAME} schedule items are already on this timeline.`;
     overviewPage();
   }
   else if(a==='ov-cancel')ovCloseModal();
@@ -22076,7 +22256,7 @@ const FEAT_INFO=[
   ['ai','AI','Revi chat, AI questions & timetable import','bot','ai revi chat gemini openrouter'],
   ['games','Games','Anime Quiz, Chess, Puzzles, Karaoke & coins','gamepad','games anime chess puzzles karaoke rhythm'],
   ['manga','Manga','Manga reader, library & offline chapters','book','manga mihon reader cbz chapters'],
-  ['obsidian','Obsidian','Sync notes from your Obsidian vault','file','obsidian markdown vault notes']
+  ['obsidian','Obsidian','Sync notes from your Obsidian vault','obsidian','obsidian markdown vault notes']
 ];
 let FEAT_Q='';
 function featuresSettings(){
