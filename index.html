@@ -14133,13 +14133,32 @@ const OV_CLASSES=[
     {time:'16:00 – 16:50',mod:'MLO',kind:'Lecture (IT2223 LEC01)',loc:'E-Learning SIT',lec:'CHOWKIMFOO',wks:'Wk 1–17',elearn:true}
   ]}
 ];
+const OV_CLASSES_KEY='amlq-weekly-classes';
+function ovGetClasses(){
+  const saved=ls.get(OV_CLASSES_KEY,null);
+  if(Array.isArray(saved)&&saved.length===5&&saved.every(d=>d&&Array.isArray(d.items)))return saved;
+  return OV_CLASSES;
+}
+function ovGetModDay(){
+  const map={...OV_MOD_DAY};
+  for(const d of ovGetClasses()){
+    const off=d.day-1;
+    if(off<0||off>4)continue;
+    for(const c of d.items){
+      const code=String(c.mod||'').trim().toUpperCase().split(/\s+/)[0];
+      if(!code)continue;
+      if(!c.elearn||map[code]===undefined)map[code]=off;
+    }
+  }
+  return map;
+}
 function ovShiftToClassDay(iso,hint){
   if(!ovValidDate(iso)||!hint)return iso;
   const d=ovDay(iso);
   if(d.getDay()!==1)return iso;
-  const up=String(hint).toUpperCase();
-  for(const [mod,off] of Object.entries(OV_MOD_DAY)){
-    if(off>0&&new RegExp('\\b'+mod+'\\b').test(up)){
+  const up=String(hint).toUpperCase(),modMap=ovGetModDay();
+  for(const [mod,off] of Object.entries(modMap)){
+    if(off>0&&new RegExp('\\b'+mod.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\b').test(up)){
       const s=new Date(d);s.setDate(s.getDate()+off);
       return ovIso(s);
     }
@@ -14184,12 +14203,75 @@ function ovFmtTimeRange(str,use24){
 }
 function ovClassesHTML(){
   const todayDow=new Date().getDay();
-  const modeTxt=`${TT.use24?'24-hr':'12-hr'} · ${TT.hideEl?'E-Learning hidden':'Showing E-Learning'}`;
-  return `<div class="sem-bar"><div><b>Weekly Classes (Mon – Fri)</b><p class="mut">NYP Year 2 Semester 2 · ${esc(modeTxt)}</p></div><button type="button" class="btn alt" data-a="tt-settings">${ic('gear')} Timetable settings</button></div>
-  <div class="cls-grid">${OV_CLASSES.map(d=>{
+  const classes=ovGetClasses(),isCustom=!!ls.get(OV_CLASSES_KEY,null);
+  const modeTxt=`${TT.use24?'24-hr':'12-hr'} · ${TT.hideEl?'E-Learning hidden':'Showing E-Learning'}${isCustom?' · Imported':''}`;
+  return `<div class="sem-bar"><div><b>Weekly Classes (Mon – Fri)</b><p class="mut">${isCustom?'Imported weekly timetable':'NYP Year 2 Semester 2'} · ${esc(modeTxt)}</p></div><div class="sem-bar-acts"><label class="btn alt ov-pdfbtn" for="tt-cls-file" title="Import a weekly class timetable from image or PDF">${ic('image')} Import image / PDF</label><input type="file" id="tt-cls-file" accept=".pdf,application/pdf,.png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp" multiple hidden><button type="button" class="btn alt" data-a="tt-settings">${ic('gear')} Timetable settings</button></div></div>
+  ${TT.clsBusy?`<p class="mut ov-msg" id="tt-cls-prog" role="status">⏳ ${esc(TT.clsBusy)}</p>`:''}
+  <div class="cls-grid">${classes.map(d=>{
     const list=TT.hideEl?d.items.filter(c=>!c.elearn):d.items;
-    return `<div class="cls-day${todayDow===d.day?' today':''}"><div class="cls-dh"><b>${esc(d.label)}</b>${todayDow===d.day?'<span class="sem-now">TODAY</span>':''}</div>${list.length?list.map(c=>`<div class="cls-item${c.elearn?' elearn':''}"><span class="cls-t">${esc(ovFmtTimeRange(c.time,TT.use24))}</span><strong>${esc(c.mod)}</strong><small>${esc(c.kind)}</small><small>${esc(c.loc)} · ${esc(c.lec)}</small><span class="cls-pill">${c.elearn?'E-Learning (No F2F)':'In-person · '+esc(c.wks)}</span></div>`).join(''):`<div class="cls-free">No in-person classes</div>`}</div>`;
+    return `<div class="cls-day${todayDow===d.day?' today':''}"><div class="cls-dh"><b>${esc(d.label)}</b>${todayDow===d.day?'<span class="sem-now">TODAY</span>':''}</div>${list.length?list.map(c=>`<div class="cls-item${c.elearn?' elearn':''}"><span class="cls-t">${esc(ovFmtTimeRange(c.time,TT.use24))}</span><strong>${esc(c.mod)}</strong><small>${esc(c.kind)}</small><small>${esc(c.loc)}${c.lec?' · '+esc(c.lec):''}</small><span class="cls-pill">${c.elearn?'E-Learning (No F2F)':'In-person'+(c.wks?' · '+esc(c.wks):'')}</span></div>`).join(''):`<div class="cls-free">No in-person classes</div>`}</div>`;
   }).join('')}</div>`;
+}
+async function ovImportWeeklyClasses(files){
+  const supported=[...files||[]].filter(f=>/\.pdf$/i.test(f.name)||f.type==='application/pdf'||ovIsImage(f)).slice(0,6);
+  if(!supported.length){TT.msg='Pick a PNG, JPG, WebP or PDF timetable file.';return timetablePage()}
+  if(!FEAT.ai||!SAMPLE){TT.msg='Turn on AI in Settings → Features to auto-read weekly timetable images or PDFs.';return timetablePage()}
+  TT.clsBusy='Reading '+supported.length+' timetable file'+(supported.length>1?'s':'')+'…';
+  timetablePage();
+  const setProg=m=>{TT.clsBusy=m;const el=document.getElementById('tt-cls-prog');if(el)el.textContent='⏳ '+m};
+  let worker;
+  const chunks=[];
+  try{
+    const recognize=async(canvas,p)=>{
+      setProg('Scanning text (page '+p+')…');
+      if(!worker){worker=await ovCreateOcr(()=>{});await worker.setParameters({tessedit_pageseg_mode:'11'})}
+      const {data}=await worker.recognize(canvas,{},{tsv:true});
+      return ovOcrCells(data.tsv,canvas.width,p);
+    };
+    for(const f of supported){
+      setProg('Reading '+f.name+'…');
+      const res=/\.pdf$/i.test(f.name)||f.type==='application/pdf'?await ovPdfRows(f,recognize):await ovImageRows(f,recognize);
+      const raw=ovImpRaw(res.items).slice(0,14000);
+      if(raw)chunks.push(`FILE: ${f.name}\n${raw}`);
+    }
+    if(!chunks.length)throw new Error('Could not read text from the selected file(s).');
+    setProg('Extracting Mon–Fri class schedule…');
+    const prompt=`Extract the weekly school class timetable (Monday to Friday) from the OCR/PDF table text below.
+Merge consecutive 1-hour slots of the same module & room on the same day into one block (e.g. 09:00-09:50, 10:00-10:50, 11:00-11:50 -> "09:00 – 11:50").
+Return ONLY a JSON array of objects:
+[{"day":1,"time":"09:00 – 11:50","mod":"AML","kind":"Lab (IT2222 LAB03)","loc":"L.535 SIT · CL9","lec":"BRANDONO","wks":"Wk 1–17","elearn":false}]
+Rules: day is 1=Monday, 2=Tuesday, 3=Wednesday, 4=Thursday, 5=Friday. Use 24-hour "HH:MM – HH:MM" format for time. Set elearn=true if location or text mentions ELEARNING / E-Learning / Online.
+---
+${chunks.join('\n\n')}`;
+    const arr=await askJson(prompt);
+    if(!Array.isArray(arr)||!arr.length)throw new Error('No classes found in the uploaded timetable.');
+    const labels=['Monday','Tuesday','Wednesday','Thursday','Friday'];
+    const days=labels.map((label,i)=>({day:i+1,label,items:[]}));
+    let total=0;
+    for(const x of arr){
+      const d=Number(x?.day);if(!(d>=1&&d<=5)||!x?.mod)continue;
+      days[d-1].items.push({
+        time:String(x.time||'').trim()||'TBA',
+        mod:String(x.mod||'').trim().slice(0,32),
+        kind:String(x.kind||'').trim().slice(0,60),
+        loc:String(x.loc||'').trim().slice(0,60),
+        lec:String(x.lec||'').trim().slice(0,32),
+        wks:String(x.wks||'').trim().slice(0,24),
+        elearn:!!x.elearn||/e-?learning|online/i.test(String(x.loc||'')+' '+String(x.kind||''))
+      });
+      total++;
+    }
+    if(!total)throw new Error('No valid Monday–Friday classes found.');
+    days.forEach(d=>d.items.sort((a,b)=>a.time.localeCompare(b.time)));
+    ls.set(OV_CLASSES_KEY,days);
+    TT.msg=`Imported ${total} class${total===1?'':'es'} across Mon–Fri from ${supported.length} file${supported.length===1?'':'s'}.`;
+  }catch(e){
+    TT.msg=e?.code?errMsg(e):(e?.message||'Could not import weekly timetable.');
+  }finally{
+    if(worker)await worker.terminate().catch(()=>{});
+    TT.clsBusy='';
+    if(VIEW==='timetable')timetablePage();
+  }
 }
 function ttOpenSettings(){
   document.getElementById('tt-set-bd')?.remove();
@@ -14202,6 +14284,7 @@ function ttOpenSettings(){
         <div class="tt-srow"><div><b>Hide E-Learning classes</b><small>Only show in-person labs &amp; tutorials in Classes view.</small></div><button type="button" class="chip${TT.hideEl?' on':''}" data-tts="hide-el" aria-pressed="${TT.hideEl}">${TT.hideEl?'On':'Off'}</button></div>
         <div class="tt-srow"><div><b>Time format</b><small>Display class times in 12-hour or 24-hour format.</small></div><div class="row" style="gap:4px;flex:none;flex-wrap:nowrap"><button type="button" class="chip${!TT.use24?' on':''}" data-tts="12h">12-hr</button><button type="button" class="chip${TT.use24?' on':''}" data-tts="24h">24-hr</button></div></div>
         <div class="tt-srow"><div><b>Detailed timetable cards</b><small>Show descriptions, full dates, and countdowns.</small></div><button type="button" class="chip${OV.detail?' on':''}" data-tts="detail" aria-pressed="${OV.detail}">${OV.detail?'On':'Off'}</button></div>
+        ${ls.get(OV_CLASSES_KEY,null)?`<div class="tt-srow"><div><b>Imported weekly classes</b><small>Restore the default NYP Y2S2 class timetable.</small></div><button type="button" class="btn alt" style="min-height:32px;padding:4px 10px;font-size:12px" data-tts="reset-cls">Restore default</button></div>`:''}
       </div>
       <div class="ov-mfoot"><span></span><div class="ov-mfoot-r"><button type="button" class="btn" data-tts="close">Done</button></div></div>
     </div>`;
@@ -14217,6 +14300,7 @@ function ttOpenSettings(){
     else if(act==='12h'){TT.use24=false;ls.set('amlq-cls-24h',false)}
     else if(act==='24h'){TT.use24=true;ls.set('amlq-cls-24h',true)}
     else if(act==='detail'){OV.detail=!OV.detail;ls.set('amlq-ov-detail',OV.detail)}
+    else if(act==='reset-cls'){ls.set(OV_CLASSES_KEY,null);TT.msg='Restored default Y2S2 weekly classes.'}
     render();
     if(VIEW==='timetable')timetablePage();else if(VIEW==='overview')overviewPage();
   });
@@ -14871,6 +14955,7 @@ app.addEventListener('change',e=>{
   if(VIEW!=='overview'&&VIEW!=='timetable')return;
   const t=e.target;
   if(t.id==='ov-pdf'&&t.files?.length)return ovImport(t.files);
+  if(t.id==='tt-cls-file'&&t.files?.length){const f=t.files;t.value='';return ovImportWeeklyClasses(f)}
   if(t.id==='ov-dpick'){const i=document.getElementById('ov-date');if(i&&t.value){i.value=ovNice(t.value);ovHint()}}
   if(t.id==='ov-kind'){const m=document.getElementById('ov-tmeta');if(m)m.hidden=t.value!=='test'}
 });
