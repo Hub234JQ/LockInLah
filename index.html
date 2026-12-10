@@ -19727,7 +19727,8 @@ function trackerPage(){
   if(TK.list&&!TK.imp){app.innerHTML=tkListHTML(d,p);return}
   TK.repo=tkRepo(d,p);
   const mineCnt=tkMine(d).length;
-  let h=head+`<p class="mut" style="margin:4px 0 0">${tkProjLine(p?1:0)}</p></div><div class="row" style="gap:6px">${p&&mineCnt>1?`<button class="btn alt ov-hico" data-tk="list" title="Switch tracker (${mineCnt})" aria-label="Switch tracker (${mineCnt})">${ic('sort')}</button>`:''}<button type="button" class="btn alt ov-hico" data-a="lf-tk-open" title="Create Tracker from project lab folder" aria-label="Create Tracker from folder">${ic('folder')}</button><label class="btn alt ov-hico ov-pdfbtn" for="lf-tk-files" title="Create Tracker from PDF, DOC, DOCX, or MD files" aria-label="Create Tracker from files">${ic('file')}</label><input type="file" id="lf-tk-files" accept=".pdf,.doc,.docx,.md,.txt" multiple hidden><details class="xio tk-addm"><summary class="btn ov-hico" title="Add tracker" aria-label="Add tracker">＋</summary><div class="pf-menu" role="menu"><button role="menuitem" data-tk="new">＋ New tracker</button><button role="menuitem" data-a="lf-tk-open">📁 From project lab folder</button><button role="menuitem" data-a="lf-tk-pick">📂 Link different folder</button><button role="menuitem" data-tk="imp-open">📥 Import a chat or notes</button></div></details></div></div>`;
+  let h=head+`<p class="mut" style="margin:4px 0 0">${tkProjLine(p?1:0)}</p></div><div class="row" style="gap:6px">${p&&mineCnt>1?`<button class="btn alt ov-hico" data-tk="list" title="Switch tracker (${mineCnt})" aria-label="Switch tracker (${mineCnt})">${ic('sort')}</button>`:''}<button type="button" class="btn alt ov-hico" data-a="lf-tk-open" title="Create Tracker from project lab folder" aria-label="Create Tracker from folder">${ic('folder')}</button><label class="btn alt ov-hico ov-pdfbtn" for="lf-tk-files" title="Create Tracker from PDF, DOC, DOCX, or MD files" aria-label="Create Tracker from files">${ic('file')}</label><input type="file" id="lf-tk-files" accept=".pdf,.doc,.docx,.md,.txt" multiple hidden><details class="xio tk-addm"><summary class="btn ov-hico" title="Add tracker" aria-label="Add tracker">＋</summary><div class="pf-menu" role="menu"><button role="menuitem" data-tk="new">＋ New tracker</button><button role="menuitem" data-tk="dir-link">🔄 Link auto-sync folder</button><button role="menuitem" data-a="lf-tk-open">📁 From project lab folder</button><button role="menuitem" data-a="lf-tk-pick">📂 Link different folder</button><button role="menuitem" data-tk="imp-open">📥 Import a chat or notes</button></div></details></div></div>`;
+  h+=tkDirBarHTML();
   if(LF.tkBusy)h+=`<p class="mut" id="lf-tk-busy" role="status" style="margin:10px 0 0">⏳ ${esc(LF.tkBusy)}</p>`;
   if(LF.tkMsg)h+=`<p class="mut" role="status" style="margin:10px 0 0">${esc(LF.tkMsg)}</p>`;
   if(LF.tkPanel){
@@ -19774,7 +19775,7 @@ function trackerPage(){
       h+='</ol>';
     }
   }
-  app.innerHTML=h;tkFsAuto(p);tkGitAuto(p);
+  app.innerHTML=h;tkFsAuto(p);tkDirAuto();tkGitAuto(p);
   /* chart wider than the box: start centred on the top box, or on the chosen file */
   tkGuideLoad();
   if(CHATOPEN&&ASKQ?.tk?.pid!==p.id)fillAsk();
@@ -20108,6 +20109,112 @@ async function tkFsFile(f){
   try{TK.msg=tkFsApply(pid,await f.text(),f.name)}catch(e){TK.msg=`Could not read ${f.name}.`}
   notice.finish(TK.msg);trackerPage();
 }
+const TK_DIR={busy:false,need:'',chk:{}};
+const tkDirKey=()=>'dir:'+(tkPid()||'aml');
+const tkDirNameKey=()=>'amlq-tk-syncdir:'+(tkPid()||'aml');
+function tkDirBarHTML(){
+  const name=ls.get(tkDirNameKey(),'');
+  if(!name)return '';
+  const need=TK_DIR.need===tkDirKey();
+  return `<div class="lf-bar" style="margin-top:10px;margin-bottom:0"><div class="lf-bar-info"><b>Auto-sync folder: ${esc(name)}</b><span class="lf-path">${need?'Click sync to allow folder access':'Watches .md updates automatically (every 15s &amp; on focus)'}</span></div><div class="lf-bar-acts"><button type="button" class="chip ov-ic" data-tk="dir-sync"${TK_DIR.busy?' disabled':''} title="${need?'Allow & sync now':'Sync folder now'}" aria-label="Sync folder now">${ic('refresh')}</button><button type="button" class="btn alt ov-hico" data-tk="dir-link" title="Change auto-sync folder" aria-label="Change auto-sync folder">${ic('folder')}</button><button type="button" class="chip ov-ic" data-tk="dir-unlink" title="Unlink auto-sync folder" aria-label="Unlink auto-sync folder">✕</button></div></div>`;
+}
+async function tkDirCollectMd(dir,prefix='',depth=0,out=[]){
+  if(depth>2||out.length>=60)return out;
+  for await(const entry of dir.values()){
+    if(entry.name.startsWith('.'))continue;
+    if(entry.kind==='directory')await tkDirCollectMd(entry,prefix+entry.name+'/',depth+1,out);
+    else if(/\.md$/i.test(entry.name))out.push({name:entry.name,rel:prefix+entry.name,handle:entry});
+    if(out.length>=60)break;
+  }
+  return out;
+}
+function tkDirMatchTarget(d,fname){
+  const mine=tkMine(d);
+  if(!mine.length)return null;
+  const fLow=fname.toLowerCase();
+  const byExact=mine.find(x=>x.fsync?.name&&x.fsync.name.toLowerCase()===fLow);
+  if(byExact)return byExact;
+  const kids=mine.filter(x=>x.parent);
+  for(const k of kids){
+    const sn=tkShort(k.name).trim().toLowerCase();
+    if(sn.length>=2&&fLow.includes(sn))return k;
+  }
+  for(const m of mine){
+    const mn=m.name.trim().toLowerCase();
+    if(mn.length>=2&&fLow.includes(mn))return m;
+  }
+  return mine.length===1?mine[0]:null;
+}
+async function tkDirLink(){
+  if(typeof window.showDirectoryPicker!=='function'){
+    TK.msg='Folder auto-sync requires Chrome or Edge on desktop.';fileResult('Tracker auto-sync',TK.msg);trackerPage();return;
+  }
+  let dir;
+  try{dir=await window.showDirectoryPicker({mode:'read',id:'tracker-sync-dir'})}
+  catch(e){if(e?.name==='AbortError')return;TK.msg='Could not open folder.';trackerPage();return}
+  const dk=tkDirKey();
+  try{await tkFsH(dk,dir)}catch(e){}
+  ls.set(tkDirNameKey(),dir.name||'Tracker folder');
+  TK_DIR.need='';TK_DIR.chk[dk]=0;
+  await tkDirSync(true,false);
+}
+async function tkDirUnlink(){
+  const dk=tkDirKey();
+  try{await tkFsH(dk,null)}catch(e){}
+  ls.set(tkDirNameKey(),'');
+  TK_DIR.need='';
+  TK.msg='Unlinked tracker auto-sync folder.';
+  fileResult('Tracker auto-sync',TK.msg);
+  trackerPage();
+}
+async function tkDirSync(ask=false,quiet=false){
+  const dk=tkDirKey();
+  if(TK_DIR.busy||!ls.get(tkDirNameKey(),''))return;
+  TK_DIR.busy=true;TK_DIR.chk[dk]=Date.now();
+  let updated=[],checked=0,needPerm=false;
+  try{
+    let dir=null;try{dir=await tkFsH(dk)}catch(e){}
+    if(!dir){if(!quiet){TK.msg='Folder access expired. Click 📁 to re-link the auto-sync folder.';fileResult('Tracker auto-sync',TK.msg);trackerPage()}return}
+    let perm=dir.queryPermission?await dir.queryPermission({mode:'read'}):'granted';
+    if(perm!=='granted'){
+      if(!ask){needPerm=true;if(TK_DIR.need!==dk){TK_DIR.need=dk;if(VIEW==='tracker')trackerPage()}return}
+      perm=await dir.requestPermission({mode:'read'});
+      if(perm!=='granted'){TK.msg='Folder read permission was not granted.';fileResult('Tracker auto-sync',TK.msg);trackerPage();return}
+    }
+    TK_DIR.need='';
+    const files=await tkDirCollectMd(dir);
+    for(const f of files){
+      try{
+        const file=await f.handle.getFile();
+        const text=await file.text();
+        checked++;
+        const d=tkLoad(),target=tkDirMatchTarget(d,f.name);
+        if(!target)continue;
+        if(target.fsync?.hash===tkHash(text))continue;
+        const msg=tkFsApply(target.id,text,f.name);
+        if(msg.startsWith('Updated from'))updated.push(tkShort(target.name));
+      }catch(e){}
+    }
+    if(updated.length){
+      const m=`Auto-synced ${tkPlural(updated.length,'tracker')} (${updated.join(', ')}) ✓`;
+      TK.msg=m;fileResult('Tracker auto-sync',m);
+      if(VIEW==='tracker')trackerPage();
+    }else if(!quiet){
+      const m=checked?`Already up to date (${tkPlural(checked,'.md file')} checked).`:'No Markdown (.md) files found in the linked folder.';
+      TK.msg=m;fileResult('Tracker auto-sync',m);
+      if(VIEW==='tracker')trackerPage();
+    }
+  }catch(e){
+    if(!quiet){TK.msg='Could not read auto-sync folder.';fileResult('Tracker auto-sync',TK.msg);if(VIEW==='tracker')trackerPage()}
+  }finally{
+    TK_DIR.busy=false;
+  }
+}
+function tkDirAuto(){
+  const dk=tkDirKey();
+  if(!ls.get(tkDirNameKey(),'')||TK_DIR.busy||Date.now()-(TK_DIR.chk[dk]||0)<15000)return;
+  tkDirSync(false,true);
+}
 function tkFsAuto(p){
   if(!p?.fsync||!tkFsOk()||TK_FS.busy||Date.now()-(TK_FS.chk[p.id]||0)<20000)return;
   TK_FS.chk[p.id]=Date.now();tkFsSync(p.id,false,true);
@@ -20118,16 +20225,16 @@ function tkFsLine(p){
   return `<p class="tk-git">📄 Synced with <b>${esc(f.name)}</b> · <span class="mut">last change ${esc(tkWhen(f.at))}${tkFsOk()?'':' · pick the file again to update on this browser'}</span>
     <button type="button" class="chip" data-tk="fs-now"${TK_FS.busy?' disabled':''}>${need?'🔄 Allow and update':'🔄 Update now'}</button></p>${inp}`;
 }
-const tkFsMenu=(p,isShared)=>`<button role="menuitem" data-tk="share" data-tv="${esc(p.id)}">👁 ${isShared?'View-only link (on)':'Share view-only link'}</button>${isShared?`<button role="menuitem" data-tk="share-stop" data-tv="${esc(p.id)}">🚫 Stop sharing</button>`:''}<button role="menuitem" data-tk="fs-link" data-tv="${esc(p.id)}">📄 ${p.fsync?'Change synced file':'Keep in sync with a file'}</button>${p.fsync?`<button role="menuitem" data-tk="fs-unlink" data-tv="${esc(p.id)}">✖ Stop syncing the file</button>`:''}`;
+const tkFsMenu=(p,isShared)=>`<button role="menuitem" data-tk="share" data-tv="${esc(p.id)}">👁 ${isShared?'View-only link (on)':'Share view-only link'}</button>${isShared?`<button role="menuitem" data-tk="share-stop" data-tv="${esc(p.id)}">🚫 Stop sharing</button>`:''}<button role="menuitem" data-tk="dir-link">🔄 ${ls.get(tkDirNameKey(),'')?'Change auto-sync folder':'Link auto-sync folder'}</button><button role="menuitem" data-tk="fs-link" data-tv="${esc(p.id)}">📄 ${p.fsync?'Change synced file':'Keep in sync with a file'}</button>${p.fsync?`<button role="menuitem" data-tk="fs-unlink" data-tv="${esc(p.id)}">✖ Stop syncing the file</button>`:''}`;
 function tkGitAuto(p){
   if(!p||TK_GIT.busy)return;
   const d=tkLoad(),repo=tkRepo(d,p);if(!repo||!tkGitInfo(repo))return;
   if(Date.now()-(p.gitAt||0)<3600000)return;
   tkGitSync(true);
 }
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&VIEW==='tracker')try{const p=tkCur(tkLoad());tkFsAuto(p);tkGitAuto(p)}catch(e){}});
-window.addEventListener('focus',()=>{if(VIEW==='tracker')try{const p=tkCur(tkLoad());tkFsAuto(p);tkGitAuto(p)}catch(e){}});
-setInterval(()=>{if(!document.hidden&&VIEW==='tracker'){const p=(()=>{try{return tkCur(tkLoad())}catch(e){return null}})();if(p){TK_FS.chk[p.id]=0;tkFsAuto(p);tkGitAuto(p)}}},300000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&VIEW==='tracker')try{const p=tkCur(tkLoad());tkFsAuto(p);tkDirAuto();tkGitAuto(p)}catch(e){}});
+window.addEventListener('focus',()=>{if(VIEW==='tracker')try{const p=tkCur(tkLoad());tkFsAuto(p);tkDirAuto();tkGitAuto(p)}catch(e){}});
+setInterval(()=>{if(!document.hidden&&VIEW==='tracker'){const p=(()=>{try{return tkCur(tkLoad())}catch(e){return null}})();tkDirAuto();if(p){TK_FS.chk[p.id]=0;tkFsAuto(p);tkGitAuto(p)}}},15000);
 function tkGitLine(d,p){
   const repo=tkRepo(d,p),g=repo&&tkGitInfo(repo),top=tkTopOf(d,p),kids=top===p?tkKids(d,p):[];
   if(!g)return `<div class="tk-top-meta"><button type="button" class="tk-fold" data-tk="edit">🔗 Link GitHub / GitLab</button></div>`;
@@ -20426,6 +20533,9 @@ function trackerAction(a,v,b){
   if(a==='share'){tkShareStart(v);return}
   if(a==='share-stop'){tkShareStop(v);return}
   if(a==='share-copy'){const t=tkTopOf(d,d.people.find(y=>y.id===v));if(t?.share?.id){const u=tkShareUrl(t.share.id);navigator.clipboard?.writeText(u).then(()=>{TK.msg='View-only link copied ✓';redraw()},()=>{TK.msg='Link: '+u;redraw()})}return}
+  if(a==='dir-link'){tkDirLink();return}
+  if(a==='dir-sync'){tkDirSync(true,false);return}
+  if(a==='dir-unlink'){tkDirUnlink();return}
   if(a==='fs-link'){tkFsLink(v);return}
   if(a==='fs-now'){if(p){TK_FS.chk[p.id]=Date.now();tkFsSync(p.id,true,false)}return}
   if(a==='fs-unlink'){const x=d.people.find(y=>y.id===v);if(x){delete x.fsync;tkSave(d,null);tkFsH(v,null).catch(()=>{});TK.msg=`Stopped syncing “${x.name}” with a file. Its steps and to-do items stay.`}return redraw()}
