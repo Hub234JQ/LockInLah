@@ -129,6 +129,11 @@ def handler_for(snapshot, control, thumbnail):
                 position = body.get("position")
             except (ValueError, AttributeError):
                 action, position = None, None
+            if action == "autostart":
+                val = body.get("enable")
+                state = autostart(bool(val)) if isinstance(val, bool) else autostart()
+                self.reply(200, {"ok": True, "autostart": state})
+                return
             if action == "seek":
                 if isinstance(position, bool) or not isinstance(position, (int, float)) or not 0 <= position <= 86400:
                     self.reply(400, {"ok": False})
@@ -330,7 +335,7 @@ def install():
         shutil.copy2(here, INSTALLED)
     except OSError:
         return False  # cannot copy (in use): just run from here
-    if first and box("Installed. Start the music helper automatically when Windows starts?\n\n"
+    if (first or not autostart()) and box("Installed. Start the music helper automatically when Windows starts?\n\n"
                      "You can change this later from the LockInLah icon near the clock.", 0x24) == 6:
         autostart(True)
     elif autostart():
