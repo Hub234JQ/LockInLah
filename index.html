@@ -15411,6 +15411,7 @@ function fabItems(){
   const chat=document.getElementById('chatfab'),calc=document.getElementById('calc-panel');
   const aiOK=!!(chat&&ASKQ&&VIEW!=='gate'&&app.firstElementChild);
   return [
+    ['search',ic('search'),'Search',true,typeof CMD!=='undefined'&&CMD.open,ISADMIN?'Jump to any page (incl. Admin)':'Jump to any page'],
     ['ai','AI','Revi',aiOK,CHATOPEN,aiOK?'':'Open a question or Study to ask'],
     ['calc','＋−','Calculator',true,!!(calc&&!calc.hidden),''],
     ['timer','⏱','Timer',true,!!document.getElementById('timer-panel')&&!document.getElementById('timer-panel').hidden,timer.run||timerLeft()<timer.len?fmtT(timerLeft())+(timer.run?' left':' paused'):''],
@@ -15445,6 +15446,7 @@ function placeFabMenu(){
 }
 addEventListener('resize',placeFabMenu);
 function fabPick(id){
+  if(id==='search'){cmdOpen();return}
   if(id==='unpin'){unpinAllTools();return}
   if(id==='chat'){FR.msg='';FR.chat=FR.rows?.length===1?FR.rows[0].uid:null;if(FR.rows==null&&!FR.busy)FR.chat='__first';friendsPage();window.scrollTo(0,0);return}
   if(id==='ai'){if(CHATOPEN){chatClose();return}document.getElementById('chatfab')?.click();return}
@@ -17961,7 +17963,7 @@ function cmdRun(i){
   try{it.go();window.scrollTo(0,0)}catch(e){}
 }
 function cmdOpen(){
-  if(VIEW==='gate'||signedOutVisitor())return;
+  if(VIEW==='gate')return;
   if(CMD.open){cmdClose();return}
   CMD.open=true;CMD.q='';CMD.idx=0;
   const bd=document.createElement('div');bd.id='cmd-bd';bd.className='cmd-bd';bd.onclick=cmdClose;
