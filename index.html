@@ -5364,7 +5364,7 @@ function qDeepHTML(q,ord,sel){
       ord.forEach((orig,dispIdx)=>{
         if(ansSet.has(orig))return;
         const why=wArr[orig];
-        if(typeof why==='string'&&why.trim())wrRows.push({k:'ABCD'[dispIdx],why:why.trim(),isPick:picked.has(orig)});
+        if(typeof why==='string'&&why.trim())wrRows.push({k:'ABCD'[dispIdx],why:why.trim(),isPick:picked.has(dispIdx)});
       });
     }
     if(!simple&&!example&&!wrRows.length)return '';
@@ -5386,7 +5386,7 @@ function qDeepHTML(q,ord,sel){
       ${d.example?`<div class="exp-sec"><b>Example</b><div class="exp-ex">${fmt(d.example)}</div></div>`:''}
       ${wrRows.length?`<div class="exp-sec"><b>Why other options are wrong</b><ul class="exp-wr">${wrRows.map(w=>{
         const idx='ABCD'.indexOf(String(w.k).toUpperCase());
-        const isPick=ord&&idx>=0&&picked.has(ord[idx]);
+        const isPick=idx>=0&&picked.has(idx);
         return `<li><span class="ek">${esc(String(w.k).toUpperCase())}</span><span>${fmt(w.why)}${isPick?'<span class="ey">your pick</span>':''}</span></li>`;
       }).join('')}</ul></div>`:''}
     </div>`;
