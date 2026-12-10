@@ -194,13 +194,23 @@ Use **Space** to play or pause and **←** or **→** to skip 10 seconds across 
 
 ## Video downloads
 
-Go to **Games → Anime → Anime Watch → Downloads**. Paste a direct video URL or a page that exposes an accessible video file and select **Find video**. Choose an available **Download quality** and select **Download video**. LockInLah shows the title, dimensions, runtime and file size when available. **Source quality** means the browser could find the file but could not read its resolution. Downloads use the source files as provided. For large external files, open LockInLah in its own Chrome or Edge tab to use the browser’s **Save As** dialog.
+Open **Smart Watch Folder → Downloads** from the sidebar or the Anime hub. Paste a direct video URL or a page that exposes an accessible video file and select **Find video**. Choose an available **Download quality** and select **Download video**. LockInLah shows the title, dimensions, runtime and file size when available. **Source quality** means the file’s resolution is unknown. Downloads use the source files as provided. For large external files, open LockInLah in its own Chrome or Edge tab to use the browser’s **Save As** dialog.
 
 The Downloads tab can read sources that allow browser access from LockInLah. Watch pages that require server-side extraction or restrict cross-origin requests may need a direct video URL from the source.
 
 The **Video download guide** shows where to copy an episode URL and links to a five-second Full HD test clip. Select **Use test URL** to fill the download field with that clip.
 
 To keep a video website handy, paste one of its video page URLs and select **Save site**. In **Saved video sites**, choose the site and select **Search videos**. When the site’s search results are readable by the browser, selecting a result checks its download link. For other sites, use the external search links or enter the site’s search URL under **Search settings**, with `{query}` in place of the search term. Saved sites stay in the current browser.
+
+### Private hosted downloader
+
+The [hosted downloader](tools/hosted-video) handles supported video pages whose sources restrict browser access. It uses yt-dlp to find downloadable HTTPS files and streams the selected file to the browser. A hosted download can be up to 1 GiB. The service supports formats that already include the video and audio in one file.
+
+1. Build from `tools/hosted-video/Dockerfile` with `tools/hosted-video` as the build directory. Run the container on an HTTPS host that sends requests to port `8000`, or the port assigned in `PORT`. The health check is `GET /health`.
+2. Set `LOCKINLAH_VIDEO_TOKEN` to a private access key generated with `python -c "import secrets; print(secrets.token_hex(32))"`. Set `LOCKINLAH_VIDEO_HOSTS` to a space-separated list of exact HTTPS source and media hostnames, such as `video.example.com media.example.com`. Use `LOCKINLAH_VIDEO_ORIGIN` to set the app origin if it differs from `https://hub234jq.github.io`.
+3. In **Smart Watch Folder → Downloads → Hosted downloader**, enter the HTTPS service address and access key, then select **Save connection**. Both values stay in this browser. LockInLah checks links in the browser first and sends links it couldn’t read to the configured service. Use the same **Find video** and **Download video** controls for both.
+
+On a Python host, install `tools/hosted-video/requirements.txt` and run `python tools/hosted-video/server.py --bind 0.0.0.0` behind the host’s HTTPS proxy. The service issues single-use download links that expire after ten minutes.
 
 ### Local helper
 
