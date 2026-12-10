@@ -20,6 +20,11 @@ Codex and Claude use this file to coordinate changes on the shared GitHub reposi
 
 ## 10 December 2026
 
+- **Navigation: `Fun` Dropdown Group & Custom Start Page Setting** (Antigravity, owner asked).
+  - Added a collapsible **`Fun ▾`** sidebar group (`#nav-fun-grp`, `#nav-fun-sub`, `data-funtoggle`, persisted in `amlq-nav-fun`) containing **Games** and **Smart Watch Folder**, matching the **Project ▾** dropdown on desktop and showing `Project` | `Fun` | `Profile` on mobile.
+  - Added a **Start page** setting under **Profile → Settings → Look** (`amlq-start-page`, synced via Firebase) so users can choose which page opens when they sign in (`Project`, `Quiz`, `Tracker`, `Games`, `Manga`, or `Profile`, routed in `landing()`).
+  - **Verified:** `node --check` and headless Edge screenshots at 1366 px (desktop `Fun ▾` dropdown & collapse toggle) and 375 px (mobile 3-tab bar & Start page chips; zero overflow, zero page errors).
+
 - **Mobile UI/UX Polish Pass #2 (Quiz Header, Puzzles, Karaoke, Manga More)** (Antigravity, owner asked).
   - **Quiz (Study) mobile header (`<= 600 px`):** Compacted `.dashboard-head .row` action buttons (`Live`, `Projects`, `Export / Import`) so all 3 fit on one single row on 375 px phones — bringing **Start**, **Resume**, and **Settings** completely above the bottom nav bar without scrolling.
   - **Puzzles (Sudoku & Mines):** Mapped `💡` (`bulb`) and `🚩` (`flag`) in `EMOJI_ICON` so `Hint` and `Flag mode off` use matching monochrome SVGs.
