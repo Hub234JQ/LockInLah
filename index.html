@@ -3571,7 +3571,9 @@ const ICONS={
   lock:'<rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>',
   shield:'<path d="M12 3 4 6v6c0 4.5 3.4 8 8 9 4.6-1 8-4.5 8-9V6z"/>',
   dot:'<circle cx="12" cy="12" r="5" fill="#3fb950" stroke="none"/>',
-  wave:'<path d="M7 11V6a1.5 1.5 0 0 1 3 0v5M10 10V4.5a1.5 1.5 0 0 1 3 0V10M13 10V5.5a1.5 1.5 0 0 1 3 0V12M16 9.5a1.5 1.5 0 0 1 3 0V14a7 7 0 0 1-7 7c-2.5 0-4-1-5.5-2.8L4 14.5a1.6 1.6 0 0 1 2.4-2l.6.7"/>'
+  wave:'<path d="M7 11V6a1.5 1.5 0 0 1 3 0v5M10 10V4.5a1.5 1.5 0 0 1 3 0V10M13 10V5.5a1.5 1.5 0 0 1 3 0V12M16 9.5a1.5 1.5 0 0 1 3 0V14a7 7 0 0 1-7 7c-2.5 0-4-1-5.5-2.8L4 14.5a1.6 1.6 0 0 1 2.4-2l.6.7"/>',
+  chevl:'<path d="m15 6-6 6 6 6"/>',
+  chevr:'<path d="m9 6 6 6-6 6"/>'
 };
 const ic=n=>ICONS[n]?`<svg class="svi" viewBox="0 0 24 24" width="1.15em" height="1.15em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n]}</svg>`:'';
 const THEME_KEY='amlq-theme';
@@ -8385,7 +8387,7 @@ function gamesPage(){
     ...Object.entries(ARC_GAMES).filter(([k])=>!ARC_PUZ.includes(k)).map(([k,g])=>tile('arc-'+k,g.icon,g.name,k==='karaoke'?'Sing with lyrics and a pitch guide.':g.desc))].join('');
   app.innerHTML=`<div class="gm-page">
     <header class="dashboard-head gm-head"><h2>Games</h2><button type="button" class="chip gm-coins" data-a="leaderboard" data-v="coins" aria-label="Coins leaderboard, ${coins().toLocaleString()} coins">${coinTag()}</button></header>
-    ${bonusQuizOwner()?'<button type="button" class="btn alt watch-folder-mobile" data-a="restricted-anime-bonus-tab">'+ic('film')+'<span>Smart Watch Folder</span><span class="gm-go" aria-hidden="true">→</span></button>':''}
+    ${bonusQuizOwner()?'<button type="button" class="btn alt watch-folder-mobile" data-a="restricted-anime-bonus-tab">'+ic('film')+'<span>Smart Watch Folder</span><span class="gm-go" aria-hidden="true">'+ic('chevr')+'</span></button>':''}
     <section class="gm-grid" aria-label="Choose a game">${tiles}</section>
     ${guest?'<aside class="guest-games"><p class="mut">Sign in to save coins and host games.</p><button type="button" class="chip" data-a="see-login">Sign in</button></aside>':''}
   </div>`;
@@ -9733,13 +9735,13 @@ function mgRenderReader(){
   el.className=`mg-reader bg-${cfg.bg}${MG.uiHide?' ui-hide':''}${MG_VO.on?' vo-lock':''}`;
   let body='';
   if(r.loading)body=`<div class="mg-r-paged"><p>Loading chapter pages…</p></div>`;
-  else if(r.err)body=`<div class="mg-r-paged"><div style="text-align:center;padding:24px;max-width:420px;display:flex;flex-direction:column;gap:12px;align-items:center"><p style="margin:0;line-height:1.5">${esc(r.err)}</p><div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center">${hasPrev?'<button class="mg-r-btn" data-mg-r="prev-ch">← Prev chapter</button>':''}${hasNext?'<button class="mg-r-btn" data-mg-r="next-ch">Next chapter →</button>':''}<button class="mg-r-btn" data-mg-r="close">Back to chapters</button></div></div></div>`;
+  else if(r.err)body=`<div class="mg-r-paged"><div style="text-align:center;padding:24px;max-width:420px;display:flex;flex-direction:column;gap:12px;align-items:center"><p style="margin:0;line-height:1.5">${esc(r.err)}</p><div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center">${hasPrev?`<button class="mg-r-btn" data-mg-r="prev-ch">${ic('chevl')} Prev chapter</button>`:''}${hasNext?`<button class="mg-r-btn" data-mg-r="next-ch">Next chapter ${ic('chevr')}</button>`:''}<button class="mg-r-btn" data-mg-r="close">Back to chapters</button></div></div></div>`;
   else if(cfg.mode==='webtoon'){
     body=`<div class="mg-r-strip fit-${cfg.fit}" data-mg-r="tap-strip">${r.pages.map((u,i)=>{
       const eager=i>=Math.max(0,r.page-1)&&i<=r.page+4;
       return `<img src="${esc(mgSafeUrl(u))}" alt="Page ${i+1}" loading="${eager?'eager':'lazy'}"${i===r.page?' fetchpriority="high"':''} decoding="async" referrerpolicy="no-referrer" data-mg-p="${i}" data-mg-alt="${esc(mgSafeUrl(r.altPages?.[i]||''))}">`;
     }).join('')}
-      <div class="mg-r-end">${hasPrev?'<button class="mg-r-btn" data-mg-r="prev-ch">← Previous chapter</button>':''}${hasNext?'<button class="mg-r-btn" data-mg-r="next-ch">Next chapter →</button>':''}<button class="mg-r-btn" data-mg-r="close">Done reading</button></div></div>`;
+      <div class="mg-r-end">${hasPrev?`<button class="mg-r-btn" data-mg-r="prev-ch">${ic('chevl')} Previous chapter</button>`:''}${hasNext?`<button class="mg-r-btn" data-mg-r="next-ch">Next chapter ${ic('chevr')}</button>`:''}<button class="mg-r-btn" data-mg-r="close">Done reading</button></div></div>`;
   }else{
     const curUrl=r.pages[r.page]||'';
     body=`<div class="mg-r-paged fit-${cfg.fit}" data-mg-r="tap-paged"><img src="${esc(mgSafeUrl(curUrl))}" alt="Page ${r.page+1} of ${tot}" referrerpolicy="no-referrer" data-mg-p="${r.page}" data-mg-alt="${esc(mgSafeUrl(r.altPages?.[r.page]||''))}"></div>`;
@@ -9747,7 +9749,7 @@ function mgRenderReader(){
   const opt=(k,vals)=>vals.map(([v,l])=>`<button type="button" class="${cfg[k]===v?'on':''}" data-mg-opt="${k}" data-v="${v}">${l}</button>`).join('');
   el.innerHTML=`
     <div class="mg-r-top">
-      <button type="button" class="mg-r-btn" data-mg-r="close" aria-label="Exit reader">←</button>
+      <button type="button" class="mg-r-btn" data-mg-r="close" aria-label="Exit reader">${ic('chevl')}</button>
       ${!r.local&&MG.chapters.length?'<button type="button" class="mg-r-btn" data-mg-r="chapters" aria-label="Chapters">☰</button>':''}
       <div class="mg-r-title"><b>${esc(r.manga?.title||'Manga')}</b><small>${esc(chLabel)}</small></div>
       <button type="button" class="mg-r-btn${MG_VO.on?' vo-on':''}" data-mg-r="voice" aria-label="Voice-over" title="Expressive Voice-Over">${MG_VO_SVG(MG_VO.on)}</button>
@@ -9893,7 +9895,7 @@ function mgRenderLinkedManga({item,url}){
   const secure=url.protocol==='https:';
   app.innerHTML=`<section class="mg-link-view">
     <header class="mg-head">
-      <button type="button" class="chip" data-a="mg-close-link">← Catalog</button>
+      <button type="button" class="chip" data-a="mg-close-link">${ic('chevl')}<span>Catalog</span></button>
       <h2>${esc(item.name)}</h2>
       <a class="btn alt" href="${address}" target="_blank" rel="noopener noreferrer">Open original ↗</a>
     </header>
@@ -9972,7 +9974,7 @@ function mgRenderLinkCatalog(nav){
   const items=catalog.visible=titles.filter(item=>item.name.toLowerCase().includes(catalog.query.toLowerCase()));
   if(catalog.sort==='latest')items.sort((a,b)=>(b.added||0)-(a.added||0));
   app.innerHTML=`<div class="mg-link-view">
-    <header class="mg-head"><button type="button" class="backbtn" data-a="mg-close-catalog" aria-label="Back to Sources">‹</button><h2>${esc(catalog.item.name)}</h2>
+    <header class="mg-head"><button type="button" class="backbtn" data-a="mg-close-catalog" aria-label="Back to Sources">${ic('chevl')}</button><h2>${esc(catalog.item.name)}</h2>
       <a class="chip" href="${esc(catalog.url.href)}" target="_blank" rel="noopener noreferrer">Open original ↗</a></header>
     ${titles.length?`<form class="mg-search" id="mg-link-search"><input type="search" name="q" value="${esc(catalog.query)}" placeholder="${catalog.item.feed?'Search catalog titles…':'Search saved titles…'}" aria-label="Search saved catalog"><button type="submit" class="btn">Search</button></form>`:''}
     <div class="mg-src-row">
@@ -10082,7 +10084,7 @@ function mangaPage(){
     </div>`;
 
     app.innerHTML=`<div class="mg-head">
-      <button type="button" class="backbtn" data-a="mg-back" title="Back to Manga" aria-label="Back to Manga">‹</button>
+      <button type="button" class="backbtn" data-a="mg-back" title="Back to Manga" aria-label="Back to Manga">${ic('chevl')}</button>
       <h2>Manga</h2>
       <button type="button" class="chip" data-a="mg-setup">⚙ Source</button>
     </div>
@@ -10246,7 +10248,7 @@ function mangaPage(){
           <button type="button" class="chip" data-a="mg-open-local">Open</button>
         </div>
       </div>
-      <button type="button" class="btn alt" data-a="mg-exit" style="width:100%;min-height:46px;justify-content:center">← Back to LockInLah</button>
+      <button type="button" class="btn alt" data-a="mg-exit" style="width:100%;min-height:46px;justify-content:center">${ic('chevl')}<span>Back to LockInLah</span></button>
     </div>`;
   }else if(MG.activeSrc){
     const sObj=mgAllSources().find(x=>x.id===MG.activeSrc)||MG_BUILTIN_SOURCES[0];
@@ -10350,7 +10352,7 @@ function mangaPage(){
   }
 
   app.innerHTML=`<div class="mg-head">
-    ${MG.activeSrc?'<button type="button" class="backbtn" data-a="mg-src-back" title="Back to Sources" aria-label="Back to Sources">‹</button>':'<button type="button" class="chip" data-a="mg-exit" title="Back to LockInLah" style="min-height:36px;padding:6px 12px">← Games</button>'}
+    ${MG.activeSrc?`<button type="button" class="backbtn" data-a="mg-src-back" title="Back to Sources" aria-label="Back to Sources">${ic('chevl')}</button>`:`<button type="button" class="chip" data-a="mg-exit" title="Back to LockInLah" style="min-height:36px;padding:6px 12px">${ic('chevl')}<span>Back</span></button>`}
     <h2>${esc(headTitle)}</h2>
     ${MG.tab==='updates'&&lib.length?`<button type="button" class="chip" data-a="mg-upd-check" ${MG.updBusy?'disabled':''} title="Check for updates" aria-label="Check for updates" style="margin-left:auto;min-height:36px;padding:6px 12px">${MG.updBusy?'Checking…':'↻ Refresh'}</button>`:''}
     ${MG.tab==='history'&&Object.values(mgProg()).some(e=>e?.manga&&e?.last)?`<button type="button" class="chip" data-a="mg-hist-clear" title="Clear all history" style="margin-left:auto;min-height:36px;padding:6px 12px">Clear all</button>`:''}
@@ -13326,7 +13328,7 @@ function projects(){
       const trkHTML=trks==null?'<p class="mut">Sign in to use the Tracker.</p>'
         :trks.length?`<ul class="ed-trk">${trks.map(x=>{const left=(x.todo||[]).filter(t=>!t.done).length,steps=(x.steps||[]).length;return `<li><div><b>${esc(x.name)}</b><span class="mut">${steps} step${steps===1?'':'s'} · ${left} to do${x.repo?' · 🔗 '+esc(x.repo):''}</span></div>${isOpen?`<button class="chip" data-a="ed-tk" data-v="${esc(x.id)}">✏️ Edit</button>`:''}</li>`}).join('')}</ul>${isOpen?'':'<p class="mut">Open this project to edit its tracker.</p>'}`
         :`<p class="mut">No tracker yet.</p>${isOpen?'<button class="chip" data-a="tracker-open">Open Tracker</button>':''}`;
-      h=`<div class="top"><button class="btn alt" data-a="edback">← Projects</button></div><div class="gap"></div>
+      h=`<div class="top"><button class="btn alt" data-a="edback">${ic('chevl')}<span>Projects</span></button></div><div class="gap"></div>
       <section class="zone"><h3 style="margin-bottom:12px">📁 Edit project</h3>
       <label class="lbl" for="edname" style="display:block;margin-top:0">Project name</label><input type="text" id="edname" maxlength="60" value="${esc(p.name)}">
       <div class="gap"></div><div class="row"><button class="btn" data-a="edsave">Save name</button><button class="btn alt" data-a="edback">Cancel</button></div><p class="mut" id="edmsg" role="status">${esc(EDMSG)}</p></section>
@@ -13354,7 +13356,7 @@ function projects(){
     }
     app.innerHTML=h;return;
   }
-  h=`<div class="top"><button class="btn alt" data-a="npcancel">← Projects</button></div><div class="gap"></div><section class="zone"><h3 style="margin-bottom:6px">${tgt?'Add files to "'+esc(tgt.name)+'"':'New project'}</h3>`;
+  h=`<div class="top"><button class="btn alt" data-a="npcancel">${ic('chevl')}<span>Projects</span></button></div><div class="gap"></div><section class="zone"><h3 style="margin-bottom:6px">${tgt?'Add files to "'+esc(tgt.name)+'"':'New project'}</h3>`;
   if(MAN){
     h+=`<p class="mut" style="margin:0 0 12px"><b>Step 2 of 2.</b> Read ${MAN.srcs.length} source${MAN.srcs.length>1?'s':''}: ${esc(MAN.srcs.map(s=>s.name).join(', '))}.${MAN.warn.length?'<br>'+esc(MAN.warn.join(' ')):''}</p>
     ${MAN.srcs.length>1?`<p style="margin:0 0 6px"><b>Part ${MAN.part+1} of ${MAN.srcs.length}:</b> ${esc(MAN.srcs[MAN.part].name)}</p><div class="man-steps" aria-hidden="true">${MAN.srcs.map((_,i)=>`<i class="${i<MAN.part?'done':i===MAN.part?'now':''}"></i>`).join('')}</div>`:''}
@@ -16331,7 +16333,7 @@ function tkViewClose(){
 function tkViewPage(){
   VIEW='tkview';RV=null;try{applyTheme()}catch(e){}
   const D=TKV.data,ppl=tkArr(D?.people);
-  let h=`<div class="dashboard-head"><div class="row" style="align-items:center;gap:12px;justify-content:space-between"><h2>📋 ${esc(D?.name||'Tracker')}</h2><button class="chip" data-tkv="close">${(()=>{try{return signedUser()?'← Back to my site':'LockInLah home'}catch(e){return 'Close'}})()}</button></div><p class="mut" style="margin-top:6px">👁 View only · shared from LockInLah${D?.at?.toDate?' · updated '+esc(tkWhen(D.at.toDate().getTime())):''}</p></div>`;
+  let h=`<div class="dashboard-head"><div class="row" style="align-items:center;gap:12px;justify-content:space-between"><h2>📋 ${esc(D?.name||'Tracker')}</h2><button class="chip" data-tkv="close">${(()=>{try{return signedUser()?ic('chevl')+'<span>Back to my site</span>':'LockInLah home'}catch(e){return 'Close'}})()}</button></div><p class="mut" style="margin-top:6px">👁 View only · shared from LockInLah${D?.at?.toDate?' · updated '+esc(tkWhen(D.at.toDate().getTime())):''}</p></div>`;
   if(!D){app.innerHTML=h+`<div class="gap"></div><section class="zone"><p class="mut" role="status">${esc(TKV.err||'Loading…')}</p></section>`;return}
   if(!ppl.some(x=>x.id===TKV.sel))TKV.sel=ppl[0]?.id||'';
   const p=ppl.find(x=>x.id===TKV.sel);if(!p){app.innerHTML=h;return}
@@ -16660,7 +16662,7 @@ function tkImportHTML(){
         ${field('Code file','codefile',s.code?.file,'maxlength="120"')}<label class="field">Code snippet (max 40 lines)<textarea data-f="code" rows="4" spellcheck="false" class="tk-codein">${esc(s.code?.text||'')}</textarea></label>
         ${field('Merge or pull request link','link',s.link,'maxlength="300" placeholder="https://…"')}</details></div>`).join('')}
       <h4 class="tk-pvh">To do (${p.todo.length})</h4>${p.todo.length?'':'<p class="mut">None found.</p>'}${p.todo.map((t,k)=>`<div class="row tk-pvtodo" data-ti="${k}"><input type="checkbox" data-f="done"${t.done?' checked':''} aria-label="Done"><input type="text" data-f="section" value="${esc(t.section)}" aria-label="Section" maxlength="60" class="tk-pvsec"><input type="text" data-f="text" value="${esc(t.text)}" aria-label="Item" maxlength="300"><input type="text" data-f="note" value="${esc(t.note)}" aria-label="Note" placeholder="Note" maxlength="300" class="tk-pvsec"><button type="button" class="tk-x" data-tk="pv-del-todo" data-tv="${i}:${k}" aria-label="Remove item" title="Remove item">×</button></div>`).join('')}</fieldset>`).join('')}
-    ${tkTargetHTML()}<div class="row" style="margin-top:14px"><button class="btn" data-tk="pv-save">${TK.target?'Add to tracker':D.people.length>1?'Save all '+D.people.length+' trackers':'Save tracker'}</button><button class="btn alt" data-tk="pv-back">← Back</button></div></section>`;
+    ${tkTargetHTML()}<div class="row" style="margin-top:14px"><button class="btn" data-tk="pv-save">${TK.target?'Add to tracker':D.people.length>1?'Save all '+D.people.length+' trackers':'Save tracker'}</button><button class="btn alt" data-tk="pv-back">${ic('chevl')}<span>Back</span></button></div></section>`;
 }
 /* import into: a new tracker per file, or add to one you already have */
 function tkTargetHTML(dis=''){
