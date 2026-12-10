@@ -17890,7 +17890,7 @@ window.addEventListener('popstate',()=>{
   try{history.pushState({lilGuard:2,v:VIEW},'')}catch{}
   if(now-APP_BACK_AT<3200){
     APP_BACK_AT=0;
-    showModal('Leave LockInLah?','Do you want to exit the app? You can also swipe up from the bottom to switch apps.','Stay',()=>{topUpMobileGuard()},false,()=>{try{history.go(-3)}catch{}},'Leave');
+    showModal('Leave LockInLah?','Do you want to exit the app? You can also swipe up from the bottom to switch apps.','Leave',()=>{try{history.go(-3)}catch{}},true,undefined,'Stay');
   }else{
     APP_BACK_AT=now;
   }
