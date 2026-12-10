@@ -9,13 +9,16 @@ import os
 import re
 import secrets
 import selectors
+import shutil
 import socket
 import ssl
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
 from urllib.parse import quote, urljoin, urlsplit
 
 HOST_PATTERN = re.compile(r'[a-z0-9-]+(?:\.[a-z0-9-]+)+')
@@ -24,6 +27,8 @@ TICKET_PATTERN = re.compile(r'/download/([A-Za-z0-9_-]{43})')
 VIDEO_TYPES = {'mp4': 'video/mp4', 'webm': 'video/webm', 'mov': 'video/quicktime',
                'mkv': 'video/x-matroska', 'm4v': 'video/mp4'}
 MAX_BYTES = 1024 ** 3
+MERGE_BYTES = 400 * 1024 ** 2
+MERGE_SECONDS = 85
 TIMEOUT = 15
 TICKET_SECONDS = 600
 MAX_TICKETS = 48
@@ -161,15 +166,28 @@ def attachment_title(value):
     return title[:100] or 'Video'
 
 
-def direct_files(info, policy):
-    files = []
+def direct_files(info, policy, can_merge=False):
+    files, video_tracks = [], []
+    audio_track = None
     seen = set()
     for source in reversed(info.get('formats') or [info]):
         url = source.get('url')
         extension = source.get('ext')
-        if (extension not in VIDEO_TYPES or source.get('protocol') != 'https'
-                or source.get('has_drm') or source.get('vcodec') == 'none'
-                or source.get('acodec') == 'none'):
+        if source.get('protocol') != 'https' or source.get('has_drm'):
+            continue
+        video_codec = str(source.get('vcodec') or '')
+        audio_codec = str(source.get('acodec') or '')
+        audio_only = video_codec == 'none'
+        video_only = audio_codec == 'none'
+        if audio_only:
+            if (not can_merge or audio_track or extension not in {'m4a', 'mp4'}
+                    or not audio_codec.startswith(('aac', 'mp4a'))):
+                continue
+        elif video_only:
+            if (not can_merge or extension != 'mp4' or not video_codec.startswith(('avc1', 'h264'))
+                    or not positive_number(source.get('height'))):
+                continue
+        elif extension not in VIDEO_TYPES:
             continue
         try:
             policy.address(url)
@@ -177,7 +195,6 @@ def direct_files(info, policy):
             continue
         if url in seen:
             continue
-        seen.add(url)
         dimensions = {}
         for name in ('width', 'height', 'filesize'):
             value = source.get(name)
@@ -187,10 +204,26 @@ def direct_files(info, policy):
                    if name.lower() in ('referer', 'user-agent') and isinstance(value, str)
                    and len(value) <= 4096 and value.isascii()
                    and all(32 <= ord(char) <= 126 for char in value)}
-        files.append({'url': url, 'extension': extension, 'headers': headers, **dimensions})
-        if len(files) == 12:
-            break
-    return sorted(files, key=lambda item: item.get('height', 0), reverse=True)
+        file = {'url': url, 'extension': extension, 'headers': headers, **dimensions}
+        if (audio_only or video_only) and file.get('size', 0) >= MERGE_BYTES:
+            continue
+        seen.add(url)
+        if audio_only:
+            audio_track = file
+        elif video_only:
+            video_tracks.append(file)
+        else:
+            files.append(file)
+    if audio_track:
+        heights = {file.get('height') for file in files}
+        for video in video_tracks:
+            height = video['height']
+            if height in heights or video.get('size', 0) + audio_track.get('size', 0) > MERGE_BYTES:
+                continue
+            files.append({'extension': 'mp4', 'video_track': video, 'audio_track': audio_track,
+                          **{key: video[key] for key in ('width', 'height') if key in video}})
+            heights.add(height)
+    return sorted(files, key=lambda item: item.get('height', 0), reverse=True)[:12]
 
 
 def open_file(file, policy):
@@ -215,6 +248,55 @@ def open_file(file, policy):
             raise
         connection.close()
     raise SourceError('The source redirected the download too many times.')
+
+
+def stage_track(track, target, policy, allowed_types, limit, deadline):
+    connection, response = open_file(track, policy)
+    try:
+        length = response.getheader('Content-Length', '')
+        mime = response.getheader('Content-Type', '').split(';')[0].lower().strip()
+        if mime not in allowed_types:
+            raise SourceError('The source did not send the requested media track.')
+        if length.isdecimal() and int(length) > limit:
+            raise SourceError('The tracks exceed the hosted merge limit.')
+        size = 0
+        with target.open('wb') as output:
+            while time.monotonic() < deadline:
+                chunk = response.read1(min(65536, limit - size + 1))
+                if not chunk:
+                    if not size or length.isdecimal() and size != int(length):
+                        raise SourceError('The source sent an incomplete media track.')
+                    return size
+                size += len(chunk)
+                if size > limit:
+                    raise SourceError('The tracks exceed the hosted merge limit.')
+                output.write(chunk)
+        raise SourceError('Preparing the tracks took too long.')
+    finally:
+        connection.close()
+
+
+def merge_tracks(file, folder, policy, ffmpeg):
+    deadline = time.monotonic() + MERGE_SECONDS
+    video, audio, output = (folder / name for name in ('video.mp4', 'audio.m4a', 'combined.mp4'))
+    video_types = {'video/mp4', 'application/octet-stream'}
+    size = stage_track(file['video_track'], video, policy, video_types, MERGE_BYTES, deadline)
+    stage_track(file['audio_track'], audio, policy, video_types | {'audio/mp4', 'audio/x-m4a'},
+                MERGE_BYTES - size, deadline)
+    local_mp4 = ['-f', 'mov', '-protocol_whitelist', 'file', '-enable_drefs', '0']
+    remaining = deadline - time.monotonic()
+    if remaining <= 0:
+        raise SourceError('Preparing the tracks took too long.')
+    try:
+        subprocess.run([ffmpeg, '-nostdin', '-v', 'error', *local_mp4, '-i', str(video),
+                        *local_mp4, '-i', str(audio), '-map', '0:v:0', '-map', '1:a:0',
+                        '-c', 'copy', '-movflags', '+faststart', str(output)], check=True,
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=remaining)
+    except subprocess.TimeoutExpired as exc:
+        raise SourceError('Preparing the tracks took too long.') from exc
+    except subprocess.CalledProcessError as exc:
+        raise SourceError('The video and audio could not be combined.') from exc
+    return output
 
 
 class DownloadApi(QuietHandler):
@@ -267,7 +349,7 @@ class DownloadApi(QuietHandler):
             url = payload['url']
             self.server.policy.address(url)
             info = inspect_video(url, self.server.proxy_port)
-            files = direct_files(info, self.server.policy)
+            files = direct_files(info, self.server.policy, can_merge=bool(self.server.ffmpeg))
             if not files:
                 raise SourceError('The source did not return a directly downloadable video file.')
             title = str(info.get('title') or 'Video')[:300]
@@ -300,7 +382,10 @@ class DownloadApi(QuietHandler):
             if file is None:
                 self.send_json(404, {'error': 'This download expired. Find the video again.'})
                 return
-            self.stream_file(file)
+            if file.get('audio_track'):
+                self.stream_merged(file)
+            else:
+                self.stream_file(file)
         finally:
             self.server.downloads.release()
 
@@ -319,6 +404,27 @@ class DownloadApi(QuietHandler):
             if size.isdecimal() and int(size) > MAX_BYTES:
                 self.send_json(413, {'error': 'This video exceeds the hosted download limit.'})
                 return
+            self.send_attachment(file, response, int(size) if size.isdecimal() else None)
+        finally:
+            connection.close()
+
+    def stream_merged(self, file):
+        with tempfile.TemporaryDirectory(prefix='lockinlah-merge-') as folder:
+            try:
+                output = merge_tracks(file, Path(folder), self.server.policy, self.server.ffmpeg)
+                size = output.stat().st_size
+                stream = output.open('rb')
+            except SourceError as exc:
+                self.send_json(502, {'error': str(exc)})
+                return
+            except (OSError, http.client.HTTPException, ValueError):
+                self.send_json(502, {'error': 'The source could not deliver the video and audio tracks.'})
+                return
+            with stream:
+                self.send_attachment(file, stream, size)
+
+    def send_attachment(self, file, stream, size):
+        try:
             self.send_response(200)
             self.send_header('Cache-Control', 'no-store')
             self.send_header('Referrer-Policy', 'no-referrer')
@@ -326,18 +432,18 @@ class DownloadApi(QuietHandler):
             self.send_header('Content-Type', VIDEO_TYPES[file['extension']])
             self.send_header('Content-Disposition',
                              f"attachment; filename=video.{file['extension']}; filename*=UTF-8''{quote(file['filename'])}")
-            chunked = not size.isdecimal()
+            chunked = size is None
             if chunked:
                 self.send_header('Transfer-Encoding', 'chunked')
             else:
-                self.send_header('Content-Length', size)
+                self.send_header('Content-Length', str(size))
             self.send_header('Connection', 'close')
             self.close_connection = True
             self.end_headers()
             remaining = MAX_BYTES
             deadline = time.monotonic() + TICKET_SECONDS
             while time.monotonic() < deadline:
-                chunk = response.read(min(65536, remaining + 1))
+                chunk = stream.read(min(65536, remaining + 1))
                 if not chunk:
                     if chunked:
                         self.wfile.write(b'0\r\n\r\n')
@@ -352,8 +458,6 @@ class DownloadApi(QuietHandler):
                 remaining -= len(chunk)
         except (OSError, http.client.HTTPException):
             pass
-        finally:
-            connection.close()
 
 
 class Downloader(ThreadingHTTPServer):
@@ -363,6 +467,7 @@ class Downloader(ThreadingHTTPServer):
         self.authorization = f'Bearer {token}'.encode()
         self.policy = policy
         self.proxy_port = proxy_port
+        self.ffmpeg = shutil.which('ffmpeg')
         self.probes = threading.BoundedSemaphore(2)
         self.downloads = threading.BoundedSemaphore(2)
         self.tickets = {}
@@ -381,7 +486,7 @@ class Downloader(ThreadingHTTPServer):
                 name = f"{attachment_title(title)}.{file['extension']}"
                 self.tickets[ticket] = (expires, {**file, 'filename': name})
                 public = {key: file[key] for key in ('width', 'height', 'size') if key in file}
-                issued.append({**public, 'filename': name, 'ticket': ticket})
+                issued.append({**public, 'filename': name, 'ticket': ticket, 'merged': bool(file.get('audio_track'))})
         return issued
 
     def redeem(self, ticket):

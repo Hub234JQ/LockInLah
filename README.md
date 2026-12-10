@@ -191,7 +191,7 @@ In **Compilation**, set the clip length in seconds and the total in minutes. The
 
 Use **Space** to play or pause and **←** or **→** to skip 10 seconds across clip boundaries. Click or tap the picture to play or pause. The volume slider remembers your last level. The controls sit below the picture so subtitles stay visible.
 
-**Download video** exports one MP4 with audio on the device. You can switch pages inside LockInLah while it works. Keep the browser tab open. Export progress and cancellation are available from other pages. **Back to setup** asks before closing the player, and a running export continues after you confirm. If the faster encoder is unavailable, choose **Export in real time**. **Fastest · source resolution** copies compatible video and matches the audio separately when needed. Mixed video formats encode at the largest source resolution. Choose **Fast · 360p** when a smaller file is more important.
+**Download video** exports one video with audio on the device. You can switch pages inside LockInLah while it works. Keep the browser tab open. Export progress and cancellation are available from other pages. **Back to setup** asks before closing the player, and a running export continues after you confirm. **Full HD · 1080p** exports at 1920 × 1080 with 30 fps. Detail depends on the source. If the faster MP4 encoder is unavailable, choose **Export in real time** to use the selected resolution and your browser’s encoder. **Fastest · source resolution** copies compatible video and matches the audio separately when needed. Mixed video formats encode at the largest source resolution. Choose **Fast · 360p** when a smaller file is more important.
 
 ## Video downloads
 
@@ -205,7 +205,7 @@ To keep a video website handy, paste one of its video page URLs and select **Sav
 
 ### Private hosted downloader
 
-The [hosted downloader](tools/hosted-video) handles supported video pages whose sources restrict browser access. It uses yt-dlp to find downloadable HTTPS files and streams the selected file to the browser. A hosted download can be up to 1 GiB. The service supports formats that already include the video and audio in one file.
+The [hosted downloader](tools/hosted-video) handles supported video pages whose sources restrict browser access. It uses yt-dlp to find downloadable HTTPS files and supports direct downloads up to 1 GiB. When a source offers a higher-resolution H.264 MP4 video track and a compatible AAC audio track separately, the service can join them without re-encoding. The two tracks can be up to 400 MiB in total. If the source only offers a lower resolution, that is the quality available for download.
 
 The [Render Blueprint](render.yaml) sets up a Free Docker web service in Singapore and generates the access key. Open the deploy link, sign into Render, and enter the exact source and media hostnames in `LOCKINLAH_VIDEO_HOSTS`. When the service is live, copy its HTTPS address and the generated `LOCKINLAH_VIDEO_TOKEN` from **Environment**, then save them in **Smart Watch Folder → Downloads → Hosted downloader**. [Deploy to Render](https://render.com/deploy?repo=https%3A%2F%2Fgithub.com%2FHub234JQ%2FLockInLah)
 
@@ -215,7 +215,7 @@ For another host, use the Docker setup below.
 2. Set `LOCKINLAH_VIDEO_TOKEN` to a private access key generated with `python -c "import secrets; print(secrets.token_hex(32))"`. Set `LOCKINLAH_VIDEO_HOSTS` to a space-separated list of exact HTTPS source and media hostnames, such as `video.example.com media.example.com`. Use `LOCKINLAH_VIDEO_ORIGIN` to set the app origin if it differs from `https://hub234jq.github.io`.
 3. In **Smart Watch Folder → Downloads → Hosted downloader**, enter the HTTPS service address and access key, then select **Save connection**. Both values stay in this browser. LockInLah checks links in the browser first and sends links it couldn’t read to the configured service. Use the same **Find video** and **Download video** controls for both.
 
-On a Python host, install `tools/hosted-video/requirements.txt` and run `python tools/hosted-video/server.py --bind 0.0.0.0` behind the host’s HTTPS proxy. The service issues single-use download links that expire after ten minutes.
+On a Python host, install `tools/hosted-video/requirements.txt` and put FFmpeg on the host’s PATH to enable joining video and audio tracks. Run `python tools/hosted-video/server.py --bind 0.0.0.0` behind the host’s HTTPS proxy. The service issues single-use download links that expire after ten minutes.
 
 ### Local helper
 
