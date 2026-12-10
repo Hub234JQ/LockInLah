@@ -857,7 +857,7 @@ body.chat-open #menufab:not(.open){z-index:40}
 .file-notice{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;background:var(--zone);color:var(--ink);border:1px solid var(--line);border-radius:14px;box-shadow:0 4px 14px #0004}
 .file-notice[hidden]{display:none}
 .file-notice strong,.file-notice small{display:block}
-.file-notice small{overflow-wrap:anywhere}
+.file-notice small{overflow-wrap:anywhere;white-space:pre-line}
 .file-notice button{flex:none;pointer-events:auto}
 @media(max-width:600px), (max-width:950px) and (max-height:500px) and (pointer:coarse){.file-notices{bottom:calc(var(--navh,64px) + 68px)}}
 @media(max-width:480px){.aq-levels.folder-quiz-modes{grid-template-columns:1fr}.compilation-settings{grid-template-columns:1fr}}
@@ -7948,19 +7948,20 @@ async function kkToggleVideoVoice(button){
     const analyser=voice.ctx.createAnalyser();
     analyser.fftSize=2048;
     voice.ctx.createMediaStreamSource(stream).connect(analyser);
-    Object.assign(voice,{analyser,buffer:new Float32Array(2048),frame:0});
-    Object.assign(run,{trail:[],notes:[],lo:45,hi:84});
-    status.textContent='Checking song pitch guide…';
-    if(!await kkReadVideoGuide(run,voice,KK.track)){
-      if(KK.run===run&&run.videoVoice===voice){
-        kkCloseVideoVoice(run);
-        status.textContent='Pitch guide unavailable for this clip.';
-      }
-      return;
-    }
-    if(KK.run!==run||run.videoVoice!==voice)return;
-    panel.hidden=false;status.textContent='Sing to see your pitch.';
+    Object.assign(voice,{analyser,buffer:new Float32Array(2048),frame:0,ph:[],hits:0,total:0,idleT:0});
+    Object.assign(run,{trail:[],notes:run.notes||[],lo:45,hi:84});
+    panel.hidden=false;
+    status.textContent='Sing to see your pitch.';
     button.textContent='Hide voice pitch';button.setAttribute('aria-pressed','true');
+    const tStatus=document.getElementById('kk-target-status');
+    if(run.element){
+      if(tStatus)tStatus.textContent='Loading song melody guide…';
+      kkReadVideoGuide(run,voice,KK.track).then(ok=>{
+        if(KK.run===run&&run.videoVoice===voice&&!ok&&tStatus)tStatus.textContent='Free pitch mode · aim for green (in tune)';
+      });
+    }else if(tStatus){
+      tStatus.textContent='Free pitch mode · aim for green (in tune)';
+    }
   }catch{
     if(KK.run===run){kkCloseVideoVoice(run);status.textContent='Could not access the microphone.'}
   }finally{if(KK.run===run)button.disabled=false}
@@ -7996,7 +7997,7 @@ async function kkReadVideoGuide(run,voice,track){
   try{
     const guide=track.checkedGuide||(track.guide?.key===guideKey?track.guide:
       await kkAnalyzeGuide(track,[run.tvPreview&&track.tvAudio,guideKey],request.signal,pct=>{
-        if(active())document.getElementById('kk-voice-status').textContent='Checking song pitch guide… '+pct+'%';
+        if(active()){const ts=document.getElementById('kk-target-status');if(ts)ts.textContent='Loading song melody guide… '+pct+'%'}
       }));
     if(!active()||!guide?.notes.length)return false;
     track.guide={...guide,key:guideKey};
@@ -8007,26 +8008,45 @@ async function kkReadVideoGuide(run,voice,track){
 }
 function kkVideoVoice(run,elapsed){
   const voice=run.videoVoice;
-  if(!voice?.analyser||!run.notes?.length||voice.frame++%2)return;
+  if(!voice?.analyser||voice.frame++%2)return;
   const playing=run.element?!run.element.paused:run.player?.getPlayerState?.()===1;
-  const target=run.notes.find(note=>elapsed>=note.t&&elapsed<note.t+note.dur);
-  if(run.notes.length){
+  const hasNotes=!!run.notes?.length;
+  const target=hasNotes?run.notes.find(note=>elapsed>=note.t&&elapsed<note.t+note.dur):null;
+  if(hasNotes){
     const text=target?'Target · '+kkName(target.m):KK.track?.kind==='chart'?'Chart melody':'Estimated song melody';
     const label=document.getElementById('kk-target-status');
-    if(label.textContent!==text)label.textContent=text;
+    if(label&&label.textContent!==text)label.textContent=text;
   }
-  if(playing){
-    voice.analyser.getFloatTimeDomainData(voice.buffer);
-    const hz=kkPitch(voice.buffer,voice.ctx.sampleRate),note=hz?69+12*Math.log2(hz/440):0;
-    const label=document.getElementById('kk-voice-status'),text=note?'Your voice · '+kkName(note):'Sing to see your pitch.';
-    if(label.textContent!==text)label.textContent=text;
-    if(Math.abs(elapsed-(voice.elapsed??elapsed))>0.45)run.trail=[];
-    voice.elapsed=elapsed;
-    const matched=note&&target?note+12*Math.round((target.m-note)/12):note;
-    if(note)run.trail.push({t:elapsed,m:matched,ok:!target||Math.abs(target.m-matched)<KK_LV.normal.tol/100});
-    while(run.trail.length&&run.trail[0].t<elapsed-2)run.trail.shift();
+  const tNow=playing?elapsed:(voice.idleT=(voice.idleT||0)+0.033);
+  voice.analyser.getFloatTimeDomainData(voice.buffer);
+  const hz=kkPitch(voice.buffer,voice.ctx.sampleRate),rawNote=hz>60&&hz<1200?69+12*Math.log2(hz/440):0;
+  voice.ph.push(rawNote);if(voice.ph.length>3)voice.ph.shift();
+  const vs=voice.ph.filter(Boolean).sort((a,b)=>a-b);
+  const note=rawNote&&vs.length>=2?vs[vs.length>>1]:rawNote;
+  if(Math.abs(tNow-(voice.elapsed??tNow))>0.45)run.trail=[];
+  voice.elapsed=tNow;
+  let ok=true,coach='';
+  if(note){
+    if(target){
+      const matched=note+12*Math.round((target.m-note)/12);
+      const diff=(matched-target.m)*100;
+      ok=Math.abs(diff)<KK_LV.normal.tol;
+      if(playing){voice.total=(voice.total||0)+1;if(ok)voice.hits=(voice.hits||0)+1}
+      const acc=voice.total>=10?' · '+Math.round(voice.hits/voice.total*100)+'%':'';
+      coach=ok?'On pitch ✓'+acc:(diff<0?'Aim higher ↑':'Aim lower ↓')+acc;
+      run.trail.push({t:tNow,m:matched,ok});
+    }else{
+      const cents=Math.round((note-Math.round(note))*100);
+      ok=Math.abs(cents)<=25;
+      coach=ok?'In tune ✓':cents<0?'Flat ↑':'Sharp ↓';
+      run.trail.push({t:tNow,m:note,ok});
+    }
   }
-  kkDraw(elapsed,target);
+  while(run.trail.length&&run.trail[0].t<tNow-2.4)run.trail.shift();
+  const label=document.getElementById('kk-voice-status');
+  const text=note?'Your voice · '+kkName(note)+' · '+coach:'Sing to see your pitch.';
+  if(label&&label.textContent!==text)label.textContent=text;
+  kkDraw(tNow,target);
 }
 async function kkStart(){
   kkStopSample();
@@ -8107,7 +8127,7 @@ function kkDraw(now,cur){
   if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr)}
   const c=cv.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);c.fillStyle='#0f1420';c.fillRect(0,0,W,H);
   const pps=W<420?W/4:W/6,nx=W*0.25,X=t=>nx+(t-now)*pps,Y=m=>H-18-(m-R.lo)/(R.hi-R.lo)*(H-36);
-  c.strokeStyle='rgba(255,255,255,.06)';c.lineWidth=1;for(let m=Math.ceil(R.lo);m<=R.hi;m++){c.beginPath();c.moveTo(0,Y(m));c.lineTo(W,Y(m));c.stroke()}
+  c.strokeStyle='rgba(255,255,255,.06)';c.lineWidth=1;c.fillStyle='rgba(255,255,255,.32)';c.font='10px Inter,sans-serif';c.textAlign='left';for(let m=Math.ceil(R.lo);m<=R.hi;m++){const y=Y(m);c.beginPath();c.moveTo(0,y);c.lineTo(W,y);c.stroke();if(m%12===0||m%12===7)c.fillText(kkName(m),6,y-2)}
   for(const n of R.notes){const x=X(n.t),w=n.dur*pps;if(x>W||x+w<0)continue;const y=Y(n.m),past=n.t+n.dur<now,frac=n.tot?n.hit/n.tot:0;
     c.fillStyle=n===cur?'#7fa0ff':past&&!R.video?(frac>=.5?'#4fbf7f':'#8a6a6a'):'rgba(127,160,255,.38)';kkRound(c,x,y-7,Math.max(6,w-3),14,7);c.fill()}
   c.strokeStyle='rgba(255,255,255,.55)';c.lineWidth=2;c.beginPath();c.moveTo(nx,0);c.lineTo(nx,H);c.stroke();
@@ -8259,7 +8279,7 @@ function kkHTML(){
   const canStart=!KK.starting&&P?.state==='ready';
   const goTxt=KK.starting?'Starting…':P?.state==='error'?'Choose another song':P?.state==='ready'?'Start singing':'Getting the song ready…';
   if(R?.video)return `<section class="kk-stage kk-live kk-video-stage" aria-label="Singing"><div class="kk-live-head"><b>${esc(R.P.title)}</b><button class="btn alt" data-arc="kk-stop">Stop</button></div>${t.kind==='chart'?(t.isVideo?'<div class="kk-video-frame"><video id="kk-local-video" controls playsinline></video></div>':'<audio id="kk-clip" class="kk-clip" controls aria-label="UltraStar song"></audio>'):R.tvPreview?'<div class="kk-video-frame"><video id="kk-local-video" controls playsinline></video></div><p class="mut kk-media-note">Opening or ending clip from <a href="https://animethemes.moe/" target="_blank" rel="noopener noreferrer">AnimeThemes</a></p>':R.clip?'<p class="mut kk-media-note">Apple Music preview</p><audio id="kk-clip" class="kk-clip" controls aria-label="Song preview"></audio>':`<div class="kk-video-frame">${t.kind==='youtube'?'<div id="kk-youtube-video"></div>':'<video id="kk-local-video" controls playsinline></video>'}</div>`}${t.kind==='youtube'?`<div class="kk-player-note"><span class="mut" id="kk-player-status" role="status">Loading YouTube…</span><a id="kk-watch-youtube" href="https://www.youtube.com/watch?v=${t.id}" target="_blank" rel="noopener noreferrer">Open on YouTube</a></div>`:''}${R.previewSeconds?`<p class="mut kk-media-note">${R.previewSeconds}-second preview</p>`:`<div class="kk-video-time"><progress id="kk-video-progress" max="1" value="0" aria-label="Song progress"></progress><span class="mut" id="kk-video-elapsed">0:00</span></div>
-    <div id="kk-live-timing"${kkTimed()?'':' hidden'}>${kkTimingControl('')}</div>${t.kind==='youtube'?'':`<div class="kk-video-tools"><button class="chip" data-arc="kk-voice" aria-pressed="false">Show voice pitch</button><span class="mut" id="kk-voice-status" role="status"></span></div>`}
+    <div id="kk-live-timing"${kkTimed()?'':' hidden'}>${kkTimingControl('')}</div><div class="kk-video-tools"><button class="chip" data-arc="kk-voice" aria-pressed="false">Show voice pitch</button><span class="mut" id="kk-voice-status" role="status"></span></div>
     <div id="kk-voice-panel" hidden><p class="mut kk-media-note" id="kk-target-status" role="status"></p><canvas id="kk-cv" class="kk-cv" role="img" aria-label="Song and microphone pitch"></canvas></div>`}<div id="kk-video-lyrics">${R.previewSeconds?'':kkLyricsView()}</div>${R.previewSeconds?'':`<div id="kk-romaji-panel" class="kk-romaji-panel">${kkRomajiPanel('',true)}</div>`}</section>`;
   if(R)return `<section class="kk-stage kk-live" aria-label="Singing">
     <div class="kk-live-head"><b>${esc(R.P.title)}</b><button class="btn alt" data-arc="kk-stop">Stop</button></div>
@@ -13512,10 +13532,15 @@ async function readFile(f){
 }
 function saveProjs(){try{localStorage.setItem(PKEY,JSON.stringify(PROJS));return true}catch(e){return false}}
 /* send project changes to the account BEFORE reloading: otherwise the reload cancels the delayed sync and the old cloud copy comes back */
-async function reloadAfterSync(ms){
-  if(SY.user||CDB.on){SY.queue.add(PKEY);clearTimeout(SY.timer);try{await syncPush()}catch(e){}}
+/* msg is shown again after the reload, so the student sees that it worked */
+const RELOAD_MSG='lil-after-reload';
+async function reloadAfterSync(ms,msg){
+  let saved=true;
+  if(SY.user||CDB.on){SY.queue.add(PKEY);clearTimeout(SY.timer);try{await syncPush()}catch(e){saved=false}}
+  if(msg)try{sessionStorage.setItem(RELOAD_MSG,msg+(saved?'':'\nCould not reach your account just now. It will try again when you are online.'))}catch(e){}
   setTimeout(()=>location.reload(),ms);
 }
+window.addEventListener('load',()=>setTimeout(()=>{let m=null;try{m=sessionStorage.getItem(RELOAD_MSG);sessionStorage.removeItem(RELOAD_MSG)}catch(e){}if(m)fileResult('Project import',m)},800));
 const projectMethod=()=>!SAMPLE||NP_METHOD==='manual'?'manual':'built-in';
 const projectMethodNote=()=>projectMethod()==='manual'?'Copy a prompt into Claude, ChatGPT or Gemini, then paste the reply back.':`${AINAME} writes questions from each file.`;
 /* step-by-step guide under "How to create questions", with an example for each step */
@@ -13608,7 +13633,7 @@ async function createProjFromFiles(files){
     const proj={id:'p'+Date.now().toString(36),name:name.slice(0,60),labs:[],qs:[],files:{}};PROJS.push(proj);
     if(!saveProjs()){PROJS.pop();setMsg('Browser storage is full. Delete an old project and try again.');return}
     npMakeTracker(proj.id,proj.name);try{localStorage.setItem(AKEY,JSON.stringify(proj.id))}catch(e){}
-    setMsg('Project made'+(trackerUser()?' with its tracker':'')+'. Opening it…');reloadAfterSync(600);return}
+    setMsg('Project made'+(trackerUser()?' with its tracker':'')+'. Opening it…');reloadAfterSync(600,'Project "'+proj.name+'" made ✓');return}
   if(!tgt){const got=[];
     for(const f of files.filter(f=>/\.json$/i.test(f.name))){let o=null;try{o=JSON.parse(await f.text())}catch(e){}const pp=cleanProj(o);if(pp)got.push([f,pp])}
     if(got.length){
@@ -13651,7 +13676,7 @@ async function createProjFromFiles(files){
       if(!files.length){
         NPRETRY=false;NPSEL=[];
         try{localStorage.setItem(AKEY,JSON.stringify(tgt.id))}catch(e){}
-        setMsg(msg+'\nSaving to your account…');await reloadAfterSync(900);return;
+        setMsg(msg+'\nSaving to your account…');await reloadAfterSync(900,msg.replace('Saved project file merged:','Done ✓')+' Total now: '+tgt.qs.length+' questions.');return;
       }
       NPSEL=files;setMsg(msg+'\nNow writing questions for your other files…');
     }
@@ -13756,7 +13781,7 @@ async function createProjFromFiles(files){
   if(added){
     try{localStorage.setItem(AKEY,JSON.stringify(proj.id))}catch(e){}
     setMsg('Added '+added+' questions.'+(warn.length?'\n'+warn.join('\n'):'')+'\nOpening the project…');
-    reloadAfterSync(warn.length?2500:600);
+    reloadAfterSync(warn.length?2500:600,'Done ✓ Added '+added+' questions.'+(warn.length?'\n'+warn.join('\n'):''));
   }else{setMsg('No questions were made.'+(warn.length?'\n'+warn.join('\n'):''));const b2=document.querySelector('[data-a=npgo]');if(b2){b2.disabled=false;b2.textContent=tgt?'Add and make questions':'Create project'}}
 }
 const MAN_PART_CHARS=24000;
@@ -13769,7 +13794,7 @@ function manNext(msg){
   if(MAN.part>=MAN.srcs.length){
     if(!MAN.added){MAN.part=MAN.srcs.length-1;setMsg('No questions were added yet. Paste a reply, or go Back.');return}
     const id=MAN.tgt;MAN=null;try{localStorage.setItem(AKEY,JSON.stringify(id))}catch(e){}
-    app.innerHTML=`<section class="zone" style="text-align:center"><h3>All parts done</h3><p class="mut" role="status">${esc((msg?msg+' ':'')+'Opening the project…')}</p></section>`;reloadAfterSync(900);return;
+    app.innerHTML=`<section class="zone" style="text-align:center"><h3>All parts done</h3><p class="mut" role="status">${esc((msg?msg+' ':'')+'Opening the project…')}</p></section>`;reloadAfterSync(900,'Done ✓ '+(msg||'All parts added.'));return;
   }
   MAN.prompt=manPartPrompt();NPMSG=msg||'';projects();
   document.querySelector('#app .zone')?.scrollIntoView({block:'start'});
