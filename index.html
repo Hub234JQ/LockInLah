@@ -1707,7 +1707,13 @@ body:has(.privacy-dialog[open]){overflow:hidden}
 .tk-space.warn{color:var(--no);font-weight:600}
 .tk-who{font-size:12.5px;font-weight:600;border:1px solid var(--line);border-radius:999px;padding:2px 9px}.tk-target{margin-top:12px;max-width:360px}
 .tk-role{font-size:13px;font-weight:600;color:var(--co);background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:3px 10px}
-.tk-acts{margin-left:auto;display:flex;flex-wrap:wrap;gap:6px}
+.tk-acts{margin-left:auto;display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.tk-acts select,#tk-whof{appearance:none;-webkit-appearance:none;min-height:40px;height:40px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:600 13.5px/1 inherit;cursor:pointer;transition:border-color .15s}
+.tk-acts select:hover,#tk-whof:hover,.tk-acts select:focus-visible,#tk-whof:focus-visible{border-color:var(--co);outline:none}
+.tk-top-meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-top:6px;font-size:12.5px;color:var(--mut)}
+.tk-top-meta a{color:var(--co);font-weight:600;text-decoration:none;display:inline-flex;align-items:center;gap:4px}
+.tk-top-meta a:hover{text-decoration:underline}
+.tk-more>summary{min-width:40px;min-height:40px;height:40px;padding:0;display:inline-flex;align-items:center;justify-content:center}
 .chip.tk-arm,.btn.tk-arm{border-color:var(--no);color:var(--no);font-weight:700}
 .tk-badge{display:inline-block;min-width:22px;margin-left:8px;padding:0 7px;border-radius:999px;background:var(--co);color:var(--coi);font-size:12px;font-weight:700;line-height:20px;text-align:center}
 .set-tabs .chip.on .tk-badge{background:var(--coi);color:var(--co)}
@@ -14804,7 +14810,7 @@ const OV_Y2S2_PRESET=[
   {title:'DBBD Practical Test 1 — AWS (30%)',date:'2026-12-09',kind:'test',tFmt:'practical',desc:'AWS practical test (30%)'},
   {title:'ADL Assign 1 Project (44%)',date:'2026-12-13',kind:'deadline',desc:'Project submission (44%) · Due Sun 11:59 PM (refer to PDF)'},
   {title:'EGX Test 1 (40%)',date:'2026-12-08',kind:'test',desc:'40% weighted test'},
-  {title:'AIM Assign 2 Project Review (30%)',date:'2026-12-15',kind:'presentation',desc:'Project Review (30%)'},
+  {title:'AIM · PROJ1 Proposal Presentation + Mockup (30%)',date:'2026-12-15',kind:'presentation',desc:'Proposal Presentation + Mockup (30%)'},
   {title:'MLO Test 1 (40%)',date:'2026-12-17',kind:'test',tFmt:'mcq-saq',desc:'20 MCQs + 8 SAQs · Topics covered: Week 1–8'},
   {title:'RR ICA 2 (60%)',date:'2027-01-20',kind:'test',tFmt:'mcq-saq',desc:'ICA 2 — MCQ + SAQ (60%)'},
   {title:'AIM Assign 3 (20%)',date:'2027-01-24',kind:'deadline',desc:'Assignment 3 submission (20%) · Due Sun 11:59 PM (refer to PDF)'},
@@ -14922,6 +14928,34 @@ function calPick(initialIso,onSelect){
     const pick=ev.target.closest('[data-cal-iso]');
     if(pick){const iso=pick.dataset.calIso;close();if(typeof onSelect==='function')onSelect(iso)}
   });
+}
+function ovTodayClassesHTML(projName){
+  const todayIso=ovIso(new Date());
+  const info=ovDayScheduleData(todayIso);
+  const dayLabel=info.d.toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'short'});
+  const pCode=String(projName||'').trim().toUpperCase().split(/\s+/)[0]||'';
+  const modClasses=info.timeline.filter(s=>s.type!=='brk'&&pCode&&(String(s.mod||'').toUpperCase()===pCode||String(s.mod||'').toUpperCase().includes(pCode)));
+  const hasAny=!!info.firstClass;
+  const title=info.isBreak?`Term Break (Week ${info.wk}) — No classes today`
+    :info.dow===0||info.dow===6?`${dayLabel} — Weekend (No classes)`
+    :modClasses.length?`${pCode} class today · ${ovFmtTimeRange(modClasses[0].time,TT.use24)}`
+    :hasAny?`No ${pCode||'module'} class today · First class ${ovFmtTimeRange(info.firstClass.time,TT.use24).split(/[–-]/)[0].trim()} (${info.firstClass.mod})`
+    :`No in-person classes today (${dayLabel})`;
+  const sub=info.isBreak?'Recharge — no scheduled lessons today'
+    :modClasses.length?`${modClasses[0].kind} · ${modClasses[0].loc}${info.hblMods.size?' · HBL active: '+[...info.hblMods].join(', '):''}`
+    :hasAny?`Showing full schedule for ${dayLabel}${info.wk?' · Week '+info.wk:''}`
+    :info.hblMods.size?'HBL day — no need to attend class':'Free day or E-Learning only';
+  return `<div class="cls-day-bar" style="margin-top:12px;flex-wrap:nowrap;align-items:center">
+    <div class="cls-first"><span class="cls-first-ic">${ic('clock')}</span><div><b>${esc(title)}</b><small>${esc(sub)}</small></div></div>
+    <button type="button" class="tt-sq" data-a="timetable-open" title="Open full Classes timetable" aria-label="Open full Classes timetable">${ic('calendar')}</button>
+  </div>
+  <div class="cls-timeline">
+    ${info.dayEvs.map(e=>`<div class="cls-slot ev"><span class="cls-slot-t">${esc(OV_KINDS[e.kind]||'Event')}</span><div class="cls-slot-b"><b>${esc(e.title)}</b><small>${esc(e._pname||'')}${e.desc?' · '+esc(e.desc):''}</small></div><button type="button" class="sem-ebtn" data-a="ov-open-det" data-v="${esc(e.id)}" data-pid="${esc(e._pid||'')}" title="View details">${ic('eye')}</button></div>`).join('')}
+    ${info.timeline.length?info.timeline.map(s=>s.type==='brk'
+      ?`<div class="cls-slot brk"><span class="cls-slot-t">${esc(s.time)}</span><div class="cls-slot-b"><b>☕ ${esc(s.title)}</b><small>${esc(s.sub)}</small></div><span></span></div>`
+      :`<div class="cls-slot ${s.type}"${pCode&&String(s.mod||'').toUpperCase()===pCode?' style="border-color:var(--co)"':''}><span class="cls-slot-t">${esc(ovFmtTimeRange(s.time,TT.use24))}</span><div class="cls-slot-b"><b>${esc(s.mod)}${s.isHbl?' · HBL (No class)':''}</b><small>${esc(s.kind)} · ${esc(s.loc)}${s.lec?' · '+esc(s.lec):''}</small></div><span class="cls-pill">${s.isHbl?'HBL — No class':s.elearn?'E-Learning':'In-person'}</span></div>`
+    ).join(''):`<div class="cls-free" style="padding:18px">${esc(title)}</div>`}
+  </div>`;
 }
 function ovClassesHTML(){
   const todayIso=ovIso(new Date()),todayDow=new Date().getDay();
@@ -15132,15 +15166,17 @@ function ovSemesterHTML(items,allMode){
       ${evs.length?`<div class="sem-evs">${shown.map(e=>{const k=OV_KINDS[e.kind]?e.kind:'other',ed=ovDay(e.date),n=ovIn(e.date),dn=ovIsDone(e),wd=ed.toLocaleDateString(undefined,det?{weekday:'short',day:'numeric',month:'short',year:'numeric'}:{weekday:'short',day:'numeric',month:'short'});return `<div class="sem-ev k-${k}${dn?' done':''}"><div class="sem-ev-top"><input type="checkbox" class="ov-done-cb" data-ov-done="${esc(e.id)}"${e._pid?` data-pid="${esc(e._pid)}"`:''}${dn?' checked':''} title="${dn?'Mark not done':'Mark done'}" aria-label="Mark ${esc(e.title)} done"><button type="button" class="sem-ev-open" data-a="ov-open-det" data-v="${esc(e.id)}"${e._pid?` data-pid="${esc(e._pid)}"`:''}><strong>${esc(e.title)}</strong><span class="sem-evd">${esc(wd)}${det?' · '+esc(ovWhen(n)):''}</span></button><div class="sem-ev-acts"><button type="button" class="sem-ebtn" data-a="ov-open-det" data-v="${esc(e.id)}"${e._pid?` data-pid="${esc(e._pid)}"`:''} title="View details" aria-label="View details for ${esc(e.title)}">${ic('eye')}</button><button type="button" class="sem-ebtn" data-a="${editAct}" data-v="${esc(e.id)}"${e._pid?` data-pid="${esc(e._pid)}"`:''} title="Edit" aria-label="Edit ${esc(e.title)}">${ic('pencil')}</button></div></div><div class="sem-evm">${ovItemTags(e,!det)}</div>${det&&e.desc?`<div class="sem-evdesc">${esc(e.desc)}</div>`:''}</div>`}).join('')}${moreBtn}</div>`:`<p class="sem-empty">${isBrk?'Break — recharge':'No events'}</p>`}
     </div>`);
   }
-  const modeToggle=allMode?`<div class="tt-seg" role="group" aria-label="Display mode"><button type="button" class="${TT.mode==='weeks'?'on':''}" data-a="tt-mode" data-v="weeks">Weeks</button><button type="button" class="${TT.mode==='list'?'on':''}" data-a="tt-mode" data-v="list">${esc(uiLbl('list'))}</button></div>`:'';
-  return `<div class="sem-bar"><div><b>${esc(uiLbl('sem'))} · Y2S2</b><p class="mut">${esc(fmtShort(start))} – ${esc(fmtShort(end))} · ${OV_Y2S2_WEEKS} weeks</p></div><div class="sem-bar-acts">${modeToggle}<button type="button" class="tt-sq${det?' on':''}" data-a="ov-detail" aria-pressed="${det}">Detailed</button>${!allMode||TT.mode==='weeks'?`<div class="sem-nav"><button type="button" class="tt-sq" data-a="sem-scroll" data-v="-1" aria-label="Previous weeks">${ic('chevl')}</button><button type="button" class="tt-sq" data-a="sem-scroll" data-v="0">Now</button><button type="button" class="tt-sq" data-a="sem-scroll" data-v="1" aria-label="Next weeks">${ic('chevr')}</button></div>`:''}<button type="button" class="tt-sq" data-a="${loadAct}" title="Load Y2S2 Sem 4 schedule">＋ Y2S2</button></div></div>${!allMode||TT.mode==='weeks'?`<div class="sem-strip" id="sem-strip">${weeks.join('')}</div>`:''}`;
+  const curMode=allMode?TT.mode:OV.mode;
+  const modeAct=allMode?'tt-mode':'ov-mode';
+  const modeToggle=`<div class="tt-seg" role="group" aria-label="Display mode"><button type="button" class="${curMode==='weeks'?'on':''}" data-a="${modeAct}" data-v="weeks">Weeks</button><button type="button" class="${curMode==='list'?'on':''}" data-a="${modeAct}" data-v="list">${esc(uiLbl('list'))}</button></div>`;
+  return `<div class="sem-bar"><div><b>${esc(uiLbl('sem'))} · Y2S2</b><p class="mut">${esc(fmtShort(start))} – ${esc(fmtShort(end))} · ${OV_Y2S2_WEEKS} weeks</p></div><div class="sem-bar-acts">${modeToggle}<button type="button" class="tt-sq${det?' on':''}" data-a="ov-detail" aria-pressed="${det}">Detailed</button>${curMode==='weeks'?`<div class="sem-nav"><button type="button" class="tt-sq" data-a="sem-scroll" data-v="-1" aria-label="Previous weeks">${ic('chevl')}</button><button type="button" class="tt-sq" data-a="sem-scroll" data-v="0">Now</button><button type="button" class="tt-sq" data-a="sem-scroll" data-v="1" aria-label="Next weeks">${ic('chevr')}</button></div>`:''}<button type="button" class="tt-sq" data-a="${loadAct}" title="Load Y2S2 Sem 4 schedule">＋ Y2S2</button></div></div>${curMode==='weeks'?`<div class="sem-strip" id="sem-strip">${weeks.join('')}</div>`:''}`;
 }
 function ovLoad(){const a=ls.get(ovKey(),[]);return (Array.isArray(a)?a:[]).filter(e=>e&&typeof e.title==='string'&&ovValidDate(e.date)).sort((x,y)=>x.date.localeCompare(y.date))}
 function ovSave(a){ls.set(ovKey(),a.slice(0,200));checkTimelineReminders()}
 const ovDay=d=>{const [y,m,dd]=d.split('-').map(Number);return new Date(y,m-1,dd)};
 const ovIn=d=>{const t=new Date();t.setHours(0,0,0,0);return Math.round((ovDay(d)-t)/864e5)};
 const ovWhen=n=>n===0?'Today':n===1?'Tomorrow':n===-1?'Yesterday':n>0?`In ${n} days`:`${-n} days ago`;
-const OV={form:false,edit:null,imp:null,msg:'',view:ls.get('amlq-ov-view','list')==='sem'?'sem':'list',prefillDate:'',detail:!!ls.get('amlq-ov-detail',false),wkExp:new Set()};
+const OV={form:false,edit:null,imp:null,msg:'',view:ls.get('amlq-ov-view','sem')==='today'?'today':'sem',mode:ls.get('amlq-ov-mode','weeks')==='list'?'list':'weeks',prefillDate:'',detail:!!ls.get('amlq-ov-detail',false),wkExp:new Set()};
 const ovMon=d=>d.toLocaleDateString(undefined,{month:'short'});
 /* ----- dates typed in any common format: "23/11", "23 Nov 2026", "Nov 23", "next fri", "in 3 days", "week 6 sun" (day first, like in Singapore) ----- */
 const OV_MON=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'],OV_WD=['sun','mon','tue','wed','thu','fri','sat'];
@@ -15635,6 +15671,8 @@ function ovSig(e){
   const raw=String(e?.title||'').toLowerCase();
   const clean=raw.replace(/[·—–\-:,()[\]/]+/g,' ').replace(/\s+/g,' ').trim();
   const mod=(clean.match(/^([a-z]{2,6}\d?)\b/)||[])[1]||'';
+  const pct=(raw.match(/(\d{1,3})\s*%/)||[])[1]||'';
+  const isProj=e?.kind==='presentation'||e?.kind==='deadline'||/\b(proj(?:ect)?|assign(?:ment)?|proposal|mockup|presentation|review|ica)\b/.test(clean);
   let assess='';
   const m=clean.match(/\b(practical\s*test|practical|lab\s*test|test|quiz|exam|assign(?:ment)?|proj(?:ect)?|ica|ca|presentation|review|proposal)\s*(\d+[a-z]?)?\b/);
   if(m){
@@ -15644,7 +15682,7 @@ function ovSig(e){
     else if(k.startsWith('proj'))k='proj';
     assess=k+(m[2]?' '+m[2]:'');
   }
-  return {clean,mod,assess,wk:ovWeekMon(e?.date||'')};
+  return {clean,mod,pct,isProj,assess,wk:ovWeekMon(e?.date||'')};
 }
 function ovSameEvent(a,b){
   if(!a||!b)return false;
@@ -15652,7 +15690,9 @@ function ovSameEvent(a,b){
   if(sa.clean&&sa.clean===sb.clean)return true;
   if(!sa.wk||sa.wk!==sb.wk)return false;
   if(!sa.mod||sa.mod!==sb.mod)return false;
-  return !!(sa.assess&&sb.assess&&sa.assess===sb.assess);
+  if(sa.assess&&sb.assess&&sa.assess===sb.assess)return true;
+  if(sa.pct&&sb.pct&&sa.pct===sb.pct&&sa.isProj&&sb.isProj)return true;
+  return false;
 }
 function ovMergeEvents(a,b){
   const score=x=>(x.tProctor?3:0)+(x.tBook?3:0)+(x.tFmt?3:0)+(x.desc?2:0)+(x.kind==='test'?1:0)+(x.title&&!x.title.includes('·')?1:0)+(x.title?.length||0)*0.01;
@@ -16221,12 +16261,12 @@ function overviewPage(){
   ${aiToday?'<div class="gap"></div>'+aiToday:''}
   <div class="gap"></div>
   <section class="zone ov-tlz" id="ov-tl"><div class="ov-tlhead"><div><h3>🗓 Timeline</h3><p class="mut">${ev.length?`${up.length} coming up${past.length?' · '+past.length+' past':''} · saved on this device`:'Tests, project deadlines, presentations and HBL weeks. Saved on this device.'}</p></div>
-    <div class="row"><div class="set-tabs" style="margin:0" role="tablist" aria-label="Timeline view"><button type="button" role="tab" aria-selected="${OV.view==='list'}" class="chip${OV.view==='list'?' on':''}" data-a="ov-view" data-v="list">${esc(uiLbl('list'))}</button><button type="button" role="tab" aria-selected="${OV.view==='sem'}" class="chip${OV.view==='sem'?' on':''}" data-a="ov-view" data-v="sem">${esc(uiLbl('sem'))}</button></div>${OV.view==='list'?`<button type="button" class="chip${det?' on':''}" data-a="ov-detail" aria-pressed="${det}">Detailed</button>`:''}${!OV.imp?'<button class="btn ov-hico" data-a="ov-new" title="Add date" aria-label="Add date">＋</button>':''}${OV.imp?'':`<label class="btn alt ov-hico ov-pdfbtn" for="ov-pdf" title="Import timetable PDF, screenshot or CSV" aria-label="Import timetable">${ic('file')}</label><input type="file" id="ov-pdf" accept=".pdf,application/pdf,.csv,text/csv,.png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp" multiple hidden>`}${ev.length?`<details class="xio"><summary class="chip ov-ic" aria-label="More timeline options" title="More">⋯</summary><div class="pf-menu" role="menu"><button role="menuitem" data-a="ov-export-csv">Export timeline CSV</button><button role="menuitem" data-a="ov-clearpast"${past.length?'':' disabled'}>Clear past dates</button><button role="menuitem" data-a="ov-clearall">🗑️ Delete all</button></div></details>`:''}</div></div>
+    <div class="row"><div class="set-tabs" style="margin:0" role="tablist" aria-label="Timeline view"><button type="button" role="tab" aria-selected="${OV.view==='sem'}" class="chip${OV.view==='sem'?' on':''}" data-a="ov-view" data-v="sem">${esc(uiLbl('sem'))}</button><button type="button" role="tab" aria-selected="${OV.view==='today'}" class="chip${OV.view==='today'?' on':''}" data-a="ov-view" data-v="today">Today’s Classes</button></div>${!OV.imp?'<button class="btn ov-hico" data-a="ov-new" title="Add date" aria-label="Add date">＋</button>':''}${OV.imp?'':`<label class="btn alt ov-hico ov-pdfbtn" for="ov-pdf" title="Import timetable PDF, screenshot or CSV" aria-label="Import timetable">${ic('file')}</label><input type="file" id="ov-pdf" accept=".pdf,application/pdf,.csv,text/csv,.png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp" multiple hidden>`}${ev.length?`<details class="xio"><summary class="chip ov-ic" aria-label="More timeline options" title="More">⋯</summary><div class="pf-menu" role="menu"><button role="menuitem" data-a="ov-export-csv">Export timeline CSV</button><button role="menuitem" data-a="ov-clearpast"${past.length?'':' disabled'}>Clear past dates</button><button role="menuitem" data-a="ov-clearall">🗑️ Delete all</button></div></details>`:''}</div></div>
     ${OV.msg?`<p class="mut ov-msg" role="status">${esc(OV.msg)}</p>`:''}
     ${OV.imp?ovImpHTML():''}
-    ${OV.view==='sem'?ovSemesterHTML(ev):`${up.length?`<ul class="ov-list">${up.map(item).join('')}</ul>`:ev.length?'<p class="mut" style="margin:14px 0 0">Nothing coming up.</p>':'<p class="mut" style="margin:14px 0 0">No dates yet. Click <b>＋ Add date</b> or import a timetable.</p>'}${past.length?`<details class="ov-past"><summary class="mut">Past (${past.length})</summary><ul class="ov-list">${past.map(item).join('')}</ul></details>`:''}`}
+    ${OV.view==='today'?ovTodayClassesHTML(PNAME):`${ovSemesterHTML(ev,false)}${OV.mode==='list'?`${up.length?`<ul class="ov-list">${up.map(item).join('')}</ul>`:ev.length?'<p class="mut" style="margin:14px 0 0">Nothing coming up.</p>':'<p class="mut" style="margin:14px 0 0">No dates yet. Click <b>＋</b> or import a timetable.</p>'}${past.length?`<details class="ov-past"><summary class="mut">Past (${past.length})</summary><ul class="ov-list">${past.map(item).join('')}</ul></details>`:''}`:''}`}
   </section>`;
-  OV.msg='';ovHint();ovUpdateImport();if(OV.view==='sem')ovCenterNowWeek();
+  OV.msg='';ovHint();ovUpdateImport();if(OV.view==='sem'&&OV.mode==='weeks')ovCenterNowWeek();
 }
 app.addEventListener('keydown',e=>{if((VIEW==='overview'||VIEW==='timetable')&&e.key==='Enter'&&(e.target.id==='ov-title'||e.target.id==='ov-date')){e.preventDefault();ovSaveForm(VIEW==='timetable')}});
 /* Linked Markdown files and their browser copies are scoped to the current account. */
@@ -19578,7 +19618,7 @@ function tkSuggHTML(p){
 /* ---------- page ---------- */
 function trackerPage(){
   RV=null;
-  const head=`<div class="dashboard-head"><div class="row" style="align-items:center;gap:12px;justify-content:space-between"><div class="tk-heading"><h2>📋 Tracker</h2>${trackerUser()?'<button class="chip tk-guide-button" type="button" aria-label="Markdown import help" title="Markdown import help" aria-haspopup="dialog" aria-controls="tk-md-guide" data-tk="md-help">?</button>':''}</div>`;
+  const head=`<div class="dashboard-head ov-head-row"><div><div class="tk-heading"><h2>📋 Tracker</h2>${trackerUser()?'<button class="chip ov-ic" style="min-width:32px;min-height:32px;height:32px;padding:0;font-weight:700;color:var(--co)" type="button" aria-label="Markdown import help" title="Markdown import help" aria-haspopup="dialog" aria-controls="tk-md-guide" data-tk="md-help">?</button>':''}</div>`;
   if(!trackerUser()){
     VIEW='tracker-locked';
     app.innerHTML=head+`</div></div><div class="gap"></div><section class="zone" style="max-width:560px"><h3>Sign in to use Tracker</h3><p class="mut" style="margin:8px 0 14px">Tracker is only for signed-in accounts, so your project notes are saved to your own account.</p>${typeof FIREBASE!=='undefined'&&FIREBASE&&!(window.claude&&window.claude.use)?'<button class="btn" data-tk="signin">Sign in with Google</button>':''}<p class="mut" id="syncst" style="margin:10px 0 0"></p></section>`;
@@ -19589,7 +19629,8 @@ function trackerPage(){
   if(p&&d.cur!==p.id)d.cur=p.id;
   if(TK.list&&!TK.imp){app.innerHTML=tkListHTML(d,p);return}
   TK.repo=tkRepo(d,p);
-  let h=head+`<div class="row" style="gap:8px">${p&&tkMine(d).length>1?`<button class="chip" data-tk="list">⇄ Switch tracker (${tkMine(d).length})</button>`:''}<button type="button" class="btn alt" style="min-height:36px;padding:4px 12px;font-size:13px" data-a="lf-tk-open" title="Create a Tracker from files in this project's lab folder">${ic('folder')} From folder</button><label class="btn alt ov-pdfbtn" style="min-height:36px;padding:4px 12px;font-size:13px" for="lf-tk-files" title="Pick PDF, DOC, DOCX, or MD files manually">${ic('file')} From files</label><input type="file" id="lf-tk-files" accept=".pdf,.doc,.docx,.md,.txt" multiple hidden><details class="xio tk-addm"><summary class="chip">＋ Add ▾</summary><div class="pf-menu" role="menu"><button role="menuitem" data-tk="new">＋ New tracker</button><button role="menuitem" data-a="lf-tk-open">📁 From project lab folder</button><button role="menuitem" data-a="lf-tk-pick">📂 Link different folder</button><button role="menuitem" data-tk="imp-open">📥 Import a chat or notes</button></div></details></div></div><p class="mut" style="margin-top:6px">${tkProjLine(p?1:0)}</p></div>`;
+  const mineCnt=tkMine(d).length;
+  let h=head+`<p class="mut" style="margin:4px 0 0">${tkProjLine(p?1:0)}</p></div><div class="row" style="gap:6px">${p&&mineCnt>1?`<button class="btn alt ov-hico" data-tk="list" title="Switch tracker (${mineCnt})" aria-label="Switch tracker (${mineCnt})">${ic('sort')}</button>`:''}<button type="button" class="btn alt ov-hico" data-a="lf-tk-open" title="Create Tracker from project lab folder" aria-label="Create Tracker from folder">${ic('folder')}</button><label class="btn alt ov-hico ov-pdfbtn" for="lf-tk-files" title="Create Tracker from PDF, DOC, DOCX, or MD files" aria-label="Create Tracker from files">${ic('file')}</label><input type="file" id="lf-tk-files" accept=".pdf,.doc,.docx,.md,.txt" multiple hidden><details class="xio tk-addm"><summary class="btn ov-hico" title="Add tracker" aria-label="Add tracker">＋</summary><div class="pf-menu" role="menu"><button role="menuitem" data-tk="new">＋ New tracker</button><button role="menuitem" data-a="lf-tk-open">📁 From project lab folder</button><button role="menuitem" data-a="lf-tk-pick">📂 Link different folder</button><button role="menuitem" data-tk="imp-open">📥 Import a chat or notes</button></div></details></div></div>`;
   if(LF.tkBusy)h+=`<p class="mut" id="lf-tk-busy" role="status" style="margin:10px 0 0">⏳ ${esc(LF.tkBusy)}</p>`;
   if(LF.tkMsg)h+=`<p class="mut" role="status" style="margin:10px 0 0">${esc(LF.tkMsg)}</p>`;
   if(LF.tkPanel){
@@ -19610,8 +19651,9 @@ function trackerPage(){
   const mine=tkOrdered(d),sDone=p.steps.filter(s=>tkSt(s.status)==='done').length,top=tkTopOf(d,p),kids=tkKids(d,top);
   /* a main tracker with people: numbers for the whole team */
   const grp=top===p&&kids.length&&!TK.who?[p,...kids]:null,gS=grp?grp.flatMap(x=>x.steps):steps,gOpen=grp?grp.reduce((n,x)=>n+x.todo.filter(t=>!t.done).length,0):open,gc=k=>gS.filter(s=>tkSt(s.status)===k).length;
-  h+=`<div class="gap"></div><section class="zone tk-top"><div class="tk-id">${top!==p?`<p class="tk-crumb"><button type="button" data-tk="open" data-tv="${esc(top.id)}">${esc(top.name)}</button> › ${esc(tkShort(p.name))}</p>`:''}<div class="tk-name"><h3>${esc(p.name)}</h3>${p.role?`<span class="tk-role">${esc(p.role)}</span>`:''}</div><p class="mut">${(grp?[tkPlural(kids.length,'person','people'),tkPlural(gS.length,'step')+' in all',gOpen+' to do left']:[tkPlural(p.steps.length,'step')+(p.steps.length?` (${sDone} done)`:''),p.todo.length?`${open} of ${p.todo.length} to-do left`:'no to-do items']).concat(p.updated?'changed '+tkWhen(p.updated):'').filter(Boolean).join(' · ')}</p>${tkGitLine(d,p)}${tkFsLine(p)}${tkShareLine(d,p)}</div>
-    <div class="tk-acts">${mine.length>1?`<select id="tk-person" aria-label="Switch tracker" title="Switch tracker">${mine.map(x=>`<option value="${esc(x.id)}"${x.id===p.id?' selected':''}>${tkIsTop(d,x)?esc(x.name):'\u2003↳ '+esc(tkShort(x.name))}</option>`).join('')}</select>`:''}${tkMoreMenu(p.id,'edit','del-person',tkFsMenu(p))}</div>${TK.delArm?tkDelRow(p,'del-person',p.id):''}</section>
+  const repo=tkRepo(d,p),g=repo&&tkGitInfo(repo),gitBusy=TK_GIT.busy===p.id,isShared=!!top?.share?.id;
+  h+=`<div class="gap"></div><section class="zone tk-top"><div class="tk-id">${top!==p?`<p class="tk-crumb"><button type="button" data-tk="open" data-tv="${esc(top.id)}">${esc(top.name)}</button> › ${esc(tkShort(p.name))}</p>`:''}<div class="tk-name"><h3>${esc(p.name)}</h3>${p.role?`<span class="tk-role">${esc(p.role)}</span>`:''}</div><p class="mut">${(grp?[gOpen+' to do left',tkPlural(gS.length,'step'),tkPlural(kids.length,'person','people')]:[p.todo.length?`${open}/${p.todo.length} to-do left`:'no to-do',tkPlural(p.steps.length,'step')+(p.steps.length?` (${sDone} done)`:'')]).concat(p.updated?tkWhen(p.updated):'').filter(Boolean).join(' · ')}</p>${tkGitLine(d,p)}${tkFsLine(p)}</div>
+    <div class="tk-acts">${g?`<button type="button" class="chip ov-ic" data-tk="git-sync"${gitBusy?' disabled':''} title="${gitBusy?'Checking for new commits…':'Get new work from '+esc(g.label)}" aria-label="Get new work">${ic('refresh')}</button>`:''}${isShared?`<button type="button" class="chip ov-ic" data-tk="share-copy" data-tv="${esc(p.id)}" title="Copy view-only link" aria-label="Copy view-only link">${ic('copy')}</button>`:''}${mine.length>1?`<select id="tk-person" aria-label="Switch tracker" title="Switch tracker">${mine.map(x=>`<option value="${esc(x.id)}"${x.id===p.id?' selected':''}>${tkIsTop(d,x)?esc(x.name):'↳ '+esc(tkShort(x.name))}</option>`).join('')}</select>`:''}${tkMoreMenu(p.id,'edit','del-person',tkFsMenu(p,isShared))}</div>${TK.delArm?tkDelRow(p,'del-person',p.id):''}</section>
 
     ${tkGitHelpHTML(d,p)}<div class="tk-tabrow"><div class="set-tabs" role="tablist" aria-label="Tracker">${tab('done',grp?"✅ What we've done":"✅ What I've done")}${tab('todo',`📝 To do<span class="tk-badge" aria-label="${open} open">${open}</span>`)}${tab('map','🗺 Project map')}</div><button type="button" class="chip tk-askai" data-tk="${ai?'ask-ai':'ask-copy'}" title="${ai?'Ask the AI about this tracker in the chat':'Copy a question about this tracker for any AI'}">💬 ${ai?'Ask AI':'Copy for AI'}</button></div>`;
   if(TK.tab==='todo')h+=tkTodoHTML(p);
@@ -19979,16 +20021,16 @@ function tkFsLine(p){
   return `<p class="tk-git">📄 Synced with <b>${esc(f.name)}</b> · <span class="mut">last change ${esc(tkWhen(f.at))}${tkFsOk()?'':' · pick the file again to update on this browser'}</span>
     <button type="button" class="chip" data-tk="fs-now"${TK_FS.busy?' disabled':''}>${need?'🔄 Allow and update':'🔄 Update now'}</button></p>${inp}`;
 }
-const tkFsMenu=p=>`<button role="menuitem" data-tk="share" data-tv="${esc(p.id)}">👁 Share view-only link</button><button role="menuitem" data-tk="fs-link" data-tv="${esc(p.id)}">📄 ${p.fsync?'Change synced file':'Keep in sync with a file'}</button>${p.fsync?`<button role="menuitem" data-tk="fs-unlink" data-tv="${esc(p.id)}">✖ Stop syncing the file</button>`:''}`;
+const tkFsMenu=(p,isShared)=>`<button role="menuitem" data-tk="share" data-tv="${esc(p.id)}">👁 ${isShared?'View-only link (on)':'Share view-only link'}</button>${isShared?`<button role="menuitem" data-tk="share-stop" data-tv="${esc(p.id)}">🚫 Stop sharing</button>`:''}<button role="menuitem" data-tk="fs-link" data-tv="${esc(p.id)}">📄 ${p.fsync?'Change synced file':'Keep in sync with a file'}</button>${p.fsync?`<button role="menuitem" data-tk="fs-unlink" data-tv="${esc(p.id)}">✖ Stop syncing the file</button>`:''}`;
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&VIEW==='tracker')try{tkFsAuto(tkCur(tkLoad()))}catch(e){}});
 window.addEventListener('focus',()=>{if(VIEW==='tracker')try{tkFsAuto(tkCur(tkLoad()))}catch(e){}});
 setInterval(()=>{if(!document.hidden&&VIEW==='tracker'){const p=(()=>{try{return tkCur(tkLoad())}catch(e){return null}})();if(p)TK_FS.chk[p.id]=0;tkFsAuto(p)}},300000);
 function tkGitLine(d,p){
   const repo=tkRepo(d,p),g=repo&&tkGitInfo(repo),top=tkTopOf(d,p),kids=top===p?tkKids(d,p):[];
-  if(!g)return `<p class="tk-git"><button type="button" class="tk-fold" data-tk="edit">🔗 Link GitHub or GitLab</button> <span class="mut">to bring in commits and open pull requests</span></p>`;
-  const users=[p.gituser,...kids.map(k=>k.gituser)].filter(Boolean),busy=TK_GIT.busy===p.id;
-  return `<p class="tk-git"><a href="${esc(repo)}" target="_blank" rel="noopener noreferrer">🔗 ${esc(g.label)} · ${esc(g.path)}</a>${p.gituser?' · '+esc(p.gituser.split(',').map(x=>x.trim()).map(x=>/ /.test(x)?x:'@'+x).join(', ')):kids.length&&users.length?' · '+tkPlural(users.length,'person','people')+' linked':' · <span class="mut">everyone’s work</span>'}${p.gitAt?' · <span class="mut">checked '+esc(tkWhen(p.gitAt))+'</span>':''}
-    <button type="button" class="chip" data-tk="git-sync"${busy?' disabled':''}>${busy?'Checking…':'🔄 Get new work'}</button>${tkGitTok(g)?' <span class="mut" title="A token for this site is saved on this device">🔑</span>':''}</p>`;
+  if(!g)return `<div class="tk-top-meta"><button type="button" class="tk-fold" data-tk="edit">🔗 Link GitHub / GitLab</button></div>`;
+  const shortRepo=String(g.path||'').split('/').pop()||g.path;
+  const users=[p.gituser,...kids.map(k=>k.gituser)].filter(Boolean);
+  return `<div class="tk-top-meta"><a href="${esc(repo)}" target="_blank" rel="noopener noreferrer" title="${esc(g.label+' · '+g.path)}">🔗 ${esc(g.label)} · ${esc(shortRepo)}</a>${p.gituser?`<span>${esc(p.gituser.split(',')[0].trim())}</span>`:kids.length&&users.length?`<span>${tkPlural(users.length,'person','people')} linked</span>`:''}${p.gitAt?`<span>checked ${esc(tkWhen(p.gitAt))}</span>`:''}${tkGitTok(g)?'<span title="Access token saved on this device">🔑</span>':''}</div>`;
 }
 async function tkGitGet(g,url){
   const tok=tkGitTok(g),h={Accept:g.gh?'application/vnd.github+json':'application/json'};if(tok)h[g.gh?'Authorization':'PRIVATE-TOKEN']=g.gh?'Bearer '+tok:tok;
@@ -20003,7 +20045,19 @@ async function tkGitPull(g,p,user,all){
   const have=new Set(all.flatMap(x=>x.steps.flatMap(s=>tkArr(s.commits).map(c=>c.hash.slice(0,7))))),links=new Set(all.flatMap(x=>x.steps.map(s=>s.link).filter(Boolean)));
   /* a person may commit under several names ("Kok Jun Qi, Hub234JQ"): ask for each and put them together */
   const names=user?[...new Set(user.split(',').map(x=>x.trim()).filter(Boolean))].slice(0,4):[''],seen=new Set();let raw=[];
-  for(const n of names)raw.push(...tkArr(await tkGitGet(g,g.api+(g.gh?'/commits?per_page=50':'/repository/commits?per_page=50')+(n?'&author='+encodeURIComponent(n):''))));
+  if(g.gh){
+    for(const n of names)raw.push(...tkArr(await tkGitGet(g,g.api+'/commits?per_page=50'+(n?'&author='+encodeURIComponent(n):''))));
+  }else{
+    /* GitLab /repository/commits ignores ?author= and defaults to default branch only: fetch all branches and filter client-side */
+    const glAll=tkArr(await tkGitGet(g,g.api+'/repository/commits?all=true&per_page=100'));
+    if(user){
+      const nl=names.map(x=>x.toLowerCase().replace(/^@/,''));
+      raw=glAll.filter(c=>{
+        const hay=[c.author_name,c.author_email,c.committer_name].filter(Boolean).join(' ').toLowerCase();
+        return nl.some(n=>hay.includes(n));
+      });
+    }else raw=glAll;
+  }
   raw=raw.filter(c=>{const h=c.sha||c.id;if(!h||seen.has(h))return false;seen.add(h);return true}).sort((a,b)=>String(b.committed_date||b.commit?.author?.date||'').localeCompare(String(a.committed_date||a.commit?.author?.date||'')));
   const list=raw.map(c=>g.gh?{hash:c.sha,msg:c.commit?.message||'',date:(c.commit?.author?.date||'').slice(0,10),who:c.author?.login||c.commit?.author?.name||''}:{hash:c.id,msg:c.message||c.title||'',date:(c.committed_date||c.created_at||'').slice(0,10),who:c.author_name||''})
     .filter(c=>/^[0-9a-f]{7,40}$/i.test(c.hash)&&!have.has(c.hash.slice(0,7).toLowerCase())&&!/^merge (branch|remote-tracking|pull request|.*into )/i.test(c.msg));
@@ -20043,6 +20097,7 @@ async function tkGitSync(){
   p.gitAt=Date.now();TK_GIT.busy='';
   if(addS||!err)tkSave(d,p.id);
   TK.msg=(addS?`Brought in ${tkPlural(addC,'new commit')} and open requests as ${tkPlural(addS,'step')} ✓${more?' There are older ones too: press again to get more.':''}`:err?'':'Nothing new since last time.')+(err?' '+err:'');
+  fileResult('Tracker sync',TK.msg);
   trackerPage();
 }
 /* ⋯ menu: Edit, Download, Delete (Delete asks first in a row under the card) */
@@ -21424,7 +21479,8 @@ app.addEventListener('click',e=>{
   }
   else if(a==='ov-new'){OV.form=true;OV.edit=null;OV.prefillDate='';ovOpenModal(null,false)}
   else if(a==='ov-add-wk'){OV.form=true;OV.edit=null;OV.prefillDate=b.dataset.v||'';ovOpenModal(null,false)}
-  else if(a==='ov-view'){OV.view=b.dataset.v==='sem'?'sem':'list';ls.set('amlq-ov-view',OV.view);overviewPage()}
+  else if(a==='ov-view'){OV.view=b.dataset.v==='today'?'today':'sem';ls.set('amlq-ov-view',OV.view);overviewPage()}
+  else if(a==='ov-mode'){OV.mode=b.dataset.v==='list'?'list':'weeks';ls.set('amlq-ov-mode',OV.mode);overviewPage()}
   else if(a==='ov-load-y2s2'){
     const cur=ovLoad();
     const filtered=OV_Y2S2_PRESET.filter(p=>ovBelongsToProject(p,PNAME));
