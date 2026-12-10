@@ -18,7 +18,17 @@ Codex and Claude use this file to coordinate changes on the shared GitHub reposi
 - **Scheduled (1 March 2027):** Delete or archive the old redirect repo `Hub234JQ/Revision-Quiz` and local `LockInLah-redirect` folder once old installs are gone.
 - **Optional real-device checks:** Physical iOS/Android PWA install and reminders (whenever tested on those devices).
 
+### Pending: for the next AI to check (owner, 10 Dec 2026)
+
+- **Raised centre button should follow position, not the Fun page.** The phone bar's raised round button is hard-coded to `data-page="fun"` (CSS near `.nav-destinations button[data-page="fun"]`). Owner wants whichever tab is in the **middle** to be the standout one, because more tabs may be added later (3 today). Suggested approach (drafted, not shipped): a `markNavCenter(nav)` helper called right after the `aria-current` loop in the nav update function. It picks the middle visible top-level tab (skip `.nav-sub`, `help`, hidden, `display:none`), only when `mobileNav.matches` and the count is odd, and adds `.nav-center`; swap the four `[data-page="fun"]` selectors for `.nav-center`. Decide with the owner what happens with an even count (no raised button, or always keep one). Check at 375 px with 3 and 5 tabs, and after editing the sidebar.
+- **Check the new overview stat cards on desktop width** (only checked at phone width).
+
 ## 10 December 2026
+
+- **Phone bottom bar: round icon tabs + raised glowing Fun button (restored); clearer overview stat cards** (Claude, owner asked).
+  - Owner preferred the 9 Dec phone bar (`57851d7`: icon-only round tabs, dot under the active tab, raised gradient circle in the middle) over the flat tinted tabs. Restored it with the middle button `data-page="fun"` (shipped in `14d2f9e`).
+  - Overview KPI cards: progress ring with % on "questions tried" (count shown as `0/172` with smaller total); each card has a footer hint (left to try / wrong to review / next to-do / test date, or what to do when empty); empty states read "Not yet", "All clear", "Add date" in muted colour instead of "–" / "＋"; accuracy coloured green ≥70 %, amber 50–69 %, orange below.
+  - **Verified:** `node --check`; previewed by injecting the CSS and card HTML into the live page at phone width. Desktop width not checked.
 
 - **Success popup after a project reload** (Claude, owner asked). The form's "Added N questions" message was lost when the page reloaded. `reloadAfterSync(ms,msg)` now saves `msg` in sessionStorage (`lil-after-reload`); after load it shows as a "Project import" popup (`fileResult`) that stays until Dismiss, e.g. "Done ✓ 172 questions added in 8 new topics. Total now: 172 questions." If the account push throws, the popup says it will retry. `.file-notice small` keeps line breaks.
   - **Verified:** `node --check` and the merge test. Not clicked through on the live site.
