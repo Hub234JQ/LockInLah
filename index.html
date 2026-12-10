@@ -1602,12 +1602,18 @@ h3 small.mut{font-size:13px;font-weight:600;margin-left:6px}
 .kk-shelf>.mut{font-size:12px;font-weight:600}
 .kk-shelf .chip{min-height:30px;padding:4px 10px;font-size:12.5px}
 .kk-fav-btn{margin-left:auto;flex:none;min-height:34px;padding:5px 11px;font-size:12.5px}
+.kk-lyric{font-size:calc(clamp(20px,3vw,28px) * var(--kk-fs,1))}
+.kk-warmup{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px 14px;border-radius:12px;margin-top:8px;background:color-mix(in srgb,var(--co) 10%,var(--zone));border:1px solid color-mix(in srgb,var(--co) 38%,var(--line))}
+.kk-warmup-notes{display:flex;gap:5px;flex-wrap:wrap}
+.kk-warmup-notes span{padding:4px 9px;border-radius:8px;font:700 13px/1 'Space Grotesk',Inter,sans-serif;background:var(--bg);border:1px solid var(--line);color:var(--mut);transition:transform .15s,background .15s,color .15s}
+.kk-warmup-notes span.now{background:var(--co);color:var(--coi);border-color:var(--co);transform:scale(1.12)}
 /* ---------- Anime Rhythm Game ---------- */
 .rh-stage{display:flex;flex-direction:column;gap:10px;max-width:520px;margin:0 auto}
 .rh-hud{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;padding:8px 12px;border-radius:12px;background:var(--bg);border:1px solid var(--line);text-align:center}
 .rh-hud b{display:block;font:700 18px/1.15 'Space Grotesk',Inter,sans-serif;color:var(--co);font-variant-numeric:tabular-nums}
 .rh-hud small{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
-.rh-cv{width:100%;height:min(420px,54dvh);display:block;border-radius:14px;border:1px solid var(--line);background:#0a0d16;touch-action:none}
+.rh-cv{width:100%;height:min(420px,54dvh);display:block;border-radius:14px;border:1px solid var(--line);background:#0a0d16;touch-action:none;transition:box-shadow .25s,border-color .25s}
+.rh-cv.fever{border-color:#f472b6;box-shadow:0 0 22px rgba(244,114,182,.35)}
 @media(max-width:600px){.rh-cv{height:min(300px,38dvh)}.rh-pad{min-height:58px}}
 .rh-pads{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;touch-action:none;user-select:none}
 .rh-pad{min-height:66px;border-radius:14px;border:2px solid var(--lc,var(--co));background:color-mix(in srgb,var(--lc,var(--co)) 16%,var(--bg));color:var(--ink);font:700 16px/1 'Space Grotesk',Inter,sans-serif;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;transition:transform .06s,background .06s;touch-action:none;-webkit-tap-highlight-color:transparent}
@@ -6852,13 +6858,17 @@ const arcBits=m=>{let n=0;while(m){m&=m-1;n++}return n};
 /* Sudoku, Mines and Block Drop share one "Puzzles" tile; tabs switch between them */
 const ARC_PUZ=['sudoku','mines','blocks'],ARC_LAST='amlq-arcade-last';
 const arcPuzLast=()=>{const g=ls.get(ARC_LAST,'');return ARC_PUZ.includes(g)?g:'sudoku'};
-function arcOpen(game){if(!ARC_GAMES[game])return;if(ARC.game==='blocks'&&game!=='blocks'&&BD&&!BD.over)BD.paused=true;if(ARC.game==='rhythm'&&game!=='rhythm')rhStop();ARC.game=game;arcPage();window.scrollTo(0,0)}
+function arcOpen(game){if(!ARC_GAMES[game])return;if(ARC.game==='blocks'&&game!=='blocks'&&BD&&!BD.over)BD.paused=true;if(ARC.game==='rhythm'&&game!=='rhythm')rhStop();if(ARC.game==='karaoke'&&game!=='karaoke'){kkStop();kkStopWarmup()}ARC.game=game;arcPage();window.scrollTo(0,0)}
 function arcPage(){
   VIEW='arcade';const g=ARC.game,back='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-  const puz=ARC_PUZ.includes(g);if(puz)ls.set(ARC_LAST,g);
-  const tabs=!puz?'':`<div class="set-tabs" role="tablist" aria-label="Puzzle">${Object.entries(ARC_GAMES).filter(([k])=>ARC_PUZ.includes(k)).map(([k,x])=>`<button class="chip${k===g?' on':''}" role="tab" aria-selected="${k===g}" data-arc="open" data-v="${k}">${ic(x.icon)}${x.name}</button>`).join('')}</div>`;
+  const puz=ARC_PUZ.includes(g),mus=['karaoke','rhythm'].includes(g);if(puz)ls.set(ARC_LAST,g);
+  const tabs=puz
+    ?`<div class="set-tabs" role="tablist" aria-label="Puzzle">${Object.entries(ARC_GAMES).filter(([k])=>ARC_PUZ.includes(k)).map(([k,x])=>`<button class="chip${k===g?' on':''}" role="tab" aria-selected="${k===g}" data-arc="open" data-v="${k}">${ic(x.icon)}${x.name}</button>`).join('')}</div>`
+    :mus
+    ?`<div class="set-tabs" role="tablist" aria-label="Anime Music">${[['karaoke','music','Karaoke'],['rhythm','zap','Rhythm']].map(([k,i,l])=>`<button class="chip${k===g?' on':''}" role="tab" aria-selected="${k===g}" data-arc="open" data-v="${k}">${ic(i)}${l}</button>`).join('')}</div>`
+    :'';
   const body=g==='sudoku'?suHTML():g==='mines'?miHTML():g==='karaoke'?kkHTML():g==='rhythm'?rhHTML():bdHTML();
-  app.innerHTML=`<div class="dashboard-head"><div class="row" style="align-items:center;gap:12px;flex-wrap:nowrap"><button class="backbtn" data-a="games" title="Back to Games" aria-label="Back to Games">${back}</button><h2>${puz?ic('puzzle')+' Puzzles':ic(ARC_GAMES[g].icon)+' '+ARC_GAMES[g].name}</h2></div></div>${tabs}<div class="gap"></div><section class="zone">${body}</section>`;
+  app.innerHTML=`<div class="dashboard-head"><div class="row" style="align-items:center;gap:12px;flex-wrap:nowrap"><button class="backbtn" data-a="${mus?'anime-hub':'games'}" title="Back" aria-label="Back">${back}</button><h2>${puz?ic('puzzle')+' Puzzles':mus?ic('music')+' Anime Music':ic(ARC_GAMES[g].icon)+' '+ARC_GAMES[g].name}</h2></div></div>${tabs}<div class="gap"></div><section class="zone">${body}</section>`;
   clearInterval(ARC.tick);ARC.tick=setInterval(arcTickDraw,500);
   if(g==='blocks')bdMount();
   if(g==='karaoke')kkMountSample();
@@ -7011,7 +7021,37 @@ function bdMount(){bdDraw();if(!BD.raf)BD.raf=requestAnimationFrame(bdLoop)}
 /* ----- Karaoke: recognize pitch locally and score notes in the selected song. ----- */
 const KK={lv:'normal',run:null,msg:'',result:null,starting:false,
   q:'',sample:null,readyOnly:false,readyScan:null,chartLoad:null,chartMessage:'',results:null,anime:null,season:0,searching:false,track:null,prep:null,lyr:null,lyrBusy:false,lyrOff:0,ttl:'',art:'',paste:'',
-  trOn:ls.get('amlq-kk-tr',true)!==false,tr:null,trBusy:false};
+  trOn:ls.get('amlq-kk-tr',true)!==false,tr:null,trBusy:false,fsize:Number(ls.get('amlq-kk-fsize',1))||1,wu:null};
+const KK_WU_NOTES=[60,62,64,65,67,65,64,62,60];
+function kkStopWarmup(){
+  if(!KK.wu)return;
+  clearInterval(KK.wu.iv);
+  try{KK.wu.ctx?.close()}catch{}
+  KK.wu=null;
+  kkRefresh();
+}
+function kkStartWarmup(){
+  if(KK.wu){kkStopWarmup();return}
+  const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+  const ctx=new AC();ctx.resume().catch(()=>{});
+  const playNote=idx=>{
+    const m=KK_WU_NOTES[idx];if(!m)return;
+    const f=440*Math.pow(2,(m-69)/12),t=ctx.currentTime;
+    const o=ctx.createOscillator(),o2=ctx.createOscillator(),g=ctx.createGain();
+    o.type='sine';o2.type='triangle';o.frequency.value=f;o2.frequency.value=f*2;
+    g.gain.setValueAtTime(0.001,t);g.gain.linearRampToValueAtTime(0.18,t+0.05);g.gain.exponentialRampToValueAtTime(0.001,t+0.88);
+    o.connect(g);o2.connect(g);g.connect(ctx.destination);
+    o.start(t);o2.start(t);o.stop(t+0.92);o2.stop(t+0.92);
+  };
+  KK.wu={ctx,step:0,iv:null};
+  playNote(0);kkRefresh();
+  KK.wu.iv=setInterval(()=>{
+    if(!KK.wu||VIEW!=='arcade'||ARC.game!=='karaoke'){kkStopWarmup();return}
+    KK.wu.step=(KK.wu.step+1)%KK_WU_NOTES.length;
+    playNote(KK.wu.step);
+    document.querySelectorAll('.kk-warmup-notes span').forEach((el,i)=>el.classList.toggle('now',i===KK.wu.step));
+  },950);
+}
 const KK_LV={easy:{label:'Easy',tol:100},normal:{label:'Normal',tol:60},hard:{label:'Hard',tol:35}};
 const kkRefresh=()=>{if(VIEW==='arcade'&&ARC.game==='karaoke'&&!KK.run)arcPage()};
 const kkBestKey=()=>'karaoke:song:'+(KK.track?.key||'')+':'+KK.lv;
@@ -8384,8 +8424,8 @@ function kkLyricReal(now){
 function kkLyricsView(){
   const L=KK.lyr;
   if(!L||L.none)return KK.lyrBusy?'<p class="mut">Finding lyrics…</p>':L?.none?'<p class="mut">No matching lyrics. You can edit or paste lyrics from the song card.</p>':'';
-  const body=kkTimed()?'<div class="kk-lyric" id="kk-lyric"></div>':
-    `<div class="kk-lyrbox" tabindex="0" aria-label="Lyrics">${L.plain.map(line=>`<div>${esc(kkDisplayLyric(line))}${kkTr(line)?`<div class="kk-tr">${esc(kkTr(line))}</div>`:''}</div>`).join('')}</div>`;
+  const body=kkTimed()?`<div class="kk-lyric" id="kk-lyric" style="--kk-fs:${KK.fsize||1}"></div>`:
+    `<div class="kk-lyrbox" tabindex="0" style="font-size:calc(16px * ${KK.fsize||1})" aria-label="Lyrics">${L.plain.map(line=>`<div>${esc(kkDisplayLyric(line))}${kkTr(line)?`<div class="kk-tr">${esc(kkTr(line))}</div>`:''}</div>`).join('')}</div>`;
   return body;
 }
 function kkTrackPills(){
@@ -8405,7 +8445,10 @@ function kkTimingControl(dis){
     <span><small class="mut">Sync</small> <b id="kk-offv">${KK.lyrOff>0?'+':''}${KK.lyrOff.toFixed(1)}s</b></span>
     <button class="chip" data-arc="kk-off" data-v="0.5" title="Show lyrics 0.5s sooner"${dis}>+0.5</button>
     <button class="chip" data-arc="kk-off" data-v="2" title="Show lyrics 2s sooner"${dis}>+2s</button>
+    ${KK.run?.video?`<button class="chip" data-arc="kk-sync-now" title="Snap 1st lyric line to current time"${dis}>Sync 1st line</button>`:''}
     ${KK.lyrOff?`<button class="chip" data-arc="kk-off" data-v="reset" title="Reset sync to 0s"${dis}>0</button>`:''}
+    <button class="chip" data-arc="kk-fsize" data-v="-0.15" title="Smaller lyrics"${dis}>A−</button>
+    <button class="chip" data-arc="kk-fsize" data-v="0.15" title="Bigger lyrics"${dis}>A+</button>
   </div>`;
 }
 function kkTrackTools(dis){
@@ -8452,7 +8495,9 @@ function kkHTML(){
       <div class="kk-quick"><span class="mut">Popular anime</span>${KK_QUICK.map(x=>`<button class="chip" data-arc="kk-quick" data-v="${esc(x)}"${dis}>${esc(x)}</button>`).join('')}</div>
       ${(()=>{const favs=kkLoadList(KK_FAVS_KEY),recs=kkLoadList(KK_REC_KEY).filter(x=>!favs.some(f=>f.key===x.key)).slice(0,4);let sh='';if(favs.length)sh+=`<div class="kk-shelf"><span class="mut">★ Saved</span>${favs.slice(0,8).map((x,i)=>`<button class="chip${t&&t.key===x.key?' on':''}" data-arc="kk-open-fav" data-v="${i}"${dis}>${esc(x.title)}</button>`).join('')}</div>`;if(recs.length)sh+=`<div class="kk-shelf"><span class="mut">Recent</span>${recs.map((x,i)=>`<button class="chip${t&&t.key===x.key?' on':''}" data-arc="kk-open-rec" data-v="${i}"${dis}>${esc(x.title)}</button>`).join('')}</div>`;return sh})()}
       <div class="kk-filter"><button class="chip${KK.readyOnly?' on':''}" data-arc="kk-ready-only" aria-pressed="${KK.readyOnly}"${dis}>Karaoke-ready only</button>
+        <button class="chip${KK.wu?' on':''}" data-arc="kk-warmup" aria-pressed="${!!KK.wu}"${dis}>${KK.wu?'Stop warm-up':'Vocal warm-up (5-note scale)'}</button>
         ${KK.readyOnly?`<span class="mut" id="kk-ready-status" role="status">${kkReadyStatus(season)}</span>`:''}</div>
+      ${KK.wu?`<div class="kk-warmup"><div><b style="font-size:13.5px">Hum along to warm up</b><div class="mut" style="font-size:12px">Match each note steadily before singing</div></div><div class="kk-warmup-notes">${KK_WU_NOTES.map((m,i)=>`<span class="${i===KK.wu.step?'now':''}">${kkName(m)}</span>`).join('')}</div></div>`:''}
       ${KK.searching?'<p class="mut kk-note">⏳ Searching…</p>':''}
       ${an?`<p class="lbl kk-h">🎌 Anime songs</p>${an}`:''}
       ${(!KK.readyOnly||!season)&&KK.results?.length?`<details class="kk-more" ${!season||(season.themes?.length||0)<=4?'open':''}><summary>${season?`More songs, insert songs & OSTs (${kkVisibleResults().length})`:`Song previews (${kkVisibleResults().length})`}</summary><ul class="kk-results">${kkVisibleResults().map(({track,index})=>row(track,`data-arc="kk-pick" data-v="${index}"`,t&&t.key===track.key)).join('')}</ul></details>`:''}
@@ -8612,6 +8657,25 @@ app.addEventListener('click',e=>{
     if(offset)offset.textContent=(KK.lyrOff>0?'+':'')+KK.lyrOff.toFixed(1)+'s';
     return;
   }
+  if(a==='kk-sync-now'&&KK.run?.video&&KK.lyr?.synced){
+    const first=KK.lyr.lines?.find(l=>l.text);
+    const cur=KK.run.element?.currentTime??KK.run.player?.getCurrentTime?.()??KK.run.position??0;
+    if(first){
+      KK.lyrOff=Math.max(-60,Math.min(60,Math.round((first.t-cur-(KK.lyr.base||0))*10)/10));
+      if(KK.track)ls.set(kkOffKey(KK.track),KK.lyrOff);
+      KK.run.lk='';
+      const offset=document.getElementById('kk-offv');
+      if(offset)offset.textContent=(KK.lyrOff>0?'+':'')+KK.lyrOff.toFixed(1)+'s';
+    }
+    return;
+  }
+  if(a==='kk-fsize'){
+    KK.fsize=Math.max(0.75,Math.min(1.5,Math.round(((KK.fsize||1)+(+v||0))*20)/20));
+    ls.set('amlq-kk-fsize',KK.fsize);
+    const ly=document.getElementById('kk-lyric');if(ly)ly.style.setProperty('--kk-fs',KK.fsize);
+    return;
+  }
+  if(a==='kk-warmup')return kkStartWarmup();
   if((KK.run||KK.starting)&&a.startsWith('kk-'))return;
   if(a==='kk-ready-only'){
     KK.readyOnly=!KK.readyOnly;
@@ -8661,6 +8725,8 @@ app.addEventListener('click',e=>{
   if(a==='rh-search')return rhSearch();
   if(a==='rh-quick'){RH.q=v||'';return rhSearch()}
   if(a==='rh-diff'){RH.diff=RH_DIFF[v]?v:'normal';RH.result=null;return arcPage()}
+  if(a==='rh-sfx'){RH.sfx=!RH.sfx;ls.set('amlq-rh-sfx',RH.sfx);return arcPage()}
+  if(a==='rh-off'){RH.offset=Math.max(-150,Math.min(150,(RH.offset||0)+(+v||0)));ls.set('amlq-rh-off',RH.offset);return arcPage()}
   if(a==='rh-pick'){const t=RH.results?.[+v];if(t)return rhStart(t);return}
   if(a==='rh-demo')return rhStart({key:'rh-demo',title:'Anime OP Beat (138 BPM)',artist:'Built-in Synth',demo:true,dur:28});
   if(a==='rh-replay'&&RH.track)return rhStart(RH.track);
@@ -8701,7 +8767,18 @@ const RH_DIFF={
   normal:{label:'Normal',minGap:0.26,speed:1.35,dbl:0.12},
   hard:{label:'Hard',minGap:0.17,speed:1.05,dbl:0.25}
 };
-const RH={q:'',searching:false,results:[],diff:'normal',track:null,run:null,result:null,msg:''};
+const RH={q:'',searching:false,results:[],diff:'normal',track:null,run:null,result:null,msg:'',sfx:ls.get('amlq-rh-sfx',true)!==false,offset:Number(ls.get('amlq-rh-off',0))||0};
+function rhClickSfx(ctx,lane){
+  if(!RH.sfx||!ctx)return;
+  try{
+    const o=ctx.createOscillator(),g=ctx.createGain(),t=ctx.currentTime;
+    o.type='triangle';
+    o.frequency.setValueAtTime([523.25,659.25,783.99,987.77][lane]||660,t);
+    o.frequency.exponentialRampToValueAtTime(180,t+0.055);
+    g.gain.setValueAtTime(0.14,t);g.gain.exponentialRampToValueAtTime(0.001,t+0.06);
+    o.connect(g).connect(ctx.destination);o.start(t);o.stop(t+0.065);
+  }catch{}
+}
 function rhStop(){
   const r=RH.run;if(!r)return;
   RH.run=null;
@@ -8738,9 +8815,10 @@ function rhBuildChart(abuf,diffKey){
     if(flux[f]>=thr&&flux[f]>=flux[f-1]&&flux[f]>=flux[f+1]&&t-lastT>=d.minGap){
       let lane=Math.floor((en[f]*97+f)%4);
       if(lane===lastLane)lane=(lane+1+Math.floor(f%2))%4;
-      notes.push({t,lane,hit:false,missed:false});
-      if(d.dbl&&flux[f]>thr*1.65&&(f%5===0)){
-        notes.push({t,lane:(lane+2)%4,hit:false,missed:false});
+      const sustain=en[f+4]>en[f]*0.72&&en[f+8]>en[f]*0.55&&t-lastT>d.minGap*1.3?0.28:0;
+      notes.push({t,dur:sustain,lane,hit:false,missed:false});
+      if(d.dbl&&!sustain&&flux[f]>thr*1.65&&(f%5===0)){
+        notes.push({t,dur:0,lane:(lane+2)%4,hit:false,missed:false});
       }
       lastT=t;lastLane=lane;
     }
@@ -8764,7 +8842,7 @@ function rhBuildDemo(ctx,diffKey){
     }
     if((diffKey==='easy'&&step%2===0)||(diffKey==='normal'&&(step%2===0||step%4===3))||(diffKey==='hard'&&(step%2===0||step%3===1))){
       lane=(lane+(step%3===0?2:1))%4;
-      notes.push({t,lane,hit:false,missed:false});
+      notes.push({t,dur:step%8===0?0.26:0,lane,hit:false,missed:false});
     }
   }
   return {buf,notes,dur};
@@ -8794,7 +8872,7 @@ async function rhStart(track){
     const t0=ctx.currentTime+1.2;
     src.start(t0);
     RH.msg='';
-    RH.run={ctx,src,t0,dur,notes,diff:RH.diff,score:0,combo:0,maxCombo:0,perfect:0,great:0,good:0,miss:0,flash:[0,0,0,0],judge:null,raf:0};
+    RH.run={ctx,src,t0,dur,notes,diff:RH.diff,score:0,combo:0,maxCombo:0,perfect:0,great:0,good:0,miss:0,flash:[0,0,0,0],bursts:[],judge:null,raf:0};
     arcPage();
     RH.run.raf=requestAnimationFrame(rhLoop);
   }catch(e){
@@ -8805,7 +8883,7 @@ async function rhStart(track){
 }
 function rhTap(lane){
   const r=RH.run;if(!r)return;
-  const now=r.ctx.currentTime-r.t0;
+  const now=r.ctx.currentTime-r.t0+(RH.offset||0)/1000;
   r.flash[lane]=performance.now();
   const pad=document.querySelector(`[data-rh-lane="${lane}"]`);
   if(pad){pad.classList.add('hit');setTimeout(()=>pad.classList.remove('hit'),90)}
@@ -8817,12 +8895,16 @@ function rhTap(lane){
   }
   if(!best||bestD>0.19)return;
   best.hit=true;
+  rhClickSfx(r.ctx,lane);
   let pts=0,lbl='GOOD',col='#38bdf8';
   if(bestD<=0.065){pts=300;lbl='PERFECT';col='#5cf08a';r.perfect++}
   else if(bestD<=0.125){pts=200;lbl='GREAT';col='#a78bfa';r.great++}
   else{pts=100;lbl='GOOD';col='#38bdf8';r.good++}
+  if(best.dur)pts+=80;
   r.combo++;if(r.combo>r.maxCombo)r.maxCombo=r.combo;
-  r.score+=Math.round(pts*(1+Math.min(r.combo,50)*0.02));
+  const feverMul=r.combo>=15?1.25:1;
+  r.score+=Math.round(pts*(1+Math.min(r.combo,50)*0.02)*feverMul);
+  r.bursts.push({lane,col,at:performance.now()});
   r.judge={lbl,col,at:performance.now(),combo:r.combo};
 }
 function rhFinish(){
@@ -8840,10 +8922,12 @@ function rhFinish(){
 function rhLoop(){
   const r=RH.run;
   if(!r||VIEW!=='arcade'||ARC.game!=='rhythm'){rhStop();return}
-  const now=r.ctx.currentTime-r.t0;
+  const now=r.ctx.currentTime-r.t0+(RH.offset||0)/1000;
   for(const n of r.notes){
     if(!n.hit&&!n.missed&&now-n.t>0.19){n.missed=true;r.miss++;r.combo=0;r.judge={lbl:'MISS',col:'#f87171',at:performance.now(),combo:0}}
   }
+  const cv=document.getElementById('rh-cv');
+  if(cv)cv.classList.toggle('fever',r.combo>=15);
   const scEl=document.getElementById('rh-score'),cbEl=document.getElementById('rh-combo'),acEl=document.getElementById('rh-acc');
   if(scEl)scEl.textContent=r.score.toLocaleString();
   if(cbEl)cbEl.textContent=r.combo+'×';
@@ -8876,10 +8960,21 @@ function rhDraw(now){
     if(dt>lead||dt<-0.22)continue;
     const y=hitY-(dt/lead)*(hitY-16);
     const x=n.lane*lw+10,nw=lw-20;
+    if(n.dur){
+      const tailH=Math.max(18,(n.dur/lead)*(hitY-16));
+      c.fillStyle=RH_LANES[n.lane]+'55';
+      c.beginPath();c.roundRect(x+nw*0.26,y-tailH,nw*0.48,tailH,6);c.fill();
+    }
     c.fillStyle=RH_LANES[n.lane];
     c.beginPath();c.roundRect(x,y-9,nw,18,7);c.fill();
-    c.fillStyle='rgba(255,255,255,.45)';
+    c.fillStyle='rgba(255,255,255,.5)';
     c.beginPath();c.roundRect(x+4,y-5,nw-8,5,3);c.fill();
+  }
+  r.bursts=r.bursts.filter(b=>tNow-b.at<260);
+  for(const b of r.bursts){
+    const p=(tNow-b.at)/260,cx=b.lane*lw+lw/2;
+    c.globalAlpha=1-p;c.strokeStyle=b.col;c.lineWidth=3;
+    c.beginPath();c.arc(cx,hitY,14+p*28,0,Math.PI*2);c.stroke();c.globalAlpha=1;
   }
   if(now<0){
     c.fillStyle='#fff';c.font='800 48px "Space Grotesk",Inter,sans-serif';c.textAlign='center';
@@ -8908,19 +9003,20 @@ function rhHTML(){
       <div class="rh-pads">${RH_LANES.map((col,i)=>`<button type="button" class="rh-pad" data-rh-lane="${i}" style="--lc:${col}"><span>${RH_KEYS[i]}</span><small>Tap</small></button>`).join('')}</div>
     </div>`;
   }
-  const resHTML=res?`<div class="rh-res" role="status"><div class="rh-grade">${res.grade}</div><b>${esc(res.title)} · ${res.score.toLocaleString()} pts${res.isBest?' · New best 🎉':''}</b><div class="rh-stats"><span>Accuracy <b>${res.acc}%</b></span><span>Max combo <b>${res.maxCombo}×</b></span><span>Perfect <b>${res.perfect}</b></span><span>Great <b>${res.great}</b></span><span>Miss <b>${res.miss}</b></span>${res.earned?`<span>+${res.earned} coins</span>`:''}</div><div class="row"><button type="button" class="btn" data-arc="rh-replay">Play again</button></div></div><div class="gap"></div>`:'';
+  const resHTML=res?`<div class="rh-res" role="status"><div class="rh-grade">${res.grade}</div><b>${esc(res.title)} · ${res.score.toLocaleString()} pts${res.miss===0?' · FULL COMBO ✨':''}${res.isBest?' · New best 🎉':''}</b><div class="rh-stats"><span>Accuracy <b>${res.acc}%</b></span><span>Max combo <b>${res.maxCombo}×</b></span><span>Perfect <b>${res.perfect}</b></span><span>Great <b>${res.great}</b></span><span>Miss <b>${res.miss}</b></span>${res.earned?`<span>+${res.earned} coins</span>`:''}</div><div class="row"><button type="button" class="btn" data-arc="rh-replay">Play again</button></div></div><div class="gap"></div>`:'';
   const diffChips=Object.entries(RH_DIFF).map(([k,d])=>`<button type="button" class="chip${RH.diff===k?' on':''}" data-arc="rh-diff" data-v="${k}">${d.label}</button>`).join('');
-  const listHTML=RH.results.length?`<ul class="kk-results" style="margin-top:10px">${RH.results.map((x,i)=>`<li><button type="button" data-arc="rh-pick" data-v="${i}">${x.art?`<img src="${esc(x.art)}" alt="" width="44" height="44" loading="lazy">`:'<span class="kk-noart">🎵</span>'}<span class="kk-rt"><b>${esc(x.title)}</b><small>${esc(x.artist)}</small></span><span class="kk-sel">▶</span></button></li>`).join('')}</ul>`:'';
+  const bests=arcBest();
+  const listHTML=RH.results.length?`<ul class="kk-results" style="margin-top:10px">${RH.results.map((x,i)=>{const bs=bests['rhythm:'+x.key+':'+RH.diff];return `<li><button type="button" data-arc="rh-pick" data-v="${i}">${x.art?`<img src="${esc(x.art)}" alt="" width="44" height="44" loading="lazy">`:'<span class="kk-noart">🎵</span>'}<span class="kk-rt"><b>${esc(x.title)}</b><small>${esc(x.artist)}${Number.isFinite(bs)?' · Best '+bs.toLocaleString():''}</small></span><span class="kk-sel">▶</span></button></li>`}).join('')}</ul>`:'';
   return `${resHTML}<div class="kk-card kk-find">
     <div class="kk-searchrow"><input id="rh-q" type="search" maxlength="120" placeholder="Search any anime song (e.g. Sparkle, Idol, Gurenge)" value="${esc(RH.q)}" aria-label="Search anime song for rhythm game"><button type="button" class="btn" data-arc="rh-search"${RH.searching?' disabled':''}>${RH.searching?'…':'Search'}</button></div>
     <div class="kk-quick"><span class="mut">Quick pick</span>${KK_QUICK.slice(0,9).map(x=>`<button type="button" class="chip" data-arc="rh-quick" data-v="${esc(x)}">${esc(x)}</button>`).join('')}</div>
-    <div class="row" style="margin-top:10px;align-items:center;gap:8px;flex-wrap:wrap"><span class="mut" style="font-size:12.5px">Difficulty</span><div class="aq-levels">${diffChips}</div><button type="button" class="btn alt" data-arc="rh-demo" style="margin-left:auto">▶ Instant Demo Beat</button></div>
+    <div class="row" style="margin-top:10px;align-items:center;gap:6px;flex-wrap:wrap"><span class="mut" style="font-size:12.5px">Difficulty</span><div class="aq-levels">${diffChips}</div><button type="button" class="chip${RH.sfx?' on':''}" data-arc="rh-sfx">Tap SFX: ${RH.sfx?'On':'Off'}</button><span class="row" style="gap:4px;align-items:center"><small class="mut">Offset</small><button type="button" class="chip" data-arc="rh-off" data-v="-20" style="min-height:28px;padding:2px 8px">−</button><b style="font-size:12px;min-width:46px;text-align:center">${RH.offset>0?'+':''}${RH.offset}ms</b><button type="button" class="chip" data-arc="rh-off" data-v="20" style="min-height:28px;padding:2px 8px">+</button></span><button type="button" class="btn alt" data-arc="rh-demo" style="margin-left:auto">▶ Instant Demo Beat</button></div>
     ${RH.msg?`<p class="mut kk-note" role="status">${esc(RH.msg)}</p>`:''}
     ${listHTML}
     <p class="mut" style="font-size:12.5px;margin:10px 0 0">Mobile: tap the 4 neon pads with your thumbs · Laptop: press <b>D F J K</b></p>
   </div>`;
 }
-const GAMES=[{a:'anime-hub',icon:'tv',name:'Anime',desc:'Anime quiz, Karaoke & Anime Rhythm.'},{a:'chess',icon:'pawn',name:'Chess',desc:'Solo, local or online.'}];
+const GAMES=[{a:'anime-hub',icon:'tv',name:'Anime',desc:'Anime quiz, Karaoke & Rhythm.'},{a:'chess',icon:'pawn',name:'Chess',desc:'Solo, local or online.'}];
 const ANIME_GAME_KEYS=['anime-play','arc-karaoke','arc-rhythm'];
 const GAME_LAST='amlq-last-game',GAME_TINT={'anime-hub':'#f472b6','anime-play':'#f472b6',chess:'#a78bfa',manga:'#38bdf8',puz:'#34d399','arc-karaoke':'#fbbf24','arc-rhythm':'#fb7185'};
 function gameTileHTML(a,icon,name,desc,key=a,last=''){
@@ -8950,8 +9046,7 @@ function animeHubPage(){
   const last=ls.get(GAME_LAST,'');
   const tiles=[
     gameTileHTML('anime-play','tv','Anime quiz','Scenes, characters and openings.','anime-play',last),
-    gameTileHTML('arc-karaoke','music','Karaoke','Sing with lyrics and a pitch guide.','arc-karaoke',last),
-    gameTileHTML('arc-rhythm','zap','Anime Rhythm','4-lane anime beat tapper. Tap falling notes to any anime song.','arc-rhythm',last)
+    gameTileHTML('arc-karaoke','music','Anime Music','Karaoke singing with pitch guide & 4-lane Anime Rhythm.','arc-karaoke',last)
   ].join('');
   app.innerHTML=`<div class="gm-page">
     <header class="dashboard-head gm-head"><div class="row" style="align-items:center;gap:12px;flex-wrap:nowrap"><button type="button" class="backbtn" data-a="games" title="Back to Games" aria-label="Back to Games">${ic('chevl')}</button><h2>${ic('tv')} Anime</h2></div><button type="button" class="chip gm-coins" data-a="leaderboard" data-v="coins" aria-label="Coins leaderboard, ${coins().toLocaleString()} coins">${coinTag()}</button></header>
