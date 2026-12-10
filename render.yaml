@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: lockinlah-hosted-video
+    runtime: docker
+    plan: free
+    region: singapore
+    rootDir: tools/hosted-video
+    healthCheckPath: /health
+    envVars:
+      - key: LOCKINLAH_VIDEO_ORIGIN
+        value: https://hub234jq.github.io
+      - key: LOCKINLAH_VIDEO_HOSTS
+        sync: false
+      - key: LOCKINLAH_VIDEO_TOKEN
+        generateValue: true
