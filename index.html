@@ -1430,8 +1430,11 @@ body.chat-open #menufab:not(.open){z-index:40}
 .ai-today-home{flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 20px}
 .ai-today-summary{display:flex;align-items:center;gap:12px;min-width:0}
 .ai-today-summary p{margin:0;font-size:13px}
-.ai-today-ring{position:relative;display:grid;place-items:center;flex:none;width:48px;aspect-ratio:1;border-radius:50%;color:var(--tcx)}
-.ai-today-ring::before{content:'';position:absolute;inset:0;border-radius:inherit;padding:4px;background:conic-gradient(var(--tcx) 0 var(--ai-fill),color-mix(in srgb,var(--ink) 16%,transparent) var(--ai-fill) 100%);mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+.ai-today-ring{position:relative;display:grid;place-items:center;flex:none;width:48px;aspect-ratio:1;border-radius:50%;color:var(--tcx,#68a4ff)}
+.ai-today-ring::before{content:'';position:absolute;inset:0;border-radius:inherit;padding:4px;background:conic-gradient(var(--tcx,#68a4ff) 0 var(--ai-fill),color-mix(in srgb,var(--ink) 16%,transparent) var(--ai-fill) 100%);mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+.ai-today-ring.ai-hdr-ring{width:30px;height:30px}
+.ai-today-ring.ai-hdr-ring::before{padding:3px}
+.ai-today-ring.ai-hdr-ring .svi{width:14px;height:14px;margin:0}
 .ai-today-ring .svi{width:20px;height:20px;margin:0}
 .chatpanel .chreset{flex:none;display:inline-flex;align-items:center;gap:5px;min-height:28px;padding:2px 10px;font-size:12px;color:var(--mut);margin-left:auto}.chatpanel .chreset:hover{color:var(--co)}.chatpanel .chreset .svi{width:14px;height:14px;margin:0}
 .chatpanel .chlatest{position:absolute;right:12px;top:var(--jump-top,56px);z-index:3;width:36px;height:36px;min-height:36px;padding:0;border-radius:50%;font-size:18px;display:grid;place-items:center;box-shadow:0 2px 8px rgba(0,0,0,.35)}
@@ -4204,7 +4207,7 @@ function aiHeaderBtnHTML(){
     status=provider==='ollama'?'Runs on this device':`${used} ${used===1?'request':'requests'} used today`;
   }
   const tip=`AI settings · ${PROVS[provider]?.name||provider}: ${status}`;
-  return `<button class="btn alt ov-hico" data-a="ai-settings" title="${esc(tip)}" aria-label="${esc(tip)}"><span class="ai-today-ring" style="--ai-fill:${fill}%;width:24px;height:24px;padding:2px" aria-hidden="true">${ic('sparkle')}</span></button>`;
+  return `<button class="btn alt ov-hico" data-a="ai-settings" title="${esc(tip)}" aria-label="${esc(tip)}"><span class="ai-today-ring ai-hdr-ring" style="--ai-fill:${fill}%" aria-hidden="true">${ic('sparkle')}</span></button>`;
 }
 function aiTodayHTML(inSettings=false){
   if(!FEAT.ai)return '';
