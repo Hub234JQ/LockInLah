@@ -8920,27 +8920,42 @@ function rhHTML(){
     <p class="mut" style="font-size:12.5px;margin:10px 0 0">Mobile: tap the 4 neon pads with your thumbs · Laptop: press <b>D F J K</b></p>
   </div>`;
 }
-const GAMES=[{a:'anime-play',icon:'tv',name:'Anime quiz',desc:'Scenes, characters and openings.'},{a:'chess',icon:'pawn',name:'Chess',desc:'Solo, local or online.'}];
-const GAME_LAST='amlq-last-game',GAME_TINT={'anime-play':'#f472b6',chess:'#a78bfa',manga:'#38bdf8',puz:'#34d399','arc-karaoke':'#fbbf24','arc-rhythm':'#fb7185'};
+const GAMES=[{a:'anime-hub',icon:'tv',name:'Anime',desc:'Anime quiz, Karaoke & Anime Rhythm.'},{a:'chess',icon:'pawn',name:'Chess',desc:'Solo, local or online.'}];
+const ANIME_GAME_KEYS=['anime-play','arc-karaoke','arc-rhythm'];
+const GAME_LAST='amlq-last-game',GAME_TINT={'anime-hub':'#f472b6','anime-play':'#f472b6',chess:'#a78bfa',manga:'#38bdf8',puz:'#34d399','arc-karaoke':'#fbbf24','arc-rhythm':'#fb7185'};
+function gameTileHTML(a,icon,name,desc,key=a,last=''){
+  const recent=last===key||(key==='anime-hub'&&ANIME_GAME_KEYS.includes(last));
+  return `<button type="button" class="gm-tile${recent?' gm-last':''}" data-a="${a}" data-gk="${key}" style="--tc:${GAME_TINT[key]||'var(--co)'}">
+    <span class="gm-tile-top" aria-hidden="true"><span class="gm-ic">${ic(icon)}</span></span>
+    <b>${esc(name)}</b><span class="gm-desc">${esc(desc)}</span>${recent?'<span class="gm-badge">Last played</span>':''}
+  </button>`;
+}
 function gamesPage(){
   VIEW='games';
   if(!FEAT.games){app.innerHTML=featOffHTML('Games');return}
   const guest=signedOutVisitor(),last=ls.get(GAME_LAST,'');
-  const tile=(a,icon,name,desc,key=a)=>{
-    const recent=last===key;
-    return `<button type="button" class="gm-tile${recent?' gm-last':''}" data-a="${a}" data-gk="${key}" style="--tc:${GAME_TINT[key]||'var(--co)'}">
-      <span class="gm-tile-top" aria-hidden="true"><span class="gm-ic">${ic(icon)}</span></span>
-      <b>${esc(name)}</b><span class="gm-desc">${esc(desc)}</span>${recent?'<span class="gm-badge">Last played</span>':''}
-    </button>`;
-  };
-  const tiles=[...GAMES.map(g=>tile(g.a,g.icon,g.name,guest&&g.a==='chess'?'Solo or two on this device.':g.desc)),
-    tile('arc-'+arcPuzLast(),'puzzle','Puzzles','Sudoku, Mines and Block Drop.','puz'),
-    ...Object.entries(ARC_GAMES).filter(([k])=>!ARC_PUZ.includes(k)).map(([k,g])=>tile('arc-'+k,g.icon,g.name,k==='karaoke'?'Sing with lyrics and a pitch guide.':g.desc))].join('');
+  const tiles=[...GAMES.map(g=>gameTileHTML(g.a,g.icon,g.name,guest&&g.a==='chess'?'Solo or two on this device.':g.desc,g.a,last)),
+    gameTileHTML('arc-'+arcPuzLast(),'puzzle','Puzzles','Sudoku, Mines and Block Drop.','puz',last)].join('');
   app.innerHTML=`<div class="gm-page">
     <header class="dashboard-head gm-head"><h2>Games</h2><button type="button" class="chip gm-coins" data-a="leaderboard" data-v="coins" aria-label="Coins leaderboard, ${coins().toLocaleString()} coins">${coinTag()}</button></header>
     ${bonusQuizOwner()?'<button type="button" class="btn alt watch-folder-mobile" data-a="restricted-anime-bonus-tab">'+ic('film')+'<span>Smart Watch Folder</span><span class="gm-go" aria-hidden="true">'+ic('chevr')+'</span></button>':''}
     <section class="gm-grid" aria-label="Choose a game">${tiles}</section>
     ${guest?'<aside class="guest-games"><p class="mut">Sign in to save coins and host games.</p><button type="button" class="chip" data-a="see-login">Sign in</button></aside>':''}
+  </div>`;
+  app.querySelectorAll('.gm-tile').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.gk!=='anime-hub')ls.set(GAME_LAST,b.dataset.gk)}));
+}
+function animeHubPage(){
+  VIEW='games';
+  if(!FEAT.games){app.innerHTML=featOffHTML('Games');return}
+  const last=ls.get(GAME_LAST,'');
+  const tiles=[
+    gameTileHTML('anime-play','tv','Anime quiz','Scenes, characters and openings.','anime-play',last),
+    gameTileHTML('arc-karaoke','music','Karaoke','Sing with lyrics and a pitch guide.','arc-karaoke',last),
+    gameTileHTML('arc-rhythm','zap','Anime Rhythm','4-lane anime beat tapper. Tap falling notes to any anime song.','arc-rhythm',last)
+  ].join('');
+  app.innerHTML=`<div class="gm-page">
+    <header class="dashboard-head gm-head"><div class="row" style="align-items:center;gap:12px;flex-wrap:nowrap"><button type="button" class="backbtn" data-a="games" title="Back to Games" aria-label="Back to Games">${ic('chevl')}</button><h2>${ic('tv')} Anime</h2></div><button type="button" class="chip gm-coins" data-a="leaderboard" data-v="coins" aria-label="Coins leaderboard, ${coins().toLocaleString()} coins">${coinTag()}</button></header>
+    <section class="gm-grid" aria-label="Choose an anime game">${tiles}</section>
   </div>`;
   app.querySelectorAll('.gm-tile').forEach(b=>b.addEventListener('click',()=>ls.set(GAME_LAST,b.dataset.gk)));
 }
@@ -18581,6 +18596,7 @@ app.addEventListener('click',e=>{
     },true);
   }
   else if(a==='ov-jump'){if(!ovLoad().length||!OV.edit){if(!ovLoad().filter(e=>ovIn(e.date)>=0).length){OV.form=true;overviewPage()}}document.getElementById('ov-tl')?.scrollIntoView({behavior:'smooth',block:'start'});setTimeout(()=>document.getElementById('ov-title')?.focus({preventScroll:true}),350)}
+  else if(a==='anime-hub'){animeHubPage();window.scrollTo(0,0)}
   else if(a==='anime-play'){guessAction('guess-mode',{dataset:{v:'scene'}})}
   else if(a==='manga'){mangaPage();window.scrollTo(0,0)}
   else if(a==='upd-auto'){const next=!updAutoOn();ls.set(UPD_AUTO_KEY,next);if(next&&UPD.ready)startUpdateAuto();else{stopUpdateAuto();syncUpdatePop()}if(VIEW==='settings')settings()}
