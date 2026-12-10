@@ -20,6 +20,11 @@ Codex and Claude use this file to coordinate changes on the shared GitHub reposi
 
 ## 10 December 2026
 
+- **Manga: Remove Hardcoded Public Worker URL (BYO Private Source)** (Antigravity, owner asked).
+  - Cleared `MG_DEFAULT_PROXY` in `index.html` so no personal Cloudflare Worker URL is exposed in the public GitHub repo.
+  - Public visitors without a configured Worker URL only see **AniList Catalog** (metadata/tracking), **Local CBZ / Folder**, and their own saved links/OPDS feeds. Once the owner pastes their private Worker URL in **Manga → More → Configure**, it syncs privately to their Firebase account (`amlq-manga-proxy`) and unlocks all built-in Worker-backed sources.
+  - **Verified:** `node --check` and headless Edge at 375 px (public guest sees AniList + Local only; saving `amlq-manga-proxy` unlocks all built-in sources cleanly; zero errors).
+
 - **Shared Tracker `?view=` Link Infinite-Loop Fix** (Antigravity, owner asked).
   - Fixed a bug in `updateAppView()` where `VIEW === 'tkview'` was omitted from the signed-out allowlist (`['gate', 'live', 'tkview']`), causing `gate()` → `tkViewOpen()` → `tkViewPage()` → `MutationObserver(updateAppView)` → `gate()` to freeze the browser tab infinitely when opening any `?view=<id>` shared tracker link while signed out. Also guarded `onAuthStateChanged` from re-calling `gate()` during `tkview`.
   - **Verified:** `node --check` and live Firestore test of `?view=s1xzbaeojbcb` in headless Edge at 375 px (loaded `AIM` team tracker in 308 ms, zero overflow, zero page errors).
