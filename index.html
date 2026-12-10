@@ -306,6 +306,11 @@ h1:focus,h2:focus,h3:focus,[tabindex="-1"]:focus{outline:none}.start-timer b{dis
 .sem-wkh .sem-add:hover{border-color:var(--co);color:var(--co)}
 .sem-now{font-size:10px;font-weight:700;letter-spacing:.04em;padding:1px 6px;border-radius:99px;background:var(--co);color:#0b1020;margin-left:6px}
 .sem-brkpill{font-size:10.5px;padding:1px 7px;border-radius:99px;border:1px solid var(--line);color:var(--mut);margin-left:6px}
+.sem-wstat{display:flex;flex-wrap:wrap;gap:5px;margin-top:2px}
+.sem-stat{font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;border:1px solid var(--line);line-height:1.25}
+.sem-stat.has-t{background:rgba(242,166,84,.15);border-color:rgba(242,166,84,.45);color:#f6bd78}
+.sem-stat.has-p{background:rgba(224,108,117,.15);border-color:rgba(224,108,117,.45);color:#f39ca3}
+.sem-stat.none{background:transparent;color:var(--mut);opacity:.72}
 .sem-evs{display:grid;gap:6px}
 .sem-more{width:100%;min-height:30px;padding:4px 10px;border-radius:8px;border:1px dashed var(--line);background:transparent;color:var(--co);font:600 12px/1 inherit;cursor:pointer;transition:border-color .15s,background .15s}
 .sem-more:hover{border-color:var(--co);background:color-mix(in srgb,var(--co) 10%,transparent)}
@@ -14815,7 +14820,7 @@ const OV_Y2S2_PRESET=[
   {title:'RR ICA 2 (60%)',date:'2027-01-20',kind:'test',tFmt:'mcq-saq',desc:'ICA 2 — MCQ + SAQ (60%)'},
   {title:'AIM Assign 3 (20%)',date:'2027-01-24',kind:'deadline',desc:'Assignment 3 submission (20%) · Due Sun 11:59 PM (refer to PDF)'},
   {title:'ADL Test 2 (35%)',date:'2027-01-18',kind:'test',desc:'35% weighted test'},
-  {title:'MLO Test 2 (15%)',date:'2027-01-28',kind:'test',tProctor:'non-proctored',tBook:'open',tFmt:'mcq-saq',desc:'Non-proctored open-book · 15 MCQs'},
+  {title:'MLO Test 2 (15%)',date:'2027-02-11',kind:'test',tProctor:'non-proctored',tBook:'open',tFmt:'mcq-saq',desc:'Non-proctored open-book · 15 MCQs'},
   {title:'PCS2 Assign 2 (50% + FL 10%)',date:'2027-02-07',kind:'deadline',desc:'Assignment 2 (50%) + FL MCQ (10%) · Due Sun 11:59 PM (refer to PDF)'},
   {title:'AML Test 3 (25%)',date:'2027-02-01',kind:'test',desc:'25% weighted test'},
   {title:'DBBD Practical Test 2 — Snowflake (25%)',date:'2027-02-03',kind:'test',tFmt:'practical',desc:'Snowflake practical test (25%)'},
@@ -15155,6 +15160,9 @@ function ovSemesterHTML(items,allMode){
     const isPast=today>we;
     const isBrk=OV_Y2S2_BREAKS.includes(w);
     const evs=items.filter(e=>{const d=ovDay(e.date);return d>=ws&&d<=we});
+    const testN=evs.filter(e=>e.kind==='test'||e.kind==='lab').length;
+    const projN=evs.filter(e=>e.kind==='deadline'||e.kind==='presentation').length;
+    const statRow=isBrk?'':`<div class="sem-wstat"><span class="sem-stat ${testN?'has-t':'none'}">${testN?`Test (${testN})`:'No test'}</span><span class="sem-stat ${projN?'has-p':'none'}">${projN?`Project (${projN})`:'No project'}</span></div>`;
     const exp=OV.wkExp&&OV.wkExp.has(w);
     const shown=evs.length>4&&!exp?evs.slice(0,4):evs;
     const moreBtn=evs.length>4?`<button type="button" class="sem-more" data-a="sem-wk-exp" data-v="${w}">${exp?'Collapse':`Expand (+${evs.length-4} more)`}</button>`:'';
@@ -15163,6 +15171,7 @@ function ovSemesterHTML(items,allMode){
         <div><b>Week ${w}</b>${isNow?'<span class="sem-now">NOW</span>':''}${isBrk?'<span class="sem-brkpill">Term Break</span>':''}<div><small>${esc(fmtShort(ws))} – ${esc(fmtShort(we))}</small></div></div>
         <button type="button" class="sem-add" data-a="${addAct}" data-v="${esc(ovIso(ws))}" title="Add event to Week ${w}" aria-label="Add event to Week ${w}">＋</button>
       </div>
+      ${statRow}
       ${evs.length?`<div class="sem-evs">${shown.map(e=>{const k=OV_KINDS[e.kind]?e.kind:'other',ed=ovDay(e.date),n=ovIn(e.date),dn=ovIsDone(e),wd=ed.toLocaleDateString(undefined,det?{weekday:'short',day:'numeric',month:'short',year:'numeric'}:{weekday:'short',day:'numeric',month:'short'});return `<div class="sem-ev k-${k}${dn?' done':''}"><div class="sem-ev-top"><input type="checkbox" class="ov-done-cb" data-ov-done="${esc(e.id)}"${e._pid?` data-pid="${esc(e._pid)}"`:''}${dn?' checked':''} title="${dn?'Mark not done':'Mark done'}" aria-label="Mark ${esc(e.title)} done"><button type="button" class="sem-ev-open" data-a="ov-open-det" data-v="${esc(e.id)}"${e._pid?` data-pid="${esc(e._pid)}"`:''}><strong>${esc(e.title)}</strong><span class="sem-evd">${esc(wd)}${det?' · '+esc(ovWhen(n)):''}</span></button><div class="sem-ev-acts"><button type="button" class="sem-ebtn" data-a="ov-open-det" data-v="${esc(e.id)}"${e._pid?` data-pid="${esc(e._pid)}"`:''} title="View details" aria-label="View details for ${esc(e.title)}">${ic('eye')}</button><button type="button" class="sem-ebtn" data-a="${editAct}" data-v="${esc(e.id)}"${e._pid?` data-pid="${esc(e._pid)}"`:''} title="Edit" aria-label="Edit ${esc(e.title)}">${ic('pencil')}</button></div></div><div class="sem-evm">${ovItemTags(e,!det)}</div>${det&&e.desc?`<div class="sem-evdesc">${esc(e.desc)}</div>`:''}</div>`}).join('')}${moreBtn}</div>`:`<p class="sem-empty">${isBrk?'Break — recharge':'No events'}</p>`}
     </div>`);
   }
