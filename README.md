@@ -196,6 +196,8 @@ Use **Space** to play or pause and **←** or **→** to skip 10 seconds across 
 
 Use **Fun → Anime Watch → Downloads** to send an episode page, a YouTube video, or a direct media URL to the local downloader. The **Download** button on a title page can fill in the active video or a YouTube link you’ve pasted. Downloads run on the computer that opens the helper and save to `Downloads/LockInLah` by default.
 
+Select **Download sample** to save a five-second Full HD test clip directly from LockInLah. To test the local helper with that clip, select **Use sample URL**, then **Open downloader**.
+
 1. On Windows, install Python 3.10 or later. Save [start-video-downloader.cmd](tools/start-video-downloader.cmd) and [video-downloader.py](tools/video-downloader.py) in the same folder, then run the launcher. It installs yt-dlp in an isolated environment on first run.
 2. In LockInLah, paste an individual episode or video URL and select **Open downloader**. In the local tab, select **Find video**, choose an available resolution and select **Download video**. A file with unknown resolution is listed as **Source quality**.
 

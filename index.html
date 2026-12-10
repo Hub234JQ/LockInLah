@@ -11169,6 +11169,7 @@ function awWhen(sec){
   return d>0?`in ${d}d ${h}h`:`in ${h}h ${Math.floor((sec%3600)/60)}m`;
 }
 const AW_DOWNLOAD_HELPER='http://127.0.0.1:8766/';
+const AW_DOWNLOAD_SAMPLE='assets/lockinlah-download-sample.mp4';
 function awDownloadUrl(raw){
   try{
     const url=new URL(raw);
@@ -11238,6 +11239,13 @@ function animeWatchPage(){
       </form>
       <p class="mut" style="margin:8px 0">Start the local helper on this computer. It checks the available qualities before you download.</p>
       <a class="chip" href="https://github.com/Hub234JQ/LockInLah#video-downloads" target="_blank" rel="noopener noreferrer">Set up the downloader ↗</a>
+    </section>
+    <section class="zone">
+      <h3 style="margin:0 0 8px">5-second Full HD test clip</h3>
+      <div class="row" style="gap:8px">
+        <a class="btn alt" href="${AW_DOWNLOAD_SAMPLE}" download="lockinlah-download-sample.mp4">Download sample</a>
+        <button type="button" class="chip" data-a="aw-download-sample">Use sample URL</button>
+      </div>
     </section>`;
   }else if(AW.tab==='streams'){
     const alUser=String(ls.get(MG_AL_KEY,'')||'');
@@ -11277,6 +11285,14 @@ function animeWatchPage(){
 }
 function awAction(a,b){
   const v=b?.dataset?.v||'';
+  if(a==='aw-download-sample'){
+    const field=document.getElementById('aw-download-url');
+    if(!field)return;
+    field.value=AW.downloadUrl=new URL(AW_DOWNLOAD_SAMPLE,location.href).href;
+    document.getElementById('aw-download-status').hidden=true;
+    document.querySelector('#aw-download-form button[type="submit"]').focus();
+    return;
+  }
   if(a==='aw-download-current'){
     const field=document.getElementById('aw-yt-url');
     AW.downloadUrl=awDownloadUrl(field?.value.trim()||'')||awDownloadSource();
