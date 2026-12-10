@@ -20,6 +20,10 @@ Codex and Claude use this file to coordinate changes on the shared GitHub reposi
 
 ## 10 December 2026
 
+- **Shared Tracker `?view=` Link Infinite-Loop Fix** (Antigravity, owner asked).
+  - Fixed a bug in `updateAppView()` where `VIEW === 'tkview'` was omitted from the signed-out allowlist (`['gate', 'live', 'tkview']`), causing `gate()` → `tkViewOpen()` → `tkViewPage()` → `MutationObserver(updateAppView)` → `gate()` to freeze the browser tab infinitely when opening any `?view=<id>` shared tracker link while signed out. Also guarded `onAuthStateChanged` from re-calling `gate()` during `tkview`.
+  - **Verified:** `node --check` and live Firestore test of `?view=s1xzbaeojbcb` in headless Edge at 375 px (loaded `AIM` team tracker in 308 ms, zero overflow, zero page errors).
+
 - **Tracker & Study (Quiz) UX Polish** (Antigravity, owner asked).
   - **Study / Quiz (`quizStart`, `startSetup`):** Clicking **Start** now begins immediately when selected topics have no saved answers (only shows the reset confirmation modal when existing answers would be cleared). Unified **Quiz settings** icons (`# Question limit`, `⇄ Order`, `⏱ Timer per question`) to crisp monochrome SVGs.
   - **Tracker (`tkTodoHTML`, `.tk-guide-fields`, `ICONS`, `EMOJI_ICON`):** Moved the **Add item** form to the top of the **To do** tab (right under the progress bar) so adding tasks never requires scrolling past long lists; added a **Hide done / Show done** filter toggle (`data-tk="todo-hide-done"`); unified Tracker tab/import emojis (`✅`, `📝`, `🗺`, `📄`) to monochrome SVGs; stacked `.tk-guide-fields` to 1 column on phones (`<= 520 px`).
