@@ -18,6 +18,13 @@ Codex and Claude use this file to coordinate changes on the shared GitHub reposi
 - **Scheduled (1 March 2027):** Delete or archive the old redirect repo `Hub234JQ/Revision-Quiz` and local `LockInLah-redirect` folder once old installs are gone.
 - **Optional real-device checks:** Physical iOS/Android PWA install and reminders (whenever tested on those devices).
 
+## 10 December 2026
+
+- **Tracker & Study (Quiz) UX Polish** (Antigravity, owner asked).
+  - **Study / Quiz (`quizStart`, `startSetup`):** Clicking **Start** now begins immediately when selected topics have no saved answers (only shows the reset confirmation modal when existing answers would be cleared). Unified **Quiz settings** icons (`# Question limit`, `⇄ Order`, `⏱ Timer per question`) to crisp monochrome SVGs.
+  - **Tracker (`tkTodoHTML`, `.tk-guide-fields`, `ICONS`, `EMOJI_ICON`):** Moved the **Add item** form to the top of the **To do** tab (right under the progress bar) so adding tasks never requires scrolling past long lists; added a **Hide done / Show done** filter toggle (`data-tk="todo-hide-done"`); unified Tracker tab/import emojis (`✅`, `📝`, `🗺`, `📄`) to monochrome SVGs; stacked `.tk-guide-fields` to 1 column on phones (`<= 520 px`).
+  - **Verified:** `node --check` and headless Edge end-to-end at 375 px (Quiz Settings monochrome icons, Select all → 1-tap instant Start with 0 modal → Q1 → Check answer → Explanation → Next question; zero overflow, zero page errors).
+
 ## 9 December 2026
 
 - **Site-wide UI/UX Audit & Study/Profile/Settings/Help Polish** (Antigravity, owner asked).
