@@ -11169,7 +11169,6 @@ function awWhen(sec){
   const d=Math.floor(sec/86400),h=Math.floor((sec%86400)/3600);
   return d>0?`in ${d}d ${h}h`:`in ${h}h ${Math.floor((sec%3600)/60)}m`;
 }
-const AW_DOWNLOAD_HELPER='http://127.0.0.1:8766/';
 const AW_DOWNLOAD_SAMPLE='assets/lockinlah-download-sample.mp4';
 function awDownloadUrl(raw){
   try{
@@ -11182,9 +11181,6 @@ function awDownloadSource(){
   if(AW.streamMode==='yt'&&AW.ytList)return 'https://www.youtube.com/playlist?list='+AW.ytList;
   if(AW.streamMode==='clip'||(AW.streamMode==='episode'&&!AW.epErr))return awDownloadUrl(AW.streamUrl);
   return AW.sel?.trailer?'https://www.youtube.com/watch?v='+AW.sel.trailer:'';
-}
-function awDownloadLink(url){
-  return AW_DOWNLOAD_HELPER+(url?'#url='+encodeURIComponent(url):'');
 }
 const AW_VIDEO_EXTENSIONS={'video/mp4':'mp4','video/webm':'webm','video/quicktime':'mov','video/x-matroska':'mkv','video/ogg':'ogv'};
 const AW_BROWSER_SAVE_LIMIT=64*1024*1024;
@@ -11208,7 +11204,7 @@ async function awBrowserResponse(url,signal){
   try{response=await fetch(url,{credentials:'omit',referrerPolicy:'no-referrer',signal})}
   catch(e){
     if(e.name==='AbortError'||e.name==='TimeoutError')throw e;
-    throw new Error('LockInLah could not read this link in the browser. Try a direct video link or use the local helper.');
+    throw new Error('LockInLah could not read this link in the browser. Try a direct video file URL.');
   }
   if(!response.ok){
     await response.body?.cancel();
@@ -11265,6 +11261,130 @@ async function awReadBrowserPage(response){
   page.innerHTML=await new Blob(chunks).text();
   return page.content;
 }
+const awSiteKey=()=>'lil-video-sites:'+(SY.user?.uid||'device');
+const awSiteHost=url=>new URL(url).hostname.replace(/^www\./i,'');
+function awSiteUrl(value,base){
+  try{
+    const url=awDownloadUrl(new URL(value,base).href);
+    return url&&awSiteHost(url)===awSiteHost(base)?url:'';
+  }catch{return ''}
+}
+async function awSiteSearchUrl(site,query,signal){
+  if(site.search)return awSiteUrl(site.search.replaceAll('{query}',encodeURIComponent(query)),site.origin);
+  const response=await awBrowserResponse(site.origin+'/',signal);
+  const page=await awReadBrowserPage(response);
+  for(const form of page.querySelectorAll('form')){
+    if((form.getAttribute('method')||'get').toLowerCase()!=='get')continue;
+    const field=form.querySelector('input[type="search"][name],input[name="q"],input[name="search"],input[name="query"],input[name="keyword"],input[name="term"],input[name="search_query"],input[name="s"]');
+    if(!field)continue;
+    const target=awSiteUrl(form.getAttribute('action')||site.origin,response.url||site.origin);
+    if(!target||awSiteHost(target)!==awSiteHost(site.origin))continue;
+    const url=new URL(target);
+    for(const hidden of form.querySelectorAll('input[type="hidden"][name][value]')){
+      if(!/(?:csrf|token|secret|auth|session)/i.test(hidden.name))url.searchParams.set(hidden.name,hidden.value);
+    }
+    url.searchParams.set(field.name,query);
+    return url.href;
+  }
+  return '';
+}
+function awSiteSearchResults(page,base,site){
+  const results=new Map();
+  for(const link of page.querySelectorAll('a[href]')){
+    const url=awSiteUrl(link.getAttribute('href'),base);
+    if(!url||awSiteHost(url)!==awSiteHost(site.origin))continue;
+    const address=new URL(url);
+    if(site.prefix ? !address.pathname.startsWith(site.prefix) : !/^\/(?:watch|videos?|episodes?)\//i.test(address.pathname))continue;
+    address.hash='';
+    const title=(link.getAttribute('title')||link.getAttribute('aria-label')||link.textContent.trim()||link.querySelector('img')?.alt||'').trim();
+    if(title&&!results.has(address.href))results.set(address.href,title.replace(/\s+/g,' ').slice(0,160));
+    if(results.size>=12)break;
+  }
+  return results;
+}
+function awBindSavedVideos(section,downloadForm){
+  const key=awSiteKey();
+  const saved=ls.get(key,[]);
+  let sites=Array.isArray(saved)?saved.filter(site=>site&&typeof site.origin==='string'&&awDownloadUrl(site.origin)):[];
+  const original=downloadForm.querySelector('#aw-download-url');
+  const picker=section.querySelector('#aw-site-select');
+  const form=section.querySelector('form');
+  const query=section.querySelector('#aw-site-query');
+  const pattern=section.querySelector('#aw-site-pattern');
+  const note=section.querySelector('#aw-site-status');
+  const results=section.querySelector('#aw-site-results');
+  const direct=section.querySelector('#aw-site-search-link');
+  const web=section.querySelector('#aw-site-web-link');
+  const find=form.querySelector('button[type="submit"]');
+  let request;
+  function clear(){
+    request?.abort();results.replaceChildren();direct.hidden=web.hidden=true;find.disabled=false;note.textContent='';
+  }
+  function refresh(preferred){
+    picker.replaceChildren(...sites.map(site=>new Option(awSiteHost(site.origin),site.origin)));
+    if(preferred)picker.value=preferred;
+    form.hidden=!sites.length;
+    section.querySelector('#aw-site-empty').hidden=!!sites.length;
+    pattern.value=sites.find(site=>site.origin===picker.value)?.search||'';
+  }
+  refresh();
+  downloadForm.querySelector('#aw-site-add').onclick=()=>{
+    clear();
+    const url=awDownloadUrl(original.value.trim());
+    if(!url){note.textContent='Paste the website or a video page URL above first.';original.focus();return}
+    const address=new URL(url);
+    const existing=sites.find(site=>awSiteHost(site.origin)===awSiteHost(url));
+    const prefix=address.pathname.match(/^\/[^/]+\//)?.[0]||'';
+    if(!existing)sites.push({origin:address.origin,prefix,search:''});
+    else if(!existing.prefix&&prefix)existing.prefix=prefix;
+    ls.set(key,sites);refresh(existing?.origin||address.origin);
+    note.textContent='Site saved in this browser.';
+    query.focus();
+  };
+  picker.onchange=()=>{clear();pattern.value=sites.find(site=>site.origin===picker.value)?.search||''};
+  section.querySelector('#aw-site-remove').onclick=()=>{
+    clear();sites=sites.filter(site=>site.origin!==picker.value);ls.set(key,sites);refresh();
+    note.textContent='Site removed.';
+  };
+  form.onsubmit=async event=>{
+    event.preventDefault();clear();
+    const site=sites.find(site=>site.origin===picker.value);
+    const text=query.value.trim();
+    const search=pattern.value.trim();
+    if(!site||!text)return;
+    if(search&&(!search.includes('{query}')||!awSiteUrl(search.replaceAll('{query}','test'),site.origin))){
+      note.textContent='Use a search URL from this site with {query} in place of the search term.';return;
+    }
+    site.search=search;ls.set(key,sites);
+    const google=new URL('https://www.google.com/search');
+    google.searchParams.set('q','site:'+awSiteHost(site.origin)+' '+text);
+    web.href=google.href;web.hidden=false;
+    const job=request=new AbortController();
+    const signal=AbortSignal.any([job.signal,AbortSignal.timeout(15000)]);
+    find.disabled=true;
+    note.textContent='Searching this site…';
+    try{
+      const target=await awSiteSearchUrl(site,text,signal);
+      if(job.signal.aborted||!section.isConnected)return;
+      if(!target){note.textContent='No website search form was found. Use the web search link or enter a search URL pattern.';return}
+      direct.href=target;direct.hidden=false;
+      const response=await awBrowserResponse(target,signal);
+      const page=await awReadBrowserPage(response);
+      if(job.signal.aborted||!section.isConnected)return;
+      const matches=awSiteSearchResults(page,response.url||target,site);
+      const buttons=[...matches].map(([url,title])=>{
+        const button=document.createElement('button');
+        button.type='button';button.className='chip';button.textContent=title;
+        button.onclick=()=>{original.value=url;original.dispatchEvent(new Event('input'));original.focus();downloadForm.requestSubmit()};
+        return button;
+      });
+      results.replaceChildren(...buttons);
+      note.textContent=buttons.length?'Select a video to check its download link.':'No video links were found in the results. Open the site search to see more.';
+    }catch(e){
+      if(!job.signal.aborted)note.textContent='LockInLah could not read this site’s search results. Use an external search link below.';
+    }finally{if(request===job)find.disabled=false}
+  };
+}
 async function awSaveBrowserVideo(file,show){
   if(new URL(file.url).origin===location.origin){
     const link=document.createElement('a');
@@ -11303,7 +11423,6 @@ function awBindDownloadForm(form){
   const options=form.querySelector('#aw-browser-video');
   const find=form.querySelector('button[type="submit"]');
   const save=form.querySelector('#aw-browser-save');
-  const helper=form.querySelector('#aw-download-helper');
   let files=[],check;
   function show(message){status.textContent=message;status.hidden=!message}
   function reset(){
@@ -11317,7 +11436,6 @@ function awBindDownloadForm(form){
     return url;
   }
   field.addEventListener('input',reset);
-  helper.onclick=()=>{const url=getUrl();if(url)window.open(awDownloadLink(url),'_blank','noopener,noreferrer')};
   form.onsubmit=async event=>{
     event.preventDefault();
     reset();
@@ -11330,7 +11448,7 @@ function awBindDownloadForm(form){
       const found=await awFindBrowserVideos(url,AbortSignal.any([request.signal,AbortSignal.timeout(15000)]));
       if(request.signal.aborted||!form.isConnected)return;
       files=found;
-      if(!files.length){show('No downloadable video file was found. Try a direct video link or use the local helper.');return}
+      if(!files.length){show('No downloadable video file was found. Try a direct video file URL.');return}
       options.replaceChildren(...files.map((file,index)=>new Option(file.filename,index)));
       result.hidden=false;
       show('');
@@ -11405,16 +11523,45 @@ function animeWatchPage(){
           </div>
         </div>
         <div class="row" style="gap:8px;margin-top:10px">
-          <button id="aw-download-helper" type="button" class="chip">Open local helper</button>
-          <a class="chip" href="https://github.com/Hub234JQ/LockInLah#video-downloads" target="_blank" rel="noopener noreferrer">Helper setup ↗</a>
+          <button id="aw-site-add" type="button" class="chip">Save site</button>
         </div>
       </form>
     </section>
     <section class="zone">
-      <h3 style="margin:0 0 8px">5-second Full HD test clip</h3>
+      <h3 style="margin:0 0 8px">Video download guide</h3>
+      <ol style="padding-left:1.25rem;margin:0 0 10px">
+        <li>Open the individual video or episode and copy its address from the browser. A direct file URL ending in <code>.mp4</code> or <code>.webm</code> also works when the source allows browser access.</li>
+        <li>Paste the URL above and select <b>Find video on site</b>.</li>
+        <li>Choose the detected file and select <b>Download here</b>.</li>
+      </ol>
       <div class="row" style="gap:8px">
-        <a class="btn alt" href="${AW_DOWNLOAD_SAMPLE}" download="lockinlah-download-sample.mp4">Download sample</a>
-        <button type="button" class="chip" data-a="aw-download-sample">Use sample URL</button>
+        <a class="chip" href="${AW_DOWNLOAD_SAMPLE}" target="_blank" rel="noopener noreferrer">Reference MP4 URL ↗</a>
+        <button type="button" class="chip" data-a="aw-download-sample">Use test URL</button>
+      </div>
+    </section>
+    <section class="zone" id="aw-saved-video-sites">
+      <h3 style="margin:0 0 8px">Saved video sites</h3>
+      <p id="aw-site-empty" class="mut">Paste a video page above and select Save site to search it later.</p>
+      <form hidden>
+        <div class="row" style="gap:8px">
+          <select id="aw-site-select" aria-label="Saved video site" style="min-width:0;max-width:100%"></select>
+          <button id="aw-site-remove" type="button" class="chip">Remove site</button>
+        </div>
+        <div class="kk-searchrow" style="margin-top:8px">
+          <input id="aw-site-query" type="search" aria-label="Search saved site" maxlength="120" placeholder="Search this site…" required>
+          <button type="submit" class="btn">Search videos</button>
+        </div>
+        <details style="margin-top:8px">
+          <summary>Search settings</summary>
+          <label for="aw-site-pattern">Search URL pattern</label>
+          <input id="aw-site-pattern" type="text" maxlength="4096" placeholder="https://example.com/search?q={query}" style="width:100%">
+        </details>
+      </form>
+      <p id="aw-site-status" class="mut" role="status"></p>
+      <div id="aw-site-results" class="row" style="gap:8px;overflow-wrap:anywhere"></div>
+      <div class="row" style="gap:8px">
+        <a id="aw-site-search-link" class="chip" target="_blank" rel="noopener noreferrer" hidden>Open site search ↗</a>
+        <a id="aw-site-web-link" class="chip" target="_blank" rel="noopener noreferrer" hidden>Search Google for this site ↗</a>
       </div>
     </section>`;
   }else if(AW.tab==='streams'){
@@ -11437,7 +11584,10 @@ function animeWatchPage(){
   const qi=document.getElementById('aw-q');
   if(qi){qi.oninput=()=>{AW.q=qi.value};qi.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();awLoadBrowse()}}}
   const downloadForm=document.getElementById('aw-download-form');
-  if(downloadForm)awBindDownloadForm(downloadForm);
+  if(downloadForm){
+    awBindDownloadForm(downloadForm);
+    awBindSavedVideos(document.getElementById('aw-saved-video-sites'),downloadForm);
+  }
 }
 function awAction(a,b){
   const v=b?.dataset?.v||'';
