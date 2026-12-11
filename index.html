@@ -378,6 +378,11 @@ h1:focus,h2:focus,h3:focus,[tabindex="-1"]:focus{outline:none}.start-timer b{dis
 .sem-ev .ov-tag{font-size:10.5px;padding:0 6px}
 .ov-desc{font-size:12.5px;color:var(--mut);margin-top:4px;line-height:1.4;white-space:pre-line;overflow-wrap:anywhere}
 .ov-hico{display:inline-flex!important;align-items:center;justify-content:center;position:relative;width:40px;height:40px;min-width:40px!important;min-height:40px!important;padding:0!important;border-radius:10px!important;line-height:1}
+.ov-title-wrap{display:flex;align-items:center;gap:12px;min-width:0}
+.ov-title-col{display:grid;gap:2px;min-width:0}
+.ov-title-col h2{margin:0!important;line-height:1.15;display:flex;align-items:center;gap:6px;flex-wrap:nowrap}
+.ov-title-col h2>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ov-title-col .mut{margin:0!important;font-size:12.5px;line-height:1.25}
 .nt-dot{position:absolute;top:-4px;right:-4px;min-width:17px;height:17px;padding:0 4px;border-radius:999px;background:#f2a654;color:#0b1020;font:700 10.5px/17px Inter,sans-serif;text-align:center;box-shadow:0 2px 6px rgba(0,0,0,.4)}
 .nt-modal{max-width:490px!important;gap:12px!important}
 .nt-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:8px 11px;border-radius:10px;background:color-mix(in srgb,var(--co) 8%,var(--bg));border:1px solid color-mix(in srgb,var(--co) 22%,var(--line));font-size:12.5px}
@@ -14818,6 +14823,52 @@ function ovSortProjects(list){
     return 0;
   });
 }
+function ovInferProjName(pid,evs){
+  try{
+    const tks=ls.get('amlq-trackers',[]);
+    if(Array.isArray(tks)){
+      const hit=tks.find(t=>t&&(t.pid===pid||t.projId===pid)&&t.projName);
+      if(hit)return hit.projName;
+    }
+  }catch{}
+  const mods=Object.keys(ovGetModDay());
+  const counts={};
+  for(const e of evs||[]){
+    const t=String(e?.title||'').trim();if(!t)continue;
+    for(const m of mods){
+      if(new RegExp('\\b'+m+'\\b','i').test(t)){counts[m]=(counts[m]||0)+1;break}
+    }
+  }
+  const top=Object.entries(counts).sort((a,b)=>b[1]-a[1])[0];
+  if(top)return top[0];
+  const first=String(evs?.[0]?.title||'').trim();
+  const pm=/^([A-Za-z0-9]{2,14})\s*(?:·|–|-|:|\s+(?:Test|Assign|ICA|Pract|Project|Lab))/i.exec(first);
+  return pm?pm[1].toUpperCase():pid.toUpperCase();
+}
+function ovRecoverOrphanProjects(){
+  if(!Array.isArray(PROJS))return 0;
+  const dead=new Set(lsr(DEADKEY,[]));
+  const existing=new Set(PROJS.map(p=>p&&p.id).filter(Boolean));
+  let added=0;
+  try{
+    for(let i=0;i<localStorage.length;i++){
+      const k=localStorage.key(i);
+      if(!k||!k.startsWith('amlq-timeline:'))continue;
+      const pid=k.slice(14);
+      if(!pid||pid==='aml'||existing.has(pid)||dead.has(pid))continue;
+      const evs=ls.get(k,[]);
+      if(!Array.isArray(evs)||!evs.length)continue;
+      const name=ovInferProjName(pid,evs);
+      PROJS.push({id:pid,name,labs:[],qs:[],files:{},recovered:true});
+      existing.add(pid);
+      added++;
+    }
+  }catch{}
+  if(added){
+    try{ls.set(PKEY,PROJS)}catch{}
+  }
+  return added;
+}
 function ovAllProjects(){
   const map=new Map();
   const baseName=(typeof PROJ!=='undefined'&&!PROJ&&typeof PNAME==='string'&&PNAME)?PNAME:'AML';
@@ -16472,7 +16523,7 @@ function overviewPage(){
   const nextTask=tasks[0];
   const aiBtn=aiHeaderBtnHTML();
   const ntBtn=ntBellBtnHTML();
-  app.innerHTML=`<div class="dashboard-head ov-head-row"><div><h2 id="ov-head"><button type="button" class="btn alt ov-hico" data-a="projects" title="Switch project" aria-label="Switch project">${ic('folder')}</button><span>${esc(PNAME)}</span>${EMPTY?'':'<button class="ov-ren" data-a="ov-rename" title="Rename project" aria-label="Rename project">✏️</button>'}</h2><p class="mut">Project overview</p></div><div class="row">${ntBtn}${aiBtn}<button class="btn alt ov-hico" data-a="timetable-open" title="Timetable" aria-label="Timetable">${ic('calendar')}</button><button class="btn alt ov-hico" data-a="obs-open" title="Obsidian notes" aria-label="Obsidian notes">${ic('obsidian')}</button></div></div>
+  app.innerHTML=`<div class="dashboard-head ov-head-row"><div class="ov-title-wrap"><button type="button" class="btn alt ov-hico" data-a="projects" title="Switch project" aria-label="Switch project">${ic('folder')}</button><div class="ov-title-col"><h2 id="ov-head"><span>${esc(PNAME)}</span>${EMPTY?'':'<button class="ov-ren" data-a="ov-rename" title="Rename project" aria-label="Rename project">✏️</button>'}</h2><p class="mut">Project overview</p></div></div><div class="row">${ntBtn}${aiBtn}<button class="btn alt ov-hico" data-a="timetable-open" title="Timetable" aria-label="Timetable">${ic('calendar')}</button><button class="btn alt ov-hico" data-a="obs-open" title="Obsidian notes" aria-label="Obsidian notes">${ic('obsidian')}</button></div></div>
   <div class="ov-kpis">${kpi(`${tried}<i>/${all.t}</i>`,'questions tried','home','','',all.t?(tried?(all.t-tried)+' left to try':'Tap to start'):'Add notes to make questions',ring)}${kpi(tried?acc+'%':'Not yet','right so far','home',accCls,'target',tried?(all.w?all.w+' wrong to review':'No wrong answers 🎉'):'Answer a few to see')}${kpi(tu?(tasks.length||'All clear'):'–',tu?(tasks.length?'to-do left':'no to-dos'):'sign in for to-do',tu?'tracker-open':'see-login',tu&&!tasks.length?' quiet':'','clipboard',tu?(nextTask?'Next: '+esc(nextTask.text):'Add a task in Tracker'):'')}${kpi(next?esc(ovWhen(nIn)):'Add date',next?'until '+esc(next.title):'next test','ov-jump',next&&nIn<=7?' soon':(next?'':' quiet'),'calendar',next?esc(ovDay(next.date).toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short'})):'Get a countdown')}</div>
   <div class="gap"></div>
   <div class="ov-grid">
@@ -22434,7 +22485,8 @@ async function flushSync(keys,user){
     if(k===PKEY){const arr=lsr(PKEY,[]),seen=new Set();
       for(const p of arr){if(!p||!p.id)continue;seen.add(p.id);let j=JSON.stringify(p);if(j.length>900000)j=JSON.stringify(Object.assign({},p,{files:{}}));
         put('proj~'+p.id,j)}
-      Object.keys(SY.pushed).filter(x=>x.startsWith('proj~')&&!seen.has(x.slice(5))).forEach(x=>put(x,null));
+      const dead=new Set(lsr(DEADKEY,[]));
+      Object.keys(SY.pushed).filter(x=>x.startsWith('proj~')&&!seen.has(x.slice(5))&&dead.has(x.slice(5))).forEach(x=>put(x,null));
       continue}
     put(k,localStorage.getItem(k));
   }
@@ -22496,6 +22548,7 @@ async function syncStart(){
   if(SY.user!==user)return;
   const remote={},ch=[];snap.forEach(d=>{remote[d.id]=d.data()});
   for(const id in remote){const r=syncApply(id,remote[id]);if(r)ch.push(r)}
+  if(ovRecoverOrphanProjects())ch.push('proj');
   const m=lsr(SMETA,{});
   for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!syncable(k))continue;if(k===PKEY){SY.queue.add(k);continue}const r=remote[k];if(!r||(m[k]||0)>r.t)SY.queue.add(k)}
   SY.queue.add(PKEY);await syncPush();
@@ -22541,6 +22594,7 @@ async function cdbStart(){
   const first=async list=>{
     const remote={},ch=[];list.forEach(d=>{remote[d.id]=d.v});
     for(const id in remote){const r=syncApply(id,remote[id]);if(r)ch.push(r)}
+  if(ovRecoverOrphanProjects())ch.push('proj');
     CDB.on=true;const m=lsr(SMETA,{});
     for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!syncable(k))continue;if(k===PKEY){SY.queue.add(k);continue}const r=remote[k];if(!r||(m[k]||0)>(r.t||0))SY.queue.add(k)}
     SY.queue.add(PKEY);await cdbPush();
@@ -24142,6 +24196,7 @@ function vcOpen(){
   const onKey=ev=>{if(ev.key==='Escape'){vcStopAll();bd.remove();document.removeEventListener('keydown',onKey)}};
   document.addEventListener('keydown',onKey);
 }
+if(typeof ovRecoverOrphanProjects==='function')ovRecoverOrphanProjects();
 if(GATE){
   const hadSession=!!(lsr(SUID,'')&&ls.get(APP_REG_CACHE,null));
   if(PENDING_MIC){
