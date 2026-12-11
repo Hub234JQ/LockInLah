@@ -22379,7 +22379,6 @@ async function loadSync(){
   try{
     const [a,au,fs]=await Promise.all(['firebase-app.js','firebase-auth.js','firebase-firestore.js'].map(f=>import(SYNC_SDK+f)));
     const fapp=a.initializeApp(FIREBASE);SY.au=au;SY.fs=fs;SY.auth=au.getAuth(fapp);SY.db=fs.getFirestore(fapp);SY.ready=true;
-    au.setPersistence(SY.auth,au.browserLocalPersistence).catch(()=>{});
     au.onAuthStateChanged(SY.auth,handleGoogleSession);
     au.getRedirectResult(SY.auth).catch(e=>syncStatus('Sign-in failed ('+(e.code||'error')+').'));
   }catch(e){syncStatus('Could not load sync. Check your internet.')}
@@ -22404,7 +22403,6 @@ function handleGoogleSession(user){
   }
   if(user&&GUEST){GUEST=false;if(liveGame?.room||!liveGame?.joinOnly){if(liveGame&&!liveGame.room)PENDING_JOIN=liveGame.code||null;closeLiveGame()}}
   if(user&&last&&last!==user.uid){wipeLocal();rawSet(SUID,JSON.stringify(user.uid));location.reload();return}
-  if(!user&&last)wipeLocal();
   clearTimeout(SY.timer);
   syncStop();
   SY.user=null;ISADMIN=false;watchAnimeAccess(null);
