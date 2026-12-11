@@ -19948,7 +19948,7 @@ function folderSyncSettings(){
   const on=folderSyncOn(),ms=folderSyncMs();
   const opts=[[900000,'15 min'],[3600000,'1 hr'],[21600000,'6 hr'],[86400000,'1 day'],[259200000,'3 days']];
   return `<div class="gap"></div><section class="zone">
-    <div class="set-row"><div><h3>📁 Folder auto-sync</h3><p class="mut">Automatically check linked Tracker &amp; Obsidian folders for new or updated .md files.</p></div>
+    <div class="set-row"><div><h3>📁 Folder auto-sync</h3><p class="mut">Applies only to linked local <b>Tracker</b> (.md tracker folder) and <b>Obsidian</b> (vault folder). Timetable, Projects, Notes, and Quizzes always sync automatically to the cloud.</p></div>
       <div class="chips"><button type="button" class="chip${on?' on':''}" aria-pressed="${on}" data-a="fsync-on" data-v="1">On</button><button type="button" class="chip${!on?' on':''}" aria-pressed="${!on}" data-a="fsync-on" data-v="0">Off</button></div>
     </div>
     ${on?`<div class="set-row" style="margin-top:10px;padding-top:10px;border-top:1px solid var(--line)"><div><b>Sync interval</b><p class="mut" style="margin:2px 0 0;font-size:12.5px">How often linked folders check for changes automatically (you can always tap ↻ manually).</p></div>
