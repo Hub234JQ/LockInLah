@@ -252,6 +252,25 @@ h1:focus,h2:focus,h3:focus,[tabindex="-1"]:focus{outline:none}.start-timer b{dis
 .tt-sq:hover{border-color:var(--co)}
 .tt-sq.on{background:var(--co);border-color:var(--co);color:var(--coi)}
 .tt-sq .svi{margin:0;width:14px;height:14px;display:block}
+.ov-sw-bar{display:flex;align-items:center;gap:6px;overflow-x:auto;padding:2px 0 8px;margin-bottom:6px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.ov-sw-bar::-webkit-scrollbar{display:none}
+.ov-sw-bar .chip{flex:none;min-height:32px;padding:4px 12px;font-size:12.5px;border-radius:10px;white-space:nowrap}
+.ov-sum3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.ov-scard{background:var(--zone);border:1px solid var(--line);border-radius:16px;padding:15px 16px;display:flex;flex-direction:column;gap:8px;min-width:0;cursor:pointer;text-align:left;color:var(--ink);font:inherit;transition:border-color .15s,transform .15s}
+.ov-scard:hover{border-color:color-mix(in srgb,var(--co) 55%,var(--line));transform:translateY(-1px)}
+.ov-scard-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.ov-scard-top h3{margin:0;font-size:14.5px;display:flex;align-items:center;gap:7px}
+.ov-scard-val{font-size:22px;font-weight:800;line-height:1.15;letter-spacing:-.02em}
+.ov-scard-val i{font-style:normal;font-size:14px;font-weight:500;color:var(--mut)}
+.ov-scard-sub{margin:0;font-size:12.5px;color:var(--mut);line-height:1.35;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.ov-scard-foot{margin-top:auto;padding-top:4px;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;color:var(--co);font-weight:600}
+.ov-all-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.ov-all-card{background:var(--zone);border:1px solid var(--line);border-radius:14px;padding:13px 14px;display:flex;flex-direction:column;gap:7px;cursor:pointer;text-align:left;color:var(--ink);font:inherit;transition:border-color .15s,transform .15s}
+.ov-all-card:hover{border-color:color-mix(in srgb,var(--co) 55%,var(--line));transform:translateY(-1px)}
+.ov-all-card.cur{border-color:color-mix(in srgb,var(--co) 65%,var(--line));background:color-mix(in srgb,var(--co) 7%,var(--zone))}
+.ov-all-card b{font-size:15px}
+.ov-all-meta{display:grid;gap:3px;font-size:12px;color:var(--mut)}
+@media(max-width:760px){.ov-sum3{grid-template-columns:1fr;gap:10px}}
 @media(max-width:640px){
   .dashboard-head{gap:10px}
   .dashboard-head .row{width:100%;justify-content:flex-start}
@@ -5672,7 +5691,7 @@ function profile(){
       <input id="profile-photo" type="file" accept="image/jpeg,image/png,image/webp" hidden></div>
     <div class="pf-id"><p class="mut pf-kicker">Profile <span class="role-tag role-${accountRole()}">${ROLE_LABEL[accountRole()]}</span></p>${editing?`<div class="pf-name-edit"><input id="profile-name" type="text" maxlength="40" aria-label="Display name" value="${esc(profileDraft.name)}" placeholder="${esc(defaultName)}"><button class="chip" data-a="profile-save" title="Save name" aria-label="Save name">✓</button><button class="chip" data-a="profile-cancel" title="Cancel" aria-label="Cancel">✕</button></div>`
       :`<div class="pf-name"><h2>${esc(identity)}</h2><button class="pf-pen" data-a="profile-edit" title="Edit name" aria-label="Edit name">✏️</button></div>`}
-      ${!editing?`<div class="pf-acct"><button class="pf-acct-btn pf-gear" data-a="settings" title="Settings" aria-label="Settings">${ic('gear')}</button>${appCanInstall()&&!appInstalled()?`<button type="button" class="pf-acct-btn pf-gear" data-a="install-app" title="Install app" aria-label="Install LockInLah as an app"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block;margin:0"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></button>`:''}${SY.user&&!SY.user.isAnonymous?`<button class="pf-acct-btn" data-a="syncin-switch" title="Sign in with a different Google account">Switch account</button><button class="pf-acct-btn" data-a="syncout">↪ Sign out</button>`:''}</div>`:''}
+      ${!editing?`<div class="pf-acct"><button class="pf-acct-btn pf-gear" data-a="settings" title="Settings" aria-label="Settings">${ic('gear')}</button><button class="pf-acct-btn pf-gear" data-a="help-open" title="Help" aria-label="Help">${ic('help')}</button>${appCanInstall()&&!appInstalled()?`<button type="button" class="pf-acct-btn pf-gear" data-a="install-app" title="Install app" aria-label="Install LockInLah as an app"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block;margin:0"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></button>`:''}${SY.user&&!SY.user.isAnonymous?`<button class="pf-acct-btn" data-a="syncin-switch" title="Sign in with a different Google account">Switch account</button><button class="pf-acct-btn" data-a="syncout">↪ Sign out</button>`:''}</div>`:''}
       ${PF.msg?`<p class="mut" role="status" style="margin:4px 0 0;font-size:13px">${esc(PF.msg)}</p>`:''}</div>
     <button class="chip pf-coins" data-a="leaderboard" data-v="coins" title="Coins from all games · open the coins leaderboard">${coinTag()}</button></div>
     <div class="pf-stats">
@@ -15243,20 +15262,24 @@ function ovDayScheduleData(iso){
   const ws=wk?new Date(ovDay(ovW1()||OV_Y2S2_START).getTime()+(wk-1)*7*864e5):null;
   const we=ws?new Date(ws.getTime()+6*864e5):null;
   const hblMods=new Set();
-  for(const e of allEv){
-    if(e.kind!=='hbl')continue;
+  for(const e of allEvRaw){
+    const isHblEv=e.kind==='hbl'||/\b(hbl|home[\s-]*based(?:\s+learning)?)\b/i.test(`${e.title||''} ${e.desc||''}`);
+    if(!isHblEv)continue;
     const ed=ovDay(e.date);
     const sameDay=e.date===ovIso(d),sameWk=ws&&ed>=ws&&ed<=we;
     if(sameDay||sameWk){
-      const tok=String(e.title||'').toUpperCase().split(/[\s·\-:]+/)[0];
-      if(tok)hblMods.add(tok);
-      if(/all|school|full/i.test(e.title))hblMods.add('*');
+      const txt=`${e.title||''} ${e._pname||''}`.toUpperCase();
+      for(const tok of txt.split(/[\s·\-:(),/]+/).filter(Boolean)){
+        if(/^[A-Z0-9]{2,8}$/.test(tok))hblMods.add(tok);
+      }
+      if(/\b(all|school|full)\b/i.test(e.title||''))hblMods.add('*');
     }
   }
   const dayEvs=allEv.filter(e=>e.date===ovIso(d)&&e.kind!=='hbl');
   const rawItems=isBreak||!dayObj?[]:dayObj.items.map(c=>{
     const modUp=String(c.mod||'').toUpperCase();
-    const isHbl=hblMods.has('*')||hblMods.has(modUp);
+    const modToks=modUp.split(/[\s·\-:(),/]+/).filter(Boolean);
+    const isHbl=hblMods.has('*')||hblMods.has(modUp)||modToks.some(t=>hblMods.has(t));
     return {...c,isHbl,span:ovParseMins(c.time)};
   }).filter(c=>!(TT.hideEl&&c.elearn));
   const activeInPerson=rawItems.filter(c=>!c.isHbl&&!c.elearn);
@@ -16678,15 +16701,52 @@ function overviewPage(){
   const nextTask=tasks[0];
   const aiBtn=aiHeaderBtnHTML();
   const ntBtn=ntBellBtnHTML();
-  app.innerHTML=`<div class="dashboard-head ov-head-row"><div class="ov-title-wrap"><button type="button" class="btn alt ov-hico" data-a="projects" title="Switch project" aria-label="Switch project">${ic('folder')}</button><div class="ov-title-col"><h2 id="ov-head"><span>${esc(PNAME)}</span>${EMPTY?'':'<button class="ov-ren" data-a="ov-rename" title="Rename project" aria-label="Rename project">✏️</button>'}</h2><p class="mut">Project overview</p></div></div><div class="row">${ntBtn}${aiBtn}<button class="btn alt ov-hico" data-a="timetable-open" title="Timetable" aria-label="Timetable">${ic('calendar')}</button><button class="btn alt ov-hico" data-a="obs-open" title="Obsidian notes" aria-label="Obsidian notes">${ic('obsidian')}</button></div></div>
-  <div class="ov-kpis">${kpi(`${tried}<i>/${all.t}</i>`,'questions tried','home','','',all.t?(tried?(all.t-tried)+' left to try':'Tap to start'):'Add notes to make questions',ring)}${kpi(tried?acc+'%':'Not yet','right so far','home',accCls,'target',tried?(all.w?all.w+' wrong to review':'No wrong answers 🎉'):'Answer a few to see')}${kpi(tu?(tasks.length||'All clear'):'–',tu?(tasks.length?'to-do left':'no to-dos'):'sign in for to-do',tu?'tracker-open':'see-login',tu&&!tasks.length?' quiet':'','clipboard',tu?(nextTask?'Next: '+esc(nextTask.text):'Add a task in Tracker'):'')}${kpi(next?esc(ovWhen(nIn)):'Add date',next?'until '+esc(next.title):'next test','ov-jump',next&&nIn<=7?' soon':(next?'':' quiet'),'calendar',next?esc(ovDay(next.date).toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short'})):'Get a countdown')}</div>
-  <div class="gap"></div>
-  <div class="ov-grid">
-    <section class="zone ov-card"><h3>📚 Quiz</h3><p class="mut">${all.t?`${pct}% of questions tried · ${all.w} wrong to review`:'No questions yet. Upload notes to make some.'}</p>
+  const curPid=PROJ?PROJ.id:'aml';
+  const allP=ovAllProjects();
+  const switcherHTML=allP.length>1?`<div class="ov-sw-bar" role="navigation" aria-label="Switch project">
+    <button type="button" class="chip${OV.allProjs?' on':''}" data-a="ov-all-toggle">All (${allP.length})</button>
+    ${allP.map(p=>`<button type="button" class="chip${!OV.allProjs&&p.id===curPid?' on':''}" data-a="ov-switch" data-v="${esc(p.id)}">${esc(p.name)}</button>`).join('')}
+  </div>`:'';
+  const allProjsHTML=OV.allProjs?`<section class="ov-all-grid" aria-label="All projects overview">${allP.map(p=>{
+    const pKey=p.id==='aml'?'amlq-lab-v1':'amlq-p-'+p.id;
+    const rec=Object.values((pKey===KEY?P:ls.get(pKey+':p',{}))||{}).filter(r=>r?.r==='c'||r?.r==='w');
+    const pEvs=ls.get('amlq-timeline:'+p.id,[]).filter(e=>ovBelongsToProject(e,p.name)&&ovIn(e.date)>=0&&!ovIsDone(e)).sort((a,b)=>a.date.localeCompare(b.date));
+    const pNext=pEvs[0];
+    let pTodo=0;
+    try{const tkRaw=ls.get('amlq-tk:'+p.id,null);if(tkRaw?.people)for(const pe of tkRaw.people)for(const t of pe.todo||[])if(!t.done)pTodo++}catch{}
+    return `<button type="button" class="ov-all-card${p.id===curPid?' cur':''}" data-a="ov-switch" data-v="${esc(p.id)}">
+      <div class="row" style="justify-content:space-between;align-items:center"><b>${esc(p.name)}</b>${p.id===curPid?'<span class="nt-tag">Active</span>':''}</div>
+      <div class="ov-all-meta">
+        <span>📚 ${rec.length?rec.length+' tried':'No quiz yet'}</span>
+        <span>📋 ${pTodo?pTodo+' to-do left':'All clear'}</span>
+        <span>🗓 ${pNext?esc(ovWhen(ovIn(pNext.date))+' · '+pNext.title):'No upcoming dates'}</span>
+      </div>
+    </button>`;
+  }).join('')}</section>`:'';
+  const sum3HTML=`<div class="ov-sum3">
+    <button type="button" class="ov-scard" data-a="home">
+      <div class="ov-scard-top"><h3>📚 Quiz</h3>${ring}</div>
+      <div class="ov-scard-val">${tried}<i>/${all.t}</i></div>
+      <p class="ov-scard-sub">${tried?`${acc}% right · ${all.w?all.w+' wrong to review':'no wrong answers 🎉'}`:all.t?'Tap to start practising':'Upload notes to make questions'}</p>
       <div class="ov-bar" role="progressbar" aria-label="Questions tried" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div>
-      <div class="ov-cta row"><button class="btn" data-a="home">Open Quiz</button>${all.w&&CFG.pool!=='wrong'?`<button class="btn alt" data-g="pool" data-v="wrong">Review ${all.w} wrong</button>`:''}</div></section>
-    <section class="zone ov-card"><h3>📋 Tracker</h3>${tu?(tasks.length?`<p class="mut">${tasks.length} left · ${doneN} done</p><p class="lbl ov-next">Next up</p><ul class="ov-tasks">${tasks.slice(0,1).map(t=>`<li><button data-a="ov-todo"><span>${esc(t.text)}</span><span class="mut">${esc(t.section&&t.section!=='To do'?t.section:t.who)}</span></button></li>`).join('')}</ul>${tasks.length>1?`<p class="mut" style="font-size:13px">+${tasks.length-1} more in the Tracker</p>`:''}`:`<p class="mut">${doneN?'All done 🎉':'No to-do items yet. Add them in the Tracker.'}</p>`)+'<div class="ov-cta"><button class="btn alt" data-a="tracker-open">Open Tracker</button></div>':'<p class="mut">Sign in to keep a to-do list for this project.</p><div class="ov-cta"><button class="btn alt" data-a="see-login">Sign in</button></div>'}</section>
-  </div>
+      <div class="ov-scard-foot"><span>Open Quiz →</span>${all.w?`<span class="mut">${all.w} wrong</span>`:''}</div>
+    </button>
+    <button type="button" class="ov-scard" data-a="${tu?'tracker-open':'see-login'}">
+      <div class="ov-scard-top"><h3>📋 Tracker</h3><span class="mut" style="font-size:12px">${tu&&doneN?doneN+' done':''}</span></div>
+      <div class="ov-scard-val">${tu?(tasks.length||'All clear'):'–'}</div>
+      <p class="ov-scard-sub">${tu?(nextTask?'Next: '+esc(nextTask.text)+(tasks.length>1?` (+${tasks.length-1} more)`:''):(doneN?'All done 🎉':'No to-do items yet.')):'Sign in to track tasks'}</p>
+      <div class="ov-scard-foot"><span>${tu?'Open Tracker →':'Sign in →'}</span></div>
+    </button>
+    <button type="button" class="ov-scard" data-a="ov-jump">
+      <div class="ov-scard-top"><h3>🗓 Next deadline</h3><span class="mut" style="font-size:12px">${next?esc(ovDay(next.date).toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short'})):''}</span></div>
+      <div class="ov-scard-val" style="${next&&nIn<=4?'color:#f59e0b':''}">${next?esc(ovWhen(nIn)):'None'}</div>
+      <p class="ov-scard-sub">${next?esc(next.title):'Add a date or import a timetable'}</p>
+      <div class="ov-scard-foot"><span>View Timeline →</span></div>
+    </button>
+  </div>`;
+  app.innerHTML=`<div class="dashboard-head ov-head-row"><div class="ov-title-wrap"><button type="button" class="btn alt ov-hico" data-a="projects" title="Manage projects" aria-label="Manage projects">${ic('folder')}</button><div class="ov-title-col"><h2 id="ov-head"><span>${OV.allProjs?'All Projects':esc(PNAME)}</span>${EMPTY||OV.allProjs?'':'<button class="ov-ren" data-a="ov-rename" title="Rename project" aria-label="Rename project">✏️</button>'}</h2><p class="mut">${OV.allProjs?`${allP.length} projects · tap any to open`:'Project overview'}</p></div></div><div class="row">${ntBtn}${aiBtn}<button class="btn alt ov-hico" data-a="timetable-open" title="Timetable" aria-label="Timetable">${ic('calendar')}</button><button class="btn alt ov-hico" data-a="obs-open" title="Obsidian notes" aria-label="Obsidian notes">${ic('obsidian')}</button></div></div>
+  ${switcherHTML}
+  ${OV.allProjs?allProjsHTML:sum3HTML}
   <div class="gap"></div>
   <section class="zone ov-tlz" id="ov-tl"><div class="ov-tlhead"><div><h3>🗓 Timeline</h3><p class="mut">${ev.length?`${up.length} coming up${past.length?' · '+past.length+' past':''} · saved on this device`:'Tests, project deadlines, presentations and HBL weeks. Saved on this device.'}</p></div>
     <div class="row"><div class="set-tabs" style="margin:0" role="tablist" aria-label="Timeline view"><button type="button" role="tab" aria-selected="${OV.view==='sem'}" class="chip${OV.view==='sem'?' on':''}" data-a="ov-view" data-v="sem">${esc(uiLbl('sem'))}</button><button type="button" role="tab" aria-selected="${OV.view==='today'}" class="chip${OV.view==='today'?' on':''}" data-a="ov-view" data-v="today">Today’s Classes</button></div>${!OV.imp?'<button class="btn ov-hico" data-a="ov-new" title="Add date" aria-label="Add date">＋</button>':''}${OV.imp?'':`<label class="btn alt ov-hico ov-pdfbtn" for="ov-pdf" title="Import timetable PDF, screenshot or CSV" aria-label="Import timetable">${ic('file')}</label><input type="file" id="ov-pdf" accept=".pdf,application/pdf,.csv,text/csv,.png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp" multiple hidden>`}${ev.length?`<details class="xio"><summary class="chip ov-ic" aria-label="More timeline options" title="More">⋯</summary><div class="pf-menu" role="menu"><button role="menuitem" data-a="ov-export-csv">Export timeline CSV</button><button role="menuitem" data-a="ov-clearpast"${past.length?'':' disabled'}>Clear past dates</button><button role="menuitem" data-a="ov-clearall">🗑️ Delete all</button></div></details>`:''}</div></div>
@@ -19377,20 +19437,74 @@ function placeMenuLauncher(fab=document.getElementById('menufab')){
     fab._place?.();
   }
 }
-function fabItems(){
+const FAB_CUSTOM_KEY='amlq-fab-shortcuts';
+const FAB_DEF_IDS=['calc','ai','voice','timer','search','reminders','note','chat','music'];
+function fabEnabledSet(){
+  const saved=ls.get(FAB_CUSTOM_KEY,null);
+  return new Set(Array.isArray(saved)&&saved.length?saved:FAB_DEF_IDS);
+}
+function fabAllCatalog(){
   const chat=document.getElementById('chatfab'),calc=document.getElementById('calc-panel');
   const aiOK=!!(chat&&ASKQ&&VIEW!=='gate'&&app.firstElementChild);
   return [
+    ['calc','＋−','Calculator',true,!!(calc&&!calc.hidden),'Quick calculator'],
+    ['ai','AI','Revi AI',aiOK,CHATOPEN,aiOK?'Ask Revi AI':'Open a question or Study to ask'],
+    ['voice','🎙️','AI Voice Chat',!!FEAT.ai,!!document.getElementById('vc-bd'),'Speak with Revi & hear replies'],
+    ['timer','⏱','Timer',true,!!document.getElementById('timer-panel')&&!document.getElementById('timer-panel').hidden,timer.run||timerLeft()<timer.len?fmtT(timerLeft())+(timer.run?' left':' paused'):'Study countdown timer'],
     ['search',ic('search'),'Search',true,typeof CMD!=='undefined'&&CMD.open,ISADMIN?'Jump to any page (incl. Admin)':'Jump to any page'],
     ['reminders','🔔','Alerts',true,!!document.getElementById('nt-bd'),ntUnreadAlertCount()?ntUnreadAlertCount()+' unread alerts':'Notifications & Timetable alerts'],
-    ['note','📝','Note',true,VIEW==='note','Today & Tomorrow notes and to-dos'],
-    ['voice','🎙️','AI Voice Chat',!!FEAT.ai,!!document.getElementById('vc-bd'),'Speak with Revi & hear replies'],
-    ['ai','AI','Revi',aiOK,CHATOPEN,aiOK?'':'Open a question or Study to ask'],
-    ['calc','＋−','Calculator',true,!!(calc&&!calc.hidden),''],
-    ['timer','⏱','Timer',true,!!document.getElementById('timer-panel')&&!document.getElementById('timer-panel').hidden,timer.run||timerLeft()<timer.len?fmtT(timerLeft())+(timer.run?' left':' paused'):''],
+    ['note','📝','Note',true,VIEW==='note','Daily notes and to-dos'],
     ...(signedUser()?[['chat','💬','Chat',true,VIEW==='friends'&&!!FR.chat,FR.unread?FR.unread+' unread':'Message your friends']]:[]),
-    ['music','♪','Music',true,MUSICOPEN,musicTrack()&&musicPlaying()?'Playing: '+musicTrack().name:laptopMusic.track?.title?(laptopMusic.track.playing?'Playing: ':'Paused: ')+laptopMusic.track.title:'']
-  ].filter(([id])=>id!=='ai'||FEAT.ai).concat(pinnedTools().length?[['unpin','⤢','Unpin all',true,false,pinnedTools().length+' pinned to the side']]:[]).filter(([id])=>id!=='music'||!UTILITY_MOBILE.matches);
+    ['music','♪','Music',true,MUSICOPEN,musicTrack()&&musicPlaying()?'Playing: '+musicTrack().name:laptopMusic.track?.title?(laptopMusic.track.playing?'Playing: ':'Paused: ')+laptopMusic.track.title:'Study music player'],
+    ['obsidian',ic('obsidian'),'Obsidian',!!FEAT.obsidian,VIEW==='obsidian','Open Obsidian vault notes'],
+    ['timetable',ic('calendar'),'Timetable',true,VIEW==='timetable','All Timetables & Classes'],
+    ['games',ic('gamepad'),'Games',!!FEAT.games,VIEW==='games','Anime Quiz, K Sing, Chess, Puzzles'],
+    ['karaoke','🎤','K Sing',!!FEAT.games,VIEW==='arcade'&&ARC.game==='karaoke','Sing with English lyrics & Phone Mic'],
+    ['settings',ic('gear'),'Settings',true,VIEW==='settings','App & AI settings']
+  ];
+}
+function fabItems(){
+  const enabled=fabEnabledSet();
+  const list=fabAllCatalog()
+    .filter(([id])=>enabled.has(id))
+    .filter(([id])=>id!=='ai'||FEAT.ai)
+    .filter(([id])=>id!=='music'||!UTILITY_MOBILE.matches);
+  if(pinnedTools().length)list.push(['unpin','⤢','Unpin all',true,false,pinnedTools().length+' pinned to the side']);
+  list.push(['edit-fab',ic('pencil'),'Edit circle',true,false,'Customize shortcuts on this circle']);
+  return list;
+}
+function fabOpenCustomize(){
+  document.getElementById('fab-cfg-bd')?.remove();
+  const bd=document.createElement('div');bd.id='fab-cfg-bd';bd.className='ov-mbd';
+  const render=()=>{
+    const enabled=fabEnabledSet();
+    const cat=fabAllCatalog().filter(([id])=>id!=='music'||!UTILITY_MOBILE.matches);
+    bd.innerHTML=`<div class="ov-mcard" style="max-width:440px" role="dialog" aria-modal="true" aria-label="Customize circle shortcuts">
+      <div class="ov-mhead"><h3>✦ Customize Circle Shortcuts</h3><button type="button" class="ov-mx" data-fc="close" aria-label="Close">✕</button></div>
+      <p class="mut" style="margin:0;font-size:12.5px">Pick which tools and shortcuts appear on your floating ✦ circle.</p>
+      <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;max-height:52vh;overflow:auto">
+        ${cat.map(([id,icon,label])=>`<label class="lf-chk" style="cursor:pointer"><input type="checkbox" data-fc-id="${esc(id)}"${enabled.has(id)?' checked':''}><span style="display:inline-flex;align-items:center;gap:6px">${icon} ${esc(label)}</span></label>`).join('')}
+      </div>
+      <div class="ov-mfoot">
+        <button type="button" class="chip" data-fc="reset">Reset default</button>
+        <div class="ov-mfoot-r"><button type="button" class="btn" data-fc="close">Done</button></div>
+      </div>
+    </div>`;
+  };
+  render();document.body.append(bd);
+  bd.addEventListener('change',ev=>{
+    const cb=ev.target.closest('[data-fc-id]');if(!cb)return;
+    const set=fabEnabledSet();
+    if(cb.checked)set.add(cb.dataset.fcId);else if(set.size>1)set.delete(cb.dataset.fcId);
+    ls.set(FAB_CUSTOM_KEY,[...set]);
+    FAB_DIAL.idx=0;
+  });
+  bd.addEventListener('click',ev=>{
+    if(ev.target===bd){bd.remove();return}
+    const b=ev.target.closest('[data-fc]');if(!b)return;
+    if(b.dataset.fc==='close'){bd.remove();return}
+    if(b.dataset.fc==='reset'){ls.del(FAB_CUSTOM_KEY);FAB_DIAL.idx=0;render()}
+  });
 }
 const pinnedTools=()=>[...(document.getElementById('utility-dock')?.children||[])].filter(p=>p.classList.contains('tool-pinned')&&!p.hidden);
 /* Unpin all: every pinned tool goes back to a floating window */
@@ -19446,6 +19560,12 @@ function placeFabMenu(){
 }
 addEventListener('resize',placeFabMenu);
 function fabPick(id){
+  if(id==='edit-fab'){fabOpenCustomize();return}
+  if(id==='obsidian'){if(typeof obsidianOpen==='function')obsidianOpen();return}
+  if(id==='timetable'){timetablePage();window.scrollTo(0,0);return}
+  if(id==='games'){gamesPage();window.scrollTo(0,0);return}
+  if(id==='karaoke'){arcOpen('karaoke');return}
+  if(id==='settings'){settings();window.scrollTo(0,0);return}
   if(id==='search'){cmdOpen();return}
   if(id==='reminders'){ntOpenModal();return}
   if(id==='note'){notePage();return}
@@ -22389,6 +22509,11 @@ function navGetLayout(){
       if(projSec&&Array.isArray(projSec.items)){projSec.items.push({id:'p-note',type:'page',page:'note',label:'Note',icon:'file'});ls.set(NAV_LAYOUT_KEY,lay)}
       ls.set('amlq-nav-note-added',true);
     }
+    if(!ls.get('amlq-nav-help-moved',false)){
+      const hItem=navFindById(lay,'p-help');
+      if(hItem){navFindAndRemove(lay,'p-help');ls.set(NAV_LAYOUT_KEY,lay)}
+      ls.set('amlq-nav-help-moved',true);
+    }
     return lay;
   }
   return navDefaultLayout();
@@ -22577,62 +22702,80 @@ function navAddDraftItem(){
 }
 function navBindDrag(dest){
   const clearHi=()=>dest.querySelectorAll('.nav-drop-before,.nav-drop-inside,.nav-dragging').forEach(x=>x.classList.remove('nav-drop-before','nav-drop-inside','nav-dragging'));
-  dest.querySelectorAll('[draggable="true"]').forEach(el=>{
-    el.ondragstart=e=>{
-      e.stopPropagation();
-      NAV_ED.drag=el.dataset.navId;
-      el.classList.add('nav-dragging');
-      e.dataTransfer.effectAllowed='move';
-      try{e.dataTransfer.setData('text/plain',NAV_ED.drag)}catch{}
-    };
-    el.ondragend=()=>{NAV_ED.drag=null;clearHi()};
-  });
-  dest.querySelectorAll('[data-drop-id]').forEach(row=>{
-    row.ondragover=e=>{
-      if(!NAV_ED.drag||NAV_ED.drag===row.dataset.dropId)return;
-      e.preventDefault();e.stopPropagation();
-      dest.querySelectorAll('.nav-drop-before,.nav-drop-inside').forEach(x=>x.classList.remove('nav-drop-before','nav-drop-inside'));
-      row.classList.add('nav-drop-before');
-    };
-    row.ondrop=e=>{
-      e.preventDefault();e.stopPropagation();
-      const srcId=NAV_ED.drag,tgtId=row.dataset.dropId;
-      clearHi();NAV_ED.drag=null;
-      if(!srcId||!tgtId||srcId===tgtId)return;
+  /* Pointer-based drag & drop (works even when grabbing on <button> labels, on both mouse and touch) */
+  let ptr=null;
+  const finishDrop=(srcId,tgtRow,tgtSec)=>{
+    clearHi();
+    if(!srcId)return;
+    const topObj=NAV_ED.draft.find(x=>x.id===srcId);
+    if(tgtSec&&tgtSec!==srcId&&topObj?.type!=='section'){
+      const node=navFindAndRemove(NAV_ED.draft,srcId);
+      const sec=navFindSec(NAV_ED.draft,tgtSec);
+      if(node&&sec){if(!sec.items)sec.items=[];sec.items.push(node)}
+      else if(node)NAV_ED.draft.push(node);
+      navRender();return;
+    }
+    if(tgtRow&&tgtRow!==srcId){
       const srcNode=navFindAndRemove(NAV_ED.draft,srcId);
       if(!srcNode)return;
       if(srcNode.type==='section'){
-        const idx=NAV_ED.draft.findIndex(x=>x.id===tgtId);
+        const idx=NAV_ED.draft.findIndex(x=>x.id===tgtRow);
         if(idx>=0)NAV_ED.draft.splice(idx,0,srcNode);else NAV_ED.draft.push(srcNode);
       }else{
-        if(!navInsertBefore(NAV_ED.draft,tgtId,srcNode))NAV_ED.draft.push(srcNode);
+        if(!navInsertBefore(NAV_ED.draft,tgtRow,srcNode))NAV_ED.draft.push(srcNode);
       }
       navRender();
-    };
-  });
-  dest.querySelectorAll('[data-drop-sec]').forEach(box=>{
-    box.ondragover=e=>{
-      if(!NAV_ED.drag||NAV_ED.drag===box.dataset.dropSec)return;
-      const srcObj=NAV_ED.draft.find(x=>x.id===NAV_ED.drag);
-      if(srcObj?.type==='section')return;
-      e.preventDefault();e.stopPropagation();
-      dest.querySelectorAll('.nav-drop-before,.nav-drop-inside').forEach(x=>x.classList.remove('nav-drop-before','nav-drop-inside'));
-      box.closest('.nav-sec-wrap')?.classList.add('nav-drop-inside');
-    };
-    box.ondrop=e=>{
-      e.preventDefault();e.stopPropagation();
-      const srcId=NAV_ED.drag,secId=box.dataset.dropSec;
-      clearHi();NAV_ED.drag=null;
-      if(!srcId||!secId||srcId===secId)return;
-      const topObj=NAV_ED.draft.find(x=>x.id===srcId);
-      if(topObj?.type==='section')return;
-      const node=navFindAndRemove(NAV_ED.draft,srcId);
-      const sec=navFindSec(NAV_ED.draft,secId);
-      if(node&&sec){if(!sec.items)sec.items=[];sec.items.push(node)}
-      else if(node)NAV_ED.draft.push(node);
-      navRender();
-    };
-  });
+    }
+  };
+  dest.onpointerdown=e=>{
+    if(e.button>0||NAV_ED.renId||e.target.closest('[data-nav-del],input'))return;
+    const itemEl=e.target.closest('[data-nav-id]');
+    if(!itemEl)return;
+    ptr={id:itemEl.dataset.navId,el:itemEl,x:e.clientX,y:e.clientY,active:false,tgtRow:null,tgtSec:null};
+  };
+  const onMove=e=>{
+    if(!ptr)return;
+    const dx=e.clientX-ptr.x,dy=e.clientY-ptr.y;
+    if(!ptr.active){
+      if(Math.hypot(dx,dy)<6)return;
+      ptr.active=true;
+      NAV_ED.drag=ptr.id;
+      ptr.el.classList.add('nav-dragging');
+    }
+    e.preventDefault();
+    dest.querySelectorAll('.nav-drop-before,.nav-drop-inside').forEach(x=>x.classList.remove('nav-drop-before','nav-drop-inside'));
+    const under=document.elementFromPoint(e.clientX,e.clientY);
+    const row=under?.closest?.('[data-drop-id],[data-nav-sec]');
+    const sec=under?.closest?.('[data-drop-sec]');
+    ptr.tgtRow=null;ptr.tgtSec=null;
+    if(row){
+      const rid=row.dataset.dropId||row.dataset.navSec;
+      if(rid&&rid!==ptr.id){ptr.tgtRow=rid;row.classList.add('nav-drop-before');return}
+    }
+    if(sec&&sec.dataset.dropSec!==ptr.id){
+      const topObj=NAV_ED.draft.find(x=>x.id===ptr.id);
+      if(topObj?.type!=='section'){
+        ptr.tgtSec=sec.dataset.dropSec;
+        sec.closest('.nav-sec-wrap')?.classList.add('nav-drop-inside');
+      }
+    }
+  };
+  const onUp=()=>{
+    if(!ptr)return;
+    const cur=ptr;ptr=null;
+    if(cur.active){
+      NAV_ED.drag=null;
+      const swallow=ce=>{ce.preventDefault();ce.stopPropagation()};
+      dest.addEventListener('click',swallow,{capture:true,once:true});
+      setTimeout(()=>dest.removeEventListener('click',swallow,{capture:true}),60);
+      finishDrop(cur.id,cur.tgtRow,cur.tgtSec);
+    }
+  };
+  if(dest._navMove)window.removeEventListener('pointermove',dest._navMove);
+  if(dest._navUp)window.removeEventListener('pointerup',dest._navUp);
+  dest._navMove=onMove;dest._navUp=onUp;
+  window.addEventListener('pointermove',onMove,{passive:false});
+  window.addEventListener('pointerup',onUp);
 }
 {const nav=document.getElementById('app-nav');const setH=()=>document.body.style.setProperty('--navh',(nav.hidden?0:nav.offsetHeight)+'px');if('ResizeObserver' in window)new ResizeObserver(setH).observe(nav);addEventListener('resize',setH);setH()}
 function mobFolderClose(){document.getElementById('mfs-bd')?.remove();document.getElementById('mfs-sheet')?.remove()}
@@ -23044,6 +23187,8 @@ else if(action==='helper-copy-cmd'){navigator.clipboard?.writeText(`"${MUSIC_HEL
   else if(a==='ov-new'){OV.form=true;OV.edit=null;OV.prefillDate='';ovOpenModal(null,false)}
   else if(a==='ov-add-wk'){OV.form=true;OV.edit=null;OV.prefillDate=b.dataset.v||'';ovOpenModal(null,false)}
   else if(a==='ov-view'){OV.view=b.dataset.v==='today'?'today':'sem';ls.set('amlq-ov-view',OV.view);overviewPage()}
+  else if(a==='ov-all-toggle'){OV.allProjs=!OV.allProjs;overviewPage()}
+  else if(a==='ov-switch'){const pid=b.dataset.v;OV.allProjs=false;if(pid&&pid!==(PROJ?PROJ.id:'aml'))openProj(pid);else overviewPage()}
   else if(a==='ov-mode'){OV.mode=b.dataset.v==='list'?'list':'weeks';ls.set('amlq-ov-mode',OV.mode);overviewPage()}
   else if(a==='ov-load-y2s2'){
     const cur=ovLoad();
