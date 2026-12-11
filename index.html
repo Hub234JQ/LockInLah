@@ -2184,13 +2184,20 @@ h3 small.mut{font-size:13px;font-weight:600;margin-left:6px}
 .obs-note-head{display:grid;gap:4px;padding-bottom:12px;border-bottom:1px solid var(--line)}
 .obs-note-head h3{margin:0;font-size:clamp(19px,4vw,24px);line-height:1.25}
 .obs-note-path{margin:0;font-size:12px;color:var(--mut);font-family:'JetBrains Mono',ui-monospace,Consolas,monospace;overflow-wrap:anywhere}
-.obs-md{font-size:14.5px;line-height:1.65;color:var(--ink);display:grid;gap:10px}
+.obs-md{font-size:14.5px;line-height:1.6;color:var(--ink);display:grid;gap:6px;padding-left:18px}
 .obs-md p{margin:0}
-.obs-md h1,.obs-md h2,.obs-md h3,.obs-md h4,.obs-md h5,.obs-md h6{margin:10px 0 2px;line-height:1.3;font-weight:700;color:var(--ink)}
-.obs-md h1{font-size:1.5em;padding-bottom:6px;border-bottom:1px solid var(--line)}
-.obs-md h2{font-size:1.26em;padding-bottom:4px;border-bottom:1px solid color-mix(in srgb,var(--line) 65%,transparent)}
-.obs-md h3{font-size:1.1em;color:color-mix(in srgb,var(--co) 35%,var(--ink))}
+.obs-md h1,.obs-md h2,.obs-md h3,.obs-md h4,.obs-md h5,.obs-md h6{margin:0;line-height:1.35;font-weight:700;color:var(--ink);flex:1;min-width:0}
+.obs-md h1{font-size:1.45em;padding-bottom:5px;border-bottom:1px solid var(--line)}
+.obs-md h2{font-size:1.22em;padding-bottom:3px;border-bottom:1px solid color-mix(in srgb,var(--line) 65%,transparent)}
+.obs-md h3{font-size:1.08em;color:#5ca4ff}
 .obs-md h4,.obs-md h5,.obs-md h6{font-size:1em;color:var(--mut)}
+.obs-md .obs-sec{display:grid;gap:5px;margin-top:6px}
+.obs-md .obs-sec:first-child{margin-top:0}
+.obs-md .obs-sec-head{display:flex;align-items:center;gap:0;min-width:0}
+.obs-md .obs-sec-body{display:grid;gap:6px}
+.obs-md .obs-sec.folded>.obs-sec-body{display:none}
+.obs-md .obs-sec.folded>.obs-sec-head>.obs-fold{transform:rotate(-90deg)}
+.obs-md .obs-sec.folded>.obs-sec-head .obs-dots{display:inline}
 .obs-md hr{border:0;border-top:1px solid var(--line);margin:8px 0}
 .obs-md code{font-family:'JetBrains Mono',ui-monospace,Consolas,monospace;font-size:.88em;padding:1px 6px;border-radius:6px;background:color-mix(in srgb,var(--co) 10%,var(--bg));border:1px solid color-mix(in srgb,var(--line) 80%,transparent)}
 .obs-md pre{margin:0;padding:12px 14px;border-radius:11px;background:#0c111d;border:1px solid var(--line);overflow:auto;font-family:'JetBrains Mono',ui-monospace,Consolas,monospace;font-size:13px;line-height:1.55}
@@ -2229,12 +2236,12 @@ h3 small.mut{font-size:13px;font-weight:600;margin-left:6px}
 .obs-md [data-obs-edit-line]{cursor:text;border-radius:6px;transition:background .12s}
 .obs-md [data-obs-edit-line]:hover{background:color-mix(in srgb,var(--co) 7%,transparent)}
 .obs-md .obs-pl{display:inline}
-.obs-inline-ed{width:100%;max-width:100%;padding:3px 8px;border-radius:7px;border:1px solid color-mix(in srgb,var(--co) 65%,var(--line));background:var(--bg);color:var(--ink);font:inherit;line-height:1.45;outline:none;box-shadow:0 0 0 2px color-mix(in srgb,var(--co) 18%,transparent)}
+.obs-inline-ed{width:100%;max-width:100%;padding:2px 6px;border-radius:6px;border:1px solid color-mix(in srgb,var(--co) 55%,var(--line));background:color-mix(in srgb,var(--bg) 85%,var(--zone));color:var(--ink);font:inherit;line-height:1.4;outline:none}
 .obs-qadd{display:flex;gap:8px;align-items:center;margin-top:14px;padding-top:12px;border-top:1px dashed var(--line)}
 .obs-qadd input{flex:1;min-width:0;min-height:36px;padding:6px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:13.5px/1.3 inherit}
 .obs-qadd input:focus{outline:none;border-color:color-mix(in srgb,var(--co) 60%,var(--line))}
 .obs-md .obs-li-tx.done{color:var(--mut);text-decoration:line-through;text-decoration-color:color-mix(in srgb,var(--mut) 60%,transparent)}
-.obs-md .obs-tree-root{padding-left:18px}
+.obs-md .obs-tree-root{padding-left:0}
 .obs-ed-grid{display:grid;gap:10px;margin-top:10px}
 .obs-ed-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
 .obs-ed-tpls{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
@@ -17113,6 +17120,7 @@ function obsMd(raw){
   };
   const isTableSep=l=>/^\s*\|?(?:\s*:?-{3,}:?\s*\|)+\s*:?-{3,}:?\s*\|?\s*$/.test(l);
   const splitRow=l=>l.trim().replace(/^\|/,'').replace(/\|$/,'').split('|').map(c=>c.trim());
+  const blocks=[];
   while(i<lines.length){
     const l=lines[i];
     if(!l.trim()){i++;continue}
@@ -17121,17 +17129,17 @@ function obsMd(raw){
       i++;const buf=[];
       while(i<lines.length&&!/^```/.test(lines[i].trim())){buf.push(lines[i]);i++}
       if(i<lines.length)i++;
-      out.push(`<pre><code>${esc(buf.join('\n'))}</code></pre>`);
+      blocks.push({type:'html',html:`<pre><code>${esc(buf.join('\n'))}</code></pre>`});
       continue;
     }
     const hm=/^(#{1,6})\s+(.*)$/.exec(l.trim());
-    if(hm){const lv=hm[1].length;out.push(`<h${lv} data-obs-edit-line="${i}" data-obs-edit-kind="head" title="Click to edit">${obsMdInline(hm[2])}</h${lv}>`);i++;continue}
-    if(/^\s*(?:-{3,}|\*{3,}|_{3,})\s*$/.test(l)){out.push('<hr>');i++;continue}
+    if(hm){blocks.push({type:'head',lv:hm[1].length,lineIdx:i,text:hm[2]});i++;continue}
+    if(/^\s*(?:-{3,}|\*{3,}|_{3,})\s*$/.test(l)){blocks.push({type:'html',html:'<hr>'});i++;continue}
     if(l.includes('|')&&i+1<lines.length&&isTableSep(lines[i+1])){
       const hdr=splitRow(l);i+=2;
       const rows=[];
       while(i<lines.length&&lines[i].includes('|')&&lines[i].trim()){rows.push(splitRow(lines[i]));i++}
-      out.push(`<div class="obs-tbl-wrap"><table><thead><tr>${hdr.map(c=>`<th>${obsMdInline(c)}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${hdr.map((_,ci)=>`<td>${obsMdInline(r[ci]||'')}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`);
+      blocks.push({type:'html',html:`<div class="obs-tbl-wrap"><table><thead><tr>${hdr.map(c=>`<th>${obsMdInline(c)}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${hdr.map((_,ci)=>`<td>${obsMdInline(r[ci]||'')}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`});
       continue;
     }
     if(/^\s*>\s?/.test(l)){
@@ -17142,20 +17150,40 @@ function obsMd(raw){
         const kind=cm[1].toLowerCase();
         const cls=/warn|caution|danger|bug/.test(kind)?' warn':/tip|success|check/.test(kind)?' tip':'';
         const title=cm[2]||cm[1];
-        out.push(`<div class="obs-bq${cls}"><span class="obs-bq-t">${esc(title)}</span>${ql.slice(1).map(x=>`<p>${obsMdInline(x)}</p>`).join('')}</div>`);
+        blocks.push({type:'html',html:`<div class="obs-bq${cls}"><span class="obs-bq-t">${esc(title)}</span>${ql.slice(1).map(x=>`<p>${obsMdInline(x)}</p>`).join('')}</div>`});
       }else{
-        out.push(`<div class="obs-bq">${ql.map(x=>`<p>${obsMdInline(x)}</p>`).join('')}</div>`);
+        blocks.push({type:'html',html:`<div class="obs-bq">${ql.map(x=>`<p>${obsMdInline(x)}</p>`).join('')}</div>`});
       }
       continue;
     }
-    if(isListLine(l)){out.push(parseListBlock());continue}
+    if(isListLine(l)){blocks.push({type:'html',html:parseListBlock()});continue}
     const pl=[];
     while(i<lines.length&&lines[i].trim()&&!/^```/.test(lines[i].trim())&&!/^#{1,6}\s+/.test(lines[i].trim())&&!/^\s*>\s?/.test(lines[i])&&!isListLine(lines[i])&&!(lines[i].includes('|')&&i+1<lines.length&&isTableSep(lines[i+1]))){
       pl.push({idx:i,txt:lines[i]});i++;
     }
-    out.push(`<p>${pl.map(x=>`<span class="obs-pl" data-obs-edit-line="${x.idx}" data-obs-edit-kind="text" title="Click to edit">${obsMdInline(x.txt)}</span>`).join('<br>')}</p>`);
+    blocks.push({type:'html',html:`<p>${pl.map(x=>`<span class="obs-pl" data-obs-edit-line="${x.idx}" data-obs-edit-kind="text" title="Click to edit">${obsMdInline(x.txt)}</span>`).join('<br>')}</p>`});
   }
-  return out.join('');
+  /* Build Obsidian-style nested collapsible heading sections */
+  const headCount=blocks.filter(b=>b.type==='head').length;
+  const rootSec={lv:0,children:[]},secStack=[rootSec];
+  for(const b of blocks){
+    if(b.type==='head'){
+      while(secStack.length>1&&secStack[secStack.length-1].lv>=b.lv)secStack.pop();
+      const node={type:'sec',lv:b.lv,lineIdx:b.lineIdx,text:b.text,children:[]};
+      secStack[secStack.length-1].children.push(node);
+      secStack.push(node);
+    }else{
+      secStack[secStack.length-1].children.push(b);
+    }
+  }
+  const renderSec=nodes=>nodes.map(n=>{
+    if(n.type==='html')return n.html;
+    const hasBody=n.children.length>0;
+    const fold=hasBody?'<button type="button" class="obs-fold" data-obs-hfold aria-label="Toggle section">▾</button>':'';
+    const folded=hasBody&&headCount>=2?' folded':'';
+    return `<section class="obs-sec${folded}"><div class="obs-sec-head">${fold}<h${n.lv} data-obs-edit-line="${n.lineIdx}" data-obs-edit-kind="head" title="Click to edit">${obsMdInline(n.text)}${hasBody?'<span class="obs-dots">…</span>':''}</h${n.lv}></div>${hasBody?`<div class="obs-sec-body">${renderSec(n.children)}</div>`:''}</section>`;
+  }).join('');
+  return renderSec(rootSec.children);
 }
 function obsParseVisualLines(text){
   return String(text||'').replace(/\r\n?/g,'\n').split('\n').map(raw=>{
@@ -17248,8 +17276,15 @@ function obsBindMdInteractions(root,state){
         return;
       }
     }
+    const hf=ev.target.closest('[data-obs-hfold]');
+    if(hf){ev.preventDefault();ev.stopPropagation();hf.closest('.obs-sec')?.classList.toggle('folded');return}
     const f=ev.target.closest('[data-obs-fold],.obs-dots');
-    if(f){ev.preventDefault();ev.stopPropagation();f.closest('.obs-li')?.classList.toggle('folded');return}
+    if(f){
+      ev.preventDefault();ev.stopPropagation();
+      const secHead=f.closest('.obs-sec-head');
+      if(secHead){secHead.closest('.obs-sec')?.classList.toggle('folded');return}
+      f.closest('.obs-li')?.classList.toggle('folded');return;
+    }
     const w=ev.target.closest('[data-obs-wiki]');
     if(w&&state?.folder?.notes){
       const q=w.dataset.obsWiki.toLowerCase().replace(/\.md$/,'');
@@ -17301,7 +17336,7 @@ function obsBindMdInteractions(root,state){
         curLines[idx]=prefix+val;
         const nextText=curLines.join(curEol);
         state.note.text=nextText;
-        edEl.innerHTML=obsMdInline(val)+(kind==='list'?'<span class="obs-dots">…</span>':'');
+        edEl.innerHTML=obsMdInline(val)+(kind==='list'||(kind==='head'&&edEl.closest('.obs-sec')?.querySelector('.obs-sec-body'))?'<span class="obs-dots">…</span>':'');
         obsidianQuickSave(state,state.note.path,nextText);
       };
       inp.addEventListener('keydown',ke=>{
@@ -17474,9 +17509,12 @@ function obsidianDraw(state){
       bd.querySelector('#obs-qadd-line')?.addEventListener('click',()=>runQuickAdd(false));
       bd.querySelector('#obs-pop-fold-all')?.addEventListener('click',ev=>{
         const btn=ev.currentTarget;
-        const items=[...bd.querySelectorAll('.obs-md .obs-li')].filter(li=>li.querySelector(':scope>.obs-tree'));
-        const anyFolded=items.some(li=>li.classList.contains('folded'));
-        items.forEach(li=>li.classList.toggle('folded',!anyFolded));
+        const items=[
+          ...[...bd.querySelectorAll('.obs-md .obs-sec')].filter(s=>s.querySelector(':scope>.obs-sec-body')),
+          ...[...bd.querySelectorAll('.obs-md .obs-li')].filter(li=>li.querySelector(':scope>.obs-tree'))
+        ];
+        const anyFolded=items.some(el=>el.classList.contains('folded'));
+        items.forEach(el=>el.classList.toggle('folded',!anyFolded));
         btn.textContent=anyFolded?'Collapse all':'Expand all';
       });
     }
