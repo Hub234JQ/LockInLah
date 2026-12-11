@@ -379,22 +379,38 @@ h1:focus,h2:focus,h3:focus,[tabindex="-1"]:focus{outline:none}.start-timer b{dis
 .ov-desc{font-size:12.5px;color:var(--mut);margin-top:4px;line-height:1.4;white-space:pre-line;overflow-wrap:anywhere}
 .ov-hico{display:inline-flex!important;align-items:center;justify-content:center;position:relative;width:40px;height:40px;min-width:40px!important;min-height:40px!important;padding:0!important;border-radius:10px!important;line-height:1}
 .nt-dot{position:absolute;top:-4px;right:-4px;min-width:17px;height:17px;padding:0 4px;border-radius:999px;background:#f2a654;color:#0b1020;font:700 10.5px/17px Inter,sans-serif;text-align:center;box-shadow:0 2px 6px rgba(0,0,0,.4)}
-.nt-add{display:grid;gap:8px;padding:11px 12px;border-radius:12px;background:var(--bg);border:1px solid var(--line)}
-.nt-add-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
-.nt-add input[type=text]{flex:1 1 180px;height:36px;min-height:36px;padding:6px 10px;font-size:13.5px}
-.nt-add input[type=time]{height:34px;min-height:34px;padding:4px 8px;font-size:12.5px;border-radius:8px;width:auto}
-.nt-list{list-style:none;margin:0;padding:0;display:grid;gap:6px;max-height:44dvh;overflow:auto}
-.nt-row{display:flex;align-items:flex-start;gap:9px;padding:9px 11px;border-radius:11px;background:var(--bg);border:1px solid var(--line)}
-.nt-row.done{opacity:.6}.nt-row.done b{text-decoration:line-through;color:var(--mut)}
-.nt-row-b{flex:1;min-width:0;display:grid;gap:2px}
-.nt-row-b b{font-size:13.5px;line-height:1.3;overflow-wrap:anywhere}
-.nt-row-b small{font-size:11.5px;color:var(--mut)}
-.nt-pop{position:fixed;top:14px;right:14px;z-index:1400;width:min(360px,calc(100vw - 28px));background:var(--zone);border:1px solid color-mix(in srgb,var(--co) 55%,var(--line));border-radius:16px;padding:13px 15px;box-shadow:0 18px 48px rgba(0,0,0,.55);display:grid;gap:8px;animation:navEditPop .2s ease-out}
+.nt-modal{max-width:490px!important;gap:12px!important}
+.nt-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:8px 11px;border-radius:10px;background:color-mix(in srgb,var(--co) 8%,var(--bg));border:1px solid color-mix(in srgb,var(--co) 22%,var(--line));font-size:12.5px}
+.nt-bar-l{display:flex;align-items:center;gap:6px;min-width:0;color:var(--ink)}
+.nt-bar-r{display:flex;align-items:center;gap:6px;margin-left:auto}
+.nt-add{display:grid;gap:9px;padding:12px;border-radius:12px;background:var(--bg);border:1px solid var(--line)}
+.nt-add-row{display:flex;gap:7px;align-items:center}
+.nt-add-meta{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.nt-add-meta>*{flex-shrink:0}
+.nt-add-meta .tt-seg{flex:0 0 auto!important;display:inline-flex!important}
+.nt-add-meta .tt-seg button{padding:5px 10px!important}
+.nt-add input[type=text]{flex:1 1 160px;height:38px;min-height:38px;padding:6px 11px;font-size:13.5px;border-radius:10px}
+.nt-add input[type=time]{height:32px;min-height:32px;padding:2px 8px;font-size:12px;border-radius:8px;width:auto;background:var(--zone);border:1px solid var(--line);color:var(--ink);color-scheme:dark;outline:none}
+.nt-add input[type=time]:focus{border-color:var(--co)}
+.nt-pre{min-height:30px!important;padding:3px 9px!important;font-size:11.5px!important;border-radius:8px!important}
+.nt-sec-lbl{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--mut);margin:4px 2px 0}
+.nt-list{list-style:none;margin:0;padding:0;display:grid;gap:6px;max-height:38dvh;overflow:auto}
+.nt-row{display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border-radius:11px;background:var(--bg);border:1px solid var(--line);transition:border-color .15s}
+.nt-row:hover{border-color:color-mix(in srgb,var(--co) 38%,var(--line))}
+.nt-row.tt{border-left:3px solid var(--co)}
+.nt-row.done{opacity:.55}.nt-row.done b{text-decoration:line-through;color:var(--mut)}
+.nt-row-b{flex:1;min-width:0;display:grid;gap:3px}
+.nt-row-b b{font-size:13.5px;line-height:1.35;overflow-wrap:anywhere}
+.nt-row-b small{font-size:11.5px;color:var(--mut);display:flex;flex-wrap:wrap;align-items:center;gap:5px}
+.nt-tag{display:inline-flex;align-items:center;padding:1px 6px;border-radius:6px;font-size:10.5px;font-weight:600;background:color-mix(in srgb,var(--co) 16%,var(--zone));color:var(--co)}
+.nt-empty{text-align:center;padding:18px 12px;border-radius:11px;border:1px dashed var(--line);color:var(--mut);font-size:13px;display:grid;gap:4px}
+.nt-pop{position:fixed;top:14px;right:14px;z-index:1400;width:min(360px,calc(100vw - 28px));background:var(--zone);border:1px solid color-mix(in srgb,var(--co) 55%,var(--line));border-radius:14px;padding:13px 15px;box-shadow:0 18px 48px rgba(0,0,0,.55);display:grid;gap:8px;animation:navEditPop .2s ease-out}
 .nt-pop-h{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .nt-pop-h b{font-size:14px;display:flex;align-items:center;gap:6px}
 .nt-pop p{margin:0;font-size:13px;line-height:1.4;color:var(--ink)}
 .nt-pop-acts{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
 .nt-pop-acts .chip,.nt-pop-acts .btn{min-height:30px;padding:4px 10px;font-size:12px}
+@media(max-width:480px){.nt-modal{padding:14px!important}.nt-add-row{gap:6px}.nt-add-meta{gap:5px}}
 .vc-card{max-width:460px!important;text-align:center;gap:14px!important}
 .vc-orb-wrap{display:grid;place-items:center;padding:12px 0 4px}
 .vc-orb{width:108px;height:108px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--co) 85%,#fff),var(--co));color:var(--coi);font-size:34px;box-shadow:0 0 0 0 color-mix(in srgb,var(--co) 45%,transparent);transition:transform .25s ease,background .25s ease}
@@ -23230,7 +23246,8 @@ window.addEventListener('online',()=>{
 if(appCanInstall()){
   appInstall.worker=navigator.serviceWorker.register('./sw.js').catch(()=>null);
   navigator.serviceWorker.addEventListener('message',event=>{
-    if(event.data==='open-timeline'&&SY.user&&!SY.user.isAnonymous){overviewPage();document.getElementById('ov-tl')?.scrollIntoView()}
+    if(event.data==='open-notifs'&&SY.user&&!SY.user.isAnonymous){ntOpenModal('notifs');return}
+    if(event.data==='open-timeline'&&SY.user&&!SY.user.isAnonymous){timetablePage()}
   });
 }
 const REMINDERS='amlq-sync-timeline-reminders',REMINDER_HISTORY='amlq-sync-timeline-notified';
@@ -23351,22 +23368,30 @@ function enterApp(){
 }
 setInterval(()=>{if(ENTERED)expireChatHistory()},3600000);
 /* ---------- Today/Tomorrow Notes, To-Dos & Reminder Notifications (NT) ---------- */
-const NT_KEY='amlq-daily-notes',NT_LOG_KEY='amlq-notif-log';
+const NT_KEY='amlq-daily-notes',NT_LOG_KEY='amlq-notif-log',NT_TT_LINK_KEY='amlq-nt-tt-link',NT_TT_SEEN_KEY='amlq-nt-tt-seen';
 const ntTodayIso=()=>ovIso(new Date());
 const ntTmrIso=()=>{const d=new Date();d.setDate(d.getDate()+1);return ovIso(d)};
 const ntLoad=()=>{const a=ls.get(NT_KEY,[]);return Array.isArray(a)?a:[]};
 const ntSave=a=>ls.set(NT_KEY,a.slice(0,200));
 const ntLogLoad=()=>{const a=ls.get(NT_LOG_KEY,[]);return Array.isArray(a)?a:[]};
-function ntPushLog(title,body){
+const ntLinkTT=()=>ls.get(NT_TT_LINK_KEY,true)!==false;
+function ntTimetableForDay(iso){
+  try{
+    if(typeof ovLoadAll!=='function')return [];
+    return ovLoadAll().filter(e=>e&&e.date===iso&&e.kind!=='hbl');
+  }catch{return []}
+}
+function ntPushLog(title,body,src='Reminder'){
   const log=ntLogLoad();
-  log.unshift({id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),title,body,at:Date.now(),read:false});
-  ls.set(NT_LOG_KEY,log.slice(0,40));
+  log.unshift({id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),title,body,src,at:Date.now(),read:false});
+  ls.set(NT_LOG_KEY,log.slice(0,50));
 }
 function ntPendingCount(){
   const tod=ntTodayIso(),tmr=ntTmrIso();
   const items=ntLoad().filter(x=>!x.done&&(x.day===tod||x.day===tmr)).length;
+  const ttItems=ntLinkTT()?[...ntTimetableForDay(tod),...ntTimetableForDay(tmr)].filter(e=>!ovIsDone(e)).length:0;
   const unread=ntLogLoad().filter(x=>!x.read).length;
-  return items+unread;
+  return items+ttItems+unread;
 }
 function ntBellBtnHTML(){
   const n=ntPendingCount();
@@ -23386,10 +23411,10 @@ function ntShowPop(item){
   document.getElementById('nt-pop')?.remove();
   const el=document.createElement('div');
   el.id='nt-pop';el.className='nt-pop';el.setAttribute('role','alert');
-  el.innerHTML=`<div class="nt-pop-h"><b>🔔 Reminder</b><button type="button" class="ov-mx" data-ntp="close" aria-label="Dismiss" style="width:26px;height:26px">✕</button></div>
+  el.innerHTML=`<div class="nt-pop-h"><b>${item.src==='Timetable'?'📅 Timetable Alert':'🔔 Reminder'}</b><button type="button" class="ov-mx" data-ntp="close" aria-label="Dismiss" style="width:26px;height:26px">✕</button></div>
     <p>${esc(item.text)}</p>
     <div class="nt-pop-acts">
-      ${item.id?`<button type="button" class="chip" data-ntp="snooze">Snooze 15m</button><button type="button" class="btn" data-ntp="done">✓ Done</button>`:''}
+      ${item.src==='Timetable'?'<button type="button" class="btn" data-ntp="tt">Open Timetable</button>':item.id?'<button type="button" class="chip" data-ntp="snooze">Snooze 15m</button><button type="button" class="btn" data-ntp="done">✓ Done</button>':''}
       <button type="button" class="chip" data-ntp="close">Dismiss</button>
     </div>`;
   document.body.append(el);
@@ -23399,6 +23424,7 @@ function ntShowPop(item){
     const b=ev.target.closest('[data-ntp]');if(!b)return;
     clearTimeout(auto);
     const act=b.dataset.ntp;
+    if(act==='tt'){el.remove();timetablePage();return}
     if(act==='done'&&item.id){
       ntSave(ntLoad().map(x=>x.id===item.id?{...x,done:true,notified:true}:x));
       if(VIEW==='overview')overviewPage();
@@ -23411,13 +23437,29 @@ function ntShowPop(item){
     el.remove();
   });
 }
-function ntFireBrowserNotif(title,body){
-  if('Notification' in window&&Notification.permission==='granted'){
-    try{new Notification(title,{body,icon:'./icons/icon-192.png'})}catch{}
+async function ntFireBrowserNotif(title,body,opts={}){
+  if(!('Notification' in window)||Notification.permission!=='granted')return false;
+  const payload={
+    body,
+    icon:'./icons/icon-192.png',
+    badge:'./icons/icon-64.png',
+    tag:opts.tag||'lockinlah-reminder',
+    renotify:true,
+    vibrate:[160,80,160],
+    data:{open:opts.open||'notifs'}
+  };
+  /* Prefer ServiceWorkerRegistration.showNotification so Android & installed iOS PWA deliver OS notifications outside the app */
+  if('serviceWorker' in navigator){
+    try{
+      if(appInstall?.worker)await appInstall.worker;
+      const reg=await navigator.serviceWorker.getRegistration();
+      if(reg?.active){await reg.showNotification(title,payload);return true}
+    }catch{}
   }
+  try{new Notification(title,{body,icon:'./icons/icon-192.png',tag:payload.tag});return true}catch{return false}
 }
 function ntCheckReminders(){
-  const now=new Date(),today=ovIso(now);
+  const now=new Date(),today=ovIso(now),tmr=ntTmrIso();
   const nowHM=String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');
   const list=ntLoad();let changed=false;
   for(const it of list){
@@ -23426,72 +23468,143 @@ function ntCheckReminders(){
     if(dueDay){
       it.notified=true;changed=true;
       const lbl=(it.kind==='note'?'Note':'To-do')+(it.time?' · '+it.time:'');
-      ntPushLog(lbl,it.text);
-      ntFireBrowserNotif('LockInLah · '+lbl,it.text);
+      ntPushLog(lbl,it.text,'Reminder');
+      ntFireBrowserNotif('LockInLah · '+lbl,it.text,{tag:'nt-'+it.id,open:'notifs'});
       ntShowPop(it);
     }
   }
   if(changed)ntSave(list);
+  /* Linked Timetable alerts (Today & Tomorrow tests / projects / presentations) */
+  if(ntLinkTT()){
+    const prev=ls.get(NT_TT_SEEN_KEY,null);
+    const seen=new Set(prev?.day===today&&Array.isArray(prev.ids)?prev.ids:[]);
+    const due=[...ntTimetableForDay(today).map(e=>({e,when:'Today'})),...ntTimetableForDay(tmr).map(e=>({e,when:'Tomorrow'}))].filter(({e})=>!ovIsDone(e));
+    let ttNew=false;
+    for(const {e,when} of due){
+      const k=`${e._pid||''}:${e.id||e.title}:${e.date}:${when}`;
+      if(seen.has(k))continue;
+      seen.add(k);ttNew=true;
+      const kindLbl=OV_KINDS[e.kind]||'Event';
+      const title=`${when} · ${e._pname?e._pname+' ':''}${kindLbl}`;
+      const body=e.title+(e.time?' ('+e.time+')':'');
+      ntPushLog(title,body,'Timetable');
+      ntFireBrowserNotif('LockInLah · '+title,body,{tag:'tt-'+(e.id||e.date),open:'timeline'});
+      if(when==='Today')ntShowPop({src:'Timetable',text:`${e._pname?e._pname+': ':''}${body}`});
+    }
+    if(ttNew)ls.set(NT_TT_SEEN_KEY,{day:today,ids:[...seen]});
+  }
 }
 setInterval(ntCheckReminders,30000);
+setTimeout(()=>{if(ENTERED)ntCheckReminders()},4000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ENTERED)ntCheckReminders()});
 function ntOpenModal(startTab='today'){
   document.getElementById('nt-bd')?.remove();
   const bd=document.createElement('div');bd.id='nt-bd';bd.className='ov-mbd';
-  let tab=startTab||'today',addDay=startTab==='tmr'?'tmr':'today',addKind='todo';
+  let tab=startTab||'today',addKind='todo';
   const render=()=>{
     const tod=ntTodayIso(),tmr=ntTmrIso(),all=ntLoad();
     const todList=all.filter(x=>x.day===tod),tmrList=all.filter(x=>x.day===tmr);
+    const ttLinked=ntLinkTT();
+    const todTT=ttLinked?ntTimetableForDay(tod):[];
+    const tmrTT=ttLinked?ntTimetableForDay(tmr):[];
+    const todCnt=todList.filter(x=>!x.done).length+todTT.filter(e=>!ovIsDone(e)).length;
+    const tmrCnt=tmrList.filter(x=>!x.done).length+tmrTT.filter(e=>!ovIsDone(e)).length;
     const log=ntLogLoad();
     const nPerm='Notification' in window?Notification.permission:'unsupported';
+    const isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent);
+    const isStandalone=window.matchMedia?.('(display-mode: standalone)')?.matches||navigator.standalone===true;
+    const notifBar=`<div class="nt-bar">
+      <div class="nt-bar-l">${
+        nPerm==='granted'?'<span>✓ Phone &amp; desktop alerts active</span>'
+        :nPerm==='denied'?'<span class="mut">Notifications blocked in browser settings</span>'
+        :nPerm==='default'?(isIOS&&!isStandalone?'<span>📲 Add to Home Screen for iPhone alerts</span>':'<span>🔔 Get alerts even outside the app</span>')
+        :'<span class="mut">In-app reminders active</span>'
+      }</div>
+      <div class="nt-bar-r">
+        ${nPerm==='default'?'<button type="button" class="btn" style="min-height:30px;padding:3px 11px;font-size:12px;border-radius:8px" data-nt="perm">Enable</button>':''}
+        ${nPerm==='granted'?'<button type="button" class="chip nt-pre" data-nt="test-notif" title="Send a test notification to this device">Test</button>':''}
+      </div>
+    </div>`;
     let body='';
     if(tab==='notifs'){
-      body=`<div class="row" style="justify-content:space-between;align-items:center">
-        ${nPerm==='granted'?'<small class="mut">✓ Browser notifications enabled</small>':nPerm==='denied'?'<small class="mut">Browser notifications blocked in site settings</small>':nPerm==='default'?'<button type="button" class="btn" style="min-height:32px;padding:4px 12px;font-size:12.5px" data-nt="perm">🔔 Enable browser notifications</button>':'<small class="mut">In-app notifications active</small>'}
-        ${log.length?'<button type="button" class="chip" style="min-height:30px;padding:3px 10px;font-size:12px" data-nt="clear-log">Clear</button>':''}
+      body=`<div class="nt-bar" style="background:var(--bg);border-color:var(--line)">
+        <label class="nt-bar-l" style="cursor:pointer"><input type="checkbox" id="nt-tt-link"${ttLinked?' checked':''}> <span>Link Timetable alerts (Today &amp; Tomorrow tests/projects)</span></label>
+        ${log.length?'<button type="button" class="chip nt-pre" data-nt="clear-log">Clear</button>':''}
       </div>
-      <ul class="nt-list">${log.length?log.map(x=>`<li class="nt-row"><div class="nt-row-b"><b>${esc(x.title)}</b><small>${esc(x.body)}</small><small>${new Date(x.at).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}</small></div></li>`).join(''):'<li class="mut" style="font-size:13px;padding:12px 4px">No notifications yet. Add a Today or Tomorrow item with a reminder time!</li>'}</ul>`;
+      <ul class="nt-list">${log.length?log.map(x=>`<li class="nt-row${x.src==='Timetable'?' tt':''}">
+        <span aria-hidden="true">${x.src==='Timetable'?'📅':'🔔'}</span>
+        <div class="nt-row-b"><b>${esc(x.title)}</b><small>${esc(x.body)}</small><small><span class="nt-tag">${esc(x.src||'Reminder')}</span><span>${new Date(x.at).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}</span></small></div>
+      </li>`).join(''):'<li class="nt-empty"><span>🔕 No alerts yet</span><small>Timetable tests/projects and timed reminders will show up here.</small></li>'}</ul>`;
     }else{
       const shown=tab==='today'?todList:tmrList;
+      const shownTT=tab==='today'?todTT:tmrTT;
+      const dayLbl=tab==='today'?'Today':'Tomorrow';
       body=`<form class="nt-add" id="nt-form">
-        <div class="nt-add-row"><input id="nt-text" type="text" maxlength="160" placeholder="Add a note or to-do for ${addDay==='today'?'Today':'Tomorrow'}…" required><button type="submit" class="btn" style="min-height:36px;padding:4px 14px;font-size:13px">＋ Add</button></div>
         <div class="nt-add-row">
-          <div class="tt-seg"><button type="button" class="${addDay==='today'?'on':''}" data-nt="day" data-v="today">Today</button><button type="button" class="${addDay==='tmr'?'on':''}" data-nt="day" data-v="tmr">Tomorrow</button></div>
+          <input id="nt-text" type="text" maxlength="160" placeholder="Add a ${addKind==='note'?'note':'to-do'} for ${dayLbl}…" required>
+          <button type="submit" class="btn" style="min-height:38px;padding:0 14px;font-size:13px;border-radius:10px;white-space:nowrap">＋ Add</button>
+        </div>
+        <div class="nt-add-meta">
           <div class="tt-seg"><button type="button" class="${addKind==='todo'?'on':''}" data-nt="kind" data-v="todo">To-do</button><button type="button" class="${addKind==='note'?'on':''}" data-nt="kind" data-v="note">Note</button></div>
           <input id="nt-time" type="time" aria-label="Reminder time" title="Optional reminder time">
-          <button type="button" class="chip" style="min-height:30px;padding:3px 8px;font-size:11.5px" data-nt="tpre" data-v="1h">In 1 hr</button>
-          <button type="button" class="chip" style="min-height:30px;padding:3px 8px;font-size:11.5px" data-nt="tpre" data-v="20:00">8 PM</button>
+          <button type="button" class="chip nt-pre" data-nt="tpre" data-v="1h">In 1 hr</button>
+          <button type="button" class="chip nt-pre" data-nt="tpre" data-v="09:00">9 AM</button>
+          <button type="button" class="chip nt-pre" data-nt="tpre" data-v="20:00">8 PM</button>
         </div>
       </form>
+      ${shownTT.length?`<div class="nt-sec-lbl"><span>📅 From Timetable (${shownTT.length})</span><button type="button" class="chip nt-pre" data-nt="open-tt">Timetable ↗</button></div>
+      <ul class="nt-list" style="max-height:22dvh">${shownTT.map(e=>{
+        const done=ovIsDone(e);
+        return `<li class="nt-row tt${done?' done':''}">
+          <input type="checkbox" class="ov-done-cb" data-nt-tt="${esc((e._pid||'')+'|'+(e.id||''))}"${done?' checked':''} aria-label="Mark timetable item done">
+          <div class="nt-row-b"><b>${esc(e.title)}</b><small>${e._pname?`<span class="nt-tag">${esc(e._pname)}</span>`:''}<span>${esc(OV_KINDS[e.kind]||'Event')}</span>${e.time?`<span>· ${esc(e.time)}</span>`:''}</small></div>
+        </li>`;
+      }).join('')}</ul>`:''}
+      ${shown.length||!shownTT.length?`<div class="nt-sec-lbl"><span>📝 Your ${dayLbl} list</span></div>`:''}
       <ul class="nt-list">${shown.length?shown.map(it=>`<li class="nt-row${it.done?' done':''}">
         ${it.kind==='todo'?`<input type="checkbox" class="ov-done-cb" data-nt-chk="${esc(it.id)}"${it.done?' checked':''} aria-label="Mark done">`:'<span aria-hidden="true">📝</span>'}
-        <div class="nt-row-b"><b>${esc(it.text)}</b><small>${it.kind==='note'?'Note':'To-do'}${it.time?' · 🔔 '+esc(it.time):''}${it.notified&&!it.done?' · Reminded':''}</small></div>
+        <div class="nt-row-b"><b>${esc(it.text)}</b><small><span>${it.kind==='note'?'Note':'To-do'}</span>${it.time?`<span>· 🔔 ${esc(it.time)}</span>`:''}${it.notified&&!it.done?'<span>· Reminded</span>':''}</small></div>
         <button type="button" class="ov-chk-del" data-nt="del" data-v="${esc(it.id)}" title="Delete" aria-label="Delete">✕</button>
-      </li>`).join(''):`<li class="mut" style="font-size:13px;padding:12px 4px">Nothing for ${tab==='today'?'Today':'Tomorrow'} yet.</li>`}</ul>`;
+      </li>`).join(''):(!shownTT.length?`<li class="nt-empty"><span>✨ Nothing scheduled for ${dayLbl}</span><small>Add a quick note or timed reminder above.</small></li>`:'')}</ul>`;
     }
-    bd.innerHTML=`<div class="ov-mcard" id="nt-modal" role="dialog" aria-modal="true" aria-label="Reminders and daily notes">
+    bd.innerHTML=`<div class="ov-mcard nt-modal" id="nt-modal" role="dialog" aria-modal="true" aria-label="Reminders and daily notes">
       <div class="ov-mhead"><h3>🔔 Daily Notes &amp; Reminders</h3><button type="button" class="ov-mx" data-nt="close" aria-label="Close">✕</button></div>
       <div class="tt-seg" style="width:100%;display:grid;grid-template-columns:repeat(3,1fr)">
-        <button type="button" class="${tab==='today'?'on':''}" data-nt="tab" data-v="today">Today (${todList.filter(x=>!x.done).length})</button>
-        <button type="button" class="${tab==='tmr'?'on':''}" data-nt="tab" data-v="tmr">Tomorrow (${tmrList.filter(x=>!x.done).length})</button>
+        <button type="button" class="${tab==='today'?'on':''}" data-nt="tab" data-v="today">Today (${todCnt})</button>
+        <button type="button" class="${tab==='tmr'?'on':''}" data-nt="tab" data-v="tmr">Tomorrow (${tmrCnt})</button>
         <button type="button" class="${tab==='notifs'?'on':''}" data-nt="tab" data-v="notifs">Alerts (${log.length})</button>
       </div>
+      ${notifBar}
       ${body}
     </div>`;
     bd.querySelector('#nt-form')?.addEventListener('submit',ev=>{
       ev.preventDefault();
       const txt=(bd.querySelector('#nt-text')?.value||'').trim().slice(0,160);if(!txt)return;
       const tm=(bd.querySelector('#nt-time')?.value||'').trim();
-      const day=addDay==='tmr'?ntTmrIso():ntTodayIso();
+      const day=tab==='tmr'?ntTmrIso():ntTodayIso();
       const list=ntLoad();
       list.unshift({id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),text:txt,day,time:tm,kind:addKind,done:false,notified:false,createdAt:Date.now()});
       ntSave(list);
-      tab=addDay==='tmr'?'tmr':'today';
       render();
       if(VIEW==='overview')overviewPage();
     });
   };
   render();document.body.append(bd);
   bd.addEventListener('change',ev=>{
+    if(ev.target.id==='nt-tt-link'){
+      ls.set(NT_TT_LINK_KEY,ev.target.checked);
+      if(ev.target.checked)ntCheckReminders();
+      render();if(VIEW==='overview')overviewPage();return;
+    }
+    const ttCb=ev.target.closest('[data-nt-tt]');
+    if(ttCb){
+      const [pid,eid]=ttCb.dataset.ntTt.split('|');
+      if(pid&&eid){
+        const cur=ovLoadProj(pid).map(x=>x.id===eid?{...x,done:ttCb.checked}:x);
+        ovSaveProj(pid,cur);
+      }
+      render();if(VIEW==='overview')overviewPage();return;
+    }
     const cb=ev.target.closest('[data-nt-chk]');if(!cb)return;
     ntSave(ntLoad().map(x=>x.id===cb.dataset.ntChk?{...x,done:cb.checked}:x));
     render();if(VIEW==='overview')overviewPage();
@@ -23501,12 +23614,12 @@ function ntOpenModal(startTab='today'){
     const b=ev.target.closest('[data-nt]');if(!b)return;
     const act=b.dataset.nt,v=b.dataset.v||'';
     if(act==='close'){bd.remove();return}
+    if(act==='open-tt'){bd.remove();timetablePage();return}
     if(act==='tab'){
       tab=v;
       if(tab==='notifs'){ls.set(NT_LOG_KEY,ntLogLoad().map(x=>({...x,read:true})));if(VIEW==='overview')overviewPage()}
       render();return;
     }
-    if(act==='day'){addDay=v;render();return}
     if(act==='kind'){addKind=v;render();return}
     if(act==='tpre'){
       const inp=bd.querySelector('#nt-time');if(!inp)return;
@@ -23516,8 +23629,19 @@ function ntOpenModal(startTab='today'){
     }
     if(act==='del'){ntSave(ntLoad().filter(x=>x.id!==v));render();if(VIEW==='overview')overviewPage();return}
     if(act==='clear-log'){ls.set(NT_LOG_KEY,[]);render();if(VIEW==='overview')overviewPage();return}
+    if(act==='test-notif'){
+      const ok=await ntFireBrowserNotif('LockInLah · Test Alert','Phone & desktop notifications are working!',{tag:'nt-test',open:'notifs'});
+      fileResult('Notifications',ok?'Test notification sent!':'Allow notifications in your browser settings first.');
+      return;
+    }
     if(act==='perm'&&'Notification' in window){
-      try{await Notification.requestPermission()}catch{}
+      try{
+        const p=await Notification.requestPermission();
+        if(p==='granted'){
+          ls.set(REMINDERS,true);
+          await ntFireBrowserNotif('LockInLah · Alerts Enabled','You will now receive daily reminders and Timetable alerts.',{tag:'nt-welcome',open:'notifs'});
+        }
+      }catch{}
       render();
     }
   });
