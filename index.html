@@ -22367,6 +22367,7 @@ async function loadSync(){
   try{
     const [a,au,fs]=await Promise.all(['firebase-app.js','firebase-auth.js','firebase-firestore.js'].map(f=>import(SYNC_SDK+f)));
     const fapp=a.initializeApp(FIREBASE);SY.au=au;SY.fs=fs;SY.auth=au.getAuth(fapp);SY.db=fs.getFirestore(fapp);SY.ready=true;
+    au.setPersistence(SY.auth,au.browserLocalPersistence).catch(()=>{});
     au.onAuthStateChanged(SY.auth,handleGoogleSession);
     au.getRedirectResult(SY.auth).catch(e=>syncStatus('Sign-in failed ('+(e.code||'error')+').'));
   }catch(e){syncStatus('Could not load sync. Check your internet.')}
@@ -22500,18 +22501,29 @@ async function registerAppAccount(form){
     if(AUTH_SCREEN.user===user){AUTH_SCREEN.saving=false;form.querySelector('button[type="submit"]').disabled=false}
   }
 }
-async function syncSignIn(){
-  await syncLoad();if(!SY.ready)return;
+async function syncSignIn(useRedirect=false){
+  if(!SY.ready){await syncLoad();if(!SY.ready){syncStatus('Could not reach Google sign-in. Check your internet and try again.');return}}
   const au=SY.au,pr=new au.GoogleAuthProvider();
   pr.setCustomParameters({prompt:'select_account'});
-  syncStatus('Opening Google sign-in…');
+  syncStatus(useRedirect?'Redirecting to Google sign-in…':'Opening Google sign-in…');
+  if(useRedirect){
+    try{await au.signInWithRedirect(SY.auth,pr)}catch(e){syncStatus('Sign-in failed ('+(e.code||'error')+').')}
+    return;
+  }
+  if(SY.user&&!SY.user.isAnonymous){syncPush().catch(()=>{})}
+  let slowTimer=setTimeout(()=>{
+    if(!SY.user&&/Opening Google/.test(SY.status||'')){
+      const s=document.getElementById('sstat');
+      if(s)s.innerHTML='Popup blocked or slow? <button type="button" class="link" style="padding:0;font-size:inherit;text-decoration:underline" onclick="syncSignIn(true)">Sign in without popup →</button>';
+    }
+  },6000);
   try{
-    if(SY.user&&!SY.user.isAnonymous)await syncPush();
-    await au.setPersistence(SY.auth,au.browserLocalPersistence);
     const {user}=await au.signInWithPopup(SY.auth,pr);
+    clearTimeout(slowTimer);
     if(AUTH_SCREEN.user===user&&!SY.user)checkAppRegistration(user);
   }catch(e){
-    if(/popup-blocked|operation-not-supported/.test(e.code||''))return au.signInWithRedirect(SY.auth,pr);
+    clearTimeout(slowTimer);
+    if(/popup-blocked|operation-not-supported|cancelled-popup-request/.test(e.code||''))return au.signInWithRedirect(SY.auth,pr);
     syncStatus(e.code==='auth/popup-closed-by-user'?'Sign-in cancelled.':e.code==='auth/unauthorized-domain'?'This site address is not allowed in Firebase yet (add it under Authentication → Settings → Authorized domains).':'Sign-in failed ('+(e.code||'error')+').');
   }
 }
