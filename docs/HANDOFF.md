@@ -26,6 +26,7 @@ Codex and Claude use this file to coordinate changes on the shared GitHub reposi
 
 ## Latest Manga changes
 
+- **Chapter provider labels** — Manga details display WeebCentral, MangaDex or MangaPill based on the source used for the chapters. AniList titles display their matched chapter provider when available.
 - **Reading sources** — Removed the bundled MANGA Plus and Comix website entries at the owner’s request. Older saved homepages for those sources stay out of the picker. Individually saved chapter links keep opening on their original sites.
 - **Source replacement** — Removed the bundled MangaHere entry after no supported integration could be verified. Individual saved links are preserved. Added MANGA Plus and Comix website sources. Cloud blocked live requests to both destinations.
 - **Sources and settings** — Use one searchable source grid to browse or manage sources. The desktop grid uses five columns and up to 25 sources per page. New links use one URL field. Existing saved names, covers and feed types are preserved. Worker configuration is available under Manga → More.
