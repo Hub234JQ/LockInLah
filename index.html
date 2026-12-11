@@ -4943,8 +4943,9 @@ function ansUI(){
 }
 /* what the AI knows about the website itself, so it can answer "how do I…" about any page */
 const VIEW_NAME={friends:'Friends',settings:'Settings','watch-folder':'Smart Watch Folder',signin:'Sign in',overview:'Project overview',timetable:'All Timetables','ov-detail':'Event details',home:'Quiz setup',quiz:'Quiz (answering questions)',tracker:'Tracker',games:'Games',manga:'Manga',profile:'Profile',help:'Help',projects:'Projects',admin:'Admin',chess:'Chess',edit:'Edit project'};
+function stripHtml(s){let out=String(s||''),prev;do{prev=out;out=out.replace(/<[^>]*>/g,'')}while(out!==prev);return out.replace(/[<>]/g,'').replace(/&amp;/g,'&').trim()}
 function appGuideCtx(){
-  const strip=t=>String(t).replace(/<[^>]+>/g,'').replace(/&amp;/g,'&');
+  const strip=t=>stripHtml(t);
   const guide=(typeof HELP_GUIDE!=='undefined'?HELP_GUIDE:[]).map(([,title,steps])=>'- '+title+': '+steps.map(strip).join(' ')).join('\n');
   const news=(typeof CHANGES!=='undefined'?CHANGES.slice(0,3):[]).map(c=>'v'+c.v+': '+c.items.join('; ')).join('\n');
   const labs=(typeof LABS!=='undefined'?LABS:[]).map(([k,n])=>k+' '+n).join(', ');
@@ -9816,7 +9817,7 @@ async function mgSearchAniList(q){
     altTitle:m.title.romaji||'',cover:m.coverImage?.large||'',status:m.status||'',
     year:m.startDate?.year||'',score:m.averageScore?m.averageScore+'%':'',
     chaptersCount:m.chapters||null,tags:(m.genres||[]).slice(0,5),
-    desc:(m.description||'').replace(/<[^>]+>/g,'').trim()
+    desc:stripHtml(m.description)
   }));
 }
 const MG_DOUJIN_TAG='b13b2a48-c720-44a9-9c77-39c9979373fb';
@@ -9981,7 +9982,7 @@ async function mgSyncAniList(username){
           status:String(m.status||'').toLowerCase(),
           year:m.startDate?.year||'',
           tags:(m.genres||[]).slice(0,4),
-          desc:String(m.description||'').replace(/<[^>]+>/g,'').trim(),
+          desc:stripHtml(m.description),
           alList:l.name||e.status||'',
           alProg:Number(e.progress||0)
         });
@@ -11599,7 +11600,7 @@ async function awLoadBrowse(){
       id:m.id,title:m.title?.english||m.title?.romaji||'Anime',romaji:m.title?.romaji||'',
       cover:m.coverImage?.large||'',banner:m.bannerImage||'',score:m.averageScore||0,
       episodes:m.episodes||0,status:m.status||'',genres:(m.genres||[]).slice(0,4),
-      desc:String(m.description||'').replace(/<[^>]+>/g,'').trim(),
+      desc:stripHtml(m.description),
       trailer:m.trailer?.site==='youtube'?m.trailer.id:'',
       nextEp:m.nextAiringEpisode||null
     }));
@@ -11618,7 +11619,7 @@ async function awSyncAniList(){
     for(const lst of (d?.MediaListCollection?.lists||[])){
       for(const en of (lst.entries||[])){
         const m=en.media;if(!m)continue;
-        lib[m.id]={id:m.id,title:m.title?.english||m.title?.romaji||'Anime',romaji:m.title?.romaji||'',cover:m.coverImage?.large||'',episodes:m.episodes||0,score:m.averageScore||0,status:en.status||'WATCHING',progress:en.progress||0,genres:(m.genres||[]).slice(0,4),desc:String(m.description||'').replace(/<[^>]+>/g,'').trim(),trailer:m.trailer?.site==='youtube'?m.trailer.id:'',nextEp:m.nextAiringEpisode||null};
+        lib[m.id]={id:m.id,title:m.title?.english||m.title?.romaji||'Anime',romaji:m.title?.romaji||'',cover:m.coverImage?.large||'',episodes:m.episodes||0,score:m.averageScore||0,status:en.status||'WATCHING',progress:en.progress||0,genres:(m.genres||[]).slice(0,4),desc:stripHtml(m.description),trailer:m.trailer?.site==='youtube'?m.trailer.id:'',nextEp:m.nextAiringEpisode||null};
         n++;
       }
     }
@@ -18059,7 +18060,8 @@ function updateMusicControls(){
   const art=document.getElementById('music-art');
   if(art){const ytid=laptopMode()?(helperVideo.id||youtubeId(extTrack().url||'')):'';
     const url=ytid?'https://i.ytimg.com/vi/'+ytid+'/maxresdefault.jpg':laptopMode()?(extTrack().thumb&&laptopMusic.art?.id===extTrack().thumb?laptopMusic.art.url:''):current&&!isMusicVideo(current)?hiThumb(current.thumb||''):'';
-    art.hidden=!url;if(url&&art.dataset.want!==url){art.dataset.want=url;art.src=url}}
+    const safeUrl=/^(?:https?:\/\/|blob:|data:image\/)/i.test(url)?url:'';
+    art.hidden=!safeUrl;if(safeUrl&&art.dataset.want!==safeUrl){art.dataset.want=safeUrl;art.setAttribute('src',safeUrl)}}
   if(laptopMode()&&extTrack().thumb&&laptopMusic.art?.id!==extTrack().thumb)loadLaptopArt(extTrack().thumb);
   updateHelperVideo(laptopMode()&&extTrack()===laptopMusic.track?laptopMusic.track:null);
   if(laptopMode()){
