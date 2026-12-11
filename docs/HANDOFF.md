@@ -26,6 +26,7 @@ Codex and Claude use this file to coordinate changes on the shared GitHub reposi
 
 ## 11 December 2026
 
+- **All Projects overview** — The Quiz, Tracker, and Next deadline cards now summarize every project in the same layout as a single project. The combined timeline labels events by project in Weeks and List and links to dates outside the semester. Add and edit flows target the event's project. Checked aggregate totals, cross-project edits and completion with overlapping event IDs, the project picker, and timetable routing at 320, 375 and 1440 px.
 - **Profile, Overview and study** — Profile now uses separate cards based on Overview and keeps account actions under Account. Overview tabs switch the active project in place. Quiz supports named topic sets with separate settings and resumable runs, using the project's existing answer history.
 - **Revi and circle shortcuts** — Voice runs inside Revi with visible recognition and permission errors. Settings → Look → Circle shortcuts reuses the sidebar search picker and adds custom links. Settings → Features → Auto-update is opt-in on every browser, including browsers with the old automatically initialized preference.
 - **Browser verification** — Chromium at 320, 375 and 1440 px verified the profile, shortcut routing, project changes without document requests, independent quiz runs, update controls and voice input and output with simulated browser speech events. Laptop microphone input remains unverified.
