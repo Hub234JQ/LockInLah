@@ -21587,12 +21587,42 @@ const mobileNav=matchMedia('(max-width:600px), (max-width:950px) and (max-height
 mobileNav.addEventListener('change',()=>{if(typeof navRender==='function')navRender();updateNavigation();placeMenuLauncher()});
 const TAB_PREV=new Map();
 let LAST_VIEW_ANIM='';
-/* Mobile edge-swipe back guard: navigate in-app instead of exiting the PWA; exit only via OS bottom-to-up home gesture */
+/* Mobile edge-swipe back navigation & guard: go back through visited pages first, then warn only when no more history */
+const NAV_HIST=[];
+let NAV_CUR='',NAV_GOING_BACK=false;
 let APP_GUARD_ACTIVATED=false,APP_GUARD_TOPUP=true;
-function topUpMobileGuard(){
+const NAV_SKIP_VIEWS=new Set(['','gate','tkview','mic-remote']);
+function navOpenEntry(entry){
+  if(!entry||!entry.view)return false;
+  NAV_GOING_BACK=true;
+  if(entry.key&&entry.key!==KEY&&typeof D!=='undefined'&&D[entry.key])KEY=entry.key;
+  switch(entry.view){
+    case 'overview':overviewPage();break;
+    case 'home':home();break;
+    case 'projects':EDP=null;EDDEL=null;NPT=null;NPFORM=false;MAN=null;NPMSG='';DELP=null;projects();break;
+    case 'obsidian':if(typeof obsidianOpen==='function')obsidianOpen();else projects();break;
+    case 'tracker':trackerPage();break;
+    case 'timetable':timetablePage();break;
+    case 'note':notePage();break;
+    case 'games':gamesPage();break;
+    case 'anime-watch':animeWatchPage();break;
+    case 'chess':chessPage();chAiTurn();break;
+    case 'arcade':gamesPage();break;
+    case 'profile':profile();break;
+    case 'settings':settings();break;
+    case 'friends':friendsPage();break;
+    case 'leaderboard':leaderboard();break;
+    case 'admin':if(ISADMIN)adminLoad();else profile();break;
+    case 'help':helpPage();break;
+    default:overviewPage();break;
+  }
+  window.scrollTo(0,0);
+  return true;
+}
+function topUpMobileGuard(force=false){
   if(!mobileNav.matches||VIEW==='gate'||VIEW==='manga'||history.state?.mg||history.state?.rqchat)return;
   try{
-    if(!APP_GUARD_ACTIVATED||!history.state?.act){
+    if(force||!APP_GUARD_ACTIVATED||!history.state?.act){
       APP_GUARD_ACTIVATED=true;
       history.pushState({lilGuard:1,act:1,v:VIEW},'');
       history.pushState({lilGuard:2,act:1,v:VIEW},'');
@@ -21603,26 +21633,53 @@ function topUpMobileGuard(){
   }catch{}
 }
 function ensureMobileBackGuard(){
+  if(VIEW!==NAV_CUR){
+    if(!NAV_GOING_BACK&&!NAV_SKIP_VIEWS.has(NAV_CUR)&&!NAV_SKIP_VIEWS.has(VIEW)){
+      const last=NAV_HIST[NAV_HIST.length-1];
+      if(!last||last.view!==NAV_CUR||last.key!==KEY){
+        NAV_HIST.push({view:NAV_CUR,key:KEY});
+        if(NAV_HIST.length>30)NAV_HIST.shift();
+      }
+    }
+    NAV_CUR=VIEW;
+    NAV_GOING_BACK=false;
+  }
   if(!mobileNav.matches)return;
-  if(VIEW&&VIEW!=='gate'&&VIEW!=='manga'&&APP_GUARD_ACTIVATED&&history.state?.v!==VIEW&&!history.state?.mg&&!history.state?.rqchat){
-    try{history.pushState({lilGuard:2,act:1,v:VIEW},'')}catch{}
+  if(VIEW&&VIEW!=='gate'&&VIEW!=='manga'&&!history.state?.mg&&!history.state?.rqchat){
+    if(!APP_GUARD_ACTIVATED){topUpMobileGuard(true);return}
+    if(history.state?.v!==VIEW||(history.state?.lilGuard||0)<2){
+      try{history.pushState({lilGuard:2,act:1,v:VIEW},'')}catch{}
+    }
   }
 }
-for(const ev of ['pointerdown','click'])document.addEventListener(ev,()=>{if(!APP_GUARD_ACTIVATED||APP_GUARD_TOPUP)topUpMobileGuard()},{passive:true,capture:true});
+for(const ev of ['touchstart','pointerdown','click'])document.addEventListener(ev,()=>{if(!APP_GUARD_ACTIVATED||APP_GUARD_TOPUP||(history.state?.lilGuard||0)<2)topUpMobileGuard()},{passive:true,capture:true});
+window.addEventListener('pageshow',()=>{APP_GUARD_TOPUP=true;topUpMobileGuard(true)});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){APP_GUARD_TOPUP=true;topUpMobileGuard(true)}});
 window.addEventListener('popstate',()=>{
   if(!mobileNav.matches)return;
   if(CHATOPEN||VIEW==='manga'||VIEW==='gate'||VIEW==='tkview')return;
   APP_GUARD_TOPUP=true;
   if(document.getElementById('mfs-sheet')){mobFolderClose();try{history.pushState({lilGuard:2,act:1,v:VIEW},'')}catch{}return}
+  if(document.querySelector('.obs-pop-bd')){if(typeof obsidianAction==='function')obsidianAction('obs-close');try{history.pushState({lilGuard:2,act:1,v:VIEW},'')}catch{}return}
   if(MODAL){closeModal();try{history.pushState({lilGuard:2,act:1,v:VIEW},'')}catch{}return}
-  if(VIEW==='anime-watch'&&AW.sel){AW.sel=null;animeWatchPage();return}
-  if(VIEW==='arcade'){if(ARC.game==='rhythm'&&RH.run){rhStop();arcPage();return}if(ARC.game==='karaoke'&&KK.run){kkStop();arcPage();return}gamesPage();return}
-  if(['chess','guess','webquiz','restricted-anime','bonus-quiz'].includes(VIEW)){gamesPage();return}
-  if(['settings','friends','leaderboard','admin'].includes(VIEW)){profile();return}
-  if(VIEW==='quiz'){home();return}
-  /* Root tab: warn immediately so user can tap Stay (re-arming user-activated guard) or Leave */
+  if(VIEW==='anime-watch'&&AW.sel){AW.sel=null;animeWatchPage();try{history.pushState({lilGuard:2,act:1,v:VIEW},'')}catch{}return}
+  if(VIEW==='arcade'){if(ARC.game==='rhythm'&&RH.run){rhStop();arcPage();try{history.pushState({lilGuard:2,act:1,v:VIEW},'')}catch{}return}if(ARC.game==='karaoke'&&KK.run){kkStop();arcPage();try{history.pushState({lilGuard:2,act:1,v:VIEW},'')}catch{}return}}
+  if(VIEW==='quiz'){home();try{history.pushState({lilGuard:2,act:1,v:VIEW},'')}catch{}return}
+  /* Navigate back through in-app history first */
+  while(NAV_HIST.length){
+    const prev=NAV_HIST.pop();
+    if(prev&&prev.view!==VIEW){
+      navOpenEntry(prev);
+      try{history.pushState({lilGuard:2,act:1,v:VIEW},'')}catch{}
+      return;
+    }
+  }
+  /* Fallback for direct sub-views entered without prior history */
+  if(['arcade','chess','guess','webquiz','restricted-anime','bonus-quiz'].includes(VIEW)){NAV_GOING_BACK=true;gamesPage();try{history.pushState({lilGuard:2,act:1,v:VIEW},'')}catch{}return}
+  if(['settings','friends','leaderboard','admin'].includes(VIEW)){NAV_GOING_BACK=true;profile();try{history.pushState({lilGuard:2,act:1,v:VIEW},'')}catch{}return}
+  /* No more in-app history left: show Leave confirmation */
   try{history.pushState({lilGuard:1,act:1,v:VIEW},'')}catch{}
-  showModal('Leave LockInLah?','Do you want to exit the app? You can also swipe up from the bottom to switch apps.','Leave',()=>{try{history.go(-3)}catch{}},true,undefined,'Stay');
+  showModal('Leave LockInLah?','No more pages to go back to. Do you want to leave the app?','Leave',()=>{try{history.go(-4)}catch{}},true,undefined,'Stay');
 });
 /* ---------- Global Quick-Search Spotlight (Ctrl+F on laptop / pull-down at top on mobile) ---------- */
 const CMD={open:false,q:'',idx:0,items:[],pick:null};
