@@ -12,6 +12,8 @@
  */
 
 const ALLOWED_ORIGIN = 'https://hub234jq.github.io';
+const FIREBASE_PROJECT_ID = 'revision-quiz-aab03';
+const FIREBASE_JWKS_URL = 'https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com';
 
 function corsHeaders(req) {
   const origin = req.headers.get('Origin') || '';
@@ -19,9 +21,67 @@ function corsHeaders(req) {
   return {
     'Access-Control-Allow-Origin': allow,
     'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type',
+    'Access-Control-Allow-Headers': 'Content-Type, Authorization',
     'Access-Control-Max-Age': '86400',
   };
+}
+
+function isAllowedPushEndpoint(endpoint) {
+  try {
+    const u = new URL(String(endpoint || ''));
+    if (u.protocol !== 'https:') return false;
+    const h = u.hostname.toLowerCase();
+    return (
+      h === 'fcm.googleapis.com' ||
+      h === 'android.googleapis.com' ||
+      h === 'updates.push.services.mozilla.com' ||
+      h.endsWith('.push.apple.com') ||
+      h.endsWith('.notify.windows.com') ||
+      h.endsWith('.push.services.mozilla.com')
+    );
+  } catch {
+    return false;
+  }
+}
+
+let cachedJwks = null, cachedJwksAt = 0;
+async function getFirebaseJwks() {
+  if (cachedJwks && Date.now() - cachedJwksAt < 3600000) return cachedJwks;
+  const res = await fetch(FIREBASE_JWKS_URL);
+  if (!res.ok) throw new Error('jwks-fetch-failed');
+  const data = await res.json();
+  cachedJwks = data.keys || [];
+  cachedJwksAt = Date.now();
+  return cachedJwks;
+}
+
+async function verifyFirebaseToken(req) {
+  const auth = req.headers.get('Authorization') || '';
+  const m = /^Bearer\s+([A-Za-z0-9\-_]+\.[A-Za-z0-9\-_]+\.[A-Za-z0-9\-_]+)$/.exec(auth);
+  if (!m) return null;
+  try {
+    const [hB64, pB64, sB64] = m[1].split('.');
+    const header = JSON.parse(new TextDecoder().decode(b64uDecode(hB64)));
+    const payload = JSON.parse(new TextDecoder().decode(b64uDecode(pB64)));
+    const now = Math.floor(Date.now() / 1000);
+    if (header.alg !== 'RS256' || !header.kid) return null;
+    if (payload.aud !== FIREBASE_PROJECT_ID) return null;
+    if (payload.iss !== `https://securetoken.google.com/${FIREBASE_PROJECT_ID}`) return null;
+    if (!payload.sub || typeof payload.sub !== 'string' || (payload.exp || 0) <= now) return null;
+    const keys = await getFirebaseJwks();
+    const jwk = keys.find(k => k.kid === header.kid);
+    if (!jwk) return null;
+    const key = await crypto.subtle.importKey('jwk', jwk, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['verify']);
+    const ok = await crypto.subtle.verify(
+      'RSASSA-PKCS1-v1_5',
+      key,
+      b64uDecode(sB64),
+      new TextEncoder().encode(`${hB64}.${pB64}`)
+    );
+    return ok ? payload.sub : null;
+  } catch {
+    return null;
+  }
 }
 
 function jsonResp(req, data, status = 200) {
@@ -171,12 +231,17 @@ export default {
       return jsonResp(req, { error: 'Worker secrets or KV not configured yet' }, 500);
     }
 
+    const uid = await verifyFirebaseToken(req);
+    if (!uid) return jsonResp(req, { error: 'Unauthorized' }, 401);
+
     let data;
     try { data = await req.json(); } catch { return jsonResp(req, { error: 'Invalid JSON' }, 400); }
 
     const sub = data?.subscription;
-    if (!sub?.endpoint) return jsonResp(req, { error: 'Missing push subscription' }, 400);
-    const kvKey = 'sub:' + await sha256Hex(sub.endpoint);
+    if (!sub?.endpoint || !isAllowedPushEndpoint(sub.endpoint)) {
+      return jsonResp(req, { error: 'Invalid or unsupported push endpoint' }, 400);
+    }
+    const kvKey = 'sub:' + await sha256Hex(uid + ':' + sub.endpoint);
 
     if (url.pathname === '/unsubscribe') {
       await env.PUSH_KV.delete(kvKey);

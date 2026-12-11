@@ -17274,7 +17274,7 @@ function obsMdInline(raw){
       return safe?`<span class="obs-img-box"><img class="obs-img" src="${safe}" alt="${alt}" loading="lazy" title="Click to zoom"></span>`:esc(alt);
     }
     let dec=src;try{dec=decodeURIComponent(src)}catch{}
-    return `<span class="obs-img-box"><img class="obs-img" data-obs-img="${dec}" alt="${alt}" loading="lazy" title="Click to zoom"></span>`;
+    return `<span class="obs-img-box"><img class="obs-img" data-obs-img="${esc(dec)}" alt="${alt}" loading="lazy" title="Click to zoom"></span>`;
   });
   /* Obsidian [[WikiLink|Alias]] or [[WikiLink]] */
   s=s.replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g,(_,tgt,lbl)=>`<button type="button" class="obs-wiki" data-obs-wiki="${tgt.trim()}">${(lbl||tgt).trim()}</button>`);
@@ -24728,10 +24728,12 @@ async function ntSyncBackgroundPush({interactive=false,test=false}={}){
     if(!sub){
       sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:ntB64uToU8(NT_VAPID_PUB)});
     }
+    const idTok=SY.user&&!SY.user.isAnonymous?await SY.user.getIdToken():'';
+    if(!idTok)return {ok:false,reason:'not-signed-in'};
     const items=ntBuildPushSchedule();
     const res=await fetch(base+(test?'/test':'/subscribe'),{
       method:'POST',
-      headers:{'Content-Type':'application/json'},
+      headers:{'Content-Type':'application/json','Authorization':'Bearer '+idTok},
       body:JSON.stringify(test?{subscription:sub.toJSON(),title:'LockInLah · Background Push',body:'Works even when the app is completely closed!',open:'notifs'}:{subscription:sub.toJSON(),items})
     });
     const j=await res.json().catch(()=>({}));
