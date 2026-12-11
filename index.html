@@ -24261,34 +24261,43 @@ function notePage(){
       </div>
     </div>
   </form>`}
-  <section class="nt-day-card">
+  ${NT_PAGE.showHistory?`<section class="nt-day-card">
     <div class="nt-day-head">
-      <h3>${NT_PAGE.showHistory?'History':sel===tod?'Today':esc(fmtShort(sel))} <span class="nt-tag">${NT_PAGE.showHistory?historyList.length:pending}</span></h3>
+      <h3>History <span class="nt-tag">${historyList.length}</span></h3>
       <div class="row" style="gap:6px;align-items:center">
-        ${NT_PAGE.showHistory?`${historyList.length?'<button type="button" class="chip nt-pre" style="color:var(--no)" data-np="clear-hist">Clear history</button>':''}`:`<button type="button" class="chip nt-pre${NT_PAGE.pendingOnly?' on':''}" data-np="pending">Pending</button><small>${esc(fmtDay(sel))}</small>`}
+        ${historyList.length?'<button type="button" class="chip nt-pre" style="color:var(--no)" data-np="clear-hist">Clear history</button>':''}
       </div>
     </div>
-    ${NT_PAGE.showHistory
-      ?(historyList.length?`<ul class="nt-list nt-2x2">${historyList.map(it=>noteRowHTML(it,true)).join('')}</ul>`:'<div class="nt-empty"><span>🕒 No note history yet</span><small>Completed and past notes will be saved here until you clear them.</small></div>')
-      :`${selTT.length?`<div class="nt-sec-lbl"><span>📅 From Timetable (${selTT.length})</span><button type="button" class="chip nt-pre" data-a="timetable-open">Timetable ↗</button></div>
-    <ul class="nt-list nt-2x2">${selTT.map(e=>{
-      const done=ovIsDone(e);
-      return `<li class="nt-row tt${done?' done':''}">
-        <input type="checkbox" class="ov-done-cb" data-np-tt="${esc((e._pid||'')+'|'+(e.id||''))}"${done?' checked':''} aria-label="Mark timetable item done">
-        <div class="nt-row-b nt-click" data-np="open-ev" data-v="${esc((e._pid||'')+'|'+(e.id||''))}" role="button" tabindex="0"><b>${esc(e.title)}</b><small>${e._pname?`<span class="nt-tag">${esc(e._pname)}</span>`:''}<span>${esc(OV_KINDS[e.kind]||'Event')}</span>${e.time?`<span>· ${esc(e.time)}</span>`:''}</small></div>
-      </li>`;
-    }).join('')}</ul>`:''}
-    ${selList.length?`<ul class="nt-list nt-2x2">${selList.map(it=>noteRowHTML(it,false)).join('')}</ul>`:(!selTT.length?`<div class="nt-empty"><span>✨ Nothing ${NT_PAGE.pendingOnly?'pending ':''}on ${esc(fmtShort(sel))}</span><small>Add a note above or pick another date.</small></div>`:'')}`}
-  </section>
-  ${!NT_PAGE.showHistory&&(upcoming.length||upTT.length)?`<section class="nt-day-card" style="margin-top:12px">
-    <div class="nt-day-head"><h3>Upcoming <span class="nt-tag">${upcoming.length+upTT.length}</span></h3><small>${ntPopDays()===365?'All semester':'Next '+ntPopDays()+' days'}</small></div>
-    ${upTT.length?`<div class="nt-sec-lbl"><span>📅 From Timetable (${upTT.length})</span><button type="button" class="chip nt-pre" data-a="timetable-open">Timetable ↗</button></div>
-    <ul class="nt-list nt-2x2">${upTT.slice(0,10).map(e=>`<li class="nt-row tt">
-      <input type="checkbox" class="ov-done-cb" data-np-tt="${esc((e._pid||'')+'|'+(e.id||''))}" aria-label="Mark timetable item done">
-      <div class="nt-row-b nt-click" data-np="open-ev" data-v="${esc((e._pid||'')+'|'+(e.id||''))}" role="button" tabindex="0"><b>${esc(e.title)}</b><small><span class="nt-tag">${esc(fmtShort(e.date))}</span>${e._pname?`<span>${esc(e._pname)}</span>`:''}<span>· ${esc(OV_KINDS[e.kind]||'Event')}</span></small></div>
-    </li>`).join('')}</ul>`:''}
-    ${upcoming.length?`<ul class="nt-list nt-2x2">${upcoming.slice(0,12).map(it=>noteRowHTML(it,true)).join('')}</ul>`:''}
-  </section>`:''}`;
+    ${historyList.length?`<ul class="nt-list nt-2x2">${historyList.map(it=>noteRowHTML(it,true)).join('')}</ul>`:'<div class="nt-empty"><span>🕒 No note history yet</span><small>Completed and past notes will be saved here until you clear them.</small></div>'}
+  </section>`:`<div class="nt-page-grid">
+    <section class="nt-day-card">
+      <div class="nt-day-head">
+        <h3>Note <span class="nt-tag">${pending}</span></h3>
+        <div class="row" style="gap:6px;align-items:center">
+          <button type="button" class="chip nt-pre${NT_PAGE.pendingOnly?' on':''}" data-np="pending">Pending</button>
+          <small>${esc(fmtDay(sel))}</small>
+        </div>
+      </div>
+      ${selTT.length?`<div class="nt-sec-lbl"><span>📅 From Timetable (${selTT.length})</span><button type="button" class="chip nt-pre" data-a="timetable-open">Timetable ↗</button></div>
+      <ul class="nt-list" style="max-height:none">${selTT.map(e=>{
+        const done=ovIsDone(e);
+        return `<li class="nt-row tt${done?' done':''}">
+          <input type="checkbox" class="ov-done-cb" data-np-tt="${esc((e._pid||'')+'|'+(e.id||''))}"${done?' checked':''} aria-label="Mark timetable item done">
+          <div class="nt-row-b nt-click" data-np="open-ev" data-v="${esc((e._pid||'')+'|'+(e.id||''))}" role="button" tabindex="0"><b>${esc(e.title)}</b><small>${e._pname?`<span class="nt-tag">${esc(e._pname)}</span>`:''}<span>${esc(OV_KINDS[e.kind]||'Event')}</span>${e.time?`<span>· ${esc(e.time)}</span>`:''}</small></div>
+        </li>`;
+      }).join('')}</ul>`:''}
+      ${selList.length?`<ul class="nt-list" style="max-height:none">${selList.map(it=>noteRowHTML(it,false)).join('')}</ul>`:(!selTT.length?`<div class="nt-empty"><span>✨ Nothing ${NT_PAGE.pendingOnly?'pending ':''}on ${esc(fmtShort(sel))}</span><small>Add a note above or pick another date.</small></div>`:'')}
+    </section>
+    <section class="nt-day-card">
+      <div class="nt-day-head"><h3>Upcoming <span class="nt-tag">${upcoming.length+upTT.length}</span></h3><small>${ntPopDays()===365?'All semester':'Next '+ntPopDays()+' days'}</small></div>
+      ${upTT.length?`<div class="nt-sec-lbl"><span>📅 From Timetable (${upTT.length})</span><button type="button" class="chip nt-pre" data-a="timetable-open">Timetable ↗</button></div>
+      <ul class="nt-list" style="max-height:none">${upTT.slice(0,10).map(e=>`<li class="nt-row tt">
+        <input type="checkbox" class="ov-done-cb" data-np-tt="${esc((e._pid||'')+'|'+(e.id||''))}" aria-label="Mark timetable item done">
+        <div class="nt-row-b nt-click" data-np="open-ev" data-v="${esc((e._pid||'')+'|'+(e.id||''))}" role="button" tabindex="0"><b>${esc(e.title)}</b><small><span class="nt-tag">${esc(fmtShort(e.date))}</span>${e._pname?`<span>${esc(e._pname)}</span>`:''}<span>· ${esc(OV_KINDS[e.kind]||'Event')}</span></small></div>
+      </li>`).join('')}</ul>`:''}
+      ${upcoming.length?`<ul class="nt-list" style="max-height:none">${upcoming.slice(0,12).map(it=>noteRowHTML(it,true)).join('')}</ul>`:(!upTT.length?'<div class="nt-empty"><span>✨ Nothing upcoming</span><small>Upcoming Timetable deadlines and future notes will appear here.</small></div>':'')}
+    </section>
+  </div>`}`;
   app.querySelector('#np-form')?.addEventListener('submit',ev=>{
     ev.preventDefault();
     const txt=(document.getElementById('np-text')?.value||'').trim().slice(0,160);if(!txt)return;
