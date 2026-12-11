@@ -10153,11 +10153,10 @@ const MG_BUILTIN_SOURCES=[
   {id:'doujinshi',name:'Doujinshi',short:'DJ',lang:'Multi · Fan comics (safe)',color:'#c084fc',svg:'<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>'},
   {id:'anilist',name:'AniList Catalog',short:'AL',lang:'English · Search & metadata',color:'#60a5fa',svg:'<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/>'}
 ];
-const MG_MANGA_PLUS={
-  id:'mangaplus',name:'MANGA Plus',lang:'Official website · Shueisha',color:'#fbbf24',
-  url:'https://mangaplus.shueisha.co.jp/',
-  custom:true,preset:true,websiteOnly:true,svg:'<path d="M3 4h5a4 4 0 0 1 4 4v12a5 5 0 0 0-4-2H3zM21 4h-5a4 4 0 0 0-4 4v12a5 5 0 0 1 4-2h5z"/>'
-};
+const MG_WEBSITE_SOURCES=[
+  {id:'mangaplus',name:'MANGA Plus',lang:'Official website · Shueisha',color:'#fbbf24',url:'https://mangaplus.shueisha.co.jp/'},
+  {id:'comix',name:'Comix',lang:'Website',color:'#a78bfa',url:'https://comix.ws/'}
+].map(source=>({...source,custom:true,preset:true,websiteOnly:true,svg:'<path d="M3 4h5a4 4 0 0 1 4 4v12a5 5 0 0 0-4-2H3zM21 4h-5a4 4 0 0 0-4 4v12a5 5 0 0 1 4-2h5z"/>'}));
 const mgLinkKey=()=>MG_CUST_KEY+':'+(SY.user&&!SY.user.isAnonymous?SY.user.uid:'guest');
 function mgLinkUrl(value){
   try{
@@ -10170,11 +10169,13 @@ const mgCustomSources=()=>[...ls.get(mgLinkKey(),[]),...ls.get(MG_CUST_KEY,[])];
 function mgAllSources(){
   const proxy=mgProxy();
   const saved=mgCustomSources().filter(source=>source.feed||!mgRetiredSourceHome(mgLinkUrl(source.url)));
-  const existing=saved.find(source=>!source.feed&&mgLinkUrl(source.url)?.href===MG_MANGA_PLUS.url);
+  const savedHomes=new Set(saved.filter(source=>!source.feed).map(source=>mgLinkUrl(source.url)?.href));
+  const websites=MG_WEBSITE_SOURCES.filter(source=>!savedHomes.has(source.url));
   const builtin=proxy?MG_BUILTIN_SOURCES:MG_BUILTIN_SOURCES.filter(s=>s.id==='anilist');
-  return [...builtin,...(existing?[]:[MG_MANGA_PLUS]),...saved.map(s=>{
+  return [...builtin,...websites,...saved.map(s=>{
     const link={id:s.id,name:s.name,url:s.url,cover:s.cover,feed:s.feed,added:s.added};
-    if(s===existing)return {...MG_MANGA_PLUS,...link,preset:false};
+    const website=!s.feed&&MG_WEBSITE_SOURCES.find(source=>source.url===mgLinkUrl(s.url)?.href);
+    if(website)return {...website,...link,preset:false};
     return {...link,short:'WEB',lang:'Custom · '+s.url.replace(/^https?:\/\//,'').split('/')[0],color:'#a78bfa',custom:true,
       svg:'<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>'};
   })];
@@ -11620,7 +11621,7 @@ function mangaCardHTML(m,idx,fromLib){
   </article>`;
 }
 function mgRenderLinkedManga({item,url},nav){
-  const websiteOnly=['www.mangahere.cc','mangahere.cc','mangaplus.shueisha.co.jp'].includes(url.hostname);
+  const websiteOnly=['www.mangahere.cc','mangahere.cc'].includes(url.hostname)||MG_WEBSITE_SOURCES.some(source=>new URL(source.url).hostname===url.hostname);
   const address=esc(url.href);
   const image=/\.(?:png|jpe?g|webp|avif|gif)$/i.test(url.pathname);
   const secure=url.protocol==='https:';
@@ -11706,7 +11707,7 @@ function mgRenderLinkCatalog(nav){
   if(catalog.sort==='latest')items.sort((a,b)=>(b.added||0)-(a.added||0));
   app.innerHTML=`<div class="mg-link-view">
     <header class="mg-head"><button type="button" class="backbtn" data-a="mg-close-catalog" aria-label="Back to Sources">${ic('chevl')}</button><h2>${esc(catalog.item.name)}</h2>
-      <a class="chip" href="${esc(catalog.url.href)}" target="_blank" rel="noopener noreferrer">${catalog.item.websiteOnly?'Open official website':'Open original'} ↗</a></header>
+      <a class="chip" href="${esc(catalog.url.href)}" target="_blank" rel="noopener noreferrer">${catalog.item.websiteOnly?'Open website':'Open original'} ↗</a></header>
     ${titles.length?`<form class="mg-search" id="mg-link-search"><input type="search" name="q" value="${esc(catalog.query)}" placeholder="${catalog.item.feed?'Search catalog titles…':'Search saved titles…'}" aria-label="Search saved catalog"><button type="submit" class="btn">Search</button></form>`:''}
     <div class="mg-src-row">
       ${titles.length>1?`<div class="chips">${[['catalog',catalog.item.feed?'Catalog':'Saved titles'],['latest',catalog.item.feed?'Latest':'Recently saved']].map(([key,label])=>`<button type="button" class="chip${catalog.sort===key?' on':''}" data-a="mg-link-sort" data-v="${key}" aria-pressed="${catalog.sort===key}">${label}</button>`).join('')}</div>`:''}
