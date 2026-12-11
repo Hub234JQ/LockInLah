@@ -23611,25 +23611,21 @@ function gate(){
   if(liveGame?.joinOnly&&VIEW==='live')return;
   if(GUEST){pauseMusic();applyTheme();if(liveGame&&VIEW==='live')return drawLiveGame();}
   VIEW='gate';document.title=APP_TITLE;applyTheme();
-  const registering=AUTH_SCREEN.mode==='register';
+  const needUsername=AUTH_SCREEN.mode==='register'&&!!AUTH_SCREEN.user;
   const googleName=firstName(AUTH_SCREEN.user?.displayName).slice(0,40)||'Player';
   const action=AUTH_SCREEN.checking?''
-    :AUTH_SCREEN.retry?'<button class="btn" data-a="auth-retry">Retry registration check</button> <button class="chip" data-a="syncin">Choose another account</button>'
-    :registering&&AUTH_SCREEN.user?`<form id="app-registration">
+    :AUTH_SCREEN.retry?'<button class="btn" data-a="auth-retry">Retry sign-in check</button> <button class="chip" data-a="syncin">Choose another account</button>'
+    :needUsername?`<form id="app-registration">
       <div class="field"><label for="auth-username">Username (optional)</label>
         <input id="auth-username" name="username" maxlength="40" autocomplete="nickname" placeholder="${esc(googleName)}" aria-describedby="auth-username-hint">
         <span class="mut" id="auth-username-hint">Leave blank to use ${esc(googleName)}.</span></div>
-      <div class="auth-form-actions"><button class="btn" type="submit" ${AUTH_SCREEN.saving?'disabled':''}>Create account</button><button class="chip" type="button" data-a="syncin">Choose another Google account</button></div>
-    </form>`:`<button class="btn" data-a="syncin" ${SY.loading?'disabled':''}>${SY.loading?'Loading…':registering?'Continue with Google':'Sign in with Google'}</button>`;
+      <div class="auth-form-actions"><button class="btn" type="submit" ${AUTH_SCREEN.saving?'disabled':''}>Continue</button><button class="chip" type="button" data-a="syncin">Choose another Google account</button></div>
+    </form>`:`<button class="btn" data-a="syncin" ${SY.loading?'disabled':''}>${SY.loading?'Loading…':'Continue with Google'}</button>`;
   app.innerHTML=`<div class="auth-layout">
     <section class="zone auth-card" aria-labelledby="auth-title">
       <p class="auth-brand"><img src="./icons/icon-64.png" alt="" width="28" height="28">LockInLah</p>
-      <h2 id="auth-title">${registering?'Create your account':'Sign in to LockInLah'}</h2>
-      <nav class="set-tabs" aria-label="Account">
-        <button class="chip${registering?'':' on'}" data-a="auth-screen" data-v="login" aria-pressed="${!registering}">Sign in</button>
-        <button class="chip${registering?' on':''}" data-a="auth-screen" data-v="register" aria-pressed="${registering}">Register</button>
-      </nav>
-      ${registering&&AUTH_SCREEN.user?'':`<p class="mut auth-copy">${registering?'Start by choosing a Google account.':'Use the Google account you registered with.'}</p>`}
+      <h2 id="auth-title">${needUsername?'Choose your username':'Sign in to LockInLah'}</h2>
+      <p class="mut auth-copy">${needUsername?'New account detected — pick a display name to get started.':'Sign in or create an account with Google.'}</p>
       <div class="auth-actions">${action}</div>
       <p class="mut" id="syncst" role="status">${esc(SY.status)}</p>
       <footer class="auth-footer"><button type="button" class="auth-help-btn" data-a="help-open"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>Help</button>${appInstallButton()}</footer>
