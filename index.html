@@ -2205,6 +2205,10 @@ h3 small.mut{font-size:13px;font-weight:600;margin-left:6px}
 .obs-md .obs-tbl-wrap{width:100%;overflow-x:auto;border-radius:10px;border:1px solid var(--line);background:var(--bg)}
 .obs-md table{width:max-content;min-width:100%;border-collapse:collapse;font-size:13.5px}
 .obs-md th,.obs-md td{padding:8px 12px;text-align:left;border-bottom:1px solid var(--line);border-right:1px solid color-mix(in srgb,var(--line) 60%,transparent);vertical-align:middle;white-space:nowrap;overflow-wrap:normal}
+.obs-md th[data-obs-cell-line],.obs-md td[data-obs-cell-line]{cursor:text;min-width:44px}
+.obs-md th[data-obs-cell-line]:hover,.obs-md td[data-obs-cell-line]:hover{background:color-mix(in srgb,var(--co) 10%,transparent)}
+.obs-tbl-acts{display:flex;gap:6px;align-items:center;margin-top:4px}
+.obs-tbl-acts .chip{min-height:26px;padding:2px 9px;font-size:11.5px;border-radius:8px}
 .obs-md th:last-child,.obs-md td:last-child{border-right:0}
 .obs-md tr:last-child td{border-bottom:0}
 .obs-md th{background:color-mix(in srgb,var(--co) 10%,var(--zone));font-weight:700;font-size:12.5px;white-space:nowrap}
@@ -17324,23 +17328,24 @@ function obsMd(raw){
     if(hm){blocks.push({type:'head',lv:hm[1].length,lineIdx:i,text:hm[2]});i++;continue}
     if(/^\s*(?:-{3,}|\*{3,}|_{3,})\s*$/.test(l)){blocks.push({type:'html',html:'<hr>'});i++;continue}
     if(l.includes('|')&&i+1<lines.length&&isTableSep(lines[i+1])){
-      const hdr=splitRow(l);i+=2;
+      const hdrIdx=i,hdr=splitRow(l);i+=2;
       const rows=[];
-      while(i<lines.length&&lines[i].includes('|')&&lines[i].trim()){rows.push(splitRow(lines[i]));i++}
-      blocks.push({type:'html',html:`<div class="obs-tbl-wrap"><table><thead><tr>${hdr.map(c=>`<th>${obsMdInline(c)}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${hdr.map((_,ci)=>`<td>${obsMdInline(r[ci]||'')}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`});
+      while(i<lines.length&&lines[i].includes('|')&&lines[i].trim()){rows.push({idx:i,cells:splitRow(lines[i])});i++}
+      const endIdx=rows.length?rows[rows.length-1].idx:hdrIdx+1;
+      blocks.push({type:'html',html:`<div class="obs-tbl-block"><div class="obs-tbl-wrap"><table><thead><tr>${hdr.map((c,ci)=>`<th data-obs-cell-line="${hdrIdx}" data-obs-cell-col="${ci}" title="Click to edit cell">${obsMdInline(c)}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${hdr.map((_,ci)=>`<td data-obs-cell-line="${r.idx}" data-obs-cell-col="${ci}" title="Click to edit cell">${obsMdInline(r.cells[ci]||'')}</td>`).join('')}</tr>`).join('')}</tbody></table></div><div class="obs-tbl-acts"><button type="button" class="chip" data-obs-tbl-add="row" data-obs-tbl-start="${hdrIdx}" data-obs-tbl-end="${endIdx}" data-obs-tbl-cols="${hdr.length}">＋ Row</button><button type="button" class="chip" data-obs-tbl-add="col" data-obs-tbl-start="${hdrIdx}" data-obs-tbl-end="${endIdx}" data-obs-tbl-cols="${hdr.length}">＋ Column</button></div></div>`});
       continue;
     }
     if(/^\s*>\s?/.test(l)){
       const ql=[];
-      while(i<lines.length&&/^\s*>\s?/.test(lines[i])){ql.push(lines[i].replace(/^\s*>\s?/,''));i++}
-      const cm=/^\[!([A-Za-z]+)\]\s*(.*)$/.exec(ql[0]||'');
+      while(i<lines.length&&/^\s*>\s?/.test(lines[i])){ql.push({idx:i,txt:lines[i].replace(/^\s*>\s?/,'')});i++}
+      const cm=/^\[!([A-Za-z]+)\]\s*(.*)$/.exec(ql[0]?.txt||'');
       if(cm){
         const kind=cm[1].toLowerCase();
         const cls=/warn|caution|danger|bug/.test(kind)?' warn':/tip|success|check/.test(kind)?' tip':'';
         const title=cm[2]||cm[1];
-        blocks.push({type:'html',html:`<div class="obs-bq${cls}"><span class="obs-bq-t">${esc(title)}</span>${ql.slice(1).map(x=>`<p>${obsMdInline(x)}</p>`).join('')}</div>`});
+        blocks.push({type:'html',html:`<div class="obs-bq${cls}"><span class="obs-bq-t">${esc(title)}</span>${ql.slice(1).map(x=>`<p><span class="obs-pl" data-obs-edit-line="${x.idx}" data-obs-edit-kind="quote" title="Click to edit">${obsMdInline(x.txt)}</span></p>`).join('')}</div>`});
       }else{
-        blocks.push({type:'html',html:`<div class="obs-bq">${ql.map(x=>`<p>${obsMdInline(x)}</p>`).join('')}</div>`});
+        blocks.push({type:'html',html:`<div class="obs-bq">${ql.map(x=>`<p><span class="obs-pl" data-obs-edit-line="${x.idx}" data-obs-edit-kind="quote" title="Click to edit">${obsMdInline(x.txt)}</span></p>`).join('')}</div>`});
       }
       continue;
     }
@@ -17495,6 +17500,79 @@ function obsBindMdInteractions(root,state){
       else fileResult('Obsidian',`Note “${w.dataset.obsWiki}” not found in linked vault.`);
       return;
     }
+    /* Table +Row / +Column buttons */
+    const tblBtn=ev.target.closest('[data-obs-tbl-add]');
+    if(tblBtn&&state?.note&&!state.editor){
+      ev.preventDefault();ev.stopPropagation();
+      const mode=tblBtn.dataset.obsTblAdd;
+      const start=+tblBtn.dataset.obsTblStart,end=+tblBtn.dataset.obsTblEnd,cols=Math.max(1,+tblBtn.dataset.obsTblCols||1);
+      const raw=String(state.note.text||'');
+      const eol=raw.includes('\r\n')?'\r\n':'\n';
+      const lines=raw.replace(/\r\n?/g,'\n').split('\n');
+      if(mode==='row'){
+        lines.splice(end+1,0,'| '+Array(cols).fill('').join(' | ')+' |');
+      }else if(mode==='col'){
+        for(let li=start;li<=end&&li<lines.length;li++){
+          const trimmed=lines[li].trim();
+          const hasEnd=trimmed.endsWith('|');
+          const add=li===start+1?' --- |':(li===start?' New |':'  |');
+          lines[li]=hasEnd?lines[li].replace(/\|\s*$/,'|'+add):lines[li]+' |'+add;
+        }
+      }
+      const nextText=lines.join(eol);
+      state.note.text=nextText;
+      const openSecs=new Set([...root.querySelectorAll('.obs-sec:not(.folded) [data-obs-edit-line]')].map(e=>e.textContent.trim()));
+      root.innerHTML=obsMd(nextText);
+      root.querySelectorAll('.obs-sec').forEach(sec=>{
+        const h=sec.querySelector(':scope>.obs-sec-head [data-obs-edit-line]');
+        if(h&&openSecs.has(h.textContent.trim()))sec.classList.remove('folded');
+      });
+      obsHydrateImages(root,state);
+      obsidianQuickSave(state,state.note.path,nextText);
+      return;
+    }
+    /* Table cell click-to-edit */
+    const cellEl=ev.target.closest('[data-obs-cell-line]');
+    if(cellEl&&state?.note&&!state.editor&&!ev.target.closest('a,button,input,img')){
+      if(cellEl.querySelector('.obs-inline-ed'))return;
+      const idx=+cellEl.dataset.obsCellLine,col=+cellEl.dataset.obsCellCol;
+      const raw=String(state.note.text||'');
+      const lines=raw.replace(/\r\n?/g,'\n').split('\n');
+      if(lines[idx]===undefined)return;
+      const parseCells=line=>line.trim().replace(/^\|/,'').replace(/\|$/,'').split('|').map(c=>c.trim());
+      const cells=parseCells(lines[idx]);
+      const origVal=cells[col]??'';
+      const origHtml=cellEl.innerHTML;
+      const inp=document.createElement('input');
+      inp.type='text';inp.className='obs-inline-ed';
+      inp.style.minWidth='72px';
+      inp.value=origVal;
+      cellEl.innerHTML='';cellEl.append(inp);
+      inp.focus();inp.select();
+      let done=false;
+      const finish=save=>{
+        if(done)return;done=true;
+        const val=inp.value.replace(/\|/g,'/').trim();
+        if(!save||val===origVal){cellEl.innerHTML=origHtml;return}
+        const curRaw=String(state.note.text||'');
+        const curEol=curRaw.includes('\r\n')?'\r\n':'\n';
+        const curLines=curRaw.replace(/\r\n?/g,'\n').split('\n');
+        const curCells=parseCells(curLines[idx]||'');
+        while(curCells.length<=col)curCells.push('');
+        curCells[col]=val;
+        curLines[idx]='| '+curCells.join(' | ')+' |';
+        const nextText=curLines.join(curEol);
+        state.note.text=nextText;
+        cellEl.innerHTML=obsMdInline(val);
+        obsidianQuickSave(state,state.note.path,nextText);
+      };
+      inp.addEventListener('keydown',ke=>{
+        if(ke.key==='Enter'){ke.preventDefault();finish(true)}
+        else if(ke.key==='Escape'){ke.preventDefault();finish(false)}
+      });
+      inp.addEventListener('blur',()=>finish(true));
+      return;
+    }
     /* Obsidian-style click-to-edit directly on any line without opening the full editor */
     const edEl=ev.target.closest('[data-obs-edit-line]');
     if(edEl&&state?.note&&!state.editor&&!ev.target.closest('a,button,input,.obs-wiki,.obs-dots,.obs-cb,.obs-fold')){
@@ -17513,6 +17591,9 @@ function obsBindMdInteractions(root,state){
       }else if(kind==='head'){
         const hm=/^([ \t]*#{1,6}\s+)(.*)$/.exec(origLine);
         if(hm){prefix=hm[1];body=hm[2]}
+      }else if(kind==='quote'){
+        const qm=/^(\s*>\s?)(.*)$/.exec(origLine);
+        if(qm){prefix=qm[1];body=qm[2]}
       }
       const origHtml=edEl.innerHTML;
       const inp=document.createElement('input');
