@@ -2412,6 +2412,7 @@ h3 small.mut{font-size:13px;font-weight:600;margin-left:6px}
 .mg-detail{position:relative;z-index:1;display:grid;grid-template-columns:136px minmax(0,1fr);gap:18px;align-items:start}
 .mg-detail-cov{border-radius:10px;overflow:clip;border:1px solid var(--line);aspect-ratio:2/3;box-shadow:0 10px 26px rgba(0,0,0,.32);background:var(--bg)}
 .mg-detail-info{display:flex;flex-direction:column;gap:8px;min-width:0}
+.mg-provider{margin:0;color:var(--mut);font-size:13px}.mg-provider strong{color:var(--ink)}
 .mg-detail-info h3{margin:0;font-size:21px;line-height:1.22;color:var(--ink);overflow-wrap:anywhere}
 .mg-submeta{font-size:12.5px;color:var(--mut);display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .mg-act-bar{position:relative;z-index:1;display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;padding-top:12px;border-top:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
@@ -11835,6 +11836,8 @@ function mangaPage(){
 
   if(MG.cur){
     const m=MG.cur,saved=mgInLib(m.id),pr=mgProg()[m.id]||{read:{},last:null};
+    const chapterProvider=MG.chapters[0]?.src||(m.wcId?'weebcentral':m.mpPath?'mangapill':m.mdId?'mangadex':null);
+    const providerName={weebcentral:'WeebCentral',mangapill:'MangaPill',mangadex:'MangaDex'}[chapterProvider];
     let contIdx=-1;
     if(MG.chapters.length){
       /* Mihon Resume logic: if last chapter is still unread, resume it; else open the next unread chapter in ascending order */
@@ -11888,6 +11891,7 @@ function mangaPage(){
         <div class="mg-detail-cov">${mgCoverHTML(m)}</div>
         <div class="mg-detail-info">
           <h3>${esc(m.title)}</h3>
+          <p class="mg-provider">${providerName?`Chapters from <strong>${providerName}</strong>`:MG.chBusy?'Finding a chapter source…':'No chapter source yet'}</p>
           <div class="mg-submeta">${[m.status,m.year,m.score,m.chaptersCount?m.chaptersCount+' ch':''].filter(Boolean).map(t=>`<span>${esc(String(t))}</span>`).join(' · ')}</div>
         </div>
       </div>
