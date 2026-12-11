@@ -16708,9 +16708,22 @@ async function obsidianWriteLocalFile(dirHandle,relPath,text){
   const fileName=parts.pop();
   let cur=dirHandle;
   for(const seg of parts)cur=await cur.getDirectoryHandle(seg,{create:true});
+  let eol='\n';
+  try{
+    const existingFh=await cur.getFileHandle(fileName);
+    const existingText=await (await existingFh.getFile()).text();
+    if(existingText.includes('\r\n'))eol='\r\n';
+    const normalizedNew=String(text||'').replace(/\r\n?/g,'\n');
+    const normalizedOld=existingText.replace(/\r\n?/g,'\n');
+    if(normalizedNew===normalizedOld){
+      const f0=await existingFh.getFile();
+      return {modified:f0.lastModified,size:f0.size};
+    }
+  }catch{}
+  const outText=eol==='\r\n'?String(text||'').replace(/\r\n?/g,'\n').replace(/\n/g,'\r\n'):String(text||'').replace(/\r\n?/g,'\n');
   const fh=await cur.getFileHandle(fileName,{create:true});
   const w=await fh.createWritable();
-  await w.write(text);
+  await w.write(outText);
   await w.close();
   const f=await fh.getFile();
   return {modified:f.lastModified,size:f.size};
@@ -16942,13 +16955,33 @@ async function obsidianSaveNote(state){
         ?`Saved "${relPath}" to cloud — will write into Obsidian next time your laptop syncs.`
         :`Saved "${relPath}" in this browser.`;
     state.message=msg;
-    fileResult('Obsidian notes',msg);
   }catch(e){
     state.message='Could not save note. Please try again.';
   }finally{
     state.busy=false;
     obsidianDraw(state);
   }
+}
+async function obsidianQuickSave(state,relPath,nextText){
+  if(!state||!relPath)return;
+  let wroteDisk=false,modified=Date.now(),size=new Blob([nextText]).size;
+  try{
+    if(state.folder?.handle){
+      try{
+        const res=await obsidianWriteLocalFile(state.folder.handle,relPath,nextText);
+        if(res){wroteDisk=true;modified=res.modified;size=res.size}
+      }catch{wroteDisk=false}
+    }
+    const pending=!wroteDisk;
+    const prevNotes=new Map((state.folder?.notes||[]).map(n=>[n.path,n]));
+    prevNotes.set(relPath,{path:relPath,modified,size,pending});
+    const folder={owner:state.owner,handle:state.folder?.handle||null,name:state.folder?.name||'Obsidian Vault',notes:[...prevNotes.values()].sort((a,b)=>a.path.localeCompare(b.path)),revision:crypto.randomUUID(),updatedAt:Date.now()};
+    const noteRec={owner:state.owner,path:relPath,text:nextText,modified,pending};
+    await obsidianSave(state,folder,[noteRec],[]);
+    state.folder=folder;
+    if(state.note?.path===relPath)state.note=noteRec;
+    if(obsCloudReady())await obsidianCloudPush(state,[noteRec],[]);
+  }catch{}
 }
 const OBS_DIRS_KEY='amlq-obs-dirs';
 const obsOpenDirs=()=>{const a=ls.get(OBS_DIRS_KEY,[]);return new Set(Array.isArray(a)?a:[])};
@@ -17121,20 +17154,21 @@ function obsParseVisualLines(text){
       const depth=Math.min(6,Math.round(ind));
       const num=lm[2]||'',bul=lm[3]||'';
       const cbm=/^\[([ xX])\]\s*(.*)$/.exec(lm[4]);
-      if(cbm)return {kind:'task',depth,prefix:num?num+'.':'-',done:cbm[1].toLowerCase()==='x',text:cbm[2]};
-      return {kind:'list',depth,prefix:num?num+'.':(bul||'-'),done:false,text:lm[4]};
+      if(cbm)return {kind:'task',depth,indentRaw:lm[1],prefix:num?num+'.':'-',done:cbm[1].toLowerCase()==='x',text:cbm[2],raw,dirty:false};
+      return {kind:'list',depth,indentRaw:lm[1],prefix:num?num+'.':(bul||'-'),done:false,text:lm[4],raw,dirty:false};
     }
     const hm=/^(#{1,6})\s+(.*)$/.exec(raw);
-    if(hm)return {kind:'head',depth:0,prefix:hm[1],done:false,text:hm[2].replace(/^\*\*(.*)\*\*$/,'$1')};
-    return {kind:'text',depth:0,prefix:'',done:false,text:raw};
+    if(hm)return {kind:'head',depth:0,indentRaw:'',prefix:hm[1],boldWrap:/^\*\*.*\*\*$/.test(hm[2]),done:false,text:hm[2].replace(/^\*\*(.*)\*\*$/,'$1'),raw,dirty:false};
+    return {kind:'text',depth:0,indentRaw:'',prefix:'',done:false,text:raw,raw,dirty:false};
   });
 }
 function obsSerializeVisualLines(rows){
   return rows.map(r=>{
-    const pad='\t'.repeat(Math.max(0,r.depth||0));
+    if(!r.dirty&&typeof r.raw==='string')return r.raw;
+    const pad=r.indentDirty?'\t'.repeat(Math.max(0,r.depth||0)):(typeof r.indentRaw==='string'?r.indentRaw:'\t'.repeat(Math.max(0,r.depth||0)));
     if(r.kind==='task')return `${pad}${r.prefix||'-'} [${r.done?'x':' '}] ${r.text}`;
     if(r.kind==='list')return `${pad}${r.prefix||'-'} ${r.text}`;
-    if(r.kind==='head')return `${r.prefix||'##'} ${r.text}`;
+    if(r.kind==='head')return `${r.prefix||'##'} ${r.boldWrap?`**${r.text}**`:r.text}`;
     return r.text;
   }).join('\n');
 }
@@ -17162,22 +17196,22 @@ function obsBindVisualEditor(root,state){
   const sync=()=>{state.editor.text=obsSerializeVisualLines(rows);const sb=root.closest('.obs-ed-grid')?.querySelector('.obs-q-sub');if(sb){const bytes=new Blob([state.editor.text]).size;sb.textContent=`${obsFmtBytes(bytes)} / 250 KB (${bytes>OBS_NOTE_MAX_BYTES?'local-only, over cloud limit':obsFmtBytes(Math.max(0,OBS_NOTE_MAX_BYTES-bytes))+' left'})`}};
   root.addEventListener('input',ev=>{
     const inp=ev.target.closest('[data-vin]');if(!inp)return;
-    const i=+inp.dataset.vin;if(rows[i]){rows[i].text=inp.value;sync()}
+    const i=+inp.dataset.vin;if(rows[i]){rows[i].text=inp.value;rows[i].dirty=true;sync()}
   });
   root.addEventListener('change',ev=>{
     const cb=ev.target.closest('[data-vcb]');if(!cb)return;
-    const i=+cb.dataset.vcb;if(rows[i]){rows[i].done=cb.checked;cb.closest('.obs-vrow')?.classList.toggle('is-done',cb.checked);sync()}
+    const i=+cb.dataset.vcb;if(rows[i]){rows[i].done=cb.checked;rows[i].dirty=true;cb.closest('.obs-vrow')?.classList.toggle('is-done',cb.checked);sync()}
   });
   root.parentElement?.addEventListener('click',ev=>{
     const b=ev.target.closest('[data-va]');if(!b)return;
     const act=b.dataset.va,i=b.dataset.vi!==undefined?+b.dataset.vi:-1;
-    if(act==='out'&&rows[i]){rows[i].depth=Math.max(0,(rows[i].depth||0)-1);sync();obsidianDraw(state);return}
-    if(act==='ind'&&rows[i]){rows[i].depth=Math.min(6,(rows[i].depth||0)+1);if(rows[i].kind==='text'){rows[i].kind='list';rows[i].prefix='-'}sync();obsidianDraw(state);return}
-    if(act==='task'&&rows[i]){rows[i].kind=rows[i].kind==='task'?'text':'task';if(rows[i].kind==='task'&&!rows[i].prefix)rows[i].prefix='-';sync();obsidianDraw(state);return}
+    if(act==='out'&&rows[i]){rows[i].depth=Math.max(0,(rows[i].depth||0)-1);rows[i].dirty=true;rows[i].indentDirty=true;sync();obsidianDraw(state);return}
+    if(act==='ind'&&rows[i]){rows[i].depth=Math.min(6,(rows[i].depth||0)+1);if(rows[i].kind==='text'){rows[i].kind='list';rows[i].prefix='-'}rows[i].dirty=true;rows[i].indentDirty=true;sync();obsidianDraw(state);return}
+    if(act==='task'&&rows[i]){rows[i].kind=rows[i].kind==='task'?'text':'task';if(rows[i].kind==='task'&&!rows[i].prefix)rows[i].prefix='-';rows[i].dirty=true;sync();obsidianDraw(state);return}
     if(act==='del'&&rows[i]){rows.splice(i,1);sync();obsidianDraw(state);return}
-    if(act==='add-task'){rows.push({kind:'task',depth:0,prefix:'-',done:false,text:''});sync();obsidianDraw(state);setTimeout(()=>document.querySelector(`[data-vin="${rows.length-1}"]`)?.focus(),20);return}
-    if(act==='add-head'){rows.push({kind:'head',depth:0,prefix:'##',done:false,text:''});sync();obsidianDraw(state);setTimeout(()=>document.querySelector(`[data-vin="${rows.length-1}"]`)?.focus(),20);return}
-    if(act==='add-text'){rows.push({kind:'text',depth:0,prefix:'',done:false,text:''});sync();obsidianDraw(state);setTimeout(()=>document.querySelector(`[data-vin="${rows.length-1}"]`)?.focus(),20);return}
+    if(act==='add-task'){rows.push({kind:'task',depth:0,prefix:'-',done:false,text:'',dirty:true});sync();obsidianDraw(state);setTimeout(()=>document.querySelector(`[data-vin="${rows.length-1}"]`)?.focus(),20);return}
+    if(act==='add-head'){rows.push({kind:'head',depth:0,prefix:'##',done:false,text:'',dirty:true});sync();obsidianDraw(state);setTimeout(()=>document.querySelector(`[data-vin="${rows.length-1}"]`)?.focus(),20);return}
+    if(act==='add-text'){rows.push({kind:'text',depth:0,prefix:'',done:false,text:'',dirty:true});sync();obsidianDraw(state);setTimeout(()=>document.querySelector(`[data-vin="${rows.length-1}"]`)?.focus(),20);return}
   });
 }
 function obsBindMdInteractions(root,state){
@@ -17185,26 +17219,26 @@ function obsBindMdInteractions(root,state){
   root.addEventListener('click',async ev=>{
     const cb=ev.target.closest('[data-obs-cb-line]');
     if(cb&&state?.note&&!state.editor){
+      ev.preventDefault();ev.stopPropagation();
       const idx=+cb.dataset.obsCbLine;
-      const lines=String(state.note.text||'').replace(/\r\n?/g,'\n').split('\n');
+      const raw=String(state.note.text||'');
+      const eol=raw.includes('\r\n')?'\r\n':'\n';
+      const lines=raw.replace(/\r\n?/g,'\n').split('\n');
       if(lines[idx]!==undefined){
         const wasDone=/\[[xX]\]/.test(lines[idx]);
         lines[idx]=wasDone?lines[idx].replace(/\[[xX]\]/,'[ ]'):lines[idx].replace(/\[ \]/,'[x]');
-        const nextText=lines.join('\n');
+        const nextText=lines.join(eol);
         state.note.text=nextText;
         cb.classList.toggle('on',!wasDone);
         cb.textContent=wasDone?'':'✓';
         cb.setAttribute('aria-checked',String(!wasDone));
         cb.closest('.obs-li-row')?.querySelector('.obs-li-tx')?.classList.toggle('done',!wasDone);
-        /* Persist toggle directly to Obsidian vault / cloud */
-        state.editor={isNew:false,origPath:state.note.path,text:nextText,tab:'visual'};
-        await obsidianSaveNote(state);
-        state.editor=null;
+        obsidianQuickSave(state,state.note.path,nextText);
         return;
       }
     }
-    const f=ev.target.closest('[data-obs-fold]');
-    if(f){f.closest('.obs-li')?.classList.toggle('folded');return}
+    const f=ev.target.closest('[data-obs-fold],.obs-dots');
+    if(f){ev.preventDefault();ev.stopPropagation();f.closest('.obs-li')?.classList.toggle('folded');return}
     const w=ev.target.closest('[data-obs-wiki]');
     if(w&&state?.folder?.notes){
       const q=w.dataset.obsWiki.toLowerCase().replace(/\.md$/,'');
