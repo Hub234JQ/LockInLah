@@ -101,7 +101,7 @@ Open **Project → Obsidian notes → Link folder** and choose your school notes
 - **Shared projects**: ready-made projects anyone can add. See [projects/README.md](projects/README.md) to publish one.
 - **Games → Anime quiz → Make a quiz** generates questions from a topic you specify. Choose counts for single-answer MCQs, multi-select and short answers. The app can attach a reference image with a source credit when one is available, and can save the set to an existing or new project.
 
-For separate tests within one project, open **Quiz → Add quiz set**, name the set, and choose the topics it should cover. Add more topics to the same project with **Add files** if you need a different question bank. Use the **Quiz set** picker to switch sets or return to **All topics**. Each set has its own settings and saved runs. Answer history is shared when sets use the same question.
+To make a separate test within a project, open **Quiz → New quiz** and give it a name. Select **Add questions** to use notes or slides, or to import a LockInLah question JSON file into that quiz. Each quiz has its own topics, settings, answer history, saved runs, and Question tracker. Use the tabs above the quiz to switch between them. The original AML question bank is under **Test 2**.
 
 The tabs on **Project overview** switch projects in place. **All** uses the same Quiz, Tracker, and Next deadline cards to summarize your projects together. Select **Open Quiz** or **Open Tracker** from **All** to choose a project. The timeline shows events from every project with their project names. Use **Weeks** for the semester and **List** for dates outside it. When adding an event from **All**, select which project should own it.
 

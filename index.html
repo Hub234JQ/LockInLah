@@ -1617,6 +1617,7 @@ details.old{margin:8px 0;border:1px solid var(--line);border-radius:10px}details
 .lab{flex:none;display:block;min-width:64px;text-align:left;border:1.5px solid var(--line);background:var(--bg);border-radius:10px;padding:8px 10px;min-height:44px}
 .lab.on{border-color:var(--co);background:var(--zone)}
 .lab .t{display:flex;justify-content:space-between;gap:10px;font-weight:600;font-size:14px}
+.lab.topic-name{max-width:100%;overflow-wrap:anywhere}
 .lab .k{font-family:"Space Grotesk",sans-serif;color:var(--co)}
 .lab .bar{margin:6px 0 0;height:6px}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
@@ -1712,9 +1713,10 @@ table{width:100%;border-collapse:collapse;font-size:15px}td,th{padding:8px 6px;b
 .pf-acct-btn:hover,.pf-acct-btn:focus-visible{border-color:var(--line);background:var(--bg)}
 .pf-acct-btn[data-a=syncout]{color:var(--no)}
 .pf-message{grid-column:1/-1;margin:0;font-size:13px}
-.quiz-sets{display:flex;align-items:end;flex-wrap:wrap;gap:8px 12px;margin-bottom:12px}
-.quiz-set-picker{display:grid;gap:4px;flex:1 1 170px;max-width:300px;min-width:0;font-size:14px;font-weight:650}
-.quiz-set-picker select,.quiz-sets .chip{min-height:44px}
+.quiz-sets{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 12px;margin-bottom:12px}
+.quiz-sets .chips{margin:0;min-width:0}
+.quiz-sets .chip{min-height:44px;overflow-wrap:anywhere;max-width:100%;white-space:normal}
+.quiz-set-context{color:var(--mut);font-size:14px;font-weight:600;margin:0 0 4px}
 .quiz-set-form{display:grid;gap:12px}
 .quiz-set-form>label{display:grid;gap:5px;font-weight:600}
 .quiz-set-topics{display:grid;gap:4px;margin:0;padding:6px 10px 10px;border:1px solid var(--line);border-radius:10px;min-width:0;max-height:34dvh;overflow:auto}
@@ -4266,14 +4268,10 @@ let PROJ,EMPTY,LN,PNAME,COURSE,TOPICS,KEY,UNIT;
 function loadProject(id){
   PROJ=PROJS.find(p=>p.id===id)||(AMLON?null:PROJS[0]||null);
   EMPTY=!PROJ&&!AMLON;
-  LABS.splice(0,LABS.length,...(PROJ?.labs||(EMPTY?[]:AML_LABS)));
-  B.splice(0,B.length,...(PROJ?.qs||(EMPTY?[]:AML_B)));
-  LN=Object.fromEntries(LABS);
   PNAME=PROJ?.name||(EMPTY?'Revision':AML_NAME());
   COURSE=PROJ?'polytechnic student revising "'+PROJ.name+'"':'polytechnic Applied Machine Learning test (NYP)';
   TOPICS=PROJ?'the uploaded course material':'Python/NumPy/pandas, plotting, statistics, data cleaning and preprocessing, linear and logistic regression, classification metrics, Q-learning';
   KEY=PROJ?'amlq-p-'+PROJ.id:EMPTY?'amlq-empty':'amlq-lab-v1';
-  UNIT=PROJ?'Topics':'Labs';
 }
 loadProject(lsr(AKEY,'aml'));
 const CTXRULE=' FULL CONTEXT RULE: every question must be answerable from what it shows, without the source. If it uses a variable, DataFrame, array, list, file or earlier output (e.g. df, a2, X_train, y_scores, a confusion matrix), put the code that creates it in "c", copied exactly from the source, plus the printed output the student needs as # comment lines (for a table, a few rows; keep each line under about 40 characters, cut long tables with "# ..."). Never write "Same data" or "the lab\'s X" without showing X again.';
@@ -4284,7 +4282,8 @@ const MODE_KEYS={test2:'amlq-lab-v1:test2',code:'amlq-lab-v1:code',sprint:'amlq-
 const MODE_NAMES={test2:'Test 2 practice',code:'Code practice',sprint:'Quiz Sprint'};
 const SPRINT_BEST='amlq-sprint-best';
 const TIMER_KEY='amlq-seconds-per-question';
-const quizSeconds=()=>{const seconds=ls.get(TIMER_KEY,0);return Number.isInteger(seconds)&&seconds>=5&&seconds<=600?seconds:0};
+const quizTimerKey=()=>separateQuiz?quizKey()+':timer':TIMER_KEY;
+const quizSeconds=()=>{const seconds=ls.get(quizTimerKey(),0);return Number.isInteger(seconds)&&seconds>=5&&seconds<=600?seconds:0};
 const USER_PROFILE='amlq-user-profile';
 const NEXT_ICON='<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" style="vertical-align:-3px;margin-left:6px"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const CODE_QUESTIONS=['1a24','1b16','3-21','4-24','5-26','6-21'];
@@ -4440,19 +4439,27 @@ function appearance(){
     <p class="lbl">Color palette</p><div class="theme-options">${Object.entries(THEMES).map(([id,[name,bg,accent,darkBg,darkAccent]])=>`<button type="button" class="theme-option" data-theme-choice="${id}" aria-pressed="${id===theme}" style="--sample-bg:light-dark(${bg},${darkBg});--sample:light-dark(${accent},${darkAccent})"><span class="theme-swatch" aria-hidden="true"></span>${name}</button>`).join('')}</div></section>`;
 }
 applyTheme();
-let P,CFG,S,BY,quizSetId;
+let P,CFG,S,BY,quizSetId,separateQuiz=false,studyFiles;
 let RV=null,RVLIST=null;
 const usableGenerated=q=>q&&LN[q.l]&&(q.t==='s'?typeof q.a==='string'&&Array.isArray(q.k):Array.isArray(q.o)&&q.o.length===4);
-function quizSets(){
-  const sets=ls.get(KEY+':quiz-sets',[]);
-  return Array.isArray(sets)?sets.filter(set=>typeof set?.id==='string'&&typeof set.name==='string'&&Array.isArray(set.topics)):[];
+function quizSets(key=KEY){
+  const sets=ls.get(key+':quiz-sets',[]);
+  return Array.isArray(sets)?sets.filter(set=>typeof set?.id==='string'&&typeof set.name==='string'&&(set.separate===true||Array.isArray(set.topics))):[];
 }
 const currentQuizSet=()=>quizSets().find(set=>set.id===quizSetId);
-const quizKey=()=>quizSetId?KEY+':quiz-set:'+quizSetId:KEY;
+const quizSetKey=(key,id)=>key+':quiz-set:'+id;
+const quizKey=()=>quizSetId?quizSetKey(KEY,quizSetId):KEY;
+const bankKey=()=>separateQuiz?quizKey():KEY;
+const projectQuizKeys=key=>[key,...quizSets(key).filter(set=>set.separate).map(set=>quizSetKey(key,set.id))];
 const activeQuizKey=()=>'rq-active-quiz-set:'+KEY;
+const baseQuizName=()=>PROJ?'Main quiz':'Test 2';
+function quizMaterials(key){
+  const data=ls.get(key+':bank',null);
+  return {labs:Array.isArray(data?.labs)?data.labs:[],qs:Array.isArray(data?.qs)?data.qs:[],files:data?.files||{}};
+}
 const quizTopics=()=>{
   const set=currentQuizSet();
-  return set?LABS.filter(([code])=>set.topics.includes(code)):LABS;
+  return set&&!set.separate?LABS.filter(([code])=>set.topics.includes(code)):LABS;
 };
 function loadQuizSession(){
   const key=quizKey(),topics=quizTopics().map(([code])=>code),saved=ls.get(key+':cfg',null);
@@ -4462,19 +4469,29 @@ function loadQuizSession(){
     if(!saved&&CFG.labs.length>1)CFG.labs=[];
     if(saved&&!CFG.known&&CFG.labs.length>1)CFG.labs=[];
   }
+  if(separateQuiz&&saved)CFG.labs=[...new Set([...CFG.labs,...topics.filter(code=>!CFG.known?.includes(code))])];
   CFG.known=topics;
   CFG.labs=CFG.labs.filter(code=>topics.includes(code));
   CFG.order||='in';
   const run=ls.get(key+':s',null);
   S=Array.isArray(run?.ids)&&run.ids.every(id=>BY[id]&&(!quizSetId||topics.includes(BY[id].l)))?run:null;
 }
-function loadProjectQuiz(){
-  P=ls.get(KEY+':p',{});
-  B.push(...ls.get(KEY+':gen',[]).filter(usableGenerated));
+function loadQuizBank(){
+  separateQuiz=currentQuizSet()?.separate===true;
+  const bank=separateQuiz?quizMaterials(bankKey()):PROJ||{labs:EMPTY?[]:AML_LABS,qs:EMPTY?[]:AML_B,files:{}};
+  LABS.splice(0,LABS.length,...bank.labs);
+  LN=Object.fromEntries(LABS);
+  studyFiles=bank.files||{};
+  UNIT=PROJ||separateQuiz?'Topics':'Labs';
+  P=ls.get(bankKey()+':p',{})||{};
+  B.splice(0,B.length,...bank.qs,...ls.get(bankKey()+':gen',[]).filter(usableGenerated));
   BY=Object.fromEntries(B.map(q=>[q.id,q]));
+  loadQuizSession();
+}
+function loadProjectQuiz(){
   const saved=ls.get(activeQuizKey(),'');
   quizSetId=quizSets().some(set=>set.id===saved)?saved:'';
-  loadQuizSession();
+  loadQuizBank();
 }
 loadProjectQuiz();
 const app=document.getElementById('app');
@@ -5293,7 +5310,7 @@ async function ask(spokenText){
   const needGuide=/\b(lockinlah|app|site|website|setting|sync|import|export|theme|tracker|manga|game|karaoke|chess|voice|bug|help|button|tab|page|login|sign\s?in|backup|anilist|mihon|obsidian|music|spotify|offline|download|feature)\b/i.test(typed);
   const needScreen=!!q||typed.length<60||/\b(this|here|screen|page|above|option|question|error|button|it)\b/i.test(typed);
   const topicNote=(()=>{
-    const raw=q&&PROJ?.files?.[q.l]?String(PROJ.files[q.l]):'';
+    const raw=q&&studyFiles[q.l]?String(studyFiles[q.l]):'';
     if(!raw)return '';
     if(raw.length<=4500)return raw;
     const kw=(q.q||'').toLowerCase().match(/[a-z0-9_]{4,}/g)||[];
@@ -5441,7 +5458,7 @@ function questionSource(q){
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const save=()=>{
   const key=quizKey();
-  ls.set(KEY+':p',P);ls.set(key+':cfg',CFG);
+  ls.set(bankKey()+':p',P);ls.set(key+':cfg',CFG);
   if(S)ls.set(MODE_KEYS[S.mode]||key+':s',S);
   else ls.del(key+':s');
   /* keep one unfinished lab quiz per lab choice, so starting another one does not lose it */
@@ -5743,7 +5760,7 @@ function profile(){
   const modules=[...(AMLON?[[AML_NAME(),'amlq-lab-v1']]:[]),...PROJS.map(p=>[p.name,'amlq-p-'+p.id])];
   let attempted=0,correct=0;
   const rows=modules.map(([name,key])=>{
-    const records=Object.values((key===KEY?P:ls.get(key+':p',{}))||{}).filter(r=>r?.r==='c'||r?.r==='w');
+    const records=projectQuizKeys(key).flatMap(scope=>Object.values((scope===bankKey()?P:ls.get(scope+':p',{}))||{})).filter(r=>r?.r==='c'||r?.r==='w');
     const right=records.filter(r=>r.r==='c').length;
     attempted+=records.length;correct+=right;
     return records.length?`<li><b>${esc(name)}</b><span class="mut">${right} of ${records.length} correct</span></li>`:'';
@@ -5788,34 +5805,44 @@ function profile(){
 }
 
 function quizSetsHTML(){
-  return `<div class="quiz-sets"><label class="quiz-set-picker">Quiz set<select id="quiz-set-picker">
-    <option value="">All topics</option>${quizSets().map(set=>`<option value="${esc(set.id)}"${set.id===quizSetId?' selected':''}>${esc(set.name)}</option>`).join('')}
-    </select></label>
-    <button type="button" class="chip" data-a="quiz-set-add">${ic('plus')}Add quiz set</button>
-    ${quizSetId?'<button type="button" class="chip" data-a="quiz-set-edit">Edit set</button>':''}
+  const tab=(id,name)=>`<button type="button" class="chip${id===quizSetId?' on':''}" aria-pressed="${id===quizSetId}" data-a="quiz-set-select" data-v="${esc(id)}">${esc(name)}</button>`;
+  return `<div class="quiz-sets"><div class="chips" role="group" aria-label="Quizzes in ${esc(PNAME)}">
+    ${tab('',baseQuizName())}${quizSets().map(set=>tab(set.id,set.name)).join('')}
+    <button type="button" class="chip" data-a="quiz-set-add">${ic('plus')}New quiz</button></div>
+    ${quizSetId?`<div class="chips">${separateQuiz?'<button type="button" class="chip" data-a="quiz-bank-add">Add questions</button>':''}<button type="button" class="chip" data-a="quiz-set-edit">Edit quiz</button></div>`:''}
   </div>`;
 }
-function selectQuizSet(id){
+function useQuizSet(id){
+  if(id&&!quizSets().some(set=>set.id===id))return false;
+  if(quizSetId!==id){
+    cancelGeneration();
+    TRK='lab';TRK_RUN=null;TRK_OPEN=false;GENDEL=false;GENMSG='';RVLIST=null;
+  }
   quizSetId=id;
   ls.set(activeQuizKey(),id);
-  loadQuizSession();
+  loadQuizBank();
+  return true;
+}
+function selectQuizSet(id){
+  if(!useQuizSet(id))return;
   STARTMSG='';
   home();
-  document.getElementById('quiz-set-picker')?.focus({preventScroll:true});
+  app.querySelector('[data-a=quiz-set-select][aria-pressed=true]')?.focus({preventScroll:true});
 }
 function editQuizSet(set){
   closeModal();
   const dialog=document.createElement('dialog');
   dialog.className='start-dialog';
   dialog.setAttribute('aria-labelledby','quiz-set-title');
+  const legacy=!!set&&!set.separate;
   dialog.innerHTML=`<form class="quiz-set-form">
-    <h3 id="quiz-set-title">${set?'Edit quiz set':'Add quiz set'}</h3>
-    <label>Quiz set name<input name="name" type="text" maxlength="60" required placeholder="e.g. Test 1" value="${esc(set?.name||'')}" autofocus></label>
-    <fieldset class="quiz-set-topics"><legend>Include topics</legend>
+    <h3 id="quiz-set-title">${set?'Edit quiz':'New quiz'}</h3>
+    <label>Quiz name<input name="name" type="text" maxlength="60" required placeholder="e.g. Test 3" value="${esc(set?.name||'')}" autofocus></label>
+    ${legacy?`<fieldset class="quiz-set-topics"><legend>Include topics</legend>
       ${LABS.map(([code,title])=>`<label><input type="checkbox" name="topic" value="${esc(code)}"${set?.topics.includes(code)?' checked':''}><span>${esc(code===title?title:code+' · '+title)}</span></label>`).join('')}
-    </fieldset>
+    </fieldset>`:''}
     <p class="mut" role="status" hidden></p>
-    <div class="row">${set?'<button type="button" class="chip" data-quiz-set-remove>Remove set</button>':''}<button type="button" class="chip" data-quiz-set-cancel>Cancel</button><button type="submit" class="btn">Save quiz set</button></div>
+    <div class="row">${set?'<button type="button" class="chip" data-quiz-set-remove>Remove quiz</button>':''}<button type="button" class="chip" data-quiz-set-cancel>Cancel</button><button type="submit" class="btn">${set?'Save changes':'Create quiz'}</button></div>
   </form>`;
   MODAL=dialog;
   const projectKey=KEY,form=dialog.querySelector('form'),status=form.querySelector('[role=status]');
@@ -5824,14 +5851,14 @@ function editQuizSet(set){
     e.preventDefault();
     if(KEY!==projectKey){closeModal();return}
     const data=new FormData(form),name=String(data.get('name')).trim(),topics=data.getAll('topic');
-    if(!name||!topics.length){showError('Enter a name and choose at least one topic.');return}
+    if(!name||legacy&&!topics.length){showError(legacy?'Enter a name and choose at least one topic.':'Enter a quiz name.');return}
     const sets=quizSets();
-    if(sets.some(item=>item.id!==set?.id&&item.name.toLowerCase()===name.toLowerCase())){showError('A quiz set already has that name.');return}
-    const id=set?.id||crypto.randomUUID(),entry={id,name,topics};
+    if((name.toLowerCase()===baseQuizName().toLowerCase()&&name!==set?.name)||sets.some(item=>item.id!==set?.id&&item.name.toLowerCase()===name.toLowerCase())){showError('A quiz already has that name.');return}
+    const id=set?.id||crypto.randomUUID(),entry=legacy?{id,name,topics}:{id,name,separate:true};
     ls.set(KEY+':quiz-sets',set?sets.map(item=>item.id===id?entry:item):[...sets,entry]);
-    if(!quizSets().some(item=>item.id===id&&item.name===name&&item.topics.join()===topics.join())){showError('Could not save the quiz set in this browser.');return}
-    if(set){
-      const key=KEY+':quiz-set:'+id,cfg=ls.get(key+':cfg',null);
+    if(!quizSets().some(item=>item.id===id&&JSON.stringify(item)===JSON.stringify(entry))){showError('Could not save the quiz in this browser.');return}
+    if(legacy){
+      const key=quizSetKey(KEY,id),cfg=ls.get(key+':cfg',null);
       if(Array.isArray(cfg?.labs))ls.set(key+':cfg',{...cfg,labs:[...new Set([...cfg.labs.filter(code=>topics.includes(code)),...topics.filter(code=>!set.topics.includes(code))])]});
     }
     closeModal();selectQuizSet(id);
@@ -5839,21 +5866,22 @@ function editQuizSet(set){
   form.querySelector('[data-quiz-set-cancel]').onclick=closeModal;
   form.querySelector('[data-quiz-set-remove]')?.addEventListener('click',()=>{
     closeModal();
-    showModal('Remove quiz set?',`Remove ${esc(set.name)} and its saved runs? Your project questions and answer history stay available.`,'Remove set',()=>{
+    const detail=set.separate?`Remove ${esc(set.name)} with its questions, answers, and saved runs?`:`Remove ${esc(set.name)} and its saved runs?`;
+    showModal('Remove quiz?',detail,'Remove quiz',()=>{
       if(KEY!==projectKey)return;
       ls.set(KEY+':quiz-sets',quizSets().filter(item=>item.id!==set.id));
       if(quizSets().some(item=>item.id===set.id)){fileResult('Quiz set','Could not remove the quiz set.');return}
-      for(const suffix of [':cfg',':s',':saved'])ls.del(KEY+':quiz-set:'+set.id+suffix);
+      const key=quizSetKey(KEY,set.id);
+      for(const suffix of [':cfg',':s',':saved',':bank',':p',':gen',':timer'])ls.del(key+suffix);
       selectQuizSet('');
     },true);
   });
   dialog.addEventListener('close',()=>{if(MODAL===dialog)MODAL=null;dialog.remove()},{once:true});
   document.body.append(dialog);dialog.showModal();
 }
-app.addEventListener('change',e=>{if(e.target.id==='quiz-set-picker')selectQuizSet(e.target.value)});
 
 function home(){if(PENDING_VIEW&&tkViewOpen())return;if(takePendingJoin())return;if(signedUser()&&PENDING_CHESS){const c=PENDING_CHESS;PENDING_CHESS=null;chOnlineJoin(c);return}if(signedUser()&&PENDING_FRIEND){FR.rows=null;FR.msg='';friendsPage();return}if(spotOpen){spotOpen=false;setTimeout(openMusic)}RV=null;VIEW='home';profileDraft=null;
-  if(quizSetId&&!currentQuizSet()){quizSetId='';ls.del(activeQuizKey());loadQuizSession()}
+  if(quizSetId&&!currentQuizSet())useQuizSet('');
   if(S?.mode){
     const regular=ls.get(quizKey()+':s',null);
     S=Array.isArray(regular?.ids)&&regular.ids.every(id=>BY[id])?regular:null;
@@ -5862,11 +5890,16 @@ function home(){if(PENDING_VIEW&&tkViewOpen())return;if(takePendingJoin())return
   if(EMPTY){app.innerHTML=`<div class="dashboard-head"><h2>Quiz</h2>${liveButton}</div><section class="zone" style="text-align:center;padding:36px 18px"><h2 style="font-size:24px;margin-bottom:8px">Make your first quiz</h2><p class="mut" style="margin:0 auto 18px;max-width:460px">Upload notes, slides or lab files to make quiz questions, or import a project someone shared.</p><div class="row" style="justify-content:center"><button class="btn" data-a="npnew">+ New project</button><button class="btn alt" data-a="projects">Import or shared projects</button></div></section>`;return}
   const topics=quizTopics(),codes=new Set(topics.map(([code])=>code));
   const all=count(B.filter(q=>!q.g&&codes.has(q.l)).map(q=>q.id));
-  let h=`<div class="dashboard-head"><div><h2>${esc(PNAME)}</h2><p class="mut">${all.c+all.w} of ${all.t} questions tried</p></div><div class="row">${liveButton}<button class="btn alt" data-a="projects" title="See, add or switch projects">📁 Projects</button><details class="xio"><summary class="btn alt" title="Export your progress for an AI, or import a file">⇅ Export / Import</summary><div class="pf-menu" role="menu"><button role="menuitem" data-a="ai-export" title="Copy or download your progress to paste into any AI">📤 Export for AI</button><button role="menuitem" data-a="imp" title="Import a project file, notes or slides">📥 Import file</button></div></details></div><input type="file" id="impfile" accept=".json,.pdf,.docx,.pptx,.html,.htm,.ipynb,.txt,.md,.py,.csv,.doc,.ppt" hidden></div>`;
-  if(LABS.length)h+=quizSetsHTML();
+  const title=currentQuizSet()?.name||(PROJ?PNAME:baseQuizName());
+  let h=`<div class="dashboard-head"><div>${title!==PNAME?`<p class="quiz-set-context">${esc(PNAME)}</p>`:''}<h2>${esc(title)}</h2><p class="mut">${all.c+all.w} of ${all.t} questions tried</p></div><div class="row">${liveButton}<button class="btn alt" data-a="projects" title="See, add or switch projects">📁 Projects</button><details class="xio"><summary class="btn alt" title="Export your progress for an AI, or import a file">⇅ Export / Import</summary><div class="pf-menu" role="menu"><button role="menuitem" data-a="ai-export" title="Copy or download your progress to paste into any AI">📤 Export for AI</button>${separateQuiz?'<button role="menuitem" data-a="quiz-bank-add">📥 Import questions</button>':'<button role="menuitem" data-a="imp" title="Import a project file, notes or slides">📥 Import file</button>'}</div></details></div><input type="file" id="impfile" accept=".json,.pdf,.docx,.pptx,.html,.htm,.ipynb,.txt,.md,.py,.csv,.doc,.ppt" hidden></div>`;
+  h+=quizSetsHTML();
+  if(separateQuiz&&!LABS.length){
+    app.innerHTML=h+`<section class="card"><h3>No questions yet</h3><p class="mut">Add notes or slides to make questions, or import a LockInLah question file for this quiz.</p></section>`;
+    return;
+  }
   const resumeItems=continueItems();
   const cfgAt=h.length;
-  h+=`<section class="card study-config"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px"><p class="lbl" style="margin:0">${UNIT}</p>${topics.length>1?`<button type="button" class="chip${CFG.labs.length===topics.length?' on':''}" data-a="labs-all" style="min-height:28px;padding:3px 10px;font-size:12px">${CFG.labs.length===topics.length?'Clear all':'Select all'}</button>`:''}</div><div class="labs">`+topics.map(([k,name])=>{const x=count(B.filter(q=>q.l===k&&!q.g&&typeMatch(q)).map(q=>q.id));return`<button class="lab ${CFG.labs.includes(k)?'on':''}" title="${esc(name)}" data-lab="${k}" aria-pressed="${CFG.labs.includes(k)}"><span class="t"><span class="k">${k}</span><span class="mut">${x.t}</span></span>${bar(x)}</button>`}).join('')+`</div>`;
+  h+=`<section class="card study-config"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px"><p class="lbl" style="margin:0">${UNIT}</p>${topics.length>1?`<button type="button" class="chip${CFG.labs.length===topics.length?' on':''}" data-a="labs-all" style="min-height:28px;padding:3px 10px;font-size:12px">${CFG.labs.length===topics.length?'Clear all':'Select all'}</button>`:''}</div><div class="labs">`+topics.map(([k,name])=>{const x=count(B.filter(q=>q.l===k&&!q.g&&typeMatch(q)).map(q=>q.id));return`<button class="lab${separateQuiz?' topic-name':''} ${CFG.labs.includes(k)?'on':''}" title="${esc(name)}" data-lab="${k}" aria-pressed="${CFG.labs.includes(k)}"><span class="t"><span class="k">${esc(separateQuiz?name:k)}</span><span class="mut">${x.t}</span></span>${bar(x)}</button>`}).join('')+`</div>`;
   const ch=(g,v,t)=>`<button class="chip ${CFG[g]===v?'on':''}" aria-pressed="${CFG[g]===v}" data-g="${g}" data-v="${v}">${t}</button>`;
   h+=`<p class="lbl">Which questions</p><div class="chips">${ch('pool','wrong','Only my wrong ones')}${ch('pool','right','Only my correct ones')}</div>
   <p class="lbl">Type</p><div class="chips">${ch('type','mix','Mixed')}${ch('type','m','Single answer')}${ch('type','x','Multiple answers')}${ch('type','s','SAQ (write it)')}</div>
@@ -6293,7 +6326,7 @@ function fitQuiz(){
 }
 addEventListener('resize',()=>{clearTimeout(fitQuiz.t);fitQuiz.t=setTimeout(fitQuiz,120)});
 let answerGrading=null;
-const autoGrade=q=>q.t==='s'&&(q.g||q.generated||q.web||!!(PROJ?.files&&Object.hasOwn(PROJ.files,q.l)));
+const autoGrade=q=>q.t==='s'&&(q.g||q.generated||q.web||Object.hasOwn(studyFiles,q.l));
 const gradingWords=text=>String(text).normalize('NFKC').replace(/−/g,'-').toLowerCase().match(/[+-]?(?:\d+(?:\.\d+)?|\.\d+)(?:e[+-]?\d+)?|[\p{L}_][\p{L}\p{N}_]*/gu)||[];
 function localAnswerGrade(q,answer){
   if(looksLikeCode(q.a)&&!hasProse(q.a)){
@@ -6382,6 +6415,7 @@ function qDeepHTML(q,ord,sel){
 async function qLoadDeep(){
   if(!S)return;
   const q=BY[S.ids[S.i]];if(!q)return;
+  const sourceBank=bankKey();
   if(Q_DEEP[q.id]?.busy)return;
   const ord=q.o?(S.ord[q.id]||q.o.map((_,i)=>i)):null;
   const mu=q.t==='x'||MULTI(q);
@@ -6409,7 +6443,7 @@ Keep every sentence crisp and easy to scan. Include one entry in "wrong" for eac
     }
     Q_DEEP[q.id]={simple:String(res.simple),example:String(res.example||''),...(wArr?{w:wArr}:{wrong:Array.isArray(res.wrong)?res.wrong:[]})};
     qSaveDeepCache();
-    if(PROJ&&Array.isArray(PROJ.qs)){
+    if(!separateQuiz&&bankKey()===sourceBank&&PROJ&&Array.isArray(PROJ.qs)){
       const pq=PROJ.qs.find(x=>x.id===q.id);
       if(pq){if(res.example)pq.ex=String(res.example);if(wArr&&wArr.some(Boolean))pq.w=wArr;q.ex=pq.ex;q.w=pq.w;saveProjs()}
     }
@@ -6432,7 +6466,7 @@ function quiz(){
     <button class="backbtn" data-a="home" title="Back to tracker" aria-label="Back to tracker"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     <span><b>${sprint.points}</b> points · <b>${sprint.streak}</b> streak</span></section>`:`<div>
   ${(()=>{const lids=q.g?aiIds():idsOf(q.l),lx=count(lids);return `<div class="zone" style="padding:12px 14px"><div class="row" style="justify-content:space-between"><span style="display:flex;align-items:center;gap:10px;min-width:0"><button class="backbtn" data-a="home" title="Back to tracker" aria-label="Back to tracker"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><span><b style="color:var(--co)">${q.g?'AI':q.l}</b> ${esc(q.g?'AI questions':LN[q.l])}</span></span><span style="display:flex;align-items:center;gap:8px;margin-left:auto"><span class="mut">Lab overall: <span class="c" title="right" aria-label="${lx.c} right"><b>${lx.c}</b></span> · <span class="w" title="wrong" aria-label="${lx.w} wrong"><b>${lx.w}</b></span></span><button class="backbtn" data-a="qprev" title="Previous question" aria-label="Previous question" ${S.i>0?'':'disabled'}><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button class="backbtn" data-a="qnext" title="Next question" aria-label="Next question" ${S.i<S.ids.length-1?'':'disabled'}><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button></span></div><div class="cells" style="margin-top:8px">${S.ids.map((id,i)=>`<i class="${S.res[id]||''} ${i===S.i?'now':''}" data-qi="${i}" title="Question ${i+1}: ${BY[id].l}" style="cursor:pointer"></i>`).join('')}</div></div>`})()}</div>`;
-  h+=`<div class="gap"></div><section class="card">${S.mode?'<span class="tag">'+MODE_NAMES[S.mode]+'</span> ':''}<span class="tag">Question ${S.i+1} of ${S.ids.length}</span>${isCodeQ(q)?' <span class="tag">💻 Write the code</span>':` <span class="tag" style="${q.t==='m'&&MULTI(q)?'background:var(--co);color:var(--coi)':''}">${q.t!=='m'?'Short answer':MULTI(q)?'Multiple answers':'Single answer'}</span>`}
+  h+=`<div class="gap"></div><section class="card">${S.mode||quizSetId?`<span class="tag">${esc(MODE_NAMES[S.mode]||currentQuizSet()?.name||baseQuizName())}</span> `:''}<span class="tag">Question ${S.i+1} of ${S.ids.length}</span>${isCodeQ(q)?' <span class="tag">💻 Write the code</span>':` <span class="tag" style="${q.t==='m'&&MULTI(q)?'background:var(--co);color:var(--coi)':''}">${q.t!=='m'?'Short answer':MULTI(q)?'Multiple answers':'Single answer'}</span>`}
   ${!r&&S.deadlines?.[q.id]?` <span class="tag" id="quiz-clock" role="timer">${Math.max(0,Math.ceil((S.deadlines[q.id]-Date.now())/1000))} s</span>`:''}${S.timedOut?.[q.id]?'<p class="mut">Time’s up.</p>':''}
   <div class="q">${fmt(q.q)}</div>${q.t==='m'&&MULTI(q)?`<p class="mut" style="margin:-4px 0 10px"><b>Select all that apply</b> (${q.a.length} answers)</p>`:''}${q.c?`<pre class="qc">${codeHTML(q.c)}</pre>`:''}${questionImage(q)}`;
   if(isCodeQ(q)){
@@ -6501,7 +6535,7 @@ function result(){
   const sprint=S.mode==='sprint'?sprintScore(S):null;
   if(sprint)ls.set(SPRINT_BEST,Math.max(sprint.points,ls.get(SPRINT_BEST,0)));
   if(sprint&&!S.coined){S.coined=true;save();addCoins(sprint.points);boardsPush()}
-  let h=`<section class="zone"><span class="mut">${MODE_NAMES[S.mode]||'This run'}</span><div class="row" style="gap:18px;align-items:flex-end"><div class="big">${c} / ${ids.length}</div><div style="font-size:20px;font-weight:600">${pc}%</div></div>
+  let h=`<section class="zone"><span class="mut">${esc(MODE_NAMES[S.mode]||currentQuizSet()?.name||'This run')}</span><div class="row" style="gap:18px;align-items:flex-end"><div class="big">${c} / ${ids.length}</div><div style="font-size:20px;font-weight:600">${pc}%</div></div>
   ${sprint?`<p><b>${sprint.points}</b> points <span class="coin-tag">+${sprint.points} 🪙</span> · Longest streak: <b>${sprint.longest}</b> · Personal best: <b>${ls.get(SPRINT_BEST,0)}</b></p>`:''}
   <p>${pc>=80?'Strong. Try the ones you missed, then a new set.':pc>=60?'Good. Redo the red ones until they turn green.':'Go through the missed ones below, then retry them.'}</p>
   <div class="cells">${ids.map(id=>`<i class="${S.res[id]||''}"></i>`).join('')}</div></section><div class="gap"></div>
@@ -14777,10 +14811,10 @@ async function gen(mix){
   if(GENNING||!SAMPLE||!CFG.labs.length)return;
   if(!mix){GENMSG='Choose a total of 1–30 questions.';return home()}
   const n=mixTotal(mix),labs=CFG.labs.slice();
-  const job={request:new AbortController(),count:n,key:KEY,quiz:quizKey(),user:SY.user?.uid,wait:waitStart('genq',estGet('genq',2.5)*n+5,180,curModel)};
+  const job={request:new AbortController(),count:n,key:bankKey(),quiz:quizKey(),user:SY.user?.uid,wait:waitStart('genq',estGet('genq',2.5)*n+5,180,curModel)};
   genJob=job;GENNING=true;GENMSG='';home();
   app.querySelector('#genbox')?.scrollIntoView({block:'nearest'});
-  const src=PROJ&&PROJ.files?labs.map(l=>'['+l+'] '+LN[l]+'\n'+(PROJ.files[l]||'').slice(0,Math.floor(40000/labs.length))).join('\n\n')
+  const src=Object.keys(studyFiles).length?labs.map(l=>'['+l+'] '+LN[l]+'\n'+(studyFiles[l]||'').slice(0,Math.floor(40000/labs.length))).join('\n\n')
     :labs.flatMap(lab=>shuffle(B.filter(q=>q.l===lab&&!q.g)).slice(0,Math.max(2,Math.floor(120/labs.length)))).map(q=>'['+q.l+'] Q: '+q.q+(q.c?' | Code: '+q.c:'')+' | Answer: '+(q.t==='m'?ansText(q):q.a)+' | Why: '+(q.e||(q.k||[]).join('; '))).join('\n');
   const prompt=questionMixPrompt(mix)+' Use only facts found in the SOURCE MATERIAL. Create new questions rather than copying examples. '+STYLE+CTXRULE+' Add an "l" property to each question with a lab code from '+labs.join(', ')+'.\n\nSOURCE MATERIAL:\n'+src;
   let out=null,ok=false;
@@ -14788,11 +14822,11 @@ async function gen(mix){
   catch(error){if(genJob===job)GENMSG=errMsg(error)}
   if(genJob!==job)return;
   genJob=null;GENNING=false;waitEnd(job.wait,ok?'genq':null,n);
-  if(KEY!==job.key||SY.user?.uid!==job.user)return;
+  if(bankKey()!==job.key||SY.user?.uid!==job.user)return;
   const stamp=Date.now().toString(36);
   const good=mixQuestions(parseQs(out).map((x,i)=>{const l=labs.includes(x.l)?x.l:(labs.length===1?labs[0]:null);return l?Object.assign(x,{id:'G'+stamp+i,l,g:true}):null}).filter(Boolean),mix,B);
   if(!good.length){if(!GENMSG)GENMSG='No usable questions came back. Try again.';if(VIEW==='home')home();return}
-  good.forEach(q=>{B.push(q);BY[q.id]=q});ls.set(KEY+':gen',B.filter(q=>q.g));
+  good.forEach(q=>{B.push(q);BY[q.id]=q});ls.set(bankKey()+':gen',B.filter(q=>q.g));
   GENMSG='Added '+good.length+' of '+n+' requested questions.';if(VIEW==='home'){if(quizKey()===job.quiz)start(good.map(q=>q.id));else home()}
 }
 
@@ -16839,9 +16873,12 @@ function ovQuizSummary(projects){
   const total={c:0,w:0,t:0};
   for(const {id} of projects){
     const key=id==='aml'?'amlq-lab-v1':'amlq-p-'+id;
-    const questions=key===KEY?B:id==='aml'?(AMLON?AML_B:[]):PROJS.find(p=>p.id===id)?.qs||[];
-    const stats=count(questions.filter(q=>!q.g).map(q=>q.id),key===KEY?P:ls.get(key+':p',{})||{});
-    total.c+=stats.c;total.w+=stats.w;total.t+=stats.t;
+    const base=id==='aml'?(AMLON?AML_B:[]):PROJS.find(p=>p.id===id)?.qs||[];
+    for(const scope of projectQuizKeys(key)){
+      const questions=scope===key?base:quizMaterials(scope).qs;
+      const stats=count(questions.filter(q=>!q.g).map(q=>q.id),scope===bankKey()?P:ls.get(scope+':p',{})||{});
+      total.c+=stats.c;total.w+=stats.w;total.t+=stats.t;
+    }
   }
   return total;
 }
@@ -16861,7 +16898,7 @@ function overviewPage(){
   const allP=ovAllProjects().filter(p=>p.id!=='aml'||AMLON||ovLoadProj('aml').length);
   const combined=!!OV.allProjs&&allP.length>1;
   OV.allProjs=combined;
-  const all=combined?ovQuizSummary(allP):count(B.filter(q=>!q.g).map(q=>q.id));
+  const all=ovQuizSummary(combined?allP:[{id:tkPid()}]);
   const tried=all.c+all.w,pct=all.t?Math.round(tried/all.t*100):0,acc=tried?Math.round(all.c/tried*100):0;
   const tu=trackerUser(),tasks=[];let doneN=0;
   if(tu){
@@ -18228,9 +18265,51 @@ document.addEventListener('visibilitychange',obsidianAutoSync);
 window.addEventListener('focus',obsidianAutoSync);
 setInterval(obsidianAutoSync,60000);
 
+function studyTarget(id){
+  if(typeof id!=='string'||!id)return null;
+  const prefix=quizSetKey(KEY,''),set=id.startsWith(prefix)?quizSets().find(item=>item.separate&&item.id===id.slice(prefix.length)):null;
+  if(!set)return PROJS.find(p=>p.id===id)||null;
+  return {id,name:set.name,quizId:set.id,projectKey:KEY,owner:SY.user?.uid,version:localStorage.getItem(id+':bank'),...quizMaterials(id)};
+}
+function saveStudyTarget(target){
+  if(!target.quizId)return saveProjs();
+  if(target.owner!==SY.user?.uid||!quizSets(target.projectKey).some(set=>set.separate&&set.id===target.quizId)){
+    target.saveError='This quiz is no longer available.';return false;
+  }
+  const key=target.id+':bank';
+  if(localStorage.getItem(key)!==target.version){
+    target.saveError='This quiz changed in another tab or device. Retry the import to use the latest questions.';return false;
+  }
+  const {labs,qs,files}=target,value=JSON.stringify({labs,qs,files});
+  if(new Blob([value]).size>900000){
+    target.saveError='This quiz is too large to sync. Try adding fewer or shorter files.';return false;
+  }
+  try{localStorage.setItem(key,value);target.version=value;return true}catch{
+    target.saveError='Browser storage is full. Free some space and try again.';return false;
+  }
+}
+function nextTopicCode(labs){
+  const used=new Set(labs.map(([code])=>code));
+  let n=labs.length+1;
+  while(used.has('T'+n))n++;
+  return 'T'+n;
+}
+function openQuizUpload(){
+  if(!separateQuiz||NPBUSY)return;
+  NPT=quizKey();NPFORM=false;MAN=null;EDP=null;NPMSG='';NPSEL=[];NPFOCUS='';NPRETRY=false;
+  projects();window.scrollTo(0,0);
+}
+function finishQuizUpload(target,message){
+  NPMSG=message;
+  if(VIEW!=='proj'||NPT!==target.id||KEY!==target.projectKey)return;
+  NPT=null;NPFORM=false;MAN=null;NPSEL=[];NPRETRY=false;
+  if(!useQuizSet(target.quizId))return home();
+  STARTMSG=message;
+  home();window.scrollTo(0,0);
+}
 function projects(){
   VIEW='proj';RV=null;
-  const tgt=NPT?PROJS.find(p=>p.id===NPT):null;
+  const tgt=studyTarget(NPT);
   /* each project card says plainly what it has: Quiz, Tracker and the next date on its Timeline */
   let TKD=null;if(trackerUser()){try{TKD=tkLoad()}catch(e){}}
   const parts=(id,nq)=>{
@@ -18284,7 +18363,7 @@ function projects(){
     }
     app.innerHTML=h;return;
   }
-  h=`<div class="top"><button class="btn alt" data-a="npcancel">${ic('chevl')}<span>Projects</span></button></div><div class="gap"></div><section class="zone"><h3 style="margin-bottom:6px">${tgt?'Add files to "'+esc(tgt.name)+'"':'New project'}</h3>`;
+  h=`<div class="top"><button class="btn alt" data-a="npcancel">${ic('chevl')}<span>${tgt?.quizId?'Quiz':'Projects'}</span></button></div><div class="gap"></div><section class="zone">${tgt?.quizId?`<p class="quiz-set-context">${esc(PNAME)}</p>`:''}<h3 style="margin-bottom:6px">${tgt?'Add files to "'+esc(tgt.name)+'"':'New project'}</h3>`;
   if(MAN){
     h+=`<p class="mut" style="margin:0 0 12px"><b>Step 2 of 2.</b> Read ${MAN.srcs.length} source${MAN.srcs.length>1?'s':''}: ${esc(MAN.srcs.map(s=>s.name).join(', '))}.${MAN.warn.length?'<br>'+esc(MAN.warn.join(' ')):''}</p>
     ${MAN.srcs.length>1?`<p style="margin:0 0 6px"><b>Part ${MAN.part+1} of ${MAN.srcs.length}:</b> ${esc(MAN.srcs[MAN.part].name)}</p><div class="man-steps" aria-hidden="true">${MAN.srcs.map((_,i)=>`<i class="${i<MAN.part?'done':i===MAN.part?'now':''}"></i>`).join('')}</div>`:''}
@@ -18313,7 +18392,7 @@ function projects(){
   <p class="lbl">Questions per file</p><div class="chips" id="np-preset">${[5,10,15,20].map(n=>`<button class="chip ${mixTotal(mixes.notes)===n?'on':''}" aria-pressed="${mixTotal(mixes.notes)===n}" data-a="np-count" data-v="${n}">${n}</button>`).join('')}</div>
   <details style="margin-top:8px"><summary class="mut" style="cursor:pointer;font-size:13px">Choose question types</summary><div style="margin-top:8px">${mixFields('notes')}</div></details>
   ${tgt?'':`</div><div class="np-part"><h4>📋 Tracker</h4><p class="mut" style="margin:4px 0 0">${trackerUser()?'A tracker is added to every new project. Import AI chats or add to-do items in it after.':'Sign in to get a tracker with the project.'}</p></div>`}
-  <div class="gap"></div><div class="row"><button class="btn" data-a="npgo" ${NPBUSY?'disabled':''}>${NPBUSY?'Working…':NPRETRY&&NPSEL.length?'Retry failed files':projectSubmitLabel(tgt)}</button>${NPRETRY&&tgt?`<button class="btn alt" data-open="${esc(tgt.id)}">Open project</button>`:''}${tgt?'<button class="btn alt" data-a="npcancel">Cancel</button>':''}</div>
+  <div class="gap"></div><div class="row"><button class="btn" data-a="npgo" ${NPBUSY?'disabled':''}>${NPBUSY?'Working…':NPRETRY&&NPSEL.length?'Retry failed files':projectSubmitLabel(tgt)}</button>${NPRETRY&&tgt&&!tgt.quizId?`<button class="btn alt" data-open="${esc(tgt.id)}">Open project</button>`:''}${tgt?'<button class="btn alt" data-a="npcancel">Cancel</button>':''}</div>
   <p class="mut" id="npmsg" style="white-space:pre-line">${esc(NPMSG)}</p><div id="npwait">${waitHTML()}</div></section>`;
   app.innerHTML=h;
 }
@@ -18437,7 +18516,7 @@ function npGuide(tgt){
     `Optional: open <b>Choose question types</b> to set the mix.${ex('6 single answer, 2 multiple answers, 2 short answer')}`,
     `Press ${go}.`,
     'Wait while it works and keep this tab open. Each file becomes a topic with its own questions.',
-    'Open <b>Quiz</b> and start. To add more notes later: Project → Switch project → ⋯ → Edit → Add files.'];
+    tgt?.quizId?'Open this quiz and start. Use <b>Add questions</b> any time to include more source files.':'Open <b>Quiz</b> and start. To add more notes later: Project → Switch project → ⋯ → Edit → Add files.'];
   return `<details class="np-guide" open><summary>📖 Step-by-step guide</summary><ol>${steps.map(x=>`<li>${x}</li>`).join('')}</ol></details>`+pfGuide(tgt);
 }
 /* "Ask your AI for a whole project file": for AIs that can read many files at once (Claude Code, ChatGPT/Claude with uploads) */
@@ -18485,18 +18564,19 @@ async function createProj(){
   if(NPBUSY||projectImportNotice)return;
   const files=npPicked();
   if(!files.length)return createProjFromFiles(files);
-  const notice=projectImportNotice=fileNotice('Project import');
+  const notice=projectImportNotice=fileNotice(studyTarget(NPT)?.quizId?'Quiz import':'Project import');
   notice.update('Preparing your files…');
   try{
     await createProjFromFiles(files);
     notice.finish(NPMSG?.split('\n')[0]||(MAN?'Files ready. Review your AI prompt.':IMPMSG||'Check the project form for details.'));
   }catch(error){
-    notice.finish('Could not finish the project import.');
+    notice.finish('Could not finish the import.');
     throw error;
   }finally{projectImportNotice=null}
 }
 async function createProjFromFiles(files){
-  const tgt=NPT?PROJS.find(p=>p.id===NPT):null;
+  const tgt=studyTarget(NPT);
+  if(NPT&&!tgt){setMsg('This quiz or project is no longer available.');return}
   const name=tgt?tgt.name:((document.getElementById('npname')||{}).value||'').trim();
   const model=projectMethod()==='built-in'?SAMPLE:null,focus=((document.getElementById('npfocus')||{}).value||'').trim().slice(0,400);
   if(!name){setMsg('Give the project a name first.');return}
@@ -18542,11 +18622,12 @@ async function createProjFromFiles(files){
           seen.add(key);tgt.qs.push(Object.assign(q,{l,id:l+'-'+stamp+fi+'-'+i}));added++;
         });
       });
-      if(!saveProjs()){const b=JSON.parse(before);tgt.labs=b.labs;tgt.qs=b.qs;tgt.files=b.files;setMsg('Browser storage is full. Delete an old project and try again.');return}
-      const msg='Saved project file merged: '+added+' questions added'+(topics?' in '+topics+' new topic'+(topics>1?'s':''):'')+(skipped?', '+skipped+' already here were skipped':'')+'.';
+      if(!saveStudyTarget(tgt)){const b=JSON.parse(before);tgt.labs=b.labs;tgt.qs=b.qs;tgt.files=b.files;setMsg(tgt.saveError||'Browser storage is full. Delete an old project and try again.');return}
+      const msg=(tgt.quizId?'Added '+added+' questions':'Saved project file merged: '+added+' questions added')+(topics?' in '+topics+' new topic'+(topics>1?'s':''):'')+(skipped?', '+skipped+' already here were skipped':'')+'.';
       files=files.filter(f=>!got.some(([g])=>g===f));
       if(!files.length){
         NPRETRY=false;NPSEL=[];
+        if(tgt.quizId){finishQuizUpload(tgt,msg);return}
         try{localStorage.setItem(AKEY,JSON.stringify(tgt.id))}catch(e){}
         setMsg(msg+'\nSaving to your account…');await reloadAfterSync(900,msg.replace('Saved project file merged:','Done ✓')+' Total now: '+tgt.qs.length+' questions.');return;
       }
@@ -18594,7 +18675,7 @@ async function createProjFromFiles(files){
   const proj=tgt||{id:'p'+Date.now().toString(36),name,labs:[],qs:[],files:{}};
   let added=0,limitHit=false;const failed=[];
   for(let i=0;i<srcs.length;i++){
-    const s=srcs[i],code='T'+(proj.labs.length+1);
+    const s=srcs[i],code=nextTopicCode(proj.labs);
     setMsg('Writing questions for "'+s.name+'" ('+(i+1)+' of '+srcs.length+')…');
     const rules=' Use only facts from the source for "'+proj.name+'". Spread the questions across the whole source, from start to end. '+STYLE+CTXRULE+(focus?'\nThe student wants the questions to focus mostly on: '+focus+' (still only use facts from the source).':'');
     const avoid=avoidQuestions(proj.qs);
@@ -18622,7 +18703,7 @@ async function createProjFromFiles(files){
           raw.push(...parseQs(await askJson(questionMixPrompt(pm[p])+rules+'\n\nSOURCE '+s.name+(parts.length>1?' (part '+(p+1)+' of '+parts.length+')':'')+':\n'+parts[p]+avoid,model)));
         }
       }
-      qs=mixQuestions(raw,mix,[...B,...proj.qs]);waitEnd(wt,'genq',total)
+      qs=mixQuestions(raw,mix,proj.quizId?proj.qs:[...B,...proj.qs]);waitEnd(wt,'genq',total)
     }catch(e){waitEnd(wt);
       if(e&&e.code==='notext'){warn.push(s.name+': almost no text found (scanned slides?). Skipped.');continue}
       if(e&&e.code==='rate_limited')limitHit=true;
@@ -18633,24 +18714,25 @@ async function createProjFromFiles(files){
     qs.forEach((q,j)=>{delete q.l;proj.qs.push(Object.assign(q,{id:code+'-'+stamp+j,l:code,generated:true}))});
     const newProject=!tgt&&!PROJS.includes(proj);
     if(newProject)PROJS.push(proj);
-    if(!saveProjs()){
+    if(!saveStudyTarget(proj)){
       proj.labs.pop();proj.qs.splice(-qs.length);delete proj.files[code];
       if(newProject)PROJS.pop();
-      warn.push('Browser storage is full. Delete an old project and try again.');break;
+      warn.push(proj.saveError||'Browser storage is full. Delete an old project and try again.');break;
     }
     if(newProject)npMakeTracker(proj.id,proj.name);
     added+=qs.length;
   }
   NPBUSY=false;
-  if(failed.length&&!warn.some(w=>/storage is full/.test(w))){
+  if(failed.length&&!proj.saveError&&!warn.some(w=>/storage is full/.test(w))){
     /* keep what worked, and let the student retry just the files that failed */
-    if(added)try{localStorage.setItem(AKEY,JSON.stringify(proj.id))}catch(e){}
+    if(added&&!proj.quizId)try{localStorage.setItem(AKEY,JSON.stringify(proj.id))}catch(e){}
     NPSEL=[...new Set(failed)];NPRETRY=true;NPFORM=true;if(PROJS.includes(proj))NPT=proj.id;
     NPMSG=(added?'Added '+added+' questions. ':'')+NPSEL.length+' file'+(NPSEL.length>1?'s':'')+' did not work yet:\n'+warn.join('\n')+'\nPress "Retry failed files" '+(limitHit?'later (the free limit resets daily) or pick another model in Settings → AI.':'to try them again.');
     projects();return;
   }
   NPRETRY=false;
   if(added){
+    if(proj.quizId){finishQuizUpload(proj,'Added '+added+' questions.'+(warn.length?' '+warn.join(' '):''));return}
     try{localStorage.setItem(AKEY,JSON.stringify(proj.id))}catch(e){}
     setMsg('Added '+added+' questions.'+(warn.length?'\n'+warn.join('\n'):'')+'\nOpening the project…');
     reloadAfterSync(warn.length?2500:600,'Done ✓ Added '+added+' questions.'+(warn.length?'\n'+warn.join('\n'):''));
@@ -18659,13 +18741,15 @@ async function createProjFromFiles(files){
 const MAN_PART_CHARS=24000;
 function manPartPrompt(){
   const s=MAN.srcs[MAN.part];if(!s)return '';
-  return questionMixPrompt(MAN.mix)+' Use only facts from the source and mark every item with "l" set to "S1". '+STYLE+CTXRULE+(MAN.focus?'\nThe student wants the questions to focus mostly on: '+MAN.focus+' (still only use facts from the source).':'')+'\n\n[S1] '+s.name+'\n'+s.text+avoidQuestions(PROJS.find(p=>p.id===MAN.tgt)?.qs||[]);
+  return questionMixPrompt(MAN.mix)+' Use only facts from the source and mark every item with "l" set to "S1". '+STYLE+CTXRULE+(MAN.focus?'\nThe student wants the questions to focus mostly on: '+MAN.focus+' (still only use facts from the source).':'')+'\n\n[S1] '+s.name+'\n'+s.text+avoidQuestions(studyTarget(MAN.tgt)?.qs||[]);
 }
 function manNext(msg){
   MAN.part++;
   if(MAN.part>=MAN.srcs.length){
     if(!MAN.added){MAN.part=MAN.srcs.length-1;setMsg('No questions were added yet. Paste a reply, or go Back.');return}
-    const id=MAN.tgt;MAN=null;try{localStorage.setItem(AKEY,JSON.stringify(id))}catch(e){}
+    const id=MAN.tgt,target=studyTarget(id);MAN=null;
+    if(target?.quizId){finishQuizUpload(target,msg||'Questions added.');return}
+    try{localStorage.setItem(AKEY,JSON.stringify(id))}catch(e){}
     app.innerHTML=`<section class="zone" style="text-align:center"><h3>All parts done</h3><p class="mut" role="status">${esc((msg?msg+' ':'')+'Opening the project…')}</p></section>`;reloadAfterSync(900,'Done ✓ '+(msg||'All parts added.'));return;
   }
   MAN.prompt=manPartPrompt();NPMSG=msg||'';projects();
@@ -18680,19 +18764,19 @@ function manAdd(){
   try{out=JSON.parse(raw.slice(raw.indexOf('['),raw.lastIndexOf(']')+1))}catch(e){setMsg('That reply is not valid JSON. Make sure you copied the whole reply (it should start with [ and end with ]).');return}
   const qs=parseQs(out);
   if(!qs.length){setMsg('No usable questions found in that reply.');return}
-  const isNew=!MAN.tgt,proj=isNew?{id:'p'+Date.now().toString(36),name:MAN.name,labs:[],qs:[],files:{}}:PROJS.find(p=>p.id===MAN.tgt);
+  const isNew=!MAN.tgt,proj=isNew?{id:'p'+Date.now().toString(36),name:MAN.name,labs:[],qs:[],files:{}}:studyTarget(MAN.tgt);
   if(!proj){setMsg('That project no longer exists.');return}
   const s=MAN.srcs[MAN.part],stamp=Date.now().toString(36);
-  const mine=mixQuestions(qs,MAN.mix,[...B,...proj.qs]);
+  const mine=mixQuestions(qs,MAN.mix,proj.quizId?proj.qs:[...B,...proj.qs]);
   if(!mine.length){setMsg('No usable questions found in that reply.');return}
-  const code='T'+(proj.labs.length+1);
+  const code=nextTopicCode(proj.labs);
   proj.labs.push([code,s.name.slice(0,60)]);proj.files[code]=s.text.slice(0,30000);
   mine.forEach((q,j)=>{delete q.l;proj.qs.push(Object.assign(q,{id:code+'-'+stamp+j,l:code,generated:true}))});
   if(isNew)PROJS.push(proj);
-  if(!saveProjs()){
+  if(!saveStudyTarget(proj)){
     proj.labs.pop();proj.qs.splice(-mine.length);delete proj.files[code];
     if(isNew)PROJS.pop();
-    setMsg('Browser storage is full. Delete an old project and try again.');return;
+    setMsg(proj.saveError||'Browser storage is full. Delete an old project and try again.');return;
   }
   if(isNew)npMakeTracker(proj.id,proj.name);
   MAN.tgt=proj.id;MAN.added+=mine.length;
@@ -20336,7 +20420,7 @@ function settings(){VIEW='settings';RV=null;const g={look:appearance()+fabSettin
 function aiExportText(){
   const L=String.fromCharCode,lines=[],date=new Date().toISOString().slice(0,10);
   const optTxt=(q,i)=>L(65+i)+'. '+String(q.o?.[i]??'');
-  lines.push(`# My revision progress: ${PNAME}`,`Exported ${date} from LockInLah.`,'',
+  lines.push(`# My revision progress: ${PNAME} · ${currentQuizSet()?.name||baseQuizName()}`,`Exported ${date} from LockInLah.`,'',
     '**Please act as my study coach.** Look at my results below, tell me which topics I am weakest in, explain my mistakes in simple words, and give me a short revision plan (what to study first and how).','',
     '## Progress by topic','','| Topic | Name | Questions | Tried | Right | Wrong |','|---|---|---|---|---|---|');
   let T={n:0,t:0,c:0,w:0};
@@ -20365,7 +20449,8 @@ function aiExportText(){
   return lines.join('\n');
 }
 function aiExport(){
-  const text=aiExportText(),fname=String(PNAME||'revision').replace(/[^\w-]+/g,'-').toLowerCase()+'-progress-for-ai.md';
+  const name=currentQuizSet()?.name||PNAME||'revision';
+  const text=aiExportText(),fname=String(name).replace(/[^\w-]+/g,'-').toLowerCase()+'-progress-for-ai.md';
   const wrongN=B.filter(q=>P[q.id]?.r==='w').length;
   showModal('Export for AI',`Your progress for each topic and the ${wrongN} question${wrongN===1?'':'s'} you got wrong, with your answers. Paste it into any AI (ChatGPT, Claude, Gemini…) and it will tell you what to revise. No names or emails are included.`,'Copy text',()=>{
     const download=()=>saveFile(fname,text,'text/markdown;charset=utf-8','AI progress export');
@@ -20603,7 +20688,7 @@ function quizStart(){
   }else questions=ordered.slice(0,CFG.n==='all'?undefined:CFG.n);
   if(!questions.length){STARTMSG='No questions match. Change the filters or pick more '+UNIT.toLowerCase()+'.';return home()}
   const begin=()=>{
-    if(reset){ls.del(KEY+':undo');B.forEach(q=>{if(CFG.labs.includes(q.l)&&!q.g)delete P[q.id]})}
+    if(reset){ls.del(bankKey()+':undo');B.forEach(q=>{if(CFG.labs.includes(q.l)&&!q.g)delete P[q.id]})}
     start(questions.map(q=>q.id));window.scrollTo(0,0);
   };
   const hasSaved=reset&&B.some(q=>CFG.labs.includes(q.l)&&!q.g&&P[q.id]);
@@ -20641,7 +20726,7 @@ function startSetup(){
     if(inputs.some(input=>!input.validity.valid)){status.textContent='Enter whole numbers from 0 to 30.';return}
     const counts=Object.fromEntries(inputs.map(input=>[input.dataset.mixType,Number(input.value)]));
     if(hasCounts&&!mixTotal(counts)){status.textContent='Choose at least one question, or clear the counts.';return}
-    CFG.n=d.n;CFG.order=d.order;delete CFG.reset;CFG.mix=hasCounts?counts:null;ls.set(TIMER_KEY,d.timer||0);
+    CFG.n=d.n;CFG.order=d.order;delete CFG.reset;CFG.mix=hasCounts?counts:null;ls.set(quizTimerKey(),d.timer||0);
     save();closeModal();if(VIEW==='home')home();
   });
   document.body.append(dialog);dialog.showModal();
@@ -20651,6 +20736,7 @@ function sortLabQuestions(questions){
   return questions.sort((a,b)=>labOrder.indexOf(a.l)-labOrder.indexOf(b.l));
 }
 function openPractice(mode){
+  if(separateQuiz)useQuizSet('');
   if(EMPTY)return home(); /* AML Test 2 is only for accounts that already use it */
   const run=loadMode(mode);
   if(run){S=run;quiz()}else start(buildMode(mode),mode);
@@ -23199,6 +23285,8 @@ else if(action==='helper-copy-cmd'){navigator.clipboard?.writeText(`"${MUSIC_HEL
   else if(a==='start-setup')startSetup();
   else if(a==='quiz-start')quizStart();
   else if(a==='quiz-set-add')editQuizSet();
+  else if(a==='quiz-set-select')selectQuizSet(b.dataset.v||'');
+  else if(a==='quiz-bank-add')openQuizUpload();
   else if(a==='quiz-set-edit')editQuizSet(currentQuizSet());
   else if(a==='fab-add')fabPickShortcut();
   else if(a==='fab-remove')saveFabShortcuts(fabShortcuts().filter(item=>(item?.id||item)!==b.dataset.v));
@@ -23627,7 +23715,7 @@ else if(action==='helper-copy-cmd'){navigator.clipboard?.writeText(`"${MUSIC_HEL
       button.classList.toggle('on',chosen);button.setAttribute('aria-pressed',chosen);
     });
     document.getElementById('np-method-note').textContent=projectMethodNote();
-    {const gd=document.getElementById('np-guide');if(gd)gd.innerHTML=npGuide(NPT?PROJS.find(p=>p.id===NPT):null)}
+    {const gd=document.getElementById('np-guide');if(gd)gd.innerHTML=npGuide(studyTarget(NPT))}
     const pv=document.getElementById('np-privacy');if(pv)pv.textContent='🔒 '+npPrivacy();npCount();
     app.querySelector('[data-a=npgo]').textContent=projectSubmitLabel(NPT);
   }
@@ -23635,10 +23723,10 @@ else if(action==='helper-copy-cmd'){navigator.clipboard?.writeText(`"${MUSIC_HEL
     document.querySelectorAll('[data-mix="notes"]').forEach(i=>{i.value=mixes.notes[i.dataset.mixType]});document.querySelectorAll('[data-a="np-count"]').forEach(c=>{const on=+c.dataset.v===n;c.classList.toggle('on',on);c.setAttribute('aria-pressed',on)})}}
   else if(a==='manadd'){manAdd()}
   else if(a==='manskip'&&MAN){MAN.skipped.push(MAN.srcs[MAN.part].name);manNext('Skipped "'+MAN.srcs[MAN.part].name+'".')}
-  else if(a==='manback'){if(MAN?.added){const id=MAN.tgt;MAN=null;try{localStorage.setItem(AKEY,JSON.stringify(id))}catch(e){}location.reload();return}MAN=null;NPMSG='';projects()}
+  else if(a==='manback'){if(MAN?.added){const id=MAN.tgt,target=studyTarget(id);MAN=null;if(target?.quizId)return finishQuizUpload(target,'Questions added.');try{localStorage.setItem(AKEY,JSON.stringify(id))}catch(e){}location.reload();return}MAN=null;NPMSG='';projects()}
   else if(a==='pfcopy'){const done=()=>{const el=document.getElementById('pfcopied');if(el)el.textContent='Copied. Paste it into your AI with your files.'};const fb=()=>{const t=document.getElementById('pfprompt');if(t){t.closest('details').open=true;t.select();try{document.execCommand('copy');done()}catch(e){}}};if(navigator.clipboard)navigator.clipboard.writeText(PF_PROMPT).then(done,fb);else fb()}
   else if(a==='mancopy'){const done=()=>{const el=document.getElementById('mancopied');if(el)el.textContent='Copied. Now paste it into Claude.'};const fb=()=>{const t=document.getElementById('manprompt');if(t){t.closest('details').open=true;t.select();try{document.execCommand('copy');done()}catch(e){}}};if(navigator.clipboard)navigator.clipboard.writeText(MAN.prompt).then(done,fb);else fb()}
-  else if(a==='npcancel'){NPT=null;NPFORM=false;MAN=null;NPMSG='';NPSEL=[];NPNAME='';NPFOCUS='';NPRETRY=false;projects();window.scrollTo(0,0)}
+  else if(a==='npcancel'){const fromQuiz=!!studyTarget(NPT)?.quizId;NPT=null;NPFORM=false;MAN=null;NPMSG='';NPSEL=[];NPNAME='';NPFOCUS='';NPRETRY=false;if(fromQuiz)home();else projects();window.scrollTo(0,0)}
   else if(a==='delno'){DELP=null;projects()}
   else if(a==='check'){const q=BY[S.ids[S.i]];if(S.sel===null||(MULTI(q)&&!S.sel.length))return;record(checkSelected(q))}
   else if(a==='checkCode'&&S&&isCodeQ(BY[S.ids[S.i]])){
@@ -23653,7 +23741,7 @@ else if(action==='helper-copy-cmd'){navigator.clipboard?.writeText(`"${MUSIC_HEL
   else if(a==='grade-answer')gradeAnswer();
   else if(a==='show'){const t=document.getElementById('ta');S.draft=t?t.value:'';S.shown=true;save();const q=BY[S.ids[S.i]];if(!S.draft.trim())record(false);else if(looksLikeCode(q.a)&&!hasProse(q.a)&&compareCode(S.draft,q.a).exact)record(true);else quiz()}
   else if(a==='ask'){ask()}
-  else if(a==='undo'){const u=ls.get(KEY+':undo',null);if(u){P=u;ls.del(KEY+':undo');save()}home()}
+  else if(a==='undo'){const u=ls.get(bankKey()+':undo',null);if(u){P=u;ls.del(bankKey()+':undo');save()}home()}
   else if(a==='qprev'){goQ(S.i-1)}
   else if(a==='qnext'){goQ(S.i+1)}
   else if(a==='genPlay'){start(ordr(aiIds()))}
@@ -23665,7 +23753,7 @@ else if(action==='helper-copy-cmd'){navigator.clipboard?.writeText(`"${MUSIC_HEL
     const ids=aiIds(),remove=new Set(ids);
     clearQuestionChats(KEY,ids);
     for(let i=B.length-1;i>=0;i--)if(remove.has(B[i].id)){delete BY[B[i].id];delete P[B[i].id];B.splice(i,1)}
-    ls.set(KEY+':gen',B.filter(q=>q.g));
+    ls.set(bankKey()+':gen',B.filter(q=>q.g));
     if(S&&!S.ids.every(id=>BY[id]))S=null;
     GENDEL=false;GENMSG='';save();home();
   }
@@ -23833,11 +23921,25 @@ function syncApply(id,d){
 function syncRefresh(ch){
   if(!ch.length)return;
   const has=k=>ch.includes(k);
-  if(has(KEY+':p'))P=ls.get(KEY+':p',{});
+  const inStudy=['quiz','result','review'].includes(VIEW);
+  if(has(KEY+':quiz-sets')&&quizSetId&&!currentQuizSet()){
+    useQuizSet('');
+    if(inStudy)return home();
+  }
+  if(separateQuiz&&has(bankKey()+':bank')){
+    const run=S;
+    loadQuizBank();
+    if(VIEW==='quiz'||VIEW==='result'){
+      if(!run?.ids.every(id=>BY[id]))return home();
+      S=run;
+    }
+    if(VIEW==='review'&&!BY[RV])return home();
+  }
+  if(has(bankKey()+':p'))P=ls.get(bankKey()+':p',{})||{};
   if(has(quizKey()+':cfg')){const c=ls.get(quizKey()+':cfg',null);if(c&&Array.isArray(c.labs)){c.labs=c.labs.filter(k=>LN[k]);CFG=c}}
   if(has(quizKey()+':s')&&!S?.mode&&!['quiz','music','calc'].includes(VIEW)){const s=ls.get(quizKey()+':s',null);S=Array.isArray(s?.ids)&&s.ids.every(id=>BY[id])?s:null}
-  if(has(KEY+':gen')){for(let i=B.length-1;i>=0;i--)if(B[i].g){delete BY[B[i].id];B.splice(i,1)}
-    ls.get(KEY+':gen',[]).filter(usableGenerated).forEach(q=>{B.push(q);BY[q.id]=q})}
+  if(has(bankKey()+':gen')){for(let i=B.length-1;i>=0;i--)if(B[i].g){delete BY[B[i].id];B.splice(i,1)}
+    ls.get(bankKey()+':gen',[]).filter(usableGenerated).forEach(q=>{B.push(q);BY[q.id]=q})}
   if(has(AIKEY)||Object.values(PROVS).some(v=>has(v.key)||has(v.mkey)))setAI();
   if(has(THEME_KEY)||has(THEME_MODE))applyTheme();
   if(has(CHAT_RETENTION)||ch.some(key=>key.includes(':chat-log:')))expireChatHistory();
@@ -24678,7 +24780,7 @@ function gate(){
 }
 function saveTabView(){
   if(VIEW==='gate'||!app.firstElementChild)return;
-  const state={view:VIEW,project:KEY,account:SY.user?.uid||null,scroll:window.scrollY};
+  const state={view:VIEW,project:KEY,quizSet:quizSetId,account:SY.user?.uid||null,scroll:window.scrollY};
   const code=app.querySelector('.qc');
   if(code)state.codeScroll=[code.scrollLeft,code.scrollTop];
   if(VIEW==='home')state.tracker=!!app.querySelector('.question-tracker[open]');
@@ -24759,6 +24861,7 @@ function restoreGuessRuns(state){
 function restoreTabView(){
   if(!canRestoreTab())return false;
   const state=tabView;
+  if((state.view==='quiz'||state.view==='result'||state.view==='review')&&(state.quizSet||'')!==quizSetId)return false;
   restoreGuessRuns(state);
   switch(state.view){
     case 'quiz': case 'result': {
@@ -24777,9 +24880,9 @@ function restoreTabView(){
     case 'proj': {
       const saved=state.projects||{};
       EDP=PROJS.some(p=>p.id===saved.edit)?saved.edit:null;
-      NPT=PROJS.some(p=>p.id===saved.adding)?saved.adding:null;
+      NPT=studyTarget(saved.adding)?saved.adding:null;
       NPFORM=!!saved.newProject;NP_METHOD=saved.method==='manual'?'manual':'';
-      if(saved.manual&&(!saved.manual.tgt||PROJS.some(p=>p.id===saved.manual.tgt)))MAN=saved.manual;
+      if(saved.manual&&(!saved.manual.tgt||studyTarget(saved.manual.tgt)))MAN=saved.manual;
       projects();
       for(const [id,value] of [['npname',saved.name],['npfocus',saved.focus],['manreply',saved.reply]]){
         const field=document.getElementById(id);if(field&&typeof value==='string')field.value=value;
