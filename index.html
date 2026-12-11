@@ -23761,10 +23761,18 @@ function ntPushLog(title,body,src='Reminder'){
   log.unshift({id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),title,body,src,at:Date.now(),read:false});
   ls.set(NT_LOG_KEY,log.slice(0,50));
 }
-function ntUpcomingTimetable(maxDays=14){
+const NT_DAYS_KEY='amlq-nt-days',NT_BRK_KEY='amlq-nt-pause-break';
+const ntPopDays=()=>{const v=+ls.get(NT_DAYS_KEY,14);return [3,7,14,30,365].includes(v)?v:14};
+const ntPauseBreak=()=>!!ls.get(NT_BRK_KEY,false);
+function ntIsSemBreakToday(){
+  try{const wk=ovWeekNum(ntTodayIso());return wk>0&&OV_Y2S2_BREAKS.includes(wk)}catch{return false}
+}
+function ntUpcomingTimetable(maxDays){
   try{
+    if(ntPauseBreak()&&ntIsSemBreakToday())return [];
     if(typeof ovLoadAll!=='function')return [];
-    return ovLoadAll().filter(e=>e&&e.kind!=='hbl'&&!ovIsDone(e)&&ovIn(e.date)>=0&&ovIn(e.date)<=maxDays);
+    const lim=typeof maxDays==='number'?maxDays:ntPopDays();
+    return ovLoadAll().filter(e=>e&&e.kind!=='hbl'&&!ovIsDone(e)&&ovIn(e.date)>=0&&ovIn(e.date)<=lim);
   }catch{return []}
 }
 function ntUpcomingNotes(){
@@ -23772,11 +23780,7 @@ function ntUpcomingNotes(){
   return ntLoad().filter(x=>!x.done&&x.day&&x.day>=tod).sort((a,b)=>(a.day||'').localeCompare(b.day||'')||(a.time||'99:99').localeCompare(b.time||'99:99'));
 }
 function ntUnreadAlertCount(){
-  const unread=ntLogLoad().filter(x=>!x.read).length;
-  const dueTT=ntUpcomingTimetable(1).length;
-  const tod=ntTodayIso(),tmr=ntTmrIso();
-  const dueNotes=ntLoad().filter(x=>!x.done&&(x.day===tod||x.day===tmr)).length;
-  return unread||dueTT+dueNotes;
+  return ntUpcomingTimetable().length+ntUpcomingNotes().length;
 }
 function ntPendingCount(){
   const tod=ntTodayIso(),tmr=ntTmrIso();
@@ -23908,15 +23912,9 @@ function ntNotifBarHTML(){
 }
 function ntOpenModal(startFilter='all'){
   document.getElementById('nt-bd')?.remove();
-  /* Mark logged alerts as read when opening the Alerts popup */
-  const curLog=ntLogLoad();
-  if(curLog.some(x=>!x.read)){
-    ls.set(NT_LOG_KEY,curLog.map(x=>({...x,read:true})));
-    if(VIEW==='overview')overviewPage();
-    else if(VIEW==='note')notePage();
-  }
   const bd=document.createElement('div');bd.id='nt-bd';bd.className='ov-mbd';
   let tab=['all','tt','notes'].includes(startFilter)?startFilter:'all';
+  let showCfg=false;
   const fmtWhen=iso=>{
     const d=ovIn(iso);
     if(d===0)return 'Today';
@@ -23926,7 +23924,8 @@ function ntOpenModal(startFilter='all'){
   };
   const fmtShort=iso=>{try{return new Date(iso+'T00:00:00').toLocaleDateString([],{weekday:'short',day:'numeric',month:'short'})}catch{return iso}};
   const render=()=>{
-    const ttItems=ntUpcomingTimetable(14).map(e=>({
+    const days=ntPopDays(),pauseBrk=ntPauseBreak(),inBrk=ntIsSemBreakToday();
+    const ttItems=ntUpcomingTimetable().map(e=>({
       src:'Timetable',date:e.date,time:e.time||'',
       title:e.title,
       sub:`${e._pname?e._pname+' · ':''}${OV_KINDS[e.kind]||'Event'}`,
@@ -23942,22 +23941,36 @@ function ntOpenModal(startFilter='all'){
     }));
     const allItems=[...ttItems,...noteItems].sort((a,b)=>a.date.localeCompare(b.date)||(a.time||'99:99').localeCompare(b.time||'99:99'));
     const shown=tab==='tt'?ttItems:tab==='notes'?noteItems:allItems;
+    const cfgHTML=showCfg?`<div class="nt-add" style="background:var(--bg);gap:10px">
+      <div style="display:grid;gap:6px">
+        <span style="font-size:12px;font-weight:600;color:var(--mut)">Populate Timetable range</span>
+        <div class="nt-add-meta">${[[3,'3 days'],[7,'7 days'],[14,'14 days'],[30,'30 days'],[365,'All']].map(([d,lbl])=>`<button type="button" class="chip nt-pre${days===d?' on':''}" data-nt="set-days" data-v="${d}">${lbl}</button>`).join('')}</div>
+      </div>
+      <label class="nt-bar-l" style="cursor:pointer;font-size:12.5px"><input type="checkbox" id="nt-pause-brk"${pauseBrk?' checked':''}> <span>Pause Timetable populate during semester break (Wk 10–11)</span></label>
+    </div>`:'';
     bd.innerHTML=`<div class="ov-mcard nt-modal" id="nt-modal" role="dialog" aria-modal="true" aria-label="Alerts and notifications">
-      <div class="ov-mhead"><h3>🔔 Alerts</h3><button type="button" class="ov-mx" data-nt="close" aria-label="Close">✕</button></div>
+      <div class="ov-mhead">
+        <h3>🔔 Alerts</h3>
+        <div class="row" style="gap:6px">
+          <button type="button" class="ov-mx${showCfg?' on':''}" data-nt="cfg" title="Alert settings" aria-label="Alert settings" style="${showCfg?'background:var(--co);color:var(--coi)':''}">${ic('gear')}</button>
+          <button type="button" class="ov-mx" data-nt="close" aria-label="Close">✕</button>
+        </div>
+      </div>
       ${ntNotifBarHTML()}
+      ${cfgHTML}
       <div class="tt-seg" style="width:100%;display:grid;grid-template-columns:repeat(3,1fr)">
         <button type="button" class="${tab==='all'?'on':''}" data-nt="atab" data-v="all">All (${allItems.length})</button>
         <button type="button" class="${tab==='tt'?'on':''}" data-nt="atab" data-v="tt">Test / Project (${ttItems.length})</button>
         <button type="button" class="${tab==='notes'?'on':''}" data-nt="atab" data-v="notes">My Note (${noteItems.length})</button>
       </div>
-      <ul class="nt-list">${shown.length?shown.map(x=>`<li class="nt-row${x.src==='Timetable'?' tt':''}" style="cursor:pointer" data-nt="${x.src==='Timetable'?'open-tt':'open-nid'}" data-v="${esc(x.nid||'')}">
+      <ul class="nt-list">${shown.length?shown.map(x=>`<li class="nt-row${x.src==='Timetable'?' tt':''}" style="cursor:pointer" data-nt="${x.src==='Timetable'?'open-ev':'open-nid'}" data-v="${esc(x.src==='Timetable'?x.pid+'|'+x.eid:x.nid||'')}">
         <span aria-hidden="true">${x.src==='Timetable'?'📅':'📝'}</span>
         <div class="nt-row-b">
           <b>${esc(x.title)}</b>
           <small>${esc(x.sub)}</small>
           <small><span class="nt-tag">${esc(x.when)}</span><span>${esc(x.dateStr)}</span>${x.time?`<span>· 🔔 ${esc(x.time==='23:59'?'23:59':ntFmtTime12(x.time)||x.time)}</span>`:''}</small>
         </div>
-      </li>`).join(''):`<li class="nt-empty"><span>🔕 No upcoming ${tab==='tt'?'Test / Project':tab==='notes'?'My Note':''} alerts</span><small>${tab==='tt'?'Upcoming tests and project deadlines (next 14 days) from Timetable appear here.':tab==='notes'?'Notes you add in the Note tab appear here automatically.':'Upcoming Timetable deadlines and your Notes appear here automatically.'}</small></li>`}</ul>
+      </li>`).join(''):`<li class="nt-empty"><span>${pauseBrk&&inBrk&&tab!=='notes'?'🌴 Semester break — paused':'🔕 No upcoming '+(tab==='tt'?'Test / Project':tab==='notes'?'My Note':'')+' alerts'}</span><small>${pauseBrk&&inBrk&&tab!=='notes'?'Timetable auto-populate is paused for semester break. Toggle in ⚙️ Settings.':tab==='tt'?`Showing next ${days===365?'all semester':days+' days'} from Timetable.`:tab==='notes'?'Notes you add in the Note tab appear here automatically.':'Upcoming Timetable deadlines and your Notes appear here automatically.'}</small></li>`}</ul>
       <div class="ov-mfoot">
         <button type="button" class="chip" data-nt="open-note">📝 Open Note →</button>
         <div class="ov-mfoot-r"><button type="button" class="btn alt" data-nt="close">Close</button></div>
@@ -23965,14 +23978,36 @@ function ntOpenModal(startFilter='all'){
     </div>`;
   };
   render();document.body.append(bd);
+  bd.addEventListener('change',ev=>{
+    if(ev.target.id==='nt-pause-brk'){
+      ls.set(NT_BRK_KEY,ev.target.checked);
+      render();
+      if(VIEW==='overview')overviewPage();
+      else if(VIEW==='note')notePage();
+    }
+  });
   bd.addEventListener('click',async ev=>{
     if(ev.target===bd){bd.remove();return}
     const b=ev.target.closest('[data-nt]');if(!b)return;
     const act=b.dataset.nt;
     if(act==='close'){bd.remove();return}
+    if(act==='cfg'){showCfg=!showCfg;render();return}
+    if(act==='set-days'){
+      ls.set(NT_DAYS_KEY,+b.dataset.v||14);
+      render();
+      if(VIEW==='overview')overviewPage();
+      else if(VIEW==='note')notePage();
+      return;
+    }
     if(act==='atab'){tab=b.dataset.v||'all';render();return}
     if(act==='open-note'){bd.remove();notePage();return}
-    if(act==='open-tt'){bd.remove();timetablePage();return}
+    if(act==='open-ev'){
+      const [pid,eid]=(b.dataset.v||'').split('|');
+      bd.remove();
+      if(eid&&typeof ovDetailPage==='function')ovDetailPage(eid,pid||'',VIEW);
+      else timetablePage();
+      return;
+    }
     if(act==='open-nid'){const nid=b.dataset.v;bd.remove();if(nid)ntOpenDetailModal(nid);else notePage();return}
     if(act==='clear-log'){ls.set(NT_LOG_KEY,[]);render();return}
     if(act==='test-notif'){
@@ -24175,7 +24210,7 @@ function notePage(){
   const selTT=NT_PAGE.pendingOnly?selTTAll.filter(e=>!ovIsDone(e)):selTTAll;
   const upcoming=all.filter(x=>!x.done&&x.day&&x.day!==sel&&x.day>=tod).sort((a,b)=>a.day.localeCompare(b.day));
   const historyList=all.filter(x=>x.done||(x.day&&x.day<tod)).sort((a,b)=>(b.day||'').localeCompare(a.day||'')||(b.createdAt||0)-(a.createdAt||0));
-  const upTT=ntUpcomingTimetable(14).filter(e=>e.date!==sel);
+  const upTT=ntUpcomingTimetable().filter(e=>e.date!==sel);
   const fmtDay=iso=>{try{return new Date(iso+'T00:00:00').toLocaleDateString([],{weekday:'short',day:'numeric',month:'short',year:'numeric'})}catch{return iso}};
   const fmtShort=iso=>{try{return new Date(iso+'T00:00:00').toLocaleDateString([],{weekday:'short',day:'numeric',month:'short'})}catch{return iso}};
   const shiftDay=(iso,delta)=>{const d=new Date(iso+'T00:00:00');d.setDate(d.getDate()+delta);return ovIso(d)};
@@ -24240,7 +24275,7 @@ function notePage(){
     ${selList.length?`<ul class="nt-list" style="max-height:none">${selList.map(it=>noteRowHTML(it,false)).join('')}</ul>`:(!selTT.length?`<div class="nt-empty"><span>✨ Nothing ${NT_PAGE.pendingOnly?'pending ':''}on ${esc(fmtShort(sel))}</span><small>Add a note above or pick another date.</small></div>`:'')}`}
   </section>
   ${!NT_PAGE.showHistory&&(upcoming.length||upTT.length)?`<section class="nt-day-card" style="margin-top:12px">
-    <div class="nt-day-head"><h3>Upcoming <span class="nt-tag">${upcoming.length+upTT.length}</span></h3><small>Next 14 days</small></div>
+    <div class="nt-day-head"><h3>Upcoming <span class="nt-tag">${upcoming.length+upTT.length}</span></h3><small>${ntPopDays()===365?'All semester':'Next '+ntPopDays()+' days'}</small></div>
     ${upTT.length?`<div class="nt-sec-lbl"><span>📅 From Timetable (${upTT.length})</span><button type="button" class="chip nt-pre" data-a="timetable-open">Timetable ↗</button></div>
     <ul class="nt-list" style="max-height:none">${upTT.slice(0,10).map(e=>`<li class="nt-row tt">
       <input type="checkbox" class="ov-done-cb" data-np-tt="${esc((e._pid||'')+'|'+(e.id||''))}" aria-label="Mark timetable item done">
