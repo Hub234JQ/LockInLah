@@ -414,6 +414,13 @@ h1:focus,h2:focus,h3:focus,[tabindex="-1"]:focus{outline:none}.start-timer b{dis
 .nt-day-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .nt-day-head h3{margin:0;font-size:15px;display:flex;align-items:center;gap:7px}
 .nt-day-head small{font-size:12px;color:var(--mut)}
+.nt-tp-card{max-width:340px!important;gap:12px!important}
+.nt-tp-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.nt-tp-grid button,.nt-tp-mins button{min-height:36px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:600 13px/1 inherit;cursor:pointer;transition:background .15s,border-color .15s}
+.nt-tp-grid button:hover,.nt-tp-mins button:hover{border-color:color-mix(in srgb,var(--co) 55%,var(--line))}
+.nt-tp-grid button.on,.nt-tp-mins button.on{background:var(--co);color:var(--coi);border-color:var(--co)}
+.nt-tp-mins{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.nt-tp-disp{text-align:center;font:700 22px/1.2 inherit;letter-spacing:.02em;color:var(--ink);padding:4px 0}
 @media(max-width:720px){.nt-page-grid{grid-template-columns:1fr}}
 .nt-pop{position:fixed;top:max(18px,env(safe-area-inset-top,18px));right:14px;z-index:1400;width:min(360px,calc(100vw - 28px));background:var(--zone);border:1px solid color-mix(in srgb,var(--co) 55%,var(--line));border-radius:14px;padding:13px 15px;box-shadow:0 18px 48px rgba(0,0,0,.55);display:grid;gap:8px;animation:navEditPop .2s ease-out}
 .nt-pop-h{display:flex;align-items:center;justify-content:space-between;gap:8px}
@@ -23931,74 +23938,139 @@ function ntOpenModal(startFilter='all'){
   const onKey=ev=>{if(ev.key==='Escape'){bd.remove();document.removeEventListener('keydown',onKey)}};
   document.addEventListener('keydown',onKey);
 }
-const NT_PAGE={day:'today',kind:'todo'};
+function ntFmtTime12(hm){
+  if(!hm||!/^\d{2}:\d{2}$/.test(hm))return '';
+  const [h,m]=hm.split(':').map(Number);
+  const ap=h>=12?'PM':'AM';
+  const h12=h%12||12;
+  return `${h12}:${String(m).padStart(2,'0')} ${ap}`;
+}
+function ntTimePick(initialHM,onSelect){
+  document.getElementById('nt-tp-bd')?.remove();
+  const bd=document.createElement('div');bd.id='nt-tp-bd';bd.className='ov-mbd';
+  const now=new Date();
+  let h24=initialHM&&/^\d{2}:\d{2}$/.test(initialHM)?+initialHM.slice(0,2):now.getHours();
+  let mins=initialHM&&/^\d{2}:\d{2}$/.test(initialHM)?+initialHM.slice(3,5):0;
+  mins=[0,15,30,45].reduce((a,b)=>Math.abs(b-mins)<Math.abs(a-mins)?b:a,0);
+  let ap=h24>=12?'PM':'AM';
+  let h12=h24%12||12;
+  const toHM=()=>{
+    let hh=h12%12;if(ap==='PM')hh+=12;
+    return String(hh).padStart(2,'0')+':'+String(mins).padStart(2,'0');
+  };
+  const render=()=>{
+    const disp=`${h12}:${String(mins).padStart(2,'0')} ${ap}`;
+    bd.innerHTML=`<div class="ov-mcard nt-tp-card" role="dialog" aria-modal="true" aria-label="Pick reminder time">
+      <div class="ov-mhead"><h3>🕐 Reminder time</h3><button type="button" class="ov-mx" data-tp="close" aria-label="Close">✕</button></div>
+      <div class="nt-tp-disp">${disp}</div>
+      <div class="tt-seg" style="width:100%;display:grid;grid-template-columns:1fr 1fr">
+        <button type="button" class="${ap==='AM'?'on':''}" data-tp="ap" data-v="AM">AM</button>
+        <button type="button" class="${ap==='PM'?'on':''}" data-tp="ap" data-v="PM">PM</button>
+      </div>
+      <div class="nt-tp-grid">${[1,2,3,4,5,6,7,8,9,10,11,12].map(h=>`<button type="button" class="${h12===h?'on':''}" data-tp="h" data-v="${h}">${h}</button>`).join('')}</div>
+      <div class="nt-tp-mins">${[0,15,30,45].map(m=>`<button type="button" class="${mins===m?'on':''}" data-tp="m" data-v="${m}">:${String(m).padStart(2,'0')}</button>`).join('')}</div>
+      <div class="ov-mfoot">
+        <button type="button" class="chip" data-tp="clear">No time</button>
+        <div class="ov-mfoot-r"><button type="button" class="btn" data-tp="ok">Set time</button></div>
+      </div>
+    </div>`;
+  };
+  render();document.body.append(bd);
+  bd.addEventListener('click',ev=>{
+    if(ev.target===bd){bd.remove();return}
+    const b=ev.target.closest('[data-tp]');if(!b)return;
+    const act=b.dataset.tp,v=b.dataset.v||'';
+    if(act==='close'){bd.remove();return}
+    if(act==='ap'){ap=v;render();return}
+    if(act==='h'){h12=+v;render();return}
+    if(act==='m'){mins=+v;render();return}
+    if(act==='clear'){bd.remove();onSelect('');return}
+    if(act==='ok'){bd.remove();onSelect(toHM())}
+  });
+  const onKey=ev=>{if(ev.key==='Escape'){bd.remove();document.removeEventListener('keydown',onKey)}};
+  document.addEventListener('keydown',onKey);
+}
+const NT_PAGE={date:'',time:''};
 function notePage(){
   VIEW='note';
-  const tod=ntTodayIso(),tmr=ntTmrIso(),all=ntLoad();
-  const todList=all.filter(x=>x.day===tod),tmrList=all.filter(x=>x.day===tmr);
-  const ttLinked=ntLinkTT();
-  const todTT=ttLinked?ntTimetableForDay(tod):[],tmrTT=ttLinked?ntTimetableForDay(tmr):[];
-  const fmtDay=iso=>{try{return new Date(iso+'T00:00:00').toLocaleDateString([],{weekday:'short',day:'numeric',month:'short'})}catch{return iso}};
-  const dayCard=(label,iso,list,ttList)=>{
-    const pending=list.filter(x=>!x.done).length+ttList.filter(e=>!ovIsDone(e)).length;
-    return `<section class="nt-day-card">
-      <div class="nt-day-head"><h3>${label} <span class="nt-tag">${pending}</span></h3><small>${esc(fmtDay(iso))}</small></div>
-      ${ttList.length?`<div class="nt-sec-lbl"><span>📅 From Timetable (${ttList.length})</span><button type="button" class="chip nt-pre" data-a="timetable-open">Timetable ↗</button></div>
-      <ul class="nt-list" style="max-height:none">${ttList.map(e=>{
-        const done=ovIsDone(e);
-        return `<li class="nt-row tt${done?' done':''}">
-          <input type="checkbox" class="ov-done-cb" data-np-tt="${esc((e._pid||'')+'|'+(e.id||''))}"${done?' checked':''} aria-label="Mark timetable item done">
-          <div class="nt-row-b"><b>${esc(e.title)}</b><small>${e._pname?`<span class="nt-tag">${esc(e._pname)}</span>`:''}<span>${esc(OV_KINDS[e.kind]||'Event')}</span>${e.time?`<span>· ${esc(e.time)}</span>`:''}</small></div>
-        </li>`;
-      }).join('')}</ul>`:''}
-      ${list.length?`<ul class="nt-list" style="max-height:none">${list.map(it=>`<li class="nt-row${it.done?' done':''}">
-        ${it.kind==='todo'?`<input type="checkbox" class="ov-done-cb" data-np-chk="${esc(it.id)}"${it.done?' checked':''} aria-label="Mark done">`:'<span aria-hidden="true">📝</span>'}
-        <div class="nt-row-b"><b>${esc(it.text)}</b><small><span>${it.kind==='note'?'Note':'To-do'}</span>${it.time?`<span>· 🔔 ${esc(it.time)}</span>`:''}${it.notified&&!it.done?'<span>· Reminded</span>':''}</small></div>
-        <button type="button" class="ov-chk-del" data-np="del" data-v="${esc(it.id)}" title="Delete" aria-label="Delete">✕</button>
-      </li>`).join('')}</ul>`:(!ttList.length?`<div class="nt-empty"><span>✨ Nothing for ${label}</span><small>Add a note or timed reminder above.</small></div>`:'')}
-    </section>`;
-  };
+  const tod=ntTodayIso();
+  if(!NT_PAGE.date||!ovValidDate(NT_PAGE.date))NT_PAGE.date=tod;
+  const sel=NT_PAGE.date,all=ntLoad();
+  const selList=all.filter(x=>x.day===sel);
+  const selTT=ntTimetableForDay(sel);
+  const upcoming=all.filter(x=>!x.done&&x.day&&x.day!==sel&&x.day>=tod).sort((a,b)=>a.day.localeCompare(b.day));
+  const fmtDay=iso=>{try{return new Date(iso+'T00:00:00').toLocaleDateString([],{weekday:'short',day:'numeric',month:'short',year:'numeric'})}catch{return iso}};
+  const fmtShort=iso=>{try{return new Date(iso+'T00:00:00').toLocaleDateString([],{weekday:'short',day:'numeric',month:'short'})}catch{return iso}};
+  const shiftDay=(iso,delta)=>{const d=new Date(iso+'T00:00:00');d.setDate(d.getDate()+delta);return ovIso(d)};
+  const pending=selList.filter(x=>!x.done).length+selTT.filter(e=>!ovIsDone(e)).length;
   app.innerHTML=`<div class="dashboard-head ov-head-row" style="margin-bottom:14px">
-    <div style="min-width:0"><h2 style="margin:0;display:flex;align-items:center;gap:8px">${ic('file')} Note</h2><p class="mut" style="margin:3px 0 0;font-size:13px">Today &amp; Tomorrow notes, to-dos, and Timetable deadlines</p></div>
+    <div style="min-width:0"><h2 style="margin:0;display:flex;align-items:center;gap:8px">${ic('file')} Note</h2><p class="mut" style="margin:3px 0 0;font-size:13px">Daily notes, reminders, and Timetable deadlines</p></div>
     <div class="row" style="gap:8px;flex-wrap:nowrap">${ntBellBtnHTML()}</div>
   </div>
   <form class="nt-add" id="np-form" style="margin-bottom:14px;background:var(--zone)">
     <div class="nt-add-row">
-      <input id="np-text" type="text" maxlength="160" placeholder="Add a ${NT_PAGE.kind==='note'?'note':'to-do'} for ${NT_PAGE.day==='tmr'?'Tomorrow':'Today'}…" required>
+      <input id="np-text" type="text" maxlength="160" placeholder="Add a note for ${sel===tod?'Today ('+fmtShort(sel)+')':fmtShort(sel)}…" required>
       <button type="submit" class="btn" style="min-height:38px;padding:0 16px;font-size:13px;border-radius:10px;white-space:nowrap">＋ Add</button>
     </div>
     <div class="nt-add-meta">
-      <div class="tt-seg"><button type="button" class="${NT_PAGE.day==='today'?'on':''}" data-np="day" data-v="today">Today</button><button type="button" class="${NT_PAGE.day==='tmr'?'on':''}" data-np="day" data-v="tmr">Tomorrow</button></div>
-      <div class="tt-seg"><button type="button" class="${NT_PAGE.kind==='todo'?'on':''}" data-np="kind" data-v="todo">To-do</button><button type="button" class="${NT_PAGE.kind==='note'?'on':''}" data-np="kind" data-v="note">Note</button></div>
-      <input id="np-time" type="time" aria-label="Reminder time" title="Optional reminder time">
+      <button type="button" class="chip nt-pre" data-np="prev" title="Previous day" aria-label="Previous day">‹</button>
+      <button type="button" class="chip nt-pre on" data-np="pick-date" title="Choose date">${ic('calendar')} <span>${esc(sel===tod?'Today · '+fmtShort(sel):fmtShort(sel))}</span></button>
+      <button type="button" class="chip nt-pre" data-np="next" title="Next day" aria-label="Next day">›</button>
+      ${sel!==tod?'<button type="button" class="chip nt-pre" data-np="today">Today</button>':''}
+      <button type="button" class="chip nt-pre${NT_PAGE.time?' on':''}" data-np="pick-time" title="Pick reminder time">🕐 ${NT_PAGE.time?esc(ntFmtTime12(NT_PAGE.time)):'Time'}</button>
       <button type="button" class="chip nt-pre" data-np="tpre" data-v="1h">In 1 hr</button>
       <button type="button" class="chip nt-pre" data-np="tpre" data-v="09:00">9 AM</button>
       <button type="button" class="chip nt-pre" data-np="tpre" data-v="20:00">8 PM</button>
     </div>
   </form>
-  <div class="nt-page-grid">
-    ${dayCard('Today',tod,todList,todTT)}
-    ${dayCard('Tomorrow',tmr,tmrList,tmrTT)}
-  </div>`;
+  <section class="nt-day-card">
+    <div class="nt-day-head">
+      <h3>${sel===tod?'Today':esc(fmtShort(sel))} <span class="nt-tag">${pending}</span></h3>
+      <small>${esc(fmtDay(sel))}</small>
+    </div>
+    ${selTT.length?`<div class="nt-sec-lbl"><span>📅 From Timetable (${selTT.length})</span><button type="button" class="chip nt-pre" data-a="timetable-open">Timetable ↗</button></div>
+    <ul class="nt-list" style="max-height:none">${selTT.map(e=>{
+      const done=ovIsDone(e);
+      return `<li class="nt-row tt${done?' done':''}">
+        <input type="checkbox" class="ov-done-cb" data-np-tt="${esc((e._pid||'')+'|'+(e.id||''))}"${done?' checked':''} aria-label="Mark timetable item done">
+        <div class="nt-row-b"><b>${esc(e.title)}</b><small>${e._pname?`<span class="nt-tag">${esc(e._pname)}</span>`:''}<span>${esc(OV_KINDS[e.kind]||'Event')}</span>${e.time?`<span>· ${esc(e.time)}</span>`:''}</small></div>
+      </li>`;
+    }).join('')}</ul>`:''}
+    ${selList.length?`<ul class="nt-list" style="max-height:none">${selList.map(it=>`<li class="nt-row${it.done?' done':''}">
+      <input type="checkbox" class="ov-done-cb" data-np-chk="${esc(it.id)}"${it.done?' checked':''} aria-label="Mark done">
+      <div class="nt-row-b"><b>${esc(it.text)}</b><small>${it.time?`<span>🔔 ${esc(ntFmtTime12(it.time)||it.time)}</span>`:'<span>Note</span>'}${it.notified&&!it.done?'<span>· Reminded</span>':''}</small></div>
+      <button type="button" class="ov-chk-del" data-np="del" data-v="${esc(it.id)}" title="Delete" aria-label="Delete">✕</button>
+    </li>`).join('')}</ul>`:(!selTT.length?`<div class="nt-empty"><span>✨ Nothing on ${esc(fmtShort(sel))}</span><small>Add a note above or pick another date.</small></div>`:'')}
+  </section>
+  ${upcoming.length?`<section class="nt-day-card" style="margin-top:12px">
+    <div class="nt-day-head"><h3>Upcoming notes <span class="nt-tag">${upcoming.length}</span></h3><small>Other dates</small></div>
+    <ul class="nt-list" style="max-height:none">${upcoming.slice(0,12).map(it=>`<li class="nt-row">
+      <input type="checkbox" class="ov-done-cb" data-np-chk="${esc(it.id)}" aria-label="Mark done">
+      <div class="nt-row-b"><b>${esc(it.text)}</b><small><button type="button" class="chip nt-pre" data-np="goto" data-v="${esc(it.day)}">${esc(fmtShort(it.day))}</button>${it.time?`<span>· 🔔 ${esc(ntFmtTime12(it.time)||it.time)}</span>`:''}</small></div>
+      <button type="button" class="ov-chk-del" data-np="del" data-v="${esc(it.id)}" title="Delete" aria-label="Delete">✕</button>
+    </li>`).join('')}</ul>
+  </section>`:''}`;
   app.querySelector('#np-form')?.addEventListener('submit',ev=>{
     ev.preventDefault();
     const txt=(document.getElementById('np-text')?.value||'').trim().slice(0,160);if(!txt)return;
-    const tm=(document.getElementById('np-time')?.value||'').trim();
-    const day=NT_PAGE.day==='tmr'?ntTmrIso():ntTodayIso();
     const list=ntLoad();
-    list.unshift({id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),text:txt,day,time:tm,kind:NT_PAGE.kind,done:false,notified:false,createdAt:Date.now()});
+    list.unshift({id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),text:txt,day:NT_PAGE.date,time:NT_PAGE.time||'',kind:'todo',done:false,notified:false,createdAt:Date.now()});
     ntSave(list);
+    NT_PAGE.time='';
     notePage();
   });
   app.querySelectorAll('[data-np]').forEach(b=>b.addEventListener('click',()=>{
     const act=b.dataset.np,v=b.dataset.v||'';
-    if(act==='day'){NT_PAGE.day=v;notePage();return}
-    if(act==='kind'){NT_PAGE.kind=v;notePage();return}
+    if(act==='prev'){NT_PAGE.date=shiftDay(NT_PAGE.date,-1);notePage();return}
+    if(act==='next'){NT_PAGE.date=shiftDay(NT_PAGE.date,1);notePage();return}
+    if(act==='today'){NT_PAGE.date=tod;notePage();return}
+    if(act==='goto'&&v){NT_PAGE.date=v;notePage();return}
+    if(act==='pick-date'){calPick(NT_PAGE.date,iso=>{NT_PAGE.date=iso;notePage()});return}
+    if(act==='pick-time'){ntTimePick(NT_PAGE.time,tm=>{NT_PAGE.time=tm;notePage()});return}
     if(act==='tpre'){
-      const inp=document.getElementById('np-time');if(!inp)return;
-      if(v==='1h'){const d=new Date(Date.now()+3600000);inp.value=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}
-      else inp.value=v;
-      return;
+      if(v==='1h'){const d=new Date(Date.now()+3600000);NT_PAGE.time=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}
+      else NT_PAGE.time=v;
+      notePage();return;
     }
     if(act==='del'){ntSave(ntLoad().filter(x=>x.id!==v));notePage()}
   }));
