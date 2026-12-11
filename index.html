@@ -2511,13 +2511,19 @@ body.mg-shell #app{animation:none;width:100%;margin-inline:auto!important;max-wi
 .mg-bnav button.on .mg-bni{background:color-mix(in srgb,var(--co) 26%,transparent);color:var(--co)}
 .mg-bnav button:not(.on):active .mg-bni{background:color-mix(in srgb,var(--co) 16%,transparent);color:var(--ink)}
 .mg-bnav button:focus-visible,.mg-upd-tap:focus-visible,.mg-subtabs button:focus-visible,.mg-src-go:focus-visible,.mg-src-pin:focus-visible,.mg-src-lat:focus-visible,.mg-search-clr:focus-visible{outline:2px solid var(--co);outline-offset:2px;border-radius:8px}
+.mg-nav-label{display:none}
 @media(min-width:760px){
-  body.mg-shell #app:has(.mg-bnav){padding-top:78px;padding-bottom:32px!important}
-  .mg-bnav{top:0;bottom:auto;border-top:0;border-bottom:1px solid var(--line);justify-content:center;gap:12px;padding:8px}
-  .mg-bnav button{max-width:140px;flex-direction:row;gap:6px;padding:6px 10px;border-radius:10px;font-size:14px}
+  body.mg-shell{--mg-sidebar:clamp(160px,17vw,216px)}
+  body.mg-shell #study-layout:has(.mg-bnav){padding-inline-start:var(--mg-sidebar)}
+  body.mg-shell #app:has(.mg-bnav){padding-inline:clamp(16px,3vw,44px);padding-bottom:32px!important}
+  .mg-bnav{inset:0 auto 0 0;width:var(--mg-sidebar);flex-direction:column;justify-content:flex-start;align-items:stretch;gap:4px;padding:20px 12px;border:0;border-inline-end:1px solid var(--line);overflow-y:auto}
+  .mg-nav-label{display:block;font-size:16px;padding:2px 10px 12px}
+  .mg-bnav button{flex:none;max-width:none;flex-direction:row;justify-content:flex-start;gap:8px;padding:6px 10px;border-radius:10px;font-size:14px}
   .mg-bnav button.on{background:color-mix(in srgb,var(--co) 15%,transparent);color:var(--co)}
   .mg-bnav button .mg-bni{width:24px;height:24px;background:none}
-  .mg-bnav button.on .mg-bni{background:none}
+  .mg-bnav button.on .mg-bni,.mg-bnav button:not(.on):active .mg-bni{background:none}
+}
+@media(min-width:960px){
   .mg-activity.all{grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);grid-template-areas:"history updates";align-items:start}
   body.mg-shell .mg-src-list,body.mg-shell .mg-more-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:12px}
 }
@@ -2534,6 +2540,9 @@ body.mg-shell #app{animation:none;width:100%;margin-inline:auto!important;max-wi
 .mg-link-view p{margin:0 0 10px}
 .mg-link-view iframe{display:block;width:100%;height:max(24rem,calc(100dvh - 11rem));border:1px solid var(--line);border-radius:12px;background:var(--zone)}
 .mg-link-view img{display:block;max-width:100%;height:auto;margin:auto;border-radius:8px}
+.mg-mh-search input{flex:1;min-width:0}
+.mg-mh-search .btn{flex:none}
+.mg-link-view .mg-mh-frame{height:max(25rem,calc(100dvh - 13rem))}
 .mg-link-view .mg-link-cover{position:absolute;inset:0;width:100%;height:100%;border-radius:0}
 .mg-src-item{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;background:var(--zone);border:1px solid var(--line);transition:border-color .14s ease,transform .12s ease}
 .mg-src-item:hover{border-color:var(--co)}
@@ -10141,9 +10150,9 @@ const MG_BUILTIN_SOURCES=[
   {id:'anilist',name:'AniList Catalog',short:'AL',lang:'English · Search & metadata',color:'#60a5fa',svg:'<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/>'}
 ];
 const MG_MANGAHERE={
-  id:'mangahere',name:'MangaHere',lang:'English · Website',color:'#fbbf24',
+  id:'mangahere',name:'MangaHere',lang:'English · Embedded reader',color:'#fbbf24',
   url:'https://www.mangahere.cc/',search:'https://www.mangahere.cc/search',latest:'https://www.mangahere.cc/directory/1.htm?latest',
-  custom:true,preset:true,svg:'<path d="M3 4h5a4 4 0 0 1 4 4v12a5 5 0 0 0-4-2H3zM21 4h-5a4 4 0 0 0-4 4v12a5 5 0 0 1 4-2h5z"/>'
+  custom:true,preset:true,embedded:true,svg:'<path d="M3 4h5a4 4 0 0 1 4 4v12a5 5 0 0 0-4-2H3zM21 4h-5a4 4 0 0 0-4 4v12a5 5 0 0 1 4-2h5z"/>'
 };
 const mgLinkKey=()=>MG_CUST_KEY+':'+(SY.user&&!SY.user.isAnonymous?SY.user.uid:'guest');
 function mgLinkUrl(value){
@@ -10152,15 +10161,25 @@ function mgLinkUrl(value){
     return ['https:','http:'].includes(url.protocol)&&!url.username&&!url.password?url:null;
   }catch{return null}
 }
+function mgMangaHereUrl(value){
+  const url=mgLinkUrl(value);
+  if(!url||url.port||!['www.mangahere.cc','mangahere.cc'].includes(url.hostname))return null;
+  url.protocol='https:';
+  url.hostname='www.mangahere.cc';
+  return url;
+}
 const mgCustomSources=()=>[...ls.get(mgLinkKey(),[]),...ls.get(MG_CUST_KEY,[])];
 function mgAllSources(){
   const proxy=mgProxy();
   const saved=mgCustomSources();
-  const existing=proxy&&saved.find(s=>!s.feed&&mgLinkUrl(s.url)?.href===MG_MANGAHERE.url);
-  const builtin=proxy?[...MG_BUILTIN_SOURCES,...(existing?[]:[MG_MANGAHERE])]:MG_BUILTIN_SOURCES.filter(s=>s.id==='anilist');
-  return [...builtin,...saved.map(s=>{
+  const existing=saved.find(s=>{
+    const url=mgMangaHereUrl(s.url);
+    return !s.feed&&url?.pathname==='/'&&!url.search;
+  });
+  const builtin=proxy?MG_BUILTIN_SOURCES:MG_BUILTIN_SOURCES.filter(s=>s.id==='anilist');
+  return [...builtin,...(existing?[]:[MG_MANGAHERE]),...saved.map(s=>{
     const link={id:s.id,name:s.name,url:s.url,cover:s.cover,feed:s.feed,added:s.added};
-    if(s===existing)return {...MG_MANGAHERE,...link,preset:false};
+    if(s===existing)return {...MG_MANGAHERE,...link,url:MG_MANGAHERE.url,preset:false};
     return {...link,short:'WEB',lang:'Custom · '+s.url.replace(/^https?:\/\//,'').split('/')[0],color:'#a78bfa',custom:true,
       svg:'<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>'};
   })];
@@ -10239,7 +10258,7 @@ async function mgLoadWCChapters(){
     MG.chapters=MG.sort==='asc'?list.reverse():list;
     if(!MG.chapters.length)MG.chErr='No chapters found.';
     else mgApplySyncedProg(m,MG.chapters);
-  }catch(e){MG.chErr=e.message==='WORKER_V1'?'Update your Cloudflare Worker code in ⚙ Source (click Copy Worker code → paste & Deploy) to unlock WeebCentral.':(e.message||'Could not load chapters.')}
+  }catch(e){MG.chErr=e.message==='WORKER_V1'?'Update the Cloudflare Worker code in More → Configure to load WeebCentral chapters.':(e.message||'Could not load chapters.')}
   finally{MG.chBusy=false;if(VIEW==='manga')mangaPage()}
 }
 async function mgMpFetch(path){
@@ -10374,9 +10393,7 @@ async function mgDoSearch(q,append=false){
       try{batch=(await mgSearchWC(q,MG.offset,MG.browseMode)).map(x=>({...x,srcTag:'WC'}))}
       catch(e){
         if(e.message==='WORKER_V1'){
-          MG.source='auto';
-          batch=await mgSearchDex(q,{offset:MG.offset,mode:MG.browseMode});
-          MG.err='Update your Cloudflare Worker in More → Configure to unlock WeebCentral.';
+          MG.err='Update the Cloudflare Worker code in More → Configure to load WeebCentral.';
         }else throw e;
       }
     }else if(MG.source==='mangapill'){
@@ -11607,7 +11624,11 @@ function mangaCardHTML(m,idx,fromLib){
     </button>
   </article>`;
 }
-function mgRenderLinkedManga({item,url}){
+function mgMangaHereFrame(url,title){
+  return `<iframe id="mg-mangahere-frame" class="mg-mh-frame" src="${esc(url.href)}" title="${esc(title)}" sandbox="allow-scripts allow-same-origin allow-forms" referrerpolicy="no-referrer"></iframe>`;
+}
+function mgRenderLinkedManga({item,url},nav){
+  const mangaHere=mgMangaHereUrl(url.href);
   const address=esc(url.href);
   const image=/\.(?:png|jpe?g|webp|avif|gif)$/i.test(url.pathname);
   const secure=url.protocol==='https:';
@@ -11615,12 +11636,12 @@ function mgRenderLinkedManga({item,url}){
     <header class="mg-head">
       <button type="button" class="chip" data-a="mg-close-link">${ic('chevl')}<span>Catalog</span></button>
       <h2>${esc(item.name)}</h2>
-      <a class="btn alt" href="${address}" target="_blank" rel="noopener noreferrer">Open original ↗</a>
+      ${mangaHere?'':`<a class="btn alt" href="${address}" target="_blank" rel="noopener noreferrer">Open original ↗</a>`}
     </header>
-    ${!secure?'<p class="mut">Open HTTP links on their original site.</p>':image?`<img src="${address}" alt="${esc(item.name)}" referrerpolicy="no-referrer">`
+    ${mangaHere?mgMangaHereFrame(mangaHere,item.name):!secure?'<p class="mut">Open HTTP links on their original site.</p>':image?`<img src="${address}" alt="${esc(item.name)}" referrerpolicy="no-referrer">`
       :MG.linked.preview?`<p class="mut">If the preview is blank or stops at a verification screen, open the original.</p><iframe src="${address}" title="${esc(item.name)}" sandbox="allow-scripts" referrerpolicy="no-referrer"></iframe>`
       :'<div class="row mg-link-actions"><button type="button" class="chip" data-a="mg-preview-link">Preview here</button></div><p class="mut">Use Open original if the site requires sign-in or verification.</p>'}
-  </section>`;
+  </section>${nav}`;
 }
 
 function mgClearLinkCatalog(){
@@ -11688,20 +11709,23 @@ async function mgLoadLinkFeed(catalog,url){
 }
 function mgRenderLinkCatalog(nav){
   const catalog=MG.linkCatalog;
+  const embedded=catalog.item.embedded;
   const titles=mgCatalogItems(catalog);
   const items=catalog.visible=titles.filter(item=>item.name.toLowerCase().includes(catalog.query.toLowerCase()));
   if(catalog.sort==='latest')items.sort((a,b)=>(b.added||0)-(a.added||0));
   app.innerHTML=`<div class="mg-link-view">
     <header class="mg-head"><button type="button" class="backbtn" data-a="mg-close-catalog" aria-label="Back to Sources">${ic('chevl')}</button><h2>${esc(catalog.item.name)}</h2>
-      <a class="chip" href="${esc(catalog.url.href)}" target="_blank" rel="noopener noreferrer">Open original ↗</a></header>
-    ${catalog.item.search?`<form class="mg-search" action="${esc(catalog.item.search)}" target="_blank" rel="noopener noreferrer">
-      <input type="search" name="title" placeholder="Search MangaHere…" aria-label="Search MangaHere" required maxlength="120">
-      <input type="hidden" name="page" value="1"><input type="hidden" name="stype" value="1">
-      <button type="submit" class="btn">Search site ↗</button></form>`:''}
+      ${embedded?'':`<a class="chip" href="${esc(catalog.url.href)}" target="_blank" rel="noopener noreferrer">Open original ↗</a>`}</header>
+    ${embedded?`<form class="mg-search mg-mh-search" id="mg-mangahere-search">
+      <input type="search" name="title" placeholder="Search MangaHere…" aria-label="Search MangaHere" value="${esc(catalog.mhQuery||'')}" required maxlength="120">
+      <button type="submit" class="btn">Search</button></form>
+      <div class="mg-src-row"><button type="button" class="chip" data-a="mg-mangahere-latest">Latest</button><button type="button" class="chip" data-a="mg-catalog-add">Add title link</button></div>
+      ${mgMangaHereFrame(mgMangaHereUrl(catalog.frameUrl),'MangaHere catalog and reader')}
+      ${titles.length?'<h3 class="mg-sec-lbl">Saved titles</h3>':''}`:''}
     ${titles.length?`<form class="mg-search" id="mg-link-search"><input type="search" name="q" value="${esc(catalog.query)}" placeholder="${catalog.item.feed?'Search catalog titles…':'Search saved titles…'}" aria-label="Search saved catalog"><button type="submit" class="btn">Search</button></form>`:''}
     <div class="mg-src-row">
       ${titles.length>1?`<div class="chips">${[['catalog',catalog.item.feed?'Catalog':'Saved titles'],['latest',catalog.item.feed?'Latest':'Recently saved']].map(([key,label])=>`<button type="button" class="chip${catalog.sort===key?' on':''}" data-a="mg-link-sort" data-v="${key}" aria-pressed="${catalog.sort===key}">${label}</button>`).join('')}</div>`:''}
-      <button type="button" class="chip" data-a="mg-catalog-add">Add title link</button>
+      ${embedded?'':'<button type="button" class="chip" data-a="mg-catalog-add">Add title link</button>'}
     </div>
     ${catalog.busy?'<p class="mut" role="status">Loading catalog…</p>':catalog.error?`<section class="zone mg-link-actions">
       <h3>Catalog unavailable</h3>
@@ -11709,8 +11733,8 @@ function mgRenderLinkCatalog(nav){
       <div class="row"><button type="button" class="btn alt" data-a="mg-link-website">Use as website link</button>
         <button type="button" class="chip" data-a="mg-link-retry">Retry feed</button></div>
     </section>`
-      :!titles.length&&!catalog.item.feed?`<section class="zone"><h3>No titles saved from this website</h3><p class="mut">${catalog.item.search?'Save a manga or chapter link here after finding it on MangaHere.':'Add a manga or chapter link to build your list. To import a catalog automatically, add an OPDS 2 feed.'}</p></section>`
-      :!items.length?`<p class="mut">${titles.length?'No matching titles.':'This catalog has no readable titles.'}</p>`:''}
+      :!titles.length&&!catalog.item.feed&&!embedded?`<section class="zone"><h3>No titles saved from this website</h3><p class="mut">Add a manga or chapter link to build your list. To import a catalog automatically, add an OPDS 2 feed.</p></section>`
+      :!items.length&&(!embedded||titles.length)?`<p class="mut">${titles.length?'No matching titles.':'This catalog has no readable titles.'}</p>`:''}
     <div class="mg-grid" aria-label="Catalog titles">${items.map((item,i)=>{
       const cover=mgFeedUrl(item.cover||item.url,item.url);
       const showCover=cover&&(item.cover||/\.(?:png|jpe?g|webp|avif|gif)$/i.test(cover.pathname));
@@ -11722,6 +11746,17 @@ function mgRenderLinkCatalog(nav){
     }).join('')}</div>
     ${catalog.next&&!catalog.error?`<div class="gap"></div><button type="button" class="chip" data-a="mg-link-more" ${catalog.busy?'disabled':''}>Load more</button>`:''}
   </div>${nav}`;
+  const mhSearch=document.getElementById('mg-mangahere-search');
+  if(mhSearch)mhSearch.onsubmit=event=>{
+    event.preventDefault();
+    const title=String(new FormData(mhSearch).get('title')||'').trim();
+    if(!title)return;
+    const url=new URL(MG_MANGAHERE.search);
+    url.search=new URLSearchParams({title,page:'1',stype:'1'});
+    catalog.mhQuery=title;
+    catalog.frameUrl=url.href;
+    document.getElementById('mg-mangahere-frame').src=url.href;
+  };
   const search=document.getElementById('mg-link-search');
   if(search)search.onsubmit=event=>{
     event.preventDefault();
@@ -11807,20 +11842,21 @@ function mangaPage(){
   if(!FEAT.games||!FEAT.manga){document.body.classList.remove('mg-shell');app.innerHTML=featOffHTML(!FEAT.manga?'Manga':'Games');return}
   if(!document.body.classList.contains('mg-shell'))mgPush('hub');
   document.body.classList.add('mg-shell');
-  if(MG.linked?.key===mgLinkKey()){mgRenderLinkedManga(MG.linked);return}
-  MG.linked=null;
-  if(MG.linkCatalog&&MG.linkCatalog.key!==mgLinkKey())mgClearLinkCatalog();
-  const lib=mgLib(),px=mgProxy();
-  if(MG.tab==='updates'||MG.tab==='history'){MG.activityView=MG.tab;MG.tab='activity'}
   const bnav=cur=>`<nav class="mg-bnav" aria-label="Manga navigation">
+    <b class="mg-nav-label">Manga</b>
     ${[['library','Library','book'],['activity','Activity','clock'],['browse','Browse','search'],['more','More','gear']].map(([id,label,icon])=>
       `<button type="button"${cur===id?' class="on" aria-current="page"':''} data-a="mg-tab" data-v="${id}"><span class="mg-bni">${ic(icon)}</span>${label}</button>`
     ).join('')}
   </nav>`;
+  if(MG.linked?.key===mgLinkKey()){mgRenderLinkedManga(MG.linked,bnav('browse'));return}
+  MG.linked=null;
+  if(MG.linkCatalog&&MG.linkCatalog.key!==mgLinkKey())mgClearLinkCatalog();
+  const lib=mgLib(),px=mgProxy();
+  if(MG.tab==='updates'||MG.tab==='history'){MG.activityView=MG.tab;MG.tab='activity'}
   if(MG.linkCatalog){mgRenderLinkCatalog(bnav('browse'));return}
   const setupBox=MG.setupOpen?`<section class="mg-setup">
     <div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><b>Online source setup (free Cloudflare Worker)</b><button type="button" class="chip" data-a="mg-setup">Close</button></div>
-    <p class="mut" style="margin:6px 0 0;font-size:13px">MangaDex blocks direct browser fetches from static sites. Paste a free <a href="https://dash.cloudflare.com/" target="_blank" rel="noopener">Cloudflare Worker</a> URL (100,000 req/day free) to search and read chapters inside LockInLah.</p>
+    <p class="mut" style="margin:6px 0 0;font-size:13px">WeebCentral, MangaDex and MangaPill use a <a href="https://dash.cloudflare.com/" target="_blank" rel="noopener">Cloudflare Worker</a> to search and read chapters inside LockInLah.</p>
     <div class="mg-setup-row">
       <input type="url" id="mg-proxy-in" value="${esc(px)}" placeholder="https://mangadex-proxy.yourname.workers.dev">
       <button type="button" class="btn" data-a="mg-proxy-save">Save</button>
@@ -12052,7 +12088,7 @@ function mangaPage(){
             <span class="mg-src-ic" style="--sc:${s.color}"><svg viewBox="0 0 24 24">${s.svg}</svg></span>
             <span class="mg-src-tx"><b>${esc(s.name)}</b><small>${esc(s.lang)}</small></span>
           </button>
-          ${s.latest?`<a class="mg-src-lat" href="${esc(s.latest)}" target="_blank" rel="noopener noreferrer" aria-label="Latest on ${esc(s.name)}">Latest ↗</a>`:s.custom||s.id==='anilist'?'':`<button type="button" class="mg-src-lat" data-a="mg-pick-lat" data-v="${s.id}">Latest</button>`}
+          ${s.embedded?`<button type="button" class="mg-src-lat" data-a="mg-open-cust" data-v="${esc(s.id)}" data-latest aria-label="Latest on ${esc(s.name)}">Latest</button>`:s.custom||s.id==='anilist'?'':`<button type="button" class="mg-src-lat" data-a="mg-pick-lat" data-v="${s.id}">Latest</button>`}
           <button type="button" class="mg-src-pin${pinned?' on':''}" data-a="mg-pin-src" data-v="${s.id}" title="${pinned?'Unpin':'Pin'}" aria-label="${pinned?'Unpin':'Pin'}">${MG_PIN_SVG}</button>
         </div>`;
       };
@@ -12939,7 +12975,7 @@ function mangaAction(a,b){
   const v=b?.dataset?.v||'';
   if(a==='mg-tab'){
     const retainFocus=b?.closest('.mg-bnav')&&b.matches(':focus-visible');
-    mgClearLinkCatalog();MG.tab=v;MG.cur=null;MG.activeSrc=null;MG.err='';
+    mgClearLinkCatalog();MG.linked=null;MG.tab=v;MG.cur=null;MG.activeSrc=null;MG.err='';
     mangaPage();window.scrollTo(0,0);
     if(retainFocus)app.querySelector('.mg-bnav [aria-current=page]')?.focus({preventScroll:true});
   }
@@ -12989,10 +13025,18 @@ function mangaAction(a,b){
     const url=mgLinkUrl(item?.url);
     if(!url||mgDisabled().includes(v))return;
     MG.addOpen=false;
-    const catalog=MG.linkCatalog={item,url,key:mgLinkKey(),items:[],query:'',sort:'catalog',next:null,busy:false,error:''};
+    const frameUrl=item.embedded?(b.hasAttribute('data-latest')?item.latest:item.url):'';
+    const catalog=MG.linkCatalog={item,url,key:mgLinkKey(),items:[],query:'',sort:'catalog',next:null,busy:false,error:'',frameUrl};
     mgPush('link-catalog');
     if(item.feed)mgLoadLinkFeed(catalog,url);else mangaPage();
     window.scrollTo(0,0);
+  }
+  else if(a==='mg-mangahere-latest'&&MG.linkCatalog?.item.embedded){
+    const catalog=MG.linkCatalog;
+    catalog.frameUrl=MG_MANGAHERE.latest;
+    catalog.mhQuery='';
+    document.querySelector('#mg-mangahere-search input[name="title"]').value='';
+    document.getElementById('mg-mangahere-frame').src=catalog.frameUrl;
   }
   else if(a==='mg-link-title'&&MG.linkCatalog){
     const item=MG.linkCatalog.visible[Number(v)];
@@ -13075,7 +13119,7 @@ function mangaAction(a,b){
   else if(a==='mg-proxy-save'){
     const u=String(document.getElementById('mg-proxy-in')?.value||'').trim().replace(/\/+$/,'');
     if(u&&!/^https?:\/\//i.test(u)){MG.setupMsg='Enter a valid https:// Worker URL.';mangaPage();return}
-    ls.set(MG_PROXY_KEY,u);MG.setupMsg=u?'Saved! Search in Browse to load MangaDex chapters.':'Cleared.';mangaPage();
+    ls.set(MG_PROXY_KEY,u);MG.setupMsg=u?'Worker saved. Choose a source in Browse to start reading.':'Cleared.';mangaPage();
   }
   else if(a==='mg-proxy-clear'){ls.set(MG_PROXY_KEY,'');MG.setupMsg='Removed Worker URL.';mangaPage()}
   else if(a==='mg-proxy-copy'){
