@@ -377,7 +377,40 @@ h1:focus,h2:focus,h3:focus,[tabindex="-1"]:focus{outline:none}.start-timer b{dis
 .sem-ev .sem-evm{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
 .sem-ev .ov-tag{font-size:10.5px;padding:0 6px}
 .ov-desc{font-size:12.5px;color:var(--mut);margin-top:4px;line-height:1.4;white-space:pre-line;overflow-wrap:anywhere}
-.ov-hico{display:inline-flex!important;align-items:center;justify-content:center;width:40px;height:40px;min-width:40px!important;min-height:40px!important;padding:0!important;border-radius:10px!important;line-height:1}
+.ov-hico{display:inline-flex!important;align-items:center;justify-content:center;position:relative;width:40px;height:40px;min-width:40px!important;min-height:40px!important;padding:0!important;border-radius:10px!important;line-height:1}
+.nt-dot{position:absolute;top:-4px;right:-4px;min-width:17px;height:17px;padding:0 4px;border-radius:999px;background:#f2a654;color:#0b1020;font:700 10.5px/17px Inter,sans-serif;text-align:center;box-shadow:0 2px 6px rgba(0,0,0,.4)}
+.nt-add{display:grid;gap:8px;padding:11px 12px;border-radius:12px;background:var(--bg);border:1px solid var(--line)}
+.nt-add-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.nt-add input[type=text]{flex:1 1 180px;height:36px;min-height:36px;padding:6px 10px;font-size:13.5px}
+.nt-add input[type=time]{height:34px;min-height:34px;padding:4px 8px;font-size:12.5px;border-radius:8px;width:auto}
+.nt-list{list-style:none;margin:0;padding:0;display:grid;gap:6px;max-height:44dvh;overflow:auto}
+.nt-row{display:flex;align-items:flex-start;gap:9px;padding:9px 11px;border-radius:11px;background:var(--bg);border:1px solid var(--line)}
+.nt-row.done{opacity:.6}.nt-row.done b{text-decoration:line-through;color:var(--mut)}
+.nt-row-b{flex:1;min-width:0;display:grid;gap:2px}
+.nt-row-b b{font-size:13.5px;line-height:1.3;overflow-wrap:anywhere}
+.nt-row-b small{font-size:11.5px;color:var(--mut)}
+.nt-pop{position:fixed;top:14px;right:14px;z-index:1400;width:min(360px,calc(100vw - 28px));background:var(--zone);border:1px solid color-mix(in srgb,var(--co) 55%,var(--line));border-radius:16px;padding:13px 15px;box-shadow:0 18px 48px rgba(0,0,0,.55);display:grid;gap:8px;animation:navEditPop .2s ease-out}
+.nt-pop-h{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.nt-pop-h b{font-size:14px;display:flex;align-items:center;gap:6px}
+.nt-pop p{margin:0;font-size:13px;line-height:1.4;color:var(--ink)}
+.nt-pop-acts{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
+.nt-pop-acts .chip,.nt-pop-acts .btn{min-height:30px;padding:4px 10px;font-size:12px}
+.vc-card{max-width:460px!important;text-align:center;gap:14px!important}
+.vc-orb-wrap{display:grid;place-items:center;padding:12px 0 4px}
+.vc-orb{width:108px;height:108px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--co) 85%,#fff),var(--co));color:var(--coi);font-size:34px;box-shadow:0 0 0 0 color-mix(in srgb,var(--co) 45%,transparent);transition:transform .25s ease,background .25s ease}
+.vc-orb.listen{animation:vcPulse 1.5s ease-in-out infinite}
+.vc-orb.think{background:radial-gradient(circle at 35% 30%,#c4b5fd,#7c3aed);animation:vcPulse 1s ease-in-out infinite}
+.vc-orb.speak{background:radial-gradient(circle at 35% 30%,#6ee7b7,#10b981);animation:vcPulse 1.1s ease-in-out infinite}
+.vc-orb.idle{opacity:.82}
+@keyframes vcPulse{0%{transform:scale(1);box-shadow:0 0 0 0 color-mix(in srgb,var(--co) 45%,transparent)}60%{transform:scale(1.06);box-shadow:0 0 0 18px transparent}100%{transform:scale(1);box-shadow:0 0 0 0 transparent}}
+.vc-log{text-align:left;max-height:180px;overflow:auto;display:grid;gap:6px;padding:10px 12px;border-radius:12px;background:var(--bg);border:1px solid var(--line);font-size:13px;line-height:1.45}
+.vc-u{color:var(--mut)}.vc-a{color:var(--ink);font-weight:500}
+.vc-ctrls{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.mic-qr{width:190px;height:190px;margin:0 auto;background:#fff;border-radius:12px;padding:8px;display:grid;place-items:center}
+.mic-qr svg{width:100%;height:100%}
+.mic-code{font:700 28px/1 'JetBrains Mono',monospace;letter-spacing:5px;color:var(--co);text-align:center;margin:4px 0}
+.mic-meter{height:10px;border-radius:999px;background:var(--bg);border:1px solid var(--line);overflow:hidden}
+.mic-meter i{display:block;height:100%;width:0%;background:linear-gradient(90deg,#4cc985,#68a4ff);transition:width .06s linear}
 .ov-hico .svi{margin:0;width:17px;height:17px;display:block;vertical-align:0}
 .ov-mbd{position:fixed;inset:0;z-index:1200;background:rgba(6,8,16,.68);backdrop-filter:blur(4px);display:grid;place-items:center;padding:16px}
 .ov-mcard{width:100%;max-width:540px;max-height:92dvh;overflow:auto;background:var(--zone);border:1px solid color-mix(in srgb,var(--co) 32%,var(--line));border-radius:18px;padding:15px 18px;box-shadow:0 22px 60px rgba(0,0,0,.55);display:grid;gap:10px}
@@ -4115,7 +4148,7 @@ function mobGetDraft(){if(!MOB_DRAFT)MOB_DRAFT=mobSavedState();return MOB_DRAFT}
 function mobIsDirty(d,s){return d.deskSp!==s.deskSp||d.mobSp!==s.mobSp||d.nav.join(',')!==s.nav.join(',')}
 function mobIsDefault(d){return d.deskSp==='overview'&&!d.mobSp&&d.nav.join(',')===MOB_DEF_NAV.join(',')}
 const MOB_START_OPTS=()=>[['overview','Project','folder'],['home','Quiz','book'],['tracker','Tracker','clipboard'],['timetable','Timetable','calendar'],...(FEAT.games?[['games','Games','gamepad']]:[]),...(FEAT.games&&FEAT.manga?[['manga','Manga','book']]:[]),...(FEAT.games?[['anime-watch','Anime','tv']]:[]),['profile','Profile','user']];
-const MOB_NAV_POOL=[['overview','Project','folder'],['home','Quiz','book'],['tracker','Tracker','clipboard'],['timetable','Timetable','calendar'],['fun','Fun','star'],['games','Games','gamepad'],['manga','Manga','book'],['anime-watch','Anime','tv'],['karaoke','Karaoke','music'],['rhythm','Rhythm','zap'],['profile','Profile','user']];
+const MOB_NAV_POOL=[['overview','Project','folder'],['home','Quiz','book'],['tracker','Tracker','clipboard'],['timetable','Timetable','calendar'],['fun','Fun','star'],['games','Games','gamepad'],['manga','Manga','book'],['anime-watch','Anime','tv'],['karaoke','K Sing','music'],['rhythm','Rhythm','zap'],['profile','Profile','user']];
 function appearance(){
   const {theme,themeMode}=document.documentElement.dataset;
   const startOpts=MOB_START_OPTS();
@@ -4517,7 +4550,7 @@ function chatUI(){
     document.body.appendChild(calc);dragMove(calc,'amlq-pos-calcfab');calc.title='Tap to open. Drag to move.';
   }
   if(!pan){pan=document.createElement('div');pan.id='chatpanel';pan.className='chatpanel';pan.setAttribute('role','dialog');pan.setAttribute('aria-label','Revi, AI study buddy');
-    pan.innerHTML='<div class="chd" title="Drag to move"><div class="cht"><b>Ask '+esc(AINAME)+'</b><div id="chwhere"></div></div><button id="chsplit" aria-label="Split screen" title="Split screen" aria-pressed="false">◫</button><button id="chstyb" aria-label="How the AI answers" title="How the AI answers">Aa</button>'+toolPinControls('Revi',true)+'<button id="chclose" aria-label="Close chat" title="Close">✕</button></div>'
+    pan.innerHTML='<div class="chd" title="Drag to move"><div class="cht"><b>Ask '+esc(AINAME)+'</b><div id="chwhere"></div></div><button id="chvoice" aria-label="AI Voice Chat" title="AI Voice Chat (speak & hear replies)">🎙️</button><button id="chsplit" aria-label="Split screen" title="Split screen" aria-pressed="false">◫</button><button id="chstyb" aria-label="How the AI answers" title="How the AI answers">Aa</button>'+toolPinControls('Revi',true)+'<button id="chclose" aria-label="Close chat" title="Close">✕</button></div>'
       +'<div class="chthreads" hidden><select id="chat-thread" aria-label="Conversation"></select><button class="chip" id="chat-new" type="button">+ New chat</button></div><div class="chdel" id="chdel" role="alertdialog" aria-label="Delete chat" hidden><span id="chdeltxt"></span><button class="chip" id="chdelyes" type="button">Delete</button><button class="chip" id="chdelno" type="button">Cancel</button></div><div class="chsty" id="chsty" hidden></div><div class="chsub">Or ask in your own app: <button data-sub="claude" title="Opens claude.ai with this question (uses your Claude subscription)">Claude ↗</button><button data-sub="chatgpt" title="Opens chatgpt.com with this question (uses your ChatGPT subscription)">ChatGPT ↗</button></div><div class="chb" id="chatbody" tabindex="0" aria-label="Chat messages"></div>'
       +'<div class="ch-prompts" id="ch-prompts" aria-label="Suggested questions" hidden></div>'+['nw','n','ne','e','se','s','sw','w'].map(side=>`<div class="chgrip" data-resize="${side}" title="Drag to resize" aria-hidden="true"></div>`).join('')+'<div class="chbar"><div class="chmod" id="chmod"></div><button class="chip chreset no-ic" id="chclr" type="button" aria-label="Clear the chats shown" title="Clear the chats shown (start fresh)">'+ic('reset')+'<span>Clear</span></button><button class="chip chlatest" id="chlatest" type="button" aria-label="Jump to latest" title="Jump to latest" hidden>↓</button></div><div class="chatts" id="chatts" aria-live="polite" hidden></div><div class="chf"><button class="chatt no-ic" id="chatt" type="button" aria-label="Attach a picture or file" title="Attach a picture or file. You can also paste a screenshot or drop a file here.">'+ic('clip')+'</button><input type="file" id="chfile" hidden multiple accept="image/*,.pdf,.docx,.pptx,.txt,.md,.csv,.json,.py,.ipynb,.js,.ts,.html,.css,.java,.c,.cpp,.sql,.r"><textarea id="askin" rows="1" placeholder="Ask about this question…" aria-label="Your question"></textarea><button class="chsend" id="chsend" aria-label="Send">➤</button></div>';
     document.body.appendChild(pan);
@@ -4526,6 +4559,7 @@ function chatUI(){
       syncChatLayout(pan,true);chatPlace();
       pan.querySelector('[data-tool-pin]').focus({preventScroll:true});
     };
+    pan.querySelector('#chvoice')?.addEventListener('click',()=>vcOpen());
     pan.querySelector('#chat-thread').addEventListener('change',e=>openChatThread(e.target.value));
     pan.querySelector('#chat-new').addEventListener('click',()=>{
       const threads=chatThreads(),id='thread@'+Array.from(crypto.getRandomValues(new Uint32Array(2)),n=>n.toString(36)).join('-');
@@ -4900,7 +4934,7 @@ function appGuideCtx(){
   const labs=(typeof LABS!=='undefined'?LABS:[]).map(([k,n])=>k+' '+n).join(', ');
   let prog='';try{const all=count(B.filter(q=>!q.g).map(q=>q.id));prog='Quiz progress in this project (saved on this device): '+(all.c+all.w)+' of '+all.t+' questions tried, '+all.c+' right, '+all.w+' wrong.'+LABS.map(([k])=>{const x=count(B.filter(q=>q.l===k&&!q.g).map(q=>q.id));return x.c+x.w?' '+k+': '+x.c+' right, '+x.w+' wrong of '+x.t+'.':''}).join('')}catch(e){}
   return '\n\nApp guide (the LockInLah website the student is using). Use it to answer questions about the website, its pages, features and the student’s progress. If the guide does not cover it, say so and suggest Help → Feedback.\n'
-    +'Pages: Project (overview with Quiz, Tracker and Timeline), Quiz, Tracker, Games (Anime quiz, Chess, Puzzles, Karaoke), Profile (coins, friends, leaderboard, settings), Help (guide, what is new, feedback). The menu bubble has AI chat, Calculator, Timer and Music.\n'
+    +'Pages: Project (overview with Quiz, Tracker and Timeline), Quiz, Tracker, Games (Anime quiz, Chess, Puzzles, K Sing), Profile (coins, friends, leaderboard, settings), Help (guide, what is new, feedback). The menu bubble has AI chat, AI Voice, Notes/Reminders, Calculator, Timer and Music.\n'
     +'The student is on: '+(VIEW_NAME[VIEW]||VIEW||'unknown')+'. Project: '+(typeof PNAME!=='undefined'?PNAME:'')+(labs?'. Topics in this project: '+labs:'')+'.\n'+(prog?prog+'\n':'')
     +guide+(news?'\nRecent changes:\n'+news:'')+(TK_GUIDE_TXT&&!ASKQ?.tk?'\nTracker guide:\n'+TK_GUIDE_TXT.slice(0,2500):'');
 }
@@ -5551,8 +5585,8 @@ function closeLiveGame(){liveAudio?.pause();
 /* Kahoot-style joining: the host shows a QR code; scanning it opens the site with ?join=CODE */
 const LIVE_SITE='https://hub234jq.github.io/LockInLah/';
 const liveJoinURL=code=>LIVE_SITE+'?join='+encodeURIComponent(code);
-let QRLIB=null,PENDING_JOIN=null;
-try{const j=new URLSearchParams(location.search).get('join');if(j&&/^[A-Za-z0-9]{6}$/.test(j)){PENDING_JOIN=j.toUpperCase();const u=new URL(location.href);u.searchParams.delete('join');history.replaceState(history.state,'',u.pathname+u.search+u.hash)}}catch(e){}
+let QRLIB=null,PENDING_JOIN=null,PENDING_MIC=null;
+try{const sp=new URLSearchParams(location.search);const j=sp.get('join'),m=sp.get('mic');if(j&&/^[A-Za-z0-9]{6}$/.test(j)){PENDING_JOIN=j.toUpperCase();const u=new URL(location.href);u.searchParams.delete('join');history.replaceState(history.state,'',u.pathname+u.search+u.hash)}else if(m&&/^[A-Za-z0-9]{6}$/.test(m)){PENDING_MIC=m.toUpperCase();const u=new URL(location.href);u.searchParams.delete('mic');history.replaceState(history.state,'',u.pathname+u.search+u.hash)}}catch(e){}
 async function drawLiveQR(game){
   const box=document.getElementById('live-qr');if(!box)return;
   if(game.qr&&game.qrFor===game.code){box.innerHTML=game.qr;return}
@@ -7303,7 +7337,7 @@ async function chGuestJoin(){
 /* Games hub: add new games to GAMES and they show up here */
 /* ---------- Arcade: Sudoku, Mines and Block Drop. Played on this device; best scores are kept here. ---------- */
 const ARC_BEST='amlq-arcade-best';
-const ARC_GAMES={sudoku:{name:'Sudoku',icon:'pencil',desc:'Fill the 9×9 grid so every row, column and box has 1 to 9. Three levels.'},mines:{name:'Mines',icon:'flag',desc:'Open every safe square without hitting a mine. A number tells how many mines touch it.'},blocks:{name:'Block Drop',icon:'gamepad',desc:'Turn and drop the falling blocks. Fill a whole row to clear it.'},karaoke:{name:'Karaoke',icon:'music',desc:'Pick a song and sing along with lyrics and a pitch guide.'},rhythm:{name:'Anime Rhythm',icon:'zap',desc:'4-lane anime beat tapper. Tap falling notes to any anime song.'}};
+const ARC_GAMES={sudoku:{name:'Sudoku',icon:'pencil',desc:'Fill the 9×9 grid so every row, column and box has 1 to 9. Three levels.'},mines:{name:'Mines',icon:'flag',desc:'Open every safe square without hitting a mine. A number tells how many mines touch it.'},blocks:{name:'Block Drop',icon:'gamepad',desc:'Turn and drop the falling blocks. Fill a whole row to clear it.'},karaoke:{name:'K Sing',icon:'music',desc:'Pick a song and sing along with English lyrics, a pitch guide, and phone mic.'},rhythm:{name:'Anime Rhythm',icon:'zap',desc:'4-lane anime beat tapper. Tap falling notes to any anime song.'}};
 const ARC={game:'',tick:null};
 const arcBest=()=>{const b=ls.get(ARC_BEST,{});return b&&typeof b==='object'?b:{}};
 function arcSaveBest(key,val,lower){const b=arcBest(),old=b[key],better=!Number.isFinite(old)||(lower?val<old:val>old);if(better){b[key]=val;ls.set(ARC_BEST,b)}return better}
@@ -7319,7 +7353,7 @@ function arcPage(){
   const tabs=puz
     ?`<div class="set-tabs" role="tablist" aria-label="Puzzle">${Object.entries(ARC_GAMES).filter(([k])=>ARC_PUZ.includes(k)).map(([k,x])=>`<button class="chip${k===g?' on':''}" role="tab" aria-selected="${k===g}" data-arc="open" data-v="${k}">${ic(x.icon)}${x.name}</button>`).join('')}</div>`
     :mus
-    ?`<div class="set-tabs" role="tablist" aria-label="Anime Music">${[['karaoke','music','Karaoke'],['rhythm','zap','Rhythm']].map(([k,i,l])=>`<button class="chip${k===g?' on':''}" role="tab" aria-selected="${k===g}" data-arc="open" data-v="${k}">${ic(i)}${l}</button>`).join('')}</div>`
+    ?`<div class="set-tabs" role="tablist" aria-label="Anime Music">${[['karaoke','music','K Sing'],['rhythm','zap','Rhythm']].map(([k,i,l])=>`<button class="chip${k===g?' on':''}" role="tab" aria-selected="${k===g}" data-arc="open" data-v="${k}">${ic(i)}${l}</button>`).join('')}</div>`
     :'';
   const body=g==='sudoku'?suHTML():g==='mines'?miHTML():g==='karaoke'?kkHTML():g==='rhythm'?rhHTML():bdHTML();
   app.innerHTML=`<div class="dashboard-head"><div class="row" style="align-items:center;gap:12px;flex-wrap:nowrap"><button class="backbtn" data-a="${mus?'anime-hub':'games'}" title="Back" aria-label="Back">${back}</button><h2>${puz?ic('puzzle')+' Puzzles':mus?ic('music')+' Anime Music':ic(ARC_GAMES[g].icon)+' '+ARC_GAMES[g].name}</h2></div></div>${tabs}<div class="gap"></div><section class="zone">${body}</section>`;
@@ -7646,7 +7680,7 @@ function kkParseChart(text){
 }
 async function kkLoadChart(track,file){
   const previous=KK.track,request=KK.chartLoad={key:track.key};
-  const notice=file?fileNotice('Karaoke chart import'):null;
+  const notice=file?fileNotice('K Sing chart import'):null;
   notice?.update('Reading chart…');
   KK.chartMessage='';kkRefresh();
   try{
@@ -8607,14 +8641,14 @@ async function kkToggleVideoVoice(button){
     return;
   }
   const Audio=window.AudioContext||window.webkitAudioContext;
-  if(!Audio||!navigator.mediaDevices?.getUserMedia){status.textContent='Microphone input is unavailable here.';return}
+  if(!Audio||(!KM.remoteStream&&!navigator.mediaDevices?.getUserMedia)){status.textContent='Microphone input is unavailable here.';return}
   const voice=run.videoVoice={};
-  button.disabled=true;status.textContent='Allow the microphone to show your pitch.';
+  button.disabled=true;status.textContent=KM.remoteStream?'Connecting phone microphone…':'Allow the microphone to show your pitch.';
   try{
     voice.ctx=new Audio();
-    const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true}});
-    if(KK.run!==run||run.videoVoice!==voice){stream.getTracks().forEach(track=>track.stop());return}
-    voice.stream=stream;
+    const stream=KM.remoteStream||await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true}});
+    if(KK.run!==run||run.videoVoice!==voice){if(stream!==KM.remoteStream)stream.getTracks().forEach(track=>track.stop());return}
+    voice.stream=stream===KM.remoteStream?null:stream;
     await voice.ctx.resume();
     if(KK.run!==run||run.videoVoice!==voice)return;
     const analyser=voice.ctx.createAnalyser();
@@ -8742,16 +8776,16 @@ async function kkStart(){
   if(KK.track?.kind==='chart')return kkStartVideo(KK.track,KK.track.src||'');
   if(['youtube','video'].includes(KK.track?.kind))return kkStartVideo(KK.track);
   const AC=window.AudioContext||window.webkitAudioContext;
-  if(!navigator.mediaDevices?.getUserMedia||!AC){KK.msg='This browser cannot use the microphone.';return arcPage()}
+  if((!KM.remoteStream&&!navigator.mediaDevices?.getUserMedia)||!AC){KK.msg='This browser cannot use the microphone.';return arcPage()}
   if(!KK.track||KK.prep?.state!=='ready'){KK.msg='Pick a song first and wait until it is ready.';return arcPage()}
   KK.starting=true;
-  const ctx=new AC();KK.msg='Allow the microphone to start…';KK.result=null;arcPage();
+  const ctx=new AC();KK.msg=KM.remoteStream?'Starting with Phone Mic…':'Allow the microphone to start…';KK.result=null;arcPage();
   let stream;
-  try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:false,autoGainControl:false}})}
+  try{stream=KM.remoteStream||await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:false,autoGainControl:false}})}
   catch(e){KK.starting=false;try{ctx.close()}catch(x){}KK.msg=e?.name==='NotAllowedError'?'The microphone is blocked. Allow it for this site (the icon next to the address) and press Start again.':'Could not open the microphone.';kkRefresh();return}
   try{if(VIEW==='arcade'&&ARC.game==='karaoke')await ctx.resume()}catch(e){}
   KK.starting=false;
-  if(VIEW!=='arcade'||ARC.game!=='karaoke'||KK.run){stream.getTracks().forEach(t=>t.stop());ctx.close();return}
+  if(VIEW!=='arcade'||ARC.game!=='karaoke'||KK.run){if(stream!==KM.remoteStream)stream.getTracks().forEach(t=>t.stop());ctx.close();return}
   const an=ctx.createAnalyser();an.fftSize=2048;ctx.createMediaStreamSource(stream).connect(an);
   const master=ctx.createGain();master.gain.value=0.85;master.connect(ctx.destination);
   const {title,artist}=KK.track;
@@ -8934,7 +8968,7 @@ function kkUpdateRomajiPanel(){
   if(panel.innerHTML!==content)panel.innerHTML=content;
 }
 function kkThemeRows(season,dis){
-  return kkVisibleThemes(season).map(({th,ti})=>`<li><button data-arc="kk-theme" data-v="${KK.season}:${ti}" aria-pressed="${KK.track?.key===kkThemeKey(season,th)}"${dis}>${season.art?`<img src="${esc(season.art)}" alt="" width="38" height="46" loading="lazy">`:''}<span class="kk-rt"><b>${esc(th.title)}</b><small><span class="kk-tag">${esc(th.label)}</span> ${esc(th.artist)}</small>${kkReadyGuides.has(kkThemeKey(season,th))?'<small class="kk-ready">Karaoke ready</small>':kkRomajiReady(kkThemeKey(season,th))?'<small class="kk-ready">Timed romaji</small>':''}</span></button></li>`).join('');
+  return kkVisibleThemes(season).map(({th,ti})=>`<li><button data-arc="kk-theme" data-v="${KK.season}:${ti}" aria-pressed="${KK.track?.key===kkThemeKey(season,th)}"${dis}>${season.art?`<img src="${esc(season.art)}" alt="" width="38" height="46" loading="lazy">`:''}<span class="kk-rt"><b>${esc(th.title)}</b><small><span class="kk-tag">${esc(th.label)}</span> ${esc(th.artist)}</small>${kkReadyGuides.has(kkThemeKey(season,th))?'<small class="kk-ready">K Sing ready</small>':kkRomajiReady(kkThemeKey(season,th))?'<small class="kk-ready">Timed romaji</small>':''}</span></button></li>`).join('');
 }
 function kkHTML(){
   const R=KK.run,busy=!!(R||KK.starting),dis=busy?' disabled':'',r=KK.result,t=KK.track,P=KK.prep,L=KK.lyr,full=['youtube','video'].includes(t?.kind),best=t?.kind==='preview'?arcBest()[kkBestKey()]:null;
@@ -8948,8 +8982,9 @@ function kkHTML(){
       <div class="kk-searchrow"><input id="kk-q" type="search" maxlength="2048" placeholder="Search song or YouTube URL" value="${esc(KK.q)}" aria-label="Search for an anime or song, or paste a YouTube link"${dis}><button class="btn" data-arc="kk-search"${dis||(KK.searching?' disabled':'')}>${KK.searching?'…':kkSearchVideoId(KK.q.trim())?'Use video':'Search'}</button></div>
       <div class="kk-quick"><span class="mut">Popular anime</span>${KK_QUICK.map(x=>`<button class="chip" data-arc="kk-quick" data-v="${esc(x)}"${dis}>${esc(x)}</button>`).join('')}</div>
       ${(()=>{const favs=kkLoadList(KK_FAVS_KEY),recs=kkLoadList(KK_REC_KEY).filter(x=>!favs.some(f=>f.key===x.key)).slice(0,4);let sh='';if(favs.length)sh+=`<div class="kk-shelf"><span class="mut">★ Saved</span>${favs.slice(0,8).map((x,i)=>`<button class="chip${t&&t.key===x.key?' on':''}" data-arc="kk-open-fav" data-v="${i}"${dis}>${esc(x.title)}</button>`).join('')}</div>`;if(recs.length)sh+=`<div class="kk-shelf"><span class="mut">Recent</span>${recs.map((x,i)=>`<button class="chip${t&&t.key===x.key?' on':''}" data-arc="kk-open-rec" data-v="${i}"${dis}>${esc(x.title)}</button>`).join('')}</div>`;return sh})()}
-      <div class="kk-filter"><button class="chip${KK.readyOnly?' on':''}" data-arc="kk-ready-only" aria-pressed="${KK.readyOnly}"${dis}>Karaoke-ready only</button>
+      <div class="kk-filter"><button class="chip${KK.readyOnly?' on':''}" data-arc="kk-ready-only" aria-pressed="${KK.readyOnly}"${dis}>K Sing ready only</button>
         <button class="chip${KK.wu?' on':''}" data-arc="kk-warmup" aria-pressed="${!!KK.wu}"${dis}>${KK.wu?'Stop warm-up':'Vocal warm-up (5-note scale)'}</button>
+        <button class="chip${KM.remoteStream?' on':''}" data-a="km-pair" title="Connect your phone as a wireless microphone">${KM.remoteStream?'📱 Phone Mic Connected':'📱 Use Phone as Mic'}</button>
         ${KK.readyOnly?`<span class="mut" id="kk-ready-status" role="status">${kkReadyStatus(season)}</span>`:''}</div>
       ${KK.wu?`<div class="kk-warmup"><div><b style="font-size:13.5px">Hum along to warm up</b><div class="mut" style="font-size:12px">Match each note steadily before singing</div></div><div class="kk-warmup-notes">${KK_WU_NOTES.map((m,i)=>`<span class="${i===KK.wu.step?'now':''}">${kkName(m)}</span>`).join('')}</div></div>`:''}
       ${KK.searching?'<p class="mut kk-note">⏳ Searching…</p>':''}
@@ -8986,7 +9021,7 @@ function kkHTML(){
       <button type="button" class="chip${R.loopA!=null?' on':''}" id="kk-loop-btn" data-arc="kk-loop">${R.loopA==null?'Set Loop A':R.loopB==null?`Set Loop B (${kkClock(R.loopA)})`:`Loop ${kkClock(R.loopA)}–${kkClock(R.loopB)} ✕`}</button>
       <button type="button" class="chip${R.octShift?' on':''}" id="kk-oct-btn" data-arc="kk-oct" title="Shift pitch guide octave for lower or higher voice">Range: ${R.octShift>0?'+1 oct':R.octShift<0?'-1 oct':'Normal'}</button>
     </div>
-    <div class="kk-video-tools"><button class="chip" data-arc="kk-voice" aria-pressed="false">Show voice pitch</button><span class="mut" id="kk-voice-status" role="status"></span></div>
+    <div class="kk-video-tools"><button class="chip" data-arc="kk-voice" aria-pressed="false">Show voice pitch</button><button class="chip${KM.remoteStream?' on':''}" data-a="km-pair">${KM.remoteStream?'📱 Phone Mic On':'📱 Phone Mic'}</button><span class="mut" id="kk-voice-status" role="status"></span></div>
     <div id="kk-voice-panel" hidden>
       <div class="kk-hud">
         <div class="kk-hud-note" id="kk-hud-note">–</div>
@@ -9046,7 +9081,7 @@ app.addEventListener('change',event=>{
   if(!file)return;
   if(!/\.(mp4|webm)$/i.test(file.name)&&!/^video\/(mp4|webm)$/.test(file.type)){KK.msg='Choose an MP4 or WebM file.';return kkRefresh()}
   kkChooseVideo({kind:'video',file,key:'local:'+file.name,title:file.name.replace(/\.[^.]+$/,''),artist:''});
-  fileResult('Karaoke video import','Video added.');
+  fileResult('K Sing video import','Video added.');
 });
 /* arcade clicks, right-click / long-press flags, and keys */
 let arcHold=null,arcLong=false;
@@ -9487,7 +9522,7 @@ function gamesPage(){
   document.body.classList.toggle('is-guest',guest);
   const tiles=guest?[
     gameTileHTML('anime-play','tv','Anime quiz','Scenes, characters and openings.','anime-play',last),
-    gameTileHTML('arc-karaoke','music','Anime Music','Karaoke singing with pitch guide & 4-lane Anime Rhythm.','arc-karaoke',last),
+    gameTileHTML('arc-karaoke','music','K Sing · Anime Music','K Sing with English lyrics, Phone Mic & 4-lane Anime Rhythm.','arc-karaoke',last),
     gameTileHTML('chess','chess','Chess','Solo or two on this device.','chess',last),
     gameTileHTML('arc-'+arcPuzLast(),'puzzle','Puzzles','Sudoku, Mines and Block Drop.','puz',last)
   ].join(''):[...GAMES.map(g=>gameTileHTML(g.a,g.icon,g.name,g.desc,g.a,last)),
@@ -9506,7 +9541,7 @@ function animeHubPage(){
   const guest=signedOutVisitor(),last=ls.get(GAME_LAST,'');
   const tiles=[
     gameTileHTML('anime-play','tv','Anime quiz','Scenes, characters and openings.','anime-play',last),
-    gameTileHTML('arc-karaoke','music','Anime Music','Karaoke singing with pitch guide & 4-lane Anime Rhythm.','arc-karaoke',last),
+    gameTileHTML('arc-karaoke','music','K Sing · Anime Music','K Sing with English lyrics, Phone Mic & 4-lane Anime Rhythm.','arc-karaoke',last),
     ...(guest?[]:[gameTileHTML('aw-open-hub','film','Anime Watch','Browse anime, watch episodes and open Downloads.','anime-watch')])
   ].join('');
   app.innerHTML=`<div class="gm-page">
@@ -16360,7 +16395,8 @@ function overviewPage(){
   const accCls=!tried?' quiet':acc>=70?' good':acc>=50?' ok':' low';
   const nextTask=tasks[0];
   const aiBtn=aiHeaderBtnHTML();
-  app.innerHTML=`<div class="dashboard-head ov-head-row"><div><h2 id="ov-head">📁 <span>${esc(PNAME)}</span>${EMPTY?'':'<button class="ov-ren" data-a="ov-rename" title="Rename project" aria-label="Rename project">✏️</button>'}</h2><p class="mut">Project overview</p></div><div class="row">${aiBtn}<button class="btn alt ov-hico" data-a="timetable-open" title="Timetable" aria-label="Timetable">${ic('calendar')}</button><button class="btn alt ov-hico" data-a="obs-open" title="Obsidian notes" aria-label="Obsidian notes">${ic('obsidian')}</button><button class="btn alt ov-hico" data-a="projects" title="Switch project" aria-label="Switch project">${ic('folder')}</button></div></div>
+  const ntBtn=ntBellBtnHTML();
+  app.innerHTML=`<div class="dashboard-head ov-head-row"><div><h2 id="ov-head">📁 <span>${esc(PNAME)}</span>${EMPTY?'':'<button class="ov-ren" data-a="ov-rename" title="Rename project" aria-label="Rename project">✏️</button>'}</h2><p class="mut">Project overview</p></div><div class="row">${ntBtn}${aiBtn}<button class="btn alt ov-hico" data-a="timetable-open" title="Timetable" aria-label="Timetable">${ic('calendar')}</button><button class="btn alt ov-hico" data-a="obs-open" title="Obsidian notes" aria-label="Obsidian notes">${ic('obsidian')}</button><button class="btn alt ov-hico" data-a="projects" title="Switch project" aria-label="Switch project">${ic('folder')}</button></div></div>
   <div class="ov-kpis">${kpi(`${tried}<i>/${all.t}</i>`,'questions tried','home','','',all.t?(tried?(all.t-tried)+' left to try':'Tap to start'):'Add notes to make questions',ring)}${kpi(tried?acc+'%':'Not yet','right so far','home',accCls,'target',tried?(all.w?all.w+' wrong to review':'No wrong answers 🎉'):'Answer a few to see')}${kpi(tu?(tasks.length||'All clear'):'–',tu?(tasks.length?'to-do left':'no to-dos'):'sign in for to-do',tu?'tracker-open':'see-login',tu&&!tasks.length?' quiet':'','clipboard',tu?(nextTask?'Next: '+esc(nextTask.text):'Add a task in Tracker'):'')}${kpi(next?esc(ovWhen(nIn)):'Add date',next?'until '+esc(next.title):'next test','ov-jump',next&&nIn<=7?' soon':(next?'':' quiet'),'calendar',next?esc(ovDay(next.date).toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short'})):'Get a countdown')}</div>
   <div class="gap"></div>
   <div class="ov-grid">
@@ -18260,6 +18296,8 @@ function fabItems(){
   const aiOK=!!(chat&&ASKQ&&VIEW!=='gate'&&app.firstElementChild);
   return [
     ['search',ic('search'),'Search',true,typeof CMD!=='undefined'&&CMD.open,ISADMIN?'Jump to any page (incl. Admin)':'Jump to any page'],
+    ['reminders','🔔','Today & Reminders',true,!!document.getElementById('nt-bd'),ntPendingCount()?ntPendingCount()+' pending today':'Notes, to-dos & alerts'],
+    ['voice','🎙️','AI Voice Chat',!!FEAT.ai,!!document.getElementById('vc-bd'),'Speak with Revi & hear replies'],
     ['ai','AI','Revi',aiOK,CHATOPEN,aiOK?'':'Open a question or Study to ask'],
     ['calc','＋−','Calculator',true,!!(calc&&!calc.hidden),''],
     ['timer','⏱','Timer',true,!!document.getElementById('timer-panel')&&!document.getElementById('timer-panel').hidden,timer.run||timerLeft()<timer.len?fmtT(timerLeft())+(timer.run?' left':' paused'):''],
@@ -18322,6 +18360,8 @@ function placeFabMenu(){
 addEventListener('resize',placeFabMenu);
 function fabPick(id){
   if(id==='search'){cmdOpen();return}
+  if(id==='reminders'){ntOpenModal('today');return}
+  if(id==='voice'){vcOpen();return}
   if(id==='unpin'){unpinAllTools();return}
   if(id==='chat'){FR.msg='';FR.chat=FR.rows?.length===1?FR.rows[0].uid:null;if(FR.rows==null&&!FR.busy)FR.chat='__first';friendsPage();window.scrollTo(0,0);return}
   if(id==='ai'){if(CHATOPEN){chatClose();return}document.getElementById('chatfab')?.click();return}
@@ -20212,6 +20252,7 @@ async function tkDirCollectMd(dir,prefix='',depth=0,out=[]){
   if(depth>2||out.length>=60)return out;
   for await(const entry of dir.values()){
     if(entry.name.startsWith('.'))continue;
+    if(/\b(backup|archive|old|copy|export)\b/i.test(entry.name))continue;
     if(entry.kind==='directory')await tkDirCollectMd(entry,prefix+entry.name+'/',depth+1,out);
     else if(/\.md$/i.test(entry.name))out.push({name:entry.name,rel:prefix+entry.name,handle:entry});
     if(out.length>=60)break;
@@ -20772,7 +20813,7 @@ const HELP_GUIDE=[
   ['📚','Doing a quiz',['Open <b>Quiz</b>, tap the labs or topics you want, and choose the type (Single answer, Multiple answers or SAQ).','<b>▶ Start</b> begins a new set. <b>⏯ Resume</b> carries on where you stopped. <b>⚙ Settings</b> sets the limit, order and timer.','Each new Start clears your old answers for those labs, so you start fresh. To practise only mistakes, pick <b>Only my wrong ones</b> first.','After answering, read the explanation. Tap a number in the tracker to look back at any question.']],
   ['🗓','Timeline (tests and deadlines)',['On the Project page, type what it is and the date in any form: <i>23/11</i>, <i>23 Nov 2026</i>, <i>next Fri</i>, <i>in 3 days</i> or <i>week 6 Sun</i>.','<b>Import timetable</b> reads PDFs, screenshots, photos and CSV spreadsheets. Check the results from images before saving. Download the PDF review as a CSV to edit it outside the site.','Always check the list it finds: tick what to add, fix any date, then save the selected rows. Releases start unticked. Export the saved timeline as CSV and keep the ID column to update existing dates on re-import.','If a plan only says "Week 8", set <b>Week 1 starts on</b> and the dates fill in.']],
   ['📋','Tracker',['Keep a to-do list and the steps you did for a project.','Your next to-do shows on the Project page.']],
-  ['🎮','Games',['<b>Anime quiz</b>: guess from a picture, an opening or a character.','<b>Karaoke</b>: search an anime (AOT, Demon Slayer, "jjk op 2") or a song, pick it, then press Start and sing. Use headphones so the mic hears only you.','<b>Manga</b>: Mihon-style reader with Library, search, Local CBZ/ZIP/images and optional MangaDex source via a free Cloudflare Worker.','<b>Chess</b> and <b>Puzzles</b> (Sudoku, Mines, Block Drop).','Every game gives <b>coins</b>. Your total shows on Games and Profile; tap it to see the coins leaderboard.']],
+  ['🎮','Games',['<b>Anime quiz</b>: guess from a picture, an opening or a character.','<b>K Sing</b>: search an anime (AOT, Demon Slayer, "jjk op 2") or a song, pick it, then press Start and sing with English lyrics or pair your phone as a mic.','<b>Manga</b>: Mihon-style reader with Library, search, Local CBZ/ZIP/images and optional MangaDex source via a free Cloudflare Worker.','<b>Chess</b> and <b>Puzzles</b> (Sudoku, Mines, Block Drop).','Every game gives <b>coins</b>. Your total shows on Games and Profile; tap it to see the coins leaderboard.']],
   ['✨','AI help',['Add an AI in <b>Profile → Settings → AI</b> to ask about a question or make new questions from your notes.','Revi sees the page you are on, so you can ask "what does this mean?". Attach a picture, PDF, Word, PowerPoint or code file with the paperclip, or paste a screenshot. Files are read on your device and sent only with that message; they are not saved. Paste a link and Revi reads the page (public pages only), using the free Jina Reader.','AI answers can be wrong. Check them against your notes.']],
   ['💬','Feedback and bugs',['Found a problem or have an idea? Open <b>Help → Feedback</b>, pick Bug, Idea or Other, and write what happened.','The page you were on, the app version and your browser are added for you.','Your reports show below the form with their status: New, In progress, Fixed or Won’t fix.']],
   ['🔒','Your data',['Your answers and timeline are saved in this browser. Signing in keeps a copy in your account.','Use <b>Export / Import</b> on the Quiz page to move or back up a project.']]
@@ -20888,7 +20929,7 @@ function updateAppView(){
   if(VIEW!=='guess'){pauseGuessClock();if(songPreviewTick!=null)stopSongPreview()}
   /* not signed in (or a guest player): only the sign-in page, the live game and (signed out) the Games pages are allowed */
   let locked=false;try{locked=GATE&&(!SY.user||SY.user.isAnonymous)}catch(e){}
-  if(locked&&!['gate','live','tkview'].includes(VIEW)&&!(VIEW==='chess'&&GUEST&&CH?.online)&&!(signedOutVisitor()&&OPEN_VIEWS.includes(VIEW))){if(GUEST&&liveGame?.room){VIEW='live';return drawLiveGame()}return gate()}
+  if(locked&&!['gate','live','tkview','mic-remote'].includes(VIEW)&&!(VIEW==='chess'&&GUEST&&CH?.online)&&!(signedOutVisitor()&&OPEN_VIEWS.includes(VIEW))){if(GUEST&&liveGame?.room){VIEW='live';return drawLiveGame()}return gate()}
   if(VIEW==='tracker'&&!trackerUser())return trackerPage(); /* signed out while on the Tracker */
   if(VIEW!=='live'&&!(VIEW==='chess'&&GUEST))document.body.classList.remove('kp-on');
   updateNavigation();
@@ -20972,7 +21013,7 @@ function cmdCatalog(){
     {t:'Anime Watch',k:'stream episodes airing anilist',cat:'Fun',ic:'tv',go:()=>animeWatchPage()},
     {t:'Anime Quiz',k:'scene opening character guess',cat:'Game',ic:'tv',go:()=>guessAction('guess-mode',{dataset:{v:'scene'}})},
     {t:'Anime Rhythm',k:'beat tapper music game',cat:'Game',ic:'zap',go:()=>arcOpen('rhythm')},
-    {t:'Karaoke',k:'sing lyrics romaji pitch',cat:'Game',ic:'music',go:()=>arcOpen('karaoke')},
+    {t:'K Sing',k:'karaoke sing lyrics english romaji pitch mic',cat:'Game',ic:'music',go:()=>arcOpen('karaoke')},
     {t:'Chess',k:'board solo online',cat:'Game',ic:'trophy',go:()=>{chessPage();chAiTurn()}},
     {t:'Puzzles — Sudoku',k:'numbers grid',cat:'Game',ic:'pencil',go:()=>arcOpen('sudoku')},
     {t:'Puzzles — Mines',k:'minesweeper flags',cat:'Game',ic:'flag',go:()=>arcOpen('mines')},
@@ -21167,7 +21208,7 @@ const NAV_LAYOUT_KEY='amlq-nav-layout';
 const NAV_ADDABLE_PAGES=[
   ['overview','Project','folder'],['home','Quiz','book'],['tracker','Tracker','clipboard'],['timetable','Timetable','calendar'],
   ['games','Games','gamepad'],['manga','Manga','book'],['anime-watch','Anime','tv'],['watch-folder','Smart Watch Folder','film'],
-  ['anime-play','Anime Quiz','tv'],['chess','Chess','trophy'],['puzzles','Puzzles','puzzle'],['karaoke','Karaoke','music'],['rhythm','Anime Rhythm','zap'],
+  ['anime-play','Anime Quiz','tv'],['chess','Chess','trophy'],['puzzles','Puzzles','puzzle'],['karaoke','K Sing','music'],['rhythm','Anime Rhythm','zap'],
   ['profile','Profile','user'],['settings','Settings','gear'],['friends','Friends','users'],['leaderboard','Leaderboard','trophy'],['help','Help','help']
 ];
 const navDefaultLayout=()=>[
@@ -21954,6 +21995,9 @@ else if(action==='helper-copy-cmd'){navigator.clipboard?.writeText(`"${MUSIC_HEL
   else if(a==='syncnow'){if(SY.user){syncStatus('Syncing…');syncStart()}}
   else if(a==='settings'){settings();window.scrollTo(0,0)}
   else if(a==='quiz-timer-set'){ls.set(TIMER_KEY,+b.dataset.v||0);settings();const st=document.getElementById('quiz-timer-status');if(st)st.textContent=+b.dataset.v?`Saved: ${b.dataset.v} seconds per question.`:'Timer off for new quizzes.'}
+  else if(a==='nt-open'){ntOpenModal('today')}
+  else if(a==='km-pair'){kmOpenPairModal()}
+  else if(a==='vc-open'){vcOpen()}
   else if(a==='fsync-on'){ls.set('amlq-folder-sync-on',b.dataset.v==='1');settings()}
   else if(a==='fsync-ms'){ls.set('amlq-folder-sync-ms',Number(b.dataset.v)||86400000);settings()}
   else if(a==='chat-ret'){ls.set(CHAT_RETENTION,+b.dataset.v||0);expireChatHistory();settings()}
@@ -22341,7 +22385,7 @@ function handleGoogleSession(user){
     return;
   }
   AUTH_SCREEN.mode='login';
-  if(GATE){ENTERED=false;closeModal();CHATOPEN=false;chatUI();if(VIEW!=='tkview'&&(!signedOutVisitor()||!OPEN_VIEWS.includes(VIEW)))gate()}
+  if(GATE){ENTERED=false;closeModal();CHATOPEN=false;chatUI();if(VIEW!=='tkview'&&VIEW!=='mic-remote'&&(!signedOutVisitor()||!OPEN_VIEWS.includes(VIEW)))gate()}
   else{syncStatus('');if(VIEW==='settings')settings()}
 }
 function requireAppRegistration(){
@@ -22384,10 +22428,20 @@ function activateAppRegistration(user,data){
 async function checkAppRegistration(user){
   if(AUTH_SCREEN.user!==user||AUTH_SCREEN.checking)return;
   const cached=ls.get(APP_REG_CACHE,null);
-  if(!navigator.onLine&&cached?.uid===user.uid){
-    offlineAppSession=true;SY.user=user;registrationName=cached.name||'';
-    syncStatus('Offline · progress is saved on this device.');
-    enterApp();checkTimelineReminders();return;
+  if(cached?.uid===user.uid){
+    /* Optimistic instant restore on reload so signed-in users never see the sign-in/sign-up screen */
+    if(!navigator.onLine){
+      offlineAppSession=true;SY.user=user;registrationName=cached.name||'';
+      syncStatus('Offline · progress is saved on this device.');
+      enterApp();checkTimelineReminders();return;
+    }
+    activateAppRegistration(user,cached);
+    SY.fs.getDocFromServer(memberRef(user.uid)).then(snapshot=>{
+      if(AUTH_SCREEN.user!==user)return;
+      if(!snapshot.exists())requireAppRegistration();
+      else if(snapshot.data()?.name)ls.set(APP_REG_CACHE,{uid:user.uid,name:snapshot.data().name});
+    }).catch(()=>{});
+    return;
   }
   AUTH_SCREEN.checking=true;AUTH_SCREEN.retry=false;
   syncStatus('Checking your registration…');
@@ -22468,7 +22522,7 @@ async function syncDeleteAccount(){
   try{ls.del(SON);rawSet(SUID,'""')}catch{}
   alert('Your account and saved data were deleted.');location.reload();
 }
-async function syncSignOut(){if(!SY.ready)return;await syncPush();chForgetRoom();chOnlineStop();ls.del(SON);await SY.au.signOut(SY.auth);syncStatus('Signed out. This device no longer has your data; sign in again to get it back.');if(GATE){location.reload()}else settings()}
+async function syncSignOut(){if(!SY.ready)return;await syncPush();chForgetRoom();chOnlineStop();ls.del(SON);ls.del(APP_REG_CACHE);try{rawSet(SUID,'""')}catch{}await SY.au.signOut(SY.auth);syncStatus('Signed out. This device no longer has your data; sign in again to get it back.');if(GATE){location.reload()}else settings()}
 /* ---------- Admin: roles live in Firestore (admins/{uid}); the rules in firestore/admin.rules enforce them ---------- */
 /* Four account types. Super admin = the owner UID set by hand in Firebase (restrictedAnimeControl/manager); admin = admins/{uid};
    user = any signed-in Google account; guest = signed out or a live-game nickname (anonymous). */
@@ -23216,7 +23270,7 @@ async function checkTimelineReminders(){
 }
 const FEAT_INFO=[
   ['ai','AI','Revi chat, AI questions & timetable import','bot','ai revi chat gemini openrouter'],
-  ['games','Games','Anime Quiz, Chess, Puzzles, Karaoke & coins','gamepad','games anime chess puzzles karaoke rhythm'],
+  ['games','Games','Anime Quiz, Chess, Puzzles, K Sing & coins','gamepad','games anime chess puzzles karaoke k sing rhythm'],
   ['manga','Manga','Manga reader, library & offline chapters','book','manga mihon reader cbz chapters'],
   ['obsidian','Obsidian','Sync notes from your Obsidian vault','obsidian','obsidian markdown vault notes']
 ];
@@ -23296,14 +23350,460 @@ function enterApp(){
   if(PENDING_VIEW)tkViewOpen();else if(PENDING_JOIN||PENDING_CHESS||PENDING_FRIEND||spotOpen||!restoreTabView())landing();
 }
 setInterval(()=>{if(ENTERED)expireChatHistory()},3600000);
-if(GATE){
-  gate();
-  syncLoad().then(()=>{
-    if(!SY.ready&&VIEW==='live'&&liveGame?.joinOnly){
-      liveGame.status='Could not connect. Check your internet and try again.';drawLiveGame();return;
+/* ---------- Today/Tomorrow Notes, To-Dos & Reminder Notifications (NT) ---------- */
+const NT_KEY='amlq-daily-notes',NT_LOG_KEY='amlq-notif-log';
+const ntTodayIso=()=>ovIso(new Date());
+const ntTmrIso=()=>{const d=new Date();d.setDate(d.getDate()+1);return ovIso(d)};
+const ntLoad=()=>{const a=ls.get(NT_KEY,[]);return Array.isArray(a)?a:[]};
+const ntSave=a=>ls.set(NT_KEY,a.slice(0,200));
+const ntLogLoad=()=>{const a=ls.get(NT_LOG_KEY,[]);return Array.isArray(a)?a:[]};
+function ntPushLog(title,body){
+  const log=ntLogLoad();
+  log.unshift({id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),title,body,at:Date.now(),read:false});
+  ls.set(NT_LOG_KEY,log.slice(0,40));
+}
+function ntPendingCount(){
+  const tod=ntTodayIso(),tmr=ntTmrIso();
+  const items=ntLoad().filter(x=>!x.done&&(x.day===tod||x.day===tmr)).length;
+  const unread=ntLogLoad().filter(x=>!x.read).length;
+  return items+unread;
+}
+function ntBellBtnHTML(){
+  const n=ntPendingCount();
+  return `<button class="btn alt ov-hico" data-a="nt-open" title="Today/Tomorrow notes, to-dos &amp; notifications" aria-label="Reminders and notifications">🔔${n?`<span class="nt-dot">${n>99?'99+':n}</span>`:''}</button>`;
+}
+function ntBeep(){
+  try{
+    const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+    const c=new AC(),o=c.createOscillator(),g=c.createGain();
+    o.type='sine';o.frequency.setValueAtTime(660,c.currentTime);o.frequency.exponentialRampToValueAtTime(880,c.currentTime+0.12);
+    g.gain.setValueAtTime(0.08,c.currentTime);g.gain.exponentialRampToValueAtTime(0.001,c.currentTime+0.28);
+    o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+0.3);
+    setTimeout(()=>c.close().catch(()=>{}),450);
+  }catch{}
+}
+function ntShowPop(item){
+  document.getElementById('nt-pop')?.remove();
+  const el=document.createElement('div');
+  el.id='nt-pop';el.className='nt-pop';el.setAttribute('role','alert');
+  el.innerHTML=`<div class="nt-pop-h"><b>🔔 Reminder</b><button type="button" class="ov-mx" data-ntp="close" aria-label="Dismiss" style="width:26px;height:26px">✕</button></div>
+    <p>${esc(item.text)}</p>
+    <div class="nt-pop-acts">
+      ${item.id?`<button type="button" class="chip" data-ntp="snooze">Snooze 15m</button><button type="button" class="btn" data-ntp="done">✓ Done</button>`:''}
+      <button type="button" class="chip" data-ntp="close">Dismiss</button>
+    </div>`;
+  document.body.append(el);
+  ntBeep();
+  const auto=setTimeout(()=>el.remove(),15000);
+  el.addEventListener('click',ev=>{
+    const b=ev.target.closest('[data-ntp]');if(!b)return;
+    clearTimeout(auto);
+    const act=b.dataset.ntp;
+    if(act==='done'&&item.id){
+      ntSave(ntLoad().map(x=>x.id===item.id?{...x,done:true,notified:true}:x));
+      if(VIEW==='overview')overviewPage();
+    }else if(act==='snooze'&&item.id){
+      const d=new Date(Date.now()+15*60000);
+      const hh=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+      ntSave(ntLoad().map(x=>x.id===item.id?{...x,day:ovIso(d),time:hh,notified:false}:x));
+      fileResult('Reminder','Snoozed for 15 minutes.');
     }
-    if((!SY.user||SY.user.isAnonymous)&&VIEW==='gate')gate();
+    el.remove();
   });
+}
+function ntFireBrowserNotif(title,body){
+  if('Notification' in window&&Notification.permission==='granted'){
+    try{new Notification(title,{body,icon:'./icons/icon-192.png'})}catch{}
+  }
+}
+function ntCheckReminders(){
+  const now=new Date(),today=ovIso(now);
+  const nowHM=String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');
+  const list=ntLoad();let changed=false;
+  for(const it of list){
+    if(it.done||it.notified||!it.day)continue;
+    const dueDay=it.day<today||(it.day===today&&(!it.time?nowHM>='09:00':it.time<=nowHM));
+    if(dueDay){
+      it.notified=true;changed=true;
+      const lbl=(it.kind==='note'?'Note':'To-do')+(it.time?' · '+it.time:'');
+      ntPushLog(lbl,it.text);
+      ntFireBrowserNotif('LockInLah · '+lbl,it.text);
+      ntShowPop(it);
+    }
+  }
+  if(changed)ntSave(list);
+}
+setInterval(ntCheckReminders,30000);
+function ntOpenModal(startTab='today'){
+  document.getElementById('nt-bd')?.remove();
+  const bd=document.createElement('div');bd.id='nt-bd';bd.className='ov-mbd';
+  let tab=startTab||'today',addDay=startTab==='tmr'?'tmr':'today',addKind='todo';
+  const render=()=>{
+    const tod=ntTodayIso(),tmr=ntTmrIso(),all=ntLoad();
+    const todList=all.filter(x=>x.day===tod),tmrList=all.filter(x=>x.day===tmr);
+    const log=ntLogLoad();
+    const nPerm='Notification' in window?Notification.permission:'unsupported';
+    let body='';
+    if(tab==='notifs'){
+      body=`<div class="row" style="justify-content:space-between;align-items:center">
+        ${nPerm==='granted'?'<small class="mut">✓ Browser notifications enabled</small>':nPerm==='denied'?'<small class="mut">Browser notifications blocked in site settings</small>':nPerm==='default'?'<button type="button" class="btn" style="min-height:32px;padding:4px 12px;font-size:12.5px" data-nt="perm">🔔 Enable browser notifications</button>':'<small class="mut">In-app notifications active</small>'}
+        ${log.length?'<button type="button" class="chip" style="min-height:30px;padding:3px 10px;font-size:12px" data-nt="clear-log">Clear</button>':''}
+      </div>
+      <ul class="nt-list">${log.length?log.map(x=>`<li class="nt-row"><div class="nt-row-b"><b>${esc(x.title)}</b><small>${esc(x.body)}</small><small>${new Date(x.at).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}</small></div></li>`).join(''):'<li class="mut" style="font-size:13px;padding:12px 4px">No notifications yet. Add a Today or Tomorrow item with a reminder time!</li>'}</ul>`;
+    }else{
+      const shown=tab==='today'?todList:tmrList;
+      body=`<form class="nt-add" id="nt-form">
+        <div class="nt-add-row"><input id="nt-text" type="text" maxlength="160" placeholder="Add a note or to-do for ${addDay==='today'?'Today':'Tomorrow'}…" required><button type="submit" class="btn" style="min-height:36px;padding:4px 14px;font-size:13px">＋ Add</button></div>
+        <div class="nt-add-row">
+          <div class="tt-seg"><button type="button" class="${addDay==='today'?'on':''}" data-nt="day" data-v="today">Today</button><button type="button" class="${addDay==='tmr'?'on':''}" data-nt="day" data-v="tmr">Tomorrow</button></div>
+          <div class="tt-seg"><button type="button" class="${addKind==='todo'?'on':''}" data-nt="kind" data-v="todo">To-do</button><button type="button" class="${addKind==='note'?'on':''}" data-nt="kind" data-v="note">Note</button></div>
+          <input id="nt-time" type="time" aria-label="Reminder time" title="Optional reminder time">
+          <button type="button" class="chip" style="min-height:30px;padding:3px 8px;font-size:11.5px" data-nt="tpre" data-v="1h">In 1 hr</button>
+          <button type="button" class="chip" style="min-height:30px;padding:3px 8px;font-size:11.5px" data-nt="tpre" data-v="20:00">8 PM</button>
+        </div>
+      </form>
+      <ul class="nt-list">${shown.length?shown.map(it=>`<li class="nt-row${it.done?' done':''}">
+        ${it.kind==='todo'?`<input type="checkbox" class="ov-done-cb" data-nt-chk="${esc(it.id)}"${it.done?' checked':''} aria-label="Mark done">`:'<span aria-hidden="true">📝</span>'}
+        <div class="nt-row-b"><b>${esc(it.text)}</b><small>${it.kind==='note'?'Note':'To-do'}${it.time?' · 🔔 '+esc(it.time):''}${it.notified&&!it.done?' · Reminded':''}</small></div>
+        <button type="button" class="ov-chk-del" data-nt="del" data-v="${esc(it.id)}" title="Delete" aria-label="Delete">✕</button>
+      </li>`).join(''):`<li class="mut" style="font-size:13px;padding:12px 4px">Nothing for ${tab==='today'?'Today':'Tomorrow'} yet.</li>`}</ul>`;
+    }
+    bd.innerHTML=`<div class="ov-mcard" id="nt-modal" role="dialog" aria-modal="true" aria-label="Reminders and daily notes">
+      <div class="ov-mhead"><h3>🔔 Daily Notes &amp; Reminders</h3><button type="button" class="ov-mx" data-nt="close" aria-label="Close">✕</button></div>
+      <div class="tt-seg" style="width:100%;display:grid;grid-template-columns:repeat(3,1fr)">
+        <button type="button" class="${tab==='today'?'on':''}" data-nt="tab" data-v="today">Today (${todList.filter(x=>!x.done).length})</button>
+        <button type="button" class="${tab==='tmr'?'on':''}" data-nt="tab" data-v="tmr">Tomorrow (${tmrList.filter(x=>!x.done).length})</button>
+        <button type="button" class="${tab==='notifs'?'on':''}" data-nt="tab" data-v="notifs">Alerts (${log.length})</button>
+      </div>
+      ${body}
+    </div>`;
+    bd.querySelector('#nt-form')?.addEventListener('submit',ev=>{
+      ev.preventDefault();
+      const txt=(bd.querySelector('#nt-text')?.value||'').trim().slice(0,160);if(!txt)return;
+      const tm=(bd.querySelector('#nt-time')?.value||'').trim();
+      const day=addDay==='tmr'?ntTmrIso():ntTodayIso();
+      const list=ntLoad();
+      list.unshift({id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),text:txt,day,time:tm,kind:addKind,done:false,notified:false,createdAt:Date.now()});
+      ntSave(list);
+      tab=addDay==='tmr'?'tmr':'today';
+      render();
+      if(VIEW==='overview')overviewPage();
+    });
+  };
+  render();document.body.append(bd);
+  bd.addEventListener('change',ev=>{
+    const cb=ev.target.closest('[data-nt-chk]');if(!cb)return;
+    ntSave(ntLoad().map(x=>x.id===cb.dataset.ntChk?{...x,done:cb.checked}:x));
+    render();if(VIEW==='overview')overviewPage();
+  });
+  bd.addEventListener('click',async ev=>{
+    if(ev.target===bd){bd.remove();return}
+    const b=ev.target.closest('[data-nt]');if(!b)return;
+    const act=b.dataset.nt,v=b.dataset.v||'';
+    if(act==='close'){bd.remove();return}
+    if(act==='tab'){
+      tab=v;
+      if(tab==='notifs'){ls.set(NT_LOG_KEY,ntLogLoad().map(x=>({...x,read:true})));if(VIEW==='overview')overviewPage()}
+      render();return;
+    }
+    if(act==='day'){addDay=v;render();return}
+    if(act==='kind'){addKind=v;render();return}
+    if(act==='tpre'){
+      const inp=bd.querySelector('#nt-time');if(!inp)return;
+      if(v==='1h'){const d=new Date(Date.now()+3600000);inp.value=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}
+      else inp.value=v;
+      return;
+    }
+    if(act==='del'){ntSave(ntLoad().filter(x=>x.id!==v));render();if(VIEW==='overview')overviewPage();return}
+    if(act==='clear-log'){ls.set(NT_LOG_KEY,[]);render();if(VIEW==='overview')overviewPage();return}
+    if(act==='perm'&&'Notification' in window){
+      try{await Notification.requestPermission()}catch{}
+      render();
+    }
+  });
+  const onKey=ev=>{if(ev.key==='Escape'){bd.remove();document.removeEventListener('keydown',onKey)}};
+  document.addEventListener('keydown',onKey);
+}
+
+/* ---------- K Sing Phone-as-Microphone WebRTC Pairing (KM) ---------- */
+const KM={code:'',pc:null,unsub:null,remoteStream:null,audioEl:null,monitor:true,status:'idle',localStream:null,muted:false,raf:0};
+function kmClose(){
+  if(KM.raf)cancelAnimationFrame(KM.raf);KM.raf=0;
+  try{KM.unsub?.()}catch{}KM.unsub=null;
+  try{KM.pc?.close()}catch{}KM.pc=null;
+  if(KM.audioEl){try{KM.audioEl.pause();KM.audioEl.srcObject=null;KM.audioEl.remove()}catch{}KM.audioEl=null}
+  if(KM.localStream){KM.localStream.getTracks().forEach(t=>t.stop());KM.localStream=null}
+  KM.remoteStream=null;KM.code='';KM.status='idle';
+}
+async function kmStartHost(){
+  kmClose();
+  const chars='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let code='';for(let i=0;i<6;i++)code+=chars[Math.floor(Math.random()*chars.length)];
+  KM.code=code;KM.status='waiting';
+  kmRenderModal();
+  await syncLoad();
+  if(!SY.fs||!SY.db){KM.status='Sign in or check internet to connect Phone Mic.';kmRenderModal();return}
+  if(!SY.user&&SY.au&&SY.auth){try{await SY.au.signInAnonymously(SY.auth)}catch{}}
+  const ref=SY.fs.doc(SY.db,'liveRooms','MIC-'+code);
+  const pc=KM.pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'}]});
+  const hostIce=[];
+  pc.onicecandidate=e=>{if(e.candidate){hostIce.push(e.candidate.toJSON());SY.fs.setDoc(ref,{hostIce},{merge:true}).catch(()=>{})}};
+  pc.ontrack=e=>{
+    KM.remoteStream=e.streams[0]||new MediaStream([e.track]);
+    KM.status='connected';
+    const aud=KM.audioEl=document.createElement('audio');
+    aud.srcObject=KM.remoteStream;aud.autoplay=true;aud.muted=!KM.monitor;
+    document.body.append(aud);aud.play().catch(()=>{});
+    fileResult('K Sing Phone Mic','📱 Phone microphone connected!');
+    kmRenderModal();
+    if(VIEW==='arcade'&&ARC.game==='karaoke')arcPage();
+  };
+  pc.onconnectionstatechange=()=>{if(['disconnected','failed','closed'].includes(pc.connectionState)){KM.status='disconnected';kmRenderModal()}};
+  await SY.fs.setDoc(ref,{kind:'mic',createdAt:Date.now(),hostIce:[],phoneIce:[]});
+  const addedIce=new Set();
+  KM.unsub=SY.fs.onSnapshot(ref,async snap=>{
+    const d=snap.data();if(!d)return;
+    if(d.offer&&!pc.currentRemoteDescription){
+      try{
+        await pc.setRemoteDescription(new RTCSessionDescription(d.offer));
+        const ans=await pc.createAnswer();
+        await pc.setLocalDescription(ans);
+        await SY.fs.setDoc(ref,{answer:{type:ans.type,sdp:ans.sdp}},{merge:true});
+      }catch(err){KM.status='error';kmRenderModal()}
+    }
+    for(const c of Array.isArray(d.phoneIce)?d.phoneIce:[]){
+      const k=JSON.stringify(c);
+      if(!addedIce.has(k)&&pc.remoteDescription){addedIce.add(k);pc.addIceCandidate(new RTCIceCandidate(c)).catch(()=>{})}
+    }
+  });
+}
+function kmRenderModal(){
+  const bd=document.getElementById('km-bd');if(!bd)return;
+  const url=LIVE_SITE+'?mic='+encodeURIComponent(KM.code);
+  bd.innerHTML=`<div class="ov-mcard" role="dialog" aria-modal="true" aria-label="Phone as Microphone">
+    <div class="ov-mhead"><h3>📱 Use Phone as Mic</h3><button type="button" class="ov-mx" data-km="close" aria-label="Close">✕</button></div>
+    ${KM.status==='connected'?`
+      <p style="margin:0;color:var(--ok);font-weight:600;text-align:center">✓ Phone microphone connected!</p>
+      <p class="mut" style="margin:0;font-size:13px;text-align:center">Your phone's mic is now active for K Sing pitch scoring.</p>
+      <label class="row" style="justify-content:center;gap:8px;font-size:13.5px;cursor:pointer"><input type="checkbox" id="km-mon"${KM.monitor?' checked':''}> Hear my voice on laptop speakers</label>
+      <div class="ov-mfoot"><button type="button" class="btn alt" style="color:var(--no)" data-km="disc">Disconnect</button><div class="ov-mfoot-r"><button type="button" class="btn" data-km="close">Done</button></div></div>
+    `:`
+      <p class="mut" style="margin:0;font-size:13px;text-align:center">Scan this QR code with your phone camera, or open LockInLah on your phone and enter the code:</p>
+      <div id="km-qr" class="mic-qr"><p class="mut">Making QR…</p></div>
+      <div class="mic-code">${esc(KM.code||'……')}</div>
+      <p class="mut" style="margin:0;font-size:12.5px;text-align:center" role="status">${KM.status==='waiting'?'⏳ Waiting for your phone to connect…':esc(KM.status)}</p>
+      <div class="ov-mfoot"><button type="button" class="chip" data-km="copy">📋 Copy link</button><div class="ov-mfoot-r"><button type="button" class="btn alt" data-km="close">Close</button></div></div>
+    `}
+  </div>`;
+  if(KM.code&&KM.status!=='connected'){
+    (async()=>{
+      try{
+        if(!QRLIB)QRLIB=(await import('https://cdn.jsdelivr.net/npm/qrcode@1.5.4/+esm')).default;
+        const svg=await QRLIB.toString(url,{type:'svg',margin:1,errorCorrectionLevel:'M',color:{dark:'#000000',light:'#ffffff'}});
+        const box=document.getElementById('km-qr');if(box)box.innerHTML=svg;
+      }catch{}
+    })();
+  }
+}
+async function kmOpenPairModal(){
+  document.getElementById('km-bd')?.remove();
+  const bd=document.createElement('div');bd.id='km-bd';bd.className='ov-mbd';
+  document.body.append(bd);
+  if(!KM.code||KM.status==='disconnected'||KM.status==='idle'){kmStartHost()}
+  else{kmRenderModal()}
+  bd.addEventListener('change',ev=>{
+    if(ev.target.id==='km-mon'){KM.monitor=ev.target.checked;if(KM.audioEl)KM.audioEl.muted=!KM.monitor}
+  });
+  bd.addEventListener('click',ev=>{
+    if(ev.target===bd){bd.remove();return}
+    const b=ev.target.closest('[data-km]');if(!b)return;
+    const act=b.dataset.km;
+    if(act==='close'){bd.remove();return}
+    if(act==='copy'){navigator.clipboard?.writeText(LIVE_SITE+'?mic='+KM.code);fileResult('Phone Mic','Pairing link copied!')}
+    if(act==='disc'){kmClose();bd.remove();if(VIEW==='arcade'&&ARC.game==='karaoke')arcPage()}
+  });
+}
+function micRemotePage(code){
+  VIEW='mic-remote';applyTheme();
+  const c=String(code||'').toUpperCase();
+  app.innerHTML=`<div class="gap"></div><section class="zone" style="max-width:420px;margin:0 auto;text-align:center;display:grid;gap:14px">
+    <h2 style="margin:0">🎤 K Sing · Phone Mic</h2>
+    <p class="mut" style="margin:0">Pairing code: <b style="color:var(--co);letter-spacing:2px">${esc(c)}</b></p>
+    <div class="mic-meter"><i id="km-lvl"></i></div>
+    <p id="km-rst" class="mut" role="status" style="margin:0">Tap Start Mic to stream your voice to your laptop.</p>
+    <div class="row" style="justify-content:center;gap:8px">
+      <button type="button" class="btn" id="km-go">🎤 Start Mic</button>
+      <button type="button" class="chip" id="km-mute" hidden>Mute</button>
+      <button type="button" class="btn alt" id="km-stop" hidden>Disconnect</button>
+    </div>
+  </section>`;
+  const stEl=document.getElementById('km-rst'),goBtn=document.getElementById('km-go'),mBtn=document.getElementById('km-mute'),sBtn=document.getElementById('km-stop'),lvl=document.getElementById('km-lvl');
+  goBtn.onclick=async()=>{
+    goBtn.disabled=true;stEl.textContent='Connecting to laptop…';
+    try{
+      await syncLoad();
+      if(!SY.user&&SY.au&&SY.auth)await SY.au.signInAnonymously(SY.auth).catch(()=>{});
+      const stream=KM.localStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
+      const pc=KM.pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'}]});
+      stream.getTracks().forEach(t=>pc.addTrack(t,stream));
+      const ref=SY.fs.doc(SY.db,'liveRooms','MIC-'+c);
+      const phoneIce=[];
+      pc.onicecandidate=e=>{if(e.candidate){phoneIce.push(e.candidate.toJSON());SY.fs.setDoc(ref,{phoneIce},{merge:true}).catch(()=>{})}};
+      const offer=await pc.createOffer();
+      await pc.setLocalDescription(offer);
+      await SY.fs.setDoc(ref,{offer:{type:offer.type,sdp:offer.sdp},phoneIce},{merge:true});
+      const addedIce=new Set();
+      KM.unsub=SY.fs.onSnapshot(ref,async snap=>{
+        const d=snap.data();if(!d)return;
+        if(d.answer&&!pc.currentRemoteDescription){await pc.setRemoteDescription(new RTCSessionDescription(d.answer))}
+        for(const ic2 of Array.isArray(d.hostIce)?d.hostIce:[]){
+          const k=JSON.stringify(ic2);
+          if(!addedIce.has(k)&&pc.remoteDescription){addedIce.add(k);pc.addIceCandidate(new RTCIceCandidate(ic2)).catch(()=>{})}
+        }
+      });
+      pc.onconnectionstatechange=()=>{
+        if(pc.connectionState==='connected')stEl.textContent='✓ Connected! Sing into your phone.';
+        else if(['disconnected','failed'].includes(pc.connectionState))stEl.textContent='Disconnected from laptop.';
+      };
+      const AC=window.AudioContext||window.webkitAudioContext;
+      if(AC){
+        const ctx=new AC(),an=ctx.createAnalyser();an.fftSize=256;
+        ctx.createMediaStreamSource(stream).connect(an);
+        const buf=new Uint8Array(an.frequencyBinCount);
+        const tick=()=>{an.getByteTimeDomainData(buf);let mx=0;for(let i=0;i<buf.length;i++){const v=Math.abs(buf[i]-128);if(v>mx)mx=v}if(lvl)lvl.style.width=Math.min(100,mx*2.5)+'%';KM.raf=requestAnimationFrame(tick)};
+        tick();
+      }
+      goBtn.hidden=true;mBtn.hidden=false;sBtn.hidden=false;
+      stEl.textContent='Waiting for laptop to accept…';
+    }catch(e){goBtn.disabled=false;stEl.textContent='Could not start mic: '+(e?.message||'check mic permission')}
+  };
+  mBtn.onclick=()=>{KM.muted=!KM.muted;KM.localStream?.getAudioTracks().forEach(t=>t.enabled=!KM.muted);mBtn.textContent=KM.muted?'Unmute':'Mute';mBtn.classList.toggle('on',KM.muted)};
+  sBtn.onclick=()=>{kmClose();PENDING_MIC=null;stEl.textContent='Disconnected.';goBtn.hidden=false;goBtn.disabled=false;mBtn.hidden=true;sBtn.hidden=true};
+}
+
+/* ---------- AI Voice Chat Mode (VC) ---------- */
+const VC={state:'idle',rec:null,auto:true,rate:1,log:[]};
+function vcStopAll(){
+  try{VC.rec?.stop()}catch{}VC.rec=null;
+  try{window.speechSynthesis?.cancel()}catch{}
+  VC.state='idle';
+}
+function vcCleanSpeech(txt){
+  return String(txt||'').replace(/```[\s\S]*?```/g,' (code block) ').replace(/`([^`]+)`/g,'$1').replace(/[*_#>~[\]()]/g,' ').replace(/https?:\/\/\S+/g,'').replace(/\s+/g,' ').trim();
+}
+function vcOpen(){
+  if(!FEAT.ai){fileResult('AI Voice Chat','Turn on AI in Settings → Features first.');return}
+  document.getElementById('vc-bd')?.remove();
+  vcStopAll();
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  const hasAI=typeof SAMPLE==='function'&&!!SAMPLE;
+  const bd=document.createElement('div');bd.id='vc-bd';bd.className='ov-mbd';
+  const render=()=>{
+    const lbl=!hasAI?'Add an AI key in Settings → AI to start':VC.state==='listen'?'Listening… speak now':VC.state==='think'?'Thinking…':VC.state==='speak'?'Speaking…':'Tap the mic to speak';
+    bd.innerHTML=`<div class="ov-mcard vc-card" id="vc-modal" role="dialog" aria-modal="true" aria-label="AI Voice Chat">
+      <div class="ov-mhead"><h3>🎙️ AI Voice Chat</h3><button type="button" class="ov-mx" data-vc="close" aria-label="Close">✕</button></div>
+      <div class="vc-orb-wrap"><div class="vc-orb ${VC.state}">${VC.state==='listen'?'🎙️':VC.state==='think'?'✨':VC.state==='speak'?'🔊':'🎙️'}</div></div>
+      <p class="mut" id="vc-status" style="margin:0;font-weight:600">${esc(lbl)}</p>
+      <div class="vc-log" id="vc-log">${VC.log.length?VC.log.slice(-6).map(m=>`<div class="${m.r==='u'?'vc-u':'vc-a'}"><b>${m.r==='u'?'You':'Revi'}:</b> ${esc(m.t)}</div>`).join(''):'<span class="mut">Ask anything about your study notes, tests, or quizzes!</span>'}</div>
+      <div class="vc-ctrls">
+        ${!hasAI?'<button type="button" class="btn" data-vc="aisettings">Open AI Settings</button>':SR?`<button type="button" class="btn" data-vc="toggle">${VC.state==='listen'?'⏹ Stop listening':'🎙️ Speak'}</button>`:'<p class="mut" style="margin:0;font-size:12.5px">Speech recognition requires Chrome or Edge.</p>'}
+        ${VC.state==='speak'?'<button type="button" class="chip" data-vc="shush">⏹ Stop speaking</button>':''}
+        <button type="button" class="chip${VC.auto?' on':''}" data-vc="auto" title="Automatically listen again after AI finishes speaking">Auto-listen</button>
+        <button type="button" class="chip" data-vc="rate" title="Voice speed">${VC.rate}×</button>
+      </div>
+    </div>`;
+    const lg=bd.querySelector('#vc-log');if(lg)lg.scrollTop=lg.scrollHeight;
+  };
+  const speak=(text)=>{
+    const clean=vcCleanSpeech(text);
+    if(!('speechSynthesis' in window)||!clean){VC.state='idle';render();return}
+    window.speechSynthesis.cancel();
+    const u=new SpeechSynthesisUtterance(clean);
+    u.rate=VC.rate;u.lang='en-US';
+    VC.state='speak';render();
+    u.onend=()=>{VC.state='idle';render();if(VC.auto&&document.getElementById('vc-bd'))listen()};
+    u.onerror=()=>{VC.state='idle';render()};
+    window.speechSynthesis.speak(u);
+  };
+  const ask=async(said)=>{
+    VC.log.push({r:'u',t:said});VC.state='think';render();
+    try{
+      const ctx=PNAME?`Current study project: ${PNAME}. `:'';
+      const sys=`${ctx}You are Revi, a friendly spoken study tutor in LockInLah. Reply concisely in 2-4 natural spoken sentences (no markdown tables, bullet symbols, or code fences).`;
+      const hist=VC.log.slice(-8).map((m,i)=>({role:m.r==='u'?'user':'assistant',content:i===0&&m.r==='u'?sys+'\n\nStudent says: '+m.t:m.t}));
+      const res=await SAMPLE(hist,{cache:false,modelTier:'quick'});
+      const ans=(res&&res.text?res.text:'').trim()||'I did not catch a response. Please try again.';
+      VC.log.push({r:'a',t:ans});
+      if(!document.getElementById('vc-bd'))return;
+      speak(ans);
+    }catch(e){
+      VC.log.push({r:'a',t:'Sorry, I could not reach the AI right now.'});
+      VC.state='idle';render();
+    }
+  };
+  const listen=()=>{
+    if(!SR)return;
+    window.speechSynthesis?.cancel();
+    try{VC.rec?.stop()}catch{}
+    const rec=VC.rec=new SR();
+    rec.lang='en-US';rec.interimResults=true;rec.continuous=false;
+    VC.state='listen';render();
+    let finalTxt='';
+    rec.onresult=e=>{
+      let interim='';
+      for(let i=e.resultIndex;i<e.results.length;i++){
+        if(e.results[i].isFinal)finalTxt+=e.results[i][0].transcript;
+        else interim+=e.results[i][0].transcript;
+      }
+      const st=bd.querySelector('#vc-status');if(st&&(finalTxt||interim))st.textContent='“'+(finalTxt||interim)+'”';
+    };
+    rec.onerror=()=>{VC.state='idle';render()};
+    rec.onend=()=>{
+      VC.rec=null;
+      const said=finalTxt.trim();
+      if(said&&document.getElementById('vc-bd'))ask(said);
+      else{VC.state='idle';render()}
+    };
+    try{rec.start()}catch{VC.state='idle';render()}
+  };
+  render();document.body.append(bd);
+  if(SR&&hasAI)listen();
+  bd.addEventListener('click',ev=>{
+    if(ev.target===bd){vcStopAll();bd.remove();return}
+    const b=ev.target.closest('[data-vc]');if(!b)return;
+    const act=b.dataset.vc;
+    if(act==='close'){vcStopAll();bd.remove();return}
+    if(act==='aisettings'){vcStopAll();bd.remove();if(typeof aiSettings==='function')aiSettings();else settings();return}
+    if(act==='toggle'){if(VC.state==='listen'){try{VC.rec?.stop()}catch{};VC.state='idle';render()}else listen()}
+    else if(act==='shush'){window.speechSynthesis?.cancel();VC.state='idle';render()}
+    else if(act==='auto'){VC.auto=!VC.auto;render()}
+    else if(act==='rate'){VC.rate=VC.rate===1?1.15:VC.rate===1.15?0.9:1;render()}
+  });
+  const onKey=ev=>{if(ev.key==='Escape'){vcStopAll();bd.remove();document.removeEventListener('keydown',onKey)}};
+  document.addEventListener('keydown',onKey);
+}
+if(GATE){
+  const hadSession=!!(lsr(SUID,'')&&ls.get(APP_REG_CACHE,null));
+  if(PENDING_MIC){
+    micRemotePage(PENDING_MIC);
+    syncLoad();
+  }else if(hadSession&&!PENDING_VIEW&&!PENDING_JOIN&&!PENDING_CHESS){
+    /* Keep signed-in users off the Sign-in/Register screen while Firebase restores the session */
+    VIEW='boot';applyTheme();
+    app.innerHTML='<div style="min-height:60dvh;display:grid;place-items:center"><p class="mut" style="display:flex;align-items:center;gap:10px;font-size:14px"><img src="./icons/icon-64.png" width="24" height="24" alt="" style="border-radius:6px">Restoring your session…</p></div>';
+    syncLoad().then(()=>{
+      if(!SY.ready&&VIEW==='boot'){gate();return}
+      setTimeout(()=>{if(VIEW==='boot'&&(!SY.user||SY.user.isAnonymous))gate()},5000);
+    });
+  }else{
+    gate();
+    syncLoad().then(()=>{
+      if(!SY.ready&&VIEW==='live'&&liveGame?.joinOnly){
+        liveGame.status='Could not connect. Check your internet and try again.';drawLiveGame();return;
+      }
+      if((!SY.user||SY.user.isAnonymous)&&VIEW==='gate')gate();
+    });
+  }
 }
 else if(FIREBASE&&ls.get(SON,false)&&!(window.claude&&window.claude.use))syncLoad();
 if(window.claude&&window.claude.use)cdbStart();
@@ -23337,7 +23837,7 @@ if(!GATE)enterApp();
 
       <h2 id="privacy-device" tabindex="-1">Files, storage and permissions</h2>
       <p>Your browser stores preferences, progress, sign-in state and some files to make the app work between visits and offline. LockInLah reads selected files in the browser. Text you save to a signed-in project can sync to Firebase. Linked folders, local audio and video files, and Smart Watch Folder exports are handled on your device.</p>
-      <p>Karaoke requests microphone permission for local pitch scoring. You can revoke it in your browser. Timetable reminders use your browser’s notification permission. Manage reminders under <strong>Profile → Settings → Features</strong>.</p>
+      <p>K Sing requests microphone permission for local pitch scoring and optional Phone Mic pairing. You can revoke it in your browser. Reminders use your browser’s notification permission. Manage reminders under <strong>Profile → Settings → Features</strong>.</p>
 
       <h2 id="privacy-services" tabindex="-1">Optional services and sharing</h2>
       <ul>
