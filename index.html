@@ -414,13 +414,20 @@ h1:focus,h2:focus,h3:focus,[tabindex="-1"]:focus{outline:none}.start-timer b{dis
 .nt-day-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .nt-day-head h3{margin:0;font-size:15px;display:flex;align-items:center;gap:7px}
 .nt-day-head small{font-size:12px;color:var(--mut)}
-.nt-tp-card{max-width:340px!important;gap:12px!important}
-.nt-tp-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
-.nt-tp-grid button,.nt-tp-mins button{min-height:36px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:600 13px/1 inherit;cursor:pointer;transition:background .15s,border-color .15s}
-.nt-tp-grid button:hover,.nt-tp-mins button:hover{border-color:color-mix(in srgb,var(--co) 55%,var(--line))}
-.nt-tp-grid button.on,.nt-tp-mins button.on{background:var(--co);color:var(--coi);border-color:var(--co)}
-.nt-tp-mins{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
-.nt-tp-disp{text-align:center;font:700 22px/1.2 inherit;letter-spacing:.02em;color:var(--ink);padding:4px 0}
+.nt-tp-card{max-width:320px!important;gap:14px!important}
+.nt-tp-spin{display:grid;grid-template-columns:1fr auto 1fr auto;align-items:center;gap:8px;padding:10px 12px;border-radius:12px;background:var(--bg);border:1px solid var(--line)}
+.nt-tp-col{display:grid;justify-items:center;gap:4px}
+.nt-tp-col b{font:700 26px/1.1 inherit;font-variant-numeric:tabular-nums;color:var(--ink);min-width:36px;text-align:center}
+.nt-tp-step{all:unset;cursor:pointer;width:36px;height:28px;border-radius:8px;display:grid;place-items:center;color:var(--mut);font:700 14px/1 inherit;transition:background .15s,color .15s}
+.nt-tp-step:hover{background:color-mix(in srgb,var(--co) 16%,var(--zone));color:var(--ink)}
+.nt-tp-sep{font:700 22px/1 inherit;color:var(--mut)}
+.nt-tp-ap{display:grid;gap:4px}
+.nt-tp-ap button{all:unset;cursor:pointer;padding:6px 10px;border-radius:8px;font:700 12px/1 inherit;text-align:center;color:var(--mut);border:1px solid var(--line);background:var(--zone);transition:background .15s,color .15s}
+.nt-tp-ap button.on{background:var(--co);color:var(--coi);border-color:var(--co)}
+.nt-tp-pre{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.nt-tp-pre button{min-height:32px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:600 12px/1 inherit;cursor:pointer}
+.nt-tp-pre button:hover{border-color:color-mix(in srgb,var(--co) 55%,var(--line))}
+.nt-in-sel{height:30px;min-height:30px!important;padding:0 26px 0 10px!important;font-size:11.5px!important;font-weight:600;border-radius:8px!important;width:auto!important;background-color:var(--bg)!important}
 @media(max-width:720px){.nt-page-grid{grid-template-columns:1fr}}
 .nt-pop{position:fixed;top:max(18px,env(safe-area-inset-top,18px));right:14px;z-index:1400;width:min(360px,calc(100vw - 28px));background:var(--zone);border:1px solid color-mix(in srgb,var(--co) 55%,var(--line));border-radius:14px;padding:13px 15px;box-shadow:0 18px 48px rgba(0,0,0,.55);display:grid;gap:8px;animation:navEditPop .2s ease-out}
 .nt-pop-h{display:flex;align-items:center;justify-content:space-between;gap:8px}
@@ -23951,7 +23958,6 @@ function ntTimePick(initialHM,onSelect){
   const now=new Date();
   let h24=initialHM&&/^\d{2}:\d{2}$/.test(initialHM)?+initialHM.slice(0,2):now.getHours();
   let mins=initialHM&&/^\d{2}:\d{2}$/.test(initialHM)?+initialHM.slice(3,5):0;
-  mins=[0,15,30,45].reduce((a,b)=>Math.abs(b-mins)<Math.abs(a-mins)?b:a,0);
   let ap=h24>=12?'PM':'AM';
   let h12=h24%12||12;
   const toHM=()=>{
@@ -23959,16 +23965,31 @@ function ntTimePick(initialHM,onSelect){
     return String(hh).padStart(2,'0')+':'+String(mins).padStart(2,'0');
   };
   const render=()=>{
-    const disp=`${h12}:${String(mins).padStart(2,'0')} ${ap}`;
     bd.innerHTML=`<div class="ov-mcard nt-tp-card" role="dialog" aria-modal="true" aria-label="Pick reminder time">
       <div class="ov-mhead"><h3>🕐 Reminder time</h3><button type="button" class="ov-mx" data-tp="close" aria-label="Close">✕</button></div>
-      <div class="nt-tp-disp">${disp}</div>
-      <div class="tt-seg" style="width:100%;display:grid;grid-template-columns:1fr 1fr">
-        <button type="button" class="${ap==='AM'?'on':''}" data-tp="ap" data-v="AM">AM</button>
-        <button type="button" class="${ap==='PM'?'on':''}" data-tp="ap" data-v="PM">PM</button>
+      <div class="nt-tp-spin">
+        <div class="nt-tp-col">
+          <button type="button" class="nt-tp-step" data-tp="hu" aria-label="Increase hour">▲</button>
+          <b>${String(h12).padStart(2,'0')}</b>
+          <button type="button" class="nt-tp-step" data-tp="hd" aria-label="Decrease hour">▼</button>
+        </div>
+        <span class="nt-tp-sep">:</span>
+        <div class="nt-tp-col">
+          <button type="button" class="nt-tp-step" data-tp="mu" aria-label="Increase minutes">▲</button>
+          <b>${String(mins).padStart(2,'0')}</b>
+          <button type="button" class="nt-tp-step" data-tp="md" aria-label="Decrease minutes">▼</button>
+        </div>
+        <div class="nt-tp-ap">
+          <button type="button" class="${ap==='AM'?'on':''}" data-tp="ap" data-v="AM">AM</button>
+          <button type="button" class="${ap==='PM'?'on':''}" data-tp="ap" data-v="PM">PM</button>
+        </div>
       </div>
-      <div class="nt-tp-grid">${[1,2,3,4,5,6,7,8,9,10,11,12].map(h=>`<button type="button" class="${h12===h?'on':''}" data-tp="h" data-v="${h}">${h}</button>`).join('')}</div>
-      <div class="nt-tp-mins">${[0,15,30,45].map(m=>`<button type="button" class="${mins===m?'on':''}" data-tp="m" data-v="${m}">:${String(m).padStart(2,'0')}</button>`).join('')}</div>
+      <div class="nt-tp-pre">
+        <button type="button" data-tp="pre" data-v="09:00">9 AM</button>
+        <button type="button" data-tp="pre" data-v="20:00">8 PM</button>
+        <button type="button" data-tp="pre" data-v="23:59">23:59</button>
+        <button type="button" data-tp="pre" data-v="00:00">12 AM</button>
+      </div>
       <div class="ov-mfoot">
         <button type="button" class="chip" data-tp="clear">No time</button>
         <div class="ov-mfoot-r"><button type="button" class="btn" data-tp="ok">Set time</button></div>
@@ -23981,16 +24002,19 @@ function ntTimePick(initialHM,onSelect){
     const b=ev.target.closest('[data-tp]');if(!b)return;
     const act=b.dataset.tp,v=b.dataset.v||'';
     if(act==='close'){bd.remove();return}
+    if(act==='hu'){h12=h12%12+1;render();return}
+    if(act==='hd'){h12=h12===1?12:h12-1;render();return}
+    if(act==='mu'){mins=mins===59?0:(Math.floor(mins/15)*15+15)%60;render();return}
+    if(act==='md'){mins=mins===0?45:(Math.ceil(mins/15)*15-15+60)%60;render();return}
     if(act==='ap'){ap=v;render();return}
-    if(act==='h'){h12=+v;render();return}
-    if(act==='m'){mins=+v;render();return}
+    if(act==='pre'){bd.remove();onSelect(v);return}
     if(act==='clear'){bd.remove();onSelect('');return}
     if(act==='ok'){bd.remove();onSelect(toHM())}
   });
   const onKey=ev=>{if(ev.key==='Escape'){bd.remove();document.removeEventListener('keydown',onKey)}};
   document.addEventListener('keydown',onKey);
 }
-const NT_PAGE={date:'',time:''};
+const NT_PAGE={date:'',time:'',inHrs:1};
 function notePage(){
   VIEW='note';
   const tod=ntTodayIso();
@@ -24017,10 +24041,13 @@ function notePage(){
       <button type="button" class="chip nt-pre on" data-np="pick-date" title="Choose date">${ic('calendar')} <span>${esc(sel===tod?'Today · '+fmtShort(sel):fmtShort(sel))}</span></button>
       <button type="button" class="chip nt-pre" data-np="next" title="Next day" aria-label="Next day">›</button>
       ${sel!==tod?'<button type="button" class="chip nt-pre" data-np="today">Today</button>':''}
-      <button type="button" class="chip nt-pre${NT_PAGE.time?' on':''}" data-np="pick-time" title="Pick reminder time">🕐 ${NT_PAGE.time?esc(ntFmtTime12(NT_PAGE.time)):'Time'}</button>
-      <button type="button" class="chip nt-pre" data-np="tpre" data-v="1h">In 1 hr</button>
-      <button type="button" class="chip nt-pre" data-np="tpre" data-v="09:00">9 AM</button>
-      <button type="button" class="chip nt-pre" data-np="tpre" data-v="20:00">8 PM</button>
+      <button type="button" class="chip nt-pre${NT_PAGE.time?' on':''}" data-np="pick-time" title="Pick reminder time">🕐 ${NT_PAGE.time?esc(NT_PAGE.time==='23:59'?'23:59':ntFmtTime12(NT_PAGE.time)):'Time'}</button>
+      <button type="button" class="chip nt-pre${NT_PAGE.time==='23:59'?' on':''}" data-np="tpre" data-v="23:59">23:59</button>
+      <button type="button" class="chip nt-pre${NT_PAGE.time==='00:00'?' on':''}" data-np="tpre" data-v="00:00">12 AM</button>
+      <select class="nt-in-sel" id="np-in-hrs" aria-label="Remind in hours" title="Set reminder in X hours">
+        <option value="" disabled${NT_PAGE.inHrs?'':' selected'}>In hr…</option>
+        ${[1,2,3,4,5,6,7,8,9,10,11,12].map(h=>`<option value="${h}"${NT_PAGE.inHrs===h?' selected':''}>In ${h} hr${h>1?'s':''}</option>`).join('')}
+      </select>
     </div>
   </form>
   <section class="nt-day-card">
@@ -24068,12 +24095,19 @@ function notePage(){
     if(act==='pick-date'){calPick(NT_PAGE.date,iso=>{NT_PAGE.date=iso;notePage()});return}
     if(act==='pick-time'){ntTimePick(NT_PAGE.time,tm=>{NT_PAGE.time=tm;notePage()});return}
     if(act==='tpre'){
-      if(v==='1h'){const d=new Date(Date.now()+3600000);NT_PAGE.time=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}
-      else NT_PAGE.time=v;
+      NT_PAGE.time=v;
       notePage();return;
     }
     if(act==='del'){ntSave(ntLoad().filter(x=>x.id!==v));notePage()}
   }));
+  app.querySelector('#np-in-hrs')?.addEventListener('change',ev=>{
+    const hrs=Math.max(1,Math.min(12,+ev.target.value||1));
+    NT_PAGE.inHrs=hrs;
+    const d=new Date(Date.now()+hrs*3600000);
+    NT_PAGE.date=ovIso(d);
+    NT_PAGE.time=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+    notePage();
+  });
   app.querySelectorAll('[data-np-chk]').forEach(cb=>cb.addEventListener('change',()=>{
     ntSave(ntLoad().map(x=>x.id===cb.dataset.npChk?{...x,done:cb.checked}:x));
     notePage();
