@@ -404,6 +404,12 @@ h1:focus,h2:focus,h3:focus,[tabindex="-1"]:focus{outline:none}.start-timer b{dis
 .nt-row-b small{font-size:11.5px;color:var(--mut);display:flex;flex-wrap:wrap;align-items:center;gap:5px}
 .nt-tag{display:inline-flex;align-items:center;padding:1px 6px;border-radius:6px;font-size:10.5px;font-weight:600;background:color-mix(in srgb,var(--co) 16%,var(--zone));color:var(--co)}
 .nt-empty{text-align:center;padding:18px 12px;border-radius:11px;border:1px dashed var(--line);color:var(--mut);font-size:13px;display:grid;gap:4px}
+.nt-page-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}
+.nt-day-card{display:grid;gap:10px;padding:14px 16px;border-radius:14px;background:var(--zone);border:1px solid var(--line)}
+.nt-day-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.nt-day-head h3{margin:0;font-size:15px;display:flex;align-items:center;gap:7px}
+.nt-day-head small{font-size:12px;color:var(--mut)}
+@media(max-width:720px){.nt-page-grid{grid-template-columns:1fr}}
 .nt-pop{position:fixed;top:max(18px,env(safe-area-inset-top,18px));right:14px;z-index:1400;width:min(360px,calc(100vw - 28px));background:var(--zone);border:1px solid color-mix(in srgb,var(--co) 55%,var(--line));border-radius:14px;padding:13px 15px;box-shadow:0 18px 48px rgba(0,0,0,.55);display:grid;gap:8px;animation:navEditPop .2s ease-out}
 .nt-pop-h{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .nt-pop-h b{font-size:14px;display:flex;align-items:center;gap:6px}
@@ -4165,8 +4171,8 @@ function mobGetDraft(){if(!MOB_DRAFT)MOB_DRAFT=mobSavedState();return MOB_DRAFT}
 function mobIsDirty(d,s){return d.deskSp!==s.deskSp||d.mobSp!==s.mobSp||d.nav.join(',')!==s.nav.join(',')}
 function mobIsDefault(d){return d.deskSp==='overview'&&!d.mobSp&&d.nav.join(',')===MOB_DEF_NAV.join(',')}
 const canMediaAdmin=()=>typeof ISADMIN!=='undefined'&&!!ISADMIN;
-const MOB_START_OPTS=()=>[['overview','Project','folder'],['home','Quiz','book'],['tracker','Tracker','clipboard'],['timetable','Timetable','calendar'],...(FEAT.games?[['games','Games','gamepad']]:[]),...(canMediaAdmin()&&FEAT.games&&FEAT.manga?[['manga','Manga','book']]:[]),...(canMediaAdmin()&&FEAT.games?[['anime-watch','Anime','tv']]:[]),['profile','Profile','user']];
-const MOB_NAV_POOL=[['overview','Project','folder'],['home','Quiz','book'],['tracker','Tracker','clipboard'],['timetable','Timetable','calendar'],['fun','Fun','star'],['games','Games','gamepad'],['manga','Manga','book'],['anime-watch','Anime','tv'],['karaoke','K Sing','music'],['rhythm','Rhythm','zap'],['profile','Profile','user']];
+const MOB_START_OPTS=()=>[['overview','Project','folder'],['home','Quiz','book'],['tracker','Tracker','clipboard'],['timetable','Timetable','calendar'],['note','Note','file'],...(FEAT.games?[['games','Games','gamepad']]:[]),...(canMediaAdmin()&&FEAT.games&&FEAT.manga?[['manga','Manga','book']]:[]),...(canMediaAdmin()&&FEAT.games?[['anime-watch','Anime','tv']]:[]),['profile','Profile','user']];
+const MOB_NAV_POOL=[['overview','Project','folder'],['home','Quiz','book'],['tracker','Tracker','clipboard'],['timetable','Timetable','calendar'],['note','Note','file'],['fun','Fun','star'],['games','Games','gamepad'],['manga','Manga','book'],['anime-watch','Anime','tv'],['karaoke','K Sing','music'],['rhythm','Rhythm','zap'],['profile','Profile','user']];
 function appearance(){
   const {theme,themeMode}=document.documentElement.dataset;
   const startOpts=MOB_START_OPTS();
@@ -16394,6 +16400,7 @@ function landing(){
   if(sp==='home')return home();
   if(sp==='tracker'&&trackerUser())return trackerPage();
   if(sp==='timetable')return timetablePage();
+  if(sp==='note')return notePage();
   if(sp==='games'&&FEAT.games)return gamesPage();
   if(sp==='manga'&&canMediaAdmin()&&FEAT.games&&FEAT.manga)return mangaPage();
   if(sp==='anime-watch'&&canMediaAdmin()&&FEAT.games)return animeWatchPage();
@@ -18320,7 +18327,8 @@ function fabItems(){
   const aiOK=!!(chat&&ASKQ&&VIEW!=='gate'&&app.firstElementChild);
   return [
     ['search',ic('search'),'Search',true,typeof CMD!=='undefined'&&CMD.open,ISADMIN?'Jump to any page (incl. Admin)':'Jump to any page'],
-    ['reminders','🔔','Today & Reminders',true,!!document.getElementById('nt-bd'),ntPendingCount()?ntPendingCount()+' pending today':'Notes, to-dos & alerts'],
+    ['reminders','🔔','Alerts',true,!!document.getElementById('nt-bd'),ntUnreadAlertCount()?ntUnreadAlertCount()+' unread alerts':'Notifications & Timetable alerts'],
+    ['note','📝','Note',true,VIEW==='note','Today & Tomorrow notes and to-dos'],
     ['voice','🎙️','AI Voice Chat',!!FEAT.ai,!!document.getElementById('vc-bd'),'Speak with Revi & hear replies'],
     ['ai','AI','Revi',aiOK,CHATOPEN,aiOK?'':'Open a question or Study to ask'],
     ['calc','＋−','Calculator',true,!!(calc&&!calc.hidden),''],
@@ -18384,7 +18392,8 @@ function placeFabMenu(){
 addEventListener('resize',placeFabMenu);
 function fabPick(id){
   if(id==='search'){cmdOpen();return}
-  if(id==='reminders'){ntOpenModal('today');return}
+  if(id==='reminders'){ntOpenModal();return}
+  if(id==='note'){notePage();return}
   if(id==='voice'){vcOpen();return}
   if(id==='unpin'){unpinAllTools();return}
   if(id==='chat'){FR.msg='';FR.chat=FR.rows?.length===1?FR.rows[0].uid:null;if(FR.rows==null&&!FR.busy)FR.chat='__first';friendsPage();window.scrollTo(0,0);return}
@@ -21032,6 +21041,7 @@ function cmdCatalog(){
     {t:'Obsidian notes',k:'markdown vault notes',cat:'Page',ic:'file',go:()=>{if(typeof openObsidian==='function')openObsidian();else projects()}},
     {t:'Tracker',k:'todo tasks steps progress',cat:'Page',ic:'clipboard',go:()=>trackerPage()},
     {t:'All Timetables',k:'calendar semester schedule exams hbl y2s2 all projects',cat:'Page',ic:'calendar',go:()=>timetablePage()},
+    {t:'Note',k:'today tomorrow todo tasks reminders daily notes',cat:'Page',ic:'file',go:()=>notePage()},
     {t:'Games',k:'fun arcade hub',cat:'Fun',ic:'gamepad',go:()=>gamesPage()},
     ...(canMediaAdmin()?[
       {t:'Manga',k:'mihon reader chapters library',cat:'Fun',ic:'book',go:()=>mangaPage()},
@@ -21192,7 +21202,7 @@ function updateNavigation(){
   const wf=nav.querySelector('[data-page="watch-folder"]');if(wf)wf.hidden=!bonusQuizOwner()||mobileNav.matches;
   const tk=nav.querySelector('[data-page="tracker"]');if(tk)tk.hidden=!trackerUser();
   /* signed out: only Games/Fun and a Sign in button */
-  const out=signedOutVisitor();document.body.classList.toggle('is-guest',out);nav.querySelectorAll('[data-page="home"],[data-page="profile"],[data-page="overview"],[data-page="timetable"],[data-page="settings"],[data-page="friends"],[data-page="leaderboard"],[data-page="manga"],[data-page="anime-watch"]').forEach(b=>{b.hidden=out});
+  const out=signedOutVisitor();document.body.classList.toggle('is-guest',out);nav.querySelectorAll('[data-page="home"],[data-page="profile"],[data-page="overview"],[data-page="timetable"],[data-page="note"],[data-page="settings"],[data-page="friends"],[data-page="leaderboard"],[data-page="manga"],[data-page="anime-watch"]').forEach(b=>{b.hidden=out});
   const eb=document.getElementById('nav-edit-bar');if(eb)eb.hidden=out||mobileNav.matches||!NAV_ED.on;
   const eico=document.getElementById('nav-edit-ico');if(eico)eico.hidden=out||mobileNav.matches;
   const si=nav.querySelector('[data-page="signin"]');if(si)si.hidden=!out;
@@ -21204,6 +21214,7 @@ function updateNavigation(){
     :VIEW==='anime-watch'?(hasNav('anime-watch')?'anime-watch':'fun')
     :['tracker','tracker-locked'].includes(VIEW)?'tracker'
     :VIEW==='timetable'||VIEW==='ov-detail'?(hasNav('timetable')?'timetable':'overview')
+    :VIEW==='note'?(hasNav('note')?'note':'overview')
     :['overview','proj','obsidian'].includes(VIEW)?'overview'
     :subProf?(hasNav(subProf)?subProf:'profile')
     :['music','profile'].includes(VIEW)?VIEW
@@ -21213,7 +21224,7 @@ function updateNavigation(){
     :'home';
   let active=page;
   if(mobileNav.matches){
-    if(page==='home'||page==='tracker'||page==='timetable')active='overview';
+    if(page==='home'||page==='tracker'||page==='timetable'||page==='note')active='overview';
     if(['help','settings','friends','leaderboard'].includes(page))active=out?'signin':'profile';
     if(['games','watch-folder','manga','anime-watch','chess','anime-play','karaoke','rhythm','puzzles'].includes(page))active='fun';
   }
@@ -21232,7 +21243,7 @@ function updateNavigation(){
 /* ---------- Customizable Sidebar (Sections, Pages, Drag & Drop, Save) ---------- */
 const NAV_LAYOUT_KEY='amlq-nav-layout';
 const NAV_ADDABLE_PAGES=[
-  ['overview','Project','folder'],['home','Quiz','book'],['tracker','Tracker','clipboard'],['timetable','Timetable','calendar'],
+  ['overview','Project','folder'],['home','Quiz','book'],['tracker','Tracker','clipboard'],['timetable','Timetable','calendar'],['note','Note','file'],
   ['games','Games','gamepad'],['manga','Manga','book'],['anime-watch','Anime','tv'],['watch-folder','Smart Watch Folder','film'],
   ['anime-play','Anime Quiz','tv'],['chess','Chess','trophy'],['puzzles','Puzzles','puzzle'],['karaoke','K Sing','music'],['rhythm','Anime Rhythm','zap'],
   ['profile','Profile','user'],['settings','Settings','gear'],['friends','Friends','users'],['leaderboard','Leaderboard','trophy'],['help','Help','help']
@@ -21241,7 +21252,8 @@ const navDefaultLayout=()=>[
   {id:'sec-project',type:'section',label:'Project',page:'overview',icon:'folder',open:ls.get('amlq-nav-sub',true),items:[
     {id:'p-quiz',type:'page',page:'home',label:'Quiz',icon:'book'},
     {id:'p-tracker',type:'page',page:'tracker',label:'Tracker',icon:'clipboard'},
-    {id:'p-timetable',type:'page',page:'timetable',label:'Timetable',icon:'calendar'}
+    {id:'p-timetable',type:'page',page:'timetable',label:'Timetable',icon:'calendar'},
+    {id:'p-note',type:'page',page:'note',label:'Note',icon:'file'}
   ]},
   {id:'sec-fun',type:'section',label:'Fun',page:'fun',icon:'star',open:ls.get('amlq-nav-fun',true),items:[
     {id:'p-games',type:'page',page:'games',label:'Games',icon:'gamepad'},
@@ -21253,7 +21265,15 @@ const navDefaultLayout=()=>[
 ];
 function navGetLayout(){
   const saved=ls.get(NAV_LAYOUT_KEY,null);
-  if(Array.isArray(saved)&&saved.length)return JSON.parse(JSON.stringify(saved));
+  if(Array.isArray(saved)&&saved.length){
+    const lay=JSON.parse(JSON.stringify(saved));
+    if(!navFindById(lay,'p-note')&&!ls.get('amlq-nav-note-added',false)){
+      const projSec=lay.find(x=>x.type==='section'&&(x.id==='sec-project'||x.page==='overview'));
+      if(projSec&&Array.isArray(projSec.items)){projSec.items.push({id:'p-note',type:'page',page:'note',label:'Note',icon:'file'});ls.set(NAV_LAYOUT_KEY,lay)}
+      ls.set('amlq-nav-note-added',true);
+    }
+    return lay;
+  }
   return navDefaultLayout();
 }
 const NAV_ED={on:false,draft:null,addMode:'',newPg:'overview',drag:null,renId:null,holdTimer:null,rendered:false};
@@ -21516,6 +21536,8 @@ function mobFolderOpen(sec){
     if(p==='overview')overviewPage();
     else if(p==='home')home();
     else if(p==='tracker')trackerPage();
+    else if(p==='timetable')timetablePage();
+    else if(p==='note')notePage();
     else if(p==='games')gamesPage();
     else if(p==='manga')mangaPage();
     else if(p==='anime-watch')animeWatchPage();
@@ -21620,6 +21642,7 @@ document.getElementById('app-nav').addEventListener('click',e=>{
   else if(page==='help')helpPage();
   else if(page==='tracker')trackerPage();
   else if(page==='timetable')timetablePage();
+  else if(page==='note')notePage();
   else if(page==='signin')return gate();
   else if(page==='music')return openMusic();
   window.scrollTo(0,0);
@@ -22023,7 +22046,8 @@ else if(action==='helper-copy-cmd'){navigator.clipboard?.writeText(`"${MUSIC_HEL
   else if(a==='syncnow'){if(SY.user){syncStatus('Syncing…');syncStart()}}
   else if(a==='settings'){settings();window.scrollTo(0,0)}
   else if(a==='quiz-timer-set'){ls.set(TIMER_KEY,+b.dataset.v||0);settings();const st=document.getElementById('quiz-timer-status');if(st)st.textContent=+b.dataset.v?`Saved: ${b.dataset.v} seconds per question.`:'Timer off for new quizzes.'}
-  else if(a==='nt-open'){ntOpenModal('today')}
+  else if(a==='nt-open'){ntOpenModal()}
+  else if(a==='note-open'){notePage();window.scrollTo(0,0)}
   else if(a==='km-pair'){kmOpenPairModal()}
   else if(a==='vc-open'){vcOpen()}
   else if(a==='fsync-on'){ls.set('amlq-folder-sync-on',b.dataset.v==='1');settings()}
@@ -23194,6 +23218,7 @@ function restoreTabView(){
     case 'friends': friendsPage();break;
     case 'games': gamesPage();break;
     case 'manga': mangaPage();break;
+    case 'note': notePage();break;
     case 'tracker': if(!trackerUser())return false;if(['done','todo'].includes(state.trackerTab))TK.tab=state.trackerTab;trackerPage();break;
     case 'restricted-anime':
       if(!canOpenUnlimitedQuiz())return false;
@@ -23414,16 +23439,18 @@ function ntPushLog(title,body,src='Reminder'){
   log.unshift({id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),title,body,src,at:Date.now(),read:false});
   ls.set(NT_LOG_KEY,log.slice(0,50));
 }
+function ntUnreadAlertCount(){
+  return ntLogLoad().filter(x=>!x.read).length;
+}
 function ntPendingCount(){
   const tod=ntTodayIso(),tmr=ntTmrIso();
   const items=ntLoad().filter(x=>!x.done&&(x.day===tod||x.day===tmr)).length;
   const ttItems=ntLinkTT()?[...ntTimetableForDay(tod),...ntTimetableForDay(tmr)].filter(e=>!ovIsDone(e)).length:0;
-  const unread=ntLogLoad().filter(x=>!x.read).length;
-  return items+ttItems+unread;
+  return items+ttItems;
 }
 function ntBellBtnHTML(){
-  const n=ntPendingCount();
-  return `<button class="btn alt ov-hico" data-a="nt-open" title="Today/Tomorrow notes, to-dos &amp; notifications" aria-label="Reminders and notifications">🔔${n?`<span class="nt-dot">${n>99?'99+':n}</span>`:''}</button>`;
+  const n=ntUnreadAlertCount();
+  return `<button class="btn alt ov-hico" data-a="nt-open" title="Alerts &amp; notifications" aria-label="Alerts and notifications">🔔${n?`<span class="nt-dot">${n>99?'99+':n}</span>`:''}</button>`;
 }
 function ntBeep(){
   try{
@@ -23526,138 +23553,70 @@ function ntCheckReminders(){
 setInterval(ntCheckReminders,30000);
 setTimeout(()=>{if(ENTERED)ntCheckReminders()},4000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ENTERED)ntCheckReminders()});
-function ntOpenModal(startTab='today'){
+function ntNotifBarHTML(){
+  const nPerm='Notification' in window?Notification.permission:'unsupported';
+  const isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent);
+  const isStandalone=window.matchMedia?.('(display-mode: standalone)')?.matches||navigator.standalone===true;
+  return `<div class="nt-bar">
+    <div class="nt-bar-l">${
+      nPerm==='granted'?'<span>✓ Phone &amp; desktop alerts active</span>'
+      :nPerm==='denied'?'<span class="mut">Notifications blocked in browser settings</span>'
+      :nPerm==='default'?(isIOS&&!isStandalone?'<span>📲 Add to Home Screen for iPhone alerts</span>':'<span>🔔 Get alerts even outside the app</span>')
+      :'<span class="mut">In-app reminders active</span>'
+    }</div>
+    <div class="nt-bar-r">
+      ${nPerm==='default'?'<button type="button" class="btn" style="min-height:30px;padding:3px 11px;font-size:12px;border-radius:8px" data-nt="perm">Enable</button>':''}
+      ${nPerm==='granted'?'<button type="button" class="chip nt-pre" data-nt="test-notif" title="Send a test notification to this device">Test</button>':''}
+    </div>
+  </div>`;
+}
+function ntOpenModal(){
   document.getElementById('nt-bd')?.remove();
+  /* Mark alerts as read when opening the Alerts popup */
+  const curLog=ntLogLoad();
+  if(curLog.some(x=>!x.read)){
+    ls.set(NT_LOG_KEY,curLog.map(x=>({...x,read:true})));
+    if(VIEW==='overview')overviewPage();
+    else if(VIEW==='note')notePage();
+  }
   const bd=document.createElement('div');bd.id='nt-bd';bd.className='ov-mbd';
-  let tab=startTab||'today',addKind='todo';
   const render=()=>{
-    const tod=ntTodayIso(),tmr=ntTmrIso(),all=ntLoad();
-    const todList=all.filter(x=>x.day===tod),tmrList=all.filter(x=>x.day===tmr);
     const ttLinked=ntLinkTT();
-    const todTT=ttLinked?ntTimetableForDay(tod):[];
-    const tmrTT=ttLinked?ntTimetableForDay(tmr):[];
-    const todCnt=todList.filter(x=>!x.done).length+todTT.filter(e=>!ovIsDone(e)).length;
-    const tmrCnt=tmrList.filter(x=>!x.done).length+tmrTT.filter(e=>!ovIsDone(e)).length;
     const log=ntLogLoad();
-    const nPerm='Notification' in window?Notification.permission:'unsupported';
-    const isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent);
-    const isStandalone=window.matchMedia?.('(display-mode: standalone)')?.matches||navigator.standalone===true;
-    const notifBar=`<div class="nt-bar">
-      <div class="nt-bar-l">${
-        nPerm==='granted'?'<span>✓ Phone &amp; desktop alerts active</span>'
-        :nPerm==='denied'?'<span class="mut">Notifications blocked in browser settings</span>'
-        :nPerm==='default'?(isIOS&&!isStandalone?'<span>📲 Add to Home Screen for iPhone alerts</span>':'<span>🔔 Get alerts even outside the app</span>')
-        :'<span class="mut">In-app reminders active</span>'
-      }</div>
-      <div class="nt-bar-r">
-        ${nPerm==='default'?'<button type="button" class="btn" style="min-height:30px;padding:3px 11px;font-size:12px;border-radius:8px" data-nt="perm">Enable</button>':''}
-        ${nPerm==='granted'?'<button type="button" class="chip nt-pre" data-nt="test-notif" title="Send a test notification to this device">Test</button>':''}
-      </div>
-    </div>`;
-    let body='';
-    if(tab==='notifs'){
-      body=`<div class="nt-bar" style="background:var(--bg);border-color:var(--line)">
-        <label class="nt-bar-l" style="cursor:pointer"><input type="checkbox" id="nt-tt-link"${ttLinked?' checked':''}> <span>Link Timetable alerts (Today &amp; Tomorrow tests/projects)</span></label>
+    bd.innerHTML=`<div class="ov-mcard nt-modal" id="nt-modal" role="dialog" aria-modal="true" aria-label="Alerts and notifications">
+      <div class="ov-mhead"><h3>🔔 Alerts</h3><button type="button" class="ov-mx" data-nt="close" aria-label="Close">✕</button></div>
+      ${ntNotifBarHTML()}
+      <div class="nt-bar" style="background:var(--bg);border-color:var(--line)">
+        <label class="nt-bar-l" style="cursor:pointer"><input type="checkbox" id="nt-tt-link"${ttLinked?' checked':''}> <span>Link Timetable alerts (Today &amp; Tomorrow)</span></label>
         ${log.length?'<button type="button" class="chip nt-pre" data-nt="clear-log">Clear</button>':''}
       </div>
       <ul class="nt-list">${log.length?log.map(x=>`<li class="nt-row${x.src==='Timetable'?' tt':''}">
         <span aria-hidden="true">${x.src==='Timetable'?'📅':'🔔'}</span>
         <div class="nt-row-b"><b>${esc(x.title)}</b><small>${esc(x.body)}</small><small><span class="nt-tag">${esc(x.src||'Reminder')}</span><span>${new Date(x.at).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}</span></small></div>
-      </li>`).join(''):'<li class="nt-empty"><span>🔕 No alerts yet</span><small>Timetable tests/projects and timed reminders will show up here.</small></li>'}</ul>`;
-    }else{
-      const shown=tab==='today'?todList:tmrList;
-      const shownTT=tab==='today'?todTT:tmrTT;
-      const dayLbl=tab==='today'?'Today':'Tomorrow';
-      body=`<form class="nt-add" id="nt-form">
-        <div class="nt-add-row">
-          <input id="nt-text" type="text" maxlength="160" placeholder="Add a ${addKind==='note'?'note':'to-do'} for ${dayLbl}…" required>
-          <button type="submit" class="btn" style="min-height:38px;padding:0 14px;font-size:13px;border-radius:10px;white-space:nowrap">＋ Add</button>
-        </div>
-        <div class="nt-add-meta">
-          <div class="tt-seg"><button type="button" class="${addKind==='todo'?'on':''}" data-nt="kind" data-v="todo">To-do</button><button type="button" class="${addKind==='note'?'on':''}" data-nt="kind" data-v="note">Note</button></div>
-          <input id="nt-time" type="time" aria-label="Reminder time" title="Optional reminder time">
-          <button type="button" class="chip nt-pre" data-nt="tpre" data-v="1h">In 1 hr</button>
-          <button type="button" class="chip nt-pre" data-nt="tpre" data-v="09:00">9 AM</button>
-          <button type="button" class="chip nt-pre" data-nt="tpre" data-v="20:00">8 PM</button>
-        </div>
-      </form>
-      ${shownTT.length?`<div class="nt-sec-lbl"><span>📅 From Timetable (${shownTT.length})</span><button type="button" class="chip nt-pre" data-nt="open-tt">Timetable ↗</button></div>
-      <ul class="nt-list" style="max-height:22dvh">${shownTT.map(e=>{
-        const done=ovIsDone(e);
-        return `<li class="nt-row tt${done?' done':''}">
-          <input type="checkbox" class="ov-done-cb" data-nt-tt="${esc((e._pid||'')+'|'+(e.id||''))}"${done?' checked':''} aria-label="Mark timetable item done">
-          <div class="nt-row-b"><b>${esc(e.title)}</b><small>${e._pname?`<span class="nt-tag">${esc(e._pname)}</span>`:''}<span>${esc(OV_KINDS[e.kind]||'Event')}</span>${e.time?`<span>· ${esc(e.time)}</span>`:''}</small></div>
-        </li>`;
-      }).join('')}</ul>`:''}
-      ${shown.length||!shownTT.length?`<div class="nt-sec-lbl"><span>📝 Your ${dayLbl} list</span></div>`:''}
-      <ul class="nt-list">${shown.length?shown.map(it=>`<li class="nt-row${it.done?' done':''}">
-        ${it.kind==='todo'?`<input type="checkbox" class="ov-done-cb" data-nt-chk="${esc(it.id)}"${it.done?' checked':''} aria-label="Mark done">`:'<span aria-hidden="true">📝</span>'}
-        <div class="nt-row-b"><b>${esc(it.text)}</b><small><span>${it.kind==='note'?'Note':'To-do'}</span>${it.time?`<span>· 🔔 ${esc(it.time)}</span>`:''}${it.notified&&!it.done?'<span>· Reminded</span>':''}</small></div>
-        <button type="button" class="ov-chk-del" data-nt="del" data-v="${esc(it.id)}" title="Delete" aria-label="Delete">✕</button>
-      </li>`).join(''):(!shownTT.length?`<li class="nt-empty"><span>✨ Nothing scheduled for ${dayLbl}</span><small>Add a quick note or timed reminder above.</small></li>`:'')}</ul>`;
-    }
-    bd.innerHTML=`<div class="ov-mcard nt-modal" id="nt-modal" role="dialog" aria-modal="true" aria-label="Reminders and daily notes">
-      <div class="ov-mhead"><h3>🔔 Daily Notes &amp; Reminders</h3><button type="button" class="ov-mx" data-nt="close" aria-label="Close">✕</button></div>
-      <div class="tt-seg" style="width:100%;display:grid;grid-template-columns:repeat(3,1fr)">
-        <button type="button" class="${tab==='today'?'on':''}" data-nt="tab" data-v="today">Today (${todCnt})</button>
-        <button type="button" class="${tab==='tmr'?'on':''}" data-nt="tab" data-v="tmr">Tomorrow (${tmrCnt})</button>
-        <button type="button" class="${tab==='notifs'?'on':''}" data-nt="tab" data-v="notifs">Alerts (${log.length})</button>
+      </li>`).join(''):'<li class="nt-empty"><span>🔕 No alerts yet</span><small>Timetable tests/projects and timed reminders will appear here.</small></li>'}</ul>
+      <div class="ov-mfoot">
+        <button type="button" class="chip" data-nt="open-note">📝 Open Note →</button>
+        <div class="ov-mfoot-r"><button type="button" class="btn alt" data-nt="close">Close</button></div>
       </div>
-      ${notifBar}
-      ${body}
     </div>`;
-    bd.querySelector('#nt-form')?.addEventListener('submit',ev=>{
-      ev.preventDefault();
-      const txt=(bd.querySelector('#nt-text')?.value||'').trim().slice(0,160);if(!txt)return;
-      const tm=(bd.querySelector('#nt-time')?.value||'').trim();
-      const day=tab==='tmr'?ntTmrIso():ntTodayIso();
-      const list=ntLoad();
-      list.unshift({id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),text:txt,day,time:tm,kind:addKind,done:false,notified:false,createdAt:Date.now()});
-      ntSave(list);
-      render();
-      if(VIEW==='overview')overviewPage();
-    });
   };
   render();document.body.append(bd);
   bd.addEventListener('change',ev=>{
     if(ev.target.id==='nt-tt-link'){
       ls.set(NT_TT_LINK_KEY,ev.target.checked);
       if(ev.target.checked)ntCheckReminders();
-      render();if(VIEW==='overview')overviewPage();return;
+      render();
+      if(VIEW==='overview')overviewPage();
+      else if(VIEW==='note')notePage();
     }
-    const ttCb=ev.target.closest('[data-nt-tt]');
-    if(ttCb){
-      const [pid,eid]=ttCb.dataset.ntTt.split('|');
-      if(pid&&eid){
-        const cur=ovLoadProj(pid).map(x=>x.id===eid?{...x,done:ttCb.checked}:x);
-        ovSaveProj(pid,cur);
-      }
-      render();if(VIEW==='overview')overviewPage();return;
-    }
-    const cb=ev.target.closest('[data-nt-chk]');if(!cb)return;
-    ntSave(ntLoad().map(x=>x.id===cb.dataset.ntChk?{...x,done:cb.checked}:x));
-    render();if(VIEW==='overview')overviewPage();
   });
   bd.addEventListener('click',async ev=>{
     if(ev.target===bd){bd.remove();return}
     const b=ev.target.closest('[data-nt]');if(!b)return;
-    const act=b.dataset.nt,v=b.dataset.v||'';
+    const act=b.dataset.nt;
     if(act==='close'){bd.remove();return}
-    if(act==='open-tt'){bd.remove();timetablePage();return}
-    if(act==='tab'){
-      tab=v;
-      if(tab==='notifs'){ls.set(NT_LOG_KEY,ntLogLoad().map(x=>({...x,read:true})));if(VIEW==='overview')overviewPage()}
-      render();return;
-    }
-    if(act==='kind'){addKind=v;render();return}
-    if(act==='tpre'){
-      const inp=bd.querySelector('#nt-time');if(!inp)return;
-      if(v==='1h'){const d=new Date(Date.now()+3600000);inp.value=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}
-      else inp.value=v;
-      return;
-    }
-    if(act==='del'){ntSave(ntLoad().filter(x=>x.id!==v));render();if(VIEW==='overview')overviewPage();return}
-    if(act==='clear-log'){ls.set(NT_LOG_KEY,[]);render();if(VIEW==='overview')overviewPage();return}
+    if(act==='open-note'){bd.remove();notePage();return}
+    if(act==='clear-log'){ls.set(NT_LOG_KEY,[]);render();if(VIEW==='overview')overviewPage();else if(VIEW==='note')notePage();return}
     if(act==='test-notif'){
       const ok=await ntFireBrowserNotif('LockInLah · Test Alert','Phone & desktop notifications are working!',{tag:'nt-test',open:'notifs'});
       fileResult('Notifications',ok?'Test notification sent!':'Allow notifications in your browser settings first.');
@@ -23676,6 +23635,91 @@ function ntOpenModal(startTab='today'){
   });
   const onKey=ev=>{if(ev.key==='Escape'){bd.remove();document.removeEventListener('keydown',onKey)}};
   document.addEventListener('keydown',onKey);
+}
+const NT_PAGE={day:'today',kind:'todo'};
+function notePage(){
+  VIEW='note';
+  const tod=ntTodayIso(),tmr=ntTmrIso(),all=ntLoad();
+  const todList=all.filter(x=>x.day===tod),tmrList=all.filter(x=>x.day===tmr);
+  const ttLinked=ntLinkTT();
+  const todTT=ttLinked?ntTimetableForDay(tod):[],tmrTT=ttLinked?ntTimetableForDay(tmr):[];
+  const fmtDay=iso=>{try{return new Date(iso+'T00:00:00').toLocaleDateString([],{weekday:'short',day:'numeric',month:'short'})}catch{return iso}};
+  const dayCard=(label,iso,list,ttList)=>{
+    const pending=list.filter(x=>!x.done).length+ttList.filter(e=>!ovIsDone(e)).length;
+    return `<section class="nt-day-card">
+      <div class="nt-day-head"><h3>${label} <span class="nt-tag">${pending}</span></h3><small>${esc(fmtDay(iso))}</small></div>
+      ${ttList.length?`<div class="nt-sec-lbl"><span>📅 From Timetable (${ttList.length})</span><button type="button" class="chip nt-pre" data-a="timetable-open">Timetable ↗</button></div>
+      <ul class="nt-list" style="max-height:none">${ttList.map(e=>{
+        const done=ovIsDone(e);
+        return `<li class="nt-row tt${done?' done':''}">
+          <input type="checkbox" class="ov-done-cb" data-np-tt="${esc((e._pid||'')+'|'+(e.id||''))}"${done?' checked':''} aria-label="Mark timetable item done">
+          <div class="nt-row-b"><b>${esc(e.title)}</b><small>${e._pname?`<span class="nt-tag">${esc(e._pname)}</span>`:''}<span>${esc(OV_KINDS[e.kind]||'Event')}</span>${e.time?`<span>· ${esc(e.time)}</span>`:''}</small></div>
+        </li>`;
+      }).join('')}</ul>`:''}
+      ${list.length?`<ul class="nt-list" style="max-height:none">${list.map(it=>`<li class="nt-row${it.done?' done':''}">
+        ${it.kind==='todo'?`<input type="checkbox" class="ov-done-cb" data-np-chk="${esc(it.id)}"${it.done?' checked':''} aria-label="Mark done">`:'<span aria-hidden="true">📝</span>'}
+        <div class="nt-row-b"><b>${esc(it.text)}</b><small><span>${it.kind==='note'?'Note':'To-do'}</span>${it.time?`<span>· 🔔 ${esc(it.time)}</span>`:''}${it.notified&&!it.done?'<span>· Reminded</span>':''}</small></div>
+        <button type="button" class="ov-chk-del" data-np="del" data-v="${esc(it.id)}" title="Delete" aria-label="Delete">✕</button>
+      </li>`).join('')}</ul>`:(!ttList.length?`<div class="nt-empty"><span>✨ Nothing for ${label}</span><small>Add a note or timed reminder above.</small></div>`:'')}
+    </section>`;
+  };
+  app.innerHTML=`<div class="dashboard-head ov-head-row" style="margin-bottom:14px">
+    <div style="min-width:0"><h2 style="margin:0;display:flex;align-items:center;gap:8px">${ic('file')} Note</h2><p class="mut" style="margin:3px 0 0;font-size:13px">Today &amp; Tomorrow notes, to-dos, and Timetable deadlines</p></div>
+    <div class="row" style="gap:8px;flex-wrap:nowrap">${ntBellBtnHTML()}</div>
+  </div>
+  <form class="nt-add" id="np-form" style="margin-bottom:14px;background:var(--zone)">
+    <div class="nt-add-row">
+      <input id="np-text" type="text" maxlength="160" placeholder="Add a ${NT_PAGE.kind==='note'?'note':'to-do'} for ${NT_PAGE.day==='tmr'?'Tomorrow':'Today'}…" required>
+      <button type="submit" class="btn" style="min-height:38px;padding:0 16px;font-size:13px;border-radius:10px;white-space:nowrap">＋ Add</button>
+    </div>
+    <div class="nt-add-meta">
+      <div class="tt-seg"><button type="button" class="${NT_PAGE.day==='today'?'on':''}" data-np="day" data-v="today">Today</button><button type="button" class="${NT_PAGE.day==='tmr'?'on':''}" data-np="day" data-v="tmr">Tomorrow</button></div>
+      <div class="tt-seg"><button type="button" class="${NT_PAGE.kind==='todo'?'on':''}" data-np="kind" data-v="todo">To-do</button><button type="button" class="${NT_PAGE.kind==='note'?'on':''}" data-np="kind" data-v="note">Note</button></div>
+      <input id="np-time" type="time" aria-label="Reminder time" title="Optional reminder time">
+      <button type="button" class="chip nt-pre" data-np="tpre" data-v="1h">In 1 hr</button>
+      <button type="button" class="chip nt-pre" data-np="tpre" data-v="09:00">9 AM</button>
+      <button type="button" class="chip nt-pre" data-np="tpre" data-v="20:00">8 PM</button>
+    </div>
+  </form>
+  <div class="nt-page-grid">
+    ${dayCard('Today',tod,todList,todTT)}
+    ${dayCard('Tomorrow',tmr,tmrList,tmrTT)}
+  </div>`;
+  app.querySelector('#np-form')?.addEventListener('submit',ev=>{
+    ev.preventDefault();
+    const txt=(document.getElementById('np-text')?.value||'').trim().slice(0,160);if(!txt)return;
+    const tm=(document.getElementById('np-time')?.value||'').trim();
+    const day=NT_PAGE.day==='tmr'?ntTmrIso():ntTodayIso();
+    const list=ntLoad();
+    list.unshift({id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),text:txt,day,time:tm,kind:NT_PAGE.kind,done:false,notified:false,createdAt:Date.now()});
+    ntSave(list);
+    notePage();
+  });
+  app.querySelectorAll('[data-np]').forEach(b=>b.addEventListener('click',()=>{
+    const act=b.dataset.np,v=b.dataset.v||'';
+    if(act==='day'){NT_PAGE.day=v;notePage();return}
+    if(act==='kind'){NT_PAGE.kind=v;notePage();return}
+    if(act==='tpre'){
+      const inp=document.getElementById('np-time');if(!inp)return;
+      if(v==='1h'){const d=new Date(Date.now()+3600000);inp.value=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}
+      else inp.value=v;
+      return;
+    }
+    if(act==='del'){ntSave(ntLoad().filter(x=>x.id!==v));notePage()}
+  }));
+  app.querySelectorAll('[data-np-chk]').forEach(cb=>cb.addEventListener('change',()=>{
+    ntSave(ntLoad().map(x=>x.id===cb.dataset.npChk?{...x,done:cb.checked}:x));
+    notePage();
+  }));
+  app.querySelectorAll('[data-np-tt]').forEach(cb=>cb.addEventListener('change',()=>{
+    const [pid,eid]=cb.dataset.npTt.split('|');
+    if(pid&&eid){
+      const cur=ovLoadProj(pid).map(x=>x.id===eid?{...x,done:cb.checked}:x);
+      ovSaveProj(pid,cur);
+    }
+    notePage();
+  }));
+  updateAppView();
 }
 
 /* ---------- K Sing Phone-as-Microphone WebRTC Pairing (KM) ---------- */
