@@ -2183,6 +2183,16 @@ h3 small.mut{font-size:13px;font-weight:600;margin-left:6px}
 .obs-ed-tpls .chip{min-height:32px;padding:4px 11px;font-size:12.5px}
 .obs-ed-ta{width:100%;min-height:240px;font-family:'JetBrains Mono',ui-monospace,Consolas,monospace;font-size:13.5px;line-height:1.55;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);resize:vertical}
 .obs-ed-pv{min-height:240px;padding:14px;border-radius:12px;border:1px solid var(--line);background:var(--bg);overflow-wrap:anywhere}
+.obs-quota{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:10px;padding:11px 13px;border-radius:12px;background:var(--zone);border:1px solid var(--line);margin-bottom:10px}
+.obs-q-item{display:grid;gap:4px;min-width:0}
+.obs-q-top{display:flex;align-items:baseline;justify-content:space-between;gap:6px;font-size:12px}
+.obs-q-top b{color:var(--ink);font-weight:600}
+.obs-q-top span{color:var(--mut);font-size:11.5px;white-space:nowrap}
+.obs-q-bar{height:5px;border-radius:999px;background:var(--bg);overflow:hidden;border:1px solid color-mix(in srgb,var(--line) 75%,transparent)}
+.obs-q-bar i{display:block;height:100%;border-radius:999px;background:var(--co);transition:width .25s}
+.obs-q-bar.warn i{background:#f2a654}
+.obs-q-bar.bad i{background:var(--no)}
+.obs-q-sub{font-size:11px;color:var(--mut)}
 .obs-vhead{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
 .obs-vhead .row{gap:6px}
 @media(max-width:640px){.obs-ed-row{grid-template-columns:1fr}.obs-list{grid-template-columns:1fr}}
@@ -16657,13 +16667,13 @@ async function obsidianCloudGetNote(path){
   }catch(e){return null}
 }
 async function obsidianCloudPull(state,{quiet=false}={}){
-  if(!obsCloudReady()||state.owner!==obsidianOwner())return 0;
+  if(!obsCloudReady()||state.owner!==obsidianOwner())return {ok:false,count:0,pending:0};
   try{
     const snap=await SY.fs.getDoc(SY.fs.doc(SY.db,'users',SY.user.uid,'kv','obs-index'));
-    if(!snap.exists())return 0;
+    if(!snap.exists())return {ok:false,count:0,pending:0};
     const raw=snap.data()?.v;
     const idx=typeof raw==='string'?JSON.parse(raw):raw;
-    if(!idx||!Array.isArray(idx.notes))return 0;
+    if(!idx||!Array.isArray(idx.notes))return {ok:false,count:0,pending:0};
     const localNotes=new Map((state.folder?.notes||[]).map(n=>[n.path,n]));
     let changed=false;
     for(const cn of idx.notes){
@@ -16679,8 +16689,8 @@ async function obsidianCloudPull(state,{quiet=false}={}){
       state.folder=folder;
       state.cloudSynced=idx.updatedAt||Date.now();
     }
-    return idx.notes.filter(n=>n.pending).length;
-  }catch(e){return 0}
+    return {ok:true,count:idx.notes.length,pending:idx.notes.filter(n=>n.pending).length};
+  }catch(e){return {ok:false,count:0,pending:0}}
 }
 async function* obsidianFiles(dir,prefix=''){
   for await(const entry of dir.values()){
@@ -16712,9 +16722,11 @@ async function obsidianSync(state,{pick=false,files,quiet=false}={}){
       handle=pick?await window.showDirectoryPicker({mode:'readwrite',id:'obsidian-notes'}):state.folder?.handle;
       if(!handle){
         if(obsCloudReady()){
-          await obsidianCloudPull(state,{quiet});
+          const pulled=await obsidianCloudPull(state,{quiet});
           synced=true;
-          state.message='Synced from LockInLah cloud backup.';
+          state.message=pulled.count?`Synced ${pulled.count} note${pulled.count===1?'':'s'} from LockInLah cloud backup.`:'No cloud backup yet — open Obsidian on your laptop and tap 🔄 Sync once to upload your notes for phone access.';
+        }else{
+          state.message='Sign in with Google to sync your Obsidian notes from cloud backup.';
         }
         return;
       }
@@ -16763,7 +16775,16 @@ async function obsidianSync(state,{pick=false,files,quiet=false}={}){
     }
     const removed=[...prior.keys()].filter(path=>!next.has(path));
     const folder={owner:state.owner,handle,name,notes:[...next.values()].sort((a,b)=>a.path.localeCompare(b.path)),revision:crypto.randomUUID(),updatedAt:Date.now()};
-    if(!same||writes.length||removed.length||flushed){
+    let cloudNeeded=false;
+    if(obsCloudReady()&&!quiet){
+      try{
+        const idxSnap=await SY.fs.getDoc(SY.fs.doc(SY.db,'users',SY.user.uid,'kv','obs-index'));
+        const idxRaw=idxSnap.exists()?idxSnap.data()?.v:null;
+        const idxObj=typeof idxRaw==='string'?JSON.parse(idxRaw):idxRaw;
+        if(!idxObj||!Array.isArray(idxObj.notes)||idxObj.notes.length<Math.min(folder.notes.length,800))cloudNeeded=true;
+      }catch{}
+    }
+    if(!same||writes.length||removed.length||flushed||cloudNeeded){
       await obsidianSave(state,folder,writes,removed);
       state.folder=folder;
       if(state.note){
@@ -16771,8 +16792,19 @@ async function obsidianSync(state,{pick=false,files,quiet=false}={}){
         state.note=updated||(removed.includes(state.note.path)?null:state.note);
       }
       if(obsCloudReady()){
-        notice?.update('Backing up to cloud for phone access…');
-        await obsidianCloudPush(state,writes,removed);
+        let pushWrites=writes;
+        if(cloudNeeded&&writes.length<folder.notes.length){
+          notice?.update(`Uploading ${folder.notes.length} notes to cloud for phone access…`);
+          const full=[];
+          for(const n of folder.notes.slice(0,800)){
+            const rec=writes.find(w=>w.path===n.path)||await obsidianGet('notes',[state.owner,n.path]).catch(()=>null);
+            if(rec&&typeof rec.text==='string')full.push(rec);
+          }
+          pushWrites=full;
+        }else{
+          notice?.update('Backing up to cloud for phone access…');
+        }
+        await obsidianCloudPush(state,pushWrites,removed);
       }
     }
     synced=true;
@@ -16959,6 +16991,50 @@ function obsBindMdInteractions(root,state){
     }
   });
 }
+const OBS_CLOUD_MAX_NOTES=800,OBS_NOTE_MAX_BYTES=250000,OBS_CLOUD_TOTAL_BYTES=1024*1024*1024;
+function obsFmtBytes(b){
+  const n=Math.max(0,Number(b)||0);
+  if(n>=1024*1024*1024)return (n/(1024*1024*1024)).toFixed(2)+' GB';
+  if(n>=1024*1024)return (n/(1024*1024)).toFixed(1)+' MB';
+  if(n>=1024)return (n/1024).toFixed(1)+' KB';
+  return n+' B';
+}
+let OBS_DEV_EST=null;
+if(navigator.storage?.estimate){navigator.storage.estimate().then(e=>{OBS_DEV_EST=e}).catch(()=>{})}
+function obsStorageBarHTML(folder){
+  const notes=folder?.notes||[];
+  const cnt=notes.length,cntLeft=Math.max(0,OBS_CLOUD_MAX_NOTES-cnt);
+  const cntPct=Math.min(100,Math.round(cnt/OBS_CLOUD_MAX_NOTES*100));
+  const cloudBytes=notes.reduce((a,n)=>a+((n.size||0)<=OBS_NOTE_MAX_BYTES?(n.size||0):0),0);
+  const bigCount=notes.filter(n=>(n.size||0)>OBS_NOTE_MAX_BYTES).length;
+  const cloudPct=Math.min(100,Math.max(cloudBytes?1:0,Math.round(cloudBytes/OBS_CLOUD_TOTAL_BYTES*100)));
+  const cloudLeft=Math.max(0,OBS_CLOUD_TOTAL_BYTES-cloudBytes);
+  const devU=OBS_DEV_EST?.usage||0,devQ=OBS_DEV_EST?.quota||0;
+  const devPct=devQ?Math.min(100,Math.max(devU?1:0,Math.round(devU/devQ*100))):0;
+  return `<div class="obs-quota" aria-label="Obsidian storage limits">
+    <div class="obs-q-item">
+      <div class="obs-q-top"><b>Cloud notes</b><span>${cnt} / ${OBS_CLOUD_MAX_NOTES}</span></div>
+      <div class="obs-q-bar${cntPct>90?' bad':cntPct>75?' warn':''}"><i style="width:${cntPct}%"></i></div>
+      <span class="obs-q-sub">${cntLeft} left · max 250 KB/note${bigCount?` · ${bigCount} local-only`:''}</span>
+    </div>
+    <div class="obs-q-item">
+      <div class="obs-q-top"><b>Cloud storage</b><span>${obsFmtBytes(cloudBytes)} / 1 GB</span></div>
+      <div class="obs-q-bar${cloudPct>85?' bad':cloudPct>65?' warn':''}"><i style="width:${cloudPct}%"></i></div>
+      <span class="obs-q-sub">${obsFmtBytes(cloudLeft)} left · .md text only</span>
+    </div>
+    ${devQ?`<div class="obs-q-item">
+      <div class="obs-q-top"><b>Device storage</b><span>${obsFmtBytes(devU)} / ${obsFmtBytes(devQ)}</span></div>
+      <div class="obs-q-bar${devPct>85?' bad':devPct>65?' warn':''}"><i style="width:${devPct}%"></i></div>
+      <span class="obs-q-sub">${obsFmtBytes(Math.max(0,devQ-devU))} left on this device</span>
+    </div>`:''}
+  </div>`;
+}
+function obsNoteSizeBadge(text){
+  const bytes=new Blob([String(text||'')]).size;
+  const left=Math.max(0,OBS_NOTE_MAX_BYTES-bytes);
+  const over=bytes>OBS_NOTE_MAX_BYTES;
+  return `<span class="obs-q-sub" style="color:${over?'var(--no)':bytes>OBS_NOTE_MAX_BYTES*0.8?'#f2a654':'var(--mut)'}">${obsFmtBytes(bytes)} / 250 KB (${over?'local-only, over cloud limit':obsFmtBytes(left)+' left'})</span>`;
+}
 function obsidianDraw(state){
   if(VIEW!=='obsidian'||state!==obsidianState||state.owner!==obsidianOwner())return;
   const folder=state.folder,focus=document.activeElement?.id==='obs-query',note=state.note,ed=state.editor;
@@ -16990,8 +17066,8 @@ function obsidianDraw(state){
         <label class="field" id="obs-ed-cwrap"${isCustom?'':' hidden'}>Custom folder path<input id="obs-ed-custom" type="text" maxlength="120" placeholder="e.g. N_Year 2 Sem 2/AML" value="${esc(isCustom&&curDir!=='__custom__'?curDir:'')}"></label>`
         :`<p class="mut" style="margin:0;font-size:12.5px">Editing: <b>${esc(ed.origPath)}</b></p>`}
         ${ed.tab==='preview'?`<div class="obs-ed-pv obs-md">${obsMd(ed.text||'*Nothing to preview yet.*')}</div>`:`<textarea id="obs-ed-text" class="obs-ed-ta" placeholder="Write Markdown notes, checklists (- [ ]), guides, or reminders…">${esc(ed.text||'')}</textarea>`}
-        <div class="row" style="justify-content:space-between;align-items:center">
-          <small class="mut">${folder?.handle?'Writes directly to your Obsidian folder':'Saves to cloud · writes to Obsidian when laptop syncs'}</small>
+        <div class="row" style="justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+          <div style="display:grid;gap:2px"><small class="mut">${folder?.handle?'Writes directly to your Obsidian folder':'Saves to cloud · writes to Obsidian when laptop syncs'}</small>${obsNoteSizeBadge(ed.text||'')}</div>
           <div class="row" style="gap:8px"><button type="button" class="btn alt" data-a="obs-ed-cancel">Cancel</button><button type="button" class="btn" data-a="obs-ed-save"${state.busy?' disabled':''}>Save to Obsidian</button></div>
         </div>
       </div>
@@ -17009,7 +17085,7 @@ function obsidianDraw(state){
         </div>
       </div>
       <div class="obs-note-head">
-        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><h3>${esc(note.path.split('/').pop().replace(/\.md$/i,''))}</h3>${note.pending?'<span class="obs-pend">Pending laptop write</span>':obsCloudReady()?'<span class="obs-sync-tag">Cloud backed up</span>':''}</div>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><h3>${esc(note.path.split('/').pop().replace(/\.md$/i,''))}</h3>${note.pending?'<span class="obs-pend">Pending laptop write</span>':obsCloudReady()?'<span class="obs-sync-tag">Cloud backed up</span>':''}${obsNoteSizeBadge(note.text||'')}</div>
         <p class="obs-note-path">${esc(note.path)}</p>
       </div>
       <div class="obs-content obs-md">${obsMd(note.text)}</div>
@@ -17019,14 +17095,15 @@ function obsidianDraw(state){
   }
   app.innerHTML=`<div class="dashboard-head ov-head-row"><div><h2 style="display:flex;align-items:center;gap:8px">${ic('obsidian')} <span>Obsidian</span></h2><p class="mut">${folder?`${esc(folder.name)} · ${folder.notes.length} note${folder.notes.length===1?'':'s'}${pendN?` · ${pendN} pending`:''}`:'Two-way Markdown notes &amp; cloud backup'}</p></div>
     <div class="row"><button type="button" class="btn ov-hico" data-a="obs-new" title="New Markdown note" aria-label="New Markdown note">＋</button><button type="button" class="btn alt ov-hico" data-a="projects" title="Back to Projects" aria-label="Back to Projects">${ic('folder')}</button></div></div>
-    <div class="lf-bar"><div class="lf-bar-info"><b>${folder?.handle?`Linked vault: ${esc(folder.name)}`:folder?`Cloud backup: ${esc(folder.name)}`:'Obsidian vault folder'}</b><span class="lf-path" title="${esc(OBS_DEF_PATH)}">Default: ${esc(lfShortPath(OBS_DEF_PATH))}</span></div>
+    <div class="lf-bar"><div class="lf-bar-info"><b>${folder?.handle?`Linked vault: ${esc(folder.name)}`:folder?`☁️ Cloud vault: ${esc(folder.name)}`:mobileNav.matches?'☁️ Phone Cloud Sync (no local folder needed)':'Obsidian vault folder'}</b><span class="lf-path" title="${esc(OBS_DEF_PATH)}">${mobileNav.matches&&!folder?.handle?'Tap 🔄 to pull notes uploaded from your laptop':'Default: '+esc(lfShortPath(OBS_DEF_PATH))}</span></div>
       <div class="lf-bar-acts">
-        <button type="button" class="chip ov-ic" data-a="obs-copy-path" title="Copy default vault path" aria-label="Copy default vault path">${ic('copy')}</button>
-        <button type="button" class="chip ov-ic" data-a="obs-sync"${state.busy?' disabled':''} title="${folder?.handle?'Sync with Obsidian & cloud':'Refresh cloud backup'}" aria-label="Sync Obsidian notes">${ic('refresh')}</button>
-        <button type="button" class="btn alt ov-hico" data-a="obs-link"${state.busy?' disabled':''} title="${folder?.handle?'Change Obsidian folder':'Link Obsidian folder'}" aria-label="Link Obsidian folder">${ic('folder')}</button>
+        ${mobileNav.matches&&!folder?.handle?'':`<button type="button" class="chip ov-ic" data-a="obs-copy-path" title="Copy default vault path" aria-label="Copy default vault path">${ic('copy')}</button>`}
+        <button type="button" class="chip ov-ic" data-a="obs-sync"${state.busy?' disabled':''} title="${folder?.handle?'Sync with Obsidian & cloud':'Sync from cloud backup'}" aria-label="Sync Obsidian notes">${ic('refresh')}</button>
+        ${mobileNav.matches&&!folder?.handle?'':`<button type="button" class="btn alt ov-hico" data-a="obs-link"${state.busy?' disabled':''} title="${folder?.handle?'Change Obsidian folder':'Link Obsidian folder'}" aria-label="Link Obsidian folder">${ic('folder')}</button>`}
         ${folder?`<button type="button" class="chip ov-ic" data-a="obs-unlink"${state.busy?' disabled':''} title="Unlink folder" aria-label="Unlink folder">🗑️</button>`:''}
       </div>
     </div>
+    ${obsStorageBarHTML(folder)}
     <input id="obs-folder" type="file" webkitdirectory multiple hidden>
     ${state.message?`<p class="mut ov-msg" role="status">${esc(state.message)}</p>`:''}
     ${mainSection}`;
