@@ -23984,11 +23984,10 @@ function ntTimePick(initialHM,onSelect){
           <button type="button" class="${ap==='PM'?'on':''}" data-tp="ap" data-v="PM">PM</button>
         </div>
       </div>
-      <div class="nt-tp-pre">
+      <div class="nt-tp-pre" style="grid-template-columns:repeat(3,1fr)">
         <button type="button" data-tp="pre" data-v="09:00">9 AM</button>
         <button type="button" data-tp="pre" data-v="20:00">8 PM</button>
         <button type="button" data-tp="pre" data-v="23:59">23:59</button>
-        <button type="button" data-tp="pre" data-v="00:00">12 AM</button>
       </div>
       <div class="ov-mfoot">
         <button type="button" class="chip" data-tp="clear">No time</button>
@@ -24043,7 +24042,6 @@ function notePage(){
       ${sel!==tod?'<button type="button" class="chip nt-pre" data-np="today">Today</button>':''}
       <button type="button" class="chip nt-pre${NT_PAGE.time?' on':''}" data-np="pick-time" title="Pick reminder time">🕐 ${NT_PAGE.time?esc(NT_PAGE.time==='23:59'?'23:59':ntFmtTime12(NT_PAGE.time)):'Time'}</button>
       <button type="button" class="chip nt-pre${NT_PAGE.time==='23:59'?' on':''}" data-np="tpre" data-v="23:59">23:59</button>
-      <button type="button" class="chip nt-pre${NT_PAGE.time==='00:00'?' on':''}" data-np="tpre" data-v="00:00">12 AM</button>
       <select class="nt-in-sel" id="np-in-hrs" aria-label="Remind in hours" title="Set reminder in X hours">
         <option value="" disabled${NT_PAGE.inHrs?'':' selected'}>In hr…</option>
         ${[1,2,3,4,5,6,7,8,9,10,11,12].map(h=>`<option value="${h}"${NT_PAGE.inHrs===h?' selected':''}>In ${h} hr${h>1?'s':''}</option>`).join('')}
