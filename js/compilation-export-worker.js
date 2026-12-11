@@ -4,7 +4,9 @@ const coreScript = coreBase + 'ffmpeg-core.js';
 /* Output size for each quality choice. "copy" keeps the original video without re-encoding. */
 const SIZES = { fast: [640, 360, 28], standard: [960, 540, 25], high: [1280, 720, 23], fullhd: [1920, 1080, 20] };
 
-self.onmessage = async ({ data }) => {
+self.onmessage = async (event) => {
+  if (event.origin && event.origin !== self.location.origin) return;
+  const { data } = event;
   const clips = Array.isArray(data) ? data : data.clips;
   let quality = (Array.isArray(data) ? 'standard' : data.quality) || 'standard';
   try {
