@@ -1,0 +1,54 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+language: en-US
+early_access: false
+
+reviews:
+  profile: assertive
+  request_changes_workflow: false
+  high_level_summary: true
+  poem: false
+  review_status: true
+  collapse_walkthrough: false
+  auto_review:
+    enabled: true
+    drafts: false
+    base_branches:
+      - main
+
+  path_instructions:
+    - path: "index.html"
+      instructions: >
+        Focus strictly on security vulnerabilities and correctness:
+        1. Cross-Site Scripting (XSS): verify every dynamic string interpolated into innerHTML,
+           insertAdjacentHTML, or HTML attributes is escaped with esc() or sanitized.
+        2. Auth & access control: check Firebase Auth sign-in/sign-out/reload flows, guest-mode
+           restrictions, and admin role checks.
+        3. Client-side storage & secrets: ensure no private API keys, tokens, or credentials
+           are hardcoded or leaked to logs/URLs.
+        4. WebRTC & external URLs: verify URL validation, referrerPolicy, rel="noopener noreferrer",
+           and safe handling of untrusted peer signaling data.
+    - path: "firestore/**/*.rules"
+      instructions: >
+        Audit Firestore Security Rules thoroughly for privilege escalation, missing auth checks,
+        unbounded writes, missing field validation (hasOnly / type / size checks), and data leaks.
+    - path: "sw.js"
+      instructions: >
+        Check Service Worker caching and notification handlers for cache poisoning, open redirects,
+        or caching of sensitive authenticated responses.
+    - path: "js/**/*.js"
+      instructions: >
+        Check for XSS, prototype pollution, unsafe postMessage handling, and injection bugs.
+
+  tools:
+    gitleaks:
+      enabled: true
+    semgrep:
+      enabled: true
+    eslint:
+      enabled: true
+    github-checks:
+      enabled: true
+      timeout_ms: 90000
+
+chat:
+  auto_reply: true
