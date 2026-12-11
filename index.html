@@ -256,14 +256,19 @@ h1:focus,h2:focus,h3:focus,[tabindex="-1"]:focus{outline:none}.start-timer b{dis
 .ov-sw-bar::-webkit-scrollbar{display:none}
 .ov-sw-bar .chip{flex:none;min-height:32px;padding:4px 12px;font-size:12.5px;border-radius:10px;white-space:nowrap}
 .ov-sum3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
-.ov-scard{background:var(--zone);border:1px solid var(--line);border-radius:16px;padding:15px 16px;display:flex;flex-direction:column;gap:8px;min-width:0;cursor:pointer;text-align:left;color:var(--ink);font:inherit;transition:border-color .15s,transform .15s}
-.ov-scard:hover{border-color:color-mix(in srgb,var(--co) 55%,var(--line));transform:translateY(-1px)}
+.ov-scard{position:relative;overflow:hidden;background:radial-gradient(240px 140px at 0% 0%,color-mix(in srgb,var(--tc,#7c8cff) 16%,transparent),transparent 72%),var(--zone);border:1px solid color-mix(in srgb,var(--tc,#7c8cff) 24%,var(--line));border-radius:16px;padding:16px 17px;display:flex;flex-direction:column;gap:8px;min-width:0;cursor:pointer;text-align:left;color:var(--ink);font:inherit;transition:border-color .18s,transform .18s,box-shadow .18s}
+.ov-scard:hover{border-color:color-mix(in srgb,var(--tc,#7c8cff) 60%,var(--line));transform:translateY(-2px);box-shadow:0 10px 26px rgba(0,0,0,.22)}
+.ov-scard.sc-quiz{--tc:#818cf8;--tcx:#a5b4fc}
+.ov-scard.sc-tk{--tc:#34d399;--tcx:#6ee7b7}
+.ov-scard.sc-dl{--tc:#f472b6;--tcx:#f9a8d4}
+.ov-scard.sc-dl.soon{--tc:#f59e0b;--tcx:#fbbf24}
 .ov-scard-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.ov-scard-top h3{margin:0;font-size:14.5px;display:flex;align-items:center;gap:7px}
-.ov-scard-val{font-size:22px;font-weight:800;line-height:1.15;letter-spacing:-.02em}
+.ov-scard-top h3{margin:0;font-size:14.5px;display:flex;align-items:center;gap:9px;font-weight:700}
+.ov-scard-top .ov-kic{margin-bottom:0;flex:none}
+.ov-scard-val{font-size:24px;font-weight:800;line-height:1.15;letter-spacing:-.02em;color:var(--tcx,var(--ink))}
 .ov-scard-val i{font-style:normal;font-size:14px;font-weight:500;color:var(--mut)}
-.ov-scard-sub{margin:0;font-size:12.5px;color:var(--mut);line-height:1.35;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
-.ov-scard-foot{margin-top:auto;padding-top:4px;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;color:var(--co);font-weight:600}
+.ov-scard-sub{margin:0;font-size:12.5px;color:var(--mut);line-height:1.4;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.ov-scard-foot{margin-top:auto;padding-top:6px;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12.5px;color:var(--tcx,var(--co));font-weight:600}
 .ov-all-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
 .ov-all-card{background:var(--zone);border:1px solid var(--line);border-radius:14px;padding:13px 14px;display:flex;flex-direction:column;gap:7px;cursor:pointer;text-align:left;color:var(--ink);font:inherit;transition:border-color .15s,transform .15s}
 .ov-all-card:hover{border-color:color-mix(in srgb,var(--co) 55%,var(--line));transform:translateY(-1px)}
@@ -16724,22 +16729,22 @@ function overviewPage(){
     </button>`;
   }).join('')}</section>`:'';
   const sum3HTML=`<div class="ov-sum3">
-    <button type="button" class="ov-scard" data-a="home">
-      <div class="ov-scard-top"><h3>📚 Quiz</h3>${ring}</div>
+    <button type="button" class="ov-scard sc-quiz" data-a="home">
+      <div class="ov-scard-top"><h3><i class="ov-kic" aria-hidden="true">${ic('book')}</i>Quiz</h3>${ring}</div>
       <div class="ov-scard-val">${tried}<i>/${all.t}</i></div>
       <p class="ov-scard-sub">${tried?`${acc}% right · ${all.w?all.w+' wrong to review':'no wrong answers 🎉'}`:all.t?'Tap to start practising':'Upload notes to make questions'}</p>
       <div class="ov-bar" role="progressbar" aria-label="Questions tried" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div>
       <div class="ov-scard-foot"><span>Open Quiz →</span>${all.w?`<span class="mut">${all.w} wrong</span>`:''}</div>
     </button>
-    <button type="button" class="ov-scard" data-a="${tu?'tracker-open':'see-login'}">
-      <div class="ov-scard-top"><h3>📋 Tracker</h3><span class="mut" style="font-size:12px">${tu&&doneN?doneN+' done':''}</span></div>
+    <button type="button" class="ov-scard sc-tk" data-a="${tu?'tracker-open':'see-login'}">
+      <div class="ov-scard-top"><h3><i class="ov-kic" aria-hidden="true">${ic('clipboard')}</i>Tracker</h3><span class="mut" style="font-size:12px">${tu&&doneN?doneN+' done':''}</span></div>
       <div class="ov-scard-val">${tu?(tasks.length||'All clear'):'–'}</div>
       <p class="ov-scard-sub">${tu?(nextTask?'Next: '+esc(nextTask.text)+(tasks.length>1?` (+${tasks.length-1} more)`:''):(doneN?'All done 🎉':'No to-do items yet.')):'Sign in to track tasks'}</p>
       <div class="ov-scard-foot"><span>${tu?'Open Tracker →':'Sign in →'}</span></div>
     </button>
-    <button type="button" class="ov-scard" data-a="ov-jump">
-      <div class="ov-scard-top"><h3>🗓 Next deadline</h3><span class="mut" style="font-size:12px">${next?esc(ovDay(next.date).toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short'})):''}</span></div>
-      <div class="ov-scard-val" style="${next&&nIn<=4?'color:#f59e0b':''}">${next?esc(ovWhen(nIn)):'None'}</div>
+    <button type="button" class="ov-scard sc-dl${next&&nIn<=7?' soon':''}" data-a="ov-jump">
+      <div class="ov-scard-top"><h3><i class="ov-kic" aria-hidden="true">${ic('calendar')}</i>Next deadline</h3><span class="mut" style="font-size:12px">${next?esc(ovDay(next.date).toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short'})):''}</span></div>
+      <div class="ov-scard-val">${next?esc(ovWhen(nIn)):'None'}</div>
       <p class="ov-scard-sub">${next?esc(next.title):'Add a date or import a timetable'}</p>
       <div class="ov-scard-foot"><span>View Timeline →</span></div>
     </button>
