@@ -23249,7 +23249,16 @@ function activateAppRegistration(user,data){
   watchAnimeAccess(user);
   AUTH_SCREEN.unsub=SY.fs.onSnapshot(memberRef(user.uid),{includeMetadataChanges:true},snapshot=>{
     if(AUTH_SCREEN.user!==user||SY.user!==user||snapshot.metadata?.fromCache||snapshot.metadata?.hasPendingWrites)return;
-    if(!snapshot.exists())requireAppRegistration();
+    if(!snapshot.exists()){
+      /* Double-check before ever logging out — never kick an existing user with saved data to registration */
+      SY.fs.getDocs(SY.fs.query(SY.fs.collection(SY.db,'users',user.uid,'kv'),SY.fs.limit(1))).then(kvSnap=>{
+        if(AUTH_SCREEN.user!==user||SY.user!==user)return;
+        if(!kvSnap.empty){
+          const fallbackName=registrationName||firstName(user.displayName).slice(0,40)||'Player';
+          SY.fs.setDoc(memberRef(user.uid),{name:fallbackName,email:maskEmail(user.email),lastSeen:SY.fs.serverTimestamp()},{merge:true}).catch(()=>{});
+        }
+      }).catch(()=>{});
+    }
   },()=>{});
   ls.set(SON,true);
   syncStart();
@@ -23273,10 +23282,23 @@ async function checkAppRegistration(user){
       enterApp();checkTimelineReminders();return;
     }
     activateAppRegistration(user,cached);
-    SY.fs.getDocFromServer(memberRef(user.uid)).then(snapshot=>{
+    SY.fs.getDocFromServer(memberRef(user.uid)).then(async snapshot=>{
       if(AUTH_SCREEN.user!==user)return;
-      if(!snapshot.exists())requireAppRegistration();
-      else if(snapshot.data()?.name)ls.set(APP_REG_CACHE,{uid:user.uid,name:snapshot.data().name});
+      if(snapshot.exists()){
+        if(snapshot.data()?.name)ls.set(APP_REG_CACHE,{uid:user.uid,name:snapshot.data().name});
+        return;
+      }
+      /* Only require registration if this account truly has no saved data either */
+      try{
+        const kvSnap=await SY.fs.getDocs(SY.fs.query(SY.fs.collection(SY.db,'users',user.uid,'kv'),SY.fs.limit(1)));
+        if(AUTH_SCREEN.user!==user)return;
+        if(!kvSnap.empty){
+          const fallbackName=cached.name||firstName(user.displayName).slice(0,40)||'Player';
+          await SY.fs.setDoc(memberRef(user.uid),{name:fallbackName,email:maskEmail(user.email),lastSeen:SY.fs.serverTimestamp()},{merge:true}).catch(()=>{});
+          return;
+        }
+      }catch{return}
+      requireAppRegistration();
     }).catch(()=>{});
     return;
   }
@@ -23286,9 +23308,26 @@ async function checkAppRegistration(user){
   try{
     const snapshot=await SY.fs.getDocFromServer(memberRef(user.uid));
     if(AUTH_SCREEN.user!==user)return;
+    if(snapshot.exists()){
+      AUTH_SCREEN.checking=false;
+      activateAppRegistration(user,snapshot.data());
+      return;
+    }
+    /* If this Google account already has saved cloud data (existing user/admin whose members/{uid} doc is missing), restore it silently instead of treating them as new */
+    try{
+      const kvSnap=await SY.fs.getDocs(SY.fs.query(SY.fs.collection(SY.db,'users',user.uid,'kv'),SY.fs.limit(1)));
+      if(AUTH_SCREEN.user!==user)return;
+      if(!kvSnap.empty){
+        const fallbackName=firstName(user.displayName).slice(0,40)||'Player';
+        const data={name:fallbackName,email:maskEmail(user.email)};
+        await SY.fs.setDoc(memberRef(user.uid),{...data,lastSeen:SY.fs.serverTimestamp()},{merge:true});
+        AUTH_SCREEN.checking=false;
+        activateAppRegistration(user,data);
+        return;
+      }
+    }catch{}
     AUTH_SCREEN.checking=false;
-    if(snapshot.exists())activateAppRegistration(user,snapshot.data());
-    else requireAppRegistration();
+    requireAppRegistration();
   }catch{
     if(AUTH_SCREEN.user!==user)return;
     AUTH_SCREEN.checking=false;
@@ -23467,8 +23506,8 @@ async function memberPing(){
   const user=SY.user;
   if(!user||!SY.fs||user.isAnonymous)return;
   memberPing.at=Date.now();
-  try{await SY.fs.updateDoc(memberRef(user.uid),{email:maskEmail(user.email),lastSeen:SY.fs.serverTimestamp()})}
-  catch(error){if(error?.code==='not-found'&&SY.user===user&&AUTH_SCREEN.user===user)requireAppRegistration()}
+  try{await SY.fs.setDoc(memberRef(user.uid),{email:maskEmail(user.email),lastSeen:SY.fs.serverTimestamp()},{merge:true})}
+  catch{}
 }
 const ONLINE_MS=5*60000;
 setInterval(()=>{if(document.visibilityState==='visible'&&SY.user&&!SY.user.isAnonymous)memberPing()},2*60000);
@@ -23876,7 +23915,7 @@ function gate(){
       <div class="auth-body">
         <p class="auth-brand"><img src="./icons/icon-64.png" alt="" width="28" height="28">LockInLah</p>
         <h2 id="auth-title">${needUsername?'Choose your username':'Sign in to LockInLah'}</h2>
-        <p class="mut auth-copy">${needUsername?'New account detected — pick a display name to get started.':'Sign in or create an account with Google.'}</p>
+        <p class="mut auth-copy">${needUsername?`Signed in as <b>${esc(AUTH_SCREEN.user?.email||'Google account')}</b>. Pick a display name to finish setting up.`:'Sign in or create an account with Google.'}</p>
         <div class="auth-actions">${action}</div>
         <p class="mut" id="syncst" role="status">${esc(SY.status)}</p>
       </div>
