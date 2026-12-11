@@ -10153,10 +10153,6 @@ const MG_BUILTIN_SOURCES=[
   {id:'doujinshi',name:'Doujinshi',short:'DJ',lang:'Multi · Fan comics (safe)',color:'#c084fc',svg:'<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>'},
   {id:'anilist',name:'AniList Catalog',short:'AL',lang:'English · Search & metadata',color:'#60a5fa',svg:'<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/>'}
 ];
-const MG_WEBSITE_SOURCES=[
-  {id:'mangaplus',name:'MANGA Plus',lang:'Official website · Shueisha',color:'#fbbf24',url:'https://mangaplus.shueisha.co.jp/'},
-  {id:'comix',name:'Comix',lang:'Website',color:'#a78bfa',url:'https://comix.ws/'}
-].map(source=>({...source,custom:true,preset:true,websiteOnly:true,svg:'<path d="M3 4h5a4 4 0 0 1 4 4v12a5 5 0 0 0-4-2H3zM21 4h-5a4 4 0 0 0-4 4v12a5 5 0 0 1 4-2h5z"/>'}));
 const mgLinkKey=()=>MG_CUST_KEY+':'+(SY.user&&!SY.user.isAnonymous?SY.user.uid:'guest');
 function mgLinkUrl(value){
   try{
@@ -10164,18 +10160,15 @@ function mgLinkUrl(value){
     return ['https:','http:'].includes(url.protocol)&&!url.username&&!url.password?url:null;
   }catch{return null}
 }
-const mgRetiredSourceHome=url=>url?.pathname==='/'&&!url.search&&['www.mangahere.cc','mangahere.cc'].includes(url.hostname);
+const MG_RETIRED_SOURCE_HOSTS=new Set(['www.mangahere.cc','mangahere.cc','mangaplus.shueisha.co.jp','comix.ws','www.comix.ws']);
+const mgRetiredSourceHome=url=>url?.pathname==='/'&&!url.search&&MG_RETIRED_SOURCE_HOSTS.has(url.hostname);
 const mgCustomSources=()=>[...ls.get(mgLinkKey(),[]),...ls.get(MG_CUST_KEY,[])];
 function mgAllSources(){
   const proxy=mgProxy();
   const saved=mgCustomSources().filter(source=>source.feed||!mgRetiredSourceHome(mgLinkUrl(source.url)));
-  const savedHomes=new Set(saved.filter(source=>!source.feed).map(source=>mgLinkUrl(source.url)?.href));
-  const websites=MG_WEBSITE_SOURCES.filter(source=>!savedHomes.has(source.url));
   const builtin=proxy?MG_BUILTIN_SOURCES:MG_BUILTIN_SOURCES.filter(s=>s.id==='anilist');
-  return [...builtin,...websites,...saved.map(s=>{
+  return [...builtin,...saved.map(s=>{
     const link={id:s.id,name:s.name,url:s.url,cover:s.cover,feed:s.feed,added:s.added};
-    const website=!s.feed&&MG_WEBSITE_SOURCES.find(source=>source.url===mgLinkUrl(s.url)?.href);
-    if(website)return {...website,...link,preset:false};
     return {...link,short:'WEB',lang:'Custom · '+s.url.replace(/^https?:\/\//,'').split('/')[0],color:'#a78bfa',custom:true,
       svg:'<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>'};
   })];
@@ -11621,7 +11614,7 @@ function mangaCardHTML(m,idx,fromLib){
   </article>`;
 }
 function mgRenderLinkedManga({item,url},nav){
-  const websiteOnly=['www.mangahere.cc','mangahere.cc'].includes(url.hostname)||MG_WEBSITE_SOURCES.some(source=>new URL(source.url).hostname===url.hostname);
+  const websiteOnly=MG_RETIRED_SOURCE_HOSTS.has(url.hostname);
   const address=esc(url.href);
   const image=/\.(?:png|jpe?g|webp|avif|gif)$/i.test(url.pathname);
   const secure=url.protocol==='https:';
@@ -11707,7 +11700,7 @@ function mgRenderLinkCatalog(nav){
   if(catalog.sort==='latest')items.sort((a,b)=>(b.added||0)-(a.added||0));
   app.innerHTML=`<div class="mg-link-view">
     <header class="mg-head"><button type="button" class="backbtn" data-a="mg-close-catalog" aria-label="Back to Sources">${ic('chevl')}</button><h2>${esc(catalog.item.name)}</h2>
-      <a class="chip" href="${esc(catalog.url.href)}" target="_blank" rel="noopener noreferrer">${catalog.item.websiteOnly?'Open website':'Open original'} ↗</a></header>
+      <a class="chip" href="${esc(catalog.url.href)}" target="_blank" rel="noopener noreferrer">Open original ↗</a></header>
     ${titles.length?`<form class="mg-search" id="mg-link-search"><input type="search" name="q" value="${esc(catalog.query)}" placeholder="${catalog.item.feed?'Search catalog titles…':'Search saved titles…'}" aria-label="Search saved catalog"><button type="submit" class="btn">Search</button></form>`:''}
     <div class="mg-src-row">
       ${titles.length>1?`<div class="chips">${[['catalog',catalog.item.feed?'Catalog':'Saved titles'],['latest',catalog.item.feed?'Latest':'Recently saved']].map(([key,label])=>`<button type="button" class="chip${catalog.sort===key?' on':''}" data-a="mg-link-sort" data-v="${key}" aria-pressed="${catalog.sort===key}">${label}</button>`).join('')}</div>`:''}
@@ -12073,7 +12066,7 @@ function mangaPage(){
           </button>
           <div class="mg-source-actions">
           ${MG.addOpen?`<button type="button" class="chip" data-a="mg-src-toggle" data-v="${id}" aria-label="Enable ${esc(source.name)}" aria-pressed="${on}">${on?'On':'Off'}</button>
-            ${source.custom&&!source.preset?`<button type="button" class="chip" data-a="mg-cust-del" data-v="${id}" aria-label="Remove ${esc(source.name)}">${ic('trash')}</button>`:''}`:
+            ${source.custom?`<button type="button" class="chip" data-a="mg-cust-del" data-v="${id}" aria-label="Remove ${esc(source.name)}">${ic('trash')}</button>`:''}`:
             `${!source.custom&&source.id!=='anilist'?`<button type="button" class="mg-src-lat" data-a="mg-pick-lat" data-v="${id}" aria-label="Latest on ${esc(source.name)}">Latest</button>`:''}
               <button type="button" class="mg-src-pin${pinned?' on':''}" data-a="mg-pin-src" data-v="${id}" aria-label="${pinned?'Unpin':'Pin'} ${esc(source.name)}">${MG_PIN_SVG}</button>`}
           </div>
@@ -12983,7 +12976,7 @@ function mangaAction(a,b){
     if(!field||!status)return;
     const url=mgLinkUrl(field.value.trim());
     if(!url){status.textContent='Enter a valid HTTP or HTTPS link without login credentials.';field.focus();return}
-    if(mgRetiredSourceHome(url)){status.textContent='MangaHere was removed as a source. You can save an individual title or chapter URL.';field.focus();return}
+    if(mgRetiredSourceHome(url)){status.textContent='This website has no chapter integration. You can save an individual title or chapter URL.';field.focus();return}
     if(mgAllSources().some(item=>item.custom&&mgLinkUrl(item.url)?.href===url.href)){status.textContent='This link is already saved.';return}
     const name=url.pathname==='/'?url.hostname:url.pathname.split('/').filter(Boolean).slice(-2).join(' / ').replace(/[_-]/g,' ').slice(0,80);
     const key=mgLinkKey();
