@@ -23078,16 +23078,16 @@ async function registerAppAccount(form){
     if(AUTH_SCREEN.user===user){AUTH_SCREEN.saving=false;form.querySelector('button[type="submit"]').disabled=false}
   }
 }
-async function syncSignIn(useRedirect=false){
+async function syncSignIn(useRedirect=true){
   if(!SY.ready){await syncLoad();if(!SY.ready){syncStatus('Could not reach Google sign-in. Check your internet and try again.');return}}
   const au=SY.au,pr=new au.GoogleAuthProvider();
   pr.setCustomParameters({prompt:'select_account'});
   syncStatus(useRedirect?'Redirecting to Google sign-in…':'Opening Google sign-in…');
+  if(SY.user&&!SY.user.isAnonymous){syncPush().catch(()=>{})}
   if(useRedirect){
     try{await au.signInWithRedirect(SY.auth,pr)}catch(e){syncStatus('Sign-in failed ('+(e.code||'error')+').')}
     return;
   }
-  if(SY.user&&!SY.user.isAnonymous){syncPush().catch(()=>{})}
   let slowTimer=setTimeout(()=>{
     if(!SY.user&&/Opening Google/.test(SY.status||'')){
       const s=document.getElementById('syncst');
