@@ -14964,6 +14964,15 @@ function ovInferProjName(pid,evs){
     }
   }catch{}
   const mods=Object.keys(ovGetModDay());
+  /* First prioritize the leading module token at the start of each event title (e.g. "AIM Assign 2...") */
+  const leadCounts={};
+  for(const e of evs||[]){
+    const t=String(e?.title||'').trim();if(!t)continue;
+    const tok=(t.split(/[\s·–\-:]+/)[0]||'').toUpperCase();
+    if(tok&&mods.includes(tok))leadCounts[tok]=(leadCounts[tok]||0)+1;
+  }
+  const topLead=Object.entries(leadCounts).sort((a,b)=>b[1]-a[1])[0];
+  if(topLead)return topLead[0];
   const counts={};
   for(const e of evs||[]){
     const t=String(e?.title||'').trim();if(!t)continue;
@@ -14982,6 +14991,20 @@ function ovRecoverOrphanProjects(){
   const dead=new Set(lsr(DEADKEY,[]));
   const existing=new Set(PROJS.map(p=>p&&p.id).filter(Boolean));
   let added=0;
+  /* Safely fix any auto-recovered project whose name was mis-inferred (e.g. AIM recovered as EGX) without touching any data */
+  const namesLower=new Set(PROJS.map(p=>String(p?.name||'').toLowerCase()));
+  for(const p of PROJS){
+    if(!p||!p.id||!p.recovered)continue;
+    const evs=ls.get('amlq-timeline:'+p.id,[]);
+    if(!Array.isArray(evs)||!evs.length)continue;
+    const inferred=ovInferProjName(p.id,evs);
+    if(inferred&&inferred.toLowerCase()!==String(p.name||'').toLowerCase()&&!namesLower.has(inferred.toLowerCase())){
+      namesLower.delete(String(p.name||'').toLowerCase());
+      p.name=inferred;
+      namesLower.add(inferred.toLowerCase());
+      added++;
+    }
+  }
   try{
     for(let i=0;i<localStorage.length;i++){
       const k=localStorage.key(i);
