@@ -24163,7 +24163,7 @@ function ntOpenEditModal(id){
   const onKey=ev=>{if(ev.key==='Escape'){bd.remove();document.removeEventListener('keydown',onKey)}};
   document.addEventListener('keydown',onKey);
 }
-const NT_PAGE={date:'',time:'',inHrs:0,showDesc:false,pendingOnly:false,draftText:'',draftDesc:''};
+const NT_PAGE={date:'',time:'',inHrs:0,showDesc:false,pendingOnly:false,showHistory:false,draftText:'',draftDesc:''};
 function notePage(){
   VIEW='note';
   const tod=ntTodayIso();
@@ -24174,6 +24174,7 @@ function notePage(){
   const selTTAll=ntTimetableForDay(sel);
   const selTT=NT_PAGE.pendingOnly?selTTAll.filter(e=>!ovIsDone(e)):selTTAll;
   const upcoming=all.filter(x=>!x.done&&x.day&&x.day!==sel&&x.day>=tod).sort((a,b)=>a.day.localeCompare(b.day));
+  const historyList=all.filter(x=>x.done||(x.day&&x.day<tod)).sort((a,b)=>(b.day||'').localeCompare(a.day||'')||(b.createdAt||0)-(a.createdAt||0));
   const upTT=ntUpcomingTimetable(14).filter(e=>e.date!==sel);
   const fmtDay=iso=>{try{return new Date(iso+'T00:00:00').toLocaleDateString([],{weekday:'short',day:'numeric',month:'short',year:'numeric'})}catch{return iso}};
   const fmtShort=iso=>{try{return new Date(iso+'T00:00:00').toLocaleDateString([],{weekday:'short',day:'numeric',month:'short'})}catch{return iso}};
@@ -24219,13 +24220,16 @@ function notePage(){
   </form>
   <section class="nt-day-card">
     <div class="nt-day-head">
-      <h3>${sel===tod?'Today':esc(fmtShort(sel))} <span class="nt-tag">${pending}</span></h3>
+      <h3>${NT_PAGE.showHistory?'History':sel===tod?'Today':esc(fmtShort(sel))} <span class="nt-tag">${NT_PAGE.showHistory?historyList.length:pending}</span></h3>
       <div class="row" style="gap:6px;align-items:center">
-        <button type="button" class="chip nt-pre${NT_PAGE.pendingOnly?' on':''}" data-np="pending">Pending</button>
-        <small>${esc(fmtDay(sel))}</small>
+        ${NT_PAGE.showHistory?`${historyList.length?'<button type="button" class="chip nt-pre" style="color:var(--no)" data-np="clear-hist">Clear history</button>':''}`:`<button type="button" class="chip nt-pre${NT_PAGE.pendingOnly?' on':''}" data-np="pending">Pending</button>`}
+        <button type="button" class="chip nt-pre${NT_PAGE.showHistory?' on':''}" data-np="history">🕒 History${historyList.length?` (${historyList.length})`:''}</button>
+        ${NT_PAGE.showHistory?'':`<small>${esc(fmtDay(sel))}</small>`}
       </div>
     </div>
-    ${selTT.length?`<div class="nt-sec-lbl"><span>📅 From Timetable (${selTT.length})</span><button type="button" class="chip nt-pre" data-a="timetable-open">Timetable ↗</button></div>
+    ${NT_PAGE.showHistory
+      ?(historyList.length?`<ul class="nt-list" style="max-height:none">${historyList.map(it=>noteRowHTML(it,true)).join('')}</ul>`:'<div class="nt-empty"><span>🕒 No note history yet</span><small>Completed and past notes will be saved here until you clear them.</small></div>')
+      :`${selTT.length?`<div class="nt-sec-lbl"><span>📅 From Timetable (${selTT.length})</span><button type="button" class="chip nt-pre" data-a="timetable-open">Timetable ↗</button></div>
     <ul class="nt-list" style="max-height:none">${selTT.map(e=>{
       const done=ovIsDone(e);
       return `<li class="nt-row tt${done?' done':''}">
@@ -24233,9 +24237,9 @@ function notePage(){
         <div class="nt-row-b"><b>${esc(e.title)}</b><small>${e._pname?`<span class="nt-tag">${esc(e._pname)}</span>`:''}<span>${esc(OV_KINDS[e.kind]||'Event')}</span>${e.time?`<span>· ${esc(e.time)}</span>`:''}</small></div>
       </li>`;
     }).join('')}</ul>`:''}
-    ${selList.length?`<ul class="nt-list" style="max-height:none">${selList.map(it=>noteRowHTML(it,false)).join('')}</ul>`:(!selTT.length?`<div class="nt-empty"><span>✨ Nothing ${NT_PAGE.pendingOnly?'pending ':''}on ${esc(fmtShort(sel))}</span><small>Add a note above or pick another date.</small></div>`:'')}
+    ${selList.length?`<ul class="nt-list" style="max-height:none">${selList.map(it=>noteRowHTML(it,false)).join('')}</ul>`:(!selTT.length?`<div class="nt-empty"><span>✨ Nothing ${NT_PAGE.pendingOnly?'pending ':''}on ${esc(fmtShort(sel))}</span><small>Add a note above or pick another date.</small></div>`:'')}`}
   </section>
-  ${upcoming.length||upTT.length?`<section class="nt-day-card" style="margin-top:12px">
+  ${!NT_PAGE.showHistory&&(upcoming.length||upTT.length)?`<section class="nt-day-card" style="margin-top:12px">
     <div class="nt-day-head"><h3>Upcoming <span class="nt-tag">${upcoming.length+upTT.length}</span></h3><small>Next 14 days</small></div>
     ${upTT.length?`<div class="nt-sec-lbl"><span>📅 From Timetable (${upTT.length})</span><button type="button" class="chip nt-pre" data-a="timetable-open">Timetable ↗</button></div>
     <ul class="nt-list" style="max-height:none">${upTT.slice(0,10).map(e=>`<li class="nt-row tt">
@@ -24262,8 +24266,16 @@ function notePage(){
     if(act==='prev'){NT_PAGE.date=shiftDay(NT_PAGE.date,-1);notePage();return}
     if(act==='next'){NT_PAGE.date=shiftDay(NT_PAGE.date,1);notePage();return}
     if(act==='today'){NT_PAGE.date=tod;notePage();return}
-    if(act==='goto'&&v){NT_PAGE.date=v;notePage();return}
+    if(act==='goto'&&v){NT_PAGE.date=v;NT_PAGE.showHistory=false;notePage();return}
     if(act==='pending'){NT_PAGE.pendingOnly=!NT_PAGE.pendingOnly;notePage();return}
+    if(act==='history'){NT_PAGE.showHistory=!NT_PAGE.showHistory;notePage();return}
+    if(act==='clear-hist'){
+      if(confirm('Clear all completed and past notes from History?')){
+        ntSave(ntLoad().filter(x=>!x.done&&(!x.day||x.day>=tod)));
+        notePage();
+      }
+      return;
+    }
     if(act==='toggle-desc'){NT_PAGE.showDesc=!NT_PAGE.showDesc;notePage();return}
     if(act==='view'&&v){ntOpenDetailModal(v);return}
     if(act==='edit'&&v){ntOpenEditModal(v);return}
