@@ -103,7 +103,7 @@ Open **Project → Obsidian notes → Link folder** and choose your school notes
 
 To make a separate test within a project, open **Quiz → New quiz** and give it a name. Select **Add questions** to use notes or slides, or to import a LockInLah question JSON file into that quiz. Each quiz has its own topics, settings, answer history, saved runs, and Question tracker. Use the tabs above the quiz to switch between them. The original AML question bank is under **Test 2**.
 
-Set a **Test date** when creating or editing a quiz, or link it to a test in the project's timetable. Use **Set test date** on the original quiz tab. The quiz stays active through its test day, then moves to **Past quizzes** with practice and saved runs available. The Quiz card in **Project overview** shows the next dated quiz and counts active questions. When every quiz is past, the card opens past practice.
+Pick a **Test date** from the calendar when creating or editing a quiz, or link it to a test in the project's timetable. Use **Set test date** on the original quiz tab. The quiz stays active through its test day, then moves to **Past quizzes** with practice and saved runs available. The Quiz card in **Project overview** shows the next dated quiz and counts active questions. When every quiz is past, the card opens past practice.
 
 The tabs on **Project overview** switch projects in place. **All** uses the same Quiz, Tracker, and Next deadline cards to summarize your projects together. Select **Open Quiz** or **Open Tracker** from **All** to choose a project. The timeline shows events from every project with their project names. Use **Weeks** for the semester and **List** for dates outside it. When adding an event from **All**, select which project should own it.
 
@@ -122,7 +122,7 @@ After adding your first timetable dates, choose **Turn on** or **Later** when as
 ## Sign in or play as a guest
 Use **Sign in with Google** for the main website. Firebase syncs your projects, progress, saved quizzes and Ask chats across your devices. AI key sync is optional. Choose **Play as guest** to open the Games grid. Sign in to save coins or host online games. Guests can join from a **Live game** QR code or online chess link with a nickname. The Claude artifact works without website sign-in.
 
-First-time users open **Register**, choose their Google account, and select **Create account**. They can enter a username or keep their default name. Returning users use **Sign in**. The browser remembers the signed-in account. Use **Profile → Account → Switch account** to choose a different Google account. An admin can remove a site registration under **Admin → Users**, which takes that user back to Register. The same Google account can recover its existing quiz progress after registering again.
+First-time users open **Register**, choose their Google account, and select **Create account**. They can enter a username or keep their default name. Returning users use **Sign in**. The browser remembers the signed-in account. Use **Profile → Switch account** to choose a different Google account. An admin can remove a site registration under **Admin → Users**, which takes that user back to Register. The same Google account can recover its existing quiz progress after registering again.
 
 Open **Profile → Settings** for **Look** (theme and shortcuts), **Features** (feature toggles and updates), **AI** (providers, keys, and chat history), and **Account** (sync, backup, account deletion).
 
@@ -169,7 +169,7 @@ Open **AML Test 2** from **Study → Projects**.
 - With your Manga Worker configured, **MangaHere** appears under **Browse → Sources**. **Latest** and **Search site** open MangaHere in a new tab. Use **Add title link** to save a title or chapter in LockInLah.
 - **Smart Watch Folder** in the desktop sidebar or under **Games** on mobile plays linked MP4 and WebM files from this device. Managers link sources under **Admin → Smart Watch Folder**.
 - **Profile → Leaderboard** shows the top 20 for Coins, Quiz Sprint, Scene, Opening and Character. Scores appear under your profile name. Use **Hide me** to remove your entries.
-- **Profile** shows your Google name and photo by default, progress by project, and your Quiz Sprint best score. Use **Edit profile** to set a display name and upload a JPG, PNG or WebP photo.
+- **Profile** shows your Google name and photo by default, progress by project, and your Quiz Sprint best score. Use the pencil by your name to edit it and the camera on your avatar to upload a JPG, PNG or WebP photo.
 
 ## Tracker (signed-in accounts only)
 

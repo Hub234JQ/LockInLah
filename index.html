@@ -269,8 +269,6 @@ h1:focus,h2:focus,h3:focus,[tabindex="-1"]:focus{outline:none}.start-timer b{dis
 .ov-scard-val i{font-style:normal;font-size:14px;font-weight:500;color:var(--mut)}
 .ov-scard-sub{margin:0;font-size:12.5px;color:var(--mut);line-height:1.4;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .ov-scard-foot{margin-top:auto;padding-top:6px;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12.5px;color:var(--tcx,var(--co));font-weight:600}
-.pf-card{background:var(--zone);border:1px solid var(--line);border-radius:14px;padding:13px 14px;min-width:0;color:var(--ink)}
-.pf-link:hover{border-color:color-mix(in srgb,var(--co) 55%,var(--line));transform:translateY(-1px)}
 .ov-outside-term{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;margin:8px 0 0;font-size:13px;color:var(--mut)}
 @media(max-width:760px){
   .ov-sum3{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
@@ -555,7 +553,8 @@ h1:focus,h2:focus,h3:focus,[tabindex="-1"]:focus{outline:none}.start-timer b{dis
 .cal-trig{display:inline-flex;align-items:center;gap:6px;min-height:30px;padding:3px 10px;border-radius:10px;border:1px solid var(--line);background:var(--zone);color:var(--ink);font:600 12px/1 inherit;cursor:pointer;transition:border-color .15s,background .15s}
 .cal-trig:hover,.cal-trig:focus-visible{border-color:var(--co);background:color-mix(in srgb,var(--co) 10%,var(--zone));outline:none}
 .cal-trig .svi{margin:0;width:13px;height:13px;color:var(--co)}
-.cal-bd{position:fixed;inset:0;z-index:1300;background:rgba(6,8,16,.45);backdrop-filter:blur(2px);display:grid;place-items:center;padding:16px}
+.cal-bd{width:min(308px,calc(100% - 32px));max-height:calc(100dvh - 32px);border:0;border-radius:18px;padding:0;background:transparent;color:var(--ink);overscroll-behavior:contain}
+.cal-bd::backdrop{background:rgba(6,8,16,.45);backdrop-filter:blur(2px)}
 .cal-pop{width:100%;max-width:308px;background:var(--zone);border:1px solid color-mix(in srgb,var(--co) 34%,var(--line));border-radius:18px;padding:14px;box-shadow:0 22px 54px rgba(0,0,0,.55);display:grid;gap:10px;animation:navEditPop .14s ease-out}
 .cal-hd{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .cal-hd b{font:700 14.5px/1.2 'Space Grotesk',Inter,sans-serif;letter-spacing:-.01em}
@@ -567,6 +566,8 @@ h1:focus,h2:focus,h3:focus,[tabindex="-1"]:focus{outline:none}.start-timer b{dis
 .cal-wds span{font-size:11px;font-weight:600;color:var(--mut);padding:2px 0}
 .cal-d{all:unset;cursor:pointer;position:relative;height:34px;border-radius:10px;font:500 12.5px/1 inherit;color:var(--ink);display:grid;place-items:center;transition:background .12s,color .12s,border-color .12s;border:1px solid transparent}
 .cal-d:hover{background:color-mix(in srgb,var(--co) 14%,var(--bg));border-color:color-mix(in srgb,var(--co) 38%,transparent)}
+.cal-nav button:focus-visible,.cal-d:focus-visible{outline:2px solid var(--co);outline-offset:-2px}
+.cal-nav button:disabled,.cal-d:disabled{opacity:.42;cursor:default}
 .cal-d.out{color:var(--mut);opacity:.42}
 .cal-d.tod{border-color:color-mix(in srgb,var(--co) 65%,var(--line));font-weight:700;color:var(--co)}
 .cal-d.sel{background:var(--co);color:var(--coi);font-weight:700;border-color:var(--co);box-shadow:0 4px 12px color-mix(in srgb,var(--co) 40%,transparent)}
@@ -1430,6 +1431,14 @@ body.chat-open #menufab:not(.open){z-index:40}
 .ov-card h3,.ov-tlz h3{display:flex;align-items:center;gap:10px;font-size:18px}
 .ov-card h3>.svi,.ov-tlz h3>.svi,.ov-card h3>svg,.ov-tlz h3>svg{flex:none;box-sizing:content-box;width:20px;height:20px;padding:8px;margin:0;border-radius:11px;background:color-mix(in srgb,var(--tc) 18%,transparent);color:var(--tcx)}
 .ov-card .ov-bar i{background:linear-gradient(90deg,var(--tc),color-mix(in srgb,var(--tc) 60%,#fff))}
+.pf-stat:nth-child(1),.pf-link:nth-child(3){--tc:#a78bfa}
+.pf-stat:nth-child(2){--tc:#34d399}
+.pf-link:nth-child(2){--tc:#fbbf24}
+.pf-stat:nth-child(3){--tc:#f472b6}
+.pf-link:nth-child(1){--tc:#60a5fa}
+.pf-stat,.pf-link{--tcx:light-dark(color-mix(in srgb,var(--tc,var(--co)) 60%,#000),var(--tc,var(--co)));background:radial-gradient(140% 100% at 100% 0%,color-mix(in srgb,var(--tc,var(--co)) 13%,transparent),transparent 62%),var(--bg);border:1px solid var(--line)}
+.pf-stat b{color:var(--tcx)}
+.pf-link{gap:10px}.pf-link>.svi,.pf-link>svg{box-sizing:content-box;width:18px;height:18px;padding:6px;margin:0;border-radius:9px;background:color-mix(in srgb,var(--tc) 18%,transparent);color:var(--tcx)}
 .music-art{display:block;width:100%;max-height:190px;object-fit:cover;border-radius:12px;margin-bottom:10px;background:var(--bg)}.music-art[hidden]{display:none}
 .musicpanel{overflow-x:hidden}.music-sources{margin-top:10px;display:grid;gap:8px}.music-sources h3{margin:0}
 .msrc{display:flex;align-items:center;gap:10px;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--bg);min-width:0}.msrc.on{border-color:color-mix(in srgb,var(--ok) 55%,var(--line))}.msrc.warn{border-color:color-mix(in srgb,#e0a83a 60%,var(--line))}.msrc.bad{border-color:color-mix(in srgb,var(--no) 55%,var(--line))}
@@ -1671,48 +1680,44 @@ pre.qc .tk{color:#c9a0ff}pre.qc .ts{color:#a8e07a}pre.qc .tn{color:#ffad7a}pre.q
 table{width:100%;border-collapse:collapse;font-size:15px}td,th{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left}td.n,th.n{text-align:right;white-space:nowrap}
 .profile-avatar{position:relative;flex:none;width:72px;height:72px;border-radius:50%;display:grid;place-items:center;overflow:hidden;background:var(--bg);color:var(--co);font-weight:700;font-size:22px}
 .profile-avatar img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.pf-page{display:grid;gap:12px}
-.pf-head{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:12px;padding:16px}
-.pf-head-top{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
-.pf-head .profile-avatar{width:64px;height:64px;box-shadow:0 0 0 2px var(--zone),0 0 0 3px var(--line)}
-.pf-id{min-width:0}.pf-id h2{margin:0;font-size:clamp(19px,4vw,25px);line-height:1.2;overflow-wrap:anywhere}
-.pf-kicker{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin:0;font-size:14px;font-weight:650}
-.pf-kicker .role-tag{margin:0}
-.pf-coins{max-width:100%;min-height:44px;padding:6px 10px}
-.pf-coins .coin-tag{white-space:normal;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.pf-head{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.pf-head .profile-avatar{width:84px;height:84px;box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--co)}
+.pf-id{flex:1 1 180px;min-width:0}.pf-id h2{margin:0;overflow-wrap:anywhere}
+.pf-kicker{margin:0 0 2px;font-size:12px;text-transform:uppercase;letter-spacing:.08em}
 .pf-pic-wrap{position:relative;flex:none}
 .pf-pic{border:0;padding:0;cursor:pointer;font:inherit;font-weight:700;font-size:22px}.pf-pic:focus-visible{outline:3px solid var(--co);outline-offset:4px}
-.pf-cam{position:absolute;right:-2px;bottom:-2px;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:13px;background:var(--zone);border:2px solid var(--line);z-index:1;pointer-events:none}
+.pf-cam{position:absolute;right:0;bottom:0;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:14px;background:var(--zone);border:2px solid var(--line);z-index:1;pointer-events:none}
 .xio{position:relative}.xio>summary{list-style:none;cursor:pointer}.xio>summary::-webkit-details-marker{display:none}.xio .pf-menu{left:auto;right:0}
 .pf-menu{position:absolute;top:calc(100% + 8px);left:0;z-index:20;min-width:180px;display:flex;flex-direction:column;padding:6px;border:1px solid var(--line);border-radius:12px;background:var(--zone);box-shadow:0 10px 30px rgba(0,0,0,.35)}
 .pf-menu button,.pf-menu label{display:flex;align-items:center;gap:8px;min-height:42px;padding:8px 12px;border:0;border-radius:8px;background:transparent;color:var(--ink);font:inherit;font-size:14px;text-align:left;cursor:pointer;margin:0}
 .pf-menu button:hover,.pf-menu label:hover,.pf-menu label:focus-visible{background:var(--bg)}.pf-menu .del{color:var(--no)}
 .pf-name{display:flex;align-items:center;gap:6px;min-width:0}
-.pf-pen{display:grid;place-items:center;flex:none;width:44px;height:44px;border:1px solid transparent;border-radius:10px;background:transparent;color:var(--mut);cursor:pointer;font-size:14px}.pf-pen:hover,.pf-pen:focus-visible{color:var(--ink);border-color:var(--line)}
-.pf-name-edit{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:8px}.pf-name-edit input{flex:1;min-width:min(100%,120px);min-height:44px;padding:6px 10px}.pf-name-edit .chip{min-height:44px;justify-content:center}
+.pf-pen{flex:none;width:34px;height:34px;border-radius:50%;border:1px solid transparent;background:transparent;cursor:pointer;font-size:15px;opacity:.75}.pf-pen:hover,.pf-pen:focus-visible{opacity:1;border-color:var(--line)}
+.pf-name-edit{display:flex;align-items:center;gap:6px;max-width:380px}.pf-name-edit input{flex:1;min-width:0;font-size:20px;font-weight:700;padding:6px 10px}.pf-name-edit .chip{min-width:42px;justify-content:center}
 .pf-view{position:fixed;inset:0;z-index:100;display:grid;place-items:center;background:rgba(0,0,0,.78);cursor:zoom-out;padding:20px}.pf-view img{width:min(80vw,360px);aspect-ratio:1;object-fit:cover;border-radius:50%;box-shadow:0 0 0 4px var(--co)}
-.pf-stats,.pf-links{display:grid;grid-auto-columns:minmax(0,1fr);grid-auto-flow:column;gap:10px}
-.pf-stat{display:grid;align-content:start;gap:5px;margin:0}
-.pf-stat dt{font-size:14px;font-weight:650}
-.pf-stat dd{margin:0;font-size:22px;font-weight:750;line-height:1.2;font-variant-numeric:tabular-nums}
-.pf-stat small{display:block;margin-top:4px;font-size:12px;font-weight:500;color:var(--mut)}
-.pf-link,.pf-acct-btn{display:flex;align-items:center;gap:8px;min-height:44px;font:inherit;font-size:14px;font-weight:600;text-align:left;cursor:pointer}
-.pf-link{transition:border-color .15s,transform .15s}
-.pf-link .svi,.pf-acct-btn .svi{color:var(--mut)}
-.pf-page .svi{margin-inline-end:0}
-.pf-progress{padding:12px 14px}
+.pf-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:18px}
+.pf-stat{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px 14px;min-width:0}.pf-stat b{display:block;font-size:26px;line-height:1.2}.pf-stat span{color:var(--mut);font-size:13px}
+.pf-links{display:grid;grid-template-columns:none;grid-auto-columns:minmax(0,1fr);grid-auto-flow:column;gap:10px;margin-top:12px}
+.pf-link{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--ink);font:inherit;font-weight:600;cursor:pointer}.pf-link:hover{border-color:var(--co)}
+@media(max-width:520px){.pf-links .pf-link{flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:6px!important;padding:12px 4px!important;font-size:12px!important;white-space:nowrap}}
+.pf-link.profile-help{display:none}
+@media (max-width:600px), (max-width:950px) and (max-height:500px) and (pointer:coarse){.pf-link.profile-help{display:flex}}
+.pf-progress{margin-top:14px;padding:12px 18px}
 .pf-progress summary{cursor:pointer;font-weight:650;min-height:24px}
 .pf-progress ul{margin:6px 0 0;padding:0;list-style:none;max-height:15rem;overflow:auto}
 .pf-progress li{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
 .pf-progress li:last-child{border-bottom:0}
 .pf-progress b{overflow-wrap:anywhere}
 .pf-progress li span{flex:none}
-.pf-acct h3{margin:0 0 7px;font-size:15px}
-.pf-acct-actions{display:flex;flex-wrap:wrap;gap:6px 10px}
-.pf-acct-btn{padding:6px 10px;border:1px solid transparent;border-radius:10px;background:transparent;color:var(--ink)}
-.pf-acct-btn:hover,.pf-acct-btn:focus-visible{border-color:var(--line);background:var(--bg)}
-.pf-acct-btn[data-a=syncout]{color:var(--no)}
-.pf-message{grid-column:1/-1;margin:0;font-size:13px}
+.pf-head{position:relative}
+.pf-acct{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:10px}
+.pf-acct>*{flex:none;min-height:36px;height:36px;padding:0 12px;font-size:13px;border-radius:10px}
+.pf-acct-btn{display:inline-flex;align-items:center;justify-content:center;gap:5px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:600 13px/1 inherit;cursor:pointer;white-space:nowrap;transition:border-color .15s,color .15s}
+.pf-acct-btn:hover,.pf-acct-btn:focus-visible{color:var(--co);border-color:var(--co)}
+.pf-acct-btn[data-a=syncout]:hover{color:var(--no);border-color:var(--no)}
+.pf-acct .pf-gear{width:36px;min-width:36px;padding:0;justify-content:center}.pf-gear .svi{margin:0;width:16px;height:16px}
+@media (max-width:560px){.pf-acct{margin-right:-96px}.pf-acct>*{min-height:34px;height:34px;padding:0 10px;font-size:12px}.pf-acct .pf-gear{width:34px;min-width:34px;padding:0}}
+@media (max-width:560px){.pf-coins{position:absolute;top:0;right:0}.pf-head{gap:12px}.pf-head .profile-avatar{width:64px;height:64px;font-size:20px}.pf-id{padding-right:96px;min-width:0;flex:1}.pf-name h2,.pf-name b{font-size:20px;overflow-wrap:anywhere}.pf-stats{gap:8px}.pf-stat{padding:10px}.pf-stat b{font-size:20px}.pf-stat span{font-size:11.5px;line-height:1.3;display:block}.pf-link{flex-direction:column;gap:2px;font-size:13px}}
 .quiz-sets{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 12px;margin-bottom:12px}
 .quiz-sets .chips{margin:0;min-width:0}
 .quiz-sets .chip{min-height:44px;overflow-wrap:anywhere;max-width:100%;white-space:normal}
@@ -1726,6 +1731,11 @@ table{width:100%;border-collapse:collapse;font-size:15px}td,th{padding:8px 6px;b
 .quiz-past .chip.on time{color:inherit}
 .quiz-set-form label[hidden]{display:none}
 .quiz-date-field{display:grid;gap:5px;font-weight:600}
+.quiz-date-field[hidden]{display:none}
+.quiz-date-controls{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+.quiz-date-controls button{min-height:46px}
+.quiz-date-picker.cal-trig{justify-content:space-between;padding:8px 12px;border-radius:12px;background:var(--bg);font:400 1rem/1.4 Inter,system-ui,sans-serif}
+.quiz-date-picker .svi{width:18px;height:18px;flex:none}
 .quiz-date-note{margin:0;font-size:13px;color:var(--mut)}
 .quiz-set-form{display:grid;gap:12px}
 .quiz-set-form>label{display:grid;gap:5px;font-weight:600}
@@ -1737,15 +1747,6 @@ table{width:100%;border-collapse:collapse;font-size:15px}td,th{padding:8px 6px;b
 .fab-settings ul{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:8px;margin:12px 0;padding:0;list-style:none}
 .fab-settings li{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 8px 5px 12px;border:1px solid var(--line);border-radius:12px;font-size:14px;overflow-wrap:anywhere}
 .fab-settings .chip{min-height:44px}
-@media(max-width:520px){
-  .pf-head{padding:12px;gap:10px}
-  .pf-head .profile-avatar{width:50px;height:50px}
-  .pf-stats,.pf-links{gap:8px}
-  .pf-stat,.pf-link{padding:10px}
-  .pf-stat dt,.pf-link{font-size:13px;overflow-wrap:anywhere}
-  .pf-link{flex-direction:column;align-items:flex-start;justify-content:center;gap:5px}
-}
-@media(max-width:360px){.pf-link{padding:8px 6px;font-size:12px}}
 .modal{position:fixed;inset:0;background:rgba(5,8,20,.6);display:grid;place-items:center;padding:16px;z-index:1500}
 .modal .card{max-width:440px;width:100%;box-shadow:0 10px 40px rgba(0,0,0,.4)}
 .privacy-settings{display:flex;align-items:center;justify-content:space-between;gap:8px 16px;flex-wrap:wrap}
@@ -1793,6 +1794,8 @@ body:has(.privacy-dialog[open]){overflow:hidden}
   .set-tabs.settings-tabs{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(64px,1fr);overflow-x:auto}
   .settings-tabs .chip{min-width:0;min-height:44px;padding:4px 0;font-size:12px;display:flex;flex-direction:column;gap:0}
   .settings-tabs .chip .svi{margin:0}
+  .pf-links{grid-template-columns:none}
+  .pf-links .pf-link{flex-direction:row;min-width:0;padding:8px;overflow-wrap:anywhere}
   .help-tabs{max-width:none}
   .help-tabs .chip{min-height:42px;padding-left:6px;padding-right:6px;font-size:13.5px;gap:4px}
   .help-tabs .help-new{display:none}
@@ -5823,33 +5826,23 @@ function profile(){
     return records.length?`<li><b>${esc(name)}</b><span class="mut">${right} of ${records.length} correct</span></li>`:'';
   }).join('');
   const anime=ls.get(ANIME_ACCURACY,{tried:0,correct:0});
-  const role=accountRole();
-  const stat=(label,value,detail='',cls='')=>`<dl class="pf-card pf-stat${cls}"><dt>${label}</dt><dd>${value}${detail?`<small>${detail}<span class="sr-only"> correct</span></small>`:''}</dd></dl>`;
-  app.innerHTML=`<div class="pf-page"><section class="pf-card pf-head" aria-label="Profile">
-    <div class="pf-head-top"><p class="mut pf-kicker">Profile${role!=='user'?` <span class="role-tag role-${role}">${ROLE_LABEL[role]}</span>`:''}</p>
-    <button class="chip pf-coins" data-a="leaderboard" data-v="coins" aria-label="${coins().toLocaleString()} coins, open leaderboard">${coinTag()}</button></div>
-    <div class="pf-pic-wrap"><button class="profile-avatar pf-pic" data-a="pf-photo" aria-haspopup="menu" aria-expanded="${PF.menu}" aria-label="Profile photo options" title="Profile photo" ${PF.busy?'disabled':''}>${esc(initials)}${avatar?`<img id="profile-avatar-image" src="${esc(avatar)}" alt="" referrerpolicy="no-referrer">`:''}</button><span class="pf-cam" aria-hidden="true">${ic('camera')}</span>
+  const acc=attempted?Math.round(correct/attempted*100)+'%':'–';
+  app.innerHTML=`<section class="zone"><div class="pf-head">
+    <div class="pf-pic-wrap"><button class="profile-avatar pf-pic" data-a="pf-photo" aria-haspopup="menu" aria-expanded="${PF.menu}" aria-label="Profile photo options" title="Profile photo" ${PF.busy?'disabled':''}>${esc(initials)}${avatar?`<img id="profile-avatar-image" src="${esc(avatar)}" alt="" referrerpolicy="no-referrer">`:''}</button><span class="pf-cam" aria-hidden="true">📷</span>
       ${PF.menu?`<div class="pf-menu" role="menu">${avatar?'<button role="menuitem" data-a="pf-view">🔍 View photo</button>':''}<label role="menuitem" for="profile-photo" tabindex="0">📷 ${avatar?'Change photo':'Add photo'}</label>${own.noPhoto&&googlePhoto()?'<button role="menuitem" data-a="pf-google">↩️ Use Google photo</button>':''}${avatar?`<button role="menuitem" class="del" data-a="pf-remove">🗑️ Remove photo</button>`:''}</div>`:''}
       <input id="profile-photo" type="file" accept="image/jpeg,image/png,image/webp" hidden></div>
-    <div class="pf-id"><div class="pf-name"><h2>${esc(identity)}</h2>${editing?'':`<button class="pf-pen" data-a="profile-edit" title="Edit name" aria-label="Edit name">${ic('pencil')}</button>`}</div></div>
-    ${editing?`<div class="pf-name-edit"><input id="profile-name" type="text" maxlength="40" aria-label="Display name" value="${esc(profileDraft.name)}" placeholder="${esc(defaultName)}"><button class="chip on" data-a="profile-save">Save</button><button class="chip" data-a="profile-cancel">Cancel</button></div>`:''}
-    ${PF.msg?`<p class="mut pf-message" role="status">${esc(PF.msg)}</p>`:''}</section>
-    <section class="pf-stats" aria-label="Activity">
-      ${stat('Projects',modules.length)}
-      ${stat('Quiz accuracy',attempted?Math.round(correct/attempted*100)+'%':'–',attempted?`${correct} of ${attempted}`:'')}
-      ${stat('Anime accuracy',anime?.tried?Math.round(anime.correct/anime.tried*100)+'%':'–',anime?.tried?`${anime.correct} of ${anime.tried}`:'',' pf-stat-anime')}
-    </section>
-    <section class="pf-links" aria-label="Shortcuts">
-      <button class="pf-card pf-link" data-a="friends">${ic('users')}<span>Friends</span></button>
-      <button class="pf-card pf-link" data-a="leaderboard">${ic('trophy')}<span>Leaderboard</span></button>
-      <button class="pf-card pf-link" data-a="help-open">${ic('help')}<span>Help</span></button>
-    </section>
-    ${rows?`<details class="pf-card pf-progress"><summary>Project accuracy</summary><ul>${rows}</ul></details>`:''}
-    <section class="pf-card pf-acct" aria-labelledby="pf-account"><h3 id="pf-account">Account</h3><div class="pf-acct-actions">
-      <button class="pf-acct-btn" data-a="settings">${ic('gear')} Settings</button>
-      ${appCanInstall()&&!appInstalled()?`<button type="button" class="pf-acct-btn" data-a="install-app">${ic('update')} Install app</button>`:''}
-      ${SY.user&&!SY.user.isAnonymous?`<button class="pf-acct-btn" data-a="syncin-switch" title="Sign in with a different Google account">Switch account</button><button class="pf-acct-btn" data-a="syncout">Sign out</button>`:''}
-    </div></section></div>
+    <div class="pf-id"><p class="mut pf-kicker">Profile <span class="role-tag role-${accountRole()}">${ROLE_LABEL[accountRole()]}</span></p>${editing?`<div class="pf-name-edit"><input id="profile-name" type="text" maxlength="40" aria-label="Display name" value="${esc(profileDraft.name)}" placeholder="${esc(defaultName)}"><button class="chip" data-a="profile-save" title="Save name" aria-label="Save name">✓</button><button class="chip" data-a="profile-cancel" title="Cancel" aria-label="Cancel">✕</button></div>`
+      :`<div class="pf-name"><h2>${esc(identity)}</h2><button class="pf-pen" data-a="profile-edit" title="Edit name" aria-label="Edit name">✏️</button></div>`}
+      ${!editing?`<div class="pf-acct"><button class="pf-acct-btn pf-gear" data-a="settings" title="Settings" aria-label="Settings">${ic('gear')}</button><button class="pf-acct-btn pf-gear" data-a="help-open" title="Help" aria-label="Help">${ic('help')}</button>${appCanInstall()&&!appInstalled()?`<button type="button" class="pf-acct-btn pf-gear" data-a="install-app" title="Install app" aria-label="Install LockInLah as an app"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block;margin:0"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></button>`:''}${SY.user&&!SY.user.isAnonymous?`<button class="pf-acct-btn" data-a="syncin-switch" title="Sign in with a different Google account">Switch account</button><button class="pf-acct-btn" data-a="syncout">↪ Sign out</button>`:''}</div>`:''}
+      ${PF.msg?`<p class="mut" role="status" style="margin:4px 0 0;font-size:13px">${esc(PF.msg)}</p>`:''}</div>
+    <button class="chip pf-coins" data-a="leaderboard" data-v="coins" title="Coins from all games · open the coins leaderboard">${coinTag()}</button></div>
+    <div class="pf-stats">
+      <div class="pf-stat"><b>${modules.length}</b><span>Projects</span></div>
+      <div class="pf-stat"><b>${acc}</b><span>Quiz accuracy${attempted?` · ${correct} of ${attempted}`:''}</span></div>
+      <div class="pf-stat pf-stat-anime"><b>${anime?.tried?Math.round(anime.correct/anime.tried*100)+'%':'–'}</b><span>Anime accuracy${anime?.tried?` · ${anime.correct} of ${anime.tried}`:''}</span></div>
+    </div>
+    ${`<div class="pf-links"><button class="pf-link" data-a="friends" title="Your friends and invite link">👥<span>Friends</span></button><button class="pf-link" data-a="leaderboard">🏆<span>Leaderboard</span></button><button class="pf-link profile-help" data-a="help-open">❓<span>Help</span></button></div>`}</section>
+    ${rows?`<details class="zone pf-progress"><summary>Project accuracy</summary><ul>${rows}</ul></details>`:''}
     ${PF.view&&avatar?`<div class="pf-view" data-a="pf-view-close" role="dialog" aria-label="Profile photo, click to close"><img src="${esc(avatar)}" alt="" referrerpolicy="no-referrer"></div>`:''}
 `;
   const nameBox=document.getElementById('profile-name');
@@ -5929,7 +5922,14 @@ function editQuizSet(set,base=false){
       <option value="">Enter a date or leave blank</option>
       ${testEvents.map(event=>`<option value="${esc(event.id)}"${event.id===schedule?.eventId?' selected':''}>${esc(event.title)} · ${esc(quizDateLabel(event.date))}</option>`).join('')}
     </select></div>`:''}
-    <label${linked?' hidden':''}>Test date (optional)<input type="date" name="testDate" min="2000-01-01" max="2099-12-31" value="${esc(ovValidDate(schedule?.date)?schedule.date:'')}"${linked?' disabled':''}></label>
+    <div class="quiz-date-field"${linked?' hidden':''}>
+      <label id="quiz-test-date-label" for="quiz-test-date">Test date (optional)</label>
+      <div class="quiz-date-controls">
+        <button id="quiz-test-date" type="button" class="cal-trig quiz-date-picker" aria-haspopup="dialog" aria-labelledby="quiz-test-date-label quiz-test-date-value"><span id="quiz-test-date-value"></span>${ic('calendar')}</button>
+        <button type="button" class="chip" data-quiz-date-clear aria-label="Clear test date" hidden>Clear</button>
+      </div>
+      <input type="hidden" name="testDate" value="${esc(ovValidDate(schedule?.date)?schedule.date:'')}"${linked?' disabled':''}>
+    </div>
     <p class="quiz-date-note">${schedule?.eventId&&!linked?'The linked timetable test was removed. ':''}After the test day, this quiz moves to Past quizzes.</p>
     ${legacy?`<fieldset class="quiz-set-topics"><legend>Include topics</legend>
       ${LABS.map(([code,title])=>`<label><input type="checkbox" name="topic" value="${esc(code)}"${set?.topics.includes(code)?' checked':''}><span>${esc(code===title?title:code+' · '+title)}</span></label>`).join('')}
@@ -5940,10 +5940,19 @@ function editQuizSet(set,base=false){
   MODAL=dialog;
   const projectKey=KEY,form=dialog.querySelector('form'),status=form.querySelector('[role=status]');
   const showError=message=>{status.hidden=false;status.textContent=message};
+  const dateInput=form.elements.testDate,datePicker=form.querySelector('#quiz-test-date');
+  const dateValue=form.querySelector('#quiz-test-date-value'),clearDate=form.querySelector('[data-quiz-date-clear]');
+  const setDate=value=>{
+    dateInput.value=value;
+    dateValue.textContent=value?quizDateLabel(value):'Choose a date';
+    clearDate.hidden=!value;
+  };
+  setDate(dateInput.value);
+  datePicker.addEventListener('click',()=>calPick(dateInput.value,setDate));
+  clearDate.addEventListener('click',()=>{setDate('');datePicker.focus()});
   form.elements.testEvent?.addEventListener('change',()=>{
-    const input=form.elements.testDate;
-    input.disabled=!!form.elements.testEvent.value;
-    input.closest('label').hidden=input.disabled;
+    dateInput.disabled=!!form.elements.testEvent.value;
+    datePicker.closest('.quiz-date-field').hidden=dateInput.disabled;
   });
   form.addEventListener('submit',e=>{
     e.preventDefault();
@@ -15632,40 +15641,48 @@ function calPick(initialIso,onSelect){
   document.getElementById('cal-bd')?.remove();
   const todayIso=ovIso(new Date());
   const selIso=ovValidDate(initialIso)?initialIso:todayIso;
-  const initD=ovDay(selIso);
-  let yr=initD.getFullYear(),mo=initD.getMonth();
+  const viewed=ovDay(selIso);
+  viewed.setDate(1);
   const evDates=new Set(ovLoadAll().map(e=>e.date));
-  const bd=document.createElement('div');
-  bd.id='cal-bd';bd.className='cal-bd';
-  const close=()=>{bd.remove();document.removeEventListener('keydown',onKey)};
-  const onKey=ev=>{if(ev.key==='Escape'){ev.preventDefault();close()}};
-  document.addEventListener('keydown',onKey);
+  const dayLabel=new Intl.DateTimeFormat(undefined,{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  const bd=document.createElement('dialog');
+  bd.id='cal-bd';
+  bd.className='cal-bd';
+  bd.setAttribute('aria-label','Choose date');
+  bd.addEventListener('close',()=>bd.remove(),{once:true});
+  bd.addEventListener('keydown',ev=>{if(ev.key==='Escape')ev.stopPropagation()});
   const render=()=>{
-    const first=new Date(yr,mo,1),monthName=first.toLocaleDateString(undefined,{month:'long',year:'numeric'});
-    const pad=(first.getDay()+6)%7;
+    const yr=viewed.getFullYear(),mo=viewed.getMonth(),pad=(viewed.getDay()+6)%7;
+    const monthName=viewed.toLocaleDateString(undefined,{month:'long',year:'numeric'});
     const start=new Date(yr,mo,1-pad);
     const cells=[];
     for(let i=0;i<42;i++){
       const d=new Date(start);d.setDate(start.getDate()+i);
       const iso=ovIso(d),out=d.getMonth()!==mo,isSel=iso===selIso,isTod=iso===todayIso,has=evDates.has(iso);
-      cells.push(`<button type="button" class="cal-d${out?' out':''}${isTod?' tod':''}${isSel?' sel':''}${has?' has':''}" data-cal-iso="${iso}">${d.getDate()}</button>`);
+      cells.push(`<button type="button" class="cal-d${out?' out':''}${isTod?' tod':''}${isSel?' sel':''}${has?' has':''}" data-cal-iso="${iso}" aria-label="${esc(dayLabel.format(d))}"${isTod?' aria-current="date"':''}${isSel?' aria-pressed="true" autofocus':''}${ovValidDate(iso)?'':' disabled'}>${d.getDate()}</button>`);
     }
     const wk=ovWeekNum(selIso);
-    bd.innerHTML=`<div class="cal-pop" id="cal-pop" role="dialog" aria-modal="true" aria-label="Choose date">
-      <div class="cal-hd"><b>${esc(monthName)}</b><div class="cal-nav"><button type="button" data-cal-m="-1" aria-label="Previous month">${ic('chevl')}</button><button type="button" data-cal-m="1" aria-label="Next month">${ic('chevr')}</button></div></div>
-      <div class="cal-wds"><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span><span>Su</span></div>
+    bd.innerHTML=`<div class="cal-pop" id="cal-pop">
+      <div class="cal-hd"><b aria-live="polite">${esc(monthName)}</b><div class="cal-nav"><button type="button" data-cal-m="-1" aria-label="Previous month"${yr===2000&&mo===0?' disabled':''}>${ic('chevl')}</button><button type="button" data-cal-m="1" aria-label="Next month"${yr===2099&&mo===11?' disabled':''}>${ic('chevr')}</button></div></div>
+      <div class="cal-wds" aria-hidden="true"><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span><span>Su</span></div>
       <div class="cal-days">${cells.join('')}</div>
       <div class="cal-ft"><small>${wk?'Y2S2 · Week '+wk:'Select a date'}</small><div class="row"><button type="button" class="chip" data-cal-iso="${todayIso}">Today</button><button type="button" class="chip" data-cal-close="1">Close</button></div></div>
     </div>`;
   };
   render();
   document.body.append(bd);
+  bd.showModal();
   bd.addEventListener('click',ev=>{
-    if(ev.target===bd||ev.target.closest('[data-cal-close]')){close();return}
+    if(ev.target===bd||ev.target.closest('[data-cal-close]')){bd.close();return}
     const mv=ev.target.closest('[data-cal-m]');
-    if(mv){mo+=Number(mv.dataset.calM);if(mo<0){mo=11;yr--}else if(mo>11){mo=0;yr++}render();return}
+    if(mv){
+      viewed.setMonth(viewed.getMonth()+Number(mv.dataset.calM));
+      render();
+      (bd.querySelector(`[data-cal-m="${mv.dataset.calM}"]:enabled`)||bd.querySelector('.cal-nav button:enabled'))?.focus();
+      return;
+    }
     const pick=ev.target.closest('[data-cal-iso]');
-    if(pick){const iso=pick.dataset.calIso;close();if(typeof onSelect==='function')onSelect(iso)}
+    if(pick&&ovValidDate(pick.dataset.calIso)){bd.close();onSelect(pick.dataset.calIso)}
   });
 }
 function ovTodayClassesHTML(projName){
