@@ -2193,7 +2193,7 @@ h3 small.mut{font-size:13px;font-weight:600;margin-left:6px}
 .obs-md h4,.obs-md h5,.obs-md h6{font-size:1em;color:var(--mut)}
 .obs-md .obs-sec{display:grid;gap:5px;margin-top:6px}
 .obs-md .obs-sec:first-child{margin-top:0}
-.obs-md .obs-sec-head{display:flex;align-items:center;gap:0;min-width:0}
+.obs-md .obs-sec-head{position:relative;display:flex;align-items:center;gap:0;min-width:0}
 .obs-md .obs-sec-body{display:grid;gap:6px}
 .obs-md .obs-sec.folded>.obs-sec-body{display:none}
 .obs-md .obs-sec.folded>.obs-sec-head>.obs-fold{transform:rotate(-90deg)}
@@ -2220,16 +2220,16 @@ h3 small.mut{font-size:13px;font-weight:600;margin-left:6px}
 .obs-md a.obs-link:hover,.obs-md button.obs-wiki:hover{color:#93c5fd;text-decoration-color:#93c5fd}
 .obs-md .obs-ext-ico{font-size:.82em;opacity:.8;margin-left:2px;text-decoration:none;display:inline-block}
 .obs-md .obs-tree{list-style:none;margin:0;padding:0;display:grid;gap:3px}
-.obs-md .obs-tree .obs-tree{margin:4px 0 2px 15px;padding-left:13px;border-left:1px solid color-mix(in srgb,var(--line) 90%,transparent)}
+.obs-md .obs-tree .obs-tree{margin:4px 0 2px 15px;padding-left:18px;border-left:1px solid color-mix(in srgb,var(--line) 90%,transparent)}
 .obs-md .obs-li{display:grid;gap:2px}
-.obs-md .obs-li-row{display:flex;align-items:flex-start;gap:6px;min-width:0}
-.obs-md .obs-fold{all:unset;cursor:pointer;width:16px;height:22px;flex:none;display:inline-flex;align-items:center;justify-content:center;color:var(--mut);font-size:11px;border-radius:4px;margin-left:-18px;transition:transform .15s,color .15s}
+.obs-md .obs-li-row{position:relative;display:flex;align-items:flex-start;gap:6px;min-width:0}
+.obs-md .obs-fold{all:unset;position:absolute;left:-19px;top:1px;cursor:pointer;width:16px;height:22px;display:inline-flex;align-items:center;justify-content:center;color:var(--mut);font-size:11px;border-radius:4px;transition:transform .15s,color .15s}
 .obs-md .obs-fold:hover{color:var(--ink);background:color-mix(in srgb,var(--co) 12%,transparent)}
 .obs-md .obs-li.folded>.obs-tree{display:none}
 .obs-md .obs-li.folded>.obs-li-row>.obs-fold{transform:rotate(-90deg)}
 .obs-md .obs-li.folded>.obs-li-row .obs-dots{display:inline}
 .obs-md .obs-dots{display:none;color:var(--mut);margin-left:4px;font-size:12px}
-.obs-md .obs-mk{flex:none;min-width:16px;color:var(--mut);font-size:13px;line-height:1.65;user-select:none}
+.obs-md .obs-mk{flex:none;min-width:20px;text-align:right;color:var(--mut);font-size:13px;line-height:1.65;user-select:none}
 .obs-md .obs-cb{flex:none;width:16px;height:16px;margin-top:4px;border-radius:4px;border:1.5px solid var(--mut);display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;line-height:1}
 .obs-md .obs-cb.on{background:#4f86f7;border-color:#4f86f7;color:#fff}
 .obs-md .obs-li-tx{flex:1;min-width:0;overflow-wrap:anywhere}
