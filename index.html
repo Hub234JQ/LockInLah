@@ -2535,8 +2535,6 @@ body.mg-shell #app{animation:none;width:100%;margin-inline:auto!important;max-wi
 .mg-link-view p{margin:0 0 10px}
 .mg-link-view iframe{display:block;width:100%;height:max(24rem,calc(100dvh - 11rem));border:1px solid var(--line);border-radius:12px;background:var(--zone)}
 .mg-link-view img{display:block;max-width:100%;height:auto;margin:auto;border-radius:8px}
-.mg-mh-search input{flex:1;min-width:0}
-.mg-mh-search .btn{flex:none}
 .mg-link-view .mg-link-cover{position:absolute;inset:0;width:100%;height:100%;border-radius:0}
 .mg-src-item{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;background:var(--zone);border:1px solid var(--line);transition:border-color .14s ease,transform .12s ease}
 .mg-source-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
@@ -10155,10 +10153,10 @@ const MG_BUILTIN_SOURCES=[
   {id:'doujinshi',name:'Doujinshi',short:'DJ',lang:'Multi · Fan comics (safe)',color:'#c084fc',svg:'<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>'},
   {id:'anilist',name:'AniList Catalog',short:'AL',lang:'English · Search & metadata',color:'#60a5fa',svg:'<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/>'}
 ];
-const MG_MANGAHERE={
-  id:'mangahere',name:'MangaHere',lang:'English · Website',color:'#fbbf24',
-  url:'https://www.mangahere.cc/',search:'https://www.mangahere.cc/search',latest:'https://www.mangahere.cc/directory/1.htm?latest',
-  custom:true,preset:true,embedded:true,svg:'<path d="M3 4h5a4 4 0 0 1 4 4v12a5 5 0 0 0-4-2H3zM21 4h-5a4 4 0 0 0-4 4v12a5 5 0 0 1 4-2h5z"/>'
+const MG_MANGA_PLUS={
+  id:'mangaplus',name:'MANGA Plus',lang:'Official website · Shueisha',color:'#fbbf24',
+  url:'https://mangaplus.shueisha.co.jp/',
+  custom:true,preset:true,websiteOnly:true,svg:'<path d="M3 4h5a4 4 0 0 1 4 4v12a5 5 0 0 0-4-2H3zM21 4h-5a4 4 0 0 0-4 4v12a5 5 0 0 1 4-2h5z"/>'
 };
 const mgLinkKey=()=>MG_CUST_KEY+':'+(SY.user&&!SY.user.isAnonymous?SY.user.uid:'guest');
 function mgLinkUrl(value){
@@ -10167,25 +10165,16 @@ function mgLinkUrl(value){
     return ['https:','http:'].includes(url.protocol)&&!url.username&&!url.password?url:null;
   }catch{return null}
 }
-function mgMangaHereUrl(value){
-  const url=mgLinkUrl(value);
-  if(!url||url.port||!['www.mangahere.cc','mangahere.cc'].includes(url.hostname))return null;
-  url.protocol='https:';
-  url.hostname='www.mangahere.cc';
-  return url;
-}
+const mgRetiredSourceHome=url=>url?.pathname==='/'&&!url.search&&['www.mangahere.cc','mangahere.cc'].includes(url.hostname);
 const mgCustomSources=()=>[...ls.get(mgLinkKey(),[]),...ls.get(MG_CUST_KEY,[])];
 function mgAllSources(){
   const proxy=mgProxy();
-  const saved=mgCustomSources();
-  const existing=saved.find(s=>{
-    const url=mgMangaHereUrl(s.url);
-    return !s.feed&&url?.pathname==='/'&&!url.search;
-  });
+  const saved=mgCustomSources().filter(source=>source.feed||!mgRetiredSourceHome(mgLinkUrl(source.url)));
+  const existing=saved.find(source=>!source.feed&&mgLinkUrl(source.url)?.href===MG_MANGA_PLUS.url);
   const builtin=proxy?MG_BUILTIN_SOURCES:MG_BUILTIN_SOURCES.filter(s=>s.id==='anilist');
-  return [...builtin,...(existing?[]:[MG_MANGAHERE]),...saved.map(s=>{
+  return [...builtin,...(existing?[]:[MG_MANGA_PLUS]),...saved.map(s=>{
     const link={id:s.id,name:s.name,url:s.url,cover:s.cover,feed:s.feed,added:s.added};
-    if(s===existing)return {...MG_MANGAHERE,...link,url:MG_MANGAHERE.url,preset:false};
+    if(s===existing)return {...MG_MANGA_PLUS,...link,preset:false};
     return {...link,short:'WEB',lang:'Custom · '+s.url.replace(/^https?:\/\//,'').split('/')[0],color:'#a78bfa',custom:true,
       svg:'<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>'};
   })];
@@ -11631,7 +11620,7 @@ function mangaCardHTML(m,idx,fromLib){
   </article>`;
 }
 function mgRenderLinkedManga({item,url},nav){
-  const mangaHere=mgMangaHereUrl(url.href);
+  const websiteOnly=['www.mangahere.cc','mangahere.cc','mangaplus.shueisha.co.jp'].includes(url.hostname);
   const address=esc(url.href);
   const image=/\.(?:png|jpe?g|webp|avif|gif)$/i.test(url.pathname);
   const secure=url.protocol==='https:';
@@ -11641,7 +11630,7 @@ function mgRenderLinkedManga({item,url},nav){
       <h2>${esc(item.name)}</h2>
       <a class="btn alt" href="${address}" target="_blank" rel="noopener noreferrer">Open original ↗</a>
     </header>
-    ${mangaHere?'<p class="mut">The embedded MangaHere reader is unavailable. Open the chapter on MangaHere.</p>':!secure?'<p class="mut">Open HTTP links on their original site.</p>':image?`<img src="${address}" alt="${esc(item.name)}" referrerpolicy="no-referrer">`
+    ${websiteOnly?'':!secure?'<p class="mut">Open HTTP links on their original site.</p>':image?`<img src="${address}" alt="${esc(item.name)}" referrerpolicy="no-referrer">`
       :MG.linked.preview?`<p class="mut">If the preview is blank or stops at a verification screen, open the original.</p><iframe src="${address}" title="${esc(item.name)}" sandbox="allow-scripts" referrerpolicy="no-referrer"></iframe>`
       :'<div class="row mg-link-actions"><button type="button" class="chip" data-a="mg-preview-link">Preview here</button></div><p class="mut">Use Open original if the site requires sign-in or verification.</p>'}
   </section>${nav}`;
@@ -11712,25 +11701,16 @@ async function mgLoadLinkFeed(catalog,url){
 }
 function mgRenderLinkCatalog(nav){
   const catalog=MG.linkCatalog;
-  const embedded=catalog.item.embedded;
   const titles=mgCatalogItems(catalog);
   const items=catalog.visible=titles.filter(item=>item.name.toLowerCase().includes(catalog.query.toLowerCase()));
   if(catalog.sort==='latest')items.sort((a,b)=>(b.added||0)-(a.added||0));
   app.innerHTML=`<div class="mg-link-view">
     <header class="mg-head"><button type="button" class="backbtn" data-a="mg-close-catalog" aria-label="Back to Sources">${ic('chevl')}</button><h2>${esc(catalog.item.name)}</h2>
-      ${embedded?'':`<a class="chip" href="${esc(catalog.url.href)}" target="_blank" rel="noopener noreferrer">Open original ↗</a>`}</header>
-    ${embedded?`<section class="zone">
-      <p class="mut">The embedded MangaHere reader is unavailable. Saved titles are still available here.</p>
-      <form class="mg-search mg-mh-search" action="${MG_MANGAHERE.search}" target="_blank" rel="noopener noreferrer">
-        <input type="search" name="title" placeholder="Search MangaHere…" aria-label="Search MangaHere" required maxlength="120">
-        <button type="submit" class="btn">Search website ↗</button>
-      </form>
-      <div class="row"><a class="chip" href="${MG_MANGAHERE.latest}" target="_blank" rel="noopener noreferrer">Latest on MangaHere ↗</a><button type="button" class="chip" data-a="mg-catalog-add">Add title link</button></div>
-    </section>`:''}
+      <a class="chip" href="${esc(catalog.url.href)}" target="_blank" rel="noopener noreferrer">${catalog.item.websiteOnly?'Open official website':'Open original'} ↗</a></header>
     ${titles.length?`<form class="mg-search" id="mg-link-search"><input type="search" name="q" value="${esc(catalog.query)}" placeholder="${catalog.item.feed?'Search catalog titles…':'Search saved titles…'}" aria-label="Search saved catalog"><button type="submit" class="btn">Search</button></form>`:''}
     <div class="mg-src-row">
       ${titles.length>1?`<div class="chips">${[['catalog',catalog.item.feed?'Catalog':'Saved titles'],['latest',catalog.item.feed?'Latest':'Recently saved']].map(([key,label])=>`<button type="button" class="chip${catalog.sort===key?' on':''}" data-a="mg-link-sort" data-v="${key}" aria-pressed="${catalog.sort===key}">${label}</button>`).join('')}</div>`:''}
-      ${embedded?'':'<button type="button" class="chip" data-a="mg-catalog-add">Add title link</button>'}
+      <button type="button" class="chip" data-a="mg-catalog-add">Add title link</button>
     </div>
     ${catalog.busy?'<p class="mut" role="status">Loading catalog…</p>':catalog.error?`<section class="zone mg-link-actions">
       <h3>Catalog unavailable</h3>
@@ -11738,8 +11718,8 @@ function mgRenderLinkCatalog(nav){
       <div class="row"><button type="button" class="btn alt" data-a="mg-link-website">Use as website link</button>
         <button type="button" class="chip" data-a="mg-link-retry">Retry feed</button></div>
     </section>`
-      :!titles.length&&!catalog.item.feed&&!embedded?`<section class="zone"><h3>No titles saved from this website</h3><p class="mut">Add a manga or chapter link to build your list. To import a catalog automatically, add an OPDS 2 feed.</p></section>`
-      :!items.length&&(!embedded||titles.length)?`<p class="mut">${titles.length?'No matching titles.':'This catalog has no readable titles.'}</p>`:''}
+      :!titles.length&&!catalog.item.feed?`<section class="zone"><h3>No titles saved from this website</h3><p class="mut">Add a manga or chapter link to build your list.</p></section>`
+      :!items.length?`<p class="mut">${titles.length?'No matching titles.':'This catalog has no readable titles.'}</p>`:''}
     <div class="mg-grid" aria-label="Catalog titles">${items.map((item,i)=>{
       const cover=mgFeedUrl(item.cover||item.url,item.url);
       const showCover=cover&&(item.cover||/\.(?:png|jpe?g|webp|avif|gif)$/i.test(cover.pathname));
@@ -13002,6 +12982,7 @@ function mangaAction(a,b){
     if(!field||!status)return;
     const url=mgLinkUrl(field.value.trim());
     if(!url){status.textContent='Enter a valid HTTP or HTTPS link without login credentials.';field.focus();return}
+    if(mgRetiredSourceHome(url)){status.textContent='MangaHere was removed as a source. You can save an individual title or chapter URL.';field.focus();return}
     if(mgAllSources().some(item=>item.custom&&mgLinkUrl(item.url)?.href===url.href)){status.textContent='This link is already saved.';return}
     const name=url.pathname==='/'?url.hostname:url.pathname.split('/').filter(Boolean).slice(-2).join(' / ').replace(/[_-]/g,' ').slice(0,80);
     const key=mgLinkKey();
