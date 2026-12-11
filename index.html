@@ -2219,6 +2219,11 @@ h3 small.mut{font-size:13px;font-weight:600;margin-left:6px}
 .obs-md a.obs-link,.obs-md button.obs-wiki{all:unset;cursor:pointer;color:#68a4ff;text-decoration:underline;text-underline-offset:3px;text-decoration-color:rgba(104,164,255,.55);font-weight:500}
 .obs-md a.obs-link:hover,.obs-md button.obs-wiki:hover{color:#93c5fd;text-decoration-color:#93c5fd}
 .obs-md .obs-ext-ico{font-size:.82em;opacity:.8;margin-left:2px;text-decoration:none;display:inline-block}
+.obs-img-box{display:block;margin:6px 0}
+.obs-img{display:block;max-width:100%;max-height:520px;width:auto;height:auto;border-radius:10px;border:1px solid var(--line);background:var(--bg);cursor:zoom-in;object-fit:contain}
+.obs-img-miss{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:8px;border:1px dashed var(--line);background:color-mix(in srgb,var(--zone) 70%,transparent);color:var(--mut);font-size:12.5px}
+.obs-img-lb{position:fixed;inset:0;z-index:10050;background:rgba(4,7,14,.92);display:flex;align-items:center;justify-content:center;padding:16px;cursor:zoom-out}
+.obs-img-lb img{max-width:100%;max-height:100%;object-fit:contain;border-radius:10px;box-shadow:0 16px 48px rgba(0,0,0,.6)}
 .obs-md .obs-tree{list-style:none;margin:0;padding:0;display:grid;gap:3px}
 .obs-md .obs-tree .obs-tree{margin:4px 0 2px 15px;padding-left:18px;border-left:1px solid color-mix(in srgb,var(--line) 90%,transparent)}
 .obs-md .obs-li{display:grid;gap:2px}
@@ -2292,7 +2297,7 @@ h3 small.mut{font-size:13px;font-weight:600;margin-left:6px}
 .obs-vbtn{all:unset;cursor:pointer;width:24px;height:24px;border-radius:6px;display:inline-flex;align-items:center;justify-content:center;font-size:12px;color:var(--mut)}
 .obs-vbtn:hover{background:color-mix(in srgb,var(--co) 16%,var(--zone));color:var(--ink)}
 .obs-vbar{display:flex;flex-wrap:wrap;gap:6px;padding-top:6px}
-@media(max-width:640px){.obs-pop-card{padding:14px!important;max-height:90dvh!important}.obs-vacts{opacity:1}}
+@media(max-width:640px){.obs-pop-bd{padding:0!important}.obs-pop-card{width:100vw!important;max-width:100vw!important;height:100dvh!important;max-height:100dvh!important;border-radius:0!important;border:0!important;padding:12px 14px calc(12px + env(safe-area-inset-bottom,0px))!important}.obs-vacts{opacity:1}}
 .obs-vhead .row{gap:6px}
 @media(max-width:640px){.obs-ed-row{grid-template-columns:1fr}.obs-list{grid-template-columns:1fr}}
 /* --- Manga (Mihon-style Material You reader) --- */
@@ -16813,6 +16818,161 @@ async function* obsidianFiles(dir,prefix=''){
     else if(/\.md$/i.test(path))yield [path,()=>entry.getFile()];
   }
 }
+const OBS_IMG_EXT=/\.(png|jpe?g|webp|gif|svg|avif|bmp)$/i;
+const OBS_IMG_CACHE=new Map();
+function obsImgDocId(name){return 'obs-img-'+obsNoteId(String(name||'').split('/').pop().toLowerCase()).replace(/^obs-n-/,'')}
+async function* obsidianImageFiles(dir,prefix=''){
+  for await(const [name,entry] of dir.entries()){
+    if(name.startsWith('.'))continue;
+    const path=prefix?`${prefix}/${name}`:name;
+    if(entry.kind==='directory')yield* obsidianImageFiles(entry,path);
+    else if(entry.kind==='file'&&OBS_IMG_EXT.test(name))yield [path,()=>entry.getFile()];
+  }
+}
+function obsCompressImageFile(file){
+  return new Promise(resolve=>{
+    if(!file)return resolve(null);
+    if(/\.(svg|gif)$/i.test(file.name)&&file.size<=220000){
+      const fr=new FileReader();fr.onload=()=>resolve(String(fr.result||''));fr.onerror=()=>resolve(null);fr.readAsDataURL(file);return;
+    }
+    const url=URL.createObjectURL(file);
+    const img=new Image();
+    img.onload=()=>{
+      try{
+        const maxD=1400;
+        let w=img.naturalWidth||img.width,h=img.naturalHeight||img.height;
+        if(w>maxD||h>maxD){const sc=maxD/Math.max(w,h);w=Math.max(1,Math.round(w*sc));h=Math.max(1,Math.round(h*sc))}
+        const cv=document.createElement('canvas');cv.width=w;cv.height=h;
+        cv.getContext('2d').drawImage(img,0,0,w,h);
+        let out=cv.toDataURL('image/webp',0.82);
+        if(!out.startsWith('data:image/webp')||out.length>260000)out=cv.toDataURL('image/jpeg',0.78);
+        if(out.length>280000)out=cv.toDataURL('image/jpeg',0.62);
+        URL.revokeObjectURL(url);
+        resolve(out.length<=320000?out:null);
+      }catch{URL.revokeObjectURL(url);resolve(null)}
+    };
+    img.onerror=()=>{URL.revokeObjectURL(url);resolve(null)};
+    img.src=url;
+  });
+}
+function obsExtractImageRefs(texts){
+  const refs=new Set();
+  for(const t of texts||[]){
+    const s=String(t||'');
+    for(const m of s.matchAll(/!\[\[([^\]|#]+)(?:#[^\]|]+)?(?:\|[^\]]+)?\]\]/g)){
+      const fn=m[1].trim().split('/').pop().toLowerCase();
+      if(OBS_IMG_EXT.test(fn))refs.add(fn);
+    }
+    for(const m of s.matchAll(/!\[[^\]]*\]\(([^)\s]+)\)/g)){
+      if(!/^https?:\/\//i.test(m[1])){
+        try{const fn=decodeURIComponent(m[1]).split('/').pop().toLowerCase();if(OBS_IMG_EXT.test(fn))refs.add(fn)}catch{}
+      }
+    }
+  }
+  return refs;
+}
+async function obsSaveImgCache(state,baseLower,dataUrl){
+  if(!baseLower||!dataUrl)return;
+  OBS_IMG_CACHE.set(baseLower,dataUrl);
+  try{
+    const db=await obsidianDB();
+    await new Promise(res=>{
+      const tx=db.transaction('notes','readwrite');
+      tx.objectStore('notes').put({owner:state.owner,path:'__img__/'+baseLower,text:dataUrl,modified:Date.now()});
+      tx.oncomplete=res;tx.onerror=res;
+    });
+  }catch{}
+  if(obsCloudReady()){
+    try{
+      const F=SY.fs;
+      await F.setDoc(F.doc(SY.db,'users',SY.user.uid,'kv',obsImgDocId(baseLower)),{v:JSON.stringify({name:baseLower,data:dataUrl}),t:Date.now()});
+    }catch{}
+  }
+}
+async function obsSyncImages(state,handle,files,allNoteTexts,notice){
+  const refs=obsExtractImageRefs(allNoteTexts);
+  if(!refs.size)return;
+  const imgEntries=[];
+  if(files){
+    for(const file of files){
+      const p=file.webkitRelativePath?.split('/').slice(1)||[];
+      if(p.length&&OBS_IMG_EXT.test(file.name)&&p.every(x=>!x.startsWith('.'))){
+        const bl=file.name.toLowerCase();
+        if(refs.has(bl))imgEntries.push([bl,()=>file]);
+      }
+    }
+  }else if(handle){
+    for await(const [p,read] of obsidianImageFiles(handle)){
+      const bl=p.split('/').pop().toLowerCase();
+      if(refs.has(bl))imgEntries.push([bl,read]);
+    }
+  }
+  let uploaded=0;
+  for(const [bl,read] of imgEntries.slice(0,80)){
+    try{
+      const existing=OBS_IMG_CACHE.get(bl)||(await obsidianGet('notes',[state.owner,'__img__/'+bl]).catch(()=>null))?.text;
+      if(existing){
+        OBS_IMG_CACHE.set(bl,existing);
+        if(obsCloudReady()){
+          const docRef=SY.fs.doc(SY.db,'users',SY.user.uid,'kv',obsImgDocId(bl));
+          const snap=await SY.fs.getDoc(docRef).catch(()=>null);
+          if(!snap?.exists())await SY.fs.setDoc(docRef,{v:JSON.stringify({name:bl,data:existing}),t:Date.now()}).catch(()=>{});
+        }
+        continue;
+      }
+      notice?.update(`Syncing Obsidian images (${++uploaded}/${imgEntries.length})…`);
+      const f=await read();
+      const dataUrl=await obsCompressImageFile(f);
+      if(dataUrl)await obsSaveImgCache(state,bl,dataUrl);
+    }catch{}
+  }
+}
+async function obsResolveImage(state,target){
+  const bl=String(target||'').trim().split('/').pop().toLowerCase();
+  if(!bl)return null;
+  if(OBS_IMG_CACHE.has(bl))return OBS_IMG_CACHE.get(bl);
+  const local=await obsidianGet('notes',[state.owner,'__img__/'+bl]).catch(()=>null);
+  if(local?.text){OBS_IMG_CACHE.set(bl,local.text);return local.text}
+  if(obsCloudReady()){
+    try{
+      const snap=await SY.fs.getDoc(SY.fs.doc(SY.db,'users',SY.user.uid,'kv',obsImgDocId(bl)));
+      if(snap.exists()){
+        const raw=snap.data()?.v;const parsed=typeof raw==='string'?JSON.parse(raw):raw;
+        if(parsed?.data){
+          OBS_IMG_CACHE.set(bl,parsed.data);
+          try{const db=await obsidianDB();const tx=db.transaction('notes','readwrite');tx.objectStore('notes').put({owner:state.owner,path:'__img__/'+bl,text:parsed.data,modified:Date.now()})}catch{}
+          return parsed.data;
+        }
+      }
+    }catch{}
+  }
+  if(state.folder?.handle){
+    try{
+      for await(const [p,read] of obsidianImageFiles(state.folder.handle)){
+        if(p.split('/').pop().toLowerCase()===bl){
+          const dataUrl=await obsCompressImageFile(await read());
+          if(dataUrl){await obsSaveImgCache(state,bl,dataUrl);return dataUrl}
+          break;
+        }
+      }
+    }catch{}
+  }
+  return null;
+}
+function obsHydrateImages(root,state){
+  if(!root||!state)return;
+  root.querySelectorAll('img[data-obs-img]').forEach(async img=>{
+    const tgt=img.dataset.obsImg;
+    const src=await obsResolveImage(state,tgt);
+    if(src){img.src=src;img.classList.add('loaded')}
+    else{
+      const pill=document.createElement('span');
+      pill.className='obs-img-miss';
+      pill.textContent=`🖼️ ${tgt.split('/').pop()} (Tap Sync on laptop to load image)`;
+      img.replaceWith(pill);
+    }
+  });
+}
 async function obsidianSync(state,{pick=false,files,quiet=false}={}){
   if(state.busy||state.owner!==obsidianOwner())return;
   state.busy=true;state.checked=Date.now();
@@ -16919,6 +17079,14 @@ async function obsidianSync(state,{pick=false,files,quiet=false}={}){
         }
         await obsidianCloudPush(state,pushWrites,removed);
       }
+    }
+    if(handle||files){
+      const allTexts=[];
+      for(const n of folder.notes.slice(0,400)){
+        const rec=writes.find(w=>w.path===n.path)||await obsidianGet('notes',[state.owner,n.path]).catch(()=>null);
+        if(rec?.text)allTexts.push(rec.text);
+      }
+      await obsSyncImages(state,handle,files,allTexts,notice);
     }
     synced=true;
     const parts=[];
@@ -17071,6 +17239,26 @@ function obsMdInline(raw){
   const codeSlots=[];
   let s=String(raw||'').replace(/`([^`\n]+)`/g,(_,c)=>{codeSlots.push('<code>'+esc(c)+'</code>');return '\x00C'+(codeSlots.length-1)+'\x00'});
   s=esc(s);
+  /* Obsidian embedded image ![[image.png|400]] */
+  s=s.replace(/!\[\[([^\]|#]+)(?:#[^\]|]+)?(?:\|([^\]]+))?\]\]/g,(_,tgt,opt)=>{
+    const clean=tgt.trim();
+    if(OBS_IMG_EXT.test(clean)){
+      const wMatch=/^(\d+)(?:x\d+)?$/.exec((opt||'').trim());
+      const style=wMatch?` style="max-width:min(100%,${Math.max(60,Math.min(1200,+wMatch[1]))}px)"`:'';
+      const alt=wMatch?clean:(opt||clean).trim();
+      return `<span class="obs-img-box"><img class="obs-img" data-obs-img="${clean}" alt="${alt}"${style} loading="lazy" title="Click to zoom"></span>`;
+    }
+    return `<button type="button" class="obs-wiki" data-obs-wiki="${clean}">${(opt||clean).trim()}</button>`;
+  });
+  /* Standard Markdown image ![alt](src) */
+  s=s.replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g,(_,alt,src)=>{
+    if(/^https?:\/\//i.test(src)){
+      const safe=safeMediaUrl(src);
+      return safe?`<span class="obs-img-box"><img class="obs-img" src="${safe}" alt="${alt}" loading="lazy" title="Click to zoom"></span>`:esc(alt);
+    }
+    let dec=src;try{dec=decodeURIComponent(src)}catch{}
+    return `<span class="obs-img-box"><img class="obs-img" data-obs-img="${dec}" alt="${alt}" loading="lazy" title="Click to zoom"></span>`;
+  });
   /* Obsidian [[WikiLink|Alias]] or [[WikiLink]] */
   s=s.replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g,(_,tgt,lbl)=>`<button type="button" class="obs-wiki" data-obs-wiki="${tgt.trim()}">${(lbl||tgt).trim()}</button>`);
   /* Markdown [label](url) */
@@ -17285,6 +17473,17 @@ function obsBindMdInteractions(root,state){
       if(secHead){secHead.closest('.obs-sec')?.classList.toggle('folded');return}
       f.closest('.obs-li')?.classList.toggle('folded');return;
     }
+    const zImg=ev.target.closest('img.obs-img');
+    if(zImg&&zImg.src){
+      ev.preventDefault();ev.stopPropagation();
+      const lb=document.createElement('div');
+      lb.className='obs-img-lb';
+      lb.innerHTML=`<img src="${esc(zImg.src)}" alt="${esc(zImg.alt||'')}">`;
+      lb.addEventListener('click',()=>lb.remove());
+      document.body.append(lb);
+      if(mobileNav.matches){try{history.pushState({lilGuard:2,act:1,v:'obs-lb'},'')}catch{}}
+      return;
+    }
     const w=ev.target.closest('[data-obs-wiki]');
     if(w&&state?.folder?.notes){
       const q=w.dataset.obsWiki.toLowerCase().replace(/\.md$/,'');
@@ -17492,6 +17691,8 @@ function obsidianDraw(state){
       </div>`;
       document.body.append(bd);
       obsBindMdInteractions(bd.querySelector('.obs-md'),state);
+      obsHydrateImages(bd.querySelector('.obs-md'),state);
+      if(mobileNav.matches&&history.state?.v!=='obs-pop'){try{history.pushState({lilGuard:2,act:1,v:'obs-pop'},'')}catch{}}
       const runQuickAdd=asTask=>{
         const inp=bd.querySelector('#obs-qadd-in');
         const txt=(inp?.value||'').trim();if(!txt||!state.note)return;
@@ -17600,7 +17801,7 @@ async function obsidianAction(action,path){
     const ta=document.getElementById('obs-ed-text');if(ta)state.editor.text=ta.value;
     return obsidianSaveNote(state);
   }
-  if(action==='obs-list'){state.openPath=null;state.note=null;state.editor=null;obsidianDraw(state)}
+  if(action==='obs-list'||action==='obs-close'){state.openPath=null;state.note=null;state.editor=null;obsidianDraw(state)}
   if(action==='obs-more'){state.limit+=40;obsidianRows(state)}
   if(action==='obs-note'){
     state.openPath=path;state.editor=null;
@@ -21780,7 +21981,8 @@ window.addEventListener('popstate',()=>{
   if(CHATOPEN||VIEW==='manga'||VIEW==='gate'||VIEW==='tkview')return;
   APP_GUARD_TOPUP=true;
   if(document.getElementById('mfs-sheet')){mobFolderClose();try{history.pushState({lilGuard:2,act:1,v:VIEW},'')}catch{}return}
-  if(document.querySelector('.obs-pop-bd')){if(typeof obsidianAction==='function')obsidianAction('obs-close');try{history.pushState({lilGuard:2,act:1,v:VIEW},'')}catch{}return}
+  if(document.querySelector('.obs-img-lb')){document.querySelector('.obs-img-lb').remove();try{history.pushState({lilGuard:2,act:1,v:'obs-pop'},'')}catch{}return}
+  if(document.querySelector('.obs-pop-bd')){if(typeof obsidianAction==='function')obsidianAction('obs-list');try{history.pushState({lilGuard:2,act:1,v:VIEW},'')}catch{}return}
   if(MODAL){closeModal();try{history.pushState({lilGuard:2,act:1,v:VIEW},'')}catch{}return}
   if(VIEW==='anime-watch'&&AW.sel){AW.sel=null;animeWatchPage();try{history.pushState({lilGuard:2,act:1,v:VIEW},'')}catch{}return}
   if(VIEW==='arcade'){if(ARC.game==='rhythm'&&RH.run){rhStop();arcPage();try{history.pushState({lilGuard:2,act:1,v:VIEW},'')}catch{}return}if(ARC.game==='karaoke'&&KK.run){kkStop();arcPage();try{history.pushState({lilGuard:2,act:1,v:VIEW},'')}catch{}return}}
