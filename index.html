@@ -1717,6 +1717,16 @@ table{width:100%;border-collapse:collapse;font-size:15px}td,th{padding:8px 6px;b
 .quiz-sets .chips{margin:0;min-width:0}
 .quiz-sets .chip{min-height:44px;overflow-wrap:anywhere;max-width:100%;white-space:normal}
 .quiz-set-context{color:var(--mut);font-size:14px;font-weight:600;margin:0 0 4px}
+.quiz-date-line{color:var(--mut);font-size:14px;margin:4px 0 0}
+.quiz-date-line.past{font-weight:650}
+.quiz-past{margin:0 0 12px;border:1px solid var(--line);border-radius:10px;padding:0 10px}
+.quiz-past summary{min-height:44px;padding:10px 0;color:var(--mut);cursor:pointer;font-weight:650}
+.quiz-past .chips{margin:0 0 10px}
+.quiz-past time{font-size:12px;color:var(--mut);margin-inline-start:4px}
+.quiz-past .chip.on time{color:inherit}
+.quiz-set-form label[hidden]{display:none}
+.quiz-date-field{display:grid;gap:5px;font-weight:600}
+.quiz-date-note{margin:0;font-size:13px;color:var(--mut)}
 .quiz-set-form{display:grid;gap:12px}
 .quiz-set-form>label{display:grid;gap:5px;font-weight:600}
 .quiz-set-topics{display:grid;gap:4px;margin:0;padding:6px 10px 10px;border:1px solid var(--line);border-radius:10px;min-width:0;max-height:34dvh;overflow:auto}
@@ -5804,13 +5814,40 @@ function profile(){
   }
 }
 
-function quizSetsHTML(){
-  const tab=(id,name)=>`<button type="button" class="chip${id===quizSetId?' on':''}" aria-pressed="${id===quizSetId}" data-a="quiz-set-select" data-v="${esc(id)}">${esc(name)}</button>`;
+const quizTimetableTests=pid=>pid?ovLoadProj(pid).filter(e=>e.kind==='test'||e.kind==='lab'):[];
+function projectQuizzes(key,pid){
+  const base={id:'',name:pid==='aml'?'Test 2':'Main quiz',schedule:ls.get(key+':test-date',null)};
+  const today=ovIso(new Date()),tests=quizTimetableTests(pid);
+  return [base,...quizSets(key)].map(set=>{
+    const value=set.schedule?.eventId?tests.find(e=>e.id===set.schedule.eventId)?.date:set.schedule?.date;
+    const date=ovValidDate(value)?value:'';
+    return {...set,date,past:!!date&&date<today};
+  });
+}
+const quizDateLabel=date=>ovDay(date).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
+const nextDatedQuiz=quizzes=>quizzes.filter(quiz=>quiz.date&&!quiz.past).sort((a,b)=>a.date.localeCompare(b.date))[0];
+function openScheduledQuiz(preferNext=false){
+  if(EMPTY)return home();
+  const quizzes=projectQuizzes(KEY,tkPid()),selected=quizzes.find(quiz=>quiz.id===quizSetId);
+  if(preferNext||selected?.past){
+    const usable=quizzes.filter(quiz=>quiz.id||quiz.date||!PROJ||PROJ.qs.length);
+    const active=usable.filter(quiz=>!quiz.past);
+    const next=nextDatedQuiz(active)||active.find(quiz=>quiz.id===quizSetId)||active[0]
+      ||(selected?.past?selected:usable.filter(quiz=>quiz.past).sort((a,b)=>b.date.localeCompare(a.date))[0]);
+    if(next&&next.id!==quizSetId)useQuizSet(next.id);
+  }
+  home();
+}
+function quizSetsHTML(quizzes){
+  const tab=({id,name,date,past})=>`<button type="button" class="chip${id===quizSetId?' on':''}" aria-pressed="${id===quizSetId}" data-a="quiz-set-select" data-v="${esc(id)}">${esc(name)}${past?` <time datetime="${date}">${esc(quizDateLabel(date))}</time>`:''}</button>`;
+  const upcoming=quizzes.filter(quiz=>!quiz.past).sort((a,b)=>(a.date||'9999').localeCompare(b.date||'9999'));
+  const past=quizzes.filter(quiz=>quiz.past).sort((a,b)=>b.date.localeCompare(a.date));
   return `<div class="quiz-sets"><div class="chips" role="group" aria-label="Quizzes in ${esc(PNAME)}">
-    ${tab('',baseQuizName())}${quizSets().map(set=>tab(set.id,set.name)).join('')}
+    ${upcoming.map(tab).join('')}
     <button type="button" class="chip" data-a="quiz-set-add">${ic('plus')}New quiz</button></div>
-    ${quizSetId?`<div class="chips">${separateQuiz?'<button type="button" class="chip" data-a="quiz-bank-add">Add questions</button>':''}<button type="button" class="chip" data-a="quiz-set-edit">Edit quiz</button></div>`:''}
-  </div>`;
+    <div class="chips">${separateQuiz?'<button type="button" class="chip" data-a="quiz-bank-add">Add questions</button>':''}<button type="button" class="chip" data-a="quiz-set-edit">${quizSetId?'Edit quiz':quizzes[0].date?'Edit test date':'Set test date'}</button></div>
+  </div>
+  ${past.length?`<details class="quiz-past"${past.some(quiz=>quiz.id===quizSetId)?' open':''}><summary>Past quizzes (${past.length})</summary><div class="chips" role="group" aria-label="Past quizzes">${past.map(tab).join('')}</div></details>`:''}`;
 }
 function useQuizSet(id){
   if(id&&!quizSets().some(set=>set.id===id))return false;
@@ -5829,32 +5866,56 @@ function selectQuizSet(id){
   home();
   app.querySelector('[data-a=quiz-set-select][aria-pressed=true]')?.focus({preventScroll:true});
 }
-function editQuizSet(set){
+function editQuizSet(set,base=false){
   closeModal();
   const dialog=document.createElement('dialog');
   dialog.className='start-dialog';
   dialog.setAttribute('aria-labelledby','quiz-set-title');
   const legacy=!!set&&!set.separate;
+  const schedule=base?ls.get(KEY+':test-date',null):set?.schedule;
+  const testEvents=quizTimetableTests(tkPid());
+  const linked=!!schedule?.eventId&&testEvents.some(event=>event.id===schedule.eventId);
   dialog.innerHTML=`<form class="quiz-set-form">
-    <h3 id="quiz-set-title">${set?'Edit quiz':'New quiz'}</h3>
-    <label>Quiz name<input name="name" type="text" maxlength="60" required placeholder="e.g. Test 3" value="${esc(set?.name||'')}" autofocus></label>
+    <h3 id="quiz-set-title">${base?`Test date for ${esc(baseQuizName())}`:set?'Edit quiz':'New quiz'}</h3>
+    ${base?'':`<label>Quiz name<input name="name" type="text" maxlength="60" required placeholder="e.g. Test 3" value="${esc(set?.name||'')}" autofocus></label>`}
+    ${testEvents.length?`<div class="quiz-date-field"><label for="quiz-timetable-test">Timetable test</label><select id="quiz-timetable-test" name="testEvent">
+      <option value="">Enter a date or leave blank</option>
+      ${testEvents.map(event=>`<option value="${esc(event.id)}"${event.id===schedule?.eventId?' selected':''}>${esc(event.title)} · ${esc(quizDateLabel(event.date))}</option>`).join('')}
+    </select></div>`:''}
+    <label${linked?' hidden':''}>Test date (optional)<input type="date" name="testDate" min="2000-01-01" max="2099-12-31" value="${esc(ovValidDate(schedule?.date)?schedule.date:'')}"${linked?' disabled':''}></label>
+    <p class="quiz-date-note">${schedule?.eventId&&!linked?'The linked timetable test was removed. ':''}After the test day, this quiz moves to Past quizzes.</p>
     ${legacy?`<fieldset class="quiz-set-topics"><legend>Include topics</legend>
       ${LABS.map(([code,title])=>`<label><input type="checkbox" name="topic" value="${esc(code)}"${set?.topics.includes(code)?' checked':''}><span>${esc(code===title?title:code+' · '+title)}</span></label>`).join('')}
     </fieldset>`:''}
     <p class="mut" role="status" hidden></p>
-    <div class="row">${set?'<button type="button" class="chip" data-quiz-set-remove>Remove quiz</button>':''}<button type="button" class="chip" data-quiz-set-cancel>Cancel</button><button type="submit" class="btn">${set?'Save changes':'Create quiz'}</button></div>
+    <div class="row">${set?'<button type="button" class="chip" data-quiz-set-remove>Remove quiz</button>':''}<button type="button" class="chip" data-quiz-set-cancel>Cancel</button><button type="submit" class="btn">${base||set?'Save changes':'Create quiz'}</button></div>
   </form>`;
   MODAL=dialog;
   const projectKey=KEY,form=dialog.querySelector('form'),status=form.querySelector('[role=status]');
   const showError=message=>{status.hidden=false;status.textContent=message};
+  form.elements.testEvent?.addEventListener('change',()=>{
+    const input=form.elements.testDate;
+    input.disabled=!!form.elements.testEvent.value;
+    input.closest('label').hidden=input.disabled;
+  });
   form.addEventListener('submit',e=>{
     e.preventDefault();
     if(KEY!==projectKey){closeModal();return}
-    const data=new FormData(form),name=String(data.get('name')).trim(),topics=data.getAll('topic');
+    const data=new FormData(form),eventId=data.get('testEvent'),date=data.get('testDate');
+    if(eventId&&!quizTimetableTests(tkPid()).some(event=>event.id===eventId)){showError('Choose a test that is still on the timetable.');return}
+    if(date&&!ovValidDate(date)){showError('Enter a valid test date.');return}
+    const nextSchedule=eventId?{eventId}:date?{date}:null;
+    if(base){
+      if(nextSchedule)ls.set(KEY+':test-date',nextSchedule);else ls.del(KEY+':test-date');
+      if(JSON.stringify(ls.get(KEY+':test-date',null))!==JSON.stringify(nextSchedule)){showError('Could not save the test date in this browser.');return}
+      closeModal();selectQuizSet('');return;
+    }
+    const name=String(data.get('name')).trim(),topics=data.getAll('topic');
     if(!name||legacy&&!topics.length){showError(legacy?'Enter a name and choose at least one topic.':'Enter a quiz name.');return}
     const sets=quizSets();
     if((name.toLowerCase()===baseQuizName().toLowerCase()&&name!==set?.name)||sets.some(item=>item.id!==set?.id&&item.name.toLowerCase()===name.toLowerCase())){showError('A quiz already has that name.');return}
     const id=set?.id||crypto.randomUUID(),entry=legacy?{id,name,topics}:{id,name,separate:true};
+    if(nextSchedule)entry.schedule=nextSchedule;
     ls.set(KEY+':quiz-sets',set?sets.map(item=>item.id===id?entry:item):[...sets,entry]);
     if(!quizSets().some(item=>item.id===id&&JSON.stringify(item)===JSON.stringify(entry))){showError('Could not save the quiz in this browser.');return}
     if(legacy){
@@ -5890,9 +5951,11 @@ function home(){if(PENDING_VIEW&&tkViewOpen())return;if(takePendingJoin())return
   if(EMPTY){app.innerHTML=`<div class="dashboard-head"><h2>Quiz</h2>${liveButton}</div><section class="zone" style="text-align:center;padding:36px 18px"><h2 style="font-size:24px;margin-bottom:8px">Make your first quiz</h2><p class="mut" style="margin:0 auto 18px;max-width:460px">Upload notes, slides or lab files to make quiz questions, or import a project someone shared.</p><div class="row" style="justify-content:center"><button class="btn" data-a="npnew">+ New project</button><button class="btn alt" data-a="projects">Import or shared projects</button></div></section>`;return}
   const topics=quizTopics(),codes=new Set(topics.map(([code])=>code));
   const all=count(B.filter(q=>!q.g&&codes.has(q.l)).map(q=>q.id));
-  const title=currentQuizSet()?.name||(PROJ?PNAME:baseQuizName());
-  let h=`<div class="dashboard-head"><div>${title!==PNAME?`<p class="quiz-set-context">${esc(PNAME)}</p>`:''}<h2>${esc(title)}</h2><p class="mut">${all.c+all.w} of ${all.t} questions tried</p></div><div class="row">${liveButton}<button class="btn alt" data-a="projects" title="See, add or switch projects">📁 Projects</button><details class="xio"><summary class="btn alt" title="Export your progress for an AI, or import a file">⇅ Export / Import</summary><div class="pf-menu" role="menu"><button role="menuitem" data-a="ai-export" title="Copy or download your progress to paste into any AI">📤 Export for AI</button>${separateQuiz?'<button role="menuitem" data-a="quiz-bank-add">📥 Import questions</button>':'<button role="menuitem" data-a="imp" title="Import a project file, notes or slides">📥 Import file</button>'}</div></details></div><input type="file" id="impfile" accept=".json,.pdf,.docx,.pptx,.html,.htm,.ipynb,.txt,.md,.py,.csv,.doc,.ppt" hidden></div>`;
-  h+=quizSetsHTML();
+  const quizzes=projectQuizzes(KEY,tkPid()),selected=quizzes.find(quiz=>quiz.id===quizSetId);
+  const title=quizSetId?selected.name:PROJ?PNAME:baseQuizName();
+  const dateLine=selected.date?`<p class="quiz-date-line${selected.past?' past':''}">${selected.past?'Past quiz':'Test date'} · <time datetime="${selected.date}">${esc(quizDateLabel(selected.date))}</time></p>`:'';
+  let h=`<div class="dashboard-head"><div>${title!==PNAME?`<p class="quiz-set-context">${esc(PNAME)}</p>`:''}<h2>${esc(title)}</h2><p class="mut">${all.c+all.w} of ${all.t} questions tried</p>${dateLine}</div><div class="row">${liveButton}<button class="btn alt" data-a="projects" title="See, add or switch projects">📁 Projects</button><details class="xio"><summary class="btn alt" title="Export your progress for an AI, or import a file">⇅ Export / Import</summary><div class="pf-menu" role="menu"><button role="menuitem" data-a="ai-export" title="Copy or download your progress to paste into any AI">📤 Export for AI</button>${separateQuiz?'<button role="menuitem" data-a="quiz-bank-add">📥 Import questions</button>':'<button role="menuitem" data-a="imp" title="Import a project file, notes or slides">📥 Import file</button>'}</div></details></div><input type="file" id="impfile" accept=".json,.pdf,.docx,.pptx,.html,.htm,.ipynb,.txt,.md,.py,.csv,.doc,.ppt" hidden></div>`;
+  h+=quizSetsHTML(quizzes);
   if(separateQuiz&&!LABS.length){
     app.innerHTML=h+`<section class="card"><h3>No questions yet</h3><p class="mut">Add notes or slides to make questions, or import a LockInLah question file for this quiz.</p></section>`;
     return;
@@ -16859,7 +16922,7 @@ function landing(){
   if(signedOutVisitor()||EMPTY)return home();
   const mobSp=mobileNav.matches?(ls.get('amlq-mobile-start-page','')||''):'';
   const sp=mobSp||ls.get('amlq-start-page','overview')||'overview';
-  if(sp==='home')return home();
+  if(sp==='home')return openScheduledQuiz();
   if(sp==='tracker'&&trackerUser())return trackerPage();
   if(sp==='timetable')return timetablePage();
   if(sp==='note')return notePage();
@@ -16870,12 +16933,24 @@ function landing(){
   overviewPage();
 }
 function ovQuizSummary(projects){
-  const total={c:0,w:0,t:0};
-  for(const {id} of projects){
+  const total={c:0,w:0,t:0,past:0,active:0,next:null};
+  for(const {id,name} of projects){
+    if(!id)continue;
     const key=id==='aml'?'amlq-lab-v1':'amlq-p-'+id;
     const base=id==='aml'?(AMLON?AML_B:[]):PROJS.find(p=>p.id===id)?.qs||[];
-    for(const scope of projectQuizKeys(key)){
-      const questions=scope===key?base:quizMaterials(scope).qs;
+    const quizzes=projectQuizzes(key,id).filter(quiz=>quiz.id||quiz.date||base.length);
+    const active=quizzes.filter(quiz=>!quiz.past);
+    total.past+=quizzes.length-active.length;
+    total.active+=active.length;
+    const next=nextDatedQuiz(active);
+    if(next&&(!total.next||next.date<total.next.date))total.next={...next,project:name};
+    const topics=new Set(active.filter(quiz=>!quiz.separate).flatMap(quiz=>quiz.topics||[]));
+    const shared=active.some(quiz=>!quiz.id)?base:base.filter(q=>topics.has(q.l));
+    const banks=[[key,shared],...active.filter(quiz=>quiz.separate).map(quiz=>{
+      const scope=quizSetKey(key,quiz.id);
+      return [scope,quizMaterials(scope).qs];
+    })];
+    for(const [scope,questions] of banks){
       const stats=count(questions.filter(q=>!q.g).map(q=>q.id),scope===bankKey()?P:ls.get(scope+':p',{})||{});
       total.c+=stats.c;total.w+=stats.w;total.t+=stats.t;
     }
@@ -16887,7 +16962,7 @@ function ovChooseProject(destination){
   const items=ovAllProjects().filter(({id})=>id==='aml'?AMLON:PROJS.some(p=>p.id===id))
     .map(({id,name})=>({v:id,t:name,ic:'folder',cat:id===tkPid()?'Active':'Project'}));
   cmdPick({title,placeholder:'Search projects…',items,onPick:it=>{
-    switchOverviewProject(it.v,destination==='quiz'?home:trackerPage);
+    switchOverviewProject(it.v,destination==='quiz'?()=>openScheduledQuiz(true):trackerPage);
     window.scrollTo(0,0);
   }});
 }
@@ -16900,6 +16975,8 @@ function overviewPage(){
   OV.allProjs=combined;
   const all=ovQuizSummary(combined?allP:[{id:tkPid()}]);
   const tried=all.c+all.w,pct=all.t?Math.round(tried/all.t*100):0,acc=tried?Math.round(all.c/tried*100):0;
+  const pastOnly=!!all.past&&!all.active;
+  const nextQuiz=all.next;
   const tu=trackerUser(),tasks=[];let doneN=0;
   if(tu){
     const tracker=tkLoad(),projectIds=new Set(allP.map(p=>p.id));
@@ -16926,12 +17003,14 @@ function overviewPage(){
     ${allP.map(p=>`<button type="button" class="chip${!OV.allProjs&&p.id===curPid?' on':''}" aria-pressed="${!OV.allProjs&&p.id===curPid}" data-a="ov-switch" data-v="${esc(p.id)}">${esc(p.name)}</button>`).join('')}
   </div>`:'';
   const sum3HTML=`<div class="ov-sum3">
-    <button type="button" class="ov-scard sc-quiz" data-a="${combined?'ov-pick-quiz':'home'}">
-      <div class="ov-scard-top"><h3><i class="ov-kic" aria-hidden="true">${ic('book')}</i>Quiz</h3>${ring}</div>
+    <button type="button" class="ov-scard sc-quiz" data-a="${combined?'ov-pick-quiz':'ov-open-quiz'}">
+      <div class="ov-scard-top"><h3><i class="ov-kic" aria-hidden="true">${ic('book')}</i>Quiz</h3>${pastOnly?'':ring}</div>
+      ${pastOnly?`<div class="ov-scard-val">Past quizzes</div><p class="ov-scard-sub">${all.past} available for practice</p>`:`
       <div class="ov-scard-val">${tried}<i>/${all.t}</i></div>
+      ${nextQuiz?`<p class="ov-scard-sub"><b>${esc(nextQuiz.project?nextQuiz.project+' · '+nextQuiz.name:nextQuiz.name)}</b> · <time datetime="${nextQuiz.date}">${esc(quizDateLabel(nextQuiz.date))}</time></p>`:''}
       <p class="ov-scard-sub">${tried?`${acc}% right · ${all.w?all.w+' wrong to review':'no wrong answers 🎉'}`:all.t?'Tap to start practising':'Upload notes to make questions'}</p>
-      <div class="ov-bar" role="progressbar" aria-label="Questions tried" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div>
-      <div class="ov-scard-foot"><span>Open Quiz →</span></div>
+      <div class="ov-bar" role="progressbar" aria-label="Questions tried" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div>`}
+      <div class="ov-scard-foot"><span>${pastOnly?'Review past quizzes':'Open Quiz'} →</span></div>
     </button>
     <button type="button" class="ov-scard sc-tk" data-a="${tu?(combined?'ov-pick-tracker':'tracker-open'):'see-login'}">
       <div class="ov-scard-top"><h3><i class="ov-kic" aria-hidden="true">${ic('clipboard')}</i>Tracker</h3><span class="mut" style="font-size:12px">${tu&&doneN?doneN+' done':''}</span></div>
@@ -18312,15 +18391,18 @@ function projects(){
   const tgt=studyTarget(NPT);
   /* each project card says plainly what it has: Quiz, Tracker and the next date on its Timeline */
   let TKD=null;if(trackerUser()){try{TKD=tkLoad()}catch(e){}}
-  const parts=(id,nq)=>{
+  const parts=id=>{
     const trk=TKD?TKD.people.filter(x=>x.proj===id):null,left=trk?trk.reduce((n,x)=>n+x.todo.filter(t=>!t.done).length,0):0;
     const ev=(a=>Array.isArray(a)?a:[])(ls.get('amlq-timeline:'+id,[])).filter(e=>e&&ovValidDate(e.date)&&ovIn(e.date)>=0).sort((a,b)=>a.date.localeCompare(b.date))[0];
     const row=(on,ico,t)=>`<div class="pj-row${on?'':' off'}">${ic(ico)}<span title="${esc(t)}">${esc(t)}</span></div>`;
-    const qTxt=nq==null?'Quiz':nq?`${nq} Qs`:'No quiz';
+    const quiz=ovQuizSummary([{id}]);
+    const qTxt=quiz.next?`${quiz.next.name} · ${quizDateLabel(quiz.next.date)}`
+      :quiz.t?`${quiz.t} active questions`
+      :quiz.active?'Quiz ready to set up':quiz.past?`Past quizzes (${quiz.past})`:'No quiz';
     const tTxt=trk==null?'':trk.length?(left?`${left} to do`:'All done'):'No tracker';
     const eTxt=ev?`${ev.title} · ${ovWhen(ovIn(ev.date)).toLowerCase()}`:'No upcoming';
-    return `<div class="pj-meta">${row(nq!==0,'book',qTxt)}${trk?row(trk.length,'clipboard',tTxt):''}${row(!!ev,'calendar',eTxt)}</div>`};
-  const card=(id,name,info,custom,nq)=>{const cur=(PROJ?PROJ.id:'aml')===id;return `<div class="card pj-card${cur?' cur':''}"><div class="pj-head"><b title="${esc(name)}">${esc(name)}</b><details class="xio"><summary class="chip" aria-label="More for ${esc(name)}">⋯</summary><div class="pf-menu" role="menu"><button role="menuitem" data-edit="${id}">✏️ Edit</button><button role="menuitem" data-a="lf-link-one" data-v="${esc(id)}">📁 Link folder</button><button role="menuitem" data-dl="${id}">📤 Download</button>${custom?`<button role="menuitem" data-del="${id}">🗑️ Delete</button>`:''}</div></details></div>${parts(id,nq)}${custom&&DELP===id?`<div class="row" style="gap:4px"><button class="chip" data-delyes="${id}">Delete</button><button class="chip" data-a="delno">Cancel</button></div>`:cur?'<button class="btn pj-open" data-a="overview">View</button>':`<button class="btn alt pj-open" data-open="${id}">Open</button>`}</div>`};
+    return `<div class="pj-meta">${row(!!quiz.active,'book',qTxt)}${trk?row(trk.length,'clipboard',tTxt):''}${row(!!ev,'calendar',eTxt)}</div>`};
+  const card=(id,name,custom)=>{const cur=(PROJ?PROJ.id:'aml')===id;return `<div class="card pj-card${cur?' cur':''}"><div class="pj-head"><b title="${esc(name)}">${esc(name)}</b><details class="xio"><summary class="chip" aria-label="More for ${esc(name)}">⋯</summary><div class="pf-menu" role="menu"><button role="menuitem" data-edit="${id}">✏️ Edit</button><button role="menuitem" data-a="lf-link-one" data-v="${esc(id)}">📁 Link folder</button><button role="menuitem" data-dl="${id}">📤 Download</button>${custom?`<button role="menuitem" data-del="${id}">🗑️ Delete</button>`:''}</div></details></div>${parts(id)}${custom&&DELP===id?`<div class="row" style="gap:4px"><button class="chip" data-delyes="${id}">Delete</button><button class="chip" data-a="delno">Cancel</button></div>`:cur?'<button class="btn pj-open" data-a="overview">View</button>':`<button class="btn alt pj-open" data-open="${id}">Open</button>`}</div>`};
   let h;
   if(EDP&&!(NPFORM||tgt||MAN)){
     const p=edProj(EDP),built=EDP==='aml';
@@ -18352,8 +18434,8 @@ function projects(){
     h=`<div class="top"><h2 style="margin:0">📁 ${esc(uiLbl('project'))}</h2><div class="row" style="margin-left:auto"><button class="backbtn" data-a="overview" title="Back to Project" aria-label="Back to Project"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button class="btn alt ov-hico" data-a="obs-open" title="Obsidian notes" aria-label="Obsidian notes">${ic('obsidian')}</button><button class="btn ov-hico" data-a="npnew" title="New project" aria-label="New project">＋</button></div></div><input type="file" id="lf-proj-fallback" webkitdirectory multiple hidden><p class="mut" id="impmsg" style="margin:8px 0 0">${esc(IMPMSG||LF.msg)}</p><div class="gap"></div>
     <div class="lf-bar"><div class="lf-bar-info"><b>${LF.projName?`Linked Project folder: ${esc(LF.projName)}`:'Project folder'}</b><span class="lf-path" title="${esc(LF_DEF_PROJ_PATH)}">Default: ${esc(lfShortPath(LF_DEF_PROJ_PATH))}</span></div><div class="lf-bar-acts"><button type="button" class="chip ov-ic" data-a="lf-copy-proj" title="Copy default folder path" aria-label="Copy default folder path">${ic('copy')}</button>${LF.projName?`<button type="button" class="chip ov-ic" data-a="lf-reopen-projs" title="Sync project subfolders" aria-label="Sync project subfolders">${ic('refresh')}</button>`:''}<button type="button" class="btn alt ov-hico" data-a="lf-pick-projs" title="${LF.projName?'Change Project folder':'Link Project folder'}" aria-label="${LF.projName?'Change Project folder':'Link Project folder'}">${ic('folder')}</button></div></div>
     ${lfSubHTML}<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px"><h2 style="font-size:22px;margin:0">My projects</h2><button type="button" class="chip ov-ic" data-a="ov-order" title="Change display order" aria-label="Change display order">${ic('sort')}</button></div><div class="pj-grid">`;LF.msg='';
-    const orderedCards=ovSortProjects([...(AMLON?[{id:'aml',name:AML_NAME(),info:'',custom:false,nq:(PROJ?null:B.filter(q=>!q.g).length)}]:[]),...PROJS.map(p=>({id:p.id,name:p.name,info:'',custom:true,nq:p.qs.length}))]);
-    orderedCards.forEach(c=>{h+=card(c.id,c.name,c.info,c.custom,c.nq)});
+    const orderedCards=ovSortProjects([...(AMLON?[{id:'aml',name:AML_NAME(),custom:false}]:[]),...PROJS.map(p=>({id:p.id,name:p.name,custom:true}))]);
+    orderedCards.forEach(c=>{h+=card(c.id,c.name,c.custom)});
     if(!PROJS.length)h+=`<p class="mut">No projects of your own yet. Press <b>+ New project</b> to make one from your notes or slides, or <b>Import file</b> on the Quiz page to load one a friend sent you.</p>`;
     h+=`</div>`;
     if(SHARED&&SHARED.length){
@@ -20677,7 +20759,8 @@ function resumeAny(){
 }
 function quizStart(){
   if(!CFG.labs.length)return;
-  const counts=CFG.mix&&mixTotal(CFG.mix)?CFG.mix:null,allQuestions=!['wrong','right'].includes(CFG.pool),reset=allQuestions&&!quizSetId;
+  const counts=CFG.mix&&mixTotal(CFG.mix)?CFG.mix:null,allQuestions=!['wrong','right'].includes(CFG.pool);
+  const reset=allQuestions&&!quizSetId&&!projectQuizzes(KEY,tkPid())[0].past;
   const available=pool(counts?'mix':CFG.type,allQuestions?'all':CFG.pool);
   const ordered=CFG.order==='lab'?sortLabQuestions(available):shuffle(available);
   let questions;
@@ -22583,7 +22666,7 @@ const CMD={open:false,q:'',idx:0,items:[],pick:null};
 function cmdCatalog(){
   const list=[
     {t:'Project overview',k:'home dashboard timeline',cat:'Page',ic:'folder',go:()=>overviewPage()},
-    {t:'Quiz (Study)',k:'study practice questions labs',cat:'Page',ic:'book',go:()=>home()},
+    {t:'Quiz (Study)',k:'study practice questions labs',cat:'Page',ic:'book',go:()=>openScheduledQuiz()},
     {t:'Projects',k:'switch new import notes',cat:'Page',ic:'folder',go:()=>{EDP=null;EDDEL=null;NPT=null;NPFORM=false;MAN=null;NPMSG='';DELP=null;projects()}},
     {t:'Obsidian notes',k:'markdown vault notes',cat:'Page',ic:'file',go:()=>{if(typeof openObsidian==='function')openObsidian();else projects()}},
     {t:'Tracker',k:'todo tasks steps progress',cat:'Page',ic:'clipboard',go:()=>trackerPage()},
@@ -23115,7 +23198,7 @@ function mobFolderOpen(sec){
     if(it.url){window.open(it.url,'_blank','noopener,noreferrer');return}
     const p=it.page;
     if(p==='overview')overviewPage();
-    else if(p==='home')home();
+    else if(p==='home')openScheduledQuiz();
     else if(p==='tracker')trackerPage();
     else if(p==='timetable')timetablePage();
     else if(p==='note')notePage();
@@ -23207,7 +23290,7 @@ document.getElementById('app-nav').addEventListener('click',e=>{
 function openNavPage(page){
   if(page===VIEW){if(page==='home'||page==='overview')window.scrollTo(0,0);return}
   profileDraft=null;closeModal();
-  if(page==='home')home();
+  if(page==='home')openScheduledQuiz();
   else if(page==='overview')overviewPage();
   else if(page==='proj'){EDP=null;EDDEL=null;NPT=null;NPFORM=false;MAN=null;NPMSG='';DELP=null;projects()}
   else if(page==='fun'||page==='games'){gamesPage();window.scrollTo(0,0)}
@@ -23287,7 +23370,7 @@ else if(action==='helper-copy-cmd'){navigator.clipboard?.writeText(`"${MUSIC_HEL
   else if(a==='quiz-set-add')editQuizSet();
   else if(a==='quiz-set-select')selectQuizSet(b.dataset.v||'');
   else if(a==='quiz-bank-add')openQuizUpload();
-  else if(a==='quiz-set-edit')editQuizSet(currentQuizSet());
+  else if(a==='quiz-set-edit')editQuizSet(currentQuizSet(),!quizSetId);
   else if(a==='fab-add')fabPickShortcut();
   else if(a==='fab-remove')saveFabShortcuts(fabShortcuts().filter(item=>(item?.id||item)!==b.dataset.v));
   else if(a==='fab-reset')saveFabShortcuts(null);
@@ -23518,6 +23601,7 @@ else if(action==='helper-copy-cmd'){navigator.clipboard?.writeText(`"${MUSIC_HEL
   else if(a==='ov-view'){OV.view=b.dataset.v==='today'?'today':'sem';ls.set('amlq-ov-view',OV.view);overviewPage()}
   else if(a==='ov-all-toggle'){OV.allProjs=!OV.allProjs;overviewPage();app.querySelector('[data-a=ov-all-toggle]')?.focus({preventScroll:true})}
   else if(a==='ov-switch')switchOverviewProject(b.dataset.v);
+  else if(a==='ov-open-quiz'){openScheduledQuiz(true);window.scrollTo(0,0)}
   else if(a==='ov-pick-quiz'||a==='ov-pick-tracker')ovChooseProject(a==='ov-pick-quiz'?'quiz':'tracker');
   else if(a==='ov-mode'){OV.mode=b.dataset.v==='list'?'list':'weeks';ls.set('amlq-ov-mode',OV.mode);overviewPage()}
   else if(a==='ov-load-y2s2'){
@@ -23949,6 +24033,7 @@ function syncRefresh(ch){
   }
   if(ch.includes(TK_KEY)&&VIEW==='tracker'&&!TK.imp&&!TK.form)trackerPage();
   if(VIEW==='home')home();else if(VIEW==='proj'&&!NPFORM&&!EDP&&!NPT&&!MAN)projects();else if(VIEW==='settings')settings();else if(VIEW==='profile')profile();
+  else if(VIEW==='overview'&&ch.some(key=>key.startsWith('amlq-timeline:')||key.endsWith(':quiz-sets')||key.endsWith(':test-date')))overviewPage();
 }
 async function syncStart(){
   const user=SY.user;
@@ -25091,6 +25176,18 @@ async function setTimelineReminders(enabled){
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkTimelineReminders()});
 window.addEventListener('focus',checkTimelineReminders);
 setInterval(checkTimelineReminders,5*60*1000);
+let quizUiDay=ovIso(new Date());
+function checkQuizDay(){
+  const day=ovIso(new Date());
+  if(day===quizUiDay||!ENTERED||document.hidden||MODAL||document.querySelector('.ov-mbd'))return;
+  quizUiDay=day;
+  if(VIEW==='home')home();
+  else if(VIEW==='overview')overviewPage();
+  else if(VIEW==='proj'&&!NPFORM&&!EDP&&!NPT&&!MAN)projects();
+}
+document.addEventListener('visibilitychange',checkQuizDay);
+window.addEventListener('focus',checkQuizDay);
+setInterval(checkQuizDay,60000);
 function enterApp(){
   if(ENTERED)return;
   if(PROJ)document.title=PNAME+' · LockInLah';
