@@ -2268,6 +2268,10 @@ h3 small.mut{font-size:13px;font-weight:600;margin-left:6px}
 .obs-fsub{display:none;margin-left:15px;padding-left:10px;border-left:1px solid color-mix(in srgb,var(--line) 85%,transparent)}
 .obs-fgrp.open>.obs-fsub{display:grid;gap:1px}
 .obs-pop-card{max-width:1160px!important;width:min(1160px,calc(100vw - 24px))!important;max-height:88dvh!important;display:flex!important;flex-direction:column!important;gap:12px!important;padding:18px 22px!important;overflow:hidden!important}
+.obs-pop-acts{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.obs-pop-acts .obs-pbtn,.obs-pop-acts .obs-pico{height:36px!important;min-height:36px!important;border-radius:10px!important;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;font-size:13px;font-weight:600;line-height:1;padding:0 12px;margin:0}
+.obs-pop-acts .obs-pico{width:36px!important;min-width:36px!important;padding:0!important}
+.obs-pop-acts .obs-pico .svi,.obs-pop-acts .obs-pico svg{margin:0!important;display:block}
 .obs-pop-scroll{flex:1;min-height:0;overflow-y:auto;padding-right:4px}
 .obs-md .obs-cb{cursor:pointer}
 .obs-ved{display:grid;gap:4px;padding:10px;border-radius:12px;border:1px solid var(--line);background:var(--bg);max-height:48dvh;overflow-y:auto}
@@ -17434,12 +17438,11 @@ function obsidianDraw(state){
             ${note.pending?'<span class="obs-pend">Pending laptop write</span>':obsCloudReady()?'<span class="obs-sync-tag">Cloud backed up</span>':''}
             ${obsNoteSizeBadge(note.text||'')}
           </div>
-          <div class="row" style="gap:6px;flex-wrap:wrap;justify-content:flex-end">
-            <button type="button" class="chip nt-pre" id="obs-pop-fold-all" title="Expand or collapse all sections">Expand all</button>
-            <button type="button" class="btn alt ov-hico" data-a="obs-edit" title="Edit note" aria-label="Edit note">${ic('pencil')}</button>
-            <a class="btn alt ov-hico" href="${obsUri}" title="Open in Obsidian app" aria-label="Open in Obsidian app" style="text-decoration:none">${ic('obsidian')}</a>
-            <button type="button" class="btn" style="min-height:36px;padding:0 12px;font-size:13px" data-a="obs-quiz" title="${PROJ?'Write quiz questions from this note into '+esc(PROJ.name):'Make a quiz from this note'}">Make quiz</button>
-            <button type="button" class="ov-mx" data-a="obs-list" aria-label="Close">✕</button>
+          <div class="obs-pop-acts">
+            <button type="button" class="btn alt obs-pbtn" id="obs-pop-fold-all" title="Expand or collapse all sections">Expand all</button>
+            <a class="btn alt obs-pico" href="${obsUri}" title="Open in Obsidian app" aria-label="Open in Obsidian app" style="text-decoration:none">${ic('obsidian')}</a>
+            <button type="button" class="btn obs-pbtn" data-a="obs-quiz" title="${PROJ?'Write quiz questions from this note into '+esc(PROJ.name):'Make a quiz from this note'}">Make quiz</button>
+            <button type="button" class="ov-mx obs-pico" data-a="obs-list" aria-label="Close">✕</button>
           </div>
         </div>
         <p class="obs-note-path" style="margin:-6px 0 0">${esc(note.path)} · <span class="mut">Click any line to edit directly</span></p>
