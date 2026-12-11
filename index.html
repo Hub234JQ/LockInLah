@@ -419,6 +419,10 @@ h1:focus,h2:focus,h3:focus,[tabindex="-1"]:focus{outline:none}.start-timer b{dis
 .nt-det-body{padding:11px 13px;border-radius:10px;background:var(--bg);border:1px solid var(--line);font-size:13.5px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--ink)}
 @media(max-width:520px){.nt-vsep{display:none}.nt-row{flex-wrap:wrap;align-items:flex-start}.nt-acts{width:100%;justify-content:flex-end;margin-top:4px;padding-top:6px;border-top:1px solid color-mix(in srgb,var(--line) 60%,transparent)}}
 .nt-tag{display:inline-flex;align-items:center;padding:1px 6px;border-radius:6px;font-size:10.5px;font-weight:600;background:color-mix(in srgb,var(--co) 16%,var(--zone));color:var(--co)}
+.nt-tag.urg{background:rgba(248,113,113,.18);color:#f87171}
+.nt-tag.soon{background:rgba(245,158,11,.18);color:#fbbf24}
+.nt-row.urg{border-left:3px solid #f87171!important}
+.nt-row.soon{border-left:3px solid #f59e0b!important}
 .nt-empty{text-align:center;padding:18px 12px;border-radius:11px;border:1px dashed var(--line);color:var(--mut);font-size:13px;display:grid;gap:4px}
 .nt-page-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}
 .nt-list.nt-2x2{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;max-height:none!important}
@@ -23912,6 +23916,12 @@ function ntNotifBarHTML(){
     </div>
   </div>`;
 }
+function ntPrioCls(iso){
+  const d=ovIn(iso);
+  if(d<=1)return ' urg';
+  if(d<=4)return ' soon';
+  return '';
+}
 function ntOpenModal(startFilter='all'){
   document.getElementById('nt-bd')?.remove();
   const bd=document.createElement('div');bd.id='nt-bd';bd.className='ov-mbd';
@@ -23965,14 +23975,14 @@ function ntOpenModal(startFilter='all'){
         <button type="button" class="${tab==='tt'?'on':''}" data-nt="atab" data-v="tt">Test / Project (${ttItems.length})</button>
         <button type="button" class="${tab==='notes'?'on':''}" data-nt="atab" data-v="notes">My Note (${noteItems.length})</button>
       </div>
-      <ul class="nt-list">${shown.length?shown.map(x=>`<li class="nt-row${x.src==='Timetable'?' tt':''}" style="cursor:pointer" data-nt="${x.src==='Timetable'?'open-ev':'open-nid'}" data-v="${esc(x.src==='Timetable'?x.pid+'|'+x.eid:x.nid||'')}">
+      <ul class="nt-list">${shown.length?shown.map(x=>{const pc=ntPrioCls(x.date);return `<li class="nt-row${x.src==='Timetable'?' tt':''}${pc}" style="cursor:pointer" data-nt="${x.src==='Timetable'?'open-ev':'open-nid'}" data-v="${esc(x.src==='Timetable'?x.pid+'|'+x.eid:x.nid||'')}">
         <span aria-hidden="true">${x.src==='Timetable'?'📅':'📝'}</span>
         <div class="nt-row-b">
           <b>${esc(x.title)}</b>
           <small>${esc(x.sub)}</small>
-          <small><span class="nt-tag">${esc(x.when)}</span><span>${esc(x.dateStr)}</span>${x.time?`<span>· 🔔 ${esc(x.time==='23:59'?'23:59':ntFmtTime12(x.time)||x.time)}</span>`:''}</small>
+          <small><span class="nt-tag${pc}">${esc(x.when)}</span><span style="${pc===' urg'?'color:#f87171':pc===' soon'?'color:#fbbf24':''}">${esc(x.dateStr)}</span>${x.time?`<span>· 🔔 ${esc(x.time==='23:59'?'23:59':ntFmtTime12(x.time)||x.time)}</span>`:''}</small>
         </div>
-      </li>`).join(''):`<li class="nt-empty"><span>${pauseBrk&&inBrk&&tab!=='notes'?'🌴 Semester break — paused':'🔕 No upcoming '+(tab==='tt'?'Test / Project':tab==='notes'?'My Note':'')+' alerts'}</span><small>${pauseBrk&&inBrk&&tab!=='notes'?'Timetable auto-populate is paused for semester break. Toggle in ⚙️ Settings.':tab==='tt'?`Showing next ${days===365?'all semester':days+' days'} from Timetable.`:tab==='notes'?'Notes you add in the Note tab appear here automatically.':'Upcoming Timetable deadlines and your Notes appear here automatically.'}</small></li>`}</ul>
+      </li>`}).join(''):`<li class="nt-empty"><span>${pauseBrk&&inBrk&&tab!=='notes'?'🌴 Semester break — paused':'🔕 No upcoming '+(tab==='tt'?'Test / Project':tab==='notes'?'My Note':'')+' alerts'}</span><small>${pauseBrk&&inBrk&&tab!=='notes'?'Timetable auto-populate is paused for semester break. Toggle in ⚙️ Settings.':tab==='tt'?`Showing next ${days===365?'all semester':days+' days'} from Timetable.`:tab==='notes'?'Notes you add in the Note tab appear here automatically.':'Upcoming Timetable deadlines and your Notes appear here automatically.'}</small></li>`}</ul>
       <div class="ov-mfoot">
         <button type="button" class="chip" data-nt="open-note">📝 Open Note →</button>
         <div class="ov-mfoot-r"><button type="button" class="btn alt" data-nt="close">Close</button></div>
@@ -24291,10 +24301,10 @@ function notePage(){
     <section class="nt-day-card">
       <div class="nt-day-head"><h3>Upcoming <span class="nt-tag">${upcoming.length+upTT.length}</span></h3><small>${ntPopDays()===365?'All semester':'Next '+ntPopDays()+' days'}</small></div>
       ${upTT.length?`<div class="nt-sec-lbl"><span>📅 From Timetable (${upTT.length})</span><button type="button" class="chip nt-pre" data-a="timetable-open">Timetable ↗</button></div>
-      <ul class="nt-list" style="max-height:none">${upTT.slice(0,10).map(e=>`<li class="nt-row tt">
+      <ul class="nt-list" style="max-height:none">${upTT.slice(0,10).map(e=>{const pc=ntPrioCls(e.date);return `<li class="nt-row tt${pc}">
         <input type="checkbox" class="ov-done-cb" data-np-tt="${esc((e._pid||'')+'|'+(e.id||''))}" aria-label="Mark timetable item done">
-        <div class="nt-row-b nt-click" data-np="open-ev" data-v="${esc((e._pid||'')+'|'+(e.id||''))}" role="button" tabindex="0"><b>${esc(e.title)}</b><small><span class="nt-tag">${esc(fmtShort(e.date))}</span>${e._pname?`<span>${esc(e._pname)}</span>`:''}<span>· ${esc(OV_KINDS[e.kind]||'Event')}</span></small></div>
-      </li>`).join('')}</ul>`:''}
+        <div class="nt-row-b nt-click" data-np="open-ev" data-v="${esc((e._pid||'')+'|'+(e.id||''))}" role="button" tabindex="0"><b>${esc(e.title)}</b><small><span class="nt-tag${pc}">${esc(fmtShort(e.date))}</span>${e._pname?`<span>${esc(e._pname)}</span>`:''}<span>· ${esc(OV_KINDS[e.kind]||'Event')}</span></small></div>
+      </li>`}).join('')}</ul>`:''}
       ${upcoming.length?`<ul class="nt-list" style="max-height:none">${upcoming.slice(0,12).map(it=>noteRowHTML(it,true)).join('')}</ul>`:(!upTT.length?'<div class="nt-empty"><span>✨ Nothing upcoming</span><small>Upcoming Timetable deadlines and future notes will appear here.</small></div>':'')}
     </section>
   </div>`}`;
