@@ -269,14 +269,16 @@ h1:focus,h2:focus,h3:focus,[tabindex="-1"]:focus{outline:none}.start-timer b{dis
 .ov-scard-val i{font-style:normal;font-size:14px;font-weight:500;color:var(--mut)}
 .ov-scard-sub{margin:0;font-size:12.5px;color:var(--mut);line-height:1.4;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .ov-scard-foot{margin-top:auto;padding-top:6px;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12.5px;color:var(--tcx,var(--co));font-weight:600}
-.ov-all-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
-.ov-all-card,.pf-card{background:var(--zone);border:1px solid var(--line);border-radius:14px;padding:13px 14px;min-width:0;color:var(--ink)}
-.ov-all-card{display:flex;flex-direction:column;gap:7px;cursor:pointer;text-align:left;font:inherit;transition:border-color .15s,transform .15s}
-.ov-all-card:hover,.pf-link:hover{border-color:color-mix(in srgb,var(--co) 55%,var(--line));transform:translateY(-1px)}
-.ov-all-card.cur{border-color:color-mix(in srgb,var(--co) 65%,var(--line));background:color-mix(in srgb,var(--co) 7%,var(--zone))}
-.ov-all-card b{font-size:15px}
-.ov-all-meta{display:grid;gap:3px;font-size:12px;color:var(--mut)}
-@media(max-width:760px){.ov-sum3{grid-template-columns:1fr;gap:10px}}
+.pf-card{background:var(--zone);border:1px solid var(--line);border-radius:14px;padding:13px 14px;min-width:0;color:var(--ink)}
+.pf-link:hover{border-color:color-mix(in srgb,var(--co) 55%,var(--line));transform:translateY(-1px)}
+.ov-outside-term{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;margin:8px 0 0;font-size:13px;color:var(--mut)}
+@media(max-width:760px){
+  .ov-sum3{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .ov-scard{padding:12px}
+  .ov-scard-top{gap:5px;flex-wrap:wrap}
+  .ov-scard .ov-bar{margin:4px 0}
+  .ov-scard.sc-dl{grid-column:1/-1}
+}
 @media(max-width:640px){
   .dashboard-head{gap:10px}
   .dashboard-head .row{width:100%;justify-content:flex-start}
@@ -5445,7 +5447,7 @@ const save=()=>{
   /* keep one unfinished lab quiz per lab choice, so starting another one does not lose it */
   if(S&&!S.mode&&S.sig){const m=ls.get(key+':saved',{});if(S.done||!S.ids.some(id=>!S.res[id]))delete m[S.sig];else m[S.sig]=S;ls.set(key+':saved',m)}
 };
-const count=ids=>{let c=0,w=0;ids.forEach(id=>{const r=P[id];if(r&&r.r==='c')c++;else if(r&&r.r==='w')w++});return{c,w,u:ids.length-c-w,t:ids.length}};
+const count=(ids,progress=P)=>{let c=0,w=0;ids.forEach(id=>{const r=progress[id];if(r&&r.r==='c')c++;else if(r&&r.r==='w')w++});return{c,w,u:ids.length-c-w,t:ids.length}};
 const bar=(x,cls='')=>`<div class="bar ${cls}" role="img" aria-label="${x.c} right, ${x.w} wrong, ${x.u} not tried"><i class="bc" style="width:${x.t?x.c/x.t*100:0}%"></i><i class="bw" style="width:${x.t?x.w/x.t*100:0}%"></i></div>`;
 /* tracker numbers follow the current quiz order: questions in the quiz come first, in quiz order */
 const runSort=ids=>{if(!S||!S.ids)return ids;const pos=new Map(S.ids.map((id,i)=>[id,i]));return ids.map((id,i)=>[id,pos.has(id)?pos.get(id):1e6+i]).sort((x,y)=>x[1]-y[1]).map(x=>x[0])};
@@ -15243,9 +15245,9 @@ function ovOpenOrderModal(){
   const onKey=ev=>{if(ev.key==='Escape'){bd.remove();document.removeEventListener('keydown',onKey)}};
   document.addEventListener('keydown',onKey);
 }
-function ovLoadAll(){
+function ovLoadAll(projects=ovAllProjects()){
   const out=[];
-  for(const p of ovAllProjects()){
+  for(const p of projects){
     for(const e of ovLoadProj(p.id))out.push({...e,_pid:p.id,_pname:p.name});
   }
   return out.sort((x,y)=>x.date.localeCompare(y.date));
@@ -15484,7 +15486,7 @@ function ovTodayClassesHTML(projName){
   const title=info.isBreak?`Term Break (Week ${info.wk}) — No classes today`
     :info.dow===0||info.dow===6?`${dayLabel} — Weekend (No classes)`
     :modClasses.length?`${pCode} class today · ${ovFmtTimeRange(modClasses[0].time,TT.use24)}`
-    :hasAny?`No ${pCode||'module'} class today · First class ${ovFmtTimeRange(info.firstClass.time,TT.use24).split(/[–-]/)[0].trim()} (${info.firstClass.mod})`
+    :hasAny?`${pCode?'No '+pCode+' class today · ':''}First class ${ovFmtTimeRange(info.firstClass.time,TT.use24).split(/[–-]/)[0].trim()} (${info.firstClass.mod})`
     :`No in-person classes today (${dayLabel})`;
   const sub=info.isBreak?'Recharge — no scheduled lessons today'
     :modClasses.length?`${modClasses[0].kind} · ${modClasses[0].loc}${info.hblMods.size?' · HBL active: '+[...info.hblMods].join(', '):''}`
@@ -15682,15 +15684,15 @@ function ovItemTags(e,compact){
   }
   return compact?tags.join(''):`<span class="ov-tags">${tags.join('')}</span>`;
 }
-function ovSemesterHTML(items,allMode){
+function ovSemesterHTML(items,timetable){
   const startIso=ovW1()||OV_Y2S2_START;
   const start=ovDay(startIso);
   const today=new Date();today.setHours(0,0,0,0);
   const end=new Date(start);end.setDate(end.getDate()+OV_Y2S2_WEEKS*7-1);
   const fmtShort=d=>d.toLocaleDateString(undefined,{day:'numeric',month:'short'});
-  const addAct=allMode?'tt-add-wk':'ov-add-wk';
-  const editAct=allMode?'tt-edit':'ov-edit';
-  const loadAct=allMode?'tt-load-y2s2':'ov-load-y2s2';
+  const addAct=timetable?'tt-add-wk':'ov-add-wk';
+  const editAct=timetable?'tt-edit':'ov-edit';
+  const loadAct=timetable||OV.allProjs?'tt-load-y2s2':'ov-load-y2s2';
   const det=!!OV.detail;
   const weeks=[];
   for(let w=1;w<=OV_Y2S2_WEEKS;w++){
@@ -15715,11 +15717,15 @@ function ovSemesterHTML(items,allMode){
       ${evs.length?`<div class="sem-evs">${shown.map(e=>{const k=OV_KINDS[e.kind]?e.kind:'other',ed=ovDay(e.date),n=ovIn(e.date),dn=ovIsDone(e),wd=ed.toLocaleDateString(undefined,det?{weekday:'short',day:'numeric',month:'short',year:'numeric'}:{weekday:'short',day:'numeric',month:'short'});return `<div class="sem-ev k-${k}${dn?' done':''}"><div class="sem-ev-top"><input type="checkbox" class="ov-done-cb" data-ov-done="${esc(e.id)}"${e._pid?` data-pid="${esc(e._pid)}"`:''}${dn?' checked':''} title="${dn?'Mark not done':'Mark done'}" aria-label="Mark ${esc(e.title)} done"><button type="button" class="sem-ev-open" data-a="ov-open-det" data-v="${esc(e.id)}"${e._pid?` data-pid="${esc(e._pid)}"`:''}><strong>${esc(e.title)}</strong><span class="sem-evd">${esc(wd)}${det?' · '+esc(ovWhen(n)):''}</span></button><div class="sem-ev-acts"><button type="button" class="sem-ebtn" data-a="ov-open-det" data-v="${esc(e.id)}"${e._pid?` data-pid="${esc(e._pid)}"`:''} title="View details" aria-label="View details for ${esc(e.title)}">${ic('eye')}</button><button type="button" class="sem-ebtn" data-a="${editAct}" data-v="${esc(e.id)}"${e._pid?` data-pid="${esc(e._pid)}"`:''} title="Edit" aria-label="Edit ${esc(e.title)}">${ic('pencil')}</button></div></div><div class="sem-evm">${ovItemTags(e,!det)}</div>${det&&e.desc?`<div class="sem-evdesc">${esc(e.desc)}</div>`:''}</div>`}).join('')}${moreBtn}</div>`:`<p class="sem-empty">${isBrk?'Break — recharge':'No events'}</p>`}
     </div>`);
   }
-  const curMode=allMode?TT.mode:OV.mode;
-  const modeAct=allMode?'tt-mode':'ov-mode';
+  const curMode=timetable?TT.mode:OV.mode;
+  const modeAct=timetable?'tt-mode':'ov-mode';
+  const endIso=ovIso(end);
+  const outside=curMode==='weeks'?items.filter(e=>e.date<startIso||e.date>endIso).length:0;
   const pend=!!OV.pending;
   const modeToggle=`<div class="tt-seg" role="group" aria-label="Display mode"><button type="button" class="${curMode==='weeks'?'on':''}" data-a="${modeAct}" data-v="weeks">Weeks</button><button type="button" class="${curMode==='list'?'on':''}" data-a="${modeAct}" data-v="list">${esc(uiLbl('list'))}</button></div>`;
-  return `<div class="sem-bar"><div><b>${esc(uiLbl('sem'))} · Y2S2</b><p class="mut">${esc(fmtShort(start))} – ${esc(fmtShort(end))} · ${OV_Y2S2_WEEKS} weeks</p></div><div class="sem-bar-acts">${modeToggle}<button type="button" class="tt-sq${pend?' on':''}" data-a="ov-pending" aria-pressed="${pend}" title="Show only pending (not done) items">Pending</button><button type="button" class="tt-sq${det?' on':''}" data-a="ov-detail" aria-pressed="${det}">Detailed</button>${curMode==='weeks'?`<div class="sem-nav"><button type="button" class="tt-sq" data-a="sem-scroll" data-v="-1" aria-label="Previous weeks">${ic('chevl')}</button><button type="button" class="tt-sq" data-a="sem-scroll" data-v="0">Now</button><button type="button" class="tt-sq" data-a="sem-scroll" data-v="1" aria-label="Next weeks">${ic('chevr')}</button></div>`:''}<button type="button" class="tt-sq" data-a="${loadAct}" title="Load Y2S2 Sem 4 schedule">＋ Y2S2</button></div></div>${curMode==='weeks'?`<div class="sem-strip" id="sem-strip">${weeks.join('')}</div>`:''}`;
+  return `<div class="sem-bar"><div><b>${esc(uiLbl('sem'))} · Y2S2</b><p class="mut">${esc(fmtShort(start))} – ${esc(fmtShort(end))} · ${OV_Y2S2_WEEKS} weeks</p></div><div class="sem-bar-acts">${modeToggle}<button type="button" class="tt-sq${pend?' on':''}" data-a="ov-pending" aria-pressed="${pend}" title="Show only pending (not done) items">Pending</button><button type="button" class="tt-sq${det?' on':''}" data-a="ov-detail" aria-pressed="${det}">Detailed</button>${curMode==='weeks'?`<div class="sem-nav"><button type="button" class="tt-sq" data-a="sem-scroll" data-v="-1" aria-label="Previous weeks">${ic('chevl')}</button><button type="button" class="tt-sq" data-a="sem-scroll" data-v="0">Now</button><button type="button" class="tt-sq" data-a="sem-scroll" data-v="1" aria-label="Next weeks">${ic('chevr')}</button></div>`:''}<button type="button" class="tt-sq" data-a="${loadAct}" title="Load Y2S2 Sem 4 schedule">＋ Y2S2</button></div></div>
+  ${curMode==='weeks'?`<div class="sem-strip" id="sem-strip">${weeks.join('')}</div>`:''}
+  ${outside?`<p class="ov-outside-term">${outside} event${outside===1?'':'s'} outside these weeks <button type="button" class="tt-sq" data-a="${modeAct}" data-v="list">View in list</button></p>`:''}`;
 }
 function ovLoad(){const a=ls.get(ovKey(),[]);return (Array.isArray(a)?a:[]).filter(e=>e&&typeof e.title==='string'&&ovValidDate(e.date)).sort((x,y)=>x.date.localeCompare(y.date))}
 function ovSave(a){ls.set(ovKey(),a.slice(0,200));checkTimelineReminders()}
@@ -16026,28 +16032,32 @@ function ovReadCsv(text,file){
   const [header,...rows]=ovCsvRows(text.replace(/^\uFEFF/,''));
   const columns=header?.map(value=>value.trim().toLowerCase())||[];
   if(!columns.includes('title')||!columns.includes('date'))throw new Error('The CSV needs title and date columns.');
-  if(rows.length>200)throw new Error('The CSV can contain up to 200 dates.');
+  const max=columns.includes('project')?Math.max(1,ovAllProjects().length)*200:200;
+  if(rows.length>max)throw new Error('This CSV exceeds the timetable capacity for your projects.');
   return rows.map(row=>{
     const read=key=>(row[columns.indexOf(key)]||'').trim().replace(/^'(?=\s*[=+@-])/,'');
     const title=read('title').slice(0,100),date=read('date'),type=read('type').toLowerCase();
     const week=Number(read('week')),day=OV_WD.indexOf(read('weekday').toLowerCase().slice(0,3));
     return {title,date:'',...(date?{dtxt:date}:{}),wk:Number.isInteger(week)&&week>=1&&week<=60?week:0,day,
       on:!/^(0|no|false)$/i.test(read('include')),updateId:read('id'),kind:Object.hasOwn(OV_KINDS,type)?type:'other',
-      source:'Spreadsheet',file};
+      source:'Spreadsheet',project:read('project'),file};
   });
 }
 function ovCsvExport(preview=false){
-  const entries=preview?OV.imp?.list:ovLoad();
+  const combined=!preview&&VIEW==='overview'&&OV.allProjs;
+  const entries=preview?OV.imp?.list:combined?ovLoadAll():ovLoad();
   if(!entries?.length)return;
   const csv=entries.map(it=>[
     it.title,preview?ovImpDate(it)||it.dtxt||'':it.date,it.kind,it.wk||'',
-    it.day>=0?OV_WD[it.day]:'',it.on===false?'no':'yes',preview?it.updateId||'':it.id
+    it.day>=0?OV_WD[it.day]:'',it.on===false?'no':'yes',preview?it.updateId||'':it.id,
+    ...(combined?[it._pname]:[])
   ]);
   const cell=value=>{
     const text=String(value??'');
     return '"'+(/^\s*[=+@-]/.test(text)?"'":'')+text.replace(/"/g,'""')+'"';
   };
-  saveFile(preview?'timetable-review.csv':'timeline.csv','\uFEFF'+[OV_CSV_FIELDS,...csv].map(row=>row.map(cell).join(',')).join('\r\n')+'\r\n','text/csv;charset=utf-8','Timetable export');
+  const fields=combined?[...OV_CSV_FIELDS,'project']:OV_CSV_FIELDS;
+  saveFile(preview?'timetable-review.csv':combined?'all-projects-timeline.csv':'timeline.csv','\uFEFF'+[fields,...csv].map(row=>row.map(cell).join(',')).join('\r\n')+'\r\n','text/csv;charset=utf-8','Timetable export');
 }
 function ovPrintMonday(items){
   const heading=items.find(it=>it.p===1&&/^week$/i.test(it.s));
@@ -16065,10 +16075,10 @@ const ovIsImage=file=>/\.(png|jpe?g|webp)$/i.test(file.name)||/^image\/(png|jpeg
 async function ovImport(files){
   const supported=[...files||[]].filter(f=>/\.(pdf|csv)$/i.test(f.name)||f.type==='application/pdf'||ovIsImage(f));
   files=supported.slice(0,12);
-  const isTT=VIEW==='timetable';
+  const allProjects=VIEW==='timetable'||!!OV.allProjs;
   const redrawImp=()=>{if(VIEW==='timetable')timetablePage();else if(VIEW==='overview')overviewPage()};
   if(!files.length){OV.imp={list:[],msg:'Pick a PDF, PNG, JPEG, WebP or CSV file.'};return redrawImp()}
-  const review={busy:true,list:[],msg:'Reading '+files.length+' file'+(files.length>1?'s':'')+'…',w1:ovW1(),raw:Object.create(null),forTT:isTT};
+  const review={busy:true,list:[],msg:'Reading '+files.length+' file'+(files.length>1?'s':'')+'…',w1:ovW1(),raw:Object.create(null),forTT:allProjects};
   OV.imp=review;OV.form=false;OV.edit=null;redrawImp();
   const notice=fileNotice('Timetable import');
   review.notice=notice;
@@ -16370,14 +16380,15 @@ function ovImpAdd(){
     ls.set('amlq-tt-imp-files',[...new Set([...prev,...files])].slice(-60));
   }
   if(I.forTT||VIEW==='timetable'){
-    const projs=ovAllProjects(),fallbackPid=TT.proj!=='all'?TT.proj:(tkPid()||'aml');
+    const timetable=VIEW==='timetable';
+    const projs=ovAllProjects(),fallbackPid=timetable&&TT.proj!=='all'?TT.proj:(tkPid()||'aml');
     const byPid=new Map();
     for(const it of selected){
       const desc=String(it.desc||(it.src&&it.src.trim()!==it.title.trim()?it.src:'')||'').replace(/\s+/g,' ').trim().slice(0,400);
       const kd=Object.hasOwn(OV_KINDS,it.kind)?it.kind:'other';
       const record={title:it.title.trim().slice(0,100),date:ovImpDate(it),kind:kd,...ovInferTestMeta(it.title,desc,kd),...(desc?{desc}:{})};
       const hint=(record.title+' '+(it.file||'')).toLowerCase();
-      const match=projs.find(pr=>new RegExp('\\b'+pr.name.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\b').test(hint));
+      const match=projs.find(pr=>pr.name===it.project)||projs.find(pr=>new RegExp('\\b'+pr.name.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\b').test(hint));
       const pid=match?match.id:fallbackPid;
       if(!byPid.has(pid))byPid.set(pid,ovLoadProj(pid));
       const arr=byPid.get(pid);
@@ -16388,12 +16399,18 @@ function ovImpAdd(){
         else skipped++;
       }else{arr.push({id:crypto.randomUUID(),...record});added++}
     }
+    if([...byPid.values()].some(arr=>arr.length>200)){
+      I.msg='A project timeline can hold 200 dates. Untick some new rows to continue.';
+      if(timetable)timetablePage();else overviewPage();
+      return;
+    }
     for(const [pid,arr] of byPid.entries())ovSaveProj(pid,arr);
     if(I.w1)ls.set('amlq-sem-w1',I.w1);
     OV.imp=null;
-    TT.msg=[added?`Added ${added} date${added===1?'':'s'}.`:'',updated?`Overwrote ${updated} existing date${updated===1?'':'s'}.`:'',skipped?`Skipped ${skipped} duplicate${skipped===1?'':'s'}.`:''].filter(Boolean).join(' ')||'Saved timetable changes.';
-    fileResult('Timetable import',TT.msg);
-    timetablePage();
+    const scope=timetable?TT:OV;
+    scope.msg=[added?`Added ${added} date${added===1?'':'s'}.`:'',updated?`Overwrote ${updated} existing date${updated===1?'':'s'}.`:'',skipped?`Skipped ${skipped} duplicate${skipped===1?'':'s'}.`:''].filter(Boolean).join(' ')||'Saved timetable changes.';
+    fileResult('Timetable import',scope.msg);
+    if(timetable)timetablePage();else overviewPage();
     if(added||updated)offerTimelineReminders();
     return;
   }
@@ -16613,9 +16630,7 @@ function ovDetailPage(id,pid,from){
     }
     else if(act==='edit'){
       ovCloseDetailModal();
-      const isAll=OV_DET.from==='timetable';
-      if(isAll){TT.edit=useId;TT.editPid=usePid}else{OV.edit=useId}
-      ovOpenModal(e,isAll);
+      ovEditEvent(e,usePid,OV_DET.from==='timetable'||(OV_DET.from==='overview'&&!!OV.allProjs));
     }else if(act==='del'){
       ovSaveProj(usePid,ovLoadProj(usePid).filter(x=>x.id!==useId));
       ovCloseDetailModal();
@@ -16630,13 +16645,16 @@ function ovCloseModal(){
   OV.edit=null;OV.form=false;OV.prefillDate='';
   TT.edit=null;TT.editPid='';TT.form=false;TT.prefillDate='';
 }
+function ovEditEvent(event,pid,projectPicker){
+  if(projectPicker){TT.edit=event.id;TT.editPid=pid}else{OV.edit=event.id}
+  ovOpenModal(event,projectPicker);
+}
 function ovOpenModal(e,allMode){
   document.getElementById('ov-modal-bd')?.remove();
   const v=e?{...e,tProctor:e.kind==='test'&&!e.tProctor?'proctored':(e.tProctor||'')}:{title:'',date:(allMode?TT.prefillDate:OV.prefillDate)||'',kind:'test',tProctor:'proctored',tBook:'',tFmt:'',desc:''};
   const isTest=(v.kind||'test')==='test';
   const projs=allMode?ovAllProjects():[];
-  const defPid=e?._pid||(TT.proj!=='all'?TT.proj:(tkPid()||'aml'));
-  const defPName=(projs.find(p=>p.id===defPid)?.name)||defPid.toUpperCase();
+  const defPid=e?._pid||(allMode&&TT.editPid)||(VIEW==='timetable'&&TT.proj!=='all'?TT.proj:(tkPid()||'aml'));
   const shortProctor={'proctored':'F2F','non-proctored':'Online'};
   const shortBook={'open':'Open','closed':'Closed'};
   const shortFmt={'mcq-saq':'MCQ + SAQ','practical':'Practical','both':'Both'};
@@ -16646,7 +16664,7 @@ function ovOpenModal(e,allMode){
   bd.innerHTML=`<div class="ov-mcard" id="ov-modal" role="dialog" aria-modal="true" aria-label="${e?'Edit event':'Add event'}">
     <div class="ov-mhead"><h3 style="display:flex;align-items:center;gap:8px">${ic('calendar')} ${e?'Edit event':'Add event'}</h3><button type="button" class="ov-mx" data-ovm="close" aria-label="Close">✕</button></div>
     <div class="ov-mfields">
-      ${allMode?`<div class="ov-mrow-pt"><label class="field">Project<input type="hidden" id="ov-proj" value="${esc(defPid)}"><button type="button" class="tt-proj-btn" id="ov-proj-pick" data-ovm="pick-proj" style="width:100%;max-width:none;min-width:0;height:36px"><span class="tt-proj-l">${ic('folder')}<span id="ov-proj-lbl">${esc(defPName)}</span></span>${ic('search')}</button></label><label class="field">Title<input id="ov-title" type="text" maxlength="100" placeholder="e.g. MLO · Test 1 (40%)" value="${esc(v.title)}" required></label></div>`
+      ${allMode?`<div class="ov-mrow-pt"><div class="field"><label for="ov-proj">Project</label><select id="ov-proj">${projs.map(p=>`<option value="${esc(p.id)}"${p.id===defPid?' selected':''}>${esc(p.name)}</option>`).join('')}</select></div><label class="field">Title<input id="ov-title" type="text" maxlength="100" placeholder="e.g. MLO · Test 1 (40%)" value="${esc(v.title)}" required></label></div>`
         :`<label class="field">Title<input id="ov-title" type="text" maxlength="100" placeholder="e.g. MLO · Test 1 (40%)" value="${esc(v.title)}" required></label>`}
       <div class="ov-mrow2">
         <label class="field">Date<span class="ov-dwrap"><input id="ov-date" type="text" autocomplete="off" maxlength="40" placeholder="e.g. 17 Dec" value="${esc(v.date?ovNice(v.date):'')}" required><button type="button" class="ov-cal" data-ovm="cal" title="Pick on a calendar" aria-label="Pick on a calendar">${ic('calendar')}</button><input type="date" id="ov-dpick" tabindex="-1" aria-hidden="true" value="${esc(v.date)}"></span></label>
@@ -16693,14 +16711,6 @@ function ovOpenModal(e,allMode){
     const act=btn.dataset.ovm;
     if(act==='close')ovCloseModal();
     else if(act==='save')ovSaveForm(allMode);
-    else if(act==='pick-proj'){
-      const curId=bd.querySelector('#ov-proj')?.value||defPid;
-      cmdPick('Choose project',projs.map(p=>({id:p.id,label:p.name,ic:'folder',sub:p.id===curId?'Selected':''})),val=>{
-        const hid=bd.querySelector('#ov-proj'),lbl=bd.querySelector('#ov-proj-lbl');
-        if(hid)hid.value=val;
-        if(lbl)lbl.textContent=projs.find(p=>p.id===val)?.name||val;
-      });
-    }
     else if(act==='cal'){const cur=ovParseDate(dateEl?.value||'')||v.date||'';calPick(cur,iso=>{if(dateEl){dateEl.value=ovNice(iso);ovHint()}if(pickEl)pickEl.value=iso})}
     else if(act==='del'&&e){
       const pid=e._pid||(allMode?TT.editPid:(tkPid()||'aml'))||(tkPid()||'aml');
@@ -16708,7 +16718,7 @@ function ovOpenModal(e,allMode){
       const wasDet=VIEW==='ov-detail';
       ovCloseModal();
       if(wasDet){if(OV_DET.from==='timetable')timetablePage();else overviewPage()}
-      else if(allMode){TT.msg='Deleted event.';timetablePage()}else{OV.msg='Deleted event.';overviewPage()}
+      else if(VIEW==='timetable'){TT.msg='Deleted event.';timetablePage()}else{OV.msg='Deleted event.';overviewPage()}
     }
   });
 }
@@ -16721,26 +16731,35 @@ function ovSaveForm(allMode){
   const desc=(document.getElementById('ov-desc')?.value||'').trim().slice(0,400);
   const meta={...(kind==='test'?{tProctor:OV_TEST_PROCTOR[tp]?tp:'',tBook:OV_TEST_BOOK[tb]?tb:'',tFmt:OV_TEST_FMT[tf]?tf:''}:{tProctor:'',tBook:'',tFmt:''}),desc};
   if(allMode){
-    const newPid=document.getElementById('ov-proj')?.value||(tkPid()||'aml');
+    const project=document.getElementById('ov-proj');
+    const newPid=project?.value||(tkPid()||'aml');
     const oldPid=TT.editPid||newPid;
+    const target=ovLoadProj(newPid);
+    if((!TT.edit||oldPid!==newPid)&&target.length>=200){
+      project?.setCustomValidity('This project already has 200 events. Choose a different project.');
+      project?.reportValidity();
+      project?.addEventListener('change',()=>project.setCustomValidity(''),{once:true});
+      return;
+    }
+    let editId=TT.edit;
     if(TT.edit){
       if(oldPid!==newPid){
-        const oldList=ovLoadProj(oldPid),orig=oldList.find(e=>e.id===TT.edit)||{id:TT.edit};
+        const oldList=ovLoadProj(oldPid),orig=oldList.find(e=>e.id===TT.edit);
+        if(!orig){ovCloseModal();return}
+        if(target.some(e=>e.id===editId))editId=crypto.randomUUID();
+        ovSaveProj(newPid,[...target,{...orig,id:editId,title,date,kind,...meta}]);
+        if(!ovLoadProj(newPid).some(e=>e.id===editId)){fileResult('Timetable','Could not move the event.');return}
         ovSaveProj(oldPid,oldList.filter(e=>e.id!==TT.edit));
-        const newList=ovLoadProj(newPid);
-        ovSaveProj(newPid,[...newList,{...orig,title,date,kind,...meta}]);
       }else{
-        const cur=ovLoadProj(newPid);
-        ovSaveProj(newPid,cur.map(e=>e.id===TT.edit?{...e,title,date,kind,...meta}:e));
+        ovSaveProj(newPid,target.map(e=>e.id===TT.edit?{...e,title,date,kind,...meta}:e));
       }
     }else{
-      const cur=ovLoadProj(newPid);
-      ovSaveProj(newPid,[...cur,{id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),title,date,kind,...meta}]);
+      ovSaveProj(newPid,[...target,{id:crypto.randomUUID(),title,date,kind,...meta}]);
     }
-    const wasDet=VIEW==='ov-detail',editId=TT.edit;
+    const wasDet=VIEW==='ov-detail';
     ovCloseModal();
     if(wasDet&&editId)ovDetailPage(editId,newPid);
-    else timetablePage();
+    else if(VIEW==='timetable')timetablePage();else overviewPage();
     return;
   }
   const list=ovLoad(),wasEdit=!!OV.edit,wasDet=VIEW==='ov-detail',editId=OV.edit;
@@ -16816,77 +16835,89 @@ function landing(){
   if(sp==='profile')return profile();
   overviewPage();
 }
+function ovQuizSummary(projects){
+  const total={c:0,w:0,t:0};
+  for(const {id} of projects){
+    const key=id==='aml'?'amlq-lab-v1':'amlq-p-'+id;
+    const questions=key===KEY?B:id==='aml'?(AMLON?AML_B:[]):PROJS.find(p=>p.id===id)?.qs||[];
+    const stats=count(questions.filter(q=>!q.g).map(q=>q.id),key===KEY?P:ls.get(key+':p',{})||{});
+    total.c+=stats.c;total.w+=stats.w;total.t+=stats.t;
+  }
+  return total;
+}
+function ovChooseProject(destination){
+  const title=destination==='quiz'?'Open Quiz for a project':'Open Tracker for a project';
+  const items=ovAllProjects().filter(({id})=>id==='aml'?AMLON:PROJS.some(p=>p.id===id))
+    .map(({id,name})=>({v:id,t:name,ic:'folder',cat:id===tkPid()?'Active':'Project'}));
+  cmdPick({title,placeholder:'Search projects…',items,onPick:it=>{
+    switchOverviewProject(it.v,destination==='quiz'?home:trackerPage);
+    window.scrollTo(0,0);
+  }});
+}
 function overviewPage(){
   if(signedOutVisitor())return home();
   ovAutoDedupeOnce();
   VIEW='overview';RV=null;profileDraft=null;
-  const ids=B.filter(q=>!q.g).map(q=>q.id),all=count(ids),tried=all.c+all.w,pct=all.t?Math.round(tried/all.t*100):0,acc=tried?Math.round(all.c/tried*100):0;
+  const allP=ovAllProjects().filter(p=>p.id!=='aml'||AMLON||ovLoadProj('aml').length);
+  const combined=!!OV.allProjs&&allP.length>1;
+  OV.allProjs=combined;
+  const all=combined?ovQuizSummary(allP):count(B.filter(q=>!q.g).map(q=>q.id));
+  const tried=all.c+all.w,pct=all.t?Math.round(tried/all.t*100):0,acc=tried?Math.round(all.c/tried*100):0;
   const tu=trackerUser(),tasks=[];let doneN=0;
-  if(tu){try{for(const p of tkMine(tkLoad()))for(const t of p.todo){if(t.done)doneN++;else tasks.push({...t,who:p.name})}}catch(e){}}
-  const evAll=ovLoad().filter(e=>ovBelongsToProject(e,PNAME)),ev=OV.pending?evAll.filter(e=>!ovIsDone(e)):evAll,up=ev.filter(e=>ovIn(e.date)>=0),past=ev.filter(e=>ovIn(e.date)<0).reverse(),next=evAll.filter(e=>ovIn(e.date)>=0&&!ovIsDone(e))[0]||up[0],nIn=next?ovIn(next.date):null;
+  if(tu){
+    const tracker=tkLoad(),projectIds=new Set(allP.map(p=>p.id));
+    const people=combined?tracker.people.filter(p=>projectIds.has(p.proj)):tkMine(tracker);
+    for(const p of people)for(const task of p.todo){if(task.done)doneN++;else tasks.push(task)}
+  }
+  const evAll=combined?ovLoadAll(allP):ovLoad().filter(e=>ovBelongsToProject(e,PNAME));
+  const ev=OV.pending?evAll.filter(e=>!ovIsDone(e)):evAll;
+  const up=ev.filter(e=>ovIn(e.date)>=0),past=ev.filter(e=>ovIn(e.date)<0).reverse();
+  const next=up.find(e=>e.kind!=='hbl'&&!ovIsDone(e)),nIn=next?ovIn(next.date):null;
   const det=!!OV.detail;
   const item=e=>{
     const n=ovIn(e.date),d=ovDay(e.date),k=OV_KINDS[e.kind]?e.kind:'other',dn=ovIsDone(e);
-    return `<li class="k-${k}${n<0?' past':''}${dn?' done':''}"><input type="checkbox" class="ov-done-cb" data-ov-done="${esc(e.id)}"${dn?' checked':''} title="${dn?'Mark not done':'Mark done'}" aria-label="Mark ${esc(e.title)} done"><div class="ov-date" aria-hidden="true"><b>${d.getDate()}</b><span>${esc(ovMon(d))}</span></div><button type="button" class="ov-body-btn" data-a="ov-open-det" data-v="${esc(e.id)}"><div class="ov-body"><b>${esc(e.title)}</b>${ovItemTags(e,false)}<div class="when">${esc(d.toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long',year:'numeric'}))} · <span class="${n>=0&&n<=7&&!dn?'soon':''}">${dn?'✓ Done':ovWhen(n)}</span></div>${det&&e.desc?`<div class="ov-desc">${esc(e.desc)}</div>`:''}</div></button><div class="ov-acts"><button class="chip ov-ic" data-a="ov-open-det" data-v="${esc(e.id)}" title="View details" aria-label="View details for ${esc(e.title)}">${ic('eye')}</button><button class="chip ov-ic" data-a="ov-edit" data-v="${esc(e.id)}" title="Edit" aria-label="Edit ${esc(e.title)}">${ic('pencil')}</button><button class="chip ov-ic" data-a="ov-del" data-v="${esc(e.id)}" title="Delete" aria-label="Delete ${esc(e.title)}">🗑️</button></div></li>`};
-  const kpi=(v,l,a,cls='',icon='',sub='',lead='')=>`<button class="ov-kpi${cls}" data-a="${a}">${lead||(icon?`<i class="ov-kic" aria-hidden="true">${ic(icon)}</i>`:'')}<b>${v}</b><span>${l}</span>${sub?`<small class="ov-ksub">${sub}</small>`:''}</button>`;
+    const source=e._pid?` data-pid="${esc(e._pid)}"`:'';
+    return `<li class="k-${k}${n<0?' past':''}${dn?' done':''}"><input type="checkbox" class="ov-done-cb" data-ov-done="${esc(e.id)}"${source}${dn?' checked':''} title="${dn?'Mark not done':'Mark done'}" aria-label="Mark ${esc(e.title)} done"><div class="ov-date" aria-hidden="true"><b>${d.getDate()}</b><span>${esc(ovMon(d))}</span></div><button type="button" class="ov-body-btn" data-a="ov-open-det" data-v="${esc(e.id)}"${source}><div class="ov-body"><b>${esc(e.title)}</b>${ovItemTags(e,false)}<div class="when">${esc(d.toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long',year:'numeric'}))} · <span class="${n>=0&&n<=7&&!dn?'soon':''}">${dn?'✓ Done':ovWhen(n)}</span></div>${det&&e.desc?`<div class="ov-desc">${esc(e.desc)}</div>`:''}</div></button><div class="ov-acts"><button class="chip ov-ic" data-a="ov-open-det" data-v="${esc(e.id)}"${source} title="View details" aria-label="View details for ${esc(e.title)}">${ic('eye')}</button><button class="chip ov-ic" data-a="ov-edit" data-v="${esc(e.id)}"${source} title="Edit" aria-label="Edit ${esc(e.title)}">${ic('pencil')}</button><button class="chip ov-ic" data-a="ov-del" data-v="${esc(e.id)}"${source} title="Delete" aria-label="Delete ${esc(e.title)}">🗑️</button></div></li>`};
   /* progress ring for "questions tried" */
   const ring=`<i class="ov-kic ov-ring" aria-hidden="true" style="--p:${pct}"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15.5"/><circle cx="18" cy="18" r="15.5" pathLength="100" stroke-dasharray="${pct} 100"/></svg><em>${pct}%</em></i>`;
-  const accCls=!tried?' quiet':acc>=70?' good':acc>=50?' ok':' low';
   const nextTask=tasks[0];
   const aiBtn=aiHeaderBtnHTML();
   const ntBtn=ntBellBtnHTML();
   const curPid=PROJ?PROJ.id:'aml';
-  const allP=ovAllProjects();
-  const switcherHTML=allP.length>1?`<div class="ov-sw-bar" role="navigation" aria-label="Switch project">
+  const switcherHTML=allP.length>1?`<div class="ov-sw-bar" role="group" aria-label="Project overview scope">
     <button type="button" class="chip${OV.allProjs?' on':''}" aria-pressed="${!!OV.allProjs}" data-a="ov-all-toggle">All (${allP.length})</button>
     ${allP.map(p=>`<button type="button" class="chip${!OV.allProjs&&p.id===curPid?' on':''}" aria-pressed="${!OV.allProjs&&p.id===curPid}" data-a="ov-switch" data-v="${esc(p.id)}">${esc(p.name)}</button>`).join('')}
   </div>`:'';
-  const allProjsHTML=OV.allProjs?`<section class="ov-all-grid" aria-label="All projects overview">${allP.map(p=>{
-    const pKey=p.id==='aml'?'amlq-lab-v1':'amlq-p-'+p.id;
-    const rec=Object.values((pKey===KEY?P:ls.get(pKey+':p',{}))||{}).filter(r=>r?.r==='c'||r?.r==='w');
-    const pEvs=ls.get('amlq-timeline:'+p.id,[]).filter(e=>ovBelongsToProject(e,p.name)&&ovIn(e.date)>=0&&!ovIsDone(e)).sort((a,b)=>a.date.localeCompare(b.date));
-    const pNext=pEvs[0];
-    let pTodo=0;
-    try{const tkRaw=ls.get('amlq-tk:'+p.id,null);if(tkRaw?.people)for(const pe of tkRaw.people)for(const t of pe.todo||[])if(!t.done)pTodo++}catch{}
-    return `<button type="button" class="ov-all-card${p.id===curPid?' cur':''}" data-a="ov-switch" data-v="${esc(p.id)}">
-      <div class="row" style="justify-content:space-between;align-items:center"><b>${esc(p.name)}</b>${p.id===curPid?'<span class="nt-tag">Active</span>':''}</div>
-      <div class="ov-all-meta">
-        <span>📚 ${rec.length?rec.length+' tried':'No quiz yet'}</span>
-        <span>📋 ${pTodo?pTodo+' to-do left':'All clear'}</span>
-        <span>🗓 ${pNext?esc(ovWhen(ovIn(pNext.date))+' · '+pNext.title):'No upcoming dates'}</span>
-      </div>
-    </button>`;
-  }).join('')}</section>`:'';
   const sum3HTML=`<div class="ov-sum3">
-    <button type="button" class="ov-scard sc-quiz" data-a="home">
+    <button type="button" class="ov-scard sc-quiz" data-a="${combined?'ov-pick-quiz':'home'}">
       <div class="ov-scard-top"><h3><i class="ov-kic" aria-hidden="true">${ic('book')}</i>Quiz</h3>${ring}</div>
       <div class="ov-scard-val">${tried}<i>/${all.t}</i></div>
       <p class="ov-scard-sub">${tried?`${acc}% right · ${all.w?all.w+' wrong to review':'no wrong answers 🎉'}`:all.t?'Tap to start practising':'Upload notes to make questions'}</p>
       <div class="ov-bar" role="progressbar" aria-label="Questions tried" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div>
-      <div class="ov-scard-foot"><span>Open Quiz →</span>${all.w?`<span class="mut">${all.w} wrong</span>`:''}</div>
+      <div class="ov-scard-foot"><span>Open Quiz →</span></div>
     </button>
-    <button type="button" class="ov-scard sc-tk" data-a="${tu?'tracker-open':'see-login'}">
+    <button type="button" class="ov-scard sc-tk" data-a="${tu?(combined?'ov-pick-tracker':'tracker-open'):'see-login'}">
       <div class="ov-scard-top"><h3><i class="ov-kic" aria-hidden="true">${ic('clipboard')}</i>Tracker</h3><span class="mut" style="font-size:12px">${tu&&doneN?doneN+' done':''}</span></div>
-      <div class="ov-scard-val">${tu?(tasks.length||'All clear'):'–'}</div>
+      <div class="ov-scard-val">${tu?(tasks.length?`${tasks.length} ${tasks.length===1?'to-do':'to-dos'}`:'All clear'):'–'}</div>
       <p class="ov-scard-sub">${tu?(nextTask?'Next: '+esc(nextTask.text)+(tasks.length>1?` (+${tasks.length-1} more)`:''):(doneN?'All done 🎉':'No to-do items yet.')):'Sign in to track tasks'}</p>
       <div class="ov-scard-foot"><span>${tu?'Open Tracker →':'Sign in →'}</span></div>
     </button>
     <button type="button" class="ov-scard sc-dl${next&&nIn<=7?' soon':''}" data-a="ov-jump">
       <div class="ov-scard-top"><h3><i class="ov-kic" aria-hidden="true">${ic('calendar')}</i>Next deadline</h3><span class="mut" style="font-size:12px">${next?esc(ovDay(next.date).toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short'})):''}</span></div>
       <div class="ov-scard-val">${next?esc(ovWhen(nIn)):'None'}</div>
-      <p class="ov-scard-sub">${next?esc(next.title):'Add a date or import a timetable'}</p>
+      <p class="ov-scard-sub">${next?._pname?`<span class="ov-tag proj">${esc(next._pname)}</span> `:''}${next?esc(next.title):'Add a date or import a timetable'}</p>
       <div class="ov-scard-foot"><span>View Timeline →</span></div>
     </button>
   </div>`;
-  app.innerHTML=`<div class="dashboard-head ov-head-row"><div class="ov-title-wrap"><button type="button" class="btn alt ov-hico" data-a="projects" title="Manage projects" aria-label="Manage projects">${ic('folder')}</button><div class="ov-title-col"><h2 id="ov-head"><span>${OV.allProjs?'All Projects':esc(PNAME)}</span>${EMPTY||OV.allProjs?'':'<button class="ov-ren" data-a="ov-rename" title="Rename project" aria-label="Rename project">✏️</button>'}</h2><p class="mut">${OV.allProjs?`${allP.length} projects · tap any to open`:'Project overview'}</p></div></div><div class="row">${ntBtn}${aiBtn}<button class="btn alt ov-hico" data-a="timetable-open" title="Timetable" aria-label="Timetable">${ic('calendar')}</button><button class="btn alt ov-hico" data-a="obs-open" title="Obsidian notes" aria-label="Obsidian notes">${ic('obsidian')}</button></div></div>
+  app.innerHTML=`<div class="dashboard-head ov-head-row"><div class="ov-title-wrap"><button type="button" class="btn alt ov-hico" data-a="projects" title="Manage projects" aria-label="Manage projects">${ic('folder')}</button><div class="ov-title-col"><h2 id="ov-head"><span>${OV.allProjs?'All Projects':esc(PNAME)}</span>${EMPTY||OV.allProjs?'':'<button class="ov-ren" data-a="ov-rename" title="Rename project" aria-label="Rename project">✏️</button>'}</h2><p class="mut">${OV.allProjs?`${allP.length} projects`:'Project overview'}</p></div></div><div class="row">${ntBtn}${aiBtn}<button class="btn alt ov-hico" data-a="timetable-open" title="Timetable" aria-label="Timetable">${ic('calendar')}</button><button class="btn alt ov-hico" data-a="obs-open" title="Obsidian notes" aria-label="Obsidian notes">${ic('obsidian')}</button></div></div>
   ${switcherHTML}
-  ${OV.allProjs?allProjsHTML:sum3HTML}
+  ${sum3HTML}
   <div class="gap"></div>
-  <section class="zone ov-tlz" id="ov-tl"><div class="ov-tlhead"><div><h3>🗓 Timeline</h3><p class="mut">${ev.length?`${up.length} coming up${past.length?' · '+past.length+' past':''} · saved on this device`:'Tests, project deadlines, presentations and HBL weeks. Saved on this device.'}</p></div>
-    <div class="row"><div class="set-tabs" style="margin:0" role="tablist" aria-label="Timeline view"><button type="button" role="tab" aria-selected="${OV.view==='sem'}" class="chip${OV.view==='sem'?' on':''}" data-a="ov-view" data-v="sem">${esc(uiLbl('sem'))}</button><button type="button" role="tab" aria-selected="${OV.view==='today'}" class="chip${OV.view==='today'?' on':''}" data-a="ov-view" data-v="today">Today’s Classes</button></div>${!OV.imp?'<button class="btn ov-hico" data-a="ov-new" title="Add date" aria-label="Add date">＋</button>':''}${OV.imp?'':`<label class="btn alt ov-hico ov-pdfbtn" for="ov-pdf" title="Import timetable PDF, screenshot or CSV" aria-label="Import timetable">${ic('file')}</label><input type="file" id="ov-pdf" accept=".pdf,application/pdf,.csv,text/csv,.png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp" multiple hidden>`}${ev.length?`<details class="xio"><summary class="chip ov-ic" aria-label="More timeline options" title="More">⋯</summary><div class="pf-menu" role="menu"><button role="menuitem" data-a="ov-export-csv">Export timeline CSV</button><button role="menuitem" data-a="ov-clearpast"${past.length?'':' disabled'}>Clear past dates</button><button role="menuitem" data-a="ov-clearall">🗑️ Delete all</button></div></details>`:''}</div></div>
+  <section class="zone ov-tlz" id="ov-tl"><div class="ov-tlhead"><div><h3>🗓 ${combined?'All projects timeline':'Timeline'}</h3><p class="mut">${ev.length?`${up.length} coming up${past.length?' · '+past.length+' past':''} · saved on this device`:'Tests, project deadlines, presentations and HBL weeks. Saved on this device.'}</p></div>
+    <div class="row"><div class="set-tabs" style="margin:0" role="tablist" aria-label="Timeline view"><button type="button" role="tab" aria-selected="${OV.view==='sem'}" class="chip${OV.view==='sem'?' on':''}" data-a="ov-view" data-v="sem">${esc(uiLbl('sem'))}</button><button type="button" role="tab" aria-selected="${OV.view==='today'}" class="chip${OV.view==='today'?' on':''}" data-a="ov-view" data-v="today">Today’s Classes</button></div>${!OV.imp?'<button class="btn ov-hico" data-a="ov-new" title="Add date" aria-label="Add date">＋</button>':''}${OV.imp?'':`<label class="btn alt ov-hico ov-pdfbtn" for="ov-pdf" title="Import timetable PDF, screenshot or CSV" aria-label="Import timetable">${ic('file')}</label><input type="file" id="ov-pdf" accept=".pdf,application/pdf,.csv,text/csv,.png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp" multiple hidden>`}${ev.length?`<details class="xio"><summary class="chip ov-ic" aria-label="More timeline options" title="More">⋯</summary><div class="pf-menu" role="menu"><button role="menuitem" data-a="ov-export-csv">Export timeline CSV</button>${combined?'':`<button role="menuitem" data-a="ov-clearpast"${past.length?'':' disabled'}>Clear past dates</button><button role="menuitem" data-a="ov-clearall">🗑️ Delete all</button>`}</div></details>`:''}</div></div>
     ${OV.msg?`<p class="mut ov-msg" role="status">${esc(OV.msg)}</p>`:''}
     ${OV.imp?ovImpHTML():''}
-    ${OV.view==='today'?ovTodayClassesHTML(PNAME):`${ovSemesterHTML(ev,false)}${OV.mode==='list'?`${up.length?`<ul class="ov-list">${up.map(item).join('')}</ul>`:ev.length?'<p class="mut" style="margin:14px 0 0">Nothing coming up.</p>':'<p class="mut" style="margin:14px 0 0">No dates yet. Click <b>＋</b> or import a timetable.</p>'}${past.length?`<details class="ov-past"><summary class="mut">Past (${past.length})</summary><ul class="ov-list">${past.map(item).join('')}</ul></details>`:''}`:''}`}
+    ${OV.view==='today'?ovTodayClassesHTML(combined?'':PNAME):`${ovSemesterHTML(ev,false)}${OV.mode==='list'?`${up.length?`<ul class="ov-list">${up.map(item).join('')}</ul>`:ev.length?'<p class="mut" style="margin:14px 0 0">Nothing coming up.</p>':'<p class="mut" style="margin:14px 0 0">No dates yet. Click <b>＋</b> or import a timetable.</p>'}${past.length?`<details class="ov-past"><summary class="mut">Past (${past.length})</summary><ul class="ov-list">${past.map(item).join('')}</ul></details>`:''}`:''}`}
   </section>`;
   OV.msg='';ovHint();ovUpdateImport();if(OV.view==='sem'&&OV.mode==='weeks')ovCenterNowWeek();
 }
@@ -20480,9 +20511,9 @@ function openProj(id){
   if(id==='aml'&&!AMLON)ls.set(AMLK,true);
   ls.set(AKEY,id);location.reload();
 }
-function switchOverviewProject(id){
+function switchOverviewProject(id,destination=overviewPage){
   if(id!=='aml'&&!PROJS.some(p=>p.id===id))return;
-  if(id===tkPid()&&!OV.allProjs)return;
+  if(id===tkPid()&&!OV.allProjs&&destination===overviewPage)return;
   OV.allProjs=false;
   if(id!==tkPid()){
     if(id==='aml'&&!AMLON){AMLON=true;ls.set(AMLK,true)}
@@ -20497,9 +20528,11 @@ function switchOverviewProject(id){
     OV.wkExp.clear();
     CHAT={id:null,m:[]};CHAT_VIEW='';chatOffset=null;
   }
-  overviewPage();
+  destination();
   fillAsk();
-  [...app.querySelectorAll('.ov-sw-bar [data-a=ov-switch]')].find(button=>button.dataset.v===id)?.focus({preventScroll:true});
+  if(destination===overviewPage){
+    [...app.querySelectorAll('.ov-sw-bar [data-a=ov-switch]')].find(button=>button.dataset.v===id)?.focus({preventScroll:true});
+  }
 }
 async function delProj(id){
   const i=PROJS.findIndex(p=>p.id===id);if(i<0)return;PROJS.splice(i,1);saveProjs();
@@ -23253,7 +23286,7 @@ else if(action==='helper-copy-cmd'){navigator.clipboard?.writeText(`"${MUSIC_HEL
   else if(a==='friends'||a.startsWith('fr-')){friendsAction(a,b)}
   else if(a==='games'||a==='chess'||a.startsWith('ch-')){chessAction(a,b)}
   else if(a==='tracker-open'){trackerPage();window.scrollTo(0,0)}
-  else if(a==='timetable-open'){timetablePage();window.scrollTo(0,0)}
+  else if(a==='timetable-open'){if(VIEW==='overview'&&OV.allProjs)TT.proj='all';timetablePage();window.scrollTo(0,0)}
   else if(a==='tt-view'){TT.view=b.dataset.v==='classes'?'classes':'sem';ls.set('amlq-tt-view',TT.view);timetablePage()}
   else if(a==='tt-mode'){TT.mode=b.dataset.v==='list'?'list':'weeks';ls.set('amlq-tt-mode',TT.mode);timetablePage()}
   else if(a==='tt-kind'){TT.kind=['all','tests','projects'].includes(b.dataset.v)?b.dataset.v:'all';ls.set('amlq-tt-kind',TT.kind);timetablePage()}
@@ -23324,7 +23357,8 @@ else if(action==='helper-copy-cmd'){navigator.clipboard?.writeText(`"${MUSIC_HEL
   }
   else if(a==='tt-load-y2s2'){
     const projs=ovAllProjects(),allCur=ovLoadAll();
-    const fallbackPid=TT.proj!=='all'?TT.proj:(tkPid()||'aml');
+    const onOverview=VIEW==='overview';
+    const fallbackPid=!onOverview&&TT.proj!=='all'?TT.proj:(tkPid()||'aml');
     const byPid=new Map();
     let added=0;
     for(let i=0;i<OV_Y2S2_PRESET.length;i++){
@@ -23339,8 +23373,8 @@ else if(action==='helper-copy-cmd'){navigator.clipboard?.writeText(`"${MUSIC_HEL
     }
     for(const [pid,arr] of byPid.entries())ovSaveProj(pid,arr);
     if(!ovW1())ls.set('amlq-sem-w1',OV_Y2S2_START);
-    TT.msg=added?`Loaded ${added} Y2S2 Sem 4 schedule items across your projects.`:'All Y2S2 Sem 4 schedule items are already on your timetables.';
-    timetablePage();
+    const message=added?`Loaded ${added} Y2S2 Sem 4 schedule items across your projects.`:'All Y2S2 Sem 4 schedule items are already on your timetables.';
+    if(onOverview){OV.msg=message;overviewPage()}else{TT.msg=message;timetablePage()}
   }
   else if(a==='overview'){overviewPage();window.scrollTo(0,0)}
   else if(a==='ov-todo'){if(trackerUser()){TK.tab='todo';trackerPage();window.scrollTo(0,0)}}
@@ -23362,7 +23396,7 @@ else if(action==='helper-copy-cmd'){navigator.clipboard?.writeText(`"${MUSIC_HEL
     }
   }
   else if(a==='ov-imp-ai')ovImpAI();
-  else if(a==='ov-imp-cancel'){OV.imp?.notice?.element.remove();const wasTT=VIEW==='timetable'||OV.imp?.forTT;OV.imp=null;if(wasTT)timetablePage();else overviewPage()}
+  else if(a==='ov-imp-cancel'){OV.imp?.notice?.element.remove();OV.imp=null;if(VIEW==='timetable')timetablePage();else overviewPage()}
   else if(a==='lf-pick-projs')lfPickProjectsFolder();
   else if(a==='lf-reopen-projs')lfReopenProjectsFolder();
   else if(a==='lf-create-projs')lfCreateProjectsFromFolder();
@@ -23387,11 +23421,16 @@ else if(action==='helper-copy-cmd'){navigator.clipboard?.writeText(`"${MUSIC_HEL
     const idxs=[...document.querySelectorAll('[data-lf-tkf]:checked')].map(el=>Number(el.dataset.lfTkf));
     Promise.all(idxs.map(i=>LF.tkFiles[i]?.handle?.getFile()).filter(Boolean)).then(fs=>lfBuildTrackerFromFiles(fs,LF.tkName||(PNAME||'Project')+' Tracker'));
   }
-  else if(a==='ov-new'){OV.form=true;OV.edit=null;OV.prefillDate='';ovOpenModal(null,false)}
-  else if(a==='ov-add-wk'){OV.form=true;OV.edit=null;OV.prefillDate=b.dataset.v||'';ovOpenModal(null,false)}
+  else if(a==='ov-new'||a==='ov-add-wk'){
+    const scope=OV.allProjs?TT:OV;
+    scope.edit=null;scope.prefillDate=b.dataset.v||'';
+    if(OV.allProjs)TT.editPid='';
+    ovOpenModal(null,!!OV.allProjs);
+  }
   else if(a==='ov-view'){OV.view=b.dataset.v==='today'?'today':'sem';ls.set('amlq-ov-view',OV.view);overviewPage()}
   else if(a==='ov-all-toggle'){OV.allProjs=!OV.allProjs;overviewPage();app.querySelector('[data-a=ov-all-toggle]')?.focus({preventScroll:true})}
   else if(a==='ov-switch')switchOverviewProject(b.dataset.v);
+  else if(a==='ov-pick-quiz'||a==='ov-pick-tracker')ovChooseProject(a==='ov-pick-quiz'?'quiz':'tracker');
   else if(a==='ov-mode'){OV.mode=b.dataset.v==='list'?'list':'weeks';ls.set('amlq-ov-mode',OV.mode);overviewPage()}
   else if(a==='ov-load-y2s2'){
     const cur=ovLoad();
@@ -23404,25 +23443,29 @@ else if(action==='helper-copy-cmd'){navigator.clipboard?.writeText(`"${MUSIC_HEL
   }
   else if(a==='ov-cancel')ovCloseModal();
   else if(a==='ov-edit'){
-    OV.edit=b.dataset.v;OV.form=false;OV.prefillDate='';
-    const obj=ovLoad().find(e=>e.id===OV.edit);
-    if(obj)ovOpenModal(obj,false);
+    const pid=b.dataset.pid||(tkPid()||'aml');
+    const obj=ovLoadProj(pid).find(e=>e.id===b.dataset.v);
+    if(obj)ovEditEvent(obj,pid,!!OV.allProjs);
   }
   else if(a==='ov-del'||a==='ov-clearpast'||a==='ov-clearall'){
     const matches=e=>a==='ov-del'?e.id===b.dataset.v:a==='ov-clearall'||ovIn(e.date)<0;
-    const dates=ovLoad().filter(matches);
+    const pid=b.dataset.pid||(tkPid()||'aml');
+    const dates=ovLoadProj(pid).filter(matches);
     if(!dates.length)return;
     const title=a==='ov-del'?'Delete this date?':a==='ov-clearall'?'Delete all dates?':'Delete past dates?';
     const detail=a==='ov-del'?`${esc(dates[0].title)} · ${esc(ovNice(dates[0].date))}`:`${dates.length} date${dates.length===1?'':'s'} will be deleted.`;
     const ids=new Set(dates.map(e=>e.id));
     showModal(title,detail,'Delete',()=>{
-      ovSave(ovLoad().filter(e=>!ids.has(e.id)));
+      ovSaveProj(pid,ovLoadProj(pid).filter(e=>!ids.has(e.id)));
       if(ids.has(OV.edit))OV.edit=null;
       OV.msg=`Deleted ${dates.length} date${dates.length===1?'':'s'}.`;
       overviewPage();
     },true);
   }
-  else if(a==='ov-jump'){if(!ovLoad().length||!OV.edit){if(!ovLoad().filter(e=>ovIn(e.date)>=0).length){OV.form=true;overviewPage()}}document.getElementById('ov-tl')?.scrollIntoView({behavior:'smooth',block:'start'});setTimeout(()=>document.getElementById('ov-title')?.focus({preventScroll:true}),350)}
+  else if(a==='ov-jump'){
+    if(OV.view!=='sem'){OV.view='sem';ls.set('amlq-ov-view','sem');overviewPage()}
+    document.getElementById('ov-tl')?.scrollIntoView({behavior:'smooth',block:'start'});
+  }
   else if(a==='anime-hub'){animeHubPage();window.scrollTo(0,0)}
   else if(a==='anime-play'){guessAction('guess-mode',{dataset:{v:'scene'}})}
   else if(a==='manga'){mangaPage();window.scrollTo(0,0)}
