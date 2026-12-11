@@ -24681,7 +24681,7 @@ async function ntFireBrowserNotif(title,body,opts={}){
   try{new Notification(title,{body,icon:'./icons/icon-192.png',tag:payload.tag});return true}catch{return false}
 }
 const NT_LEAD_KEY='amlq-nt-leads',NT_SENT_KEY='amlq-nt-sent-v2';
-const NT_PUSH_URL_KEY='amlq-push-worker-url',NT_PUSH_DEFAULT_URL='';
+const NT_PUSH_URL_KEY='amlq-push-worker-url',NT_PUSH_DEFAULT_URL='https://lockinlah-push.qiqi-kjqkjq.workers.dev';
 const NT_VAPID_PUB='BGVo1ozX5giTQEo2NSMMX8am9QZeIIbBv1Sd2dlueahtd5tGpGSRW1A6aU2CjKPQaaCdsDdp8sVQEjDM_fCxS3s';
 function ntPushUrl(){return String(ls.get(NT_PUSH_URL_KEY,NT_PUSH_DEFAULT_URL)||'').trim().replace(/\/+$/,'')}
 function ntB64uToU8(b64u){
@@ -24726,7 +24726,6 @@ async function ntSyncBackgroundPush({interactive=false,test=false}={}){
     if(!reg?.pushManager)return {ok:false,reason:'no-sw'};
     let sub=await reg.pushManager.getSubscription();
     if(!sub){
-      if(!interactive&&!test)return {ok:false,reason:'not-subscribed'};
       sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:ntB64uToU8(NT_VAPID_PUB)});
     }
     const items=ntBuildPushSchedule();
