@@ -24574,7 +24574,7 @@ const NT_KEY='amlq-daily-notes',NT_LOG_KEY='amlq-notif-log',NT_TT_LINK_KEY='amlq
 const ntTodayIso=()=>ovIso(new Date());
 const ntTmrIso=()=>{const d=new Date();d.setDate(d.getDate()+1);return ovIso(d)};
 const ntLoad=()=>{const a=ls.get(NT_KEY,[]);return Array.isArray(a)?a:[]};
-const ntSave=a=>ls.set(NT_KEY,a.slice(0,200));
+const ntSave=a=>{ls.set(NT_KEY,a.slice(0,200));if(typeof ntQueuePushSync==='function')ntQueuePushSync()};
 const ntLogLoad=()=>{const a=ls.get(NT_LOG_KEY,[]);return Array.isArray(a)?a:[]};
 const ntLinkTT=()=>true;
 function ntTimetableForDay(iso){
@@ -24681,6 +24681,68 @@ async function ntFireBrowserNotif(title,body,opts={}){
   try{new Notification(title,{body,icon:'./icons/icon-192.png',tag:payload.tag});return true}catch{return false}
 }
 const NT_LEAD_KEY='amlq-nt-leads',NT_SENT_KEY='amlq-nt-sent-v2';
+const NT_PUSH_URL_KEY='amlq-push-worker-url',NT_PUSH_DEFAULT_URL='';
+const NT_VAPID_PUB='BGVo1ozX5giTQEo2NSMMX8am9QZeIIbBv1Sd2dlueahtd5tGpGSRW1A6aU2CjKPQaaCdsDdp8sVQEjDM_fCxS3s';
+function ntPushUrl(){return String(ls.get(NT_PUSH_URL_KEY,NT_PUSH_DEFAULT_URL)||'').trim().replace(/\/+$/,'')}
+function ntB64uToU8(b64u){
+  const s=String(b64u).replace(/-/g,'+').replace(/_/g,'/');
+  const pad=s+'='.repeat((4-s.length%4)%4);
+  const bin=atob(pad);
+  const out=new Uint8Array(bin.length);
+  for(let i=0;i<bin.length;i++)out[i]=bin.charCodeAt(i);
+  return out;
+}
+function ntBuildPushSchedule(){
+  const nowMs=Date.now(),leads=ntLeadMins(),out=[];
+  const pushFor=(uid,title,sub,dateIso,timeStr,openDest)=>{
+    if(!dateIso)return;
+    const dueMs=new Date(dateIso+'T'+(timeStr||'09:00')+':00').getTime();
+    if(!Number.isFinite(dueMs))return;
+    for(const lm of leads){
+      const fireAt=dueMs-lm*60000;
+      if(fireAt<nowMs-60000||fireAt>nowMs+30*86400000)continue;
+      const lbl=ntLeadLabel(lm);
+      const body=`${title}${timeStr?' · '+(timeStr==='23:59'?'23:59':ntFmtTime12(timeStr)||timeStr):''}${sub?' ('+sub+')':''}`;
+      out.push({key:`${uid}@${dateIso}@${timeStr||'09:00'}@${lm}`,fireAt,title:`LockInLah · ${lbl}`,body,open:openDest});
+    }
+  };
+  for(const it of ntLoad()){if(!it.done&&it.day)pushFor('n-'+it.id,it.text,'My Note',it.day,it.time||'','notifs')}
+  if(ntLinkTT()){
+    for(const e of ntUpcomingTimetable()){
+      if(ovIsDone(e)||!e.date)continue;
+      pushFor('t-'+(e._pid||'')+'-'+(e.id||e.title),e.title,`${e._pname?e._pname+' · ':''}${OV_KINDS[e.kind]||'Event'}`,e.date,e.time||'','timeline');
+    }
+  }
+  return out.sort((a,b)=>a.fireAt-b.fireAt).slice(0,120);
+}
+let NT_PUSH_SYNC_T=null;
+async function ntSyncBackgroundPush({interactive=false,test=false}={}){
+  const base=ntPushUrl();
+  if(!base||!('serviceWorker' in navigator)||!('PushManager' in window))return {ok:false,reason:'unconfigured'};
+  if(!('Notification' in window)||Notification.permission!=='granted')return {ok:false,reason:'perm'};
+  try{
+    if(appInstall?.worker)await appInstall.worker;
+    const reg=await navigator.serviceWorker.getRegistration();
+    if(!reg?.pushManager)return {ok:false,reason:'no-sw'};
+    let sub=await reg.pushManager.getSubscription();
+    if(!sub){
+      if(!interactive&&!test)return {ok:false,reason:'not-subscribed'};
+      sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:ntB64uToU8(NT_VAPID_PUB)});
+    }
+    const items=ntBuildPushSchedule();
+    const res=await fetch(base+(test?'/test':'/subscribe'),{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify(test?{subscription:sub.toJSON(),title:'LockInLah · Background Push',body:'Works even when the app is completely closed!',open:'notifs'}:{subscription:sub.toJSON(),items})
+    });
+    const j=await res.json().catch(()=>({}));
+    return {ok:res.ok&&!!j.ok,count:j.count??items.length,status:res.status};
+  }catch(e){return {ok:false,reason:e?.message||'error'}}
+}
+function ntQueuePushSync(){
+  clearTimeout(NT_PUSH_SYNC_T);
+  NT_PUSH_SYNC_T=setTimeout(()=>{ntSyncBackgroundPush().catch(()=>{})},1500);
+}
 const NT_LEAD_OPTS=[[0,'At time'],[15,'15 min'],[60,'1 hr'],[180,'3 hrs'],[1440,'1 day'],[2880,'2 days']];
 function ntLeadMins(){
   const raw=ls.get(NT_LEAD_KEY,null);
@@ -24737,6 +24799,7 @@ function ntCheckReminders(){
     }
   }
   if(sentChanged)ls.set(NT_SENT_KEY,sent);
+  ntQueuePushSync();
 }
 setInterval(ntCheckReminders,30000);
 setTimeout(()=>{if(ENTERED)ntCheckReminders()},4000);
@@ -24814,6 +24877,14 @@ function ntOpenModal(startFilter='all'){
           <span class="nt-cfg-lbl">Timetable range</span>
           <div class="nt-add-meta">${[[3,'3 days'],[7,'7 days'],[14,'14 days'],[30,'30 days'],[365,'All']].map(([d,lbl])=>`<button type="button" class="chip nt-pre${days===d?' on':''}" data-nt="set-days" data-v="${d}">${lbl}</button>`).join('')}</div>
         </div>
+        <div class="nt-cfg-grp">
+          <span class="nt-cfg-lbl">Background push (when app is closed)</span>
+          <div class="row" style="gap:6px;flex-wrap:nowrap">
+            <input id="nt-push-url" type="url" placeholder="https://lockinlah-push.yourname.workers.dev" value="${esc(ntPushUrl())}" style="flex:1;min-width:0;min-height:36px;padding:6px 10px;border-radius:10px;font-size:12.5px">
+            <button type="button" class="chip nt-pre" data-nt="push-connect">Connect</button>
+          </div>
+          <small class="mut" style="font-size:11.5px">${ntPushUrl()?'Connected — Cloudflare pushes reminders even when the app is closed.':'Optional free Cloudflare Worker URL so phone alerts fire even when closed.'}</small>
+        </div>
         <label class="nt-cfg-row"><span>Pause during semester break (Wk 10–11)</span><input type="checkbox" id="nt-pause-brk"${pauseBrk?' checked':''}></label>
       </div>
       <div class="ov-mfoot">
@@ -24854,6 +24925,21 @@ function ntOpenModal(startFilter='all'){
     const act=b.dataset.nt;
     if(act==='close'){bd.remove();return}
     if(act==='cfg'){showCfg=!showCfg;render();return}
+    if(act==='push-connect'){
+      const inp=bd.querySelector('#nt-push-url');
+      const u=(inp?.value||'').trim().replace(/\/+$/,'');
+      if(!u){ls.set(NT_PUSH_URL_KEY,'');render();return}
+      ls.set(NT_PUSH_URL_KEY,u);
+      const r=await ntSyncBackgroundPush({interactive:true});
+      if(r.ok){
+        await ntSyncBackgroundPush({test:true});
+        fileResult('Background Push',`Connected! Synced ${r.count} scheduled reminder${r.count===1?'':'s'} and sent a test push.`);
+      }else{
+        fileResult('Background Push','Could not connect ('+(r.reason||r.status||'check URL & permissions')+').');
+      }
+      render();
+      return;
+    }
     if(act==='toggle-lead'){
       const m=+b.dataset.v;
       const cur=new Set(ntLeadMins());
@@ -24861,6 +24947,7 @@ function ntOpenModal(startFilter='all'){
       ls.set(NT_LEAD_KEY,[...cur].sort((a,b)=>a-b));
       render();
       ntCheckReminders();
+      ntQueuePushSync();
       return;
     }
     if(act==='set-days'){
@@ -24882,6 +24969,10 @@ function ntOpenModal(startFilter='all'){
     if(act==='open-nid'){const nid=b.dataset.v;bd.remove();if(nid)ntOpenDetailModal(nid);else notePage();return}
     if(act==='clear-log'){ls.set(NT_LOG_KEY,[]);render();return}
     if(act==='test-notif'){
+      if(ntPushUrl()){
+        const pr=await ntSyncBackgroundPush({interactive:true,test:true});
+        if(pr.ok){fileResult('Notifications','Background push sent via Cloudflare!');return}
+      }
       const nextNote=ntUpcomingNotes()[0],nextTT=ntUpcomingTimetable()[0];
       const sample=nextNote?`${nextNote.text} (${fmtWhen(nextNote.day)}${nextNote.time?' · '+nextNote.time:''})`:nextTT?`${nextTT.title} (${fmtWhen(nextTT.date)})`:'Phone & desktop notifications are working!';
       const ok=await ntFireBrowserNotif('LockInLah · Test Alert',sample,{tag:'nt-test-'+Date.now(),open:'notifs'});
