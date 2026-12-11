@@ -424,11 +424,14 @@ h1:focus,h2:focus,h3:focus,[tabindex="-1"]:focus{outline:none}.start-timer b{dis
 .nt-row.urg{border-left:3px solid #f87171!important}
 .nt-row.soon{border-left:3px solid #f59e0b!important}
 .nt-empty{text-align:center;padding:18px 12px;border-radius:11px;border:1px dashed var(--line);color:var(--mut);font-size:13px;display:grid;gap:4px}
-.nt-page-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}
+.nt-page-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:stretch}
 .nt-list.nt-2x2{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;max-height:none!important}
 @media(max-width:680px){.nt-list.nt-2x2{grid-template-columns:1fr}}
-.nt-day-card{display:grid;gap:10px;padding:14px 16px;border-radius:14px;background:var(--zone);border:1px solid var(--line)}
-.nt-day-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.nt-day-card{display:flex;flex-direction:column;gap:10px;padding:14px 16px;border-radius:14px;background:var(--zone);border:1px solid var(--line);min-height:360px}
+.nt-day-head{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:32px;flex:none}
+.nt-card-body{flex:1;display:flex;flex-direction:column;gap:8px;max-height:300px;overflow-y:auto;padding-right:2px}
+.nt-card-body .nt-empty{flex:1;align-content:center}
+@media(max-width:720px){.nt-day-card{min-height:0}}
 .nt-day-head h3{margin:0;font-size:15px;display:flex;align-items:center;gap:7px}
 .nt-day-head small{font-size:12px;color:var(--mut)}
 .nt-tp-card{max-width:320px!important;gap:14px!important}
@@ -24288,24 +24291,28 @@ function notePage(){
           <small>${esc(fmtDay(sel))}</small>
         </div>
       </div>
-      ${selTT.length?`<div class="nt-sec-lbl"><span>📅 From Timetable (${selTT.length})</span><button type="button" class="chip nt-pre" data-a="timetable-open">Timetable ↗</button></div>
-      <ul class="nt-list" style="max-height:none">${selTT.map(e=>{
-        const done=ovIsDone(e);
-        return `<li class="nt-row tt${done?' done':''}">
-          <input type="checkbox" class="ov-done-cb" data-np-tt="${esc((e._pid||'')+'|'+(e.id||''))}"${done?' checked':''} aria-label="Mark timetable item done">
-          <div class="nt-row-b nt-click" data-np="open-ev" data-v="${esc((e._pid||'')+'|'+(e.id||''))}" role="button" tabindex="0"><b>${esc(e.title)}</b><small>${e._pname?`<span class="nt-tag">${esc(e._pname)}</span>`:''}<span>${esc(OV_KINDS[e.kind]||'Event')}</span>${e.time?`<span>· ${esc(e.time)}</span>`:''}</small></div>
-        </li>`;
-      }).join('')}</ul>`:''}
-      ${selList.length?`<ul class="nt-list" style="max-height:none">${selList.map(it=>noteRowHTML(it,false)).join('')}</ul>`:(!selTT.length?`<div class="nt-empty"><span>✨ Nothing ${NT_PAGE.pendingOnly?'pending ':''}on ${esc(fmtShort(sel))}</span><small>Add a note above or pick another date.</small></div>`:'')}
+      <div class="nt-card-body">
+        ${selTT.length?`<div class="nt-sec-lbl"><span>📅 From Timetable (${selTT.length})</span><button type="button" class="chip nt-pre" data-a="timetable-open">Timetable ↗</button></div>
+        <ul class="nt-list" style="max-height:none;overflow:visible">${selTT.map(e=>{
+          const done=ovIsDone(e);
+          return `<li class="nt-row tt${done?' done':''}">
+            <input type="checkbox" class="ov-done-cb" data-np-tt="${esc((e._pid||'')+'|'+(e.id||''))}"${done?' checked':''} aria-label="Mark timetable item done">
+            <div class="nt-row-b nt-click" data-np="open-ev" data-v="${esc((e._pid||'')+'|'+(e.id||''))}" role="button" tabindex="0"><b>${esc(e.title)}</b><small>${e._pname?`<span class="nt-tag">${esc(e._pname)}</span>`:''}<span>${esc(OV_KINDS[e.kind]||'Event')}</span>${e.time?`<span>· ${esc(e.time)}</span>`:''}</small></div>
+          </li>`;
+        }).join('')}</ul>`:''}
+        ${selList.length?`<ul class="nt-list" style="max-height:none;overflow:visible">${selList.map(it=>noteRowHTML(it,false)).join('')}</ul>`:(!selTT.length?`<div class="nt-empty"><span>✨ Nothing ${NT_PAGE.pendingOnly?'pending ':''}on ${esc(fmtShort(sel))}</span><small>Add a note above or pick another date.</small></div>`:'')}
+      </div>
     </section>
     <section class="nt-day-card">
       <div class="nt-day-head"><h3>Upcoming <span class="nt-tag">${upcoming.length+upTT.length}</span></h3><small>${ntPopDays()===365?'All semester':'Next '+ntPopDays()+' days'}</small></div>
-      ${upTT.length?`<div class="nt-sec-lbl"><span>📅 From Timetable (${upTT.length})</span><button type="button" class="chip nt-pre" data-a="timetable-open">Timetable ↗</button></div>
-      <ul class="nt-list" style="max-height:none">${upTT.slice(0,10).map(e=>{const pc=ntPrioCls(e.date);return `<li class="nt-row tt${pc}">
-        <input type="checkbox" class="ov-done-cb" data-np-tt="${esc((e._pid||'')+'|'+(e.id||''))}" aria-label="Mark timetable item done">
-        <div class="nt-row-b nt-click" data-np="open-ev" data-v="${esc((e._pid||'')+'|'+(e.id||''))}" role="button" tabindex="0"><b>${esc(e.title)}</b><small><span class="nt-tag${pc}">${esc(fmtShort(e.date))}</span>${e._pname?`<span>${esc(e._pname)}</span>`:''}<span>· ${esc(OV_KINDS[e.kind]||'Event')}</span></small></div>
-      </li>`}).join('')}</ul>`:''}
-      ${upcoming.length?`<ul class="nt-list" style="max-height:none">${upcoming.slice(0,12).map(it=>noteRowHTML(it,true)).join('')}</ul>`:(!upTT.length?'<div class="nt-empty"><span>✨ Nothing upcoming</span><small>Upcoming Timetable deadlines and future notes will appear here.</small></div>':'')}
+      <div class="nt-card-body">
+        ${upTT.length?`<div class="nt-sec-lbl"><span>📅 From Timetable (${upTT.length})</span><button type="button" class="chip nt-pre" data-a="timetable-open">Timetable ↗</button></div>
+        <ul class="nt-list" style="max-height:none;overflow:visible">${upTT.map(e=>{const pc=ntPrioCls(e.date);return `<li class="nt-row tt${pc}">
+          <input type="checkbox" class="ov-done-cb" data-np-tt="${esc((e._pid||'')+'|'+(e.id||''))}" aria-label="Mark timetable item done">
+          <div class="nt-row-b nt-click" data-np="open-ev" data-v="${esc((e._pid||'')+'|'+(e.id||''))}" role="button" tabindex="0"><b>${esc(e.title)}</b><small><span class="nt-tag${pc}">${esc(fmtShort(e.date))}</span>${e._pname?`<span>${esc(e._pname)}</span>`:''}<span>· ${esc(OV_KINDS[e.kind]||'Event')}</span></small></div>
+        </li>`}).join('')}</ul>`:''}
+        ${upcoming.length?`<ul class="nt-list" style="max-height:none;overflow:visible">${upcoming.map(it=>noteRowHTML(it,true)).join('')}</ul>`:(!upTT.length?'<div class="nt-empty"><span>✨ Nothing upcoming</span><small>Upcoming Timetable deadlines and future notes will appear here.</small></div>':'')}
+      </div>
     </section>
   </div>`}`;
   app.querySelector('#np-form')?.addEventListener('submit',ev=>{
