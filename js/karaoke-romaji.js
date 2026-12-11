@@ -132,7 +132,9 @@ function romanizeLine(reader, line) {
     .trim();
 }
 
-self.onmessage = async ({ data }) => {
+self.onmessage = async (event) => {
+  if (event.origin && event.origin !== self.location.origin) return;
+  const { data } = event;
   try {
     const reader = await japaneseReader();
     const readings = [];

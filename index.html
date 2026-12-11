@@ -4944,6 +4944,8 @@ function ansUI(){
 /* what the AI knows about the website itself, so it can answer "how do I…" about any page */
 const VIEW_NAME={friends:'Friends',settings:'Settings','watch-folder':'Smart Watch Folder',signin:'Sign in',overview:'Project overview',timetable:'All Timetables','ov-detail':'Event details',home:'Quiz setup',quiz:'Quiz (answering questions)',tracker:'Tracker',games:'Games',manga:'Manga',profile:'Profile',help:'Help',projects:'Projects',admin:'Admin',chess:'Chess',edit:'Edit project'};
 function stripHtml(s){let out=String(s||''),prev;do{prev=out;out=out.replace(/<[^>]*>/g,'')}while(out!==prev);return out.replace(/[<>]/g,'').replace(/&amp;/g,'&').trim()}
+function mgHostIs(u,suffix){try{const h=new URL(String(u||'')).hostname.toLowerCase();return h===suffix||h.endsWith('.'+suffix)}catch{return false}}
+function safeMediaUrl(u){try{const s=String(u||'').trim();if(!s)return '';if(/^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+/=]+$/i.test(s))return s;const p=new URL(s,location.href);return ['https:','http:','blob:'].includes(p.protocol)?p.href:''}catch{return ''}}
 function appGuideCtx(){
   const strip=t=>stripHtml(t);
   const guide=(typeof HELP_GUIDE!=='undefined'?HELP_GUIDE:[]).map(([,title,steps])=>'- '+title+': '+steps.map(strip).join(' ')).join('\n');
@@ -8546,7 +8548,7 @@ async function kkStartVideo(track,clip='',tvPreview=false,previewSeconds=0){
       if(media.currentTime>=previewSeconds)finish();
     });
     media.addEventListener('error',fail,{once:true});
-    media.src=clip||run.url;
+    media.src=safeMediaUrl(clip||run.url);
     media.play().catch(()=>{});
   }else{
     const setVideoSong=target=>{
@@ -8591,7 +8593,7 @@ async function kkStartVideo(track,clip='',tvPreview=false,previewSeconds=0){
           clearTimeout(run.readyTimer);
           const watch=document.getElementById('kk-watch-youtube');
           const position=target?.getCurrentTime?.()||run.position||0;
-          if(watch&&position>0)watch.href='https://www.youtube.com/watch?v='+track.id+'&t='+Math.floor(position)+'s';
+          if(watch&&position>0)watch.href='https://www.youtube.com/watch?v='+encodeURIComponent(track.id)+'&t='+Math.floor(position)+'s';
           const message=data===101||data===150?'YouTube only allows this video to play on its own site.':
             data===100?'YouTube says this video is unavailable or private.':
             data===153?'YouTube could not identify this embedded player.':
@@ -11062,7 +11064,7 @@ function mgCoverHTML(m){
   const cov=mgSafeUrl(m.cover);
   const ph=`<div class="mg-cov-ph"><span>${esc(m.title)}</span></div>`;
   if(!cov)return ph;
-  const url=/uploads\.mangadex\.org/i.test(cov)&&!/workers\.dev/i.test(cov)?mgImgProxy(cov):cov;
+  const url=mgHostIs(cov,'uploads.mangadex.org')&&!mgHostIs(cov,'workers.dev')?mgImgProxy(cov):cov;
   return `<img class="mg-cov" src="${esc(url)}" alt="${esc(m.title)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.outerHTML='<div class=mg-cov-ph><span>'+this.alt.replace(/</g,'&lt;')+'</span></div>'">`;
 }
 function mangaCardHTML(m,idx,fromLib){
@@ -11244,7 +11246,7 @@ function mangaPage(){
         contIdx=nextUnread!==undefined?nextUnread:order[order.length-1];
       }
     }
-    const bgCov=mgSafeUrl(m.cover)&&!/uploads\.mangadex\.org/i.test(m.cover)?`style="background-image:url('${esc(m.cover)}')"`:'';
+    const bgCov=mgSafeUrl(m.cover)&&!mgHostIs(m.cover,'uploads.mangadex.org')?`style="background-image:url('${esc(m.cover)}')"`:'';
     const chHTML=(m.mdId||m.wcId||m.mpPath)?(
       `<div class="mg-ch-bar">
         <h3>${MG.chapters.length} chapters</h3>
@@ -18060,7 +18062,7 @@ function updateMusicControls(){
   const art=document.getElementById('music-art');
   if(art){const ytid=laptopMode()?(helperVideo.id||youtubeId(extTrack().url||'')):'';
     const url=ytid?'https://i.ytimg.com/vi/'+ytid+'/maxresdefault.jpg':laptopMode()?(extTrack().thumb&&laptopMusic.art?.id===extTrack().thumb?laptopMusic.art.url:''):current&&!isMusicVideo(current)?hiThumb(current.thumb||''):'';
-    const safeUrl=/^(?:https?:\/\/|blob:|data:image\/)/i.test(url)?url:'';
+    const safeUrl=safeMediaUrl(url);
     art.hidden=!safeUrl;if(safeUrl&&art.dataset.want!==safeUrl){art.dataset.want=safeUrl;art.setAttribute('src',safeUrl)}}
   if(laptopMode()&&extTrack().thumb&&laptopMusic.art?.id!==extTrack().thumb)loadLaptopArt(extTrack().thumb);
   updateHelperVideo(laptopMode()&&extTrack()===laptopMusic.track?laptopMusic.track:null);
