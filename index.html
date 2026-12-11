@@ -435,7 +435,17 @@ h1:focus,h2:focus,h3:focus,[tabindex="-1"]:focus{outline:none}.start-timer b{dis
 .nt-day-head h3{margin:0;font-size:15px;display:flex;align-items:center;gap:7px}
 .nt-day-head small{font-size:12px;color:var(--mut)}
 .nt-tp-card{max-width:320px!important;gap:14px!important}
-.nt-tp-spin{display:grid;grid-template-columns:1fr auto 1fr auto;align-items:center;gap:8px;padding:10px 12px;border-radius:12px;background:var(--bg);border:1px solid var(--line)}
+.nt-tp-spin{position:relative;display:grid;grid-template-columns:1fr auto 1fr auto;align-items:center;gap:8px;padding:8px 12px;border-radius:12px;background:var(--bg);border:1px solid var(--line)}
+.nt-tp-band{position:absolute;left:10px;right:78px;top:50%;height:38px;transform:translateY(-50%);border-radius:9px;background:color-mix(in srgb,var(--co) 13%,transparent);border:1px solid color-mix(in srgb,var(--co) 30%,transparent);pointer-events:none}
+.nt-tp-wheel{height:114px;overflow-y:auto;scroll-snap-type:y mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch;position:relative;z-index:1}
+.nt-tp-wheel::-webkit-scrollbar{display:none}
+.nt-tp-pad{height:38px;flex:none}
+.nt-tp-item{height:38px;display:flex;align-items:center;justify-content:center;scroll-snap-align:center;font-size:19px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--mut);cursor:pointer;user-select:none;transition:color .12s,transform .12s}
+.nt-tp-item.on{color:var(--ink);font-size:22px}
+.nt-cfg-card{display:grid;gap:14px;padding:14px;border-radius:12px;border:1px solid var(--line);background:var(--bg)}
+.nt-cfg-grp{display:grid;gap:7px}
+.nt-cfg-lbl{font-size:12px;font-weight:700;color:var(--mut);letter-spacing:.02em}
+.nt-cfg-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:10px;border-top:1px solid var(--line);font-size:13px;cursor:pointer}
 .nt-tp-col{display:grid;justify-items:center;gap:4px}
 .nt-tp-col b{font:700 26px/1.1 inherit;font-variant-numeric:tabular-nums;color:var(--ink);min-width:36px;text-align:center}
 .nt-tp-step{all:unset;cursor:pointer;width:36px;height:28px;border-radius:8px;display:grid;place-items:center;color:var(--mut);font:700 14px/1 inherit;transition:background .15s,color .15s}
@@ -24786,27 +24796,30 @@ function ntOpenModal(startFilter='all'){
     const allItems=[...ttItems,...noteItems].sort((a,b)=>a.date.localeCompare(b.date)||(a.time||'99:99').localeCompare(b.time||'99:99'));
     const shown=tab==='tt'?ttItems:tab==='notes'?noteItems:allItems;
     const leads=ntLeadMins();
-    const cfgHTML=showCfg?`<div class="nt-add" style="background:var(--bg);gap:12px">
-      <div style="display:grid;gap:6px">
-        <span style="font-size:12px;font-weight:600;color:var(--mut)">Remind me before</span>
-        <div class="nt-add-meta">${NT_LEAD_OPTS.map(([m,lbl])=>`<button type="button" class="chip nt-pre${leads.includes(m)?' on':''}" data-nt="toggle-lead" data-v="${m}">${lbl}</button>`).join('')}</div>
-      </div>
-      <div style="display:grid;gap:6px">
-        <span style="font-size:12px;font-weight:600;color:var(--mut)">Populate Timetable range</span>
-        <div class="nt-add-meta">${[[3,'3 days'],[7,'7 days'],[14,'14 days'],[30,'30 days'],[365,'All']].map(([d,lbl])=>`<button type="button" class="chip nt-pre${days===d?' on':''}" data-nt="set-days" data-v="${d}">${lbl}</button>`).join('')}</div>
-      </div>
-      <label class="nt-bar-l" style="cursor:pointer;font-size:12.5px"><input type="checkbox" id="nt-pause-brk"${pauseBrk?' checked':''}> <span>Pause Timetable populate during semester break (Wk 10–11)</span></label>
-    </div>`:'';
-    bd.innerHTML=`<div class="ov-mcard nt-modal" id="nt-modal" role="dialog" aria-modal="true" aria-label="Alerts and notifications">
+    bd.innerHTML=`<div class="ov-mcard nt-modal" id="nt-modal" role="dialog" aria-modal="true" aria-label="${showCfg?'Alert settings':'Alerts and notifications'}">
       <div class="ov-mhead">
-        <h3>🔔 Alerts</h3>
+        <h3>${showCfg?'⚙️ Alert Settings':'🔔 Alerts'}</h3>
         <div class="row" style="gap:8px;align-items:center">
-          <button type="button" class="ov-mx${showCfg?' on':''}" data-nt="cfg" title="Alert settings" aria-label="Alert settings">${ic('gear')}</button>
+          <button type="button" class="ov-mx${showCfg?' on':''}" data-nt="cfg" title="${showCfg?'Back to alerts':'Alert settings'}" aria-label="Alert settings">${ic('gear')}</button>
           <button type="button" class="ov-mx" data-nt="close" aria-label="Close">✕</button>
         </div>
       </div>
       ${ntNotifBarHTML()}
-      ${cfgHTML}
+      ${showCfg?`<div class="nt-cfg-card">
+        <div class="nt-cfg-grp">
+          <span class="nt-cfg-lbl">Remind before</span>
+          <div class="nt-add-meta">${NT_LEAD_OPTS.map(([m,lbl])=>`<button type="button" class="chip nt-pre${leads.includes(m)?' on':''}" data-nt="toggle-lead" data-v="${m}">${lbl}</button>`).join('')}</div>
+        </div>
+        <div class="nt-cfg-grp">
+          <span class="nt-cfg-lbl">Timetable range</span>
+          <div class="nt-add-meta">${[[3,'3 days'],[7,'7 days'],[14,'14 days'],[30,'30 days'],[365,'All']].map(([d,lbl])=>`<button type="button" class="chip nt-pre${days===d?' on':''}" data-nt="set-days" data-v="${d}">${lbl}</button>`).join('')}</div>
+        </div>
+        <label class="nt-cfg-row"><span>Pause during semester break (Wk 10–11)</span><input type="checkbox" id="nt-pause-brk"${pauseBrk?' checked':''}></label>
+      </div>
+      <div class="ov-mfoot">
+        <button type="button" class="chip" data-nt="cfg">← Back to alerts</button>
+        <div class="ov-mfoot-r"><button type="button" class="btn" data-nt="cfg">Done</button></div>
+      </div>`:`
       <div class="tt-seg" style="width:100%;display:grid;grid-template-columns:repeat(3,1fr)">
         <button type="button" class="${tab==='all'?'on':''}" data-nt="atab" data-v="all">All (${allItems.length})</button>
         <button type="button" class="${tab==='tt'?'on':''}" data-nt="atab" data-v="tt">Test / Project (${ttItems.length})</button>
@@ -24823,7 +24836,7 @@ function ntOpenModal(startFilter='all'){
       <div class="ov-mfoot">
         <button type="button" class="chip" data-nt="open-note">📝 Open Note →</button>
         <div class="ov-mfoot-r"><button type="button" class="btn alt" data-nt="close">Close</button></div>
-      </div>
+      </div>`}
     </div>`;
   };
   render();document.body.append(bd);
@@ -24901,55 +24914,81 @@ function ntTimePick(initialHM,onSelect){
   const bd=document.createElement('div');bd.id='nt-tp-bd';bd.className='ov-mbd';
   const now=new Date();
   let h24=initialHM&&/^\d{2}:\d{2}$/.test(initialHM)?+initialHM.slice(0,2):now.getHours();
-  let mins=initialHM&&/^\d{2}:\d{2}$/.test(initialHM)?+initialHM.slice(3,5):0;
+  let mins=initialHM&&/^\d{2}:\d{2}$/.test(initialHM)?+initialHM.slice(3,5):now.getMinutes();
   let ap=h24>=12?'PM':'AM';
   let h12=h24%12||12;
+  const ITEM_H=38;
   const toHM=()=>{
     let hh=h12%12;if(ap==='PM')hh+=12;
     return String(hh).padStart(2,'0')+':'+String(mins).padStart(2,'0');
   };
-  const render=()=>{
-    bd.innerHTML=`<div class="ov-mcard nt-tp-card" role="dialog" aria-modal="true" aria-label="Pick reminder time">
-      <div class="ov-mhead"><h3>🕐 Reminder time</h3><button type="button" class="ov-mx" data-tp="close" aria-label="Close">✕</button></div>
-      <div class="nt-tp-spin">
-        <div class="nt-tp-col">
-          <button type="button" class="nt-tp-step" data-tp="hu" aria-label="Increase hour">▲</button>
-          <b>${String(h12).padStart(2,'0')}</b>
-          <button type="button" class="nt-tp-step" data-tp="hd" aria-label="Decrease hour">▼</button>
-        </div>
-        <span class="nt-tp-sep">:</span>
-        <div class="nt-tp-col">
-          <button type="button" class="nt-tp-step" data-tp="mu" aria-label="Increase minutes">▲</button>
-          <b>${String(mins).padStart(2,'0')}</b>
-          <button type="button" class="nt-tp-step" data-tp="md" aria-label="Decrease minutes">▼</button>
-        </div>
-        <div class="nt-tp-ap">
-          <button type="button" class="${ap==='AM'?'on':''}" data-tp="ap" data-v="AM">AM</button>
-          <button type="button" class="${ap==='PM'?'on':''}" data-tp="ap" data-v="PM">PM</button>
-        </div>
+  const hours=[1,2,3,4,5,6,7,8,9,10,11,12];
+  const minutes=Array.from({length:60},(_,i)=>i);
+  bd.innerHTML=`<div class="ov-mcard nt-tp-card" role="dialog" aria-modal="true" aria-label="Pick reminder time">
+    <div class="ov-mhead"><h3>🕐 Reminder time</h3><button type="button" class="ov-mx" data-tp="close" aria-label="Close">✕</button></div>
+    <div class="nt-tp-spin">
+      <div class="nt-tp-band" aria-hidden="true"></div>
+      <div class="nt-tp-wheel" id="nt-tp-hw" aria-label="Hour">
+        <div class="nt-tp-pad"></div>
+        ${hours.map(h=>`<div class="nt-tp-item${h===h12?' on':''}" data-hw="${h}">${String(h).padStart(2,'0')}</div>`).join('')}
+        <div class="nt-tp-pad"></div>
       </div>
-      <div class="nt-tp-pre" style="grid-template-columns:repeat(3,1fr)">
-        <button type="button" data-tp="pre" data-v="09:00">9 AM</button>
-        <button type="button" data-tp="pre" data-v="20:00">8 PM</button>
-        <button type="button" data-tp="pre" data-v="23:59">23:59</button>
+      <span class="nt-tp-sep">:</span>
+      <div class="nt-tp-wheel" id="nt-tp-mw" aria-label="Minute">
+        <div class="nt-tp-pad"></div>
+        ${minutes.map(m=>`<div class="nt-tp-item${m===mins?' on':''}" data-mw="${m}">${String(m).padStart(2,'0')}</div>`).join('')}
+        <div class="nt-tp-pad"></div>
       </div>
-      <div class="ov-mfoot">
-        <button type="button" class="chip" data-tp="clear">No time</button>
-        <div class="ov-mfoot-r"><button type="button" class="btn" data-tp="ok">Set time</button></div>
+      <div class="nt-tp-ap">
+        <button type="button" class="${ap==='AM'?'on':''}" data-tp="ap" data-v="AM">AM</button>
+        <button type="button" class="${ap==='PM'?'on':''}" data-tp="ap" data-v="PM">PM</button>
       </div>
-    </div>`;
+    </div>
+    <div class="nt-tp-pre" style="grid-template-columns:repeat(3,1fr)">
+      <button type="button" data-tp="pre" data-v="09:00">9 AM</button>
+      <button type="button" data-tp="pre" data-v="20:00">8 PM</button>
+      <button type="button" data-tp="pre" data-v="23:59">23:59</button>
+    </div>
+    <div class="ov-mfoot">
+      <button type="button" class="chip" data-tp="clear">No time</button>
+      <div class="ov-mfoot-r"><button type="button" class="btn" data-tp="ok">Set time</button></div>
+    </div>
+  </div>`;
+  document.body.append(bd);
+  const hw=bd.querySelector('#nt-tp-hw'),mw=bd.querySelector('#nt-tp-mw');
+  const markActive=(wheel,attr,val)=>{
+    wheel.querySelectorAll('.nt-tp-item').forEach(el=>el.classList.toggle('on',+el.dataset[attr]===val));
   };
-  render();document.body.append(bd);
+  const syncScroll=(wheel,idx,smooth=false)=>{
+    wheel.scrollTo({top:idx*ITEM_H,behavior:smooth?'smooth':'instant'});
+  };
+  syncScroll(hw,h12-1,false);
+  syncScroll(mw,mins,false);
+  let hT=null,mT=null;
+  hw.addEventListener('scroll',()=>{
+    const idx=Math.max(0,Math.min(11,Math.round(hw.scrollTop/ITEM_H)));
+    h12=hours[idx];markActive(hw,'hw',h12);
+    clearTimeout(hT);hT=setTimeout(()=>syncScroll(hw,idx,true),120);
+  },{passive:true});
+  mw.addEventListener('scroll',()=>{
+    const idx=Math.max(0,Math.min(59,Math.round(mw.scrollTop/ITEM_H)));
+    mins=minutes[idx];markActive(mw,'mw',mins);
+    clearTimeout(mT);mT=setTimeout(()=>syncScroll(mw,idx,true),120);
+  },{passive:true});
   bd.addEventListener('click',ev=>{
     if(ev.target===bd){bd.remove();return}
+    const hi=ev.target.closest('[data-hw]');
+    if(hi){h12=+hi.dataset.hw;markActive(hw,'hw',h12);syncScroll(hw,h12-1,true);return}
+    const mi=ev.target.closest('[data-mw]');
+    if(mi){mins=+mi.dataset.mw;markActive(mw,'mw',mins);syncScroll(mw,mins,true);return}
     const b=ev.target.closest('[data-tp]');if(!b)return;
     const act=b.dataset.tp,v=b.dataset.v||'';
     if(act==='close'){bd.remove();return}
-    if(act==='hu'){h12=h12%12+1;render();return}
-    if(act==='hd'){h12=h12===1?12:h12-1;render();return}
-    if(act==='mu'){mins=mins===59?0:(Math.floor(mins/15)*15+15)%60;render();return}
-    if(act==='md'){mins=mins===0?45:(Math.ceil(mins/15)*15-15+60)%60;render();return}
-    if(act==='ap'){ap=v;render();return}
+    if(act==='ap'){
+      ap=v;
+      bd.querySelectorAll('[data-tp="ap"]').forEach(btn=>btn.classList.toggle('on',btn.dataset.v===ap));
+      return;
+    }
     if(act==='pre'){bd.remove();onSelect(v);return}
     if(act==='clear'){bd.remove();onSelect('');return}
     if(act==='ok'){bd.remove();onSelect(toHM())}
