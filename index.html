@@ -2124,8 +2124,54 @@ h3 small.mut{font-size:13px;font-weight:600;margin-left:6px}
 .obs-row-top b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .obs-pend{font-size:10.5px;font-weight:700;padding:1px 7px;border-radius:999px;background:rgba(242,166,84,.16);border:1px solid rgba(242,166,84,.48);color:#f6bd78;white-space:nowrap;flex:none}
 .obs-sync-tag{font-size:10.5px;font-weight:600;padding:1px 7px;border-radius:999px;background:rgba(79,191,159,.14);border:1px solid rgba(79,191,159,.45);color:#6ee7b7;white-space:nowrap;flex:none}
-.obs-content{overflow-wrap:anywhere;margin-top:10px}
-.obs-content pre{overflow:auto}
+.obs-content{overflow-wrap:anywhere;margin-top:14px}
+.obs-note-head{display:grid;gap:4px;padding-bottom:12px;border-bottom:1px solid var(--line)}
+.obs-note-head h3{margin:0;font-size:clamp(19px,4vw,24px);line-height:1.25}
+.obs-note-path{margin:0;font-size:12px;color:var(--mut);font-family:'JetBrains Mono',ui-monospace,Consolas,monospace;overflow-wrap:anywhere}
+.obs-md{font-size:14.5px;line-height:1.65;color:var(--ink);display:grid;gap:10px}
+.obs-md p{margin:0}
+.obs-md h1,.obs-md h2,.obs-md h3,.obs-md h4,.obs-md h5,.obs-md h6{margin:10px 0 2px;line-height:1.3;font-weight:700;color:var(--ink)}
+.obs-md h1{font-size:1.5em;padding-bottom:6px;border-bottom:1px solid var(--line)}
+.obs-md h2{font-size:1.26em;padding-bottom:4px;border-bottom:1px solid color-mix(in srgb,var(--line) 65%,transparent)}
+.obs-md h3{font-size:1.1em;color:color-mix(in srgb,var(--co) 35%,var(--ink))}
+.obs-md h4,.obs-md h5,.obs-md h6{font-size:1em;color:var(--mut)}
+.obs-md hr{border:0;border-top:1px solid var(--line);margin:8px 0}
+.obs-md code{font-family:'JetBrains Mono',ui-monospace,Consolas,monospace;font-size:.88em;padding:1px 6px;border-radius:6px;background:color-mix(in srgb,var(--co) 10%,var(--bg));border:1px solid color-mix(in srgb,var(--line) 80%,transparent)}
+.obs-md pre{margin:0;padding:12px 14px;border-radius:11px;background:#0c111d;border:1px solid var(--line);overflow:auto;font-family:'JetBrains Mono',ui-monospace,Consolas,monospace;font-size:13px;line-height:1.55}
+.obs-md pre code{padding:0;border:0;background:transparent;font-size:inherit}
+.obs-md .obs-tbl-wrap{width:100%;overflow-x:auto;border-radius:10px;border:1px solid var(--line);background:var(--bg)}
+.obs-md table{width:100%;border-collapse:collapse;font-size:13.5px;min-width:320px}
+.obs-md th,.obs-md td{padding:8px 11px;text-align:left;border-bottom:1px solid var(--line);border-right:1px solid color-mix(in srgb,var(--line) 60%,transparent);vertical-align:top}
+.obs-md th:last-child,.obs-md td:last-child{border-right:0}
+.obs-md tr:last-child td{border-bottom:0}
+.obs-md th{background:color-mix(in srgb,var(--co) 10%,var(--zone));font-weight:700;font-size:12.5px;white-space:nowrap}
+.obs-md tr:hover td{background:color-mix(in srgb,var(--co) 4%,transparent)}
+.obs-md .obs-bq{margin:0;padding:10px 13px;border-left:3px solid var(--co);border-radius:0 10px 10px 0;background:color-mix(in srgb,var(--co) 7%,var(--bg));color:var(--ink);display:grid;gap:4px}
+.obs-md .obs-bq.warn{border-left-color:#f2a654;background:rgba(242,166,84,.08)}
+.obs-md .obs-bq.tip{border-left-color:#4fbf9f;background:rgba(79,191,159,.08)}
+.obs-md .obs-bq-t{font-size:12px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;color:var(--co)}
+.obs-md .obs-bq.warn .obs-bq-t{color:#f2a654}
+.obs-md .obs-bq.tip .obs-bq-t{color:#6ee7b7}
+.obs-md .obs-hl{background:rgba(250,204,21,.24);color:inherit;padding:0 3px;border-radius:4px}
+.obs-md a.obs-link,.obs-md button.obs-wiki{all:unset;cursor:pointer;color:#68a4ff;text-decoration:underline;text-underline-offset:3px;text-decoration-color:rgba(104,164,255,.55);font-weight:500}
+.obs-md a.obs-link:hover,.obs-md button.obs-wiki:hover{color:#93c5fd;text-decoration-color:#93c5fd}
+.obs-md .obs-ext-ico{font-size:.82em;opacity:.8;margin-left:2px;text-decoration:none;display:inline-block}
+.obs-md .obs-tree{list-style:none;margin:0;padding:0;display:grid;gap:3px}
+.obs-md .obs-tree .obs-tree{margin:4px 0 2px 15px;padding-left:13px;border-left:1px solid color-mix(in srgb,var(--line) 90%,transparent)}
+.obs-md .obs-li{display:grid;gap:2px}
+.obs-md .obs-li-row{display:flex;align-items:flex-start;gap:6px;min-width:0}
+.obs-md .obs-fold{all:unset;cursor:pointer;width:16px;height:22px;flex:none;display:inline-flex;align-items:center;justify-content:center;color:var(--mut);font-size:11px;border-radius:4px;margin-left:-18px;transition:transform .15s,color .15s}
+.obs-md .obs-fold:hover{color:var(--ink);background:color-mix(in srgb,var(--co) 12%,transparent)}
+.obs-md .obs-li.folded>.obs-tree{display:none}
+.obs-md .obs-li.folded>.obs-li-row>.obs-fold{transform:rotate(-90deg)}
+.obs-md .obs-li.folded>.obs-li-row .obs-dots{display:inline}
+.obs-md .obs-dots{display:none;color:var(--mut);margin-left:4px;font-size:12px}
+.obs-md .obs-mk{flex:none;min-width:16px;color:var(--mut);font-size:13px;line-height:1.65;user-select:none}
+.obs-md .obs-cb{flex:none;width:16px;height:16px;margin-top:4px;border-radius:4px;border:1.5px solid var(--mut);display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;line-height:1}
+.obs-md .obs-cb.on{background:#4f86f7;border-color:#4f86f7;color:#fff}
+.obs-md .obs-li-tx{flex:1;min-width:0;overflow-wrap:anywhere}
+.obs-md .obs-li-tx.done{color:var(--mut);text-decoration:line-through;text-decoration-color:color-mix(in srgb,var(--mut) 60%,transparent)}
+.obs-md .obs-tree-root{padding-left:18px}
 .obs-ed-grid{display:grid;gap:10px;margin-top:10px}
 .obs-ed-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
 .obs-ed-tpls{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
@@ -16748,6 +16794,120 @@ function obsidianRows(state){
     return `<button class="btn alt obs-row" data-a="obs-note" data-v="${esc(note.path)}"${state.note?.path===note.path?' aria-current="true"':''}><div class="obs-row-top"><b>${esc(name)}</b>${note.pending?'<span class="obs-pend" title="Waiting for laptop sync to write into Obsidian">Pending</span>':''}</div>${parts.length?`<small class="mut">${esc(parts.join(' / '))}</small>`:''}</button>`;
   }).join('')+(notes.length>state.limit?'<button class="btn alt" data-a="obs-more">Show more notes</button>':''):`<p class="mut">${query?'No matching notes.':'No Markdown notes yet. Tap ＋ to create one.'}</p>`;
 }
+function obsMdInline(raw){
+  const codeSlots=[];
+  let s=String(raw||'').replace(/`([^`\n]+)`/g,(_,c)=>{codeSlots.push('<code>'+esc(c)+'</code>');return '\x00C'+(codeSlots.length-1)+'\x00'});
+  s=esc(s);
+  /* Obsidian [[WikiLink|Alias]] or [[WikiLink]] */
+  s=s.replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g,(_,tgt,lbl)=>`<button type="button" class="obs-wiki" data-obs-wiki="${tgt.trim()}">${(lbl||tgt).trim()}</button>`);
+  /* Markdown [label](url) */
+  s=s.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g,(_,lbl,url)=>`<a class="obs-link" href="${url}" target="_blank" rel="noopener noreferrer">${lbl}<span class="obs-ext-ico" aria-hidden="true">↗</span></a>`);
+  s=s.replace(/==([^=\n]+)==/g,'<mark class="obs-hl">$1</mark>');
+  s=s.replace(/~~([^~\n]+)~~/g,'<del>$1</del>');
+  s=s.replace(/\*\*([^*\n]+)\*\*/g,'<strong>$1</strong>');
+  s=s.replace(/\*([^*\n]+)\*/g,'<em>$1</em>');
+  s=s.replace(/\x00C(\d+)\x00/g,(_,i)=>codeSlots[+i]||'');
+  return s;
+}
+function obsMd(raw){
+  const src=String(raw||'').replace(/\r\n?/g,'\n');
+  const lines=src.split('\n');
+  const out=[];
+  let i=0;
+  const isListLine=l=>/^([ \t]*)(?:(\d+)\.|([-*+]))[ \t]+(.*)$/.exec(l);
+  const indentOf=s=>{let n=0;for(const ch of s)n+=ch==='\t'?4:1;return n};
+  const parseListBlock=()=>{
+    const items=[];
+    while(i<lines.length){
+      const m=isListLine(lines[i]);if(!m)break;
+      const ind=indentOf(m[1]),num=m[2]||'',rest=m[4];
+      const cb=/^\[([ xX])\]\s*(.*)$/.exec(rest);
+      const checked=cb?cb[1].toLowerCase()==='x':null;
+      const text=cb?cb[2]:rest;
+      items.push({ind,num,checked,text,children:[]});
+      i++;
+    }
+    const root={ind:-1,children:[]},stack=[root];
+    for(const it of items){
+      while(stack.length>1&&stack[stack.length-1].ind>=it.ind)stack.pop();
+      stack[stack.length-1].children.push(it);
+      stack.push(it);
+    }
+    const renderNodes=(nodes,isRoot)=>{
+      if(!nodes.length)return '';
+      return `<ul class="obs-tree${isRoot?' obs-tree-root':''}">${nodes.map(n=>{
+        const hasKids=n.children.length>0;
+        const fold=hasKids?'<button type="button" class="obs-fold" data-obs-fold aria-label="Toggle section">▾</button>':'';
+        const mk=n.num?`<span class="obs-mk">${esc(n.num)}.</span>`:(n.checked===null?'<span class="obs-mk">•</span>':'');
+        const cb=n.checked!==null?`<span class="obs-cb${n.checked?' on':''}" aria-hidden="true">${n.checked?'✓':''}</span>`:'';
+        return `<li class="obs-li"><div class="obs-li-row">${fold}${mk}${cb}<span class="obs-li-tx${n.checked?' done':''}">${obsMdInline(n.text)}<span class="obs-dots">…</span></span></div>${renderNodes(n.children,false)}</li>`;
+      }).join('')}</ul>`;
+    };
+    return renderNodes(root.children,true);
+  };
+  const isTableSep=l=>/^\s*\|?(?:\s*:?-{3,}:?\s*\|)+\s*:?-{3,}:?\s*\|?\s*$/.test(l);
+  const splitRow=l=>l.trim().replace(/^\|/,'').replace(/\|$/,'').split('|').map(c=>c.trim());
+  while(i<lines.length){
+    const l=lines[i];
+    if(!l.trim()){i++;continue}
+    const cf=/^```(.*)$/.exec(l.trim());
+    if(cf){
+      i++;const buf=[];
+      while(i<lines.length&&!/^```/.test(lines[i].trim())){buf.push(lines[i]);i++}
+      if(i<lines.length)i++;
+      out.push(`<pre><code>${esc(buf.join('\n'))}</code></pre>`);
+      continue;
+    }
+    const hm=/^(#{1,6})\s+(.*)$/.exec(l.trim());
+    if(hm){const lv=hm[1].length;out.push(`<h${lv}>${obsMdInline(hm[2])}</h${lv}>`);i++;continue}
+    if(/^\s*(?:-{3,}|\*{3,}|_{3,})\s*$/.test(l)){out.push('<hr>');i++;continue}
+    if(l.includes('|')&&i+1<lines.length&&isTableSep(lines[i+1])){
+      const hdr=splitRow(l);i+=2;
+      const rows=[];
+      while(i<lines.length&&lines[i].includes('|')&&lines[i].trim()){rows.push(splitRow(lines[i]));i++}
+      out.push(`<div class="obs-tbl-wrap"><table><thead><tr>${hdr.map(c=>`<th>${obsMdInline(c)}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${hdr.map((_,ci)=>`<td>${obsMdInline(r[ci]||'')}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`);
+      continue;
+    }
+    if(/^\s*>\s?/.test(l)){
+      const ql=[];
+      while(i<lines.length&&/^\s*>\s?/.test(lines[i])){ql.push(lines[i].replace(/^\s*>\s?/,''));i++}
+      const cm=/^\[!([A-Za-z]+)\]\s*(.*)$/.exec(ql[0]||'');
+      if(cm){
+        const kind=cm[1].toLowerCase();
+        const cls=/warn|caution|danger|bug/.test(kind)?' warn':/tip|success|check/.test(kind)?' tip':'';
+        const title=cm[2]||cm[1];
+        out.push(`<div class="obs-bq${cls}"><span class="obs-bq-t">${esc(title)}</span>${ql.slice(1).map(x=>`<p>${obsMdInline(x)}</p>`).join('')}</div>`);
+      }else{
+        out.push(`<div class="obs-bq">${ql.map(x=>`<p>${obsMdInline(x)}</p>`).join('')}</div>`);
+      }
+      continue;
+    }
+    if(isListLine(l)){out.push(parseListBlock());continue}
+    const pl=[];
+    while(i<lines.length&&lines[i].trim()&&!/^```/.test(lines[i].trim())&&!/^#{1,6}\s+/.test(lines[i].trim())&&!/^\s*>\s?/.test(lines[i])&&!isListLine(lines[i])&&!(lines[i].includes('|')&&i+1<lines.length&&isTableSep(lines[i+1]))){
+      pl.push(lines[i]);i++;
+    }
+    out.push(`<p>${pl.map(obsMdInline).join('<br>')}</p>`);
+  }
+  return out.join('');
+}
+function obsBindMdInteractions(root,state){
+  if(!root)return;
+  root.addEventListener('click',ev=>{
+    const f=ev.target.closest('[data-obs-fold]');
+    if(f){f.closest('.obs-li')?.classList.toggle('folded');return}
+    const w=ev.target.closest('[data-obs-wiki]');
+    if(w&&state?.folder?.notes){
+      const q=w.dataset.obsWiki.toLowerCase().replace(/\.md$/,'');
+      const hit=state.folder.notes.find(n=>{
+        const p=n.path.toLowerCase().replace(/\.md$/,'');
+        return p===q||p.endsWith('/'+q);
+      });
+      if(hit)obsidianAction('obs-note',hit.path);
+      else fileResult('Obsidian',`Note “${w.dataset.obsWiki}” not found in linked vault.`);
+    }
+  });
+}
 function obsidianDraw(state){
   if(VIEW!=='obsidian'||state!==obsidianState||state.owner!==obsidianOwner())return;
   const folder=state.folder,focus=document.activeElement?.id==='obs-query',note=state.note,ed=state.editor;
@@ -16778,7 +16938,7 @@ function obsidianDraw(state){
         </div>
         <label class="field" id="obs-ed-cwrap"${isCustom?'':' hidden'}>Custom folder path<input id="obs-ed-custom" type="text" maxlength="120" placeholder="e.g. N_Year 2 Sem 2/AML" value="${esc(isCustom&&curDir!=='__custom__'?curDir:'')}"></label>`
         :`<p class="mut" style="margin:0;font-size:12.5px">Editing: <b>${esc(ed.origPath)}</b></p>`}
-        ${ed.tab==='preview'?`<div class="obs-ed-pv">${md(ed.text||'*Nothing to preview yet.*')}</div>`:`<textarea id="obs-ed-text" class="obs-ed-ta" placeholder="Write Markdown notes, checklists (- [ ]), guides, or reminders…">${esc(ed.text||'')}</textarea>`}
+        ${ed.tab==='preview'?`<div class="obs-ed-pv obs-md">${obsMd(ed.text||'*Nothing to preview yet.*')}</div>`:`<textarea id="obs-ed-text" class="obs-ed-ta" placeholder="Write Markdown notes, checklists (- [ ]), guides, or reminders…">${esc(ed.text||'')}</textarea>`}
         <div class="row" style="justify-content:space-between;align-items:center">
           <small class="mut">${folder?.handle?'Writes directly to your Obsidian folder':'Saves to cloud · writes to Obsidian when laptop syncs'}</small>
           <div class="row" style="gap:8px"><button type="button" class="btn alt" data-a="obs-ed-cancel">Cancel</button><button type="button" class="btn" data-a="obs-ed-save"${state.busy?' disabled':''}>Save to Obsidian</button></div>
@@ -16797,9 +16957,11 @@ function obsidianDraw(state){
           <button type="button" class="btn" style="min-height:40px;padding:0 14px;font-size:13.5px" data-a="obs-quiz" title="${PROJ?'Write quiz questions from this note into '+esc(PROJ.name):'Make a quiz from this note'}">Make quiz</button>
         </div>
       </div>
-      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><h3 style="margin:0">${esc(note.path.split('/').pop().replace(/\.md$/i,''))}</h3>${note.pending?'<span class="obs-pend">Pending laptop write</span>':obsCloudReady()?'<span class="obs-sync-tag">Cloud backed up</span>':''}</div>
-      <p class="mut" style="margin:4px 0 0;font-size:12.5px">${esc(note.path)}</p>
-      <div class="obs-content">${md(note.text)}</div>
+      <div class="obs-note-head">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><h3>${esc(note.path.split('/').pop().replace(/\.md$/i,''))}</h3>${note.pending?'<span class="obs-pend">Pending laptop write</span>':obsCloudReady()?'<span class="obs-sync-tag">Cloud backed up</span>':''}</div>
+        <p class="obs-note-path">${esc(note.path)}</p>
+      </div>
+      <div class="obs-content obs-md">${obsMd(note.text)}</div>
     </section>`;
   }else if(folder){
     mainSection=`<section class="zone obs-preview"><label class="field">Find a note<input id="obs-query" type="search" value="${esc(state.query)}" placeholder="Search names or folders"></label><div id="obs-list" class="obs-list"></div></section>`;
@@ -16818,6 +16980,7 @@ function obsidianDraw(state){
     ${state.message?`<p class="mut ov-msg" role="status">${esc(state.message)}</p>`:''}
     ${mainSection}`;
   if(folder&&!note&&!ed)obsidianRows(state);
+  obsBindMdInteractions(app.querySelector('.obs-md'),state);
   if(focus)document.getElementById('obs-query')?.focus({preventScroll:true});
 }
 async function obsidianOpen(){
