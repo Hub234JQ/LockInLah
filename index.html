@@ -24467,7 +24467,7 @@ async function checkTimelineReminders(){
     if(!worker?.active||user!==SY.user||!ls.get(REMINDERS,false))return;
     due.sort((a,b)=>a.days-b.days);
     const text=due.slice(0,3).map(({entry,days})=>(days?'Tomorrow':'Today')+' · '+entry.title).join('\n');
-    await worker.showNotification('LockInLah · Timeline', {body:text+(due.length>3?'\n+'+(due.length-3)+' more':''),tag:'revision-quiz-timeline',icon:'./icons/icon-192.png'});
+    await worker.showNotification('LockInLah · Timeline', {body:text+(due.length>3?'\n+'+(due.length-3)+' more':''),tag:'revision-quiz-timeline',icon:'./icons/icon-192.png',badge:'./icons/badge-96.png'});
     if(user===SY.user){
       due.forEach(({key})=>seen.add(key));
       ls.set(REMINDER_HISTORY,{today,ids:[...seen]});
@@ -24651,7 +24651,7 @@ async function ntFireBrowserNotif(title,body,opts={}){
   const payload={
     body,
     icon:'./icons/icon-192.png',
-    badge:'./icons/icon-64.png',
+    badge:'./icons/badge-96.png',
     tag:opts.tag||'lockinlah-reminder',
     renotify:true,
     vibrate:[160,80,160],
