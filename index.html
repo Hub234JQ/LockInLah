@@ -2246,6 +2246,21 @@ h3 small.mut{font-size:13px;font-weight:600;margin-left:6px}
 .obs-fdir svg,.obs-ffile svg{width:15px;height:15px;flex:none;color:var(--mut)}
 .obs-fsub{display:none;margin-left:15px;padding-left:10px;border-left:1px solid color-mix(in srgb,var(--line) 85%,transparent)}
 .obs-fgrp.open>.obs-fsub{display:grid;gap:1px}
+.obs-pop-card{max-width:820px!important;width:min(820px,calc(100vw - 24px))!important;max-height:86dvh!important;display:flex!important;flex-direction:column!important;gap:12px!important;padding:18px 20px!important;overflow:hidden!important}
+.obs-pop-scroll{flex:1;min-height:0;overflow-y:auto;padding-right:4px}
+.obs-md .obs-cb{cursor:pointer}
+.obs-ved{display:grid;gap:4px;padding:10px;border-radius:12px;border:1px solid var(--line);background:var(--bg);max-height:48dvh;overflow-y:auto}
+.obs-vrow{display:flex;align-items:center;gap:6px;padding:3px 6px;border-radius:8px;transition:background .12s}
+.obs-vrow:hover,.obs-vrow:focus-within{background:color-mix(in srgb,var(--co) 7%,transparent)}
+.obs-vrow input[type=text]{flex:1;min-width:0;border:0;background:transparent;color:var(--ink);font:inherit;font-size:13.5px;padding:4px 6px;outline:none;height:auto;min-height:28px}
+.obs-vrow.is-h input[type=text]{font-weight:700;font-size:15px;color:color-mix(in srgb,var(--co) 30%,var(--ink))}
+.obs-vrow.is-done input[type=text]{color:var(--mut);text-decoration:line-through}
+.obs-vacts{display:flex;align-items:center;gap:2px;flex:none;opacity:.55;transition:opacity .12s}
+.obs-vrow:hover .obs-vacts,.obs-vrow:focus-within .obs-vacts{opacity:1}
+.obs-vbtn{all:unset;cursor:pointer;width:24px;height:24px;border-radius:6px;display:inline-flex;align-items:center;justify-content:center;font-size:12px;color:var(--mut)}
+.obs-vbtn:hover{background:color-mix(in srgb,var(--co) 16%,var(--zone));color:var(--ink)}
+.obs-vbar{display:flex;flex-wrap:wrap;gap:6px;padding-top:6px}
+@media(max-width:640px){.obs-pop-card{padding:14px!important;max-height:90dvh!important}.obs-vacts{opacity:1}}
 .obs-vhead .row{gap:6px}
 @media(max-width:640px){.obs-ed-row{grid-template-columns:1fr}.obs-list{grid-template-columns:1fr}}
 /* --- Manga (Mihon-style Material You reader) --- */
@@ -17016,7 +17031,7 @@ function obsMd(raw){
       const cb=/^\[([ xX])\]\s*(.*)$/.exec(rest);
       const checked=cb?cb[1].toLowerCase()==='x':null;
       const text=cb?cb[2]:rest;
-      items.push({ind,num,checked,text,children:[]});
+      items.push({ind,num,checked,text,lineIdx:i,children:[]});
       i++;
     }
     const root={ind:-1,children:[]},stack=[root];
@@ -17031,8 +17046,8 @@ function obsMd(raw){
         const hasKids=n.children.length>0;
         const fold=hasKids?'<button type="button" class="obs-fold" data-obs-fold aria-label="Toggle section">▾</button>':'';
         const mk=n.num?`<span class="obs-mk">${esc(n.num)}.</span>`:(n.checked===null?'<span class="obs-mk">•</span>':'');
-        const cb=n.checked!==null?`<span class="obs-cb${n.checked?' on':''}" aria-hidden="true">${n.checked?'✓':''}</span>`:'';
-        return `<li class="obs-li"><div class="obs-li-row">${fold}${mk}${cb}<span class="obs-li-tx${n.checked?' done':''}">${obsMdInline(n.text)}<span class="obs-dots">…</span></span></div>${renderNodes(n.children,false)}</li>`;
+        const cb=n.checked!==null?`<span class="obs-cb${n.checked?' on':''}" data-obs-cb-line="${n.lineIdx}" role="checkbox" aria-checked="${n.checked}" tabindex="0" title="Toggle done">${n.checked?'✓':''}</span>`:'';
+        return `<li class="obs-li${hasKids?' folded':''}"><div class="obs-li-row">${fold}${mk}${cb}<span class="obs-li-tx${n.checked?' done':''}">${obsMdInline(n.text)}<span class="obs-dots">…</span></span></div>${renderNodes(n.children,false)}</li>`;
       }).join('')}</ul>`;
     };
     return renderNodes(root.children,true);
@@ -17083,9 +17098,96 @@ function obsMd(raw){
   }
   return out.join('');
 }
+function obsParseVisualLines(text){
+  return String(text||'').replace(/\r\n?/g,'\n').split('\n').map(raw=>{
+    const lm=/^([ \t]*)(?:(\d+)\.|([-*+]))[ \t]+(.*)$/.exec(raw);
+    if(lm){
+      let ind=0;for(const ch of lm[1])ind+=ch==='\t'?1:0.25;
+      const depth=Math.min(6,Math.round(ind));
+      const num=lm[2]||'',bul=lm[3]||'';
+      const cbm=/^\[([ xX])\]\s*(.*)$/.exec(lm[4]);
+      if(cbm)return {kind:'task',depth,prefix:num?num+'.':'-',done:cbm[1].toLowerCase()==='x',text:cbm[2]};
+      return {kind:'list',depth,prefix:num?num+'.':(bul||'-'),done:false,text:lm[4]};
+    }
+    const hm=/^(#{1,6})\s+(.*)$/.exec(raw);
+    if(hm)return {kind:'head',depth:0,prefix:hm[1],done:false,text:hm[2].replace(/^\*\*(.*)\*\*$/,'$1')};
+    return {kind:'text',depth:0,prefix:'',done:false,text:raw};
+  });
+}
+function obsSerializeVisualLines(rows){
+  return rows.map(r=>{
+    const pad='\t'.repeat(Math.max(0,r.depth||0));
+    if(r.kind==='task')return `${pad}${r.prefix||'-'} [${r.done?'x':' '}] ${r.text}`;
+    if(r.kind==='list')return `${pad}${r.prefix||'-'} ${r.text}`;
+    if(r.kind==='head')return `${r.prefix||'##'} ${r.text}`;
+    return r.text;
+  }).join('\n');
+}
+function obsVisualEditorHTML(text){
+  const rows=obsParseVisualLines(text);
+  return `<div class="obs-ved" id="obs-ved">${rows.map((r,i)=>`<div class="obs-vrow${r.kind==='head'?' is-h':''}${r.kind==='task'&&r.done?' is-done':''}" data-vi="${i}" style="padding-left:${6+(r.depth||0)*18}px">
+    ${r.kind==='task'?`<input type="checkbox" class="ov-done-cb" data-vcb="${i}"${r.done?' checked':''} aria-label="Done">`:r.kind==='head'?`<span class="nt-tag" style="font-size:10px">${esc(r.prefix)}</span>`:r.kind==='list'?`<span class="mut" style="font-size:12px;min-width:14px">${esc(r.prefix)}</span>`:''}
+    <input type="text" data-vin="${i}" value="${esc(r.text)}" placeholder="${r.kind==='head'?'Heading…':r.kind==='task'?'Task…':'Write here…'}">
+    <div class="obs-vacts">
+      <button type="button" class="obs-vbtn" data-va="out" data-vi="${i}" title="Outdent">←</button>
+      <button type="button" class="obs-vbtn" data-va="ind" data-vi="${i}" title="Indent">→</button>
+      <button type="button" class="obs-vbtn" data-va="task" data-vi="${i}" title="Toggle checkbox">☑</button>
+      <button type="button" class="obs-vbtn" data-va="del" data-vi="${i}" title="Delete line">✕</button>
+    </div>
+  </div>`).join('')}</div>
+  <div class="obs-vbar">
+    <button type="button" class="chip nt-pre" data-va="add-task">＋ Add task</button>
+    <button type="button" class="chip nt-pre" data-va="add-head">＋ Add heading</button>
+    <button type="button" class="chip nt-pre" data-va="add-text">＋ Add line</button>
+  </div>`;
+}
+function obsBindVisualEditor(root,state){
+  if(!root||!state?.editor)return;
+  const rows=obsParseVisualLines(state.editor.text||'');
+  const sync=()=>{state.editor.text=obsSerializeVisualLines(rows);const sb=root.closest('.obs-ed-grid')?.querySelector('.obs-q-sub');if(sb){const bytes=new Blob([state.editor.text]).size;sb.textContent=`${obsFmtBytes(bytes)} / 250 KB (${bytes>OBS_NOTE_MAX_BYTES?'local-only, over cloud limit':obsFmtBytes(Math.max(0,OBS_NOTE_MAX_BYTES-bytes))+' left'})`}};
+  root.addEventListener('input',ev=>{
+    const inp=ev.target.closest('[data-vin]');if(!inp)return;
+    const i=+inp.dataset.vin;if(rows[i]){rows[i].text=inp.value;sync()}
+  });
+  root.addEventListener('change',ev=>{
+    const cb=ev.target.closest('[data-vcb]');if(!cb)return;
+    const i=+cb.dataset.vcb;if(rows[i]){rows[i].done=cb.checked;cb.closest('.obs-vrow')?.classList.toggle('is-done',cb.checked);sync()}
+  });
+  root.parentElement?.addEventListener('click',ev=>{
+    const b=ev.target.closest('[data-va]');if(!b)return;
+    const act=b.dataset.va,i=b.dataset.vi!==undefined?+b.dataset.vi:-1;
+    if(act==='out'&&rows[i]){rows[i].depth=Math.max(0,(rows[i].depth||0)-1);sync();obsidianDraw(state);return}
+    if(act==='ind'&&rows[i]){rows[i].depth=Math.min(6,(rows[i].depth||0)+1);if(rows[i].kind==='text'){rows[i].kind='list';rows[i].prefix='-'}sync();obsidianDraw(state);return}
+    if(act==='task'&&rows[i]){rows[i].kind=rows[i].kind==='task'?'text':'task';if(rows[i].kind==='task'&&!rows[i].prefix)rows[i].prefix='-';sync();obsidianDraw(state);return}
+    if(act==='del'&&rows[i]){rows.splice(i,1);sync();obsidianDraw(state);return}
+    if(act==='add-task'){rows.push({kind:'task',depth:0,prefix:'-',done:false,text:''});sync();obsidianDraw(state);setTimeout(()=>document.querySelector(`[data-vin="${rows.length-1}"]`)?.focus(),20);return}
+    if(act==='add-head'){rows.push({kind:'head',depth:0,prefix:'##',done:false,text:''});sync();obsidianDraw(state);setTimeout(()=>document.querySelector(`[data-vin="${rows.length-1}"]`)?.focus(),20);return}
+    if(act==='add-text'){rows.push({kind:'text',depth:0,prefix:'',done:false,text:''});sync();obsidianDraw(state);setTimeout(()=>document.querySelector(`[data-vin="${rows.length-1}"]`)?.focus(),20);return}
+  });
+}
 function obsBindMdInteractions(root,state){
   if(!root)return;
-  root.addEventListener('click',ev=>{
+  root.addEventListener('click',async ev=>{
+    const cb=ev.target.closest('[data-obs-cb-line]');
+    if(cb&&state?.note&&!state.editor){
+      const idx=+cb.dataset.obsCbLine;
+      const lines=String(state.note.text||'').replace(/\r\n?/g,'\n').split('\n');
+      if(lines[idx]!==undefined){
+        const wasDone=/\[[xX]\]/.test(lines[idx]);
+        lines[idx]=wasDone?lines[idx].replace(/\[[xX]\]/,'[ ]'):lines[idx].replace(/\[ \]/,'[x]');
+        const nextText=lines.join('\n');
+        state.note.text=nextText;
+        cb.classList.toggle('on',!wasDone);
+        cb.textContent=wasDone?'':'✓';
+        cb.setAttribute('aria-checked',String(!wasDone));
+        cb.closest('.obs-li-row')?.querySelector('.obs-li-tx')?.classList.toggle('done',!wasDone);
+        /* Persist toggle directly to Obsidian vault / cloud */
+        state.editor={isNew:false,origPath:state.note.path,text:nextText,tab:'visual'};
+        await obsidianSaveNote(state);
+        state.editor=null;
+        return;
+      }
+    }
     const f=ev.target.closest('[data-obs-fold]');
     if(f){f.closest('.obs-li')?.classList.toggle('folded');return}
     const w=ev.target.closest('[data-obs-wiki]');
@@ -17149,66 +17251,14 @@ function obsidianDraw(state){
   const folder=state.folder,focus=document.activeElement?.id==='obs-query',note=state.note,ed=state.editor;
   const pendN=(folder?.notes||[]).filter(n=>n.pending).length;
   const dirs=[...new Set((folder?.notes||[]).map(n=>n.path.includes('/')?n.path.slice(0,n.path.lastIndexOf('/')):'').filter(Boolean))].sort();
-  let mainSection='';
-  if(ed){
-    const curDir=ed.folder||'';
-    const isCustom=curDir==='__custom__'||(curDir&&!dirs.includes(curDir));
-    mainSection=`<section class="zone obs-preview">
-      <div class="obs-vhead">
-        <div class="row" style="align-items:center;gap:8px"><button type="button" class="btn alt ov-hico" data-a="obs-ed-cancel" title="Cancel" aria-label="Cancel">${ic('chevl')}</button><h3 style="margin:0">${ed.isNew?'New Obsidian note':'Edit note'}</h3></div>
-        <div class="tt-seg" role="group" aria-label="Editor view">
-          <button type="button" class="${ed.tab!=='preview'?'on':''}" data-a="obs-ed-tab" data-v="write">Write</button>
-          <button type="button" class="${ed.tab==='preview'?'on':''}" data-a="obs-ed-tab" data-v="preview">Preview</button>
-        </div>
-      </div>
-      <div class="obs-ed-grid">
-        ${ed.isNew?`<div class="obs-ed-tpls"><span class="mut" style="font-size:12px;font-weight:600">Template:</span>
-          <button type="button" class="chip" data-a="obs-ed-tpl" data-v="blank">Blank</button>
-          <button type="button" class="chip" data-a="obs-ed-tpl" data-v="reminder">Reminder</button>
-          <button type="button" class="chip" data-a="obs-ed-tpl" data-v="guide">Study Guide</button>
-          <button type="button" class="chip" data-a="obs-ed-tpl" data-v="instruction">Instruction</button>
-        </div>
-        <div class="obs-ed-row">
-          <label class="field">Folder<select id="obs-ed-folder"><option value=""${!curDir?' selected':''}>Vault root</option>${dirs.map(d=>`<option value="${esc(d)}"${curDir===d?' selected':''}>${esc(d)}</option>`).join('')}<option value="__custom__"${isCustom?' selected':''}>+ Custom folder…</option></select></label>
-          <label class="field">File name (.md)<input id="obs-ed-name" type="text" maxlength="100" placeholder="e.g. Week 9 Study Plan" value="${esc(ed.name||'')}"></label>
-        </div>
-        <label class="field" id="obs-ed-cwrap"${isCustom?'':' hidden'}>Custom folder path<input id="obs-ed-custom" type="text" maxlength="120" placeholder="e.g. N_Year 2 Sem 2/AML" value="${esc(isCustom&&curDir!=='__custom__'?curDir:'')}"></label>`
-        :`<p class="mut" style="margin:0;font-size:12.5px">Editing: <b>${esc(ed.origPath)}</b></p>`}
-        ${ed.tab==='preview'?`<div class="obs-ed-pv obs-md">${obsMd(ed.text||'*Nothing to preview yet.*')}</div>`:`<textarea id="obs-ed-text" class="obs-ed-ta" placeholder="Write Markdown notes, checklists (- [ ]), guides, or reminders…">${esc(ed.text||'')}</textarea>`}
-        <div class="row" style="justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
-          <div style="display:grid;gap:2px"><small class="mut">${folder?.handle?'Writes directly to your Obsidian folder':'Saves to cloud · writes to Obsidian when laptop syncs'}</small>${obsNoteSizeBadge(ed.text||'')}</div>
-          <div class="row" style="gap:8px"><button type="button" class="btn alt" data-a="obs-ed-cancel">Cancel</button><button type="button" class="btn" data-a="obs-ed-save"${state.busy?' disabled':''}>Save to Obsidian</button></div>
-        </div>
-      </div>
-    </section>`;
-  }else if(note){
-    const vaultName=folder?.name||'Obsidian Note Taker (NYP Edition)';
-    const obsUri=`obsidian://open?vault=${encodeURIComponent(vaultName)}&file=${encodeURIComponent(note.path.replace(/\.md$/i,''))}`;
-    mainSection=`<section class="zone obs-preview">
-      <div class="obs-vhead">
-        <button type="button" class="btn alt ov-hico" data-a="obs-list" title="All notes" aria-label="All notes">${ic('chevl')}</button>
-        <div class="row">
-          <button type="button" class="btn alt ov-hico" data-a="obs-edit" title="Edit note" aria-label="Edit note">${ic('pencil')}</button>
-          <a class="btn alt ov-hico" href="${obsUri}" title="Open in Obsidian app" aria-label="Open in Obsidian app" style="text-decoration:none">${ic('obsidian')}</a>
-          <button type="button" class="btn" style="min-height:40px;padding:0 14px;font-size:13.5px" data-a="obs-quiz" title="${PROJ?'Write quiz questions from this note into '+esc(PROJ.name):'Make a quiz from this note'}">Make quiz</button>
-        </div>
-      </div>
-      <div class="obs-note-head">
-        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><h3>${esc(note.path.split('/').pop().replace(/\.md$/i,''))}</h3>${note.pending?'<span class="obs-pend">Pending laptop write</span>':obsCloudReady()?'<span class="obs-sync-tag">Cloud backed up</span>':''}${obsNoteSizeBadge(note.text||'')}</div>
-        <p class="obs-note-path">${esc(note.path)}</p>
-      </div>
-      <div class="obs-content obs-md">${obsMd(note.text)}</div>
-    </section>`;
-  }else if(folder){
-    mainSection=`<section class="zone obs-preview">
+  const mainSection=folder?`<section class="zone obs-preview">
       <div class="obs-tbar">
         <input id="obs-query" type="search" value="${esc(state.query)}" placeholder="Search notes or folders…" aria-label="Search notes or folders">
         <button type="button" class="chip nt-pre" data-a="obs-exp-all" title="Expand all folders">Expand</button>
         <button type="button" class="chip nt-pre" data-a="obs-col-all" title="Collapse all folders">Collapse</button>
       </div>
       <div id="obs-list" class="obs-ftree"></div>
-    </section>`;
-  }
+    </section>`:'';
   app.innerHTML=`<div class="dashboard-head ov-head-row"><div><h2 style="display:flex;align-items:center;gap:8px">${ic('obsidian')} <span>Obsidian</span></h2><p class="mut">${folder?`${esc(folder.name)} · ${folder.notes.length} note${folder.notes.length===1?'':'s'}${pendN?` · ${pendN} pending`:''}`:'Two-way Markdown notes &amp; cloud backup'}</p></div>
     <div class="row"><button type="button" class="btn ov-hico" data-a="obs-new" title="New Markdown note" aria-label="New Markdown note">＋</button><button type="button" class="btn alt ov-hico" data-a="projects" title="Back to Projects" aria-label="Back to Projects">${ic('folder')}</button></div></div>
     <div class="lf-bar"><div class="lf-bar-info"><b>${folder?.handle?`Linked vault: ${esc(folder.name)}`:folder?`☁️ Cloud vault: ${esc(folder.name)}`:mobileNav.matches?'☁️ Phone Cloud Sync (no local folder needed)':'Obsidian vault folder'}</b><span class="lf-path" title="${esc(OBS_DEF_PATH)}">${mobileNav.matches&&!folder?.handle?'Tap 🔄 to pull notes uploaded from your laptop':'Default: '+esc(lfShortPath(OBS_DEF_PATH))}</span></div>
@@ -17223,8 +17273,84 @@ function obsidianDraw(state){
     <input id="obs-folder" type="file" webkitdirectory multiple hidden>
     ${state.message?`<p class="mut ov-msg" role="status">${esc(state.message)}</p>`:''}
     ${mainSection}`;
-  if(folder&&!note&&!ed)obsidianRows(state);
-  obsBindMdInteractions(app.querySelector('.obs-md'),state);
+  if(folder)obsidianRows(state);
+  document.getElementById('obs-pop-bd')?.remove();
+  if(ed||note){
+    const bd=document.createElement('div');bd.id='obs-pop-bd';bd.className='ov-mbd';
+    if(ed){
+      const curDir=ed.folder||'';
+      const isCustom=curDir==='__custom__'||(curDir&&!dirs.includes(curDir));
+      const tab=ed.tab||'visual';
+      bd.innerHTML=`<div class="ov-mcard obs-pop-card" role="dialog" aria-modal="true" aria-label="${ed.isNew?'New Obsidian note':'Edit note'}">
+        <div class="obs-vhead" style="margin-bottom:0">
+          <div class="row" style="align-items:center;gap:8px"><h3 style="margin:0">${ed.isNew?'New Obsidian note':'Edit note'}</h3></div>
+          <div class="row" style="gap:8px;align-items:center">
+            <div class="tt-seg" role="group" aria-label="Editor view">
+              <button type="button" class="${tab==='visual'?'on':''}" data-a="obs-ed-tab" data-v="visual">Visual</button>
+              <button type="button" class="${tab==='write'?'on':''}" data-a="obs-ed-tab" data-v="write">Markdown</button>
+              <button type="button" class="${tab==='preview'?'on':''}" data-a="obs-ed-tab" data-v="preview">Preview</button>
+            </div>
+            <button type="button" class="ov-mx" data-a="obs-ed-cancel" aria-label="Close">✕</button>
+          </div>
+        </div>
+        <div class="obs-pop-scroll">
+          <div class="obs-ed-grid" style="margin-top:0">
+            ${ed.isNew?`<div class="obs-ed-tpls"><span class="mut" style="font-size:12px;font-weight:600">Template:</span>
+              <button type="button" class="chip" data-a="obs-ed-tpl" data-v="blank">Blank</button>
+              <button type="button" class="chip" data-a="obs-ed-tpl" data-v="reminder">Reminder</button>
+              <button type="button" class="chip" data-a="obs-ed-tpl" data-v="guide">Study Guide</button>
+              <button type="button" class="chip" data-a="obs-ed-tpl" data-v="instruction">Instruction</button>
+            </div>
+            <div class="obs-ed-row">
+              <label class="field">Folder<select id="obs-ed-folder"><option value=""${!curDir?' selected':''}>Vault root</option>${dirs.map(d=>`<option value="${esc(d)}"${curDir===d?' selected':''}>${esc(d)}</option>`).join('')}<option value="__custom__"${isCustom?' selected':''}>+ Custom folder…</option></select></label>
+              <label class="field">File name (.md)<input id="obs-ed-name" type="text" maxlength="100" placeholder="e.g. Week 9 Study Plan" value="${esc(ed.name||'')}"></label>
+            </div>
+            <label class="field" id="obs-ed-cwrap"${isCustom?'':' hidden'}>Custom folder path<input id="obs-ed-custom" type="text" maxlength="120" placeholder="e.g. N_Year 2 Sem 2/AML" value="${esc(isCustom&&curDir!=='__custom__'?curDir:'')}"></label>`
+            :`<p class="mut" style="margin:0;font-size:12.5px">Editing: <b>${esc(ed.origPath)}</b></p>`}
+            ${tab==='visual'?obsVisualEditorHTML(ed.text||''):tab==='preview'?`<div class="obs-ed-pv obs-md">${obsMd(ed.text||'*Nothing to preview yet.*')}</div>`:`<textarea id="obs-ed-text" class="obs-ed-ta" placeholder="Write Markdown notes, checklists (- [ ]), guides, or reminders…">${esc(ed.text||'')}</textarea>`}
+          </div>
+        </div>
+        <div class="row" style="justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding-top:8px;border-top:1px solid var(--line)">
+          <div style="display:grid;gap:2px"><small class="mut">${folder?.handle?'Writes directly to your Obsidian folder':'Saves to cloud · writes to Obsidian when laptop syncs'}</small>${obsNoteSizeBadge(ed.text||'')}</div>
+          <div class="row" style="gap:8px"><button type="button" class="btn alt" data-a="obs-ed-cancel">Cancel</button><button type="button" class="btn" data-a="obs-ed-save"${state.busy?' disabled':''}>Save to Obsidian</button></div>
+        </div>
+      </div>`;
+      document.body.append(bd);
+      obsBindVisualEditor(bd.querySelector('#obs-ved'),state);
+      obsBindMdInteractions(bd.querySelector('.obs-md'),state);
+    }else if(note){
+      const vaultName=folder?.name||'Obsidian Note Taker (NYP Edition)';
+      const obsUri=`obsidian://open?vault=${encodeURIComponent(vaultName)}&file=${encodeURIComponent(note.path.replace(/\.md$/i,''))}`;
+      bd.innerHTML=`<div class="ov-mcard obs-pop-card" role="dialog" aria-modal="true" aria-label="${esc(note.path)}">
+        <div class="obs-vhead" style="margin-bottom:0">
+          <div style="min-width:0;display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+            <h3 style="margin:0;font-size:18px">${esc(note.path.split('/').pop().replace(/\.md$/i,''))}</h3>
+            ${note.pending?'<span class="obs-pend">Pending laptop write</span>':obsCloudReady()?'<span class="obs-sync-tag">Cloud backed up</span>':''}
+            ${obsNoteSizeBadge(note.text||'')}
+          </div>
+          <div class="row" style="gap:6px;flex-wrap:nowrap">
+            <button type="button" class="chip nt-pre" id="obs-pop-fold-all" title="Expand or collapse all sections">Expand all</button>
+            <button type="button" class="btn alt ov-hico" data-a="obs-edit" title="Edit note" aria-label="Edit note">${ic('pencil')}</button>
+            <a class="btn alt ov-hico" href="${obsUri}" title="Open in Obsidian app" aria-label="Open in Obsidian app" style="text-decoration:none">${ic('obsidian')}</a>
+            <button type="button" class="btn" style="min-height:36px;padding:0 12px;font-size:13px" data-a="obs-quiz" title="${PROJ?'Write quiz questions from this note into '+esc(PROJ.name):'Make a quiz from this note'}">Make quiz</button>
+            <button type="button" class="ov-mx" data-a="obs-list" aria-label="Close">✕</button>
+          </div>
+        </div>
+        <p class="obs-note-path" style="margin:-6px 0 0">${esc(note.path)}</p>
+        <div class="obs-pop-scroll"><div class="obs-content obs-md" style="margin-top:4px">${obsMd(note.text)}</div></div>
+      </div>`;
+      document.body.append(bd);
+      obsBindMdInteractions(bd.querySelector('.obs-md'),state);
+      bd.querySelector('#obs-pop-fold-all')?.addEventListener('click',ev=>{
+        const btn=ev.currentTarget;
+        const items=[...bd.querySelectorAll('.obs-md .obs-li')].filter(li=>li.querySelector(':scope>.obs-tree'));
+        const anyFolded=items.some(li=>li.classList.contains('folded'));
+        items.forEach(li=>li.classList.toggle('folded',!anyFolded));
+        btn.textContent=anyFolded?'Collapse all':'Expand all';
+      });
+    }
+    bd.addEventListener('click',ev=>{if(ev.target===bd){state.openPath=null;state.note=null;state.editor=null;bd.remove()}});
+  }
   if(focus)document.getElementById('obs-query')?.focus({preventScroll:true});
 }
 async function obsidianOpen(){
@@ -17271,15 +17397,14 @@ async function obsidianAction(action,path){
   if(action==='obs-col-all'){obsSaveDirs(new Set());obsidianRows(state);return}
   if(action==='obs-sync')return obsidianSync(state);
   if(action==='obs-new'){
-    state.editor={isNew:true,folder:'',name:'',text:'',tab:'write'};
+    state.editor={isNew:true,folder:'',name:'',text:'',tab:'visual'};
     state.message='';obsidianDraw(state);
     document.getElementById('obs-ed-name')?.focus();
     return;
   }
   if(action==='obs-edit'&&state.note){
-    state.editor={isNew:false,origPath:state.note.path,text:state.note.text||'',tab:'write'};
+    state.editor={isNew:false,origPath:state.note.path,text:state.note.text||'',tab:'visual'};
     state.message='';obsidianDraw(state);
-    document.getElementById('obs-ed-text')?.focus();
     return;
   }
   if(action==='obs-ed-cancel'){state.editor=null;obsidianDraw(state);return}
@@ -17287,16 +17412,15 @@ async function obsidianAction(action,path){
     const ta=document.getElementById('obs-ed-text');if(ta)state.editor.text=ta.value;
     const nm=document.getElementById('obs-ed-name');if(nm)state.editor.name=nm.value;
     const fl=document.getElementById('obs-ed-folder');if(fl)state.editor.folder=fl.value==='__custom__'?(document.getElementById('obs-ed-custom')?.value||'__custom__'):fl.value;
-    state.editor.tab=path==='preview'?'preview':'write';
+    state.editor.tab=['visual','write','preview'].includes(path)?path:'visual';
     obsidianDraw(state);return;
   }
   if(action==='obs-ed-tpl'&&state.editor){
     const nm=document.getElementById('obs-ed-name')?.value||state.editor.name||'';
     state.editor.name=nm;
     state.editor.text=obsTemplateText(path,nm);
-    state.editor.tab='write';
+    state.editor.tab='visual';
     obsidianDraw(state);
-    document.getElementById('obs-ed-text')?.focus();
     return;
   }
   if(action==='obs-ed-save'&&state.editor){
