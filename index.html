@@ -405,11 +405,14 @@ h1:focus,h2:focus,h3:focus,[tabindex="-1"]:focus{outline:none}.start-timer b{dis
 .nt-row.tt{border-left:3px solid var(--co)}
 .nt-row.done{opacity:.55}.nt-row.done b{text-decoration:line-through;color:var(--mut)}
 .nt-row-b{flex:1;min-width:0;display:grid;gap:3px}
-.nt-row-b b{font-size:13.5px;line-height:1.35;overflow-wrap:anywhere}
+.nt-row-b.nt-click{cursor:pointer}
+.nt-row-b.nt-click:hover b{color:var(--co)}
+.nt-row-b b{font-size:13.5px;line-height:1.35;overflow-wrap:anywhere;transition:color .15s}
 .nt-row-desc{font-size:12px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .nt-row-b small{font-size:11.5px;color:var(--mut);display:flex;flex-wrap:wrap;align-items:center;gap:5px}
-.nt-acts{display:flex;align-items:center;gap:5px;flex:none}
-.nt-ic{width:32px!important;height:32px!important;min-width:32px!important;min-height:32px!important;padding:0!important;border-radius:9px!important;display:inline-flex!important;align-items:center;justify-content:center}
+.nt-acts{display:flex;align-items:center;gap:6px;flex:none}
+.nt-ic{width:34px!important;height:34px!important;min-width:34px!important;min-height:34px!important;padding:0!important;border-radius:10px!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;line-height:0!important}
+.nt-ic svg{margin:0!important;display:block!important;flex:none}
 .nt-grp{display:inline-flex;align-items:center;gap:5px;flex-wrap:wrap}
 .nt-vsep{width:1px;height:20px;background:var(--line);margin:0 2px}
 .nt-det-ta{width:100%;min-height:84px;padding:9px 11px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:13px;line-height:1.5;resize:vertical}
@@ -24142,13 +24145,12 @@ function notePage(){
   const pending=selListAll.filter(x=>!x.done).length+selTTAll.filter(e=>!ovIsDone(e)).length;
   const noteRowHTML=(it,showDate=false)=>`<li class="nt-row${it.done?' done':''}">
     <input type="checkbox" class="ov-done-cb" data-np-chk="${esc(it.id)}"${it.done?' checked':''} aria-label="Mark done">
-    <div class="nt-row-b">
+    <div class="nt-row-b nt-click" data-np="view" data-v="${esc(it.id)}" role="button" tabindex="0" title="View details">
       <b>${esc(it.text)}</b>
       ${it.desc?`<span class="nt-row-desc">${esc(it.desc)}</span>`:''}
       <small>${showDate?`<button type="button" class="chip nt-pre" data-np="goto" data-v="${esc(it.day)}">${esc(fmtShort(it.day))}</button>`:''}${it.time?`<span>🔔 ${esc(it.time==='23:59'?'23:59':ntFmtTime12(it.time)||it.time)}</span>`:'<span>Note</span>'}${it.notified&&!it.done?'<span>· Reminded</span>':''}</small>
     </div>
     <div class="nt-acts">
-      <button type="button" class="btn alt nt-ic" data-np="view" data-v="${esc(it.id)}" title="View details" aria-label="View details">${ic('eye')}</button>
       <button type="button" class="btn alt nt-ic" data-np="edit" data-v="${esc(it.id)}" title="Edit note" aria-label="Edit note">${ic('pencil')}</button>
       <button type="button" class="btn alt nt-ic" data-np="del" data-v="${esc(it.id)}" title="Delete" aria-label="Delete">${ic('trash')}</button>
     </div>
@@ -24213,7 +24215,8 @@ function notePage(){
   });
   app.querySelector('#np-text')?.addEventListener('input',ev=>{NT_PAGE.draftText=ev.target.value});
   app.querySelector('#np-desc')?.addEventListener('input',ev=>{NT_PAGE.draftDesc=ev.target.value});
-  app.querySelectorAll('[data-np]').forEach(b=>b.addEventListener('click',()=>{
+  app.querySelectorAll('[data-np]').forEach(b=>b.addEventListener('click',ev=>{
+    ev.stopPropagation();
     const act=b.dataset.np,v=b.dataset.v||'';
     if(act==='prev'){NT_PAGE.date=shiftDay(NT_PAGE.date,-1);notePage();return}
     if(act==='next'){NT_PAGE.date=shiftDay(NT_PAGE.date,1);notePage();return}
