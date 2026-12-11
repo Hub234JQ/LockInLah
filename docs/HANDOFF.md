@@ -24,6 +24,11 @@ Codex and Claude use this file to coordinate changes on the shared GitHub reposi
   - **Verified:** `node --check` and headless Edge screenshots at 375 px with 3 tabs (`fun` raised), 5 tabs (`manga` raised in center, not `fun`), and 4 tabs (none raised); zero errors.
 - **Desktop overview stat cards check (`1440 px`)** (Antigravity). Visually verified the new KPI stat cards (`0%` progress ring, footer hints, muted empty states) at 1440 px: all 4 KPI cards align cleanly at equal height (160 px), zero horizontal overflow, zero console errors.
 
+## Latest Manga changes
+
+- **Sources and settings** — Use one searchable source grid to browse or manage sources. The desktop grid uses five columns and up to 25 sources per page. New links use one URL field. Existing saved names, covers and feed types are preserved. Worker configuration is available under Manga → More.
+- **Activity and MangaHere** — Activity shows Updates and History individually. Manga search uses one clear control. The live request returned HTTP 502 with a same-origin framing restriction. The failed embed was replaced with website links while preserving saved titles.
+
 ## 11 December 2026
 
 - **Manga sidebar and source reading** — Manga navigation uses a left sidebar on desktop and a bottom bar on phones. MangaHere appears without a Worker and keeps its own reader, search, latest releases and saved MangaHere links inside LockInLah using a sandboxed iframe. WeebCentral continues through the Manga Worker and built-in reader, and shows an update message if the Worker lacks its route. Chromium at 375, 768 and 1440 px verified the sidebar and bottom navigation, search-to-chapter navigation with captured MangaHere pages, and the WeebCentral reader with Worker fixtures. Cloud denied access to MangaHere’s asset host and the deployed Worker, so live page images and the production WeebCentral connection remain unverified.
