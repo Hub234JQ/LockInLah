@@ -668,7 +668,8 @@ h1:focus,h2:focus,h3:focus,[tabindex="-1"]:focus{outline:none}.start-timer b{dis
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 html.no-games [data-page="games"],html.no-games #nav-fun-grp,html.no-games #nav-fun-sub,html.no-games [data-a="leaderboard"],html.no-games .pf-stat-anime,html.no-games [data-a="fr-challenge"],html.no-games [data-a="fr-chess-guest"],
 html.no-obs [data-a="obs-open"],html.no-ai [data-a="np-method"][data-v="built-in"],html.no-ai #chatpanel,html.no-ai .chatfab,html.no-ai [data-a="quiz-gen"],html.no-ai [data-a="ai-settings"]{display:none!important}
-html.no-games .pf-stats{grid-template-columns:repeat(2,minmax(0,1fr))}html.no-manga [data-a="manga"],html.no-manga [data-page="manga"]{display:none!important}.feat-off{text-align:center;padding:28px 18px}.feat-off h2{margin:0 0 6px}.feat-off .btn{margin-top:12px}
+html.no-games .pf-stats{grid-template-columns:repeat(2,minmax(0,1fr))}html.no-manga [data-a="manga"],html.no-manga [data-page="manga"]{display:none!important}
+body:not(.is-admin) [data-a="manga"],body:not(.is-admin) [data-page="manga"],body:not(.is-admin) [data-a="aw-open-hub"],body:not(.is-admin) [data-page="anime-watch"]{display:none!important}.feat-off{text-align:center;padding:28px 18px}.feat-off h2{margin:0 0 6px}.feat-off .btn{margin-top:12px}
 .feat-row{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;padding:12px 0;border-top:1px solid var(--line)}.feat-row:first-of-type{border-top:0}
 .feat-row h4{margin:0 0 3px;font-size:15px}.feat-row p{margin:0;font-size:13px}.feat-row .feat-offtxt{margin-top:4px;opacity:.85}
 .feat-sw{flex:none;min-width:64px}
@@ -4163,7 +4164,8 @@ function mobSavedState(){
 function mobGetDraft(){if(!MOB_DRAFT)MOB_DRAFT=mobSavedState();return MOB_DRAFT}
 function mobIsDirty(d,s){return d.deskSp!==s.deskSp||d.mobSp!==s.mobSp||d.nav.join(',')!==s.nav.join(',')}
 function mobIsDefault(d){return d.deskSp==='overview'&&!d.mobSp&&d.nav.join(',')===MOB_DEF_NAV.join(',')}
-const MOB_START_OPTS=()=>[['overview','Project','folder'],['home','Quiz','book'],['tracker','Tracker','clipboard'],['timetable','Timetable','calendar'],...(FEAT.games?[['games','Games','gamepad']]:[]),...(FEAT.games&&FEAT.manga?[['manga','Manga','book']]:[]),...(FEAT.games?[['anime-watch','Anime','tv']]:[]),['profile','Profile','user']];
+const canMediaAdmin=()=>typeof ISADMIN!=='undefined'&&!!ISADMIN;
+const MOB_START_OPTS=()=>[['overview','Project','folder'],['home','Quiz','book'],['tracker','Tracker','clipboard'],['timetable','Timetable','calendar'],...(FEAT.games?[['games','Games','gamepad']]:[]),...(canMediaAdmin()&&FEAT.games&&FEAT.manga?[['manga','Manga','book']]:[]),...(canMediaAdmin()&&FEAT.games?[['anime-watch','Anime','tv']]:[]),['profile','Profile','user']];
 const MOB_NAV_POOL=[['overview','Project','folder'],['home','Quiz','book'],['tracker','Tracker','clipboard'],['timetable','Timetable','calendar'],['fun','Fun','star'],['games','Games','gamepad'],['manga','Manga','book'],['anime-watch','Anime','tv'],['karaoke','K Sing','music'],['rhythm','Rhythm','zap'],['profile','Profile','user']];
 function appearance(){
   const {theme,themeMode}=document.documentElement.dataset;
@@ -9561,7 +9563,7 @@ function animeHubPage(){
   const tiles=[
     gameTileHTML('anime-play','tv','Anime quiz','Scenes, characters and openings.','anime-play',last),
     gameTileHTML('arc-karaoke','music','K Sing · Anime Music','K Sing with English lyrics, Phone Mic & 4-lane Anime Rhythm.','arc-karaoke',last),
-    ...(guest?[]:[gameTileHTML('aw-open-hub','film','Anime Watch','Browse anime, watch episodes and open Downloads.','anime-watch')])
+    ...(canMediaAdmin()?[gameTileHTML('aw-open-hub','film','Anime Watch','Browse anime, watch episodes and open Downloads.','anime-watch')]:[])
   ].join('');
   app.innerHTML=`<div class="gm-page">
     <header class="dashboard-head gm-head"><div class="row" style="align-items:center;gap:12px;flex-wrap:nowrap"><button type="button" class="backbtn" data-a="games" title="Back to Games" aria-label="Back to Games">${ic('chevl')}</button><h2>${ic('tv')} Anime</h2></div>${guest?'':`<button type="button" class="chip gm-coins" data-a="leaderboard" data-v="coins" aria-label="Coins leaderboard, ${coins().toLocaleString()} coins">${coinTag()}</button>`}</header>
@@ -11207,6 +11209,7 @@ function mgRenderLinkCatalog(nav){
 
 function mangaPage(){
   VIEW='manga';
+  if(!canMediaAdmin()){document.body.classList.remove('mg-shell');app.innerHTML='<section class="zone feat-off"><h2>Admin only</h2><p class="mut">Manga is only available to admins.</p><button class="btn" data-a="overview">Back to Project</button></section>';return}
   if(!FEAT.games||!FEAT.manga){document.body.classList.remove('mg-shell');app.innerHTML=featOffHTML(!FEAT.manga?'Manga':'Games');return}
   if(!document.body.classList.contains('mg-shell'))mgPush('hub');
   document.body.classList.add('mg-shell');
@@ -12267,6 +12270,7 @@ function awDownloadsHTML(){
 }
 function animeWatchPage(){
   VIEW='anime-watch';
+  if(!canMediaAdmin()){app.innerHTML='<section class="zone feat-off"><h2>Admin only</h2><p class="mut">Anime Watch is only available to admins.</p><button class="btn" data-a="overview">Back to Project</button></section>';return}
   const lib=awLib();
   if(AW.sel){
     const m=AW.sel,saved=lib[m.id],prog=saved?.progress||0,api=awApi();
@@ -16391,8 +16395,8 @@ function landing(){
   if(sp==='tracker'&&trackerUser())return trackerPage();
   if(sp==='timetable')return timetablePage();
   if(sp==='games'&&FEAT.games)return gamesPage();
-  if(sp==='manga'&&FEAT.games&&FEAT.manga)return mangaPage();
-  if(sp==='anime-watch'&&FEAT.games)return animeWatchPage();
+  if(sp==='manga'&&canMediaAdmin()&&FEAT.games&&FEAT.manga)return mangaPage();
+  if(sp==='anime-watch'&&canMediaAdmin()&&FEAT.games)return animeWatchPage();
   if(sp==='profile')return profile();
   overviewPage();
 }
@@ -21029,8 +21033,10 @@ function cmdCatalog(){
     {t:'Tracker',k:'todo tasks steps progress',cat:'Page',ic:'clipboard',go:()=>trackerPage()},
     {t:'All Timetables',k:'calendar semester schedule exams hbl y2s2 all projects',cat:'Page',ic:'calendar',go:()=>timetablePage()},
     {t:'Games',k:'fun arcade hub',cat:'Fun',ic:'gamepad',go:()=>gamesPage()},
-    {t:'Manga',k:'mihon reader chapters library',cat:'Fun',ic:'book',go:()=>mangaPage()},
-    {t:'Anime Watch',k:'stream episodes airing anilist',cat:'Fun',ic:'tv',go:()=>animeWatchPage()},
+    ...(canMediaAdmin()?[
+      {t:'Manga',k:'mihon reader chapters library',cat:'Fun',ic:'book',go:()=>mangaPage()},
+      {t:'Anime Watch',k:'stream episodes airing anilist',cat:'Fun',ic:'tv',go:()=>animeWatchPage()}
+    ]:[]),
     {t:'Anime Quiz',k:'scene opening character guess',cat:'Game',ic:'tv',go:()=>guessAction('guess-mode',{dataset:{v:'scene'}})},
     {t:'Anime Rhythm',k:'beat tapper music game',cat:'Game',ic:'zap',go:()=>arcOpen('rhythm')},
     {t:'K Sing',k:'karaoke sing lyrics english romaji pitch mic',cat:'Game',ic:'music',go:()=>arcOpen('karaoke')},
@@ -21491,7 +21497,8 @@ function mobFolderOpen(sec){
   const kids=(sec.items||[]).filter(ch=>{
     if(ch.page==='watch-folder'&&!bonusQuizOwner())return false;
     if(ch.page==='tracker'&&!trackerUser())return false;
-    if(ch.page==='manga'&&(!FEAT.games||!FEAT.manga))return false;
+    if(ch.page==='manga'&&(!canMediaAdmin()||!FEAT.games||!FEAT.manga))return false;
+    if(ch.page==='anime-watch'&&(!canMediaAdmin()||!FEAT.games))return false;
     return true;
   });
   const rows=sec.page==='overview'?[{page:'overview',label:'Project overview',icon:'folder'},...kids]:kids;
@@ -22614,9 +22621,15 @@ function ownerLinksMount(){
 let ISADMIN=false,ANIME_MANAGER=false,ADM={busy:false,rows:null,admins:new Set(),msg:'',show:false};
 async function adminCheck(){
   ISADMIN=false;ANIME_MANAGER=false;
+  document.body.classList.remove('is-admin');
   const {user,fs,db}=SY;if(!user||!fs)return;
   try{ISADMIN=(await fs.getDoc(fs.doc(db,'admins',user.uid))).exists()}catch{}
+  document.body.classList.toggle('is-admin',!!ISADMIN);
   if(ISADMIN){
+    updateNavigation();
+    if(VIEW==='games')gamesPage();
+    else if(VIEW==='manga')mangaPage();
+    else if(VIEW==='anime-watch')animeWatchPage();
     try{
       const manager=(await fs.getDocFromServer(fs.doc(db,'restrictedAnimeControl','manager'))).data();
       ANIME_MANAGER=SY.user===user&&manager?.uid===user.uid;
