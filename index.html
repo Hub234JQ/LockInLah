@@ -2226,6 +2226,13 @@ h3 small.mut{font-size:13px;font-weight:600;margin-left:6px}
 .obs-md .obs-cb{flex:none;width:16px;height:16px;margin-top:4px;border-radius:4px;border:1.5px solid var(--mut);display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;line-height:1}
 .obs-md .obs-cb.on{background:#4f86f7;border-color:#4f86f7;color:#fff}
 .obs-md .obs-li-tx{flex:1;min-width:0;overflow-wrap:anywhere}
+.obs-md [data-obs-edit-line]{cursor:text;border-radius:6px;transition:background .12s}
+.obs-md [data-obs-edit-line]:hover{background:color-mix(in srgb,var(--co) 7%,transparent)}
+.obs-md .obs-pl{display:inline}
+.obs-inline-ed{width:100%;max-width:100%;padding:3px 8px;border-radius:7px;border:1px solid color-mix(in srgb,var(--co) 65%,var(--line));background:var(--bg);color:var(--ink);font:inherit;line-height:1.45;outline:none;box-shadow:0 0 0 2px color-mix(in srgb,var(--co) 18%,transparent)}
+.obs-qadd{display:flex;gap:8px;align-items:center;margin-top:14px;padding-top:12px;border-top:1px dashed var(--line)}
+.obs-qadd input{flex:1;min-width:0;min-height:36px;padding:6px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:13.5px/1.3 inherit}
+.obs-qadd input:focus{outline:none;border-color:color-mix(in srgb,var(--co) 60%,var(--line))}
 .obs-md .obs-li-tx.done{color:var(--mut);text-decoration:line-through;text-decoration-color:color-mix(in srgb,var(--mut) 60%,transparent)}
 .obs-md .obs-tree-root{padding-left:18px}
 .obs-ed-grid{display:grid;gap:10px;margin-top:10px}
@@ -17095,7 +17102,7 @@ function obsMd(raw){
         const fold=hasKids?'<button type="button" class="obs-fold" data-obs-fold aria-label="Toggle section">▾</button>':'';
         const mk=n.num?`<span class="obs-mk">${esc(n.num)}.</span>`:(n.checked===null?'<span class="obs-mk">•</span>':'');
         const cb=n.checked!==null?`<span class="obs-cb${n.checked?' on':''}" data-obs-cb-line="${n.lineIdx}" role="checkbox" aria-checked="${n.checked}" tabindex="0" title="Toggle done">${n.checked?'✓':''}</span>`:'';
-        return `<li class="obs-li${hasKids?' folded':''}"><div class="obs-li-row">${fold}${mk}${cb}<span class="obs-li-tx${n.checked?' done':''}">${obsMdInline(n.text)}<span class="obs-dots">…</span></span></div>${renderNodes(n.children,false)}</li>`;
+        return `<li class="obs-li${hasKids?' folded':''}"><div class="obs-li-row">${fold}${mk}${cb}<span class="obs-li-tx${n.checked?' done':''}" data-obs-edit-line="${n.lineIdx}" data-obs-edit-kind="list" title="Click to edit">${obsMdInline(n.text)}<span class="obs-dots">…</span></span></div>${renderNodes(n.children,false)}</li>`;
       }).join('')}</ul>`;
     };
     return renderNodes(root.children,true);
@@ -17114,7 +17121,7 @@ function obsMd(raw){
       continue;
     }
     const hm=/^(#{1,6})\s+(.*)$/.exec(l.trim());
-    if(hm){const lv=hm[1].length;out.push(`<h${lv}>${obsMdInline(hm[2])}</h${lv}>`);i++;continue}
+    if(hm){const lv=hm[1].length;out.push(`<h${lv} data-obs-edit-line="${i}" data-obs-edit-kind="head" title="Click to edit">${obsMdInline(hm[2])}</h${lv}>`);i++;continue}
     if(/^\s*(?:-{3,}|\*{3,}|_{3,})\s*$/.test(l)){out.push('<hr>');i++;continue}
     if(l.includes('|')&&i+1<lines.length&&isTableSep(lines[i+1])){
       const hdr=splitRow(l);i+=2;
@@ -17140,9 +17147,9 @@ function obsMd(raw){
     if(isListLine(l)){out.push(parseListBlock());continue}
     const pl=[];
     while(i<lines.length&&lines[i].trim()&&!/^```/.test(lines[i].trim())&&!/^#{1,6}\s+/.test(lines[i].trim())&&!/^\s*>\s?/.test(lines[i])&&!isListLine(lines[i])&&!(lines[i].includes('|')&&i+1<lines.length&&isTableSep(lines[i+1]))){
-      pl.push(lines[i]);i++;
+      pl.push({idx:i,txt:lines[i]});i++;
     }
-    out.push(`<p>${pl.map(obsMdInline).join('<br>')}</p>`);
+    out.push(`<p>${pl.map(x=>`<span class="obs-pl" data-obs-edit-line="${x.idx}" data-obs-edit-kind="text" title="Click to edit">${obsMdInline(x.txt)}</span>`).join('<br>')}</p>`);
   }
   return out.join('');
 }
@@ -17248,6 +17255,56 @@ function obsBindMdInteractions(root,state){
       });
       if(hit)obsidianAction('obs-note',hit.path);
       else fileResult('Obsidian',`Note “${w.dataset.obsWiki}” not found in linked vault.`);
+      return;
+    }
+    /* Obsidian-style click-to-edit directly on any line without opening the full editor */
+    const edEl=ev.target.closest('[data-obs-edit-line]');
+    if(edEl&&state?.note&&!state.editor&&!ev.target.closest('a,button,input,.obs-wiki,.obs-dots,.obs-cb,.obs-fold')){
+      if(edEl.querySelector('.obs-inline-ed'))return;
+      const idx=+edEl.dataset.obsEditLine;
+      const kind=edEl.dataset.obsEditKind||'text';
+      const raw=String(state.note.text||'');
+      const eol=raw.includes('\r\n')?'\r\n':'\n';
+      const lines=raw.replace(/\r\n?/g,'\n').split('\n');
+      if(lines[idx]===undefined)return;
+      const origLine=lines[idx];
+      let prefix='',body=origLine;
+      if(kind==='list'){
+        const lm=/^([ \t]*(?:\d+\.|[-*+])[ \t]+(?:\[[ xX]\]\s*)?)(.*)$/.exec(origLine);
+        if(lm){prefix=lm[1];body=lm[2]}
+      }else if(kind==='head'){
+        const hm=/^([ \t]*#{1,6}\s+)(.*)$/.exec(origLine);
+        if(hm){prefix=hm[1];body=hm[2]}
+      }
+      const origHtml=edEl.innerHTML;
+      const inp=document.createElement('input');
+      inp.type='text';
+      inp.className='obs-inline-ed';
+      inp.value=body;
+      edEl.innerHTML='';
+      edEl.append(inp);
+      inp.focus();
+      inp.setSelectionRange(inp.value.length,inp.value.length);
+      let finished=false;
+      const finish=save=>{
+        if(finished)return;
+        finished=true;
+        const val=inp.value;
+        if(!save||val===body){edEl.innerHTML=origHtml;return}
+        const curRaw=String(state.note.text||'');
+        const curEol=curRaw.includes('\r\n')?'\r\n':'\n';
+        const curLines=curRaw.replace(/\r\n?/g,'\n').split('\n');
+        curLines[idx]=prefix+val;
+        const nextText=curLines.join(curEol);
+        state.note.text=nextText;
+        edEl.innerHTML=obsMdInline(val)+(kind==='list'?'<span class="obs-dots">…</span>':'');
+        obsidianQuickSave(state,state.note.path,nextText);
+      };
+      inp.addEventListener('keydown',ke=>{
+        if(ke.key==='Enter'){ke.preventDefault();finish(true)}
+        else if(ke.key==='Escape'){ke.preventDefault();finish(false)}
+      });
+      inp.addEventListener('blur',()=>finish(true));
     }
   });
 }
@@ -17377,7 +17434,7 @@ function obsidianDraw(state){
             ${note.pending?'<span class="obs-pend">Pending laptop write</span>':obsCloudReady()?'<span class="obs-sync-tag">Cloud backed up</span>':''}
             ${obsNoteSizeBadge(note.text||'')}
           </div>
-          <div class="row" style="gap:6px;flex-wrap:nowrap">
+          <div class="row" style="gap:6px;flex-wrap:wrap;justify-content:flex-end">
             <button type="button" class="chip nt-pre" id="obs-pop-fold-all" title="Expand or collapse all sections">Expand all</button>
             <button type="button" class="btn alt ov-hico" data-a="obs-edit" title="Edit note" aria-label="Edit note">${ic('pencil')}</button>
             <a class="btn alt ov-hico" href="${obsUri}" title="Open in Obsidian app" aria-label="Open in Obsidian app" style="text-decoration:none">${ic('obsidian')}</a>
@@ -17385,11 +17442,33 @@ function obsidianDraw(state){
             <button type="button" class="ov-mx" data-a="obs-list" aria-label="Close">✕</button>
           </div>
         </div>
-        <p class="obs-note-path" style="margin:-6px 0 0">${esc(note.path)}</p>
-        <div class="obs-pop-scroll"><div class="obs-content obs-md" style="margin-top:4px">${obsMd(note.text)}</div></div>
+        <p class="obs-note-path" style="margin:-6px 0 0">${esc(note.path)} · <span class="mut">Click any line to edit directly</span></p>
+        <div class="obs-pop-scroll">
+          <div class="obs-content obs-md" style="margin-top:4px">${obsMd(note.text)}</div>
+          <form class="obs-qadd" id="obs-qadd-form">
+            <input id="obs-qadd-in" type="text" placeholder="Quick add task or note at bottom…" autocomplete="off">
+            <button type="submit" class="chip nt-pre" data-qkind="task">＋ Task</button>
+            <button type="button" class="chip nt-pre" id="obs-qadd-line">＋ Line</button>
+          </form>
+        </div>
       </div>`;
       document.body.append(bd);
       obsBindMdInteractions(bd.querySelector('.obs-md'),state);
+      const runQuickAdd=asTask=>{
+        const inp=bd.querySelector('#obs-qadd-in');
+        const txt=(inp?.value||'').trim();if(!txt||!state.note)return;
+        const curRaw=String(state.note.text||'');
+        const curEol=curRaw.includes('\r\n')?'\r\n':'\n';
+        const line=(asTask?'- [ ] ':'')+txt;
+        const nextText=curRaw?(curRaw.endsWith('\n')?curRaw+line:curRaw+curEol+line):line;
+        state.note.text=nextText;
+        inp.value='';
+        const mdBox=bd.querySelector('.obs-md');
+        if(mdBox)mdBox.innerHTML=obsMd(nextText);
+        obsidianQuickSave(state,state.note.path,nextText);
+      };
+      bd.querySelector('#obs-qadd-form')?.addEventListener('submit',ev=>{ev.preventDefault();runQuickAdd(true)});
+      bd.querySelector('#obs-qadd-line')?.addEventListener('click',()=>runQuickAdd(false));
       bd.querySelector('#obs-pop-fold-all')?.addEventListener('click',ev=>{
         const btn=ev.currentTarget;
         const items=[...bd.querySelectorAll('.obs-md .obs-li')].filter(li=>li.querySelector(':scope>.obs-tree'));
