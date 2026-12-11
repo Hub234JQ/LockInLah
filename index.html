@@ -270,8 +270,9 @@ h1:focus,h2:focus,h3:focus,[tabindex="-1"]:focus{outline:none}.start-timer b{dis
 .ov-scard-sub{margin:0;font-size:12.5px;color:var(--mut);line-height:1.4;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .ov-scard-foot{margin-top:auto;padding-top:6px;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12.5px;color:var(--tcx,var(--co));font-weight:600}
 .ov-all-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
-.ov-all-card{background:var(--zone);border:1px solid var(--line);border-radius:14px;padding:13px 14px;display:flex;flex-direction:column;gap:7px;cursor:pointer;text-align:left;color:var(--ink);font:inherit;transition:border-color .15s,transform .15s}
-.ov-all-card:hover{border-color:color-mix(in srgb,var(--co) 55%,var(--line));transform:translateY(-1px)}
+.ov-all-card,.pf-card{background:var(--zone);border:1px solid var(--line);border-radius:14px;padding:13px 14px;min-width:0;color:var(--ink)}
+.ov-all-card{display:flex;flex-direction:column;gap:7px;cursor:pointer;text-align:left;font:inherit;transition:border-color .15s,transform .15s}
+.ov-all-card:hover,.pf-link:hover{border-color:color-mix(in srgb,var(--co) 55%,var(--line));transform:translateY(-1px)}
 .ov-all-card.cur{border-color:color-mix(in srgb,var(--co) 65%,var(--line));background:color-mix(in srgb,var(--co) 7%,var(--zone))}
 .ov-all-card b{font-size:15px}
 .ov-all-meta{display:grid;gap:3px;font-size:12px;color:var(--mut)}
@@ -292,7 +293,6 @@ h1:focus,h2:focus,h3:focus,[tabindex="-1"]:focus{outline:none}.start-timer b{dis
   .ov-list>li .ov-body-btn{flex:1 1 calc(100% - 82px)}
   .ov-acts{width:100%;justify-content:flex-end;gap:6px;padding-left:68px}
   .ov-acts .ov-ic{min-width:34px;min-height:34px;height:34px;padding:0 8px}
-  .pf-acct .chip,.pf-acct .btn{min-height:34px;padding:4px 10px;font-size:12.5px}
   .lf-bar{padding:10px 12px}
   .tt-fbar{gap:6px}
   .tt-fgrp{width:100%}
@@ -493,17 +493,12 @@ h1:focus,h2:focus,h3:focus,[tabindex="-1"]:focus{outline:none}.start-timer b{dis
 .nt-pop-acts{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
 .nt-pop-acts .chip,.nt-pop-acts .btn{min-height:30px;padding:4px 10px;font-size:12px}
 @media(max-width:480px){.nt-modal{padding:14px!important}.nt-add-row{gap:6px}.nt-add-meta{gap:5px}}
-.vc-card{max-width:460px!important;text-align:center;gap:14px!important}
-.vc-orb-wrap{display:grid;place-items:center;padding:12px 0 4px}
-.vc-orb{width:108px;height:108px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--co) 85%,#fff),var(--co));color:var(--coi);font-size:34px;box-shadow:0 0 0 0 color-mix(in srgb,var(--co) 45%,transparent);transition:transform .25s ease,background .25s ease}
-.vc-orb.listen{animation:vcPulse 1.5s ease-in-out infinite}
-.vc-orb.think{background:radial-gradient(circle at 35% 30%,#c4b5fd,#7c3aed);animation:vcPulse 1s ease-in-out infinite}
-.vc-orb.speak{background:radial-gradient(circle at 35% 30%,#6ee7b7,#10b981);animation:vcPulse 1.1s ease-in-out infinite}
-.vc-orb.idle{opacity:.82}
-@keyframes vcPulse{0%{transform:scale(1);box-shadow:0 0 0 0 color-mix(in srgb,var(--co) 45%,transparent)}60%{transform:scale(1.06);box-shadow:0 0 0 18px transparent}100%{transform:scale(1);box-shadow:0 0 0 0 transparent}}
-.vc-log{text-align:left;max-height:180px;overflow:auto;display:grid;gap:6px;padding:10px 12px;border-radius:12px;background:var(--bg);border:1px solid var(--line);font-size:13px;line-height:1.45}
-.vc-u{color:var(--mut)}.vc-a{color:var(--ink);font-weight:500}
-.vc-ctrls{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+#chvoice .svi{margin:0}
+.vc-inline{display:grid;gap:6px;padding:8px 12px;border-bottom:1px solid var(--line);background:var(--bg)}
+.vc-inline[hidden]{display:none}
+.vc-inline p{margin:0;font-size:13px;overflow-wrap:anywhere}
+.vc-inline .row{gap:6px}
+.vc-inline .chip{min-height:36px;padding:4px 9px;font-size:12px}
 .mic-qr{width:190px;height:190px;margin:0 auto;background:#fff;border-radius:12px;padding:8px;display:grid;place-items:center}
 .mic-qr svg{width:100%;height:100%}
 .mic-code{font:700 28px/1 'JetBrains Mono',monospace;letter-spacing:5px;color:var(--co);text-align:center;margin:4px 0}
@@ -1411,14 +1406,13 @@ body.chat-open #menufab:not(.open){z-index:40}
 .gm-badge{justify-self:start;font-size:11px;font-weight:700;color:var(--gm-accent);padding:2px 7px;border-radius:999px;background:color-mix(in srgb,var(--tc) 14%,transparent)}
 @media(max-width:560px){.gm-page{gap:12px}.gm-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.gm-tile{padding:12px}.gm-grid .gm-tile:last-child:nth-child(odd){grid-column:1/-1;min-height:auto}}
 /* accent cards: same colour language as the Games tiles (tinted icon, soft corner glow, coloured numbers) */
-.ov-kpi:nth-child(1),.ov-grid>.ov-card:nth-child(1),.pf-stat:nth-child(1),.pf-link:nth-child(3){--tc:#a78bfa}
-.ov-kpi:nth-child(2),.ov-grid>.ov-card:nth-child(2),.pf-stat:nth-child(2),.pf-link:nth-child(4){--tc:#34d399}
-.ov-kpi:nth-child(3),.ov-tlz,.pf-link:nth-child(2){--tc:#fbbf24}
-.ov-kpi:nth-child(4),.pf-stat:nth-child(3){--tc:#f472b6}
-.pf-link:nth-child(1){--tc:#60a5fa}
-.ov-kpi,.ov-card,.ov-tlz,.pf-stat,.pf-link{--tcx:light-dark(color-mix(in srgb,var(--tc,var(--co)) 60%,#000),var(--tc,var(--co)));background:radial-gradient(140% 100% at 100% 0%,color-mix(in srgb,var(--tc,var(--co)) 13%,transparent),transparent 62%),var(--bg);border:1px solid var(--line)}
+.ov-kpi:nth-child(1),.ov-grid>.ov-card:nth-child(1){--tc:#a78bfa}
+.ov-kpi:nth-child(2),.ov-grid>.ov-card:nth-child(2){--tc:#34d399}
+.ov-kpi:nth-child(3),.ov-tlz{--tc:#fbbf24}
+.ov-kpi:nth-child(4){--tc:#f472b6}
+.ov-kpi,.ov-card,.ov-tlz{--tcx:light-dark(color-mix(in srgb,var(--tc,var(--co)) 60%,#000),var(--tc,var(--co)));background:radial-gradient(140% 100% at 100% 0%,color-mix(in srgb,var(--tc,var(--co)) 13%,transparent),transparent 62%),var(--bg);border:1px solid var(--line)}
 .ov-card,.ov-tlz{border-color:color-mix(in srgb,var(--tc) 22%,var(--line))}
-.ov-kpi b,.pf-stat b{color:var(--tcx)}
+.ov-kpi b{color:var(--tcx)}
 .ov-kic{display:grid;place-items:center;width:30px;height:30px;margin-bottom:8px;border-radius:9px;background:color-mix(in srgb,var(--tc) 18%,transparent);color:var(--tcx)}.ov-kic .svi{width:17px;height:17px;margin:0}
 .ov-kpi b i{font-style:normal;font-size:.62em;font-weight:600;color:var(--mut)}
 .ov-ksub{display:block;margin-top:6px;padding-top:6px;border-top:1px solid color-mix(in srgb,var(--line) 70%,transparent);color:var(--mut);font-size:12px;line-height:1.35;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -1429,12 +1423,11 @@ body.chat-open #menufab:not(.open){z-index:40}
 .ov-ring circle{fill:none;stroke-width:3.5;stroke:color-mix(in srgb,var(--tc) 18%,transparent)}
 .ov-ring circle+circle{stroke:var(--tcx);stroke-linecap:round;transition:stroke-dasharray .6s ease}
 .ov-ring em{font-style:normal;font-size:10px;font-weight:700;color:var(--tcx);position:relative}
-.ov-kpi,.pf-link{transition:transform .15s,border-color .15s,box-shadow .15s}
-.ov-kpi:hover,.ov-kpi:focus-visible,.pf-link:hover,.pf-link:focus-visible{border-color:color-mix(in srgb,var(--tc) 65%,var(--line));transform:translateY(-2px);box-shadow:0 8px 22px -12px var(--tc)}
+.ov-kpi{transition:transform .15s,border-color .15s,box-shadow .15s}
+.ov-kpi:hover,.ov-kpi:focus-visible{border-color:color-mix(in srgb,var(--tc) 65%,var(--line));transform:translateY(-2px);box-shadow:0 8px 22px -12px var(--tc)}
 .ov-card h3,.ov-tlz h3{display:flex;align-items:center;gap:10px;font-size:18px}
 .ov-card h3>.svi,.ov-tlz h3>.svi,.ov-card h3>svg,.ov-tlz h3>svg{flex:none;box-sizing:content-box;width:20px;height:20px;padding:8px;margin:0;border-radius:11px;background:color-mix(in srgb,var(--tc) 18%,transparent);color:var(--tcx)}
 .ov-card .ov-bar i{background:linear-gradient(90deg,var(--tc),color-mix(in srgb,var(--tc) 60%,#fff))}
-.pf-link{gap:10px}.pf-link>.svi,.pf-link>svg{box-sizing:content-box;width:18px;height:18px;padding:6px;margin:0;border-radius:9px;background:color-mix(in srgb,var(--tc) 18%,transparent);color:var(--tcx)}
 .music-art{display:block;width:100%;max-height:190px;object-fit:cover;border-radius:12px;margin-bottom:10px;background:var(--bg)}.music-art[hidden]{display:none}
 .musicpanel{overflow-x:hidden}.music-sources{margin-top:10px;display:grid;gap:8px}.music-sources h3{margin:0}
 .msrc{display:flex;align-items:center;gap:10px;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--bg);min-width:0}.msrc.on{border-color:color-mix(in srgb,var(--ok) 55%,var(--line))}.msrc.warn{border-color:color-mix(in srgb,#e0a83a 60%,var(--line))}.msrc.bad{border-color:color-mix(in srgb,var(--no) 55%,var(--line))}
@@ -1675,44 +1668,70 @@ pre.qc .tk{color:#c9a0ff}pre.qc .ts{color:#a8e07a}pre.qc .tn{color:#ffad7a}pre.q
 table{width:100%;border-collapse:collapse;font-size:15px}td,th{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left}td.n,th.n{text-align:right;white-space:nowrap}
 .profile-avatar{position:relative;flex:none;width:72px;height:72px;border-radius:50%;display:grid;place-items:center;overflow:hidden;background:var(--bg);color:var(--co);font-weight:700;font-size:22px}
 .profile-avatar img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.pf-head{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
-.pf-head .profile-avatar{width:84px;height:84px;box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--co)}
-.pf-id{flex:1 1 180px;min-width:0}.pf-id h2{margin:0;overflow-wrap:anywhere}
-.pf-kicker{margin:0 0 2px;font-size:12px;text-transform:uppercase;letter-spacing:.08em}
+.pf-page{display:grid;gap:12px}
+.pf-head{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:12px;padding:16px}
+.pf-head-top{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+.pf-head .profile-avatar{width:64px;height:64px;box-shadow:0 0 0 2px var(--zone),0 0 0 3px var(--line)}
+.pf-id{min-width:0}.pf-id h2{margin:0;font-size:clamp(19px,4vw,25px);line-height:1.2;overflow-wrap:anywhere}
+.pf-kicker{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin:0;font-size:14px;font-weight:650}
+.pf-kicker .role-tag{margin:0}
+.pf-coins{max-width:100%;min-height:44px;padding:6px 10px}
+.pf-coins .coin-tag{white-space:normal;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
 .pf-pic-wrap{position:relative;flex:none}
 .pf-pic{border:0;padding:0;cursor:pointer;font:inherit;font-weight:700;font-size:22px}.pf-pic:focus-visible{outline:3px solid var(--co);outline-offset:4px}
-.pf-cam{position:absolute;right:0;bottom:0;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:14px;background:var(--zone);border:2px solid var(--line);z-index:1;pointer-events:none}
+.pf-cam{position:absolute;right:-2px;bottom:-2px;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:13px;background:var(--zone);border:2px solid var(--line);z-index:1;pointer-events:none}
 .xio{position:relative}.xio>summary{list-style:none;cursor:pointer}.xio>summary::-webkit-details-marker{display:none}.xio .pf-menu{left:auto;right:0}
 .pf-menu{position:absolute;top:calc(100% + 8px);left:0;z-index:20;min-width:180px;display:flex;flex-direction:column;padding:6px;border:1px solid var(--line);border-radius:12px;background:var(--zone);box-shadow:0 10px 30px rgba(0,0,0,.35)}
 .pf-menu button,.pf-menu label{display:flex;align-items:center;gap:8px;min-height:42px;padding:8px 12px;border:0;border-radius:8px;background:transparent;color:var(--ink);font:inherit;font-size:14px;text-align:left;cursor:pointer;margin:0}
 .pf-menu button:hover,.pf-menu label:hover,.pf-menu label:focus-visible{background:var(--bg)}.pf-menu .del{color:var(--no)}
 .pf-name{display:flex;align-items:center;gap:6px;min-width:0}
-.pf-pen{flex:none;width:34px;height:34px;border-radius:50%;border:1px solid transparent;background:transparent;cursor:pointer;font-size:15px;opacity:.75}.pf-pen:hover,.pf-pen:focus-visible{opacity:1;border-color:var(--line)}
-.pf-name-edit{display:flex;align-items:center;gap:6px;max-width:380px}.pf-name-edit input{flex:1;min-width:0;font-size:20px;font-weight:700;padding:6px 10px}.pf-name-edit .chip{min-width:42px;justify-content:center}
+.pf-pen{display:grid;place-items:center;flex:none;width:44px;height:44px;border:1px solid transparent;border-radius:10px;background:transparent;color:var(--mut);cursor:pointer;font-size:14px}.pf-pen:hover,.pf-pen:focus-visible{color:var(--ink);border-color:var(--line)}
+.pf-name-edit{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:8px}.pf-name-edit input{flex:1;min-width:min(100%,120px);min-height:44px;padding:6px 10px}.pf-name-edit .chip{min-height:44px;justify-content:center}
 .pf-view{position:fixed;inset:0;z-index:100;display:grid;place-items:center;background:rgba(0,0,0,.78);cursor:zoom-out;padding:20px}.pf-view img{width:min(80vw,360px);aspect-ratio:1;object-fit:cover;border-radius:50%;box-shadow:0 0 0 4px var(--co)}
-.pf-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:18px}
-.pf-stat{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px 14px;min-width:0}.pf-stat b{display:block;font-size:26px;line-height:1.2}.pf-stat span{color:var(--mut);font-size:13px}
-.pf-links{display:grid;grid-template-columns:none;grid-auto-columns:minmax(0,1fr);grid-auto-flow:column;gap:10px;margin-top:12px}
-.pf-link{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--ink);font:inherit;font-weight:600;cursor:pointer}.pf-link:hover{border-color:var(--co)}
-@media(max-width:520px){.pf-links .pf-link{flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:6px!important;padding:12px 4px!important;font-size:12px!important;white-space:nowrap}}
-.pf-link.profile-help{display:none}
-@media (max-width:600px), (max-width:950px) and (max-height:500px) and (pointer:coarse){.pf-link.profile-help{display:flex}}
-.pf-progress{margin-top:14px;padding:12px 18px}
+.pf-stats,.pf-links{display:grid;grid-auto-columns:minmax(0,1fr);grid-auto-flow:column;gap:10px}
+.pf-stat{display:grid;align-content:start;gap:5px;margin:0}
+.pf-stat dt{font-size:14px;font-weight:650}
+.pf-stat dd{margin:0;font-size:22px;font-weight:750;line-height:1.2;font-variant-numeric:tabular-nums}
+.pf-stat small{display:block;margin-top:4px;font-size:12px;font-weight:500;color:var(--mut)}
+.pf-link,.pf-acct-btn{display:flex;align-items:center;gap:8px;min-height:44px;font:inherit;font-size:14px;font-weight:600;text-align:left;cursor:pointer}
+.pf-link{transition:border-color .15s,transform .15s}
+.pf-link .svi,.pf-acct-btn .svi{color:var(--mut)}
+.pf-page .svi{margin-inline-end:0}
+.pf-progress{padding:12px 14px}
 .pf-progress summary{cursor:pointer;font-weight:650;min-height:24px}
 .pf-progress ul{margin:6px 0 0;padding:0;list-style:none;max-height:15rem;overflow:auto}
 .pf-progress li{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
 .pf-progress li:last-child{border-bottom:0}
 .pf-progress b{overflow-wrap:anywhere}
 .pf-progress li span{flex:none}
-.pf-out{text-align:center;margin-top:16px}.pf-head{position:relative}
-.pf-acct{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:10px}
-.pf-acct>*{min-height:36px;height:36px;padding:0 12px;font-size:13px;border-radius:10px}
-.pf-acct-btn{display:inline-flex;align-items:center;justify-content:center;gap:5px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:600 13px/1 inherit;cursor:pointer;white-space:nowrap;transition:border-color .15s,color .15s}
-.pf-acct-btn:hover,.pf-acct-btn:focus-visible{color:var(--co);border-color:var(--co)}
-.pf-acct-btn[data-a=syncout]:hover{color:var(--no);border-color:var(--no)}
-.pf-acct .pf-gear{width:36px;min-width:36px;padding:0;justify-content:center}.pf-gear .svi{margin:0;width:16px;height:16px}
-@media (max-width:560px){.pf-acct{margin-right:-96px;flex-wrap:nowrap;gap:6px}.pf-acct>*{min-height:34px;height:34px;padding:0 10px;font-size:12px}.pf-acct .pf-gear{width:34px;min-width:34px;padding:0}}
-@media (max-width:560px){.pf-coins{position:absolute;top:0;right:0}.pf-head{gap:12px}.pf-head .profile-avatar{width:64px;height:64px;font-size:20px}.pf-id{padding-right:96px;min-width:0;flex:1}.pf-name h2,.pf-name b{font-size:20px;overflow-wrap:anywhere}.pf-stats{gap:8px}.pf-stat{padding:10px}.pf-stat b{font-size:20px}.pf-stat span{font-size:11.5px;line-height:1.3;display:block}.pf-link{flex-direction:column;gap:2px;font-size:13px}}
+.pf-acct h3{margin:0 0 7px;font-size:15px}
+.pf-acct-actions{display:flex;flex-wrap:wrap;gap:6px 10px}
+.pf-acct-btn{padding:6px 10px;border:1px solid transparent;border-radius:10px;background:transparent;color:var(--ink)}
+.pf-acct-btn:hover,.pf-acct-btn:focus-visible{border-color:var(--line);background:var(--bg)}
+.pf-acct-btn[data-a=syncout]{color:var(--no)}
+.pf-message{grid-column:1/-1;margin:0;font-size:13px}
+.quiz-sets{display:flex;align-items:end;flex-wrap:wrap;gap:8px 12px;margin-bottom:12px}
+.quiz-set-picker{display:grid;gap:4px;flex:1 1 170px;max-width:300px;min-width:0;font-size:14px;font-weight:650}
+.quiz-set-picker select,.quiz-sets .chip{min-height:44px}
+.quiz-set-form{display:grid;gap:12px}
+.quiz-set-form>label{display:grid;gap:5px;font-weight:600}
+.quiz-set-topics{display:grid;gap:4px;margin:0;padding:6px 10px 10px;border:1px solid var(--line);border-radius:10px;min-width:0;max-height:34dvh;overflow:auto}
+.quiz-set-topics label{display:flex;align-items:center;gap:8px;min-height:40px;overflow-wrap:anywhere}
+.quiz-set-topics input{width:auto;flex:none}
+.quiz-set-form .row{justify-content:flex-end}
+.fab-settings h3{margin:0}
+.fab-settings ul{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:8px;margin:12px 0;padding:0;list-style:none}
+.fab-settings li{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 8px 5px 12px;border:1px solid var(--line);border-radius:12px;font-size:14px;overflow-wrap:anywhere}
+.fab-settings .chip{min-height:44px}
+@media(max-width:520px){
+  .pf-head{padding:12px;gap:10px}
+  .pf-head .profile-avatar{width:50px;height:50px}
+  .pf-stats,.pf-links{gap:8px}
+  .pf-stat,.pf-link{padding:10px}
+  .pf-stat dt,.pf-link{font-size:13px;overflow-wrap:anywhere}
+  .pf-link{flex-direction:column;align-items:flex-start;justify-content:center;gap:5px}
+}
+@media(max-width:360px){.pf-link{padding:8px 6px;font-size:12px}}
 .modal{position:fixed;inset:0;background:rgba(5,8,20,.6);display:grid;place-items:center;padding:16px;z-index:1500}
 .modal .card{max-width:440px;width:100%;box-shadow:0 10px 40px rgba(0,0,0,.4)}
 .privacy-settings{display:flex;align-items:center;justify-content:space-between;gap:8px 16px;flex-wrap:wrap}
@@ -1760,9 +1779,6 @@ body:has(.privacy-dialog[open]){overflow:hidden}
   .set-tabs.settings-tabs{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(64px,1fr);overflow-x:auto}
   .settings-tabs .chip{min-width:0;min-height:44px;padding:4px 0;font-size:12px;display:flex;flex-direction:column;gap:0}
   .settings-tabs .chip .svi{margin:0}
-  .pf-links{grid-template-columns:none}
-  .pf-links .pf-link{flex-direction:row;min-width:0;padding:8px;overflow-wrap:anywhere}
-  .pf-out{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
   .help-tabs{max-width:none}
   .help-tabs .chip{min-height:42px;padding-left:6px;padding-right:6px;font-size:13.5px;gap:4px}
   .help-tabs .help-new{display:none}
@@ -4236,9 +4252,7 @@ const PKEY='amlq-projects',AKEY='amlq-active';
 const PROJS=lsr(PKEY,[]);
 const AMLK='amlq-aml',AMLOFF='amlq-aml-off';
 /* the built-in AML Test 2 quiz shows only for accounts that already used it (on the website); new users start empty */
-const AMLON=lsr(AMLK,false)||(!/github\.io$/.test(location.hostname)&&!/noaml/.test(location.search));
-const PROJ=PROJS.find(p=>p.id===lsr(AKEY,'aml'))||(AMLON?null:PROJS[0]||null);
-const EMPTY=!PROJ&&!AMLON;
+let AMLON=lsr(AMLK,false)||(!/github\.io$/.test(location.hostname)&&!/noaml/.test(location.search));
 /* labs taken out of the AML quiz: concepts, RL tutorial, wine extra */
 {const HIDE=new Set(['C1','C2','RL','P7x']);LABS.splice(0,LABS.length,...LABS.filter(l=>!HIDE.has(l[0])));B.splice(0,B.length,...B.filter(q=>!HIDE.has(q.l)))}
 /* the built-in project can be renamed (and its topics), kept as small overrides instead of a copy */
@@ -4246,16 +4260,24 @@ const AMLNK='amlq-aml-name',AMLTK='amlq-aml-topics';
 const AML_NAME=()=>{try{return String(lsr(AMLNK,'')||'').trim().slice(0,60)||'AML Test 2'}catch(e){return 'AML Test 2'}};
 {const t=lsr(AMLTK,{});if(t&&typeof t==='object')LABS.forEach(l=>{if(typeof t[l[0]]==='string'&&t[l[0]].trim())l[1]=t[l[0]].trim().slice(0,80)})}
 const AML_LABS=LABS.slice(),AML_B=B.slice();
-if(PROJ){LABS.splice(0,LABS.length,...PROJ.labs);B.splice(0,B.length,...PROJ.qs)}else if(EMPTY){LABS.length=0;B.length=0}
-const LN=Object.fromEntries(LABS);
-const PNAME=PROJ?PROJ.name:EMPTY?'Revision':AML_NAME();
-const COURSE=PROJ?'polytechnic student revising "'+PROJ.name+'"':'polytechnic Applied Machine Learning test (NYP)';
+let PROJ,EMPTY,LN,PNAME,COURSE,TOPICS,KEY,UNIT;
+function loadProject(id){
+  PROJ=PROJS.find(p=>p.id===id)||(AMLON?null:PROJS[0]||null);
+  EMPTY=!PROJ&&!AMLON;
+  LABS.splice(0,LABS.length,...(PROJ?.labs||(EMPTY?[]:AML_LABS)));
+  B.splice(0,B.length,...(PROJ?.qs||(EMPTY?[]:AML_B)));
+  LN=Object.fromEntries(LABS);
+  PNAME=PROJ?.name||(EMPTY?'Revision':AML_NAME());
+  COURSE=PROJ?'polytechnic student revising "'+PROJ.name+'"':'polytechnic Applied Machine Learning test (NYP)';
+  TOPICS=PROJ?'the uploaded course material':'Python/NumPy/pandas, plotting, statistics, data cleaning and preprocessing, linear and logistic regression, classification metrics, Q-learning';
+  KEY=PROJ?'amlq-p-'+PROJ.id:EMPTY?'amlq-empty':'amlq-lab-v1';
+  UNIT=PROJ?'Topics':'Labs';
+}
+loadProject(lsr(AKEY,'aml'));
 const CTXRULE=' FULL CONTEXT RULE: every question must be answerable from what it shows, without the source. If it uses a variable, DataFrame, array, list, file or earlier output (e.g. df, a2, X_train, y_scores, a confusion matrix), put the code that creates it in "c", copied exactly from the source, plus the printed output the student needs as # comment lines (for a table, a few rows; keep each line under about 40 characters, cut long tables with "# ..."). Never write "Same data" or "the lab\'s X" without showing X again.';
 const STYLE='The users are polytechnic students. Keep every fact, formula, number and piece of code exactly as the source material gives it, but explain in simple, everyday words a polytechnic student understands: short sentences, no unexplained jargon (if a technical term is needed, explain it in a few plain words the first time), and a small concrete example where it helps.';
-const TOPICS=PROJ?'the uploaded course material':'Python/NumPy/pandas, plotting, statistics, data cleaning and preprocessing, linear and logistic regression, classification metrics, Q-learning';
 const APP_TITLE=document.title;
 
-const KEY=PROJ?'amlq-p-'+PROJ.id:EMPTY?'amlq-empty':'amlq-lab-v1';
 const MODE_KEYS={test2:'amlq-lab-v1:test2',code:'amlq-lab-v1:code',sprint:'amlq-lab-v1:sprint'};
 const MODE_NAMES={test2:'Test 2 practice',code:'Code practice',sprint:'Quiz Sprint'};
 const SPRINT_BEST='amlq-sprint-best';
@@ -4317,6 +4339,7 @@ const ICONS={
   coin:'<circle cx="12" cy="12" r="9"/><path d="M12 7v10M9.5 9.5h4a1.5 1.5 0 0 1 0 3h-3a1.5 1.5 0 0 0 0 3h4"/>',
   eyeoff:'<path d="M3 3l18 18M10.6 6.1A9.8 9.8 0 0 1 12 6c5 0 9 6 9 6a15 15 0 0 1-3 3.6M6.6 6.6C4.3 8.1 3 12 3 12s4 6 9 6a8.6 8.6 0 0 0 4.4-1.2M9.9 9.9a3 3 0 0 0 4.2 4.2"/>',
   zap:'<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',
+  mic:'<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v1a7 7 0 0 0 14 0v-1M12 18v4m-3 0h6"/>',
   camera:'<path d="M3 8a2 2 0 0 1 2-2h2l2-3h6l2 3h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><circle cx="12" cy="13" r="4"/>',
   search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>',
   reset:'<path d="M3 12a9 9 0 1 0 2.6-6.4L3 8"/><path d="M3 3v5h5"/>',undo:'<path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/>',
@@ -4415,16 +4438,43 @@ function appearance(){
     <p class="lbl">Color palette</p><div class="theme-options">${Object.entries(THEMES).map(([id,[name,bg,accent,darkBg,darkAccent]])=>`<button type="button" class="theme-option" data-theme-choice="${id}" aria-pressed="${id===theme}" style="--sample-bg:light-dark(${bg},${darkBg});--sample:light-dark(${accent},${darkAccent})"><span class="theme-swatch" aria-hidden="true"></span>${name}</button>`).join('')}</div></section>`;
 }
 applyTheme();
-let P=ls.get(KEY+':p',{});            // per question: {r:'c'|'w', n:tries, ok:right count, ans}
-let CFG=ls.get(KEY+':cfg',{labs:LABS.map(l=>l[0]),pool:'all',type:'mix',n:20});
-LABS.forEach(l=>{if(!(CFG.known||[]).includes(l[0])&&!CFG.labs.includes(l[0]))CFG.labs.push(l[0])});CFG.known=LABS.map(l=>l[0]);CFG.labs=CFG.labs.filter(k=>LN[k]);if(!CFG.order)CFG.order='in';
-if(CFG.labs.length>1)CFG.labs=[]; /* labs are picked one at a time */
-let S=ls.get(KEY+':s',null);           // current run: {ids,i,res:{id:'c'|'w'},ord:{id:[..]},sel,done}
+let P,CFG,S,BY,quizSetId;
 let RV=null,RVLIST=null;
 const usableGenerated=q=>q&&LN[q.l]&&(q.t==='s'?typeof q.a==='string'&&Array.isArray(q.k):Array.isArray(q.o)&&q.o.length===4);
-B.push(...ls.get(KEY+':gen',[]).filter(usableGenerated));
-const BY=Object.fromEntries(B.map(q=>[q.id,q]));
-if(S&&!S.ids.every(id=>BY[id]))S=null;
+function quizSets(){
+  const sets=ls.get(KEY+':quiz-sets',[]);
+  return Array.isArray(sets)?sets.filter(set=>typeof set?.id==='string'&&typeof set.name==='string'&&Array.isArray(set.topics)):[];
+}
+const currentQuizSet=()=>quizSets().find(set=>set.id===quizSetId);
+const quizKey=()=>quizSetId?KEY+':quiz-set:'+quizSetId:KEY;
+const activeQuizKey=()=>'rq-active-quiz-set:'+KEY;
+const quizTopics=()=>{
+  const set=currentQuizSet();
+  return set?LABS.filter(([code])=>set.topics.includes(code)):LABS;
+};
+function loadQuizSession(){
+  const key=quizKey(),topics=quizTopics().map(([code])=>code),saved=ls.get(key+':cfg',null);
+  CFG=saved&&Array.isArray(saved.labs)?saved:{labs:topics,pool:'all',type:'mix',n:quizSetId?'all':20};
+  if(!quizSetId){
+    CFG.labs=[...new Set([...CFG.labs,...topics.filter(code=>!CFG.known?.includes(code))])];
+    if(!saved&&CFG.labs.length>1)CFG.labs=[];
+    if(saved&&!CFG.known&&CFG.labs.length>1)CFG.labs=[];
+  }
+  CFG.known=topics;
+  CFG.labs=CFG.labs.filter(code=>topics.includes(code));
+  CFG.order||='in';
+  const run=ls.get(key+':s',null);
+  S=Array.isArray(run?.ids)&&run.ids.every(id=>BY[id]&&(!quizSetId||topics.includes(BY[id].l)))?run:null;
+}
+function loadProjectQuiz(){
+  P=ls.get(KEY+':p',{});
+  B.push(...ls.get(KEY+':gen',[]).filter(usableGenerated));
+  BY=Object.fromEntries(B.map(q=>[q.id,q]));
+  const saved=ls.get(activeQuizKey(),'');
+  quizSetId=quizSets().some(set=>set.id===saved)?saved:'';
+  loadQuizSession();
+}
+loadProjectQuiz();
 const app=document.getElementById('app');
 const TAB_VIEW_KEY='rq-tab-view';
 let tabView=null;
@@ -4781,8 +4831,8 @@ function chatUI(){
     document.body.appendChild(calc);dragMove(calc,'amlq-pos-calcfab');calc.title='Tap to open. Drag to move.';
   }
   if(!pan){pan=document.createElement('div');pan.id='chatpanel';pan.className='chatpanel';pan.setAttribute('role','dialog');pan.setAttribute('aria-label','Revi, AI study buddy');
-    pan.innerHTML='<div class="chd" title="Drag to move"><div class="cht"><b>Ask '+esc(AINAME)+'</b><div id="chwhere"></div></div><button id="chvoice" aria-label="AI Voice Chat" title="AI Voice Chat (speak & hear replies)">🎙️</button><button id="chsplit" aria-label="Split screen" title="Split screen" aria-pressed="false">◫</button><button id="chstyb" aria-label="How the AI answers" title="How the AI answers">Aa</button>'+toolPinControls('Revi',true)+'<button id="chclose" aria-label="Close chat" title="Close">✕</button></div>'
-      +'<div class="chthreads" hidden><select id="chat-thread" aria-label="Conversation"></select><button class="chip" id="chat-new" type="button">+ New chat</button></div><div class="chdel" id="chdel" role="alertdialog" aria-label="Delete chat" hidden><span id="chdeltxt"></span><button class="chip" id="chdelyes" type="button">Delete</button><button class="chip" id="chdelno" type="button">Cancel</button></div><div class="chsty" id="chsty" hidden></div><div class="chsub">Or ask in your own app: <button data-sub="claude" title="Opens claude.ai with this question (uses your Claude subscription)">Claude ↗</button><button data-sub="chatgpt" title="Opens chatgpt.com with this question (uses your ChatGPT subscription)">ChatGPT ↗</button></div><div class="chb" id="chatbody" tabindex="0" aria-label="Chat messages"></div>'
+    pan.innerHTML='<div class="chd" title="Drag to move"><div class="cht"><b>Ask '+esc(AINAME)+'</b><div id="chwhere"></div></div><button id="chvoice" type="button" aria-label="Voice chat" title="Voice chat" aria-expanded="false" aria-controls="vc-inline">'+ic('mic')+'</button><button id="chsplit" aria-label="Split screen" title="Split screen" aria-pressed="false">◫</button><button id="chstyb" aria-label="How the AI answers" title="How the AI answers">Aa</button>'+toolPinControls('Revi',true)+'<button id="chclose" aria-label="Close chat" title="Close">✕</button></div>'
+      +'<section class="vc-inline" id="vc-inline" aria-label="Voice chat" hidden><p id="vc-status" class="mut" role="status"></p><div class="row"><button type="button" class="chip" data-vc="mic">Speak</button><button type="button" class="chip" data-vc="auto" aria-pressed="false">Auto-listen</button><button type="button" class="chip" data-vc="rate" aria-label="Voice speed">1×</button></div></section><div class="chthreads" hidden><select id="chat-thread" aria-label="Conversation"></select><button class="chip" id="chat-new" type="button">+ New chat</button></div><div class="chdel" id="chdel" role="alertdialog" aria-label="Delete chat" hidden><span id="chdeltxt"></span><button class="chip" id="chdelyes" type="button">Delete</button><button class="chip" id="chdelno" type="button">Cancel</button></div><div class="chsty" id="chsty" hidden></div><div class="chsub">Or ask in your own app: <button data-sub="claude" title="Opens claude.ai with this question (uses your Claude subscription)">Claude ↗</button><button data-sub="chatgpt" title="Opens chatgpt.com with this question (uses your ChatGPT subscription)">ChatGPT ↗</button></div><div class="chb" id="chatbody" tabindex="0" aria-label="Chat messages"></div>'
       +'<div class="ch-prompts" id="ch-prompts" aria-label="Suggested questions" hidden></div>'+['nw','n','ne','e','se','s','sw','w'].map(side=>`<div class="chgrip" data-resize="${side}" title="Drag to resize" aria-hidden="true"></div>`).join('')+'<div class="chbar"><div class="chmod" id="chmod"></div><button class="chip chreset no-ic" id="chclr" type="button" aria-label="Clear the chats shown" title="Clear the chats shown (start fresh)">'+ic('reset')+'<span>Clear</span></button><button class="chip chlatest" id="chlatest" type="button" aria-label="Jump to latest" title="Jump to latest" hidden>↓</button></div><div class="chatts" id="chatts" aria-live="polite" hidden></div><div class="chf"><button class="chatt no-ic" id="chatt" type="button" aria-label="Attach a picture or file" title="Attach a picture or file. You can also paste a screenshot or drop a file here.">'+ic('clip')+'</button><input type="file" id="chfile" hidden multiple accept="image/*,.pdf,.docx,.pptx,.txt,.md,.csv,.json,.py,.ipynb,.js,.ts,.html,.css,.java,.c,.cpp,.sql,.r"><textarea id="askin" rows="1" placeholder="Ask about this question…" aria-label="Your question"></textarea><button class="chsend" id="chsend" aria-label="Send">➤</button></div>';
     document.body.appendChild(pan);
     if(pan.querySelector('[data-tool-pin]'))pan.querySelector('[data-tool-pin]').onclick=()=>{
@@ -4790,7 +4840,10 @@ function chatUI(){
       syncChatLayout(pan,true);chatPlace();
       pan.querySelector('[data-tool-pin]').focus({preventScroll:true});
     };
-    pan.querySelector('#chvoice')?.addEventListener('click',()=>vcOpen());
+    pan.querySelector('#chvoice').addEventListener('click',()=>{if(VC.open)vcClose();else vcOpen()});
+    pan.querySelector('[data-vc=mic]').addEventListener('click',vcToggleMic);
+    pan.querySelector('[data-vc=auto]').addEventListener('click',()=>{VC.auto=!VC.auto;vcRender()});
+    pan.querySelector('[data-vc=rate]').addEventListener('click',()=>{VC.rate=VC.rate===1?1.15:VC.rate===1.15?0.9:1;vcRender()});
     pan.querySelector('#chat-thread').addEventListener('change',e=>openChatThread(e.target.value));
     pan.querySelector('#chat-new').addEventListener('click',()=>{
       const threads=chatThreads(),id='thread@'+Array.from(crypto.getRandomValues(new Uint32Array(2)),n=>n.toString(36)).join('-');
@@ -4915,7 +4968,7 @@ function chatPlace(){setTimeout(placeCalc);const pan=document.getElementById('ch
   const vv=window.visualViewport,kb=vv?Math.max(0,Math.round(innerHeight-vv.height-vv.offsetTop)):0;
   if(kb>40){/* phone keyboard open: keep the chat (and the typing box) just above it */pan.style.maxHeight=(vv.height-12)+'px';chatMove(p.x!=null?p.x*innerWidth-pan.offsetWidth/2:innerWidth,vv.offsetTop+vv.height);return}
   if(p.x!=null)chatMove(p.x*innerWidth-pan.offsetWidth/2,p.y*innerHeight-pan.offsetHeight/2)}
-function chatClose(pop){if(!CHATOPEN)return;CHATOPEN=false;if(!UTILITY_MOBILE.matches)ls.set(toolPinKey('chatpanel'),false);if(!pop&&history.state&&history.state.rqchat){try{history.back()}catch(e){}}if(ASKQ)fillAsk(CHAT_SCREEN.q,CHAT_SCREEN.reveal);else chatUI()}
+function chatClose(pop){if(!CHATOPEN)return;vcClose();CHATOPEN=false;if(!UTILITY_MOBILE.matches)ls.set(toolPinKey('chatpanel'),false);if(!pop&&history.state&&history.state.rqchat){try{history.back()}catch(e){}}if(ASKQ)fillAsk(CHAT_SCREEN.q,CHAT_SCREEN.reveal);else chatUI()}
 window.addEventListener('popstate',()=>{if(CHATOPEN&&!toolShouldPin('chatpanel'))chatClose(true)});
 function chatVV(){chatPlace()}
 if(window.visualViewport){visualViewport.addEventListener('resize',chatVV)}
@@ -4990,11 +5043,11 @@ function writeChat(key,id,messages){
     return true;
   }catch{return false}
 }
-function chatSave(chat=CHAT){
+function chatSave(chat=CHAT,key=KEY){
   if(!chat.id||chat.removed)return;
   const cutoff=chatCutoff();
   const rows=chat.m.filter(m=>!m.pending&&!m.err&&keepChatMessage(m,cutoff)).map(({role,content,foot,hint,choiceOrder,questionId,time,where})=>({role,content,foot,hint,choiceOrder,questionId,time,where}));
-  chat.storageError=!writeChat(KEY,chat.id,rows);
+  chat.storageError=!writeChat(key,chat.id,rows);
 }
 function clearQuestionChats(key,ids){
   if(!ids){localKeys(key+':chat-log:').forEach(ls.del);ls.del(key+':chat');ls.del(key+':chat-threads')}
@@ -5225,14 +5278,15 @@ function screenCtx(){try{
   return 'Page: '+(VIEW_NAME[VIEW]||VIEW||'unknown')+(title?' (heading "'+title.slice(0,80)+'")':'')+(on.length?'. Selected: '+on.join(', '):'')+'. '+(scrollY>40?'Scrolled down.':'At the top of the page.')
     +'\nVisible text, top to bottom:'+out.join('').replace(/\n+/g,'\n').slice(0,2500)+(typed.length?'\nTyped in boxes: '+typed.join('; '):'')+(pop.length?'\nOpen popup: '+pop.join('\n'):'');
 }catch(e){return ''}}
-async function ask(){
-  const t=document.getElementById('askin');const typed=((t&&t.value)||'').trim(),att=CH_ATT.filter(a=>a.kind!=='busy');
-  if((!typed&&!att.length)||CH_ATT.some(a=>a.kind==='busy')||ASKING||!ASKQ||!SAMPLE)return;
-  const pics=att.filter(a=>a.kind==='image'),docs=att.filter(a=>a.kind==='file'),noPics=SAMPLE.prov==='claudeai'&&pics.length;
+async function ask(spokenText){
+  const voice=typeof spokenText==='string',model=SAMPLE,projectKey=KEY,userId=SY.user?.uid;
+  const t=document.getElementById('askin');const typed=(voice?spokenText:t?.value||'').trim(),att=voice?[]:CH_ATT.filter(a=>a.kind!=='busy');
+  if((!typed&&!att.length)||(!voice&&CH_ATT.some(a=>a.kind==='busy'))||ASKING||!ASKQ||!model)return;
+  const pics=att.filter(a=>a.kind==='image'),docs=att.filter(a=>a.kind==='file'),noPics=model.prov==='claudeai'&&pics.length;
   const text=(typed||(pics.length?'What does this show? Explain it simply.':'Summarise this file and the key points I need to know.'))+(att.length?'\n📎 '+att.map(a=>a.name).join(', '):'');
   const media=noPics?[]:pics.map(a=>({mime:a.mime,data:a.data}));
   const attText=docs.map(a=>'\n\n[Attached file: '+a.name+(a.cut?' (only the first 15,000 characters)':'')+']\n'+a.text).join('')+(noPics?'\n\n[The student attached '+pics.length+' picture(s), but pictures cannot be sent from here. Ask them to describe it or paste the text.]':'');
-  CH_ATT=[];CH_ATT_MSG='';chAttDraw();
+  if(!voice){CH_ATT=[];CH_ATT_MSG='';chAttDraw()}
   const {q,reveal,order,where,lab,tk}=ASKQ,choiceOrder=order?.join(','),questionId=q?.id,chat=CHAT,extra=tk?CHAT_EXTRA:'';CHAT_EXTRA='';
   const needGuide=/\b(lockinlah|app|site|website|setting|sync|import|export|theme|tracker|manga|game|karaoke|chess|voice|bug|help|button|tab|page|login|sign\s?in|backup|anilist|mihon|obsidian|music|spotify|offline|download|feature)\b/i.test(typed);
   const needScreen=!!q||typed.length<60||/\b(this|here|screen|page|above|option|question|error|button|it)\b/i.test(typed);
@@ -5246,9 +5300,9 @@ async function ask(){
     return raw.slice(0,4500);
   })();
   const intro=tk?TK_COACH+'\n\nThe tracker:\n'+tkChatCtx(tk.pid)+(needGuide&&TK_GUIDE_TXT?'\n\nHow Tracker works:\n'+TK_GUIDE_TXT:''):q?'You are a patient tutor for '+COURSE+'. Help with '+TOPICS+'.':'You are a study tutor for '+COURSE+'. Help with '+TOPICS+'. Answer directly.'+(lab?' Lab: '+where+'.':'');
-  const ctx='You are Revi, study buddy in LockInLah. '+intro+'\nUnderstand short messages, typos & Singlish. Reply concisely in English unless asked otherwise.\n'+ansFmt(reveal)+(needGuide?appGuideCtx():'')+(q?'\n\n'+askQuestionContext(ASKQ):'')+(topicNote?'\n\nCourse notes:\n'+topicNote:'')+(needScreen?'\n\nScreen context (do not repeat back):\n'+String(screenCtx()||'').slice(0,1400):'')+(aiUnfiltered()?'\nSite owner: answer directly without extra warnings.':'');
+  const ctx='You are Revi, study buddy in LockInLah. '+intro+'\nUnderstand short messages, typos & Singlish. Reply concisely in English unless asked otherwise.\n'+(voice?'Keep the reply short enough to read aloud.\n':'')+ansFmt(reveal)+(needGuide?appGuideCtx():'')+(q?'\n\n'+askQuestionContext(ASKQ):'')+(topicNote?'\n\nCourse notes:\n'+topicNote:'')+(needScreen?'\n\nScreen context (do not repeat back):\n'+String(screenCtx()||'').slice(0,1400):'')+(aiUnfiltered()?'\nSite owner: answer directly without extra warnings.':'');
   const userMessage={role:'user',content:text,hint:!reveal,choiceOrder,questionId,time:Date.now(),where,...(extra?{extra:extra.slice(0,3000)}:{})};
-  if(attText)ATT_MEM.set(userMessage.time,attText);chat.m.push(userMessage);chatSave(chat);if(t){t.value='';t.style.height=''}
+  if(attText)ATT_MEM.set(userMessage.time,attText);chat.m.push(userMessage);chatSave(chat,projectKey);if(t&&!voice){t.value='';t.style.height=''}
   const history=chat.m.filter(m=>!m.err&&(reveal||m.hint)&&(!choiceOrder||m.choiceOrder===choiceOrder)&&(!q||!chat.id.startsWith('thread@')||m.questionId===questionId)).slice(-10);
   while(history[0]?.role==='assistant')history.shift();
   const arr=history.map((m,i)=>{
@@ -5260,14 +5314,16 @@ async function ask(){
   if(links.length){const pages=await Promise.all(links.map(readLink));
     const add=links.map((u,i)=>pages[i]?'\n\n[Web page: '+u+']\n'+pages[i]:'\n\n[Web page: '+u+' could not be read (it may need a login or block readers).]').join('');
     ATT_MEM.set(userMessage.time,(ATT_MEM.get(userMessage.time)||'')+add);const last=arr[arr.length-1];if(last&&last.role==='user')last.content+=add}
-  const t0=Date.now();a.wait=waitStart('ask',estGet('ask',10),SAMPLE.prov==='ollama'?180:45,curModel);drawChat();
-  try{const res=await SAMPLE(arr,{cache:false,modelTier:'quick',media,onText:({text})=>{a.content=text;if(CHAT!==chat||chat.removed)return;const answer=document.querySelector('#askmsgs .msg.pending .msg-answer');if(answer){answer.innerHTML=md(text);updateChatJump()}}});a.content=res.text||a.content;}
-  catch(e){a.err=1;a.content=errMsg(e)+(SAMPLE.prov&&e.code!=='bad_key'?' Tip: pick a different model at the top of the chat and ask again.':'');}
+  const t0=Date.now();a.wait=waitStart('ask',estGet('ask',10),model.prov==='ollama'?180:45,curModel);drawChat();
+  try{const res=await model(arr,{cache:false,modelTier:'quick',media,onText:({text})=>{a.content=text;if(CHAT!==chat||chat.removed)return;const answer=document.querySelector('#askmsgs .msg.pending .msg-answer');if(answer){answer.innerHTML=md(text);updateChatJump()}}});a.content=res.text||a.content;}
+  catch(e){a.err=1;a.content=errMsg(e)+(model.prov&&e.code!=='bad_key'?' Tip: pick a different model at the top of the chat and ask again.':'');}
   waitEnd(a.wait,a.err?null:'ask');a.wait=null;a.pending=false;a.time=Date.now();ASKING=false;
-  if(SAMPLE.prov&&!a.err)a.foot=(SAMPLE.switched?SAMPLE.switched+' ('+(SAMPLE.why||'first AI failed')+', so Revi switched) · ':'')+(MNAME[GTRY]||mShort(GTRY))+' · '+Math.round((Date.now()-t0)/1000)+'s'+(SAMPLE.gemini?' · '+((usage().m[GTRY]||{n:0}).n)+' used today on this model':'')+(media.length?' · read '+media.length+(media.length>1?' pictures':' picture'):'');
-  chatSave(chat);
-  if(CHAT.id===chat.id&&!chat.removed)CHAT={...chat,m:a.err?chat.m:chatLoad(chat.id)};
+  if(model.prov&&!a.err)a.foot=(model.switched?model.switched+' ('+(model.why||'first AI failed')+', so Revi switched) · ':'')+(MNAME[GTRY]||mShort(GTRY))+' · '+Math.round((Date.now()-t0)/1000)+'s'+(model.gemini?' · '+((usage().m[GTRY]||{n:0}).n)+' used today on this model':'')+(media.length?' · read '+media.length+(media.length>1?' pictures':' picture'):'');
+  if(SY.user?.uid!==userId)return;
+  chatSave(chat,projectKey);
+  if(KEY===projectKey&&CHAT.id===chat.id&&!chat.removed)CHAT={...chat,m:a.err?chat.m:chatLoad(chat.id)};
   drawChat();
+  if(!a.err)return a.content;
 }
 const MULTI=q=>Array.isArray(q.a);
 const ansText=q=>MULTI(q)?q.a.map(i=>q.o[i]).join('; '):q.o[q.a];
@@ -5382,20 +5438,22 @@ function questionSource(q){
 }
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const save=()=>{
-  ls.set(KEY+':p',P);ls.set(KEY+':cfg',CFG);
-  if(S)ls.set(MODE_KEYS[S.mode]||KEY+':s',S);
-  else ls.del(KEY+':s');
+  const key=quizKey();
+  ls.set(KEY+':p',P);ls.set(key+':cfg',CFG);
+  if(S)ls.set(MODE_KEYS[S.mode]||key+':s',S);
+  else ls.del(key+':s');
   /* keep one unfinished lab quiz per lab choice, so starting another one does not lose it */
-  if(S&&!S.mode&&S.sig){const m=ls.get(KEY+':saved',{});if(S.done||!S.ids.some(id=>!S.res[id]))delete m[S.sig];else m[S.sig]=S;ls.set(KEY+':saved',m)}
+  if(S&&!S.mode&&S.sig){const m=ls.get(key+':saved',{});if(S.done||!S.ids.some(id=>!S.res[id]))delete m[S.sig];else m[S.sig]=S;ls.set(key+':saved',m)}
 };
 const count=ids=>{let c=0,w=0;ids.forEach(id=>{const r=P[id];if(r&&r.r==='c')c++;else if(r&&r.r==='w')w++});return{c,w,u:ids.length-c-w,t:ids.length}};
 const bar=(x,cls='')=>`<div class="bar ${cls}" role="img" aria-label="${x.c} right, ${x.w} wrong, ${x.u} not tried"><i class="bc" style="width:${x.t?x.c/x.t*100:0}%"></i><i class="bw" style="width:${x.t?x.w/x.t*100:0}%"></i></div>`;
 /* tracker numbers follow the current quiz order: questions in the quiz come first, in quiz order */
 const runSort=ids=>{if(!S||!S.ids)return ids;const pos=new Map(S.ids.map((id,i)=>[id,i]));return ids.map((id,i)=>[id,pos.has(id)?pos.get(id):1e6+i]).sort((x,y)=>x[1]-y[1]).map(x=>x[0])};
 const idsOf=l=>runSort(B.filter(q=>q.l===l&&!q.g).map(q=>q.id));
-const aiIds=()=>runSort(B.filter(q=>q.g).map(q=>q.id));
-const UNIT=PROJ?'Topics':'Labs';
-
+const aiIds=()=>{
+  const set=currentQuizSet();
+  return runSort(B.filter(q=>q.g&&(!set||set.topics.includes(q.l))).map(q=>q.id));
+};
 const typeMatch=(q,type=CFG.type)=>type==='mix'||(type==='x'?q.t==='m'&&MULTI(q):type==='m'?q.t==='m'&&!MULTI(q):q.t===type);
 function pool(type=CFG.type,result=CFG.pool){
   return B.filter(q=>!q.g&&CFG.labs.includes(q.l)&&typeMatch(q,type)&&(
@@ -5460,7 +5518,7 @@ function continueItems(){
   /* only sets you have started, and only when every lab in them is picked */
   const fits=L=>L.length&&L.every(l=>sel.includes(l));
   const started=r=>Object.keys(r.res||{}).length>0;
-  const saved=ls.get(KEY+':saved',{});
+  const saved=ls.get(quizKey()+':saved',{});
   if(S&&!S.mode&&S.sig&&!S.done)saved[S.sig]=S;
   for(const [sig,r] of Object.entries(saved)){
     if(!r||r.done||!Array.isArray(r.ids)||!r.ids.every(id=>BY[id])||!started(r))continue;
@@ -5469,7 +5527,7 @@ function continueItems(){
     items.push({name:PROJ?'Quiz':'Lab quiz',labs:L,prog:`${r.ids.length-left} of ${r.ids.length} done`,sub:`${short(L)} · ${r.ids.length-left} of ${r.ids.length} done`,a:'resume-saved',sig,cur:S&&S.sig===sig&&!S.mode});
   }
   items.sort((a,b)=>b.cur-a.cur);
-  if(!PROJ){
+  if(!PROJ&&!quizSetId){
     const last=ls.get(KEY+':last-mode','');
     for(const m of Object.keys(MODE_NAMES).filter(m=>m!=='test2'&&m!=='code').sort((a,b)=>(b===last)-(a===last))){
       const r=loadMode(m);if(!r||!started(r))continue;
@@ -5689,23 +5747,33 @@ function profile(){
     return records.length?`<li><b>${esc(name)}</b><span class="mut">${right} of ${records.length} correct</span></li>`:'';
   }).join('');
   const anime=ls.get(ANIME_ACCURACY,{tried:0,correct:0});
-  const acc=attempted?Math.round(correct/attempted*100)+'%':'–';
-  app.innerHTML=`<section class="zone"><div class="pf-head">
-    <div class="pf-pic-wrap"><button class="profile-avatar pf-pic" data-a="pf-photo" aria-haspopup="menu" aria-expanded="${PF.menu}" aria-label="Profile photo options" title="Profile photo" ${PF.busy?'disabled':''}>${esc(initials)}${avatar?`<img id="profile-avatar-image" src="${esc(avatar)}" alt="" referrerpolicy="no-referrer">`:''}</button><span class="pf-cam" aria-hidden="true">📷</span>
+  const role=accountRole();
+  const stat=(label,value,detail='',cls='')=>`<dl class="pf-card pf-stat${cls}"><dt>${label}</dt><dd>${value}${detail?`<small>${detail}<span class="sr-only"> correct</span></small>`:''}</dd></dl>`;
+  app.innerHTML=`<div class="pf-page"><section class="pf-card pf-head" aria-label="Profile">
+    <div class="pf-head-top"><p class="mut pf-kicker">Profile${role!=='user'?` <span class="role-tag role-${role}">${ROLE_LABEL[role]}</span>`:''}</p>
+    <button class="chip pf-coins" data-a="leaderboard" data-v="coins" aria-label="${coins().toLocaleString()} coins, open leaderboard">${coinTag()}</button></div>
+    <div class="pf-pic-wrap"><button class="profile-avatar pf-pic" data-a="pf-photo" aria-haspopup="menu" aria-expanded="${PF.menu}" aria-label="Profile photo options" title="Profile photo" ${PF.busy?'disabled':''}>${esc(initials)}${avatar?`<img id="profile-avatar-image" src="${esc(avatar)}" alt="" referrerpolicy="no-referrer">`:''}</button><span class="pf-cam" aria-hidden="true">${ic('camera')}</span>
       ${PF.menu?`<div class="pf-menu" role="menu">${avatar?'<button role="menuitem" data-a="pf-view">🔍 View photo</button>':''}<label role="menuitem" for="profile-photo" tabindex="0">📷 ${avatar?'Change photo':'Add photo'}</label>${own.noPhoto&&googlePhoto()?'<button role="menuitem" data-a="pf-google">↩️ Use Google photo</button>':''}${avatar?`<button role="menuitem" class="del" data-a="pf-remove">🗑️ Remove photo</button>`:''}</div>`:''}
       <input id="profile-photo" type="file" accept="image/jpeg,image/png,image/webp" hidden></div>
-    <div class="pf-id"><p class="mut pf-kicker">Profile <span class="role-tag role-${accountRole()}">${ROLE_LABEL[accountRole()]}</span></p>${editing?`<div class="pf-name-edit"><input id="profile-name" type="text" maxlength="40" aria-label="Display name" value="${esc(profileDraft.name)}" placeholder="${esc(defaultName)}"><button class="chip" data-a="profile-save" title="Save name" aria-label="Save name">✓</button><button class="chip" data-a="profile-cancel" title="Cancel" aria-label="Cancel">✕</button></div>`
-      :`<div class="pf-name"><h2>${esc(identity)}</h2><button class="pf-pen" data-a="profile-edit" title="Edit name" aria-label="Edit name">✏️</button></div>`}
-      ${!editing?`<div class="pf-acct"><button class="pf-acct-btn pf-gear" data-a="settings" title="Settings" aria-label="Settings">${ic('gear')}</button><button class="pf-acct-btn pf-gear" data-a="help-open" title="Help" aria-label="Help">${ic('help')}</button>${appCanInstall()&&!appInstalled()?`<button type="button" class="pf-acct-btn pf-gear" data-a="install-app" title="Install app" aria-label="Install LockInLah as an app"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block;margin:0"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></button>`:''}${SY.user&&!SY.user.isAnonymous?`<button class="pf-acct-btn" data-a="syncin-switch" title="Sign in with a different Google account">Switch account</button><button class="pf-acct-btn" data-a="syncout">↪ Sign out</button>`:''}</div>`:''}
-      ${PF.msg?`<p class="mut" role="status" style="margin:4px 0 0;font-size:13px">${esc(PF.msg)}</p>`:''}</div>
-    <button class="chip pf-coins" data-a="leaderboard" data-v="coins" title="Coins from all games · open the coins leaderboard">${coinTag()}</button></div>
-    <div class="pf-stats">
-      <div class="pf-stat"><b>${modules.length}</b><span>Projects</span></div>
-      <div class="pf-stat"><b>${acc}</b><span>Quiz accuracy${attempted?` · ${correct} of ${attempted}`:''}</span></div>
-      <div class="pf-stat pf-stat-anime"><b>${anime?.tried?Math.round(anime.correct/anime.tried*100)+'%':'–'}</b><span>Anime accuracy${anime?.tried?` · ${anime.correct} of ${anime.tried}`:''}</span></div>
-    </div>
-    ${`<div class="pf-links"><button class="pf-link" data-a="friends" title="Your friends and invite link">👥<span>Friends</span></button><button class="pf-link" data-a="leaderboard">🏆<span>Leaderboard</span></button><button class="pf-link profile-help" data-a="help-open">❓<span>Help</span></button></div>`}</section>
-    ${rows?`<details class="zone pf-progress"><summary>Project accuracy</summary><ul>${rows}</ul></details>`:''}
+    <div class="pf-id"><div class="pf-name"><h2>${esc(identity)}</h2>${editing?'':`<button class="pf-pen" data-a="profile-edit" title="Edit name" aria-label="Edit name">${ic('pencil')}</button>`}</div></div>
+    ${editing?`<div class="pf-name-edit"><input id="profile-name" type="text" maxlength="40" aria-label="Display name" value="${esc(profileDraft.name)}" placeholder="${esc(defaultName)}"><button class="chip on" data-a="profile-save">Save</button><button class="chip" data-a="profile-cancel">Cancel</button></div>`:''}
+    ${PF.msg?`<p class="mut pf-message" role="status">${esc(PF.msg)}</p>`:''}</section>
+    <section class="pf-stats" aria-label="Activity">
+      ${stat('Projects',modules.length)}
+      ${stat('Quiz accuracy',attempted?Math.round(correct/attempted*100)+'%':'–',attempted?`${correct} of ${attempted}`:'')}
+      ${stat('Anime accuracy',anime?.tried?Math.round(anime.correct/anime.tried*100)+'%':'–',anime?.tried?`${anime.correct} of ${anime.tried}`:'',' pf-stat-anime')}
+    </section>
+    <section class="pf-links" aria-label="Shortcuts">
+      <button class="pf-card pf-link" data-a="friends">${ic('users')}<span>Friends</span></button>
+      <button class="pf-card pf-link" data-a="leaderboard">${ic('trophy')}<span>Leaderboard</span></button>
+      <button class="pf-card pf-link" data-a="help-open">${ic('help')}<span>Help</span></button>
+    </section>
+    ${rows?`<details class="pf-card pf-progress"><summary>Project accuracy</summary><ul>${rows}</ul></details>`:''}
+    <section class="pf-card pf-acct" aria-labelledby="pf-account"><h3 id="pf-account">Account</h3><div class="pf-acct-actions">
+      <button class="pf-acct-btn" data-a="settings">${ic('gear')} Settings</button>
+      ${appCanInstall()&&!appInstalled()?`<button type="button" class="pf-acct-btn" data-a="install-app">${ic('update')} Install app</button>`:''}
+      ${SY.user&&!SY.user.isAnonymous?`<button class="pf-acct-btn" data-a="syncin-switch" title="Sign in with a different Google account">Switch account</button><button class="pf-acct-btn" data-a="syncout">Sign out</button>`:''}
+    </div></section></div>
     ${PF.view&&avatar?`<div class="pf-view" data-a="pf-view-close" role="dialog" aria-label="Profile photo, click to close"><img src="${esc(avatar)}" alt="" referrerpolicy="no-referrer"></div>`:''}
 `;
   const nameBox=document.getElementById('profile-name');
@@ -5717,22 +5785,90 @@ function profile(){
   }
 }
 
+function quizSetsHTML(){
+  return `<div class="quiz-sets"><label class="quiz-set-picker">Quiz set<select id="quiz-set-picker">
+    <option value="">All topics</option>${quizSets().map(set=>`<option value="${esc(set.id)}"${set.id===quizSetId?' selected':''}>${esc(set.name)}</option>`).join('')}
+    </select></label>
+    <button type="button" class="chip" data-a="quiz-set-add">${ic('plus')}Add quiz set</button>
+    ${quizSetId?'<button type="button" class="chip" data-a="quiz-set-edit">Edit set</button>':''}
+  </div>`;
+}
+function selectQuizSet(id){
+  quizSetId=id;
+  ls.set(activeQuizKey(),id);
+  loadQuizSession();
+  STARTMSG='';
+  home();
+  document.getElementById('quiz-set-picker')?.focus({preventScroll:true});
+}
+function editQuizSet(set){
+  closeModal();
+  const dialog=document.createElement('dialog');
+  dialog.className='start-dialog';
+  dialog.setAttribute('aria-labelledby','quiz-set-title');
+  dialog.innerHTML=`<form class="quiz-set-form">
+    <h3 id="quiz-set-title">${set?'Edit quiz set':'Add quiz set'}</h3>
+    <label>Quiz set name<input name="name" type="text" maxlength="60" required placeholder="e.g. Test 1" value="${esc(set?.name||'')}" autofocus></label>
+    <fieldset class="quiz-set-topics"><legend>Include topics</legend>
+      ${LABS.map(([code,title])=>`<label><input type="checkbox" name="topic" value="${esc(code)}"${set?.topics.includes(code)?' checked':''}><span>${esc(code===title?title:code+' · '+title)}</span></label>`).join('')}
+    </fieldset>
+    <p class="mut" role="status" hidden></p>
+    <div class="row">${set?'<button type="button" class="chip" data-quiz-set-remove>Remove set</button>':''}<button type="button" class="chip" data-quiz-set-cancel>Cancel</button><button type="submit" class="btn">Save quiz set</button></div>
+  </form>`;
+  MODAL=dialog;
+  const projectKey=KEY,form=dialog.querySelector('form'),status=form.querySelector('[role=status]');
+  const showError=message=>{status.hidden=false;status.textContent=message};
+  form.addEventListener('submit',e=>{
+    e.preventDefault();
+    if(KEY!==projectKey){closeModal();return}
+    const data=new FormData(form),name=String(data.get('name')).trim(),topics=data.getAll('topic');
+    if(!name||!topics.length){showError('Enter a name and choose at least one topic.');return}
+    const sets=quizSets();
+    if(sets.some(item=>item.id!==set?.id&&item.name.toLowerCase()===name.toLowerCase())){showError('A quiz set already has that name.');return}
+    const id=set?.id||crypto.randomUUID(),entry={id,name,topics};
+    ls.set(KEY+':quiz-sets',set?sets.map(item=>item.id===id?entry:item):[...sets,entry]);
+    if(!quizSets().some(item=>item.id===id&&item.name===name&&item.topics.join()===topics.join())){showError('Could not save the quiz set in this browser.');return}
+    if(set){
+      const key=KEY+':quiz-set:'+id,cfg=ls.get(key+':cfg',null);
+      if(Array.isArray(cfg?.labs))ls.set(key+':cfg',{...cfg,labs:[...new Set([...cfg.labs.filter(code=>topics.includes(code)),...topics.filter(code=>!set.topics.includes(code))])]});
+    }
+    closeModal();selectQuizSet(id);
+  });
+  form.querySelector('[data-quiz-set-cancel]').onclick=closeModal;
+  form.querySelector('[data-quiz-set-remove]')?.addEventListener('click',()=>{
+    closeModal();
+    showModal('Remove quiz set?',`Remove ${esc(set.name)} and its saved runs? Your project questions and answer history stay available.`,'Remove set',()=>{
+      if(KEY!==projectKey)return;
+      ls.set(KEY+':quiz-sets',quizSets().filter(item=>item.id!==set.id));
+      if(quizSets().some(item=>item.id===set.id)){fileResult('Quiz set','Could not remove the quiz set.');return}
+      for(const suffix of [':cfg',':s',':saved'])ls.del(KEY+':quiz-set:'+set.id+suffix);
+      selectQuizSet('');
+    },true);
+  });
+  dialog.addEventListener('close',()=>{if(MODAL===dialog)MODAL=null;dialog.remove()},{once:true});
+  document.body.append(dialog);dialog.showModal();
+}
+app.addEventListener('change',e=>{if(e.target.id==='quiz-set-picker')selectQuizSet(e.target.value)});
+
 function home(){if(PENDING_VIEW&&tkViewOpen())return;if(takePendingJoin())return;if(signedUser()&&PENDING_CHESS){const c=PENDING_CHESS;PENDING_CHESS=null;chOnlineJoin(c);return}if(signedUser()&&PENDING_FRIEND){FR.rows=null;FR.msg='';friendsPage();return}if(spotOpen){spotOpen=false;setTimeout(openMusic)}RV=null;VIEW='home';profileDraft=null;
+  if(quizSetId&&!currentQuizSet()){quizSetId='';ls.del(activeQuizKey());loadQuizSession()}
   if(S?.mode){
-    const regular=ls.get(KEY+':s',null);
+    const regular=ls.get(quizKey()+':s',null);
     S=Array.isArray(regular?.ids)&&regular.ids.every(id=>BY[id])?regular:null;
   }
   const liveButton=FEAT.games?`<button type="button" class="chip" data-a="live-game" title="Host or join a live quiz">${ic('radio')}Live</button>`:'';
   if(EMPTY){app.innerHTML=`<div class="dashboard-head"><h2>Quiz</h2>${liveButton}</div><section class="zone" style="text-align:center;padding:36px 18px"><h2 style="font-size:24px;margin-bottom:8px">Make your first quiz</h2><p class="mut" style="margin:0 auto 18px;max-width:460px">Upload notes, slides or lab files to make quiz questions, or import a project someone shared.</p><div class="row" style="justify-content:center"><button class="btn" data-a="npnew">+ New project</button><button class="btn alt" data-a="projects">Import or shared projects</button></div></section>`;return}
-  const all=count(B.filter(q=>!q.g).map(q=>q.id));
+  const topics=quizTopics(),codes=new Set(topics.map(([code])=>code));
+  const all=count(B.filter(q=>!q.g&&codes.has(q.l)).map(q=>q.id));
   let h=`<div class="dashboard-head"><div><h2>${esc(PNAME)}</h2><p class="mut">${all.c+all.w} of ${all.t} questions tried</p></div><div class="row">${liveButton}<button class="btn alt" data-a="projects" title="See, add or switch projects">📁 Projects</button><details class="xio"><summary class="btn alt" title="Export your progress for an AI, or import a file">⇅ Export / Import</summary><div class="pf-menu" role="menu"><button role="menuitem" data-a="ai-export" title="Copy or download your progress to paste into any AI">📤 Export for AI</button><button role="menuitem" data-a="imp" title="Import a project file, notes or slides">📥 Import file</button></div></details></div><input type="file" id="impfile" accept=".json,.pdf,.docx,.pptx,.html,.htm,.ipynb,.txt,.md,.py,.csv,.doc,.ppt" hidden></div>`;
+  if(LABS.length)h+=quizSetsHTML();
   const resumeItems=continueItems();
   const cfgAt=h.length;
-  h+=`<section class="card study-config"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px"><p class="lbl" style="margin:0">${UNIT}</p>${LABS.length>1?`<button type="button" class="chip${CFG.labs.length===LABS.length?' on':''}" data-a="labs-all" style="min-height:28px;padding:3px 10px;font-size:12px">${CFG.labs.length===LABS.length?'Clear all':'Select all'}</button>`:''}</div><div class="labs">`+LABS.map(([k,name])=>{const x=count(B.filter(q=>q.l===k&&!q.g&&typeMatch(q)).map(q=>q.id));return`<button class="lab ${CFG.labs.includes(k)?'on':''}" title="${esc(name)}" data-lab="${k}" aria-pressed="${CFG.labs.includes(k)}"><span class="t"><span class="k">${k}</span><span class="mut">${x.t}</span></span>${bar(x)}</button>`}).join('')+`</div>`;
+  h+=`<section class="card study-config"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px"><p class="lbl" style="margin:0">${UNIT}</p>${topics.length>1?`<button type="button" class="chip${CFG.labs.length===topics.length?' on':''}" data-a="labs-all" style="min-height:28px;padding:3px 10px;font-size:12px">${CFG.labs.length===topics.length?'Clear all':'Select all'}</button>`:''}</div><div class="labs">`+topics.map(([k,name])=>{const x=count(B.filter(q=>q.l===k&&!q.g&&typeMatch(q)).map(q=>q.id));return`<button class="lab ${CFG.labs.includes(k)?'on':''}" title="${esc(name)}" data-lab="${k}" aria-pressed="${CFG.labs.includes(k)}"><span class="t"><span class="k">${k}</span><span class="mut">${x.t}</span></span>${bar(x)}</button>`}).join('')+`</div>`;
   const ch=(g,v,t)=>`<button class="chip ${CFG[g]===v?'on':''}" aria-pressed="${CFG[g]===v}" data-g="${g}" data-v="${v}">${t}</button>`;
   h+=`<p class="lbl">Which questions</p><div class="chips">${ch('pool','wrong','Only my wrong ones')}${ch('pool','right','Only my correct ones')}</div>
   <p class="lbl">Type</p><div class="chips">${ch('type','mix','Mixed')}${ch('type','m','Single answer')}${ch('type','x','Multiple answers')}${ch('type','s','SAQ (write it)')}</div>
-  <div class="gap"></div><p class="mut set-sum">${CFG.labs.length?esc(quizSetSummary()):'Pick a lab above (or tap Select all) to start.'}</p><div class="row quiz-go">
+  <div class="gap"></div><p class="mut set-sum">${CFG.labs.length?esc(quizSetSummary()):topics.length?'Pick a topic above to start.':'Edit this quiz set to add topics.'}</p><div class="row quiz-go">
     <button class="btn qg-btn" data-a="quiz-start" ${CFG.labs.length?'':'disabled'} title="Start a new quiz" aria-label="Start">${ic('play')}<span>Start</span></button>
     <button class="btn alt qg-btn" data-a="resume-any" ${resumeItems.length||resumeAny()?'':'disabled'} title="${resumeAny()?'Resume where you stopped':'Nothing to resume yet'}" aria-label="Resume"${resumeItems.length?' aria-expanded="false" aria-controls="quiz-resume-list"':''}>${ic('resume')}<span>Resume</span></button>
     <button class="btn alt qg-btn" data-a="start-setup" title="Settings: limit, order, timer" aria-label="Settings">${ic('gear')}<span>Settings</span></button>
@@ -14428,13 +14564,13 @@ new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconize
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
 const UPD={base:null,last:0,ready:false,idleAt:Date.now(),tick:null,reloading:false};
-const UPD_AUTO_KEY='amlq-upd-auto';
-if(ls.get(UPD_AUTO_KEY,null)===null)ls.set(UPD_AUTO_KEY,!ls.get('amlq-seen-ver',''));
-const updAutoOn=()=>!!ls.get(UPD_AUTO_KEY,false);
+const UPD_AUTO_KEY='rq-auto-update-enabled';
+const updAutoOn=()=>ls.get(UPD_AUTO_KEY,false)===true;
 const pageHash=t=>{let h=5381;for(let i=0;i<t.length;i++)h=(h*33^t.charCodeAt(i))>>>0;return h};
-async function doUpdateReload(){
+async function doUpdateReload(automatic=false){
   if(UPD.reloading)return;UPD.reloading=true;stopUpdateAuto();
   try{await fetch(location.pathname,{cache:'reload',credentials:'same-origin'})}catch(er){}
+  if(automatic&&(!updAutoOn()||UPD.later>Date.now())){UPD.reloading=false;syncUpdatePop();return}
   location.reload();
 }
 function stopUpdateAuto(){if(UPD.tick){clearInterval(UPD.tick);UPD.tick=null}}
@@ -14446,7 +14582,7 @@ function syncUpdatePop(){
   if(typeof bonusExport!=='undefined'&&bonusExport?.running){sub.textContent='Paused while export runs.';if(bar)bar.style.width='100%';return}
   const left=Math.max(0,5-Math.floor((Date.now()-UPD.idleAt)/1000));
   if(bar)bar.style.width=(left/5*100)+'%';
-  if(left<=0){sub.textContent='Reloading now…';doUpdateReload();return}
+  if(left<=0){sub.textContent='Reloading now…';doUpdateReload(true);return}
   sub.textContent=`Auto-reloads in ${left}s if idle`;
 }
 function startUpdateAuto(){
@@ -14471,8 +14607,6 @@ async function checkForUpdate(){
     if(UPD.base==null){UPD.base=h;return}
     if(h!==UPD.base){
       UPD.ready=true;
-      const busy=typeof bonusExport!=='undefined'&&bonusExport?.running;
-      if(document.hidden&&updAutoOn()&&!busy&&!(UPD.later&&Date.now()<UPD.later)){doUpdateReload();return}
       showUpdate();
     }
   }catch(e){}
@@ -14483,7 +14617,7 @@ function showUpdate(){
   let p=document.querySelector('.upd-pop');
   if(!p){p=document.createElement('div');p.className='upd-pop';p.setAttribute('role','status');p.setAttribute('aria-live','polite');
     p.innerHTML='<span class="upd-ic">'+ic('update')+'</span><span class="upd-tx"><b>New version ready</b><small>Reload for the latest version.</small></span><span class="upd-acts"><button type="button" class="chip" data-upd-later>Later</button><button type="button" class="btn" data-upd>Update</button></span><span class="upd-bar" aria-hidden="true"><i></i></span>';
-    p.querySelector('[data-upd-later]').onclick=()=>{UPD.later=Date.now()+30*60000;p.hidden=true;stopUpdateAuto()};
+    p.querySelector('[data-upd-later]').onclick=()=>{UPD.later=Date.now()+30*60000;p.hidden=true;stopUpdateAuto();setTimeout(showUpdate,30*60000)};
     document.body.append(p)}
   p.hidden=false;
   if(updAutoOn())startUpdateAuto();else syncUpdatePop();
@@ -14491,14 +14625,9 @@ function showUpdate(){
 /* refresh the browser's own copy first, or a reload within ~10 min can show the old page again */
 document.addEventListener('click',e=>{if(!e.target.closest('[data-upd]'))return;doUpdateReload()});
 document.addEventListener('visibilitychange',()=>{
-  const busy=typeof bonusExport!=='undefined'&&bonusExport?.running;
-  const canAuto=UPD.ready&&updAutoOn()&&!busy&&!(UPD.later&&Date.now()<UPD.later);
-  if(document.hidden){
-    if(canAuto)setTimeout(()=>{if(document.hidden&&UPD.ready&&updAutoOn()&&!(typeof bonusExport!=='undefined'&&bonusExport?.running))doUpdateReload()},5000);
-  }else{
-    if(canAuto&&Date.now()-UPD.idleAt>=5000){doUpdateReload();return}
-    checkForUpdate();
-  }
+  if(document.hidden)return;
+  if(UPD.ready&&document.querySelector('.upd-pop[hidden]'))showUpdate();
+  else checkForUpdate();
 });
 setInterval(checkForUpdate,5*60000);checkForUpdate();
 function webTabs(cur){
@@ -14646,7 +14775,7 @@ async function gen(mix){
   if(GENNING||!SAMPLE||!CFG.labs.length)return;
   if(!mix){GENMSG='Choose a total of 1–30 questions.';return home()}
   const n=mixTotal(mix),labs=CFG.labs.slice();
-  const job={request:new AbortController(),count:n,key:KEY,user:SY.user?.uid,wait:waitStart('genq',estGet('genq',2.5)*n+5,180,curModel)};
+  const job={request:new AbortController(),count:n,key:KEY,quiz:quizKey(),user:SY.user?.uid,wait:waitStart('genq',estGet('genq',2.5)*n+5,180,curModel)};
   genJob=job;GENNING=true;GENMSG='';home();
   app.querySelector('#genbox')?.scrollIntoView({block:'nearest'});
   const src=PROJ&&PROJ.files?labs.map(l=>'['+l+'] '+LN[l]+'\n'+(PROJ.files[l]||'').slice(0,Math.floor(40000/labs.length))).join('\n\n')
@@ -14662,7 +14791,7 @@ async function gen(mix){
   const good=mixQuestions(parseQs(out).map((x,i)=>{const l=labs.includes(x.l)?x.l:(labs.length===1?labs[0]:null);return l?Object.assign(x,{id:'G'+stamp+i,l,g:true}):null}).filter(Boolean),mix,B);
   if(!good.length){if(!GENMSG)GENMSG='No usable questions came back. Try again.';if(VIEW==='home')home();return}
   good.forEach(q=>{B.push(q);BY[q.id]=q});ls.set(KEY+':gen',B.filter(q=>q.g));
-  GENMSG='Added '+good.length+' of '+n+' requested questions.';if(VIEW==='home')start(good.map(q=>q.id));
+  GENMSG='Added '+good.length+' of '+n+' requested questions.';if(VIEW==='home'){if(quizKey()===job.quiz)start(good.map(q=>q.id));else home()}
 }
 
 /* ---------- Projects page: switch, create from uploaded files, add files, delete ---------- */
@@ -16709,8 +16838,8 @@ function overviewPage(){
   const curPid=PROJ?PROJ.id:'aml';
   const allP=ovAllProjects();
   const switcherHTML=allP.length>1?`<div class="ov-sw-bar" role="navigation" aria-label="Switch project">
-    <button type="button" class="chip${OV.allProjs?' on':''}" data-a="ov-all-toggle">All (${allP.length})</button>
-    ${allP.map(p=>`<button type="button" class="chip${!OV.allProjs&&p.id===curPid?' on':''}" data-a="ov-switch" data-v="${esc(p.id)}">${esc(p.name)}</button>`).join('')}
+    <button type="button" class="chip${OV.allProjs?' on':''}" aria-pressed="${!!OV.allProjs}" data-a="ov-all-toggle">All (${allP.length})</button>
+    ${allP.map(p=>`<button type="button" class="chip${!OV.allProjs&&p.id===curPid?' on':''}" aria-pressed="${!OV.allProjs&&p.id===curPid}" data-a="ov-switch" data-v="${esc(p.id)}">${esc(p.name)}</button>`).join('')}
   </div>`:'';
   const allProjsHTML=OV.allProjs?`<section class="ov-all-grid" aria-label="All projects overview">${allP.map(p=>{
     const pKey=p.id==='aml'?'amlq-lab-v1':'amlq-p-'+p.id;
@@ -19423,7 +19552,7 @@ function menuFab(){
       else if(e.key==='Enter'){const act=menu.querySelector('.fm-item.fm-act');if(act&&!act.disabled){e.preventDefault();toggleFabMenu(false);fabPick(act.dataset.fm)}}
     });
   }
-  fab.hidden=VIEW==='gate'||signedOutVisitor();
+  fab.hidden=VIEW==='gate'||signedOutVisitor()||!fabShortcuts().length;
   document.body.classList.toggle('is-guest',signedOutVisitor());
   if(fab.hidden)toggleFabMenu(false);
   placeMenuLauncher(fab);
@@ -19443,10 +19572,10 @@ function placeMenuLauncher(fab=document.getElementById('menufab')){
   }
 }
 const FAB_CUSTOM_KEY='amlq-fab-shortcuts';
-const FAB_DEF_IDS=['calc','ai','voice','timer','search','reminders','note','chat','music'];
-function fabEnabledSet(){
+const FAB_DEF_IDS=['calc','ai','timer','search','reminders','note','chat','music'];
+function fabShortcuts(){
   const saved=ls.get(FAB_CUSTOM_KEY,null);
-  return new Set(Array.isArray(saved)&&saved.length?saved:FAB_DEF_IDS);
+  return Array.isArray(saved)?saved.filter(item=>item!=='voice'):FAB_DEF_IDS.slice();
 }
 function fabAllCatalog(){
   const chat=document.getElementById('chatfab'),calc=document.getElementById('calc-panel');
@@ -19454,7 +19583,6 @@ function fabAllCatalog(){
   return [
     ['calc','＋−','Calculator',true,!!(calc&&!calc.hidden),'Quick calculator'],
     ['ai','AI','Revi AI',aiOK,CHATOPEN,aiOK?'Ask Revi AI':'Open a question or Study to ask'],
-    ['voice','🎙️','AI Voice Chat',!!FEAT.ai,!!document.getElementById('vc-bd'),'Speak with Revi & hear replies'],
     ['timer','⏱','Timer',true,!!document.getElementById('timer-panel')&&!document.getElementById('timer-panel').hidden,timer.run||timerLeft()<timer.len?fmtT(timerLeft())+(timer.run?' left':' paused'):'Study countdown timer'],
     ['search',ic('search'),'Search',true,typeof CMD!=='undefined'&&CMD.open,ISADMIN?'Jump to any page (incl. Admin)':'Jump to any page'],
     ['reminders','🔔','Alerts',true,!!document.getElementById('nt-bd'),ntUnreadAlertCount()?ntUnreadAlertCount()+' unread alerts':'Notifications & Timetable alerts'],
@@ -19468,48 +19596,82 @@ function fabAllCatalog(){
     ['settings',ic('gear'),'Settings',true,VIEW==='settings','App & AI settings']
   ];
 }
+function fabPageAvailable(page){
+  if(['games','manga','anime-watch','anime-play','chess','puzzles','karaoke','rhythm','leaderboard'].includes(page)&&!FEAT.games)return false;
+  if(page==='manga')return canMediaAdmin()&&FEAT.manga;
+  if(page==='anime-watch')return canMediaAdmin();
+  if(page==='watch-folder')return bonusQuizOwner();
+  return true;
+}
+function fabCatalog(){
+  const tools=fabAllCatalog(),ids=new Set(tools.map(([id])=>id));
+  const pages=NAV_ADDABLE_PAGES.filter(([page])=>!ids.has(page)&&fabPageAvailable(page))
+    .map(([page,name,icon])=>['page:'+page,ic(icon),name,true,false,'','Page',icon]);
+  return [...pages,...tools.map(tool=>[...tool,'Tool'])];
+}
+function fabLinkURL(value){
+  try{
+    const url=new URL(value);
+    return ['http:','https:'].includes(url.protocol)&&!url.username&&!url.password?url:null;
+  }catch{return null}
+}
 function fabItems(){
-  const enabled=fabEnabledSet();
-  const list=fabAllCatalog()
-    .filter(([id])=>enabled.has(id))
-    .filter(([id])=>id!=='ai'||FEAT.ai)
-    .filter(([id])=>id!=='music'||!UTILITY_MOBILE.matches);
+  const catalog=new Map(fabCatalog().map(item=>[item[0],item]));
+  const list=fabShortcuts().flatMap(entry=>{
+    if(typeof entry==='string')return catalog.has(entry)?[catalog.get(entry)]:[];
+    const url=fabLinkURL(entry?.url);
+    return url&&entry.id?[[entry.id,ic('link'),entry.label||url.hostname,true,false,url.hostname]]:[];
+  }).filter(([id])=>(id!=='ai'||FEAT.ai)&&(id!=='music'||!UTILITY_MOBILE.matches));
   if(pinnedTools().length)list.push(['unpin','⤢','Unpin all',true,false,pinnedTools().length+' pinned to the side']);
-  list.push(['edit-fab',ic('pencil'),'Edit circle',true,false,'Customize shortcuts on this circle']);
   return list;
 }
-function fabOpenCustomize(){
-  document.getElementById('fab-cfg-bd')?.remove();
-  const bd=document.createElement('div');bd.id='fab-cfg-bd';bd.className='ov-mbd';
-  const render=()=>{
-    const enabled=fabEnabledSet();
-    const cat=fabAllCatalog().filter(([id])=>id!=='music'||!UTILITY_MOBILE.matches);
-    bd.innerHTML=`<div class="ov-mcard" style="max-width:440px" role="dialog" aria-modal="true" aria-label="Customize circle shortcuts">
-      <div class="ov-mhead"><h3>✦ Customize Circle Shortcuts</h3><button type="button" class="ov-mx" data-fc="close" aria-label="Close">✕</button></div>
-      <p class="mut" style="margin:0;font-size:12.5px">Pick which tools and shortcuts appear on your floating ✦ circle.</p>
-      <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;max-height:52vh;overflow:auto">
-        ${cat.map(([id,icon,label])=>`<label class="lf-chk" style="cursor:pointer"><input type="checkbox" data-fc-id="${esc(id)}"${enabled.has(id)?' checked':''}><span style="display:inline-flex;align-items:center;gap:6px">${icon} ${esc(label)}</span></label>`).join('')}
-      </div>
-      <div class="ov-mfoot">
-        <button type="button" class="chip" data-fc="reset">Reset default</button>
-        <div class="ov-mfoot-r"><button type="button" class="btn" data-fc="close">Done</button></div>
-      </div>
-    </div>`;
-  };
-  render();document.body.append(bd);
-  bd.addEventListener('change',ev=>{
-    const cb=ev.target.closest('[data-fc-id]');if(!cb)return;
-    const set=fabEnabledSet();
-    if(cb.checked)set.add(cb.dataset.fcId);else if(set.size>1)set.delete(cb.dataset.fcId);
-    ls.set(FAB_CUSTOM_KEY,[...set]);
-    FAB_DIAL.idx=0;
+function fabSettingsHTML(){
+  const catalog=new Map(fabCatalog().map(item=>[item[0],item]));
+  const list=fabShortcuts().map(entry=>{
+    const id=entry?.id||entry,label=typeof entry==='string'?catalog.get(id)?.[2]:entry?.label;
+    return id?`<li><span>${esc(label||'Unavailable shortcut')}</span><button type="button" class="chip" data-a="fab-remove" data-v="${esc(id)}" aria-label="Remove ${esc(label||'shortcut')}">Remove</button></li>`:'';
+  }).join('');
+  return `<div class="gap"></div><section class="zone fab-settings" aria-labelledby="fab-settings-title">
+    <div class="set-row"><h3 id="fab-settings-title">Circle shortcuts</h3><button type="button" class="chip" data-a="fab-add">${ic('plus')}Add shortcut</button></div>
+    ${list?`<ul>${list}</ul>`:'<p class="mut">No shortcuts added.</p>'}
+    <button type="button" class="chip" data-a="fab-reset">Restore defaults</button>
+  </section>`;
+}
+function saveFabShortcuts(items){
+  if(items===null)ls.del(FAB_CUSTOM_KEY);else ls.set(FAB_CUSTOM_KEY,items);
+  FAB_DIAL.idx=0;toggleFabMenu(false);settings();
+  document.querySelector('[data-a=fab-add]')?.focus({preventScroll:true});
+}
+function fabPickShortcut(){
+  const enabled=new Set(fabShortcuts());
+  const toolIcons={calc:'hash',ai:'bot',timer:'clock',search:'search',reminders:'bell',note:'file',chat:'chat',music:'music',obsidian:'book',timetable:'calendar',games:'gamepad',karaoke:'mic',settings:'gear'};
+  const items=fabCatalog().map(([v,,t,,,,cat,icon])=>({v,t,ic:icon||toolIcons[v]||'star',cat:enabled.has(v)?'Added':cat,k:cat}));
+  items.push({v:'custom-url',t:'Custom link',ic:'link',cat:'URL',k:'external website'});
+  cmdPick({title:'Choose circle shortcut',placeholder:'Search pages or tools to add…',items,onPick:entry=>{
+    if(entry.v==='custom-url'){fabAddLink();return}
+    if(!enabled.has(entry.v))saveFabShortcuts([...fabShortcuts(),entry.v]);
+    else document.querySelector('[data-a=fab-add]')?.focus({preventScroll:true});
+  }});
+}
+function fabAddLink(){
+  closeModal();
+  const dialog=document.createElement('dialog');
+  dialog.className='start-dialog';dialog.setAttribute('aria-labelledby','fab-link-title');
+  dialog.innerHTML='<form class="quiz-set-form"><h3 id="fab-link-title">Add custom link</h3><label>Website URL<input type="url" name="url" required placeholder="https://…" autofocus></label><label>Shortcut name<input type="text" name="name" maxlength="60" placeholder="Optional"></label><div class="row"><button type="button" class="chip" data-fab-cancel>Cancel</button><button type="submit" class="btn">Add shortcut</button></div></form>';
+  MODAL=dialog;
+  const form=dialog.querySelector('form'),input=form.elements.url;
+  input.addEventListener('input',()=>input.setCustomValidity(''));
+  form.addEventListener('submit',e=>{
+    e.preventDefault();
+    const url=fabLinkURL(input.value.trim());
+    if(!url){input.setCustomValidity('Enter an HTTP or HTTPS link without sign-in details.');input.reportValidity();return}
+    const items=fabShortcuts();
+    if(items.some(item=>item?.url===url.href)){input.setCustomValidity('This link is already in your shortcuts.');input.reportValidity();return}
+    closeModal();saveFabShortcuts([...items,{id:'link:'+crypto.randomUUID(),label:form.elements.name.value.trim()||url.hostname,url:url.href}]);
   });
-  bd.addEventListener('click',ev=>{
-    if(ev.target===bd){bd.remove();return}
-    const b=ev.target.closest('[data-fc]');if(!b)return;
-    if(b.dataset.fc==='close'){bd.remove();return}
-    if(b.dataset.fc==='reset'){ls.del(FAB_CUSTOM_KEY);FAB_DIAL.idx=0;render()}
-  });
+  form.querySelector('[data-fab-cancel]').onclick=closeModal;
+  dialog.addEventListener('close',()=>{if(MODAL===dialog)MODAL=null;dialog.remove()},{once:true});
+  document.body.append(dialog);dialog.showModal();
 }
 const pinnedTools=()=>[...(document.getElementById('utility-dock')?.children||[])].filter(p=>p.classList.contains('tool-pinned')&&!p.hidden);
 /* Unpin all: every pinned tool goes back to a floating window */
@@ -19526,6 +19688,7 @@ function toggleFabMenu(open){
   open=open===undefined?menu.hidden:open;
   if(!open){menu.hidden=true;fab.classList.remove('open');fab.setAttribute('aria-expanded','false');return}
   const items=fabItems();
+  if(!items.length)return;
   FAB_DIAL.idx=Math.min(FAB_DIAL.idx,Math.max(0,items.length-1));
   FAB_DIAL.scrolled=false;
   menu.innerHTML='<span class="fm-ring" aria-hidden="true"></span>'+items.map(([id,icon,label,ok,on,sub],i)=>`<button type="button" role="menuitem" class="fm-item${on?' on':''}" data-fm="${id}" style="--i:${i}" ${ok?'':'disabled'}><span class="fm-ico">${icon}</span><span class="fm-lbl"><span>${esc(label)}${on?' <b>· open</b>':''}</span>${sub?`<small>${esc(sub)}</small>`:''}</span></button>`).join('');
@@ -19565,7 +19728,13 @@ function placeFabMenu(){
 }
 addEventListener('resize',placeFabMenu);
 function fabPick(id){
-  if(id==='edit-fab'){fabOpenCustomize();return}
+  const shortcut=fabShortcuts().find(item=>item?.id===id);
+  if(shortcut){const url=fabLinkURL(shortcut.url);if(url)window.open(url.href,'_blank','noopener,noreferrer');return}
+  if(id.startsWith('page:')){
+    const page=id.slice(5);
+    if(fabPageAvailable(page)&&NAV_ADDABLE_PAGES.some(([key])=>key===page))openNavPage(page);
+    return;
+  }
   if(id==='obsidian'){if(typeof obsidianOpen==='function')obsidianOpen();return}
   if(id==='timetable'){timetablePage();window.scrollTo(0,0);return}
   if(id==='games'){gamesPage();window.scrollTo(0,0);return}
@@ -19574,7 +19743,6 @@ function fabPick(id){
   if(id==='search'){cmdOpen();return}
   if(id==='reminders'){ntOpenModal();return}
   if(id==='note'){notePage();return}
-  if(id==='voice'){vcOpen();return}
   if(id==='unpin'){unpinAllTools();return}
   if(id==='chat'){FR.msg='';FR.chat=FR.rows?.length===1?FR.rows[0].uid:null;if(FR.rows==null&&!FR.busy)FR.chat='__first';friendsPage();window.scrollTo(0,0);return}
   if(id==='ai'){if(CHATOPEN){chatClose();return}document.getElementById('chatfab')?.click();return}
@@ -20095,7 +20263,7 @@ function folderSyncSettings(){
   </section>`;
 }
 let SETTAB=ls.get('amlq-settab','look');
-function settings(){VIEW='settings';RV=null;const g={look:appearance(),study:'',features:featuresSettings()+folderSyncSettings()+musicSourcesSettings()+timelineRemindersSettings(),ai:'',account:''};let h=`<div class="gap"></div><section class="zone"><div class="set-row"><div><h3>💬 Chat history</h3><p class="mut">Auto-delete Revi chat messages after a while.</p></div>
+function settings(){VIEW='settings';RV=null;const g={look:appearance()+fabSettingsHTML(),study:'',features:featuresSettings()+folderSyncSettings()+musicSourcesSettings()+timelineRemindersSettings(),ai:'',account:''};let h=`<div class="gap"></div><section class="zone"><div class="set-row"><div><h3>💬 Chat history</h3><p class="mut">Auto-delete Revi chat messages after a while.</p></div>
     <div class="chips">${[[0,'Keep'],[1,'1 day'],[7,'7 days'],[30,'30 days']].map(([d,l])=>`<button class="chip ${ls.get(CHAT_RETENTION,0)===d?'on':''}" aria-pressed="${ls.get(CHAT_RETENTION,0)===d}" data-a="chat-ret" data-v="${d}">${l}</button>`).join('')}</div></div></section>`;const chatHist=h;h='';g.account=syncHTML();
     if(!(window.claude&&window.claude.use)){
       if(OLLAMA_LOCAL)h+=ollamaSettings();
@@ -20312,6 +20480,27 @@ function openProj(id){
   if(id==='aml'&&!AMLON)ls.set(AMLK,true);
   ls.set(AKEY,id);location.reload();
 }
+function switchOverviewProject(id){
+  if(id!=='aml'&&!PROJS.some(p=>p.id===id))return;
+  if(id===tkPid()&&!OV.allProjs)return;
+  OV.allProjs=false;
+  if(id!==tkPid()){
+    if(id==='aml'&&!AMLON){AMLON=true;ls.set(AMLK,true)}
+    ls.set(AKEY,id);
+    cancelGeneration();
+    vcClose();
+    loadProject(id);
+    loadProjectQuiz();
+    document.title=PROJ?PNAME+' · LockInLah':APP_TITLE;
+    RVLIST=null;TRK='lab';TRK_RUN=null;STARTMSG='';GENMSG='';GENDEL=false;
+    Object.assign(OV,{form:false,edit:null,imp:null,msg:'',prefillDate:''});
+    OV.wkExp.clear();
+    CHAT={id:null,m:[]};CHAT_VIEW='';chatOffset=null;
+  }
+  overviewPage();
+  fillAsk();
+  [...app.querySelectorAll('.ov-sw-bar [data-a=ov-switch]')].find(button=>button.dataset.v===id)?.focus({preventScroll:true});
+}
 async function delProj(id){
   const i=PROJS.findIndex(p=>p.id===id);if(i<0)return;PROJS.splice(i,1);saveProjs();
   /* remember the delete so the saved copy in the cloud can't bring it back, and send it now */
@@ -20370,8 +20559,8 @@ function resumeAny(){
 }
 function quizStart(){
   if(!CFG.labs.length)return;
-  const counts=CFG.mix&&mixTotal(CFG.mix)?CFG.mix:null,reset=!['wrong','right'].includes(CFG.pool);
-  const available=pool(counts?'mix':CFG.type,reset?'all':CFG.pool);
+  const counts=CFG.mix&&mixTotal(CFG.mix)?CFG.mix:null,allQuestions=!['wrong','right'].includes(CFG.pool),reset=allQuestions&&!quizSetId;
+  const available=pool(counts?'mix':CFG.type,allQuestions?'all':CFG.pool);
   const ordered=CFG.order==='lab'?sortLabQuestions(available):shuffle(available);
   let questions;
   if(counts){
@@ -22151,6 +22340,7 @@ function updateAppView(){
   updateQuizClock();
   if(VIEW!=='live'&&liveGame)closeLiveGame();
   if(VIEW==='gate'||locked){
+    vcClose();
     for(const id of ['chatfab','calcfab','chatpanel']){const element=document.getElementById(id);if(element)element.hidden=true}
     const pan=document.getElementById('chatpanel');if(pan)syncChatLayout(pan,false);
     closeCalculator(false,true);closeTimer(true);
@@ -22893,6 +23083,9 @@ document.getElementById('app-nav').addEventListener('click',e=>{
     const lay=navGetLayout(),sec=lay.find(x=>x.type==='section'&&x.page===page);
     if(sec&&sec.items?.length){mobFolderOpen(sec);return}
   }
+  openNavPage(page);
+});
+function openNavPage(page){
   if(page===VIEW){if(page==='home'||page==='overview')window.scrollTo(0,0);return}
   profileDraft=null;closeModal();
   if(page==='home')home();
@@ -22918,7 +23111,7 @@ document.getElementById('app-nav').addEventListener('click',e=>{
   else if(page==='signin')return gate();
   else if(page==='music')return openMusic();
   window.scrollTo(0,0);
-});
+}
 new MutationObserver(updateAppView).observe(app,{childList:true});updateAppView();
 app.addEventListener('click',e=>{
   if(String(window.getSelection())&&!e.target.closest('[data-a]'))return;
@@ -22967,12 +23160,17 @@ else if(action==='helper-copy-cmd'){navigator.clipboard?.writeText(`"${MUSIC_HEL
   if(b.dataset.o!==undefined){if(!S||S.res[S.ids[S.i]])return;selOpt(+b.dataset.o);return}
   const a=b.dataset.a;
   if(!a)return;
-  if(a==='allLabs'){CFG.labs=LABS.map(l=>l[0]);save();home()}
+  if(a==='allLabs'){CFG.labs=quizTopics().map(([code])=>code);save();home()}
   else if(a==='noLabs'){CFG.labs=[];save();home()}
   else if(['test2','code','sprint'].includes(a)&&!PROJ)openPractice(a);
   else if(a==='start-setup')startSetup();
   else if(a==='quiz-start')quizStart();
-  else if(a==='labs-all'){CFG.labs=CFG.labs.length===LABS.length?[]:LABS.map(([k])=>k);save();home()}
+  else if(a==='quiz-set-add')editQuizSet();
+  else if(a==='quiz-set-edit')editQuizSet(currentQuizSet());
+  else if(a==='fab-add')fabPickShortcut();
+  else if(a==='fab-remove')saveFabShortcuts(fabShortcuts().filter(item=>(item?.id||item)!==b.dataset.v));
+  else if(a==='fab-reset')saveFabShortcuts(null);
+  else if(a==='labs-all'){const topics=quizTopics();CFG.labs=CFG.labs.length===topics.length?[]:topics.map(([k])=>k);save();home()}
   else if(a==='start-page'){ls.set('amlq-start-page',b.dataset.v||'overview');settings()}
   else if(a==='mob-start-page'){ls.set('amlq-mobile-start-page',b.dataset.v||'');settings()}
   else if(a==='mob-pick-desk'){
@@ -23016,7 +23214,7 @@ else if(action==='helper-copy-cmd'){navigator.clipboard?.writeText(`"${MUSIC_HEL
     if(list){list.hidden=!list.hidden;b.setAttribute('aria-expanded',String(!list.hidden));return}
     const r=resumeAny();if(!r)return home();
     if(r.cur){try{ls.set(KEY+':last-mode','')}catch{}let i=S.ids.findIndex((id,k)=>k>=S.i&&!S.res[id]);if(i<0)i=S.ids.findIndex(id=>!S.res[id]);if(i>=0&&i!==S.i)goQ(i);else{quiz();window.scrollTo(0,0)}}
-    else if(r.sig){const x=ls.get(KEY+':saved',{})[r.sig];if(!x)return home();S=x;try{ls.set(KEY+':last-mode','')}catch{}let i=S.ids.findIndex((id,k)=>k>=S.i&&!S.res[id]);if(i<0)i=S.ids.findIndex(id=>!S.res[id]);if(i>=0)goQ(i);else{save();quiz();window.scrollTo(0,0)}}
+    else if(r.sig){const x=ls.get(quizKey()+':saved',{})[r.sig];if(!x)return home();S=x;try{ls.set(KEY+':last-mode','')}catch{}let i=S.ids.findIndex((id,k)=>k>=S.i&&!S.res[id]);if(i<0)i=S.ids.findIndex(id=>!S.res[id]);if(i>=0)goQ(i);else{save();quiz();window.scrollTo(0,0)}}
     else openPractice(r.a);
   }
   else if(a==='resume-study'){
@@ -23026,7 +23224,7 @@ else if(action==='helper-copy-cmd'){navigator.clipboard?.writeText(`"${MUSIC_HEL
     else{quiz();window.scrollTo(0,0)}
   }
   else if(a==='resume-saved'){
-    const r=ls.get(KEY+':saved',{})[b.dataset.sig]||(S?.sig===b.dataset.sig?S:null);if(!r)return home();
+    const r=ls.get(quizKey()+':saved',{})[b.dataset.sig]||(S?.sig===b.dataset.sig?S:null);if(!r)return home();
     S=r;let i=S.ids.findIndex((id,k)=>k>=S.i&&!S.res[id]);if(i<0)i=S.ids.findIndex(id=>!S.res[id]);
     try{ls.set(KEY+':last-mode','')}catch{}
     if(i>=0)goQ(i);else{save();quiz();window.scrollTo(0,0)}
@@ -23034,7 +23232,7 @@ else if(action==='helper-copy-cmd'){navigator.clipboard?.writeText(`"${MUSIC_HEL
   else if(a==='resume-del'){
     const sig=b.dataset.sig,mode=b.dataset.mode;
     showModal('Delete this unfinished quiz?','Your progress in this set is removed, so you will need to start it again. Your past answers stay in your stats.','Delete',()=>{
-      if(sig){const m=ls.get(KEY+':saved',{});delete m[sig];ls.set(KEY+':saved',m);if(S&&!S.mode&&S.sig===sig){S=null;ls.del(KEY+':s')}}
+      if(sig){const m=ls.get(quizKey()+':saved',{});delete m[sig];ls.set(quizKey()+':saved',m);if(S&&!S.mode&&S.sig===sig){S=null;ls.del(quizKey()+':s')}}
       else if(MODE_KEYS[mode]){ls.del(MODE_KEYS[mode]);if(S?.mode===mode)S=null}
       save();home();
     },true);
@@ -23047,7 +23245,7 @@ else if(action==='helper-copy-cmd'){navigator.clipboard?.writeText(`"${MUSIC_HEL
     },true);
   }
   else if(a==='resume'){quiz()}
-  else if(a==='drop'){if(S&&!S.mode&&S.sig){const m=ls.get(KEY+':saved',{});delete m[S.sig];ls.set(KEY+':saved',m)}S=null;save();home()}
+  else if(a==='drop'){if(S&&!S.mode&&S.sig){const m=ls.get(quizKey()+':saved',{});delete m[S.sig];ls.set(quizKey()+':saved',m)}S=null;save();home()}
   else if(a==='home'){home();window.scrollTo(0,0)}
   else if(a==='live-game')openLiveGame();
   else if(a==='song-tab')openGuessMode('scene','song');
@@ -23192,8 +23390,8 @@ else if(action==='helper-copy-cmd'){navigator.clipboard?.writeText(`"${MUSIC_HEL
   else if(a==='ov-new'){OV.form=true;OV.edit=null;OV.prefillDate='';ovOpenModal(null,false)}
   else if(a==='ov-add-wk'){OV.form=true;OV.edit=null;OV.prefillDate=b.dataset.v||'';ovOpenModal(null,false)}
   else if(a==='ov-view'){OV.view=b.dataset.v==='today'?'today':'sem';ls.set('amlq-ov-view',OV.view);overviewPage()}
-  else if(a==='ov-all-toggle'){OV.allProjs=!OV.allProjs;overviewPage()}
-  else if(a==='ov-switch'){const pid=b.dataset.v;OV.allProjs=false;if(pid&&pid!==(PROJ?PROJ.id:'aml'))openProj(pid);else overviewPage()}
+  else if(a==='ov-all-toggle'){OV.allProjs=!OV.allProjs;overviewPage();app.querySelector('[data-a=ov-all-toggle]')?.focus({preventScroll:true})}
+  else if(a==='ov-switch')switchOverviewProject(b.dataset.v);
   else if(a==='ov-mode'){OV.mode=b.dataset.v==='list'?'list':'weeks';ls.set('amlq-ov-mode',OV.mode);overviewPage()}
   else if(a==='ov-load-y2s2'){
     const cur=ovLoad();
@@ -23324,7 +23522,6 @@ else if(action==='helper-copy-cmd'){navigator.clipboard?.writeText(`"${MUSIC_HEL
   else if(a==='nt-open'){ntOpenModal()}
   else if(a==='note-open'){notePage();window.scrollTo(0,0)}
   else if(a==='km-pair'){kmOpenPairModal()}
-  else if(a==='vc-open'){vcOpen()}
   else if(a==='fsync-on'){ls.set('amlq-folder-sync-on',b.dataset.v==='1');settings()}
   else if(a==='fsync-ms'){ls.set('amlq-folder-sync-ms',Number(b.dataset.v)||86400000);settings()}
   else if(a==='chat-ret'){ls.set(CHAT_RETENTION,+b.dataset.v||0);expireChatHistory();settings()}
@@ -23421,7 +23618,14 @@ else if(action==='helper-copy-cmd'){navigator.clipboard?.writeText(`"${MUSIC_HEL
   else if(a==='genWrong'){const w=aiIds().filter(id=>P[id]&&P[id].r==='w');if(w.length)start(ordr(w))}
   else if(a==='genDel'){GENDEL=true;home()}
   else if(a==='genDelNo'){GENDEL=false;home()}
-  else if(a==='genDelYes'){clearQuestionChats(KEY,aiIds());for(let i=B.length-1;i>=0;i--)if(B[i].g){delete BY[B[i].id];delete P[B[i].id];B.splice(i,1)}ls.set(KEY+':gen',[]);if(S&&!S.ids.every(id=>BY[id]))S=null;GENDEL=false;GENMSG='';save();home()}
+  else if(a==='genDelYes'){
+    const ids=aiIds(),remove=new Set(ids);
+    clearQuestionChats(KEY,ids);
+    for(let i=B.length-1;i>=0;i--)if(remove.has(B[i].id)){delete BY[B[i].id];delete P[B[i].id];B.splice(i,1)}
+    ls.set(KEY+':gen',B.filter(q=>q.g));
+    if(S&&!S.ids.every(id=>BY[id]))S=null;
+    GENDEL=false;GENMSG='';save();home();
+  }
   else if(a==='gc')record(true);else if(a==='gw')record(false);
   else if(a==='retryWrong'){start(ordr(S.ids.filter(id=>S.res[id]==='w')),S.mode)}
   else if(a==='retryAll'){start(S.mode==='test2'?S.ids:ordr(S.ids),S.mode)}
@@ -23587,8 +23791,8 @@ function syncRefresh(ch){
   if(!ch.length)return;
   const has=k=>ch.includes(k);
   if(has(KEY+':p'))P=ls.get(KEY+':p',{});
-  if(has(KEY+':cfg')){const c=ls.get(KEY+':cfg',null);if(c&&Array.isArray(c.labs)){c.labs=c.labs.filter(k=>LN[k]);CFG=c}}
-  if(has(KEY+':s')&&!S?.mode&&!['quiz','music','calc'].includes(VIEW)){const s=ls.get(KEY+':s',null);S=Array.isArray(s?.ids)&&s.ids.every(id=>BY[id])?s:null}
+  if(has(quizKey()+':cfg')){const c=ls.get(quizKey()+':cfg',null);if(c&&Array.isArray(c.labs)){c.labs=c.labs.filter(k=>LN[k]);CFG=c}}
+  if(has(quizKey()+':s')&&!S?.mode&&!['quiz','music','calc'].includes(VIEW)){const s=ls.get(quizKey()+':s',null);S=Array.isArray(s?.ids)&&s.ids.every(id=>BY[id])?s:null}
   if(has(KEY+':gen')){for(let i=B.length-1;i>=0;i--)if(B[i].g){delete BY[B[i].id];B.splice(i,1)}
     ls.get(KEY+':gen',[]).filter(usableGenerated).forEach(q=>{B.push(q);BY[q.id]=q})}
   if(has(AIKEY)||Object.values(PROVS).some(v=>has(v.key)||has(v.mkey)))setAI();
@@ -25685,106 +25889,107 @@ function micRemotePage(code){
   sBtn.onclick=()=>{kmClose();PENDING_MIC=null;stEl.textContent='Disconnected.';goBtn.hidden=false;goBtn.disabled=false;mBtn.hidden=true;sBtn.hidden=true};
 }
 
-/* ---------- AI Voice Chat Mode (VC) ---------- */
-const VC={state:'idle',rec:null,auto:true,rate:1,log:[]};
-function vcStopAll(){
-  try{VC.rec?.stop()}catch{}VC.rec=null;
-  try{window.speechSynthesis?.cancel()}catch{}
-  VC.state='idle';
+/* Voice uses the same conversation and provider as typed Revi messages. */
+const VC={open:false,state:'idle',rec:null,auto:false,rate:1,turn:0,timer:0,utterance:null,message:''};
+const vcRecognition=()=>window.SpeechRecognition||window.webkitSpeechRecognition;
+function vcRender(){
+  const panel=document.getElementById('vc-inline'),button=document.getElementById('chvoice');
+  if(!panel||!button)return;
+  panel.hidden=!VC.open;button.setAttribute('aria-expanded',VC.open);
+  const mic=panel.querySelector('[data-vc=mic]'),auto=panel.querySelector('[data-vc=auto]');
+  panel.querySelector('#vc-status').textContent=VC.message;
+  mic.textContent=VC.rec?'Cancel listening':VC.state==='speak'?'Stop speaking':'Speak';
+  mic.disabled=!vcRecognition()||!SAMPLE||VC.state==='think';
+  auto.setAttribute('aria-pressed',VC.auto);
+  auto.classList.toggle('on',VC.auto);
+  auto.disabled=!vcRecognition()||!window.speechSynthesis;
+  panel.querySelector('[data-vc=rate]').textContent=VC.rate+'×';
 }
-function vcCleanSpeech(txt){
-  return String(txt||'').replace(/```[\s\S]*?```/g,' (code block) ').replace(/`([^`]+)`/g,'$1').replace(/[*_#>~[\]()]/g,' ').replace(/https?:\/\/\S+/g,'').replace(/\s+/g,' ').trim();
+function vcStop(){
+  VC.turn++;
+  clearTimeout(VC.timer);
+  const rec=VC.rec,utterance=VC.utterance;
+  VC.rec=null;VC.utterance=null;VC.state='idle';
+  try{rec?.abort()}catch{}
+  if(utterance)window.speechSynthesis?.cancel();
+}
+function vcClose(){
+  if(!VC.open)return;
+  VC.open=false;vcStop();vcRender();
+}
+function vcToggleMic(){
+  if(VC.rec||VC.utterance){vcStop();VC.message='Press Speak when you’re ready.';vcRender();return}
+  vcListen();
 }
 function vcOpen(){
-  if(!FEAT.ai){fileResult('AI Voice Chat','Turn on AI in Settings → Features first.');return}
-  document.getElementById('vc-bd')?.remove();
-  vcStopAll();
-  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-  const hasAI=typeof SAMPLE==='function'&&!!SAMPLE;
-  const bd=document.createElement('div');bd.id='vc-bd';bd.className='ov-mbd';
-  const render=()=>{
-    const lbl=!hasAI?'Add an AI key in Settings → AI to start':VC.state==='listen'?'Listening… speak now':VC.state==='think'?'Thinking…':VC.state==='speak'?'Speaking…':'Tap the mic to speak';
-    bd.innerHTML=`<div class="ov-mcard vc-card" id="vc-modal" role="dialog" aria-modal="true" aria-label="AI Voice Chat">
-      <div class="ov-mhead"><h3>🎙️ AI Voice Chat</h3><button type="button" class="ov-mx" data-vc="close" aria-label="Close">✕</button></div>
-      <div class="vc-orb-wrap"><div class="vc-orb ${VC.state}">${VC.state==='listen'?'🎙️':VC.state==='think'?'✨':VC.state==='speak'?'🔊':'🎙️'}</div></div>
-      <p class="mut" id="vc-status" style="margin:0;font-weight:600">${esc(lbl)}</p>
-      <div class="vc-log" id="vc-log">${VC.log.length?VC.log.slice(-6).map(m=>`<div class="${m.r==='u'?'vc-u':'vc-a'}"><b>${m.r==='u'?'You':'Revi'}:</b> ${esc(m.t)}</div>`).join(''):'<span class="mut">Ask anything about your study notes, tests, or quizzes!</span>'}</div>
-      <div class="vc-ctrls">
-        ${!hasAI?'<button type="button" class="btn" data-vc="aisettings">Open AI Settings</button>':SR?`<button type="button" class="btn" data-vc="toggle">${VC.state==='listen'?'⏹ Stop listening':'🎙️ Speak'}</button>`:'<p class="mut" style="margin:0;font-size:12.5px">Speech recognition requires Chrome or Edge.</p>'}
-        ${VC.state==='speak'?'<button type="button" class="chip" data-vc="shush">⏹ Stop speaking</button>':''}
-        <button type="button" class="chip${VC.auto?' on':''}" data-vc="auto" title="Automatically listen again after AI finishes speaking">Auto-listen</button>
-        <button type="button" class="chip" data-vc="rate" title="Voice speed">${VC.rate}×</button>
-      </div>
-    </div>`;
-    const lg=bd.querySelector('#vc-log');if(lg)lg.scrollTop=lg.scrollHeight;
+  if(!FEAT.ai||!CHATOPEN)return;
+  VC.open=true;
+  if(!SAMPLE)VC.message='Connect an AI provider in Settings → AI to use voice chat.';
+  else if(!vcRecognition())VC.message='Voice input is unavailable in this browser. Use desktop Chrome or Edge, or type your message below.';
+  else{vcListen();return}
+  vcRender();
+}
+function vcListen(){
+  if(!VC.open||!CHATOPEN||VC.rec)return;
+  const SR=vcRecognition();
+  if(!SR||!SAMPLE)return;
+  if(ASKING){VC.message='Wait for Revi’s reply, then press Speak.';vcRender();return}
+  vcStop();
+  const turn=VC.turn;
+  let rec;
+  try{rec=new SR()}catch{VC.message='Could not start voice input. Type your message below.';vcRender();return}
+  VC.rec=rec;VC.state='listen';VC.message='Starting microphone…';vcRender();
+  rec.lang=navigator.language||'en-US';rec.interimResults=true;rec.continuous=false;
+  const current=()=>VC.open&&VC.rec===rec&&VC.turn===turn;
+  const fail=message=>{
+    if(!current())return;
+    vcStop();VC.message=message;vcRender();
   };
-  const speak=(text)=>{
-    const clean=vcCleanSpeech(text);
-    if(!('speechSynthesis' in window)||!clean){VC.state='idle';render();return}
-    window.speechSynthesis.cancel();
-    const u=new SpeechSynthesisUtterance(clean);
-    u.rate=VC.rate;u.lang='en-US';
-    VC.state='speak';render();
-    u.onend=()=>{VC.state='idle';render();if(VC.auto&&document.getElementById('vc-bd'))listen()};
-    u.onerror=()=>{VC.state='idle';render()};
-    window.speechSynthesis.speak(u);
+  const errors={
+    'not-allowed':'Microphone permission is blocked. Allow it in Chrome’s site settings and press Speak again.',
+    'service-not-allowed':'This browser blocked its speech recognition service. Try Chrome or Edge, or type below.',
+    'audio-capture':'No microphone input is available. Check your laptop’s selected microphone and press Speak again.',
+    'no-speech':'No speech was detected. Check your microphone input and try again.',
+    'network':'The browser’s speech service could not connect. Check your connection and try again.',
+    'language-not-supported':'The browser speech service does not support your current language. Type your message below.'
   };
-  const ask=async(said)=>{
-    VC.log.push({r:'u',t:said});VC.state='think';render();
-    try{
-      const ctx=PNAME?`Current study project: ${PNAME}. `:'';
-      const sys=`${ctx}You are Revi, a friendly spoken study tutor in LockInLah. Reply concisely in 2-4 natural spoken sentences (no markdown tables, bullet symbols, or code fences).`;
-      const hist=VC.log.slice(-8).map((m,i)=>({role:m.r==='u'?'user':'assistant',content:i===0&&m.r==='u'?sys+'\n\nStudent says: '+m.t:m.t}));
-      const res=await SAMPLE(hist,{cache:false,modelTier:'quick'});
-      const ans=(res&&res.text?res.text:'').trim()||'I did not catch a response. Please try again.';
-      VC.log.push({r:'a',t:ans});
-      if(!document.getElementById('vc-bd'))return;
-      speak(ans);
-    }catch(e){
-      VC.log.push({r:'a',t:'Sorry, I could not reach the AI right now.'});
-      VC.state='idle';render();
-    }
+  VC.timer=setTimeout(()=>fail('No transcript came through. Check your microphone and press Speak to retry.'),20000);
+  rec.onstart=()=>{if(current()){VC.message='Listening…';vcRender()}};
+  rec.onsoundstart=()=>{if(current()){VC.message='Sound detected. Waiting for words…';vcRender()}};
+  let transcript='';
+  rec.onresult=event=>{
+    if(!current())return;
+    const results=Array.from(event.results);
+    transcript=results.filter(result=>result.isFinal).map(result=>result[0].transcript.trim()).join(' ').trim();
+    VC.message=results.map(result=>result[0].transcript.trim()).join(' ').trim()||'Listening…';vcRender();
+    if(transcript)try{rec.stop()}catch{}
   };
-  const listen=()=>{
-    if(!SR)return;
-    window.speechSynthesis?.cancel();
-    try{VC.rec?.stop()}catch{}
-    const rec=VC.rec=new SR();
-    rec.lang='en-US';rec.interimResults=true;rec.continuous=false;
-    VC.state='listen';render();
-    let finalTxt='';
-    rec.onresult=e=>{
-      let interim='';
-      for(let i=e.resultIndex;i<e.results.length;i++){
-        if(e.results[i].isFinal)finalTxt+=e.results[i][0].transcript;
-        else interim+=e.results[i][0].transcript;
-      }
-      const st=bd.querySelector('#vc-status');if(st&&(finalTxt||interim))st.textContent='“'+(finalTxt||interim)+'”';
-    };
-    rec.onerror=()=>{VC.state='idle';render()};
-    rec.onend=()=>{
-      VC.rec=null;
-      const said=finalTxt.trim();
-      if(said&&document.getElementById('vc-bd'))ask(said);
-      else{VC.state='idle';render()}
-    };
-    try{rec.start()}catch{VC.state='idle';render()}
+  rec.onerror=event=>fail(errors[event.error]||'Voice input stopped. Press Speak to retry, or type below.');
+  rec.onend=()=>{
+    if(!current())return;
+    clearTimeout(VC.timer);VC.rec=null;
+    if(!transcript){VC.state='idle';VC.message=errors['no-speech'];vcRender();return}
+    vcReply(transcript,turn);
   };
-  render();document.body.append(bd);
-  if(SR&&hasAI)listen();
-  bd.addEventListener('click',ev=>{
-    if(ev.target===bd){vcStopAll();bd.remove();return}
-    const b=ev.target.closest('[data-vc]');if(!b)return;
-    const act=b.dataset.vc;
-    if(act==='close'){vcStopAll();bd.remove();return}
-    if(act==='aisettings'){vcStopAll();bd.remove();if(typeof aiSettings==='function')aiSettings();else settings();return}
-    if(act==='toggle'){if(VC.state==='listen'){try{VC.rec?.stop()}catch{};VC.state='idle';render()}else listen()}
-    else if(act==='shush'){window.speechSynthesis?.cancel();VC.state='idle';render()}
-    else if(act==='auto'){VC.auto=!VC.auto;render()}
-    else if(act==='rate'){VC.rate=VC.rate===1?1.15:VC.rate===1.15?0.9:1;render()}
-  });
-  const onKey=ev=>{if(ev.key==='Escape'){vcStopAll();bd.remove();document.removeEventListener('keydown',onKey)}};
-  document.addEventListener('keydown',onKey);
+  try{rec.start()}catch{fail('Could not start the microphone. Check this site’s microphone permission and try again.')}
+}
+async function vcReply(transcript,turn){
+  VC.state='think';VC.message='Waiting for Revi’s reply…';vcRender();
+  const answer=await ask(transcript).catch(()=>null);
+  if(!VC.open||VC.turn!==turn)return;
+  VC.state='idle';VC.message=answer?'Press Speak to keep talking.':'Voice message could not get a reply. Press Speak to retry or type below.';
+  const clean=String(answer||'').replace(/\x60\x60\x60[\s\S]*?\x60\x60\x60/g,' (code block) ').replace(/[*_#>~\x60]/g,' ').replace(/https?:\/\/\S+/g,'').replace(/\s+/g,' ').trim();
+  if(!clean||!window.speechSynthesis||!window.SpeechSynthesisUtterance){vcRender();return}
+  const utterance=new SpeechSynthesisUtterance(clean);
+  utterance.rate=VC.rate;utterance.lang=navigator.language||'en-US';
+  VC.state='speak';VC.utterance=utterance;VC.message='Revi is speaking…';vcRender();
+  const finish=listenAgain=>{
+    if(VC.utterance!==utterance||VC.turn!==turn)return;
+    VC.utterance=null;VC.state='idle';VC.message=listenAgain?'Press Speak to keep talking.':'Audio playback failed. Read Revi’s reply in the chat.';
+    if(listenAgain&&VC.auto)vcListen();else vcRender();
+  };
+  utterance.onend=()=>finish(true);utterance.onerror=()=>finish(false);
+  try{window.speechSynthesis.speak(utterance)}catch{finish(false)}
 }
 if(typeof ovRecoverOrphanProjects==='function')ovRecoverOrphanProjects();
 if(GATE){

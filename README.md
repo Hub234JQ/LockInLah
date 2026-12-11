@@ -101,6 +101,10 @@ Open **Project → Obsidian notes → Link folder** and choose your school notes
 - **Shared projects**: ready-made projects anyone can add. See [projects/README.md](projects/README.md) to publish one.
 - **Games → Anime quiz → Make a quiz** generates questions from a topic you specify. Choose counts for single-answer MCQs, multi-select and short answers. The app can attach a reference image with a source credit when one is available, and can save the set to an existing or new project.
 
+For separate tests within one project, open **Quiz → Add quiz set**, name the set, and choose the topics it should cover. Add more topics to the same project with **Add files** if you need a different question bank. Use the **Quiz set** picker to switch sets or return to **All topics**. Each set has its own settings and saved runs. Answer history is shared when sets use the same question.
+
+The tabs on **Project overview** switch the active project in place. **All** shows a card for each project.
+
 To generate questions from selected labs, go to **Study → Start → Generate new questions with AI**. Those counts apply to the selected labs together. Generation checks for repeated questions and may return fewer new ones than requested.
 
 Files are read in your browser. Question generation sends the relevant text to your selected AI provider. On the website, projects and notes sync to your account.
@@ -116,9 +120,15 @@ After adding your first timetable dates, choose **Turn on** or **Later** when as
 ## Sign in or play as a guest
 Use **Sign in with Google** for the main website. Firebase syncs your projects, progress, saved quizzes and Ask chats across your devices. AI key sync is optional. Choose **Play as guest** to open the Games grid. Sign in to save coins or host online games. Guests can join from a **Live game** QR code or online chess link with a nickname. The Claude artifact works without website sign-in.
 
-First-time users open **Register**, choose their Google account, and select **Create account**. They can enter a username or keep their default name. Returning users use **Sign in**. The browser remembers the signed-in account. Use **Switch Google account** on Profile to choose a different one. An admin can remove a site registration under **Admin → Users**, which takes that user back to Register. The same Google account can recover its existing quiz progress after registering again.
+First-time users open **Register**, choose their Google account, and select **Create account**. They can enter a username or keep their default name. Returning users use **Sign in**. The browser remembers the signed-in account. Use **Profile → Account → Switch account** to choose a different Google account. An admin can remove a site registration under **Admin → Users**, which takes that user back to Register. The same Google account can recover its existing quiz progress after registering again.
 
-Open **Profile → Settings** for **Look** (theme), **Quiz** (chat history), **AI** (providers and keys), and **Account** (sync, backup, account deletion).
+Open **Profile → Settings** for **Look** (theme and shortcuts), **Features** (feature toggles and updates), **AI** (providers, keys, and chat history), and **Account** (sync, backup, account deletion).
+
+Use **Settings → Look → Circle shortcuts → Add shortcut** to search for a page or tool. Select **Custom link** to add an HTTP or HTTPS website. The same settings section lets you remove shortcuts and restore the defaults.
+
+Open **Revi AI** and select the microphone in its header to speak in the current conversation. Allow microphone access in your browser. Revi shows the spoken question and its reply in the chat and reads the reply aloud when browser audio is available.
+
+New versions show an **Update** button. Enable **Settings → Features → Auto-update** if you want LockInLah to reload after five seconds of inactivity when a new version is ready.
 
 Open **Profile → Settings → Account → Privacy Policy** to read the policy inside LockInLah. You can also share the [public Privacy Policy](https://hub234jq.github.io/LockInLah/privacy.html).
 
