@@ -2231,6 +2231,21 @@ h3 small.mut{font-size:13px;font-weight:600;margin-left:6px}
 .obs-q-bar.bad i{background:var(--no)}
 .obs-q-sub{font-size:11px;color:var(--mut)}
 .obs-vhead{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+.obs-tbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.obs-tbar input[type=search]{flex:1 1 200px;min-height:38px;height:38px;padding:6px 12px;border-radius:10px}
+.obs-ftree{display:grid;gap:2px}
+.obs-fgrp{display:grid;gap:1px}
+.obs-fdir,.obs-ffile{all:unset;box-sizing:border-box;width:100%;display:flex;align-items:center;gap:7px;padding:6px 9px;border-radius:8px;cursor:pointer;font-size:13.5px;line-height:1.35;color:var(--ink);transition:background .12s,color .12s}
+.obs-fdir:hover,.obs-ffile:hover{background:color-mix(in srgb,var(--co) 10%,var(--bg))}
+.obs-ffile[aria-current="true"]{background:color-mix(in srgb,var(--co) 18%,var(--bg));color:var(--co);font-weight:600}
+.obs-fdir-ch{width:14px;flex:none;display:inline-flex;align-items:center;justify-content:center;font-size:11px;color:var(--mut);transition:transform .14s}
+.obs-fgrp.open>.obs-fdir .obs-fdir-ch{transform:rotate(90deg)}
+.obs-fdir-lbl,.obs-ffile-lbl{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.obs-fdir-lbl{font-weight:600;color:var(--ink)}
+.obs-fdir-cnt{font-size:11px;color:var(--mut);flex:none;padding:0 5px}
+.obs-fdir svg,.obs-ffile svg{width:15px;height:15px;flex:none;color:var(--mut)}
+.obs-fsub{display:none;margin-left:15px;padding-left:10px;border-left:1px solid color-mix(in srgb,var(--line) 85%,transparent)}
+.obs-fgrp.open>.obs-fsub{display:grid;gap:1px}
 .obs-vhead .row{gap:6px}
 @media(max-width:640px){.obs-ed-row{grid-template-columns:1fr}.obs-list{grid-template-columns:1fr}}
 /* --- Manga (Mihon-style Material You reader) --- */
@@ -16905,14 +16920,71 @@ async function obsidianSaveNote(state){
     obsidianDraw(state);
   }
 }
+const OBS_DIRS_KEY='amlq-obs-dirs';
+const obsOpenDirs=()=>{const a=ls.get(OBS_DIRS_KEY,[]);return new Set(Array.isArray(a)?a:[])};
+const obsSaveDirs=set=>ls.set(OBS_DIRS_KEY,[...set].slice(0,300));
 function obsidianRows(state){
   const list=document.getElementById('obs-list');
   if(!list||!state.folder)return;
-  const query=state.query.trim().toLowerCase(),notes=state.folder.notes.filter(note=>note.path.toLowerCase().includes(query));
-  list.innerHTML=notes.length?notes.slice(0,state.limit).map(note=>{
-    const parts=note.path.split('/'),name=parts.pop().replace(/\.md$/i,'');
-    return `<button class="btn alt obs-row" data-a="obs-note" data-v="${esc(note.path)}"${state.note?.path===note.path?' aria-current="true"':''}><div class="obs-row-top"><b>${esc(name)}</b>${note.pending?'<span class="obs-pend" title="Waiting for laptop sync to write into Obsidian">Pending</span>':''}</div>${parts.length?`<small class="mut">${esc(parts.join(' / '))}</small>`:''}</button>`;
-  }).join('')+(notes.length>state.limit?'<button class="btn alt" data-a="obs-more">Show more notes</button>':''):`<p class="mut">${query?'No matching notes.':'No Markdown notes yet. Tap ＋ to create one.'}</p>`;
+  const query=state.query.trim().toLowerCase();
+  const notes=state.folder.notes.filter(note=>note.path.toLowerCase().includes(query));
+  if(!notes.length){
+    list.className='obs-ftree';
+    list.innerHTML=`<p class="mut" style="margin:8px 2px">${query?'No matching notes.':'No Markdown notes yet. Tap ＋ to create one.'}</p>`;
+    return;
+  }
+  const root={dirs:new Map(),files:[],count:0};
+  for(const note of notes){
+    const parts=note.path.split('/').filter(Boolean);
+    const fileName=parts.pop();
+    let cur=root;cur.count++;
+    let acc='';
+    for(const seg of parts){
+      acc=acc?acc+'/'+seg:seg;
+      if(!cur.dirs.has(seg))cur.dirs.set(seg,{name:seg,path:acc,dirs:new Map(),files:[],count:0});
+      cur=cur.dirs.get(seg);cur.count++;
+    }
+    cur.files.push({note,name:fileName.replace(/\.md$/i,'')});
+  }
+  const openSet=obsOpenDirs();
+  const renderNode=node=>{
+    const dirs=[...node.dirs.values()].sort((a,b)=>a.name.localeCompare(b.name,undefined,{sensitivity:'base',numeric:true}));
+    const files=[...node.files].sort((a,b)=>a.name.localeCompare(b.name,undefined,{sensitivity:'base',numeric:true}));
+    let html='';
+    for(const d of dirs){
+      const isOpen=!!query||openSet.has(d.path);
+      html+=`<div class="obs-fgrp${isOpen?' open':''}" data-obs-dwrap="${esc(d.path)}">
+        <button type="button" class="obs-fdir" data-obs-dir="${esc(d.path)}" aria-expanded="${isOpen}">
+          <span class="obs-fdir-ch" aria-hidden="true">▸</span>
+          ${ic('folder')}
+          <span class="obs-fdir-lbl">${esc(d.name)}</span>
+          <span class="obs-fdir-cnt">${d.count}</span>
+        </button>
+        <div class="obs-fsub">${renderNode(d)}</div>
+      </div>`;
+    }
+    for(const f of files){
+      html+=`<button type="button" class="obs-ffile" data-a="obs-note" data-v="${esc(f.note.path)}"${state.note?.path===f.note.path?' aria-current="true"':''}>
+        ${ic('file')}
+        <span class="obs-ffile-lbl">${esc(f.name)}</span>
+        ${f.note.pending?'<span class="obs-pend" title="Waiting for laptop sync to write into Obsidian">Pending</span>':''}
+      </button>`;
+    }
+    return html;
+  };
+  list.className='obs-ftree';
+  list.innerHTML=renderNode(root);
+  list.onclick=ev=>{
+    const dirBtn=ev.target.closest('[data-obs-dir]');
+    if(!dirBtn)return;
+    const dp=dirBtn.dataset.obsDir;
+    const grp=dirBtn.closest('.obs-fgrp');
+    const nowOpen=grp.classList.toggle('open');
+    dirBtn.setAttribute('aria-expanded',String(nowOpen));
+    const s=obsOpenDirs();
+    if(nowOpen)s.add(dp);else s.delete(dp);
+    obsSaveDirs(s);
+  };
 }
 function obsMdInline(raw){
   const codeSlots=[];
@@ -17128,7 +17200,14 @@ function obsidianDraw(state){
       <div class="obs-content obs-md">${obsMd(note.text)}</div>
     </section>`;
   }else if(folder){
-    mainSection=`<section class="zone obs-preview"><label class="field">Find a note<input id="obs-query" type="search" value="${esc(state.query)}" placeholder="Search names or folders"></label><div id="obs-list" class="obs-list"></div></section>`;
+    mainSection=`<section class="zone obs-preview">
+      <div class="obs-tbar">
+        <input id="obs-query" type="search" value="${esc(state.query)}" placeholder="Search notes or folders…" aria-label="Search notes or folders">
+        <button type="button" class="chip nt-pre" data-a="obs-exp-all" title="Expand all folders">Expand</button>
+        <button type="button" class="chip nt-pre" data-a="obs-col-all" title="Collapse all folders">Collapse</button>
+      </div>
+      <div id="obs-list" class="obs-ftree"></div>
+    </section>`;
   }
   app.innerHTML=`<div class="dashboard-head ov-head-row"><div><h2 style="display:flex;align-items:center;gap:8px">${ic('obsidian')} <span>Obsidian</span></h2><p class="mut">${folder?`${esc(folder.name)} · ${folder.notes.length} note${folder.notes.length===1?'':'s'}${pendN?` · ${pendN} pending`:''}`:'Two-way Markdown notes &amp; cloud backup'}</p></div>
     <div class="row"><button type="button" class="btn ov-hico" data-a="obs-new" title="New Markdown note" aria-label="New Markdown note">＋</button><button type="button" class="btn alt ov-hico" data-a="projects" title="Back to Projects" aria-label="Back to Projects">${ic('folder')}</button></div></div>
@@ -17181,6 +17260,15 @@ async function obsidianAction(action,path){
     if(!state.uploadOnly&&typeof window.showDirectoryPicker==='function')return obsidianSync(state,{pick:true});
     return document.getElementById('obs-folder')?.click();
   }
+  if(action==='obs-exp-all'&&state.folder){
+    const dirs=new Set();
+    for(const n of state.folder.notes||[]){
+      const parts=n.path.split('/').filter(Boolean);parts.pop();
+      let acc='';for(const seg of parts){acc=acc?acc+'/'+seg:seg;dirs.add(acc)}
+    }
+    obsSaveDirs(dirs);obsidianRows(state);return;
+  }
+  if(action==='obs-col-all'){obsSaveDirs(new Set());obsidianRows(state);return}
   if(action==='obs-sync')return obsidianSync(state);
   if(action==='obs-new'){
     state.editor={isNew:true,folder:'',name:'',text:'',tab:'write'};
