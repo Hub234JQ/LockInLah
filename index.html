@@ -17294,15 +17294,28 @@ function obsMdInline(raw){
   s=s.replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g,(_,alt,src)=>{
     if(/^https?:\/\//i.test(src)){
       const safe=safeMediaUrl(src);
-      return safe?`<span class="obs-img-box"><img class="obs-img" src="${safe}" alt="${alt}" loading="lazy" title="Click to zoom"></span>`:esc(alt);
+      if(!safe)return alt;
+      codeSlots.push(`<span class="obs-img-box"><img class="obs-img" src="${safe}" alt="${alt}" loading="lazy" title="Click to zoom"></span>`);
+      return '\x00C'+(codeSlots.length-1)+'\x00';
     }
     let dec=src;try{dec=decodeURIComponent(src)}catch{}
-    return `<span class="obs-img-box"><img class="obs-img" data-obs-img="${esc(dec)}" alt="${alt}" loading="lazy" title="Click to zoom"></span>`;
+    codeSlots.push(`<span class="obs-img-box"><img class="obs-img" data-obs-img="${esc(dec)}" alt="${alt}" loading="lazy" title="Click to zoom"></span>`);
+    return '\x00C'+(codeSlots.length-1)+'\x00';
   });
   /* Obsidian [[WikiLink|Alias]] or [[WikiLink]] */
   s=s.replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g,(_,tgt,lbl)=>`<button type="button" class="obs-wiki" data-obs-wiki="${tgt.trim()}">${(lbl||tgt).trim()}</button>`);
   /* Markdown [label](url) */
-  s=s.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g,(_,lbl,url)=>`<a class="obs-link" href="${url}" target="_blank" rel="noopener noreferrer">${lbl}<span class="obs-ext-ico" aria-hidden="true">↗</span></a>`);
+  s=s.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g,(_,lbl,url)=>{
+    codeSlots.push(`<a class="obs-link" href="${url}" target="_blank" rel="noopener noreferrer">${lbl}<span class="obs-ext-ico" aria-hidden="true">↗</span></a>`);
+    return '\x00C'+(codeSlots.length-1)+'\x00';
+  });
+  /* Bare URLs (e.g. https://notebooklm.google.com/) */
+  s=s.replace(/\b(https?:\/\/[^\s<>"')]+)/g,url=>{
+    const clean=url.replace(/[.,;:!?]+$/,'');
+    const tail=url.slice(clean.length);
+    codeSlots.push(`<a class="obs-link" href="${clean}" target="_blank" rel="noopener noreferrer">${clean}<span class="obs-ext-ico" aria-hidden="true">↗</span></a>`);
+    return '\x00C'+(codeSlots.length-1)+'\x00'+tail;
+  });
   s=s.replace(/==([^=\n]+)==/g,'<mark class="obs-hl">$1</mark>');
   s=s.replace(/~~([^~\n]+)~~/g,'<del>$1</del>');
   s=s.replace(/\*\*([^*\n]+)\*\*/g,'<strong>$1</strong>');
