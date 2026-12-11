@@ -479,6 +479,9 @@ h1:focus,h2:focus,h3:focus,[tabindex="-1"]:focus{outline:none}.start-timer b{dis
 .ov-mbd{position:fixed;inset:0;z-index:1200;background:rgba(6,8,16,.68);backdrop-filter:blur(4px);display:grid;place-items:center;padding:16px}
 .ov-mcard{width:100%;max-width:540px;max-height:92dvh;overflow:auto;background:var(--zone);border:1px solid color-mix(in srgb,var(--co) 32%,var(--line));border-radius:18px;padding:15px 18px;box-shadow:0 22px 60px rgba(0,0,0,.55);display:grid;gap:10px}
 .ov-mhead{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.ov-mhead .ov-mx{width:36px!important;height:36px!important;min-width:36px!important;min-height:36px!important;padding:0!important;border-radius:10px!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;flex:none;box-sizing:border-box}
+.ov-mhead .ov-mx .svi,.ov-mhead .ov-mx svg{margin:0!important;display:block}
+.ov-mhead .ov-mx.on{background:var(--co)!important;color:var(--coi)!important;border-color:var(--co)!important}
 .ov-mhead h3{margin:0;font-size:16px}
 .ov-mx{all:unset;cursor:pointer;width:30px;height:30px;border-radius:9px;border:1px solid var(--line);display:grid;place-items:center;color:var(--mut);font-size:13px;transition:border-color .15s,color .15s}
 .ov-mx:hover{border-color:var(--co);color:var(--co)}
@@ -24667,42 +24670,63 @@ async function ntFireBrowserNotif(title,body,opts={}){
   }
   try{new Notification(title,{body,icon:'./icons/icon-192.png',tag:payload.tag});return true}catch{return false}
 }
+const NT_LEAD_KEY='amlq-nt-leads',NT_SENT_KEY='amlq-nt-sent-v2';
+const NT_LEAD_OPTS=[[0,'At time'],[15,'15 min'],[60,'1 hr'],[180,'3 hrs'],[1440,'1 day'],[2880,'2 days']];
+function ntLeadMins(){
+  const raw=ls.get(NT_LEAD_KEY,null);
+  if(Array.isArray(raw)&&raw.length)return raw.map(Number).filter(n=>Number.isFinite(n)&&n>=0);
+  return [0,60,1440];
+}
+function ntLeadLabel(mins){
+  if(mins<=0)return 'Due now';
+  if(mins<60)return `In ${mins} min`;
+  if(mins<1440)return `In ${Math.round(mins/60)} hr${mins>=120?'s':''}`;
+  const d=Math.round(mins/1440);
+  return `In ${d} day${d===1?'':'s'}`;
+}
 function ntCheckReminders(){
   if(!ENTERED||VIEW==='gate')return;
-  const now=new Date(),today=ovIso(now),tmr=ntTmrIso();
-  const nowHM=String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');
-  const list=ntLoad();let changed=false;
+  const now=new Date(),nowMs=now.getTime(),today=ovIso(now);
+  const leads=ntLeadMins();
+  const sentObj=ls.get(NT_SENT_KEY,{});
+  const sent=sentObj&&typeof sentObj==='object'?{...sentObj}:{};
+  let sentChanged=false;
+  const cutoff=nowMs-14*86400000;
+  for(const k of Object.keys(sent)){if((sent[k]||0)<cutoff){delete sent[k];sentChanged=true}}
+  const checkItem=(uid,title,sub,dateIso,timeStr,openDest,popObj)=>{
+    if(!dateIso)return;
+    const dueMs=new Date(dateIso+'T'+(timeStr||'09:00')+':00').getTime();
+    if(!Number.isFinite(dueMs))return;
+    for(const lm of leads){
+      const fireMs=dueMs-lm*60000;
+      const key=`${uid}@${dateIso}@${timeStr||'09:00'}@${lm}`;
+      if(sent[key])continue;
+      if(nowMs>=fireMs&&nowMs<=dueMs+12*3600000){
+        sent[key]=nowMs;sentChanged=true;
+        const lbl=ntLeadLabel(lm);
+        const body=`${title}${timeStr?' · '+(timeStr==='23:59'?'23:59':ntFmtTime12(timeStr)||timeStr):''}${sub?' ('+sub+')':''}`;
+        ntPushLog(lbl,body,openDest==='timeline'?'Timetable':'Reminder');
+        ntFireBrowserNotif(`LockInLah · ${lbl}`,body,{tag:`rem-${uid}-${lm}`,open:openDest});
+        if(lm===0||lm<=60)ntShowPop(popObj||{text:body});
+      }
+    }
+  };
+  /* My Notes */
+  const list=ntLoad();
   for(const it of list){
-    if(it.done||it.notified||!it.day)continue;
-    const dueDay=it.day<today||(it.day===today&&(!it.time?nowHM>='09:00':it.time<=nowHM));
-    if(dueDay){
-      it.notified=true;changed=true;
-      const lbl=(it.kind==='note'?'Note':'To-do')+(it.time?' · '+it.time:'');
-      ntPushLog(lbl,it.text,'Reminder');
-      ntFireBrowserNotif('LockInLah · '+lbl,it.text,{tag:'nt-'+it.id,open:'notifs'});
-      ntShowPop(it);
-    }
+    if(it.done||!it.day)continue;
+    checkItem('n-'+it.id,it.text,'My Note',it.day,it.time||'','notifs',it);
   }
-  if(changed)ntSave(list);
-  /* Linked Timetable alerts (Today & Tomorrow tests / projects / presentations) */
+  /* Linked Timetable alerts */
   if(ntLinkTT()){
-    const prev=ls.get(NT_TT_SEEN_KEY,null);
-    const seen=new Set(prev?.day===today&&Array.isArray(prev.ids)?prev.ids:[]);
-    const due=[...ntTimetableForDay(today).map(e=>({e,when:'Today'})),...ntTimetableForDay(tmr).map(e=>({e,when:'Tomorrow'}))].filter(({e})=>!ovIsDone(e));
-    let ttNew=false;
-    for(const {e,when} of due){
-      const k=`${e._pid||''}:${e.id||e.title}:${e.date}:${when}`;
-      if(seen.has(k))continue;
-      seen.add(k);ttNew=true;
-      const kindLbl=OV_KINDS[e.kind]||'Event';
-      const title=`${when} · ${e._pname?e._pname+' ':''}${kindLbl}`;
-      const body=e.title+(e.time?' ('+e.time+')':'');
-      ntPushLog(title,body,'Timetable');
-      ntFireBrowserNotif('LockInLah · '+title,body,{tag:'tt-'+(e.id||e.date),open:'timeline'});
-      if(when==='Today')ntShowPop({src:'Timetable',text:`${e._pname?e._pname+': ':''}${body}`});
+    const ttList=ntUpcomingTimetable();
+    for(const e of ttList){
+      if(ovIsDone(e)||!e.date)continue;
+      const sub=`${e._pname?e._pname+' · ':''}${OV_KINDS[e.kind]||'Event'}`;
+      checkItem('t-'+(e._pid||'')+'-'+(e.id||e.title),e.title,sub,e.date,e.time||'','timeline',{src:'Timetable',text:`${e._pname?e._pname+': ':''}${e.title}`});
     }
-    if(ttNew)ls.set(NT_TT_SEEN_KEY,{day:today,ids:[...seen]});
   }
+  if(sentChanged)ls.set(NT_SENT_KEY,sent);
 }
 setInterval(ntCheckReminders,30000);
 setTimeout(()=>{if(ENTERED)ntCheckReminders()},4000);
@@ -24761,7 +24785,12 @@ function ntOpenModal(startFilter='all'){
     }));
     const allItems=[...ttItems,...noteItems].sort((a,b)=>a.date.localeCompare(b.date)||(a.time||'99:99').localeCompare(b.time||'99:99'));
     const shown=tab==='tt'?ttItems:tab==='notes'?noteItems:allItems;
-    const cfgHTML=showCfg?`<div class="nt-add" style="background:var(--bg);gap:10px">
+    const leads=ntLeadMins();
+    const cfgHTML=showCfg?`<div class="nt-add" style="background:var(--bg);gap:12px">
+      <div style="display:grid;gap:6px">
+        <span style="font-size:12px;font-weight:600;color:var(--mut)">Remind me before</span>
+        <div class="nt-add-meta">${NT_LEAD_OPTS.map(([m,lbl])=>`<button type="button" class="chip nt-pre${leads.includes(m)?' on':''}" data-nt="toggle-lead" data-v="${m}">${lbl}</button>`).join('')}</div>
+      </div>
       <div style="display:grid;gap:6px">
         <span style="font-size:12px;font-weight:600;color:var(--mut)">Populate Timetable range</span>
         <div class="nt-add-meta">${[[3,'3 days'],[7,'7 days'],[14,'14 days'],[30,'30 days'],[365,'All']].map(([d,lbl])=>`<button type="button" class="chip nt-pre${days===d?' on':''}" data-nt="set-days" data-v="${d}">${lbl}</button>`).join('')}</div>
@@ -24771,8 +24800,8 @@ function ntOpenModal(startFilter='all'){
     bd.innerHTML=`<div class="ov-mcard nt-modal" id="nt-modal" role="dialog" aria-modal="true" aria-label="Alerts and notifications">
       <div class="ov-mhead">
         <h3>🔔 Alerts</h3>
-        <div class="row" style="gap:6px">
-          <button type="button" class="ov-mx${showCfg?' on':''}" data-nt="cfg" title="Alert settings" aria-label="Alert settings" style="${showCfg?'background:var(--co);color:var(--coi)':''}">${ic('gear')}</button>
+        <div class="row" style="gap:8px;align-items:center">
+          <button type="button" class="ov-mx${showCfg?' on':''}" data-nt="cfg" title="Alert settings" aria-label="Alert settings">${ic('gear')}</button>
           <button type="button" class="ov-mx" data-nt="close" aria-label="Close">✕</button>
         </div>
       </div>
@@ -24812,6 +24841,15 @@ function ntOpenModal(startFilter='all'){
     const act=b.dataset.nt;
     if(act==='close'){bd.remove();return}
     if(act==='cfg'){showCfg=!showCfg;render();return}
+    if(act==='toggle-lead'){
+      const m=+b.dataset.v;
+      const cur=new Set(ntLeadMins());
+      if(cur.has(m)){if(cur.size>1)cur.delete(m)}else cur.add(m);
+      ls.set(NT_LEAD_KEY,[...cur].sort((a,b)=>a-b));
+      render();
+      ntCheckReminders();
+      return;
+    }
     if(act==='set-days'){
       ls.set(NT_DAYS_KEY,+b.dataset.v||14);
       render();
@@ -24831,7 +24869,9 @@ function ntOpenModal(startFilter='all'){
     if(act==='open-nid'){const nid=b.dataset.v;bd.remove();if(nid)ntOpenDetailModal(nid);else notePage();return}
     if(act==='clear-log'){ls.set(NT_LOG_KEY,[]);render();return}
     if(act==='test-notif'){
-      const ok=await ntFireBrowserNotif('LockInLah · Test Alert','Phone & desktop notifications are working!',{tag:'nt-test',open:'notifs'});
+      const nextNote=ntUpcomingNotes()[0],nextTT=ntUpcomingTimetable()[0];
+      const sample=nextNote?`${nextNote.text} (${fmtWhen(nextNote.day)}${nextNote.time?' · '+nextNote.time:''})`:nextTT?`${nextTT.title} (${fmtWhen(nextTT.date)})`:'Phone & desktop notifications are working!';
+      const ok=await ntFireBrowserNotif('LockInLah · Test Alert',sample,{tag:'nt-test-'+Date.now(),open:'notifs'});
       fileResult('Notifications',ok?'Test notification sent!':'Allow notifications in your browser settings first.');
       return;
     }
