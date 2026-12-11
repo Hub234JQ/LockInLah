@@ -23761,8 +23761,22 @@ function ntPushLog(title,body,src='Reminder'){
   log.unshift({id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),title,body,src,at:Date.now(),read:false});
   ls.set(NT_LOG_KEY,log.slice(0,50));
 }
+function ntUpcomingTimetable(maxDays=14){
+  try{
+    if(typeof ovLoadAll!=='function')return [];
+    return ovLoadAll().filter(e=>e&&e.kind!=='hbl'&&!ovIsDone(e)&&ovIn(e.date)>=0&&ovIn(e.date)<=maxDays);
+  }catch{return []}
+}
+function ntUpcomingNotes(){
+  const tod=ntTodayIso();
+  return ntLoad().filter(x=>!x.done&&x.day&&x.day>=tod).sort((a,b)=>(a.day||'').localeCompare(b.day||'')||(a.time||'99:99').localeCompare(b.time||'99:99'));
+}
 function ntUnreadAlertCount(){
-  return ntLogLoad().filter(x=>!x.read).length;
+  const unread=ntLogLoad().filter(x=>!x.read).length;
+  const dueTT=ntUpcomingTimetable(1).length;
+  const tod=ntTodayIso(),tmr=ntTmrIso();
+  const dueNotes=ntLoad().filter(x=>!x.done&&(x.day===tod||x.day===tmr)).length;
+  return unread||dueTT+dueNotes;
 }
 function ntPendingCount(){
   const tod=ntTodayIso(),tmr=ntTmrIso();
@@ -23894,7 +23908,7 @@ function ntNotifBarHTML(){
 }
 function ntOpenModal(startFilter='all'){
   document.getElementById('nt-bd')?.remove();
-  /* Mark alerts as read when opening the Alerts popup */
+  /* Mark logged alerts as read when opening the Alerts popup */
   const curLog=ntLogLoad();
   if(curLog.some(x=>!x.read)){
     ls.set(NT_LOG_KEY,curLog.map(x=>({...x,read:true})));
@@ -23903,26 +23917,50 @@ function ntOpenModal(startFilter='all'){
   }
   const bd=document.createElement('div');bd.id='nt-bd';bd.className='ov-mbd';
   let tab=['all','tt','notes'].includes(startFilter)?startFilter:'all';
+  const fmtWhen=iso=>{
+    const d=ovIn(iso);
+    if(d===0)return 'Today';
+    if(d===1)return 'Tomorrow';
+    if(d>1)return `In ${d} days`;
+    return iso;
+  };
+  const fmtShort=iso=>{try{return new Date(iso+'T00:00:00').toLocaleDateString([],{weekday:'short',day:'numeric',month:'short'})}catch{return iso}};
   const render=()=>{
-    const log=ntLogLoad();
-    const ttLogs=log.filter(x=>x.src==='Timetable');
-    const noteLogs=log.filter(x=>x.src!=='Timetable');
-    const shown=tab==='tt'?ttLogs:tab==='notes'?noteLogs:log;
+    const ttItems=ntUpcomingTimetable(14).map(e=>({
+      src:'Timetable',date:e.date,time:e.time||'',
+      title:e.title,
+      sub:`${e._pname?e._pname+' · ':''}${OV_KINDS[e.kind]||'Event'}`,
+      when:fmtWhen(e.date),dateStr:fmtShort(e.date),
+      pid:e._pid||'',eid:e.id||''
+    }));
+    const noteItems=ntUpcomingNotes().map(it=>({
+      src:'Note',date:it.day,time:it.time||'',
+      title:it.text,
+      sub:it.desc?it.desc.slice(0,70)+(it.desc.length>70?'…':''):'My Note',
+      when:fmtWhen(it.day),dateStr:fmtShort(it.day),
+      nid:it.id
+    }));
+    const allItems=[...ttItems,...noteItems].sort((a,b)=>a.date.localeCompare(b.date)||(a.time||'99:99').localeCompare(b.time||'99:99'));
+    const shown=tab==='tt'?ttItems:tab==='notes'?noteItems:allItems;
     bd.innerHTML=`<div class="ov-mcard nt-modal" id="nt-modal" role="dialog" aria-modal="true" aria-label="Alerts and notifications">
       <div class="ov-mhead"><h3>🔔 Alerts</h3><button type="button" class="ov-mx" data-nt="close" aria-label="Close">✕</button></div>
       ${ntNotifBarHTML()}
       <div class="tt-seg" style="width:100%;display:grid;grid-template-columns:repeat(3,1fr)">
-        <button type="button" class="${tab==='all'?'on':''}" data-nt="atab" data-v="all">All (${log.length})</button>
-        <button type="button" class="${tab==='tt'?'on':''}" data-nt="atab" data-v="tt">Test / Project (${ttLogs.length})</button>
-        <button type="button" class="${tab==='notes'?'on':''}" data-nt="atab" data-v="notes">My Note (${noteLogs.length})</button>
+        <button type="button" class="${tab==='all'?'on':''}" data-nt="atab" data-v="all">All (${allItems.length})</button>
+        <button type="button" class="${tab==='tt'?'on':''}" data-nt="atab" data-v="tt">Test / Project (${ttItems.length})</button>
+        <button type="button" class="${tab==='notes'?'on':''}" data-nt="atab" data-v="notes">My Note (${noteItems.length})</button>
       </div>
-      <ul class="nt-list">${shown.length?shown.map(x=>`<li class="nt-row${x.src==='Timetable'?' tt':''}">
-        <span aria-hidden="true">${x.src==='Timetable'?'📅':'🔔'}</span>
-        <div class="nt-row-b"><b>${esc(x.title)}</b><small>${esc(x.body)}</small><small><span class="nt-tag">${esc(x.src==='Timetable'?'Test / Project':'My Note')}</span><span>${new Date(x.at).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}</span></small></div>
-      </li>`).join(''):`<li class="nt-empty"><span>🔕 No ${tab==='tt'?'Test / Project':tab==='notes'?'My Note':''} alerts yet</span><small>${tab==='tt'?'Upcoming Today &amp; Tomorrow Timetable tests and project submissions auto-appear here.':tab==='notes'?'Timed reminders from your Note tab will appear here.':'Timetable tests/projects and Note reminders will appear here automatically.'}</small></li>`}</ul>
+      <ul class="nt-list">${shown.length?shown.map(x=>`<li class="nt-row${x.src==='Timetable'?' tt':''}" style="cursor:pointer" data-nt="${x.src==='Timetable'?'open-tt':'open-nid'}" data-v="${esc(x.nid||'')}">
+        <span aria-hidden="true">${x.src==='Timetable'?'📅':'📝'}</span>
+        <div class="nt-row-b">
+          <b>${esc(x.title)}</b>
+          <small>${esc(x.sub)}</small>
+          <small><span class="nt-tag">${esc(x.when)}</span><span>${esc(x.dateStr)}</span>${x.time?`<span>· 🔔 ${esc(x.time==='23:59'?'23:59':ntFmtTime12(x.time)||x.time)}</span>`:''}</small>
+        </div>
+      </li>`).join(''):`<li class="nt-empty"><span>🔕 No upcoming ${tab==='tt'?'Test / Project':tab==='notes'?'My Note':''} alerts</span><small>${tab==='tt'?'Upcoming tests and project deadlines (next 14 days) from Timetable appear here.':tab==='notes'?'Notes you add in the Note tab appear here automatically.':'Upcoming Timetable deadlines and your Notes appear here automatically.'}</small></li>`}</ul>
       <div class="ov-mfoot">
         <button type="button" class="chip" data-nt="open-note">📝 Open Note →</button>
-        <div class="ov-mfoot-r">${shown.length?'<button type="button" class="chip" data-nt="clear-log">Clear</button>':''}<button type="button" class="btn alt" data-nt="close">Close</button></div>
+        <div class="ov-mfoot-r"><button type="button" class="btn alt" data-nt="close">Close</button></div>
       </div>
     </div>`;
   };
@@ -23934,12 +23972,9 @@ function ntOpenModal(startFilter='all'){
     if(act==='close'){bd.remove();return}
     if(act==='atab'){tab=b.dataset.v||'all';render();return}
     if(act==='open-note'){bd.remove();notePage();return}
-    if(act==='clear-log'){
-      if(tab==='tt')ls.set(NT_LOG_KEY,ntLogLoad().filter(x=>x.src!=='Timetable'));
-      else if(tab==='notes')ls.set(NT_LOG_KEY,ntLogLoad().filter(x=>x.src==='Timetable'));
-      else ls.set(NT_LOG_KEY,[]);
-      render();if(VIEW==='overview')overviewPage();else if(VIEW==='note')notePage();return;
-    }
+    if(act==='open-tt'){bd.remove();timetablePage();return}
+    if(act==='open-nid'){const nid=b.dataset.v;bd.remove();if(nid)ntOpenDetailModal(nid);else notePage();return}
+    if(act==='clear-log'){ls.set(NT_LOG_KEY,[]);render();return}
     if(act==='test-notif'){
       const ok=await ntFireBrowserNotif('LockInLah · Test Alert','Phone & desktop notifications are working!',{tag:'nt-test',open:'notifs'});
       fileResult('Notifications',ok?'Test notification sent!':'Allow notifications in your browser settings first.');
@@ -24139,6 +24174,7 @@ function notePage(){
   const selTTAll=ntTimetableForDay(sel);
   const selTT=NT_PAGE.pendingOnly?selTTAll.filter(e=>!ovIsDone(e)):selTTAll;
   const upcoming=all.filter(x=>!x.done&&x.day&&x.day!==sel&&x.day>=tod).sort((a,b)=>a.day.localeCompare(b.day));
+  const upTT=ntUpcomingTimetable(14).filter(e=>e.date!==sel);
   const fmtDay=iso=>{try{return new Date(iso+'T00:00:00').toLocaleDateString([],{weekday:'short',day:'numeric',month:'short',year:'numeric'})}catch{return iso}};
   const fmtShort=iso=>{try{return new Date(iso+'T00:00:00').toLocaleDateString([],{weekday:'short',day:'numeric',month:'short'})}catch{return iso}};
   const shiftDay=(iso,delta)=>{const d=new Date(iso+'T00:00:00');d.setDate(d.getDate()+delta);return ovIso(d)};
@@ -24199,9 +24235,14 @@ function notePage(){
     }).join('')}</ul>`:''}
     ${selList.length?`<ul class="nt-list" style="max-height:none">${selList.map(it=>noteRowHTML(it,false)).join('')}</ul>`:(!selTT.length?`<div class="nt-empty"><span>✨ Nothing ${NT_PAGE.pendingOnly?'pending ':''}on ${esc(fmtShort(sel))}</span><small>Add a note above or pick another date.</small></div>`:'')}
   </section>
-  ${upcoming.length?`<section class="nt-day-card" style="margin-top:12px">
-    <div class="nt-day-head"><h3>Upcoming notes <span class="nt-tag">${upcoming.length}</span></h3><small>Other dates</small></div>
-    <ul class="nt-list" style="max-height:none">${upcoming.slice(0,12).map(it=>noteRowHTML(it,true)).join('')}</ul>
+  ${upcoming.length||upTT.length?`<section class="nt-day-card" style="margin-top:12px">
+    <div class="nt-day-head"><h3>Upcoming <span class="nt-tag">${upcoming.length+upTT.length}</span></h3><small>Next 14 days</small></div>
+    ${upTT.length?`<div class="nt-sec-lbl"><span>📅 From Timetable (${upTT.length})</span><button type="button" class="chip nt-pre" data-a="timetable-open">Timetable ↗</button></div>
+    <ul class="nt-list" style="max-height:none">${upTT.slice(0,10).map(e=>`<li class="nt-row tt">
+      <input type="checkbox" class="ov-done-cb" data-np-tt="${esc((e._pid||'')+'|'+(e.id||''))}" aria-label="Mark timetable item done">
+      <div class="nt-row-b nt-click" data-np="goto" data-v="${esc(e.date)}" role="button" tabindex="0"><b>${esc(e.title)}</b><small><span class="nt-tag">${esc(fmtShort(e.date))}</span>${e._pname?`<span>${esc(e._pname)}</span>`:''}<span>· ${esc(OV_KINDS[e.kind]||'Event')}</span></small></div>
+    </li>`).join('')}</ul>`:''}
+    ${upcoming.length?`<ul class="nt-list" style="max-height:none">${upcoming.slice(0,12).map(it=>noteRowHTML(it,true)).join('')}</ul>`:''}
   </section>`:''}`;
   app.querySelector('#np-form')?.addEventListener('submit',ev=>{
     ev.preventDefault();
