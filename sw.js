@@ -1,4 +1,4 @@
-const CACHE = 'revision-quiz-app-shell-v16';
+const CACHE = 'revision-quiz-app-shell-v17';
 const app = self.registration.scope;
 const index = new URL('./', app).href;
 const privacy = new URL('privacy.html', app).href;
@@ -56,6 +56,29 @@ self.addEventListener('fetch', event => {
       return response;
     })());
   }
+});
+
+self.addEventListener('push', event => {
+  let payload = { title: 'LockInLah · Reminder', body: 'You have an upcoming reminder.', tag: 'lockinlah-push', open: 'notifs' };
+  try {
+    if (event.data) {
+      const parsed = event.data.json();
+      if (parsed && typeof parsed === 'object') payload = { ...payload, ...parsed };
+    }
+  } catch {
+    try { if (event.data) payload.body = event.data.text(); } catch {}
+  }
+  event.waitUntil(
+    self.registration.showNotification(payload.title || 'LockInLah', {
+      body: payload.body || '',
+      icon: new URL('icons/icon-192.png', app).href,
+      badge: new URL('icons/badge-96.png', app).href,
+      tag: payload.tag || 'lockinlah-push',
+      renotify: true,
+      vibrate: [160, 80, 160],
+      data: { open: payload.open || 'notifs' },
+    })
+  );
 });
 
 self.addEventListener('notificationclick', event => {
