@@ -15790,7 +15790,7 @@ function ovSortProjects(list){
     return 0;
   });
 }
-function ovInferProjName(pid,evs){
+function ovInferProjName(pid,evs,trackerNames=[],quizNames=[]){
   try{
     const tks=ls.get('amlq-trackers',[]);
     if(Array.isArray(tks)){
@@ -15808,6 +15808,11 @@ function ovInferProjName(pid,evs){
   }
   const topLead=Object.entries(leadCounts).sort((a,b)=>b[1]-a[1])[0];
   if(topLead)return topLead[0];
+  const namedModules=[...new Set([...trackerNames,...quizNames].flatMap(name=>{
+    const moduleName=name.split(/[\s·–:/-]+/)[0].toUpperCase();
+    return mods.includes(moduleName)?[moduleName]:[];
+  }))];
+  if(namedModules.length===1)return namedModules[0];
   const counts={};
   for(const e of evs||[]){
     const t=String(e?.title||'').trim();if(!t)continue;
@@ -15819,55 +15824,61 @@ function ovInferProjName(pid,evs){
   if(top)return top[0];
   const first=String(evs?.[0]?.title||'').trim();
   const pm=/^([A-Za-z0-9]{2,14})\s*(?:·|–|-|:|\s+(?:Test|Assign|ICA|Pract|Project|Lab))/i.exec(first);
-  return pm?pm[1].toUpperCase():pid.toUpperCase();
+  return pm?pm[1].toUpperCase():trackerNames.length===1?trackerNames[0]:pid.toUpperCase();
 }
+const ovDeletedProjectIds=()=>new Set([...lsr(DEADKEY,[]),...SY.projectDeletes]);
 function ovRecoverOrphanProjects(){
-  if(!Array.isArray(PROJS))return 0;
-  const dead=new Set(lsr(DEADKEY,[]));
-  const existing=new Set(PROJS.map(p=>p&&p.id).filter(Boolean));
-  let added=0;
-  /* Safely fix any auto-recovered project whose name was mis-inferred (e.g. AIM recovered as EGX) without touching any data */
-  const namesLower=new Set(PROJS.map(p=>String(p?.name||'').toLowerCase()));
-  for(const p of PROJS){
-    if(!p||!p.id||!p.recovered)continue;
-    const evs=ls.get('amlq-timeline:'+p.id,[]);
-    if(!Array.isArray(evs)||!evs.length)continue;
-    const inferred=ovInferProjName(p.id,evs);
-    if(inferred&&inferred.toLowerCase()!==String(p.name||'').toLowerCase()&&!namesLower.has(inferred.toLowerCase())){
-      namesLower.delete(String(p.name||'').toLowerCase());
-      p.name=inferred;
-      namesLower.add(inferred.toLowerCase());
-      added++;
-    }
+  const dead=ovDeletedProjectIds(),candidates=new Map(),known=new Map(PROJS.map(p=>[p.id,p]));
+  const namesLower=new Set(PROJS.map(p=>String(p.name||'').toLowerCase()));
+  const candidate=pid=>{
+    if(!pid||pid==='aml'||dead.has(pid)||known.has(pid)&&!known.get(pid).recovered)return null;
+    if(!candidates.has(pid))candidates.set(pid,{events:[],trackerNames:new Set(),quizNames:[]});
+    return candidates.get(pid);
+  };
+  for(const tracker of tkLoad().people){
+    if(tracker.parent||typeof tracker.proj!=='string')continue;
+    const source=candidate(tracker.proj),name=tkCut(tracker.name,60).trim();
+    if(source&&name)source.trackerNames.add(name);
   }
   try{
     for(let i=0;i<localStorage.length;i++){
-      const k=localStorage.key(i);
-      if(!k||!k.startsWith('amlq-timeline:'))continue;
-      const pid=k.slice(14);
-      if(!pid||pid==='aml'||existing.has(pid)||dead.has(pid))continue;
-      const evs=ls.get(k,[]);
-      if(!Array.isArray(evs)||!evs.length)continue;
-      const name=ovInferProjName(pid,evs);
-      PROJS.push({id:pid,name,labs:[],qs:[],files:{},recovered:true});
-      existing.add(pid);
-      added++;
+      const key=localStorage.key(i);
+      if(key?.startsWith('amlq-timeline:')){
+        const events=ls.get(key,[]);
+        if(!Array.isArray(events)||!events.length)continue;
+        const source=candidate(key.slice('amlq-timeline:'.length));
+        if(source)source.events=events;
+      }else if(key?.startsWith('amlq-p-')&&key.endsWith(':quiz-sets')){
+        const sets=quizSets(key.slice(0,-':quiz-sets'.length));
+        if(!sets.length)continue;
+        const source=candidate(key.slice('amlq-p-'.length,-':quiz-sets'.length));
+        if(source)source.quizNames=sets.map(set=>set.name.trim());
+      }
     }
   }catch{}
-  if(added){
-    try{ls.set(PKEY,PROJS)}catch{}
+  let changed=0;
+  for(const [pid,source] of candidates){
+    const name=ovInferProjName(pid,source.events,[...source.trackerNames],source.quizNames),lower=name.toLowerCase();
+    const existing=known.get(pid);
+    if(existing){
+      const oldName=String(existing.name||'').toLowerCase();
+      if(oldName===lower||namesLower.has(lower)||name===pid.toUpperCase())continue;
+      namesLower.delete(oldName);existing.name=name;
+    }else PROJS.push({id:pid,name,labs:[],qs:[],files:{},recovered:true});
+    namesLower.add(lower);changed++;
   }
-  return added;
+  if(changed)ls.set(PKEY,PROJS);
+  return changed;
 }
 function ovAllProjects(){
-  const map=new Map();
+  const map=new Map(),dead=ovDeletedProjectIds();
   const baseName=(typeof PROJ!=='undefined'&&!PROJ&&typeof PNAME==='string'&&PNAME)?PNAME:'AML';
   map.set('aml',baseName);
   if(Array.isArray(PROJS))for(const p of PROJS)if(p&&p.id)map.set(p.id,p.name||p.id);
   try{
     for(let i=0;i<localStorage.length;i++){
       const k=localStorage.key(i);
-      if(k&&k.startsWith('amlq-timeline:')){const id=k.slice(14);if(id&&!map.has(id))map.set(id,id.toUpperCase())}
+      if(k&&k.startsWith('amlq-timeline:')){const id=k.slice(14);if(id&&!dead.has(id)&&!map.has(id))map.set(id,id.toUpperCase())}
     }
   }catch{}
   return ovSortProjects([...map.entries()].map(([id,name])=>({id,name})));
@@ -17563,6 +17574,7 @@ function ovChooseProject(destination){
 }
 function overviewPage(){
   if(signedOutVisitor())return home();
+  ovRecoverOrphanProjects();
   ovAutoDedupeOnce();
   VIEW='overview';RV=null;profileDraft=null;
   const allP=ovAllProjects().filter(p=>p.id!=='aml'||AMLON||ovLoadProj('aml').length);
@@ -24523,7 +24535,7 @@ const SMETA='amlq-sync-meta',SKEYOPT='amlq-sync-key',SON='amlq-sync-on',SUID='am
 function wipeLocal(){tabView=null;try{sessionStorage.removeItem(TAB_VIEW_KEY)}catch{}const ks=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(/^amlq-/.test(k)&&k!=='amlq-est')ks.push(k)}SY.applying=true;ks.forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});SY.applying=false;
   PROJS.splice(0,PROJS.length);P={};S=null;SY.pushed={};SY.queue.clear()}
 const SDEV=Math.random().toString(36).slice(2,10);
-const SY={user:null,status:'',ready:false,loading:false,au:null,fs:null,auth:null,db:null,unsub:null,applying:false,queue:new Set(),timer:null,writing:null,pushed:{}};
+const SY={user:null,status:'',ready:false,loading:false,au:null,fs:null,auth:null,db:null,unsub:null,applying:false,queue:new Set(),timer:null,writing:null,pushed:{},projectDeletes:new Set()};
 const APP_REG_CACHE='amlq-sync-app-registration';
 let offlineAppSession=false;
 const AUTH_SCREEN={mode:'login',user:null,checking:false,retry:false,saving:false,unsub:null};
@@ -24594,9 +24606,16 @@ function syncApply(id,d){
   if(id.startsWith('proj~')){
     const pid=id.slice(5),i=PROJS.findIndex(p=>p.id===pid);
     if(!d.del&&lsr(DEADKEY,[]).includes(pid)){SY.pushed[id]=d.v;SY.queue.add(PKEY);return false} /* deleted here: push the delete instead */
-    if(d.del){delete SY.pushed[id];if(i<0)return false;PROJS.splice(i,1)}
-    else{SY.pushed[id]=d.v;let p;try{p=JSON.parse(d.v)}catch(e){return false}if(!p||p.id!==pid)return false;
-      if(i>=0){if(JSON.stringify(PROJS[i])===d.v)return false;PROJS[i]=p}else PROJS.push(p)}
+    if(d.del){
+      SY.projectDeletes.add(pid);delete SY.pushed[id];
+      if(i<0)return false;
+      PROJS.splice(i,1);
+    }else{
+      let p;try{p=JSON.parse(d.v)}catch{return false}
+      if(!p||p.id!==pid)return false;
+      SY.projectDeletes.delete(pid);SY.pushed[id]=d.v;
+      if(i>=0){if(JSON.stringify(PROJS[i])===d.v)return false;PROJS[i]=p}else PROJS.push(p);
+    }
     rawSet(PKEY,JSON.stringify(PROJS));return 'proj';
   }
   if(!syncable(id))return false;
@@ -24609,6 +24628,8 @@ function syncApply(id,d){
 function syncRefresh(ch){
   if(!ch.length)return;
   const has=k=>ch.includes(k);
+  const projectChanged=has('proj')||has(TK_KEY)||ch.some(key=>key.startsWith('amlq-timeline:')||key.endsWith(':quiz-sets'));
+  if(projectChanged&&ovRecoverOrphanProjects()&&!has('proj'))ch.push('proj');
   const inStudy=['quiz','result','review'].includes(VIEW);
   if(has(KEY+':quiz-sets')&&quizSetId&&!currentQuizSet()){
     useQuizSet('');
@@ -24637,7 +24658,8 @@ function syncRefresh(ch){
   }
   if(ch.includes(TK_KEY)&&VIEW==='tracker'&&!TK.imp&&!TK.form)trackerPage();
   if(VIEW==='home')home();else if(VIEW==='proj'&&!NPFORM&&!EDP&&!NPT&&!MAN)projects();else if(VIEW==='settings')settings();else if(VIEW==='profile')profile();
-  else if(VIEW==='overview'&&ch.some(key=>key.startsWith('amlq-timeline:')||key.endsWith(':quiz-sets')||key.endsWith(':test-date')))overviewPage();
+  else if(VIEW==='overview'&&(projectChanged||ch.some(key=>key.endsWith(':test-date'))))overviewPage();
+  else if(VIEW==='timetable'&&projectChanged&&!TT.form&&!OV.imp)timetablePage();
 }
 async function syncStart(){
   const user=SY.user;
@@ -24709,7 +24731,7 @@ async function cdbStart(){
   try{CDB.unsub=CDB.col.onSnapshot(onSnap,e=>syncStatus('Could not load saved progress ('+((e&&e.message)||'error')+').'))}
   catch(e){try{onSnap(await CDB.col.get())}catch(x){syncStatus('Could not load saved progress.')}}
 }
-function syncStop(){if(SY.unsub)SY.unsub();SY.unsub=null;SY.queue.clear();SY.pushed={}}
+function syncStop(){if(SY.unsub)SY.unsub();SY.unsub=null;SY.queue.clear();SY.pushed={};SY.projectDeletes.clear()}
 function syncLoad(){
   if(SY.ready||!FIREBASE)return Promise.resolve();
   return syncLoad.pending??=(loadSync().finally(()=>{syncLoad.pending=null}));
