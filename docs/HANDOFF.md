@@ -24,6 +24,10 @@ Codex and Claude use this file to coordinate changes on the shared GitHub reposi
   - **Verified:** `node --check` and headless Edge screenshots at 375 px with 3 tabs (`fun` raised), 5 tabs (`manga` raised in center, not `fun`), and 4 tabs (none raised); zero errors.
 - **Desktop overview stat cards check (`1440 px`)** (Antigravity). Visually verified the new KPI stat cards (`0%` progress ring, footer hints, muted empty states) at 1440 px: all 4 KPI cards align cleanly at equal height (160 px), zero horizontal overflow, zero console errors.
 
+## Alert reminders
+
+- Removed the separate startup timetable notifier and use one schedule for Notes and Timetable. Alert Settings defaults to one reminder and lets users opt into multiple times. Removed the test button and automatic test alerts. The service worker deduplicates matching foreground and background deliveries using the same reminder key.
+
 ## Latest Manga changes
 
 - **Chapter provider labels** — Manga details display WeebCentral, MangaDex or MangaPill based on the source used for the chapters. AniList titles display their matched chapter provider when available.

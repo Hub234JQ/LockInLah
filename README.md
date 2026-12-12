@@ -117,7 +117,7 @@ Choose **Install app** from the login page or Profile. On iPhone or iPad, open t
 
 Open the app and sign in online once before using it offline. Saved questions and progress are available when returning offline on that device. Progress syncs after reconnecting and checking your registration. Live games, AI, and streaming songs need a connection.
 
-After adding your first timetable dates, choose **Turn on** or **Later** when asked about reminders. Change the preference anytime in **Profile → Settings → Notifications**. LockInLah checks for dates today and tomorrow while open. On iPhone or iPad, add it to the Home Screen before enabling notifications.
+Open **Alerts → Alert Settings** to choose when reminders arrive. The default is one reminder, one hour before an event. Enable **Multiple reminders** to select several times. The same-day option fires at 9 AM local time or at the event if it starts earlier. On iPhone or iPad, add LockInLah to the Home Screen before enabling system notifications.
 
 ## Sign in or play as a guest
 Use **Sign in with Google** for the main website. Firebase syncs your projects, progress, saved quizzes and Ask chats across your devices. AI key sync is optional. Choose **Play as guest** to open the Games grid. Sign in to save coins or host online games. Guests can join from a **Live game** QR code or online chess link with a nickname. The Claude artifact works without website sign-in.
