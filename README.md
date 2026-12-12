@@ -12,11 +12,19 @@ For an optional Spotify developer client, use `https://hub234jq.github.io/LockIn
 
 ## Stories, notes and anime quiz
 
-- Open **Games → Anime → AI Story**. Name your characters and describe the opening moment in **Story idea**, or use **Story options** for genre and inspiration. Pick a suggested action or select **Write my own action**. **Earlier scenes → Edit last choice** lets you try a different direction in a saved branch. Open **Artwork** for covers, character art and manga pages. LockInLah uses Gemini or an OpenRouter image model for artwork and accepts uploads. Ollama is a local text provider in LockInLah. Stories and artwork stay in the current browser.
+- Open **Games → Anime → AI Story**. Name your characters and describe the opening moment in **Story idea**, or use **Story options** for genre and inspiration. Pick **Light novel** or **Manga script** as the writing format. Choose a suggested action or select **Write my own action**. **Earlier scenes → Edit last choice** lets you try a different direction in a saved branch. Open **Artwork** for covers, character art and manga pages. For local artwork, connect [ComfyUI on Windows](docs/local-setup.html#comfyui) and select it under **Draw each scene automatically**. **Artwork** also offers Gemini, OpenRouter, and upload shortcuts for Bing Image Creator and Hugging Face Spaces. Ollama is a local text provider in LockInLah. Stories and artwork stay in the current browser.
 - On the **Project overview**, type a title and use **Add** to open the note editor. **Notes** opens your list. In **Details**, paste a URL to make it clickable or start lines with `-`, `1.`, or `- [ ]` to format a list.
 - In **Tracker**, **Add tracker** groups the creation and import options. Use the sync bar to refresh, change or unlink the source. If several files look like sources for the same tracker, keep the source Markdown in its own folder.
 - **Anime quiz → Scene & Opening → More options** offers **Both** under opening media and picture hiding. Opening questions use a random excerpt that can be replayed.
+- **Anime quiz → Live** works on a signed-in host’s tablet or computer. Pick a round type and select **Host game**. Players open the QR code or room link and choose a nickname before the host starts. Opening clips play on the host’s device. Players answer on their own screens. Anime rounds reveal answers when everyone answers or time runs out, and the host advances to the next question.
+- **K Sing** can play supported uploads when a song or its lyrics are missing from search. Select **Upload audio or video**, then open **Lyrics and timing** to paste lyrics or import an LRC or TXT file. During playback, **Timing and practice** contains sync, speed and loop controls. **Phone Mic** uses a pairing link and starts with voice monitoring muted.
 - **Admin → Users → Remove registration** preserves saved study data. Users can permanently delete their own account in Settings. The [inactivity job setup](tools/account-retention/README.md) covers audit, six-month reminders and one-year cleanup.
+
+### Phone Mic setup for the site owner
+
+The hosted site requires the `micRooms` block from the repository’s [Firestore rules](firestore/firestore.rules). In the Firebase rules editor, add that block inside `match /databases/{database}/documents` and publish. The block uses the existing `googleAccount()` helper. [Firebase rules editor](https://console.firebase.google.com/project/revision-quiz-aab03/firestore/databases/-default-/security/rules)
+
+Sign in on the host device. In **K Sing → Phone Mic**, open a pairing link or QR code on your phone, tap **Start Mic**, and allow microphone access. On the host, open **Show voice pitch** after pairing. Pair on the same Wi-Fi if the audio connection stalls.
 
 ## Folder layout
 

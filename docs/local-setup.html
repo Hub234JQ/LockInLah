@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
-  <meta name="description" content="Run LockInLah on Windows, update your local copy, and connect Ollama.">
+  <meta name="description" content="Run LockInLah on Windows, update your local copy, and connect Ollama and ComfyUI.">
   <title>Local setup on Windows · LockInLah</title>
   <link rel="icon" href="../icons/icon-64.png">
   <link rel="stylesheet" href="../css/privacy.css">
@@ -35,6 +35,7 @@
           <li><a href="#download">Get the files</a></li>
           <li><a href="#start">Start the site</a></li>
           <li><a href="#ollama">Connect Ollama</a></li>
+          <li><a href="#comfyui">Connect ComfyUI for artwork</a></li>
           <li><a href="#update">Update your copy</a></li>
           <li><a href="#troubleshoot">Troubleshoot</a></li>
         </ul>
@@ -60,8 +61,21 @@
           <pre><code>ollama pull qwen2.5-coder:3b</code></pre>
         </li>
         <li>On the local LockInLah page, go to <strong>Profile → Settings → AI → Ollama on this device</strong>. Select <strong>Find models</strong>, pick a model, and select <strong>Use Ollama</strong>.</li>
-        <li>Open <strong>Games → Anime → AI Story</strong> to generate the story and choices. For covers and manga panels, use Gemini, OpenRouter, or <strong>Upload image</strong>.</li>
+        <li>Open <strong>Games → Anime → AI Story</strong> to generate the story and choices. For local artwork, connect ComfyUI below.</li>
       </ol>
+
+      <h2 id="comfyui">Connect ComfyUI for artwork</h2>
+      <p>ComfyUI draws covers, character sheets and manga pages on your computer. It needs an SDXL checkpoint. Generation is faster with a dedicated GPU.</p>
+      <ol>
+        <li>Download and extract <a href="https://docs.comfy.org/installation/comfyui_portable_windows">ComfyUI Portable for Windows</a>. Put an SDXL checkpoint such as <a href="https://huggingface.co/stabilityai/stable-diffusion-xl-base-1.0/blob/main/sd_xl_base_1.0.safetensors">sd_xl_base_1.0.safetensors</a> in <code>ComfyUI\models\checkpoints</code> inside the extracted folder.</li>
+        <li>Open PowerShell in the extracted folder that contains <code>ComfyUI</code> and <code>python_embeded</code>. Start ComfyUI with access from LockInLah’s local address.
+          <pre><code>.\python_embeded\python.exe -s ComfyUI\main.py --windows-standalone-build --port 8188 --enable-cors-header http://localhost:8765</code></pre>
+          <p>Use this launch command for the NVIDIA portable build. For CPU mode, add <code>--cpu</code>. If you run LockInLah at another local address or port, use that origin for <code>--enable-cors-header</code>.</p>
+        </li>
+        <li>In local LockInLah, open <strong>Games → Anime → AI Story → Story options → Set up ComfyUI</strong>. On an existing story, use <strong>Artwork → Set up ComfyUI</strong>. Select <strong>Find checkpoints</strong> and choose your SDXL checkpoint.</li>
+        <li>To draw automatically, select <strong>ComfyUI</strong> under <strong>Draw each scene automatically</strong>. To draw a cover or the current scene manually, open <strong>Artwork</strong> and use the ComfyUI button for that image. Keep both PowerShell windows running while you play.</li>
+      </ol>
+      <p>For a browser-based generator, open <strong>Bing Image Creator</strong> or <strong>Hugging Face Spaces</strong> under <strong>Artwork</strong>. Download the result and select <strong>Upload image</strong> on the cover, scene or character section. Public demos may queue or limit requests.</p>
 
       <h2 id="update">Update your copy</h2>
       <p>Stop the running server with <strong>Ctrl+C</strong>. If you cloned the repository, open PowerShell in that folder and run:</p>

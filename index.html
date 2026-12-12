@@ -445,10 +445,10 @@ h1:focus,h2:focus,h3:focus,[tabindex="-1"]:focus{outline:none}.start-timer b{dis
 .nt-det-body ul,.nt-det-body ol{margin:4px 0;padding-inline-start:1.5em}.nt-det-body li{padding-inline-start:2px}
 .story-page{max-width:760px;margin:0 auto;overflow-wrap:anywhere}.story-page .dashboard-head,.story-page .row{gap:10px;flex-wrap:wrap}.story-page .zone{margin-bottom:14px}.story-page h3{margin:0 0 10px}.story-scene p,.story-history p{line-height:1.65;white-space:pre-line}.story-library,.story-options{display:grid;gap:8px}.story-library .btn{justify-content:space-between}.story-options .btn{text-align:start;justify-content:flex-start}.story-page .btn{white-space:normal}.story-controls .field{margin:12px 0}.story-history details{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}.story-history summary{cursor:pointer}
 .story-book{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:12px}.story-book>.story-art{grid-column:1;grid-row:1;width:48px}.story-book>div:nth-child(2){grid-column:2;grid-row:1}.story-book h3{margin:0 0 3px}.story-book p{margin:0}.story-book ul{padding-inline-start:20px}
-.story-artwork{grid-column:1/-1}.story-artwork-body{display:grid;gap:10px;margin-top:8px}.story-artwork-body section{border:1px solid var(--line);border-radius:10px;padding:12px}.story-artwork-body h4,.story-controls h4{margin:0 0 10px}
+.story-script-panel{border-inline-start:2px solid var(--line);padding-inline-start:12px;margin:12px 0}.story-script-panel h5{margin:0 0 5px;color:var(--co);font-size:.85em}.story-writing{max-width:320px}.story-artwork{grid-column:1/-1}.story-artwork-body{display:grid;gap:10px;margin-top:8px}.story-artwork-body section{border:1px solid var(--line);border-radius:10px;padding:12px}.story-artwork-body h4,.story-controls h4{margin:0 0 10px}
 .story-art img{display:block;width:100%;height:auto;border-radius:10px}.story-art .row{align-items:center}.story-art [role=status]:empty{display:none}.story-art-status{margin:8px 0 0!important}.story-art[hidden],.story-art [hidden]{display:none}.story-art-page img{width:min(100%,600px);margin:0 auto 10px}.story-art-editor img{width:auto;max-width:100%;max-height:150px}
 .story-reader{padding:clamp(14px,3vw,25px)}.story-scene{margin-top:16px;border-top:1px solid var(--line);padding-top:14px}.story-scene p{max-width:68ch;margin:0 0 12px}.story-action,.story-hint,.story-model{font-size:.86em}.story-model{margin:4px 0 10px}.story-page summary{cursor:pointer}.story-page summary:not([hidden]){min-height:40px;padding:9px 0}.story-reader .story-controls{border-top:1px solid var(--line);margin-top:16px;padding-top:16px}.story-custom,.story-setup-options{margin:8px 0}.story-custom .field{margin-top:4px}.story-history>button{margin:0 0 6px}.story-status{margin:10px 0}
-.story-art-thumb{width:42px;flex:none}.story-library .btn{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;text-align:start}.story-library .btn>span:nth-of-type(2){grid-column:2}.story-library .btn>span:last-of-type{font-size:.85em}.story-setup{display:grid;grid-template-columns:1.5fr 1fr;gap:10px}.story-manga-toggle{display:flex;align-items:center;gap:8px;margin-bottom:10px}.story-manga-toggle input{width:auto}.story-controls select{width:100%}
+.story-art-thumb{width:42px;flex:none}.story-library .btn{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;text-align:start}.story-library .btn>span:nth-of-type(2){grid-column:2}.story-library .btn>span:last-of-type{font-size:.85em}.story-setup{display:grid;grid-template-columns:1.5fr 1fr;gap:10px}.story-comfy select{max-width:100%}.story-comfy label{min-width:0}.story-comfy [role=status]:empty{display:none}.story-image-links a{text-decoration:none}.story-auto-art{max-width:320px}.story-controls select{width:100%}
 @media(max-width:580px){.story-setup{grid-template-columns:1fr;gap:0}.story-library .btn{column-gap:6px}.story-library .btn>span:last-of-type{grid-column:2}}
 .nt-det-body{padding:11px 13px;border-radius:10px;background:var(--bg);border:1px solid var(--line);font-size:13.5px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--ink)}
 @media(max-width:520px){.nt-vsep{display:none}.nt-row{flex-wrap:wrap;align-items:flex-start}.nt-acts{width:100%;justify-content:flex-end;margin-top:4px;padding-top:6px;border-top:1px solid color-mix(in srgb,var(--line) 60%,transparent)}}
@@ -1060,7 +1060,9 @@ body.chat-open #menufab:not(.open){z-index:40}
 .kk-chart-library .btn{padding:7px 10px;min-height:40px;font-size:13px}
 .kk-chart-library .kk-rt b{white-space:normal}
 .kk-chart-library .kk-chart-links{margin-top:9px;font-size:13px}
-.kk-off{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:99px;padding:2px}
+.kk-off{display:grid;gap:8px;border:1px solid var(--line);border-radius:12px;padding:10px}
+.kk-off-head,.kk-off-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.kk-off-steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.kk-off-steps .chip{min-width:0;padding-inline:2px;white-space:nowrap}
+.kk-sing-options{margin-top:12px}.kk-sing-options>summary{cursor:pointer;padding:8px 0}.kk-video-stage #kk-live-timing{margin-top:10px}.kk-video-stage #kk-video-lyrics{margin:10px 0 0}.kk-video-stage .kk-lyric{height:auto;min-height:4.4em}.kk-video-stage .kk-practice-bar{gap:10px}.kk-practice-set{display:flex;align-items:center;flex-wrap:wrap;gap:6px}.kk-practice-bar .chip,.kk-video-tools .chip{min-height:40px}
 .kk-off .chip{min-height:40px;min-width:40px;padding:2px 8px}
 #kk-offv{font-variant-numeric:tabular-nums;display:inline-block;min-width:6ch;text-align:center}
 .kk-more{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}.kk-more summary{cursor:pointer;color:var(--mut);font-size:14px}
@@ -1434,6 +1436,7 @@ body.chat-open #menufab:not(.open){z-index:40}
 .ov-ring{position:relative;width:38px;height:38px;border-radius:50%;background:none}
 .ov-ring svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
 .ov-ring circle{fill:none;stroke-width:3.5;stroke:color-mix(in srgb,var(--tc) 18%,transparent)}
+.ov-ring circle[hidden]{display:none}
 .ov-ring circle+circle{stroke:var(--tcx);stroke-linecap:round;transition:stroke-dasharray .6s ease}
 .ov-ring em{font-style:normal;font-size:10px;font-weight:700;color:var(--tcx);position:relative}
 .ov-kpi{transition:transform .15s,border-color .15s,box-shadow .15s}
@@ -2085,7 +2088,8 @@ h3 small.mut{font-size:13px;font-weight:600;margin-left:6px}
 .kk-video-tools .chip{font-size:12.5px;min-height:32px;padding:4px 10px}
 .kk-practice-bar{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-top:8px;padding:8px 10px;border-radius:12px;background:var(--zone);border:1px solid var(--line)}
 .kk-practice-bar .mut{font-size:11.5px;font-weight:600;text-transform:uppercase;letter-spacing:.04em}
-.kk-practice-bar .chip{font-size:12px;min-height:28px;padding:3px 9px}
+.kk-practice-bar .chip{font-size:12px;min-height:34px;padding:3px 9px}
+@media(max-width:600px){.kk-practice-set .chip,.kk-video-tools .chip{min-height:42px}}
 .kk-hud{display:grid;grid-template-columns:64px minmax(0,1fr) 64px;align-items:center;gap:10px;padding:8px 12px;margin:8px 0 6px;border-radius:12px;background:var(--zone);border:1px solid var(--line)}
 .kk-hud-note{font:700 20px/1 'Space Grotesk',Inter,sans-serif;color:var(--co);text-align:center}
 .kk-hud-acc{font:700 14px/1.2 inherit;color:var(--ink);text-align:right;font-variant-numeric:tabular-nums}
@@ -6182,9 +6186,9 @@ function liveAudioSync(room){
   const q=room?.question,on=!!(q?.audio&&(room.phase==='question'||room.phase==='reveal'||room.phase==='scoring'));
   if(!on){if(liveAudio&&!liveAudio.paused)liveAudio.pause();return}
   if(!liveAudio){liveAudio=new Audio();liveAudio.preload='auto'}
-  if(liveAudio.dataset.src!==q.audio){liveAudio.dataset.src=q.audio;liveAudio.src=q.audio;liveAudio.currentTime=0;liveAudio.play().catch(()=>{})}
+  if(liveAudio.dataset.round!==room.round||liveAudio.dataset.src!==q.audio){liveAudio.dataset.round=room.round;liveAudio.dataset.src=q.audio;liveAudio.src=q.audio;liveAudio.currentTime=0;liveAudio.play().catch(()=>{})}
 }
-function closeLiveGame(){liveAudio?.pause();
+function closeLiveGame(){if(liveAudio){liveAudio.pause();liveAudio=null}
   if(!liveGame)return;
   const game=liveGame;liveGame=null;
   game.unsubscribe?.forEach(stop=>stop());game.unsubscribeAnswers?.();clearInterval(game.clock);
@@ -6290,10 +6294,10 @@ function kpPlayerHTML(game,room){
   else if(room.phase==='question'&&q){
     if(game.submitted)body=`<div class="kp-res wait"><div class="ic">${KP_SHAPES[game.choice]??'✓'}</div><p class="kp-big">Answer sent</p><p class="kp-dots">Waiting for everyone</p></div>`;
     else{const left=liveSeconds(room);
-      body=`<div class="kp-top"><span class="kp-pill" id="live-clock" role="timer">${left} s</span>${q.audio?'<button class="song-play" data-a="live-song" aria-label="Play the song" style="width:44px;height:44px">▶</button>':''}</div>
-      ${game.busy?'<p class="mut" role="status">Sending answer…</p>':''}
+      body=`<div class="kp-top"><span class="kp-pill" id="live-clock" role="timer">${left} s</span></div>${q.audio?'<p class="mut">Listen on the host’s device.</p>':''}
+      ${game.checkingAnswer?'<p class="mut" role="status">Restoring your answer…</p>':game.busy?'<p class="mut" role="status">Sending answer…</p>':''}
       <p class="kp-q">${esc(q.text)}</p>${liveImage(q)}${q.code?`<pre style="margin:0;max-height:30vh;overflow:auto">${esc(q.code)}</pre>`:''}${questionImage(q)}
-      <div class="kp-grid">${q.options.map((o,i)=>`<button class="kp-opt kp-c${i%4}" data-a="live-answer" data-choice="${i}" aria-label="${esc(String.fromCharCode(65+i)+'. '+o)}" ${left&&!game.busy?'':'disabled'}><span class="sh" aria-hidden="true">${KP_SHAPES[i%4]}</span><span>${esc(o)}</span></button>`).join('')}</div>`}
+      <div class="kp-grid">${q.options.map((o,i)=>`<button class="kp-opt kp-c${i%4}" data-a="live-answer" data-choice="${i}" aria-label="${esc(String.fromCharCode(65+i)+'. '+o)}" ${left&&!game.busy&&!game.checkingAnswer?'':'disabled'}><span class="sh" aria-hidden="true">${KP_SHAPES[i%4]}</span><span>${esc(o)}</span></button>`).join('')}</div>`}
   }else if((room.phase==='reveal'||room.phase==='scoring')&&q){
     const right=room.solution?.correct,ok=game.choice!=null&&game.choice===right;
     if(room.phase==='scoring'||right==null)body=`<div class="kp-res wait"><div class="ic">⏳</div><p class="kp-big kp-dots">Checking answers</p></div>`;
@@ -6322,7 +6326,7 @@ function drawLiveGame(){
     const head=anime?`<div class="dashboard-head"><div class="row" style="align-items:center;gap:12px;flex-wrap:nowrap"><button class="backbtn" data-a="anime-play" title="Back to Anime quiz" aria-label="Back to Anime quiz"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2>Live anime game</h2></div></div>`:`<div class="dashboard-head"><h2>Live game</h2>${back}</div>`;
     const modes=[['mix','shuffle','All'],['scene','film','Scene'],['char','user','Character'],['song','music','Opening']];
     const animeOpts=`<p class="lbl">Round type</p><div class="chips">${modes.map(([v,i,t])=>`<button class="chip ${game.src===v?'on':''}" aria-pressed="${game.src===v}" data-a="live-src" data-v="${v}">${ic(i)}${t}</button>`).join('')}</div>
-      <p class="mut">${{scene:'10 rounds. Everyone sees a screenshot and picks the anime.',song:'10 rounds. Everyone hears a song clip on their own phone (sound on) and picks the anime.',char:'10 rounds. Everyone sees a zoomed-in character and picks their name.',mix:'10 rounds: 5 scenes and 5 openings, mixed up. Sound on.'}[game.src]||''}</p>
+      <p class="mut">${{scene:'10 rounds. Everyone sees a screenshot and picks the anime.',song:'10 rounds. The host plays each clip. Players pick the anime on their devices.',char:'10 rounds. Everyone sees a zoomed-in character and picks their name.',mix:'10 rounds: 5 scenes and 5 openings. Clips play on the host’s device.'}[game.src]||''}</p>
       ${game.src==='char'?`<label class="field">Anime or manga<input id="live-series" type="text" maxlength="80" value="${esc(game.series)}" placeholder="Example: Naruto"></label>`:''}`;
     app.innerHTML=`${head}
       ${!liveAccess()?'<section class="zone"><p>Live games need Google sign-in, so they only work on the website. <a href="https://hub234jq.github.io/LockInLah/" target="_blank" rel="noopener">Open the live site ↗</a></p></section>':`<div class="lv-grid">
@@ -6337,25 +6341,25 @@ function drawLiveGame(){
     return;
   }
   const host=room.host===SY.user?.uid&&!game.asPlayer,waiting=room.phase==='lobby',asking=room.phase==='question',reveal=room.phase==='reveal';
-  if(!host){game.kp=true;app.innerHTML=kpPlayerHTML(game,room);document.body.classList.add('kp-on');liveAudioSync(room);return}
+  if(!host){game.kp=true;app.innerHTML=kpPlayerHTML(game,room);document.body.classList.add('kp-on');liveAudioSync(null);return}
   const scoring=room.phase==='scoring',finished=room.phase==='finished';
   const question=room.question;
   const players=game.players.slice().sort((a,b)=>livePlayerPoints(b)-livePlayerPoints(a)||a.name.localeCompare(b.name));
-  const controls=host?`<div class="row" style="margin-top:12px">${waiting?'<button class="btn" data-a="live-next">Start game</button>':asking||scoring?`<button class="btn" data-a="live-reveal">${scoring?'Finish scoring':'Reveal answers'}</button>`:reveal?`<button class="btn" data-a="live-next">${room.index+1===room.total?'Finish game':'Next question'}</button>`:''}${finished?'':'<button class="btn alt" data-a="live-end" title="Stop the game for everyone">✕ End game</button>'}</div>`:finished?'':'<div class="row" style="margin-top:12px"><button class="btn alt" data-a="live-leave">Leave game</button></div>';
+  const controls=host?`<div class="row" style="margin-top:12px">${waiting?`<button class="btn" data-a="live-next"${players.length?'':' disabled'}>Start game</button>`:asking||scoring?`<button class="btn" data-a="live-reveal">${scoring?'Finish scoring':'Reveal answers'}</button>`:reveal?`<button class="btn" data-a="live-next">${room.index+1===room.total?'Finish game':'Next question'}</button>`:''}${finished?'':'<button class="btn alt" data-a="live-end" title="Stop the game for everyone">✕ End game</button>'}</div>`:finished?'':'<div class="row" style="margin-top:12px"><button class="btn alt" data-a="live-leave">Leave game</button></div>';
   app.innerHTML=`<div class="dashboard-head"><h2>Live game</h2>${back}</div>
     <section class="zone"><div class="row" style="justify-content:space-between"><div><span class="mut">Join code</span><h3>${esc(game.code)}</h3></div><button class="chip" data-a="live-copy">Copy join code</button></div>
     ${host&&waiting?`<div class="live-join"><div id="live-qr" class="live-qr" aria-label="QR code to join this game"><p class="mut">Making QR code…</p></div><div><p style="margin:0 0 6px"><b>Scan to join</b> with a phone camera, or go to</p><p class="live-link">${esc(LIVE_SITE.replace('https://',''))}</p><p style="margin:6px 0">and enter code</p><p class="live-big">${esc(game.code)}</p><button class="chip" data-a="live-copylink">Copy join link</button></div></div>`:''}
     <p class="mut">${waiting?`${players.length} joined · ${room.seconds} seconds per question`:finished?'Game finished':`Question ${room.index+1} of ${room.total}`}</p>
-    ${asking?`<span class="tag" id="live-clock" role="timer">${liveSeconds(room)} s</span>`:''}
+    ${asking?`<div class="row"><span class="tag" id="live-clock" role="timer">${liveSeconds(room)} s</span>${game.roster&&game.answered?`<span class="mut">${[...game.roster].filter(uid=>game.answered.has(uid)).length} / ${game.roster.size} answered</span>`:''}</div>`:''}
     ${waiting&&!host?'<p>Waiting for the host to start.</p>':''}${scoring?'<p>Answers are locked. Scoring this round…</p>':''}
     ${controls}<p class="mut" role="status">${esc(game.status)}</p></section>
-    ${question&&(asking||reveal)?`<section class="card" style="margin-top:14px"><h3>${esc(question.text)}</h3>${question.audio?'<div class="song-box"><button class="song-play" data-a="live-song" aria-label="Play the song">▶</button><span class="mut">Sound on. Tap ▶ if you can\'t hear it.</span></div>':''}${liveImage(question,reveal)}${questionImage(question)}${question.code?`<pre>${esc(question.code)}</pre>`:''}<div class="gap"></div>
+    ${question&&(asking||reveal)?`<section class="card" style="margin-top:14px"><h3>${esc(question.text)}</h3>${question.audio?'<div class="song-box"><button class="song-play" data-a="live-song" aria-label="Play the song">▶</button><span class="mut">Players listen on this device. Tap play if the clip is silent.</span></div>':''}${liveImage(question,reveal)}${questionImage(question)}${question.code?`<pre>${esc(question.code)}</pre>`:''}<div class="gap"></div>
       ${question.options.map((option,i)=>{
         const label=String.fromCharCode(65+i)+'. '+esc(option);
         return asking&&!host?`<button class="opt" style="width:100%;text-align:left" data-a="live-answer" data-choice="${i}" aria-label="${esc(String.fromCharCode(65+i)+'. '+option)}" ${game.submitted||!liveSeconds(room)?'disabled':''}>${label}</button>`:`<div class="opt ${reveal&&room.solution?.correct===i?'ok':''}">${label}</div>`;
       }).join('')}${asking&&!host&&game.submitted?'<p>Answer sent. Wait for the host.</p>':''}${reveal&&room.solution?.explanation?`<p>${esc(room.solution.explanation)}</p>`:''}${reveal?questionSource(question):''}</section>`:''}
     ${players.length?`<section class="card" style="margin-top:14px"><h3>${waiting?'Players':'Scores'}</h3><table><thead><tr><th>Nickname</th><th class="n">Points</th></tr></thead><tbody>${players.map(player=>`<tr><td>${esc(player.name)}</td><td class="n">${livePlayerPoints(player)}</td></tr>`).join('')}</tbody></table></section>`:''}`;
-  if(game.busy)app.querySelectorAll('[data-a=live-next],[data-a=live-reveal],[data-a=live-answer]').forEach(button=>{button.disabled=true});
+  if(game.busy)app.querySelectorAll('[data-a=live-next],[data-a=live-reveal],[data-a=live-answer],[data-a=live-end]').forEach(button=>{button.disabled=true});
   if(host&&waiting)drawLiveQR(game);
   liveAudioSync(room);
 }
@@ -6363,7 +6367,7 @@ function autoRevealLiveAnime(game){
   const {room}=game;
   if(VIEW!=='live'||liveGame!==game||game.kind!=='anime'||game.asPlayer||!game.plan||game.busy||
     room.host!==SY.user?.uid||room.phase!=='question'||game.autoRevealRound===room.round)return;
-  const answered=game.players.length>0&&game.players.every(player=>game.answered?.has(player.id));
+  const answered=game.roster?.size&&[...game.roster].every(uid=>game.answered?.has(uid));
   if(!answered&&liveSeconds(room))return;
   game.autoRevealRound=room.round;
   liveRoomAction('reveal');
@@ -6375,11 +6379,34 @@ function watchLiveAnswers(game,ref){
   game.unsubscribeAnswers?.();
   game.unsubscribeAnswers=null;game.watchedRound=round;game.answered=null;
   if(!round)return;
+  // The rules close player registration as soon as the first question starts.
+  // Fetch that final roster once so early reveal cannot use a partial lobby snapshot.
+  if(!game.roster&&!game.rosterPending){
+    game.rosterPending=true;
+    SY.fs.getDocsFromServer(SY.fs.collection(ref,'players')).then(snapshot=>{
+      if(liveGame!==game)return;
+      game.roster=new Set(snapshot.docs.map(doc=>doc.id));drawLiveGame();autoRevealLiveAnime(game);
+    }).catch(()=>{}).finally(()=>{game.rosterPending=false});
+  }
   game.unsubscribeAnswers=SY.fs.onSnapshot(SY.fs.collection(ref,'rounds',round,'answers'),snapshot=>{
     if(liveGame!==game||game.watchedRound!==round)return;
     game.answered=new Set(snapshot.docs.map(doc=>doc.id));
-    autoRevealLiveAnime(game);
+    drawLiveGame();autoRevealLiveAnime(game);
   },()=>{});
+}
+async function restoreLiveAnswer(game,round){
+  const fs=SY.fs,answerRef=fs.doc(liveRef(game.code),'rounds',round,'answers',SY.user.uid);
+  game.checkingAnswer=true;
+  try{
+    const snapshot=await fs.getDocFromServer(answerRef);
+    if(liveGame!==game||game.room?.round!==round||!snapshot.exists())return false;
+    game.choice=snapshot.data().choice;
+    game.submitted=true;
+    return true;
+  }catch{return false}
+  finally{
+    if(liveGame===game&&game.room?.round===round){game.checkingAnswer=false;drawLiveGame()}
+  }
 }
 function listenLive(code,plan,initial,asPlayer=false){
   const {kind,nickname}=liveGame||{};
@@ -6392,7 +6419,7 @@ function listenLive(code,plan,initial,asPlayer=false){
     if(liveGame!==game)return;
     if(!snapshot.exists()){fail();return}
     const room=snapshot.data();
-    if(room.round!==game.room?.round){game.submitted=false;game.choice=null}
+    if(room.round!==game.room?.round){game.submitted=false;game.choice=null;game.checkingAnswer=false}
     game.room=room;if(room.phase==='finished'&&getLivePlan()?.code===code)clearLivePlan();watchLiveAnswers(game,ref);drawLiveGame();
   },fail),fs.onSnapshot(fs.collection(ref,'players'),snapshot=>{
     if(liveGame!==game)return;
@@ -6407,6 +6434,7 @@ function listenLive(code,plan,initial,asPlayer=false){
     autoRevealLiveAnime(game);
   },250);
   watchLiveAnswers(game,ref);
+  if(asPlayer&&initial.round&&initial.phase!=='finished')void restoreLiveAnswer(game,initial.round);
   drawLiveGame();
 }
 async function startLiveGame(action){
@@ -6440,23 +6468,28 @@ async function startLiveGame(action){
     }else{
       const player=fs.doc(ref,'players',user.uid);
       await fs.runTransaction(db,async tx=>{
-        if(!(await tx.get(player)).exists())tx.set(player,{name:game.nickname,scores:{}});
+        if((await tx.get(player)).exists())return;
+        if(room.phase!=='lobby')throw new Error('Game started');
+        tx.set(player,{name:game.nickname,scores:{}});
       });
     }
     if(liveGame===game)listenLive(code,action==='join'?null:plan?.bank,room,action==='join');
   }catch(err){
-    if(liveGame===game){game.busy=false;game.status=action==='join'?(err?.message==='Use Resume hosting'?'This game is hosted by your own account, so you cannot join it as a player. On your phone, open the join link in a private / incognito tab (no sign-in needed), or let a friend scan the QR code.':err?.message==='Game not found'?'No game with that code. Check the code with the host.':'Could not join. Check the code or ask the host if the game has started.'):'Could not open the game. Check your connection and live-game access.';drawLiveGame()}
+    if(liveGame===game){game.busy=false;game.status=action==='join'?(err?.message==='Game started'?'This game has already started. Ask the host for the next room code.':err?.message==='Game not found'?'No game with that code. Check the code with the host.':'Could not join. Check the code or ask the host if the game has started.'):'Could not open the game. Check your connection and live-game access.';drawLiveGame()}
   }
 }
 async function liveRoomAction(action,choice){
   const game=liveGame,room=game?.room;
   if(!room||game.busy)return;
   const {fs,db,user}=SY,ref=liveRef(game.code),host=user.uid===room.host&&!game.asPlayer;
-  if(action==='answer'&&(!game.asPlayer||room.phase!=='question'||game.submitted||!liveSeconds(room)||!Number.isInteger(choice)||choice<0||choice>3))return;
+  if(action==='answer'&&(!game.asPlayer||room.phase!=='question'||game.submitted||game.checkingAnswer||!liveSeconds(room)||!Number.isInteger(choice)||choice<0||choice>=(room.question?.options.length||0)))return;
   if(action!=='answer'&&(!host||!game.plan))return;
+  if(action==='next'&&room.phase==='lobby'&&!game.players.length)return;
   game.busy=true;game.status='';drawLiveGame();
   try{
-    if(action==='next'&&['lobby','reveal'].includes(room.phase)){
+    if(action==='end'){
+      await fs.updateDoc(ref,{phase:'finished'});
+    }else if(action==='next'&&['lobby','reveal'].includes(room.phase)){
       const index=room.index+1;
       await fs.runTransaction(db,async tx=>{
         const current=(await tx.get(ref)).data();
@@ -6489,7 +6522,9 @@ async function liveRoomAction(action,choice){
       });
     }
   }catch{
-    game.status=action==='answer'?'Could not send the answer. You may have already answered or time has run out.':'Could not update the game. Try again.';
+    if(action==='answer'&&game.room?.round===room.round&&liveGame===game){
+      if(!await restoreLiveAnswer(game,room.round)&&game.room?.round===room.round)game.status='Could not send the answer. Try again if there’s time left.';
+    }else if(action!=='answer')game.status='Could not update the game. Try again.';
   }finally{game.busy=false;if(liveGame===game)drawLiveGame()}
 }
 
@@ -9147,7 +9182,7 @@ async function kkStartVideo(track,clip='',tvPreview=false,previewSeconds=0){
       return kkPlayTheme(track,previewSeconds);
     }
     if(clip)track.preview='';
-    KK.msg=track.kind==='chart'?'Could not play the audio or video for this chart.':clip?'Could not play the preview. Try the full video or upload a file.':track.kind==='youtube'?'This video could not play here. Try a YouTube video with embedding enabled or choose a video file.':'Your browser could not play this video. Try an MP4 or WebM file.';
+    KK.msg=track.kind==='chart'?'Could not play the audio or video for this chart.':clip?'Could not play the preview. Try the full video or upload a file.':track.kind==='youtube'?'This video could not play here. Try a YouTube video with embedding enabled or choose a video file.':'Your browser could not play this file. Try MP3 or WAV for audio, or MP4 or WebM for video.';
     kkRefresh();
   };
   const finish=()=>{
@@ -9156,7 +9191,7 @@ async function kkStartVideo(track,clip='',tvPreview=false,previewSeconds=0){
     if(previewSeconds)app.querySelector('[data-arc="kk-preview"]')?.focus();
   };
   if(clip||track.kind==='video'||track.kind==='chart'){
-    const media=app.querySelector(track.kind==='chart'?(track.isVideo?'#kk-local-video':'#kk-clip'):clip&&!tvPreview?'#kk-clip':'#kk-local-video');
+    const media=app.querySelector(track.kind==='chart'?(track.isVideo?'#kk-local-video':'#kk-clip'):track.isAudio||clip&&!tvPreview?'#kk-clip':'#kk-local-video');
     run.element=media;
     if(!clip)run.url=URL.createObjectURL(track.file);
     media.addEventListener('ended',finish,{once:true});
@@ -9519,8 +9554,7 @@ function kkMeter(m,fm,next,cents,ok,now,inNote){
 /* timed lyrics for a real song: the line being sung now, and the next one */
 function kkDisplayLyric(line){
   const romaji=KK.lyr?.romaji;
-  if(romaji&&Object.hasOwn(romaji,line))return romaji[line];
-  return KK_JAPANESE.test(line)||(KK.track?.anime&&/[㐀-鿿]/.test(line))?'':line;
+  return romaji&&Object.hasOwn(romaji,line)&&romaji[line]||line;
 }
 function kkLyricReal(now){
   const el=document.getElementById('kk-lyric'),L=KK.lyr,R=KK.run;
@@ -9559,7 +9593,7 @@ function kkLyricsView(){
 function kkTrackPills(){
   const {track:t,prep:P,lyr:L}=KK,full=['youtube','video'].includes(t?.kind);
   const pill=(cls,txt)=>`<span class="kk-pill ${cls}">${txt}</span>`;
-  const mel=t?.kind==='chart'?pill('ok','Pitch chart'):full?pill('ok','Full video'):!P?'':P.state==='loading'?pill('wait','⏳ Loading song'):P.state==='analysing'?pill('wait',`⏳ <span id="kk-prep">Reading the melody… ${P.pct||0}%</span>`):P.state==='ready'?pill('ok',`🎵 ${P.notes.length} notes`):pill('bad','⚠ '+esc(P.msg));
+  const mel=t?.kind==='chart'?pill('ok','Pitch chart'):full?pill('ok',t.isAudio?'Local audio':'Full video'):!P?'':P.state==='loading'?pill('wait','⏳ Loading song'):P.state==='analysing'?pill('wait',`⏳ <span id="kk-prep">Reading the melody… ${P.pct||0}%</span>`):P.state==='ready'?pill('ok',`🎵 ${P.notes.length} notes`):pill('bad','⚠ '+esc(P.msg));
   const ly=KK.lyrBusy?pill('wait','⏳ Finding lyrics'):!L?'':L.none?pill('bad',L.err?'⚠ Lyrics site offline':'No lyrics found'):kkTimed()?pill('ok','📝 Timed lyrics'):pill('ok','📝 Lyrics (not timed)');
   const tr=!L||L.none||!KK.trOn?'':KK.trBusy?pill('wait','⏳ Translating'):KK.tr?.err?pill('bad','🌐 No translation'):'';
   const romaji=L?.romajiJob?'':L?.romajiPending?pill('wait','Reading romaji…'):
@@ -9568,16 +9602,27 @@ function kkTrackPills(){
 }
 function kkTimingControl(dis){
   return `<div class="kk-off" role="group" aria-label="Lyrics timing">
-    <button class="chip" data-arc="kk-off" data-v="-2" title="Show lyrics 2s later"${dis}>−2s</button>
-    <button class="chip" data-arc="kk-off" data-v="-0.5" title="Show lyrics 0.5s later"${dis}>−0.5</button>
-    <span><small class="mut">Sync</small> <b id="kk-offv">${KK.lyrOff>0?'+':''}${KK.lyrOff.toFixed(1)}s</b></span>
-    <button class="chip" data-arc="kk-off" data-v="0.5" title="Show lyrics 0.5s sooner"${dis}>+0.5</button>
-    <button class="chip" data-arc="kk-off" data-v="2" title="Show lyrics 2s sooner"${dis}>+2s</button>
-    ${KK.run?.video?`<button class="chip" data-arc="kk-sync-now" title="Snap 1st lyric line to current time"${dis}>Sync 1st line</button>`:''}
-    ${KK.lyrOff?`<button class="chip" data-arc="kk-off" data-v="reset" title="Reset sync to 0s"${dis}>0</button>`:''}
-    <button class="chip" data-arc="kk-fsize" data-v="-0.15" title="Smaller lyrics"${dis}>A−</button>
-    <button class="chip" data-arc="kk-fsize" data-v="0.15" title="Bigger lyrics"${dis}>A+</button>
+    <div class="kk-off-head"><span class="mut">Lyrics offset</span><b id="kk-offv">${KK.lyrOff>0?'+':''}${KK.lyrOff.toFixed(1)}s</b></div>
+    <div class="kk-off-steps">
+      <button type="button" class="chip" data-arc="kk-off" data-v="-2" aria-label="Show lyrics 2 seconds later"${dis}>−2s</button>
+      <button type="button" class="chip" data-arc="kk-off" data-v="-0.5" aria-label="Show lyrics half a second later"${dis}>−0.5</button>
+      <button type="button" class="chip" data-arc="kk-off" data-v="0.5" aria-label="Show lyrics half a second sooner"${dis}>+0.5</button>
+      <button type="button" class="chip" data-arc="kk-off" data-v="2" aria-label="Show lyrics 2 seconds sooner"${dis}>+2s</button>
+    </div>
+    <div class="kk-off-actions">
+      ${KK.run?.video?`<button type="button" class="chip" data-arc="kk-sync-now" title="Snap first lyric line to current time"${dis}>Sync first line</button>`:''}
+      <button type="button" class="chip" data-arc="kk-off" data-v="reset" title="Reset sync to 0s"${dis}>Reset sync</button>
+      <button type="button" class="chip" data-arc="kk-fsize" data-v="-0.15" title="Smaller lyrics"${dis}>A−</button>
+      <button type="button" class="chip" data-arc="kk-fsize" data-v="0.15" title="Bigger lyrics"${dis}>A+</button>
+    </div>
   </div>`;
+}
+function kkUseLyrics(text){
+  const lyrics=kkParseLyrics(text,'you',0);
+  if(!lyrics.plain.length){KK.msg='No lyric lines found. Choose an LRC or text file, or paste the lyrics.';return kkRefresh()}
+  KK.lyr?.romajiJob?.stop('cancelled');
+  kkLyricLookup++;KK.lyrBusy=false;KK.trBusy=false;KK.lyr=lyrics;KK.tr=null;KK.lyrOff=0;KK.msg='';
+  kkAlign();kkReadRomaji(lyrics);kkTranslate();kkRefresh();
 }
 function kkTrackTools(dis){
   const L=KK.lyr;
@@ -9630,37 +9675,42 @@ function kkHTML(){
       ${KK.searching?'<p class="mut kk-note">⏳ Searching…</p>':''}
       ${an?`<p class="lbl kk-h">🎌 Anime songs</p>${an}`:''}
       ${(!KK.readyOnly||!season)&&KK.results?.length?`<details class="kk-more" ${!season||(season.themes?.length||0)<=4?'open':''}><summary>${season?`More songs, insert songs & OSTs (${kkVisibleResults().length})`:`Song previews (${kkVisibleResults().length})`}</summary><ul class="kk-results">${kkVisibleResults().map(({track,index})=>row(track,`data-arc="kk-pick" data-v="${index}"`,t&&t.key===track.key)).join('')}</ul></details>`:''}
-      ${t?'':'<div class="kk-video-actions"><button class="btn alt" data-arc="kk-video-file">Upload video</button></div>'}</section>
-      <input id="kk-video-file" type="file" accept=".mp4,.webm,video/mp4,video/webm" hidden${dis}>`;
+      ${t?'':`<div class="kk-video-actions"><button type="button" class="btn alt" data-arc="kk-video-file">Upload audio or video</button>${KK.q.trim()&&!kkSearchVideoId(KK.q.trim())&&!KK.searching?`<a class="btn alt" href="https://www.youtube.com/results?search_query=${encodeURIComponent(KK.q.trim())}" target="_blank" rel="noopener noreferrer">Find on YouTube ↗</a>`:''}</div>`}</section>
+      <input id="kk-video-file" type="file" accept=".mp3,.m4a,.aac,.wav,.ogg,.opus,.flac,.mp4,.webm,audio/*,video/mp4,video/webm" hidden${dis}>`;
   if(t){
     const theme=t.kind==='theme';
     const findVideo=full||t.kind==='chart'?'':t.youtube?`<a class="btn alt" href="https://www.youtube.com/watch?v=${t.youtube}" target="_blank" rel="noopener noreferrer">YouTube</a>`:
       `<button class="btn alt" data-arc="kk-find-youtube"${dis||t.youtubePending?' disabled':''}>${t.youtubePending?'Checking YouTube…':'YouTube'}</button>`;
     const mediaDisabled=dis||(t.previewPending?' disabled':'');
     const videoActions=`<div class="kk-video-actions">
-      ${theme?`<button class="btn" data-arc="kk-theme-play"${mediaDisabled}>${t.previewPending?'Finding song…':`${ic('play')}Start`}</button>`:full||t.kind==='chart'?`<button class="btn" data-arc="kk-start"${dis}>${ic('play')}${t.kind==='chart'?'Start':'Play full video'}</button>`:''}
+      ${theme?`<button class="btn" data-arc="kk-theme-play"${mediaDisabled}>${t.previewPending?'Finding song…':`${ic('play')}Start`}</button>`:full||t.kind==='chart'?`<button class="btn" data-arc="kk-start"${dis}>${ic('play')}${t.kind==='chart'?'Start':t.isAudio?'Play full song':'Play full video'}</button>`:''}
       <button class="btn alt" data-arc="kk-preview"${mediaDisabled}>Preview ${KK_PREVIEW_SECONDS}s</button>
-      ${findVideo}${t.kind==='chart'?(t.license?`<a class="btn alt" href="${esc(t.license)}" target="_blank" rel="noopener noreferrer">Song credits</a>`:''):`<button class="btn alt" data-arc="kk-video-file"${dis}>${full?'Choose another video':'Upload video'}</button>`}${t.kind==='youtube'?`<a class="btn alt" href="https://www.youtube.com/watch?v=${t.id}" target="_blank" rel="noopener noreferrer">Open on YouTube</a>`:''}</div>
+      ${findVideo}${t.kind==='chart'?(t.license?`<a class="btn alt" href="${esc(t.license)}" target="_blank" rel="noopener noreferrer">Song credits</a>`:''):`<button class="btn alt" data-arc="kk-video-file"${dis}>${full?'Choose another file':'Upload audio or video'}</button>`}${t.kind==='youtube'?`<a class="btn alt" href="https://www.youtube.com/watch?v=${t.id}" target="_blank" rel="noopener noreferrer">Open on YouTube</a>`:''}</div>
       <p id="kk-preview-status" class="mut kk-media-note" role="status" hidden></p>
-      ${t.youtubeMessage?`<p class="mut kk-media-note" role="status">${esc(t.youtubeMessage)}</p>`:''}
+      ${t.youtubeMessage?`<p class="mut kk-media-note" role="status">${esc(t.youtubeMessage)} <a href="https://www.youtube.com/results?search_query=${encodeURIComponent([t.title,t.artist].filter(Boolean).join(' '))}" target="_blank" rel="noopener noreferrer">Search YouTube ↗</a></p>`:''}
       ${t.previewMessage?`<p class="mut kk-media-note" role="status">${esc(t.previewMessage)}</p>`:''}`;
     pick+=`<section class="kk-card kk-track"><div class="kk-thead">${t.art?`<img src="${esc(t.art)}" alt="" width="72" height="72">`:'<span class="kk-noart" aria-hidden="true">🎵</span>'}<div class="kk-tmeta"><b>${esc(t.title||'YouTube video')}</b><small>${esc([t.artist,t.note].filter(Boolean).join(' · '))}</small></div>${t.file?'':`<button type="button" class="chip kk-fav-btn${kkIsFav(t.key)?' on':''}" data-arc="kk-fav" aria-pressed="${kkIsFav(t.key)}"${dis}>${kkIsFav(t.key)?'★ Saved':'☆ Save'}</button>`}</div>${videoActions}<div class="kk-pills" role="status">${kkTrackPills()}</div>
       <div class="kk-tools">${kkTrackTools(dis)}</div><div id="kk-romaji-panel" class="kk-romaji-panel">${kkRomajiPanel(dis)}</div>
-      <details class="kk-more"${L?.none&&!R?' open':''}><summary>✏️ Wrong or missing lyrics?</summary>
+      <details class="kk-more"${L?.none&&!R?' open':''}><summary>Lyrics and timing</summary>
         <div class="kk-lyrfix"><label class="field">Song name<input id="kk-ttl" type="text" maxlength="120" value="${esc(KK.ttl)}"${dis}></label><label class="field">Singer<input id="kk-art" type="text" maxlength="80" value="${esc(KK.art)}"${dis}></label><button class="btn alt" data-arc="kk-lyrsearch"${dis}>Find lyrics</button></div>
         <label class="field" style="margin-top:10px">Or paste the lyrics<textarea id="kk-paste" maxlength="20000" placeholder="One line per row. Timed lines like [00:12.50] also work."${dis}>${esc(KK.paste)}</textarea></label><button class="btn alt" data-arc="kk-pasteuse"${dis} style="margin-top:8px">Use these lyrics</button>
+        <button type="button" class="btn alt" data-arc="kk-lyrics-file"${dis}>Import LRC or TXT</button><input type="file" id="kk-lyrics-file" accept=".lrc,.txt,text/plain" hidden${dis}>
       </details></section>`;
   }
   const canStart=!KK.starting&&P?.state==='ready';
   const goTxt=KK.starting?'Starting…':P?.state==='error'?'Choose another song':P?.state==='ready'?'Start singing':'Getting the song ready…';
-  if(R?.video)return `<section class="kk-stage kk-live kk-video-stage" aria-label="Singing"><div class="kk-live-head"><b>${esc(R.P.title)}</b><button class="btn alt" data-arc="kk-stop">Stop</button></div>${t.kind==='chart'?(t.isVideo?'<div class="kk-video-frame"><video id="kk-local-video" controls playsinline></video></div>':'<audio id="kk-clip" class="kk-clip" controls aria-label="UltraStar song"></audio>'):R.tvPreview?'<div class="kk-video-frame"><video id="kk-local-video" controls playsinline></video></div><p class="mut kk-media-note">Opening or ending clip from <a href="https://animethemes.moe/" target="_blank" rel="noopener noreferrer">AnimeThemes</a></p>':R.clip?'<p class="mut kk-media-note">Apple Music preview</p><audio id="kk-clip" class="kk-clip" controls aria-label="Song preview"></audio>':`<div class="kk-video-frame">${t.kind==='youtube'?'<div id="kk-youtube-video"></div>':'<video id="kk-local-video" controls playsinline></video>'}</div>`}${t.kind==='youtube'?`<div class="kk-player-note"><span class="mut" id="kk-player-status" role="status">Loading YouTube…</span><a id="kk-watch-youtube" href="https://www.youtube.com/watch?v=${t.id}" target="_blank" rel="noopener noreferrer">Open on YouTube</a></div>`:''}${R.previewSeconds?`<p class="mut kk-media-note">${R.previewSeconds}-second preview</p>`:`<div class="kk-video-time"><progress id="kk-video-progress" max="1" value="0" aria-label="Song progress"></progress><span class="mut" id="kk-video-elapsed">0:00</span></div>
-    <div id="kk-live-timing"${kkTimed()?'':' hidden'}>${kkTimingControl('')}</div>
-    <div class="kk-practice-bar">
-      <span class="mut">Speed</span>${[0.75,0.85,1].map(sp=>`<button type="button" class="chip${(R.speed||1)===sp?' on':''}" data-arc="kk-speed" data-v="${sp}">${sp}×</button>`).join('')}
-      <span class="mut" style="margin-left:6px">Practice</span>
-      <button type="button" class="chip${R.loopA!=null?' on':''}" id="kk-loop-btn" data-arc="kk-loop">${R.loopA==null?'Set Loop A':R.loopB==null?`Set Loop B (${kkClock(R.loopA)})`:`Loop ${kkClock(R.loopA)}–${kkClock(R.loopB)} ✕`}</button>
-      <button type="button" class="chip${R.octShift?' on':''}" id="kk-oct-btn" data-arc="kk-oct" title="Shift pitch guide octave for lower or higher voice">Range: ${R.octShift>0?'+1 oct':R.octShift<0?'-1 oct':'Normal'}</button>
-    </div>
+  if(R?.video)return `<section class="kk-stage kk-live kk-video-stage" aria-label="Singing"><div class="kk-live-head"><b>${esc(R.P.title)}</b><button class="btn alt" data-arc="kk-stop">Stop</button></div>${t.kind==='chart'?(t.isVideo?'<div class="kk-video-frame"><video id="kk-local-video" controls playsinline></video></div>':'<audio id="kk-clip" class="kk-clip" controls aria-label="UltraStar song"></audio>'):R.tvPreview?'<div class="kk-video-frame"><video id="kk-local-video" controls playsinline></video></div><p class="mut kk-media-note">Opening or ending clip from <a href="https://animethemes.moe/" target="_blank" rel="noopener noreferrer">AnimeThemes</a></p>':t.isAudio?'<audio id="kk-clip" class="kk-clip" controls aria-label="Local song"></audio>':R.clip?'<p class="mut kk-media-note">Apple Music preview</p><audio id="kk-clip" class="kk-clip" controls aria-label="Song preview"></audio>':`<div class="kk-video-frame">${t.kind==='youtube'?'<div id="kk-youtube-video"></div>':'<video id="kk-local-video" controls playsinline></video>'}</div>`}${t.kind==='youtube'?`<div class="kk-player-note"><span class="mut" id="kk-player-status" role="status">Loading YouTube…</span><a id="kk-watch-youtube" href="https://www.youtube.com/watch?v=${t.id}" target="_blank" rel="noopener noreferrer">Open on YouTube</a></div>`:''}${R.previewSeconds?`<p class="mut kk-media-note">${R.previewSeconds}-second preview</p>`:`<div class="kk-video-time"><progress id="kk-video-progress" max="1" value="0" aria-label="Song progress"></progress><span class="mut" id="kk-video-elapsed">0:00</span></div>
+    <div id="kk-video-lyrics">${kkLyricsView()}</div>
+    <details class="kk-sing-options"><summary>Timing and practice</summary>
+      <div id="kk-live-timing"${kkTimed()?'':' hidden'}>${kkTimingControl('')}</div>
+      <div class="kk-practice-bar">
+        <div class="kk-practice-set"><span class="mut">Speed</span>${[0.75,0.85,1].map(sp=>`<button type="button" class="chip${(R.speed||1)===sp?' on':''}" data-arc="kk-speed" data-v="${sp}">${sp}×</button>`).join('')}</div>
+        <div class="kk-practice-set">
+          <button type="button" class="chip${R.loopA!=null?' on':''}" id="kk-loop-btn" data-arc="kk-loop">${R.loopA==null?'Set Loop A':R.loopB==null?`Set Loop B (${kkClock(R.loopA)})`:`Loop ${kkClock(R.loopA)}–${kkClock(R.loopB)} ✕`}</button>
+          <button type="button" class="chip${R.octShift?' on':''}" id="kk-oct-btn" data-arc="kk-oct" title="Shift pitch guide octave for lower or higher voice">Range: ${R.octShift>0?'+1 oct':R.octShift<0?'-1 oct':'Normal'}</button>
+        </div>
+      </div>
+    </details>
     <div class="kk-video-tools"><button class="chip" data-arc="kk-voice" aria-pressed="false">Show voice pitch</button><button class="chip${KM.remoteStream?' on':''}" data-a="km-pair">${KM.remoteStream?'📱 Phone Mic On':'📱 Phone Mic'}</button><span class="mut" id="kk-voice-status" role="status"></span></div>
     <div id="kk-voice-panel" hidden>
       <div class="kk-hud">
@@ -9669,7 +9719,7 @@ function kkHTML(){
         <div class="kk-hud-acc" id="kk-hud-acc">–<small>accuracy</small></div>
       </div>
       <p class="mut kk-media-note" id="kk-target-status" role="status"></p><canvas id="kk-cv" class="kk-cv" role="img" aria-label="Song and microphone pitch"></canvas>
-    </div>`}<div id="kk-video-lyrics">${R.previewSeconds?'':kkLyricsView()}</div>${R.previewSeconds?'':`<div id="kk-romaji-panel" class="kk-romaji-panel">${kkRomajiPanel('',true)}</div>`}</section>`;
+    </div>`}${R.previewSeconds?'':`<div id="kk-romaji-panel" class="kk-romaji-panel">${kkRomajiPanel('',true)}</div>`}</section>`;
   if(R)return `<section class="kk-stage kk-live" aria-label="Singing">
     <div class="kk-live-head"><b>${esc(R.P.title)}</b><button class="btn alt" data-arc="kk-stop">Stop</button></div>
     <div id="kk-preview-lyrics">${kkLyricsView()}</div>
@@ -9716,12 +9766,23 @@ app.addEventListener('change',event=>{
     if(files.length)kkImportChart(files);
     return;
   }
+  if(event.target.id==='kk-lyrics-file'){
+    const file=event.target.files?.[0],track=KK.track;
+    event.target.value='';
+    if(!file||!track)return;
+    if(file.size>200000){KK.msg='Choose an LRC or TXT file under 200 KB.';return kkRefresh()}
+    file.text().then(text=>{if(KK.track===track)kkUseLyrics(text)}).catch(()=>{
+      if(KK.track===track){KK.msg='Could not open the lyrics file.';kkRefresh()}
+    });
+    return;
+  }
   if(event.target.id!=='kk-video-file')return;
   const file=event.target.files?.[0];
   if(!file)return;
-  if(!/\.(mp4|webm)$/i.test(file.name)&&!/^video\/(mp4|webm)$/.test(file.type)){KK.msg='Choose an MP4 or WebM file.';return kkRefresh()}
-  kkChooseVideo({kind:'video',file,key:'local:'+file.name,title:file.name.replace(/\.[^.]+$/,''),artist:''});
-  fileResult('K Sing video import','Video added.');
+  const video=/\.(mp4|webm)$/i.test(file.name)||/^video\/(mp4|webm)$/.test(file.type);
+  const audio=/\.(mp3|m4a|aac|wav|ogg|opus|flac)$/i.test(file.name)||file.type.startsWith('audio/');
+  if(!audio&&!video){KK.msg='Choose a supported audio file or an MP4 or WebM video.';return kkRefresh()}
+  kkChooseVideo({kind:'video',isAudio:audio&&!video,file,key:'local:'+file.name,title:file.name.replace(/\.[^.]+$/,''),artist:''});
 });
 /* arcade clicks, right-click / long-press flags, and keys */
 let arcHold=null,arcLong=false;
@@ -9847,7 +9908,8 @@ app.addEventListener('click',e=>{
   if(a==='kk-search')return kkSubmit();
   if(a==='kk-pick'){const x=KK.results?.[+v];if(x)kkPickTrack(x);return}
   if(a==='kk-lyrsearch'){const t=KK.track;if(!t)return;return kkFindLyrics(t,KK.ttl,KK.art)}
-  if(a==='kk-pasteuse'){if(!KK.track||!KK.paste.trim())return;kkLyricLookup++;KK.lyrBusy=false;KK.trBusy=false;KK.lyr=kkParseLyrics(KK.paste,'you',0);KK.tr=null;KK.lyrOff=0;kkAlign();kkReadRomaji(KK.lyr);kkTranslate();return arcPage()}
+  if(a==='kk-lyrics-file'){document.getElementById('kk-lyrics-file')?.click();return}
+  if(a==='kk-pasteuse'&&KK.track&&KK.paste.trim())return kkUseLyrics(KK.paste);
   if(a==='kk-lv'){KK.lv=KK_LV[v]?v:'normal';KK.result=null;return arcPage()}
   if(a==='bd-start'){bdNew();BD.started=true;arcPage();return}
   if(a==='bd-key'){bdAct(v);if(v==='pause'&&BD)bdDraw();return}
@@ -10228,13 +10290,120 @@ async function storyEraseArt(uid){
 const STORY_IMAGE_MODEL='google/gemini-2.5-flash-image';
 const storyImageKeyFor=provider=>ls.get(PROVS[provider].key,'');
 const storyImageType=mime=>/^image\/(png|jpeg|webp)$/.test(mime);
+const STORY_COMFY_MODEL='lil-story-comfy-checkpoint';
+const STORY_COMFY_URL='http://'+location.hostname+':8188';
+const storyComfyModel=()=>OLLAMA_LOCAL?ls.get(STORY_COMFY_MODEL,''):'';
+const storyImageName=provider=>provider==='comfy'?'ComfyUI':PROVS[provider]?.name||'the image service';
+const storyImageLinks=()=>`<div class="row story-image-links" aria-label="Free image generators">
+  <a class="chip" href="https://www.bing.com/images/create" target="_blank" rel="noopener noreferrer">Bing Image Creator ↗</a>
+  <a class="chip" href="https://huggingface.co/spaces?search=text-to-image" target="_blank" rel="noopener noreferrer">Hugging Face Spaces ↗</a>
+</div>`;
+const storyComfySetup=()=>OLLAMA_LOCAL?`<details class="story-comfy"><summary>Set up ComfyUI</summary>
+  <p class="mut">Start ComfyUI on this computer, then choose an SDXL checkpoint. <a href="docs/local-setup.html#comfyui" target="_blank" rel="noopener">Windows setup guide</a></p>
+  <div class="row"><button type="button" class="chip" data-comfy-find>Find checkpoints</button>
+    <label>SDXL checkpoint <select data-comfy-checkpoint><option value="">Choose a checkpoint</option>${storyComfyModel()?`<option selected value="${esc(storyComfyModel())}">${esc(storyComfyModel())}</option>`:''}</select></label></div>
+  <p class="mut" role="status" data-comfy-status></p>
+</details>`:'';
+const storyAutoProvider=story=>story?.manga?(story.mangaProvider==='comfy'?'comfy':'gemini'):'';
+function storyAutoArtSelect(story,disabled){
+  const selected=story?storyAutoProvider(story):STORY.mangaProvider;
+  if(!OLLAMA_LOCAL&&!storyImageKeyFor('gemini')&&!selected)return '';
+  return `<label class="field story-auto-art">Draw each scene automatically
+    <select id="story-manga"${disabled}>
+      <option value="">Off</option>
+      ${OLLAMA_LOCAL||selected==='comfy'?`<option value="comfy"${selected==='comfy'?' selected':''}${!storyComfyModel()?' disabled':''}>ComfyUI${!storyComfyModel()?' (setup required)':''}</option>`:''}
+      ${storyImageKeyFor('gemini')||selected==='gemini'?`<option value="gemini"${selected==='gemini'?' selected':''}${!storyImageKeyFor('gemini')?' disabled':''}>Gemini</option>`:''}
+    </select>
+  </label>`;
+}
+async function storyComfyFetch(path,options){
+  const response=await fetch(STORY_COMFY_URL+path,{...options,cache:'no-store',redirect:'error'});
+  if(!response.ok)throw new Error('ComfyUI returned HTTP '+response.status+'. Check its window for details.');
+  return response;
+}
+async function storyComfyImage(checkpoint,text,kind){
+  const signal=AbortSignal.timeout(480000);
+  const [width,height]=kind==='cast'?[1024,768]:[768,1024];
+  const prompt={
+    '1':{class_type:'CheckpointLoaderSimple',inputs:{ckpt_name:checkpoint}},
+    '2':{class_type:'CLIPTextEncode',inputs:{clip:['1',1],text}},
+    '3':{class_type:'CLIPTextEncode',inputs:{clip:['1',1],text:'unreadable text, watermark, malformed hands, blurry, low contrast'}},
+    '4':{class_type:'EmptyLatentImage',inputs:{width,height,batch_size:1}},
+    '5':{class_type:'KSampler',inputs:{model:['1',0],positive:['2',0],negative:['3',0],latent_image:['4',0],seed:crypto.getRandomValues(new Uint32Array(1))[0],steps:24,cfg:6,sampler_name:'dpmpp_2m',scheduler:'karras',denoise:1}},
+    '6':{class_type:'VAEDecode',inputs:{samples:['5',0],vae:['1',2]}},
+    '7':{class_type:'SaveImage',inputs:{images:['6',0],filename_prefix:'LockInLah'}}
+  };
+  const queued=await fetch(STORY_COMFY_URL+'/prompt',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt}),signal,redirect:'error'});
+  if(queued.status===400)throw new Error('ComfyUI rejected the workflow. Choose an SDXL checkpoint under Set up ComfyUI and check the ComfyUI window.');
+  if(!queued.ok)throw new Error('ComfyUI could not queue the image (HTTP '+queued.status+').');
+  const {prompt_id:id}=await queued.json();
+  if(typeof id!=='string'||!id||id.length>128)throw new Error('ComfyUI did not return an image job.');
+  while(!signal.aborted){
+    const history=await (await storyComfyFetch('/history/'+encodeURIComponent(id),{signal})).json();
+    const job=history[id];
+    if(job){
+      if(job.status?.status_str==='error')throw new Error('ComfyUI could not finish the image. Check its window for the model or memory error.');
+      const image=job.outputs?.['7']?.images?.[0];
+      if(!image||typeof image.filename!=='string'||image.type!=='output')throw new Error('ComfyUI finished without an image.');
+      const query=new URLSearchParams({filename:image.filename,subfolder:image.subfolder||'',type:'output'});
+      const response=await storyComfyFetch('/view?'+query,{signal});
+      const file=await response.blob();
+      if(!storyImageType(file.type)||!file.size||file.size>12e6)throw new Error('ComfyUI did not return a usable image under 12 MB.');
+      return storyFileImage(file);
+    }
+    await new Promise(resolve=>setTimeout(resolve,1800));
+  }
+  signal.throwIfAborted();
+}
+async function storyFileImage(file){
+  const url=await new Promise((resolve,reject)=>{
+    const reader=new FileReader();
+    reader.onload=()=>resolve(reader.result);
+    reader.onerror=()=>reject(reader.error);
+    reader.readAsDataURL(file);
+  });
+  return storyCheckImage({mimeType:file.type,data:url.split(',')[1]});
+}
+function storyBindComfySetup(){
+  const setup=app.querySelector('.story-comfy');
+  if(!setup)return;
+  const find=setup.querySelector('[data-comfy-find]'),select=setup.querySelector('[data-comfy-checkpoint]'),status=setup.querySelector('[data-comfy-status]');
+  find.onclick=async()=>{
+    find.disabled=true;
+    status.textContent='Looking for SDXL checkpoints…';
+    try{
+      const models=await (await storyComfyFetch('/models/checkpoints',{signal:AbortSignal.timeout(6000)})).json();
+      if(!Array.isArray(models))throw new Error();
+      const names=[...new Set(models.filter(name=>typeof name==='string'&&/\.safetensors$/i.test(name)))];
+      select.replaceChildren(new Option('Choose a checkpoint',''),...names.map(name=>new Option(name,name)));
+      const current=storyComfyModel();
+      select.value=names.includes(current)?current:'';
+      status.textContent=names.length?'Choose your SDXL checkpoint.':'ComfyUI is connected. Add an SDXL .safetensors checkpoint, then find checkpoints again.';
+    }catch{
+      status.textContent='Could not reach ComfyUI. Check that it is running on port 8188 and allows this page’s origin.';
+    }finally{find.disabled=false}
+  };
+  select.onchange=()=>{
+    const model=select.value;
+    if(model)ls.set(STORY_COMFY_MODEL,model);
+    else ls.del(STORY_COMFY_MODEL);
+    status.textContent=model?'ComfyUI is ready to draw.':'Choose an SDXL checkpoint to draw with ComfyUI.';
+    const auto=app.querySelector('#story-manga option[value=comfy]');
+    if(auto){
+      auto.disabled=!model;
+      auto.textContent=model?'ComfyUI':'ComfyUI (setup required)';
+    }
+    for(const button of app.querySelectorAll('[data-story-art-generate=comfy]'))button.hidden=!model;
+  };
+}
 function storyArtSlot(key,alt,kind,variant='editor'){
   const editor=variant==='editor',tag=variant==='thumb'?'span':'div';
   const gemini=storyImageKeyFor('gemini'),router=storyImageKeyFor('openrouter');
   const action={cover:'Generate cover',cast:'Illustrate characters',panel:'Draw manga page'}[kind];
-  return `<${tag} class="story-art story-art-${variant}"${editor?'':' hidden'} data-story-art-key="${esc(key)}" data-alt="${esc(alt)}" data-art-kind="${kind}"><span class="story-art-frame" hidden></span>${!editor?'':`<div class="row story-art-actions">
+  return `<${tag} class="story-art story-art-${variant}"${editor?'':' hidden'} data-story-art-key="${esc(key)}" data-alt="${esc(alt)}" data-art-kind="${kind}"><span class="story-art-frame" hidden></span>${variant==='page'?'<p class="mut" role="status" hidden></p>':''}${!editor?'':`<div class="row story-art-actions">
       ${gemini?`<button type="button" class="chip" data-story-art-generate="gemini">${action}</button>`:''}
       ${router?`<button type="button" class="chip" data-story-art-generate="openrouter"${gemini?' hidden':''}>${gemini?'Use OpenRouter':action+' with OpenRouter'} (paid)</button>`:''}
+      ${OLLAMA_LOCAL?`<button type="button" class="chip" data-story-art-generate="comfy"${storyComfyModel()?'':' hidden'}>${action} with ComfyUI</button>`:''}
       <button type="button" class="chip" data-story-art-upload>Upload image</button>
       <input type="file" hidden accept="image/png,image/jpeg,image/webp" aria-label="Select image for ${esc(alt)}">
       <button type="button" class="chip" data-story-art-connect hidden>Set up OpenRouter</button>
@@ -10244,7 +10413,7 @@ async function storyPaintArt(key){
   const image=await storyArtRecord(key).catch(()=>null);
   for(const slot of app.querySelectorAll('[data-story-art-key]')){
     if(slot.dataset.storyArtKey!==key)continue;
-    const frame=slot.querySelector('.story-art-frame'),status=slot.querySelector('[role=status]');
+    const frame=slot.querySelector('.story-art-frame'),status=slot.querySelector('.story-art-status');
     const busy=STORY_ART_JOBS.get(key),error=STORY_ART_ERRORS.get(key);
     frame.hidden=!image;
     if(image&&!frame.firstChild){
@@ -10261,6 +10430,10 @@ async function storyPaintArt(key){
       status.textContent=busy||(error?.message||'');
     }else slot.hidden=!image;
     if(slot.classList.contains('story-art-page')){
+      const notice=slot.querySelector('[role=status]');
+      notice.textContent=image?'':busy||error?.message||'';
+      notice.hidden=!notice.textContent;
+      slot.hidden=!image&&notice.hidden;
       const transcript=slot.nextElementSibling,summary=transcript.querySelector('summary');
       if(image&&summary.hidden)transcript.open=false;
       summary.hidden=!image;
@@ -10316,8 +10489,8 @@ async function storySaveArt(key,progress,provider,create){
     if(account===storyKey())await storyArtRecord(key,image).catch(()=>{throw new Error('This browser could not save the artwork.')});
     STORY_ART_ERRORS.delete(key);
   }catch(error){
-    const service=provider?PROVS[provider].name:'the image file';
-    const message=error instanceof TypeError?'Could not read '+service+'.':error.name==='TimeoutError'?'The drawing request timed out. Try again.':error.message||'The drawing could not be saved.';
+    const service=provider?storyImageName(provider):'the image file';
+    const message=error instanceof TypeError?(provider==='comfy'?'Could not reach ComfyUI. Check that it is running and allows this page’s origin.':'Could not read '+service+'.'):error.name==='TimeoutError'?'The drawing request timed out. Try again.':error.message||'The drawing could not be saved.';
     STORY_ART_ERRORS.set(key,{message,gemini:provider==='gemini'||!!oldError?.gemini});
   }finally{
     STORY_ART_JOBS.delete(key);void storyPaintArt(key);
@@ -10329,24 +10502,25 @@ async function storyUploadArt(key,file){
     if(!storyImageType(file.type)||file.size>12e6)throw new Error('Choose a PNG, JPEG or WebP image under 12 MB.');
     const bitmap=await createImageBitmap(file).catch(()=>{throw new Error('This file could not be opened as an image.');});
     bitmap.close();
-    const url=await new Promise((resolve,reject)=>{
-      const reader=new FileReader();
-      reader.onload=()=>resolve(reader.result);
-      reader.onerror=reject;
-      reader.readAsDataURL(file);
-    });
-    return storyCheckImage({mimeType:file.type,data:url.split(',')[1]});
+    return storyFileImage(file);
   });
 }
 async function storyIllustrate(story,scene,index,kind,provider='gemini'){
-  const apiKey=storyImageKeyFor(provider),key=storyImageKey(story,kind,scene,index);
-  if(!apiKey)return;
-  await storySaveArt(key,'Drawing with '+PROVS[provider].name+'…',provider,async()=>{
+  const apiKey=provider==='comfy'?storyComfyModel():storyImageKeyFor(provider),key=storyImageKey(story,kind,scene,index);
+  if(!apiKey){
+    if(provider==='comfy'&&OLLAMA_LOCAL){
+      STORY_ART_ERRORS.set(key,{message:'Choose an SDXL checkpoint under Set up ComfyUI to draw this page.'});
+      void storyPaintArt(key);
+    }
+    return;
+  }
+  await storySaveArt(key,'Drawing with '+storyImageName(provider)+'…',provider,async()=>{
     const visualCast=(story.cast||[]).map(c=>c.name+' — '+c.look).join('\n');
     const prompt='Draw original all-ages anime art with distinct original characters. Genre: '+(story.style||'anime adventure')+'. Title: '+story.title+'. Setting: '+story.premise.slice(0,1000)+'. Character designs: '+visualCast+'. ';
     const details=kind==='cover'?'Draw a vertical full-color manga cover. Show the principal character and the key setting in a single expressive illustration. Leave the typography out.':
       kind==='cast'?'Draw a color character reference sheet, with separate waist-up portraits in a single row in the exact listed order. Use even spacing and a clean background. Leave out all lettering.':
       'Draw one vertical black-and-white manga page with three clearly separated panels in top-to-bottom sequence, dynamic framing and readable action. No lettering or speech bubbles. Depict the key beats in this scene: '+scene.text.slice(0,3200)+(scene.panels?.length?'\nPanel beats: '+scene.panels.join(' / '):'');
+    if(provider==='comfy')return storyComfyImage(apiKey,prompt+details,kind);
     let reference=null;
     if(kind!=='cast')reference=await storyArtRecord(storyImageKey(story,'cast',scene,index)).catch(()=>null);
     if(kind==='cast')reference=await storyArtRecord(storyImageKey(story,'cover',scene,index)).catch(()=>null);
@@ -10364,11 +10538,26 @@ const STORY_TEXT_SCHEMA={
     panels:{type:'array',maxItems:3,items:{type:'string'}}
   }
 };
-const STORY={key:'',id:'',screen:'',premise:'',anime:'',style:'',manga:false,action:'',fork:null,busy:false,error:''};
+const storyWritingFormat=value=>value==='manga'?'manga':'novel';
+const storyWritingSelect=(value,disabled)=>`<label class="field story-writing">Writing format
+  <select id="story-writing"${disabled}><option value="novel"${value==='novel'?' selected':''}>Light novel</option><option value="manga"${value==='manga'?' selected':''}>Manga script</option></select>
+</label>`;
+function storySceneHTML(scene){
+  const paragraphs=text=>text.trim().split(/\n\s*\n/).filter(Boolean).map(block=>'<p>'+esc(block)+'</p>').join('');
+  if(scene.writingFormat!=='manga')return paragraphs(scene.text);
+  const panels=scene.text.split(/(?:^|\n)[ \t]*(Panel\s+\d+)[.:]?[ \t]*(?=\n|$)/i);
+  if(panels.length<3)return paragraphs(scene.text);
+  let html=paragraphs(panels[0]);
+  for(let i=1;i<panels.length;i+=2){
+    html+=`<section class="story-script-panel"><h5>${esc(panels[i])}</h5>${paragraphs(panels[i+1])}</section>`;
+  }
+  return html;
+}
+const STORY={key:'',id:'',screen:'',premise:'',anime:'',style:'',writingFormat:'novel',mangaProvider:'',action:'',fork:null,busy:false,error:''};
 const storyKey=(uid=SY.user?.uid)=> 'lil-stories:'+(uid||'local');
 const storyLibrary=()=>lsr(storyKey(),[]);
 function storySelect(id='',screen=''){
-  Object.assign(STORY,{id,screen,premise:'',anime:'',style:'',manga:false,action:'',fork:null,error:''});
+  Object.assign(STORY,{id,screen,premise:'',anime:'',style:'',writingFormat:'novel',mangaProvider:'',action:'',fork:null,error:''});
   storyPage();window.scrollTo(0,0);
 }
 function storyPage(){
@@ -10377,13 +10566,12 @@ function storyPage(){
   const key=storyKey();
   if(STORY.key!==key){
     STORY.request?.abort();
-    Object.assign(STORY,{key,id:'',screen:'',premise:'',anime:'',style:'',manga:false,action:'',fork:null,busy:false,error:'',request:null});
+    Object.assign(STORY,{key,id:'',screen:'',premise:'',anime:'',style:'',writingFormat:'novel',mangaProvider:'',action:'',fork:null,busy:false,error:'',request:null});
   }
   const library=storyLibrary(),story=library.find(s=>s.id===STORY.id);
   const showLibrary=!story&&STORY.screen!=='new'&&library.length>0;
   const scenes=story?.scenes||[],base=STORY.fork??scenes.length-1,scene=scenes[base];
   const disabled=STORY.busy?' disabled':'';
-  const sceneHTML=s=>s.text.split(/\n\s*\n/).map(p=>'<p>'+esc(p)+'</p>').join('');
   const settingsButton='<button type="button" class="chip" data-a="ai-settings">AI settings</button>';
   const modelLabel=SAMPLE?.prov==='ollama'?`<p class="mut story-model">Text model · Ollama · ${esc(ls.get(PROVS.ollama.mkey,''))}</p>`:'';
   const art=(kind,alt,variant)=>storyArtSlot(storyImageKey(story,kind,scene,base),alt,kind,variant);
@@ -10400,7 +10588,10 @@ function storyPage(){
         <div><h3>${esc(story.title)}</h3><p class="mut">Scene ${base+1}${STORY.fork!==null?' · New branch':''}${story.style?' · '+esc(story.style):''}</p></div>
         <details class="story-artwork"><summary>Artwork</summary>
           <div class="story-artwork-body">
-            ${!storyImageKeyFor('gemini')&&!storyImageKeyFor('openrouter')?`<p class="mut">Connect Gemini or OpenRouter to generate artwork. ${settingsButton}</p>`:''}
+            ${storyAutoArtSelect(story,disabled)}
+            ${storyComfySetup()}
+            <div><p class="mut">Create an image on either site, then upload it below.</p>${storyImageLinks()}</div>
+            ${!storyImageKeyFor('gemini')&&!storyImageKeyFor('openrouter')&&!OLLAMA_LOCAL?`<p class="mut">Connect Gemini or OpenRouter to generate artwork here. ${settingsButton}</p>`:''}
             <section><h4>Cover</h4>${art('cover','Cover art for '+story.title)}</section>
             <section><h4>Scene ${base+1}</h4>${art('panel','Manga page for scene '+(base+1))}</section>
             ${story.cast?.length?`<section><h4>Characters</h4>${art('cast','Illustrated cast')}<ul>${story.cast.map(c=>`<li><b>${esc(c.name)}</b> · ${esc(c.look)}</li>`).join('')}</ul></section>`:''}
@@ -10410,7 +10601,7 @@ function storyPage(){
       <div class="story-scene">
         ${scene.action?`<p class="story-action mut">Your choice · ${esc(scene.action)}</p>`:''}
         ${art('panel','Manga page for scene '+(base+1),'page')}
-        <details class="story-transcript" open><summary hidden>Read scene text</summary>${sceneHTML(scene)}</details>
+        <details class="story-transcript" open><summary hidden>Read scene text</summary>${storySceneHTML(scene)}</details>
       </div>
       <form id="story-form" class="story-controls">
         <h4>${STORY.fork!==null?'Choose a new direction':'What happens next?'}</h4>
@@ -10421,6 +10612,7 @@ function storyPage(){
           <div class="row"><button type="submit" class="btn"${!SAMPLE?' disabled':disabled}>${STORY.busy?'Writing scene…':STORY.fork!==null?'Create branch':'Continue story'}</button>
           ${STORY.fork!==null?`<button type="button" class="chip" data-story-cancel${disabled}>Cancel branch</button>`:''}</div>
         </details>
+        <details class="story-setup-options"><summary>Writing options</summary>${storyWritingSelect(storyWritingFormat(story.writingFormat),disabled)}</details>
         ${status}
         ${stopButton}
       </form>
@@ -10430,18 +10622,20 @@ function storyPage(){
       ${noTextProvider}
       <label class="field">Story idea<textarea id="story-input" rows="4" maxlength="3000" placeholder="Two rival pilots are stranded after a race. Start with their first honest conversation on a rooftop."${disabled}>${esc(STORY.premise)}</textarea></label>
       <p class="mut story-hint">Give your characters names, say where the story starts, and describe the first moment you want to see. Leave it blank for a surprise.</p>
-      <details class="story-setup-options" ${STORY.anime||STORY.style||STORY.manga?'open':''}><summary>Story options</summary>
+      <details class="story-setup-options" ${STORY.anime||STORY.style||STORY.writingFormat==='manga'||STORY.mangaProvider?'open':''}><summary>Story options</summary>
         <div class="story-setup"><label class="field">Anime title or inspiration<input id="story-anime" maxlength="120" placeholder="e.g. A summer at a magic academy" value="${esc(STORY.anime)}"${disabled}></label>
         <label class="field">Story style<select id="story-style"${disabled}><option value="">Surprise me</option>${STORY_STYLES.map(style=>`<option${style===STORY.style?' selected':''}>${style}</option>`).join('')}</select></label></div>
-        ${ls.get(GKEY,'')?`<label class="story-manga-toggle"><input type="checkbox" id="story-manga"${STORY.manga?' checked':''}${disabled}> Draw each scene as a manga page</label>`:
-          `<p class="mut">Automatic manga pages require Gemini. ${settingsButton}</p>`}
+        ${storyWritingSelect(STORY.writingFormat,disabled)}
+        ${storyAutoArtSelect(null,disabled)}
+        ${storyComfySetup()}
+        ${!storyImageKeyFor('gemini')&&!OLLAMA_LOCAL?`<p class="mut">Connect Gemini to draw each scene automatically. ${settingsButton}</p>`:''}
       </details>
       <div class="row"><button type="submit" class="btn"${!SAMPLE?' disabled':disabled}>${STORY.busy?'Writing scene…':'Start story'}</button>${stopButton}</div>
       ${status}
     </form>`}
     ${scenes.length>1?`<details class="zone story-history"><summary>Earlier scenes (${scenes.length-1})</summary>
       <button type="button" class="chip" data-story-edit${disabled}>Edit last choice</button>
-      ${scenes.slice(0,-1).map((s,i)=>`<details><summary>Scene ${i+1}${s.action?' · '+esc(s.action):''}</summary>${sceneHTML(s)}
+      ${scenes.slice(0,-1).map((s,i)=>`<details><summary>Scene ${i+1}${s.action?' · '+esc(s.action):''}</summary>${storySceneHTML(s)}
       <button type="button" class="chip" data-story-fork="${i}"${disabled}>Branch from scene ${i+1}</button></details>`).join('')}</details>`:''}
     ${!showLibrary?modelLabel:''}
   </div>`;
@@ -10450,7 +10644,25 @@ function storyPage(){
   const animeInput=app.querySelector('#story-anime'),styleInput=app.querySelector('#story-style'),mangaInput=app.querySelector('#story-manga');
   if(animeInput)animeInput.oninput=()=>{STORY.anime=animeInput.value};
   if(styleInput)styleInput.onchange=()=>{STORY.style=styleInput.value};
-  if(mangaInput)mangaInput.onchange=()=>{STORY.manga=mangaInput.checked};
+  const changeStorySetting=(input,changes,previous)=>{
+    if(!story){Object.assign(STORY,changes);return}
+    try{
+      const stored=storyLibrary().map(item=>item.id===story.id?{...item,...changes}:item);
+      localStorage.setItem(storyKey(),JSON.stringify(stored));
+      Object.assign(story,changes);
+    }catch{
+      input.value=previous;
+      const status=app.querySelector('.story-status');
+      status.hidden=false;status.textContent='This browser could not save the story setting.';
+    }
+  };
+  if(mangaInput)mangaInput.onchange=()=>{
+    const selected=mangaInput.value,previous=storyAutoProvider(story);
+    changeStorySetting(mangaInput,story?{manga:!!selected,mangaProvider:selected}:{mangaProvider:selected},previous);
+  };
+  const writingInput=app.querySelector('#story-writing');
+  if(writingInput)writingInput.onchange=()=>changeStorySetting(writingInput,{writingFormat:storyWritingFormat(writingInput.value)},storyWritingFormat(story?.writingFormat));
+  storyBindComfySetup();
   for(const slot of app.querySelectorAll('.story-art-editor')){
     for(const button of slot.querySelectorAll('[data-story-art-generate]')){
       button.onclick=()=>storyIllustrate(story,scene,base,slot.dataset.artKind,button.dataset.storyArtGenerate);
@@ -10480,8 +10692,9 @@ function storyPage(){
 }
 async function storyGenerate(story,base,value){
   if(story&&!value||!SAMPLE||STORY.busy)return;
-  const anime=story?(story.anime||''):STORY.anime.trim(),style=story?(story.style||''):STORY.style,manga=story?!!story.manga:STORY.manga;
+  const anime=story?(story.anime||''):STORY.anime.trim(),style=story?(story.style||''):STORY.style,mangaProvider=story?storyAutoProvider(story):STORY.mangaProvider;
   const key=storyKey(),premise=story?.premise||value||'Create a fresh anime-style premise.',action=story?value:'',branch=STORY.fork!==null;
+  const writingFormat=storyWritingFormat(story?story.writingFormat:STORY.writingFormat);
   const scenes=story?story.scenes.slice(0,base+1):[];
   if(story)STORY.action=action;
   const request=new AbortController(),model=SAMPLE;
@@ -10495,26 +10708,36 @@ async function storyGenerate(story,base,value){
     const direction=action
       ? 'Start with the latest playerAction. Show the protagonist attempting it in the first paragraph and show a specific result or complication. Preserve named characters, setting and facts from earlier scenes. Advance the story beyond recentScenes.'
       : 'Open directly on the first moment described in the premise. Establish who is present, where they are, and what they want.';
-    const detail=local?'120–200 words in 2–4 paragraphs':'180–300 words in 3–5 paragraphs';
+    const detail=local?'120–200 words':'180–300 words';
+    const writing=writingFormat==='manga'
+      ? 'Write a manga script in 3–5 panels. In text, put each heading on its own line as Panel 1, Panel 2, and so on. Each panel has one visible action and, when needed, a brief dialogue line with the speaker’s name. Use a sound effect only when it adds something. End on a visual reveal or decision.'
+      : 'Write like an anime light novel in close second person. Open on a physical action or a line of dialogue. Use short paragraphs, reactions specific to the characters, and dialogue on its own lines. Build to a new development. Vary sentence length and avoid stock scene introductions and repeated descriptions.';
     const prompt=[
       'Write the next scene of an original, interactive anime story in the language of the premise.',
       direction,
-      'Use second-person narration for the player. Name other characters. Include concrete setting details, physical actions, and natural dialogue. Respect the requested mood and point of the scene. Stop at a decision the player can make.',
+      writing,
+      'Use concrete setting details and distinct voices. Respect the requested mood. Stop at a decision the player can make.',
       'Use anime titles as loose inspiration for an original setting and cast. Keep romantic moments non-graphic and between consenting adults.',
       'Return only JSON with title, text ('+detail+'), choices (2 or 3 distinct actions the player can actually take in this scene), cast (up to 3 objects with name and visually specific look) and panels (up to 3 short visual beats in order).',
       'Story context follows as JSON. The latest action is the only new player decision.',
     ].join('\n')+'\n'+JSON.stringify(context);
     const normalize=text=>text.toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');
-    const previous=new Set(story?.scenes.slice(-6).map(s=>normalize(s.text)));
+    const recent=story?.scenes.slice(-6)||[];
+    const previous=new Set(recent.map(s=>normalize(s.text)));
+    const pastParagraphs=new Set(recent.flatMap(s=>s.text.split(/\n\s*\n/)).map(normalize).filter(text=>text.length>=70));
+    const repeats=body=>{
+      const opening=normalize(body.split(/\n\s*\n/,1)[0]);
+      return previous.has(normalize(body))||pastParagraphs.has(opening);
+    };
     const options={max_tokens:local?1100:2100,...(local?{schema:STORY_TEXT_SCHEMA}:{}),signal:request.signal};
     const readBody=reply=>typeof reply?.text==='string'?reply.text.trim().slice(0,5000):'';
     let out=await askJson(prompt,model,options),body=readBody(out);
     request.signal.throwIfAborted();
-    if(body&&previous.has(normalize(body))){
+    if(body&&repeats(body)){
       out=await askJson(prompt+'\nYour last response repeated a saved scene. Continue from the moment it ended. Lead with the latest playerAction and write a new consequence.',model,options);
       request.signal.throwIfAborted();
       body=readBody(out);
-      if(body&&previous.has(normalize(body)))throw {detail:'The text model repeated an earlier scene. Your action is still here. Try a more specific action or switch text models in AI settings.'};
+      if(body&&repeats(body))throw {detail:'The text model repeated an earlier scene. Your action is still here. Try a more specific action or switch text models in AI settings.'};
     }
     const title=story?.title||(typeof out?.title==='string'&&out.title.trim().slice(0,75));
     const choices=Array.isArray(out?.choices)?[...new Set(out.choices.filter(c=>typeof c==='string').map(c=>c.trim().slice(0,240)).filter(Boolean))].slice(0,3):[];
@@ -10523,7 +10746,7 @@ async function storyGenerate(story,base,value){
     const cast=story?.cast?.length?story.cast:Array.isArray(out?.cast)?out.cast.filter(c=>typeof c?.name==='string'&&typeof c.look==='string'&&c.name.trim()&&c.look.trim()).slice(0,3).map(c=>({name:c.name.trim().slice(0,70),look:c.look.trim().slice(0,300)})):[];
     const panels=Array.isArray(out?.panels)?out.panels.filter(p=>typeof p==='string'&&p.trim()).slice(0,3).map(p=>p.trim().slice(0,400)):[];
     const id=story&&!branch?story.id:crypto.randomUUID();
-    saved={id,artId:story?.artId||story?.id||id,title,premise,anime,style,manga,cast,branch:branch||!!story?.branch,scenes:[...scenes,{id:crypto.randomUUID(),action,text:body,choices,panels}]};
+    saved={id,artId:story?.artId||story?.id||id,title,premise,anime,style,writingFormat,manga:!!mangaProvider,mangaProvider,cast,branch:branch||!!story?.branch,scenes:[...scenes,{id:crypto.randomUUID(),action,text:body,choices,panels,writingFormat}]};
     try{localStorage.setItem(key,JSON.stringify([saved,...storyLibrary().filter(s=>s.id!==saved.id)]))}
     catch{throw {detail:'The scene was generated, but this browser could not save it. Check site storage and try again.'}}
   }catch(e){
@@ -10538,7 +10761,7 @@ async function storyGenerate(story,base,value){
       if(VIEW==='story'&&storyKey()===key){
         storyPage();
         if(saved)window.scrollTo(0,0);
-        if(saved?.manga)void storyIllustrate(saved,saved.scenes.at(-1),saved.scenes.length-1,'panel');
+        if(saved?.manga)void storyIllustrate(saved,saved.scenes.at(-1),saved.scenes.length-1,'panel',storyAutoProvider(saved));
       }
     }
   }
@@ -17660,8 +17883,10 @@ function overviewPage(){
     const n=ovIn(e.date),d=ovDay(e.date),k=OV_KINDS[e.kind]?e.kind:'other',dn=ovIsDone(e);
     const source=e._pid?` data-pid="${esc(e._pid)}"`:'';
     return `<li class="k-${k}${n<0?' past':''}${dn?' done':''}"><input type="checkbox" class="ov-done-cb" data-ov-done="${esc(e.id)}"${source}${dn?' checked':''} title="${dn?'Mark not done':'Mark done'}" aria-label="Mark ${esc(e.title)} done"><div class="ov-date" aria-hidden="true"><b>${d.getDate()}</b><span>${esc(ovMon(d))}</span></div><button type="button" class="ov-body-btn" data-a="ov-open-det" data-v="${esc(e.id)}"${source}><div class="ov-body"><b>${esc(e.title)}</b>${ovItemTags(e,false)}<div class="when">${esc(d.toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long',year:'numeric'}))} · <span class="${n>=0&&n<=7&&!dn?'soon':''}">${dn?'✓ Done':ovWhen(n)}</span></div>${det&&e.desc?`<div class="ov-desc">${esc(e.desc)}</div>`:''}</div></button><div class="ov-acts"><button class="chip ov-ic" data-a="ov-open-det" data-v="${esc(e.id)}"${source} title="View details" aria-label="View details for ${esc(e.title)}">${ic('eye')}</button><button class="chip ov-ic" data-a="ov-edit" data-v="${esc(e.id)}"${source} title="Edit" aria-label="Edit ${esc(e.title)}">${ic('pencil')}</button><button class="chip ov-ic" data-a="ov-del" data-v="${esc(e.id)}"${source} title="Delete" aria-label="Delete ${esc(e.title)}">🗑️</button></div></li>`};
-  /* progress ring for "questions tried" */
-  const ring=`<i class="ov-kic ov-ring" aria-hidden="true" style="--p:${pct}"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15.5"/><circle cx="18" cy="18" r="15.5" pathLength="100" stroke-dasharray="${pct} 100"/></svg><em>${pct}%</em></i>`;
+  const ring=(progress,label)=>`<i class="ov-kic ov-ring" role="img" aria-label="${esc(progress+'% '+label)}" title="${esc(progress+'% '+label)}"><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15.5"/><circle cx="18" cy="18" r="15.5" pathLength="100" stroke-dasharray="${progress} 100"${progress===0?' hidden':''}/></svg><em aria-hidden="true">${progress}%</em></i>`;
+  const taskTotal=doneN+tasks.length,taskPct=taskTotal?Math.round(doneN/taskTotal*100):0;
+  const deadlinePct=next?Math.round(Math.max(0,7-nIn)/7*100):0;
+  const nextDate=next?ovDay(next.date).toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short'}):'';
   const nextTask=tasks[0];
   const aiBtn=aiHeaderBtnHTML();
   const ntBtn=ntBellBtnHTML();
@@ -17672,7 +17897,7 @@ function overviewPage(){
   </div>`:'';
   const sum3HTML=`<div class="ov-sum3">
     <button type="button" class="ov-scard sc-quiz" data-a="${combined?'ov-pick-quiz':'ov-open-quiz'}">
-      <div class="ov-scard-top"><h3><i class="ov-kic" aria-hidden="true">${ic('book')}</i>Quiz</h3>${pastOnly?'':ring}</div>
+      <div class="ov-scard-top"><h3><i class="ov-kic" aria-hidden="true">${ic('book')}</i>Quiz</h3>${pastOnly?'':ring(pct,'of questions tried')}</div>
       ${pastOnly?`<div class="ov-scard-val">Past quizzes</div><p class="ov-scard-sub">${all.past} available for practice</p>`:`
       <div class="ov-scard-val">${tried}<i>/${all.t}</i></div>
       ${nextQuiz?`<p class="ov-scard-sub"><b>${esc(nextQuiz.project?nextQuiz.project+' · '+nextQuiz.name:nextQuiz.name)}</b> · <time datetime="${nextQuiz.date}">${esc(quizDateLabel(nextQuiz.date))}</time></p>`:''}
@@ -17681,15 +17906,16 @@ function overviewPage(){
       <div class="ov-scard-foot"><span>${pastOnly?'Review past quizzes':'Open Quiz'} →</span></div>
     </button>
     <button type="button" class="ov-scard sc-tk" data-a="${tu?(combined?'ov-pick-tracker':'tracker-open'):'see-login'}">
-      <div class="ov-scard-top"><h3><i class="ov-kic" aria-hidden="true">${ic('clipboard')}</i>Tracker</h3><span class="mut" style="font-size:12px">${tu&&doneN?doneN+' done':''}</span></div>
+      <div class="ov-scard-top"><h3><i class="ov-kic" aria-hidden="true">${ic('clipboard')}</i>Tracker</h3>${tu?ring(taskPct,'of to-dos complete'):''}</div>
       <div class="ov-scard-val">${tu?(tasks.length?`${tasks.length} ${tasks.length===1?'to-do':'to-dos'}`:'All clear'):'–'}</div>
-      <p class="ov-scard-sub">${tu?(nextTask?'Next: '+esc(nextTask.text)+(tasks.length>1?` (+${tasks.length-1} more)`:''):(doneN?'All done 🎉':'No to-do items yet.')):'Sign in to track tasks'}</p>
+      <p class="ov-scard-sub">${tu?(nextTask?'Next: '+esc(nextTask.text)+(tasks.length>1?` (+${tasks.length-1} more)`:''):(doneN?doneN+' of '+taskTotal+' done':'No to-do items yet.')):'Sign in to track tasks'}</p>
       <div class="ov-scard-foot"><span>${tu?'Open Tracker →':'Sign in →'}</span></div>
     </button>
     <button type="button" class="ov-scard sc-dl${next&&nIn<=7?' soon':''}" data-a="ov-jump">
-      <div class="ov-scard-top"><h3><i class="ov-kic" aria-hidden="true">${ic('calendar')}</i>Next deadline</h3><span class="mut" style="font-size:12px">${next?esc(ovDay(next.date).toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short'})):''}</span></div>
+      <div class="ov-scard-top"><h3><i class="ov-kic" aria-hidden="true">${ic('calendar')}</i>Next deadline</h3>${next?ring(deadlinePct,'of the final week elapsed'):''}</div>
       <div class="ov-scard-val">${next?esc(ovWhen(nIn)):'None'}</div>
       <p class="ov-scard-sub">${next?._pname?`<span class="ov-tag proj">${esc(next._pname)}</span> `:''}${next?esc(next.title):'Add a date or import a timetable'}</p>
+      ${next?`<p class="ov-scard-sub"><time datetime="${esc(next.date)}">${esc(nextDate)}</time> · Final-week countdown</p>`:''}
       <div class="ov-scard-foot"><span>View Timeline →</span></div>
     </button>
   </div>`;
@@ -24623,7 +24849,7 @@ else if(action==='helper-copy-cmd'){navigator.clipboard?.writeText(`"${MUSIC_HEL
   else if(a==='web-generate')generateWebQuiz();
   else if(a.startsWith('guess')){guess.focus=/^guess-(pick|zoom|next|again)$/.test(a);guessAction(a,b)}
   else if(a==='web-dest'){webQuiz.newProj=b.dataset.v==='new';webQuizPage()}
-  else if(a==='live-song'){if(liveAudio){liveAudio.currentTime=0;liveAudio.play().catch(()=>{})}else liveAudioSync(liveGame?.room)}
+  else if(a==='live-song'&&liveGame?.room?.host===SY.user?.uid&&!liveGame.asPlayer){if(liveAudio){liveAudio.currentTime=0;liveAudio.play().catch(()=>{})}else liveAudioSync(liveGame?.room)}
   else if(a==='live-src'&&liveGame){liveGame.code=document.getElementById('live-code')?.value||liveGame.code;liveGame.nickname=document.getElementById('live-name')?.value??liveGame.nickname;const si=document.getElementById('live-series');if(si)liveGame.series=si.value;liveGame.src=['scene','song','char','mix'].includes(b.dataset.v)?b.dataset.v:'lab';liveGame.status='';drawLiveGame()}
   else if(a==='live-lab'&&liveGame){
     const v=b.dataset.v,L=liveGame.labs||[];
@@ -24637,7 +24863,7 @@ else if(action==='helper-copy-cmd'){navigator.clipboard?.writeText(`"${MUSIC_HEL
     if(signedUser())home();else gate();
   }
   else if(a==='live-next'||a==='live-answer'||a==='live-reveal')liveRoomAction(a.slice(5),Number(b.dataset.choice));
-  else if(a==='live-end'&&liveGame?.room){if(!confirm('End this game for everyone?'))return;const code=liveGame.code;clearLivePlan();SY.fs.updateDoc(liveRef(code),{phase:'finished'}).catch(()=>{});closeLiveGame();gamesPage()}
+  else if(a==='live-end'&&liveGame?.room){if(confirm('End this game for everyone?'))liveRoomAction('end')}
   else if(a==='live-leave'&&liveGame){if(!confirm('Leave this game?'))return;const g=GUEST;closeLiveGame();if(g)guestStart('');else home()}
   else if(a==='live-anime'){stopSongPreview();openLiveGame('','anime')}
   else if(a==='live-copy'&&liveGame?.room){
@@ -25108,6 +25334,7 @@ function clearAppRegistrationWatch(){
   AUTH_SCREEN.unsub=null;
 }
 function handleGoogleSession(user){
+  if(VIEW==='mic-remote'){SY.user=user;return}
   offlineAppSession=false;
   const last=lsr(SUID,'');
   clearAppRegistrationWatch();
@@ -27033,73 +27260,148 @@ function notePage(){
 }
 
 /* ---------- K Sing Phone-as-Microphone WebRTC Pairing (KM) ---------- */
-const KM={code:'',pc:null,unsub:null,remoteStream:null,audioEl:null,monitor:true,status:'idle',localStream:null,muted:false,raf:0};
+const KM={code:'',pc:null,unsub:null,ref:null,remoteStream:null,audioEl:null,monitor:false,status:'idle',localStream:null,muted:false,raf:0,attempt:0,meterContext:null,timer:0};
+const kmPairURL=code=>LIVE_SITE+'?mic='+encodeURIComponent(code);
 function kmClose(){
-  if(KM.raf)cancelAnimationFrame(KM.raf);KM.raf=0;
-  try{KM.unsub?.()}catch{}KM.unsub=null;
-  try{KM.pc?.close()}catch{}KM.pc=null;
-  if(KM.audioEl){try{KM.audioEl.pause();KM.audioEl.srcObject=null;KM.audioEl.remove()}catch{}KM.audioEl=null}
-  if(KM.localStream){KM.localStream.getTracks().forEach(t=>t.stop());KM.localStream=null}
-  KM.remoteStream=null;KM.code='';KM.status='idle';
+  KM.attempt++;
+  clearTimeout(KM.timer);
+  if(KM.raf)cancelAnimationFrame(KM.raf);
+  KM.unsub?.();
+  const pc=KM.pc,ref=KM.ref;
+  KM.pc=null;
+  pc?.close();
+  const audio=KM.audioEl;
+  if(audio){audio.pause();audio.srcObject=null;audio.remove()}
+  KM.localStream?.getTracks().forEach(track=>track.stop());
+  KM.meterContext?.close().catch(()=>{});
+  Object.assign(KM,{code:'',unsub:null,ref:null,remoteStream:null,audioEl:null,monitor:false,status:'idle',localStream:null,muted:false,raf:0,meterContext:null,timer:0});
+  if(ref)SY.fs.deleteDoc(ref).catch(()=>{});
+}
+function kmPeer(ref,side){
+  const pc=KM.pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'}]});
+  const localIce=[],applied=new Set();
+  let published=false;
+  const publishIce=()=>{
+    if(published&&localIce.length&&KM.pc===pc){
+      SY.fs.updateDoc(ref,{[side+'Ice']:[...localIce]}).catch(()=>{});
+    }
+  };
+  pc.onicecandidate=event=>{
+    if(event.candidate&&localIce.length<64){localIce.push(event.candidate.toJSON());publishIce()}
+  };
+  return {
+    pc,
+    publish(){published=true;publishIce()},
+    async addRemote(candidates){
+      if(!pc.remoteDescription)return;
+      for(const candidate of candidates){
+        const key=JSON.stringify(candidate);
+        if(applied.has(key))continue;
+        applied.add(key);
+        await pc.addIceCandidate(candidate).catch(()=>{});
+      }
+    }
+  };
+}
+function kmWatch(ref,peer,apply,onError){
+  let updates=Promise.resolve();
+  KM.unsub=SY.fs.onSnapshot(ref,snapshot=>{
+    updates=updates.then(async()=>{
+      if(KM.pc!==peer.pc)return;
+      if(!snapshot.exists()){onError('Pairing ended. Start a new pairing.');return}
+      await apply(snapshot.data());
+    }).catch(()=>{if(KM.pc===peer.pc)onError('Could not exchange the audio connection. Start a new pairing.')});
+  },()=>{if(KM.pc===peer.pc)onError('Pairing access was lost. Start a new pairing.')});
+}
+function kmPaintButtons(){
+  for(const button of app.querySelectorAll('[data-a=km-pair]')){
+    button.classList.toggle('on',!!KM.remoteStream);
+    button.textContent=KM.remoteStream?'Phone Mic connected':'Phone Mic';
+  }
 }
 async function kmStartHost(){
-  kmClose();
-  const chars='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-  let code='';for(let i=0;i<6;i++)code+=chars[Math.floor(Math.random()*chars.length)];
-  KM.code=code;KM.status='waiting';
-  kmRenderModal();
-  await syncLoad();
-  if(!SY.fs||!SY.db){KM.status='Sign in or check internet to connect Phone Mic.';kmRenderModal();return}
-  if(!SY.user&&SY.au&&SY.auth){try{await SY.au.signInAnonymously(SY.auth)}catch{}}
-  const ref=SY.fs.doc(SY.db,'liveRooms','MIC-'+code);
-  const pc=KM.pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'}]});
-  const hostIce=[];
-  pc.onicecandidate=e=>{if(e.candidate){hostIce.push(e.candidate.toJSON());SY.fs.setDoc(ref,{hostIce},{merge:true}).catch(()=>{})}};
-  pc.ontrack=e=>{
-    KM.remoteStream=e.streams[0]||new MediaStream([e.track]);
-    KM.status='connected';
-    const aud=KM.audioEl=document.createElement('audio');
-    aud.srcObject=KM.remoteStream;aud.autoplay=true;aud.muted=!KM.monitor;
-    document.body.append(aud);aud.play().catch(()=>{});
-    fileResult('K Sing Phone Mic','📱 Phone microphone connected!');
+  kmClose();kmPaintButtons();
+  const attempt=KM.attempt;
+  const pending=text=>{if(KM.attempt===attempt){KM.status=text;kmRenderModal()}};
+  pending('Creating a pairing link…');
+  try{
+    if(!window.RTCPeerConnection){pending('This browser does not support Phone Mic. Try Chrome on your tablet or computer.');return}
+    await syncLoad();
+    await SY.auth?.authStateReady?.();
+    if(KM.attempt!==attempt)return;
+    if(!SY.user||SY.user.isAnonymous||!liveAccess()){
+      pending('Sign in on the host device to use Phone Mic.');return;
+    }
+    const code=liveCode(),ref=SY.fs.doc(SY.db,'micRooms',code);
+    const room={host:SY.user.uid,phone:null,expiresAt:SY.fs.Timestamp.fromMillis(Date.now()+14*60000),hostIce:[],phoneIce:[]};
+    await SY.fs.runTransaction(SY.db,async tx=>{
+      if((await tx.get(ref)).exists())throw new Error('Pairing code already in use.');
+      tx.set(ref,room);
+    });
+    if(KM.attempt!==attempt){SY.fs.deleteDoc(ref).catch(()=>{});return}
+    KM.ref=ref;KM.code=code;
+    const peer=kmPeer(ref,'host'),pc=peer.pc;
+    let stream=null;
+    const fail=message=>{
+      if(KM.pc!==pc)return;
+      kmClose();kmPaintButtons();
+      KM.status=message;kmRenderModal();
+    };
+    KM.timer=setTimeout(()=>fail('Pairing code expired. Start a new pairing.'),14*60000);
+    const updateState=()=>{
+      if(KM.pc!==pc)return;
+      if(pc.connectionState==='connected'&&stream){
+        clearTimeout(KM.timer);KM.remoteStream=stream;
+        if(!KM.audioEl){
+          const audio=KM.audioEl=document.createElement('audio');
+          audio.srcObject=stream;audio.muted=true;audio.autoplay=true;
+          document.body.append(audio);
+          audio.play().catch(()=>{});
+        }
+        pending('connected');kmPaintButtons();
+      }else if(['disconnected','failed'].includes(pc.connectionState)){
+        fail('Audio disconnected. Use the same Wi-Fi, then start a new pairing.');
+      }
+    };
+    pc.ontrack=event=>{stream=event.streams[0]||new MediaStream([event.track]);updateState()};
+    pc.onconnectionstatechange=updateState;
+    kmWatch(ref,peer,async data=>{
+      if(data.offer&&!pc.remoteDescription){
+        pending('Phone found. Connecting audio…');
+        clearTimeout(KM.timer);
+        KM.timer=setTimeout(()=>fail('Audio connection timed out. Use the same Wi-Fi, then start a new pairing.'),25000);
+        await pc.setRemoteDescription(data.offer);
+        const answer=await pc.createAnswer();
+        await pc.setLocalDescription(answer);
+        if(KM.pc!==pc)return;
+        await SY.fs.updateDoc(ref,{answer:{type:pc.localDescription.type,sdp:pc.localDescription.sdp}});
+        peer.publish();
+      }
+      await peer.addRemote(data.phoneIce||[]);
+    },fail);
+    pending('waiting');
+  }catch(error){
+    if(KM.attempt!==attempt)return;
+    kmClose();kmPaintButtons();
+    KM.status=error?.code==='permission-denied'?'This site could not create a Phone Mic room. Check sign-in and the Firestore rules.':'Could not create a Phone Mic link. Check your connection and try again.';
     kmRenderModal();
-    if(VIEW==='arcade'&&ARC.game==='karaoke')arcPage();
-  };
-  pc.onconnectionstatechange=()=>{if(['disconnected','failed','closed'].includes(pc.connectionState)){KM.status='disconnected';kmRenderModal()}};
-  await SY.fs.setDoc(ref,{kind:'mic',createdAt:Date.now(),hostIce:[],phoneIce:[]});
-  const addedIce=new Set();
-  KM.unsub=SY.fs.onSnapshot(ref,async snap=>{
-    const d=snap.data();if(!d)return;
-    if(d.offer&&!pc.currentRemoteDescription){
-      try{
-        await pc.setRemoteDescription(new RTCSessionDescription(d.offer));
-        const ans=await pc.createAnswer();
-        await pc.setLocalDescription(ans);
-        await SY.fs.setDoc(ref,{answer:{type:ans.type,sdp:ans.sdp}},{merge:true});
-      }catch(err){KM.status='error';kmRenderModal()}
-    }
-    for(const c of Array.isArray(d.phoneIce)?d.phoneIce:[]){
-      const k=JSON.stringify(c);
-      if(!addedIce.has(k)&&pc.remoteDescription){addedIce.add(k);pc.addIceCandidate(new RTCIceCandidate(c)).catch(()=>{})}
-    }
-  });
+  }
 }
 function kmRenderModal(){
   const bd=document.getElementById('km-bd');if(!bd)return;
-  const url=LIVE_SITE+'?mic='+encodeURIComponent(KM.code);
+  const url=kmPairURL(KM.code);
   bd.innerHTML=`<div class="ov-mcard" role="dialog" aria-modal="true" aria-label="Phone as Microphone">
     <div class="ov-mhead"><h3>📱 Use Phone as Mic</h3><button type="button" class="ov-mx" data-km="close" aria-label="Close">✕</button></div>
     ${KM.status==='connected'?`
       <p style="margin:0;color:var(--ok);font-weight:600;text-align:center">✓ Phone microphone connected!</p>
-      <p class="mut" style="margin:0;font-size:13px;text-align:center">Your phone's mic is now active for K Sing pitch scoring.</p>
-      <label class="row" style="justify-content:center;gap:8px;font-size:13.5px;cursor:pointer"><input type="checkbox" id="km-mon"${KM.monitor?' checked':''}> Hear my voice on laptop speakers</label>
+      <p class="mut" style="margin:0;font-size:13px;text-align:center">Turn on Show voice pitch in K Sing to use your phone’s microphone.</p>
+      <label class="row" style="justify-content:center;gap:8px;font-size:13.5px;cursor:pointer"><input type="checkbox" id="km-mon"${KM.monitor?' checked':''}> Hear my voice on the host device</label>
       <div class="ov-mfoot"><button type="button" class="btn alt" style="color:var(--no)" data-km="disc">Disconnect</button><div class="ov-mfoot-r"><button type="button" class="btn" data-km="close">Done</button></div></div>
     `:`
-      <p class="mut" style="margin:0;font-size:13px;text-align:center">Scan this QR code with your phone camera, or open LockInLah on your phone and enter the code:</p>
-      <div id="km-qr" class="mic-qr"><p class="mut">Making QR…</p></div>
-      <div class="mic-code">${esc(KM.code||'……')}</div>
+      <p class="mut" style="margin:0;font-size:13px;text-align:center">On your phone, scan the QR code or open the copied link. Tap Start Mic and allow microphone access.</p>
+      ${KM.code?`<div id="km-qr" class="mic-qr"><p class="mut">Making QR…</p></div><div class="mic-code">${esc(KM.code)}</div>`:''}
       <p class="mut" style="margin:0;font-size:12.5px;text-align:center" role="status">${KM.status==='waiting'?'⏳ Waiting for your phone to connect…':esc(KM.status)}</p>
-      <div class="ov-mfoot"><button type="button" class="chip" data-km="copy">📋 Copy link</button><div class="ov-mfoot-r"><button type="button" class="btn alt" data-km="close">Close</button></div></div>
+      <div class="ov-mfoot">${KM.code?'<button type="button" class="chip" data-km="copy">Copy link</button>':''}<div class="ov-mfoot-r">${!['waiting','Creating a pairing link…','Phone found. Connecting audio…'].includes(KM.status)?'<button type="button" class="btn" data-km="new">New pairing</button>':''}<button type="button" class="btn alt" data-km="close">Close</button></div></div>
     `}
   </div>`;
   if(KM.code&&KM.status!=='connected'){
@@ -27116,18 +27418,19 @@ async function kmOpenPairModal(){
   document.getElementById('km-bd')?.remove();
   const bd=document.createElement('div');bd.id='km-bd';bd.className='ov-mbd';
   document.body.append(bd);
-  if(!KM.code||KM.status==='disconnected'||KM.status==='idle'){kmStartHost()}
+  if(KM.status==='idle'){void kmStartHost()}
   else{kmRenderModal()}
   bd.addEventListener('change',ev=>{
-    if(ev.target.id==='km-mon'){KM.monitor=ev.target.checked;if(KM.audioEl)KM.audioEl.muted=!KM.monitor}
+    if(ev.target.id==='km-mon'){KM.monitor=ev.target.checked;if(KM.audioEl){KM.audioEl.muted=!KM.monitor;if(KM.monitor)KM.audioEl.play().catch(()=>{})}}
   });
   bd.addEventListener('click',ev=>{
     if(ev.target===bd){bd.remove();return}
     const b=ev.target.closest('[data-km]');if(!b)return;
     const act=b.dataset.km;
     if(act==='close'){bd.remove();return}
-    if(act==='copy'){navigator.clipboard?.writeText(LIVE_SITE+'?mic='+KM.code);fileResult('Phone Mic','Pairing link copied!')}
-    if(act==='disc'){kmClose();bd.remove();if(VIEW==='arcade'&&ARC.game==='karaoke')arcPage()}
+    if(act==='copy'&&KM.code)navigator.clipboard?.writeText(kmPairURL(KM.code)).then(()=>{b.textContent='Link copied'}).catch(()=>{b.textContent='Could not copy link'});
+    if(act==='new')void kmStartHost();
+    if(act==='disc'){kmClose();bd.remove();kmPaintButtons()}
   });
 }
 function micRemotePage(code){
@@ -27146,43 +27449,63 @@ function micRemotePage(code){
   </section>`;
   const stEl=document.getElementById('km-rst'),goBtn=document.getElementById('km-go'),mBtn=document.getElementById('km-mute'),sBtn=document.getElementById('km-stop'),lvl=document.getElementById('km-lvl');
   goBtn.onclick=async()=>{
-    goBtn.disabled=true;stEl.textContent='Connecting to laptop…';
+    goBtn.disabled=true;stEl.textContent='Connecting to the host…';
     try{
+      if(!navigator.mediaDevices?.getUserMedia||!window.RTCPeerConnection)throw new Error('Open the pairing link in Chrome over HTTPS.');
       await syncLoad();
-      if(!SY.user&&SY.au&&SY.auth)await SY.au.signInAnonymously(SY.auth).catch(()=>{});
+      if(!SY.auth||!SY.fs||!SY.db)throw new Error('Could not load sign-in. Check your internet and retry.');
+      await SY.auth.authStateReady?.();
+      const user=SY.auth.currentUser||(await SY.au.signInAnonymously(SY.auth)).user;
+      const fs=SY.fs,ref=fs.doc(SY.db,'micRooms',c);
+      const room=(await fs.getDocFromServer(ref)).data();
+      if(!room||room.phone)throw new Error('This pairing code expired or is already in use. Ask the host for a new code.');
+      stEl.textContent='Allow the microphone to continue.';
       const stream=KM.localStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
-      const pc=KM.pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'}]});
-      stream.getTracks().forEach(t=>pc.addTrack(t,stream));
-      const ref=SY.fs.doc(SY.db,'liveRooms','MIC-'+c);
-      const phoneIce=[];
-      pc.onicecandidate=e=>{if(e.candidate){phoneIce.push(e.candidate.toJSON());SY.fs.setDoc(ref,{phoneIce},{merge:true}).catch(()=>{})}};
-      const offer=await pc.createOffer();
-      await pc.setLocalDescription(offer);
-      await SY.fs.setDoc(ref,{offer:{type:offer.type,sdp:offer.sdp},phoneIce},{merge:true});
-      const addedIce=new Set();
-      KM.unsub=SY.fs.onSnapshot(ref,async snap=>{
-        const d=snap.data();if(!d)return;
-        if(d.answer&&!pc.currentRemoteDescription){await pc.setRemoteDescription(new RTCSessionDescription(d.answer))}
-        for(const ic2 of Array.isArray(d.hostIce)?d.hostIce:[]){
-          const k=JSON.stringify(ic2);
-          if(!addedIce.has(k)&&pc.remoteDescription){addedIce.add(k);pc.addIceCandidate(new RTCIceCandidate(ic2)).catch(()=>{})}
-        }
+      const peer=kmPeer(ref,'phone'),pc=peer.pc;
+      stream.getTracks().forEach(track=>pc.addTrack(track,stream));
+      await pc.setLocalDescription(await pc.createOffer());
+      await fs.runTransaction(SY.db,async tx=>{
+        const current=(await tx.get(ref)).data();
+        if(!current||current.phone)throw new Error('This pairing code expired or is already in use. Ask the host for a new code.');
+        tx.update(ref,{phone:user.uid,offer:{type:pc.localDescription.type,sdp:pc.localDescription.sdp}});
       });
-      pc.onconnectionstatechange=()=>{
-        if(pc.connectionState==='connected')stEl.textContent='✓ Connected! Sing into your phone.';
-        else if(['disconnected','failed'].includes(pc.connectionState))stEl.textContent='Disconnected from laptop.';
+      KM.ref=ref;peer.publish();
+      const fail=message=>{
+        kmClose();stEl.textContent=message;
+        goBtn.hidden=false;goBtn.disabled=false;mBtn.hidden=true;sBtn.hidden=true;
       };
-      const AC=window.AudioContext||window.webkitAudioContext;
-      if(AC){
-        const ctx=new AC(),an=ctx.createAnalyser();an.fftSize=256;
+      pc.onconnectionstatechange=()=>{
+        if(KM.pc!==pc)return;
+        if(pc.connectionState==='connected'){clearTimeout(KM.timer);stEl.textContent='Connected. Sing into your phone.'}
+        else if(['disconnected','failed'].includes(pc.connectionState))fail('Audio disconnected. Use the same Wi-Fi and ask the host for a new link.');
+      };
+      KM.timer=setTimeout(()=>fail('Audio connection timed out. Use the same Wi-Fi and ask the host for a new link.'),25000);
+      kmWatch(ref,peer,async data=>{
+        if(data.answer&&!pc.remoteDescription)await pc.setRemoteDescription(data.answer);
+        await peer.addRemote(data.hostIce||[]);
+      },fail);
+      const Audio=window.AudioContext||window.webkitAudioContext;
+      if(Audio){
+        const ctx=KM.meterContext=new Audio(),an=ctx.createAnalyser();an.fftSize=256;
         ctx.createMediaStreamSource(stream).connect(an);
+        ctx.resume().catch(()=>{});
         const buf=new Uint8Array(an.frequencyBinCount);
-        const tick=()=>{an.getByteTimeDomainData(buf);let mx=0;for(let i=0;i<buf.length;i++){const v=Math.abs(buf[i]-128);if(v>mx)mx=v}if(lvl)lvl.style.width=Math.min(100,mx*2.5)+'%';KM.raf=requestAnimationFrame(tick)};
+        const tick=()=>{
+          if(KM.pc!==pc)return;
+          an.getByteTimeDomainData(buf);
+          let peak=0;for(const value of buf)peak=Math.max(peak,Math.abs(value-128));
+          lvl.style.width=Math.min(100,peak*2.5)+'%';KM.raf=requestAnimationFrame(tick);
+        };
         tick();
       }
+      mBtn.textContent='Mute';mBtn.classList.remove('on');
       goBtn.hidden=true;mBtn.hidden=false;sBtn.hidden=false;
-      stEl.textContent='Waiting for laptop to accept…';
-    }catch(e){goBtn.disabled=false;stEl.textContent='Could not start mic: '+(e?.message||'check mic permission')}
+      stEl.textContent='Waiting for the host to accept…';
+    }catch(error){
+      kmClose();goBtn.disabled=false;
+      stEl.textContent=error?.name==='NotAllowedError'?'Microphone access is blocked. Allow it in Chrome’s site settings, then retry.':
+        error?.code==='permission-denied'?'Pairing access was denied. Ask the host for a new link.':error.message||'Could not start the microphone.';
+    }
   };
   mBtn.onclick=()=>{KM.muted=!KM.muted;KM.localStream?.getAudioTracks().forEach(t=>t.enabled=!KM.muted);mBtn.textContent=KM.muted?'Unmute':'Mute';mBtn.classList.toggle('on',KM.muted)};
   sBtn.onclick=()=>{kmClose();PENDING_MIC=null;stEl.textContent='Disconnected.';goBtn.hidden=false;goBtn.disabled=false;mBtn.hidden=true;sBtn.hidden=true};

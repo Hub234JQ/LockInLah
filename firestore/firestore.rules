@@ -283,6 +283,52 @@ service cloud.firestore {
       }
     }
 
+    // A temporary WebRTC signaling room for one host and one microphone.
+    // The audio itself travels directly between the two devices.
+    match /micRooms/{code} {
+      function authenticated() {
+        return request.auth != null;
+      }
+      function isHost() {
+        return authenticated() && resource.data.host == request.auth.uid;
+      }
+      function isPhone() {
+        return authenticated() && resource.data.phone == request.auth.uid;
+      }
+      function activeRoom() {
+        return authenticated() && request.time < resource.data.expiresAt;
+      }
+      function changed() {
+        return request.resource.data.diff(resource.data).affectedKeys();
+      }
+      function description(value, type) {
+        return value is map && value.keys().hasOnly(['type', 'sdp'])
+          && value.type == type && value.sdp is string && value.sdp.size() <= 12000;
+      }
+      function candidates(values) {
+        return values is list && values.size() <= 64;
+      }
+      allow get: if authenticated() && (resource == null ||
+        (activeRoom() && (isHost() || isPhone() || resource.data.phone == null)));
+      allow create: if googleAccount() && code.matches('^[A-Z0-9]{6}$')
+        && request.resource.data.keys().hasOnly(['host', 'phone', 'expiresAt', 'hostIce', 'phoneIce'])
+        && request.resource.data.host == request.auth.uid && request.resource.data.phone == null
+        && request.resource.data.expiresAt is timestamp
+        && request.resource.data.expiresAt > request.time
+        && request.resource.data.expiresAt <= request.time + duration.value(15, 'm')
+        && request.resource.data.hostIce == [] && request.resource.data.phoneIce == [];
+      allow update: if activeRoom() && (
+        (isHost() && resource.data.phone != null && changed().hasOnly(['answer', 'hostIce'])
+          && (!changed().hasAny(['answer']) || description(request.resource.data.answer, 'answer'))
+          && candidates(request.resource.data.hostIce)) ||
+        (resource.data.phone == null && changed().hasOnly(['phone', 'offer'])
+          && request.resource.data.phone == request.auth.uid
+          && description(request.resource.data.offer, 'offer')) ||
+        (isPhone() && changed().hasOnly(['phoneIce']) && candidates(request.resource.data.phoneIce))
+      );
+      allow delete: if isHost() || isPhone();
+    }
+
     // Friend codes: friendCodes/{CODE} -> {uid, name}. Read one only by its code (no listing).
     match /friendCodes/{code} {
       function google() {
