@@ -12,8 +12,9 @@ For an optional Spotify developer client, use `https://hub234jq.github.io/LockIn
 
 ## Stories, notes and anime quiz
 
-- Open **Games → Anime → AI Story** and describe your setting, characters and tone. Pick a suggested action or write your own. **Edit last choice** and the **Earlier scenes** menu save alternate routes. Use an anime title, genre or optional premise, and draw covers, original characters and manga pages with Gemini. An OpenRouter key and credits provide a manual fallback. You can also upload an image. Story saves and artwork stay in the current browser.
-- **Project overview → Notes** opens your note list. **New note** opens an editor on the overview. Use the details toolbar for links, bullets, numbered lists and checklists.
+- Open **Games → Anime → AI Story**. Name your characters and describe the opening moment in **Story idea**, or use **Story options** for genre and inspiration. Pick a suggested action or select **Write my own action**. **Earlier scenes → Edit last choice** lets you try a different direction in a saved branch. Open **Artwork** for covers, character art and manga pages. LockInLah uses Gemini or an OpenRouter image model for artwork and accepts uploads. Ollama is a local text provider in LockInLah. Stories and artwork stay in the current browser.
+- On the **Project overview**, type a title and use **Add** to open the note editor. **Notes** opens your list. In **Details**, paste a URL to make it clickable or start lines with `-`, `1.`, or `- [ ]` to format a list.
+- In **Tracker**, **Add tracker** groups the creation and import options. Use the sync bar to refresh, change or unlink the source. If several files look like sources for the same tracker, keep the source Markdown in its own folder.
 - **Anime quiz → Scene & Opening → More options** offers **Both** under opening media and picture hiding. Opening questions use a random excerpt that can be replayed.
 - **Admin → Users → Remove registration** preserves saved study data. Users can permanently delete their own account in Settings. The [inactivity job setup](tools/account-retention/README.md) covers audit, six-month reminders and one-year cleanup.
 
