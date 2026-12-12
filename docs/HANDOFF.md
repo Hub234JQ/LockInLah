@@ -28,7 +28,7 @@ Codex and Claude use this file to coordinate changes on the shared GitHub reposi
 
 Chromium at 375 and 1440 px covered story generation with a simulated AI provider, custom and suggested actions, provider errors, editing and branching, and opening a saved story after reload. The same checks covered note creation from Project overview, formatting and safe hyperlink rendering, a mixed opening plan, alternate picture clues, and random offsets and replay using sample media.
 
-Admin **Remove registration** keeps the existing saved-data behavior and explains restoration on the confirmation dialog. The account inactivity workflow supports read-only audit, reminders and staged cleanup. Configure Firebase access and a verified Resend sender before activating production runs.
+Admin **Remove registration** keeps the existing saved-data behavior and explains restoration on the confirmation dialog. The owner deferred inactivity activation. **Admin → Settings → Account retention** stores the setup steps and links for when the owner asks to resume. Firebase access and a verified Resend sender are pending.
 
 ## Alert reminders
 
