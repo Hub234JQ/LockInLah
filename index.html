@@ -8699,13 +8699,15 @@ async function kkRequestLyrics(t,title,artist,timeout=10000,signal){
   const tt=(title??t.lyrTitle??kkClean(t.title)).trim(),ar=(artist??t.lyrArtist??t.artist).trim();
   const expectedTitles=[tt,title==null?t.native:''].map(kkSongName).filter(Boolean);
   const titleMatch=cand=>expectedTitles.some(exp=>cand===exp||(cand.length>=3&&exp.length>=3&&(cand.includes(exp)||exp.includes(cand))));
-  const compatible=x=>!x.instrumental&&(x.syncedLyrics||x.plainLyrics)&&
+  const englishVersion=name=>/\benglish\s*(?:ver(?:sion)?\b|edit\b|\))/i.test(name||'');
+  const languageMatch=x=>englishVersion(title??t.title)===englishVersion(x.trackName);
+  const compatible=x=>languageMatch(x)&&!x.instrumental&&(x.syncedLyrics||x.plainLyrics)&&
     (title!=null||!ar||!['youtube','theme','preview'].includes(t.kind)||(titleMatch(kkSongName(kkClean(x.trackName)))&&kkVideoArtistMatches(ar,x.artistName)));
   let list=(await get(ar?{track_name:tt,artist_name:ar}:{q:tt})).filter(compatible);
   if(!list.length&&ar&&title==null&&t.native&&kkSongName(t.native)!==kkSongName(tt))list=(await get({track_name:t.native,artist_name:ar})).filter(compatible);
   if(!list.length&&ar)list=(await get({q:tt+' '+ar})).filter(compatible);
   if(!list.length&&title==null&&tt!==t.title)list=(await get({q:t.title})).filter(compatible);
-  if(!list.length&&ar)list=(await get({q:tt+' '+ar})).filter(x=>!x.instrumental&&(x.syncedLyrics||x.plainLyrics)&&titleMatch(kkSongName(kkClean(x.trackName))));
+  if(!list.length&&ar)list=(await get({q:tt+' '+ar})).filter(x=>languageMatch(x)&&!x.instrumental&&(x.syncedLyrics||x.plainLyrics)&&titleMatch(kkSongName(kkClean(x.trackName))));
   const full=t.dur||0;
   if(t.kind==='theme'&&full>0&&full<=135&&!list.some(item=>item.syncedLyrics&&Math.abs(Number(item.duration)-full)<=8)){
     const named=t.native||tt;
@@ -9200,7 +9202,7 @@ async function kkStartVideo(track,clip='',tvPreview=false,previewSeconds=0){
     if(tvPreview&&!previewSeconds)media.addEventListener('loadedmetadata',()=>{
       if(KK.run!==run||!Number.isFinite(media.duration)||!media.duration)return;
       track.dur=media.duration;
-      if(KK.lyr?.source==='LRCLIB'&&Math.abs((KK.lyr.dur||0)-media.duration)>8)kkFindLyrics(track);
+      if(KK.lyr?.source==='LRCLIB'&&Math.abs((KK.lyr.dur||0)-media.duration)>2)kkFindLyrics(track);
     },{once:true});
     if(previewSeconds)media.addEventListener('timeupdate',()=>{
       if(media.currentTime>=previewSeconds)finish();
@@ -9278,7 +9280,16 @@ async function kkStartVideo(track,clip='',tvPreview=false,previewSeconds=0){
       if(run.lyricsRendered!==KK.lyr){
         const slot=app.querySelector('#kk-video-lyrics'),tools=document.getElementById('kk-live-timing');
         if(slot)slot.innerHTML=kkLyricsView();
-        if(tools)tools.hidden=!kkTimed();
+        if(tools){
+          tools.hidden=!kkTimed();
+          if(run.timingLyrics!==KK.lyr||run.timingRomaji!==KK.lyr?.romaji){
+            const selected=run.timingLyrics===KK.lyr?tools.querySelector('#kk-sync-line')?.value:null;
+            tools.innerHTML=kkTimingControl('');
+            const line=tools.querySelector('#kk-sync-line');
+            if(line&&selected!=null)line.value=selected;
+            run.timingLyrics=KK.lyr;run.timingRomaji=KK.lyr?.romaji;
+          }
+        }
         run.lyricsRendered=KK.lyr;run.lk='';
       }
       const duration=run.element?.duration??run.player?.getDuration?.()??0;
@@ -9603,6 +9614,12 @@ function kkTrackPills(){
   return `${mel}${ly}${romaji}${tr}`;
 }
 function kkTimingControl(dis){
+  const lines=KK.run?.video&&KK.lyr?.synced?KK.lyr.lines:[];
+  const syncLine=lines.some(line=>line.text)?`<div class="kk-off-actions">
+    <label>Line to sync <select id="kk-sync-line" style="max-width:min(100%,20rem)"${dis}>${lines.map((line,i)=>line.text?`<option value="${i}">${kkClock(line.t)} · ${esc(kkDisplayLyric(line.text))}</option>`:'').join('')}</select></label>
+    <button type="button" class="chip" data-arc="kk-sync-now"${dis}>Sync line to playback</button>
+  </div>`:'';
+
   return `<div class="kk-off" role="group" aria-label="Lyrics timing">
     <div class="kk-off-head"><span class="mut">Lyrics offset</span><b id="kk-offv">${KK.lyrOff>0?'+':''}${KK.lyrOff.toFixed(1)}s</b></div>
     <div class="kk-off-steps">
@@ -9612,11 +9629,12 @@ function kkTimingControl(dis){
       <button type="button" class="chip" data-arc="kk-off" data-v="2" aria-label="Show lyrics 2 seconds sooner"${dis}>+2s</button>
     </div>
     <div class="kk-off-actions">
-      ${KK.run?.video?`<button type="button" class="chip" data-arc="kk-sync-now" title="Snap first lyric line to current time"${dis}>Sync first line</button>`:''}
+
       <button type="button" class="chip" data-arc="kk-off" data-v="reset" title="Reset sync to 0s"${dis}>Reset sync</button>
       <button type="button" class="chip" data-arc="kk-fsize" data-v="-0.15" title="Smaller lyrics"${dis}>A−</button>
       <button type="button" class="chip" data-arc="kk-fsize" data-v="0.15" title="Bigger lyrics"${dis}>A+</button>
     </div>
+    ${syncLine}
   </div>`;
 }
 function kkUseLyrics(text){
@@ -9842,7 +9860,7 @@ app.addEventListener('click',e=>{
     kkStop();KK.msg=KK.result?.coaching?'':'Stopped.';return arcPage();
   }
   if(a==='kk-off'){
-    KK.lyrOff=v==='reset'?0:Math.max(-60,Math.min(60,Math.round((KK.lyrOff+(+v||0))*10)/10));
+    KK.lyrOff=v==='reset'?0:Math.max(-600,Math.min(600,Math.round((KK.lyrOff+(+v||0))*10)/10));
     if(KK.track)ls.set(kkOffKey(KK.track),KK.lyrOff);
     if(KK.run)KK.run.lk='';
     const offset=document.getElementById('kk-offv');
@@ -9850,10 +9868,11 @@ app.addEventListener('click',e=>{
     return;
   }
   if(a==='kk-sync-now'&&KK.run?.video&&KK.lyr?.synced){
-    const first=KK.lyr.lines?.find(l=>l.text);
+    const selected=document.getElementById('kk-sync-line')?.value;
+    const line=selected==null?null:KK.lyr.lines[Number(selected)];
     const cur=KK.run.element?.currentTime??KK.run.player?.getCurrentTime?.()??KK.run.position??0;
-    if(first){
-      KK.lyrOff=Math.max(-60,Math.min(60,Math.round((first.t-cur-(KK.lyr.base||0))*10)/10));
+    if(line?.text){
+      KK.lyrOff=Math.max(-600,Math.min(600,Math.round((line.t-cur-(KK.lyr.base||0))*10)/10));
       if(KK.track)ls.set(kkOffKey(KK.track),KK.lyrOff);
       KK.run.lk='';
       const offset=document.getElementById('kk-offv');
