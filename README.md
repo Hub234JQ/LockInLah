@@ -24,7 +24,7 @@ For an optional Spotify developer client, use `https://hub234jq.github.io/LockIn
 
 The hosted site requires the `micRooms` block from the repository’s [Firestore rules](firestore/firestore.rules). In the Firebase rules editor, add that block inside `match /databases/{database}/documents` and publish. The block uses the existing `googleAccount()` helper. [Firebase rules editor](https://console.firebase.google.com/project/revision-quiz-aab03/firestore/databases/-default-/security/rules)
 
-Sign in on the host device. In **K Sing → Phone Mic**, open a pairing link or QR code on your phone, tap **Start Mic**, and allow microphone access. On the host, open **Show voice pitch** after pairing. Pair on the same Wi-Fi if the audio connection stalls.
+Sign in on the host device. In **K Sing → Phone Mic**, open a pairing link or QR code on your phone, tap **Start Mic**, and allow microphone access. On the host, open **Show voice pitch** after pairing. For a duet, select **Phone 1** and **Phone 2** in the host pairing window and give each singer their own QR code. Each phone keeps a separate input. The pitch meter and song score use the first input, and the second input shows its own detected note. Pair on the same Wi-Fi if the audio connection stalls.
 
 ## Folder layout
 
