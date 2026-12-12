@@ -74,7 +74,7 @@
         <li><strong>Port 8765 is already in use.</strong> Stop the earlier LockInLah server in its PowerShell window, then start the server from your current folder.</li>
         <li><strong>The browser shows a file list.</strong> Reopen PowerShell in the folder that contains <code>index.html</code> and restart the server.</li>
         <li><strong>AI Story is missing.</strong> Update the local files, restart the server from that folder, and press <strong>Ctrl+Shift+R</strong>. Open <strong>Games → Anime</strong> to find the tile.</li>
-        <li><strong>Ollama stays on “Writing scene…”</strong> Use <strong>Cancel generation</strong> and try a short premise. In PowerShell, run <code>ollama list</code> and then <code>ollama run MODEL "Reply with OK."</code>, replacing <code>MODEL</code> with the exact name shown. If PowerShell also stalls, check Ollama and the model on your laptop.</li>
+        <li><strong>Ollama stays on “Writing scene…”</strong> Use <strong>Cancel generation</strong> and try a short premise. In PowerShell, run <code>ollama list</code>. For example, if the list shows <code>qwen3:0.6b</code>, run <code>ollama run qwen3:0.6b "Reply with OK."</code>. If PowerShell also stalls, check Ollama and the model on your laptop.</li>
         <li><strong>Find models can’t connect.</strong> Check that Ollama is running and that you opened LockInLah at <code>http://localhost:8765/?nogate</code>. Run <code>ollama list</code> in PowerShell to see downloaded models.</li>
       </ul>
     </article>

@@ -15402,7 +15402,7 @@ let LF_DB=null;
 const LF={
   projDir:null,projName:ls.get('amlq-lf-proj-name',''),projSubs:[],projPanel:false,
   ttDir:null,ttName:ls.get('amlq-lf-tt-name',''),ttFiles:[],ttPanel:false,
-  tkDir:null,tkName:'',tkFiles:[],tkPanel:false,tkBusy:'',tkMsg:'',tkLoaded:false,
+  tkName:'',tkFiles:[],tkPanel:false,tkBusy:'',tkMsg:'',tkScope:'',tkPick:null,tkFallback:false,
   msg:''
 };
 function lfDB(){
@@ -15421,7 +15421,7 @@ async function lfSaveHandle(key,handle){
       const tx=db.transaction('handles','readwrite');
       if(handle)tx.objectStore('handles').put(handle,key);
       else tx.objectStore('handles').delete(key);
-      tx.oncomplete=()=>res(true);tx.onerror=()=>res(false);
+      tx.oncomplete=()=>res(true);tx.onerror=tx.onabort=()=>res(false);
     }catch{res(false)}
   });
 }
@@ -15440,7 +15440,7 @@ async function lfEnsurePerm(handle){
     return (await handle.requestPermission({mode:'read'}))==='granted';
   }catch{return false}
 }
-async function lfCollectFiles(dir,extRe,prefix='',depth=0,out=[]){
+async function lfCollectFiles(dir,extRe,prefix='',depth=0,out=[],strictRoot=false){
   if(!dir||depth>3||out.length>=120)return out;
   try{
     for await(const [name,entry] of dir.entries()){
@@ -15450,7 +15450,7 @@ async function lfCollectFiles(dir,extRe,prefix='',depth=0,out=[]){
       else if(entry.kind==='directory'&&depth<3)await lfCollectFiles(entry,extRe,rel,depth+1,out);
       if(out.length>=120)break;
     }
-  }catch{}
+  }catch(error){if(!depth&&strictRoot)throw error}
   return out;
 }
 async function lfReadDoc(file){
@@ -15597,23 +15597,78 @@ async function lfResolveProjectDir(pid){
   }
   return null;
 }
-async function lfOpenTrackerFromFolder(pickNew){
-  const pid=tkPid()||'aml';
-  let dir=pickNew?null:await lfResolveProjectDir(pid);
-  if(!dir){
-    if(typeof window.showDirectoryPicker!=='function'){document.getElementById('lf-tk-files')?.click();return}
-    try{
-      dir=await window.showDirectoryPicker({mode:'read',id:'lockinlah-tk-'+pid});
-      await lfSaveHandle('proj:'+pid,dir);
-    }catch(e){if(e?.name!=='AbortError'){LF.tkMsg='Could not open folder.';trackerPage()}return}
-  }
-  LF.tkDir=dir;LF.tkName=dir.name;
-  LF.tkFiles=await lfCollectFiles(dir,LF_DOC_EXT);
-  LF.tkPanel=true;
-  LF.tkMsg=LF.tkFiles.length?`Found ${LF.tkFiles.length} PDF / DOC / DOCX / MD file${LF.tkFiles.length===1?'':'s'} in “${dir.name}”.`:`No PDF, DOC, DOCX or MD files found inside “${dir.name}”.`;
+const lfTrackerScope=()=>JSON.stringify([trackerUser(),tkPid()]);
+function lfPreviewTrackerFolder(name,files){
+  Object.assign(LF,{tkName:name,tkFiles:files,tkPanel:true,tkFallback:false});
+  LF.tkMsg=files.length?`Found ${files.length} supported files in “${name}”.`:`No PDF, DOC, DOCX, MD or TXT files found in “${name}”.`;
+}
+function lfChooseTrackerFolder(){
+  const input=app.querySelector('#lf-tk-folder');
+  if(input&&'webkitdirectory' in input){input.click();return}
+  LF.tkMsg='Folder selection is unavailable in this browser. Use the file button to select documents.';
   trackerPage();
 }
+function lfPreviewTrackerUpload(input){
+  const selected=[...(input.files||[])];
+  input.value='';
+  if(!selected.length||VIEW!=='tracker'||LF.tkBusy)return;
+  const first=selected[0].webkitRelativePath;
+  const name=first?.split('/')[0]||'Selected folder';
+  const files=selected.filter(file=>LF_DOC_EXT.test(file.name))
+    .map(file=>({name:file.name,rel:file.webkitRelativePath.split('/').slice(1).join('/')||file.name,file}))
+    .filter(item=>!item.rel.split('/').some(part=>part.startsWith('.'))).slice(0,120);
+  lfPreviewTrackerFolder(name,files);trackerPage();
+}
+async function lfOpenTrackerFromFolder(pickNew){
+  if(LF.tkPick||LF.tkBusy)return;
+  if(typeof window.showDirectoryPicker!=='function'){lfChooseTrackerFolder();return}
+  const pid=tkPid()||'aml',scope=lfTrackerScope(),pick={scope};
+  const current=()=>LF.tkPick===pick&&VIEW==='tracker'&&lfTrackerScope()===scope;
+  LF.tkPick=pick;
+  try{
+    let dir=pickNew?null:await lfResolveProjectDir(pid);
+    if(!current())return;
+    if(!dir)dir=await window.showDirectoryPicker({mode:'read',id:'lockinlah-tracker'});
+    if(!current())return;
+    LF.tkMsg=`Reading “${dir.name}”…`;trackerPage();
+    const files=await lfCollectFiles(dir,LF_DOC_EXT,'',0,[],true);
+    if(!current())return;
+    lfPreviewTrackerFolder(dir.name,files);
+    // The preview remains usable even if the browser cannot remember the handle.
+    void lfSaveHandle('proj:'+pid,dir);
+  }catch(error){
+    if(current()){
+      LF.tkMsg=error?.name==='AbortError'?'Folder selection didn’t finish. You can try again or use Select folder instead.':'The browser could not open that folder. Try Select folder instead, or choose individual files.';
+      LF.tkFallback=true;
+    }
+  }finally{
+    if(LF.tkPick===pick){
+      const redraw=current();
+      LF.tkPick=null;
+      if(redraw){trackerPage();app.querySelector(LF.tkPanel?'[data-a="lf-tk-pick"]':'[data-a="lf-tk-open"]')?.focus({preventScroll:true})}
+    }
+  }
+}
+async function lfBuildTrackerPreview(){
+  if(LF.tkPick||LF.tkBusy)return;
+  const scope=lfTrackerScope(),picked=[...app.querySelectorAll('[data-lf-tkf]:checked')].slice(0,25).map(el=>LF.tkFiles[Number(el.dataset.lfTkf)]);
+  if(!picked.length){LF.tkMsg='Select at least one file to create a Tracker.';return trackerPage()}
+  const name=LF.tkName||PNAME||'Project';
+  LF.tkBusy='Opening selected files…';trackerPage();
+  const result=await Promise.allSettled(picked.map(async item=>item.file||await item.handle.getFile()));
+  LF.tkBusy='';
+  if(VIEW!=='tracker')return;
+  if(lfTrackerScope()!==scope)return trackerPage();
+  const files=result.filter(r=>r.status==='fulfilled').map(r=>r.value);
+  if(files.length!==picked.length){
+    LF.tkMsg='Some selected files could not be opened. Choose the folder again or uncheck those files.';
+    return trackerPage();
+  }
+  await lfBuildTrackerFromFiles(files,name);
+}
 async function lfBuildTrackerFromFiles(files,sourceName){
+  if(LF.tkBusy||LF.tkPick)return;
+  const owner=trackerUser(),pid=tkPid(),scope=lfTrackerScope();
   const valid=[...files||[]].filter(f=>LF_DOC_EXT.test(f.name)).slice(0,25);
   if(!valid.length){LF.tkMsg='Select at least one PDF, DOC, DOCX, or MD file.';return trackerPage()}
   LF.tkBusy=`Reading ${valid.length} file${valid.length===1?'':'s'}…`;
@@ -15664,10 +15719,16 @@ ${joined}`);
       if(!checks.length)todos.push({id:tkId(),text:'Review '+doc.name.replace(/\.[^.]+$/,''),done:false,section:sourceName||'Lab files'});
     }
   }
-  const d=tkLoad(),pid=tkPid();
+  LF.tkBusy='';
+  if(!owner||owner!==trackerUser())return;
+  const d=tkLoad();
   const tracker={id:tkId(),name:(sourceName||(PNAME||'Project')+' Tracker').slice(0,60),role:'From linked files',...(pid?{proj:pid}:{}),steps,todo:todos,todo0:todos.map(t=>({...t}))};
-  d.people.push(tracker);d.cur=tracker.id;tkSave(d);
-  LF.tkBusy='';LF.tkPanel=false;LF.tkMsg='';
+  d.people.push(tracker);
+  if(lfTrackerScope()===scope)d.cur=tracker.id;
+  const saved=tkSave(d,tracker.id);
+  if(VIEW!=='tracker')return;
+  if(lfTrackerScope()!==scope||!saved)return trackerPage();
+  LF.tkPanel=false;LF.tkMsg='';
   TK.tab='done';TK.list=false;TK.msg=`Created Tracker “${tracker.name}” from ${valid.length} file${valid.length===1?'':'s'} (${steps.length} steps · ${todos.length} to-dos).`;
   trackerPage();
 }
@@ -17083,6 +17144,10 @@ app.addEventListener('input',e=>{
 });
 app.addEventListener('change',e=>{
   const t=e.target;
+  if(t.id==='lf-tk-folder')return lfPreviewTrackerUpload(t);
+  if(VIEW==='tracker'&&t.dataset.lfTkf!==undefined){
+    const file=LF.tkFiles[Number(t.dataset.lfTkf)];if(file)file.checked=t.checked;return;
+  }
   if(t.id==='lf-tk-files'&&t.files?.length){const f=[...t.files];t.value='';return lfBuildTrackerFromFiles(f,(PNAME||'Project')+' Tracker')}
   if(t.id==='lf-proj-fallback'&&t.files?.length){
     const names=[...new Set([...t.files].map(f=>(f.webkitRelativePath||'').split('/')[1]).filter(n=>n&&!n.startsWith('.')&&!/^!timetable$/i.test(n)))].sort();
@@ -21953,17 +22018,21 @@ function trackerPage(){
     return;
   }
   VIEW='tracker';
+  const scope=lfTrackerScope();
+  if(LF.tkScope!==scope)Object.assign(LF,{tkScope:scope,tkName:'',tkFiles:[],tkPanel:false,tkPick:null,tkMsg:'',tkFallback:false});
+  const loading=!!(LF.tkBusy||LF.tkPick);
   const d=tkLoad(),p=tkCur(d);
   if(p&&d.cur!==p.id)d.cur=p.id;
   if(TK.list&&!TK.imp){app.innerHTML=tkListHTML(d,p);return}
   TK.repo=tkRepo(d,p);
   const mineCnt=tkMine(d).length;
-  let h=head+`<p class="mut" style="margin:4px 0 0">${tkProjLine(p?1:0)}</p></div><div class="row" style="gap:6px">${p&&mineCnt>1?`<button class="btn alt ov-hico" data-tk="list" title="Switch tracker (${mineCnt})" aria-label="Switch tracker (${mineCnt})">${ic('sort')}</button>`:''}<button type="button" class="btn alt ov-hico" data-a="lf-tk-open" title="Create Tracker from project lab folder" aria-label="Create Tracker from folder">${ic('folder')}</button><label class="btn alt ov-hico ov-pdfbtn" for="lf-tk-files" title="Create Tracker from PDF, DOC, DOCX, or MD files" aria-label="Create Tracker from files">${ic('file')}</label><input type="file" id="lf-tk-files" accept=".pdf,.doc,.docx,.md,.txt" multiple hidden><details class="xio tk-addm"><summary class="btn ov-hico" title="Add tracker" aria-label="Add tracker">＋</summary><div class="pf-menu" role="menu"><button role="menuitem" data-tk="new">＋ New tracker</button><button role="menuitem" data-tk="dir-link">🔄 Link auto-sync folder</button><button role="menuitem" data-a="lf-tk-open">📁 From project lab folder</button><button role="menuitem" data-a="lf-tk-pick">📂 Link different folder</button><button role="menuitem" data-tk="imp-open">📥 Import a chat or notes</button></div></details></div></div>`;
+  let h=head+`<p class="mut" style="margin:4px 0 0">${tkProjLine(p?1:0)}</p></div><div class="row" style="gap:6px">${p&&mineCnt>1?`<button class="btn alt ov-hico" data-tk="list" title="Switch tracker (${mineCnt})" aria-label="Switch tracker (${mineCnt})">${ic('sort')}</button>`:''}<button type="button" class="btn alt ov-hico" data-a="lf-tk-open" title="Create Tracker from project lab folder" aria-label="Create Tracker from folder">${ic('folder')}</button><label class="btn alt ov-hico ov-pdfbtn" for="lf-tk-files" title="Create Tracker from PDF, DOC, DOCX, or MD files" aria-label="Create Tracker from files">${ic('file')}</label><input type="file" id="lf-tk-files" accept=".pdf,.doc,.docx,.md,.txt" multiple hidden><input type="file" id="lf-tk-folder" aria-label="Choose Tracker folder" webkitdirectory multiple hidden><details class="xio tk-addm"><summary class="btn ov-hico" title="Add tracker" aria-label="Add tracker">＋</summary><div class="pf-menu" role="menu"><button role="menuitem" data-tk="new">＋ New tracker</button><button role="menuitem" data-tk="dir-link">🔄 Link auto-sync folder</button><button role="menuitem" data-a="lf-tk-open">📁 From project lab folder</button><button role="menuitem" data-a="lf-tk-pick">📂 Link different folder</button><button role="menuitem" data-tk="imp-open">📥 Import a chat or notes</button></div></details></div></div>`;
   h+=tkDirBarHTML();
   if(LF.tkBusy)h+=`<p class="mut" id="lf-tk-busy" role="status" style="margin:10px 0 0">⏳ ${esc(LF.tkBusy)}</p>`;
   if(LF.tkMsg)h+=`<p class="mut" role="status" style="margin:10px 0 0">${esc(LF.tkMsg)}</p>`;
+  if(LF.tkFallback)h+='<div class="row" style="margin-top:8px"><button type="button" class="chip" data-a="lf-tk-fallback">Select folder instead</button></div>';
   if(LF.tkPanel){
-    h+=`<div class="lf-panel"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap"><b>Create Tracker from “${esc(LF.tkName||'folder')}” (${LF.tkFiles.length} file${LF.tkFiles.length===1?'':'s'})</b><div class="row" style="gap:6px">${LF.tkFiles.length?'<button type="button" class="btn" style="min-height:32px;padding:4px 12px;font-size:12.5px" data-a="lf-tk-build">Create Tracker</button>':''}<button type="button" class="chip" data-a="lf-tk-pick">Change folder</button><button type="button" class="chip" data-a="lf-tk-close">Close</button></div></div>${LF.tkFiles.length?`<div class="lf-checklist">${LF.tkFiles.map((f,i)=>`<label class="lf-chk"><input type="checkbox" data-lf-tkf="${i}" checked><span title="${esc(f.rel)}">${esc(f.rel)}</span></label>`).join('')}</div>`:'<p class="mut" style="margin:0;font-size:12.5px">No PDF, DOC, DOCX, or MD files found here. Click Change folder or From files to pick manually.</p>'}</div>`;
+    h+=`<div class="lf-panel"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap"><b>Create Tracker from “${esc(LF.tkName||'folder')}” (${LF.tkFiles.length} file${LF.tkFiles.length===1?'':'s'})</b><div class="row" style="gap:6px">${LF.tkFiles.length?`<button type="button" class="btn" style="min-height:32px;padding:4px 12px;font-size:12.5px" data-a="lf-tk-build" ${loading?'disabled':''}>Create Tracker</button>`:''}<button type="button" class="chip" data-a="lf-tk-pick" ${loading?'disabled':''}>Change folder</button><button type="button" class="chip" data-a="lf-tk-close" ${loading?'disabled':''}>Close</button></div></div>${LF.tkFiles.length?`<div class="lf-checklist">${LF.tkFiles.map((f,i)=>`<label class="lf-chk"><input type="checkbox" data-lf-tkf="${i}" ${f.checked===false?'':'checked'}><span title="${esc(f.rel)}">${esc(f.rel)}</span></label>`).join('')}</div>`:'<p class="mut" style="margin:0;font-size:12.5px">No PDF, DOC, DOCX, or MD files found here. Click Change folder or From files to pick manually.</p>'}</div>`;
   }
   if(TK.msg)h+=`<p class="mut" role="status" style="margin:10px 0 0">${esc(TK.msg)}</p>`;
   if(TK.form)h+=tkFormHTML(TK.form==='edit'?p:null);
@@ -24087,11 +24156,9 @@ else if(action==='helper-copy-cmd'){navigator.clipboard?.writeText(`"${MUSIC_HEL
   else if(a==='lf-copy-tt')lfCopyPath(LF_DEF_TT_PATH,'tt');
   else if(a==='lf-tk-open')lfOpenTrackerFromFolder(false);
   else if(a==='lf-tk-pick')lfOpenTrackerFromFolder(true);
-  else if(a==='lf-tk-close'){LF.tkPanel=false;LF.tkMsg='';trackerPage()}
-  else if(a==='lf-tk-build'){
-    const idxs=[...document.querySelectorAll('[data-lf-tkf]:checked')].map(el=>Number(el.dataset.lfTkf));
-    Promise.all(idxs.map(i=>LF.tkFiles[i]?.handle?.getFile()).filter(Boolean)).then(fs=>lfBuildTrackerFromFiles(fs,LF.tkName||(PNAME||'Project')+' Tracker'));
-  }
+  else if(a==='lf-tk-fallback')lfChooseTrackerFolder();
+  else if(a==='lf-tk-close'){LF.tkPanel=false;LF.tkMsg='';LF.tkFallback=false;trackerPage()}
+  else if(a==='lf-tk-build')lfBuildTrackerPreview();
   else if(a==='ov-new'||a==='ov-add-wk'){
     const scope=OV.allProjs?TT:OV;
     scope.edit=null;scope.prefillDate=b.dataset.v||'';
