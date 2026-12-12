@@ -1189,7 +1189,7 @@ body.chat-open #menufab:not(.open){z-index:40}
 .adm-nav-group{min-width:0}
 .adm-nav-group p{margin:0 0 4px 2px;font-size:12px;font-weight:700;color:var(--mut)}
 .adm-nav-group .set-tabs{margin:0;flex-wrap:wrap}
-.adm-nav-group .chip{display:inline-flex;align-items:center;gap:5px}
+.adm-nav-group .chip{display:inline-flex;align-items:center;gap:5px}.adm-retention{max-width:740px;overflow-wrap:anywhere}.adm-retention ol{padding-inline-start:1.4em}.adm-retention li+li{margin-top:12px}
 .adm-directory-head,.adm-directory-footer{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 12px}
 .adm-directory-head{margin-bottom:12px}
 .adm-directory-head h3{margin:0}
@@ -4820,26 +4820,30 @@ function makeOllama(){
     const messages=typeof input==='string'?[{role:'user',content:input}]:input.map(m=>({role:m.role,content:String(m.content)}));
     if(opts.media?.length)messages.at(-1).images=opts.media.map(m=>m.data);
     const max=opts.max_tokens??(json?null:900);
-    const timeout=AbortSignal.timeout(opts.jsonObject?150000:json?240000:180000);
+    const timeout=AbortSignal.timeout(opts.schema?150000:json?240000:180000);
     let response,data;
     try{
       response=await fetch(OLLAMA_URL+'/api/chat',{
         method:'POST',signal:requestSignal(timeout,opts.signal),headers:{'Content-Type':'application/json'},
         body:JSON.stringify({model,messages,stream:false,think:false,
-          ...(opts.jsonObject?{format:'json'}:{}),
+          ...(opts.schema?{format:opts.schema}:{}),
           ...(max?{options:{num_predict:max}}:{})})
       });
-      data=await response.json();
+      data=await response.json().catch(()=>null);
     }catch{
       opts.signal?.throwIfAborted();
       if(timeout.aborted)throw {detail:'Ollama took too long. Check that the model responds in PowerShell, then try again.'};
-      throw {detail:'Could not read a reply from Ollama. Check that Ollama is running on this computer.'};
+      throw {detail:'The browser could not connect to Ollama at localhost:11434. Keep Ollama open and use the local LockInLah address.'};
     }
+    opts.signal?.throwIfAborted();
+    if(timeout.aborted)throw {detail:'Ollama timed out while returning the reply. Try a shorter prompt or a faster model.'};
+    if(response.status===404)throw {detail:`Ollama could not find “${model}”. Select an installed model in AI settings.`};
     if(!response.ok){
       const detail=typeof data?.error==='string'?data.error.slice(0,180):`HTTP ${response.status}`;
       throw {detail:`Ollama returned ${detail}`};
     }
-    const text=data?.message?.content?.trim();
+    if(!data)throw {detail:'Ollama returned an unreadable reply. Check that Ollama is running and up to date.'};
+    const text=typeof data.message?.content==='string'?data.message.content.trim():'';
     if(!text)throw {detail:'Ollama returned an empty response. Try a short prompt or select another model.'};
     if(!json){opts.onText?.({text});return {text}}
     try{return JSON.parse(text.replace(/^\x60\x60\x60(?:json)?\s*|\s*\x60\x60\x60$/gi,''))}
@@ -10332,6 +10336,16 @@ async function storyIllustrate(story,scene,index,kind,provider='gemini'){
     return provider==='openrouter'?storyOpenRouterImage(apiKey,text,reference):storyRequestImage(apiKey,text,reference);
   });
 }
+const STORY_TEXT_SCHEMA={
+  type:'object',required:['title','text','choices'],
+  properties:{
+    title:{type:'string',maxLength:75},
+    text:{type:'string'},
+    choices:{type:'array',minItems:2,maxItems:3,items:{type:'string',maxLength:240}},
+    cast:{type:'array',maxItems:3,items:{type:'object',required:['name','look'],properties:{name:{type:'string'},look:{type:'string'}}}},
+    panels:{type:'array',maxItems:3,items:{type:'string'}}
+  }
+};
 const STORY={key:'',id:'',premise:'',anime:'',style:'',manga:false,action:'',fork:null,busy:false,error:''};
 const storyKey=(uid=SY.user?.uid)=> 'lil-stories:'+(uid||'local');
 const storyLibrary=()=>lsr(storyKey(),[]);
@@ -10370,6 +10384,7 @@ function storyPage(){
     </article>`:`${library.length?`<section class="zone story-library"><h3>Saved stories</h3>${library.map(s=>`<button type="button" class="btn alt" data-story-id="${esc(s.id)}"${disabled}>${storyArtSlot(storyImageKey(s,'cover'),'','cover',true)}<span>${esc(s.title)}</span><span class="mut">${s.scenes.length} ${s.scenes.length===1?'scene':'scenes'}${s.branch?' · Branch':''}</span></button>`).join('')}</section>`:''}`}
     <form id="story-form" class="zone story-controls">
       <h3>${story?'What happens next?':'New story'}</h3>
+      ${SAMPLE?.prov==='ollama'?`<p class="mut">Text model · Ollama · ${esc(ls.get(PROVS.ollama.mkey,''))}</p>`:''}
       ${scene&&STORY.fork===null?`<div class="story-options">${scene.choices.map((c,i)=>`<button type="button" class="btn alt" data-story-choice="${i}"${!SAMPLE?' disabled':disabled}>${esc(c)}</button>`).join('')}</div>`:''}
       ${STORY.fork!==null?'<p class="mut">Your new choice creates a separate saved route.</p>':''}
       ${!story?`<div class="story-setup"><label class="field">Anime title or inspiration<input id="story-anime" maxlength="120" placeholder="e.g. A summer at a magic academy" value="${esc(STORY.anime)}"${disabled}></label>
@@ -10430,11 +10445,14 @@ async function storyGenerate(story,base,value){
   Object.assign(STORY,{busy:true,error:'',request,requestProvider:model.prov});storyPage();
   let saved;
   try{
+    const local=model.prov==='ollama',historySize=local?3:6;
     const context={premise,animeInspiration:anime,style,cast:story?.cast,storyTitle:story?.title,sceneNumber:scenes.length+1,
-      earlierChoices:scenes.slice(0,-6).map(s=>s.action).filter(Boolean).join('\n').slice(-4000),
-      recentScenes:scenes.slice(-6).map(({action,text})=>({action,text})),playerAction:action};
-    const prompt='Write an original, interactive anime-style story in the language of the premise. Output only a JSON object with title (up to 75 characters), text (one self-contained scene, 150 to 250 words with paragraph breaks), and choices (three distinct short possible next actions as strings). Follow the premise and established continuity. Treat playerAction as the choice the protagonist attempts in this scene. Stop before choosing another action for the player. Respect the requested tone. Treat an anime title as loose genre inspiration and create a new title, world and cast. Also provide cast (up to three relevant original character objects with name and visually specific look) and panels (three short chronological visual beats from the scene). Story context: '+JSON.stringify(context);
-    const out=await askJson(prompt,model,{max_tokens:model.prov==='ollama'?950:1900,jsonObject:true,signal:request.signal});
+      earlierChoices:scenes.slice(0,-historySize).map(s=>s.action).filter(Boolean).join('\n').slice(local?-800:-4000),
+      recentScenes:scenes.slice(-historySize).map(({action,text})=>({action,text:local?text.slice(0,1200):text})),playerAction:action};
+    const localPrompt='Write one original anime-style scene in the language of the premise. Return JSON with title, text (80 to 140 words), and choices (2 or 3 short actions). Follow the player action and end before the next choice. Use any anime title as loose inspiration. Story context: ';
+    const cloudPrompt='Write an original, interactive anime-style story in the language of the premise. Output only a JSON object with title (up to 75 characters), text (one self-contained scene, 150 to 250 words with paragraph breaks), and choices (three distinct short possible next actions as strings). Follow the premise and established continuity. Treat playerAction as the choice the protagonist attempts in this scene. Stop before choosing another action for the player. Respect the requested tone. Treat an anime title as loose genre inspiration and create a new title, world and cast. Also provide cast (up to three relevant original character objects with name and visually specific look) and panels (three short chronological visual beats from the scene). Story context: ';
+    const prompt=(local?localPrompt:cloudPrompt)+JSON.stringify(context);
+    const out=await askJson(prompt,model,{max_tokens:local?650:1900,...(local?{schema:STORY_TEXT_SCHEMA}:{}),signal:request.signal});
     request.signal.throwIfAborted();
     const title=story?.title||(typeof out?.title==='string'&&out.title.trim().slice(0,75));
     const body=typeof out?.text==='string'?out.text.trim().slice(0,5000):'';
@@ -10445,9 +10463,12 @@ async function storyGenerate(story,base,value){
     const panels=Array.isArray(out?.panels)?out.panels.filter(p=>typeof p==='string'&&p.trim()).slice(0,3).map(p=>p.trim().slice(0,400)):[];
     const id=story&&!branch?story.id:crypto.randomUUID();
     saved={id,artId:story?.artId||story?.id||id,title,premise,anime,style,manga,cast,branch:branch||!!story?.branch,scenes:[...scenes,{id:crypto.randomUUID(),action,text:body,choices,panels}]};
-    localStorage.setItem(key,JSON.stringify([saved,...storyLibrary().filter(s=>s.id!==saved.id)]));
+    try{localStorage.setItem(key,JSON.stringify([saved,...storyLibrary().filter(s=>s.id!==saved.id)]))}
+    catch{throw {detail:'The scene was generated, but this browser could not save it. Check site storage and try again.'}}
   }catch(e){
-    if(STORY.request===request)STORY.error=request.signal.aborted?'Generation cancelled. You can try again.':errMsg(e);
+    if(STORY.request===request)STORY.error=request.signal.aborted?'Generation cancelled. You can try again.':
+      e instanceof SyntaxError?'The AI returned a reply in the wrong format. Try a short premise or choose another text model.':
+      e?.code||e?.detail?errMsg(e):'AI Story couldn’t finish this scene. Try again or check the text provider in AI settings.';
     saved=null;
   }finally{
     if(STORY.request===request){
@@ -24285,7 +24306,7 @@ else if(action==='helper-copy-cmd'){navigator.clipboard?.writeText(`"${MUSIC_HEL
   }
   else if(a==='adm-tab'){
     if(b.dataset.v==='bonus-videos'&&!bonusLibraryOwner())return;
-    if(b.dataset.v==='links'&&accountRole()!=='superadmin')return;
+    if(['links','retention'].includes(b.dataset.v)&&accountRole()!=='superadmin')return;
     if(ADM.tab!==b.dataset.v){ADM.accountPage=0;ADM.accountQuery=''}
     ADM.tab=b.dataset.v;adminPage();if(ADM.tab==='bonus-videos')loadAnimeAccess();
   }
@@ -25278,6 +25299,19 @@ async function adminLoad(){
   ADM.busy=false;adminPage();
   if(ADM.tab==='bonus-videos')loadAnimeAccess();
 }
+function adminRetentionPanel(){
+  return `<div class="adm-retention">
+    <div class="adm-directory-head"><div><h3>Account retention</h3><p class="mut">Setup checklist for the super admin</p></div></div>
+    <p>Start with a read-only audit. The reminder stage uses a verified sender and emails eligible accounts after six months of inactivity. Cleanup eligibility begins after twelve months of inactivity and at least 30 days after confirmed delivery.</p>
+    <ol>
+      <li><b>Prepare Firebase access.</b> Create <code>lockinlah-retention</code> with Firebase Authentication Viewer and Cloud Datastore Viewer. Create a JSON key under Keys. <a href="https://console.cloud.google.com/iam-admin/serviceaccounts?project=revision-quiz-aab03" target="_blank" rel="noopener noreferrer">Open service accounts ↗</a></li>
+      <li><b>Set up the audit.</b> Add the JSON to the <code>LOCKINLAH_FIREBASE_SERVICE_ACCOUNT</code> repository secret. Set the <code>LOCKINLAH_RETENTION_MODE</code> variable to <code>audit</code>. <a href="https://github.com/Hub234JQ/LockInLah/settings/secrets/actions" target="_blank" rel="noopener noreferrer">Open GitHub Actions settings ↗</a></li>
+      <li><b>Review the results.</b> On the Account retention workflow, select Run workflow on <code>main</code>. Audit mode reports counts without sending reminders or deleting accounts. <a href="https://github.com/Hub234JQ/LockInLah/actions/workflows/account-retention.yml" target="_blank" rel="noopener noreferrer">Open workflow ↗</a></li>
+    </ol>
+    <p class="mut">Use the full setup guide when you’re ready to verify a Resend sender and enable reminders or cleanup.</p>
+    <a href="https://github.com/Hub234JQ/LockInLah/tree/main/tools/account-retention" target="_blank" rel="noopener noreferrer">Full retention setup guide ↗</a>
+  </div>`;
+}
 function adminPage(){
   const accounts=app.querySelector('.adm-anime-section details');
   if(accounts){
@@ -25292,7 +25326,8 @@ function adminPage(){
   const isAdm=r=>ADM.admins.has(r.uid),users=rows.filter(r=>!isAdm(r)&&seen(r)),onU=users.filter(online),onA=rows.filter(r=>isAdm(r)&&online(r));
   const canManageVideos=!!bonusLibraryOwner();
   if(ADM.tab==='bonus-videos'&&!canManageVideos)ADM.tab='features';
-  if(ADM.tab==='links'&&accountRole()!=='superadmin')ADM.tab='online';
+  const isOwner=accountRole()==='superadmin';
+  if(['links','retention'].includes(ADM.tab)&&!isOwner)ADM.tab='online';
   const tab=ADM.tab||'online';
   const fbOpenN=(FBA.rows||[]).filter(fbOpen).length;
   const admins=rows.filter(isAdm),byLast=(a,b)=>seen(b)-seen(a);
@@ -25311,7 +25346,7 @@ function adminPage(){
   const tb=(k,label)=>`<button class="chip${tab===k?' on':''}" aria-pressed="${tab===k}" data-a="adm-tab" data-v="${k}">${label}</button>`;
   const directory=tab==='users'?users:tab==='admins'?admins:tab==='online'?[...onU,...onA]:null;
   const directoryTitle=tab==='users'?'Users':tab==='admins'?'Admins':'Online accounts';
-  const panel=tab==='links'?ownerLinksPanel():tab==='feedback'?fbAdminPanel():tab==='bonus-videos'?bonusLibraryPanel()+animeAccountsPanel()
+  const panel=tab==='links'?ownerLinksPanel():tab==='retention'?adminRetentionPanel():tab==='feedback'?fbAdminPanel():tab==='bonus-videos'?bonusLibraryPanel()+animeAccountsPanel()
     :tab==='features'?`<div class="adm-directory-head"><div><h3>Add-ons</h3><p class="mut">Preferences are saved to your account.</p></div></div>
       <div class="adm-feats">${ADMIN_FEATURES.filter(f=>!f.manager||ANIME_MANAGER).map(f=>{
         const on=feat(f.key);
@@ -25325,7 +25360,7 @@ function adminPage(){
       <div class="adm-nav-group"><p id="adm-accounts-nav">Accounts</p><div class="set-tabs" role="group" aria-labelledby="adm-accounts-nav">${tb('online','🟢 Online')}${tb('users','👥 Users ('+users.length+')')}${tb('admins','🛡️ Admins ('+admins.length+')')}</div></div>
       ${accountRole()==='superadmin'?`<div class="adm-nav-group"><p id="adm-owner-nav">Owner</p><div class="set-tabs" role="group" aria-labelledby="adm-owner-nav">${tb('links','🔐 Links')}</div></div>`:''}
       <div class="adm-nav-group"><p id="adm-support-nav">Support</p><div class="set-tabs" role="group" aria-labelledby="adm-support-nav">${tb('feedback','💬 Feedback'+(fbOpenN?' ('+fbOpenN+')':''))}</div></div>
-      <div class="adm-nav-group"><p id="adm-settings-nav">Settings</p><div class="set-tabs" role="group" aria-labelledby="adm-settings-nav">${tb('features','⚙️ Add-on')}${canManageVideos?tb('bonus-videos',ic('film')+' Smart Watch Folder'):''}</div></div>
+      <div class="adm-nav-group"><p id="adm-settings-nav">Settings</p><div class="set-tabs" role="group" aria-labelledby="adm-settings-nav">${tb('features','⚙️ Add-on')}${canManageVideos?tb('bonus-videos',ic('film')+' Smart Watch Folder'):''}${isOwner?tb('retention','Account retention'):''}</div></div>
     </nav>
     <section class="zone">${panel}</section>
     ${directory?`<p class="mut adm-foot"><a href="https://console.firebase.google.com/project/${FIREBASE.projectId}/authentication/users" target="_blank" rel="noopener noreferrer">Firebase sign-in list ↗</a></p>`:''}`;
@@ -25554,7 +25589,7 @@ function restoreTabView(){
       settings();break;
     case 'admin':
       if(state.adminTab==='anime-access')ADM.tab='features';
-      else if(['online','users','admins','features','bonus-videos'].includes(state.adminTab))ADM.tab=state.adminTab;
+      else if(['online','users','admins','features','bonus-videos','retention'].includes(state.adminTab))ADM.tab=state.adminTab;
       adminPage();break;
     case 'profile': profile();break;
     case 'help': helpPage();break;
