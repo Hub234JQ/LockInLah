@@ -237,18 +237,13 @@ h1:focus,h2:focus,h3:focus,[tabindex="-1"]:focus{outline:none}.start-timer b{dis
 .ov-tag.k-test{background:rgba(242,166,84,.14);border-color:rgba(242,166,84,.4);color:#f6bd78}
 .ov-tag.k-lab{background:rgba(79,191,159,.14);border-color:rgba(79,191,159,.4);color:#6ee7b7}
 .ov-tag.proj{background:color-mix(in srgb,var(--co) 18%,var(--bg));border-color:color-mix(in srgb,var(--co) 48%,var(--line));color:var(--co);font-weight:700}
+.tt-project-tabs{display:flex;flex-wrap:wrap;gap:5px;min-width:0}.tt-project-tabs .chip{min-height:34px;padding:4px 10px}.tt-project-tabs span{font-size:.8em;opacity:.75}
 .tt-fbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin:10px 0 8px}
 .tt-fgrp{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-width:0}
 .tt-seg{display:inline-flex;align-items:center;gap:2px;padding:3px;border-radius:11px;border:1px solid var(--line);background:var(--bg)}
 .tt-seg button{all:unset;cursor:pointer;padding:5px 11px;border-radius:8px;font:600 12.5px/1.1 inherit;color:var(--mut);white-space:nowrap;text-align:center;transition:background .15s,color .15s}
 .tt-seg button:hover{color:var(--ink)}
 .tt-seg button.on{background:var(--co);color:var(--coi)}
-.tt-proj-btn{display:inline-flex;align-items:center;justify-content:space-between;gap:8px;min-height:34px;padding:4px 11px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:600 12.5px/1 inherit;cursor:pointer;min-width:170px;max-width:240px;transition:border-color .15s}
-.tt-proj-btn:hover,.tt-proj-btn:focus-visible{border-color:var(--co);outline:none}
-.tt-proj-l{display:inline-flex;align-items:center;gap:7px;min-width:0;overflow:hidden}
-.tt-proj-l span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.tt-proj-btn .svi{margin:0;width:14px;height:14px;flex:none;color:var(--co)}
-.tt-proj-btn>.svi:last-child{margin-left:auto;opacity:.8}
 .tt-sq{display:inline-flex!important;align-items:center;justify-content:center;min-width:34px;min-height:34px;padding:0 9px!important;border-radius:10px!important;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:600 12.5px/1 inherit;cursor:pointer;transition:border-color .15s,background .15s}
 .tt-sq:hover{border-color:var(--co)}
 .tt-sq.on{background:var(--co);border-color:var(--co);color:var(--coi)}
@@ -297,7 +292,6 @@ h1:focus,h2:focus,h3:focus,[tabindex="-1"]:focus{outline:none}.start-timer b{dis
   .lf-bar{padding:10px 12px}
   .tt-fbar{gap:6px}
   .tt-fgrp{width:100%}
-  .tt-proj-btn{flex:1;max-width:none}
   .tt-seg{flex:1;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
   .tt-seg button{text-align:center;padding:6px 6px;font-size:12px}
   .sem-bar{padding:10px}
@@ -514,6 +508,17 @@ h1:focus,h2:focus,h3:focus,[tabindex="-1"]:focus{outline:none}.start-timer b{dis
 .mic-code{font:700 28px/1 'JetBrains Mono',monospace;letter-spacing:5px;color:var(--co);text-align:center;margin:4px 0}
 .mic-meter{height:10px;border-radius:999px;background:var(--bg);border:1px solid var(--line);overflow:hidden}
 .mic-meter i{display:block;height:100%;width:0%;background:linear-gradient(90deg,#4cc985,#68a4ff);transition:width .06s linear}
+.mic-remote-shell{max-width:440px;margin:clamp(14px,5vh,44px) auto 0}
+.mic-remote-top,.mic-remote-actions{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.mic-remote-top h2{font-size:clamp(1.2rem,5vw,1.6rem);margin:0}
+.mic-remote-card{display:grid;gap:14px;margin-top:14px}
+.mic-remote-card h3,.mic-remote-card p{margin:0}
+.mic-remote-code{font:600 1rem 'JetBrains Mono',monospace;letter-spacing:.12em;color:var(--co)}
+.mic-remote-meter{display:grid;gap:6px}.mic-remote-meter[hidden]{display:none}
+.mic-remote-actions{justify-content:flex-start}
+.mic-remote-new{border-top:1px solid var(--line);padding-top:9px}.mic-remote-new summary{cursor:pointer}
+.mic-remote-new form{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.mic-remote-new input{flex:1 1 9rem;min-width:0;text-transform:uppercase}
+body:has(.mic-remote-shell) #app-nav{display:none!important}
 .ov-hico .svi{margin:0;width:17px;height:17px;display:block;vertical-align:0}
 .ov-mbd{position:fixed;inset:0;z-index:1200;background:rgba(6,8,16,.68);backdrop-filter:blur(4px);display:grid;place-items:center;padding:16px}
 .ov-mcard{width:100%;max-width:540px;max-height:92dvh;overflow:auto;background:var(--zone);border:1px solid color-mix(in srgb,var(--co) 32%,var(--line));border-radius:18px;padding:15px 18px;box-shadow:0 22px 60px rgba(0,0,0,.55);display:grid;gap:10px}
@@ -610,6 +615,7 @@ h1:focus,h2:focus,h3:focus,[tabindex="-1"]:focus{outline:none}.start-timer b{dis
 @media(max-width:640px){.cls-slot{grid-template-columns:1fr;gap:4px}}
 .tt-srow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
 .tt-srow:first-child{border-top:0;padding-top:2px}
+.tt-advanced{border-top:1px solid var(--line);margin-top:4px}.tt-advanced summary{cursor:pointer;padding:10px 0;color:var(--mut)}
 .tt-srow b{display:block;font-size:13.5px}
 .tt-srow small{display:block;font-size:12px;color:var(--mut);margin-top:2px}
 .feat-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
@@ -650,7 +656,7 @@ h1:focus,h2:focus,h3:focus,[tabindex="-1"]:focus{outline:none}.start-timer b{dis
 .ov-implist{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:6px}
 .ov-implist li{display:grid;grid-template-columns:22px minmax(0,2fr) minmax(150px,1fr) 150px;gap:8px;align-items:center;padding:6px 8px;border:1px solid var(--line);border-radius:10px}
 .ov-implist li.off{opacity:.55}.ov-implist input[type=checkbox]{width:18px;height:18px;margin:0}.ov-implist input[type=text],.ov-implist select{height:38px;width:100%;box-sizing:border-box;margin:0}
-.ov-id{display:grid;gap:2px}.ov-id small{font-size:11.5px}
+.ov-date-options:not([hidden]){display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}.ov-date-options .chip{min-height:30px;font-size:11.5px;padding:3px 6px}.ov-id{display:grid;gap:2px}.ov-id small{font-size:11.5px}
 .ov-impbtn{margin-top:12px;gap:8px}
 @media(max-width:700px){.ov-implist li{grid-template-columns:22px 1fr 1fr}.ov-implist .ov-it{grid-column:2/-1}.ov-implist .ov-id{grid-column:2}.ov-implist select{grid-column:3}}
 .ov-fbtn{display:flex;gap:8px}.ov-fbtn .btn{height:46px;min-height:0;padding-block:0}
@@ -2083,6 +2089,7 @@ h3 small.mut{font-size:13px;font-weight:600;margin-left:6px}
 .kk-clip{display:block;width:100%;margin:10px 0}
 .kk-themes button[aria-pressed="true"]{border-color:var(--co);background:var(--zone)}
 @media(max-width:600px){.kk-track .kk-video-actions .btn{flex:1 1 auto}.kk-track .kk-video-actions .btn:not(.alt){flex-basis:100%}}
+.kk-video-stage .kk-video-frame{max-width:min(100%,82vh)}
 .kk-video-frame{aspect-ratio:16/9;width:100%;min-width:0;background:#000;margin:8px auto;border-radius:10px;overflow:hidden}
 .kk-video-frame[hidden]{display:none}.kk-video-stage .kk-video-frame video{object-fit:contain}.kk-video-frame :is(video,iframe,#kk-youtube-video){width:100%;height:100%;display:block;border:0}
 .kk-player-note{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;font-size:13px;margin:6px 0}
@@ -8843,7 +8850,15 @@ function kkRomajiLines(lyrics,track=KK.track){
   return [...new Set(lyrics.plain.filter(line=>KK_JAPANESE.test(line)||(track?.anime&&/[㐀-鿿]/.test(line))))];
 }
 const kkRomajiKey=lines=>'rq-kk-romaji-v3:'+pageHash(JSON.stringify(lines));
-const kkOffKey=t=>'amlq-kk-off:'+pageHash(String(t?.key||t?.title||''));
+const kkOffKey=t=>'amlq-kk-off:'+pageHash(String(t?.kind==='youtube'?'yt:'+t.id:t?.key||t?.title||''));
+const kkSavedOffset=t=>Number(ls.get(kkOffKey(t),0))||0;
+function kkSetOffset(seconds){
+  KK.lyrOff=Math.max(-600,Math.min(600,Math.round(seconds*10)/10));
+  if(KK.track)ls.set(kkOffKey(KK.track),KK.lyrOff);
+  if(KK.run)KK.run.lk='';
+  const label=document.getElementById('kk-offv');
+  if(label)label.textContent=(KK.lyrOff>0?'+':'')+KK.lyrOff.toFixed(1)+'s';
+}
 function kkSaveRomaji(lyrics,lines,readings){
   const map=lyrics.romaji=Object.fromEntries(readings);
   lyrics.romajiFailed=lines.some(line=>!Object.hasOwn(map,line));
@@ -8990,7 +9005,7 @@ function kkChooseVideo(track){
     track.artist=old.artist;track.lyrTitle=KK.ttl;track.lyrArtist=KK.art;track.anime=old.anime;
   }
   KK.track=track;KK.prep=track.kind==='theme'?null:{state:'ready'};KK.lyr=null;KK.tr=null;KK.trBusy=false;
-  KK.lyrBusy=false;KK.lyrOff=0;KK.result=null;KK.msg='';
+  KK.lyrBusy=false;KK.lyrOff=kkSavedOffset(track);KK.result=null;KK.msg='';
   KK.ttl=track.lyrTitle||track.title;KK.art=track.artist;
   if(KK.ttl)kkFindLyrics(track);
   kkRefresh();
@@ -9135,7 +9150,12 @@ async function kkFindYouTube(track){
 async function recordingYouTube(track,isCurrent){
   if(!track.artist)return;
   const escapeQuery=value=>value.replace(/["\\]/g,' ');
-  const artist=track.artist.replace(/([a-z])([0-9])/ig,'$1 $2');
+  const credits=track.artist.split(/\s*(?:&|,|\band\s+|\bfeat\.?\s+|\bfeaturing\s+)\s*/i).filter(Boolean);
+  const creditKeys=credits.map(kkArtistKey);
+  if(kkSongName(kkClean(track.title))==='apt'&&creditKeys.length===2&&creditKeys.includes('rose')&&creditKeys.includes('brunomars')){
+    return 'ekr2nIex040'; // Official ROSÉ video, from the song's published music video link.
+  }
+  const artist=credits[0].replace(/([a-z])([0-9])/ig,'$1 $2');
   const key=value=>kkSongName(String(value||'').normalize('NFD').replace(/([a-z])\p{M}+/giu,'$1'));
   const titles=[track.title,track.native].filter(Boolean);
   if(key(track.artist)==='linkedhorizon'&&titles.some(title=>['jiyuunotsubasa','jiyunotsubasa','自由の翼'].includes(key(title)))){
@@ -9150,7 +9170,7 @@ async function recordingYouTube(track,isCurrent){
   };
   const result=await get('recording?'+new URLSearchParams({query,fmt:'json',limit:'12'}));
   const matches=(result.recordings||[]).filter(item=>keys.has(key(item.title))&&
-    item['artist-credit']?.some(credit=>kkVideoArtistMatches(track.artist,credit.name))&&/^[a-f0-9-]{36}$/i.test(item.id));
+    credits.every(artist=>item['artist-credit']?.some(credit=>kkVideoArtistMatches(artist,credit.name)))&&/^[a-f0-9-]{36}$/i.test(item.id));
   for(const recording of matches.slice(0,2)){
     await new Promise(resolve=>setTimeout(resolve,1050));
     if(!isCurrent())return '';
@@ -9177,10 +9197,11 @@ function kkYouTubeStatus(run,message){
   if(KK.run===run&&status&&status.textContent!==message)status.textContent=message;
 }
 const kkSongName=text=>String(text||'').normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');
+const kkArtistKey=text=>kkSongName(String(text||'').normalize('NFD').replace(/([a-z])\p{M}+/giu,'$1'));
 function kkVideoArtistMatches(expected,actual){
-  const artist=kkSongName(actual);
+  const artist=kkArtistKey(actual);
   return !!artist&&expected.split(/[()[\]／/]/).some(name=>{
-    const credit=kkSongName(name);
+    const credit=kkArtistKey(name);
     return credit.length>1&&(artist===credit||artist.split('feat')[0]===credit);
   });
 }
@@ -9192,6 +9213,7 @@ async function kkStartVideo(track,clip='',tvPreview=false,previewSeconds=0){
   kkStopSample();
   if(!previewSeconds)kkAddRecent(track);
   const run={video:true,clip:!!clip,tvPreview,previewSeconds,guideClip:!!(clip&&(track.checkedGuide?.source===clip||clip===track.tvAudio||track.kind==='preview')),P:{title:track.title||'Full song'},lk:'',lyricsRendered:null,speed:1,loopA:null,loopB:null,octShift:0};
+  KK.lyrOff=kkSavedOffset(track);
   KK.run=run;KK.msg='';arcPage();window.scrollTo(0,0);
   const fail=()=>{
     if(KK.run!==run)return;
@@ -9236,7 +9258,8 @@ async function kkStartVideo(track,clip='',tvPreview=false,previewSeconds=0){
       clearTimeout(run.readyTimer);run.readyTimer=null;
     };
     media.addEventListener('play',()=>waitForMedia('Loading recording…'));
-    media.addEventListener('waiting',()=>waitForMedia('Buffering recording…'));
+    media.addEventListener('waiting',()=>{run.buffering=true;waitForMedia('Buffering recording…')});
+    media.addEventListener('playing',()=>{run.buffering=false});
     media.addEventListener('pause',clearMediaWait);
     media.addEventListener('timeupdate',()=>{
       if(media.currentTime>0&&media.readyState>=HTMLMediaElement.HAVE_FUTURE_DATA){
@@ -9365,6 +9388,7 @@ async function kkStartVideo(track,clip='',tvPreview=false,previewSeconds=0){
         if(slot)slot.innerHTML=kkLyricsView();
         if(tools){
           tools.hidden=!kkTimed();
+          document.getElementById('kk-sync-panel').hidden=tools.hidden;
           if(run.timingLyrics!==KK.lyr||run.timingRomaji!==KK.lyr?.romaji){
             const selected=run.timingLyrics===KK.lyr?tools.querySelector('#kk-sync-line')?.value:null;
             tools.innerHTML=kkTimingControl('');
@@ -9429,10 +9453,13 @@ async function kkToggleVideoVoice(button){
     if(KK.run!==run||run.videoVoice!==voice)return;
     const analyser=voice.ctx.createAnalyser();
     analyser.fftSize=4096;
-    const filter=voice.ctx.createBiquadFilter();
+    const filter=voice.filter=voice.ctx.createBiquadFilter();
     filter.type='highpass';filter.frequency.value=65;
-    voice.ctx.createMediaStreamSource(stream).connect(filter).connect(analyser);
-    Object.assign(voice,{analyser,buffer:new Float32Array(analyser.fftSize),frame:0,ph:[],hits:0,total:0,flatCnt:0,sharpCnt:0,idleT:0});
+    filter.connect(analyser);
+    voice.input=stream;
+    voice.source=voice.ctx.createMediaStreamSource(stream);
+    voice.source.connect(filter);
+    Object.assign(voice,{analyser,buffer:new Float32Array(analyser.fftSize),ph:[],hits:0,total:0,flatCnt:0,sharpCnt:0,idleT:0});
     Object.assign(run,{trail:[],notes:run.notes||[],lo:45,hi:84});
     panel.hidden=false;
     status.textContent='Sing to see your pitch.';
@@ -9494,8 +9521,21 @@ async function kkReadVideoGuide(run,voice,track){
 }
 function kkVideoVoice(run,elapsed){
   const voice=run.videoVoice;
-  if(!voice?.analyser||voice.frame++%2)return;
-  const other=kmInputs().find(stream=>stream!==voice.primary)||null;
+  if(!voice?.analyser)return;
+  const now=performance.now();
+  if(now-(voice.lastSample||0)<40)return;
+  voice.lastSample=now;
+  const phones=kmInputs(),primary=phones[0]||voice.stream;
+  if(primary!==voice.input){
+    voice.source?.disconnect();voice.source=null;
+    voice.input=primary;voice.primary=phones[0]||null;
+    voice.ph=[];run.trail=[];
+    if(primary){
+      voice.source=voice.ctx.createMediaStreamSource(primary);
+      voice.source.connect(voice.filter);
+    }
+  }
+  const other=phones[1]||null;
   const duet=document.getElementById('kk-duet-pitch');
   if(duet){
     duet.hidden=!other;
@@ -9517,7 +9557,7 @@ function kkVideoVoice(run,elapsed){
       if(duet.textContent!==label)duet.textContent=label;
     }
   }
-  const playing=run.element?!run.element.paused:run.player?.getPlayerState?.()===1;
+  const playing=run.element?!run.element.paused&&!run.buffering:run.player?.getPlayerState?.()===1;
   const hasNotes=!!run.notes?.length;
   const target=hasNotes?run.notes.find(note=>elapsed>=note.t&&elapsed<note.t+note.dur):null;
   if(hasNotes){
@@ -9700,10 +9740,20 @@ function kkLyricReal(now){
   const el=document.getElementById('kk-lyric'),L=KK.lyr,R=KK.run;
   if(!el||!R||!kkTimed())return;
   const st=now+L.base+KK.lyrOff, lineTime=st+.5;
-  let i=-1;
-  for(let k=0;k<L.lines.length&&L.lines[k].t<=lineTime;k++)i=k;
-  const cur=L.lines[i],next=L.lines.slice(i+1).find(l=>l.text);
+  if(R.lk!==''&&R.lastLyricTime===st)return;
+  R.lastLyricTime=st;
+  let lo=0,hi=L.lines.length;
+  while(lo<hi){
+    const mid=(lo+hi)>>>1;
+    if(L.lines[mid].t<=lineTime)lo=mid+1;
+    else hi=mid;
+  }
+  const i=lo-1;
   if(R.lk!==String(i)){
+    const cur=L.lines[i];
+    let following=i+1;
+    while(following<L.lines.length&&!L.lines[following].text)following++;
+    const next=L.lines[following];
     R.lk=String(i);R.wordIndex=-1;
     const visible=cur?.text?kkDisplayLyric(cur.text):'';
     const words=visible.split(/\s+/).filter(Boolean);
@@ -9751,12 +9801,11 @@ function kkTimingControl(dis){
     <div class="kk-off-head"><span class="mut">Lyrics offset</span><b id="kk-offv">${KK.lyrOff>0?'+':''}${KK.lyrOff.toFixed(1)}s</b></div>
     <div class="kk-off-steps">
       <button type="button" class="chip" data-arc="kk-off" data-v="-2" aria-label="Show lyrics 2 seconds later"${dis}>−2s</button>
-      <button type="button" class="chip" data-arc="kk-off" data-v="-0.5" aria-label="Show lyrics half a second later"${dis}>−0.5</button>
-      <button type="button" class="chip" data-arc="kk-off" data-v="0.5" aria-label="Show lyrics half a second sooner"${dis}>+0.5</button>
+      <button type="button" class="chip" data-arc="kk-off" data-v="-0.5" aria-label="Show lyrics half a second later"${dis}>Later</button>
+      <button type="button" class="chip" data-arc="kk-off" data-v="0.5" aria-label="Show lyrics half a second sooner"${dis}>Earlier</button>
       <button type="button" class="chip" data-arc="kk-off" data-v="2" aria-label="Show lyrics 2 seconds sooner"${dis}>+2s</button>
     </div>
     <div class="kk-off-actions">
-
       <button type="button" class="chip" data-arc="kk-off" data-v="reset" title="Reset sync to 0s"${dis}>Reset sync</button>
       <button type="button" class="chip" data-arc="kk-fsize" data-v="-0.15" title="Smaller lyrics"${dis}>A−</button>
       <button type="button" class="chip" data-arc="kk-fsize" data-v="0.15" title="Bigger lyrics"${dis}>A+</button>
@@ -9842,8 +9891,10 @@ function kkHTML(){
   }
   if(R?.video)return `<section class="kk-stage kk-live kk-video-stage" aria-label="Singing"><div class="kk-live-head"><b>${esc(R.P.title)}</b><button class="btn alt" data-arc="kk-stop">Stop</button></div>${t.kind==='chart'?(t.isVideo?'<div class="kk-video-frame"><video id="kk-local-video" playsinline></video></div>':'<audio id="kk-clip" class="kk-clip" aria-label="UltraStar song"></audio>'):R.tvPreview?'<div class="kk-video-frame"><video id="kk-local-video" playsinline></video></div><p class="mut kk-media-note">Opening or ending clip from <a href="https://animethemes.moe/" target="_blank" rel="noopener noreferrer">AnimeThemes</a></p>':t.isAudio?'<audio id="kk-clip" class="kk-clip" aria-label="Local song"></audio>':R.clip?'<p class="mut kk-media-note">Audio recording</p><audio id="kk-clip" class="kk-clip" aria-label="Song preview"></audio>':`<div class="kk-video-frame">${t.kind==='youtube'?'<div id="kk-youtube-video"></div>':'<video id="kk-local-video" playsinline></video>'}</div>`}${t.kind!=='youtube'&&!R.previewSeconds?'<p class="mut kk-media-note" id="kk-media-loading" role="status">Loading recording…</p>':''}${t.kind==='youtube'?`<div class="kk-player-note"><span class="mut" id="kk-player-status" role="status">Loading YouTube…</span><a id="kk-watch-youtube" href="https://www.youtube.com/watch?v=${t.id}" target="_blank" rel="noopener noreferrer">Open on YouTube</a></div>`:''}${R.previewSeconds?`<p class="mut kk-media-note">${R.previewSeconds}-second preview</p>`:`<div class="kk-video-time"><progress id="kk-video-progress" max="1" value="0" aria-label="Song progress"></progress><span class="mut" id="kk-video-elapsed">0:00</span></div>
     <div id="kk-video-lyrics">${kkLyricsView()}</div>
-    <details class="kk-sing-options"><summary>Timing and practice</summary>
+    <details class="kk-sing-options" id="kk-sync-panel"${kkTimed()?'':' hidden'}><summary>Sync lyrics</summary>
       <div id="kk-live-timing"${kkTimed()?'':' hidden'}>${kkTimingControl('')}</div>
+    </details>
+    <details class="kk-sing-options"><summary>Practice</summary>
       <div class="kk-practice-bar">
         <div class="kk-practice-set"><span class="mut">Speed</span>${[0.75,0.85,1].map(sp=>`<button type="button" class="chip${(R.speed||1)===sp?' on':''}" data-arc="kk-speed" data-v="${sp}">${sp}×</button>`).join('')}</div>
         <div class="kk-practice-set">
@@ -9988,24 +10039,14 @@ app.addEventListener('click',e=>{
     return;
   }
   if(a==='kk-off'){
-    KK.lyrOff=v==='reset'?0:Math.max(-600,Math.min(600,Math.round((KK.lyrOff+(+v||0))*10)/10));
-    if(KK.track)ls.set(kkOffKey(KK.track),KK.lyrOff);
-    if(KK.run)KK.run.lk='';
-    const offset=document.getElementById('kk-offv');
-    if(offset)offset.textContent=(KK.lyrOff>0?'+':'')+KK.lyrOff.toFixed(1)+'s';
+    kkSetOffset(v==='reset'?0:KK.lyrOff+(+v||0));
     return;
   }
   if(a==='kk-sync-now'&&KK.run?.video&&KK.lyr?.synced){
     const selected=document.getElementById('kk-sync-line')?.value;
     const line=selected==null?null:KK.lyr.lines[Number(selected)];
     const cur=KK.run.element?.currentTime??KK.run.player?.getCurrentTime?.()??KK.run.position??0;
-    if(line?.text){
-      KK.lyrOff=Math.max(-600,Math.min(600,Math.round((line.t-cur-(KK.lyr.base||0))*10)/10));
-      if(KK.track)ls.set(kkOffKey(KK.track),KK.lyrOff);
-      KK.run.lk='';
-      const offset=document.getElementById('kk-offv');
-      if(offset)offset.textContent=(KK.lyrOff>0?'+':'')+KK.lyrOff.toFixed(1)+'s';
-    }
+    if(line?.text)kkSetOffset(line.t-cur-(KK.lyr.base||0));
     return;
   }
   if(a==='kk-fsize'){
@@ -15611,7 +15652,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=36; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=37; // Keep in step with the app shell cache in sw.js.
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
 const UPD_AUTO_KEY='rq-auto-update-enabled';
 const updAutoOn=()=>ls.get(UPD_AUTO_KEY,false)===true;
@@ -16398,10 +16439,53 @@ function ovOpenOrderModal(){
   const onKey=ev=>{if(ev.key==='Escape'){bd.remove();document.removeEventListener('keydown',onKey)}};
   document.addEventListener('keydown',onKey);
 }
+function ovNamedProject(text,projects){
+  const code=String(text||'').trim().toUpperCase().match(/^[A-Z][A-Z0-9]*(?=\s|[·:–—-]|$)/)?.[0];
+  if(!code)return null;
+  const isModule=Object.hasOwn(ovGetModDay(),code);
+  if(!isModule&&!/^[A-Z0-9]+\s*[·:]/i.test(String(text).trim()))return null;
+  const matches=projects.filter(p=>p.name.toUpperCase()===code||
+    (isModule&&p.name.toUpperCase().match(/[A-Z0-9]+/g)?.includes(code)));
+  return matches.length===1?matches[0]:null;
+}
+function ovRelinkControl(events){
+  const count=events.filter(e=>e._pid!==e._projectId).length;
+  return count?`<button type="button" class="chip" data-a="tt-relink">Review ${count} project link${count===1?'':'s'}</button>`:'';
+}
+function ovRelinkReview(){
+  const scope=VIEW==='timetable'?TT.proj:OV.allProjs?'all':(tkPid()||'aml');
+  const matches=ovLoadAll().filter(e=>e._pid!==e._projectId&&(scope==='all'||e._projectId===scope));
+  if(!matches.length)return;
+  const projs=ovAllProjects(),name=id=>projs.find(p=>p.id===id)?.name||id;
+  showModal('Link dates to their projects',matches.slice(0,8).map(e=>`${esc(e.title)} · ${esc(name(e._pid))} → ${esc(e._pname)}`).join('<br>')+
+    (matches.length>8?`<br>and ${matches.length-8} more`:''),'Save links',()=>{
+    let moved=0;
+    try{
+      for(const e of matches){
+        const source=ovLoadProj(e._pid),original=source.find(item=>item.id===e.id);
+        if(!original||original.projectPinned||ovNamedProject(original.title,ovAllProjects())?.id!==e._projectId)continue;
+        const target=ovLoadProj(e._projectId);
+        const same=target.some(item=>item.id===original.id&&item.title===original.title&&item.date===original.date);
+        if(!same){
+          if(target.length>=200)continue;
+          const id=target.some(item=>item.id===original.id)?crypto.randomUUID():original.id;
+          ovSaveProj(e._projectId,[...target,{...original,id,projectPinned:true}]);
+        }
+        ovSaveProj(e._pid,source.filter(item=>item.id!==e.id));
+        moved++;
+      }
+    }catch{}
+    const msg=`Linked ${moved} of ${matches.length} dates.`;
+    if(VIEW==='timetable'){TT.msg=msg;timetablePage()}else{OV.msg=msg;overviewPage()}
+  });
+}
 function ovLoadAll(projects=ovAllProjects()){
   const out=[];
   for(const p of projects){
-    for(const e of ovLoadProj(p.id))out.push({...e,_pid:p.id,_pname:p.name});
+    for(const e of ovLoadProj(p.id)){
+      const destination=e.projectPinned?null:ovNamedProject(e.title,projects);
+      out.push({...e,_pid:p.id,_projectId:destination?.id||p.id,_pname:destination?.name||p.name});
+    }
   }
   return out.sort((x,y)=>x.date.localeCompare(y.date));
 }
@@ -16456,10 +16540,10 @@ const OV_CLASSES=[
 ];
 const OV_CLASSES_KEY='amlq-weekly-classes';
 const OV_CLASS_OPTIONS={
-  details:{label:'Show class details',hint:'Show lesson type, room codes, lecturer and teaching weeks.'},
-  'hide-el':{label:'Hide E-learning',hint:'Hide online lessons.',initial:true},
-  'hide-pem':{label:'Hide PEM class',hint:'Hide PEM when you have no lesson.'},
-  'hide-empty':{label:'Hide days with no lessons',hint:'Hide empty weekday columns in the weekly timetable.'}
+  details:{label:'Show class details'},
+  'hide-el':{label:'Hide E-learning',initial:true},
+  'hide-pem':{label:'Hide PEM class'},
+  'hide-empty':{label:'Hide days with no lessons'}
 };
 const ovClassOption=id=>ls.get('amlq-cls-'+id,!!OV_CLASS_OPTIONS[id].initial);
 function ovShowClass(c){
@@ -16804,16 +16888,18 @@ function ttOpenSettings(){
   document.getElementById('tt-set-bd')?.remove();
   const bd=document.createElement('div');
   bd.id='tt-set-bd';bd.className='ov-mbd';
+  let advanced=false;
   const render=()=>{
     const L=uiLbls();
     bd.innerHTML=`<div class="ov-mcard" id="tt-set-modal" role="dialog" aria-modal="true" aria-label="Timetable settings">
       <div class="ov-mhead"><h3>Timetable settings</h3><button type="button" class="ov-mx" data-tts="close" aria-label="Close">✕</button></div>
       <div>
-        ${Object.entries(OV_CLASS_OPTIONS).map(([id,{label,hint}])=>{
+        ${Object.entries(OV_CLASS_OPTIONS).map(([id,{label}])=>{
           const on=ovClassOption(id);
-          return `<div class="tt-srow"><div><b>${esc(label)}</b><small>${esc(hint)}</small></div><button type="button" class="chip${on?' on':''}" data-tts="${id}" aria-label="${esc(label)}" aria-pressed="${on}">${on?'On':'Off'}</button></div>`;
+          return `<div class="tt-srow"><div><b>${esc(label)}</b></div><button type="button" class="chip${on?' on':''}" data-tts="${id}" aria-label="${esc(label)}" aria-pressed="${on}">${on?'On':'Off'}</button></div>`;
         }).join('')}
-        <div class="tt-srow"><div><b>Time format</b><small>Display class times in 12-hour or 24-hour format.</small></div><div class="row" style="gap:4px;flex:none;flex-wrap:nowrap"><button type="button" class="chip${!TT.use24?' on':''}" data-tts="12h">12-hr</button><button type="button" class="chip${TT.use24?' on':''}" data-tts="24h">24-hr</button></div></div>
+        <div class="tt-srow"><div><b>Time format</b></div><div class="row" style="gap:4px;flex:none;flex-wrap:nowrap"><button type="button" class="chip${!TT.use24?' on':''}" data-tts="12h">12-hr</button><button type="button" class="chip${TT.use24?' on':''}" data-tts="24h">24-hr</button></div></div>
+        <details class="tt-advanced"${advanced?" open":""}><summary>More settings</summary>
         <div class="tt-srow"><div><b>Detailed timetable cards</b><small>Show descriptions, full dates, and countdowns.</small></div><button type="button" class="chip${OV.detail?' on':''}" data-tts="detail" aria-pressed="${OV.detail}">${OV.detail?'On':'Off'}</button></div>
         <div class="tt-srow"><div><b>Auto-mark past events done</b><small>Automatically tick tests &amp; submissions done after their date.</small></div><button type="button" class="chip${TT.autoDone?' on':''}" data-tts="auto-done" aria-pressed="${TT.autoDone}">${TT.autoDone?'On':'Off'}</button></div>
         ${(()=>{const dN=ovCountDups();return `<div class="tt-srow"><div><b>Clean duplicate events</b><small>${dN?`${dN} duplicate${dN===1?'':'s'} found across your timetables (same module &amp; week).`:'No duplicate events found.'}</small></div><button type="button" class="btn alt" style="min-height:34px;padding:4px 12px;font-size:12.5px" data-tts="dedupe"${dN?'':' disabled'}>${dN?`Clean (${dN})`:'Clean'}</button></div>`})()}
@@ -16827,6 +16913,7 @@ function ttOpenSettings(){
             <label class="field">Project heading<input type="text" maxlength="24" data-tt-lbl="project" value="${esc(L.project)}"></label>
           </div>
         </div>
+        </details>
       </div>
       <div class="ov-mfoot"><span></span><div class="ov-mfoot-r"><button type="button" class="btn" data-tts="save-lbls">Done</button></div></div>
     </div>`;
@@ -16840,10 +16927,10 @@ function ttOpenSettings(){
     if(VIEW==='timetable')timetablePage();else if(VIEW==='overview')overviewPage();else if(VIEW==='proj')projects();
   };
   bd.addEventListener('click',ev=>{
-    if(ev.target===bd){saveLbls();bd.remove();return}
+    if(ev.target===bd){close();return}
     const b=ev.target.closest('[data-tts]');if(!b)return;
     const act=b.dataset.tts;
-    if(act==='close'||act==='save-lbls'){saveLbls();bd.remove();return}
+    if(act==='close'||act==='save-lbls'){close();return}
     if(Object.hasOwn(OV_CLASS_OPTIONS,act))ls.set('amlq-cls-'+act,!ovClassOption(act));
     else if(act==='12h'){TT.use24=false;ls.set('amlq-cls-24h',false)}
     else if(act==='24h'){TT.use24=true;ls.set('amlq-cls-24h',true)}
@@ -16852,13 +16939,15 @@ function ttOpenSettings(){
     else if(act==='dedupe'){const n=ovDedupeAll();const m=n?`Merged ${n} duplicate event${n===1?'':'s'}.`:'No duplicates found.';TT.msg=m;OV.msg=m;fileResult('Timetable cleanup',m)}
     else if(act==='reset-cls'){ls.set(OV_CLASSES_KEY,null);TT.msg='Restored default Y2S2 weekly classes.'}
     else if(act==='reset-lbls'){ls.set('amlq-ui-lbls',null)}
+    advanced=bd.querySelector('.tt-advanced').open;
     const scroll=bd.querySelector('.ov-mcard').scrollTop;
     render();
     bd.querySelector('.ov-mcard').scrollTop=scroll;
     bd.querySelector(`[data-tts="${act}"]`)?.focus({preventScroll:true});
     if(VIEW==='timetable')timetablePage();else if(VIEW==='overview')overviewPage();else if(VIEW==='proj')projects();
   });
-  const onKey=ev=>{if(ev.key==='Escape'){saveLbls();bd.remove();document.removeEventListener('keydown',onKey)}};
+  const close=()=>{saveLbls();bd.remove();document.removeEventListener('keydown',onKey)};
+  const onKey=ev=>{if(ev.key==='Escape'&&bd.isConnected)close()};
   document.addEventListener('keydown',onKey);
 }
 function ovCenterTodayClass(){
@@ -17160,6 +17249,7 @@ function ovPlanParse(items,name,w1Hint=''){
     const sameRow=cells.filter(c=>c.p===b.p&&b.ys.some(y=>Math.abs(y-c.y)<=5)&&(c.inDateColumn||c.x<b.x));
     const rowDate=sameRow.length===1?sameRow[0].d:'';
     let date=ovDateIn(T),source=date?'Written in the PDF':'';
+    const writtenDate=!!date;
     if(!date){
       const anchor=weeks.find(w=>w.n===wk&&w.d);
       if(rowDate&&!weekdayFirst&&!explicitWeek&&day<0){date=rowDate;source='Timetable row'}
@@ -17177,10 +17267,10 @@ function ovPlanParse(items,name,w1Hint=''){
     const kind=release?'other':/test|quiz|exam|mcq/i.test(T)&&!/assignment|proj/i.test(T.slice(0,20))?'test':/practical\s*\d/i.test(T)?'lab':'deadline';
     const km=T.match(/\b(test|quiz|assignment|assn|proj|practical|mcq|exam|project|ica)\s*#?\s*(\d+[ab]?)?/i);
     const key=(km?km[1].toLowerCase().replace('assignment','assn')+(km[2]||''):T.slice(0,20).toLowerCase())+(release?':r':'')+(/interview/i.test(T)?':i':/review/i.test(T)?':v':/update/i.test(T)?':u':/submi|\bdue\b/i.test(T)&&!km?.[2]?':s':'');
-    const it={on:!release,title,date,wk,day,kind,src:T,source};
+    const it={on:!release,title,date,wk,day,kind,src:T,source,writtenDate};
     const preceding=out.items.at(-1);
     if(date&&/^Individual Assignment\s+Due\b/i.test(T)&&preceding?.wk===wk&&/\bsubmission of ICA\b/i.test(preceding.src)&&preceding.source!=='Written in the PDF'){
-      Object.assign(preceding,{date,source});
+      Object.assign(preceding,{date,source,writtenDate});
       continue;
     }
     const prev=seen.get(key);
@@ -17369,7 +17459,7 @@ async function ovImport(files){
         if(!result.items.length)throw new Error('No readable text was found.');
         if(result.truncated)notes.push(file.name+': read the first 12 pages.');
         const r=ovPlanParse(result.items,file.name,ovW1());
-        if(files.length===1&&r.w1)w1=r.w1;
+        if(!w1)w1=OV_Y2S2_START;
         const printed=!r.w1&&r.items.some(it=>!it.date&&it.wk)?ovPrintMonday(result.items):'';
         plans.push({file:file.name,weekOne:r.w1,printed});
         review.raw[file.name]=ovImpRaw(result.items).slice(0,14000);
@@ -17399,14 +17489,33 @@ async function ovImport(files){
 /* a real yyyy-mm-dd or '' (a week number with no Week 1 date gives '', so the row is reported as skipped, never saved as a bad date) */
 function ovImpDate(it){
   if(it.dtxt!==undefined)return ovParseDate(it.dtxt,OV.imp?.w1);
-  const hint=(it.title||'')+' '+(it.file||'')+' '+(typeof PNAME==='string'?PNAME:'');
-  if(ovValidDate(it.date))return it.day>=0?it.date:ovShiftToClassDay(it.date,hint,it.kind);
+  const hint=(it.title||'')+' '+(it.file||'');
+  if(ovValidDate(it.date)){
+    if(it.writtenDate||it.source==='Written in the PDF'||it.day>=0)return it.date;
+    return ovShiftToClassDay(it.date,hint,it.kind);
+  }
   if(it.scanned&&it.kind==='deadline'&&it.day<0&&/\bdue\b|deadline/i.test(it.src))return '';
-  const week=it.wk?ovWeekDate(it.wk,it.day,it.w1||OV.imp?.w1):null;
+  const week=it.wk?ovWeekDate(it.wk,it.day,OV.imp?.w1||it.w1):null;
   const iso=week&&ovValidDate(ovIso(week))?ovIso(week):'';
   return iso?(it.day>=0?iso:ovShiftToClassDay(iso,hint,it.kind)):'';
 }
+function ovImportConflict(it){
+  if(it.dtxt!==undefined||!it.wk||!ovValidDate(it.date))return null;
+  const start=OV.imp?.w1||ovW1()||OV_Y2S2_START;
+  const week=ovWeekDate(it.wk,-1,start);
+  if(!week)return null;
+  const monday=ovIso(week),original=ovImpDate(it);
+  if(monday===ovWeekMon(original))return null;
+  const hint=[it.title,it.file].filter(Boolean).join(' ');
+  // Explicit due dates retain their weekday. Inferred dates follow the module timetable.
+  const day=it.day>=0?it.day:it.writtenDate?ovDay(it.date).getDay():-1;
+  const candidate=ovIso(ovWeekDate(it.wk,day,start));
+  const date=day>=0?candidate:ovShiftToClassDay(candidate,hint,it.kind);
+  return {date,old:original};
+}
 function ovImportDateStatus(it,date){
+  const conflict=ovImportConflict(it);
+  if(conflict)return `Outside Week ${it.wk} of this semester. Suggested ${ovNice(conflict.date)}.`;
   if(!date){
     if(it.dtxt?.trim())return 'Enter a valid date, e.g. 23 Nov 2026.';
     if(it.scanned&&it.kind==='deadline'&&it.day<0&&/\bdue\b|deadline/i.test(it.src))return 'Due date unclear in the scan · enter it here.';
@@ -17420,6 +17529,7 @@ function ovImportDateStatus(it,date){
 }
 function ovImportIssue(it){
   if(!ovImpDate(it))return 'date';
+  if(ovImportConflict(it))return 'conflict';
   return it.title.trim()?'':'title';
 }
 function ovWeekMon(iso){
@@ -17520,10 +17630,18 @@ function ovUpdateImport(){
     if(!input)continue;
     input.closest('li').classList.toggle('off',!it.on);
     if(it.dtxt===undefined)input.value=date?ovNice(date):'';
-    input.setAttribute('aria-invalid',String(it.on&&issue==='date'));
+    input.setAttribute('aria-invalid',String(it.on&&(issue==='date'||issue==='conflict')));
+    const options=input.parentElement.querySelector('.ov-date-options');
+    options.hidden=issue!=='conflict';
+    if(issue==='conflict'){
+      const change=ovImportConflict(it);
+      const apply=options.querySelector('[data-a="ov-review-date"]');
+      apply.textContent='Use '+ovNice(change.date);
+      apply.setAttribute('aria-label',apply.textContent+' for '+it.title);
+    }
     panel.querySelector(`[data-ovi="${index}"][data-f="title"]`).setAttribute('aria-invalid',String(it.on&&issue==='title'));
     input.nextElementSibling.textContent=ovImportDateStatus(it,date);
-    input.nextElementSibling.className=date?'mut':'bad';
+    input.nextElementSibling.className=date&&issue!=='conflict'?'mut':'bad';
     input.nextElementSibling.title=date?ovWhen(ovIn(date)):'';
     if(it.on){count++;if(issue)issues++}
   }
@@ -17548,11 +17666,11 @@ async function ovImpAI(){
       const code=name.replace(/\.(?:pdf|png|jpe?g|webp)$/i,'').replace(/\s*(lesson|unit learning|learning|module weekly)?\s*plan.*$/i,'').trim().slice(0,16);
       const prompt=`Below is the text of a school lesson plan / timetable PDF ("${name}"), one table row per line, cells split by " | ". Week 1 starts on Monday ${I.w1||'(unknown: use the dates written in the file)'}; weeks run on without gaps unless the file says otherwise.
 List every test, quiz, exam, assignment or project deadline, presentation, interview, and every release of an assignment or test. Use the exact date when the file gives one (a "due" date wins). If only a week is given, use the Monday of that week, or the named day of that week (for example "Sunday of Week 17"). Do not list public holidays, lessons or tutorials.
-Return only a JSON array: [{"title":"short name with the weight, e.g. Test 2 (25%)","date":"YYYY-MM-DD","kind":"test|deadline|presentation|lab|hbl|other","desc":"short topics covered or remarks from the row (optional)","release":true|false}]
+Return only a JSON array: [{"title":"short name with the weight, e.g. Test 2 (25%)","date":"YYYY-MM-DD","week":14,"kind":"test|deadline|presentation|lab|hbl|other","desc":"short topics covered or remarks from the row (optional)","release":true|false}]
 ---
 ${raw}`;
       const arr=await askJson(prompt);
-      for(const x of Array.isArray(arr)?arr:[]){const d=ovParseDate(String(x?.date||''));if(!d||!x.title)continue;const t=(code?code+' · ':'')+String(x.title).slice(0,80);const desc=String(x?.desc||'').trim().slice(0,400);const kd=OV_KINDS[x.kind]?x.kind:x.release?'other':'deadline';out.push({on:!x.release,title:t,date:ovShiftToClassDay(d,t+' '+name,kd),wk:0,day:-1,source:'Read with AI · verify against the PDF',kind:kd,desc,file:name})}
+      for(const x of Array.isArray(arr)?arr:[]){const d=ovParseDate(String(x?.date||''));if(!d||!x.title)continue;const t=(code?code+' · ':'')+String(x.title).slice(0,80);const desc=String(x?.desc||'').trim().slice(0,400);const kd=OV_KINDS[x.kind]?x.kind:x.release?'other':'deadline';out.push({on:!x.release,title:t,date:d,wk:Number.isInteger(x.week)&&x.week>=1&&x.week<=30?x.week:0,day:-1,writtenDate:true,source:'Read with AI · verify against the PDF',kind:kd,desc,file:name})}
     }
     I.list=out.length?out:I.list;I.msg=out.length?'✓ Read again by the AI. Still check each date before you add.':'The AI found nothing, so the first reading is kept.';
   }catch(e){I.msg=typeof errMsg==='function'?errMsg(e):'The AI could not read it.'}
@@ -17580,19 +17698,23 @@ function ovImpAdd(){
     const prev=ls.get('amlq-tt-imp-files',[])||[];
     ls.set('amlq-tt-imp-files',[...new Set([...prev,...files])].slice(-60));
   }
-  if(I.forTT||VIEW==='timetable'){
+  const projs=ovAllProjects();
+  const assigned=it=>projs.find(p=>p.name===it.project)||ovNamedProject(it.title,projs)||ovNamedProject(it.file,projs);
+  if(I.forTT||VIEW==='timetable'||selected.some(it=>assigned(it)?.id&&assigned(it).id!==(tkPid()||'aml'))){
     const timetable=VIEW==='timetable';
-    const projs=ovAllProjects(),fallbackPid=timetable&&TT.proj!=='all'?TT.proj:(tkPid()||'aml');
+    const fallbackPid=timetable&&TT.proj!=='all'?TT.proj:(tkPid()||'aml');
     const byPid=new Map();
     for(const it of selected){
       const desc=String(it.desc||(it.src&&it.src.trim()!==it.title.trim()?it.src:'')||'').replace(/\s+/g,' ').trim().slice(0,400);
       const kd=Object.hasOwn(OV_KINDS,it.kind)?it.kind:'other';
       const record={title:it.title.trim().slice(0,100),date:ovImpDate(it),kind:kd,...ovInferTestMeta(it.title,desc,kd),...(desc?{desc}:{})};
-      const hint=(record.title+' '+(it.file||'')).toLowerCase();
-      const match=projs.find(pr=>pr.name===it.project)||projs.find(pr=>new RegExp('\\b'+pr.name.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\b').test(hint));
-      const pid=match?match.id:fallbackPid;
+      const existingProject=it.updateId&&projs.find(p=>ovLoadProj(p.id).some(e=>e.id===it.updateId));
+      const pid=existingProject?.id||assigned(it)?.id||fallbackPid;
+      if(it.project)record.projectPinned=true;
       if(!byPid.has(pid))byPid.set(pid,ovLoadProj(pid));
       const arr=byPid.get(pid);
+      const existingId=it.updateId&&arr.findIndex(e=>e.id===it.updateId);
+      if(Number.isInteger(existingId)&&existingId>=0){arr[existingId]={...arr[existingId],...record};updated++;continue}
       const dupIdx=arr.findIndex(e=>ovSameEvent(e,record));
       if(dupIdx>=0){
         if(dupMode==='overwrite'){arr[dupIdx]=ovMergeEvents(arr[dupIdx],{...arr[dupIdx],...record});updated++}
@@ -17646,7 +17768,7 @@ function ovImpAdd(){
 function ovImpHTML(){
   const I=OV.imp;if(!I)return '';
   if(I.busy)return `<div class="ov-imp"><p class="mut" id="ov-import-progress" role="status">⏳ ${esc(I.msg||'Working…')}</p></div>`;
-  const needW1=I.list.some(it=>!it.date&&it.wk&&!it.w1);
+  const needW1=I.list.some(it=>it.wk&&it.source!=='Spreadsheet');
   const files=[...new Set(I.list.map(it=>it.file))],csv=files.some(file=>/\.csv$/i.test(file));
   const savedIds=new Set(ovLoad().map(e=>e.id));
   const {dups,sameFiles}=ovImpCheckDups(I);
@@ -17655,10 +17777,10 @@ function ovImpHTML(){
   return `<div class="ov-imp"><div class="ov-imphead"><b>Review &amp; confirm timetable import</b><span class="mut">${I.list.length} found in ${files.length} file${files.length===1?'':'s'} · edit any row before saving</span></div>
     ${I.msg?`<p class="mut" role="status" style="margin:6px 0">${esc(I.msg)}</p>`:''}
     ${dupBanner}
-    ${I.list.length?`<details class="ov-date-rules"><summary>How dates are chosen</summary><p class="mut">The importer uses a date written with the assessment first, then maps weekly rows to each module’s class day. Review and edit any row before clicking Confirm &amp; Save.</p></details>`:''}
+    ${I.list.length?`<details class="ov-date-rules"><summary>How dates are chosen</summary><p class="mut">The importer checks the printed date against the teaching week. If they disagree, use the suggested date, keep the original, or enter a confirmed date.</p></details>`:''}
     ${csv?'<p class="mut">Rows with a matching ID can update saved dates. Unticked rows leave saved dates in place.</p>':''}
     ${needW1?`<label class="field ov-w1">Week 1 starts on <small class="mut">Enter the Monday of your first teaching week.</small><input id="ov-w1" type="text" aria-describedby="ov-w1-status" value="${esc(I.w1?ovNice(I.w1):'')}" placeholder="e.g. 19 Oct 2026"><small id="ov-w1-status" role="status"></small></label>${I.suggested&&!I.w1?`<div class="ov-date-rules"><button class="chip" data-a="ov-use-printed-date">Use ${esc(ovNice(I.suggested))} as Week 1</button></div>`:''}`:''}
-    ${I.list.length?`<ul class="ov-implist">${I.list.map((it,i)=>`<li class="${it.on?'':'off'}"><input type="checkbox" data-ovi="${i}" data-f="on" ${it.on?'checked':''} aria-label="Include this date"><input type="text" class="ov-it" data-ovi="${i}" data-f="title" value="${esc(it.title)}" maxlength="100" aria-label="What"><span class="ov-id"><input type="text" data-ovi="${i}" data-f="date" value="${esc(it.dtxt??'')}" placeholder="e.g. 23 Nov" aria-label="Date" aria-describedby="ov-date-status-${i}"><small id="ov-date-status-${i}"></small>${savedIds.has(it.updateId)?'<small class="mut">Updates an existing date</small>':''}</span><select data-ovi="${i}" data-f="kind" aria-label="Type">${Object.entries(OV_KINDS).map(([k,l])=>`<option value="${k}"${k===it.kind?' selected':''}>${l}</option>`).join('')}</select></li>`).join('')}</ul>`:''}
+    ${I.list.length?`<ul class="ov-implist">${I.list.map((it,i)=>`<li class="${it.on?'':'off'}"><input type="checkbox" data-ovi="${i}" data-f="on" ${it.on?'checked':''} aria-label="Include this date"><input type="text" class="ov-it" data-ovi="${i}" data-f="title" value="${esc(it.title)}" maxlength="100" aria-label="What"><span class="ov-id"><input type="text" data-ovi="${i}" data-f="date" value="${esc(it.dtxt??'')}" placeholder="e.g. 23 Nov" aria-label="Date" aria-describedby="ov-date-status-${i}"><small id="ov-date-status-${i}"></small><span class="ov-date-options" hidden><button type="button" class="chip" data-a="ov-review-date" data-v="${i}">Use suggested date</button><button type="button" class="chip" data-a="ov-review-date" data-v="${i}" data-keep="1">Keep original</button></span>${savedIds.has(it.updateId)?'<small class="mut">Updates an existing date</small>':''}</span><select data-ovi="${i}" data-f="kind" aria-label="Type">${Object.entries(OV_KINDS).map(([k,l])=>`<option value="${k}"${k===it.kind?' selected':''}>${l}</option>`).join('')}</select></li>`).join('')}</ul>`:''}
     <p class="mut" id="ov-import-validation" role="status"></p>
     <div class="row ov-impbtn">${I.list.length?`<button class="btn" data-a="ov-imp-add" disabled>Confirm &amp; Save</button><button class="btn alt" data-a="ov-imp-csv">Download CSV</button>`:''}${SAMPLE&&Object.keys(I.raw||{}).length?`<button class="btn alt" data-a="ov-imp-ai" title="Let the AI read the file again">✨ Read with AI</button>`:''}<button class="btn alt" data-a="ov-imp-cancel">Cancel</button></div></div>`;
 }
@@ -17835,7 +17957,7 @@ function ovDetailPage(id,pid,from){
     }
     else if(act==='edit'){
       ovCloseDetailModal();
-      ovEditEvent(e,usePid,OV_DET.from==='timetable'||(OV_DET.from==='overview'&&!!OV.allProjs));
+      ovEditEvent(e,usePid,true);
     }else if(act==='del'){
       ovSaveProj(usePid,ovLoadProj(usePid).filter(x=>x.id!==useId));
       ovCloseDetailModal();
@@ -17859,7 +17981,8 @@ function ovOpenModal(e,allMode){
   const v=e?{...e,tProctor:e.kind==='test'&&!e.tProctor?'proctored':(e.tProctor||'')}:{title:'',date:(allMode?TT.prefillDate:OV.prefillDate)||'',kind:'test',tProctor:'proctored',tBook:'',tFmt:'',desc:''};
   const isTest=(v.kind||'test')==='test';
   const projs=allMode?ovAllProjects():[];
-  const defPid=e?._pid||(allMode&&TT.editPid)||(VIEW==='timetable'&&TT.proj!=='all'?TT.proj:(tkPid()||'aml'));
+  const defPid=(e&&!e.projectPinned?ovNamedProject(e.title,projs)?.id:'')||
+    e?._pid||(allMode&&TT.editPid)||(VIEW==='timetable'&&TT.proj!=='all'?TT.proj:(tkPid()||'aml'));
   const shortProctor={'proctored':'F2F','non-proctored':'Online'};
   const shortBook={'open':'Open','closed':'Closed'};
   const shortFmt={'mcq-saq':'MCQ + SAQ','practical':'Practical','both':'Both'};
@@ -17934,7 +18057,7 @@ function ovSaveForm(allMode){
   if(!title){t.setCustomValidity('Enter a title.');t.focus();t.reportValidity();return}if(!date){d.focus();ovHint();d.setAttribute('aria-invalid','true');const h=document.getElementById('ov-dhint');if(h&&!d.value.trim()){h.className='ov-dhint bad';h.textContent='Type a date, e.g. 17/12 or 17 Dec.'}return}
   const tp=document.getElementById('ov-tproctor')?.value||'',tb=document.getElementById('ov-tbook')?.value||'',tf=document.getElementById('ov-tfmt')?.value||'';
   const desc=(document.getElementById('ov-desc')?.value||'').trim().slice(0,400);
-  const meta={...(kind==='test'?{tProctor:OV_TEST_PROCTOR[tp]?tp:'',tBook:OV_TEST_BOOK[tb]?tb:'',tFmt:OV_TEST_FMT[tf]?tf:''}:{tProctor:'',tBook:'',tFmt:''}),desc};
+  const meta={...(allMode?{projectPinned:true}:{}),...(kind==='test'?{tProctor:OV_TEST_PROCTOR[tp]?tp:'',tBook:OV_TEST_BOOK[tb]?tb:'',tFmt:OV_TEST_FMT[tf]?tf:''}:{tProctor:'',tBook:'',tFmt:''}),desc};
   if(allMode){
     const project=document.getElementById('ov-proj');
     const newPid=project?.value||(tkPid()||'aml');
@@ -17986,16 +18109,11 @@ function timetablePage(){
   const allEvRaw=ovLoadAll();
   const allEv=OV.pending?allEvRaw.filter(e=>!ovIsDone(e)):allEvRaw;
   if(TT.proj!=='all'&&!projs.some(p=>p.id===TT.proj))TT.proj='all';
-  const curProjObj=TT.proj==='all'?null:projs.find(p=>p.id===TT.proj);
-  const projEv=TT.proj==='all'?allEv:allEv.filter(e=>e._pid===TT.proj&&ovBelongsToProject(e,curProjObj?.name));
+  const projEv=TT.proj==='all'?allEv:allEv.filter(e=>e._projectId===TT.proj);
   const ev=projEv.filter(e=>ovMatchesKind(e,TT.kind));
   const up=ev.filter(e=>ovIn(e.date)>=0),past=ev.filter(e=>ovIn(e.date)<0).reverse();
   const counts=new Map();
-  for(const e of allEv){
-    const pObj=projs.find(p=>p.id===e._pid);
-    if(ovBelongsToProject(e,pObj?.name))counts.set(e._pid,(counts.get(e._pid)||0)+1);
-  }
-  const curProjLabel=TT.proj==='all'?`All projects (${allEv.length})`:`${curProjObj?.name||TT.proj} (${counts.get(TT.proj)||0})`;
+  for(const e of allEv)counts.set(e._projectId,(counts.get(e._projectId)||0)+1);
   const testCnt=projEv.filter(e=>ovMatchesKind(e,'tests')).length;
   const projCnt=projEv.filter(e=>ovMatchesKind(e,'projects')).length;
   const det=!!OV.detail;
@@ -18006,20 +18124,20 @@ function timetablePage(){
   const L=uiLbls();
   app.innerHTML=`<div class="dashboard-head"><div><h2>🗓 Timetable</h2><p class="mut">${up.length} coming up${past.length?' · '+past.length+' past':''} across ${projs.length} project${projs.length===1?'':'s'}</p></div>
     <div class="row"><div class="set-tabs" style="margin:0" role="tablist" aria-label="Timetable view"><button type="button" role="tab" aria-selected="${TT.view==='sem'}" class="chip${TT.view==='sem'?' on':''}" data-a="tt-view" data-v="sem">${esc(L.sem)}</button><button type="button" role="tab" aria-selected="${TT.view==='classes'}" class="chip${TT.view==='classes'?' on':''}" data-a="tt-view" data-v="classes">${esc(L.classes)}</button></div><label class="btn alt ov-hico ov-pdfbtn" for="tt-imp-file" title="${TT.view==='classes'?'Import weekly class timetable (Image / PDF)':'Import timetable PDF, image or CSV'}" aria-label="Import timetable">${ic('file')}</label><input type="file" id="tt-imp-file" accept=".pdf,application/pdf,.csv,text/csv,.png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp" multiple hidden><button class="btn ov-hico" data-a="tt-new" title="Add date" aria-label="Add date">＋</button><button type="button" class="btn alt ov-hico" data-a="tt-settings" title="Timetable settings" aria-label="Timetable settings">${ic('gear')}</button></div></div>
-  <div class="lf-bar"><div class="lf-bar-info"><b>${LF.ttName?`Linked Timetable folder: ${esc(LF.ttName)}`:'Timetable folder'}</b><span class="lf-path" title="${esc(LF_DEF_TT_PATH)}">Default: ${esc(lfShortPath(LF_DEF_TT_PATH))}</span></div><div class="lf-bar-acts"><button type="button" class="chip ov-ic" data-a="lf-copy-tt" title="Copy default folder path" aria-label="Copy default folder path">${ic('copy')}</button>${LF.ttName?`<button type="button" class="chip ov-ic" data-a="lf-tt-open" title="Browse files in Timetable folder" aria-label="Browse files in Timetable folder">${ic('refresh')}</button>`:''}<button type="button" class="btn alt ov-hico" data-a="lf-tt-pick" title="${LF.ttName?'Change Timetable folder':'Link Timetable folder'}" aria-label="${LF.ttName?'Change Timetable folder':'Link Timetable folder'}">${ic('folder')}</button></div></div>
+  <div class="lf-bar"><div class="lf-bar-info"><b>${LF.ttName?`Linked Timetable folder: ${esc(LF.ttName)}`:'Timetable folder'}</b><span class="lf-path" title="${esc(LF_DEF_TT_PATH)}">Default: ${esc(lfShortPath(LF_DEF_TT_PATH))}</span></div><div class="lf-bar-acts"><button type="button" class="chip ov-ic" data-a="lf-copy-tt" title="Copy default folder path" aria-label="Copy default folder path">${ic('copy')}</button>${LF.ttName?`<button type="button" class="chip ov-ic" data-a="lf-tt-open" title="Browse files in Timetable folder" aria-label="Browse files in Timetable folder">${ic('refresh')}</button>`:''}<button type="button" class="btn alt ov-hico" data-a="lf-tt-pick" title="${LF.ttName?'Change Timetable folder':'Link Timetable folder'}" aria-label="${LF.ttName?'Change Timetable folder':'Link Timetable folder'}">${ic('folder')}</button>${LF.ttName?'<button type="button" class="chip ov-ic" data-a="lf-tt-unlink" title="Unlink timetable folder" aria-label="Unlink timetable folder">✕</button>':''}</div></div>
   ${LF.ttPanel?(()=>{const prev=new Set((ls.get('amlq-tt-imp-files',[])||[]).map(x=>String(x||'').toLowerCase()));return `<div class="lf-panel"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap"><b>Import from ${esc(LF.ttName||'Timetable folder')} (${LF.ttFiles.length})</b><div class="row" style="gap:6px">${LF.ttFiles.length?'<button type="button" class="btn" style="min-height:32px;padding:4px 12px;font-size:12.5px" data-a="lf-tt-impsel">Import selected</button>':''}<button type="button" class="chip" data-a="lf-tt-close">Close</button></div></div>${LF.ttFiles.length?`<div class="lf-checklist">${LF.ttFiles.map((f,i)=>{const done=prev.has(f.name.toLowerCase());return `<label class="lf-chk"><input type="checkbox" data-lf-ttf="${i}"${done?'':' checked'}><span title="${esc(f.rel)}">${esc(f.name)}</span><small>${done?'imported':'new'}</small></label>`}).join('')}</div>`:'<p class="mut" style="margin:0;font-size:12.5px">No PDF, CSV, or image files found in this folder.</p>'}</div>`})():''}
   <section class="zone ov-tlz" id="tt-tl">
     ${TT.view==='classes'?'':`<div class="tt-fbar">
-      <div class="tt-fgrp">
-        <button type="button" class="tt-proj-btn" data-a="tt-pick-proj" title="Filter by project"><span class="tt-proj-l">${ic('folder')}<span>${esc(curProjLabel)}</span></span>${ic('search')}</button>
-        <button type="button" class="tt-sq" data-a="ov-order" title="Change display order" aria-label="Change display order">${ic('sort')}</button>
+      <div class="tt-project-tabs" role="group" aria-label="Filter timetable by project">
+        ${[{id:'all',name:'All'},...projs].map(p=>`<button type="button" class="chip${TT.proj===p.id?' on':''}" aria-pressed="${TT.proj===p.id}" data-a="tt-project" data-v="${esc(p.id)}">${esc(p.name)} <span>${p.id==='all'?allEv.length:counts.get(p.id)||0}</span></button>`).join('')}
       </div>
-      <div class="tt-seg" role="group" aria-label="Filter by type">
+      <div class="tt-fgrp"><button type="button" class="tt-sq" data-a="ov-order" title="Sort projects" aria-label="Sort projects">${ic('sort')}</button><div class="tt-seg" role="group" aria-label="Filter by type">
         <button type="button" class="${TT.kind==='all'?'on':''}" data-a="tt-kind" data-v="all">All (${projEv.length})</button>
         <button type="button" class="${TT.kind==='tests'?'on':''}" data-a="tt-kind" data-v="tests">Tests (${testCnt})</button>
         <button type="button" class="${TT.kind==='projects'?'on':''}" data-a="tt-kind" data-v="projects">Projects (${projCnt})</button>
-      </div>
+      </div></div>
     </div>`}
+    ${TT.view==='sem'?ovRelinkControl(allEvRaw.filter(e=>TT.proj==='all'||e._projectId===TT.proj)):''}
     ${TT.msg?`<p class="mut ov-msg" role="status">${esc(TT.msg)}</p>`:''}
     ${OV.imp?ovImpHTML():''}
     ${TT.view==='classes'?ovClassesHTML():`${ovSemesterHTML(ev,true)}${TT.mode==='list'?`${up.length?`<ul class="ov-list">${up.map(item).join('')}</ul>`:ev.length?'<p class="mut" style="margin:14px 0 0">Nothing coming up.</p>':'<p class="mut" style="margin:14px 0 0">No dates yet. Click <b>＋</b>, <b>Import</b>, or load the Y2S2 schedule.</p>'}${past.length?`<details class="ov-past"><summary class="mut">Past (${past.length})</summary><ul class="ov-list">${past.map(item).join('')}</ul></details>`:''}`:''}`}
@@ -18092,7 +18210,8 @@ function overviewPage(){
     const people=combined?tracker.people.filter(p=>projectIds.has(p.proj)):tkMine(tracker);
     for(const p of people)for(const task of p.todo){if(task.done)doneN++;else tasks.push(task)}
   }
-  const evAll=combined?ovLoadAll(allP):ovLoad().filter(e=>ovBelongsToProject(e,PNAME));
+  const allDates=ovLoadAll(allP);
+  const evAll=combined?allDates:allDates.filter(e=>e._projectId===(tkPid()||'aml'));
   const ev=OV.pending?evAll.filter(e=>!ovIsDone(e)):evAll;
   const up=ev.filter(e=>ovIn(e.date)>=0),past=ev.filter(e=>ovIn(e.date)<0).reverse();
   const next=up.find(e=>e.kind!=='hbl'&&!ovIsDone(e)),nIn=next?ovIn(next.date):null;
@@ -18145,6 +18264,7 @@ function overviewPage(){
   <div class="gap"></div>
   <section class="zone ov-tlz" id="ov-tl"><div class="ov-tlhead"><div><h3>🗓 ${combined?'All projects timeline':'Timeline'}</h3><p class="mut">${ev.length?`${up.length} coming up${past.length?' · '+past.length+' past':''} · saved on this device`:'Tests, project deadlines, presentations and HBL weeks. Saved on this device.'}</p></div>
     <div class="row"><div class="set-tabs" style="margin:0" role="tablist" aria-label="Timeline view"><button type="button" role="tab" aria-selected="${timelineView==='sem'}" class="chip${timelineView==='sem'?' on':''}" data-a="ov-view" data-v="sem">${esc(uiLbl('sem'))}</button><button type="button" role="tab" aria-selected="${timelineView==='today'}" class="chip${timelineView==='today'?' on':''}" data-a="ov-view" data-v="today">Today’s Classes</button>${combined?`<button type="button" role="tab" aria-selected="${timelineView==='week'}" class="chip${timelineView==='week'?' on':''}" data-a="ov-view" data-v="week">Weekly Classes</button>`:''}</div>${timelineView==='week'?'<button type="button" class="chip" data-a="tt-settings">Display options</button>':''}${!OV.imp?'<button class="btn ov-hico" data-a="ov-new" title="Add date" aria-label="Add date">＋</button>':''}${OV.imp?'':`<label class="btn alt ov-hico ov-pdfbtn" for="ov-pdf" title="Import timetable PDF, screenshot or CSV" aria-label="Import timetable">${ic('file')}</label><input type="file" id="ov-pdf" accept=".pdf,application/pdf,.csv,text/csv,.png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp" multiple hidden>`}${ev.length?`<details class="xio"><summary class="chip ov-ic" aria-label="More timeline options" title="More">⋯</summary><div class="pf-menu" role="menu"><button role="menuitem" data-a="ov-export-csv">Export timeline CSV</button>${combined?'':`<button role="menuitem" data-a="ov-clearpast"${past.length?'':' disabled'}>Clear past dates</button><button role="menuitem" data-a="ov-clearall">🗑️ Delete all</button>`}</div></details>`:''}</div></div>
+    ${timelineView==='sem'?ovRelinkControl(evAll):''}
     ${OV.msg?`<p class="mut ov-msg" role="status">${esc(OV.msg)}</p>`:''}
     ${OV.imp?ovImpHTML():''}
     ${timelineView==='week'?ovWeeklyClassesHTML(new Date()):timelineView==='today'?ovTodayClassesHTML(combined?'':PNAME):`${ovSemesterHTML(ev,false)}${OV.mode==='list'?`${up.length?`<ul class="ov-list">${up.map(item).join('')}</ul>`:ev.length?'<p class="mut" style="margin:14px 0 0">Nothing coming up.</p>':'<p class="mut" style="margin:14px 0 0">No dates yet. Click <b>＋</b> or import a timetable.</p>'}${past.length?`<details class="ov-past"><summary class="mut">Past (${past.length})</summary><ul class="ov-list">${past.map(item).join('')}</ul></details>`:''}`:''}`}
@@ -24287,7 +24407,7 @@ function markNavCenter(nav){
 }
 function updateNavigation(){
   const nav=document.getElementById('app-nav');
-  nav.hidden=VIEW==='gate'||!app.firstElementChild;
+  nav.hidden=VIEW==='gate'||VIEW==='mic-remote'||!app.firstElementChild;
   if(typeof navEnsureRendered==='function')navEnsureRendered();
   const wf=nav.querySelector('[data-page="watch-folder"]');if(wf)wf.hidden=!bonusQuizOwner()||mobileNav.matches;
   const tk=nav.querySelector('[data-page="tracker"]');if(tk)tk.hidden=!trackerUser();
@@ -24926,11 +25046,12 @@ else if(action==='helper-copy-cmd'){navigator.clipboard?.writeText(`"${MUSIC_HEL
   else if(a==='tt-view'){TT.view=b.dataset.v==='classes'?'classes':'sem';ls.set('amlq-tt-view',TT.view);timetablePage()}
   else if(a==='tt-mode'){TT.mode=b.dataset.v==='list'?'list':'weeks';ls.set('amlq-tt-mode',TT.mode);timetablePage()}
   else if(a==='tt-kind'){TT.kind=['all','tests','projects'].includes(b.dataset.v)?b.dataset.v:'all';ls.set('amlq-tt-kind',TT.kind);timetablePage()}
-  else if(a==='tt-pick-proj'){
-    const projs=ovAllProjects(),allEv=ovLoadAll(),counts=new Map();
-    for(const e of allEv){const pObj=projs.find(p=>p.id===e._pid);if(ovBelongsToProject(e,pObj?.name))counts.set(e._pid,(counts.get(e._pid)||0)+1)}
-    const items=[{v:'all',t:`All projects (${allEv.length})`,ic:'folder',cat:TT.proj==='all'?'Current':'All',k:'all projects'},...projs.map(p=>({v:p.id,t:`${p.name} (${counts.get(p.id)||0})`,ic:'folder',cat:TT.proj===p.id?'Current':'Project',k:p.name+' '+p.id}))];
-    cmdPick({title:'Filter Timetable by Project',placeholder:'Search project…',items,onPick:it=>{TT.proj=it.v||'all';timetablePage()}});
+  else if(a==='tt-relink')ovRelinkReview();
+  else if(a==='tt-project'){
+    const id=b.dataset.v;
+    TT.proj=id||'all';
+    timetablePage();
+    [...app.querySelectorAll('[data-a="tt-project"]')].find(tab=>tab.dataset.v===id)?.focus({preventScroll:true});
   }
   else if(a==='tt-cls-mode'){TT.clsMode=b.dataset.v==='week'?'week':'day';ls.set('amlq-cls-mode',TT.clsMode);timetablePage()}
   else if(a==='tt-sel-day'){if(b.dataset.v){TT.selDate=b.dataset.v;timetablePage()}}
@@ -24986,10 +25107,13 @@ else if(action==='helper-copy-cmd'){navigator.clipboard?.writeText(`"${MUSIC_HEL
   else if(a==='tt-del'){
     const id=b.dataset.v,pid=b.dataset.pid||TT.editPid||(tkPid()||'aml');
     if(!id)return;
-    const cur=ovLoadProj(pid);
-    ovSaveProj(pid,cur.filter(e=>e.id!==id));
-    if(TT.edit===id){TT.edit=null;TT.editPid=''}
-    TT.msg='Deleted date.';timetablePage();
+    const date=ovLoadProj(pid).find(e=>e.id===id);
+    if(!date)return;
+    showModal('Delete this date?',`${esc(date.title)} · ${esc(ovNice(date.date))}`,'Delete',()=>{
+      ovSaveProj(pid,ovLoadProj(pid).filter(e=>e.id!==id));
+      if(TT.edit===id){TT.edit=null;TT.editPid=''}
+      TT.msg='Deleted date.';timetablePage();
+    },true);
   }
   else if(a==='tt-load-y2s2'){
     const projs=ovAllProjects(),allCur=ovLoadAll();
@@ -25019,6 +25143,15 @@ else if(action==='helper-copy-cmd'){navigator.clipboard?.writeText(`"${MUSIC_HEL
   else if(a==='help-all'){document.querySelectorAll('.help-ver').forEach(d=>d.open=b.dataset.v==='1')}
   else if(a==='help-tab'){helpPage(['new','fb'].includes(b.dataset.v)?b.dataset.v:'guide');window.scrollTo(0,0)}
   else if(a==='ov-cal'){const pk=document.getElementById('ov-dpick');if(pk){const d=ovParseDate(document.getElementById('ov-date')?.value||'');if(d)pk.value=d;try{pk.showPicker()}catch(e){pk.focus();pk.click()}}}
+  else if(a==='ov-review-date'){
+    const it=OV.imp?.list[Number(b.dataset.v)],conflict=it&&ovImportConflict(it);
+    if(!conflict)return;
+    it.dtxt=ovNice(b.dataset.keep?conflict.old:conflict.date);
+    const field=app.querySelector(`[data-ovi="${Number(b.dataset.v)}"][data-f="date"]`);
+    field.value=it.dtxt;
+    field.focus();
+    ovUpdateImport();
+  }
   else if(a==='ov-imp-add')ovImpAdd();
   else if(a==='ov-imp-csv')ovCsvExport(true);
   else if(a==='ov-export-csv')ovCsvExport();
@@ -25039,6 +25172,17 @@ else if(action==='helper-copy-cmd'){navigator.clipboard?.writeText(`"${MUSIC_HEL
   else if(a==='lf-proj-close'){LF.projPanel=false;projects()}
   else if(a==='lf-copy-proj')lfCopyPath(LF_DEF_PROJ_PATH,'proj');
   else if(a==='lf-link-one')lfLinkSingleProject(b.dataset.v);
+  else if(a==='lf-tt-unlink'){
+    showModal('Unlink timetable folder?','Previously imported dates will stay in your timetable.','Unlink',async()=>{
+      const saved=await lfSaveHandle('timetable-dir',null);
+      if(saved){
+        Object.assign(LF,{ttDir:null,ttName:'',ttFiles:[],ttPanel:false});
+        ls.del('amlq-lf-tt-name');
+      }
+      TT.msg=saved?'Timetable folder unlinked.':'Could not unlink the timetable folder.';
+      if(VIEW==='timetable')timetablePage();
+    });
+  }
   else if(a==='lf-tt-pick')lfPickTimetableFolder();
   else if(a==='lf-tt-open')lfScanTimetableFolder();
   else if(a==='lf-tt-close'){LF.ttPanel=false;timetablePage()}
@@ -25074,9 +25218,9 @@ else if(action==='helper-copy-cmd'){navigator.clipboard?.writeText(`"${MUSIC_HEL
   else if(a==='ov-pick-quiz'||a==='ov-pick-tracker')ovChooseProject(a==='ov-pick-quiz'?'quiz':'tracker');
   else if(a==='ov-mode'){OV.mode=b.dataset.v==='list'?'list':'weeks';ls.set('amlq-ov-mode',OV.mode);overviewPage()}
   else if(a==='ov-load-y2s2'){
-    const cur=ovLoad();
+    const cur=ovLoad(),owned=ovLoadAll().filter(e=>e._projectId===(tkPid()||'aml'));
     const filtered=OV_Y2S2_PRESET.filter(p=>ovBelongsToProject(p,PNAME));
-    const add=filtered.filter(p=>!cur.some(e=>ovSameEvent(e,p))).map((p,i)=>({id:(Date.now()+i).toString(36)+Math.random().toString(36).slice(2,6),...p}));
+    const add=filtered.filter(p=>!owned.some(e=>ovSameEvent(e,p))).map((p,i)=>({id:(Date.now()+i).toString(36)+Math.random().toString(36).slice(2,6),...p}));
     if(!ovW1())ls.set('amlq-sem-w1',OV_Y2S2_START);
     if(add.length){ovSave([...cur,...add]);OV.msg=`Loaded ${add.length} ${esc(PNAME)} schedule item${add.length===1?'':'s'}.`}
     else OV.msg=`All ${PNAME} schedule items are already on this timeline.`;
@@ -25086,19 +25230,24 @@ else if(action==='helper-copy-cmd'){navigator.clipboard?.writeText(`"${MUSIC_HEL
   else if(a==='ov-edit'){
     const pid=b.dataset.pid||(tkPid()||'aml');
     const obj=ovLoadProj(pid).find(e=>e.id===b.dataset.v);
-    if(obj)ovEditEvent(obj,pid,!!OV.allProjs);
+    if(obj)ovEditEvent(obj,pid,true);
   }
   else if(a==='ov-del'||a==='ov-clearpast'||a==='ov-clearall'){
     const matches=e=>a==='ov-del'?e.id===b.dataset.v:a==='ov-clearall'||ovIn(e.date)<0;
     const pid=b.dataset.pid||(tkPid()||'aml');
-    const dates=ovLoadProj(pid).filter(matches);
+    const dates=(a==='ov-del'?ovLoadProj(pid).map(e=>({...e,_pid:pid})):
+      ovLoadAll().filter(e=>e._projectId===pid)).filter(matches);
     if(!dates.length)return;
     const title=a==='ov-del'?'Delete this date?':a==='ov-clearall'?'Delete all dates?':'Delete past dates?';
     const detail=a==='ov-del'?`${esc(dates[0].title)} · ${esc(ovNice(dates[0].date))}`:`${dates.length} date${dates.length===1?'':'s'} will be deleted.`;
-    const ids=new Set(dates.map(e=>e.id));
+    const bySource=new Map();
+    for(const {id,_pid} of dates){
+      if(!bySource.has(_pid))bySource.set(_pid,new Set());
+      bySource.get(_pid).add(id);
+    }
     showModal(title,detail,'Delete',()=>{
-      ovSaveProj(pid,ovLoadProj(pid).filter(e=>!ids.has(e.id)));
-      if(ids.has(OV.edit))OV.edit=null;
+      for(const [source,ids] of bySource)ovSaveProj(source,ovLoadProj(source).filter(e=>!ids.has(e.id)));
+      if(dates.some(e=>e.id===OV.edit))OV.edit=null;
       OV.msg=`Deleted ${dates.length} date${dates.length===1?'':'s'}.`;
       overviewPage();
     },true);
@@ -27548,7 +27697,8 @@ const KM={code:'',pc:null,unsub:null,ref:null,remoteStream:null,audioEl:null,mon
 const KM_DUO={...KM};
 let kmSelected=0;
 const kmSlots=[KM,KM_DUO];
-const kmInputs=()=>kmSlots.map(slot=>slot.remoteStream).filter(stream=>stream?.getAudioTracks().some(track=>track.readyState==='live'));
+const kmInputs=()=>kmSlots.filter(slot=>!slot.pc||slot.pc.connectionState==='connected')
+  .map(slot=>slot.remoteStream).filter(stream=>stream?.getAudioTracks().some(track=>track.readyState==='live'));
 const kmPairURL=code=>LIVE_SITE+'?mic='+encodeURIComponent(code);
 function kmClose(session=KM){
   session.attempt++;
@@ -27563,7 +27713,7 @@ function kmClose(session=KM){
   session.localStream?.getTracks().forEach(track=>track.stop());
   session.meterContext?.close().catch(()=>{});
   Object.assign(session,{code:'',unsub:null,ref:null,remoteStream:null,audioEl:null,monitor:false,status:'idle',localStream:null,muted:false,raf:0,meterContext:null,timer:0});
-  if(ref)SY.fs.deleteDoc(ref).catch(()=>{});
+  return ref?SY.fs.deleteDoc(ref).catch(()=>{}):Promise.resolve();
 }
 function kmPeer(ref,side,session=KM){
   const pc=session.pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'}]});
@@ -27649,8 +27799,8 @@ async function kmStartHost(session=KM){
         }
         pending('connected');kmPaintButtons();
       }else if(pc.connectionState==='disconnected'&&session.status==='connected'){
-        pending('Connection interrupted. Reconnecting…');
-        session.timer=setTimeout(()=>fail('Audio disconnected. Use the same Wi-Fi, then start a new pairing.'),12000);
+        pending('Connection interrupted. Reconnecting…');kmPaintButtons();
+        session.timer=setTimeout(()=>fail('Audio disconnected. Create a new link for this phone.'),15000);
       }else if(pc.connectionState==='failed'){
         fail('Could not connect. Try the same Wi-Fi and a fresh pairing link.');
       }
@@ -27683,17 +27833,17 @@ function kmRenderModal(){
   const bd=document.getElementById('km-bd');if(!bd)return;
   const session=kmSlots[kmSelected],url=kmPairURL(session.code);
   bd.innerHTML=`<div class="ov-mcard" role="dialog" aria-modal="true" aria-label="Phone as Microphone">
-    <div class="ov-mhead"><h3>📱 Use Phone as Mic</h3><button type="button" class="ov-mx" data-km="close" aria-label="Close">✕</button></div>
+    <div class="ov-mhead"><h3>Phone microphones</h3><button type="button" class="ov-mx" data-km="close" aria-label="Close">✕</button></div>
     <div class="row" role="group" aria-label="Phone microphone slots">
       ${kmSlots.map((slot,index)=>`<button type="button" class="chip${index===kmSelected?' on':''}" data-km="slot" data-slot="${index}" aria-pressed="${index===kmSelected}">Phone ${index+1}${slot.status==='connected'?' · connected':''}</button>`).join('')}
     </div>
     ${session.status==='connected'?`
-      <p style="margin:0;color:var(--ok);font-weight:600;text-align:center">✓ Phone microphone connected!</p>
-      <p class="mut" style="margin:0;font-size:13px;text-align:center">Turn on Show voice pitch in K Sing to use your phone’s microphone.</p>
-      <label class="row" style="justify-content:center;gap:8px;font-size:13.5px;cursor:pointer"><input type="checkbox" id="km-mon"${session.monitor?' checked':''}> Hear my voice on the host device</label>
+      <p style="margin:0;color:var(--ok);font-weight:600;text-align:center">Phone connected</p>
+      <p class="mut" style="margin:0;font-size:13px;text-align:center">Open Show voice pitch to see the microphone input.</p>
+      <label class="row" style="justify-content:center;gap:8px;font-size:13.5px;cursor:pointer"><input type="checkbox" id="km-mon"${session.monitor?' checked':''}> Play this microphone through the host</label>
       <div class="ov-mfoot"><button type="button" class="btn alt" style="color:var(--no)" data-km="disc">Disconnect</button><div class="ov-mfoot-r"><button type="button" class="btn" data-km="close">Done</button></div></div>
     `:`
-      <p class="mut" style="margin:0;font-size:13px;text-align:center">On your phone, scan the QR code or open the copied link. Tap Start Mic and allow microphone access.</p>
+      <p class="mut" style="margin:0;font-size:13px;text-align:center">Scan the code on your phone, then tap Start Mic.</p>
       ${session.code?`<div id="km-qr" class="mic-qr"><p class="mut">Making QR…</p></div><div class="mic-code">${esc(session.code)}</div>`:''}
       <p class="mut" style="margin:0;font-size:12.5px;text-align:center" role="status">${session.status==='waiting'?'⏳ Waiting for your phone to connect…':esc(session.status)}</p>
       <div class="ov-mfoot">${session.code?'<button type="button" class="chip" data-km="copy">Copy link</button>':''}<div class="ov-mfoot-r">${!['waiting','Creating a pairing link…','Phone found. Connecting audio…'].includes(session.status)?'<button type="button" class="btn" data-km="new">New pairing</button>':''}<button type="button" class="btn alt" data-km="close">Close</button></div></div>
@@ -27715,6 +27865,7 @@ async function kmOpenPairModal(){
   document.body.append(bd);
   if(kmSlots[kmSelected].status==='idle'){void kmStartHost(kmSlots[kmSelected])}
   else{kmRenderModal()}
+  bd.addEventListener('keydown',ev=>{if(ev.key==='Escape'){ev.stopPropagation();bd.remove();app.querySelector('[data-a=km-pair]')?.focus()}});
   bd.addEventListener('change',ev=>{
     const session=kmSlots[kmSelected];
     if(ev.target.id==='km-mon'){session.monitor=ev.target.checked;if(session.audioEl){session.audioEl.muted=!session.monitor;if(session.monitor)session.audioEl.play().catch(()=>{})}}
@@ -27739,80 +27890,144 @@ async function kmOpenPairModal(){
 function micRemotePage(code){
   VIEW='mic-remote';applyTheme();
   const c=String(code||'').toUpperCase();
-  app.innerHTML=`<div class="gap"></div><section class="zone" style="max-width:420px;margin:0 auto;text-align:center;display:grid;gap:14px">
-    <h2 style="margin:0">🎤 K Sing · Phone Mic</h2>
-    <p class="mut" style="margin:0">Pairing code: <b style="color:var(--co);letter-spacing:2px">${esc(c)}</b></p>
-    <div class="mic-meter"><i id="km-lvl"></i></div>
-    <p id="km-rst" class="mut" role="status" style="margin:0">Tap Start Mic to stream your voice to your laptop.</p>
-    <div class="row" style="justify-content:center;gap:8px">
-      <button type="button" class="btn" id="km-go">🎤 Start Mic</button>
-      <button type="button" class="chip" id="km-mute" hidden>Mute</button>
-      <button type="button" class="btn alt" id="km-stop" hidden>Disconnect</button>
-    </div>
-  </section>`;
-  const stEl=document.getElementById('km-rst'),goBtn=document.getElementById('km-go'),mBtn=document.getElementById('km-mute'),sBtn=document.getElementById('km-stop'),lvl=document.getElementById('km-lvl');
-  goBtn.onclick=async()=>{
-    goBtn.disabled=true;stEl.textContent='Connecting to the host…';
+  app.innerHTML=`<main class="mic-remote-shell">
+    <header class="mic-remote-top"><h2>Phone Mic</h2><button type="button" class="chip" id="km-exit">Exit</button></header>
+    <section class="zone mic-remote-card" aria-label="Microphone connection">
+      <p>Pairing code <strong class="mic-remote-code">${esc(c)}</strong></p>
+      <div role="status"><h3 id="km-state">Ready to connect</h3><p id="km-rst" class="mut">Start the microphone to send your voice to the host.</p></div>
+      <div class="mic-remote-meter" id="km-level" hidden><span class="mut">Microphone level</span><div class="mic-meter" aria-hidden="true"><i id="km-lvl"></i></div></div>
+      <div class="mic-remote-actions">
+        <button type="button" class="btn" id="km-go">Start Mic</button>
+        <button type="button" class="chip" id="km-mute" aria-pressed="false" hidden>Mute</button>
+        <button type="button" class="btn alt" id="km-stop" hidden>Disconnect</button>
+      </div>
+      <details class="mic-remote-new"><summary>Use a new pairing code</summary>
+        <form id="km-code-form"><input id="km-code-input" placeholder="6-character code" aria-label="New pairing code" maxlength="6" pattern="[A-Za-z0-9]{6}" autocomplete="off" required><button type="submit" class="chip">Use code</button></form>
+      </details>
+    </section>
+  </main>`;
+  document.getElementById('app-nav').hidden=true;
+  const node=id=>document.getElementById(id);
+  const state=node('km-state'),status=node('km-rst'),start=node('km-go'),mute=node('km-mute'),stop=node('km-stop'),meter=node('km-level'),level=node('km-lvl');
+  const show=(label,message)=>{
+    state.textContent=label;status.textContent=message;
+  };
+  const inactive=retry=>{
+    start.disabled=false;start.hidden=!retry;start.textContent='Try again';
+    mute.hidden=true;stop.hidden=true;meter.hidden=true;level.style.width='0%';
+  };
+  const leave=async()=>{
+    if(node('km-exit').disabled)return;
+    node('km-exit').disabled=true;
+    PENDING_MIC=null;
+    await Promise.race([kmClose(),new Promise(resolve=>setTimeout(resolve,1000))]);
+    const url=new URL(location.href);url.searchParams.delete('mic');
+    location.replace(url.href);
+  };
+  node('km-exit').onclick=leave;
+  node('km-code-form').onsubmit=async event=>{
+    event.preventDefault();
+    const next=node('km-code-input').value.trim().toUpperCase();
+    if(!/^[A-Z0-9]{6}$/.test(next))return;
+    await kmClose();
+    if(start.isConnected&&!node('km-exit').disabled){PENDING_MIC=next;micRemotePage(next)}
+  };
+  start.onclick=async()=>{
+    const attempt=++KM.attempt,current=()=>KM.attempt===attempt&&VIEW==='mic-remote'&&start.isConnected;
+    start.disabled=true;show('Connecting','Looking for the host…');
     try{
-      if(!navigator.mediaDevices?.getUserMedia||!window.RTCPeerConnection)throw new Error('Open the pairing link in Chrome over HTTPS.');
+      if(!navigator.mediaDevices?.getUserMedia||!window.RTCPeerConnection)throw new Error('Open this pairing link in a browser with microphone access over HTTPS.');
       await syncLoad();
-      if(!SY.auth||!SY.fs||!SY.db)throw new Error('Could not load sign-in. Check your internet and retry.');
+      if(!current())return;
+      if(!SY.auth||!SY.fs||!SY.db)throw new Error('Could not load sign-in. Check your connection and retry.');
       await SY.auth.authStateReady?.();
+      if(!current())return;
       const user=SY.auth.currentUser||(await SY.au.signInAnonymously(SY.auth)).user;
+      if(!current())return;
       const fs=SY.fs,ref=fs.doc(SY.db,'micRooms',c);
       const room=(await fs.getDocFromServer(ref)).data();
-      if(!room||room.phone)throw new Error('This pairing code expired or is already in use. Ask the host for a new code.');
-      stEl.textContent='Allow the microphone to continue.';
-      const stream=KM.localStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:false,autoGainControl:false}});
+      if(!current())return;
+      if(!room||room.phone){
+        inactive(false);show('New code needed','Ask the host for a fresh pairing code or link.');return;
+      }
+      show('Microphone permission','Allow access to continue.');
+      const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:false,autoGainControl:false}});
+      if(!current()){stream.getTracks().forEach(track=>track.stop());return}
+      KM.localStream=stream;
       const peer=kmPeer(ref,'phone'),pc=peer.pc;
       stream.getTracks().forEach(track=>pc.addTrack(track,stream));
       await pc.setLocalDescription(await pc.createOffer());
+      if(!current())return;
       await fs.runTransaction(SY.db,async tx=>{
-        const current=(await tx.get(ref)).data();
-        if(!current||current.phone)throw new Error('This pairing code expired or is already in use. Ask the host for a new code.');
+        const roomNow=(await tx.get(ref)).data();
+        if(!current())throw new Error('Connection cancelled.');
+        if(!roomNow||roomNow.phone)throw new Error('This code is in use. Ask the host for a fresh code.');
         tx.update(ref,{phone:user.uid,offer:{type:pc.localDescription.type,sdp:pc.localDescription.sdp}});
       });
+      if(!current()){void fs.deleteDoc(ref).catch(()=>{});return}
       KM.ref=ref;peer.publish();
       const fail=message=>{
-        kmClose();stEl.textContent=message;
-        goBtn.hidden=false;goBtn.disabled=false;mBtn.hidden=true;sBtn.hidden=true;
+        if(!current())return;
+        void kmClose();inactive(false);show('Disconnected',message+' Ask the host for a new code.');
       };
-      pc.onconnectionstatechange=()=>{
-        if(KM.pc!==pc)return;
-        if(pc.connectionState==='connected'){clearTimeout(KM.timer);stEl.textContent='Connected. Sing into your phone.'}
-        else if(['disconnected','failed'].includes(pc.connectionState))fail('Audio disconnected. Use the same Wi-Fi and ask the host for a new link.');
+      const connection=()=>{
+        if(!current()||KM.pc!==pc)return;
+        if(pc.connectionState==='connected'){
+          clearTimeout(KM.timer);
+          show(KM.muted?'Muted':'Connected',KM.muted?'Unmute when you’re ready to sing.':'Sing into your phone. The host plays the song.');
+        }else if(pc.connectionState==='disconnected'){
+          clearTimeout(KM.timer);show('Reconnecting','Keep this screen open while the connection recovers.');
+          KM.timer=setTimeout(()=>fail('The connection did not recover.'),15000);
+        }else if(pc.connectionState==='failed')fail('The audio connection failed.');
       };
-      KM.timer=setTimeout(()=>fail('Audio connection timed out. Use the same Wi-Fi and ask the host for a new link.'),25000);
+      pc.onconnectionstatechange=connection;
+      KM.timer=setTimeout(()=>fail('The connection timed out.'),25000);
       kmWatch(ref,peer,async data=>{
         if(data.answer&&!pc.remoteDescription)await pc.setRemoteDescription(data.answer);
         await peer.addRemote(data.hostIce||[]);
-      },fail);
+      },()=>fail('The host pairing ended.'));
       const Audio=window.AudioContext||window.webkitAudioContext;
-      if(Audio){
+      if(Audio)try{
         const ctx=KM.meterContext=new Audio(),an=ctx.createAnalyser();an.fftSize=256;
         ctx.createMediaStreamSource(stream).connect(an);
         ctx.resume().catch(()=>{});
-        const buf=new Uint8Array(an.frequencyBinCount);
-        const tick=()=>{
-          if(KM.pc!==pc)return;
-          an.getByteTimeDomainData(buf);
-          let peak=0;for(const value of buf)peak=Math.max(peak,Math.abs(value-128));
-          lvl.style.width=Math.min(100,peak*2.5)+'%';KM.raf=requestAnimationFrame(tick);
+        const buf=new Uint8Array(an.fftSize);
+        let last=0;
+        const tick=now=>{
+          if(!current()||KM.pc!==pc)return;
+          if(now-last>=60){
+            last=now;an.getByteTimeDomainData(buf);
+            let peak=0;for(const value of buf)peak=Math.max(peak,Math.abs(value-128));
+            level.style.width=(KM.muted?0:Math.min(100,peak*2.5))+'%';
+          }
+          KM.raf=requestAnimationFrame(tick);
         };
-        tick();
-      }
-      mBtn.textContent='Mute';mBtn.classList.remove('on');
-      goBtn.hidden=true;mBtn.hidden=false;sBtn.hidden=false;
-      stEl.textContent='Waiting for the host to accept…';
+        KM.raf=requestAnimationFrame(tick);meter.hidden=false;
+      }catch{}
+      mute.textContent='Mute';mute.setAttribute('aria-pressed','false');
+      start.hidden=true;mute.hidden=false;stop.hidden=false;
+      show('Connecting','Setting up the microphone connection…');
+      connection();
     }catch(error){
-      kmClose();goBtn.disabled=false;
-      stEl.textContent=error?.name==='NotAllowedError'?'Microphone access is blocked. Allow it in Chrome’s site settings, then retry.':
-        error?.code==='permission-denied'?'Pairing access was denied. Ask the host for a new link.':error.message||'Could not start the microphone.';
+      if(!current())return;
+      void kmClose();
+      const denied=error?.code==='permission-denied';
+      inactive(!denied);
+      show(denied?'New code needed':'Could not connect',
+        error?.name==='NotAllowedError'?'Allow the microphone in your browser settings, then try again.':
+        denied?'The link expired or is in use. Ask the host for a fresh code.':error.message||'Try again in a moment.');
     }
   };
-  mBtn.onclick=()=>{KM.muted=!KM.muted;KM.localStream?.getAudioTracks().forEach(t=>t.enabled=!KM.muted);mBtn.textContent=KM.muted?'Unmute':'Mute';mBtn.classList.toggle('on',KM.muted)};
-  sBtn.onclick=()=>{kmClose();PENDING_MIC=null;stEl.textContent='Disconnected.';goBtn.hidden=false;goBtn.disabled=false;mBtn.hidden=true;sBtn.hidden=true};
+  mute.onclick=()=>{
+    KM.muted=!KM.muted;
+    KM.localStream?.getAudioTracks().forEach(track=>track.enabled=!KM.muted);
+    mute.textContent=KM.muted?'Unmute':'Mute';mute.setAttribute('aria-pressed',String(KM.muted));
+    if(KM.pc?.connectionState==='connected')show(KM.muted?'Muted':'Connected',KM.muted?'Unmute when you’re ready to sing.':'Sing into your phone. The host plays the song.');
+  };
+  stop.onclick=()=>{void kmClose();inactive(false);show('Disconnected','Use a fresh code to connect again.')};
 }
+
+window.addEventListener('pagehide',()=>{if(VIEW==='mic-remote')void kmClose()});
 
 /* Voice uses the same conversation and provider as typed Revi messages. */
 const VC={open:false,state:'idle',rec:null,auto:false,rate:1,turn:0,timer:0,utterance:null,message:''};

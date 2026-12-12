@@ -18,6 +18,8 @@ For an optional Spotify developer client, use `https://hub234jq.github.io/LockIn
 - **Anime quiz → Scene & Opening → More options** offers **Both** under opening media and picture hiding. Opening questions use a random excerpt that can be replayed.
 - **Anime quiz → Live** works on a signed-in host’s tablet or computer. Pick a round type and select **Host game**. Players open the QR code or room link and choose a nickname before the host starts. Opening clips play on the host’s device. Players answer on their own screens. Anime rounds reveal answers when everyone answers or time runs out, and the host advances to the next question.
 - **K Sing** can play supported uploads when a song or its lyrics are missing from search. Select **Upload audio or video**, then open **Lyrics and timing** to paste lyrics or import an LRC or TXT file. During playback, **Timing and practice** contains sync, speed and loop controls. **Phone Mic** uses a pairing link and starts with voice monitoring muted.
+
+During a song, open **Sync lyrics** for Earlier and Later controls or to match a specific line to playback. K Sing remembers the adjustment for that recording. A guest or signed-in phone can use **Exit** to stop sending audio. If the connection drops briefly, keep the Phone Mic screen open for recovery. If the connection ends, enter a fresh code from the host under **Use a new pairing code**.
 - **Admin → Users → Remove registration** preserves saved study data. Users can permanently delete their own account in Settings. The [inactivity job setup](tools/account-retention/README.md) covers audit, six-month reminders and one-year cleanup.
 
 ### Phone Mic setup for the site owner
@@ -149,6 +151,8 @@ With **Settings → Features → Auto-update** enabled, LockInLah reloads after 
 In **Settings → Account → Backup and restore**, download a copy of your projects, trackers and quiz progress. Use **Restore backup** to open a LockInLah backup. Restoring can replace tracker entries and progress. Download a current copy first.
 
 Open **All → All projects timeline → Weekly Classes** to see the current week. In **Display options**, choose whether to show class details or hide PEM, E-learning and days without lessons. Recess appears between scheduled lessons. Tap a weekday to open its full schedule.
+
+Timetable project tabs show dates by module. **Review project links** saves the suggested assignments for older dates. To set the project manually, use **Edit → Project** on a date. Use the trash button to remove a date or **Unlink timetable folder** to stop using the linked folder. When a lesson plan date conflicts with its teaching week, the import review shows the original date and a week-based suggestion for you to confirm.
 
 Use **Settings → Look → Circle shortcuts → Add shortcut** to search for a page or tool. Select **Custom link** to add an HTTP or HTTPS website. The same settings section lets you remove shortcuts and restore the defaults.
 
