@@ -15423,7 +15423,7 @@ let LF_DB=null;
 const LF={
   projDir:null,projName:ls.get('amlq-lf-proj-name',''),projSubs:[],projPanel:false,
   ttDir:null,ttName:ls.get('amlq-lf-tt-name',''),ttFiles:[],ttPanel:false,
-  tkName:'',tkFiles:[],tkPanel:false,tkBusy:'',tkMsg:'',tkScope:'',tkPick:null,tkFallback:false,
+  tkName:'',tkFiles:[],tkPanel:false,tkBusy:'',tkMsg:'',tkScope:'',tkPick:null,tkFallback:false,tkBuildAI:null,
   msg:''
 };
 function lfDB(){
@@ -15705,16 +15705,21 @@ async function lfBuildTrackerFromFiles(files,sourceName){
   }
   const steps=[],todos=[];
   const today=ovIso(new Date());
-  if(FEAT.ai&&SAMPLE&&docs.some(d=>d.text.length>30)){
+  const model=FEAT.ai&&SAMPLE&&docs.some(d=>d.text.length>30)?SAMPLE:null;
+  if(model&&owner===trackerUser()){
+    const request=new AbortController();
+    const timer=setTimeout(()=>request.abort(),30000);
+    const stopped=new Promise(resolve=>request.signal.addEventListener('abort',()=>resolve(null),{once:true}));
+    LF.tkBuildAI=request;
+    LF.tkBusy='Building Tracker steps & to-dos with AI…';
+    if(VIEW==='tracker')trackerPage();
     try{
-      LF.tkBusy='Building Tracker steps & to-dos…';
-      const el=document.getElementById('lf-tk-busy');if(el)el.textContent='⏳ '+LF.tkBusy;
       const joined=docs.map(d=>`=== FILE: ${d.name} ===\n${d.text.slice(0,3000)}`).join('\n\n').slice(0,18000);
-      const res=await askJson(`Turn these project/lab files into a concise study/project Tracker.
+      const res=await Promise.race([askJson(`Turn these project/lab files into a concise study/project Tracker.
 Return ONLY JSON: {"name":"short tracker name","steps":[{"title":"step or lab title","why":"1-sentence goal","did":["key topic or subtask"],"files":["filename"]}],"todo":["actionable to-do item"]}
 Keep up to 12 steps and 12 to-do items.
 ---
-${joined}`);
+${joined}`,model,{signal:request.signal}),stopped]);
       if(Array.isArray(res?.steps)){
         for(const s of res.steps.slice(0,20)){
           if(!s?.title)continue;
@@ -15728,9 +15733,13 @@ ${joined}`);
         }
       }
       if(res?.name)sourceName=String(res.name).slice(0,60);
-    }catch{}
+    }catch{}finally{
+      clearTimeout(timer);
+      LF.tkBuildAI=null;
+    }
   }
-  if(!steps.length){
+  const basic=!steps.length;
+  if(basic){
     for(const doc of docs){
       const lines=doc.text.split(/\r?\n/).map(l=>l.trim()).filter(Boolean);
       const headings=lines.filter(l=>/^#{1,3}\s+/.test(l)||/^(lab|week|task|part|exercise|assignment|section)\s*\d+/i.test(l)).slice(0,6).map(l=>l.replace(/^#+\s*/,''));
@@ -15746,11 +15755,13 @@ ${joined}`);
   const tracker={id:tkId(),name:(sourceName||(PNAME||'Project')+' Tracker').slice(0,60),role:'From linked files',...(pid?{proj:pid}:{}),steps,todo:todos,todo0:todos.map(t=>({...t}))};
   d.people.push(tracker);
   if(lfTrackerScope()===scope)d.cur=tracker.id;
-  const saved=tkSave(d,tracker.id);
+  let saved=false;
+  try{saved=tkSave(d,tracker.id)}
+  catch{TK.msg='Tracker could not be saved. Check your browser storage and try again.'}
   if(VIEW!=='tracker')return;
   if(lfTrackerScope()!==scope||!saved)return trackerPage();
   LF.tkPanel=false;LF.tkMsg='';
-  TK.tab='done';TK.list=false;TK.msg=`Created Tracker “${tracker.name}” from ${valid.length} file${valid.length===1?'':'s'} (${steps.length} steps · ${todos.length} to-dos).`;
+  TK.tab='done';TK.list=false;TK.msg=`Created Tracker “${tracker.name}” from ${valid.length} file${valid.length===1?'':'s'} (${steps.length} steps · ${todos.length} to-dos).${model&&basic?' Built from the files without AI.':''}`;
   trackerPage();
 }
 function lfCopyPath(path,where){
@@ -22049,7 +22060,7 @@ function trackerPage(){
   const mineCnt=tkMine(d).length;
   let h=head+`<p class="mut" style="margin:4px 0 0">${tkProjLine(p?1:0)}</p></div><div class="row" style="gap:6px">${p&&mineCnt>1?`<button class="btn alt ov-hico" data-tk="list" title="Switch tracker (${mineCnt})" aria-label="Switch tracker (${mineCnt})">${ic('sort')}</button>`:''}<button type="button" class="btn alt ov-hico" data-a="lf-tk-open" title="Create Tracker from project lab folder" aria-label="Create Tracker from folder">${ic('folder')}</button><label class="btn alt ov-hico ov-pdfbtn" for="lf-tk-files" title="Create Tracker from PDF, DOC, DOCX, or MD files" aria-label="Create Tracker from files">${ic('file')}</label><input type="file" id="lf-tk-files" accept=".pdf,.doc,.docx,.md,.txt" multiple hidden><input type="file" id="lf-tk-folder" aria-label="Choose Tracker folder" webkitdirectory multiple hidden><details class="xio tk-addm"><summary class="btn ov-hico" title="Add tracker" aria-label="Add tracker">＋</summary><div class="pf-menu" role="menu"><button role="menuitem" data-tk="new">＋ New tracker</button><button role="menuitem" data-tk="dir-link">🔄 Link auto-sync folder</button><button role="menuitem" data-a="lf-tk-open">📁 From project lab folder</button><button role="menuitem" data-a="lf-tk-pick">📂 Link different folder</button><button role="menuitem" data-tk="imp-open">📥 Import a chat or notes</button></div></details></div></div>`;
   h+=tkDirBarHTML();
-  if(LF.tkBusy)h+=`<p class="mut" id="lf-tk-busy" role="status" style="margin:10px 0 0">⏳ ${esc(LF.tkBusy)}</p>`;
+  if(LF.tkBusy)h+=`<div class="row" style="gap:8px;margin-top:10px"><span class="mut" id="lf-tk-busy" role="status">⏳ ${esc(LF.tkBusy)}</span>${LF.tkBuildAI?'<button type="button" class="chip" data-a="lf-tk-skip-ai">Finish without AI</button>':''}</div>`;
   if(LF.tkMsg)h+=`<p class="mut" role="status" style="margin:10px 0 0">${esc(LF.tkMsg)}</p>`;
   if(LF.tkFallback)h+='<div class="row" style="margin-top:8px"><button type="button" class="chip" data-a="lf-tk-fallback">Select folder instead</button></div>';
   if(LF.tkPanel){
@@ -22059,6 +22070,7 @@ function trackerPage(){
   if(TK.form)h+=tkFormHTML(TK.form==='edit'?p:null);
   h+=tkMarkdownGuide();
   if(TK.imp){app.innerHTML=h+tkImportHTML();return}
+  if(!p&&LF.tkBusy){app.innerHTML=h;return}
   if(!p){
     app.innerHTML=h+`<div class="gap"></div><section class="zone"><h3>No tracker in this project yet</h3>${tkLoose(d).length&&tkPid()?`<p class="mut" style="margin:8px 0 0">You have ${tkPlural(tkLoose(d).length,'tracker')} not in a project. <button class="chip" data-tk="list">Show them</button></p>`:''}<p class="mut" style="margin:8px 0 14px">Create a Tracker from your project’s lab folder (PDF, DOC, DOCX, or MD), pick files manually, or import a Markdown chat.</p><div class="row"><button class="btn" data-a="lf-tk-open">${ic('folder')} From project folder</button><label class="btn alt ov-pdfbtn" for="lf-tk-files">${ic('file')} Pick PDF / DOC / MD</label><button class="btn alt" data-tk="imp-open">📥 Import chat</button><button class="btn alt" data-tk="new">＋ New tracker</button></div></section>`;
     return;
@@ -24180,6 +24192,7 @@ else if(action==='helper-copy-cmd'){navigator.clipboard?.writeText(`"${MUSIC_HEL
   else if(a==='lf-tk-fallback')lfChooseTrackerFolder();
   else if(a==='lf-tk-close'){LF.tkPanel=false;LF.tkMsg='';LF.tkFallback=false;trackerPage()}
   else if(a==='lf-tk-build')lfBuildTrackerPreview();
+  else if(a==='lf-tk-skip-ai')LF.tkBuildAI?.abort();
   else if(a==='ov-new'||a==='ov-add-wk'){
     const scope=OV.allProjs?TT:OV;
     scope.edit=null;scope.prefillDate=b.dataset.v||'';
