@@ -144,6 +144,8 @@ First-time users open **Register**, choose their Google account, and select **Cr
 
 Open **Profile → Settings** for **Look** (theme and shortcuts), **Features** (feature toggles and updates), **AI** (providers, keys, and chat history), and **Account** (sync, backup, account deletion).
 
+With **Settings → Features → Auto-update** enabled, LockInLah reloads after five idle seconds when it finds a release. Background tabs can update while the browser lets them run. A closed app checks for the latest version the next time it opens online.
+
 In **Settings → Account → Backup and restore**, download a copy of your projects, trackers and quiz progress. Use **Restore backup** to open a LockInLah backup. Restoring can replace tracker entries and progress. Download a current copy first.
 
 Open **All → All projects timeline → Weekly Classes** to see the current week. In **Display options**, choose whether to show class details or hide PEM, E-learning and days without lessons. Recess appears between scheduled lessons. Tap a weekday to open its full schedule.

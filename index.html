@@ -15611,14 +15611,26 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const UPD={base:null,last:0,ready:false,idleAt:Date.now(),tick:null,reloading:false};
+const APP_SHELL_VERSION=36; // Keep in step with the app shell cache in sw.js.
+const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
 const UPD_AUTO_KEY='rq-auto-update-enabled';
 const updAutoOn=()=>ls.get(UPD_AUTO_KEY,false)===true;
 const pageHash=t=>{let h=5381;for(let i=0;i<t.length;i++)h=(h*33^t.charCodeAt(i))>>>0;return h};
+function updateBlocker(){
+  if(typeof bonusExport!=='undefined'&&bonusExport?.running)return 'Paused while export runs.';
+  if((VIEW==='live'&&liveGame?.room)||(VIEW==='arcade'&&(KK.run||RH.run))||
+     (VIEW==='mic-remote'&&KM.localStream))return 'Paused until your session ends.';
+  return '';
+}
 async function doUpdateReload(automatic=false){
   if(UPD.reloading)return;UPD.reloading=true;stopUpdateAuto();
-  try{await fetch(location.pathname,{cache:'reload',credentials:'same-origin'})}catch(er){}
-  if(automatic&&(!updAutoOn()||UPD.later>Date.now())){UPD.reloading=false;syncUpdatePop();return}
+  const lastActivity=UPD.idleAt;
+  try{await fetch(location.pathname,{cache:'reload',credentials:'same-origin',signal:AbortSignal.timeout(8000)})}catch{}
+  if(automatic&&(!updAutoOn()||UPD.later>Date.now()||updateBlocker()||UPD.idleAt!==lastActivity)){
+    UPD.reloading=false;
+    if(updAutoOn()&&!(UPD.later>Date.now()))startUpdateAuto();
+    return;
+  }
   location.reload();
 }
 function stopUpdateAuto(){if(UPD.tick){clearInterval(UPD.tick);UPD.tick=null}}
@@ -15627,7 +15639,8 @@ function syncUpdatePop(){
   const on=updAutoOn(),sub=p.querySelector('.upd-tx small'),bar=p.querySelector('.upd-bar i');
   if(!sub)return;
   if(!on||p.hidden){sub.textContent='Reload for the latest version.';if(bar)bar.style.width='0%';return}
-  if(typeof bonusExport!=='undefined'&&bonusExport?.running){sub.textContent='Paused while export runs.';if(bar)bar.style.width='100%';return}
+  const blocker=updateBlocker();
+  if(blocker){UPD.idleAt=Date.now();sub.textContent=blocker;if(bar)bar.style.width='100%';return}
   const left=Math.max(0,5-Math.floor((Date.now()-UPD.idleAt)/1000));
   if(bar)bar.style.width=(left/5*100)+'%';
   if(left<=0){sub.textContent='Reloading now…';doUpdateReload(true);return}
@@ -15646,18 +15659,24 @@ function startUpdateAuto(){
 {let lastMove=0;const markActive=()=>{UPD.idleAt=Date.now();if(UPD.tick)syncUpdatePop()};
   for(const ev of ['pointerdown','keydown','wheel','touchstart','input'])document.addEventListener(ev,markActive,{passive:true,capture:true});
   document.addEventListener('mousemove',()=>{const n=Date.now();if(n-lastMove>400){lastMove=n;markActive()}},{passive:true});}
-async function checkForUpdate(){
-  if(UPD.ready||!/^https?:$/.test(location.protocol)||Date.now()-UPD.last<60000)return;
-  UPD.last=Date.now();
+async function checkForUpdate(onReturn=false){
+  const now=Date.now();
+  if(UPD.ready||UPD.checking||!/^https?:$/.test(location.protocol)||now-UPD.last<(onReturn?5000:60000))return;
+  UPD.last=now;UPD.checking=true;
   try{
-    const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store',credentials:'omit'});
-    if(!r.ok)return;const h=pageHash(await r.text());
-    if(UPD.base==null){UPD.base=h;return}
-    if(h!==UPD.base){
+    const r=await fetch(location.pathname+'?v='+now,{cache:'no-store',credentials:'omit',signal:AbortSignal.timeout(10000)});
+    if(!r.ok)return;
+    const html=await r.text();
+    if(!html.includes('function checkForUpdate('))return;
+    const version=Number(html.match(/const APP_SHELL_VERSION=(\d+)/)?.[1]||0);
+    const hash=pageHash(html);
+    if((version&&version!==APP_SHELL_VERSION)||(UPD.base!=null&&hash!==UPD.base)){
       UPD.ready=true;
       showUpdate();
     }
-  }catch(e){}
+    UPD.base=hash;
+  }catch{}
+  finally{UPD.checking=false}
 }
 /* a new version: a small popup at the top on every screen size; "Later" hides it for 30 minutes; optional 5s inactive auto-reload */
 function showUpdate(){
@@ -15672,11 +15691,16 @@ function showUpdate(){
 }
 /* refresh the browser's own copy first, or a reload within ~10 min can show the old page again */
 document.addEventListener('click',e=>{if(!e.target.closest('[data-upd]'))return;doUpdateReload()});
-document.addEventListener('visibilitychange',()=>{
-  if(document.hidden)return;
-  if(UPD.ready&&document.querySelector('.upd-pop[hidden]'))showUpdate();
-  else checkForUpdate();
-});
+function checkUpdateOnReturn(){
+  if(UPD.ready){
+    if(document.querySelector('.upd-pop[hidden]'))showUpdate();
+    else syncUpdatePop();
+  }else void checkForUpdate(true);
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdateOnReturn()});
+window.addEventListener('focus',checkUpdateOnReturn);
+window.addEventListener('pageshow',checkUpdateOnReturn);
+window.addEventListener('online',checkUpdateOnReturn);
 setInterval(checkForUpdate,5*60000);checkForUpdate();
 function webTabs(cur){
   /* the Character tab is now the Character question type inside Scene & Opening (with an optional anime name) */
@@ -26554,7 +26578,8 @@ window.addEventListener('online',()=>{
   if(SY.user)syncPush();
 });
 if(appCanInstall()){
-  appInstall.worker=navigator.serviceWorker.register('./sw.js').catch(()=>null);
+  appInstall.worker=navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(()=>null);
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{UPD.last=0;checkUpdateOnReturn()});
   navigator.serviceWorker.addEventListener('message',event=>{
     if(event.data==='open-notifs'&&SY.user&&!SY.user.isAnonymous){ntOpenModal('notifs');return}
     if(event.data==='open-timeline'&&SY.user&&!SY.user.isAnonymous){timetablePage()}
@@ -26576,7 +26601,7 @@ function featuresSettings(){
   const autoUpd=updAutoOn();
   const cards=[
     ...FEAT_INFO.map(([k,name,what,ico,kw])=>({k,name,what,ico,kw,on:!!FEAT[k],act:'feat',v:k})),
-    {k:'auto-upd',name:'Auto-update',what:'Auto-reload after 5s idle when updated',ico:'clock',kw:'auto update reload version inactive',on:autoUpd,act:'upd-auto',v:''}
+    {k:'auto-upd',name:'Auto-update',what:'Apply updates automatically when idle, including in background tabs',ico:'clock',kw:'auto update reload version inactive',on:autoUpd,act:'upd-auto',v:''}
   ];
   const q=FEAT_Q.trim().toLowerCase();
   const shown=q?cards.filter(c=>(c.name+' '+c.what+' '+c.kw).toLowerCase().includes(q)):cards;
@@ -26591,7 +26616,7 @@ app.addEventListener('input',e=>{
   const autoUpd=updAutoOn();
   const cards=[
     ...FEAT_INFO.map(([k,name,what,ico,kw])=>({k,name,what,ico,kw,on:!!FEAT[k],act:'feat',v:k})),
-    {k:'auto-upd',name:'Auto-update',what:'Auto-reload after 5s idle when updated',ico:'clock',kw:'auto update reload version inactive',on:autoUpd,act:'upd-auto',v:''}
+    {k:'auto-upd',name:'Auto-update',what:'Apply updates automatically when idle, including in background tabs',ico:'clock',kw:'auto update reload version inactive',on:autoUpd,act:'upd-auto',v:''}
   ];
   const q=FEAT_Q.trim().toLowerCase();
   const shown=q?cards.filter(c=>(c.name+' '+c.what+' '+c.kw).toLowerCase().includes(q)):cards;
