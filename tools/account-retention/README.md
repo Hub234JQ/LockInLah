@@ -2,7 +2,24 @@
 
 **Account retention** runs from GitHub Actions every six hours when configured. The job uses the latest Firebase member heartbeat, Google sign-in, or Firebase token refresh. A return visit starts a new inactivity period. Administrators, externally disabled accounts, guests and accounts without a verified email or reliable activity are excluded.
 
-For setup, a repository administrator adds the following in **Settings → Secrets and variables → Actions**.
+## 1. Give GitHub read-only Firebase access
+
+1. Open [Google Cloud service accounts for LockInLah](https://console.cloud.google.com/iam-admin/serviceaccounts?project=revision-quiz-aab03). Create a dedicated service account called `lockinlah-retention`.
+2. In [LockInLah IAM](https://console.cloud.google.com/iam-admin/iam?project=revision-quiz-aab03), grant it **Firebase Authentication Viewer** and **Cloud Datastore Viewer** for the audit. Firestore access uses the Cloud Datastore IAM roles.
+3. Open that service account’s **Keys → Add key → Create new key → JSON**. Put the complete JSON in the GitHub Actions secret shown below. If your Google Cloud organization blocks service-account keys, ask the project administrator to configure an approved credential before continuing.
+4. Add the GitHub Actions variable `LOCKINLAH_RETENTION_MODE` with value `audit`. Then open [Actions → Account retention](https://github.com/Hub234JQ/LockInLah/actions/workflows/account-retention.yml), choose **Run workflow**, and select **main**. Check the run log for aggregate eligibility counts.
+
+## 2. Set up the reminder sender
+
+1. Open [Resend Domains](https://resend.com/domains), add a domain or subdomain you control, and copy the DNS records Resend supplies into your DNS provider. Wait for **Verified**. You need a domain you can edit. The public `github.io` address does not supply that DNS access.
+2. Create a [Resend API key](https://resend.com/api-keys) with permission to send reminders and retrieve their delivery status. Add the key and a From address on the verified domain using the GitHub names below.
+3. Grant the service account **Cloud Datastore User** so the job can record reminders and delivery status. Change `LOCKINLAH_RETENTION_MODE` to `remind` when you’re ready to email eligible users.
+4. When you want automatic cleanup, grant **Firebase Authentication Admin** and keep **Cloud Datastore User**. Set the mode to `enforce`. The one-year inactivity threshold and 30-day delivered-notice grace period apply to every eligible account.
+
+## GitHub Actions settings
+
+Add these in [Settings → Secrets and variables → Actions](https://github.com/Hub234JQ/LockInLah/settings/secrets/actions). Keep the JSON credential and API key in **Secrets**.
+
 
 | Kind | Name | Value |
 | --- | --- | --- |

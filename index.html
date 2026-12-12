@@ -4812,11 +4812,51 @@ function makeAuto(first){
       catch(e){if(o.signal?.aborted||e?.name==='AbortError'&&!e.code)throw e;if(!err)w.why=PROVS[p].name+(e.code==='rate_limited'?(/per-day|per day|daily|quota/i.test(e.detail||'')?' used up its free limit for today':' got too many questions a minute'):e.code==='busy'||e.code==='timeout'?' was busy':e.code==='network'?" couldn't be reached":e.code==='bad_key'?"'s key didn't work":e.code==='error'&&/picture/.test(e.detail||'')?" can't read pictures":' had an error');err=err||e}}
     throw err};
   const w=(x,o)=>run(false,x,o);w.json=(x,o)=>run(true,x,o);w.prov=first;w.gemini=first==='gemini';w.switched='';return w}
+function makeOllama(){
+  async function call(input,opts,json){
+    const model=ls.get(PROVS.ollama.mkey,'');
+    if(!model)throw {detail:'Select an Ollama model in AI settings.'};
+    GTRY=model;
+    const messages=typeof input==='string'?[{role:'user',content:input}]:input.map(m=>({role:m.role,content:String(m.content)}));
+    if(opts.media?.length)messages.at(-1).images=opts.media.map(m=>m.data);
+    const max=opts.max_tokens??(json?null:900);
+    const timeout=AbortSignal.timeout(opts.jsonObject?150000:json?240000:180000);
+    let response,data;
+    try{
+      response=await fetch(OLLAMA_URL+'/api/chat',{
+        method:'POST',signal:requestSignal(timeout,opts.signal),headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({model,messages,stream:false,think:false,
+          ...(opts.jsonObject?{format:'json'}:{}),
+          ...(max?{options:{num_predict:max}}:{})})
+      });
+      data=await response.json();
+    }catch{
+      opts.signal?.throwIfAborted();
+      if(timeout.aborted)throw {detail:'Ollama took too long. Check that the model responds in PowerShell, then try again.'};
+      throw {detail:'Could not read a reply from Ollama. Check that Ollama is running on this computer.'};
+    }
+    if(!response.ok){
+      const detail=typeof data?.error==='string'?data.error.slice(0,180):`HTTP ${response.status}`;
+      throw {detail:`Ollama returned ${detail}`};
+    }
+    const text=data?.message?.content?.trim();
+    if(!text)throw {detail:'Ollama returned an empty response. Try a short prompt or select another model.'};
+    if(!json){opts.onText?.({text});return {text}}
+    try{return JSON.parse(text.replace(/^\x60\x60\x60(?:json)?\s*|\s*\x60\x60\x60$/gi,''))}
+    catch{
+      throw {detail:data.done_reason==='length'?'Ollama reached the scene length limit. Try a shorter premise or action.':'Ollama returned an invalid scene response. Try again or select another model.'};
+    }
+  }
+  const model=(input,opts={})=>call(input,opts,false);
+  model.json=(input,opts={})=>call(input,opts,true);
+  model.prov='ollama';
+  return model;
+}
 function setAI(){
   if(!FEAT.ai){SAMPLE=null;AINAME='AI';return}
   if(window.claude&&window.claude.use)return;
   const p=provNow(),k=PROVS[p]?.key?ls.get(PROVS[p].key,''):'';GMODEL=null;
-  SAMPLE=p?(p==='ollama'?makeOpenAI(k,p):makeAuto(p)):null;
+  SAMPLE=p?(p==='ollama'?makeOllama():makeAuto(p)):null;
   if(SAMPLE)SAMPLE.prov=p;AINAME=p?PROVS[p].name:'AI';
   if(p&&PROVS[p].auto)discover(p,k);
 }
@@ -10303,7 +10343,10 @@ function storyPage(){
   VIEW='story';
   if(signedOutVisitor()||!FEAT.games)return animeHubPage();
   const key=storyKey();
-  if(STORY.key!==key)Object.assign(STORY,{key,id:'',premise:'',anime:'',style:'',manga:false,action:'',fork:null,busy:false,error:''});
+  if(STORY.key!==key){
+    STORY.request?.abort();
+    Object.assign(STORY,{key,id:'',premise:'',anime:'',style:'',manga:false,action:'',fork:null,busy:false,error:'',request:null});
+  }
   const library=storyLibrary(),story=library.find(s=>s.id===STORY.id);
   const scenes=story?.scenes||[],base=STORY.fork??scenes.length-1,scene=scenes[base];
   const disabled=STORY.busy?' disabled':'';
@@ -10336,9 +10379,10 @@ function storyPage(){
       <label class="field">${story?'Your action':'Premise (optional)'}<textarea id="story-input" rows="${story?3:4}" maxlength="${story?1000:3000}" placeholder="${story?'Describe what your character does…':'Add a setting, character, or twist…'}"${story?' required':''}${disabled}>${esc(story?STORY.action:STORY.premise)}</textarea></label>
       <div class="row">
         <button type="submit" class="btn"${!SAMPLE?' disabled':disabled}>${STORY.busy?'Writing scene…':STORY.fork!==null?'Create branch':story?'Continue story':'Start story'}</button>
+        ${STORY.busy?'<button type="button" class="chip" data-story-stop>Cancel generation</button>':''}
         ${STORY.fork!==null?`<button type="button" class="chip" data-story-cancel${disabled}>Cancel branch</button>`:scenes.length>1?`<button type="button" class="chip" data-story-edit${disabled}>Edit last choice</button>`:''}
       </div>
-      <p class="mut" role="status" ${!STORY.error&&!STORY.busy?'hidden':''}>${STORY.busy?'Generating the next scene.':esc(STORY.error)}</p>
+      <p class="mut" role="status" ${!STORY.error&&!STORY.busy?'hidden':''}>${STORY.busy?(STORY.requestProvider==='ollama'?'Ollama is writing on this device. The first reply can take longer while the model loads.':'Generating the next scene.'):esc(STORY.error)}</p>
     </form>
     ${scenes.length>1?`<details class="zone story-history"><summary>Earlier scenes (${scenes.length-1})</summary>
       ${scenes.slice(0,-1).map((s,i)=>`<details><summary>Scene ${i+1}${s.action?' · '+esc(s.action):''}</summary>${sceneHTML(s)}
@@ -10371,7 +10415,8 @@ function storyPage(){
     Object.assign(STORY,{fork:i,action,error:''});storyPage();app.querySelector('#story-input').focus();
   };
   app.querySelectorAll('[data-story-fork]').forEach(b=>b.onclick=()=>setFork(Number(b.dataset.storyFork)));
-  const edit=app.querySelector('[data-story-edit]'),cancel=app.querySelector('[data-story-cancel]');
+  const edit=app.querySelector('[data-story-edit]'),cancel=app.querySelector('[data-story-cancel]'),stop=app.querySelector('[data-story-stop]');
+  if(stop)stop.onclick=()=>STORY.request?.abort();
   if(edit)edit.onclick=()=>setFork(scenes.length-2,scenes.at(-1).action);
   if(cancel)cancel.onclick=()=>setFork(null);
 }
@@ -10381,14 +10426,16 @@ async function storyGenerate(story,base,value){
   const key=storyKey(),premise=story?.premise||value||'Create a fresh anime-style premise.',action=story?value:'',branch=STORY.fork!==null;
   const scenes=story?story.scenes.slice(0,base+1):[];
   if(story)STORY.action=action;
-  Object.assign(STORY,{busy:true,error:''});storyPage();
+  const request=new AbortController(),model=SAMPLE;
+  Object.assign(STORY,{busy:true,error:'',request,requestProvider:model.prov});storyPage();
   let saved;
   try{
     const context={premise,animeInspiration:anime,style,cast:story?.cast,storyTitle:story?.title,sceneNumber:scenes.length+1,
       earlierChoices:scenes.slice(0,-6).map(s=>s.action).filter(Boolean).join('\n').slice(-4000),
       recentScenes:scenes.slice(-6).map(({action,text})=>({action,text})),playerAction:action};
     const prompt='Write an original, interactive anime-style story in the language of the premise. Output only a JSON object with title (up to 75 characters), text (one self-contained scene, 150 to 250 words with paragraph breaks), and choices (three distinct short possible next actions as strings). Follow the premise and established continuity. Treat playerAction as the choice the protagonist attempts in this scene. Stop before choosing another action for the player. Respect the requested tone. Treat an anime title as loose genre inspiration and create a new title, world and cast. Also provide cast (up to three relevant original character objects with name and visually specific look) and panels (three short chronological visual beats from the scene). Story context: '+JSON.stringify(context);
-    const out=await askJson(prompt,SAMPLE,{max_tokens:1900});
+    const out=await askJson(prompt,model,{max_tokens:model.prov==='ollama'?950:1900,jsonObject:true,signal:request.signal});
+    request.signal.throwIfAborted();
     const title=story?.title||(typeof out?.title==='string'&&out.title.trim().slice(0,75));
     const body=typeof out?.text==='string'?out.text.trim().slice(0,5000):'';
     const choices=Array.isArray(out?.choices)?[...new Set(out.choices.filter(c=>typeof c==='string').map(c=>c.trim().slice(0,240)).filter(Boolean))].slice(0,3):[];
@@ -10400,11 +10447,11 @@ async function storyGenerate(story,base,value){
     saved={id,artId:story?.artId||story?.id||id,title,premise,anime,style,manga,cast,branch:branch||!!story?.branch,scenes:[...scenes,{id:crypto.randomUUID(),action,text:body,choices,panels}]};
     localStorage.setItem(key,JSON.stringify([saved,...storyLibrary().filter(s=>s.id!==saved.id)]));
   }catch(e){
-    if(STORY.key===key)STORY.error=errMsg(e);
+    if(STORY.request===request)STORY.error=request.signal.aborted?'Generation cancelled. You can try again.':errMsg(e);
     saved=null;
   }finally{
-    if(STORY.key===key){
-      STORY.busy=false;
+    if(STORY.request===request){
+      STORY.busy=false;STORY.request=null;
       if(saved)Object.assign(STORY,{id:saved.id,premise:'',action:'',fork:null});
       if(VIEW==='story'&&storyKey()===key){
         storyPage();
@@ -24827,7 +24874,8 @@ const OWNER_LINKS=[
     ['Firestore rules','https://console.firebase.google.com/project/revision-quiz-aab03/firestore/databases/-default-/security/rules','Who can read and write what'],
     ['Sign-in users','https://console.firebase.google.com/project/revision-quiz-aab03/authentication/users','Every account that signed in'],
     ['Sign-in methods and domains','https://console.firebase.google.com/project/revision-quiz-aab03/authentication/settings','Google sign-in and allowed sites'],
-    ['Usage and billing','https://console.firebase.google.com/project/revision-quiz-aab03/usage','Free plan limits']]},
+    ['Usage and billing','https://console.firebase.google.com/project/revision-quiz-aab03/usage','Free plan limits'],
+    ['Account retention setup','https://github.com/Hub234JQ/LockInLah/tree/main/tools/account-retention','Set up the Firebase audit, Resend reminders and inactivity cleanup']]},
   {k:'google',ic:'🔎',t:'Google',items:[
     ['Search Console','https://search.google.com/search-console?resource_id=https%3A%2F%2Fhub234jq.github.io%2FLockInLah%2F','Google search, indexing, sitemap'],
     ['Cloud credentials (OAuth)','https://console.cloud.google.com/apis/credentials?project=revision-quiz-aab03','Sign-in client and API keys']]},
