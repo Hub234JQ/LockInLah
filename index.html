@@ -25200,41 +25200,11 @@ if(appCanInstall()){
     if(event.data==='open-timeline'&&SY.user&&!SY.user.isAnonymous){timetablePage()}
   });
 }
-const REMINDERS='amlq-sync-timeline-reminders',REMINDER_HISTORY='amlq-sync-timeline-notified';
+const REMINDERS='amlq-sync-timeline-reminders';
 const REMINDER_OFFER='rq-timeline-reminder-offer';
 let reminderMessage='';
 const remindersAvailable=()=>appCanInstall()&&'Notification' in window;
-let checkingReminders=false;
-async function checkTimelineReminders(){
-  if(checkingReminders||!SY.user||SY.user.isAnonymous||!remindersAvailable()||!ls.get(REMINDERS,false)||Notification.permission!=='granted')return;
-  const user=SY.user,today=ovIso(new Date()),previous=ls.get(REMINDER_HISTORY,null);
-  const seen=new Set(previous?.today===today?previous.ids:[]);
-  const projects=[...(AMLON?['aml']:[]),...PROJS.map(project=>project.id)];
-  const due=[];
-  for(const project of projects){
-    const events=ls.get('amlq-timeline:'+project,[]);
-    if(!Array.isArray(events))continue;
-    for(const entry of events){
-      if(!entry||typeof entry.title!=='string'||!ovValidDate(entry.date))continue;
-      const days=ovIn(entry.date),key=JSON.stringify([project,entry.id,entry.date]);
-      if(days>=0&&days<=1&&!seen.has(key))due.push({key,entry,days});
-    }
-  }
-  if(!due.length)return;
-  checkingReminders=true;
-  try{
-    await appInstall.worker;
-    const worker=await navigator.serviceWorker.getRegistration();
-    if(!worker?.active||user!==SY.user||!ls.get(REMINDERS,false))return;
-    due.sort((a,b)=>a.days-b.days);
-    const text=due.slice(0,3).map(({entry,days})=>(days?'Tomorrow':'Today')+' · '+entry.title).join('\n');
-    await worker.showNotification('LockInLah · Timeline', {body:text+(due.length>3?'\n+'+(due.length-3)+' more':''),tag:'revision-quiz-timeline',icon:'./icons/icon-192.png',badge:'./icons/badge-96.png'});
-    if(user===SY.user){
-      due.forEach(({key})=>seen.add(key));
-      ls.set(REMINDER_HISTORY,{today,ids:[...seen]});
-    }
-  }catch{}finally{checkingReminders=false}
-}
+function checkTimelineReminders(){ntCheckReminders()}
 const FEAT_INFO=[
   ['ai','AI','Revi chat, AI questions & timetable import','bot','ai revi chat gemini openrouter'],
   ['games','Games','Anime Quiz, Chess, Puzzles, K Sing & coins','gamepad','games anime chess puzzles karaoke k sing rhythm'],
@@ -25271,7 +25241,7 @@ function timelineRemindersSettings(){
   if(!remindersAvailable()||!SY.user||SY.user.isAnonymous)return '';
   const on=ls.get(REMINDERS,false)===true&&Notification.permission==='granted';
   return `<div class="gap"></div><section class="zone"><div class="set-row">
-    <div><h3>Timetable reminders</h3><p class="mut">Get a notification for dates today and tomorrow while LockInLah is open.</p></div>
+    <div><h3>Timetable reminders</h3><p class="mut">Get timetable notifications at the times selected in Alert Settings.</p></div>
     <button class="chip ${on?'on':''}" aria-pressed="${on}" data-a="timeline-reminders" aria-label="Timetable reminders">${on?'On':'Off'}</button>
     </div><p class="mut" role="status">${esc(reminderMessage)}</p></section>`;
 }
@@ -25281,7 +25251,7 @@ function offerTimelineReminders(){
   const key=REMINDER_OFFER+':'+user.uid;
   if(ls.get(key,false))return;
   ls.set(key,true);
-  showModal('Turn on timetable reminders?','LockInLah can notify you about dates today and tomorrow while the app is open. You can change this anytime in Settings → Features.','Turn on',()=>setTimelineReminders(true),false,undefined,'Later');
+  showModal('Turn on timetable reminders?','LockInLah can notify you about upcoming timetable dates. You can change this anytime in Settings → Features.','Turn on',()=>setTimelineReminders(true),false,undefined,'Later');
 }
 async function setTimelineReminders(enabled){
   if(!remindersAvailable()||!SY.user||SY.user.isAnonymous)return;
@@ -25297,12 +25267,10 @@ async function setTimelineReminders(enabled){
     reminderMessage=permission==='granted'?'Timetable reminders are on.':'Allow notifications for LockInLah in your browser or device settings.';
     if(permission==='granted')checkTimelineReminders();
   }
+  ntQueuePushSync();
   if(VIEW==='settings')settings();
   else if(VIEW==='overview'){OV.msg=reminderMessage;overviewPage()}
 }
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkTimelineReminders()});
-window.addEventListener('focus',checkTimelineReminders);
-setInterval(checkTimelineReminders,5*60*1000);
 let quizUiDay=ovIso(new Date());
 function checkQuizDay(){
   const day=ovIso(new Date());
@@ -25426,7 +25394,7 @@ async function ntFireBrowserNotif(title,body,opts={}){
     icon:'./icons/icon-192.png',
     badge:'./icons/badge-96.png',
     tag:opts.tag||'lockinlah-reminder',
-    renotify:true,
+    renotify:false,
     vibrate:[160,80,160],
     data:{open:opts.open||'notifs'}
   };
@@ -25435,12 +25403,22 @@ async function ntFireBrowserNotif(title,body,opts={}){
     try{
       if(appInstall?.worker)await appInstall.worker;
       const reg=await navigator.serviceWorker.getRegistration();
-      if(reg?.active){await reg.showNotification(title,payload);return true}
+      if(reg?.active){
+        const channel=new MessageChannel();
+        const handled=await new Promise(resolve=>{
+          const timeout=setTimeout(()=>{channel.port1.close();resolve(false)},2500);
+          channel.port1.onmessage=event=>{clearTimeout(timeout);channel.port1.close();resolve(event.data===true)};
+          reg.active.postMessage({type:'show-reminder',title,...payload,open:payload.data.open},[channel.port2]);
+        });
+        if(handled)return true;
+        await reg.showNotification(title,payload);
+        return true;
+      }
     }catch{}
   }
   try{new Notification(title,{body,icon:'./icons/icon-192.png',tag:payload.tag});return true}catch{return false}
 }
-const NT_LEAD_KEY='amlq-nt-leads',NT_SENT_KEY='amlq-nt-sent-v2';
+const NT_LEAD_KEY='amlq-nt-reminder-times',NT_LEGACY_LEAD_KEY='amlq-nt-leads',NT_SENT_KEY='amlq-nt-sent-v2';
 const NT_PUSH_URL_KEY='amlq-push-worker-url',NT_PUSH_DEFAULT_URL='https://lockinlah-push.qiqi-kjqkjq.workers.dev';
 const NT_VAPID_PUB='BGVo1ozX5giTQEo2NSMMX8am9QZeIIbBv1Sd2dlueahtd5tGpGSRW1A6aU2CjKPQaaCdsDdp8sVQEjDM_fCxS3s';
 function ntPushUrl(){return String(ls.get(NT_PUSH_URL_KEY,NT_PUSH_DEFAULT_URL)||'').trim().replace(/\/+$/,'')}
@@ -25456,10 +25434,7 @@ function ntBuildPushSchedule(){
   const nowMs=Date.now(),leads=ntLeadMins(),out=[];
   const pushFor=(uid,title,sub,dateIso,timeStr,openDest)=>{
     if(!dateIso)return;
-    const dueMs=new Date(dateIso+'T'+(timeStr||'09:00')+':00').getTime();
-    if(!Number.isFinite(dueMs))return;
-    for(const lm of leads){
-      const fireAt=dueMs-lm*60000;
+    for(const {lead:lm,fire:fireAt} of ntReminderTimes(dateIso,timeStr,leads)){
       if(fireAt<nowMs-60000||fireAt>nowMs+30*86400000)continue;
       const lbl=ntLeadLabel(lm);
       const body=`${title}${timeStr?' · '+(timeStr==='23:59'?'23:59':ntFmtTime12(timeStr)||timeStr):''}${sub?' ('+sub+')':''}`;
@@ -25467,7 +25442,7 @@ function ntBuildPushSchedule(){
     }
   };
   for(const it of ntLoad()){if(!it.done&&it.day)pushFor('n-'+it.id,it.text,'My Note',it.day,it.time||'','notifs')}
-  if(ntLinkTT()){
+  if(ntLinkTT()&&ls.get(REMINDERS,true)){
     for(const e of ntUpcomingTimetable()){
       if(ovIsDone(e)||!e.date)continue;
       pushFor('t-'+(e._pid||'')+'-'+(e.id||e.title),e.title,`${e._pname?e._pname+' · ':''}${OV_KINDS[e.kind]||'Event'}`,e.date,e.time||'','timeline');
@@ -25476,7 +25451,7 @@ function ntBuildPushSchedule(){
   return out.sort((a,b)=>a.fireAt-b.fireAt).slice(0,120);
 }
 let NT_PUSH_SYNC_T=null;
-async function ntSyncBackgroundPush({interactive=false,test=false}={}){
+async function ntSyncBackgroundPush(){
   const base=ntPushUrl();
   if(!base||!('serviceWorker' in navigator)||!('PushManager' in window))return {ok:false,reason:'unconfigured'};
   if(!('Notification' in window)||Notification.permission!=='granted')return {ok:false,reason:'perm'};
@@ -25491,10 +25466,10 @@ async function ntSyncBackgroundPush({interactive=false,test=false}={}){
     const idTok=SY.user&&!SY.user.isAnonymous?await SY.user.getIdToken():'';
     if(!idTok)return {ok:false,reason:'not-signed-in'};
     const items=ntBuildPushSchedule();
-    const res=await fetch(base+(test?'/test':'/subscribe'),{
+    const res=await fetch(base+'/subscribe',{
       method:'POST',
       headers:{'Content-Type':'application/json','Authorization':'Bearer '+idTok},
-      body:JSON.stringify(test?{subscription:sub.toJSON(),title:'LockInLah · Background Push',body:'Works even when the app is completely closed!',open:'notifs'}:{subscription:sub.toJSON(),items})
+      body:JSON.stringify({subscription:sub.toJSON(),items})
     });
     const j=await res.json().catch(()=>({}));
     return {ok:res.ok&&!!j.ok,count:j.count??items.length,status:res.status};
@@ -25504,13 +25479,26 @@ function ntQueuePushSync(){
   clearTimeout(NT_PUSH_SYNC_T);
   NT_PUSH_SYNC_T=setTimeout(()=>{ntSyncBackgroundPush().catch(()=>{})},1500);
 }
-const NT_LEAD_OPTS=[[0,'At time'],[15,'15 min'],[60,'1 hr'],[180,'3 hrs'],[1440,'1 day'],[2880,'2 days']];
+const NT_LEAD_OPTS=[[0,'At event time'],[15,'15 minutes before'],[60,'1 hour before'],[180,'3 hours before'],['today','On the day at 9 AM or earlier'],[1440,'1 day before'],[2880,'2 days before']];
 function ntLeadMins(){
   const raw=ls.get(NT_LEAD_KEY,null);
-  if(Array.isArray(raw)&&raw.length)return raw.map(Number).filter(n=>Number.isFinite(n)&&n>=0);
-  return [0,60,1440];
+  const valid=Array.isArray(raw)?NT_LEAD_OPTS.map(([v])=>v).filter(v=>raw.includes(v)):[];
+  if(valid.length)return valid;
+  const previous=ls.get(NT_LEGACY_LEAD_KEY,null);
+  return Array.isArray(previous)&&previous.length===1&&NT_LEAD_OPTS.some(([v])=>v===previous[0])?previous:[60];
+}
+function ntReminderTimes(date,time,leads){
+  const due=new Date(date+'T'+(time||'09:00')+':00').getTime();
+  if(!Number.isFinite(due))return [];
+  const byTime=new Map();
+  for(const lead of leads){
+    const fire=lead==='today'?Math.min(due,new Date(date+'T09:00:00').getTime()):due-lead*60000;
+    if(!byTime.has(fire))byTime.set(fire,{lead,fire});
+  }
+  return [...byTime.values()].sort((a,b)=>b.fire-a.fire);
 }
 function ntLeadLabel(mins){
+  if(mins==='today')return 'Today';
   if(mins<=0)return 'Due now';
   if(mins<60)return `In ${mins} min`;
   if(mins<1440)return `In ${Math.round(mins/60)} hr${mins>=120?'s':''}`;
@@ -25519,7 +25507,7 @@ function ntLeadLabel(mins){
 }
 function ntCheckReminders(){
   if(!ENTERED||VIEW==='gate')return;
-  const now=new Date(),nowMs=now.getTime(),today=ovIso(now);
+  const nowMs=Date.now();
   const leads=ntLeadMins();
   const sentObj=ls.get(NT_SENT_KEY,{});
   const sent=sentObj&&typeof sentObj==='object'?{...sentObj}:{};
@@ -25528,21 +25516,19 @@ function ntCheckReminders(){
   for(const k of Object.keys(sent)){if((sent[k]||0)<cutoff){delete sent[k];sentChanged=true}}
   const checkItem=(uid,title,sub,dateIso,timeStr,openDest,popObj)=>{
     if(!dateIso)return;
-    const dueMs=new Date(dateIso+'T'+(timeStr||'09:00')+':00').getTime();
-    if(!Number.isFinite(dueMs))return;
-    for(const lm of leads){
-      const fireMs=dueMs-lm*60000;
-      const key=`${uid}@${dateIso}@${timeStr||'09:00'}@${lm}`;
-      if(sent[key])continue;
-      if(nowMs>=fireMs&&nowMs<=dueMs+12*3600000){
-        sent[key]=nowMs;sentChanged=true;
-        const lbl=ntLeadLabel(lm);
-        const body=`${title}${timeStr?' · '+(timeStr==='23:59'?'23:59':ntFmtTime12(timeStr)||timeStr):''}${sub?' ('+sub+')':''}`;
-        ntPushLog(lbl,body,openDest==='timeline'?'Timetable':'Reminder');
-        ntFireBrowserNotif(`LockInLah · ${lbl}`,body,{tag:`rem-${uid}-${lm}`,open:openDest});
-        if(lm===0||lm<=60)ntShowPop(popObj||{text:body});
-      }
-    }
+    const prefix=`${uid}@${dateIso}@${timeStr||'09:00'}@`;
+    if(leads.length===1&&Object.keys(sent).some(key=>key.startsWith(prefix)))return;
+    const due=ntReminderTimes(dateIso,timeStr,leads).filter(({fire})=>nowMs>=fire&&nowMs<=fire+12*3600000);
+    if(!due.length)return;
+    const key=prefix+due[0].lead;
+    if(sent[key])return;
+    due.forEach(({lead})=>{sent[prefix+lead]=nowMs});
+    sentChanged=true;
+    const lbl=ntLeadLabel(due[0].lead);
+    const body=`${title}${timeStr?' · '+(timeStr==='23:59'?'23:59':ntFmtTime12(timeStr)||timeStr):''}${sub?' ('+sub+')':''}`;
+    ntPushLog(lbl,body,openDest==='timeline'?'Timetable':'Reminder');
+    ntFireBrowserNotif(`LockInLah · ${lbl}`,body,{tag:'rem-'+key,open:openDest})
+      .then(delivered=>{if(!delivered)ntShowPop(popObj||{text:body})});
   };
   /* My Notes */
   const list=ntLoad();
@@ -25551,7 +25537,7 @@ function ntCheckReminders(){
     checkItem('n-'+it.id,it.text,'My Note',it.day,it.time||'','notifs',it);
   }
   /* Linked Timetable alerts */
-  if(ntLinkTT()){
+  if(ntLinkTT()&&ls.get(REMINDERS,true)){
     const ttList=ntUpcomingTimetable();
     for(const e of ttList){
       if(ovIsDone(e)||!e.date)continue;
@@ -25578,7 +25564,6 @@ function ntNotifBarHTML(){
     }</div>
     <div class="nt-bar-r">
       ${nPerm==='default'?'<button type="button" class="btn" style="min-height:30px;padding:3px 11px;font-size:12px;border-radius:8px" data-nt="perm">Enable</button>':''}
-      ${nPerm==='granted'?'<button type="button" class="chip nt-pre" data-nt="test-notif" title="Send a test notification to this device">Test</button>':''}
     </div>
   </div>`;
 }
@@ -25592,7 +25577,7 @@ function ntOpenModal(startFilter='all'){
   document.getElementById('nt-bd')?.remove();
   const bd=document.createElement('div');bd.id='nt-bd';bd.className='ov-mbd';
   let tab=['all','tt','notes'].includes(startFilter)?startFilter:'all';
-  let showCfg=false;
+  let showCfg=false, multiple=ntLeadMins().length>1;
   const fmtWhen=iso=>{
     const d=ovIn(iso);
     if(d===0)return 'Today';
@@ -25631,8 +25616,9 @@ function ntOpenModal(startFilter='all'){
       ${ntNotifBarHTML()}
       ${showCfg?`<div class="nt-cfg-card">
         <div class="nt-cfg-grp">
-          <span class="nt-cfg-lbl">Remind before</span>
-          <div class="nt-add-meta">${NT_LEAD_OPTS.map(([m,lbl])=>`<button type="button" class="chip nt-pre${leads.includes(m)?' on':''}" data-nt="toggle-lead" data-v="${m}">${lbl}</button>`).join('')}</div>
+          <span class="nt-cfg-lbl" id="nt-reminder-timing">Reminder timing</span>
+          ${multiple?`<div class="nt-add-meta" role="group" aria-labelledby="nt-reminder-timing">${NT_LEAD_OPTS.map(([m,lbl])=>`<button type="button" class="chip nt-pre${leads.includes(m)?' on':''}" data-nt="toggle-lead" data-v="${m}" aria-pressed="${leads.includes(m)}">${lbl}</button>`).join('')}</div>`:`<select id="nt-reminder-time" aria-labelledby="nt-reminder-timing">${NT_LEAD_OPTS.map(([m,lbl])=>`<option value="${m}"${leads[0]===m?' selected':''}>${lbl}</option>`).join('')}</select>`}
+          <label class="nt-cfg-row"><span>Multiple reminders${multiple?' · '+leads.length+' selected':''}</span><input type="checkbox" id="nt-multiple"${multiple?' checked':''}></label>
         </div>
         <div class="nt-cfg-grp">
           <span class="nt-cfg-lbl">Timetable range</span>
@@ -25673,6 +25659,15 @@ function ntOpenModal(startFilter='all'){
   };
   render();document.body.append(bd);
   bd.addEventListener('change',ev=>{
+    if(ev.target.id==='nt-reminder-time'){
+      const choice=NT_LEAD_OPTS.find(([value])=>String(value)===ev.target.value);
+      if(choice){ls.set(NT_LEAD_KEY,[choice[0]]);ntQueuePushSync()}
+    }
+    if(ev.target.id==='nt-multiple'){
+      multiple=ev.target.checked;
+      if(!multiple){ls.set(NT_LEAD_KEY,[ntLeadMins()[0]]);ntQueuePushSync()}
+      render();
+    }
     if(ev.target.id==='nt-pause-brk'){
       ls.set(NT_BRK_KEY,ev.target.checked);
       render();
@@ -25691,10 +25686,9 @@ function ntOpenModal(startFilter='all'){
       const u=(inp?.value||'').trim().replace(/\/+$/,'');
       if(!u){ls.set(NT_PUSH_URL_KEY,'');render();return}
       ls.set(NT_PUSH_URL_KEY,u);
-      const r=await ntSyncBackgroundPush({interactive:true});
+      const r=await ntSyncBackgroundPush();
       if(r.ok){
-        await ntSyncBackgroundPush({test:true});
-        fileResult('Background Push',`Connected! Synced ${r.count} scheduled reminder${r.count===1?'':'s'} and sent a test push.`);
+        fileResult('Background Push',`Connected! Synced ${r.count} scheduled reminder${r.count===1?'':'s'}.`);
       }else{
         fileResult('Background Push','Could not connect ('+(r.reason||r.status||'check URL & permissions')+').');
       }
@@ -25702,10 +25696,11 @@ function ntOpenModal(startFilter='all'){
       return;
     }
     if(act==='toggle-lead'){
-      const m=+b.dataset.v;
-      const cur=new Set(ntLeadMins());
+      const choice=NT_LEAD_OPTS.find(([value])=>String(value)===b.dataset.v);
+      if(!choice)return;
+      const m=choice[0],cur=new Set(ntLeadMins());
       if(cur.has(m)){if(cur.size>1)cur.delete(m)}else cur.add(m);
-      ls.set(NT_LEAD_KEY,[...cur].sort((a,b)=>a-b));
+      ls.set(NT_LEAD_KEY,[...cur]);
       render();
       ntCheckReminders();
       ntQueuePushSync();
@@ -25729,23 +25724,12 @@ function ntOpenModal(startFilter='all'){
     }
     if(act==='open-nid'){const nid=b.dataset.v;bd.remove();if(nid)ntOpenDetailModal(nid);else notePage();return}
     if(act==='clear-log'){ls.set(NT_LOG_KEY,[]);render();return}
-    if(act==='test-notif'){
-      if(ntPushUrl()){
-        const pr=await ntSyncBackgroundPush({interactive:true,test:true});
-        if(pr.ok){fileResult('Notifications','Background push sent via Cloudflare!');return}
-      }
-      const nextNote=ntUpcomingNotes()[0],nextTT=ntUpcomingTimetable()[0];
-      const sample=nextNote?`${nextNote.text} (${fmtWhen(nextNote.day)}${nextNote.time?' · '+nextNote.time:''})`:nextTT?`${nextTT.title} (${fmtWhen(nextTT.date)})`:'Phone & desktop notifications are working!';
-      const ok=await ntFireBrowserNotif('LockInLah · Test Alert',sample,{tag:'nt-test-'+Date.now(),open:'notifs'});
-      fileResult('Notifications',ok?'Test notification sent!':'Allow notifications in your browser settings first.');
-      return;
-    }
     if(act==='perm'&&'Notification' in window){
       try{
         const p=await Notification.requestPermission();
         if(p==='granted'){
           ls.set(REMINDERS,true);
-          await ntFireBrowserNotif('LockInLah · Alerts Enabled','You will now receive daily reminders and Timetable alerts.',{tag:'nt-welcome',open:'notifs'});
+          ntQueuePushSync();
         }
       }catch{}
       render();

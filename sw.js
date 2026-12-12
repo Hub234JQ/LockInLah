@@ -58,6 +58,39 @@ self.addEventListener('fetch', event => {
   }
 });
 
+let reminderQueue=Promise.resolve();
+function showReminder(payload){
+  const task=reminderQueue.then(async()=>{
+    const tag=payload.tag||'';
+    const cache=tag.startsWith('rem-')?await caches.open('lockinlah-reminder-history').catch(()=>null):null;
+    const historyUrl=new URL('./notification-history',app).href;
+    const now=Date.now();
+    const stored=cache?await cache.match(historyUrl):null;
+    const seen=stored?await stored.json().catch(()=>({})):{};
+    if(cache&&seen[tag]>now-14*86400000)return;
+    await self.registration.showNotification(payload.title || 'LockInLah', {
+      body: payload.body || '',
+      icon: new URL('icons/icon-192.png', app).href,
+      badge: new URL('icons/badge-96.png', app).href,
+      tag: payload.tag || 'lockinlah-push',
+      renotify: false,
+      vibrate: [160, 80, 160],
+      data: { open: payload.open || 'notifs' },
+    });
+    if(cache){
+      seen[tag]=now;
+      const recent=Object.fromEntries(Object.entries(seen).filter(([,at])=>at>now-14*86400000));
+      await cache.put(historyUrl,new Response(JSON.stringify(recent))).catch(()=>{});
+    }
+  });
+  reminderQueue=task.catch(()=>{});
+  return task;
+}
+self.addEventListener('message',event=>{
+  if(event.data?.type!=='show-reminder'||!event.ports[0])return;
+  event.waitUntil(showReminder(event.data).then(()=>event.ports[0].postMessage(true),()=>event.ports[0].postMessage(false)));
+});
+
 self.addEventListener('push', event => {
   let payload = { title: 'LockInLah · Reminder', body: 'You have an upcoming reminder.', tag: 'lockinlah-push', open: 'notifs' };
   try {
@@ -68,17 +101,7 @@ self.addEventListener('push', event => {
   } catch {
     try { if (event.data) payload.body = event.data.text(); } catch {}
   }
-  event.waitUntil(
-    self.registration.showNotification(payload.title || 'LockInLah', {
-      body: payload.body || '',
-      icon: new URL('icons/icon-192.png', app).href,
-      badge: new URL('icons/badge-96.png', app).href,
-      tag: payload.tag || 'lockinlah-push',
-      renotify: true,
-      vibrate: [160, 80, 160],
-      data: { open: payload.open || 'notifs' },
-    })
-  );
+  event.waitUntil(showReminder(payload));
 });
 
 self.addEventListener('notificationclick', event => {
