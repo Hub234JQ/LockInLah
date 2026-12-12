@@ -5118,8 +5118,10 @@ function chatPlace(){setTimeout(placeCalc);const pan=document.getElementById('ch
   const vv=window.visualViewport,kb=vv?Math.max(0,Math.round(innerHeight-vv.height-vv.offsetTop)):0;
   if(kb>40){/* phone keyboard open: keep the chat (and the typing box) just above it */pan.style.maxHeight=(vv.height-12)+'px';chatMove(p.x!=null?p.x*innerWidth-pan.offsetWidth/2:innerWidth,vv.offsetTop+vv.height);return}
   if(p.x!=null)chatMove(p.x*innerWidth-pan.offsetWidth/2,p.y*innerHeight-pan.offsetHeight/2)}
-function chatClose(pop){if(!CHATOPEN)return;vcClose();CHATOPEN=false;if(!UTILITY_MOBILE.matches)ls.set(toolPinKey('chatpanel'),false);if(!pop&&history.state&&history.state.rqchat){try{history.back()}catch(e){}}if(ASKQ)fillAsk(CHAT_SCREEN.q,CHAT_SCREEN.reveal);else chatUI()}
-window.addEventListener('popstate',()=>{if(CHATOPEN&&!toolShouldPin('chatpanel'))chatClose(true)});
+function chatClose(pop){if(!CHATOPEN)return;vcClose();CHATOPEN=false;if(!UTILITY_MOBILE.matches)ls.set(toolPinKey('chatpanel'),false);if(!pop&&history.state&&history.state.rqchat){CHAT_POPPING=true;try{history.back()}catch(e){CHAT_POPPING=false}}if(ASKQ)fillAsk(CHAT_SCREEN.q,CHAT_SCREEN.reveal);else chatUI()}
+/* closing Revi steps history back once; the phone back-button handler must ignore that step */
+var CHAT_POPPING=false;
+window.addEventListener('popstate',()=>{if(CHAT_POPPING)return;if(CHATOPEN&&!toolShouldPin('chatpanel')){chatClose(true);CHAT_POPPING=true}});
 function chatVV(){chatPlace()}
 if(window.visualViewport){visualViewport.addEventListener('resize',chatVV)}
 /* Chunk each question separately so long histories can sync within document limits. */
@@ -23825,6 +23827,7 @@ for(const ev of ['touchstart','pointerdown','click'])document.addEventListener(e
 window.addEventListener('pageshow',()=>{APP_GUARD_TOPUP=true;topUpMobileGuard(true)});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){APP_GUARD_TOPUP=true;topUpMobileGuard(true)}});
 window.addEventListener('popstate',()=>{
+  if(CHAT_POPPING){CHAT_POPPING=false;return}
   if(!mobileNav.matches)return;
   if(CHATOPEN||VIEW==='manga'||VIEW==='gate'||VIEW==='tkview')return;
   APP_GUARD_TOPUP=true;
