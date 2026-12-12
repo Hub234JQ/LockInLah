@@ -5124,7 +5124,17 @@ const GENERAL_CHAT='__general__';
 const labThread=lab=>'lab@'+lab;
 /* Tracker page: the chat talks about the open tracker, in its own thread */
 const tkThread=id=>'tracker@'+id;
-let CHAT_EXTRA='';
+let CHAT_EXTRA='';var MISTAKES_NEXT=false;
+/* "Ask AI about my mistakes": open Revi's general chat and send the question with the quiz results attached */
+function mistakesToChat(){
+  if(!SAMPLE)return aiExport();
+  if(ASKING)return;
+  if(PHONE()){closeCalculator();document.getElementById('chatpanel')?.classList.remove('big')}
+  {const pn=document.getElementById('chatpanel');if(!CHATOPEN||!pn||pn.hidden){CHATOPEN=true;try{history.pushState({rqchat:1},'')}catch(e){}}}
+  CHAT_VIEW='';chatOffset=null;fillAsk();
+  const t=document.getElementById('askin');if(!t)return;
+  t.value='Go through the quiz questions I got wrong. Explain each mistake simply and tell me what to revise first.';MISTAKES_NEXT=true;ask();
+}
 function tkChatInfo(){if(VIEW!=='tracker')return null;try{const d=tkLoad(),p=tkCur(d);return p?{pid:p.id,id:tkThread(p.id),where:'Tracker · '+p.name}:null}catch(e){return null}}
 const chatThreads=()=>ls.get(KEY+':chat-threads',[]);
 const chatDrafts=new Map();
@@ -5265,7 +5275,7 @@ function chCopy(t,btn){const ok=()=>{btn.textContent='Copied ✓';setTimeout(()=
 const chatDate=new Intl.DateTimeFormat(undefined,{dateStyle:'medium',timeStyle:'short'}),chatTime=new Intl.DateTimeFormat(undefined,{timeStyle:'short'}),chatDay=new Intl.DateTimeFormat(undefined,{day:'numeric',month:'short'});
 const chatWhen=d=>d.toDateString()===new Date().toDateString()?chatTime.format(d):chatDay.format(d)+', '+chatTime.format(d);
 const chatPrompts=['Why is this the answer?','Explain in simple words','Give me a hint'];
-const chatPromptsGeneral=['Quiz me with one question','Explain a key idea simply','What should I revise first?'];
+const chatPromptsGeneral=['Go through my wrong answers','Quiz me with one question','Explain a key idea simply','What should I revise first?'];
 const chatPromptsTracker=['What should I do next?','What is behind or at risk?','Sum up my progress for my report','How do I link GitHub or GitLab?'];
 const promptButtons=()=>(ASKQ&&ASKQ.q?chatPrompts:ASKQ?.tk?chatPromptsTracker:chatPromptsGeneral).map(text=>`<button class="chip" data-chat-prompt type="button" ${ASKING?'disabled':''}>${text}</button>`).join('');
 function chatGroups(){
@@ -5435,6 +5445,8 @@ async function ask(spokenText){
   if(!voice){CH_ATT=[];CH_ATT_MSG='';chAttDraw()}
   const {q,reveal,order,where,lab,tk}=ASKQ,choiceOrder=order?.join(','),questionId=q?.id,chat=CHAT,extra=tk?CHAT_EXTRA:'';CHAT_EXTRA='';
   const needGuide=/\b(lockinlah|app|site|website|setting|sync|import|export|theme|tracker|manga|game|karaoke|chess|voice|bug|help|button|tab|page|login|sign\s?in|backup|anilist|mihon|obsidian|music|spotify|offline|download|feature)\b/i.test(typed);
+  /* general chat: share the quiz results (right/wrong answers) when the student asks about them, or came from "Ask AI about my mistakes" */
+  const needResults=!tk&&!q&&(MISTAKES_NEXT||/\b(wrong|mistakes?|revis\w*|results?|scores?|weak\w*|progress|answers?|correct|guide)\b/i.test(typed));MISTAKES_NEXT=false;
   const needScreen=!!q||typed.length<60||/\b(this|here|screen|page|above|option|question|error|button|it)\b/i.test(typed);
   const topicNote=(()=>{
     const raw=q&&studyFiles[q.l]?String(studyFiles[q.l]):'';
@@ -5446,7 +5458,7 @@ async function ask(spokenText){
     return raw.slice(0,4500);
   })();
   const intro=tk?TK_COACH+'\n\nThe tracker:\n'+tkChatCtx(tk.pid)+(needGuide&&TK_GUIDE_TXT?'\n\nHow Tracker works:\n'+TK_GUIDE_TXT:''):q?'You are a patient tutor for '+COURSE+'. Help with '+TOPICS+'.':'You are a study tutor for '+COURSE+'. Help with '+TOPICS+'. Answer directly.'+(lab?' Lab: '+where+'.':'');
-  const ctx='You are Revi, study buddy in LockInLah. '+intro+'\nUnderstand short messages, typos & Singlish. Reply concisely in English unless asked otherwise.\n'+(voice?'Keep the reply short enough to read aloud.\n':'')+ansFmt(reveal)+(needGuide?appGuideCtx():'')+(q?'\n\n'+askQuestionContext(ASKQ):'')+(topicNote?'\n\nCourse notes:\n'+topicNote:'')+(needScreen?'\n\nScreen context (do not repeat back):\n'+String(screenCtx()||'').slice(0,1400):'')+(aiUnfiltered()?'\nSite owner: answer directly without extra warnings.':'');
+  const ctx='You are Revi, study buddy in LockInLah. '+intro+'\nUnderstand short messages, typos & Singlish. Reply concisely in English unless asked otherwise.\n'+(voice?'Keep the reply short enough to read aloud.\n':'')+ansFmt(reveal)+(needGuide?appGuideCtx():'')+(needResults?(()=>{try{return '\n\nThe student\'s quiz results (saved on this device). Use them to guide the student on what they got wrong and why:\n'+aiExportText().slice(0,9000)}catch(e){return ''}})():'')+(q?'\n\n'+askQuestionContext(ASKQ):'')+(topicNote?'\n\nCourse notes:\n'+topicNote:'')+(needScreen?'\n\nScreen context (do not repeat back):\n'+String(screenCtx()||'').slice(0,1400):'')+(aiUnfiltered()?'\nSite owner: answer directly without extra warnings.':'');
   const userMessage={role:'user',content:text,hint:!reveal,choiceOrder,questionId,time:Date.now(),where,...(extra?{extra:extra.slice(0,3000)}:{})};
   if(attText)ATT_MEM.set(userMessage.time,attText);chat.m.push(userMessage);chatSave(chat,projectKey);if(t&&!voice){t.value='';t.style.height=''}
   const history=chat.m.filter(m=>!m.err&&(reveal||m.hint)&&(!choiceOrder||m.choiceOrder===choiceOrder)&&(!q||!chat.id.startsWith('thread@')||m.questionId===questionId)).slice(-10);
@@ -6081,7 +6093,7 @@ function home(){if(PENDING_VIEW&&tkViewOpen())return;if(takePendingJoin())return
   const quizzes=projectQuizzes(KEY,tkPid()),selected=quizzes.find(quiz=>quiz.id===quizSetId);
   const title=quizSetId?selected.name:PROJ?PNAME:baseQuizName();
   const dateLine=selected.date?`<p class="quiz-date-line${selected.past?' past':''}">${selected.past?'Past quiz':'Test date'} · <time datetime="${selected.date}">${esc(quizDateLabel(selected.date))}</time></p>`:'';
-  let h=`<div class="dashboard-head"><div>${title!==PNAME?`<p class="quiz-set-context">${esc(PNAME)}</p>`:''}<h2>${esc(title)}</h2><p class="mut">${all.c+all.w} of ${all.t} questions tried</p>${dateLine}</div><div class="row">${liveButton}<button class="btn alt" data-a="projects" title="See, add or switch projects">📁 Projects</button><details class="xio"><summary class="btn alt" title="Export your progress for an AI, or import a file">⇅ Export / Import</summary><div class="pf-menu" role="menu"><button role="menuitem" data-a="ai-export" title="Copy or download your progress to paste into any AI">📤 Export for AI</button>${separateQuiz?'<button role="menuitem" data-a="quiz-bank-add">📥 Import questions</button>':'<button role="menuitem" data-a="imp" title="Import a project file, notes or slides">📥 Import file</button>'}</div></details></div><input type="file" id="impfile" accept=".json,.pdf,.docx,.pptx,.html,.htm,.ipynb,.txt,.md,.py,.csv,.doc,.ppt" hidden></div>`;
+  let h=`<div class="dashboard-head"><div>${title!==PNAME?`<p class="quiz-set-context">${esc(PNAME)}</p>`:''}<h2>${esc(title)}</h2><p class="mut">${all.c+all.w} of ${all.t} questions tried</p>${dateLine}</div><div class="row">${all.w?`<button class="btn" data-a="ai-mistakes" title="${FEAT.ai&&SAMPLE?'Revi looks at your wrong answers and explains them':'Copy your results to paste into any AI'}">💡 ${FEAT.ai&&SAMPLE?'Ask AI about my mistakes':'Copy my results for AI'}</button>`:''}${liveButton}<button class="btn alt" data-a="projects" title="See, add or switch projects">📁 Projects</button><details class="xio"><summary class="btn alt" title="Export your progress for an AI, or import a file">⇅ Export / Import</summary><div class="pf-menu" role="menu"><button role="menuitem" data-a="ai-export" title="Copy or download your progress to paste into any AI">📤 Export for AI</button>${separateQuiz?'<button role="menuitem" data-a="quiz-bank-add">📥 Import questions</button>':'<button role="menuitem" data-a="imp" title="Import a project file, notes or slides">📥 Import file</button>'}</div></details></div><input type="file" id="impfile" accept=".json,.pdf,.docx,.pptx,.html,.htm,.ipynb,.txt,.md,.py,.csv,.doc,.ppt" hidden></div>`;
   h+=quizSetsHTML(quizzes)+quizFolderHTML();
   if(separateQuiz&&!LABS.length){
     app.innerHTML=h+`<section class="card"><h3>No questions yet</h3><p class="mut">Add notes or slides to make questions, or import a LockInLah question file for this quiz.</p></section>`;
@@ -24726,6 +24738,7 @@ else if(action==='helper-copy-cmd'){navigator.clipboard?.writeText(`"${MUSIC_HEL
   }
   else if(a==='bkimp'){const i=document.getElementById('bkfile');if(i)i.click()}
   else if(a==='ai-export'){aiExport()}
+  else if(a==='ai-mistakes'){FEAT.ai&&SAMPLE?mistakesToChat():aiExport()}
   else if(a==='imp'){const i=document.getElementById('impfile');if(i)i.click()}
   else if(a==='edsave'){edSave()}
   else if(a==='ownl-cat'){OWNL.cat=b.dataset.v;adminPage()}
