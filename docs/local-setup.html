@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="Run LockInLah on Windows, update your local copy, and connect Ollama.">
+  <title>Local setup on Windows · LockInLah</title>
+  <link rel="icon" href="../icons/icon-64.png">
+  <link rel="stylesheet" href="../css/privacy.css">
+  <style>
+    .local-setup pre {
+      padding: .7rem .9rem;
+      border: 1px solid var(--line);
+      border-radius: .7rem;
+      background: var(--bg);
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      user-select: all;
+    }
+    .local-setup ol { padding-inline-start: 1.35rem; }
+  </style>
+</head>
+<body class="privacy-page">
+  <header>
+    <a href="../"><img src="../icons/icon-64.png" width="32" height="32" alt="">LockInLah</a>
+  </header>
+  <main>
+    <h1>Run LockInLah locally on Windows</h1>
+    <article class="privacy-content local-setup">
+      <p class="privacy-intro">Use your laptop’s own copy of LockInLah. You can connect Ollama to generate story text and choices on the same laptop.</p>
+      <nav class="privacy-topics" aria-labelledby="setup-topics">
+        <p class="privacy-topics-title" id="setup-topics">On this page</p>
+        <ul>
+          <li><a href="#download">Get the files</a></li>
+          <li><a href="#start">Start the site</a></li>
+          <li><a href="#ollama">Connect Ollama</a></li>
+          <li><a href="#update">Update your copy</a></li>
+          <li><a href="#troubleshoot">Troubleshoot</a></li>
+        </ul>
+      </nav>
+
+      <h2 id="download">Get the files</h2>
+      <ol>
+        <li>Install <a href="https://www.python.org/downloads/windows/">Python 3 for Windows</a>. If you already have it, open PowerShell and run <code>py -3 --version</code> to check.</li>
+        <li><a href="https://github.com/Hub234JQ/LockInLah/archive/refs/heads/main.zip">Download the latest LockInLah ZIP</a> and choose <strong>Extract All</strong>. If you already cloned the Git repository, use that folder.</li>
+        <li>Open the folder containing <code>index.html</code>. Type <code>powershell</code> in File Explorer’s address bar and press <strong>Enter</strong> to open PowerShell in that folder.</li>
+      </ol>
+
+      <h2 id="start">Start the site</h2>
+      <p>Run this in PowerShell and leave the window open while using LockInLah.</p>
+      <pre><code>py -3 -m http.server 8765 --bind 127.0.0.1</code></pre>
+      <p>Open <a href="http://localhost:8765/?nogate">http://localhost:8765/?nogate</a> in Chrome. The <code>?nogate</code> address skips the sign-in screen for local use. To stop the server, press <strong>Ctrl+C</strong> in PowerShell.</p>
+      <p>Keep using the same Chrome profile and <code>localhost:8765</code> address. Browser-local settings and stories are tied to that address and port.</p>
+
+      <h2 id="ollama">Connect Ollama for AI Story</h2>
+      <ol>
+        <li>Install and open <a href="https://ollama.com/download/windows">Ollama for Windows</a>. Leave it running.</li>
+        <li>In a separate PowerShell window, download a model if you don’t already have one. For example:
+          <pre><code>ollama pull qwen2.5-coder:3b</code></pre>
+        </li>
+        <li>On the local LockInLah page, go to <strong>Profile → Settings → AI → Ollama on this device</strong>. Select <strong>Find models</strong>, pick a model, and select <strong>Use Ollama</strong>.</li>
+        <li>Open <strong>Games → Anime → AI Story</strong> to generate the story and choices. For covers and manga panels, use Gemini, OpenRouter, or <strong>Upload image</strong>.</li>
+      </ol>
+
+      <h2 id="update">Update your copy</h2>
+      <p>Stop the running server with <strong>Ctrl+C</strong>. If you cloned the repository, open PowerShell in that folder and run:</p>
+      <pre><code>git pull --ff-only origin main</code></pre>
+      <p>If you used a ZIP, <a href="https://github.com/Hub234JQ/LockInLah/archive/refs/heads/main.zip">download and extract a fresh ZIP</a>. Open PowerShell in the new folder containing <code>index.html</code>.</p>
+      <p>Start the server again using the command above, reopen <a href="http://localhost:8765/?nogate">the local site</a>, and press <strong>Ctrl+Shift+R</strong> in Chrome.</p>
+
+      <h2 id="troubleshoot">Troubleshoot</h2>
+      <ul>
+        <li><strong>Port 8765 is already in use.</strong> Stop the earlier LockInLah server in its PowerShell window, then start the server from your current folder.</li>
+        <li><strong>The browser shows a file list.</strong> Reopen PowerShell in the folder that contains <code>index.html</code> and restart the server.</li>
+        <li><strong>AI Story is missing.</strong> Update the local files, restart the server from that folder, and press <strong>Ctrl+Shift+R</strong>. Open <strong>Games → Anime</strong> to find the tile.</li>
+        <li><strong>Find models can’t connect.</strong> Check that Ollama is running and that you opened LockInLah at <code>http://localhost:8765/?nogate</code>. Run <code>ollama list</code> in PowerShell to see downloaded models.</li>
+      </ul>
+    </article>
+  </main>
+  <footer><a href="../">Back to LockInLah</a></footer>
+</body>
+</html>
