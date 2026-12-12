@@ -86,7 +86,8 @@ self.onmessage = async (event) => {
     }
 
     const segments = [];
-    for (const [index, clip] of clips.entries()) {
+    for (let index = 0; index < clips.length; index++) {
+      const clip = clips[index];
       current = index; currentLength = Math.max(1, clip.clipLength);
       self.postMessage({ type: 'progress', index: index + 1, count: clips.length, value: index / clips.length });
       const input = '/sources/video-' + index;
@@ -111,6 +112,23 @@ self.onmessage = async (event) => {
           '-map', '0:v:0', '-map', hasAudio ? '0:a:0' : '1:a:0', ...videoOptions,
           '-af', 'apad', '-c:a', 'aac', '-ac', '2', '-ar', '48000', '-b:a', fullHD ? '192k' : '128k', segment
         ]);
+      }
+      if (quality === 'copy') {
+        run('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', '-o', '/probe.txt', segment]);
+        const duration = Number(FS.readFile('/probe.txt', { encoding: 'utf8' }).trim());
+        FS.unlink('/probe.txt');
+        if (!Number.isFinite(duration) || Math.abs(duration - clip.clipLength) > 0.12) {
+          // Copying can include earlier keyframes even when the formats match.
+          for (let previous = 0; previous <= index; previous++) FS.unlink('/clip-' + previous + '.mp4');
+          segments.length = 0;
+          quality = 'source';
+          matchAudio = false;
+          const [width, height] = copySize.map(value => Math.ceil(value / 2) * 2);
+          output = [width, height, 22];
+          self.postMessage({ type: 'fallback', quality, width, height, reason: 'trim' });
+          index = -1;
+          continue;
+        }
       }
       segments.push("file '" + segment + "'");
     }
