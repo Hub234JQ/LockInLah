@@ -21,7 +21,7 @@ Codex and Claude use this file to coordinate changes on the shared GitHub reposi
 ### Completed (12 Dec 2026)
 
 - **Ask AI about my mistakes** (Claude, owner asked). The Quiz page header shows a "💡 Ask AI about my mistakes" button when there are wrong answers (`data-a="ai-mistakes"`). With an AI key it opens Revi's general chat and sends a coaching question with the quiz results attached (`mistakesToChat`, `MISTAKES_NEXT`); without a key it says "Copy my results for AI" and opens the existing Export for AI modal. Revi's general chat now also includes `aiExportText()` (up to 9,000 characters: per-topic table plus each wrong question with my answer, correct answer and explanation) whenever the message mentions wrong/mistakes/revise/results/score/weak/progress/answers (`needResults`). New suggestion chip "Go through my wrong answers". Verified at 1400 and 375 px: the stubbed Gemini request contained both wrong questions with "My answer" and "Correct answer".
-  - **Found, not fixed:** on a phone-size screen, right after a fresh page load, closing Revi (with its normal button too) shows "Leave LockInLah?". Existing issue, not from this change.
+  - **Fixed after (same day):** closing Revi on a phone no longer shows "Leave LockInLah?" or jumps back a page. Cause: `chatClose` calls `history.back()`, and the phone back-button `popstate` handler treated that as a real Back. `CHAT_POPPING` now marks that step (and a Back press that only closes Revi) so the handler skips it. Verified at 375, 1024 and 1400 px: X close, Back close, and Back from Profile still goes to the previous page.
 
 ### Completed from handoff (10 Dec 2026)
 
