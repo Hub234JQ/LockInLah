@@ -12,10 +12,10 @@ For an optional Spotify developer client, use `https://hub234jq.github.io/LockIn
 
 ## Stories, notes and anime quiz
 
-- Open **Games → Anime → AI Story** and describe your setting, characters and tone. Pick a suggested action or write your own. **Edit last choice** and the **Earlier scenes** menu save alternate routes. Saved stories are available in the same browser. Scene generation uses the connected AI provider.
+- Open **Games → Anime → AI Story** and describe your setting, characters and tone. Pick a suggested action or write your own. **Edit last choice** and the **Earlier scenes** menu save alternate routes. Use an anime title, genre or optional premise, and draw covers, original characters and manga pages with an image-enabled Gemini key. Story saves and artwork stay in the current browser.
 - **Project overview → Notes** opens your note list. **New note** opens an editor on the overview. Use the details toolbar for links, bullets, numbered lists and checklists.
 - **Anime quiz → Scene & Opening → More options** offers **Both** under opening media and picture hiding. Opening questions use a random excerpt that can be replayed.
-- **Admin → Users → Remove registration** preserves saved study data. Users can permanently delete their own account in Settings. The proposed inactivity policy has a [read-only audit](tools/account-retention/README.md).
+- **Admin → Users → Remove registration** preserves saved study data. Users can permanently delete their own account in Settings. The [inactivity job setup](tools/account-retention/README.md) covers audit, six-month reminders and one-year cleanup.
 
 ## Folder layout
 
