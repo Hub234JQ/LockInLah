@@ -112,6 +112,8 @@ To make a separate test within a project, open **Quiz → New quiz** and give it
 
 Pick a **Test date** from the calendar when creating or editing a quiz, or link it to a test in the project's timetable. Use **Set test date** on the original quiz tab. The quiz stays active through its test day, then moves to **Past quizzes** with practice and saved runs available. The Quiz card in **Project overview** shows the next dated quiz and counts active questions. When every quiz is past, the card opens past practice.
 
+For the Main quiz in a custom project or a separate quiz, select **Add questions** to link or browse a source folder. Check the files you want and select **Import selected**. The quiz records files it successfully imports, so the next scan can identify new or updated material.
+
 The tabs on **Project overview** switch projects in place. **All** uses the same Quiz, Tracker, and Next deadline cards to summarize your projects together. Select **Open Quiz** or **Open Tracker** from **All** to choose a project. The timeline shows events from every project with their project names. Use **Weeks** for the semester and **List** for dates outside it. When adding an event from **All**, select which project should own it.
 
 To generate questions from selected labs, go to **Study → Start → Generate new questions with AI**. Those counts apply to the selected labs together. Generation checks for repeated questions and may return fewer new ones than requested.
