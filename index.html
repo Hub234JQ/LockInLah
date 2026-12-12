@@ -444,7 +444,7 @@ h1:focus,h2:focus,h3:focus,[tabindex="-1"]:focus{outline:none}.start-timer b{dis
 .nt-det-body ul,.nt-det-body ol{margin:4px 0;padding-inline-start:1.5em}.nt-det-body li{padding-inline-start:2px}
 .story-page{max-width:760px;margin:0 auto;overflow-wrap:anywhere}.story-page .dashboard-head,.story-page .row{gap:10px;flex-wrap:wrap}.story-page .zone{margin-bottom:14px}.story-page h3{margin:0 0 10px}.story-scene p,.story-history p{line-height:1.65;white-space:pre-line}.story-library,.story-options{display:grid;gap:8px}.story-library .btn{justify-content:space-between}.story-options .btn{text-align:start;justify-content:flex-start}.story-page .btn{white-space:normal}.story-controls .field{margin:12px 0}.story-history details{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}.story-history summary{cursor:pointer}
 .story-book{display:flex;align-items:start;gap:18px}.story-book>.story-art{width:min(35%,180px);flex:none}.story-book>div:last-child{flex:1;min-width:0}.story-book details{margin-top:10px}.story-book ul{margin:8px 0;padding-inline-start:20px}.story-book li+li{margin-top:6px}
-.story-art img{display:block;width:100%;height:auto;border-radius:10px}.story-art .row{align-items:center}.story-art [role=status]:empty{display:none}.story-scene>.story-art img{max-height:none;width:min(100%,600px);margin:0 auto 10px}.story-transcript{margin-top:10px}.story-transcript summary,.story-book summary{cursor:pointer}.story-art-thumb{width:42px;flex:none}.story-library .btn{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;text-align:start}.story-library .btn>span:first-of-type{grid-column:2}.story-library .btn>span:last-of-type{font-size:.85em}.story-setup{display:grid;grid-template-columns:1.5fr 1fr;gap:10px}.story-manga-toggle{display:flex;align-items:center;gap:8px}.story-manga-toggle input{width:auto}.story-controls select{width:100%}
+.story-art img{display:block;width:100%;height:auto;border-radius:10px}.story-art .row{align-items:center}.story-art [role=status]:empty{display:none}.story-art-status{margin:8px 0 0}.story-art[hidden],.story-art [hidden]{display:none}.story-scene>.story-art img{max-height:none;width:min(100%,600px);margin:0 auto 10px}.story-transcript{margin-top:10px}.story-transcript summary,.story-book summary{cursor:pointer}.story-art-thumb{width:42px;flex:none}.story-library .btn{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;text-align:start}.story-library .btn>span:first-of-type{grid-column:2}.story-library .btn>span:last-of-type{font-size:.85em}.story-setup{display:grid;grid-template-columns:1.5fr 1fr;gap:10px}.story-manga-toggle{display:flex;align-items:center;gap:8px}.story-manga-toggle input{width:auto}.story-controls select{width:100%}
 @media(max-width:580px){.story-setup{grid-template-columns:1fr;gap:0}.story-book{flex-direction:column;gap:10px}.story-book>div:last-child{width:100%}.story-book>.story-art{width:min(100%,150px)}}
 .nt-det-body{padding:11px 13px;border-radius:10px;background:var(--bg);border:1px solid var(--line);font-size:13.5px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--ink)}
 @media(max-width:520px){.nt-vsep{display:none}.nt-row{flex-wrap:wrap;align-items:flex-start}.nt-acts{width:100%;justify-content:flex-end;margin-top:4px;padding-top:6px;border-top:1px solid color-mix(in srgb,var(--line) 60%,transparent)}}
@@ -10164,32 +10164,50 @@ async function storyEraseArt(uid){
     });
   }finally{db.close()}
 }
+const STORY_IMAGE_MODEL='google/gemini-2.5-flash-image';
+const storyImageKeyFor=provider=>ls.get(PROVS[provider].key,'');
+const storyImageType=mime=>/^image\/(png|jpeg|webp)$/.test(mime);
 function storyArtSlot(key,alt,kind,thumb=false){
   const tag=thumb?'span':'div';
-  return `<${tag} class="story-art ${thumb?'story-art-thumb':''}" data-story-art-key="${esc(key)}" data-alt="${esc(alt)}" data-art-kind="${kind}"><span class="story-art-frame" hidden></span>${thumb?'':`<div class="row"><button type="button" class="chip" data-story-art-generate="${kind}"${ls.get(GKEY,'')?'':' disabled'}>${{cover:'Generate cover',cast:'Illustrate characters',panel:'Draw manga page'}[kind]}</button><span class="mut" role="status"></span></div>`}</${tag}>`;
+  const gemini=storyImageKeyFor('gemini'),router=storyImageKeyFor('openrouter');
+  const action={cover:'Generate cover',cast:'Illustrate characters',panel:'Draw manga page'}[kind];
+  return `<${tag} class="story-art ${thumb?'story-art-thumb':''}" data-story-art-key="${esc(key)}" data-alt="${esc(alt)}" data-art-kind="${kind}"><span class="story-art-frame" hidden></span>${thumb?'':`<div class="row story-art-actions">
+      ${gemini?`<button type="button" class="chip" data-story-art-generate="gemini">${action}</button>`:''}
+      ${router?`<button type="button" class="chip" data-story-art-generate="openrouter"${gemini?' hidden':''}>${gemini?'Use OpenRouter':action+' with OpenRouter'} (paid)</button>`:''}
+      <button type="button" class="chip" data-story-art-upload>Upload image</button>
+      <input type="file" hidden accept="image/png,image/jpeg,image/webp" aria-label="Select image for ${esc(alt)}">
+      <button type="button" class="chip" data-story-art-connect hidden>Set up OpenRouter</button>
+    </div><p class="mut story-art-status" role="status"></p>`}</${tag}>`;
 }
 async function storyPaintArt(key){
   const image=await storyArtRecord(key).catch(()=>null);
   for(const slot of app.querySelectorAll('[data-story-art-key]')){
     if(slot.dataset.storyArtKey!==key)continue;
-    const frame=slot.querySelector('.story-art-frame'),button=slot.querySelector('button'),status=slot.querySelector('[role=status]');
-    const busy=STORY_ART_JOBS.has(key);
+    const frame=slot.querySelector('.story-art-frame'),status=slot.querySelector('[role=status]');
+    const busy=STORY_ART_JOBS.get(key),error=STORY_ART_ERRORS.get(key);
     frame.hidden=!image;
     if(image&&!frame.firstChild){
       const img=document.createElement('img');
       img.alt=slot.dataset.alt;img.loading='lazy';img.src='data:'+image.mimeType+';base64,'+image.data;
       frame.append(img);
     }
-    if(!slot.classList.contains('story-art-thumb')){
-      button.hidden=!!image;
-      button.disabled=busy||!ls.get(GKEY,'');
-      status.textContent=busy?'Drawing…':STORY_ART_ERRORS.get(key)||'';
+    if(status){
+      slot.querySelector('.story-art-actions').hidden=!!image;
+      const gemini=slot.querySelector('[data-story-art-generate=gemini]'),router=slot.querySelector('[data-story-art-generate=openrouter]');
+      if(router)router.hidden=!!gemini&&!error?.gemini;
+      slot.querySelector('[data-story-art-connect]').hidden=!!router||!error?.gemini;
+      for(const button of slot.querySelectorAll('button'))button.disabled=!!busy;
+      status.textContent=busy||(error?.message||'');
     }else slot.hidden=!image;
     if(slot.dataset.artKind==='panel'){
       const transcript=slot.parentElement.querySelector('.story-transcript');
-      if(transcript)transcript.open=!image;
+      if(transcript&&image)transcript.open=false;
     }
   }
+}
+function storyCheckImage(image){
+  if(!image||!storyImageType(image.mimeType)||typeof image.data!=='string'||!image.data||image.data.length>16e6)throw new Error('No usable image came back. Try another provider or upload an image.');
+  return {mimeType:image.mimeType,data:image.data};
 }
 async function storyRequestImage(apiKey,text,reference){
   const payload={contents:[{parts:[{text},...(reference?[{inlineData:reference}]:[])]}],generationConfig:{responseModalities:['TEXT','IMAGE']}};
@@ -10197,22 +10215,71 @@ async function storyRequestImage(apiKey,text,reference){
     method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':apiKey},
     body:JSON.stringify(payload),signal:AbortSignal.timeout(110000)
   });
-  if(!response.ok){
-    if(response.status===429)throw new Error('Gemini’s image limit was reached. Try again later.');
-    if([401,403,404].includes(response.status))throw new Error('Your Gemini project needs access to image generation.');
-    throw new Error('Gemini could not draw this page. Try again.');
+  const data=await response.json().catch(()=>null);
+  if(response.status===429){
+    const detail=data?.error;
+    const retry=detail?.details?.find(item=>item.retryDelay)?.retryDelay;
+    const quotaZero=/limit:\s*0\b/i.test(detail?.message||'');
+    if(quotaZero)throw new Error('This Gemini project has no quota for image generation.');
+    const seconds=Math.ceil(parseFloat(retry||response.headers.get('Retry-After')));
+    throw new Error(seconds>0&&seconds<=300?`Gemini is rate limited. Try again in about ${seconds} seconds.`:'Gemini’s image quota is exhausted. Try again after it resets.');
   }
-  const data=await response.json();
-  const image=data.candidates?.[0]?.content?.parts?.find(p=>p.inlineData)?.inlineData;
-  if(!image||!/^image\/(png|jpeg|webp)$/.test(image.mimeType)||typeof image.data!=='string'||image.data.length>16e6)throw new Error('Gemini returned no usable image. Try again.');
-  return {mimeType:image.mimeType,data:image.data};
+  if([401,403,404].includes(response.status))throw new Error('This Gemini project needs access to image generation.');
+  if(!response.ok)throw new Error('Gemini could not draw this page. Try again.');
+  return storyCheckImage(data?.candidates?.[0]?.content?.parts?.find(p=>p.inlineData)?.inlineData);
 }
-async function storyIllustrate(story,scene,index,kind){
-  const apiKey=ls.get(GKEY,''),account=storyKey(),key=storyImageKey(story,kind,scene,index);
-  if(!apiKey||STORY_ART_JOBS.has(key))return;
-  STORY_ART_JOBS.set(key,true);STORY_ART_ERRORS.delete(key);void storyPaintArt(key);
+async function storyOpenRouterImage(apiKey,text,reference){
+  const content=[{type:'text',text}];
+  if(reference)content.push({type:'image_url',image_url:{url:`data:${reference.mimeType};base64,${reference.data}`}});
+  const response=await fetch(PROVS.openrouter.url+'/chat/completions',{
+    method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+apiKey},signal:AbortSignal.timeout(110000),
+    body:JSON.stringify({model:STORY_IMAGE_MODEL,messages:[{role:'user',content}],modalities:['image','text'],stream:false})
+  });
+  if(response.status===402)throw new Error('OpenRouter needs credits to draw this image.');
+  if([401,403].includes(response.status))throw new Error('Check your OpenRouter key and its permissions in AI settings.');
+  if(response.status===429)throw new Error('OpenRouter is rate limited. Try again later or upload an image.');
+  if(!response.ok)throw new Error('OpenRouter could not draw this image. Try again.');
+  const data=await response.json();
+  const url=data.choices?.[0]?.message?.images?.[0]?.image_url?.url;
+  const match=typeof url==='string'&&url.match(/^data:(image\/(?:png|jpeg|webp));base64,([A-Za-z0-9+/=]+)$/);
+  return storyCheckImage(match?{mimeType:match[1],data:match[2]}:null);
+}
+async function storySaveArt(key,progress,provider,create){
+  if(STORY_ART_JOBS.has(key))return;
+  const account=storyKey(),oldError=STORY_ART_ERRORS.get(key);
+  STORY_ART_JOBS.set(key,progress);void storyPaintArt(key);
   try{
     if(await storyArtRecord(key))return;
+    const image=await create();
+    if(account===storyKey())await storyArtRecord(key,image).catch(()=>{throw new Error('This browser could not save the artwork.')});
+    STORY_ART_ERRORS.delete(key);
+  }catch(error){
+    const service=provider?PROVS[provider].name:'the image file';
+    const message=error instanceof TypeError?'Could not read '+service+'.':error.name==='TimeoutError'?'The drawing request timed out. Try again.':error.message||'The drawing could not be saved.';
+    STORY_ART_ERRORS.set(key,{message,gemini:provider==='gemini'||!!oldError?.gemini});
+  }finally{
+    STORY_ART_JOBS.delete(key);void storyPaintArt(key);
+  }
+}
+async function storyUploadArt(key,file){
+  if(!file)return;
+  await storySaveArt(key,'Saving image…',null,async()=>{
+    if(!storyImageType(file.type)||file.size>12e6)throw new Error('Choose a PNG, JPEG or WebP image under 12 MB.');
+    const bitmap=await createImageBitmap(file).catch(()=>{throw new Error('This file could not be opened as an image.');});
+    bitmap.close();
+    const url=await new Promise((resolve,reject)=>{
+      const reader=new FileReader();
+      reader.onload=()=>resolve(reader.result);
+      reader.onerror=reject;
+      reader.readAsDataURL(file);
+    });
+    return storyCheckImage({mimeType:file.type,data:url.split(',')[1]});
+  });
+}
+async function storyIllustrate(story,scene,index,kind,provider='gemini'){
+  const apiKey=storyImageKeyFor(provider),key=storyImageKey(story,kind,scene,index);
+  if(!apiKey)return;
+  await storySaveArt(key,'Drawing with '+PROVS[provider].name+'…',provider,async()=>{
     const visualCast=(story.cast||[]).map(c=>c.name+' — '+c.look).join('\n');
     const prompt='Draw original all-ages anime art with distinct original characters. Genre: '+(story.style||'anime adventure')+'. Title: '+story.title+'. Setting: '+story.premise.slice(0,1000)+'. Character designs: '+visualCast+'. ';
     const details=kind==='cover'?'Draw a vertical full-color manga cover. Show the principal character and the key setting in a single expressive illustration. Leave the typography out.':
@@ -10221,15 +10288,10 @@ async function storyIllustrate(story,scene,index,kind){
     let reference=null;
     if(kind!=='cast')reference=await storyArtRecord(storyImageKey(story,'cast',scene,index)).catch(()=>null);
     if(kind==='cast')reference=await storyArtRecord(storyImageKey(story,'cover',scene,index)).catch(()=>null);
-    const image=await storyRequestImage(apiKey,prompt+details+(reference?' Match the character appearance in the visual reference.':''),reference);
-    if(account===storyKey())await storyArtRecord(key,image).catch(()=>{throw new Error('This browser could not save the artwork.')});
-  }catch(error){
-    STORY_ART_ERRORS.set(key,error instanceof TypeError?'Could not reach Gemini. Check your connection.':error.name==='TimeoutError'?'The drawing request timed out. Try again.':error.message||'The drawing could not be saved.');
-  }finally{
-    STORY_ART_JOBS.delete(key);void storyPaintArt(key);
-  }
+    const text=prompt+details+(reference?' Match the character appearance in the visual reference.':'');
+    return provider==='openrouter'?storyOpenRouterImage(apiKey,text,reference):storyRequestImage(apiKey,text,reference);
+  });
 }
-
 const STORY={key:'',id:'',premise:'',anime:'',style:'',manga:false,action:'',fork:null,busy:false,error:''};
 const storyKey=(uid=SY.user?.uid)=> 'lil-stories:'+(uid||'local');
 const storyLibrary=()=>lsr(storyKey(),[]);
@@ -10256,7 +10318,7 @@ function storyPage(){
       ${story.cast?.length?`<details><summary>Characters</summary>${storyArtSlot(storyImageKey(story,'cast',scene,base),'Illustrated cast', 'cast')}
       <ul>${story.cast.map(c=>`<li><b>${esc(c.name)}</b> · ${esc(c.look)}</li>`).join('')}</ul></details>`:''}</div>
     </section>
-    ${!ls.get(GKEY,'')?`<p class="mut">Connect Gemini with image access to draw covers and manga pages. <button type="button" class="chip" data-a="ai-settings">AI settings</button></p>`:''}
+    ${!storyImageKeyFor('gemini')&&!storyImageKeyFor('openrouter')?`<p class="mut">Connect Gemini or OpenRouter to generate artwork. <button type="button" class="chip" data-a="ai-settings">AI settings</button></p>`:''}
     <article class="zone story-scene">
       <p class="mut">Scene ${base+1}${STORY.fork!==null?' · New branch':''}</p>
       ${scene.action?`<p class="mut">Your choice · ${esc(scene.action)}</p>`:''}
@@ -10270,7 +10332,7 @@ function storyPage(){
       ${!story?`<div class="story-setup"><label class="field">Anime title or inspiration<input id="story-anime" maxlength="120" placeholder="e.g. A summer at a magic academy" value="${esc(STORY.anime)}"${disabled}></label>
       <label class="field">Story style<select id="story-style"${disabled}><option value="">Surprise me</option>${STORY_STYLES.map(style=>`<option${style===STORY.style?' selected':''}>${style}</option>`).join('')}</select></label></div>
       <label class="story-manga-toggle"><input type="checkbox" id="story-manga"${STORY.manga?' checked':''}${!ls.get(GKEY,'')?' disabled':disabled}> Draw each scene as a manga page</label>
-      ${!ls.get(GKEY,'')?'<p class="mut">Manga art uses a Gemini key with image access. <button type="button" class="chip" data-a="ai-settings">AI settings</button></p>':''}`:''}
+      ${!ls.get(GKEY,'')?'<p class="mut">Automatic manga pages use Gemini. You can also use OpenRouter or upload an image after creating your story. <button type="button" class="chip" data-a="ai-settings">AI settings</button></p>':''}`:''}
       <label class="field">${story?'Your action':'Premise (optional)'}<textarea id="story-input" rows="${story?3:4}" maxlength="${story?1000:3000}" placeholder="${story?'Describe what your character does…':'Add a setting, character, or twist…'}"${story?' required':''}${disabled}>${esc(story?STORY.action:STORY.premise)}</textarea></label>
       <div class="row">
         <button type="submit" class="btn"${!SAMPLE?' disabled':disabled}>${STORY.busy?'Writing scene…':STORY.fork!==null?'Create branch':story?'Continue story':'Start story'}</button>
@@ -10288,8 +10350,16 @@ function storyPage(){
   if(animeInput)animeInput.oninput=()=>{STORY.anime=animeInput.value};
   if(styleInput)styleInput.onchange=()=>{STORY.style=styleInput.value};
   if(mangaInput)mangaInput.onchange=()=>{STORY.manga=mangaInput.checked};
-  for(const button of app.querySelectorAll('[data-story-art-generate]')){
-    button.onclick=()=>storyIllustrate(story,scene,base,button.dataset.storyArtGenerate);
+  for(const slot of app.querySelectorAll('.story-art:not(.story-art-thumb)')){
+    for(const button of slot.querySelectorAll('[data-story-art-generate]')){
+      button.onclick=()=>storyIllustrate(story,scene,base,slot.dataset.artKind,button.dataset.storyArtGenerate);
+    }
+    const file=slot.querySelector('input[type=file]');
+    slot.querySelector('[data-story-art-upload]').onclick=()=>file.click();
+    file.onchange=()=>{const selected=file.files[0];file.value='';void storyUploadArt(slot.dataset.storyArtKey,selected)};
+    slot.querySelector('[data-story-art-connect]').onclick=()=>{
+      SETP='openrouter';SETTAB='ai';ls.set('amlq-settab','ai');settings();window.scrollTo(0,0);
+    };
   }
   for(const key of new Set([...app.querySelectorAll('[data-story-art-key]')].map(el=>el.dataset.storyArtKey)))void storyPaintArt(key);
   app.querySelector('#story-form').addEventListener('submit',ev=>{
