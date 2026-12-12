@@ -155,6 +155,8 @@ AI can write questions from your notes, generate new quizzes and help you unders
 
 ### Ollama on your computer
 
+See the [Windows local setup guide](https://hub234jq.github.io/LockInLah/docs/local-setup.html) for first-time setup, updates, and troubleshooting.
+
 Install [Ollama](https://ollama.com/download) and download a model, for example with `ollama pull qwen2.5-coder:3b`. Keep Ollama running. In the downloaded project folder, run `python -m http.server 8765 --bind 127.0.0.1`, then open `http://localhost:8765/?nogate`. Go to **Settings → Ollama on this device → Find models**, choose an installed model and select **Use Ollama**. All requests for that provider go to the local Ollama service at `http://localhost:11434`.
 
 Ollama needs no API key and can work offline after downloading a local model. Speed and answer quality depend on your model and hardware. Gemini can be easier to set up and may be stronger than a small local model for harder questions.
