@@ -17,6 +17,12 @@ How the Tracker page works. The app's chat AI reads this file to answer "how do 
 - **＋ Add**: make a new tracker or import Markdown notes and exported chats. Files are read on this device by default. Optional AI reading can run for up to 30 seconds per import. Use **Finish on this device** to continue immediately with the local reader.
 - **⋯** on a tracker: Edit, Download (.md), Delete.
 
+## Assignment checklists
+
+In **To do**, open **Checklist settings** to set an assignment deadline, section targets, and relative effort weights. Sections with zero weight still count toward the number of finished tasks. Use **Add instructions** when adding a task to give it expandable steps.
+
+To bring a standalone checklist into a project, open that project’s Tracker and select **＋ Add → Import HTML checklist**. Choose the supported standalone HTML file, then confirm. Reimport a newer copy of the same checklist to refresh its tasks and default ticks. Ticks you changed inside LockInLah and tasks you added there are kept. The importer reads the file’s embedded checklist data and defaults.
+
 ## Prepare Markdown for import
 
 Select the **?** beside the Tracker title to open **Prepare Markdown for Tracker**. You can copy an example or a prompt for any AI tool.

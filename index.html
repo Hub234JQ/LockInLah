@@ -2001,12 +2001,13 @@ h3 small.mut{font-size:13px;font-weight:600;margin-left:6px}
 .tk-bar{height:12px;margin-top:10px}
 .tk-bar i{background:var(--ok);transition:width .25s}
 .tk-todo{list-style:none;margin:8px 0 0;padding:0}
-.tk-todo li{display:flex;align-items:flex-start;gap:8px;padding:9px 0;border-bottom:1px solid var(--line)}
-.tk-todo li:last-child{border-bottom:0}
+.tk-todo>li{display:flex;align-items:flex-start;gap:8px;padding:9px 0;border-bottom:1px solid var(--line)}
+.tk-todo>li:last-child{border-bottom:0}
 .tk-todo label{flex:1;display:flex;gap:10px;align-items:flex-start;cursor:pointer}
 .tk-todo input[type=checkbox]{width:20px;height:20px;margin-top:3px;flex:none}
 .tk-todo small{display:block;font-size:13px}
-.tk-todo li.done .tk-txt{text-decoration:line-through;color:var(--mut)}
+.tk-todo>li.done .tk-txt{text-decoration:line-through;color:var(--mut)}
+.tk-todo-entry{flex:1;min-width:0;overflow-wrap:anywhere}.tk-todo-steps{margin:6px 0 0 30px}.tk-todo-steps summary,.tk-check-config summary,.tk-add details summary{cursor:pointer}.tk-todo-steps ol{margin:6px 0;padding-inline-start:20px}.tk-todo-steps li+li{margin-top:4px}.tk-check-progress,.tk-check-config{margin-top:12px}.tk-check-progress>.row{align-items:center;gap:8px}.tk-check-deadline{margin:8px 0 0}.tk-check-config form{display:grid;gap:10px;margin-top:12px}.tk-check-fields{min-width:0;border:1px solid var(--line);border-radius:10px;padding:8px;display:grid;gap:8px;grid-template-columns:minmax(0,2fr) minmax(0,1fr)}.tk-add details{margin:10px 0}.tk-add details textarea{width:100%}
 .tk-x{flex:none;width:34px;height:34px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--mut);font-size:18px;line-height:1;padding:0}
 .tk-x:hover{color:var(--no);border-color:var(--no)}
 .tk-add .row>input,.tk-add .row>select{flex:1 1 160px}
@@ -22070,7 +22071,7 @@ function trackerPage(){
   if(TK.list&&!TK.imp){app.innerHTML=tkListHTML(d,p);return}
   TK.repo=tkRepo(d,p);
   const mineCnt=tkMine(d).length;
-  let h=head+`<p class="mut" style="margin:4px 0 0">${tkProjLine(p?1:0)}</p></div><div class="row" style="gap:6px">${p&&mineCnt>1?`<button class="btn alt ov-hico" data-tk="list" title="Switch tracker (${mineCnt})" aria-label="Switch tracker (${mineCnt})">${ic('sort')}</button>`:''}<button type="button" class="btn alt ov-hico" data-a="lf-tk-open" title="Create Tracker from project lab folder" aria-label="Create Tracker from folder">${ic('folder')}</button><label class="btn alt ov-hico ov-pdfbtn" for="lf-tk-files" title="Create Tracker from PDF, DOC, DOCX, or MD files" aria-label="Create Tracker from files">${ic('file')}</label><input type="file" id="lf-tk-files" accept=".pdf,.doc,.docx,.md,.txt" multiple hidden><input type="file" id="lf-tk-folder" aria-label="Choose Tracker folder" webkitdirectory multiple hidden><details class="xio tk-addm"><summary class="btn ov-hico" title="Add tracker" aria-label="Add tracker">＋</summary><div class="pf-menu" role="menu"><button role="menuitem" data-tk="new">＋ New tracker</button><button role="menuitem" data-tk="dir-link">🔄 Link auto-sync folder</button><button role="menuitem" data-a="lf-tk-open">📁 From project lab folder</button><button role="menuitem" data-a="lf-tk-pick">📂 Link different folder</button><button role="menuitem" data-tk="imp-open">📥 Import a chat or notes</button></div></details></div></div>`;
+  let h=head+`<p class="mut" style="margin:4px 0 0">${tkProjLine(p?1:0)}</p></div><div class="row" style="gap:6px">${p&&mineCnt>1?`<button class="btn alt ov-hico" data-tk="list" title="Switch tracker (${mineCnt})" aria-label="Switch tracker (${mineCnt})">${ic('sort')}</button>`:''}<button type="button" class="btn alt ov-hico" data-a="lf-tk-open" title="Create Tracker from project lab folder" aria-label="Create Tracker from folder">${ic('folder')}</button><label class="btn alt ov-hico ov-pdfbtn" for="lf-tk-files" title="Create Tracker from PDF, DOC, DOCX, or MD files" aria-label="Create Tracker from files">${ic('file')}</label><input type="file" id="lf-tk-files" accept=".pdf,.doc,.docx,.md,.txt" multiple hidden><input type="file" id="lf-tk-folder" aria-label="Choose Tracker folder" webkitdirectory multiple hidden><input type="file" id="tk-checklist-html" accept=".html,.htm,text/html" aria-label="Choose HTML checklist" hidden><details class="xio tk-addm"><summary class="btn ov-hico" title="Add tracker" aria-label="Add tracker">＋</summary><div class="pf-menu" role="menu"><button role="menuitem" data-tk="new">＋ New tracker</button><button role="menuitem" data-tk="checklist-import">Import HTML checklist</button><button role="menuitem" data-tk="dir-link">🔄 Link auto-sync folder</button><button role="menuitem" data-a="lf-tk-open">📁 From project lab folder</button><button role="menuitem" data-a="lf-tk-pick">📂 Link different folder</button><button role="menuitem" data-tk="imp-open">📥 Import a chat or notes</button></div></details></div></div>`;
   h+=tkDirBarHTML();
   if(LF.tkBusy)h+=`<div class="row" style="gap:8px;margin-top:10px"><span class="mut" id="lf-tk-busy" role="status">⏳ ${esc(LF.tkBusy)}</span>${LF.tkBuildAI?'<button type="button" class="chip" data-a="lf-tk-skip-ai">Finish without AI</button>':''}</div>`;
   if(LF.tkMsg)h+=`<p class="mut" role="status" style="margin:10px 0 0">${esc(LF.tkMsg)}</p>`;
@@ -22287,7 +22288,8 @@ function tkSharePack(d,top){
     steps:x.steps.map(s=>({title:s.title,date:s.date||'',why:s.why||'',did:tkArr(s.did).slice(0,20),result:s.result||'',status:tkSt(s.status),...(s.who?{who:s.who}:{}),
       ...(s.does?{does:s.does}:{}),...(s.affects?{affects:s.affects}:{}),...(s.fixes?{fixes:s.fixes}:{}),...(tkArr(s.files).length?{files:s.files.slice(0,20)}:{}),
       ...(tkArr(s.commits).length?{commits:s.commits.slice(0,10).map(c=>({hash:String(c.hash).slice(0,12),msg:tkCut(c.msg,120)}))}:{})})),
-    todo:x.todo.map(t=>({section:t.section||'To do',text:t.text,note:t.note||'',done:!!t.done}))});
+    ...(x.checklist?{checklist:{deadline:x.checklist.deadline||'',summary:x.checklist.summary||'',sections:tkArr(x.checklist.sections)}}:{}),
+    todo:x.todo.map(t=>({section:t.section||'To do',text:t.text,note:t.note||'',done:!!t.done,...(t.instructions?.length?{instructions:t.instructions}:{})}))});
   return {owner:SY.user.uid,name:tkCut(top.name,80),at:SY.fs.serverTimestamp(),people:[top,...tkKids(d,top)].slice(0,12).map(one)};
 }
 async function tkSharePush(topId){
@@ -22353,8 +22355,9 @@ function tkViewPage(){
     <div class="tk-tabrow"><div class="set-tabs" role="tablist">${[['done','✅ Done so far'],['todo',`📝 To do <span class="tk-badge">${open}</span>`]].map(([v,l])=>`<button class="chip${TKV.tab===v?' on':''}" role="tab" aria-selected="${TKV.tab===v}" data-tkv="tab" data-v="${v}">${l}</button>`).join('')}</div></div>`;
   if(TKV.tab==='todo'){
     if(!todo.length)h+='<p class="mut">No to-do items.</p>';
-    const secs=[...new Set(todo.map(t=>t.section||'To do'))];
-    for(const sec of secs)h+=`<h3 class="tk-week">${esc(sec)}</h3><ul class="tk-files">${todo.filter(t=>(t.section||'To do')===sec).map(t=>`<li><span>${t.done?'☑️':'⬜'} ${t.done?'<s>':''}${esc(t.text)}${t.done?'</s>':''}${t.note?`<br><small class="mut">${esc(t.note)}</small>`:''}</span></li>`).join('')}</ul>`;
+    const groups=tkChecklistGroups(p);
+    if(todo.length||p.checklist)h+=tkChecklistProgress(p,groups);
+    for(const g of groups)h+=`<h3 class="tk-week">${esc(g.name)} <small class="mut">${tkChecklistGroupLabel(g)}</small></h3><ul class="tk-todo">${g.items.map(t=>`<li><div class="tk-todo-entry"><span>${t.done?'☑️':'⬜'} ${t.done?'<s>':''}${esc(t.text)}${t.done?'</s>':''}</span>${t.note?`<small class="mut">${esc(t.note)}</small>`:''}${tkTodoInstructions(t)}</div></li>`).join('')}</ul>`;
   }else{
     h+=`<div class="tk-kpis"><div class="tk-kpi"><b>${steps.length}</b><span>Steps</span></div><div class="tk-kpi"><b>${cnt('done')}</b><span>Done</span></div><div class="tk-kpi"><b>${cnt('doing')}</b><span>Doing</span></div><div class="tk-kpi"><b>${open}</b><span>To do left</span></div></div>`;
     if(!steps.length)h+=`<p class="mut">${ppl.length>1&&p===ppl[0]?'Steps are in each person’s tab above.':'No steps yet.'}</p>`;
@@ -22753,25 +22756,158 @@ function tkProjSelect(cur){
   const has=cur&&ids.includes(cur);
   return `<label class="field">Project<select id="tk-fproj">${has?'':'<option value="" selected>Not in a project</option>'}${ids.map(id=>`<option value="${esc(id)}"${id===cur?' selected':''}>${esc(tkPname(id))}</option>`).join('')}</select></label>`;
 }
-function tkTodoHTML(p){
-  const total=p.todo.length,doneN=p.todo.filter(t=>t.done).length,pct=total?Math.round(doneN/total*100):0;
-  const secs=[...new Set(p.todo.map(t=>t.section||'To do'))];
-  const hideDone=!!TK.hideDone&&doneN>0;
-  const opts=(secs.length?secs:['To do']).map(s=>`<option value="${esc(s)}">${esc(s)}</option>`).join('');
-  let h=`<section class="zone" style="margin-top:12px"><div class="row" style="justify-content:space-between;align-items:center"><b>${doneN} of ${total} done</b><div class="row" style="gap:8px;align-items:center">${doneN?`<button type="button" class="chip${hideDone?' on':''}" data-tk="todo-hide-done" style="min-height:28px;padding:3px 10px;font-size:12px">${hideDone?`Show done (${doneN})`:'Hide done'}</button>`:''}<span class="mut">${pct}%</span></div></div><div class="bar tk-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-label="To-do progress"><i style="width:${pct}%"></i></div></section>`;
-  h+=`<div class="gap"></div><form class="zone tk-add" id="tk-add"><h3>Add item</h3><div class="row" style="margin-top:10px"><input id="tk-new-text" type="text" required maxlength="300" placeholder="What needs doing?" aria-label="New item"><input id="tk-new-note" type="text" maxlength="300" placeholder="Note (optional)" aria-label="Note"><select id="tk-new-sec" aria-label="Section">${opts}<option value="__new">＋ New section…</option></select><input id="tk-new-secname" type="text" maxlength="60" placeholder="New section name" aria-label="New section name" hidden><button class="btn" style="flex:none">Add</button></div></form>`;
-  h+=tkSuggHTML(p);
-  if(!total)h+=`<div class="gap"></div><p class="mut">Nothing to do yet. Add an item above.</p>`;
-  for(const sec of secs){
-    const allInSec=p.todo.filter(t=>(t.section||'To do')===sec);
-    const vis=hideDone?allInSec.filter(t=>!t.done):allInSec;
-    const secOpen=allInSec.filter(t=>!t.done).length;
-    if(hideDone&&!vis.length)continue;
-    h+=`<div class="gap"></div><section class="zone"><h3>${esc(sec)} <small class="mut">${secOpen?secOpen+' open':'all done ✓'}</small></h3><ul class="tk-todo">${vis.map(t=>`<li class="${t.done?'done':''}"><label><input type="checkbox" data-tkid="${esc(t.id)}"${t.done?' checked':''}><span><span class="tk-txt">${esc(t.text)}</span>${t.note?`<small class="mut">${esc(t.note)}</small>`:''}</span></label><button class="tk-x" data-tk="todo-del" data-tv="${esc(t.id)}" aria-label="Remove ${esc(t.text)}" title="Remove">×</button></li>`).join('')}</ul></section>`;
+function tkChecklistGroups(p){
+  const metadata=new Map(tkArr(p.checklist?.sections).map(section=>[section.name,section]));
+  const groups=new Map();
+  for(const item of tkArr(p.todo)){
+    const name=item.section||'To do';
+    if(!groups.has(name)){
+      const meta=metadata.get(name);
+      groups.set(name,{name,due:meta?.due||'',weight:meta?.weight,items:[],done:0});
+    }
+    const group=groups.get(name);
+    group.items.push(item);
+    if(item.done)group.done++;
   }
-  if(hideDone&&doneN===total)h+=`<div class="gap"></div><p class="mut">All items are done! Tap <b>Show done</b> above to view them.</p>`;
-  h+=`
-    <div class="row" style="margin-top:14px"><button class="btn alt${TK.resetArm?' tk-arm':''}" data-tk="reset">${TK.resetArm?'Click again to reset':'↺ Reset list'}</button><span class="mut">Puts the list back to how it was when it was imported or made.</span></div>`;
+  return [...groups.values()];
+}
+function tkChecklistDeadline(value){
+  if(typeof value!=='string'||!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value))return '';
+  return Number.isNaN(new Date(value).getTime())?'':value;
+}
+function tkChecklistProgress(p,groups,actions=''){
+  const total=tkArr(p.todo).length,done=groups.reduce((n,g)=>n+g.done,0);
+  const weights=groups.reduce((n,g)=>n+(Number.isFinite(g.weight)&&g.weight>0?g.weight:0),0);
+  const progress=weights?groups.reduce((n,g)=>n+(g.weight>0?g.weight*g.done/g.items.length:0),0)/weights:total?done/total:0;
+  const percent=Math.round(progress*100),deadline=tkChecklistDeadline(p.checklist?.deadline);
+  let timing='';
+  if(deadline){
+    const due=new Date(deadline),ms=due-Date.now();
+    const hours=Math.ceil(ms/3600000),days=Math.ceil(ms/86400000);
+    const left=ms<0?'Deadline passed':hours<1?'Due now':hours<=24?`${hours} hr left`:`${days} days left`;
+    timing=`<p class="mut tk-check-deadline">Due <time datetime="${esc(deadline)}">${esc(due.toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'}))}</time> · ${left}</p>`;
+  }
+  return `<section class="zone tk-check-progress"><div class="row"><b>${done} of ${total} done</b><span class="mut">${percent}%${weights?' · Effort-weighted':''}</span>${actions}</div>
+    <div class="bar tk-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${percent}" aria-label="${weights?'Effort-weighted checklist progress':'To-do progress'}"><i style="width:${percent}%"></i></div>
+    ${timing}${p.checklist?.summary?`<p class="mut tk-check-deadline">${esc(p.checklist.summary)}</p>`:''}</section>`;
+}
+function tkChecklistGroupLabel(group){
+  return esc([`${group.done} of ${group.items.length} done`,group.due,
+    Number.isFinite(group.weight)?`Weight ${group.weight}`:''].filter(Boolean).join(' · '));
+}
+function tkTodoInstructions(item){
+  const steps=tkArr(item.instructions);
+  return steps.length?`<details class="tk-todo-steps"><summary>Show steps (${steps.length})</summary><ol>${steps.map(step=>`<li>${esc(step)}</li>`).join('')}</ol></details>`:'';
+}
+function tkChecklistSettings(p,groups){
+  return `<details class="zone tk-check-config"><summary>Checklist settings</summary>
+    <form id="tk-check-config">
+      <label class="field">Assignment deadline<input type="datetime-local" name="deadline" value="${esc(tkChecklistDeadline(p.checklist?.deadline))}"></label>
+      ${groups.length?'<p class="mut">Give sections relative effort weights. A weight of zero keeps a section out of the weighted total.</p>':''}
+      ${groups.map((g,i)=>`<fieldset class="tk-check-fields"><legend>${esc(g.name)}</legend>
+        <label class="field">Target<input name="due-${i}" maxlength="80" value="${esc(g.due)}" placeholder="e.g. 12 Dec"></label>
+        <label class="field">Weight<input name="weight-${i}" type="number" min="0" max="1000" step="any" value="${Number.isFinite(g.weight)?g.weight:''}"></label>
+      </fieldset>`).join('')}
+      <div class="row"><button class="btn" type="submit">Save checklist settings</button></div>
+    </form></details>`;
+}
+/* Import the standalone checklist's data literals. Never load its markup or run its script. */
+function tkReadChecklistHTML(source){
+  const raw=source.match(/\bvar\s+GROUPS\s*=\s*(\[[\s\S]*?\])\s*;\s*var\s+KEY\s*=\s*"([a-z0-9_-]{1,64})"\s*;/i);
+  if(!raw)throw new Error('This file does not contain a supported HTML checklist.');
+  const json=raw[1].replace(/"(?:\\.|[^"\\])*"|([a-zA-Z_][\w]*)\s*:/g,(part,key)=>key?JSON.stringify(key)+':':part);
+  const groups=JSON.parse(json);
+  if(!Array.isArray(groups)||!groups.length||groups.length>40)throw new Error('The checklist has no usable sections.');
+  const ids=new Set(),sections=[],todo=[];
+  for(const g of groups){
+    if(typeof g?.name!=='string'||!g.name.trim()||!Array.isArray(g.items))continue;
+    const name=tkCut(g.name.trim(),60);
+    if(sections.some(section=>section.name===name))throw new Error('Use a different name for each checklist section.');
+    sections.push({name,due:tkCut(typeof g.due==='string'?g.due.trim():'',80),
+      ...(Number.isFinite(g.weight)&&g.weight>=0&&g.weight<=1000?{weight:g.weight}:{})});
+    for(const item of g.items){
+      if(typeof item?.id!=='string'||!/^[a-z0-9_-]{1,64}$/i.test(item.id)||typeof item.t!=='string'||!item.t.trim())continue;
+      if(ids.has(item.id)||todo.length>=300)throw new Error('The checklist has duplicate IDs or over 300 tasks.');
+      ids.add(item.id);
+      todo.push({id:'checklist:'+item.id,text:tkCut(item.t.trim(),300),section:name,
+        note:tkCut(typeof item.h==='string'?item.h.trim():'',500),
+        instructions:tkArr(item.d).filter(step=>typeof step==='string'&&step.trim()).slice(0,24).map(step=>tkCut(step.trim(),600)),
+        done:item.done===true});
+    }
+  }
+  if(!todo.length)throw new Error('The checklist has no tasks that can be imported.');
+  const text=(pattern,fallback='')=>tkCut((source.match(pattern)?.[1]||fallback).replace(/<[^>]*>/g,'').trim(),180);
+  const due=source.match(/new Date\(\s*(\d{4}),\s*(\d{1,2}),\s*(\d{1,2}),\s*(\d{1,2}),\s*(\d{1,2})(?:,\s*\d{1,2})?\s*\)\s*-\s*new Date\(\)/);
+  const pad=n=>String(n).padStart(2,'0');
+  const deadline=due?tkChecklistDeadline(`${due[1]}-${pad(Number(due[2])+1)}-${pad(due[3])}T${pad(due[4])}:${pad(due[5])}`):'';
+  return {name:tkCut(text(/<h1\b[^>]*>([\s\S]*?)<\/h1>/i,'Imported checklist'),80),
+    checklist:{source:raw[2],deadline,summary:text(/<p\s+class=["']sub["'][^>]*>([\s\S]*?)<\/p>/i),sections},todo};
+}
+async function tkImportChecklist(file){
+  const scope=lfTrackerScope(),proj=tkPid();
+  if(!file||!trackerUser())return;
+  let imported;
+  try{
+    if(file.size>1000000)throw new Error('Choose a checklist HTML file under 1 MB.');
+    imported=tkReadChecklistHTML(await file.text());
+  }catch(error){
+    if(VIEW==='tracker'&&scope===lfTrackerScope()){
+      TK.msg=error instanceof SyntaxError?'The checklist data could not be read. Choose the original HTML file.':error.message;
+      trackerPage();
+    }
+    return;
+  }
+  if(VIEW!=='tracker'||scope!==lfTrackerScope()||!trackerUser())return;
+  const locate=d=>d.people.find(p=>p.checklist?.source===imported.checklist.source&&(p.proj||'')===proj);
+  const previous=locate(tkLoad());
+  showModal(previous?'Refresh checklist?':'Import checklist?',
+    `<b>${esc(imported.name)}</b> · ${imported.todo.length} tasks<br>${previous?'Refresh the imported tasks and keep any ticks you changed here.':'Create a new Tracker in the current project with the file’s default ticks.'}`,
+    previous?'Refresh checklist':'Import checklist',()=>{
+      if(scope!==lfTrackerScope()||!trackerUser())return;
+      const d=tkLoad(),p=locate(d);
+      const incoming=imported.todo;
+      let tracker=p;
+      if(p){
+        const old=new Map(p.todo.map(t=>[t.id,t])),base=new Map(tkArr(p.todo0).map(t=>[t.id,t]));
+        const ids=new Set(incoming.map(t=>t.id));
+        const retained=p.todo.filter(t=>!ids.has(t.id));
+        const sections=new Map(tkArr(p.checklist.sections).map(g=>[g.name,g]));
+        for(const section of imported.checklist.sections)sections.set(section.name,section);
+        p.checklist={...imported.checklist,sections:[...sections.values()]};
+        p.todo=incoming.map(t=>{
+          const before=old.get(t.id),initial=base.get(t.id);
+          return before&&(!initial||before.done!==initial.done)?{...t,done:before.done}:{...t};
+        }).concat(retained);
+        p.todo0=incoming.map(t=>({...t})).concat(tkArr(p.todo0).filter(t=>!ids.has(t.id)));
+      }else{
+        tracker={id:tkId(),name:imported.name,role:'',...(proj?{proj}:{}),steps:[],checklist:imported.checklist,
+          todo:incoming.map(t=>({...t})),todo0:incoming.map(t=>({...t}))};
+        d.people.push(tracker);
+      }
+      d.cur=tracker.id;
+      if(tkSave(d,tracker.id)){
+        TK.tab='todo';TK.list=false;TK.form=null;TK.imp=false;
+        TK.msg=previous?'Checklist refreshed.':'Checklist imported.';
+      }
+      trackerPage();
+    });
+}
+function tkTodoHTML(p){
+  const total=p.todo.length,doneN=p.todo.filter(t=>t.done).length,groups=tkChecklistGroups(p);
+  const hideDone=!!TK.hideDone&&doneN>0;
+  const opts=groups.map(g=>`<option value="${esc(g.name)}">${esc(g.name)}</option>`).join('');
+  const actions=doneN?`<button type="button" class="chip${hideDone?' on':''}" data-tk="todo-hide-done">${hideDone?`Show done (${doneN})`:'Hide done'}</button>`:'';
+  let h=tkChecklistProgress(p,groups,actions)+tkChecklistSettings(p,groups);
+  for(const g of groups){
+    const visible=hideDone?g.items.filter(t=>!t.done):g.items;
+    if(!visible.length)continue;
+    h+=`<div class="gap"></div><section class="zone"><h3>${esc(g.name)} <small class="mut">${tkChecklistGroupLabel(g)}</small></h3><ul class="tk-todo">${visible.map(t=>`<li class="${t.done?'done':''}"><div class="tk-todo-entry"><label><input type="checkbox" data-tkid="${esc(t.id)}"${t.done?' checked':''}><span><span class="tk-txt">${esc(t.text)}</span>${t.note?`<small class="mut">${esc(t.note)}</small>`:''}</span></label>${tkTodoInstructions(t)}</div><button type="button" class="tk-x" data-tk="todo-del" data-tv="${esc(t.id)}" aria-label="Remove ${esc(t.text)}" title="Remove">×</button></li>`).join('')}</ul></section>`;
+  }
+  if(!total)h+='<p class="mut">No tasks yet.</p>';
+  if(hideDone&&doneN===total)h+='<p class="mut">All items are done. Select <b>Show done</b> above to view them.</p>';
+  h+=`<div class="gap"></div><form class="zone tk-add" id="tk-add"><h3>Add item</h3><div class="row" style="margin-top:10px"><input id="tk-new-text" type="text" required maxlength="300" placeholder="What needs doing?" aria-label="New item"><input id="tk-new-note" type="text" maxlength="500" placeholder="Note (optional)" aria-label="Note"><select id="tk-new-sec" aria-label="Section">${opts}<option value="__new">＋ New section…</option></select><input id="tk-new-secname" type="text" maxlength="60" placeholder="New section name" aria-label="New section name"${groups.length?' hidden':''}></div><details><summary>Add instructions</summary><label class="field">One step per line<textarea id="tk-new-instructions" rows="4" maxlength="4000"></textarea></label></details><button class="btn">Add</button></form>`;
+  h+=tkSuggHTML(p);
+  if(total)h+=`<div class="row" style="margin-top:14px"><button class="btn alt${TK.resetArm?' tk-arm':''}" data-tk="reset">${TK.resetArm?'Click again to reset':p.checklist?'Reset ticks':'Reset list'}</button><span class="mut">${p.checklist?'Restores the original ticks and keeps your tasks.':'Puts the list back to how it was when it was imported or made.'}</span></div>`;
   return h;
 }
 const TK_MD_EXAMPLE=`# Web Development Lab
@@ -22870,6 +23006,7 @@ function tkCollect(){
 function trackerAction(a,v,b){
   if(a==='signin'){if(typeof syncSignIn==='function')syncSignIn();return}
   if(!trackerUser())return trackerPage();
+  if(a==='checklist-import'){app.querySelector('#tk-checklist-html')?.click();return}
   if(a==='md-help'){app.querySelector('#tk-md-guide').showModal();return}
   if(a==='md-close'){b.closest('dialog').close();return}
   if(a==='md-copy'){
@@ -22950,7 +23087,12 @@ function trackerAction(a,v,b){
   if(a==='todo-hide-done'){TK.hideDone=!TK.hideDone;return redraw()}
   if(a==='reset'){
     if(!TK.resetArm){TK.resetArm=true;redraw();app.querySelector('[data-tk="reset"]')?.focus();return}
-    TK.resetArm=false;p.todo=tkArr(p.todo0).map(t=>({...t}));tkSave(d);TK.msg='To-do list reset.';return redraw()}
+    TK.resetArm=false;
+    if(p.checklist){
+      const initial=new Map(tkArr(p.todo0).map(t=>[t.id,t.done]));
+      for(const item of p.todo)item.done=initial.get(item.id)??false;
+    }else p.todo=tkArr(p.todo0).map(t=>({...t}));
+    tkSave(d);TK.msg=p.checklist?'Checklist ticks reset.':'To-do list reset.';return redraw()}
 }
 app.addEventListener('click',e=>{
   if(VIEW!=='tracker'&&VIEW!=='tracker-locked')return;
@@ -22960,6 +23102,7 @@ app.addEventListener('click',e=>{
 app.addEventListener('toggle',e=>{const el=e.target;if(VIEW==='tracker'&&el.matches?.('.tk-step details'))el.open?TK.open.add(el.dataset.sid):TK.open.delete(el.dataset.sid)},true);
 app.addEventListener('change',e=>{
   if(VIEW!=='tracker')return;const el=e.target;
+  if(el.id==='tk-checklist-html'){const file=el.files[0];el.value='';void tkImportChecklist(file);return}
   if(el.id==='tk-person'){const d=tkLoad();d.cur=el.value;tkSave(d,null);TK.open.clear();TK.form=null;TK.who='';TK.mapSel='';TK.mapStep='';TK.mapPath='';trackerPage();document.getElementById('tk-person')?.focus();return}
   if(el.id==='tk-whof'){TK.who=el.value;trackerPage();document.getElementById('tk-whof')?.focus();return}
   if(el.id==='tk-mapstep'){TK.mapStep=el.value;TK.mapSel='';TK.mapPath='';if(el.value.startsWith('s:')){const d=tkLoad(),st=tkCur(d)?.steps.find(s=>s.id===el.value.slice(2)),ds=st?tkStepFiles(st).map(f=>f.split('/').slice(0,-1)):[];let c=ds[0]||[];for(const x of ds){let i=0;while(i<c.length&&c[i]===x[i])i++;c=c.slice(0,i)}TK.mapPath=c.slice(0,-1).join('/')}trackerPage();document.getElementById('tk-mapstep')?.focus();return}
@@ -22980,10 +23123,23 @@ app.addEventListener('drop',e=>{const z=VIEW==='tracker'&&e.target.closest?.('.t
 app.addEventListener('submit',e=>{
   if(VIEW!=='tracker')return;const f=e.target;
   if(f.classList.contains('tk-askrow')){e.preventDefault();const btn=e.submitter||f.querySelector('button[data-tk]:not([type=button])');if(btn&&!btn.disabled)trackerAction(btn.dataset.tk,btn.dataset.tv||'',btn);return}
+  if(f.id==='tk-check-config'){
+    e.preventDefault();
+    const d=tkLoad(),p=tkCur(d);if(!p)return;
+    const form=new FormData(f),sections=tkChecklistGroups(p).map((g,i)=>{
+      const due=String(form.get('due-'+i)||'').trim(),weight=form.get('weight-'+i);
+      return {name:g.name,due,...(weight!==''&&weight!==null?{weight:Number(weight)}:{})};
+    });
+    p.checklist={...p.checklist,deadline:tkChecklistDeadline(form.get('deadline')),sections};
+    if(tkSave(d))TK.msg='Checklist settings saved.';
+    trackerPage();return;
+  }
   if(f.id==='tk-add'){e.preventDefault();const d=tkLoad(),p=tkCur(d);if(!p)return;
     const text=document.getElementById('tk-new-text').value.trim(),note=document.getElementById('tk-new-note').value.trim(),sel=document.getElementById('tk-new-sec').value;
     const section=sel==='__new'?(document.getElementById('tk-new-secname').value.trim()||'To do'):sel;
-    if(!text)return;p.todo.push({id:tkId(),section:tkCut(section,60),text:tkCut(text,300),note:tkCut(note,300),done:false});TK.resetArm=false;TK.msg='';
+    if(!text)return;
+    const instructions=(document.getElementById('tk-new-instructions')?.value||'').split(/\r?\n/).map(line=>line.trim()).filter(Boolean).slice(0,24).map(line=>tkCut(line,600));
+    p.todo.push({id:tkId(),section:tkCut(section,60),text:tkCut(text,300),note:tkCut(note,500),instructions,done:false});TK.resetArm=false;TK.msg='';
     tkSave(d);trackerPage();document.getElementById('tk-new-text')?.focus();return}
   if(f.id==='tk-pform'){e.preventDefault();const d=tkLoad(),name=tkCut(document.getElementById('tk-fname').value,80),role=tkCut(document.getElementById('tk-frole').value,60);if(!name)return;
     const par=document.getElementById('tk-fpar');
