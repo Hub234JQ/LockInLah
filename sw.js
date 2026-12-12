@@ -1,4 +1,4 @@
-const CACHE = 'revision-quiz-app-shell-v40';
+const CACHE = 'revision-quiz-app-shell-v41';
 const app = self.registration.scope;
 const index = new URL('./', app).href;
 const privacy = new URL('privacy.html', app).href;
@@ -25,11 +25,76 @@ self.addEventListener('activate', event => {
   })());
 });
 
+function watchRange(header,size){
+  if(!header)return [0,size-1];
+  const range=/^bytes=([0-9]*)-([0-9]*)$/.exec(header);
+  if(!range||(!range[1]&&!range[2]))return null;
+  const start=range[1]?Number(range[1]):Math.max(0,size-Number(range[2]));
+  const end=range[1]&&range[2]?Math.min(size-1,Number(range[2])):size-1;
+  return Number.isSafeInteger(start)&&Number.isSafeInteger(end)&&start>=0&&start<=end&&end<size?[start,end]:null;
+}
+
+async function watchStream(event,viewer,file){
+  const client=event.clientId&&await self.clients.get(event.clientId);
+  if(!client)return new Response(null,{status:410});
+  const channel=new MessageChannel(),port=channel.port1;
+  function receive(send){
+    return new Promise((resolve,reject)=>{
+      const timer=setTimeout(()=>reject(new Error('Video request timed out.')),14000);
+      port.onmessage=event=>{
+        clearTimeout(timer);
+        if(event.data?.error)reject(new Error('Video unavailable.'));
+        else resolve(event.data);
+      };
+      send();
+    });
+  }
+  let info;
+  try{
+    info=await receive(()=>client.postMessage({type:'watch-live-file',viewer,file},[channel.port2]));
+    if(!['video/mp4','video/webm'].includes(info.type)||!Number.isSafeInteger(info.size)||info.size<=0)throw new Error();
+  }catch{port.close();return new Response(null,{status:503})}
+  const rangeHeader=event.request.headers.get('range'),range=watchRange(rangeHeader,info.size);
+  if(!range){
+    port.close();
+    return new Response(null,{status:416,headers:{'Content-Range':'bytes */'+info.size}});
+  }
+  const [start,end]=range;
+  const headers={'Content-Type':info.type,'Content-Length':String(end-start+1),'Accept-Ranges':'bytes','Cache-Control':'no-store'};
+  if(rangeHeader)headers['Content-Range']=`bytes ${start}-${end}/${info.size}`;
+  if(event.request.method==='HEAD'){
+    port.close();
+    return new Response(null,{status:rangeHeader?206:200,headers});
+  }
+  let position=start,cancelled=false;
+  const body=new ReadableStream({
+    async pull(controller){
+      const length=Math.min(32*1024,end-position+1);
+      try{
+        const result=await receive(()=>port.postMessage({offset:position,length}));
+        if(cancelled)return;
+        if(result.bytes?.byteLength!==length)throw new Error('Incomplete video chunk.');
+        controller.enqueue(new Uint8Array(result.bytes));
+        position+=length;
+        if(position>end){port.close();controller.close()}
+      }catch(error){port.close();if(!cancelled)controller.error(error)}
+    },
+    cancel(){cancelled=true;port.close()}
+  });
+  return new Response(body,{status:rangeHeader?206:200,headers});
+}
+
 self.addEventListener('fetch', event => {
   const request = event.request;
-  if (request.method !== 'GET') return;
   const url = new URL(request.url);
   const path = url.origin + url.pathname;
+  const streamRoot = new URL('watch-stream/', app).href;
+  if ((request.method === 'GET' || request.method === 'HEAD') && path.startsWith(streamRoot)) {
+    const match=/^([0-9a-f]{32})\/([0-9]{1,3})$/.exec(path.slice(streamRoot.length));
+    event.respondWith(match?watchStream(event,match[1],Number(match[2])):Promise.resolve(new Response(null,{status:404})));
+    return;
+  }
+  if (request.method !== 'GET') return;
   if (path === privacy || (request.mode === 'navigate' && (path === index || path === new URL('index.html', app).href))) {
     const key = path === privacy ? privacy : index;
     event.respondWith((async () => {
@@ -87,6 +152,7 @@ function showReminder(payload){
   return task;
 }
 self.addEventListener('message',event=>{
+  if(event.data?.type==='watch-live-ready'&&event.ports[0]){event.ports[0].postMessage(true);return}
   if(event.data?.type!=='show-reminder'||!event.ports[0])return;
   event.waitUntil(showReminder(event.data).then(()=>event.ports[0].postMessage(true),()=>event.ports[0].postMessage(false)));
 });
