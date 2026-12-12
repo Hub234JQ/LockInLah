@@ -195,6 +195,7 @@ h1:focus,h2:focus,h3:focus,[tabindex="-1"]:focus{outline:none}.start-timer b{dis
 .lf-bar-info b{display:block;font-size:13.5px}
 .lf-path{font-family:ui-monospace,Consolas,monospace;font-size:11.5px;color:var(--mut);word-break:break-all;display:block;margin-top:2px}
 .lf-bar-acts{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.quiz-folder-head{justify-content:space-between;align-items:center;gap:8px}.quiz-folder .lf-panel p{margin:0}
 .lf-panel{padding:14px;border-radius:14px;background:var(--bg);border:1px dashed color-mix(in srgb,var(--co) 45%,var(--line));margin:10px 0 14px;display:grid;gap:10px}
 .lf-checklist{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:6px;max-height:220px;overflow:auto;padding:2px}
 .lf-chk{display:flex;align-items:center;gap:7px;padding:6px 9px;border-radius:10px;background:var(--zone);border:1px solid var(--line);font-size:12.5px;cursor:pointer;min-width:0}
@@ -5952,7 +5953,7 @@ function quizSetsHTML(quizzes){
   return `<div class="quiz-sets"><div class="chips" role="group" aria-label="Quizzes in ${esc(PNAME)}">
     ${upcoming.map(tab).join('')}
     <button type="button" class="chip" data-a="quiz-set-add">${ic('plus')}New quiz</button></div>
-    <div class="chips">${separateQuiz?'<button type="button" class="chip" data-a="quiz-bank-add">Add questions</button>':''}<button type="button" class="chip" data-a="quiz-set-edit">${quizSetId?'Edit quiz':quizzes[0].date?'Edit test date':'Set test date'}</button></div>
+    <div class="chips">${quizFolderAllowed()?'<button type="button" class="chip" data-a="quiz-bank-add">Add questions</button>':''}<button type="button" class="chip" data-a="quiz-set-edit">${quizSetId?'Edit quiz':quizzes[0].date?'Edit test date':'Set test date'}</button></div>
   </div>
   ${past.length?`<details class="quiz-past"${past.some(quiz=>quiz.id===quizSetId)?' open':''}><summary>Past quizzes (${past.length})</summary><div class="chips" role="group" aria-label="Past quizzes">${past.map(tab).join('')}</div></details>`:''}`;
 }
@@ -5967,10 +5968,10 @@ function useQuizSet(id){
   loadQuizBank();
   return true;
 }
-function selectQuizSet(id){
+function selectQuizSet(id,addQuestions=false){
   if(!useQuizSet(id))return;
   STARTMSG='';
-  home();
+  if(addQuestions)quizFolderShow();else home();
   app.querySelector('[data-a=quiz-set-select][aria-pressed=true]')?.focus({preventScroll:true});
 }
 function editQuizSet(set,base=false){
@@ -6045,7 +6046,7 @@ function editQuizSet(set,base=false){
       const key=quizSetKey(KEY,id),cfg=ls.get(key+':cfg',null);
       if(Array.isArray(cfg?.labs))ls.set(key+':cfg',{...cfg,labs:[...new Set([...cfg.labs.filter(code=>topics.includes(code)),...topics.filter(code=>!set.topics.includes(code))])]});
     }
-    closeModal();selectQuizSet(id);
+    closeModal();selectQuizSet(id,!set);
   });
   form.querySelector('[data-quiz-set-cancel]').onclick=closeModal;
   form.querySelector('[data-quiz-set-remove]')?.addEventListener('click',()=>{
@@ -6056,7 +6057,7 @@ function editQuizSet(set,base=false){
       ls.set(KEY+':quiz-sets',quizSets().filter(item=>item.id!==set.id));
       if(quizSets().some(item=>item.id===set.id)){fileResult('Quiz set','Could not remove the quiz set.');return}
       const key=quizSetKey(KEY,set.id);
-      for(const suffix of [':cfg',':s',':saved',':bank',':p',':gen',':timer'])ls.del(key+suffix);
+      for(const suffix of [':cfg',':s',':saved',':bank',':p',':gen',':timer',':folder-imports'])ls.del(key+suffix);
       selectQuizSet('');
     },true);
   });
@@ -6078,7 +6079,7 @@ function home(){if(PENDING_VIEW&&tkViewOpen())return;if(takePendingJoin())return
   const title=quizSetId?selected.name:PROJ?PNAME:baseQuizName();
   const dateLine=selected.date?`<p class="quiz-date-line${selected.past?' past':''}">${selected.past?'Past quiz':'Test date'} · <time datetime="${selected.date}">${esc(quizDateLabel(selected.date))}</time></p>`:'';
   let h=`<div class="dashboard-head"><div>${title!==PNAME?`<p class="quiz-set-context">${esc(PNAME)}</p>`:''}<h2>${esc(title)}</h2><p class="mut">${all.c+all.w} of ${all.t} questions tried</p>${dateLine}</div><div class="row">${liveButton}<button class="btn alt" data-a="projects" title="See, add or switch projects">📁 Projects</button><details class="xio"><summary class="btn alt" title="Export your progress for an AI, or import a file">⇅ Export / Import</summary><div class="pf-menu" role="menu"><button role="menuitem" data-a="ai-export" title="Copy or download your progress to paste into any AI">📤 Export for AI</button>${separateQuiz?'<button role="menuitem" data-a="quiz-bank-add">📥 Import questions</button>':'<button role="menuitem" data-a="imp" title="Import a project file, notes or slides">📥 Import file</button>'}</div></details></div><input type="file" id="impfile" accept=".json,.pdf,.docx,.pptx,.html,.htm,.ipynb,.txt,.md,.py,.csv,.doc,.ppt" hidden></div>`;
-  h+=quizSetsHTML(quizzes);
+  h+=quizSetsHTML(quizzes)+quizFolderHTML();
   if(separateQuiz&&!LABS.length){
     app.innerHTML=h+`<section class="card"><h3>No questions yet</h3><p class="mut">Add notes or slides to make questions, or import a LockInLah question file for this quiz.</p></section>`;
     return;
@@ -18982,16 +18983,119 @@ function nextTopicCode(labs){
   while(used.has('T'+n))n++;
   return 'T'+n;
 }
-function openQuizUpload(){
-  if(!separateQuiz||NPBUSY)return;
-  NPT=quizKey();NPFORM=false;MAN=null;EDP=null;NPMSG='';NPSEL=[];NPFOCUS='';NPRETRY=false;
+const QF={scope:'',open:false,scanned:false,files:[],name:'',temporary:false,fallback:false,busy:null,msg:''};
+let NPQUIZ=null;
+const quizFolderSources=new WeakMap();
+const quizFolderAllowed=()=>separateQuiz||!quizSetId&&!!PROJ;
+const quizFolderScope=()=>JSON.stringify([SY.user?.uid||'local',quizKey()]);
+const quizFolderHandleKey=()=>JSON.stringify(['quiz-folder',SY.user?.uid||'local',KEY]);
+const quizFolderNameKey=()=> 'rq-quiz-folder-name:'+quizFolderHandleKey();
+function quizFolderRecords(key){
+  const records=ls.get(key+':folder-imports',[]);
+  return Array.isArray(records)?records.filter(r=>typeof r?.path==='string'&&typeof r.version==='string'):[];
+}
+const quizFolderTargetKey=target=>target.quizId?target.id:'amlq-p-'+target.id;
+const quizFolderFromQuiz=target=>!!target&&(!!target.quizId||NPQUIZ?.id===target.id&&NPQUIZ.scope===quizFolderScope());
+function quizFolderRemember(target,files){
+  const selected=files.map(file=>quizFolderSources.get(file)).filter(Boolean);
+  if(!selected.length)return;
+  const key=quizFolderTargetKey(target),records=new Map(quizFolderRecords(key).map(item=>[item.path,item]));
+  for(const item of selected)records.set(item.path,item);
+  ls.set(key+':folder-imports',[...records.values()].slice(-500));
+}
+function quizFolderShow(){
+  if(!quizFolderAllowed()||NPBUSY)return;
+  const scope=quizFolderScope();
+  if(QF.scope!==scope)Object.assign(QF,{scope,open:false,scanned:false,files:[],name:'',temporary:false,fallback:false,busy:null,msg:''});
+  QF.open=true;home();
+}
+function quizFolderHTML(){
+  if(!quizFolderAllowed()||!QF.open||QF.scope!==quizFolderScope())return '';
+  const name=QF.name||ls.get(quizFolderNameKey(),'')||PROJ?.folderName||'';
+  const records=new Map(quizFolderRecords(quizKey()).map(record=>[record.path,record]));
+  const disabled=QF.busy?' disabled':'';
+  return `<section class="quiz-folder" aria-label="Add questions from a folder">
+    <input id="quiz-source-dir" type="file" webkitdirectory multiple hidden>
+    <div class="lf-bar"><div class="lf-bar-info"><b>${name?(QF.temporary?'Selected quiz folder · ':'Linked quiz folder · ')+esc(name):'Quiz folder'}</b><span class="lf-path">${esc(currentQuizSet()?.name||baseQuizName())}</span></div>
+    <div class="lf-bar-acts">
+      <button type="button" class="chip" data-a="quiz-upload-form"${disabled}>Choose files</button>
+      <button type="button" class="chip ov-ic" data-a="quiz-folder-scan" aria-label="Browse quiz folder" title="Browse quiz folder"${disabled}>${ic('refresh')}</button>
+      <button type="button" class="chip ov-ic" data-a="quiz-folder-pick" aria-label="${name?'Change quiz folder':'Link quiz folder'}" title="${name?'Change quiz folder':'Link quiz folder'}"${disabled}>${ic('folder')}</button>
+    </div></div>
+    <div class="lf-panel"><div class="row quiz-folder-head">
+      <b>${QF.scanned?`Import from ${esc(QF.name||'folder')} (${QF.files.length})`:'Import questions'}</b>
+      <div class="row">${QF.files.length?`<button type="button" class="btn" data-a="quiz-folder-use"${disabled}>Import selected</button>`:''}<button type="button" class="chip" data-a="quiz-folder-close"${disabled}>Close</button></div>
+    </div>
+    ${QF.msg?`<p class="mut" role="status">${esc(QF.msg)}</p>`:''}
+    ${QF.fallback?'<label class="chip" for="quiz-source-dir">Select folder instead</label>':''}
+    ${QF.files.length?`<div class="lf-checklist">${QF.files.map((f,i)=>{
+      const record=records.get(f.source.path),same=record&&record.version===f.source.version;
+      const match=LABS.some(([,label])=>label.toLowerCase()===f.file.name.replace(/\.[^.]+$/,'').slice(0,60).toLowerCase());
+      const status=same?'imported':record?'updated':match?'topic exists':'new';
+      const selected=f.checked??(!same&&(!match||!!record));
+      return `<label class="lf-chk"><input type="checkbox" data-quiz-folder-file="${i}"${selected?' checked':''}${disabled}><span title="${esc(f.rel)}">${esc(f.rel)}</span><small>${status}</small></label>`;
+    }).join('')}</div>`:!QF.msg?`<p class="mut">${QF.scanned?'This folder has no supported files.':'Browse the linked folder or link a folder of notes and quiz files.'}</p>`:''}
+    </div>
+  </section>`;
+}
+function quizFolderList(name,entries){
+  const files=entries.filter(({file,rel})=>NPEXT.test(file.name)&&!/(^|\/)(\.[^/]+|__pycache__|node_modules)(\/|$)/.test(rel))
+    .sort((a,b)=>a.rel.localeCompare(b.rel,undefined,{numeric:true})).slice(0,120);
+  return files.map(({file,rel})=>({file,rel,source:{path:name+'/'+rel,version:file.size+':'+file.lastModified}}));
+}
+function quizFolderUseInput(input){
+  const files=[...(input.files||[])];input.value='';
+  if(!files.length||VIEW!=='home'||!QF.open||QF.scope!==quizFolderScope())return;
+  const name=files[0].webkitRelativePath.split('/')[0]||'Selected folder';
+  Object.assign(QF,{name,temporary:true,fallback:false,scanned:true,files:quizFolderList(name,files.map(file=>({file,rel:file.webkitRelativePath.split('/').slice(1).join('/')||file.name}))),msg:'Folder available in this tab.'});
+  home();
+}
+async function quizFolderPick(pick){
+  if(!QF.open||QF.busy||QF.scope!==quizFolderScope())return;
+  const input=app.querySelector('#quiz-source-dir');
+  if(typeof window.showDirectoryPicker!=='function'){input?.click();return}
+  const scope=QF.scope,job={},handleKey=quizFolderHandleKey(),nameKey=quizFolderNameKey();
+  const current=()=>QF.busy===job&&QF.scope===scope&&quizFolderScope()===scope&&VIEW==='home';
+  QF.busy=job;
+  try{
+    let dir=pick?await window.showDirectoryPicker({mode:'read',id:'lockinlah-quiz-folder'}):await lfGetHandle(handleKey);
+    if(!pick&&!dir)dir=await lfResolveProjectDir(tkPid());
+    if(!current())return;
+    if(!dir||!pick&&!await lfEnsurePerm(dir)){
+      QF.msg='Use the folder button to choose a quiz folder and grant access.';return;
+    }
+    if(!current())return;
+    QF.msg=`Reading “${dir.name}”…`;home();
+    const entries=await lfCollectFiles(dir,NPEXT,'',0,[],true);
+    const read=await Promise.allSettled(entries.map(async entry=>({rel:entry.rel,file:await entry.handle.getFile()})));
+    if(!current())return;
+    Object.assign(QF,{name:dir.name,temporary:false,fallback:false,scanned:true,files:quizFolderList(dir.name,read.filter(item=>item.status==='fulfilled').map(item=>item.value)),
+      msg:read.some(item=>item.status==='rejected')?'Some files could not be opened.':''});
+    ls.set(nameKey,dir.name);void lfSaveHandle(handleKey,dir);
+  }catch(error){
+    if(current()&&error?.name!=='AbortError'){QF.msg='Could not open the linked folder. Try Select folder instead or choose individual files.';QF.fallback=!!input&&'webkitdirectory' in input}
+  }finally{
+    if(QF.busy===job){const redraw=current();QF.busy=null;if(redraw)home()}
+  }
+}
+function quizFolderImport(){
+  if(QF.busy||!QF.open||QF.scope!==quizFolderScope())return;
+  const selected=[...app.querySelectorAll('[data-quiz-folder-file]:checked')].map(input=>QF.files[Number(input.dataset.quizFolderFile)]);
+  if(!selected.length){QF.msg='Select at least one file to import.';home();return}
+  for(const entry of selected){quizFolderSources.set(entry.file,entry.source);delete entry.checked}
+  openQuizUpload(selected.map(entry=>entry.file));
+}
+function openQuizUpload(files=[]){
+  if(!quizFolderAllowed()||NPBUSY)return;
+  NPT=separateQuiz?quizKey():PROJ.id;NPQUIZ={id:NPT,scope:quizFolderScope()};
+  NPFORM=false;MAN=null;EDP=null;NPMSG='';NPSEL=files;NPFOCUS='';NPRETRY=false;
   projects();window.scrollTo(0,0);
 }
 function finishQuizUpload(target,message){
   NPMSG=message;
-  if(VIEW!=='proj'||NPT!==target.id||KEY!==target.projectKey)return;
-  NPT=null;NPFORM=false;MAN=null;NPSEL=[];NPRETRY=false;
-  if(!useQuizSet(target.quizId))return home();
+  if(VIEW!=='proj'||NPT!==target.id||!quizFolderFromQuiz(target)||target.quizId&&KEY!==target.projectKey)return;
+  NPT=null;NPQUIZ=null;NPFORM=false;MAN=null;NPSEL=[];NPRETRY=false;
+  if(!useQuizSet(target.quizId||''))return home();
   STARTMSG=message;
   home();window.scrollTo(0,0);
 }
@@ -19054,7 +19158,7 @@ function projects(){
     }
     app.innerHTML=h;return;
   }
-  h=`<div class="top"><button class="btn alt" data-a="npcancel">${ic('chevl')}<span>${tgt?.quizId?'Quiz':'Projects'}</span></button></div><div class="gap"></div><section class="zone">${tgt?.quizId?`<p class="quiz-set-context">${esc(PNAME)}</p>`:''}<h3 style="margin-bottom:6px">${tgt?'Add files to "'+esc(tgt.name)+'"':'New project'}</h3>`;
+  h=`<div class="top"><button class="btn alt" data-a="npcancel">${ic('chevl')}<span>${quizFolderFromQuiz(tgt)?'Quiz':'Projects'}</span></button></div><div class="gap"></div><section class="zone">${tgt?.quizId?`<p class="quiz-set-context">${esc(PNAME)}</p>`:''}<h3 style="margin-bottom:6px">${tgt?'Add files to "'+esc(tgt.name)+'"':'New project'}</h3>`;
   if(MAN){
     h+=`<p class="mut" style="margin:0 0 12px"><b>Step 2 of 2.</b> Read ${MAN.srcs.length} source${MAN.srcs.length>1?'s':''}: ${esc(MAN.srcs.map(s=>s.name).join(', '))}.${MAN.warn.length?'<br>'+esc(MAN.warn.join(' ')):''}</p>
     ${MAN.srcs.length>1?`<p style="margin:0 0 6px"><b>Part ${MAN.part+1} of ${MAN.srcs.length}:</b> ${esc(MAN.srcs[MAN.part].name)}</p><div class="man-steps" aria-hidden="true">${MAN.srcs.map((_,i)=>`<i class="${i<MAN.part?'done':i===MAN.part?'now':''}"></i>`).join('')}</div>`:''}
@@ -19314,11 +19418,12 @@ async function createProjFromFiles(files){
         });
       });
       if(!saveStudyTarget(tgt)){const b=JSON.parse(before);tgt.labs=b.labs;tgt.qs=b.qs;tgt.files=b.files;setMsg(tgt.saveError||'Browser storage is full. Delete an old project and try again.');return}
+      quizFolderRemember(tgt,got.map(([file])=>file));
       const msg=(tgt.quizId?'Added '+added+' questions':'Saved project file merged: '+added+' questions added')+(topics?' in '+topics+' new topic'+(topics>1?'s':''):'')+(skipped?', '+skipped+' already here were skipped':'')+'.';
       files=files.filter(f=>!got.some(([g])=>g===f));
       if(!files.length){
         NPRETRY=false;NPSEL=[];
-        if(tgt.quizId){finishQuizUpload(tgt,msg);return}
+        if(quizFolderFromQuiz(tgt)){finishQuizUpload(tgt,msg);return}
         try{localStorage.setItem(AKEY,JSON.stringify(tgt.id))}catch(e){}
         setMsg(msg+'\nSaving to your account…');await reloadAfterSync(900,msg.replace('Saved project file merged:','Done ✓')+' Total now: '+tgt.qs.length+' questions.');return;
       }
@@ -19359,7 +19464,7 @@ async function createProjFromFiles(files){
     if(!srcs.length){setMsg('No text could be read.'+(warn.length?'\n'+warn.join('\n'):''));const b3=document.querySelector('[data-a=npgo]');if(b3){b3.disabled=false;b3.textContent='Next: make the prompt'}return}
     /* one short prompt per part, so it fits in free Claude / ChatGPT / Gemini chats; long files become several parts */
     const parts=[];
-    srcs.forEach(s=>{const {parts:ps,cut}=splitText(s.text,MAN_PART_CHARS,6);if(cut)warn.push(s.name+': very long, so only the first '+ps.length+' parts were used.');ps.forEach((p,k)=>parts.push({name:ps.length>1?s.name+' (part '+(k+1)+' of '+ps.length+')':s.name,text:p}))});
+    srcs.forEach(s=>{const {parts:ps,cut}=splitText(s.text,MAN_PART_CHARS,6);if(cut)warn.push(s.name+': very long, so only the first '+ps.length+' parts were used.');const group={files:s.files,left:ps.length,skipped:cut};ps.forEach((p,k)=>parts.push({name:ps.length>1?s.name+' (part '+(k+1)+' of '+ps.length+')':s.name,text:p,group}))});
     srcs.splice(0,srcs.length,...parts);
     MAN={name,tgt:tgt?tgt.id:null,srcs,warn,mix,focus,part:0,added:0,skipped:[]};MAN.prompt=manPartPrompt();NPMSG='';projects();window.scrollTo(0,document.body.scrollHeight);return;
   }
@@ -19411,6 +19516,7 @@ async function createProjFromFiles(files){
       warn.push(proj.saveError||'Browser storage is full. Delete an old project and try again.');break;
     }
     if(newProject)npMakeTracker(proj.id,proj.name);
+    quizFolderRemember(proj,s.files);
     added+=qs.length;
   }
   NPBUSY=false;
@@ -19423,7 +19529,7 @@ async function createProjFromFiles(files){
   }
   NPRETRY=false;
   if(added){
-    if(proj.quizId){finishQuizUpload(proj,'Added '+added+' questions.'+(warn.length?' '+warn.join(' '):''));return}
+    if(quizFolderFromQuiz(proj)){finishQuizUpload(proj,'Added '+added+' questions.'+(warn.length?' '+warn.join(' '):''));return}
     try{localStorage.setItem(AKEY,JSON.stringify(proj.id))}catch(e){}
     setMsg('Added '+added+' questions.'+(warn.length?'\n'+warn.join('\n'):'')+'\nOpening the project…');
     reloadAfterSync(warn.length?2500:600,'Done ✓ Added '+added+' questions.'+(warn.length?'\n'+warn.join('\n'):''));
@@ -19439,7 +19545,7 @@ function manNext(msg){
   if(MAN.part>=MAN.srcs.length){
     if(!MAN.added){MAN.part=MAN.srcs.length-1;setMsg('No questions were added yet. Paste a reply, or go Back.');return}
     const id=MAN.tgt,target=studyTarget(id);MAN=null;
-    if(target?.quizId){finishQuizUpload(target,msg||'Questions added.');return}
+    if(quizFolderFromQuiz(target)){finishQuizUpload(target,msg||'Questions added.');return}
     try{localStorage.setItem(AKEY,JSON.stringify(id))}catch(e){}
     app.innerHTML=`<section class="zone" style="text-align:center"><h3>All parts done</h3><p class="mut" role="status">${esc((msg?msg+' ':'')+'Opening the project…')}</p></section>`;reloadAfterSync(900,'Done ✓ '+(msg||'All parts added.'));return;
   }
@@ -19470,6 +19576,7 @@ function manAdd(){
     setMsg(proj.saveError||'Browser storage is full. Delete an old project and try again.');return;
   }
   if(isNew)npMakeTracker(proj.id,proj.name);
+  if(s.group&&--s.group.left===0&&!s.group.skipped)quizFolderRemember(proj,s.group.files);
   MAN.tgt=proj.id;MAN.added+=mine.length;
   manNext('Added '+mine.length+' questions from "'+s.name+'".');
 }
@@ -21316,7 +21423,7 @@ async function delProj(id){
   const dead=lsr(DEADKEY,[]);if(!dead.includes(id)){dead.push(id);rawSet(DEADKEY,JSON.stringify(dead.slice(-200)))}
   if(SY.user||CDB.on){SY.queue.add(PKEY);clearTimeout(SY.timer);try{await syncPush()}catch(e){}}
   clearQuestionChats('amlq-p-'+id);
-  ['p','cfg','s','gen','undo'].forEach(k=>{try{localStorage.removeItem('amlq-p-'+id+':'+k)}catch(e){}});
+  ['p','cfg','s','gen','undo','folder-imports'].forEach(k=>{try{localStorage.removeItem('amlq-p-'+id+':'+k)}catch(e){}});
   DELP=null;if(PROJ&&PROJ.id===id)openProj(AMLON?'aml':(PROJS[0]?.id||''));else projects();
 }
 
@@ -24139,7 +24246,12 @@ else if(action==='helper-copy-cmd'){navigator.clipboard?.writeText(`"${MUSIC_HEL
   else if(a==='quiz-start')quizStart();
   else if(a==='quiz-set-add')editQuizSet();
   else if(a==='quiz-set-select')selectQuizSet(b.dataset.v||'');
-  else if(a==='quiz-bank-add')openQuizUpload();
+  else if(a==='quiz-bank-add')quizFolderShow();
+  else if(a==='quiz-upload-form')openQuizUpload();
+  else if(a==='quiz-folder-pick')quizFolderPick(true);
+  else if(a==='quiz-folder-scan')quizFolderPick(false);
+  else if(a==='quiz-folder-use')quizFolderImport();
+  else if(a==='quiz-folder-close'){QF.open=false;home()}
   else if(a==='quiz-set-edit')editQuizSet(currentQuizSet(),!quizSetId);
   else if(a==='fab-add')fabPickShortcut();
   else if(a==='fab-remove')saveFabShortcuts(fabShortcuts().filter(item=>(item?.id||item)!==b.dataset.v));
@@ -24578,11 +24690,11 @@ else if(action==='helper-copy-cmd'){navigator.clipboard?.writeText(`"${MUSIC_HEL
   else if(a==='np-count'){const n=+b.dataset.v,m={5:[3,1,1],10:[6,2,2],15:[9,3,3],20:[12,4,4]}[n];if(m){mixes.notes={single:m[0],multi:m[1],short:m[2]};
     document.querySelectorAll('[data-mix="notes"]').forEach(i=>{i.value=mixes.notes[i.dataset.mixType]});document.querySelectorAll('[data-a="np-count"]').forEach(c=>{const on=+c.dataset.v===n;c.classList.toggle('on',on);c.setAttribute('aria-pressed',on)})}}
   else if(a==='manadd'){manAdd()}
-  else if(a==='manskip'&&MAN){MAN.skipped.push(MAN.srcs[MAN.part].name);manNext('Skipped "'+MAN.srcs[MAN.part].name+'".')}
-  else if(a==='manback'){if(MAN?.added){const id=MAN.tgt,target=studyTarget(id);MAN=null;if(target?.quizId)return finishQuizUpload(target,'Questions added.');try{localStorage.setItem(AKEY,JSON.stringify(id))}catch(e){}location.reload();return}MAN=null;NPMSG='';projects()}
+  else if(a==='manskip'&&MAN){const source=MAN.srcs[MAN.part];if(source.group)source.group.skipped=true;MAN.skipped.push(MAN.srcs[MAN.part].name);manNext('Skipped "'+MAN.srcs[MAN.part].name+'".')}
+  else if(a==='manback'){if(MAN?.added){const id=MAN.tgt,target=studyTarget(id);MAN=null;if(quizFolderFromQuiz(target))return finishQuizUpload(target,'Questions added.');try{localStorage.setItem(AKEY,JSON.stringify(id))}catch(e){}location.reload();return}MAN=null;NPMSG='';projects()}
   else if(a==='pfcopy'){const done=()=>{const el=document.getElementById('pfcopied');if(el)el.textContent='Copied. Paste it into your AI with your files.'};const fb=()=>{const t=document.getElementById('pfprompt');if(t){t.closest('details').open=true;t.select();try{document.execCommand('copy');done()}catch(e){}}};if(navigator.clipboard)navigator.clipboard.writeText(PF_PROMPT).then(done,fb);else fb()}
   else if(a==='mancopy'){const done=()=>{const el=document.getElementById('mancopied');if(el)el.textContent='Copied. Now paste it into Claude.'};const fb=()=>{const t=document.getElementById('manprompt');if(t){t.closest('details').open=true;t.select();try{document.execCommand('copy');done()}catch(e){}}};if(navigator.clipboard)navigator.clipboard.writeText(MAN.prompt).then(done,fb);else fb()}
-  else if(a==='npcancel'){const fromQuiz=!!studyTarget(NPT)?.quizId;NPT=null;NPFORM=false;MAN=null;NPMSG='';NPSEL=[];NPNAME='';NPFOCUS='';NPRETRY=false;if(fromQuiz)home();else projects();window.scrollTo(0,0)}
+  else if(a==='npcancel'){const fromQuiz=quizFolderFromQuiz(studyTarget(NPT));NPT=null;NPQUIZ=null;NPFORM=false;MAN=null;NPMSG='';NPSEL=[];NPNAME='';NPFOCUS='';NPRETRY=false;if(fromQuiz)home();else projects();window.scrollTo(0,0)}
   else if(a==='delno'){DELP=null;projects()}
   else if(a==='check'){const q=BY[S.ids[S.i]];if(S.sel===null||(MULTI(q)&&!S.sel.length))return;record(checkSelected(q))}
   else if(a==='checkCode'&&S&&isCodeQ(BY[S.ids[S.i]])){
@@ -24621,7 +24733,7 @@ else if(action==='helper-copy-cmd'){navigator.clipboard?.writeText(`"${MUSIC_HEL
 document.addEventListener('dragover',e=>{const d=e.target.closest?.('#npdrop');if(d){e.preventDefault();d.classList.add('over')}});
 document.addEventListener('dragleave',e=>{const d=e.target.closest?.('#npdrop');if(d&&!d.contains(e.relatedTarget))d.classList.remove('over')});
 document.addEventListener('drop',e=>{const d=e.target.closest?.('#npdrop');if(!d)return;e.preventDefault();d.classList.remove('over');npAdd(e.dataTransfer.files,false)});
-document.addEventListener('change',e=>{if(e.target.id==='npfiles'||e.target.id==='npdir'){npAdd(e.target.files,e.target.id==='npdir');e.target.value=''}if(e.target.matches('[data-gm]')){const v=e.target.value,mk=(PROVS[e.target.dataset.gm]||PROVS.gemini).mkey;v?ls.set(mk,v):ls.del(mk);GMODEL=null;document.querySelectorAll('[data-gm="'+e.target.dataset.gm+'"]').forEach(x=>{x.value=v});document.querySelectorAll('[data-gmd]').forEach(x=>{x.textContent=MDESC[v]||''});return}if((e.target.id==='impfile'||e.target.id==='bkfile')&&e.target.files[0]){const f=e.target.files[0];e.target.value='';impFile(f)}});
+document.addEventListener('change',e=>{if(e.target.id==='quiz-source-dir')return quizFolderUseInput(e.target);if(e.target.dataset.quizFolderFile!==undefined&&QF.files[+e.target.dataset.quizFolderFile])QF.files[+e.target.dataset.quizFolderFile].checked=e.target.checked;if(e.target.id==='npfiles'||e.target.id==='npdir'){npAdd(e.target.files,e.target.id==='npdir');e.target.value=''}if(e.target.matches('[data-gm]')){const v=e.target.value,mk=(PROVS[e.target.dataset.gm]||PROVS.gemini).mkey;v?ls.set(mk,v):ls.del(mk);GMODEL=null;document.querySelectorAll('[data-gm="'+e.target.dataset.gm+'"]').forEach(x=>{x.value=v});document.querySelectorAll('[data-gmd]').forEach(x=>{x.textContent=MDESC[v]||''});return}if((e.target.id==='impfile'||e.target.id==='bkfile')&&e.target.files[0]){const f=e.target.files[0];e.target.value='';impFile(f)}});
 document.addEventListener('input',e=>{if(e.target.id==='askin'){const t=e.target;t.style.height='auto';t.style.height=t.scrollHeight+3+'px';if(/https?:\/\/\S/.test(t.value)!==CH_LINK)chAttDraw()}});
 app.addEventListener('input',e=>{
   if(e.target.dataset.mix&&mixes[e.target.dataset.mix]){mixes[e.target.dataset.mix][e.target.dataset.mixType]=e.target.value===''?null:Number(e.target.value);return}
