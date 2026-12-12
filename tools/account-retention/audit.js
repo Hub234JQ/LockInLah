@@ -1,10 +1,12 @@
-import { applicationDefault, initializeApp } from 'firebase-admin/app';
+import { applicationDefault, cert, initializeApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import { getFirestore } from 'firebase-admin/firestore';
+import { activityTime, addMonths } from './policy.js';
 
 const projectId = process.env.LOCKINLAH_FIREBASE_PROJECT;
 if (!projectId) throw new Error('Set LOCKINLAH_FIREBASE_PROJECT to the Firebase project to audit.');
-initializeApp({ credential: applicationDefault(), projectId });
+const key = process.env.LOCKINLAH_FIREBASE_SERVICE_ACCOUNT;
+initializeApp({ credential: key ? cert(JSON.parse(key)) : applicationDefault(), projectId });
 
 const auth = getAuth();
 const db = getFirestore();
@@ -17,16 +19,6 @@ const review = {
   noReliableActivity: 0,
   excluded: 0
 };
-
-function addMonths(when, count) {
-  const due = new Date(when);
-  const originalDay = due.getUTCDate();
-  due.setUTCDate(1);
-  due.setUTCMonth(due.getUTCMonth() + count);
-  const lastDay = new Date(Date.UTC(due.getUTCFullYear(), due.getUTCMonth() + 1, 0)).getUTCDate();
-  due.setUTCDate(Math.min(originalDay, lastDay));
-  return due;
-}
 
 const [admins, manager] = await Promise.all([
   db.collection('admins').get(),
@@ -53,15 +45,11 @@ do {
     const batch = users.slice(i, i + 100);
     const members = await db.getAll(...batch.map(user => db.doc('members/' + user.uid)), { fieldMask: ['lastSeen'] });
     for (let j = 0; j < batch.length; j++) {
-      const { metadata } = batch[j];
-      const lastSeen = members[j].get('lastSeen')?.toMillis?.();
-      const timestamps = [lastSeen, Date.parse(metadata.lastRefreshTime), Date.parse(metadata.lastSignInTime)]
-        .filter(t => Number.isFinite(t) && t > 0);
-      if (!timestamps.length) {
+      const lastActivity = activityTime(batch[j], members[j].get('lastSeen')?.toMillis?.());
+      if (!lastActivity) {
         review.noReliableActivity++;
         continue;
       }
-      const lastActivity = Math.max(...timestamps, Date.parse(metadata.creationTime) || 0);
       if (now >= addMonths(lastActivity, 12)) review.oneYearReview++;
       else if (now >= addMonths(lastActivity, 6)) review.reminderDue++;
       else review.active++;

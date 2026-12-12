@@ -1,0 +1,44 @@
+name: Account retention
+
+on:
+  schedule:
+    - cron: '23 */6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: account-retention
+  cancel-in-progress: false
+
+jobs:
+  retention:
+    if: github.ref == 'refs/heads/main' && contains(fromJSON('["audit","remind","enforce"]'), vars.LOCKINLAH_RETENTION_MODE)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: tools/account-retention
+    env:
+      LOCKINLAH_FIREBASE_PROJECT: revision-quiz-aab03
+      LOCKINLAH_RETENTION_MODE: ${{ vars.LOCKINLAH_RETENTION_MODE }}
+      LOCKINLAH_RETENTION_FROM: ${{ vars.LOCKINLAH_RETENTION_FROM }}
+      LOCKINLAH_FIREBASE_SERVICE_ACCOUNT: ${{ secrets.LOCKINLAH_FIREBASE_SERVICE_ACCOUNT }}
+      LOCKINLAH_RESEND_KEY: ${{ secrets.LOCKINLAH_RESEND_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --ignore-scripts
+      - run: |
+          if [ -z "$LOCKINLAH_FIREBASE_SERVICE_ACCOUNT" ]; then
+            echo 'Missing LOCKINLAH_FIREBASE_SERVICE_ACCOUNT secret.'
+            exit 1
+          fi
+          if [ "$LOCKINLAH_RETENTION_MODE" = audit ]; then
+            npm run audit
+          else
+            npm run run
+          fi
