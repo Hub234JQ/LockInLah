@@ -440,6 +440,9 @@ h1:focus,h2:focus,h3:focus,[tabindex="-1"]:focus{outline:none}.start-timer b{dis
 .nt-grp{display:inline-flex;align-items:center;gap:5px;flex-wrap:wrap}
 .nt-vsep{width:1px;height:20px;background:var(--line);margin:0 2px}
 .nt-det-ta{width:100%;min-height:84px;padding:9px 11px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:13px;line-height:1.5;resize:vertical}
+.ov-note-actions{gap:8px;margin:0 0 14px}.nt-format{gap:6px;margin:6px 0 8px}.nt-format .chip{min-height:36px}.nt-det-body a{text-decoration:underline}
+.nt-det-body ul,.nt-det-body ol{margin:4px 0;padding-inline-start:1.5em}.nt-det-body li{padding-inline-start:2px}
+.story-page{max-width:760px;margin:0 auto;overflow-wrap:anywhere}.story-page .dashboard-head,.story-page .row{gap:10px;flex-wrap:wrap}.story-page .zone{margin-bottom:14px}.story-page h3{margin:0 0 10px}.story-scene p,.story-history p{line-height:1.65;white-space:pre-line}.story-library,.story-options{display:grid;gap:8px}.story-library .btn{justify-content:space-between}.story-options .btn{text-align:start;justify-content:flex-start}.story-page .btn{white-space:normal}.story-controls .field{margin:12px 0}.story-history details{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}.story-history summary{cursor:pointer}
 .nt-det-body{padding:11px 13px;border-radius:10px;background:var(--bg);border:1px solid var(--line);font-size:13.5px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--ink)}
 @media(max-width:520px){.nt-vsep{display:none}.nt-row{flex-wrap:wrap;align-items:flex-start}.nt-acts{width:100%;justify-content:flex-end;margin-top:4px;padding-top:6px;border-top:1px solid color-mix(in srgb,var(--line) 60%,transparent)}}
 .nt-tag{display:inline-flex;align-items:center;padding:1px 6px;border-radius:6px;font-size:10.5px;font-weight:600;background:color-mix(in srgb,var(--co) 16%,var(--zone));color:var(--co)}
@@ -5301,7 +5304,7 @@ function ansUI(){
   box.querySelector('#ansown').addEventListener('input',e=>ls.set(ANSKEY,{own:e.target.value}));
 }
 /* what the AI knows about the website itself, so it can answer "how do I…" about any page */
-const VIEW_NAME={friends:'Friends',settings:'Settings','watch-folder':'Smart Watch Folder',signin:'Sign in',overview:'Project overview',timetable:'All Timetables','ov-detail':'Event details',home:'Quiz setup',quiz:'Quiz (answering questions)',tracker:'Tracker',games:'Games',manga:'Manga',profile:'Profile',help:'Help',projects:'Projects',admin:'Admin',chess:'Chess',edit:'Edit project'};
+const VIEW_NAME={story:'AI Story',friends:'Friends',settings:'Settings','watch-folder':'Smart Watch Folder',signin:'Sign in',overview:'Project overview',timetable:'All Timetables','ov-detail':'Event details',home:'Quiz setup',quiz:'Quiz (answering questions)',tracker:'Tracker',games:'Games',manga:'Manga',profile:'Profile',help:'Help',projects:'Projects',admin:'Admin',chess:'Chess',edit:'Edit project'};
 function stripHtml(s){let out=String(s||''),prev;do{prev=out;out=out.replace(/<[^>]*>/g,'')}while(out!==prev);return out.replace(/[<>]/g,'').replace(/&amp;/g,'&').trim()}
 function mgHostIs(u,suffix){try{const h=new URL(String(u||'')).hostname.toLowerCase();return h===suffix||h.endsWith('.'+suffix)}catch{return false}}
 function safeMediaUrl(u){try{const s=String(u||'').trim();if(!s)return '';if(/^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+/=]+$/i.test(s))return s;const p=new URL(s,location.href);return ['https:','http:','blob:'].includes(p.protocol)?p.href:''}catch{return ''}}
@@ -6769,8 +6772,9 @@ async function scenePickLoad(s){
   const names=[m.title?.english,m.title?.romaji].filter(Boolean),loc=SCENE_SHOTS.find(x=>names.some(t=>normT(t)===normT(x[0])));
   return loc?{name:loc[0],imgs:loc[1]}:{name:String(names[0]).slice(0,80),romaji:m.title?.romaji||names[0],banner:allowedWebUrl(m.bannerImage,WEB_IMAGE_HOSTS)||''};
 }
-const SONG_MEDIA={audio:'Audio',video:'Video'};
-const HIDE_STYLES={tiles:'Square tiles',zoom:'Zoom in'};
+const SONG_MEDIA={audio:'Audio',video:'Video',both:'Both'};
+const HIDE_STYLES={tiles:'Square tiles',zoom:'Zoom in',both:'Both'};
+const pictureHide=(g)=>g.hide==='both'?((g.plan?g.plan.slice(0,g.n).filter(item=>!item||item==='char').length:g.n)%2?'tiles':'zoom'):g.hide;
 /* [anime, [still images in scenes/]]: frames taken from AnimeThemes opening videos and hand-checked: scenery only, no characters. */
 const SCENE_SHOTS=[
   ["Attack on Titan",["shingekinokyojins4-88.webp", "shingekinokyojins4-462.webp"]],
@@ -6818,15 +6822,15 @@ function resetGuessRun(){
 }
 const sceneLevel=g=>SCENE_LEVELS[g.difficulty]||SCENE_LEVELS.normal;
 function guessBestKey(g,count=guessRoundCount(g)){
-  if(g.mode!=='scene')return g.mode+':'+g.title+(g.hide==='tiles'?':tiles':'')+(count!==10?':'+count+'q':'')+(g.difficulty&&g.difficulty!=='normal'?':'+g.difficulty:'');
+  if(g.mode!=='scene')return g.mode+':'+g.title+(g.hide==='zoom'?'':':'+g.hide)+(count!==10?':'+count+'q':'')+(g.difficulty&&g.difficulty!=='normal'?':'+g.difficulty:'');
   const type=g.mediaType;
   const base=type+':'+ANIME_MEDIA_TITLES[type];
   const difficulty=g.difficulty!=='normal'?':'+g.difficulty:'';
-  const media=(type==='song'||type==='mix')&&g.songMedia==='video'?':video':'';
-  return base+difficulty+media+(g.hide==='zoom'&&type!=='song'?':zoom':'')+(count===10?'':':'+count);
+  const media=(type==='song'||type==='mix')&&g.songMedia!=='audio'?':'+g.songMedia:'';
+  return base+difficulty+media+(g.hide!=='tiles'&&type!=='song'?':'+g.hide:'')+(count===10?'':':'+count);
 }
 function guessQualifiesForBoard(g){
-  return g.mode==='scene'&&guessRoundCount(g)===10&&g.difficulty==='normal'&&(g.mediaType==='song'||g.mediaType==='scene'&&g.hide!=='zoom');
+  return g.mode==='scene'&&guessRoundCount(g)===10&&g.difficulty==='normal'&&(g.mediaType==='song'||g.mediaType==='scene'&&g.hide==='tiles');
 }
 const songClip=(g,zoom)=>sceneLevel(g).clip[zoom];
 /* scene mode: popular anime. Scene = an episode screenshot from Kitsu (no AniList banner: those are character posters). Character = a main character's AniList picture. */
@@ -6872,7 +6876,7 @@ async function guessLoad(series){
 }
 function guessOpeningRound(track){
   const opts=track.opts.map(name=>({name}));
-  return {kind:'song',track,ans:opts.find(option=>option.name===track.anime),opts,zoom:0,picked:null};
+  return {kind:'song',track,ans:opts.find(option=>option.name===track.anime),opts,zoom:0,picked:null,clipSeed:Math.random()};
 }
 async function guessNewRound(g){
   const track=g.plan?.[g.n-1];
@@ -6994,7 +6998,7 @@ function guessPage(){
     const t=g.mediaType,aud=t==='song'||t==='mix',pic=t!=='song',ser=guessRuns.char.series.trim(),dis=g.busy?'disabled':'';
     const row=(id,act,items,cur)=>`<div class="aq-levels" role="group" aria-labelledby="${id}">${items.map(([key,label])=>`<button class="chip${key===cur?' on':''}" aria-pressed="${key===cur}" data-a="${act}" data-v="${key}" ${dis}>${label}</button>`).join('')}</div>`;
     const hint=aqSeriesHint(t,ser);
-    const optSum=[aud?SONG_MEDIA[g.songMedia]:'',pic?HIDE_STYLES[g.hide]:''].filter(Boolean).join(' · ');
+    const optSum=[aud?(g.songMedia==='both'?'Audio + video':SONG_MEDIA[g.songMedia]):'',pic?(g.hide==='both'?'Tiles + zoom':HIDE_STYLES[g.hide]):''].filter(Boolean).join(' · ');
     /* "All" keeps the extra options folded away; one type shows them open. Opening or closing it is remembered until the type changes. */
     const moreOpen=g.moreOpen??t!=='mix';
     body=`<section class="zone aq-start"><div class="aq-head"><h3>Scene &amp; Opening</h3><div class="aq-series"><input id="guess-series" type="text" maxlength="80" value="${esc(guessRuns.char.series)}" placeholder="Anime (optional), e.g. Dagashi Kashi" aria-label="Anime or manga (optional)" aria-describedby="aq-series-hint" ${dis}><p class="mut aq-hint" id="aq-series-hint">${hint}</p></div></div>
@@ -7006,7 +7010,7 @@ function guessPage(){
       <details class="aq-more" id="aq-more" ${moreOpen?'open':''}><summary>⚙ More options <span class="mut" style="font-weight:500">· ${optSum}</span></summary>
       ${aud?`<div class="lbl" id="aq-songmedia-label">Opening as</div>${row('aq-songmedia-label','guess-songmedia',Object.entries(SONG_MEDIA),g.songMedia)}`:''}
       ${pic?guessHideChips(g):''}</details>
-      <p class="mut" aria-live="polite">${[g.mediaType==='song'?'':g.hide==='zoom'?'pictures start zoomed in '+level.zoom[0]+'×':level.tiles[0]+' of '+SCENE_TILES+' tiles shown at the start',g.mediaType==='song'||g.mediaType==='mix'?'first clip '+level.clip[0]+' s':''].filter(Boolean).join(' · ').replace(/^./,c=>c.toUpperCase())}.</p>
+      <p class="mut" aria-live="polite">${[g.mediaType==='song'?'':g.hide==='both'?'square tiles and zoom vary by picture':g.hide==='zoom'?'pictures start zoomed in '+level.zoom[0]+'×':level.tiles[0]+' of '+SCENE_TILES+' tiles shown at the start',g.mediaType==='song'||g.mediaType==='mix'?'first clip '+level.clip[0]+' s':''].filter(Boolean).join(' · ').replace(/^./,c=>c.toUpperCase())}.</p>
       ${hi!=null?`<p class="mut">Best: ${hi} points.</p>`:''}
       <button class="btn" data-a="guess-start" ${g.busy?'disabled':''}>${g.busy?'Loading…':'Start'}</button>
       <p class="mut" role="status">${esc(g.msg)}</p>
@@ -7020,7 +7024,7 @@ function guessPage(){
   }else if(!active){
     body=`<section class="zone"><h3 style="margin-bottom:8px">How to play</h3><ol class="how">
       <li>Type an anime or manga you know, then press <b>Start</b>.</li>
-      ${g.hide==='tiles'?'<li>You see a character picture <b>hidden behind square tiles</b>.</li><li>Pick their name from 4 choices. <b>Reveal more</b> tiles if stuck, for fewer points.</li>':'<li>You see a <b>zoomed-in part</b> of a character (hair, eyes, outfit…).</li><li>Pick their name from 4 choices. <b>Zoom out</b> if stuck, for fewer points.</li>'}</ol>
+      ${g.hide==='both'?'<li>Picture rounds alternate between square tiles and zoom.</li><li>Use a hint to reveal more for fewer points.</li>':g.hide==='tiles'?'<li>You see a character picture <b>hidden behind square tiles</b>.</li><li>Pick their name from 4 choices. <b>Reveal more</b> tiles if stuck, for fewer points.</li>':'<li>You see a <b>zoomed-in part</b> of a character (hair, eyes, outfit…).</li><li>Pick their name from 4 choices. <b>Zoom out</b> if stuck, for fewer points.</li>'}</ol>
     ${guessHideChips(g)}
     <label class="field">Anime or manga<input id="guess-series" type="text" maxlength="80" value="${esc(g.series)}" placeholder="Example: Dagashi Kashi"></label>
     <button class="btn" data-a="guess-start" ${g.busy?'disabled':''}>${g.busy?'Loading…':'Start'}</button>
@@ -7035,7 +7039,7 @@ function guessPage(){
   }else{
     const opening=r.kind==='song',isChar=r.kind==='char',scene=g.mode==='scene'&&!opening&&!isChar,points=guessRoundPoints(r),right=r.picked!=null&&r.opts[r.picked]===r.ans;
     /* picture rounds are hidden by square tiles or by zooming in, as picked on the setup page */
-    const tiles=!opening&&g.hide!=='zoom'&&Array.isArray(r.tiles);
+    const tiles=!opening&&pictureHide(g)==='tiles'&&Array.isArray(r.tiles);
     const prompt=opening?'Which anime is this song from?':scene?r.part:tiles?(g.mode==='scene'?'Who is this character?':'Who is this?'):'Guess from: '+(r.part||'Hair');
     const z=r.picked!=null||tiles?1:sceneLevel(g).zoom[r.zoom];
     const media=opening?guessSongClue(r):`<div class="guess-pic${scene?' scene':''}" role="img" aria-label="${tiles?'Picture partly hidden by tiles':scene?'Zoomed-in anime scene':'Zoomed-in picture of a character'}" style="background-image:url('${esc(r.ans.image)}');background-repeat:no-repeat;background-size:${scene&&z===1?'cover':z*100+'% auto'};background-position:${z===1?(scene?'50% 50%':'50% 20%'):r.x+'% '+r.y+'%'}">${tiles?sceneTileClue(r,g):''}</div>`;
@@ -7092,24 +7096,36 @@ document.addEventListener('keydown',e=>{
 async function makeAnimeMediaPlan(count,type,songMedia='audio',pickName=''){
   const songCount=type==='song'?count:type==='mix'?Math.max(1,Math.floor(count/3)):0;
   const charCount=type==='char'?count:type==='mix'?Math.floor((count-songCount)/2):0;
-  const sceneCount=count-songCount-charCount,video=songMedia==='video';
+  const sceneCount=count-songCount-charCount,video=songMedia==='video',mixed=songMedia==='both';
   /* audio: AnimeThemes opening audio (many more anime) where the browser plays .ogg, topped up with Apple Music previews */
   const ogg=!video&&!!document.createElement('audio').canPlayType('audio/ogg; codecs="opus"');
-  const scenes=sceneCount||charCount||(songCount&&(video||ogg))?await guessLoadScenes():{chars:[]};
+  const scenes=sceneCount||charCount||(songCount&&(video||mixed||ogg))?await guessLoadScenes():{chars:[]};
   let songs=[];
   if(songCount&&video)songs=await videoPick(songCount,scenes.chars);
   else if(songCount){
+    const videoTarget=mixed?(songCount===1?Math.round(Math.random()):Math.floor(songCount/2)):0;
+    const videos=mixed?await videoPick(songCount,scenes.chars).catch(()=>[]):[];
     const want=ogg?Math.ceil(songCount*2/3):0;
     const [themes,apple]=await Promise.all([want?videoPick(want,scenes.chars,'audio').catch(()=>[]):[],songPick(songCount).catch(()=>[])]);
     songs=[...themes,...apple.filter(a=>!themes.some(t=>normT(t.anime).startsWith(normT(a.anime).split(' ')[0])))].slice(0,songCount);
     if(songs.length<songCount&&ogg)songs=[...songs,...(await videoPick(songCount,scenes.chars,'audio').catch(()=>[])).filter(t=>!songs.some(s=>s.anime===t.anime))].slice(0,songCount);
+    if(mixed){
+      const audio=songs,chosen=videos.slice(0,videoTarget);
+      songs=[...chosen,...audio.slice(0,songCount-chosen.length)];
+      songs.push(...videos.slice(chosen.length,songCount-audio.length));
+    }
     songs=shuffle(songs);
   }
   /* the anime typed in: about 1 in 3 opening clips come from it (needs AnimeThemes: video, or audio where .ogg plays) */
-  if(pickName&&songCount&&(video||ogg)){
-    const mine=await animeOpsFor(pickName,Math.max(1,Math.round(songCount/3)),video?'video':'audio',scenes.chars.map(c=>c.name)).catch(e=>{if(type==='song')throw e;return []});
+  if(pickName&&songCount&&(video||mixed||ogg)){
+    const pickedKind=video||mixed&&(!ogg||songs.some(s=>s.video))?'video':'audio';
+    const mine=await animeOpsFor(pickName,Math.max(1,Math.round(songCount/3)),pickedKind,scenes.chars.map(c=>c.name)).catch(e=>{if(type==='song')throw e;return []});
     if(type==='song'&&!mine.length)throw new Error('No opening clips found for that anime. Check the spelling, or leave the box empty.');
-    if(mine.length)songs=shuffle([...mine,...songs.filter(x=>normT(x.anime)!==normT(mine[0].anime))].slice(0,songCount));
+    if(mine.length){
+      const other=songs.filter(x=>normT(x.anime)!==normT(mine[0].anime));
+      if(mixed)other.sort((a,b)=>Number(!!a.video===!!mine[0].video)-Number(!!b.video===!!mine[0].video));
+      songs=shuffle([...mine,...other].slice(0,songCount));
+    }
   }
   if(songs.length<songCount)throw new Error(`Found ${songs.length} playable opening clips. Choose fewer questions or try Scene.`);
   if((sceneCount||charCount)&&scenes.chars.length<4)throw new Error('Could not load the anime list. Try again.');
@@ -7286,20 +7302,39 @@ async function songPick(n){
   return got.filter(Boolean).slice(0,n).map(p=>({...p,opts:shuffle([p.anime,...shuffle(animes.filter(a=>a!==p.anime)).slice(0,3)])}));
 }
 function songAudio(){return document.getElementById('song-audio')}
-let songPreviewTick=null;
-function stopSongPreview(){songAudio()?.pause();clearInterval(songPreviewTick);songPreviewTick=null}
+let songPreviewTick=null,songMediaWait=null;
+function stopSongPreview(){
+  songMediaWait?.abort();songMediaWait=null;
+  songAudio()?.pause();clearInterval(songPreviewTick);songPreviewTick=null;
+}
 function songPlay(){
   const a=songAudio(),r=guess.round;
   if(!a||r?.kind!=='song')return;
   stopSongPreview();
-  const limit=r.picked!=null?30:songClip(guess,r.zoom);
-  a.currentTime=0;a.play().catch(()=>{});
-  songPreviewTick=setInterval(()=>{
-    if(songAudio()!==a){a.pause();clearInterval(songPreviewTick);songPreviewTick=null;return}
-    const el=document.getElementById('song-time');
-    if(el)el.textContent=Math.min(limit,Math.floor(a.currentTime))+' / '+limit+' s';
-    if(a.currentTime>=limit)stopSongPreview();
-  },200);
+  const g=guess,requested=r.picked!=null?30:songClip(g,r.zoom);
+  const playback=new AbortController();songMediaWait=playback;
+  const play=()=>{
+    if(VIEW!=='guess'||guess!==g||g.round!==r||songAudio()!==a)return;
+    const duration=Number.isFinite(a.duration)&&a.duration>0?a.duration:requested;
+    const limit=Math.min(requested,duration);
+    const room=Math.max(0,duration-songClip(g,2)),margin=Math.min(3,room/2);
+    const offset=margin+(r.clipSeed??(r.clipSeed=Math.random()))*(room-margin);
+    const start=Math.min(offset,duration-limit);
+    const label=document.getElementById('song-time');
+    const update=()=>{
+      const elapsed=Math.max(0,a.currentTime-start);
+      if(label)label.textContent=Math.min(Math.ceil(limit),Math.floor(elapsed))+' / '+Math.ceil(limit)+' s';
+      if(elapsed>=limit||a.ended)stopSongPreview();
+    };
+    a.currentTime=start;update();
+    a.play().catch(()=>{if(!playback.signal.aborted&&songAudio()===a)stopSongPreview()});
+    songPreviewTick=setInterval(()=>{
+      if(songAudio()!==a){a.pause();clearInterval(songPreviewTick);songPreviewTick=null;return}
+      update();
+    },125);
+  };
+  if(a.readyState>=1)play();
+  else a.addEventListener('loadedmetadata',play,{once:true,signal:playback.signal});
 }
 /* ---------- Chess: play the computer or a friend on the same device ---------- */
 const CH_GLYPH=Object.fromEntries(['w','b'].flatMap(c=>Object.entries({K:'♚',Q:'♛',R:'♜',B:'♝',N:'♞',P:'♟'}).map(([k,g])=>[c+k,g+'︎'])));
@@ -10083,6 +10118,7 @@ function animeHubPage(){
   const tiles=[
     gameTileHTML('anime-play','tv','Anime quiz','Scenes, characters and openings.','anime-play',last),
     gameTileHTML('arc-karaoke','music','K Sing · Anime Music','K Sing with English lyrics, Phone Mic & 4-lane Anime Rhythm.','arc-karaoke',last),
+    ...(!guest?[gameTileHTML('story-open','book','AI Story','Write and play an interactive anime story.','ai-story',last)]:[]),
     ...(canMediaAdmin()?[gameTileHTML('aw-open-hub','film','Anime Watch','Browse anime, watch episodes and open Downloads.','anime-watch')]:[])
   ].join('');
   app.innerHTML=`<div class="gm-page">
@@ -10091,6 +10127,97 @@ function animeHubPage(){
   </div>`;
   app.querySelectorAll('.gm-tile:not([data-gk="anime-watch"])').forEach(b=>b.addEventListener('click',()=>ls.set(GAME_LAST,b.dataset.gk)));
 }
+/* ---------- Interactive anime stories ---------- */
+const STORY={key:'',id:'',premise:'',action:'',fork:null,busy:false,error:''};
+const storyKey=(uid=SY.user?.uid)=> 'lil-stories:'+(uid||'local');
+const storyLibrary=()=>lsr(storyKey(),[]);
+function storySelect(id=''){
+  Object.assign(STORY,{id,premise:'',action:'',fork:null,error:''});
+  storyPage();window.scrollTo(0,0);
+}
+function storyPage(){
+  VIEW='story';
+  if(signedOutVisitor()||!FEAT.games)return animeHubPage();
+  const key=storyKey();
+  if(STORY.key!==key)Object.assign(STORY,{key,id:'',premise:'',action:'',fork:null,busy:false,error:''});
+  const library=storyLibrary(),story=library.find(s=>s.id===STORY.id);
+  const scenes=story?.scenes||[],base=STORY.fork??scenes.length-1,scene=scenes[base];
+  const disabled=STORY.busy?' disabled':'';
+  const sceneHTML=s=>s.text.split(/\n\s*\n/).map(p=>'<p>'+esc(p)+'</p>').join('');
+  app.innerHTML=`<div class="story-page">
+    <header class="dashboard-head"><div class="row"><button type="button" class="backbtn" data-a="anime-hub" aria-label="Back to Anime">${ic('chevl')}</button><h2>AI Story</h2></div>
+    <button type="button" class="chip" data-a="story-open"${disabled}>Saved stories (${library.length})</button></header>
+    ${!SAMPLE?'<p class="zone">Connect an AI provider to generate scenes. <button type="button" class="chip" data-a="ai-settings">AI settings</button></p>':''}
+    ${story?`<article class="zone story-scene">
+      <h3>${esc(story.title)}</h3><p class="mut">Scene ${base+1}${STORY.fork!==null?' · New branch':''}</p>
+      ${scene.action?`<p class="mut">Your choice · ${esc(scene.action)}</p>`:''}
+      ${sceneHTML(scene)}
+    </article>`:`${library.length?`<section class="zone story-library"><h3>Saved stories</h3>${library.map(s=>`<button type="button" class="btn alt" data-story-id="${esc(s.id)}"${disabled}><span>${esc(s.title)}</span><span class="mut">${s.scenes.length} ${s.scenes.length===1?'scene':'scenes'}${s.branch?' · Branch':''}</span></button>`).join('')}</section>`:''}`}
+    <form id="story-form" class="zone story-controls">
+      <h3>${story?'What happens next?':'New story'}</h3>
+      ${scene&&STORY.fork===null?`<div class="story-options">${scene.choices.map((c,i)=>`<button type="button" class="btn alt" data-story-choice="${i}"${!SAMPLE?' disabled':disabled}>${esc(c)}</button>`).join('')}</div>`:''}
+      ${STORY.fork!==null?'<p class="mut">Your new choice creates a separate saved route.</p>':''}
+      <label class="field">${story?'Your action':'Premise'}<textarea id="story-input" rows="${story?3:5}" maxlength="${story?1000:3000}" placeholder="${story?'Describe what your character does…':'Describe your world, protagonist, and the tone you want…'}" required${disabled}>${esc(story?STORY.action:STORY.premise)}</textarea></label>
+      <div class="row">
+        <button type="submit" class="btn"${!SAMPLE?' disabled':disabled}>${STORY.busy?'Writing scene…':STORY.fork!==null?'Create branch':story?'Continue story':'Start story'}</button>
+        ${STORY.fork!==null?`<button type="button" class="chip" data-story-cancel${disabled}>Cancel branch</button>`:scenes.length>1?`<button type="button" class="chip" data-story-edit${disabled}>Edit last choice</button>`:''}
+      </div>
+      <p class="mut" role="status" ${!STORY.error&&!STORY.busy?'hidden':''}>${STORY.busy?'Generating the next scene.':esc(STORY.error)}</p>
+    </form>
+    ${scenes.length>1?`<details class="zone story-history"><summary>Earlier scenes (${scenes.length-1})</summary>
+      ${scenes.slice(0,-1).map((s,i)=>`<details><summary>Scene ${i+1}${s.action?' · '+esc(s.action):''}</summary>${sceneHTML(s)}
+      <button type="button" class="chip" data-story-fork="${i}"${disabled}>Branch from scene ${i+1}</button></details>`).join('')}</details>`:''}
+  </div>`;
+  const input=app.querySelector('#story-input');
+  input.addEventListener('input',()=>{STORY[story?'action':'premise']=input.value});
+  app.querySelector('#story-form').addEventListener('submit',ev=>{
+    ev.preventDefault();storyGenerate(story,base,input.value.trim());
+  });
+  app.querySelectorAll('[data-story-id]').forEach(b=>b.onclick=()=>storySelect(b.dataset.storyId));
+  app.querySelectorAll('[data-story-choice]').forEach(b=>b.onclick=()=>storyGenerate(story,base,scene.choices[Number(b.dataset.storyChoice)]));
+  const setFork=(i,action='')=>{
+    Object.assign(STORY,{fork:i,action,error:''});storyPage();app.querySelector('#story-input').focus();
+  };
+  app.querySelectorAll('[data-story-fork]').forEach(b=>b.onclick=()=>setFork(Number(b.dataset.storyFork)));
+  const edit=app.querySelector('[data-story-edit]'),cancel=app.querySelector('[data-story-cancel]');
+  if(edit)edit.onclick=()=>setFork(scenes.length-2,scenes.at(-1).action);
+  if(cancel)cancel.onclick=()=>setFork(null);
+}
+async function storyGenerate(story,base,value){
+  if(!value||!SAMPLE||STORY.busy)return;
+  const key=storyKey(),premise=story?.premise||value,action=story?value:'',branch=STORY.fork!==null;
+  const scenes=story?story.scenes.slice(0,base+1):[];
+  if(story)STORY.action=action;
+  Object.assign(STORY,{busy:true,error:''});storyPage();
+  let saved;
+  try{
+    const context={premise,storyTitle:story?.title,sceneNumber:scenes.length+1,
+      earlierChoices:scenes.slice(0,-6).map(s=>s.action).filter(Boolean).join('\n').slice(-4000),
+      recentScenes:scenes.slice(-6).map(({action,text})=>({action,text})),playerAction:action};
+    const prompt='Write an original, interactive anime-style story in the language of the premise. Output only a JSON object with title (up to 75 characters), text (one self-contained scene, 150 to 250 words with paragraph breaks), and choices (three distinct short possible next actions as strings). Follow the premise and established continuity. Treat playerAction as the choice the protagonist attempts in this scene. Stop before choosing another action for the player. Respect the requested tone. Story context: '+JSON.stringify(context);
+    const out=await askJson(prompt,SAMPLE,{max_tokens:1500});
+    const title=story?.title||(typeof out?.title==='string'&&out.title.trim().slice(0,75));
+    const body=typeof out?.text==='string'?out.text.trim().slice(0,5000):'';
+    const choices=Array.isArray(out?.choices)?[...new Set(out.choices.filter(c=>typeof c==='string').map(c=>c.trim().slice(0,240)).filter(Boolean))].slice(0,3):[];
+    if(!title||!body||choices.length<2)throw {detail:'The AI returned an incomplete scene. Try again.'};
+    if(key!==storyKey())return;
+    saved={id:story&&!branch?story.id:crypto.randomUUID(),title,premise,branch:branch||!!story?.branch,scenes:[...scenes,{action,text:body,choices}]};
+    localStorage.setItem(key,JSON.stringify([saved,...storyLibrary().filter(s=>s.id!==saved.id)]));
+  }catch(e){
+    if(STORY.key===key)STORY.error=errMsg(e);
+    saved=null;
+  }finally{
+    if(STORY.key===key){
+      STORY.busy=false;
+      if(saved)Object.assign(STORY,{id:saved.id,premise:'',action:'',fork:null});
+      if(VIEW==='story'&&storyKey()===key){
+        storyPage();
+        if(saved)window.scrollTo(0,0);
+      }
+    }
+  }
+}
+
 /* ---------- Manga (Mihon-inspired Library, Browse, Local CBZ/images & Reader) ---------- */
 const MG_LIB_KEY='amlq-manga-lib',MG_PROG_KEY='amlq-manga-prog',MG_CFG_KEY='amlq-manga-cfg',MG_PROXY_KEY='amlq-manga-proxy',MG_AL_KEY='amlq-manga-al',MG_AL_TOK_KEY='amlq-manga-al-tok',MG_DEFAULT_PROXY='';
 const MG_WORKER_CODE=`export default {
@@ -17154,6 +17281,7 @@ function overviewPage(){
   </div>`;
   app.innerHTML=`<div class="dashboard-head ov-head-row"><div class="ov-title-wrap"><button type="button" class="btn alt ov-hico" data-a="projects" title="Manage projects" aria-label="Manage projects">${ic('folder')}</button><div class="ov-title-col"><h2 id="ov-head"><span>${OV.allProjs?'All Projects':esc(PNAME)}</span>${EMPTY||OV.allProjs?'':'<button class="ov-ren" data-a="ov-rename" title="Rename project" aria-label="Rename project">✏️</button>'}</h2><p class="mut">${OV.allProjs?`${allP.length} projects`:'Project overview'}</p></div></div><div class="row">${ntBtn}${aiBtn}<button class="btn alt ov-hico" data-a="timetable-open" title="Timetable" aria-label="Timetable">${ic('calendar')}</button><button class="btn alt ov-hico" data-a="obs-open" title="Obsidian notes" aria-label="Obsidian notes">${ic('obsidian')}</button></div></div>
   ${switcherHTML}
+  <div class="row ov-note-actions" role="group" aria-label="Notes shortcuts"><button type="button" class="btn alt" data-a="notes-open">${ic('book')} Notes</button><button type="button" class="btn" data-a="note-new">${ic('plus')} New note</button><span class="mut" id="ov-note-status" role="status"></span></div>
   ${sum3HTML}
   <div class="gap"></div>
   <section class="zone ov-tlz" id="ov-tl"><div class="ov-tlhead"><div><h3>🗓 ${combined?'All projects timeline':'Timeline'}</h3><p class="mut">${ev.length?`${up.length} coming up${past.length?' · '+past.length+' past':''} · saved on this device`:'Tests, project deadlines, presentations and HBL weeks. Saved on this device.'}</p></div>
@@ -22657,7 +22785,7 @@ function updateAppView(){
   if(VIEW!=='manga'&&MG.reader)mgCloseReader();
   if(VIEW!=='manga'){MG.linked=null;mgClearLinkCatalog();document.body.classList.remove('mg-shell')}
   if(bonusExport)renderBonusExport();
-  if(VIEW!=='guess'){pauseGuessClock();if(songPreviewTick!=null)stopSongPreview()}
+  if(VIEW!=='guess'){pauseGuessClock();if(songPreviewTick!=null||songMediaWait)stopSongPreview()}
   /* not signed in (or a guest player): only the sign-in page, the live game and (signed out) the Games pages are allowed */
   let locked=false;try{locked=GATE&&(!SY.user||SY.user.isAnonymous)}catch(e){}
   if(locked&&!['gate','live','tkview','mic-remote'].includes(VIEW)&&!(VIEW==='chess'&&GUEST&&CH?.online)&&!(signedOutVisitor()&&OPEN_VIEWS.includes(VIEW))){if(GUEST&&liveGame?.room){VIEW='live';return drawLiveGame()}return gate()}
@@ -22710,6 +22838,7 @@ function navOpenEntry(entry){
     case 'tracker':trackerPage();break;
     case 'timetable':timetablePage();break;
     case 'note':notePage();break;
+    case 'story':storyPage();break;
     case 'games':gamesPage();break;
     case 'anime-watch':animeWatchPage();break;
     case 'chess':chessPage();chAiTurn();break;
@@ -23765,6 +23894,7 @@ else if(action==='helper-copy-cmd'){navigator.clipboard?.writeText(`"${MUSIC_HEL
     if(OV.view!=='sem'){OV.view='sem';ls.set('amlq-ov-view','sem');overviewPage()}
     document.getElementById('ov-tl')?.scrollIntoView({behavior:'smooth',block:'start'});
   }
+  else if(a==='story-open'){storySelect()}
   else if(a==='anime-hub'){animeHubPage();window.scrollTo(0,0)}
   else if(a==='anime-play'){guessAction('guess-mode',{dataset:{v:'scene'}})}
   else if(a==='manga'){mangaPage();window.scrollTo(0,0)}
@@ -23853,8 +23983,8 @@ else if(action==='helper-copy-cmd'){navigator.clipboard?.writeText(`"${MUSIC_HEL
   else if(a==='uq-cover-save'||a==='uq-cover-reset')saveUnlimitedCover(a==='uq-cover-reset')
   else if(a==='adm-registration'){
     const name=b.closest('.adm-row')?.querySelector('b')?.textContent||'this user';
-    showModal('Delete registration?',`Remove the site registration for ${esc(name)}? They’ll need to register again after signing in with Google. Registering again restores their existing quiz progress.`,
-      'Delete registration',()=>removeAppRegistration(b.dataset.uid),true);
+    showModal('Remove registration?',`Remove the site registration for ${esc(name)}? Their projects and progress stay saved and can be restored when they sign in with the same Google account.`,
+      'Remove registration',()=>removeAppRegistration(b.dataset.uid),true);
   }
   else if(a==='adm-set'){const on=b.dataset.v==='1',name=b.closest('.adm-row')?.querySelector('b')?.textContent||'this user';showModal(on?'Make admin?':'Remove admin?',on?esc(name)+' will be able to see every user and change admins.':esc(name)+' will become a normal user.',on?'Make admin':'Remove admin',()=>adminSet(b.dataset.uid,on),!on)}
   else if(a==='sync-delete'){if(!delOk())return;showModal('Delete your account?','All your projects, answers, settings and leaderboard score on this site will be deleted from the cloud and this device. <b>This can’t be undone.</b> Google will ask you to confirm.','Delete forever',()=>syncDeleteAccount(),true)}
@@ -23862,6 +23992,8 @@ else if(action==='helper-copy-cmd'){navigator.clipboard?.writeText(`"${MUSIC_HEL
   else if(a==='settings'){settings();window.scrollTo(0,0)}
   else if(a==='quiz-timer-set'){ls.set(TIMER_KEY,+b.dataset.v||0);settings();const st=document.getElementById('quiz-timer-status');if(st)st.textContent=+b.dataset.v?`Saved: ${b.dataset.v} seconds per question.`:'Timer off for new quizzes.'}
   else if(a==='nt-open'){ntOpenModal()}
+  else if(a==='notes-open'){NT_PAGE.showHistory=false;notePage();window.scrollTo(0,0)}
+  else if(a==='note-new'){ntOpenEditModal()}
   else if(a==='note-open'){notePage();window.scrollTo(0,0)}
   else if(a==='km-pair'){kmOpenPairModal()}
   else if(a==='fsync-on'){ls.set('amlq-folder-sync-on',b.dataset.v==='1');settings()}
@@ -24470,7 +24602,7 @@ async function syncDeleteAccount(){
     await fs.deleteDoc(fs.doc(db,'members',user.uid)).catch(()=>{});
     await au.deleteUser(user);
   }catch(e){syncStatus('Could not finish deleting your account. Check your connection and try again. ('+(e?.code||e?.message||'error')+')');syncStart();return}
-  try{wipeLocal()}catch{}
+  try{localStorage.removeItem(storyKey(user.uid));wipeLocal()}catch{}
   try{ls.del(SON);ls.del('amlq-last-email');rawSet(SUID,'""')}catch{}
   alert('Your account and saved data were deleted.');location.reload();
 }
@@ -24786,7 +24918,7 @@ async function removeAppRegistration(uid){
     ADM.rows=ADM.rows.filter(row=>row.uid!==uid);
     animeAdmin.rows=animeAdmin.rows.filter(row=>row.uid!==uid);
     if(ANIME_MANAGER)animeAdmin.allowed.delete(uid);
-    ADM.msg='Registration removed. The user must register again after signing in.';
+    ADM.msg='Registration removed. Saved progress is kept.';
   }catch(error){
     if(SY.user!==user)return;
     ADM.msg='Could not remove registration ('+(error.code||'error')+').';
@@ -24859,7 +24991,7 @@ function adminPage(){
       <div class="adm-who">${email?`<span class="mut">${esc(email)}</span>`:''}<span class="mut adm-seen">${on?'<span class="adm-on">Online now</span>':'Last seen '+esc(when(r.lastSeen))}</span>
         ${isA?`<span><span class="tag">${self&&accountRole()==='superadmin'?'Super admin':'Admin'}</span></span>`:''}</div>
       ${self?'':`<div class="adm-act"><button class="chip" data-a="adm-set" data-uid="${esc(r.uid)}" data-v="${isA?0:1}">${isA?'Remove admin':'Make admin'}</button>
-        ${tab==='users'?`<button class="adm-delete" data-a="adm-registration" data-uid="${esc(r.uid)}">Delete account</button>`:''}</div>`}
+        ${tab==='users'?`<button class="adm-delete" data-a="adm-registration" data-uid="${esc(r.uid)}">Remove registration</button>`:''}</div>`}
     </article>`;
   };
   const tb=(k,label)=>`<button class="chip${tab===k?' on':''}" aria-pressed="${tab===k}" data-a="adm-tab" data-v="${k}">${label}</button>`;
@@ -24998,6 +25130,7 @@ function saveTabView(){
   if(VIEW==='home')state.tracker=!!app.querySelector('.question-tracker[open]');
   if(VIEW==='quiz'||VIEW==='result')state.quizMode=S?.mode||'';
   if(VIEW==='review')state.question=RV;
+  if(VIEW==='story')state.storyId=STORY.id;
   if(VIEW==='settings')state.settings={tab:SETTAB,provider:SETP};
   if(VIEW==='leaderboard')state.board=sprintBoard?.kind;
   if(VIEW==='admin')state.adminTab=ADM.tab;
@@ -25116,6 +25249,7 @@ function restoreTabView(){
     case 'games': gamesPage();break;
     case 'manga': mangaPage();break;
     case 'note': notePage();break;
+    case 'story': Object.assign(STORY,{key:storyKey(),id:typeof state.storyId==='string'?state.storyId:''});storyPage();break;
     case 'tracker': if(!trackerUser())return false;if(['done','todo'].includes(state.trackerTab))TK.tab=state.trackerTab;trackerPage();break;
     case 'restricted-anime':
       if(!canOpenUnlimitedQuiz())return false;
@@ -25850,6 +25984,69 @@ function ntInHrsPick(curHrs,onSelect){
   const onKey=ev=>{if(ev.key==='Escape'){bd.remove();document.removeEventListener('keydown',onKey)}};
   document.addEventListener('keydown',onKey);
 }
+const NT_FORMATS={link:'Link',bullet:'Bullets',number:'Numbered list',check:'Checklist'};
+const ntDetailsTools=()=>`<div class="nt-format row" role="group" aria-label="Details formatting">${Object.entries(NT_FORMATS).map(([key,label])=>`<button type="button" class="chip" data-note-format="${key}">${label}</button>`).join('')}</div>`;
+function ntBindFormatting(root,id){
+  const field=root.querySelector('#'+id);
+  if(!field)return;
+  root.querySelectorAll('[data-note-format]').forEach(button=>button.onclick=()=>{
+    const {value,selectionStart:start,selectionEnd:end,maxLength}=field,kind=button.dataset.noteFormat;
+    let from=start,to=end,insert;
+    if(kind==='link'){
+      insert=/^https?:\/\/\S+$/i.test(value.slice(start,end))?'[Link text]('+value.slice(start,end)+')':'['+(value.slice(start,end).replace(/[\[\]\n]/g,' ').trim()||'Link text')+'](https://)';
+    }else{
+      from=value.lastIndexOf('\n',start-1)+1;
+      if(start===0)from=0;
+      to=value.indexOf('\n',end>start&&value[end-1]==='\n'?end-1:end);
+      if(to<0)to=value.length;
+      insert=value.slice(from,to).split('\n').map((line,i)=>{
+        const prefix=kind==='bullet'?'- ':kind==='number'?i+1+'. ':'- [ ] ';
+        return prefix+line.replace(/^\s*(?:[-*•]|\d+[.)])\s+(?:\[[ xX]\]\s+)?/,'');
+      }).join('\n');
+    }
+    if(value.length-(to-from)+insert.length>maxLength)return;
+    field.focus();
+    field.setRangeText(insert,from,to,'end');
+    if(kind==='link'){
+      if(insert.startsWith('[Link text](')&&!insert.endsWith('(https://)'))field.setSelectionRange(from+1,from+10);
+      else field.setSelectionRange(from+insert.lastIndexOf('(')+1,from+insert.length-1);
+    }
+    field.dispatchEvent(new Event('input',{bubbles:true}));
+  });
+}
+function ntDetailsHTML(text){
+  const inline=line=>{
+    const links=/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)|(https?:\/\/[^\s<>"']+)/gi;
+    let html='',offset=0;
+    for(const m of line.matchAll(links)){
+      const url=m[2]||m[3].replace(/[.,;!?\])]+$/,'');
+      html+=esc(line.slice(offset,m.index));
+      try{
+        const target=new URL(url);
+        if(target.username||target.password)throw new Error();
+        html+=`<a href="${esc(target.href)}" target="_blank" rel="noopener noreferrer">${esc(m[1]||url)}</a>`;
+        if(m[3])html+=esc(m[3].slice(url.length));
+      }catch{html+=esc(m[0])}
+      offset=m.index+m[0].length;
+    }
+    return html+esc(line.slice(offset));
+  };
+  let list='',html='';
+  for(const line of text.split(/\r?\n/)){
+    const item=line.match(/^\s*(?:([-*•])|(\d+)[.)])\s+(.+)$/);
+    const next=item?(item[1]?'ul':'ol'):'';
+    if(next!==list){
+      if(list)html+=`</${list}>`;
+      if(next)html+=next==='ol'?`<ol start="${Math.min(Number(item[2]),999999)}">`:'<ul>';
+      list=next;
+    }
+    if(item){
+      const check=item[3].match(/^\[([ xX])\]\s+(.*)$/);
+      html+=check?`<li><span aria-label="${check[1]===' '?'Unchecked':'Checked'}">${check[1]===' '?'☐':'☑'}</span> ${inline(check[2])}</li>`:`<li>${inline(item[3])}</li>`;
+    }else html+=line.trim()?`<div>${inline(line)}</div>`:'<br>';
+  }
+  return html+(list?`</${list}>`:'');
+}
 function ntOpenDetailModal(id){
   const it=ntLoad().find(x=>x.id===id);if(!it)return;
   document.getElementById('nt-det-bd')?.remove();
@@ -25865,7 +26062,7 @@ function ntOpenDetailModal(id){
         ${it.notified&&!it.done?'<span>· Reminded</span>':''}
       </div>
     </div>
-    ${it.desc?`<div class="nt-det-body">${esc(it.desc)}</div>`:'<p class="mut" style="margin:0;font-size:13px">No extra details yet. Click Edit to add notes or links.</p>'}
+    ${it.desc?`<div class="nt-det-body">${ntDetailsHTML(it.desc)}</div>`:'<p class="mut" style="margin:0;font-size:13px">No extra details yet. Click Edit to add notes or links.</p>'}
     <div class="ov-mfoot">
       <button type="button" class="btn alt" style="color:var(--no)" data-nd="del">Delete</button>
       <div class="ov-mfoot-r">
@@ -25888,23 +26085,27 @@ function ntOpenDetailModal(id){
   document.addEventListener('keydown',onKey);
 }
 function ntOpenEditModal(id){
-  const orig=ntLoad().find(x=>x.id===id);if(!orig)return;
+  const orig=id?ntLoad().find(x=>x.id===id):null;if(id&&!orig)return;
+  const heading=orig?'Edit note':'New note';
+  const opener=document.activeElement;
   document.getElementById('nt-ed-bd')?.remove();
   const bd=document.createElement('div');bd.id='nt-ed-bd';bd.className='ov-mbd';
-  let edText=orig.text||'',edDay=orig.day||ntTodayIso(),edTime=orig.time||'',edDesc=orig.desc||'';
+  let edText=orig?.text||'',edDay=orig?.day||ntTodayIso(),edTime=orig?.time||'',edDesc=orig?.desc||'';
+  const keys=new AbortController();
+  const close=()=>{keys.abort();bd.remove();if(opener?.isConnected)opener.focus()};
   const fmtShort=iso=>{try{return new Date(iso+'T00:00:00').toLocaleDateString([],{weekday:'short',day:'numeric',month:'short',year:'numeric'})}catch{return iso}};
   const render=()=>{
-    bd.innerHTML=`<form class="ov-mcard nt-modal" id="nt-ed-form" role="dialog" aria-modal="true" aria-label="Edit note">
-      <div class="ov-mhead"><h3>✏️ Edit note</h3><button type="button" class="ov-mx" data-ne="close" aria-label="Close">✕</button></div>
+    bd.innerHTML=`<form class="ov-mcard nt-modal" id="nt-ed-form" role="dialog" aria-modal="true" aria-label="${heading}">
+      <div class="ov-mhead"><h3>${heading}</h3><button type="button" class="ov-mx" data-ne="close" aria-label="Close">✕</button></div>
       <label class="field">Title<input id="ne-title" type="text" maxlength="160" value="${esc(edText)}" required></label>
       <div class="nt-add-meta">
         <button type="button" class="chip nt-pre on" data-ne="date">${ic('calendar')} <span>${esc(fmtShort(edDay))}</span></button>
         <button type="button" class="chip nt-pre${edTime?' on':''}" data-ne="time">🕐 ${edTime?esc(edTime==='23:59'?'23:59':ntFmtTime12(edTime)):'No time'}</button>
         <button type="button" class="chip nt-pre${edTime==='23:59'?' on':''}" data-ne="t2359">23:59</button>
       </div>
-      <label class="field">Details (optional)<textarea id="ne-desc" class="nt-det-ta" maxlength="1500" placeholder="Add extra details, links, or checklist notes…">${esc(edDesc)}</textarea></label>
+      <div><label for="ne-desc">Details (optional)</label>${ntDetailsTools()}<textarea id="ne-desc" class="nt-det-ta" maxlength="1500" placeholder="Add extra details, links, or checklist notes…">${esc(edDesc)}</textarea></div>
       <div class="ov-mfoot">
-        <button type="button" class="btn alt" style="color:var(--no)" data-ne="del">Delete</button>
+        ${orig?'<button type="button" class="btn alt" style="color:var(--no)" data-ne="del">Delete</button>':''}
         <div class="ov-mfoot-r"><button type="button" class="btn alt" data-ne="close">Cancel</button><button type="submit" class="btn">Save</button></div>
       </div>
     </form>`;
@@ -25912,26 +26113,31 @@ function ntOpenEditModal(id){
       ev.preventDefault();
       const t=(bd.querySelector('#ne-title')?.value||'').trim().slice(0,160);if(!t)return;
       const dsc=(bd.querySelector('#ne-desc')?.value||'').trim().slice(0,1500);
-      const changedTime=edDay!==orig.day||edTime!==orig.time;
-      ntSave(ntLoad().map(x=>x.id===id?{...x,text:t,day:edDay,time:edTime,desc:dsc,...(changedTime?{notified:false}:{})}:x));
-      bd.remove();notePage();
+      const fields={text:t,day:edDay,time:edTime,desc:dsc};
+      if(orig){
+        const changedTime=edDay!==orig.day||edTime!==orig.time;
+        ntSave(ntLoad().map(x=>x.id===id?{...x,...fields,...(changedTime?{notified:false}:{})}:x));
+      }else ntSave([{...fields,id:crypto.randomUUID(),kind:'todo',done:false,notified:false,createdAt:Date.now()},...ntLoad()]);
+      close();
+      if(orig)notePage();
+      else{const status=document.getElementById('ov-note-status');if(status)status.textContent='Note saved'}
     });
+    ntBindFormatting(bd,'ne-desc');
   };
-  render();document.body.append(bd);
+  render();document.body.append(bd);bd.querySelector('#ne-title').focus();
   bd.addEventListener('click',ev=>{
-    if(ev.target===bd){bd.remove();return}
+    if(ev.target===bd){close();return}
     const b=ev.target.closest('[data-ne]');if(!b)return;
     const act=b.dataset.ne;
     edText=bd.querySelector('#ne-title')?.value??edText;
     edDesc=bd.querySelector('#ne-desc')?.value??edDesc;
-    if(act==='close'){bd.remove();return}
-    if(act==='del'){bd.remove();ntSave(ntLoad().filter(x=>x.id!==id));notePage();return}
+    if(act==='close'){close();return}
+    if(act==='del'){close();ntSave(ntLoad().filter(x=>x.id!==id));notePage();return}
     if(act==='date'){calPick(edDay,iso=>{edDay=iso;render()});return}
     if(act==='time'){ntTimePick(edTime,tm=>{edTime=tm;render()});return}
     if(act==='t2359'){edTime=edTime==='23:59'?'':'23:59';render()}
   });
-  const onKey=ev=>{if(ev.key==='Escape'){bd.remove();document.removeEventListener('keydown',onKey)}};
-  document.addEventListener('keydown',onKey);
+  window.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&!ev.defaultPrevented&&document.body.lastElementChild===bd)close()},{signal:keys.signal});
 }
 const NT_PAGE={date:'',time:'',inHrs:0,showDesc:false,pendingOnly:false,showHistory:false,draftText:'',draftDesc:''};
 function notePage(){
@@ -25976,7 +26182,7 @@ function notePage(){
       <input id="np-text" type="text" maxlength="160" value="${esc(NT_PAGE.draftText||'')}" placeholder="Add a note for ${sel===tod?'Today ('+fmtShort(sel)+')':fmtShort(sel)}…" required>
       <button type="submit" class="btn" style="min-height:38px;padding:0 16px;font-size:13px;border-radius:10px;white-space:nowrap">＋ Add</button>
     </div>
-    ${NT_PAGE.showDesc?`<textarea id="np-desc" class="nt-det-ta" maxlength="1500" placeholder="Optional details, links, or sub-notes…">${esc(NT_PAGE.draftDesc||'')}</textarea>`:''}
+    ${NT_PAGE.showDesc?`<div class="nt-detail-field">${ntDetailsTools()}<textarea id="np-desc" class="nt-det-ta" aria-label="Details" maxlength="1500" placeholder="Optional details, links, or sub-notes…">${esc(NT_PAGE.draftDesc||'')}</textarea></div>`:''}
     <div class="nt-add-meta">
       <div class="nt-grp">
         <button type="button" class="chip nt-pre" data-np="prev" title="Previous day" aria-label="Previous day">‹</button>
@@ -26034,6 +26240,7 @@ function notePage(){
     notePage();
   });
   app.querySelector('#np-text')?.addEventListener('input',ev=>{NT_PAGE.draftText=ev.target.value});
+  ntBindFormatting(app,'np-desc');
   app.querySelector('#np-desc')?.addEventListener('input',ev=>{NT_PAGE.draftDesc=ev.target.value});
   app.querySelectorAll('[data-np]').forEach(b=>b.addEventListener('click',ev=>{
     ev.stopPropagation();

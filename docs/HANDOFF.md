@@ -24,6 +24,12 @@ Codex and Claude use this file to coordinate changes on the shared GitHub reposi
   - **Verified:** `node --check` and headless Edge screenshots at 375 px with 3 tabs (`fun` raised), 5 tabs (`manga` raised in center, not `fun`), and 4 tabs (none raised); zero errors.
 - **Desktop overview stat cards check (`1440 px`)** (Antigravity). Visually verified the new KPI stat cards (`0%` progress ring, footer hints, muted empty states) at 1440 px: all 4 KPI cards align cleanly at equal height (160 px), zero horizontal overflow, zero console errors.
 
+## Stories, notes and anime quiz
+
+Chromium at 375 and 1440 px covered story generation with a simulated AI provider, custom and suggested actions, provider errors, editing and branching, and opening a saved story after reload. The same checks covered note creation from Project overview, formatting and safe hyperlink rendering, a mixed opening plan, alternate picture clues, and random offsets and replay using sample media.
+
+Admin **Remove registration** keeps the existing saved-data behavior and explains restoration on the confirmation dialog. The account inactivity audit is read-only. A verified sender and scheduled backend are needed to deliver six-month emails and enforce a twelve-month retention policy.
+
 ## Alert reminders
 
 - Removed the separate startup timetable notifier and use one schedule for Notes and Timetable. Alert Settings defaults to one reminder and lets users opt into multiple times. Removed the test button and automatic test alerts. The service worker deduplicates matching foreground and background deliveries using the same reminder key.

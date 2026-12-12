@@ -1,0 +1,8 @@
+{
+  "name": "lockinlah-account-retention",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": { "audit": "node audit.js" },
+  "dependencies": { "firebase-admin": "^13.6.0" }
+}
