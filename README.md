@@ -144,6 +144,10 @@ First-time users open **Register**, choose their Google account, and select **Cr
 
 Open **Profile → Settings** for **Look** (theme and shortcuts), **Features** (feature toggles and updates), **AI** (providers, keys, and chat history), and **Account** (sync, backup, account deletion).
 
+In **Settings → Account → Backup and restore**, download a copy of your projects, trackers and quiz progress. Use **Restore backup** to open a LockInLah backup. Restoring can replace tracker entries and progress. Download a current copy first.
+
+Open **All → All projects timeline → Weekly Classes** to see the current week. In **Display options**, choose whether to show class details or hide PEM, E-learning and days without lessons. Recess appears between scheduled lessons. Tap a weekday to open its full schedule.
+
 Use **Settings → Look → Circle shortcuts → Add shortcut** to search for a page or tool. Select **Custom link** to add an HTTP or HTTPS website. The same settings section lets you remove shortcuts and restore the defaults.
 
 Open **Revi AI** and select the microphone in its header to speak in the current conversation. Allow microphone access in your browser. Revi shows the spoken question and its reply in the chat and reads the reply aloud when browser audio is available.
@@ -196,6 +200,8 @@ Open **AML Test 2** from **Study → Projects**.
 **📋 Tracker** in the sidebar keeps a diary of a project: what you did, week by week, and what is left to do. It only appears when you are signed in, and it is saved to your account.
 
 Each project has its own **Study** (notes and quizzes) and its own **Tracker**. Every new project gets a tracker. Study files are optional when you make a project: add them later with **＋ Add files** on the Study page. The Tracker shows the trackers of the project that is open (**📋 Tracker** on the Study page or in the sidebar); switch project with **📁 Projects**. **All trackers** lists them like the Projects page (Open, Edit, Download as .md, Delete). Trackers that are not in a project yet are listed under **Not in a project** with **Move to** the open project; **Edit** can also move a tracker to another project.
+
+To move a tracker and its team trackers, open the tracker’s **⋯** menu, select **Move to project**, and choose the destination.
 
 Select the **?** beside **Tracker** for a copyable Markdown example and a prompt for any AI tool. The guide shows how to write steps and checklists that the on-device import reader understands.
 
