@@ -32,7 +32,7 @@ Sign in on the host device. In **K Sing → Phone Mic**, open a pairing link or 
 |---|---|
 | `index.html` | The whole app (HTML, CSS and JavaScript in one file) |
 | `sw.js`, `manifest.webmanifest` | Offline support and install details (must stay at the top level) |
-| `privacy.html`, `robots.txt`, `sitemap.xml` | Public pages and search engine files (top level, linked from Google) |
+| `privacy.html`, `robots.txt` | Public pages and crawler settings |
 | `js/` | Background workers: karaoke romaji and video compilation export |
 | `icons/` | App icons and logo |
 | `assets/` | Link preview image |
