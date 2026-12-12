@@ -20,6 +20,10 @@ For an optional Spotify developer client, use `https://hub234jq.github.io/LockIn
 - **K Sing** can play supported uploads when a song or its lyrics are missing from search. Select **Upload audio or video**, then open **Lyrics and timing** to paste lyrics or import an LRC or TXT file. During playback, **Timing and practice** contains sync, speed and loop controls. **Phone Mic** uses a pairing link and starts with voice monitoring muted.
 
 During a song, open **Sync lyrics** for Earlier and Later controls or to match a specific line to playback. K Sing remembers the adjustment for that recording. A guest or signed-in phone can use **Exit** to stop sending audio. If the connection drops briefly, keep the Phone Mic screen open for recovery. If the connection ends, enter a fresh code from the host under **Use a new pairing code**.
+
+If K Sing cannot find a full recording, paste an official YouTube link under **Choose a full recording** or select your own audio or video file. Availability depends on whether the provider allows playback in the site.
+
+Open **Anime Music → Rhythm → Play practice beat** for an easy round, or search for a song clip and choose a difficulty. Tap as the notes reach the line or use **D F J K**. **Pause** keeps your place. **Sound and timing** lets you adjust the note timing and tap sound.
 - **Admin → Users → Remove registration** preserves saved study data. Users can permanently delete their own account in Settings. The [inactivity job setup](tools/account-retention/README.md) covers audit, six-month reminders and one-year cleanup.
 
 ### Phone Mic setup for the site owner
@@ -152,7 +156,7 @@ In **Settings → Account → Backup and restore**, download a copy of your proj
 
 Open **All → All projects timeline → Weekly Classes** to see the current week. In **Display options**, choose whether to show class details or hide PEM, E-learning and days without lessons. Recess appears between scheduled lessons. Tap a weekday to open its full schedule.
 
-Timetable project tabs show dates by module. **Review project links** saves the suggested assignments for older dates. To set the project manually, use **Edit → Project** on a date. Use the trash button to remove a date or **Unlink timetable folder** to stop using the linked folder. When a lesson plan date conflicts with its teaching week, the import review shows the original date and a week-based suggestion for you to confirm.
+Timetable project tabs show dates by module. **Review project links** groups older dates by destination. Expand a project, choose the dates you want to move, and confirm. To set the project manually, use **Edit → Project** on a date. Use the trash button to remove a date or **Unlink timetable folder** to stop using the linked folder. When a lesson plan date conflicts with its teaching week, the import review shows the original date and a week-based suggestion for you to confirm.
 
 Use **Settings → Look → Circle shortcuts → Add shortcut** to search for a page or tool. Select **Custom link** to add an HTTP or HTTPS website. The same settings section lets you remove shortcuts and restore the defaults.
 
