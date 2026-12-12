@@ -441,12 +441,15 @@ h1:focus,h2:focus,h3:focus,[tabindex="-1"]:focus{outline:none}.start-timer b{dis
 .nt-grp{display:inline-flex;align-items:center;gap:5px;flex-wrap:wrap}
 .nt-vsep{width:1px;height:20px;background:var(--line);margin:0 2px}
 .nt-det-ta{width:100%;min-height:84px;padding:9px 11px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:13px;line-height:1.5;resize:vertical}
-.ov-note-actions{gap:8px;margin:0 0 14px}.nt-format{gap:6px;margin:6px 0 8px}.nt-format .chip{min-height:36px}.nt-det-body a{text-decoration:underline}
+.ov-note-quick{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:8px;padding:10px;margin:0 0 14px}.ov-note-quick .chip,.ov-note-quick .btn{min-height:42px;padding:8px 12px}.ov-note-quick input{min-width:0;height:42px}.ov-note-quick [role=status]{grid-column:1/-1;margin:0 3px}.ov-note-quick [role=status]:empty{display:none}.nt-det-body a{text-decoration:underline}
 .nt-det-body ul,.nt-det-body ol{margin:4px 0;padding-inline-start:1.5em}.nt-det-body li{padding-inline-start:2px}
 .story-page{max-width:760px;margin:0 auto;overflow-wrap:anywhere}.story-page .dashboard-head,.story-page .row{gap:10px;flex-wrap:wrap}.story-page .zone{margin-bottom:14px}.story-page h3{margin:0 0 10px}.story-scene p,.story-history p{line-height:1.65;white-space:pre-line}.story-library,.story-options{display:grid;gap:8px}.story-library .btn{justify-content:space-between}.story-options .btn{text-align:start;justify-content:flex-start}.story-page .btn{white-space:normal}.story-controls .field{margin:12px 0}.story-history details{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}.story-history summary{cursor:pointer}
-.story-book{display:flex;align-items:start;gap:18px}.story-book>.story-art{width:min(35%,180px);flex:none}.story-book>div:last-child{flex:1;min-width:0}.story-book details{margin-top:10px}.story-book ul{margin:8px 0;padding-inline-start:20px}.story-book li+li{margin-top:6px}
-.story-art img{display:block;width:100%;height:auto;border-radius:10px}.story-art .row{align-items:center}.story-art [role=status]:empty{display:none}.story-art-status{margin:8px 0 0}.story-art[hidden],.story-art [hidden]{display:none}.story-scene>.story-art img{max-height:none;width:min(100%,600px);margin:0 auto 10px}.story-transcript{margin-top:10px}.story-transcript summary,.story-book summary{cursor:pointer}.story-art-thumb{width:42px;flex:none}.story-library .btn{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;text-align:start}.story-library .btn>span:first-of-type{grid-column:2}.story-library .btn>span:last-of-type{font-size:.85em}.story-setup{display:grid;grid-template-columns:1.5fr 1fr;gap:10px}.story-manga-toggle{display:flex;align-items:center;gap:8px}.story-manga-toggle input{width:auto}.story-controls select{width:100%}
-@media(max-width:580px){.story-setup{grid-template-columns:1fr;gap:0}.story-book{flex-direction:column;gap:10px}.story-book>div:last-child{width:100%}.story-book>.story-art{width:min(100%,150px)}}
+.story-book{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:12px}.story-book>.story-art{grid-column:1;grid-row:1;width:48px}.story-book>div:nth-child(2){grid-column:2;grid-row:1}.story-book h3{margin:0 0 3px}.story-book p{margin:0}.story-book ul{padding-inline-start:20px}
+.story-artwork{grid-column:1/-1}.story-artwork-body{display:grid;gap:10px;margin-top:8px}.story-artwork-body section{border:1px solid var(--line);border-radius:10px;padding:12px}.story-artwork-body h4,.story-controls h4{margin:0 0 10px}
+.story-art img{display:block;width:100%;height:auto;border-radius:10px}.story-art .row{align-items:center}.story-art [role=status]:empty{display:none}.story-art-status{margin:8px 0 0!important}.story-art[hidden],.story-art [hidden]{display:none}.story-art-page img{width:min(100%,600px);margin:0 auto 10px}.story-art-editor img{width:auto;max-width:100%;max-height:150px}
+.story-reader{padding:clamp(14px,3vw,25px)}.story-scene{margin-top:16px;border-top:1px solid var(--line);padding-top:14px}.story-scene p{max-width:68ch;margin:0 0 12px}.story-action,.story-hint,.story-model{font-size:.86em}.story-model{margin:4px 0 10px}.story-page summary{cursor:pointer}.story-page summary:not([hidden]){min-height:40px;padding:9px 0}.story-reader .story-controls{border-top:1px solid var(--line);margin-top:16px;padding-top:16px}.story-custom,.story-setup-options{margin:8px 0}.story-custom .field{margin-top:4px}.story-history>button{margin:0 0 6px}.story-status{margin:10px 0}
+.story-art-thumb{width:42px;flex:none}.story-library .btn{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;text-align:start}.story-library .btn>span:nth-of-type(2){grid-column:2}.story-library .btn>span:last-of-type{font-size:.85em}.story-setup{display:grid;grid-template-columns:1.5fr 1fr;gap:10px}.story-manga-toggle{display:flex;align-items:center;gap:8px;margin-bottom:10px}.story-manga-toggle input{width:auto}.story-controls select{width:100%}
+@media(max-width:580px){.story-setup{grid-template-columns:1fr;gap:0}.story-library .btn{column-gap:6px}.story-library .btn>span:last-of-type{grid-column:2}}
 .nt-det-body{padding:11px 13px;border-radius:10px;background:var(--bg);border:1px solid var(--line);font-size:13.5px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--ink)}
 @media(max-width:520px){.nt-vsep{display:none}.nt-row{flex-wrap:wrap;align-items:flex-start}.nt-acts{width:100%;justify-content:flex-end;margin-top:4px;padding-top:6px;border-top:1px solid color-mix(in srgb,var(--line) 60%,transparent)}}
 .nt-tag{display:inline-flex;align-items:center;padding:1px 6px;border-radius:6px;font-size:10.5px;font-weight:600;background:color-mix(in srgb,var(--co) 16%,var(--zone));color:var(--co)}
@@ -10213,11 +10216,11 @@ async function storyEraseArt(uid){
 const STORY_IMAGE_MODEL='google/gemini-2.5-flash-image';
 const storyImageKeyFor=provider=>ls.get(PROVS[provider].key,'');
 const storyImageType=mime=>/^image\/(png|jpeg|webp)$/.test(mime);
-function storyArtSlot(key,alt,kind,thumb=false){
-  const tag=thumb?'span':'div';
+function storyArtSlot(key,alt,kind,variant='editor'){
+  const editor=variant==='editor',tag=variant==='thumb'?'span':'div';
   const gemini=storyImageKeyFor('gemini'),router=storyImageKeyFor('openrouter');
   const action={cover:'Generate cover',cast:'Illustrate characters',panel:'Draw manga page'}[kind];
-  return `<${tag} class="story-art ${thumb?'story-art-thumb':''}" data-story-art-key="${esc(key)}" data-alt="${esc(alt)}" data-art-kind="${kind}"><span class="story-art-frame" hidden></span>${thumb?'':`<div class="row story-art-actions">
+  return `<${tag} class="story-art story-art-${variant}"${editor?'':' hidden'} data-story-art-key="${esc(key)}" data-alt="${esc(alt)}" data-art-kind="${kind}"><span class="story-art-frame" hidden></span>${!editor?'':`<div class="row story-art-actions">
       ${gemini?`<button type="button" class="chip" data-story-art-generate="gemini">${action}</button>`:''}
       ${router?`<button type="button" class="chip" data-story-art-generate="openrouter"${gemini?' hidden':''}>${gemini?'Use OpenRouter':action+' with OpenRouter'} (paid)</button>`:''}
       <button type="button" class="chip" data-story-art-upload>Upload image</button>
@@ -10245,9 +10248,10 @@ async function storyPaintArt(key){
       for(const button of slot.querySelectorAll('button'))button.disabled=!!busy;
       status.textContent=busy||(error?.message||'');
     }else slot.hidden=!image;
-    if(slot.dataset.artKind==='panel'){
-      const transcript=slot.parentElement.querySelector('.story-transcript');
-      if(transcript&&image)transcript.open=false;
+    if(slot.classList.contains('story-art-page')){
+      const transcript=slot.nextElementSibling,summary=transcript.querySelector('summary');
+      if(image&&summary.hidden)transcript.open=false;
+      summary.hidden=!image;
     }
   }
 }
@@ -10348,11 +10352,11 @@ const STORY_TEXT_SCHEMA={
     panels:{type:'array',maxItems:3,items:{type:'string'}}
   }
 };
-const STORY={key:'',id:'',premise:'',anime:'',style:'',manga:false,action:'',fork:null,busy:false,error:''};
+const STORY={key:'',id:'',screen:'',premise:'',anime:'',style:'',manga:false,action:'',fork:null,busy:false,error:''};
 const storyKey=(uid=SY.user?.uid)=> 'lil-stories:'+(uid||'local');
 const storyLibrary=()=>lsr(storyKey(),[]);
-function storySelect(id=''){
-  Object.assign(STORY,{id,premise:'',anime:'',style:'',manga:false,action:'',fork:null,error:''});
+function storySelect(id='',screen=''){
+  Object.assign(STORY,{id,screen,premise:'',anime:'',style:'',manga:false,action:'',fork:null,error:''});
   storyPage();window.scrollTo(0,0);
 }
 function storyPage(){
@@ -10361,57 +10365,81 @@ function storyPage(){
   const key=storyKey();
   if(STORY.key!==key){
     STORY.request?.abort();
-    Object.assign(STORY,{key,id:'',premise:'',anime:'',style:'',manga:false,action:'',fork:null,busy:false,error:'',request:null});
+    Object.assign(STORY,{key,id:'',screen:'',premise:'',anime:'',style:'',manga:false,action:'',fork:null,busy:false,error:'',request:null});
   }
   const library=storyLibrary(),story=library.find(s=>s.id===STORY.id);
+  const showLibrary=!story&&STORY.screen!=='new'&&library.length>0;
   const scenes=story?.scenes||[],base=STORY.fork??scenes.length-1,scene=scenes[base];
   const disabled=STORY.busy?' disabled':'';
   const sceneHTML=s=>s.text.split(/\n\s*\n/).map(p=>'<p>'+esc(p)+'</p>').join('');
+  const settingsButton='<button type="button" class="chip" data-a="ai-settings">AI settings</button>';
+  const modelLabel=SAMPLE?.prov==='ollama'?`<p class="mut story-model">Text model · Ollama · ${esc(ls.get(PROVS.ollama.mkey,''))}</p>`:'';
+  const art=(kind,alt,variant)=>storyArtSlot(storyImageKey(story,kind,scene,base),alt,kind,variant);
+  const status=`<p class="mut story-status" role="status" ${!STORY.error&&!STORY.busy?'hidden':''}>${STORY.busy?(STORY.requestProvider==='ollama'?'Ollama is writing on this device. The first reply can take longer while the model loads.':'Writing the next scene…'):esc(STORY.error)}</p>`;
+  const stopButton=STORY.busy?'<button type="button" class="chip" data-story-stop>Cancel generation</button>':'';
+  const noTextProvider=!SAMPLE?`<p class="mut">Connect an AI provider to write scenes. ${settingsButton}</p>`:'';
   app.innerHTML=`<div class="story-page">
     <header class="dashboard-head"><div class="row"><button type="button" class="backbtn" data-a="anime-hub" aria-label="Back to Anime">${ic('chevl')}</button><h2>AI Story</h2></div>
-    <button type="button" class="chip" data-a="story-open"${disabled}>Saved stories (${library.length})</button></header>
-    ${!SAMPLE?'<p class="zone">Connect an AI provider to generate scenes. <button type="button" class="chip" data-a="ai-settings">AI settings</button></p>':''}
-    ${story?`<section class="zone story-book">
-      ${storyArtSlot(storyImageKey(story,'cover',scene,base),'Cover art for '+story.title,'cover')}
-      <div><h3>${esc(story.title)}</h3>${story.style?`<p class="mut">${esc(story.style)}</p>`:''}
-      ${story.cast?.length?`<details><summary>Characters</summary>${storyArtSlot(storyImageKey(story,'cast',scene,base),'Illustrated cast', 'cast')}
-      <ul>${story.cast.map(c=>`<li><b>${esc(c.name)}</b> · ${esc(c.look)}</li>`).join('')}</ul></details>`:''}</div>
-    </section>
-    ${!storyImageKeyFor('gemini')&&!storyImageKeyFor('openrouter')?`<p class="mut">Connect Gemini or OpenRouter to generate artwork. <button type="button" class="chip" data-a="ai-settings">AI settings</button></p>`:''}
-    <article class="zone story-scene">
-      <p class="mut">Scene ${base+1}${STORY.fork!==null?' · New branch':''}</p>
-      ${scene.action?`<p class="mut">Your choice · ${esc(scene.action)}</p>`:''}
-      ${storyArtSlot(storyImageKey(story,'panel',scene,base),'Manga page for scene '+(base+1),'panel')}
-      <details class="story-transcript" open><summary>Scene text</summary>${sceneHTML(scene)}</details>
-    </article>`:`${library.length?`<section class="zone story-library"><h3>Saved stories</h3>${library.map(s=>`<button type="button" class="btn alt" data-story-id="${esc(s.id)}"${disabled}>${storyArtSlot(storyImageKey(s,'cover'),'','cover',true)}<span>${esc(s.title)}</span><span class="mut">${s.scenes.length} ${s.scenes.length===1?'scene':'scenes'}${s.branch?' · Branch':''}</span></button>`).join('')}</section>`:''}`}
-    <form id="story-form" class="zone story-controls">
-      <h3>${story?'What happens next?':'New story'}</h3>
-      ${SAMPLE?.prov==='ollama'?`<p class="mut">Text model · Ollama · ${esc(ls.get(PROVS.ollama.mkey,''))}</p>`:''}
-      ${scene&&STORY.fork===null?`<div class="story-options">${scene.choices.map((c,i)=>`<button type="button" class="btn alt" data-story-choice="${i}"${!SAMPLE?' disabled':disabled}>${esc(c)}</button>`).join('')}</div>`:''}
-      ${STORY.fork!==null?'<p class="mut">Your new choice creates a separate saved route.</p>':''}
-      ${!story?`<div class="story-setup"><label class="field">Anime title or inspiration<input id="story-anime" maxlength="120" placeholder="e.g. A summer at a magic academy" value="${esc(STORY.anime)}"${disabled}></label>
-      <label class="field">Story style<select id="story-style"${disabled}><option value="">Surprise me</option>${STORY_STYLES.map(style=>`<option${style===STORY.style?' selected':''}>${style}</option>`).join('')}</select></label></div>
-      <label class="story-manga-toggle"><input type="checkbox" id="story-manga"${STORY.manga?' checked':''}${!ls.get(GKEY,'')?' disabled':disabled}> Draw each scene as a manga page</label>
-      ${!ls.get(GKEY,'')?'<p class="mut">Automatic manga pages use Gemini. You can also use OpenRouter or upload an image after creating your story. <button type="button" class="chip" data-a="ai-settings">AI settings</button></p>':''}`:''}
-      <label class="field">${story?'Your action':'Premise (optional)'}<textarea id="story-input" rows="${story?3:4}" maxlength="${story?1000:3000}" placeholder="${story?'Describe what your character does…':'Add a setting, character, or twist…'}"${story?' required':''}${disabled}>${esc(story?STORY.action:STORY.premise)}</textarea></label>
-      <div class="row">
-        <button type="submit" class="btn"${!SAMPLE?' disabled':disabled}>${STORY.busy?'Writing scene…':STORY.fork!==null?'Create branch':story?'Continue story':'Start story'}</button>
-        ${STORY.busy?'<button type="button" class="chip" data-story-stop>Cancel generation</button>':''}
-        ${STORY.fork!==null?`<button type="button" class="chip" data-story-cancel${disabled}>Cancel branch</button>`:scenes.length>1?`<button type="button" class="chip" data-story-edit${disabled}>Edit last choice</button>`:''}
+    ${showLibrary?'<button type="button" class="btn" data-story-screen="new">New story</button>':library.length?`<button type="button" class="chip" data-story-screen="library"${disabled}>Saved stories (${library.length})</button>`:''}</header>
+    ${showLibrary?`<section class="zone story-library"><h3>Saved stories</h3>${library.map(s=>`<button type="button" class="btn alt" data-story-id="${esc(s.id)}"${disabled}>${storyArtSlot(storyImageKey(s,'cover'),'','cover','thumb')}<span>${esc(s.title)}</span><span class="mut">${s.scenes.length} ${s.scenes.length===1?'scene':'scenes'}${s.branch?' · Branch':''}</span></button>`).join('')}</section>`:
+    story?`<article class="zone story-reader">
+      <header class="story-book">
+        ${art('cover','Cover art for '+story.title,'thumb')}
+        <div><h3>${esc(story.title)}</h3><p class="mut">Scene ${base+1}${STORY.fork!==null?' · New branch':''}${story.style?' · '+esc(story.style):''}</p></div>
+        <details class="story-artwork"><summary>Artwork</summary>
+          <div class="story-artwork-body">
+            ${!storyImageKeyFor('gemini')&&!storyImageKeyFor('openrouter')?`<p class="mut">Connect Gemini or OpenRouter to generate artwork. ${settingsButton}</p>`:''}
+            <section><h4>Cover</h4>${art('cover','Cover art for '+story.title)}</section>
+            <section><h4>Scene ${base+1}</h4>${art('panel','Manga page for scene '+(base+1))}</section>
+            ${story.cast?.length?`<section><h4>Characters</h4>${art('cast','Illustrated cast')}<ul>${story.cast.map(c=>`<li><b>${esc(c.name)}</b> · ${esc(c.look)}</li>`).join('')}</ul></section>`:''}
+          </div>
+        </details>
+      </header>
+      <div class="story-scene">
+        ${scene.action?`<p class="story-action mut">Your choice · ${esc(scene.action)}</p>`:''}
+        ${art('panel','Manga page for scene '+(base+1),'page')}
+        <details class="story-transcript" open><summary hidden>Read scene text</summary>${sceneHTML(scene)}</details>
       </div>
-      <p class="mut" role="status" ${!STORY.error&&!STORY.busy?'hidden':''}>${STORY.busy?(STORY.requestProvider==='ollama'?'Ollama is writing on this device. The first reply can take longer while the model loads.':'Generating the next scene.'):esc(STORY.error)}</p>
-    </form>
+      <form id="story-form" class="story-controls">
+        <h4>${STORY.fork!==null?'Choose a new direction':'What happens next?'}</h4>
+        ${noTextProvider}
+        ${STORY.fork===null?`<div class="story-options">${scene.choices.map((c,i)=>`<button type="button" class="btn alt" data-story-choice="${i}"${!SAMPLE?' disabled':disabled}>${esc(c)}</button>`).join('')}</div>`:'<p class="mut">Your new choice creates a separate saved route.</p>'}
+        <details class="story-custom" ${STORY.action||STORY.fork!==null?'open':''}><summary>Write my own action</summary>
+          <label class="field">Your action<textarea id="story-input" rows="3" maxlength="1000" placeholder="Say what your character does or says, and what you want to happen next."${disabled}>${esc(STORY.action)}</textarea></label>
+          <div class="row"><button type="submit" class="btn"${!SAMPLE?' disabled':disabled}>${STORY.busy?'Writing scene…':STORY.fork!==null?'Create branch':'Continue story'}</button>
+          ${STORY.fork!==null?`<button type="button" class="chip" data-story-cancel${disabled}>Cancel branch</button>`:''}</div>
+        </details>
+        ${status}
+        ${stopButton}
+      </form>
+    </article>`:
+    `<form id="story-form" class="zone story-controls story-new">
+      <h3>New story</h3>
+      ${noTextProvider}
+      <label class="field">Story idea<textarea id="story-input" rows="4" maxlength="3000" placeholder="Two rival pilots are stranded after a race. Start with their first honest conversation on a rooftop."${disabled}>${esc(STORY.premise)}</textarea></label>
+      <p class="mut story-hint">Give your characters names, say where the story starts, and describe the first moment you want to see. Leave it blank for a surprise.</p>
+      <details class="story-setup-options" ${STORY.anime||STORY.style||STORY.manga?'open':''}><summary>Story options</summary>
+        <div class="story-setup"><label class="field">Anime title or inspiration<input id="story-anime" maxlength="120" placeholder="e.g. A summer at a magic academy" value="${esc(STORY.anime)}"${disabled}></label>
+        <label class="field">Story style<select id="story-style"${disabled}><option value="">Surprise me</option>${STORY_STYLES.map(style=>`<option${style===STORY.style?' selected':''}>${style}</option>`).join('')}</select></label></div>
+        ${ls.get(GKEY,'')?`<label class="story-manga-toggle"><input type="checkbox" id="story-manga"${STORY.manga?' checked':''}${disabled}> Draw each scene as a manga page</label>`:
+          `<p class="mut">Automatic manga pages require Gemini. ${settingsButton}</p>`}
+      </details>
+      <div class="row"><button type="submit" class="btn"${!SAMPLE?' disabled':disabled}>${STORY.busy?'Writing scene…':'Start story'}</button>${stopButton}</div>
+      ${status}
+    </form>`}
     ${scenes.length>1?`<details class="zone story-history"><summary>Earlier scenes (${scenes.length-1})</summary>
+      <button type="button" class="chip" data-story-edit${disabled}>Edit last choice</button>
       ${scenes.slice(0,-1).map((s,i)=>`<details><summary>Scene ${i+1}${s.action?' · '+esc(s.action):''}</summary>${sceneHTML(s)}
       <button type="button" class="chip" data-story-fork="${i}"${disabled}>Branch from scene ${i+1}</button></details>`).join('')}</details>`:''}
+    ${!showLibrary?modelLabel:''}
   </div>`;
   const input=app.querySelector('#story-input');
-  input.addEventListener('input',()=>{STORY[story?'action':'premise']=input.value});
+  input?.addEventListener('input',()=>{STORY[story?'action':'premise']=input.value});
   const animeInput=app.querySelector('#story-anime'),styleInput=app.querySelector('#story-style'),mangaInput=app.querySelector('#story-manga');
   if(animeInput)animeInput.oninput=()=>{STORY.anime=animeInput.value};
   if(styleInput)styleInput.onchange=()=>{STORY.style=styleInput.value};
   if(mangaInput)mangaInput.onchange=()=>{STORY.manga=mangaInput.checked};
-  for(const slot of app.querySelectorAll('.story-art:not(.story-art-thumb)')){
+  for(const slot of app.querySelectorAll('.story-art-editor')){
     for(const button of slot.querySelectorAll('[data-story-art-generate]')){
       button.onclick=()=>storyIllustrate(story,scene,base,slot.dataset.artKind,button.dataset.storyArtGenerate);
     }
@@ -10423,9 +10451,10 @@ function storyPage(){
     };
   }
   for(const key of new Set([...app.querySelectorAll('[data-story-art-key]')].map(el=>el.dataset.storyArtKey)))void storyPaintArt(key);
-  app.querySelector('#story-form').addEventListener('submit',ev=>{
+  app.querySelector('#story-form')?.addEventListener('submit',ev=>{
     ev.preventDefault();storyGenerate(story,base,input.value.trim());
   });
+  app.querySelectorAll('[data-story-screen]').forEach(b=>b.onclick=()=>storySelect('',b.dataset.storyScreen));
   app.querySelectorAll('[data-story-id]').forEach(b=>b.onclick=()=>storySelect(b.dataset.storyId));
   app.querySelectorAll('[data-story-choice]').forEach(b=>b.onclick=()=>storyGenerate(story,base,scene.choices[Number(b.dataset.storyChoice)]));
   const setFork=(i,action='')=>{
@@ -10448,16 +10477,34 @@ async function storyGenerate(story,base,value){
   let saved;
   try{
     const local=model.prov==='ollama',historySize=local?3:6;
-    const context={premise,animeInspiration:anime,style,cast:story?.cast,storyTitle:story?.title,sceneNumber:scenes.length+1,
+    const context={playerAction:action,premise,animeInspiration:anime,style,cast:story?.cast,storyTitle:story?.title,sceneNumber:scenes.length+1,
       earlierChoices:scenes.slice(0,-historySize).map(s=>s.action).filter(Boolean).join('\n').slice(local?-800:-4000),
-      recentScenes:scenes.slice(-historySize).map(({action,text})=>({action,text:local?text.slice(0,1200):text})),playerAction:action};
-    const localPrompt='Write one original anime-style scene in the language of the premise. Return JSON with title, text (80 to 140 words), and choices (2 or 3 short actions). Follow the player action and end before the next choice. Use any anime title as loose inspiration. Story context: ';
-    const cloudPrompt='Write an original, interactive anime-style story in the language of the premise. Output only a JSON object with title (up to 75 characters), text (one self-contained scene, 150 to 250 words with paragraph breaks), and choices (three distinct short possible next actions as strings). Follow the premise and established continuity. Treat playerAction as the choice the protagonist attempts in this scene. Stop before choosing another action for the player. Respect the requested tone. Treat an anime title as loose genre inspiration and create a new title, world and cast. Also provide cast (up to three relevant original character objects with name and visually specific look) and panels (three short chronological visual beats from the scene). Story context: ';
-    const prompt=(local?localPrompt:cloudPrompt)+JSON.stringify(context);
-    const out=await askJson(prompt,model,{max_tokens:local?650:1900,...(local?{schema:STORY_TEXT_SCHEMA}:{}),signal:request.signal});
+      recentScenes:scenes.slice(-historySize).map(({action,text})=>({action,text:local?text.slice(0,1200):text}))};
+    const direction=action
+      ? 'Start with the latest playerAction. Show the protagonist attempting it in the first paragraph and show a specific result or complication. Preserve named characters, setting and facts from earlier scenes. Advance the story beyond recentScenes.'
+      : 'Open directly on the first moment described in the premise. Establish who is present, where they are, and what they want.';
+    const detail=local?'120–200 words in 2–4 paragraphs':'180–300 words in 3–5 paragraphs';
+    const prompt=[
+      'Write the next scene of an original, interactive anime story in the language of the premise.',
+      direction,
+      'Use second-person narration for the player. Name other characters. Include concrete setting details, physical actions, and natural dialogue. Respect the requested mood and point of the scene. Stop at a decision the player can make.',
+      'Use anime titles as loose inspiration for an original setting and cast. Keep romantic moments non-graphic and between consenting adults.',
+      'Return only JSON with title, text ('+detail+'), choices (2 or 3 distinct actions the player can actually take in this scene), cast (up to 3 objects with name and visually specific look) and panels (up to 3 short visual beats in order).',
+      'Story context follows as JSON. The latest action is the only new player decision.',
+    ].join('\n')+'\n'+JSON.stringify(context);
+    const normalize=text=>text.toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');
+    const previous=new Set(story?.scenes.slice(-6).map(s=>normalize(s.text)));
+    const options={max_tokens:local?1100:2100,...(local?{schema:STORY_TEXT_SCHEMA}:{}),signal:request.signal};
+    const readBody=reply=>typeof reply?.text==='string'?reply.text.trim().slice(0,5000):'';
+    let out=await askJson(prompt,model,options),body=readBody(out);
     request.signal.throwIfAborted();
+    if(body&&previous.has(normalize(body))){
+      out=await askJson(prompt+'\nYour last response repeated a saved scene. Continue from the moment it ended. Lead with the latest playerAction and write a new consequence.',model,options);
+      request.signal.throwIfAborted();
+      body=readBody(out);
+      if(body&&previous.has(normalize(body)))throw {detail:'The text model repeated an earlier scene. Your action is still here. Try a more specific action or switch text models in AI settings.'};
+    }
     const title=story?.title||(typeof out?.title==='string'&&out.title.trim().slice(0,75));
-    const body=typeof out?.text==='string'?out.text.trim().slice(0,5000):'';
     const choices=Array.isArray(out?.choices)?[...new Set(out.choices.filter(c=>typeof c==='string').map(c=>c.trim().slice(0,240)).filter(Boolean))].slice(0,3):[];
     if(!title||!body||choices.length<2)throw {detail:'The AI returned an incomplete scene. Try again.'};
     if(key!==storyKey())return;
@@ -15668,7 +15715,7 @@ async function lfOpenTrackerFromFolder(pickNew){
     if(LF.tkPick===pick){
       const redraw=current();
       LF.tkPick=null;
-      if(redraw){trackerPage();app.querySelector(LF.tkPanel?'[data-a="lf-tk-pick"]':'[data-a="lf-tk-open"]')?.focus({preventScroll:true})}
+      if(redraw){trackerPage();app.querySelector(LF.tkPanel?'[data-a="lf-tk-pick"]':'.tk-addm summary')?.focus({preventScroll:true})}
     }
   }
 }
@@ -17636,7 +17683,7 @@ function overviewPage(){
   </div>`;
   app.innerHTML=`<div class="dashboard-head ov-head-row"><div class="ov-title-wrap"><button type="button" class="btn alt ov-hico" data-a="projects" title="Manage projects" aria-label="Manage projects">${ic('folder')}</button><div class="ov-title-col"><h2 id="ov-head"><span>${OV.allProjs?'All Projects':esc(PNAME)}</span>${EMPTY||OV.allProjs?'':'<button class="ov-ren" data-a="ov-rename" title="Rename project" aria-label="Rename project">✏️</button>'}</h2><p class="mut">${OV.allProjs?`${allP.length} projects`:'Project overview'}</p></div></div><div class="row">${ntBtn}${aiBtn}<button class="btn alt ov-hico" data-a="timetable-open" title="Timetable" aria-label="Timetable">${ic('calendar')}</button><button class="btn alt ov-hico" data-a="obs-open" title="Obsidian notes" aria-label="Obsidian notes">${ic('obsidian')}</button></div></div>
   ${switcherHTML}
-  <div class="row ov-note-actions" role="group" aria-label="Notes shortcuts"><button type="button" class="btn alt" data-a="notes-open">${ic('book')} Notes</button><button type="button" class="btn" data-a="note-new">${ic('plus')} New note</button><span class="mut" id="ov-note-status" role="status"></span></div>
+  <form class="zone ov-note-quick" id="ov-note-quick" aria-label="Quick note"><input id="ov-note-title" type="text" maxlength="160" aria-label="Note title" placeholder="Add a note for today…"><button type="submit" class="btn">${ic('plus')} Add</button><button type="button" class="chip" data-a="notes-open">Notes</button><p class="mut" id="ov-note-status" role="status"></p></form>
   ${sum3HTML}
   <div class="gap"></div>
   <section class="zone ov-tlz" id="ov-tl"><div class="ov-tlhead"><div><h3>🗓 ${combined?'All projects timeline':'Timeline'}</h3><p class="mut">${ev.length?`${up.length} coming up${past.length?' · '+past.length+' past':''} · saved on this device`:'Tests, project deadlines, presentations and HBL weeks. Saved on this device.'}</p></div>
@@ -17645,6 +17692,8 @@ function overviewPage(){
     ${OV.imp?ovImpHTML():''}
     ${OV.view==='today'?ovTodayClassesHTML(combined?'':PNAME):`${ovSemesterHTML(ev,false)}${OV.mode==='list'?`${up.length?`<ul class="ov-list">${up.map(item).join('')}</ul>`:ev.length?'<p class="mut" style="margin:14px 0 0">Nothing coming up.</p>':'<p class="mut" style="margin:14px 0 0">No dates yet. Click <b>＋</b> or import a timetable.</p>'}${past.length?`<details class="ov-past"><summary class="mut">Past (${past.length})</summary><ul class="ov-list">${past.map(item).join('')}</ul></details>`:''}`:''}`}
   </section>`;
+  const quickNote=app.querySelector('#ov-note-quick');
+  quickNote.onsubmit=ev=>{ev.preventDefault();ntOpenEditModal(null,quickNote.querySelector('input').value.trim())};
   OV.msg='';ovHint();ovUpdateImport();if(OV.view==='sem'&&OV.mode==='weeks')ovCenterNowWeek();
 }
 app.addEventListener('keydown',e=>{if((VIEW==='overview'||VIEW==='timetable')&&e.key==='Enter'&&(e.target.id==='ov-title'||e.target.id==='ov-date')){e.preventDefault();ovSaveForm(VIEW==='timetable')}});
@@ -18690,8 +18739,8 @@ function obsidianDraw(state){
       <div class="lf-bar-acts">
         ${mobileNav.matches&&!folder?.handle?'':`<button type="button" class="chip ov-ic" data-a="obs-copy-path" title="Copy default vault path" aria-label="Copy default vault path">${ic('copy')}</button>`}
         <button type="button" class="chip ov-ic" data-a="obs-sync"${state.busy?' disabled':''} title="${folder?.handle?'Sync with Obsidian & cloud':'Sync from cloud backup'}" aria-label="Sync Obsidian notes">${ic('refresh')}</button>
-        ${mobileNav.matches&&!folder?.handle?'':`<button type="button" class="btn alt ov-hico" data-a="obs-link"${state.busy?' disabled':''} title="${folder?.handle?'Change Obsidian folder':'Link Obsidian folder'}" aria-label="Link Obsidian folder">${ic('folder')}</button>`}
-        ${folder?`<button type="button" class="chip ov-ic" data-a="obs-unlink"${state.busy?' disabled':''} title="Unlink folder" aria-label="Unlink folder">🗑️</button>`:''}
+        ${mobileNav.matches&&!folder?.handle?'':`<button type="button" class="btn alt ov-hico" data-a="obs-link"${state.busy?' disabled':''} title="${folder?.handle?'Change Obsidian folder':'Link Obsidian folder'}" aria-label="${folder?.handle?'Change Obsidian folder':'Link Obsidian folder'}">${ic('folder')}</button>`}
+        ${folder?`<button type="button" class="chip ov-ic" data-a="obs-unlink"${state.busy?' disabled':''} title="Unlink folder" aria-label="Unlink folder">✕</button>`:''}
       </div>
     </div>
     ${obsStorageBarHTML(folder)}
@@ -19020,7 +19069,7 @@ function quizFolderHTML(){
     <div class="lf-bar-acts">
       <button type="button" class="chip" data-a="quiz-upload-form"${disabled}>Choose files</button>
       <button type="button" class="chip ov-ic" data-a="quiz-folder-scan" aria-label="Browse quiz folder" title="Browse quiz folder"${disabled}>${ic('refresh')}</button>
-      <button type="button" class="chip ov-ic" data-a="quiz-folder-pick" aria-label="${name?'Change quiz folder':'Link quiz folder'}" title="${name?'Change quiz folder':'Link quiz folder'}"${disabled}>${ic('folder')}</button>
+      <button type="button" class="btn alt ov-hico" data-a="quiz-folder-pick" aria-label="${name?'Change quiz folder':'Link quiz folder'}" title="${name?'Change quiz folder':'Link quiz folder'}"${disabled}>${ic('folder')}</button>
     </div></div>
     <div class="lf-panel"><div class="row quiz-folder-head">
       <b>${QF.scanned?`Import from ${esc(QF.name||'folder')} (${QF.files.length})`:'Import questions'}</b>
@@ -22178,13 +22227,18 @@ function trackerPage(){
   if(TK.list&&!TK.imp){app.innerHTML=tkListHTML(d,p);return}
   TK.repo=tkRepo(d,p);
   const mineCnt=tkMine(d).length;
-  let h=head+`<p class="mut" style="margin:4px 0 0">${tkProjLine(p?1:0)}</p></div><div class="row" style="gap:6px">${p&&mineCnt>1?`<button class="btn alt ov-hico" data-tk="list" title="Switch tracker (${mineCnt})" aria-label="Switch tracker (${mineCnt})">${ic('sort')}</button>`:''}<button type="button" class="btn alt ov-hico" data-a="lf-tk-open" title="Create Tracker from project lab folder" aria-label="Create Tracker from folder">${ic('folder')}</button><label class="btn alt ov-hico ov-pdfbtn" for="lf-tk-files" title="Create Tracker from PDF, DOC, DOCX, or MD files" aria-label="Create Tracker from files">${ic('file')}</label><input type="file" id="lf-tk-files" accept=".pdf,.doc,.docx,.md,.txt" multiple hidden><input type="file" id="lf-tk-folder" aria-label="Choose Tracker folder" webkitdirectory multiple hidden><input type="file" id="tk-checklist-html" accept=".html,.htm,text/html" aria-label="Choose HTML checklist" hidden><details class="xio tk-addm"><summary class="btn ov-hico" title="Add tracker" aria-label="Add tracker">＋</summary><div class="pf-menu" role="menu"><button role="menuitem" data-tk="new">＋ New tracker</button><button role="menuitem" data-tk="checklist-import">Import HTML checklist</button><button role="menuitem" data-tk="dir-link">🔄 Link auto-sync folder</button><button role="menuitem" data-a="lf-tk-open">📁 From project lab folder</button><button role="menuitem" data-a="lf-tk-pick">📂 Link different folder</button><button role="menuitem" data-tk="imp-open">📥 Import a chat or notes</button></div></details></div></div>`;
-  h+=tkDirBarHTML();
+  let h=head+`<p class="mut" style="margin:4px 0 0">${tkProjLine(p?1:0)}</p></div><div class="row" style="gap:6px">
+    ${p&&mineCnt>1?`<button class="btn alt ov-hico" data-tk="list" title="Switch tracker (${mineCnt})" aria-label="Switch tracker (${mineCnt})">${ic('sort')}</button>`:''}
+    <input type="file" id="lf-tk-files" accept=".pdf,.doc,.docx,.md,.txt" multiple hidden><input type="file" id="lf-tk-folder" aria-label="Choose Tracker folder" webkitdirectory multiple hidden><input type="file" id="tk-checklist-html" accept=".html,.htm,text/html" aria-label="Choose HTML checklist" hidden>
+    <details class="xio tk-addm"><summary class="btn" aria-label="Add tracker">＋ Add tracker</summary><div class="pf-menu" role="menu">
+      <button role="menuitem" data-tk="new">New tracker</button><button role="menuitem" data-a="lf-tk-open">From project folder</button><button role="menuitem" data-tk="import-files">Choose files</button><button role="menuitem" data-tk="checklist-import">Import HTML checklist</button><button role="menuitem" data-tk="imp-open">Import chat or notes</button>
+    </div></details></div></div>`;
+  h+=tkDirBarHTML(p);
   if(LF.tkBusy)h+=`<div class="row" style="gap:8px;margin-top:10px"><span class="mut" id="lf-tk-busy" role="status">⏳ ${esc(LF.tkBusy)}</span>${LF.tkBuildAI?'<button type="button" class="chip" data-a="lf-tk-skip-ai">Finish without AI</button>':''}</div>`;
   if(LF.tkMsg)h+=`<p class="mut" role="status" style="margin:10px 0 0">${esc(LF.tkMsg)}</p>`;
   if(LF.tkFallback)h+='<div class="row" style="margin-top:8px"><button type="button" class="chip" data-a="lf-tk-fallback">Select folder instead</button></div>';
   if(LF.tkPanel){
-    h+=`<div class="lf-panel"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap"><b>Create Tracker from “${esc(LF.tkName||'folder')}” (${LF.tkFiles.length} file${LF.tkFiles.length===1?'':'s'})</b><div class="row" style="gap:6px">${LF.tkFiles.length?`<button type="button" class="btn" style="min-height:32px;padding:4px 12px;font-size:12.5px" data-a="lf-tk-build" ${loading?'disabled':''}>Create Tracker</button>`:''}<button type="button" class="chip" data-a="lf-tk-pick" ${loading?'disabled':''}>Change folder</button><button type="button" class="chip" data-a="lf-tk-close" ${loading?'disabled':''}>Close</button></div></div>${LF.tkFiles.length?`<div class="lf-checklist">${LF.tkFiles.map((f,i)=>`<label class="lf-chk"><input type="checkbox" data-lf-tkf="${i}" ${f.checked===false?'':'checked'}><span title="${esc(f.rel)}">${esc(f.rel)}</span></label>`).join('')}</div>`:'<p class="mut" style="margin:0;font-size:12.5px">No PDF, DOC, DOCX, or MD files found here. Click Change folder or From files to pick manually.</p>'}</div>`;
+    h+=`<div class="lf-panel"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap"><b>Create Tracker from “${esc(LF.tkName||'folder')}” (${LF.tkFiles.length} file${LF.tkFiles.length===1?'':'s'})</b><div class="row" style="gap:6px">${LF.tkFiles.length?`<button type="button" class="btn" style="min-height:32px;padding:4px 12px;font-size:12.5px" data-a="lf-tk-build" ${loading?'disabled':''}>Create Tracker</button>`:''}<button type="button" class="chip" data-a="lf-tk-pick" ${loading?'disabled':''}>${ls.get(tkDirNameKey(),'')?'Choose import folder':'Change folder'}</button><button type="button" class="chip" data-a="lf-tk-close" ${loading?'disabled':''}>Close</button></div></div>${LF.tkFiles.length?`<div class="lf-checklist">${LF.tkFiles.map((f,i)=>`<label class="lf-chk"><input type="checkbox" data-lf-tkf="${i}" ${f.checked===false?'':'checked'}><span title="${esc(f.rel)}">${esc(f.rel)}</span></label>`).join('')}</div>`:'<p class="mut" style="margin:0;font-size:12.5px">No PDF, DOC, DOCX, or MD files found here. Click Change folder or From files to pick manually.</p>'}</div>`;
   }
   if(TK.msg)h+=`<p class="mut" role="status" style="margin:10px 0 0">${esc(TK.msg)}</p>`;
   if(TK.form)h+=tkFormHTML(TK.form==='edit'?p:null);
@@ -22192,19 +22246,19 @@ function trackerPage(){
   if(TK.imp){app.innerHTML=h+tkImportHTML();return}
   if(!p&&LF.tkBusy){app.innerHTML=h;return}
   if(!p){
-    app.innerHTML=h+`<div class="gap"></div><section class="zone"><h3>No tracker in this project yet</h3>${tkLoose(d).length&&tkPid()?`<p class="mut" style="margin:8px 0 0">You have ${tkPlural(tkLoose(d).length,'tracker')} not in a project. <button class="chip" data-tk="list">Show them</button></p>`:''}<p class="mut" style="margin:8px 0 14px">Create a Tracker from your project’s lab folder (PDF, DOC, DOCX, or MD), pick files manually, or import a Markdown chat.</p><div class="row"><button class="btn" data-a="lf-tk-open">${ic('folder')} From project folder</button><label class="btn alt ov-pdfbtn" for="lf-tk-files">${ic('file')} Pick PDF / DOC / MD</label><button class="btn alt" data-tk="imp-open">📥 Import chat</button><button class="btn alt" data-tk="new">＋ New tracker</button></div></section>`;
+    app.innerHTML=h+`<div class="gap"></div><section class="zone"><h3>No tracker in this project yet</h3>${tkLoose(d).length&&tkPid()?`<p class="mut" style="margin:8px 0 0">You have ${tkPlural(tkLoose(d).length,'tracker')} not in a project. <button class="chip" data-tk="list">Show them</button></p>`:''}<p class="mut" style="margin:8px 0 0">Use Add tracker to start from a folder, import a checklist, or create your own.</p></section>`;
     return;
   }
   const all=tkWeeks(p.steps).flatMap(g=>g.items),num=new Map(all.map((s,i)=>[s.id,i+1]));
   const team=tkTeamOf(p);if(TK.who&&!team.some(m=>m.name===TK.who))TK.who='';
   const steps=TK.who?p.steps.filter(s=>s.who===TK.who):p.steps,cnt=k=>steps.filter(s=>tkSt(s.status)===k).length;
   const open=p.todo.filter(t=>!t.done).length,ai=tkAI(),allKey='all:'+p.id,tab=(v,l)=>`<button class="chip${TK.tab===v?' on':''}" role="tab" aria-selected="${TK.tab===v}" data-tk="tab" data-tv="${v}">${l}</button>`;
-  const mine=tkOrdered(d),sDone=p.steps.filter(s=>tkSt(s.status)==='done').length,top=tkTopOf(d,p),kids=tkKids(d,top);
+  const sDone=p.steps.filter(s=>tkSt(s.status)==='done').length,top=tkTopOf(d,p),kids=tkKids(d,top);
   /* a main tracker with people: numbers for the whole team */
   const grp=top===p&&kids.length&&!TK.who?[p,...kids]:null,gS=grp?grp.flatMap(x=>x.steps):steps,gOpen=grp?grp.reduce((n,x)=>n+x.todo.filter(t=>!t.done).length,0):open,gc=k=>gS.filter(s=>tkSt(s.status)===k).length;
   const repo=tkRepo(d,p),g=repo&&tkGitInfo(repo),gitBusy=TK_GIT.busy===p.id,isShared=!!top?.share?.id;
-  h+=`<div class="gap"></div><section class="zone tk-top"><div class="tk-id">${top!==p?`<p class="tk-crumb"><button type="button" data-tk="open" data-tv="${esc(top.id)}">${esc(top.name)}</button> › ${esc(tkShort(p.name))}</p>`:''}<div class="tk-name"><h3>${esc(p.name)}</h3>${p.role?`<span class="tk-role">${esc(p.role)}</span>`:''}</div><p class="mut">${(grp?[gOpen+' to do left',tkPlural(gS.length,'step'),tkPlural(kids.length,'person','people')]:[p.todo.length?`${open}/${p.todo.length} to-do left`:'no to-do',tkPlural(p.steps.length,'step')+(p.steps.length?` (${sDone} done)`:'')]).concat(p.updated?tkWhen(p.updated):'').filter(Boolean).join(' · ')}</p>${tkGitLine(d,p)}${tkFsLine(p)}</div>
-    <div class="tk-acts">${g?`<button type="button" class="chip ov-ic" data-tk="git-sync"${gitBusy?' disabled':''} title="${gitBusy?'Checking for new commits…':'Get new work from '+esc(g.label)}" aria-label="Get new work">${ic('refresh')}</button>`:''}${isShared?`<button type="button" class="chip ov-ic" data-tk="share-copy" data-tv="${esc(p.id)}" title="Copy view-only link" aria-label="Copy view-only link">${ic('copy')}</button>`:''}${mine.length>1?`<select id="tk-person" aria-label="Switch tracker" title="Switch tracker">${mine.map(x=>`<option value="${esc(x.id)}"${x.id===p.id?' selected':''}>${tkIsTop(d,x)?esc(x.name):'↳ '+esc(tkShort(x.name))}</option>`).join('')}</select>`:''}${tkMoreMenu(p.id,'edit','del-person',tkFsMenu(p,isShared))}</div>${TK.delArm?tkDelRow(p,'del-person',p.id):''}</section>
+  h+=`<div class="gap"></div><section class="zone tk-top"><div class="tk-id">${top!==p?`<p class="tk-crumb"><button type="button" data-tk="open" data-tv="${esc(top.id)}">${esc(top.name)}</button> › ${esc(tkShort(p.name))}</p>`:''}<div class="tk-name"><h3>${esc(p.name)}</h3>${p.role?`<span class="tk-role">${esc(p.role)}</span>`:''}</div><p class="mut">${(grp?[gOpen+' to do left',tkPlural(gS.length,'step'),tkPlural(kids.length,'person','people')]:[p.todo.length?`${open}/${p.todo.length} to-do left`:'no to-do',tkPlural(p.steps.length,'step')+(p.steps.length?` (${sDone} done)`:'')]).concat(p.updated?tkWhen(p.updated):'').filter(Boolean).join(' · ')}</p>${tkGitLine(d,p)}</div>
+    <div class="tk-acts">${g?`<button type="button" class="chip ov-ic" data-tk="git-sync"${gitBusy?' disabled':''} title="${gitBusy?'Checking for new commits…':'Get new work from '+esc(g.label)}" aria-label="Get new work">${ic('refresh')}</button>`:''}${isShared?`<button type="button" class="chip ov-ic" data-tk="share-copy" data-tv="${esc(p.id)}" title="Copy view-only link" aria-label="Copy view-only link">${ic('copy')}</button>`:''}${tkMoreMenu(p.id,'edit','del-person',tkShareMenu(p,isShared))}</div>${TK.delArm?tkDelRow(p,'del-person',p.id):''}</section>
 
     ${tkGitHelpHTML(d,p)}<div class="tk-tabrow"><div class="set-tabs" role="tablist" aria-label="Tracker">${tab('done',grp?"✅ What we've done":"✅ What I've done")}${tab('todo',`📝 To do<span class="tk-badge" aria-label="${open} open">${open}</span>`)}${tab('map','🗺 Project map')}</div><button type="button" class="chip tk-askai" data-tk="${ai?'ask-ai':'ask-copy'}" title="${ai?'Ask the AI about this tracker in the chat':'Copy a question about this tracker for any AI'}">💬 ${ai?'Ask AI':'Copy for AI'}</button></div>`;
   if(TK.tab==='todo')h+=tkTodoHTML(p);
@@ -22542,12 +22596,12 @@ async function tkFsSync(pid,ask,quiet){
   try{const r=await tkFsRead(pid,ask);
     if(r==='ask'){show=TK_FS.need!==pid;TK_FS.need=pid;return}
     TK_FS.need='';
-    if(r==='denied'){TK.msg='The browser did not allow reading the file. Press Update now and choose Allow.';show=true;return}
+    if(r==='denied'){TK.msg='The browser did not allow reading the file. Press Sync file now and choose Allow.';show=true;return}
     if(!r){if(!quiet){TK_FS.busy=false;if(tkFsOk())return tkFsLink(pid);TK.fsPick=pid;document.getElementById('tk-fsin')?.click()}return}
     const p=tkLoad().people.find(x=>x.id===pid);
     if(p?.fsync?.hash===tkHash(r.text)){if(!quiet)TK.msg=`Already up to date with ${r.name}.`;return}
     TK.msg=tkFsApply(pid,r.text,r.name);show=true;
-  }catch(e){TK.msg=`Could not read the synced file (${errMsg(e)}). Use ⋯ › Change synced file to pick it again.`;show=true}
+  }catch(e){TK.msg=`Could not read the synced file (${errMsg(e)}). Use Change synced file in the sync bar to pick it again.`;show=true}
   finally{TK_FS.busy=false;const a=document.activeElement;if(show&&VIEW==='tracker'&&!TK.imp&&!TK.form&&!(a&&/^(INPUT|TEXTAREA)$/.test(a.tagName)&&a.type!=='checkbox'&&a.type!=='file'))trackerPage()}
 }
 async function tkFsLink(pid){
@@ -22568,12 +22622,12 @@ const TK_DIR={busy:false,need:'',chk:{}};
 const tkDirKey=()=>'dir:'+(tkPid()||'aml');
 const tkDirNameKey=()=>'amlq-tk-syncdir:'+(tkPid()||'aml');
 const tkDirAtKey=()=>'amlq-tk-syncat:'+(tkPid()||'aml');
-function tkDirBarHTML(){
+function tkDirBarHTML(p){
   const name=ls.get(tkDirNameKey(),'');
-  if(!name)return '';
+  if(!name)return tkFileBarHTML(p);
   const need=TK_DIR.need===tkDirKey();
   const sub=need?'Click sync to allow folder access':folderSyncOn()?`Auto-syncs every ${folderSyncLbl()} · tap ↻ anytime`:'Auto-sync off · tap ↻ anytime';
-  return `<div class="lf-bar" style="margin-top:10px;margin-bottom:0"><div class="lf-bar-info"><b>Auto-sync folder: ${esc(name)}</b><span class="lf-path">${sub}</span></div><div class="lf-bar-acts"><button type="button" class="chip ov-ic" data-tk="dir-sync"${TK_DIR.busy?' disabled':''} title="${need?'Allow & sync now':'Sync folder now'}" aria-label="Sync folder now">${ic('refresh')}</button><button type="button" class="btn alt ov-hico" data-tk="dir-link" title="Change auto-sync folder" aria-label="Change auto-sync folder">${ic('folder')}</button><button type="button" class="chip ov-ic" data-tk="dir-unlink" title="Unlink auto-sync folder" aria-label="Unlink auto-sync folder">✕</button></div></div>`;
+  return `<div class="lf-bar" style="margin-top:10px;margin-bottom:0"><div class="lf-bar-info"><b>Auto-sync folder: ${esc(name)}</b><span class="lf-path">${sub}</span></div><div class="lf-bar-acts"><button type="button" class="chip ov-ic" data-tk="dir-sync"${TK_DIR.busy?' disabled':''} title="${need?'Allow & sync now':'Sync folder now'}" aria-label="Sync folder now">${ic('refresh')}</button><button type="button" class="btn alt ov-hico" data-tk="dir-link" title="Change auto-sync folder" aria-label="Change auto-sync folder"${TK_DIR.busy?' disabled':''}>${ic('folder')}</button><button type="button" class="chip ov-ic" data-tk="dir-unlink" title="Unlink auto-sync folder" aria-label="Unlink auto-sync folder"${TK_DIR.busy?' disabled':''}>✕</button></div></div>`;
 }
 async function tkDirCollectMd(dir,prefix='',depth=0,out=[]){
   if(depth>2||out.length>=60)return out;
@@ -22629,43 +22683,56 @@ async function tkDirSync(ask=false,quiet=false){
   const dk=tkDirKey();
   if(TK_DIR.busy||!ls.get(tkDirNameKey(),''))return;
   TK_DIR.busy=true;TK_DIR.chk[dk]=Date.now();ls.set(tkDirAtKey(),Date.now());
-  let updated=[],checked=0,needPerm=false;
+  const updated=[];
+  let checked=0,ambiguous=0,rejected=0,redraw=false;
   try{
     let dir=null;try{dir=await tkFsH(dk)}catch(e){}
-    if(!dir){if(!quiet){TK.msg='Folder access expired. Click 📁 to re-link the auto-sync folder.';fileResult('Tracker auto-sync',TK.msg);trackerPage()}return}
+    if(!dir){if(!quiet){TK.msg='Folder access expired. Click 📁 to re-link the auto-sync folder.';fileResult('Tracker auto-sync',TK.msg);redraw=true}return}
     let perm=dir.queryPermission?await dir.queryPermission({mode:'read'}):'granted';
     if(perm!=='granted'){
-      if(!ask){needPerm=true;if(TK_DIR.need!==dk){TK_DIR.need=dk;if(VIEW==='tracker')trackerPage()}return}
+      if(!ask){if(TK_DIR.need!==dk){TK_DIR.need=dk;redraw=true}return}
       perm=await dir.requestPermission({mode:'read'});
-      if(perm!=='granted'){TK.msg='Folder read permission was not granted.';fileResult('Tracker auto-sync',TK.msg);trackerPage();return}
+      if(perm!=='granted'){TK.msg='Folder read permission was not granted.';fileResult('Tracker auto-sync',TK.msg);redraw=true;return}
     }
     TK_DIR.need='';
     const files=await tkDirCollectMd(dir);
-    for(const f of files){
-      try{
-        const file=await f.handle.getFile();
-        const text=await file.text();
-        checked++;
-        const d=tkLoad(),target=tkDirMatchTarget(d,f.name);
-        if(!target)continue;
-        if(target.fsync?.hash===tkHash(text))continue;
-        const msg=tkFsApply(target.id,text,f.name);
-        if(msg.startsWith('Updated from'))updated.push(tkShort(target.name));
-      }catch(e){}
+    if(dk!==tkDirKey())return;
+    const d=tkLoad(),groups=new Map();
+    for(const file of files){
+      const target=tkDirMatchTarget(d,file.name);
+      if(!target)continue;
+      if(!groups.has(target.id))groups.set(target.id,{target,files:[]});
+      groups.get(target.id).files.push(file);
     }
-    if(updated.length){
-      const m=`Auto-synced ${tkPlural(updated.length,'tracker')} (${updated.join(', ')}) ✓`;
-      TK.msg=m;fileResult('Tracker auto-sync',m);
-      if(VIEW==='tracker')trackerPage();
-    }else if(!quiet){
-      const m=checked?`Already up to date (${tkPlural(checked,'.md file')} checked).`:'No Markdown (.md) files found in the linked folder.';
-      TK.msg=m;fileResult('Tracker auto-sync',m);
-      if(VIEW==='tracker')trackerPage();
+    for(const {target,files:candidates} of groups.values()){
+      const matching=candidates.filter(f=>f.name.toLowerCase()===target.fsync?.name?.toLowerCase());
+      const source=matching.length===1?matching[0]:candidates.length===1?candidates[0]:null;
+      if(!source){ambiguous++;continue}
+      try{
+        const text=await (await source.handle.getFile()).text();
+        if(dk!==tkDirKey())return;
+        checked++;
+        if(target.fsync?.hash===tkHash(text))continue;
+        const msg=tkFsApply(target.id,text,source.name);
+        if(msg.startsWith('Updated from'))updated.push(tkShort(target.name));
+        else rejected++;
+      }catch{rejected++}
+    }
+    if(updated.length||ambiguous||!quiet){
+      const result=updated.length?`Auto-synced ${tkPlural(updated.length,'tracker')} (${updated.join(', ')}) ✓`:
+        rejected?'No Tracker updates could be applied.':checked?`Already up to date (${tkPlural(checked,'Markdown file')} checked).`:
+        files.length?'No matching Tracker source files were updated.':'No Markdown (.md) files found in the linked folder.';
+      const m=result+(rejected?' Check that the source is a readable Tracker Markdown file.':'')+(ambiguous?' More than one file matched a tracker. Put the source Markdown in its own folder, then use Change auto-sync folder.':'');
+      TK.msg=m;
+      if(updated.length||!quiet)fileResult('Tracker auto-sync',m);
+      redraw=true;
     }
   }catch(e){
-    if(!quiet){TK.msg='Could not read auto-sync folder.';fileResult('Tracker auto-sync',TK.msg);if(VIEW==='tracker')trackerPage()}
+    if(!quiet){TK.msg='Could not read auto-sync folder.';fileResult('Tracker auto-sync',TK.msg);redraw=true}
   }finally{
     TK_DIR.busy=false;
+    if(redraw&&VIEW==='tracker')trackerPage();
+    else if(VIEW==='tracker')app.querySelectorAll('.lf-bar [data-tk^="dir-"]').forEach(button=>button.disabled=false);
   }
 }
 function tkDirAuto(){
@@ -22676,16 +22743,23 @@ function tkDirAuto(){
   tkDirSync(false,true);
 }
 function tkFsAuto(p){
-  if(!p?.fsync||!tkFsOk()||TK_FS.busy||Date.now()-(TK_FS.chk[p.id]||0)<20000)return;
+  if(ls.get(tkDirNameKey(),'')||!p?.fsync||!tkFsOk()||TK_FS.busy||Date.now()-(TK_FS.chk[p.id]||0)<20000)return;
   TK_FS.chk[p.id]=Date.now();tkFsSync(p.id,false,true);
 }
-function tkFsLine(p){
-  const f=p.fsync,inp='<input type="file" id="tk-fsin" accept=".md,.markdown,.txt" hidden>';if(!f)return inp;
-  const need=TK_FS.need===p.id;
-  return `<p class="tk-git">📄 Synced with <b>${esc(f.name)}</b> · <span class="mut">last change ${esc(tkWhen(f.at))}${tkFsOk()?'':' · pick the file again to update on this browser'}</span>
-    <button type="button" class="chip" data-tk="fs-now"${TK_FS.busy?' disabled':''}>${need?'🔄 Allow and update':'🔄 Update now'}</button></p>${inp}`;
+function tkFileBarHTML(p){
+  const inp='<input type="file" id="tk-fsin" accept=".md,.markdown,.txt" hidden>';
+  const file=p?.fsync,need=p&&TK_FS.need===p.id,busy=TK_FS.busy?' disabled':'';
+  return `<div class="lf-bar" style="margin-top:10px;margin-bottom:0"><div class="lf-bar-info">
+    <b>${file?'Synced file: '+esc(file.name):'Tracker auto-sync'}</b>
+    <span class="lf-path">${file?(need?'Allow access to update this file':'Last change '+esc(tkWhen(file.at))):'Link a folder with Tracker Markdown files'}</span></div>
+    <div class="lf-bar-acts">
+      ${file&&tkFsOk()?`<button type="button" class="chip ov-ic" data-tk="fs-now" title="Sync file now" aria-label="Sync file now"${busy}>${ic('refresh')}</button>`:''}
+      ${p?`<button type="button" class="chip ov-ic" data-tk="fs-link" data-tv="${esc(p.id)}" title="${file?'Change synced file':'Link a Markdown file'}" aria-label="${file?'Change synced file':'Link a Markdown file'}"${busy}>${ic('file')}</button>`:''}
+      <button type="button" class="btn alt ov-hico" data-tk="dir-link" title="Link auto-sync folder" aria-label="Link auto-sync folder"${busy}>${ic('folder')}</button>
+      ${file?`<button type="button" class="chip ov-ic" data-tk="fs-unlink" data-tv="${esc(p.id)}" title="Stop syncing the file" aria-label="Stop syncing the file"${busy}>✕</button>`:''}
+    </div></div>${inp}`;
 }
-const tkFsMenu=(p,isShared)=>`<button role="menuitem" data-tk="share" data-tv="${esc(p.id)}">👁 ${isShared?'View-only link (on)':'Share view-only link'}</button>${isShared?`<button role="menuitem" data-tk="share-stop" data-tv="${esc(p.id)}">🚫 Stop sharing</button>`:''}<button role="menuitem" data-tk="dir-link">🔄 ${ls.get(tkDirNameKey(),'')?'Change auto-sync folder':'Link auto-sync folder'}</button><button role="menuitem" data-tk="fs-link" data-tv="${esc(p.id)}">📄 ${p.fsync?'Change synced file':'Keep in sync with a file'}</button>${p.fsync?`<button role="menuitem" data-tk="fs-unlink" data-tv="${esc(p.id)}">✖ Stop syncing the file</button>`:''}`;
+const tkShareMenu=(p,isShared)=>`<button role="menuitem" data-tk="share" data-tv="${esc(p.id)}">👁 ${isShared?'View-only link (on)':'Share view-only link'}</button>${isShared?`<button role="menuitem" data-tk="share-stop" data-tv="${esc(p.id)}">🚫 Stop sharing</button>`:''}`;
 function tkGitAuto(p){
   if(!p||TK_GIT.busy)return;
   const d=tkLoad(),repo=tkRepo(d,p);if(!repo||!tkGitInfo(repo))return;
@@ -23127,9 +23201,10 @@ function trackerAction(a,v,b){
   if(a==='share'){tkShareStart(v);return}
   if(a==='share-stop'){tkShareStop(v);return}
   if(a==='share-copy'){const t=tkTopOf(d,d.people.find(y=>y.id===v));if(t?.share?.id){const u=tkShareUrl(t.share.id);navigator.clipboard?.writeText(u).then(()=>{TK.msg='View-only link copied ✓';redraw()},()=>{TK.msg='Link: '+u;redraw()})}return}
-  if(a==='dir-link'){tkDirLink();return}
+  if(a==='import-files'){document.getElementById('lf-tk-files')?.click();return}
+  if(a==='dir-link'){if(!TK_DIR.busy)tkDirLink();return}
   if(a==='dir-sync'){tkDirSync(true,false);return}
-  if(a==='dir-unlink'){tkDirUnlink();return}
+  if(a==='dir-unlink'){if(!TK_DIR.busy)tkDirUnlink();return}
   if(a==='fs-link'){tkFsLink(v);return}
   if(a==='fs-now'){if(p){TK_FS.chk[p.id]=Date.now();tkFsSync(p.id,true,false)}return}
   if(a==='fs-unlink'){const x=d.people.find(y=>y.id===v);if(x){delete x.fsync;tkSave(d,null);tkFsH(v,null).catch(()=>{});TK.msg=`Stopped syncing “${x.name}” with a file. Its steps and to-do items stay.`}return redraw()}
@@ -23210,7 +23285,7 @@ app.addEventListener('toggle',e=>{const el=e.target;if(VIEW==='tracker'&&el.matc
 app.addEventListener('change',e=>{
   if(VIEW!=='tracker')return;const el=e.target;
   if(el.id==='tk-checklist-html'){const file=el.files[0];el.value='';void tkImportChecklist(file);return}
-  if(el.id==='tk-person'){const d=tkLoad();d.cur=el.value;tkSave(d,null);TK.open.clear();TK.form=null;TK.who='';TK.mapSel='';TK.mapStep='';TK.mapPath='';trackerPage();document.getElementById('tk-person')?.focus();return}
+
   if(el.id==='tk-whof'){TK.who=el.value;trackerPage();document.getElementById('tk-whof')?.focus();return}
   if(el.id==='tk-mapstep'){TK.mapStep=el.value;TK.mapSel='';TK.mapPath='';if(el.value.startsWith('s:')){const d=tkLoad(),st=tkCur(d)?.steps.find(s=>s.id===el.value.slice(2)),ds=st?tkStepFiles(st).map(f=>f.split('/').slice(0,-1)):[];let c=ds[0]||[];for(const x of ds){let i=0;while(i<c.length&&c[i]===x[i])i++;c=c.slice(0,i)}TK.mapPath=c.slice(0,-1).join('/')}trackerPage();document.getElementById('tk-mapstep')?.focus();return}
   if(el.dataset.sug!==undefined){const x=TK.sugg?.items[+el.dataset.sug];if(x)x.on=el.checked;return}
@@ -25782,7 +25857,7 @@ function saveTabView(){
   if(VIEW==='home')state.tracker=!!app.querySelector('.question-tracker[open]');
   if(VIEW==='quiz'||VIEW==='result')state.quizMode=S?.mode||'';
   if(VIEW==='review')state.question=RV;
-  if(VIEW==='story')state.storyId=STORY.id;
+  if(VIEW==='story'){state.storyId=STORY.id;state.storyScreen=STORY.screen}
   if(VIEW==='settings')state.settings={tab:SETTAB,provider:SETP};
   if(VIEW==='leaderboard')state.board=sprintBoard?.kind;
   if(VIEW==='admin')state.adminTab=ADM.tab;
@@ -25901,7 +25976,7 @@ function restoreTabView(){
     case 'games': gamesPage();break;
     case 'manga': mangaPage();break;
     case 'note': notePage();break;
-    case 'story': Object.assign(STORY,{key:storyKey(),id:typeof state.storyId==='string'?state.storyId:''});storyPage();break;
+    case 'story': Object.assign(STORY,{key:storyKey(),id:typeof state.storyId==='string'?state.storyId:'',screen:state.storyScreen==='new'?'new':''});storyPage();break;
     case 'tracker': if(!trackerUser())return false;if(['done','todo'].includes(state.trackerTab))TK.tab=state.trackerTab;trackerPage();break;
     case 'restricted-anime':
       if(!canOpenUnlimitedQuiz())return false;
@@ -26636,36 +26711,30 @@ function ntInHrsPick(curHrs,onSelect){
   const onKey=ev=>{if(ev.key==='Escape'){bd.remove();document.removeEventListener('keydown',onKey)}};
   document.addEventListener('keydown',onKey);
 }
-const NT_FORMATS={link:'Link',bullet:'Bullets',number:'Numbered list',check:'Checklist'};
-const ntDetailsTools=()=>`<div class="nt-format row" role="group" aria-label="Details formatting">${Object.entries(NT_FORMATS).map(([key,label])=>`<button type="button" class="chip" data-note-format="${key}">${label}</button>`).join('')}</div>`;
 function ntBindFormatting(root,id){
   const field=root.querySelector('#'+id);
-  if(!field)return;
-  root.querySelectorAll('[data-note-format]').forEach(button=>button.onclick=()=>{
-    const {value,selectionStart:start,selectionEnd:end,maxLength}=field,kind=button.dataset.noteFormat;
-    let from=start,to=end,insert;
-    if(kind==='link'){
-      insert=/^https?:\/\/\S+$/i.test(value.slice(start,end))?'[Link text]('+value.slice(start,end)+')':'['+(value.slice(start,end).replace(/[\[\]\n]/g,' ').trim()||'Link text')+'](https://)';
+  field?.addEventListener('keydown',event=>{
+    if(event.key!=='Enter'||event.isComposing||event.shiftKey||event.ctrlKey||event.altKey||event.metaKey)return;
+    const {value,selectionStart:start,selectionEnd:end,maxLength}=field;
+    if(start!==end||start<value.length&&value[start]!=='\n')return;
+    const lineStart=start===0?0:value.lastIndexOf('\n',start-1)+1;
+    const item=value.slice(lineStart,start).match(/^(\s*)([-*•]|(\d{1,6})([.)]))([ \t]+)(?:\[([ xX])\](?:[ \t]+|$))?(.*)$/);
+    if(!item)return;
+    const [,indent,marker,num,delimiter,,checked,body]=item;
+    if(!body.trim()){
+      event.preventDefault();
+      field.setRangeText('',lineStart,start,'end');
     }else{
-      from=value.lastIndexOf('\n',start-1)+1;
-      if(start===0)from=0;
-      to=value.indexOf('\n',end>start&&value[end-1]==='\n'?end-1:end);
-      if(to<0)to=value.length;
-      insert=value.slice(from,to).split('\n').map((line,i)=>{
-        const prefix=kind==='bullet'?'- ':kind==='number'?i+1+'. ':'- [ ] ';
-        return prefix+line.replace(/^\s*(?:[-*•]|\d+[.)])\s+(?:\[[ xX]\]\s+)?/,'');
-      }).join('\n');
-    }
-    if(value.length-(to-from)+insert.length>maxLength)return;
-    field.focus();
-    field.setRangeText(insert,from,to,'end');
-    if(kind==='link'){
-      if(insert.startsWith('[Link text](')&&!insert.endsWith('(https://)'))field.setSelectionRange(from+1,from+10);
-      else field.setSelectionRange(from+insert.lastIndexOf('(')+1,from+insert.length-1);
+      const next=num?(Number(num)+1)+delimiter:marker;
+      const insert='\n'+indent+next+(checked!==undefined?' [ ] ':' ');
+      if(value.length+insert.length>maxLength)return;
+      event.preventDefault();
+      field.setRangeText(insert,start,end,'end');
     }
     field.dispatchEvent(new Event('input',{bubbles:true}));
   });
 }
+const NT_DETAILS_HINT='Paste a link, or start a line with -, 1., or - [ ]';
 function ntDetailsHTML(text){
   const inline=line=>{
     const links=/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)|(https?:\/\/[^\s<>"']+)/gi;
@@ -26736,13 +26805,13 @@ function ntOpenDetailModal(id){
   const onKey=ev=>{if(ev.key==='Escape'){bd.remove();document.removeEventListener('keydown',onKey)}};
   document.addEventListener('keydown',onKey);
 }
-function ntOpenEditModal(id){
+function ntOpenEditModal(id,draftTitle=''){
   const orig=id?ntLoad().find(x=>x.id===id):null;if(id&&!orig)return;
   const heading=orig?'Edit note':'New note';
   const opener=document.activeElement;
   document.getElementById('nt-ed-bd')?.remove();
   const bd=document.createElement('div');bd.id='nt-ed-bd';bd.className='ov-mbd';
-  let edText=orig?.text||'',edDay=orig?.day||ntTodayIso(),edTime=orig?.time||'',edDesc=orig?.desc||'';
+  let edText=orig?.text||draftTitle,edDay=orig?.day||ntTodayIso(),edTime=orig?.time||'',edDesc=orig?.desc||'';
   const keys=new AbortController();
   const close=()=>{keys.abort();bd.remove();if(opener?.isConnected)opener.focus()};
   const fmtShort=iso=>{try{return new Date(iso+'T00:00:00').toLocaleDateString([],{weekday:'short',day:'numeric',month:'short',year:'numeric'})}catch{return iso}};
@@ -26755,7 +26824,7 @@ function ntOpenEditModal(id){
         <button type="button" class="chip nt-pre${edTime?' on':''}" data-ne="time">🕐 ${edTime?esc(edTime==='23:59'?'23:59':ntFmtTime12(edTime)):'No time'}</button>
         <button type="button" class="chip nt-pre${edTime==='23:59'?' on':''}" data-ne="t2359">23:59</button>
       </div>
-      <div><label for="ne-desc">Details (optional)</label>${ntDetailsTools()}<textarea id="ne-desc" class="nt-det-ta" maxlength="1500" placeholder="Add extra details, links, or checklist notes…">${esc(edDesc)}</textarea></div>
+      <div><label for="ne-desc">Details</label><textarea id="ne-desc" class="nt-det-ta" maxlength="1500" placeholder="${NT_DETAILS_HINT}">${esc(edDesc)}</textarea></div>
       <div class="ov-mfoot">
         ${orig?'<button type="button" class="btn alt" style="color:var(--no)" data-ne="del">Delete</button>':''}
         <div class="ov-mfoot-r"><button type="button" class="btn alt" data-ne="close">Cancel</button><button type="submit" class="btn">Save</button></div>
@@ -26772,11 +26841,15 @@ function ntOpenEditModal(id){
       }else ntSave([{...fields,id:crypto.randomUUID(),kind:'todo',done:false,notified:false,createdAt:Date.now()},...ntLoad()]);
       close();
       if(orig)notePage();
-      else{const status=document.getElementById('ov-note-status');if(status)status.textContent='Note saved'}
+      else{
+        const quickTitle=document.getElementById('ov-note-title'),status=document.getElementById('ov-note-status');
+        if(quickTitle)quickTitle.value='';
+        if(status)status.textContent='Note saved';
+      }
     });
     ntBindFormatting(bd,'ne-desc');
   };
-  render();document.body.append(bd);bd.querySelector('#ne-title').focus();
+  render();document.body.append(bd);bd.querySelector(draftTitle?'#ne-desc':'#ne-title').focus();
   bd.addEventListener('click',ev=>{
     if(ev.target===bd){close();return}
     const b=ev.target.closest('[data-ne]');if(!b)return;
@@ -26834,7 +26907,7 @@ function notePage(){
       <input id="np-text" type="text" maxlength="160" value="${esc(NT_PAGE.draftText||'')}" placeholder="Add a note for ${sel===tod?'Today ('+fmtShort(sel)+')':fmtShort(sel)}…" required>
       <button type="submit" class="btn" style="min-height:38px;padding:0 16px;font-size:13px;border-radius:10px;white-space:nowrap">＋ Add</button>
     </div>
-    ${NT_PAGE.showDesc?`<div class="nt-detail-field">${ntDetailsTools()}<textarea id="np-desc" class="nt-det-ta" aria-label="Details" maxlength="1500" placeholder="Optional details, links, or sub-notes…">${esc(NT_PAGE.draftDesc||'')}</textarea></div>`:''}
+    ${NT_PAGE.showDesc?`<div class="nt-detail-field"><textarea id="np-desc" class="nt-det-ta" aria-label="Details" maxlength="1500" placeholder="${NT_DETAILS_HINT}">${esc(NT_PAGE.draftDesc||'')}</textarea></div>`:''}
     <div class="nt-add-meta">
       <div class="nt-grp">
         <button type="button" class="chip nt-pre" data-np="prev" title="Previous day" aria-label="Previous day">‹</button>
