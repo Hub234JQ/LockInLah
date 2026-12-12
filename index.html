@@ -443,6 +443,9 @@ h1:focus,h2:focus,h3:focus,[tabindex="-1"]:focus{outline:none}.start-timer b{dis
 .ov-note-actions{gap:8px;margin:0 0 14px}.nt-format{gap:6px;margin:6px 0 8px}.nt-format .chip{min-height:36px}.nt-det-body a{text-decoration:underline}
 .nt-det-body ul,.nt-det-body ol{margin:4px 0;padding-inline-start:1.5em}.nt-det-body li{padding-inline-start:2px}
 .story-page{max-width:760px;margin:0 auto;overflow-wrap:anywhere}.story-page .dashboard-head,.story-page .row{gap:10px;flex-wrap:wrap}.story-page .zone{margin-bottom:14px}.story-page h3{margin:0 0 10px}.story-scene p,.story-history p{line-height:1.65;white-space:pre-line}.story-library,.story-options{display:grid;gap:8px}.story-library .btn{justify-content:space-between}.story-options .btn{text-align:start;justify-content:flex-start}.story-page .btn{white-space:normal}.story-controls .field{margin:12px 0}.story-history details{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}.story-history summary{cursor:pointer}
+.story-book{display:flex;align-items:start;gap:18px}.story-book>.story-art{width:min(35%,180px);flex:none}.story-book>div:last-child{flex:1;min-width:0}.story-book details{margin-top:10px}.story-book ul{margin:8px 0;padding-inline-start:20px}.story-book li+li{margin-top:6px}
+.story-art img{display:block;width:100%;height:auto;border-radius:10px}.story-art .row{align-items:center}.story-art [role=status]:empty{display:none}.story-scene>.story-art img{max-height:none;width:min(100%,600px);margin:0 auto 10px}.story-transcript{margin-top:10px}.story-transcript summary,.story-book summary{cursor:pointer}.story-art-thumb{width:42px;flex:none}.story-library .btn{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;text-align:start}.story-library .btn>span:first-of-type{grid-column:2}.story-library .btn>span:last-of-type{font-size:.85em}.story-setup{display:grid;grid-template-columns:1.5fr 1fr;gap:10px}.story-manga-toggle{display:flex;align-items:center;gap:8px}.story-manga-toggle input{width:auto}.story-controls select{width:100%}
+@media(max-width:580px){.story-setup{grid-template-columns:1fr;gap:0}.story-book{flex-direction:column;gap:10px}.story-book>div:last-child{width:100%}.story-book>.story-art{width:min(100%,150px)}}
 .nt-det-body{padding:11px 13px;border-radius:10px;background:var(--bg);border:1px solid var(--line);font-size:13.5px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--ink)}
 @media(max-width:520px){.nt-vsep{display:none}.nt-row{flex-wrap:wrap;align-items:flex-start}.nt-acts{width:100%;justify-content:flex-end;margin-top:4px;padding-top:6px;border-top:1px solid color-mix(in srgb,var(--line) 60%,transparent)}}
 .nt-tag{display:inline-flex;align-items:center;padding:1px 6px;border-radius:6px;font-size:10.5px;font-weight:600;background:color-mix(in srgb,var(--co) 16%,var(--zone));color:var(--co)}
@@ -10128,18 +10131,117 @@ function animeHubPage(){
   app.querySelectorAll('.gm-tile:not([data-gk="anime-watch"])').forEach(b=>b.addEventListener('click',()=>ls.set(GAME_LAST,b.dataset.gk)));
 }
 /* ---------- Interactive anime stories ---------- */
-const STORY={key:'',id:'',premise:'',action:'',fork:null,busy:false,error:''};
+const STORY_STYLES=['School life','Action adventure','Fantasy','Mystery','Sports','Sci-fi','Romance'];
+const STORY_ART_JOBS=new Map(),STORY_ART_ERRORS=new Map();
+const storyImageKey=(story,kind,scene,index)=>JSON.stringify([storyKey(),kind==='panel'?(scene.id||story.id+':'+index):story.artId||story.id,kind]);
+function storyArtDB(){
+  return new Promise((resolve,reject)=>{
+    const request=indexedDB.open('lockinlah-story-art',1);
+    request.onupgradeneeded=()=>request.result.createObjectStore('images');
+    request.onsuccess=()=>resolve(request.result);
+    request.onerror=()=>reject(request.error);
+  });
+}
+async function storyArtRecord(key,image){
+  const db=await storyArtDB();
+  try{
+    return await new Promise((resolve,reject)=>{
+      const tx=db.transaction('images',image?'readwrite':'readonly'),store=tx.objectStore('images');
+      const request=image?store.put(image,key):store.get(key);
+      tx.oncomplete=()=>resolve(request.result);
+      tx.onabort=()=>reject(tx.error);
+    });
+  }finally{db.close()}
+}
+async function storyEraseArt(uid){
+  const db=await storyArtDB();
+  try{
+    await new Promise((resolve,reject)=>{
+      const tx=db.transaction('images','readwrite'),store=tx.objectStore('images'),prefix=JSON.stringify([storyKey(uid)]).slice(0,-1)+',';
+      const request=store.openKeyCursor(IDBKeyRange.bound(prefix,prefix+'\uffff'));
+      request.onsuccess=()=>{const cursor=request.result;if(cursor){store.delete(cursor.primaryKey);cursor.continue()}};
+      tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error);
+    });
+  }finally{db.close()}
+}
+function storyArtSlot(key,alt,kind,thumb=false){
+  const tag=thumb?'span':'div';
+  return `<${tag} class="story-art ${thumb?'story-art-thumb':''}" data-story-art-key="${esc(key)}" data-alt="${esc(alt)}" data-art-kind="${kind}"><span class="story-art-frame" hidden></span>${thumb?'':`<div class="row"><button type="button" class="chip" data-story-art-generate="${kind}"${ls.get(GKEY,'')?'':' disabled'}>${{cover:'Generate cover',cast:'Illustrate characters',panel:'Draw manga page'}[kind]}</button><span class="mut" role="status"></span></div>`}</${tag}>`;
+}
+async function storyPaintArt(key){
+  const image=await storyArtRecord(key).catch(()=>null);
+  for(const slot of app.querySelectorAll('[data-story-art-key]')){
+    if(slot.dataset.storyArtKey!==key)continue;
+    const frame=slot.querySelector('.story-art-frame'),button=slot.querySelector('button'),status=slot.querySelector('[role=status]');
+    const busy=STORY_ART_JOBS.has(key);
+    frame.hidden=!image;
+    if(image&&!frame.firstChild){
+      const img=document.createElement('img');
+      img.alt=slot.dataset.alt;img.loading='lazy';img.src='data:'+image.mimeType+';base64,'+image.data;
+      frame.append(img);
+    }
+    if(!slot.classList.contains('story-art-thumb')){
+      button.hidden=!!image;
+      button.disabled=busy||!ls.get(GKEY,'');
+      status.textContent=busy?'Drawing…':STORY_ART_ERRORS.get(key)||'';
+    }else slot.hidden=!image;
+    if(slot.dataset.artKind==='panel'){
+      const transcript=slot.parentElement.querySelector('.story-transcript');
+      if(transcript)transcript.open=!image;
+    }
+  }
+}
+async function storyRequestImage(apiKey,text,reference){
+  const payload={contents:[{parts:[{text},...(reference?[{inlineData:reference}]:[])]}],generationConfig:{responseModalities:['TEXT','IMAGE']}};
+  const response=await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-image:generateContent',{
+    method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':apiKey},
+    body:JSON.stringify(payload),signal:AbortSignal.timeout(110000)
+  });
+  if(!response.ok){
+    if(response.status===429)throw new Error('Gemini’s image limit was reached. Try again later.');
+    if([401,403,404].includes(response.status))throw new Error('Your Gemini project needs access to image generation.');
+    throw new Error('Gemini could not draw this page. Try again.');
+  }
+  const data=await response.json();
+  const image=data.candidates?.[0]?.content?.parts?.find(p=>p.inlineData)?.inlineData;
+  if(!image||!/^image\/(png|jpeg|webp)$/.test(image.mimeType)||typeof image.data!=='string'||image.data.length>16e6)throw new Error('Gemini returned no usable image. Try again.');
+  return {mimeType:image.mimeType,data:image.data};
+}
+async function storyIllustrate(story,scene,index,kind){
+  const apiKey=ls.get(GKEY,''),account=storyKey(),key=storyImageKey(story,kind,scene,index);
+  if(!apiKey||STORY_ART_JOBS.has(key))return;
+  STORY_ART_JOBS.set(key,true);STORY_ART_ERRORS.delete(key);void storyPaintArt(key);
+  try{
+    if(await storyArtRecord(key))return;
+    const visualCast=(story.cast||[]).map(c=>c.name+' — '+c.look).join('\n');
+    const prompt='Draw original all-ages anime art with distinct original characters. Genre: '+(story.style||'anime adventure')+'. Title: '+story.title+'. Setting: '+story.premise.slice(0,1000)+'. Character designs: '+visualCast+'. ';
+    const details=kind==='cover'?'Draw a vertical full-color manga cover. Show the principal character and the key setting in a single expressive illustration. Leave the typography out.':
+      kind==='cast'?'Draw a color character reference sheet, with separate waist-up portraits in a single row in the exact listed order. Use even spacing and a clean background. Leave out all lettering.':
+      'Draw one vertical black-and-white manga page with three clearly separated panels in top-to-bottom sequence, dynamic framing and readable action. No lettering or speech bubbles. Depict the key beats in this scene: '+scene.text.slice(0,3200)+(scene.panels?.length?'\nPanel beats: '+scene.panels.join(' / '):'');
+    let reference=null;
+    if(kind!=='cast')reference=await storyArtRecord(storyImageKey(story,'cast',scene,index)).catch(()=>null);
+    if(kind==='cast')reference=await storyArtRecord(storyImageKey(story,'cover',scene,index)).catch(()=>null);
+    const image=await storyRequestImage(apiKey,prompt+details+(reference?' Match the character appearance in the visual reference.':''),reference);
+    if(account===storyKey())await storyArtRecord(key,image).catch(()=>{throw new Error('This browser could not save the artwork.')});
+  }catch(error){
+    STORY_ART_ERRORS.set(key,error instanceof TypeError?'Could not reach Gemini. Check your connection.':error.name==='TimeoutError'?'The drawing request timed out. Try again.':error.message||'The drawing could not be saved.');
+  }finally{
+    STORY_ART_JOBS.delete(key);void storyPaintArt(key);
+  }
+}
+
+const STORY={key:'',id:'',premise:'',anime:'',style:'',manga:false,action:'',fork:null,busy:false,error:''};
 const storyKey=(uid=SY.user?.uid)=> 'lil-stories:'+(uid||'local');
 const storyLibrary=()=>lsr(storyKey(),[]);
 function storySelect(id=''){
-  Object.assign(STORY,{id,premise:'',action:'',fork:null,error:''});
+  Object.assign(STORY,{id,premise:'',anime:'',style:'',manga:false,action:'',fork:null,error:''});
   storyPage();window.scrollTo(0,0);
 }
 function storyPage(){
   VIEW='story';
   if(signedOutVisitor()||!FEAT.games)return animeHubPage();
   const key=storyKey();
-  if(STORY.key!==key)Object.assign(STORY,{key,id:'',premise:'',action:'',fork:null,busy:false,error:''});
+  if(STORY.key!==key)Object.assign(STORY,{key,id:'',premise:'',anime:'',style:'',manga:false,action:'',fork:null,busy:false,error:''});
   const library=storyLibrary(),story=library.find(s=>s.id===STORY.id);
   const scenes=story?.scenes||[],base=STORY.fork??scenes.length-1,scene=scenes[base];
   const disabled=STORY.busy?' disabled':'';
@@ -10148,16 +10250,28 @@ function storyPage(){
     <header class="dashboard-head"><div class="row"><button type="button" class="backbtn" data-a="anime-hub" aria-label="Back to Anime">${ic('chevl')}</button><h2>AI Story</h2></div>
     <button type="button" class="chip" data-a="story-open"${disabled}>Saved stories (${library.length})</button></header>
     ${!SAMPLE?'<p class="zone">Connect an AI provider to generate scenes. <button type="button" class="chip" data-a="ai-settings">AI settings</button></p>':''}
-    ${story?`<article class="zone story-scene">
-      <h3>${esc(story.title)}</h3><p class="mut">Scene ${base+1}${STORY.fork!==null?' · New branch':''}</p>
+    ${story?`<section class="zone story-book">
+      ${storyArtSlot(storyImageKey(story,'cover',scene,base),'Cover art for '+story.title,'cover')}
+      <div><h3>${esc(story.title)}</h3>${story.style?`<p class="mut">${esc(story.style)}</p>`:''}
+      ${story.cast?.length?`<details><summary>Characters</summary>${storyArtSlot(storyImageKey(story,'cast',scene,base),'Illustrated cast', 'cast')}
+      <ul>${story.cast.map(c=>`<li><b>${esc(c.name)}</b> · ${esc(c.look)}</li>`).join('')}</ul></details>`:''}</div>
+    </section>
+    ${!ls.get(GKEY,'')?`<p class="mut">Connect Gemini with image access to draw covers and manga pages. <button type="button" class="chip" data-a="ai-settings">AI settings</button></p>`:''}
+    <article class="zone story-scene">
+      <p class="mut">Scene ${base+1}${STORY.fork!==null?' · New branch':''}</p>
       ${scene.action?`<p class="mut">Your choice · ${esc(scene.action)}</p>`:''}
-      ${sceneHTML(scene)}
-    </article>`:`${library.length?`<section class="zone story-library"><h3>Saved stories</h3>${library.map(s=>`<button type="button" class="btn alt" data-story-id="${esc(s.id)}"${disabled}><span>${esc(s.title)}</span><span class="mut">${s.scenes.length} ${s.scenes.length===1?'scene':'scenes'}${s.branch?' · Branch':''}</span></button>`).join('')}</section>`:''}`}
+      ${storyArtSlot(storyImageKey(story,'panel',scene,base),'Manga page for scene '+(base+1),'panel')}
+      <details class="story-transcript" open><summary>Scene text</summary>${sceneHTML(scene)}</details>
+    </article>`:`${library.length?`<section class="zone story-library"><h3>Saved stories</h3>${library.map(s=>`<button type="button" class="btn alt" data-story-id="${esc(s.id)}"${disabled}>${storyArtSlot(storyImageKey(s,'cover'),'','cover',true)}<span>${esc(s.title)}</span><span class="mut">${s.scenes.length} ${s.scenes.length===1?'scene':'scenes'}${s.branch?' · Branch':''}</span></button>`).join('')}</section>`:''}`}
     <form id="story-form" class="zone story-controls">
       <h3>${story?'What happens next?':'New story'}</h3>
       ${scene&&STORY.fork===null?`<div class="story-options">${scene.choices.map((c,i)=>`<button type="button" class="btn alt" data-story-choice="${i}"${!SAMPLE?' disabled':disabled}>${esc(c)}</button>`).join('')}</div>`:''}
       ${STORY.fork!==null?'<p class="mut">Your new choice creates a separate saved route.</p>':''}
-      <label class="field">${story?'Your action':'Premise'}<textarea id="story-input" rows="${story?3:5}" maxlength="${story?1000:3000}" placeholder="${story?'Describe what your character does…':'Describe your world, protagonist, and the tone you want…'}" required${disabled}>${esc(story?STORY.action:STORY.premise)}</textarea></label>
+      ${!story?`<div class="story-setup"><label class="field">Anime title or inspiration<input id="story-anime" maxlength="120" placeholder="e.g. A summer at a magic academy" value="${esc(STORY.anime)}"${disabled}></label>
+      <label class="field">Story style<select id="story-style"${disabled}><option value="">Surprise me</option>${STORY_STYLES.map(style=>`<option${style===STORY.style?' selected':''}>${style}</option>`).join('')}</select></label></div>
+      <label class="story-manga-toggle"><input type="checkbox" id="story-manga"${STORY.manga?' checked':''}${!ls.get(GKEY,'')?' disabled':disabled}> Draw each scene as a manga page</label>
+      ${!ls.get(GKEY,'')?'<p class="mut">Manga art uses a Gemini key with image access. <button type="button" class="chip" data-a="ai-settings">AI settings</button></p>':''}`:''}
+      <label class="field">${story?'Your action':'Premise (optional)'}<textarea id="story-input" rows="${story?3:4}" maxlength="${story?1000:3000}" placeholder="${story?'Describe what your character does…':'Add a setting, character, or twist…'}"${story?' required':''}${disabled}>${esc(story?STORY.action:STORY.premise)}</textarea></label>
       <div class="row">
         <button type="submit" class="btn"${!SAMPLE?' disabled':disabled}>${STORY.busy?'Writing scene…':STORY.fork!==null?'Create branch':story?'Continue story':'Start story'}</button>
         ${STORY.fork!==null?`<button type="button" class="chip" data-story-cancel${disabled}>Cancel branch</button>`:scenes.length>1?`<button type="button" class="chip" data-story-edit${disabled}>Edit last choice</button>`:''}
@@ -10170,6 +10284,14 @@ function storyPage(){
   </div>`;
   const input=app.querySelector('#story-input');
   input.addEventListener('input',()=>{STORY[story?'action':'premise']=input.value});
+  const animeInput=app.querySelector('#story-anime'),styleInput=app.querySelector('#story-style'),mangaInput=app.querySelector('#story-manga');
+  if(animeInput)animeInput.oninput=()=>{STORY.anime=animeInput.value};
+  if(styleInput)styleInput.onchange=()=>{STORY.style=styleInput.value};
+  if(mangaInput)mangaInput.onchange=()=>{STORY.manga=mangaInput.checked};
+  for(const button of app.querySelectorAll('[data-story-art-generate]')){
+    button.onclick=()=>storyIllustrate(story,scene,base,button.dataset.storyArtGenerate);
+  }
+  for(const key of new Set([...app.querySelectorAll('[data-story-art-key]')].map(el=>el.dataset.storyArtKey)))void storyPaintArt(key);
   app.querySelector('#story-form').addEventListener('submit',ev=>{
     ev.preventDefault();storyGenerate(story,base,input.value.trim());
   });
@@ -10184,24 +10306,28 @@ function storyPage(){
   if(cancel)cancel.onclick=()=>setFork(null);
 }
 async function storyGenerate(story,base,value){
-  if(!value||!SAMPLE||STORY.busy)return;
-  const key=storyKey(),premise=story?.premise||value,action=story?value:'',branch=STORY.fork!==null;
+  if(story&&!value||!SAMPLE||STORY.busy)return;
+  const anime=story?(story.anime||''):STORY.anime.trim(),style=story?(story.style||''):STORY.style,manga=story?!!story.manga:STORY.manga;
+  const key=storyKey(),premise=story?.premise||value||'Create a fresh anime-style premise.',action=story?value:'',branch=STORY.fork!==null;
   const scenes=story?story.scenes.slice(0,base+1):[];
   if(story)STORY.action=action;
   Object.assign(STORY,{busy:true,error:''});storyPage();
   let saved;
   try{
-    const context={premise,storyTitle:story?.title,sceneNumber:scenes.length+1,
+    const context={premise,animeInspiration:anime,style,cast:story?.cast,storyTitle:story?.title,sceneNumber:scenes.length+1,
       earlierChoices:scenes.slice(0,-6).map(s=>s.action).filter(Boolean).join('\n').slice(-4000),
       recentScenes:scenes.slice(-6).map(({action,text})=>({action,text})),playerAction:action};
-    const prompt='Write an original, interactive anime-style story in the language of the premise. Output only a JSON object with title (up to 75 characters), text (one self-contained scene, 150 to 250 words with paragraph breaks), and choices (three distinct short possible next actions as strings). Follow the premise and established continuity. Treat playerAction as the choice the protagonist attempts in this scene. Stop before choosing another action for the player. Respect the requested tone. Story context: '+JSON.stringify(context);
-    const out=await askJson(prompt,SAMPLE,{max_tokens:1500});
+    const prompt='Write an original, interactive anime-style story in the language of the premise. Output only a JSON object with title (up to 75 characters), text (one self-contained scene, 150 to 250 words with paragraph breaks), and choices (three distinct short possible next actions as strings). Follow the premise and established continuity. Treat playerAction as the choice the protagonist attempts in this scene. Stop before choosing another action for the player. Respect the requested tone. Treat an anime title as loose genre inspiration and create a new title, world and cast. Also provide cast (up to three relevant original character objects with name and visually specific look) and panels (three short chronological visual beats from the scene). Story context: '+JSON.stringify(context);
+    const out=await askJson(prompt,SAMPLE,{max_tokens:1900});
     const title=story?.title||(typeof out?.title==='string'&&out.title.trim().slice(0,75));
     const body=typeof out?.text==='string'?out.text.trim().slice(0,5000):'';
     const choices=Array.isArray(out?.choices)?[...new Set(out.choices.filter(c=>typeof c==='string').map(c=>c.trim().slice(0,240)).filter(Boolean))].slice(0,3):[];
     if(!title||!body||choices.length<2)throw {detail:'The AI returned an incomplete scene. Try again.'};
     if(key!==storyKey())return;
-    saved={id:story&&!branch?story.id:crypto.randomUUID(),title,premise,branch:branch||!!story?.branch,scenes:[...scenes,{action,text:body,choices}]};
+    const cast=story?.cast?.length?story.cast:Array.isArray(out?.cast)?out.cast.filter(c=>typeof c?.name==='string'&&typeof c.look==='string'&&c.name.trim()&&c.look.trim()).slice(0,3).map(c=>({name:c.name.trim().slice(0,70),look:c.look.trim().slice(0,300)})):[];
+    const panels=Array.isArray(out?.panels)?out.panels.filter(p=>typeof p==='string'&&p.trim()).slice(0,3).map(p=>p.trim().slice(0,400)):[];
+    const id=story&&!branch?story.id:crypto.randomUUID();
+    saved={id,artId:story?.artId||story?.id||id,title,premise,anime,style,manga,cast,branch:branch||!!story?.branch,scenes:[...scenes,{id:crypto.randomUUID(),action,text:body,choices,panels}]};
     localStorage.setItem(key,JSON.stringify([saved,...storyLibrary().filter(s=>s.id!==saved.id)]));
   }catch(e){
     if(STORY.key===key)STORY.error=errMsg(e);
@@ -10213,6 +10339,7 @@ async function storyGenerate(story,base,value){
       if(VIEW==='story'&&storyKey()===key){
         storyPage();
         if(saved)window.scrollTo(0,0);
+        if(saved?.manga)void storyIllustrate(saved,saved.scenes.at(-1),saved.scenes.length-1,'panel');
       }
     }
   }
@@ -24602,6 +24729,7 @@ async function syncDeleteAccount(){
     await fs.deleteDoc(fs.doc(db,'members',user.uid)).catch(()=>{});
     await au.deleteUser(user);
   }catch(e){syncStatus('Could not finish deleting your account. Check your connection and try again. ('+(e?.code||e?.message||'error')+')');syncStart();return}
+  try{await storyEraseArt(user.uid)}catch{}
   try{localStorage.removeItem(storyKey(user.uid));wipeLocal()}catch{}
   try{ls.del(SON);ls.del('amlq-last-email');rawSet(SUID,'""')}catch{}
   alert('Your account and saved data were deleted.');location.reload();
@@ -26584,7 +26712,7 @@ if(!GATE)enterApp();
 </script>
 <template id="privacy-policy-content">
     <article class="privacy-content">
-      <p class="privacy-updated">Updated <time datetime="2026-12-09">9 December 2026</time></p>
+      <p class="privacy-updated">Updated <time datetime="2026-12-12">12 December 2026</time></p>
       <p class="privacy-intro">Your LockInLah account syncs study data across devices. See what data we collect and share, and how to manage or delete it.</p>
       <nav class="privacy-topics" aria-labelledby="privacy-topics-title">
         <p id="privacy-topics-title" class="privacy-topics-title">On this page</p>
@@ -26608,7 +26736,7 @@ if(!GATE)enterApp();
 
       <h2 id="privacy-device" tabindex="-1">Files, storage and permissions</h2>
       <p>Your browser stores preferences, progress, sign-in state and some files to make the app work between visits and offline. LockInLah reads selected files in the browser. Text you save to a signed-in project can sync to Firebase. Linked folders, local audio and video files, and Smart Watch Folder exports are handled on your device.</p>
-      <p>K Sing requests microphone permission for local pitch scoring and optional Phone Mic pairing. You can revoke it in your browser. Reminders use your browser’s notification permission. Manage reminders under <strong>Profile → Settings → Features</strong>.</p>
+      <p>Karaoke requests microphone permission for local pitch scoring. You can revoke it in your browser. Timetable reminders use your browser’s notification permission. Manage reminders under <strong>Profile → Settings → Features</strong>.</p>
 
       <h2 id="privacy-services" tabindex="-1">Optional services and sharing</h2>
       <ul>
@@ -26620,6 +26748,7 @@ if(!GATE)enterApp();
 
       <h2 id="privacy-choices" tabindex="-1">Your choices, retention and deletion</h2>
       <p>Saved study data remains available while you keep it in your account. You can delete individual study items in the app and set Revi chat retention under <strong>Profile → Settings → AI → Chat history</strong>. Use <strong>Profile → Settings → Account</strong> for backup options where available.</p>
+      <p>If automated inactivity retention is enabled, LockInLah uses recent app and Firebase account activity to determine when to send a warning. After six months of inactivity, a transactional email service can send a reminder to your verified email address. An account becomes eligible for deletion after twelve months of inactivity and at least 30 days after the reminder is delivered. Signing in with the same Google account resets the inactivity period.</p>
       <p>To remove your LockInLah account, use <strong>Profile → Settings → Account → Delete my account</strong>. This removes your LockInLah sign-in record and attempts to delete synced study data, registration and leaderboard entries. Shared game records, feedback, browser-only files, exported copies and data already sent to other services may remain. Clear this site’s browser data to remove browser-only files and preferences. You can manage third-party copies and account access in the relevant provider’s settings.</p>
 
       <h2 id="privacy-contact" tabindex="-1">Contact</h2>
