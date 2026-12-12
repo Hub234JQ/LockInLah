@@ -156,7 +156,7 @@ In **Settings → Account → Backup and restore**, download a copy of your proj
 
 Open **All → All projects timeline → Weekly Classes** to see the current week. In **Display options**, choose whether to show class details or hide PEM, E-learning and days without lessons. Recess appears between scheduled lessons. Tap a weekday to open its full schedule.
 
-Timetable project tabs show dates by module. **Review project links** groups older dates by destination. Expand a project, choose the dates you want to move, and confirm. To set the project manually, use **Edit → Project** on a date. Use the trash button to remove a date or **Unlink timetable folder** to stop using the linked folder. When a lesson plan date conflicts with its teaching week, the import review shows the original date and a week-based suggestion for you to confirm.
+In Timetable, use the project tabs or open the searchable **All projects** picker to filter dates by module. **Review project links** groups older dates by destination. Expand a project, choose the dates you want to move, and confirm. To set the project manually, use **Edit → Project** on a date. Use the trash button to remove a date or **Unlink timetable folder** to stop using the linked folder. When a lesson plan date conflicts with its teaching week, the import review shows the original date and a week-based suggestion for you to confirm.
 
 Use **Settings → Look → Circle shortcuts → Add shortcut** to search for a page or tool. Select **Custom link** to add an HTTP or HTTPS website. The same settings section lets you remove shortcuts and restore the defaults.
 
