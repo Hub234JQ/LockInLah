@@ -9028,7 +9028,7 @@ async function kkFindApplePreview(track){
 async function kkPlayTheme(track,previewSeconds=0){
   if(track?.kind!=='theme'||track.previewPending)return;
   kkStopSample();
-  if(track.tvClip&&!track.videoFailed)return kkStartVideo(track,track.tvClip,true,previewSeconds);
+  if(track.tvClip&&!track.videoFailed&&document.createElement('video').canPlayType('video/webm'))return kkStartVideo(track,track.tvClip,true,previewSeconds);
   if(track.tvAudio&&!track.audioFailed)return kkStartVideo(track,track.tvAudio,false,previewSeconds);
   if(track.youtube&&!track.videoFallbackTried){
     track.videoFallbackTried=true;
@@ -9037,7 +9037,7 @@ async function kkPlayTheme(track,previewSeconds=0){
     return kkStartVideo(full,'',false,previewSeconds);
   }
   if(!track.videoFallbackTried)return kkStartFullMatch(track);
-  KK.msg='No playable full recording was found for this song.';
+  KK.msg=kkFullPlaybackMessage();
   kkRefresh();
 }
 function kkMountSample(){
@@ -9182,6 +9182,9 @@ function kkVideoArtistMatches(expected,actual){
   });
 }
 const KK_PREVIEW_SECONDS=5;
+function kkFullPlaybackMessage(){
+  return navigator.onLine?'The full recording could not play. Try again or choose another recording.':'You’re offline. Reconnect and try the full recording again.';
+}
 async function kkStartVideo(track,clip='',tvPreview=false,previewSeconds=0){
   kkStopSample();
   if(!previewSeconds)kkAddRecent(track);
@@ -9217,13 +9220,31 @@ async function kkStartVideo(track,clip='',tvPreview=false,previewSeconds=0){
     run.element=media;
     if(!clip)run.url=URL.createObjectURL(track.file);
     media.preload='auto';
-    run.readyTimer=setTimeout(fail,15000);
     const status=document.getElementById('kk-media-loading');
-    media.addEventListener('playing',()=>{clearTimeout(run.readyTimer);if(status)status.hidden=true},{once:true});
+    const showStatus=message=>{
+      if(status){status.hidden=!message;status.textContent=message}
+    };
+    const waitForMedia=message=>{
+      if(KK.run!==run||run.readyTimer)return;
+      showStatus(message);
+      run.readyTimer=setTimeout(fail,10000);
+    };
+    const clearMediaWait=()=>{
+      clearTimeout(run.readyTimer);run.readyTimer=null;
+    };
+    media.addEventListener('play',()=>waitForMedia('Loading recording…'));
+    media.addEventListener('waiting',()=>waitForMedia('Buffering recording…'));
+    media.addEventListener('pause',clearMediaWait);
+    media.addEventListener('timeupdate',()=>{
+      if(media.currentTime>0&&media.readyState>=HTMLMediaElement.HAVE_FUTURE_DATA){
+        clearMediaWait();showStatus('');
+      }
+    });
+    waitForMedia('Loading recording…');
     media.addEventListener('ended',finish,{once:true});
     if((tvPreview||clip&&clip===track.tvAudio)&&!previewSeconds)media.addEventListener('loadedmetadata',()=>{
-      if(KK.run!==run||!Number.isFinite(media.duration)||!media.duration)return;
-      if(track.kind==='theme'&&media.duration<120){fail();return}
+      if(KK.run!==run)return;
+      if(!Number.isFinite(media.duration)||media.duration<120){fail();return}
       track.dur=media.duration;
       if(KK.lyr?.source==='LRCLIB'&&Math.abs((KK.lyr.dur||0)-media.duration)>2)kkFindLyrics(track);
     },{once:true});
@@ -9232,13 +9253,23 @@ async function kkStartVideo(track,clip='',tvPreview=false,previewSeconds=0){
     });
     media.addEventListener('error',fail,{once:true});
     media.src=safeMediaUrl(clip||run.url);
-    media.play().catch(error=>{
-      if(error.name==='NotAllowedError'&&KK.run===run){
-        clearTimeout(run.readyTimer);
-        if(status)status.textContent='Press Pause / play to start playback.';
-      }
+    run.playMedia=()=>media.play().catch(error=>{
+      if(KK.run!==run||error.name==='AbortError')return;
+      if(error.name==='NotAllowedError'){
+        clearMediaWait();showStatus('Press Pause / play to start playback.');
+      }else fail();
     });
+    void run.playMedia();
   }else{
+    const waitForYouTube=()=>{
+      clearTimeout(run.readyTimer);
+      run.readyTimer=setTimeout(()=>{
+        if(KK.run!==run)return;
+        if(track.fullCandidate||track.themeFallback)fail();
+        else kkYouTubeStatus(run,'The video is taking longer to load. Try Pause / play or open it on YouTube.');
+      },12000);
+    };
+    run.waitForYouTube=waitForYouTube;
     const setVideoSong=target=>{
       if(track.title){
         const duration=target.getDuration?.()||0;
@@ -9261,29 +9292,39 @@ async function kkStartVideo(track,clip='',tvPreview=false,previewSeconds=0){
       if(KK.run!==run)return;
       const iframe=youtubeFrame(track.id,previewSeconds,true);
       app.querySelector('#kk-youtube-video').replaceChildren(iframe);
-      run.readyTimer=setTimeout(()=>(track.fullCandidate||track.themeFallback)?fail():kkYouTubeStatus(run,'The video is taking longer to load.'),12000);
+      waitForYouTube();
       run.player=new YT.Player(iframe,{events:{
         onReady:({target})=>{
           if(KK.run!==run)return;
-          clearTimeout(run.readyTimer);
           if((track.fullCandidate||track.themeFallback)&&target.getDuration?.()>0&&
               (target.getDuration()<60||track.fullCandidate?.dur>0&&target.getDuration()<track.fullCandidate.dur*.9)){fail();return}
           setVideoSong(target);
-          kkYouTubeStatus(run,'Use Pause / play below if playback does not start.');
+          kkYouTubeStatus(run,'Starting video…');
+          waitForYouTube();
           target.playVideo();
         },
         onStateChange:({target,data})=>{
           if(KK.run!==run||run.youtubeError)return;
           if(data===1){
+            clearTimeout(run.readyTimer);
             setVideoSong(target);
             kkYouTubeStatus(run,'');
+          }else if(data===2){
+            clearTimeout(run.readyTimer);
+            kkYouTubeStatus(run,'Paused.');
+          }else if(data===3){
+            kkYouTubeStatus(run,'Buffering video…');
           }else if(data===0){
+            clearTimeout(run.readyTimer);
             const duration=target.getDuration?.()||0,position=target.getCurrentTime?.()||run.position||0;
             if(previewSeconds&&(position>=previewSeconds-0.25||(duration&&position>=duration-2))){finish();return}
             kkYouTubeStatus(run,duration&&position>=duration-2?'Video ended. Press play to replay it.':'Playback stopped. Press play or open the video on YouTube.');
           }
         },
-        onAutoplayBlocked:()=>kkYouTubeStatus(run,'Use Pause / play below to start.'),
+        onAutoplayBlocked:()=>{
+          clearTimeout(run.readyTimer);
+          kkYouTubeStatus(run,'Use Pause / play below to start.');
+        },
         onError:({target,data})=>{
           if(KK.run!==run)return;
           if(track.fullCandidate||track.themeFallback){fail();return}
@@ -9534,7 +9575,7 @@ async function kkStartFullMatch(track){
   try{id=track.youtube||await recordingYouTube(track,()=>KK.track===track)}catch{}
   KK.starting=false;
   if(KK.track!==track||VIEW!=='arcade'||ARC.game!=='karaoke')return;
-  if(!id){KK.msg='No playable full recording was found for this song.';kkRefresh();return}
+  if(!id){KK.msg=track.videoFailed||track.audioFailed?kkFullPlaybackMessage():'No playable full recording was found for this song.';kkRefresh();return}
   track.youtube=id;
   const full={...track,kind:'youtube',id,dur:0,fullCandidate:track};
   KK.track=full;void kkFindLyrics(full);
@@ -9938,9 +9979,9 @@ app.addEventListener('click',e=>{
   }
   if(a==='kk-play-toggle'&&KK.run?.video){
     const run=KK.run;
-    if(run.element){if(run.element.paused)run.element.play().catch(()=>{});else run.element.pause()}
+    if(run.element){if(run.element.paused)void run.playMedia();else run.element.pause()}
     else if(run.player?.getPlayerState?.()===1)run.player.pauseVideo?.();
-    else run.player?.playVideo?.();
+    else if(run.player){run.waitForYouTube?.();run.player.playVideo?.()}
     return;
   }
   if(a==='kk-off'){
@@ -9997,7 +10038,12 @@ app.addEventListener('click',e=>{
     return showModal('Use AI for romaji?',`Send the Japanese lines with missing romaji to ${esc(AINAME)} through your configured AI connection.`,
       'Use AI',()=>kkRomajiWithAI(lyrics,model));
   }
-  if(a==='kk-theme-play')return kkPlayTheme(KK.track);
+  if(a==='kk-theme-play'&&KK.track?.kind==='theme'&&!KK.run&&!KK.starting){
+    delete KK.track.videoFailed;
+    delete KK.track.audioFailed;
+    delete KK.track.videoFallbackTried;
+    return kkPlayTheme(KK.track);
+  }
   if(a==='kk-find-youtube')return kkFindYouTube(KK.track);
   if(a==='kk-chart-import'){document.getElementById('kk-chart-files')?.click();return}
   if(a==='kk-chart-song'){
@@ -21593,11 +21639,11 @@ function settings(){VIEW='settings';RV=null;const g={look:appearance()+fabSettin
         <div class="chips">${[['gemini','Gemini (best)'],['openrouter','OpenRouter']].map(([v,l])=>`<button type="button" class="chip ${mAI===v?'on':''}" aria-pressed="${mAI===v}" data-a="mg-ai-pick" data-v="${v}">${l}</button>`).join('')}</div></div></section>`;
       g.ai=h;h='';
     }
-  if(!GATE&&!(window.claude&&window.claude.use)){const hasK=Object.values(PROVS).some(v=>ls.get(v.key,''));
-      g.account+=`<div class="gap"></div><section class="zone"><h3 style="margin-bottom:6px">Move to another device</h3>
-      <p class="mut" style="margin:0 0 10px">Everything is saved only in this browser. To use it on your phone or another computer: press <b>Download backup</b> here, send the file to that device (WhatsApp to yourself, email, Google Drive, Telegram), then open this site there, go to <b>Settings</b> → <b>Restore backup</b> and pick the file.</p>
-      ${hasK?'<label class="row" style="gap:8px;margin:0 0 10px;align-items:flex-start"><input type="checkbox" id="bkkey" checked style="margin-top:4px"><span>Include my AI keys <span class="mut">(so you do not need to paste it again. Only send this file to yourself; anyone with it can use your key.)</span></span></label>':''}
-      <div class="row"><button class="btn" data-a="backup">Download backup</button><button class="btn alt" data-a="bkimp">Restore backup</button></div><input type="file" id="bkfile" accept=".json,application/json" hidden><p class="mut" id="setmsg" style="margin:8px 0 0">${esc(SETMSG)}</p><p class="mut" style="margin:8px 0 0;font-size:13px">The backup has your projects, right/wrong progress, AI questions${hasK?' and (if ticked) your key':''}. Importing it on the other device adds the projects and replaces progress there with this one.</p></section>`;}
+  if((!GATE||trackerUser())&&!(window.claude&&window.claude.use)){const hasK=Object.values(PROVS).some(v=>ls.get(v.key,''));
+      g.account+=`<div class="gap"></div><section class="zone"><h3 style="margin-bottom:6px">Backup and restore</h3>
+      <p class="mut" style="margin:0 0 10px">Download a copy of your projects, trackers and quiz progress. Restore a LockInLah backup to recover your saved work.</p>
+      ${hasK?'<label class="row" style="gap:8px;margin:0 0 10px"><input type="checkbox" id="bkkey"><span>Include AI keys</span></label>':''}
+      <div class="row"><button class="btn" data-a="backup">Download backup</button><button class="btn alt" data-a="bkimp">Restore backup</button></div><input type="file" id="bkfile" accept=".json,application/json" hidden><p class="mut" id="setmsg" style="margin:8px 0 0">${esc(SETMSG)}</p><p class="mut" style="margin:8px 0 0;font-size:13px">Restoring replaces matching projects and saved progress. On the live site, those changes can sync to your account.</p></section>`;}
   if(!(window.claude&&window.claude.use))g.account+=`<div class="gap"></div><section class="zone privacy-settings"><div><h3>Privacy</h3><p class="mut">How LockInLah handles your data.</p></div><button type="button" class="chip" data-a="privacy-policy" aria-haspopup="dialog">Privacy Policy</button></section>`;
   if(window.claude&&SAMPLE&&!SAMPLE.gemini)g.ai+=`<div class="gap"></div><section class="zone"><h3 style="margin-bottom:6px">AI</h3><p class="mut" style="margin:0">On claude.ai the AI features use Claude, so no key is needed.</p></section>`;
   g.ai+=chatHist; /* the old Quiz tab only held chat history, so it now lives in AI */
@@ -21667,25 +21713,49 @@ function saveFile(fname,data,type='application/json',title='File export'){
   notice?.finish('Download started. Check your downloads.');
 }
 const BKFMT='revision-quiz-backup',BKSKIP=[AKEY,'amlq-est','amlq-usage','amlq-sync-deleted','amlq-sync-project-restore'];
+const backupKey=k=>/^amlq-[\w:.\-]+$/.test(k)&&!k.startsWith('amlq-sync-')&&!BKSKIP.includes(k);
 function backup(){
+  if(GATE&&!trackerUser())return;
   const withKey=!!(document.getElementById('bkkey')||{}).checked,data={};
-  for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!/^amlq-/.test(k)||BKSKIP.includes(k))continue;if(Object.values(PROVS).some(v=>v.key===k)&&!withKey)continue;data[k]=localStorage.getItem(k)}
+  for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!backupKey(k))continue;if(Object.values(PROVS).some(v=>v.key===k)&&!withKey)continue;data[k]=localStorage.getItem(k)}
   const d=new Date(),ymd=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
-  saveFile('lockinlah-backup-'+ymd+'.json',JSON.stringify({format:BKFMT,version:1,made:d.toISOString(),data}),'application/json','Backup export');
-  SETMSG='Backup downloaded'+(withKey?' (with your AI keys, keep it private)':'')+'. On the other device open this site → Settings → Restore backup.';settings();
+  saveFile('lockinlah-backup-'+ymd+'.json',JSON.stringify({format:BKFMT,version:1,made:d.toISOString(),owner:SY.user&&!SY.user.isAnonymous?SY.user.uid:null,data}),'application/json','Backup export');
+  SETMSG='Backup downloaded'+(withKey?' (with your AI keys, keep it private)':'')+'. On the other device open this site → Settings → Account → Restore backup.';settings();
 }
 function restore(o){
+  if(GATE&&!trackerUser())return;
+  const current=SY.user?.isAnonymous?null:SY.user?.uid;
+  if(current&&o?.owner&&o.owner!==current){
+    fileResult('Backup restore','This backup belongs to a different account.');
+    return;
+  }
   const data=o&&o.data&&typeof o.data==='object'?o.data:{};
-  const keys=Object.keys(data).filter(k=>/^amlq-[\w:.\-]+$/.test(k)&&typeof data[k]==='string'&&!BKSKIP.includes(k));
+  const keys=Object.keys(data).filter(k=>backupKey(k)&&typeof data[k]==='string');
   let bp=[];try{bp=data[PKEY]?JSON.parse(data[PKEY]):[]}catch(e){}
   bp=Array.isArray(bp)?bp.filter(p=>p&&typeof p.id==='string'&&typeof p.name==='string'):[];
+  let restoredTracker;
+  if(keys.includes(TK_KEY)){
+    try{restoredTracker=JSON.parse(data[TK_KEY])}catch{}
+    if(!Array.isArray(restoredTracker?.people)){
+      fileResult('Backup restore','This backup has unreadable tracker data.');
+      return;
+    }
+    if(current&&restoredTracker.owner&&restoredTracker.owner!==current){
+      fileResult('Backup restore','This backup contains tracker data from a different account.');
+      return;
+    }
+  }
   const hasKey=Object.values(PROVS).some(v=>keys.includes(v.key));
   if(!keys.length){IMPMSG='That backup is empty.';fileResult('Backup restore',IMPMSG);return projects()}
-  showModal('Restore this backup?',`It has <b>${bp.length}</b> project${bp.length===1?'':'s'} of your own${hasKey?' and your AI keys':''}. Projects are added (same project = replaced). Your right/wrong progress on this device is replaced by the backup's.`,'Restore',()=>{
+  showModal('Restore this backup?',`It has <b>${bp.length}</b> project${bp.length===1?'':'s'} of your own${hasKey?' and your AI keys':''}. Projects with matching IDs are replaced. This backup can also replace saved tracker entries and quiz progress.`,'Restore',()=>{
     try{
       const mine=PROJS.slice(),ids=new Set(bp.map(p=>p.id));
       const merged=mine.filter(p=>!ids.has(p.id)).concat(bp);
-      keys.forEach(k=>{if(k!==PKEY)localStorage.setItem(k,data[k])});
+      keys.forEach(k=>{
+        if(k===PKEY)return;
+        const value=k===TK_KEY&&current?JSON.stringify({...restoredTracker,owner:current}):data[k];
+        localStorage.setItem(k,value);
+      });
       localStorage.setItem(PKEY,JSON.stringify(merged));
       rawSet(DEADKEY,JSON.stringify(lsr(DEADKEY,[]).filter(id=>!ids.has(id))));
       rawSet(RESTORE_PROJECTS,JSON.stringify([...new Set([...lsr(RESTORE_PROJECTS,[]),...ids])]));
@@ -23105,7 +23175,7 @@ function tkFileBarHTML(p){
       ${file?`<button type="button" class="chip ov-ic" data-tk="fs-unlink" data-tv="${esc(p.id)}" title="Stop syncing the file" aria-label="Stop syncing the file"${busy}>✕</button>`:''}
     </div></div>${inp}`;
 }
-const tkShareMenu=(p,isShared)=>`<button role="menuitem" data-tk="share" data-tv="${esc(p.id)}">👁 ${isShared?'View-only link (on)':'Share view-only link'}</button>${isShared?`<button role="menuitem" data-tk="share-stop" data-tv="${esc(p.id)}">🚫 Stop sharing</button>`:''}`;
+const tkShareMenu=(p,isShared)=>`<button role="menuitem" data-tk="move-project" data-tv="${esc(p.id)}">Move to project</button><button role="menuitem" data-tk="share" data-tv="${esc(p.id)}">👁 ${isShared?'View-only link (on)':'Share view-only link'}</button>${isShared?`<button role="menuitem" data-tk="share-stop" data-tv="${esc(p.id)}">🚫 Stop sharing</button>`:''}`;
 function tkGitAuto(p){
   if(!p||TK_GIT.busy)return;
   const d=tkLoad(),repo=tkRepo(d,p);if(!repo||!tkGitInfo(repo))return;
@@ -23555,6 +23625,29 @@ function trackerAction(a,v,b){
   if(a==='fs-now'){if(p){TK_FS.chk[p.id]=Date.now();tkFsSync(p.id,true,false)}return}
   if(a==='fs-unlink'){const x=d.people.find(y=>y.id===v);if(x){delete x.fsync;tkSave(d,null);tkFsH(v,null).catch(()=>{});TK.msg=`Stopped syncing “${x.name}” with a file. Its steps and to-do items stay.`}return redraw()}
   if(a==='list'){TK.list=true;TK.form=null;TK.imp=false;TK.msg='';return redraw()}
+  if(a==='move-project'){
+    const selected=d.people.find(tracker=>tracker.id===v);
+    if(!selected)return;
+    const top=tkTopOf(d,selected),original=top.proj;
+    const targets=ovAllProjects().filter(project=>project.id!==original&&tkPname(project.id));
+    const preferred=targets.find(project=>project.name.toUpperCase()==='AIM'&&/\bAIM\b/i.test(top.name));
+    if(!targets.length){TK.msg='Create the destination project first, then return here.';return redraw()}
+    showModal('Move tracker',`Move <b>${esc(top.name)}</b> and its team trackers to <select id="tk-move-project" aria-label="Destination project">${targets.map(project=>`<option value="${esc(project.id)}"${preferred?.id===project.id?' selected':''}>${esc(project.name)}</option>`).join('')}</select>.`,'Move',()=>{
+      const destination=picker.value,fresh=tkLoad();
+      const tracker=fresh.people.find(item=>item.id===top.id&&item.proj===original);
+      if(!tracker||!tkPname(destination))return;
+      const group=[tracker,...tkKids(fresh,tracker)];
+      for(const item of group)item.proj=destination;
+      fresh.cur=tracker.id;
+      try{if(!tkSave(fresh,tracker.id))return redraw()}catch{TK.msg='Could not save the move. Try again.';return redraw()}
+      TK.list=false;TK.open.clear();TK.who='';TK.form=null;
+      TK.msg=`Moved “${tracker.name}” to ${tkPname(destination)}.`;
+      switchOverviewProject(destination,trackerPage);
+    });
+    const picker=MODAL.querySelector('#tk-move-project');
+    picker.focus();
+    return;
+  }
   if(a==='link'){const x=d.people.find(y=>y.id===v);if(x&&tkPid()){x.proj=tkPid();d.cur=x.id;tkSave(d,x.id);TK.msg=`Moved “${x.name}” into ${tkPname(tkPid())}.`}return redraw()}
   if(a==='list-back'||a==='list-nodel'){if(a==='list-back'){TK.list=false;TK.form=null;TK.msg=''}return redraw()}
   if(a==='git-sync'){tkGitSync();return}
