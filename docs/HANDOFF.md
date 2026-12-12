@@ -18,6 +18,11 @@ Codex and Claude use this file to coordinate changes on the shared GitHub reposi
 - **Scheduled (1 March 2027):** Delete or archive the old redirect repo `Hub234JQ/Revision-Quiz` and local `LockInLah-redirect` folder once old installs are gone.
 - **Optional real-device checks:** Physical iOS/Android PWA install and reminders (whenever tested on those devices).
 
+### Completed (12 Dec 2026)
+
+- **Ask AI about my mistakes** (Claude, owner asked). The Quiz page header shows a "💡 Ask AI about my mistakes" button when there are wrong answers (`data-a="ai-mistakes"`). With an AI key it opens Revi's general chat and sends a coaching question with the quiz results attached (`mistakesToChat`, `MISTAKES_NEXT`); without a key it says "Copy my results for AI" and opens the existing Export for AI modal. Revi's general chat now also includes `aiExportText()` (up to 9,000 characters: per-topic table plus each wrong question with my answer, correct answer and explanation) whenever the message mentions wrong/mistakes/revise/results/score/weak/progress/answers (`needResults`). New suggestion chip "Go through my wrong answers". Verified at 1400 and 375 px: the stubbed Gemini request contained both wrong questions with "My answer" and "Correct answer".
+  - **Found, not fixed:** on a phone-size screen, right after a fresh page load, closing Revi (with its normal button too) shows "Leave LockInLah?". Existing issue, not from this change.
+
 ### Completed from handoff (10 Dec 2026)
 
 - **Phone bottom bar raised centre button (`markNavCenter`)** (Antigravity, owner asked). Replaced the hard-coded `[data-page="fun"]` mobile raised-button selectors with `.nav-center`, dynamically assigned by `markNavCenter(nav)` in `updateNavigation()` to the middle visible top-level tab on phones whenever the tab count is odd (3, 5, etc.; even counts stay symmetrical with no raised button).
