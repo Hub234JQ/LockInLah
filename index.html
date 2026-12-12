@@ -249,10 +249,10 @@ h1:focus,h2:focus,h3:focus,[tabindex="-1"]:focus{outline:none}.start-timer b{dis
 .project-strip .chip:not(.on){background:transparent}.project-strip .chip:not(.on):hover{background:var(--zone);border-color:var(--line)}
 .project-strip .project-count{font-size:.8em;opacity:.82;font-variant-numeric:tabular-nums}
 .tt-project-tabs{width:100%}
-.tt-project-search{max-width:100%;justify-content:flex-start;gap:7px}.tt-project-search span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tt-project-search .svi{margin:0;width:15px;height:15px;flex:none}
+.tt-project-search{max-width:100%;justify-content:flex-start;gap:7px}.tt-project-search:focus-visible{outline:2px solid var(--co);outline-offset:1px}.tt-project-search span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tt-project-search .svi{margin:0;width:15px;height:15px;flex:none}
 @media(max-width:700px){.project-strip .chip{min-height:40px}.tt-project-search{flex:1}}
 
-.tt-fbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin:10px 0 8px}
+.tt-fbar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 12px;align-items:center;margin:0 0 12px}.tt-fbar .tt-project-tabs{grid-column:1/-1}.tt-fbar [data-a="tt-relink"]{min-height:34px;padding:4px 10px}
 .tt-fgrp{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-width:0}
 .tt-seg{display:inline-flex;align-items:center;gap:2px;padding:3px;border-radius:11px;border:1px solid var(--line);background:var(--bg)}
 .tt-seg button{all:unset;cursor:pointer;padding:5px 11px;border-radius:8px;font:600 12.5px/1.1 inherit;color:var(--mut);white-space:nowrap;text-align:center;transition:background .15s,color .15s}
@@ -302,7 +302,7 @@ h1:focus,h2:focus,h3:focus,[tabindex="-1"]:focus{outline:none}.start-timer b{dis
   .ov-acts{width:100%;justify-content:flex-end;gap:6px;padding-left:68px}
   .ov-acts .ov-ic{min-width:34px;min-height:34px;height:34px;padding:0 8px}
   .lf-bar{padding:10px 12px}
-  .tt-fbar{gap:6px}
+  .tt-fbar{grid-template-columns:minmax(0,1fr);gap:6px}
   .tt-fgrp{width:100%}
   .tt-seg{flex:1;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
   .tt-seg button{text-align:center;padding:6px 6px;font-size:12px}
@@ -1300,7 +1300,13 @@ body.chat-open #menufab:not(.open){z-index:40}
 .bonus-source-group h5{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);margin:14px 0 8px}
 .bonus-source-picker{padding:12px}
 .bonus-bulk{display:flex;gap:2px;flex:none}.bonus-bulk button{border:0;background:transparent;color:var(--co);font:inherit;font-size:13.5px;font-weight:600;padding:8px 10px;border-radius:8px;cursor:pointer}.bonus-bulk button:hover{background:var(--zone)}
-.folder-quiz-start p{margin-bottom:8px}
+.folder-quiz-start{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.folder-quiz-start p{margin:0}.bonus-source-toolbar[hidden],#bonus-phone-qr[hidden]{display:none}
+.bonus-phone{border:1px solid var(--line);border-radius:12px;padding:0 12px;margin-top:10px;background:var(--bg)}
+.bonus-phone summary{cursor:pointer;padding:9px 0;font-weight:650}.bonus-phone ol{font-size:.9rem;padding-left:1.4rem}
+.bonus-phone[open]{padding-bottom:10px}.bonus-phone form{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:10px}
+.bonus-phone input{min-width:0;flex:1 1 13rem}.bonus-phone p:empty{display:none}
+
 .folder-quiz-start p:empty{display:none}
 @media(max-width:520px){.bonus-source-toolbar .bonus-search{flex-basis:100%}.folder-quiz-start .btn{width:100%}}
 @media(max-width:520px){
@@ -14498,6 +14504,45 @@ async function bonusClipStorage(mode,operation,storeName='clips'){
   });
 }
 
+function bonusPhoneHelp(){
+  return `<details class="bonus-phone">
+    <summary>${ic('play')} Watch on your phone</summary>
+    <p class="mut">Play MP4 and WebM files from your computer while both devices are on the same Wi-Fi.</p>
+    <ol><li>On the computer, download and open the helper with Python.</li><li>Choose the video folder and keep the helper open.</li><li>Open its private link on your phone or paste the link here to show a QR code.</li></ol>
+    <a class="chip" href="./tools/watch-folder-phone.py" download>Download phone streaming helper</a>
+    <form id="bonus-phone-link">
+      <input type="url" inputmode="url" aria-label="Private link from the computer helper" placeholder="Paste the private link" required>
+      <button type="submit" class="chip">Show QR code</button>
+    </form>
+    <p class="mut" id="bonus-phone-status" role="status"></p>
+    <div id="bonus-phone-qr" class="mic-qr" role="img" aria-label="Scan to open the shared watch folder" hidden></div>
+  </details>`;
+}
+function bindBonusPhone(panel){
+  const form=panel.querySelector('#bonus-phone-link'),input=form.querySelector('input');
+  const status=panel.querySelector('#bonus-phone-status'),qr=panel.querySelector('#bonus-phone-qr');
+  let request=0;
+  input.oninput=()=>{request++;qr.hidden=true;status.textContent=''};
+  form.onsubmit=async event=>{
+    event.preventDefault();
+    const attempt=++request;
+    qr.hidden=true;
+    let url;
+    try{url=new URL(input.value.trim())}catch{}
+    const local=url&&/^(?:10\.|192\.168\.|172\.(?:1[6-9]|2\d|3[01])\.|169\.254\.)/.test(url.hostname);
+    if(!local||url.protocol!=='http:'||url.username||url.password||url.search||url.hash||!/^\/[\w-]{32}\/$/.test(url.pathname)){
+      status.textContent='Paste the private link shown by the computer helper.';return;
+    }
+    try{
+      if(!QRLIB)QRLIB=(await import('https://cdn.jsdelivr.net/npm/qrcode@1.5.4/+esm')).default;
+      const svg=await QRLIB.toString(url.href,{type:'svg',margin:3,errorCorrectionLevel:'M'});
+      if(attempt!==request||!form.isConnected)return;
+      qr.innerHTML=svg;qr.hidden=false;status.textContent='Scan this code with your phone camera.';
+    }catch{
+      if(attempt===request)status.textContent='Could not make the QR code. Open the private link directly on your phone.';
+    }
+  };
+}
 function bonusQuizSetup(){
   const settings={...COMPILATION_DEFAULTS,...ls.get(COMPILATION_SETTINGS_KEY,{})};
   const minutes=typeof settings.minutes==='string'&&+settings.minutes>0?settings.minutes:'5';
@@ -14508,23 +14553,12 @@ function bonusQuizSetup(){
   };
   return `<section id="bonus-quiz" class="aq-start" aria-labelledby="unlimited-quiz-title">
     <h3 id="unlimited-quiz-title" tabindex="-1">Choose videos</h3>
-    <p class="mut">Watch linked MP4 or WebM videos from this device.</p>
+    ${bonusPhoneHelp()}
     <div class="aq-group">
       <div class="lbl" id="bonus-mode-label">Playback mode</div>
       <div class="aq-levels aq-type folder-quiz-modes" role="group" aria-labelledby="bonus-mode-label">
-        ${choice('mode','full','Full video','Play a video playlist')}
-        ${choice('mode','compile','Compilation','Watch selected clips')}
-      </div>
-    </div>
-    <div class="aq-group" id="bonus-compile-options" ${bonusQuiz.mode==='compile'?'':'hidden'}>
-      <div class="lbl" id="bonus-compile-label">Compilation length</div>
-      <div class="compilation-settings" role="group" aria-labelledby="bonus-compile-label">
-        <label class="field">Total length<span class="unit-input"><input type="number" inputmode="decimal" step="any" min="0.1" data-compile-setting="duration" aria-describedby="bonus-compile-limit" value="${esc(minutes)}" required><span>min</span></span><small class="mut" id="bonus-compile-limit" aria-live="polite"></small></label>
-        ${seconds('clipSeconds','Each clip',1,'How long each video plays')}
-        <details><summary>Skip intros and credits <span class="mut" id="bonus-compile-trims"></span></summary>
-          <div class="compilation-settings">${seconds('intro','Skip from start',0)}${seconds('outro','Skip from end',0)}</div>
-          <p class="mut aq-hint">These parts are cut from every video.</p>
-        </details>
+        ${choice('mode','full','Full videos')}
+        ${choice('mode','compile','Compilation')}
       </div>
     </div>
     <div class="aq-group" id="bonus-sources" hidden>
@@ -14537,9 +14571,20 @@ function bonusQuizSetup(){
         <div id="bonus-source-options"></div>
       </div>
     </div>
+    <div class="aq-group" id="bonus-compile-options" ${bonusQuiz.mode==='compile'?'':'hidden'}>
+      <div class="lbl" id="bonus-compile-label">Compilation length</div>
+      <div class="compilation-settings" role="group" aria-labelledby="bonus-compile-label">
+        <label class="field">Total length<span class="unit-input"><input type="number" inputmode="decimal" step="any" min="0.1" data-compile-setting="duration" aria-describedby="bonus-compile-limit" value="${esc(minutes)}" required><span>min</span></span><small class="mut" id="bonus-compile-limit" aria-live="polite"></small></label>
+        ${seconds('clipSeconds','Clip length',1)}
+        <details><summary>Skip intros and credits <span class="mut" id="bonus-compile-trims"></span></summary>
+          <div class="compilation-settings">${seconds('intro','Skip from start',0)}${seconds('outro','Skip from end',0)}</div>
+          <p class="mut aq-hint">These parts are cut from every video.</p>
+        </details>
+      </div>
+    </div>
     <div class="aq-group folder-quiz-start">
-      <p class="mut" id="bonus-play-status" role="status">Loading videos…</p>
       <button class="btn" data-a="restricted-anime-bonus" disabled>${bonusQuiz.mode==='compile'?'Compile':'Play videos'}</button>
+      <p class="mut" id="bonus-play-status" role="status">Loading videos…</p>
     </div>
   </section>`;
 }
@@ -14571,6 +14616,7 @@ async function refreshBonusPlay(){
     const savedCount=saved.filter(clip=>clip.video).length;
     if(savedCount)sources.push({id:'saved-copies',name:'Previously imported videos',kind:'saved',count:savedCount});
     panel.querySelector('#bonus-sources').hidden=!sources.length;
+    panel.querySelector('.bonus-source-toolbar').hidden=sources.length<2;
     const options=panel.querySelector('#bonus-source-options');
     const filter=panel.querySelector('#bonus-source-filter');
     const total=panel.querySelector('[data-compile-setting="duration"]');
@@ -14627,7 +14673,7 @@ async function refreshBonusPlay(){
       selected=uniqueBonusVideos((library.excluded.has('saved-copies')?[]:saved.filter(clip=>clip.video))
         .concat(library.entries.filter(entry=>!library.excluded.has(entry.id)).flatMap(entry=>entry.files||[])));
       const count=selected.length;
-      status.textContent=count?''
+      status.textContent=count?`${count} video${count===1?'':'s'} selected`
         :sources.length?'Select a source with videos to start.'
           :bonusLibraryOwner()?'Link a folder or video in Admin → Smart Watch Folder.':'No videos available for this account in this browser.';
       checkDurations();
@@ -15519,6 +15565,7 @@ function smartWatchPage(){
   renderBonusExport();
   const bonusPanel=app.querySelector('#bonus-quiz');
   if(bonusPanel){
+    bindBonusPhone(bonusPanel);
     bonusPanel.addEventListener('click',event=>{
       const choice=event.target.closest('[data-bonus-setting]');
       if(!choice)return;
@@ -15748,7 +15795,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=39; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=40; // Keep in step with the app shell cache in sw.js.
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
 const UPD_AUTO_KEY='rq-auto-update-enabled';
 const updAutoOn=()=>ls.get(UPD_AUTO_KEY,false)===true;
@@ -18268,7 +18315,8 @@ function timetablePage(){
   ${LF.ttPanel?(()=>{const prev=new Set((ls.get('amlq-tt-imp-files',[])||[]).map(x=>String(x||'').toLowerCase()));return `<div class="lf-panel"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap"><b>Import from ${esc(LF.ttName||'Timetable folder')} (${LF.ttFiles.length})</b><div class="row" style="gap:6px">${LF.ttFiles.length?'<button type="button" class="btn" style="min-height:32px;padding:4px 12px;font-size:12.5px" data-a="lf-tt-impsel">Import selected</button>':''}<button type="button" class="chip" data-a="lf-tt-close">Close</button></div></div>${LF.ttFiles.length?`<div class="lf-checklist">${LF.ttFiles.map((f,i)=>{const done=prev.has(f.name.toLowerCase());return `<label class="lf-chk"><input type="checkbox" data-lf-ttf="${i}"${done?'':' checked'}><span title="${esc(f.rel)}">${esc(f.name)}</span><small>${done?'imported':'new'}</small></label>`}).join('')}</div>`:'<p class="mut" style="margin:0;font-size:12.5px">No PDF, CSV, or image files found in this folder.</p>'}</div>`})():''}
   <section class="zone ov-tlz" id="tt-tl">
     ${TT.view==='classes'?'':`<div class="tt-fbar">
-      <div class="tt-fgrp"><button type="button" class="chip tt-project-search" data-a="tt-pick-proj" title="Search projects" aria-haspopup="dialog" aria-label="Search projects, current filter ${esc(selected.name)}">${ic('search')}<span>${esc(selected.name)} (${selected.count})</span></button><button type="button" class="tt-sq" data-a="ov-order" title="Sort projects" aria-label="Sort projects">${ic('sort')}</button></div>
+      <div class="tt-fgrp"><button type="button" class="chip tt-project-search" data-a="tt-pick-proj" title="Search projects" aria-haspopup="dialog" aria-label="Search projects, current filter ${esc(selected.name)}">${ic('search')}<span>${esc(selected.name)} (${selected.count})</span></button><button type="button" class="tt-sq" data-a="ov-order" title="Sort projects" aria-label="Sort projects">${ic('sort')}</button>
+        ${ovRelinkControl(allEvRaw.filter(e=>TT.proj==='all'||e._projectId===TT.proj))}</div>
       <div class="tt-seg" role="group" aria-label="Filter by type">
         <button type="button" class="${TT.kind==='all'?'on':''}" data-a="tt-kind" data-v="all">All (${projEv.length})</button>
         <button type="button" class="${TT.kind==='tests'?'on':''}" data-a="tt-kind" data-v="tests">Tests (${testCnt})</button>
@@ -18278,7 +18326,6 @@ function timetablePage(){
         ${filters.map(p=>`<button type="button" class="chip${TT.proj===p.id?' on':''}" aria-pressed="${TT.proj===p.id}" data-a="tt-project" data-v="${esc(p.id)}">${p.id==='all'?'All':esc(p.name)} <span class="project-count">${p.count}</span></button>`).join('')}
       </div>
     </div>`}
-    ${TT.view==='sem'?ovRelinkControl(allEvRaw.filter(e=>TT.proj==='all'||e._projectId===TT.proj)):''}
     ${TT.msg?`<p class="mut ov-msg" role="status">${esc(TT.msg)}</p>`:''}
     ${OV.imp?ovImpHTML():''}
     ${TT.view==='classes'?ovClassesHTML():`${ovSemesterHTML(ev,true)}${TT.mode==='list'?`${up.length?`<ul class="ov-list">${up.map(item).join('')}</ul>`:ev.length?'<p class="mut" style="margin:14px 0 0">Nothing coming up.</p>':'<p class="mut" style="margin:14px 0 0">No dates yet. Click <b>＋</b>, <b>Import</b>, or load the Y2S2 schedule.</p>'}${past.length?`<details class="ov-past"><summary class="mut">Past (${past.length})</summary><ul class="ov-list">${past.map(item).join('')}</ul></details>`:''}`:''}`}

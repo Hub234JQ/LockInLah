@@ -243,6 +243,12 @@ Use **Space** to play or pause and **←** or **→** to skip 10 seconds across 
 
 **Download video** exports one video with audio on the device. You can switch pages inside LockInLah while it works. Keep the browser tab open. Export progress and cancellation are available from other pages. **Back to setup** asks before closing the player, and a running export continues after you confirm. **Full HD · 1080p** exports at 1920 × 1080 with 30 fps. Detail depends on the source. If the faster MP4 encoder is unavailable, choose **Export in real time** to use the selected resolution and your browser’s encoder. **Fastest · source resolution** copies compatible video and matches the audio separately when needed. Mixed video formats encode at the largest source resolution. Choose **Fast · 360p** when a smaller file is more important.
 
+### Watch a computer folder on your phone
+
+On the computer, open **Smart Watch Folder → Watch on your phone**, download the helper, and run it with Python 3.9 or later. Choose the folder and keep the helper open. Open the shown link on your phone while both devices are on the same Wi-Fi. You can also paste the link into Smart Watch Folder to generate a QR code. Stop sharing in the helper when you’re done. The phone plays full MP4 or WebM files, including any compilations already saved in that folder.
+
+On Windows, run `py -3 watch-folder-phone.py` from the download folder if double-clicking the helper opens an editor. On macOS or Linux, run `python3 watch-folder-phone.py`. The helper also accepts a folder path as an argument to share without opening the desktop window.
+
 ## Video downloads
 
 Open **Smart Watch Folder → Downloads** from the sidebar or the Anime hub. Paste a direct video URL or a page that exposes an accessible video file and select **Find video**. Choose an available **Download quality** and select **Download video**. LockInLah shows the title, dimensions, runtime and file size when available. **Source quality** means the file’s resolution is unknown. Downloads use the source files as provided. For large external files, open LockInLah in its own Chrome or Edge tab to use the browser’s **Save As** dialog.
