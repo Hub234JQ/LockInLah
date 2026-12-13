@@ -249,7 +249,7 @@ On the laptop, select the folders or files in **Smart Watch Folder → Watch**, 
 
 One room opens **Full videos** and **Compilation**. Use **Browse videos** to open folders or search by name. Double-tap the sides of the player to jump 10 seconds.
 
-The playback toolbar hides after three seconds of inactivity. Tap the picture once to show or hide it. Double-tap the left or right side to seek without opening the toolbar. Tick marks divide the compilation timeline, and a taller mark shows the next clip. In Live Watch, **New compilation** and **Save compilation** work inside the player, including in fullscreen. On the laptop, drag the minimized Live Watch pill to move it or use **Move to menu** to reopen it from the floating ✦ menu.
+The playback toolbar hides after three seconds of inactivity. Tap the picture once to show or hide it. Double-tap the left or right side to seek without opening the toolbar. Tick marks divide the compilation timeline, and a taller mark shows the next clip. In Live Watch, **New compilation** and **Save compilation** work inside the player, including in fullscreen. A phone save sends the clip list straight to **Saved** on the connected laptop. Older phone saves copy when you reconnect to a laptop sharing those source files. The transfer uses the private Live Watch connection. On the laptop, drag the minimized Live Watch pill to move it or use **Move to menu** to reopen it from the floating ✦ menu.
 
 Use **Mark current moment** below a full video on the laptop, then enable **Prefer marked moments** when creating a compilation. The clip picker uses marks within the selected trim limits first and fills any remaining slots with other clips. Marks stay in the laptop’s browser.
 

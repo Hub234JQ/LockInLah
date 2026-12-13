@@ -14580,6 +14580,7 @@ async function bonusClipStorage(mode,operation,storeName='clips'){
 
 /* Private browser-to-browser playback. Firestore carries pairing data only. */
 const WATCH_ROOM_TTL=3*60_000,WATCH_ROOM_HEARTBEAT=60_000,WATCH_BLOCK=32*1024,WATCH_MAX_FILES=1000;
+const WATCH_SAVE_MESSAGE_LIMIT=48*1024;
 const WATCH_CODE=/^[A-HJ-NP-Z2-9]{6}$/;
 const WATCH_LAPTOP_ID='rq-watch-laptop',WATCH_LAST_LAPTOP='rq-watch-last-laptop:';
 const WATCH_WAKE_MS=5*60_000;
@@ -14611,6 +14612,30 @@ function readWatchSaved(owner){
       Number.isFinite(clip[1])&&clip[1]>=0&&Number.isSafeInteger(clip[2])&&clip[2]>0)):[];
 }
 function writeWatchSaved(owner,rows){localStorage.setItem(watchSavedKey(owner),JSON.stringify(rows))}
+const watchRecipeKey=clips=>JSON.stringify(clips);
+function receiveWatchSave(session,request){
+  if(!Number.isSafeInteger(request.id)||request.id<1)return;
+  const {plan,at}=request;
+  let result='invalid';
+  if(Number.isSafeInteger(at)&&at>0&&at<=8640000000000000&&Array.isArray(plan)&&plan.length&&plan.length<=session.catalog.length&&
+    plan.every(clip=>Array.isArray(clip)&&clip.length===3&&Number.isInteger(clip[0])&&!!session.catalog[clip[0]]&&
+      Number.isFinite(clip[1])&&clip[1]>=0&&Number.isSafeInteger(clip[2])&&clip[2]>0)){
+    const duration=plan.reduce((total,clip)=>total+clip[2],0);
+    if(Number.isSafeInteger(duration)){
+      const clips=plan.map(([source,start,length])=>[watchFileKey(session.catalog[source]),start,length]);
+      const rows=readWatchSaved(session.owner),key=watchRecipeKey(clips);
+      const isNew=!rows.some(row=>watchRecipeKey(row.clips)===key);
+      try{
+        if(isNew){
+          writeWatchSaved(session.owner,[{at,duration,clips},...rows].sort((a,b)=>b.at-a.at));
+        }
+        result='saved';
+      }catch{result='storage'}
+    }
+  }
+  if(session.channel?.readyState==='open')try{session.channel.send(JSON.stringify({savedCompilation:{id:request.id,result}}))}catch{}
+  if(result==='saved'&&VIEW==='bonus-quiz'&&SWF_TAB==='saved'&&!bonusQuiz.run&&!bonusQuiz.pending)smartWatchPage();
+}
 let watchLive=null;
 function watchLiveLink(code){
   const url=new URL('./',location.href);
@@ -14815,16 +14840,18 @@ function watchLiveAttach(session,channel){
       for(let i=0;i<session.catalog.length;i+=15){
         channel.send(JSON.stringify({catalog:session.catalog.slice(i,i+15)}));
       }
-      channel.send(JSON.stringify({ready:true,modes:true,settings:session.settings,
+      channel.send(JSON.stringify({ready:true,modes:true,saveTransfer:true,settings:session.settings,
         startCompilation:session.startCompilation,plan:session.initialPlan}));
     }
   };
   channel.onmessage=async event=>{
     if(watchLive!==session||session.failed||session.channel!==channel)return;
     if(session.host){
-      if(typeof event.data!=='string'||event.data.length>260)return;
+      if(typeof event.data!=='string'||event.data.length>WATCH_SAVE_MESSAGE_LIMIT)return;
       let request;
       try{request=JSON.parse(event.data)}catch{return}
+      if(request?.saveCompilation){receiveWatchSave(session,request.saveCompilation);return}
+      if(event.data.length>260)return;
       if(request?.compile){await watchLiveBuild(session,request.compile);return}
       if(!request||![request.id,request.file,request.offset,request.length].every(Number.isSafeInteger))return;
       if(session.sending>=12){
@@ -14865,6 +14892,7 @@ function watchLiveAttach(session,channel){
     if(typeof event.data==='string'){
       let message;
       try{message=JSON.parse(event.data)}catch{return}
+      if(message?.savedCompilation){session.onSavedCompilation?.(message.savedCompilation);return}
       if(message?.sourceBack&&session.sourceUnavailable){
         watchLiveStatus(session,'Drive reconnected. Tap Play to continue.');return;
       }
@@ -15023,10 +15051,12 @@ function watchLivePlayer(session,room){
   let toastTimer,quickRequest=false;
   const full=catalog.map((_,source)=>({source,start:0,length:0}));
   const fileKeys=catalog.map(watchFileKey);
+  const sourceByKey=new Map(fileKeys.map((key,source)=>[key,source]));
   let saved=readWatchSaved(session.owner);
   const validPlan=plan=>Array.isArray(plan)&&plan.length>0&&plan.length<=catalog.length&&plan.every(clip=>
     Array.isArray(clip)&&Number.isInteger(clip[0])&&!!catalog[clip[0]]&&Number.isFinite(clip[1])&&clip[1]>=0&&
     Number.isSafeInteger(clip[2])&&clip[2]>0);
+  const restorePlan=row=>row.clips.map(([key,start,length])=>[sourceByKey.get(key),start,length]);
   let plan=validPlan(room.plan)?room.plan:null;
   if(session.compilation)plan=catalog.map((file,source)=>[source,file.start,file.length]);
   let compilation=false,rounds=full,offsets=[],fullIndex=0,compileSerial=0,buildTimer;
@@ -15216,11 +15246,50 @@ function watchLivePlayer(session,room){
     try{writeWatchSaved(session.owner,value);saved=value;return true}
     catch{watchLiveStatus(session,'Could not save on this phone. Check browser storage.');return false}
   };
+  let copyId=0,copyJob=null,requestedCopy=null;
+  const attempted=new Set();
+  const copyStatus=(message,toast=message)=>{watchLiveStatus(session,message);flashMessage(toast)};
+  function syncSavedToLaptop(){
+    if(copyJob||!room.saveTransfer||!session.laptopId||watchLive!==session||session.channel?.readyState!=='open')return;
+    const explicit=requestedCopy;
+    requestedCopy=null;
+    const row=explicit||saved.find(entry=>!attempted.has(watchRecipeKey(entry.clips))&&
+      !(Array.isArray(entry.copiedTo)&&entry.copiedTo.includes(session.laptopId))&&validPlan(restorePlan(entry)));
+    if(!row)return;
+    const key=watchRecipeKey(row.clips),id=++copyId,plan=restorePlan(row);
+    attempted.add(key);
+    const timeout=setTimeout(()=>{
+      if(copyJob?.id!==id)return;
+      copyJob=null;
+      if(explicit)copyStatus('Saved on this phone. Reconnect to retry the laptop copy.','Saved on phone');
+      syncSavedToLaptop();
+    },6500);
+    copyJob={id,key,timeout,explicit};
+    try{session.channel.send(JSON.stringify({saveCompilation:{id,at:row.at,plan}}))}
+    catch{
+      clearTimeout(timeout);copyJob=null;
+      if(explicit)copyStatus('Saved on this phone. Reconnect to retry the laptop copy.','Saved on phone');
+    }
+  }
+  session.onSavedCompilation=({id,result})=>{
+    if(copyJob?.id!==id)return;
+    const {key,timeout,explicit}=copyJob;
+    clearTimeout(timeout);copyJob=null;
+    if(result==='saved'){
+      saved=saved.map(row=>watchRecipeKey(row.clips)===key?{...row,copiedTo:[...new Set([
+        ...(Array.isArray(row.copiedTo)?row.copiedTo:[]),session.laptopId])]}:row);
+      try{writeWatchSaved(session.owner,saved)}catch{}
+      if(explicit)copyStatus('Saved on this phone and your laptop. Open Saved to rewatch.','Saved on phone and laptop');
+    }else if(explicit)copyStatus(result==='storage'
+      ?'Saved on this phone. The laptop could not write to browser storage.'
+      :'Saved on this phone. The laptop could not restore that clip list.','Saved on phone');
+    syncSavedToLaptop();
+  };
   const drawSaved=()=>{
     savedList.replaceChildren();
     for(const row of saved){
       if(!row||!Array.isArray(row.clips))continue;
-      const restored=row.clips.map(clip=>Array.isArray(clip)?[fileKeys.indexOf(clip[0]),clip[1],clip[2]]:null);
+      const restored=restorePlan(row),key=watchRecipeKey(row.clips);
       const item=document.createElement('div'),open=document.createElement('button'),remove=document.createElement('button');
       item.className='row';open.type=remove.type='button';open.className=remove.className='chip';
       open.textContent=musicTime(row.duration)+' · '+new Date(row.at).toLocaleString();
@@ -15228,7 +15297,7 @@ function watchLivePlayer(session,room){
       if(open.disabled){const note=document.createElement('small');note.textContent='Source videos missing';item.append(note)}
       open.onclick=()=>{plan=restored;showMode(true,true);savedPanel.open=false};
       remove.textContent='Remove';
-      remove.onclick=()=>{if(updateSaved(saved.filter(entry=>entry!==row)))drawSaved()};
+      remove.onclick=()=>{if(updateSaved(saved.filter(entry=>watchRecipeKey(entry.clips)!==key)))drawSaved()};
       item.append(open,remove);savedList.append(item);
     }
     savedPanel.hidden=!compilation||!room.modes||!saved.length;
@@ -15236,14 +15305,16 @@ function watchLivePlayer(session,room){
   save.onclick=()=>{
     if(!plan)return;
     const clips=plan.map(([source,start,length])=>[fileKeys[source],start,length]);
-    if(saved.some(row=>JSON.stringify(row?.clips)===JSON.stringify(clips))){
-      watchLiveStatus(session,'Already saved on this phone.');flashMessage('Already saved');savedPanel.open=true;return;
+    const key=watchRecipeKey(clips),existing=saved.find(row=>watchRecipeKey(row.clips)===key);
+    const row=existing||{at:Date.now(),duration:total,clips};
+    if(!existing&&!updateSaved([row,...saved])){flashMessage('Could not save the compilation');return}
+    drawSaved();savedPanel.open=true;
+    if(!room.saveTransfer||!session.laptopId){
+      copyStatus('Saved on this phone. Update and reconnect the laptop to copy it.','Saved on phone');return;
     }
-    if(updateSaved([{at:Date.now(),duration:total,clips},...saved])){
-      drawSaved();savedPanel.open=!!room.modes;
-      watchLiveStatus(session,'Compilation saved on this phone. Rewatch when its source videos are shared.');
-      flashMessage('Compilation saved');
-    }else flashMessage('Could not save the compilation');
+    copyStatus('Saved on this phone. Copying to your laptop…','Copying to laptop…');
+    if(copyJob?.key===key)copyJob.explicit=row;
+    else {requestedCopy=row;syncSavedToLaptop()}
   };
   const {minutes,clip,unit,preferMarked}=form.elements;
   const settings={...COMPILATION_DEFAULTS,...room.settings};
@@ -15308,6 +15379,7 @@ function watchLivePlayer(session,room){
     buildTimer=setTimeout(()=>session.onBuild({id,error:'Creation took too long. Try again or choose a shorter compilation.'}),90_000);
   };
   session.stopPlayer=()=>{
+    clearTimeout(copyJob?.timeout);
     clearTimeout(buildTimer);clearTimeout(toastTimer);clearRestore();++playRequest;cancelAnimationFrame(frame);panel.inert=true;playerControls.stop();
     video.pause();video.removeAttribute('src');video.load();
   };
@@ -15319,6 +15391,7 @@ function watchLivePlayer(session,room){
   session.dialog.querySelector('[data-watch-code-fallback]').hidden=true;
   watchLiveStatus(session,'');
   drawSaved();
+  syncSavedToLaptop();
   showMode(!!(session.compilation||room.startCompilation||plan));
   let recovered=null;
   if(session.resume){
@@ -17225,7 +17298,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=54; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=55; // Keep in step with the app shell cache in sw.js.
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
 const UPD_AUTO_KEY='rq-auto-update-enabled';
 const updAutoOn=()=>ls.get(UPD_AUTO_KEY,false)===true;
