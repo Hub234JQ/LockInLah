@@ -247,6 +247,16 @@ export function privateGalleryCatalog(html, origin) {
   return [...entries.values()];
 }
 
+export function privateGalleryLatest(json) {
+  const rows = JSON.parse(json);
+  if (!Array.isArray(rows)) throw new Error('The gallery catalog returned an unexpected list.');
+  return rows.flatMap(row => {
+    const slug = String(row?.id ?? ''), title = String(row?.title ?? '').trim().slice(0, 220);
+    if (!/^\d{1,12}$/.test(slug) || !title) return [];
+    return [{ slug, title, cover: secureImage(row.img)?.href || '' }];
+  });
+}
+
 export function privateGalleryChapters(html, origin) {
   const link = content(html).querySelector('a.btn-hentai[href]');
   const path = providerUrl(link?.getAttribute('href'), origin)?.pathname || '';

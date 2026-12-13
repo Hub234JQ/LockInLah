@@ -11333,12 +11333,15 @@ const mgOtherFormats=config=>[
   ...(config.endpoint&&config.provider&&(!config.additional||config.showFirst)?[['primary',config.provider]]:[]),
   ...(config.gallery?[['gallery',config.gallery]]:[])
 ];
+const mgOtherOrigin=(config,format)=>({primary:config.provider,serial:config.additional,gallery:config.gallery})[format];
+const MG_GALLERY_CATEGORIES=[['','All categories'],['yuri','Yuri'],['yaoi','Yaoi'],['furry','Furry']];
+const mgOtherLib=(owner=mgOtherOwner())=>owner?ls.get(mgOtherKey(owner,'library'),[]):[];
 const mgOtherProgress=(owner=mgOtherOwner())=>owner?ls.get(mgOtherKey(owner,'progress'),{}):{};
 const mgOtherItemAllowed=item=>item?.src!=='other'||!!item.owner&&item.owner===mgOtherOwner();
-const mgOtherModule=()=>import('./js/private-manga.js?v=3');
+const mgOtherModule=()=>import('./js/private-manga.js?v=4');
 let mgOtherRequest=0;
 function mgOtherReset(){
-  if(MG.activeSrc!=='other')return;
+  if(MG.activeSrc!=='other'&&MG.cur?.src!=='other'&&MG.reader?.manga?.src!=='other')return;
   mgOtherRequest++;
   MG.activeSrc=null;MG.source='all';MG.q='';MG.err='';MG.results=[];MG.chapters=[];MG.cur=null;
   MG.otherGalleryResults=[];
@@ -11382,17 +11385,24 @@ async function mgOtherSearch(q,append){
   const owner=mgOtherOwner(),config=mgOtherConfig(owner),mode=MG.browseMode,request=++mgOtherRequest;
   const formats=mgOtherFormats(config);
   if(!owner||!formats.length){mangaPage();return}
-  if(!append){MG.q=q;MG.results=[];MG.otherPage=1;MG.hasMore=false;MG.otherGalleryResults=[]}
+  if(!append){MG.q=q;MG.results=[];MG.otherPage=1;MG.hasMore=false;MG.otherGalleryResults=[];if(q)MG.galleryCategory=''}
   const page=MG.otherPage||1,format=formats.some(([id])=>id===MG.otherFormat)?MG.otherFormat:formats[0][0];
   MG.otherFormat=format;
   const serial=format==='serial',gallery=format==='gallery',origin=formats.find(([id])=>id===format)[1];
+  const category=gallery?MG.galleryCategory||'':'';
   if(gallery)MG.browseMode='latest';
   MG.busy=!append;MG.moreBusy=append;MG.err='';mangaPage();
   const current=()=>request===mgOtherRequest&&owner===mgOtherOwner()&&VIEW==='manga'&&MG.activeSrc==='other';
   try{
     const parse=await mgOtherModule();
     let entries,nextPage;
-    if(gallery){
+    if(gallery&&!q){
+      const path=page===1?(category?'/latest-'+category:'/'):`/backend/infinite.index.php?p=${page}`;
+      const html=await mgGalleryFetch(origin,path);
+      if(!current())return;
+      entries=page===1?parse.privateGalleryCatalog(html,origin):parse.privateGalleryLatest(html);
+      nextPage=!category&&page<10;
+    }else if(gallery){
       if(!append){
         const html=await mgGalleryFetch(origin,q?'/search':'/',q.slice(0,180));
         if(!current())return;
@@ -11409,13 +11419,13 @@ async function mgOtherSearch(q,append){
     const seen=new Set(MG.results.map(item=>item.id));
     for(const {slug,title,cover} of entries){
       const id='other:'+format+':'+slug;
-      if(!seen.has(id))MG.results.push({id,src:'other',owner,format,slug,title,cover});
+      if(!seen.has(id))MG.results.push({id,src:'other',owner,format,origin,slug,title,cover});
     }
     MG.otherPage=page+1;
     MG.hasMore=nextPage&&entries.length>0&&page<200;
     if(!MG.results.length)MG.err=q?'No titles matched your search.':'No titles were returned. Try Latest or check the connection.';
   }catch(error){
-    if(current()){MG.hasMore=false;MG.err=error.message}
+    if(current()){MG.hasMore=gallery&&append;MG.err=error.message}
   }finally{
     if(current()){MG.busy=false;MG.moreBusy=false;mangaPage()}
   }
@@ -11428,6 +11438,10 @@ async function mgLoadOtherChapters(){
   try{
     const config=mgOtherConfig(item.owner),parse=await mgOtherModule();
     const serial=item.format==='serial',gallery=item.format==='gallery';
+    const origin=mgOtherOrigin(config,item.format);
+    if(!origin||(item.origin&&item.origin!==origin)||(!gallery&&!config.endpoint)){
+      throw new Error('Reconnect this title’s catalog in Manga → More to read it.');
+    }
     const html=gallery?await mgGalleryFetch(config.gallery,'/g/'+item.slug):
       await mgOtherFetch(config,{op:'detail',format:item.format,title:item.slug});
     if(!current())return;
@@ -11552,6 +11566,7 @@ window.addEventListener('popstate',()=>{
   document.body.classList.remove('mg-shell');gamesPage();
 });
 const mgLib=()=>ls.get(MG_LIB_KEY,[]);
+const mgVisibleLib=()=>[...mgLib(),...mgOtherLib()];
 const mgSaveLib=list=>ls.set(MG_LIB_KEY,list);
 const mgProg=()=>ls.get(MG_PROG_KEY,{});
 const mgSaveProg=p=>ls.set(MG_PROG_KEY,p);
@@ -11559,7 +11574,7 @@ const mgCfg=()=>Object.assign({mode:'webtoon',fit:'width',qual:'data',bg:'black'
 const mgSaveCfg=c=>ls.set(MG_CFG_KEY,c);
 const mgProxy=()=>String(ls.get(MG_PROXY_KEY,'')||MG_DEFAULT_PROXY).trim().replace(/\/+$/,'');
 const mgSafeUrl=u=>typeof u==='string'&&(/^(https?:\/\/|blob:)/i.test(u))?u:'';
-const mgInLib=id=>mgLib().some(m=>m.id===id);
+const mgInLib=id=>(id.startsWith('other:')?mgOtherLib():mgLib()).some(m=>m.id===id);
 const mgClearBlobs=()=>{for(const u of MG.blobs){try{URL.revokeObjectURL(u)}catch{}}MG.blobs=[]};
 
 const mgImgProxy=u=>{const px=mgProxy();if(!px||!u)return u;const sep=px.includes('?')?'&':'?';return px+sep+'img='+encodeURIComponent(u)};
@@ -13083,21 +13098,22 @@ const MG_AUTO_MAX=240;
 const mgSkelCards=n=>'<div class="mg-card mg-skel" aria-hidden="true"></div>'.repeat(n);
 function mgBrowseHTML(src){
   const ranked=!MG.q&&MG.browseMode==='popular'&&!['anilist','mangapill'].includes(MG.activeSrc);
-  const list=MG.results,top=ranked?list.slice(0,10):[],spot=ranked?list[0]:null;
+  const galleryLatest=!MG.q&&MG.activeSrc==='other'&&MG.otherFormat==='gallery';
+  const list=MG.results,top=ranked||galleryLatest?list.slice(0,10):[],spot=ranked||galleryLatest?list[0]:null;
   const bg=spot&&spot.src!=='other'&&mgSafeUrl(spot.cover)?`style="background-image:url('${esc(mgSafeUrl(spot.cover))}')"`:'';
   return `${spot?`<section class="mg-spot">
       <div class="mg-spot-bg" ${bg} aria-hidden="true"></div>
       <button type="button" class="mg-spot-cov" data-a="mg-open" data-v="res:0" aria-label="Open ${esc(spot.title)}">${mgCoverHTML(spot)}</button>
       <div class="mg-spot-txt">
-        <span class="mg-eyebrow">#1 most popular on ${esc(src.name)}</span>
+        <span class="mg-eyebrow">${galleryLatest?'Newest title':'#1 most popular on '+esc(src.name)}</span>
         <h3>${esc(spot.title)}</h3>
         ${mgInLib(spot.id)?'<span class="mg-pill">♥ In your library</span>':''}
         <button type="button" class="btn" data-a="mg-open" data-v="res:0">View chapters</button>
       </div>
     </section>`:''}
-    ${top.length>=5?`<div class="mg-sec-h"><h3>Top 10</h3><span class="mg-top-nav"><button type="button" class="chip" data-top-step="-1" aria-label="Scroll Top 10 left">‹</button><button type="button" class="chip" data-top-step="1" aria-label="Scroll Top 10 right">›</button></span></div>
+    ${top.length>=5?`<div class="mg-sec-h"><h3>${galleryLatest?'Top 10 newest':'Top 10'}</h3><span class="mg-top-nav"><button type="button" class="chip" data-top-step="-1" aria-label="Scroll Top 10 left">‹</button><button type="button" class="chip" data-top-step="1" aria-label="Scroll Top 10 right">›</button></span></div>
     <div class="mg-top10" role="list">${top.map((m,i)=>`<button type="button" role="listitem" class="mg-top" data-a="mg-open" data-v="res:${i}" aria-label="${i+1}. ${esc(m.title)}"><span class="mg-rank" aria-hidden="true">${i+1}</span><span class="mg-top-cov">${mgCoverHTML(m)}</span></button>`).join('')}</div>`:''}
-    <div class="mg-sec-h"><h3>${MG.q?'Results':ranked?'All popular titles':'Latest updates'}</h3><span class="mut" role="status">${list.length} loaded${MG.hasMore?'':' · end of list'}</span></div>
+    <div class="mg-sec-h"><h3>${MG.q?'Results':ranked?'All popular titles':'Latest updates'}</h3><span class="mut" role="status">${list.length} loaded${MG.hasMore?'':galleryLatest?' · search for more titles':' · end of list'}</span></div>
     <div class="mg-grid">${list.map((m,i)=>mangaCardHTML(m,i,false,ranked?i+1:0)).join('')}${MG.moreBusy?mgSkelCards(6):''}</div>
     ${MG.hasMore?`<div class="mg-more-foot"><div id="mg-sentinel" aria-hidden="true"></div>
       ${MG.activeSrc==='other'||list.length>=MG_AUTO_MAX||!('IntersectionObserver' in window)?`<button type="button" class="btn alt" data-a="mg-more" ${MG.moreBusy?'disabled':''}>${MG.moreBusy?'Loading more…':'Load more manga'}</button>`:`<span class="mut">${MG.moreBusy?'Loading more…':'Scroll for more'}</span>`}</div>`:''}`;
@@ -13115,8 +13131,9 @@ function mgWatchMore(){
   mgMoreObs.observe(el);
 }
 function mangaCardHTML(m,idx,fromLib,rank){
-  const saved=mgInLib(m.id),pr=mgProg()[m.id],readN=Object.keys(pr?.read||{}).length;
-  const badge=fromLib?(readN?`<span class="mg-badge">${readN} read</span>`:''):(saved?'<span class="mg-badge lib">In library</span>':(m.srcTag&&MG.source==='all'?`<span class="mg-badge">${esc(m.srcTag)}</span>`:''));
+  const pr=fromLib?(m.src==='other'?mgOtherProgress(m.owner):mgProg())[m.id]:null;
+  const readN=Object.keys(pr?.read||{}).length;
+  const badge=fromLib?(readN?`<span class="mg-badge">${readN} read</span>`:''):(mgInLib(m.id)?'<span class="mg-badge lib">In library</span>':(m.srcTag&&MG.source==='all'?`<span class="mg-badge">${esc(m.srcTag)}</span>`:''));
   return `<article class="mg-card">
     ${badge}${rank?`<span class="mg-rankb" aria-label="Rank ${rank}">#${rank}</span>`:''}
     <button type="button" class="mg-cov-btn" data-a="mg-open" data-v="${fromLib?'lib':'res'}:${idx}">
@@ -13388,7 +13405,7 @@ function bindMediaDirectory(){
 }
 function mangaPage(){
   VIEW='manga';queueMicrotask(mgWatchMore);
-  if(MG.activeSrc==='other'&&!mgOtherOwner())mgOtherReset();
+  if((MG.activeSrc==='other'&&!mgOtherOwner())||!mgOtherItemAllowed(MG.cur))mgOtherReset();
   if(!canMediaAdmin()){document.body.classList.remove('mg-shell');app.innerHTML='<section class="zone feat-off"><h2>Admin only</h2><p class="mut">Manga is only available to admins.</p><button class="btn" data-a="overview">Back to Project</button></section>';return}
   if(!FEAT.games||!FEAT.manga){document.body.classList.remove('mg-shell');app.innerHTML=featOffHTML(!FEAT.manga?'Manga':'Games');return}
   if(!document.body.classList.contains('mg-shell'))mgPush('hub');
@@ -13418,7 +13435,7 @@ function mangaPage(){
   </section>`:'';
 
   if(MG.cur){
-    const m=MG.cur,privateTitle=m.src==='other',saved=!privateTitle&&mgInLib(m.id),pr=(privateTitle?mgOtherProgress(m.owner):mgProg())[m.id]||{read:{},last:null};
+    const m=MG.cur,privateTitle=m.src==='other',saved=mgInLib(m.id),pr=(privateTitle?mgOtherProgress(m.owner):mgProg())[m.id]||{read:{},last:null};
     const chapterProvider=MG.chapters[0]?.src||(privateTitle?'other':m.wcId?'weebcentral':m.mpPath?'mangapill':m.mdId?'mangadex':null);
     const providerName={weebcentral:'WeebCentral',mangapill:'MangaPill',mangadex:'MangaDex',other:'Other'}[chapterProvider];
     let contIdx=-1;
@@ -13478,7 +13495,7 @@ function mangaPage(){
           <div class="mg-submeta">${[m.status,m.year,m.score,m.chaptersCount?m.chaptersCount+' ch':''].filter(Boolean).map(t=>`<span>${esc(String(t))}</span>`).join(' · ')}</div>
           <div class="mg-act-bar">
             ${contIdx>=0?`<button type="button" class="btn" data-a="mg-read" data-v="${contIdx}">${pr.last?.chId?'▶ Resume':'▶ Start reading'}</button>`:''}
-            ${privateTitle?'':`<button type="button" class="chip${saved?' on':''}" data-a="mg-lib-cur">${saved?'♥ In library':'♡ Add to library'}</button>`}
+            <button type="button" class="chip${saved?' on':''}" data-a="mg-lib-cur" aria-pressed="${saved}">${saved?'♥ In library':'♡ Add to library'}</button>
             ${privateTitle||m.mdId||m.wcId||m.mpPath?`<button type="button" class="chip" data-a="mg-refresh" ${MG.chBusy?'disabled':''}>↻ Refresh</button>`:''}
           </div>
         </div>
@@ -13496,7 +13513,8 @@ function mangaPage(){
 
   let body='',headTitle={library:'Library',activity:'Activity',browse:'Browse',more:'More'}[MG.tab]||'Browse';
   if(MG.tab==='library'){
-    body=lib.length?`<div class="mg-grid">${lib.map((m,i)=>mangaCardHTML(m,i,true)).join('')}</div>`
+    const visible=mgVisibleLib();
+    body=visible.length?`<div class="mg-grid">${visible.map((m,i)=>mangaCardHTML(m,i,true)).join('')}</div>`
       :`<div class="zone" style="text-align:center;padding:28px 16px"><p class="mut" style="margin:0 0 10px">Your Library is empty. Open Browse to add manga.</p><button type="button" class="btn" data-a="mg-tab" data-v="browse">Browse sources</button></div>`;
   }else if(MG.tab==='activity'){
     const view=MG.activityView;
@@ -13599,7 +13617,7 @@ function mangaPage(){
       <button type="submit" class="btn" ${MG.busy?'disabled':''}>${MG.busy?'Searching…':'Search'}</button>
     </form>
     <div class="mg-src-row">
-      ${!['anilist','mangapill'].includes(MG.activeSrc)&&!(other&&MG.otherFormat==='gallery')?`<div style="display:flex;gap:6px"><button type="button" class="chip${MG.browseMode==='popular'?' on':''}" data-a="mg-bmode" data-v="popular">Popular</button><button type="button" class="chip${MG.browseMode==='latest'?' on':''}" data-a="mg-bmode" data-v="latest">Latest</button></div>`:'<span></span>'}
+      ${other&&MG.otherFormat==='gallery'?`<select id="mg-gallery-category" aria-label="Filter gallery categories" style="width:auto">${MG_GALLERY_CATEGORIES.map(([value,label])=>`<option value="${value}"${(MG.galleryCategory||'')===value?' selected':''}>${label}</option>`).join('')}</select>`:!['anilist','mangapill'].includes(MG.activeSrc)?`<div style="display:flex;gap:6px"><button type="button" class="chip${MG.browseMode==='popular'?' on':''}" data-a="mg-bmode" data-v="popular">Popular</button><button type="button" class="chip${MG.browseMode==='latest'?' on':''}" data-a="mg-bmode" data-v="latest">Latest</button></div>`:'<span></span>'}
       ${other?'<button type="button" class="chip" data-a="mg-other-setup">Connection</button>':''}
       ${['auto','doujinshi','weebcentral'].includes(MG.activeSrc)?`<div class="mg-src-seg" role="group" aria-label="Status">${[['','All'],['done','Finished'],['ongoing','Ongoing']].map(([v,l])=>`<button type="button" class="chip${MG.statusF===v?' on':''}" data-a="mg-status" data-v="${v}" aria-pressed="${MG.statusF===v}">${l}</button>`).join('')}</div>`:''}
     </div>
@@ -13695,6 +13713,12 @@ function mangaPage(){
   bindMediaDirectory();
   const sf=document.getElementById('mg-search-form');
   if(sf)sf.onsubmit=e=>{e.preventDefault();mgDoSearch(document.getElementById('mg-q')?.value||'')};
+  const galleryCategory=document.getElementById('mg-gallery-category');
+  if(galleryCategory)galleryCategory.onchange=()=>{
+    MG.galleryCategory=galleryCategory.value;
+    mgDoSearch('');
+    document.getElementById('mg-gallery-category')?.focus({preventScroll:true});
+  };
   const sourceFilter=document.getElementById('mg-source-filter');
   if(sourceFilter){
     const cards=[...document.querySelector('#mg-source-grid').children];
@@ -14890,15 +14914,18 @@ function mangaAction(a,b){
     navigator.clipboard?.writeText(MG_WORKER_CODE).then(()=>{MG.setupMsg='Worker code copied! Paste it into Cloudflare Workers → Edit code → Deploy.';mangaPage()},()=>{MG.setupMsg='Could not copy automatically.';mangaPage()});
   }
   else if(a==='mg-open'){
-    const [src,idx]=v.split(':'),item=(src==='lib'?mgLib():MG.results)[+idx];
+    const [src,idx]=v.split(':'),item=(src==='lib'?mgVisibleLib():MG.results)[+idx];
     if(item)mgOpenDetail(item);
   }
   else if(a==='mg-lib-toggle'||a==='mg-lib-cur'){
-    const item=a==='mg-lib-cur'?MG.cur:((v.split(':')[0]==='lib'?mgLib():MG.results)[+v.split(':')[1]]);
-    if(!item||item.src==='other')return;
-    const lib=mgLib(),i=lib.findIndex(x=>x.id===item.id);
+    const item=a==='mg-lib-cur'?MG.cur:((v.split(':')[0]==='lib'?mgVisibleLib():MG.results)[+v.split(':')[1]]);
+    if(!item||!mgOtherItemAllowed(item))return;
+    const privateTitle=item.src==='other';
+    const lib=privateTitle?mgOtherLib(item.owner):mgLib(),i=lib.findIndex(x=>x.id===item.id);
     if(i>=0)lib.splice(i,1);else lib.unshift(item);
-    mgSaveLib(lib);mangaPage();
+    if(privateTitle)ls.set(mgOtherKey(item.owner,'library'),lib);
+    else mgSaveLib(lib);
+    mangaPage();
   }
   else if(a==='mg-sort'){MG.sort=MG.sort==='desc'?'asc':'desc';mgLoadChapters()}
   else if(a==='mg-read'){mgOpenChapter(+v)}
@@ -15156,6 +15183,7 @@ function watchAnimeAccess(user){
   restrictedAnime.unsub?.();
   const changed=canOpenUnlimitedQuiz();
   ANIME_MANAGER=false;mgOtherReset();clearRestrictedAnimeRun();clearUnlimitedCover();
+  if(VIEW==='manga'&&MG.tab==='library')mangaPage();
   clearRestrictedAnimeRun(bonusQuiz);bonusQuiz.lastStart=null;
   bonusDurations.clear();
   bonusFolders=null;
@@ -18192,7 +18220,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=70; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=71; // Keep in step with the app shell cache in sw.js.
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
 const UPD_AUTO_KEY='rq-auto-update-enabled';
 const updAutoOn=()=>ls.get(UPD_AUTO_KEY,false)===true;
