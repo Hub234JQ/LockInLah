@@ -2696,7 +2696,7 @@ body.mg-shell #app{animation:none;width:100%;margin-inline:auto!important;max-wi
   .mg-bnav button.on .mg-bni,.mg-bnav button:not(.on):active .mg-bni{background:none}
 }
 @media(min-width:960px){
-  body.mg-shell .mg-src-list,body.mg-shell .mg-more-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:12px}
+  body.mg-shell .mg-src-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:12px}
 }
 .mg-subtabs{display:flex;border-bottom:1px solid var(--line);margin-bottom:14px;gap:4px}
 .mg-subtabs button{all:unset;cursor:pointer;flex:1;text-align:center;padding:10px 8px;font-size:14px;font-weight:600;color:var(--mut);position:relative;touch-action:manipulation}
@@ -2740,7 +2740,7 @@ body.mg-shell #app{animation:none;width:100%;margin-inline:auto!important;max-wi
 .mg-src-pin.on svg{fill:color-mix(in srgb,var(--co) 24%,transparent)}
 .mg-local-btns{display:flex;flex-direction:column;gap:10px;width:100%;max-width:290px;margin-top:4px}
 .mg-local-btn{display:flex!important;align-items:center;justify-content:center;width:100%;min-height:44px;margin:0!important;padding:10px 16px!important;position:static!important;cursor:pointer;text-align:center;box-sizing:border-box}
-.mg-more-list,.mg-more-stack{display:grid;gap:10px;min-width:0}
+.mg-more-list{display:flex;flex-direction:column-reverse;gap:18px;max-width:760px;margin:0 auto;width:100%}.mg-more-stack{display:flex;flex-direction:column;gap:0;min-width:0;border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--zone)}.mg-more-stack>.mg-more-row{border:0;border-radius:0;background:none}.mg-more-stack>.mg-more-row+.mg-more-row,.mg-more-stack>.mg-more-row+section,.mg-more-stack>section+section{border-top:1px solid var(--line)}
 .mg-more-row{display:flex;flex-direction:column;gap:10px;padding:14px 16px;border-radius:14px;background:var(--zone);border:1px solid var(--line)}
 .mg-more-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .mg-more-top>div{min-width:0;flex:1}
@@ -2754,10 +2754,10 @@ body.mg-shell #app{animation:none;width:100%;margin-inline:auto!important;max-wi
 .mg-sync-form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center}
 .mg-sync-form input{width:100%;min-width:0}
 .mg-sync-form .btn,.mg-sync-form .chip{min-height:44px}
-.mg-backup-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,116px),1fr));gap:6px}
-.mg-backup-actions .chip{display:flex;align-items:center;justify-content:center;min-height:44px;text-align:center;margin:0}
-.mg-more-seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;width:100%}
-.mg-more-seg .chip{justify-content:center;min-height:38px;padding:6px 8px;margin:0}
+.mg-backup-actions{display:flex;flex-wrap:wrap;gap:6px}
+.mg-backup-actions .chip{min-height:38px;margin:0;white-space:nowrap}
+.mg-more-seg{display:flex;gap:2px;padding:3px;border:1px solid var(--line);border-radius:999px;background:var(--bg);flex:none}
+.mg-more-seg .chip{min-height:32px;padding:4px 12px;margin:0;border:0;border-radius:999px;background:none;white-space:nowrap}@media(max-width:520px){.mg-more-row>.mg-more-top:has(.mg-more-seg){flex-direction:column;align-items:stretch}.mg-more-seg .chip{flex:1}}
 .mg-more-seg .chip.on{background:var(--co);color:var(--coi);border-color:var(--co);font-weight:700}
 .mg-r-pill{position:fixed;right:14px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:1205;padding:4px 10px;border-radius:999px;background:rgba(12,14,20,.72);color:rgba(255,255,255,.9);font-size:11.5px;font-weight:600;font-variant-numeric:tabular-nums;pointer-events:none;opacity:0;transition:opacity .18s ease}
 .mg-reader.ui-hide .mg-r-pill{opacity:1}
@@ -11456,7 +11456,7 @@ async function mgSearchDex(q,opts={}){
     const a=m.attributes||{},al=a.links?.al;
     return {
       id:'md:'+m.id,mdId:m.id,alId:al&&/^\d+$/.test(String(al))?+al:0,src:'mangadex',title:mgDexTitle(a),
-      cover:'',status:a.status||'',year:a.year||'',
+      cover:mgDexCover(m),status:a.status||'',year:a.year||'',
       tags:(a.tags||[]).slice(0,5).map(t=>t.attributes?.name?.en).filter(Boolean),
       desc:(a.description?.en||Object.values(a.description||{})[0]||'').trim()
     };
@@ -13073,7 +13073,7 @@ function mangaPage(){
       <div class="mg-more-stack">
       <section class="mg-more-row" aria-labelledby="mg-backups-title">
         <h3 id="mg-backups-title">Library backups</h3>
-        <p class="mut">Import favorites and the highest read chapter from a Mihon backup. LockInLah backups include the library, read chapters and last reading position.</p>
+        <p class="mut">Save or restore your library and reading progress.</p>
         <div class="mg-backup-actions">
           <button type="button" class="chip" data-a="mg-bak-import" data-v="mg-tachibk-file">Import Mihon backup</button>
           <button type="button" class="chip" data-a="mg-bak-exp">Export LockInLah</button>
@@ -13084,7 +13084,7 @@ function mangaPage(){
       </section>
       <section class="mg-more-row" aria-labelledby="mg-tracking-title">
         <h3 id="mg-tracking-title">AniList tracking</h3>
-        <p class="mut">Import manga and chapter counts from a public AniList list. You can use the same account you track with in Mihon.</p>
+        <p class="mut">Import your public AniList list by username.</p>
         <form id="mg-al-form" class="mg-sync-form">
           <input type="text" id="mg-al-user" value="${esc(ls.get(MG_AL_KEY,null)?.user||'')}" placeholder="AniList username" aria-label="AniList username" autocomplete="off">
           <button type="submit" class="btn" ${MG.syncBusy?'disabled':''}>${MG.syncBusy?'Importing…':'Import list'}</button>
@@ -13094,7 +13094,7 @@ function mangaPage(){
             <b>Send chapter progress to AniList</b>
             ${hasToken?'<button type="button" class="chip" data-a="mg-al-tok-del">Disconnect</button>':'<a href="https://anilist.co/settings/developer" target="_blank" rel="noopener noreferrer">Get token ↗</a>'}
           </div>
-          ${hasToken?'<p class="mut">Finishing chapters in LockInLah updates matched titles on AniList. Mihon sends its own progress to AniList separately.</p>':`<form id="mg-al-tok-form" class="mg-sync-form">
+          ${hasToken?'<p class="mut">On: finished chapters update AniList.</p>':`<form id="mg-al-tok-form" class="mg-sync-form">
             <input type="password" id="mg-al-tok" placeholder="AniList access token" aria-label="AniList access token" autocomplete="off" required>
             <button type="submit" class="chip">Save</button>
           </form>`}
@@ -13104,19 +13104,19 @@ function mangaPage(){
       </div>
       <div class="mg-more-stack">
       <div class="mg-more-row">
-        <div><b>Default reading mode</b><div class="mut" style="font-size:12.5px;margin-top:2px">Vertical scroll shows the full chapter smoothly.</div></div>
-        <div class="mg-more-seg">${[['webtoon','Vertical'],['rtl','RTL'],['ltr','LTR']].map(([v,l])=>`<button type="button" class="chip${cfg.mode===v?' on':''}" data-a="mg-def-mode" data-v="${v}">${l}</button>`).join('')}</div>
+        <div class="mg-more-top"><div><b>Reading mode</b><div class="mut" style="font-size:12.5px;margin-top:2px">Used when you open a chapter</div></div>
+        <div class="mg-more-seg">${[['webtoon','Scroll'],['rtl','Right→left'],['ltr','Left→right']].map(([v,l])=>`<button type="button" class="chip${cfg.mode===v?' on':''}" data-a="mg-def-mode" data-v="${v}">${l}</button>`).join('')}</div></div>
       </div>
       <div class="mg-more-row">
         <div class="mg-more-top">
-          <div><b>Cloudflare Worker source</b><div class="mut" style="font-size:12.5px;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${px?'Connected · '+esc(px.replace(/^https?:\/\//,'')):'Not configured'}</div></div>
+          <div><b>Manga Worker</b><div class="mut" style="font-size:12.5px;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${px?'Connected · '+esc(px.replace(/^https?:\/\//,'')):'Not configured'}</div></div>
           <button type="button" class="chip" data-a="mg-setup">Configure</button>
         </div>
         ${setupBox}
       </div>
       ${(()=>{const dls=Object.entries(mgDlIdx()).sort((a,b)=>(b[1].at||0)-(a[1].at||0));const mb=(dls.reduce((s,[,v])=>s+(v.size||0),0)/1048576).toFixed(1);return `<div class="mg-more-row">
         <div class="mg-more-top">
-          <div><b>Downloaded Chapters (Offline)</b><div class="mut" style="font-size:12.5px;margin-top:2px">${dls.length?`${dls.length} chapter${dls.length===1?'':'s'} · ${mb} MB saved on this device`:'Tap ↓ on any chapter to save it for offline reading.'}</div></div>
+          <div><b>Downloads</b><div class="mut" style="font-size:12.5px;margin-top:2px">${dls.length?`${dls.length} chapter${dls.length===1?'':'s'} · ${mb} MB saved on this device`:'Tap ↓ on any chapter to save it for offline reading.'}</div></div>
           ${dls.length?'<button type="button" class="chip" data-a="mg-dl-clear">Clear all</button>':''}
         </div>
         ${dls.length?`<div class="mg-hist" style="margin-top:4px">${dls.slice(0,12).map(([k,d])=>`<div class="mg-upd-subrow" style="padding:8px 2px">
