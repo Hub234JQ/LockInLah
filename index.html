@@ -11319,7 +11319,7 @@ const mgOtherKey=(owner,part)=>'lil-private-manga:'+owner+':'+part;
 const mgOtherConfig=(owner=mgOtherOwner())=>owner?ls.get(mgOtherKey(owner,'connection'),{}):{};
 const mgOtherProgress=(owner=mgOtherOwner())=>owner?ls.get(mgOtherKey(owner,'progress'),{}):{};
 const mgOtherItemAllowed=item=>item?.src!=='other'||!!item.owner&&item.owner===mgOtherOwner();
-const mgOtherModule=()=>import('./js/private-manga.js');
+const mgOtherModule=()=>import('./js/private-manga.js?v=2');
 let mgOtherRequest=0;
 function mgOtherReset(){
   if(MG.activeSrc!=='other')return;
@@ -18094,7 +18094,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=66; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=67; // Keep in step with the app shell cache in sw.js.
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
 const UPD_AUTO_KEY='rq-auto-update-enabled';
 const updAutoOn=()=>ls.get(UPD_AUTO_KEY,false)===true;
