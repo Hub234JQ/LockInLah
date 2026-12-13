@@ -249,6 +249,10 @@ On the laptop, select the folders or files in **Smart Watch Folder → Watch**, 
 
 One room opens **Full videos** and **Compilation**. Use **Browse videos** to open folders or search by name. Double-tap the sides of the player to jump 10 seconds.
 
+Turn on **Auto-hide controls** in the player to hide the toolbar after three seconds of playback. Tap the picture to show or hide it. On the laptop, drag the minimized Live Watch pill to move it or use **Move to menu** to reopen it from the floating ✦ menu.
+
+Live Watch pauses when the phone screen locks. Return or reopen LockInLah on the same phone within five minutes to continue. If the phone disconnected, Live Watch tries the same laptop again and restores the video or compilation position. Keep the laptop awake with its sharing tab open.
+
 To watch files from a Samsung T9 or another external SSD, connect and unlock the drive on the laptop. In desktop Chrome or Edge, open **Smart Watch Folder → Settings → Link folder** and select a video folder on the drive. Return to **Watch** and use **Folders and videos** and its **Subfolders** section to choose what to play or share. Keep the drive connected while streaming. If it was unplugged, reconnect it and choose **Sync** next to the folder.
 
 In **Compilation**, set the total and clip lengths under **New compilation**. **Save compilation** keeps the exact order and cuts in your phone's browser so you can replay them from a room that shares the source videos. Use **Save video** in the laptop player to export a standalone file.
