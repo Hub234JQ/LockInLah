@@ -1391,6 +1391,7 @@ body.chat-open #menufab:not(.open){z-index:40}
 #bonus-compile-limit.invalid{color:var(--no)}
 .compilation-settings details{grid-column:1/-1;border:1px solid var(--line);border-radius:10px;padding:0 12px}.compilation-settings summary{padding:10px 0;cursor:pointer;font-weight:600}.compilation-settings details[open]{padding-bottom:10px}
 .compilation-settings details .compilation-settings{margin-top:6px}
+.watch-scanner-fields{display:grid;gap:10px;margin-top:4px}.watch-scanner-fields progress{width:100%;height:8px;accent-color:var(--co)}.watch-scanner-fields p{margin:0}
 #bonus-compile-export{margin-top:12px}.export-quality{display:flex;flex-direction:column;gap:4px;max-width:28rem;margin-bottom:10px}.export-quality small{font-size:12.5px}#bonus-compile-export .row{flex-wrap:wrap}
 .compilation-player{position:relative;display:grid;overflow:hidden;border:1px solid #ffffff22;border-radius:16px;background:#07080c;color:#fff}
 .compilation-player #bonus-player{width:100%;min-height:160px;aspect-ratio:16/9;object-fit:contain;border-radius:0;cursor:pointer}
@@ -14554,11 +14555,12 @@ function stopBonusClip(){
 }
 async function bonusClipStorage(mode,operation,storeName='clips'){
   if(!bonusDbPromise)bonusDbPromise=new Promise((resolve,reject)=>{
-    const request=indexedDB.open('revision-quiz-bonus',2);
+    const request=indexedDB.open('revision-quiz-bonus',3);
     request.onupgradeneeded=event=>{
       const db=request.result;
       if(event.oldVersion<1)db.createObjectStore('clips',{keyPath:['owner','id']}).createIndex('owner','owner');
       if(event.oldVersion<2)db.createObjectStore('folders',{keyPath:'owner'});
+      if(event.oldVersion<3)db.createObjectStore('scenes',{keyPath:['owner','id']}).createIndex('owner','owner');
     };
     request.onsuccess=()=>{
       const db=request.result;
@@ -15836,7 +15838,23 @@ function bonusQuizSetup(){
           <p class="mut aq-hint">These parts are cut from every video.</p>
         </details>
         <label class="row"><input id="bonus-prefer-indexed" type="checkbox"${settings.preferIndexed===true?' checked':''}> Auto-pick scenes</label>
-        <small class="mut">Uses the scene index in each linked folder on this laptop. Fills spare slots with random clips.</small>
+        <small class="mut">Uses matching scenes found on this laptop and fills spare slots with random clips.</small>
+        <details id="bonus-scanner">
+          <summary>Scan videos in this browser</summary>
+          <div class="watch-scanner-fields">
+            <label class="field">What should the scanner look for?
+              <input id="bonus-scene-target" type="text" maxlength="100" autocomplete="off" spellcheck="false" placeholder="Describe the scene in a short phrase">
+            </label>
+            <small class="mut">Your description and results stay in this browser. The first scan loads about 175 MB of model files.</small>
+            <div class="row">
+              <button type="button" class="btn" id="bonus-scene-pilot" disabled>Try 3 videos</button>
+              <button type="button" class="chip" id="bonus-scene-all" disabled>Scan selected videos</button>
+              <button type="button" class="chip" id="bonus-scene-stop" hidden>Stop scan</button>
+            </div>
+            <progress id="bonus-scene-progress" max="1" hidden aria-label="Scene scan progress"></progress>
+            <p class="mut" id="bonus-scene-status" role="status"></p>
+          </div>
+        </details>
       </div>
     </div>
     <div class="aq-group folder-quiz-start">
@@ -15883,6 +15901,7 @@ async function refreshBonusPlay(){
     const linked=library.entries.filter(entry=>entry.handle);
     const sources=bindWatchSources(panel,library,saved.length,showCount);
     let selected=[],durations=null,starting=false;
+    const refreshScanner=bindWatchSceneScanner(panel,owner,()=>selected);
     function validateDuration(){
       total.setCustomValidity('');total.removeAttribute('aria-invalid');limit.classList.remove('invalid');
       const compilation=bonusQuiz.mode==='compile';
@@ -15923,6 +15942,7 @@ async function refreshBonusPlay(){
       selected=uniqueBonusVideos((library.excluded.has('saved-copies')?[]:saved)
         .concat(library.entries.flatMap(entry=>selectedWatchClips(library,entry))));
       const count=selected.length;
+      refreshScanner();
       status.textContent=count?`${count} video${count===1?'':'s'} selected`
         :library.entries.length||saved.length?'Select folders or videos to play.':'Link folders or videos in Settings.';
       checkDurations();
@@ -16370,7 +16390,143 @@ async function bonusVideoDuration(clip,signal){
   if(duration)bonusDurations.set(clip.id,duration);
   return duration;
 }
+const WATCH_SCENE_PROFILE='profile';
+const watchSceneRecords=owner=>bonusClipStorage('readonly',store=>store.index('owner').getAll(owner),'scenes');
+const watchSceneClipId=clip=>JSON.stringify(clip.sourceId?[clip.sourceId,clip.watchFolder,clip.file.name]:[clip.id]);
+const watchSceneRefreshers=new WeakMap();
+let watchSceneJob;
+function watchSceneRecordMatches(row,clip){
+  return row?.size===clip.file.size&&row.modified===clip.file.lastModified&&Array.isArray(row.moments);
+}
+function paintWatchSceneScanner(panel,owner,clips){
+  if(!panel.isConnected||owner!==bonusQuizOwner())return;
+  const box=panel.querySelector('#bonus-scanner');
+  const input=box.querySelector('#bonus-scene-target');
+  const current=watchSceneJob?.owner===owner?watchSceneJob:null;
+  const running=!!current?.running;
+  input.disabled=running;
+  for(const button of box.querySelectorAll('#bonus-scene-pilot,#bonus-scene-all'))
+    button.disabled=running||!clips.length||!input.value.trim();
+  box.querySelector('#bonus-scene-stop').hidden=!running;
+  const progress=box.querySelector('progress');
+  progress.hidden=!running;
+  if(Number.isFinite(current?.progress))progress.value=current.progress;
+  else progress.removeAttribute('value');
+  const status=box.querySelector('#bonus-scene-status');
+  const message=current?.message||'';
+  if(status.textContent!==message)status.textContent=message;
+  if(running)box.open=true;
+}
+function bindWatchSceneScanner(panel,owner,selected){
+  const box=panel.querySelector('#bonus-scanner');
+  // Phone playback uses the active laptop's scan. Scanning requires the local files.
+  if(mobileNav.matches||typeof Worker==='undefined'){box.hidden=true;return ()=>{}}
+  const input=box.querySelector('#bonus-scene-target');
+  const refresh=()=>paintWatchSceneScanner(panel,owner,selected());
+  watchSceneRefreshers.set(panel,refresh);
+  const start=limit=>{
+    const target=input.value.trim(),clips=uniqueBonusVideos(selected()).slice(0,WATCH_MAX_FILES);
+    if(!navigator.locks){void scanWatchScenes(owner,target,clips,limit);return}
+    void navigator.locks.request('watch-scene-scan:'+owner,{ifAvailable:true},lock=>{
+      if(lock)return scanWatchScenes(owner,target,clips,limit);
+      if(watchSceneJob?.running)return;
+      watchSceneJob={owner,message:'A scan is already running in another tab.'};
+      refresh();
+    }).catch(()=>{box.querySelector('#bonus-scene-status').textContent='Could not start the scan. Try again.'});
+  };
+  input.oninput=refresh;
+  box.querySelector('#bonus-scene-pilot').onclick=()=>start(3);
+  box.querySelector('#bonus-scene-all').onclick=()=>start(Infinity);
+  box.querySelector('#bonus-scene-stop').onclick=()=>{
+    if(watchSceneJob?.owner===owner&&watchSceneJob.running)watchSceneJob.controller.abort();
+  };
+  if(watchSceneJob?.owner===owner&&watchSceneJob.running)input.value=watchSceneJob.target;
+  else void bonusClipStorage('readonly',store=>store.get([owner,WATCH_SCENE_PROFILE]),'scenes').then(row=>{
+    if(panel.isConnected&&owner===bonusQuizOwner()&&!input.value&&document.activeElement!==input&&typeof row?.target==='string'){
+      input.value=row.target;
+      refresh();
+    }
+  }).catch(()=>{});
+  return refresh;
+}
+async function scanWatchScenes(owner,target,clips,limit){
+  if(!target||!clips.length||watchSceneJob?.running||owner!==bonusQuizOwner())return;
+  const controller=new AbortController(),{signal}=controller;
+  const job=watchSceneJob={owner,target,controller,running:true,message:'Checking your previous scans…'};
+  let scanner;
+  const update=()=>watchSceneRefreshers.get(app.querySelector('#bonus-quiz'))?.();
+  const active=()=>{
+    if(owner!==bonusQuizOwner())controller.abort();
+    signal.throwIfAborted();
+  };
+  update();
+  try{
+    const {createSceneScanner,scanWatchVideo,SCENE_SCAN_VERSION}=await import('./js/watch-scene-scanner.js?v=1');
+    const rows=await watchSceneRecords(owner);
+    const byId=new Map(rows.map(row=>[row.id,row]));
+    const previous=byId.get(WATCH_SCENE_PROFILE);
+    const profile=previous?.target===target&&previous.version===SCENE_SCAN_VERSION?previous.profile:crypto.randomUUID();
+    const cached=clips.filter(clip=>{
+      const row=byId.get(watchSceneClipId(clip));
+      return row?.profile===profile&&watchSceneRecordMatches(row,clip);
+    });
+    const cachedIds=new Set(cached.map(watchSceneClipId));
+    const pending=clips.filter(clip=>!cachedIds.has(watchSceneClipId(clip))).slice(0,limit);
+    active();
+    if(!pending.length){job.message='The selected videos are already scanned for this description.';return}
+    job.message='Loading the scene matching model…';update();
+    scanner=createSceneScanner(signal);
+    await scanner.prepare(target,percent=>{
+      job.progress=percent/100;
+      job.message=`Loading the scene matching model… ${percent}%`;update();
+    });
+    let scanned=0,matched=0,unreadable=0;
+    for(const clip of pending){
+      active();
+      const finished=scanned+unreadable;
+      job.progress=finished/pending.length;
+      job.message=`Scanning video ${finished+1} of ${pending.length}…`;
+      update();
+      let moments;
+      try{
+        moments=await scanWatchVideo(clip.file,scanner,signal,fraction=>{
+          job.progress=(finished+fraction)/pending.length;update();
+        });
+      }catch(error){
+        if(signal.aborted||error?.name!=='NotReadableError')throw error;
+        unreadable++;continue;
+      }
+      active();
+      await bonusClipStorage('readwrite',store=>{
+        store.put({owner,id:WATCH_SCENE_PROFILE,target,version:SCENE_SCAN_VERSION,profile});
+        store.put({owner,id:watchSceneClipId(clip),profile,size:clip.file.size,modified:clip.file.lastModified,moments});
+      },'scenes');
+      scanned++;
+      if(moments.length)matched++;
+    }
+    job.message=`${scanned} scanned · ${matched} with matches${cached.length?' · '+cached.length+' reused':''}${unreadable?' · '+unreadable+' unreadable':''}.`;
+  }catch(error){
+    job.message=signal.aborted?'Scan stopped. Completed videos are saved.':
+      error?.message||'Could not scan your videos. Try again.';
+  }finally{
+    scanner?.stop();job.running=false;update();
+  }
+}
 async function readWatchSceneIndexes(clips,owner,signal){
+  const rows=await watchSceneRecords(owner);
+  const profile=rows.find(row=>row.id===WATCH_SCENE_PROFILE);
+  if(profile?.profile){
+    const byId=new Map(rows.filter(row=>row.profile===profile.profile).map(row=>[row.id,row]));
+    const browser=new Map();
+    for(const clip of clips){
+      const id=watchSceneClipId(clip);
+      const row=byId.get(id);
+      if(watchSceneRecordMatches(row,clip))browser.set(id,row.moments);
+    }
+    signal.throwIfAborted();
+    if(browser.size)return {browser};
+    throw new Error('Scan these videos in Smart Watch Folder on your laptop, then try again.');
+  }
   const entries=(await loadBonusFolders(owner)).entries;
   const usedSources=new Set(clips.map(clip=>clip.sourceId));
   const indexes=new Map();
@@ -16385,11 +16541,12 @@ async function readWatchSceneIndexes(clips,owner,signal){
     }catch{}
   }));
   signal.throwIfAborted();
-  if(!indexes.size)throw new Error('Run the scene scanner on a linked folder on the laptop, then try again.');
-  return indexes;
+  if(!indexes.size)throw new Error('Scan these videos in Smart Watch Folder on your laptop, then try again.');
+  return {folders:indexes};
 }
 function watchIndexedMoments(clip,indexes){
-  const index=indexes?.get(clip.sourceId);
+  if(indexes?.browser)return indexes.browser.get(watchSceneClipId(clip))||[];
+  const index=indexes?.folders?.get(clip.sourceId);
   if(!index||!clip.watchFolder)return [];
   const path=clip.watchFolder.slice(index.root.length+1);
   const key=path?path+'/'+clip.file.name:clip.file.name;
@@ -17292,7 +17449,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=56; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=57; // Keep in step with the app shell cache in sw.js.
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
 const UPD_AUTO_KEY='rq-auto-update-enabled';
 const updAutoOn=()=>ls.get(UPD_AUTO_KEY,false)===true;
@@ -25815,6 +25972,10 @@ const OPEN_VIEWS=['games','chess','guess','arcade','help'];
 function signedOutVisitor(){try{return !!GATE&&(!SY.user||SY.user.isAnonymous)&&!GUEST}catch(e){return false}}
 function updateAppView(){
   if(watchLive&&watchLive.owner!==watchLiveOwner())watchLiveClose();
+  if(watchSceneJob&&watchSceneJob.owner!==bonusQuizOwner()){
+    watchSceneJob.controller?.abort();
+    watchSceneJob=null;
+  }
   if(VIEW!=='arcade'||ARC.game!=='rhythm')rhStop();
   if(VIEW!=='arcade'||ARC.game!=='karaoke'){
     if(KK.run)kkStop();
@@ -27704,6 +27865,7 @@ async function syncDeleteAccount(){
   catch(e){syncStatus('Account not deleted: Google sign-in was cancelled.');return}
   syncStatus('Deleting your account…');
   clearTimeout(SY.timer);syncStop();watchLiveClose();
+  watchSceneJob?.controller?.abort();watchSceneJob=null;
   try{
     const docs=(await Promise.all(['kv','watchRooms'].map(name=>fs.getDocs(fs.collection(db,'users',user.uid,name))))).flatMap(result=>result.docs);
     for(let i=0;i<docs.length;i+=400){const b=fs.writeBatch(db);docs.slice(i,i+400).forEach(d=>b.delete(d.ref));await b.commit()}
