@@ -13771,7 +13771,7 @@ function mangaPage(){
   }
 
   app.innerHTML=`<div class="mg-head">
-    ${MG.activeSrc?`<button type="button" class="backbtn" data-a="mg-src-back" title="Back to Sources" aria-label="Back to Sources">${ic('chevl')}</button>`:`<button type="button" class="chip" data-a="mg-exit" title="Back to LockInLah">${ic('chevl')}<span>Back</span></button>`}
+    ${MG.activeSrc?`<button type="button" class="backbtn" data-a="mg-src-back" title="Back to Sources" aria-label="Back to Sources">${ic('chevl')}</button>`:`<button type="button" class="backbtn" data-a="mg-exit" title="Back" aria-label="Back">${ic('chevl')}</button>`}
     <h2>${esc(headTitle)}</h2>
   </div>
   ${body}
