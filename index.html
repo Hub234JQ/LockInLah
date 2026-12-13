@@ -11437,7 +11437,7 @@ function mgDexTitle(attr){
 }
 function mgDexCover(m){
   const c=(m.relationships||[]).find(r=>r.type==='cover_art')?.attributes?.fileName;
-  return c?mgImgProxy(`https://uploads.mangadex.org/covers/${m.id}/${c}.256.jpg`):'';
+  return c?`https://uploads.mangadex.org/covers/${m.id}/${c}.256.jpg`:'';
 }
 async function mgFillAniListCovers(items){
   const ids=[...new Set(items.map(m=>m.alId).filter(Boolean))];
@@ -12727,7 +12727,8 @@ function mgCoverHTML(m){
   const cov=mgSafeUrl(m.cover);
   const ph=`<span class="mg-cov-ph"><span>${esc(m.title)}</span></span>`;
   if(!cov)return ph;
-  const url=mgHostIs(cov,'uploads.mangadex.org')&&!mgHostIs(cov,'workers.dev')?mgImgProxy(cov):cov;
+  /* MangaDex blocks Cloudflare, but serves covers directly when no Referer is sent (img has referrerpolicy=no-referrer) */
+  const url=cov;
   return `<img class="mg-cov" src="${esc(url)}" alt="${esc(m.title)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.outerHTML='<span class=mg-cov-ph><span>'+this.alt.replace(/</g,'&lt;')+'</span></span>'">`;
 }
 /* source browse: spotlight + Top 10 row for Popular, then the full grid that keeps loading as you scroll */
