@@ -170,6 +170,7 @@ h1:focus,h2:focus,h3:focus,[tabindex="-1"]:focus{outline:none}.start-timer b{dis
   .nav-editing .nav-destinations .nav-del{position:absolute;top:50%;right:3px;transform:translateY(-50%);width:24px;height:26px;min-height:0;padding:0;flex:none;border-radius:7px;border:0;background:none;color:var(--mut);display:grid;place-items:center;font-size:12px;line-height:1;cursor:pointer}
   .nav-editing .nav-destinations .nav-del:hover{background:var(--no);color:#fff}
   .nav-editing .nav-dragging{opacity:.35;transform:scale(.95);animation:none!important}
+  .aw-yt-eps{margin:0 0 12px}.aw-yt-eps .aw-eps{display:flex;flex-wrap:wrap;gap:6px}
   .mg-shelves{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}.mg-shelves .mut{font-size:.85em;margin-left:2px}
   .mg-shelf-form{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}.mg-shelf-form input{flex:1 1 180px;min-width:0}
   .mg-shelf-pick{display:inline-flex;align-items:center;gap:6px}.mg-shelf-pick select{max-width:160px}
@@ -11267,6 +11268,15 @@ const MG_WORKER_CODE=`export default {
       out.headers.set("Access-Control-Allow-Origin", "*");
       return out;
     }
+    const yt = u.searchParams.get("yt") || "";
+    if (yt) {
+      const r = await fetch("https://www.youtube.com/results?sp=EgIQAQ%253D%253D&search_query=" + encodeURIComponent(yt.slice(0, 120)), { headers: { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120.0.0.0", "Accept-Language": "en-US,en;q=0.9" } });
+      const h = await r.text(), list = [];
+      const m = h.match(/var ytInitialData = (\\{[\\s\\S]*?\\});<\\/script>/);
+      const walk = o => { if (!o || typeof o !== "object" || list.length > 60) return; if (o.videoRenderer) { const v = o.videoRenderer; list.push({ id: v.videoId, title: (v.title && v.title.runs || []).map(x => x.text).join(""), ch: (v.ownerText && v.ownerText.runs && v.ownerText.runs[0].text) || "", len: (v.lengthText && v.lengthText.simpleText) || "" }); return; } for (const k in o) walk(o[k]); };
+      if (m) { try { walk(JSON.parse(m[1])); } catch (e) {} }
+      return new Response(JSON.stringify(list), { headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*", "Cache-Control": "public, max-age=3600" } });
+    }
     const mp = u.searchParams.get("mp") || "";
     if (mp) {
       if (!mp.startsWith("/")) return new Response("Bad mp", { status: 400 });
@@ -13884,12 +13894,38 @@ async function awLicensedEpisodes(item){
     if(VIEW==='anime-watch')animeWatchPage();
   }catch{}
 }
+async function awFindYtEpisodes(item){
+  const px=mgProxy();AW.ytEps=[];AW.ytFull=[];AW.ytEpsMsg='';
+  if(!px){AW.ytEpsMsg='Set up the Manga Worker (Manga → More) to find free YouTube episodes.';return}
+  AW.ytEpsBusy=true;
+  const norm=t=>String(t||'').toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g,' ').trim();
+  const names=[item.title,item.romaji,item.english].filter(Boolean).map(norm);
+  try{
+    const qs=[item.title+' episode Muse Asia',item.title+' episode Ani-One',item.title+' English Sub Muse Asia',...(item.romaji&&item.romaji!==item.title?[item.romaji+' episode']:[])];
+    const all=(await Promise.allSettled(qs.map(q=>fetch(px+'/?yt='+encodeURIComponent(q),{signal:AbortSignal.timeout(12000)}).then(r=>r.ok?r.json():[])))).flatMap(x=>x.status==='fulfilled'&&Array.isArray(x.value)?x.value:[]);
+    if(AW.sel!==item)return;
+    const byEp=new Map(),full=new Map();
+    for(const v of all){
+      if(!/muse|ani-one|anione/i.test(v.ch))continue;
+      const t=norm(v.title);if(!names.some(n=>n&&t.includes(n.split(' ').slice(0,3).join(' '))))continue;
+      if(/trailer|\bpv\b|preview|recap|highlight|opening|ending|clip/i.test(v.title))continue;
+      if(/complete series|full series|全集/i.test(v.title)){if(!/dub/i.test(v.title)&&!full.has(v.id))full.set(v.id,{id:v.id,title:v.title,len:v.len});continue}
+      const dub=/\bdub/i.test(v.title);
+      const em=v.title.match(/(?:\bep(?:isode)?\.?\s*|#|第)(\d{1,4})/i);if(!em)continue;
+      const ep=+em[1],had=byEp.get(ep);if(!had||(had.dub&&!dub))byEp.set(ep,{ep,id:v.id,title:v.title,ch:v.ch,len:v.len,dub});
+    }
+    AW.ytEps=[...byEp.values()].sort((a,b)=>a.ep-b.ep);AW.ytFull=[...full.values()].slice(0,3);
+    if(!AW.ytEps.length&&!AW.ytFull.length)AW.ytEpsMsg=all.length?'No free full episodes found on Muse Asia or Ani-One for this anime. It may be region-locked or not uploaded.':'YouTube search did not answer. Update the Manga Worker code (Manga → More) and try again.';
+  }catch{AW.ytEpsMsg='YouTube search failed. Try again later.'}
+  finally{if(AW.sel===item){AW.ytEpsBusy=false;if(VIEW==='anime-watch')animeWatchPage()}}
+}
 async function awOpenDetail(item){
   awResetPlayback();++AW.episodeRequest;
   AW.sel=item;AW.eps=[];AW.licensed=[];AW.epBusy=false;AW.epErr='';AW.themes=[];AW.ytId='';AW.ytList='';AW.videoInput='';
   AW.streamMode=item.trailer?'trailer':'clips';
   animeWatchPage();window.scrollTo(0,0);
   void awLicensedEpisodes(item);
+  void awFindYtEpisodes(item);
   if(awApi())void awFetchEpisodes(item);
   try{
     const r=await fetch('https://api.animethemes.moe/anime?q='+encodeURIComponent(item.romaji||item.title)+'&include=animethemes.song,animethemes.animethemeentries.videos&page[size]=2',{signal:AbortSignal.timeout(8000)});
@@ -14644,6 +14680,7 @@ function animeWatchPage(){
     const crUrl='https://www.crunchyroll.com/search?q='+encodeURIComponent(m.title);
     const fullEpisodes=`<section class="zone aw-episode-options">
       <h3>Full episodes</h3>
+      <div class="aw-yt-eps">${AW.ytEpsBusy?'<p class="mut">Finding free episodes on Muse Asia and Ani-One…</p>':AW.ytEps?.length||AW.ytFull?.length?`<p class="mut" style="margin:0 0 8px">Free on YouTube (official uploads; subtitles are built in or under CC). Some may be blocked in your country.</p><div class="aw-eps">${(AW.ytFull||[]).map((e,i)=>`<button type="button" class="chip${AW.ytId===e.id?' on':''}" data-a="aw-yt-full" data-v="${i}" title="${esc(e.title)}">${/season\s*(\d+)/i.test(e.title)?'Season '+e.title.match(/season\s*(\d+)/i)[1]:'Complete series'}${e.len?` <span class="mut">${esc(e.len)}</span>`:''}</button>`).join('')}${AW.ytEps.map((e,i)=>`<button type="button" class="chip${AW.ytId===e.id?' on':''}" data-a="aw-yt-ep" data-v="${i}" title="${esc(e.title)} · ${esc(e.ch)}">Ep ${e.ep}${e.len?` <span class="mut">${esc(e.len)}</span>`:''}</button>`).join('')}</div>`:AW.ytEpsMsg?`<p class="mut">${esc(AW.ytEpsMsg)}</p>`:''}</div>
       ${AW.licensed.length?`<details><summary>Listed streaming episodes (${AW.licensed.length})</summary><div class="aw-eps">${AW.licensed.map((episode,i)=>awYouTube(episode.url)
         ?`<button type="button" class="chip" data-a="aw-licensed-play" data-v="${i}">${esc(episode.title)} · YouTube</button>`
         :`<a class="chip" href="${esc(episode.url)}" target="_blank" rel="noopener noreferrer">${esc(episode.title)} · ${esc(episode.site)} ↗</a>`).join('')}</div></details>`:''}
@@ -14748,6 +14785,10 @@ function awAction(a,b){
     animeWatchPage();return;
   }
   if(a==='aw-mode-trailer'){awResetPlayback();AW.streamMode='trailer';animeWatchPage();return}
+  if(a==='aw-yt-ep'||a==='aw-yt-full'){
+    const e=(a==='aw-yt-full'?AW.ytFull:AW.ytEps)?.[Number(v)];if(e){awPlayVideoInput('https://www.youtube.com/watch?v='+e.id);window.scrollTo({top:0,behavior:'smooth'})}
+    return;
+  }
   if(a==='aw-licensed-play'){
     const episode=AW.licensed[Number(v)];if(episode)awPlayVideoInput(episode.url);
     return;
