@@ -11445,17 +11445,25 @@ function mgAllSources(){
 const MG_OTHER_SOURCE={id:'other',name:'Other',short:'OT',lang:'Private catalog',color:'#c084fc',svg:'<path d="M4 6h16v13H4zM8 3h8M8 10h8M8 14h5"/>'};
 const mgOtherOwner=()=>canMediaAdmin()?bonusQuizOwner():'';
 const mgOtherKey=(owner,part)=>'lil-private-manga:'+owner+':'+part;
+const mgOtherRetired=url=>/^(?:www\.)?themanga\.net$/i.test(awWebUrl(url)?.hostname||'');
+function mgOtherAvailableConfig(config){
+  const hidePrimary=config.hidePrimary||mgOtherRetired(config.additional);
+  return {...config,hidePrimary,
+    provider:mgOtherRetired(config.provider)?'':config.provider,
+    additional:mgOtherRetired(config.additional)?'':config.additional,
+    reader:mgOtherRetired(config.reader)?'':config.reader};
+}
 function mgOtherConfig(owner=mgOtherOwner()){
   if(!owner)return {};
-  const config=ls.get(mgOtherKey(owner,'connection'),{});
+  const config=mgOtherAvailableConfig(ls.get(mgOtherKey(owner,'connection'),{}));
   const reading=readMediaDirectory(owner).reading;
   const imported=Array.isArray(reading)?reading.find(row=>/^hentai\s*kisu$/i.test(String(row?.name||'').trim()))?.url:'';
   const gallery=awWebUrl(ls.get(mgOtherKey(owner,'gallery'),imported||''));
-  return {...config,gallery:gallery?.protocol==='https:'&&!gallery.port?gallery.origin:''};
+  return {...config,gallery:gallery?.protocol==='https:'&&!gallery.port&&!mgOtherRetired(gallery.href)?gallery.origin:''};
 }
 const mgOtherFormats=config=>[
   ...(config.endpoint&&config.additional?[['serial',config.additional]]:[]),
-  ...(config.endpoint&&config.provider&&(!config.additional||config.showFirst)?[['primary',config.provider]]:[]),
+  ...(config.endpoint&&config.provider&&(config.showFirst||(!config.additional&&!config.hidePrimary))?[['primary',config.provider]]:[]),
   ...(config.gallery?[['gallery',config.gallery]]:[]),
   ...(config.endpoint&&config.reader?[['reader',config.reader]]:[])
 ];
@@ -11599,13 +11607,12 @@ async function mgLoadOtherChapters(){
 }
 function mgOtherSetupHTML(config){
   const reading=readMediaDirectory(mgOtherOwner()).reading;
-  const providers=Array.isArray(reading)?reading.filter(row=>awWebUrl(row?.url)?.protocol==='https:'):[];
-  const draft=ls.get(mgOtherKey(mgOtherOwner(),'draft'),{});
-  return `<p class="mut">Configure the sources shown under Manga → Other.</p>
+  const providers=Array.isArray(reading)?reading.filter(row=>awWebUrl(row?.url)?.protocol==='https:'&&!mgOtherRetired(row?.url)):[];
+  const draft=mgOtherAvailableConfig(ls.get(mgOtherKey(mgOtherOwner(),'draft'),{}));
+  return `<p class="mut">Open the catalog to browse and read. Change the connection here if you switch Workers.</p>
     <div class="mg-setup-row">
       <input type="url" id="mg-other-endpoint" aria-label="Private Worker URL" placeholder="https://your-worker.workers.dev" value="${esc(config.endpoint||'')}">
       <button type="button" class="btn" data-a="mg-other-connect">Save</button>
-      <button type="button" class="btn alt" data-a="mg-other-copy">Copy Worker code</button>
       ${mgOtherFormats(config).length?'<button type="button" class="chip" data-a="mg-pick-src" data-v="other">Open catalog</button>':''}
     </div>
     <p class="mut" id="mg-other-status" role="status">${esc(MG.otherSetupMsg||'')}</p>
@@ -11618,7 +11625,7 @@ function mgOtherSetupHTML(config){
         <datalist id="mg-other-providers">${providers.map(row=>`<option value="${esc(row.url)}">${esc(row.name)}</option>`).join('')}</datalist>
         <label for="mg-other-additional">Second catalog homepage (optional)</label>
         <input type="url" id="mg-other-additional" list="mg-other-providers" placeholder="Paste the second provider’s HTTPS homepage" value="${esc(draft.additional??config.additional??'')}">
-        <label><input type="checkbox" id="mg-other-show-first" ${config.showFirst?'checked':''} style="width:auto;margin-right:6px">Show first catalog when both are connected</label>
+        <label><input type="checkbox" id="mg-other-show-first" ${config.showFirst?'checked':''} style="width:auto;margin-right:6px">Show first catalog alongside other sources</label>
         <label for="mg-other-reader">Additional reader homepage (optional)</label>
         <input type="url" id="mg-other-reader" list="mg-other-providers" placeholder="Paste the reader catalog’s HTTPS homepage" value="${esc(draft.reader??config.reader??'')}">
       </details>
@@ -11629,7 +11636,9 @@ function mgOtherSetupHTML(config){
           <button type="button" class="chip" data-a="mg-gallery-save">Save gallery</button>
         </div>
       </details>
+      <button type="button" class="chip" data-a="mg-other-copy">Copy Worker code</button>
       <button type="button" class="chip" data-a="mg-other-rotate">Copy with fresh key</button>
+      <p class="mut">Deploy copied code in your <a href="https://dash.cloudflare.com/" target="_blank" rel="noopener noreferrer">Cloudflare Worker</a> when setting up a new connection or changing the Worker code.</p>
     </details>`;
 }
 function mgWorkerSettingsHTML(online){
@@ -11661,7 +11670,7 @@ function mgWorkerSettingsHTML(online){
           ${online?'<button type="button" class="btn alt" data-a="mg-proxy-clear">Remove</button>':''}
         </div>
         <p class="mut" id="mg-online-worker-status" role="status">${esc(MG.setupMsg)}</p>`:''}
-      ${active?'<p class="mut">Paste copied code into your <a href="https://dash.cloudflare.com/" target="_blank" rel="noopener noreferrer">Cloudflare Worker</a> and deploy before saving the URL.</p>':''}
+      ${active==='online'?'<p class="mut">Paste copied code into your <a href="https://dash.cloudflare.com/" target="_blank" rel="noopener noreferrer">Cloudflare Worker</a> and deploy before saving the URL.</p>':''}
     </div>
   </section>`;
 }
@@ -11673,7 +11682,7 @@ async function mgOtherSetupAction(action,button){
   const endpointInput=document.getElementById('mg-other-endpoint').value;
   const showFirst=document.getElementById('mg-other-show-first').checked;
   const key=mgOtherKey(owner,'connection'),draftKey=mgOtherKey(owner,'draft');
-  const saved=mgOtherConfig(owner),draft=ls.get(draftKey,{});
+  const saved=mgOtherConfig(owner),draft=mgOtherAvailableConfig(ls.get(draftKey,{}));
   button.disabled=true;
   try{
     const code=await mgOtherModule();
@@ -11681,6 +11690,7 @@ async function mgOtherSetupAction(action,button){
       const raw=document.getElementById('mg-gallery-origin')?.value.trim()||'';
       const origin=code.privateMangaOrigin(raw);
       if(raw&&!origin)throw new Error('Enter the gallery catalog’s HTTPS homepage.');
+      if(mgOtherRetired(origin))throw new Error('This source was removed from Other.');
       if(origin&&!code.privateGalleryCatalog(await mgGalleryFetch(origin,'/'),origin).length)throw new Error('The gallery catalog returned no titles.');
       if(owner!==mgOtherOwner()||!status.isConnected)return;
       ls.set(mgOtherKey(owner,'gallery'),origin);
@@ -11692,6 +11702,7 @@ async function mgOtherSetupAction(action,button){
     const readerInput=document.getElementById('mg-other-reader').value.trim();
     const reader=readerInput?code.privateMangaOrigin(readerInput):'';
     const origins=[provider,additional,reader].filter(Boolean);
+    if(origins.some(mgOtherRetired))throw new Error('This source was removed from Other.');
     if((!provider&&!reader)||(providerInput.trim()&&!provider)||(additionalInput&&!additional)||
        (readerInput&&!reader)||new Set(origins).size!==origins.length)throw new Error('Enter a different HTTPS homepage for each catalog.');
     if(owner!==mgOtherOwner()||!status.isConnected)return;
@@ -11708,8 +11719,10 @@ async function mgOtherSetupAction(action,button){
       if(!endpoint||!new URL(endpoint).hostname.endsWith('.workers.dev'))throw new Error('Enter your HTTPS workers.dev address.');
       if(!token)throw new Error('Copy and deploy the Worker code first.');
       status.textContent='Checking the connection…';
-      const config={provider,additional,reader,endpoint,token,showFirst};
-      const formats=[...(provider?['primary']:[]),...(additional?['serial']:[]),...(reader?['reader']:[])];
+      const hidePrimary=!!saved.hidePrimary&&saved.provider===provider;
+      const config={provider,additional,reader,endpoint,token,showFirst,hidePrimary};
+      const formats=mgOtherFormats(config).map(([format])=>format);
+      if(!formats.length)throw new Error('Enable a catalog to connect.');
       await Promise.all(formats.map(async format=>{
         const serial=format==='serial';
         const origin=mgOtherOrigin(config,format);
@@ -12382,6 +12395,7 @@ async function mgFetchChPages(ch){
   if(ch.src==='other'){
     if(!mgOtherItemAllowed(ch))throw new Error('Sign in as the owner to read this chapter.');
     const config=mgOtherConfig(ch.owner),parse=await mgOtherModule();
+    if(!mgOtherOrigin(config,ch.format))throw new Error('This catalog is no longer connected.');
     if(ch.format==='gallery'){
       const html=await mgGalleryFetch(config.gallery,'/read/'+ch.slug);
       const pages=parse.privateGalleryPages(html);
