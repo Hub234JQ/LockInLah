@@ -1614,6 +1614,21 @@ body.chat-open #menufab:not(.open){z-index:40}
 .utility-dock #timer-panel .timer-options,.utility-dock #calc-panel .calc-msg:empty{display:none}
 .utility-dock #calc-panel .calc-pad{gap:4px}
 .utility-dock #calc-panel .calc-pad button{min-height:34px;padding:4px;font-size:14px}
+.aw-tabs{display:flex;flex-wrap:wrap}
+.aw-episode-options,.media-directory{display:grid;gap:10px}
+.aw-episode-options h3,.media-directory h3,.media-directory p{margin:0}
+.aw-episode-options summary{cursor:pointer;margin-bottom:6px}
+.aw-shell #aw-playback-status{margin:0}
+.aw-video-form{display:flex;gap:8px;flex-wrap:wrap}
+.aw-video-form input{flex:1 1 180px;min-width:0}
+.aw-file-row,.media-directory>.row{flex-wrap:wrap}
+.media-directory{margin-top:12px}
+.media-directory-heading{justify-content:space-between}
+.media-directory-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,175px),1fr));gap:8px}
+.media-directory-link{display:grid;gap:3px;padding:10px 12px;background:var(--bg);border:1px solid var(--line);border-radius:10px;color:var(--ink);text-decoration:none;overflow-wrap:anywhere}
+.media-directory-link:hover{border-color:var(--co)}
+.media-directory-link small{color:var(--mut)}
+.media-directory-link[hidden]{display:none}
 .music-compact-title,.music-art-placeholder{display:none}
 .music-pinned .music-panel-title{display:none}
 .music-pinned .music-compact-title{display:inline}
@@ -12108,31 +12123,69 @@ async function mgOpenChapter(idx){
   }
   mgRenderReader();
 }
+let mgLocalRequest=0;
+async function mgLocalPdfPages(file,request,savePage){
+  if(!PDFJS){
+    PDFJS=await import('https://cdn.jsdelivr.net/npm/pdfjs-dist@4.4.168/build/pdf.min.mjs');
+    PDFJS.GlobalWorkerOptions.workerSrc='https://cdn.jsdelivr.net/npm/pdfjs-dist@4.4.168/build/pdf.worker.min.mjs';
+  }
+  const task=PDFJS.getDocument({data:await file.arrayBuffer(),isEvalSupported:false});
+  const canvas=document.createElement('canvas');
+  try{
+    const pdf=await task.promise;
+    for(let index=1;index<=pdf.numPages;index++){
+      if(request!==mgLocalRequest||VIEW!=='manga')return;
+      const status=document.getElementById('mg-local-status');
+      if(status)status.textContent=`Opening PDF · page ${index} of ${pdf.numPages}`;
+      const page=await pdf.getPage(index);
+      const base=page.getViewport({scale:1});
+      const viewport=page.getViewport({scale:Math.min(2,1600/Math.max(base.width,base.height))});
+      canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);
+      try{
+        await page.render({canvasContext:canvas.getContext('2d',{alpha:false}),viewport}).promise;
+        const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.88));
+        if(!blob)throw new Error('Could not render a PDF page.');
+        savePage(blob);
+      }finally{page.cleanup()}
+    }
+  }finally{canvas.width=canvas.height=0;await task.destroy()}
+}
 async function mgOpenLocalFiles(fileList){
   const files=[...fileList||[]];if(!files.length)return;
+  const request=++mgLocalRequest;
   mgClearBlobs();
   const nat=(a,b)=>a.localeCompare(b,undefined,{numeric:true,sensitivity:'base'});
-  const imgs=[],zipFile=files.find(f=>/\.(cbz|zip)$/i.test(f.name));
+  const imgs=[],zipFile=files.find(f=>/\.(cbz|zip)$/i.test(f.name)),pdfFile=files.find(f=>/\.pdf$/i.test(f.name));
+  const savePage=blob=>imgs.push(URL.createObjectURL(blob));
   let title='Local chapter';
   try{
-    if(zipFile){
+    if(pdfFile){
+      title=pdfFile.name.replace(/\.pdf$/i,'');
+      const status=document.getElementById('mg-local-status');
+      if(status)status.textContent='Opening PDF…';
+      await mgLocalPdfPages(pdfFile,request,savePage);
+    }else if(zipFile){
       title=zipFile.name.replace(/\.(cbz|zip)$/i,'');
       if(!JSZIP)JSZIP=(await import('https://cdn.jsdelivr.net/npm/jszip@3.10.1/+esm')).default;
       const zip=await JSZIP.loadAsync(await zipFile.arrayBuffer());
       const names=Object.keys(zip.files).filter(k=>!zip.files[k].dir&&/\.(jpe?g|png|webp|gif|avif)$/i.test(k)&&!k.startsWith('__MACOSX')).sort(nat);
-      for(const n of names){const blob=await zip.files[n].async('blob');const u=URL.createObjectURL(blob);MG.blobs.push(u);imgs.push(u)}
+      for(const n of names)savePage(await zip.files[n].async('blob'));
     }else{
       const imgFiles=files.filter(f=>/\.(jpe?g|png|webp|gif|avif)$/i.test(f.name)).sort((a,b)=>nat(a.webkitRelativePath||a.name,b.webkitRelativePath||b.name));
       if(imgFiles[0]?.webkitRelativePath)title=imgFiles[0].webkitRelativePath.split('/')[0]||title;
-      for(const f of imgFiles){const u=URL.createObjectURL(f);MG.blobs.push(u);imgs.push(u)}
+      for(const f of imgFiles)savePage(f);
     }
-    if(!imgs.length){MG.err='No images found in that file or folder.';mangaPage();return}
+    if(request!==mgLocalRequest||VIEW!=='manga')return;
+    if(!imgs.length)throw new Error('No readable pages were found.');
+    MG.blobs=imgs.slice();
     MG.err='';MG.lastLocal=title;
     mgPush('reader');
     MG.reader={manga:{id:'local',title},chIdx:-1,ch:{id:'local',ch:'',title:imgs.length+' pages'},pages:imgs,page:0,loading:false,err:'',local:true};
     MG.uiHide=false;MG.setOpen=false;
     mgRenderReader();
-  }catch(e){MG.err='Could not open local manga: '+(e.message||e);mangaPage()}
+  }catch(e){
+    if(request===mgLocalRequest&&VIEW==='manga'){MG.err='Could not open local manga: '+(e.message||e);mangaPage()}
+  }finally{if(MG.blobs[0]!==imgs[0])for(const url of imgs)URL.revokeObjectURL(url)}
 }
 const MG_VO_SVG=on=>on?'<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="3"/></svg>':'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>';
 const MG_BGM={ctx:null,gain:null,timer:null,nodes:[],mode:'off'};
@@ -12972,6 +13025,71 @@ function mgActivityUpdates(lib){
       }).join('')}</div>`).join(''):`<div class="zone mg-activity-empty"><p class="mut">${empty}</p>${lib.length?'':'<button type="button" class="btn" data-a="mg-tab" data-v="browse">Browse sources</button>'}</div>`}
   </section>`;
 }
+const MEDIA_DIRECTORY={
+  anime:{title:'Anime streaming sites',path:'anime'},
+  hentai:{title:'Hentai streaming sites',path:'hentai'},
+  reading:{title:'Hentai reading sites',path:'hentairead'},
+};
+const mediaDirectoryKey=owner=>'rq-private-media-directory:'+owner;
+function readMediaDirectory(owner){
+  try{return JSON.parse(localStorage.getItem(mediaDirectoryKey(owner)))||{}}
+  catch{return {}}
+}
+function mediaDirectoryHTML(kind){
+  const owner=bonusQuizOwner(),category=MEDIA_DIRECTORY[kind];
+  if(!owner||!category)return '';
+  const rows=readMediaDirectory(owner)[kind];
+  const links=(Array.isArray(rows)?rows:[]).flatMap(row=>{
+    const url=awWebUrl(row?.url);
+    return url?.protocol==='https:'&&typeof row.name==='string'?[{name:row.name,url}]:[];
+  });
+  return `<section class="zone media-directory" data-media-directory data-directory-kind="${kind}" aria-labelledby="media-directory-title">
+    <div class="row media-directory-heading"><h3 id="media-directory-title">${category.title}</h3>${kind==='anime'?'':'<span class="mut">18+</span>'}</div>
+    <div class="row">
+      <button type="button" class="chip" data-media-choose>Import EverythingMoe workbook</button><input data-media-file type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
+      <a class="chip" href="https://everythingmoe.com/section/${category.path}" target="_blank" rel="noopener noreferrer">Open EverythingMoe ↗</a>
+      ${kind==='reading'?'<button type="button" class="chip" data-a="mg-open-local">Open a local chapter</button>':''}
+    </div>
+    <p class="mut" data-media-status role="status">${links.length?`${links.length} saved in this browser. Sites open in a new tab.`:'Import your workbook to browse its links here.'}</p>
+    ${links.length?`<input type="search" data-media-filter aria-label="Find a site" placeholder="Find a site">
+      <div class="media-directory-grid">${links.map(({name,url})=>`<a href="${esc(url.href)}" target="_blank" rel="noopener noreferrer" class="media-directory-link"><b>${esc(name)} ↗</b><small>${esc(url.hostname)}</small></a>`).join('')}</div>
+      <p class="mut" data-media-empty hidden>No sites match.</p>`:''}
+  </section>`;
+}
+function bindMediaDirectory(){
+  const panel=app.querySelector('[data-media-directory]');
+  if(!panel)return;
+  const owner=bonusQuizOwner();
+  const fileInput=panel.querySelector('[data-media-file]');
+  const choose=panel.querySelector('[data-media-choose]');
+  choose.onclick=()=>fileInput.click();
+  const status=panel.querySelector('[data-media-status]');
+  const filter=panel.querySelector('[data-media-filter]');
+  if(filter)filter.oninput=()=>{
+    const search=filter.value.trim().toLowerCase();
+    const links=[...panel.querySelectorAll('.media-directory-link')];
+    links.forEach(link=>{link.hidden=!link.textContent.toLowerCase().includes(search)});
+    panel.querySelector('[data-media-empty]').hidden=links.some(link=>!link.hidden);
+  };
+  fileInput.onchange=async()=>{
+    const file=fileInput.files?.[0];
+    if(!file||!owner)return;
+    const view=VIEW;
+    choose.disabled=true;status.textContent='Reading your workbook…';
+    try{
+      if(!JSZIP)JSZIP=(await import('https://cdn.jsdelivr.net/npm/jszip@3.10.1/+esm')).default;
+      const {readMediaDirectoryWorkbook}=await import('./js/media-directory-workbook.js');
+      const sections=await readMediaDirectoryWorkbook(file,JSZIP);
+      if(owner!==bonusQuizOwner())return;
+      localStorage.setItem(mediaDirectoryKey(owner),JSON.stringify({...readMediaDirectory(owner),...sections}));
+      if(panel.isConnected&&VIEW===view){
+        if(view==='manga')mangaPage();else animeWatchPage();
+      }
+    }catch(error){
+      if(panel.isConnected)status.textContent=error?.message||'Could not import this workbook.';
+    }finally{fileInput.value='';choose.disabled=false}
+  };
+}
 function mangaPage(){
   VIEW='manga';queueMicrotask(mgWatchMore);
   if(!canMediaAdmin()){document.body.classList.remove('mg-shell');app.innerHTML='<section class="zone feat-off"><h2>Admin only</h2><p class="mut">Manga is only available to admins.</p><button class="btn" data-a="overview">Back to Project</button></section>';return}
@@ -13153,7 +13271,7 @@ function mangaPage(){
       </div>`})()}
       <div class="mg-more-row">
         <div class="mg-more-top">
-          <div><b>Local CBZ / Folder</b><div class="mut" style="font-size:12.5px;margin-top:2px">Read downloaded chapters offline.</div></div>
+          <div><b>Local PDF / CBZ / Folder</b><div class="mut" style="font-size:12.5px;margin-top:2px">Read downloaded chapters offline.</div></div>
           <button type="button" class="chip" data-a="mg-open-local">Open</button>
         </div>
       </div>
@@ -13184,13 +13302,14 @@ function mangaPage(){
         <b>Read offline manga</b>
         <p class="mut" style="margin:0;font-size:13px;max-width:310px">Open downloaded manga chapters directly in the reader — nothing is uploaded.</p>
         <div class="mg-steps">
-          <div class="mg-step"><b>1. Pick files</b>Choose a <code>.cbz</code> / <code>.zip</code> archive or a folder of page images.</div>
+          <div class="mg-step"><b>1. Pick files</b>Choose a PDF, a CBZ or ZIP archive, or a folder of page images.</div>
           <div class="mg-step"><b>2. Read smoothly</b>Vertical scroll, RTL or LTR with saved zoom &amp; swipe support.</div>
         </div>
         <div class="mg-local-btns">
-          <label class="btn mg-local-btn">Choose CBZ / ZIP / Images<input type="file" id="mg-local-files" accept=".cbz,.zip,image/*" multiple hidden></label>
+          <label class="btn mg-local-btn">Choose PDF / CBZ / Images<input type="file" id="mg-local-files" accept=".pdf,.cbz,.zip,image/*" multiple hidden></label>
           <label class="btn alt mg-local-btn">Choose chapter folder<input type="file" id="mg-local-dir" webkitdirectory multiple hidden></label>
         </div>
+        <p class="mut" id="mg-local-status" role="status"></p>
         ${MG.lastLocal?`<p class="mut" style="margin:2px 0 0;font-size:12px">Last opened: <b>${esc(MG.lastLocal)}</b></p>`:''}
         ${MG.err?`<p class="mut" style="margin:0">${esc(MG.err)}</p>`:''}
       </div>`;
@@ -13247,7 +13366,7 @@ function mangaPage(){
       <p class="mut" id="mg-source-empty" hidden>No sources match.</p>
       <div id="mg-source-pages" class="row" hidden>
         <button type="button" class="chip" data-source-step="-1">Previous</button><span role="status"></span><button type="button" class="chip" data-source-step="1">Next</button>
-      </div>`;
+      </div>${mediaDirectoryHTML('reading')}`;
     }
   }
 
@@ -13258,6 +13377,7 @@ function mangaPage(){
   ${body}
   ${bnav(MG.tab)}`;
 
+  bindMediaDirectory();
   const sf=document.getElementById('mg-search-form');
   if(sf)sf.onsubmit=e=>{e.preventDefault();mgDoSearch(document.getElementById('mg-q')?.value||'')};
   const sourceFilter=document.getElementById('mg-source-filter');
@@ -13299,10 +13419,33 @@ function mangaPage(){
 }
 /* ---------- Anime Watch (Stream-first AniList Browser, 2-Way Sync & In-Site Player) ---------- */
 const AW_LIB_KEY='amlq-aw-lib',AW_API_KEY='amlq-aw-api';
-const AW={tab:'browse',cat:'TRENDING_DESC',q:'',items:[],loaded:false,browseRequest:0,busy:false,err:'',sel:null,eps:[],epBusy:false,epErr:'',curEp:null,streamUrl:'',streamMode:'trailer',subDub:'sub',themes:[],alBusy:false,alMsg:'',ytId:'',ytList:'',apiTest:'',downloadUrl:''};
+const AW={tab:'browse',cat:'TRENDING_DESC',q:'',items:[],loaded:false,browseRequest:0,busy:false,err:'',sel:null,eps:[],epBusy:false,epErr:'',curEp:null,streamUrl:'',streamMode:'trailer',subDub:'sub',themes:[],alBusy:false,alMsg:'',ytId:'',ytList:'',apiTest:'',downloadUrl:'',episodeRequest:0,playRequest:0,playErr:'',sources:[],licensed:[],videoInput:'',localUrl:''};
 const awLib=()=>ls.get(AW_LIB_KEY,{});
 const awSaveLib=o=>ls.set(AW_LIB_KEY,o);
-const awApi=()=>String(ls.get(AW_API_KEY,'')||'').trim().replace(/\/+$/,'');
+function awWebUrl(value){
+  try{
+    const url=new URL(value);
+    return !url.username&&!url.password&&(url.protocol==='https:'||
+      (url.protocol==='http:'&&(location.protocol==='http:'||['localhost','127.0.0.1','[::1]'].includes(url.hostname))))?url:null;
+  }catch{return null}
+}
+function awApiUrl(value){
+  const url=awWebUrl(value);
+  return url&&!url.search&&!url.hash?url.href.replace(/\/+$/,''):'';
+}
+const awApi=()=>awApiUrl(ls.get(AW_API_KEY,''));
+function awYouTube(value){
+  const url=awWebUrl(value);
+  if(!url)return null;
+  const home=['youtube.com','www.youtube.com','m.youtube.com','music.youtube.com','www.youtube-nocookie.com'].includes(url.hostname);
+  if(!home&&url.hostname!=='youtu.be')return null;
+  const parts=url.pathname.split('/');
+  const video=url.hostname==='youtu.be'?parts[1]:url.searchParams.get('v')||(['embed','shorts','live'].includes(parts[1])?parts[2]:'');
+  const list=url.searchParams.get('list');
+  const id=/^[\w-]{11}$/.test(video||'')?video:'';
+  const playlist=/^[\w-]{10,100}$/.test(list||'')?list:'';
+  return id||playlist?{id,playlist}:null;
+}
 async function awGql(query,variables){
   const r=await fetch('https://graphql.anilist.co',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({query,variables}),signal:AbortSignal.timeout(12000)});
   if(!r.ok)throw new Error('AniList HTTP '+r.status);
@@ -13360,65 +13503,165 @@ async function awPushAniList(mediaId,progress,status){
     await fetch('https://graphql.anilist.co',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+tok},body:JSON.stringify({query:`mutation($m:Int,$p:Int,$s:MediaListStatus){SaveMediaListEntry(mediaId:$m,progress:$p,status:$s){id progress}}`,variables:{m:Number(mediaId),p:Number(progress),s:status||'CURRENT'}})});
   }catch{}
 }
+function awResetPlayback(){
+  ++AW.playRequest;
+  AW.streamUrl='';AW.sources=[];AW.playErr='';AW.curEp=null;
+  if(AW.localUrl){URL.revokeObjectURL(AW.localUrl);AW.localUrl=''}
+}
+async function awLicensedEpisodes(item){
+  try{
+    const data=await awGql('query($id:Int){Media(id:$id,type:ANIME){streamingEpisodes{title url site}}}',{id:Number(item.id)});
+    if(AW.sel!==item)return;
+    AW.licensed=(data?.Media?.streamingEpisodes||[]).flatMap(episode=>{
+      const url=awWebUrl(episode?.url);
+      return url&&episode.title?[{url:url.href,title:String(episode.title),site:String(episode.site||url.hostname)}]:[];
+    });
+    if(VIEW==='anime-watch')animeWatchPage();
+  }catch{}
+}
 async function awOpenDetail(item){
-  AW.sel=item;AW.eps=[];AW.epErr='';AW.curEp=null;AW.streamUrl='';AW.themes=[];AW.ytId='';AW.ytList='';
+  awResetPlayback();++AW.episodeRequest;
+  AW.sel=item;AW.eps=[];AW.licensed=[];AW.epBusy=false;AW.epErr='';AW.themes=[];AW.ytId='';AW.ytList='';AW.videoInput='';
   AW.streamMode=item.trailer?'trailer':'clips';
   animeWatchPage();window.scrollTo(0,0);
-  // Load AnimeThemes OP/ED HD clips in background
+  void awLicensedEpisodes(item);
+  if(awApi())void awFetchEpisodes(item);
   try{
     const r=await fetch('https://api.animethemes.moe/anime?q='+encodeURIComponent(item.romaji||item.title)+'&include=animethemes.song,animethemes.animethemeentries.videos&page[size]=2',{signal:AbortSignal.timeout(8000)});
-    if(r.ok){
-      const j=await r.json();
-      const first=j.anime?.[0];
-      if(first&&AW.sel?.id===item.id){
-        AW.themes=(first.animethemes||[]).map(t=>({label:t.slug||'OP',title:t.song?.title||t.slug,link:t.animethemeentries?.[0]?.videos?.[0]?.link||''})).filter(x=>x.link).slice(0,6);
-        if(!item.trailer&&AW.themes.length){AW.streamMode='clip';AW.streamUrl=AW.themes[0].link}
-        if(VIEW==='anime-watch')animeWatchPage();
-      }
+    if(!r.ok)return;
+    const j=await r.json();
+    const first=j.anime?.[0];
+    if(!first||AW.sel!==item)return;
+    AW.themes=(first.animethemes||[]).flatMap(theme=>{
+      const url=awWebUrl(theme.animethemeentries?.[0]?.videos?.[0]?.link);
+      return url?[{label:theme.slug||'OP',title:theme.song?.title||theme.slug,link:url.href}]:[];
+    }).slice(0,6);
+    if(!item.trailer&&AW.streamMode==='clips'&&AW.themes.length){
+      AW.streamMode='clip';AW.streamUrl=AW.themes[0].link;
     }
+    if(VIEW==='anime-watch')animeWatchPage();
   }catch{}
-  // If user configured a BYO private stream API, fetch episodes
-  const api=awApi();
-  if(api&&AW.sel?.id===item.id)awFetchEpisodes(item);
 }
 async function awFetchEpisodes(item){
   const api=awApi();if(!api)return;
-  AW.epBusy=true;AW.epErr='';if(VIEW==='anime-watch')animeWatchPage();
-  try{
-    const r=await fetch(`${api}/meta/anilist/info/${item.id}?dub=${AW.subDub==='dub'}`,{signal:AbortSignal.timeout(12000)});
-    if(!r.ok)throw new Error('Stream API HTTP '+r.status);
-    const j=await r.json();
-    if(AW.sel?.id===item.id){
-      AW.eps=(j.episodes||[]).map(e=>({id:e.id,num:e.number,title:e.title||'Episode '+e.number}));
-      if(AW.eps.length)AW.streamMode='episode';
-    }
-  }catch(e){if(AW.sel?.id===item.id)AW.epErr='Could not fetch episodes from your Stream API ('+(e?.message||e)+').'}
-  AW.epBusy=false;
+  const request=++AW.episodeRequest;
+  AW.epBusy=true;AW.epErr='';AW.eps=[];
   if(VIEW==='anime-watch')animeWatchPage();
+  try{
+    const r=await fetch(`${api}/meta/anilist/info/${encodeURIComponent(item.id)}?dub=${AW.subDub==='dub'}`,{signal:AbortSignal.timeout(12000)});
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    const j=await r.json();
+    if(!Array.isArray(j?.episodes))throw new Error('The response has no episode list.');
+    if(request===AW.episodeRequest&&AW.sel===item)
+      AW.eps=j.episodes.filter(e=>typeof e?.id==='string'&&e.id).map(e=>({id:e.id,num:e.number??'—',title:e.title||''}));
+  }catch(e){
+    if(request===AW.episodeRequest&&AW.sel===item)AW.epErr='Could not load episodes from the Stream API. '+(e?.message||'');
+  }finally{
+    if(request===AW.episodeRequest&&AW.sel===item){
+      AW.epBusy=false;
+      if(VIEW==='anime-watch')animeWatchPage();
+    }
+  }
 }
 async function awPlayEpisode(ep){
-  const api=awApi();if(!api||!ep)return;
-  AW.curEp=ep;AW.streamMode='episode';AW.epErr='Loading stream…';if(VIEW==='anime-watch')animeWatchPage();
+  const api=awApi(),item=AW.sel;
+  if(!api||!ep||!item)return;
+  awResetPlayback();
+  const request=AW.playRequest;
+  AW.curEp=ep;AW.streamMode='episode';AW.playErr='Loading episode…';animeWatchPage();
   try{
     const r=await fetch(`${api}/meta/anilist/watch/${encodeURIComponent(ep.id)}`,{signal:AbortSignal.timeout(12000)});
-    if(!r.ok)throw new Error('Watch HTTP '+r.status);
+    if(!r.ok)throw new Error('HTTP '+r.status);
     const j=await r.json();
-    const srcs=j.sources||[];
-    const best=srcs.find(s=>s.quality==='1080p'||s.quality==='default'||s.isM3U8)||srcs[0];
-    if(!best?.url)throw new Error('No stream URL returned.');
-    AW.streamUrl=best.url;AW.epErr='';
-    if(VIEW==='anime-watch'){animeWatchPage();awMountHls(best.url)}
-  }catch(e){AW.epErr='Stream failed: '+(e?.message||e);if(VIEW==='anime-watch')animeWatchPage()}
-}
-async function awMountHls(url){
-  const v=document.getElementById('aw-video');if(!v||!url)return;
-  if(/\.m3u8(\?|$)/i.test(url)&&!v.canPlayType('application/vnd.apple.mpegurl')){
-    if(!window.Hls){
-      await new Promise(res=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/hls.js@1.5.15/dist/hls.min.js';s.onload=res;s.onerror=res;document.head.appendChild(s)});
-    }
-    if(window.Hls?.isSupported()){const hls=new window.Hls();hls.loadSource(url);hls.attachMedia(v);return}
+    if(request!==AW.playRequest||AW.sel!==item||VIEW!=='anime-watch')return;
+    const seen=new Set();
+    AW.sources=(Array.isArray(j?.sources)?j.sources:[]).flatMap(source=>{
+      const url=awWebUrl(source?.url);
+      if(!url||seen.has(url.href))return [];
+      seen.add(url.href);
+      return [{url:url.href,hls:source.isM3U8===true,quality:String(source.quality||'')}];
+    }).sort((a,b)=>(parseInt(b.quality,10)||0)-(parseInt(a.quality,10)||0));
+    if(!AW.sources.length)throw new Error('The provider returned no playable video URL.');
+    AW.streamUrl=AW.sources[0].url;AW.playErr='';animeWatchPage();
+  }catch(e){
+    if(request!==AW.playRequest||AW.sel!==item||VIEW!=='anime-watch')return;
+    AW.playErr='Episode unavailable. '+(e?.message||'Try another episode.');animeWatchPage();
   }
-  v.src=url;
+}
+let awEpisodePlayer,awHlsLoad;
+function awStopEpisodePlayer(){
+  if(!awEpisodePlayer)return;
+  const {node,observer,hls}=awEpisodePlayer;
+  awEpisodePlayer=null;
+  observer.disconnect();hls?.destroy();
+  node.onerror=null;node.oncanplay=null;node.removeAttribute('src');node.load();
+}
+function awLoadHls(){
+  if(window.Hls)return Promise.resolve(window.Hls);
+  return awHlsLoad??=new Promise(resolve=>{
+    const script=document.createElement('script');
+    script.src='https://cdn.jsdelivr.net/npm/hls.js@1.5.15/dist/hls.min.js';
+    script.onload=script.onerror=()=>{if(!window.Hls)awHlsLoad=null;resolve(window.Hls)};
+    document.head.append(script);
+  });
+}
+function awSetPlaybackStatus(message){
+  AW.playErr=message;
+  const status=document.getElementById('aw-playback-status');
+  if(status){status.textContent=message;status.hidden=!message}
+}
+function awRenderEpisodePlayer(){
+  const node=app.querySelector('#aw-episode-video');
+  if(!node){awStopEpisodePlayer();return}
+  if(awEpisodePlayer?.key===AW.streamUrl){
+    node.replaceWith(awEpisodePlayer.node);
+    return;
+  }
+  awStopEpisodePlayer();
+  const options=AW.sources.length?AW.sources.slice():[{url:AW.streamUrl}];
+  const state=awEpisodePlayer={node,key:AW.streamUrl,hls:null,index:-1};
+  state.observer=new MutationObserver(()=>{
+    if(node.isConnected||awEpisodePlayer!==state)return;
+    awStopEpisodePlayer();
+    if(VIEW!=='anime-watch'&&AW.localUrl)awResetPlayback();
+  });
+  state.observer.observe(app,{childList:true});
+  const status=message=>{if(awEpisodePlayer===state)awSetPlaybackStatus(message)};
+  async function next(){
+    if(awEpisodePlayer!==state)return;
+    const source=options[++state.index],index=state.index;
+    node.onerror=null;
+    const previous=state.hls;state.hls=null;previous?.destroy();
+    if(!source){
+      status('This source could not play here. Try another link or open it on the original site.');
+      return;
+    }
+    node.onerror=()=>{if(state.index===index)void next()};
+    node.oncanplay=()=>{status('');void node.play().catch(()=>{})};
+    if((source.hls||/\.m3u8(?:[?#]|$)/i.test(source.url))&&!node.canPlayType('application/vnd.apple.mpegurl')){
+      const Hls=await awLoadHls();
+      if(awEpisodePlayer!==state||state.index!==index)return;
+      if(!Hls?.isSupported()){void next();return}
+      const player=state.hls=new Hls();
+      player.on(Hls.Events.ERROR,(_,data)=>{if(data.fatal&&state.hls===player)void next()});
+      player.loadSource(source.url);player.attachMedia(node);
+    }else node.src=source.url;
+  }
+  void next();
+}
+function awPlayVideoInput(value){
+  AW.videoInput=value;
+  const yt=awYouTube(value);
+  const url=awWebUrl(value);
+  awResetPlayback();
+  if(yt){
+    AW.ytId=yt.id;AW.ytList=yt.playlist;AW.streamMode='yt';
+  }else if(url&&/\.(?:mp4|webm|m3u8)$/i.test(url.pathname)){
+    AW.streamMode='episode';AW.streamUrl=url.href;
+  }else{
+    AW.streamMode='episode';AW.playErr='Enter a YouTube video or playlist, or a direct MP4, WebM or HLS link.';
+  }
+  animeWatchPage();
 }
 function awWhen(sec){
   if(!sec||sec<=0)return 'Airing now';
@@ -13435,7 +13678,7 @@ function awDownloadUrl(raw){
 function awDownloadSource(){
   if(AW.streamMode==='yt'&&AW.ytId)return 'https://www.youtube.com/watch?v='+AW.ytId;
   if(AW.streamMode==='yt'&&AW.ytList)return 'https://www.youtube.com/playlist?list='+AW.ytList;
-  if(AW.streamMode==='clip'||(AW.streamMode==='episode'&&!AW.epErr))return awDownloadUrl(AW.streamUrl);
+  if(AW.streamMode==='clip'||(AW.streamMode==='episode'&&!AW.playErr))return awDownloadUrl(AW.streamUrl);
   return AW.sel?.trailer?'https://www.youtube.com/watch?v='+AW.sel.trailer:'';
 }
 const AW_VIDEO_EXTENSIONS={'video/mp4':'mp4','video/webm':'webm','video/quicktime':'mov','video/x-matroska':'mkv','video/ogg':'ogv'};
@@ -13987,6 +14230,44 @@ function awDownloadsHTML(){
       </div>
     </section>`;
 }
+function awPlayerHTML(m){
+  if(AW.streamMode==='episode'&&AW.streamUrl){
+    return `<div class="aw-player"><video id="aw-episode-video" controls playsinline autoplay preload="metadata"></video></div>`;
+  }else if(AW.streamMode==='yt'&&(AW.ytId||AW.ytList)){
+    const src=AW.ytList?`https://www.youtube-nocookie.com/embed/videoseries?list=${encodeURIComponent(AW.ytList)}`:`https://www.youtube-nocookie.com/embed/${encodeURIComponent(AW.ytId)}?rel=0&autoplay=1`;
+    return `<div class="aw-player"><iframe src="${src}" title="${esc(m?.title||'YouTube')} player" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe></div>`;
+  }else if(AW.streamMode==='clip'&&AW.streamUrl){
+    return `<div class="aw-player"><video id="aw-video" src="${esc(AW.streamUrl)}" controls playsinline autoplay></video></div>`;
+  }else if(AW.streamMode==='trailer'&&m?.trailer){
+    return `<div class="aw-player"><iframe src="https://www.youtube-nocookie.com/embed/${esc(m.trailer)}?rel=0" title="${esc(m.title)} trailer" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe></div>`;
+  }
+  return '';
+}
+function awVideoForm(){
+  return `<form id="aw-video-form" class="aw-video-form">
+    <input id="aw-yt-url" type="url" value="${esc(AW.videoInput)}" placeholder="YouTube, MP4, WebM or HLS link" aria-label="Video or playlist link" required>
+    <button type="submit" class="btn">Play link</button>
+  </form>`;
+}
+const awPlaybackStatusHTML=()=>`<p id="aw-playback-status" class="mut" role="status"${AW.playErr?'':' hidden'}>${esc(AW.playErr)}</p>`;
+const awLocalVideoHTML=()=>`<button type="button" class="chip" id="aw-choose-video">Open video file</button><input id="aw-local-video" type="file" accept="video/mp4,video/webm,.mp4,.webm" hidden>`;
+function awBindVideoForm(){
+  const form=document.getElementById('aw-video-form');
+  if(form){
+    form.onsubmit=event=>{
+      event.preventDefault();awPlayVideoInput(document.getElementById('aw-yt-url').value.trim());
+    };
+    const localVideo=document.getElementById('aw-local-video');
+    document.getElementById('aw-choose-video').onclick=()=>localVideo.click();
+    localVideo.onchange=event=>{
+      const file=event.target.files?.[0];
+      if(!file||!/\.(mp4|webm)$/i.test(file.name))return;
+      awResetPlayback();AW.streamMode='episode';AW.streamUrl=AW.localUrl=URL.createObjectURL(file);
+      animeWatchPage();
+    };
+  }
+  awRenderEpisodePlayer();
+}
 function animeWatchPage(){
   VIEW='anime-watch';
   if(!canMediaAdmin()){app.innerHTML='<section class="zone feat-off"><h2>Admin only</h2><p class="mut">Anime Watch is only available to admins.</p><button class="btn" data-a="overview">Back to Project</button></section>';return}
@@ -13996,45 +14277,50 @@ function animeWatchPage(){
     const ytMuse='https://www.youtube.com/results?search_query='+encodeURIComponent(m.title+' Muse Asia');
     const ytAni='https://www.youtube.com/results?search_query='+encodeURIComponent(m.title+' Ani-One');
     const crUrl='https://www.crunchyroll.com/search?q='+encodeURIComponent(m.title);
-    let playerHTML='';
-    if(AW.streamMode==='episode'&&AW.streamUrl){
-      playerHTML=`<div class="aw-player"><video id="aw-video" controls playsinline autoplay></video></div>`;
-    }else if(AW.streamMode==='yt'&&(AW.ytId||AW.ytList)){
-      const src=AW.ytList?`https://www.youtube-nocookie.com/embed/videoseries?list=${encodeURIComponent(AW.ytList)}`:`https://www.youtube-nocookie.com/embed/${encodeURIComponent(AW.ytId)}?rel=0&autoplay=1`;
-      playerHTML=`<div class="aw-player"><iframe src="${src}" title="${esc(m.title)} YouTube player" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe></div>`;
-    }else if(AW.streamMode==='clip'&&AW.streamUrl){
-      playerHTML=`<div class="aw-player"><video id="aw-video" src="${esc(AW.streamUrl)}" controls playsinline autoplay></video></div>`;
-    }else if(m.trailer){
-      playerHTML=`<div class="aw-player"><iframe src="https://www.youtube-nocookie.com/embed/${esc(m.trailer)}?rel=0" title="${esc(m.title)} trailer" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe></div>`;
-    }else{
-      playerHTML=`<div class="zone" style="text-align:center;padding:24px"><p class="mut" style="margin:0">Pick an OP/ED clip below, watch legally on Muse Asia / Ani-One / Crunchyroll, or connect your private Stream API in <b>Streams</b>.</p></div>`;
-    }
+    const fullEpisodes=`<section class="zone aw-episode-options">
+      <h3>Full episodes</h3>
+      ${AW.licensed.length?`<details><summary>Listed streaming episodes (${AW.licensed.length})</summary><div class="aw-eps">${AW.licensed.map((episode,i)=>awYouTube(episode.url)
+        ?`<button type="button" class="chip" data-a="aw-licensed-play" data-v="${i}">${esc(episode.title)} · YouTube</button>`
+        :`<a class="chip" href="${esc(episode.url)}" target="_blank" rel="noopener noreferrer">${esc(episode.title)} · ${esc(episode.site)} ↗</a>`).join('')}</div></details>`:''}
+      ${awVideoForm()}
+      <div class="row aw-file-row">
+        <a class="chip" href="${ytMuse}" target="_blank" rel="noopener noreferrer">Muse Asia ↗</a>
+        <a class="chip" href="${ytAni}" target="_blank" rel="noopener noreferrer">Ani-One ↗</a>
+        <a class="chip" href="${crUrl}" target="_blank" rel="noopener noreferrer">Crunchyroll ↗</a>
+        ${awLocalVideoHTML()}
+        ${!api?'<button type="button" class="chip" data-a="aw-tab" data-v="streams">Connect a Stream API</button>':''}
+      </div>
+    </section>`;
     app.innerHTML=`<div class="aw-shell">
       <div class="dashboard-head"><div class="row" style="align-items:center;gap:10px;flex-wrap:nowrap"><button type="button" class="backbtn" data-a="aw-back" aria-label="Back to Anime">${ic('chevl')}</button><h2>${esc(m.title)}</h2></div></div>
-      ${playerHTML}
+      ${awPlayerHTML(m)}
+      ${awPlaybackStatusHTML()}
+      ${fullEpisodes}
       <div class="row" style="gap:6px;flex-wrap:wrap">
         <button type="button" class="btn${saved?' alt':''}" data-a="aw-toggle-lib">${saved?'★ In Library':'＋ Add to Library'}</button>
         <button type="button" class="chip" data-a="aw-ep-plus">＋1 Ep (${prog}${m.episodes?' / '+m.episodes:''})</button>
         ${bonusQuizOwner()?'<button type="button" class="chip" data-a="aw-download-current">Download</button>':''}
         ${m.trailer?`<button type="button" class="chip${AW.streamMode==='trailer'?' on':''}" data-a="aw-mode-trailer">Trailer</button>`:''}
-        <a class="chip" href="${ytMuse}" target="_blank" rel="noopener noreferrer">Muse Asia ↗</a>
-        <a class="chip" href="${ytAni}" target="_blank" rel="noopener noreferrer">Ani-One ↗</a>
-        <a class="chip" href="${crUrl}" target="_blank" rel="noopener noreferrer">Crunchyroll ↗</a>
       </div>
       ${AW.themes.length?`<section class="zone"><b style="display:block;margin-bottom:8px">OP / ED HD Clips (AnimeThemes)</b><div class="row" style="gap:6px;flex-wrap:wrap">${AW.themes.map((th,i)=>`<button type="button" class="chip${AW.streamMode==='clip'&&AW.streamUrl===th.link?' on':''}" data-a="aw-clip" data-v="${i}">${esc(th.label)} · ${esc(th.title)}</button>`).join('')}</div></section>`:''}
-      <section class="zone"><b style="display:block;margin-bottom:6px">Watch YouTube Episode / Playlist in-site</b><div class="row" style="gap:6px"><input id="aw-yt-url" type="url" placeholder="Paste Muse Asia / Ani-One YouTube video or playlist URL" style="flex:1;min-width:180px"><button type="button" class="btn" data-a="aw-yt-play">Play</button></div></section>
       ${api?`<section class="zone"><div class="row" style="justify-content:space-between;align-items:center"><b>Episodes (Stream API)</b><div class="row" style="gap:6px"><button type="button" class="chip${AW.subDub==='sub'?' on':''}" data-a="aw-subdub" data-v="sub">Sub</button><button type="button" class="chip${AW.subDub==='dub'?' on':''}" data-a="aw-subdub" data-v="dub">Dub</button></div></div>${AW.epBusy?'<p class="mut">Loading episodes…</p>':AW.epErr?`<p class="mut">${esc(AW.epErr)}</p>`:AW.eps.length?`<div class="aw-eps">${AW.eps.map((ep,i)=>`<button type="button" class="${AW.curEp?.id===ep.id?'on':''}" data-a="aw-play-ep" data-v="${i}">Ep ${ep.num}</button>`).join('')}</div>`:'<p class="mut">No episodes returned by your Stream API.</p>'}</section>`:''}
       <section class="zone"><div class="aw-hero">${m.cover?`<img src="${esc(m.cover)}" alt="">`:''}<div><b>${esc(m.title)}</b><p class="mut" style="margin:4px 0 8px;font-size:13px">${[m.score?`★ ${m.score}%`:'',m.episodes?`${m.episodes} eps`:'',m.nextEp?`Ep ${m.nextEp.episode} ${awWhen(m.nextEp.timeUntilAiring)}`:''].filter(Boolean).join(' · ')}</p><div class="row" style="gap:4px;margin-bottom:8px">${(m.genres||[]).map(g=>`<span class="tag">${esc(g)}</span>`).join('')}</div><p style="margin:0;font-size:13.5px;line-height:1.5;color:var(--mut)">${esc((m.desc||'No synopsis available.').slice(0,480))}</p></div></div></section>
     </div>`;
+    awBindVideoForm();
     return;
   }
   const tabs=[['browse','Browse'],['library','Library'],['airing','Airing'],['streams','Streams']];
-  if(AW.tab==='downloads')AW.tab='browse';
+  if(bonusQuizOwner())tabs.push(['hentai','Hentai']);
+  if(!tabs.some(([id])=>id===AW.tab))AW.tab='browse';
   let body='';
-  if(AW.tab==='streams'){
+  if(AW.tab==='hentai'){
+    body=`${awPlayerHTML()}${awPlaybackStatusHTML()}<section class="zone aw-episode-options">
+      <h3>Play a video</h3>${awVideoForm()}<div class="row">${awLocalVideoHTML()}</div>
+    </section>${mediaDirectoryHTML('hentai')}`;
+  }else if(AW.tab==='streams'){
     const alUser=String(ls.get(MG_AL_KEY,'')||'');
     body=`<section class="zone"><h3 style="margin:0 0 6px">AniList 2-Way Anime Sync</h3><p class="mut" style="margin:0 0 10px;font-size:13.5px">Uses your AniList username${alUser?` (<b>${esc(alUser)}</b>)`:''} to sync your anime watchlist and episode progress.</p><div class="row" style="gap:8px"><input id="aw-al-user" type="text" placeholder="AniList username (e.g. GokuJQ)" value="${esc(alUser)}" style="flex:1;min-width:160px"><button type="button" class="btn" data-a="aw-al-sync"${AW.alBusy?' disabled':''}>${AW.alBusy?'Syncing…':'Sync AniList'}</button></div>${AW.alMsg?`<p class="mut" style="margin:8px 0 0">${esc(AW.alMsg)}</p>`:''}</section>
-    <section class="zone"><h3 style="margin:0 0 6px">Private Stream Source (BYO API)</h3><p class="mut" style="margin:0 0 10px;font-size:13.5px">Optional: connect your own self-hosted Consumet-compatible anime API URL to stream full episodes in-site (saved privately to your account).</p><div class="row" style="gap:8px"><input id="aw-api-url" type="url" placeholder="https://your-private-stream-api.example.com" value="${esc(awApi())}" style="flex:1;min-width:180px"><button type="button" class="btn" data-a="aw-save-api">Save</button><button type="button" class="chip" data-a="aw-test-api">Test</button>${awApi()?'<button type="button" class="chip" data-a="aw-clear-api">Clear</button>':''}</div>${AW.apiTest?`<p class="mut" style="margin:8px 0 0">${esc(AW.apiTest)}</p>`:''}</section>`;
+    <section class="zone"><h3 style="margin:0 0 6px">Private Stream Source (BYO API)</h3><p class="mut" style="margin:0 0 10px;font-size:13.5px">Optional: connect your own self-hosted Consumet-compatible anime API URL to stream full episodes in-site (saved privately to your account).</p><div class="row" style="gap:8px"><input id="aw-api-url" type="url" placeholder="https://your-private-stream-api.example.com" value="${esc(awApi())}" style="flex:1;min-width:180px"><button type="button" class="btn" data-a="aw-save-api">Save</button><button type="button" class="chip" data-a="aw-test-api">Test</button>${awApi()?'<button type="button" class="chip" data-a="aw-clear-api">Clear</button>':''}</div>${AW.apiTest?`<p class="mut" style="margin:8px 0 0">${esc(AW.apiTest)}</p>`:''}</section>${mediaDirectoryHTML('anime')}`;
   }else if(AW.tab==='library'){
     const list=Object.values(lib);
     body=list.length?`<div class="aw-grid">${list.map(m=>`<button type="button" class="aw-card" data-a="aw-open-lib" data-v="${m.id}"><div class="aw-cover">${m.cover?`<img src="${esc(m.cover)}" alt="" loading="lazy">`:''}<span class="aw-ep-badge">Ep ${m.progress||0}${m.episodes?'/'+m.episodes:''}</span></div><div class="aw-meta"><b>${esc(m.title)}</b><small>${esc(m.status||'Watching')}</small></div></button>`).join('')}</div>`:`<section class="zone" style="text-align:center;padding:26px"><p class="mut" style="margin:0 0 10px">Your anime library is empty. Browse anime or sync your AniList list in <b>Streams</b>.</p><button type="button" class="btn" data-a="aw-tab" data-v="browse">Browse Anime</button></section>`;
@@ -14045,9 +14331,11 @@ function animeWatchPage(){
   }
   app.innerHTML=`<div class="aw-shell">
     <div class="dashboard-head"><div class="row" style="align-items:center;gap:10px;flex-wrap:nowrap"><button type="button" class="backbtn" data-a="anime-hub" aria-label="Back to Anime">${ic('chevl')}</button><h2>${ic('tv')} Anime Watch</h2></div></div>
-    <div class="set-tabs" role="tablist" aria-label="Anime Watch">${tabs.map(([k,l])=>`<button type="button" class="chip${AW.tab===k?' on':''}" role="tab" aria-selected="${AW.tab===k}" data-a="aw-tab" data-v="${k}">${l}</button>`).join('')}</div>
+    <div class="set-tabs aw-tabs" role="tablist" aria-label="Anime Watch">${tabs.map(([k,l])=>`<button type="button" class="chip${AW.tab===k?' on':''}" role="tab" aria-selected="${AW.tab===k}" data-a="aw-tab" data-v="${k}">${l}</button>`).join('')}</div>
     ${body}
   </div>`;
+  bindMediaDirectory();
+  awBindVideoForm();
   const qi=document.getElementById('aw-q');
   if(qi){qi.oninput=()=>{AW.q=qi.value};qi.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();awLoadBrowse()}}}
   const downloadForm=document.getElementById('aw-download-form');
@@ -14069,18 +14357,18 @@ function awAction(a,b){
   }
   if(a==='aw-download-current'&&bonusQuizOwner()){
     const field=document.getElementById('aw-yt-url');
-    AW.downloadUrl=awDownloadUrl(field?.value.trim()||'')||awDownloadSource();
+    AW.downloadUrl=awDownloadSource()||awDownloadUrl(field?.value.trim()||'');
     SWF_TAB='downloads';
     smartWatchPage();
     document.getElementById('aw-download-url')?.focus();
     return;
   }
-  if(a==='aw-tab'){AW.tab=v||'browse';AW.sel=null;AW.items=[];AW.loaded=false;animeWatchPage();return}
+  if(a==='aw-tab'){awResetPlayback();AW.streamMode='clips';AW.videoInput='';AW.tab=v||'browse';AW.sel=null;AW.items=[];AW.loaded=false;animeWatchPage();return}
   if(a==='aw-cat'){AW.cat=v;AW.q='';awLoadBrowse();return}
   if(a==='aw-search'){awLoadBrowse();return}
   if(a==='aw-open'){const it=AW.items[+v];if(it)awOpenDetail(it);return}
   if(a==='aw-open-lib'){const it=awLib()[v];if(it)awOpenDetail(it);return}
-  if(a==='aw-back'){AW.sel=null;animeWatchPage();return}
+  if(a==='aw-back'){awResetPlayback();AW.streamMode='clips';AW.sel=null;animeWatchPage();return}
   if(a==='aw-toggle-lib'&&AW.sel){
     const lib=awLib(),m=AW.sel;
     if(lib[m.id])delete lib[m.id];else lib[m.id]={...m,status:'WATCHING',progress:0};
@@ -14094,16 +14382,14 @@ function awAction(a,b){
     awSaveLib(lib);awPushAniList(m.id,lib[m.id].progress,lib[m.id].status==='COMPLETED'?'COMPLETED':'CURRENT');
     animeWatchPage();return;
   }
-  if(a==='aw-mode-trailer'){AW.streamMode='trailer';AW.streamUrl='';animeWatchPage();return}
-  if(a==='aw-yt-play'){
-    const raw=document.getElementById('aw-yt-url')?.value?.trim()||'';
-    const lm=raw.match(/[?&]list=([A-Za-z0-9_-]+)/),vm=raw.match(/(?:v=|youtu\.be\/|embed\/|shorts\/)([A-Za-z0-9_-]{11})/);
-    if(lm||vm){AW.ytList=lm?lm[1]:'';AW.ytId=vm?vm[1]:'';AW.streamMode='yt';animeWatchPage()}
+  if(a==='aw-mode-trailer'){awResetPlayback();AW.streamMode='trailer';animeWatchPage();return}
+  if(a==='aw-licensed-play'){
+    const episode=AW.licensed[Number(v)];if(episode)awPlayVideoInput(episode.url);
     return;
   }
   if(a==='aw-test-api'){
-    const u=(document.getElementById('aw-api-url')?.value?.trim()||awApi()).replace(/\/+$/,'');
-    if(!u){AW.apiTest='Enter an API URL first.';animeWatchPage();return}
+    const u=awApiUrl(document.getElementById('aw-api-url')?.value?.trim()||awApi());
+    if(!u){AW.apiTest='Enter a valid HTTPS Stream API base URL.';animeWatchPage();return}
     AW.apiTest='Testing…';animeWatchPage();
     fetch(u+'/meta/anilist/info/21',{signal:AbortSignal.timeout(8000)}).then(async r=>{
       if(!r.ok)throw new Error('HTTP '+r.status);
@@ -14112,11 +14398,16 @@ function awAction(a,b){
     }).catch(e=>{AW.apiTest='✕ Not reachable or not a Consumet API ('+(e?.message||e)+').'}).finally(()=>{if(VIEW==='anime-watch')animeWatchPage()});
     return;
   }
-  if(a==='aw-clip'){const th=AW.themes[+v];if(th){AW.streamMode='clip';AW.streamUrl=th.link;animeWatchPage()}return}
+  if(a==='aw-clip'){const th=AW.themes[+v];if(th){awResetPlayback();AW.streamMode='clip';AW.streamUrl=th.link;animeWatchPage()}return}
   if(a==='aw-subdub'){AW.subDub=v==='dub'?'dub':'sub';if(AW.sel)awFetchEpisodes(AW.sel);return}
   if(a==='aw-play-ep'){const ep=AW.eps[+v];if(ep)awPlayEpisode(ep);return}
   if(a==='aw-al-sync'){const u=document.getElementById('aw-al-user')?.value?.trim();if(u)ls.set(MG_AL_KEY,u);awSyncAniList();return}
-  if(a==='aw-save-api'){const u=document.getElementById('aw-api-url')?.value?.trim()||'';ls.set(AW_API_KEY,u);AW.alMsg='';animeWatchPage();return}
+  if(a==='aw-save-api'){
+    const url=awApiUrl(document.getElementById('aw-api-url')?.value?.trim());
+    if(url){ls.set(AW_API_KEY,url);AW.apiTest='Stream API saved.'}
+    else AW.apiTest='Enter a valid HTTPS Stream API base URL.';
+    animeWatchPage();return;
+  }
   if(a==='aw-clear-api'){ls.set(AW_API_KEY,'');animeWatchPage();return}
 }
 function mangaAction(a,b){
@@ -17567,7 +17858,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=61; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=62; // Keep in step with the app shell cache in sw.js.
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
 const UPD_AUTO_KEY='rq-auto-update-enabled';
 const updAutoOn=()=>ls.get(UPD_AUTO_KEY,false)===true;
