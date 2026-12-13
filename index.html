@@ -14685,12 +14685,12 @@ function awPlayerHTML(m){
   if(AW.streamMode==='episode'&&AW.streamUrl){
     return `<div class="aw-player"><video id="aw-episode-video" controls playsinline autoplay preload="metadata"></video></div>`;
   }else if(AW.streamMode==='yt'&&(AW.ytId||AW.ytList)){
-    const src=AW.ytList?`https://www.youtube-nocookie.com/embed/videoseries?list=${encodeURIComponent(AW.ytList)}`:`https://www.youtube-nocookie.com/embed/${encodeURIComponent(AW.ytId)}?rel=0&autoplay=1`;
+    const src=AW.ytList?`https://www.youtube.com/embed/videoseries?list=${encodeURIComponent(AW.ytList)}`:`https://www.youtube.com/embed/${encodeURIComponent(AW.ytId)}?rel=0&autoplay=1`;
     return `<div class="aw-player"><iframe src="${src}" title="${esc(m?.title||'YouTube')} player" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe></div>`;
   }else if(AW.streamMode==='clip'&&AW.streamUrl){
     return `<div class="aw-player"><video id="aw-video" src="${esc(AW.streamUrl)}" controls playsinline autoplay></video></div>`;
   }else if(AW.streamMode==='trailer'&&m?.trailer){
-    return `<div class="aw-player"><iframe src="https://www.youtube-nocookie.com/embed/${esc(m.trailer)}?rel=0" title="${esc(m.title)} trailer" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe></div>`;
+    return `<div class="aw-player"><iframe src="https://www.youtube.com/embed/${esc(m.trailer)}?rel=0" title="${esc(m.title)} trailer" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe></div>`;
   }
   return '';
 }
