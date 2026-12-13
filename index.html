@@ -1611,13 +1611,17 @@ body.chat-open #menufab:not(.open){z-index:40}
 .utility-dock #calc-panel .calc-pad{gap:4px}
 .utility-dock #calc-panel .calc-pad button{min-height:34px;padding:4px;font-size:14px}
 .music-compact-title,.music-art-placeholder{display:none}
-.music-settings-button svg{width:17px;height:17px}
 .music-pinned .music-panel-title{display:none}
 .music-pinned .music-compact-title{display:inline}
 .music-pinned .mseek,.music-pinned #music-body,.music-cover-slot:empty,.music-controls-slot:empty{display:none}
-.music-mode-button svg{width:16px;height:16px}
-#music-dock{top:auto;bottom:82px;width:min(510px,calc(100vw - 24px));max-height:none;overflow:visible}
-#music-dock:has(>.music-auto-hidden){display:none}
+#music-panel .tool-header-actions>.chip{display:grid;place-items:center;line-height:1}
+#music-panel .tool-header-actions>.chip>svg{display:block;width:16px;height:16px;margin:0}
+#music-panel:not(.music-pinned) .tool-header-actions>.chip{width:40px;height:40px;min-width:40px;min-height:40px;padding:0}
+#music-dock{top:auto;bottom:82px;width:min(510px,calc(100vw - 24px));max-height:none;overflow:visible;opacity:1;translate:0 0;transition:opacity .18s ease,translate .22s ease,visibility 0s}
+#music-dock:has(>.music-auto-hidden){opacity:0;translate:0 6px;visibility:hidden;pointer-events:none;transition-delay:0s,0s,.22s}
+@starting-style{#music-dock:not(:has(>.music-auto-hidden)){opacity:0;translate:0 6px}}
+#music-dock.dragging{transition:none;translate:none}
+@media(prefers-reduced-motion:reduce){#music-dock,#music-dock:has(>.music-auto-hidden){transition:none;translate:none}}
 #music-dock .calculator-head{display:flex;gap:8px;padding:6px 8px;background:none;border:0;cursor:grab;touch-action:none}
 #music-dock.dragging .calculator-head{cursor:grabbing}
 .music-pinned .music-art,.music-pinned .music-art-placeholder{width:36px;height:36px;margin:0;border-radius:7px}
@@ -17445,7 +17449,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=60; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=61; // Keep in step with the app shell cache in sw.js.
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
 const UPD_AUTO_KEY='rq-auto-update-enabled';
 const updAutoOn=()=>ls.get(UPD_AUTO_KEY,false)===true;
@@ -23164,7 +23168,6 @@ function fabPick(id){
   if(id==='music'&&!UTILITY_MOBILE.matches)toggleMusicPanel();
 }
 const MUSIC_PINNED='rq-music-pinned';
-const MUSIC_AUTO_HIDE='rq-music-auto-hide';
 const MUSIC_COMPACT_POS='rq-music-compact-pos';
 const MUSIC_MINIMIZE_ICON='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
 let musicHideTimer;
@@ -23288,7 +23291,7 @@ function musicDock(){
   dock=document.createElement('aside');
   dock.id='music-dock';dock.className='utility-dock';dock.setAttribute('aria-label','Minimized music player');
   document.body.append(dock);
-  dragMove(dock,MUSIC_COMPACT_POS,'.calculator-head',false,{onDrop:()=>{if(ls.get(MUSIC_AUTO_HIDE,false))revealMinimizedMusic()}});
+  dragMove(dock,MUSIC_COMPACT_POS,'.calculator-head',false,{onDrop:revealMinimizedMusic});
   dock.addEventListener('dblclick',event=>{
     if(event.target.closest('.calculator-head')&&!event.target.closest('button'))dock._reset();
   });
@@ -23304,7 +23307,7 @@ function showCompactMusic(panel,visible){
 }
 function revealMinimizedMusic(){
   const panel=document.getElementById('music-panel');
-  if(!MUSICOPEN||!panel||!musicIsPinned()||!ls.get(MUSIC_AUTO_HIDE,false)||UTILITY_MOBILE.matches)return;
+  if(!MUSICOPEN||!panel||!musicIsPinned()||UTILITY_MOBILE.matches)return;
   clearTimeout(musicHideTimer);
   showCompactMusic(panel,true);
   musicHideTimer=setTimeout(function hide(){
@@ -23316,7 +23319,7 @@ function revealMinimizedMusic(){
 }
 function toggleMusicPanel(){
   if(MUSICOPEN){
-    if(musicIsPinned()&&ls.get(MUSIC_AUTO_HIDE,false))revealMinimizedMusic();
+    if(musicIsPinned())revealMinimizedMusic();
     else closeMusic();
   }else{
     if(PHONE()){closeCalculator();if(CHATOPEN)chatClose()}
@@ -23344,8 +23347,11 @@ function setMusicPinned(panel,pinned){
     if(panel.parentElement!==dock)dock.append(panel);
   }else if(panel.parentElement!==document.body)document.body.append(panel);
   layoutMusicPlayer(panel);
-  showCompactMusic(panel,!pinned||!ls.get(MUSIC_AUTO_HIDE,false));
-  if(!pinned)panel._place();
+  if(pinned)revealMinimizedMusic();
+  else{
+    showCompactMusic(panel,true);
+    panel._place();
+  }
 }
 function musicPanel(){
   let panel=document.getElementById('music-panel');
@@ -23358,8 +23364,8 @@ function musicPanel(){
       <div class="music-controls-slot"></div>
       <div class="tool-header-actions">
         <button class="chip music-settings-button" type="button" data-music-settings aria-label="Music settings" title="Music settings">${ic('gear')}</button>
-        <button class="chip music-mode-button" type="button" data-music-minimize aria-label="Minimize Music" title="Minimize Music">${MUSIC_MINIMIZE_ICON}</button>
-        <button class="chip" id="music-close" type="button" aria-label="Close music">✕</button>
+        <button class="chip" type="button" data-music-minimize aria-label="Minimize Music" title="Minimize Music">${MUSIC_MINIMIZE_ICON}</button>
+        <button class="chip" id="music-close" type="button" aria-label="Close music" title="Close music"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 14 14M19 5 5 19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
       </div>
     </header><div id="music-body"></div>`;
     panel.insertBefore(document.getElementById('music-video'),panel.querySelector('#music-body'));
@@ -23430,8 +23436,7 @@ async function openMusic(){
 }
 
 /* "Connect your music" lives in Settings → Features */
-function musicSourcesSettings(){return `<div class="gap"></div><section class="zone music-sources" id="music-sources"><h3>🎵 Connect your music</h3><p class="mut" style="margin:0">Shows the song playing on this laptop or in Spotify inside the Music panel.</p><label class="row"><input type="checkbox" id="music-auto-hide" ${ls.get(MUSIC_AUTO_HIDE,false)?'checked':''}> Auto-hide minimized Music</label>
-  <p class="mut msrc-help">Press Volume Up to show Music for 3 seconds. The Music shortcut also opens the controls.</p>
+function musicSourcesSettings(){return `<div class="gap"></div><section class="zone music-sources" id="music-sources"><h3>🎵 Connect your music</h3><p class="mut" style="margin:0">Shows the song playing on this laptop or in Spotify inside the Music panel.</p><p class="mut msrc-help">Minimized Music hides after 3 seconds. Press Volume Up or use the Music shortcut to show it again.</p>
   <div class="msrc-list">${laptopMusicCard()}${listenbrainzCard()}</div></section>`}
 const musicWatchOK=()=>MUSICOPEN||!!document.getElementById('music-sources');
 function drawMusic(){
@@ -23483,15 +23488,6 @@ function drawMusic(){
 }
 document.addEventListener('click',e=>{if(!e.target.closest('[data-music-settings]'))return;SETTAB='features';ls.set('amlq-settab','features');settings();setTimeout(()=>{watchLaptopMusic();watchListenbrainz();document.getElementById('music-sources')?.scrollIntoView({block:'start',behavior:'smooth'})},50)});
 document.addEventListener('change',event=>{
-  if(event.target.id==='music-auto-hide'){
-    ls.set(MUSIC_AUTO_HIDE,event.target.checked);
-    const panel=document.getElementById('music-panel');
-    if(MUSICOPEN&&panel&&musicIsPinned()){
-      clearTimeout(musicHideTimer);
-      showCompactMusic(panel,!event.target.checked);
-    }
-    return;
-  }
   if(event.target.id!=='music-helper-autoplay')return;
   const enabled=event.target.checked;
   ls.set(HELPER_VIDEO_AUTOPLAY,enabled);
