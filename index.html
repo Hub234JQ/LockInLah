@@ -13135,7 +13135,7 @@ function mangaPage(){
         </div>
         ${setupBox}
       </div>
-      ${(()=>{const dls=Object.entries(mgDlIdx()).sort((a,b)=>(b[1].at||0)-(a[1].at||0));const mb=(dls.reduce((s,[,v])=>s+(v.size||0),0)/1048576).toFixed(1);return `<div class="mg-more-row">
+      ${(()=>{const dls=Object.entries(mgDlIdx()).sort((a,b)=>(b[1].at||0)-(a[1].at||0));const mb=(dls.reduce((s,[,v])=>s+(v.size||0),0)/1048576).toFixed(1);if(!dls.length)return '';return `<div class="mg-more-row">
         <div class="mg-more-top">
           <div><b>Downloads</b><div class="mut" style="font-size:12.5px;margin-top:2px">${dls.length?`${dls.length} chapter${dls.length===1?'':'s'} · ${mb} MB saved on this device`:'Tap ↓ on any chapter to save it for offline reading.'}</div></div>
           ${dls.length?'<button type="button" class="chip" data-a="mg-dl-clear">Clear all</button>':''}
