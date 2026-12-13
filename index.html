@@ -1432,7 +1432,6 @@ body.chat-open #menufab:not(.open){z-index:40}
 .watch-live-toast:empty{display:none}
 .watch-live-player .watch-expanded{position:fixed;inset:0;z-index:20;width:100vw;height:100dvh;border:0;border-radius:0;grid-template-rows:minmax(0,1fr)}
 .watch-live-player .compilation-player.watch-expanded video{height:100%;max-height:none;min-height:0}
-.watch-moments{margin-top:8px;flex-wrap:wrap}
 .file-notices{position:fixed;z-index:38;left:50%;bottom:24px;transform:translateX(-50%);width:min(420px,calc(100% - 24px));max-height:45dvh;overflow:auto;display:grid;gap:8px;pointer-events:none}
 .file-notice{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;background:var(--zone);color:var(--ink);border:1px solid var(--line);border-radius:14px;box-shadow:0 4px 14px #0004}
 .file-notice[hidden]{display:none}
@@ -14535,7 +14534,7 @@ function readAnimeTitles(raw){
   }).slice(0,50);
 }
 const UQ_RECENT='amlq-uq-recent';
-const COMPILATION_DEFAULTS={clipSeconds:30,duration:300,intro:15,outro:60,preferMarked:false};
+const COMPILATION_DEFAULTS={clipSeconds:30,duration:300,intro:15,outro:60,preferMarked:false,preferIndexed:false};
 const COMPILATION_SETTINGS_KEY='rq-compilation-settings';
 const CLIP_UNIT_KEY='rq-compilation-clip-unit';
 const clipUnitValue=(seconds,unit)=>unit==='min'?Number((seconds/60).toFixed(8)):seconds;
@@ -14774,7 +14773,7 @@ function watchLiveDialog(host,resume){
                 <input id="watch-live-clip-length" name="clip" type="number" min="1" step="any" inputmode="decimal" required>
                 <select aria-label="Clip length unit" name="unit"><option value="sec">sec</option><option value="min">min</option></select></span></div>
             </fieldset>
-            <label class="row"><input type="checkbox" name="preferMarked"> Prefer marked moments</label>
+            <label class="row" data-watch-index-option hidden><input type="checkbox" name="preferIndexed"> Auto-pick scenes</label>
             <p class="mut" data-watch-estimate></p>
             <button type="submit" class="btn">Create compilation</button>
             <p class="mut" data-watch-build-note role="status"></p>
@@ -14840,7 +14839,7 @@ function watchLiveAttach(session,channel){
       for(let i=0;i<session.catalog.length;i+=15){
         channel.send(JSON.stringify({catalog:session.catalog.slice(i,i+15)}));
       }
-      channel.send(JSON.stringify({ready:true,modes:true,saveTransfer:true,settings:session.settings,
+      channel.send(JSON.stringify({ready:true,modes:true,saveTransfer:true,sceneIndex:true,settings:session.settings,
         startCompilation:session.startCompilation,plan:session.initialPlan}));
     }
   };
@@ -15316,9 +15315,10 @@ function watchLivePlayer(session,room){
     if(copyJob?.key===key)copyJob.explicit=row;
     else {requestedCopy=row;syncSavedToLaptop()}
   };
-  const {minutes,clip,unit,preferMarked}=form.elements;
+  const {minutes,clip,unit,preferIndexed}=form.elements;
   const settings={...COMPILATION_DEFAULTS,...room.settings};
-  preferMarked.checked=settings.preferMarked===true;
+  form.querySelector('[data-watch-index-option]').hidden=room.sceneIndex!==true;
+  preferIndexed.checked=room.sceneIndex===true&&settings.preferIndexed===true;
   const estimate=form.querySelector('[data-watch-estimate]'),buildNote=form.querySelector('[data-watch-build-note]');
   const submit=form.querySelector('button'),lengths=form.querySelector('fieldset');
   const readLengths=()=>({duration:Math.round(minutes.valueAsNumber*60),
@@ -15350,7 +15350,7 @@ function watchLivePlayer(session,room){
   };
   session.onBuild=reply=>{
     if(reply.id!==compileSerial||!submit.disabled)return;
-    clearTimeout(buildTimer);submit.disabled=lengths.disabled=preferMarked.disabled=false;
+    clearTimeout(buildTimer);submit.disabled=lengths.disabled=preferIndexed.disabled=false;
     submit.textContent='Create compilation';buildNote.textContent='';
     if(!validPlan(reply.plan)){
       if(!quick.hidden)buildNote.textContent=reply.error||'Could not create the compilation.';
@@ -15372,9 +15372,9 @@ function watchLivePlayer(session,room){
     }
     const id=++compileSerial;
     quickRequest=!quick.hidden;
-    try{session.channel.send(JSON.stringify({compile:{id,duration,clipSeconds,preferMarked:preferMarked.checked}}))}
+    try{session.channel.send(JSON.stringify({compile:{id,duration,clipSeconds,preferIndexed:preferIndexed.checked,preferMarked:false}}))}
     catch{buildNote.textContent='The connection ended. Start a new Watch room to reconnect.';return}
-    submit.disabled=lengths.disabled=preferMarked.disabled=true;
+    submit.disabled=lengths.disabled=preferIndexed.disabled=true;
     submit.textContent='Creating…';buildNote.textContent='The laptop is preparing your clips.';
     buildTimer=setTimeout(()=>session.onBuild({id,error:'Creation took too long. Try again or choose a shorter compilation.'}),90_000);
   };
@@ -15513,7 +15513,7 @@ function watchClipDetails({file,watchFolder}){
   return {name:file.name.slice(0,240),size:file.size,type:/\.webm$/i.test(file.name)?'video/webm':'video/mp4',
     modified:file.lastModified,folder:(watchFolder||'').slice(0,300)};
 }
-async function watchLiveBuild(session,{id,duration,clipSeconds,preferMarked}){
+async function watchLiveBuild(session,{id,duration,clipSeconds,preferMarked,preferIndexed}){
   if(!Number.isSafeInteger(id))return;
   const channel=session.channel;
   const send=result=>{
@@ -15526,7 +15526,8 @@ async function watchLiveBuild(session,{id,duration,clipSeconds,preferMarked}){
     if(!Number.isSafeInteger(duration)||duration<6||!Number.isSafeInteger(clipSeconds)||clipSeconds<1||
       Math.ceil(duration/clipSeconds)>session.clips.length)throw new Error('Choose a shorter compilation, or increase the clip length.');
     const settings={...session.settings,duration,clipSeconds,
-      preferMarked:typeof preferMarked==='boolean'?preferMarked:session.settings.preferMarked};
+      preferMarked:typeof preferMarked==='boolean'?preferMarked:session.settings.preferMarked,
+      preferIndexed:typeof preferIndexed==='boolean'?preferIndexed:session.settings.preferIndexed};
     const rounds=await buildBonusRounds(session.clips,request.signal,settings,session.owner);
     if(!request.signal.aborted)send({plan:watchLivePlan(session,rounds)});
   }catch(error){
@@ -15834,8 +15835,8 @@ function bonusQuizSetup(){
           <div class="compilation-settings">${seconds('intro','Skip from start',0)}${seconds('outro','Skip from end',0)}</div>
           <p class="mut aq-hint">These parts are cut from every video.</p>
         </details>
-        <label class="row"><input id="bonus-prefer-marked" type="checkbox"${settings.preferMarked===true?' checked':''}> Prefer marked moments</label>
-        <small class="mut">Mark a moment while playing a full video. Compilations use eligible marks first.</small>
+        <label class="row"><input id="bonus-prefer-indexed" type="checkbox"${settings.preferIndexed===true?' checked':''}> Auto-pick scenes</label>
+        <small class="mut">Uses the scene index in each linked folder on this laptop. Fills spare slots with random clips.</small>
       </div>
     </div>
     <div class="aq-group folder-quiz-start">
@@ -15863,7 +15864,7 @@ function readCompilationSettings(panel,report=false){
     return null;
   }
   return {...settings,minutes:panel.querySelector('[data-compile-setting="duration"]').value.trim(),
-    preferMarked:panel.querySelector('#bonus-prefer-marked').checked};
+    preferIndexed:panel.querySelector('#bonus-prefer-indexed').checked};
 }
 async function refreshBonusPlay(){
   const panel=app.querySelector('#bonus-quiz'),owner=bonusQuizOwner();
@@ -16369,6 +16370,34 @@ async function bonusVideoDuration(clip,signal){
   if(duration)bonusDurations.set(clip.id,duration);
   return duration;
 }
+async function readWatchSceneIndexes(clips,owner,signal){
+  const entries=(await loadBonusFolders(owner)).entries;
+  const usedSources=new Set(clips.map(clip=>clip.sourceId));
+  const indexes=new Map();
+  await Promise.all(entries.filter(entry=>entry.kind==='directory'&&usedSources.has(entry.id)).map(async entry=>{
+    try{
+      const handle=await entry.handle.getFileHandle('.lockinlah-scene-index.json');
+      const file=await handle.getFile();
+      if(file.size>4_000_000)return;
+      const index=JSON.parse(await file.text());
+      if(index?.version===1&&index.files&&typeof index.files==='object'&&!Array.isArray(index.files))
+        indexes.set(entry.id,{root:entry.name,files:index.files});
+    }catch{}
+  }));
+  signal.throwIfAborted();
+  if(!indexes.size)throw new Error('Run the scene scanner on a linked folder on the laptop, then try again.');
+  return indexes;
+}
+function watchIndexedMoments(clip,indexes){
+  const index=indexes?.get(clip.sourceId);
+  if(!index||!clip.watchFolder)return [];
+  const path=clip.watchFolder.slice(index.root.length+1);
+  const key=path?path+'/'+clip.file.name:clip.file.name;
+  if(!Object.hasOwn(index.files,key))return [];
+  const row=index.files[key];
+  return row?.size===clip.file.size&&row.modified===clip.file.lastModified&&Array.isArray(row.moments)
+    ?row.moments.slice(0,24).filter(t=>Number.isFinite(t)&&t>=0):[];
+}
 async function buildBonusRounds(clips,signal,settings,owner){
   const distinct=uniqueBonusVideos(settings?shuffle(clips):sortBonusSources(clips.map(clip=>({...clip,name:clip.title}))));
   if(settings){
@@ -16377,10 +16406,12 @@ async function buildBonusRounds(clips,signal,settings,owner){
     const rounds=[];
     let lastCandidate=null,usedMark=false;
     const marks=settings.preferMarked?readWatchMoments(owner):new Map();
-    if(settings.preferMarked&&!marks.size)throw new Error('Mark a moment in a full video first, or turn off Prefer marked moments.');
+    if(settings.preferMarked&&!marks.size)throw new Error('No saved moments are available. Reconnect and try Auto-pick scenes.');
+    const indexes=settings.preferIndexed?await readWatchSceneIndexes(distinct,owner,signal):null;
     const candidates=marks.size?await Promise.all(distinct.map(async clip=>({clip,mark:marks.get(await watchMomentId(clip))})))
-      :distinct.map(clip=>({clip}));
-    if(marks.size)candidates.sort((a,b)=>Number(b.mark!==undefined)-Number(a.mark!==undefined));
+      :distinct.map(clip=>({clip,moments:watchIndexedMoments(clip,indexes)}));
+    if(marks.size||indexes)candidates.sort((a,b)=>
+      Number(b.mark!==undefined||!!b.moments?.length)-Number(a.mark!==undefined||!!a.moments?.length));
     const excerpt=(clip,available,length,mark)=>{
       if(mark!==undefined)usedMark=true;
       const start=mark===undefined?intro+Math.floor(Math.random()*(available-length)*1000)/1000:
@@ -16390,12 +16421,12 @@ async function buildBonusRounds(clips,signal,settings,owner){
     for(let i=0;i<candidates.length&&!signal.aborted;){
       const batch=candidates.slice(i,i+4);
       i+=batch.length;
-      const group=await Promise.all(batch.map(async ({clip,mark})=>{
+      const group=await Promise.all(batch.map(async ({clip,mark,moments})=>{
         const duration=await bonusVideoDuration(clip,signal);
-        return {clip,mark,available:duration-intro-outro};
+        return {clip,mark:mark??moments?.find(t=>t>=intro&&t<=duration-outro),hasMoments:!!moments?.length,available:duration-intro-outro};
       }));
-      for(const {clip,mark,available} of group){
-        if(mark!==undefined&&(mark<intro||mark>intro+available)){
+      for(const {clip,mark,hasMoments,available} of group){
+        if((mark===undefined&&hasMoments)||(mark!==undefined&&(mark<intro||mark>intro+available))){
           candidates.push({clip});continue;
         }
         if(rounds.length<fullCount&&available>=clipSeconds){
@@ -16436,7 +16467,7 @@ async function startBonusQuiz(reuseSettings=null){
     const rounds=await buildBonusRounds(clips,request.signal,settings,owner);
     if(request.signal.aborted||owner!==bonusQuizOwner())return;
     const interchangeable=settings?rounds.filter(clip=>clip.clipLength===rounds[0].clipLength).length:0;
-    if(!settings?.preferMarked&&interchangeable>1&&(rounds[0].key||rounds[0].id)===bonusQuiz.lastStart){
+    if(!settings?.preferMarked&&!settings?.preferIndexed&&interchangeable>1&&(rounds[0].key||rounds[0].id)===bonusQuiz.lastStart){
       const next=1+Math.floor(Math.random()*(interchangeable-1));
       [rounds[0],rounds[next]]=[rounds[next],rounds[0]];
     }
@@ -16534,9 +16565,6 @@ function watchPlayerHTML(run){
       </div>
     </div>
     <p id="bonus-media-error" class="mut" role="status" hidden>This clip could not play. Choose another clip on the timeline.</p>
-    ${run.compilation?'':`<div class="row watch-moments"><button type="button" class="chip" data-watch-mark disabled>Mark current moment</button>
-      <button type="button" class="chip" data-watch-mark-go hidden></button><button type="button" class="chip" data-watch-mark-remove hidden>Remove mark</button>
-      <small class="mut" data-watch-mark-status role="status"></small></div>`}
     <div id="bonus-compile-export">
       ${run.compilation?`<label class="field export-quality">Download quality<select id="bonus-export-quality">${Object.entries(BONUS_EXPORT_QUALITIES).map(([v,preset])=>`<option value="${v}"${ls.get('rq-export-quality','copy')===v?' selected':''}>${preset.label}</option>`).join('')}</select><small class="mut">Fastest copies compatible clips when it can keep their length. Full HD exports at 1920 × 1080. Detail depends on the source.</small></label>`:''}${run.compilation?'<div class="row"><button class="chip" type="button" data-a="restricted-anime-compilation-new">New video</button><button class="chip" type="button" data-a="restricted-anime-compilation-realtime" hidden>Export in real time</button><button class="chip" type="button" data-a="restricted-anime-compilation-cancel" hidden>Cancel export</button></div>':`<div class="field"><label for="watch-playlist">Playlist</label><select id="watch-playlist">${run.rounds.map((clip,index)=>`<option value="${index}">${esc(clip.title)}</option>`).join('')}</select></div>`}
       <p class="mut aq-hint">Keyboard · Space play/pause · ← / → skip 10 seconds</p>
@@ -16554,39 +16582,12 @@ function playWatchPlaylist(run){
   const {rounds}=run;
   let duration=run.duration;
   const playlist=view.querySelector('#watch-playlist');
-  const mark=view.querySelector('[data-watch-mark]'),goToMark=view.querySelector('[data-watch-mark-go]');
-  const removeMark=view.querySelector('[data-watch-mark-remove]'),markStatus=view.querySelector('[data-watch-mark-status]');
-  const moments=mark?readWatchMoments(run.bonusOwner):null;
-  let momentKey=null;
   const active=()=>bonusQuiz.run===run&&bonusPlayer===player&&VIEW==='bonus-quiz'&&bonusQuizOwner()===run.bonusOwner;
   let loadedIndex=-1,ready=false,frame=null,preview=null,playRequest=0,remaining=[],history=[];
   run.position??=0;
   run.playing??=true;
   player.volume=Math.max(0,Math.min(1,Number(ls.get('rq-watch-volume',1))||0));
   player.muted=run.muted??false;
-  function paintMark(){
-    if(!mark)return;
-    const time=moments.get(momentKey);
-    mark.disabled=!momentKey||!ready;
-    goToMark.hidden=removeMark.hidden=time===undefined;
-    if(time!==undefined)goToMark.textContent='Go to '+musicTime(time);
-  }
-  if(mark){
-    const saveMoment=time=>{
-      if(!active()||!momentKey||!ready)return;
-      const next=new Map(moments);
-      if(time===null)next.delete(momentKey);else next.set(momentKey,time);
-      try{
-        localStorage.setItem(watchMomentsKey(run.bonusOwner),JSON.stringify(Object.fromEntries(next)));
-        if(time===null)moments.delete(momentKey);else moments.set(momentKey,time);
-        markStatus.textContent=time===null?'Mark removed.':'Moment marked.';
-        paintMark();
-      }catch{markStatus.textContent='Could not save this mark. Check browser storage.'}
-    };
-    mark.onclick=()=>saveMoment(Math.round(player.currentTime*1000)/1000);
-    goToMark.onclick=()=>seekTo(moments.get(momentKey));
-    removeMark.onclick=()=>saveMoment(null);
-  }
   buttons.fullscreen.hidden=!document.fullscreenEnabled;
   const setIcon=(button,icon,label,title=label)=>{
     if(button.dataset.icon===label)return;
@@ -16645,13 +16646,6 @@ function playWatchPlaylist(run){
     }
     if(loadedIndex!==run.index){
       ready=false;loadedIndex=run.index;
-      if(mark){
-        momentKey=null;markStatus.textContent='';paintMark();
-        const index=loadedIndex;
-        watchMomentId(rounds[index]).then(key=>{
-          if(active()&&loadedIndex===index){momentKey=key;paintMark()}
-        }).catch(()=>{});
-      }
       ++playRequest;
       player.pause();
       error.hidden=true;
@@ -16707,7 +16701,7 @@ function playWatchPlaylist(run){
   player.addEventListener('loadedmetadata',()=>{
     if(!active()||player.currentSrc!==bonusMediaUrl)return;
     if(!run.compilation)duration=Number.isFinite(player.duration)?player.duration:0;
-    ready=true;seekTo(run.position,true);paintMark();
+    ready=true;seekTo(run.position,true);
   });
   player.addEventListener('playing',()=>{cancelAnimationFrame(frame);tick()});
   player.addEventListener('timeupdate',update);
@@ -16716,7 +16710,7 @@ function playWatchPlaylist(run){
   });
   player.addEventListener('error',()=>{
     if(!active()||player.currentSrc!==bonusMediaUrl)return;
-    run.playing=false;ready=false;error.hidden=false;paint();paintMark();
+    run.playing=false;ready=false;error.hidden=false;paint();
   });
   seek.addEventListener('input',()=>{preview=Number(seek.value);paint()});
   seek.addEventListener('change',()=>seekTo(Number(seek.value)));
@@ -17298,7 +17292,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=55; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=56; // Keep in step with the app shell cache in sw.js.
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
 const UPD_AUTO_KEY='rq-auto-update-enabled';
 const updAutoOn=()=>ls.get(UPD_AUTO_KEY,false)===true;
@@ -18167,6 +18161,29 @@ function ovLoadAll(projects=ovAllProjects()){
     }
   }
   return out.sort((x,y)=>x.date.localeCompare(y.date));
+}
+function ovAdlAssessmentDate(event){
+  const {mod,assess,pct}=ovSig(event);
+  if(mod!=='adl'||pct!=='35')return '';
+  if(assess==='test 2'&&event.kind==='test'&&['2027-01-18','2027-01-19'].includes(event.date))return '2027-01-18';
+  if(assess==='assign 2'&&event.kind==='deadline'&&['2027-02-08','2027-02-14'].includes(event.date))return '2027-02-14';
+  return '';
+}
+function ovVisibleAssessments(events){
+  const preferred=new Map(),duplicates=new Set();
+  for(const event of events){
+    const date=ovAdlAssessmentDate(event);
+    if(!date||event.date!==date)continue;
+    if(preferred.has(date))duplicates.add(event);
+    else preferred.set(date,event);
+  }
+  return events.filter(event=>{
+    if(duplicates.has(event))return false;
+    if(event.kind==='other'&&event.date==='2027-01-11'&&
+      /^ADL[ ·]+Assign(?:ment)? 2 \(35%\)[ ,]+released\b/i.test(event.title))return false;
+    const date=ovAdlAssessmentDate(event);
+    return !preferred.has(date)||preferred.get(date)===event;
+  });
 }
 const UI_LBL_DEF={sem:'Test/Project',classes:'Classes',list:'List',project:'Project'};
 function uiLbls(){const s=ls.get('amlq-ui-lbls',null);return {...UI_LBL_DEF,...(s&&typeof s==='object'?s:{})}}
@@ -19248,6 +19265,8 @@ function ovMergeEvents(a,b){
   const score=x=>(x.tProctor?3:0)+(x.tBook?3:0)+(x.tFmt?3:0)+(x.desc?2:0)+(x.kind==='test'?1:0)+(x.title&&!x.title.includes('·')?1:0)+(x.title?.length||0)*0.01;
   const [win,los]=score(b)>score(a)?[b,a]:[a,b];
   const merged={...los,...win};
+  const adlDate=ovAdlAssessmentDate(a);
+  if(adlDate&&adlDate===ovAdlAssessmentDate(b)&&(a.date===adlDate||b.date===adlDate))merged.date=adlDate;
   if(!merged.desc&&los.desc)merged.desc=los.desc;
   if(!merged.tProctor&&los.tProctor)merged.tProctor=los.tProctor;
   if(!merged.tBook&&los.tBook)merged.tBook=los.tBook;
@@ -19798,7 +19817,7 @@ function timetablePage(){
   ovAutoDedupeOnce();
   VIEW='timetable';RV=null;profileDraft=null;
   const projs=ovAllProjects();
-  const allEvRaw=ovLoadAll();
+  const allEvRaw=ovVisibleAssessments(ovLoadAll());
   const allEv=OV.pending?allEvRaw.filter(e=>!ovIsDone(e)):allEvRaw;
   if(TT.proj!=='all'&&!projs.some(p=>p.id===TT.proj))TT.proj='all';
   const projEv=TT.proj==='all'?allEv:allEv.filter(e=>e._projectId===TT.proj);
@@ -19903,7 +19922,7 @@ function overviewPage(){
     const people=combined?tracker.people.filter(p=>projectIds.has(p.proj)):tkMine(tracker);
     for(const p of people)for(const task of p.todo){if(task.done)doneN++;else tasks.push(task)}
   }
-  const allDates=ovLoadAll(allP);
+  const allDates=ovVisibleAssessments(ovLoadAll(allP));
   const evAll=combined?allDates:allDates.filter(e=>e._projectId===(tkPid()||'aml'));
   const ev=OV.pending?evAll.filter(e=>!ovIsDone(e)):evAll;
   const up=ev.filter(e=>ovIn(e.date)>=0),past=ev.filter(e=>ovIn(e.date)<0).reverse();
