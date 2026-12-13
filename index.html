@@ -11476,6 +11476,11 @@ function mgAllSources(){
 const MG_OTHER_SOURCE={id:'other',name:'Other',short:'OT',lang:'Private catalog',color:'#c084fc',svg:'<path d="M4 6h16v13H4zM8 3h8M8 10h8M8 14h5"/>'};
 const mgOtherOwner=()=>canMediaAdmin()?bonusQuizOwner():'';
 const mgOtherKey=(owner,part)=>'lil-private-manga:'+owner+':'+part;
+const MG_OTHER_DATA_PREFIX='amlq-manga-private:';
+const mgOtherDataKey=(owner,part)=>MG_OTHER_DATA_PREFIX+owner+':'+part;
+const mgOtherAccountDataKey=(key,owner)=>key===mgOtherDataKey(owner,'library')||key===mgOtherDataKey(owner,'progress');
+const MG_OTHER_KISU='https://hentaikisu.com',MG_OTHER_NINE='https://9hentai.so';
+const mgOtherPreset=(value,origin)=>awWebUrl(value)?.hostname.replace(/^www\./,'')===new URL(origin).hostname;
 const mgOtherRetired=url=>/^(?:www\.)?themanga\.net$/i.test(awWebUrl(url)?.hostname||'');
 function mgOtherAvailableConfig(config){
   const hidePrimary=config.hidePrimary||mgOtherRetired(config.additional);
@@ -11507,8 +11512,14 @@ const mgOtherFormats=config=>[
 const mgOtherRecentReader=(config,format)=>format==='reader'&&/^https:\/\/(?:www\.)?9hentai\.so$/i.test(config.reader);
 const mgOtherOrigin=(config,format)=>({primary:config.provider,serial:config.additional,gallery:config.gallery,reader:config.reader,fc:config.fc?'https://hentaifc.com':''})[format];
 const MG_GALLERY_CATEGORIES=[['','All categories'],['yuri','Yuri'],['yaoi','Yaoi'],['furry','Furry']];
-const mgOtherLib=(owner=mgOtherOwner())=>owner?ls.get(mgOtherKey(owner,'library'),[]):[];
-const mgOtherProgress=(owner=mgOtherOwner())=>owner?ls.get(mgOtherKey(owner,'progress'),{}):{};
+function mgOtherData(owner,part,fallback){
+  if(!owner)return fallback;
+  const key=mgOtherDataKey(owner,part);
+  if(localStorage.getItem(key)!==null)return ls.get(key,fallback);
+  return ls.get(mgOtherKey(owner,part),fallback);
+}
+const mgOtherLib=(owner=mgOtherOwner())=>mgOtherData(owner,'library',[]);
+const mgOtherProgress=(owner=mgOtherOwner())=>mgOtherData(owner,'progress',{});
 const mgOtherItemAllowed=item=>item?.src!=='other'||!!item.owner&&item.owner===mgOtherOwner();
 const mgOtherModule=()=>import('./js/private-manga.js?v=7');
 let mgOtherRequest=0;
@@ -11728,16 +11739,22 @@ function mgOtherSetupHTML(config){
   const providers=Array.isArray(reading)?reading.filter(row=>awWebUrl(row?.url)?.protocol==='https:'&&!mgOtherRetired(row?.url)):[];
   const draft=mgOtherAvailableConfig(ls.get(mgOtherKey(mgOtherOwner(),'draft'),{}));
   const hasCatalog=mgOtherFormats(config).length>0;
-  return `<p class="mut">${hasCatalog?'Open the catalog to browse and read.':'On a device where Other already opens, go to this screen and click Sync to my devices. Then open Other here with the same account.'}</p>
+  const reader=draft.reader??config.reader??'';
+  const nine=mgOtherPreset(reader,MG_OTHER_NINE),kisu=mgOtherPreset(config.gallery,MG_OTHER_KISU);
+  return `<p class="mut">${hasCatalog?'Open the catalog to browse and read.':'Other connects automatically once it’s set up on a device signed in to your account.'}</p>
     <div class="mg-setup-row">
       <input type="url" id="mg-other-endpoint" aria-label="Private Worker URL" placeholder="https://your-worker.workers.dev" value="${esc(config.endpoint||'')}">
       <button type="button" class="btn" data-a="mg-other-connect">Save</button>
       ${hasCatalog?'<button type="button" class="chip" data-a="mg-pick-src" data-v="other">Open catalog</button>':''}
-      ${hasCatalog&&SY.db?`<button type="button" class="chip" data-a="mg-other-sync">${mgOtherCloud?.config?'Sync connection again':'Sync to my devices'}</button>`:''}
     </div>
     <p class="mut" id="mg-other-status" role="status">${esc(MG.otherSetupMsg||(mgOtherCloud?.config?'Synced to your account':''))}</p>
     <details class="mg-worker-advanced"${config.endpoint?'':' open'}>
       <summary>Advanced settings</summary>
+      <div class="mg-other-providers" role="group" aria-label="Catalog sources">
+        <label><input type="checkbox" id="mg-other-kisu" ${kisu?'checked':''} style="width:auto;margin-right:6px">Enable HentaiKisu</label>
+        <label><input type="checkbox" id="mg-other-nine" ${nine?'checked':''} style="width:auto;margin-right:6px">Enable 9hentai</label>
+        <label><input type="checkbox" id="mg-other-fc" ${(draft.fc??config.fc)?'checked':''} style="width:auto;margin-right:6px">Enable HentaiFC</label>
+      </div>
       <details class="mg-other-providers"${config.provider||draft.provider||config.reader||draft.reader?'':' open'}>
         <summary>Catalog homepages</summary>
         <label for="mg-other-provider">First catalog homepage</label>
@@ -11746,16 +11763,13 @@ function mgOtherSetupHTML(config){
         <label for="mg-other-additional">Second catalog homepage (optional)</label>
         <input type="url" id="mg-other-additional" list="mg-other-providers" placeholder="Paste the second provider’s HTTPS homepage" value="${esc(draft.additional??config.additional??'')}">
         <label><input type="checkbox" id="mg-other-show-first" ${config.showFirst?'checked':''} style="width:auto;margin-right:6px">Show first catalog alongside other sources</label>
-        <label for="mg-other-reader">Additional reader homepage (optional)</label>
-        <input type="url" id="mg-other-reader" list="mg-other-providers" placeholder="Paste the reader catalog’s HTTPS homepage" value="${esc(draft.reader??config.reader??'')}">
-        <label><input type="checkbox" id="mg-other-fc" ${(draft.fc??config.fc)?'checked':''} style="width:auto;margin-right:6px">Enable HentaiFC</label>
       </details>
-      <details class="mg-other-providers"${config.gallery?'':' open'}>
-        <summary>Direct gallery catalog</summary>
-        <div class="mg-setup-row">
-          <input type="url" id="mg-gallery-origin" list="mg-other-providers" aria-label="Gallery catalog homepage" placeholder="Gallery catalog HTTPS homepage" value="${esc(config.gallery||'')}">
-          <button type="button" class="chip" data-a="mg-gallery-save">Save gallery</button>
-        </div>
+      <details class="mg-other-providers">
+        <summary>Custom reader and gallery</summary>
+        <label for="mg-other-reader">Custom reader homepage (optional)</label>
+        <input type="url" id="mg-other-reader" list="mg-other-providers" placeholder="Reader catalog HTTPS homepage" value="${esc(nine?'':reader)}">
+        <label for="mg-gallery-origin">Custom gallery homepage (optional)</label>
+        <input type="url" id="mg-gallery-origin" list="mg-other-providers" placeholder="Gallery catalog HTTPS homepage" value="${esc(kisu?'':config.gallery||'')}">
       </details>
       <button type="button" class="chip" data-a="mg-other-copy">Copy Worker code</button>
       <button type="button" class="chip" data-a="mg-other-rotate">Copy with fresh key</button>
@@ -11778,7 +11792,7 @@ function mgWorkerSettingsHTML(online){
         <h3 id="mg-workers-title">Manga Workers</h3>
         <div class="mg-worker-statuses mut">
           <small>Online sources · ${status(online)}</small>
-          ${privateConfig?`<small>Private catalog · ${status(privateConfig.endpoint)}</small>`:''}
+          ${privateConfig?`<small>Private catalog · ${privateConfig.gallery&&!privateConfig.endpoint?'Connected':status(privateConfig.endpoint)}</small>`:''}
         </div>
       </div>
       <button type="button" class="chip" data-a="mg-worker-configure" aria-controls="mg-worker-panel" aria-expanded="${!!active}">${active?'Close':'Configure'}</button>
@@ -11801,8 +11815,7 @@ function mgWorkerSettingsHTML(online){
     </div>
   </section>`;
 }
-async function mgVerifyOtherConnection(config,code){
-  const formats=mgOtherFormats(config);
+async function mgVerifyOtherConnection(config,code,formats=mgOtherFormats(config)){
   if(!formats.length)throw new Error('Enable a catalog to connect.');
   await Promise.all(formats.map(async ([format,origin])=>{
     const serial=format==='serial';
@@ -11839,51 +11852,57 @@ function mgStopOtherSync(){
 }
 function mgWatchOtherSync(){
   const owner=mgOtherOwner(),ref=mgOtherSyncRef(owner);
-  if(mgOtherCloud?.owner===owner)return;
+  if(mgOtherCloud?.owner===owner&&!mgOtherCloud.retry)return;
   mgStopOtherSync();
   if(!ref)return;
-  const watch=mgOtherCloud={owner,config:null,loading:true,stop:null};
-  watch.stop=SY.fs.onSnapshot(ref,async snap=>{
+  const watch=mgOtherCloud={owner,config:null,loading:true,stop:null,revision:0};
+  watch.stop=SY.fs.onSnapshot(ref,{includeMetadataChanges:true},async snap=>{
+    const revision=++watch.revision;
+    const current=()=>mgOtherCloud===watch&&owner===mgOtherOwner()&&watch.revision===revision;
     try{
       const data=snap.data();
+      if(!data&&snap.metadata?.fromCache)return;
       const config=data?.version===1?mgValidateOtherConfig(data.config,await mgOtherModule()):null;
-      if(mgOtherCloud!==watch||owner!==mgOtherOwner())return;
+      if(!current())return;
+      if(!data&&!snap.metadata?.fromCache&&!watch.seeding){
+        const local=mgOtherLocalConfig(owner);
+        if(mgOtherFormats(local).length){
+          watch.seeding=true;
+          try{await mgWriteOtherSync(owner,local,true)}
+          catch(error){watch.retry=error?.code==='unavailable'||error?.code==='aborted'}
+          finally{watch.seeding=false}
+          if(!current())return;
+        }
+      }
       const previous=JSON.stringify(mgOtherConfig(owner));
       watch.config=config;
       watch.loading=false;
       if(VIEW!=='manga'||MG.cur||MG.reader)return;
       if(MG.activeSrc==='other'){
-        if(config&&previous!==JSON.stringify(config))mgOtherSearch(MG.q,false);
+        if(config&&previous!==JSON.stringify(config)&&mgOtherFormats(config).length)mgOtherSearch(MG.q,false);
         else if(!mgOtherFormats(mgOtherConfig()).length)mangaPage();
       }else if(MG.tab==='more'&&MG.workerPanel==='private'&&!app.contains(document.activeElement))mangaPage();
     }catch{
-      if(mgOtherCloud===watch){watch.loading=false;if(VIEW==='manga'&&MG.activeSrc==='other'&&!mgOtherFormats(mgOtherConfig()).length)mangaPage()}
+      if(current()){watch.loading=false;if(VIEW==='manga'&&MG.activeSrc==='other'&&!mgOtherFormats(mgOtherConfig()).length)mangaPage()}
     }
   },()=>{
     if(mgOtherCloud===watch){watch.loading=false;if(VIEW==='manga'&&MG.activeSrc==='other'&&!mgOtherFormats(mgOtherConfig()).length)mangaPage()}
   });
 }
-async function mgWriteOtherSync(owner,source){
+async function mgWriteOtherSync(owner,source,onlyIfMissing=false){
   const ref=mgOtherSyncRef(owner);
-  if(!ref)throw new Error('Sign in to sync your connection.');
+  if(!ref)return;
   const config=mgValidateOtherConfig(source,await mgOtherModule());
-  if(!mgOtherFormats(config).length)throw new Error('Connect a catalog before syncing.');
   if(owner!==mgOtherOwner())return;
-  await SY.fs.setDoc(ref,{version:1,config});
+  const data={version:1,config};
+  if(onlyIfMissing){
+    await SY.fs.runTransaction(SY.db,async tx=>{
+      if(!(await tx.get(ref)).exists()&&owner===mgOtherOwner())tx.set(ref,data);
+    });
+    return;
+  }
+  await SY.fs.setDoc(ref,data);
   if(mgOtherCloud?.owner===owner){mgOtherCloud.config=config;mgOtherCloud.loading=false}
-}
-async function mgEnableOtherSync(button){
-  const owner=mgOtherOwner(),status=document.getElementById('mg-other-status');
-  if(!owner||!status)return;
-  button.disabled=true;
-  status.textContent='Syncing your private connection…';
-  try{
-    await mgWriteOtherSync(owner,mgOtherConfig(owner));
-    if(owner!==mgOtherOwner())return;
-    MG.otherSetupMsg='Synced. Open Other on a device signed in to this account.';
-    if(VIEW==='manga'&&MG.tab==='more')mangaPage();
-  }catch(error){if(status.isConnected)status.textContent=error.message}
-  finally{button.disabled=false}
 }
 function mgValidateOtherConfig(source,code){
   if(!source||typeof source!=='object')throw new Error('Invalid private catalog connection.');
@@ -11914,7 +11933,7 @@ async function mgImportOtherConnection(file){
     const code=await mgOtherModule(),config=mgValidateOtherConfig(source,code);
     await mgVerifyOtherConnection(config,code);
     if(owner!==mgOtherOwner()||!status.isConnected)return;
-    if(mgOtherCloud?.owner===owner&&mgOtherCloud.config)await mgWriteOtherSync(owner,config);
+    await mgWriteOtherSync(owner,config);
     if(owner!==mgOtherOwner())return;
     const {gallery,...connection}=config;
     ls.set(mgOtherKey(owner,'connection'),connection);
@@ -11937,33 +11956,22 @@ async function mgOtherSetupAction(action,button){
   button.disabled=true;
   try{
     const code=await mgOtherModule();
-    if(action==='mg-gallery-save'){
-      const raw=document.getElementById('mg-gallery-origin')?.value.trim()||'';
-      const origin=code.privateMangaOrigin(raw);
-      if(raw&&!origin)throw new Error('Enter the gallery catalog’s HTTPS homepage.');
-      if(mgOtherRetired(origin))throw new Error('This source was removed from Other.');
-      if(origin&&!code.privateGalleryCatalog(await mgGalleryFetch(origin,'/'),origin).length)throw new Error('The gallery catalog returned no titles.');
-      if(owner!==mgOtherOwner()||!status.isConnected)return;
-      if(mgOtherCloud?.owner===owner&&mgOtherCloud.config)await mgWriteOtherSync(owner,{...saved,gallery:origin});
-      if(owner!==mgOtherOwner())return;
-      ls.set(mgOtherKey(owner,'gallery'),origin);
-      MG.otherSetupMsg=origin?'Gallery catalog saved.':'Gallery catalog removed.';
-      mangaPage();return;
-    }
     const provider=code.privateMangaOrigin(providerInput);
     const additional=additionalInput?code.privateMangaOrigin(additionalInput):'';
-    const readerInput=document.getElementById('mg-other-reader').value.trim();
-    const reader=readerInput?code.privateMangaOrigin(readerInput):'';
+    const readerInput=document.getElementById('mg-other-nine').checked?MG_OTHER_NINE:document.getElementById('mg-other-reader').value.trim();
+    const galleryInput=document.getElementById('mg-other-kisu').checked?MG_OTHER_KISU:document.getElementById('mg-gallery-origin').value.trim();
+    const reader=code.privateMangaOrigin(readerInput),gallery=code.privateMangaOrigin(galleryInput);
     const fc=document.getElementById('mg-other-fc').checked;
     const origins=[provider,additional,reader].filter(Boolean);
     if(fc&&origins.some(origin=>new URL(origin).hostname==='hentaifc.com'))throw new Error('Enable HentaiFC using its checkbox only.');
-    if(origins.some(mgOtherRetired))throw new Error('This source was removed from Other.');
-    if((!provider&&!reader&&!fc)||(providerInput.trim()&&!provider)||(additionalInput&&!additional)||
-       (readerInput&&!reader)||new Set(origins).size!==origins.length)throw new Error('Enter a different HTTPS homepage for each catalog.');
+    if([...origins,gallery].some(mgOtherRetired))throw new Error('This source was removed from Other.');
+    if((providerInput.trim()&&!provider)||(additionalInput&&!additional)||(readerInput&&!reader)||
+       (galleryInput&&!gallery)||new Set(origins).size!==origins.length)throw new Error('Enter a different HTTPS homepage for each catalog.');
     if(owner!==mgOtherOwner()||!status.isConnected)return;
     const same=config=>config.provider===provider&&(config.additional||'')===additional;
     const token=(same(draft)&&draft.token)||(same(saved)&&saved.token);
     if(action==='mg-other-copy'||action==='mg-other-rotate'){
+      if(!provider&&!additional&&!reader&&!fc)throw new Error('Enable a Worker catalog before copying code.');
       const workerToken=(action==='mg-other-copy'&&token)||Array.from(crypto.getRandomValues(new Uint8Array(32)),byte=>byte.toString(16).padStart(2,'0')).join('');
       await navigator.clipboard.writeText(code.privateMangaWorkerCode(provider,workerToken,location.origin,additional,reader,fc));
       if(owner!==mgOtherOwner())return;
@@ -11971,17 +11979,23 @@ async function mgOtherSetupAction(action,button){
       status.textContent='Copied. Paste the code into your private Worker and deploy.';
     }else{
       const endpoint=code.privateMangaOrigin(endpointInput);
-      if(!endpoint||!new URL(endpoint).hostname.endsWith('.workers.dev'))throw new Error('Enter your HTTPS workers.dev address.');
-      if(!token)throw new Error('Copy and deploy the Worker code first.');
-      status.textContent='Checking the connection…';
       const hidePrimary=!!saved.hidePrimary&&saved.provider===provider;
-      const config={provider,additional,reader,fc,endpoint,token,showFirst,hidePrimary};
-      await mgVerifyOtherConnection(config,code);
+      const usesWorker=!!(additional||reader||fc||(provider&&(showFirst||!hidePrimary)));
+      if((endpointInput.trim()||usesWorker)&&(!endpoint||!new URL(endpoint).hostname.endsWith('.workers.dev')))throw new Error('Enter your HTTPS workers.dev address.');
+      if(endpoint&&!token)throw new Error('Copy and deploy the Worker code first.');
+      const connection={provider,additional,reader,fc,endpoint,token,showFirst,hidePrimary};
+      const config={...connection,gallery};
+      const formats=mgOtherFormats(config);
+      const previouslyEnabled=new Map(mgOtherFormats(saved));
+      const workerChanged=endpoint!==saved.endpoint||token!==saved.token;
+      const changed=formats.filter(([format,origin])=>previouslyEnabled.get(format)!==origin||(format!=='gallery'&&workerChanged));
+      status.textContent='Saving catalog settings…';
+      if(changed.length)await mgVerifyOtherConnection(config,code,changed);
       if(owner!==mgOtherOwner()||!status.isConnected)return;
-      if(mgOtherCloud?.owner===owner&&mgOtherCloud.config)await mgWriteOtherSync(owner,{...config,gallery:saved.gallery});
+      await mgWriteOtherSync(owner,config);
       if(owner!==mgOtherOwner())return;
-      ls.set(key,config);ls.set(draftKey,{});
-      MG.otherFormat=mgOtherFormats(config)[0][0];MG.otherSetupMsg='Connected. Open the catalog to read.';
+      ls.set(key,connection);ls.set(mgOtherKey(owner,'gallery'),gallery);ls.set(draftKey,{});
+      MG.otherFormat=formats[0]?.[0]||'';MG.otherSetupMsg='Catalog settings saved.';
       mangaPage();
     }
   }catch(error){if(status.isConnected)status.textContent=error.message}
@@ -12038,7 +12052,7 @@ function mgLibraryPicker(item){
     if(VIEW==='manga'&&canMediaAdmin()&&mgOtherItemAllowed(item)&&['save','remove'].includes(action)){
       const privateTitle=item.src==='other',lib=privateTitle?mgOtherLib(item.owner):mgLib();
       const next=action==='remove'?lib.filter(m=>m.id!==item.id):lib.some(m=>m.id===item.id)?lib:[item,...lib];
-      if(privateTitle)ls.set(mgOtherKey(item.owner,'library'),next);
+      if(privateTitle)ls.set(mgOtherDataKey(item.owner,'library'),next);
       else mgSaveLib(next);
       mgSetShelf(item.id,action==='save'&&mgShelves().some(folder=>folder.id===shelf)?shelf:'');
       mangaPage();
@@ -12685,7 +12699,7 @@ function mgMarkRead(mangaId,chId,page,total,mangaObj,chLabel,pageFrac){
     if(!privateTitle&&!wasRead)mgPushAniListProgress(mangaObj||e.manga,chLabel||e.last.chLabel);
   }
   all[mangaId]=e;
-  if(privateTitle)ls.set(mgOtherKey(mangaObj.owner,'progress'),all);
+  if(privateTitle)ls.set(mgOtherDataKey(mangaObj.owner,'progress'),all);
   else mgSaveProg(all);
 }
 function mgChLabel(c){
@@ -12749,7 +12763,7 @@ function mgToggleRead(mangaId,chId){
   const nowRead=!e.read[chId];
   if(nowRead)e.read[chId]=1;else delete e.read[chId];
   all[mangaId]=e;
-  if(privateTitle)ls.set(mgOtherKey(MG.cur.owner,'progress'),all);
+  if(privateTitle)ls.set(mgOtherDataKey(MG.cur.owner,'progress'),all);
   else mgSaveProg(all);
   mangaPage();
   if(!privateTitle&&nowRead&&MG.cur&&MG.cur.id===mangaId){
@@ -13806,7 +13820,7 @@ function mgDeleteHistory(id){
     delete all[key].last;
     if(!Object.keys(all[key].read||{}).length)delete all[key];
   }
-  if(privateView)ls.set(mgOtherKey(owner,'progress'),all);
+  if(privateView)ls.set(mgOtherDataKey(owner,'progress'),all);
   else mgSaveProg(all);
   mangaPage();
 }
@@ -14206,7 +14220,7 @@ function mangaPage(){
     const recent=other&&mgOtherRecentReader(connection,MG.otherFormat),fc=other&&MG.otherFormat==='fc';
     if(other&&!formats.length)body=`<div class="mg-err-box">
       <b>${mgOtherCloud?.loading?'Checking your account…':'Connect a private catalog'}</b>
-      ${mgOtherCloud?.loading?'':'<p class="mut">Use Sync to my devices on a device where Other already works, or configure a connection here.</p><button type="button" class="btn" data-a="mg-other-setup">Configure</button>'}
+      ${mgOtherCloud?.loading?'':'<p class="mut">Open Manga on a device where Other already works while signed in to this account, or configure a connection here.</p><button type="button" class="btn" data-a="mg-other-setup">Configure</button>'}
     </div>`;
     else if(other&&MG.browseTab==='search')body=mgOtherSearchHTML(formats);
     else body=`${formats.length>1?`<div class="mg-subtabs" role="group" aria-label="Other catalog">
@@ -15786,10 +15800,9 @@ function mangaAction(a,b){
   else if(a==='mg-other-format'&&MG.activeSrc==='other'&&mgOtherOwner()&&mgOtherFormats(mgOtherConfig()).some(([id])=>id===v)){
     MG.otherFormat=v;mgDoSearch('');
   }
-  else if(a==='mg-other-sync'){mgEnableOtherSync(b)}
   else if(a==='mg-other-export'){mgExportOtherConnection()}
   else if(a==='mg-other-import'){document.getElementById('mg-other-connection-file')?.click()}
-  else if(a==='mg-other-copy'||a==='mg-other-rotate'||a==='mg-other-connect'||a==='mg-gallery-save'){mgOtherSetupAction(a,b)}
+  else if(a==='mg-other-copy'||a==='mg-other-rotate'||a==='mg-other-connect'){mgOtherSetupAction(a,b)}
   else if(a==='mg-worker-configure'){
     MG.workerPanel=MG.workerPanel?'':'online';
     MG.setupMsg='';MG.otherSetupMsg='';
@@ -25722,7 +25735,7 @@ function saveFile(fname,data,type='application/json',title='File export'){
   notice?.finish('Download started. Check your downloads.');
 }
 const BKFMT='revision-quiz-backup',BKSKIP=[AKEY,'amlq-est','amlq-usage','amlq-sync-deleted','amlq-sync-project-restore'];
-const backupKey=k=>/^amlq-[\w:.\-]+$/.test(k)&&!k.startsWith('amlq-sync-')&&!BKSKIP.includes(k);
+const backupKey=k=>/^amlq-[\w:.\-]+$/.test(k)&&!k.startsWith('amlq-sync-')&&!BKSKIP.includes(k)&&!k.startsWith(MG_OTHER_DATA_PREFIX);
 function backup(){
   if(GATE&&!trackerUser())return;
   const withKey=!!(document.getElementById('bkkey')||{}).checked,data={};
@@ -29428,7 +29441,8 @@ const APP_REG_CACHE='amlq-sync-app-registration';
 let offlineAppSession=false;
 const AUTH_SCREEN={mode:'login',user:null,checking:false,retry:false,saving:false,unsub:null};
 const CDB={on:false,col:null,busy:false,first:true,unsub:null};
-const syncable=k=>/^amlq-/.test(k)&&!/^amlq-sync/.test(k)&&!['amlq-est','amlq-flash','amlq-chatpos'].includes(k);
+const syncable=k=>/^amlq-/.test(k)&&!/^amlq-sync/.test(k)&&!['amlq-est','amlq-flash','amlq-chatpos'].includes(k)&&
+  (!k.startsWith(MG_OTHER_DATA_PREFIX)||(!CDB.on&&SY.user&&!SY.user.isAnonymous&&mgOtherAccountDataKey(k,SY.user.uid)));
 const sref=id=>SY.fs.doc(SY.db,'users',SY.user.uid,'kv',id);
 const DEADKEY='amlq-sync-deleted',RESTORE_PROJECTS='amlq-sync-project-restore';
 const projectRestorePending=id=>lsr(RESTORE_PROJECTS,[]).includes(id);
@@ -29550,6 +29564,9 @@ function syncRefresh(ch){
   if(has(CHAT_RETENTION)||ch.some(key=>key.includes(':chat-log:')))expireChatHistory();
   if(ch.includes(TK_KEY)&&VIEW==='tracker'&&!TK.imp&&!TK.form)trackerPage();
   if(VIEW==='home')home();else if(VIEW==='proj'&&!NPFORM&&!EDP&&!NPT&&!MAN)projects();else if(VIEW==='settings')settings();else if(VIEW==='profile')profile();
+  else if(VIEW==='manga'&&!MG.cur&&!MG.reader&&!MG.shelfEdit&&!MODAL&&
+    (MG.tab==='library'||MG.tab==='activity')&&ch.some(k=>
+      [MG_LIB_KEY,MG_PROG_KEY,'amlq-manga-shelves','amlq-manga-shelfmap'].includes(k)||mgOtherAccountDataKey(k,SY.user?.uid)))mangaPage();
   else if(VIEW==='overview'&&(projectChanged||ch.some(key=>key.endsWith(':test-date'))))overviewPage();
   else if(VIEW==='timetable'&&projectChanged&&!TT.form&&!OV.imp)timetablePage();
 }
@@ -29559,8 +29576,18 @@ async function syncStart(){
   const F=SY.fs,col=F.collection(SY.db,'users',user.uid,'kv');syncStatus('Syncing…');
   let snap;try{snap=await F.getDocs(col)}catch(e){if(SY.user===user)syncStatus('Could not reach the sync database ('+(e.code||'error')+').');return}
   if(SY.user!==user)return;
+  const migrateManga=(remote,changed)=>{
+    for(const part of ['library','progress']){
+      const key=mgOtherDataKey(user.uid,part);
+      if(!syncable(key)||remote[key]||localStorage.getItem(key)!==null)continue;
+      const saved=ls.get(mgOtherKey(user.uid,part),null);
+      if(saved&&Object.keys(saved).length){ls.set(key,saved);changed.push(key)}
+    }
+  };
   const remote={},ch=[];snap.forEach(d=>{remote[d.id]=d.data()});
   for(const id in remote){const r=syncApply(id,remote[id]);if(r)ch.push(r)}
+  let needsMangaMigration=!!snap.metadata?.fromCache;
+  if(!needsMangaMigration)migrateManga(remote,ch);
   if(ovRecoverOrphanProjects())ch.push('proj');
   const m=lsr(SMETA,{});
   for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!syncable(k))continue;if(k===PKEY){SY.queue.add(k);continue}const r=remote[k];if(!r||(m[k]||0)>r.t)SY.queue.add(k)}
@@ -29572,8 +29599,16 @@ async function syncStart(){
   syncRefresh(ch);coinsCatchUp(remote);
   if(SY.status==='Syncing…')syncStatus('Synced ✓');
   if(SY.unsub)SY.unsub();
-  SY.unsub=F.onSnapshot(col,s=>{if(SY.user!==user)return;const c=[];s.docChanges().forEach(x=>{if(x.type==='removed'||x.doc.metadata.hasPendingWrites)return;const d=x.doc.data();if(d.dev===SDEV)return;const r=syncApply(x.doc.id,d);if(r)c.push(r)});
-    if(c.length){syncRefresh(c);syncStatus('Updated from your other device ✓')}},e=>syncStatus('Sync stopped ('+(e.code||'error')+'). Reload the page.'));
+  SY.unsub=F.onSnapshot(col,{includeMetadataChanges:needsMangaMigration},s=>{
+    if(SY.user!==user)return;
+    const c=[];
+    s.docChanges().forEach(x=>{if(x.type==='removed'||x.doc.metadata.hasPendingWrites)return;const d=x.doc.data();if(d.dev===SDEV)return;const r=syncApply(x.doc.id,d);if(r)c.push(r)});
+    if(needsMangaMigration&&!s.metadata.fromCache){
+      const current={};s.forEach(d=>{current[d.id]=d.data()});
+      migrateManga(current,c);needsMangaMigration=false;
+    }
+    if(c.length){syncRefresh(c);syncStatus('Updated from your other device ✓')}
+  },e=>syncStatus('Sync stopped ('+(e.code||'error')+'). Reload the page.'));
 }
 /* ---------- claude.ai version: progress saved in the viewer's own claude.ai account ---------- */
 const cenc=k=>k.replace(/[^A-Za-z0-9-]/g,c=>'_'+c.charCodeAt(0).toString(16)+'_'),cdec=k=>k.replace(/_([0-9a-f]+)_/g,(m,h)=>String.fromCharCode(parseInt(h,16)));
@@ -29853,10 +29888,10 @@ async function syncDeleteAccount(){
   try{await au.reauthenticateWithPopup(user,new au.GoogleAuthProvider())}
   catch(e){syncStatus('Account not deleted: Google sign-in was cancelled.');return}
   syncStatus('Deleting your account…');
-  clearTimeout(SY.timer);syncStop();watchLiveClose();
+  clearTimeout(SY.timer);syncStop();mgStopOtherSync();watchLiveClose();
   watchSceneJob?.controller?.abort();watchSceneJob=null;
   try{
-    const docs=(await Promise.all(['kv','watchRooms'].map(name=>fs.getDocs(fs.collection(db,'users',user.uid,name))))).flatMap(result=>result.docs);
+    const docs=(await Promise.all(['kv','watchRooms','privateManga'].map(name=>fs.getDocs(fs.collection(db,'users',user.uid,name))))).flatMap(result=>result.docs);
     for(let i=0;i<docs.length;i+=400){const b=fs.writeBatch(db);docs.slice(i,i+400).forEach(d=>b.delete(d.ref));await b.commit()}
     await fs.deleteDoc(fs.doc(db,'sprintLeaderboard',user.uid)).catch(()=>{});
     await fs.deleteDoc(fs.doc(db,'animeLeaderboard',user.uid)).catch(()=>{});
@@ -29948,6 +29983,7 @@ async function adminCheck(){
   }
   if(VIEW==='settings')settings();
   if(ANIME_MANAGER){
+    mgWatchOtherSync();
     updateNavigation();
     if(VIEW==='games')gamesPage();
     checkDailyFolderSync();
@@ -30546,7 +30582,7 @@ window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();app
 window.addEventListener('appinstalled',()=>{appInstall.prompt=null;document.querySelectorAll('[data-a="install-app"]').forEach(button=>button.remove())});
 window.addEventListener('online',()=>{
   if(offlineAppSession&&AUTH_SCREEN.user){checkAppRegistration(AUTH_SCREEN.user);return}
-  if(SY.user)syncPush();
+  if(SY.user){mgWatchOtherSync();syncPush()}
 });
 if(appCanInstall()){
   appInstall.worker=navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(()=>null);
