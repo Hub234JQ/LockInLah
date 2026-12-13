@@ -245,13 +245,11 @@ Use **Space** to play or pause and **←** or **→** to skip 10 seconds across 
 
 ### Watch a computer folder on your phone
 
-On the laptop, select the folders or files in **Smart Watch Folder → Watch**. Choose **Full videos** or **Compilation**, then open **Watch on your phone** and start the room. You can also share the compilation already open in the player. On your phone, sign in to the same LockInLah account and scan the QR code or select **Join with code**. Double-tap the sides of the video to jump back or forward 10 seconds. **Random next video** shuffles full videos. **Next clip** follows the compilation's shuffled order and keeps its original cuts.
+On the laptop, select the folders or files in **Smart Watch Folder → Watch → Watch on your phone**, then choose **Start Live Watch**. Sign in to the same account on your phone and scan the QR code or enter the room code. One room opens **Full videos** and **Compilation**. Use **Browse videos** to open folders or search by name. Double-tap the sides of the player to jump 10 seconds.
 
-Use **Minimize** on the laptop to keep using LockInLah while your phone plays. You can switch tabs or apps. Keep the host tab open and the laptop awake. Live Watch streams selected MP4 or WebM files directly between the browsers, with up to 500 videos or clips per room. The short-lived room in Firebase carries connection details. Video bytes stay out of cloud storage.
+In **Compilation**, set the total and clip lengths under **New compilation**. **Save compilation** keeps the exact order and cuts in your phone's browser so you can replay them from a room that shares the source videos. Use **Save video** in the laptop player to export a standalone file.
 
-If the browsers cannot connect directly, expand **Use the computer helper** to play the same folder over Wi-Fi. Run the helper with Python 3.9 or later, choose the folder, then open the private link on your phone. Stop sharing in the helper when you’re done.
-
-On Windows, run `py -3 watch-folder-phone.py` from the download folder if double-clicking the helper opens an editor. On macOS or Linux, run `python3 watch-folder-phone.py`. The helper also accepts a folder path as an argument to share without opening the desktop window.
+Use **Minimize** on the laptop to keep working. Keep the host tab open and the laptop awake. Live Watch sends selected MP4 or WebM files directly between the browsers, with up to 500 source videos per room. Firebase carries connection details. Video bytes stay out of cloud storage.
 
 ## Video downloads
 

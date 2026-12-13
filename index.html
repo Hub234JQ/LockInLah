@@ -1301,20 +1301,35 @@ body.chat-open #menufab:not(.open){z-index:40}
 .bonus-source-picker{padding:12px}
 .bonus-bulk{display:flex;gap:2px;flex:none}.bonus-bulk button{border:0;background:transparent;color:var(--co);font:inherit;font-size:13.5px;font-weight:600;padding:8px 10px;border-radius:8px;cursor:pointer}.bonus-bulk button:hover{background:var(--zone)}
 .folder-quiz-start{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.folder-quiz-start p{margin:0}.bonus-source-toolbar[hidden],#bonus-phone-qr[hidden]{display:none}
+.folder-quiz-start p{margin:0}.bonus-source-toolbar[hidden]{display:none}
 .bonus-phone{border:1px solid var(--line);border-radius:12px;padding:0 12px;margin-top:10px;background:var(--bg)}
-.bonus-phone summary{cursor:pointer;padding:9px 0;font-weight:650}.bonus-phone ol{font-size:.9rem;padding-left:1.4rem}
-.bonus-phone[open]{padding-bottom:10px}.bonus-phone form{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:10px}
-.bonus-phone input{min-width:0;flex:1 1 13rem}.bonus-phone p:empty{display:none}
-.watch-helper{margin-top:12px;color:var(--mut)}.watch-live-body{padding:16px;display:grid;gap:10px}
+.bonus-phone summary{cursor:pointer;padding:9px 0;font-weight:650}.bonus-phone[open]{padding-bottom:10px}
+.watch-live-body{padding:16px;display:grid;gap:10px}
+.watch-live-room.watch-live-viewing{width:min(68rem,calc(100% - 16px));max-height:calc(100dvh - 16px);overscroll-behavior:contain}
+.watch-live-room.watch-live-viewing .watch-live-body{padding:clamp(8px,2vw,18px)}
+.watch-live-modes{display:flex;gap:6px}.watch-live-modes button{flex:1}
+.watch-live-browser,.watch-live-compilation{border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--bg)}
+.watch-live-browser summary,.watch-live-compilation summary{cursor:pointer;overflow-wrap:anywhere}
+.watch-live-browser input{width:100%;margin-top:8px}
+.watch-live-tree{max-height:min(42dvh,22rem);overflow:auto;overscroll-behavior:contain;margin-top:6px}
+.watch-live-tree details{padding-left:10px}.watch-live-tree summary,.watch-live-tree button{padding-block:8px}
+.watch-live-tree button{display:block;width:100%;text-align:left;white-space:normal;overflow-wrap:anywhere}
+.watch-live-compilation form{margin:8px 0}.watch-live-lengths{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.watch-live-lengths input{min-width:0;width:100%}.watch-live-lengths select{width:auto}
+.watch-live-saved{display:grid;gap:6px;margin-top:8px}.watch-live-saved .row{justify-content:space-between}
+.watch-live-player .compilation-audio{margin-left:auto}.watch-live-player .compilation-toolbar{column-gap:4px}
+.watch-live-player .compilation-player video{max-height:66dvh}
+.watch-live-player .compilation-player:fullscreen video{max-height:none}
+@media(max-width:600px){.watch-live-room.watch-live-viewing{width:100%;height:100dvh;max-width:none;max-height:100dvh;margin:0;border:0;border-radius:0}
+.watch-live-room.watch-live-viewing .watch-live-body{padding:max(8px,env(safe-area-inset-top)) 8px max(8px,env(safe-area-inset-bottom))}
+.watch-live-player .compilation-controls{padding-inline:8px}}
 .watch-live-body h3,.watch-live-body p{margin:0}.watch-live-body>.row{justify-content:space-between}
 .watch-live-body [hidden]{display:none!important}.watch-live-code,.watch-live-player{display:grid;gap:8px}
 .watch-live-code{justify-items:center}.watch-live-player video{width:100%;max-height:52dvh;background:#000;border-radius:10px}
 .watch-live-player .compilation-player{min-width:0}.watch-live-player video{display:block;aspect-ratio:16/9;object-fit:contain;touch-action:manipulation;border-radius:0}
 .watch-live-player .compilation-player:fullscreen video{height:100%;max-height:none;min-height:0}
 .watch-live-player .compilation-controls input{width:100%}.watch-live-body .row{flex-wrap:wrap}
-.watch-live-player select{width:100%;min-width:0}.watch-live-player .compilation-readout{flex-wrap:wrap}
-.watch-live-player [data-watch-control]{min-width:44px;min-height:44px}.watch-live-player h4{margin:0}
+.watch-live-player .compilation-readout{flex-wrap:wrap}
 .watch-live-room.watch-live-minimized{position:fixed;inset:auto 16px max(76px,env(safe-area-inset-bottom)) auto;margin:0;width:min(25rem,calc(100% - 32px));z-index:900}
 .watch-live-minimized [data-watch-expanded],.watch-live-minimized .watch-live-code{display:none}
 .watch-live-room:not(.watch-live-minimized) [data-watch-minimized]{display:none}
@@ -14565,6 +14580,7 @@ function watchLiveFail(session,message){
   watchLiveStatus(session,message);
   session.failed=true;
   clearTimeout(session.timer);
+  session.preparing?.abort();
   session.stopPlayer?.();
   session.unsub?.();session.channel?.close();session.pc?.close();
   const code=session.dialog.querySelector('.watch-live-code');if(code)code.hidden=true;
@@ -14586,8 +14602,15 @@ function watchLiveDialog(host){
       <div class="row"><input id="watch-live-input" required maxlength="6" pattern="[A-Za-z2-9]{6}" autocomplete="off" autocapitalize="characters" placeholder="6-character code">
       <button type="submit" class="btn">Join</button></div></form>
       <div class="watch-live-player" hidden>
-        <h4 hidden>Compilation</h4>
-        <label for="watch-live-file">Choose video</label><select id="watch-live-file"></select>
+        <div class="watch-live-modes" role="group" aria-label="Playback mode" hidden>
+          <button type="button" class="chip" data-watch-mode="full">Full videos</button>
+          <button type="button" class="chip" data-watch-mode="compile">Compilation</button>
+        </div>
+        <details class="watch-live-browser" hidden>
+          <summary>Browse videos</summary>
+          <input type="search" aria-label="Search shared folders and videos" placeholder="Search folders or videos">
+          <div class="watch-live-tree"></div>
+        </details>
         <div class="compilation-player">
           <video playsinline preload="metadata" aria-label="Live Watch video"></video>
           <div class="compilation-controls" role="group" aria-label="Live Watch playback">
@@ -14604,15 +14627,36 @@ function watchLiveDialog(host){
             </div></div>
           </div>
         </div>
-        <p class="mut">Double-tap the left or right side to jump 10 seconds.</p>
+        <div class="row" data-watch-compilation-actions hidden>
+          <button type="button" class="btn" data-watch-save>Save compilation</button>
+        </div>
+        <details class="watch-live-compilation" hidden>
+          <summary>New compilation</summary>
+          <form>
+            <div class="watch-live-lengths">
+              <label class="field">Total minutes<input name="minutes" type="number" min="0.1" step="any" inputmode="decimal" required></label>
+              <label class="field">Clip length<span class="unit-input"><input aria-label="Clip length" name="clip" type="number" min="1" step="any" inputmode="decimal" required>
+                <select aria-label="Clip length unit" name="unit"><option value="sec">sec</option><option value="min">min</option></select></span></label>
+            </div>
+            <button type="submit" class="btn">Create</button>
+          </form>
+        </details>
+        <details class="watch-live-compilation" data-watch-saved hidden>
+          <summary>Saved compilations</summary><div class="watch-live-saved"></div>
+        </details>
       </div>`}
     <p class="mut" role="status" id="watch-live-status"></p>
   </div>`;
   const session={dialog,status:dialog.querySelector('#watch-live-status'),host,fs:SY.fs,
     owner:watchLiveOwner(),requests:new Map(),catalog:[],serial:0};
   watchLive=session;
-  dialog.querySelector('#watch-live-exit').onclick=()=>watchLiveClose(session);
-  dialog.addEventListener('cancel',event=>{event.preventDefault();watchLiveClose(session)});
+  const requestClose=()=>{
+    const connected=session.channel?.readyState==='open';
+    const message=host?'Stop sharing? Playback on your phone will end.':'Leave Live Watch? Playback will stop and you’ll need a new room code to reconnect.';
+    if(!connected||confirm(message))watchLiveClose(session);
+  };
+  dialog.querySelector('#watch-live-exit').onclick=requestClose;
+  dialog.addEventListener('cancel',event=>{event.preventDefault();requestClose()});
   if(host){
     dialog.querySelector('button[data-watch-expanded]').onclick=()=>{
       dialog.close();dialog.classList.add('watch-live-minimized');dialog.show();
@@ -14633,20 +14677,21 @@ function watchLiveAttach(session,channel){
     clearTimeout(session.timer);
     watchLiveStatus(session,session.host?'Phone connected. Keep this tab open.':'Connected. Loading the video list…');
     if(session.host){
-      const key=session.compilation?'compilation':'catalog';
-      for(let i=0;i<session.catalog.length;i+=25){
-        channel.send(JSON.stringify({[key]:session.catalog.slice(i,i+25)}));
+      for(let i=0;i<session.catalog.length;i+=15){
+        channel.send(JSON.stringify({catalog:session.catalog.slice(i,i+15)}));
       }
-      channel.send(JSON.stringify({ready:true}));
+      channel.send(JSON.stringify({ready:true,modes:true,settings:session.settings,
+        startCompilation:session.startCompilation,plan:session.initialPlan}));
     }
   };
   channel.onmessage=async event=>{
     if(watchLive!==session||session.failed)return;
     if(session.host){
-      if(typeof event.data!=='string'||event.data.length>200||channel.bufferedAmount>4*WATCH_BLOCK||session.sending>=12)return;
+      if(typeof event.data!=='string'||event.data.length>260)return;
       let request;
       try{request=JSON.parse(event.data)}catch{return}
-      if(!request||![request.id,request.file,request.offset,request.length].every(Number.isSafeInteger))return;
+      if(request?.compile){await watchLiveBuild(session,request.compile);return}
+      if(channel.bufferedAmount>4*WATCH_BLOCK||session.sending>=12||!request||![request.id,request.file,request.offset,request.length].every(Number.isSafeInteger))return;
       const file=session.files[request.file];
       if(!file||request.offset<0||request.length<1||request.length>WATCH_BLOCK||request.offset+request.length>file.size)return;
       session.sending++;
@@ -14674,7 +14719,8 @@ function watchLiveAttach(session,channel){
         session.compilation=compilation;
         session.catalog.push(...batch);
       }
-      if(message?.ready&&session.catalog.length&&!session.stopPlayer)watchLivePlayer(session);
+      if(message?.ready&&session.catalog.length&&!session.stopPlayer)watchLivePlayer(session,message);
+      else if(message?.build)session.onBuild?.(message.build);
       return;
     }
     if(!(event.data instanceof ArrayBuffer)||event.data.byteLength<5||event.data.byteLength>WATCH_BLOCK+4)return;
@@ -14685,9 +14731,60 @@ function watchLiveAttach(session,channel){
     request.resolve(event.data.slice(4));
   };
 }
-function watchLivePlayer(session){
-  const panel=session.dialog.querySelector('.watch-live-player'),select=panel.querySelector('select'),video=panel.querySelector('video');
-  const {catalog,compilation}=session,box=panel.querySelector('.compilation-player'),seek=panel.querySelector('input');
+function watchLiveFolders(panel,catalog,onChoose){
+  const search=panel.querySelector('input'),tree=panel.querySelector('.watch-live-tree');
+  const root={folders:new Map(),videos:[]};
+  const order=new Intl.Collator(undefined,{numeric:true,sensitivity:'base'});
+  catalog.forEach((file,index)=>{
+    let folder=root;
+    for(const name of (typeof file.folder==='string'?file.folder:'').split('/').filter(Boolean).slice(0,30)){
+      if(!folder.folders.has(name))folder.folders.set(name,{folders:new Map(),videos:[]});
+      folder=folder.folders.get(name);
+    }
+    folder.videos.push({file,index});
+  });
+  const render=(node,query)=>{
+    const list=document.createDocumentFragment();
+    for(const [name,child] of [...node.folders].sort(([a],[b])=>order.compare(a,b))){
+      const contents=render(child,query&&name.toLowerCase().includes(query)?'':query);
+      if(!contents.childNodes.length)continue;
+      const group=document.createElement('details'),summary=document.createElement('summary');
+      summary.textContent=name;group.open=!!query;
+      group.append(summary,contents);list.append(group);
+    }
+    for(const {file,index} of node.videos.slice().sort((a,b)=>order.compare(a.file.name,b.file.name))){
+      if(query&&!file.name.toLowerCase().includes(query))continue;
+      const button=document.createElement('button');
+      button.type='button';button.className='chip';button.textContent=file.name;
+      button.onclick=()=>onChoose(index);list.append(button);
+    }
+    return list;
+  };
+  search.oninput=()=>{
+    const list=render(root,search.value.trim().toLowerCase());
+    tree.replaceChildren(list.childNodes.length?list:'No matching folders or videos.');
+    tree.scrollTop=0;
+  };
+  search.oninput();
+}
+function watchLivePlayer(session,room){
+  const panel=session.dialog.querySelector('.watch-live-player'),video=panel.querySelector('video');
+  const {catalog}=session,box=panel.querySelector('.compilation-player'),seek=box.querySelector('input');
+  const modes=panel.querySelector('.watch-live-modes'),browser=panel.querySelector('.watch-live-browser');
+  const compOptions=panel.querySelector('.watch-live-compilation'),form=compOptions.querySelector('form');
+  const savedPanel=panel.querySelector('[data-watch-saved]'),savedList=savedPanel.querySelector('.watch-live-saved');
+  const save=panel.querySelector('[data-watch-save]'),saveRow=save.parentElement;
+  const full=catalog.map((_,source)=>({source,start:0,length:0}));
+  const fileKeys=catalog.map(file=>JSON.stringify([file.name,file.size,file.modified,file.folder]));
+  const saveKey='rq-watch-saved:'+session.owner;
+  let saved=ls.get(saveKey,[]);
+  if(!Array.isArray(saved))saved=[];
+  const validPlan=plan=>Array.isArray(plan)&&plan.length>0&&plan.length<=catalog.length&&plan.every(clip=>
+    Array.isArray(clip)&&Number.isInteger(clip[0])&&!!catalog[clip[0]]&&Number.isFinite(clip[1])&&clip[1]>=0&&
+    Number.isSafeInteger(clip[2])&&clip[2]>0);
+  let plan=validPlan(room.plan)?room.plan:null;
+  if(session.compilation)plan=catalog.map((file,source)=>[source,file.start,file.length]);
+  let compilation=false,rounds=full,offsets=[],fullIndex=0,compileSerial=0,buildTimer;
   const timeLabel=panel.querySelector('[data-watch-time]'),positionLabel=panel.querySelector('[data-watch-position]');
   const controls=Object.fromEntries([...panel.querySelectorAll('[data-watch-control]')].map(button=>[button.dataset.watchControl,button]));
   const setButton=(button,label,icon)=>{
@@ -14695,9 +14792,8 @@ function watchLivePlayer(session){
     button.setAttribute('aria-label',label);button.title=label;button.innerHTML=icon;
   };
   let total=0,index=-1,offset=0,ready=false,wantsPlay=false,finished=false,frame=0,preview=null,playRequest=0;
-  const offsets=catalog.map(file=>{const start=total;total+=file.length||0;return start});
   let remaining=[];
-  const position=()=>finished?total:offset+(ready?Math.max(0,video.currentTime-(catalog[index].start||0)):0);
+  const position=()=>finished?total:offset+(ready?Math.max(0,video.currentTime-rounds[index].start):0);
   const duration=()=>compilation?total:(ready?video.duration:0);
   const paint=()=>{
     const length=duration(),time=preview??Math.min(position(),length);
@@ -14707,25 +14803,28 @@ function watchLivePlayer(session){
     if(preview===null)seek.value=time;
     setButton(controls.play,finished||video.ended?'Replay':wantsPlay?'Pause':'Play',finished||video.ended?WATCH_IC.replay:wantsPlay?MUSIC_IC.pause:MUSIC_IC.play);
     controls.back.disabled=time<=0;controls.forward.disabled=time>=length;
-    controls.next.disabled=compilation?index===catalog.length-1:catalog.length<2;
+    controls.next.disabled=compilation?index===rounds.length-1:rounds.length<2;
   };
   const play=()=>{
     const request=++playRequest;
     video.play().catch(()=>{if(request===playRequest){wantsPlay=false;paint()}});
   };
   const load=(next,start=0)=>{
-    const entry=catalog[next];
-    const url=new URL('./watch-stream/'+session.viewer+'/'+next,location.href).href;
+    const entry=rounds[next];
+    const url=new URL('./watch-stream/'+session.viewer+'/'+entry.source,location.href).href;
     index=next;offset=offsets[next];ready=false;finished=false;
     ++playRequest;video.pause();cancelAnimationFrame(frame);
     remaining=remaining.filter(item=>item!==next);
-    select.selectedIndex=next;
-    positionLabel.textContent=compilation?`Clip ${next+1} of ${catalog.length}`:`Video ${next+1} of ${catalog.length}`;
+    if(!compilation){
+      fullIndex=next;
+      browser.querySelector('summary').textContent='Browse videos · '+catalog[next].name;
+    }
+    positionLabel.textContent=compilation?`Clip ${next+1} of ${rounds.length}`:`Video ${next+1} of ${rounds.length}`;
     watchLiveStatus(session,'');
     video.onloadedmetadata=()=>{
       if(session.failed||video.currentSrc!==url||!Number.isFinite(video.duration))return;
       ready=true;
-      video.currentTime=(entry.start||0)+start;
+      video.currentTime=entry.start+start;
       paint();if(wantsPlay)play();
     };
     video.src=url;
@@ -14741,12 +14840,12 @@ function watchLivePlayer(session){
       finished=false;
       if(next!==index||!ready){load(next,target-offsets[next]);return}
     }
-    video.currentTime=(catalog[index].start||0)+target-offset;
+    video.currentTime=rounds[index].start+target-offset;
     paint();
   };
   const advance=()=>{
     if(compilation){
-      if(index+1<catalog.length)jump(offsets[index+1]);else jump(total);
+      if(index+1<rounds.length)jump(offsets[index+1]);else jump(total);
     }else if(catalog.length>1){
       if(!remaining.length)remaining=shuffle(catalog.map((_,i)=>i).filter(i=>i!==index));
       load(remaining[0]);
@@ -14754,7 +14853,7 @@ function watchLivePlayer(session){
   };
   const update=()=>{
     if(session.failed||!ready||video.seeking||finished)return;
-    if(compilation&&wantsPlay&&position()>=offset+catalog[index].length-.025)advance();
+    if(compilation&&wantsPlay&&position()>=offset+rounds[index].length-.025)advance();
     else paint();
   };
   const tick=()=>{update();if(!video.paused)frame=requestAnimationFrame(tick)};
@@ -14778,7 +14877,7 @@ function watchLivePlayer(session){
   controls.back.onclick=()=>jump(position()-10);
   controls.forward.onclick=()=>jump(position()+10);
   controls.next.onclick=()=>{wantsPlay=true;advance()};
-  select.onchange=()=>{wantsPlay=true;load(select.selectedIndex)};
+  watchLiveFolders(browser,catalog,next=>{browser.open=false;wantsPlay=true;load(next)});
   seek.oninput=()=>{preview=seek.valueAsNumber;paint()};
   seek.onchange=()=>jump(seek.valueAsNumber);
   seek.onpointercancel=()=>{preview=null;paint()};
@@ -14795,7 +14894,6 @@ function watchLivePlayer(session){
     video.muted=!video.muted;
     setButton(controls.mute,video.muted?'Unmute':'Mute',video.muted?WATCH_IC.muted:WATCH_IC.volume);
   };
-  controls.fullscreen.hidden=!document.fullscreenEnabled&&(compilation||typeof video.webkitEnterFullscreen!=='function');
   controls.fullscreen.onclick=async()=>{
     try{
       if(document.fullscreenElement===box)await document.exitFullscreen();
@@ -14807,16 +14905,112 @@ function watchLivePlayer(session){
     const full=document.fullscreenElement===box;
     setButton(controls.fullscreen,full?'Exit fullscreen':'Enter fullscreen',full?WATCH_IC.exit:WATCH_IC.fullscreen);
   };
+  const showMode=(compile,playNow=false)=>{
+    compilation=compile;wantsPlay=playNow;total=0;preview=null;ready=false;
+    rounds=compile?(plan||[]).map(([source,start,length])=>({source,start,length})):full;
+    offsets=rounds.map(({length})=>{const start=total;total+=length;return start});
+    for(const button of modes.querySelectorAll('button')){
+      const active=(button.dataset.watchMode==='compile')===compile;
+      button.classList.toggle('on',active);button.setAttribute('aria-pressed',active);
+    }
+    const empty=!rounds.length;
+    browser.hidden=compile;box.hidden=empty;saveRow.hidden=!compile||empty||!room.modes;
+    compOptions.hidden=!compile||!room.modes;compOptions.open=compile&&empty;
+    savedPanel.hidden=!compile||!room.modes||!saved.length;
+    setButton(controls.next,compile?'Next clip':'Random next video',MUSIC_IC.next);
+    controls.fullscreen.hidden=!document.fullscreenEnabled&&(compile||typeof video.webkitEnterFullscreen!=='function');
+    if(empty){
+      ++playRequest;cancelAnimationFrame(frame);video.onloadedmetadata=null;
+      video.pause();video.removeAttribute('src');video.load();
+    }else load(compile?0:fullIndex);
+  };
+  for(const button of modes.querySelectorAll('button'))button.onclick=()=>{
+    const compile=button.dataset.watchMode==='compile';
+    if(compilation!==compile)showMode(compile);
+  };
+  const updateSaved=value=>{
+    try{localStorage.setItem(saveKey,JSON.stringify(value));saved=value;return true}
+    catch{watchLiveStatus(session,'Could not save on this phone. Check browser storage.');return false}
+  };
+  const drawSaved=()=>{
+    savedList.replaceChildren();
+    for(const row of saved){
+      if(!row||!Array.isArray(row.clips))continue;
+      const restored=row.clips.map(clip=>Array.isArray(clip)?[fileKeys.indexOf(clip[0]),clip[1],clip[2]]:null);
+      const item=document.createElement('div'),open=document.createElement('button'),remove=document.createElement('button');
+      item.className='row';open.type=remove.type='button';open.className=remove.className='chip';
+      open.textContent=musicTime(row.duration)+' · '+new Date(row.at).toLocaleString();
+      open.disabled=!validPlan(restored);
+      if(open.disabled){const note=document.createElement('small');note.textContent='Source videos missing';item.append(note)}
+      open.onclick=()=>{plan=restored;showMode(true,true);savedPanel.open=false};
+      remove.textContent='Remove';
+      remove.onclick=()=>{if(updateSaved(saved.filter(entry=>entry!==row)))drawSaved()};
+      item.append(open,remove);savedList.append(item);
+    }
+    savedPanel.hidden=!compilation||!room.modes||!saved.length;
+  };
+  save.onclick=()=>{
+    const clips=plan.map(([source,start,length])=>[fileKeys[source],start,length]);
+    if(saved.some(row=>JSON.stringify(row?.clips)===JSON.stringify(clips))){
+      watchLiveStatus(session,'Already saved on this phone.');savedPanel.open=true;return;
+    }
+    if(updateSaved([{at:Date.now(),duration:total,clips},...saved])){
+      drawSaved();savedPanel.open=!!room.modes;
+      watchLiveStatus(session,'Compilation saved on this phone. Rewatch when its source videos are shared.');
+    }
+  };
+  const {minutes,clip,unit}=form.elements;
+  const settings={...COMPILATION_DEFAULTS,...room.settings};
+  minutes.value=String(settings.duration/60);
+  const fillClip=seconds=>{
+    clip.min=unit.value==='min'?'0.01':'1';
+    clip.value=clipUnitValue(seconds,unit.value);
+  };
+  unit.value=ls.get(CLIP_UNIT_KEY,'sec')==='min'?'min':'sec';
+  let previousUnit=unit.value;
+  fillClip(settings.clipSeconds);
+  unit.onchange=()=>{
+    const seconds=clip.valueAsNumber*(previousUnit==='min'?60:1);
+    previousUnit=unit.value;
+    if(Number.isFinite(seconds))fillClip(seconds);else clip.min=unit.value==='min'?'0.01':'1';
+    ls.set(CLIP_UNIT_KEY,unit.value);
+  };
+  const submit=form.querySelector('button');
+  session.onBuild=reply=>{
+    if(reply.id!==compileSerial||!submit.disabled)return;
+    clearTimeout(buildTimer);submit.disabled=false;
+    if(!validPlan(reply.plan)){
+      watchLiveStatus(session,reply.error||'Could not create the compilation.');return;
+    }
+    plan=reply.plan;
+    if(compilation){showMode(true,true);compOptions.open=false}
+    else watchLiveStatus(session,'Compilation ready. Open the Compilation tab to play.');
+  };
+  form.onsubmit=event=>{
+    event.preventDefault();
+    const duration=Math.round(minutes.valueAsNumber*60),clipSeconds=Math.round(clip.valueAsNumber*(unit.value==='min'?60:1));
+    if(!Number.isSafeInteger(duration)||duration<6||!Number.isSafeInteger(clipSeconds)||clipSeconds<1||
+      Math.ceil(duration/clipSeconds)>catalog.length){
+      watchLiveStatus(session,'Choose a shorter compilation, or increase the clip length.');return;
+    }
+    const id=++compileSerial;
+    try{session.channel.send(JSON.stringify({compile:{id,duration,clipSeconds}}))}
+    catch{watchLiveStatus(session,'The connection ended. Start a new Watch room to reconnect.');return}
+    submit.disabled=true;
+    watchLiveStatus(session,'Creating compilation…');
+    buildTimer=setTimeout(()=>session.onBuild({id,error:'Creation took too long. Try again or choose a shorter compilation.'}),90_000);
+  };
   session.stopPlayer=()=>{
-    ++playRequest;cancelAnimationFrame(frame);panel.inert=true;
+    clearTimeout(buildTimer);++playRequest;cancelAnimationFrame(frame);panel.inert=true;
     video.pause();video.removeAttribute('src');video.load();
   };
-  panel.querySelector('h4').hidden=!compilation;
-  panel.querySelector('label').hidden=select.hidden=compilation;
-  if(compilation)setButton(controls.next,'Next clip',MUSIC_IC.next);
-  else catalog.forEach((file,i)=>select.add(new Option(file.name,String(i))));
+  modes.hidden=!room.modes;
+  session.dialog.classList.add('watch-live-viewing');
+  session.dialog.querySelector('#watch-live-title').textContent='Live Watch';
   session.dialog.querySelector('#watch-live-join').hidden=true;panel.hidden=false;
-  load(0);
+  watchLiveStatus(session,'');
+  drawSaved();
+  showMode(!!(session.compilation||room.startCompilation||plan));
 }
 function watchLiveChunk(session,file,offset,length){
   return new Promise((resolve,reject)=>{
@@ -14857,7 +15051,7 @@ function watchLiveWatchRoom(session,peer){
         if(session.host&&session.channel?.readyState!=='open'){
           watchLiveStatus(session,'Phone joined. Connecting…');
           clearTimeout(session.timer);
-          session.timer=setTimeout(()=>watchLiveFail(session,'The devices could not connect directly. Try the same Wi-Fi or use the computer helper.'),30000);
+          session.timer=setTimeout(()=>watchLiveFail(session,'The devices could not connect directly. Connect both devices to the same Wi-Fi and try again.'),30000);
         }
         await peer.pc.setRemoteDescription(description);
       }
@@ -14865,32 +15059,48 @@ function watchLiveWatchRoom(session,peer){
     }).catch(()=>watchLiveFail(session,'The devices could not exchange connection details. Try a new room.'));
   },()=>watchLiveFail(session,'Lost access to the Watch room. Sign in again and try a new room.'));
 }
-async function watchLiveHost(clips,{settings=null,compilation=!!settings}={}){
+function watchLivePlan(session,rounds){
+  const sources=new Map(session.files.map((file,index)=>[file,index]));
+  return rounds.map(clip=>[sources.get(clip.file),clip.clipStart,clip.clipLength]);
+}
+async function watchLiveBuild(session,{id,duration,clipSeconds}){
+  if(!Number.isSafeInteger(id))return;
+  const send=result=>{
+    if(watchLive===session&&session.channel.readyState==='open')
+      session.channel.send(JSON.stringify({build:{id,...result}}));
+  };
+  if(session.preparing){send({error:'The laptop is still creating the previous compilation. Try again shortly.'});return}
+  const request=session.preparing=new AbortController();
+  try{
+    if(!Number.isSafeInteger(duration)||duration<6||!Number.isSafeInteger(clipSeconds)||clipSeconds<1||
+      Math.ceil(duration/clipSeconds)>session.clips.length)throw new Error('Choose a shorter compilation, or increase the clip length.');
+    const settings={...session.settings,duration,clipSeconds};
+    const rounds=await buildBonusRounds(session.clips,request.signal,settings);
+    if(!request.signal.aborted)send({plan:watchLivePlan(session,rounds)});
+  }catch(error){
+    if(!request.signal.aborted)send({error:error.message?.startsWith('The available video length changed')?
+      'There is not enough usable footage. Try a shorter total length or longer clips.':error.message||'Could not create a compilation.'});
+  }finally{session.preparing=null}
+}
+async function watchLiveHost(clips,{settings=null,rounds=[],startCompilation=false}={}){
+  if(watchLive?.host&&!watchLive.failed&&watchLive.dialog.open){
+    watchLive.dialog.querySelector('button[data-watch-minimized]')?.click();return;
+  }
   const session=watchLiveDialog(true);
   const supported=clips.filter(({file})=>file?.size&&bonusVideoName(file.name));
   if(!session.owner||!bonusQuizOwner()||!supported.length||!window.RTCPeerConnection){
     watchLiveStatus(session,'Sign in, select MP4 or WebM videos, and use a browser that supports Live Watch.');return;
   }
   try{
-    if((settings&&Math.ceil(settings.duration/settings.clipSeconds)>500)||(compilation&&!settings&&supported.length>500)){
-      watchLiveStatus(session,'Live Watch supports up to 500 clips. Shorten the compilation or increase the clip length.');return;
-    }
-    let playlist=supported.slice(0,500);
-    if(settings){
-      watchLiveStatus(session,'Preparing the compilation…');
-      const request=session.preparing=new AbortController();
-      try{playlist=await buildBonusRounds(supported,request.signal,settings)}
-      catch(error){watchLiveStatus(session,error.message||'Could not prepare the compilation.');return}
-      if(watchLive!==session||request.signal.aborted)return;
-      session.preparing=null;
-      ls.set(COMPILATION_SETTINGS_KEY,settings);
-    }
-    session.compilation=compilation;
-    session.files=playlist.map(clip=>clip.file);session.sending=0;
-    session.catalog=playlist.map(({file,clipStart,clipLength})=>({
+    session.settings={...COMPILATION_DEFAULTS,...ls.get(COMPILATION_SETTINGS_KEY,{}),...settings};
+    session.startCompilation=startCompilation;
+    session.clips=uniqueBonusVideos(rounds.concat(supported)).slice(0,500);
+    session.files=session.clips.map(clip=>clip.file);session.sending=0;
+    session.catalog=session.clips.map(({file,watchFolder})=>({
       name:file.name.slice(0,240),size:file.size,type:/\.webm$/i.test(file.name)?'video/webm':'video/mp4',
-      ...(compilation?{start:clipStart,length:clipLength}:{})
+      modified:file.lastModified,folder:(watchFolder||'').slice(0,300)
     }));
+    if(rounds.length&&rounds.length<=500)session.initialPlan=watchLivePlan(session,rounds);
     watchLiveCleanRooms(session.owner).catch(()=>{});
     watchLiveStatus(session,'Starting the Watch room…');
     const code=liveCode(),ref=session.ref=watchRoomRef(session.owner,code);
@@ -14978,7 +15188,7 @@ function watchLiveJoin(code=''){
       if(watchLive!==session)return;
       peer.publish();watchLiveWatchRoom(session,peer);
       if(session.channel?.readyState!=='open'){
-        session.timer=setTimeout(()=>watchLiveFail(session,'The devices could not connect directly. Try the same Wi-Fi or use the computer helper.'),25000);
+        session.timer=setTimeout(()=>watchLiveFail(session,'The devices could not connect directly. Connect both devices to the same Wi-Fi and try again.'),25000);
         watchLiveStatus(session,'Connecting to your laptop…');
       }
     }catch{watchLiveFail(session,'Could not join this room. Check that the same account is signed in on both devices.')}
@@ -14989,46 +15199,13 @@ window.addEventListener('pagehide',()=>watchLiveClose());
 function bonusPhoneHelp(){
   return `<details class="bonus-phone">
     <summary>${ic('play')} Watch on your phone</summary>
-    <p class="mut">Choose full videos or a compilation below, then start Live Watch. Join on your phone with the same account.</p>
+    <p class="mut">One QR code opens full videos and compilations from the selected folders. Use the same account on your phone.</p>
     <div class="row"><button type="button" class="btn" id="watch-live-host" disabled>Start Live Watch</button>
       <button type="button" class="chip" id="watch-live-join-button">Join with code</button></div>
-    <details class="watch-helper"><summary>Use the computer helper</summary>
-    <ol><li>On the computer, download and open the helper with Python.</li><li>Choose the video folder and keep the helper open.</li><li>Open its private link on your phone or paste the link here to show a QR code.</li></ol>
-    <a class="chip" href="./tools/watch-folder-phone.py" download>Download phone streaming helper</a>
-    <form id="bonus-phone-link">
-      <input type="url" inputmode="url" aria-label="Private link from the computer helper" placeholder="Paste the private link" required>
-      <button type="submit" class="chip">Show QR code</button>
-    </form>
-    <p class="mut" id="bonus-phone-status" role="status"></p>
-    <div id="bonus-phone-qr" class="mic-qr" role="img" aria-label="Scan to open the shared watch folder" hidden></div>
-    </details>
   </details>`;
 }
 function bindBonusPhone(panel){
   panel.querySelector('#watch-live-join-button').onclick=()=>watchLiveJoin();
-  const form=panel.querySelector('#bonus-phone-link'),input=form.querySelector('input');
-  const status=panel.querySelector('#bonus-phone-status'),qr=panel.querySelector('#bonus-phone-qr');
-  let request=0;
-  input.oninput=()=>{request++;qr.hidden=true;status.textContent=''};
-  form.onsubmit=async event=>{
-    event.preventDefault();
-    const attempt=++request;
-    qr.hidden=true;
-    let url;
-    try{url=new URL(input.value.trim())}catch{}
-    const local=url&&/^(?:10\.|192\.168\.|172\.(?:1[6-9]|2\d|3[01])\.|169\.254\.)/.test(url.hostname);
-    if(!local||url.protocol!=='http:'||url.username||url.password||url.search||url.hash||!/^\/[\w-]{32}\/$/.test(url.pathname)){
-      status.textContent='Paste the private link shown by the computer helper.';return;
-    }
-    try{
-      if(!QRLIB)QRLIB=(await import('https://cdn.jsdelivr.net/npm/qrcode@1.5.4/+esm')).default;
-      const svg=await QRLIB.toString(url.href,{type:'svg',margin:3,errorCorrectionLevel:'M'});
-      if(attempt!==request||!form.isConnected)return;
-      qr.innerHTML=svg;qr.hidden=false;status.textContent='Scan this code with your phone camera.';
-    }catch{
-      if(attempt===request)status.textContent='Could not make the QR code. Open the private link directly on your phone.';
-    }
-  };
 }
 function bonusQuizSetup(){
   const settings={...COMPILATION_DEFAULTS,...ls.get(COMPILATION_SETTINGS_KEY,{})};
@@ -15121,12 +15298,11 @@ async function refreshBonusPlay(){
     function validateDuration(){
       total.setCustomValidity('');total.removeAttribute('aria-invalid');limit.classList.remove('invalid');
       const compilation=bonusQuiz.mode==='compile';
-      share.textContent=compilation?'Stream compilation':'Start Live Watch';
       play.disabled=share.disabled=!selected.length;
       const settings=readCompilationSettings(panel);
       if(!settings){
         trims.textContent='';limit.textContent='Enter a valid length for each setting.';
-        if(compilation)play.disabled=share.disabled=true;
+        if(compilation)play.disabled=true;
         return;
       }
       trims.textContent=settings.intro||settings.outro?`· ${settings.intro}s start, ${settings.outro}s end`:'· Off';
@@ -15142,7 +15318,6 @@ async function refreshBonusPlay(){
       }
       const tooLong=settings.duration>maximum;
       play.disabled=tooLong||!durations;
-      share.disabled=play.disabled;
       limit.textContent=!maximum?'No usable time after trimming. Shorten the exclusions or select more videos.'
         :tooLong?`Maximum ${musicTime(maximum)} with these videos. Lower the total or select more videos.`
           :durations?`Maximum ${musicTime(maximum)} with these videos.`:`Checking video lengths. Up to ${musicTime(maximum)} selected.`;
@@ -15177,8 +15352,8 @@ async function refreshBonusPlay(){
       checkDurations();
     }
     share.onclick=()=>{
-      const settings=bonusQuiz.mode==='compile'?readCompilationSettings(panel,true):null;
-      if(bonusQuiz.mode==='full'||settings)void watchLiveHost(selected,{settings});
+      const settings=bonusQuiz.mode==='compile'?readCompilationSettings(panel):null;
+      void watchLiveHost(selected,{settings,startCompilation:bonusQuiz.mode==='compile'});
     };
     options.onchange=event=>{
       const input=event.target;
@@ -15254,7 +15429,7 @@ async function loadBonusFolders(owner){
   return library;
 }
 function bonusFolderClip(file,path,folderId){
-  return {id:`folder:${folderId}:${path}:${file.lastModified}:${file.size}`,title:bonusTitleFromName(file.name),file,video:true};
+  return {id:`folder:${folderId}:${path}:${file.lastModified}:${file.size}`,title:bonusTitleFromName(file.name),file,video:true,watchFolder:path.split('/').slice(0,-1).join('/')};
 }
 async function scanBonusDirectory(directory,folderId,prefix='',clips=[]){
   for await(const [name,handle] of directory.entries()){
@@ -15307,7 +15482,7 @@ async function syncBonusSource(entry,askPermission=false){
         if(entry.kind==='file'){
           const file=await entry.handle.getFile();
           entry.files=file.size&&bonusVideoName(file.name)?[bonusFolderClip(file,file.name,entry.id)]:[];
-        }else entry.files=await scanBonusDirectory(entry.handle,entry.id);
+        }else entry.files=await scanBonusDirectory(entry.handle,entry.id,entry.name+'/');
         entry.message=entry.files.length?'':'No playable MP4 or WebM files found.';
       }else{
         entry.files=[];
@@ -15577,7 +15752,7 @@ async function startBonusQuiz(reuseSettings=null){
     bonusQuiz.lastStart=rounds[0].key||rounds[0].id;
     let duration=0;
     for(const clip of rounds){clip.offset=duration;duration+=clip.clipLength}
-    bonusQuiz.run={bonusOwner:owner,rounds,index:0,compilation:!!settings,settings,duration};
+    bonusQuiz.run={bonusOwner:owner,rounds,index:0,compilation:!!settings,settings,duration,watchSources:clips};
   }catch(error){
     if(!request.signal.aborted&&owner===bonusQuizOwner())bonusQuiz.error=error.message||'Could not load the saved clips.';
   }finally{
@@ -16215,7 +16390,7 @@ async function restrictedAnimeAction(action,choice){
     if(action==='restricted-anime-bonus')return startBonusQuiz();
     if(run?.compilation&&action==='restricted-anime-compilation-new')return startBonusQuiz(run.settings);
     if(run?.compilation&&action==='restricted-anime-compilation-download')return downloadCompilation(run);
-    if(run?.compilation&&action==='restricted-anime-compilation-stream')return watchLiveHost(run.rounds,{compilation:true});
+    if(run?.compilation&&action==='restricted-anime-compilation-stream')return watchLiveHost(run.watchSources||run.rounds,{rounds:run.rounds,settings:run.settings,startCompilation:true});
     if(run?.compilation&&action==='restricted-anime-compilation-realtime')return recordCompilation(run);
     if(action==='restricted-anime-compilation-cancel'){bonusExport?.controller?.abort();return}
     if(action==='restricted-anime-cancel'||action==='restricted-anime-setup'){
@@ -16311,7 +16486,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=43; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=44; // Keep in step with the app shell cache in sw.js.
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
 const UPD_AUTO_KEY='rq-auto-update-enabled';
 const updAutoOn=()=>ls.get(UPD_AUTO_KEY,false)===true;
