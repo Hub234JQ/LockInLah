@@ -7,16 +7,16 @@ export function privateMangaOrigin(value) {
   return '';
 }
 
-export function privateMangaWorkerCode(provider, token, site, additional = '', reader = '') {
-  if ((!provider && !reader) || (provider && !privateMangaOrigin(provider)) || (additional && !privateMangaOrigin(additional)) ||
+export function privateMangaWorkerCode(provider, token, site, additional = '', reader = '', fc = false) {
+  if ((!provider && !reader && !fc) || (provider && !privateMangaOrigin(provider)) || (additional && !privateMangaOrigin(additional)) ||
       (reader && !privateMangaOrigin(reader)) || !/^[a-f0-9]{64}$/.test(token)) {
     throw new Error('Enter valid HTTPS provider homepages.');
   }
   return 'export default (' + privateMangaWorker.toString() + ')(' +
-    [provider, token, site, additional, reader].map(value => JSON.stringify(value)).join(', ') + ');\n';
+    [provider, token, site, additional, reader, fc === true].map(value => JSON.stringify(value)).join(', ') + ');\n';
 }
 
-function privateMangaWorker(provider, token, site, additional, reader) {
+function privateMangaWorker(provider, token, site, additional, reader, fc) {
   const slug = /^(?:[a-z0-9-]|%[89a-f][0-9a-f]){1,300}$/i;
   return {
     async fetch(request) {
@@ -45,14 +45,21 @@ function privateMangaWorker(provider, token, site, additional, reader) {
       const { op, title, chapter, mode, page, q, format, image } = params;
       const serial = format === 'serial';
       const readerFormat = format === 'reader';
-      const origin = readerFormat ? reader : serial ? additional : provider;
+      const fcFormat = format === 'fc';
+      const origin = fcFormat ? (fc ? 'https://hentaifc.com' : '') : readerFormat ? reader : serial ? additional : provider;
       if (!origin) return reply('Catalog unavailable.', 404);
       const url = new URL(origin);
       const galleryReader = readerFormat && /^(?:www\.)?9hentai\.so$/i.test(url.hostname);
       if (op === 'catalog' && typeof q === 'string' && q.length <= 180 &&
           Number.isInteger(page) && page >= 1 && page <= 200) {
         const suffix = page > 1 ? 'page/' + page + '/' : '';
-        if (galleryReader) {
+        if (fcFormat) {
+          if (page > 1) url.pathname = '/page/' + page;
+          if (q) {
+            url.searchParams.set('search', q);
+            url.searchParams.set('search_by', 'title');
+          }
+        } else if (galleryReader) {
           if (page > 1) url.searchParams.set('page', page);
         } else if (readerFormat) {
           url.pathname = q ? '/search' : mode === 'latest' ? '/browse' : '/browse/most-viewed';
@@ -71,6 +78,12 @@ function privateMangaWorker(provider, token, site, additional, reader) {
           url.pathname = '/manga/' + suffix;
           url.searchParams.set('m_orderby', mode === 'latest' ? 'latest' : 'views');
         }
+      } else if (fcFormat) {
+        if (typeof title !== 'string' || !/^[a-z0-9][a-z0-9-]{0,249}$/i.test(title) ||
+            (op !== 'detail' && (op !== 'chapter' || typeof chapter !== 'string' || !/^c\d+(?:[.-]\d+)*$/i.test(chapter)))) {
+          return reply('Invalid catalog title or chapter.', 400);
+        }
+        url.pathname = '/e/' + title + (op === 'chapter' ? '/' + chapter : '');
       } else if (galleryReader) {
         if (typeof title !== 'string' || !/^\d{1,12}$/.test(title) ||
             (op !== 'detail' && (op !== 'chapter' || chapter !== '1'))) {
@@ -380,4 +393,45 @@ export function privateReaderPages(html, origin, title) {
   if (!Array.isArray(images)) return [];
   const urls = images.map(value => secureImage(value)?.href);
   return urls.every(Boolean) ? urls : [];
+}
+
+export function privateFcCatalog(html, origin, page) {
+  const doc = content(html), entries = new Map();
+  for (const link of doc.querySelectorAll('.wrap_item h3.title a[href]')) {
+    const slug = /^\/e\/([a-z0-9][a-z0-9-]{0,249})\/?$/i.exec(providerUrl(link.getAttribute('href'), origin)?.pathname || '')?.[1];
+    const title = link.textContent.trim().slice(0, 220);
+    if (!slug || !title || entries.has(slug)) continue;
+    const cover = secureImage(link.closest('.wrap_item')?.querySelector('.wrap_img img[src]')?.getAttribute('src'));
+    entries.set(slug, { slug, title, cover: cover?.hostname.endsWith('.hentaifc.com') ? cover.href : '' });
+  }
+  const nextPage = [...doc.querySelectorAll('a[href]')].some(link=>
+    providerUrl(link.getAttribute('href'), origin)?.pathname.replace(/\/$/, '') === '/page/' + (page + 1));
+  return { entries: [...entries.values()], nextPage };
+}
+
+export function privateFcChapters(html, origin, title) {
+  const entries = new Map();
+  for (const link of content(html).querySelectorAll('a[href]')) {
+    const match = /^\/e\/([^/]+)\/(c\d+(?:[.-]\d+)*)\/?$/i.exec(providerUrl(link.getAttribute('href'), origin)?.pathname || '');
+    if (match?.[1] !== title || entries.has(match[2])) continue;
+    entries.set(match[2], { slug: match[2], label: 'Chapter ' + match[2].slice(1) });
+  }
+  return [...entries.values()].sort((a,b)=>b.slug.localeCompare(a.slug, 'en', { numeric: true }));
+}
+
+export function privateFcPages(html) {
+  const scripts = [...content(html).querySelectorAll('script:not([src])')];
+  const data = scripts.map(script=>/\bvar ytaw\s*=\s*\[([^\]]*)\]/.exec(script.textContent)?.[1]).find(Boolean);
+  if (!data) return [];
+  const entries = data.match(/'([\d ]+)'/g);
+  if (!entries?.length || entries.length > 1000) return [];
+  const pages = [];
+  for (const entry of entries) {
+    const bytes = entry.slice(1, -1).trim().split(/ +/).map(Number);
+    if (bytes.length > 1200 || bytes.some(value=>!Number.isInteger(value)||value<33||value>126)) return [];
+    const url = secureImage(String.fromCharCode(...bytes));
+    if (url?.hostname !== 's2.hentaifc.com' || !url.pathname.startsWith('/token/')) return [];
+    pages.push(url.href);
+  }
+  return pages;
 }
