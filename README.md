@@ -245,7 +245,9 @@ Use **Space** to play or pause and **←** or **→** to skip 10 seconds across 
 
 ### Watch a computer folder on your phone
 
-On the laptop, select the folders or files in **Smart Watch Folder → Watch**, open **Watch on your phone**, and select **Start Live Watch**. On the phone, sign in to the same LockInLah account and scan the QR code or select **Join with code**. Choose a file and press play. Keep the laptop tab open. Live Watch streams the original MP4 or WebM file directly between the browsers, with up to 500 selected files per room. The short-lived room in Firebase carries connection details. Video bytes stay out of cloud storage.
+On the laptop, select the folders or files in **Smart Watch Folder → Watch**. Choose **Full videos** or **Compilation**, then open **Watch on your phone** and start the room. You can also share the compilation already open in the player. On your phone, sign in to the same LockInLah account and scan the QR code or select **Join with code**. Double-tap the sides of the video to jump back or forward 10 seconds. **Random next video** shuffles full videos. **Next clip** follows the compilation's shuffled order and keeps its original cuts.
+
+Use **Minimize** on the laptop to keep using LockInLah while your phone plays. You can switch tabs or apps. Keep the host tab open and the laptop awake. Live Watch streams selected MP4 or WebM files directly between the browsers, with up to 500 videos or clips per room. The short-lived room in Firebase carries connection details. Video bytes stay out of cloud storage.
 
 If the browsers cannot connect directly, expand **Use the computer helper** to play the same folder over Wi-Fi. Run the helper with Python 3.9 or later, choose the folder, then open the private link on your phone. Stop sharing in the helper when you’re done.
 

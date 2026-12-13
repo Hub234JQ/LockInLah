@@ -1310,6 +1310,14 @@ body.chat-open #menufab:not(.open){z-index:40}
 .watch-live-body h3,.watch-live-body p{margin:0}.watch-live-body>.row{justify-content:space-between}
 .watch-live-body [hidden]{display:none!important}.watch-live-code,.watch-live-player{display:grid;gap:8px}
 .watch-live-code{justify-items:center}.watch-live-player video{width:100%;max-height:52dvh;background:#000;border-radius:10px}
+.watch-live-player .compilation-player{min-width:0}.watch-live-player video{display:block;aspect-ratio:16/9;object-fit:contain;touch-action:manipulation;border-radius:0}
+.watch-live-player .compilation-player:fullscreen video{height:100%;max-height:none;min-height:0}
+.watch-live-player .compilation-controls input{width:100%}.watch-live-body .row{flex-wrap:wrap}
+.watch-live-player select{width:100%;min-width:0}.watch-live-player .compilation-readout{flex-wrap:wrap}
+.watch-live-player [data-watch-control]{min-width:44px;min-height:44px}.watch-live-player h4{margin:0}
+.watch-live-room.watch-live-minimized{position:fixed;inset:auto 16px max(76px,env(safe-area-inset-bottom)) auto;margin:0;width:min(25rem,calc(100% - 32px));z-index:900}
+.watch-live-minimized [data-watch-expanded],.watch-live-minimized .watch-live-code{display:none}
+.watch-live-room:not(.watch-live-minimized) [data-watch-minimized]{display:none}
 #watch-live-input{text-transform:uppercase;flex:1;min-width:0}
 
 .folder-quiz-start p:empty{display:none}
@@ -14541,6 +14549,8 @@ function watchLiveClose(session=watchLive){
   if(!session||watchLive!==session)return;
   watchLive=null;
   clearTimeout(session.timer);
+  session.preparing?.abort();
+  session.stopPlayer?.();
   session.unsub?.();session.channel?.close();session.pc?.close();
   for(const request of session.requests.values()){
     clearTimeout(request.timer);request.reject(new Error('Watch room closed.'));
@@ -14555,6 +14565,7 @@ function watchLiveFail(session,message){
   watchLiveStatus(session,message);
   session.failed=true;
   clearTimeout(session.timer);
+  session.stopPlayer?.();
   session.unsub?.();session.channel?.close();session.pc?.close();
   const code=session.dialog.querySelector('.watch-live-code');if(code)code.hidden=true;
   if(session.host&&session.created){session.fs.deleteDoc(session.ref).catch(()=>{});session.created=false}
@@ -14566,22 +14577,50 @@ function watchLiveDialog(host){
   dialog.setAttribute('aria-labelledby','watch-live-title');
   dialog.innerHTML=`<div class="watch-live-body">
     <div class="row"><h3 id="watch-live-title">${host?'Live Watch room':'Join Live Watch'}</h3>
-      <button type="button" class="chip" id="watch-live-exit">${host?'Stop sharing':'Close'}</button></div>
-    ${host?`<p class="mut">On your phone, sign in to this account and scan the code.</p>
+      <div class="row">${host?`<button type="button" class="chip" data-watch-expanded>Minimize</button><button type="button" class="chip" data-watch-minimized>Show room</button>`:''}
+      <button type="button" class="chip" id="watch-live-exit">${host?'Stop sharing':'Close'}</button></div></div>
+    ${host?`<p class="mut" data-watch-expanded>On your phone, sign in to this account and scan the code.</p>
       <div class="watch-live-code" hidden><strong class="mic-code"></strong><div class="mic-qr" hidden></div>
       <button class="chip" type="button" id="watch-live-copy">Copy join link</button></div>`:
       `<form id="watch-live-join"><label for="watch-live-input">Room code</label>
       <div class="row"><input id="watch-live-input" required maxlength="6" pattern="[A-Za-z2-9]{6}" autocomplete="off" autocapitalize="characters" placeholder="6-character code">
       <button type="submit" class="btn">Join</button></div></form>
-      <div class="watch-live-player" hidden><label for="watch-live-file">Choose video</label><select id="watch-live-file"></select>
-      <video controls playsinline preload="metadata"></video></div>`}
+      <div class="watch-live-player" hidden>
+        <h4 hidden>Compilation</h4>
+        <label for="watch-live-file">Choose video</label><select id="watch-live-file"></select>
+        <div class="compilation-player">
+          <video playsinline preload="metadata" aria-label="Live Watch video"></video>
+          <div class="compilation-controls" role="group" aria-label="Live Watch playback">
+            <div class="compilation-readout"><span data-watch-position></span><span data-watch-time></span></div>
+            <input type="range" aria-label="Playback position" min="0" max="0" value="0" step="any" disabled>
+            <div class="compilation-toolbar"><div class="compilation-group">
+              <button type="button" class="compilation-play" data-watch-control="play" aria-label="Play">${MUSIC_IC.play}</button>
+              <button type="button" data-watch-control="back" aria-label="Go back 10 seconds">−10s</button>
+              <button type="button" data-watch-control="forward" aria-label="Skip forward 10 seconds">+10s</button>
+              <button type="button" data-watch-control="next" aria-label="Random next video" title="Random next video">${MUSIC_IC.next}</button>
+            </div><div class="compilation-group">
+              <button type="button" data-watch-control="mute" aria-label="Mute">${WATCH_IC.volume}</button>
+              <button type="button" data-watch-control="fullscreen" aria-label="Enter fullscreen">${WATCH_IC.fullscreen}</button>
+            </div></div>
+          </div>
+        </div>
+        <p class="mut">Double-tap the left or right side to jump 10 seconds.</p>
+      </div>`}
     <p class="mut" role="status" id="watch-live-status"></p>
   </div>`;
   const session={dialog,status:dialog.querySelector('#watch-live-status'),host,fs:SY.fs,
     owner:watchLiveOwner(),requests:new Map(),catalog:[],serial:0};
   watchLive=session;
   dialog.querySelector('#watch-live-exit').onclick=()=>watchLiveClose(session);
-  dialog.addEventListener('close',()=>watchLiveClose(session),{once:true});
+  dialog.addEventListener('cancel',event=>{event.preventDefault();watchLiveClose(session)});
+  if(host){
+    dialog.querySelector('button[data-watch-expanded]').onclick=()=>{
+      dialog.close();dialog.classList.add('watch-live-minimized');dialog.show();
+    };
+    dialog.querySelector('button[data-watch-minimized]').onclick=()=>{
+      dialog.close();dialog.classList.remove('watch-live-minimized');dialog.showModal();
+    };
+  }
   document.body.append(dialog);dialog.showModal();
   return session;
 }
@@ -14592,10 +14631,11 @@ function watchLiveAttach(session,channel){
   channel.onclose=()=>{if(!session.failed)watchLiveFail(session,'The connection ended. Start a new Watch room to reconnect.')};
   channel.onopen=()=>{
     clearTimeout(session.timer);
-    watchLiveStatus(session,session.host?'Phone connected. Keep this tab open.':'Connected. Choose a video to play.');
+    watchLiveStatus(session,session.host?'Phone connected. Keep this tab open.':'Connected. Loading the video list…');
     if(session.host){
+      const key=session.compilation?'compilation':'catalog';
       for(let i=0;i<session.catalog.length;i+=25){
-        channel.send(JSON.stringify({catalog:session.catalog.slice(i,i+25)}));
+        channel.send(JSON.stringify({[key]:session.catalog.slice(i,i+25)}));
       }
       channel.send(JSON.stringify({ready:true}));
     }
@@ -14623,11 +14663,18 @@ function watchLiveAttach(session,channel){
     if(typeof event.data==='string'){
       let message;
       try{message=JSON.parse(event.data)}catch{return}
-      if(Array.isArray(message?.catalog)&&session.catalog.length+message.catalog.length<=500){
-        session.catalog.push(...message.catalog.filter(file=>file&&typeof file.name==='string'&&
-          ['video/mp4','video/webm'].includes(file.type)&&Number.isSafeInteger(file.size)&&file.size>0));
+      const compilation=Array.isArray(message?.compilation),batch=compilation?message.compilation:message?.catalog;
+      if(Array.isArray(batch)&&!session.stopPlayer){
+        if(session.catalog.length+batch.length>500||(session.catalog.length&&session.compilation!==compilation)||
+          !batch.every(file=>file&&typeof file.name==='string'&&['video/mp4','video/webm'].includes(file.type)&&
+            Number.isSafeInteger(file.size)&&file.size>0&&(!compilation||
+              (Number.isFinite(file.start)&&file.start>=0&&Number.isSafeInteger(file.length)&&file.length>0)))){
+          watchLiveFail(session,'This Watch room sent an invalid video list. Start a new room.');return;
+        }
+        session.compilation=compilation;
+        session.catalog.push(...batch);
       }
-      if(message?.ready&&session.catalog.length)watchLivePlayer(session);
+      if(message?.ready&&session.catalog.length&&!session.stopPlayer)watchLivePlayer(session);
       return;
     }
     if(!(event.data instanceof ArrayBuffer)||event.data.byteLength<5||event.data.byteLength>WATCH_BLOCK+4)return;
@@ -14640,15 +14687,136 @@ function watchLiveAttach(session,channel){
 }
 function watchLivePlayer(session){
   const panel=session.dialog.querySelector('.watch-live-player'),select=panel.querySelector('select'),video=panel.querySelector('video');
-  session.catalog.forEach((file,i)=>select.add(new Option(file.name,String(i))));
-  const load=()=>{
-    video.src=new URL('./watch-stream/'+session.viewer+'/'+select.value,location.href).href;
-    video.load();
+  const {catalog,compilation}=session,box=panel.querySelector('.compilation-player'),seek=panel.querySelector('input');
+  const timeLabel=panel.querySelector('[data-watch-time]'),positionLabel=panel.querySelector('[data-watch-position]');
+  const controls=Object.fromEntries([...panel.querySelectorAll('[data-watch-control]')].map(button=>[button.dataset.watchControl,button]));
+  const setButton=(button,label,icon)=>{
+    if(button.getAttribute('aria-label')===label)return;
+    button.setAttribute('aria-label',label);button.title=label;button.innerHTML=icon;
   };
-  select.onchange=load;
-  video.onerror=()=>watchLiveStatus(session,'This video could not play. Check that the laptop tab is still open, or try another file.');
+  let total=0,index=-1,offset=0,ready=false,wantsPlay=false,finished=false,frame=0,preview=null,playRequest=0;
+  const offsets=catalog.map(file=>{const start=total;total+=file.length||0;return start});
+  let remaining=[];
+  const position=()=>finished?total:offset+(ready?Math.max(0,video.currentTime-(catalog[index].start||0)):0);
+  const duration=()=>compilation?total:(ready?video.duration:0);
+  const paint=()=>{
+    const length=duration(),time=preview??Math.min(position(),length);
+    const clock=`${musicTime(time)} / ${musicTime(length)}`;
+    if(timeLabel.textContent!==clock){timeLabel.textContent=clock;seek.setAttribute('aria-valuetext',clock)}
+    if(Number(seek.max)!==length){seek.max=length;seek.disabled=!length}
+    if(preview===null)seek.value=time;
+    setButton(controls.play,finished||video.ended?'Replay':wantsPlay?'Pause':'Play',finished||video.ended?WATCH_IC.replay:wantsPlay?MUSIC_IC.pause:MUSIC_IC.play);
+    controls.back.disabled=time<=0;controls.forward.disabled=time>=length;
+    controls.next.disabled=compilation?index===catalog.length-1:catalog.length<2;
+  };
+  const play=()=>{
+    const request=++playRequest;
+    video.play().catch(()=>{if(request===playRequest){wantsPlay=false;paint()}});
+  };
+  const load=(next,start=0)=>{
+    const entry=catalog[next];
+    const url=new URL('./watch-stream/'+session.viewer+'/'+next,location.href).href;
+    index=next;offset=offsets[next];ready=false;finished=false;
+    ++playRequest;video.pause();cancelAnimationFrame(frame);
+    remaining=remaining.filter(item=>item!==next);
+    select.selectedIndex=next;
+    positionLabel.textContent=compilation?`Clip ${next+1} of ${catalog.length}`:`Video ${next+1} of ${catalog.length}`;
+    watchLiveStatus(session,'');
+    video.onloadedmetadata=()=>{
+      if(session.failed||video.currentSrc!==url||!Number.isFinite(video.duration))return;
+      ready=true;
+      video.currentTime=(entry.start||0)+start;
+      paint();if(wantsPlay)play();
+    };
+    video.src=url;
+    video.load();paint();
+  };
+  const jump=time=>{
+    if(session.failed||!duration())return;
+    preview=null;
+    const target=Math.max(0,Math.min(duration(),time));
+    if(compilation){
+      if(target===total){finished=true;wantsPlay=false;++playRequest;video.pause();paint();return}
+      const next=offsets.findLastIndex(start=>start<=target);
+      finished=false;
+      if(next!==index||!ready){load(next,target-offsets[next]);return}
+    }
+    video.currentTime=(catalog[index].start||0)+target-offset;
+    paint();
+  };
+  const advance=()=>{
+    if(compilation){
+      if(index+1<catalog.length)jump(offsets[index+1]);else jump(total);
+    }else if(catalog.length>1){
+      if(!remaining.length)remaining=shuffle(catalog.map((_,i)=>i).filter(i=>i!==index));
+      load(remaining[0]);
+    }
+  };
+  const update=()=>{
+    if(session.failed||!ready||video.seeking||finished)return;
+    if(compilation&&wantsPlay&&position()>=offset+catalog[index].length-.025)advance();
+    else paint();
+  };
+  const tick=()=>{update();if(!video.paused)frame=requestAnimationFrame(tick)};
+  video.onplaying=()=>{cancelAnimationFrame(frame);tick()};
+  video.ontimeupdate=update;
+  video.onended=()=>{
+    if(wantsPlay&&(compilation||catalog.length>1))advance();
+    else{wantsPlay=false;paint()}
+  };
+  video.onerror=()=>{
+    wantsPlay=false;ready=false;paint();
+    if(!session.failed)watchLiveStatus(session,'This video could not play. Check the laptop tab or skip to another video.');
+  };
+  controls.play.onclick=()=>{
+    if(finished){wantsPlay=true;load(0);return}
+    wantsPlay=!wantsPlay;
+    if(wantsPlay){if(ready)play();else if(video.error)load(index)}
+    else{++playRequest;video.pause()}
+    paint();
+  };
+  controls.back.onclick=()=>jump(position()-10);
+  controls.forward.onclick=()=>jump(position()+10);
+  controls.next.onclick=()=>{wantsPlay=true;advance()};
+  select.onchange=()=>{wantsPlay=true;load(select.selectedIndex)};
+  seek.oninput=()=>{preview=seek.valueAsNumber;paint()};
+  seek.onchange=()=>jump(seek.valueAsNumber);
+  seek.onpointercancel=()=>{preview=null;paint()};
+  let lastTap=null;
+  video.onpointerup=event=>{
+    if(!event.isPrimary||event.button!==0)return;
+    const bounds=video.getBoundingClientRect();
+    const side=event.clientX<bounds.left+bounds.width/2?-1:1;
+    const now=performance.now();
+    if(lastTap?.side===side&&now-lastTap.time<350){lastTap=null;jump(position()+side*10)}
+    else lastTap={side,time:now};
+  };
+  controls.mute.onclick=()=>{
+    video.muted=!video.muted;
+    setButton(controls.mute,video.muted?'Unmute':'Mute',video.muted?WATCH_IC.muted:WATCH_IC.volume);
+  };
+  controls.fullscreen.hidden=!document.fullscreenEnabled&&(compilation||typeof video.webkitEnterFullscreen!=='function');
+  controls.fullscreen.onclick=async()=>{
+    try{
+      if(document.fullscreenElement===box)await document.exitFullscreen();
+      else if(document.fullscreenEnabled)await box.requestFullscreen();
+      else video.webkitEnterFullscreen?.();
+    }catch{}
+  };
+  box.onfullscreenchange=()=>{
+    const full=document.fullscreenElement===box;
+    setButton(controls.fullscreen,full?'Exit fullscreen':'Enter fullscreen',full?WATCH_IC.exit:WATCH_IC.fullscreen);
+  };
+  session.stopPlayer=()=>{
+    ++playRequest;cancelAnimationFrame(frame);panel.inert=true;
+    video.pause();video.removeAttribute('src');video.load();
+  };
+  panel.querySelector('h4').hidden=!compilation;
+  panel.querySelector('label').hidden=select.hidden=compilation;
+  if(compilation)setButton(controls.next,'Next clip',MUSIC_IC.next);
+  else catalog.forEach((file,i)=>select.add(new Option(file.name,String(i))));
   session.dialog.querySelector('#watch-live-join').hidden=true;panel.hidden=false;
-  load();
+  load(0);
 }
 function watchLiveChunk(session,file,offset,length){
   return new Promise((resolve,reject)=>{
@@ -14697,17 +14865,34 @@ function watchLiveWatchRoom(session,peer){
     }).catch(()=>watchLiveFail(session,'The devices could not exchange connection details. Try a new room.'));
   },()=>watchLiveFail(session,'Lost access to the Watch room. Sign in again and try a new room.'));
 }
-async function watchLiveHost(clips){
-  const files=clips.map(clip=>clip.file).filter(file=>file?.size&&/\.(mp4|webm)$/i.test(file.name)).slice(0,500);
+async function watchLiveHost(clips,{settings=null,compilation=!!settings}={}){
   const session=watchLiveDialog(true);
-  if(!session.owner||!bonusQuizOwner()||!files.length||!window.RTCPeerConnection){
+  const supported=clips.filter(({file})=>file?.size&&bonusVideoName(file.name));
+  if(!session.owner||!bonusQuizOwner()||!supported.length||!window.RTCPeerConnection){
     watchLiveStatus(session,'Sign in, select MP4 or WebM videos, and use a browser that supports Live Watch.');return;
   }
-  session.files=files;session.sending=0;
-  watchLiveCleanRooms(session.owner).catch(()=>{});
-  session.catalog=files.map(file=>({name:file.name.slice(0,240),size:file.size,type:/\.webm$/i.test(file.name)?'video/webm':'video/mp4'}));
-  watchLiveStatus(session,'Starting the Watch room…');
   try{
+    if((settings&&Math.ceil(settings.duration/settings.clipSeconds)>500)||(compilation&&!settings&&supported.length>500)){
+      watchLiveStatus(session,'Live Watch supports up to 500 clips. Shorten the compilation or increase the clip length.');return;
+    }
+    let playlist=supported.slice(0,500);
+    if(settings){
+      watchLiveStatus(session,'Preparing the compilation…');
+      const request=session.preparing=new AbortController();
+      try{playlist=await buildBonusRounds(supported,request.signal,settings)}
+      catch(error){watchLiveStatus(session,error.message||'Could not prepare the compilation.');return}
+      if(watchLive!==session||request.signal.aborted)return;
+      session.preparing=null;
+      ls.set(COMPILATION_SETTINGS_KEY,settings);
+    }
+    session.compilation=compilation;
+    session.files=playlist.map(clip=>clip.file);session.sending=0;
+    session.catalog=playlist.map(({file,clipStart,clipLength})=>({
+      name:file.name.slice(0,240),size:file.size,type:/\.webm$/i.test(file.name)?'video/webm':'video/mp4',
+      ...(compilation?{start:clipStart,length:clipLength}:{})
+    }));
+    watchLiveCleanRooms(session.owner).catch(()=>{});
+    watchLiveStatus(session,'Starting the Watch room…');
     const code=liveCode(),ref=session.ref=watchRoomRef(session.owner,code);
     const peer=kmPeer(ref,'host',session),pc=peer.pc;
     watchLiveAttach(session,pc.createDataChannel('watch'));
@@ -14804,7 +14989,7 @@ window.addEventListener('pagehide',()=>watchLiveClose());
 function bonusPhoneHelp(){
   return `<details class="bonus-phone">
     <summary>${ic('play')} Watch on your phone</summary>
-    <p class="mut">Start a Live Watch room on the laptop, then join on your phone with the same account. Keep the laptop tab open.</p>
+    <p class="mut">Choose full videos or a compilation below, then start Live Watch. Join on your phone with the same account.</p>
     <div class="row"><button type="button" class="btn" id="watch-live-host" disabled>Start Live Watch</button>
       <button type="button" class="chip" id="watch-live-join-button">Join with code</button></div>
     <details class="watch-helper"><summary>Use the computer helper</summary>
@@ -14931,14 +15116,17 @@ async function refreshBonusPlay(){
     const total=panel.querySelector('[data-compile-setting="duration"]');
     const limit=panel.querySelector('#bonus-compile-limit');
     const trims=panel.querySelector('#bonus-compile-trims');
+    const share=panel.querySelector('#watch-live-host');
     let selected=[],durations=null,check=null;
     function validateDuration(){
       total.setCustomValidity('');total.removeAttribute('aria-invalid');limit.classList.remove('invalid');
-      play.disabled=!selected.length;
+      const compilation=bonusQuiz.mode==='compile';
+      share.textContent=compilation?'Stream compilation':'Start Live Watch';
+      play.disabled=share.disabled=!selected.length;
       const settings=readCompilationSettings(panel);
       if(!settings){
         trims.textContent='';limit.textContent='Enter a valid length for each setting.';
-        if(bonusQuiz.mode==='compile')play.disabled=true;
+        if(compilation)play.disabled=share.disabled=true;
         return;
       }
       trims.textContent=settings.intro||settings.outro?`· ${settings.intro}s start, ${settings.outro}s end`:'· Off';
@@ -14954,6 +15142,7 @@ async function refreshBonusPlay(){
       }
       const tooLong=settings.duration>maximum;
       play.disabled=tooLong||!durations;
+      share.disabled=play.disabled;
       limit.textContent=!maximum?'No usable time after trimming. Shorten the exclusions or select more videos.'
         :tooLong?`Maximum ${musicTime(maximum)} with these videos. Lower the total or select more videos.`
           :durations?`Maximum ${musicTime(maximum)} with these videos.`:`Checking video lengths. Up to ${musicTime(maximum)} selected.`;
@@ -14982,14 +15171,15 @@ async function refreshBonusPlay(){
       selected=uniqueBonusVideos((library.excluded.has('saved-copies')?[]:saved.filter(clip=>clip.video))
         .concat(library.entries.filter(entry=>!library.excluded.has(entry.id)).flatMap(entry=>entry.files||[])));
       const count=selected.length;
-      const share=panel.querySelector('#watch-live-host');
-      share.disabled=!count;
-      share.onclick=()=>void watchLiveHost(selected);
       status.textContent=count?`${count} video${count===1?'':'s'} selected`
         :sources.length?'Select a source with videos to start.'
           :bonusLibraryOwner()?'Link a folder or video in Admin → Smart Watch Folder.':'No videos available for this account in this browser.';
       checkDurations();
     }
+    share.onclick=()=>{
+      const settings=bonusQuiz.mode==='compile'?readCompilationSettings(panel,true):null;
+      if(bonusQuiz.mode==='full'||settings)void watchLiveHost(selected,{settings});
+    };
     options.onchange=event=>{
       const input=event.target;
       if(input.checked)library.excluded.delete(input.value);else library.excluded.add(input.value);
@@ -15413,7 +15603,7 @@ const BONUS_EXPORT_QUALITIES={
 };
 function watchPlayerHTML(run){
   return `<section id="bonus-compilation"><div class="row"><h3>${run.compilation?'Compilation':'Video playlist'} <span class="mut">· ${musicTime(run.duration)}</span></h3>
-      <div class="row">${run.compilation?'<button class="btn" type="button" data-a="restricted-anime-compilation-download">Save video</button>':''}
+      <div class="row">${run.compilation?'<button class="btn" type="button" data-a="restricted-anime-compilation-download">Save video</button><button class="chip" type="button" data-a="restricted-anime-compilation-stream">Watch on your phone</button>':''}
       <button class="chip" data-a="restricted-anime-setup">Back to setup</button></div></div>
     <p class="mut" id="bonus-compile-export-status" role="status"></p>
     <div class="compilation-player">
@@ -16025,6 +16215,7 @@ async function restrictedAnimeAction(action,choice){
     if(action==='restricted-anime-bonus')return startBonusQuiz();
     if(run?.compilation&&action==='restricted-anime-compilation-new')return startBonusQuiz(run.settings);
     if(run?.compilation&&action==='restricted-anime-compilation-download')return downloadCompilation(run);
+    if(run?.compilation&&action==='restricted-anime-compilation-stream')return watchLiveHost(run.rounds,{compilation:true});
     if(run?.compilation&&action==='restricted-anime-compilation-realtime')return recordCompilation(run);
     if(action==='restricted-anime-compilation-cancel'){bonusExport?.controller?.abort();return}
     if(action==='restricted-anime-cancel'||action==='restricted-anime-setup'){
@@ -16120,7 +16311,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=42; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=43; // Keep in step with the app shell cache in sw.js.
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
 const UPD_AUTO_KEY='rq-auto-update-enabled';
 const updAutoOn=()=>ls.get(UPD_AUTO_KEY,false)===true;
