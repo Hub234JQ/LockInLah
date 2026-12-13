@@ -1574,6 +1574,7 @@ body.chat-open #menufab:not(.open){z-index:40}
 #music-current-label[hidden],#music-helper-watch.ext-off{display:none!important}
 .mq-show{display:none}.music-queue-section.ext>*:not(.mq-show){display:none!important}.music-queue-section.ext>.mq-show{display:inline-flex}
 .msrc-form{display:flex;gap:8px}.msrc-form input{flex:1;min-width:0;font:inherit;font-size:14px}.msrc-help{margin:0;font-size:12px}
+.msrc-hide{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:10px 0 4px;font-size:14px}@media(max-width:600px),(max-width:950px) and (max-height:500px) and (pointer:coarse){.msrc-hide,.msrc-hide+.msrc-help{display:none}}.msrc-hide select{font:inherit;font-size:14px;min-height:36px;padding:4px 8px;border-radius:10px;background:var(--zone);color:inherit;border:1px solid var(--line)}
 .music-sources .helper-steps{margin:0;font-size:13px}.music-sources .helper-steps summary{cursor:pointer;font-weight:600;color:var(--co)}.music-sources .helper-steps[open] summary{margin-bottom:8px}
 .music-src{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;font-size:13px}.music-src .chip{min-height:32px;padding:4px 12px}
 .musicpanel .music-player .row{flex-wrap:nowrap}
@@ -23169,7 +23170,9 @@ function fabPick(id){
   if(id==='music'&&!UTILITY_MOBILE.matches)toggleMusicPanel();
 }
 const MUSIC_PINNED='rq-music-pinned';
-const MUSIC_COMPACT_POS='rq-music-compact-pos';
+const MUSIC_COMPACT_POS='rq-music-compact-pos';const MUSIC_HIDE_SECS='rq-music-hide-secs',MUSIC_HIDE_OPTS=[3,5,10,30,60,0];
+/* how long minimized Music stays before hiding (0 = never hide) */
+const musicHideSecs=()=>{const v=Number(ls.get(MUSIC_HIDE_SECS,3));return MUSIC_HIDE_OPTS.includes(v)?v:3};
 const MUSIC_MINIMIZE_ICON='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
 let musicHideTimer;
 const TOOL_ORDER='rq-tool-pin-order';
@@ -23311,13 +23314,20 @@ function revealMinimizedMusic(){
   if(!MUSICOPEN||!panel||!musicIsPinned()||UTILITY_MOBILE.matches)return;
   clearTimeout(musicHideTimer);
   showCompactMusic(panel,true);
+  const secs=musicHideSecs();if(!secs)return;
   musicHideTimer=setTimeout(function hide(){
     if(panel.parentElement.classList.contains('dragging')){
-      musicHideTimer=setTimeout(hide,3000);return;
+      musicHideTimer=setTimeout(hide,secs*1000);return;
     }
     showCompactMusic(panel,false);
-  },3000);
+  },secs*1000);
 }
+document.addEventListener('change',event=>{
+  if(event.target.id!=='music-hide-secs')return;
+  ls.set(MUSIC_HIDE_SECS,Number(event.target.value));
+  const panel=document.getElementById('music-panel');
+  if(MUSICOPEN&&panel&&musicIsPinned())revealMinimizedMusic();
+});
 function toggleMusicPanel(){
   if(MUSICOPEN){
     if(musicIsPinned())revealMinimizedMusic();
@@ -23437,7 +23447,7 @@ async function openMusic(){
 }
 
 /* "Connect your music" lives in Settings → Features */
-function musicSourcesSettings(){return `<div class="gap"></div><section class="zone music-sources" id="music-sources"><h3>🎵 Connect your music</h3><p class="mut" style="margin:0">Shows the song playing on this laptop or in Spotify inside the Music panel.</p><p class="mut msrc-help">Minimized Music hides after 3 seconds. Press Volume Up or use the Music shortcut to show it again.</p>
+function musicSourcesSettings(){return `<div class="gap"></div><section class="zone music-sources" id="music-sources"><h3>🎵 Connect your music</h3><p class="mut" style="margin:0">Shows the song playing on this laptop or in Spotify inside the Music panel.</p><div class="msrc-hide"><label for="music-hide-secs">Hide minimized Music after</label><select id="music-hide-secs">${MUSIC_HIDE_OPTS.map(v=>`<option value="${v}"${v===musicHideSecs()?' selected':''}>${v===0?'Never hide':v<60?v+' seconds':'1 minute'}</option>`).join('')}</select></div><p class="mut msrc-help">Press Volume Up or use the Music shortcut to show it again.</p>
   <div class="msrc-list">${laptopMusicCard()}${listenbrainzCard()}</div></section>`}
 const musicWatchOK=()=>MUSICOPEN||!!document.getElementById('music-sources');
 function drawMusic(){
