@@ -170,6 +170,9 @@ h1:focus,h2:focus,h3:focus,[tabindex="-1"]:focus{outline:none}.start-timer b{dis
   .nav-editing .nav-destinations .nav-del{position:absolute;top:50%;right:3px;transform:translateY(-50%);width:24px;height:26px;min-height:0;padding:0;flex:none;border-radius:7px;border:0;background:none;color:var(--mut);display:grid;place-items:center;font-size:12px;line-height:1;cursor:pointer}
   .nav-editing .nav-destinations .nav-del:hover{background:var(--no);color:#fff}
   .nav-editing .nav-dragging{opacity:.35;transform:scale(.95);animation:none!important}
+  .mg-shelves{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}.mg-shelves .mut{font-size:.85em;margin-left:2px}
+  .mg-shelf-form{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}.mg-shelf-form input{flex:1 1 180px;min-width:0}
+  .mg-shelf-pick{display:inline-flex;align-items:center;gap:6px}.mg-shelf-pick select{max-width:160px}
   .nav-editing .nav-drop-after{box-shadow:0 2.5px 0 0 var(--co)!important;transform:translateY(-2px)}
   .nav-editing .nav-drop-before{box-shadow:0 -2.5px 0 0 var(--co)!important;transform:translateY(2px)}
   .nav-editing .nav-drop-inside{border-color:var(--co)!important;background:color-mix(in srgb,var(--co) 20%,var(--zone))!important;box-shadow:0 0 0 3px color-mix(in srgb,var(--co) 25%,transparent);transform:scale(1.025)}
@@ -11317,7 +11320,7 @@ function mgAllSources(){
       svg:'<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>'};
   })];
 }
-const MG_OTHER_SOURCE={id:'other',name:'Other',short:'OT',lang:'Private catalog · 18+',color:'#c084fc',svg:'<path d="M4 6h16v13H4zM8 3h8M8 10h8M8 14h5"/>'};
+const MG_OTHER_SOURCE={id:'other',name:'Other',short:'OT',lang:'Private catalog',color:'#c084fc',svg:'<path d="M4 6h16v13H4zM8 3h8M8 10h8M8 14h5"/>'};
 const mgOtherOwner=()=>canMediaAdmin()?bonusQuizOwner():'';
 const mgOtherKey=(owner,part)=>'lil-private-manga:'+owner+':'+part;
 function mgOtherConfig(owner=mgOtherOwner()){
@@ -11568,6 +11571,8 @@ window.addEventListener('popstate',()=>{
 const mgLib=()=>ls.get(MG_LIB_KEY,[]);
 const mgVisibleLib=()=>[...mgLib(),...mgOtherLib()];
 const mgSaveLib=list=>ls.set(MG_LIB_KEY,list);
+const mgShelves=()=>ls.get('amlq-manga-shelves',[]),mgShelfMap=()=>ls.get('amlq-manga-shelfmap',{});
+function mgSetShelf(id,shelf){const m=mgShelfMap();if(shelf)m[id]=shelf;else delete m[id];ls.set('amlq-manga-shelfmap',m)}
 const mgProg=()=>ls.get(MG_PROG_KEY,{});
 const mgSaveProg=p=>ls.set(MG_PROG_KEY,p);
 const mgCfg=()=>Object.assign({mode:'webtoon',fit:'width',qual:'data',bg:'black',rate:1,voMode:'hd',bgm:'chill'},ls.get(MG_CFG_KEY,{}));
@@ -13357,7 +13362,7 @@ function mediaDirectoryHTML(kind){
   if(kind==='stores'&&!links.length)return '';
   const cards=`<div class="media-directory-grid">${links.map(({name,url,description})=>`<a href="${esc(url.href)}" target="_blank" rel="noopener noreferrer" class="media-directory-link"><b>${esc(name)} ↗</b><small>${esc(description||url.hostname)}</small></a>`).join('')}</div>`;
   return `<section class="zone media-directory" ${kind==='stores'?'':'data-media-directory'} data-directory-kind="${kind}" aria-labelledby="media-directory-title-${kind}">
-    <div class="row media-directory-heading"><h3 id="media-directory-title-${kind}">${category.title}</h3>${kind==='anime'?'':'<span class="mut">18+</span>'}</div>
+    <div class="row media-directory-heading"><h3 id="media-directory-title-${kind}">${category.title}</h3></div>
     ${kind==='stores'?`${cards}<div class="row"><button type="button" class="chip" data-a="mg-open-local">Open a local chapter</button></div>`:`<div class="row">
       <button type="button" class="chip" data-media-choose>Import EverythingMoe workbook</button><input data-media-file type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
       <a class="chip" href="https://everythingmoe.com/section/${category.path}" target="_blank" rel="noopener noreferrer">Open EverythingMoe ↗</a>
@@ -13496,6 +13501,7 @@ function mangaPage(){
           <div class="mg-act-bar">
             ${contIdx>=0?`<button type="button" class="btn" data-a="mg-read" data-v="${contIdx}">${pr.last?.chId?'▶ Resume':'▶ Start reading'}</button>`:''}
             <button type="button" class="chip${saved?' on':''}" data-a="mg-lib-cur" aria-pressed="${saved}">${saved?'♥ In library':'♡ Add to library'}</button>
+            ${saved&&mgShelves().length?`<label class="mg-shelf-pick"><span class="mut">Library</span><select id="mg-shelf-pick"><option value="">None</option>${mgShelves().map(x=>`<option value="${esc(x.id)}"${mgShelfMap()[m.id]===x.id?' selected':''}>${esc(x.name)}</option>`).join('')}</select></label>`:''}
             ${privateTitle||m.mdId||m.wcId||m.mpPath?`<button type="button" class="chip" data-a="mg-refresh" ${MG.chBusy?'disabled':''}>↻ Refresh</button>`:''}
           </div>
         </div>
@@ -13508,14 +13514,26 @@ function mangaPage(){
     ${bnav(MG.tab)}`;
     const langSel=document.getElementById('mg-lang');
     if(langSel)langSel.onchange=()=>{MG.lang=langSel.value;mgLoadChapters()};
+    const shelfPick=document.getElementById('mg-shelf-pick');
+    if(shelfPick)shelfPick.onchange=()=>mgSetShelf(MG.cur.id,shelfPick.value);
     return;
   }
 
   let body='',headTitle={library:'Library',activity:'Activity',browse:'Browse',more:'More'}[MG.tab]||'Browse';
   if(MG.tab==='library'){
-    const visible=mgVisibleLib();
-    body=visible.length?`<div class="mg-grid">${visible.map((m,i)=>mangaCardHTML(m,i,true)).join('')}</div>`
-      :`<div class="zone" style="text-align:center;padding:28px 16px"><p class="mut" style="margin:0 0 10px">Your Library is empty. Open Browse to add manga.</p><button type="button" class="btn" data-a="mg-tab" data-v="browse">Browse sources</button></div>`;
+    const visible=mgVisibleLib(),shelves=mgShelves(),smap=mgShelfMap();
+    if(MG.shelf&&!shelves.some(x=>x.id===MG.shelf))MG.shelf='';
+    const curShelf=shelves.find(x=>x.id===MG.shelf);
+    const inShelf=visible.map((m,i)=>[m,i]).filter(([m])=>!MG.shelf||smap[m.id]===MG.shelf);
+    const shelfBar=visible.length||shelves.length?`<div class="mg-shelves" role="group" aria-label="Libraries">
+      <button type="button" class="chip${!MG.shelf?' on':''}" data-a="mg-shelf" data-v="" aria-pressed="${!MG.shelf}">All <span class="mut">${visible.length}</span></button>
+      ${shelves.map(x=>`<button type="button" class="chip${MG.shelf===x.id?' on':''}" data-a="mg-shelf" data-v="${esc(x.id)}" aria-pressed="${MG.shelf===x.id}">${esc(x.name)} <span class="mut">${visible.filter(m=>smap[m.id]===x.id).length}</span></button>`).join('')}
+      <button type="button" class="chip" data-a="mg-shelf-new">${ic('plus')} New library</button>
+      ${curShelf?`<button type="button" class="chip" data-a="mg-shelf-ren">Rename</button><button type="button" class="chip" data-a="mg-shelf-del">Delete</button>`:''}
+    </div>${MG.shelfEdit?`<form class="mg-shelf-form" id="mg-shelf-form"><input id="mg-shelf-name" type="text" maxlength="24" required aria-label="Library name" placeholder="Library name" value="${MG.shelfEdit==='new'?'':esc(curShelf?.name||'')}"><button type="submit" class="btn">${MG.shelfEdit==='new'?'Create':'Save'}</button><button type="button" class="chip" data-a="mg-shelf-cancel">Cancel</button></form>`:''}`:'';
+    body=shelfBar+(inShelf.length?`<div class="mg-grid">${inShelf.map(([m,i])=>mangaCardHTML(m,i,true)).join('')}</div>`
+      :visible.length?`<div class="zone" style="text-align:center;padding:28px 16px"><p class="mut" style="margin:0">This library is empty. Open a manga in your Library and choose this library under "Library".</p></div>`
+      :`<div class="zone" style="text-align:center;padding:28px 16px"><p class="mut" style="margin:0 0 10px">Your Library is empty. Open Browse to add manga.</p><button type="button" class="btn" data-a="mg-tab" data-v="browse">Browse sources</button></div>`);
   }else if(MG.tab==='activity'){
     const view=MG.activityView;
     body=`<div class="mg-activity-filter" role="group" aria-label="Activity filter">
@@ -13711,6 +13729,14 @@ function mangaPage(){
   ${bnav(MG.tab)}`;
 
   bindMediaDirectory();
+  const shf=document.getElementById('mg-shelf-form');
+  if(shf){
+    const inp=document.getElementById('mg-shelf-name');inp.focus();
+    shf.onsubmit=e=>{e.preventDefault();const name=inp.value.trim();if(!name)return;const list=mgShelves();
+      if(MG.shelfEdit==='new'){const id='s'+Date.now().toString(36);list.push({id,name});MG.shelf=id}
+      else{const x=list.find(y=>y.id===MG.shelf);if(x)x.name=name}
+      ls.set('amlq-manga-shelves',list);MG.shelfEdit='';mangaPage()};
+  }
   const sf=document.getElementById('mg-search-form');
   if(sf)sf.onsubmit=e=>{e.preventDefault();mgDoSearch(document.getElementById('mg-q')?.value||'')};
   const galleryCategory=document.getElementById('mg-gallery-category');
@@ -14926,6 +14952,17 @@ function mangaAction(a,b){
     if(privateTitle)ls.set(mgOtherKey(item.owner,'library'),lib);
     else mgSaveLib(lib);
     mangaPage();
+  }
+  else if(a==='mg-shelf'){MG.shelf=v||'';MG.shelfEdit='';mangaPage()}
+  else if(a==='mg-shelf-new'){MG.shelfEdit='new';mangaPage()}
+  else if(a==='mg-shelf-ren'&&MG.shelf){MG.shelfEdit='ren';mangaPage()}
+  else if(a==='mg-shelf-cancel'){MG.shelfEdit='';mangaPage()}
+  else if(a==='mg-shelf-del'&&MG.shelf){
+    const x=mgShelves().find(y=>y.id===MG.shelf);
+    if(!x||!confirm(`Delete the library "${x.name}"? Its manga stay in All.`))return;
+    ls.set('amlq-manga-shelves',mgShelves().filter(y=>y.id!==x.id));
+    const m=mgShelfMap();for(const k in m)if(m[k]===x.id)delete m[k];ls.set('amlq-manga-shelfmap',m);
+    MG.shelf='';mangaPage();
   }
   else if(a==='mg-sort'){MG.sort=MG.sort==='desc'?'asc':'desc';mgLoadChapters()}
   else if(a==='mg-read'){mgOpenChapter(+v)}
