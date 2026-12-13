@@ -2564,7 +2564,7 @@ h3 small.mut{font-size:13px;font-weight:600;margin-left:6px}
 .mg-pill .svi{width:14px;height:14px;margin:0!important}
 .mg-sec-h{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:6px 0 10px}
 .mg-sec-h h3{margin:0;font-size:17px}.mg-sec-h .mut{font-size:12.5px}
-.mg-top10{display:flex;gap:6px;overflow-x:auto;scroll-snap-type:x proximity;padding:4px 2px 16px;margin-bottom:10px;scrollbar-width:thin}
+.mg-top10{display:flex;gap:6px;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;scroll-snap-type:x proximity;padding:8px 2px 12px;margin-bottom:10px;scrollbar-width:none}.mg-top10::-webkit-scrollbar{display:none}.mg-top-nav{display:flex;gap:6px}.mg-top-nav .chip{width:36px;min-height:36px;padding:0;display:grid;place-items:center;font-size:18px;line-height:1}@media(pointer:coarse){.mg-top-nav{display:none}}
 .mg-top{all:unset;cursor:pointer;flex:none;display:flex;align-items:flex-end;scroll-snap-align:start;padding-right:6px}
 .mg-rank{font:900 clamp(72px,9vw,108px)/.78 Inter,system-ui,sans-serif;color:var(--bg);-webkit-text-stroke:2px color-mix(in srgb,var(--co) 75%,var(--mut));margin-right:-4px;letter-spacing:-.06em;transition:color .2s}
 .mg-top-cov{position:relative;width:112px;aspect-ratio:2/3;border-radius:10px;overflow:clip;border:1px solid var(--line);box-shadow:0 8px 20px rgba(0,0,0,.35);transition:transform .2s cubic-bezier(.22,1,.36,1)}
@@ -2613,6 +2613,7 @@ h3 small.mut{font-size:13px;font-weight:600;margin-left:6px}
 .mg-ch-sub{font-size:12px;color:var(--mut);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mg-ch-mark{flex:none;width:30px;height:30px;border-radius:999px;display:grid;place-items:center;padding:0;min-height:30px;font-size:12px}
 .mg-ch-dl{display:inline-flex;align-items:center;justify-content:center;gap:4px;min-width:32px;height:30px;padding:0 8px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--mut);font:600 11px/1 inherit;cursor:pointer;flex:none}
+.mg-ch-dl svg{display:block;margin:0!important;flex:none}.mg-ch-dl:not(.busy){padding:0;aspect-ratio:1}
 .mg-ch-dl.done{color:var(--ok);border-color:color-mix(in srgb,var(--ok) 45%,var(--line));background:color-mix(in srgb,var(--ok) 12%,var(--bg))}
 .mg-ch-dl.busy{color:var(--co);border-color:color-mix(in srgb,var(--co) 45%,var(--line))}
 /* Mihon History rows */
@@ -12724,7 +12725,7 @@ function mgBrowseHTML(src){
         <button type="button" class="btn" data-a="mg-open" data-v="res:0">View chapters</button>
       </div>
     </section>`:''}
-    ${top.length>=5?`<div class="mg-sec-h"><h3>Top 10</h3><span class="mut">Swipe or scroll sideways</span></div>
+    ${top.length>=5?`<div class="mg-sec-h"><h3>Top 10</h3><span class="mg-top-nav"><button type="button" class="chip" data-top-step="-1" aria-label="Scroll Top 10 left">‹</button><button type="button" class="chip" data-top-step="1" aria-label="Scroll Top 10 right">›</button></span></div>
     <div class="mg-top10" role="list">${top.map((m,i)=>`<button type="button" role="listitem" class="mg-top" data-a="mg-open" data-v="res:${i}" aria-label="${i+1}. ${esc(m.title)}"><span class="mg-rank" aria-hidden="true">${i+1}</span><span class="mg-top-cov">${mgCoverHTML(m)}</span></button>`).join('')}</div>`:''}
     <div class="mg-sec-h"><h3>${MG.q?'Results':ranked?'All popular titles':'Latest updates'}</h3><span class="mut" role="status">${list.length} loaded${MG.hasMore?'':' · end of list'}</span></div>
     <div class="mg-grid">${list.map((m,i)=>mangaCardHTML(m,i,false,ranked?i+1:0)).join('')}${MG.moreBusy?mgSkelCards(6):''}</div>
@@ -12733,6 +12734,7 @@ function mgBrowseHTML(src){
 }
 /* load the next page when the bottom comes into view, until MG_AUTO_MAX titles (then a button) */
 var mgMoreObs=null;
+document.addEventListener('click',e=>{const b=e.target.closest('[data-top-step]');if(!b)return;const row=document.querySelector('.mg-top10');row?.scrollBy({left:Number(b.dataset.topStep)*row.clientWidth*.8,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})});
 function mgWatchMore(){
   mgMoreObs?.disconnect();mgMoreObs=null;
   const el=document.getElementById('mg-sentinel');
