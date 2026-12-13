@@ -11262,7 +11262,7 @@ const MG_WORKER_CODE=`export default {
   }
 };`;
 const MG={
-  tab:'browse',activityView:'updates',browseTab:'sources',activeSrc:null,browseMode:'popular',q:'',source:'all',readableOnly:true,
+  tab:'browse',activityView:'updates',browseTab:'sources',activeSrc:null,browseMode:'popular',q:'',source:'all',readableOnly:true,statusF:'',
   offset:0,hasMore:false,busy:false,moreBusy:false,err:'',results:[],
   cur:null,chapters:[],chBusy:false,chErr:'',lang:'en',sort:'desc',descOpen:false,
   setupOpen:false,setupMsg:'',addOpen:false,addMsg:'',linkCatalog:null,linked:null,lastLocal:'',cache:{},
@@ -11342,7 +11342,8 @@ async function mgWcFetch(path){
 }
 async function mgSearchWC(q,offset=0,mode='popular'){
   const sort=mode==='latest'?'Latest+Updates':'Popularity';
-  const path=q?`/search/data?text=${encodeURIComponent(q)}&display_mode=Full+Display&limit=32&offset=${offset}`:`/search/data?sort=${sort}&order=Descending&display_mode=Full+Display&limit=32&offset=${offset}`;
+  const st=MG.statusF==='done'?'&included_status=Complete':MG.statusF==='ongoing'?'&included_status=Ongoing':'';
+  const path=(q?`/search/data?text=${encodeURIComponent(q)}&display_mode=Full+Display&limit=32&offset=${offset}`:`/search/data?sort=${sort}&order=Descending&display_mode=Full+Display&limit=32&offset=${offset}`)+st;
   const html=await mgWcFetch(path);
   const doc=new DOMParser().parseFromString(html,'text/html');
   const seen=new Set(),items=[];
@@ -11473,6 +11474,7 @@ async function mgSearchDex(q,opts={}){
   if(q)parts.push('title='+encodeURIComponent(q),'order[relevance]=desc');
   else parts.push(opts.mode==='latest'?'order[latestUploadedChapter]=desc':'order[followedCount]=desc');
   if(opts.doujin)parts.push('includedTags[]='+MG_DOUJIN_TAG);
+  if(MG.statusF&&MG.activeSrc)parts.push('status[]='+(MG.statusF==='done'?'completed':'ongoing'));
   const j=await mgDexFetch('/manga?'+parts.join('&'));
   const items=(j.data||[]).map(m=>{
     const a=m.attributes||{},al=a.links?.al;
@@ -13168,7 +13170,7 @@ function mangaPage(){
     </form>
     <div class="mg-src-row">
       ${!['anilist','mangapill'].includes(MG.activeSrc)?`<div style="display:flex;gap:6px"><button type="button" class="chip${MG.browseMode==='popular'?' on':''}" data-a="mg-bmode" data-v="popular">Popular</button><button type="button" class="chip${MG.browseMode==='latest'?' on':''}" data-a="mg-bmode" data-v="latest">Latest</button></div>`:'<span></span>'}
-      ${MG.activeSrc==='auto'||MG.activeSrc==='doujinshi'?`<button type="button" class="chip${MG.readableOnly?' on':''}" data-a="mg-readable">✓ Readable only</button>`:''}
+      ${['auto','doujinshi','weebcentral'].includes(MG.activeSrc)?`<div class="mg-src-seg" role="group" aria-label="Status">${[['','All'],['done','Finished'],['ongoing','Ongoing']].map(([v,l])=>`<button type="button" class="chip${MG.statusF===v?' on':''}" data-a="mg-status" data-v="${v}" aria-pressed="${MG.statusF===v}">${l}</button>`).join('')}</div>`:''}
     </div>
     ${MG.err&&!MG.results.length?`<div class="mg-err-box" role="alert">${/Worker code/i.test(MG.err)?`<b>Your Manga Worker needs an update</b><p class="mut">Copy the new code, then in Cloudflare open your Worker → Edit code → paste over everything → Deploy. Then tap Try again.</p><div class="row" style="gap:8px;justify-content:center"><button type="button" class="btn" data-a="mg-proxy-copy">Copy Worker code</button><button type="button" class="chip" data-a="mg-retry">Try again</button></div>${MG.setupMsg?`<p class="mut" role="status">${esc(MG.setupMsg)}</p>`:''}`:`<b>${/fetch|network|load failed/i.test(MG.err)?'Could not reach the source':'Nothing to show'}</b><p class="mut">${/fetch|network|load failed/i.test(MG.err)?'Check your internet, or the Manga Worker in More.':esc(MG.err)}</p><button type="button" class="btn" data-a="mg-retry">Try again</button>`}</div>`:MG.err?`<p class="mut" style="margin:0 0 10px">${esc(MG.err)}</p>`:''}
     ${MG.results.length?mgBrowseHTML(sObj)
@@ -14244,6 +14246,7 @@ function mangaAction(a,b){
   else if(a==='mg-exit'){document.body.classList.remove('mg-shell');MG.cur=null;MG.activeSrc=null;gamesPage();window.scrollTo(0,0)}
   else if(a==='mg-retry'){mgDoSearch(MG.q)}
   else if(a==='mg-src'){MG.source=v;if(MG.q||v==='doujinshi'||v==='weebcentral')mgDoSearch(MG.q);else mangaPage()}
+  else if(a==='mg-status'){MG.statusF=v||'';mgDoSearch(MG.q)}
   else if(a==='mg-readable'){MG.readableOnly=!MG.readableOnly;if(MG.q||MG.source==='doujinshi')mgDoSearch(MG.q);else mangaPage()}
   else if(a==='mg-back'){
     if(history.state?.mg==='detail')history.back();
