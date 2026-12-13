@@ -321,3 +321,22 @@ The extension scans the selected tab after you click it. It looks for direct HTT
 Codex and Claude record each completed change and its verification in the shared [development handoff](docs/HANDOFF.md).
 
 After editing `privacy.html`, run `node tools/sync-privacy-policy.cjs` to copy the policy text into the app.
+## Anime Watch private catalog
+
+The existing hosted downloader can serve a private catalog alongside its download features. In Render, open the service's **Environment** settings and add a secret file named `anime-streams.json`. Set `LOCKINLAH_ANIME_CATALOG_FILE` to `/etc/secrets/anime-streams.json`, then redeploy the service. For a small catalog, you can instead put the JSON in the `LOCKINLAH_ANIME_CATALOG` environment variable.
+
+List each series and its playable episode URLs. Use the numeric AniList ID for each series. An optional `cover` URL displays a cover. Each episode needs its number and a browser-playable HTTPS URL. The optional `title` labels the episode, and `audio` accepts `sub` or `dub`. For HLS endpoints with a path that lacks the `.m3u8` extension, set `"hls": true`.
+
+```json
+[
+  {
+    "anilistId": 123456,
+    "title": "Example series",
+    "episodes": [
+      {"number": 1, "title": "Episode 1", "url": "https://media.example.com/episode-01.mp4"}
+    ]
+  }
+]
+```
+
+Open **Anime Watch → Settings** and select **Use hosted downloader** if you already saved that connection in Smart Watch Folder. Alternatively, enter your hosted downloader URL followed by `/anime` and its access key, then select **Save**. **Test** reports the number of series. Open **Private catalog** to search your titles and pick an episode. The browser streams the episode from the configured media host, which must support playback. An HLS host must allow browser access from LockInLah. The catalog supports up to 250 series.

@@ -21,6 +21,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import quote, urljoin, urlsplit
 
+from anime_stream import AnimeStreams, stream_route
+
 HOST_PATTERN = re.compile(r'[a-z0-9-]+(?:\.[a-z0-9-]+)+')
 ACCESS_KEY_PATTERN = re.compile(r'[A-Za-z0-9._~+/-]{32,}={0,2}')
 TICKET_PATTERN = re.compile(r'/download/([A-Za-z0-9_-]{43})')
@@ -419,12 +421,13 @@ class DownloadApi(QuietHandler):
         self.wfile.write(content)
 
     def do_OPTIONS(self):
-        if self.path not in LOOKUP_ENDPOINTS or self.headers.get('Origin') != self.server.origin:
+        is_stream = stream_route(self.path.partition('?')[0])
+        if (not is_stream and self.path not in LOOKUP_ENDPOINTS) or self.headers.get('Origin') != self.server.origin:
             self.send_json(403, {'error': 'This site is not configured to use the downloader.'})
             return
         self.send_response(204)
         self.cors()
-        self.send_header('Access-Control-Allow-Methods', 'POST')
+        self.send_header('Access-Control-Allow-Methods', 'GET' if is_stream else 'POST')
         self.send_header('Access-Control-Allow-Headers', 'Authorization, Content-Type')
         self.end_headers()
 
@@ -480,6 +483,15 @@ class DownloadApi(QuietHandler):
     def do_GET(self):
         if self.path == '/health':
             self.send_json(200, {'ready': True})
+            return
+        path, _, query = self.path.partition('?')
+        if stream_route(path):
+            authorization = self.headers.get('Authorization', '').encode()
+            if (self.headers.get('Origin') != self.server.origin
+                    or not hmac.compare_digest(authorization, self.server.authorization)):
+                self.send_json(403, {'error': 'Check the private stream access key.'})
+                return
+            self.send_json(*self.server.anime.response(path, query))
             return
         match = TICKET_PATTERN.fullmatch(self.path)
         if not match:
@@ -572,10 +584,11 @@ class DownloadApi(QuietHandler):
 
 
 class Downloader(ThreadingHTTPServer):
-    def __init__(self, address, origin, token, policy, proxy_port):
+    def __init__(self, address, origin, token, policy, proxy_port, anime=None):
         super().__init__(address, DownloadApi)
         self.origin = origin
         self.authorization = f'Bearer {token}'.encode()
+        self.anime = anime if anime is not None else AnimeStreams([])
         self.policy = policy
         self.proxy_port = proxy_port
         self.ffmpeg = shutil.which('ffmpeg')
@@ -631,12 +644,17 @@ def main():
             or not (parsed.scheme == 'https' or parsed.scheme == 'http' and parsed.hostname == 'localhost')):
         args.error('Set a private access key of at least 32 token characters, an app origin, and a list of source hosts.')
 
+    try:
+        anime = AnimeStreams.from_environment()
+    except (ValueError, TypeError, KeyError, AttributeError, OSError):
+        print('Private anime catalog configuration is invalid. Download features remain available.', file=sys.stderr)
+        anime = AnimeStreams([])
     policy = SourcePolicy(hosts)
     with ThreadingHTTPServer(('127.0.0.1', 0), ExtractorProxy) as proxy:
         proxy.policy = policy
         threading.Thread(target=proxy.serve_forever, daemon=True).start()
         try:
-            with Downloader((options.bind, options.port), origin, token, policy, proxy.server_port) as api:
+            with Downloader((options.bind, options.port), origin, token, policy, proxy.server_port, anime) as api:
                 print(f'LockInLah downloader listening on port {api.server_port}.', flush=True)
                 api.serve_forever()
         finally:

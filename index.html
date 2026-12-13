@@ -13911,7 +13911,38 @@ function awApiUrl(value){
   const url=awWebUrl(value);
   return url&&!url.search&&!url.hash?url.href.replace(/\/+$/,''):'';
 }
-const awApi=()=>awApiUrl(ls.get(AW_API_KEY,''));
+const awPrivateStreamKey=()=>SY.user&&!SY.user.isAnonymous?'lil-anime-stream:'+SY.user.uid:'';
+const awPrivateStream=()=>{const key=awPrivateStreamKey();return key?ls.get(key,null):null};
+const awApi=()=>awPrivateStream()?.url||awApiUrl(ls.get(AW_API_KEY,''));
+async function awStreamRequest(url,path,token='',seconds=12000){
+  const options={credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(seconds)};
+  if(token){options.headers={Authorization:'Bearer '+token};options.redirect='error';options.cache='no-store'}
+  const response=await fetch(url+path,options);
+  if(!response.ok)throw new Error(response.status===403&&token?'Check the private stream access key.':'HTTP '+response.status);
+  return response.json();
+}
+async function awLoadPrivateCatalog(){
+  const config=awPrivateStream();
+  if(!config)return;
+  const request=AW.privateRequest={key:awPrivateStreamKey(),url:config.url,items:[],busy:true};
+  try{
+    const data=await awStreamRequest(config.url,'/catalog',config.token);
+    if(!Array.isArray(data?.titles))throw new Error('The server did not return its catalog.');
+    request.items=data.titles.filter(item=>/^[1-9]\d{0,8}$/.test(item?.id)&&typeof item.title==='string');
+  }catch(error){request.error=error.message}
+  finally{
+    request.busy=false;
+    if(VIEW==='anime-watch'&&AW.tab==='private'&&AW.privateRequest===request&&awPrivateStreamKey()===request.key)animeWatchPage();
+  }
+}
+function awOpenPrivateTitle(item){
+  awResetPlayback();
+  AW.sel={...item,privateOwner:awPrivateStreamKey()};
+  AW.subDub=item.dubOnly?'dub':'sub';
+  AW.streamMode='episode';AW.eps=[];
+  awFetchEpisodes(AW.sel);
+  window.scrollTo(0,0);
+}
 function awYouTube(value){
   const url=awWebUrl(value);
   if(!url)return null;
@@ -14215,15 +14246,15 @@ async function awOpenDetail(item){
 }
 async function awFetchEpisodes(item){
   const api=awApi();if(!api)return;
+  const privateStream=awPrivateStream(),owner=awPrivateStreamKey();
+  AW.streamOwner=privateStream?owner:'';
   const request=++AW.episodeRequest;
   AW.epBusy=true;AW.epErr='';AW.eps=[];
   if(VIEW==='anime-watch')animeWatchPage();
   try{
-    const r=await fetch(`${api}/meta/anilist/info/${encodeURIComponent(item.id)}?dub=${AW.subDub==='dub'}`,{signal:AbortSignal.timeout(12000)});
-    if(!r.ok)throw new Error('HTTP '+r.status);
-    const j=await r.json();
+    const j=await awStreamRequest(api,`/meta/anilist/info/${encodeURIComponent(item.id)}?dub=${AW.subDub==='dub'}`,privateStream?.token);
     if(!Array.isArray(j?.episodes))throw new Error('The response has no episode list.');
-    if(request===AW.episodeRequest&&AW.sel===item)
+    if(request===AW.episodeRequest&&AW.sel===item&&(!privateStream||owner===awPrivateStreamKey()))
       AW.eps=j.episodes.filter(e=>typeof e?.id==='string'&&e.id).map(e=>({id:e.id,num:e.number??'—',title:e.title||''}));
   }catch(e){
     if(request===AW.episodeRequest&&AW.sel===item)AW.epErr='Could not load episodes from the Stream API. '+(e?.message||'');
@@ -14237,14 +14268,14 @@ async function awFetchEpisodes(item){
 async function awPlayEpisode(ep){
   const api=awApi(),item=AW.sel;
   if(!api||!ep||!item)return;
+  const privateStream=awPrivateStream(),owner=awPrivateStreamKey();
+  AW.streamOwner=privateStream?owner:'';
   awResetPlayback();
   const request=AW.playRequest;
   AW.curEp=ep;AW.streamMode='episode';AW.playErr='Loading episode…';animeWatchPage();
   try{
-    const r=await fetch(`${api}/meta/anilist/watch/${encodeURIComponent(ep.id)}`,{signal:AbortSignal.timeout(12000)});
-    if(!r.ok)throw new Error('HTTP '+r.status);
-    const j=await r.json();
-    if(request!==AW.playRequest||AW.sel!==item||VIEW!=='anime-watch')return;
+    const j=await awStreamRequest(api,`/meta/anilist/watch/${encodeURIComponent(ep.id)}`,privateStream?.token);
+    if(request!==AW.playRequest||AW.sel!==item||VIEW!=='anime-watch'||(privateStream&&owner!==awPrivateStreamKey()))return;
     const seen=new Set();
     AW.sources=(Array.isArray(j?.sources)?j.sources:[]).flatMap(source=>{
       const url=awWebUrl(source?.url);
@@ -14952,8 +14983,30 @@ function awBindVideoForm(){
 }
 function animeWatchPage(){
   VIEW='anime-watch';
+  if(AW.streamOwner&&AW.streamOwner!==awPrivateStreamKey()){
+    ++AW.episodeRequest;awResetPlayback();AW.eps=[];AW.curEp=null;AW.epErr='';AW.streamOwner='';
+    if(AW.sel?.privateOwner)AW.sel=null;
+  }
   if(!canMediaAdmin()){app.innerHTML='<section class="zone feat-off"><h2>Admin only</h2><p class="mut">Anime Watch is only available to admins.</p><button class="btn" data-a="overview">Back to Project</button></section>';return}
   const lib=awLib();
+  if(AW.sel?.privateOwner){
+    const current=AW.eps.findIndex(ep=>ep.id===AW.curEp?.id);
+    app.innerHTML=`<div class="aw-shell">
+      <div class="dashboard-head"><div class="row" style="gap:10px"><button type="button" class="backbtn" data-a="aw-back" aria-label="Back to private catalog">${ic('chevl')}</button><h2>${esc(AW.sel.title)}</h2></div></div>
+      ${awPlayerHTML()} ${awPlaybackStatusHTML()}
+      <section class="zone aw-episode-options">
+        <div class="aw-ep-head"><h3>Episodes</h3><div class="row">
+          ${[['sub','Sub'],['dub','Dub']].map(([id,label])=>`<button type="button" class="chip${AW.subDub===id?' on':''}" aria-pressed="${AW.subDub===id}" data-a="aw-subdub" data-v="${id}">${label}</button>`).join('')}
+          ${current>0?`<button type="button" class="chip" data-a="aw-play-ep" data-v="${current-1}">Previous episode</button>`:''}
+          ${current>=0&&current+1<AW.eps.length?`<button type="button" class="chip" data-a="aw-play-ep" data-v="${current+1}">Next episode</button>`:''}
+        </div></div>
+        ${AW.epBusy?'<p class="mut" role="status">Loading episodes…</p>':AW.epErr?`<p class="mut" role="status">${esc(AW.epErr)}</p>`:AW.eps.length?
+          `<div class="aw-ep-grid">${AW.eps.map((ep,i)=>`<button type="button" class="aw-ep${i===current?' on':''}" data-a="aw-play-ep" data-v="${i}" title="${esc(ep.title)}">Ep ${esc(ep.num)}</button>`).join('')}</div>`:
+          '<p class="mut">No episodes are available for this audio track.</p>'}
+      </section></div>`;
+    awRenderEpisodePlayer();
+    return;
+  }
   if(AW.sel){
     const m=AW.sel,saved=lib[m.id],prog=saved?.progress||0,api=awApi();
     const ytMuse='https://www.youtube.com/results?search_query='+encodeURIComponent(m.title+' Muse Asia');
@@ -14989,14 +15042,25 @@ function animeWatchPage(){
     return;
   }
   const hideBrowse=localStorage.getItem('amlq-aw-hide-browse')==='1';
-  const tabs=[['full','Watch'],...(hideBrowse?[]:[['browse','Browse']]),['library','Library'],['history','History'],['streams','Settings']];
+  const stream=awPrivateStream();
+  const tabs=[['full','Watch'],...(stream?[['private','Private catalog']]:[]),...(hideBrowse?[]:[['browse','Browse']]),['library','Library'],['history','History'],['streams','Settings']];
   if(!tabs.some(([id])=>id===AW.tab))AW.tab='full';
   let body='';
   if(AW.tab==='streams'){
     const alUser=String(ls.get(MG_AL_KEY,'')||'');
     body=`<section class="zone"><label class="row" style="gap:10px;align-items:center;cursor:pointer"><input type="checkbox" id="aw-hide-browse"${hideBrowse?' checked':''}><span><b>Hide the Browse tab</b><br><span class="mut" style="font-size:13px">Keeps Watch, Library and History only.</span></span></label></section>
     <section class="zone"><h3 style="margin:0 0 6px">Watch history</h3><p class="mut" style="margin:0 0 10px;font-size:13.5px">Saved on this device only. ${awHist().length} item${awHist().length===1?'':'s'} now.</p><div class="row" style="gap:8px;align-items:center;flex-wrap:wrap"><label class="mut" for="aw-hist-keep">Auto-delete after</label><select id="aw-hist-keep">${[['0','Never'],['7','7 days'],['30','30 days'],['90','90 days'],['365','1 year']].map(([v,l])=>`<option value="${v}"${(localStorage.getItem('amlq-aw-hist-keep')||'0')===v?' selected':''}>${l}</option>`).join('')}</select><button type="button" class="chip" data-a="aw-hist-clear"${awHist().length?'':' disabled'}>Clear history now</button></div></section>
-    <section class="zone"><h3 style="margin:0 0 6px">Private Stream Source (BYO API)</h3><p class="mut" style="margin:0 0 10px;font-size:13.5px">Optional: connect your own self-hosted Consumet-compatible anime API URL to stream full episodes in-site (saved privately to your account).</p><div class="row" style="gap:8px"><input id="aw-api-url" type="url" placeholder="https://your-private-stream-api.example.com" value="${esc(awApi())}" style="flex:1;min-width:180px"><button type="button" class="btn" data-a="aw-save-api">Save</button><button type="button" class="chip" data-a="aw-test-api">Test</button>${awApi()?'<button type="button" class="chip" data-a="aw-clear-api">Clear</button>':''}</div>${AW.apiTest?`<p class="mut" style="margin:8px 0 0">${esc(AW.apiTest)}</p>`:''}</section>`;
+    <section class="zone"><h3 style="margin:0 0 6px">Private stream source</h3><p class="mut">Connect an episode API, or use your hosted downloader’s private catalog.</p><div class="row" style="gap:8px"><input id="aw-api-url" type="url" aria-label="Stream API URL" placeholder="HTTPS stream API URL" value="${esc(awApi())}" style="flex:1;min-width:180px"><input id="aw-api-token" type="password" aria-label="Stream access key" placeholder="${stream?'Access key saved':'Access key (optional)'}" autocomplete="off" style="flex:1;min-width:160px"><button type="button" class="btn" data-a="aw-save-api">Save</button><button type="button" class="chip" data-a="aw-test-api">Test</button>${awApi()?'<button type="button" class="chip" data-a="aw-clear-api">Clear</button>':''}${awHostedConfig()?.token?'<button type="button" class="chip" data-a="aw-use-hosted-api">Use hosted downloader</button>':''}</div><p id="aw-api-status" class="mut" role="status" style="margin:8px 0 0">${esc(AW.apiTest||'')}</p></section>`;
+  }else if(AW.tab==='private'){
+    const catalog=AW.privateRequest;
+    if(catalog?.key!==awPrivateStreamKey()||catalog?.url!==stream.url)void awLoadPrivateCatalog();
+    const state=AW.privateRequest;
+    const query=(AW.privateQuery||'').trim().toLowerCase();
+    const items=(state?.items||[]).filter(item=>!query||item.title.toLowerCase().includes(query));
+    body=`<form class="kk-searchrow" id="aw-private-search"><input type="search" name="query" maxlength="120" aria-label="Search private catalog" placeholder="Search private catalog" value="${esc(AW.privateQuery||'')}"><button class="btn">Search</button></form>
+      ${state?.busy?'<p class="mut" role="status">Loading catalog…</p>':state?.error?`<p class="mut" role="status">${esc(state.error)}</p><button type="button" class="chip" data-a="aw-private-retry">Retry</button>`:
+        items.length?`<div class="aw-fa-grid">${items.map(item=>awCardHTML('aw-private-open',item.id,awWebUrl(item.cover)?.href||'',item.title,item.episodes+' episodes','')).join('')}</div>`:
+        `<p class="mut">${query?'No titles match your search.':'Your server has no episodes in its catalog yet.'}</p>`}`;
   }else if(AW.tab==='full'&&AW.watch){
     const w=AW.watch,eps=AW.watchEps||[],ci=eps.findIndex(e=>e.id===AW.ytId),cur=eps[ci],saved=awLib()['yt:'+w.id],nx=eps[ci+1],pv=ci>0?eps[ci-1]:null;
     body=`<div class="aw-watch">
@@ -15049,6 +15113,8 @@ function animeWatchPage(){
   awBindVideoForm();
   awBindCtl();
   const hk=document.getElementById('aw-hist-keep');if(hk)hk.onchange=()=>{localStorage.setItem('amlq-aw-hist-keep',hk.value);animeWatchPage()};
+  const privateSearch=document.getElementById('aw-private-search');
+  if(privateSearch)privateSearch.onsubmit=e=>{e.preventDefault();AW.privateQuery=privateSearch.elements.query.value;animeWatchPage()};
   const hb=document.getElementById('aw-hide-browse');if(hb)hb.onchange=()=>{localStorage.setItem('amlq-aw-hide-browse',hb.checked?'1':'0');animeWatchPage()};
   for(const k of ['h','lib']){
     const q=document.getElementById('aw-'+k+'-q');if(q)q.oninput=()=>{AW[k+'Q']=q.value;const pos=q.selectionStart;animeWatchPage();const n=document.getElementById('aw-'+k+'-q');n.focus();n.setSelectionRange(pos,pos)};
@@ -15069,6 +15135,13 @@ function animeWatchPage(){
 }
 function awAction(a,b){
   const v=b?.dataset?.v||'';
+  if(a==='aw-private-retry'){void awLoadPrivateCatalog();animeWatchPage();return}
+  if(a==='aw-private-open'){
+    if(AW.privateRequest?.key!==awPrivateStreamKey())return;
+    const item=AW.privateRequest.items.find(title=>title.id===v);
+    if(item)awOpenPrivateTitle(item);
+    return;
+  }
   if(a==='aw-open-hub'){AW.sel=null;animeWatchPage();window.scrollTo(0,0);return}
   if(a==='aw-download-sample'){
     const field=document.getElementById('aw-download-url');
@@ -15146,27 +15219,54 @@ function awAction(a,b){
     return;
   }
   if(a==='aw-test-api'){
-    const u=awApiUrl(document.getElementById('aw-api-url')?.value?.trim()||awApi());
-    if(!u){AW.apiTest='Enter a valid HTTPS Stream API base URL.';animeWatchPage();return}
-    AW.apiTest='Testing…';animeWatchPage();
-    fetch(u+'/meta/anilist/info/21',{signal:AbortSignal.timeout(8000)}).then(async r=>{
-      if(!r.ok)throw new Error('HTTP '+r.status);
-      const j=await r.json();
-      AW.apiTest=Array.isArray(j?.episodes)?`✓ Connected — found ${j.episodes.length} episodes for test anime.`:'Connected, but response is not a Consumet episode list.';
-    }).catch(e=>{AW.apiTest='✕ Not reachable or not a Consumet API ('+(e?.message||e)+').'}).finally(()=>{if(VIEW==='anime-watch')animeWatchPage()});
+    const note=document.getElementById('aw-api-status');
+    const setStatus=text=>{if(note?.isConnected){AW.apiTest=text;note.textContent=text}};
+    const url=awApiUrl(document.getElementById('aw-api-url')?.value?.trim()||awApi());
+    if(!url){setStatus('Enter a valid HTTPS Stream API base URL.');return}
+    const saved=awPrivateStream();
+    const token=document.getElementById('aw-api-token')?.value.trim()||(saved?.url===url?saved.token:'');
+    if(token&&!url.startsWith('https://')){setStatus('Use an HTTPS URL with a private access key.');return}
+    const owner=awPrivateStreamKey();
+    setStatus('Testing…');
+    if(b)b.disabled=true;
+    awStreamRequest(url,token?'/catalog':'/meta/anilist/info/21',token).then(data=>{
+      if(owner!==awPrivateStreamKey())return;
+      if(token&&Array.isArray(data?.titles))setStatus(`Connected. ${data.titles.length} titles in the private catalog.`);
+      else if(!token&&Array.isArray(data?.episodes))setStatus('Connected to the episode API.');
+      else setStatus('The server returned an unexpected response.');
+    }).catch(error=>{if(owner===awPrivateStreamKey())setStatus(error.message)}).finally(()=>{if(b)b.disabled=false});
     return;
   }
   if(a==='aw-clip'){const th=AW.themes[+v];if(th){awResetPlayback();AW.streamMode='clip';AW.streamUrl=th.link;animeWatchPage()}return}
   if(a==='aw-subdub'){AW.subDub=v==='dub'?'dub':'sub';if(AW.sel)awFetchEpisodes(AW.sel);return}
   if(a==='aw-play-ep'){const ep=AW.eps[+v];if(ep)awPlayEpisode(ep);return}
   if(a==='aw-al-sync'){const u=document.getElementById('aw-al-user')?.value?.trim();if(u)ls.set(MG_AL_KEY,u);awSyncAniList();return}
-  if(a==='aw-save-api'){
-    const url=awApiUrl(document.getElementById('aw-api-url')?.value?.trim());
-    if(url){ls.set(AW_API_KEY,url);AW.apiTest='Stream API saved.'}
-    else AW.apiTest='Enter a valid HTTPS Stream API base URL.';
+  if(a==='aw-use-hosted-api'){
+    const host=awHostedConfig(),key=awPrivateStreamKey();
+    const url=host?.endpoint?awApiUrl(host.endpoint.replace(/\/+$/,'')+'/anime'):'';
+    if(key&&url?.startsWith('https://')&&host.token){
+      ls.set(key,{url,token:host.token});AW.privateRequest=null;
+      AW.apiTest='Hosted stream source saved. Open Private catalog to see your titles.';
+    }else AW.apiTest='Save an HTTPS hosted downloader connection first.';
     animeWatchPage();return;
   }
-  if(a==='aw-clear-api'){ls.set(AW_API_KEY,'');animeWatchPage();return}
+  if(a==='aw-save-api'){
+    const url=awApiUrl(document.getElementById('aw-api-url')?.value?.trim());
+    const saved=awPrivateStream(),key=awPrivateStreamKey();
+    const token=document.getElementById('aw-api-token')?.value.trim()||(saved?.url===url?saved.token:'');
+    if(!url||(token&&!url.startsWith('https://')))AW.apiTest='Enter a valid HTTPS Stream API base URL.';
+    else if(token&&!key)AW.apiTest='Sign in to save a private stream source.';
+    else{
+      if(token)ls.set(key,{url,token});
+      else{if(key)ls.del(key);ls.set(AW_API_KEY,url)}
+      AW.privateRequest=null;AW.apiTest='Stream API saved.';
+    }
+    animeWatchPage();return;
+  }
+  if(a==='aw-clear-api'){
+    if(awPrivateStream())ls.del(awPrivateStreamKey());else ls.set(AW_API_KEY,'');
+    AW.privateRequest=null;AW.apiTest='';animeWatchPage();return;
+  }
 }
 function mangaAction(a,b){
   const v=b?.dataset?.v||'';
@@ -18650,7 +18750,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=71; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=72; // Keep in step with the app shell cache in sw.js.
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
 const UPD_AUTO_KEY='rq-auto-update-enabled';
 const updAutoOn=()=>ls.get(UPD_AUTO_KEY,false)===true;
