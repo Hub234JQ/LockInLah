@@ -12969,7 +12969,7 @@ function mgBrowseHTML(src){
     <div class="mg-sec-h"><h3>${MG.q?'Results':ranked?'All popular titles':'Latest updates'}</h3><span class="mut" role="status">${list.length} loaded${MG.hasMore?'':' · end of list'}</span></div>
     <div class="mg-grid">${list.map((m,i)=>mangaCardHTML(m,i,false,ranked?i+1:0)).join('')}${MG.moreBusy?mgSkelCards(6):''}</div>
     ${MG.hasMore?`<div class="mg-more-foot"><div id="mg-sentinel" aria-hidden="true"></div>
-      ${list.length>=MG_AUTO_MAX||!('IntersectionObserver' in window)?`<button type="button" class="btn alt" data-a="mg-more" ${MG.moreBusy?'disabled':''}>${MG.moreBusy?'Loading more…':'Load more manga'}</button>`:`<span class="mut">${MG.moreBusy?'Loading more…':'Scroll for more'}</span>`}</div>`:''}`;
+      ${MG.activeSrc==='other'||list.length>=MG_AUTO_MAX||!('IntersectionObserver' in window)?`<button type="button" class="btn alt" data-a="mg-more" ${MG.moreBusy?'disabled':''}>${MG.moreBusy?'Loading more…':'Load more manga'}</button>`:`<span class="mut">${MG.moreBusy?'Loading more…':'Scroll for more'}</span>`}</div>`:''}`;
 }
 /* load the next page when the bottom comes into view, until MG_AUTO_MAX titles (then a button) */
 var mgMoreObs=null;
@@ -12977,7 +12977,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-top-step]'
 function mgWatchMore(){
   mgMoreObs?.disconnect();mgMoreObs=null;
   const el=document.getElementById('mg-sentinel');
-  if(!el||!MG.hasMore||MG.results.length>=MG_AUTO_MAX||!('IntersectionObserver' in window))return;
+  if(!el||MG.activeSrc==='other'||!MG.hasMore||MG.results.length>=MG_AUTO_MAX||!('IntersectionObserver' in window))return;
   mgMoreObs=new IntersectionObserver(entries=>{
     if(entries.some(e=>e.isIntersecting)&&!MG.moreBusy&&!MG.busy&&MG.hasMore&&VIEW==='manga'){mgMoreObs?.disconnect();mgDoSearch(MG.q,true)}
   },{rootMargin:'900px 0px'});
@@ -18044,7 +18044,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=64; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=65; // Keep in step with the app shell cache in sw.js.
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
 const UPD_AUTO_KEY='rq-auto-update-enabled';
 const updAutoOn=()=>ls.get(UPD_AUTO_KEY,false)===true;
