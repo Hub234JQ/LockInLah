@@ -11328,13 +11328,18 @@ function mgOtherReset(){
   MG.busy=false;MG.moreBusy=false;MG.chBusy=false;MG.hasMore=false;MG.otherSetup=false;
   if(MG.reader?.manga?.src==='other')mgCloseReader(true);
 }
-async function mgOtherFetch(config,params){
+async function mgOtherFetch(config,params,signal){
   const response=await fetch(config.endpoint,{
     method:'POST',credentials:'omit',referrerPolicy:'no-referrer',cache:'no-store',redirect:'error',
     headers:{Authorization:'Bearer '+config.token,'Content-Type':'application/json'},
-    body:JSON.stringify(params),signal:AbortSignal.timeout(18000)
+    body:JSON.stringify(params),signal:requestSignal(AbortSignal.timeout(signal?27000:18000),signal)
   }).catch(()=>{throw new Error('Could not connect to the private Worker. Check the deployed URL and try again.')});
   if(response.status===401||response.status===403)throw new Error('The Worker rejected this connection. Deploy the code from this browser again.');
+  if(params.op==='image'){
+    if(response.status===400)throw new Error('Update the private Worker from Connection to load this page.');
+    if(!response.ok||!/^image\//i.test(response.headers.get('Content-Type')||''))throw new Error('The provider did not return this page image.');
+    return response.blob();
+  }
   if(!response.ok)throw new Error('The provider is temporarily unavailable. Try again shortly.');
   if(!response.headers.get('Content-Type')?.startsWith('text/plain'))throw new Error('Deploy the private Worker code at this URL first.');
   return response.text();
@@ -11399,6 +11404,7 @@ function mgOtherSetupHTML(config){
       <label for="mg-other-additional">Second catalog homepage (optional)</label>
       <input type="url" id="mg-other-additional" list="mg-other-providers" placeholder="Paste the second provider’s HTTPS homepage" value="${esc(draft.additional??config.additional??'')}">
       <button type="button" class="btn alt" data-a="mg-other-copy">Copy Worker code</button>
+      <button type="button" class="chip" data-a="mg-other-rotate">Copy with fresh key</button>
     </div>
     <div class="mg-setup-row">
       <input type="url" id="mg-other-endpoint" aria-label="Private Worker URL" placeholder="https://your-worker.workers.dev" value="${esc(config.endpoint||'')}">
@@ -11425,8 +11431,8 @@ async function mgOtherSetupAction(action,button){
     if(owner!==mgOtherOwner()||!status.isConnected)return;
     const same=config=>config.provider===provider&&(config.additional||'')===additional;
     const token=(same(draft)&&draft.token)||(same(saved)&&saved.token);
-    if(action==='mg-other-copy'){
-      const workerToken=token||Array.from(crypto.getRandomValues(new Uint8Array(32)),byte=>byte.toString(16).padStart(2,'0')).join('');
+    if(action==='mg-other-copy'||action==='mg-other-rotate'){
+      const workerToken=(action==='mg-other-copy'&&token)||Array.from(crypto.getRandomValues(new Uint8Array(32)),byte=>byte.toString(16).padStart(2,'0')).join('');
       await navigator.clipboard.writeText(code.privateMangaWorkerCode(provider,workerToken,location.origin,additional));
       if(owner!==mgOtherOwner())return;
       ls.set(draftKey,{provider,additional,token:workerToken});
@@ -12248,6 +12254,7 @@ async function mgOpenOfflineRec(key){
 async function mgOpenChapter(idx){
   const ch=MG.chapters[idx],manga=MG.cur;if(!ch||!mgOtherItemAllowed(manga))return;
   if(ch.ext&&!ch.pages){window.open(ch.ext,'_blank','noopener,noreferrer');return}
+  mgClearOtherReaderImages();
   mgPush('reader');
   const reader=MG.reader={manga,chIdx:idx,ch,pages:[],altPages:[],page:0,restorePage:0,restoreFrac:0,restored:false,loading:true,err:''};
   MG.uiHide=false;MG.setOpen=false;MG.chOpen=false;
@@ -12757,6 +12764,29 @@ async function mgVoiceLoop(startIdx){
   }
   if(MG_VO.run===runId)mgVoiceStop();
 }
+function mgClearOtherReaderImages(){
+  const reader=MG.reader;
+  reader?.privateImageController?.abort();
+  for(const url of reader?.privateImageUrls||[])URL.revokeObjectURL(url);
+}
+function mgOtherReaderImage(reader,index){
+  reader.privateImageController??=new AbortController();
+  reader.privateImageUrls??=new Set();
+  reader.privateImageJobs??=new Map();
+  if(reader.privateImageJobs.has(index))return reader.privateImageJobs.get(index);
+  const ch=reader.ch;
+  const job=mgOtherFetch(mgOtherConfig(ch.owner),{
+    op:'image',format:ch.format,title:ch.titleSlug,chapter:ch.slug,image:reader.pages[index]
+  },reader.privateImageController.signal).then(blob=>{
+    if(MG.reader!==reader||!mgOtherItemAllowed(ch))return '';
+    const url=URL.createObjectURL(blob);
+    reader.privateImageUrls.add(url);
+    reader.pages[index]=url;
+    return url;
+  }).finally(()=>reader.privateImageJobs.delete(index));
+  reader.privateImageJobs.set(index,job);
+  return job;
+}
 function mgCloseReader(fromPop){
   if(!fromPop&&history.state?.mg==='reader'){
     history.back();
@@ -12768,6 +12798,7 @@ function mgCloseReader(fromPop){
   document.body.classList.remove('mg-lock');
   const el=document.getElementById('mg-reader');if(el)el.remove();
   if(MG.reader?.local)mgClearBlobs();
+  mgClearOtherReaderImages();
   MG.reader=null;MG.setOpen=false;MG.chOpen=false;
   if(VIEW==='manga')mangaPage();
 }
@@ -12777,7 +12808,7 @@ function mgStepPage(delta){
   if(next<0){if(r.chIdx>=0)mgStepChapter(-1);return}
   if(next>=r.pages.length){if(r.chIdx>=0)mgStepChapter(1);return}
   r.page=next;
-  mgMarkRead(r.manga?.id,r.ch?.id,r.page,r.pages.length);
+  mgMarkRead(r.manga?.id,r.ch?.id,r.page,r.pages.length,r.manga);
   mgRenderReader();
 }
 function mgStepChapter(dir){
@@ -12849,12 +12880,31 @@ function mgRenderReader(){
   const drw=el.querySelector('#mg-r-drawer');
   if(drw){const on=drw.querySelector('button.on');if(on)on.scrollIntoView({block:'center'})}
   el.querySelectorAll('img[data-mg-p]').forEach(im=>{
-    im.onerror=()=>{
+    im.onerror=async()=>{
+      const page=Number(im.dataset.mgP);
       const alt=im.dataset.mgAlt;
       if(alt&&im.dataset.mgTried!=='1'){im.dataset.mgTried='1';im.src=alt;return}
+      let message='';
+      if(privateTitle&&!im.src.startsWith('blob:')&&im.dataset.mgTried!=='1'){
+        im.dataset.mgTried='1';
+        try{
+          const url=await mgOtherReaderImage(r,page);
+          if(url&&MG.reader===r&&im.isConnected){im.src=url;return}
+        }catch(error){message=error.message}
+      }
+      if(MG.reader!==r||!im.isConnected)return;
       const box=document.createElement('div');
       box.style.cssText='padding:28px 16px;text-align:center;color:rgba(255,255,255,.7);font-size:13px;border-bottom:1px solid rgba(255,255,255,.08);width:100%';
-      box.textContent=`Page ${(+im.dataset.mgP||0)+1} could not be loaded.`;
+      box.textContent=`Page ${page+1} could not be loaded.${message?' '+message:''}`;
+      if(privateTitle){
+        const retry=document.createElement('button');
+        retry.type='button';retry.className='mg-r-btn';retry.textContent='Retry page';
+        retry.onclick=()=>{
+          if(MG.reader!==r||!box.isConnected)return;
+          im.dataset.mgTried='';box.replaceWith(im);im.src=r.pages[page];
+        };
+        box.append(' ',retry);
+      }
       im.replaceWith(box);
     };
   });
@@ -14606,7 +14656,7 @@ function mangaAction(a,b){
   else if(a==='mg-other-format'&&MG.activeSrc==='other'&&mgOtherOwner()&&['primary','serial'].includes(v)){
     MG.otherFormat=v;mgDoSearch('');
   }
-  else if(a==='mg-other-copy'||a==='mg-other-connect'){mgOtherSetupAction(a,b)}
+  else if(a==='mg-other-copy'||a==='mg-other-rotate'||a==='mg-other-connect'){mgOtherSetupAction(a,b)}
   else if(a==='mg-other-setup'&&mgOtherOwner()){
     MG.otherSetup=!MG.otherSetup;
     if(MG.otherSetup){mgOtherRequest++;MG.busy=false;MG.moreBusy=false;mangaPage()}
@@ -18044,7 +18094,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=65; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=66; // Keep in step with the app shell cache in sw.js.
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
 const UPD_AUTO_KEY='rq-auto-update-enabled';
 const updAutoOn=()=>ls.get(UPD_AUTO_KEY,false)===true;

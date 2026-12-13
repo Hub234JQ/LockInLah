@@ -41,7 +41,7 @@ function privateMangaWorker(provider, token, site, additional) {
         params = JSON.parse(body);
       } catch { return reply('Invalid request.', 400); }
       if (!params || typeof params !== 'object') return reply('Invalid request.', 400);
-      const { op, title, chapter, mode, page, q, format } = params;
+      const { op, title, chapter, mode, page, q, format, image } = params;
       const serial = format === 'serial';
       if (serial && !additional) return reply('Catalog unavailable.', 404);
       const url = new URL(serial ? additional : provider);
@@ -61,12 +61,12 @@ function privateMangaWorker(provider, token, site, additional) {
           url.pathname = '/manga/' + suffix;
           url.searchParams.set('m_orderby', mode === 'latest' ? 'latest' : 'views');
         }
-      } else if (['detail', 'chapter'].includes(op) && typeof title === 'string' && slug.test(title) &&
+      } else if (['detail', 'chapter', 'image'].includes(op) && typeof title === 'string' && slug.test(title) &&
           (op === 'detail' || (typeof chapter === 'string' && (serial ? /^[a-f0-9]{24}$/.test(chapter) : slug.test(chapter))))) {
-        if (serial) url.pathname = '/title-detail/' + title + (op === 'chapter' ? '/chapters/' + chapter : '');
+        if (serial) url.pathname = '/title-detail/' + title + (op !== 'detail' ? '/chapters/' + chapter : '');
         else {
-          url.pathname = '/manga/' + title + '/' + (op === 'chapter' ? chapter + '/' : '');
-          if (op === 'chapter') url.searchParams.set('style', 'list');
+          url.pathname = '/manga/' + title + '/' + (op !== 'detail' ? chapter + '/' : '');
+          if (op !== 'detail') url.searchParams.set('style', 'list');
         }
       } else {
         return reply('Invalid catalog or chapter request.', 400);
@@ -79,6 +79,32 @@ function privateMangaWorker(provider, token, site, additional) {
         if (upstream.status === 404 && op === 'catalog' && (q || page > 1)) return reply('', 200);
         if (!upstream.ok || !upstream.headers.get('Content-Type')?.includes('text/html')) {
           return reply('The provider returned HTTP ' + upstream.status + '.', 502);
+        }
+        if (op === 'image') {
+          let target;
+          try { target = new URL(image); } catch { return reply('Invalid image URL.', 400); }
+          if (target.protocol !== 'https:' || target.username || target.password || target.port ||
+              !/^(?:[a-z0-9-]+\.)+[a-z]{2,}$/i.test(target.hostname) ||
+              /\.(?:local|localhost|internal|test|invalid)$/i.test(target.hostname) ||
+              (!serial && target.origin !== url.origin && target.hostname !== 'images.' + url.hostname)) {
+            return reply('Image host unavailable.', 403);
+          }
+          const html = await upstream.text();
+          const literal = JSON.stringify(target.href);
+          const encoded = JSON.stringify(literal).slice(1, -1);
+          const present = html.includes(encoded) || [...html.matchAll(/\b(?:src|data-src)=["']([^"'<>]+)["']/gi)]
+            .some(([, value]) => value.trim().replaceAll('&amp;', '&') === target.href);
+          if (!present) {
+            return reply('Image is missing from this chapter.', 404);
+          }
+          const response = await fetch(target, {
+            redirect: 'manual', signal: AbortSignal.timeout(10000), headers: { Accept: 'image/*' }
+          });
+          const type = response.headers.get('Content-Type')?.split(';')[0].toLowerCase() || '';
+          if (!response.ok || !/^image\/(?:jpeg|png|webp|avif|gif)$/.test(type)) {
+            return reply('The image server did not return a readable page.', 502);
+          }
+          return new Response(response.body, { headers: { ...cors, 'Content-Type': type } });
         }
         return reply(upstream.body, 200);
       } catch { return reply('The provider did not respond.', 502); }
