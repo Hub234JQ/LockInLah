@@ -13223,7 +13223,7 @@ function mangaPage(){
       <div id="mg-source-pages" class="row" hidden>
         <button type="button" class="chip" data-source-step="-1">Previous</button><span role="status"></span><button type="button" class="chip" data-source-step="1">Next</button>
       </div>
-      <section class="mg-stores" aria-labelledby="mg-stores-h"><div class="mg-sec-h"><h3 id="mg-stores-h">Folder Quiz · official stores</h3><span class="mut">18+ · opens the store's own site</span></div>
+      <section class="mg-stores" aria-labelledby="mg-stores-h"><div class="mg-sec-h"><h3 id="mg-stores-h">Extra · official stores</h3><span class="mut">18+ · opens the store's own site</span></div>
         <div class="mg-source-grid">${MG_STORES.map(([name,url,note])=>`<a class="mg-src-item mg-store" href="${url}" target="_blank" rel="noopener noreferrer"><span class="mg-src-go"><span class="mg-src-ic" style="--sc:#f472b6"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg></span><span class="mg-src-tx"><b>${name} ↗</b><small>${note}</small></span></span></a>`).join('')}</div>
       </section>`;
     }
