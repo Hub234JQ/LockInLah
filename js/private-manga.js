@@ -231,3 +231,43 @@ function serialPages(html) {
   }
   return [];
 }
+
+export function privateGalleryCatalog(html, origin) {
+  const entries = new Map();
+  for (const link of content(html).querySelectorAll('.book-list a[href]')) {
+    const path = providerUrl(link.getAttribute('href'), origin)?.pathname || '';
+    const slug = /^\/g\/(\d{1,12})\/?$/.exec(path)?.[1];
+    const card = link.closest('.book-list');
+    const image = card?.querySelector('img[data-src], img[src]');
+    const title = (card?.querySelector('.book-description')?.textContent || image?.alt || '').trim().slice(0, 220);
+    if (!slug || !title || entries.has(slug)) continue;
+    const cover = secureImage(image?.getAttribute('data-src') || image?.getAttribute('src'))?.href || '';
+    entries.set(slug, { slug, title, cover });
+  }
+  return [...entries.values()];
+}
+
+export function privateGalleryChapters(html, origin) {
+  const link = content(html).querySelector('a.btn-hentai[href]');
+  const path = providerUrl(link?.getAttribute('href'), origin)?.pathname || '';
+  const slug = /^\/read\/(\d{1,12})\/?$/.exec(path)?.[1];
+  return slug ? [{ slug, label: 'Full gallery' }] : [];
+}
+
+export function privateGalleryPages(html) {
+  const doc = content(html);
+  const first = secureImage(doc.querySelector('#picReader img.scan-page')?.getAttribute('src'));
+  if (!first) return [];
+  const folder = first.pathname.slice(0, first.pathname.lastIndexOf('/') + 1);
+  for (const script of doc.querySelectorAll('script:not([src])')) {
+    const data = /^\s*la\s*=\s*['"]([a-z\d+/=]+)['"]\s*;?\s*$/i.exec(script.textContent)?.[1];
+    if (!data) continue;
+    try {
+      const pages = atob(data).split(',').map(raw => secureImage(raw));
+      if (pages[0]?.href === first.href && pages.length <= 1000 && pages.every(url =>
+        url && url.origin === first.origin && url.pathname.slice(0, url.pathname.lastIndexOf('/') + 1) === folder &&
+        /\.(?:jpe?g|webp|png|gif|avif)$/i.test(url.pathname))) return pages.map(url => url.href);
+    } catch {}
+  }
+  return [];
+}
