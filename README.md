@@ -241,7 +241,7 @@ In **Compilation**, set the clip length in seconds and the total in minutes. The
 
 Use **Space** to play or pause and **←** or **→** to skip 10 seconds across clip boundaries. Click or tap the picture to play or pause. The volume slider remembers your last level. The controls sit below the picture so subtitles stay visible.
 
-**Save video** exports one video with audio on the device. **Clip length** accepts seconds or minutes. You can switch pages inside LockInLah while it works. Keep the browser tab open. Export progress and cancellation are available from other pages. **Back to setup** asks before closing the player, and a running export continues after you confirm. **Full HD · 1080p** exports at 1920 × 1080 with 30 fps. Detail depends on the source. If the faster MP4 encoder is unavailable, choose **Export in real time** to use the selected resolution and your browser’s encoder. **Fastest · source resolution** copies compatible video and matches the audio separately when needed. Mixed video formats encode at the largest source resolution. Choose **Fast · 360p** when a smaller file is more important.
+**Save compilation** records the clip choices immediately. Open **Saved** to rewatch while the source videos are available. **Download video** exports one video with audio on the device. **Clip length** accepts seconds or minutes. You can switch pages inside LockInLah while it works. Keep the browser tab open. Export progress and cancellation are available from other pages. **Back to setup** asks before closing the player, and a running export continues after you confirm. **Full HD · 1080p** exports at 1920 × 1080 with 30 fps. Detail depends on the source. If the faster MP4 encoder is unavailable, choose **Export in real time** to use the selected resolution and your browser’s encoder. **Fastest · source resolution** copies compatible video and matches the audio separately when needed. Mixed video formats encode at the largest source resolution. Choose **Fast · 360p** when a smaller file is more important.
 
 ### Watch a computer folder on your phone
 
@@ -249,11 +249,11 @@ On the laptop, select the folders or files in **Smart Watch Folder → Watch**, 
 
 One room opens **Full videos** and **Compilation**. Use **Browse videos** to open folders or search by name. Double-tap the sides of the player to jump 10 seconds.
 
-To watch files from a Samsung T9 or another external SSD, connect and unlock the drive on the laptop. In desktop Chrome or Edge, open **Smart Watch Folder → Settings → Link folder** and select a video folder on the drive. Use the **Include** checkbox to choose what to play or share. Keep the drive connected while streaming. If it was unplugged, reconnect it and choose **Sync** next to the folder.
+To watch files from a Samsung T9 or another external SSD, connect and unlock the drive on the laptop. In desktop Chrome or Edge, open **Smart Watch Folder → Settings → Link folder** and select a video folder on the drive. Use **Include** and **Subfolders** to choose what to play or share. Keep the drive connected while streaming. If it was unplugged, reconnect it and choose **Sync** next to the folder.
 
 In **Compilation**, set the total and clip lengths under **New compilation**. **Save compilation** keeps the exact order and cuts in your phone's browser so you can replay them from a room that shares the source videos. Use **Save video** in the laptop player to export a standalone file.
 
-Use **Minimize** on the laptop to keep working. Keep the host tab open and the laptop awake. Live Watch sends selected MP4 or WebM files directly between the browsers, with up to 500 source videos per room. Firebase carries connection details. Video bytes stay out of cloud storage.
+Use **Minimize** on the laptop to keep working. Keep the host tab open and the laptop awake. Live Watch sends selected MP4 or WebM files directly between the browsers, with up to 1,000 source videos per room. Firebase carries connection details. Video bytes stay out of cloud storage.
 
 ## Video downloads
 

@@ -1348,6 +1348,14 @@ body.chat-open #menufab:not(.open){z-index:40}
 .watch-live-ended [data-watch-minimized]::before{background:var(--mut)}
 .watch-live-room:not(.watch-live-minimized) [data-watch-minimized]{display:none}
 .bonus-source-heading{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:5px 12px}
+.bonus-folder-row:has(.bonus-subfolders){flex-wrap:wrap}
+.bonus-subfolders{flex:1 0 100%;min-width:0;padding:8px 0 0;border-top:1px solid var(--line)}
+.bonus-subfolders summary{cursor:pointer;color:var(--mut)}
+.bonus-subfolders>div{display:grid;gap:4px;margin-top:8px;max-height:16rem;overflow:auto}
+.bonus-subfolders label{padding:5px 6px;overflow-wrap:anywhere}.bonus-subfolders small{margin-inline-start:auto}
+.watch-saved-list{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.watch-saved-list li{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:8px;border:1px solid var(--line);border-radius:8px}
+#bonus-save-status:empty,#bonus-compile-export-status:empty{display:none}
 #watch-live-input{text-transform:uppercase;flex:1;min-width:0}
 
 .folder-quiz-start p:empty{display:none}
@@ -14543,9 +14551,18 @@ async function bonusClipStorage(mode,operation,storeName='clips'){
 }
 
 /* Private browser-to-browser playback. Firestore carries pairing data only. */
-const WATCH_ROOM_TTL=3*60_000,WATCH_ROOM_HEARTBEAT=60_000,WATCH_BLOCK=32*1024;
+const WATCH_ROOM_TTL=3*60_000,WATCH_ROOM_HEARTBEAT=60_000,WATCH_BLOCK=32*1024,WATCH_MAX_FILES=1000;
 const WATCH_CODE=/^[A-HJ-NP-Z2-9]{6}$/;
 const WATCH_LAPTOP_ID='rq-watch-laptop',WATCH_LAST_LAPTOP='rq-watch-last-laptop:';
+const watchSavedKey=owner=>'rq-watch-saved:'+owner;
+const watchFileKey=({name,size,modified,folder})=>JSON.stringify([name,size,modified,folder]);
+function readWatchSaved(owner){
+  const rows=ls.get(watchSavedKey(owner),[]);
+  return Array.isArray(rows)?rows.filter(row=>row&&Number.isFinite(row.at)&&Number.isFinite(row.duration)&&
+    Array.isArray(row.clips)&&row.clips.length&&row.clips.every(clip=>Array.isArray(clip)&&typeof clip[0]==='string'&&
+      Number.isFinite(clip[1])&&clip[1]>=0&&Number.isSafeInteger(clip[2])&&clip[2]>0)):[];
+}
+function writeWatchSaved(owner,rows){localStorage.setItem(watchSavedKey(owner),JSON.stringify(rows))}
 let watchLive=null;
 function watchLiveLink(code){
   const url=new URL('./',location.href);
@@ -14778,7 +14795,7 @@ function watchLiveAttach(session,channel){
       }
       const compilation=Array.isArray(message?.compilation),batch=compilation?message.compilation:message?.catalog;
       if(Array.isArray(batch)&&!session.stopPlayer){
-        if(session.catalog.length+batch.length>500||(session.catalog.length&&session.compilation!==compilation)||
+        if(session.catalog.length+batch.length>WATCH_MAX_FILES||(session.catalog.length&&session.compilation!==compilation)||
           !batch.every(file=>file&&typeof file.name==='string'&&['video/mp4','video/webm'].includes(file.type)&&
             Number.isSafeInteger(file.size)&&file.size>0&&(!compilation||
               (Number.isFinite(file.start)&&file.start>=0&&Number.isSafeInteger(file.length)&&file.length>0)))){
@@ -14833,7 +14850,7 @@ function watchLiveFolders(panel,catalog,onChoose){
     tree.replaceChildren(list.childNodes.length?list:'No matching folders or videos.');
     tree.scrollTop=0;
   };
-  search.oninput();
+  panel.addEventListener('toggle',()=>{if(panel.open&&!tree.hasChildNodes())search.oninput()});
 }
 function watchLivePlayer(session,room){
   const panel=session.dialog.querySelector('.watch-live-player'),video=panel.querySelector('video');
@@ -14843,10 +14860,8 @@ function watchLivePlayer(session,room){
   const savedPanel=panel.querySelector('[data-watch-saved]'),savedList=savedPanel.querySelector('.watch-live-saved');
   const save=panel.querySelector('[data-watch-save]'),saveRow=save.parentElement;
   const full=catalog.map((_,source)=>({source,start:0,length:0}));
-  const fileKeys=catalog.map(file=>JSON.stringify([file.name,file.size,file.modified,file.folder]));
-  const saveKey='rq-watch-saved:'+session.owner;
-  let saved=ls.get(saveKey,[]);
-  if(!Array.isArray(saved))saved=[];
+  const fileKeys=catalog.map(watchFileKey);
+  let saved=readWatchSaved(session.owner);
   const validPlan=plan=>Array.isArray(plan)&&plan.length>0&&plan.length<=catalog.length&&plan.every(clip=>
     Array.isArray(clip)&&Number.isInteger(clip[0])&&!!catalog[clip[0]]&&Number.isFinite(clip[1])&&clip[1]>=0&&
     Number.isSafeInteger(clip[2])&&clip[2]>0);
@@ -15001,7 +15016,7 @@ function watchLivePlayer(session,room){
     if(compilation!==compile)showMode(compile);
   };
   const updateSaved=value=>{
-    try{localStorage.setItem(saveKey,JSON.stringify(value));saved=value;return true}
+    try{writeWatchSaved(session.owner,value);saved=value;return true}
     catch{watchLiveStatus(session,'Could not save on this phone. Check browser storage.');return false}
   };
   const drawSaved=()=>{
@@ -15171,6 +15186,10 @@ function watchLivePlan(session,rounds){
   const sources=new Map(session.clips.map(({file},index)=>[file,index]));
   return rounds.map(clip=>[sources.get(clip.file),clip.clipStart,clip.clipLength]);
 }
+function watchClipDetails({file,watchFolder}){
+  return {name:file.name.slice(0,240),size:file.size,type:/\.webm$/i.test(file.name)?'video/webm':'video/mp4',
+    modified:file.lastModified,folder:(watchFolder||'').slice(0,300)};
+}
 async function watchLiveBuild(session,{id,duration,clipSeconds}){
   if(!Number.isSafeInteger(id))return;
   const channel=session.channel;
@@ -15202,13 +15221,10 @@ async function watchLiveHost(clips,{settings=null,rounds=[],startCompilation=fal
   }
   session.settings={...COMPILATION_DEFAULTS,...ls.get(COMPILATION_SETTINGS_KEY,{}),...settings};
   session.startCompilation=startCompilation;
-  session.clips=uniqueBonusVideos(rounds.concat(supported)).slice(0,500);
+  session.clips=uniqueBonusVideos(rounds.concat(supported)).slice(0,WATCH_MAX_FILES);
   session.files=session.clips.map(clip=>clip.file);session.sending=0;
-  session.catalog=session.clips.map(({file,watchFolder})=>({
-    name:file.name.slice(0,240),size:file.size,type:/\.webm$/i.test(file.name)?'video/webm':'video/mp4',
-    modified:file.lastModified,folder:(watchFolder||'').slice(0,300)
-  }));
-  if(rounds.length&&rounds.length<=500)session.initialPlan=watchLivePlan(session,rounds);
+  session.catalog=session.clips.map(watchClipDetails);
+  if(rounds.length&&rounds.length<=WATCH_MAX_FILES)session.initialPlan=watchLivePlan(session,rounds);
   session.laptopId=ls.get(WATCH_LAPTOP_ID,null)||crypto.randomUUID();
   ls.set(WATCH_LAPTOP_ID,session.laptopId);
   const platform=navigator.userAgentData?.platform||navigator.platform;
@@ -15475,7 +15491,7 @@ async function refreshBonusPlay(){
     const trims=panel.querySelector('#bonus-compile-trims');
     const share=panel.querySelector('#watch-live-host');
     const linked=library.entries.filter(entry=>entry.handle);
-    let selected=[],durations=null,check=null,starting=false;
+    let selected=[],durations=null,starting=false;
     function validateDuration(){
       total.setCustomValidity('');total.removeAttribute('aria-invalid');limit.classList.remove('invalid');
       const compilation=bonusQuiz.mode==='compile';
@@ -15499,28 +15515,22 @@ async function refreshBonusPlay(){
         maximum=full*clipLength+last;
       }
       const tooLong=settings.duration>maximum;
-      play.disabled=tooLong||!durations;
+      play.disabled=tooLong;
       limit.textContent=!maximum?'No usable time after trimming. Shorten the exclusions or select more videos.'
         :tooLong?`Maximum ${musicTime(maximum)} with these videos. Lower the total or select more videos.`
-          :durations?`Maximum ${musicTime(maximum)} with these videos.`:`Checking video lengths. Up to ${musicTime(maximum)} selected.`;
+          :durations?`Maximum ${musicTime(maximum)} with these videos.`:`Up to ${musicTime(maximum)} based on the selected videos.`;
       if(tooLong){
         total.setCustomValidity(limit.textContent);total.setAttribute('aria-invalid','true');limit.classList.add('invalid');
       }
     }
-    async function checkDurations(){
-      check?.abort();durations=null;validateDuration();
-      if(bonusQuiz.mode!=='compile'||!selected.length)return;
-      const request=check=new AbortController();
-      const results=[];
-      for(let i=0;i<selected.length;i+=4){
-        results.push(...await Promise.all(selected.slice(i,i+4).map(clip=>bonusVideoDuration(clip,request.signal))));
-        if(request.signal.aborted||!panel.isConnected)return;
-      }
-      durations=results;validateDuration();
+    function checkDurations(){
+      const lengths=selected.map(clip=>clip.duration??bonusDurations.get(clip.id));
+      durations=lengths.every(Number.isFinite)?lengths:null;
+      validateDuration();
     }
     function showCount(){
       selected=uniqueBonusVideos((library.excluded.has('saved-copies')?[]:saved.filter(clip=>clip.video))
-        .concat(library.entries.filter(entry=>!library.excluded.has(entry.id)).flatMap(entry=>entry.files||[])));
+        .concat(library.entries.flatMap(entry=>selectedWatchClips(library,entry))));
       const count=selected.length;
       status.textContent=count?`${count} video${count===1?'':'s'} selected`
         :'Choose or link video sources in Settings.';
@@ -15534,7 +15544,7 @@ async function refreshBonusPlay(){
       starting=share.disabled=true;
       sourceStatus.hidden=false;sourceStatus.textContent='Checking selected video sources…';
       try{
-        await scanBonusSources(linked.filter(entry=>!library.excluded.has(entry.id)));
+        await readWatchSources(linked.filter(entry=>!library.excluded.has(entry.id)));
         if(!panel.isConnected||owner!==bonusQuizOwner())return;
         showCount();
         if(selected.length){
@@ -15588,6 +15598,30 @@ function renderBonusSourceGroups(sources,renderItem,list=false){
     return `<section class="bonus-source-group"><h5>${title} <span class="mut">(${entries.length})</span></h5>${list?`<ul>${content}</ul>`:content}</section>`;
   }).join('');
 }
+const watchSubfolderKey=(entry,path)=>entry.id+'::'+path;
+function selectedWatchClips(library,entry){
+  if(library.excluded.has(entry.id))return [];
+  return (entry.files||[]).filter(clip=>{
+    const names=(clip.watchFolder||'').split('/').slice(1);
+    return names.every((_,i)=>!library.excluded.has(watchSubfolderKey(entry,names.slice(0,i+1).join('/'))));
+  });
+}
+function watchSubfoldersHTML(entry,excluded){
+  const paths=new Map();
+  for(const clip of entry.files||[]){
+    const parts=(clip.watchFolder||'').split('/').slice(1);
+    parts.forEach((_,i)=>{
+      const path=parts.slice(0,i+1).join('/');
+      paths.set(path,(paths.get(path)||0)+1);
+    });
+  }
+  if(!paths.size)return '';
+  return `<details class="bonus-subfolders"><summary>Subfolders (${paths.size})</summary>
+    <div>${[...paths].sort(([a],[b])=>bonusSourceOrder.compare(a,b)).map(([path,count])=>{
+      const key=watchSubfolderKey(entry,path);
+      return `<label class="row"><input type="checkbox" data-bonus-include="${esc(key)}" aria-label="Include ${esc(entry.name+'/'+path)}" ${excluded.has(key)?'':'checked'}><span>${esc(path)}</span><small class="mut">${count} ${count===1?'video':'videos'}</small></label>`;
+    }).join('')}</div></details>`;
+}
 function bonusTitleFromName(name){
   return name.replace(/\.[^.]+$/,'')
     .replace(/(?:-\d+)?[_ .-](?:360p|480p|540p|576p|720p|1080p|1440p|2160p|4k)$/i,'')
@@ -15609,16 +15643,30 @@ function bonusFolderClip(file,path,folderId,handle){
   return {id:`folder:${folderId}:${path}:${file.lastModified}:${file.size}`,title:bonusTitleFromName(file.name),file,handle,video:true,watchFolder:path.split('/').slice(0,-1).join('/')};
 }
 async function scanBonusDirectory(directory,folderId,prefix='',clips=[]){
+  let queued=[];
+  const drain=async()=>{
+    const batch=await Promise.all(queued);
+    queued=[];
+    for(const item of batch){
+      if(item?.error)throw item.error;
+      if(item)clips.push(item);
+    }
+  };
   for await(const [name,handle] of directory.entries()){
     const path=prefix+name;
     try{
-      if(handle.kind==='directory')await scanBonusDirectory(handle,folderId,path+'/',clips);
+      if(handle.kind==='directory'){
+        await drain();
+        await scanBonusDirectory(handle,folderId,path+'/',clips);
+      }
       else if(bonusVideoName(name)){
-        const file=await handle.getFile();
-        if(file.size)clips.push(bonusFolderClip(file,path,folderId,handle));
+        queued.push(handle.getFile().then(file=>file.size?bonusFolderClip(file,path,folderId,handle):null)
+          .catch(error=>error?.name==='NotFoundError'?null:{error}));
+        if(queued.length===12)await drain();
       }
     }catch(error){if(error?.name!=='NotFoundError')throw error}
   }
+  await drain();
   return clips;
 }
 function renderBonusFolders(panel,library){
@@ -15641,6 +15689,7 @@ function renderBonusFolders(panel,library){
       <button type="button" data-bonus-sync="${esc(entry.id)}" aria-label="Sync ${esc(entry.name)}" title="Sync" ${entry.job||library.busy?'disabled':''}>${ic('refresh')}<span>Sync</span></button>
       <button type="button" data-bonus-unlink="${esc(entry.id)}" aria-label="Unlink ${esc(entry.name)}" title="Unlink" ${entry.job||library.busy?'disabled':''}>${ic('link')}<span>Unlink</span></button>
     </div>
+    ${entry.kind==='directory'?watchSubfoldersHTML(entry,library.excluded):''}
   </li>`,true):`<p class="mut">${filter?'No matching sources.':'Link a folder or video to get started.'}</p>`;
 }
 async function storeBonusFolders(library,entries){
@@ -15695,6 +15744,17 @@ async function syncBonusSource(entry,askPermission=false){
   })();
   try{return await entry.job}
   finally{entry.job=null;entry.checkedAt=Date.now()}
+}
+async function readWatchSources(entries){
+  const groups=await Promise.all(entries.map(async entry=>{
+    const clip=entry.files?.[0];
+    if(clip?.handle){
+      const current=await clip.handle.getFile().catch(()=>null);
+      if(current?.size===clip.file.size&&current.lastModified===clip.file.lastModified)return entry.files;
+    }else if(!entry.handle)return entry.files||[];
+    return syncBonusSource(entry);
+  }));
+  return groups.flat();
 }
 async function scanBonusSources(entries){
   const files=[];
@@ -15917,16 +15977,7 @@ async function buildBonusRounds(clips,signal,settings){
     if(signal.aborted)return [];
     throw new Error('The available video length changed. Check the limit under Total video.');
   }
-  const rounds=[];
-  for(let i=0;i<distinct.length&&!signal.aborted;i+=4){
-    const group=await Promise.all(distinct.slice(i,i+4).map(async clip=>{
-      const duration=await bonusVideoDuration(clip,signal);
-      return duration>0?{...clip,clipStart:0,clipLength:duration}:null;
-    }));
-    rounds.push(...group.filter(Boolean));
-  }
-  if(!signal.aborted&&!rounds.length)throw new Error('None of the selected videos could be played.');
-  return rounds;
+  return shuffle(distinct).map(clip=>({...clip,clipStart:0,clipLength:0}));
 }
 async function startBonusQuiz(reuseSettings=null){
   const owner=bonusQuizOwner();
@@ -15943,8 +15994,8 @@ async function startBonusQuiz(reuseSettings=null){
     const saved=(await bonusClipStorage('readonly',store=>store.index('owner').getAll(owner))).filter(clip=>clip.video);
     const library=await loadBonusFolders(owner);
     const folders=library.entries.filter(entry=>!library.excluded.has(entry.id));
-    const linked=await scanBonusSources(folders);
-    const clips=(library.excluded.has('saved-copies')?[]:saved).concat(linked);
+    await readWatchSources(folders);
+    const clips=(library.excluded.has('saved-copies')?[]:saved).concat(folders.flatMap(entry=>selectedWatchClips(library,entry)));
     if(request.signal.aborted||owner!==bonusQuizOwner())return;
     if(!clips.length)throw new Error(folders.find(entry=>entry.message)?.message||'No videos in the selected sources.');
     const rounds=await buildBonusRounds(clips,request.signal,settings);
@@ -15967,6 +16018,45 @@ async function startBonusQuiz(reuseSettings=null){
     }
   }
 }
+function saveWatchCompilation(run){
+  const rows=readWatchSaved(run.bonusOwner);
+  const clips=run.rounds.map(clip=>[watchFileKey(watchClipDetails(clip)),clip.clipStart,clip.clipLength]);
+  const status=app.querySelector('#bonus-save-status');
+  if(rows.some(row=>JSON.stringify(row.clips)===JSON.stringify(clips))){
+    status.textContent='Already in Saved compilations.';return;
+  }
+  try{
+    writeWatchSaved(run.bonusOwner,[{at:Date.now(),duration:run.duration,clips,settings:run.settings},...rows]);
+    status.textContent='Saved. Open the Saved tab to rewatch.';
+  }catch{status.textContent='Could not save the compilation. Check browser storage.'}
+}
+async function openSavedWatch(owner,row){
+  if(bonusQuiz.pending)return;
+  const request=bonusQuiz.pending=new AbortController(),active=()=>!request.signal.aborted&&owner===bonusQuizOwner();
+  bonusQuiz.error='';smartWatchPage();
+  try{
+    const saved=await bonusClipStorage('readonly',store=>store.index('owner').getAll(owner));
+    const library=await loadBonusFolders(owner);
+    if(!active())return;
+    const sources=saved.filter(clip=>clip.video).concat(await readWatchSources(library.entries));
+    if(!active())return;
+    const byKey=new Map(sources.map(clip=>[watchFileKey(watchClipDetails(clip)),clip]));
+    const rounds=[];
+    let duration=0;
+    for(const [key,clipStart,clipLength] of row.clips){
+      const source=byKey.get(key);
+      if(!source)throw new Error('Source videos are missing. Reconnect the drive or sync the original folder in Settings.');
+      rounds.push({...source,clipStart,clipLength,offset:duration});duration+=clipLength;
+    }
+    bonusQuiz.mode='compile';
+    const settings=row.settings??{...COMPILATION_DEFAULTS,duration,clipSeconds:rounds[0].clipLength,minutes:String(duration/60)};
+    bonusQuiz.run={bonusOwner:owner,rounds,index:0,compilation:true,settings,
+      duration,watchSources:sources};
+  }catch(error){if(active())bonusQuiz.error=error.message||'Could not open this compilation.'}
+  finally{
+    if(bonusQuiz.pending===request){bonusQuiz.pending=null;if(VIEW==='bonus-quiz')smartWatchPage()}
+  }
+}
 const WATCH_IC={
   volume:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3z"/><path fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" d="M15 9a4 4 0 0 1 0 6m2.5-8a7 7 0 0 1 0 10"/></svg>',
   muted:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3z"/><path fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" d="m16 10 4 4m0-4-4 4"/></svg>',
@@ -15982,10 +16072,10 @@ const BONUS_EXPORT_QUALITIES={
   fullhd:{label:'Full HD · 1080p',width:1920,height:1080,bitrate:8000000}
 };
 function watchPlayerHTML(run){
-  return `<section id="bonus-compilation"><div class="row"><h3>${run.compilation?'Compilation':'Video playlist'} <span class="mut">· ${musicTime(run.duration)}</span></h3>
-      <div class="row">${run.compilation?'<button class="btn" type="button" data-a="restricted-anime-compilation-download">Save video</button><button class="chip" type="button" data-a="restricted-anime-compilation-stream">Watch on your phone</button>':''}
+  return `<section id="bonus-compilation"><div class="row"><h3>${run.compilation?`Compilation <span class="mut">· ${musicTime(run.duration)}</span>`:'Video playlist'}</h3>
+      <div class="row">${run.compilation?'<button class="btn" type="button" data-a="restricted-anime-compilation-save">Save compilation</button><button class="chip" type="button" data-a="restricted-anime-compilation-download">Download video</button><button class="chip" type="button" data-a="restricted-anime-compilation-stream">Watch on your phone</button>':''}
       <button class="chip" data-a="restricted-anime-setup">Back to setup</button></div></div>
-    <p class="mut" id="bonus-compile-export-status" role="status"></p>
+    <p class="mut" id="bonus-save-status" role="status"></p><p class="mut" id="bonus-compile-export-status" role="status"></p>
     <div class="compilation-player">
       <video id="bonus-player" aria-label="Video player" playsinline preload="auto"></video>
       <div class="compilation-controls" role="group" aria-label="Video playback">
@@ -15997,7 +16087,7 @@ function watchPlayerHTML(run){
             <button type="button" data-compile="back" aria-label="Go back 10 seconds" aria-keyshortcuts="ArrowLeft" title="Back 10 seconds (←)">−10s</button>
             <button type="button" data-compile="forward" aria-label="Skip forward 10 seconds" aria-keyshortcuts="ArrowRight" title="Forward 10 seconds (→)">+10s</button>
             <button type="button" data-compile="previous" aria-label="Previous ${run.compilation?'clip':'video'}" title="Previous">${MUSIC_IC.prev}</button>
-            <button type="button" data-compile="next" aria-label="Next ${run.compilation?'clip':'video'}" title="Next">${MUSIC_IC.next}</button>
+            <button type="button" data-compile="next" aria-label="${run.compilation?'Next clip':'Random next video'}" title="${run.compilation?'Next clip':'Random next video'}">${MUSIC_IC.next}</button>
           </div>
           <div class="compilation-group compilation-audio">
             <button type="button" data-compile="mute" aria-label="Mute" title="Mute">${WATCH_IC.volume}</button>
@@ -16021,10 +16111,11 @@ function playWatchPlaylist(run){
   const clock=view.querySelector('#bonus-compile-time'),clipLabel=view.querySelector('#bonus-compile-clip');
   const error=view.querySelector('#bonus-media-error');
   const buttons=Object.fromEntries([...view.querySelectorAll('[data-compile]')].map(b=>[b.dataset.compile,b]));
-  const {duration,rounds}=run;
+  const {rounds}=run;
+  let duration=run.duration;
   const playlist=view.querySelector('#watch-playlist');
   const active=()=>bonusQuiz.run===run&&bonusPlayer===player&&VIEW==='bonus-quiz'&&bonusQuizOwner()===run.bonusOwner;
-  let loadedIndex=-1,ready=false,frame=null,preview=null,playRequest=0;
+  let loadedIndex=-1,ready=false,frame=null,preview=null,playRequest=0,remaining=[],history=[];
   run.position??=0;
   run.playing??=true;
   player.volume=Math.max(0,Math.min(1,Number(ls.get('rq-watch-volume',1))||0));
@@ -16045,25 +16136,27 @@ function playWatchPlaylist(run){
   paintVolume();
 
   const clipAt=time=>{
+    if(!run.compilation)return run.index;
     const current=rounds[run.index];
     if(time>=current.offset&&time<current.offset+current.clipLength)return run.index;
     return rounds.findLastIndex(clip=>clip.offset<=time);
   };
   const paint=()=>{
-    const time=preview??run.position,index=clipAt(time),complete=time===duration;
+    const time=preview??run.position,index=clipAt(time),complete=duration>0&&time===duration;
     const label=complete?(run.compilation?'Compilation finished':'Playlist finished'):`${run.compilation?'Clip':'Video'} ${index+1} of ${rounds.length}`;
     const timestamp=musicTime(time)+' / '+musicTime(duration);
     if(clock.textContent!==timestamp)clock.textContent=timestamp;
     if(clipLabel.textContent!==label)clipLabel.textContent=label;
     if(playlist&&playlist.selectedIndex!==run.index)playlist.selectedIndex=run.index;
+    seek.max=duration;seek.disabled=!duration;
     if(preview===null)seek.value=time;
     seek.setAttribute('aria-valuetext',timestamp+' · '+label);
-    const action=run.position===duration?'Replay':run.playing?'Pause':'Play';
+    const action=complete?'Replay':run.playing?'Pause':'Play';
     setIcon(buttons.play,action==='Replay'?WATCH_IC.replay:run.playing?MUSIC_IC.pause:MUSIC_IC.play,action,action+' (Space)');
     buttons.back.disabled=time<=0;
     buttons.forward.disabled=complete;
-    buttons.previous.disabled=index===0;
-    buttons.next.disabled=index===run.rounds.length-1;
+    buttons.previous.disabled=run.compilation?index===0:!history.length;
+    buttons.next.disabled=run.compilation?index===rounds.length-1:rounds.length<2;
   };
   const start=()=>{
     const request=++playRequest;
@@ -16077,7 +16170,7 @@ function playWatchPlaylist(run){
     if(!keepPreview)preview=null;
     run.position=Math.max(0,Math.min(duration,time));
     run.index=clipAt(run.position);
-    if(run.position===duration){
+    if(duration>0&&run.position===duration){
       run.playing=false;
       ++playRequest;
       player.pause();
@@ -16091,16 +16184,29 @@ function playWatchPlaylist(run){
       bonusMediaUrl=URL.createObjectURL(run.rounds[loadedIndex].file);
       player.src=bonusMediaUrl;
     }else if(ready){
-      player.currentTime=rounds[loadedIndex].clipStart+run.position-rounds[loadedIndex].offset;
+      player.currentTime=run.compilation?rounds[loadedIndex].clipStart+run.position-rounds[loadedIndex].offset:run.position;
       if(run.playing&&player.paused)start();
     }
     paint();
   };
+  const selectFull=(index,remember=true)=>{
+    if(index===run.index)return;
+    if(remember)history.push(run.index);
+    remaining=remaining.filter(item=>item!==index);
+    run.index=index;duration=0;seekTo(0);
+  };
+  const nextVideo=()=>{
+    if(run.compilation){seekTo(rounds[run.index+1]?.offset??duration,true);return}
+    if(rounds.length<2){seekTo(duration);return}
+    if(!remaining.length)remaining=shuffle(rounds.map((_,i)=>i).filter(i=>i!==run.index));
+    selectFull(remaining[0]);
+  };
   const update=()=>{
     if(!active()||!ready||player.seeking||run.position===duration)return;
+    if(!run.compilation){run.position=Math.min(duration,player.currentTime);paint();return}
     const clip=run.rounds[loadedIndex];
     const elapsed=Math.max(0,player.currentTime-clip.clipStart);
-    if(elapsed>=clip.clipLength-.001)seekTo(rounds[loadedIndex+1]?.offset??duration,true);
+    if(elapsed>=clip.clipLength-.001)nextVideo();
     else{run.position=clip.offset+elapsed;paint()}
   };
   const tick=()=>{
@@ -16124,12 +16230,13 @@ function playWatchPlaylist(run){
   },{signal:keyboard.signal});
   player.addEventListener('loadedmetadata',()=>{
     if(!active()||player.currentSrc!==bonusMediaUrl)return;
+    if(!run.compilation)duration=Number.isFinite(player.duration)?player.duration:0;
     ready=true;seekTo(run.position,true);
   });
   player.addEventListener('playing',()=>{cancelAnimationFrame(frame);tick()});
   player.addEventListener('timeupdate',update);
   player.addEventListener('ended',()=>{
-    if(ready&&run.position<duration&&player.currentSrc===bonusMediaUrl)seekTo(rounds[loadedIndex+1]?.offset??duration,true);
+    if(ready&&(!run.compilation||run.position<duration)&&player.currentSrc===bonusMediaUrl)nextVideo();
   });
   player.addEventListener('error',()=>{
     if(!active()||player.currentSrc!==bonusMediaUrl)return;
@@ -16140,7 +16247,7 @@ function playWatchPlaylist(run){
   seek.addEventListener('pointercancel',()=>{preview=null;paint()});
   seek.addEventListener('blur',()=>{if(preview!==null)seekTo(preview)});
   buttons.play.onclick=()=>{
-    if(run.position===duration){run.playing=true;seekTo(0);return}
+    if(duration>0&&run.position===duration){run.playing=true;seekTo(0);return}
     run.playing=!run.playing;
     if(!run.playing){++playRequest;player.pause()}
     else if(ready)start();
@@ -16149,9 +16256,12 @@ function playWatchPlaylist(run){
   };
   buttons.back.onclick=()=>seekTo(run.position-10);
   buttons.forward.onclick=()=>seekTo(run.position+10);
-  buttons.previous.onclick=()=>seekTo(rounds[run.index-1]?.offset??0);
-  buttons.next.onclick=()=>seekTo(rounds[run.index+1]?.offset??duration);
-  playlist?.addEventListener('change',()=>seekTo(rounds[playlist.selectedIndex].offset));
+  buttons.previous.onclick=()=>{
+    if(run.compilation)seekTo(rounds[run.index-1]?.offset??0);
+    else if(history.length)selectFull(history.pop(),false);
+  };
+  buttons.next.onclick=()=>{preview=null;nextVideo()};
+  playlist?.addEventListener('change',()=>selectFull(playlist.selectedIndex));
   player.addEventListener('click',()=>buttons.play.click());
   player.addEventListener('volumechange',paintVolume);
   volume.addEventListener('input',()=>{
@@ -16228,7 +16338,7 @@ function fileNotice(title){
 }
 function fileResult(title,message){fileNotice(title).finish(message)}
 function renderBonusExport(){
-  if(bonusExport&&bonusExport.owner!==bonusQuizOwner()){
+  if(bonusExport&&bonusExport.owner!==SY.user?.uid){
     bonusExport.controller?.abort();
     bonusExport.notice?.element.remove();
     bonusExport=null;
@@ -16257,10 +16367,15 @@ function renderBonusExport(){
   if(running)notice.update(job.message,()=>job.controller?.abort(),'Cancel export');
   else notice.finish(job.message,()=>{if(bonusExport===job)bonusExport=null});
 }
+function guardWatchDownload(event){
+  if(!bonusExport?.controller)return;
+  event.preventDefault();event.returnValue='';
+}
 function beginBonusExport(run,message,fallback=false){
   if(bonusExport?.controller)return null;
   bonusExport?.notice?.element.remove();
   const job={key:run.exportKey??=Symbol(),owner:run.bonusOwner,controller:new AbortController(),message,fallback};
+  window.addEventListener('beforeunload',guardWatchDownload);
   bonusExport=job;renderBonusExport();
   return job;
 }
@@ -16271,6 +16386,7 @@ function setBonusExportMessage(job,message){
 }
 function finishBonusExport(job){
   job.controller=null;
+  if(!bonusExport?.controller)window.removeEventListener('beforeunload',guardWatchDownload);
   if(bonusExport===job)renderBonusExport();
 }
 async function downloadCompilation(run){
@@ -16333,7 +16449,6 @@ async function recordCompilation(run){
     return;
   }
 
-  if(run.playing)app.querySelector('[data-compile="play"]')?.click();
   const media=document.createElement('video');
   media.playsInline=true;media.preload='auto';
   const quality=app.querySelector('#bonus-export-quality')?.value||'copy';
@@ -16352,7 +16467,7 @@ async function recordCompilation(run){
     audio.createMediaElementSource(media).connect(destination);
     await audio.resume();
     signal.throwIfAborted();
-    if(audio.state!=='running')throw new Error('Audio export could not start. Try Save video again.');
+    if(audio.state!=='running')throw new Error('Audio export could not start. Try Download video again.');
     stream=canvas.captureStream(30);
     destination.stream.getAudioTracks().forEach(track=>stream.addTrack(track));
     recorder=new MediaRecorder(stream,{mimeType:type,videoBitsPerSecond:output.bitrate,audioBitsPerSecond:quality==='fullhd'?192000:128000});
@@ -16430,7 +16545,7 @@ function smartWatchPage(){
   if(!owner){clearRestrictedAnimeRun(bonusQuiz);gamesPage();return}
   VIEW='bonus-quiz';
   const playing=run?.bonusOwner===owner;
-  const tabs=playing?'':`<div class="set-tabs" role="tablist" aria-label="Smart Watch Folder">${[['watch','Watch'],['downloads','Downloads']].map(([k,l])=>`<button type="button" class="chip${SWF_TAB===k?' on':''}" role="tab" aria-selected="${SWF_TAB===k}" data-a="swf-tab" data-v="${k}">${l}</button>`).join('')}</div><div class="gap"></div>`;
+  const tabs=playing?'':`<div class="set-tabs" role="tablist" aria-label="Smart Watch Folder">${[['watch','Watch'],['saved','Saved'],['downloads','Downloads']].map(([k,l])=>`<button type="button" class="chip${SWF_TAB===k?' on':''}" role="tab" aria-selected="${SWF_TAB===k}" data-a="swf-tab" data-v="${k}">${l}</button>`).join('')}</div><div class="gap"></div>`;
   if(!playing&&SWF_TAB==='downloads'){
     app.innerHTML=`<div class="dashboard-head"><h2>Smart Watch Folder</h2></div>${tabs}<div class="aw-shell">${awDownloadsHTML()}</div>`;
     const downloadForm=document.getElementById('aw-download-form');
@@ -16439,6 +16554,24 @@ function smartWatchPage(){
       awBindSavedVideos(document.getElementById('aw-saved-video-sites'),downloadForm);
     }
     return;
+  }
+  if(!playing&&!pending&&SWF_TAB==='saved'){
+    const rows=readWatchSaved(owner);
+    app.innerHTML=`<div class="dashboard-head"><h2>Smart Watch Folder</h2></div>${tabs}
+      <section class="zone"><div class="bonus-source-heading"><h3>Saved compilations</h3>
+      <button type="button" class="chip" data-a="adm-tab" data-v="bonus-videos">Settings</button></div>
+      ${rows.length?`<ul class="watch-saved-list">${rows.map((row,index)=>`<li><div><b>Compilation · ${musicTime(row.duration)}</b>
+        <div class="mut">${esc(new Date(row.at).toLocaleString())}</div></div><div class="row">
+        <button type="button" class="btn" data-watch-open="${index}">Rewatch</button>
+        <button type="button" class="chip" data-watch-remove="${index}">Remove</button></div></li>`).join('')}</ul>`:
+        '<p class="mut">Save a compilation from the player to rewatch it here.</p>'}
+      <p class="mut" role="status" id="watch-saved-status">${esc(error)}</p></section>`;
+    for(const button of app.querySelectorAll('[data-watch-open]'))button.onclick=()=>void openSavedWatch(owner,rows[button.dataset.watchOpen]);
+    for(const button of app.querySelectorAll('[data-watch-remove]'))button.onclick=()=>{
+      try{writeWatchSaved(owner,rows.filter((_,i)=>i!==Number(button.dataset.watchRemove)));smartWatchPage()}
+      catch{app.querySelector('#watch-saved-status').textContent='Could not remove this compilation.'}
+    };
+    renderBonusExport();return;
   }
   const body=playing?watchPlayerHTML(run):pending
     ?'<div class="row"><p class="mut" role="status">Checking selected videos…</p><button class="chip" data-a="restricted-anime-cancel">Cancel</button></div>'
@@ -16594,6 +16727,7 @@ async function restrictedAnimeAction(action,choice){
     if(!bonusQuizOwner()||(run&&run.bonusOwner!==bonusQuizOwner()))return smartWatchPage();
     if(action==='restricted-anime-bonus')return startBonusQuiz();
     if(run?.compilation&&action==='restricted-anime-compilation-new')return startBonusQuiz(run.settings);
+    if(run?.compilation&&action==='restricted-anime-compilation-save')return saveWatchCompilation(run);
     if(run?.compilation&&action==='restricted-anime-compilation-download')return downloadCompilation(run);
     if(run?.compilation&&action==='restricted-anime-compilation-stream')return watchLiveHost(run.watchSources||run.rounds,{rounds:run.rounds,settings:run.settings,startCompilation:true});
     if(run?.compilation&&action==='restricted-anime-compilation-realtime')return recordCompilation(run);
@@ -16691,14 +16825,14 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=49; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=50; // Keep in step with the app shell cache in sw.js.
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
 const UPD_AUTO_KEY='rq-auto-update-enabled';
 const updAutoOn=()=>ls.get(UPD_AUTO_KEY,false)===true;
 const pageHash=t=>{let h=5381;for(let i=0;i<t.length;i++)h=(h*33^t.charCodeAt(i))>>>0;return h};
 function updateBlocker(){
   if(watchLive&&!watchLive.failed&&(watchLive.host||watchLive.joined))return 'Paused until Live Watch ends.';
-  if(typeof bonusExport!=='undefined'&&bonusExport?.running)return 'Paused while export runs.';
+  if(typeof bonusExport!=='undefined'&&bonusExport?.controller)return 'Paused while export runs.';
   if((VIEW==='live'&&liveGame?.room)||(VIEW==='arcade'&&(KK.run||RH.run))||
      (VIEW==='mic-remote'&&KM.localStream))return 'Paused until your session ends.';
   return '';
@@ -25373,7 +25507,7 @@ function cmdCatalog(){
       {t:'Admin — Admins',k:'roles permissions superadmin',cat:'Admin',ic:'shield',go:()=>{ADM.tab='admins';adminPage()}},
       {t:'Admin — Features',k:'flags toggles access',cat:'Admin',ic:'gear',go:()=>{ADM.tab='features';adminPage()}},
       {t:'Admin — Feedback',k:'bug reports inbox',cat:'Admin',ic:'chat',go:()=>{ADM.tab='feedback';adminPage()}},
-      {t:'Admin — Bonus Videos',k:'watch folder manage',cat:'Admin',ic:'film',go:()=>{ADM.tab='bonus-videos';adminPage();if(typeof loadAnimeAccess==='function')loadAnimeAccess()}}
+      {t:'Admin — Bonus Videos',k:'watch folder manage',cat:'Admin',ic:'film',go:()=>{ADM.tab='bonus-videos';adminPage();}}
     );
   }
   return list;
@@ -26367,7 +26501,10 @@ else if(action==='helper-copy-cmd'){navigator.clipboard?.writeText(`"${MUSIC_HEL
   else if(a==='upd-auto'){const next=!updAutoOn();ls.set(UPD_AUTO_KEY,next);if(next&&UPD.ready)startUpdateAuto();else{stopUpdateAuto();syncUpdatePop()}if(VIEW==='settings')settings()}
   else if(a==='mg-ai-pick'){ls.set(MG_AI_KEY,b.dataset.v||'gemini');if(VIEW==='settings')settings()}
   else if(a.startsWith('mg-')){mangaAction(a,b)}
-  else if(a==='swf-tab'){SWF_TAB=b.dataset.v==='downloads'?'downloads':'watch';smartWatchPage()}
+  else if(a==='swf-tab'){
+    SWF_TAB=['downloads','saved'].includes(b.dataset.v)?b.dataset.v:'watch';
+    bonusQuiz.error='';smartWatchPage();
+  }
   else if(a.startsWith('aw-')){awAction(a,b)}
   else if(a.startsWith('arc-')){arcOpen(a.slice(4))}
   else if(a==='char-play'){guessAction('guess-mode',{dataset:{v:'char'}})}
@@ -26441,10 +26578,8 @@ else if(action==='helper-copy-cmd'){navigator.clipboard?.writeText(`"${MUSIC_HEL
     if(b.dataset.v==='bonus-videos'&&!bonusLibraryOwner())return;
     if(['links','retention'].includes(b.dataset.v)&&accountRole()!=='superadmin')return;
     if(ADM.tab!==b.dataset.v){ADM.accountPage=0;ADM.accountQuery=''}
-    ADM.tab=b.dataset.v;adminPage();if(ADM.tab==='bonus-videos')loadAnimeAccess();
+    ADM.tab=b.dataset.v;adminPage();
   }
-  else if(a==='adm-anime-grant')setAnimeGrant(b.dataset.uid,b.dataset.v==='on')
-  else if(a==='adm-anime-refresh')loadAnimeAccess()
   else if(a==='uq-cover-save'||a==='uq-cover-reset')saveUnlimitedCover(a==='uq-cover-reset')
   else if(a==='adm-registration'){
     const name=b.closest('.adm-row')?.querySelector('b')?.textContent||'this user';
@@ -27170,7 +27305,6 @@ async function adminCheck(){
     checkDailyFolderSync();
     if(VIEW==='admin'){
       adminPage();
-      if(ADM.tab==='bonus-videos')loadAnimeAccess();
     }else if(!restoreUnlimitedQuiz())redrawAnimeTabs();
   }
 }
@@ -27184,7 +27318,6 @@ async function memberPing(){
 const ONLINE_MS=5*60000;
 setInterval(()=>{if(document.visibilityState==='visible'&&SY.user&&!SY.user.isAnonymous)memberPing()},2*60000);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&SY.user&&!SY.user.isAnonymous&&Date.now()-(memberPing.at||0)>60000)memberPing()});
-const animeAdmin={busy:false,ready:false,allowed:new Set(),msg:'',accountsOpen:false,accountsScroll:0,rows:[]};
 app.addEventListener('input',event=>{
   if(event.target.id==='restricted-anime-url')restrictedAnime.sourceUrl=event.target.value;
   else if(event.target.id==='uq-cover-title'||event.target.id==='uq-cover-url'){
@@ -27208,35 +27341,6 @@ app.addEventListener('submit',event=>{
   }
   else if(event.target.id==='uq-cover-form'){event.preventDefault();previewUnlimitedCover()}
 });
-function refreshAnimeAdmin(){
-  if(VIEW==='admin'&&ADM.tab==='bonus-videos'&&ANIME_MANAGER)adminPage();
-}
-async function loadAnimeAccess(){
-  if(!ANIME_MANAGER||animeAdmin.busy)return;
-  const {fs,db,user}=SY;
-  animeAdmin.busy=true;refreshAnimeAdmin();
-  try{
-    const [grants,members]=await Promise.allSettled([
-      fs.getDocsFromServer(fs.collection(db,'restrictedAnimeAccess')),
-      fs.getDocsFromServer(fs.collection(db,'members'))
-    ]);
-    if(SY.user!==user||!ANIME_MANAGER)return;
-    animeAdmin.rows=members.status==='fulfilled'?members.value.docs.map(doc=>({...doc.data(),uid:doc.id})):[];
-    animeAdmin.ready=grants.status==='fulfilled';
-    animeAdmin.allowed=new Set(animeAdmin.ready?grants.value.docs.map(doc=>doc.id):[]);
-    animeAdmin.msg=!animeAdmin.ready?'Could not load the allowlist. Check the published Firestore rules.':members.status==='rejected'?'Could not load registered accounts. Refresh to try again.':'';
-  }finally{animeAdmin.busy=false;refreshAnimeAdmin()}
-}
-async function setAnimeGrant(uid,allow){
-  if(!ANIME_MANAGER||!animeAdmin.ready||animeAdmin.busy||!uid||uid===SY.user?.uid||(!animeAdmin.allowed.has(uid)&&!animeAdmin.rows.some(row=>row.uid===uid)))return;
-  animeAdmin.busy=true;refreshAnimeAdmin();
-  try{
-    if(allow){await SY.fs.setDoc(animeAccessRef(uid),{granted:true,by:SY.user.uid,at:SY.fs.serverTimestamp()});animeAdmin.allowed.add(uid)}
-    else{await SY.fs.deleteDoc(animeAccessRef(uid));animeAdmin.allowed.delete(uid)}
-    animeAdmin.msg=allow?'Quiz access granted.':'Quiz access removed.';
-  }catch{animeAdmin.msg='Could not update access.'}
-  finally{animeAdmin.busy=false;refreshAnimeAdmin()}
-}
 /* Restricted titles require an account grant. The former genre preset has been retired. */
 const folderQuizAllowed=()=>ANIME_MANAGER||restrictedAnime.allowed;
 const FOLDER_QUIZ_GENRES=new Set([12,49]);
@@ -27402,39 +27506,12 @@ async function removeAppRegistration(uid){
     await batch.commit();
     if(SY.user!==user)return;
     ADM.rows=ADM.rows.filter(row=>row.uid!==uid);
-    animeAdmin.rows=animeAdmin.rows.filter(row=>row.uid!==uid);
-    if(ANIME_MANAGER)animeAdmin.allowed.delete(uid);
     ADM.msg='Registration removed. Saved progress is kept.';
   }catch(error){
     if(SY.user!==user)return;
     ADM.msg='Could not remove registration ('+(error.code||'error')+').';
   }
   if(VIEW==='admin')adminPage();
-}
-function animeAccountsPanel(){
-  const accounts=new Map(animeAdmin.rows.map(row=>[row.uid,row]));
-  for(const uid of animeAdmin.allowed)if(!accounts.has(uid))accounts.set(uid,{uid,name:'Unknown account'});
-  const hasAccess=uid=>uid===SY.user?.uid||animeAdmin.allowed.has(uid);
-  const accessCount=[...accounts.keys()].filter(hasAccess).length;
-  const label=row=>JSON.stringify([(row.name||'Unnamed account').trim().toLowerCase(),maskEmail(row.email).toLowerCase()]);
-  const counts=new Map();
-  for(const row of accounts.values()){const key=label(row);counts.set(key,(counts.get(key)||0)+1)}
-  return `<section class="adm-anime-section" aria-labelledby="adm-anime-heading">
-    <div class="adm-directory-head"><div><h3 id="adm-anime-heading">Quiz access</h3>
-      <p class="mut">${accessCount} allowed · ${accounts.size} accounts</p></div>
-      <button class="chip" data-a="adm-anime-refresh" ${animeAdmin.busy?'disabled':''}>${ic('refresh')} Refresh</button></div>
-    ${animeAdmin.msg?`<p class="mut" role="status">${esc(animeAdmin.msg)}</p>`:''}
-    ${animeAdmin.ready?`<details class="adm-access-list" ${animeAdmin.accountsOpen?'open':''}>
-      <summary>Manage access</summary>
-      <div class="adm-access-grid">${[...accounts.values()].map(row=>{
-      const self=row.uid===SY.user?.uid,allowed=hasAccess(row.uid);
-      const email=maskEmail(row.email),duplicate=counts.get(label(row))>1;
-      const action=`data-a="adm-anime-grant" data-uid="${esc(row.uid)}" data-v="${allowed?'off':'on'}"`;
-      return `<div class="adm-access-card"><div class="adm-who"><b>${esc(row.name||'Unnamed account')}${self?' <span class="mut">(you)</span>':''}</b>
-        ${email?`<span class="mut">${esc(email)}</span>`:''}${duplicate||!email?`<span class="mut adm-account-id"><code>${esc(row.uid)}</code></span>`:''}</div>
-        ${self?'<span class="mut">Owner</span>':`<button class="chip" ${action} ${animeAdmin.busy?'disabled':''}>${allowed?'Disallow':'Allow'}</button>`}</div>`;
-    }).join('')||'<p class="mut">No registered accounts yet.</p>'}</div></details>`:''}</section>`;
-
 }
 async function adminLoad(){
   if(!ISADMIN)return;ADM.busy=true;ADM.msg='';adminPage();
@@ -27448,7 +27525,6 @@ async function adminLoad(){
     ADM.rows.forEach(r=>{const m=maskEmail(r.email);if(r.email&&m!==r.email){r.email=m;fs.updateDoc(fs.doc(db,'members',r.uid),{email:m}).catch(()=>{})}});
   }catch(e){ADM.msg='Could not load users: '+(e?.code||e?.message||'error')+'. Check that the rules in firestore/admin.rules are added in the Firebase console.'}
   ADM.busy=false;adminPage();
-  if(ADM.tab==='bonus-videos')loadAnimeAccess();
 }
 function adminRetentionPanel(){
   return `<div class="adm-retention">
@@ -27464,11 +27540,6 @@ function adminRetentionPanel(){
   </div>`;
 }
 function adminPage(){
-  const accounts=app.querySelector('.adm-anime-section details');
-  if(accounts){
-    animeAdmin.accountsOpen=accounts.open;
-    if(accounts.open)animeAdmin.accountsScroll=accounts.querySelector('.adm-access-grid').scrollTop;
-  }
   VIEW='admin';
   if(!ISADMIN){app.innerHTML=`<div class="dashboard-head"><div class="row" style="align-items:center;gap:12px;flex-wrap:nowrap"><button class="backbtn" data-a="settings" title="Back to Settings" aria-label="Back to Settings"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2>Admin</h2></div></div><section class="zone"><p>Only admins can see this page.</p></section>`;return}
   const me=SY.user?.uid,rows=ADM.rows||[];
@@ -27497,7 +27568,7 @@ function adminPage(){
   const tb=(k,label)=>`<button class="chip${tab===k?' on':''}" aria-pressed="${tab===k}" data-a="adm-tab" data-v="${k}">${label}</button>`;
   const directory=tab==='users'?users:tab==='admins'?admins:tab==='online'?[...onU,...onA]:null;
   const directoryTitle=tab==='users'?'Users':tab==='admins'?'Admins':'Online accounts';
-  const panel=tab==='links'?ownerLinksPanel():tab==='retention'?adminRetentionPanel():tab==='feedback'?fbAdminPanel():tab==='bonus-videos'?bonusLibraryPanel()+animeAccountsPanel()
+  const panel=tab==='links'?ownerLinksPanel():tab==='retention'?adminRetentionPanel():tab==='feedback'?fbAdminPanel():tab==='bonus-videos'?bonusLibraryPanel()
     :tab==='features'?`<div class="adm-directory-head"><div><h3>Add-ons</h3><p class="mut">Preferences are saved to your account.</p></div></div>
       <div class="adm-feats">${ADMIN_FEATURES.filter(f=>!f.manager||ANIME_MANAGER).map(f=>{
         const on=feat(f.key);
@@ -27519,8 +27590,6 @@ function adminPage(){
   app.innerHTML=`<div class="dashboard-head"><div class="row" style="align-items:center;gap:12px;flex-wrap:nowrap"><button class="backbtn" data-a="settings" title="Back to Settings" aria-label="Back to Settings"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2>Admin</h2></div><div class="row" style="gap:8px">${icon('adm-load','Refresh','<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>')}</div></div>${body}<p class="mut" role="status">${esc(ADM.msg)}</p>`;
   mountBonusLibrary();
   ownerLinksMount();
-  const accountGrid=app.querySelector('.adm-anime-section details[open] .adm-access-grid');
-  if(accountGrid)accountGrid.scrollTop=animeAdmin.accountsScroll;
   const results=app.querySelector('#adm-directory-results');
   if(!results||!directory)return;
   const searchBox=app.querySelector('#adm-q'),sorted=directory.slice().sort(byLast);
