@@ -1267,13 +1267,13 @@ body.chat-open #menufab:not(.open){z-index:40}
 .bonus-entry>span:last-child{min-width:0}
 .bonus-entry-icon{width:34px;height:34px;border-radius:9px;display:grid;place-items:center;flex:none;background:var(--zone);color:var(--co)}
 .bonus-entry small{display:block}
-.bonus-library-toolbar,.bonus-source-toolbar,.bonus-library-actions,.bonus-row-actions{display:flex;align-items:center;gap:8px}
-.bonus-library-toolbar,.bonus-source-toolbar{flex-wrap:wrap}
+.bonus-library-toolbar,.bonus-library-actions,.bonus-row-actions{display:flex;align-items:center;gap:8px}
+.bonus-library-toolbar{flex-wrap:wrap}
 .bonus-library-actions,.bonus-row-actions{flex:none}
 .bonus-library-actions button,.bonus-row-actions button{display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
 .bonus-row-actions button{padding:6px 9px;min-width:44px;min-height:44px;border:1px solid transparent;border-radius:8px;background:transparent;font-size:13px}
 .bonus-row-actions button:hover{border-color:var(--line);background:var(--zone)}
-.bonus-library-toolbar .bonus-search,.bonus-source-toolbar .bonus-search{flex:1 1 13rem;min-width:0}
+.bonus-library-toolbar .bonus-search{flex:1 1 13rem;min-width:0}
 .bonus-search{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:9px;background:var(--bg);padding-inline:10px;color:var(--mut)}
 .bonus-search:focus-within{outline:2px solid var(--co);outline-offset:1px}
 .bonus-search .svi{flex:none}
@@ -1281,7 +1281,7 @@ body.chat-open #menufab:not(.open){z-index:40}
 .bonus-library-meta{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;margin:10px 0 6px;font-size:13px}
 .bonus-library-meta p{margin:0;overflow-wrap:anywhere}
 .bonus-library-meta p:empty,#bonus-status:empty{display:none}
-#bonus-library-list,#bonus-source-options{max-height:min(52vh,28rem);overflow:auto;scrollbar-gutter:stable}
+#bonus-library-list{max-height:min(52vh,28rem);overflow:auto;scrollbar-gutter:stable}
 #bonus-library-list ul{list-style:none;margin:0 0 8px;padding:0;border:1px solid var(--line);border-radius:9px;background:var(--bg)}
 .bonus-source-group h5{font-size:14px;margin:12px 0 4px}
 .bonus-source-group .mut{font-weight:400}
@@ -1290,18 +1290,9 @@ body.chat-open #menufab:not(.open){z-index:40}
 #bonus-quiz{max-width:46rem}
 .folder-quiz-modes .chip{display:flex;flex-direction:column;align-items:flex-start;gap:2px;border-radius:12px;padding:12px 16px;text-align:left;font-weight:600}
 .folder-quiz-modes .chip small{font-weight:400;opacity:.85}
-.bonus-source-picker{min-width:0;margin-top:8px;border:1px solid var(--line);border-radius:12px;padding:10px 12px}
-#bonus-sources .bonus-source-group label.bsrc{--tc:#a78bfa;display:flex;align-items:center;gap:12px;min-height:56px;padding:8px 12px;margin-bottom:6px;border:1px solid var(--line);border-radius:12px;background:var(--bg);cursor:pointer;transition:border-color .15s,background .15s}
-#bonus-sources .bonus-source-group label.bsrc:hover{border-color:color-mix(in srgb,var(--tc) 55%,var(--line))}
-#bonus-sources .bonus-source-group label.bsrc:has(input:checked){border-color:color-mix(in srgb,var(--tc) 60%,var(--line));background:radial-gradient(140% 120% at 100% 0%,color-mix(in srgb,var(--tc) 12%,transparent),transparent 65%),var(--bg)}
-.bsrc-ic{display:grid;place-items:center;flex:none;width:38px;height:38px;border-radius:10px;background:color-mix(in srgb,var(--tc) 18%,transparent);color:var(--tc)}.bsrc-ic .svi{margin:0;width:20px;height:20px}
-.bsrc-txt{flex:1;min-width:0;display:flex;flex-direction:column}.bsrc-txt b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bsrc-txt small{color:var(--mut);font-size:12.5px}
-#bonus-sources .bonus-source-group label.bsrc input{flex:none;width:20px;height:20px;margin:0;accent-color:var(--co);cursor:pointer}
 .bonus-source-group h5{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);margin:14px 0 8px}
-.bonus-source-picker{padding:12px}
-.bonus-bulk{display:flex;gap:2px;flex:none}.bonus-bulk button{border:0;background:transparent;color:var(--co);font:inherit;font-size:13.5px;font-weight:600;padding:8px 10px;border-radius:8px;cursor:pointer}.bonus-bulk button:hover{background:var(--zone)}
 .folder-quiz-start{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.folder-quiz-start p{margin:0}.bonus-source-toolbar[hidden]{display:none}
+.folder-quiz-start p{margin:0}
 .bonus-phone{border:1px solid var(--line);border-radius:12px;padding:0 12px;margin-top:10px;background:var(--bg)}
 .bonus-phone summary{cursor:pointer;padding:9px 0;font-weight:650}.bonus-phone[open]{padding-bottom:10px}
 .bonus-phone .row{margin-top:8px;flex-wrap:wrap}.bonus-phone .watch-phone-only{display:none}
@@ -1357,11 +1348,10 @@ body.chat-open #menufab:not(.open){z-index:40}
 .watch-live-ended [data-watch-minimized]::before{background:var(--mut)}
 .watch-live-room:not(.watch-live-minimized) [data-watch-minimized]{display:none}
 .bonus-source-heading{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:5px 12px}
-.bonus-source-heading .lbl{margin:0}
 #watch-live-input{text-transform:uppercase;flex:1;min-width:0}
 
 .folder-quiz-start p:empty{display:none}
-@media(max-width:520px){.bonus-source-toolbar .bonus-search{flex-basis:100%}.folder-quiz-start .btn{width:100%}}
+@media(max-width:520px){.folder-quiz-start .btn{width:100%}}
 @media(max-width:520px){
   .bonus-library-toolbar .bonus-search{flex-basis:100%}
   .bonus-library-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}
@@ -5812,7 +5802,6 @@ function spendCoins(n){n=Math.max(0,Math.round(+n||0));if(coins()<n)return false
 /* Admin add-ons with account-level preferences. */
 const ADMIN_FEATURES=[
   {key:'free-reveal',icon:'🪙',name:'Free "Reveal more" for admins',desc:'On: admins reveal for free in Anime quiz. Off: admins pay coins like everyone.',def:true},
-  {key:'unlimited-quiz',icon:'🎬',name:'Smart Watch Folder access',desc:'Show Smart Watch Folder in the sidebar and Admin for your account.',def:true,manager:true},
 ];
 const featKey=k=>'amlq-admin-feat-'+k;
 function feat(k){const f=ADMIN_FEATURES.find(x=>x.key===k);const v=ls.get(featKey(k),null);return v==null?!!f?.def:v===true}
@@ -14518,17 +14507,9 @@ const clipUnitValue=(seconds,unit)=>unit==='min'?Number((seconds/60).toFixed(8))
 const BONUS_SYNC_INTERVAL=24*60*60*1000;
 const bonusDurations=new Map();
 let bonusDbPromise,bonusPlayer,bonusMediaUrl,bonusExport,bonusFolders,stopCompilation;
-function bonusQuizOwner(){
-  const owner=trackerUser();
-  return owner&&owner!=='claude.ai'&&folderQuizAllowed()?owner:'';
-}
-function bonusLibraryOwner(){return ISADMIN&&ANIME_MANAGER?bonusQuizOwner():''}
-function refreshFolderQuizAccess(){
-  if(bonusQuizOwner())return;
-  clearRestrictedAnimeRun(bonusQuiz);
-  stopBonusClip();
-  if(ADM.tab==='bonus-videos')ADM.tab='features';
-}
+let ANIME_MANAGER=false;
+function bonusQuizOwner(){return ANIME_MANAGER?trackerUser()||'':''}
+function bonusLibraryOwner(){return bonusQuizOwner()}
 function stopBonusClip(){
   stopCompilation?.();
   stopCompilation=null;
@@ -15310,6 +15291,7 @@ function watchLiveJoin(code='',discover=false){
       watchLive.dialog.querySelector('button[data-watch-minimized]').click();
     return;
   }
+  if(!bonusQuizOwner())return;
   const session=watchLiveDialog(false),form=session.dialog.querySelector('form'),input=form.querySelector('input'),submit=form.querySelector('button');
   const laptops=session.dialog.querySelector('.watch-live-laptops');
   const fallback=session.dialog.querySelector('[data-watch-code-fallback]');
@@ -15427,7 +15409,10 @@ function bonusQuizSetup(){
     return `<button type="button" class="chip${selected?' on':''}" data-bonus-setting="${setting}" value="${value}" aria-pressed="${selected}">${label}${detail?'<small>'+detail+'</small>':''}</button>`;
   };
   return `<section id="bonus-quiz" class="aq-start" aria-labelledby="unlimited-quiz-title">
-    <h3 id="unlimited-quiz-title" tabindex="-1">Choose videos</h3>
+    <div class="bonus-source-heading">
+      <h3 id="unlimited-quiz-title" tabindex="-1">Choose videos</h3>
+      <button type="button" class="chip" data-a="adm-tab" data-v="bonus-videos">${ic('settings')} Settings</button>
+    </div>
     ${bonusPhoneHelp()}
     <div class="aq-group">
       <div class="lbl" id="bonus-mode-label">Playback mode</div>
@@ -15436,19 +15421,7 @@ function bonusQuizSetup(){
         ${choice('mode','compile','Compilation')}
       </div>
     </div>
-    <div class="aq-group" id="bonus-sources" hidden>
-      <div class="bonus-source-heading"><div class="lbl" id="bonus-sources-label">Videos to include</div>
-        <div class="row"><button type="button" class="chip" id="bonus-watch-refresh" aria-label="Refresh folders" title="Refresh folders" hidden>${ic('refresh')}</button>
-        ${bonusLibraryOwner()&&typeof window.showDirectoryPicker==='function'?`<button type="button" class="chip" id="bonus-watch-link-folder" title="Choose a folder on this laptop or an external drive">${ic('folder')} Link folder</button>`:''}</div></div>
-      <p class="mut" id="bonus-watch-folder-status" role="status" hidden></p>
-      <div class="bonus-source-picker" role="group" aria-labelledby="bonus-sources-label">
-        <div class="bonus-source-toolbar">
-          <label class="bonus-search">${ic('search')}<input id="bonus-source-filter" type="search" aria-label="Find a source" placeholder="Search folders or videos"></label>
-          <span class="bonus-bulk"><button type="button" id="bonus-select-all">Select all</button><button type="button" id="bonus-clear-all">Clear all</button></span>
-        </div>
-        <div id="bonus-source-options"></div>
-      </div>
-    </div>
+    <p class="mut" id="bonus-watch-folder-status" role="status" hidden></p>
     <div class="aq-group" id="bonus-compile-options" ${bonusQuiz.mode==='compile'?'':'hidden'}>
       <div class="lbl" id="bonus-compile-label">Compilation length</div>
       <div class="compilation-settings" role="group" aria-labelledby="bonus-compile-label">
@@ -15496,52 +15469,13 @@ async function refreshBonusPlay(){
     const library=await loadBonusFolders(owner);
     await scanBonusSources(library.entries.filter(entry=>entry.handle&&entry.files===null));
     if(!panel.isConnected||owner!==bonusQuizOwner())return;
-    const sources=sortBonusSources(library.entries).map(entry=>({id:entry.id,name:entry.name,kind:entry.kind,count:entry.files?.length||0,message:entry.message}));
-    const savedCount=saved.filter(clip=>clip.video).length;
-    if(savedCount)sources.push({id:'saved-copies',name:'Previously imported videos',kind:'saved',count:savedCount});
-    const link=panel.querySelector('#bonus-watch-link-folder'),linkStatus=panel.querySelector('#bonus-watch-folder-status');
-    panel.querySelector('#bonus-sources').hidden=!sources.length&&!link;
-    panel.querySelector('.bonus-source-toolbar').hidden=sources.length<2;
-    const options=panel.querySelector('#bonus-source-options');
-    const filter=panel.querySelector('#bonus-source-filter');
+    const sourceStatus=panel.querySelector('#bonus-watch-folder-status');
     const total=panel.querySelector('[data-compile-setting="duration"]');
     const limit=panel.querySelector('#bonus-compile-limit');
     const trims=panel.querySelector('#bonus-compile-trims');
     const share=panel.querySelector('#watch-live-host');
-    const refresh=panel.querySelector('#bonus-watch-refresh');
     const linked=library.entries.filter(entry=>entry.handle);
-    refresh.hidden=!linked.length;
-    refresh.onclick=async()=>{
-      if(library.busy)return;
-      refresh.disabled=library.busy=true;
-      linkStatus.hidden=false;linkStatus.textContent='Checking linked folders…';
-      try{await scanBonusSources(linked)}
-      finally{
-        refresh.disabled=library.busy=false;
-        if(panel.isConnected&&owner===bonusQuizOwner())smartWatchPage();
-      }
-    };
     let selected=[],durations=null,check=null,starting=false;
-    if(link)link.onclick=async()=>{
-      const current=()=>panel.isConnected&&owner===bonusLibraryOwner()&&bonusFolders===library;
-      if(library.busy||!current())return;
-      link.disabled=library.busy=true;linkStatus.hidden=false;linkStatus.textContent='Choose a video folder on your laptop or SSD.';
-      try{
-        const handle=await window.showDirectoryPicker({mode:'read',id:'bonus-quiz-videos'});
-        if(!current())return;
-        linkStatus.textContent='Checking videos…';
-        const added=await linkBonusHandles(library,'directory',[handle],current);
-        if(!current())return;
-        if(!added.length){linkStatus.textContent='This folder is already linked.';return}
-        await syncBonusSource(added[0]);
-        if(current())smartWatchPage();
-      }catch(error){
-        if(current()){
-          linkStatus.hidden=error?.name==='AbortError';
-          linkStatus.textContent=bonusFolderPickError(error);
-        }
-      }finally{link.disabled=library.busy=false}
-    };
     function validateDuration(){
       total.setCustomValidity('');total.removeAttribute('aria-invalid');limit.classList.remove('invalid');
       const compilation=bonusQuiz.mode==='compile';
@@ -15584,19 +15518,12 @@ async function refreshBonusPlay(){
       }
       durations=results;validateDuration();
     }
-    function showSources(){
-      const query=filter.value.trim().toLowerCase();
-      const matches=sources.filter(source=>source.name.toLowerCase().includes(query));
-      options.innerHTML=matches.length?renderBonusSourceGroups(matches,({id,name,kind,count,message})=>`
-        <label class="bsrc"><span class="bsrc-ic" aria-hidden="true">${ic(kind==='file'?'film':kind==='saved'?'inbox':'folder')}</span><span class="bsrc-txt"><b>${esc(name)}</b>${message?`<small>${esc(message)}</small>`:kind==='file'?'':`<small>${count} video${count===1?'':'s'}</small>`}</span><input type="checkbox" value="${esc(id)}" ${library.excluded.has(id)?'':'checked'}></label>`):`<p class="mut">${query?'No matching sources.':'Choose a folder on your laptop or an external SSD.'}</p>`;
-    }
     function showCount(){
       selected=uniqueBonusVideos((library.excluded.has('saved-copies')?[]:saved.filter(clip=>clip.video))
         .concat(library.entries.filter(entry=>!library.excluded.has(entry.id)).flatMap(entry=>entry.files||[])));
       const count=selected.length;
       status.textContent=count?`${count} video${count===1?'':'s'} selected`
-        :sources.length?'Select a source with videos to start.'
-          :bonusLibraryOwner()?'Link a folder or video in Admin → Smart Watch Folder.':'No videos available for this account in this browser.';
+        :'Choose or link video sources in Settings.';
       checkDurations();
     }
     share.onclick=async()=>{
@@ -15605,41 +15532,27 @@ async function refreshBonusPlay(){
       if(watchLive?.host&&!watchLive.failed){void watchLiveHost(selected);return}
       if(starting)return;
       starting=share.disabled=true;
-      linkStatus.hidden=false;linkStatus.textContent='Checking selected video sources…';
+      sourceStatus.hidden=false;sourceStatus.textContent='Checking selected video sources…';
       try{
         await scanBonusSources(linked.filter(entry=>!library.excluded.has(entry.id)));
         if(!panel.isConnected||owner!==bonusQuizOwner())return;
         showCount();
         if(selected.length){
-          linkStatus.hidden=true;
+          sourceStatus.hidden=true;
           void watchLiveHost(selected,{settings,startCompilation});
-        }else linkStatus.textContent='No selected videos are readable. Reconnect and unlock the SSD, then refresh folders.';
+        }else sourceStatus.textContent='No selected videos are readable. Reconnect and unlock the SSD, then use Sync in Settings.';
       }finally{starting=false;validateDuration()}
-    };
-    options.onchange=event=>{
-      const input=event.target;
-      if(input.checked)library.excluded.delete(input.value);else library.excluded.add(input.value);
-      showCount();
-    };
-    filter.oninput=()=>{showSources();options.scrollTop=0};
-    panel.querySelector('#bonus-select-all').onclick=()=>{
-      for(const source of sources)library.excluded.delete(source.id);
-      showSources();showCount();
-    };
-    panel.querySelector('#bonus-clear-all').onclick=()=>{
-      for(const source of sources)library.excluded.add(source.id);
-      showSources();showCount();
     };
     panel.oninput=event=>{if(event.target.matches('[data-compile-setting],#bonus-clip-unit'))validateDuration()};
     panel.addEventListener('click',event=>{if(event.target.closest('[data-bonus-setting="mode"]'))checkDurations()});
-    showSources();
     showCount();
   }catch{status.textContent='Could not read available videos.'}
 }
 function bonusLibraryPanel(){
   return `<section id="bonus-library" aria-labelledby="bonus-management-title">
-      <div class="bonus-head"><div><h3 id="bonus-management-title">Smart Watch Folder</h3>
-      <p class="mut">MP4 and WebM only. Linked folders sync daily while the site is open and whenever you start playback.</p></div></div>
+      <div class="bonus-head"><div><h3 id="bonus-management-title">Videos to include</h3>
+      <p class="mut">Choose the folders and videos to use for playback and Live Watch. You can link MP4 and WebM files from an external SSD.</p></div>
+        <button type="button" class="chip" data-a="swf-tab" data-v="watch">Back to Watch</button></div>
     <section class="bonus-panel" aria-label="Linked sources">
       <div class="bonus-library-toolbar">
         <label class="bonus-search">${ic('search')}<input id="bonus-library-filter" type="search" aria-label="Find a source" placeholder="Search folders or videos"></label>
@@ -15654,9 +15567,11 @@ function bonusLibraryPanel(){
         <p class="mut" id="bonus-library-count"></p>
         <p class="mut" id="bonus-folder-status" role="status"></p>
       </div>
+      <div class="row"><button type="button" class="chip" data-bonus-select-all>Select all</button>
+        <button type="button" class="chip" data-bonus-clear-all>Clear all</button></div>
       <div id="bonus-library-list" tabindex="0" role="region" aria-label="Linked folders and videos"></div>
     </section>
-    <p class="mut" id="bonus-legacy" hidden><span id="bonus-saved-count"></span>
+    <p class="mut" id="bonus-legacy" hidden><label class="row"><input type="checkbox" data-bonus-include="saved-copies" aria-label="Include previously imported videos"><span id="bonus-saved-count"></span></label>
       <button class="chip" id="bonus-delete-all" type="button">Delete saved copies</button>
     </p>
     <p class="mut" id="bonus-status" role="status"></p>
@@ -15683,9 +15598,10 @@ async function loadBonusFolders(owner){
   const saved=await bonusClipStorage('readonly',store=>store.get(owner),'folders');
   if(bonusFolders?.owner===owner)return bonusFolders;
   const records=saved?.folders??(saved?.handle?[{id:'original-folder',handle:saved.handle}]:[]);
+  const excluded=ls.get('rq-watch-excluded:'+owner,[]);
   const library={owner,entries:records.map(row=>({
     id:row.id,handle:row.handle,name:row.handle.name,kind:row.handle.kind,files:null,job:null,message:''
-  })),excluded:new Set(),busy:false};
+  })),excluded:new Set(Array.isArray(excluded)?excluded:[]),busy:false};
   if(owner===bonusQuizOwner()||owner===bonusLibraryOwner())bonusFolders=library;
   return library;
 }
@@ -15721,6 +15637,7 @@ function renderBonusFolders(panel,library){
       </span>
     </div>
     <div class="bonus-row-actions">
+      <label class="row"><input type="checkbox" data-bonus-include="${esc(entry.id)}" aria-label="Include ${esc(entry.name)}" ${library.excluded.has(entry.id)?'':'checked'}> Include</label>
       <button type="button" data-bonus-sync="${esc(entry.id)}" aria-label="Sync ${esc(entry.name)}" title="Sync" ${entry.job||library.busy?'disabled':''}>${ic('refresh')}<span>Sync</span></button>
       <button type="button" data-bonus-unlink="${esc(entry.id)}" aria-label="Unlink ${esc(entry.name)}" title="Unlink" ${entry.job||library.busy?'disabled':''}>${ic('link')}<span>Unlink</span></button>
     </div>
@@ -15817,6 +15734,24 @@ function bindBonusFolders(panel,library){
   if(!canLinkFiles)chooseFiles.querySelector('span').textContent='Choose videos for this tab';
   const current=()=>library.owner===bonusLibraryOwner()&&bonusFolders===library;
   const render=()=>renderBonusFolders(app.querySelector('#bonus-library'),library);
+  const saveSelection=()=>ls.set('rq-watch-excluded:'+library.owner,[...library.excluded]);
+  panel.querySelector('[data-bonus-include="saved-copies"]').checked=!library.excluded.has('saved-copies');
+  panel.addEventListener('change',event=>{
+    const id=event.target.dataset.bonusInclude;
+    if(!id||!current())return;
+    if(event.target.checked)library.excluded.delete(id);else library.excluded.add(id);
+    saveSelection();
+  });
+  for(const button of panel.querySelectorAll('[data-bonus-select-all],[data-bonus-clear-all]')){
+    button.onclick=()=>{
+      if(!current())return;
+      const include=button.hasAttribute('data-bonus-select-all');
+      library.excluded=include?new Set():new Set(['saved-copies',...library.entries.map(entry=>entry.id)]);
+      saveSelection();
+      panel.querySelector('[data-bonus-include="saved-copies"]').checked=include;
+      render();
+    };
+  }
   status.textContent=canLink||canLinkFiles?''
     :'Selections last for this tab. Use Sync to choose the updated source.';
   panel.querySelector('#bonus-library-filter').addEventListener('input',()=>{
@@ -16756,7 +16691,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=48; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=49; // Keep in step with the app shell cache in sw.js.
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
 const UPD_AUTO_KEY='rq-auto-update-enabled';
 const updAutoOn=()=>ls.get(UPD_AUTO_KEY,false)===true;
@@ -26500,7 +26435,6 @@ else if(action==='helper-copy-cmd'){navigator.clipboard?.writeText(`"${MUSIC_HEL
     const feature=ADMIN_FEATURES.find(f=>f.key===b.dataset.v);
     if(!ISADMIN||!feature||(feature.manager&&!ANIME_MANAGER))return;
     ls.set(featKey(feature.key),!feat(feature.key));
-    if(feature.manager)refreshFolderQuizAccess();
     adminPage();app.querySelector(`[data-a="adm-feat"][data-v="${feature.key}"]`)?.focus({preventScroll:true});
   }
   else if(a==='adm-tab'){
@@ -26835,10 +26769,6 @@ function syncRefresh(ch){
   if(has(AIKEY)||Object.values(PROVS).some(v=>has(v.key)||has(v.mkey)))setAI();
   if(has(THEME_KEY)||has(THEME_MODE))applyTheme();
   if(has(CHAT_RETENTION)||ch.some(key=>key.includes(':chat-log:')))expireChatHistory();
-  if(has(featKey('unlimited-quiz'))&&ANIME_MANAGER){
-    refreshFolderQuizAccess();
-    if(VIEW==='admin')adminPage();else redrawAnimeTabs();
-  }
   if(ch.includes(TK_KEY)&&VIEW==='tracker'&&!TK.imp&&!TK.form)trackerPage();
   if(VIEW==='home')home();else if(VIEW==='proj'&&!NPFORM&&!EDP&&!NPT&&!MAN)projects();else if(VIEW==='settings')settings();else if(VIEW==='profile')profile();
   else if(VIEW==='overview'&&(projectChanged||ch.some(key=>key.endsWith(':test-date'))))overviewPage();
@@ -27216,7 +27146,7 @@ function ownerLinksMount(){
   grid.querySelectorAll('.own-grp').forEach(g=>g.addEventListener('toggle',()=>{if(OWNL.q)return;g.open?OWNL.shut.delete(g.dataset.g):OWNL.shut.add(g.dataset.g);ls.set('amlq-ownl-shut',[...OWNL.shut])}));
   apply();
 }
-let ISADMIN=false,ANIME_MANAGER=false,ADM={busy:false,rows:null,admins:new Set(),msg:'',show:false};
+let ISADMIN=false,ADM={busy:false,rows:null,admins:new Set(),msg:'',show:false};
 async function adminCheck(){
   ISADMIN=false;ANIME_MANAGER=false;
   document.body.classList.remove('is-admin');
@@ -27235,6 +27165,8 @@ async function adminCheck(){
   }
   if(VIEW==='settings')settings();
   if(ANIME_MANAGER){
+    updateNavigation();
+    if(VIEW==='games')gamesPage();
     checkDailyFolderSync();
     if(VIEW==='admin'){
       adminPage();
@@ -27296,17 +27228,17 @@ async function loadAnimeAccess(){
   }finally{animeAdmin.busy=false;refreshAnimeAdmin()}
 }
 async function setAnimeGrant(uid,allow){
-  if(!ANIME_MANAGER||!animeAdmin.ready||animeAdmin.busy||!uid||(!animeAdmin.allowed.has(uid)&&!animeAdmin.rows.some(row=>row.uid===uid)))return;
+  if(!ANIME_MANAGER||!animeAdmin.ready||animeAdmin.busy||!uid||uid===SY.user?.uid||(!animeAdmin.allowed.has(uid)&&!animeAdmin.rows.some(row=>row.uid===uid)))return;
   animeAdmin.busy=true;refreshAnimeAdmin();
   try{
     if(allow){await SY.fs.setDoc(animeAccessRef(uid),{granted:true,by:SY.user.uid,at:SY.fs.serverTimestamp()});animeAdmin.allowed.add(uid)}
     else{await SY.fs.deleteDoc(animeAccessRef(uid));animeAdmin.allowed.delete(uid)}
-    animeAdmin.msg=allow?'Smart Watch Folder access granted.':'Smart Watch Folder access removed.';
+    animeAdmin.msg=allow?'Quiz access granted.':'Quiz access removed.';
   }catch{animeAdmin.msg='Could not update access.'}
   finally{animeAdmin.busy=false;refreshAnimeAdmin()}
 }
 /* Restricted titles require an account grant. The former genre preset has been retired. */
-const folderQuizAllowed=()=>ANIME_MANAGER?feat('unlimited-quiz'):restrictedAnime.allowed;
+const folderQuizAllowed=()=>ANIME_MANAGER||restrictedAnime.allowed;
 const FOLDER_QUIZ_GENRES=new Set([12,49]);
 const safeAnimeRow=row=>!row?.isAdult&&!/^Rx/i.test(row?.rating||'')&&!row?.explicit_genres?.length&&!row?.genres?.some(g=>FOLDER_QUIZ_GENRES.has(g?.mal_id));
 function animeCatalogSource(value){
@@ -27482,7 +27414,7 @@ async function removeAppRegistration(uid){
 function animeAccountsPanel(){
   const accounts=new Map(animeAdmin.rows.map(row=>[row.uid,row]));
   for(const uid of animeAdmin.allowed)if(!accounts.has(uid))accounts.set(uid,{uid,name:'Unknown account'});
-  const hasAccess=uid=>uid===SY.user?.uid?feat('unlimited-quiz'):animeAdmin.allowed.has(uid);
+  const hasAccess=uid=>uid===SY.user?.uid||animeAdmin.allowed.has(uid);
   const accessCount=[...accounts.keys()].filter(hasAccess).length;
   const label=row=>JSON.stringify([(row.name||'Unnamed account').trim().toLowerCase(),maskEmail(row.email).toLowerCase()]);
   const counts=new Map();
@@ -27497,10 +27429,10 @@ function animeAccountsPanel(){
       <div class="adm-access-grid">${[...accounts.values()].map(row=>{
       const self=row.uid===SY.user?.uid,allowed=hasAccess(row.uid);
       const email=maskEmail(row.email),duplicate=counts.get(label(row))>1;
-      const action=self?'data-a="adm-feat" data-v="unlimited-quiz"':`data-a="adm-anime-grant" data-uid="${esc(row.uid)}" data-v="${allowed?'off':'on'}"`;
+      const action=`data-a="adm-anime-grant" data-uid="${esc(row.uid)}" data-v="${allowed?'off':'on'}"`;
       return `<div class="adm-access-card"><div class="adm-who"><b>${esc(row.name||'Unnamed account')}${self?' <span class="mut">(you)</span>':''}</b>
         ${email?`<span class="mut">${esc(email)}</span>`:''}${duplicate||!email?`<span class="mut adm-account-id"><code>${esc(row.uid)}</code></span>`:''}</div>
-        <button class="chip" ${action} ${animeAdmin.busy?'disabled':''}>${allowed?'Disallow':'Allow'}</button></div>`;
+        ${self?'<span class="mut">Owner</span>':`<button class="chip" ${action} ${animeAdmin.busy?'disabled':''}>${allowed?'Disallow':'Allow'}</button>`}</div>`;
     }).join('')||'<p class="mut">No registered accounts yet.</p>'}</div></details>`:''}</section>`;
 
 }
@@ -27993,7 +27925,18 @@ function enterApp(){
   const watchCode=/^#watch-live=([A-HJ-NP-Z2-9]{6})$/.exec(location.hash)?.[1];
   if(watchCode){
     history.replaceState(history.state,'',location.pathname+location.search);
-    landing();watchLiveJoin(watchCode);return;
+    landing();
+    if(bonusQuizOwner())watchLiveJoin(watchCode);
+    else if(SY.user&&!SY.user.isAnonymous){
+      const user=SY.user,{fs,db}=SY;
+      Promise.all([fs.getDocFromServer(fs.doc(db,'restrictedAnimeControl','manager')),
+        fs.getDocFromServer(fs.doc(db,'admins',user.uid))]).then(([manager,admin])=>{
+        if(SY.user===user&&manager.data()?.uid===user.uid&&admin.exists()){
+          ANIME_MANAGER=true;ISADMIN=true;updateNavigation();watchLiveJoin(watchCode);
+        }
+      }).catch(()=>{});
+    }
+    return;
   }
   if(VIEW==='live'&&liveGame?.joinOnly)return;
   const flash=sessionStorage.getItem('amlq-flash');

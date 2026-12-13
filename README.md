@@ -249,7 +249,7 @@ On the laptop, select the folders or files in **Smart Watch Folder → Watch**, 
 
 One room opens **Full videos** and **Compilation**. Use **Browse videos** to open folders or search by name. Double-tap the sides of the player to jump 10 seconds.
 
-To watch files from a Samsung T9 or another external SSD, connect and unlock the drive on the laptop. In desktop Chrome or Edge, use **Videos to include → Link folder** and select a video folder on the drive. Keep the drive connected while streaming. If it was unplugged, reconnect it and use **Refresh folders**. Use **Admin → Smart Watch Folder → Sync** if the browser asks for permission again.
+To watch files from a Samsung T9 or another external SSD, connect and unlock the drive on the laptop. In desktop Chrome or Edge, open **Smart Watch Folder → Settings → Link folder** and select a video folder on the drive. Use the **Include** checkbox to choose what to play or share. Keep the drive connected while streaming. If it was unplugged, reconnect it and choose **Sync** next to the folder.
 
 In **Compilation**, set the total and clip lengths under **New compilation**. **Save compilation** keeps the exact order and cuts in your phone's browser so you can replay them from a room that shares the source videos. Use **Save video** in the laptop player to export a standalone file.
 
