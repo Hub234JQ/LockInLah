@@ -11477,12 +11477,13 @@ async function mgSearchDex(q,opts={}){
     const a=m.attributes||{},al=a.links?.al;
     return {
       id:'md:'+m.id,mdId:m.id,alId:al&&/^\d+$/.test(String(al))?+al:0,src:'mangadex',title:mgDexTitle(a),
-      cover:mgDexCover(m),status:a.status||'',year:a.year||'',
+      cover:'',dexCover:mgDexCover(m),status:a.status||'',year:a.year||'',
       tags:(a.tags||[]).slice(0,5).map(t=>t.attributes?.name?.en).filter(Boolean),
       desc:(a.description?.en||Object.values(a.description||{})[0]||'').trim()
     };
   });
   await mgFillAniListCovers(items);
+  for(const it of items){if(!it.cover)it.cover=it.dexCover||'';delete it.dexCover}
   return items;
 }
 async function mgDoSearch(q,append=false){
