@@ -2433,8 +2433,9 @@ h3 small.mut{font-size:13px;font-weight:600;margin-left:6px}
 .obs-md pre{margin:0;padding:12px 14px;border-radius:11px;background:#0c111d;border:1px solid var(--line);overflow:auto;font-family:'JetBrains Mono',ui-monospace,Consolas,monospace;font-size:13px;line-height:1.55}
 .obs-md pre code{padding:0;border:0;background:transparent;font-size:inherit}
 .obs-md .obs-tbl-wrap{width:100%;overflow-x:auto;border-radius:10px;border:1px solid var(--line);background:var(--bg)}
-.obs-md table{width:max-content;min-width:100%;border-collapse:collapse;font-size:13.5px}
-.obs-md th,.obs-md td{padding:8px 12px;text-align:left;border-bottom:1px solid var(--line);border-right:1px solid color-mix(in srgb,var(--line) 60%,transparent);vertical-align:middle;white-space:nowrap;overflow-wrap:normal}
+.obs-md table{width:100%;border-collapse:collapse;font-size:13.5px}
+.obs-md th,.obs-md td{padding:8px 12px;text-align:left;border-bottom:1px solid var(--line);border-right:1px solid color-mix(in srgb,var(--line) 60%,transparent);vertical-align:top;white-space:normal;overflow-wrap:break-word;min-width:5.5em;line-height:1.45}
+@media(max-width:640px){.obs-md table{font-size:12.5px}.obs-md th,.obs-md td{padding:6px 8px;min-width:4.5em}}
 .obs-md th[data-obs-cell-line],.obs-md td[data-obs-cell-line]{cursor:text;min-width:44px}
 .obs-md th[data-obs-cell-line]:hover,.obs-md td[data-obs-cell-line]:hover{background:color-mix(in srgb,var(--co) 10%,transparent)}
 .obs-tbl-acts{display:flex;gap:6px;align-items:center;margin-top:4px}
