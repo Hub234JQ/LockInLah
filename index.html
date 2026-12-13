@@ -1614,20 +1614,25 @@ body.chat-open #menufab:not(.open){z-index:40}
 .music-settings-button svg{width:17px;height:17px}
 .music-pinned .music-panel-title{display:none}
 .music-pinned .music-compact-title{display:inline}
-.music-pinned .music-queue-section,.music-pinned .music-helper-video,.music-pinned .music-info,
-.music-pinned .mseek,.music-pinned #music-status,.music-pinned #music-watch{display:none}
-.music-pinned #music-body{padding:4px 10px 10px}
-.musicpanel.music-pinned .music-player{display:flex;align-items:center;gap:12px;min-height:44px;padding:0;margin:0;border:0;background:none}
-.music-pinned .music-art,.music-pinned .music-art-placeholder{flex:none;width:44px;height:44px;margin:0;border-radius:8px}
-.music-pinned .music-art[hidden]+.music-art-placeholder{display:grid;place-items:center;background:var(--bg);color:var(--mut);font-size:22px}
-.music-pinned .mctl{justify-content:flex-start;gap:6px;margin:0}
-.music-pinned .mbtn{width:36px;height:36px;min-height:0;padding:0}
-.music-pinned .mbtn.main{width:42px;height:42px}
+.music-pinned .mseek,.music-pinned #music-body,.music-cover-slot:empty,.music-controls-slot:empty{display:none}
+.musicpanel.music-pinned .calculator-head{display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:4px 8px;padding:6px 8px;background:none;border:0}
+.music-pinned .calculator-head h2::before{display:none}
+.music-pinned .music-cover-slot{grid-row:1/span 2}
+.music-pinned .music-art,.music-pinned .music-art-placeholder{width:36px;height:36px;margin:0;border-radius:7px}
+.music-pinned .music-art[hidden]+.music-art-placeholder{display:grid;place-items:center;background:var(--bg);color:var(--mut);font-size:18px}
+.music-pinned .music-controls-slot{grid-column:2/-1;grid-row:2;justify-self:center}
+.music-pinned .music-controls-slot:has(>#music-external-controls[hidden]){display:none}
+.music-pinned .mctl{gap:4px;margin:0}
+.music-pinned .mbtn,.music-pinned .mbtn.main{width:34px;height:34px;min-height:0;padding:0}
 .music-pinned .mbtn svg{width:16px;height:16px}
+.utility-dock.music-only{position:sticky;top:12px;bottom:auto;grid-column:1/-1;width:min(510px,calc(100% - 32px));max-height:none;overflow:visible;margin:12px calc(max(4vw,16px) + max(0px,(100% - 1040px)/2)) 0 auto}
+.study-layout.split>.utility-dock.music-only{margin-inline-end:0}
+.music-only .music-pinned .calculator-head{display:flex;gap:8px;cursor:default}
+.music-only .music-controls-slot{flex:none}
 @media(min-width:1180px){
   .utility-dock{top:14px;bottom:auto;max-height:calc(100dvh - 28px)}
-  body:has(.utility-dock>.tool-pinned:not([hidden])) .study-layout,
-  body:has(.utility-dock>.tool-pinned:not([hidden])) .music-video{margin-right:334px}
+  body:has(.utility-dock:not(.music-only)>.tool-pinned:not([hidden])) .study-layout,
+  body:has(.utility-dock:not(.music-only)>.tool-pinned:not([hidden])) .music-video{margin-right:334px}
 }
 @media(max-width:600px), (max-width:950px) and (max-height:500px) and (pointer:coarse){
   .utility-dock,.tool-pin-button,#music-mini,#music-panel,#music-video,#musicfab{display:none!important}
@@ -17442,7 +17447,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=58; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=59; // Keep in step with the app shell cache in sw.js.
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
 const UPD_AUTO_KEY='rq-auto-update-enabled';
 const updAutoOn=()=>ls.get(UPD_AUTO_KEY,false)===true;
@@ -23173,6 +23178,7 @@ function refreshUtilityOrder(){
   const dock=document.getElementById('utility-dock');
   if(!dock)return;
   const panels=[...dock.children].filter(panel=>!panel.hidden);
+  dock.classList.toggle('music-only',panels.length===1&&panels[0].id==='music-panel');
   panels.forEach((panel,index)=>{
     panel.querySelector('.utility-order').hidden=panels.length<2;
     panel.querySelector('[data-pin-move="-1"]').setAttribute('aria-disabled',index===0);
@@ -23183,7 +23189,7 @@ function utilityDock(){
   let dock=document.getElementById('utility-dock');
   if(dock)return dock;
   dock=document.createElement('aside');dock.className='utility-dock';dock.id='utility-dock';dock.setAttribute('aria-label','Pinned tools');
-  document.body.append(dock);
+  document.getElementById('study-layout').prepend(dock);
   /* drag a pinned tool by its title bar to put it above or below the others */
   dock.addEventListener('pointerdown',e=>{
     const head=e.target.closest('.calculator-head,.chd');
@@ -23263,9 +23269,23 @@ function toggleToolPin(panel){
   panel.querySelector('[data-tool-pin]').focus({preventScroll:true});
 }
 const musicIsPinned=()=>!!document.getElementById('music-panel')?.classList.contains('music-pinned');
+function layoutMusicPlayer(panel){
+  const player=panel.querySelector('.music-player');
+  if(!player)return;
+  const cover=panel.querySelector('.music-cover');
+  const controls=panel.querySelector('#music-external-controls');
+  if(panel.classList.contains('music-pinned')){
+    panel.querySelector('.music-cover-slot').append(cover);
+    panel.querySelector('.music-controls-slot').append(controls);
+  }else{
+    player.prepend(cover);
+    player.insertBefore(controls,player.querySelector('#music-status'));
+  }
+}
 function setMusicPinned(panel,pinned){
   panel.classList.toggle('music-pinned',pinned);
   dockUtilityPanel(panel,pinned);
+  layoutMusicPlayer(panel);
   const header=panel.querySelector('.calculator-head');
   header.title=pinned?'':'Drag to move. Double-click to put it back.';
   if(!pinned)panel._place();
@@ -23276,7 +23296,9 @@ function musicPanel(){
     panel=document.createElement('aside');panel.id='music-panel';panel.className='calculator musicpanel';panel.hidden=true;
     panel.setAttribute('role','dialog');panel.setAttribute('aria-label','Music');
     panel.innerHTML=`<header class="calculator-head">
+      <div class="music-cover-slot"></div>
       <h2 id="music-title"><span class="music-panel-title">Music</span><span class="music-compact-title" id="music-compact-title">Music</span></h2>
+      <div class="music-controls-slot"></div>
       <div class="tool-header-actions">
         <button class="chip music-settings-button" type="button" data-music-settings aria-label="Music settings" title="Music settings">${ic('gear')}</button>
         ${toolPinControls('Music')}
@@ -23354,9 +23376,12 @@ function drawMusic(){
   {const ms=document.querySelector('#music-sources .msrc-list');if(ms)ms.innerHTML=laptopMusicCard()+listenbrainzCard()}
   const box=document.getElementById('music-body');
   if(!MUSICOPEN||!box)return;
+  const panel=box.closest('.musicpanel');
   const video=box.querySelector('#music-helper-player iframe');
-  box.innerHTML=`<section class="zone music-player"><img id="music-art" class="music-art" alt="Cover of the song playing" hidden>
-      <span class="music-art-placeholder" aria-hidden="true">♪</span>
+  for(const slot of panel.querySelectorAll('.music-cover-slot,.music-controls-slot'))slot.replaceChildren();
+  box.innerHTML=`<section class="zone music-player"><div class="music-cover">
+      <img id="music-art" class="music-art" alt="Cover of the song playing" hidden>
+      <span class="music-art-placeholder" aria-hidden="true">♪</span></div>
       <div id="music-helper-video" class="music-helper-video" hidden>
         <div id="music-helper-player"></div>
         <div class="row"><button type="button" class="chip" id="music-helper-play" data-music="helper-video-play" hidden>Show video</button>
@@ -23390,6 +23415,7 @@ function drawMusic(){
       <button class="chip" id="music-follow-connected" data-music="follow-connected" type="button" hidden>Follow connected music</button>
       <input id="music-files" type="file" accept="audio/*,.mp3,.m4a,.wav,.flac,.ogg,.opus" multiple hidden></section>`;
   if(video)box.querySelector('#music-helper-player').append(video);
+  layoutMusicPlayer(panel);
   drawMusicSearch();
   updateMusicControls();
 }
