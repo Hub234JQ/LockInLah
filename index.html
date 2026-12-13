@@ -1304,6 +1304,10 @@ body.chat-open #menufab:not(.open){z-index:40}
 .folder-quiz-start p{margin:0}.bonus-source-toolbar[hidden]{display:none}
 .bonus-phone{border:1px solid var(--line);border-radius:12px;padding:0 12px;margin-top:10px;background:var(--bg)}
 .bonus-phone summary{cursor:pointer;padding:9px 0;font-weight:650}.bonus-phone[open]{padding-bottom:10px}
+.bonus-phone .row{margin-top:8px;flex-wrap:wrap}.bonus-phone .watch-phone-only{display:none}
+@media(max-width:600px), (max-width:950px) and (max-height:500px) and (pointer:coarse){
+  .bonus-phone .watch-laptop-only{display:none}.bonus-phone p.watch-phone-only{display:block}
+  .bonus-phone button.watch-phone-only{display:inline-flex}}
 .watch-live-body{padding:16px;display:grid;gap:10px}
 .watch-live-room.watch-live-viewing{width:min(68rem,calc(100% - 16px));max-height:calc(100dvh - 16px);overscroll-behavior:contain}
 .watch-live-room.watch-live-viewing .watch-live-body{padding:clamp(8px,2vw,18px)}
@@ -14652,7 +14656,7 @@ function watchLiveDialog(host){
           <div class="watch-live-tree"></div>
         </details>
         <div class="compilation-player">
-          <video playsinline preload="metadata" aria-label="Live Watch video"></video>
+          <video playsinline preload="auto" aria-label="Live Watch video"></video>
           <div class="compilation-controls" role="group" aria-label="Live Watch playback">
             <div class="compilation-readout"><span data-watch-position></span><span data-watch-time></span></div>
             <input type="range" aria-label="Playback position" min="0" max="0" value="0" step="any" disabled>
@@ -14743,7 +14747,10 @@ function watchLiveAttach(session,channel){
       let request;
       try{request=JSON.parse(event.data)}catch{return}
       if(request?.compile){await watchLiveBuild(session,request.compile);return}
-      if(channel.bufferedAmount>4*WATCH_BLOCK||session.sending>=12||!request||![request.id,request.file,request.offset,request.length].every(Number.isSafeInteger))return;
+      if(!request||![request.id,request.file,request.offset,request.length].every(Number.isSafeInteger))return;
+      if(session.sending>=12){
+        channel.send(JSON.stringify({fileUnavailable:request.id}));return;
+      }
       const file=session.files[request.file];
       if(!file||request.offset<0||request.length<1||request.length>WATCH_BLOCK||request.offset+request.length>file.size)return;
       session.sending++;
@@ -15128,19 +15135,34 @@ function watchLiveChunk(session,file,offset,length){
     catch(error){session.requests.delete(id);clearTimeout(timer);reject(error)}
   });
 }
+async function watchLiveRead(session,file,offset,length){
+  if(!Number.isSafeInteger(offset)||offset<0||!Number.isSafeInteger(length)||length<1||length>4*WATCH_BLOCK)
+    throw new Error('Invalid video range.');
+  if(length<=WATCH_BLOCK)return watchLiveChunk(session,file,offset,length);
+  const reads=[];
+  for(let i=0;i<length;i+=WATCH_BLOCK)reads.push(watchLiveChunk(session,file,offset+i,Math.min(WATCH_BLOCK,length-i)));
+  const blocks=await Promise.all(reads),result=new Uint8Array(length);
+  blocks.forEach((block,i)=>result.set(new Uint8Array(block),i*WATCH_BLOCK));
+  return result.buffer;
+}
 if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',event=>{
   const session=watchLive,port=event.ports[0],data=event.data;
   if(!port||data?.type!=='watch-live-file')return;
   const file=session&&!session.host&&session.viewer===data.viewer&&session.channel?.readyState==='open'&&session.catalog[data.file];
   if(!file){port.postMessage({error:true});port.close();return}
+  let cancelled=false;
   port.onmessage=async item=>{
+    if(item.data?.cancel){cancelled=true;port.close();return}
     try{
       const {offset,length}=item.data;
-      const bytes=await watchLiveChunk(session,data.file,offset,length);
-      port.postMessage({bytes},[bytes]);
-    }catch{port.postMessage({error:true});port.close()}
+      const read=()=>cancelled?null:watchLiveRead(session,data.file,offset,length);
+      const pending=(session.rangeQueue||Promise.resolve()).then(read);
+      session.rangeQueue=pending.catch(()=>{});
+      const bytes=await pending;
+      if(!cancelled)port.postMessage({bytes},[bytes]);
+    }catch{if(!cancelled){port.postMessage({error:true});port.close()}}
   };
-  port.postMessage({type:file.type,size:file.size});
+  port.postMessage({type:file.type,size:file.size,maxRead:4*WATCH_BLOCK});
 });
 function watchLiveWatchRoom(session,peer){
   let task=Promise.resolve();
@@ -15384,10 +15406,11 @@ window.addEventListener('pagehide',()=>watchLiveClose());
 function bonusPhoneHelp(){
   return `<details class="bonus-phone">
     <summary>${ic('play')} Watch on your phone</summary>
-    <p class="mut">Start Live Watch once on your laptop and keep its tab open. On your phone, connect with the same account.</p>
-    <div class="row"><button type="button" class="btn" id="watch-live-connect">Connect to laptop</button>
-      <button type="button" class="chip" id="watch-live-host" disabled>Start Live Watch</button>
-      <button type="button" class="chip" id="watch-live-join-button">Join with code</button></div>
+    <p class="mut watch-laptop-only">Start Live Watch here and keep this tab open. On your phone, connect with the same account.</p>
+    <p class="mut watch-phone-only">Sign in to the same account and connect to your laptop while it’s sharing.</p>
+    <div class="row"><button type="button" class="btn watch-phone-only" id="watch-live-connect">Connect to laptop</button>
+      <button type="button" class="btn watch-laptop-only" id="watch-live-host" disabled>Start Live Watch</button>
+      <button type="button" class="chip watch-phone-only" id="watch-live-join-button">Join with code</button></div>
   </details>`;
 }
 function bindBonusPhone(panel){
@@ -16733,7 +16756,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=47; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=48; // Keep in step with the app shell cache in sw.js.
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
 const UPD_AUTO_KEY='rq-auto-update-enabled';
 const updAutoOn=()=>ls.get(UPD_AUTO_KEY,false)===true;

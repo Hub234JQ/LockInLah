@@ -1,4 +1,4 @@
-const CACHE = 'revision-quiz-app-shell-v47';
+const CACHE = 'revision-quiz-app-shell-v48';
 const app = self.registration.scope;
 const index = new URL('./', app).href;
 const privacy = new URL('privacy.html', app).href;
@@ -38,11 +38,14 @@ async function watchStream(event,viewer,file){
   const client=event.clientId&&await self.clients.get(event.clientId);
   if(!client)return new Response(null,{status:410});
   const channel=new MessageChannel(),port=channel.port1;
+  let stopReceive;
   function receive(send){
     return new Promise((resolve,reject)=>{
-      const timer=setTimeout(()=>reject(new Error('Video request timed out.')),14000);
+      const end=()=>{clearTimeout(timer);stopReceive=null};
+      const timer=setTimeout(()=>{end();reject(new Error('Video request timed out.'))},14000);
+      stopReceive=()=>{end();reject(new Error('Video request cancelled.'))};
       port.onmessage=event=>{
-        clearTimeout(timer);
+        end();
         if(event.data?.error)reject(new Error('Video unavailable.'));
         else resolve(event.data);
       };
@@ -66,10 +69,11 @@ async function watchStream(event,viewer,file){
     port.close();
     return new Response(null,{status:rangeHeader?206:200,headers});
   }
+  const blockSize=info.maxRead===128*1024?info.maxRead:32*1024;
   let position=start,cancelled=false;
   const body=new ReadableStream({
     async pull(controller){
-      const length=Math.min(32*1024,end-position+1);
+      const length=Math.min(blockSize,end-position+1);
       try{
         const result=await receive(()=>port.postMessage({offset:position,length}));
         if(cancelled)return;
@@ -79,8 +83,8 @@ async function watchStream(event,viewer,file){
         if(position>end){port.close();controller.close()}
       }catch(error){port.close();if(!cancelled)controller.error(error)}
     },
-    cancel(){cancelled=true;port.close()}
-  });
+    cancel(){cancelled=true;port.postMessage({cancel:true});port.close();stopReceive?.()}
+  },{highWaterMark:2});
   return new Response(body,{status:rangeHeader?206:200,headers});
 }
 
