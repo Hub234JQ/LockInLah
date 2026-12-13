@@ -13825,7 +13825,7 @@ function mangaPage(){
 }
 /* ---------- Anime Watch (Stream-first AniList Browser, 2-Way Sync & In-Site Player) ---------- */
 const AW_LIB_KEY='amlq-aw-lib',AW_API_KEY='amlq-aw-api';
-const AW={tab:'browse',cat:'TRENDING_DESC',q:'',items:[],loaded:false,browseRequest:0,busy:false,err:'',sel:null,eps:[],epBusy:false,epErr:'',curEp:null,streamUrl:'',streamMode:'trailer',subDub:'sub',themes:[],alBusy:false,alMsg:'',ytId:'',ytList:'',apiTest:'',downloadUrl:'',episodeRequest:0,playRequest:0,playErr:'',sources:[],licensed:[],videoInput:'',localUrl:''};
+const AW={tab:'full',cat:'TRENDING_DESC',q:'',items:[],loaded:false,browseRequest:0,busy:false,err:'',sel:null,eps:[],epBusy:false,epErr:'',curEp:null,streamUrl:'',streamMode:'trailer',subDub:'sub',themes:[],alBusy:false,alMsg:'',ytId:'',ytList:'',apiTest:'',downloadUrl:'',episodeRequest:0,playRequest:0,playErr:'',sources:[],licensed:[],videoInput:'',localUrl:''};
 const awLib=()=>ls.get(AW_LIB_KEY,{});
 const awSaveLib=o=>ls.set(AW_LIB_KEY,o);
 function awWebUrl(value){
@@ -14825,12 +14825,14 @@ function animeWatchPage(){
     awBindVideoForm();
     return;
   }
-  const tabs=[['browse','Browse'],['full','Full anime'],['library','Library'],['history','History'],['streams','Settings']];
-  if(!tabs.some(([id])=>id===AW.tab))AW.tab='browse';
+  const hideBrowse=localStorage.getItem('amlq-aw-hide-browse')==='1';
+  const tabs=[['full','Watch'],...(hideBrowse?[]:[['browse','Browse']]),['library','Library'],['history','History'],['streams','Settings']];
+  if(!tabs.some(([id])=>id===AW.tab))AW.tab='full';
   let body='';
   if(AW.tab==='streams'){
     const alUser=String(ls.get(MG_AL_KEY,'')||'');
-    body=`${awPlayerHTML()}${awPlaybackStatusHTML()}<section class="zone aw-episode-options"><h3>Play a video</h3>${awVideoForm()}<div class="row">${awLocalVideoHTML()}</div></section>
+    body=`<section class="zone"><label class="row" style="gap:10px;align-items:center;cursor:pointer"><input type="checkbox" id="aw-hide-browse"${hideBrowse?' checked':''}><span><b>Hide the Browse tab</b><br><span class="mut" style="font-size:13px">Keeps Watch, Library and History only.</span></span></label></section>
+    ${awPlayerHTML()}${awPlaybackStatusHTML()}<section class="zone aw-episode-options"><h3>Play a video</h3>${awVideoForm()}<div class="row">${awLocalVideoHTML()}</div></section>
     <section class="zone"><h3 style="margin:0 0 6px">Private Stream Source (BYO API)</h3><p class="mut" style="margin:0 0 10px;font-size:13.5px">Optional: connect your own self-hosted Consumet-compatible anime API URL to stream full episodes in-site (saved privately to your account).</p><div class="row" style="gap:8px"><input id="aw-api-url" type="url" placeholder="https://your-private-stream-api.example.com" value="${esc(awApi())}" style="flex:1;min-width:180px"><button type="button" class="btn" data-a="aw-save-api">Save</button><button type="button" class="chip" data-a="aw-test-api">Test</button>${awApi()?'<button type="button" class="chip" data-a="aw-clear-api">Clear</button>':''}</div>${AW.apiTest?`<p class="mut" style="margin:8px 0 0">${esc(AW.apiTest)}</p>`:''}</section>`;
   }else if(AW.tab==='full'&&AW.watch){
     const w=AW.watch,eps=AW.watchEps||[],ci=eps.findIndex(e=>e.id===AW.ytId),cur=eps[ci],saved=awLib()['yt:'+w.id],nx=eps[ci+1],pv=ci>0?eps[ci-1]:null;
@@ -14856,7 +14858,7 @@ function animeWatchPage(){
     const faCur=[...fl,...(AW.ltList||[])].find(x=>x.id===AW.ytId),faSaved=faCur&&awLib()['yt:'+faCur.id];
     body=`${AW.ytId?awPlayerHTML()+awPlaybackStatusHTML():''}${faCur?`<div class="row aw-fa-now"><b>${esc(faCur.name)}${awPosLabel(faCur.id)?`<span class="mut" style="display:block;font-weight:400;font-size:13px">Last stopped: ${esc(awPosLabel(faCur.id))}</span>`:''}</b><button type="button" class="btn${faSaved?' alt':''}" data-a="aw-fa-lib" data-v="${esc(faCur.id)}">${faSaved?'★ In Library':'＋ Add to Library'}</button></div>`:''}
       <div class="kk-searchrow"><input id="aw-fa-q" type="search" maxlength="80" placeholder="Filter or search full anime" value="${esc(AW.faQ||'')}" aria-label="Search full anime"><button type="button" class="btn" data-a="aw-fa-search"${AW.faBusy?' disabled':''}>Search</button></div>
-      <p class="mut" style="margin:8px 0 12px;font-size:13px">Whole series in one video, free from official channels (Muse Asia, Ani-One and others). Turn on CC for subtitles.</p>
+      <p class="mut" style="margin:8px 0 12px;font-size:13px">Free anime from official YouTube channels (Muse Asia, Ani-One and others). Turn on CC for subtitles.</p>
       ${faBar}
       ${busyNow&&!src.length?`<p class="mut">${latest?'Finding the newest episodes…':'Loading full anime…'}</p>`:shown.length?`<div class="aw-fa-grid">${pageItems.map(x=>`<button type="button" class="aw-fa-card${AW.ytId===x.id?' on':''}" data-a="aw-fa-play" data-v="${esc(x.id)}" title="${esc(x.title)}"><span class="aw-fa-th"><img src="https://i.ytimg.com/vi/${esc(x.id)}/mqdefault.jpg" alt="" loading="lazy"><span class="aw-fa-len">${esc(x.len)}</span></span><b>${esc(x.name)}${x.ep?` · Ep ${x.ep}`:''}</b><span class="mut">${esc([x.ch,x.ago].filter(Boolean).join(' · '))}</span></button>`).join('')}</div>${pager}${busyNow?'<p class="mut">Loading more…</p>':''}`:`<p class="mut">${esc(AW.faErr||'No full anime found. Try another search.')}</p>`}`;
   }else if(AW.tab==='history'){
@@ -14878,6 +14880,7 @@ function animeWatchPage(){
   </div>`;
   bindMediaDirectory();
   awBindVideoForm();
+  const hb=document.getElementById('aw-hide-browse');if(hb)hb.onchange=()=>{localStorage.setItem('amlq-aw-hide-browse',hb.checked?'1':'0');animeWatchPage()};
   const fso=document.getElementById('aw-fa-sort');if(fso)fso.onchange=()=>{AW.faSort=fso.value;AW.faPage=0;animeWatchPage()};
   const fch=document.getElementById('aw-fa-ch');if(fch)fch.onchange=()=>{AW.faCh=fch.value;AW.faPage=0;animeWatchPage()};
   const fq=document.getElementById('aw-fa-q');
