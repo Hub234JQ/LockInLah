@@ -13027,8 +13027,9 @@ function mgActivityUpdates(lib){
 }
 const MEDIA_DIRECTORY={
   anime:{title:'Anime streaming sites',path:'anime'},
-  hentai:{title:'Hentai streaming sites',path:'hentai'},
-  reading:{title:'Hentai reading sites',path:'hentairead'},
+  hentai:{title:'Other streaming sites',path:'hentai'},
+  reading:{title:'Other reading sites',path:'hentairead'},
+  stores:{title:'Official stores'},
 };
 const mediaDirectoryKey=owner=>'rq-private-media-directory:'+owner;
 function readMediaDirectory(owner){
@@ -13041,19 +13042,21 @@ function mediaDirectoryHTML(kind){
   const rows=readMediaDirectory(owner)[kind];
   const links=(Array.isArray(rows)?rows:[]).flatMap(row=>{
     const url=awWebUrl(row?.url);
-    return url?.protocol==='https:'&&typeof row.name==='string'?[{name:row.name,url}]:[];
+    return url?.protocol==='https:'&&typeof row.name==='string'?[{name:row.name,url,description:typeof row.description==='string'?row.description:''}]:[];
   });
-  return `<section class="zone media-directory" data-media-directory data-directory-kind="${kind}" aria-labelledby="media-directory-title">
-    <div class="row media-directory-heading"><h3 id="media-directory-title">${category.title}</h3>${kind==='anime'?'':'<span class="mut">18+</span>'}</div>
-    <div class="row">
+  if(kind==='stores'&&!links.length)return '';
+  const cards=`<div class="media-directory-grid">${links.map(({name,url,description})=>`<a href="${esc(url.href)}" target="_blank" rel="noopener noreferrer" class="media-directory-link"><b>${esc(name)} ↗</b><small>${esc(description||url.hostname)}</small></a>`).join('')}</div>`;
+  return `<section class="zone media-directory" ${kind==='stores'?'':'data-media-directory'} data-directory-kind="${kind}" aria-labelledby="media-directory-title-${kind}">
+    <div class="row media-directory-heading"><h3 id="media-directory-title-${kind}">${category.title}</h3>${kind==='anime'?'':'<span class="mut">18+</span>'}</div>
+    ${kind==='stores'?`${cards}<div class="row"><button type="button" class="chip" data-a="mg-open-local">Open a local chapter</button></div>`:`<div class="row">
       <button type="button" class="chip" data-media-choose>Import EverythingMoe workbook</button><input data-media-file type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
       <a class="chip" href="https://everythingmoe.com/section/${category.path}" target="_blank" rel="noopener noreferrer">Open EverythingMoe ↗</a>
       ${kind==='reading'?'<button type="button" class="chip" data-a="mg-open-local">Open a local chapter</button>':''}
     </div>
     <p class="mut" data-media-status role="status">${links.length?`${links.length} saved in this browser. Sites open in a new tab.`:'Import your workbook to browse its links here.'}</p>
     ${links.length?`<input type="search" data-media-filter aria-label="Find a site" placeholder="Find a site">
-      <div class="media-directory-grid">${links.map(({name,url})=>`<a href="${esc(url.href)}" target="_blank" rel="noopener noreferrer" class="media-directory-link"><b>${esc(name)} ↗</b><small>${esc(url.hostname)}</small></a>`).join('')}</div>
-      <p class="mut" data-media-empty hidden>No sites match.</p>`:''}
+      ${cards}
+      <p class="mut" data-media-empty hidden>No sites match.</p>`:''}`}
   </section>`;
 }
 function bindMediaDirectory(){
@@ -13366,7 +13369,7 @@ function mangaPage(){
       <p class="mut" id="mg-source-empty" hidden>No sources match.</p>
       <div id="mg-source-pages" class="row" hidden>
         <button type="button" class="chip" data-source-step="-1">Previous</button><span role="status"></span><button type="button" class="chip" data-source-step="1">Next</button>
-      </div>${mediaDirectoryHTML('reading')}`;
+      </div>${mediaDirectoryHTML('reading')}${mediaDirectoryHTML('stores')}`;
     }
   }
 
@@ -14310,7 +14313,7 @@ function animeWatchPage(){
     return;
   }
   const tabs=[['browse','Browse'],['library','Library'],['airing','Airing'],['streams','Streams']];
-  if(bonusQuizOwner())tabs.push(['hentai','Hentai']);
+  if(bonusQuizOwner())tabs.push(['hentai','Other']);
   if(!tabs.some(([id])=>id===AW.tab))AW.tab='browse';
   let body='';
   if(AW.tab==='hentai'){
@@ -17858,7 +17861,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=62; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=63; // Keep in step with the app shell cache in sw.js.
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
 const UPD_AUTO_KEY='rq-auto-update-enabled';
 const updAutoOn=()=>ls.get(UPD_AUTO_KEY,false)===true;

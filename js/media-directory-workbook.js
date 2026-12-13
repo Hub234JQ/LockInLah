@@ -2,6 +2,9 @@ const categories = new Map([
   ['anime streaming', 'anime'],
   ['hentai streaming', 'hentai'],
   ['hentai reading', 'reading'],
+  ['other streaming', 'hentai'],
+  ['other reading', 'reading'],
+  ['official stores', 'stores'],
 ]);
 
 function workbookXML(zip, path) {
@@ -69,11 +72,12 @@ export async function readMediaDirectoryWorkbook(file, JSZip) {
         const url = new URL(row.get(headers['destination url']));
         if (url.protocol !== 'https:' || url.username || url.password || seen.has(url.href)) return [];
         seen.add(url.href);
-        return [{ name: name.slice(0, 120), url: url.href }];
+        const description = row.get(headers.description);
+      return [{ name: name.slice(0, 120), url: url.href, ...(description ? { description: description.slice(0, 160) } : {}) }];
       } catch { return []; }
     });
   }
   if (!Object.values(results).some(rows => rows.length))
-    throw new Error('No Anime Streaming, Hentai Streaming or Hentai Reading links were found.');
+    throw new Error('No supported streaming, reading or store links were found.');
   return results;
 }
