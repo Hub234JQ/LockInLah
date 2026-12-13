@@ -2682,6 +2682,10 @@ h3 small.mut{font-size:13px;font-weight:600;margin-left:6px}
 .mg-setup code{font-size:12px;background:var(--bg);padding:2px 6px;border-radius:5px;border:1px solid var(--line)}
 .mg-setup-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .mg-setup-row input{flex:1;min-width:160px}
+.mg-other-providers{margin-top:10px}
+.mg-other-providers summary{cursor:pointer}
+.mg-other-providers label{display:block;margin-top:8px}
+.mg-other-providers input{width:100%;margin-top:4px}
 .mg-r-drawer{position:fixed;top:60px;left:12px;bottom:76px;z-index:1220;width:min(310px,calc(100vw - 24px));background:rgba(20,22,32,.96);color:#fff;border:1px solid rgba(255,255,255,.14);border-radius:16px;padding:8px;box-shadow:0 18px 44px rgba(0,0,0,.65);backdrop-filter:blur(12px);overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:4px}
 .mg-r-drawer button{all:unset;box-sizing:border-box;flex:none;cursor:pointer;padding:10px 12px;min-height:40px;border-radius:10px;font-size:13.5px;line-height:1.3;color:#fff;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mg-r-drawer button:hover{background:rgba(255,255,255,.1)}
@@ -11336,7 +11340,7 @@ async function mgOtherFetch(config,params,signal){
   }).catch(()=>{throw new Error('Could not connect to the private Worker. Check the deployed URL and try again.')});
   if(response.status===401||response.status===403)throw new Error('The Worker rejected this connection. Deploy the code from this browser again.');
   if(params.op==='image'){
-    if(response.status===400)throw new Error('Update the private Worker from Connection to load this page.');
+    if(response.status===400)throw new Error('Update the Other Worker from Manga → More to load this page.');
     if(!response.ok||!/^image\//i.test(response.headers.get('Content-Type')||''))throw new Error('The provider did not return this page image.');
     return response.blob();
   }
@@ -11346,7 +11350,7 @@ async function mgOtherFetch(config,params,signal){
 }
 async function mgOtherSearch(q,append){
   const owner=mgOtherOwner(),config=mgOtherConfig(owner),mode=MG.browseMode,request=++mgOtherRequest;
-  if(!owner||!config.endpoint||MG.otherSetup){mangaPage();return}
+  if(!owner||!config.endpoint){mangaPage();return}
   if(!append){MG.q=q;MG.results=[];MG.otherPage=1;MG.hasMore=false}
   const page=MG.otherPage||1,format=MG.otherFormat||'primary';
   const serial=format==='serial',origin=serial?config.additional:config.provider;
@@ -11392,26 +11396,30 @@ function mgOtherSetupHTML(config){
   const reading=readMediaDirectory(mgOtherOwner()).reading;
   const providers=Array.isArray(reading)?reading.filter(row=>awWebUrl(row?.url)?.protocol==='https:'):[];
   const draft=ls.get(mgOtherKey(mgOtherOwner(),'draft'),{});
-  return `<section class="mg-setup">
-    <h3>Connect Other</h3>
-    <p class="mut">Copy the code into a new <a href="https://dash.cloudflare.com/" target="_blank" rel="noopener noreferrer">Cloudflare Worker</a> and deploy it. Then paste the Worker URL below.</p>
-    <div class="mg-setup-row">
-      <label for="mg-other-provider">First catalog homepage</label>
-      <input type="url" id="mg-other-provider" list="mg-other-providers" placeholder="Paste the first provider’s HTTPS homepage" value="${esc(draft.provider||config.provider||'')}">
-      <datalist id="mg-other-providers">${providers.map(row=>`<option value="${esc(row.url)}">${esc(row.name)}</option>`).join('')}</datalist>
+  return `<section class="mg-setup" id="mg-other-worker-settings">
+    <div class="mg-more-top">
+      <b>Private catalog setup</b>
+      <button type="button" class="chip" data-a="mg-other-setup">Close</button>
     </div>
+    <p class="mut">Deploy the copied code in your <a href="https://dash.cloudflare.com/" target="_blank" rel="noopener noreferrer">Cloudflare Worker</a>, then save its URL here.</p>
     <div class="mg-setup-row">
-      <label for="mg-other-additional">Second catalog homepage (optional)</label>
-      <input type="url" id="mg-other-additional" list="mg-other-providers" placeholder="Paste the second provider’s HTTPS homepage" value="${esc(draft.additional??config.additional??'')}">
+      <input type="url" id="mg-other-endpoint" aria-label="Private Worker URL" placeholder="https://your-worker.workers.dev" value="${esc(config.endpoint||'')}">
+      <button type="button" class="btn" data-a="mg-other-connect">Save</button>
       <button type="button" class="btn alt" data-a="mg-other-copy">Copy Worker code</button>
       <button type="button" class="chip" data-a="mg-other-rotate">Copy with fresh key</button>
     </div>
+    <details class="mg-other-providers"${config.provider||draft.provider?'':' open'}>
+      <summary>Catalog homepages</summary>
+      <label for="mg-other-provider">First catalog homepage</label>
+      <input type="url" id="mg-other-provider" list="mg-other-providers" placeholder="Paste the first provider’s HTTPS homepage" value="${esc(draft.provider||config.provider||'')}">
+      <datalist id="mg-other-providers">${providers.map(row=>`<option value="${esc(row.url)}">${esc(row.name)}</option>`).join('')}</datalist>
+      <label for="mg-other-additional">Second catalog homepage (optional)</label>
+      <input type="url" id="mg-other-additional" list="mg-other-providers" placeholder="Paste the second provider’s HTTPS homepage" value="${esc(draft.additional??config.additional??'')}">
+    </details>
     <div class="mg-setup-row">
-      <input type="url" id="mg-other-endpoint" aria-label="Private Worker URL" placeholder="https://your-worker.workers.dev" value="${esc(config.endpoint||'')}">
-      <button type="button" class="btn" data-a="mg-other-connect">Connect</button>
-      ${config.endpoint?'<button type="button" class="chip" data-a="mg-other-setup">Back to catalog</button>':''}
+      <span class="mut" id="mg-other-status" role="status">${esc(MG.otherSetupMsg||'')}</span>
+      ${config.endpoint?'<button type="button" class="chip" data-a="mg-pick-src" data-v="other">Open catalog</button>':''}
     </div>
-    <p class="mut" id="mg-other-status" role="status"></p>
   </section>`;
 }
 async function mgOtherSetupAction(action,button){
@@ -11452,7 +11460,8 @@ async function mgOtherSetupAction(action,button){
       }));
       if(owner!==mgOtherOwner()||!status.isConnected)return;
       ls.set(key,config);ls.set(draftKey,{});
-      MG.otherSetup=false;MG.otherFormat='primary';mgDoSearch('');
+      MG.otherFormat='primary';MG.otherSetupMsg='Connected. Open the catalog to read.';
+      mangaPage();
     }
   }catch(error){if(status.isConnected)status.textContent=error.message}
   finally{button.disabled=false}
@@ -13427,6 +13436,7 @@ function mangaPage(){
     </div>`;
   }else if(MG.tab==='more'){
     const cfg=mgCfg();
+    const otherWorker=mgOtherOwner()?mgOtherConfig():null;
     body=`<div class="mg-more-list">
       <div class="mg-more-stack">
       <section class="mg-more-row" aria-labelledby="mg-backups-title">
@@ -13472,6 +13482,13 @@ function mangaPage(){
         </div>
         ${setupBox}
       </div>
+      ${otherWorker?`<div class="mg-more-row" id="mg-other-worker">
+        <div class="mg-more-top">
+          <div><b>Other Worker</b><div class="mut" style="font-size:12.5px;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${otherWorker.endpoint?'Connected · '+esc(otherWorker.endpoint.replace(/^https:\/\//,'')):'Not configured'}</div></div>
+          <button type="button" class="chip" data-a="mg-other-setup" aria-expanded="${!!MG.otherSetup}">Configure</button>
+        </div>
+        ${MG.otherSetup?mgOtherSetupHTML(otherWorker):''}
+      </div>`:''}
       ${(()=>{const dls=Object.entries(mgDlIdx()).sort((a,b)=>(b[1].at||0)-(a[1].at||0));const mb=(dls.reduce((s,[,v])=>s+(v.size||0),0)/1048576).toFixed(1);if(!dls.length)return '';return `<div class="mg-more-row">
         <div class="mg-more-top">
           <div><b>Downloads</b><div class="mut" style="font-size:12.5px;margin-top:2px">${dls.length?`${dls.length} chapter${dls.length===1?'':'s'} · ${mb} MB saved on this device`:'Tap ↓ on any chapter to save it for offline reading.'}</div></div>
@@ -13497,7 +13514,11 @@ function mangaPage(){
     const sObj=mgAllSources().find(x=>x.id===MG.activeSrc)||MG_BUILTIN_SOURCES[0];
     headTitle=sObj.name;
     const other=MG.activeSrc==='other',connection=other?mgOtherConfig():null;
-    if(other&&(!connection.endpoint||MG.otherSetup))body=mgOtherSetupHTML(connection);
+    if(other&&!connection.endpoint)body=`<div class="mg-err-box">
+      <b>Connect your Other Worker</b>
+      <p class="mut">Set up your private connection in Manga → More.</p>
+      <button type="button" class="btn" data-a="mg-other-setup">Configure</button>
+    </div>`;
     else body=`${connection?.additional?`<div class="mg-subtabs" role="group" aria-label="Other catalog">
       ${[['primary',connection.provider],['serial',connection.additional]].map(([format,origin])=>`<button type="button" class="${(MG.otherFormat||'primary')===format?'on':''}" data-a="mg-other-format" data-v="${format}" aria-pressed="${(MG.otherFormat||'primary')===format}">${esc(new URL(origin).hostname.replace(/^www\./,''))}</button>`).join('')}
     </div>`:''}<form class="mg-search" id="mg-search-form">
@@ -14648,6 +14669,7 @@ function mangaAction(a,b){
   else if(a==='mg-pick-src'||a==='mg-pick-lat'){
     if(v==='other'&&!mgOtherOwner())return;
     mgOtherReset();
+    MG.tab='browse';MG.browseTab='sources';MG.otherSetup=false;
     MG.activeSrc=v;MG.source=v;MG.browseMode=a==='mg-pick-lat'?'latest':'popular';MG.q='';
     if(v!=='other')ls.set(MG_LASTSRC_KEY,v);
     mgPush('src');
@@ -14658,9 +14680,12 @@ function mangaAction(a,b){
   }
   else if(a==='mg-other-copy'||a==='mg-other-rotate'||a==='mg-other-connect'){mgOtherSetupAction(a,b)}
   else if(a==='mg-other-setup'&&mgOtherOwner()){
-    MG.otherSetup=!MG.otherSetup;
-    if(MG.otherSetup){mgOtherRequest++;MG.busy=false;MG.moreBusy=false;mangaPage()}
-    else mgDoSearch(MG.q);
+    const fromMore=MG.tab==='more';
+    if(!fromMore){mgOtherReset();MG.tab='more';MG.setupOpen=false}
+    MG.otherSetup=fromMore?!MG.otherSetup:true;
+    MG.otherSetupMsg='';
+    mangaPage();
+    if(!fromMore)document.getElementById('mg-other-worker')?.scrollIntoView({block:'nearest'});
   }
   else if(a==='mg-bmode'){MG.browseMode=v;mgDoSearch(MG.q)}
   else if(a==='mg-more'){mgDoSearch(MG.q,true)}
@@ -18094,7 +18119,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=67; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=68; // Keep in step with the app shell cache in sw.js.
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
 const UPD_AUTO_KEY='rq-auto-update-enabled';
 const updAutoOn=()=>ls.get(UPD_AUTO_KEY,false)===true;
