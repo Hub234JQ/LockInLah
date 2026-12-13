@@ -245,7 +245,9 @@ Use **Space** to play or pause and **←** or **→** to skip 10 seconds across 
 
 ### Watch a computer folder on your phone
 
-On the laptop, select the folders or files in **Smart Watch Folder → Watch → Watch on your phone**, then choose **Start Live Watch**. Sign in to the same account on your phone and scan the QR code or enter the room code. One room opens **Full videos** and **Compilation**. Use **Browse videos** to open folders or search by name. Double-tap the sides of the player to jump 10 seconds.
+On the laptop, select the folders or files in **Smart Watch Folder → Watch**, then choose **Watch on your phone → Start Live Watch**. On your phone, sign in to the same account and choose **Watch on your phone → Connect to laptop**. If several laptops are available, the last one used appears first. You can leave playback and reconnect while the laptop stays awake and its sharing tab stays open. A QR code and manual room code are also available.
+
+One room opens **Full videos** and **Compilation**. Use **Browse videos** to open folders or search by name. Double-tap the sides of the player to jump 10 seconds.
 
 In **Compilation**, set the total and clip lengths under **New compilation**. **Save compilation** keeps the exact order and cuts in your phone's browser so you can replay them from a room that shares the source videos. Use **Save video** in the laptop player to export a standalone file.
 
