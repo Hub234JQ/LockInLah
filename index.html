@@ -145,7 +145,7 @@ h1:focus,h2:focus,h3:focus,[tabindex="-1"]:focus{outline:none}.start-timer b{dis
   .aw-watch-top{margin:0 0 10px}
   .aw-watch-info{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:12px 0 16px}.aw-watch-t{flex:1;min-width:200px}.aw-watch-t h3{margin:0 0 4px;font-size:20px;line-height:1.25}.aw-watch-t p{margin:0;font-size:13.5px}
   .aw-watch-acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-  .aw-fa-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 14px}.aw-fa-seg{display:flex;gap:6px;margin-right:auto}.aw-fa-bar select{min-height:38px;max-width:180px}
+  .aw-fa-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 14px}.aw-fa-seg{display:flex;gap:6px;margin-right:auto}.aw-fa-bar select{min-height:38px;max-width:180px}.aw-list-q{flex:1;min-width:160px;min-height:38px}
   .aw-fa-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
   @media(max-width:1100px){.aw-fa-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}@media(max-width:860px){.aw-fa-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
   .aw-pager{display:flex;align-items:center;justify-content:center;gap:12px;margin:16px 0 4px}
@@ -13956,6 +13956,23 @@ function awWatch(x,full){
   awPlayVideoInput('https://www.youtube.com/watch?v='+w.id);window.scrollTo(0,0);
   void awLoadWatchEps(w);
 }
+function awListBar(k,sorts,filters){
+  const q=AW[k+'Q']||'',so=AW[k+'Sort']||sorts[0][0],f=AW[k+'F']||'';
+  return `<div class="aw-fa-bar"><input id="aw-${k}-q" class="aw-list-q" type="search" placeholder="Filter by name" value="${esc(q)}" aria-label="Filter by name">
+    <select id="aw-${k}-f" aria-label="Show">${filters.map(([v,l])=>`<option value="${v}"${f===v?' selected':''}>${l}</option>`).join('')}</select>
+    <select id="aw-${k}-sort" aria-label="Sort">${sorts.map(([v,l])=>`<option value="${v}"${so===v?' selected':''}>${l}</option>`).join('')}</select></div>`;
+}
+function awListApply(k,list,get){
+  const q=(AW[k+'Q']||'').trim().toLowerCase(),f=AW[k+'F']||'',so=AW[k+'Sort']||'new';
+  let out=list.filter(x=>{const g=get(x);if(q&&!g.title.toLowerCase().includes(q))return false;if(f==='prog')return g.pc>0&&g.pc<90;if(f==='new')return !g.pc;if(f==='done')return g.pc>=90;return true});
+  const by={new:(a,b)=>get(b).at-get(a).at,old:(a,b)=>get(a).at-get(b).at,az:(a,b)=>get(a).title.localeCompare(get(b).title),most:(a,b)=>get(b).pc-get(a).pc}[so];
+  return by?[...out].sort(by):out;
+}
+function awCardHTML(a,v,img,title,sub,vid){
+  const p=vid?awPos(vid):{},pc=p.d?Math.min(100,p.t/p.d*100):0;
+  return `<button type="button" class="aw-fa-card" data-a="${a}" data-v="${esc(v)}" title="${esc(title)}"><span class="aw-fa-th">${img?`<img src="${esc(img)}" alt="" loading="lazy">`:''}${p.t?`<span class="aw-fa-len">${esc(awFmt(p.t))}${p.d?' / '+esc(awFmt(p.d)):''}</span>`:''}${pc?`<span class="aw-prog"><i style="width:${pc.toFixed(1)}%"></i></span>`:''}</span><b>${esc(title)}</b><span class="mut">${esc(sub)}</span></button>`;
+}
+const AW_LIST_SORTS=[['new','Recent'],['old','Oldest'],['az','A–Z'],['most','Most watched']],AW_LIST_FILTERS=[['','All'],['prog','In progress'],['new','Not started'],['done','Finished']];
 async function awLoadLatest(){
   const px=mgProxy();AW.ltLoaded=true;if(!px)return;
   AW.ltBusy=true;if(VIEW==='anime-watch')animeWatchPage();
@@ -14862,12 +14879,15 @@ function animeWatchPage(){
       ${faBar}
       ${busyNow&&!src.length?`<p class="mut">${latest?'Finding the newest episodes…':'Loading full anime…'}</p>`:shown.length?`<div class="aw-fa-grid">${pageItems.map(x=>`<button type="button" class="aw-fa-card${AW.ytId===x.id?' on':''}" data-a="aw-fa-play" data-v="${esc(x.id)}" title="${esc(x.title)}"><span class="aw-fa-th"><img src="https://i.ytimg.com/vi/${esc(x.id)}/mqdefault.jpg" alt="" loading="lazy"><span class="aw-fa-len">${esc(x.len)}</span></span><b>${esc(x.name)}${x.ep?` · Ep ${x.ep}`:''}</b><span class="mut">${esc([x.ch,x.ago].filter(Boolean).join(' · '))}</span></button>`).join('')}</div>${pager}${busyNow?'<p class="mut">Loading more…</p>':''}`:`<p class="mut">${esc(AW.faErr||'No full anime found. Try another search.')}</p>`}`;
   }else if(AW.tab==='history'){
-    const h=awHist();
-    body=h.length?`<div class="row" style="justify-content:space-between;align-items:center;margin:0 0 10px"><p class="mut" style="margin:0">Recently watched on this device</p><button type="button" class="chip" data-a="aw-hist-clear">Clear</button></div><div class="aw-fa-grid">${h.map((x,i)=>{const p=awPos(x.vid),pc=p.d?Math.min(100,p.t/p.d*100):0,yt=String(x.m.id).startsWith('yt:');return `<button type="button" class="aw-fa-card" data-a="aw-hist-open" data-v="${i}" title="${esc(x.m.title)}"><span class="aw-fa-th"><img src="${esc(yt?'https://i.ytimg.com/vi/'+x.vid+'/mqdefault.jpg':x.m.cover||'https://i.ytimg.com/vi/'+x.vid+'/mqdefault.jpg')}" alt="" loading="lazy">${p.t?`<span class="aw-fa-len">${esc(awFmt(p.t))}${p.d?' / '+esc(awFmt(p.d)):''}</span>`:''}${pc?`<span class="aw-prog"><i style="width:${pc.toFixed(1)}%"></i></span>`:''}</span><b>${esc(awSeriesName(x.m.title))}</b><span class="mut">${esc([awEpAt(x.vid)?'Ep '+awEpAt(x.vid):x.lbl,awAgo(x.at)].filter(Boolean).join(' · '))}</span></button>`}).join('')}</div>`
+    const h=awHist(),hp=x=>{const p=awPos(x.vid);return{title:awSeriesName(x.m.title),at:x.at||0,pc:p.d?p.t/p.d*100:0}};
+    const hs=awListApply('h',h.map((x,i)=>({...x,i})),hp);
+    body=h.length?`<div class="row" style="justify-content:space-between;align-items:center;margin:0 0 10px"><p class="mut" style="margin:0">Recently watched on this device</p><button type="button" class="chip" data-a="aw-hist-clear">Clear</button></div>${awListBar('h',AW_LIST_SORTS,AW_LIST_FILTERS)}${hs.length?`<div class="aw-fa-grid">${hs.map(x=>{const yt=String(x.m.id).startsWith('yt:');return awCardHTML('aw-hist-open',x.i,yt?'https://i.ytimg.com/vi/'+x.vid+'/mqdefault.jpg':x.m.cover||'https://i.ytimg.com/vi/'+x.vid+'/mqdefault.jpg',awSeriesName(x.m.title),[awEpAt(x.vid)?'Ep '+awEpAt(x.vid):x.lbl,awAgo(x.at)].filter(Boolean).join(' · '),x.vid)}).join('')}</div>`:'<p class="mut">Nothing matches.</p>'}`
       :'<div class="zone" style="text-align:center;padding:28px 16px"><p class="mut" style="margin:0">Nothing watched yet. Episodes you play will show up here.</p></div>';
   }else if(AW.tab==='library'){
-    const list=Object.values(lib);
-    body=list.length?`<div class="aw-grid">${list.map(m=>`<button type="button" class="aw-card" data-a="aw-open-lib" data-v="${m.id}"><div class="aw-cover">${m.cover?`<img src="${esc(m.cover)}" alt="" loading="lazy">`:''}<span class="aw-ep-badge">${m.yt?(awEpAt(m.yt)?'Ep '+awEpAt(m.yt):'New'):`Ep ${m.progress||0}${m.episodes?'/'+m.episodes:''}`}</span></div><div class="aw-meta"><b>${esc(m.title)}</b><small>${m.yt?esc(awPos(m.yt).t?'Stopped at '+awFmt(awPos(m.yt).t):'Not started'):esc(m.status||'Watching')}</small></div></button>`).join('')}</div>`:`<section class="zone" style="text-align:center;padding:26px"><p class="mut" style="margin:0 0 10px">Your anime library is empty. Browse anime or sync your AniList list in <b>Streams</b>.</p><button type="button" class="btn" data-a="aw-tab" data-v="browse">Browse Anime</button></section>`;
+    const list=Object.values(lib),hist=awHist();
+    const lp=m=>{const vid=m.yt||'',p=vid?awPos(vid):{},hx=hist.find(x=>x.m.id===m.id||x.vid===vid);return{title:awSeriesName(m.title),at:hx?.at||0,pc:vid?(p.d?p.t/p.d*100:0):(m.episodes?(m.progress||0)/m.episodes*100:(m.progress?1:0))}};
+    const ls2=awListApply('lib',list,lp);
+    body=list.length?`${awListBar('lib',AW_LIST_SORTS,AW_LIST_FILTERS)}${ls2.length?`<div class="aw-fa-grid">${ls2.map(m=>{const vid=m.yt||'',hx=hist.find(x=>x.m.id===m.id||x.vid===vid),ep=vid?(awEpAt(vid)||m.ep||0):0;return awCardHTML('aw-open-lib',m.id,vid?'https://i.ytimg.com/vi/'+vid+'/mqdefault.jpg':m.cover,awSeriesName(m.title),[vid?(ep?'Ep '+ep:(awPos(vid).t?'':'Not started')):`Ep ${m.progress||0}${m.episodes?'/'+m.episodes:''}`,hx?awAgo(hx.at):''].filter(Boolean).join(' · '),vid)}).join('')}</div>`:'<p class="mut">Nothing matches.</p>'}`:`<section class="zone" style="text-align:center;padding:26px"><p class="mut" style="margin:0 0 10px">Your library is empty. Tap <b>＋ Library</b> on any anime to save it here.</p><button type="button" class="btn" data-a="aw-tab" data-v="full">Find anime</button></section>`;
   }else{
     if(!AW.loaded)awLoadBrowse();
     const cats=AW.tab==='browse'?`<div class="row" style="gap:6px;flex-wrap:wrap">${[['TRENDING_DESC','Trending'],['AIRING','Airing now'],['POPULARITY_DESC','Popular'],['SCORE_DESC','Top Rated']].map(([k,l])=>`<button type="button" class="chip${AW.cat===k&&!AW.q?' on':''}" data-a="aw-cat" data-v="${k}">${l}</button>`).join('')}</div>`:'';
@@ -14881,6 +14901,11 @@ function animeWatchPage(){
   bindMediaDirectory();
   awBindVideoForm();
   const hb=document.getElementById('aw-hide-browse');if(hb)hb.onchange=()=>{localStorage.setItem('amlq-aw-hide-browse',hb.checked?'1':'0');animeWatchPage()};
+  for(const k of ['h','lib']){
+    const q=document.getElementById('aw-'+k+'-q');if(q)q.oninput=()=>{AW[k+'Q']=q.value;const pos=q.selectionStart;animeWatchPage();const n=document.getElementById('aw-'+k+'-q');n.focus();n.setSelectionRange(pos,pos)};
+    const so=document.getElementById('aw-'+k+'-sort');if(so)so.onchange=()=>{AW[k+'Sort']=so.value;animeWatchPage()};
+    const f=document.getElementById('aw-'+k+'-f');if(f)f.onchange=()=>{AW[k+'F']=f.value;animeWatchPage()};
+  }
   const fso=document.getElementById('aw-fa-sort');if(fso)fso.onchange=()=>{AW.faSort=fso.value;AW.faPage=0;animeWatchPage()};
   const fch=document.getElementById('aw-fa-ch');if(fch)fch.onchange=()=>{AW.faCh=fch.value;AW.faPage=0;animeWatchPage()};
   const fq=document.getElementById('aw-fa-q');
