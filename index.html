@@ -10376,7 +10376,7 @@ app.addEventListener('click',e=>{
   if(a==='rh-sfx'){RH.sfx=!RH.sfx;ls.set('amlq-rh-sfx',RH.sfx);return arcPage()}
   if(a==='rh-off'){RH.offset=v==='reset'?0:Math.max(-150,Math.min(150,RH.offset+Number(v)));ls.set('amlq-rh-off',RH.offset);return arcPage()}
   if(a==='rh-pick'){const t=RH.results?.[+v];if(t)return rhStart(t);return}
-  if(a==='rh-demo')return rhStart({key:'rh-demo',title:'Practice beat',demo:true},'easy');
+  if(a==='rh-demo')return rhStart({key:'rh-demo',title:'Practice beat',demo:true});
   if(a==='rh-pause')return rhPause(!RH.run?.paused);
   if(a==='rh-replay'&&RH.track)return rhStart(RH.track,RH.result?.diff||RH.diff);
   if(a==='rh-stop'){rhStop();RH.result=null;return arcPage()}
@@ -10387,11 +10387,14 @@ app.addEventListener('pointerdown',e=>{
   const m=e.target.closest('[data-arc="mi-cell"]');
   if(m&&e.pointerType!=='mouse'){clearTimeout(arcHold);arcHold=setTimeout(()=>{arcLong=true;miFlag(+m.dataset.v);arcPage()},450);return}
   const rh=e.target.closest('[data-rh-lane]');
-  if(rh&&ARC.game==='rhythm'&&RH.run&&e.button===0){e.preventDefault();rhTap(Number(rh.dataset.rhLane),e.timeStamp);return}
+  if(rh&&ARC.game==='rhythm'&&RH.run&&e.button===0){e.preventDefault();RH_PTR.set(e.pointerId,Number(rh.dataset.rhLane));rhTap(Number(rh.dataset.rhLane),e.timeStamp);return}
   const k=e.target.closest('[data-arc="bd-key"]');
   if(k&&['left','right','down'].includes(k.dataset.v)){clearInterval(arcHold);const v=k.dataset.v;arcHold=setTimeout(()=>{arcHold=setInterval(()=>bdAct(v),70)},230)}
 });
 for(const ev of ['pointerup','pointercancel','pointerleave'])app.addEventListener(ev,()=>{clearTimeout(arcHold);clearInterval(arcHold);arcHold=null},true);
+document.addEventListener('keyup',e=>{if(VIEW==='arcade'&&ARC.game==='rhythm'&&RH.run){const lm={d:0,D:0,f:1,F:1,j:2,J:2,k:3,K:3};if(Object.hasOwn(lm,e.key))rhRelease(lm[e.key],e.timeStamp)}});
+const RH_PTR=new Map();
+for(const ev of ['pointerup','pointercancel'])document.addEventListener(ev,e=>{const l=RH_PTR.get(e.pointerId);if(l!=null){RH_PTR.delete(e.pointerId);rhRelease(l,e.timeStamp)}});
 document.addEventListener('keydown',e=>{
   if(VIEW!=='arcade'||e.ctrlKey||e.metaKey||e.altKey||/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))return;
   if(ARC.game==='rhythm'&&RH.run){
@@ -10412,9 +10415,9 @@ document.addEventListener('keydown',e=>{
 const RH_LANES=['#38bdf8','#a78bfa','#f472b6','#fbbf24'];
 const RH_KEYS=['D','F','J','K'];
 const RH_DIFF={
-  easy:{label:'Easy',minGap:0.42,speed:1.75,dbl:0},
-  normal:{label:'Normal',minGap:0.26,speed:1.35,dbl:0.12},
-  hard:{label:'Hard',minGap:0.17,speed:1.05,dbl:0.25}
+  easy:{label:'Easy',minGap:0.36,speed:1.75,dbl:0,sub:1,pct:0.45,hold:0.5,win:[0.075,0.14,0.2],miss:4,fail:false},
+  normal:{label:'Normal',minGap:0.22,speed:1.35,dbl:0.04,sub:2,pct:0.55,hold:0.45,win:[0.065,0.125,0.19],miss:7,fail:true},
+  hard:{label:'Hard',minGap:0.12,speed:1.05,dbl:0.1,sub:4,pct:0.6,hold:0.4,win:[0.05,0.1,0.16],miss:9,fail:true}
 };
 const RH={q:'',searching:false,loading:null,settingsOpen:false,results:[],diff:'normal',track:null,run:null,result:null,msg:'',sfx:ls.get('amlq-rh-sfx',true)!==false,offset:Number(ls.get('amlq-rh-off',0))||0};
 function rhClickSfx(ctx,lane){
@@ -10454,52 +10457,79 @@ async function rhSearch(){
 function rhBuildChart(abuf,diffKey){
   const d=RH_DIFF[diffKey]||RH_DIFF.normal;
   const ch=abuf.getChannelData(0),sr=abuf.sampleRate;
-  const hop=Math.round(sr*0.02),win=Math.round(sr*0.04);
+  const hop=Math.round(sr*0.01),win=Math.round(sr*0.04),fps=sr/hop;
   const nF=Math.max(0,Math.floor((ch.length-win)/hop));
-  const en=new Float32Array(nF);
-  for(let f=0;f<nF;f++){let s=0,o=f*hop;for(let i=0;i<win;i++){const v=ch[o+i];s+=v*v}en[f]=Math.sqrt(s/win)}
+  const en=new Float32Array(nF),lo=new Float32Array(nF);
+  const a=1-Math.exp(-2*Math.PI*180/sr);let lp=0;
+  for(let f=0;f<nF;f++){let s1=0,s2=0;const o=f*hop;for(let k=0;k<win;k+=2){const v=ch[o+k];lp+=a*(v-lp);s1+=v*v;s2+=lp*lp}en[f]=Math.sqrt(s1/(win/2));lo[f]=Math.sqrt(s2/(win/2))}
   const flux=new Float32Array(nF);
-  for(let f=1;f<nF;f++)flux[f]=Math.max(0,en[f]-en[f-1]);
-  const sorted=Array.from(flux).filter(v=>v>0.005).sort((a,b)=>a-b);
-  const thr=sorted.length?sorted[Math.floor(sorted.length*0.72)]:0.02;
-  const notes=[];let lastT=0.9,lastLane=-1;
-  for(let f=2;f<nF-2;f++){
-    const t=(f*hop+win/2)/sr;
-    if(t<1.0||t>abuf.duration-0.8)continue;
-    if(flux[f]>=thr&&flux[f]>=flux[f-1]&&flux[f]>=flux[f+1]&&t-lastT>=d.minGap){
-      let lane=Math.floor((en[f]*97+f)%4);
-      if(lane===lastLane)lane=(lane+1+Math.floor(f%2))%4;
-      const accent=en[f+4]>en[f]*0.72&&en[f+8]>en[f]*0.55&&t-lastT>d.minGap*1.3;
-      notes.push({t,lane,accent,hit:false,missed:false});
-      if(d.dbl&&!accent&&flux[f]>thr*1.65&&(f%5===0)){
-        notes.push({t,lane:(lane+2)%4,hit:false,missed:false});
-      }
-      lastT=t;lastLane=lane;
-    }
+  for(let f=1;f<nF;f++)flux[f]=Math.max(0,en[f]-en[f-1])+0.5*Math.max(0,lo[f]-lo[f-1]);
+  // tempo from autocorrelation of the onset curve (70-180 BPM)
+  let bestLag=Math.round(fps*0.5),bestV=-1;
+  const minL=Math.round(fps*60/180),maxL=Math.round(fps*60/70);
+  for(let L=minL;L<=maxL;L++){let v=0;for(let f=0;f+L<nF;f+=2)v+=flux[f]*flux[f+L];v*=1+0.15*Math.exp(-Math.pow((60*fps/L-120)/40,2));if(v>bestV){bestV=v;bestLag=L}}
+  const P=bestLag/fps;
+  let phase=0,bestP=-1;
+  for(let ph=0;ph<bestLag;ph++){let v=0;for(let f=ph;f<nF;f+=bestLag)v+=flux[f];if(v>bestP){bestP=v;phase=ph}}
+  const sorted=Array.from(flux).filter(v=>v>0.002).sort((x,y)=>x-y);
+  const q=p=>sorted.length?sorted[Math.min(sorted.length-1,Math.floor(sorted.length*p))]:0.02;
+  const thr=q(d.pct),strong=q(0.93);
+  const step=P/d.sub,notes=[];let lastT=-9,laneLo=0,laneHi=2,same=0,lastLane=-1;
+  const peakNear=t=>{const c=Math.round(t*fps),w=Math.round(fps*0.035);let bi=-1,bv=0;for(let f=Math.max(1,c-w);f<=Math.min(nF-2,c+w);f++)if(flux[f]>bv){bv=flux[f];bi=f}return [bi,bv]};
+  for(let k=0;;k++){
+    const gt=phase/fps+k*step;if(gt>abuf.duration-0.8)break;if(gt<1.0)continue;
+    const onBeat=k%d.sub===0,[fi,fv]=peakNear(gt);if(fi<0)continue;
+    const need=onBeat?thr*0.8:thr*1.15;
+    if(fv<need||gt-lastT<d.minGap)continue;
+    const t=Math.abs(fi/fps-gt)<0.03?fi/fps:gt;
+    const low=lo[fi]>en[fi]*0.55;
+    let lane=low?(laneLo=1-laneLo):(laneHi=laneHi===2?3:2);
+    if(lane===lastLane&&++same>=2){lane=(lane+1)%4;same=0}else if(lane!==lastLane)same=0;
+    const n={t,lane,accent:fv>=strong,hit:false,missed:false};
+    // hold when the sound keeps ringing
+    if(d.hold){let f2=fi+1;const base=en[fi]*0.62;while(f2<nF&&en[f2]>base&&(f2-fi)/fps<2.2)f2++;const len=(f2-fi)/fps;if(len>=d.hold+0.15)n.end=t+Math.max(d.hold,Math.round(len/(P/2))*(P/2)-0.05)}
+    notes.push(n);
+    if(fv>=strong&&d.dbl&&Math.random()<d.dbl*6&&!n.end)notes.push({t,lane:(lane+2)%4,accent:false,hit:false,missed:false});
+    lastT=n.end?n.end:t;lastLane=lane;
   }
-  return notes;
+  if(notes.length<8){ // fallback: plain onset picking
+    let lt=0.9;
+    for(let f=2;f<nF-2;f++){const t=f/fps;if(t<1||t>abuf.duration-0.8)continue;if(flux[f]>=thr&&flux[f]>=flux[f-1]&&flux[f]>=flux[f+1]&&t-lt>=d.minGap){notes.push({t,lane:f%4,hit:false,missed:false});lt=t}}
+  }
+  return notes.sort((x,y)=>x.t-y.t);
 }
 function rhBuildDemo(ctx,diffKey){
-  const bpm=138,spb=60/bpm,dur=26,sr=ctx.sampleRate;
+  const bpm=128,spb=60/bpm,dur=78,sr=ctx.sampleRate,d=RH_DIFF[diffKey]||RH_DIFF.normal;
   const buf=ctx.createBuffer(1,Math.ceil(dur*sr),sr),ch=buf.getChannelData(0);
-  const prog=[64,67,71,72,71,67,69,64];
-  const notes=[];let lane=0;
-  for(let step=0;step*spb*0.5<dur-1.2;step++){
-    const t=1.2+step*spb*0.5;
-    const isBeat=step%2===0;
-    const freq=440*Math.pow(2,(prog[Math.floor(step/2)%prog.length]-69)/12);
-    const start=Math.floor(t*sr),len=Math.floor(0.18*sr);
-    for(let i=0;i<len&&start+i<ch.length;i++){
-      const env=Math.exp(-i/(sr*0.06));
-      ch[start+i]+=(isBeat?0.26:0.13)*env*(Math.sin(2*Math.PI*freq*i/sr)+0.35*Math.sin(4*Math.PI*freq*i/sr));
-      if(isBeat&&i<sr*0.05)ch[start+i]+=0.32*Math.exp(-i/(sr*0.015))*Math.sin(2*Math.PI*(120-i/sr*1200)*i/sr);
-    }
-    if((diffKey==='easy'&&step%2===0)||(diffKey==='normal'&&(step%2===0||step%4===3))||(diffKey==='hard'&&(step%2===0||step%3===1))){
-      lane=(lane+(step%3===0?2:1))%4;
-      notes.push({t,lane,accent:step%8===0,hit:false,missed:false});
-    }
+  const prog=[[64,67,71],[62,65,69],[60,64,67],[59,62,67]];
+  const tone=(t,freq,len,vol)=>{const st=Math.floor(t*sr),n=Math.floor(len*sr);for(let i=0;i<n&&st+i<ch.length;i++){const env=Math.min(1,i/(sr*0.005))*Math.exp(-i/(sr*Math.max(0.06,len*0.45)));ch[st+i]+=vol*env*(Math.sin(2*Math.PI*freq*i/sr)+0.3*Math.sin(4*Math.PI*freq*i/sr))}};
+  const kick=t=>{const st=Math.floor(t*sr);for(let i=0;i<sr*0.12&&st+i<ch.length;i++)ch[st+i]+=0.45*Math.exp(-i/(sr*0.03))*Math.sin(2*Math.PI*(110-i/sr*500)*i/sr)};
+  const hat=t=>{const st=Math.floor(t*sr);for(let i=0;i<sr*0.03&&st+i<ch.length;i++)ch[st+i]+=0.06*Math.exp(-i/(sr*0.006))*(Math.random()*2-1)};
+  const notes=[];let lane=0;const hz=m=>440*Math.pow(2,(m-69)/12);
+  for(let step=0;;step++){
+    const t=1.5+step*spb*0.5;if(t>dur-1.5)break;
+    const bar=Math.floor(step/8),pos=step%8,sec=bar<4?'intro':bar<12?'verse':bar<16?'build':'chorus',chord=prog[bar%4];
+    if(pos%2===0)kick(t);hat(t);
+    const isBeat=pos%2===0;
+    if(sec!=='intro'||isBeat)tone(t,hz(chord[pos%3]+12),pos===0&&sec==='chorus'?spb*1.5:0.18,isBeat?0.2:0.11);
+    if(pos===0)tone(t,hz(chord[0]-12),spb*1.8,0.16);
+    let want=isBeat;if(d.sub>=2&&sec!=='intro')want=want||pos%4===3;if(d.sub>=4&&(sec==='chorus'||sec==='build'))want=true;
+    if(diffKey==='easy'&&sec==='intro')want=pos%4===0;
+    if(!want)continue;
+    lane=(lane+(pos%3===0?2:1))%4;
+    const n={t,lane,accent:pos===0,hit:false,missed:false};
+    if(pos===0&&sec==='chorus'&&bar%2===0)n.end=t+spb*1.4;
+    if(pos===0&&sec==='verse'&&bar%4===3&&diffKey!=='easy')n.end=t+spb;
+    notes.push(n);
+    if(d.dbl&&pos===4&&sec==='chorus')notes.push({t,lane:(lane+2)%4,hit:false,missed:false});
   }
   return {buf,notes,dur};
+}
+function rhLoopBuffer(ctx,abuf,minDur){
+  if(abuf.duration>=minDur)return abuf;
+  const reps=Math.ceil(minDur/abuf.duration),len=abuf.length,out=ctx.createBuffer(abuf.numberOfChannels,len*reps,abuf.sampleRate),fade=Math.floor(abuf.sampleRate*0.04);
+  for(let c=0;c<abuf.numberOfChannels;c++){const src=abuf.getChannelData(c),dst=out.getChannelData(c);for(let r=0;r<reps;r++){dst.set(src,r*len);for(let i=0;i<fade;i++){dst[r*len+i]*=i/fade;dst[r*len+len-1-i]*=i/fade}}}
+  return out;
 }
 async function rhStart(track,diff=RH.diff){
   rhStop();
@@ -10517,10 +10547,13 @@ async function rhStart(track,diff=RH.diff){
       const demo=rhBuildDemo(ctx,diff);
       abuf=demo.buf;notes=demo.notes;dur=demo.dur;
     }else{
-      const r=await fetch(track.src,{credentials:'omit',signal:requestSignal(AbortSignal.timeout(15000),loading.abort.signal)});
-      if(!r.ok)throw new Error('Could not load song preview.');
-      abuf=await ctx.decodeAudioData(await r.arrayBuffer());
+      let data;
+      if(track.file)data=await track.file.arrayBuffer();
+      else{const r=await fetch(track.src,{credentials:'omit',signal:requestSignal(AbortSignal.timeout(15000),loading.abort.signal)});
+        if(!r.ok)throw new Error('Could not load song preview.');data=await r.arrayBuffer()}
+      abuf=await ctx.decodeAudioData(data);
       if(!active())return;
+      if(!track.file)abuf=rhLoopBuffer(ctx,abuf,62);
       notes=rhBuildChart(abuf,diff);
       dur=abuf.duration;
       if(notes.length<8)throw new Error('Could not detect clear beats in this clip. Try another song.');
@@ -10531,7 +10564,7 @@ async function rhStart(track,diff=RH.diff){
     src.start(t0);
     RH.msg='';
     RH.loading=null;
-    RH.run={ctx,src,t0,dur,notes,diff,score:0,combo:0,maxCombo:0,perfect:0,great:0,good:0,miss:0,
+    RH.run={ctx,src,t0,dur,notes,diff,score:0,combo:0,maxCombo:0,perfect:0,great:0,good:0,miss:0,hp:100,held:[null,null,null,null],holdsOk:0,holds:notes.filter(n=>n.end).length,
       cursor:0,flash:[-Infinity,-Infinity,-Infinity,-Infinity],bursts:[],judge:null,raf:0};
     arcPage();
     app.querySelector('.rh-stage')?.scrollIntoView({block:'start'});
@@ -10574,53 +10607,65 @@ async function rhPause(paused){
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&RH.run)void rhPause(true)});
 function rhTap(lane,stamp){
   const r=RH.run;if(!r||r.paused||r.transition)return;
-  const now=rhTime(r,stamp)+RH.offset/1000;
+  const now=rhTime(r,stamp)+RH.offset/1000,W=(RH_DIFF[r.diff]||RH_DIFF.normal).win;
   r.flash[lane]=performance.now();
   const pad=document.querySelector(`[data-rh-lane="${lane}"]`);
   if(pad){pad.classList.add('hit');setTimeout(()=>pad.classList.remove('hit'),90)}
   let best=null,bestD=1;
   for(let i=r.cursor;i<r.notes.length;i++){
     const n=r.notes[i];
-    if(n.t>now+0.19)break;
+    if(n.t>now+W[2])break;
     if(n.hit||n.missed||n.lane!==lane)continue;
     const d=Math.abs(n.t-now);
     if(d<bestD){bestD=d;best=n}
   }
-  if(!best||bestD>0.19)return;
-  best.hit=true;
+  if(!best||bestD>W[2])return;
+  best.hit=true;if(best.end){best.holding=true;r.held[lane]=best}
   rhClickSfx(r.ctx,lane);
   let pts=0,lbl='GOOD',col='#38bdf8';
-  if(bestD<=0.065){pts=300;lbl='PERFECT';col='#5cf08a';r.perfect++}
-  else if(bestD<=0.125){pts=200;lbl='GREAT';col='#a78bfa';r.great++}
+  if(bestD<=W[0]){pts=300;lbl='PERFECT';col='#5cf08a';r.perfect++;r.hp=Math.min(100,r.hp+2)}
+  else if(bestD<=W[1]){pts=200;lbl='GREAT';col='#a78bfa';r.great++;r.hp=Math.min(100,r.hp+1)}
   else{pts=100;lbl='GOOD';col='#38bdf8';r.good++}
   if(best.accent)pts+=80;
   r.combo++;if(r.combo>r.maxCombo)r.maxCombo=r.combo;
   const feverMul=r.combo>=15?1.25:1;
   r.score+=Math.round(pts*(1+Math.min(r.combo,50)*0.02)*feverMul);
   r.bursts.push({lane,col,at:performance.now()});
-  r.judge={lbl,col,at:performance.now(),combo:r.combo,timing:bestD<=0.065?'':now<best.t?'Early':'Late'};
+  r.judge={lbl,col,at:performance.now(),combo:r.combo,timing:bestD<=W[0]?'':now<best.t?'Early':'Late'};
+}
+function rhHoldDone(r,n,ok){
+  n.holding=false;n.done=true;r.held[n.lane]=null;
+  if(ok){r.holdsOk++;r.combo++;if(r.combo>r.maxCombo)r.maxCombo=r.combo;r.score+=Math.round(120*(n.end-n.t)*(1+Math.min(r.combo,50)*0.02));r.judge={lbl:'HOLD!',col:'#fbbf24',at:performance.now(),combo:r.combo};r.bursts.push({lane:n.lane,col:'#fbbf24',at:performance.now()})}
+  else{r.combo=0;r.hp-=5;r.judge={lbl:'RELEASED',col:'#f87171',at:performance.now(),combo:0}}
+}
+function rhRelease(lane,stamp){
+  const r=RH.run;if(!r||r.paused)return;const n=r.held[lane];if(!n)return;
+  const now=rhTime(r,stamp)+RH.offset/1000;rhHoldDone(r,n,now>=n.end-0.15);
 }
 function rhFinish(){
   const r=RH.run;if(!r)return;
   const tot=r.notes.length||1;
   const acc=Math.round(((r.perfect+r.great*0.75+r.good*0.5)/tot)*100);
-  const grade=acc>=93?'S':acc>=82?'A':acc>=68?'B':'C';
+  const grade=r.failed?'F':acc>=93?'S':acc>=82?'A':acc>=68?'B':'C';
   const key='rhythm:'+String(RH.track?.key||'demo')+':'+r.diff;
   const isBest=arcSaveBest(key,r.score,false);
   let earned=0;
-  if(acc>=50&&typeof addCoins==='function'){earned=grade==='S'?25:grade==='A'?15:8;addCoins(earned)}
-  RH.result={title:RH.track?.title||'Song',diff:r.diff,score:r.score,maxCombo:r.maxCombo,acc,grade,perfect:r.perfect,great:r.great,good:r.good,miss:r.miss,isBest,earned};
+  if(!r.failed&&acc>=50&&typeof addCoins==='function'){earned=grade==='S'?25:grade==='A'?15:8;addCoins(earned)}
+  RH.result={failed:!!r.failed,holdsOk:r.holdsOk,holds:r.holds,title:RH.track?.title||'Song',diff:r.diff,score:r.score,maxCombo:r.maxCombo,acc,grade,perfect:r.perfect,great:r.great,good:r.good,miss:r.miss,isBest,earned};
   rhStop();arcPage();
 }
 function rhLoop(){
   const r=RH.run;
   if(!r||VIEW!=='arcade'||ARC.game!=='rhythm'){rhStop();return}
   if(r.paused)return;
-  const elapsed=rhTime(r),now=elapsed+RH.offset/1000;
-  while(r.cursor<r.notes.length&&now-r.notes[r.cursor].t>0.19){
+  const elapsed=rhTime(r),now=elapsed+RH.offset/1000,D=RH_DIFF[r.diff]||RH_DIFF.normal;
+  while(r.cursor<r.notes.length&&now-r.notes[r.cursor].t>D.win[2]){
     const n=r.notes[r.cursor++];
-    if(!n.hit){n.missed=true;r.miss++;r.combo=0;r.judge={lbl:'MISS',col:'#f87171',at:performance.now(),combo:0}}
+    if(!n.hit){n.missed=true;r.miss++;r.combo=0;r.hp-=D.miss;r.judge={lbl:'MISS',col:'#f87171',at:performance.now(),combo:0}}
   }
+  for(const n of r.held)if(n&&now>=n.end)rhHoldDone(r,n,true);
+  if(D.fail&&r.hp<=0){r.failed=true;rhFinish();return}
+  r.hp=Math.max(0,r.hp);
   const done=r.perfect+r.great+r.good+r.miss;
   if(r.painted!==done){
     r.painted=done;
@@ -10653,6 +10698,11 @@ function rhDraw(now,elapsed){
   for(let i=r.cursor;i<r.notes.length;i++){
     const n=r.notes[i],dt=n.t-now;
     if(dt>lead)break;
+    if(n.end&&!n.missed&&!n.done){
+      const yS=n.holding?hitY:hitY-(dt/lead)*(hitY-16),yE=Math.max(0,hitY-((n.end-now)/lead)*(hitY-16)),bx=n.lane*lw+lw/2-9;
+      if(yE<yS){c.globalAlpha=n.holding?0.85:0.5;c.fillStyle=RH_LANES[n.lane];c.beginPath();c.roundRect(bx,yE,18,yS-yE,8);c.fill();c.globalAlpha=1}
+      if(n.holding)continue;
+    }
     if(n.hit||n.missed||dt<-.22)continue;
     const y=hitY-(dt/lead)*(hitY-16);
     const x=n.lane*lw+10,nw=lw-20;
@@ -10677,10 +10727,13 @@ function rhDraw(now,elapsed){
     if(r.judge.combo>=3){c.fillStyle='#fff';c.font='700 15px Inter,sans-serif';c.fillText(r.judge.combo+' COMBO',W/2,hitY-34-(1-a)*18)}
     c.globalAlpha=1;
   }
+  for(const n of r.held)if(n&&n.end>now){const yE=Math.max(0,hitY-((n.end-now)/lead)*(hitY-16)),bx=n.lane*lw+lw/2-9;c.globalAlpha=0.85;c.fillStyle=RH_LANES[n.lane];c.beginPath();c.roundRect(bx,yE,18,hitY-yE,8);c.fill();c.globalAlpha=1;c.strokeStyle='#fff';c.lineWidth=2;c.beginPath();c.roundRect(n.lane*lw+8,hitY-10,lw-16,20,8);c.stroke()}
   const prog=Math.max(0,Math.min(1,elapsed/Math.max(1,r.dur)));
   c.fillStyle='#a78bfa';c.fillRect(0,0,W*prog,4);
+  const hp=Math.max(0,r.hp)/100;c.fillStyle='rgba(255,255,255,.12)';c.fillRect(W-12,12,6,H-60);c.fillStyle=hp>0.5?'#5cf08a':hp>0.25?'#fbbf24':'#f87171';c.fillRect(W-12,12+(H-60)*(1-hp),6,(H-60)*hp);
 }
 function rhMount(){
+  const rf=document.getElementById('rh-file');if(rf)rf.onchange=()=>{const f=rf.files?.[0];if(f)rhStart({key:'file:'+f.name.slice(0,60)+':'+f.size,title:f.name.replace(/\.[^.]+$/,'').slice(0,80),file:f})};
   const inp=document.getElementById('rh-q');
   if(inp){inp.oninput=()=>{RH.q=inp.value};inp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();rhSearch()}}}
   const settings=app.querySelector('.rh-settings');
@@ -10708,7 +10761,7 @@ function rhHTML(){
   const bests=arcBest();
   const listHTML=RH.results.length?`<ul class="kk-results" style="margin-top:10px">${RH.results.map((x,i)=>{const bs=bests['rhythm:'+x.key+':'+RH.diff];return `<li><button type="button" data-arc="rh-pick" data-v="${i}">${x.art?`<img src="${esc(x.art)}" alt="" width="44" height="44" loading="lazy">`:'<span class="kk-noart">🎵</span>'}<span class="kk-rt"><b>${esc(x.title)}</b><small>${esc(x.artist)}${Number.isFinite(bs)?' · Best '+bs.toLocaleString():''}</small></span><span class="kk-sel">▶</span></button></li>`}).join('')}</ul>`:'';
   return `${resHTML}<section class="kk-card rh-setup">
-    <div class="rh-intro"><div><h3>Rhythm</h3><p class="mut">Tap when a note reaches the line. On a keyboard, use <b>D F J K</b>.</p></div><button type="button" class="btn" data-arc="rh-demo">Play practice beat</button></div>
+    <div class="rh-intro"><div><h3>Rhythm</h3><p class="mut">Tap when a note reaches the line. Long notes: keep holding until the end. Keys <b>D F J K</b>. Searched songs are 30-second previews, repeated to about 1 minute. For a full song, use your own file.</p></div><div class="row" style="gap:8px"><button type="button" class="btn" data-arc="rh-demo">Practice beat</button><label class="btn alt" style="cursor:pointer">Play my song file<input type="file" id="rh-file" accept="audio/*" hidden></label></div></div>
     <div class="kk-searchrow"><input id="rh-q" type="search" maxlength="120" placeholder="Search songs or artists" value="${esc(RH.q)}" aria-label="Search songs or artists"><button type="button" class="btn alt" data-arc="rh-search"${RH.searching?' disabled':''}>${RH.searching?'Searching…':'Search'}</button></div>
     <div class="row"><span class="mut">Difficulty</span><div class="aq-levels" role="group" aria-label="Song difficulty">${diffChips}</div></div>
     ${RH.msg?`<p class="mut kk-note" role="status">${esc(RH.msg)}</p>`:''}
