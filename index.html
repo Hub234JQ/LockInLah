@@ -14897,7 +14897,8 @@ function animeWatchPage(){
       ${busyNow&&!src.length?`<p class="mut">${latest?'Finding the newest episodes…':'Loading full anime…'}</p>`:shown.length?`<div class="aw-fa-grid">${pageItems.map(x=>`<button type="button" class="aw-fa-card${AW.ytId===x.id?' on':''}" data-a="aw-fa-play" data-v="${esc(x.id)}" title="${esc(x.title)}"><span class="aw-fa-th"><img src="https://i.ytimg.com/vi/${esc(x.id)}/mqdefault.jpg" alt="" loading="lazy"><span class="aw-fa-len">${esc(x.len)}</span></span><b>${esc(x.name)}${x.ep?` · Ep ${x.ep}`:''}</b><span class="mut">${esc([x.ch,x.ago].filter(Boolean).join(' · '))}</span></button>`).join('')}</div>${pager}${busyNow?'<p class="mut">Loading more…</p>':''}`:`<p class="mut">${esc(AW.faErr||'No full anime found. Try another search.')}</p>`}`;
   }else if(AW.tab==='history'){
     const h=awHist(),hp=x=>{const p=awPos(x.vid);return{title:awSeriesName(x.m.title),at:x.at||0,pc:p.d?p.t/p.d*100:0}};
-    const hs=awListApply('h',h.map((x,i)=>({...x,i})),hp);
+    const seenS=new Map();h.forEach((x,i)=>{const k=awSeriesName(x.m.title).toLowerCase();const o=seenS.get(k);if(!o||(x.at||0)>(o.at||0))seenS.set(k,{...x,i})});
+    const hs=awListApply('h',[...seenS.values()],hp);
     body=h.length?`${awListBar('h',AW_LIST_SORTS,AW_LIST_FILTERS)}${hs.length?`<div class="aw-fa-grid">${hs.map(x=>{const yt=String(x.m.id).startsWith('yt:');return awCardHTML('aw-hist-open',x.i,yt?'https://i.ytimg.com/vi/'+x.vid+'/mqdefault.jpg':x.m.cover||'https://i.ytimg.com/vi/'+x.vid+'/mqdefault.jpg',awSeriesName(x.m.title),[awEpAt(x.vid)?'Ep '+awEpAt(x.vid):x.lbl,awAgo(x.at)].filter(Boolean).join(' · '),x.vid)}).join('')}</div>`:'<p class="mut">Nothing matches.</p>'}`
       :'<div class="zone" style="text-align:center;padding:28px 16px"><p class="mut" style="margin:0">Nothing watched yet. Episodes you play will show up here.</p></div>';
   }else if(AW.tab==='library'){
