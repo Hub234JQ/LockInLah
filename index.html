@@ -1572,8 +1572,7 @@ body.chat-open #menufab:not(.open){z-index:40}
 .msrc-list>.msrc-form,.msrc-list>.msrc-help,.msrc-list>.helper-steps{margin:0;padding:0 12px 12px}
 .msrc-list>.msrc.on .msrc-ic{box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--ok) 70%,transparent)}
 #music-current-label[hidden],#music-helper-watch.ext-off{display:none!important}
-.mq-show{display:none}.music-queue-section.ext>*:not(.music-connect-link):not(.mq-show){display:none!important}.music-queue-section.ext>.mq-show{display:inline-flex}
-.music-connect-link{margin:10px 2px 0;font-size:13px}.music-connect-link .linkbtn{background:none;border:0;padding:0;font:inherit;color:var(--co);cursor:pointer;text-decoration:underline;text-underline-offset:2px}
+.mq-show{display:none}.music-queue-section.ext>*:not(.mq-show){display:none!important}.music-queue-section.ext>.mq-show{display:inline-flex}
 .msrc-form{display:flex;gap:8px}.msrc-form input{flex:1;min-width:0;font:inherit;font-size:14px}.msrc-help{margin:0;font-size:12px}
 .music-sources .helper-steps{margin:0;font-size:13px}.music-sources .helper-steps summary{cursor:pointer;font-weight:600;color:var(--co)}.music-sources .helper-steps[open] summary{margin-bottom:8px}
 .music-src{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;font-size:13px}.music-src .chip{min-height:32px;padding:4px 12px}
@@ -1601,7 +1600,6 @@ body.chat-open #menufab:not(.open){z-index:40}
 .utility-dock .tool-header-actions>.chip:hover,.utility-dock .tool-pin-button:hover{background:var(--bg);border-color:var(--line)}
 .utility-dock .tool-pin-button svg{width:16px;height:16px}
 .utility-dock>.tool-pinned.dragging{opacity:.92;outline:2px solid var(--co);outline-offset:-1px;box-shadow:0 8px 24px rgb(0 0 0/.35)!important;z-index:2}
-.utility-dock .music-player{padding:10px 12px 12px!important}
 .utility-dock .chatpanel{height:min(335px,48dvh)!important}
 /* wide screens: the pinned column has room, so Revi gets more height */
 @media(min-width:1180px){.utility-dock .chatpanel{height:min(560px,calc(100dvh - 60px))!important}}
@@ -1612,25 +1610,20 @@ body.chat-open #menufab:not(.open){z-index:40}
 .utility-dock #timer-panel .timer-options,.utility-dock #calc-panel .calc-msg:empty{display:none}
 .utility-dock #calc-panel .calc-pad{gap:4px}
 .utility-dock #calc-panel .calc-pad button{min-height:34px;padding:4px;font-size:14px}
-.music-pinned .calculator-head{cursor:default;padding:4px 8px;border:0}
-.music-pinned .calculator-head h2{font-size:14px}
-.music-pinned .music-sources,.music-pinned .music-queue-section,.music-pinned .music-helper-video,.music-pinned #music-next-info,.music-pinned #music-current-label,.music-pinned #music-status,.music-pinned #music-watch{display:none}
-.music-pinned #music-body{padding:0 8px 8px}
-.music-pinned .music-player{display:grid;grid-template-columns:minmax(0,1fr);align-items:start;gap:5px;padding:6px;margin:0}
-.music-pinned .music-player:has(.music-art:not([hidden])){grid-template-columns:56px minmax(0,1fr);column-gap:8px}
-.music-pinned .music-art{grid-row:1/span 2;width:56px;height:56px;margin:0;border-radius:7px}
-.music-pinned .music-info{display:block;margin:0}
-.music-pinned .music-info>div{border:0;background:transparent;padding:0;font-size:13px;font-weight:650}
-.music-pinned #music-current{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
-.music-pinned #music-external-controls .row{gap:4px;margin-top:3px!important}
-.music-pinned #music-external-controls button{padding:4px 6px;font-size:12px;min-height:34px}
-.music-pinned #music-time{font-size:11px;white-space:nowrap}
-.music-pinned #music-seek{min-width:0;width:100%}
-.music-pinned #music-current{font-size:14px;-webkit-line-clamp:1;display:block;white-space:nowrap;text-overflow:ellipsis}
-.music-pinned .mctl{justify-content:flex-start;gap:8px;margin-top:6px}
-.music-pinned #music-external-controls .mbtn{width:34px;height:34px;min-height:0;padding:0}.music-pinned #music-external-controls .mbtn.main{width:40px;height:40px}
-.music-pinned .mbtn svg{width:16px;height:16px}.music-pinned .mseek{margin-top:4px;gap:8px}
-.music-pinned .music-player:has(.music-art:not([hidden])){grid-template-columns:48px minmax(0,1fr)}.music-pinned .music-art{width:48px;height:48px}
+.music-compact-title,.music-art-placeholder{display:none}
+.music-settings-button svg{width:17px;height:17px}
+.music-pinned .music-panel-title{display:none}
+.music-pinned .music-compact-title{display:inline}
+.music-pinned .music-queue-section,.music-pinned .music-helper-video,.music-pinned .music-info,
+.music-pinned .mseek,.music-pinned #music-status,.music-pinned #music-watch{display:none}
+.music-pinned #music-body{padding:4px 10px 10px}
+.musicpanel.music-pinned .music-player{display:flex;align-items:center;gap:12px;min-height:44px;padding:0;margin:0;border:0;background:none}
+.music-pinned .music-art,.music-pinned .music-art-placeholder{flex:none;width:44px;height:44px;margin:0;border-radius:8px}
+.music-pinned .music-art[hidden]+.music-art-placeholder{display:grid;place-items:center;background:var(--bg);color:var(--mut);font-size:22px}
+.music-pinned .mctl{justify-content:flex-start;gap:6px;margin:0}
+.music-pinned .mbtn{width:36px;height:36px;min-height:0;padding:0}
+.music-pinned .mbtn.main{width:42px;height:42px}
+.music-pinned .mbtn svg{width:16px;height:16px}
 @media(min-width:1180px){
   .utility-dock{top:14px;bottom:auto;max-height:calc(100dvh - 28px)}
   body:has(.utility-dock>.tool-pinned:not([hidden])) .study-layout,
@@ -17449,7 +17442,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=57; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=58; // Keep in step with the app shell cache in sw.js.
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
 const UPD_AUTO_KEY='rq-auto-update-enabled';
 const updAutoOn=()=>ls.get(UPD_AUTO_KEY,false)===true;
@@ -22725,6 +22718,11 @@ function updateMusicControls(){
   if(!MUSICOPEN)return;
   const now=document.getElementById('music-current');
   if(!now)return;
+  const compactTitle=document.getElementById('music-compact-title');
+  const external=laptopMode()?extTrack():null;
+  const title=external?external.title+(external.source==='listenbrainz'&&external.artist?' · '+external.artist:''):
+    current?.name||'No track selected';
+  if(compactTitle.textContent!==title)compactTitle.textContent=compactTitle.title=title;
   const follow=document.getElementById('music-follow-connected');
   if(follow)follow.hidden=!extTrack()||!music.queueActive;
   /* a song from this laptop or Spotify is showing: hide search and queue until asked */
@@ -22739,7 +22737,7 @@ function updateMusicControls(){
   if(laptopMode()){
     const t=extTrack(),sp=t.source==='spotify';
     const lf=t.source==='listenbrainz';
-    now.textContent=t.title+(lf&&t.artist?' · '+t.artist:'');
+    now.textContent=title;
     document.getElementById('music-external-controls').hidden=lf;document.getElementById('music-current-label').textContent=t.recent?'Last played':'Now playing';document.getElementById('music-current-label').hidden=!t.recent;document.getElementById('music-next-info').hidden=true;document.getElementById('music-next-title').textContent=sp?(t.next||'Checking…'):lf?'Check your music app':'Check '+(t.app||'your music app');
     const play=document.getElementById('music-play');musicPlayBtn(play,t.playing);play.disabled=t.canToggle===false;
     const seekable=!sp&&t.canSeek&&t.duration>0;
@@ -22754,7 +22752,7 @@ function updateMusicControls(){
   document.getElementById('music-external-controls').hidden=false;
   document.getElementById('music-next-info').hidden=false;
   document.getElementById('music-current-label').textContent='Current track';document.getElementById('music-current-label').hidden=false;
-  now.textContent=current?current.name:'No track selected';
+  now.textContent=title;
   document.getElementById('music-next-title').textContent=musicPlaylistCanStep(1)?'Next in YouTube playlist':next?.name||'End of queue';
   musicPlayBtn(document.getElementById('music-play'),running);
   document.getElementById('music-play').disabled=!music.tracks.length;
@@ -23276,8 +23274,15 @@ function musicPanel(){
   let panel=document.getElementById('music-panel');
   if(!panel){
     panel=document.createElement('aside');panel.id='music-panel';panel.className='calculator musicpanel';panel.hidden=true;
-    panel.setAttribute('role','dialog');panel.setAttribute('aria-labelledby','music-title');
-    panel.innerHTML='<header class="calculator-head"><h2 id="music-title">Music</h2><div class="tool-header-actions">'+toolPinControls('Music')+'<button class="chip" id="music-close" type="button" aria-label="Close music">✕</button></div></header><div id="music-body"></div>';
+    panel.setAttribute('role','dialog');panel.setAttribute('aria-label','Music');
+    panel.innerHTML=`<header class="calculator-head">
+      <h2 id="music-title"><span class="music-panel-title">Music</span><span class="music-compact-title" id="music-compact-title">Music</span></h2>
+      <div class="tool-header-actions">
+        <button class="chip music-settings-button" type="button" data-music-settings aria-label="Music settings" title="Music settings">${ic('gear')}</button>
+        ${toolPinControls('Music')}
+        <button class="chip" id="music-close" type="button" aria-label="Close music">✕</button>
+      </div>
+    </header><div id="music-body"></div>`;
     panel.insertBefore(document.getElementById('music-video'),panel.querySelector('#music-body'));
     panel.addEventListener('submit',event=>{
       if(event.target.id==='music-youtube-form'){event.preventDefault();addYouTube()}
@@ -23351,6 +23356,7 @@ function drawMusic(){
   if(!MUSICOPEN||!box)return;
   const video=box.querySelector('#music-helper-player iframe');
   box.innerHTML=`<section class="zone music-player"><img id="music-art" class="music-art" alt="Cover of the song playing" hidden>
+      <span class="music-art-placeholder" aria-hidden="true">♪</span>
       <div id="music-helper-video" class="music-helper-video" hidden>
         <div id="music-helper-player"></div>
         <div class="row"><button type="button" class="chip" id="music-helper-play" data-music="helper-video-play" hidden>Show video</button>
@@ -23382,7 +23388,7 @@ function drawMusic(){
         </details>
       </details>
       <button class="chip" id="music-follow-connected" data-music="follow-connected" type="button" hidden>Follow connected music</button>
-      <input id="music-files" type="file" accept="audio/*,.mp3,.m4a,.wav,.flac,.ogg,.opus" multiple hidden></section><p class="mut music-connect-link">Show the song playing on this laptop or Spotify: <button type="button" class="linkbtn" data-music-settings>Settings → Features → Connect your music</button></p>`;
+      <input id="music-files" type="file" accept="audio/*,.mp3,.m4a,.wav,.flac,.ogg,.opus" multiple hidden></section>`;
   if(video)box.querySelector('#music-helper-player').append(video);
   drawMusicSearch();
   updateMusicControls();
