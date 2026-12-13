@@ -14026,7 +14026,9 @@ const awPos=id=>(ls.get('amlq-aw-pos',{})[id])||{t:0,d:0};
 const awFmt=t=>{t=t|0;const h=t/3600|0,m=(t%3600)/60|0,x=t%60;return (h?h+':'+String(m).padStart(2,'0'):m)+':'+String(x).padStart(2,'0')};
 function awEpAt(id){const p=awPos(id);if(!p.d||p.d<3600)return 0;const n=Math.max(1,Math.round(p.d/1440));return Math.min(n,Math.floor(p.t/(p.d/n))+1)}
 function awPosLabel(id){const p=awPos(id);if(!p.t)return '';const e=awEpAt(id);return (e?'Ep '+e+' · ':'')+awFmt(p.t)+(p.d?' / '+awFmt(p.d):'')}
-function awYtListen(f){try{f.contentWindow.postMessage(JSON.stringify({event:'listening',id:'aw',channel:'widget'}),'*')}catch{}}
+function awYtListen(f){const send=o=>{try{f.contentWindow.postMessage(JSON.stringify(o),'*')}catch{}};send({event:'listening',id:'aw',channel:'widget'});
+  /* full volume, re-sent a few times while the player starts */
+  [300,1200,3000].forEach(ms=>setTimeout(()=>{send({event:'command',func:'unMute',args:[]});send({event:'command',func:'setVolume',args:[100]})},ms))}
 let awPosSaved=0;
 let awPosLive=null;
 function awPosFlush(){const p=awPosLive;if(!p)return;const all=ls.get('amlq-aw-pos',{});all[p.id]={t:p.t,d:p.d||all[p.id]?.d||0};ls.set('amlq-aw-pos',all)}
@@ -14871,7 +14873,6 @@ function animeWatchPage(){
   }else if(AW.tab==='full'&&AW.watch){
     const w=AW.watch,eps=AW.watchEps||[],ci=eps.findIndex(e=>e.id===AW.ytId),cur=eps[ci],saved=awLib()['yt:'+w.id],nx=eps[ci+1],pv=ci>0?eps[ci-1]:null;
     body=`<div class="aw-watch">
-      <div class="aw-watch-top"><button type="button" class="chip" data-a="aw-w-back">‹ Back to list</button></div>
       ${awPlayerHTML()}${awPlaybackStatusHTML()}
       <div class="aw-watch-info"><div class="aw-watch-t"><h3>${esc(w.name)}</h3><p class="mut">${esc([cur?'Episode '+cur.ep:w.full?'Full series':w.ep?'Episode '+w.ep:'',w.ch].filter(Boolean).join(' · '))}${awPosLabel(AW.ytId)?' · last stopped '+esc(awFmt(awPos(AW.ytId).t)):''}</p></div>
         <div class="aw-watch-acts">${pv?`<button type="button" class="chip" data-a="aw-w-ep" data-v="${esc(pv.id)}">‹ Ep ${pv.ep}</button>`:''}${nx?`<button type="button" class="btn" data-a="aw-w-ep" data-v="${esc(nx.id)}">Next: Ep ${nx.ep} ›</button>`:''}<button type="button" class="chip${saved?' on':''}" data-a="aw-w-lib">${saved?'★ In Library':'＋ Library'}</button></div></div>
@@ -14912,7 +14913,7 @@ function animeWatchPage(){
     body=`<div class="kk-searchrow"><input id="aw-q" type="search" maxlength="120" placeholder="Search anime (e.g. Frieren, Your Name, Solo Leveling)" value="${esc(AW.q)}" aria-label="Search anime"><button type="button" class="btn" data-a="aw-search"${AW.busy?' disabled':''}>${AW.busy?'…':'Search'}</button></div>${cats}${AW.busy?'<p class="mut">Loading anime…</p>':AW.err?`<p class="mut">${esc(AW.err)}</p>`:`<div class="aw-grid">${AW.items.map((m,i)=>`<button type="button" class="aw-card" data-a="aw-open" data-v="${i}"><div class="aw-cover">${m.cover?`<img src="${esc(m.cover)}" alt="" loading="lazy">`:''}${m.score?`<span class="aw-badge">★ ${m.score}%</span>`:''}${m.nextEp?`<span class="aw-ep-badge">Ep ${m.nextEp.episode} ${awWhen(m.nextEp.timeUntilAiring)}</span>`:''}</div><div class="aw-meta"><b>${esc(m.title)}</b><small>${esc((m.genres||[]).slice(0,2).join(' · ')||(m.episodes?m.episodes+' eps':'Anime'))}</small></div></button>`).join('')}</div>`}`;
   }
   app.innerHTML=`<div class="aw-shell">
-    <div class="dashboard-head"><div class="row" style="align-items:center;gap:10px;flex-wrap:nowrap"><button type="button" class="backbtn" data-a="anime-hub" aria-label="Back to Anime">${ic('chevl')}</button><h2>${ic('tv')} Anime Watch</h2></div></div>
+    <div class="dashboard-head"><div class="row" style="align-items:center;gap:10px;flex-wrap:nowrap"><button type="button" class="backbtn" data-a="${AW.tab==='full'&&AW.watch?'aw-w-back':'anime-hub'}" aria-label="${AW.tab==='full'&&AW.watch?'Back to anime list':'Back to Anime'}">${ic('chevl')}</button><h2>${ic('tv')} Anime Watch</h2></div></div>
     <div class="set-tabs aw-tabs" role="tablist" aria-label="Anime Watch">${tabs.map(([k,l])=>`<button type="button" class="chip${AW.tab===k?' on':''}" role="tab" aria-selected="${AW.tab===k}" data-a="aw-tab" data-v="${k}">${l}</button>`).join('')}</div>
     ${body}
   </div>`;
@@ -27999,6 +28000,23 @@ function openNavPage(page){
   window.scrollTo(0,0);
 }
 new MutationObserver(updateAppView).observe(app,{childList:true});updateAppView();
+/* Page trail: header back arrows return to the page you were actually on before */
+const PAGE_TRAIL=[];let PAGE_CUR='',PAGE_RESTORING=false;
+for(const name of ['home','overviewPage','projects','gamesPage','animeHubPage','mangaPage','animeWatchPage','chessPage','friendsPage','leaderboard','settings','profile','helpPage','trackerPage','timetablePage','notePage']){
+  const orig=window[name];if(typeof orig!=='function')continue;
+  window[name]=function(...args){
+    if(!PAGE_RESTORING&&PAGE_CUR&&PAGE_CUR!==name&&PAGE_TRAIL[PAGE_TRAIL.length-1]!==PAGE_CUR){PAGE_TRAIL.push(PAGE_CUR);if(PAGE_TRAIL.length>30)PAGE_TRAIL.shift()}
+    PAGE_CUR=name;return orig.apply(this,args);
+  };
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest?.('.backbtn');if(!b||!['home','games','anime-hub','profile','settings','overview'].includes(b.dataset.a))return;
+  let prev;while(PAGE_TRAIL.length&&(prev=PAGE_TRAIL.pop())===PAGE_CUR)prev=null;
+  if(!prev)return;
+  e.preventDefault();e.stopImmediatePropagation();
+  PAGE_RESTORING=true;try{if(prev==='animeWatchPage'&&typeof AW!=='undefined'){AW.watch=null;AW.sel=null}window[prev]();PAGE_CUR=prev}finally{PAGE_RESTORING=false}
+  window.scrollTo(0,0);
+},true);
 app.addEventListener('click',e=>{
   if(String(window.getSelection())&&!e.target.closest('[data-a]'))return;
   const b=e.target.closest('button,[data-o],[data-qi]');if(!b)return;
