@@ -14021,7 +14021,7 @@ addEventListener('message',e=>{
   cur.t=info.currentTime;if(info.duration)cur.d=info.duration;all[AW.ytId]=cur;
   if(Date.now()-awPosSaved>4000){awPosSaved=Date.now();ls.set('amlq-aw-pos',all)}
 });
-const awHist=()=>ls.get('amlq-aw-history',[]);
+const awHist=()=>{const h=ls.get('amlq-aw-history',[]),d=+localStorage.getItem('amlq-aw-hist-keep')||0;if(!d)return h;const cut=Date.now()-d*864e5,k=h.filter(x=>(x.at||0)>=cut);if(k.length!==h.length)ls.set('amlq-aw-history',k);return k};
 const awAgo=t=>{const m=Math.round((Date.now()-t)/60000);return m<1?'just now':m<60?m+' min ago':m<1440?Math.round(m/60)+' h ago':Math.round(m/1440)+' d ago'};
 function awAddHist(m,vid,lbl){
   if(!m)return;
@@ -14849,6 +14849,7 @@ function animeWatchPage(){
   if(AW.tab==='streams'){
     const alUser=String(ls.get(MG_AL_KEY,'')||'');
     body=`<section class="zone"><label class="row" style="gap:10px;align-items:center;cursor:pointer"><input type="checkbox" id="aw-hide-browse"${hideBrowse?' checked':''}><span><b>Hide the Browse tab</b><br><span class="mut" style="font-size:13px">Keeps Watch, Library and History only.</span></span></label></section>
+    <section class="zone"><h3 style="margin:0 0 6px">Watch history</h3><p class="mut" style="margin:0 0 10px;font-size:13.5px">Saved on this device only. ${awHist().length} item${awHist().length===1?'':'s'} now.</p><div class="row" style="gap:8px;align-items:center;flex-wrap:wrap"><label class="mut" for="aw-hist-keep">Auto-delete after</label><select id="aw-hist-keep">${[['0','Never'],['7','7 days'],['30','30 days'],['90','90 days'],['365','1 year']].map(([v,l])=>`<option value="${v}"${(localStorage.getItem('amlq-aw-hist-keep')||'0')===v?' selected':''}>${l}</option>`).join('')}</select><button type="button" class="chip" data-a="aw-hist-clear"${awHist().length?'':' disabled'}>Clear history now</button></div></section>
     ${awPlayerHTML()}${awPlaybackStatusHTML()}<section class="zone aw-episode-options"><h3>Play a video</h3>${awVideoForm()}<div class="row">${awLocalVideoHTML()}</div></section>
     <section class="zone"><h3 style="margin:0 0 6px">Private Stream Source (BYO API)</h3><p class="mut" style="margin:0 0 10px;font-size:13.5px">Optional: connect your own self-hosted Consumet-compatible anime API URL to stream full episodes in-site (saved privately to your account).</p><div class="row" style="gap:8px"><input id="aw-api-url" type="url" placeholder="https://your-private-stream-api.example.com" value="${esc(awApi())}" style="flex:1;min-width:180px"><button type="button" class="btn" data-a="aw-save-api">Save</button><button type="button" class="chip" data-a="aw-test-api">Test</button>${awApi()?'<button type="button" class="chip" data-a="aw-clear-api">Clear</button>':''}</div>${AW.apiTest?`<p class="mut" style="margin:8px 0 0">${esc(AW.apiTest)}</p>`:''}</section>`;
   }else if(AW.tab==='full'&&AW.watch){
@@ -14881,7 +14882,7 @@ function animeWatchPage(){
   }else if(AW.tab==='history'){
     const h=awHist(),hp=x=>{const p=awPos(x.vid);return{title:awSeriesName(x.m.title),at:x.at||0,pc:p.d?p.t/p.d*100:0}};
     const hs=awListApply('h',h.map((x,i)=>({...x,i})),hp);
-    body=h.length?`<div class="row" style="justify-content:space-between;align-items:center;margin:0 0 10px"><p class="mut" style="margin:0">Recently watched on this device</p><button type="button" class="chip" data-a="aw-hist-clear">Clear</button></div>${awListBar('h',AW_LIST_SORTS,AW_LIST_FILTERS)}${hs.length?`<div class="aw-fa-grid">${hs.map(x=>{const yt=String(x.m.id).startsWith('yt:');return awCardHTML('aw-hist-open',x.i,yt?'https://i.ytimg.com/vi/'+x.vid+'/mqdefault.jpg':x.m.cover||'https://i.ytimg.com/vi/'+x.vid+'/mqdefault.jpg',awSeriesName(x.m.title),[awEpAt(x.vid)?'Ep '+awEpAt(x.vid):x.lbl,awAgo(x.at)].filter(Boolean).join(' · '),x.vid)}).join('')}</div>`:'<p class="mut">Nothing matches.</p>'}`
+    body=h.length?`${awListBar('h',AW_LIST_SORTS,AW_LIST_FILTERS)}${hs.length?`<div class="aw-fa-grid">${hs.map(x=>{const yt=String(x.m.id).startsWith('yt:');return awCardHTML('aw-hist-open',x.i,yt?'https://i.ytimg.com/vi/'+x.vid+'/mqdefault.jpg':x.m.cover||'https://i.ytimg.com/vi/'+x.vid+'/mqdefault.jpg',awSeriesName(x.m.title),[awEpAt(x.vid)?'Ep '+awEpAt(x.vid):x.lbl,awAgo(x.at)].filter(Boolean).join(' · '),x.vid)}).join('')}</div>`:'<p class="mut">Nothing matches.</p>'}`
       :'<div class="zone" style="text-align:center;padding:28px 16px"><p class="mut" style="margin:0">Nothing watched yet. Episodes you play will show up here.</p></div>';
   }else if(AW.tab==='library'){
     const list=Object.values(lib),hist=awHist();
@@ -14900,6 +14901,7 @@ function animeWatchPage(){
   </div>`;
   bindMediaDirectory();
   awBindVideoForm();
+  const hk=document.getElementById('aw-hist-keep');if(hk)hk.onchange=()=>{localStorage.setItem('amlq-aw-hist-keep',hk.value);animeWatchPage()};
   const hb=document.getElementById('aw-hide-browse');if(hb)hb.onchange=()=>{localStorage.setItem('amlq-aw-hide-browse',hb.checked?'1':'0');animeWatchPage()};
   for(const k of ['h','lib']){
     const q=document.getElementById('aw-'+k+'-q');if(q)q.oninput=()=>{AW[k+'Q']=q.value;const pos=q.selectionStart;animeWatchPage();const n=document.getElementById('aw-'+k+'-q');n.focus();n.setSelectionRange(pos,pos)};
