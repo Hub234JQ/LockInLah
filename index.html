@@ -13897,6 +13897,7 @@ async function awLicensedEpisodes(item){
     if(VIEW==='anime-watch')animeWatchPage();
   }catch{}
 }
+const AW_YT_CH=/^(muse|ani-one|anione|crunchyroll|tms anime|gundam\.?info|toei animation|aniplex|pony canyon|kadokawa|bilibili|anime ?time|discotek|retro crush|viz)/i;
 async function awFindYtEpisodes(item){
   const px=mgProxy();AW.ytEps=[];AW.ytFull=[];AW.ytEpsMsg='';
   if(!px){AW.ytEpsMsg='Set up the Manga Worker (Manga → More) to find free YouTube episodes.';return}
@@ -13904,12 +13905,13 @@ async function awFindYtEpisodes(item){
   const norm=t=>String(t||'').toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g,' ').trim();
   const names=[item.title,item.romaji,item.english].filter(Boolean).map(norm);
   try{
-    const qs=[item.title+' episode Muse Asia',item.title+' episode Ani-One',item.title+' English Sub Muse Asia',...(item.romaji&&item.romaji!==item.title?[item.romaji+' episode']:[])];
+    const qs=[item.title+' episode Muse Asia',item.title+' episode Ani-One',item.title+' English Sub Muse Asia',item.title+' full episode English sub',item.title+' episode 1 Crunchyroll',...(item.romaji&&item.romaji!==item.title?[item.romaji+' episode']:[])];
     const all=(await Promise.allSettled(qs.map(q=>fetch(px+'/?yt='+encodeURIComponent(q),{signal:AbortSignal.timeout(12000)}).then(r=>r.ok?r.json():[])))).flatMap(x=>x.status==='fulfilled'&&Array.isArray(x.value)?x.value:[]);
     if(AW.sel!==item)return;
     const byEp=new Map(),full=new Map();
     for(const v of all){
-      if(!/muse|ani-one|anione/i.test(v.ch))continue;
+      if(!AW_YT_CH.test(v.ch))continue;
+      const secs=(v.len||'').split(':').reduce((t,x)=>t*60+(+x||0),0);if(secs&&secs<15*60)continue;
       const t=norm(v.title);if(!names.some(n=>n&&t.includes(n.split(' ').slice(0,3).join(' '))))continue;
       if(/trailer|\bpv\b|preview|recap|highlight|opening|ending|clip/i.test(v.title))continue;
       if(/complete series|full series|全集/i.test(v.title)){if(!/dub/i.test(v.title)&&!full.has(v.id))full.set(v.id,{id:v.id,title:v.title,len:v.len});continue}
@@ -13918,7 +13920,7 @@ async function awFindYtEpisodes(item){
       const ep=+em[1],had=byEp.get(ep);if(!had||(had.dub&&!dub))byEp.set(ep,{ep,id:v.id,title:v.title,ch:v.ch,len:v.len,dub});
     }
     AW.ytEps=[...byEp.values()].sort((a,b)=>a.ep-b.ep);AW.ytFull=[...full.values()].slice(0,3);
-    if(!AW.ytEps.length&&!AW.ytFull.length)AW.ytEpsMsg=all.length?'No free full episodes found on Muse Asia or Ani-One for this anime. It may be region-locked or not uploaded.':'YouTube search did not answer. Update the Manga Worker code (Manga → More) and try again.';
+    if(!AW.ytEps.length&&!AW.ytFull.length)AW.ytEpsMsg=all.length?'No free official episodes on YouTube for this anime. It may only be on paid sites, or blocked in your country.':'YouTube search did not answer. Update the Manga Worker code (Manga → More) and try again.';
   }catch{AW.ytEpsMsg='YouTube search failed. Try again later.'}
   finally{if(AW.sel===item){AW.ytEpsBusy=false;if(VIEW==='anime-watch')animeWatchPage()}}
 }
@@ -14683,7 +14685,7 @@ function animeWatchPage(){
     const crUrl='https://www.crunchyroll.com/search?q='+encodeURIComponent(m.title);
     const fullEpisodes=`<section class="zone aw-episode-options">
       <h3>Full episodes</h3>
-      <div class="aw-yt-eps">${AW.ytEpsBusy?'<p class="mut">Finding free episodes on Muse Asia and Ani-One…</p>':AW.ytEps?.length||AW.ytFull?.length?`<p class="mut" style="margin:0 0 8px">Free on YouTube (official uploads; subtitles are built in or under CC). Some may be blocked in your country.</p><div class="aw-eps">${(AW.ytFull||[]).map((e,i)=>`<button type="button" class="chip${AW.ytId===e.id?' on':''}" data-a="aw-yt-full" data-v="${i}" title="${esc(e.title)}">${/season\s*(\d+)/i.test(e.title)?'Season '+e.title.match(/season\s*(\d+)/i)[1]:'Complete series'}${e.len?` <span class="mut">${esc(e.len)}</span>`:''}</button>`).join('')}${AW.ytEps.map((e,i)=>`<button type="button" class="chip${AW.ytId===e.id?' on':''}" data-a="aw-yt-ep" data-v="${i}" title="${esc(e.title)} · ${esc(e.ch)}">Ep ${e.ep}${e.len?` <span class="mut">${esc(e.len)}</span>`:''}</button>`).join('')}</div>`:AW.ytEpsMsg?`<p class="mut">${esc(AW.ytEpsMsg)}</p>`:''}</div>
+      <div class="aw-yt-eps">${AW.ytEpsBusy?'<p class="mut">Finding free official episodes on YouTube…</p>':AW.ytEps?.length||AW.ytFull?.length?`<p class="mut" style="margin:0 0 8px">Free on YouTube (official uploads; subtitles are built in or under CC). Some may be blocked in your country.</p><div class="aw-eps">${(AW.ytFull||[]).map((e,i)=>`<button type="button" class="chip${AW.ytId===e.id?' on':''}" data-a="aw-yt-full" data-v="${i}" title="${esc(e.title)}">${/season\s*(\d+)/i.test(e.title)?'Season '+e.title.match(/season\s*(\d+)/i)[1]:'Complete series'}${e.len?` <span class="mut">${esc(e.len)}</span>`:''}</button>`).join('')}${AW.ytEps.map((e,i)=>`<button type="button" class="chip${AW.ytId===e.id?' on':''}" data-a="aw-yt-ep" data-v="${i}" title="${esc(e.title)} · ${esc(e.ch)}">Ep ${e.ep}${e.len?` <span class="mut">${esc(e.len)}</span>`:''}</button>`).join('')}</div>`:AW.ytEpsMsg?`<p class="mut">${esc(AW.ytEpsMsg)}</p>`:''}</div>
       ${AW.licensed.length?`<details><summary>Listed streaming episodes (${AW.licensed.length})</summary><div class="aw-eps">${AW.licensed.map((episode,i)=>awYouTube(episode.url)
         ?`<button type="button" class="chip" data-a="aw-licensed-play" data-v="${i}">${esc(episode.title)} · YouTube</button>`
         :`<a class="chip" href="${esc(episode.url)}" target="_blank" rel="noopener noreferrer">${esc(episode.title)} · ${esc(episode.site)} ↗</a>`).join('')}</div></details>`:''}
