@@ -2727,6 +2727,15 @@ h3 small.mut{font-size:13px;font-weight:600;margin-left:6px}
 .mg-setup code{font-size:12px;background:var(--bg);padding:2px 6px;border-radius:5px;border:1px solid var(--line)}
 .mg-setup-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .mg-setup-row input{flex:1;min-width:160px}
+.mg-worker-statuses{display:grid;gap:3px;margin-top:4px;overflow-wrap:anywhere}
+.mg-worker-panel{display:grid;gap:12px;margin:0}
+.mg-worker-options{display:flex;gap:6px;flex-wrap:wrap}
+.mg-worker-panel .mg-setup-row{margin:0}
+.mg-worker-panel .mg-setup-row input[type=url]{min-width:min(100%,220px)}
+.mg-worker-panel [role=status]:empty{display:none}
+.mg-worker-advanced{border-top:1px solid var(--line);padding-top:10px}
+.mg-worker-advanced>summary{cursor:pointer}
+.mg-worker-advanced>button{margin-top:10px}
 .mg-other-providers{margin-top:10px}
 .mg-other-providers summary{cursor:pointer}
 .mg-other-providers label{display:block;margin-top:8px}
@@ -11400,7 +11409,7 @@ const MG={
   tab:'browse',activityView:'updates',browseTab:'sources',activeSrc:null,browseMode:'popular',q:'',source:'all',readableOnly:true,statusF:'',
   offset:0,hasMore:false,busy:false,moreBusy:false,err:'',results:[],
   cur:null,chapters:[],chBusy:false,chErr:'',lang:'en',sort:'desc',descOpen:false,
-  setupOpen:false,setupMsg:'',addOpen:false,addMsg:'',linkCatalog:null,linked:null,lastLocal:'',cache:{},
+  workerPanel:'',setupMsg:'',addOpen:false,addMsg:'',linkCatalog:null,linked:null,lastLocal:'',cache:{},
   reader:null,uiHide:false,setOpen:false,chOpen:false,blobs:[]
 };
 const MG_PINS_KEY='amlq-manga-pins',MG_LASTSRC_KEY='amlq-manga-lastsrc',MG_DIS_KEY='amlq-manga-disabled',MG_CUST_KEY='amlq-manga-custom',MG_REC_KEY='amlq-manga-recents',MG_AI_KEY='amlq-manga-ai';
@@ -11462,7 +11471,8 @@ function mgOtherReset(){
   mgOtherRequest++;
   MG.activeSrc=null;MG.source='all';MG.q='';MG.err='';MG.results=[];MG.chapters=[];MG.cur=null;
   MG.otherGalleryResults=[];
-  MG.busy=false;MG.moreBusy=false;MG.chBusy=false;MG.hasMore=false;MG.otherSetup=false;
+  MG.busy=false;MG.moreBusy=false;MG.chBusy=false;MG.hasMore=false;
+  if(MG.workerPanel==='private')MG.workerPanel='';
   if(MG.reader?.manga?.src==='other')mgCloseReader(true);
 }
 async function mgOtherFetch(config,params,signal){
@@ -11485,7 +11495,11 @@ async function mgOtherFetch(config,params,signal){
     if(!/^image\//i.test(response.headers.get('Content-Type')||''))throw new Error('The Worker returned a response with an unexpected format.');
     return response.blob();
   }
-  if(!response.ok)throw new Error('The provider is temporarily unavailable. Try again shortly.');
+  if(!response.ok){
+    const detail=response.headers.get('Content-Type')?.startsWith('text/plain')?await response.text():'';
+    if(detail==='The provider returned HTTP 403.')throw new Error('This catalog denied access from the Worker (HTTP 403).');
+    throw new Error('The provider is temporarily unavailable. Try again shortly.');
+  }
   if(!response.headers.get('Content-Type')?.startsWith('text/plain'))throw new Error('Deploy the private Worker code at this URL first.');
   return response.text();
 }
@@ -11575,39 +11589,67 @@ function mgOtherSetupHTML(config){
   const reading=readMediaDirectory(mgOtherOwner()).reading;
   const providers=Array.isArray(reading)?reading.filter(row=>awWebUrl(row?.url)?.protocol==='https:'):[];
   const draft=ls.get(mgOtherKey(mgOtherOwner(),'draft'),{});
-  return `<section class="mg-setup" id="mg-other-worker-settings">
-    <div class="mg-more-top">
-      <b>Private catalog setup</b>
-      <button type="button" class="chip" data-a="mg-other-setup">Close</button>
-    </div>
-    <p class="mut">Deploy the copied code in your <a href="https://dash.cloudflare.com/" target="_blank" rel="noopener noreferrer">Cloudflare Worker</a>, then save its URL here.</p>
+  return `<p class="mut">Configure the sources shown under Manga → Other.</p>
     <div class="mg-setup-row">
       <input type="url" id="mg-other-endpoint" aria-label="Private Worker URL" placeholder="https://your-worker.workers.dev" value="${esc(config.endpoint||'')}">
       <button type="button" class="btn" data-a="mg-other-connect">Save</button>
       <button type="button" class="btn alt" data-a="mg-other-copy">Copy Worker code</button>
-      <button type="button" class="chip" data-a="mg-other-rotate">Copy with fresh key</button>
-    </div>
-    <details class="mg-other-providers"${config.provider||draft.provider||config.reader||draft.reader?'':' open'}>
-      <summary>Catalog homepages</summary>
-      <label for="mg-other-provider">First catalog homepage</label>
-      <input type="url" id="mg-other-provider" list="mg-other-providers" placeholder="Paste the first provider’s HTTPS homepage" value="${esc(draft.provider||config.provider||'')}">
-      <datalist id="mg-other-providers">${providers.map(row=>`<option value="${esc(row.url)}">${esc(row.name)}</option>`).join('')}</datalist>
-      <label for="mg-other-additional">Second catalog homepage (optional)</label>
-      <input type="url" id="mg-other-additional" list="mg-other-providers" placeholder="Paste the second provider’s HTTPS homepage" value="${esc(draft.additional??config.additional??'')}">
-      <label><input type="checkbox" id="mg-other-show-first" ${config.showFirst?'checked':''} style="width:auto;margin-right:6px">Show first catalog when both are connected</label>
-      <label for="mg-other-reader">Additional reader homepage (optional)</label>
-      <input type="url" id="mg-other-reader" list="mg-other-providers" placeholder="Paste the reader catalog’s HTTPS homepage" value="${esc(draft.reader??config.reader??'')}">
-    </details>
-    <details class="mg-other-providers"${config.gallery?'':' open'}>
-      <summary>Direct gallery catalog</summary>
-      <div class="mg-setup-row">
-        <input type="url" id="mg-gallery-origin" list="mg-other-providers" aria-label="Gallery catalog homepage" placeholder="Gallery catalog HTTPS homepage" value="${esc(config.gallery||'')}">
-        <button type="button" class="chip" data-a="mg-gallery-save">Save gallery</button>
-      </div>
-    </details>
-    <div class="mg-setup-row">
-      <span class="mut" id="mg-other-status" role="status">${esc(MG.otherSetupMsg||'')}</span>
       ${mgOtherFormats(config).length?'<button type="button" class="chip" data-a="mg-pick-src" data-v="other">Open catalog</button>':''}
+    </div>
+    <p class="mut" id="mg-other-status" role="status">${esc(MG.otherSetupMsg||'')}</p>
+    <details class="mg-worker-advanced"${config.endpoint?'':' open'}>
+      <summary>Advanced settings</summary>
+      <details class="mg-other-providers"${config.provider||draft.provider||config.reader||draft.reader?'':' open'}>
+        <summary>Catalog homepages</summary>
+        <label for="mg-other-provider">First catalog homepage</label>
+        <input type="url" id="mg-other-provider" list="mg-other-providers" placeholder="Paste the first provider’s HTTPS homepage" value="${esc(draft.provider||config.provider||'')}">
+        <datalist id="mg-other-providers">${providers.map(row=>`<option value="${esc(row.url)}">${esc(row.name)}</option>`).join('')}</datalist>
+        <label for="mg-other-additional">Second catalog homepage (optional)</label>
+        <input type="url" id="mg-other-additional" list="mg-other-providers" placeholder="Paste the second provider’s HTTPS homepage" value="${esc(draft.additional??config.additional??'')}">
+        <label><input type="checkbox" id="mg-other-show-first" ${config.showFirst?'checked':''} style="width:auto;margin-right:6px">Show first catalog when both are connected</label>
+        <label for="mg-other-reader">Additional reader homepage (optional)</label>
+        <input type="url" id="mg-other-reader" list="mg-other-providers" placeholder="Paste the reader catalog’s HTTPS homepage" value="${esc(draft.reader??config.reader??'')}">
+      </details>
+      <details class="mg-other-providers"${config.gallery?'':' open'}>
+        <summary>Direct gallery catalog</summary>
+        <div class="mg-setup-row">
+          <input type="url" id="mg-gallery-origin" list="mg-other-providers" aria-label="Gallery catalog homepage" placeholder="Gallery catalog HTTPS homepage" value="${esc(config.gallery||'')}">
+          <button type="button" class="chip" data-a="mg-gallery-save">Save gallery</button>
+        </div>
+      </details>
+      <button type="button" class="chip" data-a="mg-other-rotate">Copy with fresh key</button>
+    </details>`;
+}
+function mgWorkerSettingsHTML(online){
+  const privateConfig=mgOtherOwner()?mgOtherConfig():null;
+  const active=MG.workerPanel==='private'&&privateConfig?'private':MG.workerPanel?'online':'';
+  const status=url=>url?'Connected · '+esc(url.replace(/^https?:\/\//,'')):'Not configured';
+  return `<section class="mg-more-row" id="mg-worker-settings" aria-labelledby="mg-workers-title">
+    <div class="mg-more-top">
+      <div>
+        <h3 id="mg-workers-title">Manga Workers</h3>
+        <div class="mg-worker-statuses mut">
+          <small>Online sources · ${status(online)}</small>
+          ${privateConfig?`<small>Private catalog · ${status(privateConfig.endpoint)}</small>`:''}
+        </div>
+      </div>
+      <button type="button" class="chip" data-a="mg-worker-configure" aria-controls="mg-worker-panel" aria-expanded="${!!active}">${active?'Close':'Configure'}</button>
+    </div>
+    <div class="${active?'mg-setup mg-worker-panel':''}" id="mg-worker-panel"${active?'':' hidden'}>
+      ${active&&privateConfig?`<div class="mg-worker-options" role="group" aria-label="Worker connection">
+        <button type="button" class="chip${active==='online'?' on':''}" data-a="mg-worker-select" data-v="online" aria-pressed="${active==='online'}">Online sources</button>
+        <button type="button" class="chip${active==='private'?' on':''}" data-a="mg-worker-select" data-v="private" aria-pressed="${active==='private'}">Private catalog</button>
+      </div>`:''}
+      ${active==='private'?mgOtherSetupHTML(privateConfig):active==='online'?`
+        <p class="mut">WeebCentral, MangaDex and MangaPill use this connection.</p>
+        <div class="mg-setup-row">
+          <input type="url" id="mg-proxy-in" aria-label="Online Worker URL" value="${esc(online)}" placeholder="https://mangadex-proxy.yourname.workers.dev">
+          <button type="button" class="btn" data-a="mg-proxy-save">Save</button>
+          <button type="button" class="btn alt" data-a="mg-proxy-copy">Copy Worker code</button>
+          ${online?'<button type="button" class="btn alt" data-a="mg-proxy-clear">Remove</button>':''}
+        </div>
+        <p class="mut" id="mg-online-worker-status" role="status">${esc(MG.setupMsg)}</p>`:''}
+      ${active?'<p class="mut">Paste copied code into your <a href="https://dash.cloudflare.com/" target="_blank" rel="noopener noreferrer">Cloudflare Worker</a> and deploy before saving the URL.</p>':''}
     </div>
   </section>`;
 }
@@ -11658,8 +11700,11 @@ async function mgOtherSetupAction(action,button){
       const formats=[...(provider?['primary']:[]),...(additional?['serial']:[]),...(reader?['reader']:[])];
       await Promise.all(formats.map(async format=>{
         const serial=format==='serial';
-        const html=await mgOtherFetch(config,{op:'catalog',format,mode:'popular',page:1,q:''});
-        const catalog=format==='reader'?code.privateReaderCatalog(html,reader):code.privateMangaCatalog(html,serial?additional:provider,1,serial);
+        const origin=mgOtherOrigin(config,format);
+        const html=await mgOtherFetch(config,{op:'catalog',format,mode:'popular',page:1,q:''}).catch(error=>{
+          throw new Error(new URL(origin).hostname+' · '+error.message);
+        });
+        const catalog=format==='reader'?code.privateReaderCatalog(html,origin):code.privateMangaCatalog(html,origin,1,serial);
         if(!catalog.entries.length){
           throw new Error(`The ${format==='reader'?'additional reader':serial?'second':'first'} catalog returned no titles. Check its homepage.`);
         }
@@ -12229,7 +12274,7 @@ async function mgLoadChapters(){
 }
 async function mgMatchOnDex(){
   if(!MG.cur)return;
-  if(!mgProxy()){MG.setupOpen=true;mangaPage();return}
+  if(!mgProxy()){MG.workerPanel='online';mangaPage();return}
   MG.chBusy=true;MG.chErr='';mangaPage();
   try{
     const hits=await mgSearchDex(MG.cur.title);
@@ -13550,17 +13595,7 @@ function mangaPage(){
   const lib=mgLib(),px=mgProxy();
   if(MG.tab==='updates'||MG.tab==='history'){MG.activityView=MG.tab;MG.tab='activity'}
   if(MG.linkCatalog){mgRenderLinkCatalog(bnav('browse'));return}
-  const setupBox=MG.tab==='more'&&MG.setupOpen?`<section class="mg-setup">
-    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><b>Online source setup (free Cloudflare Worker)</b><button type="button" class="chip" data-a="mg-setup">Close</button></div>
-    <p class="mut" style="margin:6px 0 0;font-size:13px">WeebCentral, MangaDex and MangaPill use a <a href="https://dash.cloudflare.com/" target="_blank" rel="noopener">Cloudflare Worker</a> to search and read chapters inside LockInLah.</p>
-    <div class="mg-setup-row">
-      <input type="url" id="mg-proxy-in" value="${esc(px)}" placeholder="https://mangadex-proxy.yourname.workers.dev">
-      <button type="button" class="btn" data-a="mg-proxy-save">Save</button>
-      <button type="button" class="btn alt" data-a="mg-proxy-copy">Copy Worker code</button>
-      ${px?'<button type="button" class="btn alt" data-a="mg-proxy-clear">Remove</button>':''}
-    </div>
-    ${MG.setupMsg?`<p class="mut" style="margin:8px 0 0;font-size:12px">${esc(MG.setupMsg)}</p>`:''}
-  </section>`:'';
+
 
   if(MG.cur){
     const m=MG.cur,privateTitle=m.src==='other',saved=mgInLib(m.id),pr=(privateTitle?mgOtherProgress(m.owner):mgProg())[m.id]||{read:{},last:null};
@@ -13667,7 +13702,6 @@ function mangaPage(){
     </div>`;
   }else if(MG.tab==='more'){
     const cfg=mgCfg();
-    const otherWorker=mgOtherOwner()?mgOtherConfig():null;
     body=`<div class="mg-more-list">
       <div class="mg-more-stack">
       <section class="mg-more-row" aria-labelledby="mg-backups-title">
@@ -13706,20 +13740,7 @@ function mangaPage(){
         <div class="mg-more-top"><div><b>Reading mode</b><div class="mut" style="font-size:12.5px;margin-top:2px">Used when you open a chapter</div></div>
         <div class="mg-more-seg">${[['webtoon','Scroll'],['rtl','Right→left'],['ltr','Left→right']].map(([v,l])=>`<button type="button" class="chip${cfg.mode===v?' on':''}" data-a="mg-def-mode" data-v="${v}">${l}</button>`).join('')}</div></div>
       </div>
-      <div class="mg-more-row">
-        <div class="mg-more-top">
-          <div><b>Manga Worker</b><div class="mut" style="font-size:12.5px;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${px?'Connected · '+esc(px.replace(/^https?:\/\//,'')):'Not configured'}</div></div>
-          <button type="button" class="chip" data-a="mg-setup">Configure</button>
-        </div>
-        ${setupBox}
-      </div>
-      ${otherWorker?`<div class="mg-more-row" id="mg-other-worker">
-        <div class="mg-more-top">
-          <div><b>Other Worker</b><div class="mut" style="font-size:12.5px;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${otherWorker.endpoint?'Connected · '+esc(otherWorker.endpoint.replace(/^https:\/\//,'')):'Not configured'}</div></div>
-          <button type="button" class="chip" data-a="mg-other-setup" aria-expanded="${!!MG.otherSetup}">Configure</button>
-        </div>
-        ${MG.otherSetup?mgOtherSetupHTML(otherWorker):''}
-      </div>`:''}
+      ${mgWorkerSettingsHTML(px)}
       ${(()=>{const dls=Object.entries(mgDlIdx()).sort((a,b)=>(b[1].at||0)-(a[1].at||0));const mb=(dls.reduce((s,[,v])=>s+(v.size||0),0)/1048576).toFixed(1);if(!dls.length)return '';return `<div class="mg-more-row">
         <div class="mg-more-top">
           <div><b>Downloads</b><div class="mut" style="font-size:12.5px;margin-top:2px">${dls.length?`${dls.length} chapter${dls.length===1?'':'s'} · ${mb} MB saved on this device`:'Tap ↓ on any chapter to save it for offline reading.'}</div></div>
@@ -15295,7 +15316,7 @@ function mangaAction(a,b){
   else if(a==='mg-pick-src'||a==='mg-pick-lat'){
     if(v==='other'&&!mgOtherOwner())return;
     mgOtherReset();
-    MG.tab='browse';MG.browseTab='sources';MG.otherSetup=false;
+    MG.tab='browse';MG.browseTab='sources';MG.workerPanel='';
     MG.activeSrc=v;MG.source=v;MG.browseMode=a==='mg-pick-lat'?'latest':'popular';MG.q='';
     if(v!=='other')ls.set(MG_LASTSRC_KEY,v);
     mgPush('src');
@@ -15305,13 +15326,21 @@ function mangaAction(a,b){
     MG.otherFormat=v;mgDoSearch('');
   }
   else if(a==='mg-other-copy'||a==='mg-other-rotate'||a==='mg-other-connect'||a==='mg-gallery-save'){mgOtherSetupAction(a,b)}
-  else if(a==='mg-other-setup'&&mgOtherOwner()){
-    const fromMore=MG.tab==='more';
-    if(!fromMore){mgOtherReset();MG.tab='more';MG.setupOpen=false}
-    MG.otherSetup=fromMore?!MG.otherSetup:true;
-    MG.otherSetupMsg='';
+  else if(a==='mg-worker-configure'){
+    MG.workerPanel=MG.workerPanel?'':'online';
+    MG.setupMsg='';MG.otherSetupMsg='';
     mangaPage();
-    if(!fromMore)document.getElementById('mg-other-worker')?.scrollIntoView({block:'nearest'});
+    app.querySelector('[data-a="mg-worker-configure"]')?.focus({preventScroll:true});
+  }
+  else if(a==='mg-worker-select'&&(v==='online'||(v==='private'&&mgOtherOwner()))){
+    MG.workerPanel=v;
+    mangaPage();
+    app.querySelector('.mg-worker-options [aria-pressed=true]')?.focus({preventScroll:true});
+  }
+  else if(a==='mg-other-setup'&&mgOtherOwner()){
+    mgOtherReset();MG.tab='more';MG.workerPanel='private';MG.otherSetupMsg='';
+    mangaPage();
+    document.getElementById('mg-worker-settings')?.scrollIntoView({block:'nearest'});
   }
   else if(a==='mg-bmode'){MG.browseMode=v;mgDoSearch(MG.q)}
   else if(a==='mg-more'){mgDoSearch(MG.q,true)}
@@ -15432,7 +15461,6 @@ function mangaAction(a,b){
     const entry=mgProg()[v];
     if(entry?.manga&&entry.last)mgActivityRead(entry.manga,entry.last.chId);
   }
-  else if(a==='mg-setup'){MG.tab='more';MG.setupOpen=!MG.setupOpen;MG.setupMsg='';mangaPage()}
   else if(a==='mg-proxy-save'){
     const u=String(document.getElementById('mg-proxy-in')?.value||'').trim().replace(/\/+$/,'');
     if(u&&!/^https?:\/\//i.test(u)){MG.setupMsg='Enter a valid https:// Worker URL.';mangaPage();return}
@@ -15440,7 +15468,11 @@ function mangaAction(a,b){
   }
   else if(a==='mg-proxy-clear'){ls.set(MG_PROXY_KEY,'');MG.setupMsg='Removed Worker URL.';mangaPage()}
   else if(a==='mg-proxy-copy'){
-    navigator.clipboard?.writeText(MG_WORKER_CODE).then(()=>{MG.setupMsg='Worker code copied! Paste it into Cloudflare Workers → Edit code → Deploy.';mangaPage()},()=>{MG.setupMsg='Could not copy automatically.';mangaPage()});
+    const status=document.getElementById('mg-online-worker-status');
+    const report=message=>{MG.setupMsg=message;if(status?.isConnected)status.textContent=message;else if(VIEW==='manga')mangaPage()};
+    if(navigator.clipboard)navigator.clipboard.writeText(MG_WORKER_CODE).then(
+      ()=>report('Worker code copied.'),()=>report('Could not copy automatically.'));
+    else report('Could not copy automatically.');
   }
   else if(a==='mg-open'){
     const [src,idx]=v.split(':'),item=(src==='lib'?mgVisibleLib():MG.results)[+idx];
