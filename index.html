@@ -13973,6 +13973,21 @@ function awCardHTML(a,v,img,title,sub,vid){
   return `<button type="button" class="aw-fa-card" data-a="${a}" data-v="${esc(v)}" title="${esc(title)}"><span class="aw-fa-th">${img?`<img src="${esc(img)}" alt="" loading="lazy">`:''}${p.t?`<span class="aw-fa-len">${esc(awFmt(p.t))}${p.d?' / '+esc(awFmt(p.d)):''}</span>`:''}${pc?`<span class="aw-prog"><i style="width:${pc.toFixed(1)}%"></i></span>`:''}</span><b>${esc(title)}</b><span class="mut">${esc(sub)}</span></button>`;
 }
 const AW_LIST_SORTS=[['new','Recent'],['old','Oldest'],['az','A–Z'],['most','Most watched']],AW_LIST_FILTERS=[['','All'],['prog','In progress'],['new','Not started'],['done','Finished']];
+async function awSearchEps(q){
+  const px=mgProxy();if(!px||!q)return;
+  AW.epSearchBusy=true;if(VIEW==='anime-watch')animeWatchPage();
+  const qs=[q+' episode',q+' episode english sub',q+' Ani-One',q+' Muse Asia',q+' #1'];
+  const res=(await Promise.allSettled(qs.map(x=>fetch(px+'/?yt='+encodeURIComponent(x),{signal:AbortSignal.timeout(12000)}).then(r=>r.ok?r.json():[])))).flatMap(x=>x.status==='fulfilled'&&Array.isArray(x.value)?x.value:[]);
+  const have=new Set((AW.ltList||[]).map(x=>x.id)),add=[];
+  for(const v of res){
+    if(have.has(v.id)||!AW_YT_CH.test(v.ch)||/trailer|\bpv\b|preview|clip|english dub|eng dub|\(dub\)/i.test(v.title))continue;
+    const sec=awSecs(v.len);if(sec<15*60||sec>45*60)continue;
+    const em=v.title.match(/(?:\bep(?:isode)?\.?\s*|#|第)(\d{1,4})/i);if(!em)continue;
+    have.add(v.id);add.push({id:v.id,title:v.title,name:awSeriesName(v.title),ep:+em[1],ch:v.ch,len:v.len,ago:v.ago||'',days:awAgoDays(v.ago)});
+  }
+  AW.ltList=[...(AW.ltList||[]),...add];AW.epSearchBusy=false;
+  if(VIEW==='anime-watch'&&AW.tab==='full')animeWatchPage();
+}
 async function awLoadLatest(){
   const px=mgProxy();AW.ltLoaded=true;if(!px)return;
   AW.ltBusy=true;if(VIEW==='anime-watch')animeWatchPage();
@@ -14863,14 +14878,14 @@ function animeWatchPage(){
   }else if(AW.tab==='full'){
     const latest=AW.faView==='latest';
     if(latest){if(!AW.ltLoaded&&!AW.ltBusy)awLoadLatest()}else if(!AW.faLoaded&&!AW.faBusy)awLoadFullAnime();
-    const fl=AW.faList||[],src=latest?(AW.ltList||[]):fl,fq=(AW.faQ||'').trim().toLowerCase(),chs=[...new Set(src.map(x=>x.ch).filter(Boolean))].sort();
+    const fl=AW.faList||[],fqq=(AW.faQ||'').trim(),src=fqq?[...new Map([...(latest?[]:fl),...(AW.ltList||[]),...(latest?fl:[])].map(x=>[x.id,x])).values()]:latest?(AW.ltList||[]):fl,fq=(AW.faQ||'').trim().toLowerCase(),chs=[...new Set(src.map(x=>x.ch).filter(Boolean))].sort();
     let shown=src.filter(x=>(!fq||x.title.toLowerCase().includes(fq))&&(!AW.faCh||x.ch===AW.faCh));
     const so=AW.faSort||(latest?'new':'');
     if(so==='new')shown=[...shown].sort((a,b)=>a.days-b.days);else if(so==='old')shown=[...shown].sort((a,b)=>b.days-a.days);else if(so==='az')shown=[...shown].sort((a,b)=>a.name.localeCompare(b.name));else if(so==='long')shown=[...shown].sort((a,b)=>awSecs(b.len)-awSecs(a.len));
-    const faBar=`<div class="aw-fa-bar"><div class="aw-fa-seg" role="group" aria-label="View">${[['','Full series'],['latest','Latest episodes']].map(([k,l])=>`<button type="button" class="chip${(AW.faView||'')===k?' on':''}" data-a="aw-fa-view" data-v="${k}" aria-pressed="${(AW.faView||'')===k}">${l}</button>`).join('')}</div>
+    const faBar=`<div class="aw-fa-bar"><div class="aw-fa-seg" role="group" aria-label="View">${[['','Full series'],['latest','Episodes']].map(([k,l])=>`<button type="button" class="chip${(AW.faView||'')===k?' on':''}" data-a="aw-fa-view" data-v="${k}" aria-pressed="${(AW.faView||'')===k}">${l}</button>`).join('')}</div>
       <select id="aw-fa-sort" aria-label="Sort">${[['','Sort: default'],['new','Newest'],['old','Oldest'],['az','A–Z'],['long','Longest']].filter(([k])=>!(latest&&k==='')).map(([k,l])=>`<option value="${k}"${so===k?' selected':''}>${l}</option>`).join('')}</select>
       <select id="aw-fa-ch" aria-label="Channel"><option value="">All channels</option>${chs.map(c=>`<option${AW.faCh===c?' selected':''}>${esc(c)}</option>`).join('')}</select></div>`;
-    const busyNow=latest?AW.ltBusy:AW.faBusy,pages=Math.max(1,Math.ceil(shown.length/25));AW.faPage=Math.min(AW.faPage||0,pages-1);const pageItems=shown.slice(AW.faPage*25,AW.faPage*25+25);
+    const busyNow=(latest?AW.ltBusy:AW.faBusy)||AW.epSearchBusy,pages=Math.max(1,Math.ceil(shown.length/25));AW.faPage=Math.min(AW.faPage||0,pages-1);const pageItems=shown.slice(AW.faPage*25,AW.faPage*25+25);
     const pager=pages>1?`<div class="aw-pager"><button type="button" class="chip" data-a="aw-fa-page" data-v="-1"${AW.faPage?'':' disabled'}>‹ Prev</button><span class="mut">Page ${AW.faPage+1} of ${pages}</span><button type="button" class="chip" data-a="aw-fa-page" data-v="1"${AW.faPage<pages-1?'':' disabled'}>Next ›</button></div>`:'';
     const faCur=[...fl,...(AW.ltList||[])].find(x=>x.id===AW.ytId),faSaved=faCur&&awLib()['yt:'+faCur.id];
     body=`${AW.ytId?awPlayerHTML()+awPlaybackStatusHTML():''}${faCur?`<div class="row aw-fa-now"><b>${esc(faCur.name)}${awPosLabel(faCur.id)?`<span class="mut" style="display:block;font-weight:400;font-size:13px">Last stopped: ${esc(awPosLabel(faCur.id))}</span>`:''}</b><button type="button" class="btn${faSaved?' alt':''}" data-a="aw-fa-lib" data-v="${esc(faCur.id)}">${faSaved?'★ In Library':'＋ Add to Library'}</button></div>`:''}
@@ -14985,7 +15000,7 @@ function awAction(a,b){
     if(lib[k])delete lib[k];else lib[k]={id:k,yt:x.id,title:x.name,cover:'https://i.ytimg.com/vi/'+x.id+'/mqdefault.jpg',status:'WATCHING',progress:0};
     awSaveLib(lib);animeWatchPage();return;
   }
-  if(a==='aw-fa-search'){const q=(document.getElementById('aw-fa-q')?.value||'').trim();AW.faQ=q;if(q)awLoadFullAnime(q);else animeWatchPage();return}
+  if(a==='aw-fa-search'){const q=(document.getElementById('aw-fa-q')?.value||'').trim();AW.faQ=q;AW.faPage=0;if(q){awLoadFullAnime(q);void awSearchEps(q)}else animeWatchPage();return}
   if(a==='aw-hist-open'){
     const x=awHist()[+v];if(!x)return;
     if(String(x.m.id).startsWith('yt:')){AW.tab='full';const ep=+(String(x.lbl).match(/Ep (\d+)/)||[])[1]||0;awWatch({id:x.vid,title:x.m.title,name:x.m.title,ep},!ep);return}
