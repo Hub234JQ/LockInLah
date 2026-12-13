@@ -170,6 +170,7 @@ h1:focus,h2:focus,h3:focus,[tabindex="-1"]:focus{outline:none}.start-timer b{dis
   .nav-editing .nav-destinations .nav-del{position:absolute;top:50%;right:3px;transform:translateY(-50%);width:24px;height:26px;min-height:0;padding:0;flex:none;border-radius:7px;border:0;background:none;color:var(--mut);display:grid;place-items:center;font-size:12px;line-height:1;cursor:pointer}
   .nav-editing .nav-destinations .nav-del:hover{background:var(--no);color:#fff}
   .nav-editing .nav-dragging{opacity:.35;transform:scale(.95);animation:none!important}
+  .nav-editing .nav-drop-after{box-shadow:0 2.5px 0 0 var(--co)!important;transform:translateY(-2px)}
   .nav-editing .nav-drop-before{box-shadow:0 -2.5px 0 0 var(--co)!important;transform:translateY(2px)}
   .nav-editing .nav-drop-inside{border-color:var(--co)!important;background:color-mix(in srgb,var(--co) 20%,var(--zone))!important;box-shadow:0 0 0 3px color-mix(in srgb,var(--co) 25%,transparent);transform:scale(1.025)}
   .nav-add-box{display:flex;flex-direction:column;gap:6px;padding:8px;border-radius:10px;border:1px solid color-mix(in srgb,var(--co) 30%,var(--line));background:var(--zone);margin-top:2px;animation:navEditPop .18s ease}
@@ -10711,8 +10712,7 @@ function animeHubPage(){
   const tiles=[
     gameTileHTML('anime-play','tv','Anime quiz','Scenes, characters and openings.','anime-play',last),
     gameTileHTML('arc-karaoke','music','K Sing · Anime Music','K Sing with English lyrics, Phone Mic & 4-lane Anime Rhythm.','arc-karaoke',last),
-    ...(!guest?[gameTileHTML('story-open','book','AI Story','Write and play an interactive anime story.','ai-story',last)]:[]),
-    ...(canMediaAdmin()?[gameTileHTML('aw-open-hub','film','Anime Watch','Browse anime, watch episodes and open Downloads.','anime-watch')]:[])
+    ...(!guest?[gameTileHTML('story-open','book','AI Story','Write and play an interactive anime story.','ai-story',last)]:[])
   ].join('');
   app.innerHTML=`<div class="gm-page">
     <header class="dashboard-head gm-head"><div class="row" style="align-items:center;gap:12px;flex-wrap:nowrap"><button type="button" class="backbtn" data-a="games" title="Back to Games" aria-label="Back to Games">${ic('chevl')}</button><h2>${ic('tv')} Anime</h2></div>${guest?'':`<button type="button" class="chip gm-coins" data-a="leaderboard" data-v="coins" aria-label="Coins leaderboard, ${coins().toLocaleString()} coins">${coinTag()}</button>`}</header>
@@ -27304,6 +27304,13 @@ function navFindAndRemove(list,id){
   }
   return null;
 }
+function navInsertAfter(list,targetId,node){
+  for(let i=0;i<list.length;i++){
+    if(list[i].id===targetId){list.splice(i+1,0,node);return true}
+    if(list[i].type==='section'&&Array.isArray(list[i].items)&&navInsertAfter(list[i].items,targetId,node))return true;
+  }
+  return false;
+}
 function navInsertBefore(list,targetId,node){
   for(let i=0;i<list.length;i++){
     if(list[i].id===targetId){list.splice(i,0,node);return true}
@@ -27467,10 +27474,10 @@ function navAddDraftItem(){
   document.querySelector(`[data-nav-ed="${section?'add-sec':'add-pg'}"]`)?.focus();
 }
 function navBindDrag(dest){
-  const clearHi=()=>dest.querySelectorAll('.nav-drop-before,.nav-drop-inside,.nav-dragging').forEach(x=>x.classList.remove('nav-drop-before','nav-drop-inside','nav-dragging'));
+  const clearHi=()=>dest.querySelectorAll('.nav-drop-before,.nav-drop-after,.nav-drop-inside,.nav-dragging').forEach(x=>x.classList.remove('nav-drop-before','nav-drop-after','nav-drop-inside','nav-dragging'));
   /* Pointer-based drag & drop (works even when grabbing on <button> labels, on both mouse and touch) */
   let ptr=null;
-  const finishDrop=(srcId,tgtRow,tgtSec)=>{
+  const finishDrop=(srcId,tgtRow,tgtSec,after)=>{
     clearHi();
     if(!srcId)return;
     const topObj=NAV_ED.draft.find(x=>x.id===srcId);
@@ -27486,9 +27493,9 @@ function navBindDrag(dest){
       if(!srcNode)return;
       if(srcNode.type==='section'){
         const idx=NAV_ED.draft.findIndex(x=>x.id===tgtRow);
-        if(idx>=0)NAV_ED.draft.splice(idx,0,srcNode);else NAV_ED.draft.push(srcNode);
+        if(idx>=0)NAV_ED.draft.splice(idx+(after?1:0),0,srcNode);else NAV_ED.draft.push(srcNode);
       }else{
-        if(!navInsertBefore(NAV_ED.draft,tgtRow,srcNode))NAV_ED.draft.push(srcNode);
+        if(!(after?navInsertAfter:navInsertBefore)(NAV_ED.draft,tgtRow,srcNode))NAV_ED.draft.push(srcNode);
       }
       navRender();
     }
@@ -27509,14 +27516,20 @@ function navBindDrag(dest){
       ptr.el.classList.add('nav-dragging');
     }
     e.preventDefault();
-    dest.querySelectorAll('.nav-drop-before,.nav-drop-inside').forEach(x=>x.classList.remove('nav-drop-before','nav-drop-inside'));
+    dest.querySelectorAll('.nav-drop-before,.nav-drop-after,.nav-drop-inside').forEach(x=>x.classList.remove('nav-drop-before','nav-drop-after','nav-drop-inside'));
+    let sc=dest;while(sc&&sc!==document.body&&!(sc.scrollHeight>sc.clientHeight+2&&/auto|scroll/.test(getComputedStyle(sc).overflowY)))sc=sc.parentElement;
+    if(sc&&sc!==document.body){const b=sc.getBoundingClientRect();if(e.clientY<b.top+40)sc.scrollTop-=12;else if(e.clientY>b.bottom-40)sc.scrollTop+=12}
     const under=document.elementFromPoint(e.clientX,e.clientY);
     const row=under?.closest?.('[data-drop-id],[data-nav-sec]');
     const sec=under?.closest?.('[data-drop-sec]');
-    ptr.tgtRow=null;ptr.tgtSec=null;
+    ptr.tgtRow=null;ptr.tgtSec=null;ptr.after=false;
     if(row){
       const rid=row.dataset.dropId||row.dataset.navSec;
-      if(rid&&rid!==ptr.id){ptr.tgtRow=rid;row.classList.add('nav-drop-before');return}
+      if(rid&&rid!==ptr.id){
+        const hd=row.dataset.navSec?(row.querySelector('.nav-item-row,.nav-grp')||row):row,rb=hd.getBoundingClientRect();
+        ptr.tgtRow=rid;ptr.after=!row.dataset.navSec&&e.clientY>rb.top+rb.height/2;
+        row.classList.add(ptr.after?'nav-drop-after':'nav-drop-before');return;
+      }
     }
     if(sec&&sec.dataset.dropSec!==ptr.id){
       const topObj=NAV_ED.draft.find(x=>x.id===ptr.id);
@@ -27534,7 +27547,7 @@ function navBindDrag(dest){
       const swallow=ce=>{ce.preventDefault();ce.stopPropagation()};
       dest.addEventListener('click',swallow,{capture:true,once:true});
       setTimeout(()=>dest.removeEventListener('click',swallow,{capture:true}),60);
-      finishDrop(cur.id,cur.tgtRow,cur.tgtSec);
+      finishDrop(cur.id,cur.tgtRow,cur.tgtSec,cur.after);
     }
   };
   if(dest._navMove)window.removeEventListener('pointermove',dest._navMove);
