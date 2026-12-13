@@ -1416,6 +1416,23 @@ body.chat-open #menufab:not(.open){z-index:40}
 .compilation-player:fullscreen #bonus-player{max-height:none;min-height:0;height:100%}
 .compilation-player.watch-controls-hidden>.compilation-controls{display:none}
 .compilation-player video{touch-action:manipulation}
+.watch-timeline{position:relative}
+.watch-timeline-marks{position:absolute;inset:0 8px;pointer-events:none}
+.watch-timeline-marks span{position:absolute;top:50%;width:2px;height:9px;background:#fff9;transform:translate(-50%,-50%);border-radius:1px}
+.watch-timeline-marks .watch-next-mark{width:3px;height:15px;background:#fff;box-shadow:0 0 3px #07080c}
+.watch-seek-flash{position:absolute;z-index:2;top:44%;left:18%;transform:translate(-50%,-50%);padding:12px 14px;border-radius:999px;background:#141523d9;color:#fff;font-size:1.05rem;font-weight:700;pointer-events:none}
+.watch-seek-flash.forward{left:82%}
+.watch-live-quick{position:absolute;inset:0;z-index:3;display:grid;place-items:center;background:#07080caa;padding:8px;overflow:auto}
+.watch-live-quick>section{width:min(100%,28rem);max-height:100%;overflow:auto;padding:12px;background:var(--zone);color:var(--ink);border:1px solid var(--line);border-radius:12px}
+.watch-live-quick>section>.row{justify-content:space-between}
+.watch-live-quick h4{margin:0}
+.watch-live-quick form{display:grid;gap:10px;padding-top:8px}
+.watch-live-quick form .btn{justify-self:start}
+.watch-live-toast{position:absolute;z-index:2;top:10px;left:50%;transform:translateX(-50%);max-width:95%;padding:6px 10px;border-radius:8px;background:#141523ee;color:#fff;pointer-events:none}
+.watch-live-toast:empty{display:none}
+.watch-live-player .watch-expanded{position:fixed;inset:0;z-index:20;width:100vw;height:100dvh;border:0;border-radius:0;grid-template-rows:minmax(0,1fr)}
+.watch-live-player .compilation-player.watch-expanded video{height:100%;max-height:none;min-height:0}
+.watch-moments{margin-top:8px;flex-wrap:wrap}
 .file-notices{position:fixed;z-index:38;left:50%;bottom:24px;transform:translateX(-50%);width:min(420px,calc(100% - 24px));max-height:45dvh;overflow:auto;display:grid;gap:8px;pointer-events:none}
 .file-notice{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;background:var(--zone);color:var(--ink);border:1px solid var(--line);border-radius:14px;box-shadow:0 4px 14px #0004}
 .file-notice[hidden]{display:none}
@@ -14518,7 +14535,7 @@ function readAnimeTitles(raw){
   }).slice(0,50);
 }
 const UQ_RECENT='amlq-uq-recent';
-const COMPILATION_DEFAULTS={clipSeconds:30,duration:300,intro:15,outro:60};
+const COMPILATION_DEFAULTS={clipSeconds:30,duration:300,intro:15,outro:60,preferMarked:false};
 const COMPILATION_SETTINGS_KEY='rq-compilation-settings';
 const CLIP_UNIT_KEY='rq-compilation-clip-unit';
 const clipUnitValue=(seconds,unit)=>unit==='min'?Number((seconds/60).toFixed(8)):seconds;
@@ -14578,6 +14595,15 @@ function watchResumeState(owner,value){
 }
 const watchSavedKey=owner=>'rq-watch-saved:'+owner;
 const watchFileKey=({name,size,modified,folder})=>JSON.stringify([name,size,modified,folder]);
+const watchMomentsKey=owner=>'rq-watch-moments:'+owner;
+function readWatchMoments(owner){
+  return new Map(Object.entries(ls.get(watchMomentsKey(owner),{})||{}).filter(([,time])=>Number.isFinite(time)&&time>=0));
+}
+async function watchMomentId(clip){
+  const identity=watchFileKey(watchClipDetails(clip));
+  const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(identity));
+  return Array.from(new Uint8Array(hash),byte=>byte.toString(16).padStart(2,'0')).join('');
+}
 function readWatchSaved(owner){
   const rows=ls.get(watchSavedKey(owner),[]);
   return Array.isArray(rows)?rows.filter(row=>row&&Number.isFinite(row.at)&&Number.isFinite(row.duration)&&
@@ -14692,7 +14718,7 @@ function watchLiveDialog(host,resume){
           <video playsinline preload="auto" aria-label="Live Watch video"></video>
           <div class="compilation-controls" role="group" aria-label="Live Watch playback">
             <div class="compilation-readout"><span data-watch-position></span><span data-watch-time></span></div>
-            <input type="range" aria-label="Playback position" min="0" max="0" value="0" step="any" disabled>
+            <div class="watch-timeline"><input type="range" aria-label="Playback position" min="0" max="0" value="0" step="any" disabled><div class="watch-timeline-marks" aria-hidden="true"></div></div>
             <div class="compilation-toolbar"><div class="compilation-group">
               <button type="button" class="compilation-play" data-watch-control="play" aria-label="Play">${MUSIC_IC.play}</button>
               <button type="button" data-watch-control="back" aria-label="Go back 10 seconds">−10s</button>
@@ -14700,9 +14726,15 @@ function watchLiveDialog(host,resume){
               <button type="button" data-watch-control="next" aria-label="Random next video" title="Random next video">${MUSIC_IC.next}</button>
             </div><div class="compilation-group">
               <button type="button" data-watch-control="mute" aria-label="Mute">${WATCH_IC.volume}</button>
+              <button type="button" data-watch-quick-save aria-label="Save compilation" title="Save compilation" hidden>${WATCH_IC.save}</button>
+              <button type="button" data-watch-quick-new aria-label="New compilation" title="New compilation" hidden>${ic('plus')}</button>
               <button type="button" data-watch-control="fullscreen" aria-label="Enter fullscreen">${WATCH_IC.fullscreen}</button>
             </div></div>
           </div>
+          <div class="watch-live-toast" role="status"></div>
+          <div class="watch-live-quick" role="dialog" aria-labelledby="watch-quick-title" hidden><section>
+            <div class="row"><h4 id="watch-quick-title">New compilation</h4><button type="button" class="chip" data-watch-quick-close>Close setup</button></div>
+          </section></div>
         </div>
         <div class="row" data-watch-compilation-actions hidden>
           <button type="button" class="btn" data-watch-save>Save compilation</button>
@@ -14717,6 +14749,7 @@ function watchLiveDialog(host,resume){
                 <input id="watch-live-clip-length" name="clip" type="number" min="1" step="any" inputmode="decimal" required>
                 <select aria-label="Clip length unit" name="unit"><option value="sec">sec</option><option value="min">min</option></select></span></div>
             </fieldset>
+            <label class="row"><input type="checkbox" name="preferMarked"> Prefer marked moments</label>
             <p class="mut" data-watch-estimate></p>
             <button type="submit" class="btn">Create compilation</button>
             <p class="mut" data-watch-build-note role="status"></p>
@@ -14738,7 +14771,7 @@ function watchLiveDialog(host,resume){
     if(!connected||confirm(message))watchLiveClose(session);
   };
   dialog.querySelector('#watch-live-exit').onclick=requestClose;
-  dialog.addEventListener('cancel',event=>{event.preventDefault();requestClose()});
+  dialog.addEventListener('cancel',event=>{event.preventDefault();if(!session.closePlayerLayer?.())requestClose()});
   if(host){
     const minimize=dialog.querySelector('[data-watch-minimize]'),expand=dialog.querySelector('[data-watch-minimized]');
     const tuck=dialog.querySelector('[data-watch-tuck]'),launcher=()=>document.getElementById('menufab');
@@ -14906,10 +14939,36 @@ function watchLiveFolders(panel,catalog,onChoose){
   };
   panel.addEventListener('toggle',()=>{if(panel.open&&!tree.hasChildNodes())search.oninput()});
 }
+function watchTimelineMarks(box){
+  const container=box.querySelector('.watch-timeline-marks'),nextMark=document.createElement('span');
+  nextMark.className='watch-next-mark';
+  let previous=null,index=-1;
+  return (offsets,total,next)=>{
+    if(previous!==offsets){
+      previous=offsets;index=-1;container.replaceChildren(nextMark);
+      const step=Math.max(1,Math.ceil(offsets.length/72));
+      if(total>0)for(let i=1;i<offsets.length;i+=step){
+        const mark=document.createElement('span');mark.style.left=offsets[i]/total*100+'%';container.insertBefore(mark,nextMark);
+      }
+    }
+    if(index===next)return;
+    index=next;nextMark.hidden=!total||next<=0||next>=offsets.length;
+    if(!nextMark.hidden)nextMark.style.left=offsets[next]/total*100+'%';
+  };
+}
 function bindWatchControls(box,video,jump){
   const options=new AbortController(),{signal}=options;
   const controls=box.querySelector('.compilation-controls');
-  let idle,tap,lastTap=null,held=false;
+  let idle,tap,flashTimer,animation,lastTap=null,held=false;
+  const flash=document.createElement('span');
+  flash.className='watch-seek-flash';flash.setAttribute('aria-hidden','true');flash.hidden=true;box.append(flash);
+  const animateSeek=side=>{
+    clearTimeout(flashTimer);animation?.cancel();
+    flash.textContent=side>0?'+10s':'−10s';flash.classList.toggle('forward',side>0);flash.hidden=false;
+    if(!matchMedia('(prefers-reduced-motion: reduce)').matches)
+      animation=flash.animate([{opacity:0,scale:.88},{opacity:1,scale:1,offset:.25},{opacity:0,scale:1.12}],{duration:550});
+    flashTimer=setTimeout(()=>{flash.hidden=true},550);
+  };
   function visible(show){box.classList.toggle('watch-controls-hidden',!show);controls.inert=!show}
   function scheduleHide(){
     clearTimeout(idle);
@@ -14935,7 +14994,7 @@ function bindWatchControls(box,video,jump){
     const now=performance.now();
     if(lastTap&&now-lastTap.time<300){
       clearTimeout(tap);clearTimeout(idle);visible(false);
-      if(lastTap.side===side)jump(side*10);
+      if(lastTap.side===side){jump(side*10);animateSeek(side)}
       lastTap=null;return;
     }
     lastTap={side,time:now};
@@ -14948,16 +15007,20 @@ function bindWatchControls(box,video,jump){
   for(const event of ['playing','pause','ended','error'])video.addEventListener(event,scheduleHide,{signal});
   return {
     show:()=>{visible(true);scheduleHide()},
-    stop:()=>{clearTimeout(idle);clearTimeout(tap);options.abort()}
+    stop:()=>{clearTimeout(idle);clearTimeout(tap);clearTimeout(flashTimer);animation?.cancel();flash.remove();options.abort()}
   };
 }
 function watchLivePlayer(session,room){
   const panel=session.dialog.querySelector('.watch-live-player'),video=panel.querySelector('video');
   const {catalog}=session,box=panel.querySelector('.compilation-player'),seek=box.querySelector('input');
+  const paintMarks=watchTimelineMarks(box);
   const modes=panel.querySelector('.watch-live-modes'),browser=panel.querySelector('.watch-live-browser');
   const compOptions=panel.querySelector('.watch-live-compilation'),form=compOptions.querySelector('form');
   const savedPanel=panel.querySelector('[data-watch-saved]'),savedList=savedPanel.querySelector('.watch-live-saved');
   const save=panel.querySelector('[data-watch-save]'),saveRow=save.parentElement;
+  const quick=box.querySelector('.watch-live-quick'),quickSave=box.querySelector('[data-watch-quick-save]'),quickNew=box.querySelector('[data-watch-quick-new]');
+  const toast=box.querySelector('.watch-live-toast');
+  let toastTimer,quickRequest=false;
   const full=catalog.map((_,source)=>({source,start:0,length:0}));
   const fileKeys=catalog.map(watchFileKey);
   let saved=readWatchSaved(session.owner);
@@ -14986,6 +15049,7 @@ function watchLivePlayer(session,room){
     setButton(controls.play,finished||video.ended?'Replay':wantsPlay?'Pause':'Play',finished||video.ended?WATCH_IC.replay:wantsPlay?MUSIC_IC.pause:MUSIC_IC.play);
     controls.back.disabled=time<=0;controls.forward.disabled=time>=length;
     controls.next.disabled=compilation?index===rounds.length-1:rounds.length<2;
+    paintMarks(offsets,total,index+1);
   };
   let resumeTimer,restorePlayback=null;
   const clearRestore=()=>{clearTimeout(resumeTimer);restorePlayback=null};
@@ -15087,21 +15151,44 @@ function watchLivePlayer(session,room){
   seek.onchange=()=>jump(seek.valueAsNumber);
   seek.onpointercancel=()=>{preview=null;paint()};
   const playerControls=bindWatchControls(box,video,amount=>{clearRestore();jump(position()+amount)});
+  const isExpanded=()=>document.fullscreenElement===box||box.classList.contains('watch-expanded');
+  const paintFullscreen=()=>setButton(controls.fullscreen,isExpanded()?'Exit fullscreen':'Enter fullscreen',
+    isExpanded()?WATCH_IC.exit:WATCH_IC.fullscreen);
+  const flashMessage=message=>{
+    clearTimeout(toastTimer);toast.textContent=message;
+    toastTimer=setTimeout(()=>{toast.textContent=''},3000);
+  };
+  const closeQuick=()=>{
+    if(quick.hidden)return false;
+    compOptions.append(form);quick.hidden=true;
+    playerControls.show();
+    return true;
+  };
+  quickSave.onclick=()=>save.click();
+  quickNew.onclick=()=>{
+    quick.querySelector('section').append(form);quick.hidden=false;
+    quick.querySelector('[data-watch-quick-close]').focus({preventScroll:true});
+  };
+  quick.querySelector('[data-watch-quick-close]').onclick=closeQuick;
+  session.closePlayerLayer=()=>{
+    if(closeQuick())return true;
+    if(!box.classList.contains('watch-expanded'))return false;
+    box.classList.remove('watch-expanded');paintFullscreen();return true;
+  };
   controls.mute.onclick=()=>{
     video.muted=!video.muted;
     setButton(controls.mute,video.muted?'Unmute':'Mute',video.muted?WATCH_IC.muted:WATCH_IC.volume);
   };
   controls.fullscreen.onclick=async()=>{
+    if(box.classList.contains('watch-expanded')){box.classList.remove('watch-expanded');paintFullscreen();return}
     try{
       if(document.fullscreenElement===box)await document.exitFullscreen();
       else if(document.fullscreenEnabled)await box.requestFullscreen();
-      else video.webkitEnterFullscreen?.();
-    }catch{}
+      else box.classList.add('watch-expanded');
+    }catch{if(document.fullscreenElement!==box)box.classList.add('watch-expanded')}
+    paintFullscreen();
   };
-  box.onfullscreenchange=()=>{
-    const full=document.fullscreenElement===box;
-    setButton(controls.fullscreen,full?'Exit fullscreen':'Enter fullscreen',full?WATCH_IC.exit:WATCH_IC.fullscreen);
-  };
+  box.onfullscreenchange=paintFullscreen;
   const showMode=(compile,playNow=false)=>{
     compilation=compile;wantsPlay=playNow;total=0;preview=null;ready=false;
     rounds=compile?(plan||[]).map(([source,start,length])=>({source,start,length})):full;
@@ -15112,10 +15199,10 @@ function watchLivePlayer(session,room){
     }
     const empty=!rounds.length;
     browser.hidden=compile;box.hidden=empty;saveRow.hidden=!compile||empty||!room.modes;
+    quickSave.hidden=saveRow.hidden;quickNew.hidden=!room.modes;
     compOptions.hidden=!compile||!room.modes;compOptions.open=compile&&empty;
     savedPanel.hidden=!compile||!room.modes||!saved.length;
     setButton(controls.next,compile?'Next clip':'Random next video',MUSIC_IC.next);
-    controls.fullscreen.hidden=!document.fullscreenEnabled&&(compile||typeof video.webkitEnterFullscreen!=='function');
     if(empty){
       ++playRequest;cancelAnimationFrame(frame);video.onloadedmetadata=null;
       video.pause();video.removeAttribute('src');video.load();
@@ -15147,17 +15234,20 @@ function watchLivePlayer(session,room){
     savedPanel.hidden=!compilation||!room.modes||!saved.length;
   };
   save.onclick=()=>{
+    if(!plan)return;
     const clips=plan.map(([source,start,length])=>[fileKeys[source],start,length]);
     if(saved.some(row=>JSON.stringify(row?.clips)===JSON.stringify(clips))){
-      watchLiveStatus(session,'Already saved on this phone.');savedPanel.open=true;return;
+      watchLiveStatus(session,'Already saved on this phone.');flashMessage('Already saved');savedPanel.open=true;return;
     }
     if(updateSaved([{at:Date.now(),duration:total,clips},...saved])){
       drawSaved();savedPanel.open=!!room.modes;
       watchLiveStatus(session,'Compilation saved on this phone. Rewatch when its source videos are shared.');
-    }
+      flashMessage('Compilation saved');
+    }else flashMessage('Could not save the compilation');
   };
-  const {minutes,clip,unit}=form.elements;
+  const {minutes,clip,unit,preferMarked}=form.elements;
   const settings={...COMPILATION_DEFAULTS,...room.settings};
+  preferMarked.checked=settings.preferMarked===true;
   const estimate=form.querySelector('[data-watch-estimate]'),buildNote=form.querySelector('[data-watch-build-note]');
   const submit=form.querySelector('button'),lengths=form.querySelector('fieldset');
   const readLengths=()=>({duration:Math.round(minutes.valueAsNumber*60),
@@ -15189,15 +15279,17 @@ function watchLivePlayer(session,room){
   };
   session.onBuild=reply=>{
     if(reply.id!==compileSerial||!submit.disabled)return;
-    clearTimeout(buildTimer);submit.disabled=lengths.disabled=false;
+    clearTimeout(buildTimer);submit.disabled=lengths.disabled=preferMarked.disabled=false;
     submit.textContent='Create compilation';buildNote.textContent='';
     if(!validPlan(reply.plan)){
-      if(compilation){compOptions.open=true;buildNote.textContent=reply.error||'Could not create the compilation.'}
+      if(!quick.hidden)buildNote.textContent=reply.error||'Could not create the compilation.';
+      else if(quickRequest)flashMessage(reply.error||'Could not create the compilation.');
+      else if(compilation){compOptions.open=true;buildNote.textContent=reply.error||'Could not create the compilation.'}
       else watchLiveStatus(session,reply.error||'Could not create the compilation.');
       return;
     }
     plan=reply.plan;
-    if(compilation){showMode(true,true);compOptions.open=false}
+    if(compilation||quickRequest){closeQuick();showMode(true,true);compOptions.open=false}
     else watchLiveStatus(session,'Compilation ready. Open the Compilation tab to play.');
   };
   form.onsubmit=event=>{
@@ -15208,14 +15300,15 @@ function watchLivePlayer(session,room){
       buildNote.textContent='Choose a shorter total length or longer clips.';return;
     }
     const id=++compileSerial;
-    try{session.channel.send(JSON.stringify({compile:{id,duration,clipSeconds}}))}
+    quickRequest=!quick.hidden;
+    try{session.channel.send(JSON.stringify({compile:{id,duration,clipSeconds,preferMarked:preferMarked.checked}}))}
     catch{buildNote.textContent='The connection ended. Start a new Watch room to reconnect.';return}
-    submit.disabled=lengths.disabled=true;
+    submit.disabled=lengths.disabled=preferMarked.disabled=true;
     submit.textContent='Creating…';buildNote.textContent='The laptop is preparing your clips.';
     buildTimer=setTimeout(()=>session.onBuild({id,error:'Creation took too long. Try again or choose a shorter compilation.'}),90_000);
   };
   session.stopPlayer=()=>{
-    clearTimeout(buildTimer);clearRestore();++playRequest;cancelAnimationFrame(frame);panel.inert=true;playerControls.stop();
+    clearTimeout(buildTimer);clearTimeout(toastTimer);clearRestore();++playRequest;cancelAnimationFrame(frame);panel.inert=true;playerControls.stop();
     video.pause();video.removeAttribute('src');video.load();
   };
   modes.hidden=!room.modes;
@@ -15347,7 +15440,7 @@ function watchClipDetails({file,watchFolder}){
   return {name:file.name.slice(0,240),size:file.size,type:/\.webm$/i.test(file.name)?'video/webm':'video/mp4',
     modified:file.lastModified,folder:(watchFolder||'').slice(0,300)};
 }
-async function watchLiveBuild(session,{id,duration,clipSeconds}){
+async function watchLiveBuild(session,{id,duration,clipSeconds,preferMarked}){
   if(!Number.isSafeInteger(id))return;
   const channel=session.channel;
   const send=result=>{
@@ -15359,8 +15452,9 @@ async function watchLiveBuild(session,{id,duration,clipSeconds}){
   try{
     if(!Number.isSafeInteger(duration)||duration<6||!Number.isSafeInteger(clipSeconds)||clipSeconds<1||
       Math.ceil(duration/clipSeconds)>session.clips.length)throw new Error('Choose a shorter compilation, or increase the clip length.');
-    const settings={...session.settings,duration,clipSeconds};
-    const rounds=await buildBonusRounds(session.clips,request.signal,settings);
+    const settings={...session.settings,duration,clipSeconds,
+      preferMarked:typeof preferMarked==='boolean'?preferMarked:session.settings.preferMarked};
+    const rounds=await buildBonusRounds(session.clips,request.signal,settings,session.owner);
     if(!request.signal.aborted)send({plan:watchLivePlan(session,rounds)});
   }catch(error){
     if(!request.signal.aborted)send({error:error.message?.startsWith('The available video length changed')?
@@ -15667,6 +15761,8 @@ function bonusQuizSetup(){
           <div class="compilation-settings">${seconds('intro','Skip from start',0)}${seconds('outro','Skip from end',0)}</div>
           <p class="mut aq-hint">These parts are cut from every video.</p>
         </details>
+        <label class="row"><input id="bonus-prefer-marked" type="checkbox"${settings.preferMarked===true?' checked':''}> Prefer marked moments</label>
+        <small class="mut">Mark a moment while playing a full video. Compilations use eligible marks first.</small>
       </div>
     </div>
     <div class="aq-group folder-quiz-start">
@@ -15693,7 +15789,8 @@ function readCompilationSettings(panel,report=false){
     }
     return null;
   }
-  return {...settings,minutes:panel.querySelector('[data-compile-setting="duration"]').value.trim()};
+  return {...settings,minutes:panel.querySelector('[data-compile-setting="duration"]').value.trim(),
+    preferMarked:panel.querySelector('#bonus-prefer-marked').checked};
 }
 async function refreshBonusPlay(){
   const panel=app.querySelector('#bonus-quiz'),owner=bonusQuizOwner();
@@ -16199,29 +16296,44 @@ async function bonusVideoDuration(clip,signal){
   if(duration)bonusDurations.set(clip.id,duration);
   return duration;
 }
-async function buildBonusRounds(clips,signal,settings){
+async function buildBonusRounds(clips,signal,settings,owner){
   const distinct=uniqueBonusVideos(settings?shuffle(clips):sortBonusSources(clips.map(clip=>({...clip,name:clip.title}))));
   if(settings){
     const {clipSeconds,duration:total,intro,outro}=settings;
     const count=Math.ceil(total/clipSeconds),fullCount=count-1,lastLength=total-fullCount*clipSeconds;
     const rounds=[];
-    let lastCandidate=null;
-    const excerpt=(clip,available,length)=>{
-      const start=intro+Math.floor(Math.random()*(available-length)*1000)/1000;
+    let lastCandidate=null,usedMark=false;
+    const marks=settings.preferMarked?readWatchMoments(owner):new Map();
+    if(settings.preferMarked&&!marks.size)throw new Error('Mark a moment in a full video first, or turn off Prefer marked moments.');
+    const candidates=marks.size?await Promise.all(distinct.map(async clip=>({clip,mark:marks.get(await watchMomentId(clip))})))
+      :distinct.map(clip=>({clip}));
+    if(marks.size)candidates.sort((a,b)=>Number(b.mark!==undefined)-Number(a.mark!==undefined));
+    const excerpt=(clip,available,length,mark)=>{
+      if(mark!==undefined)usedMark=true;
+      const start=mark===undefined?intro+Math.floor(Math.random()*(available-length)*1000)/1000:
+        Math.max(intro,Math.min(mark-length/2,intro+available-length));
       return {...clip,clipStart:start,clipLength:length};
     };
-    for(let i=0;i<distinct.length&&!signal.aborted;i+=4){
-      const group=await Promise.all(distinct.slice(i,i+4).map(async clip=>{
+    for(let i=0;i<candidates.length&&!signal.aborted;){
+      const batch=candidates.slice(i,i+4);
+      i+=batch.length;
+      const group=await Promise.all(batch.map(async ({clip,mark})=>{
         const duration=await bonusVideoDuration(clip,signal);
-        return {clip,available:duration-intro-outro};
+        return {clip,mark,available:duration-intro-outro};
       }));
-      for(const {clip,available} of group){
-        if(rounds.length<fullCount&&available>=clipSeconds){
-          rounds.push(excerpt(clip,available,clipSeconds));
-        }else if(!lastCandidate&&available>=lastLength){
-          lastCandidate=excerpt(clip,available,lastLength);
+      for(const {clip,mark,available} of group){
+        if(mark!==undefined&&(mark<intro||mark>intro+available)){
+          candidates.push({clip});continue;
         }
-        if(rounds.length===fullCount&&lastCandidate)return [...rounds,lastCandidate];
+        if(rounds.length<fullCount&&available>=clipSeconds){
+          rounds.push(excerpt(clip,available,clipSeconds,mark));
+        }else if(!lastCandidate&&available>=lastLength){
+          lastCandidate=excerpt(clip,available,lastLength,mark);
+        }
+        if(rounds.length===fullCount&&lastCandidate){
+          if(settings.preferMarked&&!usedMark)throw new Error('No marked moments fit the selected videos and trim settings.');
+          return [...rounds,lastCandidate];
+        }
       }
     }
     if(signal.aborted)return [];
@@ -16248,10 +16360,10 @@ async function startBonusQuiz(reuseSettings=null){
     const clips=(library.excluded.has('saved-copies')?[]:saved).concat(folders.flatMap(entry=>selectedWatchClips(library,entry)));
     if(request.signal.aborted||owner!==bonusQuizOwner())return;
     if(!clips.length)throw new Error(folders.find(entry=>entry.message)?.message||'No videos in the selected sources.');
-    const rounds=await buildBonusRounds(clips,request.signal,settings);
+    const rounds=await buildBonusRounds(clips,request.signal,settings,owner);
     if(request.signal.aborted||owner!==bonusQuizOwner())return;
     const interchangeable=settings?rounds.filter(clip=>clip.clipLength===rounds[0].clipLength).length:0;
-    if(interchangeable>1&&(rounds[0].key||rounds[0].id)===bonusQuiz.lastStart){
+    if(!settings?.preferMarked&&interchangeable>1&&(rounds[0].key||rounds[0].id)===bonusQuiz.lastStart){
       const next=1+Math.floor(Math.random()*(interchangeable-1));
       [rounds[0],rounds[next]]=[rounds[next],rounds[0]];
     }
@@ -16308,6 +16420,7 @@ async function openSavedWatch(owner,row){
   }
 }
 const WATCH_IC={
+  save:'<svg viewBox="0 0 24 24" aria-hidden="true"><path style="fill:none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" d="M6 4h12v16l-6-4-6 4z"/></svg>',
   volume:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3z"/><path fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" d="M15 9a4 4 0 0 1 0 6m2.5-8a7 7 0 0 1 0 10"/></svg>',
   muted:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3z"/><path fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" d="m16 10 4 4m0-4-4 4"/></svg>',
   fullscreen:'<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg>',
@@ -16330,7 +16443,7 @@ function watchPlayerHTML(run){
       <video id="bonus-player" aria-label="Video player" playsinline preload="auto"></video>
       <div class="compilation-controls" role="group" aria-label="Video playback">
         <div class="compilation-readout"><span id="bonus-compile-clip"></span><span id="bonus-compile-time"></span></div>
-        <input type="range" id="bonus-compile-seek" aria-label="Playback position" min="0" max="${run.duration}" step="any" value="0">
+        <div class="watch-timeline"><input type="range" id="bonus-compile-seek" aria-label="Playback position" min="0" max="${run.duration}" step="any" value="0"><div class="watch-timeline-marks" aria-hidden="true"></div></div>
         <div class="compilation-toolbar">
           <div class="compilation-group">
             <button type="button" class="compilation-play" data-compile="play" aria-label="Pause" aria-keyshortcuts="Space" title="Pause (Space)">${MUSIC_IC.pause}</button>
@@ -16348,6 +16461,9 @@ function watchPlayerHTML(run){
       </div>
     </div>
     <p id="bonus-media-error" class="mut" role="status" hidden>This clip could not play. Choose another clip on the timeline.</p>
+    ${run.compilation?'':`<div class="row watch-moments"><button type="button" class="chip" data-watch-mark disabled>Mark current moment</button>
+      <button type="button" class="chip" data-watch-mark-go hidden></button><button type="button" class="chip" data-watch-mark-remove hidden>Remove mark</button>
+      <small class="mut" data-watch-mark-status role="status"></small></div>`}
     <div id="bonus-compile-export">
       ${run.compilation?`<label class="field export-quality">Download quality<select id="bonus-export-quality">${Object.entries(BONUS_EXPORT_QUALITIES).map(([v,preset])=>`<option value="${v}"${ls.get('rq-export-quality','copy')===v?' selected':''}>${preset.label}</option>`).join('')}</select><small class="mut">Fastest copies compatible clips when it can keep their length. Full HD exports at 1920 × 1080. Detail depends on the source.</small></label>`:''}${run.compilation?'<div class="row"><button class="chip" type="button" data-a="restricted-anime-compilation-new">New video</button><button class="chip" type="button" data-a="restricted-anime-compilation-realtime" hidden>Export in real time</button><button class="chip" type="button" data-a="restricted-anime-compilation-cancel" hidden>Cancel export</button></div>':`<div class="field"><label for="watch-playlist">Playlist</label><select id="watch-playlist">${run.rounds.map((clip,index)=>`<option value="${index}">${esc(clip.title)}</option>`).join('')}</select></div>`}
       <p class="mut aq-hint">Keyboard · Space play/pause · ← / → skip 10 seconds</p>
@@ -16357,6 +16473,7 @@ function watchPlayerHTML(run){
 function playWatchPlaylist(run){
   const player=bonusPlayer,view=app.querySelector('#bonus-compilation');
   const frameBox=view.querySelector('.compilation-player'),seek=view.querySelector('#bonus-compile-seek');
+  const paintMarks=watchTimelineMarks(frameBox),clipOffsets=run.compilation?run.rounds.map(clip=>clip.offset):[];
   const volume=view.querySelector('#bonus-compile-volume');
   const clock=view.querySelector('#bonus-compile-time'),clipLabel=view.querySelector('#bonus-compile-clip');
   const error=view.querySelector('#bonus-media-error');
@@ -16364,12 +16481,39 @@ function playWatchPlaylist(run){
   const {rounds}=run;
   let duration=run.duration;
   const playlist=view.querySelector('#watch-playlist');
+  const mark=view.querySelector('[data-watch-mark]'),goToMark=view.querySelector('[data-watch-mark-go]');
+  const removeMark=view.querySelector('[data-watch-mark-remove]'),markStatus=view.querySelector('[data-watch-mark-status]');
+  const moments=mark?readWatchMoments(run.bonusOwner):null;
+  let momentKey=null;
   const active=()=>bonusQuiz.run===run&&bonusPlayer===player&&VIEW==='bonus-quiz'&&bonusQuizOwner()===run.bonusOwner;
   let loadedIndex=-1,ready=false,frame=null,preview=null,playRequest=0,remaining=[],history=[];
   run.position??=0;
   run.playing??=true;
   player.volume=Math.max(0,Math.min(1,Number(ls.get('rq-watch-volume',1))||0));
   player.muted=run.muted??false;
+  function paintMark(){
+    if(!mark)return;
+    const time=moments.get(momentKey);
+    mark.disabled=!momentKey||!ready;
+    goToMark.hidden=removeMark.hidden=time===undefined;
+    if(time!==undefined)goToMark.textContent='Go to '+musicTime(time);
+  }
+  if(mark){
+    const saveMoment=time=>{
+      if(!active()||!momentKey||!ready)return;
+      const next=new Map(moments);
+      if(time===null)next.delete(momentKey);else next.set(momentKey,time);
+      try{
+        localStorage.setItem(watchMomentsKey(run.bonusOwner),JSON.stringify(Object.fromEntries(next)));
+        if(time===null)moments.delete(momentKey);else moments.set(momentKey,time);
+        markStatus.textContent=time===null?'Mark removed.':'Moment marked.';
+        paintMark();
+      }catch{markStatus.textContent='Could not save this mark. Check browser storage.'}
+    };
+    mark.onclick=()=>saveMoment(Math.round(player.currentTime*1000)/1000);
+    goToMark.onclick=()=>seekTo(moments.get(momentKey));
+    removeMark.onclick=()=>saveMoment(null);
+  }
   buttons.fullscreen.hidden=!document.fullscreenEnabled;
   const setIcon=(button,icon,label,title=label)=>{
     if(button.dataset.icon===label)return;
@@ -16407,6 +16551,7 @@ function playWatchPlaylist(run){
     buttons.forward.disabled=complete;
     buttons.previous.disabled=run.compilation?index===0:!history.length;
     buttons.next.disabled=run.compilation?index===rounds.length-1:rounds.length<2;
+    paintMarks(clipOffsets,run.compilation?duration:0,index+1);
   };
   const start=()=>{
     const request=++playRequest;
@@ -16427,6 +16572,13 @@ function playWatchPlaylist(run){
     }
     if(loadedIndex!==run.index){
       ready=false;loadedIndex=run.index;
+      if(mark){
+        momentKey=null;markStatus.textContent='';paintMark();
+        const index=loadedIndex;
+        watchMomentId(rounds[index]).then(key=>{
+          if(active()&&loadedIndex===index){momentKey=key;paintMark()}
+        }).catch(()=>{});
+      }
       ++playRequest;
       player.pause();
       error.hidden=true;
@@ -16482,7 +16634,7 @@ function playWatchPlaylist(run){
   player.addEventListener('loadedmetadata',()=>{
     if(!active()||player.currentSrc!==bonusMediaUrl)return;
     if(!run.compilation)duration=Number.isFinite(player.duration)?player.duration:0;
-    ready=true;seekTo(run.position,true);
+    ready=true;seekTo(run.position,true);paintMark();
   });
   player.addEventListener('playing',()=>{cancelAnimationFrame(frame);tick()});
   player.addEventListener('timeupdate',update);
@@ -16491,7 +16643,7 @@ function playWatchPlaylist(run){
   });
   player.addEventListener('error',()=>{
     if(!active()||player.currentSrc!==bonusMediaUrl)return;
-    run.playing=false;ready=false;error.hidden=false;paint();
+    run.playing=false;ready=false;error.hidden=false;paint();paintMark();
   });
   seek.addEventListener('input',()=>{preview=Number(seek.value);paint()});
   seek.addEventListener('change',()=>seekTo(Number(seek.value)));
@@ -17073,7 +17225,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=53; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=54; // Keep in step with the app shell cache in sw.js.
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
 const UPD_AUTO_KEY='rq-auto-update-enabled';
 const updAutoOn=()=>ls.get(UPD_AUTO_KEY,false)===true;
