@@ -1314,8 +1314,21 @@ body.chat-open #menufab:not(.open){z-index:40}
 .watch-live-tree{max-height:min(42dvh,22rem);overflow:auto;overscroll-behavior:contain;margin-top:6px}
 .watch-live-tree details{padding-left:10px}.watch-live-tree summary,.watch-live-tree button{padding-block:8px}
 .watch-live-tree button{display:block;width:100%;text-align:left;white-space:normal;overflow-wrap:anywhere}
-.watch-live-compilation form{margin:8px 0}.watch-live-lengths{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.watch-live-lengths input{min-width:0;width:100%}.watch-live-lengths select{width:auto}
+.watch-live-compilation:has(form){padding:12px}
+.watch-live-compilation:has(form)>summary{display:flex;align-items:center;justify-content:space-between;gap:10px;font-weight:650;list-style:none}
+.watch-live-compilation:has(form)>summary::-webkit-details-marker{display:none}
+.watch-live-compilation:has(form)>summary::after{content:"";width:7px;height:7px;margin-inline-end:3px;border:solid var(--mut);border-width:0 2px 2px 0;rotate:45deg}
+.watch-live-compilation[open]:has(form)>summary::after{rotate:225deg}
+.watch-live-compilation form{display:grid;gap:12px;margin:14px 0 0}
+.watch-live-lengths{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;border:0;margin:0;padding:0;min-width:0}
+.watch-live-lengths .unit-input{min-height:46px}
+.watch-live-lengths .unit-input input{flex:1;width:100%;min-width:0;border:0;outline:0;background:transparent;padding:10px;font-size:16px;appearance:textfield}
+.watch-live-lengths input::-webkit-inner-spin-button,.watch-live-lengths input::-webkit-outer-spin-button{appearance:none}
+.watch-live-lengths .unit-input select{padding-inline:8px 23px;background-position:right 6px center;background-size:12px}
+.watch-live-compilation form .btn{width:100%;min-height:44px;margin:0}
+[data-watch-build-note],[data-watch-estimate]{font-size:.875rem}
+[data-watch-build-note]:empty,[data-watch-estimate]:empty{display:none}
+@media(max-width:340px){.watch-live-lengths{grid-template-columns:minmax(0,1fr)}}
 .watch-live-saved{display:grid;gap:6px;margin-top:8px}.watch-live-saved .row{justify-content:space-between}
 .watch-live-player .compilation-audio{margin-left:auto}.watch-live-player .compilation-toolbar{column-gap:4px}
 .watch-live-player .compilation-player video{max-height:66dvh}
@@ -14633,12 +14646,16 @@ function watchLiveDialog(host){
         <details class="watch-live-compilation" hidden>
           <summary>New compilation</summary>
           <form>
-            <div class="watch-live-lengths">
-              <label class="field">Total minutes<input name="minutes" type="number" min="0.1" step="any" inputmode="decimal" required></label>
-              <label class="field">Clip length<span class="unit-input"><input aria-label="Clip length" name="clip" type="number" min="1" step="any" inputmode="decimal" required>
-                <select aria-label="Clip length unit" name="unit"><option value="sec">sec</option><option value="min">min</option></select></span></label>
-            </div>
-            <button type="submit" class="btn">Create</button>
+            <fieldset class="watch-live-lengths" aria-label="Compilation lengths">
+              <div class="field"><label for="watch-live-total-length">Total length</label><span class="unit-input">
+                <input id="watch-live-total-length" aria-label="Total length in minutes" name="minutes" type="number" min="0.1" step="any" inputmode="decimal" required><span aria-hidden="true">min</span></span></div>
+              <div class="field"><label for="watch-live-clip-length">Clip length</label><span class="unit-input">
+                <input id="watch-live-clip-length" name="clip" type="number" min="1" step="any" inputmode="decimal" required>
+                <select aria-label="Clip length unit" name="unit"><option value="sec">sec</option><option value="min">min</option></select></span></div>
+            </fieldset>
+            <p class="mut" data-watch-estimate></p>
+            <button type="submit" class="btn">Create compilation</button>
+            <p class="mut" data-watch-build-note role="status"></p>
           </form>
         </details>
         <details class="watch-live-compilation" data-watch-saved hidden>
@@ -14961,6 +14978,15 @@ function watchLivePlayer(session,room){
   };
   const {minutes,clip,unit}=form.elements;
   const settings={...COMPILATION_DEFAULTS,...room.settings};
+  const estimate=form.querySelector('[data-watch-estimate]'),buildNote=form.querySelector('[data-watch-build-note]');
+  const submit=form.querySelector('button'),lengths=form.querySelector('fieldset');
+  const readLengths=()=>({duration:Math.round(minutes.valueAsNumber*60),
+    clipSeconds:Math.round(clip.valueAsNumber*(unit.value==='min'?60:1))});
+  const updateEstimate=()=>{
+    const {duration,clipSeconds}=readLengths(),count=Math.ceil(duration/clipSeconds);
+    estimate.textContent=Number.isSafeInteger(count)&&duration>=6&&clipSeconds>=1
+      ?`${count} ${count===1?'clip':'clips'} · ${catalog.length} ${catalog.length===1?'video':'videos'} available`:'';
+  };
   minutes.value=String(settings.duration/60);
   const fillClip=seconds=>{
     clip.min=unit.value==='min'?'0.01':'1';
@@ -14969,18 +14995,26 @@ function watchLivePlayer(session,room){
   unit.value=ls.get(CLIP_UNIT_KEY,'sec')==='min'?'min':'sec';
   let previousUnit=unit.value;
   fillClip(settings.clipSeconds);
+  updateEstimate();
+  form.oninput=event=>{
+    if(event.target===unit)return;
+    buildNote.textContent='';updateEstimate();
+  };
   unit.onchange=()=>{
     const seconds=clip.valueAsNumber*(previousUnit==='min'?60:1);
     previousUnit=unit.value;
     if(Number.isFinite(seconds))fillClip(seconds);else clip.min=unit.value==='min'?'0.01':'1';
     ls.set(CLIP_UNIT_KEY,unit.value);
+    buildNote.textContent='';updateEstimate();
   };
-  const submit=form.querySelector('button');
   session.onBuild=reply=>{
     if(reply.id!==compileSerial||!submit.disabled)return;
-    clearTimeout(buildTimer);submit.disabled=false;
+    clearTimeout(buildTimer);submit.disabled=lengths.disabled=false;
+    submit.textContent='Create compilation';buildNote.textContent='';
     if(!validPlan(reply.plan)){
-      watchLiveStatus(session,reply.error||'Could not create the compilation.');return;
+      if(compilation){compOptions.open=true;buildNote.textContent=reply.error||'Could not create the compilation.'}
+      else watchLiveStatus(session,reply.error||'Could not create the compilation.');
+      return;
     }
     plan=reply.plan;
     if(compilation){showMode(true,true);compOptions.open=false}
@@ -14988,16 +15022,16 @@ function watchLivePlayer(session,room){
   };
   form.onsubmit=event=>{
     event.preventDefault();
-    const duration=Math.round(minutes.valueAsNumber*60),clipSeconds=Math.round(clip.valueAsNumber*(unit.value==='min'?60:1));
+    const {duration,clipSeconds}=readLengths();
     if(!Number.isSafeInteger(duration)||duration<6||!Number.isSafeInteger(clipSeconds)||clipSeconds<1||
       Math.ceil(duration/clipSeconds)>catalog.length){
-      watchLiveStatus(session,'Choose a shorter compilation, or increase the clip length.');return;
+      buildNote.textContent='Choose a shorter total length or longer clips.';return;
     }
     const id=++compileSerial;
     try{session.channel.send(JSON.stringify({compile:{id,duration,clipSeconds}}))}
-    catch{watchLiveStatus(session,'The connection ended. Start a new Watch room to reconnect.');return}
-    submit.disabled=true;
-    watchLiveStatus(session,'Creating compilation…');
+    catch{buildNote.textContent='The connection ended. Start a new Watch room to reconnect.';return}
+    submit.disabled=lengths.disabled=true;
+    submit.textContent='Creating…';buildNote.textContent='The laptop is preparing your clips.';
     buildTimer=setTimeout(()=>session.onBuild({id,error:'Creation took too long. Try again or choose a shorter compilation.'}),90_000);
   };
   session.stopPlayer=()=>{
@@ -16486,7 +16520,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=44; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=45; // Keep in step with the app shell cache in sw.js.
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
 const UPD_AUTO_KEY='rq-auto-update-enabled';
 const updAutoOn=()=>ls.get(UPD_AUTO_KEY,false)===true;
