@@ -22122,6 +22122,7 @@ const MUSIC_IC={prev:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h
   pin:'<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4l5 5-3 1-4 4 1 4-2 2-4-4-4 4M7 13l4 4"/></svg>',
   expand:'<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></svg>'};
 /* play/pause is an icon; its label stays for screen readers */
+/* after Play/Pause, Windows or Spotify can report the old state for a moment: keep the new state for up to 3 s so the icon doesn't flip back */ function playHold(h,t){if(!h||!t)return null;if(Date.now()-h.at>3000||t.title!==h.title||!!t.playing===h.want)return null;t.playing=h.want;return h}
 function musicPlayBtn(el,playing){if(!el)return;const k=playing?'pause':'play';if(el.dataset.ic!==k){el.innerHTML=MUSIC_IC[k];el.dataset.ic=k}el.setAttribute('aria-label',playing?'Pause':'Play');el.title=playing?'Pause':'Play'}
 /* full songs: search YouTube through free public Invidious servers (no key); the first one that answers wins */
 const INV_HOSTS=['invidious.f5.si','inv.tux.pizza','invidious.privacyredirect.com'];
@@ -22208,7 +22209,7 @@ async function pollLaptopMusic(){
     laptopMusicFound(true);
     laptopMusic.track=track&&typeof track.title==='string'?track:null;laptopMusic.at=Date.now();
     /* just after a seek Windows can still report the old time: keep the new spot for up to 3 s so the bar doesn't jump back */
-    {const h=laptopMusic.hold,lt=laptopMusic.track;if(h&&lt){const age=(Date.now()-h.at)/1000,want=h.pos+(lt.playing?age:0);if(age>3||lt.title!==h.title||Math.abs((lt.position||0)-want)<=2)laptopMusic.hold=null;else lt.position=want}}
+    laptopMusic.playHold=playHold(laptopMusic.playHold,laptopMusic.track);{const h=laptopMusic.hold,lt=laptopMusic.track;if(h&&lt){const age=(Date.now()-h.at)/1000,want=h.pos+(lt.playing?age:0);if(age>3||lt.title!==h.title||Math.abs((lt.position||0)-want)<=2)laptopMusic.hold=null;else lt.position=want}}
     if(track&&typeof track.title==='string'){
       laptopMusicStatus('Connected to this laptop');
     }else laptopMusicStatus(unavailable?'Windows media information is temporarily unavailable.':'Connected. No track reported by Windows.');
@@ -22294,7 +22295,7 @@ function watchSpotify(){
           const id=it.id||it.uri;
           spot.track={source:'spotify',title:it.name,artist:(it.artists||it.show&&[it.show]||[]).map(a=>a.name).join(', '),app:'Spotify',device:j.device?.name||'',playing:!!j.is_playing,position:(j.progress_ms||0)/1000,duration:(it.duration_ms||0)/1000,
             canNext:!j.actions?.disallows?.skipping_next,canPrevious:!j.actions?.disallows?.skipping_prev,canToggle:true,next:spot.track?.id===id?spot.track.next:'',id};
-          spot.at=Date.now();spot.msg='';
+          spot.at=Date.now();spot.msg='';spot.playHold=playHold(spot.playHold,spot.track);
           if(spot.nextFor!==id){spot.nextFor=id;spotFetch('/me/player/queue').then(q=>q&&q.ok?q.json():null).then(q=>{const n=q?.queue?.[0];if(spot.track&&spot.track.id===id){spot.track.next=n?n.name+(n.artists?' · '+n.artists.map(a=>a.name).join(', '):''):'End of queue';updateMusicControls()}}).catch(()=>{})}
         }else spot.track=null;
       }else if(r&&r.status===401){spot.tok.exp=0}
@@ -22314,7 +22315,7 @@ async function spotControl(action){
   try{
     const r=await spotFetch(call[1],{method:call[0]});
     if(r&&r.status===403){spot.msg='Spotify only lets Premium accounts play, pause and skip from other apps. You can still see what is playing.';document.getElementById('spotify-status').textContent=spot.msg;return}
-    if(action==='toggle'){t.playing=!t.playing;t.position=spotPos(t);spot.at=Date.now();updateMusicControls()}
+    if(action==='toggle'){t.position=spotPos(t);t.playing=!t.playing;spot.at=Date.now();spot.playHold={title:t.title,want:!!t.playing,at:Date.now()};updateMusicControls()}
   }catch{}
   clearTimeout(spot.timer);spot.timer=null;setTimeout(watchSpotify,400);
 }
@@ -22445,7 +22446,7 @@ async function laptopControl(action,position){
   try{
     const r=await fetch('http://127.0.0.1:8767/control',{method:'POST',headers:{...(laptopMusic.code?{Authorization:'Bearer '+laptopMusic.code}:{}),'Content-Type':'application/json'},body:JSON.stringify(position===undefined?{action}:{action,position}),cache:'no-store',credentials:'omit',redirect:'error'});
     if(r.status===403||r.status===404||r.status===501||(r.status===400&&action==='seek')){laptopMusicStatus('Your music helper is an old version. Close its window and download the new one.');return}
-    if(action==='toggle'&&laptopMusic.track){laptopMusic.track.playing=!laptopMusic.track.playing;updateMusicControls()}
+    if(action==='toggle'&&laptopMusic.track){const lt=laptopMusic.track;lt.playing=!lt.playing;laptopMusic.playHold={title:lt.title,want:!!lt.playing,at:Date.now()};updateMusicControls()}
   }catch{laptopMusicStatus('Could not reach the music helper. Keep its window open.');return}
   stopLaptopMusicCheck();setTimeout(watchLaptopMusic,350);
 }
