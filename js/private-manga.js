@@ -1,0 +1,207 @@
+export function privateMangaOrigin(value) {
+  try {
+    const url = new URL(String(value).trim());
+    if (url.protocol === 'https:' && url.pathname === '/' && !url.username && !url.password &&
+        !url.port && !url.search && !url.hash && /^[a-z\d-]+(?:\.[a-z\d-]+)+$/i.test(url.hostname)) return url.origin;
+  } catch {}
+  return '';
+}
+
+export function privateMangaWorkerCode(provider, token, site, additional = '') {
+  if (!privateMangaOrigin(provider) || (additional && !privateMangaOrigin(additional)) || !/^[a-f0-9]{64}$/.test(token)) {
+    throw new Error('Enter valid HTTPS provider homepages.');
+  }
+  return 'export default (' + privateMangaWorker.toString() + ')(' +
+    [provider, token, site, additional].map(value => JSON.stringify(value)).join(', ') + ');\n';
+}
+
+function privateMangaWorker(provider, token, site, additional) {
+  const slug = /^(?:[a-z0-9-]|%[89a-f][0-9a-f]){1,300}$/i;
+  return {
+    async fetch(request) {
+      const cors = {
+        'Access-Control-Allow-Origin': site,
+        'Access-Control-Allow-Methods': 'POST, OPTIONS',
+        'Access-Control-Allow-Headers': 'authorization, content-type',
+        'Cache-Control': 'no-store',
+        'X-Content-Type-Options': 'nosniff',
+        'Vary': 'Origin'
+      };
+      const reply = (body, status) => new Response(body, {
+        status, headers: { ...cors, 'Content-Type': 'text/plain; charset=utf-8' }
+      });
+      if (request.headers.get('Origin') !== site) return new Response(null, { status: 403 });
+      if (request.method === 'OPTIONS') return reply(null, 204);
+      if (request.method !== 'POST') return reply('Method not allowed.', 405);
+      if (request.headers.get('Authorization') !== 'Bearer ' + token) return reply('Access denied.', 401);
+      let params;
+      try {
+        const body = await request.text();
+        if (body.length > 2048) return reply('Request too large.', 413);
+        params = JSON.parse(body);
+      } catch { return reply('Invalid request.', 400); }
+      if (!params || typeof params !== 'object') return reply('Invalid request.', 400);
+      const { op, title, chapter, mode, page, q, format } = params;
+      const serial = format === 'serial';
+      if (serial && !additional) return reply('Catalog unavailable.', 404);
+      const url = new URL(serial ? additional : provider);
+      if (op === 'catalog' && typeof q === 'string' && q.length <= 180 &&
+          Number.isInteger(page) && page >= 1 && page <= 200) {
+        const suffix = page > 1 ? 'page/' + page + '/' : '';
+        if (serial) {
+          url.pathname = '/browse';
+          if (page > 1) url.searchParams.set('page', page);
+          if (q) url.searchParams.set('q', q);
+          else url.searchParams.set('sort', mode === 'latest' ? 'latest' : 'popular');
+        } else if (q) {
+          url.pathname = '/' + suffix;
+          url.searchParams.set('s', q);
+          url.searchParams.set('post_type', 'wp-manga');
+        } else {
+          url.pathname = '/manga/' + suffix;
+          url.searchParams.set('m_orderby', mode === 'latest' ? 'latest' : 'views');
+        }
+      } else if (['detail', 'chapter'].includes(op) && typeof title === 'string' && slug.test(title) &&
+          (op === 'detail' || (typeof chapter === 'string' && (serial ? /^[a-f0-9]{24}$/.test(chapter) : slug.test(chapter))))) {
+        if (serial) url.pathname = '/title-detail/' + title + (op === 'chapter' ? '/chapters/' + chapter : '');
+        else {
+          url.pathname = '/manga/' + title + '/' + (op === 'chapter' ? chapter + '/' : '');
+          if (op === 'chapter') url.searchParams.set('style', 'list');
+        }
+      } else {
+        return reply('Invalid catalog or chapter request.', 400);
+      }
+      try {
+        const upstream = await fetch(url, {
+          redirect: 'manual', signal: AbortSignal.timeout(14000),
+          headers: { Accept: 'text/html' }
+        });
+        if (upstream.status === 404 && op === 'catalog' && (q || page > 1)) return reply('', 200);
+        if (!upstream.ok || !upstream.headers.get('Content-Type')?.includes('text/html')) {
+          return reply('The provider returned HTTP ' + upstream.status + '.', 502);
+        }
+        return reply(upstream.body, 200);
+      } catch { return reply('The provider did not respond.', 502); }
+    }
+  };
+}
+
+const slug = '(?:[a-z0-9-]|%[89a-f][0-9a-f]){1,300}';
+const titlePath = new RegExp('^/manga/(' + slug + ')/?$', 'i');
+const chapterPath = new RegExp('^/manga/(' + slug + ')/(' + slug + ')/?$', 'i');
+
+function providerUrl(raw, origin, image = false) {
+  raw = raw?.trim();
+  if (!raw || /['"<>\\\s]/.test(raw)) return null;
+  try {
+    const url = new URL(raw, origin);
+    if (url.username || url.password) return null;
+    if (url.origin === origin) return url;
+    if (image && url.origin === 'https://images.' + new URL(origin).hostname) return url;
+  } catch {}
+  return null;
+}
+
+function imageUrl(img, origin) {
+  return providerUrl(img?.getAttribute('data-src') || img?.getAttribute('data-lazy-src') ||
+    img?.getAttribute('src'), origin, true)?.href || '';
+}
+
+function content(html) {
+  const template = document.createElement('template');
+  template.innerHTML = html;
+  return template.content;
+}
+
+export function privateMangaCatalog(html, origin, page, serial = false) {
+  if (serial) return serialCatalog(html, origin, page);
+  const doc = content(html), entries = new Map();
+  for (const link of doc.querySelectorAll('.post-title a[href]')) {
+    const slug = titlePath.exec(providerUrl(link.getAttribute('href'), origin)?.pathname || '')?.[1];
+    const title = link.textContent.trim().slice(0, 220);
+    if (!slug || !title || entries.has(slug)) continue;
+    const card = link.closest('.page-item-detail, .c-tabs-item__content');
+    entries.set(slug, { slug, title, cover: imageUrl(card?.querySelector('.item-thumb img, .tab-thumb img'), origin) });
+  }
+  const nextPage = [...doc.querySelectorAll('a[href]')].some(link =>
+    new RegExp('^/(?:manga/)?page/' + (page + 1) + '/?$').test(providerUrl(link.getAttribute('href'), origin)?.pathname || ''));
+  return { entries: [...entries.values()], nextPage };
+}
+
+export function privateMangaChapters(html, origin, title, serial = false) {
+  if (serial) return serialChapters(html, origin, title);
+  const entries = new Map();
+  for (const link of content(html).querySelectorAll('.wp-manga-chapter a[href]')) {
+    const path = chapterPath.exec(providerUrl(link.getAttribute('href'), origin)?.pathname || '');
+    if (path?.[1] !== title || entries.has(path[2])) continue;
+    const label = link.textContent.trim().replace(/\s+/g, ' ').slice(0, 120);
+    entries.set(path[2], { slug: path[2], label: label || 'Chapter' });
+  }
+  return [...entries.values()];
+}
+
+export function privateMangaPages(html, origin, serial = false) {
+  if (serial) return serialPages(html);
+  return [...content(html).querySelectorAll('img.wp-manga-chapter-img')].map(img => imageUrl(img, origin)).filter(Boolean);
+}
+
+const serialTitle = new RegExp('^/title-detail/(' + slug + ')/?$','i');
+const serialChapter = new RegExp('^/title-detail/(' + slug + ')/chapters/([a-f0-9]{24})/?$','i');
+
+function secureImage(raw) {
+  raw = raw?.trim();
+  if (!raw || /['"<>\\\s]/.test(raw)) return null;
+  try {
+    const url = new URL(raw);
+    if (url.protocol === 'https:' && !url.username && !url.password && !url.port) return url;
+  } catch {}
+  return null;
+}
+
+function serialCatalog(html, origin, page) {
+  const doc = content(html), entries = new Map();
+  let nextPage = false;
+  for (const item of doc.querySelectorAll('a[href]')) {
+    const url = providerUrl(item.getAttribute('href'), origin);
+    if (!url) continue;
+    if (url.pathname === '/browse' && url.searchParams.get('page') === String(page + 1)) nextPage = true;
+    const slug = serialTitle.exec(url.pathname)?.[1];
+    const title = item.querySelector('h3')?.textContent.trim().slice(0, 220);
+    if (!slug || !title || entries.has(slug)) continue;
+    const cover = secureImage(item.querySelector('img[src]')?.getAttribute('src'))?.href || '';
+    entries.set(slug, { slug, title, cover });
+  }
+  return { entries: [...entries.values()], nextPage };
+}
+
+function serialChapters(html, origin, title) {
+  const entries = new Map();
+  for (const link of content(html).querySelectorAll('a[href]')) {
+    const path = serialChapter.exec(providerUrl(link.getAttribute('href'), origin)?.pathname || '');
+    if (path?.[1] !== title || entries.has(path[2])) continue;
+    const label = [...link.querySelectorAll('span')].map(span => span.textContent.trim()).find(text => /^chapter\b/i.test(text));
+    if (label) entries.set(path[2], { slug: path[2], label: label.slice(0, 120) });
+  }
+  return [...entries.values()].sort((a,b)=>b.label.localeCompare(a.label, 'en', { numeric: true }));
+}
+
+function serialPages(html) {
+  const doc = content(html);
+  const seedImages = [...doc.querySelectorAll('img[alt][src]')].filter(img => /\bPage \d+$/.test(img.alt));
+  const hosts = new Set(seedImages.map(img => secureImage(img.getAttribute('src'))?.host).filter(Boolean));
+  if (!hosts.size) return [];
+  // Decode the structured page list alongside the preview images without running the provider scripts.
+  for (const script of doc.querySelectorAll('script:not([src])')) {
+    const call = /^self\.__next_f\.push\((.*)\)$/.exec(script.textContent);
+    if (!call) continue;
+    try {
+      const [, data] = JSON.parse(call[1]);
+      if (typeof data !== 'string') continue;
+      const list = /"pages":\s*(\[\s*"[^\]]+\])/.exec(data)?.[1];
+      if (!list) continue;
+      const pages = JSON.parse(list).map(raw => secureImage(raw));
+      if (pages.length && pages.every(url => url && hosts.has(url.host))) return pages.map(url => url.href);
+    } catch {}
+  }
+  return [];
+}
