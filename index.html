@@ -2738,6 +2738,7 @@ body.mg-shell #app{animation:none;width:100%;margin-inline:auto!important;max-wi
 .mg-src-pin svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .mg-src-pin.on{color:var(--co)}
 .mg-src-pin.on svg{fill:color-mix(in srgb,var(--co) 24%,transparent)}
+.mg-err-box{display:grid;justify-items:center;gap:8px;text-align:center;padding:28px 18px;border:1px dashed var(--line);border-radius:16px;background:var(--zone);margin:6px 0 14px}.mg-err-box p{margin:0;font-size:13.5px}
 .mg-src-seg{display:flex;gap:2px;padding:3px;border:1px solid var(--line);border-radius:999px;background:var(--zone);overflow-x:auto;scrollbar-width:none;max-width:100%;width:max-content}.mg-src-seg::-webkit-scrollbar{display:none}
 .mg-src-seg .chip{border:0;background:none;border-radius:999px;min-height:34px;padding:4px 14px;margin:0;white-space:nowrap;flex:none}
 .mg-src-seg .chip.on{background:var(--co);color:var(--coi);font-weight:700}
@@ -2763,7 +2764,7 @@ body.mg-shell #app{animation:none;width:100%;margin-inline:auto!important;max-wi
 .mg-more-list{display:flex;flex-direction:column-reverse;gap:18px;max-width:760px;margin:0 auto;width:100%}.mg-more-stack{display:flex;flex-direction:column;gap:0;min-width:0;border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--zone)}.mg-more-stack>.mg-more-row{border:0;border-radius:0;background:none}.mg-more-stack>.mg-more-row+.mg-more-row,.mg-more-stack>.mg-more-row+section,.mg-more-stack>section+section{border-top:1px solid var(--line)}
 .mg-more-row{display:flex;flex-direction:column;gap:10px;padding:14px 16px;border-radius:14px;background:var(--zone);border:1px solid var(--line)}
 .mg-more-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
-.mg-more-top>div{min-width:0;flex:1}
+.mg-more-top>div{min-width:0;flex:1}.mg-more-top>.mg-more-seg{flex:none;width:auto}
 .mg-more-top .chip,.mg-more-top .btn{flex:none;white-space:nowrap;padding:7px 14px;min-height:38px}
 .mg-more-row{min-width:0}
 .mg-more-row h3,.mg-more-row p,.mg-sync-status{margin:0}
@@ -13166,9 +13167,9 @@ function mangaPage(){
       ${!['anilist','mangapill'].includes(MG.activeSrc)?`<div style="display:flex;gap:6px"><button type="button" class="chip${MG.browseMode==='popular'?' on':''}" data-a="mg-bmode" data-v="popular">Popular</button><button type="button" class="chip${MG.browseMode==='latest'?' on':''}" data-a="mg-bmode" data-v="latest">Latest</button></div>`:'<span></span>'}
       ${MG.activeSrc==='auto'||MG.activeSrc==='doujinshi'?`<button type="button" class="chip${MG.readableOnly?' on':''}" data-a="mg-readable">✓ Readable only</button>`:''}
     </div>
-    ${MG.err?`<p class="mut" style="margin:0 0 10px">${esc(MG.err)}</p>`:''}
+    ${MG.err&&!MG.results.length?`<div class="mg-err-box" role="alert"><b>${/fetch|network|load failed/i.test(MG.err)?'Could not reach the source':'Nothing to show'}</b><p class="mut">${/fetch|network|load failed/i.test(MG.err)?'Check your internet, or the Manga Worker in More.':esc(MG.err)}</p><button type="button" class="btn" data-a="mg-retry">Try again</button></div>`:MG.err?`<p class="mut" style="margin:0 0 10px">${esc(MG.err)}</p>`:''}
     ${MG.results.length?mgBrowseHTML(sObj)
-      :(MG.busy?`<div class="mg-grid">${mgSkelCards(12)}</div>`:'<p class="mut">Type a manga title above and press Search.</p>')}`;
+      :(MG.busy?`<div class="mg-grid">${mgSkelCards(12)}</div>`:(MG.err?'':'<p class="mut">Type a manga title above and press Search.</p>'))}`;
   }else{
     const sub=`<div class="mg-subtabs" role="tablist">
       <button type="button" class="${MG.browseTab==='sources'?'on':''}" data-a="mg-btab" data-v="sources">Sources</button>
@@ -13210,7 +13211,7 @@ function mangaPage(){
         <div class="mg-q-list">${MG_POPULAR_Q.map(r=>`<button type="button" class="mg-q-item" data-a="mg-q-pick" data-v="${esc(r)}"><span aria-hidden="true">↗</span>${esc(r)}</button>`).join('')}</div>
         </div>
       `:''}
-      ${MG.err?`<p class="mut" style="margin:0 0 10px">${esc(MG.err)}</p>`:''}
+      ${MG.err&&!MG.results.length?`<div class="mg-err-box" role="alert"><b>${/fetch|network|load failed/i.test(MG.err)?'Could not reach the source':'Nothing to show'}</b><p class="mut">${/fetch|network|load failed/i.test(MG.err)?'Check your internet, or the Manga Worker in More.':esc(MG.err)}</p><button type="button" class="btn" data-a="mg-retry">Try again</button></div>`:MG.err?`<p class="mut" style="margin:0 0 10px">${esc(MG.err)}</p>`:''}
       ${MG.results.length?`<div class="mg-grid">${MG.results.map((m,i)=>mangaCardHTML(m,i,false)).join('')}</div>
         ${MG.hasMore?`<div style="text-align:center;margin-top:16px"><button type="button" class="btn alt" data-a="mg-more" ${MG.moreBusy?'disabled':''}>${MG.moreBusy?'Loading more…':'Load more manga'}</button></div>`:''}`:(MG.busy?'<p class="mut">Searching across sources…</p>':'')}`;
     }else{
@@ -14238,6 +14239,7 @@ function mangaAction(a,b){
   else if(a==='mg-dl-clear'){mgDlClearAll()}
   else if(a==='mg-open-local'){MG.tab='browse';MG.browseTab='local';MG.activeSrc=null;mangaPage()}
   else if(a==='mg-exit'){document.body.classList.remove('mg-shell');MG.cur=null;MG.activeSrc=null;gamesPage();window.scrollTo(0,0)}
+  else if(a==='mg-retry'){mgDoSearch(MG.q)}
   else if(a==='mg-src'){MG.source=v;if(MG.q||v==='doujinshi'||v==='weebcentral')mgDoSearch(MG.q);else mangaPage()}
   else if(a==='mg-readable'){MG.readableOnly=!MG.readableOnly;if(MG.q||MG.source==='doujinshi')mgDoSearch(MG.q);else mangaPage()}
   else if(a==='mg-back'){
