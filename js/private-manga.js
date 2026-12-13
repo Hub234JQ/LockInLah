@@ -48,10 +48,13 @@ function privateMangaWorker(provider, token, site, additional, reader) {
       const origin = readerFormat ? reader : serial ? additional : provider;
       if (!origin) return reply('Catalog unavailable.', 404);
       const url = new URL(origin);
+      const galleryReader = readerFormat && /^(?:www\.)?9hentai\.so$/i.test(url.hostname);
       if (op === 'catalog' && typeof q === 'string' && q.length <= 180 &&
           Number.isInteger(page) && page >= 1 && page <= 200) {
         const suffix = page > 1 ? 'page/' + page + '/' : '';
-        if (readerFormat) {
+        if (galleryReader) {
+          if (page > 1) url.searchParams.set('page', page);
+        } else if (readerFormat) {
           url.pathname = q ? '/search' : mode === 'latest' ? '/browse' : '/browse/most-viewed';
           if (q) url.searchParams.set('q', q.slice(0, 100));
           if (page > 1) url.searchParams.set('page', page);
@@ -68,6 +71,12 @@ function privateMangaWorker(provider, token, site, additional, reader) {
           url.pathname = '/manga/' + suffix;
           url.searchParams.set('m_orderby', mode === 'latest' ? 'latest' : 'views');
         }
+      } else if (galleryReader) {
+        if (typeof title !== 'string' || !/^\d{1,12}$/.test(title) ||
+            (op !== 'detail' && (op !== 'chapter' || chapter !== '1'))) {
+          return reply('Invalid gallery or chapter.', 400);
+        }
+        url.pathname = '/g/' + title + '/' + (op === 'chapter' ? '1/' : '');
       } else if (readerFormat) {
         const book = typeof title === 'string' && /^([a-z-]{1,32})\/(\d+-[a-z0-9-]{1,280})$/i.exec(title);
         if (!book || (op !== 'detail' && (op !== 'chapter' || typeof chapter !== 'string' || !/^\d{1,15}$/.test(chapter)))) {
@@ -304,7 +313,35 @@ function readerProps(html, ...components) {
   return null;
 }
 
+export function privateGalleryReaderOrigin(origin) {
+  return /^https:\/\/(?:www\.)?9hentai\.so$/i.test(origin || '');
+}
+
+function galleryReaderProps(html, component) {
+  const payload = content(html).querySelector(`[data-vue="${component}"][data-props]`);
+  try { return JSON.parse(payload?.getAttribute('data-props')); }
+  catch { return null; }
+}
+
+function galleryReaderImages(value) {
+  const base = secureImage(value);
+  if (base?.hostname === 'i.9hentai.so' && !base.search && !base.hash &&
+      /^\/[a-f\d]{2}\/[a-f\d]{2}\/[a-f\d]+\/$/i.test(base.pathname)) return base.href;
+  return '';
+}
+
 export function privateReaderCatalog(html, origin) {
+  if (privateGalleryReaderOrigin(origin)) {
+    const list = galleryReaderProps(html, 'Search')?.initial;
+    const entries = [];
+    for (const book of Array.isArray(list?.items) ? list.items : []) {
+      const slug = String(book?.id ?? '');
+      if (!/^\d{1,12}$/.test(slug) || typeof book.title !== 'string' || !book.title.trim()) continue;
+      const base = galleryReaderImages(book.images);
+      entries.push({ slug, title: book.title.trim().slice(0, 220), cover: base ? base + '1.jpg' : '' });
+    }
+    return { entries, nextPage: Number.isInteger(list?.page) && list.page < list.total };
+  }
   const books = readerProps(html, 'Browse/Index', 'Search/Index')?.books;
   const entries = new Map();
   for (const book of Array.isArray(books?.data) ? books.data : []) {
@@ -316,6 +353,10 @@ export function privateReaderCatalog(html, origin) {
 }
 
 export function privateReaderChapters(html, origin, title) {
+  if (privateGalleryReaderOrigin(origin)) {
+    const book = galleryReaderProps(html, 'BookView');
+    return String(book?.bookId) === title && book.totalPage > 0 ? [{ slug: '1', label: 'Full gallery' }] : [];
+  }
   const chapters = readerProps(html, 'Book/Show')?.chapters;
   const entries = new Map();
   for (const chapter of Array.isArray(chapters) ? chapters : []) {
@@ -327,7 +368,14 @@ export function privateReaderChapters(html, origin, title) {
   return [...entries.values()];
 }
 
-export function privateReaderPages(html) {
+export function privateReaderPages(html, origin, title) {
+  if (privateGalleryReaderOrigin(origin)) {
+    const chapter = galleryReaderProps(html, 'BookRead');
+    const base = galleryReaderImages(chapter?.images);
+    const pages = chapter?.totalPage;
+    if (!base || String(chapter.bookId) !== title || !Number.isInteger(pages) || pages < 1 || pages > 1000) return [];
+    return Array.from({ length: pages }, (_, index) => base + (index + 1) + '.jpg');
+  }
   const images = readerProps(html, 'Reader/Show')?.images;
   if (!Array.isArray(images)) return [];
   const urls = images.map(value => secureImage(value)?.href);
