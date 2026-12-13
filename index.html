@@ -11321,6 +11321,10 @@ const MG_OTHER_SOURCE={id:'other',name:'Other',short:'OT',lang:'Private catalog 
 const mgOtherOwner=()=>canMediaAdmin()?bonusQuizOwner():'';
 const mgOtherKey=(owner,part)=>'lil-private-manga:'+owner+':'+part;
 const mgOtherConfig=(owner=mgOtherOwner())=>owner?ls.get(mgOtherKey(owner,'connection'),{}):{};
+const mgOtherFormats=config=>[
+  ...(config.additional?[['serial',config.additional]]:[]),
+  ...(!config.additional||config.showFirst?[['primary',config.provider]]:[])
+];
 const mgOtherProgress=(owner=mgOtherOwner())=>owner?ls.get(mgOtherKey(owner,'progress'),{}):{};
 const mgOtherItemAllowed=item=>item?.src!=='other'||!!item.owner&&item.owner===mgOtherOwner();
 const mgOtherModule=()=>import('./js/private-manga.js?v=2');
@@ -11341,7 +11345,15 @@ async function mgOtherFetch(config,params,signal){
   if(response.status===401||response.status===403)throw new Error('The Worker rejected this connection. Deploy the code from this browser again.');
   if(params.op==='image'){
     if(response.status===400)throw new Error('Update the Other Worker from Manga → More to load this page.');
-    if(!response.ok||!/^image\//i.test(response.headers.get('Content-Type')||''))throw new Error('The provider did not return this page image.');
+    if(!response.ok){
+      const detail=response.headers.get('Content-Type')?.startsWith('text/plain')?await response.text():'';
+      if(detail==='Image is missing from this chapter.')throw new Error('The Worker could not match the image to the chapter (404).');
+      if(detail==='The image server did not return a readable page.')throw new Error('The image server rejected the Worker request or returned a non-image response (502).');
+      if(detail==='The provider did not respond.')throw new Error('The Worker could not reach the provider or image server (502).');
+      if(/^The provider returned HTTP \d{3}\.$/.test(detail))throw new Error(detail+' The Worker could not reload the chapter.');
+      throw new Error(`The image request failed (Worker HTTP ${response.status}).`);
+    }
+    if(!/^image\//i.test(response.headers.get('Content-Type')||''))throw new Error('The Worker returned a response with an unexpected format.');
     return response.blob();
   }
   if(!response.ok)throw new Error('The provider is temporarily unavailable. Try again shortly.');
@@ -11352,7 +11364,9 @@ async function mgOtherSearch(q,append){
   const owner=mgOtherOwner(),config=mgOtherConfig(owner),mode=MG.browseMode,request=++mgOtherRequest;
   if(!owner||!config.endpoint){mangaPage();return}
   if(!append){MG.q=q;MG.results=[];MG.otherPage=1;MG.hasMore=false}
-  const page=MG.otherPage||1,format=MG.otherFormat||'primary';
+  const formats=mgOtherFormats(config);
+  const page=MG.otherPage||1,format=formats.some(([id])=>id===MG.otherFormat)?MG.otherFormat:formats[0][0];
+  MG.otherFormat=format;
   const serial=format==='serial',origin=serial?config.additional:config.provider;
   MG.busy=!append;MG.moreBusy=append;MG.err='';mangaPage();
   const current=()=>request===mgOtherRequest&&owner===mgOtherOwner()&&VIEW==='manga'&&MG.activeSrc==='other';
@@ -11415,6 +11429,7 @@ function mgOtherSetupHTML(config){
       <datalist id="mg-other-providers">${providers.map(row=>`<option value="${esc(row.url)}">${esc(row.name)}</option>`).join('')}</datalist>
       <label for="mg-other-additional">Second catalog homepage (optional)</label>
       <input type="url" id="mg-other-additional" list="mg-other-providers" placeholder="Paste the second provider’s HTTPS homepage" value="${esc(draft.additional??config.additional??'')}">
+      <label><input type="checkbox" id="mg-other-show-first" ${config.showFirst?'checked':''} style="width:auto;margin-right:6px">Show first catalog when both are connected</label>
     </details>
     <div class="mg-setup-row">
       <span class="mut" id="mg-other-status" role="status">${esc(MG.otherSetupMsg||'')}</span>
@@ -11428,6 +11443,7 @@ async function mgOtherSetupAction(action,button){
   const providerInput=document.getElementById('mg-other-provider').value;
   const additionalInput=document.getElementById('mg-other-additional').value.trim();
   const endpointInput=document.getElementById('mg-other-endpoint').value;
+  const showFirst=document.getElementById('mg-other-show-first').checked;
   const key=mgOtherKey(owner,'connection'),draftKey=mgOtherKey(owner,'draft');
   const saved=mgOtherConfig(owner),draft=ls.get(draftKey,{});
   button.disabled=true;
@@ -11450,7 +11466,7 @@ async function mgOtherSetupAction(action,button){
       if(!endpoint||!new URL(endpoint).hostname.endsWith('.workers.dev'))throw new Error('Enter your HTTPS workers.dev address.');
       if(!token)throw new Error('Copy and deploy the Worker code first.');
       status.textContent='Checking the connection…';
-      const config={provider,additional,endpoint,token};
+      const config={provider,additional,endpoint,token,showFirst};
       await Promise.all((additional?['primary','serial']:['primary']).map(async format=>{
         const serial=format==='serial';
         const html=await mgOtherFetch(config,{op:'catalog',format,mode:'popular',page:1,q:''});
@@ -11460,7 +11476,7 @@ async function mgOtherSetupAction(action,button){
       }));
       if(owner!==mgOtherOwner()||!status.isConnected)return;
       ls.set(key,config);ls.set(draftKey,{});
-      MG.otherFormat='primary';MG.otherSetupMsg='Connected. Open the catalog to read.';
+      MG.otherFormat=mgOtherFormats(config)[0][0];MG.otherSetupMsg='Connected. Open the catalog to read.';
       mangaPage();
     }
   }catch(error){if(status.isConnected)status.textContent=error.message}
@@ -13520,7 +13536,7 @@ function mangaPage(){
       <button type="button" class="btn" data-a="mg-other-setup">Configure</button>
     </div>`;
     else body=`${connection?.additional?`<div class="mg-subtabs" role="group" aria-label="Other catalog">
-      ${[['primary',connection.provider],['serial',connection.additional]].map(([format,origin])=>`<button type="button" class="${(MG.otherFormat||'primary')===format?'on':''}" data-a="mg-other-format" data-v="${format}" aria-pressed="${(MG.otherFormat||'primary')===format}">${esc(new URL(origin).hostname.replace(/^www\./,''))}</button>`).join('')}
+      ${mgOtherFormats(connection).map(([format,origin])=>`<button type="button" class="${MG.otherFormat===format?'on':''}" data-a="mg-other-format" data-v="${format}" aria-pressed="${MG.otherFormat===format}">${esc(new URL(origin).hostname.replace(/^www\./,''))}</button>`).join('')}
     </div>`:''}<form class="mg-search" id="mg-search-form">
       <div class="mg-search-wrap"><input type="search" id="mg-q" value="${esc(MG.q)}" placeholder="Search ${esc(sObj.name)}…" aria-label="Search manga">${MG.q?'<button type="button" class="mg-search-clr" data-a="mg-q-clr" aria-label="Clear search">✕</button>':''}</div>
       <button type="submit" class="btn" ${MG.busy?'disabled':''}>${MG.busy?'Searching…':'Search'}</button>
@@ -14675,7 +14691,7 @@ function mangaAction(a,b){
     mgPush('src');
     if(v==='anilist'){MG.results=[];mangaPage()}else mgDoSearch('');
   }
-  else if(a==='mg-other-format'&&MG.activeSrc==='other'&&mgOtherOwner()&&['primary','serial'].includes(v)){
+  else if(a==='mg-other-format'&&MG.activeSrc==='other'&&mgOtherOwner()&&mgOtherFormats(mgOtherConfig()).some(([id])=>id===v)){
     MG.otherFormat=v;mgDoSearch('');
   }
   else if(a==='mg-other-copy'||a==='mg-other-rotate'||a==='mg-other-connect'){mgOtherSetupAction(a,b)}
@@ -18119,7 +18135,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=68; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=69; // Keep in step with the app shell cache in sw.js.
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
 const UPD_AUTO_KEY='rq-auto-update-enabled';
 const updAutoOn=()=>ls.get(UPD_AUTO_KEY,false)===true;
