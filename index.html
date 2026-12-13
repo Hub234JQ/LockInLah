@@ -1392,9 +1392,9 @@ body.chat-open #menufab:not(.open){z-index:40}
 .compilation-settings details{grid-column:1/-1;border:1px solid var(--line);border-radius:10px;padding:0 12px}.compilation-settings summary{padding:10px 0;cursor:pointer;font-weight:600}.compilation-settings details[open]{padding-bottom:10px}
 .compilation-settings details .compilation-settings{margin-top:6px}
 #bonus-compile-export{margin-top:12px}.export-quality{display:flex;flex-direction:column;gap:4px;max-width:28rem;margin-bottom:10px}.export-quality small{font-size:12.5px}#bonus-compile-export .row{flex-wrap:wrap}
-.compilation-player{display:grid;overflow:hidden;border:1px solid #ffffff22;border-radius:16px;background:#07080c;color:#fff}
+.compilation-player{position:relative;display:grid;overflow:hidden;border:1px solid #ffffff22;border-radius:16px;background:#07080c;color:#fff}
 .compilation-player #bonus-player{width:100%;min-height:160px;aspect-ratio:16/9;object-fit:contain;border-radius:0;cursor:pointer}
-.compilation-controls{min-width:0;padding:10px 14px;background:#151620;border-top:1px solid #ffffff1a}
+.compilation-controls{position:absolute;inset:auto 0 0;min-width:0;padding:10px 14px;background:linear-gradient(transparent,rgba(21,22,32,.94) 50%);text-shadow:0 1px 4px #000}
 .compilation-controls input[type=range]{display:block;min-width:0;margin:0;height:28px;accent-color:#c1b4ff;cursor:pointer}
 #bonus-compile-seek{width:100%}
 .compilation-readout,.compilation-toolbar,.compilation-group{display:flex;align-items:center;gap:4px}
@@ -1412,12 +1412,10 @@ body.chat-open #menufab:not(.open){z-index:40}
 .compilation-group .compilation-play{background:#c1b4ff;color:#1b1235}
 .compilation-group .compilation-play:hover:not(:disabled),.compilation-group .compilation-play:focus-visible{background:#d7ceff}
 @media(max-width:360px){.compilation-controls{padding-inline:8px}.compilation-group{gap:2px;flex-wrap:wrap}}
-.compilation-player:fullscreen{grid-template-rows:minmax(0,1fr) auto}
+.compilation-player:fullscreen{grid-template-rows:minmax(0,1fr)}
 .compilation-player:fullscreen #bonus-player{max-height:none;min-height:0;height:100%}
 .compilation-player.watch-controls-hidden>.compilation-controls{display:none}
-.compilation-player.watch-controls-hidden:fullscreen{grid-template-rows:minmax(0,1fr)}
 .compilation-player video{touch-action:manipulation}
-.compilation-group button[aria-pressed="true"][data-watch-auto-hide]{color:#c1b4ff}
 .file-notices{position:fixed;z-index:38;left:50%;bottom:24px;transform:translateX(-50%);width:min(420px,calc(100% - 24px));max-height:45dvh;overflow:auto;display:grid;gap:8px;pointer-events:none}
 .file-notice{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;background:var(--zone);color:var(--ink);border:1px solid var(--line);border-radius:14px;box-shadow:0 4px 14px #0004}
 .file-notice[hidden]{display:none}
@@ -14525,6 +14523,7 @@ const COMPILATION_SETTINGS_KEY='rq-compilation-settings';
 const CLIP_UNIT_KEY='rq-compilation-clip-unit';
 const clipUnitValue=(seconds,unit)=>unit==='min'?Number((seconds/60).toFixed(8)):seconds;
 const BONUS_SYNC_INTERVAL=24*60*60*1000;
+const BONUS_RECONNECT_INTERVAL=5000;
 const bonusDurations=new Map();
 let bonusDbPromise,bonusPlayer,bonusMediaUrl,bonusExport,bonusFolders,stopCompilation;
 let ANIME_MANAGER=false;
@@ -14645,12 +14644,13 @@ function watchLiveFail(session,message){
   }else{
     const retry=session.dialog.querySelector('[data-watch-find]');
     retry.hidden=false;retry.textContent='Connect to laptop';
-    retry.onclick=()=>watchLiveJoin('',true);
+    retry.onclick=()=>watchLiveJoin('',true,watchResumeState(session.owner));
   }
   const code=session.dialog.querySelector('.watch-live-code');if(code)code.hidden=true;
   const resume=!session.host&&session.makeResume&&Date.now()-(session.wokeAt||0)<30_000&&watchResumeState(session.owner);
-  if(resume&&!document.hidden)watchLiveJoin('',true,resume);
+  if(resume&&!document.hidden&&!(resume.reconnections>=2))watchLiveJoin('',true,nextWatchReconnect(resume));
 }
+const nextWatchReconnect=resume=>({...resume,reconnections:(resume.reconnections||0)+1});
 function watchLiveExpand(session){
   const {dialog}=session;
   if(!dialog.classList.contains('watch-live-minimized'))return;
@@ -14700,7 +14700,6 @@ function watchLiveDialog(host,resume){
               <button type="button" data-watch-control="next" aria-label="Random next video" title="Random next video">${MUSIC_IC.next}</button>
             </div><div class="compilation-group">
               <button type="button" data-watch-control="mute" aria-label="Mute">${WATCH_IC.volume}</button>
-              <button type="button" data-watch-auto-hide aria-label="Auto-hide controls" title="Auto-hide controls after 3 seconds">${ic('eye')}</button>
               <button type="button" data-watch-control="fullscreen" aria-label="Enter fullscreen">${WATCH_IC.fullscreen}</button>
             </div></div>
           </div>
@@ -14821,6 +14820,9 @@ function watchLiveAttach(session,channel){
       }catch{
         if(watchLive===session&&session.channel===channel&&channel.readyState==='open'){
           session.sourceUnavailable=true;
+          const sourceId=session.clips[request.file].sourceId;
+          const entry=bonusFolders?.owner===session.owner&&bonusFolders.entries.find(item=>item.id===sourceId);
+          if(entry){entry.offline=true;entry.checkedAt=0;session.unavailableSource=sourceId}
           watchLiveStatus(session,'Video source unavailable. Reconnect and unlock the drive, then retry on your phone.');
           try{channel.send(JSON.stringify({fileUnavailable:request.id}))}catch{}
         }
@@ -14830,6 +14832,9 @@ function watchLiveAttach(session,channel){
     if(typeof event.data==='string'){
       let message;
       try{message=JSON.parse(event.data)}catch{return}
+      if(message?.sourceBack&&session.sourceUnavailable){
+        watchLiveStatus(session,'Drive reconnected. Tap Play to continue.');return;
+      }
       if(Number.isSafeInteger(message?.fileUnavailable)){
         const request=session.requests.get(message.fileUnavailable);
         if(request){
@@ -14901,50 +14906,50 @@ function watchLiveFolders(panel,catalog,onChoose){
   };
   panel.addEventListener('toggle',()=>{if(panel.open&&!tree.hasChildNodes())search.oninput()});
 }
-function bindWatchControls(box,video,jump,onTap){
+function bindWatchControls(box,video,jump){
   const options=new AbortController(),{signal}=options;
-  const controls=box.querySelector('.compilation-controls'),toggle=box.querySelector('[data-watch-auto-hide]');
-  let enabled=ls.get('rq-watch-auto-hide',false),idle,tap,lastTap=null,held=false;
+  const controls=box.querySelector('.compilation-controls');
+  let idle,tap,lastTap=null,held=false;
   function visible(show){box.classList.toggle('watch-controls-hidden',!show);controls.inert=!show}
-  function activity(){
-    clearTimeout(idle);visible(true);
-    if(enabled&&!video.paused)idle=setTimeout(()=>{
+  function scheduleHide(){
+    clearTimeout(idle);
+    if(!controls.inert&&!video.paused)idle=setTimeout(()=>{
       if(!held&&!controls.querySelector(':focus-visible')&&!video.paused)visible(false);
     },3000);
   }
   const flip=()=>{
-    if(!enabled){onTap?.();return}
-    if(controls.inert)activity();else{clearTimeout(idle);visible(false)}
-  };
-  toggle.setAttribute('aria-pressed',String(enabled));
-  toggle.onclick=()=>{
-    enabled=!enabled;ls.set('rq-watch-auto-hide',enabled);
-    toggle.setAttribute('aria-pressed',String(enabled));
-    if(enabled)video.focus({preventScroll:true});
-    activity();
+    visible(controls.inert);scheduleHide();
   };
   video.tabIndex=0;
-  video.addEventListener('focus',()=>{if(video.matches(':focus-visible'))activity()},{signal});
+  video.setAttribute('aria-description','Tap or press Enter to show or hide playback controls.');
+  video.addEventListener('focus',()=>{
+    if(video.matches(':focus-visible')){visible(true);scheduleHide()}
+  },{signal});
   video.addEventListener('keydown',event=>{
     if(event.key==='Enter'){event.preventDefault();flip()}
-    else if(controls.inert)activity();
+    else if(controls.inert){visible(true);scheduleHide()}
   },{signal});
   video.addEventListener('pointerup',event=>{
     if(!event.isPrimary||event.button!==0)return;
     const bounds=video.getBoundingClientRect(),side=event.clientX<bounds.left+bounds.width/2?-1:1;
     const now=performance.now();
-    if(lastTap?.side===side&&now-lastTap.time<300){
-      clearTimeout(tap);lastTap=null;jump(side*10);activity();return;
+    if(lastTap&&now-lastTap.time<300){
+      clearTimeout(tap);clearTimeout(idle);visible(false);
+      if(lastTap.side===side)jump(side*10);
+      lastTap=null;return;
     }
     lastTap={side,time:now};
     clearTimeout(tap);tap=setTimeout(()=>{lastTap=null;flip()},300);
   },{signal});
-  box.addEventListener('pointermove',event=>{if(event.pointerType==='mouse'&&enabled)activity()},{signal});
-  controls.addEventListener('pointerdown',()=>{held=true;activity()},{signal});
-  for(const event of ['pointerup','pointercancel'])window.addEventListener(event,()=>{if(held){held=false;activity()}},{signal});
-  controls.addEventListener('focusout',activity,{signal});
-  for(const event of ['playing','pause','ended','error'])video.addEventListener(event,activity,{signal});
-  return ()=>{clearTimeout(idle);clearTimeout(tap);options.abort()};
+  box.addEventListener('pointermove',event=>{if(event.pointerType==='mouse')scheduleHide()},{signal});
+  controls.addEventListener('pointerdown',()=>{held=true;scheduleHide()},{signal});
+  for(const event of ['pointerup','pointercancel'])window.addEventListener(event,()=>{if(held){held=false;scheduleHide()}},{signal});
+  controls.addEventListener('focusout',scheduleHide,{signal});
+  for(const event of ['playing','pause','ended','error'])video.addEventListener(event,scheduleHide,{signal});
+  return {
+    show:()=>{visible(true);scheduleHide()},
+    stop:()=>{clearTimeout(idle);clearTimeout(tap);options.abort()}
+  };
 }
 function watchLivePlayer(session,room){
   const panel=session.dialog.querySelector('.watch-live-player'),video=panel.querySelector('video');
@@ -14968,7 +14973,7 @@ function watchLivePlayer(session,room){
     if(button.getAttribute('aria-label')===label)return;
     button.setAttribute('aria-label',label);button.title=label;button.innerHTML=icon;
   };
-  let total=0,index=-1,offset=0,ready=false,wantsPlay=false,finished=false,frame=0,preview=null,playRequest=0;
+  let total=0,index=-1,offset=0,lastTime=0,ready=false,wantsPlay=false,finished=false,frame=0,preview=null,playRequest=0;
   let remaining=[];
   const position=()=>finished?total:offset+(ready?Math.max(0,video.currentTime-rounds[index].start):0);
   const duration=()=>compilation?total:(ready?video.duration:0);
@@ -14982,15 +14987,24 @@ function watchLivePlayer(session,room){
     controls.back.disabled=time<=0;controls.forward.disabled=time>=length;
     controls.next.disabled=compilation?index===rounds.length-1:rounds.length<2;
   };
+  let resumeTimer,restorePlayback=null;
+  const clearRestore=()=>{clearTimeout(resumeTimer);restorePlayback=null};
   const play=()=>{
     const request=++playRequest;
-    video.play().catch(()=>{if(request===playRequest){wantsPlay=false;paint()}});
+    video.play().catch(error=>{
+      if(request!==playRequest)return;
+      if(restorePlayback&&error.name!=='NotAllowedError')return;
+      wantsPlay=false;paint();
+      if(error.name==='NotAllowedError'){
+        clearRestore();playerControls.show();watchLiveStatus(session,'Tap Play to continue.');
+      }
+    });
   };
   const load=(next,start=0)=>{
     const entry=rounds[next];
     const url=new URL('./watch-stream/'+session.viewer+'/'+entry.source,location.href).href;
-    index=next;offset=offsets[next];ready=false;finished=false;
-    session.activeFile=entry.source;session.sourceUnavailable=false;
+    index=next;offset=offsets[next];lastTime=offset+start;ready=false;finished=false;
+    session.activeFile=entry.source;session.sourceUnavailable=false;session.streamError=false;
     ++playRequest;video.pause();cancelAnimationFrame(frame);
     remaining=remaining.filter(item=>item!==next);
     if(!compilation){
@@ -15031,6 +15045,7 @@ function watchLivePlayer(session,room){
   };
   const update=()=>{
     if(session.failed||!ready||video.seeking||finished)return;
+    lastTime=position();
     if(compilation&&wantsPlay&&position()>=offset+rounds[index].length-.025)advance();
     else paint();
   };
@@ -15042,27 +15057,36 @@ function watchLivePlayer(session,room){
     else{wantsPlay=false;paint()}
   };
   video.onerror=()=>{
+    if(restorePlayback&&!session.sourceUnavailable&&video.error?.code!==3)return;
+    clearRestore();
     wantsPlay=false;ready=false;paint();
-    if(!session.failed)watchLiveStatus(session,session.sourceUnavailable
+    if(session.failed)return;
+    const message=session.sourceUnavailable
       ?'Video source unavailable. Reconnect and unlock the drive on the laptop, then press Play.'
-      :'This video could not play. Check the laptop tab or skip to another video.');
+      :session.streamError||video.error?.code===2
+        ?'The video stream was interrupted. Press Play to retry.'
+        :video.error?.code===3||video.error?.code===4
+          ?'Your browser couldn’t decode this file. Try an MP4 with H.264 video and AAC audio, or choose another video.'
+          :'This video could not play. Press Play to retry or choose another video.';
+    playerControls.show();watchLiveStatus(session,message);
   };
   controls.play.onclick=()=>{
+    clearRestore();
     if(finished){wantsPlay=true;load(0);return}
-    if(session.sourceUnavailable){wantsPlay=true;load(index,position()-offset);return}
+    if(session.sourceUnavailable){wantsPlay=true;load(index,lastTime-offset);return}
     wantsPlay=!wantsPlay;
-    if(wantsPlay){if(ready)play();else if(video.error)load(index)}
+    if(wantsPlay){if(ready)play();else if(video.error)load(index,lastTime-offset)}
     else{++playRequest;video.pause()}
     paint();
   };
   controls.back.onclick=()=>jump(position()-10);
   controls.forward.onclick=()=>jump(position()+10);
-  controls.next.onclick=()=>{wantsPlay=true;advance()};
-  watchLiveFolders(browser,catalog,next=>{browser.open=false;wantsPlay=true;load(next)});
+  controls.next.onclick=()=>{clearRestore();wantsPlay=true;advance()};
+  watchLiveFolders(browser,catalog,next=>{clearRestore();browser.open=false;wantsPlay=true;load(next)});
   seek.oninput=()=>{preview=seek.valueAsNumber;paint()};
   seek.onchange=()=>jump(seek.valueAsNumber);
   seek.onpointercancel=()=>{preview=null;paint()};
-  const stopControls=bindWatchControls(box,video,amount=>jump(position()+amount));
+  const playerControls=bindWatchControls(box,video,amount=>{clearRestore();jump(position()+amount)});
   controls.mute.onclick=()=>{
     video.muted=!video.muted;
     setButton(controls.mute,video.muted?'Unmute':'Mute',video.muted?WATCH_IC.muted:WATCH_IC.volume);
@@ -15099,7 +15123,7 @@ function watchLivePlayer(session,room){
   };
   for(const button of modes.querySelectorAll('button'))button.onclick=()=>{
     const compile=button.dataset.watchMode==='compile';
-    if(compilation!==compile)showMode(compile);
+    if(compilation!==compile){clearRestore();showMode(compile)}
   };
   const updateSaved=value=>{
     try{writeWatchSaved(session.owner,value);saved=value;return true}
@@ -15191,7 +15215,7 @@ function watchLivePlayer(session,room){
     buildTimer=setTimeout(()=>session.onBuild({id,error:'Creation took too long. Try again or choose a shorter compilation.'}),90_000);
   };
   session.stopPlayer=()=>{
-    clearTimeout(buildTimer);++playRequest;cancelAnimationFrame(frame);panel.inert=true;stopControls();
+    clearTimeout(buildTimer);clearRestore();++playRequest;cancelAnimationFrame(frame);panel.inert=true;playerControls.stop();
     video.pause();video.removeAttribute('src');video.load();
   };
   modes.hidden=!room.modes;
@@ -15203,24 +15227,48 @@ function watchLivePlayer(session,room){
   watchLiveStatus(session,'');
   drawSaved();
   showMode(!!(session.compilation||room.startCompilation||plan));
+  let recovered=null;
   if(session.resume){
     const {clips,file,time,playing}=session.resume;
     const restored=clips?.map(([key,start,length])=>[fileKeys.indexOf(key),start,length]);
     if(validPlan(restored)){
-      plan=restored;showMode(true,playing);jump(time);
+      plan=restored;showMode(true,playing);jump(time);recovered=session.resume;
     }else{
       const source=fileKeys.indexOf(file);
-      if(source!==-1){showMode(false,playing);load(source,time)}
+      if(source!==-1){showMode(false,playing);load(source,time);recovered=session.resume}
     }
-    watchResumeState(session.owner,null);session.resume=null;
+    const resume=session.resume;
+    session.resume=null;
+    if(resume.playing)watchResumeState(session.owner,resume);
   }
   session.makeResume=()=>index>=0&&session.laptopId&&rounds[index]?{
-    laptopId:session.laptopId,at:Date.now(),time:position(),playing:wantsPlay,
+    laptopId:session.laptopId,at:Date.now(),time:ready?position():lastTime,playing:wantsPlay,
     file:compilation?'':fileKeys[rounds[index].source],
     clips:compilation?plan.map(([source,start,length])=>[fileKeys[source],start,length]):null
   }:null;
-  session.pauseForScreen=()=>video.pause();
-  session.resumePlayback=()=>{if(wantsPlay&&!finished)play()};
+  session.pauseForScreen=()=>{clearRestore();++playRequest;video.pause()};
+  session.resumePlayback=resume=>{
+    if(!resume.playing||finished)return;
+    clearRestore();restorePlayback=resume;wantsPlay=true;paint();
+    const check=retry=>{
+      resumeTimer=setTimeout(()=>{
+        if(watchLive!==session||document.hidden||restorePlayback!==resume)return;
+        if(position()>resume.time+.04&&!video.paused){clearRestore();return}
+        if(retry){
+          load(index,Math.max(0,resume.time-offset));
+          watchLiveStatus(session,'Restoring playback…');check(false);
+        }else if(!(resume.reconnections>=2))watchLiveJoin('',true,nextWatchReconnect(resume));
+        else {
+          clearRestore();wantsPlay=false;paint();playerControls.show();
+          if(video.error)video.onerror();
+          else watchLiveStatus(session,'Playback is still waiting for the laptop. Tap Play to retry.');
+        }
+      },retry?3200:5500);
+    };
+    if(video.error)load(index,Math.max(0,resume.time-offset));else if(ready)play();
+    check(true);
+  };
+  if(recovered?.playing)session.resumePlayback(recovered);
 }
 function watchLiveChunk(session,file,offset,length){
   return new Promise((resolve,reject)=>{
@@ -15260,7 +15308,12 @@ if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('messag
       session.rangeQueue=pending.catch(()=>{});
       const bytes=await pending;
       if(!cancelled)port.postMessage({bytes},[bytes]);
-    }catch{if(!cancelled){port.postMessage({error:true});port.close()}}
+    }catch{
+      if(!cancelled){
+        if(session.activeFile===data.file)session.streamError=true;
+        port.postMessage({error:true});port.close();
+      }
+    }
   };
   port.postMessage({type:file.type,size:file.size,maxRead:4*WATCH_BLOCK});
 });
@@ -15470,6 +15523,13 @@ async function watchLiveFindLaptops(session,list,join,retry,attempt=0){
   retry.hidden=true;list.hidden=true;list.replaceChildren();
   watchLiveStatus(session,session.resume?'Reconnecting to your laptop…':'Looking for your laptop…');
   const {fs}=session;
+  const retryResume=()=>{
+    if(!session.resume||attempt>=7||watchLive!==session)return false;
+    session.retryTimer=setTimeout(()=>{
+      if(watchLive===session&&!session.joined)void watchLiveFindLaptops(session,list,join,retry,attempt+1);
+    },2500);
+    return true;
+  };
   try{
     const rooms=fs.collection(SY.db,'users',session.owner,'watchRooms');
     const q=fs.query(rooms,fs.where('expires','>',Date.now()),fs.orderBy('expires','desc'),fs.limit(30));
@@ -15486,13 +15546,9 @@ async function watchLiveFindLaptops(session,list,join,retry,attempt=0){
     if(session.resume){
       const laptop=unique.get(session.resume.laptopId);
       if(laptop){void join(laptop.code);return}
-      if(attempt<7){
-        session.retryTimer=setTimeout(()=>{
-          if(watchLive===session&&!session.joined)void watchLiveFindLaptops(session,list,join,retry,attempt+1);
-        },2500);
-        return;
-      }
-      session.resume=null;
+      if(retryResume())return;
+      retry.hidden=false;
+      watchLiveStatus(session,'Your laptop is still unavailable. Keep it awake with Live Watch open, then check again.');return;
     }
     if(available.length===1){void join(available[0].code);return}
     if(!available.length){
@@ -15509,30 +15565,41 @@ async function watchLiveFindLaptops(session,list,join,retry,attempt=0){
     }
     watchLiveStatus(session,'Choose a laptop.');
   }catch{
+    if(retryResume())return;
     retry.hidden=false;
     watchLiveStatus(session,'Could not check for laptops. Check your internet connection and try again.');
   }
 }
+function watchLiveForeground(){
+  const session=watchLive;
+  if(document.hidden||!session||session.host||!session.screenOff)return;
+  session.screenOff=false;session.wokeAt=Date.now();clearTimeout(session.wakeTimer);
+  const resume=watchResumeState(session.owner);
+  if(!resume){watchLiveClose(session);return}
+  if(session.failed||session.channel?.readyState!=='open'||['disconnected','failed','closed'].includes(session.pc?.connectionState))
+    watchLiveJoin('',true,nextWatchReconnect(resume));
+  else session.resumePlayback?.(resume);
+}
 document.addEventListener('visibilitychange',()=>{
   const session=watchLive;
   if(!session||session.host)return;
-  if(document.hidden){
-    const resume=session.makeResume?.();
-    if(!resume)return;
-    session.screenOff=true;
-    watchResumeState(session.owner,resume);
-    session.pauseForScreen?.();
-    clearTimeout(session.wakeTimer);
-    session.wakeTimer=setTimeout(()=>{
-      if(document.hidden&&watchLive===session)watchLiveClose(session);
-    },WATCH_WAKE_MS);
-  }else if(session.screenOff){
-    session.screenOff=false;session.wokeAt=Date.now();clearTimeout(session.wakeTimer);
-    const resume=watchResumeState(session.owner);
-    if(!resume){watchLiveClose(session);return}
-    if(session.failed||session.channel?.readyState!=='open'||session.pc?.connectionState==='failed')watchLiveJoin('',true,resume);
-    else session.resumePlayback?.();
-  }
+  if(!document.hidden){watchLiveForeground();return}
+  if(session.screenOff)return;
+  const resume=session.makeResume?.();
+  if(!resume)return;
+  session.screenOff=true;
+  watchResumeState(session.owner,resume);
+  session.pauseForScreen?.();
+  clearTimeout(session.wakeTimer);
+  session.wakeTimer=setTimeout(()=>{
+    if(document.hidden&&watchLive===session)watchLiveClose(session);
+  },WATCH_WAKE_MS);
+});
+window.addEventListener('focus',watchLiveForeground);
+window.addEventListener('pageshow',event=>{
+  if(!event.persisted||watchLive||!bonusQuizOwner())return;
+  const resume=watchResumeState(watchLiveOwner());
+  if(resume)watchLiveJoin('',true,nextWatchReconnect(resume));
 });
 window.addEventListener('pagehide',()=>{
   const session=watchLive;
@@ -15708,7 +15775,7 @@ async function refreshBonusPlay(){
       }finally{starting=false;validateDuration()}
     };
     panel.oninput=event=>{if(event.target.matches('[data-compile-setting],#bonus-clip-unit'))validateDuration()};
-    panel.addEventListener('click',event=>{if(event.target.closest('[data-bonus-setting="mode"]'))checkDurations()});
+    panel.onclick=event=>{if(event.target.closest('[data-bonus-setting="mode"]'))checkDurations()};
     showCount();
   }catch{status.textContent='Could not read available videos.'}
 }
@@ -15854,7 +15921,7 @@ async function loadBonusFolders(owner){
   return library;
 }
 function bonusFolderClip(file,path,folderId,handle){
-  return {id:`folder:${folderId}:${path}:${file.lastModified}:${file.size}`,title:bonusTitleFromName(file.name),file,handle,video:true,watchFolder:path.split('/').slice(0,-1).join('/')};
+  return {id:`folder:${folderId}:${path}:${file.lastModified}:${file.size}`,sourceId:folderId,title:bonusTitleFromName(file.name),file,handle,video:true,watchFolder:path.split('/').slice(0,-1).join('/')};
 }
 async function scanBonusDirectory(directory,folderId,prefix='',clips=[]){
   let queued=[];
@@ -15948,9 +16015,11 @@ async function syncBonusSource(entry,askPermission=false){
         entry.files=[];
         entry.message=`Allow access to ${entry.name} using Sync.`;
       }
+      entry.offline=false;
     }catch{
       entry.files=[];
-      entry.message=`Could not read ${entry.name}. Reconnect or unlock the drive, then sync the folder.`;
+      entry.offline=true;
+      entry.message='Drive or folder unavailable. Waiting for it to reconnect.';
     }
     return entry.files;
   })();
@@ -15960,7 +16029,7 @@ async function syncBonusSource(entry,askPermission=false){
 async function readWatchSources(entries){
   const groups=await Promise.all(entries.map(async entry=>{
     const clip=entry.files?.[0];
-    if(clip?.handle){
+    if(clip?.handle&&!entry.offline){
       const current=await clip.handle.getFile().catch(()=>null);
       if(current?.size===clip.file.size&&current.lastModified===clip.file.lastModified)return entry.files;
     }else if(!entry.handle)return entry.files||[];
@@ -15979,19 +16048,30 @@ async function scanBonusSources(entries){
 let bonusDailyJob;
 function checkDailyFolderSync(){
   const owner=bonusQuizOwner();
-  if(!owner||document.hidden||bonusDailyJob)return;
+  const hosting=watchLive?.host&&!watchLive.failed&&watchLive.owner===owner;
+  if(!owner||(document.hidden&&!hosting)||bonusDailyJob)return;
   bonusDailyJob=(async()=>{
     const library=await loadBonusFolders(owner);
     if(owner!==bonusQuizOwner())return;
-    const due=library.entries.filter(entry=>entry.handle&&Date.now()-(entry.checkedAt||0)>=BONUS_SYNC_INTERVAL);
+    const due=library.entries.filter(entry=>entry.handle&&!entry.job&&(!document.hidden||entry.offline)&&
+      Date.now()-(entry.checkedAt||0)>=(entry.offline?BONUS_RECONNECT_INTERVAL:BONUS_SYNC_INTERVAL));
     if(!due.length)return;
+    const previous=due.map(entry=>[entry.message,entry.files?.length]);
     await scanBonusSources(due);
     if(owner!==bonusQuizOwner())return;
-    renderBonusFolders(app.querySelector('#bonus-library'),library);
-    refreshBonusPlay();
+    const session=watchLive;
+    if(session?.host&&session.unavailableSource&&due.some(entry=>entry.id===session.unavailableSource&&!entry.offline&&entry.files?.length)){
+      session.unavailableSource=null;
+      watchLiveStatus(session,'Drive reconnected. Your phone can retry playback.');
+      if(session.channel?.readyState==='open')try{session.channel.send(JSON.stringify({sourceBack:true}))}catch{}
+    }
+    if(due.some((entry,i)=>entry.message!==previous[i][0]||entry.files?.length!==previous[i][1])||due.some(entry=>!entry.offline)){
+      renderBonusFolders(app.querySelector('#bonus-library'),library);
+      refreshBonusPlay();
+    }
   })().catch(()=>{}).finally(()=>{bonusDailyJob=null});
 }
-setInterval(checkDailyFolderSync,5*60*1000);
+setInterval(checkDailyFolderSync,BONUS_RECONNECT_INTERVAL);
 document.addEventListener('visibilitychange',checkDailyFolderSync);
 window.addEventListener('focus',checkDailyFolderSync);
 function bindBonusFolders(panel,library){
@@ -16262,7 +16342,6 @@ function watchPlayerHTML(run){
           <div class="compilation-group compilation-audio">
             <button type="button" data-compile="mute" aria-label="Mute" title="Mute">${WATCH_IC.volume}</button>
             <input type="range" id="bonus-compile-volume" aria-label="Volume" min="0" max="100" step="1" value="100">
-            <button type="button" data-watch-auto-hide aria-label="Auto-hide controls" title="Auto-hide controls after 3 seconds">${ic('eye')}</button>
             <button type="button" data-compile="fullscreen" aria-label="Enter fullscreen" title="Enter fullscreen">${WATCH_IC.fullscreen}</button>
           </div>
         </div>
@@ -16385,8 +16464,8 @@ function playWatchPlaylist(run){
     frame=active()&&!player.paused?requestAnimationFrame(tick):null;
   };
   const keyboard=new AbortController();
-  const stopControls=bindWatchControls(frameBox,player,amount=>seekTo(run.position+amount),()=>buttons.play.click());
-  stopCompilation=()=>{cancelAnimationFrame(frame);keyboard.abort();stopControls()};
+  const stopControls=bindWatchControls(frameBox,player,amount=>seekTo(run.position+amount));
+  stopCompilation=()=>{cancelAnimationFrame(frame);keyboard.abort();stopControls.stop()};
   document.addEventListener('keydown',event=>{
     if(!active()||MODAL||event.defaultPrevented||event.altKey||event.ctrlKey||event.metaKey||event.shiftKey||
       (event.target!==seek&&event.target.closest?.('input,textarea,select,[contenteditable],[role="dialog"]')))return;
@@ -16994,7 +17073,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=52; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=53; // Keep in step with the app shell cache in sw.js.
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
 const UPD_AUTO_KEY='rq-auto-update-enabled';
 const updAutoOn=()=>ls.get(UPD_AUTO_KEY,false)===true;
