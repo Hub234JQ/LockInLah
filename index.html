@@ -2738,6 +2738,26 @@ body.mg-shell #app{animation:none;width:100%;margin-inline:auto!important;max-wi
 .mg-src-pin svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .mg-src-pin.on{color:var(--co)}
 .mg-src-pin.on svg{fill:color-mix(in srgb,var(--co) 24%,transparent)}
+.mg-src-seg{display:flex;gap:2px;padding:3px;border:1px solid var(--line);border-radius:999px;background:var(--zone);overflow-x:auto;scrollbar-width:none;max-width:100%;width:max-content}.mg-src-seg::-webkit-scrollbar{display:none}
+.mg-src-seg .chip{border:0;background:none;border-radius:999px;min-height:34px;padding:4px 14px;margin:0;white-space:nowrap;flex:none}
+.mg-src-seg .chip.on{background:var(--co);color:var(--coi);font-weight:700}
+.mg-q-panel{margin-top:16px;border:1px solid var(--line);border-radius:16px;background:var(--zone);padding:6px 14px 12px}
+.mg-q-head{display:flex;justify-content:space-between;align-items:center;margin:10px 0 6px;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--mut)}
+.mg-q-clear{all:unset;cursor:pointer;color:var(--co);font-size:12.5px;text-transform:none;letter-spacing:0;padding:6px 4px}
+.mg-q-list{display:flex;flex-wrap:wrap;gap:6px}
+.mg-q-item{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:7px;padding:8px 13px;border-radius:999px;background:var(--bg);border:1px solid var(--line);font-size:13.5px;min-height:20px}
+.mg-q-item span{color:var(--mut);font-size:12px}.mg-q-item:hover,.mg-q-item:focus-visible{border-color:var(--co);outline:none}
+@media(pointer:coarse){.mg-q-item{min-height:28px}.mg-q-clear{min-height:32px}}
+/* compact source rows: icon · name/description · Latest · pin on one line */
+.mg-source-grid{grid-template-columns:1fr!important;gap:8px}
+@media(min-width:760px){.mg-source-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+@media(min-width:1280px){.mg-source-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
+.mg-source-grid .mg-src-item{display:flex;align-items:center;gap:8px;padding:8px 8px 8px 12px;min-height:64px}
+.mg-source-grid .mg-src-tx b{font-size:14.5px}
+.mg-source-grid .mg-src-tx small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.mg-source-grid .mg-src-ic{width:40px;height:40px}
+.mg-source-actions{flex:none;flex-wrap:nowrap;gap:2px}
+.mg-src-pin{opacity:.55}.mg-src-pin.on,.mg-src-item:hover .mg-src-pin,.mg-src-pin:focus-visible{opacity:1}
 .mg-local-btns{display:flex;flex-direction:column;gap:10px;width:100%;max-width:290px;margin-top:4px}
 .mg-local-btn{display:flex!important;align-items:center;justify-content:center;width:100%;min-height:44px;margin:0!important;padding:10px 16px!important;position:static!important;cursor:pointer;text-align:center;box-sizing:border-box}
 .mg-more-list{display:flex;flex-direction:column-reverse;gap:18px;max-width:760px;margin:0 auto;width:100%}.mg-more-stack{display:flex;flex-direction:column;gap:0;min-width:0;border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--zone)}.mg-more-stack>.mg-more-row{border:0;border-radius:0;background:none}.mg-more-stack>.mg-more-row+.mg-more-row,.mg-more-stack>.mg-more-row+section,.mg-more-stack>section+section{border-top:1px solid var(--line)}
@@ -13178,15 +13198,17 @@ function mangaPage(){
         <button type="submit" class="btn" ${MG.busy?'disabled':''}>${MG.busy?'Searching…':'Search'}</button>
       </form>
       <div class="mg-src-row">
-        <div style="display:flex;gap:6px;flex-wrap:wrap">
-          <button type="button" class="chip${MG.source==='all'?' on':''}" data-a="mg-src" data-v="all">All sources</button>
+        <div class="mg-src-seg" role="group" aria-label="Search in">
+          <button type="button" class="chip${MG.source==='all'?' on':''}" data-a="mg-src" data-v="all">All</button>
           ${enabled.map(s=>`<button type="button" class="chip${MG.source===s.id?' on':''}" data-a="mg-src" data-v="${s.id}">${esc(s.name.replace(' Catalog',''))}</button>`).join('')}
         </div>
       </div>
       ${!MG.results.length&&!MG.busy?`
-        ${recs.length?`<div class="mg-sec-lbl" style="display:flex;justify-content:space-between;align-items:center"><span>Recent searches</span><button type="button" class="chip" data-a="mg-rec-clr" style="font-size:11px;padding:2px 8px;min-height:24px">Clear</button></div><div class="mg-chips">${recs.map(r=>`<button type="button" class="chip" data-a="mg-q-pick" data-v="${esc(r)}">${esc(r)}</button>`).join('')}</div>`:''}
-        <div class="mg-sec-lbl">Popular searches</div>
-        <div class="mg-chips">${MG_POPULAR_Q.map(r=>`<button type="button" class="chip" data-a="mg-q-pick" data-v="${esc(r)}">${esc(r)}</button>`).join('')}</div>
+        <div class="mg-q-panel">
+        ${recs.length?`<div class="mg-q-head"><span>Recent</span><button type="button" class="mg-q-clear" data-a="mg-rec-clr">Clear</button></div><div class="mg-q-list">${recs.map(r=>`<button type="button" class="mg-q-item" data-a="mg-q-pick" data-v="${esc(r)}"><span aria-hidden="true">↺</span>${esc(r)}</button>`).join('')}</div>`:''}
+        <div class="mg-q-head"><span>Popular</span></div>
+        <div class="mg-q-list">${MG_POPULAR_Q.map(r=>`<button type="button" class="mg-q-item" data-a="mg-q-pick" data-v="${esc(r)}"><span aria-hidden="true">↗</span>${esc(r)}</button>`).join('')}</div>
+        </div>
       `:''}
       ${MG.err?`<p class="mut" style="margin:0 0 10px">${esc(MG.err)}</p>`:''}
       ${MG.results.length?`<div class="mg-grid">${MG.results.map((m,i)=>mangaCardHTML(m,i,false)).join('')}</div>
