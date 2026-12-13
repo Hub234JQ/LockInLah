@@ -11447,14 +11447,15 @@ function mgOtherConfig(owner=mgOtherOwner()){
 const mgOtherFormats=config=>[
   ...(config.endpoint&&config.additional?[['serial',config.additional]]:[]),
   ...(config.endpoint&&config.provider&&(!config.additional||config.showFirst)?[['primary',config.provider]]:[]),
-  ...(config.gallery?[['gallery',config.gallery]]:[])
+  ...(config.gallery?[['gallery',config.gallery]]:[]),
+  ...(config.endpoint&&config.reader?[['reader',config.reader]]:[])
 ];
-const mgOtherOrigin=(config,format)=>({primary:config.provider,serial:config.additional,gallery:config.gallery})[format];
+const mgOtherOrigin=(config,format)=>({primary:config.provider,serial:config.additional,gallery:config.gallery,reader:config.reader})[format];
 const MG_GALLERY_CATEGORIES=[['','All categories'],['yuri','Yuri'],['yaoi','Yaoi'],['furry','Furry']];
 const mgOtherLib=(owner=mgOtherOwner())=>owner?ls.get(mgOtherKey(owner,'library'),[]):[];
 const mgOtherProgress=(owner=mgOtherOwner())=>owner?ls.get(mgOtherKey(owner,'progress'),{}):{};
 const mgOtherItemAllowed=item=>item?.src!=='other'||!!item.owner&&item.owner===mgOtherOwner();
-const mgOtherModule=()=>import('./js/private-manga.js?v=4');
+const mgOtherModule=()=>import('./js/private-manga.js?v=5');
 let mgOtherRequest=0;
 function mgOtherReset(){
   if(MG.activeSrc!=='other'&&MG.cur?.src!=='other'&&MG.reader?.manga?.src!=='other')return;
@@ -11530,7 +11531,7 @@ async function mgOtherSearch(q,append){
     }else{
       const html=await mgOtherFetch(config,{op:'catalog',format,mode,page,q:q.slice(0,180)});
       if(!current())return;
-      ({entries,nextPage}=parse.privateMangaCatalog(html,origin,page,serial));
+      ({entries,nextPage}=format==='reader'?parse.privateReaderCatalog(html,origin):parse.privateMangaCatalog(html,origin,page,serial));
     }
     const seen=new Set(MG.results.map(item=>item.id));
     for(const {slug,title,cover} of entries){
@@ -11562,7 +11563,8 @@ async function mgLoadOtherChapters(){
       await mgOtherFetch(config,{op:'detail',format:item.format,title:item.slug});
     if(!current())return;
     const rows=gallery?parse.privateGalleryChapters(html,config.gallery):
-      parse.privateMangaChapters(html,serial?config.additional:config.provider,item.slug,serial);
+      item.format==='reader'?parse.privateReaderChapters(html,origin,item.slug):
+      parse.privateMangaChapters(html,origin,item.slug,serial);
     MG.chapters=rows.map(({slug,label})=>({id:item.id+':'+slug,src:'other',owner:item.owner,format:item.format,titleSlug:item.slug,slug,title:label}));
     if(MG.sort==='asc')MG.chapters.reverse();
     if(!MG.chapters.length)MG.chErr='No readable chapters were returned for this title.';
@@ -11585,7 +11587,7 @@ function mgOtherSetupHTML(config){
       <button type="button" class="btn alt" data-a="mg-other-copy">Copy Worker code</button>
       <button type="button" class="chip" data-a="mg-other-rotate">Copy with fresh key</button>
     </div>
-    <details class="mg-other-providers"${config.provider||draft.provider?'':' open'}>
+    <details class="mg-other-providers"${config.provider||draft.provider||config.reader||draft.reader?'':' open'}>
       <summary>Catalog homepages</summary>
       <label for="mg-other-provider">First catalog homepage</label>
       <input type="url" id="mg-other-provider" list="mg-other-providers" placeholder="Paste the first provider’s HTTPS homepage" value="${esc(draft.provider||config.provider||'')}">
@@ -11593,6 +11595,8 @@ function mgOtherSetupHTML(config){
       <label for="mg-other-additional">Second catalog homepage (optional)</label>
       <input type="url" id="mg-other-additional" list="mg-other-providers" placeholder="Paste the second provider’s HTTPS homepage" value="${esc(draft.additional??config.additional??'')}">
       <label><input type="checkbox" id="mg-other-show-first" ${config.showFirst?'checked':''} style="width:auto;margin-right:6px">Show first catalog when both are connected</label>
+      <label for="mg-other-reader">Additional reader homepage (optional)</label>
+      <input type="url" id="mg-other-reader" list="mg-other-providers" placeholder="Paste the reader catalog’s HTTPS homepage" value="${esc(draft.reader??config.reader??'')}">
     </details>
     <details class="mg-other-providers"${config.gallery?'':' open'}>
       <summary>Direct gallery catalog</summary>
@@ -11631,27 +11635,33 @@ async function mgOtherSetupAction(action,button){
     }
     const provider=code.privateMangaOrigin(providerInput);
     const additional=additionalInput?code.privateMangaOrigin(additionalInput):'';
-    if(!provider||(additionalInput&&!additional)||provider===additional)throw new Error('Enter a different HTTPS homepage for each catalog.');
+    const readerInput=document.getElementById('mg-other-reader').value.trim();
+    const reader=readerInput?code.privateMangaOrigin(readerInput):'';
+    const origins=[provider,additional,reader].filter(Boolean);
+    if((!provider&&!reader)||(providerInput.trim()&&!provider)||(additionalInput&&!additional)||
+       (readerInput&&!reader)||new Set(origins).size!==origins.length)throw new Error('Enter a different HTTPS homepage for each catalog.');
     if(owner!==mgOtherOwner()||!status.isConnected)return;
     const same=config=>config.provider===provider&&(config.additional||'')===additional;
     const token=(same(draft)&&draft.token)||(same(saved)&&saved.token);
     if(action==='mg-other-copy'||action==='mg-other-rotate'){
       const workerToken=(action==='mg-other-copy'&&token)||Array.from(crypto.getRandomValues(new Uint8Array(32)),byte=>byte.toString(16).padStart(2,'0')).join('');
-      await navigator.clipboard.writeText(code.privateMangaWorkerCode(provider,workerToken,location.origin,additional));
+      await navigator.clipboard.writeText(code.privateMangaWorkerCode(provider,workerToken,location.origin,additional,reader));
       if(owner!==mgOtherOwner())return;
-      ls.set(draftKey,{provider,additional,token:workerToken});
+      ls.set(draftKey,{provider,additional,reader,token:workerToken});
       status.textContent='Copied. Paste the code into your private Worker and deploy.';
     }else{
       const endpoint=code.privateMangaOrigin(endpointInput);
       if(!endpoint||!new URL(endpoint).hostname.endsWith('.workers.dev'))throw new Error('Enter your HTTPS workers.dev address.');
       if(!token)throw new Error('Copy and deploy the Worker code first.');
       status.textContent='Checking the connection…';
-      const config={provider,additional,endpoint,token,showFirst};
-      await Promise.all((additional?['primary','serial']:['primary']).map(async format=>{
+      const config={provider,additional,reader,endpoint,token,showFirst};
+      const formats=[...(provider?['primary']:[]),...(additional?['serial']:[]),...(reader?['reader']:[])];
+      await Promise.all(formats.map(async format=>{
         const serial=format==='serial';
         const html=await mgOtherFetch(config,{op:'catalog',format,mode:'popular',page:1,q:''});
-        if(!code.privateMangaCatalog(html,serial?additional:provider,1,serial).entries.length){
-          throw new Error(`The ${serial?'second':'first'} catalog returned no titles. Check its homepage.`);
+        const catalog=format==='reader'?code.privateReaderCatalog(html,reader):code.privateMangaCatalog(html,serial?additional:provider,1,serial);
+        if(!catalog.entries.length){
+          throw new Error(`The ${format==='reader'?'additional reader':serial?'second':'first'} catalog returned no titles. Check its homepage.`);
         }
       }));
       if(owner!==mgOtherOwner()||!status.isConnected)return;
@@ -12323,7 +12333,7 @@ async function mgFetchChPages(ch){
     }
     const serial=ch.format==='serial';
     const html=await mgOtherFetch(config,{op:'chapter',format:ch.format,title:ch.titleSlug,chapter:ch.slug});
-    const pages=parse.privateMangaPages(html,serial?config.additional:config.provider,serial);
+    const pages=ch.format==='reader'?parse.privateReaderPages(html):parse.privateMangaPages(html,serial?config.additional:config.provider,serial);
     if(!pages.length)throw new Error('The provider returned no readable pages for this chapter.');
     return {pages,altPages:[]};
   }
@@ -13099,7 +13109,7 @@ function mgRenderReader(){
       const alt=im.dataset.mgAlt;
       if(alt&&im.dataset.mgTried!=='1'){im.dataset.mgTried='1';im.src=alt;return}
       let message='';
-      if(privateTitle&&r.ch.format!=='gallery'&&!im.src.startsWith('blob:')&&im.dataset.mgTried!=='1'){
+      if(privateTitle&&['primary','serial'].includes(r.ch.format)&&!im.src.startsWith('blob:')&&im.dataset.mgTried!=='1'){
         im.dataset.mgTried='1';
         try{
           const url=await mgOtherReaderImage(r,page);
@@ -13741,7 +13751,7 @@ function mangaPage(){
       <p class="mut">Set up a connection in Manga → More.</p>
       <button type="button" class="btn" data-a="mg-other-setup">Configure</button>
     </div>`;
-    else body=`${connection?.additional||connection?.gallery?`<div class="mg-subtabs" role="group" aria-label="Other catalog">
+    else body=`${connection?.additional||connection?.gallery||connection?.reader?`<div class="mg-subtabs" role="group" aria-label="Other catalog">
       ${formats.map(([format,origin])=>`<button type="button" class="${MG.otherFormat===format?'on':''}" data-a="mg-other-format" data-v="${format}" aria-pressed="${MG.otherFormat===format}">${esc(new URL(origin).hostname.replace(/^www\./,''))}</button>`).join('')}
     </div>`:''}<form class="mg-search" id="mg-search-form">
       <div class="mg-search-wrap"><input type="search" id="mg-q" value="${esc(MG.q)}" placeholder="Search ${esc(sObj.name)}…" aria-label="Search manga">${MG.q?'<button type="button" class="mg-search-clr" data-a="mg-q-clr" aria-label="Clear search">✕</button>':''}</div>

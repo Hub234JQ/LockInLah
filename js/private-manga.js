@@ -7,15 +7,16 @@ export function privateMangaOrigin(value) {
   return '';
 }
 
-export function privateMangaWorkerCode(provider, token, site, additional = '') {
-  if (!privateMangaOrigin(provider) || (additional && !privateMangaOrigin(additional)) || !/^[a-f0-9]{64}$/.test(token)) {
+export function privateMangaWorkerCode(provider, token, site, additional = '', reader = '') {
+  if ((!provider && !reader) || (provider && !privateMangaOrigin(provider)) || (additional && !privateMangaOrigin(additional)) ||
+      (reader && !privateMangaOrigin(reader)) || !/^[a-f0-9]{64}$/.test(token)) {
     throw new Error('Enter valid HTTPS provider homepages.');
   }
   return 'export default (' + privateMangaWorker.toString() + ')(' +
-    [provider, token, site, additional].map(value => JSON.stringify(value)).join(', ') + ');\n';
+    [provider, token, site, additional, reader].map(value => JSON.stringify(value)).join(', ') + ');\n';
 }
 
-function privateMangaWorker(provider, token, site, additional) {
+function privateMangaWorker(provider, token, site, additional, reader) {
   const slug = /^(?:[a-z0-9-]|%[89a-f][0-9a-f]){1,300}$/i;
   return {
     async fetch(request) {
@@ -43,12 +44,18 @@ function privateMangaWorker(provider, token, site, additional) {
       if (!params || typeof params !== 'object') return reply('Invalid request.', 400);
       const { op, title, chapter, mode, page, q, format, image } = params;
       const serial = format === 'serial';
-      if (serial && !additional) return reply('Catalog unavailable.', 404);
-      const url = new URL(serial ? additional : provider);
+      const readerFormat = format === 'reader';
+      const origin = readerFormat ? reader : serial ? additional : provider;
+      if (!origin) return reply('Catalog unavailable.', 404);
+      const url = new URL(origin);
       if (op === 'catalog' && typeof q === 'string' && q.length <= 180 &&
           Number.isInteger(page) && page >= 1 && page <= 200) {
         const suffix = page > 1 ? 'page/' + page + '/' : '';
-        if (serial) {
+        if (readerFormat) {
+          url.pathname = q ? '/search' : mode === 'latest' ? '/browse' : '/browse/most-viewed';
+          if (q) url.searchParams.set('q', q.slice(0, 100));
+          if (page > 1) url.searchParams.set('page', page);
+        } else if (serial) {
           url.pathname = '/browse';
           if (page > 1) url.searchParams.set('page', page);
           if (q) url.searchParams.set('q', q);
@@ -61,6 +68,12 @@ function privateMangaWorker(provider, token, site, additional) {
           url.pathname = '/manga/' + suffix;
           url.searchParams.set('m_orderby', mode === 'latest' ? 'latest' : 'views');
         }
+      } else if (readerFormat) {
+        const book = typeof title === 'string' && /^([a-z-]{1,32})\/(\d+-[a-z0-9-]{1,280})$/i.exec(title);
+        if (!book || (op !== 'detail' && (op !== 'chapter' || typeof chapter !== 'string' || !/^\d{1,15}$/.test(chapter)))) {
+          return reply('Invalid reader title or chapter.', 400);
+        }
+        url.pathname = op === 'detail' ? '/' + title : '/reader/' + book[2] + '/' + chapter + '/page-1';
       } else if (['detail', 'chapter', 'image'].includes(op) && typeof title === 'string' && slug.test(title) &&
           (op === 'detail' || (typeof chapter === 'string' && (serial ? /^[a-f0-9]{24}$/.test(chapter) : slug.test(chapter))))) {
         if (serial) url.pathname = '/title-detail/' + title + (op !== 'detail' ? '/chapters/' + chapter : '');
@@ -117,7 +130,7 @@ const titlePath = new RegExp('^/manga/(' + slug + ')/?$', 'i');
 const chapterPath = new RegExp('^/manga/(' + slug + ')/(' + slug + ')/?$', 'i');
 
 function providerUrl(raw, origin, image = false) {
-  raw = raw?.trim();
+  raw = typeof raw === 'string' ? raw.trim() : '';
   if (!raw || /['"<>\\\s]/.test(raw)) return null;
   try {
     const url = new URL(raw, origin);
@@ -175,7 +188,7 @@ const serialTitle = new RegExp('^/title-detail/(' + slug + ')/?$','i');
 const serialChapter = new RegExp('^/title-detail/(' + slug + ')/chapters/([a-f0-9]{24})/?$','i');
 
 function secureImage(raw) {
-  raw = raw?.trim();
+  raw = typeof raw === 'string' ? raw.trim() : '';
   if (!raw || /['"<>\\\s]/.test(raw)) return null;
   try {
     const url = new URL(raw);
@@ -280,4 +293,43 @@ export function privateGalleryPages(html) {
     } catch {}
   }
   return [];
+}
+
+function readerProps(html, ...components) {
+  const payload = content(html).querySelector('script[data-page="app"][type="application/json"]');
+  try {
+    const page = JSON.parse(payload?.textContent);
+    if (components.includes(page?.component)) return page.props;
+  } catch {}
+  return null;
+}
+
+export function privateReaderCatalog(html, origin) {
+  const books = readerProps(html, 'Browse/Index', 'Search/Index')?.books;
+  const entries = new Map();
+  for (const book of Array.isArray(books?.data) ? books.data : []) {
+    const slug = /^\/([a-z-]{1,32}\/\d+-[a-z0-9-]{1,280})$/i.exec(providerUrl(book?.url, origin)?.pathname || '')?.[1];
+    if (!slug || book.isVideo || typeof book.title !== 'string' || !book.title.trim()) continue;
+    entries.set(slug, { slug, title: book.title.trim().slice(0, 220), cover: secureImage(book.cover)?.href || '' });
+  }
+  return { entries: [...entries.values()], nextPage: books?.page < books?.lastPage };
+}
+
+export function privateReaderChapters(html, origin, title) {
+  const chapters = readerProps(html, 'Book/Show')?.chapters;
+  const entries = new Map();
+  for (const chapter of Array.isArray(chapters) ? chapters : []) {
+    const parts = /^\/reader\/([^/]+)\/(\d{1,15})\/page-1$/.exec(providerUrl(chapter?.url, origin)?.pathname || '');
+    if (!parts || parts[1] !== title.split('/')[1] || chapter.isMembers) continue;
+    const label = [chapter.number && 'Chapter ' + chapter.number, chapter.title].filter(Boolean).join(' · ');
+    entries.set(parts[2], { slug: parts[2], label: label.slice(0, 120) || 'Read' });
+  }
+  return [...entries.values()];
+}
+
+export function privateReaderPages(html) {
+  const images = readerProps(html, 'Reader/Show')?.images;
+  if (!Array.isArray(images)) return [];
+  const urls = images.map(value => secureImage(value)?.href);
+  return urls.every(Boolean) ? urls : [];
 }
