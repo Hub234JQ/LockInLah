@@ -11481,8 +11481,8 @@ async function mgDoSearch(q,append=false){
       for(let i=0;i<maxL;i++)for(const p of parts)if(p[i])batch.push(p[i]);
     }else if(MG.source==='weebcentral'){
       try{
-        /* two pages at once: same wait, twice the titles */
-        const parts=await Promise.all([MG.offset,MG.offset+32].map((o,k)=>mgSearchWC(q,o,MG.browseMode).catch(e=>{if(k)return [];throw e})));
+        /* four pages at once (128 titles): about the same wait as one */
+        const parts=await Promise.all([0,32,64,96].map(d=>MG.offset+d).map((o,k)=>mgSearchWC(q,o,MG.browseMode).catch(e=>{if(k)return [];throw e})));
         batch=parts.flat().map(x=>({...x,srcTag:'WC'}));
       }
       catch(e){
