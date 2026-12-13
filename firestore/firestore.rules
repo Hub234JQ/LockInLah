@@ -467,6 +467,20 @@ service cloud.firestore {
           || get(/databases/$(database)/documents/restrictedAnimeControl/manager).data.uid != uid);
     }
 
+    // Media viewers: mediaViewers/{uid} lets a non-admin see Manga and Anime Watch. Only admins add or remove.
+    match /mediaViewers/{uid} {
+      function isAdmin() {
+        return request.auth != null
+          && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+      }
+      allow get: if request.auth != null && (request.auth.uid == uid || isAdmin());
+      allow list: if isAdmin();
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasOnly(['by'])
+        && request.resource.data.by == request.auth.uid;
+      allow delete: if isAdmin();
+    }
+
     // Members: each signed-in user keeps one small record (first name, masked email, last seen).
     // Only the user and admins can read it.
     match /members/{uid} {

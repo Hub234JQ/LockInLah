@@ -4738,7 +4738,8 @@ function mobSavedState(){
 function mobGetDraft(){if(!MOB_DRAFT)MOB_DRAFT=mobSavedState();return MOB_DRAFT}
 function mobIsDirty(d,s){return d.deskSp!==s.deskSp||d.mobSp!==s.mobSp||d.nav.join(',')!==s.nav.join(',')}
 function mobIsDefault(d){return d.deskSp==='overview'&&!d.mobSp&&d.nav.join(',')===MOB_DEF_NAV.join(',')}
-const canMediaAdmin=()=>typeof ISADMIN!=='undefined'&&!!ISADMIN;
+let MEDIA_VIEWER=false;
+const canMediaAdmin=()=>(typeof ISADMIN!=='undefined'&&!!ISADMIN)||MEDIA_VIEWER;
 const MOB_START_OPTS=()=>[['overview','Project','folder'],['home','Quiz','book'],['tracker','Tracker','clipboard'],['timetable','Timetable','calendar'],['note','Note','file'],...(FEAT.games?[['games','Games','gamepad']]:[]),...(canMediaAdmin()&&FEAT.games&&FEAT.manga?[['manga','Manga','book']]:[]),...(canMediaAdmin()&&FEAT.games?[['anime-watch','Anime','tv']]:[]),['profile','Profile','user']];
 const MOB_NAV_POOL=[['overview','Project','folder'],['home','Quiz','book'],['tracker','Tracker','clipboard'],['timetable','Timetable','calendar'],['note','Note','file'],['fun','Fun','star'],['games','Games','gamepad'],['manga','Manga','book'],['anime-watch','Anime','tv'],['karaoke','K Sing','music'],['rhythm','Rhythm','zap'],['profile','Profile','user']];
 function appearance(){
@@ -28553,6 +28554,10 @@ else if(action==='helper-copy-cmd'){navigator.clipboard?.writeText(`"${MUSIC_HEL
     showModal('Remove registration?',`Remove the site registration for ${esc(name)}? Their projects and progress stay saved and can be restored when they sign in with the same Google account.`,
       'Remove registration',()=>removeAppRegistration(b.dataset.uid),true);
   }
+  else if(a==='adm-media'){
+    const uid=b.dataset.uid;if(!ISADMIN||!uid)return;const on=!ADM.viewers?.has(uid);const {fs,db}=SY;
+    (async()=>{try{const ref=fs.doc(db,'mediaViewers',uid);if(on)await fs.setDoc(ref,{by:SY.user.uid});else await fs.deleteDoc(ref);ADM.viewers=ADM.viewers||new Set();on?ADM.viewers.add(uid):ADM.viewers.delete(uid);ADM.msg=on?'Manga & Anime turned on for this user.':'Manga & Anime turned off for this user.'}catch(e){ADM.msg='Could not change access: '+(e.code||e.message)}adminPage()})();
+  }
   else if(a==='adm-set'){const on=b.dataset.v==='1',name=b.closest('.adm-row')?.querySelector('b')?.textContent||'this user';showModal(on?'Make admin?':'Remove admin?',on?esc(name)+' will be able to see every user and change admins.':esc(name)+' will become a normal user.',on?'Make admin':'Remove admin',()=>adminSet(b.dataset.uid,on),!on)}
   else if(a==='sync-delete'){if(!delOk())return;showModal('Delete your account?','All your projects, answers, settings and leaderboard score on this site will be deleted from the cloud and this device. <b>This can’t be undone.</b> Google will ask you to confirm.','Delete forever',()=>syncDeleteAccount(),true)}
   else if(a==='syncnow'){if(SY.user){syncStatus('Syncing…');syncStart()}}
@@ -28975,7 +28980,7 @@ function handleGoogleSession(user){
   AUTH_SCREEN.checking=AUTH_SCREEN.retry=AUTH_SCREEN.saving=false;
   registrationName='';
   if(user?.isAnonymous){
-    SY.user=user;ISADMIN=false;watchAnimeAccess(user);
+    SY.user=user;ISADMIN=false;MEDIA_VIEWER=false;watchAnimeAccess(user);
     if(VIEW==='gate'&&!(canRestoreTab()&&tabView.view==='live'&&tabView.live?.player&&restoreTabLive(tabView.live)))gate();
     return;
   }
@@ -28983,7 +28988,7 @@ function handleGoogleSession(user){
   if(user&&last&&last!==user.uid){wipeLocal();rawSet(SUID,JSON.stringify(user.uid));location.reload();return}
   clearTimeout(SY.timer);
   syncStop();
-  SY.user=null;ISADMIN=false;watchAnimeAccess(null);
+  SY.user=null;ISADMIN=false;MEDIA_VIEWER=false;watchAnimeAccess(null);
   if(user){
     rawSet(SUID,JSON.stringify(user.uid));
     checkAppRegistration(user);
@@ -28999,7 +29004,7 @@ function requireAppRegistration(){
   clearTimeout(SY.timer);syncStop();
   if(liveGame&&!liveGame.joinOnly)closeLiveGame();
   chOnlineStop();
-  SY.user=null;ISADMIN=false;registrationName='';
+  SY.user=null;ISADMIN=false;MEDIA_VIEWER=false;registrationName='';
   watchAnimeAccess(null);
   AUTH_SCREEN.mode='register';AUTH_SCREEN.checking=AUTH_SCREEN.retry=false;
   ENTERED=false;closeModal();CHATOPEN=false;chatUI();
@@ -29251,10 +29256,12 @@ function ownerLinksMount(){
 }
 let ISADMIN=false,ADM={busy:false,rows:null,admins:new Set(),msg:'',show:false};
 async function adminCheck(){
-  ISADMIN=false;ANIME_MANAGER=false;
+  ISADMIN=false;ANIME_MANAGER=false;MEDIA_VIEWER=false;
   document.body.classList.remove('is-admin');
   const {user,fs,db}=SY;if(!user||!fs)return;
   try{ISADMIN=(await fs.getDoc(fs.doc(db,'admins',user.uid))).exists()}catch{}
+  if(!ISADMIN){try{MEDIA_VIEWER=(await fs.getDoc(fs.doc(db,'mediaViewers',user.uid))).exists()}catch{}
+    if(MEDIA_VIEWER){updateNavigation();if(VIEW==='games')gamesPage()}}
   document.body.classList.toggle('is-admin',!!ISADMIN);
   if(ISADMIN){
     updateNavigation();
@@ -29488,8 +29495,8 @@ async function adminLoad(){
   if(!ISADMIN)return;ADM.busy=true;ADM.msg='';adminPage();
   try{
     const {fs,db}=SY;
-    const [ms,as]=await Promise.all([fs.getDocs(fs.collection(db,'members')),fs.getDocs(fs.collection(db,'admins'))]);
-    ADM.admins=new Set(as.docs.map(d=>d.id));
+    const [ms,as,vs]=await Promise.all([fs.getDocs(fs.collection(db,'members')),fs.getDocs(fs.collection(db,'admins')),fs.getDocs(fs.collection(db,'mediaViewers')).catch(()=>null)]);
+    ADM.admins=new Set(as.docs.map(d=>d.id));ADM.viewers=new Set(vs?vs.docs.map(d=>d.id):[]);
     ADM.rows=ms.docs.map(d=>({uid:d.id,...d.data()})).sort((a,b)=>(b.lastSeen?.toMillis?.()||0)-(a.lastSeen?.toMillis?.()||0));
     ADM.admins.forEach(uid=>{if(!ADM.rows.some(r=>r.uid===uid))ADM.rows.push({uid,name:'(not seen yet)',email:''})});
     /* old records may still hold a full email: replace it with the masked form in Firestore */
@@ -29533,6 +29540,7 @@ function adminPage(){
       <div class="adm-who">${email?`<span class="mut">${esc(email)}</span>`:''}<span class="mut adm-seen">${on?'<span class="adm-on">Online now</span>':'Last seen '+esc(when(r.lastSeen))}</span>
         ${isA?`<span><span class="tag">${self&&accountRole()==='superadmin'?'Super admin':'Admin'}</span></span>`:''}</div>
       ${self?'':`<div class="adm-act"><button class="chip" data-a="adm-set" data-uid="${esc(r.uid)}" data-v="${isA?0:1}">${isA?'Remove admin':'Make admin'}</button>
+        ${isA?'':`<button class="chip${ADM.viewers?.has(r.uid)?' on':''}" data-a="adm-media" data-uid="${esc(r.uid)}" aria-pressed="${!!ADM.viewers?.has(r.uid)}">${ADM.viewers?.has(r.uid)?'✓ Manga & Anime':'Allow Manga & Anime'}</button>`}
         ${tab==='users'?`<button class="adm-delete" data-a="adm-registration" data-uid="${esc(r.uid)}">Remove registration</button>`:''}</div>`}
     </article>`;
   };
