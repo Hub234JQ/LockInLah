@@ -1344,9 +1344,16 @@ body.chat-open #menufab:not(.open){z-index:40}
 .watch-live-player .compilation-player:fullscreen video{height:100%;max-height:none;min-height:0}
 .watch-live-player .compilation-controls input{width:100%}.watch-live-body .row{flex-wrap:wrap}
 .watch-live-player .compilation-readout{flex-wrap:wrap}
-.watch-live-room.watch-live-minimized{position:fixed;inset:auto 16px max(76px,env(safe-area-inset-bottom)) auto;margin:0;width:min(25rem,calc(100% - 32px));z-index:900}
-.watch-live-minimized [data-watch-expanded],.watch-live-minimized .watch-live-code{display:none}
+.watch-live-room.watch-live-minimized{position:fixed;inset:auto 16px max(76px,env(safe-area-inset-bottom)) auto;margin:0;width:max-content;max-width:calc(100% - 32px);border-radius:999px;overflow:visible;z-index:900}
+.watch-live-minimized .watch-live-body{display:block;padding:0}
+.watch-live-minimized [data-watch-expanded],.watch-live-minimized .watch-live-code,.watch-live-minimized #watch-live-status{display:none}
+.watch-live-minimized [data-watch-minimized]{display:flex;align-items:center;gap:7px;border:0;border-radius:999px;min-height:40px;padding:6px 12px;background:transparent;color:inherit;font-size:.85rem;font-weight:650}
+.watch-live-minimized [data-watch-minimized]:hover{background:var(--bg)}
+.watch-live-minimized [data-watch-minimized]::before{content:"";width:7px;height:7px;border-radius:50%;background:#63dfab}
+.watch-live-ended [data-watch-minimized]::before{background:var(--mut)}
 .watch-live-room:not(.watch-live-minimized) [data-watch-minimized]{display:none}
+.bonus-source-heading{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:5px 12px}
+.bonus-source-heading .lbl{margin:0}
 #watch-live-input{text-transform:uppercase;flex:1;min-width:0}
 
 .folder-quiz-start p:empty{display:none}
@@ -14604,7 +14611,11 @@ function watchLiveFail(session,message){
   session.failed=true;
   session.stopPlayer?.();
   watchLiveResetPeer(session);
-  if(!session.host){
+  if(session.host){
+    session.dialog.classList.add('watch-live-ended');
+    session.dialog.querySelector('[data-watch-minimized]').textContent='Watch ended';
+    session.dialog.querySelector('#watch-live-exit').textContent='Close';
+  }else{
     const retry=session.dialog.querySelector('[data-watch-find]');
     retry.hidden=false;retry.textContent='Connect to laptop';
     retry.onclick=()=>watchLiveJoin('',true);
@@ -14617,8 +14628,9 @@ function watchLiveDialog(host){
   dialog.className='tt-link-review watch-live-room';
   dialog.setAttribute('aria-labelledby','watch-live-title');
   dialog.innerHTML=`<div class="watch-live-body">
-    <div class="row"><h3 id="watch-live-title">${host?'Live Watch room':'Join Live Watch'}</h3>
-      <div class="row">${host?`<button type="button" class="chip" data-watch-expanded>Minimize</button><button type="button" class="chip" data-watch-minimized>Show room</button>`:''}
+    ${host?'<button type="button" data-watch-minimized aria-label="Show room">Live Watch</button>':''}
+    <div class="row"${host?' data-watch-expanded':''}><h3 id="watch-live-title">${host?'Live Watch room':'Join Live Watch'}</h3>
+      <div class="row">${host?`<button type="button" class="chip" data-watch-minimize>Minimize</button>`:''}
       <button type="button" class="chip" id="watch-live-exit">${host?'Stop sharing':'Close'}</button></div></div>
     ${host?`<p class="mut" data-watch-expanded>On your phone, sign in to the same account and tap Connect to laptop.</p>
       <div class="watch-live-code" hidden><strong class="mic-code"></strong><div class="mic-qr" hidden></div>
@@ -14690,11 +14702,14 @@ function watchLiveDialog(host){
   dialog.querySelector('#watch-live-exit').onclick=requestClose;
   dialog.addEventListener('cancel',event=>{event.preventDefault();requestClose()});
   if(host){
-    dialog.querySelector('button[data-watch-expanded]').onclick=()=>{
+    const minimize=dialog.querySelector('[data-watch-minimize]'),expand=dialog.querySelector('[data-watch-minimized]');
+    minimize.onclick=()=>{
       dialog.close();dialog.classList.add('watch-live-minimized');dialog.show();
+      expand.focus({preventScroll:true});
     };
-    dialog.querySelector('button[data-watch-minimized]').onclick=()=>{
+    expand.onclick=()=>{
       dialog.close();dialog.classList.remove('watch-live-minimized');dialog.showModal();
+      minimize.focus({preventScroll:true});
     };
   }
   document.body.append(dialog);dialog.showModal();
@@ -14733,18 +14748,46 @@ function watchLiveAttach(session,channel){
       if(!file||request.offset<0||request.length<1||request.length>WATCH_BLOCK||request.offset+request.length>file.size)return;
       session.sending++;
       try{
-        const bytes=await file.slice(request.offset,request.offset+request.length).arrayBuffer();
-        if(watchLive!==session||channel.readyState!=='open')return;
+        const read=source=>source.slice(request.offset,request.offset+request.length).arrayBuffer();
+        const bytes=await read(file).catch(async error=>{
+          const refreshed=await session.clips[request.file].handle?.getFile();
+          if(!refreshed||refreshed.size!==file.size||refreshed.lastModified!==file.lastModified)throw error;
+          const recovered=await read(refreshed);
+          session.files[request.file]=refreshed;
+          return recovered;
+        });
+        if(watchLive!==session||session.channel!==channel||channel.readyState!=='open')return;
+        if(session.sourceUnavailable){
+          session.sourceUnavailable=false;watchLiveStatus(session,'Phone connected. Keep this tab open.');
+        }
         const packet=new Uint8Array(4+bytes.byteLength);
         new DataView(packet.buffer).setUint32(0,request.id);
         packet.set(new Uint8Array(bytes),4);
         channel.send(packet);
-      }catch{}finally{session.sending--}
+      }catch{
+        if(watchLive===session&&session.channel===channel&&channel.readyState==='open'){
+          session.sourceUnavailable=true;
+          watchLiveStatus(session,'Video source unavailable. Reconnect and unlock the drive, then retry on your phone.');
+          try{channel.send(JSON.stringify({fileUnavailable:request.id}))}catch{}
+        }
+      }finally{session.sending--}
       return;
     }
     if(typeof event.data==='string'){
       let message;
       try{message=JSON.parse(event.data)}catch{return}
+      if(Number.isSafeInteger(message?.fileUnavailable)){
+        const request=session.requests.get(message.fileUnavailable);
+        if(request){
+          if(request.file===session.activeFile){
+            session.sourceUnavailable=true;
+            watchLiveStatus(session,'Video source unavailable. Reconnect and unlock the drive on the laptop, then press Play.');
+          }
+          session.requests.delete(message.fileUnavailable);clearTimeout(request.timer);
+          request.reject(new Error('The video source is unavailable.'));
+        }
+        return;
+      }
       const compilation=Array.isArray(message?.compilation),batch=compilation?message.compilation:message?.catalog;
       if(Array.isArray(batch)&&!session.stopPlayer){
         if(session.catalog.length+batch.length>500||(session.catalog.length&&session.compilation!==compilation)||
@@ -14850,6 +14893,7 @@ function watchLivePlayer(session,room){
     const entry=rounds[next];
     const url=new URL('./watch-stream/'+session.viewer+'/'+entry.source,location.href).href;
     index=next;offset=offsets[next];ready=false;finished=false;
+    session.activeFile=entry.source;session.sourceUnavailable=false;
     ++playRequest;video.pause();cancelAnimationFrame(frame);
     remaining=remaining.filter(item=>item!==next);
     if(!compilation){
@@ -14902,10 +14946,13 @@ function watchLivePlayer(session,room){
   };
   video.onerror=()=>{
     wantsPlay=false;ready=false;paint();
-    if(!session.failed)watchLiveStatus(session,'This video could not play. Check the laptop tab or skip to another video.');
+    if(!session.failed)watchLiveStatus(session,session.sourceUnavailable
+      ?'Video source unavailable. Reconnect and unlock the drive on the laptop, then press Play.'
+      :'This video could not play. Check the laptop tab or skip to another video.');
   };
   controls.play.onclick=()=>{
     if(finished){wantsPlay=true;load(0);return}
+    if(session.sourceUnavailable){wantsPlay=true;load(index,position()-offset);return}
     wantsPlay=!wantsPlay;
     if(wantsPlay){if(ready)play();else if(video.error)load(index)}
     else{++playRequest;video.pause()}
@@ -15076,7 +15123,7 @@ function watchLiveChunk(session,file,offset,length){
     const id=session.serial++>>>0,timer=setTimeout(()=>{
       session.requests.delete(id);reject(new Error('Video request timed out.'));
     },12000);
-    session.requests.set(id,{resolve,reject,timer,length});
+    session.requests.set(id,{resolve,reject,timer,length,file});
     try{session.channel.send(JSON.stringify({id,file,offset,length}))}
     catch(error){session.requests.delete(id);clearTimeout(timer);reject(error)}
   });
@@ -15118,7 +15165,7 @@ function watchLiveWatchRoom(session,peer){
   },()=>{if(active())watchLiveFail(session,'Lost access to the Watch room. Sign in again and try a new room.')});
 }
 function watchLivePlan(session,rounds){
-  const sources=new Map(session.files.map((file,index)=>[file,index]));
+  const sources=new Map(session.clips.map(({file},index)=>[file,index]));
   return rounds.map(clip=>[sources.get(clip.file),clip.clipStart,clip.clipLength]);
 }
 async function watchLiveBuild(session,{id,duration,clipSeconds}){
@@ -15367,7 +15414,10 @@ function bonusQuizSetup(){
       </div>
     </div>
     <div class="aq-group" id="bonus-sources" hidden>
-      <div class="lbl" id="bonus-sources-label">Videos to include</div>
+      <div class="bonus-source-heading"><div class="lbl" id="bonus-sources-label">Videos to include</div>
+        <div class="row"><button type="button" class="chip" id="bonus-watch-refresh" aria-label="Refresh folders" title="Refresh folders" hidden>${ic('refresh')}</button>
+        ${bonusLibraryOwner()&&typeof window.showDirectoryPicker==='function'?`<button type="button" class="chip" id="bonus-watch-link-folder" title="Choose a folder on this laptop or an external drive">${ic('folder')} Link folder</button>`:''}</div></div>
+      <p class="mut" id="bonus-watch-folder-status" role="status" hidden></p>
       <div class="bonus-source-picker" role="group" aria-labelledby="bonus-sources-label">
         <div class="bonus-source-toolbar">
           <label class="bonus-search">${ic('search')}<input id="bonus-source-filter" type="search" aria-label="Find a source" placeholder="Search folders or videos"></label>
@@ -15423,10 +15473,11 @@ async function refreshBonusPlay(){
     const library=await loadBonusFolders(owner);
     await scanBonusSources(library.entries.filter(entry=>entry.handle&&entry.files===null));
     if(!panel.isConnected||owner!==bonusQuizOwner())return;
-    const sources=sortBonusSources(library.entries).map(entry=>({id:entry.id,name:entry.name,kind:entry.kind,count:entry.files?.length||0}));
+    const sources=sortBonusSources(library.entries).map(entry=>({id:entry.id,name:entry.name,kind:entry.kind,count:entry.files?.length||0,message:entry.message}));
     const savedCount=saved.filter(clip=>clip.video).length;
     if(savedCount)sources.push({id:'saved-copies',name:'Previously imported videos',kind:'saved',count:savedCount});
-    panel.querySelector('#bonus-sources').hidden=!sources.length;
+    const link=panel.querySelector('#bonus-watch-link-folder'),linkStatus=panel.querySelector('#bonus-watch-folder-status');
+    panel.querySelector('#bonus-sources').hidden=!sources.length&&!link;
     panel.querySelector('.bonus-source-toolbar').hidden=sources.length<2;
     const options=panel.querySelector('#bonus-source-options');
     const filter=panel.querySelector('#bonus-source-filter');
@@ -15434,11 +15485,45 @@ async function refreshBonusPlay(){
     const limit=panel.querySelector('#bonus-compile-limit');
     const trims=panel.querySelector('#bonus-compile-trims');
     const share=panel.querySelector('#watch-live-host');
-    let selected=[],durations=null,check=null;
+    const refresh=panel.querySelector('#bonus-watch-refresh');
+    const linked=library.entries.filter(entry=>entry.handle);
+    refresh.hidden=!linked.length;
+    refresh.onclick=async()=>{
+      if(library.busy)return;
+      refresh.disabled=library.busy=true;
+      linkStatus.hidden=false;linkStatus.textContent='Checking linked folders…';
+      try{await scanBonusSources(linked)}
+      finally{
+        refresh.disabled=library.busy=false;
+        if(panel.isConnected&&owner===bonusQuizOwner())smartWatchPage();
+      }
+    };
+    let selected=[],durations=null,check=null,starting=false;
+    if(link)link.onclick=async()=>{
+      const current=()=>panel.isConnected&&owner===bonusLibraryOwner()&&bonusFolders===library;
+      if(library.busy||!current())return;
+      link.disabled=library.busy=true;linkStatus.hidden=false;linkStatus.textContent='Choose a video folder on your laptop or SSD.';
+      try{
+        const handle=await window.showDirectoryPicker({mode:'read',id:'bonus-quiz-videos'});
+        if(!current())return;
+        linkStatus.textContent='Checking videos…';
+        const added=await linkBonusHandles(library,'directory',[handle],current);
+        if(!current())return;
+        if(!added.length){linkStatus.textContent='This folder is already linked.';return}
+        await syncBonusSource(added[0]);
+        if(current())smartWatchPage();
+      }catch(error){
+        if(current()){
+          linkStatus.hidden=error?.name==='AbortError';
+          linkStatus.textContent=bonusFolderPickError(error);
+        }
+      }finally{link.disabled=library.busy=false}
+    };
     function validateDuration(){
       total.setCustomValidity('');total.removeAttribute('aria-invalid');limit.classList.remove('invalid');
       const compilation=bonusQuiz.mode==='compile';
-      play.disabled=share.disabled=!selected.length;
+      play.disabled=!selected.length;
+      share.disabled=starting||!selected.length;
       const settings=readCompilationSettings(panel);
       if(!settings){
         trims.textContent='';limit.textContent='Enter a valid length for each setting.';
@@ -15479,8 +15564,8 @@ async function refreshBonusPlay(){
     function showSources(){
       const query=filter.value.trim().toLowerCase();
       const matches=sources.filter(source=>source.name.toLowerCase().includes(query));
-      options.innerHTML=matches.length?renderBonusSourceGroups(matches,({id,name,kind,count})=>`
-        <label class="bsrc"><span class="bsrc-ic" aria-hidden="true">${ic(kind==='file'?'film':kind==='saved'?'inbox':'folder')}</span><span class="bsrc-txt"><b>${esc(name)}</b>${kind==='file'?'':`<small>${count} video${count===1?'':'s'}</small>`}</span><input type="checkbox" value="${esc(id)}" ${library.excluded.has(id)?'':'checked'}></label>`):'<p class="mut">No matching sources.</p>';
+      options.innerHTML=matches.length?renderBonusSourceGroups(matches,({id,name,kind,count,message})=>`
+        <label class="bsrc"><span class="bsrc-ic" aria-hidden="true">${ic(kind==='file'?'film':kind==='saved'?'inbox':'folder')}</span><span class="bsrc-txt"><b>${esc(name)}</b>${message?`<small>${esc(message)}</small>`:kind==='file'?'':`<small>${count} video${count===1?'':'s'}</small>`}</span><input type="checkbox" value="${esc(id)}" ${library.excluded.has(id)?'':'checked'}></label>`):`<p class="mut">${query?'No matching sources.':'Choose a folder on your laptop or an external SSD.'}</p>`;
     }
     function showCount(){
       selected=uniqueBonusVideos((library.excluded.has('saved-copies')?[]:saved.filter(clip=>clip.video))
@@ -15491,9 +15576,22 @@ async function refreshBonusPlay(){
           :bonusLibraryOwner()?'Link a folder or video in Admin → Smart Watch Folder.':'No videos available for this account in this browser.';
       checkDurations();
     }
-    share.onclick=()=>{
+    share.onclick=async()=>{
       const settings=bonusQuiz.mode==='compile'?readCompilationSettings(panel):null;
-      void watchLiveHost(selected,{settings,startCompilation:bonusQuiz.mode==='compile'});
+      const startCompilation=bonusQuiz.mode==='compile';
+      if(watchLive?.host&&!watchLive.failed){void watchLiveHost(selected);return}
+      if(starting)return;
+      starting=share.disabled=true;
+      linkStatus.hidden=false;linkStatus.textContent='Checking selected video sources…';
+      try{
+        await scanBonusSources(linked.filter(entry=>!library.excluded.has(entry.id)));
+        if(!panel.isConnected||owner!==bonusQuizOwner())return;
+        showCount();
+        if(selected.length){
+          linkStatus.hidden=true;
+          void watchLiveHost(selected,{settings,startCompilation});
+        }else linkStatus.textContent='No selected videos are readable. Reconnect and unlock the SSD, then refresh folders.';
+      }finally{starting=false;validateDuration()}
     };
     options.onchange=event=>{
       const input=event.target;
@@ -15568,8 +15666,8 @@ async function loadBonusFolders(owner){
   if(owner===bonusQuizOwner()||owner===bonusLibraryOwner())bonusFolders=library;
   return library;
 }
-function bonusFolderClip(file,path,folderId){
-  return {id:`folder:${folderId}:${path}:${file.lastModified}:${file.size}`,title:bonusTitleFromName(file.name),file,video:true,watchFolder:path.split('/').slice(0,-1).join('/')};
+function bonusFolderClip(file,path,folderId,handle){
+  return {id:`folder:${folderId}:${path}:${file.lastModified}:${file.size}`,title:bonusTitleFromName(file.name),file,handle,video:true,watchFolder:path.split('/').slice(0,-1).join('/')};
 }
 async function scanBonusDirectory(directory,folderId,prefix='',clips=[]){
   for await(const [name,handle] of directory.entries()){
@@ -15578,7 +15676,7 @@ async function scanBonusDirectory(directory,folderId,prefix='',clips=[]){
       if(handle.kind==='directory')await scanBonusDirectory(handle,folderId,path+'/',clips);
       else if(bonusVideoName(name)){
         const file=await handle.getFile();
-        if(file.size)clips.push(bonusFolderClip(file,path,folderId));
+        if(file.size)clips.push(bonusFolderClip(file,path,folderId,handle));
       }
     }catch(error){if(error?.name!=='NotFoundError')throw error}
   }
@@ -15611,6 +15709,27 @@ async function storeBonusFolders(library,entries){
   }),'folders');
   library.entries=entries;
 }
+function bonusFolderPickError(error){
+  return error?.name==='SecurityError'||error?.name==='NotAllowedError'
+    ?'Choose a video folder inside the drive, then allow read access.'
+    :'Could not link this source. Check that the drive is connected and unlocked.';
+}
+async function linkBonusHandles(library,kind,handles,current){
+  const entries=[...library.entries],added=[];
+  for(const handle of handles){
+    if(kind==='file'&&!bonusVideoName(handle.name))continue;
+    let duplicate=false;
+    for(const entry of entries){
+      if(entry.kind===kind&&entry.handle&&await handle.isSameEntry(entry.handle).catch(()=>false)){duplicate=true;break}
+    }
+    if(duplicate)continue;
+    const entry={id:crypto.randomUUID(),handle,name:handle.name,kind,files:null,job:null,message:''};
+    entries.push(entry);added.push(entry);
+  }
+  if(!current()||!added.length)return [];
+  await storeBonusFolders(library,entries);
+  return added;
+}
 async function syncBonusSource(entry,askPermission=false){
   if(!entry.handle)return entry.files||[];
   if(entry.job)return entry.job;
@@ -15621,7 +15740,7 @@ async function syncBonusSource(entry,askPermission=false){
       if(permission==='granted'){
         if(entry.kind==='file'){
           const file=await entry.handle.getFile();
-          entry.files=file.size&&bonusVideoName(file.name)?[bonusFolderClip(file,file.name,entry.id)]:[];
+          entry.files=file.size&&bonusVideoName(file.name)?[bonusFolderClip(file,file.name,entry.id,entry.handle)]:[];
         }else entry.files=await scanBonusDirectory(entry.handle,entry.id,entry.name+'/');
         entry.message=entry.files.length?'':'No playable MP4 or WebM files found.';
       }else{
@@ -15630,7 +15749,7 @@ async function syncBonusSource(entry,askPermission=false){
       }
     }catch{
       entry.files=[];
-      entry.message=`Could not read ${entry.name}. Link it again if it was moved or renamed.`;
+      entry.message=`Could not read ${entry.name}. Reconnect or unlock the drive, then sync the folder.`;
     }
     return entry.files;
   })();
@@ -15695,27 +15814,15 @@ function bindBonusFolders(panel,library){
           types:[{description:'MP4 or WebM video',accept:{'video/mp4':['.mp4'],'video/webm':['.webm']}}]});
       if(!current())return;
       notice=fileNotice('Video source import');notice.update('Checking local videos…');
-      const entries=[...library.entries],added=[];
-      for(const handle of handles){
-        if(kind==='file'&&!bonusVideoName(handle.name))continue;
-        let duplicate=false;
-        for(const entry of entries){
-          if(entry.kind===kind&&entry.handle&&await handle.isSameEntry(entry.handle)){duplicate=true;break}
-        }
-        if(duplicate)continue;
-        const entry={id:crypto.randomUUID(),handle,name:handle.name,kind,files:null,job:null,message:''};
-        entries.push(entry);
-        added.push(entry);
-      }
+      const added=await linkBonusHandles(library,kind,handles,current);
       if(!current()){notice.element.remove();return}
       if(added.length){
-        await storeBonusFolders(library,entries);
         render();
         await scanBonusSources(added);
         status.textContent=`Linked ${added.length} source${added.length===1?'':'s'}.`;
       }else status.textContent='No new sources linked. Choose an MP4 or WebM video, or a different folder.';
     }catch(error){
-      if(error?.name!=='AbortError'&&current())status.textContent='Could not link this source. Check browser permission and try again.';
+      if(error?.name!=='AbortError'&&current())status.textContent=bonusFolderPickError(error);
     }finally{
       if(current()&&status.textContent)notice?.finish(status.textContent);else notice?.element.remove();
       library.busy=false;render();refreshBonusPlay();
@@ -16626,7 +16733,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=46; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=47; // Keep in step with the app shell cache in sw.js.
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
 const UPD_AUTO_KEY='rq-auto-update-enabled';
 const updAutoOn=()=>ls.get(UPD_AUTO_KEY,false)===true;
