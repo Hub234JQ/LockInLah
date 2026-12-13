@@ -148,6 +148,7 @@ h1:focus,h2:focus,h3:focus,[tabindex="-1"]:focus{outline:none}.start-timer b{dis
   .aw-fa-th{position:relative;aspect-ratio:16/9;background:var(--line);margin-bottom:4px}.aw-fa-th img{width:100%;height:100%;object-fit:cover;display:block}
   .aw-fa-len{position:absolute;right:6px;bottom:6px;background:rgba(0,0,0,.8);color:#fff;font-size:11.5px;padding:2px 6px;border-radius:6px}
   @media(max-width:600px){.aw-fa-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}}
+  .aw-fa-now{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:10px 0 14px}.aw-fa-now b{flex:1;min-width:0}
   .aw-hist{display:grid;gap:8px}
   .aw-hist-row{display:flex;align-items:center;gap:12px;width:100%;padding:8px;border-radius:12px;border:1px solid var(--line);background:var(--card,var(--bg));color:inherit;font:inherit;text-align:left;cursor:pointer}
   .aw-hist-row:hover{border-color:var(--co)}
@@ -14772,7 +14773,8 @@ function animeWatchPage(){
   }else if(AW.tab==='full'){
     if(!AW.faLoaded&&!AW.faBusy)awLoadFullAnime();
     const fl=AW.faList||[],fq=(AW.faQ||'').trim().toLowerCase(),shown=fq?fl.filter(x=>x.title.toLowerCase().includes(fq)):fl;
-    body=`${AW.ytId?awPlayerHTML()+awPlaybackStatusHTML():''}
+    const faCur=fl.find(x=>x.id===AW.ytId),faSaved=faCur&&awLib()['yt:'+faCur.id];
+    body=`${AW.ytId?awPlayerHTML()+awPlaybackStatusHTML():''}${faCur?`<div class="row aw-fa-now"><b>${esc(faCur.name)}</b><button type="button" class="btn${faSaved?' alt':''}" data-a="aw-fa-lib" data-v="${esc(faCur.id)}">${faSaved?'★ In Library':'＋ Add to Library'}</button></div>`:''}
       <div class="kk-searchrow"><input id="aw-fa-q" type="search" maxlength="80" placeholder="Filter or search full anime" value="${esc(AW.faQ||'')}" aria-label="Search full anime"><button type="button" class="btn" data-a="aw-fa-search"${AW.faBusy?' disabled':''}>Search</button></div>
       <p class="mut" style="margin:8px 0 12px;font-size:13px">Whole series in one video, free from official channels (Muse Asia, Ani-One and others). Turn on CC for subtitles.</p>
       ${AW.faBusy&&!fl.length?'<p class="mut">Loading full anime…</p>':shown.length?`<div class="aw-fa-grid">${shown.map(x=>`<button type="button" class="aw-fa-card${AW.ytId===x.id?' on':''}" data-a="aw-fa-play" data-v="${esc(x.id)}" title="${esc(x.title)}"><span class="aw-fa-th"><img src="https://i.ytimg.com/vi/${esc(x.id)}/mqdefault.jpg" alt="" loading="lazy"><span class="aw-fa-len">${esc(x.len)}</span></span><b>${esc(x.name)}</b><span class="mut">${esc(x.ch)}</span></button>`).join('')}</div>${AW.faBusy?'<p class="mut">Loading more…</p>':''}`:`<p class="mut">${esc(AW.faErr||'No full anime found. Try another search.')}</p>`}`;
@@ -14828,7 +14830,7 @@ function awAction(a,b){
   if(a==='aw-cat'){AW.cat=v;AW.q='';awLoadBrowse();return}
   if(a==='aw-search'){awLoadBrowse();return}
   if(a==='aw-open'){const it=AW.items[+v];if(it)awOpenDetail(it);return}
-  if(a==='aw-open-lib'){const it=awLib()[v];if(it)awOpenDetail(it);return}
+  if(a==='aw-open-lib'){const it=awLib()[v];if(!it)return;if(it.yt){AW.tab='full';AW.sel=null;if(!(AW.faList||[]).some(x=>x.id===it.yt))(AW.faList=AW.faList||[]).unshift({id:it.yt,title:it.title,name:it.title,ch:'',len:''});awAddHist({id:it.id,title:it.title,cover:it.cover},it.yt,'Full anime');awPlayVideoInput('https://www.youtube.com/watch?v='+it.yt);window.scrollTo(0,0)}else awOpenDetail(it);return}
   if(a==='aw-back'){awResetPlayback();AW.streamMode='clips';AW.sel=null;animeWatchPage();return}
   if(a==='aw-toggle-lib'&&AW.sel){
     const lib=awLib(),m=AW.sel;
@@ -14852,6 +14854,12 @@ function awAction(a,b){
     const x=(AW.faList||[]).find(y=>y.id===v);if(!x)return;
     awAddHist({id:'yt:'+x.id,title:x.name,cover:'https://i.ytimg.com/vi/'+x.id+'/mqdefault.jpg'},x.id,'Full anime');
     AW.sel=null;awPlayVideoInput('https://www.youtube.com/watch?v='+x.id);window.scrollTo({top:0,behavior:'smooth'});return;
+  }
+  if(a==='aw-fa-lib'){
+    const x=(AW.faList||[]).find(y=>y.id===v);if(!x)return;
+    const lib=awLib(),k='yt:'+x.id;
+    if(lib[k])delete lib[k];else lib[k]={id:k,yt:x.id,title:x.name,cover:'https://i.ytimg.com/vi/'+x.id+'/mqdefault.jpg',status:'WATCHING',progress:0};
+    awSaveLib(lib);animeWatchPage();return;
   }
   if(a==='aw-fa-search'){const q=(document.getElementById('aw-fa-q')?.value||'').trim();AW.faQ=q;if(q)awLoadFullAnime(q);else animeWatchPage();return}
   if(a==='aw-hist-open'){
