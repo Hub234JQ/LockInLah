@@ -14826,16 +14826,12 @@ function animeWatchPage(){
     return;
   }
   const tabs=[['browse','Browse'],['full','Full anime'],['library','Library'],['history','History'],['streams','Settings']];
-  if(bonusQuizOwner())tabs.push(['hentai','Other']);
   if(!tabs.some(([id])=>id===AW.tab))AW.tab='browse';
   let body='';
-  if(AW.tab==='hentai'){
-    body=`${awPlayerHTML()}${awPlaybackStatusHTML()}<section class="zone aw-episode-options">
-      <h3>Play a video</h3>${awVideoForm()}<div class="row">${awLocalVideoHTML()}</div>
-    </section>${mediaDirectoryHTML('hentai')}`;
-  }else if(AW.tab==='streams'){
+  if(AW.tab==='streams'){
     const alUser=String(ls.get(MG_AL_KEY,'')||'');
-    body=`<section class="zone"><h3 style="margin:0 0 6px">Private Stream Source (BYO API)</h3><p class="mut" style="margin:0 0 10px;font-size:13.5px">Optional: connect your own self-hosted Consumet-compatible anime API URL to stream full episodes in-site (saved privately to your account).</p><div class="row" style="gap:8px"><input id="aw-api-url" type="url" placeholder="https://your-private-stream-api.example.com" value="${esc(awApi())}" style="flex:1;min-width:180px"><button type="button" class="btn" data-a="aw-save-api">Save</button><button type="button" class="chip" data-a="aw-test-api">Test</button>${awApi()?'<button type="button" class="chip" data-a="aw-clear-api">Clear</button>':''}</div>${AW.apiTest?`<p class="mut" style="margin:8px 0 0">${esc(AW.apiTest)}</p>`:''}</section>`;
+    body=`${awPlayerHTML()}${awPlaybackStatusHTML()}<section class="zone aw-episode-options"><h3>Play a video</h3>${awVideoForm()}<div class="row">${awLocalVideoHTML()}</div></section>
+    <section class="zone"><h3 style="margin:0 0 6px">Private Stream Source (BYO API)</h3><p class="mut" style="margin:0 0 10px;font-size:13.5px">Optional: connect your own self-hosted Consumet-compatible anime API URL to stream full episodes in-site (saved privately to your account).</p><div class="row" style="gap:8px"><input id="aw-api-url" type="url" placeholder="https://your-private-stream-api.example.com" value="${esc(awApi())}" style="flex:1;min-width:180px"><button type="button" class="btn" data-a="aw-save-api">Save</button><button type="button" class="chip" data-a="aw-test-api">Test</button>${awApi()?'<button type="button" class="chip" data-a="aw-clear-api">Clear</button>':''}</div>${AW.apiTest?`<p class="mut" style="margin:8px 0 0">${esc(AW.apiTest)}</p>`:''}</section>`;
   }else if(AW.tab==='full'&&AW.watch){
     const w=AW.watch,eps=AW.watchEps||[],ci=eps.findIndex(e=>e.id===AW.ytId),cur=eps[ci],saved=awLib()['yt:'+w.id],nx=eps[ci+1],pv=ci>0?eps[ci-1]:null;
     body=`<div class="aw-watch">
