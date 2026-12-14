@@ -597,6 +597,25 @@ body:has(.mic-remote-shell) #app-nav{display:none!important}
 .ov-mhead .ov-mx{width:36px!important;height:36px!important;min-width:36px!important;min-height:36px!important;padding:0!important;border-radius:10px!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;flex:none;box-sizing:border-box}
 .ov-mhead .ov-mx .svi,.ov-mhead .ov-mx svg{margin:0!important;display:block}
 .ov-mhead .ov-mx.on{background:var(--co)!important;color:var(--coi)!important;border-color:var(--co)!important}
+.ov-det-modal .ov-det-header{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center}
+.ov-det-heading h3{margin:0;font-size:17px}
+.ov-det-heading small{display:block;margin-top:3px;overflow-wrap:anywhere}
+.ov-det-actions{display:flex;align-items:center;gap:8px}
+.ov-det-actions .chip{min-height:44px;margin:0;white-space:nowrap}
+.ov-det-modal .sem-ebtn{width:44px;height:44px;border-radius:10px}
+.ov-det-modal .sem-ebtn .svi{width:22px;height:22px}
+.ov-det-modal .ov-det-close{grid-column:3;grid-row:1}
+.ov-det-close span{font-size:24px;line-height:1}
+.ov-det-modal [data-ovd="del"]{color:#f39ca3}
+.ov-det-section-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}
+@media(max-width:560px){
+  #ov-det-bd{padding:10px}
+  .ov-mcard.ov-det-modal{padding:14px;gap:12px}
+  .ov-det-modal .ov-det-header{grid-template-columns:minmax(0,1fr) auto}
+  .ov-det-modal .ov-det-close{grid-column:2}
+  .ov-det-actions{grid-column:1/-1;grid-row:2}
+  .ov-det-actions .chip{flex:1}
+}
 .ov-mhead h3{margin:0;font-size:16px}
 .ov-mx{all:unset;cursor:pointer;width:30px;height:30px;border-radius:9px;border:1px solid var(--line);display:grid;place-items:center;color:var(--mut);font-size:13px;transition:border-color .15s,color .15s}
 .ov-mx:hover{border-color:var(--co);color:var(--co)}
@@ -21598,8 +21617,14 @@ function ovDetailPage(id,pid,from){
   const bd=document.createElement('div');
   bd.id='ov-det-bd';bd.className='ov-mbd';
   bd.innerHTML=`<div class="ov-mcard ov-det-modal" id="ov-det-modal" role="dialog" aria-modal="true" aria-label="Event details">
-    <div class="ov-mhead"><div><h3 style="margin:0;font-size:17px">Event details</h3><small class="mut">${esc(proj.name)}${wk?' · Week '+wk:''}</small></div>
-      <div class="row" style="gap:6px"><button type="button" class="chip${dn?' on':''}" style="min-height:28px;padding:3px 10px;font-size:12px" data-ovd="done">${dn?'✓ Done':'Mark done'}</button><button type="button" class="sem-ebtn" data-ovd="edit" title="Edit event" aria-label="Edit event">${ic('pencil')}</button><button type="button" class="sem-ebtn" data-ovd="del" title="Delete event" aria-label="Delete event" style="color:#f39ca3">🗑️</button><button type="button" class="ov-mx" data-ovd="close" aria-label="Close">✕</button></div>
+    <div class="ov-det-header">
+      <div class="ov-det-heading"><h3>Event details</h3><small class="mut">${esc(proj.name)}${wk?' · Week '+wk:''}</small></div>
+      <div class="ov-det-actions">
+        <button type="button" class="chip${dn?' on':''}" data-ovd="done">${dn?'✓ Done':'Mark done'}</button>
+        <button type="button" class="sem-ebtn" data-ovd="edit" title="Edit event" aria-label="Edit event">${ic('pencil')}</button>
+        <button type="button" class="sem-ebtn" data-ovd="del" title="Delete event" aria-label="Delete event">${ic('trash')}</button>
+      </div>
+      <button type="button" class="sem-ebtn ov-det-close" data-ovd="close" aria-label="Close"><span aria-hidden="true">×</span></button>
     </div>
     <section class="ov-det-hero k-${k}" style="padding:16px 18px">
       <div class="ov-det-top"><div><h2 style="font-size:19px">${esc(e.title)}</h2><div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:5px">${ovItemTags(e,true)}</div></div><span class="ov-det-cd${cdCls}">${esc(cdTxt)}</span></div>
@@ -21610,7 +21635,7 @@ function ovDetailPage(id,pid,from){
       </div>
     </section>
     <div class="ov-det-grid" style="margin-top:0">
-      <div class="ov-det-box" style="padding:12px 14px"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><small style="font-size:12px">Description &amp; Notes</small><button type="button" class="sem-ebtn" data-ovd="edit" title="Edit description" aria-label="Edit description">${ic('pencil')}</button></div>
+      <div class="ov-det-box" style="padding:12px 14px"><div class="ov-det-section-heading"><small style="font-size:12px">Description &amp; Notes</small><button type="button" class="sem-ebtn" data-ovd="edit" title="Edit description" aria-label="Edit description">${ic('pencil')}</button></div>
         ${e.desc?`<p class="ov-det-desc" style="font-size:13px">${esc(e.desc)}</p>`:`<p class="mut" style="margin:6px 0 0;font-size:12.5px">No description yet.</p>`}
       </div>
       <div class="ov-det-box" style="padding:12px 14px"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><small style="font-size:12px">Prep checklist</small><small>${checks.length?`${doneC}/${checks.length} done`:'Optional'}</small></div>
