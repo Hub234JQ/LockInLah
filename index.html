@@ -27041,7 +27041,7 @@ function tkMapHTML(d,p,ai){
   const cls=f=>{const x=files.get(f),v=ocV(f);if(allP&&OC&&!(sel&&sel.has(f)))return noOwn(onm(f))?'o':'c';if(coV(f)&&!(sel&&sel.has(f)))return 't';return sel&&sel.has(f)?'s':v===false?'o':v||ck.has(x.c)?'c':v||[...x.p].some(k=>ck.has(k))?'t':'o'};
   const isC=f=>ocV(f)===true||ocV(f)===null&&ck.has(files.get(f).c),isT=f=>ocV(f)!==false&&!isC(f)&&(ocV(f)||[...files.get(f).chg].some(k=>ck.has(k))),isO=f=>{if(coV(f))return false;const v=ocV(f);return v===null?![...files.get(f).p].some(k=>ck.has(k)):!v};
   if(TK.mapOnly!=='all'&&TK.mapOnly!=='co')TK.mapOnly='';
-  const meMode=ck===ownK&&VIEW!=='tkview',mq=TK.mapQ.trim().toLowerCase(),hasCo=f=>!!(OC?.files?.[f]?.co&&!OC.files[f].gone),coOnly=TK.mapOnly==='co'&&!!OC,keep=f=>mq?f.toLowerCase().includes(mq):sel?sel.has(f):noneV?onm(f)==='No owner':coOnly?(allP?hasCo(f):coV(f)):TK.mapOnly==='all'||!isO(f);
+  const meMode=ck===ownK&&VIEW!=='tkview',mq=TK.mapQ.trim().toLowerCase(),hasCo=f=>!!((OC?.files?.[f]?.co||tkTeamOwn(OC?.files?.[f]))&&!OC.files[f].gone),coOnly=TK.mapOnly==='co'&&!!OC,keep=f=>mq?f.toLowerCase().includes(mq):sel?sel.has(f):noneV?onm(f)==='No owner':coOnly?(allP?hasCo(f):coV(f)):TK.mapOnly==='all'||!isO(f);
   const mineN=a=>a.filter(f=>cls(f)!=='o').length;
   const every=[...files.keys()].sort(),all=every,touched=all.filter(f=>!isO(f)),created=all.filter(isC);
   const tops={};for(const f of touched){const t=f.includes('/')?f.split('/')[0]+'/':f;tops[t]=(tops[t]||0)+1}const busy=Object.entries(tops).sort((a,b)=>b[1]-a[1])[0];
@@ -27055,10 +27055,10 @@ function tkMapHTML(d,p,ai){
     ${sel?`<p class="tk-ownstep">Showing the <b>${sel.size}</b> ${sel.size===1?'file':'files'} in the chosen step. <button type="button" class="chip" data-tk="map-clear">✕ Back to ${meMode?'my':esc(who)+'’s'} files</button></p>`:allP?(OC&&!noneV?`<span class="tk-vtog tk-ownsw" role="group" aria-label="Which files to show"><button type="button" data-tk="map-only" data-tv="all" aria-pressed="${!coOnly}">All files (${all.length})</button><button type="button" data-tk="map-only" data-tv="co" aria-pressed="${coOnly}">🤝 Co-owned (${all.filter(hasCo).length})</button></span>`:''):`<span class="tk-vtog tk-ownsw" role="group" aria-label="Which files to show"><button type="button" data-tk="map-only" data-tv="" aria-pressed="${!TK.mapOnly}">${meMode?'Only mine':'Only '+esc(who)+'’s'} (${touched.length})</button>${OC?`<button type="button" data-tk="map-only" data-tv="co" aria-pressed="${coOnly}">🤝 Co-owned (${all.filter(coV).length})</button>`:''}<button type="button" data-tk="map-only" data-tv="all" aria-pressed="${TK.mapOnly==='all'}">All files (${all.length})</button></span>`}</div>
     <div class="tk-mapgrid${TK.mapView==='chart'||!TK.mapSel&&!TK.mapDir?' wide':''}"><div class="tk-zoomed" style="zoom:${TK.mapZoom}">`;
   const root=tkNest(all.filter(keep));
-  const card=f=>{const k=cls(f);return `<li><button type="button" class="tk-oc ${k}${f===TK.mapSel?' on':''}" title="Click to see who owns it and which steps touched it" data-tk="map-file" data-tv="${esc(f)}">${esc(f.split('/').pop())}<small>${esc(OC?onm(f)+(coOnly&&hasCo(f)?' + '+OC.files[f].co.replace(/\([^()]*\)/g,'').split(/[,;]/)[0].trim():''):names.get(files.get(f).c)||'')}</small></button></li>`};
+  const card=f=>{const k=cls(f);return `<li><button type="button" class="tk-oc ${k}${f===TK.mapSel?' on':''}" title="Click to see who owns it and which steps touched it" data-tk="map-file" data-tv="${esc(f)}">${esc(f.split('/').pop())}<small>${esc(OC?onm(f)+(coOnly&&OC.files[f]?.co?' + '+OC.files[f].co.replace(/\([^()]*\)/g,'').split(/[,;]/)[0].trim():''):names.get(files.get(f).c)||'')}</small></button></li>`};
   if(TK.mapView!=='chart'){
-    const coHead=f=>OC.files[f].co.replace(/\([^()]*\)/g,'').split(/[,;]/)[0].trim();
-    const ownerOf=f=>{const x=files.get(f);if(coOnly&&hasCo(f))return onm(f)+' + '+coHead(f);if(coV(f))return 'Co-owner · '+onm(f);if(OC)return onm(f);return names.get(x.c)||'—'};
+    const coHead=f=>(OC.files[f].co||'').replace(/\([^()]*\)/g,'').split(/[,;]/)[0].trim();
+    const ownerOf=f=>{const x=files.get(f);if(coOnly&&hasCo(f))return onm(f)+(coHead(f)?' + '+coHead(f):'');if(coV(f))return 'Co-owner · '+onm(f);if(OC)return onm(f);return names.get(x.c)||'—'};
     const split=oc&&!allP&&!sel&&!mq&&!TK.mapOnly,coF=split?all.filter(coV).sort():[],coS=new Set(coF);
     const rootN=tkNest(all.filter(f=>keep(f)&&!coS.has(f)));
     const cnt=path=>{const inAll=all.filter(f=>f.startsWith(path+'/'));return allP?tkPlural(inAll.length,'file'):inAll.filter(isC).length+' of '+inAll.length+' '+(meMode?'yours':esc(who)+'’s')};
@@ -27534,7 +27534,9 @@ function tkB64Text(b){try{const bin=atob(String(b).replace(/\s/g,'').slice(0,873
 /* does this Owner line (or, with none, the file name) name this person? only the name part counts: "Nabil (… from Jun Qi's …)" is Nabil's */
 const tkOwnHead=o=>String(o||'').split(/[(.;,]|\s[-–]\s|\s(?:with|from|based on)\s/i)[0].trim();
 /* is this person named on the file's Co-owner: line? ("Lia (data quality) & Sabirah (ingestion), task 2.5") */
-function tkCoIs(v,nm){const me=String(nm||'').toLowerCase().trim();if(!me||!v?.co)return false;
+/* "Owner: Whole team" (or Team / Everyone): every member counts it as co-owned */
+const tkTeamOwn=v=>/^(the\s+)?(whole\s+)?(team|everyone|all)\b/i.test(String(v?.o||'').trim());
+function tkCoIs(v,nm){const me=String(nm||'').toLowerCase().trim();if(!me)return false;if(tkTeamOwn(v))return true;if(!v?.co)return false;
   return v.co.replace(/\([^()]*\)/g,'').split(/[,;]/)[0].split(/&|\band\b|\//).some(x=>x.toLowerCase().includes(me))}
 function tkOwnIs(v,f,nm){const me=String(nm||'').toLowerCase().trim(),me2=me.replace(/\s+/g,'');if(!me)return false;
   if(v.o){const head=v.o.split(/[(.;,]|\s[-–]\s|\s(?:with|from|based on)\s/i)[0].toLowerCase();return head.includes(me)||head.replace(/\s+/g,'').includes(me2)}
