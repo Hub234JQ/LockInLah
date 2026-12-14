@@ -14751,7 +14751,7 @@ async function awLicensedEpisodes(item){
     if(VIEW==='anime-watch')animeWatchPage();
   }catch{}
 }
-const AW_YT_CH=/^(muse|ani-one|anione|crunchyroll|tms anime|gundam\.?info|toei animation|aniplex|pony canyon|kadokawa|bilibili|anime ?time|discotek|retro crush|viz)/i;
+const AW_YT_CH=/^(muse|ani-one|anione|crunchyroll|tms anime|gundam\.?info|gundam channel intl\b|toei animation|aniplex|pony canyon|kadokawa|bilibili|anime ?time|discotek|retro crush|viz)/i;
 const awAgoDays=a=>{const m=String(a||'').match(/(\d+)\s*(second|minute|hour|day|week|month|year)/i);if(!m)return 9999;return +m[1]*({second:0,minute:0,hour:1/24,day:1,week:7,month:30,year:365})[m[2].toLowerCase()]};
 const awSecs=l=>(l||'').split(':').reduce((t,x)=>t*60+(+x||0),0);
 // Official uploads can advertise English subtitles and original Japanese audio together.
@@ -14932,7 +14932,10 @@ const AW_LIST_SORTS=[['new','Recent'],['old','Oldest'],['az','A–Z'],['most','M
 const AW_MORE_CH=['Muse Asia','Ani-One Asia','Ani-One','Muse India','Crunchyroll','TMS Anime','GundamInfo','AnimeTime','Bilibili anime','Pony Canyon anime','Aniplex anime','Kadokawa anime','Discotek','RetroCrush'];
 const AW_MORE_TAGS=['harem','mecha','horror','music','idol','magic','historical','military','psychological','shoujo','shounen','seinen','romcom','adventure','sci-fi','drama','2023','2022','2021','2020','2019','season 2','movie'];
 const AW_FEATURED_CHANNELS=['GundamInfo','TMS Anime','RetroCrush','Muse India'];
-const awChannelKey=channel=>String(channel||'').toLowerCase().replace(/[^a-z0-9]/g,'');
+const awChannelKey=channel=>{
+  const key=String(channel||'').toLowerCase().replace(/[^a-z0-9]/g,'');
+  return key==='gundamchannelintl'?'gundaminfo':key;
+};
 const awMatchesChannel=(video,channel)=>!channel||awChannelKey(video.ch)===awChannelKey(channel);
 const awCatalogKey=()=>[AW.faView||'',AW.faCh||'',(AW.faQ||'').trim()].join('|');
 const awCatalogLoads=new Map();
@@ -14944,7 +14947,10 @@ const awCatalogState=()=>{
 function awMoreQueries(latest,channel){
   const terms=latest?['episode 1 English sub','new episode','episode 12','episode 5','EP 1','#1']:
     ['complete series','all episodes','full season','episode 1-12','marathon'];
-  if(channel)return terms.map(term=>channel+' '+term);
+  if(channel){
+    const name=awChannelKey(channel)==='gundaminfo'?'GUNDAM CHANNEL INTL':channel;
+    return terms.map(term=>name+' '+term);
+  }
   const pool=AW_MORE_CH.flatMap(c=>terms.map(term=>c+' '+term));
   return pool.concat(AW_MORE_TAGS.flatMap(tag=>latest?['Muse Asia episode '+tag,'Ani-One episode '+tag]:
     ['Ani-One complete series '+tag,'Muse Asia full series '+tag]));
@@ -16051,7 +16057,7 @@ function animeWatchPage(){
   }else if(AW.tab==='full'){
     const latest=AW.faView==='latest';
     if(latest){if(!AW.ltLoaded&&!AW.ltBusy)awLoadLatest()}else if(!AW.faLoaded&&!AW.faBusy)awLoadFullAnime();
-    const fl=AW.faList||[],fqq=(AW.faQ||'').trim(),src=fqq?[...new Map([...(latest?[]:fl),...(AW.ltList||[]),...(latest?fl:[])].map(x=>[x.id,x])).values()]:latest?(AW.ltList||[]):fl,fq=(AW.faQ||'').trim().toLowerCase(),chs=[...new Map([...AW_FEATURED_CHANNELS,...src.map(x=>x.ch).filter(Boolean)].map(channel=>[awChannelKey(channel),channel])).values()].sort();
+    const fl=AW.faList||[],fqq=(AW.faQ||'').trim(),src=fqq?[...new Map([...(latest?[]:fl),...(AW.ltList||[]),...(latest?fl:[])].map(x=>[x.id,x])).values()]:latest?(AW.ltList||[]):fl,fq=(AW.faQ||'').trim().toLowerCase(),chs=[...new Map([...src.map(x=>x.ch).filter(Boolean),...AW_FEATURED_CHANNELS].map(channel=>[awChannelKey(channel),channel])).values()].sort();
     let shown=src.filter(x=>(!fq||x.title.toLowerCase().includes(fq))&&awMatchesChannel(x,AW.faCh));
     const so=AW.faSort||(latest?'new':'');
     if(so==='new')shown=[...shown].sort((a,b)=>a.days-b.days);else if(so==='old')shown=[...shown].sort((a,b)=>b.days-a.days);else if(so==='az')shown=[...shown].sort((a,b)=>a.name.localeCompare(b.name));else if(so==='long')shown=[...shown].sort((a,b)=>awSecs(b.len)-awSecs(a.len));
