@@ -11502,7 +11502,7 @@ async function storyGenerate(story,base,value){
 }
 
 /* ---------- Manga (Mihon-inspired Library, Browse, Local CBZ/images & Reader) ---------- */
-const MG_LIB_KEY='amlq-manga-lib',MG_PROG_KEY='amlq-manga-prog',MG_CFG_KEY='amlq-manga-cfg',MG_PROXY_KEY='amlq-manga-proxy',MG_AL_KEY='amlq-manga-al',MG_AL_TOK_KEY='amlq-manga-al-tok',MG_DEFAULT_PROXY='';
+const MG_LIB_KEY='amlq-manga-lib',MG_PROG_KEY='amlq-manga-prog',MG_CFG_KEY='amlq-manga-cfg',MG_PROXY_KEY='amlq-manga-proxy',MG_AL_KEY='amlq-manga-al',MG_AL_TOK_KEY='amlq-manga-al-tok',MG_DEFAULT_PROXY='https://lockinlah-manga.qiqi-kjqkjq.workers.dev';
 const MG_WORKER_CODE=`export default {
   async fetch(request) {
     if (request.method === "OPTIONS") {
@@ -14251,7 +14251,7 @@ function mgOtherSearchHTML(formats){
 function mangaPage(){
   VIEW='manga';queueMicrotask(mgWatchMore);
   if((MG.activeSrc==='other'&&!mgOtherOwner())||!mgOtherItemAllowed(MG.cur))mgOtherReset();
-  if(!canMediaAdmin()){document.body.classList.remove('mg-shell');app.innerHTML='<section class="zone feat-off"><h2>Admin only</h2><p class="mut">Manga is only available to admins.</p><button class="btn" data-a="overview">Back to Project</button></section>';return}
+  if(!canMediaAdmin()){document.body.classList.remove('mg-shell');app.innerHTML=mediaDeniedHTML('Manga');return}
   if(!FEAT.games||!FEAT.manga){document.body.classList.remove('mg-shell');app.innerHTML=featOffHTML(!FEAT.manga?'Manga':'Games');return}
   if(!document.body.classList.contains('mg-shell'))mgPush('hub');
   document.body.classList.add('mg-shell');
@@ -16019,7 +16019,7 @@ function animeWatchPage(){
     ++AW.episodeRequest;awResetPlayback();AW.eps=[];AW.curEp=null;AW.epErr='';AW.streamOwner='';
     if(AW.sel?.privateOwner)AW.sel=null;
   }
-  if(!canMediaAdmin()){app.innerHTML='<section class="zone feat-off"><h2>Admin only</h2><p class="mut">Anime Watch is only available to admins.</p><button class="btn" data-a="overview">Back to Project</button></section>';return}
+  if(!canMediaAdmin()){app.innerHTML=mediaDeniedHTML('Anime Watch');return}
   const lib=awLib();
   if(AW.sel?.privateOwner){
     const current=AW.eps.findIndex(ep=>ep.id===AW.curEp?.id);
@@ -30035,6 +30035,7 @@ else if(action==='helper-copy-cmd'){navigator.clipboard?.writeText(`"${MUSIC_HEL
   else if(a==='feat-settings'){SETTAB='features';ls.set('amlq-settab','features');settings();window.scrollTo(0,0)}
   else if(a==='ai-settings'){SETTAB='ai';ls.set('amlq-settab','ai');settings();window.scrollTo(0,0)}
   else if(a==='privacy-policy')openPrivacyPolicy();
+  else if(a==='media-recheck'){b.disabled=true;b.textContent='Checking…';adminCheck().then(()=>{const v=VIEW;if(v==='anime-watch')animeWatchPage();else if(v==='manga')mangaPage()})}
   else if(a==='cls-notif')void clsNotifToggle();
   else if(a==='timeline-reminders')setTimelineReminders(!(ls.get(REMINDERS,false)&&Notification.permission==='granted'));
   else if(a==='see-login'){AUTH_SCREEN.mode='login';gate();window.scrollTo(0,0)}
@@ -30792,6 +30793,12 @@ function ownerLinksMount(){
   apply();
 }
 let ISADMIN=false,ADM={busy:false,rows:null,admins:new Set(),msg:'',show:false};
+function mediaDeniedHTML(name){
+  const u=SY.user,em=String(u?.email||''),m=em?em[0]+'•••'+em.slice(em.indexOf('@')):'';
+  return `<section class="zone feat-off"><h2>Admin only</h2><p class="mut">${esc(name)} is only for admins and people an admin allows.</p>
+    <p class="mut" style="font-size:13px">${u&&!u.isAnonymous?'Signed in as <b>'+esc(m||'this account')+'</b>. If an admin added you, check this is the same Google account.':'You are not signed in. Sign in with the account an admin added.'}</p>
+    <div class="row" style="justify-content:center;gap:8px"><button class="btn" data-a="media-recheck">Check again</button><button class="btn alt" data-a="overview">Back to Project</button></div></section>`;
+}
 async function adminCheck(){
   ISADMIN=false;ANIME_MANAGER=false;MEDIA_VIEWER=false;
   document.body.classList.remove('is-admin','can-media');
