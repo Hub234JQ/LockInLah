@@ -891,7 +891,7 @@ body:has(.mic-remote-shell) #app-nav{display:none!important}
 html.no-games [data-page="games"],html.no-games #nav-fun-grp,html.no-games #nav-fun-sub,html.no-games [data-a="leaderboard"],html.no-games .pf-stat-anime,html.no-games [data-a="fr-challenge"],html.no-games [data-a="fr-chess-guest"],
 html.no-obs [data-a="obs-open"],html.no-ai [data-a="np-method"][data-v="built-in"],html.no-ai #chatpanel,html.no-ai .chatfab,html.no-ai [data-a="quiz-gen"],html.no-ai [data-a="ai-settings"]{display:none!important}
 html.no-games .pf-stats{grid-template-columns:repeat(2,minmax(0,1fr))}html.no-manga [data-a="manga"],html.no-manga [data-page="manga"]{display:none!important}
-body:not(.is-admin) [data-a="manga"],body:not(.is-admin) [data-page="manga"],body:not(.is-admin) [data-a="aw-open-hub"],body:not(.is-admin) [data-page="anime-watch"]{display:none!important}.feat-off{text-align:center;padding:28px 18px}.feat-off h2{margin:0 0 6px}.feat-off .btn{margin-top:12px}
+body:not(.can-media) [data-a="manga"],body:not(.can-media) [data-page="manga"],body:not(.can-media) [data-a="aw-open-hub"],body:not(.can-media) [data-page="anime-watch"]{display:none!important}.feat-off{text-align:center;padding:28px 18px}.feat-off h2{margin:0 0 6px}.feat-off .btn{margin-top:12px}
 .feat-row{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;padding:12px 0;border-top:1px solid var(--line)}.feat-row:first-of-type{border-top:0}
 .feat-row h4{margin:0 0 3px;font-size:15px}.feat-row p{margin:0;font-size:13px}.feat-row .feat-offtxt{margin-top:4px;opacity:.85}
 .feat-sw{flex:none;min-width:64px}
@@ -22452,7 +22452,7 @@ function landing(){
   if(sp==='note')return notePage();
   if(sp==='games'&&FEAT.games)return gamesPage();
   if(sp==='manga'&&canMediaAdmin()&&FEAT.games&&FEAT.manga)return mangaPage();
-  if(sp==='anime-watch'&&canMediaAdmin()&&FEAT.games)return animeWatchPage();
+  if(sp==='anime-watch'&&canMediaAdmin())return animeWatchPage();
   if(sp==='profile')return profile();
   overviewPage();
 }
@@ -25442,6 +25442,7 @@ function fabAllCatalog(){
   ];
 }
 function fabPageAvailable(page){
+  if(page==='anime-watch'&&canMediaAdmin())return true;
   if(['games','manga','anime-watch','anime-play','chess','puzzles','karaoke','rhythm','leaderboard'].includes(page)&&!FEAT.games)return false;
   if(page==='manga')return canMediaAdmin()&&FEAT.manga;
   if(page==='anime-watch')return canMediaAdmin();
@@ -29447,7 +29448,7 @@ function mobFolderOpen(sec){
     if(ch.page==='watch-folder'&&!bonusQuizOwner())return false;
     if(ch.page==='tracker'&&!trackerUser())return false;
     if(ch.page==='manga'&&(!canMediaAdmin()||!FEAT.games||!FEAT.manga))return false;
-    if(ch.page==='anime-watch'&&(!canMediaAdmin()||!FEAT.games))return false;
+    if(ch.page==='anime-watch'&&!canMediaAdmin())return false;
     return true;
   });
   const rows=sec.page==='overview'?[{page:'overview',label:'Project overview',icon:'folder'},...kids]:kids;
@@ -30793,12 +30794,12 @@ function ownerLinksMount(){
 let ISADMIN=false,ADM={busy:false,rows:null,admins:new Set(),msg:'',show:false};
 async function adminCheck(){
   ISADMIN=false;ANIME_MANAGER=false;MEDIA_VIEWER=false;
-  document.body.classList.remove('is-admin');
+  document.body.classList.remove('is-admin','can-media');
   const {user,fs,db}=SY;if(!user||!fs)return;
-  try{ISADMIN=(await fs.getDoc(fs.doc(db,'admins',user.uid))).exists()}catch{}
+  for(let t=0;t<3;t++){try{ISADMIN=(await fs.getDoc(fs.doc(db,'admins',user.uid))).exists();break}catch{await new Promise(r=>setTimeout(r,1500*(t+1)))}}
   if(!ISADMIN){try{MEDIA_VIEWER=(await fs.getDoc(fs.doc(db,'mediaViewers',user.uid))).exists()}catch{}
     if(MEDIA_VIEWER){updateNavigation();if(VIEW==='games')gamesPage()}}
-  document.body.classList.toggle('is-admin',!!ISADMIN);
+  document.body.classList.toggle('is-admin',!!ISADMIN);document.body.classList.toggle('can-media',canMediaAdmin());
   if(ISADMIN){
     updateNavigation();
     if(VIEW==='games')gamesPage();
