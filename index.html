@@ -2450,6 +2450,7 @@ h3 small.mut{font-size:13px;font-weight:600;margin-left:6px}
 .aw-meta b{font-size:13px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .aw-meta small{font-size:11.5px;color:var(--mut)}
 .aw-hero{display:grid;grid-template-columns:110px minmax(0,1fr);gap:14px;align-items:start}
+.aw-ep-grid .aw-ep-unfound{border-style:dashed;color:var(--mut)}
 .aw-exact-form,.aw-exact-results{gap:8px;flex-wrap:wrap}.aw-exact-form input{width:7ch}.aw-exact-form label{font-size:13px}
 .aw-hero img{width:110px;aspect-ratio:2/3;object-fit:cover;border-radius:12px;border:1px solid var(--line)}
 .aw-player{width:100%;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:#000;border:1px solid var(--line)}
@@ -14784,7 +14785,13 @@ function awWatchEpisodeGrid(w){
   return [...byEpisode.values()].sort((a,b)=>a.ep-b.ep);
 }
 function awWatchEpisodeGridHTML(episodes){
-  return episodes.map(e=>`<button type="button" class="aw-ep${e.id===AW.ytId?' on':''}" data-a="aw-w-ep" data-v="${esc(e.id)}" title="${esc(e.title)}">${e.ep}</button>`).join('');
+  const byNumber=new Map(episodes.map(e=>[e.ep,e]));
+  const highest=episodes.at(-1)?.ep||0;
+  const numbers=highest<=100?Array.from({length:highest},(_,i)=>i+1):[...byNumber.keys()];
+  return numbers.map(number=>{
+    const e=byNumber.get(number);
+    return `<button type="button" class="aw-ep${e?.id===AW.ytId?' on':''}${e?'':' aw-ep-unfound'}" data-a="aw-w-choose-ep" data-v="${number}" title="${esc(e?.title||'Find episode '+number+' across channels')}"${e?.id===AW.ytId?' aria-current="true"':''}>${number}</button>`;
+  }).join('');
 }
 function awWatchNavigationHTML(w,episodes){
   const current=awWatchUploads(w).find(e=>e.id===AW.ytId)?.ep||w.ep;
@@ -14806,7 +14813,7 @@ function awRefreshWatchEpisodes(w){
 }
 function awExactEpisodeHTML(result){
   if(!result)return '';
-  return `<p class="mut" role="status">${esc(result.message)}</p>${result.items.length>1?`<div class="row aw-exact-results">${result.items.map(v=>`<button type="button" class="chip" data-a="aw-w-ep" data-v="${esc(v.id)}" title="${esc(v.title)}">Ep ${v.ep} · ${esc(v.ch)}${awEnglishDub(v.title)?' · English dub':''}</button>`).join('')}</div>`:''}`;
+  return `<p class="mut" role="status">${esc(result.message)}</p>${(result.items.length>1||result.showChoices&&result.items.length)?`<div class="row aw-exact-results">${result.items.map(v=>`<button type="button" class="chip" data-a="aw-w-ep" data-v="${esc(v.id)}" title="${esc(v.title)}">Ep ${v.ep} · ${esc(v.ch)}${awEnglishDub(v.title)?' · English dub':''}</button>`).join('')}</div>`:''}`;
 }
 function awFindMissingNext(w){
   if(AW.watch!==w||w.full||AW.watchEpsBusy||!mgProxy())return;
@@ -14847,6 +14854,7 @@ async function awFindExactEpisode(w,episode,automatic=false){
     }
   }
   state.items=[...items.values()];
+  state.showChoices=!automatic&&w.choosingEpisode===episode;
   if(state.items.length){
     w.foundUploads??=new Map();
     for(const upload of state.items)w.foundUploads.set(upload.id,upload);
@@ -16079,7 +16087,7 @@ function animeWatchPage(){
     const watch=AW.watch;
     exactForm.onsubmit=event=>{
       event.preventDefault();
-      if(exactForm.reportValidity())void awFindExactEpisode(watch,Number(exactForm.elements.episode.value));
+      if(exactForm.reportValidity()){watch.choosingEpisode=null;void awFindExactEpisode(watch,Number(exactForm.elements.episode.value))}
     };
     queueMicrotask(()=>{if(exactForm.isConnected)awFindMissingNext(watch)});
   }
@@ -16168,6 +16176,20 @@ function awAction(a,b){
     awWatch(x,!x.ep);return;
   }
   if(a==='aw-w-back'){AW.watch=null;awResetPlayback();AW.ytId='';animeWatchPage();return}
+  if(a==='aw-w-choose-ep'){
+    const w=AW.watch,episode=Number(v);
+    if(!w||!Number.isInteger(episode)||episode<1)return;
+    const items=[...new Map(awWatchUploads(w).filter(upload=>upload.ep===episode).map(upload=>[upload.id,upload])).values()];
+    if(items.length===1){awAction('aw-w-ep',{dataset:{v:items[0].id}});return}
+    w.choosingEpisode=episode;
+    const field=document.getElementById('aw-exact-number');
+    if(field)field.value=episode;
+    if(!items.length){void awFindExactEpisode(w,episode);return}
+    w.exact={episode,items,showChoices:true,message:'Choose an official upload for Episode '+episode+'.'};
+    const output=document.getElementById('aw-exact-results');
+    if(output)output.innerHTML=awExactEpisodeHTML(w.exact);
+    return;
+  }
   if(a==='aw-w-ep'){
     const w=AW.watch,e=w&&awWatchUploads(w).find(y=>y.id===v);if(!e)return;
     awAddHist({id:'yt:'+e.id,title:w.name,cover:'https://i.ytimg.com/vi/'+e.id+'/mqdefault.jpg'},e.id,'Ep '+e.ep);
