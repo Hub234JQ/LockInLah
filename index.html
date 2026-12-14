@@ -2134,6 +2134,8 @@ body:has(.privacy-dialog[open]){overflow:hidden}
 .tk-own p{margin:0}.tk-ownsum{font-size:17px;flex:1 1 100%}.tk-ownsum b{color:var(--co);font-size:22px}.tk-ownsub{font-size:13px;flex:1 1 auto}.tk-ownstep{flex:1 1 100%;font-size:14px;display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .tk-zoom{display:inline-flex;gap:4px;align-items:center}.tk-zoom .chip{min-width:40px;min-height:36px;justify-content:center}
 .tk-odir{border:0;background:none;color:var(--ink);font:inherit;padding:0;cursor:pointer;text-align:left;overflow-wrap:anywhere}.tk-odir:hover,.tk-odir.on{color:var(--co);text-decoration:underline}
+.tk-osub{display:flex;flex-direction:column;gap:8px;padding:4px 8px 10px 22px;border-left:2px solid var(--line);margin-left:14px}
+.tk-og.sub{background:var(--zone)}.tk-og.sub h4{font-size:12.5px}
 .tk-own-list{display:flex;flex-direction:column;gap:12px}
 .tk-og{border:1px solid var(--line);border-radius:12px;background:var(--bg);overflow:hidden}
 .tk-og h4{display:flex;justify-content:space-between;gap:8px;margin:0;padding:8px 12px;font:600 13px ui-monospace,Consolas,monospace;border-bottom:1px solid var(--line);color:var(--ink)}.tk-og h4 .mut{font:12px system-ui,sans-serif;white-space:nowrap}
@@ -26972,9 +26974,12 @@ function tkMapHTML(d,p,ai){
   const card=f=>{const k=cls(f);return `<li><button type="button" class="tk-oc ${k}${f===TK.mapSel?' on':''}" data-tk="map-file" data-tv="${esc(f)}">${esc(f.split('/').pop())}${k==='s'?'<small>in this step</small>':k==='c'?'<small>created</small>':k==='t'?'<small>changed</small>':''}</button></li>`};
   if(TK.mapView!=='chart'){
     const ownerOf=f=>{const x=files.get(f),k=cls(f);if(allP&&k!=='s')return 'Made by '+names.get(x.c);return k==='s'?(ck.has(x.c)?(meMode?'You made it':'Made by '+who):'Made by '+names.get(x.c)):k==='c'?(meMode?'You made it':'Made by '+who):k==='t'?(meMode?'You changed it':who+' changed it'):'Made by '+names.get(x.c)};
-    const groups=new Map();for(const f of all.filter(keep)){const d=f.includes('/')?f.slice(0,f.lastIndexOf('/')+1):'(top level)';if(!groups.has(d))groups.set(d,[]);groups.get(d).push(f)}
-    h+=groups.size?`<div class="tk-own-list">${[...groups.keys()].sort().map(dn=>{const fl=groups.get(dn).sort(),inAll=all.filter(f=>(f.includes('/')?f.slice(0,f.lastIndexOf('/')+1):'(top level)')===dn),m=inAll.filter(isC).length;
-      return `<section class="tk-og"><h4><button type="button" class="tk-odir${TK.mapDir===dn.replace(/\/$/,'')?' on':''}" data-tk="map-dir" data-tv="${esc(dn.replace(/\/$/,''))}" title="What is this folder for?">📁 ${esc(dn)}</button><span class="mut">${allP?tkPlural(inAll.length,'file'):m+' of '+inAll.length+' '+(meMode?'yours':esc(who)+'’s')}</span></h4><ul>${fl.map(f=>{const k=cls(f);return `<li><button type="button" class="tk-orow ${k}${f===TK.mapSel?' on':''}" data-tk="map-file" data-tv="${esc(f)}"><span class="fn">${esc(f.split('/').pop())}</span><span class="tk-obadge ${allP&&k!=='s'?(ownK.has(files.get(f).c)?'c':'t'):k}">${esc(ownerOf(f))}</span></button></li>`}).join('')}</ul></section>`}).join('')}</div>`:'<p class="mut">No files to show.</p>';
+    const rootN=tkNest(all.filter(keep));
+    const cnt=path=>{const inAll=all.filter(f=>f.startsWith(path+'/'));return allP?tkPlural(inAll.length,'file'):inAll.filter(isC).length+' of '+inAll.length+' '+(meMode?'yours':esc(who)+'’s')};
+    const row=f=>{const k=cls(f);return `<li><button type="button" class="tk-orow ${k}${f===TK.mapSel?' on':''}" data-tk="map-file" data-tv="${esc(f)}"><span class="fn">${esc(f.split('/').pop())}</span><span class="tk-obadge ${allP&&k!=='s'?(ownK.has(files.get(f).c)?'c':'t'):k}">${esc(ownerOf(f))}</span></button></li>`};
+    const grp=(n,path,depth)=>`<section class="tk-og${depth?' sub':''}"><h4><button type="button" class="tk-odir${TK.mapDir===path?' on':''}" data-tk="map-dir" data-tv="${esc(path)}" title="What is this folder for?">📁 ${esc((depth?path.split('/').pop():path)+'/')}</button><span class="mut">${cnt(path)}</span></h4>${n.f.length?`<ul>${n.f.slice().sort().map(row).join('')}</ul>`:''}${n.d.size?`<div class="tk-osub">${[...n.d.keys()].sort().map(k=>grp(n.d.get(k),path+'/'+k,depth+1)).join('')}</div>`:''}</section>`;
+    const parts=[...(rootN.f.length?[`<section class="tk-og"><h4><span>Top level</span><span class="mut">${tkPlural(rootN.f.length,'file')}</span></h4><ul>${rootN.f.slice().sort().map(row).join('')}</ul></section>`]:[]),...[...rootN.d.keys()].sort().map(k=>grp(rootN.d.get(k),k,0))];
+    h+=parts.length?`<div class="tk-own-list">${parts.join('')}</div>`:'<p class="mut">No files to show.</p>';
   }else{
     let n=root;const parts=TK.mapPath?TK.mapPath.split('/'):[];for(const x of parts){if(!n.d.has(x)){TK.mapPath='';n=root;break}n=n.d.get(x)}
     if(!tkUnder(root).length)h+='<p class="mut">No files to show.</p>';
