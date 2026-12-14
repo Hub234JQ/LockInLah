@@ -2165,6 +2165,11 @@ body:has(.privacy-dialog[open]){overflow:hidden}
 .tk-osub{display:flex;flex-direction:column;gap:8px;padding:4px 8px 10px 22px;border-left:2px solid var(--line);margin-left:14px}
 .tk-og.sub{background:var(--zone)}.tk-og.sub h4{font-size:12.5px}
 .tk-own-list{display:flex;flex-direction:column;gap:12px}
+/* folder cards side by side (2 across when there is room, 1 on phones); section titles span the full width */
+.tk-own-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));align-items:start}.tk-own-list>.tk-osec,.tk-own-list>p{grid-column:1/-1}
+.tk-chart{cursor:grab}.tk-chart.tk-panning{cursor:grabbing;user-select:none}.tk-chart button{cursor:pointer}
+.tk-onum{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 5px;margin-right:6px;border-radius:10px;background:var(--acc,#8ab4f8);color:#111;font:700 11.5px/1 system-ui,sans-serif;vertical-align:1px;flex:none}.tk-onum.f{background:transparent;color:inherit;border:1px solid currentColor;opacity:.7;min-width:18px;height:18px;font-size:10.5px}
+.tk-kinds{width:100%;border-collapse:collapse;font-size:13.5px;margin-top:4px}.tk-kinds th,.tk-kinds td{text-align:left;vertical-align:top;padding:6px 6px;border-bottom:1px solid var(--line,#333)}.tk-kinds th{font-weight:600;font-size:12.5px;opacity:.8}.tk-kinds details{margin-top:4px}.tk-kinds summary{cursor:pointer;font-size:12.5px;opacity:.85}.tk-kinds ol{margin:4px 0 0;padding-left:18px}.tk-kinds .linkbtn{background:none;border:0;padding:0;color:inherit;text-decoration:underline;cursor:pointer;font:inherit;text-align:left;word-break:break-all}
 .tk-og{border:1px solid var(--line);border-radius:12px;background:var(--bg);overflow:hidden}
 .tk-og h4{display:flex;justify-content:space-between;gap:8px;margin:0;padding:8px 12px;font:600 13px ui-monospace,Consolas,monospace;border-bottom:1px solid var(--line);color:var(--ink)}.tk-og h4 .mut{font:12px system-ui,sans-serif;white-space:nowrap}
 .tk-og ul{list-style:none;margin:0;padding:4px}
@@ -26974,6 +26979,17 @@ function tkNest(paths){const root={d:new Map(),f:[]};for(const f of paths){let n
 const tkUnder=n=>[...n.f,...[...n.d.values()].flatMap(tkUnder)];
 /* what common project folders are for, in plain words (matched on the folder's own name) */
 const TK_DIRS={contracts:'Rules the data must follow: field types, allowed values and how fresh it must be. Pipelines check every row against these.',dags:'Airflow pipelines (DAGs): jobs that run on a timer to pull data in, check it and load it.',governance:'Paperwork about the data: data cards, the risk register, privacy and AI-use notes.',data_cards:'One card per data source: where it comes from, who owns it, which fields are personal and what is wrong with it.',notebooks:'Jupyter notebooks for exploring the data (EDA) and trying out models.',services:'Apps that run in their own container, such as the CRM screens.',frontend:'The screens people use, such as the CRM app.',spec:'What is being built: requirements, design and the task list.',src:'The main source code that the pipelines and apps import.',team:'Shared team code: checks, alerts and helpers the pipelines use.',tests:'Automated tests that check the code still works.',test:'Automated tests that check the code still works.',data:'Data files. Kept out of git and never shared.',landing:'Where incoming files are dropped before a pipeline loads them.',simulator:'Pretends to be the live shop: sends API data and files on a clock.',docs:'Written guides and notes about the project.',scripts:'Small helper scripts run by hand.',models:'Saved trained models.',model:'Code that trains or scores the model.',features:'Code that builds the model\u2019s input features.',config:'Settings files.',sql:'Database queries and table set-up.',migrations:'Steps that change the database tables.',assets:'Images, fonts and other static files.',static:'Images, styles and other files served as they are.',public:'Files served as they are, such as images.',components:'Reusable pieces of the user interface.',pages:'One file per page or screen of the app.',api:'Code that answers requests from other programs.',utils:'Small helper functions used across the code.',lib:'Shared library code.','.vscode':'Editor settings for VS Code.','.github':'GitHub settings and automatic checks (CI).','.gitlab':'GitLab settings and templates.'};
+/* Reading order: what to open first. Lower rank = earlier. Plan/rules -> data in -> shared code -> app -> screens -> tests -> run it -> paperwork */
+const TK_READ=['spec','docs','contracts','dags','src','team','frontend','services','views','pages','screens','components','tests','test','governance','data_cards','notebooks'];
+const tkDirRank=n=>{const i=TK_READ.indexOf(String(n).toLowerCase());return i<0?50:i};
+const tkFileRank=f=>{const n=f.split('/').pop().toLowerCase();return /^readme/.test(n)?0:/^(app|main|index|__main__)\.\w+$/.test(n)?1:/^(dockerfile|docker-compose\.ya?ml|requirements.*\.txt|.*\.toml|.*\.cfg|.*\.ini)$/.test(n)?8:/^test_|_test\.|\.(test|spec)\./.test(n)?9:5};
+const tkByDir=(a,b)=>tkDirRank(a)-tkDirRank(b)||a.localeCompare(b),tkByFile=(a,b)=>tkFileRank(a)-tkFileRank(b)||a.localeCompare(b);
+/* Splits a folder's files into kinds, in the order to read them (for "why so many files?") */
+const TK_KINDS=[['Start here','README and settings: what this part is and how it is set up',f=>/(^|\/)readme[^/]*$|(^|\/)\.streamlit\/|\.(toml|cfg|ini)$|(^|\/)(requirements[^/]*\.txt|dockerfile)$/i.test(f)],
+  ['App logic','The code behind the screens: entry point, data loading, rules and helpers',null],
+  ['Pages','One file per screen people see',f=>/(^|\/)(views|pages|screens)\//i.test(f)],
+  ['Tests','Checks that each part still works; CI runs them on every push',f=>/(^|\/)tests?\/|(^|\/)test_[^/]*$|_test\.[^/]+$|\.(test|spec)\.[^/]+$/i.test(f)]];
+const tkKinds=fs=>{const out=TK_KINDS.map(([n,d])=>({n,d,f:[]}));for(const f of fs){const i=[3,2,0].find(i=>TK_KINDS[i][2](f));out[i??1].f.push(f)}for(const k of out)k.f.sort(tkByFile);return out.filter(k=>k.f.length)};
 const tkDirNote=path=>TK_DIRS[(path.replace(/\/$/,'').split('/').pop()||'').toLowerCase()]||'';
 function tkMapHTML(d,p,ai){
   const M=tkMapData(d,p),{files,names}=M;
@@ -26987,7 +27003,7 @@ function tkMapHTML(d,p,ai){
   const sel=hs?new Set(tkStepFiles(hs)):null;
   /* "Owner:" lines read from the repository win over who first named a file in a step */
   /* read once a day for the whole project (top tracker), again when a step adds a file; works for every person's view */
-  const tid=M.top.id,repoOk=!!tkRepo(d,p),OC=VIEW==='tkview'?(TKV.data?.own?{day:'',files:TKV.data.own}:null):repoOk?ls.get('amlq-tk-own4-'+tid,null):null,today=new Date().toISOString().slice(0,10);
+  const tid=M.top.id,repoOk=!!tkRepo(d,p),OC=VIEW==='tkview'?(TKV.data?.own?{day:'',files:TKV.data.own}:null):repoOk?ls.get('amlq-tk-own5-'+tid,null):null,today=new Date().toISOString().slice(0,10);
   const stale=VIEW!=='tkview'&&repoOk&&(!OC||OC.day!==today||[...files.keys()].some(f=>!OC.files[f])),tryK=tid+':'+today+':'+files.size;
   if(stale&&!TK.ownBusy&&!TK.ownTried.has(tryK)){TK.ownTried.add(tryK);setTimeout(()=>tkOwnerCheck(tid),0)}
   /* first read (nothing saved yet): wait for the Owner lines instead of showing guesses from the steps */
@@ -27030,8 +27046,9 @@ function tkMapHTML(d,p,ai){
     const rootN=tkNest(all.filter(f=>keep(f)&&!coS.has(f)));
     const cnt=path=>{const inAll=all.filter(f=>f.startsWith(path+'/'));return allP?tkPlural(inAll.length,'file'):inAll.filter(isC).length+' of '+inAll.length+' '+(meMode?'yours':esc(who)+'’s')};
     const row=f=>{const k=cls(f);return `<li><button type="button" class="tk-orow ${k}${f===TK.mapSel?' on':''}" data-tk="map-file" data-tv="${esc(f)}"><span class="fn">${esc(f.split('/').pop())}</span><span class="tk-obadge ${allP&&k!=='s'?(ownK.has(files.get(f).c)?'c':'t'):k}">${esc(ownerOf(f))}</span></button></li>`};
-    const grp=(n,path,depth)=>`<section class="tk-og${depth?' sub':''}"><h4><button type="button" class="tk-odir${TK.mapDir===path?' on':''}" data-tk="map-dir" data-tv="${esc(path)}" title="What is this folder for?">📁 ${esc((depth?path.split('/').pop():path)+'/')}</button><span class="mut">${cnt(path)}</span></h4>${n.f.length?`<ul>${n.f.slice().sort().map(row).join('')}</ul>`:''}${n.d.size?`<div class="tk-osub">${[...n.d.keys()].sort().map(k=>grp(n.d.get(k),path+'/'+k,depth+1)).join('')}</div>`:''}</section>`;
-    const parts=[...(rootN.f.length?[`<section class="tk-og"><h4><span>Top level</span><span class="mut">${tkPlural(rootN.f.length,'file')}</span></h4><ul>${rootN.f.slice().sort().map(row).join('')}</ul></section>`]:[]),...[...rootN.d.keys()].sort().map(k=>grp(rootN.d.get(k),k,0))];
+    const numRow=(f,i)=>row(f).replace('<span class="fn">',`<span class="fn"><span class="tk-onum f" title="Read this file ${i+1}${i?'':'st'} in this folder">${i+1}</span>`);
+    const grp=(n,path,depth,num)=>`<section class="tk-og${depth?' sub':''}"><h4><button type="button" class="tk-odir${TK.mapDir===path?' on':''}" data-tk="map-dir" data-tv="${esc(path)}" title="What is this folder for?"><span class="tk-onum" title="Reading order">${num}</span>📁 ${esc((depth?path.split('/').pop():path)+'/')}</button><span class="mut">${cnt(path)}</span></h4>${n.f.length?`<ul>${n.f.slice().sort(tkByFile).map(numRow).join('')}</ul>`:''}${n.d.size?`<div class="tk-osub">${[...n.d.keys()].sort(tkByDir).map((k,i)=>grp(n.d.get(k),path+'/'+k,depth+1,num+'.'+(i+1))).join('')}</div>`:''}</section>`;
+    const topK=[...rootN.d.keys()].sort(tkByDir),parts=[...topK.map((k,i)=>grp(rootN.d.get(k),k,0,String(i+1))),...(rootN.f.length?[`<section class="tk-og"><h4><span><span class="tk-onum" title="Reading order">${topK.length+1}</span>Top level</span><span class="mut">${tkPlural(rootN.f.length,'file')}</span></h4><ul>${rootN.f.slice().sort(tkByFile).map(numRow).join('')}</ul></section>`]:[])];
     if(mq)h+=`<p class="tk-filtered">Showing only files matching “<b>${esc(TK.mapQ)}</b>”. <button type="button" class="chip" data-tk="map-qclear">✕ Show all</button></p>`;
     const ownN=all.filter(isC).length,yo=meMode?'you':esc(who);
     if(split)h+=`<div class="tk-own-list"><h3 class="tk-osec">✅ Owned by ${yo} <span class="mut">(${ownN})</span></h3>${parts.join('')||'<p class="mut">None.</p>'}
@@ -27042,15 +27059,16 @@ function tkMapHTML(d,p,ai){
     if(!tkUnder(root).length)h+='<p class="mut">No files to show.</p>';
     const path=TK.mapPath?TK.mapPath.split('/'):[],base=tkPname(M.top.proj)||M.top.name;
     const meta=x=>{const a=tkUnder(x),m=mineN(a),hsel=sel&&a.some(f=>sel.has(f));return {a,m,c:hsel?' hsel':m?' has':' none'}};
-    const cols=[...n.d.keys()].sort().map(dn=>{const sub=n.d.get(dn),full=TK.mapPath?TK.mapPath+'/'+dn:dn,dm=meta(sub);
-      const items=(nd,fp)=>{const kids=[...nd.d.keys()].sort().map(k=>{const cn=nd.d.get(k),km=meta(cn),open=!TK.mapFold;return `<li><button type="button" class="tk-oc dir${km.c}" data-tk="map-cd" data-tv="${esc(fp+'/'+k)}">${esc(k)}/<small>${km.m} of ${km.a.length}</small></button>${open?`<ul class="tk-olist tk-osubl">${items(cn,fp+'/'+k).join('')}</ul>`:''}</li>`});
-        const fl=nd.f.slice().sort(),mineF=fl.filter(f=>cls(f)!=='o'),oth=fl.filter(f=>cls(f)==='o'),cap=mineF.length?3:6,more=oth.length-Math.min(oth.length,cap);
-        return [...kids,...[...mineF,...oth.slice(0,cap)].map(card),...(more>0?[`<li class="tk-omore">+ ${more} more (open the folder)</li>`]:[])]};
-      const li=items(sub,full);
-      return `<div class="tk-ocol"><button type="button" class="tk-ob head${dm.c}" data-tk="map-cd" data-tv="${esc(full)}">${esc(dn)}/<small>${dm.m} of ${dm.a.length}</small></button>${li.length?`<ul class="tk-olist">${li.join('')}</ul>`:''}</div>`});
-    if(n.f.length)cols.push(`<div class="tk-ocol"><div class="tk-ob head${mineN(n.f)?' has':' none'}">Files here<small>${mineN(n.f)} of ${n.f.length}</small></div><ul class="tk-olist">${n.f.slice().sort().map(card).join('')}</ul></div>`);
+    const onum=x=>`<span class="tk-onum" title="Reading order">${x}</span>`,ncard=(f,i)=>card(f).replace('data-tk="map-file"',`data-tk="map-file" data-n="${i+1}"`).replace(/(data-n="\d+">)/,'$1'+onum(i+1).replace('tk-onum','tk-onum f'));
+    const cols=[...n.d.keys()].sort(tkByDir).map((dn,ci)=>{const sub=n.d.get(dn),full=TK.mapPath?TK.mapPath+'/'+dn:dn,dm=meta(sub);
+      const items=(nd,fp,num)=>{const kids=[...nd.d.keys()].sort(tkByDir).map((k,ki)=>{const cn=nd.d.get(k),km=meta(cn),open=!TK.mapFold,nn=num+'.'+(ki+1);return `<li><button type="button" class="tk-oc dir${km.c}" data-tk="map-cd" data-tv="${esc(fp+'/'+k)}">${onum(nn)}${esc(k)}/<small>${km.m} of ${km.a.length}</small></button>${open?`<ul class="tk-olist tk-osubl">${items(cn,fp+'/'+k,nn).join('')}</ul>`:''}</li>`});
+        const fl=nd.f.slice().sort(tkByFile),mineF=fl.filter(f=>cls(f)!=='o'),oth=fl.filter(f=>cls(f)==='o'),cap=mineF.length?3:6,more=oth.length-Math.min(oth.length,cap);
+        return [...[...mineF,...oth.slice(0,cap)].map(ncard),...kids,...(more>0?[`<li class="tk-omore">+ ${more} more (open the folder)</li>`]:[])]};
+      const li=items(sub,full,String(ci+1));
+      return `<div class="tk-ocol"><button type="button" class="tk-ob head${dm.c}" data-tk="map-cd" data-tv="${esc(full)}">${onum(ci+1)}${esc(dn)}/<small>${dm.m} of ${dm.a.length}</small></button>${li.length?`<ul class="tk-olist">${li.join('')}</ul>`:''}</div>`});
+    if(n.f.length)cols.push(`<div class="tk-ocol"><div class="tk-ob head${mineN(n.f)?' has':' none'}">${onum(n.d.size+1)}Files here<small>${mineN(n.f)} of ${n.f.length}</small></div><ul class="tk-olist">${n.f.slice().sort(tkByFile).map(ncard).join('')}</ul></div>`);
     const me=meta(n);
-    h+=`<div class="tk-chart">${mq||sel?`<p class="tk-filtered">Showing only ${mq?`files matching “<b>${esc(TK.mapQ)}</b>”`:'the files in the chosen step'}. <button type="button" class="chip" data-tk="${mq?'map-qclear':'map-clear'}">✕ Show all</button></p>`:''}<nav class="tk-crumbs" aria-label="Folder path"><button type="button" data-tk="map-cd" data-tv="">${esc(base)}</button>${path.map((x,i)=>` / <button type="button" data-tk="map-cd" data-tv="${esc(path.slice(0,i+1).join('/'))}">${esc(x)}</button>`).join('')}</nav><div class="tk-otree"><div class="tk-ob root">${esc(path.length?path[path.length-1]+'/':base)}<small>${me.m} of ${me.a.length} files are ${esc(who)}’s</small></div><div class="tk-ostem"></div><div class="tk-ocols">${cols.join('')}</div></div><p class="tk-omore" style="margin-top:8px">Scroll to move left and right · Shift + scroll to zoom · Click a folder to open it and see what it is for.</p></div>`;
+    h+=`<div class="tk-chart">${mq||sel?`<p class="tk-filtered">Showing only ${mq?`files matching “<b>${esc(TK.mapQ)}</b>”`:'the files in the chosen step'}. <button type="button" class="chip" data-tk="${mq?'map-qclear':'map-clear'}">✕ Show all</button></p>`:''}<nav class="tk-crumbs" aria-label="Folder path"><button type="button" data-tk="map-cd" data-tv="">${esc(base)}</button>${path.map((x,i)=>` / <button type="button" data-tk="map-cd" data-tv="${esc(path.slice(0,i+1).join('/'))}">${esc(x)}</button>`).join('')}</nav><div class="tk-otree"><div class="tk-ob root">${esc(path.length?path[path.length-1]+'/':base)}<small>${me.m} of ${me.a.length} files are ${esc(who)}’s</small></div><div class="tk-ostem"></div><div class="tk-ocols">${cols.join('')}</div></div><p class="tk-omore" style="margin-top:8px">Hold the mouse wheel (or click an empty spot) and drag to move around · Shift + scroll to zoom · Click a folder to open it and see what it is for.</p></div>`;
   }
   h+='</div>';
   /* file panel */
@@ -27065,6 +27083,7 @@ function tkMapHTML(d,p,ai){
     h+=`<aside class="tk-finfo tk-askwrap" aria-live="polite"><div class="tk-fhead"><div><b class="tk-fname">📁 ${esc(dp.split('/').pop())}/</b><code class="tk-fdir">${esc(dp)}/</code></div><button type="button" class="chip" data-tk="map-dir" data-tv="" aria-label="Close folder details">✕</button></div>
       <h4>What this folder is for</h4><p style="margin:0">${note?esc(note):'<span class="mut">No description for this folder name yet. Ask AI below.</span>'}</p>${dp.split('/').slice(0,-1).map((x,i,arr)=>[arr.slice(0,i+1).join('/'),tkDirNote(x)]).filter(z=>z[1]).map(([pp,nt])=>`<p class="mut" style="margin:6px 0 0;font-size:13px">Part of <b>${esc(pp)}/</b>: ${esc(nt)}</p>`).join('')}
       <h4>Files in it</h4><p style="margin:0"><b>${inD.filter(isC).length} of ${inD.length}</b> ${meMode?'are yours':'are '+esc(who)+'’s'}.</p>${Object.keys(by).length?`<p class="mut" style="margin:4px 0 0;font-size:13px">${OC?'Owner: ':'Made by '}${Object.entries(by).sort((a,b)=>b[1]-a[1]).map(([n,c])=>esc(n)+' ('+c+')').join(', ')}</p>`:''}
+      ${(()=>{const ks=tkKinds(inD);return inD.length>=6&&ks.length>1?`<h4>Why so many files? Read them in this order</h4><table class="tk-kinds"><thead><tr><th scope="col">#</th><th scope="col">Group</th><th scope="col">Files</th><th scope="col">What they are</th></tr></thead><tbody>${ks.map((k,i)=>`<tr><td><span class="tk-onum">${i+1}</span></td><td><b>${esc(k.n)}</b></td><td>${k.f.length}</td><td>${esc(k.d)}<details><summary>Show files</summary><ol>${k.f.map(f=>`<li><button type="button" class="linkbtn" data-tk="map-file" data-tv="${esc(f)}">${esc(f.slice(dp.length+1))}</button></li>`).join('')}</ol></details></td></tr>`).join('')}</tbody></table>`:''})()}
       <div class="row" style="margin-top:10px">${ai?`<button class="btn alt" data-tk="ask-dir-ai" data-tv="${esc(dp)}" data-askkey="${esc(key)}"${TK.replies[key]?.busy?' disabled':''}>💬 Ask AI what it is for</button>`:''}<button class="chip" data-tk="ask-dir" data-tv="${esc(dp)}">Copy question</button></div>${tkReplyHTML(key)}</aside>`}
   else h+='<aside class="tk-finfo"><p class="mut" style="margin:0">Click a folder name to see what it is for. Click a file to see who owns it and which steps touched it.</p></aside>';
   return h+'</div></section>';
@@ -27148,7 +27167,7 @@ function tkSharePack(d,top){
     ...(x.checklist?{checklist:{deadline:x.checklist.deadline||'',summary:x.checklist.summary||'',sections:tkArr(x.checklist.sections)}}:{}),
     todo:x.todo.map(t=>({section:t.section||'To do',text:t.text,note:t.note||'',done:!!t.done,...(t.instructions?.length?{instructions:t.instructions}:{})}))});
   /* the Project map needs no token on the guest side: send the repo link (without any token) and the Owner lines already read */
-  const own=ls.get('amlq-tk-own4-'+top.id,null)?.files||null,repo=[top,...tkKids(d,top)].map(x=>tkRepo(d,x)).find(Boolean)||'';
+  const own=ls.get('amlq-tk-own5-'+top.id,null)?.files||null,repo=[top,...tkKids(d,top)].map(x=>tkRepo(d,x)).find(Boolean)||'';
   return {owner:SY.user.uid,name:tkCut(top.name,80),at:SY.fs.serverTimestamp(),...(repo?{repo}:{}),...(own?{own}:{}),proj:tkPname(top.proj)||'',people:[top,...tkKids(d,top)].slice(0,12).map(one)};
 }
 async function tkSharePush(topId){
@@ -27503,7 +27522,7 @@ function tkOwnIs(v,f,nm){const me=String(nm||'').toLowerCase().trim(),me2=me.rep
   return f.toLowerCase().replace(/[^a-z0-9]/g,'').includes(me2)}
 async function tkOwnerCheck(tid){if(TK.ownBusy)return;const d=tkLoad(),p=d.people.find(x=>x.id===tid);if(!p)return;
   const g=[p,...tkKids(d,p)].map(x=>tkGitInfo(tkRepo(d,x))).find(Boolean);if(!g)return;
-  const prev=ls.get('amlq-tk-own4-'+tid,null)?.files||{};
+  const prev=ls.get('amlq-tk-own5-'+tid,null)?.files||{};
   let fl=[...tkMapData(d,p).files.keys()].slice(0,250);const out={};let done=0,fail=0;
   TK.ownBusy=true;TK.ownMsg='Reading owner lines…';trackerPage();
   let ref='main';if(!g.gh){try{ref=(await tkGitGet(g,g.api)).default_branch||'main'}catch(e){}}
@@ -27523,7 +27542,7 @@ async function tkOwnerCheck(tid){if(TK.ownBusy)return;const d=tkLoad(),p=d.peopl
   const raw=async f=>{const tok=tkGitTok(g),hd={Accept:g.gh?'application/vnd.github.raw':'text/plain'};if(tok)hd[g.gh?'Authorization':'PRIVATE-TOKEN']=g.gh?'Bearer '+tok:tok;
     const r=await fetch(g.gh?g.api+'/contents/'+f.split('/').map(encodeURIComponent).join('/'):g.api+'/repository/files/'+encodeURIComponent(f)+'/raw?ref='+encodeURIComponent(ref),{headers:hd});
     if(r.status===401||r.status===404)throw {git:'nf'};if(!r.ok)throw {git:'http'};return (await r.text()).slice(0,8000)};
-  const one=async f=>{try{const t=await raw(f),m=/^[ \t]*(?:#|\/\/|--|>|\*|<!--)?[ \t]*\**owner\**[ \t]*[:=][ \t]*(.+)$/im.exec(t),o=m?m[1].replace(/\*+|-->/g,'').trim():'';
+  const one=async f=>{try{const t=await raw(f),m=/(?:^[ \t]*(?:#|\/\/|--|>|\*|<!--)?|·)[ \t]*\**owner\**[ \t]*[:=][ \t]*(.+)$/im.exec(t),o=m?m[1].replace(/\*+|-->/g,'').trim():'';
       const cm=/^[ \t]*(?:#|\/\/|--|>|\*|<!--)?[ \t]*\**co-?owners?\**[ \t]*[:=][ \t]*(.+)$/im.exec(t),co=cm?tkCut(cm[1].replace(/\*+|-->/g,'').trim(),90):'';
       keep(f,{o:tkCut(o,90),...(co?{co}:{}),...(sha.get(f)?{h:sha.get(f)}:{})})}
     catch(e){if(e?.git==='nf'){if(!extra.has(f))out[f]={gone:1}}else fail++}
@@ -27532,7 +27551,7 @@ async function tkOwnerCheck(tid){if(TK.ownBusy)return;const d=tkLoad(),p=d.peopl
   let i=0;await Promise.all(Array.from({length:Math.min(12,total)},async()=>{while(i<total)await one(todo[i++])}));
   TK.ownBusy=false;
   if(!Object.keys(out).length&&fl.length)TK.ownMsg='Could not read the repository. Check the link and token under Link GitHub / GitLab.';
-  else{ls.set('amlq-tk-own4-'+tid,{day:new Date().toISOString().slice(0,10),files:out});tkShareSoon(tkLoad(),tid);TK.ownMsg=fail?`${fail} files could not be read (rate limit); they'll be checked again automatically.`:''}
+  else{ls.set('amlq-tk-own5-'+tid,{day:new Date().toISOString().slice(0,10),files:out});tkShareSoon(tkLoad(),tid);TK.ownMsg=fail?`${fail} files could not be read (rate limit); they'll be checked again automatically.`:''}
   if(VIEW==='tracker')trackerPage()}
 async function tkGitGet(g,url){
   const tok=tkGitTok(g),h={Accept:g.gh?'application/vnd.github+json':'application/json'};if(tok)h[g.gh?'Authorization':'PRIVATE-TOKEN']=g.gh?'Bearer '+tok:tok;
@@ -28114,11 +28133,17 @@ app.addEventListener('wheel',e=>{if(!(VIEW==='tracker'&&TK.tab==='map'||VIEW==='
     const lab=app.querySelector('[data-tk="map-zoom"][data-tv="0"]');if(lab)lab.textContent=Math.round(z*100)+'%';
     app.querySelector('[data-tk="map-zoom"][data-tv="-"]')?.toggleAttribute('disabled',z<=.51);app.querySelector('[data-tk="map-zoom"][data-tv="+"]')?.toggleAttribute('disabled',z>=1.49);
     tkPlacePop();clearTimeout(tkZoomT);tkZoomT=setTimeout(()=>ls.set('amlq-tk-mapzoom',TK.mapZoom),300);return}
-  const sc=e.target.closest('.tk-chart');if(!sc||Math.abs(e.deltaX)>Math.abs(e.deltaY))return;
-  const max=sc.scrollWidth-sc.clientWidth;if(max<=0)return;
-  if((e.deltaY<0&&sc.scrollLeft<=0)||(e.deltaY>0&&sc.scrollLeft>=max-1))return;   /* at either end: let the page scroll */
-  e.preventDefault();sc.scrollLeft+=e.deltaY*(e.deltaMode===1?40:1);
+  /* plain wheel: the page scrolls up and down as normal; left/right is by dragging (below) */
 },{passive:false});
+/* Project map chart: hold the mouse wheel (middle button), or hold the left button on an empty spot, and drag to move it in any direction */
+let tkPan=null;
+app.addEventListener('mousedown',e=>{const sc=e.target.closest?.('.tk-chart');if(!sc||!(VIEW==='tracker'||VIEW==='tkview'))return;
+  if(e.button===1||e.button===0&&!e.target.closest('button,a,input,select,textarea,summary,details')){e.preventDefault();   /* stops the browser's own middle-click auto-scroll */
+    tkPan={sc,x:e.clientX,y:e.clientY,l:sc.scrollLeft,t:scrollY,moved:false};sc.classList.add('tk-panning')}});
+addEventListener('mousemove',e=>{if(!tkPan)return;const dx=e.clientX-tkPan.x,dy=e.clientY-tkPan.y;if(Math.abs(dx)+Math.abs(dy)>3)tkPan.moved=true;
+  tkPan.sc.scrollLeft=tkPan.l-dx;scrollTo(scrollX,tkPan.t-dy)});
+addEventListener('mouseup',()=>{if(!tkPan)return;tkPan.sc.classList.remove('tk-panning');tkPan=null});
+app.addEventListener('auxclick',e=>{if(e.button===1&&e.target.closest?.('.tk-chart'))e.preventDefault()});
 app.addEventListener('click',e=>{const z=VIEW==='tracker'&&e.target.closest?.('.tk-drop');if(!z||!tkFsOk()||TK.aiBusy||z.querySelector('input')?.disabled)return;e.preventDefault();
   tkPick('',true).then(async hs=>{const fl=[];for(const h of hs)try{fl.push(await h.getFile())}catch(e){}if(fl.length)tkAddFiles(fl)})});
 app.addEventListener('dragover',e=>{const z=VIEW==='tracker'&&e.target.closest?.('.tk-drop');if(!z||TK.aiBusy)return;e.preventDefault();z.classList.add('over')});
