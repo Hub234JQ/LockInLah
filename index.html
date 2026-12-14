@@ -14866,12 +14866,25 @@ function awCtlUpdate(info){
   if(!AWC.drag&&AWC.d)$('aw-c-seek').value=Math.round(AWC.t/AWC.d*1000);
   $('aw-c-mute').textContent=AWC.muted||!AWC.vol?'🔇':'🔊';
 }
+function awSeekBy(seconds){
+  AWC.t=Math.max(0,Math.min(AWC.d||Infinity,AWC.t+seconds));
+  awYtCmd('seekTo',[AWC.t,true]);
+  awCtlUpdate({});
+}
+document.addEventListener('keydown',event=>{
+  if(event.defaultPrevented||event.altKey||event.ctrlKey||event.metaKey||event.shiftKey||
+     VIEW!=='anime-watch'||!document.getElementById('aw-c-play')||
+     event.target.closest?.('input,textarea,select,[contenteditable], [role="dialog"]')||
+     (event.key!=='ArrowLeft'&&event.key!=='ArrowRight'))return;
+  event.preventDefault();
+  awSeekBy(event.key==='ArrowRight'?10:-10);
+});
 function awBindCtl(){
   const $=id=>document.getElementById(id);if(!$('aw-c-play'))return;
   const toggle=()=>{if(AWC.state===1||AWC.state===3){awYtCmd('pauseVideo');AWC.state=2}else{awYtCmd('playVideo');AWC.state=1}awCtlUpdate({})};
   $('aw-c-play').onclick=toggle;$('aw-hit').onclick=toggle;$('aw-hit').ondblclick=()=>$('aw-c-full').click();
-  $('aw-c-back').onclick=()=>awYtCmd('seekTo',[Math.max(0,AWC.t-10),true]);
-  $('aw-c-fwd').onclick=()=>awYtCmd('seekTo',[Math.min(AWC.d||1e9,AWC.t+10),true]);
+  $('aw-c-back').onclick=()=>awSeekBy(-10);
+  $('aw-c-fwd').onclick=()=>awSeekBy(10);
   const sk=$('aw-c-seek');sk.oninput=()=>{AWC.drag=true;if(AWC.d)$('aw-c-time').textContent=awFmt(sk.value/1000*AWC.d)+' / '+awFmt(AWC.d)};
   sk.onchange=()=>{AWC.drag=false;if(AWC.d){AWC.t=sk.value/1000*AWC.d;awYtCmd('seekTo',[AWC.t,true])}};
   const vo=$('aw-c-vol');vo.value=AWC.muted?0:AWC.vol;vo.oninput=()=>{AWC.vol=+vo.value;awYtCmd('setVolume',[AWC.vol]);if(AWC.vol){awYtCmd('unMute');AWC.muted=false}awCtlUpdate({})};
@@ -15639,12 +15652,12 @@ function awPlayerHTML(m){
   if(AW.streamMode==='episode'&&AW.streamUrl){
     return `<div class="aw-player"><video id="aw-episode-video" controls playsinline autoplay preload="metadata"></video></div>`;
   }else if(AW.streamMode==='yt'&&(AW.ytId||AW.ytList)){
-    const src=AW.ytList?`https://www.youtube.com/embed/videoseries?list=${encodeURIComponent(AW.ytList)}`:`https://www.youtube.com/embed/${encodeURIComponent(AW.ytId)}?rel=0&autoplay=1&controls=0&disablekb=1&iv_load_policy=3&playsinline=1&fs=0&cc_load_policy=1&cc_lang_pref=en&enablejsapi=1&origin=${encodeURIComponent(location.origin)}${(awPos(AW.ytId).t|0)>15&&awPos(AW.ytId).t<awPos(AW.ytId).d-30?'&start='+((awPos(AW.ytId).t|0)-5):''}`;
+    const src=AW.ytList?`https://www.youtube.com/embed/videoseries?list=${encodeURIComponent(AW.ytList)}&rel=0`:`https://www.youtube.com/embed/${encodeURIComponent(AW.ytId)}?rel=0&autoplay=1&controls=0&disablekb=1&iv_load_policy=3&playsinline=1&fs=0&cc_load_policy=1&cc_lang_pref=en&enablejsapi=1&origin=${encodeURIComponent(location.origin)}${(awPos(AW.ytId).t|0)>15&&awPos(AW.ytId).t<awPos(AW.ytId).d-30?'&start='+((awPos(AW.ytId).t|0)-5):''}`;
     const own=!AW.ytList;
-    return `<div class="aw-pwrap${own?' aw-own':''}" id="aw-pwrap"><div class="aw-player"><iframe id="aw-yt-frame" onload="awYtListen(this)" src="${src}" title="${esc(m?.title||'YouTube')} player" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>${own?'<button type="button" class="aw-hit" id="aw-hit" aria-label="Play or pause"></button>':''}</div>${own?`<div class="aw-ctl" role="group" aria-label="Video controls">
+    return `<div class="aw-pwrap${own?' aw-own':''}" id="aw-pwrap"><div class="aw-player"><iframe id="aw-yt-frame" ${own?'tabindex="-1"':''} onload="awYtListen(this)" src="${src}" title="${esc(m?.title||'YouTube')} player" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>${own?'<button type="button" class="aw-hit" id="aw-hit" aria-label="Play or pause"></button>':''}</div>${own?`<div class="aw-ctl" role="group" aria-label="Video controls">
       <button type="button" id="aw-c-play" aria-label="Play or pause">⏸</button>
-      <button type="button" id="aw-c-back" aria-label="Back 10 seconds">−10</button>
-      <button type="button" id="aw-c-fwd" aria-label="Forward 10 seconds">+10</button>
+      <button type="button" id="aw-c-back" aria-label="Back 10 seconds" aria-keyshortcuts="ArrowLeft">−10</button>
+      <button type="button" id="aw-c-fwd" aria-label="Forward 10 seconds" aria-keyshortcuts="ArrowRight">+10</button>
       <span id="aw-c-time" class="aw-c-time">0:00 / 0:00</span>
       <input type="range" id="aw-c-seek" min="0" max="1000" value="0" step="1" aria-label="Seek">
       <button type="button" id="aw-c-cc" aria-label="Subtitles" aria-pressed="true">CC</button>
