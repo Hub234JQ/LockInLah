@@ -4937,14 +4937,15 @@ let GMODEL=null,GTRY='',AINAME='Claude';const GPKEY='amlq-gemini-model';
 const UKEY='amlq-usage';
 const ptDay=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/Los_Angeles'}).format(new Date());
 function usage(){const u=ls.get(UKEY,null);return u&&u.day===ptDay()?u:{day:ptDay(),m:{}}}
-function useCount(m,limited){const u=usage();const e=u.m[m]||(u.m[m]={n:0});if(limited)e.lim=Date.now();else e.n++;ls.set(UKEY,u);if(!limited)pBump(provOf(m))}
+function useCount(m,limited){const u=usage();const e=u.m[m]||(u.m[m]={n:0});if(limited)e.lim=Date.now();else e.n++;ls.set(UKEY,u);if(!limited&&provOf(m)!=='openrouter')pBump(provOf(m))}
 /* per-AI counts for "AI today". OpenRouter's free daily limit resets at midnight UTC, Google's at midnight Pacific time */
 const PUKEY='amlq-usage-p',OR_FREE_DAY=50;
 const utcDay=()=>new Date().toISOString().slice(0,10);
 const provOf=m=>GMODELS.includes(m)?'gemini':/^claude-/.test(m)?'claude':String(m).includes('/')?'openrouter':'openai';
 const pDay=p=>p==='openrouter'?utcDay():ptDay();
 function pUse(p){const a=ls.get(PUKEY,{})[p];return a&&a.day===pDay(p)?a:{day:pDay(p),n:0}}
-function pBump(p,lim){const all=ls.get(PUKEY,{}),a=pUse(p);if(lim)a.lim=Date.now();else a.n++;all[p]=a;ls.set(PUKEY,all)}
+function pBump(p,lim,rem){const all=ls.get(PUKEY,{}),a=pUse(p);if(lim)a.lim=Date.now();else a.n++;if(rem!=null&&rem>=0){a.n=Math.max(a.n,OR_FREE_DAY-rem);if(rem===0)a.lim=Date.now()}all[p]=a;ls.set(PUKEY,all);setTimeout(aiRingsRefresh,0)}
+function aiRingsRefresh(){try{const t=document.createElement('div');t.innerHTML=aiTodayHTML(true);const ring=t.querySelector('.ai-today-ring'),st=t.querySelector('#ai-today-title + p');document.querySelectorAll('.ai-today-ring').forEach(r=>r.style.setProperty('--ai-fill',ring?.style.getPropertyValue('--ai-fill')||'0%'));document.querySelectorAll('#ai-today-title + p').forEach(p=>{if(st)p.innerHTML=st.innerHTML})}catch{}}
 function resetIn(){const p=Object.fromEntries(new Intl.DateTimeFormat('en-GB',{timeZone:'America/Los_Angeles',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}).formatToParts(new Date()).map(x=>[x.type,x.value]));
   const left=(86400-((+p.hour%24)*3600+(+p.minute)*60+(+p.second)))*1000,at=new Date(Date.now()+left);
   return {at:at.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}),h:Math.floor(left/3600000),m:Math.floor(left%3600000/60000)}}
@@ -5084,6 +5085,7 @@ function makeOpenAI(key,pv='openai'){
       catch(e){clearTimeout(tm);signal?.throwIfAborted();const code=e&&e.name==='AbortError'?'timeout':'network';if(!json&&m!==list[list.length-1]){last={status:code};if(code==='timeout')busy=true;continue}const er=new Error(code);er.code=code;throw er}
       clearTimeout(tm);
       let msg='';if(!r.ok){try{msg=(await r.json()).error.message||''}catch(e){}}
+      if(pv==='openrouter'&&/:free$/.test(m)){const h=r.headers.get('x-ratelimit-remaining'),lim=r.headers.get('x-ratelimit-limit');pBump('openrouter',false,h!=null&&(+lim||0)>=OR_FREE_DAY/2?+h:null)}
       if(r.status===429&&pv==='openrouter'&&/per-day|per day|daily/i.test(msg))pBump('openrouter',true);
       if(r.status===404||(r.status===400&&/model/i.test(msg))||r.status>=500||(FREE&&r.status===429&&m!==list[list.length-1])){last=r;busy=r.status>=500||r.status===429;continue}
       if(!r.ok){const er=new Error('openai '+r.status);er.code=r.status===429?(/quota|billing/i.test(msg)?'error':'rate_limited'):(r.status===401||r.status===403?'bad_key':'error');er.detail=NM+' error '+r.status+(msg?': '+msg.slice(0,160):'');throw er}
