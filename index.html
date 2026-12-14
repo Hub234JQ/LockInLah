@@ -27007,8 +27007,8 @@ function tkMapHTML(d,p,ai){
   const coV=f=>!!(oc&&oc[f]&&!oc[f].gone&&!ocV(f)&&tkCoIs(oc[f],nm));
   const cls=f=>{const x=files.get(f),v=ocV(f);if(allP&&OC&&!(sel&&sel.has(f)))return noOwn(onm(f))?'o':'c';if(coV(f)&&!(sel&&sel.has(f)))return 't';return sel&&sel.has(f)?'s':v===false?'o':v||ck.has(x.c)?'c':v||[...x.p].some(k=>ck.has(k))?'t':'o'};
   const isC=f=>ocV(f)===true||ocV(f)===null&&ck.has(files.get(f).c),isT=f=>ocV(f)!==false&&!isC(f)&&(ocV(f)||[...files.get(f).chg].some(k=>ck.has(k))),isO=f=>{if(coV(f))return false;const v=ocV(f);return v===null?![...files.get(f).p].some(k=>ck.has(k)):!v};
-  if(TK.mapOnly!=='all')TK.mapOnly='';
-  const meMode=ck===ownK&&VIEW!=='tkview',mq=TK.mapQ.trim().toLowerCase(),keep=f=>mq?f.toLowerCase().includes(mq):sel?sel.has(f):TK.mapOnly==='all'||!isO(f);
+  if(TK.mapOnly!=='all'&&TK.mapOnly!=='co')TK.mapOnly='';
+  const meMode=ck===ownK&&VIEW!=='tkview',mq=TK.mapQ.trim().toLowerCase(),hasCo=f=>!!(OC?.files?.[f]?.co&&!OC.files[f].gone),coOnly=TK.mapOnly==='co'&&!!OC,keep=f=>mq?f.toLowerCase().includes(mq):sel?sel.has(f):coOnly?(allP?hasCo(f):coV(f)):TK.mapOnly==='all'||!isO(f);
   const mineN=a=>a.filter(f=>cls(f)!=='o').length;
   const every=[...files.keys()].sort(),all=every,touched=all.filter(f=>!isO(f)),created=all.filter(isC);
   const tops={};for(const f of touched){const t=f.includes('/')?f.split('/')[0]+'/':f;tops[t]=(tops[t]||0)+1}const busy=Object.entries(tops).sort((a,b)=>b[1]-a[1])[0];
@@ -27019,13 +27019,14 @@ function tkMapHTML(d,p,ai){
     <span class="tk-vtog" role="group" aria-label="Map view"><button type="button" data-tk="map-view" data-tv="list" aria-pressed="${TK.mapView!=='chart'}">List</button><button type="button" data-tk="map-view" data-tv="chart" aria-pressed="${TK.mapView==='chart'}">Chart</button></span>${TK.mapView==='chart'?`<button type="button" class="chip" data-tk="map-fold2">${TK.mapFold?'⊞ Open subfolders':'⊟ Fold subfolders'}</button>`:''}<span class="tk-zoom" role="group" aria-label="Zoom"><button type="button" class="chip" data-tk="map-zoom" data-tv="-" aria-label="Zoom out"${TK.mapZoom<=.51?' disabled':''}>−</button><button type="button" class="chip" data-tk="map-zoom" data-tv="0" title="Reset zoom">${Math.round(TK.mapZoom*100)}%</button><button type="button" class="chip" data-tk="map-zoom" data-tv="+" aria-label="Zoom in"${TK.mapZoom>=1.49?' disabled':''}>+</button></span></div>
     <div class="tk-own">${allP?`<p class="tk-ownsum"><b>${all.length}</b> files from the whole team</p><p class="mut tk-ownsub">${OC?'Owner: ':'Made by '}${(()=>{const by=new Map();for(const f of every){const n=OC?onm(f):names.get(files.get(f).c);by.set(n,(by.get(n)||0)+1)}return [...by].sort((a,b)=>b[1]-a[1]).map(([n,c])=>esc(n)+' ('+c+')').join(', ')})()}</p>`:`<p class="tk-ownsum"><b>${created.length} of ${all.length}</b> files are ${meMode?'yours':esc(who)+'’s'} <span class="mut">(${Math.round(created.length/all.length*100)}%)</span>${oc?` <span class="mut">· co-own <b>${all.filter(coV).length}</b> more</span>`:''}</p><p class="mut tk-ownsub">${[!oc&&touched.length>created.length?`${meMode?'You':esc(who)} also changed ${touched.length-created.length} made by others`:'',every.filter(isO).length?`${every.filter(isO).length} ${every.filter(isO).length===1?'belongs':'belong'} to others`:'Nothing belongs to others'].filter(Boolean).join(' · ')}</p>`}
     ${repoOk&&!sel&&!allP&&(TK.ownBusy||TK.ownMsg||oc)?`<p class="tk-ownchk mut">${TK.ownBusy?`<span class="tk-ownmsg">${esc(TK.ownMsg||'Reading owner lines…')}</span>`:TK.ownMsg?esc(TK.ownMsg):`Counted by each file's <b>Owner:</b> line in the repo, checked automatically.`}</p>`:''}
-    ${sel?`<p class="tk-ownstep">Showing the <b>${sel.size}</b> ${sel.size===1?'file':'files'} in the chosen step. <button type="button" class="chip" data-tk="map-clear">✕ Back to ${meMode?'my':esc(who)+'’s'} files</button></p>`:allP?'':`<span class="tk-vtog tk-ownsw" role="group" aria-label="Which files to show"><button type="button" data-tk="map-only" data-tv="" aria-pressed="${TK.mapOnly!=='all'}">${meMode?'Only mine':'Only '+esc(who)+'’s'} (${touched.length})</button><button type="button" data-tk="map-only" data-tv="all" aria-pressed="${TK.mapOnly==='all'}">All files (${all.length})</button></span>`}</div>
+    ${sel?`<p class="tk-ownstep">Showing the <b>${sel.size}</b> ${sel.size===1?'file':'files'} in the chosen step. <button type="button" class="chip" data-tk="map-clear">✕ Back to ${meMode?'my':esc(who)+'’s'} files</button></p>`:allP?(OC?`<span class="tk-vtog tk-ownsw" role="group" aria-label="Which files to show"><button type="button" data-tk="map-only" data-tv="all" aria-pressed="${!coOnly}">All files (${all.length})</button><button type="button" data-tk="map-only" data-tv="co" aria-pressed="${coOnly}">🤝 Co-owned (${all.filter(hasCo).length})</button></span>`:''):`<span class="tk-vtog tk-ownsw" role="group" aria-label="Which files to show"><button type="button" data-tk="map-only" data-tv="" aria-pressed="${!TK.mapOnly}">${meMode?'Only mine':'Only '+esc(who)+'’s'} (${touched.length})</button>${OC?`<button type="button" data-tk="map-only" data-tv="co" aria-pressed="${coOnly}">🤝 Co-owned (${all.filter(coV).length})</button>`:''}<button type="button" data-tk="map-only" data-tv="all" aria-pressed="${TK.mapOnly==='all'}">All files (${all.length})</button></span>`}</div>
     <div class="tk-mapgrid${TK.mapView==='chart'?' wide':''}"><div class="tk-zoomed" style="zoom:${TK.mapZoom}">`;
   const root=tkNest(all.filter(keep));
-  const card=f=>{const k=cls(f);return `<li><button type="button" class="tk-oc ${k}${f===TK.mapSel?' on':''}" data-tk="map-file" data-tv="${esc(f)}">${esc(f.split('/').pop())}<small>${esc(OC?onm(f):names.get(files.get(f).c)||'')}</small></button></li>`};
+  const card=f=>{const k=cls(f);return `<li><button type="button" class="tk-oc ${k}${f===TK.mapSel?' on':''}" data-tk="map-file" data-tv="${esc(f)}">${esc(f.split('/').pop())}<small>${esc(OC?onm(f)+(coOnly&&hasCo(f)?' + '+OC.files[f].co.replace(/\([^()]*\)/g,'').split(/[,;]/)[0].trim():''):names.get(files.get(f).c)||'')}</small></button></li>`};
   if(TK.mapView!=='chart'){
-    const ownerOf=f=>{const x=files.get(f);if(coV(f))return 'Co-owner · '+onm(f);if(OC)return onm(f);return names.get(x.c)||'—'};
-    const coF=oc&&!allP&&!sel&&!mq?all.filter(coV).sort():[],coS=new Set(coF);
+    const coHead=f=>OC.files[f].co.replace(/\([^()]*\)/g,'').split(/[,;]/)[0].trim();
+    const ownerOf=f=>{const x=files.get(f);if(coOnly&&hasCo(f))return onm(f)+' + '+coHead(f);if(coV(f))return 'Co-owner · '+onm(f);if(OC)return onm(f);return names.get(x.c)||'—'};
+    const split=oc&&!allP&&!sel&&!mq&&!TK.mapOnly,coF=split?all.filter(coV).sort():[],coS=new Set(coF);
     const rootN=tkNest(all.filter(f=>keep(f)&&!coS.has(f)));
     const cnt=path=>{const inAll=all.filter(f=>f.startsWith(path+'/'));return allP?tkPlural(inAll.length,'file'):inAll.filter(isC).length+' of '+inAll.length+' '+(meMode?'yours':esc(who)+'’s')};
     const row=f=>{const k=cls(f);return `<li><button type="button" class="tk-orow ${k}${f===TK.mapSel?' on':''}" data-tk="map-file" data-tv="${esc(f)}"><span class="fn">${esc(f.split('/').pop())}</span><span class="tk-obadge ${allP&&k!=='s'?(ownK.has(files.get(f).c)?'c':'t'):k}">${esc(ownerOf(f))}</span></button></li>`};
@@ -27033,7 +27034,7 @@ function tkMapHTML(d,p,ai){
     const parts=[...(rootN.f.length?[`<section class="tk-og"><h4><span>Top level</span><span class="mut">${tkPlural(rootN.f.length,'file')}</span></h4><ul>${rootN.f.slice().sort().map(row).join('')}</ul></section>`]:[]),...[...rootN.d.keys()].sort().map(k=>grp(rootN.d.get(k),k,0))];
     if(mq)h+=`<p class="tk-filtered">Showing only files matching “<b>${esc(TK.mapQ)}</b>”. <button type="button" class="chip" data-tk="map-qclear">✕ Show all</button></p>`;
     const ownN=all.filter(isC).length,yo=meMode?'you':esc(who);
-    if(oc&&!allP&&!sel&&!mq)h+=`<div class="tk-own-list"><h3 class="tk-osec">✅ Owned by ${yo} <span class="mut">(${ownN})</span></h3>${parts.join('')||'<p class="mut">None.</p>'}
+    if(split)h+=`<div class="tk-own-list"><h3 class="tk-osec">✅ Owned by ${yo} <span class="mut">(${ownN})</span></h3>${parts.join('')||'<p class="mut">None.</p>'}
       <h3 class="tk-osec">🤝 Co-owned by ${yo} <span class="mut">(${coF.length})</span></h3>${coF.length?`<section class="tk-og"><ul>${coF.map(f=>`<li><button type="button" class="tk-orow t${f===TK.mapSel?' on':''}" data-tk="map-file" data-tv="${esc(f)}"><span class="fn">${esc(f)}</span><span class="tk-obadge t">Owner: ${esc(onm(f))}</span></button></li>`).join('')}</ul></section>`:'<p class="mut">None. A file is co-owned when its <b>Co-owner:</b> line names '+yo+'.</p>'}</div>`;
     else h+=parts.length?`<div class="tk-own-list">${parts.join('')}</div>`:'<p class="mut">No files to show.</p>';
   }else{
@@ -27244,7 +27245,7 @@ function tkViewPage(){
 }
 app.addEventListener('click',e=>{if(VIEW!=='tkview')return;
   const m=e.target.closest?.('[data-tk^="map-"]');if(m&&app.contains(m)){e.preventDefault();const a=m.dataset.tk,v=m.dataset.tv||'';
-    if(a==='map-view')TK.mapView=v==='chart'?'chart':'list';else if(a==='map-only'){TK.mapOnly=v==='all'?'all':'';TK.mapSel=''}
+    if(a==='map-view')TK.mapView=v==='chart'?'chart':'list';else if(a==='map-only'){TK.mapOnly=v==='all'||v==='co'?v:'';TK.mapSel=''}
     else if(a==='map-zoom'){TK.mapZoom=v==='0'?1:Math.min(1.5,Math.max(.5,Math.round((TK.mapZoom+(v==='+'?.1:-.1))*10)/10))}
     else if(a==='map-dir'){TK.mapDir=TK.mapDir===v?'':v;TK.mapSel=''}else if(a==='map-who'){TK.mapStep=v;TK.mapSel='';TK.mapPath='';TK.mapDir=''}
     else if(a==='map-fold2')TK.mapFold=!TK.mapFold;else if(a==='map-qclear')TK.mapQ='';else if(a==='map-clear'){TK.mapStep='';TK.mapSel=''}
@@ -28027,7 +28028,7 @@ function trackerAction(a,v,b){
   if(a==='map-view'){TK.mapView=v==='chart'?'chart':'list';return redraw()}
   if(a==='map-fold'){app.querySelectorAll('.tk-tree details').forEach(x=>x.open=v==='open');return}
   if(a==='list-fold'){const f=new Set(tkArr(ls.get('amlq-tracker-fold',[])));f.has(v)?f.delete(v):f.add(v);ls.set('amlq-tracker-fold',[...f]);redraw();app.querySelector(`[data-tk="list-fold"][data-tv="${CSS.escape(v)}"]`)?.focus();return}
-  if(a==='map-only'){TK.mapOnly=v==='all'?'all':'';TK.mapSel='';redraw();app.querySelector(`[data-tk="map-only"][data-tv="${CSS.escape(v)}"]`)?.focus();return}
+  if(a==='map-only'){TK.mapOnly=v==='all'||v==='co'?v:'';TK.mapSel='';redraw();app.querySelector(`[data-tk="map-only"][data-tv="${CSS.escape(v)}"]`)?.focus();return}
   if(a==='ask-clear'){if(TK.replies[v]?.busy)return;delete TK.replies[v];tkReplyDraw(v);return}
   if(a==='map-zoom'){TK.mapZoom=v==='0'?1:Math.min(1.5,Math.max(.5,Math.round((TK.mapZoom+(v==='+'?.1:-.1))*10)/10));ls.set('amlq-tk-mapzoom',TK.mapZoom);return redraw()}
   if(a==='map-dir'){TK.mapDir=TK.mapDir===v?'':v;TK.mapSel='';redraw();app.querySelector('.tk-finfo')?.scrollIntoView({block:'nearest'});return}
