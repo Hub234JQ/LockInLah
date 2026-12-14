@@ -2449,15 +2449,24 @@ h3 small.mut{font-size:13px;font-weight:600;margin-left:6px}
 .aw-player{width:100%;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:#000;border:1px solid var(--line)}
 .aw-own .aw-player{position:relative;border-radius:14px 14px 0 0}.aw-own .aw-player iframe{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .aw-hit{position:absolute;inset:0;background:transparent;border:0;cursor:pointer;z-index:2;display:grid;place-items:center;color:#fff;font-size:0}
-.aw-hit.paused{background:#000;font-size:56px}.aw-hit.paused::after{content:'▶';display:grid;place-items:center;width:84px;height:84px;border-radius:50%;background:rgba(244,63,94,.9);font-size:34px;padding-left:6px}
+.aw-hit.paused::after{content:'▶';display:grid;place-items:center;width:64px;height:64px;border-radius:50%;background:#191b23d9;border:1px solid #ffffff48;box-shadow:0 4px 18px #0008;font-size:24px;text-indent:3px}
 #aw-c-cc.on{background:#f43f5e;border-color:#f43f5e;color:#fff}.aw-ctl .aw-quality{padding-inline:10px}
 .aw-control-switch{padding:6px 0}.aw-control-switch .chip{min-height:34px;margin:0}
-.aw-ctl{display:flex;align-items:center;gap:8px;padding:8px 10px;background:#0b0c10;border:1px solid var(--line);border-top:0;border-radius:0 0 14px 14px;flex-wrap:wrap}
-.aw-ctl button{background:transparent;border:1px solid var(--line);color:inherit;border-radius:8px;min-width:40px;height:34px;font-size:14px;cursor:pointer}
-.aw-ctl button:hover{background:rgba(255,255,255,.08)}.aw-c-time{font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap}
-#aw-c-seek{flex:1;min-width:120px;accent-color:#f43f5e}#aw-c-vol{width:80px;accent-color:#f43f5e}
+.aw-ctl{display:grid;gap:5px;padding:8px 12px 11px;background:#111319;color:#f3f4f8;border:1px solid var(--line);border-top:0;border-radius:0 0 14px 14px}
+.aw-ctl-seek,.aw-ctl-actions,.aw-ctl-group{display:flex;align-items:center;gap:8px;min-width:0}
+.aw-ctl-actions{justify-content:space-between;flex-wrap:wrap;row-gap:6px}
+.aw-ctl-group{gap:4px}
+.aw-ctl button{background:none;border:1px solid transparent;color:inherit;border-radius:8px;min-width:42px;height:42px;padding:0 7px;font-size:13px;font-weight:600;cursor:pointer}
+.aw-ctl button:hover{background:#ffffff12}
+.aw-ctl button:focus-visible,.aw-ctl input:focus-visible{outline:2px solid #c9d8ff;outline-offset:2px}
+.aw-ctl #aw-c-play{background:#2c3240;font-size:17px}
+.aw-ctl .aw-quality{border-color:#ffffff30;padding-inline:10px}
+.aw-c-time{font-size:12px;color:#c9cedb;font-variant-numeric:tabular-nums;white-space:nowrap}
+#aw-c-seek,#aw-c-vol{accent-color:#f43f5e;margin:0;cursor:pointer}
+#aw-c-seek{flex:1;min-width:0;height:24px}
+#aw-c-vol{width:76px}
 .aw-pwrap:fullscreen{background:#000;display:flex;flex-direction:column}.aw-pwrap:fullscreen .aw-player{flex:1;aspect-ratio:auto;border-radius:0;border:0}.aw-pwrap:fullscreen .aw-ctl{border-radius:0}
-@media(max-width:600px){#aw-c-vol{display:none}.aw-ctl{gap:6px}.aw-ctl button{min-width:36px}}
+@media(max-width:600px){#aw-c-vol{display:none}.aw-ctl{padding-inline:8px}.aw-ctl button{min-width:36px}.aw-ctl .aw-quality{padding-inline:7px}}
 .aw-player iframe,.aw-player video{width:100%;height:100%;border:0;display:block}
 .aw-eps{display:grid;grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:6px;margin-top:8px}
 .aw-eps button{min-height:36px;padding:6px 8px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:600 13px/1 inherit;cursor:pointer}
@@ -14860,12 +14869,19 @@ function awCtlUpdate(info){
   if(typeof info.currentTime==='number')AWC.t=info.currentTime;if(info.duration)AWC.d=info.duration;if(typeof info.playerState==='number')AWC.state=info.playerState;
   if(typeof info.volume==='number')AWC.vol=info.volume;if(typeof info.muted==='boolean')AWC.muted=info.muted;
   const $=id=>document.getElementById(id);if(!$('aw-c-play'))return;
-  $('aw-c-play').textContent=AWC.state===1||AWC.state===3?'⏸':'▶';
+  const playing=AWC.state===1||AWC.state===3;
+  const play=$('aw-c-play');
+  play.textContent=playing?'⏸':'▶';
+  play.title=playing?'Pause':'Play';
+  play.setAttribute('aria-label',play.title);
   $('aw-hit')?.classList.toggle('paused',AWC.state===2||AWC.state===0);
   const cc=$('aw-c-cc');if(cc){cc.setAttribute('aria-pressed',AWC.cc);cc.classList.toggle('on',AWC.cc)}
   $('aw-c-time').textContent=awFmt(AWC.t)+' / '+awFmt(AWC.d);
   if(!AWC.drag&&AWC.d)$('aw-c-seek').value=Math.round(AWC.t/AWC.d*1000);
-  $('aw-c-mute').textContent=AWC.muted||!AWC.vol?'🔇':'🔊';
+  const mute=$('aw-c-mute'),silent=AWC.muted||!AWC.vol;
+  mute.textContent=silent?'🔇':'🔊';
+  mute.title=silent?'Unmute':'Mute';
+  mute.setAttribute('aria-label',mute.title);
 }
 function awSeekBy(seconds){
   AWC.t=Math.max(0,Math.min(AWC.d||Infinity,AWC.t+seconds));
@@ -15661,16 +15677,24 @@ function awPlayerHTML(m){
     const src=AW.ytList?`https://www.youtube.com/embed/videoseries?list=${encodeURIComponent(AW.ytList)}&rel=0`:
       `https://www.youtube.com/embed/${encodeURIComponent(AW.ytId)}?rel=0&autoplay=${resume?.paused?0:1}&controls=${own?0:1}&disablekb=${own?1:0}&iv_load_policy=3&playsinline=1&fs=${own?0:1}&cc_load_policy=${AWC.cc?1:0}&cc_lang_pref=en&enablejsapi=1&origin=${encodeURIComponent(location.origin)}${start>0?'&start='+start:''}`;
     return `<div class="aw-pwrap${own?' aw-own':''}" id="aw-pwrap"><div class="aw-player"><iframe id="aw-yt-frame" ${own?'tabindex="-1"':''} onload="awYtListen(this)" src="${src}" title="${esc(m?.title||'YouTube')} player" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>${own?'<button type="button" class="aw-hit" id="aw-hit" aria-label="Play or pause"></button>':''}</div>${own?`<div class="aw-ctl" role="group" aria-label="Video controls">
-      <button type="button" id="aw-c-play" aria-label="Play or pause">⏸</button>
-      <button type="button" id="aw-c-back" aria-label="Back 10 seconds" aria-keyshortcuts="ArrowLeft">−10</button>
-      <button type="button" id="aw-c-fwd" aria-label="Forward 10 seconds" aria-keyshortcuts="ArrowRight">+10</button>
-      <span id="aw-c-time" class="aw-c-time">0:00 / 0:00</span>
-      <input type="range" id="aw-c-seek" min="0" max="1000" value="0" step="1" aria-label="Seek">
-      <button type="button" id="aw-c-cc" aria-label="Subtitles" aria-pressed="true">CC</button>
-      <button type="button" class="aw-quality" data-a="aw-control-mode" title="Use YouTube settings to choose video quality">Quality</button>
-      <button type="button" id="aw-c-mute" aria-label="Mute">🔊</button>
-      <input type="range" id="aw-c-vol" min="0" max="100" value="100" aria-label="Volume">
-      <button type="button" id="aw-c-full" aria-label="Full screen">⛶</button></div>`:''}
+      <div class="aw-ctl-seek">
+        <input type="range" id="aw-c-seek" min="0" max="1000" value="0" step="1" aria-label="Seek">
+        <span id="aw-c-time" class="aw-c-time">0:00 / 0:00</span>
+      </div>
+      <div class="aw-ctl-actions">
+        <div class="aw-ctl-group" role="group" aria-label="Playback">
+          <button type="button" id="aw-c-play" aria-label="Pause" title="Pause">⏸</button>
+          <button type="button" id="aw-c-back" aria-label="Back 10 seconds" aria-keyshortcuts="ArrowLeft" title="Back 10 seconds (←)">−10</button>
+          <button type="button" id="aw-c-fwd" aria-label="Forward 10 seconds" aria-keyshortcuts="ArrowRight" title="Forward 10 seconds (→)">+10</button>
+        </div>
+        <div class="aw-ctl-group" role="group" aria-label="Audio and display">
+          <button type="button" id="aw-c-cc" aria-label="Subtitles" aria-pressed="true" title="Subtitles">CC</button>
+          <button type="button" class="aw-quality" data-a="aw-control-mode" title="Use YouTube settings to choose video quality">Quality</button>
+          <button type="button" id="aw-c-mute" aria-label="Mute" title="Mute">🔊</button>
+          <input type="range" id="aw-c-vol" min="0" max="100" value="100" aria-label="Volume">
+          <button type="button" id="aw-c-full" aria-label="Full screen" title="Full screen">⛶</button>
+        </div>
+      </div></div>`:''}
       ${AW.ytList||own?'':`<div class="aw-control-switch"><button type="button" class="chip" data-a="aw-control-mode">Use simple controls</button></div>`}</div>`;
   }else if(AW.streamMode==='clip'&&AW.streamUrl){
     return `<div class="aw-player"><video id="aw-video" src="${esc(AW.streamUrl)}" controls playsinline autoplay></video></div>`;
