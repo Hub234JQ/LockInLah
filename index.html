@@ -26990,6 +26990,8 @@ function tkMapHTML(d,p,ai){
   const tid=M.top.id,repoOk=!!tkRepo(d,p),OC=VIEW==='tkview'?(TKV.data?.own?{day:'',files:TKV.data.own}:null):repoOk?ls.get('amlq-tk-own4-'+tid,null):null,today=new Date().toISOString().slice(0,10);
   const stale=VIEW!=='tkview'&&repoOk&&(!OC||OC.day!==today||[...files.keys()].some(f=>!OC.files[f])),tryK=tid+':'+today+':'+files.size;
   if(stale&&!TK.ownBusy&&!TK.ownTried.has(tryK)){TK.ownTried.add(tryK);setTimeout(()=>tkOwnerCheck(tid),0)}
+  /* first read (nothing saved yet): wait for the Owner lines instead of showing guesses from the steps */
+  if(!OC&&repoOk&&VIEW!=='tkview'&&(TK.ownBusy||!TK.ownMsg))return `<section class="zone tk-map tk-maploading" aria-busy="true"><p class="tk-ownsum">Reading who owns each file…</p><p class="mut" style="margin:6px 0 0"><span class="tk-ownmsg">${esc(TK.ownMsg||'Reading owner lines…')}</span></p><p class="mut" style="margin:6px 0 0;font-size:13px">The map appears when every file's <b>Owner:</b> line has been read. This happens once a day.</p></section>`;
   const nm=allP?'':ck===ownK?tkShort(p.name):ck.size===1?names.get([...ck][0])||'':'',oc=OC&&nm?OC.files:null;
   /* every repo file with an Owner line joins the map (so the total is the same for everyone); its maker is the person the line names */
   if(OC){const ppl=[...names.entries()];for(const [f,v] of Object.entries(OC.files))if(v.x&&v.o&&!files.has(f)){let k=(ppl.find(([,n])=>tkOwnIs(v,f,n))||[])[0];
@@ -27498,25 +27500,37 @@ function tkCoIs(v,nm){const me=String(nm||'').toLowerCase().trim();if(!me||!v?.c
 function tkOwnIs(v,f,nm){const me=String(nm||'').toLowerCase().trim(),me2=me.replace(/\s+/g,'');if(!me)return false;
   if(v.o){const head=v.o.split(/[(.;,]|\s[-–]\s|\s(?:with|from|based on)\s/i)[0].toLowerCase();return head.includes(me)||head.replace(/\s+/g,'').includes(me2)}
   return f.toLowerCase().replace(/[^a-z0-9]/g,'').includes(me2)}
-async function tkOwnerCheck(tid){if(TK.ownBusy)return;const d=tkLoad(),p=d.people.find(x=>x.id===tid);if(!p)return;const g=tkGitInfo(tkRepo(d,p));if(!g)return;
-  let fl=[...tkMapData(d,p).files.keys()].slice(0,250);const out={};let done=0,gone=0,fail=0;
+async function tkOwnerCheck(tid){if(TK.ownBusy)return;const d=tkLoad(),p=d.people.find(x=>x.id===tid);if(!p)return;
+  const g=[p,...tkKids(d,p)].map(x=>tkGitInfo(tkRepo(d,x))).find(Boolean);if(!g)return;
+  const prev=ls.get('amlq-tk-own4-'+tid,null)?.files||{};
+  let fl=[...tkMapData(d,p).files.keys()].slice(0,250);const out={};let done=0,fail=0;
   TK.ownBusy=true;TK.ownMsg='Reading owner lines…';trackerPage();
   let ref='main';if(!g.gh){try{ref=(await tkGitGet(g,g.api)).default_branch||'main'}catch(e){}}
-  /* also look at every other text file in the repo, so owned files that no step mentions still count */
-  const extra=new Set();try{let tree=[];
+  /* one listing of the whole repo: every file's content id (sha). A file whose sha is unchanged since the last read is not read again */
+  const extra=new Set(),sha=new Map();let treeOk=false;try{let tree=[];
     if(g.gh)tree=tkArr((await tkGitGet(g,g.api+'/git/trees/HEAD?recursive=1')).tree);
     else for(let pg=1;pg<=15;pg++){const r=tkArr(await tkGitGet(g,g.api+'/repository/tree?recursive=true&per_page=100&page='+pg+'&ref='+encodeURIComponent(ref)));tree.push(...r);if(r.length<100)break}
-    const have=new Set(fl);for(const t of tree){const f=t.path||'';if(t.type!=='blob'||have.has(f)||/^(data|landing|simulator\/feed|node_modules|\.git)\//.test(f)||/\.(png|jpe?g|gif|svg|ico|pdf|zip|gz|parquet|csv|xlsx?|pkl|joblib|db|sqlite|lock|woff2?)$/i.test(f)||/(^|\/)\.env/.test(f))continue;extra.add(f)}
+    for(const t of tree)if(t.type==='blob')sha.set(t.path,t.sha||t.id||'');treeOk=sha.size>0;
+    const have=new Set(fl);for(const f of sha.keys()){if(have.has(f)||/^(data|landing|simulator\/feed|node_modules|\.git)\//.test(f)||/\.(png|jpe?g|gif|svg|ico|pdf|zip|gz|parquet|csv|xlsx?|pkl|joblib|db|sqlite|lock|woff2?)$/i.test(f)||/(^|\/)\.env/.test(f))continue;extra.add(f)}
     fl=[...fl,...[...extra].slice(0,Math.max(0,450-fl.length))]}catch(e){}
-  const one=async f=>{try{const x=await tkGitGet(g,g.gh?g.api+'/contents/'+f.split('/').map(encodeURIComponent).join('/'):g.api+'/repository/files/'+encodeURIComponent(f)+'?ref='+encodeURIComponent(ref));
-      const t=tkB64Text(x.content||''),m=/^[ \t]*(?:#|\/\/|--|>|\*|<!--)?[ \t]*\**owner\**[ \t]*[:=][ \t]*(.+)$/im.exec(t),o=m?m[1].replace(/\*+|-->/g,'').trim():'';
+  const keep=(f,v)=>{if(extra.has(f)){if(v.o)out[f]={...v,x:1}}else out[f]=v};
+  const todo=[];for(const f of fl){
+    if(treeOk&&!sha.has(f)){if(!extra.has(f))out[f]={gone:1};continue}           /* named in a step but not in the repo */
+    const pv=prev[f],h=sha.get(f);if(h&&pv&&pv.h===h&&!pv.gone){const {x,...v}=pv;keep(f,v);continue}
+    todo.push(f)}
+  const total=todo.length;TK.ownMsg=total?`Reading owner lines: 0 of ${total}…`:'Reading owner lines…';
+  const raw=async f=>{const tok=tkGitTok(g),hd={Accept:g.gh?'application/vnd.github.raw':'text/plain'};if(tok)hd[g.gh?'Authorization':'PRIVATE-TOKEN']=g.gh?'Bearer '+tok:tok;
+    const r=await fetch(g.gh?g.api+'/contents/'+f.split('/').map(encodeURIComponent).join('/'):g.api+'/repository/files/'+encodeURIComponent(f)+'/raw?ref='+encodeURIComponent(ref),{headers:hd});
+    if(r.status===401||r.status===404)throw {git:'nf'};if(!r.ok)throw {git:'http'};return (await r.text()).slice(0,8000)};
+  const one=async f=>{try{const t=await raw(f),m=/^[ \t]*(?:#|\/\/|--|>|\*|<!--)?[ \t]*\**owner\**[ \t]*[:=][ \t]*(.+)$/im.exec(t),o=m?m[1].replace(/\*+|-->/g,'').trim():'';
       const cm=/^[ \t]*(?:#|\/\/|--|>|\*|<!--)?[ \t]*\**co-?owners?\**[ \t]*[:=][ \t]*(.+)$/im.exec(t),co=cm?tkCut(cm[1].replace(/\*+|-->/g,'').trim(),90):'';
-      if(extra.has(f)){if(o)out[f]={o:tkCut(o,90),x:1,...(co?{co}:{})}}else out[f]={o:tkCut(o,90),...(co?{co}:{})}}
-    catch(e){if(e?.git==='nf'){if(!extra.has(f))out[f]={gone:1};gone++}else fail++}
-    done++;const el=app.querySelector('.tk-ownmsg');TK.ownMsg=`Reading owner lines: ${done} of ${fl.length}…`;if(el)el.textContent=TK.ownMsg};
-  for(let i=0;i<fl.length;i+=6)await Promise.all(fl.slice(i,i+6).map(one));
+      keep(f,{o:tkCut(o,90),...(co?{co}:{}),...(sha.get(f)?{h:sha.get(f)}:{})})}
+    catch(e){if(e?.git==='nf'){if(!extra.has(f))out[f]={gone:1}}else fail++}
+    done++;const el=app.querySelector('.tk-ownmsg');TK.ownMsg=`Reading owner lines: ${done} of ${total}…`;if(el)el.textContent=TK.ownMsg};
+  /* 12 at a time; each next file starts as soon as one finishes */
+  let i=0;await Promise.all(Array.from({length:Math.min(12,total)},async()=>{while(i<total)await one(todo[i++])}));
   TK.ownBusy=false;
-  if(gone>=fl.length)TK.ownMsg='Could not read the repository. Check the link and token under Link GitHub / GitLab.';
+  if(!Object.keys(out).length&&fl.length)TK.ownMsg='Could not read the repository. Check the link and token under Link GitHub / GitLab.';
   else{ls.set('amlq-tk-own4-'+tid,{day:new Date().toISOString().slice(0,10),files:out});tkShareSoon(tkLoad(),tid);TK.ownMsg=fail?`${fail} files could not be read (rate limit); they'll be checked again automatically.`:''}
   if(VIEW==='tracker')trackerPage()}
 async function tkGitGet(g,url){
