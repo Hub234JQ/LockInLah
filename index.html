@@ -2451,6 +2451,7 @@ h3 small.mut{font-size:13px;font-weight:600;margin-left:6px}
 .aw-hit{position:absolute;inset:0;background:transparent;border:0;cursor:pointer;z-index:2;display:grid;place-items:center;color:#fff;font-size:0}
 .aw-hit.paused{background:#000;font-size:56px}.aw-hit.paused::after{content:'▶';display:grid;place-items:center;width:84px;height:84px;border-radius:50%;background:rgba(244,63,94,.9);font-size:34px;padding-left:6px}
 #aw-c-cc.on{background:#f43f5e;border-color:#f43f5e;color:#fff}#aw-c-rate{height:34px;border-radius:8px}
+.aw-control-switch{padding:6px 0}.aw-control-switch .chip{min-height:34px;margin:0}
 .aw-ctl{display:flex;align-items:center;gap:8px;padding:8px 10px;background:#0b0c10;border:1px solid var(--line);border-top:0;border-radius:0 0 14px 14px;flex-wrap:wrap}
 .aw-ctl button{background:transparent;border:1px solid var(--line);color:inherit;border-radius:8px;min-width:40px;height:34px;font-size:14px;cursor:pointer}
 .aw-ctl button:hover{background:rgba(255,255,255,.08)}.aw-c-time{font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -14897,7 +14898,7 @@ function awBindCtl(){
 function awPosFlush(){const p=awPosLive;if(!p)return;const all=ls.get('amlq-aw-pos',{});all[p.id]={t:p.t,d:p.d||all[p.id]?.d||0};ls.set('amlq-aw-pos',all)}
 addEventListener('pagehide',awPosFlush);
 addEventListener('message',e=>{
-  if(!/^https:\/\/www\.youtube(-nocookie)?\.com$/.test(e.origin))return;
+  if(!/^https:\/\/www\.youtube(-nocookie)?\.com$/.test(e.origin)||e.source!==document.getElementById('aw-yt-frame')?.contentWindow)return;
   let d;try{d=typeof e.data==='string'?JSON.parse(e.data):e.data}catch{return}
   const info=d&&d.info;if(!info||typeof info.currentTime!=='number'||!AW.ytId)return;
   awPosLive={id:AW.ytId,t:info.currentTime,d:info.duration||awPosLive?.d||0};awCtlUpdate(info);
@@ -15652,8 +15653,14 @@ function awPlayerHTML(m){
   if(AW.streamMode==='episode'&&AW.streamUrl){
     return `<div class="aw-player"><video id="aw-episode-video" controls playsinline autoplay preload="metadata"></video></div>`;
   }else if(AW.streamMode==='yt'&&(AW.ytId||AW.ytList)){
-    const src=AW.ytList?`https://www.youtube.com/embed/videoseries?list=${encodeURIComponent(AW.ytList)}&rel=0`:`https://www.youtube.com/embed/${encodeURIComponent(AW.ytId)}?rel=0&autoplay=1&controls=0&disablekb=1&iv_load_policy=3&playsinline=1&fs=0&cc_load_policy=1&cc_lang_pref=en&enablejsapi=1&origin=${encodeURIComponent(location.origin)}${(awPos(AW.ytId).t|0)>15&&awPos(AW.ytId).t<awPos(AW.ytId).d-30?'&start='+((awPos(AW.ytId).t|0)-5):''}`;
-    const own=!AW.ytList;
+    const own=!AW.ytList&&!AW.nativeYouTubeControls;
+    const switchPosition=AW.controlSwitch;
+    AW.controlSwitch=null;
+    const saved=awPos(AW.ytId);
+    const resume=switchPosition?.id===AW.ytId?switchPosition:null;
+    const start=resume?Math.floor(resume.time):saved.t>15&&saved.t<saved.d-30?Math.floor(saved.t)-5:0;
+    const src=AW.ytList?`https://www.youtube.com/embed/videoseries?list=${encodeURIComponent(AW.ytList)}&rel=0`:
+      `https://www.youtube.com/embed/${encodeURIComponent(AW.ytId)}?rel=0&autoplay=${resume?.paused?0:1}&controls=${own?0:1}&disablekb=${own?1:0}&iv_load_policy=3&playsinline=1&fs=${own?0:1}&cc_load_policy=${AWC.cc?1:0}&cc_lang_pref=en&enablejsapi=1&origin=${encodeURIComponent(location.origin)}${start>0?'&start='+start:''}`;
     return `<div class="aw-pwrap${own?' aw-own':''}" id="aw-pwrap"><div class="aw-player"><iframe id="aw-yt-frame" ${own?'tabindex="-1"':''} onload="awYtListen(this)" src="${src}" title="${esc(m?.title||'YouTube')} player" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>${own?'<button type="button" class="aw-hit" id="aw-hit" aria-label="Play or pause"></button>':''}</div>${own?`<div class="aw-ctl" role="group" aria-label="Video controls">
       <button type="button" id="aw-c-play" aria-label="Play or pause">⏸</button>
       <button type="button" id="aw-c-back" aria-label="Back 10 seconds" aria-keyshortcuts="ArrowLeft">−10</button>
@@ -15664,7 +15671,8 @@ function awPlayerHTML(m){
       <select id="aw-c-rate" aria-label="Speed">${['0.5','0.75','1','1.25','1.5','2'].map(r=>`<option value="${r}"${r==='1'?' selected':''}>${r}×</option>`).join('')}</select>
       <button type="button" id="aw-c-mute" aria-label="Mute">🔊</button>
       <input type="range" id="aw-c-vol" min="0" max="100" value="100" aria-label="Volume">
-      <button type="button" id="aw-c-full" aria-label="Full screen">⛶</button></div>`:''}</div>`;
+      <button type="button" id="aw-c-full" aria-label="Full screen">⛶</button></div>`:''}
+      ${AW.ytList?'':`<div class="aw-control-switch"><button type="button" class="chip" data-a="aw-control-mode">${own?'YouTube CC &amp; quality':'Use simple controls'}</button></div>`}</div>`;
   }else if(AW.streamMode==='clip'&&AW.streamUrl){
     return `<div class="aw-player"><video id="aw-video" src="${esc(AW.streamUrl)}" controls playsinline autoplay></video></div>`;
   }else if(AW.streamMode==='trailer'&&m?.trailer){
@@ -15850,6 +15858,15 @@ function animeWatchPage(){
   }
 }
 function awAction(a,b){
+  if(a==='aw-control-mode'){
+    if(!AW.ytId||AW.ytList)return;
+    AW.controlSwitch={id:AW.ytId,time:AWC.t,paused:AWC.state===2||AWC.state===0};
+    AW.nativeYouTubeControls=!AW.nativeYouTubeControls;
+    animeWatchPage();
+    app.querySelector('[data-a="aw-control-mode"]')?.focus({preventScroll:true});
+    return;
+  }
+
   const v=b?.dataset?.v||'';
   if(a==='aw-private-retry'){void awLoadPrivateCatalog();animeWatchPage();return}
   if(a==='aw-private-open'){
