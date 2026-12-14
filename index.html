@@ -26985,12 +26985,15 @@ function tkMapHTML(d,p,ai){
   const who=allP?'the team':ck.size===1?names.get([...ck][0])||p.name:M.mem.length>1&&!p.steps.length?'the team':tkShort(p.name);
   const sel=hs?new Set(tkStepFiles(hs)):null;
   /* "Owner:" lines read from the repository win over who first named a file in a step */
-  const repoOk=!!tkRepo(d,p),OC=ck===ownK&&repoOk?ls.get('amlq-tk-own2-'+p.id,null):null,oc=OC?.files||null;
-  if(ck===ownK&&repoOk&&!OC&&!TK.ownBusy&&!TK.ownTried.has(p.id)){TK.ownTried.add(p.id);setTimeout(()=>tkOwnerCheck(p.id),0)}
-  if(oc){const k0=[...ownK][0];for(const [f,v] of Object.entries(oc))if(v.x&&v.me&&!files.has(f))files.set(f,{c:k0,p:new Set([k0]),chg:new Set(),steps:[],x:1})}
-  const ocV=f=>oc&&oc[f]?!!(oc[f].me&&!oc[f].gone):null;
-  const cls=f=>{const x=files.get(f),v=ocV(f);return sel&&sel.has(f)?'s':v===false?'o':ck.has(x.c)?'c':v||[...x.p].some(k=>ck.has(k))?'t':'o'};
-  const isC=f=>ocV(f)!==false&&ck.has(files.get(f).c),isT=f=>ocV(f)!==false&&!isC(f)&&(ocV(f)||[...files.get(f).chg].some(k=>ck.has(k))),isO=f=>{const v=ocV(f);return v===null?![...files.get(f).p].some(k=>ck.has(k)):!v};
+  /* read once a day for the whole project (top tracker), again when a step adds a file; works for every person's view */
+  const tid=M.top.id,repoOk=!!tkRepo(d,p),OC=repoOk?ls.get('amlq-tk-own3-'+tid,null):null,today=new Date().toISOString().slice(0,10);
+  const stale=repoOk&&(!OC||OC.day!==today||[...files.keys()].some(f=>!OC.files[f])),tryK=tid+':'+today+':'+files.size;
+  if(stale&&!TK.ownBusy&&!TK.ownTried.has(tryK)){TK.ownTried.add(tryK);setTimeout(()=>tkOwnerCheck(tid),0)}
+  const nm=allP?'':ck===ownK?tkShort(p.name):ck.size===1?names.get([...ck][0])||'':'',oc=OC&&nm?OC.files:null;
+  if(oc){const k0=[...ck][0];for(const [f,v] of Object.entries(oc))if(v.x&&tkOwnIs(v,f,nm)&&!files.has(f))files.set(f,{c:k0,p:new Set([k0]),chg:new Set(),steps:[],x:1})}
+  const ocV=f=>oc&&oc[f]?!oc[f].gone&&tkOwnIs(oc[f],f,nm):null;
+  const cls=f=>{const x=files.get(f),v=ocV(f);return sel&&sel.has(f)?'s':v===false?'o':v||ck.has(x.c)?'c':v||[...x.p].some(k=>ck.has(k))?'t':'o'};
+  const isC=f=>ocV(f)===true||ocV(f)===null&&ck.has(files.get(f).c),isT=f=>ocV(f)!==false&&!isC(f)&&(ocV(f)||[...files.get(f).chg].some(k=>ck.has(k))),isO=f=>{const v=ocV(f);return v===null?![...files.get(f).p].some(k=>ck.has(k)):!v};
   if(TK.mapOnly!=='all')TK.mapOnly='';
   const meMode=ck===ownK,mq=TK.mapQ.trim().toLowerCase(),keep=f=>mq?f.toLowerCase().includes(mq):sel?sel.has(f):TK.mapOnly==='all'||!isO(f);
   const mineN=a=>a.filter(f=>cls(f)!=='o').length;
@@ -27002,7 +27005,7 @@ function tkMapHTML(d,p,ai){
     ${stepOpts.length?`<label class="tk-view tk-steppick"><span class="sr-only">Files from one step</span><select id="tk-mapstep" aria-label="Files from one step"><option value=""${hs?'':' selected'}>📌 Files from one step…</option>${stepOpts.slice().sort((x,y)=>{const t=z=>{const v=tkDay(z.date);return isNaN(v)?-1:v};return t(y)-t(x)}).map(s=>`<option value="s:${esc(s.id)}"${TK.mapStep==='s:'+s.id?' selected':''}>${s.date?esc(tkFmt(s.date,{day:'numeric',month:'short'}))+' · ':''}${esc(tkCut(tkTitle(s),60))}</option>`).join('')}</select></label>`:''}
     <span class="tk-vtog" role="group" aria-label="Map view"><button type="button" data-tk="map-view" data-tv="list" aria-pressed="${TK.mapView!=='chart'}">List</button><button type="button" data-tk="map-view" data-tv="chart" aria-pressed="${TK.mapView==='chart'}">Chart</button></span>${TK.mapView==='chart'?`<button type="button" class="chip" data-tk="map-fold2">${TK.mapFold?'⊞ Open subfolders':'⊟ Fold subfolders'}</button>`:''}<span class="tk-zoom" role="group" aria-label="Zoom"><button type="button" class="chip" data-tk="map-zoom" data-tv="-" aria-label="Zoom out"${TK.mapZoom<=.51?' disabled':''}>−</button><button type="button" class="chip" data-tk="map-zoom" data-tv="0" title="Reset zoom">${Math.round(TK.mapZoom*100)}%</button><button type="button" class="chip" data-tk="map-zoom" data-tv="+" aria-label="Zoom in"${TK.mapZoom>=1.49?' disabled':''}>+</button></span></div>
     <div class="tk-own">${allP?`<p class="tk-ownsum"><b>${all.length}</b> files from the whole team</p><p class="mut tk-ownsub">Made by ${[...names.keys()].map(k=>[names.get(k),every.filter(f=>files.get(f).c===k).length]).filter(z=>z[1]).sort((a,b)=>b[1]-a[1]).map(([n,c])=>esc(n)+' ('+c+')').join(', ')}</p>`:`<p class="tk-ownsum"><b>${created.length} of ${all.length}</b> files are ${meMode?'yours':esc(who)+'’s'} <span class="mut">(${Math.round(created.length/all.length*100)}%)</span></p><p class="mut tk-ownsub">${[touched.length>created.length?`${meMode?'You':esc(who)} also changed ${touched.length-created.length} made by others`:'',every.filter(isO).length?`${every.filter(isO).length} ${every.filter(isO).length===1?'belongs':'belong'} to others`:'Nothing belongs to others'].filter(Boolean).join(' · ')}</p>`}
-    ${ck===ownK&&!sel?`<p class="tk-ownchk mut">${TK.ownBusy?`<span class="tk-ownmsg">${esc(TK.ownMsg||'Reading owner lines…')}</span>`:!repoOk?'Link GitHub / GitLab (top of this tracker) to count only files whose <b>Owner:</b> line names you.':oc?`Counting only files whose <b>Owner:</b> line names you (checked ${esc(OC.at)}). <button type="button" class="chip" data-tk="own-check">Check again</button>`:`<button type="button" class="chip" data-tk="own-check">🔍 Check owner lines in the repo</button>`}${TK.ownMsg&&!TK.ownBusy?` <span>${esc(TK.ownMsg)}</span>`:''}</p>`:''}
+    ${repoOk&&!sel&&!allP&&(TK.ownBusy||TK.ownMsg||oc)?`<p class="tk-ownchk mut">${TK.ownBusy?`<span class="tk-ownmsg">${esc(TK.ownMsg||'Reading owner lines…')}</span>`:TK.ownMsg?esc(TK.ownMsg):`Counted by each file's <b>Owner:</b> line in the repo, checked automatically.`}</p>`:''}
     ${sel?`<p class="tk-ownstep">Showing the <b>${sel.size}</b> ${sel.size===1?'file':'files'} in the chosen step. <button type="button" class="chip" data-tk="map-clear">✕ Back to ${meMode?'my':esc(who)+'’s'} files</button></p>`:allP?'':`<span class="tk-vtog tk-ownsw" role="group" aria-label="Which files to show"><button type="button" data-tk="map-only" data-tv="" aria-pressed="${TK.mapOnly!=='all'}">${meMode?'Only mine':'Only '+esc(who)+'’s'} (${touched.length})</button><button type="button" data-tk="map-only" data-tv="all" aria-pressed="${TK.mapOnly==='all'}">All files (${all.length})</button></span>`}</div>
     <div class="tk-mapgrid${TK.mapView==='chart'?' wide':''}"><div class="tk-zoomed" style="zoom:${TK.mapZoom}">`;
   const root=tkNest(all.filter(keep));
@@ -27034,7 +27037,7 @@ function tkMapHTML(d,p,ai){
   h+='</div>';
   /* file panel */
   if(TK.mapSel){const f=TK.mapSel,x=files.get(f),ch=[...x.p].filter(k=>k!==x.c).map(k=>names.get(k)),key='file:'+f;
-    h+=`<aside class="tk-finfo tk-askwrap" aria-live="polite"><div class="tk-fhead"><div><b class="tk-fname">${esc(f.split('/').pop())}</b><code class="tk-fdir">${esc(f)}</code></div><button type="button" class="chip" data-tk="map-file" data-tv="" aria-label="Close file details">✕</button></div><p class="tk-fown">${oc&&oc[f]?`<span class="tk-obadge ${ocV(f)?'c':'o'}">${ocV(f)?'Yours':'Not yours'}</span><span class="mut">${oc[f].gone?'Not in the repository any more':oc[f].o?'Owner line: '+esc(oc[f].o):'No Owner line'+(oc[f].me?' (mentions you)':'')}</span>`:`<span class="tk-obadge ${ck.has(x.c)?'c':'o'}">${ck.has(x.c)&&meMode?'Yours':'Owner: '+esc(names.get(x.c))}</span>`}${ch.length?`<span class="mut">Also changed by ${ch.map(esc).join(', ')}</span>`:''}</p>
+    h+=`<aside class="tk-finfo tk-askwrap" aria-live="polite"><div class="tk-fhead"><div><b class="tk-fname">${esc(f.split('/').pop())}</b><code class="tk-fdir">${esc(f)}</code></div><button type="button" class="chip" data-tk="map-file" data-tv="" aria-label="Close file details">✕</button></div><p class="tk-fown">${oc&&oc[f]?`<span class="tk-obadge ${ocV(f)?'c':'o'}">${ocV(f)?'Yours':'Not yours'}</span><span class="mut">${oc[f].gone?'Not in the repository any more':oc[f].o?'Owner line: '+esc(oc[f].o):'No Owner line'}</span>`:`<span class="tk-obadge ${ck.has(x.c)?'c':'o'}">${ck.has(x.c)&&meMode?'Yours':'Owner: '+esc(names.get(x.c))}</span>`}${ch.length?`<span class="mut">Also changed by ${ch.map(esc).join(', ')}</span>`:''}</p>
       <h4>Steps that touched it (${x.steps.length})</h4>${x.x?'<p class="mut">Found in the repository by its Owner line. No step in this tracker names it yet.</p>':''}${x.steps.map((o,i)=>{const st=o.s,code=st.code?.text&&(st.code.file===f||st.code.file&&f.endsWith('/'+st.code.file.split('/').pop()))?st.code:null;
         return `<details class="tk-fstep"${i===x.steps.length-1?' open':''}><summary><b>${esc(tkCut(tkTitle(st),70))}</b><span class="mut">${[i?'changed':'created',st.who||tkShort(o.m.name),tkFmt(st.date,{day:'numeric',month:'short'})].filter(Boolean).map(esc).join(' · ')}</span></summary>${st.does?`<p>${esc(st.does)}</p>`:''}${st.fixes?`<p class="mut">Fixes: ${esc(st.fixes)}</p>`:''}${st.fromGit&&st.commits?.length?`<p>${esc(tkGitShort(st))}</p>`:''}${(st.fromGit?(st.commits||[]).filter(c=>!tkIsMerge(c.msg)):st.commits||[]).length?`<ul class="tk-commits">${(st.fromGit?st.commits.filter(c=>!tkIsMerge(c.msg)).map(c=>({...c,msg:tkMsgClean(c.msg)})):st.commits).map(tkCommitLi).join('')}</ul>`:''}${code?`<pre class="tk-code"><code>${esc(code.text)}</code></pre>`:''}<button type="button" class="chip" data-tk="map-step" data-tv="${esc(o.m.id+'|'+st.id)}">Open this step</button></details>`}).join('')}
       <p class="mut tk-fnote">${TK.repo?'Click a commit to see the full change on '+(/github\./i.test(TK.repo)?'GitHub':'GitLab')+'.':'Only the snippet saved with a step is shown. Add the repository link under ⋯ → Edit to open each commit’s full change.'}</p>
@@ -27452,28 +27455,29 @@ function tkGitLine(d,p){
 }
 /* read the "Owner:" line of every file on the map from the linked repository (first 64 KB of each) */
 function tkB64Text(b){try{const bin=atob(String(b).replace(/\s/g,'').slice(0,87380));return new TextDecoder().decode(Uint8Array.from(bin,c=>c.charCodeAt(0)))}catch(e){return ''}}
-async function tkOwnerCheck(pid){if(TK.ownBusy)return;const d=tkLoad(),p=d.people.find(x=>x.id===pid);if(!p)return;const g=tkGitInfo(tkRepo(d,p));if(!g)return;
-  const mapped=[...tkMapData(d,p).files.keys()];let fl=mapped.slice(0,250);me=tkShort(p.name).toLowerCase(),me2=me.replace(/\s+/g,''),out={};let done=0,gone=0,fail=0;
-  TK.ownBusy=true;TK.ownMsg=`Reading owner lines: 0 of ${fl.length}…`;trackerPage();
+/* does this Owner line (or, with none, the file name) name this person? only the name part counts: "Nabil (… from Jun Qi's …)" is Nabil's */
+function tkOwnIs(v,f,nm){const me=String(nm||'').toLowerCase().trim(),me2=me.replace(/\s+/g,'');if(!me)return false;
+  if(v.o){const head=v.o.split(/[(.;,]|\s[-–]\s|\s(?:with|from|based on)\s/i)[0].toLowerCase();return head.includes(me)||head.replace(/\s+/g,'').includes(me2)}
+  return f.toLowerCase().replace(/[^a-z0-9]/g,'').includes(me2)}
+async function tkOwnerCheck(tid){if(TK.ownBusy)return;const d=tkLoad(),p=d.people.find(x=>x.id===tid);if(!p)return;const g=tkGitInfo(tkRepo(d,p));if(!g)return;
+  let fl=[...tkMapData(d,p).files.keys()].slice(0,250);const out={};let done=0,gone=0,fail=0;
+  TK.ownBusy=true;TK.ownMsg='Reading owner lines…';trackerPage();
   let ref='main';if(!g.gh){try{ref=(await tkGitGet(g,g.api)).default_branch||'main'}catch(e){}}
-  /* also look at every other text file in the repo, so files you own that no step mentions still count */
+  /* also look at every other text file in the repo, so owned files that no step mentions still count */
   const extra=new Set();try{let tree=[];
     if(g.gh)tree=tkArr((await tkGitGet(g,g.api+'/git/trees/HEAD?recursive=1')).tree);
     else for(let pg=1;pg<=15;pg++){const r=tkArr(await tkGitGet(g,g.api+'/repository/tree?recursive=true&per_page=100&page='+pg+'&ref='+encodeURIComponent(ref)));tree.push(...r);if(r.length<100)break}
     const have=new Set(fl);for(const t of tree){const f=t.path||'';if(t.type!=='blob'||have.has(f)||/^(data|landing|simulator\/feed|node_modules|\.git)\//.test(f)||/\.(png|jpe?g|gif|svg|ico|pdf|zip|gz|parquet|csv|xlsx?|pkl|joblib|db|sqlite|lock|woff2?)$/i.test(f)||/(^|\/)\.env/.test(f))continue;extra.add(f)}
     fl=[...fl,...[...extra].slice(0,Math.max(0,450-fl.length))]}catch(e){}
-  TK.ownMsg=`Reading owner lines: 0 of ${fl.length}…`;
   const one=async f=>{try{const x=await tkGitGet(g,g.gh?g.api+'/contents/'+f.split('/').map(encodeURIComponent).join('/'):g.api+'/repository/files/'+encodeURIComponent(f)+'?ref='+encodeURIComponent(ref));
-      const t=tkB64Text(x.content||''),lo=t.toLowerCase(),m=/^[ \t]*(?:#|\/\/|--|>|\*|<!--)?[ \t]*\**owner\**[ \t]*[:=][ \t]*(.+)$/im.exec(t),o=m?m[1].replace(/\*+|-->/g,'').trim():'';
-      /* only the name part of the Owner line counts: "Nabil (… from Jun Qi's …)" is Nabil's; no Owner line = not yours unless your name is in the file name */
-      const head=o.split(/[(.;,]|\s[-–]\s|\s(?:with|from|based on)\s/i)[0].toLowerCase(),fn=f.toLowerCase().replace(/[^a-z0-9]/g,'');
-      out[f]={o:tkCut(o,90),me:o?(head.includes(me)||head.replace(/\s+/g,'').includes(me2)):fn.includes(me2),...(extra.has(f)?{x:1}:{})}}
+      const t=tkB64Text(x.content||''),m=/^[ \t]*(?:#|\/\/|--|>|\*|<!--)?[ \t]*\**owner\**[ \t]*[:=][ \t]*(.+)$/im.exec(t),o=m?m[1].replace(/\*+|-->/g,'').trim():'';
+      if(extra.has(f)){if(o)out[f]={o:tkCut(o,90),x:1}}else out[f]={o:tkCut(o,90)}}
     catch(e){if(e?.git==='nf'){if(!extra.has(f))out[f]={gone:1};gone++}else fail++}
     done++;const el=app.querySelector('.tk-ownmsg');TK.ownMsg=`Reading owner lines: ${done} of ${fl.length}…`;if(el)el.textContent=TK.ownMsg};
   for(let i=0;i<fl.length;i+=6)await Promise.all(fl.slice(i,i+6).map(one));
   TK.ownBusy=false;
   if(gone>=fl.length)TK.ownMsg='Could not read the repository. Check the link and token under Link GitHub / GitLab.';
-  else{ls.set('amlq-tk-own2-'+pid,{at:tkFmt(new Date().toISOString().slice(0,10),{day:'numeric',month:'short'}),files:out});TK.ownMsg=fail?`${fail} files could not be read (limit reached). Try Check again later.`:''}
+  else{ls.set('amlq-tk-own3-'+tid,{day:new Date().toISOString().slice(0,10),files:out});TK.ownMsg=fail?`${fail} files could not be read (rate limit); they'll be checked again automatically.`:''}
   if(VIEW==='tracker')trackerPage()}
 async function tkGitGet(g,url){
   const tok=tkGitTok(g),h={Accept:g.gh?'application/vnd.github+json':'application/json'};if(tok)h[g.gh?'Authorization':'PRIVATE-TOKEN']=g.gh?'Bearer '+tok:tok;
@@ -27976,7 +27980,6 @@ function trackerAction(a,v,b){
   if(a==='ask-dir'||a==='ask-dir-ai'){const fs=[...tkMapData(d,p).files.keys()].filter(f=>f.startsWith(v+'/')),note=tkDirNote(v),t=`In my project, what is the folder "${v}/" for? Explain in simple words, for someone who is not technical.\nFiles in it: ${fs.slice(0,40).join(', ')}${fs.length>40?' …':''}${note?'\nMy guess: '+note:''}`;
     if(a==='ask-dir')return tkCopy(t,b.closest('.tk-askwrap'));return tkToChat('What is the '+v+'/ folder for?',t)}
   if(a==='map-who'){TK.mapStep=v;TK.mapSel='';TK.mapPath='';TK.mapDir='';return redraw()}
-  if(a==='own-check'){TK.ownMsg='';ls.del('amlq-tk-own2-'+p.id);return tkOwnerCheck(p.id)}
   if(a==='map-fold2'){TK.mapFold=!TK.mapFold;return redraw()}
   if(a==='map-qclear'){TK.mapQ='';return redraw()}
   if(a==='map-clear'){TK.mapStep='';TK.mapSel='';return redraw()}
