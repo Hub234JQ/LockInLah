@@ -146,6 +146,11 @@ h1:focus,h2:focus,h3:focus,[tabindex="-1"]:focus{outline:none}.start-timer b{dis
   .aw-watch-info{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:12px 0 16px}.aw-watch-t{flex:1;min-width:200px}.aw-watch-t h3{margin:0 0 4px;font-size:20px;line-height:1.25}.aw-watch-t p{margin:0;font-size:13.5px}
   .aw-watch-acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
   .aw-fa-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 14px}.aw-fa-seg{display:flex;gap:6px;margin-right:auto}.aw-fa-bar select{min-height:38px;max-width:180px}.aw-list-q{flex:1;min-width:160px;min-height:38px}
+  .aw-catalog-spot .mg-spot-bg{width:calc(100% + 60px);height:calc(100% + 60px);object-fit:cover}
+  .aw-spot-image{width:clamp(100px,28vw,310px);aspect-ratio:16/9;object-fit:cover;border-radius:12px}
+  .aw-catalog-top .mg-top-cov{width:clamp(122px,18vw,230px);aspect-ratio:16/9}
+  .aw-catalog-top img{width:100%;height:100%;object-fit:cover}
+  @media(max-width:600px){.aw-catalog-spot{gap:12px;padding:14px}.aw-catalog-spot h3{font-size:clamp(16px,4.4vw,23px)}}
   .aw-fa-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
   @media(max-width:1100px){.aw-fa-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}@media(max-width:860px){.aw-fa-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
   .aw-pager{display:flex;align-items:center;justify-content:center;gap:12px;margin:16px 0 4px}
@@ -14791,20 +14796,76 @@ function awCardHTML(a,v,img,title,sub,vid){
 const AW_LIST_SORTS=[['new','Recent'],['old','Oldest'],['az','A–Z'],['most','Most watched']],AW_LIST_FILTERS=[['','All'],['prog','In progress'],['new','Not started'],['done','Finished']];
 const AW_MORE_CH=['Muse Asia','Ani-One Asia','Ani-One','Muse India','Crunchyroll','TMS Anime','GundamInfo','AnimeTime','Bilibili anime','Pony Canyon anime','Aniplex anime','Kadokawa anime','Discotek','RetroCrush'];
 const AW_MORE_TAGS=['harem','mecha','horror','music','idol','magic','historical','military','psychological','shoujo','shounen','seinen','romcom','adventure','sci-fi','drama','2023','2022','2021','2020','2019','season 2','movie'];
-function awMoreQueries(kind,n){
-  const k=kind+'MoreIdx',pool=[];
-  if(kind==='fa'){for(const c of AW_MORE_CH)for(const t of ['complete series','all episodes','full season','episode 1-12','marathon'])pool.push(c+' '+t);for(const t of AW_MORE_TAGS)pool.push('Ani-One complete series '+t,'Muse Asia full series '+t)}
-  else{for(const c of AW_MORE_CH)for(const t of ['episode 1 English sub','new episode','episode 12','episode 5','EP 1','#1'])pool.push(c+' '+t);for(const t of AW_MORE_TAGS)pool.push('Muse Asia episode '+t,'Ani-One episode '+t)}
-  const i=AW[k]||0;AW[k]=i+n;return pool.slice(i,i+n);
+const AW_FEATURED_CHANNELS=['GundamInfo','TMS Anime','RetroCrush','Muse India'];
+const awChannelKey=channel=>String(channel||'').toLowerCase().replace(/[^a-z0-9]/g,'');
+const awMatchesChannel=(video,channel)=>!channel||awChannelKey(video.ch)===awChannelKey(channel);
+const awCatalogKey=()=>[AW.faView||'',AW.faCh||'',(AW.faQ||'').trim()].join('|');
+const awCatalogLoads=new Map();
+const awCatalogState=()=>{
+  const key=awCatalogKey();
+  if(!awCatalogLoads.has(key))awCatalogLoads.set(key,{cursor:0,done:false,retry:false});
+  return awCatalogLoads.get(key);
+};
+function awMoreQueries(latest,channel){
+  const terms=latest?['episode 1 English sub','new episode','episode 12','episode 5','EP 1','#1']:
+    ['complete series','all episodes','full season','episode 1-12','marathon'];
+  if(channel)return terms.map(term=>channel+' '+term);
+  const pool=AW_MORE_CH.flatMap(c=>terms.map(term=>c+' '+term));
+  return pool.concat(AW_MORE_TAGS.flatMap(tag=>latest?['Muse Asia episode '+tag,'Ani-One episode '+tag]:
+    ['Ani-One complete series '+tag,'Muse Asia full series '+tag]));
 }
 async function awLoadMore(){
-  if(AW.moreBusy)return;const latest=AW.faView==='latest',qs=awMoreQueries(latest?'lt':'fa',8);
-  if(!qs.length){AW.moreDone=true;animeWatchPage();return}
-  AW.moreBusy=true;animeWatchPage();
-  const before=latest?(AW.ltList||[]).length:(AW.faList||[]).length;
-  try{if(latest)await awSearchEps(qs);else await awLoadFullAnime(qs)}finally{AW.moreBusy=false}
-  const after=latest?(AW.ltList||[]).length:(AW.faList||[]).length;AW.moreMsg=after>before?'Found '+(after-before)+' more.':'No new videos in that batch. Try again.';
-  if(VIEW==='anime-watch')animeWatchPage();
+  if(AW.moreBusy||AW.ltBusy||AW.faBusy||AW.epSearchBusy||(AW.faQ||'').trim())return;
+  const latest=AW.faView==='latest',channel=AW.faCh,load=awCatalogState();
+  const pool=awMoreQueries(latest,channel),queries=pool.slice(load.cursor,load.cursor+8);
+  if(!queries.length)return;
+  const count=()=>((latest?AW.ltList:AW.faList)||[]).filter(v=>awMatchesChannel(v,channel)).length;
+  const before=count();
+  AW.moreBusy=true;
+  try{if(latest)await awSearchEps(queries);else await awLoadFullAnime(queries)}
+  finally{
+    load.cursor+=queries.length;
+    load.done=load.cursor>=pool.length;
+    load.retry=count()===before;
+    AW.moreBusy=false;
+    if(VIEW==='anime-watch'&&AW.tab==='full'&&!AW.watch&&!AW.sel)animeWatchPage();
+  }
+}
+let awCatalogObserver;
+function awWatchCatalog(shown){
+  const footer=document.getElementById('aw-scroll-more'),grid=document.getElementById('aw-watch-grid');
+  if(!footer||!grid)return;
+  const key=awCatalogKey();
+  const extend=()=>{
+    if(!footer.isConnected||key!==awCatalogKey()||VIEW!=='anime-watch'||AW.tab!=='full')return;
+    if(grid.children.length<shown.length){
+      AW.faVisible=grid.children.length+25;
+      grid.insertAdjacentHTML('beforeend',shown.slice(grid.children.length,AW.faVisible).map(awCatalogCard).join(''));
+      if(grid.children.length>=shown.length&&!footer.dataset.remote)footer.remove();
+    }else if(footer.dataset.remote)void awLoadMore();
+  };
+  footer.querySelector('button').onclick=extend;
+  if(!('IntersectionObserver' in window)||footer.dataset.manual)return;
+  const observer=new IntersectionObserver(entries=>{
+    if(observer!==awCatalogObserver||!footer.isConnected||!entries.some(entry=>entry.isIntersecting))return;
+    extend();
+  },{rootMargin:'0px 0px 220px'});
+  awCatalogObserver=observer;
+  observer.observe(footer);
+}
+const awCatalogName=video=>video.name+(video.ep?' · Ep '+video.ep:'');
+const awCatalogImage=video=>'https://i.ytimg.com/vi/'+encodeURIComponent(video.id)+'/mqdefault.jpg';
+function awCatalogCard(video){
+  return `<button type="button" class="aw-fa-card${AW.ytId===video.id?' on':''}" data-a="aw-fa-play" data-v="${esc(video.id)}" title="${esc(video.title)}"><span class="aw-fa-th"><img src="${awCatalogImage(video)}" alt="" loading="lazy"><span class="aw-fa-len">${esc(video.len)}</span></span><b>${esc(awCatalogName(video))}</b><span class="mut">${esc([video.ch,video.ago].filter(Boolean).join(' · '))}</span></button>`;
+}
+function awCatalogHighlights(shown){
+  const first=shown[0];
+  if(!first)return '';
+  return `<section class="mg-spot aw-catalog-spot"><img class="mg-spot-bg" src="${awCatalogImage(first)}" alt=""><img class="aw-spot-image" src="${awCatalogImage(first)}" alt=""><div class="mg-spot-txt">
+    <span class="mg-eyebrow">Featured · ${esc(first.ch)}</span><h3>${esc(awCatalogName(first))}</h3>
+    <button type="button" class="btn" data-a="aw-fa-play" data-v="${esc(first.id)}">Watch now</button>
+  </div></section>${shown.length<2?'':`<div class="mg-sec-h"><h3>Top ${Math.min(10,shown.length)}</h3><span class="mg-top-nav"><button type="button" class="chip" data-top-step="-1" aria-label="Scroll Top anime left">‹</button><button type="button" class="chip" data-top-step="1" aria-label="Scroll Top anime right">›</button></span></div>
+  <div class="mg-top10 aw-catalog-top">${shown.slice(0,10).map((video,i)=>`<button type="button" class="mg-top" data-a="aw-fa-play" data-v="${esc(video.id)}" aria-label="${esc((i+1)+'. '+awCatalogName(video))}"><span class="mg-rank" aria-hidden="true">${i+1}</span><span class="mg-top-cov"><img src="${awCatalogImage(video)}" alt="" loading="lazy"></span></button>`).join('')}</div>`}`;
 }
 async function awSearchEps(q){
   const px=mgProxy();if(!px||!q)return;
@@ -14834,7 +14895,7 @@ async function awLoadLatest(){
     const name=awSeriesName(v.title);
     seen.set(v.id,{id:v.id,title:v.title,name,ep:+em[1],ch:v.ch,len:v.len,ago:v.ago||'',days:awAgoDays(v.ago)});
   }
-  AW.ltList=[...seen.values()].sort((a,b)=>a.days-b.days);AW.ltBusy=false;
+  AW.ltList=[...new Map([...(AW.ltList||[]).map(x=>[x.id,x]),...seen]).values()].sort((a,b)=>a.days-b.days);AW.ltBusy=false;
   if(VIEW==='anime-watch'&&AW.tab==='full')animeWatchPage();
 }
 async function awLoadFullAnime(extra){
@@ -15729,6 +15790,9 @@ function awBindVideoForm(){
   awRenderEpisodePlayer();
 }
 function animeWatchPage(){
+  awCatalogObserver?.disconnect();awCatalogObserver=null;
+  let catalogItems;
+
   VIEW='anime-watch';
   if(AW.streamOwner&&AW.streamOwner!==awPrivateStreamKey()){
     ++AW.episodeRequest;awResetPlayback();AW.eps=[];AW.curEp=null;AW.epErr='';AW.streamOwner='';
@@ -15819,22 +15883,29 @@ function animeWatchPage(){
   }else if(AW.tab==='full'){
     const latest=AW.faView==='latest';
     if(latest){if(!AW.ltLoaded&&!AW.ltBusy)awLoadLatest()}else if(!AW.faLoaded&&!AW.faBusy)awLoadFullAnime();
-    const fl=AW.faList||[],fqq=(AW.faQ||'').trim(),src=fqq?[...new Map([...(latest?[]:fl),...(AW.ltList||[]),...(latest?fl:[])].map(x=>[x.id,x])).values()]:latest?(AW.ltList||[]):fl,fq=(AW.faQ||'').trim().toLowerCase(),chs=[...new Set(src.map(x=>x.ch).filter(Boolean))].sort();
-    let shown=src.filter(x=>(!fq||x.title.toLowerCase().includes(fq))&&(!AW.faCh||x.ch===AW.faCh));
+    const fl=AW.faList||[],fqq=(AW.faQ||'').trim(),src=fqq?[...new Map([...(latest?[]:fl),...(AW.ltList||[]),...(latest?fl:[])].map(x=>[x.id,x])).values()]:latest?(AW.ltList||[]):fl,fq=(AW.faQ||'').trim().toLowerCase(),chs=[...new Map([...AW_FEATURED_CHANNELS,...src.map(x=>x.ch).filter(Boolean)].map(channel=>[awChannelKey(channel),channel])).values()].sort();
+    let shown=src.filter(x=>(!fq||x.title.toLowerCase().includes(fq))&&awMatchesChannel(x,AW.faCh));
     const so=AW.faSort||(latest?'new':'');
     if(so==='new')shown=[...shown].sort((a,b)=>a.days-b.days);else if(so==='old')shown=[...shown].sort((a,b)=>b.days-a.days);else if(so==='az')shown=[...shown].sort((a,b)=>a.name.localeCompare(b.name));else if(so==='long')shown=[...shown].sort((a,b)=>awSecs(b.len)-awSecs(a.len));
     const faBar=`<div class="aw-fa-bar"><div class="aw-fa-seg" role="group" aria-label="View">${[['','Full series'],['latest','Episodes']].map(([k,l])=>`<button type="button" class="chip${(AW.faView||'')===k?' on':''}" data-a="aw-fa-view" data-v="${k}" aria-pressed="${(AW.faView||'')===k}">${l}</button>`).join('')}</div>
       <select id="aw-fa-sort" aria-label="Sort">${[['','Sort: default'],['new','Newest'],['old','Oldest'],['az','A–Z'],['long','Longest']].filter(([k])=>!(latest&&k==='')).map(([k,l])=>`<option value="${k}"${so===k?' selected':''}>${l}</option>`).join('')}</select>
-      <select id="aw-fa-ch" aria-label="Channel"><option value="">All channels</option>${chs.map(c=>`<option${AW.faCh===c?' selected':''}>${esc(c)}</option>`).join('')}</select></div>`;
-    const busyNow=(latest?AW.ltBusy:AW.faBusy)||AW.epSearchBusy,pages=Math.max(1,Math.ceil(shown.length/25));AW.faPage=Math.min(AW.faPage||0,pages-1);const pageItems=shown.slice(AW.faPage*25,AW.faPage*25+25);
-    const pager=pages>1?`<div class="aw-pager"><button type="button" class="chip" data-a="aw-fa-page" data-v="-1"${AW.faPage?'':' disabled'}>‹ Prev</button><span class="mut">Page ${AW.faPage+1} of ${pages}</span>${AW.faPage<pages-1?'<button type="button" class="chip" data-a="aw-fa-page" data-v="1">Next ›</button>':`<button type="button" class="chip" data-a="aw-load-more"${AW.moreBusy?' disabled':''}>${AW.moreBusy?'Loading…':'Load more ›'}</button>`}</div>`:'';
-    if(pages>1&&AW.faPage===pages-1&&!AW.moreBusy&&!busyNow&&!fqq&&AW.autoMoreAt!==shown.length){AW.autoMoreAt=shown.length;setTimeout(()=>void awLoadMore(),0)}
+      <select id="aw-fa-ch" aria-label="Channel"><option value="">All channels</option>${chs.map(c=>`<option${awChannelKey(AW.faCh)===awChannelKey(c)?' selected':''}>${esc(c)}</option>`).join('')}</select></div>`;
+    const busyNow=(latest?AW.ltBusy:AW.faBusy)||AW.epSearchBusy;
+    const load=awCatalogState(),limit=AW.faVisible||25,remote=!fqq&&!load.done;
+    const manual=shown.length<=limit&&(AW.ytId||load.retry||busyNow);
+    const canExtend=shown.length>limit||remote;
+    catalogItems=shown;
     const faCur=[...fl,...(AW.ltList||[])].find(x=>x.id===AW.ytId),faSaved=faCur&&awLib()['yt:'+faCur.id];
     body=`${AW.ytId?awPlayerHTML()+awPlaybackStatusHTML():''}${faCur?`<div class="row aw-fa-now"><b>${esc(faCur.name)}${awPosLabel(faCur.id)?`<span class="mut" style="display:block;font-weight:400;font-size:13px">Last stopped: ${esc(awPosLabel(faCur.id))}</span>`:''}</b><button type="button" class="btn${faSaved?' alt':''}" data-a="aw-fa-lib" data-v="${esc(faCur.id)}">${faSaved?'★ In Library':'＋ Add to Library'}</button></div>`:''}
-      <div class="kk-searchrow"><input id="aw-fa-q" type="search" maxlength="80" placeholder="Filter or search full anime" value="${esc(AW.faQ||'')}" aria-label="Search full anime"><button type="button" class="btn" data-a="aw-fa-search"${AW.faBusy?' disabled':''}>Search</button></div>
+      <div class="kk-searchrow"><input id="aw-fa-q" type="search" maxlength="80" placeholder="Filter or search anime" value="${esc(AW.faQ||'')}" aria-label="Search anime"><button type="button" class="btn" data-a="aw-fa-search"${AW.faBusy?' disabled':''}>Search</button></div>
       <p class="mut" style="margin:8px 0 12px;font-size:13px">Free anime from official YouTube channels (Muse Asia, Ani-One and others). Turn on CC for subtitles.</p>
       ${faBar}
-      ${busyNow&&!src.length?`<p class="mut">${latest?'Finding the newest episodes…':'Loading full anime…'}</p>`:shown.length?`<div class="aw-fa-grid">${pageItems.map(x=>`<button type="button" class="aw-fa-card${AW.ytId===x.id?' on':''}" data-a="aw-fa-play" data-v="${esc(x.id)}" title="${esc(x.title)}"><span class="aw-fa-th"><img src="https://i.ytimg.com/vi/${esc(x.id)}/mqdefault.jpg" alt="" loading="lazy"><span class="aw-fa-len">${esc(x.len)}</span></span><b>${esc(x.name)}${x.ep?` · Ep ${x.ep}`:''}</b><span class="mut">${esc([x.ch,x.ago].filter(Boolean).join(' · '))}</span></button>`).join('')}</div>${pager}${AW.faPage>=pages-1&&!fqq?`<div class="aw-pager"><button type="button" class="btn" data-a="aw-load-more"${AW.moreBusy?' disabled':''}>${AW.moreBusy?'Loading more…':'Load more'}</button>${AW.moreMsg&&!AW.moreBusy?`<span class="mut">${esc(AW.moreMsg)}</span>`:''}</div>`:''}${busyNow?'<p class="mut">Loading more…</p>':''}`:`<p class="mut">${esc(AW.faErr||'No full anime found. Try another search.')}</p>`}`;
+      ${!fqq&&!AW.ytId?awCatalogHighlights(shown):''}
+      ${shown.length?`<div class="mg-sec-h"><h3>${fqq?'Results':latest?'Episodes':'Full series'}</h3><span class="mut">${shown.length} found</span></div>`:''}
+      <div id="aw-watch-grid" class="aw-fa-grid">${shown.slice(0,limit).map(awCatalogCard).join('')}</div>
+      ${!shown.length?`<p class="mut">${busyNow||AW.moreBusy?'Looking for videos…':esc(AW.faCh?'No matching videos found on '+AW.faCh+'.':AW.faErr||'No matching anime found.')}</p>`:''}
+      ${canExtend?`<div class="aw-pager" id="aw-scroll-more"${remote?' data-remote="true"':''}${manual?' data-manual="true"':''}><button type="button" class="chip"${AW.moreBusy||busyNow?' disabled':''}>${AW.moreBusy?'Loading more…':'Load more'}</button></div>`:''}`;
+
   }else if(AW.tab==='history'){
     const h=awHist(),hp=x=>{const p=awPos(x.vid);return{title:awSeriesName(x.m.title),at:x.at||0,pc:p.d?p.t/p.d*100:0}};
     const seenS=new Map();h.forEach((x,i)=>{const k=awSeriesName(x.m.title).toLowerCase();const o=seenS.get(k);if(!o||(x.at||0)>(o.at||0))seenS.set(k,{...x,i})});
@@ -15859,6 +15930,7 @@ function animeWatchPage(){
   bindMediaDirectory();
   awBindVideoForm();
   awBindCtl();
+  if(catalogItems)awWatchCatalog(catalogItems);
   const hk=document.getElementById('aw-hist-keep');if(hk)hk.onchange=()=>{localStorage.setItem('amlq-aw-hist-keep',hk.value);animeWatchPage()};
   const privateSearch=document.getElementById('aw-private-search');
   if(privateSearch)privateSearch.onsubmit=e=>{e.preventDefault();AW.privateQuery=privateSearch.elements.query.value;animeWatchPage()};
@@ -15868,10 +15940,10 @@ function animeWatchPage(){
     const so=document.getElementById('aw-'+k+'-sort');if(so)so.onchange=()=>{AW[k+'Sort']=so.value;animeWatchPage()};
     const f=document.getElementById('aw-'+k+'-f');if(f)f.onchange=()=>{AW[k+'F']=f.value;animeWatchPage()};
   }
-  const fso=document.getElementById('aw-fa-sort');if(fso)fso.onchange=()=>{AW.faSort=fso.value;AW.faPage=0;animeWatchPage()};
-  const fch=document.getElementById('aw-fa-ch');if(fch)fch.onchange=()=>{AW.faCh=fch.value;AW.faPage=0;animeWatchPage()};
+  const fso=document.getElementById('aw-fa-sort');if(fso)fso.onchange=()=>{AW.faSort=fso.value;AW.faVisible=25;animeWatchPage()};
+  const fch=document.getElementById('aw-fa-ch');if(fch)fch.onchange=()=>{AW.faCh=fch.value;AW.faVisible=25;animeWatchPage();if(AW.faCh&&!awCatalogState().cursor)void awLoadMore()};
   const fq=document.getElementById('aw-fa-q');
-  if(fq){fq.oninput=()=>{AW.faQ=fq.value;AW.faPage=0;const pos=fq.selectionStart;animeWatchPage();const n=document.getElementById('aw-fa-q');n.focus();n.setSelectionRange(pos,pos)};fq.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();awAction('aw-fa-search')}}}
+  if(fq){fq.oninput=()=>{AW.faQ=fq.value;AW.faVisible=25;const pos=fq.selectionStart;animeWatchPage();const n=document.getElementById('aw-fa-q');n.focus();n.setSelectionRange(pos,pos)};fq.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();awAction('aw-fa-search')}}}
   const qi=document.getElementById('aw-q');
   if(qi){qi.oninput=()=>{AW.q=qi.value};qi.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();awLoadBrowse()}}}
   const downloadForm=document.getElementById('aw-download-form');
@@ -15954,16 +16026,14 @@ function awAction(a,b){
     if(lib[k])delete lib[k];else lib[k]={id:k,yt:w.id,title:w.name,cover:'https://i.ytimg.com/vi/'+w.id+'/mqdefault.jpg',status:'WATCHING',progress:0,ep:w.ep,ch:w.ch,full:w.full};
     awSaveLib(lib);animeWatchPage();return;
   }
-  if(a==='aw-load-more'){void awLoadMore();return}
-  if(a==='aw-fa-page'){AW.faPage=(AW.faPage||0)+(+v||0);animeWatchPage();document.querySelector('.aw-fa-bar')?.scrollIntoView({behavior:'smooth'});return}
-  if(a==='aw-fa-view'){AW.faPage=0;AW.faView=v||'';AW.faSort='';AW.faCh='';animeWatchPage();return}
+  if(a==='aw-fa-view'){AW.faVisible=25;AW.faView=v||'';AW.faSort='';AW.faCh='';animeWatchPage();return}
   if(a==='aw-fa-lib'){
     const x=[...(AW.faList||[]),...(AW.ltList||[])].find(y=>y.id===v);if(!x)return;
     const lib=awLib(),k='yt:'+x.id;
     if(lib[k])delete lib[k];else lib[k]={id:k,yt:x.id,title:x.name,cover:'https://i.ytimg.com/vi/'+x.id+'/mqdefault.jpg',status:'WATCHING',progress:0};
     awSaveLib(lib);animeWatchPage();return;
   }
-  if(a==='aw-fa-search'){const q=(document.getElementById('aw-fa-q')?.value||'').trim();AW.faQ=q;AW.faPage=0;if(q){awLoadFullAnime(q);void awSearchEps(q)}else animeWatchPage();return}
+  if(a==='aw-fa-search'){const q=(document.getElementById('aw-fa-q')?.value||'').trim();AW.faQ=q;AW.faVisible=25;if(q){const query=AW.faCh?q+' '+AW.faCh:q;awLoadFullAnime(query);void awSearchEps(query)}else animeWatchPage();return}
   if(a==='aw-hist-open'){
     const x=awHist()[+v];if(!x)return;
     if(String(x.m.id).startsWith('yt:')){AW.tab='full';const ep=+(String(x.lbl).match(/Ep (\d+)/)||[])[1]||0;awWatch({id:x.vid,title:x.m.title,name:x.m.title,ep},!ep);return}
