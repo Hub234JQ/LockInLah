@@ -14791,7 +14791,8 @@ function awWatchNavigationHTML(w,episodes){
   if(!current)return '';
   const prev=episodes.findLast(e=>e.ep<current),next=episodes.find(e=>e.ep>current);
   return `${prev?`<button type="button" class="chip" data-a="aw-w-ep" data-v="${esc(prev.id)}">‹ Ep ${prev.ep}</button>`:''}
-    ${next?`<button type="button" class="btn" data-a="aw-w-ep" data-v="${esc(next.id)}">${next.ep===current+1?'Next':'Next found'}: Ep ${next.ep} ›</button>`:''}`;
+    ${w.nextLookup===current+1&&next?.ep!==current+1?`<span class="mut" role="status">Looking for Ep ${current+1}…</span>`:
+    next?`<button type="button" class="btn" data-a="aw-w-ep" data-v="${esc(next.id)}">${next.ep===current+1?'Next':'Next found'}: Ep ${next.ep} ›</button>`:''}`;
 }
 function awRefreshWatchEpisodes(w){
   if(AW.watch!==w||VIEW!=='anime-watch'||AW.tab!=='full')return;
@@ -14807,8 +14808,21 @@ function awExactEpisodeHTML(result){
   if(!result)return '';
   return `<p class="mut" role="status">${esc(result.message)}</p>${result.items.length>1?`<div class="row aw-exact-results">${result.items.map(v=>`<button type="button" class="chip" data-a="aw-w-ep" data-v="${esc(v.id)}" title="${esc(v.title)}">Ep ${v.ep} · ${esc(v.ch)}${awEnglishDub(v.title)?' · English dub':''}</button>`).join('')}</div>`:''}`;
 }
-async function awFindExactEpisode(w,episode){
-  const state=w.exact={episode,items:[],message:'Searching official channels…'};
+function awFindMissingNext(w){
+  if(AW.watch!==w||w.full||AW.watchEpsBusy||!mgProxy())return;
+  const current=awWatchUploads(w).find(e=>e.id===AW.ytId)?.ep||w.ep;
+  if(!current)return;
+  const target=current+1;
+  w.nextAttempts??=new Set();
+  if(w.nextAttempts.has(target)||awWatchUploads(w).some(e=>e.ep===target))return;
+  w.nextAttempts.add(target);
+  w.nextLookup=target;
+  awRefreshWatchEpisodes(w);
+  void awFindExactEpisode(w,target,true);
+}
+async function awFindExactEpisode(w,episode,automatic=false){
+  const state={episode,items:[],message:'Searching official channels…'};
+  if(!automatic)w.exact=state;
   const update=()=>{
     if(AW.watch!==w||w.exact!==state||VIEW!=='anime-watch'||AW.tab!=='full')return;
     const output=document.getElementById('aw-exact-results');
@@ -14824,7 +14838,7 @@ async function awFindExactEpisode(w,episode){
     if(!response.ok)throw new Error();
     return response.json();
   }));
-  if(AW.watch!==w||w.exact!==state)return;
+  if(AW.watch!==w||(!automatic&&w.exact!==state))return;
   const items=new Map();
   for(const response of responses){
     if(response.status!=='fulfilled'||!Array.isArray(response.value))continue;
@@ -14836,8 +14850,9 @@ async function awFindExactEpisode(w,episode){
   if(state.items.length){
     w.foundUploads??=new Map();
     for(const upload of state.items)w.foundUploads.set(upload.id,upload);
-    awRefreshWatchEpisodes(w);
   }
+  if(w.nextLookup===episode)w.nextLookup=null;
+  if(automatic||state.items.length)awRefreshWatchEpisodes(w);
   state.message=state.items.length?`Episode ${episode} · ${state.items.length} official ${state.items.length===1?'upload':'uploads'} found. Available in the episode list.`:
     responses.every(response=>response.status==='rejected')?'YouTube search could not be reached. Try again.':`No matching official upload found for episode ${episode}.`;
   update();
@@ -14862,6 +14877,7 @@ async function awLoadWatchEps(w){
   if(w.ep&&!byEp.has(w.ep))byEp.set(w.ep,{ep:w.ep,id:w.id,title:w.title,ch:w.ch,len:w.len});
   AW.watchEps=[...byEp.values()].sort((a,b)=>a.ep-b.ep);AW.watchEpsBusy=false;
   awRefreshWatchEpisodes(w);
+  awFindMissingNext(w);
 }
 function awWatch(x,full){
   const w={id:x.id,title:x.title,name:x.name||awSeriesName(x.title),ch:x.ch||'',ep:x.ep||0,len:x.len||'',full:!!full||!x.ep};
@@ -16059,10 +16075,14 @@ function animeWatchPage(){
   awBindCtl();
   if(catalogItems)awWatchCatalog(catalogItems);
   const exactForm=document.getElementById('aw-exact-form');
-  if(exactForm)exactForm.onsubmit=event=>{
-    event.preventDefault();
-    if(exactForm.reportValidity())void awFindExactEpisode(AW.watch,Number(exactForm.elements.episode.value));
-  };
+  if(exactForm){
+    const watch=AW.watch;
+    exactForm.onsubmit=event=>{
+      event.preventDefault();
+      if(exactForm.reportValidity())void awFindExactEpisode(watch,Number(exactForm.elements.episode.value));
+    };
+    queueMicrotask(()=>{if(exactForm.isConnected)awFindMissingNext(watch)});
+  }
   const hk=document.getElementById('aw-hist-keep');if(hk)hk.onchange=()=>{localStorage.setItem('amlq-aw-hist-keep',hk.value);animeWatchPage()};
   const privateSearch=document.getElementById('aw-private-search');
   if(privateSearch)privateSearch.onsubmit=e=>{e.preventDefault();AW.privateQuery=privateSearch.elements.query.value;animeWatchPage()};
