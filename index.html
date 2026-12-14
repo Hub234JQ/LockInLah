@@ -26365,9 +26365,9 @@ const TK_TODOLABEL=/^(?:[-*+]\s+)?\**\s*(todo|to[- ]?do|next(?:\s+steps?)?|actio
 const TK_BULLET=/^(\s*)(?:[-*+•]|\d+[.)])\s+(.*)$/,TK_CHECK=/^(\s*)(?:[-*+]|\d+[.)])\s+\[( |x|X)\]\s+(.+)$/;
 const TK_FIELD=/^(?:[-*+]\s+)?\**\s*(why|reason|what i did|did|result|outcome|output|task(?:\s*no\.?)?|status|date|role|person|project|name|owner|who|team|what it does|does|what it affects|affects|what it fixes|fixes|files?|commits?|link|pr|mr)\s*\**\s*:\s*\**\s*(.*)$/i;
 const tkTask=s=>{const m=/\btask\s*(?:no\.?\s*|number\s*)?#?\s*(\d+[a-z]?)\b/i.exec(s||'');return m?'Task '+m[1]:''};
-const tkStatus=s=>/\b(in review|awaiting review|waiting for (a )?review|under review|in mrs?|(mr|pr) (is )?(open|opened|raised))\b/i.test(s||'')?'review':/\b(in progress|doing|wip|not (yet )?(done|finished)|still (working|need)|half[- ]done|ongoing|blocked)\b/i.test(s||'')?'doing':'done';
+const tkStatus=s=>/\b(in review|awaiting review|waiting for (a )?review|under review|in mrs?|(mr|pr) (is )?(open|opened|raised))\b/i.test(s||'')?'review':/\b(in progress|doing|wip|not (yet )?(done|finished)|still (working|need)|half[- ]done|ongoing|blocked|pending)\b/i.test(s||'')?'doing':'done';
 const tkSt=v=>v==='doing'||v==='review'?v:'done';
-const TK_STL={done:'Done',doing:'Doing',review:'In review'};
+const TK_STL={done:'Done',doing:'Pending',review:'In review'};
 const TK_F3='```';
 /* richer steps (all optional, filled by the reader or the AI): what it does / affects / fixes, files, commits, one code snippet, a merge or pull request link */
 const TK_XK=['does','affects','fixes','files','commits','code','link'];
@@ -26852,7 +26852,7 @@ function trackerPage(){
   else if(TK.tab==='map')h+=tkMapHTML(d,p,ai);
   else{
     const nKey=steps.filter(tkIsKey).length,shown=TK.keyOnly?steps.filter(tkIsKey):steps,weeks=tkWeeks(shown);
-    h+=`<div class="tk-kpis">${grp?'<p class="tk-kcap">Whole team</p>':''}<div class="tk-kpi"><b>${gS.length}</b><span>Steps</span></div><div class="tk-kpi"><b>${gc('done')}</b><span>Done</span></div><div class="tk-kpi"><b>${gc('doing')}</b><span>Doing</span></div>${gc('review')?`<div class="tk-kpi"><b>${gc('review')}</b><span>In review</span></div>`:''}<div class="tk-kpi"><b>${gOpen}</b><span>To do left</span></div></div>`;
+    h+=`<div class="tk-kpis">${grp?'<p class="tk-kcap">Whole team</p>':''}<div class="tk-kpi"><b>${gS.length}</b><span>Steps</span></div><div class="tk-kpi"><b>${gc('done')}</b><span>Done</span></div><div class="tk-kpi"><b>${gc('doing')}</b><span>Pending</span></div>${gc('review')?`<div class="tk-kpi"><b>${gc('review')}</b><span>In review</span></div>`:''}<div class="tk-kpi"><b>${gOpen}</b><span>To do left</span></div></div>`;
     if(top===p&&kids.length)h+=tkPeopleHTML(d,p,kids);
     if(team.length>1||(team.length&&tkArr(p.team).length))h+=`<section class="zone tk-team"><label class="tk-view"><span>Show</span><select id="tk-whof" aria-label="Whose steps to show"><option value="">Whole team (${tkPlural(p.steps.length,'step')})</option>${team.map(m=>`<option value="${esc(m.name)}"${m.name===TK.who?' selected':''}>👤 ${esc(m.name)}${m.role?' · '+esc(m.role):''} · ${tkPlural(m.steps,'step')}${m.commits?' · '+tkPlural(m.commits,'commit'):''}</option>`).join('')}</select></label><span class="mut">${team.map(m=>esc(m.name)+(m.role?' ('+esc(m.role)+')':'')).join(' · ')}</span></section>`;
     if(steps.length)h+=`<div class="tk-keyrow"><button type="button" class="chip${TK.keyOnly?' on':''}" data-tk="key-only" aria-pressed="${TK.keyOnly}">${TK.keyOnly?'Show all '+tkPlural(steps.length,'step'):'⭐ Must know only ('+nKey+')'}</button><span class="mut">${TK.keyOnly?'Hiding '+tkPlural(steps.length-shown.length,'other step')+'. ':''}Open a step and tap ☆ to add or remove it.</span></div>`;
@@ -27109,7 +27109,7 @@ function tkViewPage(){
     if(todo.length||p.checklist)h+=tkChecklistProgress(p,groups);
     for(const g of groups)h+=`<h3 class="tk-week">${esc(g.name)} <small class="mut">${tkChecklistGroupLabel(g)}</small></h3><ul class="tk-todo">${g.items.map(t=>`<li><div class="tk-todo-entry"><span>${t.done?'☑️':'⬜'} ${t.done?'<s>':''}${esc(t.text)}${t.done?'</s>':''}</span>${t.note?`<small class="mut">${esc(t.note)}</small>`:''}${tkTodoInstructions(t)}</div></li>`).join('')}</ul>`;
   }else{
-    h+=`<div class="tk-kpis"><div class="tk-kpi"><b>${steps.length}</b><span>Steps</span></div><div class="tk-kpi"><b>${cnt('done')}</b><span>Done</span></div><div class="tk-kpi"><b>${cnt('doing')}</b><span>Doing</span></div><div class="tk-kpi"><b>${open}</b><span>To do left</span></div></div>`;
+    h+=`<div class="tk-kpis"><div class="tk-kpi"><b>${steps.length}</b><span>Steps</span></div><div class="tk-kpi"><b>${cnt('done')}</b><span>Done</span></div><div class="tk-kpi"><b>${cnt('doing')}</b><span>Pending</span></div><div class="tk-kpi"><b>${open}</b><span>To do left</span></div></div>`;
     if(!steps.length)h+=`<p class="mut">${ppl.length>1&&p===ppl[0]?'Steps are in each person’s tab above.':'No steps yet.'}</p>`;
     let n=0;
     for(const g of tkWeeks(steps)){
