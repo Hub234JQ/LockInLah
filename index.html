@@ -27196,7 +27196,7 @@ async function tkSharePush(topId){
 let tkShareTimer=null;const tkShareDirty=new Set();
 function tkShareSoon(d,touch){
   try{const p=touch&&d.people.find(x=>x.id===touch),top=p&&tkTopOf(d,p);if(!top?.share?.id||!tkCanShare())return;
-    tkShareDirty.add(top.id);clearTimeout(tkShareTimer);tkShareTimer=setTimeout(()=>{for(const id of tkShareDirty)tkSharePush(id).catch(()=>{});tkShareDirty.clear()},4000)}catch(e){}
+    tkShareDirty.add(top.id);clearTimeout(tkShareTimer);tkShareTimer=setTimeout(()=>{for(const id of tkShareDirty)tkSharePush(id).then(m=>{if(m){TK.shareErr=m}else TK.shareErr=''}).catch(e=>{TK.shareErr=/permission/i.test(String(e?.code||e?.message))?'The view-only link could not be updated: the Firestore rules for sharedTrackers need publishing again.':'The view-only link could not be updated ('+errMsg(e)+').';if(VIEW==='tracker'&&!TK.msg){TK.msg=TK.shareErr;trackerPage()}});tkShareDirty.clear()},4000)}catch(e){}
 }
 async function tkShareStart(pid){
   const d=tkLoad(),p=d.people.find(x=>x.id===pid),top=p&&tkTopOf(d,p);if(!top)return;
@@ -27543,6 +27543,10 @@ function tkOwnIs(v,f,nm){const me=String(nm||'').toLowerCase().trim(),me2=me.rep
   return f.toLowerCase().replace(/[^a-z0-9]/g,'').includes(me2)}
 async function tkOwnerCheck(tid){if(TK.ownBusy)return;const d=tkLoad(),p=d.people.find(x=>x.id===tid);if(!p)return;
   const g=[p,...tkKids(d,p)].map(x=>tkGitInfo(tkRepo(d,x))).find(Boolean);if(!g)return;
+  /* no token on this device (e.g. the phone; tokens never leave the device they were typed on): use the Owner lines
+     the other device already read and put in the shared copy, if this tracker is shared */
+  if(!g.gh&&!tkGitTok(g)&&p.share?.id&&tkCanShare()){try{const sd=await SY.fs.getDoc(SY.fs.doc(SY.db,'sharedTrackers',p.share.id)),own=sd.exists()?sd.data().own:null;
+    if(own&&typeof own==='object'){ls.set('amlq-tk-own7-'+tid,{day:new Date().toISOString().slice(0,10),files:own,from:'share'});if(VIEW==='tracker')trackerPage();return}}catch(e){}}
   const prev=ls.get('amlq-tk-own7-'+tid,null)?.files||{};
   let fl=[...tkMapData(d,p).files.keys()].slice(0,250);const out={};let done=0,fail=0;
   TK.ownBusy=true;TK.ownMsg='Reading owner lines…';trackerPage();
