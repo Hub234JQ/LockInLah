@@ -512,6 +512,7 @@ h1:focus,h2:focus,h3:focus,[tabindex="-1"]:focus{outline:none}.start-timer b{dis
 .nt-grp{display:inline-flex;align-items:center;gap:5px;flex-wrap:wrap}
 .nt-vsep{width:1px;height:20px;background:var(--line);margin:0 2px}
 .nt-det-ta{width:100%;min-height:84px;padding:9px 11px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:13px;line-height:1.5;resize:vertical}
+.nt-det-ta{field-sizing:content;max-height:60vh;overflow-y:auto}
 .ov-note-quick{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:8px;padding:10px;margin:0 0 14px}.ov-note-quick .chip,.ov-note-quick .btn{min-height:42px;padding:8px 12px}.ov-note-quick input{min-width:0;height:42px}.ov-note-quick [role=status]{grid-column:1/-1;margin:0 3px}.ov-note-quick [role=status]:empty{display:none}.nt-det-body a{text-decoration:underline}
 .nt-det-body ul,.nt-det-body ol{margin:4px 0;padding-inline-start:1.5em}.nt-det-body li{padding-inline-start:2px}
 .story-page{max-width:760px;margin:0 auto;overflow-wrap:anywhere}.story-page .dashboard-head,.story-page .row{gap:10px;flex-wrap:wrap}.story-page .zone{margin-bottom:14px}.story-page h3{margin:0 0 10px}.story-scene p,.story-history p{line-height:1.65;white-space:pre-line}.story-library,.story-options{display:grid;gap:8px}.story-library .btn{justify-content:space-between}.story-options .btn{text-align:start;justify-content:flex-start}.story-page .btn{white-space:normal}.story-controls .field{margin:12px 0}.story-history details{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}.story-history summary{cursor:pointer}
@@ -31787,6 +31788,9 @@ function ntCheckReminders(){
   ntQueuePushSync();
 }
 setInterval(ntCheckReminders,30000);
+const ntGrow=t=>{if(!t||CSS.supports?.('field-sizing','content'))return;t.style.height='auto';t.style.height=Math.min(t.scrollHeight+2,innerHeight*0.6)+'px'};
+document.addEventListener('input',e=>{if(e.target.matches?.('.nt-det-ta'))ntGrow(e.target)});
+new MutationObserver(()=>document.querySelectorAll('.nt-det-ta:not([data-g])').forEach(t=>{t.dataset.g=1;ntGrow(t)})).observe(document.body,{childList:true,subtree:true});
 /* Daily class alerts: first class in 1 hr, recess in 5 min, next class in 10 min. */
 const CLS_NOTIF='amlq-cls-notif',CLS_SENT='amlq-cls-sent';
 function clsNotifOn(){return ls.get(CLS_NOTIF,false)===true&&'Notification' in window&&Notification.permission==='granted'}
