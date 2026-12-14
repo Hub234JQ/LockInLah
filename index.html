@@ -27340,6 +27340,8 @@ function trackerPage(){
   if(CHATOPEN&&ASKQ?.tk?.pid!==p.id)fillAsk();
   const ch=app.querySelector('.tk-chart');if(ch){const on=ch.querySelector('.tk-oc.on');ch.scrollLeft=on?on.getBoundingClientRect().left-ch.getBoundingClientRect().left-ch.clientWidth/2+on.offsetWidth/2:(ch.scrollWidth-ch.clientWidth)/2}
 }
+/* redraw the map without jumping: keep the page and chart scroll where they were */
+function tkKeepView(fn){const y=scrollY,c=app.querySelector('.tk-chart'),l=c?.scrollLeft,t=c?.scrollTop;fn();const c2=app.querySelector('.tk-chart');if(c2&&l!=null){c2.scrollLeft=l;c2.scrollTop=t}scrollTo({top:y,behavior:'instant'})}
 /* steps made from Git commits: plain titles and a short summary */
 const tkMsgClean=t=>{const x=String(t||'').replace(/^\s*AI[- ]assisted:\s*/i,'').trim();return x.charAt(0).toUpperCase()+x.slice(1)};
 const tkIsMerge=t=>/^merge\b/i.test(tkMsgClean(t));
@@ -27676,7 +27678,7 @@ app.addEventListener('click',e=>{if(VIEW!=='tkview')return;
     else if(a==='map-dir'){TK.mapDir=TK.mapDir===v?'':v;TK.mapSel=''}else if(a==='map-who'){TK.mapStep=v;TK.mapSel='';TK.mapPath='';TK.mapDir=''}
     else if(a==='map-fold2')TK.mapFold=!TK.mapFold;else if(a==='map-qclear')TK.mapQ='';else if(a==='map-clear'){TK.mapStep='';TK.mapSel=''}
     else if(a==='map-file')TK.mapSel=v;else if(a==='map-cd'){TK.mapPath=v;TK.mapDir=v;TK.mapSel=''}else if(a==='map-fold'){app.querySelectorAll('.tk-tree details').forEach(x=>x.open=v==='open');return}else return;
-    return tkViewPage()}
+    return tkKeepView(tkViewPage)}
   const b=e.target.closest?.('[data-tkv]');if(!b)return;const a=b.dataset.tkv,v=b.dataset.v;
   if(a==='close')return tkViewClose();if(a==='sel'){TKV.sel=v;TKV.tab='done';TK.mapStep='';TK.mapSel='';TK.mapDir='';TK.mapPath=''}if(a==='tab')TKV.tab=v;tkViewPage()});
 app.addEventListener('change',e=>{if(VIEW!=='tkview'||e.target.id!=='tk-mapstep')return;TK.mapStep=e.target.value;TK.mapSel='';TK.mapPath='';tkViewPage()});
@@ -28469,14 +28471,14 @@ function trackerAction(a,v,b){
   if(a==='map-only'){TK.mapOnly=v==='all'||v==='co'?v:'';TK.mapSel='';redraw();app.querySelector(`[data-tk="map-only"][data-tv="${CSS.escape(v)}"]`)?.focus();return}
   if(a==='ask-clear'){if(TK.replies[v]?.busy)return;delete TK.replies[v];tkReplyDraw(v);return}
   if(a==='map-zoom'){TK.mapZoom=v==='0'?1:Math.min(1.5,Math.max(.5,Math.round((TK.mapZoom+(v==='+'?.1:-.1))*10)/10));ls.set('amlq-tk-mapzoom',TK.mapZoom);return redraw()}
-  if(a==='map-dir'){TK.mapDir=TK.mapDir===v?'':v;TK.mapSel='';redraw();app.querySelector('.tk-finfo')?.scrollIntoView({block:'nearest'});return}
+  if(a==='map-dir'){TK.mapDir=TK.mapDir===v?'':v;TK.mapSel='';tkKeepView(redraw);return}
   if(a==='ask-dir'||a==='ask-dir-ai'){const fs=[...tkMapData(d,p).files.keys()].filter(f=>f.startsWith(v+'/')),note=tkDirNote(v),t=`In my project, what is the folder "${v}/" for? Explain in simple words, for someone who is not technical.\nFiles in it: ${fs.slice(0,40).join(', ')}${fs.length>40?' …':''}${note?'\nMy guess: '+note:''}`;
     if(a==='ask-dir')return tkCopy(t,b.closest('.tk-askwrap'));return tkToChat('What is the '+v+'/ folder for?',t)}
   if(a==='map-who'){TK.mapStep=v;TK.mapSel='';TK.mapPath='';TK.mapDir='';return redraw()}
   if(a==='map-fold2'){TK.mapFold=!TK.mapFold;return redraw()}
   if(a==='map-qclear'){TK.mapQ='';return redraw()}
   if(a==='map-clear'){TK.mapStep='';TK.mapSel='';return redraw()}
-  if(a==='map-file'){TK.tab='map';TK.mapSel=v;if(v&&!b.closest('.tk-map'))TK.mapPath=v.split('/').slice(0,-2).join('/');redraw();(app.querySelector('.tk-finfo')||app.querySelector('.set-tabs'))?.scrollIntoView({block:'nearest'});return}
+  if(a==='map-file'){TK.tab='map';TK.mapSel=v;if(v&&!b.closest('.tk-map'))TK.mapPath=v.split('/').slice(0,-2).join('/');if(b.closest('.tk-chart'))tkKeepView(redraw);else{redraw();(app.querySelector('.tk-finfo')||app.querySelector('.set-tabs'))?.scrollIntoView({block:'nearest'})}return}
   if(a==='map-cd'){TK.mapPath=v;TK.mapDir=v;TK.mapSel='';redraw();app.querySelector('.tk-chart')?.scrollIntoView({block:'nearest'});return}
   if(a==='map-step'){const [tid,sid]=v.includes('|')?v.split('|'):[p?.id,v];if(tid&&tid!==p?.id&&d.people.some(x=>x.id===tid)){d.cur=tid;tkSave(d,null)}v=sid;TK.tab='done';TK.who='';TK.fromMap=v;TK.open.add(v);redraw();
     requestAnimationFrame(()=>{const el=app.querySelector(`[data-sid="${CSS.escape(v)}"]`);if(!el)return;el.open=true;el.scrollIntoView({block:'start',behavior:'smooth'});el.querySelector('summary')?.focus({preventScroll:true})});return}
