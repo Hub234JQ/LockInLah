@@ -27341,7 +27341,7 @@ function trackerPage(){
   const ch=app.querySelector('.tk-chart');if(ch){const on=ch.querySelector('.tk-oc.on');ch.scrollLeft=on?on.getBoundingClientRect().left-ch.getBoundingClientRect().left-ch.clientWidth/2+on.offsetWidth/2:(ch.scrollWidth-ch.clientWidth)/2}
 }
 /* redraw the map without jumping: keep the page and chart scroll where they were */
-function tkKeepView(fn){const y=scrollY,c=app.querySelector('.tk-chart'),l=c?.scrollLeft,t=c?.scrollTop;fn();const c2=app.querySelector('.tk-chart');if(c2&&l!=null){c2.scrollLeft=l;c2.scrollTop=t}scrollTo({top:y,behavior:'instant'})}
+function tkKeepView(fn,keepX=true){const c=app.querySelector('.tk-chart'),top=c?.getBoundingClientRect().top,l=c?.scrollLeft,t=c?.scrollTop,y=scrollY;fn();const c2=app.querySelector('.tk-chart');if(c2&&top!=null){if(keepX){c2.scrollLeft=l;c2.scrollTop=t}scrollBy({top:c2.getBoundingClientRect().top-top,behavior:'instant'})}else scrollTo({top:y,behavior:'instant'})}
 /* steps made from Git commits: plain titles and a short summary */
 const tkMsgClean=t=>{const x=String(t||'').replace(/^\s*AI[- ]assisted:\s*/i,'').trim();return x.charAt(0).toUpperCase()+x.slice(1)};
 const tkIsMerge=t=>/^merge\b/i.test(tkMsgClean(t));
@@ -28479,7 +28479,7 @@ function trackerAction(a,v,b){
   if(a==='map-qclear'){TK.mapQ='';return redraw()}
   if(a==='map-clear'){TK.mapStep='';TK.mapSel='';return redraw()}
   if(a==='map-file'){TK.tab='map';TK.mapSel=v;if(v&&!b.closest('.tk-map'))TK.mapPath=v.split('/').slice(0,-2).join('/');if(b.closest('.tk-chart'))tkKeepView(redraw);else{redraw();(app.querySelector('.tk-finfo')||app.querySelector('.set-tabs'))?.scrollIntoView({block:'nearest'})}return}
-  if(a==='map-cd'){TK.mapPath=v;TK.mapDir=v;TK.mapSel='';redraw();app.querySelector('.tk-chart')?.scrollIntoView({block:'nearest'});return}
+  if(a==='map-cd'){TK.mapPath=v;TK.mapDir=v;TK.mapSel='';tkKeepView(redraw,false);return}
   if(a==='map-step'){const [tid,sid]=v.includes('|')?v.split('|'):[p?.id,v];if(tid&&tid!==p?.id&&d.people.some(x=>x.id===tid)){d.cur=tid;tkSave(d,null)}v=sid;TK.tab='done';TK.who='';TK.fromMap=v;TK.open.add(v);redraw();
     requestAnimationFrame(()=>{const el=app.querySelector(`[data-sid="${CSS.escape(v)}"]`);if(!el)return;el.open=true;el.scrollIntoView({block:'start',behavior:'smooth'});el.querySelector('summary')?.focus({preventScroll:true})});return}
   if(a==='back-map'){TK.tab='map';TK.fromMap='';redraw();requestAnimationFrame(()=>app.querySelector('.tk-finfo')?.scrollIntoView({block:'nearest'}));return}
