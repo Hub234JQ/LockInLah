@@ -14732,6 +14732,8 @@ async function awLicensedEpisodes(item){
 const AW_YT_CH=/^(muse|ani-one|anione|crunchyroll|tms anime|gundam\.?info|toei animation|aniplex|pony canyon|kadokawa|bilibili|anime ?time|discotek|retro crush|viz)/i;
 const awAgoDays=a=>{const m=String(a||'').match(/(\d+)\s*(second|minute|hour|day|week|month|year)/i);if(!m)return 9999;return +m[1]*({second:0,minute:0,hour:1/24,day:1,week:7,month:30,year:365})[m[2].toLowerCase()]};
 const awSecs=l=>(l||'').split(':').reduce((t,x)=>t*60+(+x||0),0);
+// Official uploads can advertise English subtitles and original Japanese audio together.
+const awEnglishDub=title=>/\b(?:english|eng)\s+dub\b|\(\s*dub\s*\)/i.test(title);
 const awSeriesName=t=>String(t||'').replace(/【[^】]*】|\[[^\]]*\]|\([^)]*(?:sub|S\d+E\d+)[^)]*\)/gi,'').replace(/[《》「」]/g,'').replace(/\s*#\d+.*$/,'').split(/\s+[-–|｜:]\s+(?:ep|episode)\b/i)[0].replace(/\s+(?:ep|episode)\.?\s*\d+.*$/i,'').trim()||t;
 async function awLoadWatchEps(w){
   const px=mgProxy();if(!px||w.full)return;
@@ -14801,7 +14803,7 @@ async function awSearchEps(q){
   const res=(await Promise.allSettled(qs.map(x=>fetch(px+'/?yt='+encodeURIComponent(x),{signal:AbortSignal.timeout(12000)}).then(r=>r.ok?r.json():[])))).flatMap(x=>x.status==='fulfilled'&&Array.isArray(x.value)?x.value:[]);
   const have=new Set((AW.ltList||[]).map(x=>x.id)),add=[];
   for(const v of res){
-    if(have.has(v.id)||!AW_YT_CH.test(v.ch)||/trailer|\bpv\b|preview|clip|english dub|eng dub|\(dub\)/i.test(v.title))continue;
+    if(have.has(v.id)||!AW_YT_CH.test(v.ch)||awEnglishDub(v.title)||/trailer|\bpv\b|preview|clip/i.test(v.title))continue;
     const sec=awSecs(v.len);if(sec<15*60||sec>45*60)continue;
     const em=v.title.match(/(?:\bep(?:isode)?\.?\s*|#|第)(\d{1,4})/i);if(!em)continue;
     have.add(v.id);add.push({id:v.id,title:v.title,name:awSeriesName(v.title),ep:+em[1],ch:v.ch,len:v.len,ago:v.ago||'',days:awAgoDays(v.ago)});
@@ -14812,11 +14814,11 @@ async function awSearchEps(q){
 async function awLoadLatest(){
   const px=mgProxy();AW.ltLoaded=true;if(!px)return;
   AW.ltBusy=true;if(VIEW==='anime-watch')animeWatchPage();
-  const qs=['Muse Asia Episode English Sub','Ani-One Episode English Sub','Muse Asia Episode','Ani-One Asia Episode','Crunchyroll free episode','Muse Asia new episode'];
+  const qs=['Muse Asia Episode English Sub','Ani-One Episode English Sub','Muse Asia Episode','Ani-One Asia Episode','Ani-One Asia ENG sub JP dub','Crunchyroll free episode','Muse Asia new episode'];
   const res=(await Promise.allSettled(qs.map(q=>fetch(px+'/?sort=date&yt='+encodeURIComponent(q),{signal:AbortSignal.timeout(12000)}).then(r=>r.ok?r.json():[])))).flatMap(x=>x.status==='fulfilled'&&Array.isArray(x.value)?x.value:[]);
   const seen=new Map();
   for(const v of res){
-    if(seen.has(v.id)||!AW_YT_CH.test(v.ch)||/\bdub|trailer|\bpv\b|preview|clip/i.test(v.title))continue;
+    if(seen.has(v.id)||!AW_YT_CH.test(v.ch)||awEnglishDub(v.title)||/trailer|\bpv\b|preview|clip/i.test(v.title))continue;
     const sec=awSecs(v.len);if(sec<15*60||sec>45*60)continue;
     const em=v.title.match(/(?:\bep(?:isode)?\.?\s*|#|第)(\d{1,4})/i);if(!em)continue;
     const name=awSeriesName(v.title);
@@ -14912,7 +14914,7 @@ async function awFindYtEpisodes(item){
       const t=norm(v.title);if(!names.some(n=>n&&t.includes(n.split(' ').slice(0,3).join(' '))))continue;
       if(/trailer|\bpv\b|preview|recap|highlight|opening|ending|clip/i.test(v.title))continue;
       if(/complete series|full series|全集/i.test(v.title)){if(!/dub/i.test(v.title)&&!full.has(v.id))full.set(v.id,{id:v.id,title:v.title,len:v.len});continue}
-      const dub=/\bdub/i.test(v.title);
+      const dub=awEnglishDub(v.title);
       const em=v.title.match(/(?:\bep(?:isode)?\.?\s*|#|第)(\d{1,4})(?:\s*[~～\-–]\s*(\d{1,4}))?/i);if(!em)continue;
       const ep=+em[1],had=byEp.get(ep);if(!had||(had.dub&&!dub))byEp.set(ep,{ep,to:em[2]&&+em[2]>ep?+em[2]:0,id:v.id,title:v.title,ch:v.ch,len:v.len,dub});
     }
