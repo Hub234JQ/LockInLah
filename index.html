@@ -23364,7 +23364,7 @@ function obsidianAutoSync(){
   if(!FEAT.obsidian||!folderSyncOn())return;
   const state=obsidianState;
   if(VIEW==='obsidian'&&state?.folder?.handle&&document.visibilityState==='visible'&&
-      !state.busy&&Date.now()-(state.checked||0)>=folderSyncMs())obsidianSync(state,{quiet:true});
+      !state.busy&&(Date.now()-(state.checked||0)>=folderSyncMs()||!state.sesDone)){state.sesDone=true;obsidianSync(state,{quiet:true})}   /* also once each time the site is opened */
 }
 async function obsidianAction(action,path){
   const state=obsidianState;
@@ -25845,7 +25845,7 @@ function folderSyncSettings(){
   const on=folderSyncOn(),ms=folderSyncMs();
   const opts=[[900000,'15 min'],[3600000,'1 hr'],[21600000,'6 hr'],[86400000,'1 day'],[259200000,'3 days']];
   return `<div class="gap"></div><section class="zone">
-    <div class="set-row"><div><h3>📁 Folder auto-sync</h3><p class="mut">Applies only to linked local <b>Tracker</b> (.md tracker folder) and <b>Obsidian</b> (vault folder). Timetable, Projects, Notes, and Quizzes always sync automatically to the cloud.</p></div>
+    <div class="set-row"><div><h3>📁 Folder auto-sync</h3><p class="mut">Linked folders also sync once each time you open the site. Applies only to linked local <b>Tracker</b> (.md tracker folder) and <b>Obsidian</b> (vault folder). Timetable, Projects, Notes, and Quizzes always sync automatically to the cloud.</p></div>
       <div class="chips"><button type="button" class="chip${on?' on':''}" aria-pressed="${on}" data-a="fsync-on" data-v="1">On</button><button type="button" class="chip${!on?' on':''}" aria-pressed="${!on}" data-a="fsync-on" data-v="0">Off</button></div>
     </div>
     ${on?`<div class="set-row" style="margin-top:10px;padding-top:10px;border-top:1px solid var(--line)"><div><b>Sync interval</b><p class="mut" style="margin:2px 0 0;font-size:12.5px">How often linked folders check for changes automatically (you can always tap ↻ manually).</p></div>
@@ -27018,10 +27018,10 @@ function tkMapHTML(d,p,ai){
   const who=allP?'the team':ck.size===1?names.get([...ck][0])||p.name:M.mem.length>1&&!p.steps.length?'the team':tkShort(p.name);
   const sel=hs?new Set(tkStepFiles(hs)):null;
   /* "Owner:" lines read from the repository win over who first named a file in a step */
-  /* read once a day for the whole project (top tracker), again when a step adds a file; works for every person's view */
+  /* re-checked each time the site is opened (only files changed since the last read are fetched), daily, and when a step adds a file */
   const tid=M.top.id,repoOk=!!tkRepo(d,p),OC=VIEW==='tkview'?(TKV.data?.own?{day:'',files:TKV.data.own}:null):repoOk?ls.get('amlq-tk-own7-'+tid,null):null,today=new Date().toISOString().slice(0,10);
-  const stale=VIEW!=='tkview'&&repoOk&&(!OC||OC.day!==today||[...files.keys()].some(f=>!OC.files[f])),tryK=tid+':'+today+':'+files.size;
-  if(stale&&!TK.ownBusy&&!TK.ownTried.has(tryK)){TK.ownTried.add(tryK);setTimeout(()=>tkOwnerCheck(tid),0)}
+  const fresh=TK.ownFresh||(TK.ownFresh=new Set()),stale=VIEW!=='tkview'&&repoOk&&(!OC||!fresh.has(tid)||OC.day!==today||[...files.keys()].some(f=>!OC.files[f])),tryK=tid+':'+today+':'+files.size+':'+fresh.has(tid);
+  if(stale&&!TK.ownBusy&&!TK.ownTried.has(tryK)){TK.ownTried.add(tryK);fresh.add(tid);setTimeout(()=>tkOwnerCheck(tid),0)}
   /* first read (nothing saved yet): wait for the Owner lines instead of showing guesses from the steps */
   if(!OC&&repoOk&&VIEW!=='tkview'&&(TK.ownBusy||!TK.ownMsg))return `<section class="zone tk-map tk-maploading" aria-busy="true"><p class="tk-ownsum">Reading who owns each file…</p><p class="mut" style="margin:6px 0 0"><span class="tk-ownmsg">${esc(TK.ownMsg||'Reading owner lines…')}</span></p><p class="mut" style="margin:6px 0 0;font-size:13px">The map appears when every file's <b>Owner:</b> line has been read. This happens once a day.</p></section>`;
   const nm=allP?'':ck===ownK?tkShort(p.name):ck.size===1?names.get([...ck][0])||'':'',oc=OC&&nm?OC.files:null;
@@ -27490,8 +27490,10 @@ function tkDirAuto(){
   if(!folderSyncOn())return;
   const dk=tkDirKey();
   const last=Number(ls.get(tkDirAtKey(),0))||TK_DIR.chk[dk]||0;
-  if(!ls.get(tkDirNameKey(),'')||TK_DIR.busy||Date.now()-last<folderSyncMs())return;
-  tkDirSync(false,true);
+  /* also once each time the site is opened, not only after the interval */
+  const ses=TK_DIR.ses||(TK_DIR.ses=new Set());
+  if(!ls.get(tkDirNameKey(),'')||TK_DIR.busy||Date.now()-last<folderSyncMs()&&ses.has(dk))return;
+  ses.add(dk);tkDirSync(false,true);
 }
 function tkFsAuto(p){
   if(ls.get(tkDirNameKey(),'')||!p?.fsync||!tkFsOk()||TK_FS.busy||Date.now()-(TK_FS.chk[p.id]||0)<20000)return;
