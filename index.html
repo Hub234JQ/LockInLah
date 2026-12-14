@@ -31568,7 +31568,7 @@ function ntUpcomingTimetable(maxDays){
 }
 function ntUpcomingNotes(){
   const tod=ntTodayIso();
-  return ntLoad().filter(x=>!x.done&&x.day&&x.day>=tod).sort((a,b)=>(a.day||'').localeCompare(b.day||'')||(a.time||'99:99').localeCompare(b.time||'99:99'));
+  return ntLoad().filter(x=>!x.done&&x.day).sort((a,b)=>(a.day||'').localeCompare(b.day||'')||(a.time||'99:99').localeCompare(b.time||'99:99'));
 }
 function ntUnreadAlertCount(){
   return ntUpcomingTimetable().length+ntUpcomingNotes().length;
@@ -31743,6 +31743,8 @@ function ntLeadLabel(mins){
 }
 function ntCheckReminders(){
   if(!ENTERED||VIEW==='gate')return;
+  try{const tod=ntTodayIso(),h=new Date().getHours(),open=ntLoad().filter(x=>!x.done&&((x.day&&x.day<tod)||(!x.day&&(x.createdAt||0)<Date.now()-864e5)));
+    if(h>=9&&open.length&&ls.get('amlq-nt-nudge','')!==tod){ls.set('amlq-nt-nudge',tod);void ntFireBrowserNotif(open.length===1?'1 note still open':open.length+' notes still open','Finished any? Tick them done: '+open.slice(0,3).map(x=>x.text).join(', ')+(open.length>3?'…':''),{tag:'lil-nt-nudge',open:'note'})}}catch{}
   const nowMs=Date.now();
   const leads=ntLeadMins();
   const sentObj=ls.get(NT_SENT_KEY,{});
@@ -32265,15 +32267,15 @@ function ntOpenEditModal(id,draftTitle=''){
   });
   window.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&!ev.defaultPrevented&&document.body.lastElementChild===bd)close()},{signal:keys.signal});
 }
-const NT_PAGE={date:'',time:'',inHrs:0,showDesc:false,pendingOnly:false,showHistory:false,draftText:'',draftDesc:''};
+const NT_PAGE={noDate:true,date:'',time:'',inHrs:0,showDesc:false,pendingOnly:false,showHistory:false,draftText:'',draftDesc:''};
 function notePage(){
   VIEW='note';
   const tod=ntTodayIso();
   if(!NT_PAGE.date||!ovValidDate(NT_PAGE.date))NT_PAGE.date=tod;
   const sel=NT_PAGE.date,all=ntLoad();
-  const activeNotes=all.filter(x=>!x.done&&(!x.day||x.day>=tod)).sort((a,b)=>(a.day||'').localeCompare(b.day||'')||(a.time||'99:99').localeCompare(b.time||'99:99'));
-  const noteList=NT_PAGE.pendingOnly?activeNotes:all.filter(x=>!x.day||x.day>=tod).sort((a,b)=>(a.done?1:0)-(b.done?1:0)||(a.day||'').localeCompare(b.day||'')||(a.time||'99:99').localeCompare(b.time||'99:99'));
-  const historyList=all.filter(x=>x.done||(x.day&&x.day<tod)).sort((a,b)=>(b.day||'').localeCompare(a.day||'')||(b.createdAt||0)-(a.createdAt||0));
+  const activeNotes=all.filter(x=>!x.done).sort((a,b)=>(a.day||'').localeCompare(b.day||'')||(a.time||'99:99').localeCompare(b.time||'99:99'));
+  const noteList=NT_PAGE.pendingOnly?activeNotes:all.filter(x=>!x.done||(x.doneAt||0)>Date.now()-864e5).sort((a,b)=>(a.done?1:0)-(b.done?1:0)||(a.day||'').localeCompare(b.day||'')||(a.time||'99:99').localeCompare(b.time||'99:99'));
+  const historyList=all.filter(x=>x.done).sort((a,b)=>(b.day||'').localeCompare(a.day||'')||(b.createdAt||0)-(a.createdAt||0));
   const upTT=ntUpcomingTimetable();
   const fmtDay=iso=>{try{return new Date(iso+'T00:00:00').toLocaleDateString([],{weekday:'short',day:'numeric',month:'short',year:'numeric'})}catch{return iso}};
   const fmtShort=iso=>{try{return new Date(iso+'T00:00:00').toLocaleDateString([],{weekday:'short',day:'numeric',month:'short'})}catch{return iso}};
@@ -32285,7 +32287,7 @@ function notePage(){
     <div class="nt-row-b nt-click" data-np="view" data-v="${esc(it.id)}" role="button" tabindex="0" title="View details">
       <b>${esc(it.text)}</b>
       ${it.desc?`<span class="nt-row-desc">${esc(it.desc)}</span>`:''}
-      <small>${showDate&&it.day?`<span class="nt-tag${pc}">${esc(it.day===tod?'Today':fmtShort(it.day))}</span>`:''}${it.time?`<span>🔔 ${esc(it.time==='23:59'?'23:59':ntFmtTime12(it.time)||it.time)}</span>`:''}${it.notified&&!it.done?'<span>· Reminded</span>':''}</small>
+      <small>${showDate&&it.day?`<span class="nt-tag${pc}">${esc(it.day===tod?'Today':fmtShort(it.day))}${!it.done&&it.day<tod?' · tick when done':''}</span>`:''}${it.time?`<span>🔔 ${esc(it.time==='23:59'?'23:59':ntFmtTime12(it.time)||it.time)}</span>`:''}${it.notified&&!it.done?'<span>· Reminded</span>':''}</small>
     </div>
     <div class="nt-acts">
       <button type="button" class="btn alt nt-ic" data-np="edit" data-v="${esc(it.id)}" title="Edit note" aria-label="Edit note">${ic('pencil')}</button>
@@ -32305,16 +32307,17 @@ function notePage(){
   </div>
   ${NT_PAGE.showHistory?'':`<form class="nt-add" id="np-form" style="margin-bottom:14px;background:var(--zone)">
     <div class="nt-add-row">
-      <input id="np-text" type="text" maxlength="160" value="${esc(NT_PAGE.draftText||'')}" placeholder="Add a note for ${sel===tod?'Today ('+fmtShort(sel)+')':fmtShort(sel)}…" required>
+      <input id="np-text" type="text" maxlength="160" value="${esc(NT_PAGE.draftText||'')}" placeholder="${NT_PAGE.noDate?'Add a note…':'Add a note for '+(sel===tod?'Today ('+fmtShort(sel)+')':fmtShort(sel))+'…'}" required>
       <button type="submit" class="btn" style="min-height:38px;padding:0 16px;font-size:13px;border-radius:10px;white-space:nowrap">＋ Add</button>
     </div>
     ${NT_PAGE.showDesc?`<div class="nt-detail-field"><textarea id="np-desc" class="nt-det-ta" aria-label="Details" maxlength="1500" placeholder="${NT_DETAILS_HINT}">${esc(NT_PAGE.draftDesc||'')}</textarea></div>`:''}
     <div class="nt-add-meta">
       <div class="nt-grp">
+        ${NT_PAGE.noDate?`<button type="button" class="chip nt-pre on" data-np="nodate" aria-pressed="true" title="Stays until you tick it done">No date</button><button type="button" class="chip nt-pre" data-np="nodate" title="Add a date">${ic('calendar')} Add date</button>`:`<button type="button" class="chip nt-pre" data-np="nodate" title="Remove the date">✕ Date</button>
         <button type="button" class="chip nt-pre" data-np="prev" title="Previous day" aria-label="Previous day">‹</button>
         <button type="button" class="chip nt-pre on" data-np="pick-date" title="Choose date">${ic('calendar')} <span>${esc(sel===tod?'Today · '+fmtShort(sel):fmtShort(sel))}</span></button>
         <button type="button" class="chip nt-pre" data-np="next" title="Next day" aria-label="Next day">›</button>
-        ${sel!==tod?'<button type="button" class="chip nt-pre" data-np="today">Today</button>':''}
+        ${sel!==tod?'<button type="button" class="chip nt-pre" data-np="today">Today</button>':''}`}
       </div>
       <span class="nt-vsep" aria-hidden="true"></span>
       <div class="nt-grp">
@@ -32360,7 +32363,7 @@ function notePage(){
     const txt=(document.getElementById('np-text')?.value||'').trim().slice(0,160);if(!txt)return;
     const desc=(document.getElementById('np-desc')?.value||'').trim().slice(0,1500);
     const list=ntLoad();
-    list.unshift({id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),text:txt,desc,day:NT_PAGE.date,time:NT_PAGE.time||'',kind:'todo',done:false,notified:false,createdAt:Date.now()});
+    list.unshift({id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),text:txt,desc,day:NT_PAGE.noDate&&!NT_PAGE.time?'':NT_PAGE.date,time:NT_PAGE.time||'',kind:'todo',done:false,notified:false,createdAt:Date.now()});
     ntSave(list);
     NT_PAGE.time='';NT_PAGE.inHrs=0;NT_PAGE.showDesc=false;NT_PAGE.draftText='';NT_PAGE.draftDesc='';
     notePage();
@@ -32374,6 +32377,7 @@ function notePage(){
     if(act==='prev'){NT_PAGE.date=shiftDay(NT_PAGE.date,-1);notePage();return}
     if(act==='next'){NT_PAGE.date=shiftDay(NT_PAGE.date,1);notePage();return}
     if(act==='today'){NT_PAGE.date=tod;notePage();return}
+    if(act==='nodate'){NT_PAGE.noDate=!NT_PAGE.noDate;if(!NT_PAGE.noDate)NT_PAGE.date=tod;notePage();return}
     if(act==='goto'&&v){NT_PAGE.date=v;NT_PAGE.showHistory=false;notePage();return}
     if(act==='pending'){NT_PAGE.pendingOnly=!NT_PAGE.pendingOnly;notePage();return}
     if(act==='tab-cur'){NT_PAGE.showHistory=false;notePage();return}
@@ -32382,7 +32386,7 @@ function notePage(){
     if(act==='history'){NT_PAGE.showHistory=!NT_PAGE.showHistory;notePage();return}
     if(act==='clear-hist'){
       if(confirm('Clear all completed and past notes from History?')){
-        ntSave(ntLoad().filter(x=>!x.done&&(!x.day||x.day>=tod)));
+        ntSave(ntLoad().filter(x=>!x.done));
         notePage();
       }
       return;
@@ -32406,7 +32410,7 @@ function notePage(){
     if(act==='del'){ntSave(ntLoad().filter(x=>x.id!==v));notePage()}
   }));
   app.querySelectorAll('[data-np-chk]').forEach(cb=>cb.addEventListener('change',()=>{
-    ntSave(ntLoad().map(x=>x.id===cb.dataset.npChk?{...x,done:cb.checked}:x));
+    ntSave(ntLoad().map(x=>x.id===cb.dataset.npChk?{...x,done:cb.checked,doneAt:cb.checked?Date.now():0}:x));
     notePage();
   }));
   app.querySelectorAll('[data-np-tt]').forEach(cb=>cb.addEventListener('change',()=>{
