@@ -2450,7 +2450,7 @@ h3 small.mut{font-size:13px;font-weight:600;margin-left:6px}
 .aw-own .aw-player{position:relative;border-radius:14px 14px 0 0}.aw-own .aw-player iframe{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .aw-hit{position:absolute;inset:0;background:transparent;border:0;cursor:pointer;z-index:2;display:grid;place-items:center;color:#fff;font-size:0}
 .aw-hit.paused{background:#000;font-size:56px}.aw-hit.paused::after{content:'▶';display:grid;place-items:center;width:84px;height:84px;border-radius:50%;background:rgba(244,63,94,.9);font-size:34px;padding-left:6px}
-#aw-c-cc.on{background:#f43f5e;border-color:#f43f5e;color:#fff}#aw-c-rate{height:34px;border-radius:8px}
+#aw-c-cc.on{background:#f43f5e;border-color:#f43f5e;color:#fff}.aw-ctl .aw-quality{padding-inline:10px}
 .aw-control-switch{padding:6px 0}.aw-control-switch .chip{min-height:34px;margin:0}
 .aw-ctl{display:flex;align-items:center;gap:8px;padding:8px 10px;background:#0b0c10;border:1px solid var(--line);border-top:0;border-radius:0 0 14px 14px;flex-wrap:wrap}
 .aw-ctl button{background:transparent;border:1px solid var(--line);color:inherit;border-radius:8px;min-width:40px;height:34px;font-size:14px;cursor:pointer}
@@ -14854,7 +14854,7 @@ function awYtListen(f){const send=o=>{try{f.contentWindow.postMessage(JSON.strin
   /* full volume, re-sent a few times while the player starts */
   [300,1200,3000].forEach(ms=>setTimeout(()=>{send({event:'command',func:'unMute',args:[]});send({event:'command',func:'setVolume',args:[100]})},ms))}
 let awPosSaved=0;
-let awPosLive=null;const AWC={t:0,d:0,state:1,vol:100,muted:false,drag:false,cc:true,rate:1};
+let awPosLive=null;const AWC={t:0,d:0,state:1,vol:100,muted:false,drag:false,cc:true};
 function awYtCmd(func,args){const f=document.getElementById('aw-yt-frame');try{f?.contentWindow.postMessage(JSON.stringify({event:'command',func,args:args||[]}),'*')}catch{}}
 function awCtlUpdate(info){
   if(typeof info.currentTime==='number')AWC.t=info.currentTime;if(info.duration)AWC.d=info.duration;if(typeof info.playerState==='number')AWC.state=info.playerState;
@@ -14891,7 +14891,6 @@ function awBindCtl(){
   const vo=$('aw-c-vol');vo.value=AWC.muted?0:AWC.vol;vo.oninput=()=>{AWC.vol=+vo.value;awYtCmd('setVolume',[AWC.vol]);if(AWC.vol){awYtCmd('unMute');AWC.muted=false}awCtlUpdate({})};
   $('aw-c-mute').onclick=()=>{AWC.muted=!AWC.muted;awYtCmd(AWC.muted?'mute':'unMute');if(!AWC.muted&&!AWC.vol){AWC.vol=100;awYtCmd('setVolume',[100])}vo.value=AWC.muted?0:AWC.vol;awCtlUpdate({})};
   $('aw-c-cc').onclick=()=>{AWC.cc=!AWC.cc;if(AWC.cc){awYtCmd('loadModule',['captions']);awYtCmd('setOption',['captions','track',{languageCode:'en'}])}else awYtCmd('unloadModule',['captions']);awCtlUpdate({})};
-  const rt=$('aw-c-rate');rt.value=String(AWC.rate);rt.onchange=()=>{AWC.rate=+rt.value;awYtCmd('setPlaybackRate',[AWC.rate])};
   $('aw-c-full').onclick=()=>{const w=$('aw-pwrap');if(document.fullscreenElement)document.exitFullscreen?.();else w?.requestFullscreen?.()};
   awCtlUpdate({});
 }
@@ -15668,11 +15667,11 @@ function awPlayerHTML(m){
       <span id="aw-c-time" class="aw-c-time">0:00 / 0:00</span>
       <input type="range" id="aw-c-seek" min="0" max="1000" value="0" step="1" aria-label="Seek">
       <button type="button" id="aw-c-cc" aria-label="Subtitles" aria-pressed="true">CC</button>
-      <select id="aw-c-rate" aria-label="Speed">${['0.5','0.75','1','1.25','1.5','2'].map(r=>`<option value="${r}"${r==='1'?' selected':''}>${r}×</option>`).join('')}</select>
+      <button type="button" class="aw-quality" data-a="aw-control-mode" title="Use YouTube settings to choose video quality">Quality</button>
       <button type="button" id="aw-c-mute" aria-label="Mute">🔊</button>
       <input type="range" id="aw-c-vol" min="0" max="100" value="100" aria-label="Volume">
       <button type="button" id="aw-c-full" aria-label="Full screen">⛶</button></div>`:''}
-      ${AW.ytList?'':`<div class="aw-control-switch"><button type="button" class="chip" data-a="aw-control-mode">${own?'YouTube CC &amp; quality':'Use simple controls'}</button></div>`}</div>`;
+      ${AW.ytList||own?'':`<div class="aw-control-switch"><button type="button" class="chip" data-a="aw-control-mode">Use simple controls</button></div>`}</div>`;
   }else if(AW.streamMode==='clip'&&AW.streamUrl){
     return `<div class="aw-player"><video id="aw-video" src="${esc(AW.streamUrl)}" controls playsinline autoplay></video></div>`;
   }else if(AW.streamMode==='trailer'&&m?.trailer){
