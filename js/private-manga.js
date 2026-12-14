@@ -174,6 +174,18 @@ function content(html) {
   return template.content;
 }
 
+export function privateMangaDescription(html, title) {
+  const doc = content(html);
+  const normalize = value => value?.replace(/\s+/g, ' ').trim() || '';
+  const elements = doc.querySelectorAll('.summary__content, .manga-summary, .manga-description, [itemprop="description"]');
+  const metadata = doc.querySelectorAll('meta[property="og:description"], meta[name="description"]');
+  const candidates = [...elements].map(el => el.getAttribute('content') || el.textContent);
+  candidates.push(...[...metadata].map(el => el.getAttribute('content')));
+  return candidates.map(normalize).find(value =>
+    value.length > 20 && value.toLowerCase() !== normalize(title).toLowerCase()
+  )?.slice(0, 2400) || '';
+}
+
 export function privateMangaCatalog(html, origin, page, serial = false) {
   if (serial) return serialCatalog(html, origin, page);
   const doc = content(html), entries = new Map();
