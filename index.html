@@ -14751,24 +14751,59 @@ async function awLicensedEpisodes(item){
     if(VIEW==='anime-watch')animeWatchPage();
   }catch{}
 }
-const AW_YT_CH=/^(muse|ani-one|anione|crunchyroll|tms anime|gundam\.?info|gundam channel intl\b|toei animation|aniplex|pony canyon|kadokawa|bilibili|anime ?time|discotek|retro crush|viz)/i;
+const AW_YT_CH=/^(muse|ani-one|anione|crunchyroll|tms anime|anime! on tms official channel$|it['’]s anime powered by remow$|gundam\.?info|gundam channel intl\b|toei animation|aniplex|pony canyon|kadokawa|bilibili|anime ?time|discotek|retro ?crush|viz)/i;
 const awAgoDays=a=>{const m=String(a||'').match(/(\d+)\s*(second|minute|hour|day|week|month|year)/i);if(!m)return 9999;return +m[1]*({second:0,minute:0,hour:1/24,day:1,week:7,month:30,year:365})[m[2].toLowerCase()]};
 const awSecs=l=>(l||'').split(':').reduce((t,x)=>t*60+(+x||0),0);
 // Official uploads can advertise English subtitles and original Japanese audio together.
 const awEnglishDub=title=>/\b(?:english|eng)\s+dub\b|\(\s*dub\s*\)/i.test(title);
-const awSeriesName=t=>String(t||'').replace(/【[^】]*】|\[[^\]]*\]|\([^)]*(?:sub|S\d+E\d+)[^)]*\)/gi,'').replace(/[《》「」]/g,'').replace(/\s*#\d+.*$/,'').split(/\s+[-–|｜:]\s+(?:ep|episode)\b/i)[0].replace(/\s+(?:ep|episode)\.?\s*\d+.*$/i,'').trim()||t;
+const awEpisodeChannel=channel=>AW_YT_CH.test(channel)&&!/\bindia\b/i.test(channel);
+const AW_EPISODE_NUMBER=/(?:\bep(?:isode)?\.?\s*|#|第|\bs\d+\s+e)(\d{1,4})(?:\s*[~～–-]\s*(\d{1,4}))?/i;
+const AW_COMPLETE_TITLE=/\b(?:complete series|full series|all episodes|complete season(?:\s*\d+)?|full season(?:\s*\d+)?|season\s*\d+\s+complete)\b|全集/i;
+const awSeriesName=t=>{
+  const label=String(t||'');
+  const retro=label.match(/^(.*?)\s*\|\s*FULL EPISODE\s*\|\s*S(\d+)\s+E\d+\s*\|\s*RetroCrush/i);
+  if(retro)return retro[1].split(' | ').at(-1).trim()+' Season '+Number(retro[2]);
+  return label.replace(/【[^】]*】|\[[^\]]*\]|\([^)]*(?:sub|S\d+E\d+)[^)]*\)/gi,'').replace(/[《》「」]/g,'').replace(/\s*#\d+.*$/,'').split(/\s+[-–|｜:]\s+(?:ep|episode)\b/i)[0].replace(/\s+(?:ep|episode)\.?\s*\d+.*$/i,'').trim()||t;
+};
 function awEpisodeIdentity(title){
   const name=awSeriesName(title).normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
   const season=name.match(/\b(?:season|s)\s*(\d+)\b/i);
   return {title:name.replace(/\b(?:season|s)\s*\d+\b/gi,'').replace(/[^a-z0-9]/g,''),season:season?Number(season[1]):null};
 }
+const AW_APPRAISAL_SERIES='asareincarnatedaristocratillusemyappraisalskilltoriseintheworld';
+function awSeasonOffset(series){
+  if(series.title!==AW_APPRAISAL_SERIES)return 0;
+  if(series.season===2)return 12;
+  return series.season===3?24:0;
+}
+function awSeasonEpisode(w,number){
+  const offset=awSeasonOffset(awEpisodeIdentity(w.name));
+  return number>offset&&number<=offset+12?number-offset:number;
+}
+function awRelatedSeasons(w){
+  const series=awEpisodeIdentity(w.name);
+  const seasons=new Set();
+  if(series.title===AW_APPRAISAL_SERIES)[1,2,3].forEach(season=>seasons.add(season));
+  for(const video of [...(AW.ltList||[]),...(AW.faList||[])]){
+    const candidate=awEpisodeIdentity(video.name);
+    if(candidate.title===series.title)seasons.add(candidate.season||1);
+  }
+  seasons.delete(series.season||1);
+  return [...seasons].sort((a,b)=>a-b);
+}
+function awRelatedSeasonsHTML(w){
+  const seasons=awRelatedSeasons(w);
+  return seasons.length?`<section class="zone aw-episode-options"><h3>Related seasons</h3><div class="row aw-exact-results">${seasons.map(season=>`<button type="button" class="chip" data-a="aw-related-season" data-v="${season}">Season ${season}</button>`).join('')}</div></section>`:'';
+}
 function awExactEpisodeMatch(video,series,episode){
-  if(!/^[\w-]{11}$/.test(video.id)||!AW_YT_CH.test(video.ch)||typeof video.title!=='string'||
+  if(!/^[\w-]{11}$/.test(video.id)||!awEpisodeChannel(video.ch)||typeof video.title!=='string'||
      /trailer|\bpv\b|preview|\bclips?\b|recap|highlights?/i.test(video.title))return false;
   const duration=awSecs(video.len);
   if(duration<15*60||duration>45*60)return false;
-  const number=video.title.match(/(?:\bep(?:isode)?\.?\s*|#|第)(\d{1,4})(?:\s*[~～–-]\s*(\d{1,4}))?/i);
-  if(!number||Number(number[1])!==episode||number[2])return false;
+  const number=video.title.match(AW_EPISODE_NUMBER);
+  if(!number||number[2])return false;
+  const found=Number(number[1]),offset=awSeasonOffset(series);
+  if(found!==episode&&!(offset&&found<=12&&found+offset===episode))return false;
   const candidate=awEpisodeIdentity(video.title);
   return !!series.title&&candidate.title===series.title&&candidate.season===series.season;
 }
@@ -14786,23 +14821,23 @@ function awWatchEpisodeGrid(w){
 }
 function awWatchEpisodeGridHTML(w,episodes){
   const byNumber=new Map(episodes.map(e=>[e.ep,e]));
-  const highest=episodes.at(-1)?.ep||0;
-  const season=awEpisodeIdentity(w.name).season;
-  const first=season>1?(episodes[0]?.ep||1):1;
+  const identity=awEpisodeIdentity(w.name),offset=awSeasonOffset(identity);
+  const highest=offset?offset+12:episodes.at(-1)?.ep||0;
+  const first=offset?offset+1:identity.season>1?(episodes[0]?.ep||1):1;
   const span=Math.max(0,highest-first+1);
   const numbers=span<=100?Array.from({length:span},(_,i)=>i+first):[...byNumber.keys()];
   return numbers.map(number=>{
     const e=byNumber.get(number);
-    return `<button type="button" class="aw-ep${e?.id===AW.ytId?' on':''}${e?'':' aw-ep-unfound'}" data-a="aw-w-choose-ep" data-v="${number}" title="${esc(e?.title||'Find episode '+number+' across channels')}"${e?.id===AW.ytId?' aria-current="true"':''}>${number}</button>`;
+    return `<button type="button" class="aw-ep${e?.id===AW.ytId?' on':''}${e?'':' aw-ep-unfound'}" data-a="aw-w-choose-ep" data-v="${number}" title="${esc(e?.title||'Find episode '+number+' across channels')}"${e?.id===AW.ytId?' aria-current="true"':''}>${awSeasonEpisode(w,number)}</button>`;
   }).join('');
 }
 function awWatchNavigationHTML(w,episodes){
   const current=awWatchUploads(w).find(e=>e.id===AW.ytId)?.ep||w.ep;
   if(!current)return '';
   const prev=episodes.findLast(e=>e.ep<current),next=episodes.find(e=>e.ep>current);
-  return `${prev?`<button type="button" class="chip" data-a="aw-w-ep" data-v="${esc(prev.id)}">‹ Ep ${prev.ep}</button>`:''}
-    ${w.nextLookup===current+1&&next?.ep!==current+1?`<span class="mut" role="status">Looking for Ep ${current+1}…</span>`:
-    next?`<button type="button" class="btn" data-a="aw-w-ep" data-v="${esc(next.id)}">${next.ep===current+1?'Next':'Next found'}: Ep ${next.ep} ›</button>`:''}`;
+  return `${prev?`<button type="button" class="chip" data-a="aw-w-ep" data-v="${esc(prev.id)}">‹ Ep ${awSeasonEpisode(w,prev.ep)}</button>`:''}
+    ${w.nextLookup===current+1&&next?.ep!==current+1?`<span class="mut" role="status">Looking for Ep ${awSeasonEpisode(w,current+1)}…</span>`:
+    next?`<button type="button" class="btn" data-a="aw-w-ep" data-v="${esc(next.id)}">${next.ep===current+1?'Next':'Next found'}: Ep ${awSeasonEpisode(w,next.ep)} ›</button>`:''}`;
 }
 function awRefreshWatchEpisodes(w){
   if(AW.watch!==w||VIEW!=='anime-watch'||AW.tab!=='full')return;
@@ -14820,7 +14855,7 @@ function awWatchEpisodeMeta(w){
   const uploads=awWatchUploads(w).filter(upload=>upload.id===AW.ytId);
   const current=uploads[0],channel=uploads.find(upload=>upload.ch)?.ch;
   const released=uploads.find(upload=>upload.ago)?.ago;
-  return esc([current?'Episode '+current.ep:w.full?'Full series':w.ep?'Episode '+w.ep:'',
+  return esc([current?'Episode '+awSeasonEpisode(w,current.ep):w.full?'Full series':w.ep?'Episode '+awSeasonEpisode(w,w.ep):'',
     channel,released?'Uploaded '+released:''].filter(Boolean).join(' · '))+
     (awPosLabel(AW.ytId)?' · last stopped '+esc(awFmt(awPos(AW.ytId).t)):'');
 }
@@ -14830,8 +14865,8 @@ function awEpisodeChannelsHTML(w){
   if(!episode)return '';
   const state=w.exact?.episode===episode?w.exact:null;
   const items=[...new Map(awWatchUploads(w).filter(upload=>upload.ep===episode).map(upload=>[upload.id,upload])).values()];
-  return `<h4>Channels · Episode ${episode}</h4>
-    <div class="row aw-exact-results" role="group" aria-label="Episode ${episode} channels">
+  return `<h4>Channels · Episode ${awSeasonEpisode(w,episode)}</h4>
+    <div class="row aw-exact-results" role="group" aria-label="Episode ${awSeasonEpisode(w,episode)} channels">
       ${items.map(upload=>`<button type="button" class="chip${upload.id===AW.ytId?' on':''}" data-a="aw-w-ep" data-v="${esc(upload.id)}" aria-pressed="${upload.id===AW.ytId}" title="${esc(upload.title)}">${esc(upload.ch||'Current upload')}${awEnglishDub(upload.title)?' · English dub':''}</button>`).join('')}
       <button type="button" class="chip" data-a="aw-w-find-channels" data-v="${episode}"${state?.busy?' disabled':''}>Find other channels</button>
     </div>${state?.message?`<p class="mut" role="status">${esc(state.message)}</p>`:''}`;
@@ -14846,6 +14881,7 @@ function awFindMissingNext(w){
   const current=awWatchUploads(w).find(e=>e.id===AW.ytId)?.ep||w.ep;
   if(!current)return;
   const target=current+1;
+  if(awSeasonOffset(awEpisodeIdentity(w.name))&&awSeasonEpisode(w,target)>12)return;
   w.nextAttempts??=new Set();
   if(w.nextAttempts.has(target)||awWatchUploads(w).some(e=>e.ep===target))return;
   w.nextAttempts.add(target);
@@ -14862,7 +14898,8 @@ async function awFindExactEpisode(w,episode,automatic=false){
   if(!proxy){state.busy=false;state.message='Connect the Manga Worker to search YouTube.';update();return}
   const series=awEpisodeIdentity(w.name);
   const shortName=w.name.length>78?w.name.slice(0,72).replace(/\s+\S*$/,'')+(series.season?' Season '+series.season:''):w.name;
-  const queries=[shortName+' episode '+episode,shortName+' #'+episode,shortName+' episode '+episode+' English sub'];
+  const local=awSeasonEpisode(w,episode);
+  const queries=[shortName+' episode '+episode,shortName+' #'+episode,shortName+' episode '+local+' English sub'];
   const responses=await Promise.allSettled(queries.map(async query=>{
     const response=await fetch(proxy+'/?yt='+encodeURIComponent(query),{signal:AbortSignal.timeout(12000)});
     if(!response.ok)throw new Error();
@@ -14883,8 +14920,8 @@ async function awFindExactEpisode(w,episode,automatic=false){
   }
   if(w.nextLookup===episode)w.nextLookup=null;
   if(automatic||items.size)awRefreshWatchEpisodes(w);
-  state.message=items.size?`Found ${items.size} official ${items.size===1?'upload':'uploads'} for Episode ${episode}.`:
-    responses.every(response=>response.status==='rejected')?'YouTube search could not be reached. Try again.':`No matching official upload found for episode ${episode}.`;
+  state.message=items.size?`Found ${items.size} official ${items.size===1?'upload':'uploads'} for Episode ${local}.`:
+    responses.every(response=>response.status==='rejected')?'YouTube search could not be reached. Try again.':`No matching official upload found for episode ${local}.`;
   update();
 }
 async function awLoadWatchEps(w){
@@ -14898,7 +14935,8 @@ async function awLoadWatchEps(w){
   if(AW.watch!==w)return;
   const byEp=new Map();
   for(const v of [...res,...(AW.ltList||[])]){
-    const ep=Number(String(v.title||'').match(/(?:\bep(?:isode)?\.?\s*|#|第)(\d{1,4})/i)?.[1]);
+    const raw=Number(String(v.title||'').match(AW_EPISODE_NUMBER)?.[1]);
+    const ep=raw>0&&raw<=12?raw+awSeasonOffset(series):raw;
     if(!ep||!awExactEpisodeMatch(v,series,ep))continue;
     const dub=awEnglishDub(v.title),had=byEp.get(ep);
     if(!had||(had.dub&&!dub))byEp.set(ep,{ep,id:v.id,title:v.title,ch:v.ch,len:v.len,ago:v.ago,dub});
@@ -14909,7 +14947,9 @@ async function awLoadWatchEps(w){
   awFindMissingNext(w);
 }
 function awWatch(x,full){
-  const w={id:x.id,title:x.title,name:x.name||awSeriesName(x.title),ch:x.ch||'',ep:x.ep||0,len:x.len||'',ago:x.ago||'',full:!!full||!x.ep};
+  const name=x.name||awSeriesName(x.title);
+  const ep=x.ep>0&&x.ep<=12?x.ep+awSeasonOffset(awEpisodeIdentity(name)):x.ep||0;
+  const w={id:x.id,title:x.title,name,ch:x.ch||'',ep,len:x.len||'',ago:x.ago||'',full:!!full||!x.ep};
   AW.watch=w;AW.watchEps=w.ep?[w]:[];AW.watchEpsBusy=false;AW.sel=null;
   awAddHist({id:'yt:'+w.id,title:w.name,cover:'https://i.ytimg.com/vi/'+w.id+'/mqdefault.jpg'},w.id,w.ep?'Ep '+w.ep:'Full anime');
   awPlayVideoInput('https://www.youtube.com/watch?v='+w.id);window.scrollTo(0,0);
@@ -14932,12 +14972,14 @@ function awCardHTML(a,v,img,title,sub,vid){
   return `<button type="button" class="aw-fa-card" data-a="${a}" data-v="${esc(v)}" title="${esc(title)}"><span class="aw-fa-th">${img?`<img src="${esc(img)}" alt="" loading="lazy">`:''}${p.t?`<span class="aw-fa-len">${esc(awFmt(p.t))}${p.d?' / '+esc(awFmt(p.d)):''}</span>`:''}${pc?`<span class="aw-prog"><i style="width:${pc.toFixed(1)}%"></i></span>`:''}</span><b>${esc(title)}</b><span class="mut">${esc(sub)}</span></button>`;
 }
 const AW_LIST_SORTS=[['new','Recent'],['old','Oldest'],['az','A–Z'],['most','Most watched']],AW_LIST_FILTERS=[['','All'],['prog','In progress'],['new','Not started'],['done','Finished']];
-const AW_MORE_CH=['Muse Asia','Ani-One Asia','Ani-One','Muse India','Crunchyroll','TMS Anime','GundamInfo','AnimeTime','Bilibili anime','Pony Canyon anime','Aniplex anime','Kadokawa anime','Discotek','RetroCrush'];
+const AW_MORE_CH=['Muse Asia','Ani-One Asia','Ani-One',"It's Anime powered by REMOW",'Crunchyroll','TMS Anime','GundamInfo','AnimeTime','Bilibili anime','Pony Canyon anime','Aniplex anime','Kadokawa anime','Discotek','RetroCrush'];
 const AW_MORE_TAGS=['harem','mecha','horror','music','idol','magic','historical','military','psychological','shoujo','shounen','seinen','romcom','adventure','sci-fi','drama','2023','2022','2021','2020','2019','season 2','movie'];
-const AW_FEATURED_CHANNELS=['GundamInfo','TMS Anime','RetroCrush','Muse India'];
+const AW_FEATURED_CHANNELS=['GundamInfo','TMS Anime','RetroCrush'];
 const awChannelKey=channel=>{
   const key=String(channel||'').toLowerCase().replace(/[^a-z0-9]/g,'');
-  return key==='gundamchannelintl'?'gundaminfo':key;
+  if(key==='gundamchannelintl')return 'gundaminfo';
+  if(key==='animeontmsofficialchannel')return 'tmsanime';
+  return key;
 };
 const awMatchesChannel=(video,channel)=>!channel||awChannelKey(video.ch)===awChannelKey(channel);
 const awCatalogKey=()=>[AW.faView||'',AW.faCh||'',(AW.faQ||'').trim()].join('|');
@@ -14951,8 +14993,11 @@ function awMoreQueries(latest,channel){
   const terms=latest?['episode 1 English sub','new episode','episode 12','episode 5','EP 1','#1']:
     ['complete series','all episodes','full season','episode 1-12','marathon'];
   if(channel){
-    const name=awChannelKey(channel)==='gundaminfo'?'GUNDAM CHANNEL INTL':channel;
-    return terms.map(term=>name+' '+term);
+    const key=awChannelKey(channel);
+    const name=key==='gundaminfo'?'GUNDAM CHANNEL INTL':channel;
+    const episodeQueries={tmsanime:['TMS Anime Lupin full episode','Anime on TMS official channel full episode'],
+      retrocrush:['RetroCrush full episode','RetroCrush Hajime no Ippo full episode']};
+    return [...(latest?episodeQueries[key]||[]:[]),...terms.map(term=>name+' '+term)];
   }
   const pool=AW_MORE_CH.flatMap(c=>terms.map(term=>c+' '+term));
   return pool.concat(AW_MORE_TAGS.flatMap(tag=>latest?['Muse Asia episode '+tag,'Ani-One episode '+tag]:
@@ -14997,10 +15042,10 @@ function awWatchCatalog(shown){
   awCatalogObserver=observer;
   observer.observe(footer);
 }
-const awCatalogName=video=>video.name+(video.ep?' · Ep '+video.ep:'');
+const awCatalogName=video=>video.name+(video.ep?' · Ep '+awSeasonEpisode(video,video.ep):'');
 const awCatalogImage=video=>'https://i.ytimg.com/vi/'+encodeURIComponent(video.id)+'/mqdefault.jpg';
 function awCatalogCard(video){
-  return `<button type="button" class="aw-fa-card${AW.ytId===video.id?' on':''}" data-a="aw-fa-play" data-v="${esc(video.id)}" title="${esc(video.title)}"><span class="aw-fa-th"><img src="${awCatalogImage(video)}" alt="" loading="lazy"><span class="aw-fa-len">${esc(video.len)}</span></span><b>${esc(awCatalogName(video))}</b><span class="mut">${esc([video.ch,video.ago].filter(Boolean).join(' · '))}</span></button>`;
+  return `<button type="button" class="aw-fa-card${AW.ytId===video.id?' on':''}" data-a="aw-fa-play" data-v="${esc(video.id)}" title="${esc(video.title)}"><span class="aw-fa-th"><img src="${awCatalogImage(video)}" alt="" loading="lazy"><span class="aw-fa-len">${esc(video.len)}</span></span><b>${esc(awCatalogName(video))}</b><span class="mut">${esc([video.ch,awEnglishDub(video.title)?'English dub':'',video.ago].filter(Boolean).join(' · '))}</span></button>`;
 }
 function awCatalogHighlights(shown){
   const first=shown[0];
@@ -15018,9 +15063,9 @@ async function awSearchEps(q){
   const res=(await Promise.allSettled(qs.map(x=>fetch(px+'/?yt='+encodeURIComponent(x),{signal:AbortSignal.timeout(12000)}).then(r=>r.ok?r.json():[])))).flatMap(x=>x.status==='fulfilled'&&Array.isArray(x.value)?x.value:[]);
   const have=new Set((AW.ltList||[]).map(x=>x.id)),add=[];
   for(const v of res){
-    if(have.has(v.id)||!AW_YT_CH.test(v.ch)||awEnglishDub(v.title)||/trailer|\bpv\b|preview|clip/i.test(v.title))continue;
+    if(have.has(v.id)||!awEpisodeChannel(v.ch)||/trailer|\bpv\b|preview|clip|podcast|\bshorts?\b/i.test(v.title))continue;
     const sec=awSecs(v.len);if(sec<15*60||sec>45*60)continue;
-    const em=v.title.match(/(?:\bep(?:isode)?\.?\s*|#|第)(\d{1,4})/i);if(!em)continue;
+    const em=v.title.match(AW_EPISODE_NUMBER);if(!em)continue;
     have.add(v.id);add.push({id:v.id,title:v.title,name:awSeriesName(v.title),ep:+em[1],ch:v.ch,len:v.len,ago:v.ago||'',days:awAgoDays(v.ago)});
   }
   AW.ltList=[...(AW.ltList||[]),...add];AW.epSearchBusy=false;
@@ -15033,9 +15078,9 @@ async function awLoadLatest(){
   const res=(await Promise.allSettled(qs.map(q=>fetch(px+'/?sort=date&yt='+encodeURIComponent(q),{signal:AbortSignal.timeout(12000)}).then(r=>r.ok?r.json():[])))).flatMap(x=>x.status==='fulfilled'&&Array.isArray(x.value)?x.value:[]);
   const seen=new Map();
   for(const v of res){
-    if(seen.has(v.id)||!AW_YT_CH.test(v.ch)||awEnglishDub(v.title)||/trailer|\bpv\b|preview|clip/i.test(v.title))continue;
+    if(seen.has(v.id)||!awEpisodeChannel(v.ch)||/trailer|\bpv\b|preview|clip|podcast|\bshorts?\b/i.test(v.title))continue;
     const sec=awSecs(v.len);if(sec<15*60||sec>45*60)continue;
-    const em=v.title.match(/(?:\bep(?:isode)?\.?\s*|#|第)(\d{1,4})/i);if(!em)continue;
+    const em=v.title.match(AW_EPISODE_NUMBER);if(!em)continue;
     const name=awSeriesName(v.title);
     seen.set(v.id,{id:v.id,title:v.title,name,ep:+em[1],ch:v.ch,len:v.len,ago:v.ago||'',days:awAgoDays(v.ago)});
   }
@@ -15046,14 +15091,13 @@ async function awLoadFullAnime(extra){
   const px=mgProxy();AW.faLoaded=true;
   if(!px){AW.faErr='Set up the Manga Worker (Manga → More) first.';return}
   AW.faBusy=true;if(VIEW==='anime-watch')animeWatchPage();
-  const qs=Array.isArray(extra)?extra:extra?[extra+' complete series',extra+' full series English sub']:['Muse Asia Complete Series','Ani-One Complete Series','Muse Asia complete series English sub','Ani-One full series English','Muse Asia 全集',...['action','romance','comedy','fantasy','isekai','school','sports','mystery','slice of life','2024','2025'].map(g=>'Muse Asia complete series '+g)];
+  const qs=Array.isArray(extra)?extra:extra?[extra+' complete series',extra+' full series English sub']:['Muse Asia Complete Series','Ani-One Complete Series','Muse Asia complete series English sub','Ani-One full series English',"It's Anime powered by REMOW season complete",'TOUGEN ANKI Season 1 Complete #ItsAnime','Muse Asia 全集',...['action','romance','comedy','fantasy','isekai','school','sports','mystery','slice of life','2024','2025'].map(g=>'Muse Asia complete series '+g)];
   const res=(await Promise.allSettled(qs.map(q=>fetch(px+'/?yt='+encodeURIComponent(q),{signal:AbortSignal.timeout(12000)}).then(r=>r.ok?r.json():[])))).flatMap(x=>x.status==='fulfilled'&&Array.isArray(x.value)?x.value:[]);
   const seen=new Map((AW.faList||[]).map(x=>[x.id,x]));
   for(const v of res){
-    if(seen.has(v.id)||!AW_YT_CH.test(v.ch)||/\bdub/i.test(v.title))continue;
-    if(!/complete series|full series|全集|all episodes/i.test(v.title))continue;
+    if(seen.has(v.id)||!AW_YT_CH.test(v.ch)||!AW_COMPLETE_TITLE.test(v.title))continue;
     const secs=(v.len||'').split(':').reduce((t,x)=>t*60+(+x||0),0);if(secs<3600)continue;
-    const name=v.title.replace(/【[^】]*】|\[[^\]]*\]|\([^)]*sub[^)]*\)/gi,'').replace(/complete series|full series|全集/gi,'').replace(/\s*[|｜-]\s*$/,'').trim()||v.title;
+    const name=v.title.replace(/【[^】]*】|\[[^\]]*\]|\([^)]*sub[^)]*\)/gi,'').replace(AW_COMPLETE_TITLE,'').replace(/\s*[|｜-]\s*$/,'').trim()||v.title;
     seen.set(v.id,{id:v.id,title:v.title,name,ch:v.ch,len:v.len,ago:v.ago||'',days:awAgoDays(v.ago)});
   }
   AW.faList=[...seen.values()];AW.faBusy=false;
@@ -15175,11 +15219,11 @@ async function awFindYtEpisodes(item){
     if(AW.sel!==item)return;
     const byEp=new Map(),full=new Map();
     for(const v of all){
-      if(!AW_YT_CH.test(v.ch))continue;
+      if(!awEpisodeChannel(v.ch))continue;
       const secs=(v.len||'').split(':').reduce((t,x)=>t*60+(+x||0),0);if(secs&&secs<15*60)continue;
       const t=norm(v.title);if(!names.some(n=>n&&t.includes(n.split(' ').slice(0,3).join(' '))))continue;
       if(/trailer|\bpv\b|preview|recap|highlight|opening|ending|clip/i.test(v.title))continue;
-      if(/complete series|full series|全集/i.test(v.title)){if(!/dub/i.test(v.title)&&!full.has(v.id))full.set(v.id,{id:v.id,title:v.title,len:v.len});continue}
+      if(AW_COMPLETE_TITLE.test(v.title)){if(!full.has(v.id))full.set(v.id,{id:v.id,title:v.title,len:v.len});continue}
       const dub=awEnglishDub(v.title);
       const em=v.title.match(/(?:\bep(?:isode)?\.?\s*|#|第)(\d{1,4})(?:\s*[~～\-–]\s*(\d{1,4}))?/i);if(!em)continue;
       const ep=+em[1],had=byEp.get(ep);if(!had||(had.dub&&!dub))byEp.set(ep,{ep,to:em[2]&&+em[2]>ep?+em[2]:0,id:v.id,title:v.title,ch:v.ch,len:v.len,dub});
@@ -16056,12 +16100,21 @@ function animeWatchPage(){
         <div class="aw-watch-acts"><span class="aw-watch-acts" id="aw-watch-episode-nav">${awWatchNavigationHTML(w,eps)}</span><button type="button" class="chip${saved?' on':''}" data-a="aw-w-lib">${saved?'★ In Library':'＋ Library'}</button></div></div>
       ${w.full?'':`<section class="zone aw-episode-options"><div class="aw-ep-head"><h3>Episodes</h3><span class="mut" id="aw-watch-episode-count">${AW.watchEpsBusy?'Finding more…':eps.length+' found'}</span></div><div class="aw-ep-grid" id="aw-watch-episode-grid">${awWatchEpisodeGridHTML(w,eps)}</div><p class="mut aw-ep-note">Turn on CC for subtitles.</p>
         <div class="aw-episode-channels" id="aw-exact-results" aria-live="polite">${awEpisodeChannelsHTML(w)}</div></section>`}
+      ${awRelatedSeasonsHTML(w)}
     </div>`;
   }else if(AW.tab==='full'){
     const latest=AW.faView==='latest';
     if(latest){if(!AW.ltLoaded&&!AW.ltBusy)awLoadLatest()}else if(!AW.faLoaded&&!AW.faBusy)awLoadFullAnime();
-    const fl=AW.faList||[],fqq=(AW.faQ||'').trim(),src=fqq?[...new Map([...(latest?[]:fl),...(AW.ltList||[]),...(latest?fl:[])].map(x=>[x.id,x])).values()]:latest?(AW.ltList||[]):fl,fq=(AW.faQ||'').trim().toLowerCase(),chs=[...new Map([...src.map(x=>x.ch).filter(Boolean),...AW_FEATURED_CHANNELS].map(channel=>[awChannelKey(channel),channel])).values()].sort();
-    let shown=src.filter(x=>(!fq||x.title.toLowerCase().includes(fq))&&awMatchesChannel(x,AW.faCh));
+    const fl=AW.faList||[],fqq=(AW.faQ||'').trim(),src=latest?(AW.ltList||[]).filter(video=>awEpisodeChannel(video.ch)):fl,fq=fqq.toLowerCase();
+    const chs=[...new Map([...src.map(x=>x.ch).filter(Boolean),...(latest?AW_FEATURED_CHANNELS:[])].map(channel=>[awChannelKey(channel),channel])).values()].sort();
+    if(AW.faCh&&!chs.some(channel=>awChannelKey(channel)===awChannelKey(AW.faCh)))AW.faCh='';
+    let shown=src.filter(x=>{
+      if(AW.faSeasonFilter){
+        const candidate=awEpisodeIdentity(x.name);
+        return candidate.title===AW.faSeasonFilter.title&&(candidate.season||1)===AW.faSeasonFilter.season;
+      }
+      return (!fq||x.title.toLowerCase().includes(fq))&&awMatchesChannel(x,AW.faCh);
+    });
     const so=AW.faSort||(latest?'new':'');
     if(so==='new')shown=[...shown].sort((a,b)=>a.days-b.days);else if(so==='old')shown=[...shown].sort((a,b)=>b.days-a.days);else if(so==='az')shown=[...shown].sort((a,b)=>a.name.localeCompare(b.name));else if(so==='long')shown=[...shown].sort((a,b)=>awSecs(b.len)-awSecs(a.len));
     const faBar=`<div class="aw-fa-bar"><div class="aw-fa-seg" role="group" aria-label="View">${[['','Full series'],['latest','Episodes']].map(([k,l])=>`<button type="button" class="chip${(AW.faView||'')===k?' on':''}" data-a="aw-fa-view" data-v="${k}" aria-pressed="${(AW.faView||'')===k}">${l}</button>`).join('')}</div>
@@ -16125,7 +16178,7 @@ function animeWatchPage(){
   const fso=document.getElementById('aw-fa-sort');if(fso)fso.onchange=()=>{AW.faSort=fso.value;AW.faVisible=25;animeWatchPage()};
   const fch=document.getElementById('aw-fa-ch');if(fch)fch.onchange=()=>{AW.faCh=fch.value;AW.faVisible=25;animeWatchPage();if(AW.faCh&&!awCatalogState().cursor)void awLoadMore()};
   const fq=document.getElementById('aw-fa-q');
-  if(fq){fq.oninput=()=>{AW.faQ=fq.value;AW.faVisible=25;const pos=fq.selectionStart;animeWatchPage();const n=document.getElementById('aw-fa-q');n.focus();n.setSelectionRange(pos,pos)};fq.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();awAction('aw-fa-search')}}}
+  if(fq){fq.oninput=()=>{AW.faSeasonFilter=null;AW.faQ=fq.value;AW.faVisible=25;const pos=fq.selectionStart;animeWatchPage();const n=document.getElementById('aw-fa-q');n.focus();n.setSelectionRange(pos,pos)};fq.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();awAction('aw-fa-search')}}}
   const qi=document.getElementById('aw-q');
   if(qi){qi.oninput=()=>{AW.q=qi.value};qi.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();awLoadBrowse()}}}
   const downloadForm=document.getElementById('aw-download-form');
@@ -16197,6 +16250,21 @@ function awAction(a,b){
     const x=[...(AW.faList||[]),...(AW.ltList||[])].find(y=>y.id===v);if(!x)return;
     awWatch(x,!x.ep);return;
   }
+  if(a==='aw-related-season'){
+    const watch=AW.watch,season=Number(v);
+    if(!watch||!awRelatedSeasons(watch).includes(season))return;
+    const title=watch.name.replace(/\b(?:season|s)\s*\d+\b/gi,'').trim();
+    const name=title+' Season '+season;
+    const query=title.length>78?title.slice(0,72).replace(/\s+\S*$/,''):title;
+    AW.watch=null;AW.sel=null;awResetPlayback();AW.ytId='';AW.ytList='';
+    AW.faView='latest';AW.faSort='';AW.faCh='';AW.faVisible=25;AW.faQ=name;
+    AW.faSeasonFilter={title:awEpisodeIdentity(watch.name).title,season};
+    animeWatchPage();
+    void awSearchEps([query+' Season '+season+' episode',query+' Season '+season+' Ani-One Asia',
+      ...(season===1?[query+' episode 1 Ani-One Asia']:[])]);
+    window.scrollTo(0,0);
+    return;
+  }
   if(a==='aw-w-back'){AW.watch=null;awResetPlayback();AW.ytId='';animeWatchPage();return}
   if(a==='aw-w-choose-ep'||a==='aw-w-find-channels'){
     const w=AW.watch,episode=Number(v);
@@ -16220,14 +16288,14 @@ function awAction(a,b){
     if(lib[k])delete lib[k];else lib[k]={id:k,yt:w.id,title:w.name,cover:'https://i.ytimg.com/vi/'+w.id+'/mqdefault.jpg',status:'WATCHING',progress:0,ep:w.ep,ch:w.ch,full:w.full};
     awSaveLib(lib);animeWatchPage();return;
   }
-  if(a==='aw-fa-view'){AW.faVisible=25;AW.faView=v||'';AW.faSort='';AW.faCh='';animeWatchPage();return}
+  if(a==='aw-fa-view'){if(AW.faSeasonFilter)AW.faQ='';AW.faSeasonFilter=null;AW.faVisible=25;AW.faView=v||'';AW.faSort='';AW.faCh='';animeWatchPage();return}
   if(a==='aw-fa-lib'){
     const x=[...(AW.faList||[]),...(AW.ltList||[])].find(y=>y.id===v);if(!x)return;
     const lib=awLib(),k='yt:'+x.id;
     if(lib[k])delete lib[k];else lib[k]={id:k,yt:x.id,title:x.name,cover:'https://i.ytimg.com/vi/'+x.id+'/mqdefault.jpg',status:'WATCHING',progress:0};
     awSaveLib(lib);animeWatchPage();return;
   }
-  if(a==='aw-fa-search'){const q=(document.getElementById('aw-fa-q')?.value||'').trim();AW.faQ=q;AW.faVisible=25;if(q){const query=AW.faCh?q+' '+AW.faCh:q;awLoadFullAnime(query);void awSearchEps(query)}else animeWatchPage();return}
+  if(a==='aw-fa-search'){AW.faSeasonFilter=null;const q=(document.getElementById('aw-fa-q')?.value||'').trim();AW.faQ=q;AW.faVisible=25;if(q){const query=AW.faCh?q+' '+AW.faCh:q;awLoadFullAnime(query);void awSearchEps(query)}else animeWatchPage();return}
   if(a==='aw-hist-open'){
     const x=awHist()[+v];if(!x)return;
     if(String(x.m.id).startsWith('yt:')){AW.tab='full';const ep=+(String(x.lbl).match(/Ep (\d+)/)||[])[1]||0;awWatch({id:x.vid,title:x.m.title,name:x.m.title,ep},!ep);return}
