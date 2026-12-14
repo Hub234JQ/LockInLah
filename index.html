@@ -14784,10 +14784,13 @@ function awWatchEpisodeGrid(w){
   }
   return [...byEpisode.values()].sort((a,b)=>a.ep-b.ep);
 }
-function awWatchEpisodeGridHTML(episodes){
+function awWatchEpisodeGridHTML(w,episodes){
   const byNumber=new Map(episodes.map(e=>[e.ep,e]));
   const highest=episodes.at(-1)?.ep||0;
-  const numbers=highest<=100?Array.from({length:highest},(_,i)=>i+1):[...byNumber.keys()];
+  const season=awEpisodeIdentity(w.name).season;
+  const first=season>1?(episodes[0]?.ep||1):1;
+  const span=Math.max(0,highest-first+1);
+  const numbers=span<=100?Array.from({length:span},(_,i)=>i+first):[...byNumber.keys()];
   return numbers.map(number=>{
     const e=byNumber.get(number);
     return `<button type="button" class="aw-ep${e?.id===AW.ytId?' on':''}${e?'':' aw-ep-unfound'}" data-a="aw-w-choose-ep" data-v="${number}" title="${esc(e?.title||'Find episode '+number+' across channels')}"${e?.id===AW.ytId?' aria-current="true"':''}>${number}</button>`;
@@ -14805,7 +14808,7 @@ function awRefreshWatchEpisodes(w){
   if(AW.watch!==w||VIEW!=='anime-watch'||AW.tab!=='full')return;
   const episodes=awWatchEpisodeGrid(w);
   const grid=document.getElementById('aw-watch-episode-grid');
-  if(grid)grid.innerHTML=awWatchEpisodeGridHTML(episodes);
+  if(grid)grid.innerHTML=awWatchEpisodeGridHTML(w,episodes);
   const count=document.getElementById('aw-watch-episode-count');
   if(count)count.textContent=AW.watchEpsBusy?'Finding more…':episodes.length+' found';
   const nav=document.getElementById('aw-watch-episode-nav');
@@ -14858,7 +14861,8 @@ async function awFindExactEpisode(w,episode,automatic=false){
   const proxy=mgProxy();
   if(!proxy){state.busy=false;state.message='Connect the Manga Worker to search YouTube.';update();return}
   const series=awEpisodeIdentity(w.name);
-  const queries=[w.name+' episode '+episode,w.name+' #'+episode,w.name+' episode '+episode+' English sub'];
+  const shortName=w.name.length>78?w.name.slice(0,72).replace(/\s+\S*$/,'')+(series.season?' Season '+series.season:''):w.name;
+  const queries=[shortName+' episode '+episode,shortName+' #'+episode,shortName+' episode '+episode+' English sub'];
   const responses=await Promise.allSettled(queries.map(async query=>{
     const response=await fetch(proxy+'/?yt='+encodeURIComponent(query),{signal:AbortSignal.timeout(12000)});
     if(!response.ok)throw new Error();
@@ -14887,17 +14891,16 @@ async function awLoadWatchEps(w){
   const px=mgProxy();if(!px||w.full)return;
   AW.watchEpsBusy=true;
   awRefreshWatchEpisodes(w);
-  const norm=t=>String(t||'').toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g,' ').trim(),key=norm(w.name).split(' ').slice(0,4).join(' ');
-  const qs=[w.name+' episode',w.name+' episode '+w.ch,w.name+' episode 1'];
+  const series=awEpisodeIdentity(w.name);
+  const nearby=w.ep>1?' #'+(w.ep-1):' episode 1';
+  const qs=[w.name+' episode',w.name+nearby,w.name+' '+w.ch];
   const res=(await Promise.allSettled(qs.map(q=>fetch(px+'/?yt='+encodeURIComponent(q),{signal:AbortSignal.timeout(12000)}).then(r=>r.ok?r.json():[])))).flatMap(x=>x.status==='fulfilled'&&Array.isArray(x.value)?x.value:[]);
   if(AW.watch!==w)return;
   const byEp=new Map();
-  for(const v of res){
-    if(!AW_YT_CH.test(v.ch)||/trailer|\bpv\b|preview|clip/i.test(v.title))continue;
-    if(!norm(awSeriesName(v.title)).startsWith(key)&&!norm(v.title).includes(key))continue;
-    const sec=awSecs(v.len);if(sec<15*60||sec>45*60)continue;
-    const em=v.title.match(/(?:\bep(?:isode)?\.?\s*|#|第)(\d{1,4})/i);if(!em)continue;
-    const ep=+em[1],dub=/\bdub/i.test(v.title),had=byEp.get(ep);
+  for(const v of [...res,...(AW.ltList||[])]){
+    const ep=Number(String(v.title||'').match(/(?:\bep(?:isode)?\.?\s*|#|第)(\d{1,4})/i)?.[1]);
+    if(!ep||!awExactEpisodeMatch(v,series,ep))continue;
+    const dub=awEnglishDub(v.title),had=byEp.get(ep);
     if(!had||(had.dub&&!dub))byEp.set(ep,{ep,id:v.id,title:v.title,ch:v.ch,len:v.len,ago:v.ago,dub});
   }
   if(w.ep&&!byEp.has(w.ep))byEp.set(w.ep,{ep:w.ep,id:w.id,title:w.title,ch:w.ch,len:w.len,ago:w.ago});
@@ -16051,7 +16054,7 @@ function animeWatchPage(){
       ${awPlayerHTML()}${awPlaybackStatusHTML()}
       <div class="aw-watch-info"><div class="aw-watch-t"><h3>${esc(w.name)}</h3><p class="mut" id="aw-watch-episode-meta">${awWatchEpisodeMeta(w)}</p></div>
         <div class="aw-watch-acts"><span class="aw-watch-acts" id="aw-watch-episode-nav">${awWatchNavigationHTML(w,eps)}</span><button type="button" class="chip${saved?' on':''}" data-a="aw-w-lib">${saved?'★ In Library':'＋ Library'}</button></div></div>
-      ${w.full?'':`<section class="zone aw-episode-options"><div class="aw-ep-head"><h3>Episodes</h3><span class="mut" id="aw-watch-episode-count">${AW.watchEpsBusy?'Finding more…':eps.length+' found'}</span></div><div class="aw-ep-grid" id="aw-watch-episode-grid">${awWatchEpisodeGridHTML(eps)}</div><p class="mut aw-ep-note">Turn on CC for subtitles.</p>
+      ${w.full?'':`<section class="zone aw-episode-options"><div class="aw-ep-head"><h3>Episodes</h3><span class="mut" id="aw-watch-episode-count">${AW.watchEpsBusy?'Finding more…':eps.length+' found'}</span></div><div class="aw-ep-grid" id="aw-watch-episode-grid">${awWatchEpisodeGridHTML(w,eps)}</div><p class="mut aw-ep-note">Turn on CC for subtitles.</p>
         <div class="aw-episode-channels" id="aw-exact-results" aria-live="polite">${awEpisodeChannelsHTML(w)}</div></section>`}
     </div>`;
   }else if(AW.tab==='full'){
