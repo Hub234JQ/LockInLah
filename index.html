@@ -27009,7 +27009,7 @@ function tkMapHTML(d,p,ai){
   const sel=hs?new Set(tkStepFiles(hs)):null;
   /* "Owner:" lines read from the repository win over who first named a file in a step */
   /* read once a day for the whole project (top tracker), again when a step adds a file; works for every person's view */
-  const tid=M.top.id,repoOk=!!tkRepo(d,p),OC=VIEW==='tkview'?(TKV.data?.own?{day:'',files:TKV.data.own}:null):repoOk?ls.get('amlq-tk-own6-'+tid,null):null,today=new Date().toISOString().slice(0,10);
+  const tid=M.top.id,repoOk=!!tkRepo(d,p),OC=VIEW==='tkview'?(TKV.data?.own?{day:'',files:TKV.data.own}:null):repoOk?ls.get('amlq-tk-own7-'+tid,null):null,today=new Date().toISOString().slice(0,10);
   const stale=VIEW!=='tkview'&&repoOk&&(!OC||OC.day!==today||[...files.keys()].some(f=>!OC.files[f])),tryK=tid+':'+today+':'+files.size;
   if(stale&&!TK.ownBusy&&!TK.ownTried.has(tryK)){TK.ownTried.add(tryK);setTimeout(()=>tkOwnerCheck(tid),0)}
   /* first read (nothing saved yet): wait for the Owner lines instead of showing guesses from the steps */
@@ -27043,18 +27043,18 @@ function tkMapHTML(d,p,ai){
     <div class="tk-own">${allP?`<p class="tk-ownsum"><b>${all.length}</b> files from the whole team</p><p class="mut tk-ownsub">${OC?'Owner: ':'Made by '}${(()=>{const by=new Map();for(const f of every){const n=OC?onm(f):names.get(files.get(f).c);by.set(n,(by.get(n)||0)+1)}return [...by].sort((a,b)=>b[1]-a[1]).map(([n,c])=>esc(n)+' ('+c+')').join(', ')})()}</p>`:`<p class="tk-ownsum"><b>${created.length} of ${all.length}</b> files are ${meMode?'yours':esc(who)+'’s'} <span class="mut">(${Math.round(created.length/all.length*100)}%)</span>${oc?` <span class="mut">· co-own <b>${all.filter(coV).length}</b> more</span>`:''}</p><p class="mut tk-ownsub">${[!oc&&touched.length>created.length?`${meMode?'You':esc(who)} also changed ${touched.length-created.length} made by others`:'',every.filter(isO).length?`${every.filter(isO).length} ${every.filter(isO).length===1?'belongs':'belong'} to others`:'Nothing belongs to others'].filter(Boolean).join(' · ')}</p>`}
     ${repoOk&&!sel&&!allP&&(TK.ownBusy||TK.ownMsg||oc)?`<p class="tk-ownchk mut">${TK.ownBusy?`<span class="tk-ownmsg">${esc(TK.ownMsg||'Reading owner lines…')}</span>`:TK.ownMsg?esc(TK.ownMsg):`Counted by each file's <b>Owner:</b> line in the repo, checked automatically.`}</p>`:''}
     ${sel?`<p class="tk-ownstep">Showing the <b>${sel.size}</b> ${sel.size===1?'file':'files'} in the chosen step. <button type="button" class="chip" data-tk="map-clear">✕ Back to ${meMode?'my':esc(who)+'’s'} files</button></p>`:allP?(OC&&!noneV?`<span class="tk-vtog tk-ownsw" role="group" aria-label="Which files to show"><button type="button" data-tk="map-only" data-tv="all" aria-pressed="${!coOnly}">All files (${all.length})</button><button type="button" data-tk="map-only" data-tv="co" aria-pressed="${coOnly}">🤝 Co-owned (${all.filter(hasCo).length})</button></span>`:''):`<span class="tk-vtog tk-ownsw" role="group" aria-label="Which files to show"><button type="button" data-tk="map-only" data-tv="" aria-pressed="${!TK.mapOnly}">${meMode?'Only mine':'Only '+esc(who)+'’s'} (${touched.length})</button>${OC?`<button type="button" data-tk="map-only" data-tv="co" aria-pressed="${coOnly}">🤝 Co-owned (${all.filter(coV).length})</button>`:''}<button type="button" data-tk="map-only" data-tv="all" aria-pressed="${TK.mapOnly==='all'}">All files (${all.length})</button></span>`}</div>
-    <div class="tk-mapgrid${TK.mapView==='chart'?' wide':''}"><div class="tk-zoomed" style="zoom:${TK.mapZoom}">`;
+    <div class="tk-mapgrid${TK.mapView==='chart'||!TK.mapSel&&!TK.mapDir?' wide':''}"><div class="tk-zoomed" style="zoom:${TK.mapZoom}">`;
   const root=tkNest(all.filter(keep));
-  const card=f=>{const k=cls(f);return `<li><button type="button" class="tk-oc ${k}${f===TK.mapSel?' on':''}" data-tk="map-file" data-tv="${esc(f)}">${esc(f.split('/').pop())}<small>${esc(OC?onm(f)+(coOnly&&hasCo(f)?' + '+OC.files[f].co.replace(/\([^()]*\)/g,'').split(/[,;]/)[0].trim():''):names.get(files.get(f).c)||'')}</small></button></li>`};
+  const card=f=>{const k=cls(f);return `<li><button type="button" class="tk-oc ${k}${f===TK.mapSel?' on':''}" title="Click to see who owns it and which steps touched it" data-tk="map-file" data-tv="${esc(f)}">${esc(f.split('/').pop())}<small>${esc(OC?onm(f)+(coOnly&&hasCo(f)?' + '+OC.files[f].co.replace(/\([^()]*\)/g,'').split(/[,;]/)[0].trim():''):names.get(files.get(f).c)||'')}</small></button></li>`};
   if(TK.mapView!=='chart'){
     const coHead=f=>OC.files[f].co.replace(/\([^()]*\)/g,'').split(/[,;]/)[0].trim();
     const ownerOf=f=>{const x=files.get(f);if(coOnly&&hasCo(f))return onm(f)+' + '+coHead(f);if(coV(f))return 'Co-owner · '+onm(f);if(OC)return onm(f);return names.get(x.c)||'—'};
     const split=oc&&!allP&&!sel&&!mq&&!TK.mapOnly,coF=split?all.filter(coV).sort():[],coS=new Set(coF);
     const rootN=tkNest(all.filter(f=>keep(f)&&!coS.has(f)));
     const cnt=path=>{const inAll=all.filter(f=>f.startsWith(path+'/'));return allP?tkPlural(inAll.length,'file'):inAll.filter(isC).length+' of '+inAll.length+' '+(meMode?'yours':esc(who)+'’s')};
-    const row=f=>{const k=cls(f);return `<li><button type="button" class="tk-orow ${k}${f===TK.mapSel?' on':''}" data-tk="map-file" data-tv="${esc(f)}"><span class="fn">${esc(f.split('/').pop())}</span><span class="tk-obadge ${allP&&k!=='s'?(ownK.has(files.get(f).c)?'c':'t'):k}">${esc(ownerOf(f))}</span></button></li>`};
+    const row=f=>{const k=cls(f);return `<li><button type="button" class="tk-orow ${k}${f===TK.mapSel?' on':''}" title="Click to see who owns it and which steps touched it" data-tk="map-file" data-tv="${esc(f)}"><span class="fn">${esc(f.split('/').pop())}</span><span class="tk-obadge ${allP&&k!=='s'?(ownK.has(files.get(f).c)?'c':'t'):k}">${esc(ownerOf(f))}</span></button></li>`};
     const numRow=(f,i)=>row(f).replace('<span class="fn">',`<span class="fn"><span class="tk-onum f" title="Read this file ${i+1}${i?'':'st'} in this folder">${i+1}</span>`);
-    const grp=(n,path,depth,num)=>`<section class="tk-og${depth?' sub':''}"><h4><button type="button" class="tk-odir${TK.mapDir===path?' on':''}" data-tk="map-dir" data-tv="${esc(path)}" title="What is this folder for?"><span class="tk-onum" title="Reading order">${num}</span>📁 ${esc((depth?path.split('/').pop():path)+'/')}</button><span class="mut">${cnt(path)}</span></h4>${n.f.length?`<ul>${n.f.slice().sort(tkByFile).map(numRow).join('')}</ul>`:''}${n.d.size?`<div class="tk-osub">${[...n.d.keys()].sort(tkByDir).map((k,i)=>grp(n.d.get(k),path+'/'+k,depth+1,num+'.'+(i+1))).join('')}</div>`:''}</section>`;
+    const grp=(n,path,depth,num)=>`<section class="tk-og${depth?' sub':''}"><h4><button type="button" class="tk-odir${TK.mapDir===path?' on':''}" data-tk="map-dir" data-tv="${esc(path)}" title="Click to see what this folder is for"><span class="tk-onum" title="Reading order">${num}</span>📁 ${esc((depth?path.split('/').pop():path)+'/')}</button><span class="mut">${cnt(path)}</span></h4>${n.f.length?`<ul>${n.f.slice().sort(tkByFile).map(numRow).join('')}</ul>`:''}${n.d.size?`<div class="tk-osub">${[...n.d.keys()].sort(tkByDir).map((k,i)=>grp(n.d.get(k),path+'/'+k,depth+1,num+'.'+(i+1))).join('')}</div>`:''}</section>`;
     const topK=[...rootN.d.keys()].sort(tkByDir),parts=[...topK.map((k,i)=>grp(rootN.d.get(k),k,0,String(i+1))),...(rootN.f.length?[`<section class="tk-og"><h4><span><span class="tk-onum" title="Reading order">${topK.length+1}</span>Top level</span><span class="mut">${tkPlural(rootN.f.length,'file')}</span></h4><ul>${rootN.f.slice().sort(tkByFile).map(numRow).join('')}</ul></section>`]:[])];
     if(mq)h+=`<p class="tk-filtered">Showing only files matching “<b>${esc(TK.mapQ)}</b>”. <button type="button" class="chip" data-tk="map-qclear">✕ Show all</button></p>`;
     const ownN=all.filter(isC).length,yo=meMode?'you':esc(who);
@@ -27092,7 +27092,7 @@ function tkMapHTML(d,p,ai){
       <h4>Files in it</h4><p style="margin:0"><b>${inD.filter(isC).length} of ${inD.length}</b> ${meMode?'are yours':'are '+esc(who)+'’s'}.</p>${Object.keys(by).length?`<p class="mut" style="margin:4px 0 0;font-size:13px">${OC?'Owner: ':'Made by '}${Object.entries(by).sort((a,b)=>b[1]-a[1]).map(([n,c])=>esc(n)+' ('+c+')').join(', ')}</p>`:''}
       ${(()=>{const ks=tkKinds(inD);return inD.length>=6&&ks.length>1?`<h4>Why so many files? Read them in this order</h4><table class="tk-kinds"><thead><tr><th scope="col">#</th><th scope="col">Group</th><th scope="col">Files</th><th scope="col">What they are</th></tr></thead><tbody>${ks.map((k,i)=>`<tr><td><span class="tk-onum">${i+1}</span></td><td><b>${esc(k.n)}</b></td><td>${k.f.length}</td><td>${esc(k.d)}<details><summary>Show files</summary><ol>${k.f.map(f=>`<li><button type="button" class="linkbtn" data-tk="map-file" data-tv="${esc(f)}">${esc(f.slice(dp.length+1))}</button></li>`).join('')}</ol></details></td></tr>`).join('')}</tbody></table>`:''})()}
       <div class="row" style="margin-top:10px">${ai?`<button class="btn alt" data-tk="ask-dir-ai" data-tv="${esc(dp)}" data-askkey="${esc(key)}"${TK.replies[key]?.busy?' disabled':''}>💬 Ask AI what it is for</button>`:''}<button class="chip" data-tk="ask-dir" data-tv="${esc(dp)}">Copy question</button></div>${tkReplyHTML(key)}</aside>`}
-  else h+='<aside class="tk-finfo"><p class="mut" style="margin:0">Click a folder name to see what it is for. Click a file to see who owns it and which steps touched it.</p></aside>';
+
   return h+'</div></section>';
 }
 /* My trackers: every tracker with its progress, to open, rename or delete */
@@ -27174,7 +27174,7 @@ function tkSharePack(d,top){
     ...(x.checklist?{checklist:{deadline:x.checklist.deadline||'',summary:x.checklist.summary||'',sections:tkArr(x.checklist.sections)}}:{}),
     todo:x.todo.map(t=>({section:t.section||'To do',text:t.text,note:t.note||'',done:!!t.done,...(t.instructions?.length?{instructions:t.instructions}:{})}))});
   /* the Project map needs no token on the guest side: send the repo link (without any token) and the Owner lines already read */
-  const own=ls.get('amlq-tk-own6-'+top.id,null)?.files||null,repo=[top,...tkKids(d,top)].map(x=>tkRepo(d,x)).find(Boolean)||'';
+  const own=ls.get('amlq-tk-own7-'+top.id,null)?.files||null,repo=[top,...tkKids(d,top)].map(x=>tkRepo(d,x)).find(Boolean)||'';
   return {owner:SY.user.uid,name:tkCut(top.name,80),at:SY.fs.serverTimestamp(),...(repo?{repo}:{}),...(own?{own}:{}),proj:tkPname(top.proj)||'',people:[top,...tkKids(d,top)].slice(0,12).map(one)};
 }
 async function tkSharePush(topId){
@@ -27529,7 +27529,7 @@ function tkOwnIs(v,f,nm){const me=String(nm||'').toLowerCase().trim(),me2=me.rep
   return f.toLowerCase().replace(/[^a-z0-9]/g,'').includes(me2)}
 async function tkOwnerCheck(tid){if(TK.ownBusy)return;const d=tkLoad(),p=d.people.find(x=>x.id===tid);if(!p)return;
   const g=[p,...tkKids(d,p)].map(x=>tkGitInfo(tkRepo(d,x))).find(Boolean);if(!g)return;
-  const prev=ls.get('amlq-tk-own6-'+tid,null)?.files||{};
+  const prev=ls.get('amlq-tk-own7-'+tid,null)?.files||{};
   let fl=[...tkMapData(d,p).files.keys()].slice(0,250);const out={};let done=0,fail=0;
   TK.ownBusy=true;TK.ownMsg='Reading owner lines…';trackerPage();
   let ref='main';if(!g.gh){try{ref=(await tkGitGet(g,g.api)).default_branch||'main'}catch(e){}}
@@ -27550,8 +27550,8 @@ async function tkOwnerCheck(tid){if(TK.ownBusy)return;const d=tkLoad(),p=d.peopl
   const raw=async f=>{const tok=tkGitTok(g),hd={Accept:g.gh?'application/vnd.github.raw':'text/plain'};if(tok)hd[g.gh?'Authorization':'PRIVATE-TOKEN']=g.gh?'Bearer '+tok:tok;
     const r=await fetch(g.gh?g.api+'/contents/'+f.split('/').map(encodeURIComponent).join('/'):g.api+'/repository/files/'+encodeURIComponent(f)+'/raw?ref='+encodeURIComponent(ref),{headers:hd});
     if(r.status===401||r.status===404)throw {git:'nf'};if(!r.ok)throw {git:'http'};return (await r.text()).slice(0,8000)};
-  const one=async f=>{try{const t=await raw(f),m=/(?:^[ \t]*(?:#|\/\/|--|>|\*|<!--)?|·)[ \t]*\**owner\**[ \t]*[:=][ \t]*(.+)$/im.exec(t),o=m?m[1].replace(/\*+|-->/g,'').trim():'';
-      const cm=/^[ \t]*(?:#|\/\/|--|>|\*|<!--)?[ \t]*\**co-?owners?\**[ \t]*[:=][ \t]*(.+)$/im.exec(t),co=cm?tkCut(cm[1].replace(/\*+|-->/g,'').trim(),90):'';
+  const one=async f=>{try{const t=await raw(f),m=/(?:^[ \t]*"?[ \t]*(?:#|\/\/|--|>|\*|<!--)?|·)[ \t]*\**owner:?\**[ \t]*[:=]?[ \t]*(?<=[:=]|:\**[ \t]*)(.+)$/im.exec(t),o=m?m[1].replace(/\\n.*$|",?\s*$/,'').replace(/\*+|-->/g,'').trim():'';
+      const cm=/^[ \t]*"?[ \t]*(?:#|\/\/|--|>|\*|<!--)?[ \t]*\**co-?owners?:?\**[ \t]*[:=]?[ \t]*(?<=[:=]|:\**[ \t]*)(.+)$/im.exec(t),co=cm?tkCut(cm[1].replace(/\\n.*$|",?\s*$/,'').replace(/\*+|-->/g,'').trim(),90):'';
       keep(f,{o:tkCut(o,90),...(co?{co}:{}),...(sha.get(f)?{h:sha.get(f)}:{})})}
     catch(e){if(e?.git==='nf'){if(!extra.has(f))out[f]={gone:1}}else fail++}
     done++;const el=app.querySelector('.tk-ownmsg');TK.ownMsg=`Reading owner lines: ${done} of ${total}…`;if(el)el.textContent=TK.ownMsg};
@@ -27559,7 +27559,7 @@ async function tkOwnerCheck(tid){if(TK.ownBusy)return;const d=tkLoad(),p=d.peopl
   let i=0;await Promise.all(Array.from({length:Math.min(12,total)},async()=>{while(i<total)await one(todo[i++])}));
   TK.ownBusy=false;
   if(!Object.keys(out).length&&fl.length)TK.ownMsg='Could not read the repository. Check the link and token under Link GitHub / GitLab.';
-  else{ls.set('amlq-tk-own6-'+tid,{day:new Date().toISOString().slice(0,10),files:out});tkShareSoon(tkLoad(),tid);TK.ownMsg=fail?`${fail} files could not be read (rate limit); they'll be checked again automatically.`:''}
+  else{ls.set('amlq-tk-own7-'+tid,{day:new Date().toISOString().slice(0,10),files:out});tkShareSoon(tkLoad(),tid);TK.ownMsg=fail?`${fail} files could not be read (rate limit); they'll be checked again automatically.`:''}
   if(VIEW==='tracker')trackerPage()}
 async function tkGitGet(g,url){
   const tok=tkGitTok(g),h={Accept:g.gh?'application/vnd.github+json':'application/json'};if(tok)h[g.gh?'Authorization':'PRIVATE-TOKEN']=g.gh?'Bearer '+tok:tok;
