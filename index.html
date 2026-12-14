@@ -29444,6 +29444,7 @@ else if(action==='helper-copy-cmd'){navigator.clipboard?.writeText(`"${MUSIC_HEL
   else if(a==='feat-settings'){SETTAB='features';ls.set('amlq-settab','features');settings();window.scrollTo(0,0)}
   else if(a==='ai-settings'){SETTAB='ai';ls.set('amlq-settab','ai');settings();window.scrollTo(0,0)}
   else if(a==='privacy-policy')openPrivacyPolicy();
+  else if(a==='cls-notif')void clsNotifToggle();
   else if(a==='timeline-reminders')setTimelineReminders(!(ls.get(REMINDERS,false)&&Notification.permission==='granted'));
   else if(a==='see-login'){AUTH_SCREEN.mode='login';gate();window.scrollTo(0,0)}
   else if(a==='syncin'){syncSignIn()}
@@ -30872,7 +30873,8 @@ function timelineRemindersSettings(){
   return `<div class="gap"></div><section class="zone"><div class="set-row">
     <div><h3>Timetable reminders</h3><p class="mut">Get timetable notifications at the times selected in Alert Settings.</p></div>
     <button class="chip ${on?'on':''}" aria-pressed="${on}" data-a="timeline-reminders" aria-label="Timetable reminders">${on?'On':'Off'}</button>
-    </div><p class="mut" role="status">${esc(reminderMessage)}</p></section>`;
+    </div><div class="set-row"><div><h3>Class alerts</h3><p class="mut">Every school day: first class in 1 hour (wake up), recess in 5 min, next class in 10 min.</p></div>
+    <button class="chip ${clsNotifOn()?'on':''}" aria-pressed="${clsNotifOn()}" data-a="cls-notif" aria-label="Class alerts">${clsNotifOn()?'On':'Off'}</button></div><p class="mut" role="status">${esc(reminderMessage)}</p></section>`;
 }
 function offerTimelineReminders(){
   const user=SY.user;
@@ -31194,6 +31196,32 @@ function ntCheckReminders(){
   ntQueuePushSync();
 }
 setInterval(ntCheckReminders,30000);
+/* Daily class alerts: first class in 1 hr, recess in 5 min, next class in 10 min. */
+const CLS_NOTIF='amlq-cls-notif',CLS_SENT='amlq-cls-sent';
+function clsNotifOn(){return ls.get(CLS_NOTIF,false)===true&&'Notification' in window&&Notification.permission==='granted'}
+function clsCheck(){
+  if(!clsNotifOn())return;
+  const now=new Date(),iso=ovIso(now),mins=now.getHours()*60+now.getMinutes();
+  let info;try{info=ovDayScheduleData(iso)}catch{return}
+  if(!info||info.isBreak)return;
+  const items=info.timeline.filter(x=>x.span&&!x.isHbl),sent=ls.get(CLS_SENT,{}),today=sent.d===iso?sent:{d:iso,k:[]};
+  const fmt=m=>ovFmtMin(m,TT.use24);
+  const first=items.find(x=>x.type!=='brk');
+  for(const x of items){
+    let lead,title,body;
+    if(x.type==='brk'){lead=5;title='Recess in 5 min';body=`${x.title} ${fmt(x.span.s)} – ${fmt(x.span.e)}`}
+    else if(x===first){lead=60;title=`${x.mod} starts in 1 hour`;body=`First class at ${fmt(x.span.s)}${ovClassRoom(x)?' · '+ovClassRoom(x):''}. Time to get up and get ready!`}
+    else{lead=10;title=`${x.mod} starts in 10 min`;body=`Next class at ${fmt(x.span.s)}${ovClassRoom(x)?' · '+ovClassRoom(x):''}.`}
+    const at=x.span.s-lead,key=x.type+':'+x.span.s;
+    if(mins>=at&&mins<x.span.s&&!today.k.includes(key)){today.k.push(key);ls.set(CLS_SENT,today);void ntFireBrowserNotif(title,body,{tag:'lil-cls-'+key,open:'overview'})}
+  }
+}
+setInterval(clsCheck,30000);setTimeout(clsCheck,3000);
+async function clsNotifToggle(){
+  if(clsNotifOn()){ls.set(CLS_NOTIF,false)}
+  else{let p='denied';try{p=await Notification.requestPermission()}catch{}ls.set(CLS_NOTIF,p==='granted');reminderMessage=p==='granted'?'Class alerts are on.':'Allow notifications for LockInLah in your browser settings.'}
+  if(VIEW==='settings')settings();else if(VIEW==='overview')overviewPage();
+}
 setTimeout(()=>{if(ENTERED)ntCheckReminders()},4000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ENTERED)ntCheckReminders()});
 function ntNotifBarHTML(){
