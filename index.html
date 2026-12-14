@@ -2123,6 +2123,8 @@ body:has(.privacy-dialog[open]){overflow:hidden}
 .tk-fold{display:inline-block;margin-top:6px;border:0;background:none;padding:2px 0;color:var(--co);font:inherit;font-size:13px;font-weight:600;cursor:pointer}.tk-fold:hover{text-decoration:underline}
 .tk-commits a{color:inherit}.tk-commits a code{color:var(--co);text-decoration:underline}
 .tk-finfo h4{margin:10px 0 6px;font-size:13px;color:var(--co)}.tk-fpath code{font:13px ui-monospace,Consolas,monospace;overflow-wrap:anywhere}.tk-finfo .tk-eff{margin:8px 0 0}
+.tk-frommap{outline:2px solid var(--co);outline-offset:4px;border-radius:12px;scroll-margin-top:80px}
+.tk-backmap{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:8px 0 4px;font-size:13px}
 .tk-own{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;margin:4px 0 14px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
 .tk-own p{margin:0}.tk-ownsum{font-size:17px;flex:1 1 100%}.tk-ownsum b{color:var(--co);font-size:22px}.tk-ownsub{font-size:13px;flex:1 1 auto}.tk-ownstep{flex:1 1 100%;font-size:14px;display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .tk-zoom{display:inline-flex;gap:4px;align-items:center}.tk-zoom .chip{min-width:40px;min-height:36px;justify-content:center}
@@ -26867,7 +26869,7 @@ function trackerPage(){
   if(TK.tab==='todo')h+=tkTodoHTML(p);
   else if(TK.tab==='map')h+=tkMapHTML(d,p,ai);
   else{
-    const nKey=steps.filter(tkIsKey).length,shown=TK.keyOnly?steps.filter(tkIsKey):steps,weeks=tkWeeks(shown);
+    const nKey=steps.filter(tkIsKey).length,shown=TK.keyOnly?steps.filter(s=>tkIsKey(s)||s.id===TK.fromMap):steps,weeks=tkWeeks(shown);
     h+=`<div class="tk-kpis">${grp?'<p class="tk-kcap">Whole team</p>':''}<div class="tk-kpi"><b>${gS.length}</b><span>Steps</span></div><div class="tk-kpi"><b>${gc('done')}</b><span>Done</span></div><div class="tk-kpi"><b>${gc('doing')}</b><span>Pending</span></div>${gc('review')?`<div class="tk-kpi"><b>${gc('review')}</b><span>In review</span></div>`:''}<div class="tk-kpi"><b>${gOpen}</b><span>To do left</span></div></div>`;
     if(top===p&&kids.length)h+=tkPeopleHTML(d,p,kids);
     if(team.length>1||(team.length&&tkArr(p.team).length))h+=`<section class="zone tk-team"><label class="tk-view"><span>Show</span><select id="tk-whof" aria-label="Whose steps to show"><option value="">Whole team (${tkPlural(p.steps.length,'step')})</option>${team.map(m=>`<option value="${esc(m.name)}"${m.name===TK.who?' selected':''}>👤 ${esc(m.name)}${m.role?' · '+esc(m.role):''} · ${tkPlural(m.steps,'step')}${m.commits?' · '+tkPlural(m.commits,'commit'):''}</option>`).join('')}</select></label><span class="mut">${team.map(m=>esc(m.name)+(m.role?' ('+esc(m.role)+')':'')).join(' · ')}</span></section>`;
@@ -26878,7 +26880,7 @@ function trackerPage(){
       h+=`<h3 class="tk-week">${esc(g.label)}${g.range?` <span class="mut">${esc(g.range)}</span>`:''}</h3><ol class="tk-steps">`;
       for(const s of g.items){const sid=esc(s.id),st=tkSt(s.status),fs=tkStepFiles(s),key='step:'+s.id,busy=TK.replies[key]?.busy?' disabled':'';
         const SQ=['Explain this step simply','What should I check next?','What could go wrong here?','How do I write this up in my report?',...(s.code?.text?['What does this code do?']:[]),...(fs.length?['What do these files do?']:[])];
-        h+=`<li class="tk-step"><span class="tk-num${st==='done'?'':' '+st}" aria-hidden="true">${num.get(s.id)}</span><details data-sid="${sid}"${TK.open.has(s.id)?' open':''}><summary><span class="tk-sum"><b>${esc(s.title)}</b><span class="mut">${tkIsKey(s)?'⭐ ':''}${s.who?'👤 '+esc(s.who)+' · ':''}${esc(tkFmt(s.date)||'No date')}${fs.length?' · '+tkPlural(fs.length,'file'):''}${s.commits?.length?' · '+tkPlural(s.commits.length,'commit'):''}${st==='review'?' · In review':''}</span></span>${s.why?`<span class="tk-why">${esc(s.why)}</span>`:''}</summary>
+        h+=`<li class="tk-step"><span class="tk-num${st==='done'?'':' '+st}" aria-hidden="true">${num.get(s.id)}</span><details data-sid="${sid}"${TK.open.has(s.id)?' open':''}${TK.fromMap===s.id?' class="tk-frommap"':''}><summary><span class="tk-sum"><b>${esc(s.title)}</b><span class="mut">${tkIsKey(s)?'⭐ ':''}${s.who?'👤 '+esc(s.who)+' · ':''}${esc(tkFmt(s.date)||'No date')}${fs.length?' · '+tkPlural(fs.length,'file'):''}${s.commits?.length?' · '+tkPlural(s.commits.length,'commit'):''}${st==='review'?' · In review':''}</span></span>${s.why?`<span class="tk-why">${esc(s.why)}</span>`:''}</summary>${TK.fromMap===s.id?`<div class="tk-backmap"><button type="button" class="chip" data-tk="back-map">← Back to the Project map</button>${TK.keyOnly&&!tkIsKey(s)?'<span class="mut">Shown even though Must know only is on.</span>':''}</div>`:''}
           <div class="tk-body tk-askwrap">${s.why?`<h4>Why</h4><p>${esc(s.why)}</p>`:''}${s.did.length?`<h4>What I did</h4><ul>${s.did.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}${s.result?`<h4>Result</h4><p>${esc(s.result)}</p>`:''}${tkStepMore(s)}
           <div class="tk-tags">${s.who?`<span class="tk-who">👤 ${esc(s.who)}</span>`:''}${s.task?`<span class="tag">${esc(s.task)}</span>`:''}<span class="tk-st ${st}">${TK_STL[st]}</span>${tkLinkTag(s)}</div>
           <div class="tk-chips tk-stepchips"><span class="mut">💬 Ask AI</span>${SQ.map(q=>`<button type="button" class="chip" data-tk="${ai?'ask-step-ai':'ask-step'}" data-tv="${sid}" data-q="${esc(q)}">${esc(q)}</button>`).join('')}</div>
@@ -26968,7 +26970,7 @@ function tkMapHTML(d,p,ai){
       return `<div class="tk-ocol"><button type="button" class="tk-ob head${dm.c}" data-tk="map-cd" data-tv="${esc(full)}">${esc(dn)}/<small>${dm.m} of ${dm.a.length}</small></button>${li.length?`<ul class="tk-olist">${li.join('')}</ul>`:''}</div>`});
     if(n.f.length)cols.push(`<div class="tk-ocol"><div class="tk-ob head${mineN(n.f)?' has':' none'}">Files here<small>${mineN(n.f)} of ${n.f.length}</small></div><ul class="tk-olist">${n.f.slice().sort().map(card).join('')}</ul></div>`);
     const me=meta(n);
-    h+=`<div class="tk-chart"><nav class="tk-crumbs" aria-label="Folder path"><button type="button" data-tk="map-cd" data-tv="">${esc(base)}</button>${path.map((x,i)=>` / <button type="button" data-tk="map-cd" data-tv="${esc(path.slice(0,i+1).join('/'))}">${esc(x)}</button>`).join('')}</nav><div class="tk-otree"><div class="tk-ob root">${esc(path.length?path[path.length-1]+'/':base)}<small>${me.m} of ${me.a.length} files are ${esc(who)}’s</small></div><div class="tk-ostem"></div><div class="tk-ocols">${cols.join('')}</div></div><p class="tk-omore" style="margin-top:8px">Click a folder to open it. Click a file to see who made it.</p></div>`;
+    h+=`<div class="tk-chart"><nav class="tk-crumbs" aria-label="Folder path"><button type="button" data-tk="map-cd" data-tv="">${esc(base)}</button>${path.map((x,i)=>` / <button type="button" data-tk="map-cd" data-tv="${esc(path.slice(0,i+1).join('/'))}">${esc(x)}</button>`).join('')}</nav><div class="tk-otree"><div class="tk-ob root">${esc(path.length?path[path.length-1]+'/':base)}<small>${me.m} of ${me.a.length} files are ${esc(who)}’s</small></div><div class="tk-ostem"></div><div class="tk-ocols">${cols.join('')}</div></div><p class="tk-omore" style="margin-top:8px">Scroll to move left and right · Shift + scroll to zoom · Click a folder to open it and see what it is for.</p></div>`;
   }
   h+='</div>';
   /* file panel */
@@ -27865,7 +27867,7 @@ function trackerAction(a,v,b){
   if(a==='imp-go'){tkImportGo(v==='all'?'all':'review');return}
   if(a==='imp-rmfile'){const ta=document.getElementById('tk-paste');if(ta)TK.pasted=ta.value;TK.files.splice(+v,1);TK.impMsg='';return redraw()}
   if(a==='key-only'){TK.keyOnly=!TK.keyOnly;ls.set('amlq-tk-keyonly',TK.keyOnly);redraw();app.querySelector('[data-tk="key-only"]')?.focus();return}
-  if(a==='tab'){TK.tab=['todo','map'].includes(v)?v:'done';redraw();app.querySelector('.set-tabs .chip.on')?.focus();return}
+  if(a==='tab'){TK.fromMap='';TK.tab=['todo','map'].includes(v)?v:'done';redraw();app.querySelector('.set-tabs .chip.on')?.focus();return}
   if(a==='imp-open'){TK.useAI=false;TK.imp=true;TK.list=false;TK.draft=null;TK.impMsg='';TK.form=null;redraw();document.getElementById('tk-file')?.focus();return}
   if(a==='imp-close'){TK.imp=false;TK.draft=null;TK.pasted='';TK.files=[];TK.impMsg='';return redraw()}
   if(a==='pv-back'){tkCollect();TK.draft=null;return redraw()}
@@ -27892,7 +27894,9 @@ function trackerAction(a,v,b){
   if(a==='map-clear'){TK.mapStep='';TK.mapSel='';return redraw()}
   if(a==='map-file'){TK.tab='map';TK.mapSel=v;if(v&&!b.closest('.tk-map'))TK.mapPath=v.split('/').slice(0,-2).join('/');redraw();(app.querySelector('.tk-finfo')||app.querySelector('.set-tabs'))?.scrollIntoView({block:'nearest'});return}
   if(a==='map-cd'){TK.mapPath=v;TK.mapDir=v;TK.mapSel='';redraw();app.querySelector('.tk-chart')?.scrollIntoView({block:'nearest'});return}
-  if(a==='map-step'){const [tid,sid]=v.includes('|')?v.split('|'):[p?.id,v];if(tid&&tid!==p?.id&&d.people.some(x=>x.id===tid)){d.cur=tid;tkSave(d,null)}v=sid;TK.tab='done';TK.who='';TK.open.add(v);redraw();const el=app.querySelector(`[data-sid="${CSS.escape(v)}"]`);el?.scrollIntoView({block:'center'});el?.querySelector('summary')?.focus();return}
+  if(a==='map-step'){const [tid,sid]=v.includes('|')?v.split('|'):[p?.id,v];if(tid&&tid!==p?.id&&d.people.some(x=>x.id===tid)){d.cur=tid;tkSave(d,null)}v=sid;TK.tab='done';TK.who='';TK.fromMap=v;TK.open.add(v);redraw();
+    requestAnimationFrame(()=>{const el=app.querySelector(`[data-sid="${CSS.escape(v)}"]`);if(!el)return;el.open=true;el.scrollIntoView({block:'start',behavior:'smooth'});el.querySelector('summary')?.focus({preventScroll:true})});return}
+  if(a==='back-map'){TK.tab='map';TK.fromMap='';redraw();requestAnimationFrame(()=>app.querySelector('.tk-finfo')?.scrollIntoView({block:'nearest'}));return}
   if(a==='ask-file'||a==='ask-file-ai'){const ss=(tkMapData(d,p).files.get(v)?.steps||[]).map(o=>({...o.s,who:o.s.who||(o.m!==p?tkShort(o.m.name):'')}));if(!ss.length)return;const t=tkFileText(p,v,ss);
     if(a==='ask-file')return tkCopy(t,b.closest('.tk-askwrap'));return tkToChat('What does '+v+' do?',t.replace(/\nMy question:[\s\S]*$/,''))}
   if(a==='ask-follow'){if(!TK.replies[v]?.turns?.length)return;const q=b.dataset.q||app.querySelector(`[data-followq="${CSS.escape(v)}"]`)?.value.trim()||'';if(!q)return;return tkAskAI(v,'',q,true)}
@@ -27939,6 +27943,19 @@ app.addEventListener('change',e=>{
   if(el.id==='tk-file'){const files=[...(el.files||[])];el.value='';tkAddFiles(files)}
 });
 /* drag .md files onto the import box */
+/* Project map: the mouse wheel moves the chart left and right; Shift + wheel zooms the list or chart */
+let tkZoomT=0;
+app.addEventListener('wheel',e=>{if(VIEW!=='tracker'||TK.tab!=='map'||e.ctrlKey)return;const zw=e.target.closest?.('.tk-zoomed');if(!zw)return;
+  const dy=e.deltaY||e.deltaX;if(!dy)return;
+  if(e.shiftKey){e.preventDefault();const z=Math.min(1.5,Math.max(.5,Math.round((TK.mapZoom+(dy<0?.1:-.1))*10)/10));if(z===TK.mapZoom)return;TK.mapZoom=z;zw.style.zoom=z;
+    const lab=app.querySelector('[data-tk="map-zoom"][data-tv="0"]');if(lab)lab.textContent=Math.round(z*100)+'%';
+    app.querySelector('[data-tk="map-zoom"][data-tv="-"]')?.toggleAttribute('disabled',z<=.51);app.querySelector('[data-tk="map-zoom"][data-tv="+"]')?.toggleAttribute('disabled',z>=1.49);
+    clearTimeout(tkZoomT);tkZoomT=setTimeout(()=>ls.set('amlq-tk-mapzoom',TK.mapZoom),300);return}
+  const sc=e.target.closest('.tk-chart');if(!sc||Math.abs(e.deltaX)>Math.abs(e.deltaY))return;
+  const max=sc.scrollWidth-sc.clientWidth;if(max<=0)return;
+  if((e.deltaY<0&&sc.scrollLeft<=0)||(e.deltaY>0&&sc.scrollLeft>=max-1))return;   /* at either end: let the page scroll */
+  e.preventDefault();sc.scrollLeft+=e.deltaY*(e.deltaMode===1?40:1);
+},{passive:false});
 app.addEventListener('click',e=>{const z=VIEW==='tracker'&&e.target.closest?.('.tk-drop');if(!z||!tkFsOk()||TK.aiBusy||z.querySelector('input')?.disabled)return;e.preventDefault();
   tkPick('',true).then(async hs=>{const fl=[];for(const h of hs)try{fl.push(await h.getFile())}catch(e){}if(fl.length)tkAddFiles(fl)})});
 app.addEventListener('dragover',e=>{const z=VIEW==='tracker'&&e.target.closest?.('.tk-drop');if(!z||TK.aiBusy)return;e.preventDefault();z.classList.add('over')});
