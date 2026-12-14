@@ -2472,6 +2472,11 @@ h3 small.mut{font-size:13px;font-weight:600;margin-left:6px}
 #aw-c-seek{flex:1;min-width:0;height:24px}
 #aw-c-vol{width:76px}
 .aw-pwrap:fullscreen{background:#000;display:flex;flex-direction:column}.aw-pwrap:fullscreen .aw-player{flex:1;aspect-ratio:auto;border-radius:0;border:0}.aw-pwrap:fullscreen .aw-ctl{border-radius:0}
+.aw-pwrap.aw-own:fullscreen{position:relative}
+.aw-pwrap.aw-own:fullscreen .aw-ctl{position:absolute;z-index:3;inset:auto 0 0;background:#111319e8;transition:opacity .18s ease}
+.aw-pwrap:fullscreen.aw-controls-idle .aw-ctl{opacity:0;pointer-events:none}
+.aw-pwrap:fullscreen.aw-controls-idle,.aw-pwrap:fullscreen.aw-controls-idle .aw-hit{cursor:none}
+@media(prefers-reduced-motion:reduce){.aw-pwrap.aw-own:fullscreen .aw-ctl{transition:none}}
 @media(max-width:600px){#aw-c-vol{display:none}.aw-ctl{padding-inline:8px}.aw-ctl button{min-width:36px}.aw-ctl .aw-quality{padding-inline:7px}}
 .aw-player iframe,.aw-player video{width:100%;height:100%;border:0;display:block}
 .aw-eps{display:grid;grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:6px;margin-top:8px}
@@ -15014,7 +15019,25 @@ function awYtListen(f){const send=o=>{try{f.contentWindow.postMessage(JSON.strin
 let awPosSaved=0;
 let awPosLive=null;const AWC={t:0,d:0,state:1,vol:100,muted:false,drag:false,cc:true};
 function awYtCmd(func,args){const f=document.getElementById('aw-yt-frame');try{f?.contentWindow.postMessage(JSON.stringify({event:'command',func,args:args||[]}),'*')}catch{}}
+let awControlsIdleTimer;
+function awRevealFullscreenControls(){
+  clearTimeout(awControlsIdleTimer);
+  const player=document.getElementById('aw-pwrap');
+  if(!player)return;
+  player.classList.remove('aw-controls-idle');
+  if(document.fullscreenElement!==player||!player.classList.contains('aw-own')||AWC.state!==1)return;
+  awControlsIdleTimer=setTimeout(()=>{
+    if(document.fullscreenElement!==player||AWC.state!==1||AWC.drag||
+       (matchMedia('(hover: hover)').matches&&player.querySelector('.aw-ctl:hover')))return;
+    player.classList.add('aw-controls-idle');
+  },2500);
+}
+document.addEventListener('fullscreenchange',awRevealFullscreenControls);
+document.addEventListener('keydown',()=>{
+  if(document.fullscreenElement?.classList.contains('aw-own'))awRevealFullscreenControls();
+});
 function awCtlUpdate(info){
+  const previousState=AWC.state;
   if(typeof info.currentTime==='number')AWC.t=info.currentTime;if(info.duration)AWC.d=info.duration;if(typeof info.playerState==='number')AWC.state=info.playerState;
   if(typeof info.volume==='number')AWC.vol=info.volume;if(typeof info.muted==='boolean')AWC.muted=info.muted;
   const $=id=>document.getElementById(id);if(!$('aw-c-play'))return;
@@ -15024,6 +15047,7 @@ function awCtlUpdate(info){
   play.title=playing?'Pause':'Play';
   play.setAttribute('aria-label',play.title);
   $('aw-hit')?.classList.toggle('paused',AWC.state===2||AWC.state===0);
+  if(previousState!==AWC.state||AWC.state!==1)awRevealFullscreenControls();
   const cc=$('aw-c-cc');if(cc){cc.setAttribute('aria-pressed',AWC.cc);cc.classList.toggle('on',AWC.cc)}
   $('aw-c-time').textContent=awFmt(AWC.t)+' / '+awFmt(AWC.d);
   if(!AWC.drag&&AWC.d)$('aw-c-seek').value=Math.round(AWC.t/AWC.d*1000);
@@ -15047,12 +15071,25 @@ document.addEventListener('keydown',event=>{
 });
 function awBindCtl(){
   const $=id=>document.getElementById(id);if(!$('aw-c-play'))return;
-  const toggle=()=>{if(AWC.state===1||AWC.state===3){awYtCmd('pauseVideo');AWC.state=2}else{awYtCmd('playVideo');AWC.state=1}awCtlUpdate({})};
-  $('aw-c-play').onclick=toggle;$('aw-hit').onclick=toggle;$('aw-hit').ondblclick=()=>$('aw-c-full').click();
+  const toggle=()=>{if(AWC.state===1||AWC.state===3){awYtCmd('pauseVideo');AWC.state=2}else{awYtCmd('playVideo');AWC.state=1}awCtlUpdate({});awRevealFullscreenControls()};
+  const player=$('aw-pwrap'),surface=$('aw-hit');
+  let revealTap=false;
+  player.onpointermove=awRevealFullscreenControls;
+  player.onpointerleave=awRevealFullscreenControls;
+  player.onfocusin=awRevealFullscreenControls;
+  player.onfocusout=awRevealFullscreenControls;
+  player.onpointerdown=event=>{
+    revealTap=event.pointerType==='touch'&&event.target===surface&&player.classList.contains('aw-controls-idle');
+    awRevealFullscreenControls();
+  };
+  player.onpointercancel=()=>{revealTap=false};
+  $('aw-c-play').onclick=toggle;
+  surface.onclick=event=>{if(revealTap&&event.detail){revealTap=false;return}toggle()};
+  surface.ondblclick=()=>$('aw-c-full').click();
   $('aw-c-back').onclick=()=>awSeekBy(-10);
   $('aw-c-fwd').onclick=()=>awSeekBy(10);
   const sk=$('aw-c-seek');sk.oninput=()=>{AWC.drag=true;if(AWC.d)$('aw-c-time').textContent=awFmt(sk.value/1000*AWC.d)+' / '+awFmt(AWC.d)};
-  sk.onchange=()=>{AWC.drag=false;if(AWC.d){AWC.t=sk.value/1000*AWC.d;awYtCmd('seekTo',[AWC.t,true])}};
+  sk.onchange=()=>{AWC.drag=false;if(AWC.d){AWC.t=sk.value/1000*AWC.d;awYtCmd('seekTo',[AWC.t,true])}awRevealFullscreenControls()};
   const vo=$('aw-c-vol');vo.value=AWC.muted?0:AWC.vol;vo.oninput=()=>{AWC.vol=+vo.value;awYtCmd('setVolume',[AWC.vol]);if(AWC.vol){awYtCmd('unMute');AWC.muted=false}awCtlUpdate({})};
   $('aw-c-mute').onclick=()=>{AWC.muted=!AWC.muted;awYtCmd(AWC.muted?'mute':'unMute');if(!AWC.muted&&!AWC.vol){AWC.vol=100;awYtCmd('setVolume',[100])}vo.value=AWC.muted?0:AWC.vol;awCtlUpdate({})};
   $('aw-c-cc').onclick=()=>{AWC.cc=!AWC.cc;if(AWC.cc){awYtCmd('loadModule',['captions']);awYtCmd('setOption',['captions','track',{languageCode:'en'}])}else awYtCmd('unloadModule',['captions']);awCtlUpdate({})};
