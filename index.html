@@ -9125,7 +9125,9 @@ async function kkFindLyrics(t,title,artist){
   try{
     const cached=title==null?kkCatalogLyrics.get(t.key):null;
     const useCached=cached&&(!t.dur||Math.abs((cached.dur||0)-t.dur)<=4);
-    const lyrics=useCached?structuredClone(cached):await kkRequestLyrics(t,title,artist);
+    const duration=t.dur;
+    let lyrics=useCached?structuredClone(cached):await kkRequestLyrics(t,title,artist);
+    if(active()&&t.dur!==duration)lyrics=await kkRequestLyrics(t,title,artist);
     if(active())KK.lyr=lyrics;
   }catch{if(active())KK.lyr={none:true,err:true}}
   if(!active())return;
@@ -9161,9 +9163,12 @@ async function kkRequestLyrics(t,title,artist,timeout=10000,signal){
   if(!list.length&&ar)list=(await get({q:tt+' '+ar})).filter(compatible);
   if(!list.length&&title==null&&tt!==t.title)list=(await get({q:t.title})).filter(compatible);
   if(!list.length&&ar)list=(await get({q:tt+' '+ar})).filter(x=>languageMatch(x)&&!x.instrumental&&(x.syncedLyrics||x.plainLyrics)&&titleMatch(kkSongName(kkClean(x.trackName))));
-  if(t.kind==='theme'&&full>0&&full<=135&&!list.some(item=>item.syncedLyrics&&Math.abs(Number(item.duration)-full)<=8)){
-    const named=t.native||tt;
-    try{list.push(...(await get({q:[named,ar,'TV size'].filter(Boolean).join(' ')})).filter(compatible))}
+  if(t.kind==='theme'&&full>0&&full<=135&&!list.some(item=>item.syncedLyrics&&Math.abs(Number(item.duration)-full)<=4)){
+    const kitadani=KK_KITADANI_NAMES.includes(kkArtistKey(ar));
+    const search=kitadani&&expectedTitles.some(name=>name==='weare'||name==='ウィーアー')
+      ?{track_name:'We Are!',artist_name:'Kitadani Hiroshi'}
+      :{q:[t.native||tt,ar,'TV size'].filter(Boolean).join(' ')};
+    try{list.push(...(await get(search)).filter(compatible))}
     catch{signal?.throwIfAborted()}
   }
   const distance=item=>full?Math.abs((item.duration||0)-full):0;
@@ -9466,9 +9471,9 @@ async function kkFindApplePreview(track){
   const normalize=text=>String(text||'').normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,'');
   const titles=[normalize(track.title),normalize(track.native)].filter(Boolean),artists=track.artist.split(',').map(normalize).filter(Boolean);
   const onePiece=/^one piece\b/i.test(track.note)&&titles.includes('weare');
-  if(onePiece&&(!artists.length||artists.some(name=>['hiroshikitadani','kitadanihiroshi','きただにひろし','キタダニヒロシ'].includes(name)))){
+  if(onePiece&&(!artists.length||artists.some(name=>KK_KITADANI_NAMES.includes(name)))){
     titles.push('ウィーアー');
-    artists.push('hiroshikitadani','kitadanihiroshi','きただにひろし','キタダニヒロシ');
+    artists.push(...KK_KITADANI_NAMES);
   }
   const term=[track.title,track.artist].filter(Boolean).join(' ');
   const [defaultStore,japanStore]=await Promise.allSettled([
@@ -9707,11 +9712,12 @@ function kkYouTubeStatus(run,message){
 }
 const kkSongName=text=>String(text||'').normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');
 const kkArtistKey=text=>kkSongName(String(text||'').normalize('NFD').replace(/([a-z])\p{M}+/giu,'$1'));
+const KK_KITADANI_NAMES=['hiroshikitadani','kitadanihiroshi','きただにひろし','キタダニヒロシ'];
 function kkVideoArtistMatches(expected,actual){
   const artist=kkArtistKey(actual);
   return !!artist&&expected.split(/[()[\]／/]/).some(name=>{
     const credit=kkArtistKey(name);
-    return credit.length>1&&(artist===credit||artist.split('feat')[0]===credit);
+    return credit.length>1&&(artist===credit||artist.split('feat')[0]===credit||KK_KITADANI_NAMES.includes(credit)&&KK_KITADANI_NAMES.includes(artist));
   });
 }
 const KK_PREVIEW_SECONDS=5;
@@ -9792,7 +9798,7 @@ async function kkStartVideo(track,clip='',tvPreview=false,previewSeconds=0){
       if(KK.run!==run)return;
       if(!Number.isFinite(media.duration)||media.duration<=0)return;
       track.dur=media.duration;
-      if(KK.lyrBusy||KK.lyr?.none||(KK.lyr?.source==='LRCLIB'&&Math.abs((KK.lyr.dur||0)-media.duration)>4))void kkFindLyrics(track);
+      if(!KK.lyrBusy&&(!KK.lyr||KK.lyr.none||(KK.lyr?.source==='LRCLIB'&&Math.abs((KK.lyr.dur||0)-media.duration)>4)))void kkFindLyrics(track);
     },{once:true});
     if(previewSeconds)media.addEventListener('timeupdate',()=>{
       if(media.currentTime>=previewSeconds)finish();
