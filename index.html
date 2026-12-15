@@ -5185,7 +5185,7 @@ const OLLAMA_USE='rq-ollama-selected';
 const OLLAMA_LOCAL=location.protocol==='http:'&&['localhost','127.0.0.1','[::1]'].includes(location.hostname);
 let OLLAMA_BUSY=false,OLLAMA_MSG='';
 const PROVS={
-  openrouter:{name:'OpenRouter',free:true,key:'amlq-openrouter-key',mkey:'amlq-openrouter-model',url:'https://openrouter.ai/api/v1',auto:1,only:/:free$/,models:['google/gemma-4-31b-it:free','nvidia/nemotron-3.5-super-vl:free'],pref:[/deepseek/,/gemma-4-31b/,/nemotron-3-ultra/,/qwen3/,/llama-3\.3-70b/,/gpt-oss/,/nemotron-3\.5-super/,/mistral/,/gemma/],skip:/^~|toolcall|lfm|1\.7b|nano/i,get:'https://openrouter.ai/settings/keys',where:'OpenRouter → Keys',cost:'Free: only uses the free models (names end in "free"). No card needed; a small daily limit.'},
+  openrouter:{name:'OpenRouter',free:true,key:'amlq-openrouter-key',mkey:'amlq-openrouter-model',url:'https://openrouter.ai/api/v1',auto:1,only:/:free$/,models:['meta/muse-ember-1.1:free','recursive/flint-v1.1:free','google/gemma-4-31b-it:free','z-ai/glm-5.3:free'],pref:[/deepseek/,/gemma-4-31b/,/nemotron-3-ultra/,/qwen3/,/llama-3\.3-70b/,/gpt-oss/,/nemotron-3\.5-super/,/mistral/,/gemma/],skip:/^~|toolcall|lfm|1\.7b|nano/i,get:'https://openrouter.ai/settings/keys',where:'OpenRouter → Keys',cost:'Free: only uses the free models (names end in "free"). No card needed; a small daily limit.'},
   gemini:{name:'Gemini',free:true,key:GKEY,mkey:GPKEY,models:GMODELS,get:'https://aistudio.google.com/apikey',where:'Google AI Studio → API keys',cost:'Free. Google gives a free daily limit, no card needed.'},
   mistral:{name:'Mistral',hidden:true,free:true,key:'amlq-mistral-key',mkey:'amlq-mistral-model',url:'https://api.mistral.ai/v1',auto:1,only:/^(mistral-(medium|small|large)-latest|magistral-(small|medium)-latest)$/,models:['mistral-medium-latest','mistral-small-latest'],pref:[/^mistral-medium/,/^mistral-small/,/^mistral-large/,/^magistral-small/,/^magistral-medium/],get:'https://console.mistral.ai/api-keys',where:'Mistral Console → API Keys',cost:'Free "Experiment" plan: verify a phone number, no card. Slower limits.'},
   cerebras:{name:'Cerebras',hidden:true,free:'card',key:'amlq-cerebras-key',mkey:'amlq-cerebras-model',url:'https://api.cerebras.ai/v1',auto:1,models:['gpt-oss-120b','llama-3.3-70b','llama3.1-8b'],pref:[/gpt-oss-120b/,/qwen-3-235b/,/llama-3\.3-70b/,/llama-4/,/qwen/,/llama3\.1-8b/],get:'https://cloud.cerebras.ai/',where:'Cerebras Cloud → API Keys',cost:'Free to use, but sign-up asks for a card. A daily limit. Very fast answers.'},
@@ -7208,7 +7208,8 @@ function parseQs(out){
     const q={q:qt,e:typeof x.e==='string'?x.e:typeof x.explanation==='string'?x.explanation:''};
     if(code)q.c=code;
     if(typeof x.l==='string')q.l=x.l;
-    if(typeof x.ex==='string'&&x.ex.trim())q.ex=x.ex.trim();
+    {const ex=[x.ex,x.example,x.simple].find(v=>typeof v==='string'&&v.trim());if(ex)q.ex=ex.trim()}
+    if(!Array.isArray(x.w)){const w=[x.why_wrong,x.whyWrong,x.wrong].find(Array.isArray);if(w&&w.length===4&&w.every(v=>typeof v==='string'))x={...x,w}}
     if(x.t==='s'&&typeof x.a==='string'&&x.a.trim())return [{...q,t:'s',a:x.a,k:Array.isArray(x.k)?x.k.filter(k=>typeof k==='string'&&k.trim()).slice(0,8):[]}];
     const correctIndex=v=>Number.isInteger(v)&&v>=0&&v<4;
     const valid=correctIndex(x.a)||(Array.isArray(x.a)&&x.a.length>=2&&x.a.length<4&&x.a.every(correctIndex)&&new Set(x.a).size===x.a.length);
@@ -24262,7 +24263,9 @@ const PF_PROMPT=[
 'Question formats:',
 '- Single-answer MCQ: {"l":"L1","t":"m","q":"question","o":["A","B","C","D"],"a":2,"e":"why the answer is right and the others are wrong"}',
 '- Multi-select MCQ: same, but "a" is an array of 2 or 3 indexes, e.g. "a":[0,3], and say "(choose 2)" in the question',
-'- Code question: add "c":"the code block" (plain text, keep line breaks). Every [Read code] question MUST have "c" — never put the code only in "q" and ask what it does / outputs / which option is the best code / what the bug is',
+'- Code question: add "c":"the code block" (plain text, keep line breaks) and ask what it does / outputs / which option is the best code / what the bug is',
+'- Every [Read code] question MUST have "c". Never put the code only in "q".',
+'- Every MCQ MUST also have "ex" (a tiny real example in simple words) and "w" (4 strings, one per option: why that option is wrong; use "" for the correct one). The app shows these after answering, so no AI is needed.',
 '- Short answer: {"l":"L1","t":"s","q":"question","a":"model answer","k":["key point 1","key point 2"],"e":"what the marker looks for"} (k has at most 8 points)',
 '',
 'Rules:',
