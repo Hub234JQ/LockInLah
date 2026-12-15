@@ -21280,7 +21280,7 @@ function ovSemesterHTML(items,timetable){
         <button type="button" class="sem-add" data-a="${addAct}" data-v="${esc(ovIso(ws))}" title="Add event to Week ${w}" aria-label="Add event to Week ${w}">＋</button>
       </div>
       ${statRow}
-      ${evs.length?`<div class="sem-evs">${shown.map(e=>{const k=OV_KINDS[e.kind]?e.kind:'other',ed=ovDay(e.date),n=ovIn(e.date),dn=ovIsDone(e),wd=ed.toLocaleDateString(undefined,det?{weekday:'short',day:'numeric',month:'short',year:'numeric'}:{weekday:'short',day:'numeric',month:'short'});return `<div class="sem-ev k-${k}${dn?' done':''}"><div class="sem-ev-top"><input type="checkbox" class="ov-done-cb" data-ov-done="${esc(e.id)}"${e._pid?` data-pid="${esc(e._pid)}"`:''}${dn?' checked':''} title="${dn?'Mark not done':'Mark done'}" aria-label="Mark ${esc(e.title)} done"><button type="button" class="sem-ev-open" data-a="ov-open-det" data-v="${esc(e.id)}"${e._pid?` data-pid="${esc(e._pid)}"`:''}><strong>${esc(e.title)}</strong><span class="sem-evd">${esc(wd)}${det?' · '+esc(ovWhen(n)):''}</span></button><div class="sem-ev-acts"><button type="button" class="sem-ebtn" data-a="ov-open-det" data-v="${esc(e.id)}"${e._pid?` data-pid="${esc(e._pid)}"`:''} title="View details" aria-label="View details for ${esc(e.title)}">${ic('eye')}</button><button type="button" class="sem-ebtn" data-a="${editAct}" data-v="${esc(e.id)}"${e._pid?` data-pid="${esc(e._pid)}"`:''} title="Edit" aria-label="Edit ${esc(e.title)}">${ic('pencil')}</button></div></div><div class="sem-evm">${ovItemTags(e,!det)}</div>${det&&e.desc?`<div class="sem-evdesc">${esc(e.desc)}</div>`:''}</div>`}).join('')}${moreBtn}</div>`:`<p class="sem-empty">${isBrk?'Break — recharge':'No events'}</p>`}
+      ${evs.length?`<div class="sem-evs">${shown.map(e=>{const k=OV_KINDS[e.kind]?e.kind:'other',ed=ovDay(e.date),n=ovIn(e.date),dn=ovIsDone(e),wd=ed.toLocaleDateString(undefined,det?{weekday:'short',day:'numeric',month:'short',year:'numeric'}:{weekday:'short',day:'numeric',month:'short'});return `<div class="sem-ev k-${k}${dn?' done':''}"><div class="sem-ev-top"><input type="checkbox" class="ov-done-cb" data-ov-done="${esc(e.id)}"${e._pid?` data-pid="${esc(e._pid)}"`:''}${dn?' checked':''} title="${dn?'Mark not done':'Mark done'}" aria-label="Mark ${esc(e.title)} done"><button type="button" class="sem-ev-open" data-a="ov-open-det" data-v="${esc(e.id)}"${e._pid?` data-pid="${esc(e._pid)}"`:''}><strong>${esc(e.title)}</strong><span class="sem-evd">${esc(wd)}${det?' · '+esc(ovWhen(n)):''}</span></button><div class="sem-ev-acts"><button type="button" class="sem-ebtn${dn?' on':''}" data-a="ov-quick-done" data-v="${esc(e.id)}"${e._pid?` data-pid="${esc(e._pid)}"`:''} title="${dn?'Mark not done':'Mark as complete'}" aria-pressed="${dn}" aria-label="${dn?'Mark not done':'Mark as complete'}: ${esc(e.title)}">${dn?'↺':ic('check')}</button><button type="button" class="sem-ebtn" data-a="${editAct}" data-v="${esc(e.id)}"${e._pid?` data-pid="${esc(e._pid)}"`:''} title="Edit" aria-label="Edit ${esc(e.title)}">${ic('pencil')}</button></div></div><div class="sem-evm">${ovItemTags(e,!det)}</div>${det&&e.desc?`<div class="sem-evdesc">${esc(e.desc)}</div>`:''}</div>`}).join('')}${moreBtn}</div>`:`<p class="sem-empty">${isBrk?'Break — recharge':'No events'}</p>`}
     </div>`);
   }
   const curMode=timetable?TT.mode:OV.mode;
@@ -22119,7 +22119,7 @@ app.addEventListener('change',e=>{
   if(t.dataset?.ovDone){
     const id=t.dataset.ovDone,pid=t.dataset.pid||(tkPid()||'aml');
     ovSaveProj(pid,ovLoadProj(pid).map(x=>x.id===id?{...x,done:t.checked}:x));
-    if(VIEW==='timetable')timetablePage();else overviewPage();
+    {const y=scrollY;if(VIEW==='timetable')timetablePage();else overviewPage();scrollTo({top:y,behavior:'instant'})}
     return;
   }
   if(t.id==='ov-dpick'){const i=document.getElementById('ov-date');if(i&&t.value){i.value=ovNice(t.value);ovHint()}}
@@ -22236,7 +22236,7 @@ function ovDetailPage(id,pid,from){
     else if(act==='done'){
       const nextDone=!ovIsDone(e);
       ovSaveProj(usePid,ovLoadProj(usePid).map(x=>x.id===useId?{...x,done:nextDone}:x));
-      if(VIEW==='timetable')timetablePage();else if(VIEW==='overview')overviewPage();
+      {const y=scrollY;if(VIEW==='timetable')timetablePage();else if(VIEW==='overview')overviewPage();scrollTo({top:y,behavior:'instant'})}
       ovDetailPage(useId,usePid);
     }
     else if(act==='edit'){
@@ -29797,7 +29797,8 @@ else if(action==='helper-copy-cmd'){navigator.clipboard?.writeText(`"${MUSIC_HEL
   else if(a==='tt-settings')ttOpenSettings();
   else if(a==='ov-detail'){OV.detail=!OV.detail;ls.set('amlq-ov-detail',OV.detail);if(VIEW==='timetable')timetablePage();else overviewPage()}
   else if(a==='ov-pending'){OV.pending=!OV.pending;ls.set('amlq-ov-pending',OV.pending);if(VIEW==='timetable')timetablePage();else overviewPage()}
-  else if(a==='ov-open-det'){ovDetailPage(b.dataset.v,b.dataset.pid||(tkPid()||'aml'),VIEW);window.scrollTo(0,0)}
+  else if(a==='ov-open-det'){ovDetailPage(b.dataset.v,b.dataset.pid||(tkPid()||'aml'),VIEW)}
+  else if(a==='ov-quick-done'){const pid=b.dataset.pid||(tkPid()||'aml'),id=b.dataset.v,y=scrollY;ovSaveProj(pid,ovLoadProj(pid).map(x=>x.id===id?{...x,done:!ovIsDone(x)}:x));if(VIEW==='timetable')timetablePage();else overviewPage();scrollTo({top:y,behavior:'instant'})}
   else if(a==='ov-det-back'){if(OV_DET.from==='timetable')timetablePage();else overviewPage();window.scrollTo(0,0)}
   else if(a==='ov-det-edit'){
     const isAll=OV_DET.from==='timetable';
