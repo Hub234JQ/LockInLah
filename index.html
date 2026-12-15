@@ -31586,8 +31586,10 @@ function ntUpcomingNotes(){
   const tod=ntTodayIso();
   return ntLoad().filter(x=>!x.done&&x.day).sort((a,b)=>(a.day||'').localeCompare(b.day||'')||(a.time||'99:99').localeCompare(b.time||'99:99'));
 }
+const NT_BELL_KEY='amlq-nt-bell';
 function ntUnreadAlertCount(){
-  return ntUpcomingTimetable().length+ntUpcomingNotes().length;
+  const m=ls.get(NT_BELL_KEY,'all');
+  return (m==='notes'?0:ntUpcomingTimetable().length)+(m==='tt'?0:ntUpcomingNotes().length);
 }
 function ntPendingCount(){
   const tod=ntTodayIso(),tmr=ntTmrIso();
@@ -31862,7 +31864,7 @@ function ntPrioCls(iso){
 function ntOpenModal(startFilter='all'){
   document.getElementById('nt-bd')?.remove();
   const bd=document.createElement('div');bd.id='nt-bd';bd.className='ov-mbd';
-  let tab=['all','tt','notes'].includes(startFilter)?startFilter:'all';
+  let tab=['all','tt','notes'].includes(startFilter)?startFilter:ls.get(NT_BELL_KEY,'all');
   let showCfg=false, multiple=ntLeadMins().length>1;
   const fmtWhen=iso=>{
     const d=ovIn(iso);
@@ -31907,6 +31909,8 @@ function ntOpenModal(startFilter='all'){
           <label class="nt-cfg-row"><span>Multiple reminders${multiple?' · '+leads.length+' selected':''}</span><input type="checkbox" id="nt-multiple"${multiple?' checked':''}></label>
         </div>
         <div class="nt-cfg-grp">
+          <span class="nt-cfg-lbl">Bell count shows</span>
+          <div class="nt-add-meta">${[['all','All'],['tt','Test / Project'],['notes','My Note']].map(([k,l])=>`<button type="button" class="chip nt-pre${ls.get(NT_BELL_KEY,'all')===k?' on':''}" data-nt="set-bell" data-v="${k}">${l}</button>`).join('')}</div>
           <span class="nt-cfg-lbl">Timetable range</span>
           <div class="nt-add-meta">${[[3,'3 days'],[7,'7 days'],[14,'14 days'],[30,'30 days'],[365,'All']].map(([d,lbl])=>`<button type="button" class="chip nt-pre${days===d?' on':''}" data-nt="set-days" data-v="${d}">${lbl}</button>`).join('')}</div>
         </div>
@@ -31984,6 +31988,7 @@ function ntOpenModal(startFilter='all'){
       ntQueuePushSync();
       return;
     }
+    if(act==='set-bell'){ls.set(NT_BELL_KEY,['all','tt','notes'].includes(b.dataset.v)?b.dataset.v:'all');tab=ls.get(NT_BELL_KEY,'all');render();document.querySelectorAll('[data-a="nt-open"]').forEach(x=>{const n=ntUnreadAlertCount();x.querySelector('.nt-dot')?.remove();if(n)x.insertAdjacentHTML('beforeend',`<span class="nt-dot">${n>99?'99+':n}</span>`)});return}
     if(act==='set-days'){
       ls.set(NT_DAYS_KEY,+b.dataset.v||14);
       render();
