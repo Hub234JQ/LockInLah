@@ -9286,7 +9286,7 @@ let kkRomajiWorker,kkRomajiRequest=0;
 const kkRomajiPending=new Map();
 function kkRomanize(lines){
   if(!kkRomajiWorker){
-    const worker=new Worker('./js/karaoke-romaji.js?v=3');
+    const worker=new Worker('./js/karaoke-romaji.js?v=4');
     kkRomajiWorker=worker;
     const fail=()=>{
       if(kkRomajiWorker!==worker)return;
@@ -9311,7 +9311,7 @@ function kkRomanize(lines){
 function kkRomajiLines(lyrics,track=KK.track){
   return [...new Set(lyrics.plain.filter(line=>KK_JAPANESE.test(line)||(track?.anime&&/[㐀-鿿]/.test(line))))];
 }
-const kkRomajiKey=lines=>'rq-kk-romaji-v3:'+pageHash(JSON.stringify(lines));
+const kkRomajiKey=lines=>'rq-kk-romaji-v4:'+pageHash(JSON.stringify(lines));
 const kkOffKey=t=>'amlq-kk-off:'+pageHash(String(t?.kind==='youtube'?'yt:'+t.id:t?.key||t?.title||''));
 const kkSavedOffset=t=>Number(ls.get(kkOffKey(t),0))||0;
 function kkSetOffset(seconds){
