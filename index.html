@@ -952,6 +952,7 @@ body.chat-open #menufab:not(.open){z-index:40}
 .fm-item.fm-hide{opacity:0!important;pointer-events:none!important}
 .fm-more{position:absolute;left:0;top:0;margin:-17px 0 0 -17px;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;padding:0;font:700 12.5px/1 inherit;color:var(--ink);background:color-mix(in srgb,var(--co) 22%,var(--zone));border:1px dashed var(--co);box-shadow:0 3px 12px rgba(0,0,0,.35);cursor:pointer;pointer-events:auto;transition:transform .26s cubic-bezier(.22,1,.36,1),background .15s}
 .fm-more:hover,.fm-more:focus-visible{background:var(--co);color:var(--coi)}
+.fm-more{display:none!important}.fm-item.fm-peek{pointer-events:none}.fm-peek .fm-lbl{display:none}
 .fm-ico{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:15px;line-height:1;background:var(--zone);border:2px solid var(--co);box-shadow:0 4px 16px rgba(0,0,0,.35);transition:transform .2s cubic-bezier(.22,1,.36,1),background .18s,color .18s,box-shadow .18s}
 .fm-ico .svi{margin:0!important;display:block;vertical-align:0;width:19px;height:19px}
 .fm-item.on .fm-ico{background:var(--co);color:var(--coi)}
@@ -25602,13 +25603,13 @@ function placeFabMenu(){
     const rad=deg*Math.PI/180;
     const x=Math.round(Math.cos(rad)*R);
     const y=Math.round(Math.sin(rad)*R);
-    const visible=rel>=lo&&rel<=hi;
+    const visible=rel>=lo&&rel<=hi,peek=n>M&&(rel===lo-1||rel===hi+1);
     const isAct=FAB_DIAL.scrolled&&i===FAB_DIAL.idx;
     const btn=btns[i];
-    btn.classList.toggle('fm-hide',!visible);
+    btn.classList.toggle('fm-hide',!visible&&!peek);btn.classList.toggle('fm-peek',peek);
     btn.classList.toggle('fm-act',isAct);
-    btn.style.transform=`translate(${x}px,${y}px) scale(${visible?(isAct?1.08:1):0.65})`;
-    btn.style.opacity=visible?'1':'0';
+    btn.style.transform=`translate(${x}px,${y}px) scale(${visible?(isAct?1.08:1):peek?0.72:0.65})`;
+    btn.style.opacity=visible?'1':peek?'0.35':'0';
   }
 }
 addEventListener('resize',placeFabMenu);
