@@ -6381,13 +6381,13 @@ function openScheduledQuiz(preferNext=false){
 }
 function quizSetsHTML(quizzes){
   const tab=({id,name,date,past})=>`<button type="button" class="chip${id===quizSetId?' on':''}" aria-pressed="${id===quizSetId}" data-a="quiz-set-select" data-v="${esc(id)}">${esc(name)}${past?` <time datetime="${date}">${esc(quizDateLabel(date))}</time>`:''}</button>`;
-  if(ls.get(KEY+':main-hidden',false)&&quizzes.length>1)quizzes=quizzes.filter(quiz=>quiz.id);
+  if(ls.get(KEY+':main-hidden',false))quizzes=quizzes.filter(quiz=>quiz.id);
   const upcoming=quizzes.filter(quiz=>!quiz.past).sort((a,b)=>(a.date||'9999').localeCompare(b.date||'9999'));
   const past=quizzes.filter(quiz=>quiz.past).sort((a,b)=>b.date.localeCompare(a.date));
   return `<div class="quiz-sets"><div class="chips" role="group" aria-label="Quizzes in ${esc(PNAME)}">
     ${upcoming.map(tab).join('')}
     <button type="button" class="chip" data-a="quiz-set-add">${ic('plus')}New quiz</button></div>
-    <div class="chips">${quizFolderAllowed()?'<button type="button" class="chip" data-a="quiz-bank-add">Add questions</button>':''}<button type="button" class="chip" data-a="quiz-set-edit">${quizSetId?'Edit quiz':quizzes[0].date?'Edit test date':'Set test date'}</button></div>
+    <div class="chips">${quizFolderAllowed()?'<button type="button" class="chip" data-a="quiz-bank-add">Add questions</button>':''}${!quizSetId&&ls.get(KEY+':main-hidden',false)?'':`<button type="button" class="chip" data-a="quiz-set-edit">${quizSetId?'Edit quiz':quizzes[0]?.date?'Edit test date':'Set test date'}</button>`}</div>
   </div>
   ${past.length?`<details class="quiz-past"${past.some(quiz=>quiz.id===quizSetId)?' open':''}><summary>Past quizzes (${past.length})</summary><div class="chips" role="group" aria-label="Past quizzes">${past.map(tab).join('')}</div></details>`:''}`;
 }
@@ -6437,7 +6437,7 @@ function editQuizSet(set,base=false){
       ${LABS.map(([code,title])=>`<label><input type="checkbox" name="topic" value="${esc(code)}"${set?.topics.includes(code)?' checked':''}><span>${esc(code===title?title:code+' · '+title)}</span></label>`).join('')}
     </fieldset>`:''}
     <p class="mut" role="status" hidden></p>
-    <div class="row">${base&&quizSets().length?`<button type="button" class="chip" data-quiz-main-hide>Remove ${esc(baseQuizName())}</button>`:''}${!base&&ls.get(KEY+':main-hidden',false)?`<button type="button" class="chip" data-quiz-main-show>Show ${esc(baseQuizName())} again</button>`:''}${set?'<button type="button" class="chip" data-quiz-set-remove>Remove quiz</button>':''}<button type="button" class="chip" data-quiz-set-cancel>Cancel</button><button type="submit" class="btn">${base||set?'Save changes':'Create quiz'}</button></div>
+    <div class="row">${base?`<button type="button" class="chip" data-quiz-main-hide>Remove ${esc(baseQuizName())}</button>`:''}${set?'<button type="button" class="chip" data-quiz-set-remove>Remove quiz</button>':''}<button type="button" class="chip" data-quiz-set-cancel>Cancel</button><button type="submit" class="btn">${base||set?'Save changes':'Create quiz'}</button></div>
   </form>`;
   MODAL=dialog;
   const projectKey=KEY,form=dialog.querySelector('form'),status=form.querySelector('[role=status]');
@@ -6485,7 +6485,7 @@ function editQuizSet(set,base=false){
   form.querySelector('[data-quiz-set-cancel]').onclick=closeModal;
   form.querySelector('[data-quiz-main-hide]')?.addEventListener('click',()=>{
     closeModal();
-    showModal('Remove '+baseQuizName()+'?','It will be hidden from the quiz list. Its questions stay, because your other quizzes use them. You can bring it back from Edit quiz.','Remove',()=>{ls.set(KEY+':main-hidden',true);selectQuizSet(quizSets()[0].id)},true);
+    showModal('Remove '+baseQuizName()+'?','It will be removed from the quiz list. Other quizzes that use its questions keep working.','Remove',()=>{ls.set(KEY+':main-hidden',true);selectQuizSet(quizSets()[0]?.id||'')},true);
   });
   form.querySelector('[data-quiz-main-show]')?.addEventListener('click',()=>{closeModal();ls.del(KEY+':main-hidden');selectQuizSet('')});
   form.querySelector('[data-quiz-set-remove]')?.addEventListener('click',()=>{
@@ -6520,6 +6520,7 @@ function home(){if(PENDING_VIEW&&tkViewOpen())return;if(takePendingJoin())return
   const dateLine=selected.date?`<p class="quiz-date-line${selected.past?' past':''}">${selected.past?'Past quiz':'Test date'} · <time datetime="${selected.date}">${esc(quizDateLabel(selected.date))}</time></p>`:'';
   let h=`<div class="dashboard-head"><div>${title!==PNAME?`<p class="quiz-set-context">${esc(PNAME)}</p>`:''}<h2>${esc(title)}</h2><p class="mut">${all.c+all.w} of ${all.t} questions tried</p>${dateLine}</div><div class="row">${all.w?`<button class="btn" data-a="ai-mistakes" title="${FEAT.ai&&SAMPLE?'Revi looks at your wrong answers and explains them':'Copy your results to paste into any AI'}">💡 ${FEAT.ai&&SAMPLE?'Ask AI about my mistakes':'Copy my results for AI'}</button>`:''}${liveButton}<button class="btn alt" data-a="projects" title="See, add or switch projects">📁 Projects</button><details class="xio"><summary class="btn alt" title="Export your progress for an AI, or import a file">⇅ Export / Import</summary><div class="pf-menu" role="menu"><button role="menuitem" data-a="ai-export" title="Copy or download your progress to paste into any AI">📤 Export for AI</button>${separateQuiz?'<button role="menuitem" data-a="quiz-bank-add">📥 Import questions</button>':'<button role="menuitem" data-a="imp" title="Import a project file, notes or slides">📥 Import file</button>'}</div></details></div><input type="file" id="impfile" accept=".json,.pdf,.docx,.pptx,.html,.htm,.ipynb,.txt,.md,.py,.csv,.doc,.ppt" hidden></div>`;
   h+=quizSetsHTML(quizzes)+quizFolderHTML();
+  if(!quizSetId&&ls.get(KEY+':main-hidden',false)){app.innerHTML=h+`<section class="card"><h3>No quizzes</h3><p class="mut">Tap New quiz to make one.</p></section>`;return}
   if(separateQuiz&&!LABS.length){
     app.innerHTML=h+`<section class="card"><h3>No questions yet</h3><p class="mut">Add notes or slides to make questions, or import a LockInLah question file for this quiz.</p></section>`;
     return;
