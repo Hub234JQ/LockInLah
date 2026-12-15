@@ -24343,7 +24343,7 @@ async function createProjFromFiles(files){
     if(got.length){
       const before=JSON.stringify({labs:tgt.labs,qs:tgt.qs,files:tgt.files||{}});
       tgt.files=tgt.files||{};
-      const stamp=Date.now().toString(36);let added=0,skipped=0,topics=0;
+      const stamp=Date.now().toString(36);let added=0,skipped=0,topics=0,updated=0;
       got.forEach(([f,pp],fi)=>{
         const map={};
         pp.labs.forEach(([code,label])=>{
@@ -24354,16 +24354,17 @@ async function createProjFromFiles(files){
           tgt.labs.push([c,label]);map[code]=c;topics++;
           if(pp.files[code]&&!tgt.files[c])tgt.files[c]=pp.files[code];
         });
-        const seen=new Set(tgt.qs.map(q=>q.l+'\u0000'+q.q));
+        const seen=new Map(tgt.qs.map(q=>[q.l+'\u0000'+q.q,q]));
         pp.qs.forEach((q,i)=>{
           const l=map[q.l],key=l+'\u0000'+q.q;
-          if(seen.has(key)){skipped++;return}
-          seen.add(key);tgt.qs.push(Object.assign(q,{l,id:l+'-'+stamp+fi+'-'+i}));added++;
+          /* same question already there: fill in what the old copy is missing (code, example, why-wrong notes, explanation) */
+          if(seen.has(key)){const old=seen.get(key);let up=false;for(const f of ['c','ex','w','e'])if(q[f]&&(!old[f]||f!=='e'&&JSON.stringify(old[f])!==JSON.stringify(q[f]))){old[f]=q[f];up=true}up?updated++:skipped++;return}
+          seen.set(key,q);tgt.qs.push(Object.assign(q,{l,id:l+'-'+stamp+fi+'-'+i}));added++;
         });
       });
       if(!saveStudyTarget(tgt)){const b=JSON.parse(before);tgt.labs=b.labs;tgt.qs=b.qs;tgt.files=b.files;setMsg(tgt.saveError||'Browser storage is full. Delete an old project and try again.');return}
       quizFolderRemember(tgt,got.map(([file])=>file));
-      const msg=(tgt.quizId?'Added '+added+' questions':'Saved project file merged: '+added+' questions added')+(topics?' in '+topics+' new topic'+(topics>1?'s':''):'')+(skipped?', '+skipped+' already here were skipped':'')+'.';
+      const msg=(tgt.quizId?'Added '+added+' questions':'Saved project file merged: '+added+' questions added')+(topics?' in '+topics+' new topic'+(topics>1?'s':''):'')+(updated?', '+updated+' existing questions updated with code or notes':'')+(skipped?', '+skipped+' already here were skipped':'')+'.';
       files=files.filter(f=>!got.some(([g])=>g===f));
       if(!files.length){
         NPRETRY=false;NPSEL=[];
