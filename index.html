@@ -9495,6 +9495,7 @@ const KK_YOASOBI_RECORDINGS=[
   ['UNDEAD',[],'Jj1_mfUzjOs',187]
 ].map(([native,aliases,id,duration])=>({native,titles:[native,...aliases],id,duration}));
 const KK_OTHER_OFFICIAL_RECORDINGS=[
+  ['Bruno Mars','When I Was Your Man',[],'ekzHIouo8Q4',0],
   ['LiSA','紅蓮華',['Gurenge'],'x1FV6IrjZCY',236],
   ['Aimer','残響散歌',['Zankyosanka','Zankyou Sanka','Zankyō Sanka'],'tLQLa6lM3Us',182],
   ['Kenshi Yonezu','KICK BACK',['KICKBACK'],'M2cckDmNLMI',228],
@@ -9627,7 +9628,7 @@ async function kkFindYouTube(track){
     if(KK.track===track)kkRefresh();
   }
 }
-async function recordingYouTube(track,isCurrent){
+async function recordingYouTube(track,isCurrent,excluded=new Set()){
   if(!track.artist)return;
   const escapeQuery=value=>value.replace(/["\\]/g,' ');
   const credits=track.artist.split(/\s*(?:&|,|\band\s+|\bfeat\.?\s+|\bfeaturing\s+)\s*/i).filter(Boolean);
@@ -9636,7 +9637,7 @@ async function recordingYouTube(track,isCurrent){
     return 'ekr2nIex040'; // Official ROSÉ video, from the song's published music video link.
   }
   const official=kkKnownOfficialRecording(track);
-  if(official)return official.id;
+  if(official&&!excluded.has(official.id))return official.id;
   if(kkSongName(kkClean(track.title))==='riskitall'&&creditKeys.length===1&&creditKeys[0]==='brunomars')return 'lY5V4hSLWY8'; // Artist's official video.
   const artist=credits[0].replace(/([a-z])([0-9])/ig,'$1 $2');
   const key=value=>kkSongName(String(value||'').normalize('NFD').replace(/([a-z])\p{M}+/giu,'$1'));
@@ -9658,7 +9659,7 @@ async function recordingYouTube(track,isCurrent){
     await new Promise(resolve=>setTimeout(resolve,1050));
     if(!isCurrent())return '';
     const details=await get('recording/'+recording.id+'?inc=url-rels&fmt=json');
-    const id=(details.relations||[]).map(link=>youtubeId(link.url?.resource||'')).find(Boolean);
+    const id=(details.relations||[]).map(link=>youtubeId(link.url?.resource||'')).find(id=>id&&!excluded.has(id));
     if(id)return id;
   }
   return '';
@@ -9678,7 +9679,7 @@ function kkSearchRecordingMatch(track,video){
   if(duration<60||duration>900||track.dur>60&&Math.abs(track.dur-duration)>Math.max(15,track.dur*.08))return null;
   return {id:video.id,duration};
 }
-async function kkSearchOfficialRecording(track){
+async function kkSearchOfficialRecording(track,excluded){
   const proxy=mgProxy();
   if(!proxy||!track.artist)return null;
   const query=[track.artist,track.native||track.title,'official music video'].join(' ');
@@ -9686,7 +9687,7 @@ async function kkSearchOfficialRecording(track){
   if(!response.ok)return null;
   const videos=await response.json();
   if(!Array.isArray(videos))return null;
-  return videos.map(video=>kkSearchRecordingMatch(track,video)).find(Boolean)||null;
+  return videos.map(video=>kkSearchRecordingMatch(track,video)).find(match=>match&&!excluded?.has(match.id))||null;
 }
 function kkYouTubeSong(data){
   const title=data.title.trim();
@@ -9736,6 +9737,16 @@ async function kkStartVideo(track,clip='',tvPreview=false,previewSeconds=0){
       return kkPlayTheme(KK.track,previewSeconds);
     }
     if(track.fullCandidate){
+      const candidate=track.fullCandidate;
+      if(track.attemptedRecordings){
+        if(candidate.youtube===track.id)delete candidate.youtube;
+        if(candidate.officialRecording?.id===track.id)delete candidate.officialRecording;
+        if(track.attemptedRecordings.size<3){
+          KK.track=candidate;
+          return kkStartFullMatch(candidate,track.attemptedRecordings);
+        }
+      }
+      candidate.fullUnavailable=true;
       if(kkPlayFallbackPreview(track.fullCandidate))return;
       KK.track=track.fullCandidate;KK.track.fullUnavailable=true;void kkFindLyrics(KK.track);
       KK.msg='No playable full recording was found for this song.';kkRefresh();return;
@@ -10147,23 +10158,28 @@ function kkPlayFallbackPreview(track){
   void kkStartVideo(track,track.src);
   return true;
 }
-async function kkStartFullMatch(track){
+async function kkStartFullMatch(track,attemptedRecordings=new Set()){
   KK.starting=true;KK.msg='Looking for a full recording…';kkRefresh();
-  let official=kkKnownOfficialRecording(track)||track.officialRecording;
-  let id=official?.id||track.youtube;
+  let official=[kkKnownOfficialRecording(track),track.officialRecording]
+    .find(recording=>recording&&!attemptedRecordings.has(recording.id));
+  let id=official?.id||(!attemptedRecordings.has(track.youtube)?track.youtube:null);
   if(!id){
-    try{official=await kkSearchOfficialRecording(track);id=official?.id}catch{}
+    try{official=await kkSearchOfficialRecording(track,attemptedRecordings);id=official?.id}catch{}
     if(!id&&KK.track===track){
-      try{id=await recordingYouTube(track,()=>KK.track===track)}catch{}
+      try{id=await recordingYouTube(track,()=>KK.track===track,attemptedRecordings)}catch{}
+      if(attemptedRecordings.has(id))id=null;
     }
   }
   KK.starting=false;
   if(KK.track!==track||VIEW!=='arcade'||ARC.game!=='karaoke')return;
+  if(!id)track.fullUnavailable=true;
   if(!id&&kkPlayFallbackPreview(track))return;
-  if(!id){track.fullUnavailable=true;KK.msg=track.videoFailed||track.audioFailed?kkFullPlaybackMessage():'No playable full recording was found for this song.';kkRefresh();return}
+  if(!id){KK.msg=track.videoFailed||track.audioFailed?kkFullPlaybackMessage():'No playable full recording was found for this song.';kkRefresh();return}
   track.youtube=id;
   if(official)track.officialRecording=official;
-  const full=kkOfficialPlayback(track,official||{id},{fullCandidate:track});
+  attemptedRecordings.add(id);
+  track.fullUnavailable=false;
+  const full=kkOfficialPlayback(track,official||{id},{fullCandidate:track,attemptedRecordings});
   KK.track=full;void kkFindLyrics(full);
   return kkStartVideo(full);
 }
