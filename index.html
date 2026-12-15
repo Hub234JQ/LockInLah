@@ -29612,7 +29612,7 @@ function navGetLayout(){
       if(projSec&&Array.isArray(projSec.items)){projSec.items.push({id:'p-note',type:'page',page:'note',label:'Note',icon:'file'});ls.set(NAV_LAYOUT_KEY,lay)}
       ls.set('amlq-nav-note-added',true);
     }
-    if(!navFindById(lay,'p-files')&&!ls.get('amlq-nav-files-added',false)){
+    if(!navFindById(lay,'p-files')&&!JSON.stringify(lay).includes('"files"')){
       const projSec=lay.find(x=>x.type==='section'&&(x.id==='sec-project'||x.page==='overview'));
       if(projSec&&Array.isArray(projSec.items)){projSec.items.push({id:'p-files',type:'page',page:'files',label:'Files',icon:'folder'});ls.set(NAV_LAYOUT_KEY,lay)}
       ls.set('amlq-nav-files-added',true);
