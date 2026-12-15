@@ -7045,7 +7045,7 @@ function qDeepHTML(q,ord,sel){
   if(q.ex||(Array.isArray(q.w)&&q.w.some(Boolean)))return renderBaked('',q.ex||'',q.w);
   const d=Q_DEEP[q.id];
   if(d&&d.busy)return `<div class="exp-deep"><span class="mut">Building simple breakdown & example…</span></div>`;
-  if(d&&d.err)return `<div class="exp-deep"><span class="mut">${esc(d.err)}</span></div>`;
+  if(d&&d.err)return `<div class="exp-deep"><span class="mut">${esc(d.err)}</span> <button type="button" class="chip" data-a="q-deep" style="min-height:30px;padding:3px 10px;font-size:12.5px;margin-left:6px">Retry</button></div>`;
   if(d&&Array.isArray(d.w))return renderBaked(d.simple||'',d.example||'',d.w);
   if(d&&d.simple){
     const wrRows=Array.isArray(d.wrong)?d.wrong.filter(x=>x&&x.k&&x.why):[];
@@ -7066,13 +7066,13 @@ async function qLoadDeep(){
   if(!S)return;
   const q=BY[S.ids[S.i]];if(!q)return;
   const sourceBank=bankKey();
-  if(Q_DEEP[q.id]?.busy)return;
+  if(Q_DEEP[q.id]?.busy&&Date.now()-(Q_DEEP[q.id].at||0)<30000)return;
   const ord=q.o?(S.ord[q.id]||q.o.map((_,i)=>i)):null;
   const mu=q.t==='x'||MULTI(q);
   const ansSet=new Set(Array.isArray(q.a)?q.a:[q.a]);
   const ansLetters=ord?(mu?q.a.map(i=>'ABCD'[ord.indexOf(i)]).sort().join(', '):'ABCD'[ord.indexOf(q.a)]):String(q.a||'');
   const optsTxt=ord?ord.map((orig,i)=>`${'ABCD'[i]}: ${q.o[orig]}`).join('\n'):'';
-  Q_DEEP[q.id]={busy:true};quiz();
+  Q_DEEP[q.id]={busy:true,at:Date.now()};quiz();
   try{
     const prompt=`Explain this quiz question clearly and concisely for a student.
 Question: ${q.q}
@@ -7082,7 +7082,7 @@ Short note: ${q.e||''}
 Return ONLY valid JSON:
 {"simple":"1-2 short, plain-English sentences explaining why the right answer works (no jargon)","example":"1 tiny concrete example showing it in action","wrong":[${ord?'{"k":"B","why":"1 short sentence why this option is wrong"}':''}]}
 Keep every sentence crisp and easy to scan. Include one entry in "wrong" for each WRONG option letter only.`;
-    const res=await askJson(prompt,SAMPLE,{cache:true});
+    const res=await Promise.race([askJson(prompt,SAMPLE,{cache:true}),new Promise((_,no)=>setTimeout(()=>no(new Error('the AI took too long. Free AI may be busy')),25000))]);
     if(!res||!res.simple)throw new Error('Could not generate breakdown.');
     const wArr=ord?q.o.map(()=>''):null;
     if(wArr&&Array.isArray(res.wrong)){
