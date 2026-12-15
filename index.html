@@ -6978,6 +6978,8 @@ function codeHTML(c){
 /* desktop: if a question with long code does not fit the screen, let the code box scroll instead of the page */
 function fitQuiz(){
   const pre=document.querySelector('.card pre');if(!pre)return;pre.style.maxHeight='';
+  /* something outside the site (usually an ad-block extension) can hide the code box: tell the user instead of failing silently */
+  if(pre.classList.contains('lil-code')&&getComputedStyle(pre).display==='none'&&!pre.nextElementSibling?.classList.contains('lil-blocked')){const n=document.createElement('div');n.className='lil-blocked';n.setAttribute('role','alert');n.style.cssText='margin:6px 0 10px;padding:10px 12px;border-radius:10px;border:1px solid #f59e0b;background:rgba(245,158,11,.12);font-size:13.5px';n.innerHTML='⚠️ This question has code, but your browser is hiding it (usually an ad blocker or another extension). Turn it off for this site and refresh. <button type="button" class="chip" style="margin-left:6px;min-height:30px;padding:3px 10px;font-size:12.5px">Copy report for AI</button>';n.querySelector('button').onclick=e=>{const r=['LockInLah problem report','Page: quiz, code box hidden (display:none) by something outside the site','Browser: '+navigator.userAgent,'Time: '+new Date().toISOString()].join('\n');navigator.clipboard?.writeText(r).then(()=>{e.target.textContent='Copied'},()=>{e.target.textContent='Could not copy'})};pre.after(n)}
   if(innerWidth<900||VIEW!=='quiz')return;
   const last=[...document.querySelectorAll('.card .opt, .card [data-a=check]')].pop();if(!last)return;
   const over=last.getBoundingClientRect().bottom+scrollY+12-innerHeight;
