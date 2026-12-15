@@ -7059,7 +7059,8 @@ function qDeepHTML(q,ord,sel){
       }).join('')}</ul></div>`:''}
     </div>`;
   }
-  const canAI=typeof SAMPLE!=='undefined'&&!!SAMPLE&&FEAT.ai;
+  /* no AI here: explanations come only from the uploaded file (ex / w) */
+  const canAI=false;
   return canAI?`<div style="margin-top:10px"><button type="button" class="chip" data-a="q-deep" style="min-height:32px;padding:4px 12px;font-size:12.5px">Explain simply + Example</button></div>`:'';
 }
 async function qLoadDeep(){
