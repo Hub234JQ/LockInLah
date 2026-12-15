@@ -9572,6 +9572,7 @@ async function recordingYouTube(track,isCurrent){
   if(kkSongName(kkClean(track.title))==='apt'&&creditKeys.length===2&&creditKeys.includes('rose')&&creditKeys.includes('brunomars')){
     return 'ekr2nIex040'; // Official ROSÉ video, from the song's published music video link.
   }
+  if(creditKeys.length===1&&creditKeys[0]==='yoasobi'&&[track.title,track.native].some(title=>['idol','アイドル'].includes(kkSongName(kkClean(title)))))return 'ZRtdQ81jPUQ';
   if(kkSongName(kkClean(track.title))==='riskitall'&&creditKeys.length===1&&creditKeys[0]==='brunomars')return 'lY5V4hSLWY8'; // Artist's official video.
   const artist=credits[0].replace(/([a-z])([0-9])/ig,'$1 $2');
   const key=value=>kkSongName(String(value||'').normalize('NFD').replace(/([a-z])\p{M}+/giu,'$1'));
@@ -9677,7 +9678,7 @@ async function kkStartVideo(track,clip='',tvPreview=false,previewSeconds=0){
     };
     media.addEventListener('play',()=>waitForMedia('Loading recording…'));
     media.addEventListener('waiting',()=>{run.buffering=true;waitForMedia('Buffering recording…')});
-    media.addEventListener('playing',()=>{run.buffering=false});
+    media.addEventListener('playing',()=>{run.buffering=false;clearMediaWait();showStatus('')});
     media.addEventListener('pause',clearMediaWait);
     media.addEventListener('timeupdate',()=>{
       if(media.currentTime>0&&media.readyState>=HTMLMediaElement.HAVE_FUTURE_DATA){
@@ -9688,9 +9689,9 @@ async function kkStartVideo(track,clip='',tvPreview=false,previewSeconds=0){
     media.addEventListener('ended',finish,{once:true});
     if((tvPreview||clip&&clip===track.tvAudio)&&!previewSeconds)media.addEventListener('loadedmetadata',()=>{
       if(KK.run!==run)return;
-      if(!Number.isFinite(media.duration)||media.duration<120){fail();return}
+      if(!Number.isFinite(media.duration)||media.duration<=0)return;
       track.dur=media.duration;
-      if(KK.lyr?.source==='LRCLIB'&&Math.abs((KK.lyr.dur||0)-media.duration)>2)kkFindLyrics(track);
+      if(KK.lyrBusy||KK.lyr?.none||(KK.lyr?.source==='LRCLIB'&&Math.abs((KK.lyr.dur||0)-media.duration)>4))void kkFindLyrics(track);
     },{once:true});
     if(previewSeconds)media.addEventListener('timeupdate',()=>{
       if(media.currentTime>=previewSeconds)finish();
@@ -10181,12 +10182,12 @@ function kkLyricReal(now){
     else{
       const syl=words.map(w=>Math.max(1,(w.toLowerCase().match(/[aeiouy]+|[^\x00-\x7f]/g)||[]).length));
       const tot=syl.reduce((a,b)=>a+b,0),sing=Math.min(span*0.92,Math.max(0.6,tot*0.26+0.25)),per=sing/tot;
-      let t=cur.t;R.wordTimes=[];R.wordEnds=[];
+      let t=cur?.t??st;R.wordTimes=[];R.wordEnds=[];
       syl.forEach(n=>{R.wordTimes.push(t);t+=n*per;R.wordEnds.push(t)});
     }
     const english=cur?.text?kkTr(cur.text):'';
     const translation=english&&kkSongName(english)!==kkSongName(visible)?english:'';
-    el.innerHTML=`${words.length?`<div class="now-line kk-word-line" aria-current="true">${words.map(word=>`<span>${esc(word)}</span>`).join(' ')}</div>`:i<0?'<div class="mut">♪</div>':''}
+    el.innerHTML=`${words.length?`<div class="now-line kk-word-line" aria-current="true">${words.map(word=>`<span>${esc(word)}</span>`).join(' ')}</div>`:next?`<div class="kk-next">Next · ${esc(kkDisplayLyric(next.text))}</div>`:'<div class="mut">♪</div>'}
       ${translation?`<div class="kk-tr">${esc(translation)}</div>`:''}`;
   }
   let index=-1;
@@ -10201,10 +10202,11 @@ function kkLyricReal(now){
 }
 function kkLyricsView(){
   const L=KK.lyr;
-  if(!L||L.none)return KK.lyrBusy?'<p class="mut">Finding lyrics…</p>':L?.none?'<p class="mut">No matching lyrics. You can edit or paste lyrics from the song card.</p>':'';
+  if(!L||L.none)return KK.lyrBusy?'<p class="mut">Finding lyrics…</p>':L?.err?'<p class="mut">Lyrics lookup is unavailable. Stop playback to retry or import lyrics from the song card.</p>':
+    L?.none?'<p class="mut">No matching lyrics. You can edit or paste lyrics from the song card.</p>':'';
   const body=kkTimed()?`<div class="kk-lyric" id="kk-lyric" style="--kk-fs:${KK.fsize||1}"></div>`:
     `<div class="kk-lyrbox" tabindex="0" style="font-size:calc(16px * ${KK.fsize||1})" aria-label="Lyrics">${L.plain.map(line=>`<div>${esc(kkDisplayLyric(line))}${kkTr(line)?`<div class="kk-tr">${esc(kkTr(line))}</div>`:''}</div>`).join('')}</div>`;
-  return body;
+  return (L.timingMismatch?'<p class="mut">The lyrics are available. Timing differs for this recording.</p>':'')+body;
 }
 function kkTrackPills(){
   const {track:t,prep:P,lyr:L}=KK,full=['youtube','video'].includes(t?.kind);
@@ -10304,6 +10306,7 @@ function kkHTML(){
     const mediaDisabled=dis||(t.previewPending?' disabled':'');
     const videoActions=`<div class="kk-video-actions">
       ${theme?`<button class="btn" data-arc="kk-theme-play"${mediaDisabled}>${t.previewPending?'Finding song…':`${ic('play')}Start`}</button>`:full||t.kind==='chart'?`<button class="btn" data-arc="kk-start"${dis}>${ic('play')}${t.kind==='chart'?'Start':t.isAudio?'Play full song':'Play full video'}</button>`:''}
+       ${theme?`<button class="chip" data-arc="kk-theme-full"${dis}>Play full song</button>`:''}
       ${t.kind==='preview'?`<button class="btn" data-arc="kk-start"${dis}>${ic('play')}Play full song</button>`:''}</div>
       <p id="kk-preview-status" class="mut kk-media-note" role="status" hidden></p>
       ${t.youtubeMessage?`<p class="mut kk-media-note" role="status">${esc(t.youtubeMessage)} <a href="https://www.youtube.com/results?search_query=${encodeURIComponent([t.title,t.artist].filter(Boolean).join(' '))}" target="_blank" rel="noopener noreferrer">Search YouTube ↗</a></p>`:''}
@@ -10526,6 +10529,7 @@ app.addEventListener('click',e=>{
     return showModal('Use AI for romaji?',`Send the Japanese lines with missing romaji to ${esc(AINAME)} through your configured AI connection.`,
       'Use AI',()=>kkRomajiWithAI(lyrics,model));
   }
+  if(a==='kk-theme-full'&&KK.track?.kind==='theme'&&!KK.run&&!KK.starting){void kkStartFullMatch(KK.track);return}
   if(a==='kk-theme-play'&&KK.track?.kind==='theme'&&!KK.run&&!KK.starting){
     delete KK.track.videoFailed;
     delete KK.track.audioFailed;
