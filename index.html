@@ -9053,8 +9053,16 @@ function kkUpdateReadyResults(){
   }
 }
 function kkVisibleResults(){
-  return (KK.results||[]).slice(0,12).map((track,index)=>({track,index,ready:kkRomajiReady(track.key)}))
-    .sort((a,b)=>Number(b.ready)-Number(a.ready));
+  const seen=new Set();
+  return (KK.results||[]).map((track,index)=>({track,index,ready:kkRomajiReady(track.key)}))
+    .sort((a,b)=>Number(b.ready)-Number(a.ready)).filter(({track})=>{
+      const recording=kkKnownOfficialRecording(track);
+      if(!recording&&!track.src&&!track.youtube)return false;
+      const key=recording?.id||track.key;
+      if(seen.has(key))return false;
+      seen.add(key);
+      return true;
+    }).slice(0,12);
 }
 async function kkCheckRomajiResults(){
   const season=KK.anime?.[KK.season],results=KK.results;
@@ -9110,7 +9118,7 @@ async function kkFindLyrics(t,title,artist){
   kkLyricsUpdated();
   try{
     const cached=title==null?kkCatalogLyrics.get(t.key):null;
-    const useCached=cached&&(!t.dur||Math.abs((cached.dur||0)-t.dur)<=8);
+    const useCached=cached&&(!t.dur||Math.abs((cached.dur||0)-t.dur)<=4);
     const lyrics=useCached?structuredClone(cached):await kkRequestLyrics(t,title,artist);
     if(active())KK.lyr=lyrics;
   }catch{if(active())KK.lyr={none:true,err:true}}
@@ -9137,12 +9145,16 @@ async function kkRequestLyrics(t,title,artist,timeout=10000,signal){
 
   const compatible=x=>languageMatch(x)&&!x.instrumental&&(x.syncedLyrics||x.plainLyrics)&&
     (title!=null||!ar||!['youtube','theme','preview'].includes(t.kind)||(titleMatch(kkSongName(kkClean(x.trackName)))&&kkVideoArtistMatches(ar,x.artistName)));
+  const full=t.dur||0;
   let list=(await get(ar?{track_name:tt,artist_name:ar}:{q:tt})).filter(compatible);
-  if(!list.length&&ar&&title==null&&t.native&&kkSongName(t.native)!==kkSongName(tt))list=(await get({track_name:t.native,artist_name:ar})).filter(compatible);
+  const hasMatchingTiming=list.some(item=>item.syncedLyrics&&(!full||Math.abs(Number(item.duration)-full)<=4));
+  if(!hasMatchingTiming&&ar&&title==null&&t.native&&kkSongName(t.native)!==kkSongName(tt)){
+    try{list.push(...(await get({track_name:t.native,artist_name:ar})).filter(compatible))}
+    catch(error){if(!list.length)throw error}
+  }
   if(!list.length&&ar)list=(await get({q:tt+' '+ar})).filter(compatible);
   if(!list.length&&title==null&&tt!==t.title)list=(await get({q:t.title})).filter(compatible);
   if(!list.length&&ar)list=(await get({q:tt+' '+ar})).filter(x=>languageMatch(x)&&!x.instrumental&&(x.syncedLyrics||x.plainLyrics)&&titleMatch(kkSongName(kkClean(x.trackName))));
-  const full=t.dur||0;
   if(t.kind==='theme'&&full>0&&full<=135&&!list.some(item=>item.syncedLyrics&&Math.abs(Number(item.duration)-full)<=8)){
     const named=t.native||tt;
     try{list.push(...(await get({q:[named,ar,'TV size'].filter(Boolean).join(' ')})).filter(compatible))}
@@ -9151,8 +9163,8 @@ async function kkRequestLyrics(t,title,artist,timeout=10000,signal){
   const distance=item=>full?Math.abs((item.duration||0)-full):0;
   const syncedMatch=item=>!!item.syncedLyrics&&(!full||t.kind==='preview'||distance(item)<=4);
   const preferJapanese=t.anime&&!englishVersion(title??t.title);
-  list.sort((a,b)=>(preferJapanese?Number(hasJapanese(b))-Number(hasJapanese(a)):0)||
-    Number(syncedMatch(b))-Number(syncedMatch(a))||distance(a)-distance(b));
+  list.sort((a,b)=>Number(syncedMatch(b))-Number(syncedMatch(a))||
+    (preferJapanese?Number(hasJapanese(b))-Number(hasJapanese(a)):0)||distance(a)-distance(b));
   const x=list[0];
   if(!x)return {none:true};
   const lyrics=kkParseLyrics(x.syncedLyrics||x.plainLyrics,'LRCLIB',x.duration);
@@ -9460,9 +9472,39 @@ async function kkFindApplePreview(track){
     artists.includes(normalize(hit.artistName))&&titles.includes(normalize(kkClean(hit.trackName))));
   return match?.previewUrl||'';
 }
+// Official YOASOBI music videos. Durations distinguish music-video edits from album recordings.
+const KK_YOASOBI_RECORDINGS=[
+  ['アイドル',['Idol'],'ZRtdQ81jPUQ',226],
+  ['夜に駆ける',['Yoru ni Kakeru'],'x8VYWazR5mE',276],
+  ['怪物',['Monster','Kaibutsu'],'dy90tA3TT1c',209],
+  ['勇者',['Yuusha','Yūsha','Yusha'],'OIBODIPC_8Y',204],
+  ['群青',['Gunjou','Gunjō','Gunjo','Blue'],'Y4nEEZwckuU',263],
+  ['たぶん',['Probably','Tabun'],'8iuLXODzL04',264],
+  ['祝福',['The Blessing','Shukufuku'],'3eytpBOkOFA',198],
+  ['ハルジオン',['Harujion','Halzion'],'kzdJkT4kp-A',203],
+  ['あの夢をなぞって',['Ano yume wo nazotte','Ano Yume o Nazotte'],'sAuEeM_6zpk',240],
+  ['アンコール',['Encore','Ankōru'],'vcGbefQBvJ4',282],
+  ['UNDEAD',[],'Jj1_mfUzjOs',187]
+].map(([native,aliases,id,duration])=>({native,titles:[native,...aliases],id,duration}));
+function kkKnownOfficialRecording(track){
+  if(kkArtistKey(track.artist)!=='yoasobi')return null;
+  const titles=[track.title,track.native].map(kkSongName);
+  return KK_YOASOBI_RECORDINGS.find(recording=>recording.titles.some(title=>titles.includes(kkSongName(title))))||null;
+}
+function kkOfficialPlayback(track,recording,extras){
+  return {...track,...extras,kind:'youtube',id:recording.id,native:recording.native||track.native,
+    dur:recording.duration||0,officialDuration:recording.duration||0};
+}
 async function kkPlayTheme(track,previewSeconds=0){
   if(track?.kind!=='theme'||track.previewPending)return;
   kkStopSample();
+  const official=kkKnownOfficialRecording(track);
+  if(official&&!previewSeconds&&!track.videoFallbackTried){
+    track.videoFallbackTried=true;
+    const full=kkOfficialPlayback(track,official,{themeFallback:track});
+    KK.track=full;void kkFindLyrics(full);
+    return kkStartVideo(full);
+  }
   if(track.tvClip&&!track.videoFailed&&document.createElement('video').canPlayType('video/webm'))return kkStartVideo(track,track.tvClip,true,previewSeconds);
   if(track.tvAudio&&!track.audioFailed)return kkStartVideo(track,track.tvAudio,false,previewSeconds);
   if(track.youtube&&!track.videoFallbackTried){
@@ -9572,7 +9614,8 @@ async function recordingYouTube(track,isCurrent){
   if(kkSongName(kkClean(track.title))==='apt'&&creditKeys.length===2&&creditKeys.includes('rose')&&creditKeys.includes('brunomars')){
     return 'ekr2nIex040'; // Official ROSÉ video, from the song's published music video link.
   }
-  if(creditKeys.length===1&&creditKeys[0]==='yoasobi'&&[track.title,track.native].some(title=>['idol','アイドル'].includes(kkSongName(kkClean(title)))))return 'ZRtdQ81jPUQ';
+  const official=kkKnownOfficialRecording(track);
+  if(official)return official.id;
   if(kkSongName(kkClean(track.title))==='riskitall'&&creditKeys.length===1&&creditKeys[0]==='brunomars')return 'lY5V4hSLWY8'; // Artist's official video.
   const artist=credits[0].replace(/([a-z])([0-9])/ig,'$1 $2');
   const key=value=>kkSongName(String(value||'').normalize('NFD').replace(/([a-z])\p{M}+/giu,'$1'));
@@ -9647,6 +9690,7 @@ async function kkStartVideo(track,clip='',tvPreview=false,previewSeconds=0){
       return kkPlayTheme(KK.track,previewSeconds);
     }
     if(track.fullCandidate){
+      if(kkPlayFallbackPreview(track.fullCandidate))return;
       KK.track=track.fullCandidate;KK.track.fullUnavailable=true;void kkFindLyrics(KK.track);
       KK.msg='No playable full recording was found for this song.';kkRefresh();return;
     }
@@ -9718,7 +9762,7 @@ async function kkStartVideo(track,clip='',tvPreview=false,previewSeconds=0){
     const setVideoSong=target=>{
       if(track.title){
         const duration=target.getDuration?.()||0;
-        if(duration&&duration!==track.dur){
+        if(duration&&duration!==track.dur&&(!track.officialDuration||Math.abs(duration-track.officialDuration)<=4)){
           track.dur=duration;
           if(KK.lyr?.source==='LRCLIB'&&Math.abs(KK.lyr.dur-duration)>2)kkFindLyrics(track);
         }
@@ -9741,7 +9785,7 @@ async function kkStartVideo(track,clip='',tvPreview=false,previewSeconds=0){
       run.player=new YT.Player(iframe,{events:{
         onReady:({target})=>{
           if(KK.run!==run)return;
-          if((track.fullCandidate||track.themeFallback)&&target.getDuration?.()>0&&
+          if(!track.officialDuration&&(track.fullCandidate||track.themeFallback)&&target.getDuration?.()>0&&
               (target.getDuration()<60||track.fullCandidate?.dur>0&&target.getDuration()<track.fullCandidate.dur*.9)){fail();return}
           setVideoSong(target);
           kkYouTubeStatus(run,'Starting video…');
@@ -9801,7 +9845,9 @@ async function kkStartVideo(track,clip='',tvPreview=false,previewSeconds=0){
       else run.player?.seekTo?.(run.loopA,true);
       run.trail=[];run.lk='';
     }
-    if(!previewSeconds){
+    const videoDuration=run.player?.getDuration?.()||0;
+    const matchingVideo=!track.officialDuration||!videoDuration||Math.abs(videoDuration-track.officialDuration)<=4;
+    if(!previewSeconds&&matchingVideo){
       if(run.lyricsRendered!==KK.lyr){
         const slot=app.querySelector('#kk-video-lyrics'),tools=document.getElementById('kk-live-timing');
         if(slot)slot.innerHTML=kkLyricsView();
@@ -10031,15 +10077,24 @@ function kkVideoVoice(run,elapsed){
   }
   kkDraw(tNow,target);
 }
+function kkPlayFallbackPreview(track){
+  if(track.kind!=='preview'||!safeMediaUrl(track.src))return false;
+  KK.track=track;
+  void kkFindLyrics(track);
+  void kkStartVideo(track,track.src);
+  return true;
+}
 async function kkStartFullMatch(track){
   KK.starting=true;KK.msg='Looking for a full recording…';kkRefresh();
+  const official=kkKnownOfficialRecording(track);
   let id;
-  try{id=track.youtube||await recordingYouTube(track,()=>KK.track===track)}catch{}
+  try{id=official?.id||track.youtube||await recordingYouTube(track,()=>KK.track===track)}catch{}
   KK.starting=false;
   if(KK.track!==track||VIEW!=='arcade'||ARC.game!=='karaoke')return;
+  if(!id&&kkPlayFallbackPreview(track))return;
   if(!id){track.fullUnavailable=true;KK.msg=track.videoFailed||track.audioFailed?kkFullPlaybackMessage():'No playable full recording was found for this song.';kkRefresh();return}
   track.youtube=id;
-  const full={...track,kind:'youtube',id,dur:0,fullCandidate:track};
+  const full=kkOfficialPlayback(track,official||{id},{fullCandidate:track});
   KK.track=full;void kkFindLyrics(full);
   return kkStartVideo(full);
 }
@@ -10305,9 +10360,8 @@ function kkHTML(){
     const theme=t.kind==='theme';
     const mediaDisabled=dis||(t.previewPending?' disabled':'');
     const videoActions=`<div class="kk-video-actions">
-      ${theme?`<button class="btn" data-arc="kk-theme-play"${mediaDisabled}>${t.previewPending?'Finding song…':`${ic('play')}Start`}</button>`:full||t.kind==='chart'?`<button class="btn" data-arc="kk-start"${dis}>${ic('play')}${t.kind==='chart'?'Start':t.isAudio?'Play full song':'Play full video'}</button>`:''}
-       ${theme?`<button class="chip" data-arc="kk-theme-full"${dis}>Play full song</button>`:''}
-      ${t.kind==='preview'?`<button class="btn" data-arc="kk-start"${dis}>${ic('play')}Play full song</button>`:''}</div>
+      ${theme?`<button class="btn" data-arc="kk-theme-play"${mediaDisabled}>${t.previewPending?'Finding song…':`${ic('play')}Start`}</button>`:full||t.kind==='chart'?`<button class="btn" data-arc="kk-start"${dis}>${ic('play')}Start</button>`:''}
+      ${t.kind==='preview'?`<button class="btn" data-arc="kk-start"${dis}>${ic('play')}Start</button>`:''}</div>
       <p id="kk-preview-status" class="mut kk-media-note" role="status" hidden></p>
       ${t.youtubeMessage?`<p class="mut kk-media-note" role="status">${esc(t.youtubeMessage)} <a href="https://www.youtube.com/results?search_query=${encodeURIComponent([t.title,t.artist].filter(Boolean).join(' '))}" target="_blank" rel="noopener noreferrer">Search YouTube ↗</a></p>`:''}
       ${t.fullUnavailable?`<section class="kk-source-recovery">
@@ -10324,7 +10378,7 @@ function kkHTML(){
         <button type="button" class="btn alt" data-arc="kk-lyrics-file"${dis}>Import LRC or TXT</button><input type="file" id="kk-lyrics-file" accept=".lrc,.txt,text/plain" hidden${dis}>
       </details></section>`;
   }
-  if(R?.video)return `<section class="kk-stage kk-live kk-video-stage" aria-label="Singing"><div class="kk-live-head"><b>${esc(R.P.title)}</b><button class="btn alt" data-arc="kk-stop">Stop</button></div>${t.kind==='chart'?(t.isVideo?'<div class="kk-video-frame"><video id="kk-local-video" playsinline></video></div>':'<audio id="kk-clip" class="kk-clip" aria-label="UltraStar song"></audio>'):R.tvPreview?'<div class="kk-video-frame"><video id="kk-local-video" playsinline></video></div><p class="mut kk-media-note">Opening or ending clip from <a href="https://animethemes.moe/" target="_blank" rel="noopener noreferrer">AnimeThemes</a></p>':t.isAudio?'<audio id="kk-clip" class="kk-clip" aria-label="Local song"></audio>':R.clip?'<p class="mut kk-media-note">Audio recording</p><audio id="kk-clip" class="kk-clip" aria-label="Song preview"></audio>':`<div class="kk-video-frame">${t.kind==='youtube'?'<div id="kk-youtube-video"></div>':'<video id="kk-local-video" playsinline></video>'}</div>`}${t.kind!=='youtube'&&!R.previewSeconds?'<p class="mut kk-media-note" id="kk-media-loading" role="status">Loading recording…</p>':''}${t.kind==='youtube'?`<div class="kk-player-note"><span class="mut" id="kk-player-status" role="status">Loading YouTube…</span><a id="kk-watch-youtube" href="https://www.youtube.com/watch?v=${t.id}" target="_blank" rel="noopener noreferrer">Open on YouTube</a></div>`:''}${R.previewSeconds?`<p class="mut kk-media-note">${R.previewSeconds}-second preview</p>`:`<div class="kk-video-time"><progress id="kk-video-progress" max="1" value="0" aria-label="Song progress"></progress><span class="mut" id="kk-video-elapsed">0:00</span></div>
+  if(R?.video)return `<section class="kk-stage kk-live kk-video-stage" aria-label="Singing"><div class="kk-live-head"><b>${esc(R.P.title)}</b><button class="btn alt" data-arc="kk-stop">Stop</button></div>${t.kind==='chart'?(t.isVideo?'<div class="kk-video-frame"><video id="kk-local-video" playsinline></video></div>':'<audio id="kk-clip" class="kk-clip" aria-label="UltraStar song"></audio>'):R.tvPreview?'<div class="kk-video-frame"><video id="kk-local-video" playsinline></video></div><p class="mut kk-media-note">Opening or ending clip from <a href="https://animethemes.moe/" target="_blank" rel="noopener noreferrer">AnimeThemes</a></p>':t.isAudio?'<audio id="kk-clip" class="kk-clip" aria-label="Local song"></audio>':R.clip?`<p class="mut kk-media-note">${t.kind==='preview'?'Song preview':'Audio recording'}</p><audio id="kk-clip" class="kk-clip" aria-label="Song preview"></audio>`:`<div class="kk-video-frame">${t.kind==='youtube'?'<div id="kk-youtube-video"></div>':'<video id="kk-local-video" playsinline></video>'}</div>`}${t.kind!=='youtube'&&!R.previewSeconds?'<p class="mut kk-media-note" id="kk-media-loading" role="status">Loading recording…</p>':''}${t.kind==='youtube'?`<div class="kk-player-note"><span class="mut" id="kk-player-status" role="status">Loading YouTube…</span><a id="kk-watch-youtube" href="https://www.youtube.com/watch?v=${t.id}" target="_blank" rel="noopener noreferrer">Open on YouTube</a></div>`:''}${R.previewSeconds?`<p class="mut kk-media-note">${R.previewSeconds}-second preview</p>`:`<div class="kk-video-time"><progress id="kk-video-progress" max="1" value="0" aria-label="Song progress"></progress><span class="mut" id="kk-video-elapsed">0:00</span></div>
     <div id="kk-video-lyrics">${kkLyricsView()}</div>
     <details class="kk-sing-options" id="kk-sync-panel"${kkTimed()?'':' hidden'}><summary>Sync lyrics</summary>
       <div id="kk-live-timing"${kkTimed()?'':' hidden'}>${kkTimingControl('')}</div>
@@ -10529,7 +10583,6 @@ app.addEventListener('click',e=>{
     return showModal('Use AI for romaji?',`Send the Japanese lines with missing romaji to ${esc(AINAME)} through your configured AI connection.`,
       'Use AI',()=>kkRomajiWithAI(lyrics,model));
   }
-  if(a==='kk-theme-full'&&KK.track?.kind==='theme'&&!KK.run&&!KK.starting){void kkStartFullMatch(KK.track);return}
   if(a==='kk-theme-play'&&KK.track?.kind==='theme'&&!KK.run&&!KK.starting){
     delete KK.track.videoFailed;
     delete KK.track.audioFailed;
@@ -15977,8 +16030,8 @@ function awPlayerHTML(m){
     const saved=awPos(AW.ytId);
     const resume=switchPosition?.id===AW.ytId?switchPosition:null;
     const start=resume?Math.floor(resume.time):saved.t>15&&saved.t<saved.d-30?Math.floor(saved.t)-5:0;
-    const src=AW.ytList?`https://www.youtube.com/embed/videoseries?list=${encodeURIComponent(AW.ytList)}&rel=0`:
-      `https://www.youtube.com/embed/${encodeURIComponent(AW.ytId)}?rel=0&autoplay=${resume?.paused?0:1}&controls=${own?0:1}&disablekb=${own?1:0}&iv_load_policy=3&playsinline=1&fs=${own?0:1}&cc_load_policy=${AWC.cc?1:0}&cc_lang_pref=en&enablejsapi=1&origin=${encodeURIComponent(location.origin)}${start>0?'&start='+start:''}`;
+    const src=AW.ytList?`${YOUTUBE_WATCH_ORIGIN}/embed/videoseries?list=${encodeURIComponent(AW.ytList)}&rel=0`:
+      `${YOUTUBE_WATCH_ORIGIN}/embed/${encodeURIComponent(AW.ytId)}?rel=0&autoplay=${resume?.paused?0:1}&controls=${own?0:1}&disablekb=${own?1:0}&iv_load_policy=3&playsinline=1&fs=${own?0:1}&cc_load_policy=${AWC.cc?1:0}&cc_lang_pref=en&enablejsapi=1&origin=${encodeURIComponent(location.origin)}${start>0?'&start='+start:''}`;
     return `<div class="aw-pwrap${own?' aw-own':''}" id="aw-pwrap"><div class="aw-player"><iframe id="aw-yt-frame" ${own?'tabindex="-1"':''} onload="awYtListen(this)" src="${src}" title="${esc(m?.title||'YouTube')} player" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>${own?'<button type="button" class="aw-hit" id="aw-hit" aria-label="Play or pause"></button>':''}</div>${own?`<div class="aw-ctl" role="group" aria-label="Video controls">
       <div class="aw-ctl-seek">
         <input type="range" id="aw-c-seek" min="0" max="1000" value="0" step="1" aria-label="Seek">
@@ -24937,9 +24990,10 @@ function loadYouTube(){
   return youtube.api;
 }
 
+const YOUTUBE_WATCH_ORIGIN='https://www.youtube.com';
 function youtubeFrame(id,endSeconds=0,karaoke=false){
   const iframe=document.createElement('iframe');
-  const src=new URL(`https://www.youtube-nocookie.com/embed/${id}`);
+  const src=new URL('/embed/'+encodeURIComponent(id),karaoke?YOUTUBE_WATCH_ORIGIN:'https://www.youtube-nocookie.com');
   src.searchParams.set('enablejsapi','1');src.searchParams.set('playsinline','1');
   if(endSeconds)src.searchParams.set('end',endSeconds);
   if(karaoke){src.searchParams.set('controls','0');src.searchParams.set('disablekb','1');src.searchParams.set('fs','0')}
