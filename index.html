@@ -31705,7 +31705,7 @@ function ntBuildPushSchedule(){
   return out.sort((a,b)=>a.fireAt-b.fireAt).slice(0,120);
 }
 let NT_PUSH_SYNC_T=null;
-async function ntSyncBackgroundPush(){
+async function ntSyncBackgroundPush(force=false){
   const base=ntPushUrl();
   if(!base||!('serviceWorker' in navigator)||!('PushManager' in window))return {ok:false,reason:'unconfigured'};
   if(!('Notification' in window)||Notification.permission!=='granted')return {ok:false,reason:'perm'};
@@ -31720,12 +31720,16 @@ async function ntSyncBackgroundPush(){
     const idTok=SY.user&&!SY.user.isAnonymous?await SY.user.getIdToken():'';
     if(!idTok)return {ok:false,reason:'not-signed-in'};
     const items=ntBuildPushSchedule();
+    /* Each send is a KV write on the free plan (1,000/day): only send when the schedule changed, or once every 6 h. */
+    const sig=sub.endpoint+'|'+JSON.stringify(items),last=ls.get('amlq-push-last',{});
+    if(!force&&last.sig===sig&&Date.now()-(last.at||0)<6*3600000)return {ok:true,count:items.length,skipped:true};
     const res=await fetch(base+'/subscribe',{
       method:'POST',
       headers:{'Content-Type':'application/json','Authorization':'Bearer '+idTok},
       body:JSON.stringify({subscription:sub.toJSON(),items})
     });
     const j=await res.json().catch(()=>({}));
+    if(res.ok&&j.ok)ls.set('amlq-push-last',{sig,at:Date.now()});
     return {ok:res.ok&&!!j.ok,count:j.count??items.length,status:res.status};
   }catch(e){return {ok:false,reason:e?.message||'error'}}
 }
@@ -31968,7 +31972,7 @@ function ntOpenModal(startFilter='all'){
       const u=(inp?.value||'').trim().replace(/\/+$/,'');
       if(!u){ls.set(NT_PUSH_URL_KEY,'');render();return}
       ls.set(NT_PUSH_URL_KEY,u);
-      const r=await ntSyncBackgroundPush();
+      const r=await ntSyncBackgroundPush(true);
       if(r.ok){
         fileResult('Background Push',`Connected! Synced ${r.count} scheduled reminder${r.count===1?'':'s'}.`);
       }else{
