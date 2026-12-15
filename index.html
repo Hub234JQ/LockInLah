@@ -29800,7 +29800,9 @@ else if(action==='helper-copy-cmd'){navigator.clipboard?.writeText(`"${MUSIC_HEL
   else if(a==='ov-detail'){OV.detail=!OV.detail;ls.set('amlq-ov-detail',OV.detail);if(VIEW==='timetable')timetablePage();else overviewPage()}
   else if(a==='ov-pending'){OV.pending=!OV.pending;ls.set('amlq-ov-pending',OV.pending);if(VIEW==='timetable')timetablePage();else overviewPage()}
   else if(a==='ov-open-det'){ovDetailPage(b.dataset.v,b.dataset.pid||(tkPid()||'aml'),VIEW)}
-  else if(a==='ov-quick-done'){const pid=b.dataset.pid||(tkPid()||'aml'),id=b.dataset.v,y=scrollY;ovSaveProj(pid,ovLoadProj(pid).map(x=>x.id===id?{...x,done:!ovIsDone(x)}:x));if(VIEW==='timetable')timetablePage();else overviewPage();scrollTo({top:y,behavior:'instant'})}
+  else if(a==='ov-quick-done'){const pid=b.dataset.pid||(tkPid()||'aml'),id=b.dataset.v,ev=ovLoadProj(pid).find(x=>x.id===id);if(!ev)return;const toDone=!ovIsDone(ev);
+    const run=()=>{const y=scrollY;ovSaveProj(pid,ovLoadProj(pid).map(x=>x.id===id?{...x,done:toDone}:x));if(VIEW==='timetable')timetablePage();else overviewPage();scrollTo({top:y,behavior:'instant'})};
+    if(toDone)showModal('Mark as complete?',`“${esc(ev.title)}” will be marked done${OV.pending?' and hidden while Pending is on':''}. You can undo it later.`,'Mark complete',run);else run()}
   else if(a==='ov-det-back'){if(OV_DET.from==='timetable')timetablePage();else overviewPage();window.scrollTo(0,0)}
   else if(a==='ov-det-edit'){
     const isAll=OV_DET.from==='timetable';
