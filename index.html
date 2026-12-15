@@ -7200,9 +7200,13 @@ function result(){
 function parseQs(out){
   if(out&&!Array.isArray(out)&&Array.isArray(out.questions))out=out.questions;
   return (Array.isArray(out)?out:[]).flatMap(x=>{
+    if(x&&typeof x.q!=='string'){const t=[x.question,x.text,x.prompt].find(v=>typeof v==='string'&&v.trim());if(t)x={...x,q:t}}
     if(!x||typeof x.q!=='string'||!x.q.trim())return [];
-    const q={q:x.q,e:typeof x.e==='string'?x.e:''};
-    if(typeof x.c==='string'&&x.c.trim())q.c=x.c;
+    /* code can come as c, code, snippet, codeSnippet, or a ``` block inside the question */
+    let qt=x.q,code=[x.c,x.code,x.snippet,x.codeSnippet,x.code_snippet].find(v=>typeof v==='string'&&v.trim());
+    if(!code){const m=qt.match(/```[\w+-]*\r?\n?([\s\S]*?)```/);if(m&&m[1].trim()){code=m[1].replace(/\s+$/,'');qt=qt.replace(m[0],' ').replace(/[ \t]{2,}/g,' ').trim()}}
+    const q={q:qt,e:typeof x.e==='string'?x.e:typeof x.explanation==='string'?x.explanation:''};
+    if(code)q.c=code;
     if(typeof x.l==='string')q.l=x.l;
     if(typeof x.ex==='string'&&x.ex.trim())q.ex=x.ex.trim();
     if(x.t==='s'&&typeof x.a==='string'&&x.a.trim())return [{...q,t:'s',a:x.a,k:Array.isArray(x.k)?x.k.filter(k=>typeof k==='string'&&k.trim()).slice(0,8):[]}];
@@ -24258,7 +24262,7 @@ const PF_PROMPT=[
 'Question formats:',
 '- Single-answer MCQ: {"l":"L1","t":"m","q":"question","o":["A","B","C","D"],"a":2,"e":"why the answer is right and the others are wrong"}',
 '- Multi-select MCQ: same, but "a" is an array of 2 or 3 indexes, e.g. "a":[0,3], and say "(choose 2)" in the question',
-'- Code question: add "c":"the code block" (plain text, keep line breaks) and ask what it does / outputs / which option is the best code / what the bug is',
+'- Code question: add "c":"the code block" (plain text, keep line breaks). Every [Read code] question MUST have "c" — never put the code only in "q" and ask what it does / outputs / which option is the best code / what the bug is',
 '- Short answer: {"l":"L1","t":"s","q":"question","a":"model answer","k":["key point 1","key point 2"],"e":"what the marker looks for"} (k has at most 8 points)',
 '',
 'Rules:',
