@@ -2378,6 +2378,7 @@ h3 small.mut{font-size:13px;font-weight:600;margin-left:6px}
 .kk-player-note{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;font-size:13px;margin:6px 0}
 .kk-player-note>a{margin-left:auto}
 .kk-live-head b{min-width:0;overflow-wrap:anywhere}
+.kk-input-level{display:flex;align-items:center;gap:8px;margin:8px 0;color:var(--mut)}
 .kk-video-tools{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-top:10px}
 .kk-video-tools .chip{font-size:12.5px;min-height:32px;padding:4px 10px}
 .kk-practice-bar{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-top:8px;padding:8px 10px;border-radius:12px;background:var(--zone);border:1px solid var(--line)}
@@ -9425,8 +9426,8 @@ function kkSongNotes(){
 }
 const kkName=m=>['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'][((Math.round(m)%12)+12)%12]+(Math.floor(Math.round(m)/12)-1);
 /* pitch in Hz from about 1/20 s of sound, or 0 when quiet or unclear */
-function kkPitch(buf,sr,thr=0.15){
-  const W=Math.min(2048,buf.length>>1);let e=0;for(let i=0;i<W;i++)e+=buf[i]*buf[i];if(Math.sqrt(e/W)<0.01)return 0;
+function kkPitch(buf,sr,thr=0.15,minLevel=0.01){
+  const W=Math.min(2048,buf.length>>1);let e=0;for(let i=0;i<W;i++)e+=buf[i]*buf[i];if(Math.sqrt(e/W)<minLevel)return 0;
   const minL=Math.floor(sr/1100),maxL=Math.min(Math.floor(sr/70),buf.length-W-2),d=new Float32Array(maxL+2);let sum=0,best=-1;d[0]=1;
   for(let L=1;L<=maxL+1;L++){let s=0;for(let i=0;i<W;i++){const x=buf[i]-buf[i+L];s+=x*x}sum+=s;d[L]=sum?s*L/sum:1}
   for(let L=Math.max(2,minL);L<=maxL;L++)if(d[L]<thr){while(L+1<=maxL&&d[L+1]<d[L])L++;best=L;break}
@@ -9972,7 +9973,7 @@ async function kkToggleVideoVoice(button){
     Object.assign(voice,{analyser,buffer:new Float32Array(analyser.fftSize),ph:[],hits:0,total:0,flatCnt:0,sharpCnt:0,idleT:0});
     Object.assign(run,{trail:[],notes:run.notes||[],lo:45,hi:84});
     panel.hidden=false;
-    status.textContent='Sing to see your pitch.';
+    status.textContent='Listening for microphone input…';
     button.textContent='Hide voice pitch';button.setAttribute('aria-pressed','true');
     const tStatus=document.getElementById('kk-target-status');
     if(run.element){
@@ -9983,8 +9984,14 @@ async function kkToggleVideoVoice(button){
     }else if(tStatus){
       tStatus.textContent='Voice pitch only · no song guide available';
     }
-  }catch{
-    if(KK.run===run){kkCloseVideoVoice(run);status.textContent='Could not access the microphone.'}
+  }catch(error){
+    if(KK.run===run){
+      kkCloseVideoVoice(run);
+      status.textContent=error.name==='NotAllowedError'?'Microphone access blocked. Allow it in your browser’s site settings.':
+        error.name==='NotFoundError'?'No microphone found. Check your system’s sound input settings.':
+        error.name==='NotReadableError'?'Could not start the microphone. Check your system’s input settings and other apps using the mic.':
+        'Could not access the microphone.';
+    }
   }finally{if(KK.run===run)button.disabled=false}
 }
 async function kkAnalyzeGuide(track,sources,signal,onProgress=()=>{}){
@@ -10077,7 +10084,12 @@ function kkVideoVoice(run,elapsed){
   }
   const tNow=playing?elapsed:(voice.idleT=(voice.idleT||0)+0.033);
   voice.analyser.getFloatTimeDomainData(voice.buffer);
-  const hz=kkPitch(voice.buffer,voice.ctx.sampleRate),rawNote=hz>60&&hz<1200?69+12*Math.log2(hz/440):0;
+  let energy=0;
+  for(const sample of voice.buffer)energy+=sample*sample;
+  const level=Math.sqrt(energy/voice.buffer.length);
+  const meter=document.getElementById('kk-input-level');
+  if(meter)meter.value=Math.min(1,level*10);
+  const hz=kkPitch(voice.buffer,voice.ctx.sampleRate,0.15,0.004),rawNote=hz>60&&hz<1200?69+12*Math.log2(hz/440):0;
   voice.ph.push(rawNote);if(voice.ph.length>3)voice.ph.shift();
   const vs=voice.ph.filter(Boolean).sort((a,b)=>a-b);
   const note=rawNote&&vs.length>=2?vs[vs.length>>1]:rawNote;
@@ -10107,7 +10119,13 @@ function kkVideoVoice(run,elapsed){
   }
   while(run.trail.length&&run.trail[0].t<tNow-2.4)run.trail.shift();
   const label=document.getElementById('kk-voice-status');
-  const text=note?'Your voice · '+kkName(note)+' · '+coach:'Sing to see your pitch.';
+  const input=primary?.getAudioTracks()[0];
+  const device=phones[0]?'Phone mic':input?.label||'System microphone';
+  const signal=!input||input.readyState==='ended'?'Disconnected':
+    input.muted||!input.enabled?'Muted':
+    note?kkName(note)+' · '+coach:
+    level<0.004?'No clear input · check mute and input volume':'Audio detected · hold a steady note';
+  const text=device+' · '+signal;
   if(label&&label.textContent!==text)label.textContent=text;
   const hNote=document.getElementById('kk-hud-note'),hDot=document.getElementById('kk-hud-dot'),hAcc=document.getElementById('kk-hud-acc');
   if(hNote)hNote.textContent=note?kkName(note):'–';
@@ -10458,6 +10476,7 @@ function kkHTML(){
     </details>
     <div class="kk-video-tools"><button type="button" class="chip" data-arc="kk-tr" aria-pressed="${KK.trOn}">${KK.trOn?'Translation on':'Show translation'}</button>${t.isAudio||R.clip&&!R.tvPreview?'':`<button class="chip" data-arc="kk-hide-video" aria-pressed="false">Hide video</button>`}<button class="chip" data-arc="kk-play-toggle">Pause / play</button><button class="chip" data-arc="kk-voice" aria-pressed="false">Show voice pitch</button><button class="chip${KM.remoteStream?' on':''}" data-a="km-pair">${KM.remoteStream?'📱 Phone Mic On':'📱 Phone Mic'}</button><span class="mut" id="kk-voice-status" role="status"></span></div>
     <div id="kk-voice-panel" hidden>
+      <label class="kk-input-level">Mic input <meter id="kk-input-level" min="0" max="1" value="0"></meter></label>
       <div class="kk-hud">
         <div class="kk-hud-note" id="kk-hud-note">–</div>
         <div class="kk-tuner"><div class="kk-tuner-lbl"><span>Flat ↑</span><span>In tune</span><span>↓ Sharp</span></div><div class="kk-tuner-track"><div class="kk-tuner-zone"></div><div class="kk-tuner-dot" id="kk-hud-dot"></div></div></div>
