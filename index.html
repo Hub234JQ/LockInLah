@@ -6381,6 +6381,7 @@ function openScheduledQuiz(preferNext=false){
 }
 function quizSetsHTML(quizzes){
   const tab=({id,name,date,past})=>`<button type="button" class="chip${id===quizSetId?' on':''}" aria-pressed="${id===quizSetId}" data-a="quiz-set-select" data-v="${esc(id)}">${esc(name)}${past?` <time datetime="${date}">${esc(quizDateLabel(date))}</time>`:''}</button>`;
+  if(ls.get(KEY+':main-hidden',false)&&quizzes.length>1)quizzes=quizzes.filter(quiz=>quiz.id);
   const upcoming=quizzes.filter(quiz=>!quiz.past).sort((a,b)=>(a.date||'9999').localeCompare(b.date||'9999'));
   const past=quizzes.filter(quiz=>quiz.past).sort((a,b)=>b.date.localeCompare(a.date));
   return `<div class="quiz-sets"><div class="chips" role="group" aria-label="Quizzes in ${esc(PNAME)}">
@@ -6436,7 +6437,7 @@ function editQuizSet(set,base=false){
       ${LABS.map(([code,title])=>`<label><input type="checkbox" name="topic" value="${esc(code)}"${set?.topics.includes(code)?' checked':''}><span>${esc(code===title?title:code+' · '+title)}</span></label>`).join('')}
     </fieldset>`:''}
     <p class="mut" role="status" hidden></p>
-    <div class="row">${set?'<button type="button" class="chip" data-quiz-set-remove>Remove quiz</button>':''}<button type="button" class="chip" data-quiz-set-cancel>Cancel</button><button type="submit" class="btn">${base||set?'Save changes':'Create quiz'}</button></div>
+    <div class="row">${base&&quizSets().length?`<button type="button" class="chip" data-quiz-main-hide>Remove ${esc(baseQuizName())}</button>`:''}${!base&&ls.get(KEY+':main-hidden',false)?`<button type="button" class="chip" data-quiz-main-show>Show ${esc(baseQuizName())} again</button>`:''}${set?'<button type="button" class="chip" data-quiz-set-remove>Remove quiz</button>':''}<button type="button" class="chip" data-quiz-set-cancel>Cancel</button><button type="submit" class="btn">${base||set?'Save changes':'Create quiz'}</button></div>
   </form>`;
   MODAL=dialog;
   const projectKey=KEY,form=dialog.querySelector('form'),status=form.querySelector('[role=status]');
@@ -6482,6 +6483,11 @@ function editQuizSet(set,base=false){
     closeModal();selectQuizSet(id,!set);
   });
   form.querySelector('[data-quiz-set-cancel]').onclick=closeModal;
+  form.querySelector('[data-quiz-main-hide]')?.addEventListener('click',()=>{
+    closeModal();
+    showModal('Remove '+baseQuizName()+'?','It will be hidden from the quiz list. Its questions stay, because your other quizzes use them. You can bring it back from Edit quiz.','Remove',()=>{ls.set(KEY+':main-hidden',true);selectQuizSet(quizSets()[0].id)},true);
+  });
+  form.querySelector('[data-quiz-main-show]')?.addEventListener('click',()=>{closeModal();ls.del(KEY+':main-hidden');selectQuizSet('')});
   form.querySelector('[data-quiz-set-remove]')?.addEventListener('click',()=>{
     closeModal();
     const detail=set.separate?`Remove ${esc(set.name)} with its questions, answers, and saved runs?`:`Remove ${esc(set.name)} and its saved runs?`;
@@ -6508,6 +6514,7 @@ function home(){if(PENDING_VIEW&&tkViewOpen())return;if(takePendingJoin())return
   if(EMPTY){app.innerHTML=`<div class="dashboard-head"><h2>Quiz</h2>${liveButton}</div><section class="zone" style="text-align:center;padding:36px 18px"><h2 style="font-size:24px;margin-bottom:8px">Make your first quiz</h2><p class="mut" style="margin:0 auto 18px;max-width:460px">Upload notes, slides or lab files to make quiz questions, or import a project someone shared.</p><div class="row" style="justify-content:center"><button class="btn" data-a="npnew">+ New project</button><button class="btn alt" data-a="projects">Import or shared projects</button></div></section>`;return}
   const topics=quizTopics(),codes=new Set(topics.map(([code])=>code));
   const all=count(B.filter(q=>!q.g&&codes.has(q.l)).map(q=>q.id));
+  if(!quizSetId&&ls.get(KEY+':main-hidden',false)&&quizSets().length)useQuizSet(quizSets()[0].id);
   const quizzes=projectQuizzes(KEY,tkPid()),selected=quizzes.find(quiz=>quiz.id===quizSetId);
   const title=quizSetId?selected.name:PROJ?PNAME:baseQuizName();
   const dateLine=selected.date?`<p class="quiz-date-line${selected.past?' past':''}">${selected.past?'Past quiz':'Test date'} · <time datetime="${selected.date}">${esc(quizDateLabel(selected.date))}</time></p>`:'';
