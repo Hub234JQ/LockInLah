@@ -1906,6 +1906,8 @@ body.kp-on #app-nav,body.kp-on #menufab,body.kp-on .chatfab,body.kp-on #musicfab
 .exp-wr li{display:flex;gap:7px;align-items:baseline}
 .exp-wr .ek{display:inline-grid;place-items:center;min-width:20px;height:20px;border-radius:6px;background:color-mix(in srgb,var(--bg) 65%,transparent);font-size:11.5px;font-weight:700;flex:none}
 .exp-wr .ey{font-size:11px;padding:1px 6px;border-radius:999px;background:color-mix(in srgb,var(--no) 28%,transparent);margin-left:4px;white-space:nowrap}.kp-dots::after{content:'';animation:kpd 1.2s steps(4) infinite}@keyframes kpd{0%{content:''}25%{content:'.'}50%{content:'..'}75%{content:'...'}}.kp-podium{display:flex;flex-direction:column;gap:6px;width:100%;max-width:360px}.kp-podium div{display:flex;justify-content:space-between;padding:10px 14px;border-radius:12px;background:var(--zone);border:1px solid var(--line)}.kp-podium .me{border-color:var(--co)}@media (prefers-reduced-motion:reduce){.kp-dots::after{animation:none;content:'…'}}.live-link{margin:0;font-weight:700;font-size:18px;color:var(--co);word-break:break-all}.live-big{margin:0 0 8px;font:700 40px/1 "JetBrains Mono",monospace;letter-spacing:6px}
+.fx-wrap{display:grid;grid-template-columns:minmax(220px,300px) 1fr;gap:12px;align-items:start}.fx-side{position:sticky;top:10px;max-height:calc(100vh - 40px);display:flex;flex-direction:column;gap:8px;padding:10px}.fx-side input{min-height:36px;padding:6px 10px;border-radius:10px}.fx-tree{overflow:auto;min-height:0}.fx-row{display:flex;align-items:center;gap:6px;width:100%;min-height:32px;padding:4px 8px 4px calc(8px + var(--d)*14px);border:0;border-radius:8px;background:none;color:inherit;font:inherit;font-size:13.5px;text-align:left;cursor:pointer}.fx-row:hover{background:var(--zone)}.fx-row.on{background:var(--co);color:var(--coi)}.fx-car{width:10px;flex:none;color:var(--mut)}.fx-nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fx-view{min-width:0;padding:12px}.fx-vbar{display:flex;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap}.fx-vbar b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;flex:1}.fx-frame{width:100%;height:calc(100vh - 170px);min-height:420px;border:0;border-radius:10px;background:#fff}.fx-img{max-width:100%;border-radius:10px}.fx-code{margin:0;max-height:calc(100vh - 170px);overflow:auto;font-size:12.5px;line-height:1.45}.fx-ln{display:block;white-space:pre}.fx-ln i{display:inline-block;width:3.2em;margin-right:10px;color:var(--mut);font-style:normal;text-align:right;user-select:none}.fx-md{line-height:1.6}.fx-slide{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:10px}.fx-slide p{margin:4px 0}.fx-slide img{max-width:100%;max-height:260px;margin-top:8px;border-radius:8px;display:block}.fx-sn{display:block;font-size:11.5px;color:var(--mut);margin-bottom:4px}.fx-tbl{border-collapse:collapse;font-size:12.5px}.fx-tbl td{border:1px solid var(--line);padding:3px 8px;white-space:nowrap}
+@media(max-width:760px){.fx-wrap{grid-template-columns:1fr}.fx-side{position:static;max-height:45vh}.fx-frame{height:70vh}}
 pre.lil-code .ln{display:block;min-height:1.3em}pre.lil-code{width:100%;box-sizing:border-box}pre.lil-code .ln{width:max-content;min-width:100%;box-sizing:border-box}pre.lil-code .hl{background:rgba(255,204,64,.2);box-shadow:inset 3px 0 0 #ffcc40;border-radius:4px;padding:1px 8px;margin:2px 0;font-weight:600}
 pre.lil-code .tk{color:#c9a0ff}pre.lil-code .ts{color:#a8e07a}pre.lil-code .tn{color:#ffad7a}pre.lil-code .tc{color:#8b98b8}
 /* desktop: keep a whole question on one screen */
@@ -23986,6 +23988,132 @@ function obsidianDraw(state){
   }
   if(focus)document.getElementById('obs-query')?.focus({preventScroll:true});
 }
+/* ---------- Files: browse a linked folder like File Explorer and open files in the site ---------- */
+const FX={src:null,name:'',kids:new Map(),open:new Set(['']),sel:'',msg:'',need:false,url:null,q:'',busy:false};
+const FX_CODE=/\.(py|js|mjs|cjs|ts|tsx|jsx|java|c|h|cpp|hpp|cs|go|rs|rb|php|kt|swift|sql|r|m|sh|bat|ps1|yml|yaml|toml|ini|cfg|env|json|xml|css|scss|txt|log|csv|tsv|gitignore|dockerfile|ipynb|md|markdown|html|htm)$/i;
+const FX_IMG=/\.(png|jpe?g|gif|webp|svg|bmp|ico|avif)$/i,FX_VID=/\.(mp4|webm|mov|m4v|ogv)$/i,FX_AUD=/\.(mp3|wav|ogg|m4a|flac|aac|opus)$/i;
+const fxIcon=(n,dir)=>dir?'📁':/\.pdf$/i.test(n)?'📕':/\.(pptx?|key)$/i.test(n)?'📊':/\.(docx?|rtf|odt)$/i.test(n)?'📝':/\.(xlsx?|csv|ods)$/i.test(n)?'📗':FX_IMG.test(n)?'🖼️':FX_VID.test(n)?'🎬':FX_AUD.test(n)?'🎵':/\.(zip|rar|7z|tar|gz)$/i.test(n)?'🗜️':/\.(md|markdown|txt)$/i.test(n)?'📄':FX_CODE.test(n)?'🧾':'📎';
+/* a source gives list(path) -> [{name,dir}] and file(path) -> File; works for a real folder handle or a one-time folder upload */
+function fxHandleSrc(root){
+  const dirOf=async p=>{let d=root;for(const part of p.split('/').filter(Boolean))d=await d.getDirectoryHandle(part);return d};
+  return {kind:'handle',root,
+    async list(p){const d=await dirOf(p),out=[];for await(const [name,h] of d.entries())out.push({name,dir:h.kind==='directory'});return out},
+    async file(p){const i=p.lastIndexOf('/');const d=await dirOf(p.slice(0,i));return (await d.getFileHandle(p.slice(i+1))).getFile()}};
+}
+function fxFilesSrc(files){
+  const map=new Map();for(const f of files){const parts=(f.webkitRelativePath||f.name).split('/');parts.shift();map.set(parts.join('/'),f)}
+  return {kind:'files',
+    async list(p){const pre=p?p+'/':'',seen=new Map();for(const k of map.keys()){if(!k.startsWith(pre))continue;const rest=k.slice(pre.length),i=rest.indexOf('/');const name=i<0?rest:rest.slice(0,i);if(name&&!seen.has(name))seen.set(name,{name,dir:i>=0})}return [...seen.values()]},
+    async file(p){return map.get(p)}};
+}
+const fxSort=a=>a.filter(x=>!x.name.startsWith('.')).sort((x,y)=>(y.dir-x.dir)||x.name.localeCompare(y.name,undefined,{numeric:true,sensitivity:'base'}));
+async function fxKids(p){if(!FX.kids.has(p)){try{FX.kids.set(p,fxSort(await FX.src.list(p)))}catch(e){FX.kids.set(p,[]);FX.msg='Could not read '+(p||FX.name)+': '+(e?.message||e)}}return FX.kids.get(p)}
+async function filesPage(){
+  VIEW='files';RV=null;
+  if(!FX.src){
+    const h=typeof lfGetHandle==='function'?await lfGetHandle('files-root').catch(()=>null):null;
+    if(h){FX.name=h.name;const perm=await h.queryPermission?.({mode:'read'}).catch(()=>'prompt');if(perm==='granted')FX.src=fxHandleSrc(h);else{FX.need=h}}
+  }
+  if(FX.src)await fxKids('');
+  fxDraw();
+}
+function fxTreeHTML(p,depth){
+  const kids=FX.kids.get(p);if(!kids)return '';
+  const q=FX.q.trim().toLowerCase();
+  return kids.filter(k=>!q||k.dir||k.name.toLowerCase().includes(q)).map(k=>{
+    const path=p?p+'/'+k.name:k.name,open=FX.open.has(path);
+    const row=`<button type="button" class="fx-row${FX.sel===path?' on':''}" style="--d:${depth}" data-a="fx-${k.dir?'dir':'file'}" data-v="${esc(path)}" title="${esc(path)}"${k.dir?` aria-expanded="${open}"`:''}><span class="fx-car">${k.dir?(open?'▾':'▸'):''}</span><span aria-hidden="true">${fxIcon(k.name,k.dir)}</span><span class="fx-nm">${esc(k.name)}</span></button>`;
+    return row+(k.dir&&open?fxTreeHTML(path,depth+1):'');
+  }).join('');
+}
+function fxDraw(){
+  if(VIEW!=='files')return;
+  const can=typeof window.showDirectoryPicker==='function';
+  const head=`<div class="dashboard-head"><div><h2>Files</h2><p class="mut">${FX.src?esc(FX.name)+' · open PDFs, slides, docs, code and more here':'Link a folder to browse it like File Explorer'}</p></div>
+    <div class="row">${FX.src?`<button type="button" class="chip ov-ic" data-a="fx-refresh" title="Reload folder" aria-label="Reload folder">${ic('refresh')}</button>`:''}<button type="button" class="btn${FX.src?' alt':''}" data-a="fx-pick">${FX.src?'Change folder':'Link a folder'}</button></div></div>`;
+  const msg=FX.msg?`<p class="mut" role="status" style="margin:0 0 10px">${esc(FX.msg)}</p>`:'';
+  if(!FX.src){
+    app.innerHTML=head+msg+`<section class="zone" style="text-align:center;padding:28px 18px">
+      ${FX.need?`<p style="margin:0 0 12px">Your folder <b>${esc(FX.name)}</b> is linked. The browser needs your OK again after a restart.</p><button type="button" class="btn" data-a="fx-regrant">Open ${esc(FX.name)}</button>`
+      :`<p style="margin:0 0 6px">Pick your study folder (for example your semester folder). Nothing is uploaded; files stay on this device.</p>
+      ${can?'':'<p class="mut" style="margin:0 0 12px">This browser can’t keep a folder linked (works in Chrome or Edge on a computer). You can still open a folder for this visit.</p>'}
+      <button type="button" class="btn" data-a="fx-pick">${can?'Link a folder':'Open a folder'}</button>`}
+      <input id="fx-in" type="file" webkitdirectory multiple hidden></section>`;
+    return;
+  }
+  app.innerHTML=head+msg+`<div class="fx-wrap">
+    <section class="zone fx-side"><input id="fx-q" type="search" placeholder="Filter by name…" value="${esc(FX.q)}" aria-label="Filter files by name"><div class="fx-tree" role="tree">${fxTreeHTML('',0)||'<p class="mut">This folder is empty.</p>'}</div></section>
+    <section class="zone fx-view" id="fx-view" aria-live="polite">${FX.sel?'<p class="mut">Opening…</p>':'<p class="mut">Pick a file on the left to open it here.</p>'}</section>
+  </div><input id="fx-in" type="file" webkitdirectory multiple hidden>`;
+  const qi=document.getElementById('fx-q');qi.addEventListener('input',()=>{FX.q=qi.value;const t=document.querySelector('.fx-tree');if(t)t.innerHTML=fxTreeHTML('',0)});
+  if(FX.sel)fxShow(FX.sel,false);
+}
+async function fxPick(){
+  if(typeof window.showDirectoryPicker!=='function'){document.getElementById('fx-in')?.click();return}
+  try{
+    const dir=await window.showDirectoryPicker({mode:'read',id:'lockinlah-files-root'});
+    await lfSaveHandle('files-root',dir).catch(()=>{});
+    FX.src=fxHandleSrc(dir);FX.name=dir.name;FX.need=false;FX.kids.clear();FX.open=new Set(['']);FX.sel='';FX.msg='';
+    await fxKids('');fxDraw();
+  }catch(e){if(e?.name!=='AbortError'){FX.msg='Could not open folder: '+(e?.message||e);fxDraw()}}
+}
+async function fxShow(path,scroll=true){
+  const box=document.getElementById('fx-view');if(!box)return;
+  if(FX.url){URL.revokeObjectURL(FX.url);FX.url=null}
+  const name=path.split('/').pop(),bar=t=>`<div class="fx-vbar"><b title="${esc(path)}">${fxIcon(name)} ${esc(name)}</b><span class="mut">${t||''}</span><a class="chip" id="fx-dl" download="${esc(name)}">Download</a></div>`;
+  box.innerHTML=bar('')+'<p class="mut">Opening…</p>';
+  if(scroll&&innerWidth<760)box.scrollIntoView({behavior:'smooth',block:'start'});
+  let f;try{f=await FX.src.file(path)}catch(e){box.innerHTML=bar()+`<p>Could not open this file: ${esc(e?.message||String(e))}</p>`;return}
+  if(FX.sel!==path)return;
+  FX.url=URL.createObjectURL(f);const size=f.size>1048576?(f.size/1048576).toFixed(1)+' MB':Math.max(1,Math.round(f.size/1024))+' KB';
+  let body='';
+  try{
+    if(/\.pdf$/i.test(name))body=`<iframe class="fx-frame" src="${FX.url}" title="${esc(name)}"></iframe>`;
+    else if(FX_IMG.test(name))body=`<img class="fx-img" src="${FX.url}" alt="${esc(name)}">`;
+    else if(FX_VID.test(name))body=`<video class="fx-img" src="${FX.url}" controls></video>`;
+    else if(FX_AUD.test(name))body=`<audio src="${FX.url}" controls style="width:100%"></audio>`;
+    else if(/\.(pptx|docx|xlsx)$/i.test(name))body=await fxOffice(f,name);
+    else if(/\.ipynb$/i.test(name)){const nb=JSON.parse(await f.text());body=(nb.cells||[]).map(c=>{const t=[].concat(c.source||[]).join('');return c.cell_type==='markdown'?`<div class="fx-md">${fmt(t)}</div>`:`<pre class="fx-code">${fxCode(t)}</pre>`}).join('')}
+    else if(/\.(html?)$/i.test(name)){const t=await f.text();body=`<div class="tt-seg" style="margin-bottom:8px"><button type="button" class="on" data-fxt="prev">Preview</button><button type="button" data-fxt="src">Source</button></div><iframe class="fx-frame" sandbox="" srcdoc="${esc(t)}" title="Preview"></iframe><pre class="fx-code" hidden>${fxCode(t)}</pre>`}
+    else if(/\.(md|markdown)$/i.test(name))body=`<div class="fx-md">${fmt(await f.text())}</div>`;
+    else if(FX_CODE.test(name)||f.type.startsWith('text/')||f.size<200000&&!/[\x00-\x08\x0e-\x1f]/.test(await f.slice(0,4000).text())){
+      if(f.size>3000000)body=`<p>This file is too big to show here (${size}). Use Download to open it.</p>`;
+      else body=`<pre class="fx-code">${fxCode(await f.text())}</pre>`}
+    else body=`<p>LockInLah can’t show <b>${esc(name.split('.').pop()||'this')}</b> files yet. Use Download to open it in its own app.</p>`;
+  }catch(e){body=`<p>Could not show this file: ${esc(e?.message||String(e))}. Use Download to open it.</p>`}
+  if(FX.sel!==path)return;
+  box.innerHTML=bar(size)+body;
+  const dl=document.getElementById('fx-dl');if(dl)dl.href=FX.url;
+  box.querySelectorAll('[data-fxt]').forEach(b=>b.onclick=()=>{const src=b.dataset.fxt==='src';box.querySelectorAll('[data-fxt]').forEach(x=>x.classList.toggle('on',x===b));box.querySelector('.fx-frame').hidden=src;box.querySelector('.fx-code').hidden=!src});
+}
+const fxCode=t=>String(t).replace(/\r\n?/g,'\n').split('\n').map((l,i)=>`<span class="fx-ln"><i>${i+1}</i>${typeof hlLine==='function'?hlLine(l):esc(l)}</span>`).join('');
+async function fxOffice(f,name){
+  if(!JSZIP)JSZIP=(await import('https://cdn.jsdelivr.net/npm/jszip@3.10.1/+esm')).default;
+  const zip=await JSZIP.loadAsync(f),xml=async p=>{const e=zip.file(p);return e?new DOMParser().parseFromString(await e.async('text'),'application/xml'):null};
+  const txt=(doc,tag)=>[...doc.getElementsByTagName(tag)].map(n=>n.textContent).join('');
+  if(/\.pptx$/i.test(name)){
+    const slides=Object.keys(zip.files).filter(k=>/^ppt\/slides\/slide\d+\.xml$/.test(k)).sort((a,b)=>+a.match(/\d+/)[0]-+b.match(/\d+/)[0]);
+    const out=[];for(const [i,k] of slides.entries()){const d=await xml(k);const paras=[...d.getElementsByTagName('a:p')].map(p=>txt(p,'a:t')).filter(s=>s.trim());
+      const rels=await xml(k.replace('slides/','slides/_rels/')+'.rels');const imgs=[];
+      if(rels)for(const r of rels.getElementsByTagName('Relationship')){const t=r.getAttribute('Target')||'';if(/media\//.test(t)){const e=zip.file('ppt/'+t.replace(/^\.\.\//,''));if(e&&imgs.length<3)imgs.push(URL.createObjectURL(await e.async('blob')))}}
+      out.push(`<div class="fx-slide"><span class="fx-sn">Slide ${i+1}</span>${paras.length?`<b>${esc(paras[0])}</b>${paras.slice(1).map(p=>`<p>${esc(p)}</p>`).join('')}`:'<p class="mut">(no text)</p>'}${imgs.map(u=>`<img src="${u}" alt="">`).join('')}</div>`)}
+    return `<p class="mut" style="margin:0 0 8px">${slides.length} slides · text and pictures (layout may differ from PowerPoint)</p>`+out.join('');
+  }
+  if(/\.docx$/i.test(name)){const d=await xml('word/document.xml');const ps=[...d.getElementsByTagName('w:p')].map(p=>txt(p,'w:t'));return `<div class="fx-md">${ps.map(p=>p.trim()?`<p>${esc(p)}</p>`:'').join('')||'<p class="mut">(no text)</p>'}</div>`}
+  const ss=await xml('xl/sharedStrings.xml'),strs=ss?[...ss.getElementsByTagName('si')].map(s=>txt(s,'t')):[];
+  const sh=await xml('xl/worksheets/sheet1.xml');if(!sh)return '<p class="mut">No sheet found.</p>';
+  const rows=[...sh.getElementsByTagName('row')].slice(0,300).map(r=>[...r.getElementsByTagName('c')].map(c=>{const v=c.getElementsByTagName('v')[0]?.textContent??txt(c,'t');return c.getAttribute('t')==='s'?strs[+v]??'':v}));
+  return `<p class="mut" style="margin:0 0 8px">First sheet${rows.length>=300?' (first 300 rows)':''}</p><div style="overflow:auto"><table class="fx-tbl">${rows.map(r=>`<tr>${r.map(c=>`<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</table></div>`;
+}
+async function fxAction(a,b){
+  if(a==='fx-pick')return fxPick();
+  if(a==='fx-regrant'){const h=FX.need;try{if(await h.requestPermission({mode:'read'})==='granted'){FX.src=fxHandleSrc(h);FX.need=false;await fxKids('')}}catch{}return fxDraw()}
+  if(a==='fx-refresh'){FX.kids.clear();await fxKids('');for(const p of FX.open)if(p)await fxKids(p);return fxDraw()}
+  const p=b.dataset.v;
+  if(a==='fx-dir'){if(FX.open.has(p))FX.open.delete(p);else{FX.open.add(p);await fxKids(p)}const t=document.querySelector('.fx-tree');if(t)t.innerHTML=fxTreeHTML('',0);return}
+  if(a==='fx-file'){FX.sel=p;document.querySelectorAll('.fx-row.on').forEach(x=>x.classList.remove('on'));b.classList.add('on');return fxShow(p)}
+}
+document.addEventListener('change',async e=>{if(e.target.id!=='fx-in'||!e.target.files?.length)return;const fs=[...e.target.files];FX.src=fxFilesSrc(fs);FX.name=(fs[0].webkitRelativePath||'').split('/')[0]||'Folder';FX.kids.clear();FX.open=new Set(['']);FX.sel='';FX.msg='Opened for this visit only.';await fxKids('');fxDraw()});
 async function obsidianOpen(){
   if(!FEAT.obsidian){VIEW='obsidian';app.innerHTML=featOffHTML('Obsidian notes');return}
   const owner=obsidianOwner();
@@ -29088,6 +29216,7 @@ function navOpenEntry(entry){
     case 'tracker':trackerPage();break;
     case 'timetable':timetablePage();break;
     case 'note':notePage();break;
+    case 'files':filesPage();break;
     case 'story':storyPage();break;
     case 'games':gamesPage();break;
     case 'anime-watch':animeWatchPage();break;
@@ -29358,6 +29487,7 @@ function updateNavigation(){
     :['tracker','tracker-locked'].includes(VIEW)?'tracker'
     :VIEW==='timetable'||VIEW==='ov-detail'?(hasNav('timetable')?'timetable':'overview')
     :VIEW==='note'?(hasNav('note')?'note':'overview')
+    :VIEW==='files'?(hasNav('files')?'files':'overview')
     :['overview','proj','obsidian'].includes(VIEW)?'overview'
     :subProf?(hasNav(subProf)?subProf:'profile')
     :['music','profile'].includes(VIEW)?VIEW
@@ -29386,7 +29516,7 @@ function updateNavigation(){
 /* ---------- Customizable Sidebar (Sections, Pages, Drag & Drop, Save) ---------- */
 const NAV_LAYOUT_KEY='amlq-nav-layout';
 const NAV_ADDABLE_PAGES=[
-  ['overview','Project','folder'],['home','Quiz','book'],['tracker','Tracker','clipboard'],['timetable','Timetable','calendar'],['note','Note','file'],
+  ['overview','Project','folder'],['home','Quiz','book'],['tracker','Tracker','clipboard'],['timetable','Timetable','calendar'],['note','Note','file'],['files','Files','folder'],
   ['games','Games','gamepad'],['manga','Manga','book'],['anime-watch','Anime','tv'],['watch-folder','Smart Watch Folder','film'],
   ['anime-play','Anime Quiz','tv'],['chess','Chess','trophy'],['puzzles','Puzzles','puzzle'],['karaoke','K Sing','music'],['rhythm','Anime Rhythm','zap'],
   ['profile','Profile','user'],['settings','Settings','gear'],['friends','Friends','users'],['leaderboard','Leaderboard','trophy'],['help','Help','help']
@@ -29396,7 +29526,8 @@ const navDefaultLayout=()=>[
     {id:'p-quiz',type:'page',page:'home',label:'Quiz',icon:'book'},
     {id:'p-tracker',type:'page',page:'tracker',label:'Tracker',icon:'clipboard'},
     {id:'p-timetable',type:'page',page:'timetable',label:'Timetable',icon:'calendar'},
-    {id:'p-note',type:'page',page:'note',label:'Note',icon:'file'}
+    {id:'p-note',type:'page',page:'note',label:'Note',icon:'file'},
+    {id:'p-files',type:'page',page:'files',label:'Files',icon:'folder'}
   ]},
   {id:'sec-fun',type:'section',label:'Fun',page:'fun',icon:'star',open:ls.get('amlq-nav-fun',true),items:[
     {id:'p-games',type:'page',page:'games',label:'Games',icon:'gamepad'},
@@ -29414,6 +29545,11 @@ function navGetLayout(){
       const projSec=lay.find(x=>x.type==='section'&&(x.id==='sec-project'||x.page==='overview'));
       if(projSec&&Array.isArray(projSec.items)){projSec.items.push({id:'p-note',type:'page',page:'note',label:'Note',icon:'file'});ls.set(NAV_LAYOUT_KEY,lay)}
       ls.set('amlq-nav-note-added',true);
+    }
+    if(!navFindById(lay,'p-files')&&!ls.get('amlq-nav-files-added',false)){
+      const projSec=lay.find(x=>x.type==='section'&&(x.id==='sec-project'||x.page==='overview'));
+      if(projSec&&Array.isArray(projSec.items)){projSec.items.push({id:'p-files',type:'page',page:'files',label:'Files',icon:'folder'});ls.set(NAV_LAYOUT_KEY,lay)}
+      ls.set('amlq-nav-files-added',true);
     }
     if(!ls.get('amlq-nav-help-moved',false)){
       const hItem=navFindById(lay,'p-help');
@@ -29819,6 +29955,7 @@ function openNavPage(page){
   else if(page==='overview')overviewPage();
   else if(page==='proj'){EDP=null;EDDEL=null;NPT=null;NPFORM=false;MAN=null;NPMSG='';DELP=null;projects()}
   else if(page==='fun'||page==='games'){gamesPage();window.scrollTo(0,0)}
+  else if(page==='files'){filesPage();window.scrollTo(0,0)}
   else if(page==='manga'){mangaPage();window.scrollTo(0,0)}
   else if(page==='anime-watch'){animeWatchPage();window.scrollTo(0,0)}
   else if(page==='anime-play'){guessAction('guess-mode',{dataset:{v:'scene'}});window.scrollTo(0,0)}
@@ -29919,6 +30056,7 @@ else if(action==='helper-copy-cmd'){navigator.clipboard?.writeText(`"${MUSIC_HEL
   else if(a==='quiz-folder-scan')quizFolderPick(false);
   else if(a==='quiz-folder-use')quizFolderImport();
   else if(a==='quiz-folder-close'){QF.open=false;home()}
+  else if(a.startsWith('fx-'))fxAction(a,b);
   else if(a==='quiz-set-edit')editQuizSet(currentQuizSet(),!quizSetId);
   else if(a==='fab-add')fabPickShortcut();
   else if(a==='fab-remove')saveFabShortcuts(fabShortcuts().filter(item=>(item?.id||item)!==b.dataset.v));
