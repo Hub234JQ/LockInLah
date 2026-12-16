@@ -16071,12 +16071,18 @@ function awOfficialEmbed(url){
   return {src:origin+'/embed/'+id,watch:origin+'/view_video.php?viewkey='+id};
 }
 const AW_EPORNER='https://www.eporner.com/';
-const AW_LIBRARY_SOURCES=[['eporner','p1'],['hentaicity','ggg1'],['jav','Japanese (p1)']];
-const AW_BROWSE_SOURCES=AW_LIBRARY_SOURCES.slice(0,2);
+const AW_LIBRARY_SOURCES=[['eporner','p1'],['hentaicity','ggg1']];
+const AW_BROWSE_SOURCES=AW_LIBRARY_SOURCES;
 const AW_EPORNER_BATCH=100;
 const AW_EPORNER_CATEGORIES=[
-  ['all','All categories',''],['hentai','ggg2','hentai'],['live','Live action',''],
+  ['all','All categories',''],['hentai','ggg-h','hentai'],['live','Live action',''],
   ['jav','Japanese','jav'],['amateur','Amateur','amateur']
+];
+const AW_P1_TAGS=[
+  ['','All tags',''],['collection','Scene collection','all sexs scenes'],
+  ['scenes','Tag 1','sex scenes'],['body-a','Tag 2','big tits'],['body-b','Tag 3','big ass'],
+  ['full-episode','Full episode','full episode'],['hd','HD','hd'],
+  ['full','Full length','full'],['episode','Episode','episode'],['theme','Tag 4','saimin']
 ];
 const awEpornerCatalogs={eporner:{query:'',items:[],page:0}};
 function awEpornerImage(value){
@@ -16150,6 +16156,8 @@ function awEpornerCatalogHTML(){
       <button type="submit" class="btn">Search</button>
       <select name="category" aria-label="p1 category">${AW_EPORNER_CATEGORIES.map(([key,label])=>
         `<option value="${key}"${category===key?' selected':''}>${label}</option>`).join('')}</select>
+      ${category==='hentai'?`<select name="tag" aria-label="ggg-h tag">${AW_P1_TAGS.map(([key,label])=>
+        `<option value="${key}"${(state.tag||'')===key?' selected':''}>${label}</option>`).join('')}</select>`:''}
     </form>
     ${state.items.length>1?'<button type="button" class="chip aw-hc-shuffle" data-eporner-shuffle>Shuffle results</button>':''}
     ${awCatalogFeaturedHTML(!state.query&&cards[0],'data-eporner-video="0"')}
@@ -16170,11 +16178,13 @@ function awBindEpornerCatalog(){
   const search=()=>{
     const query=form.elements.query.value.trim();
     const category=categoryControl.value;
-    awEpornerCatalogs[source]={query,category,items:[],page:0};
+    const tag=category==='hentai'?form.elements.tag?.value||'':'';
+    awEpornerCatalogs[source]={query,category,tag,items:[],page:0};
     void awLoadEpornerCatalog(source);
   };
   form.onsubmit=event=>{event.preventDefault();search()};
   categoryControl.addEventListener('change',search);
+  form.elements.tag?.addEventListener('change',search);
   section.querySelector('[data-eporner-shuffle]')?.addEventListener('click',()=>{
     awShuffleCatalog(state.items);
     section.outerHTML=awEpornerCatalogHTML();
@@ -16219,7 +16229,8 @@ async function awLoadEpornerCatalog(source){
   try{
     const url=new URL('api/v2/video/search/',AW_EPORNER);
     const term=AW_EPORNER_CATEGORIES.find(([key])=>key===state.category)?.[2];
-    const query=[term,state.query].filter(Boolean).join(' ')||'all';
+    const tag=state.category==='hentai'?AW_P1_TAGS.find(([key])=>key===state.tag)?.[2]:'';
+    const query=[term,tag,state.query].filter(Boolean).join(' ')||'all';
     const before=state.items.length;
     const pending=state.pending??=[];
     const seen=new Set([...state.items,...pending].map(item=>item.url));
@@ -16248,7 +16259,7 @@ async function awLoadEpornerCatalog(source){
             const animation=/\b(?:2[ -]?d|anime|hand[ -]drawn|animated|animation|cartoons?)\b/i.test(tags);
             const mixedFormat=/\b(?:3[ -]?d|cgi|blender|sfm|source filmmaker|mmd|mikumikudance|vrchat|unreal engine|ai[ -](?:generated|video|animation|content)|cosplay(?:er|ing)?|live[ -]action|real[ -]life|real people|webcam|onlyfans|jav)\b/i.test(tags);
             const taggedHentai=typeof video.keywords==='string'&&video.keywords.split(',').some(tag=>tag.trim().toLowerCase()==='hentai');
-            if(!anime||mixedFormat||(!animation&&!(state.query&&taggedHentai)))continue;
+            if(!anime||mixedFormat||(!animation&&!((state.query||tag)&&taggedHentai)))continue;
           }
           if(state.category==='live'&&(anime||otherAnimation))continue;
         }
@@ -17590,7 +17601,7 @@ function awVisibleLibraryRows(favorites){
   const query=(AW.smartLibraryQuery||'').trim().toLowerCase();
   const source=history?awWatchHistory():favorites;
   const provider=AW.smartLibrarySource||'all';
-  const rows=source.filter(row=>(provider==='all'||awFavoriteSource(row)===provider)&&
+  const rows=source.filter(row=>(provider==='all'||(row.url.startsWith(AW_EPORNER)?'eporner':'hentaicity')===provider)&&
     (!query||row.title.toLowerCase().includes(query))&&
     (history||!folder||(folder===':'?!row.folder:row.folder===folder)));
   if(!history&&AW.smartLibrarySort==='title')rows.sort((a,b)=>a.title.localeCompare(b.title));
@@ -22241,7 +22252,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=169; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=170; // Keep in step with the app shell cache in sw.js.
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
 const UPD_AUTO_KEY='rq-auto-update-enabled';
 const updAutoOn=()=>ls.get(UPD_AUTO_KEY,false)===true;
@@ -33834,7 +33845,7 @@ function saveTabView(){
   if(VIEW==='bonus-quiz'&&bonusQuizOwner()){
     const source=AW.browseSource;
     const catalog=awEpornerCatalogs[source];
-    state.smartWatch={tab:SWF_TAB,folderTab:awFolderTab,source,category:catalog?.category,query:catalog?.query};
+    state.smartWatch={tab:SWF_TAB,folderTab:awFolderTab,source,category:catalog?.category,tag:catalog?.tag,query:catalog?.query};
   }
   if(VIEW==='proj')state.projects={edit:EDP,adding:NPT,newProject:NPFORM,method:NP_METHOD,manual:MAN,
     name:document.getElementById('npname')?.value,focus:document.getElementById('npfocus')?.value,
@@ -33965,7 +33976,8 @@ function restoreTabView(){
       if(saved?.source==='eporner'){
         const category=AW_EPORNER_CATEGORIES.some(([key])=>key===saved.category)?saved.category:'all';
         const query=typeof saved.query==='string'?saved.query.slice(0,100):'';
-        awEpornerCatalogs.eporner={category,query,items:[],page:0};
+        const tag=category==='hentai'&&AW_P1_TAGS.some(([key])=>key===saved.tag)?saved.tag:'';
+        awEpornerCatalogs.eporner={category,tag,query,items:[],page:0};
       }
       openUnlimitedQuiz(true);break;
     }
