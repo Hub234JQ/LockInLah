@@ -16472,6 +16472,31 @@ function awLoadMp4Muxer(){
     document.head.append(script);
   });
 }
+async function awHentaiCityDownloadSegments(url,signal){
+  const playlist=await awReadHentaiCityPlaylist(url,signal);
+  const unsupported=playlist.some(line=>/^#EXT-X-(?:KEY|MAP|BYTERANGE|DISCONTINUITY)(?::|$)/.test(line));
+  const segments=playlist.filter(line=>line&&!line.startsWith('#')).map(line=>awHentaiCityMediaUrl(line,url));
+  if(unsupported||!playlist.includes('#EXT-X-ENDLIST')||!segments.length||segments.some(segment=>!segment?.pathname.endsWith('.ts')))
+    throw new Error('This stream cannot be saved as a video file.');
+  return segments;
+}
+async function awFetchHentaiCitySegment(url,signal){
+  const response=await fetch(url,{credentials:'omit',redirect:'error',signal});
+  if(!response.ok||!response.body){
+    await response.body?.cancel();
+    const denied=[401,403,451,472].includes(response.status);
+    const error=new Error(denied?'The video server denied access to the download.'
+      :`The video server could not send a segment (HTTP ${response.status}).`);
+    error.status=response.status;
+    throw error;
+  }
+  return response;
+}
+function awDownloadSegmentError(error,position){
+  if(error.name==='TimeoutError')return new Error(`The video server took too long to send ${position}.`);
+  if(error instanceof TypeError)return new Error(`The browser could not read ${position}. The video server may be blocking access.`);
+  return error;
+}
 async function awSaveHentaiCityStream(file,show){
   let handle;
   if(typeof window.showSaveFilePicker==='function'&&window.top===window){
@@ -16479,14 +16504,9 @@ async function awSaveHentaiCityStream(file,show){
     catch(error){if(error.name!=='SecurityError')throw error}
   }
   show('Loading the MP4 playlist…');
-  const playlist=await awReadHentaiCityPlaylist(file.url,AbortSignal.timeout(20000)).catch(error=>{
-    if(error.name==='TimeoutError')throw new Error('The video playlist timed out. Try the download again.');
-    throw error;
+  const segments=await awHentaiCityDownloadSegments(file.url,AbortSignal.timeout(20000)).catch(error=>{
+    throw awDownloadSegmentError(error,'the video playlist');
   });
-  const unsupported=playlist.some(line=>/^#EXT-X-(?:KEY|MAP|BYTERANGE|DISCONTINUITY)(?::|$)/.test(line));
-  const segments=playlist.filter(line=>line&&!line.startsWith('#')).map(line=>awHentaiCityMediaUrl(line,file.url));
-  if(unsupported||!playlist.includes('#EXT-X-ENDLIST')||!segments.length||segments.some(url=>!url?.pathname.endsWith('.ts')))
-    throw new Error('This stream cannot be saved as a video file.');
   show('Loading the MP4 converter…');
   const Muxer=await awLoadMp4Muxer();
   if(!Muxer)throw new Error('Could not load the MP4 converter. Try again.');
@@ -16504,17 +16524,12 @@ async function awSaveHentaiCityStream(file,show){
     for(let attempt=0;attempt<2;attempt++){
       try{
         const signal=AbortSignal.any([download.signal,AbortSignal.timeout(25000)]);
-        const response=await fetch(segments[index],{credentials:'omit',redirect:'error',signal});
-        if(!response.ok||!response.body){
-          await response.body?.cancel();
-          if(attempt===0&&(response.status===429||response.status>=500))continue;
-          throw new Error('A video segment was unavailable. Reopen the video and try again.');
-        }
+        const response=await awFetchHentaiCitySegment(segments[index],signal);
         return {parts:await awReadLimited(response,AW_BROWSER_SAVE_LIMIT,'The video segment is too large.')};
       }catch(error){
-        const temporary=error.name==='TimeoutError'||error instanceof TypeError;
+        const temporary=error.name==='TimeoutError'||error instanceof TypeError||error.status===429||error.status>=500;
         if(attempt===0&&temporary&&!download.signal.aborted)continue;
-        return {error:temporary?new Error(`Video segment ${index+1} of ${segments.length} timed out or lost its connection. Try again or select a lower quality.`):error};
+        return {error:awDownloadSegmentError(error,`segment ${index+1} of ${segments.length}`)};
       }
     }
   }
@@ -16522,13 +16537,14 @@ async function awSaveHentaiCityStream(file,show){
     if(index<segments.length)pending.set(index,fetchSegment(index));
   }
   try{
-    for(let index=0;index<3;index++)prefetch(index);
+    prefetch(0);
     for(let index=0;index<segments.length;index++){
       show(index===0?`Fetching the first video segment… 0 of ${segments.length}`:
         `Preparing MP4… ${Math.floor(index/segments.length*100)}% (${index} of ${segments.length} segments)`);
       const {parts,error}=await pending.get(index);
       if(error)throw error;
       pending.delete(index);
+      if(index===0){prefetch(1);prefetch(2)}
       prefetch(index+3);
       for(const part of parts)muxer.push(part);
       muxer.flush();
@@ -16737,12 +16753,12 @@ function awBindDownloadForm(form){
   const options=form.querySelector('#aw-browser-video');
   const find=form.querySelector('button[type="submit"]');
   const save=form.querySelector('#aw-browser-save');
-  let files=[],pageTitle='',check;
+  let files=[],pageTitle='',check,availabilityCheck;
   function show(message){status.textContent=message;status.hidden=!message}
   function showSelection(){
     const file=files[Number(options.value)];
     if(!file)return;
-    save.disabled=!!file.used;
+    save.disabled=!!file.used||(file.hls&&file.available!==true);
     title.textContent=pageTitle||file.filename;
     details.textContent=[file.width&&file.height?`${file.width} × ${file.height}`:'',file.duration>0?musicTime(file.duration):'',file.size>0?npSize(file.size):''].filter(Boolean).join(' · ');
     details.hidden=!details.textContent;
@@ -16773,8 +16789,28 @@ function awBindDownloadForm(form){
       if(check===request&&!request.signal.aborted&&form.isConnected&&!result.hidden)showOptions(options.selectedIndex);
     }
   }
+  async function checkAvailability(file){
+    availabilityCheck?.abort();
+    if(!file?.hls)return;
+    if(file.available===true){show('');return}
+    const request=availabilityCheck=new AbortController();
+    const signal=AbortSignal.any([request.signal,AbortSignal.timeout(10000)]);
+    const selected=()=>!request.signal.aborted&&form.isConnected&&files[Number(options.value)]===file;
+    show('Checking whether this quality can download…');
+    try{
+      const [first]=await awHentaiCityDownloadSegments(file.url,signal);
+      const reader=(await awFetchHentaiCitySegment(first,signal)).body.getReader();
+      try{
+        const {value}=await reader.read();
+        if(!value?.byteLength)throw new Error('The video server sent an empty segment.');
+      }finally{void reader.cancel().catch(()=>{})}
+      if(selected()){file.available=true;showSelection();show('')}
+    }catch(error){
+      if(selected())show(awDownloadSegmentError(error,'the first video segment').message);
+    }
+  }
   function reset(){
-    check?.abort();result.hidden=true;files=[];show('');
+    check?.abort();availabilityCheck?.abort();result.hidden=true;files=[];show('');
     find.disabled=false;
   }
   function getUrl(){
@@ -16791,6 +16827,7 @@ function awBindDownloadForm(form){
   options.addEventListener('change',()=>{
     showSelection();show('');
     if(check)checkQuality(files[Number(options.value)],check,awHostedConfig());
+    void checkAvailability(files[Number(options.value)]);
   });
   form.onsubmit=async event=>{
     event.preventDefault();
@@ -16831,13 +16868,14 @@ function awBindDownloadForm(form){
       result.hidden=false;
       show('');
       files.filter((file,index)=>!file.hosted||index===0).forEach(file=>checkQuality(file,request,config));
+      void checkAvailability(files[Number(options.value)]);
     }catch(e){
       if(!request.signal.aborted)show(e.name==='TimeoutError'?'The source took too long to respond.':e.message);
     }finally{clearTimeout(waiting);if(check===request)find.disabled=false}
   };
   save.onclick=async()=>{
     const file=files[Number(options.value)];
-    if(!file||file.used)return;
+    if(!file||file.used||(file.hls&&file.available!==true))return;
     if(file.hosted){
       const frame=document.createElement('iframe');
       frame.setAttribute('sandbox','allow-downloads');
@@ -21182,7 +21220,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=146; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=147; // Keep in step with the app shell cache in sw.js.
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
 const UPD_AUTO_KEY='rq-auto-update-enabled';
 const updAutoOn=()=>ls.get(UPD_AUTO_KEY,false)===true;
