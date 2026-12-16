@@ -15863,17 +15863,17 @@ function awRenderEpisodePlayer(){
         node.oncanplay=null;
         clearTimeout(state.startTimer);
         const target=state.seekTarget?.time??node.currentTime;
-        status('');
+        status(state.seekTarget?'Buffering the requested position…':'');
         const paused=resume?.paused;
         resume=null;
         if(awLinkPageActive())AW.watchResume=null;
+        if(state.smartWatch)state.startTimer=setTimeout(()=>{
+          if(state.seekTarget||(!node.paused&&Math.abs(node.currentTime-target)<.1))fail();
+        },12000);
         if(paused)node.pause();
-        else{
-          if(state.smartWatch)state.startTimer=setTimeout(()=>{
-            if(!node.paused&&Math.abs(node.currentTime-target)<.1)fail();
-          },12000);
-          void node.play().catch(()=>{if(!failed&&awEpisodePlayer===state)clearTimeout(state.startTimer)});
-        }
+        else void node.play().catch(()=>{
+          if(!failed&&awEpisodePlayer===state&&!state.seekTarget)clearTimeout(state.startTimer);
+        });
         awWarmNextStream();
       };
       node.oncanplay=ready;
@@ -15916,8 +15916,12 @@ function awRenderEpisodePlayer(){
       const Hls=await awLoadHls();
       if(failed||awEpisodePlayer!==state||state.index!==index)return;
       if(!Hls?.isSupported()){fail();return}
+      const recovering=state.smartWatch&&!!resume?.time;
       const lowStart=state.smartWatch&&matchMedia('(max-width: 600px) and (pointer: coarse)').matches;
-      const player=state.hls=new Hls(verified?{autoStartLoad:false}:lowStart?{startLevel:0}:undefined);
+      // Let Auto adapt at the requested position during recovery. The opening
+      // segment's verified rendition may be unavailable farther into the video.
+      const initialQuality=recovering?null:verified;
+      const player=state.hls=new Hls(initialQuality||recovering?{autoStartLoad:false}:lowStart?{startLevel:0}:undefined);
       let recoveredMedia=false;
       player.on(Hls.Events.ERROR,(_,data)=>{
         if(!data.fatal||state.hls!==player)return;
@@ -15927,15 +15931,17 @@ function awRenderEpisodePlayer(){
           player.recoverMediaError();
         }else fail();
       });
-      if(state.paintQuality||verified)player.on(Hls.Events.MANIFEST_PARSED,()=>{
+      if(state.paintQuality||initialQuality||recovering)player.on(Hls.Events.MANIFEST_PARSED,()=>{
         if(awEpisodePlayer!==state||state.hls!==player)return;
         const variants=player.levels.map((level,index)=>({height:level.height,index,bitrate:level.bitrate}));
         variants.sort((a,b)=>b.bitrate-a.bitrate);
         if(state.paintQuality)awSetStreamQualities(state,variants,variant=>{player.nextLevel=variant?.index??-1});
-        if(verified){
-          const level=variants.find(variant=>variant.height===verified.height);
+        const selected=variants.find(variant=>String(variant.height)===state.selectedQuality);
+        if(selected)player.currentLevel=selected.index;
+        if(initialQuality||recovering){
+          const level=variants.find(variant=>variant.height===initialQuality?.height);
           if(level)player.startLevel=level.index;
-          player.startLoad?.(-1);
+          player.startLoad?.(recovering?resume?.time??-1:-1);
         }
       });
       player.loadSource(source.url);player.attachMedia(node);
@@ -17468,7 +17474,8 @@ function awBindLinkPlayer(state){
   let scrubbing=false;
   function paint(){
     const duration=Number.isFinite(video.duration)?video.duration:0;
-    seek.max=duration;seek.disabled=!duration;
+    if(Number(seek.max)!==duration)seek.max=duration;
+    seek.disabled=!duration;
     if(!scrubbing){
       const time=state.seekTarget?.time??video.currentTime;
       seek.value=time;
@@ -21047,7 +21054,8 @@ function playWatchPlaylist(run){
     if(clock.textContent!==timestamp)clock.textContent=timestamp;
     if(clipLabel.textContent!==label)clipLabel.textContent=label;
     if(playlist&&playlist.selectedIndex!==run.index)playlist.selectedIndex=run.index;
-    seek.max=duration;seek.disabled=!duration;
+    if(Number(seek.max)!==duration)seek.max=duration;
+    seek.disabled=!duration;
     if(preview===null)seek.value=time;
     seek.setAttribute('aria-valuetext',timestamp+' · '+label);
     const action=complete?'Replay':run.playing?'Pause':'Play';
