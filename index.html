@@ -2458,6 +2458,10 @@ h3 small.mut{font-size:13px;font-weight:600;margin-left:6px}
 .aw-meta b{font-size:13px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .aw-meta small{font-size:11.5px;color:var(--mut)}
 .aw-hero{display:grid;grid-template-columns:110px minmax(0,1fr);gap:14px;align-items:start}
+.aw-hc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,180px),1fr));gap:12px;margin-block:10px 16px}
+.aw-hc-card{min-width:0;padding:0 0 8px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--bg);color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.aw-hc-card[aria-pressed="true"]{border-color:var(--co)}.aw-hc-card>span:last-child{display:block;padding:8px 10px 0;overflow-wrap:anywhere}
+.aw-hc-thumb{display:grid;place-items:center;aspect-ratio:16/9;background:#13151b;color:#ddd}.aw-hc-thumb img{display:block;width:100%;height:100%;object-fit:cover}
 .aw-ep-grid .aw-ep-unfound{border-style:dashed;color:var(--mut)}
 .aw-exact-results{gap:8px;flex-wrap:wrap}.aw-episode-channels{border-top:1px solid var(--line);padding-top:12px;margin-top:12px}.aw-episode-channels h4{margin:0 0 8px}
 .aw-hero img{width:110px;aspect-ratio:2/3;object-fit:cover;border-radius:12px;border:1px solid var(--line)}
@@ -15708,15 +15712,21 @@ function awRedrawPlayback(){
 }
 function awHentaiCityItems(page){
   const items=new Map();
-  for(const anchor of page.querySelectorAll('a[title][href]')){
+  for(const anchor of page.querySelectorAll('a[href]')){
     const url=awWebUrl(awSiteUrl(anchor.getAttribute('href'),AW_HENTAICITY_HOME));
     const id=url?.pathname.match(/^\/click\/video\/([a-z0-9]{5,64})\//i)?.[1]||
-      url?.pathname.match(/^\/video\/[^/]+-([a-z0-9]{5,64})\.html$/i)?.[1];
-    const title=anchor.getAttribute('title')?.trim().slice(0,160);
-    if(id&&title&&!items.has(id))items.set(id,{title,url:AW_HENTAICITY_HOME+'embed/'+id});
-    if(items.size>=40)break;
+      url?.pathname.match(/^(?:\/click\/\d+-\d+)?\/video\/[^/]+-([a-z0-9]{5,64})\.html$/i)?.[1];
+    if(!id)continue;
+    const item=items.get(id)||{title:'',image:'',url:AW_HENTAICITY_HOME+'embed/'+id};
+    const title=anchor.getAttribute('title')?.trim();
+    if(title&&!item.title)item.title=title.split(' - ',1)[0].slice(0,160);
+    const img=anchor.querySelector('img');
+    const image=awWebUrl(img?.getAttribute('data-src')||img?.getAttribute('src'));
+    if(image?.protocol==='https:'&&!image.port&&/^cdn\d+\.images\.hentaicity\.com$/.test(image.hostname)&&
+       /^\/videos\/[^?#]+\.(?:jpg|jpeg|png|webp)$/i.test(image.pathname))item.image=image.href;
+    items.set(id,item);
   }
-  return [...items.values()];
+  return [...items.values()].filter(item=>item.title).slice(0,40);
 }
 async function awLoadHentaiCity(more=false){
   const previous=AW.hentaiCity;
@@ -15744,17 +15754,23 @@ async function awLoadHentaiCity(more=false){
       const page=awParsePage(result.html);
       return {page,items:awHentaiCityItems(page)};
     }
+    const loaded=new Set(state.items.map(item=>item.url));
     let url=target;
-    let {page,items}=await readCatalog(url);
-    if(!items.length&&url===AW_HENTAICITY_HOME){
-      url=AW_HENTAICITY_RECENT;
-      ({page,items}=await readCatalog(url));
+    let additions=[];
+    for(let attempt=0;url&&attempt<3;attempt++){
+      const {page,items}=await readCatalog(url);
+      additions=more?items.filter(item=>!loaded.has(item.url)):items;
+      const next=[...page.querySelectorAll('a#nextpage[href],a[rel="next"][href],a.next[href]')]
+        .map(anchor=>awSiteUrl(anchor.getAttribute('href'),url))
+        .find(link=>link&&link!==url&&/^\/videos\/straight\/all-recent-\d+\.html$/.test(new URL(link).pathname));
+      state.next=url===AW_HENTAICITY_HOME?AW_HENTAICITY_RECENT:next||'';
+      if(additions.length)break;
+      url=state.next;
     }
-    if(!items.length)throw new Error('HentaiCity returned a page without video listings. Try refreshing the catalog.');
-    state.items=[...new Map([...(more?state.items:[]),...items].map(item=>[item.url,item])).values()];
-    const next=awSiteUrl(page.querySelector('a#nextpage[href],a[rel="next"][href],a.next[href]')?.getAttribute('href')||'',url);
-    state.next=url===AW_HENTAICITY_HOME?AW_HENTAICITY_RECENT:
-      next&&next!==url&&/^\/videos\/straight\/all-recent-\d+\.html$/.test(new URL(next).pathname)?next:'';
+    if(!additions.length&&!more)throw new Error('HentaiCity returned a page without video listings. Try refreshing the catalog.');
+    state.items=more?[...state.items,...additions]:additions;
+    if(!additions.length&&more)state.error=state.next?'No new videos on these pages. Load more to continue.':'No more videos were listed.';
+
   }catch(error){
     state.error=error.message==='The hosted downloader is unavailable for this source.'
       ?'Allow www.hentaicity.com in your hosted downloader to load this catalog.':error.message||'Could not load the HentaiCity catalog.';
@@ -15765,11 +15781,15 @@ async function awLoadHentaiCity(more=false){
 }
 function awHentaiCityHTML(){
   const state=AW.hentaiCity;
-  return `<section class="zone">
-    <button type="button" class="chip" data-a="aw-hc-load"${state?.loading?' disabled':''}>${state?.loading?'Loading HentaiCity…':state?.items.length?'Refresh HentaiCity':'Browse HentaiCity'}</button>
+  const selected=awOfficialEmbed(awWebUrl(AW.videoInput))?.src;
+  return `<section class="zone" aria-label="HentaiCity catalog" aria-busy="${!state||state.loading}">
+    ${state?.items.length?`<p class="mut" role="status">${state.items.length} videos loaded${state.loading?' · Loading more…':''}</p>`:!state||state.loading?'<p class="mut" role="status">Loading HentaiCity…</p>':''}
+    ${state?.items.length?`<div class="aw-hc-grid">${state.items.map((item,index)=>`<button type="button" class="aw-hc-card" data-a="aw-hc-play" data-v="${index}" aria-pressed="${item.url===selected}">
+      <span class="aw-hc-thumb">${item.image?`<img src="${esc(item.image)}" alt="" loading="lazy" referrerpolicy="no-referrer">`:'▶'}</span>
+      <span>${esc(item.title)}</span></button>`).join('')}</div>`:''}
     ${state?.error?`<p class="mut" role="status">${esc(state.error)}</p>`:''}
-    ${state?.items.length?`<div class="aw-eps">${state.items.map((item,index)=>`<button type="button" class="chip" data-a="aw-hc-play" data-v="${index}" aria-pressed="${item.url===awOfficialEmbed(awWebUrl(AW.videoInput))?.src}">${esc(item.title)}</button>`).join('')}</div>`:''}
-    ${state?.next?`<button type="button" class="chip" data-a="aw-hc-more"${state.loading?' disabled':''}>Load more videos</button>`:''}
+    ${state?.next?`<button type="button" class="chip" data-a="aw-hc-more"${state.loading?' disabled':''}>Load more videos</button>`:
+      state?.error&&!state.items.length?`<button type="button" class="chip" data-a="aw-hc-load">Retry catalog</button>`:''}
   </section>`;
 }
 function awProviderPage(url){
@@ -20082,6 +20102,7 @@ function smartWatchPage(){
     </div>`;
     awBindVideoForm();
     awBindCtl();
+    if(!AW.hentaiCity)queueMicrotask(()=>{if(awLinkPageActive()&&!AW.hentaiCity)void awLoadHentaiCity()});
     return;
   }
   if(!playing&&SWF_TAB==='downloads'){
