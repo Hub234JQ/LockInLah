@@ -16044,11 +16044,11 @@ function awOfficialEmbed(url){
   return {src:origin+'/embed/'+id,watch:origin+'/view_video.php?viewkey='+id};
 }
 const AW_EPORNER='https://www.eporner.com/';
-const AW_LIBRARY_SOURCES=[['eporner','p1'],['hentaicity','ggg1'],['jav','JAV (p1)']];
-const AW_BROWSE_SOURCES=[...AW_LIBRARY_SOURCES.slice(0,2),['hanime','Hanime']];
+const AW_LIBRARY_SOURCES=[['eporner','p1'],['hentaicity','ggg1'],['jav','Japanese (p1)']];
+const AW_BROWSE_SOURCES=AW_LIBRARY_SOURCES.slice(0,2);
 const AW_EPORNER_BATCH=100;
 const AW_EPORNER_CATEGORIES=[
-  ['all','All categories',''],['hentai','ggg','hentai'],['live','Live action',''],
+  ['all','All categories',''],['hentai','ggg2','hentai'],['live','Live action',''],
   ['jav','Japanese','jav'],['amateur','Amateur','amateur']
 ];
 const awEpornerCatalogs={eporner:{query:'',items:[],page:0}};
@@ -16206,7 +16206,7 @@ async function awLoadEpornerCatalog(source){
 
 const AW_HENTAICITY_HOME='https://www.hentaicity.com/';
 const AW_HENTAICITY_BATCH=25;
-const AW_HENTAICITY_GENRES={all:'All genres','3d':'3D',cartoon:'Cartoon',comics:'Comics',hentai:'Hentai',mature:'Mature',monster:'Monster'};
+const AW_HENTAICITY_GENRES={all:'All genres','3d':'3D',cartoon:'Cartoon',comics:'Comics',hentai:'ggg2',mature:'Mature',monster:'Monster'};
 const AW_HENTAICITY_RECENT=AW_HENTAICITY_HOME+'videos/straight/all-recent.html';
 const awLinkPageActive=()=>VIEW==='bonus-quiz'&&SWF_TAB==='watch';
 const awBrowsePageActive=()=>VIEW==='bonus-quiz'&&SWF_TAB==='link';
@@ -16298,7 +16298,7 @@ async function awLoadHentaiCity(more=false){
 
   }catch(error){
     state.error=error.message==='The hosted downloader is unavailable for this source.'
-      ?'Allow www.hentaicity.com in your hosted downloader to load this catalog.':error.message||'Could not load the ggg1 catalog.';
+      ?'Allow the ggg1 source in your hosted downloader to load this catalog.':error.message||'Could not load the ggg1 catalog.';
   }finally{
     state.loading=false;
     if(AW.hentaiCity===state){
@@ -21765,10 +21765,7 @@ function smartWatchPage(){
         `<button type="button" id="aw-browse-source-${key}" class="chip${key===source?' on':''}" role="tab"
           aria-controls="aw-browse-panel" aria-selected="${key===source}" tabindex="${key===source?0:-1}" data-source="${key}">${label}</button>`).join('')}</div>
       <div id="aw-browse-panel" role="tabpanel" aria-labelledby="aw-browse-source-${source}">
-        ${eporner?awEpornerCatalogHTML():source==='hentaicity'?awHentaiCityHTML():`<section class="zone">
-          <p>Hanime plays on its own site.</p>
-          <a class="btn" href="https://hanime.tv/" target="_blank" rel="noopener noreferrer">Browse Hanime ↗</a>
-        </section>`}
+        ${eporner?awEpornerCatalogHTML():awHentaiCityHTML()}
       </div></div>`;
     const sourceTabs=document.getElementById('aw-browse-source');
     const changeSource=next=>{
@@ -21790,13 +21787,11 @@ function smartWatchPage(){
       event.preventDefault();
       changeSource(AW_BROWSE_SOURCES[next][0]);
     };
-    if(source!=='hentaicity'){
+    if(eporner){
       awHentaiCityObserver?.disconnect();
       awUploadDateObserver?.disconnect();
-      if(eporner){
-        awBindEpornerCatalog();
-        if(!eporner.page&&!eporner.loading&&!eporner.error)void awLoadEpornerCatalog(source);
-      }
+      awBindEpornerCatalog();
+      if(!eporner.page&&!eporner.loading&&!eporner.error)void awLoadEpornerCatalog(source);
       window.scrollTo(0,awBrowseScroll);
     }else{
       awBindHentaiCityCatalog();
@@ -22108,7 +22103,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=166; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=167; // Keep in step with the app shell cache in sw.js.
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
 const UPD_AUTO_KEY='rq-auto-update-enabled';
 const updAutoOn=()=>ls.get(UPD_AUTO_KEY,false)===true;
