@@ -15962,6 +15962,12 @@ function awOfficialEmbed(url){
     const src='https://www.hentaicity.com/embed/'+id;
     return {src,watch:src};
   }
+  if(url.hostname==='www.eporner.com'){
+    const id=url.pathname.match(/^\/embed\/([a-z0-9]{5,32})\/?$/i)?.[1];
+    if(!id)return null;
+    const src=AW_EPORNER+'embed/'+id+'/';
+    return {src,watch:src};
+  }
   if(!['pornhub.com','www.pornhub.com'].includes(url.hostname))return null;
   const id=url.pathname==='/view_video.php'?url.searchParams.get('viewkey'):
     url.pathname.match(/^\/embed\/([a-z0-9]+)\/?$/i)?.[1];
@@ -15969,6 +15975,75 @@ function awOfficialEmbed(url){
   const origin='https://www.pornhub.com';
   return {src:origin+'/embed/'+id,watch:origin+'/view_video.php?viewkey='+id};
 }
+const AW_EPORNER='https://www.eporner.com/';
+const awEpornerCatalogs={eporner:{query:'',items:[],page:0},jav:{query:'',items:[],page:0}};
+function awEpornerImage(value){
+  const url=awWebUrl(value);
+  return url?.protocol==='https:'&&!url.port&&/^static(?:-[a-z0-9]+)*\.eporner\.com$/.test(url.hostname)?url.href:'';
+}
+function awEpornerCatalogHTML(){
+  const state=awEpornerCatalogs[AW.browseSource];
+  return `<section id="aw-eporner-catalog" class="zone" aria-busy="${!!state.loading}">
+    <form class="aw-hc-filters">
+      <input type="search" name="query" maxlength="100" aria-label="Search by title" placeholder="Search by title" value="${esc(state.query)}">
+      <button type="submit" class="btn">Search</button>
+    </form>
+    <p class="mut" role="status">${state.loading?'Loading videos…':state.error?'Could not load videos from Eporner.':state.items.length?state.items.length+' videos loaded':state.page?'No videos found.':''}</p>
+    <div class="aw-hc-grid">${state.items.map((item,index)=>`<button type="button" class="aw-fa-card aw-hc-card" data-eporner-video="${index}" aria-label="${esc(item.title)}">
+      <span class="aw-fa-th aw-hc-thumb">${item.image?`<img src="${esc(item.image)}" alt="" loading="lazy" referrerpolicy="no-referrer">`:''}${item.duration?`<span class="aw-fa-len">${esc(item.duration)}</span>`:''}</span>
+      <b>${esc(item.title)}</b></button>`).join('')}</div>
+    ${!state.loading&&(state.error||state.page<state.totalPages)?`<button type="button" class="chip" data-eporner-more>${state.error?'Retry':'Load more'}</button>`:''}
+  </section>`;
+}
+function awBindEpornerCatalog(){
+  const section=document.getElementById('aw-eporner-catalog');
+  const source=AW.browseSource,state=awEpornerCatalogs[source];
+  section.querySelector('form').onsubmit=event=>{
+    event.preventDefault();
+    const query=event.currentTarget.elements.query.value.trim();
+    awEpornerCatalogs[source]={query,items:[],page:0};
+    void awLoadEpornerCatalog(source);
+  };
+  section.querySelector('[data-eporner-more]')?.addEventListener('click',()=>void awLoadEpornerCatalog(source));
+  section.addEventListener('click',event=>{
+    const card=event.target.closest('[data-eporner-video]');
+    if(card)awOpenWatchVideo(state.items[Number(card.dataset.epornerVideo)]);
+  });
+}
+async function awLoadEpornerCatalog(source){
+  const state=awEpornerCatalogs[source];
+  if(state.loading)return;
+  function redraw(){
+    const section=document.getElementById('aw-eporner-catalog');
+    if(!section||AW.browseSource!==source||awEpornerCatalogs[source]!==state)return;
+    section.outerHTML=awEpornerCatalogHTML();
+    awBindEpornerCatalog();
+  }
+  state.loading=true;
+  state.error=false;
+  redraw();
+  try{
+    const url=new URL('api/v2/video/search/',AW_EPORNER);
+    const query=source==='jav'?['jav',state.query].filter(Boolean).join(' '):state.query||'all';
+    url.search=new URLSearchParams({query,page:state.page+1,per_page:25,order:'latest',format:'json'});
+    const response=await fetch(url,{credentials:'omit',signal:AbortSignal.timeout(12000)});
+    if(!response.ok)throw new Error('Eporner search failed');
+    const data=await response.json();
+    const seen=new Set(state.items.map(item=>item.url));
+    for(const video of data.videos){
+      if(typeof video.id!=='string'||!/^[a-z0-9]{5,32}$/i.test(video.id)||typeof video.title!=='string'||!video.title.trim())continue;
+      const url=AW_EPORNER+'embed/'+video.id+'/';
+      if(seen.has(url))continue;
+      seen.add(url);
+      state.items.push({title:video.title.trim().slice(0,160),url,image:awEpornerImage(video.default_thumb?.src),
+        duration:Number.isFinite(video.length_sec)&&video.length_sec>0?awFmt(video.length_sec):''});
+    }
+    state.page++;
+    state.totalPages=Number(data.total_pages)||0;
+  }catch{state.error=true}
+  finally{state.loading=false;redraw()}
+}
+
 const AW_HENTAICITY_HOME='https://www.hentaicity.com/';
 const AW_HENTAICITY_BATCH=25;
 const AW_HENTAICITY_GENRES={all:'All genres','3d':'3D',cartoon:'Cartoon',comics:'Comics',hentai:'Hentai',mature:'Mature',monster:'Monster'};
@@ -16226,6 +16301,7 @@ function awSeriesEpisode(title){
   return {name,key:name.normalize('NFKC').toLowerCase().replace(/[\s._-]+/g,' '),number:Number(match[2])};
 }
 function awWatchEpisodes(){
+  if(AW.videoInput?.startsWith(AW_EPORNER))return [];
   const selected=awBrowseSelection();
   const series=awSeriesEpisode(selected?.title);
   if(!series)return [];
@@ -16238,6 +16314,7 @@ function awWatchEpisodes(){
   return [...found.values()].sort((a,b)=>a.number-b.number);
 }
 function awWatchQueue(){
+  if(AW.videoInput?.startsWith(AW_EPORNER))return [];
   const catalog=AW.hentaiCity?.items||[];
   const episodes=awWatchEpisodes();
   return episodes.length>1?episodes:catalog;
@@ -16255,6 +16332,7 @@ function awWatchEpisodesHTML(){
   </section>`;
 }
 async function awFindWatchEpisodes(){
+  if(AW.videoInput?.startsWith(AW_EPORNER))return;
   const series=awSeriesEpisode(awBrowseSelection()?.title);
   if(!series||!AW.streamUrl||awEpisodeSearches.has(series.key))return;
   const entry={items:[],done:false};
@@ -17144,11 +17222,11 @@ let awFavoriteSync;
 const awFavoriteImages=new Map();
 function awFavoriteRows(rows){
   return Array.isArray(rows)?rows.filter(row=>typeof row?.title==='string'&&
-    awOfficialEmbed(awWebUrl(row.url))?.src===row.url&&row.url.startsWith(AW_HENTAICITY_HOME+'embed/')):[];
+    awOfficialEmbed(awWebUrl(row.url))?.src===row.url&&(row.url.startsWith(AW_HENTAICITY_HOME+'embed/')||row.url.startsWith(AW_EPORNER+'embed/'))):[];
 }
 function awFavoriteImage(value){
   const url=awWebUrl(value);
-  return url?.protocol==='https:'&&!url.port&&/^cdn\d+\.images\.hentaicity\.com$/.test(url.hostname)?url.href:'';
+  return url?.protocol==='https:'&&!url.port&&/^cdn\d+\.images\.hentaicity\.com$/.test(url.hostname)?url.href:awEpornerImage(value);
 }
 function awFavoriteRecord(item){
   return {url:item.url,title:item.title.slice(0,160),duration:item.duration||'',
@@ -17311,7 +17389,7 @@ async function awFillFavoriteImages(){
   try{
     for(const row of awFavorites()){
       if(!document.getElementById('aw-favorites'))break;
-      if(row.image||awFavoriteImages.has(row.url))continue;
+      if(row.image||row.url.startsWith(AW_EPORNER)||awFavoriteImages.has(row.url))continue;
       awFavoriteImages.set(row.url,'');
       const parse=html=>awFavoriteImage(html.match(/\bimage:\s*['"](https:\/\/[^'"\s]+)['"]/)?.[1]);
       try{
@@ -21515,20 +21593,40 @@ function smartWatchPage(){
   if(SWF_TAB==='watch'&&!canWatch)SWF_TAB='link';
   const tabs=playing?'':`<div class="set-tabs" role="tablist" aria-label="Smart Watch Folder">${[['link','Browse'],...(canWatch?[['watch','Watch']]:[]),['library','Library'],['folder','Folder'],['downloads','Settings']].map(([k,l])=>`<button type="button" class="chip${SWF_TAB===k?' on':''}" role="tab" aria-selected="${SWF_TAB===k}" data-a="swf-tab" data-v="${k}">${l}</button>`).join('')}</div><div class="gap"></div>`;
   if(!playing&&SWF_TAB==='link'){
-    app.innerHTML=`<div class="dashboard-head"><h2>Smart Watch Folder</h2></div>${tabs}<div class="aw-shell">${awHentaiCityHTML()}</div>`;
-    awBindHentaiCityCatalog();
-    if(!AW.hentaiCity)queueMicrotask(()=>{if(awBrowsePageActive()&&!AW.hentaiCity)void awLoadHentaiCity()});
-    else window.scrollTo(0,awBrowseScroll);
+    const source=AW.browseSource||'hentaicity';
+    const eporner=awEpornerCatalogs[source];
+    app.innerHTML=`<div class="dashboard-head"><h2>Smart Watch Folder</h2></div>${tabs}<div class="aw-shell">
+      <select id="aw-browse-source" aria-label="Video source">${[['hentaicity','HentaiCity'],['eporner','Eporner'],['jav','JAV (Eporner)']].map(([key,label])=>
+        `<option value="${key}"${key===source?' selected':''}>${label}</option>`).join('')}</select>
+      ${eporner?awEpornerCatalogHTML():awHentaiCityHTML()}</div>`;
+    document.getElementById('aw-browse-source').onchange=event=>{
+      AW.browseSource=event.target.value;
+      awBrowseScroll=0;
+      smartWatchPage();
+      document.getElementById('aw-browse-source')?.focus({preventScroll:true});
+    };
+    if(eporner){
+      awHentaiCityObserver?.disconnect();
+      awUploadDateObserver?.disconnect();
+      awBindEpornerCatalog();
+      if(!eporner.page&&!eporner.loading&&!eporner.error)void awLoadEpornerCatalog(source);
+      window.scrollTo(0,awBrowseScroll);
+    }else{
+      awBindHentaiCityCatalog();
+      if(!AW.hentaiCity)queueMicrotask(()=>{if(document.getElementById('aw-hc-catalog')&&!AW.hentaiCity)void awLoadHentaiCity()});
+      else window.scrollTo(0,awBrowseScroll);
+    }
     return;
   }
   if(!playing&&SWF_TAB==='watch'){
     awRememberWatch();
-    const downloadSource=awDownloadUrl(AW.providerWatch||AW.videoInput);
+    const downloadSource=AW.videoInput.startsWith(AW_EPORNER)?'':awDownloadUrl(AW.providerWatch||AW.videoInput);
     app.innerHTML=`<div class="dashboard-head"><h2>Smart Watch Folder</h2></div>${tabs}<div class="aw-shell">
       <section class="zone">
         ${awPlaybackStatusHTML()}${awPlayerHTML()}
         ${['episode','embed'].includes(AW.streamMode)&&AW.streamUrl?`<button type="button" class="chip aw-float-button" id="aw-link-float" aria-controls="aw-link-player" aria-pressed="false">Floating player</button>`:''}
         ${awFavoriteButton()}
+        ${AW.streamUrl.startsWith(AW_EPORNER)?`<a class="chip" href="${esc(AW.streamUrl)}" target="_blank" rel="noopener noreferrer">Open Eporner player</a>`:''}
         ${downloadSource?`<details class="aw-more" id="aw-link-download"><summary>Download video</summary>${awDownloadFormHTML(downloadSource)}</details>`:''}
       </section>
       <div id="aw-watch-episodes">${awWatchEpisodesHTML()}</div>
@@ -21814,7 +21912,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=154; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=155; // Keep in step with the app shell cache in sw.js.
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
 const UPD_AUTO_KEY='rq-auto-update-enabled';
 const updAutoOn=()=>ls.get(UPD_AUTO_KEY,false)===true;
