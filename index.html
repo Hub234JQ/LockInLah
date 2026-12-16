@@ -16063,12 +16063,6 @@ function awOfficialEmbed(url){
     const src=AW_EPORNER+'embed/'+id+'/';
     return {src,watch:AW_EPORNER+'video-'+id+'/'};
   }
-  if(['hentai4k.com','www.hentai4k.com'].includes(url.hostname)){
-    const id=(url.pathname.match(/^\/embed\/(\d{1,12})\/?$/)||
-      url.pathname.match(/^\/video\/(\d{1,12})\/[a-z0-9-]+\/?$/i))?.[1];
-    if(!id)return null;
-    return {src:AW_GGG3+'embed/'+id+'/',watch:url.href};
-  }
   if(!['pornhub.com','www.pornhub.com'].includes(url.hostname))return null;
   const id=url.pathname==='/view_video.php'?url.searchParams.get('viewkey'):
     url.pathname.match(/^\/embed\/([a-z0-9]+)\/?$/i)?.[1];
@@ -16077,9 +16071,8 @@ function awOfficialEmbed(url){
   return {src:origin+'/embed/'+id,watch:origin+'/view_video.php?viewkey='+id};
 }
 const AW_EPORNER='https://www.eporner.com/';
-const AW_GGG3='https://hentai4k.com/';
 const AW_LIBRARY_SOURCES=[['eporner','p1'],['hentaicity','ggg1'],['jav','Japanese (p1)']];
-const AW_BROWSE_SOURCES=[...AW_LIBRARY_SOURCES.slice(0,2),['ggg3','ggg3']];
+const AW_BROWSE_SOURCES=AW_LIBRARY_SOURCES.slice(0,2);
 const AW_EPORNER_BATCH=100;
 const AW_EPORNER_CATEGORIES=[
   ['all','All categories',''],['hentai','ggg2','hentai'],['live','Live action',''],
@@ -21908,13 +21901,7 @@ function smartWatchPage(){
         `<button type="button" id="aw-browse-source-${key}" class="chip${key===source?' on':''}" role="tab"
           aria-controls="aw-browse-panel" aria-selected="${key===source}" tabindex="${key===source?0:-1}" data-source="${key}">${esc(sourceDisplayLabel("watch",owner,key,label))}</button>`).join('')}</div>
       <div id="aw-browse-panel" role="tabpanel" aria-labelledby="aw-browse-source-${source}">
-        ${eporner?awEpornerCatalogHTML():source==='hentaicity'?awHentaiCityHTML():`<section class="zone">
-          <form id="aw-ggg3-form" class="aw-hc-filters">
-            <input name="video" type="url" aria-label="ggg3 video link" placeholder="Paste a ggg3 video link" required>
-            <button type="submit" class="btn">Play in Watch</button>
-          </form>
-          <p id="aw-ggg3-status" class="mut" role="status"></p>
-        </section>`}
+        ${eporner?awEpornerCatalogHTML():awHentaiCityHTML()}
       </div></div>`;
     const sourceTabs=document.getElementById('aw-browse-source');
     const changeSource=next=>{
@@ -21936,23 +21923,11 @@ function smartWatchPage(){
       event.preventDefault();
       changeSource(AW_BROWSE_SOURCES[next][0]);
     };
-    if(source!=='hentaicity'){
+    if(eporner){
       awHentaiCityObserver?.disconnect();
       awUploadDateObserver?.disconnect();
-      if(eporner){
-        awBindEpornerCatalog();
-        if(!eporner.page&&!eporner.loading&&!eporner.error)void awLoadEpornerCatalog(source);
-      }else document.getElementById('aw-ggg3-form').onsubmit=event=>{
-        event.preventDefault();
-        const embed=awOfficialEmbed(awWebUrl(event.currentTarget.elements.video.value.trim()));
-        if(!embed?.src.startsWith(AW_GGG3)){
-          document.getElementById('aw-ggg3-status').textContent='Enter a ggg3 video or embed link.';
-          return;
-        }
-        SWF_TAB='watch';
-        awPlayVideoInput(embed.src);
-        window.scrollTo(0,0);
-      };
+      awBindEpornerCatalog();
+      if(!eporner.page&&!eporner.loading&&!eporner.error)void awLoadEpornerCatalog(source);
       window.scrollTo(0,awBrowseScroll);
     }else{
       awBindHentaiCityCatalog();
@@ -21964,7 +21939,7 @@ function smartWatchPage(){
   if(!playing&&SWF_TAB==='watch'){
     awRememberWatch();
     const epornerWatch=AW.videoInput.startsWith(AW_EPORNER)?awOfficialEmbed(awWebUrl(AW.videoInput))?.watch:'';
-    const downloadSource=epornerWatch||AW.videoInput.startsWith(AW_GGG3)?'':awDownloadUrl(AW.providerWatch||AW.videoInput);
+    const downloadSource=epornerWatch?'':awDownloadUrl(AW.providerWatch||AW.videoInput);
     app.innerHTML=`<div class="dashboard-head"><h2>Smart Watch Folder</h2></div>${tabs}<div class="aw-shell">
       <section class="zone">
         ${awPlaybackStatusHTML()}${awWatchIsLoading()&&!AW.streamUrl?awWatchLoadingHTML(true):awPlayerHTML()}
@@ -22266,7 +22241,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=168; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=169; // Keep in step with the app shell cache in sw.js.
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
 const UPD_AUTO_KEY='rq-auto-update-enabled';
 const updAutoOn=()=>ls.get(UPD_AUTO_KEY,false)===true;
