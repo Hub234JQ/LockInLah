@@ -15682,7 +15682,14 @@ function awRenderEpisodePlayer(){
   void next();
 }
 function awOfficialEmbed(url){
-  if(url?.protocol!=='https:'||url.port||!['pornhub.com','www.pornhub.com'].includes(url.hostname))return null;
+  if(url?.protocol!=='https:'||url.port)return null;
+  if(['hentaicity.com','www.hentaicity.com'].includes(url.hostname)){
+    const id=url.pathname.match(/^\/embed\/([a-z0-9]{5,64})\/?$/i)?.[1];
+    if(!id)return null;
+    const src='https://www.hentaicity.com/embed/'+id;
+    return {src,watch:src};
+  }
+  if(!['pornhub.com','www.pornhub.com'].includes(url.hostname))return null;
   const id=url.pathname==='/view_video.php'?url.searchParams.get('viewkey'):
     url.pathname.match(/^\/embed\/([a-z0-9]+)\/?$/i)?.[1];
   if(!id||!/^[a-z0-9]{5,64}$/i.test(id))return null;
@@ -15712,7 +15719,7 @@ function awPlayVideoInput(value){
   }else if(awProviderPage(url)){
     AW.streamMode='provider-page';AW.streamUrl=url.href;
   }else{
-    AW.streamMode='episode';AW.playErr='Enter a YouTube, Pornhub, FANZA or DLsite link, or a direct MP4, WebM or HLS link.';
+    AW.streamMode='episode';AW.playErr='Enter a YouTube, Pornhub, FANZA or DLsite link, a HentaiCity embed link, or a direct MP4, WebM or HLS link.';
   }
   animeWatchPage();
 }
