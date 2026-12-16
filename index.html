@@ -1886,7 +1886,7 @@ body.chat-open #menufab:not(.open){z-index:40}
 .ai-today-ring.ai-hdr-ring .svi{width:14px;height:14px;margin:0}
 .ai-today-ring .svi{width:20px;height:20px;margin:0}
 .chatpanel .chreset{flex:none;display:inline-flex;align-items:center;gap:5px;min-height:28px;padding:2px 10px;font-size:12px;color:var(--mut);margin-left:auto}.chatpanel .chreset:hover{color:var(--co)}.chatpanel .chreset .svi{width:14px;height:14px;margin:0}
-.chatpanel .chlatest{position:absolute;right:12px;top:var(--jump-top,56px);z-index:3;width:36px;height:36px;min-height:36px;padding:0;border-radius:50%;font-size:18px;display:grid;place-items:center;box-shadow:0 2px 8px rgba(0,0,0,.35)}
+.chatpanel .chlatest{position:absolute;right:12px;bottom:calc(var(--chat-footer,64px) + 10px);z-index:3;width:36px;height:36px;min-height:36px;padding:0;border-radius:50%;font-size:18px;display:grid;place-items:center;box-shadow:0 2px 8px rgba(0,0,0,.35)}
 .chatpanel .chlatest[hidden]{display:none}
 .chatpanel .ch-prompts{display:flex;gap:6px;overflow-x:auto;flex:none;padding:6px 10px;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,#000 88%,transparent);mask-image:linear-gradient(90deg,#000 88%,transparent);background:var(--zone)}.chatpanel .ch-prompts::-webkit-scrollbar{display:none}
 .chatpanel .ch-prompts>*{background:var(--bg);flex:none;white-space:nowrap;min-height:32px;padding:4px 12px;font-size:13px}.chatpanel .ch-prompts>*:last-child{margin-right:24px}
@@ -5814,8 +5814,9 @@ function combinedChat(){
 function updateChatJump(){
   const body=document.getElementById('chatbody'),jump=document.getElementById('chlatest');
   if(!body||!jump)return;
-  const footer=body.parentElement.querySelector('.chf'),prompts=document.getElementById('ch-prompts');
-  jump.style.setProperty('--chat-footer',(footer.offsetHeight+prompts.offsetHeight)+'px');jump.style.setProperty('--jump-top',(body.offsetTop+8)+'px');
+  const pan=body.parentElement;
+  const below=Math.max(0,(pan?.clientHeight||0)-(body.offsetTop+body.clientHeight));
+  jump.style.setProperty('--chat-footer',below+'px');
   jump.hidden=!body.clientHeight||body.scrollHeight-body.clientHeight-body.scrollTop<=8;
 }
 function drawChat(){const box=document.getElementById('askmsgs');if(!box)return;const cb=document.getElementById('chatbody'),st=cb.scrollTop;box.innerHTML='';
