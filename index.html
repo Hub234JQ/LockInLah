@@ -15818,25 +15818,16 @@ async function awLoadHentaiCity(more=false){
     {loading:true,items:[],pending:[],next:initial,error:''};
   awUpdateHentaiCityCatalog();
   try{
-    const config=await awHostedConfigReady();
-    let useHost=false;
-    async function readCatalog(url){
-      if(!useHost){
-        try{
-          const response=await awBrowserResponse(url,AbortSignal.timeout(4000));
-          if(!awSiteUrl(response.url||url,AW_HENTAICITY_HOME))throw new Error();
-          const page=await awReadBrowserPage(response);
-          const items=awHentaiCityItems(page);
-          if(items.length)return {page,items};
-        }catch{}
-        useHost=true;
-      }
-      if(!config?.endpoint||!config.token)throw new Error('Connect the hosted downloader in Smart Watch Folder → Settings to load this catalog.');
-      const result=await awHostedRequest(config,'/site-page',{url},AbortSignal.timeout(20000));
-      if(typeof result?.html!=='string'||!awSiteUrl(result.url,AW_HENTAICITY_HOME))throw new Error('HentaiCity did not return a catalog page.');
-      const page=awParsePage(result.html);
+    const readCatalog=url=>awReadProviderPage(url,20000,async response=>{
+      if(!awSiteUrl(response.url||url,AW_HENTAICITY_HOME))throw new Error('Invalid catalog page.');
+      const page=await awReadBrowserPage(response);
+      const items=awHentaiCityItems(page);
+      if(!items.length)throw new Error('No listings found in the browser response.');
+      return {page,items};
+    },html=>{
+      const page=awParsePage(html);
       return {page,items:awHentaiCityItems(page)};
-    }
+    });
     const known=new Set([...state.items,...state.pending].map(item=>item.url));
     const visited=new Set();
     while(state.pending.length<AW_HENTAICITY_BATCH&&state.next){
@@ -15890,7 +15881,7 @@ function awHentaiCityHTML(){
     </section>`:''}
     ${state?.items.length?`<div class="mg-sec-h"><h3>${query?'Search results':'Videos'}</h3><span class="mut" role="status">${state.items.length} videos loaded${state.loading?' · Loading more…':''}</span></div>`:!state||state.loading?'<p class="mut" role="status">Loading HentaiCity…</p>':query&&!state?.error?'<p class="mut" role="status">No titles matched your search.</p>':''}
     ${state?.items.length?`<div class="aw-hc-grid">${state.items.map((item,index)=>`<button type="button" class="aw-fa-card aw-hc-card" data-a="aw-hc-play" data-v="${index}" aria-pressed="${item.url===selected}" aria-label="${esc(item.title)}" title="${esc(item.title)}">
-      <span class="aw-fa-th aw-hc-thumb" aria-hidden="true">${item.image?`<img src="${esc(item.image)}" alt="" loading="lazy" referrerpolicy="no-referrer">`:'▶'}</span>
+      <span class="aw-fa-th aw-hc-thumb" aria-hidden="true">${item.image?`<img src="${esc(item.image)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">`:'▶'}</span>
       <b>${esc(item.title)}</b><span class="mut">HentaiCity</span></button>`).join('')}</div>`:''}
     ${state?.error?`<p class="mut" role="status">${esc(state.error)}</p>`:''}
     ${state?.error?`<button type="button" class="chip" data-a="${state.next||state.pending.length?'aw-hc-more':'aw-hc-load'}">Retry catalog</button>`:''}
@@ -15936,6 +15927,26 @@ function awProviderPage(url){
     return {name:'FANZA',url:url.href,message:'FANZA playback uses its own player and depends on regional availability.'};
   return null;
 }
+async function awReadProviderPage(url,hostTimeout,readBrowser,readHosted){
+  const saved=awHostedConfig();
+  const readDirect=async()=>readBrowser(await awBrowserResponse(url,AbortSignal.timeout(4000)));
+  const readHost=async config=>{
+    const result=await awHostedRequest(config,'/site-page',{url},AbortSignal.timeout(hostTimeout));
+    if(typeof result?.html!=='string'||!awSiteUrl(result.url,url))throw new Error('The hosted downloader returned an invalid provider page.');
+    return readHosted(result.html);
+  };
+  if(saved?.endpoint&&saved.token){
+    try{return await readHost(saved)}
+    catch(hostError){
+      try{return await readDirect()}catch{throw hostError}
+    }
+  }
+  const ready=awHostedConfigReady();
+  try{return await readDirect()}catch{}
+  const config=await ready;
+  if(!config?.endpoint||!config.token)throw new Error('Connect the hosted downloader in Smart Watch Folder → Settings to load this source.');
+  return readHost(config);
+}
 async function awPlayHentaiCity(embed){
   const request=AW.playRequest;
   const inSmartWatch=awLinkPageActive();
@@ -15943,22 +15954,18 @@ async function awPlayHentaiCity(embed){
   AW.streamMode='episode';
   AW.playErr='Loading the provider stream…';
   awRedrawPlayback();
+  if(!document.createElement('video').canPlayType('application/vnd.apple.mpegurl'))void awLoadHls();
   try{
-    let html;
-    try{
-      const response=await awBrowserResponse(embed.src,AbortSignal.timeout(4000));
-      html=await new Blob(await awReadLimited(response,2*1024*1024,'The player page was too large.')).text();
-    }catch{
-      const config=await awHostedConfigReady();
-      if(!config?.endpoint||!config.token)throw new Error('A hosted downloader connection is required.');
-      const result=await awHostedRequest(config,'/site-page',{url:embed.src},AbortSignal.timeout(15000));
-      if(!awSiteUrl(result?.url,embed.src)||typeof result?.html!=='string')throw new Error('The provider player page was unavailable.');
-      html=result.html;
+    function parsePlayer(html){
+      const match=html.match(/\bfile:\s*("(?:[^"\\]|\\.)*")/);
+      const stream=match&&awHentaiCityMediaUrl(JSON.parse(match[1]));
+      if(!stream?.pathname.endsWith('.m3u8'))throw new Error('No supported playlist was published.');
+      return {html,stream};
     }
-    const match=html.match(/\bfile:\s*("(?:[^"\\]|\\.)*")/);
-    const stream=match&&awWebUrl(JSON.parse(match[1]));
-    if(stream?.protocol!=='https:'||stream.port||stream.hostname!=='hls.hentaicity.com'||!stream.pathname.endsWith('.m3u8'))
-      throw new Error('No supported playlist was published.');
+    const {html,stream}=await awReadProviderPage(embed.src,15000,async response=>{
+      const bytes=await awReadLimited(response,2*1024*1024,'The player page was too large.');
+      return parsePlayer(await new Blob(bytes).text());
+    },parsePlayer);
     if(!current())return;
     AW.streamUrl=stream.href;
     const watch=awWebUrl(html.match(/\blink:\s*"(https:\/\/www\.hentaicity\.com\/video\/[^"\s]+)"/)?.[1]);
