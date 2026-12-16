@@ -1768,6 +1768,13 @@ body.chat-open #menufab:not(.open){z-index:40}
 .aw-episode-options h3,.media-directory h3,.media-directory p{margin:0}
 .aw-episode-options summary{cursor:pointer;margin-bottom:6px}
 .aw-shell #aw-playback-status{margin:0}
+.aw-library-folders{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,160px),1fr));gap:10px;margin-block:14px 22px}
+.aw-library-folder.chip{display:flex;align-items:center;gap:10px;min-height:64px;text-align:start}
+.aw-library-folder svg{width:24px;height:24px;flex:none}
+.aw-library-folder span,.aw-library-folder b{min-width:0;overflow-wrap:anywhere}
+.aw-library-folder small{display:block;margin-top:3px}
+.aw-library-path{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-bottom:12px}
+.aw-library-path b{overflow-wrap:anywhere}
 .aw-watch-title{margin:14px 0 0;line-height:1.35;overflow-wrap:anywhere}
 .aw-watch-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;margin-top:12px}
 .aw-watch-navigation{display:flex;gap:8px;margin-inline-end:auto}
@@ -17596,34 +17603,45 @@ function awWatchFavoriteSync(owner){
     void sync.update().catch(()=>{if(awFavoriteSync===sync){sync.failed=true;sync.loading=false;awRefreshFavorites()}});
   return sync;
 }
-function awVisibleLibraryRows(favorites){
-  const history=AW.smartLibraryTab==='history',folder=AW.smartLibraryFolder||'';
+function awVisibleLibraryRows(favorites,folder=AW.smartLibraryFolder||''){
+  const history=AW.smartLibraryTab==='history';
   const query=(AW.smartLibraryQuery||'').trim().toLowerCase();
   const source=history?awWatchHistory():favorites;
   const provider=AW.smartLibrarySource||'all';
   const rows=source.filter(row=>(provider==='all'||(row.url.startsWith(AW_EPORNER)?'eporner':'hentaicity')===provider)&&
     (!query||row.title.toLowerCase().includes(query))&&
-    (history||!folder||(folder===':'?!row.folder:row.folder===folder)));
+    (history||(folder?row.folder===folder:query||!row.folder)));
   if(!history&&AW.smartLibrarySort==='title')rows.sort((a,b)=>a.title.localeCompare(b.title));
   return rows;
 }
 function awFavoriteLibraryHTML(favorites){
   const sync=awFavoriteSync,history=AW.smartLibraryTab==='history';
-  const folders=awFavoriteFolders(),folder=AW.smartLibraryFolder||'';
-  const rows=awVisibleLibraryRows(favorites),provider=AW.smartLibrarySource||'all';
-  const choices=(selected,filter=false)=>`${filter?`<option value=""${!selected?' selected':''}>All folders</option>`:''}
-    <option value="${filter?':':''}"${(filter?selected===':':!selected)?' selected':''}>${filter||selected?'Unfiled':'Move to folder'}</option>
+  const folders=[...new Set([...awFavoriteFolders(),...favorites.map(row=>row.folder).filter(Boolean)])]
+    .sort((a,b)=>a.localeCompare(b));
+  const folder=folders.includes(AW.smartLibraryFolder)?AW.smartLibraryFolder:'';
+  const query=(AW.smartLibraryQuery||'').trim();
+  const rows=awVisibleLibraryRows(favorites,folder),provider=AW.smartLibrarySource||'all';
+  const choices=selected=>`<option value=""${!selected?' selected':''}>${selected?'Unfiled':'Move to folder'}</option>
     ${folders.map(name=>`<option value="${esc(name)}"${selected===name?' selected':''}>${esc(name)}</option>`).join('')}`;
+  const folderGrid=!history&&!folder&&folders.length?`<div class="aw-library-folders" aria-label="Folders">
+    ${folders.map(name=>{
+      const count=awVisibleLibraryRows(favorites,name).length;
+      return `<button type="button" class="chip aw-library-folder" data-a="aw-library-open-folder" data-v="${esc(name)}">
+        ${ic('folder')}<span><b>${esc(name)}</b><small class="mut">${count} ${count===1?'video':'videos'}</small></span>
+      </button>`;
+    }).join('')}</div>`:'';
   return `<section class="zone" id="aw-favorites">
     ${awLibraryTabs('aw-smart-library-tab',AW.smartLibraryTab,'Smart Watch Library views')}
     <div class="set-tabs" role="tablist" aria-label="Video sources">${[['all','All'],...AW_LIBRARY_SOURCES].map(([key,label])=>
       `<button type="button" class="chip${key===provider?' on':''}" role="tab" aria-selected="${key===provider}" data-a="aw-smart-library-source" data-v="${key}">${esc(sourceDisplayLabel("watch",bonusQuizOwner(),key,label))}</button>`).join('')}</div>
     <div class="gap"></div>
-    <div class="mg-sec-h"><h3>${history?'Watch history':'Favorite videos'}</h3><span class="mut">${rows.length}${history?' in history':' shown'}</span></div>
+    ${!history&&folder?`<nav class="aw-library-path" aria-label="Folder path"><button type="button" class="chip" data-a="aw-library-open-folder" data-v="">All folders</button><span aria-hidden="true">›</span><b aria-current="page">${esc(folder)}</b></nav>`:''}
     <div class="aw-hc-filters"><input type="search" id="aw-library-search" aria-label="Search ${history?'history':'Library'}" placeholder="Search by title" value="${esc(AW.smartLibraryQuery||'')}">
-      ${history?'':`<select id="aw-library-folder" aria-label="Filter by folder">${choices(folder,true)}</select>
-        <select id="aw-library-sort" aria-label="Sort Library"><option value="recent">Recently saved</option><option value="title"${AW.smartLibrarySort==='title'?' selected':''}>Title A–Z</option></select>`}</div>
+      ${history?'':`<select id="aw-library-sort" aria-label="Sort Library"><option value="recent">Recently saved</option><option value="title"${AW.smartLibrarySort==='title'?' selected':''}>Title A–Z</option></select>`}</div>
     ${history?'':`<form id="aw-create-library-folder" class="aw-hc-filters"><input name="folder" aria-label="New folder name" placeholder="New folder name" maxlength="60" value="${esc(AW.smartLibraryFolderDraft||'')}" required><button class="chip" type="submit">Create folder</button></form>`}
+    ${folderGrid}
+    <div class="mg-sec-h"><h3>${history?'Watch history':folder?esc(folder):query?'Search results':'Unfiled'}</h3>
+      <span class="mut">${rows.length} ${rows.length===1?'video':'videos'}</span></div>
     ${rows.length?`<div class="aw-hc-grid">${rows.map(row=>{
       const image=awFavoriteImage(row.image)||awFavoriteImages.get(row.url);
       return `<div class="aw-favorite-card">
@@ -17641,8 +17659,7 @@ function awBindFavoriteLibrary(){
   const panel=document.getElementById('aw-favorites');
   if(!panel)return;
   panel.querySelector('#aw-library-search').oninput=event=>{AW.smartLibraryQuery=event.target.value;awRefreshFavorites()};
-  const folder=panel.querySelector('#aw-library-folder'),sort=panel.querySelector('#aw-library-sort');
-  if(folder)folder.onchange=()=>{AW.smartLibraryFolder=folder.value;awRefreshFavorites()};
+  const sort=panel.querySelector('#aw-library-sort');
   if(sort)sort.onchange=()=>{AW.smartLibrarySort=sort.value;awRefreshFavorites()};
   const form=panel.querySelector('#aw-create-library-folder');
   async function update(change){
@@ -18204,6 +18221,12 @@ function awAction(a,b){
   if((a==='aw-hc-load'||a==='aw-hc-more')&&awBrowsePageActive()){void awLoadHentaiCity(a==='aw-hc-more');return}
   if(a==='aw-smart-library-tab'&&VIEW==='bonus-quiz'&&SWF_TAB==='library'){
     AW.smartLibraryTab=v==='history'?'history':'library';AW.smartLibraryQuery='';awRefreshFavorites();return;
+  }
+  if(a==='aw-library-open-folder'&&VIEW==='bonus-quiz'&&SWF_TAB==='library'&&AW.smartLibraryTab!=='history'){
+    AW.smartLibraryFolder=v;
+    awRefreshFavorites();
+    (document.querySelector('.aw-library-path button')||document.getElementById('aw-library-search'))?.focus({preventScroll:true});
+    return;
   }
   if(a==='aw-smart-library-source'&&VIEW==='bonus-quiz'&&SWF_TAB==='library'){
     if(v==='all'||AW_LIBRARY_SOURCES.some(([key])=>key===v)){
@@ -22252,7 +22275,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=170; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=171; // Keep in step with the app shell cache in sw.js.
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
 const UPD_AUTO_KEY='rq-auto-update-enabled';
 const updAutoOn=()=>ls.get(UPD_AUTO_KEY,false)===true;
