@@ -15421,7 +15421,8 @@ let awPosSaved=0;
 let awPosLive=null;const AWC={t:0,d:0,state:1,vol:100,muted:false,drag:false,cc:true};
 function awYtCmd(func,args){const f=document.getElementById('aw-yt-frame');try{f?.contentWindow.postMessage(JSON.stringify({event:'command',func,args:args||[]}),'*')}catch{}}
 let awControlsIdleTimer;
-function awRevealFullscreenControls(){
+const AW_CONTROLS_IDLE_MS=1000;
+function awRevealFullscreenControls(event){
   clearTimeout(awControlsIdleTimer);
   const player=document.getElementById('aw-pwrap');
   if(!player)return;
@@ -15429,13 +15430,13 @@ function awRevealFullscreenControls(){
   if(document.fullscreenElement!==player||!player.classList.contains('aw-own')||AWC.state!==1)return;
   awControlsIdleTimer=setTimeout(()=>{
     if(document.fullscreenElement!==player||AWC.state!==1||AWC.drag||
-       (matchMedia('(hover: hover)').matches&&player.querySelector('.aw-ctl:hover')))return;
+       (event?.type!=='click'&&event?.type!=='keydown'&&matchMedia('(hover: hover)').matches&&player.querySelector('.aw-ctl:hover')))return;
     player.classList.add('aw-controls-idle');
-  },2500);
+  },AW_CONTROLS_IDLE_MS);
 }
 document.addEventListener('fullscreenchange',awRevealFullscreenControls);
-document.addEventListener('keydown',()=>{
-  if(document.fullscreenElement?.classList.contains('aw-own'))awRevealFullscreenControls();
+document.addEventListener('keydown',event=>{
+  if(document.fullscreenElement?.classList.contains('aw-own'))awRevealFullscreenControls(event);
 });
 function awCtlUpdate(info){
   const previousState=AWC.state;
@@ -15487,8 +15488,12 @@ function awBindCtl(){
   $('aw-c-play').onclick=toggle;
   surface.onclick=event=>{if(revealTap&&event.detail){revealTap=false;return}toggle()};
   surface.ondblclick=()=>$('aw-c-full').click();
-  $('aw-c-back').onclick=()=>awSeekBy(-10);
-  $('aw-c-fwd').onclick=()=>awSeekBy(10);
+  const skip=(seconds,event)=>{
+    awSeekBy(seconds);
+    awRevealFullscreenControls(event);
+  };
+  $('aw-c-back').onclick=event=>skip(-10,event);
+  $('aw-c-fwd').onclick=event=>skip(10,event);
   const sk=$('aw-c-seek');sk.oninput=()=>{AWC.drag=true;if(AWC.d)$('aw-c-time').textContent=awFmt(sk.value/1000*AWC.d)+' / '+awFmt(AWC.d)};
   sk.onchange=()=>{AWC.drag=false;if(AWC.d){AWC.t=sk.value/1000*AWC.d;awYtCmd('seekTo',[AWC.t,true])}awRevealFullscreenControls()};
   const vo=$('aw-c-vol');vo.value=AWC.muted?0:AWC.vol;vo.oninput=()=>{AWC.vol=+vo.value;awYtCmd('setVolume',[AWC.vol]);if(AWC.vol){awYtCmd('unMute');AWC.muted=false}awCtlUpdate({})};
