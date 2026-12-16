@@ -150,7 +150,7 @@ h1:focus,h2:focus,h3:focus,[tabindex="-1"]:focus{outline:none}.start-timer b{dis
   .aw-spot-image{width:clamp(100px,28vw,310px);aspect-ratio:16/9;object-fit:cover;border-radius:12px}
   .aw-catalog-top .mg-top-cov{width:clamp(122px,18vw,230px);aspect-ratio:16/9}
   .aw-catalog-top img{width:100%;height:100%;object-fit:cover}
-  @media(max-width:600px){.aw-catalog-spot{gap:12px;padding:14px}.aw-catalog-spot h3{font-size:clamp(16px,4.4vw,23px)}}
+  @media(max-width:600px){.mg-spot.aw-catalog-spot{grid-template-columns:minmax(0,1fr);gap:12px;padding:14px}.aw-catalog-spot .aw-spot-image{width:100%;max-height:220px}.aw-catalog-spot h3{font-size:clamp(16px,4.4vw,23px);overflow-wrap:anywhere}}
   .aw-fa-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
   @media(max-width:1100px){.aw-fa-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}@media(max-width:860px){.aw-fa-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
   .aw-pager{display:flex;align-items:center;justify-content:center;gap:12px;margin:16px 0 4px}
@@ -1509,7 +1509,24 @@ body.chat-open #menufab:not(.open){z-index:40}
 .compilation-player{position:relative;display:grid;overflow:hidden;border:1px solid #ffffff22;border-radius:16px;background:#07080c;color:#fff}
 .compilation-player :is(#bonus-player,#aw-episode-video){width:100%;min-height:160px;aspect-ratio:16/9;object-fit:contain;border-radius:0;cursor:pointer}
 .compilation-controls{position:absolute;inset:auto 0 0;min-width:0;padding:10px 14px;background:linear-gradient(transparent,rgba(21,22,32,.94) 50%);text-shadow:0 1px 4px #000}
-@media(max-width:540px){#aw-link-player:not(:fullscreen) .compilation-controls{position:relative;inset:auto;background:#151620}}
+#aw-link-player:not(:fullscreen)>video{display:block;min-height:0;height:auto}
+@media(max-width:540px){
+  #aw-link-player .compilation-controls{padding:6px 8px;pointer-events:none}
+  #aw-link-player .compilation-controls :is(button,input,select){pointer-events:auto}
+  #aw-link-player.aw-controls-idle .compilation-controls :is(button,input,select){pointer-events:none}
+  #aw-link-player #aw-link-volume{display:none}
+  #aw-link-player .compilation-toolbar{column-gap:4px}
+  #aw-link-player .compilation-group{gap:2px}
+}
+#aw-link-float,#aw-float-tools{display:none}
+@media(max-width:600px) and (pointer:coarse){
+  #aw-link-float{display:grid}
+  #aw-link-player.aw-floating{position:fixed;width:min(280px,calc(100vw - 16px));right:8px;bottom:calc(80px + env(safe-area-inset-bottom,0px));z-index:95;box-shadow:0 10px 28px #0008}
+  #aw-link-player.aw-floating #aw-float-tools{display:flex;justify-content:space-between;position:absolute;inset:0 0 auto;pointer-events:none}
+  #aw-float-tools button{pointer-events:auto;color:#fff;background:#151620eb;border:0;border-radius:8px;margin:4px;min-width:44px;min-height:40px}
+  #aw-float-drag{cursor:grab;touch-action:none}
+  #aw-link-player.aw-floating :is(#aw-link-float,#aw-link-quality,#aw-link-mute,#aw-watch-next,#aw-watch-previous,#aw-link-volume){display:none}
+}
 #aw-link-player .compilation-controls{transition:opacity .18s ease}
 #aw-link-player.aw-controls-idle .compilation-controls{opacity:0;pointer-events:none}
 @media(prefers-reduced-motion:reduce){#aw-link-player .compilation-controls{transition:none}}
@@ -2470,6 +2487,7 @@ h3 small.mut{font-size:13px;font-weight:600;margin-left:6px}
 @media(max-width:760px){.aw-hc-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:540px){.aw-hc-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .aw-hc-filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}.aw-hc-filters input{flex:1;min-width:0}.aw-hc-filters select{max-width:100%}
+@media(max-width:480px){.aw-hc-filters select{flex:1 0 100%}}
 .aw-hc-card{min-width:0}
 .aw-hc-card[aria-pressed="true"]{border-color:var(--co)}
 .aw-hc-card b{height:2.6em;overflow-wrap:anywhere}
@@ -15656,7 +15674,7 @@ let awEpisodePlayer,awHlsLoad,awParkedEpisode;
 function awDisposeEpisodePlayer(state){
   const {node,observer,hls,controls,startTimer}=state;
   observer.disconnect();controls?.abort();hls?.destroy();clearTimeout(startTimer);
-  node.onerror=null;node.oncanplay=null;node.onloadedmetadata=null;node.removeAttribute('src');node.load();
+  node.onerror=null;node.oncanplay=null;node.onloadedmetadata=null;node.onwaiting=null;node.onplaying=null;node.removeAttribute('src');node.load();
 }
 function awStopEpisodePlayer(){
   if(!awEpisodePlayer)return;
@@ -15754,7 +15772,7 @@ function awRenderEpisodePlayer(){
   async function next(){
     if(awEpisodePlayer!==state)return;
     const source=options[++state.index],index=state.index;
-    node.onerror=null;node.oncanplay=null;node.onloadedmetadata=null;
+    node.onerror=null;node.oncanplay=null;node.onloadedmetadata=null;node.onwaiting=null;node.onplaying=null;
     clearTimeout(state.startTimer);
     const previous=state.hls;state.hls=null;previous?.destroy();
     if(!source){
@@ -15781,7 +15799,7 @@ function awRenderEpisodePlayer(){
       if(awEpisodePlayer!==state||state.index!==index)return;
       const engine=engines[attempt++];
       if(!engine){void next();return}
-      node.onerror=null;node.oncanplay=null;node.onloadedmetadata=null;
+      node.onerror=null;node.oncanplay=null;node.onloadedmetadata=null;node.onwaiting=null;node.onplaying=null;
       clearTimeout(state.startTimer);
       const old=state.hls;state.hls=null;old?.destroy();
       state.ready=false;
@@ -15791,6 +15809,7 @@ function awRenderEpisodePlayer(){
       let failed=false;
       const fail=()=>{
         if(failed||awEpisodePlayer!==state||state.index!==index)return;
+        if(node.currentTime>0)resume={time:node.currentTime,paused:node.paused};
         failed=true;void start();
       };
       node.onerror=fail;
@@ -15810,6 +15829,17 @@ function awRenderEpisodePlayer(){
         awWarmNextStream();
       };
       node.oncanplay=ready;
+      if(state.smartWatch){
+        node.onplaying=()=>{if(state.ready)clearTimeout(state.startTimer)};
+        node.onwaiting=()=>{
+          if(!state.ready||node.paused||awEpisodePlayer!==state)return;
+          const time=node.currentTime;
+          clearTimeout(state.startTimer);
+          state.startTimer=setTimeout(()=>{
+            if(!node.paused&&node.readyState<3&&Math.abs(node.currentTime-time)<0.1)fail();
+          },12000);
+        };
+      }
       state.startTimer=setTimeout(fail,18000);
       if(engine==='native'){
         node.src=source.url;
@@ -15833,11 +15863,16 @@ function awRenderEpisodePlayer(){
       const Hls=await awLoadHls();
       if(failed||awEpisodePlayer!==state||state.index!==index)return;
       if(!Hls?.isSupported()){fail();return}
-      const player=state.hls=new Hls();
+      const lowStart=state.smartWatch&&matchMedia('(max-width: 600px) and (pointer: coarse)').matches;
+      const player=state.hls=new Hls(lowStart?{startLevel:0}:undefined);
+      let recoveredMedia=false;
       player.on(Hls.Events.ERROR,(_,data)=>{
         if(!data.fatal||state.hls!==player)return;
         if(awParkedEpisode?.state===state)state.parkedError=true;
-        else fail();
+        else if(state.smartWatch&&!recoveredMedia&&data.type==='mediaError'&&typeof player.recoverMediaError==='function'){
+          recoveredMedia=true;
+          player.recoverMediaError();
+        }else fail();
       });
       if(state.paintQuality)player.on(Hls.Events.MANIFEST_PARSED,()=>{
         if(awEpisodePlayer!==state||state.hls!==player)return;
@@ -16986,6 +17021,7 @@ function awFavoriteButton(){
 function awLinkPlayerHTML(){
   return `<div class="compilation-player" id="aw-link-player" tabindex="0" aria-label="Video player">
     <video id="aw-episode-video" playsinline autoplay preload="metadata"></video>
+    <div id="aw-float-tools"><button type="button" id="aw-float-drag" aria-label="Move mini-player" title="Drag mini-player">⠿</button><button type="button" id="aw-float-restore" aria-label="Restore player" title="Restore player">↙</button></div>
     <div class="compilation-controls" role="group" aria-label="Video playback">
       <div class="compilation-readout"><span>${esc(awBrowseSelection()?.title||'')}</span><span id="aw-link-time">0:00 / 0:00</span></div>
       <input type="range" id="aw-link-seek" aria-label="Playback position" min="0" max="0" step="any" value="0">
@@ -17001,6 +17037,7 @@ function awLinkPlayerHTML(){
           <select id="aw-link-quality" aria-label="Playback quality" hidden></select>
           <button type="button" id="aw-link-mute" aria-label="Mute">${WATCH_IC.volume}</button>
           <input type="range" id="aw-link-volume" aria-label="Volume" min="0" max="1" step="0.01">
+          <button type="button" id="aw-link-float" aria-label="Floating player" title="Floating player">▣</button>
           <button type="button" id="aw-link-fullscreen" aria-label="Fullscreen">${WATCH_IC.fullscreen}</button>
         </div>
       </div>
@@ -17068,14 +17105,19 @@ function awBindLinkPlayer(state){
   }
   for(const event of ['timeupdate','durationchange','play','pause','ended','volumechange'])video.addEventListener(event,paint,{signal});
   play.onclick=toggle;
+  let lastTouch=-Infinity;
   video.onclick=event=>{
-    if(event.pointerType==='touch'||event.sourceCapabilities?.firesTouchEvents)return;
+    if(event.pointerType==='touch'||event.sourceCapabilities?.firesTouchEvents||
+       (event.detail>0&&performance.now()-lastTouch<450))return;
     box.focus({preventScroll:true});
     toggle();
   };
   let touchStart,lastTap,tapTimer;
   video.addEventListener('pointerdown',event=>{
-    if(event.pointerType==='touch'&&event.isPrimary)touchStart={id:event.pointerId,x:event.clientX,y:event.clientY};
+    if(event.pointerType==='touch'&&event.isPrimary){
+      lastTouch=performance.now();
+      touchStart={id:event.pointerId,x:event.clientX,y:event.clientY};
+    }
   },{signal});
   video.addEventListener('pointercancel',()=>{touchStart=null},{signal});
   video.addEventListener('pointerup',event=>{
@@ -17092,7 +17134,7 @@ function awBindLinkPlayer(state){
       return;
     }
     lastTap=side;
-    tapTimer=setTimeout(()=>{lastTap=null;toggle()},300);
+    tapTimer=setTimeout(()=>{lastTap=null},300);
   },{signal});
   signal.addEventListener('abort',()=>clearTimeout(tapTimer),{once:true});
   control('back').onclick=()=>jump(-10);
@@ -17100,7 +17142,48 @@ function awBindLinkPlayer(state){
   seek.oninput=()=>{if(!seek.disabled)video.currentTime=Number(seek.value)};
   volume.oninput=()=>{video.muted=false;video.volume=Number(volume.value)};
   mute.onclick=()=>{video.muted=!video.muted};
+  const dragHandle=box.querySelector('#aw-float-drag');
+  const restore=()=>{
+    box.classList.remove('aw-floating');
+    box.style.removeProperty('left');box.style.removeProperty('top');
+    box.style.removeProperty('right');box.style.removeProperty('bottom');
+    showControls();
+  };
+  control('float').onclick=()=>{box.classList.add('aw-floating');showControls()};
+  box.querySelector('#aw-float-restore').onclick=restore;
+  let drag;
+  function place(left,top){
+    const {width,height}=box.getBoundingClientRect();
+    box.style.left=Math.max(8,Math.min(left,window.innerWidth-width-8))+'px';
+    box.style.top=Math.max(8,Math.min(top,window.innerHeight-height-8))+'px';
+    box.style.right='auto';box.style.bottom='auto';
+  }
+  dragHandle.addEventListener('pointerdown',event=>{
+    if(!event.isPrimary||event.button!==0)return;
+    const bounds=box.getBoundingClientRect();
+    drag={id:event.pointerId,x:event.clientX-bounds.left,y:event.clientY-bounds.top};
+    dragHandle.setPointerCapture(event.pointerId);
+  },{signal});
+  dragHandle.addEventListener('pointermove',event=>{
+    if(drag?.id===event.pointerId)place(event.clientX-drag.x,event.clientY-drag.y);
+  },{signal});
+  for(const event of ['pointerup','pointercancel','lostpointercapture'])
+    dragHandle.addEventListener(event,()=>{drag=null},{signal});
+  dragHandle.addEventListener('keydown',event=>{
+    const offset={ArrowLeft:[-20,0],ArrowRight:[20,0],ArrowUp:[0,-20],ArrowDown:[0,20]}[event.key];
+    if(!offset)return;
+    event.preventDefault();
+    const bounds=box.getBoundingClientRect();
+    place(bounds.left+offset[0],bounds.top+offset[1]);
+  },{signal});
+  window.addEventListener('resize',()=>{
+    if(!box.classList.contains('aw-floating'))return;
+    if(!matchMedia('(max-width: 600px) and (pointer: coarse)').matches){restore();return}
+    const bounds=box.getBoundingClientRect();
+    place(bounds.left,bounds.top);
+  },{signal});
   control('fullscreen').onclick=()=>{
+    if(box.classList.contains('aw-floating'))restore();
     if(document.fullscreenElement)void document.exitFullscreen?.();
     else if(box.requestFullscreen)void box.requestFullscreen().catch(()=>{});
     else video.webkitEnterFullscreen?.();
@@ -17128,7 +17211,7 @@ function awPlayerHTML(m){
   if(AW.streamMode==='embed'){
     const embed=awOfficialEmbed(awWebUrl(AW.streamUrl));
     return embed?`<div class="aw-player"><iframe src="${esc(embed.src)}" width="100%" height="100%" title="Embedded video"
-      sandbox="allow-scripts allow-same-origin allow-forms" allow="fullscreen; encrypted-media; picture-in-picture" allowfullscreen></iframe></div>
+      sandbox="allow-scripts allow-same-origin allow-forms" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowfullscreen></iframe></div>
       ${awLinkPageActive()?'':`<p><a href="${esc(embed.watch)}" target="_blank" rel="noopener noreferrer">Open on provider site</a></p>`}`:'';
   }
   if(AW.streamMode==='episode'&&AW.streamUrl){
@@ -21099,7 +21182,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=145; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=146; // Keep in step with the app shell cache in sw.js.
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
 const UPD_AUTO_KEY='rq-auto-update-enabled';
 const updAutoOn=()=>ls.get(UPD_AUTO_KEY,false)===true;
