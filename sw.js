@@ -1,4 +1,4 @@
-const CACHE = 'revision-quiz-app-shell-v144';
+const CACHE = 'revision-quiz-app-shell-v145';
 const app = self.registration.scope;
 const index = new URL('./', app).href;
 const privacy = new URL('privacy.html', app).href;

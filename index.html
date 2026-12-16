@@ -15652,13 +15652,40 @@ async function awPlayEpisode(ep){
     AW.playErr='Episode unavailable. '+(e?.message||'Try another episode.');animeWatchPage();
   }
 }
-let awEpisodePlayer,awHlsLoad;
-function awStopEpisodePlayer(){
-  if(!awEpisodePlayer)return;
-  const {node,observer,hls,controls,startTimer}=awEpisodePlayer;
-  awEpisodePlayer=null;
+let awEpisodePlayer,awHlsLoad,awParkedEpisode;
+function awDisposeEpisodePlayer(state){
+  const {node,observer,hls,controls,startTimer}=state;
   observer.disconnect();controls?.abort();hls?.destroy();clearTimeout(startTimer);
   node.onerror=null;node.oncanplay=null;node.onloadedmetadata=null;node.removeAttribute('src');node.load();
+}
+function awStopEpisodePlayer(){
+  if(!awEpisodePlayer)return;
+  const state=awEpisodePlayer;
+  awEpisodePlayer=null;
+  awDisposeEpisodePlayer(state);
+}
+function awClearParkedEpisode(){
+  if(!awParkedEpisode)return;
+  const {state}=awParkedEpisode;
+  awParkedEpisode=null;
+  awDisposeEpisodePlayer(state);
+  state.node.remove();
+}
+function awParkWatchPlayer(){
+  const state=awEpisodePlayer;
+  if(!state?.smartWatch)return;
+  awRememberWatchPosition(state);
+  if(!state.ready&&state.node.readyState<2){awStopEpisodePlayer();return}
+  awClearParkedEpisode();
+  const video=state.node;
+  const paused=video.paused;
+  awParkedEpisode={state,paused,owner:state.owner};
+  awEpisodePlayer=null;
+  state.controls?.abort();
+  video.pause();
+  video.hidden=true;
+  video.removeAttribute('id');
+  document.body.append(video);
 }
 function awLoadHls(){
   if(window.Hls)return Promise.resolve(window.Hls);
@@ -15690,6 +15717,22 @@ function awSetStreamQualities(state,variants,change){
 function awRenderEpisodePlayer(){
   const node=app.querySelector('#aw-episode-video');
   if(!node){awStopEpisodePlayer();return}
+  if(awLinkPageActive()&&awParkedEpisode){
+    const {state,paused,owner}=awParkedEpisode;
+    if(state.key===AW.streamUrl&&owner===bonusQuizOwner()&&!state.node.error&&!state.parkedError){
+      awStopEpisodePlayer();
+      awParkedEpisode=null;
+      awEpisodePlayer=state;
+      state.node.id=node.id;
+      state.node.hidden=false;
+      node.replaceWith(state.node);
+      awBindLinkPlayer(state);
+      AW.watchResume=null;
+      if(!paused)void state.node.play().catch(()=>{});
+      return;
+    }
+    awClearParkedEpisode();
+  }
   if(awEpisodePlayer?.key===AW.streamUrl){
     node.replaceWith(awEpisodePlayer.node);
     awBindLinkPlayer(awEpisodePlayer);
@@ -15697,11 +15740,11 @@ function awRenderEpisodePlayer(){
   }
   awStopEpisodePlayer();
   const options=AW.sources.length?AW.sources.slice():[{url:AW.streamUrl}];
-  const state=awEpisodePlayer={node,key:AW.streamUrl,hls:null,index:-1,smartWatch:awLinkPageActive()};
+  const state=awEpisodePlayer={node,key:AW.streamUrl,hls:null,index:-1,smartWatch:awLinkPageActive(),owner:bonusQuizOwner()};
   state.observer=new MutationObserver(()=>{
     if(node.isConnected||awEpisodePlayer!==state)return;
-    awRememberWatchPosition(state);
-    awStopEpisodePlayer();
+    if(state.smartWatch)awParkWatchPlayer();
+    else awStopEpisodePlayer();
     if(VIEW!=='anime-watch'&&AW.localUrl)awResetPlayback();
   });
   state.observer.observe(app,{childList:true});
@@ -15741,6 +15784,7 @@ function awRenderEpisodePlayer(){
       node.onerror=null;node.oncanplay=null;node.onloadedmetadata=null;
       clearTimeout(state.startTimer);
       const old=state.hls;state.hls=null;old?.destroy();
+      state.ready=false;
       node.removeAttribute('src');node.load();
       awSetStreamQualities(state,[]);
       status(attempt===1?'Loading video…':'Trying another playback method…');
@@ -15754,6 +15798,7 @@ function awRenderEpisodePlayer(){
         if(resume&&Number.isFinite(node.duration))node.currentTime=Math.min(resume.time,node.duration);
       };
       const ready=()=>{
+        state.ready=true;
         node.oncanplay=null;
         clearTimeout(state.startTimer);
         status('');
@@ -15773,6 +15818,7 @@ function awRenderEpisodePlayer(){
             if(failed||awEpisodePlayer!==state||state.index!==index)return;
             awSetStreamQualities(state,variants,variant=>{
               resume??={time:node.currentTime,paused:node.paused};
+              state.ready=false;
               node.autoplay=false;
               node.oncanplay=ready;
               status('Switching playback quality…');
@@ -15788,7 +15834,11 @@ function awRenderEpisodePlayer(){
       if(failed||awEpisodePlayer!==state||state.index!==index)return;
       if(!Hls?.isSupported()){fail();return}
       const player=state.hls=new Hls();
-      player.on(Hls.Events.ERROR,(_,data)=>{if(data.fatal&&state.hls===player)fail()});
+      player.on(Hls.Events.ERROR,(_,data)=>{
+        if(!data.fatal||state.hls!==player)return;
+        if(awParkedEpisode?.state===state)state.parkedError=true;
+        else fail();
+      });
       if(state.paintQuality)player.on(Hls.Events.MANIFEST_PARSED,()=>{
         if(awEpisodePlayer!==state||state.hls!==player)return;
         const variants=player.levels.map((level,index)=>({height:level.height,index,bitrate:level.bitrate}));
@@ -16182,6 +16232,7 @@ async function awPlayHentaiCity(embed){
 }
 function awPlayVideoInput(value){
   if(awLinkPageActive()){
+    awClearParkedEpisode();
     const item=awBrowseSelection(value);
     AW.browseSelection=item?{owner:bonusQuizOwner(),item}:null;
   }
@@ -17149,10 +17200,7 @@ function animeWatchPage(){
   let catalogItems;
 
   if(VIEW!=='anime-watch'){
-    if(awLinkPageActive()){
-      awRememberWatchPosition(awEpisodePlayer||{});
-      awStopEpisodePlayer();
-    }
+    if(awLinkPageActive())awParkWatchPlayer();
     if(awSmartContext){
       awSmartContext=false;
       awResetPlayback();AW.ytId='';AW.ytList='';AW.watch=null;AW.sel=null;AW.streamMode='';
@@ -21051,7 +21099,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=144; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=145; // Keep in step with the app shell cache in sw.js.
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
 const UPD_AUTO_KEY='rq-auto-update-enabled';
 const updAutoOn=()=>ls.get(UPD_AUTO_KEY,false)===true;
@@ -31335,7 +31383,7 @@ else if(action==='helper-copy-cmd'){navigator.clipboard?.writeText(`"${MUSIC_HEL
       const video=awEpisodePlayer.node;
       AW.watchResume={key:awEpisodePlayer.key,time:video.currentTime,paused:video.paused};
       awRememberWatch();
-      awStopEpisodePlayer();
+      awParkWatchPlayer();
     }
     SWF_TAB=next;
     bonusQuiz.error='';smartWatchPage();
@@ -31866,6 +31914,7 @@ function clearAppRegistrationWatch(){
 function handleGoogleSession(user){
   if(awHostSync&&awHostSync.owner!==user?.uid)awStopHostedSync();
   if(awFavoriteSync&&awFavoriteSync.owner!==user?.uid)awStopFavoriteSync();
+  if(awParkedEpisode&&awParkedEpisode.owner!==user?.uid)awClearParkedEpisode();
   if(mgOtherCloud&&mgOtherCloud.owner!==user?.uid)mgStopOtherSync();
   if(VIEW==='mic-remote'){SY.user=user;return}
   offlineAppSession=false;
@@ -32075,7 +32124,7 @@ async function syncDeleteAccount(){
   try{await au.reauthenticateWithPopup(user,new au.GoogleAuthProvider())}
   catch(e){syncStatus('Account not deleted: Google sign-in was cancelled.');return}
   syncStatus('Deleting your account…');
-  clearTimeout(SY.timer);syncStop();mgStopOtherSync();awStopHostedSync();awStopFavoriteSync();watchLiveClose();
+  clearTimeout(SY.timer);syncStop();mgStopOtherSync();awStopHostedSync();awStopFavoriteSync();awClearParkedEpisode();watchLiveClose();
   watchSceneJob?.controller?.abort();watchSceneJob=null;
   try{
     const docs=(await Promise.all(['kv','watchRooms','privateManga','privateSettings'].map(name=>fs.getDocs(fs.collection(db,'users',user.uid,name))))).flatMap(result=>result.docs);
