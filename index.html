@@ -12111,7 +12111,33 @@ async function mgOtherCatalogPage(parse,config,format,origin,q,page,mode,categor
   return format==='fc'?parse.privateFcCatalog(html,origin,page):
     format==='reader'?parse.privateReaderCatalog(html,origin):parse.privateMangaCatalog(html,origin,page,format==='serial');
 }
-const mgOtherSourceName=origin=>new URL(origin).hostname.replace(/^www\./,'');
+const MG_OTHER_SOURCE_LABELS={'hentaikisu.com':'ggg1','9hentai.so':'ggg2','hentaifc.com':'ggg3'};
+const sourceLabelsKey=(area,owner)=>'rq-source-labels:'+area+':'+owner;
+function sourceDisplayLabel(area,owner,key,fallback){
+  return (owner&&ls.get(sourceLabelsKey(area,owner),{})?.[key])||fallback;
+}
+function sourceLabelSettingsHTML(area,owner,rows){
+  return `<section class="zone mg-other-providers">
+    <h3>Source labels</h3>
+    ${rows.map(([key,label])=>`<label>${esc(label)}
+      <input type="text" maxlength="32" name="${esc(key)}" value="${esc(sourceDisplayLabel(area,owner,key,''))}" placeholder="${esc(label)}"></label>`).join('')}
+    <div class="gap"></div>
+    <button type="button" class="chip" data-a="${area==='manga'?'mg':'aw'}-source-labels">Save labels</button>
+    <p class="mut" role="status">Labels are saved on this device. Leave a field blank to use its default.</p>
+  </section>`;
+}
+function saveSourceLabels(area,owner,button){
+  if(!owner)return;
+  const section=button.closest('section');
+  const labels=Object.fromEntries([...section.querySelectorAll('input[name]')]
+    .map(input=>[input.name,input.value.trim().slice(0,32)]).filter(([,value])=>value));
+  ls.set(sourceLabelsKey(area,owner),labels);
+  section.querySelector('[role="status"]').textContent='Labels saved on this device.';
+}
+const mgOtherSourceName=origin=>{
+  const host=new URL(origin).hostname.replace(/^www\./,'');
+  return sourceDisplayLabel('manga',mgOtherOwner(),host,MG_OTHER_SOURCE_LABELS[host]||host);
+};
 const mgOtherSearchRecents=owner=>owner?ls.get(mgOtherKey(owner,'search-recents'),[]):[];
 async function mgSearchOtherTitles(q,append,showCatalog=false){
   const owner=mgOtherOwner(),config=mgOtherConfig(owner),request=++mgOtherRequest;
@@ -12272,9 +12298,9 @@ function mgOtherSetupHTML(config){
     <details class="mg-worker-advanced"${config.endpoint?'':' open'}>
       <summary>Advanced settings</summary>
       <div class="mg-other-providers" role="group" aria-label="Catalog sources">
-        <label><input type="checkbox" id="mg-other-kisu" ${kisu?'checked':''} style="width:auto;margin-right:6px">Enable HentaiKisu</label>
-        <label><input type="checkbox" id="mg-other-nine" ${nine?'checked':''} style="width:auto;margin-right:6px">Enable 9hentai</label>
-        <label><input type="checkbox" id="mg-other-fc" ${(draft.fc??config.fc)?'checked':''} style="width:auto;margin-right:6px">Enable HentaiFC</label>
+        <label><input type="checkbox" id="mg-other-kisu" ${kisu?'checked':''} style="width:auto;margin-right:6px">Enable ${esc(mgOtherSourceName(MG_OTHER_KISU))}</label>
+        <label><input type="checkbox" id="mg-other-nine" ${nine?'checked':''} style="width:auto;margin-right:6px">Enable ${esc(mgOtherSourceName(MG_OTHER_NINE))}</label>
+        <label><input type="checkbox" id="mg-other-fc" ${(draft.fc??config.fc)?'checked':''} style="width:auto;margin-right:6px">Enable ${esc(mgOtherSourceName("https://hentaifc.com"))}</label>
       </div>
       <details class="mg-other-providers"${config.provider||draft.provider||config.reader||draft.reader?'':' open'}>
         <summary>Catalog homepages</summary>
@@ -12301,7 +12327,8 @@ function mgOtherSetupHTML(config){
       </div>
       <p class="mut">The connection file includes your private access key. Transfer it only to your own devices.</p>
       <p class="mut">Deploy copied code in your <a href="https://dash.cloudflare.com/" target="_blank" rel="noopener noreferrer">Cloudflare Worker</a> when setting up a new connection or changing the Worker code.</p>
-    </details>`;
+    </details>
+    ${sourceLabelSettingsHTML('manga',mgOtherOwner(),Object.entries(MG_OTHER_SOURCE_LABELS))}`;
 }
 function mgWorkerSettingsHTML(online){
   const privateConfig=mgOtherOwner()?mgOtherConfig():null;
@@ -12345,12 +12372,12 @@ async function mgVerifyOtherConnection(config,code,formats=mgOtherFormats(config
       return;
     }
     const html=await mgOtherFetch(config,{op:'catalog',format,mode:'popular',page:1,q:''}).catch(error=>{
-      throw new Error(new URL(origin).hostname+' · '+error.message);
+      throw new Error(mgOtherSourceName(origin)+' · '+error.message);
     });
     const catalog=format==='fc'?code.privateFcCatalog(html,origin,1):
       format==='reader'?code.privateReaderCatalog(html,origin):code.privateMangaCatalog(html,origin,1,serial);
     if(!catalog.entries.length){
-      throw new Error(`${new URL(origin).hostname} returned no titles. Check its homepage.`);
+      throw new Error(`${mgOtherSourceName(origin)} returned no titles. Check its homepage.`);
     }
   }));
 }
@@ -12484,7 +12511,7 @@ async function mgOtherSetupAction(action,button){
     const reader=code.privateMangaOrigin(readerInput),gallery=code.privateMangaOrigin(galleryInput);
     const fc=document.getElementById('mg-other-fc').checked;
     const origins=[provider,additional,reader].filter(Boolean);
-    if(fc&&origins.some(origin=>new URL(origin).hostname==='hentaifc.com'))throw new Error('Enable HentaiFC using its checkbox only.');
+    if(fc&&origins.some(origin=>new URL(origin).hostname==='hentaifc.com'))throw new Error('Enable ggg3 using its checkbox only.');
     if([...origins,gallery].some(mgOtherRetired))throw new Error('This source was removed from Other.');
     if((providerInput.trim()&&!provider)||(additionalInput&&!additional)||(readerInput&&!reader)||
        (galleryInput&&!gallery)||new Set(origins).size!==origins.length)throw new Error('Enter a different HTTPS homepage for each catalog.');
@@ -14857,7 +14884,7 @@ function mangaPage(){
     </div>`;
     else if(other&&MG.browseTab==='search')body=mgOtherSearchHTML(formats);
     else body=`${formats.length>1?`<div class="mg-subtabs" role="group" aria-label="Other catalog">
-      ${formats.map(([format,origin])=>`<button type="button" class="${MG.otherFormat===format?'on':''}" data-a="mg-other-format" data-v="${format}" aria-pressed="${MG.otherFormat===format}">${esc(new URL(origin).hostname.replace(/^www\./,''))}</button>`).join('')}
+      ${formats.map(([format,origin])=>`<button type="button" class="${MG.otherFormat===format?'on':''}" data-a="mg-other-format" data-v="${format}" aria-pressed="${MG.otherFormat===format}">${esc(mgOtherSourceName(origin))}</button>`).join('')}
     </div>`:''}${mgSearchFormHTML(recent?'Filter the five newest catalog pages':'Search '+sObj.name+'…',recent?'Filter recent titles':'Search manga')}
     ${grouped?'<div class="mg-catalog-toolbar">':''}
     ${grouped?`<div class="mg-worker-options mg-catalog-filters" role="group" aria-label="Manga source">
@@ -16036,6 +16063,12 @@ function awOfficialEmbed(url){
     const src=AW_EPORNER+'embed/'+id+'/';
     return {src,watch:AW_EPORNER+'video-'+id+'/'};
   }
+  if(['hentai4k.com','www.hentai4k.com'].includes(url.hostname)){
+    const id=(url.pathname.match(/^\/embed\/(\d{1,12})\/?$/)||
+      url.pathname.match(/^\/video\/(\d{1,12})\/[a-z0-9-]+\/?$/i))?.[1];
+    if(!id)return null;
+    return {src:AW_GGG3+'embed/'+id+'/',watch:url.href};
+  }
   if(!['pornhub.com','www.pornhub.com'].includes(url.hostname))return null;
   const id=url.pathname==='/view_video.php'?url.searchParams.get('viewkey'):
     url.pathname.match(/^\/embed\/([a-z0-9]+)\/?$/i)?.[1];
@@ -16044,8 +16077,9 @@ function awOfficialEmbed(url){
   return {src:origin+'/embed/'+id,watch:origin+'/view_video.php?viewkey='+id};
 }
 const AW_EPORNER='https://www.eporner.com/';
+const AW_GGG3='https://hentai4k.com/';
 const AW_LIBRARY_SOURCES=[['eporner','p1'],['hentaicity','ggg1'],['jav','Japanese (p1)']];
-const AW_BROWSE_SOURCES=AW_LIBRARY_SOURCES.slice(0,2);
+const AW_BROWSE_SOURCES=[...AW_LIBRARY_SOURCES.slice(0,2),['ggg3','ggg3']];
 const AW_EPORNER_BATCH=100;
 const AW_EPORNER_CATEGORIES=[
   ['all','All categories',''],['hentai','ggg2','hentai'],['live','Live action',''],
@@ -16080,9 +16114,43 @@ function awShuffleCatalog(items){
   }
   if(items[0]===first)items.push(items.shift());
 }
+function awP1Episode(title){
+  const text=String(title||'').normalize('NFKC').replace(/^watch\s+/i,'').trim();
+  const explicit=text.match(/^(.*?)[\s._([–—-]+(?:episode|epis[oó]dio|cap[ií]tulo|ep\.?)[\s.#-]*(\d{1,3})(?!\d)(?!\s*(?:[-–/&+]|and\b|to\b)\s*\d)/i);
+  const parsed=explicit?awSeriesEpisode(explicit[1].trim()+' ep '+explicit[2]):awSeriesEpisode(text);
+  if(!parsed||(!explicit&&/\d\s*[-–/&+]\s*\d+$/.test(text)))return null;
+  return parsed;
+}
+function awP1SeriesItems(items){
+  const groups=new Map();
+  const cards=[];
+  for(const item of items){
+    const episode=awP1Episode(item.title);
+    if(!episode){cards.push(item);continue}
+    let group=groups.get(episode.key);
+    if(!group){
+      group={name:episode.name,episodes:new Map()};
+      groups.set(episode.key,group);
+      cards.push(group);
+    }
+    const uploads=group.episodes.get(episode.number)||[];
+    uploads.push(item);
+    group.episodes.set(episode.number,uploads);
+  }
+  return cards.map(card=>{
+    if(!card.episodes)return card;
+    const episodes=[...card.episodes].sort(([a],[b])=>a-b)
+      .map(([number,uploads])=>{
+        uploads.sort((a,b)=>awSecs(b.duration)-awSecs(a.duration));
+        return {...uploads[0],number,alternates:uploads.slice(1)};
+      });
+    return {...episodes[0],title:episodes.length>1?card.name:episodes[0].title,seriesEpisodes:episodes};
+  });
+}
 function awEpornerCatalogHTML(){
   const state=awEpornerCatalogs[AW.browseSource];
   const category=state.category||'all';
+  const cards=awP1SeriesItems(state.items);
   return `<section id="aw-eporner-catalog" class="zone" aria-busy="${!!state.loading}">
     <form class="aw-hc-filters">
       <input type="search" name="query" maxlength="100" aria-label="Search by title" placeholder="Search by title" value="${esc(state.query)}">
@@ -16091,11 +16159,11 @@ function awEpornerCatalogHTML(){
         `<option value="${key}"${category===key?' selected':''}>${label}</option>`).join('')}</select>
     </form>
     ${state.items.length>1?'<button type="button" class="chip aw-hc-shuffle" data-eporner-shuffle>Shuffle results</button>':''}
-    ${awCatalogFeaturedHTML(!state.query&&state.items[0],'data-eporner-video="0"')}
+    ${awCatalogFeaturedHTML(!state.query&&cards[0],'data-eporner-video="0"')}
     ${state.items.length?`<div class="mg-sec-h"><h3>${state.query?'Search results':'Videos'}</h3>
-      <span class="mut" role="status">${state.items.length} videos loaded${state.loading?' · Loading more…':''}</span></div>`:''}
+      <span class="mut" role="status">${cards.length!==state.items.length?cards.length+' results · '+state.items.length+' uploads':state.items.length+' videos loaded'}${state.loading?' · Loading more…':''}</span></div>`:''}
     ${state.error||!state.items.length?`<p class="mut" role="status">${state.loading?'Loading videos…':state.error?'Could not load videos from p1.':state.page<state.totalPages?'No matches on this page.':state.page?'No videos found.':''}</p>`:''}
-    ${awCatalogCardsHTML(state.items,AW.videoInput,index=>`data-eporner-video="${index}"`)}
+    ${awCatalogCardsHTML(cards,AW.videoInput,index=>`data-eporner-video="${index}"`)}
     ${!state.loading&&(state.error||state.pending?.length||state.page<state.totalPages)?`<button type="button" class="chip" data-eporner-more>${state.error?'Retry':'Load more'}</button>`:''}
   </section>`;
 }
@@ -16137,7 +16205,10 @@ function awBindEpornerCatalog(){
   }
   section.addEventListener('click',event=>{
     const card=event.target.closest('[data-eporner-video]');
-    if(card)awOpenWatchVideo(state.items[Number(card.dataset.epornerVideo)]);
+    if(card){
+      const item=awP1SeriesItems(state.items)[Number(card.dataset.epornerVideo)];
+      awOpenWatchVideo(item?.seriesEpisodes?.[0]||item);
+    }
   });
 }
 async function awLoadEpornerCatalog(source){
@@ -16452,8 +16523,17 @@ function awSeriesEpisode(title){
   return {name,key:name.normalize('NFKC').toLowerCase().replace(/[\s._-]+/g,' '),number:Number(match[2])};
 }
 function awWatchEpisodes(){
-  if(AW.videoInput?.startsWith(AW_EPORNER))return [];
   const selected=awBrowseSelection();
+  if(AW.videoInput?.startsWith(AW_EPORNER)){
+    const series=awP1Episode(selected?.title);
+    if(!series)return [];
+    const byUrl=new Map();
+    for(const item of [...(awEpornerCatalogs.eporner.items||[]),...(AW.browseSelection?.catalog||[]),
+      ...(awP1EpisodeSearches.get(series.key)?.items||[]),selected]){
+      if(item.url.startsWith(AW_EPORNER)&&awP1Episode(item.title)?.key===series.key)byUrl.set(item.url,item);
+    }
+    return awP1SeriesItems([...byUrl.values()])[0]?.seriesEpisodes||[];
+  }
   const series=awSeriesEpisode(selected?.title);
   if(!series)return [];
   const found=new Map();
@@ -16474,16 +16554,17 @@ function awWatchCatalog(){
 }
 function awWatchNeighbor(offset){
   const episodes=awWatchEpisodes(),catalog=awWatchCatalog();
-  const episodeIndex=episodes.findIndex(item=>item.url===AW.videoInput);
+  const episodeIndex=episodes.findIndex(item=>item.url===AW.videoInput||item.alternates?.some(alt=>alt.url===AW.videoInput));
   const episode=episodeIndex<0?null:episodes[episodeIndex+offset];
   if(episode)return episode;
   const index=catalog.findIndex(item=>item.url===AW.videoInput);
   if(index>=0){
-    const series=AW.videoInput.startsWith(AW_EPORNER)?null:awSeriesEpisode(awBrowseSelection()?.title);
+    const parse=AW.videoInput.startsWith(AW_EPORNER)?awP1Episode:awSeriesEpisode;
+    const series=parse(awBrowseSelection()?.title);
     return catalog.slice(offset<0?0:index+1,offset<0?index:undefined)
       .filter(item=>{
         if(!series)return true;
-        const candidate=awSeriesEpisode(item.title);
+        const candidate=parse(item.title);
         return candidate?.key!==series.key||(candidate.number-series.number)*offset>0;
       })
       .at(offset<0?-1:0);
@@ -16496,19 +16577,59 @@ function awWatchNeighbor(offset){
     .filter(item=>remaining.has(item.url)).at(offset<0?-1:0);
 }
 function awWatchEpisodesHTML(){
-  const episodes=awWatchEpisodes(),series=awSeriesEpisode(awBrowseSelection()?.title);
-  if(!series||(episodes.length<2&&series.number<2))return '';
+  const p1=AW.videoInput.startsWith(AW_EPORNER);
+  const episodes=awWatchEpisodes(),series=(p1?awP1Episode:awSeriesEpisode)(awBrowseSelection()?.title);
+  const current=episodes.find(item=>item.number===series?.number);
+  if(!series||(episodes.length<2&&series.number<2&&!current?.alternates?.length))return '';
   const missing=Array.from({length:Math.min(12,series.number-1)},(_,index)=>index+1)
     .filter(number=>!episodes.some(item=>item.number===number));
-  const lookup=awEpisodeSearches.get(series.key);
+  const lookup=(p1?awP1EpisodeSearches:awEpisodeSearches).get(series.key);
   return `<section class="zone" style="margin-top:12px">
     <div class="mg-sec-h"><h3>Episodes</h3><span class="mut">${episodes.length} found</span></div>
-    <div class="row">${episodes.map(item=>`<button type="button" class="chip${item.url===AW.videoInput?' on':''}" data-a="aw-watch-episode" data-v="${esc(item.url)}" aria-label="Episode ${item.number}" aria-pressed="${item.url===AW.videoInput}">${item.number}</button>`).join('')}</div>
+    <div class="row">${episodes.map(item=>`<button type="button" class="chip${item.number===series.number?' on':''}" data-a="aw-watch-episode" data-v="${esc(item.url)}" aria-label="Episode ${item.number}" aria-pressed="${item.number===series.number}">${item.number}</button>`).join('')}</div>
+    ${current?.alternates?.length?`<label class="row">Other uploads for episode ${current.number}
+      <select id="aw-watch-alternates">
+        ${[current,...current.alternates].map((item,index)=>`<option value="${esc(item.url)}"${item.url===AW.videoInput?' selected':''}>${index===0?'Longest · ':''}${esc(item.title)}${item.duration?' · '+esc(item.duration):''}</option>`).join('')}
+      </select></label>`:''}
     ${missing.length?`<p class="mut">${lookup?.done?`Unavailable in checked results: ${missing.join(', ')}`:'Checking for earlier episodes…'}</p>`:''}
   </section>`;
 }
+const awP1EpisodeSearches=new Map();
+async function awFindP1Episodes(){
+  const selected=awBrowseSelection(),series=awP1Episode(selected?.title);
+  if(!series||awP1EpisodeSearches.has(series.key))return;
+  const entry={items:[],done:false};
+  awP1EpisodeSearches.set(series.key,entry);
+  try{
+    const url=new URL('api/v2/video/search/',AW_EPORNER);
+    url.search=new URLSearchParams({query:series.name,per_page:100,page:1,order:'latest',format:'json'});
+    const response=await fetch(url,{credentials:'omit',signal:AbortSignal.timeout(12000)});
+    if(!response.ok)throw new Error('Episode search failed');
+    const {videos}=await response.json();
+    for(const video of videos){
+      if(typeof video.id!=='string'||!/^[a-z0-9]{5,32}$/i.test(video.id)||awP1Episode(video.title)?.key!==series.key)continue;
+      entry.items.push({source:selected.source,title:video.title.slice(0,160),url:AW_EPORNER+'embed/'+video.id+'/',
+        image:awEpornerImage(video.default_thumb?.src),duration:Number.isFinite(video.length_sec)&&video.length_sec>0?awFmt(video.length_sec):''});
+    }
+  }catch{entry.items=[]}
+  finally{
+    entry.done=true;
+    if(awLinkPageActive()&&AW.videoInput.startsWith(AW_EPORNER)&&awP1Episode(awBrowseSelection()?.title)?.key===series.key){
+      const panel=document.getElementById('aw-watch-episodes');
+      if(panel)panel.innerHTML=awWatchEpisodesHTML();
+      awUpdateWatchQueueButtons();
+    }
+  }
+}
+app.addEventListener('change',event=>{
+  if(event.target.id!=='aw-watch-alternates'||!awLinkPageActive())return;
+  for(const episode of awWatchEpisodes()){
+    const item=[episode,...(episode.alternates||[])].find(item=>item.url===event.target.value);
+    if(item){awOpenWatchVideo(item);break}
+  }
+});
 async function awFindWatchEpisodes(){
-  if(AW.videoInput?.startsWith(AW_EPORNER))return;
+  if(AW.videoInput?.startsWith(AW_EPORNER))return awFindP1Episodes();
   const series=awSeriesEpisode(awBrowseSelection()?.title);
   if(!series||!AW.streamUrl||awEpisodeSearches.has(series.key))return;
   const entry={items:[],done:false};
@@ -17492,7 +17613,7 @@ function awFavoriteLibraryHTML(favorites){
   return `<section class="zone" id="aw-favorites">
     ${awLibraryTabs('aw-smart-library-tab',AW.smartLibraryTab,'Smart Watch Library views')}
     <div class="set-tabs" role="tablist" aria-label="Video sources">${[['all','All'],...AW_LIBRARY_SOURCES].map(([key,label])=>
-      `<button type="button" class="chip${key===provider?' on':''}" role="tab" aria-selected="${key===provider}" data-a="aw-smart-library-source" data-v="${key}">${label}</button>`).join('')}</div>
+      `<button type="button" class="chip${key===provider?' on':''}" role="tab" aria-selected="${key===provider}" data-a="aw-smart-library-source" data-v="${key}">${esc(sourceDisplayLabel("watch",bonusQuizOwner(),key,label))}</button>`).join('')}</div>
     <div class="gap"></div>
     <div class="mg-sec-h"><h3>${history?'Watch history':'Favorite videos'}</h3><span class="mut">${rows.length}${history?' in history':' shown'}</span></div>
     <div class="aw-hc-filters"><input type="search" id="aw-library-search" aria-label="Search ${history?'history':'Library'}" placeholder="Search by title" value="${esc(AW.smartLibraryQuery||'')}">
@@ -18023,6 +18144,27 @@ function animeWatchPage(){
   if(qi){qi.oninput=()=>{AW.q=qi.value};qi.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();awLoadBrowse()}}}
 }
 function awAction(a,b){
+  if(a==='aw-source-labels'&&VIEW==='bonus-quiz'&&SWF_TAB==='downloads'){
+    saveSourceLabels('watch',bonusQuizOwner(),b);
+    return;
+  }
+  if(a==='aw-copy-download'&&awLinkPageActive()){
+    const link=document.getElementById('aw-copy-download-url');
+    const status=document.getElementById('aw-copy-download-status');
+    if(!link||!status)return;
+    const manual=()=>{
+      link.hidden=false;
+      link.focus();
+      link.select();
+      status.textContent='Copy the selected link and paste it into Brave.';
+    };
+    if(navigator.clipboard?.writeText)void navigator.clipboard.writeText(link.value).then(()=>{
+      status.textContent='Link copied. Paste it into Brave.';
+    },manual);
+    else manual();
+    return;
+  }
+
   if(a==='aw-control-mode'){
     if(!AW.ytId||AW.ytList)return;
     AW.controlSwitch={id:AW.ytId,time:AWC.t,paused:AWC.state===2||AWC.state===0};
@@ -18250,6 +18392,7 @@ function mangaAction(a,b){
   else if(a==='mg-other-format'&&MG.activeSrc==='other'&&mgOtherOwner()&&mgOtherFormats(mgOtherConfig()).some(([id])=>id===v)){
     MG.otherFormat=v;mgDoSearch('');
   }
+  else if(a==='mg-source-labels'){saveSourceLabels('manga',mgOtherOwner(),b)}
   else if(a==='mg-other-export'){mgExportOtherConnection()}
   else if(a==='mg-other-import'){document.getElementById('mg-other-connection-file')?.click()}
   else if(a==='mg-other-copy'||a==='mg-other-rotate'||a==='mg-other-connect'){mgOtherSetupAction(a,b)}
@@ -21763,9 +21906,15 @@ function smartWatchPage(){
     app.innerHTML=`<div class="dashboard-head"><h2>Smart Watch Folder</h2></div>${tabs}<div class="aw-shell">
       <div id="aw-browse-source" class="set-tabs" role="tablist" aria-label="Video source">${AW_BROWSE_SOURCES.map(([key,label])=>
         `<button type="button" id="aw-browse-source-${key}" class="chip${key===source?' on':''}" role="tab"
-          aria-controls="aw-browse-panel" aria-selected="${key===source}" tabindex="${key===source?0:-1}" data-source="${key}">${label}</button>`).join('')}</div>
+          aria-controls="aw-browse-panel" aria-selected="${key===source}" tabindex="${key===source?0:-1}" data-source="${key}">${esc(sourceDisplayLabel("watch",owner,key,label))}</button>`).join('')}</div>
       <div id="aw-browse-panel" role="tabpanel" aria-labelledby="aw-browse-source-${source}">
-        ${eporner?awEpornerCatalogHTML():awHentaiCityHTML()}
+        ${eporner?awEpornerCatalogHTML():source==='hentaicity'?awHentaiCityHTML():`<section class="zone">
+          <form id="aw-ggg3-form" class="aw-hc-filters">
+            <input name="video" type="url" aria-label="ggg3 video link" placeholder="Paste a ggg3 video link" required>
+            <button type="submit" class="btn">Play in Watch</button>
+          </form>
+          <p id="aw-ggg3-status" class="mut" role="status"></p>
+        </section>`}
       </div></div>`;
     const sourceTabs=document.getElementById('aw-browse-source');
     const changeSource=next=>{
@@ -21787,11 +21936,23 @@ function smartWatchPage(){
       event.preventDefault();
       changeSource(AW_BROWSE_SOURCES[next][0]);
     };
-    if(eporner){
+    if(source!=='hentaicity'){
       awHentaiCityObserver?.disconnect();
       awUploadDateObserver?.disconnect();
-      awBindEpornerCatalog();
-      if(!eporner.page&&!eporner.loading&&!eporner.error)void awLoadEpornerCatalog(source);
+      if(eporner){
+        awBindEpornerCatalog();
+        if(!eporner.page&&!eporner.loading&&!eporner.error)void awLoadEpornerCatalog(source);
+      }else document.getElementById('aw-ggg3-form').onsubmit=event=>{
+        event.preventDefault();
+        const embed=awOfficialEmbed(awWebUrl(event.currentTarget.elements.video.value.trim()));
+        if(!embed?.src.startsWith(AW_GGG3)){
+          document.getElementById('aw-ggg3-status').textContent='Enter a ggg3 video or embed link.';
+          return;
+        }
+        SWF_TAB='watch';
+        awPlayVideoInput(embed.src);
+        window.scrollTo(0,0);
+      };
       window.scrollTo(0,awBrowseScroll);
     }else{
       awBindHentaiCityCatalog();
@@ -21803,7 +21964,7 @@ function smartWatchPage(){
   if(!playing&&SWF_TAB==='watch'){
     awRememberWatch();
     const epornerWatch=AW.videoInput.startsWith(AW_EPORNER)?awOfficialEmbed(awWebUrl(AW.videoInput))?.watch:'';
-    const downloadSource=epornerWatch?'':awDownloadUrl(AW.providerWatch||AW.videoInput);
+    const downloadSource=epornerWatch||AW.videoInput.startsWith(AW_GGG3)?'':awDownloadUrl(AW.providerWatch||AW.videoInput);
     app.innerHTML=`<div class="dashboard-head"><h2>Smart Watch Folder</h2></div>${tabs}<div class="aw-shell">
       <section class="zone">
         ${awPlaybackStatusHTML()}${awWatchIsLoading()&&!AW.streamUrl?awWatchLoadingHTML(true):awPlayerHTML()}
@@ -21814,9 +21975,11 @@ function smartWatchPage(){
             <button type="button" class="chip" id="aw-watch-next" data-a="aw-watch-select" aria-label="Next video" disabled><span>Next</span>${MUSIC_IC.next}</button>
           </div>`:''}
           ${awFavoriteButton()}
-          ${epornerWatch?`<a class="chip" href="${esc(epornerWatch)}" target="_blank" rel="noopener noreferrer">p1 downloads <span aria-hidden="true">↗</span></a>`:''}
+          ${epornerWatch?`<button type="button" class="chip" data-a="aw-copy-download">Copy download link</button>`:''}
           ${['episode','embed'].includes(AW.streamMode)&&AW.streamUrl?`<button type="button" class="chip aw-float-button" id="aw-link-float" aria-controls="aw-link-player" aria-pressed="false">Floating player</button>`:''}
         </div>
+        ${epornerWatch?`<input id="aw-copy-download-url" aria-label="Download page link" value="${esc(epornerWatch)}" readonly hidden>
+          <div id="aw-copy-download-status" class="mut" role="status"></div>`:''}
         ${downloadSource?`<details class="aw-more" id="aw-link-download"><summary>Download video</summary>${awDownloadFormHTML(downloadSource)}</details>`:''}
       </section>
       <div id="aw-watch-episodes">${awWatchEpisodesHTML()}</div>
@@ -21837,7 +22000,7 @@ function smartWatchPage(){
     return;
   }
   if(!playing&&SWF_TAB==='downloads'){
-    app.innerHTML=`<div class="dashboard-head"><h2>Smart Watch Folder</h2></div>${tabs}<div class="aw-shell">${awDownloaderSettingsHTML()}</div>`;
+    app.innerHTML=`<div class="dashboard-head"><h2>Smart Watch Folder</h2></div>${tabs}<div class="aw-shell">${sourceLabelSettingsHTML("watch",owner,AW_BROWSE_SOURCES)}${awDownloaderSettingsHTML()}</div>`;
     awBindHostedSettings(document.getElementById('aw-downloader-settings'),()=>{});
     return;
   }
@@ -22103,7 +22266,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=167; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=168; // Keep in step with the app shell cache in sw.js.
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
 const UPD_AUTO_KEY='rq-auto-update-enabled';
 const updAutoOn=()=>ls.get(UPD_AUTO_KEY,false)===true;
