@@ -1775,8 +1775,11 @@ body.chat-open #menufab:not(.open){z-index:40}
 .aw-library-folder small{display:block;margin-top:3px}
 #aw-favorites:not(.aw-library-moving) .aw-library-move-only{display:none}
 .aw-library-moving .aw-library-folders{position:sticky;top:0;z-index:2;padding:8px;background:var(--zone);border-radius:12px}
-.aw-library-folder.aw-library-drop-active,.aw-library-move[aria-pressed="true"]{outline:2px solid var(--co);outline-offset:-2px}
+.aw-library-folder.aw-library-drop-active,.aw-library-move[aria-pressed="true"],.aw-library-move.aw-library-touch-source{outline:2px solid var(--co);outline-offset:-2px}
 #aw-favorites [draggable="true"]{cursor:grab}
+.aw-library-move.chip{display:inline-flex;align-items:center;gap:6px;min-height:44px;touch-action:none;user-select:none;-webkit-touch-callout:none}
+.aw-library-move::before{content:"";width:10px;height:15px;background:radial-gradient(circle,currentColor 1px,transparent 1.5px) 0 0/5px 5px}
+.aw-library-drag-preview{position:fixed;z-index:90;transform:translate(-50%,-100%);max-width:min(200px,60vw);padding:6px 10px;border-radius:8px;background:var(--co);color:var(--coi);pointer-events:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .aw-library-path{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-bottom:12px}
 .aw-library-path b{overflow-wrap:anywhere}
 .aw-watch-title{margin:14px 0 0;line-height:1.35;overflow-wrap:anywhere}
@@ -17737,12 +17740,15 @@ function awBindFavoriteLibrary(){
       }
     };
   }
-  let dragged='',selected=null;
+  let dragged='',selected=null,touchDrag=null,ignoreMoveClick=false;
   const targets=panel.querySelectorAll('[data-aw-library-drop]');
   const status=panel.querySelector('#aw-favorite-status');
+  function highlightTarget(target){
+    for(const folder of targets)folder.classList.toggle('aw-library-drop-active',folder===target);
+  }
   function showTargets(show){
     panel.classList.toggle('aw-library-moving',show);
-    for(const target of targets)target.classList.remove('aw-library-drop-active');
+    highlightTarget(null);
     if(!awFavoriteSync?.failed)status.textContent=show?'Choose a destination folder.':'';
   }
   function selectMove(button){
@@ -17757,6 +17763,11 @@ function awBindFavoriteLibrary(){
     if(row&&(row.folder||'')!==folder)void update({move:true,item:{url},folder});
   }
   panel.onclick=event=>{
+    if(ignoreMoveClick&&event.detail){
+      event.preventDefault();
+      event.stopPropagation();
+      return;
+    }
     const button=event.target.closest('.aw-library-move');
     if(button){
       selectMove(selected===button?null:button);
@@ -17780,6 +17791,7 @@ function awBindFavoriteLibrary(){
   panel.ondragstart=event=>{
     const card=event.target.closest('[data-aw-drag-video]');
     if(!card)return;
+    if(touchDrag){event.preventDefault();return}
     selectMove(null);
     dragged=card.dataset.awDragVideo;
     event.dataTransfer.effectAllowed='move';
@@ -17789,7 +17801,7 @@ function awBindFavoriteLibrary(){
   panel.ondragover=event=>{
     if(!dragged)return;
     const target=event.target.closest('[data-aw-library-drop]');
-    for(const folder of targets)folder.classList.toggle('aw-library-drop-active',folder===target);
+    highlightTarget(target);
     if(!target)return;
     event.preventDefault();
     event.dataTransfer.dropEffect='move';
@@ -17811,6 +17823,52 @@ function awBindFavoriteLibrary(){
     dragged='';
     showTargets(false);
   };
+  function touchTarget(event){
+    const target=document.elementFromPoint(event.clientX,event.clientY)?.closest('[data-aw-library-drop]');
+    return panel.contains(target)?target:null;
+  }
+  panel.onpointerdown=event=>{
+    if(!event.isPrimary||touchDrag)return;
+    ignoreMoveClick=false;
+    const button=event.target.closest('.aw-library-move');
+    if(event.pointerType==='mouse'||!button)return;
+    touchDrag={pointer:event.pointerId,button,x:event.clientX,y:event.clientY,preview:null};
+    button.setPointerCapture(event.pointerId);
+  };
+  panel.onpointermove=event=>{
+    if(touchDrag?.pointer!==event.pointerId)return;
+    const drag=touchDrag;
+    if(!drag.preview){
+      if(Math.hypot(event.clientX-drag.x,event.clientY-drag.y)<8)return;
+      selectMove(null);
+      showTargets(true);
+      drag.button.classList.add('aw-library-touch-source');
+      drag.preview=document.createElement('span');
+      drag.preview.className='aw-library-drag-preview';
+      drag.preview.setAttribute('aria-hidden','true');
+      drag.preview.textContent=drag.button.closest('.aw-favorite-card').querySelector('.aw-hc-card').title;
+      panel.append(drag.preview);
+    }
+    const halfWidth=drag.preview.offsetWidth/2;
+    drag.preview.style.left=Math.max(halfWidth,Math.min(innerWidth-halfWidth,event.clientX))+'px';
+    drag.preview.style.top=Math.max(drag.preview.offsetHeight,event.clientY-12)+'px';
+    highlightTarget(touchTarget(event));
+  };
+  function endTouchDrag(event){
+    if(touchDrag?.pointer!==event.pointerId)return;
+    const {button,preview}=touchDrag;
+    touchDrag=null;
+    if(!preview)return;
+    const target=event.type==='pointerup'?touchTarget(event):null;
+    ignoreMoveClick=true;
+    preview.remove();
+    button.classList.remove('aw-library-touch-source');
+    showTargets(false);
+    if(target)move(button.dataset.awDragVideo,target);
+  }
+  panel.onpointerup=endTouchDrag;
+  panel.onpointercancel=endTouchDrag;
+  panel.onlostpointercapture=endTouchDrag;
 }
 let awFillingFavoriteImages=false;
 async function awFillFavoriteImages(){
@@ -22425,7 +22483,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=172; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=173; // Keep in step with the app shell cache in sw.js.
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
 const UPD_AUTO_KEY='rq-auto-update-enabled';
 const updAutoOn=()=>ls.get(UPD_AUTO_KEY,false)===true;
