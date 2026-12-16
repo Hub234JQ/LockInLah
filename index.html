@@ -16414,8 +16414,10 @@ async function awPlayHentaiCity(embed,resume=null){
     const warm=awNextStream?.url===embed.src&&Date.now()-awNextStream.at<30000?awNextStream:null;
     const prepared=warm&&await warm.ready;
     if(warm&&awNextStream===warm)awNextStream=null;
-    const source=prepared||(inSmartWatch?await awCheckHentaiCityStream(embed.src,false):await awReadHentaiCityPlayer(embed.src));
-    if(!source)throw new Error('No accessible video media.');
+    const verified=prepared||(inSmartWatch?await awCheckHentaiCityStream(embed.src,false):null);
+    if(!current())return;
+    // A failed Browse probe is advisory when the user explicitly opens a video.
+    const source=verified||await awReadHentaiCityPlayer(embed.src);
     const {html,stream,variant}=source;
     if(!current())return;
     AW.streamUrl=stream.href;
@@ -21800,7 +21802,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=153; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=154; // Keep in step with the app shell cache in sw.js.
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
 const UPD_AUTO_KEY='rq-auto-update-enabled';
 const updAutoOn=()=>ls.get(UPD_AUTO_KEY,false)===true;
