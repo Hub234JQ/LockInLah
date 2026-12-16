@@ -15906,7 +15906,7 @@ function awCatalogUploadDate(date){
   return new Date(date.slice(0,10)+'T00:00:00Z').toLocaleDateString(undefined,{dateStyle:'medium',timeZone:'UTC'});
 }
 function awDrainUploadDates(){
-  while(awUploadDateActive<3&&awUploadDateQueue.size){
+  while(!awUploadDateActive&&awUploadDateQueue.size){
     const [item,card]=awUploadDateQueue.entries().next().value;
     awUploadDateQueue.delete(item);
     if(!card.isConnected||item.uploadDateChecked)continue;
@@ -15916,7 +15916,7 @@ function awDrainUploadDates(){
     void awReadProviderPage(item.detail,8000,async response=>{
       const bytes=await awReadLimited(response,2*1024*1024,'The video page was too large.');
       return parse(await new Blob(bytes).text());
-    },parse).then(date=>{
+    },parse,{background:true}).then(date=>{
       if(!date||!Number.isFinite(Date.parse(date)))return;
       item.uploaded=date;
       if(!awLinkPageActive()||!AW.hentaiCity)return;
@@ -15978,11 +15978,21 @@ function awProviderPage(url){
     return {name:'FANZA',url:url.href,message:'FANZA playback uses its own player and depends on regional availability.'};
   return null;
 }
-async function awReadProviderPage(url,hostTimeout,readBrowser,readHosted){
+async function awReadProviderPage(url,hostTimeout,readBrowser,readHosted,{background=false}={}){
   const saved=awHostedConfig();
   const readDirect=async()=>readBrowser(await awBrowserResponse(url,AbortSignal.timeout(4000)));
   const readHost=async config=>{
-    const result=await awHostedRequest(config,'/site-page',{url},AbortSignal.timeout(hostTimeout));
+    const signal=AbortSignal.timeout(hostTimeout);
+    let result;
+    for(let attempt=0;;attempt++){
+      try{
+        result=await awHostedRequest(config,'/site-page',{url},signal);
+        break;
+      }catch(error){
+        if(background||error.status!==429||attempt>=2||signal.aborted)throw error;
+        await new Promise(resolve=>setTimeout(resolve,500*(attempt+1)));
+      }
+    }
     if(typeof result?.html!=='string'||!awSiteUrl(result.url,url))throw new Error('The hosted downloader returned an invalid provider page.');
     return readHosted(result.html);
   };
@@ -16435,7 +16445,11 @@ async function awHostedRequest(config,path,body,signal){
     throw new Error('Could not reach the hosted downloader. Check its address and site access.');
   }
   const result=await response.json().catch(()=>null);
-  if(!response.ok)throw new Error(typeof result?.error==='string'?result.error.slice(0,300):'The hosted downloader could not check this link.');
+  if(!response.ok){
+    const error=new Error(typeof result?.error==='string'?result.error.slice(0,300):'The hosted downloader could not check this link.');
+    error.status=response.status;
+    throw error;
+  }
   return result;
 }
 async function awFindHostedVideos(url,config,signal){
