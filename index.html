@@ -15084,7 +15084,7 @@ async function awPushAniList(mediaId,progress,status){
 }
 function awResetPlayback(){
   ++AW.playRequest;
-  AW.streamUrl='';AW.sources=[];AW.playErr='';AW.playRetry=false;AW.browseSwitching=false;AW.watchResume=null;AW.providerStart=null;AW.curEp=null;AW.providerWatch='';
+  AW.streamUrl='';AW.sources=[];AW.playErr='';AW.playRetry=false;AW.browseSwitching=false;AW.watchResume=null;AW.failedWatchPosition=null;AW.reconnectTried=false;AW.providerStart=null;AW.curEp=null;AW.providerWatch='';
   if(AW.localUrl){URL.revokeObjectURL(AW.localUrl);AW.localUrl=''}
 }
 async function awLicensedEpisodes(item){
@@ -15772,22 +15772,24 @@ function awRenderEpisodePlayer(){
   });
   state.observer.observe(app,{childList:true});
   awBindLinkPlayer(state);
+  const status=(message,retry)=>{if(awEpisodePlayer===state)awSetPlaybackStatus(message,retry)};
   if(state.smartWatch){
+    const finishSeek=()=>{
+      if(!state.seekTarget||node.seeking||node.readyState<2||Math.abs(node.currentTime-state.seekTarget.time)>2)return;
+      state.seekTarget=null;
+      clearTimeout(state.startTimer);
+      if(AW.playErr==='Buffering the requested position…')status('');
+    };
     node.addEventListener('timeupdate',()=>{
       awRememberWatchPosition(state);
+      finishSeek();
       if(node.paused||node.seeking||node.readyState<2||node.currentTime<=0)return;
       if(!state.seekTarget)state.lastPlayedTime=node.currentTime;
       awRecordWatchHistory(state);
     });
-    node.addEventListener('seeked',()=>{
-      if(state.seekTarget&&Math.abs(node.currentTime-state.seekTarget.time)<.5&&node.readyState>=2){
-        state.seekTarget=null;
-        clearTimeout(state.startTimer);
-        if(awEpisodePlayer===state&&AW.playErr==='Buffering the requested position…')status('');
-      }
-    });
+    node.addEventListener('seeked',finishSeek);
+    node.addEventListener('playing',finishSeek);
   }
-  const status=(message,retry)=>{if(awEpisodePlayer===state)awSetPlaybackStatus(message,retry)};
   async function next(){
     if(awEpisodePlayer!==state)return;
     const source=options[++state.index],index=state.index;
@@ -15806,9 +15808,20 @@ function awRenderEpisodePlayer(){
           void next();
           return;
         }
-        if(!state.lastPlayedTime)awUnavailableHentaiCity(embed.src);
+        const time=state.lastPlayedTime||state.seekTarget?.time||AW.failedWatchPosition?.time||0;
+        const position={time,paused:state.seekTarget?.paused??node.paused};
+        AW.failedWatchPosition=position;
         AW.streamUrl='';
-        AW.playErr=state.lastPlayedTime?'This part of the stream could not load. Retry playback to reconnect.'
+        if(state.lastPlayedTime&&!AW.reconnectTried){
+          AW.reconnectTried=true;
+          awCheckedHentaiCity.delete(embed.src);
+          if(awNextStream?.url===embed.src)awNextStream=null;
+          awStopEpisodePlayer();
+          void awPlayHentaiCity(embed,position);
+          return;
+        }
+        if(!time)awUnavailableHentaiCity(embed.src);
+        AW.playErr=time?'This part of the stream could not load. Retry playback to reconnect at the last position.'
           :'The provider’s video could not start. Retry playback or choose another video in Browse.';
         AW.playRetry=true;
         awStopEpisodePlayer();
@@ -15894,7 +15907,7 @@ function awRenderEpisodePlayer(){
               status('Switching playback quality…');
               clearTimeout(state.startTimer);
               state.startTimer=setTimeout(fail,18000);
-              node.src=variant?.url||source.url;
+              node.src=variant?.url||verified?.url||source.url;
             });
           }).catch(()=>{});
         }
@@ -15966,7 +15979,10 @@ function awHentaiCityItems(page){
     const item=items.get(id)||{title:'',image:'',url:AW_HENTAICITY_HOME+'embed/'+id};
     if(!item.detail||url.pathname.startsWith('/video/'))item.detail=url.href;
     const title=anchor.getAttribute('title')?.trim();
-    if(title&&!item.title)item.title=title.split(' - ',1)[0].slice(0,160);
+    if(title&&!item.title){
+      const [name,suffix='']=title.split(' - ');
+      item.title=(/^(?:episode|ep\.?|part|pt\.?)\s*#?\d+$/i.test(suffix)?name+' '+suffix:name).slice(0,160);
+    }
     const card=anchor.closest('.item');
     const duration=card?.querySelector('.thumb-ratio .time')?.textContent.trim();
     if(duration&&/^\d{1,3}(?::[0-5]\d){1,2}$/.test(duration))item.duration=duration;
@@ -16029,18 +16045,20 @@ async function awLoadHentaiCity(more=false){
     }
     let scanned=0,verified=0,consecutiveFailures=0;
     if(!state.pending.length&&!state.items.length)state.empty=true;
-    while(state.pending.length&&scanned<AW_HENTAICITY_BATCH&&consecutiveFailures<6){
-      if(AW.hentaiCity!==state||!awBrowsePageActive())return;
-      const item=state.pending[0];
-      const source=await awCheckHentaiCityStream(item.url,true);
-      if(AW.hentaiCity!==state)return;
-      state.pending.shift();
-      if(source){
-        state.items.push(item);consecutiveFailures=0;verified++;
-        if((verified===1||(verified%5===0))&&awBrowsePageActive())awUpdateHentaiCityCatalog();
-      }else consecutiveFailures++;
-      scanned++;
+    async function checkVideos(){
+      while(state.pending.length&&scanned<AW_HENTAICITY_BATCH&&consecutiveFailures<6){
+        if(AW.hentaiCity!==state||!awBrowsePageActive())return;
+        const item=state.pending.shift();
+        scanned++;
+        const source=await awCheckHentaiCityStream(item.url,true);
+        if(AW.hentaiCity!==state)return;
+        if(source){
+          state.items.push(item);consecutiveFailures=0;verified++;
+          if((verified===1||verified%3===0)&&awBrowsePageActive())awUpdateHentaiCityCatalog();
+        }else consecutiveFailures++;
+      }
     }
+    await Promise.all([checkVideos(),checkVideos(),checkVideos()]);
     state.pauseScan=consecutiveFailures>=6;
     if(!state.items.length&&!state.empty)
       state.error='None of the checked videos could load. The provider may be blocking video access.';
@@ -16190,7 +16208,9 @@ async function awReadProviderPage(url,hostTimeout,readBrowser,readHosted,{backgr
 }
 const awEpisodeSearches=new Map();
 function awSeriesEpisode(title){
-  const match=String(title||'').match(/^(.*?)[\s._-]+(?:(?:episode|ep\.?)[\s._-]*)?(\d{1,3})\s*$/i);
+  const text=String(title||'').trim();
+  const match=text.match(/^(.*?)[\s._([\-]+(?:episode|ep\.?|part|pt\.?)[\s.#-]*(\d{1,3})\s*[)\]]?$/i)||
+    text.match(/^(.*?)[\s._-]+(\d{1,3})$/);
   if(!match||!match[1].trim()||Number(match[2])<1)return null;
   const name=match[1].trim();
   return {name,key:name.normalize('NFKC').toLowerCase().replace(/[\s._-]+/g,' '),number:Number(match[2])};
@@ -16213,34 +16233,53 @@ function awWatchQueue(){
   return episodes.length>1?episodes:catalog;
 }
 function awWatchEpisodesHTML(){
-  const episodes=awWatchEpisodes();
-  if(episodes.length<2)return '';
+  const episodes=awWatchEpisodes(),series=awSeriesEpisode(awBrowseSelection()?.title);
+  if(!series||(episodes.length<2&&series.number<2))return '';
+  const missing=Array.from({length:Math.min(12,series.number-1)},(_,index)=>index+1)
+    .filter(number=>!episodes.some(item=>item.number===number));
+  const lookup=awEpisodeSearches.get(series.key);
   return `<section class="zone" style="margin-top:12px">
     <div class="mg-sec-h"><h3>Episodes</h3><span class="mut">${episodes.length} found</span></div>
     <div class="row">${episodes.map(item=>`<button type="button" class="chip${item.url===AW.videoInput?' on':''}" data-a="aw-watch-episode" data-v="${esc(item.url)}" aria-label="Episode ${item.number}" aria-pressed="${item.url===AW.videoInput}">${item.number}</button>`).join('')}</div>
+    ${missing.length?`<p class="mut">${lookup?.done?`Unavailable in checked results: ${missing.join(', ')}`:'Checking for earlier episodes…'}</p>`:''}
   </section>`;
 }
 async function awFindWatchEpisodes(){
   const series=awSeriesEpisode(awBrowseSelection()?.title);
   if(!series||!AW.streamUrl||awEpisodeSearches.has(series.key))return;
-  const entry={items:[]};
+  const entry={items:[],done:false};
   awEpisodeSearches.set(series.key,entry);
-  const search=new URL('customsearch.php',AW_HENTAICITY_HOME);
-  search.search=new URLSearchParams({view:'search',search_type:'video',search:series.name,main_cat:'0'});
+  const active=()=>awLinkPageActive()&&awSeriesEpisode(awBrowseSelection()?.title)?.key===series.key;
+  const tried=new Set();
   const parse=page=>awHentaiCityItems(page).filter(item=>awSeriesEpisode(item.title)?.key===series.key);
-  try{
+  async function find(query){
+    if(!active())return;
+    const search=new URL('customsearch.php',AW_HENTAICITY_HOME);
+    search.search=new URLSearchParams({view:'search',search_type:'video',search:query,main_cat:'0'});
     const found=await awReadProviderPage(search.href,8000,async response=>parse(await awReadBrowserPage(response)),
-      html=>parse(awParsePage(html)),{background:true});
+      html=>parse(awParsePage(html)),{background:true}).catch(()=>[]);
     for(const item of found){
-      if(!awLinkPageActive()||awSeriesEpisode(awBrowseSelection()?.title)?.key!==series.key)break;
+      if(!active())break;
+      if(tried.has(item.url))continue;
+      tried.add(item.url);
       if(await awCheckHentaiCityStream(item.url,true))entry.items.push(item);
     }
-    const panel=document.getElementById('aw-watch-episodes');
-    if(panel&&awSeriesEpisode(awBrowseSelection()?.title)?.key===series.key){
-      panel.innerHTML=awWatchEpisodesHTML();
+  }
+  try{
+    await find(series.name);
+    for(const number of [1,2]){
+      if(number<series.number&&!awWatchEpisodes().some(item=>item.number===number))await find(series.name+' ep'+number);
+    }
+  }finally{
+    if(!active())awEpisodeSearches.delete(series.key);
+    else{
+      entry.done=true;
+      const panel=document.getElementById('aw-watch-episodes');
+      if(panel)panel.innerHTML=awWatchEpisodesHTML();
       if(awEpisodePlayer)awUpdateWatchQueueButtons();
     }
-  }catch{awEpisodeSearches.delete(series.key)}
+  }
+
 }
 function awUpdateWatchQueueButtons(){
   const items=awWatchQueue();
@@ -16258,7 +16297,7 @@ function awRememberWatch(){
   if(!awLinkPageActive()||!AW.videoInput)return;
   const resume=AW.watchResume||awWatchSession?.resume;
   awWatchSession={owner:bonusQuizOwner(),videoInput:AW.videoInput,streamUrl:AW.streamUrl,streamMode:AW.streamMode,
-    providerWatch:AW.providerWatch,providerStart:AW.providerStart,browseSelection:AW.browseSelection,playErr:AW.playErr,playRetry:AW.playRetry,
+    providerWatch:AW.providerWatch,providerStart:AW.providerStart,browseSelection:AW.browseSelection,playErr:AW.playErr,playRetry:AW.playRetry,failedWatchPosition:AW.failedWatchPosition,reconnectTried:AW.reconnectTried,
     resume:resume?.key===AW.streamUrl?resume:null};
 }
 function awRememberWatchPosition(state){
@@ -16312,43 +16351,63 @@ function awUnavailableHentaiCity(url){
   for(const search of awEpisodeSearches.values())search.items=search.items.filter(item=>item.url!==url);
   if(awBrowsePageActive())awUpdateHentaiCityCatalog();
 }
+let awCatalogPlayerLookup=Promise.resolve();
+async function awProbeHentaiCityVariants(player,variants,signal){
+  for(const variant of variants){
+    try{
+      const probeSignal=AbortSignal.any([signal,AbortSignal.timeout(2500)]);
+      const lines=await awReadHentaiCityPlaylist(variant.url,probeSignal);
+      const first=lines.find(line=>line&&!line.startsWith('#'));
+      const segment=first&&awHentaiCityMediaUrl(first,variant.url);
+      if(!segment)continue;
+      const response=await awFetchHentaiCitySegment(segment,probeSignal);
+      const reader=response.body.getReader();
+      try{
+        if(/^(?:text\/html|application\/json)\b/i.test(response.headers.get('content-type')||''))continue;
+        const {value}=await reader.read();
+        if(value?.byteLength)return {...player,variant};
+      }finally{void reader.cancel().catch(()=>{})}
+    }catch{if(signal.aborted)break}
+  }
+  return null;
+}
 function awCheckHentaiCityStream(url,forCatalog){
   const cached=awCheckedHentaiCity.get(url);
-  if(cached&&(cached.pending||Date.now()-cached.at<(forCatalog?180000:30000)))return cached.result;
-  const entry={at:Date.now(),pending:true};
+  if(cached&&(cached.pending||Date.now()-cached.at<(forCatalog?180000:30000))){
+    if(forCatalog||!cached.forCatalog)return cached.result;
+    return cached.preferred??=(async()=>{
+      const playable=await cached.result;
+      if(!playable)return null;
+      const higher=cached.variants.filter(variant=>variant.height>(playable.variant.height||0));
+      return await awProbeHentaiCityVariants(playable,higher.reverse(),AbortSignal.timeout(5000))||playable;
+    })();
+  }
+  const entry={at:Date.now(),pending:true,forCatalog,variants:[]};
   awCheckedHentaiCity.set(url,entry);
   while(awCheckedHentaiCity.size>400)awCheckedHentaiCity.delete(awCheckedHentaiCity.keys().next().value);
+  const readPlayer=()=>{
+    if(!forCatalog)return awReadHentaiCityPlayer(url);
+    const request=awCatalogPlayerLookup.then(()=>awReadHentaiCityPlayer(url,true));
+    awCatalogPlayerLookup=request.catch(()=>{});
+    return request;
+  };
   entry.result=(async()=>{
-    const player=await awReadHentaiCityPlayer(url,forCatalog);
+    const player=await readPlayer();
     const signal=AbortSignal.timeout(9000);
-    const variants=await awFindHentaiCityDownloads(player.stream.href,signal);
-    const ordered=variants.sort((a,b)=>a.height-b.height);
-    for(const variant of ordered.length?ordered:[{url:player.stream.href}]){
-      try{
-        const lines=await awReadHentaiCityPlaylist(variant.url,signal);
-        const first=lines.find(line=>line&&!line.startsWith('#'));
-        const segment=first&&awHentaiCityMediaUrl(first,variant.url);
-        if(!segment)continue;
-        const response=await awFetchHentaiCitySegment(segment,signal);
-        const reader=response.body.getReader();
-        try{
-          if(/^(?:text\/html|application\/json)\b/i.test(response.headers.get('content-type')||''))continue;
-          const {value}=await reader.read();
-          if(value?.byteLength)return {...player,variant};
-        }finally{void reader.cancel().catch(()=>{})}
-      }catch{if(signal.aborted)break}
-    }
-    return null;
+    entry.variants=(await awFindHentaiCityDownloads(player.stream.href,signal)).sort((a,b)=>a.height-b.height);
+    const variants=entry.variants.length?[...entry.variants]:[{url:player.stream.href}];
+    return awProbeHentaiCityVariants(player,forCatalog?variants:variants.reverse(),signal);
   })().catch(()=>null).finally(()=>{entry.pending=false;entry.at=Date.now()});
   return entry.result;
 }
-async function awPlayHentaiCity(embed){
+async function awPlayHentaiCity(embed,resume=null){
   const request=AW.playRequest;
   const inSmartWatch=awLinkPageActive();
   const current=()=>request===AW.playRequest&&(inSmartWatch?VIEW==='bonus-quiz':VIEW==='anime-watch');
   AW.browseSwitching=inSmartWatch;
   AW.streamMode='episode';
-  AW.playErr='Loading the provider stream…';
+  AW.playRetry=false;
+  AW.playErr=resume?'Reconnecting at the last position…':'Loading the provider stream…';
   awRedrawPlayback();
   if(!document.createElement('video').canPlayType('application/vnd.apple.mpegurl'))void awLoadHls();
   try{
@@ -16360,6 +16419,7 @@ async function awPlayHentaiCity(embed){
     const {html,stream,variant}=source;
     if(!current())return;
     AW.streamUrl=stream.href;
+    if(resume)AW.watchResume={...resume,key:stream.href};
     AW.providerStart=variant?.height?{key:stream.href,height:variant.height,url:variant.url}:null;
     const watch=awWebUrl(html.match(/\blink:\s*"(https:\/\/www\.hentaicity\.com\/video\/[^"\s]+)"/)?.[1]);
     AW.providerWatch=watch?.pathname.endsWith('-'+new URL(embed.src).pathname.split('/').at(-1)+'.html')?watch.href:embed.watch;
@@ -16367,9 +16427,10 @@ async function awPlayHentaiCity(embed){
   }catch{
     if(!current())return;
     if(inSmartWatch){
-      awUnavailableHentaiCity(embed.src);
+      if(!resume?.time)awUnavailableHentaiCity(embed.src);
       AW.streamUrl='';
-      AW.playErr='The provider’s video could not be loaded. Retry playback or choose another video in Browse.';
+      AW.playErr=resume?.time?'The provider could not reconnect. Retry playback to resume at the last position.'
+        :'The provider’s video could not be loaded. Retry playback or choose another video in Browse.';
       AW.playRetry=true;
     }else{
       AW.streamMode='embed';
@@ -16381,7 +16442,7 @@ async function awPlayHentaiCity(embed){
   if(!inSmartWatch||awLinkPageActive())awRedrawPlayback();
   else if(awBrowsePageActive())awUpdateHentaiCityCatalog();
 }
-function awPlayVideoInput(value){
+function awPlayVideoInput(value,resume=null){
   if(awLinkPageActive()){
     awClearParkedEpisode();
     const item=awBrowseSelection(value);
@@ -16392,8 +16453,9 @@ function awPlayVideoInput(value){
   const url=awWebUrl(value);
   const embed=awOfficialEmbed(url);
   awResetPlayback();
+  AW.failedWatchPosition=resume;
   AW.ytId='';AW.ytList='';
-  if(embed?.src.startsWith(AW_HENTAICITY_HOME+'embed/'))return void awPlayHentaiCity(embed);
+  if(embed?.src.startsWith(AW_HENTAICITY_HOME+'embed/'))return void awPlayHentaiCity(embed,resume);
   if(yt){
     AW.ytId=yt.id;AW.ytList=yt.playlist;AW.streamMode='yt';
   }else if(embed){
@@ -17775,7 +17837,11 @@ function awAction(a,b){
     }).finally(()=>{b.disabled=false});
     return;
   }
-  if(a==='aw-hc-retry'&&awLinkPageActive()&&AW.playRetry){awCheckedHentaiCity.delete(AW.videoInput);awPlayVideoInput(AW.videoInput);return}
+  if(a==='aw-hc-retry'&&awLinkPageActive()&&AW.playRetry){
+    awCheckedHentaiCity.delete(AW.videoInput);
+    awPlayVideoInput(AW.videoInput,AW.failedWatchPosition);
+    return;
+  }
   if(a==='aw-hc-play'&&(awBrowsePageActive()||awLinkPageActive())){
     awOpenWatchVideo(AW.hentaiCity?.items[Number(v)]);
     return;
@@ -21734,7 +21800,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=152; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=153; // Keep in step with the app shell cache in sw.js.
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
 const UPD_AUTO_KEY='rq-auto-update-enabled';
 const updAutoOn=()=>ls.get(UPD_AUTO_KEY,false)===true;
