@@ -16047,6 +16047,10 @@ async function awPlayHentaiCity(embed){
   awRedrawPlayback();
 }
 function awPlayVideoInput(value){
+  if(awLinkPageActive()){
+    const item=awBrowseSelection(value);
+    AW.browseSelection=item?{owner:bonusQuizOwner(),item}:null;
+  }
   AW.videoInput=value;
   const yt=awYouTube(value);
   const url=awWebUrl(value);
@@ -16665,8 +16669,10 @@ function awFavorites(owner=bonusQuizOwner()){
   return Array.isArray(rows)?rows.filter(row=>typeof row?.title==='string'&&
     awOfficialEmbed(awWebUrl(row.url))?.src===row.url&&row.url.startsWith(AW_HENTAICITY_HOME+'embed/')):[];
 }
-function awBrowseSelection(){
-  const url=awOfficialEmbed(awWebUrl(AW.videoInput))?.src;
+function awBrowseSelection(value=AW.videoInput){
+  const url=awOfficialEmbed(awWebUrl(value))?.src;
+  const selected=AW.browseSelection;
+  if(selected?.owner===bonusQuizOwner()&&selected.item.url===url)return selected.item;
   return AW.hentaiCity?.items.find(item=>item.url===url)||awFavorites().find(item=>item.url===url);
 }
 function awFavoriteButton(){
