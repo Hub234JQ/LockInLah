@@ -16658,13 +16658,30 @@ function awDownloaderSettingsHTML(){
         </form>
   </section>`;
 }
+const awFavoriteKey=owner=>'rq-watch-favorites:'+owner;
+function awFavorites(owner=bonusQuizOwner()){
+  if(!owner)return [];
+  const rows=ls.get(awFavoriteKey(owner),[]);
+  return Array.isArray(rows)?rows.filter(row=>typeof row?.title==='string'&&
+    awOfficialEmbed(awWebUrl(row.url))?.src===row.url&&row.url.startsWith(AW_HENTAICITY_HOME+'embed/')):[];
+}
+function awBrowseSelection(){
+  const url=awOfficialEmbed(awWebUrl(AW.videoInput))?.src;
+  return AW.hentaiCity?.items.find(item=>item.url===url)||awFavorites().find(item=>item.url===url);
+}
+function awFavoriteButton(){
+  const item=awBrowseSelection();
+  if(!item)return '';
+  const saved=awFavorites().some(row=>row.url===item.url);
+  return `<div class="row"><button type="button" class="chip" data-a="aw-favorite" aria-pressed="${saved}">${saved?'Remove from Library':'Add to Library'}</button><span id="aw-favorite-status" class="mut" role="status"></span></div>`;
+}
 function awLinkPlayerHTML(){
   const entries=AW.hentaiCity?.items||[];
   const current=entries.findIndex(item=>item.url===awOfficialEmbed(awWebUrl(AW.videoInput))?.src);
   return `<div class="compilation-player" id="aw-link-player" tabindex="0" aria-label="Video player">
     <video id="aw-episode-video" playsinline autoplay preload="metadata"></video>
     <div class="compilation-controls" role="group" aria-label="Video playback">
-      <div class="compilation-readout"><span>${current<0?'':esc(entries[current].title)}</span><span id="aw-link-time">0:00 / 0:00</span></div>
+      <div class="compilation-readout"><span>${esc(awBrowseSelection()?.title||'')}</span><span id="aw-link-time">0:00 / 0:00</span></div>
       <input type="range" id="aw-link-seek" aria-label="Playback position" min="0" max="0" step="any" value="0">
       <div class="compilation-toolbar">
         <div class="compilation-group">
@@ -17076,6 +17093,35 @@ function awAction(a,b){
     return;
   }
   if((a==='aw-hc-load'||a==='aw-hc-more')&&awLinkPageActive()){void awLoadHentaiCity(a==='aw-hc-more');return}
+  if(a==='aw-favorite'||a==='aw-favorite-play'||a==='aw-favorite-remove'){
+    const owner=bonusQuizOwner();
+    const inBrowse=awLinkPageActive();
+    if(!owner||VIEW!=='bonus-quiz'||(a==='aw-favorite'?!inBrowse:SWF_TAB!=='library'))return;
+    const rows=awFavorites(owner);
+    const item=inBrowse?awBrowseSelection():rows.find(row=>row.url===b.dataset.v);
+    if(!item)return;
+    if(a==='aw-favorite-play'){
+      SWF_TAB='link';
+      awPlayVideoInput(item.url);
+      window.scrollTo(0,0);
+      return;
+    }
+    const saved=rows.some(row=>row.url===item.url);
+    const next=saved?rows.filter(row=>row.url!==item.url):
+      [{url:item.url,title:item.title,duration:item.duration},...rows];
+    try{localStorage.setItem(awFavoriteKey(owner),JSON.stringify(next))}
+    catch{
+      const status=document.getElementById('aw-favorite-status');
+      if(status)status.textContent='Could not update your Library.';
+      return;
+    }
+    if(inBrowse){
+      b.textContent=saved?'Add to Library':'Remove from Library';
+      b.setAttribute('aria-pressed',String(!saved));
+      document.getElementById('aw-favorite-status').textContent=saved?'Removed from Library.':'Added to Library.';
+    }else smartWatchPage();
+    return;
+  }
   if(a==='aw-hc-retry'&&awLinkPageActive()&&AW.playRetry){awPlayVideoInput(AW.videoInput);return}
   if(a==='aw-hc-play'&&awLinkPageActive()){
     const item=AW.hentaiCity?.items[Number(v)];
@@ -20501,12 +20547,12 @@ function smartWatchPage(){
   VIEW='bonus-quiz';
   awWatchHostedSync();
   const playing=run?.bonusOwner===owner;
-  const tabs=playing?'':`<div class="set-tabs" role="tablist" aria-label="Smart Watch Folder">${[['watch','Watch'],['link','Browse'],['saved','Saved'],['downloads','Settings']].map(([k,l])=>`<button type="button" class="chip${SWF_TAB===k?' on':''}" role="tab" aria-selected="${SWF_TAB===k}" data-a="swf-tab" data-v="${k}">${l}</button>`).join('')}</div><div class="gap"></div>`;
+  const tabs=playing?'':`<div class="set-tabs" role="tablist" aria-label="Smart Watch Folder">${[['watch','Watch'],['link','Browse'],['library','Library'],['saved','Saved'],['downloads','Settings']].map(([k,l])=>`<button type="button" class="chip${SWF_TAB===k?' on':''}" role="tab" aria-selected="${SWF_TAB===k}" data-a="swf-tab" data-v="${k}">${l}</button>`).join('')}</div><div class="gap"></div>`;
   if(!playing&&SWF_TAB==='link'){
     const downloadSource=awDownloadUrl(AW.providerWatch||AW.videoInput);
     app.innerHTML=`<div class="dashboard-head"><h2>Smart Watch Folder</h2></div>${tabs}<div class="aw-shell">
       ${AW.videoInput?`<section class="zone">
-        ${awPlaybackStatusHTML()}${awPlayerHTML()}
+        ${awPlaybackStatusHTML()}${awPlayerHTML()}${awFavoriteButton()}
         ${downloadSource?`<details class="aw-more" id="aw-link-download"><summary>Download video</summary>${awDownloadFormHTML(downloadSource)}</details>`:''}
       </section>`:''}${awHentaiCityHTML()}
     </div>`;
@@ -20516,6 +20562,18 @@ function smartWatchPage(){
     if(downloadForm)awBindDownloadForm(downloadForm);
     awBindHentaiCityCatalog();
     if(!AW.hentaiCity)queueMicrotask(()=>{if(awLinkPageActive()&&!AW.hentaiCity)void awLoadHentaiCity()});
+    return;
+  }
+  if(!playing&&SWF_TAB==='library'){
+    const rows=awFavorites(owner);
+    app.innerHTML=`<div class="dashboard-head"><h2>Smart Watch Folder</h2></div>${tabs}
+      <section class="zone"><h3>Favorite videos</h3>
+      ${rows.length?`<ul class="watch-saved-list">${rows.map(row=>`<li><div><b>${esc(row.title)}</b>
+        ${row.duration?`<div class="mut">${esc(row.duration)}</div>`:''}</div><div class="row">
+        <button type="button" class="btn" data-a="aw-favorite-play" data-v="${esc(row.url)}" aria-label="Watch ${esc(row.title)}">Watch</button>
+        <button type="button" class="chip" data-a="aw-favorite-remove" data-v="${esc(row.url)}" aria-label="Remove ${esc(row.title)}">Remove</button></div></li>`).join('')}</ul>`:
+        '<p class="mut">Add a video from Browse to rewatch it here.</p>'}
+      <p id="aw-favorite-status" class="mut" role="status"></p></section>`;
     return;
   }
   if(!playing&&SWF_TAB==='downloads'){
@@ -31074,7 +31132,7 @@ else if(action==='helper-copy-cmd'){navigator.clipboard?.writeText(`"${MUSIC_HEL
       awResetPlayback();AW.streamMode='';AW.videoInput='';
       AW.ytId='';AW.ytList='';
     }
-    SWF_TAB=['downloads','saved','link'].includes(b.dataset.v)?b.dataset.v:'watch';
+    SWF_TAB=['downloads','saved','link','library'].includes(b.dataset.v)?b.dataset.v:'watch';
     bonusQuiz.error='';smartWatchPage();
   }
   else if(a.startsWith('aw-')){awAction(a,b)}
