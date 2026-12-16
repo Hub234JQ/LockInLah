@@ -17647,7 +17647,15 @@ function awFavorites(owner=bonusQuizOwner()){
   const cloud=ls.get(awFavoriteKey(owner)+':cloud',{});
   const rows=awFavoriteRows(cloud.rows);
   const removed=new Set(Array.isArray(cloud.removed)?cloud.removed:[]);
-  return [...rows,...local.filter(item=>!removed.has(item.url)&&!rows.some(row=>row.url===item.url))];
+  const favorites=[...rows,...local.filter(item=>!removed.has(item.url)&&!rows.some(row=>row.url===item.url))];
+  const moves=awFavoriteSync?.owner===owner?awFavoriteSync.moves:null;
+  return moves?.size?awApplyPendingFolderMoves(favorites,moves):favorites;
+}
+function awApplyPendingFolderMoves(rows,moves){
+  return rows.map(row=>{
+    const move=moves.get(row?.url);
+    return move?{...row,folder:move.folder}:row;
+  });
 }
 function awStopFavoriteSync(){
   awFavoriteSync?.stop?.();
@@ -17705,7 +17713,12 @@ function awWatchFavoriteSync(owner){
   awStopFavoriteSync();
   if(SY.user?.uid!==owner||SY.user.isAnonymous||!SY.db||!SY.fs?.runTransaction||!SY.fs.onSnapshot)return;
   const ref=SY.fs.doc(SY.db,'users',owner,'privateSettings','watchFavorites');
-  const sync=awFavoriteSync={owner,ref,loading:true};
+  const sync=awFavoriteSync={owner,ref,loading:true,moves:new Map(),moveQueue:Promise.resolve()};
+  function sameVisibleCache(data){
+    const visible=value=>sync.moves.size&&Array.isArray(value.rows)?
+      {...value,rows:awApplyPendingFolderMoves(value.rows,sync.moves)}:value;
+    return JSON.stringify(visible(data))===JSON.stringify(visible(awLibraryFolderCache(owner)));
+  }
   const cache=data=>{
     awAnimeLibraryTree();
     ls.set(awFavoriteKey(owner)+':cloud',data);
@@ -17729,7 +17742,8 @@ function awWatchFavoriteSync(owner){
       }
       if(change?.move){
         const item=rows.get(change.item.url);
-        if(item&&(!change.folder||folders.has(change.folder)))rows.set(item.url,{...item,folder:change.folder});
+        if(!item||(change.folder&&!folders.has(change.folder)))throw new Error('The video or folder is unavailable.');
+        rows.set(item.url,{...item,folder:change.folder});
       }else if(change?.remove){rows.delete(change.item.url);removed.add(change.item.url)}
       else if(change?.item&&(!change.addOnly||!rows.has(change.item.url))){
         removed.delete(change.item.url);rows.set(change.item.url,awFavoriteRecord(change.item));
@@ -17742,7 +17756,7 @@ function awWatchFavoriteSync(owner){
       return next;
     }).then(data=>{
       if(awFavoriteSync!==sync)return;
-      const changed=JSON.stringify(data)!==JSON.stringify(awLibraryFolderCache(owner));
+      const changed=!sameVisibleCache(data);
       const wasLoading=sync.loading||sync.failed;
       cache(data);
       ls.del(awFavoriteKey(owner));
@@ -17753,7 +17767,7 @@ function awWatchFavoriteSync(owner){
   sync.stop=SY.fs.onSnapshot(ref,{includeMetadataChanges:true},snapshot=>{
     if(awFavoriteSync!==sync||snapshot.metadata?.fromCache||snapshot.metadata?.hasPendingWrites)return;
     const data=snapshot.data()||{};
-    const changed=JSON.stringify(data)!==JSON.stringify(ls.get(awFavoriteKey(owner)+':cloud',{}));
+    const changed=!sameVisibleCache(data);
     const wasLoading=sync.loading||sync.failed;
     cache(data);
     sync.loading=false;sync.failed=false;
@@ -17870,6 +17884,32 @@ async function awUpdateLibraryFolder(change){
     if(status)status.textContent='Could not sync this folder change. Try again.';
   }
 }
+function awMoveFavorite(url,folder){
+  const sync=awWatchFavoriteSync(awLibraryOwner());
+  if(!sync){
+    const status=document.getElementById('aw-favorite-status');
+    if(status)status.textContent='Could not sync this folder change. Try again.';
+    return;
+  }
+  const row=awFavorites(sync.owner).find(item=>item.url===url);
+  if(!row||(row.folder||'')===folder)return;
+  const move={folder};
+  sync.moves.set(url,move);
+  sync.moveQueue=sync.moveQueue.then(async()=>{
+    if(awFavoriteSync!==sync)return;
+    try{
+      await sync.update({move:true,item:{url},folder});
+      if(sync.moves.get(url)===move)sync.moves.delete(url);
+    }catch{
+      if(awFavoriteSync!==sync||sync.moves.get(url)!==move)return;
+      sync.moves.delete(url);
+      awRefreshFavorites();
+      const status=document.getElementById('aw-favorite-status');
+      if(status)status.textContent='Could not save this move. Try again.';
+    }
+  });
+  awRefreshFavorites();
+}
 function awBindLibraryCreate(panel,current,saveDraft,changeFolder){
   const form=panel.querySelector('[data-aw-library-create]');
   if(!form)return;
@@ -17932,10 +17972,7 @@ function awBindFavoriteLibrary(){
   if(sort)sort.onchange=()=>{AW.smartLibrarySort=sort.value;awRefreshFavorites()};
   awBindLibraryCreate(panel,awLibraryTree().get(AW.smartLibraryFolder),value=>{AW.smartLibraryFolderDraft=value},awUpdateLibraryFolder);
   const status=panel.querySelector('#aw-favorite-status');
-  awBindLibraryDrag(panel,status,(url,folder)=>{
-    const row=awFavorites().find(item=>item.url===url);
-    if(row&&(row.folder||'')!==folder)void awUpdateLibraryFolder({move:true,item:{url},folder});
-  });
+  awBindLibraryDrag(panel,status,awMoveFavorite);
 }
 function awBindLibraryDrag(panel,status,moveItem){
   let dragged='',selected=null,touchDrag=null;
@@ -22748,7 +22785,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=176; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=177; // Keep in step with the app shell cache in sw.js.
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
 const UPD_AUTO_KEY='rq-auto-update-enabled';
 const updAutoOn=()=>ls.get(UPD_AUTO_KEY,false)===true;
