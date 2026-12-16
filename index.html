@@ -16044,12 +16044,12 @@ function awOfficialEmbed(url){
   return {src:origin+'/embed/'+id,watch:origin+'/view_video.php?viewkey='+id};
 }
 const AW_EPORNER='https://www.eporner.com/';
-const AW_BROWSE_SOURCES=[['eporner','Eporner'],['hentaicity','HentaiCity']];
-const AW_LIBRARY_SOURCES=[...AW_BROWSE_SOURCES,['jav','JAV (Eporner)']];
+const AW_LIBRARY_SOURCES=[['eporner','p1'],['hentaicity','ggg1'],['jav','JAV (p1)']];
+const AW_BROWSE_SOURCES=[...AW_LIBRARY_SOURCES.slice(0,2),['hanime','Hanime']];
 const AW_EPORNER_BATCH=100;
 const AW_EPORNER_CATEGORIES=[
-  ['all','All categories',''],['hentai','Hentai','hentai'],['live','Live action',''],
-  ['jav','Japanese / JAV','jav'],['amateur','Amateur','amateur']
+  ['all','All categories',''],['hentai','ggg','hentai'],['live','Live action',''],
+  ['jav','Japanese','jav'],['amateur','Amateur','amateur']
 ];
 const awEpornerCatalogs={eporner:{query:'',items:[],page:0}};
 function awEpornerImage(value){
@@ -16087,14 +16087,14 @@ function awEpornerCatalogHTML(){
     <form class="aw-hc-filters">
       <input type="search" name="query" maxlength="100" aria-label="Search by title" placeholder="Search by title" value="${esc(state.query)}">
       <button type="submit" class="btn">Search</button>
-      <select name="category" aria-label="Eporner category">${AW_EPORNER_CATEGORIES.map(([key,label])=>
+      <select name="category" aria-label="p1 category">${AW_EPORNER_CATEGORIES.map(([key,label])=>
         `<option value="${key}"${category===key?' selected':''}>${label}</option>`).join('')}</select>
     </form>
     ${state.items.length>1?'<button type="button" class="chip aw-hc-shuffle" data-eporner-shuffle>Shuffle results</button>':''}
     ${awCatalogFeaturedHTML(!state.query&&state.items[0],'data-eporner-video="0"')}
     ${state.items.length?`<div class="mg-sec-h"><h3>${state.query?'Search results':'Videos'}</h3>
       <span class="mut" role="status">${state.items.length} videos loaded${state.loading?' · Loading more…':''}</span></div>`:''}
-    ${state.error||!state.items.length?`<p class="mut" role="status">${state.loading?'Loading videos…':state.error?'Could not load videos from Eporner.':state.page<state.totalPages?'No matches on this page.':state.page?'No videos found.':''}</p>`:''}
+    ${state.error||!state.items.length?`<p class="mut" role="status">${state.loading?'Loading videos…':state.error?'Could not load videos from p1.':state.page<state.totalPages?'No matches on this page.':state.page?'No videos found.':''}</p>`:''}
     ${awCatalogCardsHTML(state.items,AW.videoInput,index=>`data-eporner-video="${index}"`)}
     ${!state.loading&&(state.error||state.pending?.length||state.page<state.totalPages)?`<button type="button" class="chip" data-eporner-more>${state.error?'Retry':'Load more'}</button>`:''}
   </section>`;
@@ -16298,7 +16298,7 @@ async function awLoadHentaiCity(more=false){
 
   }catch(error){
     state.error=error.message==='The hosted downloader is unavailable for this source.'
-      ?'Allow www.hentaicity.com in your hosted downloader to load this catalog.':error.message||'Could not load the HentaiCity catalog.';
+      ?'Allow www.hentaicity.com in your hosted downloader to load this catalog.':error.message||'Could not load the ggg1 catalog.';
   }finally{
     state.loading=false;
     if(AW.hentaiCity===state){
@@ -16312,7 +16312,7 @@ function awHentaiCityHTML(){
   const selected=awOfficialEmbed(awWebUrl(AW.videoInput))?.src;
   const genre=AW.hentaiCityGenre||'all',query=AW.hentaiCityQuery||'';
   const first=!query&&state?.items[0];
-  return `<section id="aw-hc-catalog" class="zone" aria-label="HentaiCity catalog" aria-busy="${!state||state.loading}">
+  return `<section id="aw-hc-catalog" class="zone" aria-label="ggg1 catalog" aria-busy="${!state||state.loading}">
     <form id="aw-hc-search" class="aw-hc-filters">
       <input type="search" name="query" maxlength="100" aria-label="Search by title" placeholder="Search by title" value="${esc(query)}">
       <button type="submit" class="btn">Search</button>
@@ -16702,7 +16702,7 @@ function awPlayVideoInput(value,resume=null){
   }else if(awProviderPage(url)){
     AW.streamMode='provider-page';AW.streamUrl=url.href;
   }else{
-    AW.streamMode='episode';AW.playErr='Enter a YouTube, Pornhub, FANZA or DLsite link, a HentaiCity embed link, or a direct MP4, WebM or HLS link.';
+    AW.streamMode='episode';AW.playErr='Enter a YouTube, Pornhub, FANZA or DLsite link, a ggg1 embed link, or a direct MP4, WebM or HLS link.';
   }
   awRedrawPlayback();
 }
@@ -16868,7 +16868,7 @@ async function awFindHentaiCityDownloads(url,signal){
     const variant=awHentaiCityMediaUrl(playlist[index+1],url);
     if(!quality||!variant?.pathname.endsWith('.m3u8'))return [];
     const height=Number(quality[2]);
-    return [{url:variant.href,width:Number(quality[1]),height,hls:true,filename:`HentaiCity-${height}p.mp4`}];
+    return [{url:variant.href,width:Number(quality[1]),height,hls:true,filename:`ggg1-${height}p.mp4`}];
   });
 }
 let awMuxLoad;
@@ -21761,20 +21761,42 @@ function smartWatchPage(){
     const source=AW.browseSource||=AW_BROWSE_SOURCES[0][0];
     const eporner=awEpornerCatalogs[source];
     app.innerHTML=`<div class="dashboard-head"><h2>Smart Watch Folder</h2></div>${tabs}<div class="aw-shell">
-      <select id="aw-browse-source" aria-label="Video source">${AW_BROWSE_SOURCES.map(([key,label])=>
-        `<option value="${key}"${key===source?' selected':''}>${label}</option>`).join('')}</select>
-      ${eporner?awEpornerCatalogHTML():awHentaiCityHTML()}</div>`;
-    document.getElementById('aw-browse-source').onchange=event=>{
-      AW.browseSource=event.target.value;
+      <div id="aw-browse-source" class="set-tabs" role="tablist" aria-label="Video source">${AW_BROWSE_SOURCES.map(([key,label])=>
+        `<button type="button" id="aw-browse-source-${key}" class="chip${key===source?' on':''}" role="tab"
+          aria-controls="aw-browse-panel" aria-selected="${key===source}" tabindex="${key===source?0:-1}" data-source="${key}">${label}</button>`).join('')}</div>
+      <div id="aw-browse-panel" role="tabpanel" aria-labelledby="aw-browse-source-${source}">
+        ${eporner?awEpornerCatalogHTML():source==='hentaicity'?awHentaiCityHTML():`<section class="zone">
+          <p>Hanime plays on its own site.</p>
+          <a class="btn" href="https://hanime.tv/" target="_blank" rel="noopener noreferrer">Browse Hanime ↗</a>
+        </section>`}
+      </div></div>`;
+    const sourceTabs=document.getElementById('aw-browse-source');
+    const changeSource=next=>{
+      if(next===source)return;
+      AW.browseSource=next;
       awBrowseScroll=0;
       smartWatchPage();
-      document.getElementById('aw-browse-source')?.focus({preventScroll:true});
+      document.getElementById('aw-browse-source-'+next)?.focus({preventScroll:true});
     };
-    if(eporner){
+    sourceTabs.onclick=event=>{
+      const button=event.target.closest('[data-source]');
+      if(button)changeSource(button.dataset.source);
+    };
+    sourceTabs.onkeydown=event=>{
+      const index=AW_BROWSE_SOURCES.findIndex(([key])=>key===source);
+      const last=AW_BROWSE_SOURCES.length-1;
+      const next={ArrowLeft:(index+last)%(last+1),ArrowRight:(index+1)%(last+1),Home:0,End:last}[event.key];
+      if(next===undefined)return;
+      event.preventDefault();
+      changeSource(AW_BROWSE_SOURCES[next][0]);
+    };
+    if(source!=='hentaicity'){
       awHentaiCityObserver?.disconnect();
       awUploadDateObserver?.disconnect();
-      awBindEpornerCatalog();
-      if(!eporner.page&&!eporner.loading&&!eporner.error)void awLoadEpornerCatalog(source);
+      if(eporner){
+        awBindEpornerCatalog();
+        if(!eporner.page&&!eporner.loading&&!eporner.error)void awLoadEpornerCatalog(source);
+      }
       window.scrollTo(0,awBrowseScroll);
     }else{
       awBindHentaiCityCatalog();
@@ -21797,7 +21819,7 @@ function smartWatchPage(){
             <button type="button" class="chip" id="aw-watch-next" data-a="aw-watch-select" aria-label="Next video" disabled><span>Next</span>${MUSIC_IC.next}</button>
           </div>`:''}
           ${awFavoriteButton()}
-          ${epornerWatch?`<a class="chip" href="${esc(epornerWatch)}" target="_blank" rel="noopener noreferrer">Eporner downloads <span aria-hidden="true">↗</span></a>`:''}
+          ${epornerWatch?`<a class="chip" href="${esc(epornerWatch)}" target="_blank" rel="noopener noreferrer">p1 downloads <span aria-hidden="true">↗</span></a>`:''}
           ${['episode','embed'].includes(AW.streamMode)&&AW.streamUrl?`<button type="button" class="chip aw-float-button" id="aw-link-float" aria-controls="aw-link-player" aria-pressed="false">Floating player</button>`:''}
         </div>
         ${downloadSource?`<details class="aw-more" id="aw-link-download"><summary>Download video</summary>${awDownloadFormHTML(downloadSource)}</details>`:''}
@@ -22086,7 +22108,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=165; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=166; // Keep in step with the app shell cache in sw.js.
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
 const UPD_AUTO_KEY='rq-auto-update-enabled';
 const updAutoOn=()=>ls.get(UPD_AUTO_KEY,false)===true;
