@@ -15689,6 +15689,14 @@ function awOfficialEmbed(url){
   const origin='https://www.pornhub.com';
   return {src:origin+'/embed/'+id,watch:origin+'/view_video.php?viewkey='+id};
 }
+function awProviderPage(url){
+  if(url?.protocol!=='https:'||url.port)return null;
+  if(['dlsite.com','www.dlsite.com','play.dlsite.com','play.dlsite.fun'].includes(url.hostname))
+    return {name:'DLsite',url:url.href,message:'DLsite opens its player on its own site.'};
+  if(['dmm.co.jp','www.dmm.co.jp','video.dmm.co.jp','fanza.jp','www.fanza.jp'].includes(url.hostname))
+    return {name:'FANZA',url:url.href,message:'FANZA playback uses its own player and depends on regional availability.'};
+  return null;
+}
 function awPlayVideoInput(value){
   AW.videoInput=value;
   const yt=awYouTube(value);
@@ -15701,8 +15709,10 @@ function awPlayVideoInput(value){
     AW.streamMode='embed';AW.streamUrl=embed.src;
   }else if(url&&/\.(?:mp4|webm|m3u8)$/i.test(url.pathname)){
     AW.streamMode='episode';AW.streamUrl=url.href;
+  }else if(awProviderPage(url)){
+    AW.streamMode='provider-page';AW.streamUrl=url.href;
   }else{
-    AW.streamMode='episode';AW.playErr='Enter a YouTube link, a Pornhub video or embed link, or a direct MP4, WebM or HLS link.';
+    AW.streamMode='episode';AW.playErr='Enter a YouTube, Pornhub, FANZA or DLsite link, or a direct MP4, WebM or HLS link.';
   }
   animeWatchPage();
 }
@@ -16274,6 +16284,11 @@ function awDownloadsHTML(){
     </section>`;
 }
 function awPlayerHTML(m){
+  if(AW.streamMode==='provider-page'){
+    const provider=awProviderPage(awWebUrl(AW.streamUrl));
+    return provider?`<p class="mut" role="status">${esc(provider.message)}</p>
+      <a class="btn alt" href="${esc(provider.url)}" target="_blank" rel="noopener noreferrer">Open on ${esc(provider.name)} ↗</a>`:'';
+  }
   if(AW.streamMode==='embed'){
     const embed=awOfficialEmbed(awWebUrl(AW.streamUrl));
     return embed?`<div class="aw-player"><iframe src="${esc(embed.src)}" width="100%" height="100%" title="Embedded video"
@@ -16320,7 +16335,7 @@ function awPlayerHTML(m){
 }
 function awVideoForm(){
   return `<form id="aw-video-form" class="aw-video-form">
-    <input id="aw-yt-url" type="url" value="${esc(AW.videoInput)}" placeholder="YouTube, supported embed, MP4, WebM or HLS link" aria-label="Video or playlist link" required>
+    <input id="aw-yt-url" type="url" value="${esc(AW.videoInput)}" placeholder="Paste a video, provider page, or stream link" aria-label="Video or playlist link" required>
     <button type="submit" class="btn">Play link</button>
   </form>`;
 }
