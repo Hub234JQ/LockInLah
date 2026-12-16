@@ -1475,6 +1475,9 @@ body.chat-open #menufab:not(.open){z-index:40}
 .bonus-subfolders>div{display:grid;gap:4px;margin-top:8px;max-height:16rem;overflow:auto}
 .bonus-subfolders label{padding:5px 6px;overflow-wrap:anywhere}.bonus-subfolders small{margin-inline-start:auto}
 .watch-saved-list{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.watch-saved-preview{display:flex;align-items:center;min-width:0;gap:10px}
+.watch-saved-thumb{display:grid;place-items:center;flex:0 0 clamp(82px,22vw,126px);aspect-ratio:16/9;border-radius:7px;overflow:hidden;background:var(--bg);color:var(--mut)}
+.watch-saved-thumb img{width:100%;height:100%;object-fit:cover}.watch-saved-thumb svg{width:22px;height:22px}
 .watch-saved-list li{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:8px;border:1px solid var(--line);border-radius:8px}
 #bonus-save-status:empty,#bonus-compile-export-status:empty{display:none}
 #watch-live-input{text-transform:uppercase;flex:1;min-width:0}
@@ -20342,6 +20345,75 @@ async function startBonusQuiz(reuseSettings=null){
     }
   }
 }
+const watchSavedThumbnailKey=(owner,row)=>'rq-watch-thumbnail:'+owner+':'+row.at+':'+pageHash(JSON.stringify(row.clips[0]));
+function watchSavedThumbnail(owner,row){
+  const image=ls.get(watchSavedThumbnailKey(owner,row),'');
+  return typeof image==='string'&&image.startsWith('data:image/jpeg;base64,')?image:'';
+}
+function watchThumbnailFrame(video){
+  if(!video?.videoWidth||!video.videoHeight||video.readyState<2)return '';
+  const canvas=document.createElement('canvas');
+  canvas.width=224;canvas.height=126;
+  const scale=Math.max(canvas.width/video.videoWidth,canvas.height/video.videoHeight);
+  const width=video.videoWidth*scale,height=video.videoHeight*scale;
+  canvas.getContext('2d').drawImage(video,(canvas.width-width)/2,(canvas.height-height)/2,width,height);
+  return canvas.toDataURL('image/jpeg',.72);
+}
+async function watchThumbnailFromClip(file,time,clipLength,signal){
+  const video=document.createElement('video');
+  video.muted=true;video.playsInline=true;video.preload='auto';
+  const url=URL.createObjectURL(file);
+  try{
+    const loaded=waitForBonusMedia(video,'loadeddata',signal);
+    video.src=url;
+    await loaded;
+    const target=Math.max(0,Math.min(time+Math.min(1,clipLength/2),video.duration-.05));
+    if(Math.abs(video.currentTime-target)>.01){
+      const seeked=waitForBonusMedia(video,'seeked',signal);
+      video.currentTime=target;
+      await seeked;
+    }
+    return watchThumbnailFrame(video);
+  }finally{video.removeAttribute('src');video.load();URL.revokeObjectURL(url)}
+}
+function awBindSavedThumbnails(panel,owner,rows){
+  const queue=[];
+  let sources,busy=false;
+  const observer=new IntersectionObserver(entries=>{
+    for(const {target,isIntersecting} of entries){
+      if(!isIntersecting)continue;
+      observer.unobserve(target);
+      queue.push(target);
+    }
+    void fill();
+  });
+  async function fill(){
+    if(busy)return;
+    busy=true;
+    try{
+      while(panel.isConnected&&bonusQuizOwner()===owner&&queue.length){
+        const target=queue.shift();
+        if(!target.isConnected)continue;
+        const row=rows[Number(target.dataset.watchThumbnail)];
+        try{
+          sources??=watchSavedSources(owner).then(clips=>new Map(clips.map(clip=>
+            [watchFileKey(watchClipDetails(clip)),clip.file])));
+          const [key,time,length]=row.clips[0];
+          const file=(await sources).get(key);
+          if(!file||!target.isConnected||bonusQuizOwner()!==owner)continue;
+          const image=await watchThumbnailFromClip(file,time,length,AbortSignal.timeout(4500));
+          if(image&&target.isConnected&&bonusQuizOwner()===owner){
+            ls.set(watchSavedThumbnailKey(owner,row),image);
+            const img=document.createElement('img');img.src=image;img.alt='';
+            target.replaceChildren(img);
+          }
+        }catch{}
+      }
+    }finally{busy=false}
+  }
+  for(const target of panel.querySelectorAll('[data-watch-thumbnail]'))observer.observe(target);
+  return observer;
+}
 function saveWatchCompilation(run){
   const rows=readWatchSaved(run.bonusOwner);
   const clips=run.rounds.map(clip=>[watchFileKey(watchClipDetails(clip)),clip.clipStart,clip.clipLength]);
@@ -20350,8 +20422,13 @@ function saveWatchCompilation(run){
     status.textContent='Already in Saved compilations.';return;
   }
   try{
-    writeWatchSaved(run.bonusOwner,[{at:Date.now(),duration:run.duration,clips,settings:run.settings},...rows]);
-    status.textContent='Saved. Open the Saved tab to rewatch.';
+    const row={at:Date.now(),duration:run.duration,clips,settings:run.settings};
+    writeWatchSaved(run.bonusOwner,[row,...rows]);
+    try{
+      const image=watchThumbnailFrame(bonusPlayer);
+      if(image)ls.set(watchSavedThumbnailKey(run.bonusOwner,row),image);
+    }catch{}
+    status.textContent='Saved. Open Folder → Saved compilations to rewatch.';
   }catch{status.textContent='Could not save the compilation. Check browser storage.'}
 }
 async function watchSavedSources(owner){
@@ -20887,33 +20964,46 @@ async function recordCompilation(run){
 }
 /* general-audience MyAnimeList genres for one-tap start */
 const UQ_GENRES=[[1,'Action'],[2,'Adventure'],[4,'Comedy'],[8,'Drama'],[10,'Fantasy'],[7,'Mystery'],[22,'Romance'],[24,'Sci-Fi'],[36,'Slice of Life'],[30,'Sports']];
+let awSavedThumbnailObserver;
 function awRenderSavedCompilations(owner){
   const panel=document.getElementById('aw-saved-compilations');
   if(!panel||owner!==bonusQuizOwner())return;
+  awSavedThumbnailObserver?.disconnect();
   const rows=readWatchSaved(owner);
   panel.innerHTML=`<div class="mg-sec-h"><h3>Saved compilations</h3></div>
     <div class="row watch-saved-actions">
       ${rows.length?'<button type="button" class="chip" id="aw-share-saved">Share saved compilations</button>':''}
       <button type="button" class="chip" id="aw-connect-saved">Connect to another device</button>
     </div>
-    ${rows.length?`<ul class="watch-saved-list">${rows.map((row,index)=>`<li><div><b>Compilation · ${musicTime(row.duration)}</b>
-      <div class="mut">${esc(new Date(row.at).toLocaleString())}</div></div><div class="row">
+    ${rows.length?`<ul class="watch-saved-list">${rows.map((row,index)=>{
+      const thumbnail=watchSavedThumbnail(owner,row);
+      return `<li><div class="watch-saved-preview"><span class="watch-saved-thumb" aria-hidden="true"${thumbnail?'':` data-watch-thumbnail="${index}"`}>
+      ${thumbnail?`<img src="${esc(thumbnail)}" alt="">`:MUSIC_IC.play}</span><div><b>Compilation · ${musicTime(row.duration)}</b>
+      <div class="mut">${esc(new Date(row.at).toLocaleString())}</div></div></div><div class="row">
       <button type="button" class="btn" data-watch-open="${index}">Rewatch</button>
-      <button type="button" class="chip" data-watch-remove="${index}">Remove</button></div></li>`).join('')}</ul>`:
+      <button type="button" class="chip" data-watch-remove="${index}">Remove</button></div></li>`;
+    }).join('')}</ul>`:
       '<p class="mut">Save a compilation from the player to rewatch it here.</p>'}
-    <p class="mut" role="status" id="watch-saved-status"></p>`;
+    <p class="mut" role="status" id="watch-saved-status">${esc(bonusQuiz.error)}</p>`;
+  awSavedThumbnailObserver=awBindSavedThumbnails(panel,owner,rows);
   document.getElementById('aw-connect-saved').onclick=()=>watchLiveJoin('',true);
   const share=document.getElementById('aw-share-saved');
   if(share)share.onclick=()=>void shareSavedWatch(owner,rows,share);
   for(const button of app.querySelectorAll('[data-watch-open]'))button.onclick=()=>void openSavedWatch(owner,rows[button.dataset.watchOpen]);
   for(const button of app.querySelectorAll('[data-watch-remove]'))button.onclick=()=>{
-    try{writeWatchSaved(owner,rows.filter((_,i)=>i!==Number(button.dataset.watchRemove)));awRenderSavedCompilations(owner)}
+    try{
+      const index=Number(button.dataset.watchRemove);
+      writeWatchSaved(owner,rows.filter((_,i)=>i!==index));
+      ls.del(watchSavedThumbnailKey(owner,rows[index]));
+      awRenderSavedCompilations(owner);
+    }
     catch{app.querySelector('#watch-saved-status').textContent='Could not remove this compilation.'}
   };
 }
-let SWF_TAB='link',awBrowseScroll=0;
+let SWF_TAB='link',awBrowseScroll=0,awFolderTab='choose';
 window.addEventListener('scroll',()=>{if(awBrowsePageActive()&&document.getElementById('aw-hc-catalog'))awBrowseScroll=window.scrollY},{passive:true});
 function smartWatchPage(){
+  awSavedThumbnailObserver?.disconnect();
   stopBonusClip();
   const owner=bonusQuizOwner(),{run,pending,error}=bonusQuiz;
   if(!owner){clearRestrictedAnimeRun(bonusQuiz);gamesPage();return}
@@ -20969,11 +21059,17 @@ function smartWatchPage(){
     awBindHostedSettings(document.getElementById('aw-downloader-settings'),()=>{});
     return;
   }
+  const folderTabs=!playing&&!pending?`<div class="set-tabs" role="tablist" aria-label="Folder sections">${[['choose','Choose videos'],['saved','Saved compilations']].map(([key,label])=>
+    `<button type="button" class="chip${key===awFolderTab?' on':''}" role="tab" aria-selected="${key===awFolderTab}" data-a="swf-folder-tab" data-v="${key}">${label}</button>`).join('')}</div><div class="gap"></div>`:'';
+  if(!playing&&!pending&&awFolderTab==='saved'){
+    app.innerHTML=`<div class="dashboard-head"><h2>Smart Watch Folder</h2></div>${tabs}${folderTabs}<section class="zone" id="aw-saved-compilations"></section>`;
+    awRenderSavedCompilations(owner);
+    return;
+  }
   const body=playing?watchPlayerHTML(run):pending
     ?'<div class="row"><p class="mut" role="status">Checking selected videos…</p><button class="chip" data-a="restricted-anime-cancel">Cancel</button></div>'
     :bonusQuizSetup();
-  app.innerHTML=`<div class="dashboard-head"><h2>Smart Watch Folder</h2></div>${tabs}<section class="zone">${body}<p class="mut" role="status">${esc(error)}</p></section>${!playing&&!pending?'<section class="zone" id="aw-saved-compilations" style="margin-top:12px"></section>':''}`;
-  awRenderSavedCompilations(owner);
+  app.innerHTML=`<div class="dashboard-head"><h2>Smart Watch Folder</h2></div>${tabs}${folderTabs}<section class="zone">${body}<p class="mut" role="status">${esc(error)}</p></section>`;
   bonusPlayer=app.querySelector('#bonus-player');
   if(bonusPlayer)playWatchPlaylist(run);
   renderBonusExport();
@@ -21220,7 +21316,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=147; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=148; // Keep in step with the app shell cache in sw.js.
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
 const UPD_AUTO_KEY='rq-auto-update-enabled';
 const updAutoOn=()=>ls.get(UPD_AUTO_KEY,false)===true;
@@ -31496,6 +31592,10 @@ else if(action==='helper-copy-cmd'){navigator.clipboard?.writeText(`"${MUSIC_HEL
   else if(a==='upd-auto'){const next=!updAutoOn();ls.set(UPD_AUTO_KEY,next);if(next&&UPD.ready)startUpdateAuto();else{stopUpdateAuto();syncUpdatePop()}if(VIEW==='settings')settings()}
   else if(a==='mg-ai-pick'){ls.set(MG_AI_KEY,b.dataset.v||'gemini');if(VIEW==='settings')settings()}
   else if(a.startsWith('mg-')){mangaAction(a,b)}
+  else if(a==='swf-folder-tab'&&VIEW==='bonus-quiz'&&SWF_TAB==='folder'&&!bonusQuiz.run&&!bonusQuiz.pending){
+    const next=b.dataset.v==='saved'?'saved':'choose';
+    if(awFolderTab!==next){awFolderTab=next;bonusQuiz.error='';smartWatchPage()}
+  }
   else if(a==='swf-tab'){
     const next=['downloads','link','library','watch'].includes(b.dataset.v)?b.dataset.v:'folder';
     if(next===SWF_TAB)return;
