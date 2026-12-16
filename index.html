@@ -1765,6 +1765,12 @@ body.chat-open #menufab:not(.open){z-index:40}
 .aw-episode-options h3,.media-directory h3,.media-directory p{margin:0}
 .aw-episode-options summary{cursor:pointer;margin-bottom:6px}
 .aw-shell #aw-playback-status{margin:0}
+.aw-watch-loading{color:#fff;background:rgba(10,11,15,.76);display:grid;place-content:center;justify-items:center;gap:10px;text-align:center;pointer-events:none}
+.aw-watch-loading[hidden]{display:none}
+#aw-link-player>.aw-watch-loading{position:absolute;inset:0;z-index:1}
+.aw-watch-loading-icon{width:34px;height:34px;border:3px solid rgba(255,255,255,.32);border-top-color:#fff;border-radius:50%;animation:aw-watch-spin .8s linear infinite}
+@keyframes aw-watch-spin{to{transform:rotate(1turn)}}
+@media(prefers-reduced-motion:reduce){.aw-watch-loading-icon{animation:none}}
 .aw-video-form{display:flex;gap:8px;flex-wrap:wrap}
 .aw-video-form input{flex:1 1 180px;min-width:0}
 .aw-file-row,.media-directory>.row{flex-wrap:wrap}
@@ -15729,12 +15735,25 @@ function awLoadHls(){
     document.head.append(script);
   });
 }
+const AW_WATCH_LOADING_MESSAGES=new Set([
+  'Loading the provider stream…','Loading video…','Buffering video…','Buffering the requested position…',
+  'Trying another playback method…','Returning to the last playable position…',
+  'Reconnecting at the last position…','Switching playback quality…'
+]);
+const awWatchIsLoading=()=>awLinkPageActive()&&!AW.playRetry&&AW_WATCH_LOADING_MESSAGES.has(AW.playErr);
+function awWatchLoadingHTML(placeholder=false){
+  return `<div id="aw-watch-loading" class="aw-watch-loading${placeholder?' aw-player':''}" role="status"${awWatchIsLoading()?'':' hidden'}>
+    <span class="aw-watch-loading-icon" aria-hidden="true"></span><span>Loading video…</span></div>`;
+}
 function awSetPlaybackStatus(message,retry=false){
   AW.playErr=message;AW.playRetry=retry;
   const button=document.getElementById('aw-playback-retry');
   if(button)button.hidden=!retry;
   const status=document.getElementById('aw-playback-status');
-  if(status){status.textContent=message;status.hidden=!message}
+  const loading=awWatchIsLoading();
+  if(status){status.textContent=loading?'':message;status.hidden=loading||!message}
+  const overlay=document.getElementById('aw-watch-loading');
+  if(overlay)overlay.hidden=!loading;
   if(awLinkPageActive())awRememberWatch();
 }
 function awSetStreamQualities(state,variants,change){
@@ -15891,15 +15910,21 @@ function awRenderEpisodePlayer(){
       };
       node.oncanplay=ready;
       if(state.smartWatch){
+        node.onplaying=()=>{
+          if(awEpisodePlayer!==state)return;
+          if(!state.seekTarget)clearTimeout(state.startTimer);
+          if(AW.playErr==='Buffering video…')status('');
+        };
         node.onseeking=()=>{
           if(!state.seekTarget||awEpisodePlayer!==state)return;
+          status('Buffering the requested position…');
           clearTimeout(state.startTimer);
           state.startTimer=setTimeout(()=>{if(state.seekTarget)fail()},12000);
         };
         node.onwaiting=()=>{
           if(!state.ready||node.paused||awEpisodePlayer!==state)return;
           const time=state.seekTarget?.time??node.currentTime;
-          if(state.seekTarget)status('Buffering the requested position…');
+          status(state.seekTarget?'Buffering the requested position…':'Buffering video…');
           clearTimeout(state.startTimer);
           state.startTimer=setTimeout(()=>{
             if(!node.paused&&node.readyState<3&&(state.seekTarget||Math.abs(node.currentTime-time)<0.1))fail();
@@ -16284,9 +16309,9 @@ function awProviderPage(url){
 }
 async function awReadProviderPage(url,hostTimeout,readBrowser,readHosted,{background=false}={}){
   const saved=awHostedConfig();
-  const readDirect=async()=>readBrowser(await awBrowserResponse(url,AbortSignal.timeout(4000)));
-  const readHost=async config=>{
-    const signal=AbortSignal.timeout(hostTimeout);
+  const readDirect=async cancel=>readBrowser(await awBrowserResponse(url,AbortSignal.any([cancel,AbortSignal.timeout(4000)])));
+  const readHost=async (config,cancel)=>{
+    const signal=AbortSignal.any([cancel,AbortSignal.timeout(hostTimeout)]);
     let result;
     for(let attempt=0;;attempt++){
       try{
@@ -16300,17 +16325,23 @@ async function awReadProviderPage(url,hostTimeout,readBrowser,readHosted,{backgr
     if(typeof result?.html!=='string'||!awSiteUrl(result.url,url))throw new Error('The hosted downloader returned an invalid provider page.');
     return readHosted(result.html);
   };
+  const cancel=new AbortController(),signal=cancel.signal;
   if(saved?.endpoint&&saved.token){
-    try{return await readHost(saved)}
+    if(!background){
+      try{return await Promise.any([readHost(saved,signal),readDirect(signal)])}
+      catch(error){throw error.errors[0]}
+      finally{cancel.abort()}
+    }
+    try{return await readHost(saved,signal)}
     catch(hostError){
-      try{return await readDirect()}catch{throw hostError}
+      try{return await readDirect(signal)}catch{throw hostError}
     }
   }
   const ready=awHostedConfigReady();
-  try{return await readDirect()}catch{}
+  try{return await readDirect(signal)}catch{}
   const config=await ready;
   if(!config?.endpoint||!config.token)throw new Error('Connect the hosted downloader in Smart Watch Folder → Settings to load this source.');
-  return readHost(config);
+  return readHost(config,signal);
 }
 const awEpisodeSearches=new Map();
 function awSeriesEpisode(title){
@@ -16462,6 +16493,7 @@ function awWarmNextStream(){
   const entry=awNextStream={url,at:Date.now(),pending:true,ready:awReadHentaiCityPlayer(url,true).catch(()=>null)};
   void entry.ready.then(result=>{
     entry.pending=false;
+    entry.result=result;
     if(!result&&awNextStream===entry)awNextStream=null;
     awDrainUploadDates();
   });
@@ -16527,7 +16559,7 @@ async function awPlayHentaiCity(embed,resume=null){
   if(!document.createElement('video').canPlayType('application/vnd.apple.mpegurl'))void awLoadHls();
   try{
     const warm=awNextStream?.url===embed.src&&Date.now()-awNextStream.at<30000?awNextStream:null;
-    const prepared=warm&&await warm.ready;
+    const prepared=warm?.result;
     if(warm&&awNextStream===warm)awNextStream=null;
     if(!current())return;
     const {html,stream}=prepared||await awReadHentaiCityPlayer(embed.src);
@@ -17440,6 +17472,7 @@ const awFloatToolsHTML=()=>`<div class="aw-float-tools"><button type="button" da
 function awLinkPlayerHTML(){
   return `<div class="compilation-player" id="aw-link-player" tabindex="0" aria-label="Video player">
     <video id="aw-episode-video" playsinline autoplay preload="metadata"></video>
+    ${awWatchLoadingHTML()}
     ${awFloatToolsHTML()}
     <div class="compilation-controls" role="group" aria-label="Video playback">
       <div class="compilation-readout"><span>${esc(awBrowseSelection()?.title||'')}</span><span id="aw-link-time">0:00 / 0:00</span></div>
@@ -17719,7 +17752,7 @@ function awVideoForm(){
     <button type="submit" class="btn">Play link</button>
   </form>`;
 }
-const awPlaybackStatusHTML=()=>`<p id="aw-playback-status" class="mut" role="status"${AW.playErr?'':' hidden'}>${esc(AW.playErr)}</p>${awLinkPageActive()?`<button id="aw-playback-retry" type="button" class="chip" data-a="aw-hc-retry"${AW.playRetry?'':' hidden'}>Retry playback</button>`:''}`;
+const awPlaybackStatusHTML=()=>`<p id="aw-playback-status" class="mut" role="status"${AW.playErr&&!awWatchIsLoading()?'':' hidden'}>${awWatchIsLoading()?'':esc(AW.playErr)}</p>${awLinkPageActive()?`<button id="aw-playback-retry" type="button" class="chip" data-a="aw-hc-retry"${AW.playRetry?'':' hidden'}>Retry playback</button>`:''}`;
 const awLocalVideoHTML=()=>`<button type="button" class="chip" id="aw-choose-video">Open video file</button><input id="aw-local-video" type="file" accept="video/mp4,video/webm,.mp4,.webm" hidden>`;
 function awBindVideoForm(){
   const form=document.getElementById('aw-video-form');
@@ -21641,7 +21674,7 @@ function smartWatchPage(){
     const downloadSource=AW.videoInput.startsWith(AW_EPORNER)?'':awDownloadUrl(AW.providerWatch||AW.videoInput);
     app.innerHTML=`<div class="dashboard-head"><h2>Smart Watch Folder</h2></div>${tabs}<div class="aw-shell">
       <section class="zone">
-        ${awPlaybackStatusHTML()}${awPlayerHTML()}
+        ${awPlaybackStatusHTML()}${awWatchIsLoading()&&!AW.streamUrl?awWatchLoadingHTML(true):awPlayerHTML()}
         ${['episode','embed'].includes(AW.streamMode)&&AW.streamUrl?`<button type="button" class="chip aw-float-button" id="aw-link-float" aria-controls="aw-link-player" aria-pressed="false">Floating player</button>`:''}
         ${AW.streamMode!=='episode'||!AW.streamUrl?`<div class="row">
           <button type="button" class="chip" id="aw-watch-previous" data-a="aw-watch-select" disabled>Previous video</button>
@@ -21935,7 +21968,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=156; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=157; // Keep in step with the app shell cache in sw.js.
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
 const UPD_AUTO_KEY='rq-auto-update-enabled';
 const updAutoOn=()=>ls.get(UPD_AUTO_KEY,false)===true;
