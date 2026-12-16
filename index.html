@@ -1510,6 +1510,9 @@ body.chat-open #menufab:not(.open){z-index:40}
 .compilation-player :is(#bonus-player,#aw-episode-video){width:100%;min-height:160px;aspect-ratio:16/9;object-fit:contain;border-radius:0;cursor:pointer}
 .compilation-controls{position:absolute;inset:auto 0 0;min-width:0;padding:10px 14px;background:linear-gradient(transparent,rgba(21,22,32,.94) 50%);text-shadow:0 1px 4px #000}
 @media(max-width:540px){#aw-link-player:not(:fullscreen) .compilation-controls{position:relative;inset:auto;background:#151620}}
+#aw-link-player .compilation-controls{transition:opacity .18s ease}
+#aw-link-player.aw-controls-idle .compilation-controls{opacity:0;pointer-events:none}
+@media(prefers-reduced-motion:reduce){#aw-link-player .compilation-controls{transition:none}}
 .compilation-controls input[type=range]{display:block;min-width:0;margin:0;height:28px;accent-color:#c1b4ff;cursor:pointer}
 #bonus-compile-seek,#aw-link-seek{width:100%}
 .compilation-readout,.compilation-toolbar,.compilation-group{display:flex;align-items:center;gap:4px}
@@ -16251,11 +16254,16 @@ async function awSaveHentaiCityStream(file,show){
     try{handle=await window.showSaveFilePicker({suggestedName:file.filename})}
     catch(error){if(error.name!=='SecurityError')throw error}
   }
-  const playlist=await awReadHentaiCityPlaylist(file.url,AbortSignal.timeout(15000));
+  show('Loading the MP4 playlist…');
+  const playlist=await awReadHentaiCityPlaylist(file.url,AbortSignal.timeout(20000)).catch(error=>{
+    if(error.name==='TimeoutError')throw new Error('The video playlist timed out. Try the download again.');
+    throw error;
+  });
   const unsupported=playlist.some(line=>/^#EXT-X-(?:KEY|MAP|BYTERANGE|DISCONTINUITY)(?::|$)/.test(line));
   const segments=playlist.filter(line=>line&&!line.startsWith('#')).map(line=>awHentaiCityMediaUrl(line,file.url));
   if(unsupported||!playlist.includes('#EXT-X-ENDLIST')||!segments.length||segments.some(url=>!url?.pathname.endsWith('.ts')))
     throw new Error('This stream cannot be saved as a video file.');
+  show('Loading the MP4 converter…');
   const Muxer=await awLoadMp4Muxer();
   if(!Muxer)throw new Error('Could not load the MP4 converter. Try again.');
   const muxer=new Muxer({remux:true});
@@ -16266,12 +16274,38 @@ async function awSaveHentaiCityStream(file,show){
     if(!started){output.push(segment.initSegment);started=true}
     output.push(segment.data);
   });
+  const download=new AbortController();
+  const pending=new Map();
+  async function fetchSegment(index){
+    for(let attempt=0;attempt<2;attempt++){
+      try{
+        const signal=AbortSignal.any([download.signal,AbortSignal.timeout(25000)]);
+        const response=await fetch(segments[index],{credentials:'omit',redirect:'error',signal});
+        if(!response.ok||!response.body){
+          await response.body?.cancel();
+          if(attempt===0&&(response.status===429||response.status>=500))continue;
+          throw new Error('A video segment was unavailable. Reopen the video and try again.');
+        }
+        return {parts:await awReadLimited(response,AW_BROWSER_SAVE_LIMIT,'The video segment is too large.')};
+      }catch(error){
+        const temporary=error.name==='TimeoutError'||error instanceof TypeError;
+        if(attempt===0&&temporary&&!download.signal.aborted)continue;
+        return {error:temporary?new Error(`Video segment ${index+1} of ${segments.length} timed out or lost its connection. Try again or select a lower quality.`):error};
+      }
+    }
+  }
+  function prefetch(index){
+    if(index<segments.length)pending.set(index,fetchSegment(index));
+  }
   try{
-    for(const [index,url] of segments.entries()){
-      show(`Preparing MP4… ${Math.floor(index/segments.length*100)}%`);
-      const response=await fetch(url,{credentials:'omit',redirect:'error',signal:AbortSignal.timeout(20000)});
-      if(!response.ok||!response.body)throw new Error('A video segment was unavailable. Reopen the video and try again.');
-      const parts=await awReadLimited(response,AW_BROWSER_SAVE_LIMIT,'The video segment is too large.');
+    for(let index=0;index<3;index++)prefetch(index);
+    for(let index=0;index<segments.length;index++){
+      show(index===0?`Fetching the first video segment… 0 of ${segments.length}`:
+        `Preparing MP4… ${Math.floor(index/segments.length*100)}% (${index} of ${segments.length} segments)`);
+      const {parts,error}=await pending.get(index);
+      if(error)throw error;
+      pending.delete(index);
+      prefetch(index+3);
       for(const part of parts)muxer.push(part);
       muxer.flush();
       for(const part of output){
@@ -16291,7 +16325,7 @@ async function awSaveHentaiCityStream(file,show){
   }catch(error){
     if(writer)await writer.abort().catch(()=>{});
     throw error;
-  }finally{muxer.dispose()}
+  }finally{download.abort();muxer.dispose()}
 }
 
 async function awSaveBrowserVideo(file,show){
@@ -16656,6 +16690,27 @@ function awBindLinkPlayer(state){
   state.controls?.abort();
   const signal=(state.controls=new AbortController()).signal;
   const video=state.node;
+  const controls=box.querySelector('.compilation-controls');
+  let hideTimer,pointerHeld=false;
+  function showControls(){
+    clearTimeout(hideTimer);
+    box.classList.remove('aw-controls-idle');
+    controls.inert=false;
+    if(pointerHeld)return;
+    hideTimer=setTimeout(()=>{
+      if(controls.contains(document.activeElement))box.focus({preventScroll:true});
+      box.classList.add('aw-controls-idle');
+      controls.inert=true;
+    },2000);
+  }
+  for(const event of ['pointermove','pointerdown','focusin'])box.addEventListener(event,showControls,{signal});
+  controls.addEventListener('pointerdown',()=>{pointerHeld=true;clearTimeout(hideTimer)},{signal});
+  for(const event of ['pointerup','pointercancel'])window.addEventListener(event,()=>{
+    if(pointerHeld){pointerHeld=false;showControls()}
+  },{signal});
+  document.addEventListener('fullscreenchange',showControls,{signal});
+  signal.addEventListener('abort',()=>clearTimeout(hideTimer),{once:true});
+  showControls();
   const control=id=>box.querySelector('#aw-link-'+id);
   const play=control('play'),seek=control('seek'),volume=control('volume'),mute=control('mute');
   const quality=control('quality');
@@ -16730,6 +16785,7 @@ function awBindLinkPlayer(state){
     if(event.defaultPrevented||!box.isConnected||!awLinkPageActive()||event.altKey||event.ctrlKey||event.metaKey)return;
     const target=event.target;
     if(!box.contains(target)&&target!==document.body&&target!==document.documentElement)return;
+    if(box.contains(target)||event.key==='ArrowLeft'||event.key==='ArrowRight')showControls();
     if(target.closest('input,select,textarea,[contenteditable]'))return;
     if(event.key===' '&&box.contains(target)&&!target.closest('button')){event.preventDefault();toggle()}
     if(event.key==='ArrowLeft'||event.key==='ArrowRight'){
