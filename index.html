@@ -1506,17 +1506,17 @@ body.chat-open #menufab:not(.open){z-index:40}
 .watch-scanner-fields{display:grid;gap:10px;margin-top:4px}.watch-scanner-fields progress{width:100%;height:8px;accent-color:var(--co)}.watch-scanner-fields p{margin:0}
 #bonus-compile-export{margin-top:12px}.export-quality{display:flex;flex-direction:column;gap:4px;max-width:28rem;margin-bottom:10px}.export-quality small{font-size:12.5px}#bonus-compile-export .row{flex-wrap:wrap}
 .compilation-player{position:relative;display:grid;overflow:hidden;border:1px solid #ffffff22;border-radius:16px;background:#07080c;color:#fff}
-.compilation-player #bonus-player{width:100%;min-height:160px;aspect-ratio:16/9;object-fit:contain;border-radius:0;cursor:pointer}
+.compilation-player :is(#bonus-player,#aw-episode-video){width:100%;min-height:160px;aspect-ratio:16/9;object-fit:contain;border-radius:0;cursor:pointer}
 .compilation-controls{position:absolute;inset:auto 0 0;min-width:0;padding:10px 14px;background:linear-gradient(transparent,rgba(21,22,32,.94) 50%);text-shadow:0 1px 4px #000}
 .compilation-controls input[type=range]{display:block;min-width:0;margin:0;height:28px;accent-color:#c1b4ff;cursor:pointer}
-#bonus-compile-seek{width:100%}
+#bonus-compile-seek,#aw-link-seek{width:100%}
 .compilation-readout,.compilation-toolbar,.compilation-group{display:flex;align-items:center;gap:4px}
 .compilation-readout,.compilation-toolbar{justify-content:space-between}
 .compilation-toolbar{flex-wrap:wrap;column-gap:12px}
 .compilation-readout{color:#d9d9e6;font-size:13px;font-variant-numeric:tabular-nums}
 .compilation-group{min-width:0}
 .compilation-audio{margin-left:auto}
-#bonus-compile-volume{width:clamp(64px,11vw,104px)}
+#bonus-compile-volume,#aw-link-volume{width:clamp(64px,11vw,104px)}
 .compilation-group button{display:grid;place-items:center;min-width:44px;min-height:44px;padding:4px;border:0;border-radius:9px;background:transparent;color:inherit;font:600 13px system-ui;cursor:pointer}
 .compilation-group button[hidden]{display:none}
 .compilation-group button svg{width:21px;height:21px;fill:currentColor}
@@ -1526,7 +1526,7 @@ body.chat-open #menufab:not(.open){z-index:40}
 .compilation-group .compilation-play:hover:not(:disabled),.compilation-group .compilation-play:focus-visible{background:#d7ceff}
 @media(max-width:360px){.compilation-controls{padding-inline:8px}.compilation-group{gap:2px;flex-wrap:wrap}}
 .compilation-player:fullscreen{grid-template-rows:minmax(0,1fr)}
-.compilation-player:fullscreen #bonus-player{max-height:none;min-height:0;height:100%}
+.compilation-player:fullscreen :is(#bonus-player,#aw-episode-video){max-height:none;min-height:0;height:100%}
 .compilation-player.watch-controls-hidden>.compilation-controls{display:none}
 .compilation-player video{touch-action:manipulation}
 .watch-timeline{position:relative}
@@ -15627,9 +15627,9 @@ async function awPlayEpisode(ep){
 let awEpisodePlayer,awHlsLoad;
 function awStopEpisodePlayer(){
   if(!awEpisodePlayer)return;
-  const {node,observer,hls}=awEpisodePlayer;
+  const {node,observer,hls,controls}=awEpisodePlayer;
   awEpisodePlayer=null;
-  observer.disconnect();hls?.destroy();
+  observer.disconnect();controls?.abort();hls?.destroy();
   node.onerror=null;node.oncanplay=null;node.removeAttribute('src');node.load();
 }
 function awLoadHls(){
@@ -15651,6 +15651,7 @@ function awRenderEpisodePlayer(){
   if(!node){awStopEpisodePlayer();return}
   if(awEpisodePlayer?.key===AW.streamUrl){
     node.replaceWith(awEpisodePlayer.node);
+    awBindLinkPlayer(awEpisodePlayer);
     return;
   }
   awStopEpisodePlayer();
@@ -15662,6 +15663,7 @@ function awRenderEpisodePlayer(){
     if(VIEW!=='anime-watch'&&AW.localUrl)awResetPlayback();
   });
   state.observer.observe(app,{childList:true});
+  awBindLinkPlayer(state);
   const status=message=>{if(awEpisodePlayer===state)awSetPlaybackStatus(message)};
   async function next(){
     if(awEpisodePlayer!==state)return;
@@ -15704,6 +15706,7 @@ function awOfficialEmbed(url){
   return {src:origin+'/embed/'+id,watch:origin+'/view_video.php?viewkey='+id};
 }
 const AW_HENTAICITY_HOME='https://www.hentaicity.com/';
+const AW_HENTAICITY_BATCH=30;
 const AW_HENTAICITY_RECENT=AW_HENTAICITY_HOME+'videos/straight/all-recent.html';
 const awLinkPageActive=()=>VIEW==='bonus-quiz'&&SWF_TAB==='link';
 function awRedrawPlayback(){
@@ -15726,14 +15729,14 @@ function awHentaiCityItems(page){
        /^\/videos\/[^?#]+\.(?:jpg|jpeg|png|webp)$/i.test(image.pathname))item.image=image.href;
     items.set(id,item);
   }
-  return [...items.values()].filter(item=>item.title).slice(0,40);
+  return [...items.values()].filter(item=>item.title);
 }
 async function awLoadHentaiCity(more=false){
   const previous=AW.hentaiCity;
-  if(previous?.loading||(more&&!previous?.next))return;
-  const target=more?previous.next:AW_HENTAICITY_HOME;
-  const state=AW.hentaiCity={loading:true,items:previous?.items||[],next:previous?.next||'',error:''};
-  smartWatchPage();
+  if(previous?.loading||(more&&!previous?.next&&!previous?.pending.length))return;
+  const state=AW.hentaiCity=more?{...previous,loading:true,error:''}:
+    {loading:true,items:[],pending:[],next:AW_HENTAICITY_HOME,error:''};
+  awUpdateHentaiCityCatalog();
   try{
     const config=awHostedConfig();
     let useHost=false;
@@ -15754,43 +15757,69 @@ async function awLoadHentaiCity(more=false){
       const page=awParsePage(result.html);
       return {page,items:awHentaiCityItems(page)};
     }
-    const loaded=new Set(state.items.map(item=>item.url));
-    let url=target;
-    let additions=[];
-    for(let attempt=0;url&&attempt<3;attempt++){
+    const known=new Set([...state.items,...state.pending].map(item=>item.url));
+    const visited=new Set();
+    while(state.pending.length<AW_HENTAICITY_BATCH&&state.next){
+      const url=state.next;
+      if(visited.has(url)){state.next='';break}
+      if(visited.size>=4)throw new Error('Several catalog pages had too few new titles. Retry to keep looking.');
+      visited.add(url);
       const {page,items}=await readCatalog(url);
-      additions=more?items.filter(item=>!loaded.has(item.url)):items;
+      for(const item of items){
+        if(known.has(item.url))continue;
+        known.add(item.url);
+        state.pending.push(item);
+      }
       const next=[...page.querySelectorAll('a#nextpage[href],a[rel="next"][href],a.next[href]')]
         .map(anchor=>awSiteUrl(anchor.getAttribute('href'),url))
         .find(link=>link&&link!==url&&/^\/videos\/straight\/all-recent-\d+\.html$/.test(new URL(link).pathname));
       state.next=url===AW_HENTAICITY_HOME?AW_HENTAICITY_RECENT:next||'';
-      if(additions.length)break;
-      url=state.next;
     }
-    if(!additions.length&&!more)throw new Error('HentaiCity returned a page without video listings. Try refreshing the catalog.');
-    state.items=more?[...state.items,...additions]:additions;
-    if(!additions.length&&more)state.error=state.next?'No new videos on these pages. Load more to continue.':'No more videos were listed.';
+    state.items.push(...state.pending.splice(0,AW_HENTAICITY_BATCH));
+    if(!state.items.length)throw new Error('HentaiCity returned a page without video listings. Try refreshing the catalog.');
 
   }catch(error){
     state.error=error.message==='The hosted downloader is unavailable for this source.'
       ?'Allow www.hentaicity.com in your hosted downloader to load this catalog.':error.message||'Could not load the HentaiCity catalog.';
   }finally{
     state.loading=false;
-    if(awLinkPageActive())smartWatchPage();
+    if(awLinkPageActive())awUpdateHentaiCityCatalog();
   }
 }
 function awHentaiCityHTML(){
   const state=AW.hentaiCity;
   const selected=awOfficialEmbed(awWebUrl(AW.videoInput))?.src;
-  return `<section class="zone" aria-label="HentaiCity catalog" aria-busy="${!state||state.loading}">
+  return `<section id="aw-hc-catalog" class="zone" aria-label="HentaiCity catalog" aria-busy="${!state||state.loading}">
     ${state?.items.length?`<p class="mut" role="status">${state.items.length} videos loaded${state.loading?' · Loading more…':''}</p>`:!state||state.loading?'<p class="mut" role="status">Loading HentaiCity…</p>':''}
     ${state?.items.length?`<div class="aw-hc-grid">${state.items.map((item,index)=>`<button type="button" class="aw-hc-card" data-a="aw-hc-play" data-v="${index}" aria-pressed="${item.url===selected}">
-      <span class="aw-hc-thumb">${item.image?`<img src="${esc(item.image)}" alt="" loading="lazy" referrerpolicy="no-referrer">`:'▶'}</span>
+      <span class="aw-hc-thumb" aria-hidden="true">${item.image?`<img src="${esc(item.image)}" alt="" loading="lazy" referrerpolicy="no-referrer">`:'▶'}</span>
       <span>${esc(item.title)}</span></button>`).join('')}</div>`:''}
     ${state?.error?`<p class="mut" role="status">${esc(state.error)}</p>`:''}
-    ${state?.next?`<button type="button" class="chip" data-a="aw-hc-more"${state.loading?' disabled':''}>Load more videos</button>`:
-      state?.error&&!state.items.length?`<button type="button" class="chip" data-a="aw-hc-load">Retry catalog</button>`:''}
+    ${state?.error?`<button type="button" class="chip" data-a="${state.next||state.pending.length?'aw-hc-more':'aw-hc-load'}">Retry catalog</button>`:''}
+    ${(state?.next||state?.pending.length)&&!state.loading&&!state.error?'<div id="aw-hc-sentinel" style="height:1px" aria-hidden="true"></div>':''}
   </section>`;
+}
+
+let awHentaiCityObserver;
+function awBindHentaiCityCatalog(){
+  awHentaiCityObserver?.disconnect();
+  const sentinel=document.getElementById('aw-hc-sentinel');
+  if(!sentinel)return;
+  awHentaiCityObserver=new IntersectionObserver(entries=>{
+    if(sentinel.isConnected&&awLinkPageActive()&&entries.some(entry=>entry.isIntersecting)){
+      awHentaiCityObserver.disconnect();
+      void awLoadHentaiCity(true);
+    }
+  },{rootMargin:'0px 0px 300px 0px'});
+  awHentaiCityObserver.observe(sentinel);
+}
+function awUpdateHentaiCityCatalog(){
+  const catalog=document.getElementById('aw-hc-catalog');
+  if(!catalog)return;
+  catalog.outerHTML=awHentaiCityHTML();
+  const next=document.querySelector('#aw-link-player [aria-label="Next video"]');
+  if(next)next.disabled=Number(next.dataset.v)>=AW.hentaiCity.items.length;
+  awBindHentaiCityCatalog();
 }
 function awProviderPage(url){
   if(url?.protocol!=='https:'||url.port)return null;
@@ -16135,6 +16164,63 @@ function awBindSavedVideos(section,downloadForm){
     }finally{if(request===job)find.disabled=false}
   };
 }
+function awHentaiCityMediaUrl(value,base){
+  try{
+    const url=new URL(value,base);
+    return url.origin==='https://hls.hentaicity.com'&&!url.username&&!url.password?url:null;
+  }catch{return null}
+}
+async function awReadHentaiCityPlaylist(url,signal){
+  const response=await fetch(url,{credentials:'omit',redirect:'error',signal});
+  if(!response.ok)throw new Error('The provider playlist is unavailable. Reopen the video to refresh it.');
+  const text=await new Blob(await awReadLimited(response,1024*1024,'The provider playlist is too large.')).text();
+  if(!text.startsWith('#EXTM3U'))throw new Error('The provider did not return a playable playlist.');
+  return text.split(/\r?\n/).map(line=>line.trim());
+}
+async function awFindHentaiCityDownloads(url,signal){
+  const playlist=await awReadHentaiCityPlaylist(url,signal);
+  return playlist.flatMap((line,index)=>{
+    if(!line.startsWith('#EXT-X-STREAM-INF:')||/[,\s]AUDIO=/.test(line))return [];
+    const quality=line.match(/\bRESOLUTION=(\d+)x(\d+)/i);
+    const variant=awHentaiCityMediaUrl(playlist[index+1],url);
+    if(!quality||!variant?.pathname.endsWith('.m3u8'))return [];
+    const height=Number(quality[2]);
+    return [{url:variant.href,width:Number(quality[1]),height,hls:true,filename:`HentaiCity-${height}p.ts`}];
+  });
+}
+async function awSaveHentaiCityStream(file,show){
+  let handle;
+  if(typeof window.showSaveFilePicker==='function'&&window.top===window){
+    try{handle=await window.showSaveFilePicker({suggestedName:file.filename})}
+    catch(error){if(error.name!=='SecurityError')throw error}
+  }
+  const playlist=await awReadHentaiCityPlaylist(file.url,AbortSignal.timeout(15000));
+  const unsupported=playlist.some(line=>/^#EXT-X-(?:KEY|MAP|BYTERANGE|DISCONTINUITY)(?::|$)/.test(line));
+  const segments=playlist.filter(line=>line&&!line.startsWith('#')).map(line=>awHentaiCityMediaUrl(line,file.url));
+  if(unsupported||!playlist.includes('#EXT-X-ENDLIST')||!segments.length||segments.some(url=>!url?.pathname.endsWith('.ts')))
+    throw new Error('This stream cannot be saved as a video file.');
+  const writer=handle?await handle.createWritable():null;
+  const chunks=[];
+  let size=0;
+  try{
+    for(const [index,url] of segments.entries()){
+      show(`Downloading video… ${Math.floor(index/segments.length*100)}%`);
+      const response=await fetch(url,{credentials:'omit',redirect:'error',signal:AbortSignal.timeout(20000)});
+      if(!response.ok||!response.body)throw new Error('A video segment was unavailable. Reopen the video and try again.');
+      if(writer)await response.body.pipeTo(writer,{preventClose:true,preventAbort:true});
+      else{
+        const parts=await awReadLimited(response,AW_BROWSER_SAVE_LIMIT-size,'This download needs Chrome or Edge’s Save As dialog.');
+        for(const part of parts){size+=part.byteLength;chunks.push(part)}
+      }
+    }
+    if(writer)await writer.close();
+    else saveFile(file.filename,new Blob(chunks,{type:'video/mp2t'}),'video/mp2t','');
+    return writer?'Video saved.':'Download started. Check your browser downloads.';
+  }catch(error){
+    if(writer)await writer.abort().catch(()=>{});
+    throw error;
+  }
+}
 async function awSaveBrowserVideo(file,show){
   if(new URL(file.url).origin===location.origin){
     const link=document.createElement('a');
@@ -16289,7 +16375,7 @@ function awBindDownloadForm(form){
     showSelection();show('');
     if(check)checkQuality(files[Number(options.value)],check,awHostedConfig());
   });
-  awBindHostedSettings(form.closest('section'),reset);
+  if(form.closest('section')?.querySelector('#aw-host-form'))awBindHostedSettings(form.closest('section'),reset);
   form.onsubmit=async event=>{
     event.preventDefault();
     reset();
@@ -16303,7 +16389,11 @@ function awBindDownloadForm(form){
       const config=awHostedConfig();
       const quickFallback=config&&new URL(url).origin!==location.origin;
       const browserSignal=AbortSignal.any([request.signal,AbortSignal.timeout(quickFallback?3000:15000)]);
-      let found=await awFindBrowserVideos(url,browserSignal).catch(error=>{
+      const stream=field.hidden&&awHentaiCityMediaUrl(AW.streamUrl);
+      let found=stream?.pathname.endsWith('.m3u8')
+        ?{title:'Provider stream · TS video',files:await awFindHentaiCityDownloads(stream.href,browserSignal).catch(()=>[])}
+        :{title:'',files:[]};
+      if(!found.files.length)found=await awFindBrowserVideos(url,browserSignal).catch(error=>{
         if(request.signal.aborted||!config)throw error;
         return {title:'',files:[]};
       });
@@ -16316,7 +16406,7 @@ function awBindDownloadForm(form){
         found=await awFindHostedVideos(url,config,AbortSignal.any([request.signal,AbortSignal.timeout(65000)]));
       }
       if(request.signal.aborted||!form.isConnected)return;
-      if(!found.files.length){show('No downloadable video file was found. Try a direct video file URL.');return}
+      if(!found.files.length){show('This source did not offer a downloadable video file.');return}
       pageTitle=found.title;
       files=found.files.sort((a,b)=>awVideoPixels(b)-awVideoPixels(a));
       showOptions();
@@ -16344,20 +16434,20 @@ function awBindDownloadForm(form){
     const request=check;
     save.disabled=field.disabled=find.disabled=options.disabled=true;
     try{
-      const message=await awSaveBrowserVideo(file,text=>{if(check===request)show(text)});
+      const saveVideo=file.hls?awSaveHentaiCityStream:awSaveBrowserVideo;
+      const message=await saveVideo(file,text=>{if(check===request)show(text)});
       if(check===request){result.hidden=true;show(message)}
     }catch(e){if(check===request)show(e.name==='AbortError'?'Save cancelled.':e.message||'The download failed.')}
     finally{field.disabled=options.disabled=false;if(check===request)save.disabled=find.disabled=false}
   };
 }
-function awDownloadsHTML(){
-  return `<section class="zone">
-      <h3 style="margin:0 0 12px">Video downloader</h3>
-      <form id="aw-download-form">
-        <label for="aw-download-url">Video page or direct media URL</label>
+function awDownloadFormHTML(source=''){
+  const inline=!!source;
+  return `      <form id="aw-download-form">
+        <label for="aw-download-url"${inline?' hidden':''}>Video page or direct media URL</label>
         <div class="kk-searchrow" style="margin-top:8px">
-          <input id="aw-download-url" type="url" maxlength="4096" value="${esc(AW.downloadUrl)}" placeholder="https://…" required>
-          <button type="submit" class="btn">Find video</button>
+          <input id="aw-download-url" type="url" maxlength="4096" value="${esc(inline?source:AW.downloadUrl)}" placeholder="https://…" required${inline?' hidden':''}>
+          <button type="submit" class="btn">${inline?'Check download qualities':'Find video'}</button>
         </div>
         <div id="aw-browser-result" hidden>
           <div class="aw-download-summary" aria-live="polite">
@@ -16371,10 +16461,16 @@ function awDownloadsHTML(){
           </div>
         </div>
         <p id="aw-download-status" class="mut" role="status" hidden></p>
-        <div class="row" style="gap:8px;margin-top:10px">
+        <div class="row" style="gap:8px;margin-top:10px"${inline?' hidden':''}>
           <button id="aw-site-add" type="button" class="chip">Save site</button>
         </div>
       </form>
+  `;
+}
+function awDownloadsHTML(){
+  return `<section class="zone">
+      <h3 style="margin:0 0 12px">Video downloader</h3>
+      ${awDownloadFormHTML()}
       <details class="aw-host-settings">
         <summary>Hosted downloader</summary>
         <form id="aw-host-form">
@@ -16424,6 +16520,75 @@ function awDownloadsHTML(){
       </div>
     </section>`;
 }
+function awLinkPlayerHTML(){
+  const entries=AW.hentaiCity?.items||[];
+  const current=entries.findIndex(item=>item.url===awOfficialEmbed(awWebUrl(AW.videoInput))?.src);
+  return `<div class="compilation-player" id="aw-link-player" tabindex="0" aria-label="Video player">
+    <video id="aw-episode-video" playsinline autoplay preload="metadata"></video>
+    <div class="compilation-controls" role="group" aria-label="Video playback">
+      <div class="compilation-readout"><span>${current<0?'':esc(entries[current].title)}</span><span id="aw-link-time">0:00 / 0:00</span></div>
+      <input type="range" id="aw-link-seek" aria-label="Playback position" min="0" max="0" step="any" value="0">
+      <div class="compilation-toolbar">
+        <div class="compilation-group">
+          <button type="button" class="compilation-play" id="aw-link-play" aria-label="Play">${MUSIC_IC.play}</button>
+          <button type="button" id="aw-link-back" aria-label="Back 10 seconds">−10s</button>
+          <button type="button" id="aw-link-forward" aria-label="Forward 10 seconds">+10s</button>
+          ${current<0?'':`<button type="button" data-a="aw-hc-play" data-v="${current-1}" aria-label="Previous video"${current===0?' disabled':''}>${MUSIC_IC.prev}</button>
+          <button type="button" data-a="aw-hc-play" data-v="${current+1}" aria-label="Next video"${current+1>=entries.length?' disabled':''}>${MUSIC_IC.next}</button>`}
+        </div>
+        <div class="compilation-group compilation-audio">
+          <button type="button" id="aw-link-mute" aria-label="Mute">${WATCH_IC.volume}</button>
+          <input type="range" id="aw-link-volume" aria-label="Volume" min="0" max="1" step="0.01">
+          <button type="button" id="aw-link-fullscreen" aria-label="Fullscreen">${WATCH_IC.fullscreen}</button>
+        </div>
+      </div>
+    </div>
+  </div>`;
+}
+function awBindLinkPlayer(state){
+  const box=document.getElementById('aw-link-player');
+  if(!box)return;
+  state.controls?.abort();
+  const signal=(state.controls=new AbortController()).signal;
+  const video=state.node;
+  const control=id=>box.querySelector('#aw-link-'+id);
+  const play=control('play'),seek=control('seek'),volume=control('volume'),mute=control('mute');
+  const toggle=()=>{if(video.paused)void video.play().catch(()=>{});else video.pause()};
+  const jump=seconds=>{
+    const duration=Number.isFinite(video.duration)?video.duration:0;
+    if(duration>0)video.currentTime=Math.max(0,Math.min(duration,video.currentTime+seconds));
+  };
+  function paint(){
+    const duration=Number.isFinite(video.duration)?video.duration:0;
+    seek.max=duration;seek.value=video.currentTime;seek.disabled=!duration;
+    control('time').textContent=awFmt(video.currentTime)+' / '+awFmt(duration);
+    play.innerHTML=video.paused?MUSIC_IC.play:MUSIC_IC.pause;
+    play.setAttribute('aria-label',video.paused?'Play':'Pause');
+    mute.innerHTML=video.muted?WATCH_IC.muted:WATCH_IC.volume;
+    mute.setAttribute('aria-label',video.muted?'Unmute':'Mute');
+    mute.setAttribute('aria-pressed',String(video.muted));
+    volume.value=video.muted?0:video.volume;
+  }
+  for(const event of ['timeupdate','durationchange','play','pause','ended','volumechange'])video.addEventListener(event,paint,{signal});
+  play.onclick=toggle;
+  video.onclick=toggle;
+  control('back').onclick=()=>jump(-10);
+  control('forward').onclick=()=>jump(10);
+  seek.oninput=()=>{if(!seek.disabled)video.currentTime=Number(seek.value)};
+  volume.oninput=()=>{video.muted=false;video.volume=Number(volume.value)};
+  mute.onclick=()=>{video.muted=!video.muted};
+  control('fullscreen').onclick=()=>{
+    if(document.fullscreenElement)void document.exitFullscreen?.();
+    else if(box.requestFullscreen)void box.requestFullscreen().catch(()=>{});
+    else video.webkitEnterFullscreen?.();
+  };
+  box.onkeydown=event=>{
+    if(event.target.closest('input,button,select,textarea')||event.altKey||event.ctrlKey||event.metaKey)return;
+    if(event.key===' '){event.preventDefault();toggle()}
+    if(event.key==='ArrowLeft'||event.key==='ArrowRight'){event.preventDefault();jump(event.key==='ArrowLeft'?-10:10)}
+  };
+  paint();
+}
 function awPlayerHTML(m){
   if(AW.streamMode==='provider-page'){
     const provider=awProviderPage(awWebUrl(AW.streamUrl));
@@ -16437,7 +16602,8 @@ function awPlayerHTML(m){
       <p><a href="${esc(embed.watch)}" target="_blank" rel="noopener noreferrer">Open on provider site</a></p>`:'';
   }
   if(AW.streamMode==='episode'&&AW.streamUrl){
-    return `<div class="aw-player"><video id="aw-episode-video" controls playsinline autoplay preload="metadata"></video></div>${AW.providerWatch?`<p><a href="${esc(AW.providerWatch)}" target="_blank" rel="noopener noreferrer">Open on provider site</a></p>`:''}`;
+    const player=awLinkPageActive()?awLinkPlayerHTML():'<div class="aw-player"><video id="aw-episode-video" controls playsinline autoplay preload="metadata"></video></div>';
+    return `${player}${AW.providerWatch?`<p><a href="${esc(AW.providerWatch)}" target="_blank" rel="noopener noreferrer">Open on provider site</a></p>`:''}`;
   }else if(AW.streamMode==='yt'&&(AW.ytId||AW.ytList)){
     const own=!AW.ytList&&!AW.nativeYouTubeControls;
     const switchPosition=AW.controlSwitch;
@@ -20095,13 +20261,18 @@ function smartWatchPage(){
   const playing=run?.bonusOwner===owner;
   const tabs=playing?'':`<div class="set-tabs" role="tablist" aria-label="Smart Watch Folder">${[['watch','Watch'],['link','Play link'],['saved','Saved'],['downloads','Downloads']].map(([k,l])=>`<button type="button" class="chip${SWF_TAB===k?' on':''}" role="tab" aria-selected="${SWF_TAB===k}" data-a="swf-tab" data-v="${k}">${l}</button>`).join('')}</div><div class="gap"></div>`;
   if(!playing&&SWF_TAB==='link'){
+    const downloadSource=awDownloadUrl(AW.providerWatch||AW.videoInput);
     app.innerHTML=`<div class="dashboard-head"><h2>Smart Watch Folder</h2></div>${tabs}<div class="aw-shell">
       <section class="zone">${awVideoForm()}<div class="row aw-file-row">${awLocalVideoHTML()}</div>
         ${awPlaybackStatusHTML()}${awPlayerHTML()}
+        ${downloadSource?`<details class="aw-more"><summary>Download video</summary>${awDownloadFormHTML(downloadSource)}</details>`:''}
       </section>${awHentaiCityHTML()}
     </div>`;
     awBindVideoForm();
     awBindCtl();
+    const downloadForm=document.getElementById('aw-download-form');
+    if(downloadForm)awBindDownloadForm(downloadForm);
+    awBindHentaiCityCatalog();
     if(!AW.hentaiCity)queueMicrotask(()=>{if(awLinkPageActive()&&!AW.hentaiCity)void awLoadHentaiCity()});
     return;
   }
