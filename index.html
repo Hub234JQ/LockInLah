@@ -15716,6 +15716,16 @@ function awRenderEpisodePlayer(){
     const previous=state.hls;state.hls=null;previous?.destroy();
     if(!source){
       awSetStreamQualities(state,[]);
+      const embed=state.smartWatch&&awLinkPageActive()?awOfficialEmbed(awWebUrl(AW.videoInput)):null;
+      if(embed?.src.startsWith(AW_HENTAICITY_HOME+'embed/')&&awHentaiCityMediaUrl(state.key)){
+        AW.streamMode='embed';
+        AW.streamUrl=embed.src;
+        AW.playErr='Direct playback could not load the video. Trying the provider player below.';
+        AW.playRetry=true;
+        awStopEpisodePlayer();
+        awRedrawPlayback();
+        return;
+      }
       status(awLinkPageActive()?'The stream could not start. Retry to request a fresh stream.'
         :'This source could not play here. Try another link or open it on the original site.',awLinkPageActive());
       return;
@@ -21041,7 +21051,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=143; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=144; // Keep in step with the app shell cache in sw.js.
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
 const UPD_AUTO_KEY='rq-auto-update-enabled';
 const updAutoOn=()=>ls.get(UPD_AUTO_KEY,false)===true;
