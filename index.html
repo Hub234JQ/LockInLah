@@ -15397,16 +15397,22 @@ async function awLoadMore(){
   }
 }
 let awCatalogObserver;
-function awWatchCatalog(shown){
+function awBindAnimeCatalog(shown){
   const footer=document.getElementById('aw-scroll-more'),grid=document.getElementById('aw-watch-grid');
   if(!footer||!grid)return;
   const key=awCatalogKey();
   const extend=()=>{
-    if(!footer.isConnected||key!==awCatalogKey()||VIEW!=='anime-watch'||AW.tab!=='full')return;
+    if(!footer.isConnected||key!==awCatalogKey()||VIEW!=='anime-watch'||AW.tab!=='catalog')return;
     if(grid.children.length<shown.length){
       AW.faVisible=grid.children.length+25;
       grid.insertAdjacentHTML('beforeend',shown.slice(grid.children.length,AW.faVisible).map(awCatalogCard).join(''));
-      if(grid.children.length>=shown.length&&!footer.dataset.remote)footer.remove();
+      if(grid.children.length>=shown.length&&!footer.dataset.remote){
+        awCatalogObserver?.disconnect();
+        footer.remove();
+      }else if(awCatalogObserver){
+        awCatalogObserver.unobserve(footer);
+        awCatalogObserver.observe(footer);
+      }
     }else if(footer.dataset.remote)void awLoadMore();
   };
   footer.querySelector('button').onclick=extend;
@@ -16048,7 +16054,9 @@ function awEpornerCatalogHTML(){
     ${!state.loading&&(state.error||state.page<state.totalPages)?`<button type="button" class="chip" data-eporner-more>${state.error?'Retry':'Load more'}</button>`:''}
   </section>`;
 }
+let awEpornerObserver;
 function awBindEpornerCatalog(){
+  awEpornerObserver?.disconnect();
   const section=document.getElementById('aw-eporner-catalog');
   const source=AW.browseSource,state=awEpornerCatalogs[source];
   section.querySelector('form').onsubmit=event=>{
@@ -16063,7 +16071,21 @@ function awBindEpornerCatalog(){
     awBindEpornerCatalog();
     document.querySelector('[data-eporner-shuffle]')?.focus({preventScroll:true});
   });
-  section.querySelector('[data-eporner-more]')?.addEventListener('click',()=>void awLoadEpornerCatalog(source));
+  const more=section.querySelector('[data-eporner-more]');
+  if(more){
+    more.addEventListener('click',()=>void awLoadEpornerCatalog(source));
+    if('IntersectionObserver' in window&&!state.error&&!state.manualMore){
+      const observer=new IntersectionObserver(entries=>{
+        if(observer!==awEpornerObserver||!more.isConnected||!awBrowsePageActive()||
+           AW.browseSource!==source||awEpornerCatalogs[source]!==state||
+           !entries.some(entry=>entry.isIntersecting))return;
+        observer.disconnect();
+        void awLoadEpornerCatalog(source);
+      },{rootMargin:'0px 0px 220px'});
+      awEpornerObserver=observer;
+      observer.observe(more);
+    }
+  }
   section.addEventListener('click',event=>{
     const card=event.target.closest('[data-eporner-video]');
     if(card)awOpenWatchVideo(state.items[Number(card.dataset.epornerVideo)]);
@@ -16088,6 +16110,7 @@ async function awLoadEpornerCatalog(source){
     const response=await fetch(url,{credentials:'omit',signal:AbortSignal.timeout(12000)});
     if(!response.ok)throw new Error('Eporner search failed');
     const data=await response.json();
+    const before=state.items.length;
     const seen=new Set(state.items.map(item=>item.url));
     for(const video of data.videos){
       if(typeof video.id!=='string'||!/^[a-z0-9]{5,32}$/i.test(video.id)||typeof video.title!=='string'||!video.title.trim())continue;
@@ -16099,6 +16122,7 @@ async function awLoadEpornerCatalog(source){
       state.items.push({uploaded,title:video.title.trim().slice(0,160),url,image:awEpornerImage(video.default_thumb?.src),
         duration:Number.isFinite(video.length_sec)&&video.length_sec>0?awFmt(video.length_sec):''});
     }
+    state.manualMore=state.items.length===before;
     state.page++;
     state.totalPages=Number(data.total_pages)||0;
   }catch{state.error=true}
@@ -17863,7 +17887,7 @@ function animeWatchPage(){
       <select id="aw-fa-ch" aria-label="Channel"><option value="">All channels</option>${chs.map(c=>`<option${awChannelKey(AW.faCh)===awChannelKey(c)?' selected':''}>${esc(c)}</option>`).join('')}</select></div>`;
     const busyNow=(latest?AW.ltBusy:AW.faBusy)||AW.epSearchBusy;
     const load=awCatalogState(),limit=AW.faVisible||25,remote=!fqq&&!load.done;
-    const manual=shown.length<=limit&&(AW.ytId||load.retry||busyNow);
+    const manual=shown.length<=limit&&(load.retry||busyNow||AW.moreBusy);
     const canExtend=shown.length>limit||remote;
     catalogItems=shown;
     body=`      <div class="kk-searchrow"><input id="aw-fa-q" type="search" maxlength="80" placeholder="Filter or search anime" value="${esc(AW.faQ||'')}" aria-label="Search anime"><button type="button" class="btn" data-a="aw-fa-search"${AW.faBusy?' disabled':''}>Search</button></div>
@@ -17896,7 +17920,7 @@ function animeWatchPage(){
   bindMediaDirectory();
   awBindVideoForm();
   awBindCtl();
-  if(catalogItems)awWatchCatalog(catalogItems);
+  if(catalogItems)awBindAnimeCatalog(catalogItems);
   if(document.getElementById('aw-exact-results')){
     const watch=AW.watch;
     queueMicrotask(()=>{if(AW.watch===watch&&VIEW==='anime-watch'&&AW.tab==='full')awFindMissingNext(watch)});
@@ -21619,6 +21643,7 @@ function awRenderSavedCompilations(owner){
 let SWF_TAB='link',awBrowseScroll=0,awFolderTab='choose';
 window.addEventListener('scroll',()=>{if(awBrowsePageActive()&&document.getElementById('aw-browse-source'))awBrowseScroll=window.scrollY},{passive:true});
 function smartWatchPage(){
+  awEpornerObserver?.disconnect();
   awSavedThumbnailObserver?.disconnect();
   awWatchFloating?.abort();
   stopBonusClip();
@@ -21968,7 +21993,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=157; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=158; // Keep in step with the app shell cache in sw.js.
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
 const UPD_AUTO_KEY='rq-auto-update-enabled';
 const updAutoOn=()=>ls.get(UPD_AUTO_KEY,false)===true;
