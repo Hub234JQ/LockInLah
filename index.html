@@ -1437,6 +1437,7 @@ body.chat-open #menufab:not(.open){z-index:40}
 [data-watch-build-note],[data-watch-estimate]{font-size:.875rem}
 [data-watch-build-note]:empty,[data-watch-estimate]:empty{display:none}
 @media(max-width:340px){.watch-live-lengths{grid-template-columns:minmax(0,1fr)}}
+.watch-saved-actions{flex-wrap:wrap;margin-block:8px 12px}
 .watch-live-saved{display:grid;gap:6px;margin-top:8px}.watch-live-saved .row{justify-content:space-between}
 .watch-live-player .compilation-audio{margin-left:auto}.watch-live-player .compilation-toolbar{column-gap:4px}
 .watch-live-player .compilation-player video{max-height:66dvh}
@@ -17925,6 +17926,7 @@ function watchLiveAttach(session,channel){
       for(let i=0;i<session.catalog.length;i+=15){
         channel.send(JSON.stringify({catalog:session.catalog.slice(i,i+15)}));
       }
+      for(const row of session.sharedSaved||[])channel.send(JSON.stringify({sharedSaved:row}));
       channel.send(JSON.stringify({ready:true,modes:true,saveTransfer:true,sceneIndex:true,settings:session.settings,
         startCompilation:session.startCompilation,plan:session.initialPlan}));
     }
@@ -18003,6 +18005,9 @@ function watchLiveAttach(session,channel){
         }
         session.compilation=compilation;
         session.catalog.push(...batch);
+      }
+      if(message?.sharedSaved&&!session.stopPlayer&&Array.isArray(message.sharedSaved.plan)){
+        (session.sharedSaved??=[]).push(message.sharedSaved);
       }
       if(message?.ready&&session.catalog.length&&!session.stopPlayer)watchLivePlayer(session,message);
       else if(message?.build)session.onBuild?.(message.build);
@@ -18142,6 +18147,9 @@ function watchLivePlayer(session,room){
     Array.isArray(clip)&&Number.isInteger(clip[0])&&!!catalog[clip[0]]&&Number.isFinite(clip[1])&&clip[1]>=0&&
     Number.isSafeInteger(clip[2])&&clip[2]>0);
   const restorePlan=row=>row.clips.map(([key,start,length])=>[sourceByKey.get(key),start,length]);
+  const sharedSaved=(session.sharedSaved||[]).filter(row=>Number.isFinite(row.at)&&validPlan(row.plan))
+    .map(row=>({at:row.at,duration:row.plan.reduce((total,clip)=>total+clip[2],0),
+      clips:row.plan.map(([source,start,length])=>[fileKeys[source],start,length])}));
   let plan=validPlan(room.plan)?room.plan:null;
   if(session.compilation)plan=catalog.map((file,source)=>[source,file.start,file.length]);
   let compilation=false,rounds=full,offsets=[],fullIndex=0,compileSerial=0,buildTimer;
@@ -18316,7 +18324,7 @@ function watchLivePlayer(session,room){
     browser.hidden=compile;box.hidden=empty;saveRow.hidden=!compile||empty||!room.modes;
     quickSave.hidden=saveRow.hidden;quickNew.hidden=!room.modes;
     compOptions.hidden=!compile||!room.modes;compOptions.open=compile&&empty;
-    savedPanel.hidden=!compile||!room.modes||!saved.length;
+    savedPanel.hidden=!room.modes||!(saved.length||sharedSaved.length);
     setButton(controls.next,compile?'Next clip':'Random next video',MUSIC_IC.next);
     if(empty){
       ++playRequest;cancelAnimationFrame(frame);video.onloadedmetadata=null;
@@ -18372,20 +18380,26 @@ function watchLivePlayer(session,room){
   };
   const drawSaved=()=>{
     savedList.replaceChildren();
-    for(const row of saved){
-      if(!row||!Array.isArray(row.clips))continue;
+    const entries=new Map(sharedSaved.map(row=>[watchRecipeKey(row.clips),{row,shared:true}]));
+    for(const row of saved)entries.set(watchRecipeKey(row.clips),{row,shared:false});
+    for(const {row,shared} of entries.values()){
       const restored=restorePlan(row),key=watchRecipeKey(row.clips);
       const item=document.createElement('div'),open=document.createElement('button'),remove=document.createElement('button');
       item.className='row';open.type=remove.type='button';open.className=remove.className='chip';
-      open.textContent=musicTime(row.duration)+' · '+new Date(row.at).toLocaleString();
+      open.textContent=musicTime(row.duration)+' · '+new Date(row.at).toLocaleString()+(shared?' · Shared':'');
       open.disabled=!validPlan(restored);
       if(open.disabled){const note=document.createElement('small');note.textContent='Source videos missing';item.append(note)}
       open.onclick=()=>{plan=restored;showMode(true,true);savedPanel.open=false};
       remove.textContent='Remove';
       remove.onclick=()=>{if(updateSaved(saved.filter(entry=>watchRecipeKey(entry.clips)!==key)))drawSaved()};
-      item.append(open,remove);savedList.append(item);
+      item.append(open);
+      if(!shared)item.append(remove);
+      savedList.append(item);
     }
-    savedPanel.hidden=!compilation||!room.modes||!saved.length;
+    savedPanel.hidden=!room.modes||!entries.size;
+    if(sharedSaved.length&&!savedPanel.dataset.sharedOpened){
+      savedPanel.open=true;savedPanel.dataset.sharedOpened='1';
+    }
   };
   save.onclick=()=>{
     if(!plan)return;
@@ -18621,7 +18635,7 @@ async function watchLiveBuild(session,{id,duration,clipSeconds,preferMarked,pref
       'There is not enough usable footage. Try a shorter total length or longer clips.':error.message||'Could not create a compilation.'});
   }finally{if(session.preparing===request)session.preparing=null}
 }
-async function watchLiveHost(clips,{settings=null,rounds=[],startCompilation=false}={}){
+async function watchLiveHost(clips,{settings=null,rounds=[],startCompilation=false,savedRows=[]}={}){
   if(watchLive?.host&&!watchLive.failed){
     watchLiveExpand(watchLive);return;
   }
@@ -18635,6 +18649,14 @@ async function watchLiveHost(clips,{settings=null,rounds=[],startCompilation=fal
   session.clips=uniqueBonusVideos(rounds.concat(supported)).slice(0,WATCH_MAX_FILES);
   session.files=session.clips.map(clip=>clip.file);session.sending=0;
   session.catalog=session.clips.map(watchClipDetails);
+  const sourceByKey=new Map(session.catalog.map((file,index)=>[watchFileKey(file),index]));
+  session.sharedSaved=savedRows.flatMap(row=>{
+    const plan=row.clips.map(([key,start,length])=>[sourceByKey.get(key),start,length]);
+    return plan.length<=session.catalog.length&&plan.every(([source])=>source!==undefined)?[{at:row.at,plan}]:[];
+  });
+  if(savedRows.length&&!session.sharedSaved.length){
+    watchLiveStatus(session,'The source videos for these compilations are missing. Reconnect the original folder and try again.');return;
+  }
   if(rounds.length&&rounds.length<=WATCH_MAX_FILES)session.initialPlan=watchLivePlan(session,rounds);
   session.laptopId=ls.get(WATCH_LAPTOP_ID,null)||crypto.randomUUID();
   ls.set(WATCH_LAPTOP_ID,session.laptopId);
@@ -19737,15 +19759,37 @@ function saveWatchCompilation(run){
     status.textContent='Saved. Open the Saved tab to rewatch.';
   }catch{status.textContent='Could not save the compilation. Check browser storage.'}
 }
+async function watchSavedSources(owner){
+  const saved=await bonusClipStorage('readonly',store=>store.index('owner').getAll(owner));
+  const library=await loadBonusFolders(owner);
+  return saved.filter(clip=>clip.video).concat(await readWatchSources(library.entries));
+}
+async function shareSavedWatch(owner,rows,button){
+  const status=document.getElementById('watch-saved-status');
+  if(watchLive?.host&&!watchLive.failed){
+    status.textContent='Stop the current Live Watch room before sharing the saved list.';
+    watchLiveExpand(watchLive);
+    return;
+  }
+  button.disabled=true;
+  status.textContent='Checking the original videos…';
+  try{
+    const keys=new Set(rows.flatMap(row=>row.clips.map(([key])=>key)));
+    const sources=(await watchSavedSources(owner)).filter(clip=>keys.has(watchFileKey(watchClipDetails(clip))));
+    if(!button.isConnected||bonusQuizOwner()!==owner)return;
+    if(!sources.length){status.textContent='Reconnect the original video folder to share these compilations.';return}
+    status.textContent='';
+    await watchLiveHost(sources,{savedRows:rows});
+  }catch(error){
+    if(button.isConnected)status.textContent=error.message||'Could not share the saved compilations.';
+  }finally{if(button.isConnected)button.disabled=false}
+}
 async function openSavedWatch(owner,row){
   if(bonusQuiz.pending)return;
   const request=bonusQuiz.pending=new AbortController(),active=()=>!request.signal.aborted&&owner===bonusQuizOwner();
   bonusQuiz.error='';smartWatchPage();
   try{
-    const saved=await bonusClipStorage('readonly',store=>store.index('owner').getAll(owner));
-    const library=await loadBonusFolders(owner);
-    if(!active())return;
-    const sources=saved.filter(clip=>clip.video).concat(await readWatchSources(library.entries));
+    const sources=await watchSavedSources(owner);
     if(!active())return;
     const byKey=new Map(sources.map(clip=>[watchFileKey(watchClipDetails(clip)),clip]));
     const rounds=[];
@@ -20290,12 +20334,19 @@ function smartWatchPage(){
     app.innerHTML=`<div class="dashboard-head"><h2>Smart Watch Folder</h2></div>${tabs}
       <section class="zone"><div class="bonus-source-heading"><h3>Saved compilations</h3>
       <button type="button" class="chip" data-a="adm-tab" data-v="bonus-videos">Settings</button></div>
+      <div class="row watch-saved-actions">
+        ${rows.length?'<button type="button" class="chip" id="aw-share-saved">Share saved compilations</button>':''}
+        <button type="button" class="chip" id="aw-connect-saved">Connect to another device</button>
+      </div>
       ${rows.length?`<ul class="watch-saved-list">${rows.map((row,index)=>`<li><div><b>Compilation · ${musicTime(row.duration)}</b>
         <div class="mut">${esc(new Date(row.at).toLocaleString())}</div></div><div class="row">
         <button type="button" class="btn" data-watch-open="${index}">Rewatch</button>
         <button type="button" class="chip" data-watch-remove="${index}">Remove</button></div></li>`).join('')}</ul>`:
         '<p class="mut">Save a compilation from the player to rewatch it here.</p>'}
       <p class="mut" role="status" id="watch-saved-status">${esc(error)}</p></section>`;
+    document.getElementById('aw-connect-saved').onclick=()=>watchLiveJoin('',true);
+    const share=document.getElementById('aw-share-saved');
+    if(share)share.onclick=()=>void shareSavedWatch(owner,rows,share);
     for(const button of app.querySelectorAll('[data-watch-open]'))button.onclick=()=>void openSavedWatch(owner,rows[button.dataset.watchOpen]);
     for(const button of app.querySelectorAll('[data-watch-remove]'))button.onclick=()=>{
       try{writeWatchSaved(owner,rows.filter((_,i)=>i!==Number(button.dataset.watchRemove)));smartWatchPage()}
