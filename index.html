@@ -16132,11 +16132,37 @@ const AW_EPORNER_CATEGORIES=[
 ];
 const AW_P1_TAGS=[
   ['','All tags',''],['collection','Scene collection','all sexs scenes'],
-  ['scenes','Tag 1','sex scenes'],['body-a','Tag 2','big tits'],['body-b','Tag 3','big ass'],
+  ['scenes','Scene clips','sex scenes'],['body-a','Curves · Upper body','big tits'],['body-b','Curves · Lower body','big ass'],
   ['full-episode','Full episode','full episode'],['hd','HD','hd'],
-  ['full','Full length','full'],['episode','Episode','episode'],['theme','Tag 4','saimin']
+  ['full','Full length','full'],['episode','Episode','episode'],['theme','Hypnosis theme','saimin']
 ];
 const awEpornerCatalogs={eporner:{query:'',items:[],page:0}};
+const AW_CATALOG_SORTS=[['','Sort by'],['newest','Newest first'],['oldest','Oldest first'],
+  ['longest','Longest first'],['shortest','Shortest first'],['title','Title A–Z']];
+const awCatalogSorts={...ls.get('amlq-watch-catalog-sorts',{})};
+const awCatalogSort=source=>AW_CATALOG_SORTS.some(([key])=>key===awCatalogSorts[source])?awCatalogSorts[source]:'';
+function awSetCatalogSort(source,sort){
+  awCatalogSorts[source]=sort;
+  ls.set('amlq-watch-catalog-sorts',awCatalogSorts);
+}
+const awCatalogOrderDays=sort=>sort==='newest'||sort==='oldest';
+const awP1ApiOrder=sort=>sort==='longest'||sort==='shortest'?sort:'latest';
+function awCatalogSortHTML(source){
+  const sort=awCatalogSort(source);
+  return `<select name="sort" aria-label="Sort videos">${AW_CATALOG_SORTS.map(([key,label])=>
+    `<option value="${key}"${key===sort?' selected':''}>${label}</option>`).join('')}</select>`;
+}
+function awSortCatalog(items,sort){
+  if(!sort)return items;
+  if(sort==='title')return items.slice().sort((a,b)=>a.title.localeCompare(b.title,undefined,{sensitivity:'base',numeric:true}));
+  const value=awCatalogOrderDays(sort)?item=>Date.parse(item.uploaded)||0:item=>awSecs(item.duration);
+  const direction=sort==='oldest'||sort==='shortest'?1:-1;
+  return items.map(item=>({item,value:value(item)})).sort((a,b)=>{
+    if(!a.value||!b.value)return Number(!a.value)-Number(!b.value);
+    return direction*(a.value-b.value);
+  }).map(({item})=>item);
+}
+const awP1CatalogCards=state=>awSortCatalog(awP1SeriesItems(state.items),awCatalogSort('eporner'));
 function awEpornerImage(value){
   const url=awWebUrl(value);
   return url?.protocol==='https:'&&!url.port&&/^static(?:-[a-z0-9]+)*\.eporner\.com$/.test(url.hostname)?url.href:'';
@@ -16208,19 +16234,21 @@ function awP1SeriesItems(items){
 function awEpornerCatalogHTML(){
   const state=awEpornerCatalogs[AW.browseSource];
   const category=state.category||'all';
-  const cards=awP1SeriesItems(state.items);
+  const sort=awCatalogSort(AW.browseSource),cards=awP1CatalogCards(state);
   return `<section id="aw-eporner-catalog" class="zone" aria-busy="${!!state.loading}">
     <form class="aw-hc-filters">
       <input type="search" name="query" maxlength="100" aria-label="Search by title" placeholder="Search by title" value="${esc(state.query)}">
       <button type="submit" class="btn">Search</button>
       <select name="category" aria-label="p1 category">${AW_EPORNER_CATEGORIES.map(([key,label])=>
         `<option value="${key}"${category===key?' selected':''}>${label}</option>`).join('')}</select>
-      ${category==='hentai'?`<select name="tag" aria-label="ggg-h tag">${AW_P1_TAGS.map(([key,label])=>
+      ${category==='hentai'?`<select name="tag" aria-label="ggg-h tag" title="Filter by tag">${AW_P1_TAGS.map(([key,label])=>
         `<option value="${key}"${(state.tag||'')===key?' selected':''}>${label}</option>`).join('')}</select>`:''}
+      ${awCatalogSortHTML(AW.browseSource)}
     </form>
+    ${sort==='oldest'?'<p class="mut">Oldest among loaded videos.</p>':''}
     <div id="aw-catalog-save-status" class="mut" role="status"></div>
-    ${state.items.length>1?'<button type="button" class="chip aw-hc-shuffle" data-eporner-shuffle>Shuffle results</button>':''}
-    ${awCatalogFeaturedHTML(!state.query&&cards[0],'data-eporner-video="0"')}
+    ${!sort&&state.items.length>1?'<button type="button" class="chip aw-hc-shuffle" data-eporner-shuffle>Shuffle results</button>':''}
+    ${awCatalogFeaturedHTML(!sort&&!state.query&&cards[0],'data-eporner-video="0"')}
     ${state.items.length?`<div class="mg-sec-h"><h3>${state.query?'Search results':'Videos'}</h3>
       <span class="mut" role="status">${cards.length!==state.items.length?cards.length+' results · '+state.items.length+' uploads':state.items.length+' videos loaded'}${state.loading?' · Loading more…':''}</span></div>`:''}
     ${state.error||!state.items.length?`<p class="mut" role="status">${state.loading?'Loading videos…':state.error?'Could not load videos from p1.':state.page<state.totalPages?'No matches on this page.':state.page?'No videos found.':''}</p>`:''}
@@ -16245,6 +16273,16 @@ function awBindEpornerCatalog(){
   form.onsubmit=event=>{event.preventDefault();search()};
   categoryControl.addEventListener('change',search);
   form.elements.tag?.addEventListener('change',search);
+  form.elements.sort.onchange=()=>{
+    const sort=form.elements.sort.value,previous=awCatalogSort(source);
+    awSetCatalogSort(source,sort);
+    if(awP1ApiOrder(previous)!==awP1ApiOrder(sort)){search();return}
+    const draft=form.elements.query.value;
+    section.outerHTML=awEpornerCatalogHTML();
+    awBindEpornerCatalog();
+    document.querySelector('#aw-eporner-catalog [name="query"]').value=draft;
+    document.querySelector('#aw-eporner-catalog [name="sort"]')?.focus({preventScroll:true});
+  };
   section.querySelector('[data-eporner-shuffle]')?.addEventListener('click',()=>{
     awShuffleCatalog(state.items);
     section.outerHTML=awEpornerCatalogHTML();
@@ -16269,7 +16307,7 @@ function awBindEpornerCatalog(){
   section.addEventListener('click',event=>{
     const card=event.target.closest('[data-eporner-video]');
     if(card){
-      const item=awP1SeriesItems(state.items)[Number(card.dataset.epornerVideo)];
+      const item=awP1CatalogCards(state)[Number(card.dataset.epornerVideo)];
       awOpenWatchVideo(item?.seriesEpisodes?.[0]||item);
     }
   });
@@ -16277,11 +16315,14 @@ function awBindEpornerCatalog(){
 async function awLoadEpornerCatalog(source){
   const state=awEpornerCatalogs[source];
   if(state.loading)return;
+  const order=awP1ApiOrder(awCatalogSort(source));
   function redraw(){
     const section=document.getElementById('aw-eporner-catalog');
     if(!section||AW.browseSource!==source||awEpornerCatalogs[source]!==state)return;
+    const sortFocused=section.querySelector('[name="sort"]')===document.activeElement;
     section.outerHTML=awEpornerCatalogHTML();
     awBindEpornerCatalog();
+    if(sortFocused)document.querySelector('#aw-eporner-catalog [name="sort"]')?.focus({preventScroll:true});
   }
   state.loading=true;
   state.error=false;
@@ -16303,7 +16344,7 @@ async function awLoadEpornerCatalog(source){
         redraw();
       }
       if(batch.length===remaining||requests>=4||(state.page&&state.page>=state.totalPages))break;
-      url.search=new URLSearchParams({query,page:state.page+1,per_page:AW_EPORNER_BATCH,order:'latest',format:'json'});
+      url.search=new URLSearchParams({query,page:state.page+1,per_page:AW_EPORNER_BATCH,order,format:'json'});
       const response=await fetch(url,{credentials:'omit',signal:AbortSignal.timeout(12000)});
       if(!response.ok)throw new Error('Eporner search failed');
       const data=await response.json();
@@ -16326,8 +16367,8 @@ async function awLoadEpornerCatalog(source){
         const url=AW_EPORNER+'embed/'+video.id+'/';
         if(seen.has(url))continue;
         seen.add(url);
-        const date=typeof video.added==='string'?video.added.slice(0,10):'';
-        const uploaded=/^\d{4}-\d{2}-\d{2}$/.test(date)&&Number.isFinite(Date.parse(date))?date:'';
+        const date=typeof video.added==='string'?video.added.replace(' ','T'):'';
+        const uploaded=/^\d{4}-\d{2}-\d{2}(?:T|$)/.test(date)&&Number.isFinite(Date.parse(date))?date:'';
         pending.push({source:state.category==='jav'?'jav':source,uploaded,title:video.title.trim().slice(0,160),url,image:awEpornerImage(video.default_thumb?.src),
           duration:Number.isFinite(video.length_sec)&&video.length_sec>0?awFmt(video.length_sec):''});
       }
@@ -16446,19 +16487,24 @@ function awHentaiCityHTML(){
   const state=AW.hentaiCity;
   const selected=awOfficialEmbed(awWebUrl(AW.videoInput))?.src;
   const genre=AW.hentaiCityGenre||'all',query=AW.hentaiCityQuery||'';
-  const first=!query&&state?.items[0];
+  const sort=awCatalogSort('hentaicity'),items=state?.items||[];
+  const first=!sort&&!query&&items[0];
+  const indexes=new Map(items.map((item,index)=>[item,index]));
+  const cards=awSortCatalog(items,sort);
   return `<section id="aw-hc-catalog" class="zone" aria-label="ggg1 catalog" aria-busy="${!state||state.loading}">
     <form id="aw-hc-search" class="aw-hc-filters">
       <input type="search" name="query" maxlength="100" aria-label="Search by title" placeholder="Search by title" value="${esc(query)}">
       <button type="submit" class="btn">Search</button>
       <select id="aw-hc-genre" aria-label="Genre">${Object.entries(AW_HENTAICITY_GENRES).map(([key,label])=>
         `<option value="${key}"${key===genre?' selected':''}>${esc(label)}</option>`).join('')}</select>
+      ${awCatalogSortHTML('hentaicity')}
     </form>
+    ${sort?'<p class="mut">Sorted among loaded videos.</p>':''}
     <div id="aw-catalog-save-status" class="mut" role="status"></div>
-    ${state?.items.length>1?`<button type="button" class="chip aw-hc-shuffle" data-a="aw-hc-shuffle">Shuffle results</button>`:''}
+    ${!sort&&state?.items.length>1?`<button type="button" class="chip aw-hc-shuffle" data-a="aw-hc-shuffle">Shuffle results</button>`:''}
     ${awCatalogFeaturedHTML(first,'data-a="aw-hc-play" data-v="0"',AW.browseSwitching)}
     ${state?.items.length?`<div class="mg-sec-h"><h3>${query?'Search results':'Videos'}</h3><span class="mut" role="status">${state.items.length} videos loaded${state.loading?' · Loading more…':''}</span></div>`:!state||state.loading?'<p class="mut" role="status">Loading videos…</p>':state?.empty&&!state?.error?'<p class="mut" role="status">No videos found.</p>':''}
-    ${awCatalogCardsHTML(state?.items,selected,index=>`data-a="aw-hc-play" data-v="${index}"`,AW.browseSwitching)}
+    ${awCatalogCardsHTML(cards,selected,index=>`data-a="aw-hc-play" data-v="${indexes.get(cards[index])}"`,AW.browseSwitching)}
     ${state?.error?`<p class="mut" role="status">${esc(state.error)}</p>`:''}
     ${!state?.loading&&state?.error?`<button type="button" class="chip" data-a="${state.next||state.pending.length?'aw-hc-more':'aw-hc-recheck'}">${state.pending.length||state.next?'Check more videos':'Check again'}</button>`:''}
     ${(state?.next||state?.pending.length)&&!state.loading&&!state.error?'<div id="aw-hc-sentinel" style="height:1px" aria-hidden="true"></div>':''}
@@ -16468,6 +16514,16 @@ function awHentaiCityHTML(){
 let awHentaiCityObserver;
 let awUploadDateObserver,awUploadDateActive=0;
 const awUploadDateQueue=new Map();
+function awRefreshHentaiCityDateOrder(){
+  const sort=awCatalogSort('hentaicity'),items=AW.hentaiCity?.items;
+  const grid=document.querySelector('#aw-hc-catalog .aw-hc-grid');
+  if(!grid||!items||!awCatalogOrderDays(sort))return;
+  const cards=new Map(Array.from(grid.children,card=>[items[Number(card.firstElementChild.dataset.v)],card]));
+  const position=awSortCatalog(items,sort).map(item=>cards.get(item)).filter(Boolean);
+  position.forEach((card,index)=>{
+    if(grid.children[index]!==card)grid.insertBefore(card,grid.children[index]);
+  });
+}
 function awCatalogUploadDate(date){
   return new Date(date.slice(0,10)+'T00:00:00Z').toLocaleDateString(undefined,{dateStyle:'medium',timeZone:'UTC'});
 }
@@ -16489,6 +16545,7 @@ function awDrainUploadDates(){
       const index=AW.hentaiCity.items.indexOf(item);
       const label=document.querySelector(`.aw-hc-card[data-v="${index}"] [data-upload-date]`);
       if(label){label.dateTime=date;label.textContent=awCatalogUploadDate(date);label.hidden=false}
+      awRefreshHentaiCityDateOrder();
     }).catch(()=>{}).finally(()=>{awUploadDateActive--;awDrainUploadDates()});
   }
 }
@@ -16505,10 +16562,13 @@ function awBindHentaiCityCatalog(){
     }
     awDrainUploadDates();
   });
-  for(const card of document.querySelectorAll('.aw-hc-card')){
+  for(const card of document.querySelectorAll('#aw-hc-catalog .aw-hc-card')){
     const item=AW.hentaiCity?.items[Number(card.dataset.v)];
-    if(item?.detail&&!item.uploaded&&!item.uploadDateChecked)awUploadDateObserver.observe(card);
+    if(!item?.detail||item.uploaded||item.uploadDateChecked)continue;
+    if(awCatalogOrderDays(awCatalogSort('hentaicity')))awUploadDateQueue.set(item,card);
+    else awUploadDateObserver.observe(card);
   }
+  awDrainUploadDates();
   const search=document.getElementById('aw-hc-search');
   if(search){
     const start=(query,genre)=>{
@@ -16517,6 +16577,13 @@ function awBindHentaiCityCatalog(){
     };
     search.onsubmit=event=>{event.preventDefault();start(search.elements.query.value.trim(),'all')};
     document.getElementById('aw-hc-genre').onchange=event=>start('',event.target.value);
+    search.elements.sort.onchange=()=>{
+      const draft=search.elements.query.value;
+      awSetCatalogSort('hentaicity',search.elements.sort.value);
+      awUpdateHentaiCityCatalog();
+      document.querySelector('#aw-hc-search [name="query"]').value=draft;
+      document.querySelector('#aw-hc-catalog [name="sort"]')?.focus({preventScroll:true});
+    };
   }
   const sentinel=document.getElementById('aw-hc-sentinel');
   if(!sentinel)return;
@@ -16609,13 +16676,16 @@ function awWatchEpisodes(){
   }
   return [...found.values()].sort((a,b)=>a.number-b.number);
 }
+function awSortedBrowseItems(source){
+  return awSortCatalog(awEpornerCatalogs[source]?.items||AW.hentaiCity?.items||[],awCatalogSort(source));
+}
 function awWatchCatalog(){
   const selection=AW.browseSelection;
   if(selection?.source==='library')return selection.catalog;
   const source=selection?.source;
-  if(awEpornerCatalogs[source])return awEpornerCatalogs[source].items;
+  if(awEpornerCatalogs[source])return awSortedBrowseItems(source);
   if(AW.videoInput?.startsWith(AW_EPORNER))return [];
-  return AW.hentaiCity?.items||[];
+  return awSortedBrowseItems('hentaicity');
 }
 function awWatchNeighbor(offset){
   const episodes=awWatchEpisodes(),catalog=awWatchCatalog();
@@ -16758,7 +16828,7 @@ function awOpenWatchVideo(item){
   const fromBrowse=awBrowsePageActive();
   const fromLibrary=VIEW==='bonus-quiz'&&SWF_TAB==='library';
   const source=fromBrowse?AW.browseSource:fromLibrary?'library':AW.browseSelection?.source;
-  const catalog=fromBrowse?(awEpornerCatalogs[source]?.items||AW.hentaiCity?.items):
+  const catalog=fromBrowse?awSortedBrowseItems(source):
     fromLibrary?awVisibleLibraryRows(awFavorites()):awWatchCatalog();
   if(fromBrowse)awBrowseScroll=window.scrollY;
   if(awLinkPageActive()&&AW.videoInput===item.url&&!AW.playRetry)return;
@@ -17553,10 +17623,6 @@ function awStoreWatchHistory(item,owner){
 const awFavoriteKey=owner=>'rq-watch-favorites:'+owner;
 const awLibraryOwner=()=>bonusQuizOwner()||SY.user?.uid||'';
 const awLibraryFolderCache=owner=>ls.get(awFavoriteKey(owner)+':cloud',{});
-const awLegacyAnimeFolders=()=>{
-  const names=ls.get(AW_LIB_FOLDERS_KEY,[]);
-  return Array.isArray(names)?names.filter(name=>typeof name==='string'&&name.trim()):[];
-};
 let awFavoriteSync;
 const awFavoriteImages=new Map();
 function awFavoriteRows(rows){
@@ -17640,9 +17706,12 @@ function awWatchFavoriteSync(owner){
   if(SY.user?.uid!==owner||SY.user.isAnonymous||!SY.db||!SY.fs?.runTransaction||!SY.fs.onSnapshot)return;
   const ref=SY.fs.doc(SY.db,'users',owner,'privateSettings','watchFavorites');
   const sync=awFavoriteSync={owner,ref,loading:true};
-  const cache=data=>ls.set(awFavoriteKey(owner)+':cloud',data);
+  const cache=data=>{
+    awAnimeLibraryTree();
+    ls.set(awFavoriteKey(owner)+':cloud',data);
+    awAnimeLibraryTree();
+  };
   sync.update=change=>{
-    const legacyFolders=awLegacyAnimeFolders();
     return SY.fs.runTransaction(SY.db,async tx=>{
       const snapshot=await tx.get(ref);
       const data=snapshot.data()||{};
@@ -17652,19 +17721,11 @@ function awWatchFavoriteSync(owner){
       const rows=new Map(stored.map(item=>[item.url,awFavoriteRecord(item)]));
       for(const item of local)if(!removed.has(item.url)&&!rows.has(item.url))rows.set(item.url,awFavoriteRecord(item));
       const deleted=new Set(Array.isArray(data.deletedFolders)?data.deletedFolders:[]);
-      const folders=awLibraryFolders(data.folders,[...legacyFolders,...[...rows.values()].map(row=>row.folder)],deleted);
-      if(change?.newFolder){
-        const {id,name,parent}=change.newFolder;
-        if((!parent||folders.has(parent))&&![...folders.values()].some(folder=>folder.parent===parent&&folder.name===name)){
-          folders.set(id,{id,name,parent});
-        }
-      }
-      if(change?.deleteFolder&&folders.has(change.deleteFolder)){
-        const folder=folders.get(change.deleteFolder);
-        folders.delete(folder.id);
-        deleted.add(folder.id);
-        for(const child of folders.values())if(child.parent===folder.id)child.parent=folder.parent;
-        for(const item of rows.values())if(item.folder===folder.id)item.folder='';
+      const folders=awLibraryFolders(data.folders,[...rows.values()].map(row=>row.folder),deleted);
+      const removedFolder=awApplyFolderChange(folders,change);
+      if(removedFolder){
+        deleted.add(removedFolder);
+        for(const item of rows.values())if(item.folder===removedFolder)item.folder='';
       }
       if(change?.move){
         const item=rows.get(change.item.url);
@@ -17677,7 +17738,7 @@ function awWatchFavoriteSync(owner){
       const next={rows:change?.item&&!change.remove&&!change.move?
         [rows.get(change.item.url),...list.filter(item=>item.url!==change.item.url)]:list,removed:[...removed],
         folders:[...folders.values()],deletedFolders:[...deleted]};
-      if(change||local.length||legacyFolders.length)tx.set(ref,next);
+      if(change||local.length)tx.set(ref,next);
       return next;
     }).then(data=>{
       if(awFavoriteSync!==sync)return;
@@ -17685,9 +17746,8 @@ function awWatchFavoriteSync(owner){
       const wasLoading=sync.loading||sync.failed;
       cache(data);
       ls.del(awFavoriteKey(owner));
-      if(legacyFolders.length)ls.del(AW_LIB_FOLDERS_KEY);
       sync.loading=false;sync.failed=false;
-      if(changed||wasLoading||legacyFolders.length)awRefreshFavorites();
+      if(changed||wasLoading)awRefreshFavorites();
     });
   };
   sync.stop=SY.fs.onSnapshot(ref,{includeMetadataChanges:true},snapshot=>{
@@ -17702,11 +17762,11 @@ function awWatchFavoriteSync(owner){
     if(awFavoriteSync!==sync)return;
     sync.loading=false;sync.failed=true;awRefreshFavorites();
   });
-  if(awFavoriteRows(ls.get(awFavoriteKey(owner),[])).length||awLegacyAnimeFolders().length)
+  if(awFavoriteRows(ls.get(awFavoriteKey(owner),[])).length)
     void sync.update().catch(()=>{if(awFavoriteSync===sync){sync.failed=true;sync.loading=false;awRefreshFavorites()}});
   return sync;
 }
-function awVisibleLibraryRows(favorites,folder=awLibraryTree().get(AW.libraryFolder)?.id||''){
+function awVisibleLibraryRows(favorites,folder=awLibraryTree().get(AW.smartLibraryFolder)?.id||''){
   const history=AW.smartLibraryTab==='history';
   const query=(AW.smartLibraryQuery||'').trim().toLowerCase();
   const source=history?awWatchHistory():favorites;
@@ -17717,7 +17777,7 @@ function awVisibleLibraryRows(favorites,folder=awLibraryTree().get(AW.libraryFol
   if(!history&&AW.smartLibrarySort==='title')rows.sort((a,b)=>a.title.localeCompare(b.title));
   return rows;
 }
-function awLibraryFolders(entries,legacyNames,deleted){
+function awLibraryFolders(entries,legacyNames=[],deleted=new Set()){
   const folders=new Map();
   for(const entry of Array.isArray(entries)?entries:[]){
     const folder=typeof entry==='string'?{id:entry,name:entry,parent:''}:entry;
@@ -17734,7 +17794,34 @@ function awLibraryFolders(entries,legacyNames,deleted){
 function awLibraryTree(){
   const owner=awLibraryOwner(),cache=awLibraryFolderCache(owner);
   const deleted=new Set(Array.isArray(cache.deletedFolders)?cache.deletedFolders:[]);
-  return awLibraryFolders(cache.folders,[...awLegacyAnimeFolders(),...awFavorites(owner).map(row=>row.folder)],deleted);
+  return awLibraryFolders(cache.folders,awFavorites(owner).map(row=>row.folder),deleted);
+}
+function awApplyFolderChange(folders,change){
+  if(change?.newFolder){
+    const {id,name,parent}=change.newFolder;
+    if((!parent||folders.has(parent))&&![...folders.values()].some(folder=>folder.parent===parent&&folder.name===name)){
+      folders.set(id,{id,name,parent});
+    }
+  }
+  const folder=folders.get(change?.deleteFolder);
+  if(!folder)return '';
+  folders.delete(folder.id);
+  for(const child of folders.values())if(child.parent===folder.id)child.parent=folder.parent;
+  return folder.id;
+}
+function awAnimeLibraryTree(){
+  const folders=awLibraryFolders(ls.get(AW_LIB_FOLDERS_KEY,[]));
+  const missing=Object.values(awLib()).filter(item=>item.folder&&!folders.has(item.folder));
+  if(!missing.length)return folders;
+  const shared=awLibraryTree();
+  const before=folders.size;
+  for(const item of missing){
+    for(const folder of awLibraryFolderTrail(shared,item.folder)){
+      if(!folders.has(folder.id))folders.set(folder.id,folder);
+    }
+  }
+  if(folders.size!==before)ls.set(AW_LIB_FOLDERS_KEY,[...folders.values()]);
+  return folders;
 }
 function awLibraryFolderTrail(folders,id){
   const trail=[],visited=new Set();
@@ -17783,29 +17870,28 @@ async function awUpdateLibraryFolder(change){
     if(status)status.textContent='Could not sync this folder change. Try again.';
   }
 }
-function awBindLibraryCreate(panel,saveDraft){
+function awBindLibraryCreate(panel,current,saveDraft,changeFolder){
   const form=panel.querySelector('[data-aw-library-create]');
   if(!form)return;
-  const tree=awLibraryTree(),current=tree.get(AW.libraryFolder);
   form.elements.folder.oninput=event=>saveDraft(event.target.value);
   form.onsubmit=event=>{
     event.preventDefault();
     const name=form.elements.folder.value.trim();
     if(name&&name!==':'){
       saveDraft('');
-      void awUpdateLibraryFolder({newFolder:{id:crypto.randomUUID(),name,parent:current?.id||''}});
+      changeFolder({newFolder:{id:crypto.randomUUID(),name,parent:current?.id||''}});
     }
   };
   form.querySelector('[data-aw-folder-delete]')?.addEventListener('click',()=>{
     if(confirm(`Delete “${current.name}”? Its items will move to Unfiled and its subfolders will move up one level.`)){
-      void awUpdateLibraryFolder({deleteFolder:current.id});
+      changeFolder({deleteFolder:current.id});
     }
   });
 }
 function awFavoriteLibraryHTML(favorites){
   const sync=awFavoriteSync,history=AW.smartLibraryTab==='history';
   const folders=awLibraryTree();
-  const current=folders.get(AW.libraryFolder),folder=current?.id||'';
+  const current=folders.get(AW.smartLibraryFolder),folder=current?.id||'';
   const query=(AW.smartLibraryQuery||'').trim();
   const rows=awVisibleLibraryRows(favorites,folder),provider=AW.smartLibrarySource||'all';
   const countLabel=name=>{
@@ -17844,7 +17930,7 @@ function awBindFavoriteLibrary(){
   panel.querySelector('#aw-library-search').oninput=event=>{AW.smartLibraryQuery=event.target.value;awRefreshFavorites()};
   const sort=panel.querySelector('#aw-library-sort');
   if(sort)sort.onchange=()=>{AW.smartLibrarySort=sort.value;awRefreshFavorites()};
-  awBindLibraryCreate(panel,value=>{AW.smartLibraryFolderDraft=value});
+  awBindLibraryCreate(panel,awLibraryTree().get(AW.smartLibraryFolder),value=>{AW.smartLibraryFolderDraft=value},awUpdateLibraryFolder);
   const status=panel.querySelector('#aw-favorite-status');
   awBindLibraryDrag(panel,status,(url,folder)=>{
     const row=awFavorites().find(item=>item.url===url);
@@ -17991,7 +18077,7 @@ function awBindLibraryDrag(panel,status,moveItem){
 }
 function awAnimeLibraryHTML(lib){
   const items=Object.values(lib),history=awHist(),action='aw-anime-open-folder';
-  const folders=awLibraryTree(),current=folders.get(AW.libraryFolder),folder=current?.id||'';
+  const folders=awAnimeLibraryTree(),current=folders.get(AW.animeLibraryFolder),folder=current?.id||'';
   const searching=!!AW.libQ?.trim();
   const matching=awListApply('lib',items,item=>{
     const position=item.yt?awPos(item.yt):null;
@@ -18024,7 +18110,17 @@ function awBindAnimeLibrary(){
   const panel=document.getElementById('aw-anime-library');
   if(!panel)return;
   awWatchFavoriteSync(awLibraryOwner());
-  awBindLibraryCreate(panel,value=>{AW.animeLibraryFolderDraft=value});
+  awBindLibraryCreate(panel,awAnimeLibraryTree().get(AW.animeLibraryFolder),value=>{AW.animeLibraryFolderDraft=value},change=>{
+    const folders=awAnimeLibraryTree();
+    const removed=awApplyFolderChange(folders,change);
+    if(removed){
+      const lib=awLib();
+      for(const item of Object.values(lib))if(item.folder===removed)item.folder='';
+      awSaveLib(lib);
+    }
+    ls.set(AW_LIB_FOLDERS_KEY,[...folders.values()]);
+    animeWatchPage();
+  });
   awBindLibraryDrag(panel,panel.querySelector('[role="status"]'),(id,folder)=>{
     const lib=awLib(),item=lib[id];
     if(!item||(item.folder||'')===folder)return;
@@ -18573,7 +18669,7 @@ function awAction(a,b){
     AW.smartLibraryTab=v==='history'?'history':'library';AW.smartLibraryQuery='';awRefreshFavorites();return;
   }
   if(a==='aw-library-open-folder'&&VIEW==='bonus-quiz'&&SWF_TAB==='library'&&AW.smartLibraryTab!=='history'){
-    AW.libraryFolder=v;
+    AW.smartLibraryFolder=v;
     awRefreshFavorites();
     (document.querySelector('.aw-library-path button')||document.getElementById('aw-library-search'))?.focus({preventScroll:true});
     return;
@@ -18651,7 +18747,7 @@ function awAction(a,b){
     AW.libraryTab=v==='history'?'history':'library';animeWatchPage();return;
   }
   if(a==='aw-anime-open-folder'&&VIEW==='anime-watch'&&AW.tab==='library'&&AW.libraryTab!=='history'){
-    AW.libraryFolder=v;
+    AW.animeLibraryFolder=v;
     animeWatchPage();
     (document.querySelector('#aw-anime-library .aw-library-path button')||document.getElementById('aw-lib-q'))?.focus({preventScroll:true});
     return;
@@ -22652,7 +22748,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=175; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=176; // Keep in step with the app shell cache in sw.js.
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
 const UPD_AUTO_KEY='rq-auto-update-enabled';
 const updAutoOn=()=>ls.get(UPD_AUTO_KEY,false)===true;
