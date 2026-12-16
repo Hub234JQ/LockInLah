@@ -15422,14 +15422,15 @@ let awPosLive=null;const AWC={t:0,d:0,state:1,vol:100,muted:false,drag:false,cc:
 function awYtCmd(func,args){const f=document.getElementById('aw-yt-frame');try{f?.contentWindow.postMessage(JSON.stringify({event:'command',func,args:args||[]}),'*')}catch{}}
 let awControlsIdleTimer;
 const AW_CONTROLS_IDLE_MS=1000;
+const awCanHideControls=state=>state===1||state===2||state===3;
 function awRevealFullscreenControls(event){
   clearTimeout(awControlsIdleTimer);
   const player=document.getElementById('aw-pwrap');
   if(!player)return;
   player.classList.remove('aw-controls-idle');
-  if(document.fullscreenElement!==player||!player.classList.contains('aw-own')||AWC.state!==1)return;
+  if(document.fullscreenElement!==player||!player.classList.contains('aw-own')||!awCanHideControls(AWC.state))return;
   awControlsIdleTimer=setTimeout(()=>{
-    if(document.fullscreenElement!==player||AWC.state!==1||AWC.drag||
+    if(document.fullscreenElement!==player||!awCanHideControls(AWC.state)||AWC.drag||
        (event?.type!=='click'&&event?.type!=='keydown'&&matchMedia('(hover: hover)').matches&&player.querySelector('.aw-ctl:hover')))return;
     player.classList.add('aw-controls-idle');
   },AW_CONTROLS_IDLE_MS);
@@ -15449,7 +15450,7 @@ function awCtlUpdate(info){
   play.title=playing?'Pause':'Play';
   play.setAttribute('aria-label',play.title);
   $('aw-hit')?.classList.toggle('paused',AWC.state===2||AWC.state===0);
-  if(previousState!==AWC.state||AWC.state!==1)awRevealFullscreenControls();
+  if(awCanHideControls(previousState)!==awCanHideControls(AWC.state))awRevealFullscreenControls();
   const cc=$('aw-c-cc');if(cc){cc.setAttribute('aria-pressed',AWC.cc);cc.classList.toggle('on',AWC.cc)}
   $('aw-c-time').textContent=awFmt(AWC.t)+' / '+awFmt(AWC.d);
   if(!AWC.drag&&AWC.d)$('aw-c-seek').value=Math.round(AWC.t/AWC.d*1000);
@@ -15473,7 +15474,12 @@ document.addEventListener('keydown',event=>{
 });
 function awBindCtl(){
   const $=id=>document.getElementById(id);if(!$('aw-c-play'))return;
-  const toggle=()=>{if(AWC.state===1||AWC.state===3){awYtCmd('pauseVideo');AWC.state=2}else{awYtCmd('playVideo');AWC.state=1}awCtlUpdate({});awRevealFullscreenControls()};
+  const toggle=event=>{
+    if(AWC.state===1||AWC.state===3){awYtCmd('pauseVideo');AWC.state=2}
+    else{awYtCmd('playVideo');AWC.state=1}
+    awCtlUpdate({});
+    awRevealFullscreenControls(event);
+  };
   const player=$('aw-pwrap'),surface=$('aw-hit');
   let revealTap=false;
   player.onpointermove=awRevealFullscreenControls;
@@ -15486,7 +15492,7 @@ function awBindCtl(){
   };
   player.onpointercancel=()=>{revealTap=false};
   $('aw-c-play').onclick=toggle;
-  surface.onclick=event=>{if(revealTap&&event.detail){revealTap=false;return}toggle()};
+  surface.onclick=event=>{if(revealTap&&event.detail){revealTap=false;return}toggle(event)};
   surface.ondblclick=()=>$('aw-c-full').click();
   const skip=(seconds,event)=>{
     awSeekBy(seconds);
