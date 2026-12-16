@@ -15696,6 +15696,53 @@ function awOfficialEmbed(url){
   const origin='https://www.pornhub.com';
   return {src:origin+'/embed/'+id,watch:origin+'/view_video.php?viewkey='+id};
 }
+const AW_HENTAICITY_HOME='https://www.hentaicity.com/';
+function awHentaiCityItems(page){
+  const items=new Map();
+  for(const anchor of page.querySelectorAll('a[title][href]')){
+    const url=awWebUrl(awSiteUrl(anchor.getAttribute('href'),AW_HENTAICITY_HOME));
+    const id=url?.pathname.match(/^\/click\/video\/([a-z0-9]{5,64})\//i)?.[1];
+    const title=anchor.getAttribute('title')?.trim().slice(0,160);
+    if(id&&title&&!items.has(id))items.set(id,{title,url:AW_HENTAICITY_HOME+'embed/'+id});
+    if(items.size>=40)break;
+  }
+  return [...items.values()];
+}
+async function awLoadHentaiCity(){
+  if(AW.hentaiCity?.loading)return;
+  const state=AW.hentaiCity={loading:true,items:[],error:''};
+  animeWatchPage();
+  try{
+    const config=awHostedConfig();
+    let page;
+    try{
+      const response=await awBrowserResponse(AW_HENTAICITY_HOME,AbortSignal.timeout(4000));
+      if(!awSiteUrl(response.url||AW_HENTAICITY_HOME,AW_HENTAICITY_HOME))throw new Error();
+      page=await awReadBrowserPage(response);
+    }catch{
+      if(!config?.endpoint||!config.token)throw new Error('Connect the hosted downloader in Smart Watch Folder → Downloads to load this catalog.');
+      const result=await awHostedRequest(config,'/site-page',{url:AW_HENTAICITY_HOME},AbortSignal.timeout(20000));
+      if(typeof result?.html!=='string'||!awSiteUrl(result.url,AW_HENTAICITY_HOME))throw new Error('HentaiCity did not return a catalog page.');
+      page=awParsePage(result.html);
+    }
+    state.items=awHentaiCityItems(page);
+    if(!state.items.length)state.error='The provider page did not expose any playable listing links.';
+  }catch(error){
+    state.error=error.message==='The hosted downloader is unavailable for this source.'
+      ?'Allow www.hentaicity.com in your hosted downloader to load this catalog.':error.message||'Could not load the HentaiCity catalog.';
+  }finally{
+    state.loading=false;
+    if(VIEW==='anime-watch'&&AW.tab==='link')animeWatchPage();
+  }
+}
+function awHentaiCityHTML(){
+  const state=AW.hentaiCity;
+  return `<section class="zone">
+    <button type="button" class="chip" data-a="aw-hc-load"${state?.loading?' disabled':''}>${state?.loading?'Loading HentaiCity…':state?.items.length?'Refresh HentaiCity':'Browse HentaiCity'}</button>
+    ${state?.error?`<p class="mut" role="status">${esc(state.error)}</p>`:''}
+    ${state?.items.length?`<div class="aw-eps">${state.items.map((item,index)=>`<button type="button" class="chip" data-a="aw-hc-play" data-v="${index}" aria-pressed="${item.url===AW.streamUrl}">${esc(item.title)}</button>`).join('')}</div>`:''}
+  </section>`;
+}
 function awProviderPage(url){
   if(url?.protocol!=='https:'||url.port)return null;
   if(['dlsite.com','www.dlsite.com','play.dlsite.com','play.dlsite.fun'].includes(url.hostname))
@@ -16437,7 +16484,7 @@ function animeWatchPage(){
     body=`<section class="zone">${awVideoForm()}
       <div class="row aw-file-row">${awLocalVideoHTML()}</div>
       ${awPlaybackStatusHTML()}${awPlayerHTML()}
-    </section>`;
+    </section>${awHentaiCityHTML()}`;
   }else if(AW.tab==='streams'){
     const alUser=String(ls.get(MG_AL_KEY,'')||'');
     body=`<section class="zone"><label class="row" style="gap:10px;align-items:center;cursor:pointer"><input type="checkbox" id="aw-hide-browse"${hideBrowse?' checked':''}><span><b>Hide the Browse tab</b><br><span class="mut" style="font-size:13px">Keeps Watch, Library and History only.</span></span></label></section>
@@ -16581,6 +16628,12 @@ function awAction(a,b){
     SWF_TAB='downloads';
     smartWatchPage();
     document.getElementById('aw-download-url')?.focus();
+    return;
+  }
+  if(a==='aw-hc-load'&&AW.tab==='link'){void awLoadHentaiCity();return}
+  if(a==='aw-hc-play'&&AW.tab==='link'){
+    const item=AW.hentaiCity?.items[Number(v)];
+    if(item){awPlayVideoInput(item.url);window.scrollTo({top:0,behavior:'smooth'})}
     return;
   }
   if(a==='aw-tab'){AW.watch=null;awResetPlayback();AW.streamMode='clips';AW.videoInput='';AW.tab=v||'browse';AW.sel=null;AW.items=[];AW.loaded=false;animeWatchPage();return}
