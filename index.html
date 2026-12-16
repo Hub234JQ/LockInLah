@@ -23178,7 +23178,7 @@ function ovItemTags(e,compact){
   tags.push(`<span class="ov-tag k-${k}">${esc(OV_KINDS[k])}</span>`);
   if(k==='test'){
     if(e.tProctor&&OV_TEST_PROCTOR[e.tProctor])tags.push(`<span class="ov-tag sub">${esc(compact?(e.tProctor==='proctored'?'Proctored':'Online'):OV_TEST_PROCTOR[e.tProctor])}</span>`);
-    if(e.tBook&&OV_TEST_BOOK[e.tBook])tags.push(`<span class="ov-tag sub">${esc(OV_TEST_BOOK[e.tBook])}</span>`);
+    if(e.tBook&&OV_TEST_BOOK[e.tBook]&&e.tProctor!=='non-proctored')tags.push(`<span class="ov-tag sub">${esc(OV_TEST_BOOK[e.tBook])}</span>`);
     if(e.tFmt&&OV_TEST_FMT[e.tFmt])tags.push(`<span class="ov-tag sub">${esc(OV_TEST_FMT[e.tFmt])}</span>`);
   }
   return compact?tags.join(''):`<span class="ov-tags">${tags.join('')}</span>`;
@@ -23892,7 +23892,7 @@ function ovInferTestMeta(title,desc,kind){
   const txt=String((title||'')+' '+(desc||'')).toLowerCase();
   const isNonProctor=/\b(non[-\s]?proctor(?:ed)?|online\s+(?:test|quiz|exam)|async(?:hronous)?\s+(?:test|quiz))\b/.test(txt);
   const tProctor=isNonProctor?'non-proctored':'proctored';
-  const tBook=/\bopen[-\s]?book\b/.test(txt)?'open':/\bclosed?[-\s]?book\b/.test(txt)?'closed':'';
+  const tBook=isNonProctor?'':/\bopen[-\s]?book\b/.test(txt)?'open':/\bclosed?[-\s]?book\b/.test(txt)?'closed':'';
   const hasPract=/\bpractical\b/.test(txt),hasMcq=/\b(mcq|saq|multiple\s*choice|short\s*answer)\b/.test(txt);
   const tFmt=hasPract&&hasMcq?'both':hasPract?'practical':hasMcq?'mcq-saq':'';
   return {tProctor,...(tBook?{tBook}:{}),...(tFmt?{tFmt}:{})};
@@ -24101,7 +24101,7 @@ function ovDetailPage(id,pid,from){
   const doneC=checks.filter(x=>x.done).length;
   const testBits=k==='test'?[
     e.tProctor&&OV_TEST_PROCTOR[e.tProctor]?OV_TEST_PROCTOR[e.tProctor]:'',
-    e.tBook&&OV_TEST_BOOK[e.tBook]?OV_TEST_BOOK[e.tBook]:'',
+    e.tBook&&OV_TEST_BOOK[e.tBook]&&e.tProctor!=='non-proctored'?OV_TEST_BOOK[e.tBook]:'',
     e.tFmt&&OV_TEST_FMT[e.tFmt]?OV_TEST_FMT[e.tFmt]:''
   ].filter(Boolean):[];
   const bd=document.createElement('div');
@@ -24221,7 +24221,7 @@ function ovOpenModal(e,allMode){
       <div id="ov-tmeta" class="ov-mpills"${isTest?'':' hidden'}>
         <div class="ov-mp2">
           ${pillRow('Proctoring','ov-tproctor',shortProctor,v.tProctor)}
-          ${pillRow('Book','ov-tbook',shortBook,v.tBook)}
+          <div id="ov-tbook-wrap"${v.tProctor==='non-proctored'?' hidden':''}>${pillRow('Book','ov-tbook',shortBook,v.tBook)}</div>
         </div>
         ${pillRow('Format','ov-tfmt',shortFmt,v.tFmt)}
       </div>
@@ -24252,6 +24252,14 @@ function ovOpenModal(e,allMode){
       const val=mpBtn.dataset.mpv,next=hid.value===val?'':val;
       hid.value=next;
       grp.querySelectorAll('[data-mpv]').forEach(x=>x.classList.toggle('on',x.dataset.mpv===next));
+      if(grp.dataset.mp==='ov-tproctor'){
+        const wrap=bd.querySelector('#ov-tbook-wrap');
+        if(wrap)wrap.hidden=next==='non-proctored';
+        if(next==='non-proctored'){
+          const bh=bd.querySelector('#ov-tbook');if(bh)bh.value='';
+          bd.querySelectorAll('[data-mp="ov-tbook"] [data-mpv]').forEach(x=>x.classList.remove('on'));
+        }
+      }
       return;
     }
     const btn=ev.target.closest('[data-ovm]');if(!btn)return;
@@ -24274,7 +24282,7 @@ function ovSaveForm(allMode){
   const title=t.value.trim().slice(0,100),kind=OV_KINDS[k?.value]?k.value:'test';
   const date=ovParseDate(d.value);
   if(!title){t.setCustomValidity('Enter a title.');t.focus();t.reportValidity();return}if(!date){d.focus();ovHint();d.setAttribute('aria-invalid','true');const h=document.getElementById('ov-dhint');if(h&&!d.value.trim()){h.className='ov-dhint bad';h.textContent='Type a date, e.g. 17/12 or 17 Dec.'}return}
-  const tp=document.getElementById('ov-tproctor')?.value||'',tb=document.getElementById('ov-tbook')?.value||'',tf=document.getElementById('ov-tfmt')?.value||'';
+  const tp=document.getElementById('ov-tproctor')?.value||'',tb=tp==='non-proctored'?'':(document.getElementById('ov-tbook')?.value||''),tf=document.getElementById('ov-tfmt')?.value||'';
   const desc=(document.getElementById('ov-desc')?.value||'').trim().slice(0,400);
   const meta={...(allMode?{projectPinned:true}:{}),...(kind==='test'?{tProctor:OV_TEST_PROCTOR[tp]?tp:'',tBook:OV_TEST_BOOK[tb]?tb:'',tFmt:OV_TEST_FMT[tf]?tf:''}:{tProctor:'',tBook:'',tFmt:''}),desc};
   if(allMode){
