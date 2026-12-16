@@ -744,6 +744,13 @@ body:has(.mic-remote-shell) #app-nav{display:none!important}
 .ov-list li:hover .ov-acts-extra,.ov-list li:focus-within .ov-acts-extra{opacity:1;pointer-events:auto}
 @media(hover:none){.ov-acts-extra{display:none}}
 .ov-when-urg{color:#f87171;font-weight:700}
+.ov-row-top{display:flex;align-items:center;flex-wrap:wrap;gap:6px 8px;min-width:0}
+.ov-row-top .ov-title-tx{font-size:15px;font-weight:700;line-height:1.25;color:var(--ink)}
+.ov-row-top .ov-tag.proj{min-width:52px;justify-content:center;text-align:center;flex:none;padding:2px 7px}
+.ov-row-top .ov-tags{display:inline-flex;align-items:center;flex-wrap:wrap;gap:5px;margin:0}
+.ov-list li{align-items:center!important}
+.ov-list li .ov-body{display:flex;flex-direction:column;gap:4px;min-width:0}
+.ov-list li .ov-body .when{margin:0;font-size:12.5px;line-height:1.3}
 .ov-list>li.past{opacity:.6}.ov-list>li.editing{display:block}.ov-list>li.editing .ov-form{margin:0}
 .ov-past{margin-top:12px}.ov-past summary{cursor:pointer;padding:4px 0}
 .ov-form{margin-top:14px;padding:14px;border:1px dashed var(--line);border-radius:14px;background:var(--bg)}
@@ -23324,7 +23331,10 @@ function ovItemTags(e,compact,opts={}){
       if(e.tProctor==='non-proctored'||!opts.hideDefaultProctor)tags.push(`<span class="ov-tag sub">${esc(pLbl)}</span>`);
     }
     if(e.tBook&&OV_TEST_BOOK[e.tBook]&&e.tProctor!=='non-proctored')tags.push(`<span class="ov-tag sub">${esc(OV_TEST_BOOK[e.tBook])}</span>`);
-    if(e.tFmt&&OV_TEST_FMT[e.tFmt]&&e.tProctor!=='non-proctored')tags.push(`<span class="ov-tag sub">${esc(OV_TEST_FMT[e.tFmt])}</span>`);
+    if(e.tFmt&&OV_TEST_FMT[e.tFmt]&&e.tProctor!=='non-proctored'){
+      const skipFmt=(e.tFmt==='practical'&&/\bpractical\b/.test(titleLow))||(e.tFmt==='mcq-saq'&&/\bmcq\b/.test(titleLow));
+      if(!skipFmt)tags.push(`<span class="ov-tag sub">${esc(OV_TEST_FMT[e.tFmt])}</span>`);
+    }
   }
   if(!tags.length)return '';
   return compact?tags.join(''):`<span class="ov-tags">${tags.join('')}</span>`;
@@ -24511,8 +24521,8 @@ function timetablePage(){
     const dispTitle=ovCleanTitle(e.title,e._pname);
     const wdShort=d.toLocaleDateString(undefined,{weekday:'short'});
     const cdCls=!dn&&n>=0&&n<=1?'ov-when-urg':!dn&&n>=0&&n<=7?'soon':'';
-    const projBadge=e._pname?`<span class="ov-tag proj" style="margin-right:6px">${esc(e._pname)}</span>`:'';
-    return `<li class="k-${k}${n<0?' past':''}${dn?' done':''}"><div class="ov-date" aria-hidden="true"><b>${d.getDate()}</b><span>${esc(ovMon(d))}</span></div><button type="button" class="ov-body-btn" data-a="ov-open-det" data-v="${esc(e.id)}" data-pid="${esc(e._pid)}"><div class="ov-body"><b>${projBadge}${esc(dispTitle)}</b>${ovItemTags(e,false,{skipProj:true,hideDefaultProctor:true})}<div class="when">${esc(wdShort)} · <span class="${cdCls}">${dn?'✓ Done':ovWhen(n)}</span></div>${det&&e.desc?`<div class="ov-desc">${esc(e.desc)}</div>`:''}</div></button><div class="ov-acts"><span class="ov-acts-extra"><button class="chip ov-ic" data-a="tt-edit" data-v="${esc(e.id)}" data-pid="${esc(e._pid)}" title="Edit" aria-label="Edit ${esc(e.title)}">${ic('pencil')}</button><button class="chip ov-ic" data-a="tt-del" data-v="${esc(e.id)}" data-pid="${esc(e._pid)}" title="Delete" aria-label="Delete ${esc(e.title)}">🗑️</button></span><button class="chip ov-ic" data-a="ov-quick-done" data-v="${esc(e.id)}" data-pid="${esc(e._pid)}" title="${dn?'Mark not done':'Mark as complete'}" aria-label="${dn?'Mark not done':'Mark as complete'}: ${esc(e.title)}">${dn?'↺':ic('check')}</button></div></li>`;
+    const projBadge=e._pname?`<span class="ov-tag proj">${esc(e._pname)}</span>`:'';
+    return `<li class="k-${k}${n<0?' past':''}${dn?' done':''}"><div class="ov-date" aria-hidden="true"><b>${d.getDate()}</b><span>${esc(ovMon(d))}</span></div><button type="button" class="ov-body-btn" data-a="ov-open-det" data-v="${esc(e.id)}" data-pid="${esc(e._pid)}"><div class="ov-body"><div class="ov-row-top">${projBadge}<span class="ov-title-tx">${esc(dispTitle)}</span>${ovItemTags(e,false,{skipProj:true,hideDefaultProctor:true})}</div><div class="when">${esc(wdShort)} · <span class="${cdCls}">${dn?'✓ Done':ovWhen(n)}</span></div>${det&&e.desc?`<div class="ov-desc">${esc(e.desc)}</div>`:''}</div></button><div class="ov-acts"><span class="ov-acts-extra"><button class="chip ov-ic" data-a="tt-edit" data-v="${esc(e.id)}" data-pid="${esc(e._pid)}" title="Edit" aria-label="Edit ${esc(e.title)}">${ic('pencil')}</button><button class="chip ov-ic" data-a="tt-del" data-v="${esc(e.id)}" data-pid="${esc(e._pid)}" title="Delete" aria-label="Delete ${esc(e.title)}">🗑️</button></span><button class="chip ov-ic" data-a="ov-quick-done" data-v="${esc(e.id)}" data-pid="${esc(e._pid)}" title="${dn?'Mark not done':'Mark as complete'}" aria-label="${dn?'Mark not done':'Mark as complete'}: ${esc(e.title)}">${dn?'↺':ic('check')}</button></div></li>`;
   };
   const L=uiLbls();
   app.innerHTML=`<div class="dashboard-head"><div><h2>🗓 Timetable</h2><p class="mut">${up.length} coming up${past.length?' · '+past.length+' past':''} across ${projs.length} project${projs.length===1?'':'s'}</p></div>
@@ -24617,8 +24627,8 @@ function overviewPage(){
     const dispTitle=ovCleanTitle(e.title,e._pname||PNAME);
     const wdShort=d.toLocaleDateString(undefined,{weekday:'short'});
     const cdCls=!dn&&n>=0&&n<=1?'ov-when-urg':!dn&&n>=0&&n<=7?'soon':'';
-    const projBadge=combined&&e._pname?`<span class="ov-tag proj" style="margin-right:6px">${esc(e._pname)}</span>`:'';
-    return `<li class="k-${k}${n<0?' past':''}${dn?' done':''}"><div class="ov-date" aria-hidden="true"><b>${d.getDate()}</b><span>${esc(ovMon(d))}</span></div><button type="button" class="ov-body-btn" data-a="ov-open-det" data-v="${esc(e.id)}"${source}><div class="ov-body"><b>${projBadge}${esc(dispTitle)}</b>${ovItemTags(e,false,{skipProj:true,hideDefaultProctor:true})}<div class="when">${esc(wdShort)} · <span class="${cdCls}">${dn?'✓ Done':ovWhen(n)}</span></div>${det&&e.desc?`<div class="ov-desc">${esc(e.desc)}</div>`:''}</div></button><div class="ov-acts"><span class="ov-acts-extra"><button class="chip ov-ic" data-a="ov-edit" data-v="${esc(e.id)}"${source} title="Edit" aria-label="Edit ${esc(e.title)}">${ic('pencil')}</button><button class="chip ov-ic" data-a="ov-del" data-v="${esc(e.id)}"${source} title="Delete" aria-label="Delete ${esc(e.title)}">🗑️</button></span><button class="chip ov-ic" data-a="ov-quick-done" data-v="${esc(e.id)}"${source} title="${dn?'Mark not done':'Mark as complete'}" aria-label="${dn?'Mark not done':'Mark as complete'}: ${esc(e.title)}">${dn?'↺':ic('check')}</button></div></li>`};
+    const projBadge=combined&&e._pname?`<span class="ov-tag proj">${esc(e._pname)}</span>`:'';
+    return `<li class="k-${k}${n<0?' past':''}${dn?' done':''}"><div class="ov-date" aria-hidden="true"><b>${d.getDate()}</b><span>${esc(ovMon(d))}</span></div><button type="button" class="ov-body-btn" data-a="ov-open-det" data-v="${esc(e.id)}"${source}><div class="ov-body"><div class="ov-row-top">${projBadge}<span class="ov-title-tx">${esc(dispTitle)}</span>${ovItemTags(e,false,{skipProj:true,hideDefaultProctor:true})}</div><div class="when">${esc(wdShort)} · <span class="${cdCls}">${dn?'✓ Done':ovWhen(n)}</span></div>${det&&e.desc?`<div class="ov-desc">${esc(e.desc)}</div>`:''}</div></button><div class="ov-acts"><span class="ov-acts-extra"><button class="chip ov-ic" data-a="ov-edit" data-v="${esc(e.id)}"${source} title="Edit" aria-label="Edit ${esc(e.title)}">${ic('pencil')}</button><button class="chip ov-ic" data-a="ov-del" data-v="${esc(e.id)}"${source} title="Delete" aria-label="Delete ${esc(e.title)}">🗑️</button></span><button class="chip ov-ic" data-a="ov-quick-done" data-v="${esc(e.id)}"${source} title="${dn?'Mark not done':'Mark as complete'}" aria-label="${dn?'Mark not done':'Mark as complete'}: ${esc(e.title)}">${dn?'↺':ic('check')}</button></div></li>`};
   const ring=(progress,label)=>`<i class="ov-kic ov-ring" role="img" aria-label="${esc(progress+'% '+label)}" title="${esc(progress+'% '+label)}"><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15.5"/><circle cx="18" cy="18" r="15.5" pathLength="100" stroke-dasharray="${progress} 100"${progress===0?' hidden':''}/></svg><em aria-hidden="true">${progress}%</em></i>`;
   const taskTotal=doneN+tasks.length,taskPct=taskTotal?Math.round(doneN/taskTotal*100):0;
   const deadlinePct=next?Math.round(Math.max(0,7-nIn)/7*100):0;
