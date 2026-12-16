@@ -2465,9 +2465,11 @@ h3 small.mut{font-size:13px;font-weight:600;margin-left:6px}
 @media(max-width:760px){.aw-hc-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:540px){.aw-hc-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .aw-hc-filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}.aw-hc-filters input{flex:1;min-width:0}.aw-hc-filters select{max-width:100%}
-.aw-hc-card{display:flex;flex-direction:column;align-items:stretch;min-width:0;padding:0 0 8px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--bg);color:var(--ink);font:inherit;text-align:left;cursor:pointer}
-.aw-hc-card[aria-pressed="true"]{border-color:var(--co)}.aw-hc-card>span:last-child{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;box-sizing:content-box;height:2.7em;line-height:1.35;padding:8px 10px 0;overflow-wrap:anywhere;overflow:hidden}
-.aw-hc-thumb{position:relative;flex:none;overflow:hidden;display:grid;place-items:center;aspect-ratio:16/9;background:#13151b;color:#ddd}.aw-hc-thumb img{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover}
+.aw-hc-card{min-width:0}
+.aw-hc-card[aria-pressed="true"]{border-color:var(--co)}
+.aw-hc-card b{height:2.6em;overflow-wrap:anywhere}
+.aw-hc-thumb{flex:none;display:grid;place-items:center;overflow:hidden}
+.aw-hc-thumb img{position:absolute;inset:0}
 .aw-ep-grid .aw-ep-unfound{border-style:dashed;color:var(--mut)}
 .aw-exact-results{gap:8px;flex-wrap:wrap}.aw-episode-channels{border-top:1px solid var(--line);padding-top:12px;margin-top:12px}.aw-episode-channels h4{margin:0 0 8px}
 .aw-hero img{width:110px;aspect-ratio:2/3;object-fit:cover;border-radius:12px;border:1px solid var(--line)}
@@ -15886,10 +15888,10 @@ function awHentaiCityHTML(){
       <div class="mg-spot-txt"><span class="mg-eyebrow">Featured</span><h3>${esc(first.title)}</h3>
       <button type="button" class="btn" data-a="aw-hc-play" data-v="0">Watch now</button></div>
     </section>`:''}
-    ${state?.items.length?`<p class="mut" role="status">${state.items.length} videos loaded${state.loading?' · Loading more…':''}</p>`:!state||state.loading?'<p class="mut" role="status">Loading HentaiCity…</p>':query&&!state?.error?'<p class="mut" role="status">No titles matched your search.</p>':''}
-    ${state?.items.length?`<div class="aw-hc-grid">${state.items.map((item,index)=>`<button type="button" class="aw-hc-card" data-a="aw-hc-play" data-v="${index}" aria-pressed="${item.url===selected}" title="${esc(item.title)}">
-      <span class="aw-hc-thumb" aria-hidden="true">${item.image?`<img src="${esc(item.image)}" alt="" loading="lazy" referrerpolicy="no-referrer">`:'▶'}</span>
-      <span>${esc(item.title)}</span></button>`).join('')}</div>`:''}
+    ${state?.items.length?`<div class="mg-sec-h"><h3>${query?'Search results':'Videos'}</h3><span class="mut" role="status">${state.items.length} videos loaded${state.loading?' · Loading more…':''}</span></div>`:!state||state.loading?'<p class="mut" role="status">Loading HentaiCity…</p>':query&&!state?.error?'<p class="mut" role="status">No titles matched your search.</p>':''}
+    ${state?.items.length?`<div class="aw-hc-grid">${state.items.map((item,index)=>`<button type="button" class="aw-fa-card aw-hc-card" data-a="aw-hc-play" data-v="${index}" aria-pressed="${item.url===selected}" aria-label="${esc(item.title)}" title="${esc(item.title)}">
+      <span class="aw-fa-th aw-hc-thumb" aria-hidden="true">${item.image?`<img src="${esc(item.image)}" alt="" loading="lazy" referrerpolicy="no-referrer">`:'▶'}</span>
+      <b>${esc(item.title)}</b><span class="mut">HentaiCity</span></button>`).join('')}</div>`:''}
     ${state?.error?`<p class="mut" role="status">${esc(state.error)}</p>`:''}
     ${state?.error?`<button type="button" class="chip" data-a="${state.next||state.pending.length?'aw-hc-more':'aw-hc-load'}">Retry catalog</button>`:''}
     ${(state?.next||state?.pending.length)&&!state.loading&&!state.error?'<div id="aw-hc-sentinel" style="height:1px" aria-hidden="true"></div>':''}
