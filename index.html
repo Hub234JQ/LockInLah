@@ -1412,6 +1412,8 @@ body.chat-open #menufab:not(.open){z-index:40}
   .bonus-phone .watch-laptop-only{display:none}.bonus-phone p.watch-phone-only{display:block}
   .bonus-phone button.watch-phone-only{display:inline-flex}}
 .watch-live-body{padding:16px;display:grid;gap:10px}
+.watch-live-inline .watch-live-body{display:grid;gap:10px;min-width:0}
+.watch-live-inline .watch-live-player{margin:0}
 .watch-live-room.watch-live-viewing{width:min(68rem,calc(100% - 16px));max-height:calc(100dvh - 16px);overscroll-behavior:contain}
 .watch-live-room.watch-live-viewing .watch-live-body{padding:clamp(8px,2vw,18px)}
 .watch-live-modes{display:flex;gap:6px}.watch-live-modes button{flex:1}
@@ -1521,15 +1523,13 @@ body.chat-open #menufab:not(.open){z-index:40}
   #aw-link-player .compilation-toolbar{column-gap:4px}
   #aw-link-player .compilation-group{gap:2px}
 }
-#aw-link-float,#aw-float-tools{display:none}
-@media(max-width:600px) and (pointer:coarse){
-  #aw-link-float{display:grid}
-  #aw-link-player.aw-floating{position:fixed;width:min(280px,calc(100vw - 16px));right:8px;bottom:calc(80px + env(safe-area-inset-bottom,0px));z-index:95;box-shadow:0 10px 28px #0008}
-  #aw-link-player.aw-floating #aw-float-tools{display:flex;justify-content:space-between;position:absolute;inset:0 0 auto;pointer-events:none}
-  #aw-float-tools button{pointer-events:auto;color:#fff;background:#151620eb;border:0;border-radius:8px;margin:4px;min-width:44px;min-height:40px}
-  #aw-float-drag{cursor:grab;touch-action:none}
-  #aw-link-player.aw-floating :is(#aw-link-float,#aw-link-quality,#aw-link-mute,#aw-watch-next,#aw-watch-previous,#aw-link-volume){display:none}
-}
+.aw-float-button,.aw-float-tools{display:none}
+@media(max-width:700px),(any-pointer:coarse){.aw-float-button{display:inline-flex;margin-block:8px}}
+.aw-player.aw-floating,.compilation-player.aw-floating{position:fixed;width:min(280px,calc(100vw - 16px));right:8px;bottom:calc(80px + env(safe-area-inset-bottom,0px));z-index:95;box-shadow:0 10px 28px #0008}
+.aw-floating .aw-float-tools{display:flex;justify-content:space-between;position:absolute;inset:0 0 auto;pointer-events:none;z-index:1}
+.aw-float-tools button{pointer-events:auto;color:#fff;background:#151620eb;border:0;border-radius:8px;margin:4px;min-width:44px;min-height:40px}
+[data-aw-float-drag]{cursor:grab;touch-action:none}
+#aw-link-player.aw-floating :is(#aw-link-quality,#aw-link-mute,#aw-watch-next,#aw-watch-previous,#aw-link-volume){display:none}
 #aw-link-player .compilation-controls{transition:opacity .18s ease}
 #aw-link-player.aw-controls-idle .compilation-controls{opacity:0;pointer-events:none}
 @media(prefers-reduced-motion:reduce){#aw-link-player .compilation-controls{transition:none}}
@@ -2489,6 +2489,7 @@ h3 small.mut{font-size:13px;font-weight:600;margin-left:6px}
 @media(max-width:1040px){.aw-hc-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:760px){.aw-hc-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:540px){.aw-hc-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.aw-hc-shuffle{margin-bottom:12px}
 .aw-hc-filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}.aw-hc-filters input{flex:1;min-width:0}.aw-hc-filters select{max-width:100%}
 @media(max-width:480px){.aw-hc-filters select{flex:1 0 100%}}
 .aw-hc-card{min-width:0}
@@ -15770,7 +15771,10 @@ function awRenderEpisodePlayer(){
   });
   state.observer.observe(app,{childList:true});
   awBindLinkPlayer(state);
-  if(state.smartWatch)node.addEventListener('timeupdate',()=>awRememberWatchPosition(state));
+  if(state.smartWatch){
+    node.addEventListener('timeupdate',()=>awRememberWatchPosition(state));
+    node.addEventListener('playing',()=>awRecordWatchHistory(state));
+  }
   const status=(message,retry)=>{if(awEpisodePlayer===state)awSetPlaybackStatus(message,retry)};
   async function next(){
     if(awEpisodePlayer!==state)return;
@@ -16007,6 +16011,7 @@ function awHentaiCityHTML(){
       <select id="aw-hc-genre" aria-label="Genre">${Object.entries(AW_HENTAICITY_GENRES).map(([key,label])=>
         `<option value="${key}"${key===genre?' selected':''}>${esc(label)}</option>`).join('')}</select>
     </form>
+    ${state?.items.length>1?`<button type="button" class="chip aw-hc-shuffle" data-a="aw-hc-shuffle">Shuffle results</button>`:''}
     ${first?`<section class="mg-spot aw-catalog-spot">
       ${first.image?`<img class="aw-spot-image" src="${esc(first.image)}" alt="" referrerpolicy="no-referrer">`:''}
       <div class="mg-spot-txt"><span class="mg-eyebrow">Featured</span><h3>${esc(first.title)}</h3>
@@ -16931,6 +16936,27 @@ function awDownloaderSettingsHTML(){
         </form>
   </section>`;
 }
+function awLibraryTabs(action,active,label){
+  const current=active==='history'?'history':'library';
+  return `<div class="set-tabs" role="tablist" aria-label="${esc(label)}">${[['library','Library'],['history','History']].map(([key,text])=>
+    `<button type="button" class="chip${current===key?' on':''}" role="tab" aria-selected="${current===key}" data-a="${action}" data-v="${key}">${text}</button>`).join('')}</div><div class="gap"></div>`;
+}
+const awWatchHistoryKey=owner=>'rq-browse-watch-history:'+owner;
+function awWatchHistory(owner=bonusQuizOwner()){
+  return owner?awFavoriteRows(ls.get(awWatchHistoryKey(owner),[])):[];
+}
+function awRecordWatchHistory(state){
+  if(!state.smartWatch||state.historyRecorded||!awLinkPageActive()||awEpisodePlayer!==state)return;
+  const item=awBrowseSelection();
+  if(!item||!state.owner)return;
+  state.historyRecorded=true;
+  ls.set(awWatchHistoryKey(state.owner),[{...awFavoriteRecord(item),at:Date.now()},
+    ...awWatchHistory(state.owner).filter(row=>row.url!==item.url)].slice(0,100));
+}
+function awFavoriteFolders(owner=bonusQuizOwner()){
+  const rows=owner&&ls.get(awFavoriteKey(owner)+':cloud',{})?.folders;
+  return Array.isArray(rows)?rows.filter(name=>typeof name==='string'&&name.trim()).sort((a,b)=>a.localeCompare(b)):[];
+}
 const awFavoriteKey=owner=>'rq-watch-favorites:'+owner;
 let awFavoriteSync;
 const awFavoriteImages=new Map();
@@ -16944,7 +16970,7 @@ function awFavoriteImage(value){
 }
 function awFavoriteRecord(item){
   return {url:item.url,title:item.title.slice(0,160),duration:item.duration||'',
-    image:awFavoriteImage(item.image),uploaded:item.uploaded||''};
+    image:awFavoriteImage(item.image),uploaded:item.uploaded||'',folder:typeof item.folder==='string'?item.folder.slice(0,60):''};
 }
 function awFavorites(owner=bonusQuizOwner()){
   if(!owner)return [];
@@ -16962,8 +16988,17 @@ function awRefreshFavorites(){
   if(VIEW!=='bonus-quiz')return;
   const library=document.getElementById('aw-favorites');
   if(library){
+    const focused=document.activeElement?.id==='aw-library-search';
+    const start=focused?document.activeElement.selectionStart:null;
+    const end=focused?document.activeElement.selectionEnd:null;
     library.outerHTML=awFavoriteLibraryHTML(awFavorites());
-    void awFillFavoriteImages();
+    awBindFavoriteLibrary();
+    if(focused){
+      const input=document.getElementById('aw-library-search');
+      input?.focus({preventScroll:true});
+      if(start!==null)input?.setSelectionRange(start,end);
+    }
+    if(AW.smartLibraryTab!=='history')void awFillFavoriteImages();
   }
   const button=app.querySelector('[data-a="aw-favorite"]');
   if(button){
@@ -16987,11 +17022,16 @@ function awWatchFavoriteSync(owner){
     const local=awFavoriteRows(ls.get(awFavoriteKey(owner),[]));
     const rows=new Map(stored.map(item=>[item.url,awFavoriteRecord(item)]));
     for(const item of local)if(!removed.has(item.url)&&!rows.has(item.url))rows.set(item.url,awFavoriteRecord(item));
-    if(change?.remove){rows.delete(change.item.url);removed.add(change.item.url)}
-    else if(change){removed.delete(change.item.url);rows.set(change.item.url,awFavoriteRecord(change.item))}
+    const folders=new Set(Array.isArray(data.folders)?data.folders.filter(name=>typeof name==='string'&&name.trim()):[]);
+    if(change?.newFolder)folders.add(change.newFolder);
+    if(change?.move){
+      const item=rows.get(change.item.url);
+      if(item&&(!change.folder||folders.has(change.folder)))rows.set(item.url,{...item,folder:change.folder});
+    }else if(change?.remove){rows.delete(change.item.url);removed.add(change.item.url)}
+    else if(change?.item){removed.delete(change.item.url);rows.set(change.item.url,awFavoriteRecord(change.item))}
     const list=[...rows.values()];
-    const next={rows:change&&!change.remove?[rows.get(change.item.url),...list.filter(item=>item.url!==change.item.url)]:list,
-      removed:[...removed]};
+    const next={rows:change?.item&&!change.remove&&!change.move?
+      [rows.get(change.item.url),...list.filter(item=>item.url!==change.item.url)]:list,removed:[...removed],folders:[...folders]};
     if(change||local.length)tx.set(ref,next);
     return next;
   }).then(data=>{
@@ -17014,20 +17054,64 @@ function awWatchFavoriteSync(owner){
     void sync.update().catch(()=>{if(awFavoriteSync===sync){sync.failed=true;sync.loading=false;awRefreshFavorites()}});
   return sync;
 }
-function awFavoriteLibraryHTML(rows){
-  const sync=awFavoriteSync;
+function awFavoriteLibraryHTML(favorites){
+  const sync=awFavoriteSync,history=AW.smartLibraryTab==='history';
+  const folders=awFavoriteFolders(),folder=AW.smartLibraryFolder||'';
+  const query=(AW.smartLibraryQuery||'').trim().toLowerCase();
+  const source=history?awWatchHistory():favorites;
+  let rows=source.filter(row=>(!query||row.title.toLowerCase().includes(query))&&
+    (history||!folder||(folder===':'?!row.folder:row.folder===folder)));
+  if(!history&&AW.smartLibrarySort==='title')rows=[...rows].sort((a,b)=>a.title.localeCompare(b.title));
+  const choices=(selected,filter=false)=>`${filter?`<option value=""${!selected?' selected':''}>All folders</option>`:''}
+    <option value="${filter?':':''}"${(filter?selected===':':!selected)?' selected':''}>Unfiled</option>
+    ${folders.map(name=>`<option value="${esc(name)}"${selected===name?' selected':''}>${esc(name)}</option>`).join('')}`;
   return `<section class="zone" id="aw-favorites">
-    <div class="mg-sec-h"><h3>Favorite videos</h3><span class="mut">${rows.length} saved</span></div>
+    ${awLibraryTabs('aw-smart-library-tab',AW.smartLibraryTab,'Smart Watch Library views')}
+    <div class="mg-sec-h"><h3>${history?'Watch history':'Favorite videos'}</h3><span class="mut">${rows.length}${history?' watched':' shown'}</span></div>
+    <div class="aw-hc-filters"><input type="search" id="aw-library-search" aria-label="Search ${history?'history':'Library'}" placeholder="Search by title" value="${esc(AW.smartLibraryQuery||'')}">
+      ${history?'':`<select id="aw-library-folder" aria-label="Filter by folder">${choices(folder,true)}</select>
+        <select id="aw-library-sort" aria-label="Sort Library"><option value="recent">Recently saved</option><option value="title"${AW.smartLibrarySort==='title'?' selected':''}>Title A–Z</option></select>`}</div>
+    ${history?'':`<form id="aw-create-library-folder" class="aw-hc-filters"><input name="folder" aria-label="New folder name" placeholder="New folder name" maxlength="60" required><button class="chip" type="submit">Create folder</button></form>`}
     ${rows.length?`<div class="aw-hc-grid">${rows.map(row=>{
       const image=awFavoriteImage(row.image)||awFavoriteImages.get(row.url);
       return `<div class="aw-favorite-card">
-        <button type="button" class="aw-fa-card aw-hc-card" data-a="aw-favorite-play" data-v="${esc(row.url)}" aria-label="Watch ${esc(row.title)}" title="${esc(row.title)}">
+        <button type="button" class="aw-fa-card aw-hc-card" data-a="${history?'aw-history-play':'aw-favorite-play'}" data-v="${esc(row.url)}" aria-label="Watch ${esc(row.title)}" title="${esc(row.title)}">
           <span class="aw-fa-th aw-hc-thumb">${image?`<img src="${esc(image)}" alt="" loading="lazy" referrerpolicy="no-referrer">`:'<span aria-hidden="true">▶</span>'}
           ${row.duration?`<span class="aw-fa-len">${esc(row.duration)}</span>`:''}</span><b>${esc(row.title)}</b>
-          ${row.uploaded&&Number.isFinite(Date.parse(row.uploaded))?`<time class="mut" data-upload-date datetime="${esc(row.uploaded)}">${esc(awCatalogUploadDate(row.uploaded))}</time>`:'<time data-upload-date hidden></time>'}</button>
-        <button type="button" class="chip aw-favorite-remove" data-a="aw-favorite-remove" data-v="${esc(row.url)}" aria-label="Remove ${esc(row.title)}">Remove</button></div>`;
-    }).join('')}</div>`:`<p class="mut">${sync?.loading?'Loading your Library…':'Add a video from Browse to rewatch it here.'}</p>`}
+          ${history?`<time class="mut" data-upload-date>${esc(awAgo(row.at))}</time>`:
+            row.uploaded&&Number.isFinite(Date.parse(row.uploaded))?`<time class="mut" data-upload-date datetime="${esc(row.uploaded)}">${esc(awCatalogUploadDate(row.uploaded))}</time>`:'<time data-upload-date hidden></time>'}</button>
+        ${history?'':`<div class="row"><select data-aw-move-favorite="${esc(row.url)}" aria-label="Folder for ${esc(row.title)}">${choices(row.folder||'')}</select>
+        <button type="button" class="chip aw-favorite-remove" data-a="aw-favorite-remove" data-v="${esc(row.url)}" aria-label="Remove ${esc(row.title)}">Remove</button></div>`}</div>`;
+    }).join('')}</div>`:`<p class="mut">${history?(query?'No matching videos.':'Played Browse videos appear here on this device.'):
+      sync?.loading?'Loading your Library…':source.length?'No matching videos.':'Add a video from Browse to rewatch it here.'}</p>`}
     <p id="aw-favorite-status" class="mut" role="status">${sync?.failed?'Could not sync your Library. Your saved videos are still on this device.':''}</p></section>`;
+}
+function awBindFavoriteLibrary(){
+  const panel=document.getElementById('aw-favorites');
+  if(!panel)return;
+  panel.querySelector('#aw-library-search').oninput=event=>{AW.smartLibraryQuery=event.target.value;awRefreshFavorites()};
+  const folder=panel.querySelector('#aw-library-folder'),sort=panel.querySelector('#aw-library-sort');
+  if(folder)folder.onchange=()=>{AW.smartLibraryFolder=folder.value;awRefreshFavorites()};
+  if(sort)sort.onchange=()=>{AW.smartLibrarySort=sort.value;awRefreshFavorites()};
+  const form=panel.querySelector('#aw-create-library-folder');
+  async function update(change){
+    try{
+      const sync=awWatchFavoriteSync(bonusQuizOwner());
+      if(!sync)throw new Error();
+      await sync.update(change);
+    }catch{
+      const status=document.getElementById('aw-favorite-status');
+      if(status)status.textContent='Could not sync this folder change. Try again.';
+    }
+  }
+  if(form)form.onsubmit=event=>{
+    event.preventDefault();
+    const name=form.elements.folder.value.trim();
+    if(name&&name!==':')void update({newFolder:name});
+  };
+  for(const select of panel.querySelectorAll('[data-aw-move-favorite]'))select.onchange=()=>{
+    void update({move:true,item:{url:select.dataset.awMoveFavorite},folder:select.value});
+  };
 }
 let awFillingFavoriteImages=false;
 async function awFillFavoriteImages(){
@@ -17059,10 +17143,11 @@ function awFavoriteButton(){
   const saved=awFavorites().some(row=>row.url===item.url);
   return `<div class="row"><button type="button" class="chip" data-a="aw-favorite" aria-pressed="${saved}">${saved?'Remove from Library':'Add to Library'}</button><span id="aw-favorite-status" class="mut" role="status"></span></div>`;
 }
+const awFloatToolsHTML=()=>`<div class="aw-float-tools"><button type="button" data-aw-float-drag aria-label="Move mini-player" title="Drag mini-player">⠿</button><button type="button" data-aw-float-restore aria-label="Restore video size" title="Restore video size">↙</button></div>`;
 function awLinkPlayerHTML(){
   return `<div class="compilation-player" id="aw-link-player" tabindex="0" aria-label="Video player">
     <video id="aw-episode-video" playsinline autoplay preload="metadata"></video>
-    <div id="aw-float-tools"><button type="button" id="aw-float-drag" aria-label="Move mini-player" title="Drag mini-player">⠿</button><button type="button" id="aw-float-restore" aria-label="Restore player" title="Restore player">↙</button></div>
+    ${awFloatToolsHTML()}
     <div class="compilation-controls" role="group" aria-label="Video playback">
       <div class="compilation-readout"><span>${esc(awBrowseSelection()?.title||'')}</span><span id="aw-link-time">0:00 / 0:00</span></div>
       <input type="range" id="aw-link-seek" aria-label="Playback position" min="0" max="0" step="any" value="0">
@@ -17078,12 +17163,68 @@ function awLinkPlayerHTML(){
           <select id="aw-link-quality" aria-label="Playback quality" hidden></select>
           <button type="button" id="aw-link-mute" aria-label="Mute">${WATCH_IC.volume}</button>
           <input type="range" id="aw-link-volume" aria-label="Volume" min="0" max="1" step="0.01">
-          <button type="button" id="aw-link-float" aria-label="Floating player" title="Floating player">▣</button>
           <button type="button" id="aw-link-fullscreen" aria-label="Fullscreen">${WATCH_IC.fullscreen}</button>
         </div>
       </div>
     </div>
   </div>`;
+}
+let awWatchFloating;
+function awBindWatchFloating(){
+  awWatchFloating?.abort();
+  const box=document.getElementById('aw-link-player');
+  const button=document.getElementById('aw-link-float');
+  if(!box||!button)return;
+  bindFloatingVideo(box,button,(awWatchFloating=new AbortController()).signal);
+}
+function bindFloatingVideo(box,button,signal){
+  if(!button)return ()=>{};
+  const dragHandle=box.querySelector('[data-aw-float-drag]');
+  const restore=()=>{
+    box.classList.remove('aw-floating');
+    box.style.removeProperty('left');box.style.removeProperty('top');
+    box.style.removeProperty('right');box.style.removeProperty('bottom');
+    button.textContent='Floating player';
+    button.setAttribute('aria-pressed','false');
+  };
+  button.onclick=()=>{
+    if(box.classList.contains('aw-floating')){restore();return}
+    box.classList.add('aw-floating');
+    button.textContent='Restore player';
+    button.setAttribute('aria-pressed','true');
+  };
+  box.querySelector('[data-aw-float-restore]').onclick=restore;
+  let drag;
+  function place(left,top){
+    const {width,height}=box.getBoundingClientRect();
+    box.style.left=Math.max(8,Math.min(left,window.innerWidth-width-8))+'px';
+    box.style.top=Math.max(8,Math.min(top,window.innerHeight-height-8))+'px';
+    box.style.right='auto';box.style.bottom='auto';
+  }
+  dragHandle.addEventListener('pointerdown',event=>{
+    if(!event.isPrimary||event.button!==0)return;
+    const bounds=box.getBoundingClientRect();
+    drag={id:event.pointerId,x:event.clientX-bounds.left,y:event.clientY-bounds.top};
+    dragHandle.setPointerCapture(event.pointerId);
+  },{signal});
+  dragHandle.addEventListener('pointermove',event=>{
+    if(drag?.id===event.pointerId)place(event.clientX-drag.x,event.clientY-drag.y);
+  },{signal});
+  for(const event of ['pointerup','pointercancel','lostpointercapture'])
+    dragHandle.addEventListener(event,()=>{drag=null},{signal});
+  dragHandle.addEventListener('keydown',event=>{
+    const offset={ArrowLeft:[-20,0],ArrowRight:[20,0],ArrowUp:[0,-20],ArrowDown:[0,20]}[event.key];
+    if(!offset)return;
+    event.preventDefault();
+    const bounds=box.getBoundingClientRect();
+    place(bounds.left+offset[0],bounds.top+offset[1]);
+  },{signal});
+  window.addEventListener('resize',()=>{
+    if(!box.isConnected||!box.classList.contains('aw-floating'))return;
+    const bounds=box.getBoundingClientRect();
+    place(bounds.left,bounds.top);
+  },{signal});
+  return restore;
 }
 function awBindLinkPlayer(state){
   const box=document.getElementById('aw-link-player');
@@ -17093,24 +17234,29 @@ function awBindLinkPlayer(state){
   const signal=(state.controls=new AbortController()).signal;
   const video=state.node;
   const controls=box.querySelector('.compilation-controls');
-  let hideTimer,pointerHeld=false;
+  let hideTimer,pointerHeld=false,touchPinned=false;
+  function hideControls(){
+    clearTimeout(hideTimer);
+    touchPinned=false;
+    if(controls.contains(document.activeElement))box.focus({preventScroll:true});
+    box.classList.add('aw-controls-idle');
+    controls.inert=true;
+  }
   function showControls(){
     clearTimeout(hideTimer);
     box.classList.remove('aw-controls-idle');
     controls.inert=false;
-    if(pointerHeld)return;
-    hideTimer=setTimeout(()=>{
-      if(controls.contains(document.activeElement))box.focus({preventScroll:true});
-      box.classList.add('aw-controls-idle');
-      controls.inert=true;
-    },2000);
+    if(!pointerHeld&&!touchPinned)hideTimer=setTimeout(hideControls,2000);
   }
-  for(const event of ['pointermove','pointerdown','focusin'])box.addEventListener(event,showControls,{signal});
+  for(const event of ['pointermove','pointerdown'])box.addEventListener(event,input=>{
+    if(input.pointerType!=='touch')showControls();
+  },{signal});
+  box.addEventListener('focusin',event=>{if(event.target!==box)showControls()},{signal});
   controls.addEventListener('pointerdown',()=>{pointerHeld=true;clearTimeout(hideTimer)},{signal});
   for(const event of ['pointerup','pointercancel'])window.addEventListener(event,()=>{
     if(pointerHeld){pointerHeld=false;showControls()}
   },{signal});
-  document.addEventListener('fullscreenchange',showControls,{signal});
+  document.addEventListener('fullscreenchange',()=>{touchPinned=false;showControls()},{signal});
   signal.addEventListener('abort',()=>clearTimeout(hideTimer),{once:true});
   showControls();
   const control=id=>box.querySelector('#aw-link-'+id);
@@ -17175,7 +17321,11 @@ function awBindLinkPlayer(state){
       return;
     }
     lastTap=side;
-    tapTimer=setTimeout(()=>{lastTap=null},300);
+    tapTimer=setTimeout(()=>{
+      lastTap=null;
+      if(controls.inert){touchPinned=true;showControls()}
+      else hideControls();
+    },300);
   },{signal});
   signal.addEventListener('abort',()=>clearTimeout(tapTimer),{once:true});
   control('back').onclick=()=>jump(-10);
@@ -17183,48 +17333,8 @@ function awBindLinkPlayer(state){
   seek.oninput=()=>{if(!seek.disabled)video.currentTime=Number(seek.value)};
   volume.oninput=()=>{video.muted=false;video.volume=Number(volume.value)};
   mute.onclick=()=>{video.muted=!video.muted};
-  const dragHandle=box.querySelector('#aw-float-drag');
-  const restore=()=>{
-    box.classList.remove('aw-floating');
-    box.style.removeProperty('left');box.style.removeProperty('top');
-    box.style.removeProperty('right');box.style.removeProperty('bottom');
-    showControls();
-  };
-  control('float').onclick=()=>{box.classList.add('aw-floating');showControls()};
-  box.querySelector('#aw-float-restore').onclick=restore;
-  let drag;
-  function place(left,top){
-    const {width,height}=box.getBoundingClientRect();
-    box.style.left=Math.max(8,Math.min(left,window.innerWidth-width-8))+'px';
-    box.style.top=Math.max(8,Math.min(top,window.innerHeight-height-8))+'px';
-    box.style.right='auto';box.style.bottom='auto';
-  }
-  dragHandle.addEventListener('pointerdown',event=>{
-    if(!event.isPrimary||event.button!==0)return;
-    const bounds=box.getBoundingClientRect();
-    drag={id:event.pointerId,x:event.clientX-bounds.left,y:event.clientY-bounds.top};
-    dragHandle.setPointerCapture(event.pointerId);
-  },{signal});
-  dragHandle.addEventListener('pointermove',event=>{
-    if(drag?.id===event.pointerId)place(event.clientX-drag.x,event.clientY-drag.y);
-  },{signal});
-  for(const event of ['pointerup','pointercancel','lostpointercapture'])
-    dragHandle.addEventListener(event,()=>{drag=null},{signal});
-  dragHandle.addEventListener('keydown',event=>{
-    const offset={ArrowLeft:[-20,0],ArrowRight:[20,0],ArrowUp:[0,-20],ArrowDown:[0,20]}[event.key];
-    if(!offset)return;
-    event.preventDefault();
-    const bounds=box.getBoundingClientRect();
-    place(bounds.left+offset[0],bounds.top+offset[1]);
-  },{signal});
-  window.addEventListener('resize',()=>{
-    if(!box.classList.contains('aw-floating'))return;
-    if(!matchMedia('(max-width: 600px) and (pointer: coarse)').matches){restore();return}
-    const bounds=box.getBoundingClientRect();
-    place(bounds.left,bounds.top);
-  },{signal});
   control('fullscreen').onclick=()=>{
-    if(box.classList.contains('aw-floating'))restore();
+    if(box.classList.contains('aw-floating'))box.querySelector('[data-aw-float-restore]').click();
     if(document.fullscreenElement)void document.exitFullscreen?.();
     else if(box.requestFullscreen)void box.requestFullscreen().catch(()=>{});
     else video.webkitEnterFullscreen?.();
@@ -17251,8 +17361,8 @@ function awPlayerHTML(m){
   }
   if(AW.streamMode==='embed'){
     const embed=awOfficialEmbed(awWebUrl(AW.streamUrl));
-    return embed?`<div class="aw-player"><iframe src="${esc(embed.src)}" width="100%" height="100%" title="Embedded video"
-      sandbox="allow-scripts allow-same-origin allow-forms" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowfullscreen></iframe></div>
+    return embed?`<div class="aw-player"${awLinkPageActive()?' id="aw-link-player"':''}><iframe src="${esc(embed.src)}" width="100%" height="100%" title="Embedded video"
+      sandbox="allow-scripts allow-same-origin allow-forms" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowfullscreen></iframe>${awLinkPageActive()?awFloatToolsHTML():''}</div>
       ${awLinkPageActive()?'':`<p><a href="${esc(embed.watch)}" target="_blank" rel="noopener noreferrer">Open on provider site</a></p>`}`:'';
   }
   if(AW.streamMode==='episode'&&AW.streamUrl){
@@ -17374,7 +17484,7 @@ function animeWatchPage(){
     return;
   }
   const canWatch=!!AW.watch&&!!AW.ytId;
-  const tabs=[['catalog','Browse'],...(canWatch?[['full','Watch']]:[]),['library','Library'],['history','History'],['streams','Settings']];
+  const tabs=[['catalog','Browse'],...(canWatch?[['full','Watch']]:[]),['library','Library & History'],['streams','Settings']];
   if(!tabs.some(([id])=>id===AW.tab))AW.tab='catalog';
   let body='';
   if(AW.tab==='streams'){
@@ -17423,7 +17533,7 @@ function animeWatchPage(){
       ${!shown.length?`<p class="mut">${busyNow||AW.moreBusy?'Looking for videos…':esc(AW.faCh?'No matching videos found on '+AW.faCh+'.':AW.faErr||'No matching anime found.')}</p>`:''}
       ${canExtend?`<div class="aw-pager" id="aw-scroll-more"${remote?' data-remote="true"':''}${manual?' data-manual="true"':''}><button type="button" class="chip"${AW.moreBusy||busyNow?' disabled':''}>${AW.moreBusy?'Loading more…':'Load more'}</button></div>`:''}`;
 
-  }else if(AW.tab==='history'){
+  }else if(AW.tab==='library'&&AW.libraryTab==='history'){
     const h=awHist(),hp=x=>{const p=awPos(x.vid);return{title:awSeriesName(x.m.title),at:x.at||0,pc:p.d?p.t/p.d*100:0}};
     const seenS=new Map();h.forEach((x,i)=>{const k=awSeriesName(x.m.title).toLowerCase();const o=seenS.get(k);if(!o||(x.at||0)>(o.at||0))seenS.set(k,{...x,i})});
     const hs=awListApply('h',[...seenS.values()],hp);
@@ -17438,6 +17548,7 @@ function animeWatchPage(){
   app.innerHTML=`<div class="aw-shell">
     <div class="dashboard-head"><div class="row" style="align-items:center;gap:10px;flex-wrap:nowrap"><button type="button" class="backbtn" data-a="${AW.tab==='full'&&AW.watch?'aw-w-back':'anime-hub'}" aria-label="${AW.tab==='full'&&AW.watch?'Back to anime list':'Back to Anime'}">${ic('chevl')}</button><h2>${ic('tv')} Anime Watch</h2></div></div>
     <div class="set-tabs aw-tabs" role="tablist" aria-label="Anime Watch">${tabs.map(([k,l])=>`<button type="button" class="chip${AW.tab===k?' on':''}" role="tab" aria-selected="${AW.tab===k}" data-a="aw-tab" data-v="${k}">${l}</button>`).join('')}</div>
+    ${AW.tab==='library'?awLibraryTabs('aw-anime-library-tab',AW.libraryTab,'Library and history'):''}
     ${body}
   </div>`;
   bindMediaDirectory();
@@ -17486,7 +17597,25 @@ function awAction(a,b){
     if(panel){panel.open=true;panel.scrollIntoView({block:'nearest'})}
     return;
   }
+  if(a==='aw-hc-shuffle'&&awBrowsePageActive()&&AW.hentaiCity?.items.length>1){
+    const {items}=AW.hentaiCity;
+    const first=items[0];
+    for(let index=items.length-1;index>0;index--){
+      const other=Math.floor(Math.random()*(index+1));
+      [items[index],items[other]]=[items[other],items[index]];
+    }
+    if(items[0]===first)items.push(items.shift());
+    awUpdateHentaiCityCatalog();
+    app.querySelector('[data-a="aw-hc-shuffle"]')?.focus({preventScroll:true});
+    return;
+  }
   if((a==='aw-hc-load'||a==='aw-hc-more')&&awBrowsePageActive()){void awLoadHentaiCity(a==='aw-hc-more');return}
+  if(a==='aw-smart-library-tab'&&VIEW==='bonus-quiz'&&SWF_TAB==='library'){
+    AW.smartLibraryTab=v==='history'?'history':'library';AW.smartLibraryQuery='';awRefreshFavorites();return;
+  }
+  if(a==='aw-history-play'&&VIEW==='bonus-quiz'&&SWF_TAB==='library'){
+    awOpenWatchVideo(awWatchHistory().find(row=>row.url===v));return;
+  }
   if(a==='aw-favorite'||a==='aw-favorite-play'||a==='aw-favorite-remove'){
     const owner=bonusQuizOwner();
     const inBrowse=awLinkPageActive();
@@ -17519,6 +17648,9 @@ function awAction(a,b){
   if((a==='aw-watch-episode'||a==='aw-watch-select')&&awLinkPageActive()){
     awOpenWatchVideo((a==='aw-watch-episode'?awWatchEpisodes():awWatchQueue()).find(item=>item.url===v));
     return;
+  }
+  if(a==='aw-anime-library-tab'&&VIEW==='anime-watch'&&AW.tab==='library'){
+    AW.libraryTab=v==='history'?'history':'library';animeWatchPage();return;
   }
   if(a==='aw-tab'){
     if(v===AW.tab)return;
@@ -18497,14 +18629,14 @@ function watchLiveExpand(session){
 }
 function watchLiveDialog(host,resume){
   watchLiveClose(watchLive,!!resume);
-  const dialog=document.createElement('dialog');
-  dialog.className='tt-link-review watch-live-room';
+  const dialog=document.createElement(host?'dialog':'section');
+  dialog.className=host?'tt-link-review watch-live-room':'zone watch-live-inline';
   dialog.setAttribute('aria-labelledby','watch-live-title');
   dialog.innerHTML=`<div class="watch-live-body">
     ${host?'<button type="button" data-watch-minimized aria-label="Show room">Live Watch</button>':''}
-    <div class="row"${host?' data-watch-expanded':''}><h3 id="watch-live-title">${host?'Live Watch room':'Join Live Watch'}</h3>
+    <div class="row"${host?' data-watch-expanded':''}><h3 id="watch-live-title">${host?'Live Watch room':'Connect to laptop'}</h3>
       <div class="row">${host?`<button type="button" class="chip" data-watch-minimize>Minimize</button><button type="button" class="chip" data-watch-tuck>Move to menu</button>`:''}
-      <button type="button" class="chip" id="watch-live-exit">${host?'Stop sharing':'Close'}</button></div></div>
+      <button type="button" class="chip" id="watch-live-exit">${host?'Stop sharing':'Disconnect'}</button></div></div>
     ${host?`<p class="mut" data-watch-expanded>On your phone, sign in to the same account and tap Connect to laptop.</p>
       <div class="watch-live-code" hidden><strong class="mic-code"></strong><div class="mic-qr" hidden></div>
       <button class="chip" type="button" id="watch-live-copy">Copy join link</button></div>`:
@@ -18526,6 +18658,7 @@ function watchLiveDialog(host,resume){
         </details>
         <div class="compilation-player">
           <video playsinline preload="auto" aria-label="Live Watch video"></video>
+          ${awFloatToolsHTML()}
           <div class="compilation-controls" role="group" aria-label="Live Watch playback">
             <div class="compilation-readout"><span data-watch-position></span><span data-watch-time></span></div>
             <div class="watch-timeline"><input type="range" aria-label="Playback position" min="0" max="0" value="0" step="any" disabled><div class="watch-timeline-marks" aria-hidden="true"></div></div>
@@ -18546,6 +18679,7 @@ function watchLiveDialog(host,resume){
             <div class="row"><h4 id="watch-quick-title">New compilation</h4><button type="button" class="chip" data-watch-quick-close>Close setup</button></div>
           </section></div>
         </div>
+        <button type="button" class="chip aw-float-button" data-watch-float aria-pressed="false">Floating player</button>
         <div class="row" data-watch-compilation-actions hidden>
           <button type="button" class="btn" data-watch-save>Save compilation</button>
         </div>
@@ -18578,7 +18712,10 @@ function watchLiveDialog(host,resume){
   const requestClose=()=>{
     const connected=session.channel?.readyState==='open';
     const message=host?'Stop sharing? Playback on your phone will end.':'Leave Live Watch? Playback will stop. You can reconnect while the laptop stays available.';
-    if(!connected||confirm(message))watchLiveClose(session);
+    if(!connected||confirm(message)){
+      watchLiveClose(session);
+      if(!host&&VIEW==='bonus-quiz'&&SWF_TAB==='folder')smartWatchPage();
+    }
   };
   dialog.querySelector('#watch-live-exit').onclick=requestClose;
   dialog.addEventListener('cancel',event=>{event.preventDefault();if(!session.closePlayerLayer?.())requestClose()});
@@ -18605,7 +18742,13 @@ function watchLiveDialog(host,resume){
       }
     });
   }
-  document.body.append(dialog);dialog.showModal();
+  if(host){document.body.append(dialog);dialog.showModal()}
+  else{
+    if(awLinkPageActive()&&awEpisodePlayer)awParkWatchPlayer();
+    SWF_TAB='folder';awFolderTab='choose';
+    smartWatchPage();
+    dialog.scrollIntoView({block:'nearest'});
+  }
   return session;
 }
 function watchLiveAttach(session,channel){
@@ -18776,7 +18919,7 @@ function watchTimelineMarks(box){
 function bindWatchControls(box,video,jump){
   const options=new AbortController(),{signal}=options;
   const controls=box.querySelector('.compilation-controls');
-  let idle,tap,flashTimer,animation,lastTap=null,held=false;
+  let idle,tap,flashTimer,animation,lastTap=null,held=false,touchPinned=false;
   const flash=document.createElement('span');
   flash.className='watch-seek-flash';flash.setAttribute('aria-hidden','true');flash.hidden=true;box.append(flash);
   const animateSeek=side=>{
@@ -18789,11 +18932,12 @@ function bindWatchControls(box,video,jump){
   function visible(show){box.classList.toggle('watch-controls-hidden',!show);controls.inert=!show}
   function scheduleHide(){
     clearTimeout(idle);
-    if(!controls.inert&&!video.paused)idle=setTimeout(()=>{
+    if(!touchPinned&&!controls.inert&&!video.paused)idle=setTimeout(()=>{
       if(!held&&!controls.querySelector(':focus-visible')&&!video.paused)visible(false);
     },3000);
   }
-  const flip=()=>{
+  const flip=(touch=false)=>{
+    touchPinned=touch&&controls.inert;
     visible(controls.inert);scheduleHide();
   };
   video.tabIndex=0;
@@ -18815,14 +18959,16 @@ function bindWatchControls(box,video,jump){
       lastTap=null;return;
     }
     lastTap={side,time:now};
-    clearTimeout(tap);tap=setTimeout(()=>{lastTap=null;flip()},300);
+    clearTimeout(tap);tap=setTimeout(()=>{lastTap=null;flip(event.pointerType==='touch')},300);
   },{signal});
   box.addEventListener('pointermove',event=>{if(event.pointerType==='mouse')scheduleHide()},{signal});
   controls.addEventListener('pointerdown',()=>{held=true;scheduleHide()},{signal});
   for(const event of ['pointerup','pointercancel'])window.addEventListener(event,()=>{if(held){held=false;scheduleHide()}},{signal});
   controls.addEventListener('focusout',scheduleHide,{signal});
   for(const event of ['playing','pause','ended','error'])video.addEventListener(event,scheduleHide,{signal});
+  const restoreFloat=bindFloatingVideo(box,box.parentElement.querySelector('[data-watch-float]'),signal);
   return {
+    restoreFloat,
     show:()=>{visible(true);scheduleHide()},
     stop:()=>{clearTimeout(idle);clearTimeout(tap);clearTimeout(flashTimer);animation?.cancel();flash.remove();options.abort()}
   };
@@ -18995,6 +19141,7 @@ function watchLivePlayer(session,room){
   quick.querySelector('[data-watch-quick-close]').onclick=closeQuick;
   session.closePlayerLayer=()=>{
     if(closeQuick())return true;
+    if(box.classList.contains('aw-floating')){playerControls.restoreFloat();return true}
     if(!box.classList.contains('watch-expanded'))return false;
     box.classList.remove('watch-expanded');paintFullscreen();return true;
   };
@@ -19003,6 +19150,7 @@ function watchLivePlayer(session,room){
     setButton(controls.mute,video.muted?'Unmute':'Mute',video.muted?WATCH_IC.muted:WATCH_IC.volume);
   };
   controls.fullscreen.onclick=async()=>{
+    if(box.classList.contains('aw-floating'))playerControls.restoreFloat();
     if(box.classList.contains('watch-expanded')){box.classList.remove('watch-expanded');paintFullscreen();return}
     try{
       if(document.fullscreenElement===box)await document.exitFullscreen();
@@ -19186,7 +19334,7 @@ function watchLivePlayer(session,room){
   };
   modes.hidden=!room.modes;
   session.dialog.classList.add('watch-live-viewing');
-  session.dialog.querySelector('#watch-live-title').textContent='Live Watch';
+  session.dialog.querySelector('#watch-live-title').textContent='Choose videos';
   session.dialog.querySelector('#watch-live-join').hidden=true;panel.hidden=false;
   session.dialog.querySelector('.watch-live-laptops').hidden=true;
   session.dialog.querySelector('[data-watch-code-fallback]').hidden=true;
@@ -19296,13 +19444,20 @@ if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('messag
 function watchLiveWatchRoom(session,peer){
   let task=Promise.resolve();
   const active=()=>watchLive===session&&!session.failed&&session.pc===peer.pc;
-  session.unsub=session.fs.onSnapshot(session.ref,snapshot=>{
+  session.unsub=session.fs.onSnapshot(session.ref,{includeMetadataChanges:true},snapshot=>{
     task=task.then(async()=>{
-      if(!active())return;
+      if(!active()||snapshot.metadata?.fromCache)return;
       const room=snapshot.data();
-      if(!room){watchLiveFail(session,'This Watch room has ended.');return}
+      if(!room){
+        if(session.host&&!session.recoveredMissingRoom){
+          session.recoveredMissingRoom=true;
+          void watchLivePublish(session);
+        }else watchLiveFail(session,'This Watch room has ended.');
+        return;
+      }
       if(session.host&&room.viewer&&room.left===room.viewer){void watchLivePublish(session);return}
       const description=session.host?room.answer:room.offer;
+      if(session.host&&room.answer)session.recoveredMissingRoom=false;
       if(description&&!peer.pc.remoteDescription){
         if(session.host&&session.channel?.readyState!=='open'){
           watchLiveStatus(session,'Phone joined. Connecting…');
@@ -21121,6 +21276,7 @@ let SWF_TAB='link',awBrowseScroll=0,awFolderTab='choose';
 window.addEventListener('scroll',()=>{if(awBrowsePageActive()&&document.getElementById('aw-hc-catalog'))awBrowseScroll=window.scrollY},{passive:true});
 function smartWatchPage(){
   awSavedThumbnailObserver?.disconnect();
+  awWatchFloating?.abort();
   stopBonusClip();
   const owner=bonusQuizOwner(),{run,pending,error}=bonusQuiz;
   if(!owner){clearRestrictedAnimeRun(bonusQuiz);gamesPage();return}
@@ -21155,13 +21311,16 @@ function smartWatchPage(){
     const downloadSource=awDownloadUrl(AW.providerWatch||AW.videoInput);
     app.innerHTML=`<div class="dashboard-head"><h2>Smart Watch Folder</h2></div>${tabs}<div class="aw-shell">
       <section class="zone">
-        ${awPlaybackStatusHTML()}${awPlayerHTML()}${awFavoriteButton()}
+        ${awPlaybackStatusHTML()}${awPlayerHTML()}
+        ${['episode','embed'].includes(AW.streamMode)&&AW.streamUrl?`<button type="button" class="chip aw-float-button" id="aw-link-float" aria-controls="aw-link-player" aria-pressed="false">Floating player</button>`:''}
+        ${awFavoriteButton()}
         ${downloadSource?`<details class="aw-more" id="aw-link-download"><summary>Download video</summary>${awDownloadFormHTML(downloadSource)}</details>`:''}
       </section>
       <div id="aw-watch-episodes">${awWatchEpisodesHTML()}</div>
     </div>`;
     awBindVideoForm();
     awBindCtl();
+    awBindWatchFloating();
     const downloadForm=document.getElementById('aw-download-form');
     if(downloadForm)awBindDownloadForm(downloadForm);
     if(AW.videoInput)void awFindWatchEpisodes();
@@ -21169,7 +21328,8 @@ function smartWatchPage(){
   }
   if(!playing&&SWF_TAB==='library'){
     app.innerHTML=`<div class="dashboard-head"><h2>Smart Watch Folder</h2></div>${tabs}${awFavoriteLibraryHTML(awFavorites(owner))}`;
-    void awFillFavoriteImages();
+    awBindFavoriteLibrary();
+    if(AW.smartLibraryTab!=='history')void awFillFavoriteImages();
     return;
   }
   if(!playing&&SWF_TAB==='downloads'){
@@ -21179,6 +21339,11 @@ function smartWatchPage(){
   }
   const folderTabs=!playing&&!pending?`<div class="set-tabs" role="tablist" aria-label="Folder sections">${[['choose','Choose videos'],['saved','Saved compilations']].map(([key,label])=>
     `<button type="button" class="chip${key===awFolderTab?' on':''}" role="tab" aria-selected="${key===awFolderTab}" data-a="swf-folder-tab" data-v="${key}">${label}</button>`).join('')}</div><div class="gap"></div>`:'';
+  if(!playing&&!pending&&awFolderTab==='choose'&&watchLive&&!watchLive.host){
+    app.innerHTML=`<div class="dashboard-head"><h2>Smart Watch Folder</h2></div>${tabs}${folderTabs}<div id="aw-live-watch-inline"></div>`;
+    document.getElementById('aw-live-watch-inline').append(watchLive.dialog);
+    return;
+  }
   if(!playing&&!pending&&awFolderTab==='saved'){
     app.innerHTML=`<div class="dashboard-head"><h2>Smart Watch Folder</h2></div>${tabs}${folderTabs}<section class="zone" id="aw-saved-compilations"></section>`;
     awRenderSavedCompilations(owner);
@@ -21434,7 +21599,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=149; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=151; // Keep in step with the app shell cache in sw.js.
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
 const UPD_AUTO_KEY='rq-auto-update-enabled';
 const updAutoOn=()=>ls.get(UPD_AUTO_KEY,false)===true;
