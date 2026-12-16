@@ -16650,6 +16650,7 @@ function awBindLinkPlayer(state){
   quality.onchange=()=>{
     state.selectedQuality=quality.value;
     state.changeQuality?.(state.qualities.find(variant=>String(variant.height)===quality.value));
+    box.focus({preventScroll:true});
   };
   state.paintQuality();
   const toggle=()=>{if(video.paused)void video.play().catch(()=>{});else video.pause()};
@@ -16670,7 +16671,33 @@ function awBindLinkPlayer(state){
   }
   for(const event of ['timeupdate','durationchange','play','pause','ended','volumechange'])video.addEventListener(event,paint,{signal});
   play.onclick=toggle;
-  video.onclick=toggle;
+  video.onclick=event=>{
+    if(event.pointerType==='touch'||event.sourceCapabilities?.firesTouchEvents)return;
+    box.focus({preventScroll:true});
+    toggle();
+  };
+  let touchStart,lastTap,tapTimer;
+  video.addEventListener('pointerdown',event=>{
+    if(event.pointerType==='touch'&&event.isPrimary)touchStart={id:event.pointerId,x:event.clientX,y:event.clientY};
+  },{signal});
+  video.addEventListener('pointercancel',()=>{touchStart=null},{signal});
+  video.addEventListener('pointerup',event=>{
+    if(event.pointerType!=='touch'||!event.isPrimary)return;
+    const start=touchStart;
+    touchStart=null;
+    if(start?.id!==event.pointerId||Math.hypot(event.clientX-start.x,event.clientY-start.y)>20)return;
+    const bounds=video.getBoundingClientRect();
+    const side=event.clientX<bounds.left+bounds.width/2?-1:1;
+    clearTimeout(tapTimer);
+    if(lastTap===side){
+      lastTap=null;
+      jump(side*10);
+      return;
+    }
+    lastTap=side;
+    tapTimer=setTimeout(()=>{lastTap=null;toggle()},300);
+  },{signal});
+  signal.addEventListener('abort',()=>clearTimeout(tapTimer),{once:true});
   control('back').onclick=()=>jump(-10);
   control('forward').onclick=()=>jump(10);
   seek.oninput=()=>{if(!seek.disabled)video.currentTime=Number(seek.value)};
@@ -16681,11 +16708,17 @@ function awBindLinkPlayer(state){
     else if(box.requestFullscreen)void box.requestFullscreen().catch(()=>{});
     else video.webkitEnterFullscreen?.();
   };
-  box.onkeydown=event=>{
-    if(event.target.closest('input,button,select,textarea')||event.altKey||event.ctrlKey||event.metaKey)return;
-    if(event.key===' '){event.preventDefault();toggle()}
-    if(event.key==='ArrowLeft'||event.key==='ArrowRight'){event.preventDefault();jump(event.key==='ArrowLeft'?-10:10)}
-  };
+  document.addEventListener('keydown',event=>{
+    if(event.defaultPrevented||!box.isConnected||!awLinkPageActive()||event.altKey||event.ctrlKey||event.metaKey)return;
+    const target=event.target;
+    if(!box.contains(target)&&target!==document.body&&target!==document.documentElement)return;
+    if(target.closest('input,select,textarea,[contenteditable]'))return;
+    if(event.key===' '&&box.contains(target)&&!target.closest('button')){event.preventDefault();toggle()}
+    if(event.key==='ArrowLeft'||event.key==='ArrowRight'){
+      event.preventDefault();
+      jump(event.key==='ArrowLeft'?-10:10);
+    }
+  },{signal});
   paint();
 }
 function awPlayerHTML(m){
