@@ -12183,7 +12183,7 @@ function mgOtherSetupHTML(config){
   const nine=mgOtherPreset(reader,MG_OTHER_NINE),kisu=mgOtherPreset(config.gallery,MG_OTHER_KISU);
   return `<p class="mut">${hasCatalog?'Open the catalog to browse and read.':'Other connects automatically once it’s set up on a device signed in to your account.'}</p>
     <div class="mg-setup-row">
-      <input type="url" id="mg-other-endpoint" aria-label="Private Worker URL" placeholder="https://your-worker.workers.dev" value="${esc(config.endpoint||'')}">
+      <input type="url" id="mg-other-endpoint" aria-label="Private Worker URL" placeholder="https://your-worker.workers.dev" value="${esc(config.endpoint||'')}"${config.endpoint?' readonly':''}>
       <button type="button" class="btn" data-a="mg-other-connect">Save</button>
       ${hasCatalog?'<button type="button" class="chip" data-a="mg-pick-src" data-v="other">Open catalog</button>':''}
     </div>
@@ -12245,7 +12245,7 @@ function mgWorkerSettingsHTML(online){
       ${active==='private'?mgOtherSetupHTML(privateConfig):active==='online'?`
         <p class="mut">WeebCentral, MangaDex and MangaPill use this connection.</p>
         <div class="mg-setup-row">
-          <input type="url" id="mg-proxy-in" aria-label="Online Worker URL" value="${esc(online)}" placeholder="https://mangadex-proxy.yourname.workers.dev">
+          <input type="url" id="mg-proxy-in" aria-label="Online Worker URL" value="${esc(online)}"${online?' readonly':''} placeholder="https://mangadex-proxy.yourname.workers.dev">
           <button type="button" class="btn" data-a="mg-proxy-save">Save</button>
           <button type="button" class="btn alt" data-a="mg-proxy-copy">Copy Worker code</button>
           ${online?'<button type="button" class="btn alt" data-a="mg-proxy-clear">Remove</button>':''}
@@ -15798,6 +15798,12 @@ function awHentaiCityItems(page){
     const item=items.get(id)||{title:'',image:'',url:AW_HENTAICITY_HOME+'embed/'+id};
     const title=anchor.getAttribute('title')?.trim();
     if(title&&!item.title)item.title=title.split(' - ',1)[0].slice(0,160);
+    const card=anchor.closest('.item');
+    const duration=card?.querySelector('.thumb-ratio .time')?.textContent.trim();
+    if(duration&&/^\d{1,3}(?::[0-5]\d){1,2}$/.test(duration))item.duration=duration;
+    const uploaded=card?.querySelector('[itemprop="uploadDate"],time[datetime]');
+    const date=uploaded?.getAttribute('datetime')||uploaded?.getAttribute('content')||uploaded?.textContent.trim();
+    if(date&&/^\d{4}-\d{2}-\d{2}(?:T|$)/.test(date)&&Number.isFinite(Date.parse(date)))item.uploaded=date;
     const img=anchor.querySelector('img');
     const image=awWebUrl(img?.getAttribute('data-src')||img?.getAttribute('src'));
     if(image?.protocol==='https:'&&!image.port&&/^cdn\d+\.images\.hentaicity\.com$/.test(image.hostname)&&
@@ -15880,9 +15886,9 @@ function awHentaiCityHTML(){
       <button type="button" class="btn" data-a="aw-hc-play" data-v="0">Watch now</button></div>
     </section>`:''}
     ${state?.items.length?`<div class="mg-sec-h"><h3>${query?'Search results':'Videos'}</h3><span class="mut" role="status">${state.items.length} videos loaded${state.loading?' · Loading more…':''}</span></div>`:!state||state.loading?'<p class="mut" role="status">Loading HentaiCity…</p>':query&&!state?.error?'<p class="mut" role="status">No titles matched your search.</p>':''}
-    ${state?.items.length?`<div class="aw-hc-grid">${state.items.map((item,index)=>`<button type="button" class="aw-fa-card aw-hc-card" data-a="aw-hc-play" data-v="${index}" aria-pressed="${item.url===selected}" aria-label="${esc(item.title)}" title="${esc(item.title)}">
-      <span class="aw-fa-th aw-hc-thumb" aria-hidden="true">${item.image?`<img src="${esc(item.image)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">`:'▶'}</span>
-      <b>${esc(item.title)}</b><span class="mut">HentaiCity</span></button>`).join('')}</div>`:''}
+    ${state?.items.length?`<div class="aw-hc-grid">${state.items.map((item,index)=>`<button type="button" class="aw-fa-card aw-hc-card" data-a="aw-hc-play" data-v="${index}" aria-pressed="${item.url===selected}" aria-label="${esc(item.title)}"${item.duration?' aria-describedby="aw-hc-duration-'+index+'"':''} title="${esc(item.title)}">
+      <span class="aw-fa-th aw-hc-thumb">${item.image?`<img src="${esc(item.image)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">`:'<span aria-hidden="true">▶</span>'}${item.duration?`<span class="aw-fa-len" id="aw-hc-duration-${index}">${esc(item.duration)}</span>`:''}</span>
+      <b>${esc(item.title)}</b>${item.uploaded?`<time class="mut" datetime="${esc(item.uploaded)}">${esc(new Date(item.uploaded).toLocaleDateString(undefined,{dateStyle:'medium',timeZone:'UTC'}))}</time>`:''}</button>`).join('')}</div>`:''}
     ${state?.error?`<p class="mut" role="status">${esc(state.error)}</p>`:''}
     ${state?.error?`<button type="button" class="chip" data-a="${state.next||state.pending.length?'aw-hc-more':'aw-hc-load'}">Retry catalog</button>`:''}
     ${(state?.next||state?.pending.length)&&!state.loading&&!state.error?'<div id="aw-hc-sentinel" style="height:1px" aria-hidden="true"></div>':''}
@@ -16787,7 +16793,7 @@ function animeWatchPage(){
     const alUser=String(ls.get(MG_AL_KEY,'')||'');
     body=`<section class="zone"><label class="row" style="gap:10px;align-items:center;cursor:pointer"><input type="checkbox" id="aw-hide-browse"${hideBrowse?' checked':''}><span><b>Hide the Browse tab</b><br><span class="mut" style="font-size:13px">Keeps Watch, Library and History only.</span></span></label></section>
     <section class="zone"><h3 style="margin:0 0 6px">Watch history</h3><p class="mut" style="margin:0 0 10px;font-size:13.5px">Saved on this device only. ${awHist().length} item${awHist().length===1?'':'s'} now.</p><div class="row" style="gap:8px;align-items:center;flex-wrap:wrap"><label class="mut" for="aw-hist-keep">Auto-delete after</label><select id="aw-hist-keep">${[['0','Never'],['7','7 days'],['30','30 days'],['90','90 days'],['365','1 year']].map(([v,l])=>`<option value="${v}"${(localStorage.getItem('amlq-aw-hist-keep')||'0')===v?' selected':''}>${l}</option>`).join('')}</select><button type="button" class="chip" data-a="aw-hist-clear"${awHist().length?'':' disabled'}>Clear history now</button></div></section>
-    <section class="zone"><h3 style="margin:0 0 6px">Private stream source</h3><p class="mut">Connect an episode API, or use your hosted downloader’s private catalog.</p><div class="row" style="gap:8px"><input id="aw-api-url" type="url" aria-label="Stream API URL" placeholder="HTTPS stream API URL" value="${esc(awApi())}" style="flex:1;min-width:180px"><input id="aw-api-token" type="password" aria-label="Stream access key" placeholder="${stream?'Access key saved':'Access key (optional)'}" autocomplete="off" style="flex:1;min-width:160px"><button type="button" class="btn" data-a="aw-save-api">Save</button><button type="button" class="chip" data-a="aw-test-api">Test</button>${awApi()?'<button type="button" class="chip" data-a="aw-clear-api">Clear</button>':''}${awHostedConfig()?.token?'<button type="button" class="chip" data-a="aw-use-hosted-api">Use hosted downloader</button>':''}</div><p id="aw-api-status" class="mut" role="status" style="margin:8px 0 0">${esc(AW.apiTest||'')}</p></section>`;
+    <section class="zone"><h3 style="margin:0 0 6px">Private stream source</h3><p class="mut">Connect an episode API, or use your hosted downloader’s private catalog.</p><div class="row" style="gap:8px"><input id="aw-api-url" type="url" aria-label="Stream API URL" placeholder="HTTPS stream API URL" value="${esc(awApi())}"${awApi()?' readonly':''} style="flex:1;min-width:180px"><input id="aw-api-token" type="password" aria-label="Stream access key" placeholder="${stream?'Access key saved':'Access key (optional)'}" autocomplete="off" style="flex:1;min-width:160px"><button type="button" class="btn" data-a="aw-save-api">Save</button><button type="button" class="chip" data-a="aw-test-api">Test</button>${awApi()?'<button type="button" class="chip" data-a="aw-clear-api">Clear</button>':''}${awHostedConfig()?.token?'<button type="button" class="chip" data-a="aw-use-hosted-api">Use hosted downloader</button>':''}</div><p id="aw-api-status" class="mut" role="status" style="margin:8px 0 0">${esc(AW.apiTest||'')}</p></section>`;
   }else if(AW.tab==='private'){
     const catalog=AW.privateRequest;
     if(catalog?.key!==awPrivateStreamKey()||catalog?.url!==stream.url)void awLoadPrivateCatalog();
