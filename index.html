@@ -15681,17 +15681,28 @@ function awRenderEpisodePlayer(){
   }
   void next();
 }
+function awOfficialEmbed(url){
+  if(url?.protocol!=='https:'||url.port||!['pornhub.com','www.pornhub.com'].includes(url.hostname))return null;
+  const id=url.pathname==='/view_video.php'?url.searchParams.get('viewkey'):
+    url.pathname.match(/^\/embed\/([a-z0-9]+)\/?$/i)?.[1];
+  if(!id||!/^[a-z0-9]{5,64}$/i.test(id))return null;
+  const origin='https://www.pornhub.com';
+  return {src:origin+'/embed/'+id,watch:origin+'/view_video.php?viewkey='+id};
+}
 function awPlayVideoInput(value){
   AW.videoInput=value;
   const yt=awYouTube(value);
   const url=awWebUrl(value);
+  const embed=awOfficialEmbed(url);
   awResetPlayback();
   if(yt){
     AW.ytId=yt.id;AW.ytList=yt.playlist;AW.streamMode='yt';
+  }else if(embed){
+    AW.streamMode='embed';AW.streamUrl=embed.src;
   }else if(url&&/\.(?:mp4|webm|m3u8)$/i.test(url.pathname)){
     AW.streamMode='episode';AW.streamUrl=url.href;
   }else{
-    AW.streamMode='episode';AW.playErr='Enter a YouTube video or playlist, or a direct MP4, WebM or HLS link.';
+    AW.streamMode='episode';AW.playErr='Enter a YouTube link, a Pornhub video or embed link, or a direct MP4, WebM or HLS link.';
   }
   animeWatchPage();
 }
@@ -16263,6 +16274,12 @@ function awDownloadsHTML(){
     </section>`;
 }
 function awPlayerHTML(m){
+  if(AW.streamMode==='embed'){
+    const embed=awOfficialEmbed(awWebUrl(AW.streamUrl));
+    return embed?`<div class="aw-player"><iframe src="${esc(embed.src)}" width="100%" height="100%" title="Embedded video"
+      sandbox="allow-scripts allow-same-origin allow-forms" allow="fullscreen; encrypted-media; picture-in-picture" allowfullscreen></iframe></div>
+      <p><a href="${esc(embed.watch)}" target="_blank" rel="noopener noreferrer">Open on provider site</a></p>`:'';
+  }
   if(AW.streamMode==='episode'&&AW.streamUrl){
     return `<div class="aw-player"><video id="aw-episode-video" controls playsinline autoplay preload="metadata"></video></div>`;
   }else if(AW.streamMode==='yt'&&(AW.ytId||AW.ytList)){
@@ -16303,7 +16320,7 @@ function awPlayerHTML(m){
 }
 function awVideoForm(){
   return `<form id="aw-video-form" class="aw-video-form">
-    <input id="aw-yt-url" type="url" value="${esc(AW.videoInput)}" placeholder="YouTube, MP4, WebM or HLS link" aria-label="Video or playlist link" required>
+    <input id="aw-yt-url" type="url" value="${esc(AW.videoInput)}" placeholder="YouTube, supported embed, MP4, WebM or HLS link" aria-label="Video or playlist link" required>
     <button type="submit" class="btn">Play link</button>
   </form>`;
 }
