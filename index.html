@@ -16010,6 +16010,10 @@ function awOfficialEmbed(url){
 }
 const AW_EPORNER='https://www.eporner.com/';
 const AW_BROWSE_SOURCES=[['hentaicity','HentaiCity'],['eporner','Eporner'],['jav','JAV (Eporner)']];
+const AW_EPORNER_CATEGORIES=[
+  ['all','All categories',''],['hentai','Hentai','hentai'],['live','Live action',''],
+  ['jav','Japanese / JAV','jav'],['amateur','Amateur','amateur']
+];
 const awEpornerCatalogs={eporner:{query:'',items:[],page:0},jav:{query:'',items:[],page:0}};
 function awEpornerImage(value){
   const url=awWebUrl(value);
@@ -16041,10 +16045,13 @@ function awShuffleCatalog(items){
 }
 function awEpornerCatalogHTML(){
   const state=awEpornerCatalogs[AW.browseSource];
+  const category=state.category||'all';
   return `<section id="aw-eporner-catalog" class="zone" aria-busy="${!!state.loading}">
     <form class="aw-hc-filters">
       <input type="search" name="query" maxlength="100" aria-label="Search by title" placeholder="Search by title" value="${esc(state.query)}">
       <button type="submit" class="btn">Search</button>
+      ${AW.browseSource==='eporner'?`<select name="category" aria-label="Eporner category">${AW_EPORNER_CATEGORIES.map(([key,label])=>
+        `<option value="${key}"${category===key?' selected':''}>${label}</option>`).join('')}</select>`:''}
     </form>
     ${state.items.length>1?'<button type="button" class="chip aw-hc-shuffle" data-eporner-shuffle>Shuffle results</button>':''}
     ${awCatalogFeaturedHTML(!state.query&&state.items[0],'data-eporner-video="0"')}
@@ -16060,12 +16067,16 @@ function awBindEpornerCatalog(){
   awEpornerObserver?.disconnect();
   const section=document.getElementById('aw-eporner-catalog');
   const source=AW.browseSource,state=awEpornerCatalogs[source];
-  section.querySelector('form').onsubmit=event=>{
-    event.preventDefault();
-    const query=event.currentTarget.elements.query.value.trim();
-    awEpornerCatalogs[source]={query,items:[],page:0};
+  const form=section.querySelector('form');
+  const categoryControl=form.elements.category;
+  const search=()=>{
+    const query=form.elements.query.value.trim();
+    const category=categoryControl?.value||'all';
+    awEpornerCatalogs[source]={query,category,items:[],page:0};
     void awLoadEpornerCatalog(source);
   };
+  form.onsubmit=event=>{event.preventDefault();search()};
+  categoryControl?.addEventListener('change',search);
   section.querySelector('[data-eporner-shuffle]')?.addEventListener('click',()=>{
     awShuffleCatalog(state.items);
     section.outerHTML=awEpornerCatalogHTML();
@@ -16106,7 +16117,8 @@ async function awLoadEpornerCatalog(source){
   redraw();
   try{
     const url=new URL('api/v2/video/search/',AW_EPORNER);
-    const query=source==='jav'?['jav',state.query].filter(Boolean).join(' '):state.query||'all';
+    const term=source==='jav'?'jav':AW_EPORNER_CATEGORIES.find(([key])=>key===state.category)?.[2];
+    const query=[term,state.query].filter(Boolean).join(' ')||'all';
     url.search=new URLSearchParams({query,page:state.page+1,per_page:25,order:'latest',format:'json'});
     const response=await fetch(url,{credentials:'omit',signal:AbortSignal.timeout(12000)});
     if(!response.ok)throw new Error('Eporner search failed');
@@ -16115,6 +16127,8 @@ async function awLoadEpornerCatalog(source){
     const seen=new Set(state.items.map(item=>item.url));
     for(const video of data.videos){
       if(typeof video.id!=='string'||!/^[a-z0-9]{5,32}$/i.test(video.id)||typeof video.title!=='string'||!video.title.trim())continue;
+      if(state.category==='live'&&/\b(?:hentai|anime|animated|animation|cartoons?|sfm|rule[ -]?34)\b/i
+        .test(video.title+' '+(typeof video.keywords==='string'?video.keywords:'')))continue;
       const url=AW_EPORNER+'embed/'+video.id+'/';
       if(seen.has(url))continue;
       seen.add(url);
@@ -22010,7 +22024,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=159; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=160; // Keep in step with the app shell cache in sw.js.
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
 const UPD_AUTO_KEY='rq-auto-update-enabled';
 const updAutoOn=()=>ls.get(UPD_AUTO_KEY,false)===true;
