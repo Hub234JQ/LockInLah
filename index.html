@@ -1774,7 +1774,8 @@ body.chat-open #menufab:not(.open){z-index:40}
 .aw-library-folder span,.aw-library-folder b{min-width:0;overflow-wrap:anywhere}
 .aw-library-folder small{display:block;margin-top:3px}
 .aw-folder-library:not(.aw-library-moving) .aw-library-move-only{display:none}
-.aw-library-moving .aw-library-folders{position:sticky;top:0;z-index:2;padding:8px;background:var(--zone);border-radius:12px}
+.aw-folder-library:not(.aw-library-moving) .aw-library-folders:not(:has(.aw-library-folder:not(.aw-library-move-only))){display:none}
+.aw-library-moving .aw-library-folders{position:sticky;top:0;z-index:2;background:var(--zone);border-radius:12px}
 .aw-library-folder.aw-library-drop-active,.aw-library-drag-source{outline:2px solid var(--co);outline-offset:-2px}
 .aw-folder-library [draggable="true"] .aw-fa-th{cursor:grab;user-select:none;-webkit-touch-callout:none}
 .aw-library-drag-hint{margin:0 0 8px}
@@ -1786,6 +1787,7 @@ body.chat-open #menufab:not(.open){z-index:40}
 .aw-library-drag-preview{position:fixed;z-index:90;transform:translate(-50%,-100%);max-width:min(200px,60vw);padding:6px 10px;border-radius:8px;background:var(--co);color:var(--coi);pointer-events:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .aw-library-path{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-bottom:12px}
 .aw-library-path b{overflow-wrap:anywhere}
+.aw-library-path button{max-width:100%;overflow-wrap:anywhere}
 .aw-library-tabs{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin-bottom:14px}
 .aw-library-tabs>.set-tabs{display:flex;width:fit-content;margin:0;overflow-x:auto}
 @media(max-width:600px){.aw-library-tabs>.set-tabs .chip{min-height:40px;padding-inline:9px}}
@@ -17548,11 +17550,13 @@ function awStoreWatchHistory(item,owner){
   ls.set(awWatchHistoryKey(owner),[{...awFavoriteRecord(item),at:Date.now()},
     ...awWatchHistory(owner).filter(row=>row.url!==item.url)].slice(0,100));
 }
-function awFavoriteFolders(owner=bonusQuizOwner()){
-  const rows=owner&&ls.get(awFavoriteKey(owner)+':cloud',{})?.folders;
-  return Array.isArray(rows)?rows.filter(name=>typeof name==='string'&&name.trim()).sort((a,b)=>a.localeCompare(b)):[];
-}
 const awFavoriteKey=owner=>'rq-watch-favorites:'+owner;
+const awLibraryOwner=()=>bonusQuizOwner()||SY.user?.uid||'';
+const awLibraryFolderCache=owner=>ls.get(awFavoriteKey(owner)+':cloud',{});
+const awLegacyAnimeFolders=()=>{
+  const names=ls.get(AW_LIB_FOLDERS_KEY,[]);
+  return Array.isArray(names)?names.filter(name=>typeof name==='string'&&name.trim()):[];
+};
 let awFavoriteSync;
 const awFavoriteImages=new Map();
 function awFavoriteRows(rows){
@@ -17584,6 +17588,21 @@ function awStopFavoriteSync(){
   awFavoriteSync=null;
 }
 function awRefreshFavorites(){
+  if(VIEW==='anime-watch'){
+    const library=document.getElementById('aw-anime-library');
+    if(!library)return;
+    const active=document.activeElement;
+    const search=active?.id==='aw-lib-q';
+    const draft=active?.matches('#aw-anime-library [name="folder"]');
+    const start=search?active.selectionStart:null,end=search?active.selectionEnd:null;
+    animeWatchPage();
+    if(search){
+      const input=document.getElementById('aw-lib-q');
+      input?.focus({preventScroll:true});
+      if(start!==null)input?.setSelectionRange(start,end);
+    }else if(draft)document.querySelector('#aw-anime-library [name="folder"]')?.focus({preventScroll:true});
+    return;
+  }
   if(VIEW!=='bonus-quiz')return;
   const library=document.getElementById('aw-favorites');
   if(library){
@@ -17622,35 +17641,55 @@ function awWatchFavoriteSync(owner){
   const ref=SY.fs.doc(SY.db,'users',owner,'privateSettings','watchFavorites');
   const sync=awFavoriteSync={owner,ref,loading:true};
   const cache=data=>ls.set(awFavoriteKey(owner)+':cloud',data);
-  sync.update=change=>SY.fs.runTransaction(SY.db,async tx=>{
-    const snapshot=await tx.get(ref);
-    const data=snapshot.data()||{};
-    const stored=awFavoriteRows(data.rows);
-    const removed=new Set(Array.isArray(data.removed)?data.removed:[]);
-    const local=awFavoriteRows(ls.get(awFavoriteKey(owner),[]));
-    const rows=new Map(stored.map(item=>[item.url,awFavoriteRecord(item)]));
-    for(const item of local)if(!removed.has(item.url)&&!rows.has(item.url))rows.set(item.url,awFavoriteRecord(item));
-    const folders=new Set(Array.isArray(data.folders)?data.folders.filter(name=>typeof name==='string'&&name.trim()):[]);
-    if(change?.newFolder)folders.add(change.newFolder);
-    if(change?.move){
-      const item=rows.get(change.item.url);
-      if(item&&(!change.folder||folders.has(change.folder)))rows.set(item.url,{...item,folder:change.folder});
-    }else if(change?.remove){rows.delete(change.item.url);removed.add(change.item.url)}
-    else if(change?.item&&(!change.addOnly||!rows.has(change.item.url))){
-      removed.delete(change.item.url);rows.set(change.item.url,awFavoriteRecord(change.item));
-    }
-    const list=[...rows.values()];
-    const next={rows:change?.item&&!change.remove&&!change.move?
-      [rows.get(change.item.url),...list.filter(item=>item.url!==change.item.url)]:list,removed:[...removed],folders:[...folders]};
-    if(change||local.length)tx.set(ref,next);
-    return next;
-  }).then(data=>{
-    if(awFavoriteSync!==sync)return;
-    cache(data);
-    ls.del(awFavoriteKey(owner));
-    sync.loading=false;sync.failed=false;
-    awRefreshFavorites();
-  });
+  sync.update=change=>{
+    const legacyFolders=awLegacyAnimeFolders();
+    return SY.fs.runTransaction(SY.db,async tx=>{
+      const snapshot=await tx.get(ref);
+      const data=snapshot.data()||{};
+      const stored=awFavoriteRows(data.rows);
+      const removed=new Set(Array.isArray(data.removed)?data.removed:[]);
+      const local=awFavoriteRows(ls.get(awFavoriteKey(owner),[]));
+      const rows=new Map(stored.map(item=>[item.url,awFavoriteRecord(item)]));
+      for(const item of local)if(!removed.has(item.url)&&!rows.has(item.url))rows.set(item.url,awFavoriteRecord(item));
+      const deleted=new Set(Array.isArray(data.deletedFolders)?data.deletedFolders:[]);
+      const folders=awLibraryFolders(data.folders,[...legacyFolders,...[...rows.values()].map(row=>row.folder)],deleted);
+      if(change?.newFolder){
+        const {id,name,parent}=change.newFolder;
+        if((!parent||folders.has(parent))&&![...folders.values()].some(folder=>folder.parent===parent&&folder.name===name)){
+          folders.set(id,{id,name,parent});
+        }
+      }
+      if(change?.deleteFolder&&folders.has(change.deleteFolder)){
+        const folder=folders.get(change.deleteFolder);
+        folders.delete(folder.id);
+        deleted.add(folder.id);
+        for(const child of folders.values())if(child.parent===folder.id)child.parent=folder.parent;
+        for(const item of rows.values())if(item.folder===folder.id)item.folder='';
+      }
+      if(change?.move){
+        const item=rows.get(change.item.url);
+        if(item&&(!change.folder||folders.has(change.folder)))rows.set(item.url,{...item,folder:change.folder});
+      }else if(change?.remove){rows.delete(change.item.url);removed.add(change.item.url)}
+      else if(change?.item&&(!change.addOnly||!rows.has(change.item.url))){
+        removed.delete(change.item.url);rows.set(change.item.url,awFavoriteRecord(change.item));
+      }
+      const list=[...rows.values()];
+      const next={rows:change?.item&&!change.remove&&!change.move?
+        [rows.get(change.item.url),...list.filter(item=>item.url!==change.item.url)]:list,removed:[...removed],
+        folders:[...folders.values()],deletedFolders:[...deleted]};
+      if(change||local.length||legacyFolders.length)tx.set(ref,next);
+      return next;
+    }).then(data=>{
+      if(awFavoriteSync!==sync)return;
+      const changed=JSON.stringify(data)!==JSON.stringify(awLibraryFolderCache(owner));
+      const wasLoading=sync.loading||sync.failed;
+      cache(data);
+      ls.del(awFavoriteKey(owner));
+      if(legacyFolders.length)ls.del(AW_LIB_FOLDERS_KEY);
+      sync.loading=false;sync.failed=false;
+      if(changed||wasLoading||legacyFolders.length)awRefreshFavorites();
+    });
+  };
   sync.stop=SY.fs.onSnapshot(ref,{includeMetadataChanges:true},snapshot=>{
     if(awFavoriteSync!==sync||snapshot.metadata?.fromCache||snapshot.metadata?.hasPendingWrites)return;
     const data=snapshot.data()||{};
@@ -17663,11 +17702,11 @@ function awWatchFavoriteSync(owner){
     if(awFavoriteSync!==sync)return;
     sync.loading=false;sync.failed=true;awRefreshFavorites();
   });
-  if(awFavoriteRows(ls.get(awFavoriteKey(owner),[])).length)
+  if(awFavoriteRows(ls.get(awFavoriteKey(owner),[])).length||awLegacyAnimeFolders().length)
     void sync.update().catch(()=>{if(awFavoriteSync===sync){sync.failed=true;sync.loading=false;awRefreshFavorites()}});
   return sync;
 }
-function awVisibleLibraryRows(favorites,folder=AW.smartLibraryFolder||''){
+function awVisibleLibraryRows(favorites,folder=awLibraryTree().get(AW.libraryFolder)?.id||''){
   const history=AW.smartLibraryTab==='history';
   const query=(AW.smartLibraryQuery||'').trim().toLowerCase();
   const source=history?awWatchHistory():favorites;
@@ -17678,41 +17717,95 @@ function awVisibleLibraryRows(favorites,folder=AW.smartLibraryFolder||''){
   if(!history&&AW.smartLibrarySort==='title')rows.sort((a,b)=>a.title.localeCompare(b.title));
   return rows;
 }
-function awLibraryFolderNames(names,rows){
-  return [...new Set([...names,...rows.map(row=>row.folder)].filter(Boolean))].sort((a,b)=>a.localeCompare(b));
+function awLibraryFolders(entries,legacyNames,deleted){
+  const folders=new Map();
+  for(const entry of Array.isArray(entries)?entries:[]){
+    const folder=typeof entry==='string'?{id:entry,name:entry,parent:''}:entry;
+    if(typeof folder?.id==='string'&&folder.id&&typeof folder.name==='string'&&folder.name&&!deleted.has(folder.id)){
+      folders.set(folder.id,{id:folder.id,name:folder.name,parent:typeof folder.parent==='string'?folder.parent:''});
+    }
+  }
+  for(const name of legacyNames){
+    if(typeof name==='string'&&name&&!folders.has(name)&&!deleted.has(name))folders.set(name,{id:name,name,parent:''});
+  }
+  for(const folder of folders.values())if(!folders.has(folder.parent))folder.parent='';
+  return folders;
 }
-function awLibraryFolderPath(folder,action){
-  return folder?`<nav class="aw-library-path" aria-label="Folder path"><button type="button" class="chip" data-a="${action}" data-v="">All folders</button><span aria-hidden="true">›</span><b aria-current="page">${esc(folder)}</b></nav>`:'';
+function awLibraryTree(){
+  const owner=awLibraryOwner(),cache=awLibraryFolderCache(owner);
+  const deleted=new Set(Array.isArray(cache.deletedFolders)?cache.deletedFolders:[]);
+  return awLibraryFolders(cache.folders,[...awLegacyAnimeFolders(),...awFavorites(owner).map(row=>row.folder)],deleted);
+}
+function awLibraryFolderTrail(folders,id){
+  const trail=[],visited=new Set();
+  while(folders.has(id)&&!visited.has(id)){
+    visited.add(id);
+    const folder=folders.get(id);
+    trail.unshift(folder);
+    id=folder.parent;
+  }
+  return trail;
+}
+function awLibraryFolderPath(folders,folder,action){
+  if(!folder)return '';
+  const trail=awLibraryFolderTrail(folders,folder);
+  return `<nav class="aw-library-path" aria-label="Folder path">
+    <button type="button" class="chip" data-a="${action}" data-v="">All folders</button>
+    ${trail.map(item=>`<span aria-hidden="true">›</span>${item.id===folder?`<b aria-current="page">${esc(item.name)}</b>`:
+      `<button type="button" class="chip" data-a="${action}" data-v="${esc(item.id)}">${esc(item.name)}</button>`}`).join('')}
+  </nav>`;
 }
 function awLibraryFolderTiles(folders,folder,action,countLabel){
-  return folders.length?`<div class="aw-library-folders${folder?' aw-library-move-only':''}" aria-label="Folders">
-    ${folders.filter(name=>name!==folder).map(name=>{
-      return `<button type="button" class="chip aw-library-folder" data-aw-library-drop="${esc(name)}" data-a="${action}" data-v="${esc(name)}">
-        ${ic('folder')}<span><b>${esc(name)}</b><small class="mut">${esc(countLabel(name))}</small></span>
+  const targets=[...folders.values()].filter(item=>item.id!==folder)
+    .sort((a,b)=>Number(b.parent===folder)-Number(a.parent===folder)||a.name.localeCompare(b.name));
+  return folders.size?`<div class="aw-library-folders" aria-label="Folders">
+    ${targets.map(item=>{
+      const child=item.parent===folder;
+      const label=child?item.name:awLibraryFolderTrail(folders,item.id).map(ancestor=>ancestor.name).join(' › ');
+      const children=[...folders.values()].filter(other=>other.parent===item.id).length;
+      const count=countLabel(item.id)+(children?` · ${children} subfolder${children===1?'':'s'}`:'');
+      return `<button type="button" class="chip aw-library-folder${child?'':' aw-library-move-only'}" data-aw-library-drop="${esc(item.id)}" data-a="${action}" data-v="${esc(item.id)}">
+        ${ic('folder')}<span><b>${esc(label)}</b><small class="mut">${esc(count)}</small></span>
       </button>`;
     }).join('')}
     <button type="button" class="chip aw-library-folder aw-library-move-only" data-aw-library-drop="">${ic('folder')}<b>Unfiled</b></button></div>`:'';
 }
 const awLibraryDragAttributes=id=>`draggable="true" data-aw-drag-video="${esc(id)}" aria-keyshortcuts="M"`;
 const awLibraryDragHint=()=>`<p class="mut aw-library-drag-hint"><span class="aw-library-mouse-hint">Drag a thumbnail to a folder or press M on a focused card.</span><span class="aw-library-touch-hint">Press and hold a thumbnail, then drag it to a folder.</span></p>`;
-const awLibraryCreateForm=draft=>`<form class="aw-hc-filters" data-aw-library-create><input name="folder" aria-label="New folder name" placeholder="New folder name" maxlength="60" value="${esc(draft||'')}" required><button class="chip" type="submit">Create folder</button></form>`;
-function awBindLibraryCreate(panel,saveDraft,create){
+const awLibraryCreateForm=(draft,folder)=>`<form class="aw-hc-filters" data-aw-library-create><input name="folder" aria-label="New folder name" placeholder="New folder name" maxlength="60" value="${esc(draft||'')}" required><button class="chip" type="submit">${folder?'Create subfolder':'Create folder'}</button>${folder?'<button class="chip" type="button" data-aw-folder-delete>Delete folder</button>':''}</form>`;
+async function awUpdateLibraryFolder(change){
+  try{
+    const sync=awWatchFavoriteSync(awLibraryOwner());
+    if(!sync)throw new Error();
+    await sync.update(change);
+  }catch{
+    const status=document.querySelector('.aw-folder-library [role="status"]');
+    if(status)status.textContent='Could not sync this folder change. Try again.';
+  }
+}
+function awBindLibraryCreate(panel,saveDraft){
   const form=panel.querySelector('[data-aw-library-create]');
   if(!form)return;
+  const tree=awLibraryTree(),current=tree.get(AW.libraryFolder);
   form.elements.folder.oninput=event=>saveDraft(event.target.value);
   form.onsubmit=event=>{
     event.preventDefault();
     const name=form.elements.folder.value.trim();
     if(name&&name!==':'){
       saveDraft('');
-      create(name);
+      void awUpdateLibraryFolder({newFolder:{id:crypto.randomUUID(),name,parent:current?.id||''}});
     }
   };
+  form.querySelector('[data-aw-folder-delete]')?.addEventListener('click',()=>{
+    if(confirm(`Delete “${current.name}”? Its items will move to Unfiled and its subfolders will move up one level.`)){
+      void awUpdateLibraryFolder({deleteFolder:current.id});
+    }
+  });
 }
 function awFavoriteLibraryHTML(favorites){
   const sync=awFavoriteSync,history=AW.smartLibraryTab==='history';
-  const folders=awLibraryFolderNames(awFavoriteFolders(),favorites);
-  const folder=folders.includes(AW.smartLibraryFolder)?AW.smartLibraryFolder:'';
+  const folders=awLibraryTree();
+  const current=folders.get(AW.libraryFolder),folder=current?.id||'';
   const query=(AW.smartLibraryQuery||'').trim();
   const rows=awVisibleLibraryRows(favorites,folder),provider=AW.smartLibrarySource||'all';
   const countLabel=name=>{
@@ -17725,16 +17818,16 @@ function awFavoriteLibraryHTML(favorites){
       <div class="set-tabs" role="tablist" aria-label="Video sources">${[['all','All'],...AW_LIBRARY_SOURCES].map(([key,label])=>
         `<button type="button" class="chip${key===provider?' on':''}" role="tab" aria-selected="${key===provider}" data-a="aw-smart-library-source" data-v="${key}">${esc(sourceDisplayLabel("watch",bonusQuizOwner(),key,label))}</button>`).join('')}</div>
     </div>
-    ${!history?awLibraryFolderPath(folder,'aw-library-open-folder'):''}
+    ${!history?awLibraryFolderPath(folders,folder,'aw-library-open-folder'):''}
     <div class="aw-hc-filters"><input type="search" id="aw-library-search" aria-label="Search ${history?'history':'Library'}" placeholder="Search by title" value="${esc(AW.smartLibraryQuery||'')}">
       ${history?'':`<select id="aw-library-sort" aria-label="Sort Library"><option value="recent">Recently saved</option><option value="title"${AW.smartLibrarySort==='title'?' selected':''}>Title A–Z</option></select>`}</div>
-    ${history?'':awLibraryCreateForm(AW.smartLibraryFolderDraft)+awLibraryFolderTiles(folders,folder,'aw-library-open-folder',countLabel)}
-    <div class="mg-sec-h"><h3>${history?'Watch history':folder?esc(folder):query?'Search results':'Unfiled'}</h3>
+    ${history?'':awLibraryCreateForm(AW.smartLibraryFolderDraft,folder)+awLibraryFolderTiles(folders,folder,'aw-library-open-folder',countLabel)}
+    <div class="mg-sec-h"><h3>${history?'Watch history':current?esc(current.name):query?'Search results':'Unfiled'}</h3>
       <span class="mut">${rows.length} ${rows.length===1?'video':'videos'}</span></div>
-    ${!history&&folders.length&&rows.length?awLibraryDragHint():''}
+    ${!history&&folders.size&&rows.length?awLibraryDragHint():''}
     ${rows.length?`<div class="aw-hc-grid">${rows.map(row=>{
       const image=awFavoriteImage(row.image)||awFavoriteImages.get(row.url);
-      const drag=!history&&folders.length?awLibraryDragAttributes(row.url):'';
+      const drag=!history&&folders.size?awLibraryDragAttributes(row.url):'';
       return `<div class="aw-favorite-card">
         <button type="button" class="aw-fa-card aw-hc-card" ${drag} data-a="${history?'aw-history-play':'aw-favorite-play'}" data-v="${esc(row.url)}" aria-label="Watch ${esc(row.title)}" title="${esc(row.title)}">
           <span class="aw-fa-th aw-hc-thumb">${image?`<img src="${esc(image)}" alt="" draggable="false" loading="lazy" referrerpolicy="no-referrer">`:'<span aria-hidden="true">▶</span>'}
@@ -17751,21 +17844,11 @@ function awBindFavoriteLibrary(){
   panel.querySelector('#aw-library-search').oninput=event=>{AW.smartLibraryQuery=event.target.value;awRefreshFavorites()};
   const sort=panel.querySelector('#aw-library-sort');
   if(sort)sort.onchange=()=>{AW.smartLibrarySort=sort.value;awRefreshFavorites()};
-  async function update(change){
-    try{
-      const sync=awWatchFavoriteSync(bonusQuizOwner());
-      if(!sync)throw new Error();
-      await sync.update(change);
-    }catch{
-      const status=document.getElementById('aw-favorite-status');
-      if(status)status.textContent='Could not sync this folder change. Try again.';
-    }
-  }
-  awBindLibraryCreate(panel,value=>{AW.smartLibraryFolderDraft=value},name=>void update({newFolder:name}));
+  awBindLibraryCreate(panel,value=>{AW.smartLibraryFolderDraft=value});
   const status=panel.querySelector('#aw-favorite-status');
   awBindLibraryDrag(panel,status,(url,folder)=>{
     const row=awFavorites().find(item=>item.url===url);
-    if(row&&(row.folder||'')!==folder)void update({move:true,item:{url},folder});
+    if(row&&(row.folder||'')!==folder)void awUpdateLibraryFolder({move:true,item:{url},folder});
   });
 }
 function awBindLibraryDrag(panel,status,moveItem){
@@ -17908,8 +17991,7 @@ function awBindLibraryDrag(panel,status,moveItem){
 }
 function awAnimeLibraryHTML(lib){
   const items=Object.values(lib),history=awHist(),action='aw-anime-open-folder';
-  const folders=awLibraryFolderNames(ls.get(AW_LIB_FOLDERS_KEY,[]),items);
-  const folder=folders.includes(AW.animeLibraryFolder)?AW.animeLibraryFolder:'';
+  const folders=awLibraryTree(),current=folders.get(AW.libraryFolder),folder=current?.id||'';
   const searching=!!AW.libQ?.trim();
   const matching=awListApply('lib',items,item=>{
     const position=item.yt?awPos(item.yt):null;
@@ -17918,21 +18000,21 @@ function awAnimeLibraryHTML(lib){
     const watched=history.find(row=>row.m.id===item.id||row.vid===item.yt);
     return {title:awSeriesName(item.title),at:watched?.at||0,pc:progress};
   });
-  const rows=matching.filter(item=>folder?item.folder===folder:searching||!item.folder);
+  const rows=matching.filter(item=>folder?item.folder===folder:searching||!folders.has(item.folder));
   return `<section class="zone aw-folder-library" id="aw-anime-library">
     <div class="aw-library-tabs">${awLibraryTabs('aw-anime-library-tab',AW.libraryTab,'Library and history')}</div>
-    ${awLibraryFolderPath(folder,action)}
+    ${awLibraryFolderPath(folders,folder,action)}
     ${awListBar('lib',AW_LIST_SORTS,AW_LIST_FILTERS)}
-    ${awLibraryCreateForm(AW.animeLibraryFolderDraft)}
+    ${awLibraryCreateForm(AW.animeLibraryFolderDraft,folder)}
     ${awLibraryFolderTiles(folders,folder,action,name=>matching.filter(item=>item.folder===name).length+' anime')}
-    <div class="mg-sec-h"><h3>${folder?esc(folder):searching?'Search results':'Unfiled'}</h3><span class="mut">${rows.length} anime</span></div>
-    ${folders.length&&rows.length?awLibraryDragHint():''}
+    <div class="mg-sec-h"><h3>${current?esc(current.name):searching?'Search results':'Unfiled'}</h3><span class="mut">${rows.length} anime</span></div>
+    ${folders.size&&rows.length?awLibraryDragHint():''}
     ${rows.length?`<div class="aw-fa-grid">${rows.map(item=>{
       const vid=item.yt||'',title=awSeriesName(item.title);
       const watched=history.find(row=>row.m.id===item.id||row.vid===vid);
       const ep=vid?(awEpAt(vid)||item.ep||0):0;
       const progress=vid?(ep?'Ep '+ep:(awPos(vid).t?'':'Not started')):`Ep ${item.progress||0}${item.episodes?'/'+item.episodes:''}`;
-      return awCardHTML('aw-open-lib',item.id,vid?'https://i.ytimg.com/vi/'+vid+'/mqdefault.jpg':item.cover,title,[progress,watched?awAgo(watched.at):''].filter(Boolean).join(' · '),vid,!!folders.length);
+      return awCardHTML('aw-open-lib',item.id,vid?'https://i.ytimg.com/vi/'+vid+'/mqdefault.jpg':item.cover,title,[progress,watched?awAgo(watched.at):''].filter(Boolean).join(' · '),vid,!!folders.size);
     }).join('')}</div>`:items.length?`<p class="mut">${folder?'No matching anime in this folder.':searching||AW.libF?'Nothing matches.':'No unfiled anime.'}</p>`:
       '<p class="mut">Tap <b>＋ Library</b> on any anime to save it here.</p><button type="button" class="btn" data-a="aw-tab" data-v="catalog">Find anime</button>'}
     <div class="mut" role="status"></div>
@@ -17941,12 +18023,8 @@ function awAnimeLibraryHTML(lib){
 function awBindAnimeLibrary(){
   const panel=document.getElementById('aw-anime-library');
   if(!panel)return;
-  awBindLibraryCreate(panel,value=>{AW.animeLibraryFolderDraft=value},name=>{
-    const names=awLibraryFolderNames(ls.get(AW_LIB_FOLDERS_KEY,[]),Object.values(awLib()));
-    ls.set(AW_LIB_FOLDERS_KEY,[...new Set([...names,name])]);
-    animeWatchPage();
-    document.querySelector('#aw-anime-library [name="folder"]')?.focus({preventScroll:true});
-  });
+  awWatchFavoriteSync(awLibraryOwner());
+  awBindLibraryCreate(panel,value=>{AW.animeLibraryFolderDraft=value});
   awBindLibraryDrag(panel,panel.querySelector('[role="status"]'),(id,folder)=>{
     const lib=awLib(),item=lib[id];
     if(!item||(item.folder||'')===folder)return;
@@ -18495,7 +18573,7 @@ function awAction(a,b){
     AW.smartLibraryTab=v==='history'?'history':'library';AW.smartLibraryQuery='';awRefreshFavorites();return;
   }
   if(a==='aw-library-open-folder'&&VIEW==='bonus-quiz'&&SWF_TAB==='library'&&AW.smartLibraryTab!=='history'){
-    AW.smartLibraryFolder=v;
+    AW.libraryFolder=v;
     awRefreshFavorites();
     (document.querySelector('.aw-library-path button')||document.getElementById('aw-library-search'))?.focus({preventScroll:true});
     return;
@@ -18573,7 +18651,7 @@ function awAction(a,b){
     AW.libraryTab=v==='history'?'history':'library';animeWatchPage();return;
   }
   if(a==='aw-anime-open-folder'&&VIEW==='anime-watch'&&AW.tab==='library'&&AW.libraryTab!=='history'){
-    AW.animeLibraryFolder=v;
+    AW.libraryFolder=v;
     animeWatchPage();
     (document.querySelector('#aw-anime-library .aw-library-path button')||document.getElementById('aw-lib-q'))?.focus({preventScroll:true});
     return;
@@ -22574,7 +22652,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=174; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=175; // Keep in step with the app shell cache in sw.js.
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
 const UPD_AUTO_KEY='rq-auto-update-enabled';
 const updAutoOn=()=>ls.get(UPD_AUTO_KEY,false)===true;
