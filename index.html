@@ -18289,14 +18289,115 @@ async function watchMomentId(clip){
   const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(identity));
   return Array.from(new Uint8Array(hash),byte=>byte.toString(16).padStart(2,'0')).join('');
 }
-function readWatchSaved(owner){
-  const rows=ls.get(watchSavedKey(owner),[]);
-  return Array.isArray(rows)?rows.filter(row=>row&&Number.isFinite(row.at)&&Number.isFinite(row.duration)&&
-    Array.isArray(row.clips)&&row.clips.length&&row.clips.every(clip=>Array.isArray(clip)&&typeof clip[0]==='string'&&
-      Number.isFinite(clip[1])&&clip[1]>=0&&Number.isSafeInteger(clip[2])&&clip[2]>0)):[];
-}
-function writeWatchSaved(owner,rows){localStorage.setItem(watchSavedKey(owner),JSON.stringify(rows))}
 const watchRecipeKey=clips=>JSON.stringify(clips);
+const watchSavedCloudKey=owner=>watchSavedKey(owner)+':cloud';
+const watchSavedPendingKey=owner=>watchSavedKey(owner)+':pending';
+let watchSavedSync;
+function validWatchSaved(rows){
+  return Array.isArray(rows)?rows.filter(row=>row&&Number.isFinite(row.at)&&Math.abs(row.at)<=8640000000000000&&
+    Number.isFinite(row.duration)&&row.duration>0&&Array.isArray(row.clips)&&row.clips.length&&
+    row.clips.every(clip=>Array.isArray(clip)&&typeof clip[0]==='string'&&Number.isFinite(clip[1])&&clip[1]>=0&&
+      Number.isSafeInteger(clip[2])&&clip[2]>0)):[];
+}
+function watchSavedState(data,legacy=[],changes=[]){
+  const rows=new Map(validWatchSaved(data?.rows).map(row=>[watchRecipeKey(row.clips),row]));
+  const removed=new Set(Array.isArray(data?.removed)?data.removed:[]);
+  for(const row of legacy){
+    const key=watchRecipeKey(row.clips);
+    if(!rows.has(key)&&!removed.has(key))rows.set(key,row);
+  }
+  for(const {key,row,copiedTo} of changes){
+    if(row){removed.delete(key);rows.set(key,row)}
+    else if(copiedTo){
+      const current=rows.get(key);
+      if(current)rows.set(key,{...current,copiedTo:[...new Set([...(current.copiedTo||[]),...copiedTo])]});
+    }else{rows.delete(key);removed.add(key)}
+  }
+  return {rows:[...rows.values()].sort((a,b)=>b.at-a.at),removed:[...removed]};
+}
+function readWatchSaved(owner){
+  return watchSavedState(ls.get(watchSavedCloudKey(owner),null),
+    validWatchSaved(ls.get(watchSavedKey(owner),[])),ls.get(watchSavedPendingKey(owner),[])).rows;
+}
+function writeWatchSaved(owner,rows,previous=readWatchSaved(owner)){
+  const before=new Map(previous.map(row=>[watchRecipeKey(row.clips),row]));
+  const next=new Map(rows.map(row=>[watchRecipeKey(row.clips),row]));
+  const changes=[];
+  for(const [key,row] of next){
+    const existing=before.get(key);
+    if(!existing)changes.push({id:crypto.randomUUID(),key,row});
+    else{
+      const copiedTo=(row.copiedTo||[]).filter(device=>!existing.copiedTo?.includes(device));
+      if(copiedTo.length)changes.push({id:crypto.randomUUID(),key,copiedTo});
+    }
+  }
+  for(const key of before.keys())if(!next.has(key))changes.push({id:crypto.randomUUID(),key});
+  if(!changes.length)return;
+  const key=watchSavedPendingKey(owner);
+  localStorage.setItem(key,JSON.stringify([...ls.get(key,[]),...changes]));
+  watchSavedAccountSync(owner);
+}
+function stopWatchSavedSync(){
+  watchSavedSync?.stop?.();
+  watchSavedSync=null;
+}
+function refreshSyncedWatchSaved(owner){
+  if(VIEW==='bonus-quiz'&&SWF_TAB==='folder')awRenderSavedCompilations(owner);
+  if(watchLive?.owner===owner)watchLive.refreshSaved?.();
+}
+function watchSavedCloudData(snapshot){
+  try{return JSON.parse(snapshot.data()?.value||'{}')}
+  catch{return {}}
+}
+function flushWatchSaved(sync){
+  if(watchSavedSync!==sync||sync.writing)return;
+  const {owner,ref}=sync;
+  const key=watchSavedPendingKey(owner);
+  const queued=ls.get(key,[]);
+  const legacy=validWatchSaved(ls.get(watchSavedKey(owner),[]));
+  if(!legacy.length&&!queued.length)return;
+  sync.writing=true;
+  void SY.fs.runTransaction(SY.db,async tx=>{
+    const snapshot=await tx.get(ref);
+    const next=watchSavedState(watchSavedCloudData(snapshot),legacy,queued);
+    tx.set(ref,{value:JSON.stringify(next)});
+    return next;
+  }).then(next=>{
+    if(watchSavedSync!==sync)return;
+    ls.set(watchSavedCloudKey(owner),next);
+    ls.del(watchSavedKey(owner));
+    const sent=new Set(queued.map(change=>change.id));
+    ls.set(key,ls.get(key,[]).filter(change=>!sent.has(change.id)));
+    sync.failed=false;
+  }).catch(()=>{sync.failed=true}).finally(()=>{
+    sync.writing=false;
+    if(watchSavedSync!==sync)return;
+    refreshSyncedWatchSaved(owner);
+    if(!sync.failed)flushWatchSaved(sync);
+  });
+}
+function watchSavedAccountSync(owner){
+  if(watchSavedSync?.owner===owner){flushWatchSaved(watchSavedSync);return watchSavedSync}
+  stopWatchSavedSync();
+  if(!owner||SY.user?.uid!==owner||SY.user.isAnonymous||!SY.db||!SY.fs?.onSnapshot||!SY.fs.runTransaction)return;
+  const ref=SY.fs.doc(SY.db,'users',owner,'privateSettings','watchCompilations');
+  const sync=watchSavedSync={owner,ref,loading:true};
+  sync.stop=SY.fs.onSnapshot(ref,{includeMetadataChanges:true},snapshot=>{
+    if(watchSavedSync!==sync||snapshot.metadata?.fromCache||snapshot.metadata?.hasPendingWrites)return;
+    const next=watchSavedCloudData(snapshot);
+    const changed=JSON.stringify(ls.get(watchSavedCloudKey(owner),null))!==JSON.stringify(next);
+    ls.set(watchSavedCloudKey(owner),next);
+    const loading=sync.loading;
+    sync.loading=false;sync.failed=false;
+    if(changed||loading)refreshSyncedWatchSaved(owner);
+  },()=>{
+    if(watchSavedSync!==sync)return;
+    sync.loading=false;sync.failed=true;refreshSyncedWatchSaved(owner);
+  });
+  flushWatchSaved(sync);
+  return sync;
+}
+window.addEventListener('online',()=>{if(watchSavedSync)flushWatchSaved(watchSavedSync)});
 function receiveWatchSave(session,request){
   if(!Number.isSafeInteger(request.id)||request.id<1)return;
   const {plan,at}=request;
@@ -18741,6 +18842,7 @@ function watchLivePlayer(session,room){
   const fileKeys=catalog.map(watchFileKey);
   const sourceByKey=new Map(fileKeys.map((key,source)=>[key,source]));
   let saved=readWatchSaved(session.owner);
+  watchSavedAccountSync(session.owner);
   const validPlan=plan=>Array.isArray(plan)&&plan.length>0&&plan.length<=catalog.length&&plan.every(clip=>
     Array.isArray(clip)&&Number.isInteger(clip[0])&&!!catalog[clip[0]]&&Number.isFinite(clip[1])&&clip[1]>=0&&
     Number.isSafeInteger(clip[2])&&clip[2]>0);
@@ -18934,7 +19036,7 @@ function watchLivePlayer(session,room){
     if(compilation!==compile){clearRestore();showMode(compile)}
   };
   const updateSaved=value=>{
-    try{writeWatchSaved(session.owner,value);saved=value;return true}
+    try{writeWatchSaved(session.owner,value,saved);saved=value;return true}
     catch{watchLiveStatus(session,'Could not save on this phone. Check browser storage.');return false}
   };
   let copyId=0,copyJob=null,requestedCopy=null;
@@ -18967,9 +19069,10 @@ function watchLivePlayer(session,room){
     const {key,timeout,explicit}=copyJob;
     clearTimeout(timeout);copyJob=null;
     if(result==='saved'){
+      const previous=saved;
       saved=saved.map(row=>watchRecipeKey(row.clips)===key?{...row,copiedTo:[...new Set([
         ...(Array.isArray(row.copiedTo)?row.copiedTo:[]),session.laptopId])]}:row);
-      try{writeWatchSaved(session.owner,saved)}catch{}
+      try{writeWatchSaved(session.owner,saved,previous)}catch{}
       if(explicit)copyStatus('Saved on this phone and your laptop. Open Saved to rewatch.','Saved on phone and laptop');
     }else if(explicit)copyStatus(result==='storage'
       ?'Saved on this phone. The laptop could not write to browser storage.'
@@ -19088,9 +19191,18 @@ function watchLivePlayer(session,room){
   session.dialog.querySelector('.watch-live-laptops').hidden=true;
   session.dialog.querySelector('[data-watch-code-fallback]').hidden=true;
   watchLiveStatus(session,'');
+  session.refreshSaved=()=>{if(watchLive===session){saved=readWatchSaved(session.owner);drawSaved()}};
   drawSaved();
   syncSavedToLaptop();
-  showMode(!!(session.compilation||room.startCompilation||plan));
+  const requested=session.requestedCompilation;
+  if(requested){
+    const restored=restorePlan(requested);
+    if(validPlan(restored)){plan=restored;showMode(true,true)}
+    else{
+      showMode(false);
+      watchLiveStatus(session,'This laptop is not sharing all the original videos for that compilation.');
+    }
+  }else showMode(!!(session.compilation||room.startCompilation||plan));
   let recovered=null;
   if(session.resume){
     const {clips,file,time,playing}=session.resume;
@@ -19332,17 +19444,18 @@ async function watchLiveWorkerReady(){
     controller.postMessage({type:'watch-live-ready'},[port.port2]);
   });
 }
-function watchLiveJoin(code='',discover=false,resume=null){
+function watchLiveJoin(code='',discover=false,resume=null,compilation=null){
   if(watchLive?.host&&!watchLive.failed){
     watchLiveExpand(watchLive);
     return;
   }
   if(!bonusQuizOwner())return;
   const session=watchLiveDialog(false,resume),form=session.dialog.querySelector('form'),input=form.querySelector('input'),submit=form.querySelector('button');
+  session.requestedCompilation=compilation;
   const laptops=session.dialog.querySelector('.watch-live-laptops');
   const fallback=session.dialog.querySelector('[data-watch-code-fallback]');
   input.value=code;
-  watchLiveStatus(session,'Use the same LockInLah account as the laptop.');
+  watchLiveStatus(session,compilation?'On your laptop, open Folder → Saved compilations and select Share saved compilations.':'Use the same LockInLah account as the laptop.');
   const join=async value=>{
     if(watchLive!==session||submit.disabled)return;
     if(!WATCH_CODE.test(value)){watchLiveStatus(session,'Enter the six-character code from the laptop.');return}
@@ -20468,7 +20581,10 @@ async function openSavedWatch(owner,row){
     let duration=0;
     for(const [key,clipStart,clipLength] of row.clips){
       const source=byKey.get(key);
-      if(!source)throw new Error('Source videos are missing. Reconnect the drive or sync the original folder in Settings.');
+      if(!source){
+        if(window.RTCPeerConnection){watchLiveJoin('',true,null,row);return}
+        throw new Error('The original videos are on another device. Reconnect the source folder to play this compilation.');
+      }
       rounds.push({...source,clipStart,clipLength,offset:duration});duration+=clipLength;
     }
     bonusQuiz.mode='compile';
@@ -20971,6 +21087,7 @@ function awRenderSavedCompilations(owner){
   awSavedThumbnailObserver?.disconnect();
   const rows=readWatchSaved(owner);
   panel.innerHTML=`<div class="mg-sec-h"><h3>Saved compilations</h3></div>
+    <p class="mut">Saved compilations sync to your account. To play files stored on another device, connect to that device with Live Watch.</p>
     <div class="row watch-saved-actions">
       ${rows.length?'<button type="button" class="chip" id="aw-share-saved">Share saved compilations</button>':''}
       <button type="button" class="chip" id="aw-connect-saved">Connect to another device</button>
@@ -20983,8 +21100,8 @@ function awRenderSavedCompilations(owner){
       <button type="button" class="btn" data-watch-open="${index}">Rewatch</button>
       <button type="button" class="chip" data-watch-remove="${index}">Remove</button></div></li>`;
     }).join('')}</ul>`:
-      '<p class="mut">Save a compilation from the player to rewatch it here.</p>'}
-    <p class="mut" role="status" id="watch-saved-status">${esc(bonusQuiz.error)}</p>`;
+      `<p class="mut">${watchSavedSync?.loading?'Loading saved compilations…':'Save a compilation from the player to rewatch it here.'}</p>`}
+    <p class="mut" role="status" id="watch-saved-status">${esc(bonusQuiz.error||(watchSavedSync?.failed?'Could not sync saved compilations. Check your connection and reopen Folder.':''))}</p>`;
   awSavedThumbnailObserver=awBindSavedThumbnails(panel,owner,rows);
   document.getElementById('aw-connect-saved').onclick=()=>watchLiveJoin('',true);
   const share=document.getElementById('aw-share-saved');
@@ -20993,7 +21110,7 @@ function awRenderSavedCompilations(owner){
   for(const button of app.querySelectorAll('[data-watch-remove]'))button.onclick=()=>{
     try{
       const index=Number(button.dataset.watchRemove);
-      writeWatchSaved(owner,rows.filter((_,i)=>i!==index));
+      writeWatchSaved(owner,rows.filter((_,i)=>i!==index),rows);
       ls.del(watchSavedThumbnailKey(owner,rows[index]));
       awRenderSavedCompilations(owner);
     }
@@ -21021,6 +21138,7 @@ function smartWatchPage(){
   awSmartContext=true;
   awWatchHostedSync();
   awWatchFavoriteSync(owner);
+  if(SWF_TAB==='folder')watchSavedAccountSync(owner);
   const playing=run?.bonusOwner===owner;
   const canWatch=!!AW.videoInput;
   if(SWF_TAB==='watch'&&!canWatch)SWF_TAB='link';
@@ -21316,7 +21434,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=148; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=149; // Keep in step with the app shell cache in sw.js.
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
 const UPD_AUTO_KEY='rq-auto-update-enabled';
 const updAutoOn=()=>ls.get(UPD_AUTO_KEY,false)===true;
@@ -32135,6 +32253,7 @@ function clearAppRegistrationWatch(){
 function handleGoogleSession(user){
   if(awHostSync&&awHostSync.owner!==user?.uid)awStopHostedSync();
   if(awFavoriteSync&&awFavoriteSync.owner!==user?.uid)awStopFavoriteSync();
+  if(watchSavedSync&&watchSavedSync.owner!==user?.uid)stopWatchSavedSync();
   if(awParkedEpisode&&awParkedEpisode.owner!==user?.uid)awClearParkedEpisode();
   if(mgOtherCloud&&mgOtherCloud.owner!==user?.uid)mgStopOtherSync();
   if(VIEW==='mic-remote'){SY.user=user;return}
@@ -32345,7 +32464,7 @@ async function syncDeleteAccount(){
   try{await au.reauthenticateWithPopup(user,new au.GoogleAuthProvider())}
   catch(e){syncStatus('Account not deleted: Google sign-in was cancelled.');return}
   syncStatus('Deleting your account…');
-  clearTimeout(SY.timer);syncStop();mgStopOtherSync();awStopHostedSync();awStopFavoriteSync();awClearParkedEpisode();watchLiveClose();
+  clearTimeout(SY.timer);syncStop();mgStopOtherSync();awStopHostedSync();awStopFavoriteSync();stopWatchSavedSync();awClearParkedEpisode();watchLiveClose();
   watchSceneJob?.controller?.abort();watchSceneJob=null;
   try{
     const docs=(await Promise.all(['kv','watchRooms','privateManga','privateSettings'].map(name=>fs.getDocs(fs.collection(db,'users',user.uid,name))))).flatMap(result=>result.docs);
