@@ -16081,7 +16081,7 @@ function awEpornerCatalogHTML(){
     ${awCatalogFeaturedHTML(!state.query&&state.items[0],'data-eporner-video="0"')}
     ${state.items.length?`<div class="mg-sec-h"><h3>${state.query?'Search results':'Videos'}</h3>
       <span class="mut" role="status">${state.items.length} videos loaded${state.loading?' · Loading more…':''}</span></div>`:''}
-    ${state.error||!state.items.length?`<p class="mut" role="status">${state.loading?'Loading videos…':state.error?'Could not load videos from Eporner.':state.page?'No videos found.':''}</p>`:''}
+    ${state.error||!state.items.length?`<p class="mut" role="status">${state.loading?'Loading videos…':state.error?'Could not load videos from Eporner.':state.page<state.totalPages?'No matches on this page.':state.page?'No videos found.':''}</p>`:''}
     ${awCatalogCardsHTML(state.items,AW.videoInput,index=>`data-eporner-video="${index}"`)}
     ${!state.loading&&(state.error||state.page<state.totalPages)?`<button type="button" class="chip" data-eporner-more>${state.error?'Retry':'Load more'}</button>`:''}
   </section>`;
@@ -16155,8 +16155,12 @@ async function awLoadEpornerCatalog(source){
         const tags=video.title+' '+(typeof video.keywords==='string'?video.keywords:'');
         const anime=/\b(?:hentai|anime)\b/i.test(tags);
         const otherAnimation=/\b(?:3[ -]?d|cgi|blender|sfm|source filmmaker|mmd|vrchat|animated|animation|cartoons?|rule[ -]?34)\b/i.test(tags);
-        const liveOr3D=/\b(?:3[ -]?d|cgi|blender|sfm|source filmmaker|mmd|vrchat|cosplay|live[ -]action|real[ -]life|real people)\b/i.test(tags);
-        if(state.category==='hentai'&&(!anime||liveOr3D))continue;
+        if(state.category==='hentai'){
+          // The generic hentai tag often appears on mixed-format uploads.
+          const animation=/\b(?:2[ -]?d|anime|hand[ -]drawn|animated|animation|cartoons?)\b/i.test(tags);
+          const mixedFormat=/\b(?:3[ -]?d|cgi|blender|sfm|source filmmaker|mmd|mikumikudance|vrchat|unreal engine|ai[ -](?:generated|video|animation|content)|cosplay(?:er|ing)?|live[ -]action|real[ -]life|real people|webcam|onlyfans|jav)\b/i.test(tags);
+          if(!anime||!animation||mixedFormat)continue;
+        }
         if(state.category==='live'&&(anime||otherAnimation))continue;
       }
       const url=AW_EPORNER+'embed/'+video.id+'/';
@@ -22052,7 +22056,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=161; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=162; // Keep in step with the app shell cache in sw.js.
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
 const UPD_AUTO_KEY='rq-auto-update-enabled';
 const updAutoOn=()=>ls.get(UPD_AUTO_KEY,false)===true;
