@@ -16009,6 +16009,7 @@ function awOfficialEmbed(url){
   return {src:origin+'/embed/'+id,watch:origin+'/view_video.php?viewkey='+id};
 }
 const AW_EPORNER='https://www.eporner.com/';
+const AW_BROWSE_SOURCES=[['hentaicity','HentaiCity'],['eporner','Eporner'],['jav','JAV (Eporner)']];
 const awEpornerCatalogs={eporner:{query:'',items:[],page:0},jav:{query:'',items:[],page:0}};
 function awEpornerImage(value){
   const url=awWebUrl(value);
@@ -16119,7 +16120,7 @@ async function awLoadEpornerCatalog(source){
       seen.add(url);
       const date=typeof video.added==='string'?video.added.slice(0,10):'';
       const uploaded=/^\d{4}-\d{2}-\d{2}$/.test(date)&&Number.isFinite(Date.parse(date))?date:'';
-      state.items.push({uploaded,title:video.title.trim().slice(0,160),url,image:awEpornerImage(video.default_thumb?.src),
+      state.items.push({source,uploaded,title:video.title.trim().slice(0,160),url,image:awEpornerImage(video.default_thumb?.src),
         duration:Number.isFinite(video.length_sec)&&video.length_sec>0?awFmt(video.length_sec):''});
     }
     state.manualMore=state.items.length===before;
@@ -17303,8 +17304,12 @@ function awFavoriteImage(value){
   const url=awWebUrl(value);
   return url?.protocol==='https:'&&!url.port&&/^cdn\d+\.images\.hentaicity\.com$/.test(url.hostname)?url.href:awEpornerImage(value);
 }
+function awFavoriteSource(item){
+  if(item.url.startsWith(AW_EPORNER))return item.source==='jav'?'jav':'eporner';
+  return 'hentaicity';
+}
 function awFavoriteRecord(item){
-  return {url:item.url,title:item.title.slice(0,160),duration:item.duration||'',
+  return {url:item.url,source:awFavoriteSource(item),title:item.title.slice(0,160),duration:item.duration||'',
     image:awFavoriteImage(item.image),uploaded:item.uploaded||'',folder:typeof item.folder==='string'?item.folder.slice(0,60):''};
 }
 function awFavorites(owner=bonusQuizOwner()){
@@ -17396,7 +17401,9 @@ function awVisibleLibraryRows(favorites){
   const history=AW.smartLibraryTab==='history',folder=AW.smartLibraryFolder||'';
   const query=(AW.smartLibraryQuery||'').trim().toLowerCase();
   const source=history?awWatchHistory():favorites;
-  let rows=source.filter(row=>(!query||row.title.toLowerCase().includes(query))&&
+  const provider=AW.smartLibrarySource||'all';
+  const rows=source.filter(row=>(provider==='all'||awFavoriteSource(row)===provider)&&
+    (!query||row.title.toLowerCase().includes(query))&&
     (history||!folder||(folder===':'?!row.folder:row.folder===folder)));
   if(!history&&AW.smartLibrarySort==='title')rows.sort((a,b)=>a.title.localeCompare(b.title));
   return rows;
@@ -17404,12 +17411,15 @@ function awVisibleLibraryRows(favorites){
 function awFavoriteLibraryHTML(favorites){
   const sync=awFavoriteSync,history=AW.smartLibraryTab==='history';
   const folders=awFavoriteFolders(),folder=AW.smartLibraryFolder||'';
-  const rows=awVisibleLibraryRows(favorites);
+  const rows=awVisibleLibraryRows(favorites),provider=AW.smartLibrarySource||'all';
   const choices=(selected,filter=false)=>`${filter?`<option value=""${!selected?' selected':''}>All folders</option>`:''}
     <option value="${filter?':':''}"${(filter?selected===':':!selected)?' selected':''}>${filter||selected?'Unfiled':'Move to folder'}</option>
     ${folders.map(name=>`<option value="${esc(name)}"${selected===name?' selected':''}>${esc(name)}</option>`).join('')}`;
   return `<section class="zone" id="aw-favorites">
     ${awLibraryTabs('aw-smart-library-tab',AW.smartLibraryTab,'Smart Watch Library views')}
+    <div class="set-tabs" role="tablist" aria-label="Video sources">${[['all','All'],...AW_BROWSE_SOURCES].map(([key,label])=>
+      `<button type="button" class="chip${key===provider?' on':''}" role="tab" aria-selected="${key===provider}" data-a="aw-smart-library-source" data-v="${key}">${label}</button>`).join('')}</div>
+    <div class="gap"></div>
     <div class="mg-sec-h"><h3>${history?'Watch history':'Favorite videos'}</h3><span class="mut">${rows.length}${history?' in history':' shown'}</span></div>
     <div class="aw-hc-filters"><input type="search" id="aw-library-search" aria-label="Search ${history?'history':'Library'}" placeholder="Search by title" value="${esc(AW.smartLibraryQuery||'')}">
       ${history?'':`<select id="aw-library-folder" aria-label="Filter by folder">${choices(folder,true)}</select>
@@ -17425,8 +17435,7 @@ function awFavoriteLibraryHTML(favorites){
             row.uploaded&&Number.isFinite(Date.parse(row.uploaded))?`<time class="mut" data-upload-date datetime="${esc(row.uploaded)}">${esc(awCatalogUploadDate(row.uploaded))}</time>`:'<time data-upload-date hidden></time>'}</button>
         ${history?'':`<div class="row">${folders.length?`<select data-aw-move-favorite="${esc(row.url)}" aria-label="Folder for ${esc(row.title)}">${choices(row.folder||'')}</select>`:''}
         <button type="button" class="chip aw-favorite-remove" data-a="aw-favorite-remove" data-v="${esc(row.url)}" aria-label="Remove ${esc(row.title)}">Remove</button></div>`}</div>`;
-    }).join('')}</div>`:`<p class="mut">${history?(query?'No matching videos.':'Played Browse videos appear here on this device.'):
-      sync?.loading?'Loading your Library…':source.length?'No matching videos.':'Add a video from Browse to rewatch it here.'}</p>`}
+    }).join('')}</div>`:`<p class="mut">${!history&&sync?.loading?'Loading your Library…':'No matching videos.'}</p>`}
     <p id="aw-favorite-status" class="mut" role="status">${sync?.failed?'Could not sync your Library. Your saved videos are still on this device.':''}</p></section>`;
 }
 function awBindFavoriteLibrary(){
@@ -17975,6 +17984,14 @@ function awAction(a,b){
   if((a==='aw-hc-load'||a==='aw-hc-more')&&awBrowsePageActive()){void awLoadHentaiCity(a==='aw-hc-more');return}
   if(a==='aw-smart-library-tab'&&VIEW==='bonus-quiz'&&SWF_TAB==='library'){
     AW.smartLibraryTab=v==='history'?'history':'library';AW.smartLibraryQuery='';awRefreshFavorites();return;
+  }
+  if(a==='aw-smart-library-source'&&VIEW==='bonus-quiz'&&SWF_TAB==='library'){
+    if(v==='all'||AW_BROWSE_SOURCES.some(([key])=>key===v)){
+      AW.smartLibrarySource=v;
+      awRefreshFavorites();
+      document.querySelector('[data-a="aw-smart-library-source"][aria-selected="true"]')?.focus({preventScroll:true});
+    }
+    return;
   }
   if(a==='aw-history-play'&&VIEW==='bonus-quiz'&&SWF_TAB==='library'){
     awOpenWatchVideo(awWatchHistory().find(row=>row.url===v));return;
@@ -21672,7 +21689,7 @@ function smartWatchPage(){
     const source=AW.browseSource||'hentaicity';
     const eporner=awEpornerCatalogs[source];
     app.innerHTML=`<div class="dashboard-head"><h2>Smart Watch Folder</h2></div>${tabs}<div class="aw-shell">
-      <select id="aw-browse-source" aria-label="Video source">${[['hentaicity','HentaiCity'],['eporner','Eporner'],['jav','JAV (Eporner)']].map(([key,label])=>
+      <select id="aw-browse-source" aria-label="Video source">${AW_BROWSE_SOURCES.map(([key,label])=>
         `<option value="${key}"${key===source?' selected':''}>${label}</option>`).join('')}</select>
       ${eporner?awEpornerCatalogHTML():awHentaiCityHTML()}</div>`;
     document.getElementById('aw-browse-source').onchange=event=>{
@@ -21993,7 +22010,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=158; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=159; // Keep in step with the app shell cache in sw.js.
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
 const UPD_AUTO_KEY='rq-auto-update-enabled';
 const updAutoOn=()=>ls.get(UPD_AUTO_KEY,false)===true;
