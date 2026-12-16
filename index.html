@@ -16344,6 +16344,7 @@ function awBindHostedSettings(section,reset){
   function refresh(){
     const config=awHostedConfig();
     endpoint.value=config?.endpoint||'';
+    endpoint.readOnly=!!config?.endpoint;
     token.value='';clear.hidden=!config;
     note.textContent=awHostSync?.loading?'Checking your account for a saved connection…':
       config?(awHostedAccountRef()&&!awHostSync?.failed?'Hosted downloader saved to your account.':'Hosted downloader saved for this browser.'):'';
@@ -16366,7 +16367,7 @@ function awBindHostedSettings(section,reset){
   form.addEventListener('aw-host-sync',refresh);
   form.onsubmit=event=>{
     event.preventDefault();
-    try{void save(awValidateHostedConfig({endpoint:endpoint.value.trim(),token:token.value.trim()}))}
+    try{void save(awValidateHostedConfig({endpoint:awHostedConfig()?.endpoint||endpoint.value.trim(),token:token.value.trim()}))}
     catch(error){note.textContent=error.message}
   };
   clear.onclick=()=>void save(null);
