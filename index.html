@@ -15721,27 +15721,40 @@ function awHentaiCityItems(page){
 async function awLoadHentaiCity(more=false){
   const previous=AW.hentaiCity;
   if(previous?.loading||(more&&!previous?.next))return;
-  const target=more?previous.next:AW_HENTAICITY_RECENT;
+  const target=more?previous.next:AW_HENTAICITY_HOME;
   const state=AW.hentaiCity={loading:true,items:previous?.items||[],next:previous?.next||'',error:''};
   smartWatchPage();
   try{
     const config=awHostedConfig();
-    let page;
-    try{
-      const response=await awBrowserResponse(target,AbortSignal.timeout(4000));
-      if(!awSiteUrl(response.url||AW_HENTAICITY_HOME,AW_HENTAICITY_HOME))throw new Error();
-      page=await awReadBrowserPage(response);
-    }catch{
+    let useHost=false;
+    async function readCatalog(url){
+      if(!useHost){
+        try{
+          const response=await awBrowserResponse(url,AbortSignal.timeout(4000));
+          if(!awSiteUrl(response.url||url,AW_HENTAICITY_HOME))throw new Error();
+          const page=await awReadBrowserPage(response);
+          const items=awHentaiCityItems(page);
+          if(items.length)return {page,items};
+        }catch{}
+        useHost=true;
+      }
       if(!config?.endpoint||!config.token)throw new Error('Connect the hosted downloader in Smart Watch Folder → Downloads to load this catalog.');
-      const result=await awHostedRequest(config,'/site-page',{url:target},AbortSignal.timeout(20000));
+      const result=await awHostedRequest(config,'/site-page',{url},AbortSignal.timeout(20000));
       if(typeof result?.html!=='string'||!awSiteUrl(result.url,AW_HENTAICITY_HOME))throw new Error('HentaiCity did not return a catalog page.');
-      page=awParsePage(result.html);
+      const page=awParsePage(result.html);
+      return {page,items:awHentaiCityItems(page)};
     }
-    const items=awHentaiCityItems(page);
-    if(!items.length)throw new Error('The provider page did not expose any playable listing links.');
+    let url=target;
+    let {page,items}=await readCatalog(url);
+    if(!items.length&&url===AW_HENTAICITY_HOME){
+      url=AW_HENTAICITY_RECENT;
+      ({page,items}=await readCatalog(url));
+    }
+    if(!items.length)throw new Error('HentaiCity returned a page without video listings. Try refreshing the catalog.');
     state.items=[...new Map([...(more?state.items:[]),...items].map(item=>[item.url,item])).values()];
-    const next=awSiteUrl(page.querySelector('a#nextpage[href],a[rel="next"][href],a.next[href]')?.getAttribute('href')||'',target);
-    state.next=next&&next!==target&&/^\/videos\/straight\/all-recent-\d+\.html$/.test(new URL(next).pathname)?next:'';
+    const next=awSiteUrl(page.querySelector('a#nextpage[href],a[rel="next"][href],a.next[href]')?.getAttribute('href')||'',url);
+    state.next=url===AW_HENTAICITY_HOME?AW_HENTAICITY_RECENT:
+      next&&next!==url&&/^\/videos\/straight\/all-recent-\d+\.html$/.test(new URL(next).pathname)?next:'';
   }catch(error){
     state.error=error.message==='The hosted downloader is unavailable for this source.'
       ?'Allow www.hentaicity.com in your hosted downloader to load this catalog.':error.message||'Could not load the HentaiCity catalog.';
