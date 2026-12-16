@@ -15739,7 +15739,7 @@ async function awLoadHentaiCity(more=false){
     {loading:true,items:[],pending:[],next:AW_HENTAICITY_HOME,error:''};
   awUpdateHentaiCityCatalog();
   try{
-    const config=awHostedConfig();
+    const config=await awHostedConfigReady();
     let useHost=false;
     async function readCatalog(url){
       if(!useHost){
@@ -15843,7 +15843,7 @@ async function awPlayHentaiCity(embed){
       const response=await awBrowserResponse(embed.src,AbortSignal.timeout(4000));
       html=await new Blob(await awReadLimited(response,2*1024*1024,'The player page was too large.')).text();
     }catch{
-      const config=awHostedConfig();
+      const config=await awHostedConfigReady();
       if(!config?.endpoint||!config.token)throw new Error('A hosted downloader connection is required.');
       const result=await awHostedRequest(config,'/site-page',{url:embed.src},AbortSignal.timeout(15000));
       if(!awSiteUrl(result?.url,embed.src)||typeof result?.html!=='string')throw new Error('The provider player page was unavailable.');
@@ -16253,40 +16253,115 @@ async function awSaveBrowserVideo(file,show){
   saveFile(file.filename,new Blob(chunks,{type:checked.type}),checked.type,'');
   return 'Download started. Check your browser downloads.';
 }
-const awHostKey=()=>'lil-video-host:'+(SY.user?.uid||'device');
+const awHostKey=(owner=SY.user?.uid||'device')=>'lil-video-host:'+owner;
+let awHostSync;
 function awHostedConfig(){
-  try{return JSON.parse(localStorage.getItem(awHostKey()))}catch{return null}
+  return ls.get(awHostKey(),null);
+}
+function awValidateHostedConfig(source){
+  const value=awDownloadUrl(source?.endpoint);
+  const address=value?new URL(value):null;
+  const local=location.hostname==='localhost'&&address?.hostname==='localhost';
+  if(!address||(!local&&address.protocol!=='https:')||address.hash||address.search)
+    throw new Error('Enter the hosted downloader’s HTTPS address.');
+  if(!/^[A-Za-z0-9._~+\/-]{32,}={0,2}$/.test(source?.token||''))
+    throw new Error('Enter the private access key.');
+  return {endpoint:address.href.replace(/\/+$/,''),token:source.token};
+}
+function awHostedAccountRef(){
+  const user=SY.user;
+  return ANIME_MANAGER&&user&&!user.isAnonymous&&SY.db&&SY.fs?.doc&&SY.fs.onSnapshot?
+    SY.fs.doc(SY.db,'users',user.uid,'privateSettings','hostedDownloader'):null;
+}
+function awStopHostedSync(){
+  awHostSync?.stop?.();
+  awHostSync=null;
+}
+function awWatchHostedSync(){
+  const ref=awHostedAccountRef();
+  const owner=SY.user?.uid;
+  if(!ref)return;
+  if(awHostSync?.owner===owner&&!awHostSync.failed)return awHostSync;
+  awStopHostedSync();
+  let ready;
+  const watch=awHostSync={owner,loading:true,ready:new Promise(resolve=>{ready=resolve})};
+  const current=()=>watch===awHostSync&&SY.user?.uid===owner;
+  const done=()=>{
+    if(!current())return;
+    watch.loading=false;
+    ready();
+    const form=document.getElementById('aw-host-form');
+    if(form&&!form.matches(':focus-within'))form.dispatchEvent(new Event('aw-host-sync'));
+  };
+  watch.stop=SY.fs.onSnapshot(ref,{includeMetadataChanges:true},async snapshot=>{
+    if(!current()||snapshot.metadata?.fromCache)return;
+    try{
+      if(snapshot.exists()){
+        const data=snapshot.data();
+        if(data?.version!==1)return;
+        if(data.config===null)ls.del(awHostKey(owner));
+        else ls.set(awHostKey(owner),awValidateHostedConfig(data.config));
+      }else if(!watch.seeding){
+        const local=awHostedConfig();
+        if(local){
+          const config=awValidateHostedConfig(local);
+          watch.seeding=true;
+          try{
+            await SY.fs.runTransaction(SY.db,async tx=>{
+              if(!(await tx.get(ref)).exists()&&current())tx.set(ref,{version:1,config});
+            });
+          }finally{watch.seeding=false}
+        }
+      }
+    }catch{watch.failed=true}
+    finally{done()}
+  },()=>{watch.failed=true;done()});
+  return watch;
+}
+async function awHostedConfigReady(){
+  const watch=awWatchHostedSync();
+  if(watch?.loading&&!awHostedConfig()){
+    let timeout;
+    await Promise.race([watch.ready,new Promise(resolve=>{timeout=setTimeout(resolve,5000)})]);
+    clearTimeout(timeout);
+  }
+  return awHostedConfig();
 }
 function awBindHostedSettings(section,reset){
   const form=section.querySelector('#aw-host-form');
   const endpoint=form.elements.endpoint,token=form.elements.token;
   const note=form.querySelector('[role="status"]');
   const clear=form.querySelector('button[type="button"]');
+  const submit=form.querySelector('button[type="submit"]');
   function refresh(){
     const config=awHostedConfig();
     endpoint.value=config?.endpoint||'';
     token.value='';clear.hidden=!config;
-    note.textContent=config?'Hosted downloader saved for this browser.':'';
+    note.textContent=awHostSync?.loading?'Checking your account for a saved connection…':
+      config?(awHostedAccountRef()&&!awHostSync?.failed?'Hosted downloader saved to your account.':'Hosted downloader saved for this browser.'):'';
   }
+  async function save(config){
+    const owner=SY.user?.uid,ref=awHostedAccountRef();
+    submit.disabled=clear.disabled=true;
+    try{
+      if(ref)await SY.fs.setDoc(ref,{version:1,config});
+      if(SY.user?.uid!==owner)return;
+      if(config)localStorage.setItem(awHostKey(),JSON.stringify(config));
+      else localStorage.removeItem(awHostKey());
+      reset();refresh();
+      if(!config)note.textContent=ref?'Connection cleared from your account.':'Connection cleared from this browser.';
+    }catch{note.textContent='Could not update the hosted downloader connection. Check your connection and try again.'}
+    finally{submit.disabled=clear.disabled=false}
+  }
+  awWatchHostedSync();
   refresh();
+  form.addEventListener('aw-host-sync',refresh);
   form.onsubmit=event=>{
     event.preventDefault();
-    const value=awDownloadUrl(endpoint.value.trim());
-    const address=value?new URL(value):null;
-    const key=token.value.trim();
-    const local=location.hostname==='localhost'&&address?.hostname==='localhost';
-    if(!address||(!local&&address.protocol!=='https:')||address.hash||address.search){
-      note.textContent='Enter the hosted downloader’s HTTPS address.';return;
-    }
-    if(!/^[A-Za-z0-9._~+\/-]{32,}={0,2}$/.test(key)){note.textContent='Enter the private access key.';return}
-    try{localStorage.setItem(awHostKey(),JSON.stringify({endpoint:address.href.replace(/\/+$/,''),token:key}))}
-    catch{note.textContent='This browser could not save the hosted downloader.';return}
-    reset();refresh();
+    try{void save(awValidateHostedConfig({endpoint:endpoint.value.trim(),token:token.value.trim()}))}
+    catch(error){note.textContent=error.message}
   };
-  clear.onclick=()=>{
-    try{localStorage.removeItem(awHostKey())}catch{}
-    reset();refresh();
-  };
+  clear.onclick=()=>void save(null);
 }
 async function awHostedRequest(config,path,body,signal){
   let response;
@@ -16387,7 +16462,7 @@ function awBindDownloadForm(form){
     show('Checking the link…');
     let waiting;
     try{
-      const config=awHostedConfig();
+      const config=await awHostedConfigReady();
       const quickFallback=config&&new URL(url).origin!==location.origin;
       const browserSignal=AbortSignal.any([request.signal,AbortSignal.timeout(quickFallback?3000:15000)]);
       const stream=field.hidden&&awHentaiCityMediaUrl(AW.streamUrl);
@@ -16671,6 +16746,7 @@ function animeWatchPage(){
   let catalogItems;
 
   VIEW='anime-watch';
+  awWatchHostedSync();
   if(AW.streamOwner&&AW.streamOwner!==awPrivateStreamKey()){
     ++AW.episodeRequest;awResetPlayback();AW.eps=[];AW.curEp=null;AW.epErr='';AW.streamOwner='';
     if(AW.sel?.privateOwner)AW.sel=null;
@@ -20302,6 +20378,7 @@ function smartWatchPage(){
     AW.ytId='';AW.ytList='';
   }
   VIEW='bonus-quiz';
+  awWatchHostedSync();
   const playing=run?.bonusOwner===owner;
   const tabs=playing?'':`<div class="set-tabs" role="tablist" aria-label="Smart Watch Folder">${[['watch','Watch'],['link','Play link'],['saved','Saved'],['downloads','Downloads']].map(([k,l])=>`<button type="button" class="chip${SWF_TAB===k?' on':''}" role="tab" aria-selected="${SWF_TAB===k}" data-a="swf-tab" data-v="${k}">${l}</button>`).join('')}</div><div class="gap"></div>`;
   if(!playing&&SWF_TAB==='link'){
@@ -31406,6 +31483,7 @@ function clearAppRegistrationWatch(){
   AUTH_SCREEN.unsub=null;
 }
 function handleGoogleSession(user){
+  if(awHostSync&&awHostSync.owner!==user?.uid)awStopHostedSync();
   if(mgOtherCloud&&mgOtherCloud.owner!==user?.uid)mgStopOtherSync();
   if(VIEW==='mic-remote'){SY.user=user;return}
   offlineAppSession=false;
@@ -31615,10 +31693,10 @@ async function syncDeleteAccount(){
   try{await au.reauthenticateWithPopup(user,new au.GoogleAuthProvider())}
   catch(e){syncStatus('Account not deleted: Google sign-in was cancelled.');return}
   syncStatus('Deleting your account…');
-  clearTimeout(SY.timer);syncStop();mgStopOtherSync();watchLiveClose();
+  clearTimeout(SY.timer);syncStop();mgStopOtherSync();awStopHostedSync();watchLiveClose();
   watchSceneJob?.controller?.abort();watchSceneJob=null;
   try{
-    const docs=(await Promise.all(['kv','watchRooms','privateManga'].map(name=>fs.getDocs(fs.collection(db,'users',user.uid,name))))).flatMap(result=>result.docs);
+    const docs=(await Promise.all(['kv','watchRooms','privateManga','privateSettings'].map(name=>fs.getDocs(fs.collection(db,'users',user.uid,name))))).flatMap(result=>result.docs);
     for(let i=0;i<docs.length;i+=400){const b=fs.writeBatch(db);docs.slice(i,i+400).forEach(d=>b.delete(d.ref));await b.commit()}
     await fs.deleteDoc(fs.doc(db,'sprintLeaderboard',user.uid)).catch(()=>{});
     await fs.deleteDoc(fs.doc(db,'animeLeaderboard',user.uid)).catch(()=>{});
@@ -31716,6 +31794,7 @@ async function adminCheck(){
   }
   if(VIEW==='settings')settings();
   if(ANIME_MANAGER){
+    awWatchHostedSync();
     mgWatchOtherSync();
     updateNavigation();
     if(VIEW==='games')gamesPage();
@@ -32315,7 +32394,7 @@ window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();app
 window.addEventListener('appinstalled',()=>{appInstall.prompt=null;document.querySelectorAll('[data-a="install-app"]').forEach(button=>button.remove())});
 window.addEventListener('online',()=>{
   if(offlineAppSession&&AUTH_SCREEN.user){checkAppRegistration(AUTH_SCREEN.user);return}
-  if(SY.user){mgWatchOtherSync();syncPush()}
+  if(SY.user){awWatchHostedSync();mgWatchOtherSync();syncPush()}
 });
 if(appCanInstall()){
   appInstall.worker=navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(()=>null);
