@@ -1768,6 +1768,17 @@ body.chat-open #menufab:not(.open){z-index:40}
 .aw-episode-options h3,.media-directory h3,.media-directory p{margin:0}
 .aw-episode-options summary{cursor:pointer;margin-bottom:6px}
 .aw-shell #aw-playback-status{margin:0}
+.aw-watch-title{margin:14px 0 0;line-height:1.35;overflow-wrap:anywhere}
+.aw-watch-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;margin-top:12px}
+.aw-watch-navigation{display:flex;gap:8px;margin-inline-end:auto}
+.aw-watch-navigation .chip{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px}
+.aw-watch-navigation svg{width:16px;height:16px;flex:none}
+.aw-watch-actions .aw-float-button{margin:0}
+@media(max-width:480px){
+  .aw-watch-navigation{flex:1 0 100%;margin-inline-end:0}
+  .aw-watch-navigation .chip{flex:1;min-width:0}
+}
+
 .aw-watch-loading{color:#fff;background:rgba(10,11,15,.76);display:grid;place-content:center;justify-items:center;gap:10px;text-align:center;pointer-events:none}
 .aw-watch-loading[hidden]{display:none}
 #aw-link-player>.aw-watch-loading{position:absolute;inset:0;z-index:1}
@@ -21776,13 +21787,15 @@ function smartWatchPage(){
     app.innerHTML=`<div class="dashboard-head"><h2>Smart Watch Folder</h2></div>${tabs}<div class="aw-shell">
       <section class="zone">
         ${awPlaybackStatusHTML()}${awWatchIsLoading()&&!AW.streamUrl?awWatchLoadingHTML(true):awPlayerHTML()}
-        ${['episode','embed'].includes(AW.streamMode)&&AW.streamUrl?`<button type="button" class="chip aw-float-button" id="aw-link-float" aria-controls="aw-link-player" aria-pressed="false">Floating player</button>`:''}
-        ${AW.streamMode!=='episode'||!AW.streamUrl?`<div class="row">
-          <button type="button" class="chip" id="aw-watch-previous" data-a="aw-watch-select" disabled>Previous video</button>
-          <button type="button" class="chip" id="aw-watch-next" data-a="aw-watch-select" disabled>Next video</button>
-        </div>`:''}
-        ${awFavoriteButton()}
-        ${AW.streamUrl.startsWith(AW_EPORNER)?`<a class="chip" href="${esc(AW.streamUrl)}" target="_blank" rel="noopener noreferrer">Open Eporner player</a>`:''}
+        ${AW.streamMode==='embed'&&awBrowseSelection()?.title?`<h3 class="aw-watch-title">${esc(awBrowseSelection().title)}</h3>`:''}
+        <div class="aw-watch-actions">
+          ${AW.streamMode!=='episode'||!AW.streamUrl?`<div class="aw-watch-navigation" role="group" aria-label="Video navigation">
+            <button type="button" class="chip" id="aw-watch-previous" data-a="aw-watch-select" aria-label="Previous video" disabled>${MUSIC_IC.prev}<span>Previous</span></button>
+            <button type="button" class="chip" id="aw-watch-next" data-a="aw-watch-select" aria-label="Next video" disabled><span>Next</span>${MUSIC_IC.next}</button>
+          </div>`:''}
+          ${awFavoriteButton()}
+          ${['episode','embed'].includes(AW.streamMode)&&AW.streamUrl?`<button type="button" class="chip aw-float-button" id="aw-link-float" aria-controls="aw-link-player" aria-pressed="false">Floating player</button>`:''}
+        </div>
         ${downloadSource?`<details class="aw-more" id="aw-link-download"><summary>Download video</summary>${awDownloadFormHTML(downloadSource)}</details>`:''}
       </section>
       <div id="aw-watch-episodes">${awWatchEpisodesHTML()}</div>
@@ -22069,7 +22082,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=163; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=164; // Keep in step with the app shell cache in sw.js.
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
 const UPD_AUTO_KEY='rq-auto-update-enabled';
 const updAutoOn=()=>ls.get(UPD_AUTO_KEY,false)===true;
