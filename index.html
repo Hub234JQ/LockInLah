@@ -15058,7 +15058,7 @@ async function awPushAniList(mediaId,progress,status){
 }
 function awResetPlayback(){
   ++AW.playRequest;
-  AW.streamUrl='';AW.sources=[];AW.playErr='';AW.curEp=null;AW.providerWatch='';
+  AW.streamUrl='';AW.sources=[];AW.playErr='';AW.playRetry=false;AW.curEp=null;AW.providerWatch='';
   if(AW.localUrl){URL.revokeObjectURL(AW.localUrl);AW.localUrl=''}
 }
 async function awLicensedEpisodes(item){
@@ -15652,8 +15652,10 @@ function awLoadHls(){
     document.head.append(script);
   });
 }
-function awSetPlaybackStatus(message){
-  AW.playErr=message;
+function awSetPlaybackStatus(message,retry=false){
+  AW.playErr=message;AW.playRetry=retry;
+  const button=document.getElementById('aw-playback-retry');
+  if(button)button.hidden=!retry;
   const status=document.getElementById('aw-playback-status');
   if(status){status.textContent=message;status.hidden=!message}
 }
@@ -15685,7 +15687,7 @@ function awRenderEpisodePlayer(){
   });
   state.observer.observe(app,{childList:true});
   awBindLinkPlayer(state);
-  const status=message=>{if(awEpisodePlayer===state)awSetPlaybackStatus(message)};
+  const status=(message,retry)=>{if(awEpisodePlayer===state)awSetPlaybackStatus(message,retry)};
   async function next(){
     if(awEpisodePlayer!==state)return;
     const source=options[++state.index],index=state.index;
@@ -15694,8 +15696,8 @@ function awRenderEpisodePlayer(){
     const previous=state.hls;state.hls=null;previous?.destroy();
     if(!source){
       awSetStreamQualities(state,[]);
-      status(awLinkPageActive()?'This video could not play. Choose another title.'
-        :'This source could not play here. Try another link or open it on the original site.');
+      status(awLinkPageActive()?'The stream could not start. Retry to request a fresh stream.'
+        :'This source could not play here. Try another link or open it on the original site.',awLinkPageActive());
       return;
     }
     const hls=source.hls||/\.m3u8(?:[?#]|$)/i.test(source.url);
@@ -16037,6 +16039,7 @@ async function awPlayHentaiCity(embed){
     AW.streamMode='embed';
     AW.streamUrl=embed.src;
     AW.playErr='Direct playback was unavailable. Try the provider player below.';
+    AW.playRetry=inSmartWatch;
   }
   awRedrawPlayback();
 }
@@ -16793,7 +16796,7 @@ function awVideoForm(){
     <button type="submit" class="btn">Play link</button>
   </form>`;
 }
-const awPlaybackStatusHTML=()=>`<p id="aw-playback-status" class="mut" role="status"${AW.playErr?'':' hidden'}>${esc(AW.playErr)}</p>`;
+const awPlaybackStatusHTML=()=>`<p id="aw-playback-status" class="mut" role="status"${AW.playErr?'':' hidden'}>${esc(AW.playErr)}</p>${awLinkPageActive()?`<button id="aw-playback-retry" type="button" class="chip" data-a="aw-hc-retry"${AW.playRetry?'':' hidden'}>Retry playback</button>`:''}`;
 const awLocalVideoHTML=()=>`<button type="button" class="chip" id="aw-choose-video">Open video file</button><input id="aw-local-video" type="file" accept="video/mp4,video/webm,.mp4,.webm" hidden>`;
 function awBindVideoForm(){
   const form=document.getElementById('aw-video-form');
@@ -17017,6 +17020,7 @@ function awAction(a,b){
     return;
   }
   if((a==='aw-hc-load'||a==='aw-hc-more')&&awLinkPageActive()){void awLoadHentaiCity(a==='aw-hc-more');return}
+  if(a==='aw-hc-retry'&&awLinkPageActive()&&AW.playRetry){awPlayVideoInput(AW.videoInput);return}
   if(a==='aw-hc-play'&&awLinkPageActive()){
     const item=AW.hentaiCity?.items[Number(v)];
     if(item){awPlayVideoInput(item.url);window.scrollTo({top:0,behavior:'smooth'})}
