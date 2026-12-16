@@ -17191,7 +17191,8 @@ function animeWatchPage(){
     awBindVideoForm();
     return;
   }
-  const tabs=[['full','Watch'],['catalog','Browse'],['library','Library'],['history','History'],['streams','Settings']];
+  const canWatch=!!AW.watch&&!!AW.ytId;
+  const tabs=[['catalog','Browse'],...(canWatch?[['full','Watch']]:[]),['library','Library'],['history','History'],['streams','Settings']];
   if(!tabs.some(([id])=>id===AW.tab))AW.tab='catalog';
   let body='';
   if(AW.tab==='streams'){
@@ -17297,6 +17298,7 @@ function awAction(a,b){
     SWF_TAB='watch';
     smartWatchPage();
     AW.videoInput=source;
+    SWF_TAB='watch';
     smartWatchPage();
     const panel=document.getElementById('aw-link-download');
     if(panel){panel.open=true;panel.scrollIntoView({block:'nearest'})}
@@ -20730,7 +20732,7 @@ function awRenderSavedCompilations(owner){
     catch{app.querySelector('#watch-saved-status').textContent='Could not remove this compilation.'}
   };
 }
-let SWF_TAB='folder',awBrowseScroll=0;
+let SWF_TAB='link',awBrowseScroll=0;
 window.addEventListener('scroll',()=>{if(awBrowsePageActive()&&document.getElementById('aw-hc-catalog'))awBrowseScroll=window.scrollY},{passive:true});
 function smartWatchPage(){
   stopBonusClip();
@@ -20751,7 +20753,9 @@ function smartWatchPage(){
   awWatchHostedSync();
   awWatchFavoriteSync(owner);
   const playing=run?.bonusOwner===owner;
-  const tabs=playing?'':`<div class="set-tabs" role="tablist" aria-label="Smart Watch Folder">${[['folder','Folder'],['link','Browse'],['watch','Watch'],['library','Library'],['downloads','Settings']].map(([k,l])=>`<button type="button" class="chip${SWF_TAB===k?' on':''}" role="tab" aria-selected="${SWF_TAB===k}" data-a="swf-tab" data-v="${k}">${l}</button>`).join('')}</div><div class="gap"></div>`;
+  const canWatch=!!AW.videoInput;
+  if(SWF_TAB==='watch'&&!canWatch)SWF_TAB='link';
+  const tabs=playing?'':`<div class="set-tabs" role="tablist" aria-label="Smart Watch Folder">${[['link','Browse'],...(canWatch?[['watch','Watch']]:[]),['folder','Folder'],['library','Library'],['downloads','Settings']].map(([k,l])=>`<button type="button" class="chip${SWF_TAB===k?' on':''}" role="tab" aria-selected="${SWF_TAB===k}" data-a="swf-tab" data-v="${k}">${l}</button>`).join('')}</div><div class="gap"></div>`;
   if(!playing&&SWF_TAB==='link'){
     app.innerHTML=`<div class="dashboard-head"><h2>Smart Watch Folder</h2></div>${tabs}<div class="aw-shell">${awHentaiCityHTML()}</div>`;
     awBindHentaiCityCatalog();
@@ -20763,10 +20767,10 @@ function smartWatchPage(){
     awRememberWatch();
     const downloadSource=awDownloadUrl(AW.providerWatch||AW.videoInput);
     app.innerHTML=`<div class="dashboard-head"><h2>Smart Watch Folder</h2></div>${tabs}<div class="aw-shell">
-      ${AW.videoInput?`<section class="zone">
+      <section class="zone">
         ${awPlaybackStatusHTML()}${awPlayerHTML()}${awFavoriteButton()}
         ${downloadSource?`<details class="aw-more" id="aw-link-download"><summary>Download video</summary>${awDownloadFormHTML(downloadSource)}</details>`:''}
-      </section>`:`<section class="zone"><p class="mut">Choose a video from Browse or Library.</p><button type="button" class="btn" data-a="swf-tab" data-v="link">Browse videos</button></section>`}
+      </section>
       <div id="aw-watch-episodes">${awWatchEpisodesHTML()}</div>
     </div>`;
     awBindVideoForm();
@@ -21037,7 +21041,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=142; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=143; // Keep in step with the app shell cache in sw.js.
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
 const UPD_AUTO_KEY='rq-auto-update-enabled';
 const updAutoOn=()=>ls.get(UPD_AUTO_KEY,false)===true;
