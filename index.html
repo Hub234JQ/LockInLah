@@ -15740,7 +15740,7 @@ function awHentaiCityHTML(){
   return `<section class="zone">
     <button type="button" class="chip" data-a="aw-hc-load"${state?.loading?' disabled':''}>${state?.loading?'Loading HentaiCity…':state?.items.length?'Refresh HentaiCity':'Browse HentaiCity'}</button>
     ${state?.error?`<p class="mut" role="status">${esc(state.error)}</p>`:''}
-    ${state?.items.length?`<div class="aw-eps">${state.items.map((item,index)=>`<button type="button" class="chip" data-a="aw-hc-play" data-v="${index}" aria-pressed="${item.url===AW.streamUrl}">${esc(item.title)}</button>`).join('')}</div>`:''}
+    ${state?.items.length?`<div class="aw-eps">${state.items.map((item,index)=>`<button type="button" class="chip" data-a="aw-hc-play" data-v="${index}" aria-pressed="${item.url===awOfficialEmbed(awWebUrl(AW.videoInput))?.src}">${esc(item.title)}</button>`).join('')}</div>`:''}
   </section>`;
 }
 function awProviderPage(url){
@@ -15751,12 +15751,45 @@ function awProviderPage(url){
     return {name:'FANZA',url:url.href,message:'FANZA playback uses its own player and depends on regional availability.'};
   return null;
 }
+async function awPlayHentaiCity(embed){
+  const request=AW.playRequest;
+  AW.streamMode='episode';
+  AW.playErr='Loading the provider stream…';
+  animeWatchPage();
+  try{
+    let html;
+    try{
+      const response=await awBrowserResponse(embed.src,AbortSignal.timeout(4000));
+      html=await new Blob(await awReadLimited(response,2*1024*1024,'The player page was too large.')).text();
+    }catch{
+      const config=awHostedConfig();
+      if(!config?.endpoint||!config.token)throw new Error('A hosted downloader connection is required.');
+      const result=await awHostedRequest(config,'/site-page',{url:embed.src},AbortSignal.timeout(15000));
+      if(!awSiteUrl(result?.url,embed.src)||typeof result?.html!=='string')throw new Error('The provider player page was unavailable.');
+      html=result.html;
+    }
+    const match=html.match(/\bfile:\s*("(?:[^"\\]|\\.)*")/);
+    const stream=match&&awWebUrl(JSON.parse(match[1]));
+    if(stream?.protocol!=='https:'||stream.port||stream.hostname!=='hls.hentaicity.com'||!stream.pathname.endsWith('.m3u8'))
+      throw new Error('No supported playlist was published.');
+    if(request!==AW.playRequest||VIEW!=='anime-watch')return;
+    AW.streamUrl=stream.href;
+    AW.playErr='';
+  }catch{
+    if(request!==AW.playRequest||VIEW!=='anime-watch')return;
+    AW.streamMode='embed';
+    AW.streamUrl=embed.src;
+    AW.playErr='Direct playback was unavailable. Try the provider player below.';
+  }
+  animeWatchPage();
+}
 function awPlayVideoInput(value){
   AW.videoInput=value;
   const yt=awYouTube(value);
   const url=awWebUrl(value);
   const embed=awOfficialEmbed(url);
   awResetPlayback();
+  if(embed?.src.startsWith(AW_HENTAICITY_HOME+'embed/'))return void awPlayHentaiCity(embed);
   if(yt){
     AW.ytId=yt.id;AW.ytList=yt.playlist;AW.streamMode='yt';
   }else if(embed){
