@@ -1768,22 +1768,23 @@ body.chat-open #menufab:not(.open){z-index:40}
 .aw-episode-options h3,.media-directory h3,.media-directory p{margin:0}
 .aw-episode-options summary{cursor:pointer;margin-bottom:6px}
 .aw-shell #aw-playback-status{margin:0}
-.aw-library-folders{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr));gap:10px;margin-block:10px 18px}
-.aw-folder-card{display:flex;align-items:center;gap:6px;min-height:58px;padding:6px 8px 6px 10px;border-radius:12px;border:1px solid var(--line);background:var(--card,var(--bg));transition:border-color .15s,background .15s}
+.aw-library-folders{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:10px;margin-block:10px 18px}
+.aw-folder-card{display:flex;flex-direction:column;align-items:stretch;gap:8px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card,var(--bg));transition:border-color .15s,background .15s;min-width:0}
 .aw-folder-card:hover{border-color:color-mix(in srgb,var(--co) 55%,var(--line))}
-.aw-folder-main{display:flex;align-items:center;gap:10px;flex:1;min-width:0;padding:4px 2px;border:0;background:none;color:inherit;font:inherit;text-align:start;cursor:pointer}
-.aw-folder-main svg{width:22px;height:22px;flex:none;color:var(--co)}
-.aw-folder-main span,.aw-folder-main b{display:block;min-width:0;overflow-wrap:anywhere}
-.aw-folder-main b{font-size:14px;line-height:1.25}
-.aw-folder-main small{display:block;margin-top:2px;font-size:12px}
-.aw-folder-acts{display:flex;align-items:center;gap:4px;flex:none}
-.aw-folder-act{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;padding:0;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--mut);font:inherit;font-size:13px;cursor:pointer}
+.aw-folder-main{display:flex;align-items:center;gap:10px;width:100%;min-width:0;padding:2px 0;border:0;background:none;color:inherit;font:inherit;text-align:start;cursor:pointer}
+.aw-folder-main svg{display:block;width:22px;height:22px;flex:none;color:var(--co)}
+.aw-folder-main>span{display:block;flex:1;min-width:0}
+.aw-folder-main b{display:block;font-size:14.5px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.aw-folder-main small{display:block;margin-top:2px;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.aw-folder-acts{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding-top:8px;border-top:1px solid color-mix(in srgb,var(--line) 75%,transparent)}
+.aw-folder-act{display:inline-flex;align-items:center;justify-content:center;width:100%;min-width:32px;height:32px;padding:0;line-height:0;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--mut);font:inherit;cursor:pointer}
+.aw-library-path-acts .aw-folder-act{width:32px;flex:none}
 .aw-folder-act:hover{border-color:var(--co);color:var(--fg);background:color-mix(in srgb,var(--co) 10%,transparent)}
 .aw-folder-act.bad:hover{border-color:var(--bad,#e5534b);color:var(--bad,#e5534b);background:color-mix(in srgb,var(--bad,#e5534b) 10%,transparent)}
-.aw-folder-act svg{width:15px;height:15px}
+.aw-folder-act svg{display:block;width:15px;height:15px;margin:0;flex:none}
 .aw-library-folder.chip{display:flex;align-items:center;gap:10px;min-height:56px;text-align:start}
-.aw-library-folder svg{width:22px;height:22px;flex:none}
-.aw-library-folder span,.aw-library-folder b{min-width:0;overflow-wrap:anywhere}
+.aw-library-folder svg{display:block;width:22px;height:22px;flex:none}
+.aw-library-folder span,.aw-library-folder b{min-width:0;overflow-wrap:break-word}
 .aw-library-folder small{display:block;margin-top:2px}
 .aw-folder-library:not(.aw-library-moving) .aw-library-move-only{display:none}
 .aw-folder-library:not(.aw-library-moving) .aw-library-folders:not(:has(.aw-folder-card:not(.aw-library-move-only),.aw-library-folder:not(.aw-library-move-only))){display:none}
@@ -1796,14 +1797,15 @@ body.chat-open #menufab:not(.open){z-index:40}
 .aw-library-path button{max-width:100%;overflow-wrap:anywhere}
 .aw-library-path-acts{display:inline-flex;align-items:center;gap:6px;margin-inline-start:auto;flex-wrap:wrap}
 .aw-lib-toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0 12px}
-.aw-lib-toolbar .chip{display:inline-flex;align-items:center;gap:6px;border-radius:10px}
-.aw-lib-toolbar .chip svg{width:15px;height:15px}
+.aw-lib-toolbar .chip{display:inline-flex;align-items:center;justify-content:center;gap:6px;border-radius:10px;line-height:1}
+.aw-lib-toolbar .chip svg{display:block;width:15px;height:15px;flex:none}
 .aw-lib-selbar{position:sticky;top:6px;z-index:4;display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 12px;margin:0 0 12px;border-radius:12px;border:1px solid var(--co);background:var(--card,var(--bg));box-shadow:0 6px 20px rgba(0,0,0,.22)}
 .aw-lib-selbar b{margin-inline-end:auto;font-size:14px}
-.aw-lib-selbar .chip,.aw-lib-selbar .btn{border-radius:10px;min-height:36px;padding:6px 12px}
+.aw-lib-selbar .chip,.aw-lib-selbar .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border-radius:10px;min-height:36px;padding:6px 12px;line-height:1}
+.aw-lib-selbar svg{display:block;width:15px;height:15px;flex:none}
 .aw-card-acts{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-.aw-card-acts .chip{display:inline-flex;align-items:center;gap:5px;border-radius:10px;min-height:32px;padding:4px 10px;font-size:12.5px}
-.aw-card-acts .chip svg{width:14px;height:14px}
+.aw-card-acts .chip{display:inline-flex;align-items:center;justify-content:center;gap:5px;border-radius:10px;min-height:32px;padding:4px 10px;font-size:12.5px;line-height:1}
+.aw-card-acts .chip svg{display:block;width:14px;height:14px;flex:none}
 .aw-sel-card{position:relative}
 .aw-sel-card.is-sel .aw-fa-card{border-color:var(--co);box-shadow:0 0 0 2px color-mix(in srgb,var(--co) 35%,transparent)}
 .aw-sel-badge{position:absolute;top:8px;left:8px;z-index:2;width:24px;height:24px;border-radius:8px;border:2px solid #fff;background:rgba(15,18,28,.72);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;pointer-events:none}
@@ -1824,7 +1826,8 @@ body.chat-open #menufab:not(.open){z-index:40}
 @media(max-width:600px){
   .aw-library-folders{grid-template-columns:1fr}
   .aw-library-path-acts{margin-inline-start:0;width:100%}
-  .aw-folder-act{width:34px;height:34px}
+  .aw-folder-act{height:36px}
+  .aw-library-path-acts .aw-folder-act{width:36px;height:36px}
 }
 .aw-library-tabs{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin-bottom:14px}
 .aw-library-tabs>.set-tabs{display:flex;width:fit-content;margin:0;overflow-x:auto}
@@ -17954,6 +17957,8 @@ function awLibraryFolderTrail(folders,id){
   }
   return trail;
 }
+const AW_IC_PLUS='<svg class="svi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
+const AW_IC_MOVE='<svg class="svi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg>';
 function awLibraryFolderPath(folders,folder,action){
   if(!folder)return '';
   const current=folders.get(folder);
@@ -17964,9 +17969,9 @@ function awLibraryFolderPath(folders,folder,action){
     ${trail.map(item=>`<span aria-hidden="true">›</span>${item.id===folder?`<b aria-current="page">${esc(item.name)}</b>`:
       `<button type="button" class="chip" data-a="${action}" data-v="${esc(item.id)}">${esc(item.name)}</button>`}`).join('')}
     <span class="aw-library-path-acts">
-      <button type="button" class="aw-folder-act" data-aw-folder-act="sub" data-aw-fid="${esc(folder)}" title="New subfolder" aria-label="New subfolder">＋</button>
+      <button type="button" class="aw-folder-act" data-aw-folder-act="sub" data-aw-fid="${esc(folder)}" title="New subfolder" aria-label="New subfolder">${AW_IC_PLUS}</button>
       <button type="button" class="aw-folder-act" data-aw-folder-act="rename" data-aw-fid="${esc(folder)}" title="Rename folder" aria-label="Rename folder">${ic('pencil')}</button>
-      <button type="button" class="aw-folder-act" data-aw-folder-act="move" data-aw-fid="${esc(folder)}" title="Move folder" aria-label="Move folder">↗</button>
+      <button type="button" class="aw-folder-act" data-aw-folder-act="move" data-aw-fid="${esc(folder)}" title="Move folder" aria-label="Move folder">${AW_IC_MOVE}</button>
       <button type="button" class="aw-folder-act bad" data-aw-folder-act="delete" data-aw-fid="${esc(folder)}" title="Delete folder" aria-label="Delete folder">${ic('trash')}</button>
     </span>
   </nav>`;
@@ -17986,13 +17991,13 @@ function awLibraryFolderTiles(folders,folder,action,countLabel){
         </button>`;
       }
       return `<div class="aw-folder-card" data-aw-library-drop="${esc(item.id)}">
-        <button type="button" class="aw-folder-main" data-a="${action}" data-v="${esc(item.id)}">
+        <button type="button" class="aw-folder-main" data-a="${action}" data-v="${esc(item.id)}" title="${esc(label)}">
           ${ic('folder')}<span><b>${esc(label)}</b><small class="mut">${esc(count)}</small></span>
         </button>
         <div class="aw-folder-acts">
-          <button type="button" class="aw-folder-act" data-aw-folder-act="sub" data-aw-fid="${esc(item.id)}" title="New subfolder in ${esc(item.name)}" aria-label="New subfolder in ${esc(item.name)}">＋</button>
+          <button type="button" class="aw-folder-act" data-aw-folder-act="sub" data-aw-fid="${esc(item.id)}" title="New subfolder in ${esc(item.name)}" aria-label="New subfolder in ${esc(item.name)}">${AW_IC_PLUS}</button>
           <button type="button" class="aw-folder-act" data-aw-folder-act="rename" data-aw-fid="${esc(item.id)}" title="Rename ${esc(item.name)}" aria-label="Rename ${esc(item.name)}">${ic('pencil')}</button>
-          <button type="button" class="aw-folder-act" data-aw-folder-act="move" data-aw-fid="${esc(item.id)}" title="Move ${esc(item.name)}" aria-label="Move ${esc(item.name)}">↗</button>
+          <button type="button" class="aw-folder-act" data-aw-folder-act="move" data-aw-fid="${esc(item.id)}" title="Move ${esc(item.name)}" aria-label="Move ${esc(item.name)}">${AW_IC_MOVE}</button>
           <button type="button" class="aw-folder-act bad" data-aw-folder-act="delete" data-aw-fid="${esc(item.id)}" title="Delete ${esc(item.name)}" aria-label="Delete ${esc(item.name)}">${ic('trash')}</button>
         </div>
       </div>`;
@@ -18011,7 +18016,7 @@ function awLibraryToolbarHTML(folder,hasItems,selMode,selCount,totalCount){
     </div>`;
   }
   return `<div class="aw-lib-toolbar">
-    <button type="button" class="chip" data-aw-folder-new>${ic('folder')} ＋ ${folder?'New subfolder':'New folder'}</button>
+    <button type="button" class="chip" data-aw-folder-new>${AW_IC_PLUS} ${folder?'New subfolder':'New folder'}</button>
     ${hasItems?`<button type="button" class="chip" data-aw-sel-toggle>${ic('check')} Select</button>`:''}
   </div>`;
 }
