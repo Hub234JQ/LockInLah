@@ -15259,7 +15259,7 @@ async function awLicensedEpisodes(item){
     if(VIEW==='anime-watch')animeWatchPage();
   }catch{}
 }
-const AW_YT_CH=/^(muse|ani-one|anione|crunchyroll|tms anime|anime! on tms official channel$|it['’]s anime powered by remow$|gundam\.?info|gundam channel intl\b|toei animation|aniplex|pony canyon|kadokawa|bilibili|anime ?time|discotek|retro ?crush|viz)/i;
+const AW_YT_CH=/^(muse|ani-one|anione|tropics anime|crunchyroll|tms anime|anime! on tms official channel$|it['’]s anime|gundam\.?info|gundam channel intl\b|toei animation|aniplex|pony canyon|kadokawa|bilibili|anime ?time|discotek|retro ?crush|viz)/i;
 const awAgoDays=a=>{const m=String(a||'').match(/(\d+)\s*(second|minute|hour|day|week|month|year)/i);if(!m)return 9999;return +m[1]*({second:0,minute:0,hour:1/24,day:1,week:7,month:30,year:365})[m[2].toLowerCase()]};
 const awSecs=l=>(l||'').split(':').reduce((t,x)=>t*60+(+x||0),0);
 // Official uploads can advertise English subtitles and original Japanese audio together.
@@ -15276,7 +15276,7 @@ const awChannelLabel=channel=>{
   if(!raw)return '';
   return awIsChineseChannel(raw)?'Chinese Anime':raw;
 };
-const awEpisodeChannel=channel=>AW_YT_CH.test(channel)&&!/\bindia\b/i.test(channel);
+const awEpisodeChannel=channel=>AW_YT_CH.test(awBaseChannel(channel))&&!/\bindia\b/i.test(channel);
 const AW_EPISODE_NUMBER=/(?:\bep(?:isode)?\.?\s*|#|第|\bs\d+\s*e)(\d{1,4})(?:\s*[~～–-]\s*(\d{1,4}))?/i;
 const AW_COMPLETE_TITLE=/\b(?:complete series|full series|all episodes|full episodes?|full anime|marathon|binge watch|complete season(?:\s*\d+)?|full season(?:\s*\d+)?|season\s*\d+\s+complete|ep(?:isode)?s?\.?\s*0?\d+\s*[-~～–]\s*\d+)\b|全集/i;
 const awSeriesName=t=>{
@@ -15504,9 +15504,9 @@ function awCardHTML(a,v,img,title,sub,vid,movable=false){
   return `<button type="button" class="aw-fa-card" data-a="${a}" data-v="${esc(v)}" title="${esc(title)}" ${movable?awLibraryDragAttributes(v):''}><span class="aw-fa-th">${img?`<img src="${esc(img)}" alt="" loading="lazy"${movable?' draggable="false"':''}>`:''}${p.t?`<span class="aw-fa-len">${esc(awFmt(p.t))}${p.d?' / '+esc(awFmt(p.d)):''}</span>`:''}${pc?`<span class="aw-prog"><i style="width:${pc.toFixed(1)}%"></i></span>`:''}</span><b>${esc(title)}</b><span class="mut">${esc(sub)}</span></button>`;
 }
 const AW_LIST_SORTS=[['new','Recent'],['old','Oldest'],['az','A–Z'],['most','Most watched']],AW_LIST_FILTERS=[['','All'],['prog','In progress'],['new','Not started'],['done','Finished']];
-const AW_MORE_CH=['Muse Asia','Ani-One Asia','Ani-One',"It's Anime powered by REMOW",'Crunchyroll','TMS Anime','GundamInfo','AnimeTime','Bilibili anime','Pony Canyon anime','Aniplex anime','Kadokawa anime','Discotek','RetroCrush'];
-const AW_MORE_TAGS=['harem','mecha','horror','music','idol','magic','historical','military','psychological','shoujo','shounen','seinen','romcom','adventure','sci-fi','drama','2023','2022','2021','2020','2019','season 2','movie'];
-const AW_FEATURED_CHANNELS=['GundamInfo'];
+const AW_MORE_CH=['Muse Asia','Ani-One Asia','Tropics Anime Asia','Ani-One',"It's Anime powered by REMOW",'Crunchyroll','GundamInfo','AnimeTime','Bilibili anime','Pony Canyon anime','Aniplex anime','Kadokawa anime'];
+const AW_MORE_TAGS=['action','fantasy','isekai','romance','comedy','adventure','sci-fi','mystery','slice of life','school','sports','harem','mecha','horror','music','magic','historical','psychological','drama','2026','2025','2024','2023','2022','season 2','season 3','english dub'];
+const AW_FEATURED_CHANNELS=['GundamInfo','Tropics Anime Asia'];
 const awChannelKey=channel=>{
   const base=awBaseChannel(channel);
   if(awIsChineseChannel(base))return 'chineseanime';
@@ -15524,18 +15524,18 @@ const awCatalogState=()=>{
   return awCatalogLoads.get(key);
 };
 function awMoreQueries(latest,channel){
-  const terms=latest?['episode 1 English sub','new episode','episode 12','episode 5','EP 1','#1']:
-    ['complete series','all episodes','full season','episode 1-12','marathon'];
+  const terms=latest?['episode 1 English sub','new episode','#1 ENG sub','EP 01 English sub','episode 1','episode 12','episode 5','#1']:
+    ['complete series','all episodes','full season','season 1 complete','episode 1-12','marathon','binge watch','full episodes'];
+  const chTags=['action','fantasy','isekai','romance','comedy','adventure','sci-fi','mystery','slice of life','school','sports','drama','2026','2025','2024','2023','2022','season 2','english dub'];
   if(channel){
     const key=awChannelKey(channel);
-    const name=key==='gundaminfo'?'GUNDAM CHANNEL INTL':channel;
-    const episodeQueries={tmsanime:['TMS Anime Lupin full episode','Anime on TMS official channel full episode'],
-      retrocrush:['RetroCrush full episode','RetroCrush Hajime no Ippo full episode']};
-    return [...(latest?episodeQueries[key]||[]:[]),...terms.map(term=>name+' '+term)];
+    const name=key==='gundaminfo'?'GUNDAM CHANNEL INTL':awBaseChannel(channel);
+    const extra=chTags.map(tag=>name+(latest?' episode 1 ':' complete series ')+tag);
+    return [...terms.map(term=>name+' '+term),...extra];
   }
-  const pool=AW_MORE_CH.flatMap(c=>terms.map(term=>c+' '+term));
-  return pool.concat(AW_MORE_TAGS.flatMap(tag=>latest?['Muse Asia episode '+tag,'Ani-One episode '+tag]:
-    ['Ani-One complete series '+tag,'Muse Asia full series '+tag]));
+  const pool=AW_MORE_CH.flatMap(c=>terms.slice(0,4).map(term=>c+' '+term));
+  return pool.concat(AW_MORE_TAGS.flatMap(tag=>latest?['Muse Asia episode 1 '+tag,'Ani-One Asia episode 1 '+tag,'Tropics Anime Asia episode 1 '+tag]:
+    ['Ani-One complete series '+tag,'Muse Asia full series '+tag,"It's Anime powered by REMOW marathon "+tag]));
 }
 async function awLoadMore(){
   if(AW.moreBusy||AW.ltBusy||AW.faBusy||AW.epSearchBusy||(AW.faQ||'').trim())return;
@@ -15604,7 +15604,7 @@ async function awSearchEps(q){
   const have=new Set((AW.ltList||[]).map(x=>x.id)),add=[];
   for(const v of res){
     if(have.has(v.id)||!awEpisodeChannel(v.ch)||/trailer|\bpv\b|preview|clip|podcast|\bshorts?\b/i.test(v.title))continue;
-    const sec=awSecs(v.len);if(sec<15*60||sec>45*60)continue;
+    const sec=awSecs(v.len);if(sec<12*60||sec>95*60)continue;
     const em=v.title.match(AW_EPISODE_NUMBER);if(!em)continue;
     have.add(v.id);add.push({id:v.id,title:v.title,name:awSeriesName(v.title),ep:+em[1],ch:v.ch,len:v.len,ago:v.ago||'',days:awAgoDays(v.ago)});
   }
@@ -15614,12 +15614,12 @@ async function awSearchEps(q){
 async function awLoadLatest(){
   const px=mgProxy();AW.ltLoaded=true;if(!px)return;
   AW.ltBusy=true;if(VIEW==='anime-watch')animeWatchPage();
-  const qs=['Muse Asia Episode English Sub','Ani-One Episode English Sub','Muse Asia Episode','Ani-One Asia Episode','Ani-One Asia ENG sub JP dub','Crunchyroll free episode','Muse Asia new episode'];
+  const qs=['Muse Asia Episode English Sub','Ani-One Asia Episode English Sub','Tropics Anime Asia Episode English Sub',"It's Anime powered by REMOW Episode 1",'GUNDAM CHANNEL INTL Episode 1','Muse Asia Episode 01 action','Ani-One Asia #1 fantasy','Ani-One Asia #1 romance','Muse Asia Episode 01 isekai','Crunchyroll free episode','Muse Asia new episode','Ani-One Asia new episode'];
   const res=(await Promise.allSettled(qs.map(q=>fetch(px+'/?sort=date&yt='+encodeURIComponent(q),{signal:AbortSignal.timeout(12000)}).then(r=>r.ok?r.json():[])))).flatMap(x=>x.status==='fulfilled'&&Array.isArray(x.value)?x.value:[]);
   const seen=new Map();
   for(const v of res){
     if(seen.has(v.id)||!awEpisodeChannel(v.ch)||/trailer|\bpv\b|preview|clip|podcast|\bshorts?\b/i.test(v.title))continue;
-    const sec=awSecs(v.len);if(sec<15*60||sec>45*60)continue;
+    const sec=awSecs(v.len);if(sec<12*60||sec>95*60)continue;
     const em=v.title.match(AW_EPISODE_NUMBER);if(!em)continue;
     const name=awSeriesName(v.title);
     seen.set(v.id,{id:v.id,title:v.title,name,ep:+em[1],ch:v.ch,len:v.len,ago:v.ago||'',days:awAgoDays(v.ago)});
@@ -15631,11 +15631,11 @@ async function awLoadFullAnime(extra){
   const px=mgProxy();AW.faLoaded=true;
   if(!px){AW.faErr='Set up the Manga Worker (Manga → More) first.';return}
   AW.faBusy=true;if(VIEW==='anime-watch')animeWatchPage();
-  const qs=Array.isArray(extra)?extra:extra?[extra+' complete series',extra+' full series English sub']:['Muse Asia Complete Series','Ani-One Complete Series','Muse Asia complete series English sub','Ani-One full series English',"It's Anime powered by REMOW season complete",'TOUGEN ANKI Season 1 Complete #ItsAnime','Muse Asia 全集',...['action','romance','comedy','fantasy','isekai','school','sports','mystery','slice of life','2024','2025'].map(g=>'Muse Asia complete series '+g)];
+  const qs=Array.isArray(extra)?extra:extra?[extra+' complete series',extra+' full series English sub']:['Muse Asia Complete Series','Ani-One Complete Series','Muse Asia complete series English sub','Ani-One full series English',"It's Anime powered by REMOW season complete","It's Anime powered by REMOW full episodes marathon",'Tropics Anime Asia complete series','Ani-One Asia marathon','Muse Asia 全集',...['action','romance','comedy','fantasy','isekai','school','sports','mystery','slice of life','2024','2025','2026'].map(g=>'Muse Asia complete series '+g)];
   const res=(await Promise.allSettled(qs.map(q=>fetch(px+'/?yt='+encodeURIComponent(q),{signal:AbortSignal.timeout(12000)}).then(r=>r.ok?r.json():[])))).flatMap(x=>x.status==='fulfilled'&&Array.isArray(x.value)?x.value:[]);
   const seen=new Map((AW.faList||[]).map(x=>[x.id,x]));
   for(const v of res){
-    if(seen.has(v.id)||!AW_YT_CH.test(v.ch)||!AW_COMPLETE_TITLE.test(v.title))continue;
+    if(seen.has(v.id)||!AW_YT_CH.test(awBaseChannel(v.ch))||!AW_COMPLETE_TITLE.test(v.title))continue;
     const secs=(v.len||'').split(':').reduce((t,x)=>t*60+(+x||0),0);if(secs<3600)continue;
     const name=v.title.replace(/【[^】]*】|\[[^\]]*\]|\([^)]*sub[^)]*\)/gi,'').replace(AW_COMPLETE_TITLE,'').replace(/\s*[|｜-]\s*$/,'').trim()||v.title;
     seen.set(v.id,{id:v.id,title:v.title,name,ch:v.ch,len:v.len,ago:v.ago||'',days:awAgoDays(v.ago)});
