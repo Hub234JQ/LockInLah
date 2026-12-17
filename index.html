@@ -2200,7 +2200,9 @@ body.kp-on #app-nav,body.kp-on #menufab,body.kp-on .chatfab,body.kp-on #musicfab
 .fx-dot{width:5px;height:5px;border-radius:50%;flex:none}.fx-dot.cloud{background:#3fb950}.fx-dot.pin{background:#a78bfa}.fx-dot.pend{background:#f59e0b}.fx-dot.desk{background:var(--mut);opacity:.4}
 .fx-iacts{display:none;align-items:center;gap:2px;padding-right:4px;flex:none}.fx-item:hover .fx-iacts,.fx-item:focus-within .fx-iacts,.fx-item.on .fx-iacts{display:flex}.fx-ia{width:24px;height:24px;padding:0;border:0;border-radius:6px;background:transparent;color:inherit;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;opacity:.8;font-size:12px;line-height:1}.fx-ia:hover{opacity:1;background:rgba(127,127,127,.22)}.fx-ia.del:hover{color:#ff6b6b}
 .fx-main{min-width:0;display:flex;flex-direction:column;gap:0;padding:0;overflow:hidden;height:calc(100vh - 96px);max-height:calc(100vh - 96px);box-sizing:border-box}
-.fx-main.fx-expand{position:fixed;inset:10px;z-index:950;height:auto!important;max-height:none!important;box-shadow:0 20px 60px rgba(0,0,0,.6);border-color:color-mix(in srgb,var(--co) 40%,var(--line))}
+body.fx-focus #app-nav{display:none!important}
+body.fx-focus .wrap,body.fx-focus .study-layout{margin-left:0!important;max-width:100%!important}
+.fx-view>.tt-seg{align-self:flex-start;flex:0 0 auto!important;display:inline-flex!important}
 .fx-tabs{display:flex;align-items:center;gap:2px;padding:6px 8px 0;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none;background:color-mix(in srgb,var(--bg) 45%,var(--zone))}.fx-tabs::-webkit-scrollbar{display:none}
 .fx-tab{display:inline-flex;align-items:center;justify-content:center;gap:6px;max-width:190px;height:32px;padding:0 8px 0 10px;border:1px solid transparent;border-bottom:0;border-radius:8px 8px 0 0;background:transparent;color:var(--mut);font:inherit;font-size:12.5px;line-height:1;cursor:pointer;flex:none}.fx-tab:hover{color:var(--ink);background:color-mix(in srgb,var(--zone) 70%,transparent)}.fx-tab.on{background:var(--zone);color:var(--ink);border-color:var(--line);font-weight:600;margin-bottom:-1px;padding-bottom:1px}.fx-tab-nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fx-tab-x{border:0;background:none;color:inherit;opacity:.6;cursor:pointer;width:18px;height:18px;border-radius:5px;display:inline-flex;align-items:center;justify-content:center;font-size:11px;padding:0;line-height:1;flex:none}.fx-tab-x:hover{opacity:1;background:rgba(127,127,127,.2)}.fx-tab-dirty{width:6px;height:6px;border-radius:50%;background:var(--co);flex:none}
 .fx-view{min-width:0;padding:14px;display:flex;flex-direction:column;gap:10px;flex:1 1 auto;min-height:0;overflow:auto}
@@ -28443,11 +28445,11 @@ async function fxShow(path,scroll=true){
   box.querySelectorAll('[data-fxm]').forEach(b=>b.onclick=()=>{FX.editMode=b.dataset.fxm;fxShow(path,false)});
   const toggleFs=()=>{
     FX.expanded=!FX.expanded;
-    const main=document.querySelector('.fx-main');
-    if(main)main.classList.toggle('fx-expand',FX.expanded);
+    document.body.classList.toggle('fx-focus',FX.expanded);
     const fb=document.getElementById('fx-fs');
-    if(fb){fb.classList.toggle('on',FX.expanded);fb.title=FX.expanded?'Exit wide view (Esc)':'Expand view'}
+    if(fb){fb.classList.toggle('on',FX.expanded);fb.title=FX.expanded?'Show app sidebar (Esc)':'Wide workspace'}
   };
+  document.getElementById('fx-fs')?.classList.toggle('on',!!FX.expanded);
   document.getElementById('fx-fs')?.addEventListener('click',toggleFs);
   document.getElementById('fx-fs-m')?.addEventListener('click',toggleFs);
   document.getElementById('fx-newtab')?.addEventListener('click',()=>{if(FX.url)window.open(FX.url,'_blank','noopener')});
@@ -28874,7 +28876,7 @@ async function fxGetChatContext(){
 }
 document.addEventListener('click',()=>{const mm=document.getElementById('fx-more-menu');if(mm&&!mm.hidden)mm.hidden=true});
 document.addEventListener('keydown',e=>{
-  if(VIEW==='files'&&e.key==='Escape'&&FX.expanded){FX.expanded=false;document.querySelector('.fx-main')?.classList.remove('fx-expand');document.getElementById('fx-fs')?.classList.remove('on');return}
+  if(VIEW==='files'&&e.key==='Escape'&&FX.expanded){FX.expanded=false;document.body.classList.remove('fx-focus');document.getElementById('fx-fs')?.classList.remove('on');return}
   if(VIEW==='files'&&(e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'&&FX.draft&&FX.editMode!=='view'){
     e.preventDefault();fxSaveActive();
   }
