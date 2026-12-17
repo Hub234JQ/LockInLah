@@ -985,8 +985,10 @@ body.chat-open #menufab:not(.open){z-index:40}
 .musicpanel #music-body{padding:10px}
 #music-panel #music-video{margin:8px 10px 0;padding:0}
 #music-panel #music-video iframe{width:100%;min-width:0}
-#music-panel.music-pinned{position:fixed;top:auto;bottom:82px;right:18px;left:auto;width:min(510px,calc(100vw - 24px));height:auto;max-height:none;padding:0;z-index:70;overflow:visible;opacity:1;translate:0 0;transition:opacity .18s ease,translate .22s ease,visibility 0s}
-#music-panel.music-pinned.music-auto-hidden{opacity:0;translate:0 6px;visibility:hidden;pointer-events:none;transition-delay:0s,0s,.22s}
+#music-panel.music-pinned{position:fixed;top:12px;left:50%;right:auto;bottom:auto;transform:translateX(-50%);width:min(510px,calc(100vw - 24px));height:auto;max-height:none;padding:0;z-index:70;overflow:visible;opacity:1;translate:0 0;transition:opacity .18s ease,translate .22s ease,visibility 0s}
+#music-panel.music-pinned[style*="left:"]{transform:none}
+#music-panel.music-pinned.dragging{transition:none;translate:none}
+#music-panel.music-pinned.music-auto-hidden{opacity:0;translate:0 -6px;visibility:hidden;pointer-events:none;transition-delay:0s,0s,.22s}
 #music-panel.music-pinned .calculator-head{display:flex;align-items:center;gap:8px;padding:6px 8px;background:none;border:0;cursor:grab;touch-action:none}
 #music-panel.music-pinned #music-title{flex:1;min-width:0;margin:0;font-size:14px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #music-panel.music-pinned .music-compact-title{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -29661,8 +29663,8 @@ function musicPanel(){
         if(musicIsPinned())revealMinimizedMusic();
       }
     });
-    document.body.append(panel);dragMove(panel,'amlq-pos-music','.calculator-head[data-floating]');
-    panel.addEventListener('dblclick',e=>{if(e.target.closest('[data-floating]')&&!e.target.closest('button'))panel._reset()});
+    document.body.append(panel);dragMove(panel,'amlq-pos-music','.calculator-head',false,{onDrop:()=>{if(musicIsPinned())revealMinimizedMusic()}});
+    panel.addEventListener('dblclick',e=>{if(e.target.closest('.calculator-head')&&!e.target.closest('button')){if(musicIsPinned()){panel.style.left='';panel.style.top='';panel.style.right='';panel.style.bottom=''}else panel._reset()}});
   }
   return panel;
 }
