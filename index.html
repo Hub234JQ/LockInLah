@@ -27825,16 +27825,17 @@ async function fxSyncToCloud({quiet=false}={}){
         }
       }
     }
-    /* 2. Walk local folder & push new/updated .md notes + save lightweight file index */
+    /* 2. Walk local folder & push new/updated .md notes + embedded images + save lightweight file index */
     await fxBuildIndex();
-    const writes=[];
+    const writes=[],allMdTexts=[];
     for(const it of FX.allItems){
       if(it.dir||!fxIsMd(it.name)||it.size>250000)continue;
       const prev=FX.cloudNotes.get(it.path);
       try{
         const f=await FX.src.file(it.path);
+        const text=await f.text();
+        allMdTexts.push(text);
         if(!prev||f.lastModified>(prev.modified||0)+1500||prev.size!==f.size){
-          const text=await f.text();
           if(text.length<=250000){
             writes.push({path:it.path,text,modified:f.lastModified,size:f.size,pending:false});
             FX.cloudNotes.set(it.path,{path:it.path,modified:f.lastModified,size:f.size,pending:false});
@@ -27844,7 +27845,12 @@ async function fxSyncToCloud({quiet=false}={}){
       }catch{}
     }
     if(writes.length)await fxPushObsidianDelta(writes,[]);
+    if(allMdTexts.length&&typeof obsSyncImages==='function'){
+      const owner=obsidianOwner();
+      if(owner)await obsSyncImages({owner},FX.src.root,null,allMdTexts,null).catch(()=>{});
+    }
     await fxSaveCloudFileIndex();
+    FX.checked=Date.now();
     FX.msg=`Synced! ${pushed} note${pushed===1?'':'s'} backed up${pulled?`, ${pulled} mobile edit${pulled===1?'':'s'} saved to disk`:''} · ${FX.allItems.length} items indexed for mobile.`;
   }catch(e){if(!quiet)FX.msg='Sync failed: '+(e?.message||e)}
   finally{FX.busy=false;if(VIEW==='files')fxDraw()}
@@ -27875,11 +27881,16 @@ async function fxBuildIndex(){
 }
 function fxClearLocalImgUrls(){for(const u of FX.localImgUrls.values())URL.revokeObjectURL(u);FX.localImgUrls.clear()}
 
-async function filesPage(){
+async function filesPage(opts={}){
   VIEW='files';RV=null;
+  if(opts?.filter)FX.filter=opts.filter;
   if(obsCloudReady())await fxLoadCloudMeta();
   if(!FX.src){
-    const h=typeof lfGetHandle==='function'?await lfGetHandle('files-root').catch(()=>null):null;
+    let h=typeof lfGetHandle==='function'?await lfGetHandle('files-root').catch(()=>null):null;
+    if(!h&&typeof obsidianGet==='function'){
+      const owner=obsidianOwner();
+      if(owner){const obf=await obsidianGet('folders',owner).catch(()=>null);if(obf?.handle)h=obf.handle}
+    }
     if(h){
       FX.name=h.name;
       const perm=await h.queryPermission?.({mode:'readwrite'}).catch(()=>null)||await h.queryPermission?.({mode:'read'}).catch(()=>'prompt');
@@ -27890,8 +27901,14 @@ async function filesPage(){
       FX.src=fxCloudSrc();FX.mode='cloud';if(!FX.name)FX.name='Cloud Vault';
     }
   }
-  if(FX.src){await fxKids('');fxBuildIndex().then(()=>{if(VIEW==='files')fxRefreshTree()})}
+  if(FX.src){await fxKids('');fxBuildIndex().then(()=>{if(VIEW==='files')fxRefreshTree();fxAutoSync()})}
   fxDraw();
+}
+function fxAutoSync(){
+  if(!obsCloudReady()||!folderSyncOn()||FX.src?.kind!=='handle')return;
+  if(VIEW==='files'&&document.visibilityState==='visible'&&!FX.busy&&(Date.now()-(FX.checked||0)>=folderSyncMs()||!FX.sesDone)){
+    FX.sesDone=true;fxSyncToCloud({quiet:true});
+  }
 }
 
 function fxTreeRowHTML(path,name,dir,depth,meta={}){
@@ -28350,7 +28367,8 @@ async function fxHydrateMdImages(root){
       }
     }
   }
-  if(typeof obsHydrateImages==='function'&&obsidianState)obsHydrateImages(root,obsidianState);
+  const owner=obsidianOwner();
+  if(typeof obsHydrateImages==='function'&&owner)obsHydrateImages(root,{owner});
 }
 
 async function fxSaveActive(quiet=false){
@@ -28631,18 +28649,7 @@ document.addEventListener('change',async e=>{
 });
 async function obsidianOpen(){
   if(!FEAT.obsidian){VIEW='obsidian';app.innerHTML=featOffHTML('Obsidian notes');return}
-  const owner=obsidianOwner();
-  if(!owner)return home();
-  VIEW='obsidian';RV=null;
-  if(obsidianState?.owner===owner){obsidianDraw(obsidianState);obsidianAutoSync();return}
-  const state=obsidianState={owner,busy:true,folder:null,note:null,editor:null,query:'',limit:40,message:'Opening notes…'};
-  obsidianDraw(state);
-  try{
-    state.folder=await obsidianGet('folders',owner);
-    if(obsCloudReady())await obsidianCloudPull(state,{quiet:true});
-    state.message='';
-  }catch{state.message='This browser could not open local note storage.'}
-  state.busy=false;obsidianDraw(state);obsidianAutoSync();
+  return filesPage({filter:'md'});
 }
 function obsidianAutoSync(){
   if(!FEAT.obsidian||!folderSyncOn())return;
@@ -28771,9 +28778,9 @@ app.addEventListener('change',e=>{
     if(cw)cw.hidden=e.target.value!=='__custom__';
   }
 });
-document.addEventListener('visibilitychange',obsidianAutoSync);
-window.addEventListener('focus',obsidianAutoSync);
-setInterval(obsidianAutoSync,60000);
+document.addEventListener('visibilitychange',()=>{obsidianAutoSync();fxAutoSync()});
+window.addEventListener('focus',()=>{obsidianAutoSync();fxAutoSync()});
+setInterval(()=>{obsidianAutoSync();fxAutoSync()},60000);
 
 function studyTarget(id){
   if(typeof id!=='string'||!id)return null;
@@ -34135,7 +34142,7 @@ function cmdCatalog(){
     {t:'Project overview',k:'home dashboard timeline',cat:'Page',ic:'folder',go:()=>overviewPage()},
     {t:'Quiz (Study)',k:'study practice questions labs',cat:'Page',ic:'book',go:()=>openScheduledQuiz()},
     {t:'Projects',k:'switch new import notes',cat:'Page',ic:'folder',go:()=>{EDP=null;EDDEL=null;NPT=null;NPFORM=false;MAN=null;NPMSG='';DELP=null;projects()}},
-    {t:'Obsidian notes',k:'markdown vault notes',cat:'Page',ic:'file',go:()=>{if(typeof openObsidian==='function')openObsidian();else projects()}},
+    {t:'Files & Obsidian Vault',k:'files markdown obsidian vault notes pdf',cat:'Page',ic:'folder',go:()=>filesPage()},
     {t:'Tracker',k:'todo tasks steps progress',cat:'Page',ic:'clipboard',go:()=>trackerPage()},
     {t:'All Timetables',k:'calendar semester schedule exams hbl y2s2 all projects',cat:'Page',ic:'calendar',go:()=>timetablePage()},
     {t:'Note',k:'today tomorrow todo tasks reminders daily notes',cat:'Page',ic:'file',go:()=>notePage()},
