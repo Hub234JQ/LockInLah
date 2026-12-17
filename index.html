@@ -2352,6 +2352,10 @@ table{width:100%;border-collapse:collapse;font-size:15px}td,th{padding:8px 6px;b
 .privacy-dialog-head .chip{flex:none;min-height:44px}
 .privacy-dialog-body{overflow:auto;overscroll-behavior:contain;padding:16px clamp(14px,4vw,24px) 24px}
 body:has(.privacy-dialog[open]){overflow:hidden}
+.aw-library-compilation-dialog{max-width:30rem}
+.aw-library-compilation-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.aw-library-compilation-dialog form>.row{justify-content:flex-end;margin-top:14px}
+.aw-library-compilation-dialog form>.row button{min-height:44px}
 @media(max-width:600px){.q{font-size:17px}pre{font-size:13px}}
 @media(prefers-reduced-motion:no-preference){.bar i{transition:width .3s}}
 /* phones (portrait & horizontal landscape): navigation bar at the bottom; floating buttons and modals fit short landscape heights */
@@ -17682,13 +17686,15 @@ function awLoadMp4Muxer(){
     document.head.append(script);
   });
 }
-async function awHentaiCityDownloadSegments(url,signal){
-  const playlist=await awReadHentaiCityPlaylist(url,signal);
+function awHentaiCitySegments(playlist,url){
   const unsupported=playlist.some(line=>/^#EXT-X-(?:KEY|MAP|BYTERANGE|DISCONTINUITY)(?::|$)/.test(line));
   const segments=playlist.filter(line=>line&&!line.startsWith('#')).map(line=>awHentaiCityMediaUrl(line,url));
   if(unsupported||!playlist.includes('#EXT-X-ENDLIST')||!segments.length||segments.some(segment=>!segment?.pathname.endsWith('.ts')))
     throw new Error('This stream cannot be saved as a video file.');
   return segments;
+}
+async function awHentaiCityDownloadSegments(url,signal){
+  return awHentaiCitySegments(await awReadHentaiCityPlaylist(url,signal),url);
 }
 async function awFetchHentaiCitySegment(url,signal){
   const response=await fetch(url,{credentials:'omit',redirect:'error',signal});
@@ -18322,14 +18328,14 @@ function awWatchFavoriteSync(owner){
     void sync.update().catch(()=>{if(awFavoriteSync===sync){sync.failed=true;sync.loading=false;awRefreshFavorites()}});
   return sync;
 }
-function awVisibleLibraryRows(favorites,folder=awLibraryTree().get(AW.smartLibraryFolder)?.id||''){
+function awVisibleLibraryRows(favorites,folder=awLibraryTree().get(AW.smartLibraryFolder)?.id||'',scope=null){
   const history=AW.smartLibraryTab==='history';
   const query=(AW.smartLibraryQuery||'').trim().toLowerCase();
   const source=history?awWatchHistory():favorites;
   const provider=AW.smartLibrarySource||'all';
   const rows=source.filter(row=>(provider==='all'||(row.url.startsWith(AW_EPORNER)?'eporner':'hentaicity')===provider)&&
     (!query||row.title.toLowerCase().includes(query))&&
-    (history||(folder?row.folder===folder:query||!row.folder)));
+    (history||(scope?scope.has(row.folder||''):(folder?row.folder===folder:query||!row.folder))));
   if(!history&&AW.smartLibrarySort==='title')rows.sort((a,b)=>a.title.localeCompare(b.title));
   return rows;
 }
@@ -18483,19 +18489,21 @@ function awLibraryFolderTiles(folders,folder,action,countLabel){
     }).join('')}</div>`:'';
 }
 const awLibraryDragAttributes=id=>`draggable="true" data-aw-drag-video="${esc(id)}" aria-keyshortcuts="M"`;
-function awLibraryToolbarHTML(folder,hasItems,selMode,selCount,totalCount){
+function awLibraryToolbarHTML(folder,hasItems,selMode,selCount,totalCount,extra=''){
   if(selMode){
     const allSelected=totalCount>0&&selCount>=totalCount;
     return `<div class="aw-lib-selbar" role="region" aria-label="Selection actions">
       <b>${selCount} selected</b>
       <button type="button" class="chip" data-aw-sel-all>${allSelected?'Clear all':'Select all'}</button>
       <button type="button" class="btn" data-aw-sel-move${selCount?'':' disabled'}>${ic('folder')} Move to folder…</button>
+      ${extra}
       <button type="button" class="chip" data-aw-sel-toggle>Done</button>
     </div>`;
   }
   return `<div class="aw-lib-toolbar">
     <button type="button" class="chip" data-aw-folder-new>${AW_IC_PLUS} ${folder?'New subfolder':'New folder'}</button>
     ${hasItems?`<button type="button" class="chip" data-aw-sel-toggle>${ic('check')} Select</button>`:''}
+    ${extra}
   </div>`;
 }
 function awOpenFolderFormModal({mode,folders,currentFolder='',targetFolder=null,onSave,onDelete}){
@@ -18731,6 +18739,138 @@ function awBindLibraryFolderUI(panel,opts){
     });
   }
 }
+function awLibraryCompilationRows(favorites,folders,folder){
+  if(AW.smartLibrarySelMode){
+    return awVisibleLibraryRows(favorites,folder).filter(row=>AW.smartLibrarySel?.has(row.url));
+  }
+  const scope=folder?awFolderDescendants(folders,folder):new Set(['',...favorites.map(row=>row.folder||'')]);
+  return awVisibleLibraryRows(favorites,folder,scope);
+}
+async function awReadLibraryStreamClip(row,seconds,limit,signal){
+  const {stream}=await awReadHentaiCityPlayer(row.url,true);
+  const variants=await awFindHentaiCityDownloads(stream.href,signal);
+  const url=variants.sort((a,b)=>a.height-b.height)[0]?.url||stream.href;
+  const playlist=await awReadHentaiCityPlaylist(url,signal);
+  const urls=awHentaiCitySegments(playlist,url);
+  let offset=0,nextLength=0;
+  const segments=[];
+  for(const line of playlist){
+    if(line.startsWith('#EXTINF:'))nextLength=Number(line.slice(8).split(',')[0]);
+    if(line&&!line.startsWith('#')){
+      if(!Number.isFinite(nextLength)||nextLength<=0)throw new Error('The playlist is missing clip durations.');
+      segments.push({url:urls[segments.length],start:offset});
+      offset+=nextLength;
+      nextLength=0;
+    }
+  }
+  const start=Math.max(0,offset-seconds)*Math.random();
+  const first=Math.max(0,segments.findLastIndex(segment=>segment.start<=start));
+  const selected=segments.slice(first).filter(segment=>segment.start<start+seconds+1);
+  const Muxer=await awLoadMp4Muxer();
+  signal.throwIfAborted();
+  if(!Muxer)throw new Error('The MP4 converter could not load.');
+  const muxer=new Muxer({remux:true}),output=[];
+  let clipDuration=0;
+  muxer.on('data',segment=>{
+    if(!output.length)output.push(segment.initSegment);
+    output.push(segment.data);
+  });
+  muxer.on('videoSegmentTimingInfo',timing=>{
+    clipDuration+=(timing.end.dts-timing.start.dts)/90000;
+  });
+  for(const segment of selected){
+    const response=await awFetchHentaiCitySegment(segment.url,signal);
+    const chunks=await awReadLimited(response,limit,'This clip is too large to prepare in the browser.');
+    for(const chunk of chunks){
+      limit-=chunk.byteLength;
+      muxer.push(chunk);
+    }
+  }
+  muxer.flush();
+  if(!output.length)throw new Error('This stream could not supply an MP4 clip.');
+  return {file:new File(output,'library-clip.mp4',{type:'video/mp4'}),start:start-segments[first].start,clipDuration};
+}
+async function awPrepareLibraryClip(row,seconds,limit,signal){
+  let file,start,clipDuration;
+  if(row.url.startsWith(AW_EPORNER)){
+    const page=awOfficialEmbed(awWebUrl(row.url))?.watch||row.url;
+    const {files}=await awFindBrowserVideos(page,signal);
+    const source=files.filter(file=>file.size<=limit&&/\.(mp4|webm)$/i.test(file.filename))
+      .sort((a,b)=>(a.size||Infinity)-(b.size||Infinity))[0];
+    if(!source)throw new Error('The source did not offer a readable video within the size limit.');
+    const response=await awBrowserResponse(source.url,signal);
+    file=new File(await awReadLimited(response,limit,'This video is too large to prepare in the browser.'),
+      source.filename,{type:source.filename.toLowerCase().endsWith('.webm')?'video/webm':'video/mp4'});
+  }else{
+    ({file,start,clipDuration}=await awReadLibraryStreamClip(row,seconds,limit,signal));
+  }
+  const metadata=await bonusClipHasVideo(file,signal);
+  const duration=metadata?.duration||clipDuration;
+  if(!Number.isFinite(duration)||duration<=0)throw new Error('The browser could not read the clip duration.');
+  const clipLength=Math.min(seconds,duration);
+  const clipStart=start===undefined?Math.random()*(duration-clipLength):Math.min(start,duration-clipLength);
+  return {id:row.url,title:row.title,file,video:true,clipStart,clipLength};
+}
+function awOpenLibraryCompilation(previous){
+  const owner=bonusQuizOwner();
+  const rows=previous?.rows||awLibraryCompilationRows(awFavorites(),awLibraryTree(),AW.smartLibraryFolder);
+  if(!owner||!rows.length)return;
+  closeModal();
+  const dialog=document.createElement('dialog'),controller=new AbortController();
+  MODAL=dialog;
+  dialog.className='privacy-dialog aw-library-compilation-dialog';
+  dialog.setAttribute('aria-labelledby','aw-library-compilation-title');
+  dialog.innerHTML=`<header class="privacy-dialog-head"><h2 id="aw-library-compilation-title">Library compilation</h2></header>
+    <form class="privacy-dialog-body">
+      <p class="mut">Pick random clips from ${rows.length} saved ${rows.length===1?'video':'videos'}. Sources the browser can’t read are skipped.</p>
+      <div class="aw-library-compilation-fields">
+        <label class="field">Seconds per clip<input name="seconds" type="number" min="5" max="30" value="${previous?.seconds||10}" required></label>
+        <label class="field">Maximum clips<input name="clips" type="number" min="1" max="${Math.min(8,rows.length)}" value="${previous?.clips||Math.min(5,rows.length)}" required></label>
+      </div>
+      <p class="mut" role="status" hidden></p>
+      <div class="row"><button type="button" class="chip">Cancel</button><button type="submit" class="btn">Generate compilation</button></div>
+    </form>`;
+  const form=dialog.querySelector('form'),status=form.querySelector('[role="status"]');
+  const generate=form.querySelector('[type="submit"]');
+  const show=message=>{status.hidden=false;status.textContent=message};
+  form.querySelector('[type="button"]').onclick=closeModal;
+  dialog.addEventListener('close',()=>{
+    controller.abort();
+    if(MODAL===dialog)MODAL=null;
+    dialog.remove();
+  });
+  form.onsubmit=async event=>{
+    event.preventDefault();
+    generate.disabled=true;
+    const seconds=form.elements.seconds.valueAsNumber,clips=form.elements.clips.valueAsNumber;
+    const rounds=[],candidates=shuffle(rows.slice()).slice(0,Math.max(10,clips*2));
+    let duration=0,remaining=96*1024*1024,checked=0,skipped=0;
+    for(const row of candidates){
+      if(controller.signal.aborted||owner!==bonusQuizOwner()||VIEW!=='bonus-quiz')return;
+      show(`Preparing video ${++checked} of ${candidates.length}… ${rounds.length} clips ready.`);
+      try{
+        const signal=AbortSignal.any([controller.signal,AbortSignal.timeout(20000)]);
+        const clip=await awPrepareLibraryClip(row,seconds,Math.min(24*1024*1024,remaining),signal);
+        rounds.push({...clip,offset:duration});
+        duration+=clip.clipLength;
+        remaining-=clip.file.size;
+        if(rounds.length>=clips||remaining<=0)break;
+      }catch{skipped++}
+    }
+    if(!dialog.open||controller.signal.aborted||owner!==bonusQuizOwner()||VIEW!=='bonus-quiz')return;
+    if(!rounds.length){
+      show('The browser couldn’t prepare a clip from the videos it checked. Try a different folder or selection.');
+      generate.disabled=false;
+      return;
+    }
+    clearRestrictedAnimeRun(bonusQuiz);
+    bonusQuiz.run={bonusOwner:owner,rounds,index:0,compilation:true,duration,libraryCompilation:{rows,seconds,clips,skipped}};
+    closeModal();
+    smartWatchPage();
+  };
+  document.body.append(dialog);
+  dialog.showModal();
+}
 function awFavoriteLibraryHTML(favorites){
   const sync=awFavoriteSync,history=AW.smartLibraryTab==='history';
   const folders=awLibraryTree();
@@ -18744,6 +18884,8 @@ function awFavoriteLibraryHTML(favorites){
     const count=awVisibleLibraryRows(favorites,name).length;
     return count+(count===1?' video':' videos');
   };
+  const compileCount=history?0:awLibraryCompilationRows(favorites,folders,folder).length;
+  const compileButton=`<button type="button" class="chip" data-aw-library-compilation${compileCount?'':' disabled'}>Compilation</button>`;
   const secTitle=history?'Watch history':current?esc(current.name):query?'Search results':'';
   return `<section class="zone aw-folder-library" id="aw-favorites">
     <div class="aw-library-tabs">
@@ -18754,7 +18896,7 @@ function awFavoriteLibraryHTML(favorites){
     ${!history?awLibraryFolderPath(folders,folder,'aw-library-open-folder'):''}
     <div class="aw-hc-filters"><input type="search" id="aw-library-search" aria-label="Search ${history?'history':'Library'}" placeholder="Search by title" value="${esc(AW.smartLibraryQuery||'')}">
       ${history?'':`<select id="aw-library-sort" aria-label="Sort Library"><option value="recent">Recently saved</option><option value="title"${AW.smartLibrarySort==='title'?' selected':''}>Title A–Z</option></select>`}</div>
-    ${history?'':awLibraryToolbarHTML(folder,rows.length>0,selMode,selSet.size,rows.length)+awLibraryFolderTiles(folders,folder,'aw-library-open-folder',countLabel)}
+    ${history?'':awLibraryToolbarHTML(folder,rows.length>0,selMode,selSet.size,rows.length,compileButton)+awLibraryFolderTiles(folders,folder,'aw-library-open-folder',countLabel)}
     ${secTitle||rows.length?`<div class="mg-sec-h">${secTitle?`<h3>${secTitle}</h3>`:'<span></span>'}
       <span class="mut">${rows.length} ${rows.length===1?'video':'videos'}</span></div>`:''}
     ${rows.length?`<div class="aw-hc-grid">${rows.map(row=>{
@@ -18784,6 +18926,7 @@ function awBindFavoriteLibrary(){
   const folders=awLibraryTree(),current=folders.get(AW.smartLibraryFolder);
   const favorites=awFavorites();
   const rows=awVisibleLibraryRows(favorites,current?.id||'');
+  panel.querySelector('[data-aw-library-compilation]')?.addEventListener('click',()=>awOpenLibraryCompilation());
   awBindLibraryFolderUI(panel,{
     folders,current,unit:'video',
     countItems:id=>favorites.filter(r=>r.folder===id).length,
@@ -22812,9 +22955,11 @@ const BONUS_EXPORT_QUALITIES={
   fullhd:{label:'Full HD · 1080p',width:1920,height:1080,bitrate:8000000}
 };
 function watchPlayerHTML(run){
+  const library=run.libraryCompilation;
   return `<section id="bonus-compilation"><div class="row"><h3>${run.compilation?`Compilation <span class="mut">· ${musicTime(run.duration)}</span>`:'Video playlist'}</h3>
-      <div class="row">${run.compilation?'<button class="btn" type="button" data-a="restricted-anime-compilation-save">Save compilation</button><button class="chip" type="button" data-a="restricted-anime-compilation-download">Download video</button><button class="chip" type="button" data-a="restricted-anime-compilation-stream">Watch on your phone</button>':''}
-      <button class="chip" data-a="restricted-anime-setup">Back to setup</button></div></div>
+      <div class="row">${run.compilation?`${library?'':'<button class="btn" type="button" data-a="restricted-anime-compilation-save">Save compilation</button>'}<button class="chip" type="button" data-a="restricted-anime-compilation-download">Download video</button>${library?'':'<button class="chip" type="button" data-a="restricted-anime-compilation-stream">Watch on your phone</button>'}`:''}
+      <button class="chip" data-a="restricted-anime-setup">${library?'Back to Library':'Back to setup'}</button></div></div>
+    ${library?.skipped?`<p class="mut">${library.skipped} ${library.skipped===1?'source skipped':'sources skipped'}. The browser couldn’t prepare clips from them.</p>`:''}
     <p class="mut" id="bonus-save-status" role="status"></p><p class="mut" id="bonus-compile-export-status" role="status"></p>
     <div class="compilation-player">
       <video id="bonus-player" aria-label="Video player" playsinline preload="auto"></video>
@@ -23595,7 +23740,7 @@ async function restrictedAnimeAction(action,choice){
     const run=bonusQuiz.run;
     if(!bonusQuizOwner()||(run&&run.bonusOwner!==bonusQuizOwner()))return smartWatchPage();
     if(action==='restricted-anime-bonus')return startBonusQuiz();
-    if(run?.compilation&&action==='restricted-anime-compilation-new')return startBonusQuiz(run.settings);
+    if(run?.compilation&&action==='restricted-anime-compilation-new')return run.libraryCompilation?awOpenLibraryCompilation(run.libraryCompilation):startBonusQuiz(run.settings);
     if(run?.compilation&&action==='restricted-anime-compilation-save')return saveWatchCompilation(run);
     if(run?.compilation&&action==='restricted-anime-compilation-download')return downloadCompilation(run);
     if(run?.compilation&&action==='restricted-anime-compilation-stream')return watchLiveHost(run.watchSources||run.rounds,{rounds:run.rounds,settings:run.settings,startCompilation:true});
@@ -23607,10 +23752,11 @@ async function restrictedAnimeAction(action,choice){
         document.getElementById('unlimited-quiz-title')?.focus({preventScroll:true});
       };
       if(action==='restricted-anime-setup'&&run){
-        showModal('Back to setup?',bonusExport?.controller
+        const back=run.libraryCompilation?'Back to Library':'Back to setup';
+        showModal(back+'?',bonusExport?.controller
           ?'This will close the player and reset your playback position. Your video export will continue in this tab.'
           :'This will close the player and reset your playback position.',
-          'Back to setup',setup,true,undefined,'Keep watching');
+          back,setup,true,undefined,'Keep watching');
       }else setup();
     }
     return;
@@ -23694,7 +23840,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=184; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=185; // Keep in step with the app shell cache in sw.js.
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
 const UPD_AUTO_KEY='rq-auto-update-enabled';
 const updAutoOn=()=>ls.get(UPD_AUTO_KEY,false)===true;
