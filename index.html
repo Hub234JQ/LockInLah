@@ -35692,11 +35692,11 @@ else if(action==='helper-copy-cmd'){navigator.clipboard?.writeText(`"${MUSIC_HEL
   else if(a==='timeline-reminders')setTimelineReminders(!(ls.get(REMINDERS,false)&&Notification.permission==='granted'));
   else if(a==='see-login'){AUTH_SCREEN.mode='login';gate();window.scrollTo(0,0)}
   else if(a==='syncin'){syncSignIn()}
-  else if(a==='syncin-switch'){syncSignIn({selectAccount:true})}
+  else if(a==='syncin-switch'){showModal('Switch Google account?','Switching accounts will sign you out of this session and replace local data with the other account.','Switch account',()=>syncSignIn({selectAccount:true}),true)}
   else if(a==='syncin-redir'){syncSignIn({useRedirect:true})}
   else if(a==='guest-join'){guestJoin()}
   else if(a==='guest-leave'){guestStart('')}
-  else if(a==='syncout'){syncSignOut()}
+  else if(a==='syncout'){showModal('Sign out of LockInLah?','Your synced progress is saved to your Google account. You will need to sign in again on this device.','Sign out',()=>syncSignOut(),true)}
   else if(a==='auth-screen'){
     AUTH_SCREEN.mode=b.dataset.v==='register'?'register':'login';gate();
     app.querySelector('[data-a="auth-screen"][aria-pressed="true"]')?.focus({preventScroll:true});
