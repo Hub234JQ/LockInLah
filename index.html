@@ -15266,7 +15266,7 @@ const awSecs=l=>(l||'').split(':').reduce((t,x)=>t*60+(+x||0),0);
 const awEnglishDub=title=>/\b(?:english|eng)\s+dub(?:bed)?\b|[\(\[|–-]\s*dub(?:bed)?\s*[\)\]]?|\bdubbed\b/i.test(String(title||''));
 const awAudioLabel=title=>awEnglishDub(title)?'Dub':'Sub';
 const awAnimeTitle=(name,rawTitle='')=>{
-  const base=String(name||'').replace(/\s*\((?:sub|dub)\)\s*$/i,'').trim();
+  const base=String(name||'').replace(/\s*\((?:sub|dub)\)\s*$/i,'').replace(/[\s:|｜–-]+$/,'').trim();
   return base?`${base} (${awAudioLabel(rawTitle||name)})`:'';
 };
 const awIsChineseChannel=channel=>/[\u4e00-\u9fff]|中文|動畫頻道/i.test(String(channel||''));
@@ -15278,7 +15278,7 @@ const awChannelLabel=channel=>{
 };
 const awEpisodeChannel=channel=>AW_YT_CH.test(channel)&&!/\bindia\b/i.test(channel);
 const AW_EPISODE_NUMBER=/(?:\bep(?:isode)?\.?\s*|#|第|\bs\d+\s*e)(\d{1,4})(?:\s*[~～–-]\s*(\d{1,4}))?/i;
-const AW_COMPLETE_TITLE=/\b(?:complete series|full series|all episodes|complete season(?:\s*\d+)?|full season(?:\s*\d+)?|season\s*\d+\s+complete)\b|全集/i;
+const AW_COMPLETE_TITLE=/\b(?:complete series|full series|all episodes|full episodes?|full anime|marathon|binge watch|complete season(?:\s*\d+)?|full season(?:\s*\d+)?|season\s*\d+\s+complete|ep(?:isode)?s?\.?\s*0?\d+\s*[-~～–]\s*\d+)\b|全集/i;
 const awSeriesName=t=>{
   const label=String(t||'');
   const retro=label.match(/^(.*?)\s*\|\s*FULL EPISODE\s*\|\s*S(\d+)\s+E\d+\s*\|\s*RetroCrush/i);
