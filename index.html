@@ -985,7 +985,8 @@ body.chat-open #menufab:not(.open){z-index:40}
 .musicpanel #music-body{padding:10px}
 #music-panel #music-video{margin:8px 10px 0;padding:0}
 #music-panel #music-video iframe{width:100%;min-width:0}
-#music-panel.music-pinned #music-video{display:none}
+#music-panel.music-pinned{position:fixed;top:14px;right:18px;left:auto;bottom:auto;width:min(360px,calc(100vw - 24px));height:auto;max-height:none;z-index:70}
+#music-panel.music-pinned #music-video{position:fixed;left:-9999px;top:-9999px;width:200px;height:200px;opacity:0;pointer-events:none;margin:0;padding:0;overflow:hidden}
 .musicpanel .zone{padding:12px}
 .musicpanel h3{font-size:16px}
 #calcfab.with-chat{left:18px;right:auto}
@@ -29558,8 +29559,15 @@ function toggleMusicPanel(){
   }
 }
 document.addEventListener('keydown',event=>{
-  if(event.key==='AudioVolumeUp'||event.code==='AudioVolumeUp'||event.key==='VolumeUp'||event.keyCode===175)
-    revealMinimizedMusic();
+  const k=event.key,c=event.code,kc=event.keyCode;
+  if(k==='AudioVolumeUp'||c==='AudioVolumeUp'||k==='VolumeUp'||kc===175||k==='AudioVolumeDown'||c==='AudioVolumeDown'||k==='VolumeDown'||kc===174){
+    if(MUSICOPEN){
+      if(musicIsPinned())revealMinimizedMusic();
+    }else if(!UTILITY_MOBILE.matches&&VIEW!=='gate'){
+      ls.set(MUSIC_PINNED,true);
+      openMusic();
+    }
+  }
 },true);
 function setMusicPinned(panel,pinned){
   clearTimeout(musicHideTimer);
@@ -29574,9 +29582,8 @@ function setMusicPinned(panel,pinned){
   button.innerHTML=pinned?MUSIC_IC.expand:MUSIC_MINIMIZE_ICON;
   button.setAttribute('aria-label',label);button.title=label;
   if(pinned){
-    const dock=musicDock();
-    if(panel.parentElement!==dock)dock.append(panel);
-  }else if(panel.parentElement!==document.body)document.body.append(panel);
+    panel.style.left='';panel.style.top='';panel.style.right='';panel.style.bottom='';
+  }
   layoutMusicPlayer(panel);
   if(pinned)revealMinimizedMusic();
   else{
@@ -29649,7 +29656,6 @@ function musicFab(){
   }
   fab.hidden=VIEW==='gate'||UTILITY_MOBILE.matches;
   if(fab.hidden)closeMusic(false,true);
-  else if(!MUSICOPEN&&toolShouldPin('music-panel'))openMusic();
 }
 async function openMusic(){
   if(UTILITY_MOBILE.matches)return;
@@ -35338,7 +35344,6 @@ function restoreTabView(){
   const restored=VIEW;
   requestAnimationFrame(()=>{
     if(VIEW!==restored)return;
-    if(state.music)openMusic();
     if(state.calc){Object.assign(calcState,state.calc);calculator()}
     if(state.timer)openTimer();
     if(state.chat&&ASKQ){
