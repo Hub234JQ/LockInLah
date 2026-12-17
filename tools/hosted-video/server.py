@@ -107,6 +107,20 @@ class QuietHandler(BaseHTTPRequestHandler):
 class ExtractorProxy(QuietHandler):
     """Allow only TLS tunnels to configured public source hosts, including redirects."""
 
+    def do_GET(self):
+        # The p1 extractor starts its metadata lookup with an HTTP URL.
+        # Upgrade that exact endpoint without forwarding plaintext traffic.
+        match = re.fullmatch(
+            r'http://www\.eporner\.com/xhr/video/[A-Za-z0-9_]{1,64}\?[A-Za-z0-9_.=&%+-]{1,512}',
+            self.path)
+        if not match or 'www.eporner.com' not in self.server.policy.hosts:
+            self.send_error(403)
+            return
+        self.send_response(307)
+        self.send_header('Location', 'https' + self.path[4:])
+        self.send_header('Content-Length', '0')
+        self.end_headers()
+
     def do_CONNECT(self):
         host, _, port = self.path.rpartition(':')
         if port != '443' or host not in self.server.policy.hosts:
@@ -758,7 +772,7 @@ class DownloadApi(QuietHandler):
     def do_GET(self):
         if self.path == '/health':
             self.send_json(200, {'ready': True, 'liveWatchRelay': True, 'libraryClips': bool(self.server.ffmpeg),
-                                 'libraryClipCdn': True})
+                                 'libraryClipCdn': True, 'p1HttpsLookup': True})
             return
         path, _, query = self.path.partition('?')
         if stream_route(path):
