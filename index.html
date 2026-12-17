@@ -139,7 +139,7 @@ h1:focus,h2:focus,h3:focus,[tabindex="-1"]:focus{outline:none}.start-timer b{dis
 .now-strip[hidden],.app-nav[hidden]{display:none}
 .nav-sub,.nav-grp,.nav-sec-wrap{display:contents}.nav-destinations .nav-caret{display:none}
 .nav-destinations button.in{color:var(--co)}
-@media(min-width:601px) and (min-height:501px){.nav-sec-wrap{display:block}.nav-grp{display:flex;align-items:center;gap:2px}.nav-grp>button[data-page]{flex:1;min-width:0}.nav-destinations .nav-caret{display:grid;place-items:center;flex:none;width:34px;min-height:34px;padding:0;border-radius:8px;color:var(--mut);transition:transform .15s}.nav-caret[aria-expanded=false]{transform:rotate(-90deg)}.nav-sub.collapsed{display:none}.nav-sub{display:flex;flex-direction:column;gap:2px;margin:-2px 0 4px}.nav-destinations .nav-sub button{padding-left:34px;min-height:38px;font-size:14px}}
+@media(min-width:601px) and (min-height:501px){.nav-sec-wrap{display:block}.nav-grp{display:flex;align-items:center;gap:2px}.nav-grp>button[data-page]{flex:1;min-width:0}.nav-destinations .nav-caret{display:grid;place-items:center;flex:none;width:34px;min-height:34px;padding:0;border-radius:8px;color:var(--mut);transition:transform .15s}.nav-caret[aria-expanded=false]{transform:rotate(-90deg)}.nav-sub.collapsed{display:none}.nav-sub{display:flex;flex-direction:column;gap:3px;margin:4px 0 6px}.nav-destinations .nav-sub button{padding-left:34px;min-height:38px;font-size:14px}}
 .nav-edit-bar{display:none}
   .aw-prog{position:absolute;left:0;right:0;bottom:0;height:4px;background:rgba(255,255,255,.25)}.aw-prog i{display:block;height:100%;background:#f43f5e}
   .aw-watch-top{margin:0 0 10px}
@@ -335,9 +335,11 @@ h1:focus,h2:focus,h3:focus,[tabindex="-1"]:focus{outline:none}.start-timer b{dis
 .ov-scard.sc-tk{--tc:#34d399;--tcx:#6ee7b7}
 .ov-scard.sc-dl{--tc:#f472b6;--tcx:#f9a8d4}
 .ov-scard.sc-dl.soon{--tc:#f59e0b;--tcx:#fbbf24}
-.ov-scard-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.ov-scard-top h3{margin:0;font-size:14.5px;display:flex;align-items:center;gap:9px;font-weight:700}
+.ov-scard-top{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
+.ov-scard-top h3{margin:0;font-size:14.5px;display:flex;align-items:center;gap:8px;font-weight:700;min-width:0;flex:1;line-height:1.2}
 .ov-scard-top .ov-kic{margin-bottom:0;flex:none}
+.ov-scard-top .ov-ring{flex:none}
+@media(max-width:880px){.ov-sum3{grid-template-columns:repeat(2,minmax(0,1fr))!important}.ov-scard.sc-dl{grid-column:1/-1}}
 .ov-scard-val{font-size:24px;font-weight:800;line-height:1.15;letter-spacing:-.02em;color:var(--tcx,var(--ink))}
 .ov-scard-val i{font-style:normal;font-size:14px;font-weight:500;color:var(--mut)}
 .ov-scard-sub{margin:0;font-size:12.5px;color:var(--mut);line-height:1.4;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
@@ -827,7 +829,7 @@ body:has(.mic-remote-shell) #app-nav{display:none!important}
   .app-nav{--sbw:210px;position:fixed;top:0;bottom:0;left:0;width:var(--sbw);border-bottom:0;border-right:1px solid var(--line)}
   .app-nav .nav-inner{max-width:none;height:100%;padding:16px 12px 14px;display:flex;flex-direction:column;gap:12px;overflow:hidden;box-sizing:border-box}
   .nav-brand{flex:none;display:flex;align-items:center;justify-content:space-between;gap:8px;font:700 17px 'Space Grotesk',Inter,sans-serif;color:var(--co);padding:4px 10px 10px;border-bottom:1px solid var(--line)}
-  .nav-destinations{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;align-content:start;grid-auto-flow:row;grid-template-columns:1fr;gap:4px;padding-right:2px}
+  .nav-destinations{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;align-content:start;grid-auto-flow:row;grid-template-columns:1fr;gap:4px;padding:2px}
   .nav-destinations button{text-align:left;padding:10px 14px;font-size:15px;min-height:44px}
   .nav-ic{display:inline-block;width:24px;margin-right:8px}
   .app-nav .now-strip{margin-top:auto;flex-wrap:wrap}
@@ -840,7 +842,21 @@ body:has(.mic-remote-shell) #app-nav{display:none!important}
 .tt-project-search{display:inline-flex!important;gap:7px!important;align-items:center}
 .tt-project-search .svi{margin:0!important;width:14px;height:14px;flex:none}
 #nt-reminder-time{background-image:none!important;appearance:auto!important;-webkit-appearance:menulist!important;padding-inline-end:12px!important}
-@media(min-width:601px) and (max-width:899px) and (min-height:501px){.app-nav{--sbw:170px}body:has(#app-nav:not([hidden])) .study-layout,body:has(#app-nav:not([hidden])) .music-video{margin-left:var(--sbw-user,170px)}.nav-destinations button{padding-left:10px!important;padding-right:8px!important}.nav-brand{font-size:15px}}
+@media(min-width:601px) and (max-width:1020px) and (min-height:501px){
+  body:not(.nav-collapsed) .app-nav{--sbw:60px;width:60px!important}
+  body:not(.nav-collapsed):has(#app-nav:not([hidden])) .study-layout,body:not(.nav-collapsed):has(#app-nav:not([hidden])) .music-video{margin-left:60px!important}
+  body:not(.nav-collapsed) .app-nav .nav-inner{padding:12px 6px}
+  body:not(.nav-collapsed) .nav-brand{justify-content:center;padding:2px 0 10px}
+  body:not(.nav-collapsed) .nav-brand-name,body:not(.nav-collapsed) .nav-brand-acts,body:not(.nav-collapsed) .nav-destinations .nav-caret,body:not(.nav-collapsed) .nav-resize{display:none!important}
+  body:not(.nav-collapsed) .nav-brand-id{justify-content:center;flex:none}
+  body:not(.nav-collapsed) .nav-destinations{gap:4px;padding:2px 0}
+  body:not(.nav-collapsed) .nav-sub{display:flex!important;gap:3px;margin:2px 0 4px}
+  body:not(.nav-collapsed) .nav-destinations button{justify-content:center!important;padding:0!important;width:44px;min-height:40px;height:40px;margin:0 auto;border-radius:10px}
+  body:not(.nav-collapsed) .nav-destinations button>:not(.nav-ic){display:none!important}
+  body:not(.nav-collapsed) .nav-ic{margin:0!important;width:auto!important;display:inline-flex!important;align-items:center;justify-content:center}
+  body:not(.nav-collapsed) .nav-sub button{position:relative}
+  body:not(.nav-collapsed) .nav-sec-wrap{padding-bottom:4px;margin-bottom:4px;border-bottom:1px solid color-mix(in srgb,var(--line) 65%,transparent)}
+}
 .nav-brand-name{min-width:0;overflow:hidden;text-overflow:ellipsis}
 .nav-collapse-btn{display:none}
 @media(min-width:601px){
