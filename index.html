@@ -26983,6 +26983,7 @@ async function obsidianSaveNote(state){
 }
 async function obsidianQuickSave(state,relPath,nextText){
   if(!state||!relPath)return;
+  if(typeof state.onQuickSave==='function')return state.onQuickSave(relPath,nextText);
   let wroteDisk=false,modified=Date.now(),size=new Blob([nextText]).size;
   try{
     if(state.folder?.handle){
@@ -28329,12 +28330,10 @@ async function fxShow(path,scroll=true){
   const isStar=FX.stars.has(path),isPin=FX.pins.has(path);
   const vbar=(sizeText='',fileBytes=0)=>{
     const dirty=FX.draft?.path===path&&FX.draft?.dirty;
-    const modeSeg=canEditText?`<div class="tt-seg" role="group" aria-label="Editor mode">
+    const modeSeg=canEditText&&!isMd?`<div class="tt-seg" role="group" aria-label="Editor mode">
       <button type="button" class="${FX.editMode==='view'?'on':''}" data-fxm="view">Read</button>
-      ${isMd?`<button type="button" class="fx-desk-only ${FX.editMode==='visual'?'on':''}" data-fxm="visual">Visual</button>`:''}
       <button type="button" class="${FX.editMode==='edit'?'on':''}" data-fxm="edit">Edit</button>
-      ${isMd?`<button type="button" class="fx-desk-only ${FX.editMode==='split'?'on':''}" data-fxm="split">Split</button>`:''}
-    </div>`:'';
+    </div>`:(isMd&&FX.editMode!=='view'?`<button type="button" class="fx-vbtn" data-fxm="view">Done</button>`:'');
     const obsUri=isMd?`obsidian://open?vault=${encodeURIComponent(FX.name||'Obsidian Note Taker (NYP Edition)')}&file=${encodeURIComponent(path.replace(/\.md$/i,''))}`:'';
     const canPin=FX.src?.kind==='handle'&&!isMd&&obsCloudReady()&&(isPin||(fileBytes>0&&fileBytes<=FX_PIN_MAX_BYTES));
     const canMutate=FX.src?.kind==='handle'||(FX.src?.kind==='cloud'&&isMd);
@@ -28349,6 +28348,7 @@ async function fxShow(path,scroll=true){
         <div class="fx-menu-wrap">
           <button type="button" class="fx-vbtn ico" id="fx-more-btn" aria-label="More actions" title="More actions">⋯</button>
           <div class="fx-menu" id="fx-more-menu" hidden>
+            ${isMd&&canEditText?`<button type="button" data-fxm="${FX.editMode==='view'?'edit':'view'}">${ic('code')}<span>${FX.editMode==='view'?'Raw Markdown':'Live Read View'}</span></button>`:''}
             <button type="button" data-a="fx-star" data-v="${esc(path)}">${ic('star')}<span>${isStar?'Unstar':'Star file'}</span></button>
             ${isMd?`<a href="${obsUri}">${ic('obsidian')}<span>Open in Obsidian</span></a>
             <button type="button" data-a="fx-quiz" data-v="${esc(path)}">${ic('book')}<span>Make quiz</span></button>`:''}
@@ -28465,35 +28465,30 @@ async function fxShow(path,scroll=true){
   });
   box.querySelectorAll('[data-fxt]').forEach(b=>b.onclick=()=>{const src=b.dataset.fxt==='src';box.querySelectorAll('[data-fxt]').forEach(x=>x.classList.toggle('on',x===b));box.querySelector('.fx-frame').hidden=src;box.querySelector('.fx-code').hidden=!src});
   box.querySelectorAll('[data-fx-sh]').forEach(b=>b.onclick=()=>{FX.xlsxSheet=+b.dataset.fxSh;fxShow(path,false)});
-  /* Wire Markdown reader interactions (checkboxes, folds, wiki-links, images, quick-add) */
+  /* Wire Markdown live inline editor (click any line, heading, task, or table cell to edit & auto-save) */
   const mdEl=document.getElementById('fx-md-view')||document.getElementById('fx-pv');
   if(mdEl){
     fxHydrateMdImages(mdEl);
-    mdEl.addEventListener('click',async ev=>{
-      const wl=ev.target.closest('.obs-wl,.fx-wl');
-      if(wl){
-        const target=(wl.textContent||'').trim().toLowerCase();
-        const found=FX.allItems.find(it=>!it.dir&&(it.name.replace(/\.md$/i,'').toLowerCase()===target||it.path.replace(/\.md$/i,'').toLowerCase()===target));
-        if(found){ev.preventDefault();FX.editMode='view';fxShow(found.path);return}
-      }
-      const hf=ev.target.closest('[data-obs-hfold]');
-      if(hf){ev.preventDefault();hf.closest('.obs-sec')?.classList.toggle('folded');return}
-      const fl=ev.target.closest('[data-obs-fold],.obs-dots');
-      if(fl){ev.preventDefault();const sh=fl.closest('.obs-sec-head');if(sh)sh.closest('.obs-sec')?.classList.toggle('folded');else fl.closest('.obs-li')?.classList.toggle('folded');return}
-      const cb=ev.target.closest('[data-obs-cb-line]');
-      if(cb&&FX.draft?.path===path&&FX.editMode==='view'){
-        ev.preventDefault();
-        const idx=+cb.dataset.obsCbLine,lines=String(FX.draft.text||'').replace(/\r\n?/g,'\n').split('\n');
-        if(lines[idx]!==undefined){
-          const wasDone=/\[[xX]\]/.test(lines[idx]);
-          lines[idx]=wasDone?lines[idx].replace(/\[[xX]\]/,'[ ]'):lines[idx].replace(/\[ \]/,'[x]');
-          FX.draft.text=lines.join('\n');FX.draft.dirty=true;
-          cb.classList.toggle('on',!wasDone);cb.textContent=wasDone?'':'✓';
-          cb.closest('.obs-li-row')?.querySelector('.obs-li-tx')?.classList.toggle('done',!wasDone);
-          await fxSaveActive(true);
+    if(FX.draft?.path===path&&FX.editMode==='view'&&typeof obsBindMdInteractions==='function'){
+      const fxObsState={
+        owner:obsidianOwner(),
+        note:FX.draft,
+        editor:null,
+        folder:{name:FX.name,notes:FX.allItems.filter(it=>!it.dir&&fxIsMd(it.name)).map(it=>({path:it.path}))},
+        onQuickSave:async(relPath,nextText)=>{
+          if(FX.draft?.path===relPath){FX.draft.text=nextText;FX.draft.dirty=true;await fxSaveActive(true)}
         }
+      };
+      obsBindMdInteractions(mdEl,fxObsState);
+    }
+    mdEl.addEventListener('click',ev=>{
+      const wl=ev.target.closest('[data-obs-wiki],.obs-wl,.fx-wl');
+      if(wl){
+        const target=(wl.dataset?.obsWiki||wl.textContent||'').trim().toLowerCase().replace(/\.md$/,'');
+        const found=FX.allItems.find(it=>!it.dir&&(it.name.replace(/\.md$/i,'').toLowerCase()===target||it.path.replace(/\.md$/i,'').toLowerCase()===target));
+        if(found){ev.preventDefault();ev.stopPropagation();FX.editMode='view';fxShow(found.path)}
       }
-    });
+    },true);
   }
   const qf=document.getElementById('fx-qadd');
   if(qf&&FX.draft?.path===path){
