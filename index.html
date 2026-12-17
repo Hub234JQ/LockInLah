@@ -28424,7 +28424,7 @@ async function fxShow(path,scroll=true){
       body=(nb.cells||[]).map(c=>{const t=[].concat(c.source||[]).join('');return c.cell_type==='markdown'?`<div class="obs-md">${obsMd(t)}</div>`:`<pre class="fx-code">${fxCode(t)}</pre>`}).join('');
     }else if(/\.(html?)$/i.test(name)){
       const t=rawText??await f.text();
-      body=`<div class="tt-seg" style="margin-bottom:8px"><button type="button" class="on" data-fxt="prev">Preview</button><button type="button" data-fxt="src">Source</button></div><iframe class="fx-frame" sandbox="allow-scripts allow-forms allow-modals" srcdoc="${esc(t)}" title="Preview"></iframe><pre class="fx-code" hidden>${fxCode(t)}</pre>`;
+      body=`<iframe class="fx-frame" sandbox="allow-scripts allow-forms allow-modals" srcdoc="${esc(t)}" title="Preview"></iframe>`;
     }else if(isMd){
       body=`<div class="obs-md" id="fx-md-view">${obsMd(rawText)}</div>
         <form class="obs-qadd" id="fx-qadd" style="margin-top:8px">
