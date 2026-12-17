@@ -1765,8 +1765,11 @@ body.chat-open #menufab:not(.open){z-index:40}
 .utility-dock #calc-panel .calc-pad button{min-height:34px;padding:4px;font-size:14px}
 .aw-tabs-bar{position:sticky;top:0;z-index:15;display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 0;margin:-4px 0 2px;background:var(--bg);border-bottom:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
 .aw-tabs{display:flex;flex-wrap:wrap;margin:0}
-.aw-top-btn{margin-inline-start:auto;display:inline-flex;align-items:center;justify-content:center;gap:5px;border-radius:10px;line-height:1}
-.aw-top-btn svg{display:block;width:14px;height:14px;flex:none}
+.aw-top-btn{position:fixed;right:24px;bottom:86px;z-index:45;width:44px;height:44px;padding:0;border-radius:50%;border:1px solid var(--line);background:var(--card,var(--zone));color:var(--fg);box-shadow:0 6px 18px rgba(0,0,0,.28);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;opacity:0;pointer-events:none;transform:translateY(10px);transition:opacity .18s,transform .18s,border-color .15s}
+.aw-top-btn.show{opacity:1;pointer-events:auto;transform:translateY(0)}
+.aw-top-btn:hover{border-color:var(--co);color:var(--co)}
+.aw-top-btn svg{display:block;width:18px;height:18px;flex:none}
+@media(max-width:600px),(max-width:960px) and (max-height:500px){.aw-top-btn{right:14px;bottom:calc(76px + env(safe-area-inset-bottom,0px))}}
 .aw-episode-options,.media-directory{display:grid;gap:10px}
 .aw-episode-options h3,.media-directory h3,.media-directory p{margin:0}
 .aw-episode-options summary{cursor:pointer;margin-bottom:6px}
@@ -15479,6 +15482,8 @@ function awRememberAnimeWatch(){
 }
 window.addEventListener('scroll',()=>{
   if(VIEW==='anime-watch'&&AW.tab==='catalog'&&document.getElementById('aw-watch-grid'))awAnimeBrowseScroll=window.scrollY;
+  const topBtn=document.getElementById('aw-top-btn');
+  if(topBtn)topBtn.classList.toggle('show',window.scrollY>350);
 },{passive:true});
 function awWatch(x,full){
   if(VIEW==='anime-watch'&&AW.tab==='catalog')awAnimeBrowseScroll=window.scrollY;
@@ -19064,8 +19069,9 @@ function animeWatchPage(){
   }
   app.innerHTML=`<div class="aw-shell">
     <div class="dashboard-head"><div class="row" style="align-items:center;gap:10px;flex-wrap:nowrap"><button type="button" class="backbtn" data-a="${AW.tab==='full'&&AW.watch?'aw-w-back':'anime-hub'}" aria-label="${AW.tab==='full'&&AW.watch?'Back to anime list':'Back to Anime'}">${ic('chevl')}</button><h2>${ic('tv')} Anime Watch</h2></div></div>
-    <div class="aw-tabs-bar"><div class="set-tabs aw-tabs" role="tablist" aria-label="Anime Watch">${tabs.map(([k,l])=>`<button type="button" class="chip${AW.tab===k?' on':''}" role="tab" aria-selected="${AW.tab===k}" data-a="aw-tab" data-v="${k}">${l}</button>`).join('')}</div><button type="button" class="chip aw-top-btn" data-a="aw-scroll-top" title="Back to top" aria-label="Back to top"><svg class="svi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>Top</button></div>
+    <div class="aw-tabs-bar"><div class="set-tabs aw-tabs" role="tablist" aria-label="Anime Watch">${tabs.map(([k,l])=>`<button type="button" class="chip${AW.tab===k?' on':''}" role="tab" aria-selected="${AW.tab===k}" data-a="aw-tab" data-v="${k}">${l}</button>`).join('')}</div></div>
     ${body}
+    <button type="button" id="aw-top-btn" class="aw-top-btn${window.scrollY>350?' show':''}" data-a="aw-scroll-top" title="Back to top" aria-label="Back to top"><svg class="svi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
   </div>`;
   bindMediaDirectory();
   awBindVideoForm();
