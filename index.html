@@ -2189,7 +2189,7 @@ body.kp-on #app-nav,body.kp-on #menufab,body.kp-on .chatfab,body.kp-on #musicfab
 .fx-side{position:sticky;top:10px;max-height:calc(100vh - 36px);display:flex;flex-direction:column;gap:8px;padding:10px;transition:border-color .15s,box-shadow .15s}.fx-side.drag-over{border-color:var(--co);box-shadow:0 0 0 2px color-mix(in srgb,var(--co) 30%,transparent)}
 .fx-stools{flex:none;display:flex;align-items:center;gap:4px;justify-content:space-between}.fx-stools-g{display:flex;align-items:center;gap:4px}.fx-sbtn{display:inline-flex;align-items:center;justify-content:center;gap:5px;height:28px;min-height:28px;padding:0 9px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--mut);font:inherit;font-size:12px;font-weight:600;line-height:1;cursor:pointer}.fx-sbtn:hover{border-color:var(--co);color:var(--ink);background:color-mix(in srgb,var(--co) 10%,transparent)}.fx-sbtn.ico{width:28px;padding:0;flex:none}
 .fx-qwrap{flex:none;position:relative;display:flex;align-items:center}.fx-qwrap input{width:100%;height:34px;min-height:34px;padding:0 28px 0 30px;border-radius:9px;font-size:13px;box-sizing:border-box}.fx-qwrap .fx-qic{position:absolute;left:9px;color:var(--mut);pointer-events:none;display:inline-flex;align-items:center;justify-content:center}.fx-qwrap .fx-qclr{position:absolute;right:6px;border:0;background:none;color:var(--mut);cursor:pointer;width:22px;height:22px;padding:0;border-radius:6px;display:inline-flex;align-items:center;justify-content:center;font-size:12px;line-height:1}.fx-qwrap .fx-qclr:hover{color:var(--ink);background:var(--zone)}
-.fx-chips{flex:none;display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}.fx-chips::-webkit-scrollbar{display:none}.fx-chip{flex:none;height:26px;padding:0 9px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--mut);font:inherit;font-size:11.5px;font-weight:600;cursor:pointer;line-height:1;display:inline-flex;align-items:center;justify-content:center}.fx-chip:hover{color:var(--ink);border-color:var(--co)}.fx-chip.on{background:var(--co);color:var(--coi);border-color:var(--co)}
+.fx-chips{flex:none;display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}.fx-chips::-webkit-scrollbar{display:none}.fx-chip{flex:none;height:26px;padding:0 7.5px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--mut);font:inherit;font-size:11px;font-weight:600;cursor:pointer;line-height:1;display:inline-flex;align-items:center;justify-content:center}.fx-chip:hover{color:var(--ink);border-color:var(--co)}.fx-chip.on{background:var(--co);color:var(--coi);border-color:var(--co)}
 .fx-tree{overflow:auto;min-height:120px;flex:1 1 auto;padding-right:2px}.fx-sec-lbl{font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);padding:4px 6px 3px;display:flex;align-items:center;justify-content:space-between}
 .fx-ic{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;flex:none;color:var(--mut)}.fx-ic.dir{color:var(--co)}.fx-ic.md{color:#a78bfa}.fx-ic.pdf{color:#f87171}.fx-ic.doc{color:#60a5fa}.fx-ic.xls{color:#4ade80}.fx-ic.med{color:#f472b6}.fx-ic.code{color:#fbbf24}.fx-item.on .fx-ic{color:inherit}
 .fx-item{position:relative;display:flex;align-items:center;border-radius:8px}.fx-item:hover{background:color-mix(in srgb,var(--zone) 82%,var(--co) 18%)}.fx-item.on{background:var(--co);color:var(--coi)}.fx-item.drag-over{outline:2px dashed var(--co);background:color-mix(in srgb,var(--co) 14%,transparent)}
@@ -28024,13 +28024,13 @@ function fxDraw(){
   const pill=FX.src?`<span class="fx-src-pill ${isLocal?'rw':isCloud?'cloud':''}">${esc(FX.name||(isCloud?'Cloud':'Folder'))}</span>`:'';
   const head=`<div class="fx-head">
     <div class="fx-head-l">
+      ${FX.src?`<button type="button" class="fx-hbtn ico fx-desk-only" data-a="fx-toggle-side" title="${FX.sideOff?'Show file sidebar':'Hide file sidebar'}" aria-label="${FX.sideOff?'Show file sidebar':'Hide file sidebar'}">${ic(FX.sideOff?'chevr':'chevl')}</button>
+      <button type="button" class="fx-hbtn fx-mob-only" data-a="fx-toggle-mob" title="Show or hide file list">${ic('folder')}<span>${FX.mobHide?'Files':'Hide'}</span></button>`:''}
       <h2>Files</h2>${pill}
       ${FX.msg?`<span class="mut" role="status" style="font-size:12.5px">${esc(FX.msg)}</span>`:''}
     </div>
     <div class="fx-head-r">
-      ${FX.src?`<button type="button" class="fx-hbtn fx-mob-only" data-a="fx-toggle-mob" title="Toggle file list">${ic('folder')}<span>Files</span></button>
-      <button type="button" class="fx-hbtn ico fx-desk-only" data-a="fx-toggle-side" title="${FX.sideOff?'Show sidebar':'Hide sidebar'}" aria-label="Toggle sidebar">${ic(FX.sideOff?'chevr':'chevl')}</button>
-      ${obsCloudReady()?`<button type="button" class="fx-hbtn" data-a="fx-sync"${FX.busy?' disabled':''} title="Sync Markdown notes, images & mobile folder index">${ic('refresh')}<span>${isLocal?'Sync':'Refresh'}</span></button>`:''}
+      ${FX.src?`${obsCloudReady()?`<button type="button" class="fx-hbtn" data-a="fx-sync"${FX.busy?' disabled':''} title="Sync Markdown notes, images & mobile folder index">${ic('refresh')}<span>${isLocal?'Sync':'Refresh'}</span></button>`:''}
       <button type="button" class="fx-hbtn pri" data-a="fx-new-note" title="Create note, file, or folder">${ic('plus')}<span>New</span></button>`:''}
       ${can?`<button type="button" class="fx-hbtn" data-a="fx-pick">${FX.src&&isLocal?'Change folder':'Link folder'}</button>`:''}
     </div>
@@ -28619,7 +28619,7 @@ async function fxAction(a,b){
   if(a==='fx-refresh'){FX.kids.clear();await fxKids('');for(const p of FX.open)if(p)await fxKids(p);await fxBuildIndex();return fxDraw()}
   if(a==='fx-col-all'){FX.open=new Set(['']);return fxRefreshTree()}
   if(a==='fx-toggle-side'){FX.sideOff=!FX.sideOff;return fxDraw()}
-  if(a==='fx-toggle-mob'){FX.mobHide=!FX.mobHide;document.querySelector('.fx-wrap')?.classList.toggle('mob-hide',FX.mobHide);return}
+  if(a==='fx-toggle-mob'){FX.mobHide=!FX.mobHide;return fxDraw()}
   if(a==='fx-new-note')return fxOpenCreateModal('note',fxParent(FX.sel));
   if(a==='fx-new-dir')return fxOpenCreateModal('dir',fxParent(FX.sel));
   if(a==='fx-upload')return document.getElementById('fx-up-in')?.click();
