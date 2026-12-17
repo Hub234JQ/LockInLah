@@ -850,9 +850,11 @@ body:has(.mic-remote-shell) #app-nav{display:none!important}
   body.nav-rail:not(.nav-collapsed) .nav-brand-name,body.nav-rail:not(.nav-collapsed) .nav-brand-acts,body.nav-rail:not(.nav-collapsed) .nav-destinations .nav-caret{display:none!important}
   body.nav-rail:not(.nav-collapsed) .nav-brand-id{justify-content:center;flex:none}
   body.nav-rail:not(.nav-collapsed) .nav-destinations{gap:4px;padding:2px 0;justify-items:center}
-  body.nav-rail:not(.nav-collapsed) .nav-sub{display:flex!important;align-items:center;gap:3px;margin:2px 0 4px}
+  body.nav-rail:not(.nav-collapsed) .nav-sub:not(.collapsed){display:flex!important;align-items:center;gap:3px;margin:2px 0 4px}
+  body.nav-rail:not(.nav-collapsed) .nav-sub.collapsed{display:none!important}
   body.nav-rail:not(.nav-collapsed) .nav-grp{justify-content:center}
-  body.nav-rail:not(.nav-collapsed) .nav-destinations button{display:inline-flex!important;align-items:center!important;justify-content:center!important;padding:0!important;width:44px!important;min-height:40px;height:40px;margin:0 auto;border-radius:10px;font-size:0!important;line-height:0!important;gap:0!important}
+  body.nav-rail:not(.nav-collapsed) .nav-destinations button[hidden]{display:none!important}
+  body.nav-rail:not(.nav-collapsed) .nav-destinations button:not([hidden]){display:inline-flex!important;align-items:center!important;justify-content:center!important;padding:0!important;width:44px!important;min-height:40px;height:40px;margin:0 auto;border-radius:10px;font-size:0!important;line-height:0!important;gap:0!important}
   body.nav-rail:not(.nav-collapsed) .nav-destinations button>:not(.nav-ic){display:none!important}
   body.nav-rail:not(.nav-collapsed) .nav-ic{margin:0!important;width:auto!important;font-size:17px!important;line-height:1!important;display:inline-flex!important;align-items:center!important;justify-content:center!important}
   body.nav-rail:not(.nav-collapsed) .nav-sec-wrap{width:100%;padding-bottom:4px;margin-bottom:4px;border-bottom:1px solid color-mix(in srgb,var(--line) 65%,transparent)}
@@ -35120,9 +35122,9 @@ function navRender(){
       if(it.type==='section'){
         const pg=it.page||it.items?.[0]?.page||'overview';
         const subId='nav-sub-'+it.id;
-        return `<div class="nav-sec-wrap" data-nav-id="${esc(it.id)}"><div class="nav-grp"><button type="button" data-page="${esc(pg)}"${it.url?` data-nav-url="${esc(it.url)}"`:''}>${navIcoHTML(it.icon||'folder')}${esc(it.label)}</button><button type="button" class="nav-caret" data-sec-toggle="${esc(it.id)}" aria-expanded="${it.open!==false}" aria-controls="${esc(subId)}" title="Show or hide ${esc(it.label)}" aria-label="Show or hide ${esc(it.label)}">${caretSvg}</button></div><div class="nav-sub${it.open===false?' collapsed':''}" id="${esc(subId)}">${(it.items||[]).map(ch=>`<button type="button" data-page="${esc(ch.page||'url')}"${ch.url?` data-nav-url="${esc(ch.url)}"`:''}>${navIcoHTML(ch.icon||'file')}${esc(ch.label)}</button>`).join('')}</div></div>`;
+        return `<div class="nav-sec-wrap" data-nav-id="${esc(it.id)}"><div class="nav-grp"><button type="button" data-page="${esc(pg)}" title="${esc(it.label)}"${it.url?` data-nav-url="${esc(it.url)}"`:''}>${navIcoHTML(it.icon||'folder')}${esc(it.label)}</button><button type="button" class="nav-caret" data-sec-toggle="${esc(it.id)}" aria-expanded="${it.open!==false}" aria-controls="${esc(subId)}" title="Show or hide ${esc(it.label)}" aria-label="Show or hide ${esc(it.label)}">${caretSvg}</button></div><div class="nav-sub${it.open===false?' collapsed':''}" id="${esc(subId)}">${(it.items||[]).map(ch=>`<button type="button" data-page="${esc(ch.page||'url')}" title="${esc(ch.label)}"${ch.url?` data-nav-url="${esc(ch.url)}"`:''}>${navIcoHTML(ch.icon||'file')}${esc(ch.label)}</button>`).join('')}</div></div>`;
       }
-      return `<button type="button" data-page="${esc(it.page||'url')}"${it.url?` data-nav-url="${esc(it.url)}"`:''}>${navIcoHTML(it.icon||'file')}${esc(it.label)}</button>`;
+      return `<button type="button" data-page="${esc(it.page||'url')}" title="${esc(it.label)}"${it.url?` data-nav-url="${esc(it.url)}"`:''}>${navIcoHTML(it.icon||'file')}${esc(it.label)}</button>`;
     }).join('')+`<button type="button" data-page="signin" hidden>${navIcoHTML('user')}Sign in</button>`;
   }else{
     const lblHTML=it=>NAV_ED.renId===it.id
@@ -35437,6 +35439,18 @@ document.getElementById('app-nav').addEventListener('click',e=>{
       }
     }
     return;
+  }
+  if(document.body.classList.contains('nav-rail')&&button.closest('.nav-grp')){
+    const wrap=button.closest('.nav-sec-wrap'),id=wrap?.dataset?.navId;
+    if(id){
+      const lay=navGetLayout(),sec=navFindSec(lay,id);
+      if(sec){
+        const opening=sec.open===false;
+        sec.open=opening;ls.set(NAV_LAYOUT_KEY,lay);navRender();updateNavigation();
+        if(opening&&page==='overview'&&VIEW!=='overview')openNavPage(page);
+        return;
+      }
+    }
   }
   if(mobileNav.matches&&(page==='fun'||(page==='overview'&&VIEW==='overview'))){
     const lay=navGetLayout(),sec=lay.find(x=>x.type==='section'&&x.page===page);
