@@ -985,8 +985,7 @@ body.chat-open #menufab:not(.open){z-index:40}
 .musicpanel #music-body{padding:10px}
 #music-panel #music-video{margin:8px 10px 0;padding:0}
 #music-panel #music-video iframe{width:100%;min-width:0}
-#music-panel:not(.music-pinned){opacity:var(--music-player-opacity,1);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);transition:opacity .2s ease}
-#music-panel:not(.music-pinned):hover,#music-panel:not(.music-pinned):focus-within{opacity:1}
+#music-panel:not(.music-pinned){backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
 #music-panel.music-pinned{position:fixed;top:12px;left:50%;right:auto;bottom:auto;transform:translateX(-50%) scale(1);width:min(460px,calc(100vw - 24px));height:auto;max-height:none;padding:0;border-radius:999px;background:color-mix(in srgb,var(--card,var(--zone)) var(--music-bar-bg,50%),transparent);backdrop-filter:blur(18px) saturate(160%);-webkit-backdrop-filter:blur(18px) saturate(160%);border:1px solid color-mix(in srgb,var(--co) 22%,var(--line));box-shadow:0 14px 36px rgba(0,0,0,.42),0 0 0 1px color-mix(in srgb,var(--co) 10%,transparent);z-index:70;overflow:visible;opacity:var(--music-bar-opacity,1);translate:0 0;transition:opacity .24s cubic-bezier(.22,1,.36,1),translate .32s cubic-bezier(.22,1,.36,1),transform .32s cubic-bezier(.22,1,.36,1),box-shadow .22s ease,border-color .22s ease,visibility 0s}
 #music-panel.music-pinned:not(.music-auto-hidden):hover{opacity:1;border-color:color-mix(in srgb,var(--co) 48%,var(--line));box-shadow:0 16px 40px rgba(0,0,0,.48),0 0 20px color-mix(in srgb,var(--co) 16%,transparent)}
 #music-panel.music-pinned[style*="left:"]{transform:scale(1)}
@@ -998,7 +997,7 @@ body.chat-open #menufab:not(.open){z-index:40}
 #music-panel.music-pinned #music-title{flex:1;min-width:0;margin:0;font-size:13.5px;font-weight:600;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #music-panel.music-pinned .music-compact-title{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #music-panel.music-pinned .music-art,#music-panel.music-pinned .music-art-placeholder{width:36px;height:36px;border-radius:50%;object-fit:cover;box-shadow:0 0 0 2px color-mix(in srgb,var(--co) 30%,transparent)}
-#music-panel.music-pinned .music-settings-button,#music-panel.music-pinned #music-close,#music-panel.music-pinned [data-music="music-glass"]{display:none!important}
+#music-panel.music-pinned .music-settings-button,#music-panel.music-pinned #music-close,#music-panel.music-pinned [data-music="music-compact"]{display:none!important}
 #music-panel.music-pinned .tool-header-actions{flex:none;display:flex;align-items:center;gap:4px}
 #music-panel.music-pinned .tool-header-actions>.chip{width:34px;height:34px;min-width:34px;min-height:34px;padding:0;border-radius:50%;transition:transform .16s cubic-bezier(.22,1,.36,1),border-color .16s ease,background .16s ease}
 #music-panel.music-pinned .tool-header-actions>.chip:hover{transform:scale(1.08);border-color:var(--co)}
@@ -1828,6 +1827,14 @@ body.chat-open #menufab:not(.open){z-index:40}
 .fcfg-toggle{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);cursor:pointer}
 .fcfg-toggle span{font-size:13px;line-height:1.35}
 .fcfg-toggle small{display:block;font-size:11.5px;color:var(--mut);margin-top:2px}
+.fcfg-sliders{display:grid;gap:12px;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--bg)}
+.fcfg-slider{display:grid;gap:8px;font-size:13px}
+.fcfg-slider-hd{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.fcfg-slider-hd b{font-size:12px;font-variant-numeric:tabular-nums;padding:2px 8px;border-radius:999px;background:color-mix(in srgb,var(--co) 14%,transparent);color:var(--co)}
+.fcfg-slider input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:6px;border-radius:999px;background:linear-gradient(to right,var(--co) var(--val,50%),color-mix(in srgb,var(--line) 85%,transparent) var(--val,50%));outline:none;cursor:pointer;margin:0}
+.fcfg-slider input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:16px;height:16px;border-radius:50%;background:var(--co);border:2px solid var(--card,var(--bg));box-shadow:0 0 0 2px color-mix(in srgb,var(--co) 30%,transparent);transition:transform .12s ease}
+.fcfg-slider input[type=range]::-webkit-slider-thumb:hover{transform:scale(1.15)}
+.fcfg-slider input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:var(--co);border:2px solid var(--card,var(--bg));box-shadow:0 0 0 2px color-mix(in srgb,var(--co) 30%,transparent)}
 .ytm-tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px;padding:4px;border-radius:12px;background:var(--bg);border:1px solid var(--line)}
 .ytm-tabs button{min-height:34px;padding:5px 10px;border-radius:9px;border:0;background:transparent;color:var(--mut);font:600 13px/1 inherit;cursor:pointer;transition:background .15s,color .15s}
 .ytm-tabs button.on{background:var(--co);color:var(--coi)}
@@ -29100,11 +29107,9 @@ else if(action==='helper-copy-cmd'){navigator.clipboard?.writeText(`"${MUSIC_HEL
   else if(action==='ytm-disconnect')ytmDisconnect();
   else if(action==='ytm-play-pl')void ytmPlayPlaylist(b.dataset.pl,b.dataset.plTitle||'Playlist');
   else if(action==='ytm-tab'){ytmState.tab=b.dataset.tab==='playlists'?'playlists':'search';drawMusic()}
-  else if(action==='music-glass'){
-    const isGlass=musicPlayerPct()<100||musicBarPct()<100||musicBarBgPct()<80;
-    ls.set('amlq-music-player-pct',isGlass?100:80);
-    ls.set('amlq-music-bar-bg-pct',isGlass?84:50);
-    ls.set('amlq-music-bar-pct',isGlass?100:50);
+  else if(action==='music-compact'){
+    const on=!ls.get('amlq-music-disc-only',false);
+    ls.set('amlq-music-disc-only',on);
     applyMusicTransparency();
   }
   else if(action==='queue-clear')void clearMusicQueue();
@@ -29633,26 +29638,23 @@ function revealMinimizedMusic(){
     showCompactMusic(panel,false);
   },secs*1000);
 }
-const musicPlayerPct=()=>{const v=Number(ls.get('amlq-music-player-pct',80));return Number.isFinite(v)?Math.max(20,Math.min(100,Math.round(v))):80};
 const musicBarBgPct=()=>{const v=Number(ls.get('amlq-music-bar-bg-pct',50));return Number.isFinite(v)?Math.max(0,Math.min(100,Math.round(v))):50};
 const musicBarPct=()=>{const v=Number(ls.get('amlq-music-bar-pct',100));return Number.isFinite(v)?Math.max(20,Math.min(100,Math.round(v))):100};
+const fcfgSliderPct=(el)=>((Number(el.value)-Number(el.min||0))/Math.max(1,Number(el.max||100)-Number(el.min||0))*100).toFixed(1)+'%';
 document.addEventListener('input',event=>{
-  if(event.target.id==='music-player-pct'){
-    ls.set('amlq-music-player-pct',Number(event.target.value));
-    const o=document.getElementById('music-player-pct-v');if(o)o.textContent=event.target.value+'%';
-    applyMusicTransparency();
-  }else if(event.target.id==='music-bar-bg-pct'){
+  if(event.target.id==='music-bar-bg-pct'){
     ls.set('amlq-music-bar-bg-pct',Number(event.target.value));
+    event.target.style.setProperty('--val',fcfgSliderPct(event.target));
     const o=document.getElementById('music-bar-bg-pct-v');if(o)o.textContent=event.target.value+'%';
     applyMusicTransparency();
   }else if(event.target.id==='music-bar-pct'){
     ls.set('amlq-music-bar-pct',Number(event.target.value));
+    event.target.style.setProperty('--val',fcfgSliderPct(event.target));
     const o=document.getElementById('music-bar-pct-v');if(o)o.textContent=event.target.value+'%';
     applyMusicTransparency();
   }
 });
 document.addEventListener('change',event=>{
-  if(event.target.id==='music-disc-only'){ls.set('amlq-music-disc-only',event.target.checked);applyMusicTransparency();return}
   if(event.target.id!=='music-hide-secs')return;
   ls.set(MUSIC_HIDE_SECS,Number(event.target.value));
   const panel=document.getElementById('music-panel');
@@ -29660,15 +29662,13 @@ document.addEventListener('change',event=>{
 });
 function applyMusicTransparency(){
   const panel=document.getElementById('music-panel');
-  const p=musicPlayerPct(),bg=musicBarBgPct(),bar=musicBarPct();
+  const bg=musicBarBgPct(),bar=musicBarPct(),compact=!!ls.get('amlq-music-disc-only',false);
   if(panel){
-    panel.style.setProperty('--music-player-opacity',String(p/100));
     panel.style.setProperty('--music-bar-bg',bg+'%');
     panel.style.setProperty('--music-bar-opacity',String(bar/100));
-    panel.classList.toggle('music-disc-only',!!ls.get('amlq-music-disc-only',false));
-    const on=p<100||bg<80||bar<100;
-    const btn=panel.querySelector('[data-music="music-glass"]');
-    if(btn){btn.classList.toggle('on',on);btn.setAttribute('aria-pressed',String(on))}
+    panel.classList.toggle('music-disc-only',compact);
+    const btn=panel.querySelector('[data-music="music-compact"]');
+    if(btn){btn.classList.toggle('on',compact);btn.setAttribute('aria-pressed',String(compact))}
   }
 }
 function toggleMusicPanel(){
@@ -29724,7 +29724,7 @@ function musicPanel(){
       <h2 id="music-title"><span class="music-panel-title">Music</span><span class="music-compact-title" id="music-compact-title">Music</span></h2>
       <div class="music-controls-slot"></div>
       <div class="tool-header-actions">
-        <button class="chip${musicPlayerPct()<100||musicBarBgPct()<80||musicBarPct()<100?' on':''}" type="button" data-music="music-glass" aria-pressed="${musicPlayerPct()<100||musicBarBgPct()<80||musicBarPct()<100}" aria-label="Toggle glass transparency" title="Glass transparency"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg></button>
+        <button class="chip${ls.get('amlq-music-disc-only',false)?' on':''}" type="button" data-music="music-compact" aria-pressed="${!!ls.get('amlq-music-disc-only',false)}" aria-label="Compact minimized bar (cover and equalizer only)" title="Compact mode (cover &amp; equalizer only)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
         <button class="chip" type="button" data-music-minimize aria-label="Minimize Music" title="Minimize Music">${MUSIC_MINIMIZE_ICON}</button>
         <button class="chip" id="music-close" type="button" aria-label="Close music" title="Close music"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 14 14M19 5 5 19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
       </div>
@@ -29796,15 +29796,16 @@ async function openMusic(){
 
 /* "Connect your music" lives in Settings → Features */
 function musicSourcesSettings(){
-  const curHide=musicHideSecs();
+  const curHide=musicHideSecs(),bg=musicBarBgPct(),bar=musicBarPct();
+  const barVal=((bar-20)/80*100).toFixed(1)+'%';
   const hideChips=MUSIC_HIDE_OPTS.map(v=>`<button type="button" class="chip${v===curHide?' on':''}" data-music-hide="${v}">${v===0?'Never':v<60?v+'s':'1 min'}</button>`).join('');
   return `<div class="music-sources" id="music-sources">
     <div><span class="fcfg-lbl">Hide minimized bar after</span><div class="fcfg-chips">${hideChips}</div><p class="mut" style="margin:6px 0 0;font-size:12px">Press Volume Up/Down to show the bar anytime.</p></div>
-    <div class="fcfg-sec" style="display:grid;gap:10px">
-      <label class="fcfg-toggle"><span><b>Compact mode</b><small>Show only spinning cover &amp; equalizer; hover to expand</small></span><input type="checkbox" id="music-disc-only"${ls.get('amlq-music-disc-only',false)?' checked':''}></label>
-      <label style="display:grid;gap:4px;font-size:13px"><span class="row" style="justify-content:space-between"><span>Expanded player opacity</span><b id="music-player-pct-v">${musicPlayerPct()}%</b></span><input type="range" id="music-player-pct" min="20" max="100" step="5" value="${musicPlayerPct()}"></label>
-      <label style="display:grid;gap:4px;font-size:13px"><span class="row" style="justify-content:space-between"><span>Minimized bar background</span><b id="music-bar-bg-pct-v">${musicBarBgPct()}%</b></span><input type="range" id="music-bar-bg-pct" min="0" max="100" step="5" value="${musicBarBgPct()}"></label>
-      <label style="display:grid;gap:4px;font-size:13px"><span class="row" style="justify-content:space-between"><span>Minimized bar visibility</span><b id="music-bar-pct-v">${musicBarPct()}%</b></span><input type="range" id="music-bar-pct" min="20" max="100" step="5" value="${musicBarPct()}"></label>
+    <div class="fcfg-sec"><span class="fcfg-lbl">Minimized bar appearance</span>
+      <div class="fcfg-sliders">
+        <label class="fcfg-slider"><span class="fcfg-slider-hd"><span>Background opacity</span><b id="music-bar-bg-pct-v">${bg}%</b></span><input type="range" id="music-bar-bg-pct" min="0" max="100" step="5" value="${bg}" style="--val:${bg}%"></label>
+        <label class="fcfg-slider"><span class="fcfg-slider-hd"><span>Bar visibility</span><b id="music-bar-pct-v">${bar}%</b></span><input type="range" id="music-bar-pct" min="20" max="100" step="5" value="${bar}" style="--val:${barVal}"></label>
+      </div>
     </div>
     <div class="fcfg-sec"><span class="fcfg-lbl">Connected apps</span><div class="msrc-list">${laptopMusicCard()}${listenbrainzCard()}</div></div>
   </div>`;
@@ -35599,7 +35600,7 @@ function featCardList(){
     ...FEAT_INFO.map(([k,name,what,ico,kw])=>({k,name,what,ico,kw,on:!!FEAT[k],act:'feat',v:k})),
     {k:'auto-upd',name:'Auto-update',what:'Apply updates automatically when idle',ico:'clock',kw:'auto update reload version',on:autoUpd,act:'upd-auto',v:''},
     {k:'fsync',name:'Folder auto-sync',what:`Tracker & Obsidian local sync (${folderSyncLbl()})`,ico:'folder',kw:'folder auto sync obsidian tracker interval',on:fSync,act:'fsync-on',v:fSync?'0':'1',cfg:'fsync'},
-    {k:'music',name:'Music & bar',what:`Opacity (${musicPlayerPct()}% / ${musicBarBgPct()}%) & connections`,ico:'music',kw:'music player bar opacity transparent spotify laptop',on:false,act:'feat-cfg',v:'music',btnLabel:'Options'},
+    {k:'music',name:'Music & bar',what:`Bar (${musicBarBgPct()}% bg / ${musicBarPct()}%) & connections`,ico:'music',kw:'music player bar opacity transparent spotify laptop',on:false,act:'feat-cfg',v:'music',btnLabel:'Options'},
     ...(canRem?[
       {k:'rem',name:'Timetable reminders',what:'Notify at times set in Alert Settings',ico:'bell',kw:'timetable reminders notification alert',on:remOn,act:'timeline-reminders',v:''},
       {k:'cls-rem',name:'Class alerts',what:'Wake-up, recess & next class alerts',ico:'calendar',kw:'class alerts school recess wake up',on:clsNotifOn(),act:'cls-notif',v:''}
