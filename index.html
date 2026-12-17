@@ -985,12 +985,9 @@ body.chat-open #menufab:not(.open){z-index:40}
 .musicpanel #music-body{padding:10px}
 #music-panel #music-video{margin:8px 10px 0;padding:0}
 #music-panel #music-video iframe{width:100%;min-width:0}
-#music-panel.music-glass-player:not(.music-pinned){opacity:.8;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);transition:opacity .2s ease}
-#music-panel.music-glass-player:not(.music-pinned):hover,#music-panel.music-glass-player:not(.music-pinned):focus-within{opacity:1}
-#music-panel.music-pinned.music-glass-bar:not(.music-auto-hidden){opacity:.5}
-#music-panel.music-pinned.music-glass-bar:not(.music-auto-hidden):hover{opacity:1}
-#music-panel.music-pinned{position:fixed;top:12px;left:50%;right:auto;bottom:auto;transform:translateX(-50%) scale(1);width:min(460px,calc(100vw - 24px));height:auto;max-height:none;padding:0;border-radius:999px;background:color-mix(in srgb,var(--card,var(--zone)) 84%,transparent);backdrop-filter:blur(18px) saturate(160%);-webkit-backdrop-filter:blur(18px) saturate(160%);border:1px solid color-mix(in srgb,var(--co) 22%,var(--line));box-shadow:0 14px 36px rgba(0,0,0,.42),0 0 0 1px color-mix(in srgb,var(--co) 10%,transparent);z-index:70;overflow:visible;opacity:1;translate:0 0;transition:opacity .24s cubic-bezier(.22,1,.36,1),translate .32s cubic-bezier(.22,1,.36,1),transform .32s cubic-bezier(.22,1,.36,1),box-shadow .22s ease,border-color .22s ease,visibility 0s}
-#music-panel.music-pinned:hover{border-color:color-mix(in srgb,var(--co) 48%,var(--line));box-shadow:0 16px 40px rgba(0,0,0,.48),0 0 20px color-mix(in srgb,var(--co) 16%,transparent)}
+#music-panel:not(.music-pinned){background:color-mix(in srgb,var(--card,var(--zone)) var(--music-bg-alpha,100%),transparent);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+#music-panel.music-pinned{position:fixed;top:12px;left:50%;right:auto;bottom:auto;transform:translateX(-50%) scale(1);width:min(460px,calc(100vw - 24px));height:auto;max-height:none;padding:0;border-radius:999px;background:color-mix(in srgb,var(--card,var(--zone)) var(--music-bg-alpha,84%),transparent);backdrop-filter:blur(18px) saturate(160%);-webkit-backdrop-filter:blur(18px) saturate(160%);border:1px solid color-mix(in srgb,var(--co) 22%,var(--line));box-shadow:0 14px 36px rgba(0,0,0,.42),0 0 0 1px color-mix(in srgb,var(--co) 10%,transparent);z-index:70;overflow:visible;opacity:var(--music-bar-opacity,1);translate:0 0;transition:opacity .24s cubic-bezier(.22,1,.36,1),translate .32s cubic-bezier(.22,1,.36,1),transform .32s cubic-bezier(.22,1,.36,1),box-shadow .22s ease,border-color .22s ease,visibility 0s}
+#music-panel.music-pinned:not(.music-auto-hidden):hover{opacity:1;border-color:color-mix(in srgb,var(--co) 48%,var(--line));box-shadow:0 16px 40px rgba(0,0,0,.48),0 0 20px color-mix(in srgb,var(--co) 16%,transparent)}
 #music-panel.music-pinned[style*="left:"]{transform:scale(1)}
 #music-panel.music-pinned.dragging{transition:none;translate:none;cursor:grabbing}
 #music-panel.music-pinned.music-auto-hidden{opacity:0;translate:0 -18px;transform:translateX(-50%) scale(.94);visibility:hidden;pointer-events:none;transition-delay:0s,0s,0s,0s,0s,.28s}
@@ -29082,9 +29079,14 @@ else if(action==='helper-copy-cmd'){navigator.clipboard?.writeText(`"${MUSIC_HEL
   else if(action==='ytm-play-pl')void ytmPlayPlaylist(b.dataset.pl,b.dataset.plTitle||'Playlist');
   else if(action==='ytm-tab'){ytmState.tab=b.dataset.tab==='playlists'?'playlists':'search';drawMusic()}
   else if(action==='music-glass'){
-    const on=!(ls.get('amlq-music-tr-player',false)||ls.get('amlq-music-tr-bar',false));
-    ls.set('amlq-music-tr-player',on);ls.set('amlq-music-tr-bar',on);
+    const bg=musicBgPct(),bar=musicBarPct();
+    const isGlass=bg<80||bar<100;
+    ls.set('amlq-music-bg-pct',isGlass?84:20);
+    ls.set('amlq-music-bar-pct',isGlass?100:50);
     applyMusicTransparency();
+    const bgIn=document.getElementById('music-bg-pct'),barIn=document.getElementById('music-bar-pct');
+    if(bgIn){bgIn.value=musicBgPct();const o=document.getElementById('music-bg-pct-v');if(o)o.textContent=bgIn.value+'%'}
+    if(barIn){barIn.value=musicBarPct();const o=document.getElementById('music-bar-pct-v');if(o)o.textContent=barIn.value+'%'}
   }
   else if(action==='queue-clear')void clearMusicQueue();
   else if(['up','down','remove'].includes(action))editMusic(action,id);
@@ -29612,9 +29614,20 @@ function revealMinimizedMusic(){
     showCompactMusic(panel,false);
   },secs*1000);
 }
+const musicBgPct=()=>{const v=Number(ls.get('amlq-music-bg-pct',84));return Number.isFinite(v)?Math.max(0,Math.min(100,Math.round(v))):84};
+const musicBarPct=()=>{const v=Number(ls.get('amlq-music-bar-pct',100));return Number.isFinite(v)?Math.max(10,Math.min(100,Math.round(v))):100};
+document.addEventListener('input',event=>{
+  if(event.target.id==='music-bg-pct'){
+    ls.set('amlq-music-bg-pct',Number(event.target.value));
+    const o=document.getElementById('music-bg-pct-v');if(o)o.textContent=event.target.value+'%';
+    applyMusicTransparency();
+  }else if(event.target.id==='music-bar-pct'){
+    ls.set('amlq-music-bar-pct',Number(event.target.value));
+    const o=document.getElementById('music-bar-pct-v');if(o)o.textContent=event.target.value+'%';
+    applyMusicTransparency();
+  }
+});
 document.addEventListener('change',event=>{
-  if(event.target.id==='music-tr-player'){ls.set('amlq-music-tr-player',event.target.checked);applyMusicTransparency();return}
-  if(event.target.id==='music-tr-bar'){ls.set('amlq-music-tr-bar',event.target.checked);applyMusicTransparency();return}
   if(event.target.id!=='music-hide-secs')return;
   ls.set(MUSIC_HIDE_SECS,Number(event.target.value));
   const panel=document.getElementById('music-panel');
@@ -29622,12 +29635,13 @@ document.addEventListener('change',event=>{
 });
 function applyMusicTransparency(){
   const panel=document.getElementById('music-panel');
-  const pOn=!!ls.get('amlq-music-tr-player',false),bOn=!!ls.get('amlq-music-tr-bar',false);
+  const bg=musicBgPct(),bar=musicBarPct();
   if(panel){
-    panel.classList.toggle('music-glass-player',pOn);
-    panel.classList.toggle('music-glass-bar',bOn);
+    panel.style.setProperty('--music-bg-alpha',bg+'%');
+    panel.style.setProperty('--music-bar-opacity',String(bar/100));
+    const on=bg<80||bar<100;
     const btn=panel.querySelector('[data-music="music-glass"]');
-    if(btn){btn.classList.toggle('on',pOn||bOn);btn.setAttribute('aria-pressed',String(pOn||bOn))}
+    if(btn){btn.classList.toggle('on',on);btn.setAttribute('aria-pressed',String(on))}
   }
 }
 function toggleMusicPanel(){
@@ -29683,7 +29697,7 @@ function musicPanel(){
       <h2 id="music-title"><span class="music-panel-title">Music</span><span class="music-compact-title" id="music-compact-title">Music</span></h2>
       <div class="music-controls-slot"></div>
       <div class="tool-header-actions">
-        <button class="chip${ls.get('amlq-music-tr-player',false)||ls.get('amlq-music-tr-bar',false)?' on':''}" type="button" data-music="music-glass" aria-pressed="${!!(ls.get('amlq-music-tr-player',false)||ls.get('amlq-music-tr-bar',false))}" aria-label="Toggle transparency (Player 20%, Bar 50%)" title="Transparency (Player 20%, Bar 50%)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg></button>
+        <button class="chip${musicBgPct()<80||musicBarPct()<100?' on':''}" type="button" data-music="music-glass" aria-pressed="${musicBgPct()<80||musicBarPct()<100}" aria-label="Toggle glass transparency (Player 20%, Bar 50%)" title="Glass transparency (Player 20%, Bar 50%)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg></button>
         <button class="chip" type="button" data-music-minimize aria-label="Minimize Music" title="Minimize Music">${MUSIC_MINIMIZE_ICON}</button>
         <button class="chip" id="music-close" type="button" aria-label="Close music" title="Close music"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 14 14M19 5 5 19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
       </div>
@@ -29754,7 +29768,10 @@ async function openMusic(){
 }
 
 /* "Connect your music" lives in Settings → Features */
-function musicSourcesSettings(){return `<div class="gap"></div><section class="zone music-sources" id="music-sources"><h3>🎵 Connect your music</h3><p class="mut" style="margin:0">Shows the song playing on this laptop or in Spotify inside the Music panel.</p><div class="msrc-hide"><label for="music-hide-secs">Hide minimized Music after</label><select id="music-hide-secs">${MUSIC_HIDE_OPTS.map(v=>`<option value="${v}"${v===musicHideSecs()?' selected':''}>${v===0?'Never hide':v<60?v+' seconds':'1 minute'}</option>`).join('')}</select></div><div class="row" style="gap:14px;flex-wrap:wrap;margin:8px 0"><label class="row" style="gap:6px;cursor:pointer"><input type="checkbox" id="music-tr-player"${ls.get('amlq-music-tr-player',false)?' checked':''}> Player 20% transparent</label><label class="row" style="gap:6px;cursor:pointer"><input type="checkbox" id="music-tr-bar"${ls.get('amlq-music-tr-bar',false)?' checked':''}> Minimized bar 50% opacity</label></div><p class="mut msrc-help">Press Volume Up/Down or use the Music shortcut to show it again.</p>
+function musicSourcesSettings(){return `<div class="gap"></div><section class="zone music-sources" id="music-sources"><h3>🎵 Connect your music</h3><p class="mut" style="margin:0">Shows the song playing on this laptop or in Spotify inside the Music panel.</p><div class="msrc-hide"><label for="music-hide-secs">Hide minimized Music after</label><select id="music-hide-secs">${MUSIC_HIDE_OPTS.map(v=>`<option value="${v}"${v===musicHideSecs()?' selected':''}>${v===0?'Never hide':v<60?v+' seconds':'1 minute'}</option>`).join('')}</select></div><div style="display:grid;gap:8px;margin:10px 0">
+  <label style="display:grid;gap:4px;font-size:13.5px"><span class="row" style="justify-content:space-between"><span>Player background opacity</span><b id="music-bg-pct-v">${musicBgPct()}%</b></span><input type="range" id="music-bg-pct" min="0" max="100" step="5" value="${musicBgPct()}"></label>
+  <label style="display:grid;gap:4px;font-size:13.5px"><span class="row" style="justify-content:space-between"><span>Minimized music bar opacity</span><b id="music-bar-pct-v">${musicBarPct()}%</b></span><input type="range" id="music-bar-pct" min="10" max="100" step="5" value="${musicBarPct()}"></label>
+</div><p class="mut msrc-help">Press Volume Up/Down or use the Music shortcut to show it again.</p>
   <div class="msrc-list">${laptopMusicCard()}${listenbrainzCard()}</div></section>`}
 const musicWatchOK=()=>MUSICOPEN||!!document.getElementById('music-sources');
 function drawMusic(){
