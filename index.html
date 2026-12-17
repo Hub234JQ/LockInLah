@@ -994,7 +994,7 @@ body.chat-open #menufab:not(.open){z-index:40}
 #music-panel.music-pinned .music-compact-title{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #music-panel.music-pinned .tool-header-actions{flex:none;display:flex;align-items:center;gap:4px}
 #music-panel.music-pinned .tool-header-actions>.chip{width:32px;height:32px;min-width:32px;min-height:32px;padding:0}
-#music-panel.music-pinned #music-video{position:fixed;left:-9999px;top:-9999px;width:200px;height:200px;opacity:0;pointer-events:none;margin:0;padding:0;overflow:hidden}
+#music-panel.music-pinned #music-video{position:fixed;right:0;bottom:0;left:auto;top:auto;width:200px;height:112px;opacity:.001;pointer-events:none;z-index:-1;margin:0;padding:0;overflow:hidden}
 .musicpanel .zone{padding:12px}
 .musicpanel h3{font-size:16px}
 #calcfab.with-chat{left:18px;right:auto}
@@ -28955,7 +28955,8 @@ function updateMusicControls(){
   {const q=document.querySelector('#music-body .music-queue-section');if(q)q.classList.toggle('ext',laptopMode()&&!musicSearchOpen)}
   const art=document.getElementById('music-art');
   if(art){const ytid=laptopMode()?(helperVideo.id||youtubeId(extTrack().url||'')):'';
-    const url=ytid?'https://i.ytimg.com/vi/'+ytid+'/maxresdefault.jpg':laptopMode()?(extTrack().thumb&&laptopMusic.art?.id===extTrack().thumb?laptopMusic.art.url:''):current&&!isMusicVideo(current)?hiThumb(current.thumb||''):'';
+    const curThumb=current?(current.thumb||(current.videoId?'https://i.ytimg.com/vi/'+encodeURIComponent(current.videoId)+'/mqdefault.jpg':'')):'';
+    const url=ytid?'https://i.ytimg.com/vi/'+ytid+'/maxresdefault.jpg':laptopMode()?(extTrack().thumb&&laptopMusic.art?.id===extTrack().thumb?laptopMusic.art.url:''):current&&(!isMusicVideo(current)||musicIsPinned())?hiThumb(curThumb):'';
     const safeUrl=safeMediaUrl(url);
     art.hidden=!safeUrl;if(safeUrl&&art.dataset.want!==safeUrl){art.dataset.want=safeUrl;art.setAttribute('src',safeUrl)}}
   if(laptopMode()&&extTrack().thumb&&laptopMusic.art?.id!==extTrack().thumb)loadLaptopArt(extTrack().thumb);
@@ -29891,7 +29892,7 @@ async function ytmPlayPlaylist(playlistId,title){
       const t=it.snippet?.title||'';
       if(!/^[A-Za-z0-9_-]{11}$/.test(vid)||t==='Private video'||t==='Deleted video')return null;
       const artist=(it.snippet?.videoOwnerChannelTitle||'').replace(/\s*-\s*Topic$/i,'');
-      return {id:newTrackId(),videoId:vid,customName:true,title:t,artist,name:[t,artist].filter(Boolean).join(' · ').slice(0,220)};
+      return {id:newTrackId(),videoId:vid,customName:true,title:t,artist,thumb:'https://i.ytimg.com/vi/'+encodeURIComponent(vid)+'/mqdefault.jpg',name:[t,artist].filter(Boolean).join(' · ').slice(0,220)};
     }).filter(Boolean);
     if(!tracks.length){ytmState.message=`No playable tracks found in “${title}”.`;ytmState.busy=false;ytmDraw();return}
     tracks.forEach((t,i)=>{t.position=i});
