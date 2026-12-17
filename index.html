@@ -1814,10 +1814,20 @@ body.chat-open #menufab:not(.open){z-index:40}
 .utility-dock #calc-panel .calc-pad{gap:4px}
 .utility-dock #calc-panel .calc-pad button{min-height:34px;padding:4px;font-size:14px}
 #music-watch{display:none!important}
-.feat-card-acts{display:flex;gap:6px;margin-top:auto}
-.feat-card-acts .feat-sw{flex:1;margin-top:0}
-.feat-card-acts .feat-opt{flex:none;min-width:38px;padding:0 10px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center}
+.feat-card-acts{display:flex;align-items:center;gap:6px;margin-top:auto}
+.feat-card-acts .feat-sw{flex:1;margin-top:0;height:34px;min-height:34px;padding:4px 10px;border-radius:10px}
+.feat-card-acts .feat-opt{flex:none;width:34px;height:34px;min-width:34px;min-height:34px;padding:0;border-radius:10px;display:inline-flex;align-items:center;justify-content:center}
 .feat-card-acts .feat-opt svg{display:block;width:15px;height:15px;margin:0!important}
+.fcfg-hd{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.fcfg-hd h3{margin:0;display:inline-flex;align-items:center;gap:8px;font-size:16.5px}
+.fcfg-hd h3 svg{width:18px;height:18px;color:var(--co);margin:0!important}
+.fcfg-sec{padding-top:12px;margin-top:12px;border-top:1px solid var(--line)}
+.fcfg-lbl{display:block;font-size:13px;font-weight:600;margin:0 0 8px}
+.fcfg-chips{display:flex;flex-wrap:wrap;gap:6px}
+.fcfg-chips .chip{min-height:34px;padding:5px 11px;border-radius:10px;font-size:12.5px}
+.fcfg-toggle{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);cursor:pointer}
+.fcfg-toggle span{font-size:13px;line-height:1.35}
+.fcfg-toggle small{display:block;font-size:11.5px;color:var(--mut);margin-top:2px}
 .ytm-tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px;padding:4px;border-radius:12px;background:var(--bg);border:1px solid var(--line)}
 .ytm-tabs button{min-height:34px;padding:5px 10px;border-radius:9px;border:0;background:transparent;color:var(--mut);font:600 13px/1 inherit;cursor:pointer;transition:background .15s,color .15s}
 .ytm-tabs button.on{background:var(--co);color:var(--coi)}
@@ -5171,7 +5181,8 @@ const ICONS={
   dot:'<circle cx="12" cy="12" r="5" fill="#3fb950" stroke="none"/>',
   wave:'<path d="M7 11V6a1.5 1.5 0 0 1 3 0v5M10 10V4.5a1.5 1.5 0 0 1 3 0V10M13 10V5.5a1.5 1.5 0 0 1 3 0V12M16 9.5a1.5 1.5 0 0 1 3 0V14a7 7 0 0 1-7 7c-2.5 0-4-1-5.5-2.8L4 14.5a1.6 1.6 0 0 1 2.4-2l.6.7"/>',
   chevl:'<path d="m15 6-6 6 6 6"/>',
-  chevr:'<path d="m9 6 6 6-6 6"/>'
+  chevr:'<path d="m9 6 6 6-6 6"/>',
+  bell:'<path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>'
 };
 const ic=n=>ICONS[n]?`<svg class="svi" viewBox="0 0 24 24" width="1.15em" height="1.15em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n]}</svg>`:'';
 const THEME_KEY='amlq-theme';
@@ -29784,29 +29795,51 @@ async function openMusic(){
 }
 
 /* "Connect your music" lives in Settings → Features */
-function musicSourcesSettings(){return `<div class="music-sources" id="music-sources"><div class="msrc-hide"><label for="music-hide-secs">Hide minimized Music after</label><select id="music-hide-secs">${MUSIC_HIDE_OPTS.map(v=>`<option value="${v}"${v===musicHideSecs()?' selected':''}>${v===0?'Never hide':v<60?v+' seconds':'1 minute'}</option>`).join('')}</select></div><div style="display:grid;gap:10px;margin:12px 0">
-  <label style="display:grid;gap:4px;font-size:13.5px"><span class="row" style="justify-content:space-between"><span>Expanded player opacity</span><b id="music-player-pct-v">${musicPlayerPct()}%</b></span><input type="range" id="music-player-pct" min="20" max="100" step="5" value="${musicPlayerPct()}"></label>
-  <label style="display:grid;gap:4px;font-size:13.5px"><span class="row" style="justify-content:space-between"><span>Minimized bar background</span><b id="music-bar-bg-pct-v">${musicBarBgPct()}%</b></span><input type="range" id="music-bar-bg-pct" min="0" max="100" step="5" value="${musicBarBgPct()}"></label>
-  <label style="display:grid;gap:4px;font-size:13.5px"><span class="row" style="justify-content:space-between"><span>Minimized bar visibility</span><b id="music-bar-pct-v">${musicBarPct()}%</b></span><input type="range" id="music-bar-pct" min="20" max="100" step="5" value="${musicBarPct()}"></label>
-  <label class="row" style="gap:8px;cursor:pointer;font-size:13.5px;margin-top:2px"><input type="checkbox" id="music-disc-only"${ls.get('amlq-music-disc-only',false)?' checked':''}> Compact mode (show only cover &amp; equalizer; hover to expand)</label>
-</div><p class="mut msrc-help" style="margin:0 0 10px">Press Volume Up/Down to show the minimized bar anytime.</p>
-  <div class="msrc-list">${laptopMusicCard()}${listenbrainzCard()}</div></div>`}
+function musicSourcesSettings(){
+  const curHide=musicHideSecs();
+  const hideChips=MUSIC_HIDE_OPTS.map(v=>`<button type="button" class="chip${v===curHide?' on':''}" data-music-hide="${v}">${v===0?'Never':v<60?v+'s':'1 min'}</button>`).join('');
+  return `<div class="music-sources" id="music-sources">
+    <div><span class="fcfg-lbl">Hide minimized bar after</span><div class="fcfg-chips">${hideChips}</div><p class="mut" style="margin:6px 0 0;font-size:12px">Press Volume Up/Down to show the bar anytime.</p></div>
+    <div class="fcfg-sec" style="display:grid;gap:10px">
+      <label class="fcfg-toggle"><span><b>Compact mode</b><small>Show only spinning cover &amp; equalizer; hover to expand</small></span><input type="checkbox" id="music-disc-only"${ls.get('amlq-music-disc-only',false)?' checked':''}></label>
+      <label style="display:grid;gap:4px;font-size:13px"><span class="row" style="justify-content:space-between"><span>Expanded player opacity</span><b id="music-player-pct-v">${musicPlayerPct()}%</b></span><input type="range" id="music-player-pct" min="20" max="100" step="5" value="${musicPlayerPct()}"></label>
+      <label style="display:grid;gap:4px;font-size:13px"><span class="row" style="justify-content:space-between"><span>Minimized bar background</span><b id="music-bar-bg-pct-v">${musicBarBgPct()}%</b></span><input type="range" id="music-bar-bg-pct" min="0" max="100" step="5" value="${musicBarBgPct()}"></label>
+      <label style="display:grid;gap:4px;font-size:13px"><span class="row" style="justify-content:space-between"><span>Minimized bar visibility</span><b id="music-bar-pct-v">${musicBarPct()}%</b></span><input type="range" id="music-bar-pct" min="20" max="100" step="5" value="${musicBarPct()}"></label>
+    </div>
+    <div class="fcfg-sec"><span class="fcfg-lbl">Connected apps</span><div class="msrc-list">${laptopMusicCard()}${listenbrainzCard()}</div></div>
+  </div>`;
+}
 function openFeatureConfigModal(kind){
   closeModal();
   MODAL=document.createElement('div');MODAL.className='modal';MODAL.setAttribute('role','dialog');MODAL.setAttribute('aria-modal','true');
   if(kind==='fsync'){
     const on=folderSyncOn(),ms=folderSyncMs();
     const opts=[[900000,'15 min'],[3600000,'1 hr'],[21600000,'6 hr'],[86400000,'1 day'],[259200000,'3 days']];
-    MODAL.innerHTML=`<div class="card"><h3 style="margin-bottom:6px">📁 Folder auto-sync</h3><p class="mut" style="margin:0 0 12px;font-size:13px">Applies only to linked local <b>Tracker</b> and <b>Obsidian</b> folders. Timetable, Projects, Notes, and Quizzes always sync to the cloud.</p>
-      <div class="row" style="justify-content:space-between;margin-bottom:12px"><b>Auto-sync</b><div class="chips"><button type="button" class="chip${on?' on':''}" data-a="fsync-on" data-v="1">On</button><button type="button" class="chip${!on?' on':''}" data-a="fsync-on" data-v="0">Off</button></div></div>
-      <div style="margin-bottom:14px"><b style="display:block;margin-bottom:6px">Sync interval</b><div class="chips">${opts.map(([v,l])=>`<button type="button" class="chip${ms===v?' on':''}" data-a="fsync-ms" data-v="${v}">${l}</button>`).join('')}</div></div>
-      <div class="row" style="justify-content:flex-end"><button type="button" class="btn alt" data-m="no">Done</button></div></div>`;
+    MODAL.innerHTML=`<div class="card">
+      <div class="fcfg-hd"><h3>${ic('folder')} Folder auto-sync</h3><button type="button" class="chip" data-m="no" aria-label="Close" style="width:34px;height:34px;min-width:34px;min-height:34px;padding:0;border-radius:10px">✕</button></div>
+      <p class="mut" style="margin:0 0 12px;font-size:13px">Applies only to linked local <b>Tracker</b> and <b>Obsidian</b> folders. Timetable, Projects, Notes, and Quizzes always sync automatically to the cloud.</p>
+      <div class="fcfg-sec"><div class="row" style="justify-content:space-between;align-items:center"><b>Auto-sync</b><div class="fcfg-chips"><button type="button" class="chip${on?' on':''}" data-a="fsync-on" data-v="1">On</button><button type="button" class="chip${!on?' on':''}" data-a="fsync-on" data-v="0">Off</button></div></div></div>
+      <div class="fcfg-sec"><span class="fcfg-lbl">Sync interval</span><div class="fcfg-chips">${opts.map(([v,l])=>`<button type="button" class="chip${ms===v?' on':''}" data-a="fsync-ms" data-v="${v}">${l}</button>`).join('')}</div></div>
+      <div class="row" style="justify-content:flex-end;margin-top:16px"><button type="button" class="btn" data-m="no" style="border-radius:10px;min-height:36px;padding:6px 18px">Done</button></div>
+    </div>`;
   }else if(kind==='music'){
-    MODAL.innerHTML=`<div class="card"><h3 style="margin-bottom:10px">🎵 Music settings</h3>${musicSourcesSettings()}<div class="row" style="justify-content:flex-end;margin-top:12px"><button type="button" class="btn alt" data-m="no">Done</button></div></div>`;
+    MODAL.innerHTML=`<div class="card">
+      <div class="fcfg-hd"><h3>${ic('music')} Music settings</h3><button type="button" class="chip" data-m="no" aria-label="Close" style="width:34px;height:34px;min-width:34px;min-height:34px;padding:0;border-radius:10px">✕</button></div>
+      ${musicSourcesSettings()}
+      <div class="row" style="justify-content:flex-end;margin-top:16px"><button type="button" class="btn" data-m="no" style="border-radius:10px;min-height:36px;padding:6px 18px">Done</button></div>
+    </div>`;
     setTimeout(()=>{watchLaptopMusic();watchListenbrainz()},20);
   }
   MODAL.addEventListener('click',e=>{
-    if(e.target===MODAL||e.target.closest('[data-m="no"]'))return closeModal();
+    if(e.target===MODAL||e.target.closest('[data-m="no"]')){closeModal();if(VIEW==='settings')settings();return}
+    const hideBtn=e.target.closest('[data-music-hide]');
+    if(hideBtn){
+      ls.set(MUSIC_HIDE_SECS,Number(hideBtn.dataset.musicHide));
+      MODAL.querySelectorAll('[data-music-hide]').forEach(b=>b.classList.toggle('on',b===hideBtn));
+      const panel=document.getElementById('music-panel');
+      if(MUSICOPEN&&panel&&musicIsPinned())revealMinimizedMusic();
+      return;
+    }
     const btn=e.target.closest('[data-a]');
     if(btn&&kind==='fsync'){
       if(btn.dataset.a==='fsync-on'){ls.set('amlq-folder-sync-on',btn.dataset.v==='1');openFeatureConfigModal('fsync');if(VIEW==='settings')settings()}
