@@ -34679,7 +34679,7 @@ function updateNavigation(){
 /* ---------- Customizable Sidebar (Sections, Pages, Drag & Drop, Save) ---------- */
 const NAV_LAYOUT_KEY='amlq-nav-layout';
 const NAV_ADDABLE_PAGES=[
-  ['overview','Project','folder'],['home','Quiz','book'],['tracker','Tracker','clipboard'],['timetable','Timetable','calendar'],['note','Note','file'],['files','Files','folder'],
+  ['overview','Project','folder'],['home','Quiz','book'],['tracker','Tracker','clipboard'],['timetable','Timetable','calendar'],['note','Note','file'],['files','Files','obsidian'],
   ['games','Games','gamepad'],['manga','Manga','book'],['anime-watch','Anime','tv'],['watch-folder','Smart Watch Folder','film'],
   ['anime-play','Anime Quiz','tv'],['chess','Chess','trophy'],['puzzles','Puzzles','puzzle'],['karaoke','K Sing','music'],['rhythm','Anime Rhythm','zap'],
   ['profile','Profile','user'],['settings','Settings','gear'],['friends','Friends','users'],['leaderboard','Leaderboard','trophy'],['help','Help','help']
@@ -34714,11 +34714,8 @@ function navGetLayout(){
       if(projSec&&Array.isArray(projSec.items)){projSec.items.push({id:'p-files',type:'page',page:'files',label:'Files',icon:'obsidian'});ls.set(NAV_LAYOUT_KEY,lay)}
       ls.set('amlq-nav-files-added',true);
     }
-    if(!ls.get('amlq-nav-files-obs-ico-2',false)){
-      const setObs=list=>{for(const x of list||[]){if(x.page==='files')x.icon='obsidian';if(Array.isArray(x.items))setObs(x.items)}};
-      setObs(lay);ls.set(NAV_LAYOUT_KEY,lay);
-      ls.set('amlq-nav-files-obs-ico-2',true);
-    }
+    const fixFilesIco=list=>{let ch=false;for(const x of list||[]){if(x.page==='files'&&(!x.icon||x.icon==='folder')){x.icon='obsidian';ch=true}if(Array.isArray(x.items)&&fixFilesIco(x.items))ch=true}return ch};
+    if(fixFilesIco(lay))ls.set(NAV_LAYOUT_KEY,lay);
     if(!ls.get('amlq-nav-help-moved',false)){
       const hItem=navFindById(lay,'p-help');
       if(hItem){navFindAndRemove(lay,'p-help');ls.set(NAV_LAYOUT_KEY,lay)}
