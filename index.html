@@ -1772,6 +1772,7 @@ body.chat-open #menufab:not(.open){z-index:40}
 .utility-dock #timer-panel .timer-options,.utility-dock #calc-panel .calc-msg:empty{display:none}
 .utility-dock #calc-panel .calc-pad{gap:4px}
 .utility-dock #calc-panel .calc-pad button{min-height:34px;padding:4px;font-size:14px}
+#music-watch{display:none!important}
 .ytm-tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px;padding:4px;border-radius:12px;background:var(--bg);border:1px solid var(--line)}
 .ytm-tabs button{min-height:34px;padding:5px 10px;border-radius:9px;border:0;background:transparent;color:var(--mut);font:600 13px/1 inherit;cursor:pointer;transition:background .15s,color .15s}
 .ytm-tabs button.on{background:var(--co);color:var(--coi)}
@@ -29844,12 +29845,15 @@ async function ytmLoadPlaylists(){
       ytmState.message=ytmState.needEnableApi?'Enable YouTube Data API v3 once in Google Cloud, then tap Refresh.':msg;
       ytmState.busy=false;ytmDraw();return;
     }
-    const items=(d.items||[]).map(pl=>({
-      id:pl.id,
-      title:pl.snippet?.title||'Playlist',
-      thumb:pl.snippet?.thumbnails?.default?.url||pl.snippet?.thumbnails?.medium?.url||'',
-      sub:(pl.contentDetails?.itemCount!=null?pl.contentDetails.itemCount+' tracks':'Playlist')
-    }));
+    const items=(d.items||[]).map(pl=>{
+      const rawThumb=pl.snippet?.thumbnails?.default?.url||pl.snippet?.thumbnails?.medium?.url||'';
+      return {
+        id:pl.id,
+        title:pl.snippet?.title||'Playlist',
+        thumb:/^https:\/\//i.test(rawThumb)?rawThumb:'',
+        sub:(pl.contentDetails?.itemCount!=null?pl.contentDetails.itemCount+' tracks':'Playlist')
+      };
+    });
     ytmState.playlists=[{id:'LM',title:'Liked Music',thumb:'',sub:'YouTube Music likes'},...items];
     ytmState.message=items.length?'':'No playlists found on this account (Liked Music is ready).';
   }catch{
@@ -34491,7 +34495,7 @@ function handleGoogleSession(user){
     return;
   }
   if(user&&GUEST){GUEST=false;if(liveGame?.room||!liveGame?.joinOnly){if(liveGame&&!liveGame.room)PENDING_JOIN=liveGame.code||null;closeLiveGame()}}
-  if(user&&last&&last!==user.uid){wipeLocal();rawSet(SUID,JSON.stringify(user.uid));location.reload();return}
+  if(user&&last&&last!==user.uid){ytmDisconnect();wipeLocal();rawSet(SUID,JSON.stringify(user.uid));location.reload();return}
   clearTimeout(SY.timer);
   syncStop();
   SY.user=null;ISADMIN=false;MEDIA_VIEWER=false;watchAnimeAccess(null);
@@ -34500,6 +34504,7 @@ function handleGoogleSession(user){
     checkAppRegistration(user);
     return;
   }
+  ytmDisconnect();
   AUTH_SCREEN.mode='login';
   if(GATE){ENTERED=false;closeModal();CHATOPEN=false;chatUI();if(VIEW!=='tkview'&&VIEW!=='mic-remote'&&(!signedOutVisitor()||!OPEN_VIEWS.includes(VIEW)))gate()}
   else{syncStatus('');if(VIEW==='settings')settings()}
