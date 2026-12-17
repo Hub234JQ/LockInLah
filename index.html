@@ -27943,6 +27943,25 @@ async function fxBuildIndex(){
 }
 function fxClearLocalImgUrls(){for(const u of FX.localImgUrls.values())URL.revokeObjectURL(u);FX.localImgUrls.clear()}
 
+async function fxAutoExpandProject(){
+  const rawName=String(PROJ?.name||'').trim();
+  if(!rawName||!FX.src)return;
+  const key=rawName.toLowerCase();
+  if(FX.lastAutoProj===key)return;
+  const rx=new RegExp('(^|[^a-z0-9])'+key.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'([^a-z0-9]|$)','i');
+  const rootKids=await fxKids('');
+  let match=rootKids.find(k=>k.dir&&k.name.toLowerCase()===key)||rootKids.find(k=>k.dir&&rx.test(k.name));
+  let matchPath=match?match.name:'';
+  if(!matchPath&&FX.allItems.length){
+    const sub=FX.allItems.find(it=>it.dir&&it.name.toLowerCase()===key)||FX.allItems.find(it=>it.dir&&rx.test(it.name));
+    if(sub)matchPath=sub.path;
+  }
+  if(!matchPath)return;
+  FX.lastAutoProj=key;
+  let acc='';
+  for(const seg of matchPath.split('/')){acc=acc?acc+'/'+seg:seg;FX.open.add(acc);await fxKids(acc)}
+  FX.scrollToDir=matchPath;
+}
 async function filesPage(opts={}){
   VIEW='files';RV=null;
   if(opts?.filter)FX.filter=opts.filter;
@@ -27963,8 +27982,17 @@ async function filesPage(opts={}){
       FX.src=fxCloudSrc();FX.mode='cloud';if(!FX.name)FX.name='Cloud Vault';
     }
   }
-  if(FX.src){await fxKids('');fxBuildIndex().then(()=>{if(VIEW==='files')fxRefreshTree();fxAutoSync()})}
+  if(FX.src){
+    await fxKids('');
+    await fxAutoExpandProject();
+    fxBuildIndex().then(async()=>{await fxAutoExpandProject();if(VIEW==='files')fxRefreshTree();fxAutoSync()});
+  }
   fxDraw();
+  if(FX.scrollToDir){
+    const target=document.querySelector(`.fx-row[data-a="fx-dir"][data-v="${CSS.escape(FX.scrollToDir)}"]`);
+    if(target)target.scrollIntoView({block:'nearest',behavior:'smooth'});
+    FX.scrollToDir='';
+  }
 }
 function fxAutoSync(){
   if(!obsCloudReady()||!folderSyncOn()||FX.src?.kind!=='handle')return;
@@ -28777,7 +28805,7 @@ document.addEventListener('change',async e=>{
 });
 async function obsidianOpen(){
   if(!FEAT.obsidian){VIEW='obsidian';app.innerHTML=featOffHTML('Obsidian notes');return}
-  return filesPage({filter:'md'});
+  return filesPage({filter:'all'});
 }
 function obsidianAutoSync(){
   if(!FEAT.obsidian||!folderSyncOn())return;
