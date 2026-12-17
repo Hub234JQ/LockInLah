@@ -15270,8 +15270,9 @@ const awAnimeTitle=(name,rawTitle='')=>{
   return base?`${base} (${awAudioLabel(rawTitle||name)})`:'';
 };
 const awIsChineseChannel=channel=>/[\u4e00-\u9fff]|中文|動畫頻道/i.test(String(channel||''));
+const awBaseChannel=channel=>String(channel||'').trim().replace(/\s+(?:and|&)\s+\d+\s+more$/i,'').trim();
 const awChannelLabel=channel=>{
-  const raw=String(channel||'').trim();
+  const raw=awBaseChannel(channel);
   if(!raw)return '';
   return awIsChineseChannel(raw)?'Chinese Anime':raw;
 };
@@ -15507,8 +15508,9 @@ const AW_MORE_CH=['Muse Asia','Ani-One Asia','Ani-One',"It's Anime powered by RE
 const AW_MORE_TAGS=['harem','mecha','horror','music','idol','magic','historical','military','psychological','shoujo','shounen','seinen','romcom','adventure','sci-fi','drama','2023','2022','2021','2020','2019','season 2','movie'];
 const AW_FEATURED_CHANNELS=['GundamInfo'];
 const awChannelKey=channel=>{
-  if(awIsChineseChannel(channel))return 'chineseanime';
-  const key=String(channel||'').toLowerCase().replace(/[^a-z0-9]/g,'');
+  const base=awBaseChannel(channel);
+  if(awIsChineseChannel(base))return 'chineseanime';
+  const key=base.toLowerCase().replace(/[^a-z0-9]/g,'');
   if(key==='gundamchannelintl')return 'gundaminfo';
   if(key==='animeontmsofficialchannel')return 'tmsanime';
   return key;
@@ -18991,7 +18993,7 @@ function animeWatchPage(){
     const latest=AW.faView==='latest';
     if(latest){if(!AW.ltLoaded&&!AW.ltBusy)awLoadLatest()}else if(!AW.faLoaded&&!AW.faBusy)awLoadFullAnime();
     const fl=AW.faList||[],fqq=(AW.faQ||'').trim(),src=latest?(AW.ltList||[]).filter(video=>awEpisodeChannel(video.ch)):fl,fq=fqq.toLowerCase();
-    const chs=[...new Map([...src.map(x=>x.ch).filter(Boolean),...(latest?AW_FEATURED_CHANNELS:[])].map(channel=>[awChannelKey(channel),channel])).values()].sort((a,b)=>awChannelLabel(a).localeCompare(awChannelLabel(b)));
+    const chs=[...new Map([...src.map(x=>awBaseChannel(x.ch)).filter(Boolean),...(latest?AW_FEATURED_CHANNELS:[])].map(channel=>[awChannelKey(channel),channel])).values()].sort((a,b)=>awChannelLabel(a).localeCompare(awChannelLabel(b)));
     if(AW.faCh&&!chs.some(channel=>awChannelKey(channel)===awChannelKey(AW.faCh)))AW.faCh='';
     let shown=src.filter(x=>{
       if(AW.faSeasonFilter){
