@@ -1772,19 +1772,39 @@ body.chat-open #menufab:not(.open){z-index:40}
 .utility-dock #timer-panel .timer-options,.utility-dock #calc-panel .calc-msg:empty{display:none}
 .utility-dock #calc-panel .calc-pad{gap:4px}
 .utility-dock #calc-panel .calc-pad button{min-height:34px;padding:4px;font-size:14px}
-.ytm-box{display:grid;gap:8px;margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid var(--line)}
+.ytm-tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px;padding:4px;border-radius:12px;background:var(--bg);border:1px solid var(--line)}
+.ytm-tabs button{min-height:34px;padding:5px 10px;border-radius:9px;border:0;background:transparent;color:var(--mut);font:600 13px/1 inherit;cursor:pointer;transition:background .15s,color .15s}
+.ytm-tabs button.on{background:var(--co);color:var(--coi)}
+.ytm-box{display:grid;gap:8px}
 .ytm-hd{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .ytm-hd b{font-size:13.5px;display:inline-flex;align-items:center;gap:6px}
 .ytm-hd-acts{display:flex;align-items:center;gap:6px}
-.ytm-hd-acts .chip{min-height:30px;padding:4px 9px;border-radius:10px;font-size:12px}
-.ytm-list{display:grid;gap:6px;max-height:190px;overflow-y:auto;padding-right:2px}
-.ytm-pl{display:flex;align-items:center;gap:10px;width:100%;padding:6px 8px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--fg);font:inherit;text-align:start;cursor:pointer}
+.ytm-hd-acts .chip{min-height:30px;padding:4px 10px;border-radius:10px;font-size:12px}
+.ytm-list{display:grid;gap:6px;max-height:240px;overflow-y:auto;padding-right:2px}
+.ytm-pl{display:flex;align-items:center;gap:10px;width:100%;padding:7px 9px;border-radius:11px;border:1px solid var(--line);background:var(--bg);color:var(--fg);font:inherit;text-align:start;cursor:pointer;transition:border-color .15s,background .15s}
 .ytm-pl:hover{border-color:var(--co);background:color-mix(in srgb,var(--co) 8%,var(--bg))}
-.ytm-pl img{width:36px;height:36px;border-radius:7px;object-fit:cover;flex:none}
-.ytm-pl .ytm-ico{width:36px;height:36px;border-radius:7px;background:color-mix(in srgb,var(--co) 16%,var(--bg));color:var(--co);display:inline-flex;align-items:center;justify-content:center;flex:none;font-size:16px}
+.ytm-pl img{width:40px;height:40px;border-radius:8px;object-fit:cover;flex:none}
+.ytm-pl .ytm-ico{width:40px;height:40px;border-radius:8px;background:color-mix(in srgb,var(--co) 16%,var(--bg));color:var(--co);display:inline-flex;align-items:center;justify-content:center;flex:none;font-size:17px}
 .ytm-pl span{flex:1;min-width:0}
-.ytm-pl b{display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ytm-pl small{display:block;font-size:11.5px;color:var(--mut)}
+.ytm-pl b{display:block;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ytm-pl small{display:block;font-size:11.5px;color:var(--mut);margin-top:2px}
+#music-search-form{display:flex;gap:6px;margin-bottom:8px}
+#music-search-form input{flex:1;min-width:0;min-height:40px;padding:6px 12px;border-radius:10px}
+#music-search-form .btn{min-height:40px;padding:6px 14px;border-radius:10px;white-space:nowrap}
+#music-search-results .music-queue{margin-top:4px;max-height:240px;overflow-y:auto;display:grid;gap:6px}
+#music-search-results .music-queue li{border:1px solid var(--line);border-radius:11px;padding:0;background:var(--bg);overflow:hidden}
+#music-search-results .music-track.mres{display:flex;align-items:center;gap:10px;width:100%;padding:6px 8px;border:0;background:none;text-align:start}
+#music-search-results .music-track.mres:hover{background:color-mix(in srgb,var(--co) 8%,transparent)}
+#music-search-results .music-track.mres img{width:44px;height:34px;border-radius:7px;object-fit:cover;flex:none}
+#music-search-results .music-track.mres span{flex:1;min-width:0}
+#music-search-results .music-track.mres b{display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#music-search-results .music-track.mres small{display:block;font-size:11.5px;color:var(--mut);margin-top:1px}
+@media(max-width:600px),(max-width:960px) and (max-height:500px){
+  #music-panel:not(.music-pinned){position:fixed!important;inset:10px 10px calc(70px + env(safe-area-inset-bottom,0px)) 10px!important;width:auto!important;max-width:none!important;max-height:none!important;border-radius:18px;z-index:10030}
+  #music-panel:not(.music-pinned) #music-video iframe{min-height:150px;max-height:200px}
+  #music-panel:not(.music-pinned) [data-music-minimize]{display:none}
+  .ytm-list,#music-search-results .music-queue{max-height:none}
+}
 .aw-tabs-bar{position:sticky;top:0;z-index:15;display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;padding:8px 0;margin:-4px 0 2px;background:var(--bg);border-bottom:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
 .aw-tabs{display:flex;flex-wrap:wrap;margin:0}
 .aw-tabs-search{display:flex;align-items:center;gap:6px;margin-inline-start:auto;flex:1 1 240px;max-width:380px;min-width:0}
@@ -29017,6 +29037,7 @@ else if(action==='helper-copy-cmd'){navigator.clipboard?.writeText(`"${MUSIC_HEL
   else if(action==='ytm-refresh')void ytmLoadPlaylists();
   else if(action==='ytm-disconnect')ytmDisconnect();
   else if(action==='ytm-play-pl')void ytmPlayPlaylist(b.dataset.pl,b.dataset.plTitle||'Playlist');
+  else if(action==='ytm-tab'){ytmState.tab=b.dataset.tab==='playlists'?'playlists':'search';drawMusic()}
   else if(action==='queue-clear')void clearMusicQueue();
   else if(['up','down','remove'].includes(action))editMusic(action,id);
   else musicAction(action,id);
@@ -29658,10 +29679,9 @@ function musicFab(){
   if(fab.hidden)closeMusic(false,true);
 }
 async function openMusic(){
-  if(UTILITY_MOBILE.matches)return;
   const panel=musicPanel();MUSICOPEN=true;panel.hidden=false;
-  setMusicPinned(panel,toolShouldPin(panel.id));
-  if(!musicIsPinned())requestAnimationFrame(()=>panel._place());
+  setMusicPinned(panel,!UTILITY_MOBILE.matches&&toolShouldPin(panel.id));
+  if(!musicIsPinned()&&!UTILITY_MOBILE.matches)requestAnimationFrame(()=>panel._place());
   setTimeout(()=>{watchLaptopMusic();watchSpotify()});
   if(music.loaded||music.busy){drawMusic();return}
   music.busy=true;drawMusic();
@@ -29704,12 +29724,14 @@ function drawMusic(){
       <p id="music-status" class="mut" role="status" style="margin:4px 0 0"></p><a id="music-watch" target="_blank" rel="noopener noreferrer" hidden>Open on YouTube</a></section>
     <section class="zone music-queue-section">
       <button type="button" class="chip mq-show" data-mq-show>Play your own songs</button>
-      <div class="ytm-box" id="ytm-box">${ytmHTML()}</div>
-      <form id="music-search-form" class="msearch" style="margin-bottom:8px"><input name="song" type="search" placeholder="Search songs on YouTube Music…" aria-label="Search songs" value="${esc(musicSearch.query||'')}" maxlength="120" required><button class="btn" type="submit" ${music.busy?'disabled':''}>Search</button></form>
-      <div id="music-search-results"></div>
-      <div class="mq-head"><h3>Queue</h3>${music.tracks.length?`<div class="row" style="gap:6px;align-items:center"><span class="mut">${music.tracks.length} song${music.tracks.length>1?'s':''}</span><button type="button" class="chip" data-music="queue-clear" style="min-height:28px;padding:2px 8px;border-radius:8px;font-size:12px" ${music.busy?'disabled':''}>Clear</button></div>`:''}</div>
-      ${music.tracks.length?`<ol class="music-queue" id="music-track-queue">${music.tracks.map((track,i)=>`<li><button type="button" class="music-track" data-music="play" data-track="${esc(track.id)}" title="${esc(track.name)}">${i+1}. ${esc(track.name)}</button>
-        <div class="mq-act"><button class="chip" data-music="up" data-track="${esc(track.id)}" ${music.busy||i===0?'disabled':''} aria-label="Move ${esc(track.name)} up" title="Move up">↑</button><button class="chip" data-music="down" data-track="${esc(track.id)}" ${music.busy||i===music.tracks.length-1?'disabled':''} aria-label="Move ${esc(track.name)} down" title="Move down">↓</button><button class="chip" data-music="remove" data-track="${esc(track.id)}" ${music.busy?'disabled':''} aria-label="Remove ${esc(track.name)}" title="Remove">✕</button></div></li>`).join('')}</ol>`:`<p class="mut mq-empty">${music.busy?'Loading playlist…':'Search a song or pick a YouTube Music playlist above.'}</p>`}
+      <div class="ytm-tabs" role="tablist" aria-label="Music sections">
+        <button type="button" role="tab" aria-selected="${ytmState.tab!=='playlists'}" class="${ytmState.tab!=='playlists'?'on':''}" data-music="ytm-tab" data-tab="search">Search</button>
+        <button type="button" role="tab" aria-selected="${ytmState.tab==='playlists'}" class="${ytmState.tab==='playlists'?'on':''}" data-music="ytm-tab" data-tab="playlists">Playlists</button>
+      </div>
+      ${ytmState.tab==='playlists'
+        ?`<div class="ytm-box" id="ytm-box">${ytmHTML()}</div>`
+        :`<form id="music-search-form" class="msearch"><input name="song" type="search" placeholder="Search songs on YouTube Music…" aria-label="Search songs" value="${esc(musicSearch.query||'')}" maxlength="120" required><button class="btn" type="submit" ${music.busy?'disabled':''}>Search</button></form>
+          <div id="music-search-results"></div>`}
       <button class="chip" id="music-follow-connected" data-music="follow-connected" type="button" hidden>Follow connected music</button></section>`;
   if(video)box.querySelector('#music-helper-player').append(video);
   layoutMusicPlayer(panel);
@@ -29749,7 +29771,7 @@ async function appendMusic(tracks){
 }
 
 const YTM_TOK_KEY='amlq-ytm-tok';
-const ytmState={token:'',busy:false,playlists:[],message:'',needEnableApi:false};
+const ytmState={token:'',busy:false,playlists:[],message:'',needEnableApi:false,tab:'search'};
 try{ytmState.token=sessionStorage.getItem(YTM_TOK_KEY)||''}catch{}
 function ytmDraw(){
   const box=document.getElementById('ytm-box');
@@ -29858,9 +29880,11 @@ async function ytmPlayPlaylist(playlistId,title){
       return {id:newTrackId(),videoId:vid,customName:true,title:t,artist,name:[t,artist].filter(Boolean).join(' · ').slice(0,220)};
     }).filter(Boolean);
     if(!tracks.length){ytmState.message=`No playable tracks found in “${title}”.`;ytmState.busy=false;ytmDraw();return}
-    let pos=music.tracks.at(-1)?.position??-1;
-    tracks.forEach(t=>{t.position=++pos});
-    ytmState.message=`Added ${tracks.length} tracks from “${title}”.`;
+    tracks.forEach((t,i)=>{t.position=i});
+    const oldIds=music.tracks.map(t=>t.id);
+    music.tracks=[];
+    for(const id of oldIds){try{await writeMusic([],id)}catch{}}
+    ytmState.message=`Playing “${title}” (${tracks.length} tracks)`;
     ytmState.busy=false;
     await appendMusic(tracks);
     setMusicTrack(tracks[0],true);
@@ -29939,8 +29963,10 @@ async function searchMusic(query){
 }
 function playSearchResults(index){
   if(music.busy||!musicSearch.results[index])return;
-  let position=music.tracks.at(-1)?.position??-1;
-  const tracks=musicSearch.results.slice(index).map(result=>({...result,id:newTrackId(),position:++position}));
+  const oldIds=music.tracks.map(t=>t.id);
+  const tracks=musicSearch.results.slice(index).map((result,i)=>({...result,id:newTrackId(),position:i}));
+  music.tracks=[];
+  for(const id of oldIds)void writeMusic([],id).catch(()=>{});
   appendMusic(tracks);setMusicTrack(tracks[0],true);
 }
 function youtubePlaylistId(value){
