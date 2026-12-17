@@ -29033,7 +29033,7 @@ function updateMusicControls(){
     if(!laptopMusic.tick)laptopMusic.tick=setInterval(()=>{if(!MUSICOPEN||!laptopMode()){clearInterval(laptopMusic.tick);laptopMusic.tick=null;return}updateMusicTime()},1000);
     return;
   }
-  const isYtExpanded=!!(current&&(current.videoId||current.playlistId)&&!musicIsPinned());
+  const isYtExpanded=!!(youtube.session&&current&&(current.videoId||current.playlistId)&&!musicIsPinned());
   document.getElementById('music-external-controls').hidden=isYtExpanded;
   document.getElementById('music-next-info').hidden=false;
   document.getElementById('music-current-label').textContent='Current track';document.getElementById('music-current-label').hidden=false;
