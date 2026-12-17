@@ -757,7 +757,8 @@ class DownloadApi(QuietHandler):
 
     def do_GET(self):
         if self.path == '/health':
-            self.send_json(200, {'ready': True, 'liveWatchRelay': True, 'libraryClips': bool(self.server.ffmpeg)})
+            self.send_json(200, {'ready': True, 'liveWatchRelay': True, 'libraryClips': bool(self.server.ffmpeg),
+                                 'libraryClipCdn': True})
             return
         path, _, query = self.path.partition('?')
         if stream_route(path):
