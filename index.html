@@ -28695,6 +28695,7 @@ function youtubeFrame(id,endSeconds=0,karaoke=false){
   const iframe=document.createElement('iframe');
   const src=new URL('/embed/'+encodeURIComponent(id),YOUTUBE_WATCH_ORIGIN);
   src.searchParams.set('enablejsapi','1');src.searchParams.set('playsinline','1');
+  src.searchParams.set('rel','0');src.searchParams.set('iv_load_policy','3');
   if(endSeconds)src.searchParams.set('end',endSeconds);
   if(karaoke){src.searchParams.set('controls','0');src.searchParams.set('disablekb','1');src.searchParams.set('fs','0')}
   if(/^https?:$/.test(location.protocol))src.searchParams.set('origin',location.origin);
@@ -28966,7 +28967,8 @@ function updateMusicControls(){
     if(!laptopMusic.tick)laptopMusic.tick=setInterval(()=>{if(!MUSICOPEN||!laptopMode()){clearInterval(laptopMusic.tick);laptopMusic.tick=null;return}updateMusicTime()},1000);
     return;
   }
-  document.getElementById('music-external-controls').hidden=false;
+  const isYtExpanded=!!(track&&(track.videoId||track.playlistId)&&!musicIsPinned());
+  document.getElementById('music-external-controls').hidden=isYtExpanded;
   document.getElementById('music-next-info').hidden=false;
   document.getElementById('music-current-label').textContent='Current track';document.getElementById('music-current-label').hidden=false;
   now.textContent=title;
