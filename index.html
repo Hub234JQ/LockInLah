@@ -1772,7 +1772,7 @@ body.chat-open #menufab:not(.open){z-index:40}
 .aw-top-btn{position:fixed;right:24px;bottom:86px;z-index:45;width:44px;height:44px;padding:0;border-radius:50%;border:1px solid var(--line);background:var(--card,var(--zone));color:var(--fg);box-shadow:0 6px 18px rgba(0,0,0,.28);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;opacity:0;pointer-events:none;transform:translateY(10px);transition:opacity .18s,transform .18s,border-color .15s}
 .aw-top-btn.show{opacity:1;pointer-events:auto;transform:translateY(0)}
 .aw-top-btn:hover{border-color:var(--co);color:var(--co)}
-.aw-top-btn svg{display:block;width:18px;height:18px;flex:none}
+.aw-top-btn svg{display:block;width:18px;height:18px;margin:0!important;flex:none}
 .aw-yr-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border-radius:10px;line-height:1}
 .aw-yr-btn svg{display:block;width:15px;height:15px;flex:none}
 .aw-yr-pop{width:min(340px,92vw);padding:18px;border-radius:20px;border:1px solid var(--line);background:var(--card,var(--zone));box-shadow:0 20px 50px rgba(0,0,0,.48)}
@@ -1782,7 +1782,7 @@ body.chat-open #menufab:not(.open){z-index:40}
 .aw-yr-nav button{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;padding:0;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--fg);cursor:pointer}
 .aw-yr-nav button:hover:not(:disabled){border-color:var(--co);color:var(--co)}
 .aw-yr-nav button:disabled{opacity:.35;cursor:default}
-.aw-yr-nav svg{display:block;width:16px;height:16px}
+.aw-yr-nav svg{display:block;width:16px;height:16px;margin:0!important}
 .aw-yr-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:16px}
 .aw-yr-cell{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:48px;padding:6px;border-radius:12px;border:1px solid transparent;background:transparent;color:var(--fg);font:600 15px/1 inherit;cursor:pointer;transition:background .14s,border-color .14s,color .14s}
 .aw-yr-cell:hover{background:color-mix(in srgb,var(--co) 10%,transparent);border-color:color-mix(in srgb,var(--co) 35%,transparent)}
@@ -1806,12 +1806,12 @@ body.chat-open #menufab:not(.open){z-index:40}
 .aw-folder-main>span{display:block;flex:1;min-width:0}
 .aw-folder-main b{display:block;font-size:14.5px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .aw-folder-main small{display:block;margin-top:2px;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.aw-folder-acts{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding-top:8px;border-top:1px solid color-mix(in srgb,var(--line) 75%,transparent)}
+.aw-folder-acts{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;padding-top:8px;border-top:1px solid color-mix(in srgb,var(--line) 75%,transparent)}
 .aw-folder-act{display:inline-flex;align-items:center;justify-content:center;width:100%;min-width:32px;height:32px;padding:0;line-height:0;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--mut);font:inherit;cursor:pointer}
 .aw-library-path-acts .aw-folder-act{width:32px;flex:none}
 .aw-folder-act:hover{border-color:var(--co);color:var(--fg);background:color-mix(in srgb,var(--co) 10%,transparent)}
 .aw-folder-act.bad:hover{border-color:var(--bad,#e5534b);color:var(--bad,#e5534b);background:color-mix(in srgb,var(--bad,#e5534b) 10%,transparent)}
-.aw-folder-act svg{display:block;width:15px;height:15px;margin:0;flex:none}
+.aw-folder-act svg{display:block;width:15px;height:15px;margin:0!important;flex:none}
 .aw-library-folder.chip{display:flex;align-items:center;gap:10px;min-height:56px;text-align:start}
 .aw-library-folder svg{display:block;width:22px;height:22px;flex:none}
 .aw-library-folder span,.aw-library-folder b{min-width:0;overflow-wrap:break-word}
@@ -18103,10 +18103,8 @@ function awLibraryFolderPath(folders,folder,action){
     ${trail.map(item=>`<span aria-hidden="true">›</span>${item.id===folder?`<b aria-current="page">${esc(item.name)}</b>`:
       `<button type="button" class="chip" data-a="${action}" data-v="${esc(item.id)}" data-aw-library-drop="${esc(item.id)}">${esc(item.name)}</button>`}`).join('')}
     <span class="aw-library-path-acts">
-      <button type="button" class="aw-folder-act" data-aw-folder-act="sub" data-aw-fid="${esc(folder)}" title="New subfolder" aria-label="New subfolder">${AW_IC_PLUS}</button>
-      <button type="button" class="aw-folder-act" data-aw-folder-act="rename" data-aw-fid="${esc(folder)}" title="Rename folder" aria-label="Rename folder">${ic('pencil')}</button>
+      <button type="button" class="aw-folder-act" data-aw-folder-act="rename" data-aw-fid="${esc(folder)}" title="Edit folder" aria-label="Edit folder">${ic('pencil')}</button>
       <button type="button" class="aw-folder-act" data-aw-folder-act="move" data-aw-fid="${esc(folder)}" title="Move folder" aria-label="Move folder">${AW_IC_MOVE}</button>
-      <button type="button" class="aw-folder-act bad" data-aw-folder-act="delete" data-aw-fid="${esc(folder)}" title="Delete folder" aria-label="Delete folder">${ic('trash')}</button>
     </span>
   </nav>`;
 }
@@ -18129,10 +18127,8 @@ function awLibraryFolderTiles(folders,folder,action,countLabel){
           ${ic('folder')}<span><b>${esc(label)}</b><small class="mut">${esc(count)}</small></span>
         </button>
         <div class="aw-folder-acts">
-          <button type="button" class="aw-folder-act" data-aw-folder-act="sub" data-aw-fid="${esc(item.id)}" title="New subfolder in ${esc(item.name)}" aria-label="New subfolder in ${esc(item.name)}">${AW_IC_PLUS}</button>
-          <button type="button" class="aw-folder-act" data-aw-folder-act="rename" data-aw-fid="${esc(item.id)}" title="Rename ${esc(item.name)}" aria-label="Rename ${esc(item.name)}">${ic('pencil')}</button>
+          <button type="button" class="aw-folder-act" data-aw-folder-act="rename" data-aw-fid="${esc(item.id)}" title="Edit ${esc(item.name)}" aria-label="Edit ${esc(item.name)}">${ic('pencil')}</button>
           <button type="button" class="aw-folder-act" data-aw-folder-act="move" data-aw-fid="${esc(item.id)}" title="Move ${esc(item.name)}" aria-label="Move ${esc(item.name)}">${AW_IC_MOVE}</button>
-          <button type="button" class="aw-folder-act bad" data-aw-folder-act="delete" data-aw-fid="${esc(item.id)}" title="Delete ${esc(item.name)}" aria-label="Delete ${esc(item.name)}">${ic('trash')}</button>
         </div>
       </div>`;
     }).join('')}</div>`:'';
@@ -18153,7 +18149,7 @@ function awLibraryToolbarHTML(folder,hasItems,selMode,selCount,totalCount){
     ${hasItems?`<button type="button" class="chip" data-aw-sel-toggle>${ic('check')} Select</button>`:''}
   </div>`;
 }
-function awOpenFolderFormModal({mode,folders,currentFolder='',targetFolder=null,onSave}){
+function awOpenFolderFormModal({mode,folders,currentFolder='',targetFolder=null,onSave,onDelete}){
   closeModal();
   MODAL=document.createElement('div');
   MODAL.className='modal';
@@ -18191,7 +18187,7 @@ function awOpenFolderFormModal({mode,folders,currentFolder='',targetFolder=null,
   const isRename=mode==='rename'&&targetFolder;
   const defaultParent=isRename?targetFolder.parent:(targetFolder?targetFolder.id:currentFolder||'');
   const tree=awFolderTreeList(folders);
-  const title=isRename?'Rename folder':(defaultParent?`New subfolder in “${folders.get(defaultParent)?.name||'Folder'}”`:'New folder');
+  const title=isRename?'Edit folder':(defaultParent?`New subfolder in “${folders.get(defaultParent)?.name||'Folder'}”`:'New folder');
   MODAL.innerHTML=`<div class="card">
     <h3 style="margin-bottom:12px">${esc(title)}</h3>
     <form data-aw-fm-form>
@@ -18207,13 +18203,17 @@ function awOpenFolderFormModal({mode,folders,currentFolder='',targetFolder=null,
         </select>
       </div>`}
       <p class="mut" data-aw-fm-err style="margin:0 0 10px;color:var(--bad,#e5534b);font-size:13px" hidden></p>
-      <div class="row" style="justify-content:flex-end">
+      <div class="row" style="justify-content:flex-end;gap:8px">
+        ${isRename&&onDelete?'<button type="button" class="btn bad" data-aw-fm-del style="margin-inline-end:auto">Delete</button>':''}
         <button type="button" class="btn alt" data-m="no">Cancel</button>
-        <button type="submit" class="btn">${isRename?'Save name':'Create'}</button>
+        <button type="submit" class="btn">${isRename?'Save':'Create'}</button>
       </div>
     </form>
   </div>`;
-  MODAL.addEventListener('click',e=>{if(e.target===MODAL||e.target.closest('[data-m="no"]'))closeModal()});
+  MODAL.addEventListener('click',e=>{
+    if(e.target===MODAL||e.target.closest('[data-m="no"]'))return closeModal();
+    if(isRename&&onDelete&&e.target.closest('[data-aw-fm-del]')){closeModal();onDelete()}
+  });
   const form=MODAL.querySelector('[data-aw-fm-form]');
   const err=MODAL.querySelector('[data-aw-fm-err]');
   form.onsubmit=e=>{
@@ -18345,10 +18345,8 @@ function awBindLibraryFolderUI(panel,opts){
       e.stopPropagation();
       const act=btn.dataset.awFolderAct,fid=btn.dataset.awFid,target=folders.get(fid);
       if(!target)return;
-      if(act==='sub')awOpenFolderFormModal({mode:'create',folders,currentFolder:current?.id||'',targetFolder:target,onSave:onFolderChange});
-      else if(act==='rename')awOpenFolderFormModal({mode:'rename',folders,targetFolder:target,onSave:onFolderChange});
+      if(act==='rename')awOpenFolderFormModal({mode:'rename',folders,targetFolder:target,onSave:onFolderChange,onDelete:()=>awConfirmDeleteFolder(target,folders,countItems(target.id),unit,()=>onFolderChange({deleteFolder:target.id}))});
       else if(act==='move')awOpenFolderFormModal({mode:'move',folders,targetFolder:target,onSave:onFolderChange});
-      else if(act==='delete')awConfirmDeleteFolder(target,folders,countItems(target.id),unit,()=>onFolderChange({deleteFolder:target.id}));
     });
   }
   for(const btn of panel.querySelectorAll('[data-aw-item-move]')){
