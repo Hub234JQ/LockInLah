@@ -985,8 +985,9 @@ body.chat-open #menufab:not(.open){z-index:40}
 .musicpanel #music-body{padding:10px}
 #music-panel #music-video{margin:8px 10px 0;padding:0}
 #music-panel #music-video iframe{width:100%;min-width:0}
-#music-panel:not(.music-pinned){background:color-mix(in srgb,var(--card,var(--zone)) var(--music-bg-alpha,100%),transparent);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
-#music-panel.music-pinned{position:fixed;top:12px;left:50%;right:auto;bottom:auto;transform:translateX(-50%) scale(1);width:min(460px,calc(100vw - 24px));height:auto;max-height:none;padding:0;border-radius:999px;background:color-mix(in srgb,var(--card,var(--zone)) var(--music-bg-alpha,84%),transparent);backdrop-filter:blur(18px) saturate(160%);-webkit-backdrop-filter:blur(18px) saturate(160%);border:1px solid color-mix(in srgb,var(--co) 22%,var(--line));box-shadow:0 14px 36px rgba(0,0,0,.42),0 0 0 1px color-mix(in srgb,var(--co) 10%,transparent);z-index:70;overflow:visible;opacity:var(--music-bar-opacity,1);translate:0 0;transition:opacity .24s cubic-bezier(.22,1,.36,1),translate .32s cubic-bezier(.22,1,.36,1),transform .32s cubic-bezier(.22,1,.36,1),box-shadow .22s ease,border-color .22s ease,visibility 0s}
+#music-panel:not(.music-pinned){opacity:var(--music-player-opacity,1);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);transition:opacity .2s ease}
+#music-panel:not(.music-pinned):hover,#music-panel:not(.music-pinned):focus-within{opacity:1}
+#music-panel.music-pinned{position:fixed;top:12px;left:50%;right:auto;bottom:auto;transform:translateX(-50%) scale(1);width:min(460px,calc(100vw - 24px));height:auto;max-height:none;padding:0;border-radius:999px;background:color-mix(in srgb,var(--card,var(--zone)) var(--music-bar-bg,50%),transparent);backdrop-filter:blur(18px) saturate(160%);-webkit-backdrop-filter:blur(18px) saturate(160%);border:1px solid color-mix(in srgb,var(--co) 22%,var(--line));box-shadow:0 14px 36px rgba(0,0,0,.42),0 0 0 1px color-mix(in srgb,var(--co) 10%,transparent);z-index:70;overflow:visible;opacity:var(--music-bar-opacity,1);translate:0 0;transition:opacity .24s cubic-bezier(.22,1,.36,1),translate .32s cubic-bezier(.22,1,.36,1),transform .32s cubic-bezier(.22,1,.36,1),box-shadow .22s ease,border-color .22s ease,visibility 0s}
 #music-panel.music-pinned:not(.music-auto-hidden):hover{opacity:1;border-color:color-mix(in srgb,var(--co) 48%,var(--line));box-shadow:0 16px 40px rgba(0,0,0,.48),0 0 20px color-mix(in srgb,var(--co) 16%,transparent)}
 #music-panel.music-pinned[style*="left:"]{transform:scale(1)}
 #music-panel.music-pinned.dragging{transition:none;translate:none;cursor:grabbing}
@@ -997,7 +998,7 @@ body.chat-open #menufab:not(.open){z-index:40}
 #music-panel.music-pinned #music-title{flex:1;min-width:0;margin:0;font-size:13.5px;font-weight:600;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #music-panel.music-pinned .music-compact-title{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #music-panel.music-pinned .music-art,#music-panel.music-pinned .music-art-placeholder{width:36px;height:36px;border-radius:50%;object-fit:cover;box-shadow:0 0 0 2px color-mix(in srgb,var(--co) 30%,transparent)}
-#music-panel.music-pinned .music-settings-button,#music-panel.music-pinned #music-close,#music-panel.music-pinned [data-music="music-glass"]{display:none}
+#music-panel.music-pinned .music-settings-button,#music-panel.music-pinned #music-close,#music-panel.music-pinned [data-music="music-glass"]{display:none!important}
 #music-panel.music-pinned .tool-header-actions{flex:none;display:flex;align-items:center;gap:4px}
 #music-panel.music-pinned .tool-header-actions>.chip{width:34px;height:34px;min-width:34px;min-height:34px;padding:0;border-radius:50%;transition:transform .16s cubic-bezier(.22,1,.36,1),border-color .16s ease,background .16s ease}
 #music-panel.music-pinned .tool-header-actions>.chip:hover{transform:scale(1.08);border-color:var(--co)}
@@ -1807,6 +1808,10 @@ body.chat-open #menufab:not(.open){z-index:40}
 .utility-dock #calc-panel .calc-pad{gap:4px}
 .utility-dock #calc-panel .calc-pad button{min-height:34px;padding:4px;font-size:14px}
 #music-watch{display:none!important}
+.feat-card-acts{display:flex;gap:6px;margin-top:auto}
+.feat-card-acts .feat-sw{flex:1;margin-top:0}
+.feat-card-acts .feat-opt{flex:none;min-width:38px;padding:0 10px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center}
+.feat-card-acts .feat-opt svg{display:block;width:15px;height:15px;margin:0!important}
 .ytm-tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px;padding:4px;border-radius:12px;background:var(--bg);border:1px solid var(--line)}
 .ytm-tabs button{min-height:34px;padding:5px 10px;border-radius:9px;border:0;background:transparent;color:var(--mut);font:600 13px/1 inherit;cursor:pointer;transition:background .15s,color .15s}
 .ytm-tabs button.on{background:var(--co);color:var(--coi)}
@@ -29079,14 +29084,11 @@ else if(action==='helper-copy-cmd'){navigator.clipboard?.writeText(`"${MUSIC_HEL
   else if(action==='ytm-play-pl')void ytmPlayPlaylist(b.dataset.pl,b.dataset.plTitle||'Playlist');
   else if(action==='ytm-tab'){ytmState.tab=b.dataset.tab==='playlists'?'playlists':'search';drawMusic()}
   else if(action==='music-glass'){
-    const bg=musicBgPct(),bar=musicBarPct();
-    const isGlass=bg<80||bar<100;
-    ls.set('amlq-music-bg-pct',isGlass?84:20);
+    const isGlass=musicPlayerPct()<100||musicBarPct()<100||musicBarBgPct()<80;
+    ls.set('amlq-music-player-pct',isGlass?100:80);
+    ls.set('amlq-music-bar-bg-pct',isGlass?84:50);
     ls.set('amlq-music-bar-pct',isGlass?100:50);
     applyMusicTransparency();
-    const bgIn=document.getElementById('music-bg-pct'),barIn=document.getElementById('music-bar-pct');
-    if(bgIn){bgIn.value=musicBgPct();const o=document.getElementById('music-bg-pct-v');if(o)o.textContent=bgIn.value+'%'}
-    if(barIn){barIn.value=musicBarPct();const o=document.getElementById('music-bar-pct-v');if(o)o.textContent=barIn.value+'%'}
   }
   else if(action==='queue-clear')void clearMusicQueue();
   else if(['up','down','remove'].includes(action))editMusic(action,id);
@@ -29614,12 +29616,17 @@ function revealMinimizedMusic(){
     showCompactMusic(panel,false);
   },secs*1000);
 }
-const musicBgPct=()=>{const v=Number(ls.get('amlq-music-bg-pct',84));return Number.isFinite(v)?Math.max(0,Math.min(100,Math.round(v))):84};
-const musicBarPct=()=>{const v=Number(ls.get('amlq-music-bar-pct',100));return Number.isFinite(v)?Math.max(10,Math.min(100,Math.round(v))):100};
+const musicPlayerPct=()=>{const v=Number(ls.get('amlq-music-player-pct',80));return Number.isFinite(v)?Math.max(20,Math.min(100,Math.round(v))):80};
+const musicBarBgPct=()=>{const v=Number(ls.get('amlq-music-bar-bg-pct',50));return Number.isFinite(v)?Math.max(0,Math.min(100,Math.round(v))):50};
+const musicBarPct=()=>{const v=Number(ls.get('amlq-music-bar-pct',100));return Number.isFinite(v)?Math.max(20,Math.min(100,Math.round(v))):100};
 document.addEventListener('input',event=>{
-  if(event.target.id==='music-bg-pct'){
-    ls.set('amlq-music-bg-pct',Number(event.target.value));
-    const o=document.getElementById('music-bg-pct-v');if(o)o.textContent=event.target.value+'%';
+  if(event.target.id==='music-player-pct'){
+    ls.set('amlq-music-player-pct',Number(event.target.value));
+    const o=document.getElementById('music-player-pct-v');if(o)o.textContent=event.target.value+'%';
+    applyMusicTransparency();
+  }else if(event.target.id==='music-bar-bg-pct'){
+    ls.set('amlq-music-bar-bg-pct',Number(event.target.value));
+    const o=document.getElementById('music-bar-bg-pct-v');if(o)o.textContent=event.target.value+'%';
     applyMusicTransparency();
   }else if(event.target.id==='music-bar-pct'){
     ls.set('amlq-music-bar-pct',Number(event.target.value));
@@ -29635,11 +29642,12 @@ document.addEventListener('change',event=>{
 });
 function applyMusicTransparency(){
   const panel=document.getElementById('music-panel');
-  const bg=musicBgPct(),bar=musicBarPct();
+  const p=musicPlayerPct(),bg=musicBarBgPct(),bar=musicBarPct();
   if(panel){
-    panel.style.setProperty('--music-bg-alpha',bg+'%');
+    panel.style.setProperty('--music-player-opacity',String(p/100));
+    panel.style.setProperty('--music-bar-bg',bg+'%');
     panel.style.setProperty('--music-bar-opacity',String(bar/100));
-    const on=bg<80||bar<100;
+    const on=p<100||bg<80||bar<100;
     const btn=panel.querySelector('[data-music="music-glass"]');
     if(btn){btn.classList.toggle('on',on);btn.setAttribute('aria-pressed',String(on))}
   }
@@ -29697,7 +29705,7 @@ function musicPanel(){
       <h2 id="music-title"><span class="music-panel-title">Music</span><span class="music-compact-title" id="music-compact-title">Music</span></h2>
       <div class="music-controls-slot"></div>
       <div class="tool-header-actions">
-        <button class="chip${musicBgPct()<80||musicBarPct()<100?' on':''}" type="button" data-music="music-glass" aria-pressed="${musicBgPct()<80||musicBarPct()<100}" aria-label="Toggle glass transparency (Player 20%, Bar 50%)" title="Glass transparency (Player 20%, Bar 50%)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg></button>
+        <button class="chip${musicPlayerPct()<100||musicBarBgPct()<80||musicBarPct()<100?' on':''}" type="button" data-music="music-glass" aria-pressed="${musicPlayerPct()<100||musicBarBgPct()<80||musicBarPct()<100}" aria-label="Toggle glass transparency" title="Glass transparency"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg></button>
         <button class="chip" type="button" data-music-minimize aria-label="Minimize Music" title="Minimize Music">${MUSIC_MINIMIZE_ICON}</button>
         <button class="chip" id="music-close" type="button" aria-label="Close music" title="Close music"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 14 14M19 5 5 19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
       </div>
@@ -29768,11 +29776,38 @@ async function openMusic(){
 }
 
 /* "Connect your music" lives in Settings → Features */
-function musicSourcesSettings(){return `<div class="gap"></div><section class="zone music-sources" id="music-sources"><h3>🎵 Connect your music</h3><p class="mut" style="margin:0">Shows the song playing on this laptop or in Spotify inside the Music panel.</p><div class="msrc-hide"><label for="music-hide-secs">Hide minimized Music after</label><select id="music-hide-secs">${MUSIC_HIDE_OPTS.map(v=>`<option value="${v}"${v===musicHideSecs()?' selected':''}>${v===0?'Never hide':v<60?v+' seconds':'1 minute'}</option>`).join('')}</select></div><div style="display:grid;gap:8px;margin:10px 0">
-  <label style="display:grid;gap:4px;font-size:13.5px"><span class="row" style="justify-content:space-between"><span>Player background opacity</span><b id="music-bg-pct-v">${musicBgPct()}%</b></span><input type="range" id="music-bg-pct" min="0" max="100" step="5" value="${musicBgPct()}"></label>
-  <label style="display:grid;gap:4px;font-size:13.5px"><span class="row" style="justify-content:space-between"><span>Minimized music bar opacity</span><b id="music-bar-pct-v">${musicBarPct()}%</b></span><input type="range" id="music-bar-pct" min="10" max="100" step="5" value="${musicBarPct()}"></label>
-</div><p class="mut msrc-help">Press Volume Up/Down or use the Music shortcut to show it again.</p>
-  <div class="msrc-list">${laptopMusicCard()}${listenbrainzCard()}</div></section>`}
+function musicSourcesSettings(){return `<div class="music-sources" id="music-sources"><div class="msrc-hide"><label for="music-hide-secs">Hide minimized Music after</label><select id="music-hide-secs">${MUSIC_HIDE_OPTS.map(v=>`<option value="${v}"${v===musicHideSecs()?' selected':''}>${v===0?'Never hide':v<60?v+' seconds':'1 minute'}</option>`).join('')}</select></div><div style="display:grid;gap:10px;margin:12px 0">
+  <label style="display:grid;gap:4px;font-size:13.5px"><span class="row" style="justify-content:space-between"><span>Expanded player opacity</span><b id="music-player-pct-v">${musicPlayerPct()}%</b></span><input type="range" id="music-player-pct" min="20" max="100" step="5" value="${musicPlayerPct()}"></label>
+  <label style="display:grid;gap:4px;font-size:13.5px"><span class="row" style="justify-content:space-between"><span>Minimized bar background</span><b id="music-bar-bg-pct-v">${musicBarBgPct()}%</b></span><input type="range" id="music-bar-bg-pct" min="0" max="100" step="5" value="${musicBarBgPct()}"></label>
+  <label style="display:grid;gap:4px;font-size:13.5px"><span class="row" style="justify-content:space-between"><span>Minimized bar visibility</span><b id="music-bar-pct-v">${musicBarPct()}%</b></span><input type="range" id="music-bar-pct" min="20" max="100" step="5" value="${musicBarPct()}"></label>
+</div><p class="mut msrc-help" style="margin:0 0 10px">Press Volume Up/Down to show the minimized bar anytime.</p>
+  <div class="msrc-list">${laptopMusicCard()}${listenbrainzCard()}</div></div>`}
+function openFeatureConfigModal(kind){
+  closeModal();
+  MODAL=document.createElement('div');MODAL.className='modal';MODAL.setAttribute('role','dialog');MODAL.setAttribute('aria-modal','true');
+  if(kind==='fsync'){
+    const on=folderSyncOn(),ms=folderSyncMs();
+    const opts=[[900000,'15 min'],[3600000,'1 hr'],[21600000,'6 hr'],[86400000,'1 day'],[259200000,'3 days']];
+    MODAL.innerHTML=`<div class="card"><h3 style="margin-bottom:6px">📁 Folder auto-sync</h3><p class="mut" style="margin:0 0 12px;font-size:13px">Applies only to linked local <b>Tracker</b> and <b>Obsidian</b> folders. Timetable, Projects, Notes, and Quizzes always sync to the cloud.</p>
+      <div class="row" style="justify-content:space-between;margin-bottom:12px"><b>Auto-sync</b><div class="chips"><button type="button" class="chip${on?' on':''}" data-a="fsync-on" data-v="1">On</button><button type="button" class="chip${!on?' on':''}" data-a="fsync-on" data-v="0">Off</button></div></div>
+      <div style="margin-bottom:14px"><b style="display:block;margin-bottom:6px">Sync interval</b><div class="chips">${opts.map(([v,l])=>`<button type="button" class="chip${ms===v?' on':''}" data-a="fsync-ms" data-v="${v}">${l}</button>`).join('')}</div></div>
+      <div class="row" style="justify-content:flex-end"><button type="button" class="btn alt" data-m="no">Done</button></div></div>`;
+  }else if(kind==='music'){
+    MODAL.innerHTML=`<div class="card"><h3 style="margin-bottom:10px">🎵 Music settings</h3>${musicSourcesSettings()}<div class="row" style="justify-content:flex-end;margin-top:12px"><button type="button" class="btn alt" data-m="no">Done</button></div></div>`;
+    setTimeout(()=>{watchLaptopMusic();watchListenbrainz()},20);
+  }
+  MODAL.addEventListener('click',e=>{
+    if(e.target===MODAL||e.target.closest('[data-m="no"]'))return closeModal();
+    const btn=e.target.closest('[data-a]');
+    if(btn&&kind==='fsync'){
+      if(btn.dataset.a==='fsync-on'){ls.set('amlq-folder-sync-on',btn.dataset.v==='1');openFeatureConfigModal('fsync');if(VIEW==='settings')settings()}
+      else if(btn.dataset.a==='fsync-ms'){ls.set('amlq-folder-sync-ms',Number(btn.dataset.v));openFeatureConfigModal('fsync');if(VIEW==='settings')settings()}
+    }
+    const mb=e.target.closest('[data-music]');
+    if(mb)musicButton(mb);
+  });
+  document.body.appendChild(MODAL);
+}
 const musicWatchOK=()=>MUSICOPEN||!!document.getElementById('music-sources');
 function drawMusic(){
   {const ms=document.querySelector('#music-sources .msrc-list');if(ms)ms.innerHTML=laptopMusicCard()+listenbrainzCard()}
@@ -30259,7 +30294,7 @@ function folderSyncSettings(){
   </section>`;
 }
 let SETTAB=ls.get('amlq-settab','look');
-function settings(){VIEW='settings';RV=null;const g={look:appearance()+fabSettingsHTML(),study:'',features:featuresSettings()+folderSyncSettings()+musicSourcesSettings()+timelineRemindersSettings(),ai:'',account:''};let h=`<div class="gap"></div><section class="zone"><div class="set-row"><div><h3>💬 Chat history</h3><p class="mut">Auto-delete Revi chat messages after a while.</p></div>
+function settings(){VIEW='settings';RV=null;const g={look:appearance()+fabSettingsHTML(),study:'',features:featuresSettings(),ai:'',account:''};let h=`<div class="gap"></div><section class="zone"><div class="set-row"><div><h3>💬 Chat history</h3><p class="mut">Auto-delete Revi chat messages after a while.</p></div>
     <div class="chips">${[[0,'Keep'],[1,'1 day'],[7,'7 days'],[30,'30 days']].map(([d,l])=>`<button class="chip ${ls.get(CHAT_RETENTION,0)===d?'on':''}" aria-pressed="${ls.get(CHAT_RETENTION,0)===d}" data-a="chat-ret" data-v="${d}">${l}</button>`).join('')}</div></div></section>`;const chatHist=h;h='';g.account=syncHTML();
     if(!(window.claude&&window.claude.use)){
       if(OLLAMA_LOCAL)h+=ollamaSettings();
@@ -34128,6 +34163,7 @@ else if(action==='helper-copy-cmd'){navigator.clipboard?.writeText(`"${MUSIC_HEL
   else if(a==='note-new'){ntOpenEditModal()}
   else if(a==='note-open'){notePage();window.scrollTo(0,0)}
   else if(a==='km-pair'){kmOpenPairModal()}
+  else if(a==='feat-cfg'){openFeatureConfigModal(b.dataset.v)}
   else if(a==='fsync-on'){ls.set('amlq-folder-sync-on',b.dataset.v==='1');settings()}
   else if(a==='fsync-ms'){ls.set('amlq-folder-sync-ms',Number(b.dataset.v)||86400000);settings()}
   else if(a==='chat-ret'){ls.set(CHAT_RETENTION,+b.dataset.v||0);expireChatHistory();settings()}
@@ -35514,30 +35550,35 @@ const FEAT_INFO=[
   ['obsidian','Obsidian','Sync notes from your Obsidian vault','obsidian','obsidian markdown vault notes']
 ];
 let FEAT_Q='';
-function featuresSettings(){
-  const autoUpd=updAutoOn();
+function featCardList(){
+  const autoUpd=updAutoOn(),fSync=folderSyncOn(),canRem=remindersAvailable()&&SY.user&&!SY.user.isAnonymous;
+  const remOn=canRem&&ls.get(REMINDERS,false)===true&&Notification.permission==='granted';
   const cards=[
     ...FEAT_INFO.map(([k,name,what,ico,kw])=>({k,name,what,ico,kw,on:!!FEAT[k],act:'feat',v:k})),
-    {k:'auto-upd',name:'Auto-update',what:'Apply updates automatically when idle, including in background tabs',ico:'clock',kw:'auto update reload version inactive',on:autoUpd,act:'upd-auto',v:''}
+    {k:'auto-upd',name:'Auto-update',what:'Apply updates automatically when idle',ico:'clock',kw:'auto update reload version',on:autoUpd,act:'upd-auto',v:''},
+    {k:'fsync',name:'Folder auto-sync',what:`Tracker & Obsidian local sync (${folderSyncLbl()})`,ico:'folder',kw:'folder auto sync obsidian tracker interval',on:fSync,act:'fsync-on',v:fSync?'0':'1',cfg:'fsync'},
+    {k:'music',name:'Music & bar',what:`Opacity (${musicPlayerPct()}% / ${musicBarBgPct()}%) & connections`,ico:'music',kw:'music player bar opacity transparent spotify laptop',on:false,act:'feat-cfg',v:'music',btnLabel:'Options'},
+    ...(canRem?[
+      {k:'rem',name:'Timetable reminders',what:'Notify at times set in Alert Settings',ico:'bell',kw:'timetable reminders notification alert',on:remOn,act:'timeline-reminders',v:''},
+      {k:'cls-rem',name:'Class alerts',what:'Wake-up, recess & next class alerts',ico:'calendar',kw:'class alerts school recess wake up',on:clsNotifOn(),act:'cls-notif',v:''}
+    ]:[])
   ];
+  return cards;
+}
+function featCardsHTML(cards){
   const q=FEAT_Q.trim().toLowerCase();
   const shown=q?cards.filter(c=>(c.name+' '+c.what+' '+c.kw).toLowerCase().includes(q)):cards;
-  return `<div class="gap"></div><section class="zone"><div class="feat-top"><div><h3 style="margin:0 0 2px">Features</h3><p class="mut" style="margin:0;font-size:12.5px">Toggle features on this device.</p></div><div class="feat-search">${ic('search')}<input id="feat-search" type="search" placeholder="Search features…" value="${esc(FEAT_Q)}" aria-label="Search features"></div></div>
-    <div class="feat-grid" id="feat-grid">${shown.length?shown.map(c=>`<div class="feat-card"><div class="feat-card-h">${ic(c.ico)}<h4 title="${esc(c.name)}">${esc(c.name)}</h4></div><p>${esc(c.what)}</p><button class="chip feat-sw ${c.on?'on':''}" aria-pressed="${c.on}" data-a="${c.act}"${c.v?` data-v="${c.v}"`:''} aria-label="${esc(c.name)}: ${c.on?'on':'off'}">${c.on?'On':'Off'}</button></div>`).join(''):`<div class="feat-empty">No features matching “${esc(FEAT_Q)}”.</div>`}</div></section>`;
+  return shown.length?shown.map(c=>`<div class="feat-card"><div class="feat-card-h">${ic(c.ico)}<h4 title="${esc(c.name)}">${esc(c.name)}</h4></div><p>${esc(c.what)}</p><div class="feat-card-acts"><button type="button" class="chip feat-sw ${c.on?'on':''}" ${c.btnLabel?'':`aria-pressed="${c.on}"`} data-a="${c.act}"${c.v?` data-v="${c.v}"`:''} aria-label="${esc(c.name)}: ${c.btnLabel||(c.on?'on':'off')}">${c.btnLabel||(c.on?'On':'Off')}</button>${c.cfg?`<button type="button" class="chip feat-opt" data-a="feat-cfg" data-v="${c.cfg}" title="${esc(c.name)} options" aria-label="${esc(c.name)} options">${ic('gear')}</button>`:''}</div></div>`).join(''):`<div class="feat-empty">No features matching “${esc(FEAT_Q)}”.</div>`;
+}
+function featuresSettings(){
+  return `<div class="gap"></div><section class="zone"><div class="feat-top"><div><h3 style="margin:0 0 2px">Features</h3><p class="mut" style="margin:0;font-size:12.5px">Toggle and configure features on this device.</p></div><div class="feat-search">${ic('search')}<input id="feat-search" type="search" placeholder="Search features…" value="${esc(FEAT_Q)}" aria-label="Search features"></div></div>
+    <div class="feat-grid" id="feat-grid">${featCardsHTML(featCardList())}</div>${reminderMessage?`<p class="mut" role="status" style="margin:10px 0 0;font-size:12.5px">${esc(reminderMessage)}</p>`:''}</section>`;
 }
 app.addEventListener('input',e=>{
   if(e.target.id!=='feat-search')return;
   FEAT_Q=e.target.value;
   const grid=document.getElementById('feat-grid');
-  if(!grid)return;
-  const autoUpd=updAutoOn();
-  const cards=[
-    ...FEAT_INFO.map(([k,name,what,ico,kw])=>({k,name,what,ico,kw,on:!!FEAT[k],act:'feat',v:k})),
-    {k:'auto-upd',name:'Auto-update',what:'Apply updates automatically when idle, including in background tabs',ico:'clock',kw:'auto update reload version inactive',on:autoUpd,act:'upd-auto',v:''}
-  ];
-  const q=FEAT_Q.trim().toLowerCase();
-  const shown=q?cards.filter(c=>(c.name+' '+c.what+' '+c.kw).toLowerCase().includes(q)):cards;
-  grid.innerHTML=shown.length?shown.map(c=>`<div class="feat-card"><div class="feat-card-h">${ic(c.ico)}<h4 title="${esc(c.name)}">${esc(c.name)}</h4></div><p>${esc(c.what)}</p><button class="chip feat-sw ${c.on?'on':''}" aria-pressed="${c.on}" data-a="${c.act}"${c.v?` data-v="${c.v}"`:''} aria-label="${esc(c.name)}: ${c.on?'on':'off'}">${c.on?'On':'Off'}</button></div>`).join(''):`<div class="feat-empty">No features matching “${esc(FEAT_Q)}”.</div>`;
+  if(grid)grid.innerHTML=featCardsHTML(featCardList());
 });
 function timelineRemindersSettings(){
   if(!remindersAvailable()||!SY.user||SY.user.isAnonymous)return '';
