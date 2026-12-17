@@ -2185,8 +2185,8 @@ body.kp-on #app-nav,body.kp-on #menufab,body.kp-on .chatfab,body.kp-on #musicfab
 .fx-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px}.fx-head-l{min-width:0;flex:1;display:flex;align-items:center;gap:8px;flex-wrap:wrap}.fx-head-l h2{margin:0;font-size:22px;line-height:1.1}.fx-src-pill{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;font-size:11.5px;font-weight:600;border:1px solid var(--line);background:var(--zone);color:var(--mut)}.fx-src-pill.cloud{border-color:color-mix(in srgb,var(--co) 45%,var(--line));color:var(--co);background:color-mix(in srgb,var(--co) 10%,transparent)}.fx-src-pill.rw{border-color:color-mix(in srgb,var(--ok) 40%,var(--line));color:var(--ok);background:color-mix(in srgb,var(--ok) 10%,transparent)}
 .fx-head-r{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.fx-hbtn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:34px;min-height:34px;padding:0 11px;border-radius:10px;border:1px solid var(--line);background:var(--zone);color:var(--ink);font:inherit;font-size:12.5px;font-weight:600;line-height:1;cursor:pointer;transition:background .15s,border-color .15s,color .15s}.fx-hbtn:hover{border-color:var(--co);background:color-mix(in srgb,var(--co) 10%,var(--zone))}.fx-hbtn.pri{background:var(--co);color:var(--coi);border-color:var(--co)}.fx-hbtn.pri:hover{filter:brightness(1.06)}.fx-hbtn.ico{padding:0;width:34px;flex:none}.fx-hbtn:disabled{opacity:.5;cursor:not-allowed}
 .fx-hbtn svg,.fx-sbtn svg,.fx-vbtn svg,.fx-ic svg,.fx-qic svg{display:block;flex:none;margin:0}
-.fx-wrap{display:grid;grid-template-columns:minmax(250px,310px) 1fr;gap:12px;align-items:start;position:relative}.fx-wrap.side-off{grid-template-columns:1fr}.fx-wrap.side-off .fx-side{display:none}
-.fx-side{position:sticky;top:10px;max-height:calc(100vh - 36px);display:flex;flex-direction:column;gap:8px;padding:10px;transition:border-color .15s,box-shadow .15s}.fx-side.drag-over{border-color:var(--co);box-shadow:0 0 0 2px color-mix(in srgb,var(--co) 30%,transparent)}
+.fx-wrap{display:grid;grid-template-columns:minmax(250px,300px) 1fr;gap:12px;align-items:stretch;position:relative}.fx-wrap.side-off{grid-template-columns:1fr}.fx-wrap.side-off .fx-side{display:none}
+.fx-side{position:sticky;top:10px;height:calc(100vh - 108px);max-height:calc(100vh - 108px);display:flex;flex-direction:column;gap:8px;padding:10px;box-sizing:border-box;transition:border-color .15s,box-shadow .15s}.fx-side.drag-over{border-color:var(--co);box-shadow:0 0 0 2px color-mix(in srgb,var(--co) 30%,transparent)}
 .fx-stools{flex:none;display:flex;align-items:center;gap:4px;justify-content:space-between}.fx-stools-g{display:flex;align-items:center;gap:4px}.fx-sbtn{display:inline-flex;align-items:center;justify-content:center;gap:5px;height:28px;min-height:28px;padding:0 9px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--mut);font:inherit;font-size:12px;font-weight:600;line-height:1;cursor:pointer}.fx-sbtn:hover{border-color:var(--co);color:var(--ink);background:color-mix(in srgb,var(--co) 10%,transparent)}.fx-sbtn.ico{width:28px;padding:0;flex:none}
 .fx-qwrap{flex:none;position:relative;display:flex;align-items:center}.fx-qwrap input{width:100%;height:34px;min-height:34px;padding:0 28px 0 30px;border-radius:9px;font-size:13px;box-sizing:border-box}.fx-qwrap .fx-qic{position:absolute;left:9px;color:var(--mut);pointer-events:none;display:inline-flex;align-items:center;justify-content:center}.fx-qwrap .fx-qclr{position:absolute;right:6px;border:0;background:none;color:var(--mut);cursor:pointer;width:22px;height:22px;padding:0;border-radius:6px;display:inline-flex;align-items:center;justify-content:center;font-size:12px;line-height:1}.fx-qwrap .fx-qclr:hover{color:var(--ink);background:var(--zone)}
 .fx-chips{flex:none;display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}.fx-chips::-webkit-scrollbar{display:none}.fx-chip{flex:none;height:26px;padding:0 7.5px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--mut);font:inherit;font-size:11px;font-weight:600;cursor:pointer;line-height:1;display:inline-flex;align-items:center;justify-content:center}.fx-chip:hover{color:var(--ink);border-color:var(--co)}.fx-chip.on{background:var(--co);color:var(--coi);border-color:var(--co)}
@@ -2196,7 +2196,7 @@ body.kp-on #app-nav,body.kp-on #menufab,body.kp-on .chatfab,body.kp-on #musicfab
 .fx-row{display:flex;align-items:center;gap:7px;flex:1;min-width:0;min-height:32px;padding:5px 6px 5px calc(6px + var(--d)*14px);border:0;border-radius:8px;background:none;color:inherit;font:inherit;font-size:13px;text-align:left;cursor:pointer}.fx-car{width:10px;flex:none;color:var(--mut);font-size:11px;text-align:center}.fx-item.on .fx-car,.fx-item.on .fx-dot{color:inherit}.fx-nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0;line-height:1.25}.fx-subp{font-size:11px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block;margin-top:1px}.fx-item.on .fx-subp{color:var(--coi);opacity:.85}
 .fx-dot{width:5px;height:5px;border-radius:50%;flex:none}.fx-dot.cloud{background:#3fb950}.fx-dot.pin{background:#a78bfa}.fx-dot.pend{background:#f59e0b}.fx-dot.desk{background:var(--mut);opacity:.4}
 .fx-iacts{display:none;align-items:center;gap:2px;padding-right:4px;flex:none}.fx-item:hover .fx-iacts,.fx-item:focus-within .fx-iacts,.fx-item.on .fx-iacts{display:flex}.fx-ia{width:24px;height:24px;padding:0;border:0;border-radius:6px;background:transparent;color:inherit;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;opacity:.8;font-size:12px;line-height:1}.fx-ia:hover{opacity:1;background:rgba(127,127,127,.22)}.fx-ia.del:hover{color:#ff6b6b}
-.fx-main{min-width:0;display:flex;flex-direction:column;gap:0;padding:0;overflow:hidden;min-height:360px}
+.fx-main{min-width:0;display:flex;flex-direction:column;gap:0;padding:0;overflow:hidden;min-height:calc(100vh - 108px)}
 .fx-tabs{display:flex;align-items:center;gap:2px;padding:6px 8px 0;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none;background:color-mix(in srgb,var(--bg) 45%,var(--zone))}.fx-tabs::-webkit-scrollbar{display:none}
 .fx-tab{display:inline-flex;align-items:center;justify-content:center;gap:6px;max-width:190px;height:32px;padding:0 8px 0 10px;border:1px solid transparent;border-bottom:0;border-radius:8px 8px 0 0;background:transparent;color:var(--mut);font:inherit;font-size:12.5px;line-height:1;cursor:pointer;flex:none}.fx-tab:hover{color:var(--ink);background:color-mix(in srgb,var(--zone) 70%,transparent)}.fx-tab.on{background:var(--zone);color:var(--ink);border-color:var(--line);font-weight:600;margin-bottom:-1px;padding-bottom:1px}.fx-tab-nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fx-tab-x{border:0;background:none;color:inherit;opacity:.6;cursor:pointer;width:18px;height:18px;border-radius:5px;display:inline-flex;align-items:center;justify-content:center;font-size:11px;padding:0;line-height:1;flex:none}.fx-tab-x:hover{opacity:1;background:rgba(127,127,127,.2)}.fx-tab-dirty{width:6px;height:6px;border-radius:50%;background:var(--co);flex:none}
 .fx-view{min-width:0;padding:14px;display:flex;flex-direction:column;gap:10px;flex:1}
@@ -2217,7 +2217,7 @@ main#app:has(.fx-wrap){max-width:100%!important;padding-inline:clamp(10px,1.5vw,
 .fx-empty{text-align:center;padding:34px 16px;display:grid;gap:8px;justify-items:center}.fx-empty p{margin:0;color:var(--mut);font-size:13.5px;max-width:340px}
 .fx-recents{display:grid;gap:2px}.fx-rrow{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border-radius:9px;border:1px solid transparent;background:transparent;color:var(--ink);font:inherit;font-size:13px;text-align:left;cursor:pointer;width:100%}.fx-rrow:hover{background:color-mix(in srgb,var(--zone) 70%,var(--co) 12%);border-color:var(--line)}
 .fx-mob-only{display:none}.fx-desk-only{display:inline-flex}.fx-desk-card{padding:24px 18px;text-align:center;border:1px dashed var(--line);border-radius:12px;display:grid;gap:8px;justify-items:center}
-@media(max-width:760px){.fx-wrap{grid-template-columns:1fr}.fx-mob-only{display:inline-flex}.fx-menu .fx-mob-only{display:flex}.fx-desk-only{display:none!important}.fx-side{position:static;max-height:52vh}.fx-wrap.mob-hide .fx-side{display:none}.fx-frame{height:68vh}.fx-split{grid-template-columns:1fr}.fx-iacts{display:flex}.fx-vbar{gap:6px}.fx-ta{min-height:320px}.fx-view{padding:12px}}
+@media(max-width:760px){.fx-wrap{grid-template-columns:1fr}.fx-mob-only{display:inline-flex}.fx-menu .fx-mob-only{display:flex}.fx-desk-only{display:none!important}.fx-side{position:static;height:auto;max-height:52vh}.fx-main{min-height:320px}.fx-wrap.mob-hide .fx-side{display:none}.fx-frame{height:68vh}.fx-split{grid-template-columns:1fr}.fx-iacts{display:flex}.fx-vbar{gap:6px}.fx-ta{min-height:320px}.fx-view{padding:12px}}
 pre.lil-code .ln{display:block;min-height:1.3em}pre.lil-code{width:100%;box-sizing:border-box}pre.lil-code .ln{width:max-content;min-width:100%;box-sizing:border-box}pre.lil-code .hl{background:rgba(255,204,64,.2);box-shadow:inset 3px 0 0 #ffcc40;border-radius:4px;padding:1px 8px;margin:2px 0;font-weight:600}
 pre.lil-code .tk{color:#c9a0ff}pre.lil-code .ts{color:#a8e07a}pre.lil-code .tn{color:#ffad7a}pre.lil-code .tc{color:#8b98b8}
 /* desktop: keep a whole question on one screen */
@@ -27867,7 +27867,7 @@ async function fxSyncToCloud({quiet=false}={}){
     }
     await fxSaveCloudFileIndex();
     FX.checked=Date.now();
-    FX.msg=`Synced! ${pushed} note${pushed===1?'':'s'} backed up${pulled?`, ${pulled} mobile edit${pulled===1?'':'s'} saved to disk`:''} · ${FX.allItems.length} items indexed for mobile.`;
+    FX.msg=pushed||pulled?`Synced (${pushed} up${pulled?`, ${pulled} down`:''})`:`Up to date`;
   }catch(e){if(!quiet)FX.msg='Sync failed: '+(e?.message||e)}
   finally{FX.busy=false;if(VIEW==='files')fxDraw()}
 }
@@ -27947,20 +27947,31 @@ function fxTreeRowHTML(path,name,dir,depth,meta={}){
     </button>${acts}</div>`;
 }
 
+function fxDirMatchCount(dirPath,flt){
+  const pre=dirPath?dirPath+'/':'';
+  let n=0;
+  for(const it of FX.allItems){
+    if(it.dir)continue;
+    if(pre&&!it.path.startsWith(pre))continue;
+    if(flt==='all'||fxTypeOf(it.name)===flt)n++;
+  }
+  return n;
+}
 function fxTreeHTML(p,depth){
   const q=FX.q.trim().toLowerCase(),flt=FX.filter;
-  if(p===''&&(q||flt!=='all')){
+  /* Flat search results only when user types a search query */
+  if(p===''&&q){
     const matches=FX.allItems.filter(it=>{
-      if(it.dir)return q&&flt==='all'&&it.path.toLowerCase().includes(q);
+      if(it.dir)return flt==='all'&&it.path.toLowerCase().includes(q);
       if(flt!=='all'&&fxTypeOf(it.name)!==flt)return false;
-      return !q||it.path.toLowerCase().includes(q);
-    }).slice(0,250);
+      return it.path.toLowerCase().includes(q);
+    }).slice(0,200);
     if(!matches.length)return '<p class="mut" style="padding:10px 8px;font-size:12.5px">No matching files found.</p>';
-    return `<div class="fx-sec-lbl"><span>${matches.length}${matches.length>=250?'+':''} match${matches.length===1?'':'es'}</span></div>`+
+    return `<div class="fx-sec-lbl"><span>${matches.length}${matches.length>=200?'+':''} match${matches.length===1?'':'es'}</span></div>`+
       matches.map(it=>fxTreeRowHTML(it.path,it.name,it.dir,0,{...it,showSub:true})).join('');
   }
   let pre='';
-  if(p===''&&FX.stars.size){
+  if(p===''&&flt==='all'&&FX.stars.size){
     const starItems=[...FX.stars].filter(sp=>FX.allItems.some(it=>it.path===sp)||FX.cloudNotes.has(sp)||FX.pins.has(sp));
     if(starItems.length){
       pre=`<div class="fx-sec-lbl"><span>★ Starred</span><span>${starItems.length}</span></div>`+
@@ -27969,10 +27980,18 @@ function fxTreeHTML(p,depth){
     }
   }
   const kids=FX.kids.get(p);if(!kids)return pre;
-  return pre+kids.map(k=>{
+  const rows=kids.filter(k=>{
+    if(flt==='all')return true;
+    const path=p?p+'/'+k.name:k.name;
+    return k.dir?fxDirMatchCount(path,flt)>0:fxTypeOf(k.name)===flt;
+  }).map(k=>{
     const path=p?p+'/'+k.name:k.name,open=FX.open.has(path);
-    return fxTreeRowHTML(path,k.name,k.dir,depth,k)+(k.dir&&open?fxTreeHTML(path,depth+1):'');
+    const cnt=k.dir&&flt!=='all'?fxDirMatchCount(path,flt):0;
+    const label=cnt?`${k.name} (${cnt})`:k.name;
+    return fxTreeRowHTML(path,label,k.dir,depth,k)+(k.dir&&open?fxTreeHTML(path,depth+1):'');
   }).join('');
+  if(p===''&&!rows&&flt!=='all')return '<p class="mut" style="padding:10px 8px;font-size:12.5px">No matching files in this folder.</p>';
+  return pre+rows;
 }
 
 function fxRefreshTree(){
