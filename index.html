@@ -19344,8 +19344,19 @@ function clearRestrictedAnimeRun(state=restrictedAnime){
 const animeAccessRef=uid=>SY.fs.doc(SY.db,'restrictedAnimeAccess',uid);
 const animeCatalogRef=()=>SY.fs.doc(SY.db,'restrictedAnimeContent','catalog');
 function canOpenUnlimitedQuiz(){return true}
-function openUnlimitedQuiz(bonus=false){
+const SWF_WARN_UNTIL_KEY='amlq-swf-ok-until';
+function openUnlimitedQuiz(bonus=false,confirmed=false){
   if(!canOpenUnlimitedQuiz())return;
+  if(bonus&&!confirmed&&VIEW!=='bonus-quiz'&&Number(ls.get(SWF_WARN_UNTIL_KEY,0))<=Date.now()){
+    showModal(
+      'Open Smart Watch Folder?',
+      'Are you sure you want to go to Smart Watch Folder? You won’t be asked again for 30 minutes.',
+      'Yes, open',
+      ()=>{ls.set(SWF_WARN_UNTIL_KEY,Date.now()+30*60000);openUnlimitedQuiz(true,true);window.scrollTo(0,0)},
+      false,undefined,'Cancel'
+    );
+    return;
+  }
   stopSongPreview();
   restrictedAnimePage(bonus);
 }
