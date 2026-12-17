@@ -2182,22 +2182,23 @@ body.kp-on #app-nav,body.kp-on #menufab,body.kp-on .chatfab,body.kp-on #musicfab
 .exp-wr li{display:flex;gap:7px;align-items:baseline}
 .exp-wr .ek{display:inline-grid;place-items:center;min-width:20px;height:20px;border-radius:6px;background:color-mix(in srgb,var(--bg) 65%,transparent);font-size:11.5px;font-weight:700;flex:none}
 .exp-wr .ey{font-size:11px;padding:1px 6px;border-radius:999px;background:color-mix(in srgb,var(--no) 28%,transparent);margin-left:4px;white-space:nowrap}.kp-dots::after{content:'';animation:kpd 1.2s steps(4) infinite}@keyframes kpd{0%{content:''}25%{content:'.'}50%{content:'..'}75%{content:'...'}}.kp-podium{display:flex;flex-direction:column;gap:6px;width:100%;max-width:360px}.kp-podium div{display:flex;justify-content:space-between;padding:10px 14px;border-radius:12px;background:var(--zone);border:1px solid var(--line)}.kp-podium .me{border-color:var(--co)}@media (prefers-reduced-motion:reduce){.kp-dots::after{animation:none;content:'…'}}.live-link{margin:0;font-weight:700;font-size:18px;color:var(--co);word-break:break-all}.live-big{margin:0 0 8px;font:700 40px/1 "JetBrains Mono",monospace;letter-spacing:6px}
-.fx-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}.fx-head-l{min-width:0;flex:1}.fx-head-l h2{margin:0;display:flex;align-items:center;gap:8px;flex-wrap:wrap}.fx-src-pill{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;font-size:11.5px;font-weight:600;border:1px solid var(--line);background:var(--zone);color:var(--mut);vertical-align:middle}.fx-src-pill.cloud{border-color:color-mix(in srgb,var(--co) 45%,var(--line));color:var(--co);background:color-mix(in srgb,var(--co) 10%,transparent)}.fx-src-pill.rw{border-color:color-mix(in srgb,var(--ok) 45%,var(--line));color:var(--ok);background:color-mix(in srgb,var(--ok) 10%,transparent)}
-.fx-head-r{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.fx-hbtn{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 11px;border-radius:10px;border:1px solid var(--line);background:var(--zone);color:var(--ink);font:inherit;font-size:13px;font-weight:600;cursor:pointer;transition:background .15s,border-color .15s,color .15s}.fx-hbtn:hover{border-color:var(--co);background:color-mix(in srgb,var(--co) 10%,var(--zone))}.fx-hbtn.pri{background:var(--co);color:var(--coi);border-color:var(--co)}.fx-hbtn.pri:hover{filter:brightness(1.06)}.fx-hbtn.ico{padding:0;width:36px;justify-content:center}.fx-hbtn:disabled{opacity:.5;cursor:not-allowed}
-.fx-wrap{display:grid;grid-template-columns:minmax(240px,300px) 1fr;gap:12px;align-items:start;position:relative}.fx-wrap.side-off{grid-template-columns:1fr}.fx-wrap.side-off .fx-side{display:none}
+.fx-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:10px}.fx-head-l{min-width:0;flex:1;display:flex;align-items:center;gap:10px;flex-wrap:wrap}.fx-head-l h2{margin:0;font-size:22px;line-height:1.1}.fx-src-pill{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;font-size:11.5px;font-weight:600;border:1px solid var(--line);background:var(--zone);color:var(--mut)}.fx-src-pill.cloud{border-color:color-mix(in srgb,var(--co) 45%,var(--line));color:var(--co);background:color-mix(in srgb,var(--co) 10%,transparent)}.fx-src-pill.rw{border-color:color-mix(in srgb,var(--ok) 40%,var(--line));color:var(--ok);background:color-mix(in srgb,var(--ok) 10%,transparent)}
+.fx-head-r{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.fx-hbtn{display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:0 11px;border-radius:10px;border:1px solid var(--line);background:var(--zone);color:var(--ink);font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;transition:background .15s,border-color .15s,color .15s}.fx-hbtn:hover{border-color:var(--co);background:color-mix(in srgb,var(--co) 10%,var(--zone))}.fx-hbtn.pri{background:var(--co);color:var(--coi);border-color:var(--co)}.fx-hbtn.pri:hover{filter:brightness(1.06)}.fx-hbtn.ico{padding:0;width:34px;justify-content:center}.fx-hbtn:disabled{opacity:.5;cursor:not-allowed}
+.fx-wrap{display:grid;grid-template-columns:minmax(250px,310px) 1fr;gap:12px;align-items:start;position:relative}.fx-wrap.side-off{grid-template-columns:1fr}.fx-wrap.side-off .fx-side{display:none}
 .fx-side{position:sticky;top:10px;max-height:calc(100vh - 36px);display:flex;flex-direction:column;gap:8px;padding:10px;transition:border-color .15s,box-shadow .15s}.fx-side.drag-over{border-color:var(--co);box-shadow:0 0 0 2px color-mix(in srgb,var(--co) 30%,transparent)}
-.fx-stools{display:flex;align-items:center;gap:4px;justify-content:space-between}.fx-stools-g{display:flex;align-items:center;gap:4px;flex-wrap:wrap}.fx-sbtn{display:inline-flex;align-items:center;justify-content:center;gap:4px;height:30px;padding:0 8px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--ink);font:inherit;font-size:12px;font-weight:600;cursor:pointer}.fx-sbtn:hover{border-color:var(--co);color:var(--co);background:color-mix(in srgb,var(--co) 10%,transparent)}.fx-sbtn.ico{width:30px;padding:0}
-.fx-qwrap{position:relative;display:flex;align-items:center}.fx-qwrap input{width:100%;min-height:36px;padding:6px 28px 6px 30px;border-radius:10px;font-size:13px}.fx-qwrap .fx-qic{position:absolute;left:9px;color:var(--mut);pointer-events:none;display:inline-flex}.fx-qwrap .fx-qclr{position:absolute;right:6px;border:0;background:none;color:var(--mut);cursor:pointer;width:22px;height:22px;border-radius:6px;display:grid;place-items:center;font-size:12px}.fx-qwrap .fx-qclr:hover{color:var(--ink);background:var(--zone)}
-.fx-chips{display:flex;gap:4px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}.fx-chips::-webkit-scrollbar{display:none}.fx-chip{flex:none;height:26px;padding:0 9px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--mut);font:inherit;font-size:11.5px;font-weight:600;cursor:pointer}.fx-chip:hover{color:var(--ink);border-color:var(--co)}.fx-chip.on{background:var(--co);color:var(--coi);border-color:var(--co)}
-.fx-tree{overflow:auto;min-height:120px;flex:1;padding-right:2px}.fx-sec-lbl{font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);padding:6px 8px 3px;display:flex;align-items:center;justify-content:space-between}
-.fx-item{position:relative;display:flex;align-items:center;border-radius:8px}.fx-item:hover{background:color-mix(in srgb,var(--zone) 85%,var(--co) 15%)}.fx-item.on{background:var(--co);color:var(--coi)}.fx-item.drag-over{outline:2px dashed var(--co);background:color-mix(in srgb,var(--co) 14%,transparent)}
-.fx-row{display:flex;align-items:center;gap:6px;flex:1;min-width:0;min-height:32px;padding:4px 6px 4px calc(6px + var(--d)*14px);border:0;border-radius:8px;background:none;color:inherit;font:inherit;font-size:13px;text-align:left;cursor:pointer}.fx-car{width:11px;flex:none;color:var(--mut);font-size:11px;text-align:center}.fx-item.on .fx-car,.fx-item.on .fx-dot{color:inherit}.fx-nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0}.fx-subp{font-size:11px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}.fx-item.on .fx-subp{color:var(--coi);opacity:.85}
-.fx-dot{width:6px;height:6px;border-radius:50%;flex:none}.fx-dot.cloud{background:#3fb950}.fx-dot.pin{background:#a78bfa}.fx-dot.pend{background:#f59e0b}.fx-dot.desk{background:var(--mut);opacity:.45}
+.fx-stools{flex:none;display:flex;align-items:center;gap:4px;justify-content:space-between}.fx-stools-g{display:flex;align-items:center;gap:4px}.fx-sbtn{display:inline-flex;align-items:center;justify-content:center;gap:4px;height:28px;padding:0 8px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--mut);font:inherit;font-size:12px;font-weight:600;cursor:pointer}.fx-sbtn:hover{border-color:var(--co);color:var(--ink);background:color-mix(in srgb,var(--co) 10%,transparent)}.fx-sbtn.ico{width:28px;padding:0}
+.fx-qwrap{flex:none;position:relative;display:flex;align-items:center}.fx-qwrap input{width:100%;height:34px;min-height:34px;padding:0 28px 0 30px;border-radius:9px;font-size:13px;box-sizing:border-box}.fx-qwrap .fx-qic{position:absolute;left:9px;color:var(--mut);pointer-events:none;display:inline-flex}.fx-qwrap .fx-qclr{position:absolute;right:6px;border:0;background:none;color:var(--mut);cursor:pointer;width:22px;height:22px;border-radius:6px;display:grid;place-items:center;font-size:12px}.fx-qwrap .fx-qclr:hover{color:var(--ink);background:var(--zone)}
+.fx-chips{flex:none;display:flex;flex-wrap:wrap;gap:4px}.fx-chip{flex:none;height:26px;padding:0 9px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--mut);font:inherit;font-size:11.5px;font-weight:600;cursor:pointer;line-height:1}.fx-chip:hover{color:var(--ink);border-color:var(--co)}.fx-chip.on{background:var(--co);color:var(--coi);border-color:var(--co)}
+.fx-tree{overflow:auto;min-height:120px;flex:1 1 auto;padding-right:2px}.fx-sec-lbl{font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);padding:4px 6px 3px;display:flex;align-items:center;justify-content:space-between}
+.fx-ic{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;flex:none;color:var(--mut)}.fx-ic.dir{color:var(--co)}.fx-ic.md{color:#a78bfa}.fx-ic.pdf{color:#f87171}.fx-ic.doc{color:#60a5fa}.fx-ic.xls{color:#4ade80}.fx-ic.med{color:#f472b6}.fx-ic.code{color:#fbbf24}.fx-item.on .fx-ic{color:inherit}
+.fx-item{position:relative;display:flex;align-items:center;border-radius:8px}.fx-item:hover{background:color-mix(in srgb,var(--zone) 82%,var(--co) 18%)}.fx-item.on{background:var(--co);color:var(--coi)}.fx-item.drag-over{outline:2px dashed var(--co);background:color-mix(in srgb,var(--co) 14%,transparent)}
+.fx-row{display:flex;align-items:center;gap:7px;flex:1;min-width:0;min-height:32px;padding:5px 6px 5px calc(6px + var(--d)*14px);border:0;border-radius:8px;background:none;color:inherit;font:inherit;font-size:13px;text-align:left;cursor:pointer}.fx-car{width:10px;flex:none;color:var(--mut);font-size:11px;text-align:center}.fx-item.on .fx-car,.fx-item.on .fx-dot{color:inherit}.fx-nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0;line-height:1.25}.fx-subp{font-size:11px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block;margin-top:1px}.fx-item.on .fx-subp{color:var(--coi);opacity:.85}
+.fx-dot{width:5px;height:5px;border-radius:50%;flex:none}.fx-dot.cloud{background:#3fb950}.fx-dot.pin{background:#a78bfa}.fx-dot.pend{background:#f59e0b}.fx-dot.desk{background:var(--mut);opacity:.4}
 .fx-iacts{display:none;align-items:center;gap:2px;padding-right:4px;flex:none}.fx-item:hover .fx-iacts,.fx-item:focus-within .fx-iacts,.fx-item.on .fx-iacts{display:flex}.fx-ia{width:24px;height:24px;border:0;border-radius:6px;background:transparent;color:inherit;cursor:pointer;display:grid;place-items:center;opacity:.8;font-size:12px}.fx-ia:hover{opacity:1;background:rgba(127,127,127,.22)}.fx-ia.del:hover{color:#ff6b6b}
-.fx-main{min-width:0;display:flex;flex-direction:column;gap:0;padding:0;overflow:hidden}
+.fx-main{min-width:0;display:flex;flex-direction:column;gap:0;padding:0;overflow:hidden;min-height:360px}
 .fx-tabs{display:flex;align-items:center;gap:2px;padding:6px 8px 0;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none;background:color-mix(in srgb,var(--bg) 45%,var(--zone))}.fx-tabs::-webkit-scrollbar{display:none}
 .fx-tab{display:inline-flex;align-items:center;gap:6px;max-width:190px;height:32px;padding:0 8px 0 10px;border:1px solid transparent;border-bottom:0;border-radius:8px 8px 0 0;background:transparent;color:var(--mut);font:inherit;font-size:12.5px;cursor:pointer;flex:none}.fx-tab:hover{color:var(--ink);background:color-mix(in srgb,var(--zone) 70%,transparent)}.fx-tab.on{background:var(--zone);color:var(--ink);border-color:var(--line);font-weight:600;margin-bottom:-1px;padding-bottom:1px}.fx-tab-nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fx-tab-x{border:0;background:none;color:inherit;opacity:.6;cursor:pointer;width:18px;height:18px;border-radius:5px;display:grid;place-content:center;font-size:11px;padding:0;flex:none}.fx-tab-x:hover{opacity:1;background:rgba(127,127,127,.2)}.fx-tab-dirty{width:6px;height:6px;border-radius:50%;background:var(--co);flex:none}
-.fx-view{min-width:0;padding:14px;display:flex;flex-direction:column;gap:10px}
+.fx-view{min-width:0;padding:14px;display:flex;flex-direction:column;gap:10px;flex:1}
 .fx-vbar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding-bottom:10px;border-bottom:1px solid var(--line)}
 .fx-vbar-l{display:flex;align-items:center;gap:6px;min-width:0;flex:1;flex-wrap:wrap}.fx-vbar-r{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
 .fx-crumb{display:flex;align-items:center;gap:4px;font-size:12.5px;color:var(--mut);flex-wrap:wrap;min-width:0}.fx-crumb button{border:0;background:none;color:var(--mut);font:inherit;padding:2px 5px;border-radius:6px;cursor:pointer}.fx-crumb button:hover{color:var(--ink);background:var(--zone)}.fx-crumb b{color:var(--ink);font-size:13.5px;word-break:break-word}
@@ -2207,8 +2208,9 @@ body.kp-on #app-nav,body.kp-on #menufab,body.kp-on .chatfab,body.kp-on #musicfab
 .fx-ta{width:100%;min-height:460px;padding:12px 14px;border-radius:10px;border:1px solid var(--line);background:color-mix(in srgb,var(--bg) 75%,var(--zone));color:var(--ink);font-family:"JetBrains Mono",monospace;font-size:13px;line-height:1.55;resize:vertical;box-sizing:border-box;tab-size:2}.fx-ta:focus{outline:none;border-color:var(--co)}
 .fx-split-pv{padding:12px 14px;border-radius:10px;border:1px solid var(--line);background:color-mix(in srgb,var(--bg) 45%,var(--zone))}
 .fx-frame{width:100%;height:calc(100vh - 210px);min-height:440px;border:0;border-radius:10px;background:#fff}.fx-img{max-width:100%;max-height:75vh;border-radius:10px;display:block;margin:0 auto}.fx-code{margin:0;max-height:calc(100vh - 210px);overflow:auto;font-size:12.5px;line-height:1.48;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:color-mix(in srgb,var(--bg) 75%,var(--zone))}.fx-ln{display:block;white-space:pre}.fx-ln i{display:inline-block;width:3.2em;margin-right:10px;color:var(--mut);font-style:normal;text-align:right;user-select:none}.fx-md{line-height:1.65}.fx-md h3,.fx-md h4,.fx-md h5{margin:14px 0 6px}.fx-md blockquote{margin:6px 0;padding:4px 12px;border-left:3px solid var(--line);color:var(--mut)}.fx-wl{color:var(--co);cursor:pointer;text-decoration:underline;text-underline-offset:2px}.fx-slide{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:10px}.fx-slide p{margin:4px 0}.fx-slide img{max-width:100%;max-height:260px;margin-top:8px;border-radius:8px;display:block}.fx-sn{display:block;font-size:11.5px;color:var(--mut);margin-bottom:4px}.fx-sheets{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}.fx-view:fullscreen{overflow:auto;padding:14px;background:var(--bg,#111)}.fx-view:fullscreen .fx-frame,.fx-view:fullscreen .fx-code{height:calc(100vh - 90px);max-height:none}.fx-tbl{border-collapse:collapse;font-size:12.5px}.fx-tbl td{border:1px solid var(--line);padding:4px 9px;white-space:nowrap}
-.fx-home{display:grid;gap:14px;padding:6px 2px}.fx-hgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}.fx-hcard{display:flex;flex-direction:column;gap:4px;padding:13px 14px;border-radius:12px;border:1px solid var(--line);background:color-mix(in srgb,var(--bg) 45%,var(--zone));color:var(--ink);text-align:left;cursor:pointer;font:inherit;transition:border-color .15s,transform .12s}.fx-hcard:hover{border-color:var(--co);transform:translateY(-1px)}.fx-hcard b{font-size:13.5px;display:flex;align-items:center;gap:6px}.fx-hcard span{font-size:12px;color:var(--mut)}
-.fx-recents{display:grid;gap:4px}.fx-rrow{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border-radius:9px;border:1px solid transparent;background:transparent;color:var(--ink);font:inherit;font-size:13px;text-align:left;cursor:pointer;width:100%}.fx-rrow:hover{background:color-mix(in srgb,var(--zone) 70%,var(--co) 12%);border-color:var(--line)}
+.fx-home{display:flex;flex-direction:column;gap:14px;padding:8px 4px;flex:1;justify-content:center}.fx-home.has-rec{justify-content:flex-start}
+.fx-empty{text-align:center;padding:34px 16px;display:grid;gap:8px;justify-items:center}.fx-empty p{margin:0;color:var(--mut);font-size:13.5px;max-width:340px}
+.fx-recents{display:grid;gap:2px}.fx-rrow{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border-radius:9px;border:1px solid transparent;background:transparent;color:var(--ink);font:inherit;font-size:13px;text-align:left;cursor:pointer;width:100%}.fx-rrow:hover{background:color-mix(in srgb,var(--zone) 70%,var(--co) 12%);border-color:var(--line)}
 .fx-mob-only{display:none}.fx-desk-card{padding:24px 18px;text-align:center;border:1px dashed var(--line);border-radius:12px;display:grid;gap:8px;justify-items:center}
 @media(max-width:760px){.fx-wrap{grid-template-columns:1fr}.fx-mob-only{display:inline-flex}.fx-side{position:static;max-height:52vh}.fx-wrap.mob-hide .fx-side{display:none}.fx-frame{height:68vh}.fx-split{grid-template-columns:1fr}.fx-iacts{display:flex}.fx-vbar{gap:6px}.fx-ta{min-height:320px}}
 pre.lil-code .ln{display:block;min-height:1.3em}pre.lil-code{width:100%;box-sizing:border-box}pre.lil-code .ln{width:max-content;min-width:100%;box-sizing:border-box}pre.lil-code .hl{background:rgba(255,204,64,.2);box-shadow:inset 3px 0 0 #ffcc40;border-radius:4px;padding:1px 8px;margin:2px 0;font-weight:600}
@@ -27566,7 +27568,16 @@ const FX_DOCS=/\.(pptx?|docx?|xlsx?|rtf|odt|ods|key)$/i;
 const fxIsMd=n=>/\.(md|markdown)$/i.test(String(n||''));
 const fxIsEditable=n=>FX_EDITABLE.test(String(n||''));
 const fxTypeOf=n=>fxIsMd(n)?'md':/\.pdf$/i.test(n)?'pdf':FX_DOCS.test(n)?'docs':(FX_IMG.test(n)||FX_VID.test(n)||FX_AUD.test(n))?'media':FX_CODE.test(n)?'code':'other';
-const fxIcon=(n,dir)=>dir?'📁':/\.pdf$/i.test(n)?'📕':/\.(pptx?|key)$/i.test(n)?'📊':/\.(docx?|rtf|odt)$/i.test(n)?'📝':/\.(xlsx?|csv|ods)$/i.test(n)?'📗':FX_IMG.test(n)?'🖼️':FX_VID.test(n)?'🎬':FX_AUD.test(n)?'🎵':/\.(zip|rar|7z|tar|gz)$/i.test(n)?'🗜️':fxIsMd(n)?'🟣':/\.txt$/i.test(n)?'📄':FX_CODE.test(n)?'🧾':'📎';
+const fxIcon=(n,dir)=>{
+  if(dir)return `<span class="fx-ic dir" aria-hidden="true">${ic('folder')}</span>`;
+  if(fxIsMd(n))return `<span class="fx-ic md" aria-hidden="true">${ic('note')}</span>`;
+  if(/\.pdf$/i.test(n))return `<span class="fx-ic pdf" aria-hidden="true">${ic('file')}</span>`;
+  if(/\.(xlsx?|csv|ods)$/i.test(n))return `<span class="fx-ic xls" aria-hidden="true">${ic('file')}</span>`;
+  if(/\.(pptx?|docx?|rtf|odt|key)$/i.test(n))return `<span class="fx-ic doc" aria-hidden="true">${ic('file')}</span>`;
+  if(FX_IMG.test(n)||FX_VID.test(n)||FX_AUD.test(n))return `<span class="fx-ic med" aria-hidden="true">${ic(FX_IMG.test(n)?'image':FX_AUD.test(n)?'music':'film')}</span>`;
+  if(FX_CODE.test(n))return `<span class="fx-ic code" aria-hidden="true">${ic('code')}</span>`;
+  return `<span class="fx-ic" aria-hidden="true">${ic('file')}</span>`;
+};
 const fxFmtBytes=b=>b>=1048576?(b/1048576).toFixed(1)+' MB':b>=1024?Math.max(1,Math.round(b/1024))+' KB':(b||0)+' B';
 const fxParent=p=>{const i=String(p||'').lastIndexOf('/');return i<0?'':p.slice(0,i)};
 const fxBase=p=>String(p||'').split('/').pop()||'';
@@ -27925,7 +27936,7 @@ function fxTreeRowHTML(path,name,dir,depth,meta={}){
   return `<div class="fx-item${on?' on':''}"${dragAttr}>
     <button type="button" class="fx-row" style="--d:${depth}" data-a="fx-${dir?'dir':'file'}" data-v="${esc(path)}" title="${esc(path)}"${dir?` aria-expanded="${open}"`:''}>
       <span class="fx-car">${dir?(open?'▾':'▸'):''}</span>
-      <span aria-hidden="true">${fxIcon(name,dir)}</span>
+      ${fxIcon(name,dir)}
       <span class="fx-nm">${esc(name)}${sub}</span>
       ${dot}
     </button>${acts}</div>`;
@@ -27971,7 +27982,7 @@ function fxTabsHTML(){
     ${FX.tabs.map(p=>{
       const on=FX.sel===p,dirty=FX.draft?.path===p&&FX.draft?.dirty;
       return `<div class="fx-tab${on?' on':''}" role="tab" aria-selected="${on}" data-a="fx-tab" data-v="${esc(p)}" title="${esc(p)}">
-        <span aria-hidden="true" style="font-size:12px">${fxIcon(fxBase(p),false)}</span>
+        ${fxIcon(fxBase(p),false)}
         <span class="fx-tab-nm">${esc(fxBase(p))}</span>
         ${dirty?'<span class="fx-tab-dirty" title="Unsaved changes"></span>':''}
         <button type="button" class="fx-tab-x" data-a="fx-tab-close" data-v="${esc(p)}" aria-label="Close tab">✕</button>
@@ -27982,21 +27993,22 @@ function fxTabsHTML(){
 }
 
 function fxHomeHTML(){
-  const isLocal=FX.src?.kind==='handle',isCloud=FX.src?.kind==='cloud';
-  const noteCount=FX.cloudNotes.size,pinCount=FX.pins.size;
-  const recents=FX.recent.filter(p=>FX.allItems.some(it=>it.path===p)||FX.cloudNotes.has(p)||FX.pins.has(p)).slice(0,8);
+  const isCloud=FX.src?.kind==='cloud';
+  const recents=FX.recent.filter(p=>FX.allItems.some(it=>it.path===p)||FX.cloudNotes.has(p)||FX.pins.has(p)).slice(0,10);
+  const summary=`${FX.allItems.length} item${FX.allItems.length===1?'':'s'}${FX.cloudNotes.size?` · ${FX.cloudNotes.size} synced`:''}${FX.pins.size?` · ${FX.pins.size} pinned`:''}`;
+  if(recents.length){
+    return `<div class="fx-home has-rec">
+      <div class="fx-sec-lbl" style="padding:0 4px"><span>Recent</span><span style="font-weight:500;text-transform:none;letter-spacing:0">${esc(summary)}</span></div>
+      <div class="fx-recents">${recents.map(p=>`<button type="button" class="fx-rrow" data-a="fx-file" data-v="${esc(p)}"><span style="display:flex;align-items:center;gap:8px;min-width:0">${fxIcon(fxBase(p),false)}<span class="fx-nm">${esc(fxBase(p))}</span></span><span class="mut" style="font-size:11.5px;flex:none">${esc(fxParent(p)||'Root')}</span></button>`).join('')}</div>
+    </div>`;
+  }
   return `<div class="fx-home">
-    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px">
-      <div><h3 style="margin:0;font-size:17px">${esc(FX.name||'Workspace')}</h3><p class="mut" style="margin:2px 0 0;font-size:13px">${isLocal?'Edit notes, organize folders, open PDFs, slides, docs & sync to mobile.':'Mobile & Cloud mode: edit your synced Obsidian notes & open pinned files.'}</p></div>
-      <span class="fx-src-pill ${isCloud?'cloud':'rw'}">${noteCount} synced note${noteCount===1?'':'s'} · ${pinCount} pinned</span>
+    <div class="fx-empty">
+      <div class="fx-ic dir" style="width:28px;height:28px">${ic('folder')}</div>
+      <b>${isCloud?'Cloud Vault':'Select a file to open'}</b>
+      <p>${isCloud?'Read or edit your synced Markdown notes and pinned files from anywhere.':'Pick any note, PDF, slide, doc, spreadsheet, or code file on the left.'}</p>
+      <small class="mut">${esc(summary)}</small>
     </div>
-    <div class="fx-hgrid">
-      <button type="button" class="fx-hcard" data-a="fx-new-note"><b>${ic('note')} New Markdown Note</b><span>Create an Obsidian-style .md note</span></button>
-      ${isLocal?`<button type="button" class="fx-hcard" data-a="fx-new-dir"><b>${ic('folder')} New Folder</b><span>Organize subjects or weeks</span></button>
-      <button type="button" class="fx-hcard" data-a="fx-upload"><b>${ic('inbox')} Upload Files</b><span>Add PDFs, slides, docs or images</span></button>`:''}
-      ${obsCloudReady()?`<button type="button" class="fx-hcard" data-a="fx-sync"><b>${ic('refresh')} ${isLocal?'Sync to Mobile':'Refresh Cloud'}</b><span>${isLocal?'Backup .md notes & folder map':'Pull latest notes & pinned files'}</span></button>`:''}
-    </div>
-    ${recents.length?`<div><div class="fx-sec-lbl" style="padding-left:2px"><span>Recent files</span></div><div class="fx-recents">${recents.map(p=>`<button type="button" class="fx-rrow" data-a="fx-file" data-v="${esc(p)}"><span style="display:flex;align-items:center;gap:8px;min-width:0"><span aria-hidden="true">${fxIcon(fxBase(p),false)}</span><span class="fx-nm">${esc(fxBase(p))}</span></span><span class="mut" style="font-size:11.5px;flex:none">${esc(fxParent(p)||'Root')}</span></button>`).join('')}</div></div>`:''}
   </div>`;
 }
 
@@ -28004,55 +28016,51 @@ function fxDraw(){
   if(VIEW!=='files')return;
   const can=typeof window.showDirectoryPicker==='function';
   const isLocal=FX.src?.kind==='handle',isCloud=FX.src?.kind==='cloud';
-  const pill=FX.src?(isLocal?'<span class="fx-src-pill rw">Local · Read/Write</span>':isCloud?'<span class="fx-src-pill cloud">Cloud · Mobile</span>':'<span class="fx-src-pill">Read-only visit</span>'):'';
+  const pill=FX.src?`<span class="fx-src-pill ${isLocal?'rw':isCloud?'cloud':''}">${esc(FX.name||(isCloud?'Cloud':'Folder'))}</span>`:'';
   const head=`<div class="fx-head">
     <div class="fx-head-l">
-      <h2>Files ${pill}</h2>
-      <p class="mut" style="margin:3px 0 0;font-size:13px">${FX.src?esc(FX.name)+' · Obsidian notes, PDFs, slides, docs, Excel & code':'Link your study or Obsidian folder, or open synced cloud notes'}</p>
+      <h2>Files</h2>${pill}
+      ${FX.msg?`<span class="mut" role="status" style="font-size:12.5px">${esc(FX.msg)}</span>`:''}
     </div>
     <div class="fx-head-r">
-      ${FX.src?`<button type="button" class="fx-hbtn ico fx-mob-only" data-a="fx-toggle-mob" title="Toggle file tree" aria-label="Toggle file tree">${ic('folder')}</button>
+      ${FX.src?`<button type="button" class="fx-hbtn ico fx-mob-only" data-a="fx-toggle-mob" title="Toggle files" aria-label="Toggle files">${ic('folder')}</button>
       <button type="button" class="fx-hbtn ico" data-a="fx-toggle-side" title="${FX.sideOff?'Show sidebar':'Hide sidebar'}" aria-label="Toggle sidebar">${ic(FX.sideOff?'chevr':'chevl')}</button>
-      ${obsCloudReady()?`<button type="button" class="fx-hbtn" data-a="fx-sync"${FX.busy?' disabled':''} title="Sync Markdown notes & folder index to cloud">${ic('refresh')}<span>${isLocal?'Sync':'Refresh'}</span></button>`:''}
-      <button type="button" class="fx-hbtn pri" data-a="fx-new-note" title="Create new note">${ic('plus')}<span>New note</span></button>`:''}
-      ${isLocal&&obsCloudReady()?`<button type="button" class="fx-hbtn" data-a="fx-switch-cloud" title="Preview Mobile / Cloud view">Cloud</button>`:''}
-      ${isCloud&&can?`<button type="button" class="fx-hbtn" data-a="fx-pick">Link local folder</button>`:`<button type="button" class="fx-hbtn" data-a="fx-pick">${FX.src?'Change folder':'Link folder'}</button>`}
+      ${obsCloudReady()?`<button type="button" class="fx-hbtn" data-a="fx-sync"${FX.busy?' disabled':''} title="Sync Markdown notes, images & mobile folder index">${ic('refresh')}<span>${isLocal?'Sync':'Refresh'}</span></button>`:''}
+      <button type="button" class="fx-hbtn pri" data-a="fx-new-note" title="Create note, file, or folder">${ic('plus')}<span>New</span></button>`:''}
+      ${isCloud&&can?`<button type="button" class="fx-hbtn" data-a="fx-pick">Link folder</button>`:`<button type="button" class="fx-hbtn" data-a="fx-pick">${FX.src?'Change folder':'Link folder'}</button>`}
     </div>
   </div>`;
-  const msg=FX.msg?`<p class="mut" role="status" style="margin:0 0 10px;font-size:13px">${esc(FX.msg)}</p>`:'';
   if(!FX.src){
-    app.innerHTML=head+msg+`<section class="zone" style="text-align:center;padding:30px 18px;display:grid;gap:12px;justify-items:center">
-      ${FX.need?`<p style="margin:0">Your folder <b>${esc(FX.name)}</b> is linked. Click below to re-allow read &amp; edit access.</p>
+    app.innerHTML=head+`<section class="zone" style="text-align:center;padding:30px 18px;display:grid;gap:12px;justify-items:center">
+      ${FX.need?`<p style="margin:0">Your folder <b>${esc(FX.name)}</b> is linked. Click below to re-allow access.</p>
         <div class="row" style="gap:8px;justify-content:center"><button type="button" class="btn" data-a="fx-regrant">Open ${esc(FX.name)}</button>${obsCloudReady()?`<button type="button" class="btn alt" data-a="fx-switch-cloud">Open Cloud Vault</button>`:''}</div>`
-      :`<p style="margin:0;max-width:460px">Link your semester or Obsidian folder to browse, edit, rename, move &amp; delete files directly — PDFs, slides, docs, Excel, code &amp; Markdown notes all in one place.</p>
-        ${can?'':'<p class="mut" style="margin:0;max-width:440px;font-size:13px">On mobile, your synced Obsidian notes &amp; pinned files open automatically from cloud when signed in.</p>'}
+      :`<p style="margin:0;max-width:440px">Link your Obsidian or semester folder to view, edit, and organize notes, PDFs, slides, docs, Excel &amp; code in one place.</p>
         <div class="row" style="gap:8px;justify-content:center;flex-wrap:wrap">
-          <button type="button" class="btn" data-a="fx-pick">${can?'Link a folder':'Open a folder'}</button>
+          <button type="button" class="btn" data-a="fx-pick">${can?'Link folder':'Open folder'}</button>
           ${obsCloudReady()?`<button type="button" class="btn alt" data-a="fx-switch-cloud">Open Cloud Vault</button>`:''}
         </div>`}
       <input id="fx-in" type="file" webkitdirectory multiple hidden></section>`;
     return;
   }
   const chips=[['all','All'],['md','Notes'],['pdf','PDF'],['docs','Docs'],['media','Media'],['code','Code']];
-  app.innerHTML=head+msg+`<div class="fx-wrap${FX.sideOff?' side-off':''}${FX.mobHide?' mob-hide':''}">
+  app.innerHTML=head+`<div class="fx-wrap${FX.sideOff?' side-off':''}${FX.mobHide?' mob-hide':''}">
     <section class="zone fx-side" id="fx-side">
-      <div class="fx-stools">
-        <div class="fx-stools-g">
-          <button type="button" class="fx-sbtn" data-a="fx-new-note" title="New Markdown note">＋ Note</button>
-          ${isLocal?`<button type="button" class="fx-sbtn" data-a="fx-new-dir" title="New folder">＋ Folder</button>
-          <button type="button" class="fx-sbtn ico" data-a="fx-upload" title="Upload files into folder">${ic('inbox')}</button>`:''}
-        </div>
-        <div class="fx-stools-g">
-          <button type="button" class="fx-sbtn ico" data-a="fx-refresh" title="Reload folder">${ic('refresh')}</button>
-          <button type="button" class="fx-sbtn ico" data-a="fx-col-all" title="Collapse all folders">⊟</button>
-        </div>
-      </div>
       <div class="fx-qwrap">
         <span class="fx-qic">${ic('search')}</span>
-        <input id="fx-q" type="search" placeholder="Search all files…" value="${esc(FX.q)}" aria-label="Search all files">
+        <input id="fx-q" type="search" placeholder="Search files & notes…" value="${esc(FX.q)}" aria-label="Search files and notes">
         ${FX.q?'<button type="button" class="fx-qclr" id="fx-qclr" aria-label="Clear search">✕</button>':''}
       </div>
       <div class="fx-chips">${chips.map(([k,l])=>`<button type="button" class="fx-chip${FX.filter===k?' on':''}" data-a="fx-flt" data-v="${k}">${l}</button>`).join('')}</div>
+      <div class="fx-stools">
+        <div class="fx-stools-g">
+          ${isLocal?`<button type="button" class="fx-sbtn" data-a="fx-new-dir" title="New folder">＋ Folder</button>
+          <button type="button" class="fx-sbtn" data-a="fx-upload" title="Upload files">${ic('inbox')} Upload</button>`:'<span class="mut" style="font-size:11.5px;padding-left:2px">Cloud Vault</span>'}
+        </div>
+        <div class="fx-stools-g">
+          <button type="button" class="fx-sbtn ico" data-a="fx-refresh" title="Reload">${ic('refresh')}</button>
+          <button type="button" class="fx-sbtn ico" data-a="fx-col-all" title="Collapse all">⊟</button>
+        </div>
+      </div>
       <div class="fx-tree" role="tree">${fxTreeHTML('',0)||'<p class="mut" style="padding:10px 8px">This folder is empty.</p>'}</div>
     </section>
     <section class="zone fx-main">
