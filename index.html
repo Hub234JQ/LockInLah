@@ -863,7 +863,7 @@ body:has(.mic-remote-shell) #app-nav{display:none!important}
 .theme-hd h3{margin:0}
 .theme-seg{display:inline-flex;gap:4px;padding:4px;border-radius:12px;border:1px solid var(--line);background:var(--bg)}
 .theme-seg .chip{min-height:32px;padding:4px 12px;border:0;border-radius:9px;font-size:13px}
-.theme-options{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:8px;margin-top:10px}
+.theme-options{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:10px}
 .theme-option{--sample:var(--co);--sample-bg:var(--zone);display:flex;align-items:center;gap:8px;min-height:42px;padding:7px 10px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font-size:13.5px;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;transition:border-color .15s,background .15s,box-shadow .15s}
 .theme-option:hover{border-color:color-mix(in srgb,var(--sample) 60%,var(--line))}
 .theme-option[aria-pressed=true]{border-color:var(--co);background:color-mix(in srgb,var(--co) 10%,var(--bg));box-shadow:inset 0 0 0 1px var(--co);font-weight:700}
@@ -5215,6 +5215,7 @@ const THEME_MODE='amlq-theme-mode';
 const THEME_CUSTOM_KEY='amlq-custom-theme';
 const THEMES={system:['Classic blue','#eef2ff','#1240e0','#0a0d18','#98afff'],white:['White','#fff','#224eaa','#15171a','#b6cdf9'],grey:['Grey','#eef1f4','#364c63','#171d24','#b6cde7'],brown:['Brown','#fbf3e7','#81502f','#201711','#eab584'],purple:['Purple','#f9f5ff','#6740aa','#181225','#d7b9ff'],orange:['Orange','#fff7ed','#a34419','#21150f','#ffb281'],teal:['Teal','#f0faf8','#096a5c','#10201f','#79dfcc'],rose:['Rose','#fff4f7','#9b345c','#22131c','#f5a9c7'],forest:['Forest','#f3f8ec','#306643','#131e16','#9ee2a7'],indigo:['Indigo','#f3f4ff','#484ba7','#131628','#b0b9ff'],sand:['Sand','#faf7ed','#755c20','#1d1b13','#edcf82'],dark:['Midnight','#edf2ff','#234b9b','#090f1e','#9fb7ff']};
 const THEME_MODES=['system','light','dark'];
+const THEME_PICKS=[['system','Blue'],['purple','Purple'],['rose','Pink'],['orange','Orange'],['forest','Green'],['teal','Teal'],['grey','Slate']];
 const themeHexValid=v=>typeof v==='string'&&/^#[0-9a-fA-F]{6}$/.test(v);
 function getCustomTheme(){
   const raw=ls.get(THEME_CUSTOM_KEY,null)||{};
@@ -5300,12 +5301,12 @@ function appearance(){
   return `<div class="gap"></div><section class="zone"><h3>Start page & Mobile</h3><div class="mob-set-grid" style="margin-top:12px"><div><div class="mob-form-col"><div class="mob-field"><label>Desktop start page</label><button type="button" id="set-desk-sp" class="mob-pick-btn" data-a="mob-pick-desk"><span class="mp-l">${ic(deskMeta[2])}<span>${esc(deskMeta[1])}</span></span>${ic('search').replace('class="svi"','class="svi mp-s"')}</button></div><div class="mob-field"><label>Mobile homepage</label><button type="button" id="set-mob-sp" class="mob-pick-btn" data-a="mob-pick-mob"><span class="mp-l">${ic(mobMeta[2])}<span>${esc(mobMeta[1])}</span></span>${ic('search').replace('class="svi"','class="svi mp-s"')}</button></div><div class="mob-field"><label>Mobile bottom bar (${mobNavList.length} of 5)</label><div class="mob-bar-pills">${mobNavList.map(k=>{const m=mobNavPool.find(x=>x[0]===k)||[k,k,'star'];return `<span class="mob-bar-pill">${ic(m[2])}<span>${esc(m[1])}</span>${mobNavList.length>2?`<button type="button" data-a="mob-nav-toggle" data-v="${k}" aria-label="Remove ${esc(m[1])}">✕</button>`:''}</span>`}).join('')}${mobNavList.length<5&&availMob.length?`<button type="button" id="set-mob-add" class="mob-add-btn" data-a="mob-pick-add">＋ Add tab…</button>`:''}</div></div></div><div class="mob-acts"><button type="button" class="btn" data-a="mob-save"${dirty?'':' disabled'}>Save</button><button type="button" class="btn alt" data-a="mob-default"${isDef?' disabled':''}>Default</button>${dirty?'<button type="button" class="btn alt" data-a="mob-nav-reset">Cancel</button>':''}${statusHtml}</div></div><div class="mob-prev-wrap"><div class="mob-prev-phone" aria-hidden="true"><div class="mob-prev-top"><span>9:41</span><span class="mob-prev-notch"></span><span>100%</span></div><div class="mob-prev-body"><div class="mob-prev-h">${ic(effMeta[2])}<span>${esc(effMeta[1])}</span></div>${liveBody}</div><div class="mob-prev-bar">${prevBar}</div></div><span class="mob-prev-cap">Live mobile preview</span></div></div></section><div class="gap"></div><section class="zone">
     <div class="theme-hd"><h3>Theme</h3><div class="theme-seg" role="group" aria-label="Display mode">${THEME_MODES.map(mode=>`<button class="chip ${mode===themeMode?'on':''}" type="button" data-theme-mode="${mode}" aria-pressed="${mode===themeMode}">${mode[0].toUpperCase()+mode.slice(1)}</button>`).join('')}</div></div>
     <p class="lbl" style="margin:0">Color palette</p>
-    <div class="theme-options">${Object.entries(THEMES).map(([id,[name,bg,accent,darkBg,darkAccent]])=>`<button type="button" class="theme-option" data-theme-choice="${id}" aria-pressed="${id===theme}" style="--sample-bg:light-dark(${bg},${darkBg});--sample:light-dark(${accent},${darkAccent})"><span class="theme-swatch" aria-hidden="true"></span><span>${name}</span></button>`).join('')}<button type="button" class="theme-option" data-theme-choice="custom" aria-pressed="${theme==='custom'}" style="--sample-bg:${ct.bg};--sample:${ct.accent}"><span class="theme-swatch" id="theme-custom-sw" aria-hidden="true"></span><span>Custom</span></button></div>
-    <div class="theme-custom-box">
-      <div class="theme-custom-hd"><b>Custom palette</b><button type="button" class="chip" data-a="theme-custom-reset" style="min-height:30px;padding:3px 10px;border-radius:9px;font-size:12px">Reset</button></div>
+    <div class="theme-options">${THEME_PICKS.map(([id,label])=>{const [,bg,accent,darkBg,darkAccent]=THEMES[id];return `<button type="button" class="theme-option" data-theme-choice="${id}" aria-pressed="${id===theme}" style="--sample-bg:light-dark(${bg},${darkBg});--sample:light-dark(${accent},${darkAccent})"><span class="theme-swatch" aria-hidden="true"></span><span>${label}</span></button>`}).join('')}<button type="button" class="theme-option" data-theme-choice="custom" aria-pressed="${theme==='custom'}" style="--sample-bg:${ct.bg};--sample:${ct.accent}"><span class="theme-swatch" id="theme-custom-sw" aria-hidden="true"></span><span>Custom</span></button></div>
+    <div class="theme-custom-box" id="theme-custom-box"${theme==='custom'?'':' hidden'}>
+      <div class="theme-custom-hd"><b>Custom colors</b><button type="button" class="chip" data-a="theme-custom-reset" style="min-height:30px;padding:3px 10px;border-radius:9px;font-size:12px">Reset</button></div>
       <div class="theme-custom-grid">
-        <label class="theme-pick"><input type="color" id="theme-pick-accent" value="${ct.accent}"><span><small>Accent color</small><code id="theme-pick-accent-hex">${ct.accent}</code></span></label>
-        <label class="theme-pick"><input type="color" id="theme-pick-bg" value="${ct.bg}"><span><small>Surface tint</small><code id="theme-pick-bg-hex">${ct.bg}</code></span></label>
+        <label class="theme-pick"><input type="color" id="theme-pick-accent" value="${ct.accent}"><span><b>Buttons &amp; Highlights</b><small>Active tabs, links · <code id="theme-pick-accent-hex">${ct.accent}</code></small></span></label>
+        <label class="theme-pick"><input type="color" id="theme-pick-bg" value="${ct.bg}"><span><b>Background</b><small>Page &amp; cards · <code id="theme-pick-bg-hex">${ct.bg}</code></small></span></label>
       </div>
     </div>
   </section>`;
@@ -33828,7 +33829,9 @@ app.addEventListener('click',e=>{
   const b=e.target.closest('button,[data-o],[data-qi]');if(!b)return;
   if(b.dataset.themeChoice&&(b.dataset.themeChoice==='custom'||Object.hasOwn(THEMES,b.dataset.themeChoice))){
     ls.set(THEME_MODE,document.documentElement.dataset.themeMode);ls.set(THEME_KEY,b.dataset.themeChoice);applyTheme();
-    app.querySelectorAll('[data-theme-choice]').forEach(button=>button.setAttribute('aria-pressed',button===b));return;
+    app.querySelectorAll('[data-theme-choice]').forEach(button=>button.setAttribute('aria-pressed',button===b));
+    const cbox=document.getElementById('theme-custom-box');if(cbox)cbox.hidden=b.dataset.themeChoice!=='custom';
+    return;
   }
   if(THEME_MODES.includes(b.dataset.themeMode)){
     ls.set(THEME_MODE,b.dataset.themeMode);applyTheme();
