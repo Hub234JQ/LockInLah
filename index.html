@@ -1537,7 +1537,8 @@ body.chat-open #menufab:not(.open){z-index:40}
 .watch-live-player .compilation-player:fullscreen video{height:100%;max-height:none;min-height:0}
 .watch-live-player .compilation-controls input{width:100%}.watch-live-body .row{flex-wrap:wrap}
 .watch-live-player .compilation-readout{flex-wrap:wrap}
-.watch-live-room.watch-live-minimized{position:fixed;inset:auto 16px max(76px,env(safe-area-inset-bottom)) auto;margin:0;width:max-content;max-width:calc(100% - 32px);border-radius:999px;overflow:visible;z-index:900}
+.watch-live-room{position:fixed;inset:auto 16px max(16px,env(safe-area-inset-bottom)) auto;margin:0;max-height:70dvh;z-index:900;box-shadow:0 10px 32px #0005}
+.watch-live-room.watch-live-minimized{inset:auto 16px max(76px,env(safe-area-inset-bottom)) auto;width:max-content;max-width:calc(100% - 32px);border-radius:999px;overflow:visible}
 .watch-live-minimized .watch-live-body{display:block;padding:0}
 .watch-live-minimized [data-watch-expanded],.watch-live-minimized .watch-live-code,.watch-live-minimized #watch-live-status{display:none}
 .watch-live-minimized [data-watch-minimized]{display:flex;align-items:center;gap:7px;border:0;border-radius:999px;min-height:40px;padding:6px 12px;background:transparent;color:inherit;font-size:.85rem;font-weight:650}
@@ -20631,7 +20632,7 @@ function watchLiveExpand(session){
   if(!dialog.classList.contains('watch-live-minimized'))return;
   if(dialog.open)dialog.close();
   for(const prop of ['left','top','right','bottom'])dialog.style[prop]='';
-  dialog.classList.remove('watch-live-minimized');dialog.showModal();
+  dialog.classList.remove('watch-live-minimized');dialog.show();
   dialog.querySelector('[data-watch-minimize]').focus({preventScroll:true});
 }
 function watchLiveDialog(host,resume){
@@ -20647,7 +20648,7 @@ function watchLiveDialog(host,resume){
     ${host?`<p class="mut" data-watch-expanded>On your phone, sign in to the same account and tap Connect to laptop.</p>
       <div class="watch-live-code" hidden><strong class="mic-code"></strong><div class="mic-qr" hidden></div>
       <button class="chip" type="button" id="watch-live-copy">Copy join link</button></div>
-      <button class="chip" type="button" id="watch-live-retry" hidden>Try a new room</button>
+      <button class="chip" type="button" id="watch-live-retry" data-watch-expanded hidden>Try a new room</button>
       <details id="watch-live-relay-settings" data-watch-expanded hidden>
         <summary>Use a relay</summary>
         <form class="aw-settings-fields" id="watch-live-relay-form" autocomplete="off">
@@ -20764,7 +20765,7 @@ function watchLiveDialog(host,resume){
       }
     });
   }
-  if(host){document.body.append(dialog);dialog.showModal()}
+  if(host){document.body.append(dialog);dialog.show()}
   else{
     if(awLinkPageActive()&&awEpisodePlayer)awParkWatchPlayer();
     SWF_TAB='folder';awFolderTab='choose';
@@ -23722,7 +23723,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=179; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=180; // Keep in step with the app shell cache in sw.js.
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
 const UPD_AUTO_KEY='rq-auto-update-enabled';
 const updAutoOn=()=>ls.get(UPD_AUTO_KEY,false)===true;
