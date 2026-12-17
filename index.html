@@ -19163,7 +19163,6 @@ function animeWatchPage(){
     body=awAnimeLibraryHTML(lib);
   }
   app.innerHTML=`<div class="aw-shell">
-    <div class="dashboard-head"><div class="row" style="align-items:center;gap:10px;flex-wrap:nowrap"><button type="button" class="backbtn" data-a="${AW.tab==='full'&&AW.watch?'aw-w-back':'anime-hub'}" aria-label="${AW.tab==='full'&&AW.watch?'Back to anime list':'Back to Anime'}">${ic('chevl')}</button><h2>${ic('tv')} Anime Watch</h2></div></div>
     <div class="aw-tabs-bar"><div class="set-tabs aw-tabs" role="tablist" aria-label="Anime Watch">${tabs.map(([k,l])=>`<button type="button" class="chip${AW.tab===k?' on':''}" role="tab" aria-selected="${AW.tab===k}" data-a="aw-tab" data-v="${k}">${l}</button>`).join('')}</div>${AW.tab==='catalog'?`<div class="aw-tabs-search"><input id="aw-fa-q" type="search" maxlength="80" placeholder="Search anime…" value="${esc(AW.faQ||'')}" aria-label="Search anime"><button type="button" class="btn" data-a="aw-fa-search"${AW.faBusy?' disabled':''}>Search</button></div>`:''}</div>
     ${body}
     <button type="button" id="aw-top-btn" class="aw-top-btn${window.scrollY>350?' show':''}" data-a="aw-scroll-top" title="Back to top" aria-label="Back to top"><svg class="svi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
