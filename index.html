@@ -34634,10 +34634,10 @@ function navGetLayout(){
       if(projSec&&Array.isArray(projSec.items)){projSec.items.push({id:'p-files',type:'page',page:'files',label:'Files',icon:'obsidian'});ls.set(NAV_LAYOUT_KEY,lay)}
       ls.set('amlq-nav-files-added',true);
     }
-    if(!ls.get('amlq-nav-files-obs-ico',false)){
-      const fi=navFindById(lay,'p-files');
-      if(fi){fi.icon='obsidian';ls.set(NAV_LAYOUT_KEY,lay)}
-      ls.set('amlq-nav-files-obs-ico',true);
+    if(!ls.get('amlq-nav-files-obs-ico-2',false)){
+      const setObs=list=>{for(const x of list||[]){if(x.page==='files')x.icon='obsidian';if(Array.isArray(x.items))setObs(x.items)}};
+      setObs(lay);ls.set(NAV_LAYOUT_KEY,lay);
+      ls.set('amlq-nav-files-obs-ico-2',true);
     }
     if(!ls.get('amlq-nav-help-moved',false)){
       const hItem=navFindById(lay,'p-help');
@@ -35038,6 +35038,7 @@ document.getElementById('app-nav').addEventListener('click',e=>{
 });
 function openNavPage(page){
   if(page===VIEW){if(page==='home'||page==='overview')window.scrollTo(0,0);return}
+  if(page!=='files'&&FX?.expanded){FX.expanded=false;document.body.classList.remove('fx-focus')}
   profileDraft=null;closeModal();
   if(page==='home')openScheduledQuiz();
   else if(page==='overview')overviewPage();
@@ -36753,6 +36754,7 @@ function saveTabView(){
   if(VIEW==='leaderboard')state.board=sprintBoard?.kind;
   if(VIEW==='admin')state.adminTab=ADM.tab;
   if(VIEW==='tracker')state.trackerTab=TK.tab;
+  if(VIEW==='files')state.files={sel:FX.sel,filter:FX.filter,editMode:FX.editMode,sideOff:FX.sideOff,expanded:FX.expanded};
   if(VIEW==='bonus-quiz'&&bonusQuizOwner()){
     const source=AW.browseSource;
     const catalog=awEpornerCatalogs[source];
@@ -36774,6 +36776,8 @@ function saveTabView(){
   try{sessionStorage.setItem(TAB_VIEW_KEY,JSON.stringify(state))}catch{}
 }
 addEventListener('pagehide',saveTabView);
+addEventListener('beforeunload',saveTabView);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')saveTabView()});
 function canRestoreTab(){
   return tabView?.project===KEY&&tabView.account===(SY.user?.uid||null);
 }
@@ -36910,9 +36914,28 @@ function restoreTabView(){
       }
       webQuizPage();break;
     case 'live': if(!restoreTabLive(state.live))return false;break;
+    case 'files': {
+      const sf=state.files||{};
+      if(typeof sf.sel==='string')FX.sel=sf.sel;
+      if(typeof sf.filter==='string')FX.filter=sf.filter;
+      if(typeof sf.editMode==='string')FX.editMode=sf.editMode;
+      FX.sideOff=!!sf.sideOff;
+      FX.expanded=!!sf.expanded;
+      document.body.classList.toggle('fx-focus',FX.expanded);
+      filesPage();break;
+    }
+    case 'timetable': timetablePage();break;
+    case 'anime-watch': animeWatchPage();break;
+    case 'fun': gamesPage();break;
     case 'home': home();break;
     case 'overview': overviewPage();break;
-    default: return false;
+    default: {
+      if(state.view&&!['gate','boot','live','tkview','mic-remote'].includes(state.view)&&typeof openNavPage==='function'){
+        const before=VIEW;openNavPage(state.view);
+        if(VIEW!==before)break;
+      }
+      return false;
+    }
   }
   if(state.tracker&&app.querySelector('.question-tracker'))app.querySelector('.question-tracker').open=true;
   if('scrollRestoration' in history)history.scrollRestoration='manual';
