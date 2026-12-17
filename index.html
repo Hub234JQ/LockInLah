@@ -15273,7 +15273,7 @@ const awChannelLabel=channel=>{
   return awIsChineseChannel(raw)?'Chinese Anime':raw;
 };
 const awEpisodeChannel=channel=>AW_YT_CH.test(channel)&&!/\bindia\b/i.test(channel);
-const AW_EPISODE_NUMBER=/(?:\bep(?:isode)?\.?\s*|#|第|\bs\d+\s+e)(\d{1,4})(?:\s*[~～–-]\s*(\d{1,4}))?/i;
+const AW_EPISODE_NUMBER=/(?:\bep(?:isode)?\.?\s*|#|第|\bs\d+\s*e)(\d{1,4})(?:\s*[~～–-]\s*(\d{1,4}))?/i;
 const AW_COMPLETE_TITLE=/\b(?:complete series|full series|all episodes|complete season(?:\s*\d+)?|full season(?:\s*\d+)?|season\s*\d+\s+complete)\b|全集/i;
 const awSeriesName=t=>{
   const label=String(t||'');
@@ -15502,7 +15502,7 @@ function awCardHTML(a,v,img,title,sub,vid,movable=false){
 const AW_LIST_SORTS=[['new','Recent'],['old','Oldest'],['az','A–Z'],['most','Most watched']],AW_LIST_FILTERS=[['','All'],['prog','In progress'],['new','Not started'],['done','Finished']];
 const AW_MORE_CH=['Muse Asia','Ani-One Asia','Ani-One',"It's Anime powered by REMOW",'Crunchyroll','TMS Anime','GundamInfo','AnimeTime','Bilibili anime','Pony Canyon anime','Aniplex anime','Kadokawa anime','Discotek','RetroCrush'];
 const AW_MORE_TAGS=['harem','mecha','horror','music','idol','magic','historical','military','psychological','shoujo','shounen','seinen','romcom','adventure','sci-fi','drama','2023','2022','2021','2020','2019','season 2','movie'];
-const AW_FEATURED_CHANNELS=['GundamInfo','TMS Anime','RetroCrush'];
+const AW_FEATURED_CHANNELS=['GundamInfo'];
 const awChannelKey=channel=>{
   if(awIsChineseChannel(channel))return 'chineseanime';
   const key=String(channel||'').toLowerCase().replace(/[^a-z0-9]/g,'');
