@@ -2214,6 +2214,8 @@ body.fx-focus .fx-main{height:calc(100vh - 28px);max-height:calc(100vh - 28px)}
 .fx-vbtn{display:inline-flex;align-items:center;justify-content:center;gap:5px;height:32px;min-height:32px;padding:0 10px;border-radius:9px;border:1px solid var(--line);background:transparent;color:var(--ink);font:inherit;font-size:12.5px;font-weight:600;line-height:1;cursor:pointer}.fx-vbtn:hover{border-color:var(--co);color:var(--co)}.fx-vbtn.ico{width:32px;padding:0;flex:none}.fx-vbtn.on{background:color-mix(in srgb,var(--co) 16%,transparent);border-color:var(--co);color:var(--co)}.fx-vbtn.pri{background:var(--co);color:var(--coi);border-color:var(--co)}.fx-vbtn.del:hover{border-color:var(--no);color:var(--no)}
 .fx-menu-wrap{position:relative}.fx-menu{position:absolute;right:0;top:calc(100% + 6px);min-width:175px;padding:5px;border-radius:12px;border:1px solid var(--line);background:var(--zone);box-shadow:0 12px 32px rgba(0,0,0,.35);z-index:40;display:grid;gap:2px}.fx-menu[hidden]{display:none!important}
 .fx-menu button,.fx-menu a{display:flex;align-items:center;gap:8px;width:100%;padding:8px 10px;border:0;border-radius:8px;background:transparent;color:var(--ink);font:inherit;font-size:13px;text-align:left;text-decoration:none;cursor:pointer;box-sizing:border-box}.fx-menu button:hover,.fx-menu a:hover{background:color-mix(in srgb,var(--co) 14%,transparent);color:var(--co)}.fx-menu button.del:hover{background:color-mix(in srgb,var(--no) 14%,transparent);color:var(--no)}.fx-menu .fx-mob-only{display:none}
+.fx-find{display:flex;align-items:center;gap:6px;padding:6px 8px;border:1px solid var(--co);border-radius:10px;background:var(--zone);flex:none}.fx-find input{flex:1;min-width:0;height:28px;min-height:28px;padding:0 8px;border-radius:7px;font-size:12.5px}.fx-find-cnt{font-size:11.5px;color:var(--mut);white-space:nowrap;min-width:42px;text-align:center}
+mark.fx-mark{background:rgba(250,204,21,.32);color:inherit;border-radius:3px;padding:0 1px}mark.fx-mark.on{background:#facc15;color:#111}
 .fx-tb{display:flex;align-items:center;gap:4px;flex-wrap:wrap;padding:6px 8px;border:1px solid var(--line);border-radius:10px;background:color-mix(in srgb,var(--bg) 50%,var(--zone))}.fx-tb button{height:28px;min-width:28px;padding:0 8px;border:0;border-radius:7px;background:transparent;color:var(--ink);font:inherit;font-size:12px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;line-height:1}.fx-tb button:hover{background:color-mix(in srgb,var(--co) 16%,transparent);color:var(--co)}.fx-tb-sep{width:1px;height:16px;background:var(--line);margin:0 2px}.fx-tb-stat{margin-left:auto;font-size:11.5px;color:var(--mut)}
 .fx-split{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:stretch}.fx-split .fx-ta,.fx-split .fx-split-pv{min-height:460px;max-height:calc(100vh - 280px);overflow:auto}
 .fx-ta{width:100%;min-height:460px;padding:12px 14px;border-radius:10px;border:1px solid var(--line);background:color-mix(in srgb,var(--bg) 75%,var(--zone));color:var(--ink);font-family:"JetBrains Mono",monospace;font-size:13px;line-height:1.55;resize:vertical;box-sizing:border-box;tab-size:2}.fx-ta:focus{outline:none;border-color:var(--co)}
@@ -27588,7 +27590,8 @@ const FX={
   filter:'all',q:'',msg:'',need:false,url:null,busy:false,
   sideOff:false,mobHide:false,editMode:'view',draft:null,
   pins:new Map(),cloudNotes:new Map(),cloudFiles:[],cloudSynced:0,
-  dragPath:'',dragDir:false,xlsxSheet:0,lastFile:null,localImgUrls:new Map()
+  dragPath:'',dragDir:false,xlsxSheet:0,lastFile:null,localImgUrls:new Map(),
+  hist:new Map(),find:{open:false,q:'',idx:0,marks:[]}
 };
 const FX_CODE=/\.(py|js|mjs|cjs|ts|tsx|jsx|java|c|h|cpp|hpp|cs|go|rs|rb|php|kt|swift|sql|r|m|sh|bat|ps1|yml|yaml|toml|ini|cfg|env|json|xml|css|scss|txt|log|csv|tsv|gitignore|dockerfile|ipynb|md|markdown|html|htm)$/i;
 const FX_EDITABLE=/\.(md|markdown|txt|log|csv|tsv|json|xml|yml|yaml|toml|ini|cfg|env|py|js|mjs|cjs|ts|tsx|jsx|java|c|h|cpp|hpp|cs|go|rs|rb|php|kt|swift|sql|r|m|sh|bat|ps1|css|scss|html|htm|gitignore)$/i;
@@ -28277,6 +28280,9 @@ async function fxShow(path,scroll=true){
         <div class="fx-menu-wrap">
           <button type="button" class="fx-vbtn ico" id="fx-more-btn" aria-label="More actions" title="More actions">⋯</button>
           <div class="fx-menu" id="fx-more-menu" hidden>
+            <button type="button" data-a="fx-find-open">${ic('search')}<span>Find in file (Ctrl+F)</span></button>
+            ${canEditText&&fxCanUndo(path)?`<button type="button" data-a="fx-undo">${ic('undo')}<span>Undo (Ctrl+Z)</span></button>`:''}
+            ${canEditText&&fxCanRevert(path)?`<button type="button" data-a="fx-revert">${ic('reset')}<span>Revert to original</span></button>`:''}
             ${isMd&&canEditText?`<button type="button" data-fxm="${FX.editMode==='view'?'edit':'view'}">${ic('code')}<span>${FX.editMode==='view'?'Raw Markdown':'Live Read View'}</span></button>`:''}
             <button type="button" data-a="fx-star" data-v="${esc(path)}">${ic('star')}<span>${isStar?'Unstar':'Star file'}</span></button>
             ${isMd?`<a href="${obsUri}">${ic('obsidian')}<span>Open in Obsidian</span></a>
@@ -28316,6 +28322,7 @@ async function fxShow(path,scroll=true){
     if(canEditText){
       rawText=(FX.draft?.path===path)?FX.draft.text:await f.text();
       if(!FX.draft||FX.draft.path!==path)FX.draft={path,text:rawText,orig:rawText,dirty:false};
+      fxInitHist(path,rawText);
     }
     if(isMd&&FX.editMode!=='view'){
       const wc=rawText.trim()?rawText.trim().split(/\s+/).length:0;
@@ -28371,7 +28378,8 @@ async function fxShow(path,scroll=true){
     }
   }catch(e){body=`<p class="mut">Could not display this file: ${esc(e?.message||String(e))}</p>`}
   if(FX.sel!==path)return;
-  box.innerHTML=vbar(size,f.size)+body;
+  box.innerHTML=vbar(size,f.size)+(FX.find.open?fxFindBarHTML():'')+body;
+  if(FX.find.open)fxBindFindBar();
   /* Wire viewer controls */
   box.querySelectorAll('[data-fxm]').forEach(b=>b.onclick=()=>{FX.editMode=b.dataset.fxm;fxShow(path,false)});
   const toggleFs=()=>{
@@ -28508,9 +28516,10 @@ async function fxHydrateMdImages(root){
   if(typeof obsHydrateImages==='function'&&owner)obsHydrateImages(root,{owner});
 }
 
-async function fxSaveActive(quiet=false){
+async function fxSaveActive(quiet=false,skipHist=false){
   if(!FX.draft||!FX.src?.write)return;
   const {path,text}=FX.draft;
+  if(!skipHist)fxPushHist(path,text);
   try{
     const f=await FX.src.write(path,text);
     FX.draft.orig=text;FX.draft.dirty=false;
@@ -28734,6 +28743,9 @@ async function fxAction(a,b){
   if(a==='fx-new-dir')return fxOpenCreateModal('dir',fxParent(FX.sel));
   if(a==='fx-upload')return document.getElementById('fx-up-in')?.click();
   const p=b?.dataset?.v??'';
+  if(a==='fx-find-open'){fxOpenFind();return}
+  if(a==='fx-undo'){return fxStepHist(-1)}
+  if(a==='fx-revert'){return fxRevertFile()}
   if(a==='fx-flt'){FX.filter=p||'all';document.querySelectorAll('.fx-chip[data-a="fx-flt"]').forEach(x=>x.classList.toggle('on',x.dataset.v===FX.filter));return fxRefreshTree()}
   if(a==='fx-new-in')return fxOpenCreateModal('note',p);
   if(a==='fx-ren-dir')return fxOpenRenameModal(p,true);
@@ -28800,11 +28812,150 @@ async function fxGetChatContext(){
   if(!text)return `Open file in Files: ${path}`;
   return `Currently open file in Files (${path}):\n${text.slice(0,12000)}`;
 }
+/* History (Undo / Redo / Revert) + Find in File (Ctrl+F) + Select All (Ctrl+A) */
+function fxInitHist(path,text){
+  if(!FX.hist.has(path))FX.hist.set(path,{stack:[text],idx:0,baseline:text});
+}
+function fxPushHist(path,text){
+  fxInitHist(path,text);
+  const h=FX.hist.get(path);
+  if(h.stack[h.idx]===text)return;
+  h.stack=h.stack.slice(0,h.idx+1);
+  h.stack.push(text);
+  if(h.stack.length>40){h.stack.shift()}
+  h.idx=h.stack.length-1;
+}
+const fxCanUndo=p=>{const h=FX.hist.get(p);return !!(h&&h.idx>0)};
+const fxCanRedo=p=>{const h=FX.hist.get(p);return !!(h&&h.idx<h.stack.length-1)};
+const fxCanRevert=p=>{const h=FX.hist.get(p);return !!(h&&FX.draft?.path===p&&FX.draft.text!==h.baseline)};
+async function fxStepHist(delta){
+  const p=FX.sel,h=FX.hist.get(p);
+  if(!h||!FX.draft||FX.draft.path!==p)return;
+  const ni=h.idx+delta;
+  if(ni<0||ni>=h.stack.length)return;
+  h.idx=ni;
+  FX.draft.text=h.stack[ni];FX.draft.dirty=true;
+  await fxSaveActive(true,true);
+  FX.msg=delta<0?'Undid last change.':'Redid change.';
+  fxShow(p,false);
+}
+function fxRevertFile(){
+  const p=FX.sel,h=FX.hist.get(p);
+  if(!h||!FX.draft||FX.draft.path!==p||FX.draft.text===h.baseline)return;
+  showModal('Revert file to original?',`Discard all edits made to "${fxBase(p)}" in this session?`,'Revert',async()=>{
+    fxPushHist(p,h.baseline);
+    FX.draft.text=h.baseline;FX.draft.dirty=true;
+    await fxSaveActive(true,true);
+    FX.msg=`Reverted "${fxBase(p)}" to original.`;
+    fxShow(p,false);
+  },true);
+}
+function fxFindBarHTML(){
+  return `<div class="fx-find" id="fx-find-bar">
+    <input id="fx-find-in" type="search" placeholder="Find in file…" value="${esc(FX.find.q)}" autocomplete="off">
+    <span class="fx-find-cnt" id="fx-find-cnt"></span>
+    <button type="button" class="fx-sbtn ico" id="fx-find-prev" title="Previous (Shift+Enter)">↑</button>
+    <button type="button" class="fx-sbtn ico" id="fx-find-next" title="Next (Enter)">↓</button>
+    <button type="button" class="fx-sbtn ico" id="fx-find-close" title="Close (Esc)">✕</button>
+  </div>`;
+}
+function fxClearMarks(){
+  const view=document.getElementById('fx-view');
+  if(!view)return;
+  view.querySelectorAll('mark.fx-mark').forEach(m=>{m.replaceWith(document.createTextNode(m.textContent||''))});
+  view.normalize();
+  FX.find.marks=[];
+}
+function fxRunFind(q){
+  FX.find.q=q;
+  fxClearMarks();
+  const cnt=document.getElementById('fx-find-cnt');
+  const term=q.trim();
+  if(!term){if(cnt)cnt.textContent='';return}
+  const view=document.getElementById('fx-view');if(!view)return;
+  const targets=view.querySelectorAll('#fx-md-view, .fx-md, .fx-code, .fx-slide, .fx-tbl');
+  const roots=targets.length?[...targets]:[view];
+  const low=term.toLowerCase(),marks=[];
+  for(const root of roots){
+    const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
+    const nodes=[];let n;
+    while((n=w.nextNode())){
+      if(n.parentElement?.closest('.fx-vbar,.fx-find,.fx-tb,script,style'))continue;
+      if(n.nodeValue&&n.nodeValue.toLowerCase().includes(low))nodes.push(n);
+    }
+    for(const tn of nodes){
+      const val=tn.nodeValue,vLow=val.toLowerCase();
+      const frag=document.createDocumentFragment();
+      let pos=0,hit;
+      while((hit=vLow.indexOf(low,pos))!==-1&&marks.length<400){
+        if(hit>pos)frag.append(val.slice(pos,hit));
+        const mk=document.createElement('mark');mk.className='fx-mark';mk.textContent=val.slice(hit,hit+term.length);
+        frag.append(mk);marks.push(mk);
+        pos=hit+term.length;
+      }
+      if(pos<val.length)frag.append(val.slice(pos));
+      tn.replaceWith(frag);
+    }
+  }
+  FX.find.marks=marks;FX.find.idx=0;
+  fxJumpFind(0);
+}
+function fxJumpFind(delta){
+  const ms=FX.find.marks,cnt=document.getElementById('fx-find-cnt');
+  if(!ms.length){if(cnt)cnt.textContent=FX.find.q.trim()?'0 / 0':'';return}
+  ms[FX.find.idx]?.classList.remove('on');
+  FX.find.idx=(FX.find.idx+delta+ms.length)%ms.length;
+  const cur=ms[FX.find.idx];
+  cur.classList.add('on');
+  let p=cur.parentElement;
+  while(p){if(p.classList?.contains('folded'))p.classList.remove('folded');p=p.parentElement}
+  cur.scrollIntoView({block:'center',behavior:'smooth'});
+  if(cnt)cnt.textContent=`${FX.find.idx+1} / ${ms.length}`;
+}
+function fxBindFindBar(){
+  const inp=document.getElementById('fx-find-in');if(!inp)return;
+  inp.oninput=()=>fxRunFind(inp.value);
+  inp.onkeydown=ev=>{
+    if(ev.key==='Enter'){ev.preventDefault();fxJumpFind(ev.shiftKey?-1:1)}
+    else if(ev.key==='Escape'){ev.preventDefault();fxCloseFind()}
+  };
+  document.getElementById('fx-find-prev')?.addEventListener('click',()=>fxJumpFind(-1));
+  document.getElementById('fx-find-next')?.addEventListener('click',()=>fxJumpFind(1));
+  document.getElementById('fx-find-close')?.addEventListener('click',fxCloseFind);
+  inp.focus();inp.select();
+  if(FX.find.q)fxRunFind(FX.find.q);
+}
+function fxOpenFind(){
+  if(!FX.sel)return;
+  FX.find.open=true;
+  if(!document.getElementById('fx-find-bar')){
+    const vb=document.querySelector('#fx-view .fx-vbar');
+    if(vb)vb.insertAdjacentHTML('afterend',fxFindBarHTML());
+  }
+  fxBindFindBar();
+}
+function fxCloseFind(){
+  FX.find.open=false;fxClearMarks();
+  document.getElementById('fx-find-bar')?.remove();
+}
 document.addEventListener('click',()=>{const mm=document.getElementById('fx-more-menu');if(mm&&!mm.hidden)mm.hidden=true});
 document.addEventListener('keydown',e=>{
-  if(VIEW==='files'&&e.key==='Escape'&&FX.expanded){FX.expanded=false;document.body.classList.remove('fx-focus');document.getElementById('fx-fs')?.classList.remove('on');return}
-  if(VIEW==='files'&&(e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'&&FX.draft&&FX.editMode!=='view'){
-    e.preventDefault();fxSaveActive();
+  if(VIEW!=='files')return;
+  const mod=e.ctrlKey||e.metaKey,k=e.key.toLowerCase();
+  const inField=!!e.target?.closest?.('input,textarea,[contenteditable="true"]');
+  if(e.key==='Escape'&&FX.find.open){e.preventDefault();fxCloseFind();return}
+  if(e.key==='Escape'&&FX.expanded){FX.expanded=false;document.body.classList.remove('fx-focus');document.getElementById('fx-fs')?.classList.remove('on');return}
+  if(mod&&k==='s'&&FX.draft&&FX.editMode!=='view'){e.preventDefault();fxSaveActive();return}
+  if(mod&&k==='f'&&FX.sel){e.preventDefault();fxOpenFind();return}
+  if(mod&&k==='z'&&!inField&&FX.sel){e.preventDefault();fxStepHist(e.shiftKey?1:-1);return}
+  if(mod&&k==='y'&&!inField&&FX.sel){e.preventDefault();fxStepHist(1);return}
+  if(mod&&k==='a'&&!inField&&FX.sel){
+    const target=document.getElementById('fx-md-view')||document.querySelector('#fx-view .fx-code,#fx-view .fx-md');
+    if(target){
+      e.preventDefault();
+      const rng=document.createRange();rng.selectNodeContents(target);
+      const sel=window.getSelection();sel.removeAllRanges();sel.addRange(rng);
+    }
   }
 });
 document.addEventListener('change',async e=>{
