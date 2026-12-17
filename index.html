@@ -23345,7 +23345,7 @@ async function restrictedAnimeAction(action,choice){
   const run=restrictedAnime.run,r=run?.rounds[run.index];
   if(action==='restricted-anime-trailer'&&r?.media?.trailer){
     const id=r.media.trailer;
-    app.querySelector('.uq-trailer').innerHTML=`<iframe src="https://www.youtube-nocookie.com/embed/${id}" title="Anime trailer clue" referrerpolicy="strict-origin-when-cross-origin" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>`;
+    app.querySelector('.uq-trailer').innerHTML=`<iframe src="https://www.youtube.com/embed/${id}" title="Anime trailer clue" referrerpolicy="strict-origin-when-cross-origin" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>`;
     return;
   }
   if(action==='restricted-anime-hint'&&r?.initials?.length){
@@ -28671,7 +28671,7 @@ function loadYouTube(){
 const YOUTUBE_WATCH_ORIGIN='https://www.youtube.com';
 function youtubeFrame(id,endSeconds=0,karaoke=false){
   const iframe=document.createElement('iframe');
-  const src=new URL('/embed/'+encodeURIComponent(id),karaoke?YOUTUBE_WATCH_ORIGIN:'https://www.youtube-nocookie.com');
+  const src=new URL('/embed/'+encodeURIComponent(id),YOUTUBE_WATCH_ORIGIN);
   src.searchParams.set('enablejsapi','1');src.searchParams.set('playsinline','1');
   if(endSeconds)src.searchParams.set('end',endSeconds);
   if(karaoke){src.searchParams.set('controls','0');src.searchParams.set('disablekb','1');src.searchParams.set('fs','0')}
