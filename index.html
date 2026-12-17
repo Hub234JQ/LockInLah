@@ -28824,7 +28824,39 @@ function youtubeFrame(id,endSeconds=0,karaoke=false){
   return iframe;
 }
 
+const MUSIC_POS_KEY='amlq-music-pos';
+let musicLastPosSave=0;
+function savedMusicPos(track){
+  if(!track)return 0;
+  const s=ls.get(MUSIC_POS_KEY,null);
+  if(!s||!Number.isFinite(s.t)||s.t<2)return 0;
+  if(s.id===track.id||(track.videoId&&s.videoId===track.videoId))return Math.floor(s.t);
+  return 0;
+}
+function saveMusicPos(force=false){
+  const now=Date.now();
+  if(!force&&now-musicLastPosSave<2000)return;
+  const track=musicTrack();
+  if(!track)return;
+  let t=0;
+  if(isMusicVideo(track)){
+    if(!youtube.session?.ready)return;
+    t=Number(youtube.session.player?.getCurrentTime?.()||0);
+  }else t=Number(musicAudio.currentTime||0);
+  if(!Number.isFinite(t)||t<1)return;
+  musicLastPosSave=now;
+  ls.set(MUSIC_POS_KEY,{id:track.id,videoId:track.videoId||'',t:Math.floor(t)});
+}
+function clearSavedMusicPos(track){
+  const s=ls.get(MUSIC_POS_KEY,null);
+  if(!s)return;
+  if(!track||s.id===track.id||(track.videoId&&s.videoId===track.videoId))ls.del(MUSIC_POS_KEY);
+}
+window.addEventListener('pagehide',()=>saveMusicPos(true));
+window.addEventListener('beforeunload',()=>saveMusicPos(true));
+
 function clearYouTube(){
+  saveMusicPos(true);
   const session=youtube.session;
   youtube.session=null;
   if(session){clearTimeout(session.timer);clearInterval(session.clock);session.player?.destroy()}
@@ -28832,6 +28864,7 @@ function clearYouTube(){
 }
 
 function pauseMusic(){
+  saveMusicPos(true);
   musicAudio.pause();
   const session=youtube.session;
   if(!session)return;
@@ -28847,7 +28880,8 @@ async function playYouTube(track){
   if(!MUSICOPEN||music.id!==track.id)return;
   const existing=youtube.session;
   if(existing){existing.shouldPlay=true;if(existing.ready)existing.player.playVideo();return}
-  const session={id:track.id,player:null,ready:false,shouldPlay:true,state:-1,timer:null,clock:null};
+  const resumeAt=savedMusicPos(track);
+  const session={id:track.id,player:null,ready:false,shouldPlay:true,state:-1,timer:null,clock:null,resumeAt};
   youtube.session=session;music.message='Loading YouTube…';updateMusicControls();
   const fail=message=>{
     if(youtube.session!==session)return;
@@ -28857,10 +28891,11 @@ async function playYouTube(track){
     await loadYouTube();
     if(youtube.session!==session)return;
     const iframe=youtubeFrame(track.videoId||'videoseries');
-    if(track.playlistId){
+    if(track.playlistId||resumeAt>0){
       const url=new URL(iframe.src);
-      url.searchParams.set('list',track.playlistId);
-      iframe.src=url.href;iframe.title='YouTube playlist';
+      if(track.playlistId){url.searchParams.set('list',track.playlistId);iframe.title='YouTube playlist'}
+      if(resumeAt>0&&!track.playlistId)url.searchParams.set('start',String(resumeAt));
+      iframe.src=url.href;
     }
     document.getElementById('music-video').replaceChildren(iframe);
     session.timer=setTimeout(()=>fail('YouTube could not load. Try opening the video on YouTube.'),12000);
@@ -28868,6 +28903,7 @@ async function playYouTube(track){
       onReady:e=>{
         if(youtube.session!==session)return;
         clearTimeout(session.timer);session.ready=true;music.message='';
+        if(session.resumeAt>0&&!track.playlistId){try{e.target.seekTo(session.resumeAt,true)}catch{}}
         if(MUSICOPEN&&session.shouldPlay)e.target.playVideo();else updateMusicControls();
       },
       onStateChange:e=>{
@@ -28878,7 +28914,11 @@ async function playYouTube(track){
           if(!MUSICOPEN){pauseMusic();return}
           const title=e.target.getVideoData?.()?.title;
           if(title&&!track.playlistId&&!track.customName)track.name=title;
-          music.message='';session.clock=setInterval(updateMusicTime,350);
+          music.message='';session.clock=setInterval(()=>{updateMusicTime();saveMusicPos()},350);
+        }else if(session.state===2){
+          saveMusicPos(true);
+        }else if(session.state===0){
+          clearSavedMusicPos(track);
         }
         updateMusicControls();
         if(session.state===0&&MUSICOPEN&&nextMusicTrack()&&!musicPlaylistCanStep(1))setMusicTrack(nextMusicTrack(),true);
@@ -29863,7 +29903,11 @@ async function openMusic(){
   music.busy=true;drawMusic();
   try{
     music.tracks=await readMusic();
-    setMusicTrack(music.tracks.find(track=>track.id===ls.get(MUSIC_LAST,null)),false);
+    const savedPos=ls.get(MUSIC_POS_KEY,null);
+    const lastTrack=music.tracks.find(track=>track.id===ls.get(MUSIC_LAST,null))
+      ||(savedPos?.videoId&&music.tracks.find(track=>track.videoId===savedPos.videoId))
+      ||music.tracks[0];
+    setMusicTrack(lastTrack,false);
   }catch{music.local=false}
   finally{music.loaded=true;music.busy=false;drawMusic()}
 }
