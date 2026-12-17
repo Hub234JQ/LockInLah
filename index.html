@@ -24729,7 +24729,7 @@ const OV_Y2S2_PRESET=[
   {title:'MLO Test 2 (15%)',date:'2027-02-14',kind:'test',tProctor:'non-proctored',tBook:'open',tFmt:'mcq-saq',desc:'Non-proctored online test · 15 MCQs · Due Sun 23:59 (refer to PDF)'},
   {title:'PCS2 Assign 2 (50% + FL 10%)',date:'2027-02-07',kind:'deadline',desc:'Assignment 2 (50%) + FL MCQ (10%) · Due Sun 23:59 (refer to PDF)'},
   {title:'AML Test 3 (25%)',date:'2027-02-01',kind:'test',desc:'25% weighted test'},
-  {title:'DBBD Practical Test 2 — Snowflake (25%)',date:'2027-02-03',kind:'test',tFmt:'practical',desc:'Snowflake practical test (25%)'},
+  {title:'DBBD Practical Test 2 — Snowflake (25%)',date:'2027-02-03',kind:'test',tFmt:'practical',tBook:'closed',desc:'Closed Book · Coverage: Week 9 to 14 (Snowflake)'},
   {title:'EGX Test 2 (60%)',date:'2027-02-02',kind:'test',desc:'60% weighted test'},
   {title:'AML Assignment (40%)',date:'2027-02-14',kind:'deadline',desc:'Project assignment submission (40%) · Due Sun 23:59 (refer to PDF)'},
   {title:'ADL Assign 2 (35%)',date:'2027-02-14',kind:'deadline',desc:'Assignment 2 submission (35%) · Due Sun 23:59 (refer to PDF)'},
@@ -25690,7 +25690,7 @@ function ovSig(e){
   const m=clean.match(/\b(practical\s*test|practical|lab\s*test|test|quiz|exam|assign(?:ment)?|proj(?:ect)?|ica|ca|presentation|review|proposal)\s*(\d+[a-z]?)?\b/);
   if(m){
     let k=m[1].replace(/\s+/g,' ');
-    if(k==='practical test'||k==='lab test'||k==='practical')k='practical';
+    if(k==='practical test'||k==='lab test'||k==='practical')k='test';
     else if(k.startsWith('assign'))k='assign';
     else if(k.startsWith('proj'))k='proj';
     assess=k+(m[2]?' '+m[2]:'');
@@ -25704,7 +25704,7 @@ function ovSameEvent(a,b){
   if(!sa.wk||sa.wk!==sb.wk)return false;
   if(!sa.mod||sa.mod!==sb.mod)return false;
   if(sa.assess&&sb.assess&&sa.assess===sb.assess)return true;
-  if(sa.pct&&sb.pct&&sa.pct===sb.pct&&sa.isProj&&sb.isProj)return true;
+  if(sa.pct&&sb.pct&&sa.pct===sb.pct&&sa.isProj===sb.isProj)return true;
   return false;
 }
 function ovMergeEvents(a,b){
@@ -25745,9 +25745,9 @@ function ovDedupeAll(){
   return removed;
 }
 function ovAutoDedupeOnce(){
-  if(ls.get('amlq-tt-dedupe-v2',false))return;
+  if(ls.get('amlq-tt-dedupe-v3',false))return;
   ovDedupeAll();
-  ls.set('amlq-tt-dedupe-v2',true);
+  ls.set('amlq-tt-dedupe-v3',true);
 }
 function ovImpCheckDups(I){
   if(!I||!Array.isArray(I.list))return {dups:0,sameFiles:[]};
