@@ -5248,7 +5248,8 @@ function getCustomTheme(){
   const raw=ls.get(THEME_CUSTOM_KEY,null)||{};
   return {
     accent:themeHexValid(raw.accent)?raw.accent:'#7c9cff',
-    bg:themeHexValid(raw.bg)?raw.bg:'#0f1320'
+    bg:themeHexValid(raw.bg)?raw.bg:'#0f1320',
+    text:themeHexValid(raw.text)?raw.text:''
   };
 }
 function hexLum(hex){
@@ -5256,6 +5257,7 @@ function hexLum(hex){
   const f=c=>c<=0.03928?c/12.92:Math.pow((c+0.055)/1.055,2.4);
   return 0.2126*f(r)+0.7152*f(g)+0.0722*f(b);
 }
+const autoInkForBg=bg=>hexLum(bg)>0.22?'#111522':'#f2f5ff';
 function applyTheme(){
   const theme=ls.get(THEME_KEY,'system');
   const mode=ls.get(THEME_MODE,theme==='dark'?'dark':theme==='system'?'system':'light');
@@ -5263,18 +5265,21 @@ function applyTheme(){
   const isCustom=theme==='custom';
   root.dataset.theme=isCustom?'custom':(Object.hasOwn(THEMES,theme)?theme:'system');
   root.dataset.themeMode=THEME_MODES.includes(mode)?mode:'system';
-  const vars=['--co','--coi','--bg','--zone','--line','--ink','--mut'];
+  const vars=['--co','--coi','--bg','--zone','--line','--ink','--mut','color-scheme'];
   if(!isCustom){vars.forEach(k=>root.style.removeProperty(k));return}
   const c=getCustomTheme();
-  const darkBg=`color-mix(in srgb,${c.bg} 86%,#070910)`;
-  const lightBg=`color-mix(in srgb,${c.bg} 12%,#ffffff)`;
+  const bgLum=hexLum(c.bg),isLightBg=bgLum>0.22;
+  const ink=c.text||autoInkForBg(c.bg);
+  const zone=bgLum>0.85?`color-mix(in srgb,${c.bg} 92%,#000000)`:isLightBg?`color-mix(in srgb,${c.bg} 84%,#ffffff)`:`color-mix(in srgb,${c.bg} 86%,#ffffff)`;
+  const line=isLightBg?`color-mix(in srgb,${c.bg} 74%,#000000)`:`color-mix(in srgb,${c.bg} 76%,#ffffff)`;
+  root.style.setProperty('color-scheme',isLightBg?'light':'dark');
   root.style.setProperty('--co',c.accent);
   root.style.setProperty('--coi',hexLum(c.accent)>0.42?'#0b0f19':'#ffffff');
-  root.style.setProperty('--bg',`light-dark(${lightBg},${darkBg})`);
-  root.style.setProperty('--zone',`light-dark(color-mix(in srgb,${c.bg} 18%,#f4f6fa),color-mix(in srgb,${c.bg} 76%,#1b2030))`);
-  root.style.setProperty('--line',`light-dark(color-mix(in srgb,${c.accent} 22%,#d5dbe8),color-mix(in srgb,${c.accent} 24%,#2d3448))`);
-  root.style.setProperty('--ink',`light-dark(#151926,#f2f5ff)`);
-  root.style.setProperty('--mut',`light-dark(#566078,#a4aec4)`);
+  root.style.setProperty('--bg',c.bg);
+  root.style.setProperty('--zone',zone);
+  root.style.setProperty('--line',line);
+  root.style.setProperty('--ink',ink);
+  root.style.setProperty('--mut',`color-mix(in srgb,${ink} 68%,${c.bg})`);
 }
 const MOB_DEF_NAV=['overview','fun','profile'];
 let MOB_DRAFT=null,MOB_SAVED_MSG='';
@@ -5334,6 +5339,7 @@ function appearance(){
       <div class="theme-custom-grid">
         <label class="theme-pick"><input type="color" id="theme-pick-accent" value="${ct.accent}"><span><b>Buttons &amp; Highlights</b><small>Active tabs, links · <code id="theme-pick-accent-hex">${ct.accent}</code></small></span></label>
         <label class="theme-pick"><input type="color" id="theme-pick-bg" value="${ct.bg}"><span><b>Background</b><small>Page &amp; cards · <code id="theme-pick-bg-hex">${ct.bg}</code></small></span></label>
+        <label class="theme-pick"><input type="color" id="theme-pick-text" value="${ct.text||autoInkForBg(ct.bg)}"><span><b>Text</b><small>Headings &amp; body · <code id="theme-pick-text-hex">${ct.text||'Auto'}</code></small></span></label>
       </div>
     </div>
   </section>`;
@@ -30710,15 +30716,19 @@ const musicBarBgPct=()=>{const v=Number(ls.get('amlq-music-bar-bg-pct',50));retu
 const musicBarPct=()=>{const v=Number(ls.get('amlq-music-bar-pct',100));return Number.isFinite(v)?Math.max(20,Math.min(100,Math.round(v))):100};
 const fcfgSliderPct=(el)=>((Number(el.value)-Number(el.min||0))/Math.max(1,Number(el.max||100)-Number(el.min||0))*100).toFixed(1)+'%';
 document.addEventListener('input',event=>{
-  if(event.target.id==='theme-pick-accent'||event.target.id==='theme-pick-bg'){
+  if(event.target.id==='theme-pick-accent'||event.target.id==='theme-pick-bg'||event.target.id==='theme-pick-text'){
     const cur=getCustomTheme();
     if(event.target.id==='theme-pick-accent')cur.accent=event.target.value;
-    else cur.bg=event.target.value;
+    else if(event.target.id==='theme-pick-bg'){cur.bg=event.target.value;cur.text=''}
+    else cur.text=event.target.value;
     ls.set(THEME_CUSTOM_KEY,cur);
     ls.set(THEME_KEY,'custom');
     applyTheme();
     const ah=document.getElementById('theme-pick-accent-hex');if(ah)ah.textContent=cur.accent;
     const bh=document.getElementById('theme-pick-bg-hex');if(bh)bh.textContent=cur.bg;
+    const ti=document.getElementById('theme-pick-text'),th=document.getElementById('theme-pick-text-hex');
+    if(ti&&event.target.id==='theme-pick-bg')ti.value=autoInkForBg(cur.bg);
+    if(th)th.textContent=cur.text||'Auto';
     const cb=document.querySelector('[data-theme-choice="custom"]');
     if(cb){
       cb.style.setProperty('--sample',cur.accent);
@@ -35298,7 +35308,7 @@ else if(action==='helper-copy-cmd'){navigator.clipboard?.writeText(`"${MUSIC_HEL
   else if(a==='note-open'){notePage();window.scrollTo(0,0)}
   else if(a==='km-pair'){kmOpenPairModal()}
   else if(a==='theme-custom-reset'){
-    ls.set(THEME_CUSTOM_KEY,{accent:'#7c9cff',bg:'#0f1320'});
+    ls.set(THEME_CUSTOM_KEY,{accent:'#7c9cff',bg:'#0f1320',text:''});
     ls.set(THEME_KEY,'custom');applyTheme();settings();
   }
   else if(a==='feat-cfg'){openFeatureConfigModal(b.dataset.v)}
