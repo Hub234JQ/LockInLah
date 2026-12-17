@@ -985,7 +985,13 @@ body.chat-open #menufab:not(.open){z-index:40}
 .musicpanel #music-body{padding:10px}
 #music-panel #music-video{margin:8px 10px 0;padding:0}
 #music-panel #music-video iframe{width:100%;min-width:0}
-#music-panel.music-pinned{position:fixed;top:14px;right:18px;left:auto;bottom:auto;width:min(360px,calc(100vw - 24px));height:auto;max-height:none;z-index:70}
+#music-panel.music-pinned{position:fixed;top:auto;bottom:82px;right:18px;left:auto;width:min(510px,calc(100vw - 24px));height:auto;max-height:none;padding:0;z-index:70;overflow:visible;opacity:1;translate:0 0;transition:opacity .18s ease,translate .22s ease,visibility 0s}
+#music-panel.music-pinned.music-auto-hidden{opacity:0;translate:0 6px;visibility:hidden;pointer-events:none;transition-delay:0s,0s,.22s}
+#music-panel.music-pinned .calculator-head{display:flex;align-items:center;gap:8px;padding:6px 8px;background:none;border:0;cursor:grab;touch-action:none}
+#music-panel.music-pinned #music-title{flex:1;min-width:0;margin:0;font-size:14px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#music-panel.music-pinned .music-compact-title{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#music-panel.music-pinned .tool-header-actions{flex:none;display:flex;align-items:center;gap:4px}
+#music-panel.music-pinned .tool-header-actions>.chip{width:32px;height:32px;min-width:32px;min-height:32px;padding:0}
 #music-panel.music-pinned #music-video{position:fixed;left:-9999px;top:-9999px;width:200px;height:200px;opacity:0;pointer-events:none;margin:0;padding:0;overflow:hidden}
 .musicpanel .zone{padding:12px}
 .musicpanel h3{font-size:16px}
@@ -1961,7 +1967,7 @@ body.chat-open #menufab:not(.open){z-index:40}
   body:has(#utility-dock>.tool-pinned:not([hidden])) .music-video{margin-right:334px}
 }
 @media(max-width:600px), (max-width:960px) and (max-height:500px){
-  .utility-dock,.tool-pin-button,#music-mini,#music-panel,#music-video,#musicfab{display:none!important}
+  .utility-dock,.tool-pin-button,#music-mini,#musicfab{display:none!important}
 }
 .chdel{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 12px;background:color-mix(in srgb,var(--no) 18%,transparent);border-bottom:1px solid var(--line)}.chdel[hidden]{display:none}.chdel span{flex:1 1 160px}#chdelyes{background:var(--no);color:#fff;border-color:var(--no)}
 .chatpanel .chmod,.chatpanel .chthreads{flex:none;display:flex;align-items:center;gap:6px;padding:5px 12px;font-size:12px;color:var(--mut);border-bottom:1px solid var(--line)}
