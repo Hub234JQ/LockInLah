@@ -20388,6 +20388,7 @@ async function bonusClipStorage(mode,operation,storeName='clips'){
 
 /* Private browser-to-browser playback. Firestore carries pairing data only. */
 const WATCH_ROOM_TTL=3*60_000,WATCH_ROOM_HEARTBEAT=60_000,WATCH_BLOCK=32*1024,WATCH_MAX_FILES=1000;
+const WATCH_CONNECT_TIMEOUT=35000;
 const WATCH_SAVE_MESSAGE_LIMIT=48*1024;
 const WATCH_CODE=/^[A-HJ-NP-Z2-9]{6}$/;
 const WATCH_LAPTOP_ID='rq-watch-laptop',WATCH_LAST_LAPTOP='rq-watch-last-laptop:';
@@ -20783,7 +20784,10 @@ function watchLiveAttach(session,channel){
     if(session.host)void watchLivePublish(session);
     else watchLiveFail(session,'Playback ended. Use Connect to laptop to try again.');
   };
+  let opened=false;
   channel.onopen=()=>{
+    if(opened||watchLive!==session||session.channel!==channel||channel.readyState!=='open')return;
+    opened=true;
     clearTimeout(session.timer);
     session.connectedBefore=true;
     watchLiveStatus(session,session.host?'Phone connected. Keep this tab open.':'Connected. Loading the video list…');
@@ -20797,6 +20801,7 @@ function watchLiveAttach(session,channel){
         startCompilation:session.startCompilation,chooseOnPhone:session.chooseOnPhone,plan:session.initialPlan}));
     }
   };
+  if(channel.readyState==='open')queueMicrotask(channel.onopen);
   channel.onmessage=async event=>{
     if(watchLive!==session||session.failed||session.channel!==channel)return;
     if(session.host){
@@ -21491,7 +21496,7 @@ function watchLiveWatchRoom(session,peer){
           clearTimeout(session.timer);
           session.timer=setTimeout(()=>{
             if(active())watchLiveFail(session,watchLiveConnectionError(session));
-          },25000);
+          },WATCH_CONNECT_TIMEOUT);
         }
         await peer.pc.setRemoteDescription(description);
       }
@@ -21595,25 +21600,23 @@ async function watchLivePublish(session){
   const code=liveCode(),ref=session.ref=watchRoomRef(session.owner,code);
   const active=()=>watchLive===session&&session.ref===ref;
   try{
-    const peer=kmPeer(ref,'host',session,watchLiveIceConfig(session.relay)),pc=peer.pc;
+    const peer=kmPeer(ref,'host',session,watchLiveIceConfig(session.relay),true),pc=peer.pc;
     pc.onconnectionstatechange=()=>{
       if(!active())return;
       clearTimeout(session.disconnectTimer);
-      if(pc.connectionState==='failed'){
-        if(session.connectedBefore)void watchLivePublish(session);
-        else watchLiveFail(session,watchLiveConnectionError(session));
-      }
+      if(pc.connectionState==='failed'&&session.connectedBefore)void watchLivePublish(session);
       if(pc.connectionState==='disconnected')session.disconnectTimer=setTimeout(()=>{
         if(active()&&pc.connectionState==='disconnected')void watchLivePublish(session);
       },12000);
     };
     watchLiveAttach(session,pc.createDataChannel('watch'));
     await pc.setLocalDescription(await pc.createOffer());
+    await peer.waitForIce();
     if(!active())return;
     await session.fs.runTransaction(SY.db,async tx=>{
       if((await tx.get(ref)).exists())throw new Error('Room code in use.');
       if(!active())throw new Error('Room closed.');
-      tx.set(ref,{offer:pc.localDescription.toJSON(),hostIce:[],phoneIce:[],expires:Date.now()+WATCH_ROOM_TTL,
+      tx.set(ref,{offer:pc.localDescription.toJSON(),hostIce:peer.candidates(),phoneIce:[],expires:Date.now()+WATCH_ROOM_TTL,
         laptopId:session.laptopId,laptopName:session.laptopName,...(session.relay?{relay:session.relay}:{})});
     });
     if(!active()){session.fs.deleteDoc(ref).catch(()=>{});return}
@@ -21694,21 +21697,23 @@ function watchLiveJoin(code='',discover=false,resume=null,compilation=null){
         watchLiveFail(session,'This room has an invalid relay configuration. Start a new room on the laptop.');return;
       }
       const viewer=session.viewer=crypto.randomUUID().replaceAll('-','');
-      const peer=kmPeer(ref,'phone',session,watchLiveIceConfig(session.relay)),pc=peer.pc;
+      const peer=kmPeer(ref,'phone',session,watchLiveIceConfig(session.relay),true),pc=peer.pc;
       pc.ondatachannel=event=>watchLiveAttach(session,event.channel);
       await pc.setRemoteDescription(room.offer);
+      await peer.addRemote(room.hostIce||[]);
       await pc.setLocalDescription(await pc.createAnswer());
+      await peer.waitForIce();
       if(watchLive!==session)return;
       await session.fs.runTransaction(SY.db,async tx=>{
         const next=(await tx.get(ref)).data();
         if(watchLive!==session||!next?.offer||next.expires<=Date.now()||next.viewer)throw new Error('Room closed.');
-        tx.update(ref,{viewer,answer:pc.localDescription.toJSON(),...(next.relay?{relay:null}:{})});
+        tx.update(ref,{viewer,answer:pc.localDescription.toJSON(),phoneIce:peer.candidates(),...(next.relay?{relay:null}:{})});
       });
       if(watchLive!==session)return;
       session.joined=true;
       peer.publish();watchLiveWatchRoom(session,peer);
       if(session.channel?.readyState!=='open'){
-        session.timer=setTimeout(()=>watchLiveFail(session,watchLiveConnectionError(session)),25000);
+        session.timer=setTimeout(()=>watchLiveFail(session,watchLiveConnectionError(session)),WATCH_CONNECT_TIMEOUT);
         watchLiveStatus(session,'Connecting to your laptop…');
       }
     }catch{watchLiveFail(session,'Could not join this room. Check that the same account is signed in on both devices.')}
@@ -23723,7 +23728,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=180; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=181; // Keep in step with the app shell cache in sw.js.
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
 const UPD_AUTO_KEY='rq-auto-update-enabled';
 const updAutoOn=()=>ls.get(UPD_AUTO_KEY,false)===true;
@@ -38028,28 +38033,53 @@ function kmClose(session=KM){
   Object.assign(session,{code:'',unsub:null,ref:null,remoteStream:null,audioEl:null,monitor:false,status:'idle',localStream:null,muted:false,raf:0,meterContext:null,timer:0});
   return ref?SY.fs.deleteDoc(ref).catch(()=>{}):Promise.resolve();
 }
-function kmPeer(ref,side,session=KM,config={iceServers:[{urls:'stun:stun.l.google.com:19302'}]}){
+function kmPeer(ref,side,session=KM,config={iceServers:[{urls:'stun:stun.l.google.com:19302'}]},retryIce=false){
   const pc=session.pc=new RTCPeerConnection(config);
   const localIce=[],applied=new Set();
-  let published=false;
+  const retryDelays=[300,750,1500];
+  let published=false,writing=false,sent=0,retries=0,retryTimer,firstIce;
+  const writeIce=()=>SY.fs.updateDoc(ref,{[side+'Ice']:[...localIce]});
+  const flushIce=async()=>{
+    if(writing||retryTimer||sent===localIce.length||session.pc!==pc)return;
+    writing=true;
+    const count=localIce.length;
+    try{
+      await writeIce();
+      sent=count;
+      retries=0;
+    }catch{
+      if(retries>=retryDelays.length)return;
+      retryTimer=setTimeout(()=>{retryTimer=null;void flushIce()},retryDelays[retries++]);
+    }finally{writing=false}
+    if(count<localIce.length)void flushIce();
+  };
   const publishIce=()=>{
     if(published&&localIce.length&&session.pc===pc){
-      SY.fs.updateDoc(ref,{[side+'Ice']:[...localIce]}).catch(()=>{});
+      if(retryIce)void flushIce();
+      else writeIce().catch(()=>{});
     }
   };
   pc.onicecandidate=event=>{
     if(event.candidate&&localIce.length<64){localIce.push(event.candidate.toJSON());publishIce()}
+    firstIce?.();
   };
   return {
     pc,
+    candidates:()=>[...localIce],
+    waitForIce(){
+      if(localIce.length||pc.iceGatheringState==='complete')return Promise.resolve();
+      return new Promise(resolve=>{
+        const timer=setTimeout(()=>firstIce?.(),1200);
+        firstIce=()=>{clearTimeout(timer);firstIce=null;resolve()};
+      });
+    },
     publish(){published=true;publishIce()},
     async addRemote(candidates){
       if(!pc.remoteDescription)return;
       for(const candidate of candidates){
         const key=JSON.stringify(candidate);
         if(applied.has(key))continue;
-        applied.add(key);
-        await pc.addIceCandidate(candidate).catch(()=>{});
+        try{await pc.addIceCandidate(candidate);applied.add(key)}catch{}
       }
     }
   };
