@@ -1792,7 +1792,8 @@ body.chat-open #menufab:not(.open){z-index:40}
 .aw-folder-library:not(.aw-library-moving) .aw-library-move-only{display:none}
 .aw-folder-library:not(.aw-library-moving) .aw-library-folders:not(:has(.aw-folder-card:not(.aw-library-move-only),.aw-library-folder:not(.aw-library-move-only))){display:none}
 .aw-library-moving .aw-library-folders{position:sticky;top:0;z-index:2;background:var(--zone);border-radius:12px;padding:6px}
-.aw-folder-card.aw-library-drop-active,.aw-library-folder.aw-library-drop-active,.aw-library-drag-source{outline:2px solid var(--co);outline-offset:-2px}
+.aw-folder-card.aw-library-drop-active,.aw-library-folder.aw-library-drop-active,.aw-library-path .chip.aw-library-drop-active,.aw-library-drag-source{outline:2px solid var(--co);outline-offset:-2px}
+.aw-library-moving .aw-library-path .chip[data-aw-library-drop]{border-color:var(--co);background:color-mix(in srgb,var(--co) 12%,var(--bg))}
 .aw-folder-library [draggable="true"] .aw-fa-th{cursor:grab;user-select:none;-webkit-touch-callout:none}
 .aw-library-drag-preview{position:fixed;z-index:90;transform:translate(-50%,-100%);max-width:min(200px,60vw);padding:6px 10px;border-radius:8px;background:var(--co);color:var(--coi);pointer-events:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .aw-library-path{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}
@@ -17996,9 +17997,9 @@ function awLibraryFolderPath(folders,folder,action){
   if(!current)return '';
   const trail=awLibraryFolderTrail(folders,folder);
   return `<nav class="aw-library-path" aria-label="Folder path">
-    <button type="button" class="chip" data-a="${action}" data-v="">Main library</button>
+    <button type="button" class="chip" data-a="${action}" data-v="" data-aw-library-drop="">Main library</button>
     ${trail.map(item=>`<span aria-hidden="true">›</span>${item.id===folder?`<b aria-current="page">${esc(item.name)}</b>`:
-      `<button type="button" class="chip" data-a="${action}" data-v="${esc(item.id)}">${esc(item.name)}</button>`}`).join('')}
+      `<button type="button" class="chip" data-a="${action}" data-v="${esc(item.id)}" data-aw-library-drop="${esc(item.id)}">${esc(item.name)}</button>`}`).join('')}
     <span class="aw-library-path-acts">
       <button type="button" class="aw-folder-act" data-aw-folder-act="sub" data-aw-fid="${esc(folder)}" title="New subfolder" aria-label="New subfolder">${AW_IC_PLUS}</button>
       <button type="button" class="aw-folder-act" data-aw-folder-act="rename" data-aw-fid="${esc(folder)}" title="Rename folder" aria-label="Rename folder">${ic('pencil')}</button>
@@ -18032,8 +18033,7 @@ function awLibraryFolderTiles(folders,folder,action,countLabel){
           <button type="button" class="aw-folder-act bad" data-aw-folder-act="delete" data-aw-fid="${esc(item.id)}" title="Delete ${esc(item.name)}" aria-label="Delete ${esc(item.name)}">${ic('trash')}</button>
         </div>
       </div>`;
-    }).join('')}
-    <button type="button" class="chip aw-library-folder aw-library-move-only" data-aw-library-drop="">${ic('folder')}<b>Main library</b></button></div>`:'';
+    }).join('')}</div>`:'';
 }
 const awLibraryDragAttributes=id=>`draggable="true" data-aw-drag-video="${esc(id)}" aria-keyshortcuts="M"`;
 function awLibraryToolbarHTML(folder,hasItems,selMode,selCount,totalCount){
