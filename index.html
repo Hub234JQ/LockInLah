@@ -3476,6 +3476,36 @@ body.mg-shell #app{animation:none;width:100%;margin-inline:auto!important;max-wi
   .mg-fab{display:inline-flex}
 }
 @media(max-width:430px){.mg-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.mg-more-row{padding:12px}}
+/* Site-wide half-screen & mobile responsiveness polish */
+html,body{overflow-x:clip}
+.wrap,.zone,.card,.ov-scard,.ov-kpi,.fx-main,.fx-side{min-width:0;box-sizing:border-box}
+.ov-scard-top{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
+.ov-scard-top h3{min-width:0;flex:1;overflow-wrap:break-word;line-height:1.2}
+.ov-scard-top .ov-ring{flex:none}
+@media(max-width:1020px){
+  .ov-sum3{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  .ov-scard.sc-dl{grid-column:1/-1}
+  .study-layout.split{grid-template-columns:1fr!important}
+  .fx-wrap{grid-template-columns:minmax(210px,245px) 1fr}
+}
+@media(max-width:860px){
+  .ov-kpis{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  .ov-grid{grid-template-columns:1fr!important}
+  .ov-tmeta,.ov-det-meta{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  .mob-set-grid{grid-template-columns:1fr!important}
+  .cls-grid{grid-template-columns:repeat(auto-fit,minmax(175px,1fr))!important}
+}
+@media(max-width:680px){
+  .theme-options{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  .fr-addbox,.tk-guide-fields,.guess-opts,.ov-mp2,.ov-mrow2,.tt-lbl-grid{grid-template-columns:1fr!important}
+  .pf-stats{grid-template-columns:repeat(auto-fit,minmax(110px,1fr))!important}
+  .dashboard-head{gap:10px}
+}
+@media(max-width:520px){
+  .ov-sum3{grid-template-columns:1fr!important}
+  .ov-tmeta,.ov-det-meta{grid-template-columns:1fr!important}
+  .wrap{padding-inline:12px}
+}
 </style>
 <link rel="stylesheet" href="./css/privacy.css">
 </head>
