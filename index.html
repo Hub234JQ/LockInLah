@@ -859,10 +859,28 @@ body:has(.mic-remote-shell) #app-nav{display:none!important}
 .now-strip #mini-track{border:0;background:transparent;text-align:left;flex:1;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}
 .now-strip .chip{white-space:nowrap}
 .lb-sub{margin:4px 0 10px;gap:6px}.lb-sub .chip{min-height:36px;padding:4px 12px;font-size:13px}
-.theme-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(115px,1fr));gap:8px;margin-top:14px}
-.theme-option{--sample:var(--co);--sample-bg:var(--zone);display:flex;align-items:center;gap:8px;min-height:46px;padding:8px;border:1px solid var(--line);border-radius:12px;background:var(--bg);font-size:14px;text-align:left}
-.theme-option[aria-pressed=true]{border-color:var(--co);box-shadow:inset 0 0 0 1px var(--co);font-weight:700}
-.theme-swatch{width:21px;height:21px;flex:none;border-radius:50%;border:1px solid var(--line);background:linear-gradient(135deg,var(--sample-bg) 48%,var(--sample) 49%)}
+.theme-hd{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.theme-hd h3{margin:0}
+.theme-seg{display:inline-flex;gap:4px;padding:4px;border-radius:12px;border:1px solid var(--line);background:var(--bg)}
+.theme-seg .chip{min-height:32px;padding:4px 12px;border:0;border-radius:9px;font-size:13px}
+.theme-options{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:8px;margin-top:10px}
+.theme-option{--sample:var(--co);--sample-bg:var(--zone);display:flex;align-items:center;gap:8px;min-height:42px;padding:7px 10px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font-size:13.5px;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;transition:border-color .15s,background .15s,box-shadow .15s}
+.theme-option:hover{border-color:color-mix(in srgb,var(--sample) 60%,var(--line))}
+.theme-option[aria-pressed=true]{border-color:var(--co);background:color-mix(in srgb,var(--co) 10%,var(--bg));box-shadow:inset 0 0 0 1px var(--co);font-weight:700}
+.theme-swatch{width:20px;height:20px;flex:none;border-radius:50%;border:1px solid color-mix(in srgb,var(--ink) 18%,transparent);background:linear-gradient(135deg,var(--sample-bg) 48%,var(--sample) 49%)}
+.theme-custom-box{margin-top:14px;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:var(--bg);display:grid;gap:10px}
+.theme-custom-hd{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.theme-custom-hd b{font-size:13.5px}
+.theme-custom-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+.theme-pick{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:11px;border:1px solid var(--line);background:var(--zone);cursor:pointer}
+.theme-pick:hover{border-color:var(--co)}
+.theme-pick input[type=color]{width:30px;height:30px;padding:0;border:0;border-radius:8px;background:none;cursor:pointer;flex:none}
+.theme-pick input[type=color]::-webkit-color-swatch-wrapper{padding:0}
+.theme-pick input[type=color]::-webkit-color-swatch{border:1px solid rgba(255,255,255,.22);border-radius:8px}
+.theme-pick span{display:grid;min-width:0}
+.theme-pick small{font-size:11.5px;color:var(--mut)}
+.theme-pick code{font-size:12.5px;font-weight:600;text-transform:uppercase;color:var(--ink)}
+@media(max-width:600px){.theme-options{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .music-info{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}
 .music-info>div{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px;overflow-wrap:anywhere}
 .music-player audio{display:block;width:100%;margin:10px 0}
@@ -5194,13 +5212,41 @@ const ICONS={
 const ic=n=>ICONS[n]?`<svg class="svi" viewBox="0 0 24 24" width="1.15em" height="1.15em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n]}</svg>`:'';
 const THEME_KEY='amlq-theme';
 const THEME_MODE='amlq-theme-mode';
+const THEME_CUSTOM_KEY='amlq-custom-theme';
 const THEMES={system:['Classic blue','#eef2ff','#1240e0','#0a0d18','#98afff'],white:['White','#fff','#224eaa','#15171a','#b6cdf9'],grey:['Grey','#eef1f4','#364c63','#171d24','#b6cde7'],brown:['Brown','#fbf3e7','#81502f','#201711','#eab584'],purple:['Purple','#f9f5ff','#6740aa','#181225','#d7b9ff'],orange:['Orange','#fff7ed','#a34419','#21150f','#ffb281'],teal:['Teal','#f0faf8','#096a5c','#10201f','#79dfcc'],rose:['Rose','#fff4f7','#9b345c','#22131c','#f5a9c7'],forest:['Forest','#f3f8ec','#306643','#131e16','#9ee2a7'],indigo:['Indigo','#f3f4ff','#484ba7','#131628','#b0b9ff'],sand:['Sand','#faf7ed','#755c20','#1d1b13','#edcf82'],dark:['Midnight','#edf2ff','#234b9b','#090f1e','#9fb7ff']};
 const THEME_MODES=['system','light','dark'];
+const themeHexValid=v=>typeof v==='string'&&/^#[0-9a-fA-F]{6}$/.test(v);
+function getCustomTheme(){
+  const raw=ls.get(THEME_CUSTOM_KEY,null)||{};
+  return {
+    accent:themeHexValid(raw.accent)?raw.accent:'#7c9cff',
+    bg:themeHexValid(raw.bg)?raw.bg:'#0f1320'
+  };
+}
+function hexLum(hex){
+  const r=parseInt(hex.slice(1,3),16)/255,g=parseInt(hex.slice(3,5),16)/255,b=parseInt(hex.slice(5,7),16)/255;
+  const f=c=>c<=0.03928?c/12.92:Math.pow((c+0.055)/1.055,2.4);
+  return 0.2126*f(r)+0.7152*f(g)+0.0722*f(b);
+}
 function applyTheme(){
   const theme=ls.get(THEME_KEY,'system');
   const mode=ls.get(THEME_MODE,theme==='dark'?'dark':theme==='system'?'system':'light');
-  document.documentElement.dataset.theme=Object.hasOwn(THEMES,theme)?theme:'system';
-  document.documentElement.dataset.themeMode=THEME_MODES.includes(mode)?mode:'system';
+  const root=document.documentElement;
+  const isCustom=theme==='custom';
+  root.dataset.theme=isCustom?'custom':(Object.hasOwn(THEMES,theme)?theme:'system');
+  root.dataset.themeMode=THEME_MODES.includes(mode)?mode:'system';
+  const vars=['--co','--coi','--bg','--zone','--line','--ink','--mut'];
+  if(!isCustom){vars.forEach(k=>root.style.removeProperty(k));return}
+  const c=getCustomTheme();
+  const darkBg=`color-mix(in srgb,${c.bg} 86%,#070910)`;
+  const lightBg=`color-mix(in srgb,${c.bg} 12%,#ffffff)`;
+  root.style.setProperty('--co',c.accent);
+  root.style.setProperty('--coi',hexLum(c.accent)>0.42?'#0b0f19':'#ffffff');
+  root.style.setProperty('--bg',`light-dark(${lightBg},${darkBg})`);
+  root.style.setProperty('--zone',`light-dark(color-mix(in srgb,${c.bg} 18%,#f4f6fa),color-mix(in srgb,${c.bg} 76%,#1b2030))`);
+  root.style.setProperty('--line',`light-dark(color-mix(in srgb,${c.accent} 22%,#d5dbe8),color-mix(in srgb,${c.accent} 24%,#2d3448))`);
+  root.style.setProperty('--ink',`light-dark(#151926,#f2f5ff)`);
+  root.style.setProperty('--mut',`light-dark(#566078,#a4aec4)`);
 }
 const MOB_DEF_NAV=['overview','fun','profile'];
 let MOB_DRAFT=null,MOB_SAVED_MSG='';
@@ -5250,8 +5296,19 @@ function appearance(){
   const availMob=mobNavPool.filter(([k])=>!mobNavList.includes(k));
   const statusHtml=dirty?`<span class="mob-status dirty">Unsaved changes</span>`:MOB_SAVED_MSG?`<span class="mob-status ok">${esc(MOB_SAVED_MSG)}</span>`:'';
   MOB_SAVED_MSG='';
-  return `<div class="gap"></div><section class="zone"><h3>Start page & Mobile</h3><div class="mob-set-grid" style="margin-top:12px"><div><div class="mob-form-col"><div class="mob-field"><label>Desktop start page</label><button type="button" id="set-desk-sp" class="mob-pick-btn" data-a="mob-pick-desk"><span class="mp-l">${ic(deskMeta[2])}<span>${esc(deskMeta[1])}</span></span>${ic('search').replace('class="svi"','class="svi mp-s"')}</button></div><div class="mob-field"><label>Mobile homepage</label><button type="button" id="set-mob-sp" class="mob-pick-btn" data-a="mob-pick-mob"><span class="mp-l">${ic(mobMeta[2])}<span>${esc(mobMeta[1])}</span></span>${ic('search').replace('class="svi"','class="svi mp-s"')}</button></div><div class="mob-field"><label>Mobile bottom bar (${mobNavList.length} of 5)</label><div class="mob-bar-pills">${mobNavList.map(k=>{const m=mobNavPool.find(x=>x[0]===k)||[k,k,'star'];return `<span class="mob-bar-pill">${ic(m[2])}<span>${esc(m[1])}</span>${mobNavList.length>2?`<button type="button" data-a="mob-nav-toggle" data-v="${k}" aria-label="Remove ${esc(m[1])}">✕</button>`:''}</span>`}).join('')}${mobNavList.length<5&&availMob.length?`<button type="button" id="set-mob-add" class="mob-add-btn" data-a="mob-pick-add">＋ Add tab…</button>`:''}</div></div></div><div class="mob-acts"><button type="button" class="btn" data-a="mob-save"${dirty?'':' disabled'}>Save</button><button type="button" class="btn alt" data-a="mob-default"${isDef?' disabled':''}>Default</button>${dirty?'<button type="button" class="btn alt" data-a="mob-nav-reset">Cancel</button>':''}${statusHtml}</div></div><div class="mob-prev-wrap"><div class="mob-prev-phone" aria-hidden="true"><div class="mob-prev-top"><span>9:41</span><span class="mob-prev-notch"></span><span>100%</span></div><div class="mob-prev-body"><div class="mob-prev-h">${ic(effMeta[2])}<span>${esc(effMeta[1])}</span></div>${liveBody}</div><div class="mob-prev-bar">${prevBar}</div></div><span class="mob-prev-cap">Live mobile preview</span></div></div></section><div class="gap"></div><section class="zone"><h3>Theme</h3><p class="lbl">Display mode</p><div class="chips">${THEME_MODES.map(mode=>`<button class="chip ${mode===themeMode?'on':''}" type="button" data-theme-mode="${mode}" aria-pressed="${mode===themeMode}">${mode[0].toUpperCase()+mode.slice(1)}</button>`).join('')}</div>
-    <p class="lbl">Color palette</p><div class="theme-options">${Object.entries(THEMES).map(([id,[name,bg,accent,darkBg,darkAccent]])=>`<button type="button" class="theme-option" data-theme-choice="${id}" aria-pressed="${id===theme}" style="--sample-bg:light-dark(${bg},${darkBg});--sample:light-dark(${accent},${darkAccent})"><span class="theme-swatch" aria-hidden="true"></span>${name}</button>`).join('')}</div></section>`;
+  const ct=getCustomTheme();
+  return `<div class="gap"></div><section class="zone"><h3>Start page & Mobile</h3><div class="mob-set-grid" style="margin-top:12px"><div><div class="mob-form-col"><div class="mob-field"><label>Desktop start page</label><button type="button" id="set-desk-sp" class="mob-pick-btn" data-a="mob-pick-desk"><span class="mp-l">${ic(deskMeta[2])}<span>${esc(deskMeta[1])}</span></span>${ic('search').replace('class="svi"','class="svi mp-s"')}</button></div><div class="mob-field"><label>Mobile homepage</label><button type="button" id="set-mob-sp" class="mob-pick-btn" data-a="mob-pick-mob"><span class="mp-l">${ic(mobMeta[2])}<span>${esc(mobMeta[1])}</span></span>${ic('search').replace('class="svi"','class="svi mp-s"')}</button></div><div class="mob-field"><label>Mobile bottom bar (${mobNavList.length} of 5)</label><div class="mob-bar-pills">${mobNavList.map(k=>{const m=mobNavPool.find(x=>x[0]===k)||[k,k,'star'];return `<span class="mob-bar-pill">${ic(m[2])}<span>${esc(m[1])}</span>${mobNavList.length>2?`<button type="button" data-a="mob-nav-toggle" data-v="${k}" aria-label="Remove ${esc(m[1])}">✕</button>`:''}</span>`}).join('')}${mobNavList.length<5&&availMob.length?`<button type="button" id="set-mob-add" class="mob-add-btn" data-a="mob-pick-add">＋ Add tab…</button>`:''}</div></div></div><div class="mob-acts"><button type="button" class="btn" data-a="mob-save"${dirty?'':' disabled'}>Save</button><button type="button" class="btn alt" data-a="mob-default"${isDef?' disabled':''}>Default</button>${dirty?'<button type="button" class="btn alt" data-a="mob-nav-reset">Cancel</button>':''}${statusHtml}</div></div><div class="mob-prev-wrap"><div class="mob-prev-phone" aria-hidden="true"><div class="mob-prev-top"><span>9:41</span><span class="mob-prev-notch"></span><span>100%</span></div><div class="mob-prev-body"><div class="mob-prev-h">${ic(effMeta[2])}<span>${esc(effMeta[1])}</span></div>${liveBody}</div><div class="mob-prev-bar">${prevBar}</div></div><span class="mob-prev-cap">Live mobile preview</span></div></div></section><div class="gap"></div><section class="zone">
+    <div class="theme-hd"><h3>Theme</h3><div class="theme-seg" role="group" aria-label="Display mode">${THEME_MODES.map(mode=>`<button class="chip ${mode===themeMode?'on':''}" type="button" data-theme-mode="${mode}" aria-pressed="${mode===themeMode}">${mode[0].toUpperCase()+mode.slice(1)}</button>`).join('')}</div></div>
+    <p class="lbl" style="margin:0">Color palette</p>
+    <div class="theme-options">${Object.entries(THEMES).map(([id,[name,bg,accent,darkBg,darkAccent]])=>`<button type="button" class="theme-option" data-theme-choice="${id}" aria-pressed="${id===theme}" style="--sample-bg:light-dark(${bg},${darkBg});--sample:light-dark(${accent},${darkAccent})"><span class="theme-swatch" aria-hidden="true"></span><span>${name}</span></button>`).join('')}<button type="button" class="theme-option" data-theme-choice="custom" aria-pressed="${theme==='custom'}" style="--sample-bg:${ct.bg};--sample:${ct.accent}"><span class="theme-swatch" id="theme-custom-sw" aria-hidden="true"></span><span>Custom</span></button></div>
+    <div class="theme-custom-box">
+      <div class="theme-custom-hd"><b>Custom palette</b><button type="button" class="chip" data-a="theme-custom-reset" style="min-height:30px;padding:3px 10px;border-radius:9px;font-size:12px">Reset</button></div>
+      <div class="theme-custom-grid">
+        <label class="theme-pick"><input type="color" id="theme-pick-accent" value="${ct.accent}"><span><small>Accent color</small><code id="theme-pick-accent-hex">${ct.accent}</code></span></label>
+        <label class="theme-pick"><input type="color" id="theme-pick-bg" value="${ct.bg}"><span><small>Surface tint</small><code id="theme-pick-bg-hex">${ct.bg}</code></span></label>
+      </div>
+    </div>
+  </section>`;
 }
 applyTheme();
 let P,CFG,S,BY,quizSetId,separateQuiz=false,studyFiles;
@@ -29642,6 +29699,23 @@ const musicBarBgPct=()=>{const v=Number(ls.get('amlq-music-bar-bg-pct',50));retu
 const musicBarPct=()=>{const v=Number(ls.get('amlq-music-bar-pct',100));return Number.isFinite(v)?Math.max(20,Math.min(100,Math.round(v))):100};
 const fcfgSliderPct=(el)=>((Number(el.value)-Number(el.min||0))/Math.max(1,Number(el.max||100)-Number(el.min||0))*100).toFixed(1)+'%';
 document.addEventListener('input',event=>{
+  if(event.target.id==='theme-pick-accent'||event.target.id==='theme-pick-bg'){
+    const cur=getCustomTheme();
+    if(event.target.id==='theme-pick-accent')cur.accent=event.target.value;
+    else cur.bg=event.target.value;
+    ls.set(THEME_CUSTOM_KEY,cur);
+    ls.set(THEME_KEY,'custom');
+    applyTheme();
+    const ah=document.getElementById('theme-pick-accent-hex');if(ah)ah.textContent=cur.accent;
+    const bh=document.getElementById('theme-pick-bg-hex');if(bh)bh.textContent=cur.bg;
+    const cb=document.querySelector('[data-theme-choice="custom"]');
+    if(cb){
+      cb.style.setProperty('--sample',cur.accent);
+      cb.style.setProperty('--sample-bg',cur.bg);
+      document.querySelectorAll('[data-theme-choice]').forEach(b=>b.setAttribute('aria-pressed',String(b===cb)));
+    }
+    return;
+  }
   if(event.target.id==='music-bar-bg-pct'){
     ls.set('amlq-music-bar-bg-pct',Number(event.target.value));
     event.target.style.setProperty('--val',fcfgSliderPct(event.target));
@@ -33708,7 +33782,7 @@ function pageTrailBack(){
 app.addEventListener('click',e=>{
   if(String(window.getSelection())&&!e.target.closest('[data-a]'))return;
   const b=e.target.closest('button,[data-o],[data-qi]');if(!b)return;
-  if(b.dataset.themeChoice&&Object.hasOwn(THEMES,b.dataset.themeChoice)){
+  if(b.dataset.themeChoice&&(b.dataset.themeChoice==='custom'||Object.hasOwn(THEMES,b.dataset.themeChoice))){
     ls.set(THEME_MODE,document.documentElement.dataset.themeMode);ls.set(THEME_KEY,b.dataset.themeChoice);applyTheme();
     app.querySelectorAll('[data-theme-choice]').forEach(button=>button.setAttribute('aria-pressed',button===b));return;
   }
@@ -34206,6 +34280,10 @@ else if(action==='helper-copy-cmd'){navigator.clipboard?.writeText(`"${MUSIC_HEL
   else if(a==='note-new'){ntOpenEditModal()}
   else if(a==='note-open'){notePage();window.scrollTo(0,0)}
   else if(a==='km-pair'){kmOpenPairModal()}
+  else if(a==='theme-custom-reset'){
+    ls.set(THEME_CUSTOM_KEY,{accent:'#7c9cff',bg:'#0f1320'});
+    ls.set(THEME_KEY,'custom');applyTheme();settings();
+  }
   else if(a==='feat-cfg'){openFeatureConfigModal(b.dataset.v)}
   else if(a==='fsync-on'){ls.set('amlq-folder-sync-on',b.dataset.v==='1');settings()}
   else if(a==='fsync-ms'){ls.set('amlq-folder-sync-ms',Number(b.dataset.v)||86400000);settings()}
