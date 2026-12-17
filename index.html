@@ -2185,7 +2185,7 @@ body.kp-on #app-nav,body.kp-on #menufab,body.kp-on .chatfab,body.kp-on #musicfab
 .exp-wr li{display:flex;gap:7px;align-items:baseline}
 .exp-wr .ek{display:inline-grid;place-items:center;min-width:20px;height:20px;border-radius:6px;background:color-mix(in srgb,var(--bg) 65%,transparent);font-size:11.5px;font-weight:700;flex:none}
 .exp-wr .ey{font-size:11px;padding:1px 6px;border-radius:999px;background:color-mix(in srgb,var(--no) 28%,transparent);margin-left:4px;white-space:nowrap}.kp-dots::after{content:'';animation:kpd 1.2s steps(4) infinite}@keyframes kpd{0%{content:''}25%{content:'.'}50%{content:'..'}75%{content:'...'}}.kp-podium{display:flex;flex-direction:column;gap:6px;width:100%;max-width:360px}.kp-podium div{display:flex;justify-content:space-between;padding:10px 14px;border-radius:12px;background:var(--zone);border:1px solid var(--line)}.kp-podium .me{border-color:var(--co)}@media (prefers-reduced-motion:reduce){.kp-dots::after{animation:none;content:'…'}}.live-link{margin:0;font-weight:700;font-size:18px;color:var(--co);word-break:break-all}.live-big{margin:0 0 8px;font:700 40px/1 "JetBrains Mono",monospace;letter-spacing:6px}
-.fx-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px}.fx-head-l{min-width:0;flex:1;display:flex;align-items:center;gap:8px;flex-wrap:wrap}.fx-head-l h2{margin:0;font-size:22px;line-height:1.1}.fx-src-pill{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;font-size:11.5px;font-weight:600;border:1px solid var(--line);background:var(--zone);color:var(--mut)}.fx-src-pill.cloud{border-color:color-mix(in srgb,var(--co) 45%,var(--line));color:var(--co);background:color-mix(in srgb,var(--co) 10%,transparent)}.fx-src-pill.rw{border-color:color-mix(in srgb,var(--ok) 40%,var(--line));color:var(--ok);background:color-mix(in srgb,var(--ok) 10%,transparent)}
+.fx-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px}.fx-head-l{min-width:0;flex:1;display:flex;align-items:center;gap:8px;flex-wrap:wrap}.fx-head-l h2{margin:0;font-size:22px;line-height:1.1}.fx-src-pill{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;font-size:11.5px;font-weight:600;border:1px solid var(--line);background:var(--zone);color:var(--mut);white-space:nowrap;max-width:160px;overflow:hidden;text-overflow:ellipsis}.fx-src-pill.cloud{border-color:color-mix(in srgb,var(--co) 45%,var(--line));color:var(--co);background:color-mix(in srgb,var(--co) 10%,transparent)}.fx-src-pill.rw{border-color:color-mix(in srgb,var(--ok) 40%,var(--line));color:var(--ok);background:color-mix(in srgb,var(--ok) 10%,transparent)}
 .fx-head-r{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.fx-hbtn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:34px;min-height:34px;padding:0 11px;border-radius:10px;border:1px solid var(--line);background:var(--zone);color:var(--ink);font:inherit;font-size:12.5px;font-weight:600;line-height:1;cursor:pointer;transition:background .15s,border-color .15s,color .15s}.fx-hbtn:hover{border-color:var(--co);background:color-mix(in srgb,var(--co) 10%,var(--zone))}.fx-hbtn.pri{background:var(--co);color:var(--coi);border-color:var(--co)}.fx-hbtn.pri:hover{filter:brightness(1.06)}.fx-hbtn.ico{padding:0;width:34px;flex:none}.fx-hbtn:disabled{opacity:.5;cursor:not-allowed}
 .fx-hbtn svg,.fx-sbtn svg,.fx-vbtn svg,.fx-ic svg,.fx-qic svg{display:block;flex:none;margin:0}
 .wrap:has(.fx-wrap){max-width:100%;padding:14px 18px 18px}
@@ -2223,7 +2223,7 @@ body.fx-focus .wrap,body.fx-focus .study-layout{margin-left:0!important;max-widt
 .fx-empty{text-align:center;padding:34px 16px;display:grid;gap:8px;justify-items:center}.fx-empty p{margin:0;color:var(--mut);font-size:13.5px;max-width:340px}
 .fx-recents{display:grid;gap:2px}.fx-rrow{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border-radius:9px;border:1px solid transparent;background:transparent;color:var(--ink);font:inherit;font-size:13px;text-align:left;cursor:pointer;width:100%}.fx-rrow:hover{background:color-mix(in srgb,var(--zone) 70%,var(--co) 12%);border-color:var(--line)}
 .fx-mob-only{display:none}.fx-desk-only{display:inline-flex}.fx-desk-card{padding:24px 18px;text-align:center;border:1px dashed var(--line);border-radius:12px;display:grid;gap:8px;justify-items:center}
-@media(max-width:760px){.fx-wrap{grid-template-columns:1fr}.fx-mob-only{display:inline-flex}.fx-menu .fx-mob-only{display:flex}.fx-desk-only{display:none!important}.fx-side{position:static;height:auto;max-height:52vh}.fx-main{height:auto;max-height:none;min-height:360px}.fx-frame{min-height:66vh;height:66vh}.fx-wrap.mob-hide .fx-side{display:none}.fx-frame{height:68vh}.fx-split{grid-template-columns:1fr}.fx-iacts{display:flex}.fx-vbar{gap:6px}.fx-ta{min-height:320px}.fx-view{padding:12px}}
+@media(max-width:760px){.wrap:has(.fx-wrap){padding:10px 12px 92px!important}.fx-head{gap:8px;margin-bottom:8px;flex-wrap:nowrap}.fx-head-l{gap:6px;flex-wrap:nowrap;overflow:hidden}.fx-head-l h2{font-size:19px}.fx-head-r{gap:5px;flex-wrap:nowrap;flex:none}.fx-wrap{grid-template-columns:1fr}.fx-mob-only{display:inline-flex}.fx-menu .fx-mob-only{display:flex}.fx-desk-only{display:none!important}.fx-side{position:static;height:calc(100dvh - 156px);max-height:none}.fx-main{height:auto;max-height:none;min-height:calc(100dvh - 156px)}.fx-wrap:not(.mob-hide) .fx-main{display:none}.fx-wrap.mob-hide .fx-side{display:none}.fx-frame{min-height:68vh;height:68vh}.fx-split{grid-template-columns:1fr}.fx-iacts{display:flex}.fx-vbar{gap:6px;padding-bottom:8px}.fx-ta{min-height:320px}.fx-view{padding:12px 12px 28px}}
 pre.lil-code .ln{display:block;min-height:1.3em}pre.lil-code{width:100%;box-sizing:border-box}pre.lil-code .ln{width:max-content;min-width:100%;box-sizing:border-box}pre.lil-code .hl{background:rgba(255,204,64,.2);box-shadow:inset 3px 0 0 #ffcc40;border-radius:4px;padding:1px 8px;margin:2px 0;font-weight:600}
 pre.lil-code .tk{color:#c9a0ff}pre.lil-code .ts{color:#a8e07a}pre.lil-code .tn{color:#ffad7a}pre.lil-code .tc{color:#8b98b8}
 /* desktop: keep a whole question on one screen */
@@ -28144,7 +28144,8 @@ function fxTabsHTML(){
 function fxHomeHTML(){
   const isCloud=FX.src?.kind==='cloud';
   const recents=FX.recent.filter(p=>FX.allItems.some(it=>it.path===p)||FX.cloudNotes.has(p)||FX.pins.has(p)).slice(0,10);
-  const summary=`${FX.allItems.length} item${FX.allItems.length===1?'':'s'}${FX.cloudNotes.size?` · ${FX.cloudNotes.size} synced`:''}${FX.pins.size?` · ${FX.pins.size} pinned`:''}`;
+  const total=FX.allItems.length||(FX.cloudNotes.size+FX.pins.size);
+  const summary=`${total} item${total===1?'':'s'}${FX.cloudNotes.size?` · ${FX.cloudNotes.size} synced`:''}${FX.pins.size?` · ${FX.pins.size} pinned`:''}`;
   if(recents.length){
     return `<div class="fx-home has-rec">
       <div class="fx-sec-lbl" style="padding:0 4px"><span>Recent</span><span style="font-weight:500;text-transform:none;letter-spacing:0">${esc(summary)}</span></div>
@@ -28169,14 +28170,14 @@ function fxDraw(){
   const head=`<div class="fx-head">
     <div class="fx-head-l">
       ${FX.src?`<button type="button" class="fx-hbtn ico fx-desk-only" data-a="fx-toggle-side" title="${FX.sideOff?'Show file sidebar':'Hide file sidebar'}" aria-label="${FX.sideOff?'Show file sidebar':'Hide file sidebar'}">${ic(FX.sideOff?'chevr':'chevl')}</button>
-      <button type="button" class="fx-hbtn fx-mob-only" data-a="fx-toggle-mob" title="Show or hide file list">${ic('folder')}<span>${FX.mobHide?'Files':'Hide'}</span></button>`:''}
+      ${FX.mobHide?`<button type="button" class="fx-hbtn fx-mob-only" data-a="fx-toggle-mob" title="Back to files">${ic('chevl')}<span>Files</span></button>`:''}`:''}
       <h2>Files</h2>${pill}
-      ${FX.msg?`<span class="mut" role="status" style="font-size:12.5px">${esc(FX.msg)}</span>`:''}
+      ${FX.msg?`<span class="mut fx-desk-only" role="status" style="font-size:12.5px">${esc(FX.msg)}</span>`:''}
     </div>
     <div class="fx-head-r">
-      ${FX.src?`${obsCloudReady()?`<button type="button" class="fx-hbtn" data-a="fx-sync"${FX.busy?' disabled':''} title="Sync Markdown notes, images & mobile folder index">${ic('refresh')}<span>${isLocal?'Sync':'Refresh'}</span></button>`:''}
+      ${FX.src?`${obsCloudReady()?`<button type="button" class="fx-hbtn" data-a="fx-sync"${FX.busy?' disabled':''} title="Sync Markdown notes, images & mobile folder index">${ic('refresh')}<span class="fx-desk-only">${isLocal?'Sync':'Refresh'}</span></button>`:''}
       <button type="button" class="fx-hbtn pri" data-a="fx-new-note" title="Create note, file, or folder">${ic('plus')}<span>New</span></button>`:''}
-      ${can?`<button type="button" class="fx-hbtn" data-a="fx-pick">${FX.src&&isLocal?'Change folder':'Link folder'}</button>`:''}
+      ${can?`<button type="button" class="fx-hbtn fx-desk-only" data-a="fx-pick">${FX.src&&isLocal?'Change folder':'Link folder'}</button>`:''}
     </div>
   </div>`;
   if(!FX.src){
@@ -28206,7 +28207,7 @@ function fxDraw(){
           <button type="button" class="fx-sbtn" data-a="fx-upload" title="Upload files">${ic('inbox')} Upload</button>`:'<span class="mut" style="font-size:11.5px;padding-left:2px">Cloud Vault</span>'}
         </div>
         <div class="fx-stools-g">
-          <button type="button" class="fx-sbtn ico" data-a="fx-refresh" title="Reload">${ic('refresh')}</button>
+          ${isLocal?`<button type="button" class="fx-sbtn ico" data-a="fx-refresh" title="Reload">${ic('refresh')}</button>`:''}
           <button type="button" class="fx-sbtn ico" data-a="fx-col-all" title="Collapse all">⊟</button>
         </div>
       </div>
@@ -28362,7 +28363,7 @@ async function fxShow(path,scroll=true){
     </div>`;
   };
   box.innerHTML=vbar()+'<p class="mut">Opening…</p>';
-  if(scroll&&innerWidth<760){FX.mobHide=true;document.querySelector('.fx-wrap')?.classList.add('mob-hide');box.scrollIntoView({behavior:'smooth',block:'start'})}
+  if(scroll&&innerWidth<760){FX.mobHide=true;fxDraw();return}
   let f;
   try{f=await FX.src.file(path)}catch(e){
     if(e?.code==='desktop-only'){
