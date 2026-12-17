@@ -1004,6 +1004,21 @@ body.chat-open #menufab:not(.open){z-index:40}
 #music-panel.music-pinned .mbtn{transition:transform .16s cubic-bezier(.22,1,.36,1),background .16s ease}
 #music-panel.music-pinned .mbtn:hover:not(:disabled){transform:scale(1.08)}
 #music-panel.music-pinned .mbtn:active:not(:disabled){transform:scale(.92)}
+@keyframes music-spin{to{transform:rotate(360deg)}}
+@keyframes music-eq-bar{0%,100%{transform:scaleY(.28)}50%{transform:scaleY(1)}}
+@keyframes music-glow{0%,100%{box-shadow:0 14px 36px rgba(0,0,0,.42),0 0 14px color-mix(in srgb,var(--co) 16%,transparent)}50%{box-shadow:0 14px 36px rgba(0,0,0,.42),0 0 26px color-mix(in srgb,var(--co) 34%,transparent)}}
+#music-panel.music-pinned.is-playing{animation:music-glow 2.8s ease-in-out infinite}
+#music-panel.music-pinned .music-art{animation:music-spin 12s linear infinite;animation-play-state:paused}
+#music-panel.music-pinned.is-playing .music-art{animation-play-state:running;box-shadow:0 0 0 2px color-mix(in srgb,var(--co) 60%,transparent)}
+.music-eq{display:none;align-items:flex-end;gap:2.5px;height:14px;flex:none}
+#music-panel.music-pinned .music-eq{display:inline-flex}
+.music-eq i{display:block;width:2.5px;height:100%;border-radius:99px;background:var(--co);transform-origin:bottom;transform:scaleY(.28);opacity:.55;transition:opacity .2s}
+#music-panel.music-pinned.is-playing .music-eq i{opacity:1;animation:music-eq-bar .9s ease-in-out infinite}
+#music-panel.music-pinned.is-playing .music-eq i:nth-child(1){animation-duration:.78s;animation-delay:0s}
+#music-panel.music-pinned.is-playing .music-eq i:nth-child(2){animation-duration:.62s;animation-delay:.18s}
+#music-panel.music-pinned.is-playing .music-eq i:nth-child(3){animation-duration:.86s;animation-delay:.32s}
+#music-panel.music-pinned.is-playing .music-eq i:nth-child(4){animation-duration:.7s;animation-delay:.12s}
+@media(prefers-reduced-motion:reduce){#music-panel.music-pinned.is-playing,#music-panel.music-pinned .music-art,#music-panel.music-pinned.is-playing .music-eq i{animation:none!important}}
 #music-panel.music-pinned #music-video{position:fixed;right:0;bottom:0;left:auto;top:auto;width:200px;height:112px;opacity:.001;pointer-events:none;z-index:-1;margin:0;padding:0;overflow:hidden}
 .musicpanel .zone{padding:12px}
 .musicpanel h3{font-size:16px}
@@ -28952,6 +28967,8 @@ function updateMusicControls(){
   document.getElementById('mini-play').textContent=running?'Pause':'Play';
   document.getElementById('mini-next').disabled=!next&&!musicPlaylistCanStep(1);
   if(!MUSICOPEN)return;
+  const panelEl=document.getElementById('music-panel');
+  if(panelEl)panelEl.classList.toggle('is-playing',laptopMode()?!!extTrack()?.playing:!!running);
   const now=document.getElementById('music-current');
   if(!now)return;
   const compactTitle=document.getElementById('music-compact-title');
@@ -29641,6 +29658,7 @@ function musicPanel(){
     panel.setAttribute('role','dialog');panel.setAttribute('aria-label','Music');
     panel.innerHTML=`<header class="calculator-head">
       <div class="music-cover-slot"></div>
+      <span class="music-eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
       <h2 id="music-title"><span class="music-panel-title">Music</span><span class="music-compact-title" id="music-compact-title">Music</span></h2>
       <div class="music-controls-slot"></div>
       <div class="tool-header-actions">
