@@ -36,7 +36,7 @@ TIMEOUT = 15
 PAGE_BYTES = 2 * 1024 ** 2
 METADATA_BYTES = 512 * 1024
 MP4_TYPES = {'mp4', 'mov', 'm4v'}
-LOOKUP_ENDPOINTS = {'/probe', '/details', '/site-page'}
+LOOKUP_ENDPOINTS = {'/probe', '/details', '/site-page', '/library-clip'}
 TICKET_SECONDS = 600
 MAX_TICKETS = 48
 IPV6_TRANSLATION = tuple(map(ipaddress.ip_network, ('64:ff9b::/96', '64:ff9b:1::/48')))
@@ -401,6 +401,201 @@ def merge_tracks(file, folder, policy, ffmpeg):
     return output
 
 
+CLIP_INPUT_BYTES = 48 * 1024 ** 2
+CLIP_OUTPUT_BYTES = 10 * 1024 ** 2
+CLIP_PAGE_HOSTS = {'www.eporner.com', 'hentaicity.com', 'www.hentaicity.com'}
+CLIP_HLS_HOST = 'hls.hentaicity.com'
+
+
+def clip_playlist(url, policy):
+    connection, response, final = open_source(url, policy, {}, timeout=6)
+    try:
+        content = read_bounded(response, 1024 ** 2 + 1, 6)
+    finally:
+        connection.close()
+    if (urlsplit(final).hostname != CLIP_HLS_HOST or len(content) > 1024 ** 2
+            or not content.startswith(b'#EXTM3U')):
+        raise SourceError('The source did not return a usable playlist.')
+    return content.decode('utf-8', errors='replace').splitlines(), final
+
+
+def clip_hls_url(base, path, extension):
+    url = urljoin(base, path.strip())
+    address = urlsplit(url)
+    if address.hostname != CLIP_HLS_HOST or not address.path.endswith(extension):
+        raise SourceError('The source uses an unsupported clip format.')
+    return url
+
+
+def stage_hls_clip(url, policy, output, seconds, deadline):
+    page = read_site_page(url, policy)
+    match = re.search(r'\bfile:\s*("(?:[^"\\]|\\.)*")', page['html'])
+    if not match:
+        raise SourceError('The saved page does not publish a video playlist.')
+    playlist, base = clip_playlist(clip_hls_url(page['url'], json.loads(match[1]), '.m3u8'), policy)
+    variants = []
+    for index, line in enumerate(playlist[:-1]):
+        if line.startswith('#EXT-X-STREAM-INF:') and not re.search(r'[,\s]AUDIO=', line):
+            rate = re.search(r'\bBANDWIDTH=(\d+)', line)
+            if rate:
+                variants.append((int(rate[1]), clip_hls_url(base, playlist[index + 1], '.m3u8')))
+    if variants:
+        playlist, base = clip_playlist(min(variants)[1], policy)
+    if '#EXT-X-ENDLIST' not in playlist or any(
+            re.match(r'#EXT-X-(KEY|MAP|BYTERANGE|DISCONTINUITY)(:|$)', line) for line in playlist):
+        raise SourceError('The source uses an unsupported or protected playlist.')
+    segments = []
+    length = total = 0
+    for line in map(str.strip, playlist):
+        if line.startswith('#EXTINF:'):
+            length = float(line[8:].split(',')[0])
+        elif line and not line.startswith('#'):
+            if not positive_number(length):
+                raise SourceError('The playlist is missing clip durations.')
+            segments.append((total, length, clip_hls_url(base, line, '.ts')))
+            total += length
+            length = 0
+    if not segments:
+        raise SourceError('The source did not publish any media segments.')
+    start = secrets.randbelow(max(1, int((total - seconds) * 1000))) / 1000
+    first = None
+    remaining = CLIP_INPUT_BYTES
+    with output.open('wb') as target:
+        for offset, duration, source in segments:
+            if offset + duration <= start:
+                continue
+            if offset >= start + seconds + 1:
+                break
+            timeout = min(6, deadline - time.monotonic())
+            if timeout <= 0:
+                raise TimeoutError('Preparing the clip took too long.')
+            if first is None:
+                first = offset
+            connection, response, _ = open_source(source, policy, {}, timeout=timeout)
+            try:
+                part = read_bounded(response, remaining + 1, timeout)
+            finally:
+                connection.close()
+            if not part or len(part) > remaining:
+                raise SourceError('The hosted clip exceeded its media limit.')
+            target.write(part)
+            remaining -= len(part)
+    return start - first
+
+
+class ClipRange(QuietHandler):
+    """A loopback-only FFmpeg input for a single validated, byte-seekable MP4."""
+
+    def do_GET(self):
+        if self.path != '/source':
+            self.send_error(404)
+            return
+        server = self.server
+        match = re.fullmatch(r'bytes=(\d+)-(\d*)', self.headers.get('Range', 'bytes=0-'))
+        if not match:
+            self.send_error(416)
+            return
+        start = int(match[1])
+        end = min(start + CLIP_INPUT_BYTES - 1, int(match[2])) if match[2] else start + CLIP_INPUT_BYTES - 1
+        if end < start or end >= MAX_BYTES + CLIP_INPUT_BYTES:
+            self.send_error(416)
+            return
+        headers = {**server.file['headers'], 'Range': f'bytes={start}-{end}', 'Accept-Encoding': 'identity'}
+        try:
+            connection, response, _ = open_source(server.file['url'], server.policy, headers,
+                                                  accepted=(206,), timeout=6, attempts=3)
+        except (SourceError, OSError, http.client.HTTPException):
+            self.send_error(502)
+            return
+        try:
+            bounds = re.fullmatch(r'bytes (\d+)-(\d+)/(\d+)', response.getheader('Content-Range', ''))
+            if not bounds:
+                self.send_error(502)
+                return
+            actual, last, total = map(int, bounds.groups())
+            if actual != start or not actual <= last <= end or not last < total <= MAX_BYTES:
+                self.send_error(502)
+                return
+            count = last - start + 1
+            self.send_response(206)
+            self.send_header('Content-Type', 'video/mp4')
+            self.send_header('Content-Length', str(count))
+            self.send_header('Content-Range', f'bytes {start}-{last}/{total}')
+            self.end_headers()
+            while count and time.monotonic() < server.deadline:
+                with server.budget_lock:
+                    chunk_limit = min(count, server.remaining, 65536)
+                    server.remaining -= chunk_limit
+                if not chunk_limit:
+                    break
+                chunk = response.read1(chunk_limit)
+                with server.budget_lock:
+                    server.remaining += chunk_limit - len(chunk)
+                if not chunk:
+                    break
+                count -= len(chunk)
+                self.wfile.write(chunk)
+        except (OSError, http.client.HTTPException):
+            pass
+        finally:
+            connection.close()
+
+
+def render_clip(ffmpeg, args, seconds, output, deadline):
+    budget = deadline - time.monotonic()
+    if budget <= 0:
+        raise TimeoutError('Preparing the clip took too long.')
+    try:
+        subprocess.run(
+            [ffmpeg, '-nostdin', '-v', 'error', *args, '-t', str(seconds),
+             '-map', '0:v:0', '-map', '0:a:0?', '-vf', "scale=-2:min(360\\,ih)",
+             '-threads', '2', '-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p',
+             '-c:a', 'aac', '-movflags', '+faststart', '-fs', str(CLIP_OUTPUT_BYTES), str(output)],
+            check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=budget)
+    except subprocess.TimeoutExpired as exc:
+        raise TimeoutError('Preparing the clip took too long.') from exc
+    except subprocess.CalledProcessError as exc:
+        raise SourceError('The source did not supply playable footage for the clip.') from exc
+
+
+def prepare_library_clip(service, url, seconds, folder):
+    host = service.policy.address(url).hostname
+    if host not in CLIP_PAGE_HOSTS or not service.ffmpeg:
+        raise SourceError('This source is unavailable for hosted clips.')
+    if type(seconds) is not int or not 5 <= seconds <= 30:
+        raise ValueError
+    output = folder / 'clip.mp4'
+    deadline = time.monotonic() + 50
+    if host != 'www.eporner.com':
+        stream = folder / 'source.ts'
+        start = stage_hls_clip(url, service.policy, stream, seconds, deadline)
+        render_clip(service.ffmpeg, ['-protocol_whitelist', 'file', '-f', 'mpegts', '-i', str(stream),
+                                     '-ss', str(start)], seconds, output, deadline)
+    else:
+        info = inspect_video(url, service.proxy_port)
+        files = [file for file in direct_files(info, service.policy) if file['extension'] == 'mp4']
+        if not files:
+            raise SourceError('The source did not offer a downloadable MP4.')
+        file = min(files, key=lambda option: option.get('height', 720))
+        duration = info.get('duration')
+        start = secrets.randbelow(max(1, int((duration - seconds) * 1000))) / 1000 if positive_number(duration) else 0
+        with ThreadingHTTPServer(('127.0.0.1', 0), ClipRange) as source:
+            source.file, source.policy = file, service.policy
+            source.remaining, source.deadline = CLIP_INPUT_BYTES, deadline
+            source.budget_lock = threading.Lock()
+            threading.Thread(target=source.serve_forever, daemon=True).start()
+            try:
+                render_clip(service.ffmpeg, ['-ss', str(start), '-f', 'mov', '-enable_drefs', '0',
+                                             '-protocol_whitelist', 'http,tcp', '-http_proxy', '',
+                                             '-i', f'http://127.0.0.1:{source.server_port}/source'],
+                            seconds, output, deadline)
+            finally:
+                source.shutdown()
+    if not output.exists() or not 0 < output.stat().st_size <= CLIP_OUTPUT_BYTES:
+        raise SourceError('The hosted service could not produce a clip within the size limit.')
+    return output
+
+
 class DownloadApi(QuietHandler):
     protocol_version = 'HTTP/1.1'
 
@@ -452,6 +647,21 @@ class DownloadApi(QuietHandler):
             if not 0 < size <= 8192:
                 raise ValueError
             payload = json.loads(self.rfile.read(size))
+            if self.path == '/library-clip':
+                with tempfile.TemporaryDirectory() as folder:
+                    output = prepare_library_clip(self.server, payload['url'], payload['seconds'], Path(folder))
+                    self.send_response(200)
+                    self.cors()
+                    self.send_header('Content-Type', 'video/mp4')
+                    self.send_header('X-Content-Type-Options', 'nosniff')
+                    self.send_header('Cache-Control', 'no-store')
+                    self.send_header('Content-Length', str(output.stat().st_size))
+                    self.send_header('Connection', 'close')
+                    self.close_connection = True
+                    self.end_headers()
+                    with output.open('rb') as stream:
+                        shutil.copyfileobj(stream, self.wfile)
+                return
             if self.path == '/site-page':
                 self.send_json(200, read_site_page(payload['url'], self.server.policy))
                 return
@@ -511,7 +721,7 @@ class DownloadApi(QuietHandler):
 
     def do_GET(self):
         if self.path == '/health':
-            self.send_json(200, {'ready': True, 'liveWatchRelay': True})
+            self.send_json(200, {'ready': True, 'liveWatchRelay': True, 'libraryClips': bool(self.server.ffmpeg)})
             return
         path, _, query = self.path.partition('?')
         if stream_route(path):
