@@ -842,20 +842,20 @@ body:has(.mic-remote-shell) #app-nav{display:none!important}
 .tt-project-search{display:inline-flex!important;gap:7px!important;align-items:center}
 .tt-project-search .svi{margin:0!important;width:14px;height:14px;flex:none}
 #nt-reminder-time{background-image:none!important;appearance:auto!important;-webkit-appearance:menulist!important;padding-inline-end:12px!important}
-@media(min-width:601px) and (max-width:1020px) and (min-height:501px){
-  body:not(.nav-collapsed) .app-nav{--sbw:60px;width:60px!important}
-  body:not(.nav-collapsed):has(#app-nav:not([hidden])) .study-layout,body:not(.nav-collapsed):has(#app-nav:not([hidden])) .music-video{margin-left:60px!important}
-  body:not(.nav-collapsed) .app-nav .nav-inner{padding:12px 6px}
-  body:not(.nav-collapsed) .nav-brand{justify-content:center;padding:2px 0 10px}
-  body:not(.nav-collapsed) .nav-brand-name,body:not(.nav-collapsed) .nav-brand-acts,body:not(.nav-collapsed) .nav-destinations .nav-caret,body:not(.nav-collapsed) .nav-resize{display:none!important}
-  body:not(.nav-collapsed) .nav-brand-id{justify-content:center;flex:none}
-  body:not(.nav-collapsed) .nav-destinations{gap:4px;padding:2px 0}
-  body:not(.nav-collapsed) .nav-sub{display:flex!important;gap:3px;margin:2px 0 4px}
-  body:not(.nav-collapsed) .nav-destinations button{justify-content:center!important;padding:0!important;width:44px;min-height:40px;height:40px;margin:0 auto;border-radius:10px}
-  body:not(.nav-collapsed) .nav-destinations button>:not(.nav-ic){display:none!important}
-  body:not(.nav-collapsed) .nav-ic{margin:0!important;width:auto!important;display:inline-flex!important;align-items:center;justify-content:center}
-  body:not(.nav-collapsed) .nav-sub button{position:relative}
-  body:not(.nav-collapsed) .nav-sec-wrap{padding-bottom:4px;margin-bottom:4px;border-bottom:1px solid color-mix(in srgb,var(--line) 65%,transparent)}
+@media(min-width:601px) and (min-height:501px){
+  body.nav-rail:not(.nav-collapsed) .app-nav{--sbw:60px;width:60px!important}
+  body.nav-rail:not(.nav-collapsed):has(#app-nav:not([hidden])) .study-layout,body.nav-rail:not(.nav-collapsed):has(#app-nav:not([hidden])) .music-video{margin-left:60px!important}
+  body.nav-rail:not(.nav-collapsed) .app-nav .nav-inner{padding:12px 6px}
+  body.nav-rail:not(.nav-collapsed) .nav-brand{justify-content:center;padding:2px 0 10px}
+  body.nav-rail:not(.nav-collapsed) .nav-brand-name,body.nav-rail:not(.nav-collapsed) .nav-brand-acts,body.nav-rail:not(.nav-collapsed) .nav-destinations .nav-caret{display:none!important}
+  body.nav-rail:not(.nav-collapsed) .nav-brand-id{justify-content:center;flex:none}
+  body.nav-rail:not(.nav-collapsed) .nav-destinations{gap:4px;padding:2px 0;justify-items:center}
+  body.nav-rail:not(.nav-collapsed) .nav-sub{display:flex!important;align-items:center;gap:3px;margin:2px 0 4px}
+  body.nav-rail:not(.nav-collapsed) .nav-grp{justify-content:center}
+  body.nav-rail:not(.nav-collapsed) .nav-destinations button{display:inline-flex!important;align-items:center!important;justify-content:center!important;padding:0!important;width:44px!important;min-height:40px;height:40px;margin:0 auto;border-radius:10px;font-size:0!important;line-height:0!important;gap:0!important}
+  body.nav-rail:not(.nav-collapsed) .nav-destinations button>:not(.nav-ic){display:none!important}
+  body.nav-rail:not(.nav-collapsed) .nav-ic{margin:0!important;width:auto!important;font-size:17px!important;line-height:1!important;display:inline-flex!important;align-items:center!important;justify-content:center!important}
+  body.nav-rail:not(.nav-collapsed) .nav-sec-wrap{width:100%;padding-bottom:4px;margin-bottom:4px;border-bottom:1px solid color-mix(in srgb,var(--line) 65%,transparent)}
 }
 .nav-brand-name{min-width:0;overflow:hidden;text-overflow:ellipsis}
 .nav-collapse-btn{display:none}
@@ -34385,14 +34385,38 @@ const mobileNav=matchMedia('(max-width:600px), (max-width:960px) and (max-height
 mobileNav.addEventListener('change',()=>{if(typeof navRender==='function')navRender();updateNavigation();placeMenuLauncher()});
 /* hide / show the desktop sidebar; remembered across visits */
 (function(){
-  {const W='amlq-nav-w',root=document.documentElement,set=w=>{if(w)root.style.setProperty('--sbw-user',w+'px');else root.style.removeProperty('--sbw-user')};
-    const fit=()=>{const w=+ls.get(W,0);set(w?Math.max(150,Math.min(w,Math.round(innerWidth*0.4))):0)};fit();addEventListener('resize',fit);
+  {const W='amlq-nav-w',root=document.documentElement;
+    const set=w=>{
+      if(w==='rail'){document.body.classList.add('nav-rail');root.style.removeProperty('--sbw-user');return}
+      document.body.classList.remove('nav-rail');
+      if(w)root.style.setProperty('--sbw-user',w+'px');else root.style.removeProperty('--sbw-user');
+    };
+    let halfOverride=0;
+    const fit=()=>{
+      const half=innerWidth>=601&&innerWidth<=1020&&innerHeight>=501;
+      if(half){
+        if(halfOverride>=140)set(Math.min(halfOverride,Math.round(innerWidth*0.4)));
+        else set('rail');
+        return;
+      }
+      halfOverride=0;
+      const w=+ls.get(W,0);
+      if(w===-1)set('rail');
+      else set(w?Math.max(150,Math.min(w,Math.round(innerWidth*0.4))):0);
+    };
+    fit();addEventListener('resize',fit);
     const h=document.querySelector('.nav-resize');
     if(h){h.addEventListener('pointerdown',e=>{e.preventDefault();h.setPointerCapture(e.pointerId);h.classList.add('drag');
-      const mv=ev=>{const w=Math.max(150,Math.min(Math.round(ev.clientX),340,Math.round(innerWidth*0.4)));ls.set(W,w);set(w)};
+      const mv=ev=>{
+        const half=innerWidth>=601&&innerWidth<=1020&&innerHeight>=501;
+        if(ev.clientX<110){if(half)halfOverride=0;else ls.set(W,-1);set('rail');return}
+        const w=Math.max(150,Math.min(Math.round(ev.clientX),340,Math.round(innerWidth*0.4)));
+        if(half)halfOverride=w;else ls.set(W,w);
+        set(w);
+      };
       const up=()=>{h.classList.remove('drag');h.removeEventListener('pointermove',mv);h.removeEventListener('pointerup',up)};
       h.addEventListener('pointermove',mv);h.addEventListener('pointerup',up)});
-      h.addEventListener('dblclick',()=>{ls.set(W,0);set(0)})}}
+      h.addEventListener('dblclick',()=>{halfOverride=0;ls.set(W,0);fit()})}}
   const KEY='amlq-nav-collapsed',btn=()=>document.getElementById('nav-collapse');
   function apply(on){
     document.body.classList.toggle('nav-collapsed',on);
