@@ -22,6 +22,7 @@ from pathlib import Path
 from urllib.parse import quote, urljoin, urlsplit
 
 from anime_stream import AnimeStreams, stream_route
+from live_watch import LiveWatchRelay, MAX_REQUEST as LIVE_WATCH_MAX_REQUEST
 
 HOST_PATTERN = re.compile(r'[a-z0-9-]+(?:\.[a-z0-9-]+)+')
 ACCESS_KEY_PATTERN = re.compile(r'[A-Za-z0-9._~+/-]{32,}={0,2}')
@@ -422,7 +423,7 @@ class DownloadApi(QuietHandler):
 
     def do_OPTIONS(self):
         is_stream = stream_route(self.path.partition('?')[0])
-        if (not is_stream and self.path not in LOOKUP_ENDPOINTS) or self.headers.get('Origin') != self.server.origin:
+        if (not is_stream and self.path not in LOOKUP_ENDPOINTS and self.path != '/live-watch') or self.headers.get('Origin') != self.server.origin:
             self.send_json(403, {'error': 'This site is not configured to use the downloader.'})
             return
         self.send_response(204)
@@ -432,6 +433,9 @@ class DownloadApi(QuietHandler):
         self.end_headers()
 
     def do_POST(self):
+        if self.path == '/live-watch':
+            self.do_live_watch()
+            return
         if self.path not in LOOKUP_ENDPOINTS:
             self.send_json(404, {'error': 'Unknown downloader endpoint.'})
             return
@@ -480,9 +484,34 @@ class DownloadApi(QuietHandler):
         finally:
             self.server.probes.release()
 
+    def do_live_watch(self):
+        header = self.headers.get('Authorization', '').encode()
+        if self.headers.get('Origin') != self.server.origin or not header.startswith(b'Bearer '):
+            self.send_json(403, {'error': 'This site cannot use the relay.'})
+            return
+        if not self.server.live_slots.acquire(blocking=False):
+            self.send_json(429, {'error': 'The relay is busy. Try again shortly.'})
+            return
+        try:
+            size = int(self.headers.get('Content-Length', '0'))
+            if not 0 < size <= LIVE_WATCH_MAX_REQUEST:
+                raise ValueError
+            self.connection.settimeout(12)
+            payload = json.loads(self.rfile.read(size))
+            if not isinstance(payload, dict):
+                raise ValueError
+            self.send_json(*self.server.live_watch.handle(
+                payload, header[7:], hmac.compare_digest(header, self.server.authorization)))
+        except (ValueError, TypeError):
+            self.send_json(400, {'error': 'Invalid relay request.'})
+        except OSError:
+            pass
+        finally:
+            self.server.live_slots.release()
+
     def do_GET(self):
         if self.path == '/health':
-            self.send_json(200, {'ready': True})
+            self.send_json(200, {'ready': True, 'liveWatchRelay': True})
             return
         path, _, query = self.path.partition('?')
         if stream_route(path):
@@ -597,6 +626,8 @@ class Downloader(ThreadingHTTPServer):
         self.downloads = threading.BoundedSemaphore(2)
         self.tickets = {}
         self.ticket_lock = threading.Lock()
+        self.live_watch = LiveWatchRelay()
+        self.live_slots = threading.BoundedSemaphore(32)
 
     def issue(self, files, title):
         issued = []
