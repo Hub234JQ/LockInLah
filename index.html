@@ -35274,14 +35274,16 @@ function navRender(){
     const lblHTML=it=>NAV_ED.renId===it.id
       ?`<input class="nav-ren-in" id="nav-ren-in" type="text" aria-label="Name for ${esc(it.label)}" maxlength="24" value="${esc(it.label)}" data-ren-id="${esc(it.id)}">`
       :navRenameButton(it);
+    const navLocked=it=>!!it&&(it.id==='sec-project'||it.id==='sec-fun'||it.id==='p-profile'||['overview','fun','profile'].includes(it.page));
+    const delBtn=(it,kind)=>navLocked(it)?'':`<button type="button" class="nav-del" data-nav-del="${esc(it.id)}" title="Remove ${kind}" aria-label="Remove ${esc(it.label)}">✕</button>`;
     dest.innerHTML=items.map(it=>{
       if(it.type==='section'){
         return `<div class="nav-sec-wrap" data-nav-id="${esc(it.id)}" data-nav-sec="${esc(it.id)}" draggable="false">
-          <div class="nav-item-row" data-drop-id="${esc(it.id)}" data-drop-sec="${esc(it.id)}">${lblHTML(it)}<button type="button" class="nav-del" data-nav-del="${esc(it.id)}" title="Remove folder" aria-label="Remove ${esc(it.label)}">✕</button></div>
-          <div class="nav-sub" data-drop-sec="${esc(it.id)}" style="padding-left:10px;min-height:14px">${(it.items||[]).map(ch=>`<div class="nav-item-row" data-nav-id="${esc(ch.id)}" data-drop-id="${esc(ch.id)}" draggable="false">${lblHTML(ch)}<button type="button" class="nav-del" data-nav-del="${esc(ch.id)}" title="Remove page" aria-label="Remove ${esc(ch.label)}">✕</button></div>`).join('')||'<div class="mut" style="font-size:11.5px;padding:4px 8px">Drop pages into folder</div>'}</div>
+          <div class="nav-item-row" data-drop-id="${esc(it.id)}" data-drop-sec="${esc(it.id)}">${lblHTML(it)}${delBtn(it,'folder')}</div>
+          <div class="nav-sub" data-drop-sec="${esc(it.id)}" style="padding-left:10px;min-height:14px">${(it.items||[]).map(ch=>`<div class="nav-item-row" data-nav-id="${esc(ch.id)}" data-drop-id="${esc(ch.id)}" draggable="false">${lblHTML(ch)}${delBtn(ch,'page')}</div>`).join('')||'<div class="mut" style="font-size:11.5px;padding:4px 8px">Drop pages into folder</div>'}</div>
         </div>`;
       }
-      return `<div class="nav-item-row" data-nav-id="${esc(it.id)}" data-drop-id="${esc(it.id)}" draggable="false">${lblHTML(it)}<button type="button" class="nav-del" data-nav-del="${esc(it.id)}" title="Remove page" aria-label="Remove ${esc(it.label)}">✕</button></div>`;
+      return `<div class="nav-item-row" data-nav-id="${esc(it.id)}" data-drop-id="${esc(it.id)}" draggable="false">${lblHTML(it)}${delBtn(it,'page')}</div>`;
     }).join('');
   }
   let bar=document.getElementById('nav-edit-bar');
@@ -35333,7 +35335,7 @@ function navRender(){
         NAV_ED.renId=null;
         const row=ri.closest('.nav-item-row');
         ri.outerHTML=navRenameButton(item);
-        row.querySelector('[data-nav-del]').setAttribute('aria-label','Remove '+item.label);
+        row.querySelector('[data-nav-del]')?.setAttribute('aria-label','Remove '+item.label);
         navBindDrag(dest);
         if(focus)row.querySelector('[data-nav-ren]').focus();
       };
@@ -35559,7 +35561,11 @@ document.getElementById('app-nav').addEventListener('click',e=>{
     return;
   }
   if(button.dataset.navDel){
-    if(NAV_ED.on&&NAV_ED.draft){navFindAndRemove(NAV_ED.draft,button.dataset.navDel);navRender()}
+    if(NAV_ED.on&&NAV_ED.draft){
+      const t=navFindById(NAV_ED.draft,button.dataset.navDel);
+      const locked=!!t&&(t.id==='sec-project'||t.id==='sec-fun'||t.id==='p-profile'||['overview','fun','profile'].includes(t.page));
+      if(t&&!locked){navFindAndRemove(NAV_ED.draft,button.dataset.navDel);navRender()}
+    }
     return;
   }
   if(NAV_ED.on)return;
