@@ -18827,7 +18827,9 @@ async function awPrepareLibraryClip(row,seconds,limit,signal){
   const metadata=await bonusClipHasVideo(file,signal);
   const duration=metadata?.duration||clipDuration;
   if(!Number.isFinite(duration)||duration<=0)throw new Error('The browser could not read the clip duration.');
-  const clipLength=Math.min(seconds,duration);
+  const clipLength=Math.min(seconds,Math.floor(duration));
+  if(!clipLength)throw new Error('The source did not supply a full second of video.');
+  file=new File([file],`Clip ${crypto.randomUUID()}.${file.type==='video/webm'?'webm':'mp4'}`,{type:file.type});
   const clipStart=start===undefined?Math.random()*(duration-clipLength):Math.min(start,duration-clipLength);
   return {id:row.url,title:row.title,file,video:true,clipStart,clipLength};
 }
@@ -20771,6 +20773,7 @@ function receiveWatchSave(session,request){
 }
 let watchLive=null;
 const WATCH_RELAY_BLOCK=128*1024;
+const watchPacketLimit=channel=>channel.relay?WATCH_RELAY_BLOCK:WATCH_BLOCK;
 function watchRelayBase64(bytes){
   let str='';
   for(let i=0;i<bytes.length;i+=8192)str+=String.fromCharCode(...bytes.subarray(i,i+8192));
@@ -20945,6 +20948,13 @@ function watchLiveResetPeer(session){
 function watchLiveClose(session=watchLive,preserve=false){
   if(!session||watchLive!==session)return;
   watchLive=null;
+  if(session.dialog.open)session.dialog.close();
+  session.dialog.remove();
+  if(session.host){
+    const launcher=document.getElementById('watch-live-host');
+    launcher?.dispatchEvent(new Event('aw-live-state'));
+    if(launcher?.getClientRects().length)launcher.focus({preventScroll:true});
+  }
   clearTimeout(session.wakeTimer);clearTimeout(session.retryTimer);session.dragSignal?.abort();
   if(!session.host&&!preserve)watchResumeState(session.owner,null);
   if(!session.host&&session.joined&&session.ref)
@@ -20955,9 +20965,6 @@ function watchLiveClose(session=watchLive,preserve=false){
     clearTimeout(request.timer);request.reject(new Error('Watch room closed.'));
   }
   session.requests.clear();
-  if(session.dialog.open)session.dialog.close();
-  session.dialog.remove();
-  if(session.host)document.getElementById('watch-live-host')?.dispatchEvent(new Event('aw-live-state'));
 }
 function watchLiveFail(session,message){
   if(watchLive!==session)return;
@@ -21071,8 +21078,7 @@ function watchLiveDialog(host,resume){
   if(!host&&!resume)watchResumeState(session.owner,null);
   const requestClose=()=>{
     const connected=session.channel?.readyState==='open';
-    const message=host?'Stop sharing? Playback on your phone will end.':'Leave Live Watch? Playback will stop. You can reconnect while the laptop stays available.';
-    if(!connected||confirm(message)){
+    if(host||!connected||confirm('Leave Live Watch? Playback will stop. You can reconnect while the laptop stays available.')){
       watchLiveClose(session);
       if(!host&&VIEW==='bonus-quiz'&&SWF_TAB==='folder')smartWatchPage();
     }
@@ -21154,7 +21160,7 @@ function watchLiveAttach(session,channel){
         channel.send(JSON.stringify({fileUnavailable:request.id}));return;
       }
       const file=session.files[request.file];
-      if(!file||request.offset<0||request.length<1||request.length>(channel.relay?WATCH_RELAY_BLOCK:WATCH_BLOCK)||request.offset+request.length>file.size)return;
+      if(!file||request.offset<0||request.length<1||request.length>watchPacketLimit(channel)||request.offset+request.length>file.size)return;
       session.sending++;
       try{
         const read=source=>source.slice(request.offset,request.offset+request.length).arrayBuffer();
@@ -21222,7 +21228,7 @@ function watchLiveAttach(session,channel){
       else if(message?.build)session.onBuild?.(message.build);
       return;
     }
-    if(!(event.data instanceof ArrayBuffer)||event.data.byteLength<5||event.data.byteLength>WATCH_BLOCK+4)return;
+    if(!(event.data instanceof ArrayBuffer)||event.data.byteLength<5||event.data.byteLength>watchPacketLimit(channel)+4)return;
     const id=new DataView(event.data).getUint32(0),request=session.requests.get(id);
     if(!request)return;
     session.requests.delete(id);clearTimeout(request.timer);
@@ -22198,7 +22204,7 @@ async function refreshBonusPlay(){
   if(!owner||!panel)return;
   const status=panel.querySelector('#bonus-play-status'),play=panel.querySelector('[data-a="restricted-anime-bonus"]');
   try{
-    const saved=(await bonusClipStorage('readonly',store=>store.index('owner').getAll(owner))).filter(clip=>clip.video);
+    const saved=(await bonusClipStorage('readonly',store=>store.index('owner').getAll(owner))).filter(clip=>clip.video&&!clip.libraryCompilation);
     const library=await loadBonusFolders(owner);
     await scanBonusSources(library.entries.filter(entry=>entry.handle&&entry.files===null));
     if(!panel.isConnected||owner!==bonusQuizOwner())return;
@@ -22927,7 +22933,7 @@ async function startBonusQuiz(reuseSettings=null){
   bonusQuiz.pending=request;
   restrictedAnimePage();
   try{
-    const saved=(await bonusClipStorage('readonly',store=>store.index('owner').getAll(owner))).filter(clip=>clip.video);
+    const saved=(await bonusClipStorage('readonly',store=>store.index('owner').getAll(owner))).filter(clip=>clip.video&&!clip.libraryCompilation);
     const library=await loadBonusFolders(owner);
     const folders=library.entries.filter(entry=>!library.excluded.has(entry.id));
     await readWatchSources(folders);
@@ -23023,22 +23029,49 @@ function awBindSavedThumbnails(panel,owner,rows){
   for(const target of panel.querySelectorAll('[data-watch-thumbnail]'))observer.observe(target);
   return observer;
 }
-function saveWatchCompilation(run){
-  const rows=readWatchSaved(run.bonusOwner);
+async function saveWatchCompilation(run){
+  const owner=run.bonusOwner,rows=readWatchSaved(owner);
   const clips=run.rounds.map(clip=>[watchFileKey(watchClipDetails(clip)),clip.clipStart,clip.clipLength]);
   const status=app.querySelector('#bonus-save-status');
-  if(rows.some(row=>JSON.stringify(row.clips)===JSON.stringify(clips))){
+  const button=app.querySelector('[data-a="restricted-anime-compilation-save"]');
+  if(rows.some(row=>watchRecipeKey(row.clips)===watchRecipeKey(clips))){
     status.textContent='Already in Saved compilations.';return;
   }
+  if(button?.disabled)return;
+  if(button)button.disabled=true;
+  let stored=false;
   try{
+    if(run.libraryCompilation){
+      status.textContent='Saving clips on this device…';
+      await bonusClipStorage('readwrite',store=>{
+        run.rounds.forEach(({file,title},index)=>{
+          store.put({owner,id:'compilation:'+clips[index][0],title,file,video:true,libraryCompilation:true});
+        });
+      });
+      stored=true;
+    }
+    if(owner!==bonusQuizOwner())throw new Error('Account changed.');
     const row={at:Date.now(),duration:run.duration,clips,settings:run.settings};
-    writeWatchSaved(run.bonusOwner,[row,...rows]);
+    if(run.libraryCompilation)row.library=true;
+    writeWatchSaved(owner,[row,...readWatchSaved(owner)]);
     try{
-      const image=watchThumbnailFrame(bonusPlayer);
-      if(image)ls.set(watchSavedThumbnailKey(run.bonusOwner,row),image);
+      const image=bonusQuiz.run===run&&watchThumbnailFrame(bonusPlayer);
+      if(image)ls.set(watchSavedThumbnailKey(owner,row),image);
     }catch{}
-    status.textContent='Saved. Open Folder → Saved compilations to rewatch.';
-  }catch{status.textContent='Could not save the compilation. Check browser storage.'}
+    status.textContent=run.libraryCompilation
+      ?'Saved in Folder → Saved compilations. The clip files are stored on this device.'
+      :'Saved. Open Folder → Saved compilations to rewatch.';
+  }catch{
+    if(stored)await removeLibraryCompilationFiles(owner,clips).catch(()=>{});
+    status.textContent='Could not save the compilation. Check browser storage.';
+  }finally{if(button)button.disabled=false}
+}
+async function removeLibraryCompilationFiles(owner,clips){
+  const retained=new Set(readWatchSaved(owner).flatMap(row=>row.clips.map(([key])=>key)));
+  const unused=clips.filter(([key])=>!retained.has(key));
+  if(unused.length)await bonusClipStorage('readwrite',store=>{
+    for(const [key] of unused)store.delete([owner,'compilation:'+key]);
+  });
 }
 async function watchSavedSources(owner){
   const saved=await bonusClipStorage('readonly',store=>store.index('owner').getAll(owner));
@@ -23078,7 +23111,7 @@ async function openSavedWatch(owner,row){
     for(const [key,clipStart,clipLength] of row.clips){
       const source=byKey.get(key);
       if(!source){
-        if(window.RTCPeerConnection){watchLiveJoin('',true,null,row);return}
+        if(watchLiveOwner()){watchLiveJoin('',true,null,row);return}
         throw new Error('The original videos are on another device. Reconnect the source folder to play this compilation.');
       }
       rounds.push({...source,clipStart,clipLength,offset:duration});duration+=clipLength;
@@ -23110,7 +23143,7 @@ const BONUS_EXPORT_QUALITIES={
 function watchPlayerHTML(run){
   const library=run.libraryCompilation;
   return `<section id="bonus-compilation"><div class="row"><h3>${run.compilation?`Compilation <span class="mut">· ${musicTime(run.duration)}</span>`:'Video playlist'}</h3>
-      <div class="row">${run.compilation?`${library?'':'<button class="btn" type="button" data-a="restricted-anime-compilation-save">Save compilation</button>'}<button class="chip" type="button" data-a="restricted-anime-compilation-download">Download video</button>${library?'':'<button class="chip" type="button" data-a="restricted-anime-compilation-stream">Watch on your phone</button>'}`:''}
+      <div class="row">${run.compilation?`<button class="btn" type="button" data-a="restricted-anime-compilation-save">Save compilation</button><button class="chip" type="button" data-a="restricted-anime-compilation-download">Download video</button>${library?'':'<button class="chip" type="button" data-a="restricted-anime-compilation-stream">Watch on your phone</button>'}`:''}
       <button class="chip" data-a="restricted-anime-setup">${library?'Back to Library':'Back to setup'}</button></div></div>
     ${library?.skipped?`<p class="mut">${library.skipped} ${library.skipped===1?'source skipped':'sources skipped'}. The browser couldn’t prepare clips from them.</p>`:''}
     <p class="mut" id="bonus-save-status" role="status"></p><p class="mut" id="bonus-compile-export-status" role="status"></p>
@@ -23611,6 +23644,7 @@ function awRenderSavedCompilations(owner){
       const index=Number(button.dataset.watchRemove);
       writeWatchSaved(owner,rows.filter((_,i)=>i!==index),rows);
       ls.del(watchSavedThumbnailKey(owner,rows[index]));
+      if(rows[index].library)void removeLibraryCompilationFiles(owner,rows[index].clips).catch(()=>{});
       awRenderSavedCompilations(owner);
     }
     catch{app.querySelector('#watch-saved-status').textContent='Could not remove this compilation.'}
@@ -23993,7 +24027,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=187; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=188; // Keep in step with the app shell cache in sw.js.
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
 const UPD_AUTO_KEY='rq-auto-update-enabled';
 const updAutoOn=()=>ls.get(UPD_AUTO_KEY,false)===true;
