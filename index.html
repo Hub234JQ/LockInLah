@@ -3373,6 +3373,8 @@ body.mg-shell #app{animation:none;width:100%;margin-inline:auto!important;max-wi
 .mg-reader{position:fixed;inset:0;z-index:1200;display:flex;flex-direction:column;height:100dvh;background:#000;color:#fff;overscroll-behavior:contain;user-select:none}
 .mg-reader.bg-dark{background:#121318}
 .mg-reader.bg-white{background:#f5f5f5;color:#111}
+.mg-reader.bg-white .mg-r-end .mg-r-btn,.mg-reader.bg-white .mg-r-paged .mg-r-btn{background:rgba(15,20,35,.08);color:#111;border-color:rgba(15,20,35,.22)}
+.mg-reader.bg-white .mg-r-end .mg-r-btn:hover,.mg-reader.bg-white .mg-r-paged .mg-r-btn:hover{background:rgba(15,20,35,.16)}
 .mg-r-top{position:fixed;top:0;left:0;right:0;z-index:1210;display:flex;align-items:center;gap:8px;padding:calc(10px + env(safe-area-inset-top,0px)) 14px 12px;background:linear-gradient(to bottom,rgba(12,14,22,.94) 65%,rgba(12,14,22,0));color:#fff;transition:transform .2s ease,opacity .2s ease;touch-action:manipulation}
 .mg-r-bot{position:fixed;left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom,0px));max-width:680px;margin:0 auto;z-index:1210;display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:999px;background:rgba(20,22,32,.92);color:#fff;border:1px solid rgba(255,255,255,.14);box-shadow:0 12px 32px rgba(0,0,0,.5);backdrop-filter:blur(12px);transition:transform .2s ease,opacity .2s ease;touch-action:manipulation}
 .mg-reader.ui-hide .mg-r-top{transform:translateY(-100%);opacity:0;pointer-events:none}
@@ -14377,7 +14379,25 @@ function mgStepChapter(dir,resume=true){
   if(ni>=0&&ni<MG.chapters.length)mgOpenChapter(ni,resume);
 }
 function mgContinuousPages(chapter){
-  return chapter.pages.map((url,i)=>`<img src="${esc(mgSafeUrl(url))}" alt="Page ${i+1}" loading="${i===0?'eager':'lazy'}" referrerpolicy="no-referrer">`).join('');
+  return chapter.pages.map((url,i)=>`<img src="${esc(mgSafeUrl(url))}" alt="Page ${i+1}" loading="${i===0?'eager':'lazy'}" decoding="async" referrerpolicy="no-referrer" data-mg-adj-p="${i}" data-mg-alt="${esc(mgSafeUrl(chapter.altPages?.[i]||''))}">`).join('');
+}
+function mgBindAdjacentImgs(container,reader,chapter){
+  if(!container)return;
+  container.querySelectorAll('img[data-mg-adj-p]').forEach(im=>{
+    im.onerror=async()=>{
+      const alt=im.dataset.mgAlt;
+      if(alt&&im.dataset.mgTried!=='1'){im.dataset.mgTried='1';im.src=alt;return}
+      const page=Number(im.dataset.mgAdjP);
+      if(chapter?.src==='other'&&['primary','serial'].includes(chapter.format)&&!im.src.startsWith('blob:')&&im.dataset.mgTried!=='2'){
+        im.dataset.mgTried='2';
+        try{
+          const adjPages=reader.continuous?.get(MG.chapters.indexOf(chapter));
+          const url=await mgOtherReaderImage({...reader,ch:chapter,pages:adjPages?.pages||[]},page);
+          if(url&&MG.reader===reader&&im.isConnected){im.src=url;return}
+        }catch{}
+      }
+    };
+  });
 }
 async function mgPrepareContinuous(reader,chapter){
   const key=mgDlKey(reader.manga.id,chapter.id);
@@ -14510,10 +14530,13 @@ function mgRenderReader(){
       },{passive:false});
     }
     const start=sc.querySelector('[data-mg-ch-start]'),tail=sc.querySelector('[data-mg-adjacent="next"]');
+    const prevSec=sc.querySelector('[data-mg-adjacent="previous"]');
+    if(prevSec&&previous)mgBindAdjacentImgs(prevSec,r,MG.chapters[prevIdx]);
     const fillNext=pages=>{
       if(!pages?.pages?.length||!tail?.isConnected)return;
       tail.innerHTML=`<h3>${esc(mgChLabel(nextChapter))}</h3>${mgContinuousPages(pages)}`;
       tail.hidden=false;
+      mgBindAdjacentImgs(tail,r,nextChapter);
     };
     r.fillNext=fillNext;
     if(following)fillNext(following);
