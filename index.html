@@ -20985,9 +20985,17 @@ async function watchLiveCleanRooms(owner){
 function watchLiveQuotaError(error){
   return error?.code==='resource-exhausted'||error?.code==='firestore/resource-exhausted';
 }
-const WATCH_LIVE_QUOTA_NOTICE='Firebase has reached a usage limit for room setup. Try again after the quota resets.';
+const WATCH_LIVE_QUOTA_NOTICE='Firebase has reached a usage limit for room setup. If the daily quota is exhausted, try again after it resets.';
 function watchLiveStatus(session,message){
-  if(watchLive===session)session.status.textContent=message;
+  if(watchLive!==session)return;
+  session.status.textContent=message;
+  if(message!==WATCH_LIVE_QUOTA_NOTICE)return;
+  const usage=document.createElement('a');
+  usage.href=`https://console.firebase.google.com/project/${encodeURIComponent(FIREBASE.projectId)}/firestore/usage`;
+  usage.target='_blank';
+  usage.rel='noopener noreferrer';
+  usage.textContent='Check Firestore usage';
+  session.status.append(' ',usage);
 }
 function watchLiveResetPeer(session){
   clearTimeout(session.timer);clearTimeout(session.disconnectTimer);clearInterval(session.heartbeat);
