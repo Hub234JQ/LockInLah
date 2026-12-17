@@ -21447,6 +21447,10 @@ function watchLiveWatchRoom(session,peer){
         if(session.host&&!session.recoveredMissingRoom){
           session.recoveredMissingRoom=true;
           void watchLivePublish(session);
+        }else if(!session.host&&session.joined&&!session.makeResume&&session.laptopId&&
+          !document.hidden&&(session.resume?.reconnections||0)<2){
+          const reconnect=nextWatchReconnect({...session.resume,laptopId:session.laptopId});
+          watchLiveJoin('',true,reconnect,session.requestedCompilation);
         }else watchLiveFail(session,'This Watch room has ended.');
         return;
       }
@@ -23644,7 +23648,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=183; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=184; // Keep in step with the app shell cache in sw.js.
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
 const UPD_AUTO_KEY='rq-auto-update-enabled';
 const updAutoOn=()=>ls.get(UPD_AUTO_KEY,false)===true;
