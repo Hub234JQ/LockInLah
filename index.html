@@ -2182,8 +2182,35 @@ body.kp-on #app-nav,body.kp-on #menufab,body.kp-on .chatfab,body.kp-on #musicfab
 .exp-wr li{display:flex;gap:7px;align-items:baseline}
 .exp-wr .ek{display:inline-grid;place-items:center;min-width:20px;height:20px;border-radius:6px;background:color-mix(in srgb,var(--bg) 65%,transparent);font-size:11.5px;font-weight:700;flex:none}
 .exp-wr .ey{font-size:11px;padding:1px 6px;border-radius:999px;background:color-mix(in srgb,var(--no) 28%,transparent);margin-left:4px;white-space:nowrap}.kp-dots::after{content:'';animation:kpd 1.2s steps(4) infinite}@keyframes kpd{0%{content:''}25%{content:'.'}50%{content:'..'}75%{content:'...'}}.kp-podium{display:flex;flex-direction:column;gap:6px;width:100%;max-width:360px}.kp-podium div{display:flex;justify-content:space-between;padding:10px 14px;border-radius:12px;background:var(--zone);border:1px solid var(--line)}.kp-podium .me{border-color:var(--co)}@media (prefers-reduced-motion:reduce){.kp-dots::after{animation:none;content:'…'}}.live-link{margin:0;font-weight:700;font-size:18px;color:var(--co);word-break:break-all}.live-big{margin:0 0 8px;font:700 40px/1 "JetBrains Mono",monospace;letter-spacing:6px}
-.fx-wrap{display:grid;grid-template-columns:minmax(220px,300px) 1fr;gap:12px;align-items:start}.fx-side{position:sticky;top:10px;max-height:calc(100vh - 40px);display:flex;flex-direction:column;gap:8px;padding:10px}.fx-side input{min-height:36px;padding:6px 10px;border-radius:10px}.fx-tree{overflow:auto;min-height:0}.fx-row{display:flex;align-items:center;gap:6px;width:100%;min-height:32px;padding:4px 8px 4px calc(8px + var(--d)*14px);border:0;border-radius:8px;background:none;color:inherit;font:inherit;font-size:13.5px;text-align:left;cursor:pointer}.fx-row:hover{background:var(--zone)}.fx-row.on{background:var(--co);color:var(--coi)}.fx-car{width:10px;flex:none;color:var(--mut)}.fx-nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fx-view{min-width:0;padding:12px}.fx-vbar{display:flex;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap}.fx-vbar b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;flex:1}.fx-frame{width:100%;height:calc(100vh - 170px);min-height:420px;border:0;border-radius:10px;background:#fff}.fx-img{max-width:100%;border-radius:10px}.fx-code{margin:0;max-height:calc(100vh - 170px);overflow:auto;font-size:12.5px;line-height:1.45}.fx-ln{display:block;white-space:pre}.fx-ln i{display:inline-block;width:3.2em;margin-right:10px;color:var(--mut);font-style:normal;text-align:right;user-select:none}.fx-md{line-height:1.6}.fx-md h3,.fx-md h4,.fx-md h5{margin:14px 0 6px}.fx-md blockquote{margin:6px 0;padding:4px 12px;border-left:3px solid var(--line);color:var(--mut)}.fx-wl{color:var(--co)}.fx-slide{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:10px}.fx-slide p{margin:4px 0}.fx-slide img{max-width:100%;max-height:260px;margin-top:8px;border-radius:8px;display:block}.fx-sn{display:block;font-size:11.5px;color:var(--mut);margin-bottom:4px}.fx-view:fullscreen{overflow:auto;padding:14px;background:var(--bg,#111)}.fx-view:fullscreen .fx-frame,.fx-view:fullscreen .fx-code{height:calc(100vh - 80px);max-height:none}.fx-tbl{border-collapse:collapse;font-size:12.5px}.fx-tbl td{border:1px solid var(--line);padding:3px 8px;white-space:nowrap}
-@media(max-width:760px){.fx-wrap{grid-template-columns:1fr}.fx-side{position:static;max-height:45vh}.fx-frame{height:70vh}}
+.fx-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}.fx-head-l{min-width:0;flex:1}.fx-head-l h2{margin:0;display:flex;align-items:center;gap:8px;flex-wrap:wrap}.fx-src-pill{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;font-size:11.5px;font-weight:600;border:1px solid var(--line);background:var(--zone);color:var(--mut);vertical-align:middle}.fx-src-pill.cloud{border-color:color-mix(in srgb,var(--co) 45%,var(--line));color:var(--co);background:color-mix(in srgb,var(--co) 10%,transparent)}.fx-src-pill.rw{border-color:color-mix(in srgb,var(--ok) 45%,var(--line));color:var(--ok);background:color-mix(in srgb,var(--ok) 10%,transparent)}
+.fx-head-r{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.fx-hbtn{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 11px;border-radius:10px;border:1px solid var(--line);background:var(--zone);color:var(--ink);font:inherit;font-size:13px;font-weight:600;cursor:pointer;transition:background .15s,border-color .15s,color .15s}.fx-hbtn:hover{border-color:var(--co);background:color-mix(in srgb,var(--co) 10%,var(--zone))}.fx-hbtn.pri{background:var(--co);color:var(--coi);border-color:var(--co)}.fx-hbtn.pri:hover{filter:brightness(1.06)}.fx-hbtn.ico{padding:0;width:36px;justify-content:center}.fx-hbtn:disabled{opacity:.5;cursor:not-allowed}
+.fx-wrap{display:grid;grid-template-columns:minmax(240px,300px) 1fr;gap:12px;align-items:start;position:relative}.fx-wrap.side-off{grid-template-columns:1fr}.fx-wrap.side-off .fx-side{display:none}
+.fx-side{position:sticky;top:10px;max-height:calc(100vh - 36px);display:flex;flex-direction:column;gap:8px;padding:10px;transition:border-color .15s,box-shadow .15s}.fx-side.drag-over{border-color:var(--co);box-shadow:0 0 0 2px color-mix(in srgb,var(--co) 30%,transparent)}
+.fx-stools{display:flex;align-items:center;gap:4px;justify-content:space-between}.fx-stools-g{display:flex;align-items:center;gap:4px;flex-wrap:wrap}.fx-sbtn{display:inline-flex;align-items:center;justify-content:center;gap:4px;height:30px;padding:0 8px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--ink);font:inherit;font-size:12px;font-weight:600;cursor:pointer}.fx-sbtn:hover{border-color:var(--co);color:var(--co);background:color-mix(in srgb,var(--co) 10%,transparent)}.fx-sbtn.ico{width:30px;padding:0}
+.fx-qwrap{position:relative;display:flex;align-items:center}.fx-qwrap input{width:100%;min-height:36px;padding:6px 28px 6px 30px;border-radius:10px;font-size:13px}.fx-qwrap .fx-qic{position:absolute;left:9px;color:var(--mut);pointer-events:none;display:inline-flex}.fx-qwrap .fx-qclr{position:absolute;right:6px;border:0;background:none;color:var(--mut);cursor:pointer;width:22px;height:22px;border-radius:6px;display:grid;place-items:center;font-size:12px}.fx-qwrap .fx-qclr:hover{color:var(--ink);background:var(--zone)}
+.fx-chips{display:flex;gap:4px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}.fx-chips::-webkit-scrollbar{display:none}.fx-chip{flex:none;height:26px;padding:0 9px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--mut);font:inherit;font-size:11.5px;font-weight:600;cursor:pointer}.fx-chip:hover{color:var(--ink);border-color:var(--co)}.fx-chip.on{background:var(--co);color:var(--coi);border-color:var(--co)}
+.fx-tree{overflow:auto;min-height:120px;flex:1;padding-right:2px}.fx-sec-lbl{font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);padding:6px 8px 3px;display:flex;align-items:center;justify-content:space-between}
+.fx-item{position:relative;display:flex;align-items:center;border-radius:8px}.fx-item:hover{background:color-mix(in srgb,var(--zone) 85%,var(--co) 15%)}.fx-item.on{background:var(--co);color:var(--coi)}.fx-item.drag-over{outline:2px dashed var(--co);background:color-mix(in srgb,var(--co) 14%,transparent)}
+.fx-row{display:flex;align-items:center;gap:6px;flex:1;min-width:0;min-height:32px;padding:4px 6px 4px calc(6px + var(--d)*14px);border:0;border-radius:8px;background:none;color:inherit;font:inherit;font-size:13px;text-align:left;cursor:pointer}.fx-car{width:11px;flex:none;color:var(--mut);font-size:11px;text-align:center}.fx-item.on .fx-car,.fx-item.on .fx-dot{color:inherit}.fx-nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0}.fx-subp{font-size:11px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}.fx-item.on .fx-subp{color:var(--coi);opacity:.85}
+.fx-dot{width:6px;height:6px;border-radius:50%;flex:none}.fx-dot.cloud{background:#3fb950}.fx-dot.pin{background:#a78bfa}.fx-dot.pend{background:#f59e0b}.fx-dot.desk{background:var(--mut);opacity:.45}
+.fx-iacts{display:none;align-items:center;gap:2px;padding-right:4px;flex:none}.fx-item:hover .fx-iacts,.fx-item:focus-within .fx-iacts,.fx-item.on .fx-iacts{display:flex}.fx-ia{width:24px;height:24px;border:0;border-radius:6px;background:transparent;color:inherit;cursor:pointer;display:grid;place-items:center;opacity:.8;font-size:12px}.fx-ia:hover{opacity:1;background:rgba(127,127,127,.22)}.fx-ia.del:hover{color:#ff6b6b}
+.fx-main{min-width:0;display:flex;flex-direction:column;gap:0;padding:0;overflow:hidden}
+.fx-tabs{display:flex;align-items:center;gap:2px;padding:6px 8px 0;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none;background:color-mix(in srgb,var(--bg) 45%,var(--zone))}.fx-tabs::-webkit-scrollbar{display:none}
+.fx-tab{display:inline-flex;align-items:center;gap:6px;max-width:190px;height:32px;padding:0 8px 0 10px;border:1px solid transparent;border-bottom:0;border-radius:8px 8px 0 0;background:transparent;color:var(--mut);font:inherit;font-size:12.5px;cursor:pointer;flex:none}.fx-tab:hover{color:var(--ink);background:color-mix(in srgb,var(--zone) 70%,transparent)}.fx-tab.on{background:var(--zone);color:var(--ink);border-color:var(--line);font-weight:600;margin-bottom:-1px;padding-bottom:1px}.fx-tab-nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fx-tab-x{border:0;background:none;color:inherit;opacity:.6;cursor:pointer;width:18px;height:18px;border-radius:5px;display:grid;place-content:center;font-size:11px;padding:0;flex:none}.fx-tab-x:hover{opacity:1;background:rgba(127,127,127,.2)}.fx-tab-dirty{width:6px;height:6px;border-radius:50%;background:var(--co);flex:none}
+.fx-view{min-width:0;padding:14px;display:flex;flex-direction:column;gap:10px}
+.fx-vbar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding-bottom:10px;border-bottom:1px solid var(--line)}
+.fx-vbar-l{display:flex;align-items:center;gap:6px;min-width:0;flex:1;flex-wrap:wrap}.fx-vbar-r{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.fx-crumb{display:flex;align-items:center;gap:4px;font-size:12.5px;color:var(--mut);flex-wrap:wrap;min-width:0}.fx-crumb button{border:0;background:none;color:var(--mut);font:inherit;padding:2px 5px;border-radius:6px;cursor:pointer}.fx-crumb button:hover{color:var(--ink);background:var(--zone)}.fx-crumb b{color:var(--ink);font-size:13.5px;word-break:break-word}
+.fx-vbtn{display:inline-flex;align-items:center;gap:5px;height:32px;padding:0 9px;border-radius:9px;border:1px solid var(--line);background:transparent;color:var(--ink);font:inherit;font-size:12.5px;font-weight:600;cursor:pointer}.fx-vbtn:hover{border-color:var(--co);color:var(--co)}.fx-vbtn.ico{width:32px;padding:0;justify-content:center}.fx-vbtn.on{background:color-mix(in srgb,var(--co) 16%,transparent);border-color:var(--co);color:var(--co)}.fx-vbtn.pri{background:var(--co);color:var(--coi);border-color:var(--co)}.fx-vbtn.del:hover{border-color:var(--no);color:var(--no)}
+.fx-tb{display:flex;align-items:center;gap:4px;flex-wrap:wrap;padding:6px 8px;border:1px solid var(--line);border-radius:10px;background:color-mix(in srgb,var(--bg) 50%,var(--zone))}.fx-tb button{height:28px;min-width:28px;padding:0 8px;border:0;border-radius:7px;background:transparent;color:var(--ink);font:inherit;font-size:12px;font-weight:600;cursor:pointer}.fx-tb button:hover{background:color-mix(in srgb,var(--co) 16%,transparent);color:var(--co)}.fx-tb-sep{width:1px;height:16px;background:var(--line);margin:0 2px}.fx-tb-stat{margin-left:auto;font-size:11.5px;color:var(--mut)}
+.fx-split{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:stretch}.fx-split .fx-ta,.fx-split .fx-split-pv{min-height:460px;max-height:calc(100vh - 280px);overflow:auto}
+.fx-ta{width:100%;min-height:460px;padding:12px 14px;border-radius:10px;border:1px solid var(--line);background:color-mix(in srgb,var(--bg) 75%,var(--zone));color:var(--ink);font-family:"JetBrains Mono",monospace;font-size:13px;line-height:1.55;resize:vertical;box-sizing:border-box;tab-size:2}.fx-ta:focus{outline:none;border-color:var(--co)}
+.fx-split-pv{padding:12px 14px;border-radius:10px;border:1px solid var(--line);background:color-mix(in srgb,var(--bg) 45%,var(--zone))}
+.fx-frame{width:100%;height:calc(100vh - 210px);min-height:440px;border:0;border-radius:10px;background:#fff}.fx-img{max-width:100%;max-height:75vh;border-radius:10px;display:block;margin:0 auto}.fx-code{margin:0;max-height:calc(100vh - 210px);overflow:auto;font-size:12.5px;line-height:1.48;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:color-mix(in srgb,var(--bg) 75%,var(--zone))}.fx-ln{display:block;white-space:pre}.fx-ln i{display:inline-block;width:3.2em;margin-right:10px;color:var(--mut);font-style:normal;text-align:right;user-select:none}.fx-md{line-height:1.65}.fx-md h3,.fx-md h4,.fx-md h5{margin:14px 0 6px}.fx-md blockquote{margin:6px 0;padding:4px 12px;border-left:3px solid var(--line);color:var(--mut)}.fx-wl{color:var(--co);cursor:pointer;text-decoration:underline;text-underline-offset:2px}.fx-slide{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:10px}.fx-slide p{margin:4px 0}.fx-slide img{max-width:100%;max-height:260px;margin-top:8px;border-radius:8px;display:block}.fx-sn{display:block;font-size:11.5px;color:var(--mut);margin-bottom:4px}.fx-sheets{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}.fx-view:fullscreen{overflow:auto;padding:14px;background:var(--bg,#111)}.fx-view:fullscreen .fx-frame,.fx-view:fullscreen .fx-code{height:calc(100vh - 90px);max-height:none}.fx-tbl{border-collapse:collapse;font-size:12.5px}.fx-tbl td{border:1px solid var(--line);padding:4px 9px;white-space:nowrap}
+.fx-home{display:grid;gap:14px;padding:6px 2px}.fx-hgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}.fx-hcard{display:flex;flex-direction:column;gap:4px;padding:13px 14px;border-radius:12px;border:1px solid var(--line);background:color-mix(in srgb,var(--bg) 45%,var(--zone));color:var(--ink);text-align:left;cursor:pointer;font:inherit;transition:border-color .15s,transform .12s}.fx-hcard:hover{border-color:var(--co);transform:translateY(-1px)}.fx-hcard b{font-size:13.5px;display:flex;align-items:center;gap:6px}.fx-hcard span{font-size:12px;color:var(--mut)}
+.fx-recents{display:grid;gap:4px}.fx-rrow{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border-radius:9px;border:1px solid transparent;background:transparent;color:var(--ink);font:inherit;font-size:13px;text-align:left;cursor:pointer;width:100%}.fx-rrow:hover{background:color-mix(in srgb,var(--zone) 70%,var(--co) 12%);border-color:var(--line)}
+.fx-mob-only{display:none}.fx-desk-card{padding:24px 18px;text-align:center;border:1px dashed var(--line);border-radius:12px;display:grid;gap:8px;justify-items:center}
+@media(max-width:760px){.fx-wrap{grid-template-columns:1fr}.fx-mob-only{display:inline-flex}.fx-side{position:static;max-height:52vh}.fx-wrap.mob-hide .fx-side{display:none}.fx-frame{height:68vh}.fx-split{grid-template-columns:1fr}.fx-iacts{display:flex}.fx-vbar{gap:6px}.fx-ta{min-height:320px}}
 pre.lil-code .ln{display:block;min-height:1.3em}pre.lil-code{width:100%;box-sizing:border-box}pre.lil-code .ln{width:max-content;min-width:100%;box-sizing:border-box}pre.lil-code .hl{background:rgba(255,204,64,.2);box-shadow:inset 3px 0 0 #ffcc40;border-radius:4px;padding:1px 8px;margin:2px 0;font-weight:600}
 pre.lil-code .tk{color:#c9a0ff}pre.lil-code .ts{color:#a8e07a}pre.lil-code .tn{color:#ffad7a}pre.lil-code .tc{color:#8b98b8}
 /* desktop: keep a whole question on one screen */
@@ -27490,118 +27517,987 @@ function obsidianDraw(state){
   }
   if(focus)document.getElementById('obs-query')?.focus({preventScroll:true});
 }
-/* ---------- Files: browse a linked folder like File Explorer and open files in the site ---------- */
-const FX={src:null,name:'',kids:new Map(),open:new Set(['']),sel:'',msg:'',need:false,url:null,q:'',busy:false};
+/* ---------- Files: Obsidian-grade unified File Explorer, Editor & Mobile Cloud Bridge ---------- */
+const FX_RECENT_KEY='amlq-fx-recent',FX_STARS_KEY='amlq-fx-stars',FX_TABS_KEY='amlq-fx-tabs';
+const FX_PIN_MAX_BYTES=700*1024,FX_PIN_MAX_COUNT=20;
+const FX={
+  src:null,mode:'',name:'',kids:new Map(),allItems:[],open:new Set(['']),
+  sel:'',tabs:(a=>Array.isArray(a)?a.slice(0,12):[])(ls.get(FX_TABS_KEY,[])),
+  recent:(a=>Array.isArray(a)?a.slice(0,12):[])(ls.get(FX_RECENT_KEY,[])),
+  stars:new Set((a=>Array.isArray(a)?a:[])(ls.get(FX_STARS_KEY,[]))),
+  filter:'all',q:'',msg:'',need:false,url:null,busy:false,
+  sideOff:false,mobHide:false,editMode:'view',draft:null,
+  pins:new Map(),cloudNotes:new Map(),cloudFiles:[],cloudSynced:0,
+  dragPath:'',dragDir:false,xlsxSheet:0,lastFile:null,localImgUrls:new Map()
+};
 const FX_CODE=/\.(py|js|mjs|cjs|ts|tsx|jsx|java|c|h|cpp|hpp|cs|go|rs|rb|php|kt|swift|sql|r|m|sh|bat|ps1|yml|yaml|toml|ini|cfg|env|json|xml|css|scss|txt|log|csv|tsv|gitignore|dockerfile|ipynb|md|markdown|html|htm)$/i;
+const FX_EDITABLE=/\.(md|markdown|txt|log|csv|tsv|json|xml|yml|yaml|toml|ini|cfg|env|py|js|mjs|cjs|ts|tsx|jsx|java|c|h|cpp|hpp|cs|go|rs|rb|php|kt|swift|sql|r|m|sh|bat|ps1|css|scss|html|htm|gitignore)$/i;
 const FX_IMG=/\.(png|jpe?g|gif|webp|svg|bmp|ico|avif)$/i,FX_VID=/\.(mp4|webm|mov|m4v|ogv)$/i,FX_AUD=/\.(mp3|wav|ogg|m4a|flac|aac|opus)$/i;
-const fxIcon=(n,dir)=>dir?'📁':/\.pdf$/i.test(n)?'📕':/\.(pptx?|key)$/i.test(n)?'📊':/\.(docx?|rtf|odt)$/i.test(n)?'📝':/\.(xlsx?|csv|ods)$/i.test(n)?'📗':FX_IMG.test(n)?'🖼️':FX_VID.test(n)?'🎬':FX_AUD.test(n)?'🎵':/\.(zip|rar|7z|tar|gz)$/i.test(n)?'🗜️':/\.(md|markdown|txt)$/i.test(n)?'📄':FX_CODE.test(n)?'🧾':'📎';
-/* a source gives list(path) -> [{name,dir}] and file(path) -> File; works for a real folder handle or a one-time folder upload */
+const FX_DOCS=/\.(pptx?|docx?|xlsx?|rtf|odt|ods|key)$/i;
+const fxIsMd=n=>/\.(md|markdown)$/i.test(String(n||''));
+const fxIsEditable=n=>FX_EDITABLE.test(String(n||''));
+const fxTypeOf=n=>fxIsMd(n)?'md':/\.pdf$/i.test(n)?'pdf':FX_DOCS.test(n)?'docs':(FX_IMG.test(n)||FX_VID.test(n)||FX_AUD.test(n))?'media':FX_CODE.test(n)?'code':'other';
+const fxIcon=(n,dir)=>dir?'📁':/\.pdf$/i.test(n)?'📕':/\.(pptx?|key)$/i.test(n)?'📊':/\.(docx?|rtf|odt)$/i.test(n)?'📝':/\.(xlsx?|csv|ods)$/i.test(n)?'📗':FX_IMG.test(n)?'🖼️':FX_VID.test(n)?'🎬':FX_AUD.test(n)?'🎵':/\.(zip|rar|7z|tar|gz)$/i.test(n)?'🗜️':fxIsMd(n)?'🟣':/\.txt$/i.test(n)?'📄':FX_CODE.test(n)?'🧾':'📎';
+const fxFmtBytes=b=>b>=1048576?(b/1048576).toFixed(1)+' MB':b>=1024?Math.max(1,Math.round(b/1024))+' KB':(b||0)+' B';
+const fxParent=p=>{const i=String(p||'').lastIndexOf('/');return i<0?'':p.slice(0,i)};
+const fxBase=p=>String(p||'').split('/').pop()||'';
+const fxCleanSeg=s=>String(s||'').trim().replace(/[\\:*?"<>|]/g,'').replace(/^\/+|\/+$/g,'');
+const fxSavePrefs=()=>{ls.set(FX_TABS_KEY,FX.tabs.slice(0,12));ls.set(FX_RECENT_KEY,FX.recent.slice(0,12));ls.set(FX_STARS_KEY,[...FX.stars].slice(0,60))};
+const fxPinId=p=>'fx-pin-'+obsNoteId(String(p||'')).replace(/^obs-note-/,'');
+const fxSort=a=>a.filter(x=>!x.name.startsWith('.')).sort((x,y)=>(y.dir-x.dir)||x.name.localeCompare(y.name,undefined,{numeric:true,sensitivity:'base'}));
+
+/* Read/Write Local Folder Source */
 function fxHandleSrc(root){
-  const dirOf=async p=>{let d=root;for(const part of p.split('/').filter(Boolean))d=await d.getDirectoryHandle(part);return d};
+  const dirOf=async(p,create=false)=>{let d=root;for(const part of String(p||'').split('/').filter(Boolean))d=await d.getDirectoryHandle(part,{create});return d};
+  const copyDirRec=async(srcDir,dstDir)=>{
+    for await(const [name,h] of srcDir.entries()){
+      if(h.kind==='directory'){const nd=await dstDir.getDirectoryHandle(name,{create:true});await copyDirRec(h,nd)}
+      else{const f=await h.getFile(),nf=await dstDir.getFileHandle(name,{create:true}),w=await nf.createWritable();await w.write(f);await w.close()}
+    }
+  };
   return {kind:'handle',root,
-    async list(p){const d=await dirOf(p),out=[];for await(const [name,h] of d.entries())out.push({name,dir:h.kind==='directory'});return out},
-    async file(p){const i=p.lastIndexOf('/');const d=await dirOf(p.slice(0,i));return (await d.getFileHandle(p.slice(i+1))).getFile()}};
+    async ensureWrite(){
+      let perm=await root.queryPermission?.({mode:'readwrite'}).catch(()=>'prompt');
+      if(perm!=='granted')perm=await root.requestPermission?.({mode:'readwrite'}).catch(()=>'denied');
+      return perm==='granted';
+    },
+    async list(p){
+      const d=await dirOf(p),out=[];
+      for await(const [name,h] of d.entries()){
+        let size=0;
+        if(h.kind==='file'){try{size=(await h.getFile()).size}catch{}}
+        out.push({name,dir:h.kind==='directory',size});
+      }
+      return out;
+    },
+    async file(p){const d=await dirOf(fxParent(p));return (await d.getFileHandle(fxBase(p))).getFile()},
+    async write(p,content){
+      if(!await this.ensureWrite())throw new Error('Write permission denied.');
+      const d=await dirOf(fxParent(p),true);
+      const fh=await d.getFileHandle(fxBase(p),{create:true});
+      const w=await fh.createWritable();await w.write(content);await w.close();
+      return fh.getFile();
+    },
+    async mkdir(p){if(!await this.ensureWrite())throw new Error('Write permission denied.');return dirOf(p,true)},
+    async remove(p,isDir){
+      if(!await this.ensureWrite())throw new Error('Write permission denied.');
+      const d=await dirOf(fxParent(p));
+      await d.removeEntry(fxBase(p),{recursive:!!isDir});
+    },
+    async rename(oldPath,newPath,isDir){
+      if(oldPath===newPath)return;
+      if(!await this.ensureWrite())throw new Error('Write permission denied.');
+      const oldDir=await dirOf(fxParent(oldPath)),newDir=await dirOf(fxParent(newPath),true);
+      const oldName=fxBase(oldPath),newName=fxBase(newPath);
+      if(!isDir){
+        const fh=await oldDir.getFileHandle(oldName);
+        if(typeof fh.move==='function'){try{await fh.move(newDir,newName);return}catch{}}
+        const f=await fh.getFile();
+        const nfh=await newDir.getFileHandle(newName,{create:true});
+        const w=await nfh.createWritable();await w.write(f);await w.close();
+        await oldDir.removeEntry(oldName);
+      }else{
+        const dh=await oldDir.getDirectoryHandle(oldName);
+        if(typeof dh.move==='function'){try{await dh.move(newDir,newName);return}catch{}}
+        const ndh=await newDir.getDirectoryHandle(newName,{create:true});
+        await copyDirRec(dh,ndh);
+        await oldDir.removeEntry(oldName,{recursive:true});
+      }
+    }
+  };
 }
+
+/* One-time folder upload fallback */
 function fxFilesSrc(files){
   const map=new Map();for(const f of files){const parts=(f.webkitRelativePath||f.name).split('/');parts.shift();map.set(parts.join('/'),f)}
   return {kind:'files',
-    async list(p){const pre=p?p+'/':'',seen=new Map();for(const k of map.keys()){if(!k.startsWith(pre))continue;const rest=k.slice(pre.length),i=rest.indexOf('/');const name=i<0?rest:rest.slice(0,i);if(name&&!seen.has(name))seen.set(name,{name,dir:i>=0})}return [...seen.values()]},
+    async list(p){const pre=p?p+'/':'',seen=new Map();for(const [k,f] of map.entries()){if(!k.startsWith(pre))continue;const rest=k.slice(pre.length),i=rest.indexOf('/');const name=i<0?rest:rest.slice(0,i);if(name&&!seen.has(name))seen.set(name,{name,dir:i>=0,size:i<0?f.size:0})}return [...seen.values()]},
     async file(p){return map.get(p)}};
 }
-const fxSort=a=>a.filter(x=>!x.name.startsWith('.')).sort((x,y)=>(y.dir-x.dir)||x.name.localeCompare(y.name,undefined,{numeric:true,sensitivity:'base'}));
-async function fxKids(p){if(!FX.kids.has(p)){try{FX.kids.set(p,fxSort(await FX.src.list(p)))}catch(e){FX.kids.set(p,[]);FX.msg='Could not read '+(p||FX.name)+': '+(e?.message||e)}}return FX.kids.get(p)}
+
+/* Unified Cloud & Mobile Source (Obsidian .md notes + Pinned mobile files + Desktop file index) */
+function fxCloudSrc(){
+  const buildMap=()=>{
+    const entries=new Map();
+    for(const item of FX.cloudFiles||[]){
+      if(!item?.p)continue;
+      entries.set(item.p,{path:item.p,dir:!!item.d,size:item.s||0,deskOnly:!item.d});
+    }
+    for(const [p,n] of FX.cloudNotes.entries()){
+      entries.set(p,{path:p,dir:false,size:n.size||0,cloud:true,pending:!!n.pending,deskOnly:false});
+    }
+    for(const [p,pin] of FX.pins.entries()){
+      entries.set(p,{path:p,dir:false,size:pin.size||0,pin:true,deskOnly:false});
+    }
+    return entries;
+  };
+  return {kind:'cloud',
+    async list(p){
+      const entries=buildMap(),pre=p?p+'/':'',seen=new Map();
+      for(const [k,meta] of entries.entries()){
+        if(!k.startsWith(pre))continue;
+        const rest=k.slice(pre.length);if(!rest)continue;
+        const i=rest.indexOf('/');
+        if(i>=0){
+          const nm=rest.slice(0,i);
+          if(nm&&!seen.has(nm))seen.set(nm,{name:nm,dir:true,size:0});
+        }else{
+          seen.set(rest,{name:rest,dir:!!meta.dir,size:meta.size||0,cloud:!!meta.cloud,pin:!!meta.pin,pending:!!meta.pending,deskOnly:!!meta.deskOnly});
+        }
+      }
+      return [...seen.values()];
+    },
+    async file(p){
+      if(FX.cloudNotes.has(p)||fxIsMd(p)){
+        const cn=await obsidianCloudGetNote(p);
+        if(cn&&typeof cn.text==='string')return new File([cn.text],fxBase(p),{type:'text/markdown',lastModified:cn.modified||Date.now()});
+      }
+      if(FX.pins.has(p)&&obsCloudReady()){
+        const snap=await SY.fs.getDoc(SY.fs.doc(SY.db,'users',SY.user.uid,'kv',fxPinId(p)));
+        if(snap.exists()){
+          const raw=snap.data()?.v,obj=typeof raw==='string'?JSON.parse(raw):raw;
+          if(obj?.b64){
+            const bin=atob(obj.b64),u8=new Uint8Array(bin.length);
+            for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);
+            return new File([u8],obj.name||fxBase(p),{type:obj.type||'application/octet-stream',lastModified:obj.updatedAt||Date.now()});
+          }
+        }
+      }
+      const err=new Error('desktop-only');err.code='desktop-only';throw err;
+    },
+    async write(p,content){
+      if(!obsCloudReady())throw new Error('Sign in to save notes to cloud.');
+      const text=typeof content==='string'?content:await content.text();
+      if(text.length>250000)throw new Error('Note exceeds 250 KB cloud limit.');
+      const now=Date.now(),size=new Blob([text]).size;
+      const rec={path:p,text,modified:now,size,pending:true};
+      FX.cloudNotes.set(p,{path:p,modified:now,size,pending:true});
+      await fxPushObsidianDelta([rec],[]);
+      return new File([text],fxBase(p),{type:'text/markdown',lastModified:now});
+    },
+    async remove(p,isDir){
+      if(!obsCloudReady())throw new Error('Sign in to delete cloud notes.');
+      const removed=[];
+      if(isDir){
+        const pre=p+'/';
+        for(const k of [...FX.cloudNotes.keys()])if(k.startsWith(pre)){FX.cloudNotes.delete(k);removed.push(k)}
+      }else{
+        if(FX.cloudNotes.has(p)){FX.cloudNotes.delete(p);removed.push(p)}
+        if(FX.pins.has(p))await fxUnpinFile(p);
+      }
+      if(removed.length)await fxPushObsidianDelta([],removed);
+    },
+    async rename(oldPath,newPath,isDir){
+      if(isDir||!obsCloudReady())throw new Error('Renaming folders is available on desktop.');
+      const cn=await obsidianCloudGetNote(oldPath);
+      if(!cn||typeof cn.text!=='string')throw new Error('Only synced notes can be renamed on mobile.');
+      const now=Date.now(),size=new Blob([cn.text]).size;
+      FX.cloudNotes.delete(oldPath);
+      FX.cloudNotes.set(newPath,{path:newPath,modified:now,size,pending:true});
+      await fxPushObsidianDelta([{path:newPath,text:cn.text,modified:now,size,pending:true}],[oldPath]);
+    }
+  };
+}
+
+/* Cloud Helpers (shared with Obsidian Vault) */
+async function fxLoadCloudMeta(){
+  if(!obsCloudReady())return;
+  const F=SY.fs,uid=SY.user.uid;
+  const readKv=async id=>{try{const s=await F.getDoc(F.doc(SY.db,'users',uid,'kv',id));if(!s.exists())return null;const v=s.data()?.v;return typeof v==='string'?JSON.parse(v):v}catch{return null}};
+  const [obsIdx,pinIdx,fileIdx]=await Promise.all([readKv('obs-index'),readKv('fx-pin-index'),readKv('fx-cloud-index')]);
+  FX.cloudNotes.clear();
+  if(obsIdx?.notes)for(const n of obsIdx.notes)if(n?.path)FX.cloudNotes.set(n.path,n);
+  if(obsIdx?.updatedAt)FX.cloudSynced=obsIdx.updatedAt;
+  FX.pins.clear();
+  if(Array.isArray(pinIdx?.items))for(const it of pinIdx.items)if(it?.path)FX.pins.set(it.path,it);
+  FX.cloudFiles=Array.isArray(fileIdx?.items)?fileIdx.items:[];
+  if(!FX.name&&fileIdx?.name)FX.name=fileIdx.name;
+  else if(!FX.name&&obsIdx?.name)FX.name=obsIdx.name;
+}
+async function fxPushObsidianDelta(writes,removed){
+  if(!obsCloudReady())return;
+  const F=SY.fs,uid=SY.user.uid,ref=id=>F.doc(SY.db,'users',uid,'kv',id);
+  const ops=[];
+  for(const w of writes||[]){
+    if(typeof w.text!=='string'||w.text.length>250000)continue;
+    ops.push({t:'set',id:obsNoteId(w.path),v:{path:w.path,text:w.text,modified:w.modified||Date.now(),pending:!!w.pending}});
+  }
+  for(const p of removed||[])ops.push({t:'del',id:obsNoteId(p)});
+  const metaNotes=[...FX.cloudNotes.values()].slice(0,800).map(n=>({path:n.path,modified:n.modified||0,size:n.size||0,...(n.pending?{pending:true}:{})})).sort((a,b)=>a.path.localeCompare(b.path));
+  ops.push({t:'set',id:'obs-index',v:{name:FX.name||'Obsidian Vault',updatedAt:Date.now(),notes:metaNotes}});
+  for(let i=0;i<ops.length;i+=350){
+    const batch=F.writeBatch(SY.db);
+    for(const op of ops.slice(i,i+350)){
+      if(op.t==='del')batch.delete(ref(op.id));
+      else batch.set(ref(op.id),{v:JSON.stringify(op.v),t:Date.now()});
+    }
+    await batch.commit();
+  }
+  FX.cloudSynced=Date.now();
+}
+async function fxSaveCloudFileIndex(){
+  if(!obsCloudReady()||FX.src?.kind!=='handle')return;
+  try{
+    const items=FX.allItems.slice(0,1500).map(it=>({p:it.path,d:it.dir?1:0,s:it.size||0}));
+    await SY.fs.setDoc(SY.fs.doc(SY.db,'users',SY.user.uid,'kv','fx-cloud-index'),{v:JSON.stringify({name:FX.name,updatedAt:Date.now(),items}),t:Date.now()});
+  }catch{}
+}
+async function fxPinFile(path){
+  if(!obsCloudReady()){FX.msg='Sign in to pin files for mobile.';fxDraw();return}
+  if(FX.src?.kind!=='handle'){FX.msg='Pin files from your computer so you can open them on mobile.';fxDraw();return}
+  if(FX.pins.size>=FX_PIN_MAX_COUNT&&!FX.pins.has(path)){FX.msg=`Max ${FX_PIN_MAX_COUNT} pinned files reached. Unpin one first.`;fxDraw();return}
+  try{
+    const f=await FX.src.file(path);
+    if(f.size>FX_PIN_MAX_BYTES){FX.msg=`"${fxBase(path)}" is ${fxFmtBytes(f.size)} (max ${fxFmtBytes(FX_PIN_MAX_BYTES)} for mobile pin).`;fxDraw();return}
+    const buf=new Uint8Array(await f.arrayBuffer());
+    let bin='';const chunk=0x8000;
+    for(let i=0;i<buf.length;i+=chunk)bin+=String.fromCharCode.apply(null,buf.subarray(i,i+chunk));
+    const b64=btoa(bin),now=Date.now();
+    const F=SY.fs,uid=SY.user.uid;
+    await F.setDoc(F.doc(SY.db,'users',uid,'kv',fxPinId(path)),{v:JSON.stringify({path,name:fxBase(path),type:f.type||'',size:f.size,updatedAt:now,b64}),t:now});
+    FX.pins.set(path,{path,name:fxBase(path),type:f.type||'',size:f.size,updatedAt:now});
+    await F.setDoc(F.doc(SY.db,'users',uid,'kv','fx-pin-index'),{v:JSON.stringify({updatedAt:now,items:[...FX.pins.values()]}),t:now});
+    FX.msg=`Pinned "${fxBase(path)}" for mobile access.`;
+    fxDraw();
+  }catch(e){FX.msg='Could not pin file: '+(e?.message||e);fxDraw()}
+}
+async function fxUnpinFile(path){
+  if(!obsCloudReady())return;
+  try{
+    const F=SY.fs,uid=SY.user.uid;
+    await F.deleteDoc(F.doc(SY.db,'users',uid,'kv',fxPinId(path))).catch(()=>{});
+    FX.pins.delete(path);
+    await F.setDoc(F.doc(SY.db,'users',uid,'kv','fx-pin-index'),{v:JSON.stringify({updatedAt:Date.now(),items:[...FX.pins.values()]}),t:Date.now()});
+    FX.msg=`Unpinned "${fxBase(path)}" from mobile.`;
+    if(VIEW==='files')fxDraw();
+  }catch{}
+}
+async function fxSyncToCloud({quiet=false}={}){
+  if(!obsCloudReady()){if(!quiet){FX.msg='Sign in with Google to sync notes & mobile index.';fxDraw()}return}
+  if(FX.src?.kind!=='handle'){await fxLoadCloudMeta();FX.kids.clear();await fxBuildIndex();fxDraw();return}
+  if(FX.busy)return;
+  FX.busy=true;if(!quiet){FX.msg='Syncing notes & folder index to cloud…';fxDraw()}
+  try{
+    await fxLoadCloudMeta();
+    let pulled=0,pushed=0;
+    /* 1. Pull pending mobile edits back to local disk */
+    const canWrite=await FX.src.ensureWrite().catch(()=>false);
+    if(canWrite){
+      for(const [p,meta] of FX.cloudNotes.entries()){
+        if(!meta.pending)continue;
+        const cn=await obsidianCloudGetNote(p);
+        if(cn&&typeof cn.text==='string'){
+          try{
+            const f=await FX.src.write(p,cn.text);
+            FX.cloudNotes.set(p,{path:p,modified:f.lastModified,size:f.size,pending:false});
+            await fxPushObsidianDelta([{path:p,text:cn.text,modified:f.lastModified,size:f.size,pending:false}],[]);
+            pulled++;
+          }catch{}
+        }
+      }
+    }
+    /* 2. Walk local folder & push new/updated .md notes + save lightweight file index */
+    await fxBuildIndex();
+    const writes=[];
+    for(const it of FX.allItems){
+      if(it.dir||!fxIsMd(it.name)||it.size>250000)continue;
+      const prev=FX.cloudNotes.get(it.path);
+      try{
+        const f=await FX.src.file(it.path);
+        if(!prev||f.lastModified>(prev.modified||0)+1500||prev.size!==f.size){
+          const text=await f.text();
+          if(text.length<=250000){
+            writes.push({path:it.path,text,modified:f.lastModified,size:f.size,pending:false});
+            FX.cloudNotes.set(it.path,{path:it.path,modified:f.lastModified,size:f.size,pending:false});
+            pushed++;
+          }
+        }
+      }catch{}
+    }
+    if(writes.length)await fxPushObsidianDelta(writes,[]);
+    await fxSaveCloudFileIndex();
+    FX.msg=`Synced! ${pushed} note${pushed===1?'':'s'} backed up${pulled?`, ${pulled} mobile edit${pulled===1?'':'s'} saved to disk`:''} · ${FX.allItems.length} items indexed for mobile.`;
+  }catch(e){if(!quiet)FX.msg='Sync failed: '+(e?.message||e)}
+  finally{FX.busy=false;if(VIEW==='files')fxDraw()}
+}
+
+/* Tree & Deep Index */
+async function fxKids(p){
+  if(!FX.kids.has(p)){
+    try{FX.kids.set(p,fxSort(await FX.src.list(p)))}
+    catch(e){FX.kids.set(p,[]);FX.msg='Could not read '+(p||FX.name)+': '+(e?.message||e)}
+  }
+  return FX.kids.get(p);
+}
+async function fxBuildIndex(){
+  if(!FX.src)return;
+  const out=[];
+  const walk=async(p,depth)=>{
+    if(out.length>2500||depth>8)return;
+    const kids=await fxKids(p);
+    for(const k of kids){
+      const path=p?p+'/'+k.name:k.name;
+      out.push({path,name:k.name,dir:k.dir,size:k.size||0,cloud:k.cloud||FX.cloudNotes.has(path),pin:k.pin||FX.pins.has(path),pending:!!k.pending,deskOnly:!!k.deskOnly});
+      if(k.dir)await walk(path,depth+1);
+    }
+  };
+  await walk('',0);
+  FX.allItems=out;
+}
+function fxClearLocalImgUrls(){for(const u of FX.localImgUrls.values())URL.revokeObjectURL(u);FX.localImgUrls.clear()}
+
 async function filesPage(){
   VIEW='files';RV=null;
+  if(obsCloudReady())await fxLoadCloudMeta();
   if(!FX.src){
     const h=typeof lfGetHandle==='function'?await lfGetHandle('files-root').catch(()=>null):null;
-    if(h){FX.name=h.name;const perm=await h.queryPermission?.({mode:'read'}).catch(()=>'prompt');if(perm==='granted')FX.src=fxHandleSrc(h);else{FX.need=h}}
+    if(h){
+      FX.name=h.name;
+      const perm=await h.queryPermission?.({mode:'readwrite'}).catch(()=>null)||await h.queryPermission?.({mode:'read'}).catch(()=>'prompt');
+      if(perm==='granted'){FX.src=fxHandleSrc(h);FX.mode='local'}
+      else{FX.need=h}
+    }
+    if(!FX.src&&!FX.need&&obsCloudReady()&&(FX.cloudNotes.size||FX.pins.size||FX.cloudFiles.length)){
+      FX.src=fxCloudSrc();FX.mode='cloud';if(!FX.name)FX.name='Cloud Vault';
+    }
   }
-  if(FX.src)await fxKids('');
+  if(FX.src){await fxKids('');fxBuildIndex().then(()=>{if(VIEW==='files')fxRefreshTree()})}
   fxDraw();
 }
+
+function fxTreeRowHTML(path,name,dir,depth,meta={}){
+  const open=dir&&FX.open.has(path);
+  const on=FX.sel===path;
+  const isCloud=meta.cloud||FX.cloudNotes.has(path),isPin=meta.pin||FX.pins.has(path),isPend=meta.pending||FX.cloudNotes.get(path)?.pending,isDesk=!!meta.deskOnly&&!isCloud&&!isPin;
+  const dot=isPend?'<span class="fx-dot pend" title="Pending sync to laptop"></span>':isPin?'<span class="fx-dot pin" title="Pinned for mobile"></span>':isCloud?'<span class="fx-dot cloud" title="Synced to Obsidian cloud"></span>':isDesk?'<span class="fx-dot desk" title="Stored on laptop"></span>':'';
+  const canEdit=FX.src?.kind==='handle'||(FX.src?.kind==='cloud'&&!dir&&isCloud);
+  const acts=dir
+    ?(FX.src?.kind==='handle'?`<div class="fx-iacts"><button type="button" class="fx-ia" data-a="fx-new-in" data-v="${esc(path)}" title="New note/folder here">＋</button><button type="button" class="fx-ia" data-a="fx-ren-dir" data-v="${esc(path)}" title="Rename folder">✎</button><button type="button" class="fx-ia del" data-a="fx-del-dir" data-v="${esc(path)}" title="Delete folder">✕</button></div>`:'')
+    :(canEdit?`<div class="fx-iacts"><button type="button" class="fx-ia" data-a="fx-ren-file" data-v="${esc(path)}" title="Rename">✎</button>${FX.src?.kind==='handle'?`<button type="button" class="fx-ia" data-a="fx-move-file" data-v="${esc(path)}" title="Move">⇄</button>`:''}<button type="button" class="fx-ia del" data-a="fx-del-file" data-v="${esc(path)}" title="Delete">✕</button></div>`:'');
+  const sub=meta.showSub&&fxParent(path)?`<span class="fx-subp">${esc(fxParent(path))}</span>`:'';
+  const dragAttr=FX.src?.kind==='handle'?` draggable="true" data-fx-path="${esc(path)}" data-fx-dir="${dir?'1':'0'}"`:'';
+  return `<div class="fx-item${on?' on':''}"${dragAttr}>
+    <button type="button" class="fx-row" style="--d:${depth}" data-a="fx-${dir?'dir':'file'}" data-v="${esc(path)}" title="${esc(path)}"${dir?` aria-expanded="${open}"`:''}>
+      <span class="fx-car">${dir?(open?'▾':'▸'):''}</span>
+      <span aria-hidden="true">${fxIcon(name,dir)}</span>
+      <span class="fx-nm">${esc(name)}${sub}</span>
+      ${dot}
+    </button>${acts}</div>`;
+}
+
 function fxTreeHTML(p,depth){
-  const kids=FX.kids.get(p);if(!kids)return '';
-  const q=FX.q.trim().toLowerCase();
-  return kids.filter(k=>!q||k.dir||k.name.toLowerCase().includes(q)).map(k=>{
+  const q=FX.q.trim().toLowerCase(),flt=FX.filter;
+  if(p===''&&(q||flt!=='all')){
+    const matches=FX.allItems.filter(it=>{
+      if(it.dir)return q&&flt==='all'&&it.path.toLowerCase().includes(q);
+      if(flt!=='all'&&fxTypeOf(it.name)!==flt)return false;
+      return !q||it.path.toLowerCase().includes(q);
+    }).slice(0,250);
+    if(!matches.length)return '<p class="mut" style="padding:10px 8px;font-size:12.5px">No matching files found.</p>';
+    return `<div class="fx-sec-lbl"><span>${matches.length}${matches.length>=250?'+':''} match${matches.length===1?'':'es'}</span></div>`+
+      matches.map(it=>fxTreeRowHTML(it.path,it.name,it.dir,0,{...it,showSub:true})).join('');
+  }
+  let pre='';
+  if(p===''&&FX.stars.size){
+    const starItems=[...FX.stars].filter(sp=>FX.allItems.some(it=>it.path===sp)||FX.cloudNotes.has(sp)||FX.pins.has(sp));
+    if(starItems.length){
+      pre=`<div class="fx-sec-lbl"><span>★ Starred</span><span>${starItems.length}</span></div>`+
+        starItems.map(sp=>fxTreeRowHTML(sp,fxBase(sp),false,0,{showSub:true})).join('')+
+        `<div class="fx-sec-lbl" style="margin-top:4px"><span>Folders & Files</span></div>`;
+    }
+  }
+  const kids=FX.kids.get(p);if(!kids)return pre;
+  return pre+kids.map(k=>{
     const path=p?p+'/'+k.name:k.name,open=FX.open.has(path);
-    const row=`<button type="button" class="fx-row${FX.sel===path?' on':''}" style="--d:${depth}" data-a="fx-${k.dir?'dir':'file'}" data-v="${esc(path)}" title="${esc(path)}"${k.dir?` aria-expanded="${open}"`:''}><span class="fx-car">${k.dir?(open?'▾':'▸'):''}</span><span aria-hidden="true">${fxIcon(k.name,k.dir)}</span><span class="fx-nm">${esc(k.name)}</span></button>`;
-    return row+(k.dir&&open?fxTreeHTML(path,depth+1):'');
+    return fxTreeRowHTML(path,k.name,k.dir,depth,k)+(k.dir&&open?fxTreeHTML(path,depth+1):'');
   }).join('');
 }
+
+function fxRefreshTree(){
+  const t=document.querySelector('.fx-tree');
+  if(t)t.innerHTML=fxTreeHTML('',0)||'<p class="mut" style="padding:10px 8px">This folder is empty.</p>';
+  fxBindTreeDrag();
+}
+
+function fxTabsHTML(){
+  if(!FX.tabs.length)return '';
+  return `<div class="fx-tabs" role="tablist">
+    ${FX.tabs.map(p=>{
+      const on=FX.sel===p,dirty=FX.draft?.path===p&&FX.draft?.dirty;
+      return `<div class="fx-tab${on?' on':''}" role="tab" aria-selected="${on}" data-a="fx-tab" data-v="${esc(p)}" title="${esc(p)}">
+        <span aria-hidden="true" style="font-size:12px">${fxIcon(fxBase(p),false)}</span>
+        <span class="fx-tab-nm">${esc(fxBase(p))}</span>
+        ${dirty?'<span class="fx-tab-dirty" title="Unsaved changes"></span>':''}
+        <button type="button" class="fx-tab-x" data-a="fx-tab-close" data-v="${esc(p)}" aria-label="Close tab">✕</button>
+      </div>`;
+    }).join('')}
+    <button type="button" class="fx-tab" data-a="fx-new-note" title="New note" style="padding:0 10px">＋</button>
+  </div>`;
+}
+
+function fxHomeHTML(){
+  const isLocal=FX.src?.kind==='handle',isCloud=FX.src?.kind==='cloud';
+  const noteCount=FX.cloudNotes.size,pinCount=FX.pins.size;
+  const recents=FX.recent.filter(p=>FX.allItems.some(it=>it.path===p)||FX.cloudNotes.has(p)||FX.pins.has(p)).slice(0,8);
+  return `<div class="fx-home">
+    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px">
+      <div><h3 style="margin:0;font-size:17px">${esc(FX.name||'Workspace')}</h3><p class="mut" style="margin:2px 0 0;font-size:13px">${isLocal?'Edit notes, organize folders, open PDFs, slides, docs & sync to mobile.':'Mobile & Cloud mode: edit your synced Obsidian notes & open pinned files.'}</p></div>
+      <span class="fx-src-pill ${isCloud?'cloud':'rw'}">${noteCount} synced note${noteCount===1?'':'s'} · ${pinCount} pinned</span>
+    </div>
+    <div class="fx-hgrid">
+      <button type="button" class="fx-hcard" data-a="fx-new-note"><b>${ic('note')} New Markdown Note</b><span>Create an Obsidian-style .md note</span></button>
+      ${isLocal?`<button type="button" class="fx-hcard" data-a="fx-new-dir"><b>${ic('folder')} New Folder</b><span>Organize subjects or weeks</span></button>
+      <button type="button" class="fx-hcard" data-a="fx-upload"><b>${ic('inbox')} Upload Files</b><span>Add PDFs, slides, docs or images</span></button>`:''}
+      ${obsCloudReady()?`<button type="button" class="fx-hcard" data-a="fx-sync"><b>${ic('refresh')} ${isLocal?'Sync to Mobile':'Refresh Cloud'}</b><span>${isLocal?'Backup .md notes & folder map':'Pull latest notes & pinned files'}</span></button>`:''}
+    </div>
+    ${recents.length?`<div><div class="fx-sec-lbl" style="padding-left:2px"><span>Recent files</span></div><div class="fx-recents">${recents.map(p=>`<button type="button" class="fx-rrow" data-a="fx-file" data-v="${esc(p)}"><span style="display:flex;align-items:center;gap:8px;min-width:0"><span aria-hidden="true">${fxIcon(fxBase(p),false)}</span><span class="fx-nm">${esc(fxBase(p))}</span></span><span class="mut" style="font-size:11.5px;flex:none">${esc(fxParent(p)||'Root')}</span></button>`).join('')}</div></div>`:''}
+  </div>`;
+}
+
 function fxDraw(){
   if(VIEW!=='files')return;
   const can=typeof window.showDirectoryPicker==='function';
-  const head=`<div class="dashboard-head"><div><h2>Files</h2><p class="mut">${FX.src?esc(FX.name)+' · open PDFs, slides, docs, code and more here':'Link a folder to browse it like File Explorer'}</p></div>
-    <div class="row">${FX.src?`<button type="button" class="chip ov-ic" data-a="fx-refresh" title="Reload folder" aria-label="Reload folder">${ic('refresh')}</button>`:''}<button type="button" class="btn${FX.src?' alt':''}" data-a="fx-pick">${FX.src?'Change folder':'Link a folder'}</button></div></div>`;
-  const msg=FX.msg?`<p class="mut" role="status" style="margin:0 0 10px">${esc(FX.msg)}</p>`:'';
+  const isLocal=FX.src?.kind==='handle',isCloud=FX.src?.kind==='cloud';
+  const pill=FX.src?(isLocal?'<span class="fx-src-pill rw">Local · Read/Write</span>':isCloud?'<span class="fx-src-pill cloud">Cloud · Mobile</span>':'<span class="fx-src-pill">Read-only visit</span>'):'';
+  const head=`<div class="fx-head">
+    <div class="fx-head-l">
+      <h2>Files ${pill}</h2>
+      <p class="mut" style="margin:3px 0 0;font-size:13px">${FX.src?esc(FX.name)+' · Obsidian notes, PDFs, slides, docs, Excel & code':'Link your study or Obsidian folder, or open synced cloud notes'}</p>
+    </div>
+    <div class="fx-head-r">
+      ${FX.src?`<button type="button" class="fx-hbtn ico fx-mob-only" data-a="fx-toggle-mob" title="Toggle file tree" aria-label="Toggle file tree">${ic('folder')}</button>
+      <button type="button" class="fx-hbtn ico" data-a="fx-toggle-side" title="${FX.sideOff?'Show sidebar':'Hide sidebar'}" aria-label="Toggle sidebar">${ic(FX.sideOff?'chevr':'chevl')}</button>
+      ${obsCloudReady()?`<button type="button" class="fx-hbtn" data-a="fx-sync"${FX.busy?' disabled':''} title="Sync Markdown notes & folder index to cloud">${ic('refresh')}<span>${isLocal?'Sync':'Refresh'}</span></button>`:''}
+      <button type="button" class="fx-hbtn pri" data-a="fx-new-note" title="Create new note">${ic('plus')}<span>New note</span></button>`:''}
+      ${isLocal&&obsCloudReady()?`<button type="button" class="fx-hbtn" data-a="fx-switch-cloud" title="Preview Mobile / Cloud view">Cloud</button>`:''}
+      ${isCloud&&can?`<button type="button" class="fx-hbtn" data-a="fx-pick">Link local folder</button>`:`<button type="button" class="fx-hbtn" data-a="fx-pick">${FX.src?'Change folder':'Link folder'}</button>`}
+    </div>
+  </div>`;
+  const msg=FX.msg?`<p class="mut" role="status" style="margin:0 0 10px;font-size:13px">${esc(FX.msg)}</p>`:'';
   if(!FX.src){
-    app.innerHTML=head+msg+`<section class="zone" style="text-align:center;padding:28px 18px">
-      ${FX.need?`<p style="margin:0 0 12px">Your folder <b>${esc(FX.name)}</b> is linked. The browser needs your OK again after a restart.</p><button type="button" class="btn" data-a="fx-regrant">Open ${esc(FX.name)}</button>`
-      :`<p style="margin:0 0 6px">Pick your study folder (for example your semester folder). Nothing is uploaded; files stay on this device.</p>
-      ${can?'':'<p class="mut" style="margin:0 0 12px">This browser can’t keep a folder linked (works in Chrome or Edge on a computer). You can still open a folder for this visit.</p>'}
-      <button type="button" class="btn" data-a="fx-pick">${can?'Link a folder':'Open a folder'}</button>`}
+    app.innerHTML=head+msg+`<section class="zone" style="text-align:center;padding:30px 18px;display:grid;gap:12px;justify-items:center">
+      ${FX.need?`<p style="margin:0">Your folder <b>${esc(FX.name)}</b> is linked. Click below to re-allow read &amp; edit access.</p>
+        <div class="row" style="gap:8px;justify-content:center"><button type="button" class="btn" data-a="fx-regrant">Open ${esc(FX.name)}</button>${obsCloudReady()?`<button type="button" class="btn alt" data-a="fx-switch-cloud">Open Cloud Vault</button>`:''}</div>`
+      :`<p style="margin:0;max-width:460px">Link your semester or Obsidian folder to browse, edit, rename, move &amp; delete files directly — PDFs, slides, docs, Excel, code &amp; Markdown notes all in one place.</p>
+        ${can?'':'<p class="mut" style="margin:0;max-width:440px;font-size:13px">On mobile, your synced Obsidian notes &amp; pinned files open automatically from cloud when signed in.</p>'}
+        <div class="row" style="gap:8px;justify-content:center;flex-wrap:wrap">
+          <button type="button" class="btn" data-a="fx-pick">${can?'Link a folder':'Open a folder'}</button>
+          ${obsCloudReady()?`<button type="button" class="btn alt" data-a="fx-switch-cloud">Open Cloud Vault</button>`:''}
+        </div>`}
       <input id="fx-in" type="file" webkitdirectory multiple hidden></section>`;
     return;
   }
-  app.innerHTML=head+msg+`<div class="fx-wrap">
-    <section class="zone fx-side"><input id="fx-q" type="search" placeholder="Filter by name…" value="${esc(FX.q)}" aria-label="Filter files by name"><div class="fx-tree" role="tree">${fxTreeHTML('',0)||'<p class="mut">This folder is empty.</p>'}</div></section>
-    <section class="zone fx-view" id="fx-view" aria-live="polite">${FX.sel?'<p class="mut">Opening…</p>':'<p class="mut">Pick a file on the left to open it here.</p>'}</section>
-  </div><input id="fx-in" type="file" webkitdirectory multiple hidden>`;
-  const qi=document.getElementById('fx-q');qi.addEventListener('input',()=>{FX.q=qi.value;const t=document.querySelector('.fx-tree');if(t)t.innerHTML=fxTreeHTML('',0)});
+  const chips=[['all','All'],['md','Notes'],['pdf','PDF'],['docs','Docs'],['media','Media'],['code','Code']];
+  app.innerHTML=head+msg+`<div class="fx-wrap${FX.sideOff?' side-off':''}${FX.mobHide?' mob-hide':''}">
+    <section class="zone fx-side" id="fx-side">
+      <div class="fx-stools">
+        <div class="fx-stools-g">
+          <button type="button" class="fx-sbtn" data-a="fx-new-note" title="New Markdown note">＋ Note</button>
+          ${isLocal?`<button type="button" class="fx-sbtn" data-a="fx-new-dir" title="New folder">＋ Folder</button>
+          <button type="button" class="fx-sbtn ico" data-a="fx-upload" title="Upload files into folder">${ic('inbox')}</button>`:''}
+        </div>
+        <div class="fx-stools-g">
+          <button type="button" class="fx-sbtn ico" data-a="fx-refresh" title="Reload folder">${ic('refresh')}</button>
+          <button type="button" class="fx-sbtn ico" data-a="fx-col-all" title="Collapse all folders">⊟</button>
+        </div>
+      </div>
+      <div class="fx-qwrap">
+        <span class="fx-qic">${ic('search')}</span>
+        <input id="fx-q" type="search" placeholder="Search all files…" value="${esc(FX.q)}" aria-label="Search all files">
+        ${FX.q?'<button type="button" class="fx-qclr" id="fx-qclr" aria-label="Clear search">✕</button>':''}
+      </div>
+      <div class="fx-chips">${chips.map(([k,l])=>`<button type="button" class="fx-chip${FX.filter===k?' on':''}" data-a="fx-flt" data-v="${k}">${l}</button>`).join('')}</div>
+      <div class="fx-tree" role="tree">${fxTreeHTML('',0)||'<p class="mut" style="padding:10px 8px">This folder is empty.</p>'}</div>
+    </section>
+    <section class="zone fx-main">
+      ${fxTabsHTML()}
+      <div class="fx-view" id="fx-view" aria-live="polite">${FX.sel?'<p class="mut">Opening…</p>':fxHomeHTML()}</div>
+    </section>
+  </div>
+  <input id="fx-in" type="file" webkitdirectory multiple hidden>
+  <input id="fx-up-in" type="file" multiple hidden>`;
+  const qi=document.getElementById('fx-q');
+  if(qi)qi.addEventListener('input',()=>{FX.q=qi.value;fxRefreshTree()});
+  document.getElementById('fx-qclr')?.addEventListener('click',()=>{FX.q='';if(qi)qi.value='';fxRefreshTree()});
+  fxBindTreeDrag();
   if(FX.sel)fxShow(FX.sel,false);
 }
+
+/* Drag & drop (internal move + external OS file drop) */
+function fxBindTreeDrag(){
+  const side=document.getElementById('fx-side');
+  if(!side||FX.src?.kind!=='handle')return;
+  side.querySelectorAll('.fx-item[draggable]').forEach(el=>{
+    el.addEventListener('dragstart',e=>{
+      FX.dragPath=el.dataset.fxPath||'';FX.dragDir=el.dataset.fxDir==='1';
+      e.dataTransfer?.setData('text/plain',FX.dragPath);
+    });
+    el.addEventListener('dragend',()=>{FX.dragPath='';side.querySelectorAll('.drag-over').forEach(x=>x.classList.remove('drag-over'))});
+    if(el.dataset.fxDir==='1'){
+      el.addEventListener('dragover',e=>{e.preventDefault();el.classList.add('drag-over')});
+      el.addEventListener('dragleave',()=>el.classList.remove('drag-over'));
+      el.addEventListener('drop',async e=>{
+        e.preventDefault();e.stopPropagation();el.classList.remove('drag-over');
+        const targetDir=el.dataset.fxPath||'';
+        if(e.dataTransfer?.files?.length){await fxUploadFiles([...e.dataTransfer.files],targetDir);return}
+        if(FX.dragPath&&FX.dragPath!==targetDir&&!targetDir.startsWith(FX.dragPath+'/')){
+          const dest=targetDir?targetDir+'/'+fxBase(FX.dragPath):fxBase(FX.dragPath);
+          if(dest!==FX.dragPath)await fxDoRename(FX.dragPath,dest,FX.dragDir);
+        }
+      });
+    }
+  });
+  side.ondragover=e=>{if(e.dataTransfer?.types?.includes('Files')){e.preventDefault();side.classList.add('drag-over')}};
+  side.ondragleave=()=>side.classList.remove('drag-over');
+  side.ondrop=async e=>{
+    side.classList.remove('drag-over');
+    if(e.dataTransfer?.files?.length){e.preventDefault();await fxUploadFiles([...e.dataTransfer.files],fxParent(FX.sel))}
+  };
+}
+
 async function fxPick(){
   if(typeof window.showDirectoryPicker!=='function'){document.getElementById('fx-in')?.click();return}
   try{
-    const dir=await window.showDirectoryPicker({mode:'read',id:'lockinlah-files-root'});
+    const dir=await window.showDirectoryPicker({mode:'readwrite',id:'lockinlah-files-root'});
     await lfSaveHandle('files-root',dir).catch(()=>{});
-    FX.src=fxHandleSrc(dir);FX.name=dir.name;FX.need=false;FX.kids.clear();FX.open=new Set(['']);FX.sel='';FX.msg='';
-    await fxKids('');fxDraw();
+    FX.src=fxHandleSrc(dir);FX.mode='local';FX.name=dir.name;FX.need=false;
+    FX.kids.clear();FX.allItems=[];FX.open=new Set(['']);FX.sel='';FX.draft=null;FX.msg='';
+    await fxKids('');fxBuildIndex().then(()=>{if(VIEW==='files')fxRefreshTree();fxSaveCloudFileIndex()});
+    fxDraw();
   }catch(e){if(e?.name!=='AbortError'){FX.msg='Could not open folder: '+(e?.message||e);fxDraw()}}
 }
+
+/* Open & Render File (Reader + Editors) */
+function fxCrumbHTML(path){
+  const parts=String(path||'').split('/').filter(Boolean);
+  const fname=parts.pop()||'';
+  let acc='';
+  const segs=parts.map(seg=>{acc=acc?acc+'/'+seg:seg;return `<button type="button" data-a="fx-crumb" data-v="${esc(acc)}">${esc(seg)}</button><span>/</span>`}).join('');
+  return `<div class="fx-crumb"><button type="button" data-a="fx-crumb" data-v="">${esc(FX.name||'Root')}</button><span>/</span>${segs}<b>${esc(fname)}</b></div>`;
+}
+
 async function fxShow(path,scroll=true){
   const box=document.getElementById('fx-view');if(!box)return;
   if(FX.url){URL.revokeObjectURL(FX.url);FX.url=null}
-  const name=path.split('/').pop(),bar=t=>`<div class="fx-vbar"><b title="${esc(path)}">${fxIcon(name)} ${esc(name)}</b><span class="mut">${t||''}</span><button type="button" class="chip" id="fx-fs" title="Full screen" aria-label="Full screen">⛶ Full screen</button></div>`;
-  box.innerHTML=bar('')+'<p class="mut">Opening…</p>';
-  if(scroll&&innerWidth<760)box.scrollIntoView({behavior:'smooth',block:'start'});
-  let f;try{f=await FX.src.file(path)}catch(e){box.innerHTML=bar()+`<p>Could not open this file: ${esc(e?.message||String(e))}</p>`;return}
-  if(FX.sel!==path)return;
-  FX.url=URL.createObjectURL(f);const size=f.size>1048576?(f.size/1048576).toFixed(1)+' MB':Math.max(1,Math.round(f.size/1024))+' KB';
-  let body='';
-  try{
-    if(/\.pdf$/i.test(name))body=`<iframe class="fx-frame" src="${FX.url}" title="${esc(name)}"></iframe>`;
-    else if(FX_IMG.test(name))body=`<img class="fx-img" src="${FX.url}" alt="${esc(name)}">`;
-    else if(FX_VID.test(name))body=`<video class="fx-img" src="${FX.url}" controls></video>`;
-    else if(FX_AUD.test(name))body=`<audio src="${FX.url}" controls style="width:100%"></audio>`;
-    else if(/\.(pptx|docx|xlsx)$/i.test(name))body=await fxOffice(f,name);
-    else if(/\.ipynb$/i.test(name)){const nb=JSON.parse(await f.text());body=(nb.cells||[]).map(c=>{const t=[].concat(c.source||[]).join('');return c.cell_type==='markdown'?`<div class="fx-md">${fxMd(t)}</div>`:`<pre class="fx-code">${fxCode(t)}</pre>`}).join('')}
-    else if(/\.(html?)$/i.test(name)){const t=await f.text();body=`<div class="tt-seg" style="margin-bottom:8px"><button type="button" class="on" data-fxt="prev">Preview</button><button type="button" data-fxt="src">Source</button></div><iframe class="fx-frame" sandbox="" srcdoc="${esc(t)}" title="Preview"></iframe><pre class="fx-code" hidden>${fxCode(t)}</pre>`}
-    else if(/\.(md|markdown)$/i.test(name))body=`<div class="fx-md">${fxMd(await f.text())}</div>`;
-    else if(FX_CODE.test(name)||f.type.startsWith('text/')||f.size<200000&&!/[\x00-\x08\x0e-\x1f]/.test(await f.slice(0,4000).text())){
-      if(f.size>3000000)body=`<p>This file is too big to show here (${size}). Open it from your computer instead.</p>`;
-      else body=`<pre class="fx-code">${fxCode(await f.text())}</pre>`}
-    else body=`<p>LockInLah can’t show <b>${esc(name.split('.').pop()||'this')}</b> files yet. Open it in its own app from your computer.</p>`;
-  }catch(e){body=`<p>Could not show this file: ${esc(e?.message||String(e))}. Open it from your computer instead.</p>`}
-  if(FX.sel!==path)return;
-  box.innerHTML=bar(size)+body;
-  const fs=document.getElementById('fx-fs');if(fs)fs.onclick=()=>{if(document.fullscreenElement)document.exitFullscreen();else box.requestFullscreen?.().catch(()=>{})};
-  box.querySelectorAll('[data-fxt]').forEach(b=>b.onclick=()=>{const src=b.dataset.fxt==='src';box.querySelectorAll('[data-fxt]').forEach(x=>x.classList.toggle('on',x===b));box.querySelector('.fx-frame').hidden=src;box.querySelector('.fx-code').hidden=!src});
-}
-const fxMd=t=>{const inl=x=>esc(x).replace(/`([^`]+)`/g,'<code>$1</code>').replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>').replace(/(^|[^*])\*([^*\n]+)\*/g,'$1<i>$2</i>').replace(/!?\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g,(m,a,b)=>'<span class="fx-wl">'+(b||a)+'</span>').replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g,'<a href="$2" target="_blank" rel="noopener">$1</a>');
-  const out=[];let list='',code=null;
-  for(const l of String(t).replace(/\r\n?/g,'\n').split('\n')){
-    if(code!==null){if(/^```/.test(l)){out.push('<pre class="fx-code">'+fxCode(code.replace(/\n$/,''))+'</pre>');code=null}else code+=l+'\n';continue}
-    if(/^```/.test(l)){if(list){out.push('</'+list+'>');list=''}code='';continue}
-    const h=l.match(/^(#{1,6})\s+(.*)/),li=l.match(/^\s*([-*+]|\d+\.)\s+(.*)/);
-    if(li){const k=/\d/.test(li[1])?'ol':'ul';if(list!==k){if(list)out.push('</'+list+'>');out.push('<'+k+'>');list=k}out.push('<li>'+inl(li[2].replace(/^\[( |x)\]\s*/i,(m,c)=>c===' '?'☐ ':'☑ '))+'</li>');continue}
-    if(list){out.push('</'+list+'>');list=''}
-    if(h)out.push('<h'+Math.min(6,h[1].length+2)+'>'+inl(h[2])+'</h'+Math.min(6,h[1].length+2)+'>');
-    else if(/^>\s?/.test(l))out.push('<blockquote>'+inl(l.replace(/^>\s?/,''))+'</blockquote>');
-    else if(/^(---|\*\*\*)\s*$/.test(l))out.push('<hr>');
-    else if(l.trim())out.push('<p>'+inl(l)+'</p>');
+  FX.sel=path;
+  if(!FX.tabs.includes(path))FX.tabs.push(path);
+  FX.recent=[path,...FX.recent.filter(x=>x!==path)].slice(0,12);
+  fxSavePrefs();
+  const tabsEl=document.querySelector('.fx-tabs');
+  if(tabsEl)tabsEl.outerHTML=fxTabsHTML();
+  else{const main=document.querySelector('.fx-main');if(main&&FX.tabs.length)main.insertAdjacentHTML('afterbegin',fxTabsHTML())}
+  const name=fxBase(path),isMd=fxIsMd(name),canEditText=fxIsEditable(name)&&(FX.src?.kind==='handle'||(FX.src?.kind==='cloud'&&isMd));
+  const isStar=FX.stars.has(path),isPin=FX.pins.has(path);
+  const vbar=(sizeText='')=>{
+    const dirty=FX.draft?.path===path&&FX.draft?.dirty;
+    const modeSeg=canEditText?`<div class="tt-seg" role="group" aria-label="Editor mode">
+      <button type="button" class="${FX.editMode==='view'?'on':''}" data-fxm="view">Read</button>
+      ${isMd?`<button type="button" class="${FX.editMode==='visual'?'on':''}" data-fxm="visual">Visual</button>`:''}
+      <button type="button" class="${FX.editMode==='edit'?'on':''}" data-fxm="edit">Edit</button>
+      ${isMd?`<button type="button" class="${FX.editMode==='split'?'on':''}" data-fxm="split">Split</button>`:''}
+    </div>`:'';
+    const obsUri=isMd?`obsidian://open?vault=${encodeURIComponent(FX.name||'Obsidian Note Taker (NYP Edition)')}&file=${encodeURIComponent(path.replace(/\.md$/i,''))}`:'';
+    return `<div class="fx-vbar">
+      <div class="fx-vbar-l">${fxCrumbHTML(path)}${sizeText?`<span class="mut" style="font-size:12px">· ${esc(sizeText)}</span>`:''}</div>
+      <div class="fx-vbar-r">
+        ${modeSeg}
+        ${canEditText&&FX.editMode!=='view'?`<button type="button" class="fx-vbtn${dirty?' pri':''}" id="fx-save" title="Save (Ctrl+S)">${dirty?'Save •':'Saved'}</button>`:''}
+        ${FX.src?.kind==='handle'&&!isMd&&obsCloudReady()?`<button type="button" class="fx-vbtn${isPin?' on':''}" data-a="fx-pin" data-v="${esc(path)}" title="${isPin?'Unpin from mobile':'Pin to mobile (≤700 KB)'}">${isPin?'📌 Pinned':'📌 Mobile'}</button>`:''}
+        <button type="button" class="fx-vbtn ico${isStar?' on':''}" data-a="fx-star" data-v="${esc(path)}" title="${isStar?'Remove star':'Star file'}">${ic('star')}</button>
+        ${isMd?`<a class="fx-vbtn ico" href="${obsUri}" title="Open in Obsidian app" style="text-decoration:none">${ic('obsidian')}</a>
+        <button type="button" class="fx-vbtn" data-a="fx-quiz" data-v="${esc(path)}" title="Create quiz from this note">Quiz</button>`:''}
+        ${FX.src?.kind==='handle'||(FX.src?.kind==='cloud'&&isMd)?`<button type="button" class="fx-vbtn ico" data-a="fx-ren-file" data-v="${esc(path)}" title="Rename">${ic('pencil')}</button>`:''}
+        ${FX.src?.kind==='handle'?`<button type="button" class="fx-vbtn ico" data-a="fx-move-file" data-v="${esc(path)}" title="Move to folder">⇄</button>`:''}
+        <button type="button" class="fx-vbtn ico" id="fx-dl" title="Download">${ic('update')}</button>
+        <button type="button" class="fx-vbtn ico" id="fx-fs" title="Full screen">⛶</button>
+        ${FX.src?.kind==='handle'||(FX.src?.kind==='cloud'&&isMd)?`<button type="button" class="fx-vbtn ico del" data-a="fx-del-file" data-v="${esc(path)}" title="Delete">${ic('trash')}</button>`:''}
+      </div>
+    </div>`;
+  };
+  box.innerHTML=vbar()+'<p class="mut">Opening…</p>';
+  if(scroll&&innerWidth<760){FX.mobHide=true;document.querySelector('.fx-wrap')?.classList.add('mob-hide');box.scrollIntoView({behavior:'smooth',block:'start'})}
+  let f;
+  try{f=await FX.src.file(path)}catch(e){
+    if(e?.code==='desktop-only'){
+      const meta=FX.cloudFiles.find(x=>x.p===path);
+      box.innerHTML=vbar(meta?.s?fxFmtBytes(meta.s):'')+`<div class="fx-desk-card">
+        <div style="font-size:32px">${fxIcon(name,false)}</div>
+        <b>${esc(name)}</b>
+        <p class="mut" style="margin:0;max-width:400px;font-size:13px">This file stays on your computer to save mobile storage. To open it on your phone, click <b>📌 Mobile</b> on desktop (for files ≤ 700 KB) or convert key notes to Markdown (<code>.md</code>).</p>
+      </div>`;
+      return;
+    }
+    box.innerHTML=vbar()+`<p class="mut">Could not open this file: ${esc(e?.message||String(e))}</p>`;return;
   }
-  if(code!==null)out.push('<pre class="fx-code">'+fxCode(code)+'</pre>');if(list)out.push('</'+list+'>');return out.join('')};
+  if(FX.sel!==path)return;
+  FX.lastFile=f;
+  FX.url=URL.createObjectURL(f);
+  const size=fxFmtBytes(f.size);
+  if(!canEditText&&FX.editMode!=='view')FX.editMode='view';
+  let body='',rawText=null;
+  try{
+    if(canEditText){
+      rawText=(FX.draft?.path===path)?FX.draft.text:await f.text();
+      if(!FX.draft||FX.draft.path!==path)FX.draft={path,text:rawText,orig:rawText,dirty:false};
+    }
+    if(isMd&&FX.editMode!=='view'){
+      const wc=rawText.trim()?rawText.trim().split(/\s+/).length:0;
+      const tb=`<div class="fx-tb" id="fx-tb">
+        <button type="button" data-fmt="h2" title="Heading">H2</button>
+        <button type="button" data-fmt="bold" title="Bold"><b>B</b></button>
+        <button type="button" data-fmt="italic" title="Italic"><i>I</i></button>
+        <button type="button" data-fmt="task" title="Checklist">☑</button>
+        <button type="button" data-fmt="code" title="Code">&lt;/&gt;</button>
+        <button type="button" data-fmt="quote" title="Quote">❝</button>
+        <button type="button" data-fmt="link" title="Wiki link">[[ ]]</button>
+        <span class="fx-tb-stat" id="fx-stat">${wc} words · ${rawText.length} chars</span>
+      </div>`;
+      if(FX.editMode==='visual'){
+        body=`<div class="obs-ed-grid" style="margin-top:0">${obsVisualEditorHTML(rawText)}</div>`;
+      }else if(FX.editMode==='split'){
+        body=tb+`<div class="fx-split"><textarea class="fx-ta" id="fx-ta" spellcheck="true" placeholder="Write Markdown…">${esc(rawText)}</textarea><div class="fx-split-pv obs-md" id="fx-pv">${obsMd(rawText)}</div></div>`;
+      }else{
+        body=tb+`<textarea class="fx-ta" id="fx-ta" spellcheck="true" placeholder="Write Markdown…">${esc(rawText)}</textarea>`;
+      }
+    }else if(canEditText&&FX.editMode==='edit'){
+      const lines=rawText.split('\n').length;
+      body=`<div class="fx-tb"><button type="button" id="fx-copy-txt">${ic('copy')} Copy</button><span class="fx-tb-stat" id="fx-stat">${lines} lines · ${rawText.length} chars</span></div>
+        <textarea class="fx-ta" id="fx-ta" spellcheck="false">${esc(rawText)}</textarea>`;
+    }else if(/\.pdf$/i.test(name)){
+      body=`<iframe class="fx-frame" src="${FX.url}" title="${esc(name)}"></iframe>`;
+    }else if(FX_IMG.test(name)){
+      body=`<img class="fx-img" src="${FX.url}" alt="${esc(name)}">`;
+    }else if(FX_VID.test(name)){
+      body=`<video class="fx-img" src="${FX.url}" controls></video>`;
+    }else if(FX_AUD.test(name)){
+      body=`<audio src="${FX.url}" controls style="width:100%"></audio>`;
+    }else if(/\.(pptx|docx|xlsx)$/i.test(name)){
+      body=await fxOffice(f,name);
+    }else if(/\.ipynb$/i.test(name)){
+      const nb=JSON.parse(await f.text());
+      body=(nb.cells||[]).map(c=>{const t=[].concat(c.source||[]).join('');return c.cell_type==='markdown'?`<div class="obs-md">${obsMd(t)}</div>`:`<pre class="fx-code">${fxCode(t)}</pre>`}).join('');
+    }else if(/\.(html?)$/i.test(name)){
+      const t=rawText??await f.text();
+      body=`<div class="tt-seg" style="margin-bottom:8px"><button type="button" class="on" data-fxt="prev">Preview</button><button type="button" data-fxt="src">Source</button></div><iframe class="fx-frame" sandbox="" srcdoc="${esc(t)}" title="Preview"></iframe><pre class="fx-code" hidden>${fxCode(t)}</pre>`;
+    }else if(isMd){
+      body=`<div class="obs-md" id="fx-md-view">${obsMd(rawText)}</div>
+        <form class="obs-qadd" id="fx-qadd" style="margin-top:8px">
+          <input id="fx-qadd-in" type="text" placeholder="Quick add task or line to bottom…" autocomplete="off">
+          <button type="submit" class="chip nt-pre">＋ Task</button>
+          <button type="button" class="chip nt-pre" id="fx-qadd-line">＋ Line</button>
+        </form>`;
+    }else if(FX_CODE.test(name)||f.type.startsWith('text/')||(f.size<200000&&!/[\x00-\x08\x0e-\x1f]/.test(await f.slice(0,4000).text()))){
+      if(f.size>3000000)body=`<p class="mut">This file is too large to display inline (${size}).</p>`;
+      else{const t=rawText??await f.text();body=`<div class="row" style="justify-content:flex-end"><button type="button" class="fx-sbtn" id="fx-copy-txt">${ic('copy')} Copy</button></div><pre class="fx-code">${fxCode(t)}</pre>`}
+    }else{
+      body=`<div class="fx-desk-card"><div style="font-size:32px">${fxIcon(name,false)}</div><b>${esc(name)}</b><p class="mut" style="margin:0">Preview isn't supported for <b>.${esc(name.split('.').pop()||'')}</b> files yet. Use Download to open it in its app.</p></div>`;
+    }
+  }catch(e){body=`<p class="mut">Could not display this file: ${esc(e?.message||String(e))}</p>`}
+  if(FX.sel!==path)return;
+  box.innerHTML=vbar(size)+body;
+  /* Wire viewer controls */
+  box.querySelectorAll('[data-fxm]').forEach(b=>b.onclick=()=>{FX.editMode=b.dataset.fxm;fxShow(path,false)});
+  document.getElementById('fx-fs')?.addEventListener('click',()=>{if(document.fullscreenElement)document.exitFullscreen();else box.requestFullscreen?.().catch(()=>{})});
+  document.getElementById('fx-dl')?.addEventListener('click',()=>{if(!FX.url)return;const a=document.createElement('a');a.href=FX.url;a.download=name;a.click()});
+  document.getElementById('fx-save')?.addEventListener('click',()=>fxSaveActive());
+  document.getElementById('fx-copy-txt')?.addEventListener('click',async ev=>{
+    const txt=document.getElementById('fx-ta')?.value??rawText??'';
+    try{await navigator.clipboard.writeText(txt);ev.currentTarget.textContent='Copied!';setTimeout(()=>{if(ev.currentTarget)ev.currentTarget.innerHTML=ic('copy')+' Copy'},1200)}catch{}
+  });
+  box.querySelectorAll('[data-fxt]').forEach(b=>b.onclick=()=>{const src=b.dataset.fxt==='src';box.querySelectorAll('[data-fxt]').forEach(x=>x.classList.toggle('on',x===b));box.querySelector('.fx-frame').hidden=src;box.querySelector('.fx-code').hidden=!src});
+  box.querySelectorAll('[data-fx-sh]').forEach(b=>b.onclick=()=>{FX.xlsxSheet=+b.dataset.fxSh;fxShow(path,false)});
+  /* Wire Markdown reader interactions (checkboxes, folds, wiki-links, images, quick-add) */
+  const mdEl=document.getElementById('fx-md-view')||document.getElementById('fx-pv');
+  if(mdEl){
+    fxHydrateMdImages(mdEl);
+    mdEl.addEventListener('click',async ev=>{
+      const wl=ev.target.closest('.obs-wl,.fx-wl');
+      if(wl){
+        const target=(wl.textContent||'').trim().toLowerCase();
+        const found=FX.allItems.find(it=>!it.dir&&(it.name.replace(/\.md$/i,'').toLowerCase()===target||it.path.replace(/\.md$/i,'').toLowerCase()===target));
+        if(found){ev.preventDefault();FX.editMode='view';fxShow(found.path);return}
+      }
+      const hf=ev.target.closest('[data-obs-hfold]');
+      if(hf){ev.preventDefault();hf.closest('.obs-sec')?.classList.toggle('folded');return}
+      const fl=ev.target.closest('[data-obs-fold],.obs-dots');
+      if(fl){ev.preventDefault();const sh=fl.closest('.obs-sec-head');if(sh)sh.closest('.obs-sec')?.classList.toggle('folded');else fl.closest('.obs-li')?.classList.toggle('folded');return}
+      const cb=ev.target.closest('[data-obs-cb-line]');
+      if(cb&&FX.draft?.path===path&&FX.editMode==='view'){
+        ev.preventDefault();
+        const idx=+cb.dataset.obsCbLine,lines=String(FX.draft.text||'').replace(/\r\n?/g,'\n').split('\n');
+        if(lines[idx]!==undefined){
+          const wasDone=/\[[xX]\]/.test(lines[idx]);
+          lines[idx]=wasDone?lines[idx].replace(/\[[xX]\]/,'[ ]'):lines[idx].replace(/\[ \]/,'[x]');
+          FX.draft.text=lines.join('\n');FX.draft.dirty=true;
+          cb.classList.toggle('on',!wasDone);cb.textContent=wasDone?'':'✓';
+          cb.closest('.obs-li-row')?.querySelector('.obs-li-tx')?.classList.toggle('done',!wasDone);
+          await fxSaveActive(true);
+        }
+      }
+    });
+  }
+  const qf=document.getElementById('fx-qadd');
+  if(qf&&FX.draft?.path===path){
+    const addLine=async asTask=>{
+      const inp=document.getElementById('fx-qadd-in'),txt=(inp?.value||'').trim();if(!txt)return;
+      const line=(asTask?'- [ ] ':'')+txt,cur=String(FX.draft.text||'');
+      FX.draft.text=cur?(cur.endsWith('\n')?cur+line:cur+'\n'+line):line;
+      FX.draft.dirty=true;inp.value='';
+      await fxSaveActive(true);fxShow(path,false);
+    };
+    qf.addEventListener('submit',ev=>{ev.preventDefault();addLine(true)});
+    document.getElementById('fx-qadd-line')?.addEventListener('click',()=>addLine(false));
+  }
+  /* Wire Visual Editor */
+  if(isMd&&FX.editMode==='visual'){
+    const ved=box.querySelector('#obs-ved');
+    if(ved){
+      const rows=obsParseVisualLines(FX.draft.text||'');
+      const syncV=()=>{FX.draft.text=obsSerializeVisualLines(rows);FX.draft.dirty=FX.draft.text!==FX.draft.orig;const sb=document.getElementById('fx-save');if(sb){sb.textContent=FX.draft.dirty?'Save •':'Saved';sb.classList.toggle('pri',FX.draft.dirty)}};
+      ved.addEventListener('input',ev=>{const inp=ev.target.closest('[data-vin]');if(!inp)return;const i=+inp.dataset.vin;if(rows[i]){rows[i].text=inp.value;rows[i].dirty=true;syncV()}});
+      ved.addEventListener('change',ev=>{const cb=ev.target.closest('[data-vcb]');if(!cb)return;const i=+cb.dataset.vcb;if(rows[i]){rows[i].done=cb.checked;rows[i].dirty=true;cb.closest('.obs-vrow')?.classList.toggle('is-done',cb.checked);syncV()}});
+      ved.parentElement?.addEventListener('click',ev=>{
+        const b=ev.target.closest('[data-va]');if(!b)return;
+        const act=b.dataset.va,i=b.dataset.vi!==undefined?+b.dataset.vi:-1;
+        if(act==='out'&&rows[i]){rows[i].depth=Math.max(0,(rows[i].depth||0)-1);rows[i].dirty=true;rows[i].indentDirty=true;syncV();fxShow(path,false)}
+        else if(act==='ind'&&rows[i]){rows[i].depth=Math.min(6,(rows[i].depth||0)+1);if(rows[i].kind==='text'){rows[i].kind='list';rows[i].prefix='-'}rows[i].dirty=true;rows[i].indentDirty=true;syncV();fxShow(path,false)}
+        else if(act==='task'&&rows[i]){rows[i].kind=rows[i].kind==='task'?'text':'task';if(rows[i].kind==='task'&&!rows[i].prefix)rows[i].prefix='-';rows[i].dirty=true;syncV();fxShow(path,false)}
+        else if(act==='del'&&rows[i]){rows.splice(i,1);syncV();fxShow(path,false)}
+        else if(act==='add-task'){rows.push({kind:'task',depth:0,prefix:'-',done:false,text:'',dirty:true});syncV();fxShow(path,false)}
+        else if(act==='add-head'){rows.push({kind:'head',depth:0,prefix:'##',done:false,text:'',dirty:true});syncV();fxShow(path,false)}
+        else if(act==='add-text'){rows.push({kind:'text',depth:0,prefix:'',done:false,text:'',dirty:true});syncV();fxShow(path,false)}
+      });
+    }
+  }
+  /* Wire Raw Markdown / Code Textarea + Toolbar */
+  const ta=document.getElementById('fx-ta');
+  if(ta){
+    const updateDirty=()=>{
+      if(!FX.draft)return;
+      FX.draft.text=ta.value;FX.draft.dirty=ta.value!==FX.draft.orig;
+      const sb=document.getElementById('fx-save');
+      if(sb){sb.textContent=FX.draft.dirty?'Save •':'Saved';sb.classList.toggle('pri',FX.draft.dirty)}
+      const pv=document.getElementById('fx-pv');
+      if(pv){pv.innerHTML=obsMd(ta.value);fxHydrateMdImages(pv)}
+      const st=document.getElementById('fx-stat');
+      if(st){
+        if(isMd){const wc=ta.value.trim()?ta.value.trim().split(/\s+/).length:0;st.textContent=`${wc} words · ${ta.value.length} chars`}
+        else st.textContent=`${ta.value.split('\n').length} lines · ${ta.value.length} chars`;
+      }
+    };
+    ta.addEventListener('input',updateDirty);
+    ta.addEventListener('keydown',ev=>{
+      if(ev.key==='Tab'){ev.preventDefault();const s=ta.selectionStart,e=ta.selectionEnd;ta.value=ta.value.slice(0,s)+'  '+ta.value.slice(e);ta.selectionStart=ta.selectionEnd=s+2;updateDirty()}
+    });
+    document.getElementById('fx-tb')?.addEventListener('click',ev=>{
+      const b=ev.target.closest('[data-fmt]');if(!b)return;
+      const s=ta.selectionStart,e=ta.selectionEnd,sel=ta.value.slice(s,e);
+      const wrap=(a,z,ph)=>{const v=sel||ph;ta.value=ta.value.slice(0,s)+a+v+z+ta.value.slice(e);ta.focus();ta.selectionStart=s+a.length;ta.selectionEnd=s+a.length+v.length;updateDirty()};
+      const fmt=b.dataset.fmt;
+      if(fmt==='h2')wrap('## ','','Heading');
+      else if(fmt==='bold')wrap('**','**','bold text');
+      else if(fmt==='italic')wrap('*','*','italic');
+      else if(fmt==='task')wrap('- [ ] ','','Task item');
+      else if(fmt==='code')wrap('`','`','code');
+      else if(fmt==='quote')wrap('> ','','Quote');
+      else if(fmt==='link')wrap('[[',']]','Note name');
+    });
+  }
+}
+
+async function fxHydrateMdImages(root){
+  if(!root)return;
+  const imgs=[...root.querySelectorAll('img.obs-img[data-obs-img]')];
+  for(const img of imgs){
+    const raw=img.dataset.obsImg||'';const base=raw.split('/').pop().toLowerCase();
+    if(FX.src?.kind==='handle'){
+      const found=FX.allItems.find(it=>!it.dir&&it.name.toLowerCase()===base);
+      if(found){
+        try{
+          let u=FX.localImgUrls.get(found.path);
+          if(!u){u=URL.createObjectURL(await FX.src.file(found.path));FX.localImgUrls.set(found.path,u)}
+          img.src=u;img.removeAttribute('data-obs-img');continue;
+        }catch{}
+      }
+    }
+  }
+  if(typeof obsHydrateImages==='function'&&obsidianState)obsHydrateImages(root,obsidianState);
+}
+
+async function fxSaveActive(quiet=false){
+  if(!FX.draft||!FX.src?.write)return;
+  const {path,text}=FX.draft;
+  try{
+    const f=await FX.src.write(path,text);
+    FX.draft.orig=text;FX.draft.dirty=false;
+    if(fxIsMd(path)&&obsCloudReady()&&FX.src.kind==='handle'&&text.length<=250000){
+      FX.cloudNotes.set(path,{path,modified:f.lastModified||Date.now(),size:f.size||text.length,pending:false});
+      fxPushObsidianDelta([{path,text,modified:f.lastModified||Date.now(),size:f.size||text.length,pending:false}],[]).catch(()=>{});
+    }
+    const sb=document.getElementById('fx-save');
+    if(sb){sb.textContent='Saved';sb.classList.remove('pri')}
+    const tabsEl=document.querySelector('.fx-tabs');if(tabsEl)tabsEl.outerHTML=fxTabsHTML();
+    if(!quiet){FX.msg=`Saved "${fxBase(path)}"${fxIsMd(path)&&obsCloudReady()?' & synced to cloud':''}.`;const st=document.querySelector('[role="status"]');if(st)st.textContent=FX.msg}
+  }catch(e){FX.msg='Could not save: '+(e?.message||e);fxDraw()}
+}
+
+/* Modals: Create Note/File/Folder, Rename, Move, Delete, Upload */
+function fxClosePop(){document.getElementById('fx-pop-bd')?.remove()}
+function fxOpenCreateModal(kind='note',defaultDir=''){
+  fxClosePop();
+  const isLocal=FX.src?.kind==='handle';
+  let curKind=isLocal?kind:'note';
+  const dirs=['',...FX.allItems.filter(it=>it.dir).map(it=>it.path)].slice(0,200);
+  const bd=document.createElement('div');bd.id='fx-pop-bd';bd.className='ov-mbd';
+  let tpl='blank';
+  const render=()=>{
+    const title=curKind==='dir'?'New Folder':curKind==='file'?'New File':'New Markdown Note';
+    bd.innerHTML=`<div class="ov-mcard" role="dialog" aria-modal="true" style="max-width:440px">
+      <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:10px"><h3 style="margin:0">${title}</h3><button type="button" class="ov-mx" id="fx-pop-x" aria-label="Close">✕</button></div>
+      ${isLocal?`<div class="tt-seg" style="margin-bottom:10px" role="group">
+        <button type="button" class="${curKind==='note'?'on':''}" data-fxck="note">Note (.md)</button>
+        <button type="button" class="${curKind==='file'?'on':''}" data-fxck="file">Any file</button>
+        <button type="button" class="${curKind==='dir'?'on':''}" data-fxck="dir">Folder</button>
+      </div>`:''}
+      <div style="display:grid;gap:10px">
+        <label class="field">Location<select id="fx-c-dir">${dirs.map(d=>`<option value="${esc(d)}"${d===defaultDir?' selected':''}>${esc(d||'Root ('+(FX.name||'Folder')+')')}</option>`).join('')}</select></label>
+        <label class="field">${curKind==='dir'?'Folder name':'File name'}<input id="fx-c-name" type="text" placeholder="${curKind==='dir'?'e.g. Week 9':curKind==='file'?'e.g. script.py, notes.txt, data.json':'e.g. Lecture 5 Notes'}" autocomplete="off"></label>
+        ${curKind==='note'?`<div class="row" style="gap:6px;flex-wrap:wrap"><span class="mut" style="font-size:12px">Template:</span>
+          <button type="button" class="chip${tpl==='blank'?' on':''}" data-fxtpl="blank">Blank</button>
+          <button type="button" class="chip${tpl==='guide'?' on':''}" data-fxtpl="guide">Study Guide</button>
+          <button type="button" class="chip${tpl==='reminder'?' on':''}" data-fxtpl="reminder">Reminder</button>
+        </div>`:''}
+      </div>
+      <div class="row" style="justify-content:flex-end;gap:8px;margin-top:14px"><button type="button" class="btn alt" id="fx-pop-c">Cancel</button><button type="button" class="btn" id="fx-pop-ok">Create</button></div>
+    </div>`;
+    bd.querySelectorAll('[data-fxck]').forEach(b=>b.onclick=()=>{curKind=b.dataset.fxck;render()});
+    bd.querySelectorAll('[data-fxtpl]').forEach(b=>b.onclick=()=>{tpl=b.dataset.fxtpl;bd.querySelectorAll('[data-fxtpl]').forEach(x=>x.classList.toggle('on',x===b))});
+    bd.querySelector('#fx-pop-x').onclick=()=>bd.remove();
+    bd.querySelector('#fx-pop-c').onclick=()=>bd.remove();
+    const run=async()=>{
+      const dir=bd.querySelector('#fx-c-dir').value,raw=fxCleanSeg(bd.querySelector('#fx-c-name').value);
+      if(!raw)return;
+      const nm=curKind==='note'&&!/\.(md|markdown)$/i.test(raw)?raw+'.md':raw;
+      const full=dir?dir+'/'+nm:nm;
+      bd.remove();
+      try{
+        if(curKind==='dir'){
+          await FX.src.mkdir(full);
+          FX.open.add(dir);FX.open.add(full);FX.kids.delete(dir);FX.kids.delete(full);
+          await fxBuildIndex();FX.msg=`Created folder "${full}".`;fxDraw();
+        }else{
+          const init=curKind==='note'?obsTemplateText(tpl,nm.replace(/\.md$/i,'')):'';
+          await FX.src.write(full,init);
+          if(fxIsMd(full)&&obsCloudReady()&&FX.src.kind==='handle'){
+            FX.cloudNotes.set(full,{path:full,modified:Date.now(),size:init.length,pending:false});
+            fxPushObsidianDelta([{path:full,text:init,modified:Date.now(),size:init.length,pending:false}],[]).catch(()=>{});
+          }
+          FX.open.add(dir);FX.kids.delete(dir);await fxBuildIndex();
+          FX.sel=full;FX.editMode='edit';FX.draft={path:full,text:init,orig:init,dirty:false};
+          FX.msg=`Created "${nm}".`;fxDraw();
+        }
+      }catch(e){FX.msg='Could not create: '+(e?.message||e);fxDraw()}
+    };
+    bd.querySelector('#fx-pop-ok').onclick=run;
+    const inp=bd.querySelector('#fx-c-name');inp.focus();inp.onkeydown=e=>{if(e.key==='Enter')run()};
+  };
+  bd.onclick=e=>{if(e.target===bd)bd.remove()};
+  document.body.append(bd);
+  render();
+}
+
+function fxOpenRenameModal(path,isDir){
+  fxClosePop();
+  const oldName=fxBase(path),dir=fxParent(path);
+  const bd=document.createElement('div');bd.id='fx-pop-bd';bd.className='ov-mbd';
+  bd.innerHTML=`<div class="ov-mcard" role="dialog" aria-modal="true" style="max-width:420px">
+    <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:10px"><h3 style="margin:0">Rename ${isDir?'folder':'file'}</h3><button type="button" class="ov-mx" id="fx-pop-x">✕</button></div>
+    <label class="field">New name<input id="fx-r-name" type="text" value="${esc(oldName)}" autocomplete="off"></label>
+    <div class="row" style="justify-content:flex-end;gap:8px;margin-top:14px"><button type="button" class="btn alt" id="fx-pop-c">Cancel</button><button type="button" class="btn" id="fx-pop-ok">Rename</button></div>
+  </div>`;
+  document.body.append(bd);
+  const close=()=>bd.remove();bd.onclick=e=>{if(e.target===bd)close()};bd.querySelector('#fx-pop-x').onclick=close;bd.querySelector('#fx-pop-c').onclick=close;
+  const run=async()=>{
+    const nm=fxCleanSeg(bd.querySelector('#fx-r-name').value);
+    if(!nm||nm===oldName){close();return}
+    close();
+    await fxDoRename(path,dir?dir+'/'+nm:nm,isDir);
+  };
+  bd.querySelector('#fx-pop-ok').onclick=run;
+  const inp=bd.querySelector('#fx-r-name');inp.focus();inp.select();inp.onkeydown=e=>{if(e.key==='Enter')run()};
+}
+
+function fxOpenMoveModal(path,isDir){
+  fxClosePop();
+  const curDir=fxParent(path);
+  const dirs=['',...FX.allItems.filter(it=>it.dir&&it.path!==path&&!it.path.startsWith(path+'/')).map(it=>it.path)];
+  const bd=document.createElement('div');bd.id='fx-pop-bd';bd.className='ov-mbd';
+  bd.innerHTML=`<div class="ov-mcard" role="dialog" aria-modal="true" style="max-width:420px">
+    <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:10px"><h3 style="margin:0">Move "${esc(fxBase(path))}"</h3><button type="button" class="ov-mx" id="fx-pop-x">✕</button></div>
+    <label class="field">Destination folder<select id="fx-m-dir">${dirs.map(d=>`<option value="${esc(d)}"${d===curDir?' selected':''}>${esc(d||'Root ('+(FX.name||'Folder')+')')}</option>`).join('')}</select></label>
+    <div class="row" style="justify-content:flex-end;gap:8px;margin-top:14px"><button type="button" class="btn alt" id="fx-pop-c">Cancel</button><button type="button" class="btn" id="fx-pop-ok">Move</button></div>
+  </div>`;
+  document.body.append(bd);
+  const close=()=>bd.remove();bd.onclick=e=>{if(e.target===bd)close()};bd.querySelector('#fx-pop-x').onclick=close;bd.querySelector('#fx-pop-c').onclick=close;
+  bd.querySelector('#fx-pop-ok').onclick=async()=>{
+    const destDir=bd.querySelector('#fx-m-dir').value;close();
+    const next=destDir?destDir+'/'+fxBase(path):fxBase(path);
+    if(next!==path)await fxDoRename(path,next,isDir);
+  };
+}
+
+async function fxDoRename(oldPath,newPath,isDir){
+  try{
+    await FX.src.rename(oldPath,newPath,isDir);
+    if(!isDir){
+      if(FX.sel===oldPath)FX.sel=newPath;
+      if(FX.draft?.path===oldPath)FX.draft.path=newPath;
+      FX.tabs=FX.tabs.map(x=>x===oldPath?newPath:x);
+      FX.recent=FX.recent.map(x=>x===oldPath?newPath:x);
+      if(FX.stars.has(oldPath)){FX.stars.delete(oldPath);FX.stars.add(newPath)}
+      if(fxIsMd(oldPath)&&obsCloudReady()&&FX.src.kind==='handle'){
+        try{const f=await FX.src.file(newPath),t=await f.text();FX.cloudNotes.delete(oldPath);FX.cloudNotes.set(newPath,{path:newPath,modified:f.lastModified,size:f.size,pending:false});await fxPushObsidianDelta([{path:newPath,text:t,modified:f.lastModified,size:f.size,pending:false}],[oldPath])}catch{}
+      }
+    }
+    fxSavePrefs();FX.kids.clear();await fxBuildIndex();
+    FX.msg=`Renamed to "${newPath}".`;fxDraw();
+  }catch(e){FX.msg='Could not rename/move: '+(e?.message||e);fxDraw()}
+}
+
+function fxConfirmDelete(path,isDir){
+  showModal(`Delete ${isDir?'folder':'file'}?`,`"${path}" will be permanently deleted${isDir?' along with all files inside it':''}.`,'Delete',async()=>{
+    try{
+      await FX.src.remove(path,isDir);
+      if(FX.sel===path||(isDir&&FX.sel.startsWith(path+'/'))){FX.sel='';FX.draft=null}
+      FX.tabs=FX.tabs.filter(x=>x!==path&&!(isDir&&x.startsWith(path+'/')));
+      FX.recent=FX.recent.filter(x=>x!==path&&!(isDir&&x.startsWith(path+'/')));
+      FX.stars.delete(path);
+      if(fxIsMd(path)&&obsCloudReady()&&FX.src.kind==='handle'){FX.cloudNotes.delete(path);await fxPushObsidianDelta([],[path]).catch(()=>{})}
+      fxSavePrefs();FX.kids.clear();await fxBuildIndex();
+      FX.msg=`Deleted "${fxBase(path)}".`;fxDraw();
+    }catch(e){FX.msg='Could not delete: '+(e?.message||e);fxDraw()}
+  },true);
+}
+
+async function fxUploadFiles(fileList,targetDir=''){
+  if(FX.src?.kind!=='handle'){FX.msg='Link a local folder on desktop to upload files.';fxDraw();return}
+  let count=0;
+  try{
+    for(const f of fileList){
+      const dest=targetDir?targetDir+'/'+f.name:f.name;
+      await FX.src.write(dest,f);
+      if(fxIsMd(f.name)&&obsCloudReady()&&f.size<=250000){
+        const text=await f.text();
+        FX.cloudNotes.set(dest,{path:dest,modified:Date.now(),size:f.size,pending:false});
+        await fxPushObsidianDelta([{path:dest,text,modified:Date.now(),size:f.size,pending:false}],[]).catch(()=>{});
+      }
+      count++;
+    }
+    FX.open.add(targetDir);FX.kids.delete(targetDir);await fxBuildIndex();
+    FX.msg=`Added ${count} file${count===1?'':'s'} to ${targetDir||'root'}.`;fxDraw();
+  }catch(e){FX.msg='Upload failed: '+(e?.message||e);fxDraw()}
+}
+
 const fxCode=t=>String(t).replace(/\r\n?/g,'\n').split('\n').map((l,i)=>`<span class="fx-ln"><i>${i+1}</i>${typeof hlLine==='function'?hlLine(l):esc(l)}</span>`).join('');
 async function fxOffice(f,name){
   if(!JSZIP)JSZIP=(await import('https://cdn.jsdelivr.net/npm/jszip@3.10.1/+esm')).default;
@@ -27613,23 +28509,97 @@ async function fxOffice(f,name){
       const rels=await xml(k.replace('slides/','slides/_rels/')+'.rels');const imgs=[];
       if(rels)for(const r of rels.getElementsByTagName('Relationship')){const t=r.getAttribute('Target')||'';if(/media\//.test(t)){const e=zip.file('ppt/'+t.replace(/^\.\.\//,''));if(e&&imgs.length<3)imgs.push(URL.createObjectURL(await e.async('blob')))}}
       out.push(`<div class="fx-slide"><span class="fx-sn">Slide ${i+1}</span>${paras.length?`<b>${esc(paras[0])}</b>${paras.slice(1).map(p=>`<p>${esc(p)}</p>`).join('')}`:'<p class="mut">(no text)</p>'}${imgs.map(u=>`<img src="${u}" alt="">`).join('')}</div>`)}
-    return `<p class="mut" style="margin:0 0 8px">${slides.length} slides · text and pictures (layout may differ from PowerPoint)</p>`+out.join('');
+    return `<p class="mut" style="margin:0 0 8px">${slides.length} slides · text and images</p>`+out.join('');
   }
   if(/\.docx$/i.test(name)){const d=await xml('word/document.xml');const ps=[...d.getElementsByTagName('w:p')].map(p=>txt(p,'w:t'));return `<div class="fx-md">${ps.map(p=>p.trim()?`<p>${esc(p)}</p>`:'').join('')||'<p class="mut">(no text)</p>'}</div>`}
-  const ss=await xml('xl/sharedStrings.xml'),strs=ss?[...ss.getElementsByTagName('si')].map(s=>txt(s,'t')):[];
-  const sh=await xml('xl/worksheets/sheet1.xml');if(!sh)return '<p class="mut">No sheet found.</p>';
+  /* Multi-sheet Excel (.xlsx) */
+  const wb=await xml('xl/workbook.xml'),ss=await xml('xl/sharedStrings.xml');
+  const strs=ss?[...ss.getElementsByTagName('si')].map(s=>txt(s,'t')):[];
+  const sheetNames=wb?[...wb.getElementsByTagName('sheet')].map(s=>s.getAttribute('name')||'Sheet'):['Sheet 1'];
+  const sheetFiles=Object.keys(zip.files).filter(k=>/^xl\/worksheets\/sheet\d+\.xml$/i.test(k)).sort((a,b)=>+a.match(/\d+/)[0]-+b.match(/\d+/)[0]);
+  if(!sheetFiles.length)return '<p class="mut">No sheet found.</p>';
+  const idx=Math.min(FX.xlsxSheet||0,sheetFiles.length-1);
+  const sh=await xml(sheetFiles[idx]);
   const rows=[...sh.getElementsByTagName('row')].slice(0,300).map(r=>[...r.getElementsByTagName('c')].map(c=>{const v=c.getElementsByTagName('v')[0]?.textContent??txt(c,'t');return c.getAttribute('t')==='s'?strs[+v]??'':v}));
-  return `<p class="mut" style="margin:0 0 8px">First sheet${rows.length>=300?' (first 300 rows)':''}</p><div style="overflow:auto"><table class="fx-tbl">${rows.map(r=>`<tr>${r.map(c=>`<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</table></div>`;
+  const tabs=sheetFiles.length>1?`<div class="fx-sheets">${sheetFiles.map((_,i)=>`<button type="button" class="fx-chip${i===idx?' on':''}" data-fx-sh="${i}">${esc(sheetNames[i]||('Sheet '+(i+1)))}</button>`).join('')}</div>`:'';
+  return tabs+`<p class="mut" style="margin:0 0 8px">${esc(sheetNames[idx]||'Sheet 1')}${rows.length>=300?' (first 300 rows)':''}</p><div style="overflow:auto"><table class="fx-tbl">${rows.map(r=>`<tr>${r.map(c=>`<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</table></div>`;
 }
+
 async function fxAction(a,b){
   if(a==='fx-pick')return fxPick();
-  if(a==='fx-regrant'){const h=FX.need;try{if(await h.requestPermission({mode:'read'})==='granted'){FX.src=fxHandleSrc(h);FX.need=false;await fxKids('')}}catch{}return fxDraw()}
-  if(a==='fx-refresh'){FX.kids.clear();await fxKids('');for(const p of FX.open)if(p)await fxKids(p);return fxDraw()}
-  const p=b.dataset.v;
-  if(a==='fx-dir'){if(FX.open.has(p))FX.open.delete(p);else{FX.open.add(p);await fxKids(p)}const t=document.querySelector('.fx-tree');if(t)t.innerHTML=fxTreeHTML('',0);return}
-  if(a==='fx-file'){FX.sel=p;document.querySelectorAll('.fx-row.on').forEach(x=>x.classList.remove('on'));b.classList.add('on');return fxShow(p)}
+  if(a==='fx-regrant'){
+    const h=FX.need;
+    try{
+      const p=await h.requestPermission({mode:'readwrite'}).catch(()=>h.requestPermission({mode:'read'}));
+      if(p==='granted'){FX.src=fxHandleSrc(h);FX.mode='local';FX.need=false;FX.kids.clear();await fxKids('');fxBuildIndex().then(()=>{if(VIEW==='files')fxRefreshTree()})}
+    }catch{}
+    return fxDraw();
+  }
+  if(a==='fx-switch-cloud'){
+    await fxLoadCloudMeta();
+    FX.src=fxCloudSrc();FX.mode='cloud';FX.need=false;FX.kids.clear();FX.allItems=[];FX.sel='';FX.draft=null;
+    if(!FX.name)FX.name='Cloud Vault';
+    await fxKids('');await fxBuildIndex();FX.msg='Switched to Cloud & Mobile view.';return fxDraw();
+  }
+  if(a==='fx-sync')return fxSyncToCloud();
+  if(a==='fx-refresh'){FX.kids.clear();await fxKids('');for(const p of FX.open)if(p)await fxKids(p);await fxBuildIndex();return fxDraw()}
+  if(a==='fx-col-all'){FX.open=new Set(['']);return fxRefreshTree()}
+  if(a==='fx-toggle-side'){FX.sideOff=!FX.sideOff;return fxDraw()}
+  if(a==='fx-toggle-mob'){FX.mobHide=!FX.mobHide;document.querySelector('.fx-wrap')?.classList.toggle('mob-hide',FX.mobHide);return}
+  if(a==='fx-new-note')return fxOpenCreateModal('note',fxParent(FX.sel));
+  if(a==='fx-new-dir')return fxOpenCreateModal('dir',fxParent(FX.sel));
+  if(a==='fx-upload')return document.getElementById('fx-up-in')?.click();
+  const p=b?.dataset?.v??'';
+  if(a==='fx-flt'){FX.filter=p||'all';document.querySelectorAll('.fx-chip[data-a="fx-flt"]').forEach(x=>x.classList.toggle('on',x.dataset.v===FX.filter));return fxRefreshTree()}
+  if(a==='fx-new-in')return fxOpenCreateModal('note',p);
+  if(a==='fx-ren-dir')return fxOpenRenameModal(p,true);
+  if(a==='fx-ren-file')return fxOpenRenameModal(p,false);
+  if(a==='fx-move-file')return fxOpenMoveModal(p,false);
+  if(a==='fx-del-dir')return fxConfirmDelete(p,true);
+  if(a==='fx-del-file')return fxConfirmDelete(p,false);
+  if(a==='fx-pin'){return FX.pins.has(p)?fxUnpinFile(p):fxPinFile(p)}
+  if(a==='fx-star'){if(FX.stars.has(p))FX.stars.delete(p);else FX.stars.add(p);fxSavePrefs();fxRefreshTree();if(FX.sel===p)fxShow(p,false);return}
+  if(a==='fx-crumb'){
+    if(p){FX.open.add(p);let acc='';for(const seg of p.split('/')){acc=acc?acc+'/'+seg:seg;FX.open.add(acc);await fxKids(acc)}}
+    FX.sideOff=false;FX.mobHide=false;fxDraw();return;
+  }
+  if(a==='fx-tab'){if(FX.draft?.dirty&&FX.draft.path!==p)await fxSaveActive(true);FX.editMode='view';FX.xlsxSheet=0;return fxShow(p)}
+  if(a==='fx-tab-close'){
+    if(FX.draft?.dirty&&FX.draft.path===p)await fxSaveActive(true);
+    FX.tabs=FX.tabs.filter(x=>x!==p);
+    if(FX.sel===p){FX.sel=FX.tabs[FX.tabs.length-1]||'';FX.draft=null;FX.editMode='view'}
+    fxSavePrefs();return fxDraw();
+  }
+  if(a==='fx-quiz'){
+    try{
+      const f=await FX.src.file(p),text=await f.text(),file=fxBase(p);
+      showModal('Make a quiz from this note?',`Create quiz questions from "${file}" in ${PROJ?`"${PROJ.name}"`:'a new project'}.`,'Make quiz',()=>{
+        NPT=PROJ?PROJ.id:null;NPFORM=!PROJ;MAN=null;EDP=null;NPSEL=[new File([text],file,{type:'text/markdown'})];
+        NPMSG='';NP_METHOD='';NPNAME=file.replace(/\.md$/i,'');NPFOCUS='';NPRETRY=false;
+        projects();window.scrollTo(0,0);
+      });
+    }catch{}
+    return;
+  }
+  if(a==='fx-dir'){if(FX.open.has(p))FX.open.delete(p);else{FX.open.add(p);await fxKids(p)}return fxRefreshTree()}
+  if(a==='fx-file'){if(FX.draft?.dirty&&FX.draft.path!==p)await fxSaveActive(true);FX.sel=p;FX.editMode='view';FX.xlsxSheet=0;document.querySelectorAll('.fx-item.on').forEach(x=>x.classList.remove('on'));b.closest('.fx-item')?.classList.add('on');return fxShow(p)}
 }
-document.addEventListener('change',async e=>{if(e.target.id!=='fx-in'||!e.target.files?.length)return;const fs=[...e.target.files];FX.src=fxFilesSrc(fs);FX.name=(fs[0].webkitRelativePath||'').split('/')[0]||'Folder';FX.kids.clear();FX.open=new Set(['']);FX.sel='';FX.msg='Opened for this visit only.';await fxKids('');fxDraw()});
+
+document.addEventListener('keydown',e=>{
+  if(VIEW==='files'&&(e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'&&FX.draft&&FX.editMode!=='view'){
+    e.preventDefault();fxSaveActive();
+  }
+});
+document.addEventListener('change',async e=>{
+  if(e.target.id==='fx-up-in'&&e.target.files?.length){
+    const fs=[...e.target.files];e.target.value='';
+    await fxUploadFiles(fs,fxParent(FX.sel));return;
+  }
+  if(e.target.id!=='fx-in'||!e.target.files?.length)return;
+  const fs=[...e.target.files];FX.src=fxFilesSrc(fs);FX.mode='files';FX.name=(fs[0].webkitRelativePath||'').split('/')[0]||'Folder';
+  FX.kids.clear();FX.allItems=[];FX.open=new Set(['']);FX.sel='';FX.draft=null;FX.msg='Opened for this visit (read-only).';
+  await fxKids('');await fxBuildIndex();fxDraw();
+});
 async function obsidianOpen(){
   if(!FEAT.obsidian){VIEW='obsidian';app.innerHTML=featOffHTML('Obsidian notes');return}
   const owner=obsidianOwner();
