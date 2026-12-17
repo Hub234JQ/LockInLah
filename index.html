@@ -1489,6 +1489,8 @@ body.chat-open #menufab:not(.open){z-index:40}
 .bonus-phone{border:1px solid var(--line);border-radius:12px;padding:0 12px;margin-top:10px;background:var(--bg)}
 .bonus-phone summary{cursor:pointer;padding:9px 0;font-weight:650}.bonus-phone[open]{padding-bottom:10px}
 .bonus-phone .row{margin-top:8px;flex-wrap:wrap}.bonus-phone .watch-phone-only{display:none}
+.bonus-phone p{margin:0 0 6px}
+.bonus-phone p:empty,.aw-settings-grid p:empty{display:none}
 @media(max-width:600px), (max-width:960px) and (max-height:500px){
   .bonus-phone .watch-laptop-only{display:none}.bonus-phone p.watch-phone-only{display:block}
   .bonus-phone button.watch-phone-only{display:inline-flex}}
@@ -3251,6 +3253,16 @@ h3 small.mut{font-size:13px;font-weight:600;margin-left:6px}
 .mg-other-providers summary{cursor:pointer}
 .mg-other-providers label{display:block;margin-top:8px}
 .mg-other-providers input{width:100%;margin-top:4px}
+.aw-settings-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:12px}
+.aw-settings-grid>.zone{margin:0;min-width:0}
+.aw-settings-grid h3{margin:0 0 9px}
+.aw-settings-grid p{margin:6px 0 0;font-size:.9em}
+.aw-settings-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px;margin-bottom:8px}
+.aw-settings-fields label{display:grid;gap:4px;min-width:0;margin:0}
+.aw-settings-fields label[hidden]{display:none}
+.aw-settings-fields input{min-width:0;width:100%;margin:0}
+.aw-host-address{grid-column:1/-1}
+@media(max-width:760px){.aw-settings-grid{grid-template-columns:minmax(0,1fr)}}
 .mg-r-drawer{position:fixed;top:60px;left:12px;bottom:76px;z-index:1220;width:min(310px,calc(100vw - 24px));background:rgba(20,22,32,.96);color:#fff;border:1px solid rgba(255,255,255,.14);border-radius:16px;padding:8px;box-shadow:0 18px 44px rgba(0,0,0,.65);backdrop-filter:blur(12px);overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:4px}
 .mg-r-drawer button{all:unset;box-sizing:border-box;flex:none;cursor:pointer;padding:10px 12px;min-height:40px;border-radius:10px;font-size:13.5px;line-height:1.3;color:#fff;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mg-r-drawer button:hover{background:rgba(255,255,255,.1)}
@@ -12496,11 +12508,11 @@ function sourceDisplayLabel(area,owner,key,fallback){
 function sourceLabelSettingsHTML(area,owner,rows){
   return `<section class="zone mg-other-providers">
     <h3>Source labels</h3>
-    ${rows.map(([key,label])=>`<label>${esc(label)}
+    ${area==='watch'?'<div class="aw-settings-fields">':''}${rows.map(([key,label])=>`<label>${esc(label)}
       <input type="text" maxlength="32" name="${esc(key)}" value="${esc(sourceDisplayLabel(area,owner,key,''))}" placeholder="${esc(label)}"></label>`).join('')}
-    <div class="gap"></div>
+    ${area==='watch'?'</div>':'<div class="gap"></div>'}
     <button type="button" class="chip" data-a="${area==='manga'?'mg':'aw'}-source-labels">Save labels</button>
-    <p class="mut" role="status">Labels are saved on this device. Leave a field blank to use its default.</p>
+    <p class="mut" role="status">${area==='watch'?'Blank restores the default.':'Labels are saved on this device. Leave a field blank to use its default.'}</p>
   </section>`;
 }
 function saveSourceLabels(area,owner,button){
@@ -17828,14 +17840,12 @@ function awBindHostedSettings(section,reset){
     const waiting=!config&&awHostSync?.loading;
     endpoint.value=config?.endpoint||'';
     endpoint.readOnly=!!config||!!waiting;
-    endpoint.setAttribute('aria-describedby',config?'aw-host-address-help':'');
-    form.querySelector('#aw-host-address-help').hidden=!config;
     token.closest('label').hidden=!!config||!!waiting;
     token.disabled=!!config||!!waiting;
     submit.hidden=!!config||!!waiting;
     token.value='';clear.hidden=!config;
-    note.textContent=awHostSync?.loading?'Checking your account for a saved connection…':
-      config?(awHostedAccountRef()&&!awHostSync?.failed?'Hosted downloader saved to your account.':'Hosted downloader saved for this browser.'):'';
+    note.textContent=awHostSync?.loading?'Checking saved connection…':
+      config?(awHostedAccountRef()&&!awHostSync?.failed?'Saved to your account.':'Saved in this browser.'):'';
   }
   async function save(config){
     const owner=SY.user?.uid,ref=awHostedAccountRef();
@@ -18063,10 +18073,10 @@ function awDownloadFormHTML(source){
 function awDownloaderSettingsHTML(){
   return `<section class="zone" id="aw-downloader-settings"><h3>Hosted downloader</h3>
         <form id="aw-host-form">
-          <p class="mut">Use your private downloader for video pages the browser can’t read.</p>
-          <label>Downloader address<input name="endpoint" type="url" placeholder="https://downloads.example.com" required readonly></label>
-          <p class="mut" id="aw-host-address-help" hidden>Saved address · read-only and copyable</p>
-          <label>Access key<input name="token" type="password" autocomplete="off" required></label>
+          <div class="aw-settings-fields">
+            <label class="aw-host-address">Downloader address<input name="endpoint" type="url" placeholder="https://downloads.example.com" required readonly></label>
+            <label>Access key<input name="token" type="password" autocomplete="off" required></label>
+          </div>
           <div class="row"><button type="submit" class="chip">Save connection</button><button type="button" class="chip" hidden>Clear connection</button></div>
           <p class="mut" role="status"></p>
         </form>
@@ -20586,6 +20596,7 @@ function watchLiveFail(session,message){
     session.dialog.classList.add('watch-live-ended');
     session.dialog.querySelector('[data-watch-minimized]').textContent='Watch ended';
     session.dialog.querySelector('#watch-live-exit').textContent='Close';
+    session.dialog.querySelector('#watch-live-retry').hidden=!session.laptopId;
   }else{
     const retry=session.dialog.querySelector('[data-watch-find]');
     retry.hidden=false;retry.textContent='Connect to laptop';
@@ -20616,7 +20627,8 @@ function watchLiveDialog(host,resume){
       <button type="button" class="chip" id="watch-live-exit">${host?'Stop sharing':'Disconnect'}</button></div></div>
     ${host?`<p class="mut" data-watch-expanded>On your phone, sign in to the same account and tap Connect to laptop.</p>
       <div class="watch-live-code" hidden><strong class="mic-code"></strong><div class="mic-qr" hidden></div>
-      <button class="chip" type="button" id="watch-live-copy">Copy join link</button></div>`:
+      <button class="chip" type="button" id="watch-live-copy">Copy join link</button></div>
+      <button class="chip" type="button" id="watch-live-retry" hidden>Try a new room</button>`:
       `<div class="watch-live-laptops" aria-label="Available laptops" hidden></div>
       <button type="button" class="chip" data-watch-find hidden>Check again</button>
       <button type="button" class="chip" data-watch-code-fallback hidden>Use a room code</button>
@@ -20691,7 +20703,10 @@ function watchLiveDialog(host,resume){
     const message=host?'Stop sharing? Playback on your phone will end.':'Leave Live Watch? Playback will stop. You can reconnect while the laptop stays available.';
     if(!connected||confirm(message)){
       watchLiveClose(session);
-      if(!host&&VIEW==='bonus-quiz'&&SWF_TAB==='folder')smartWatchPage();
+      if(VIEW==='bonus-quiz'&&SWF_TAB==='folder'){
+        if(host)void refreshBonusPlay();
+        else smartWatchPage();
+      }
     }
   };
   dialog.querySelector('#watch-live-exit').onclick=requestClose;
@@ -20739,6 +20754,7 @@ function watchLiveAttach(session,channel){
   };
   channel.onopen=()=>{
     clearTimeout(session.timer);
+    session.connectedBefore=true;
     watchLiveStatus(session,session.host?'Phone connected. Keep this tab open.':'Connected. Loading the video list…');
     if(!session.host&&session.laptopId)ls.set(WATCH_LAST_LAPTOP+session.owner,session.laptopId);
     if(session.host){
@@ -20747,7 +20763,7 @@ function watchLiveAttach(session,channel){
       }
       for(const row of session.sharedSaved||[])channel.send(JSON.stringify({sharedSaved:row}));
       channel.send(JSON.stringify({ready:true,modes:true,saveTransfer:true,sceneIndex:true,settings:session.settings,
-        startCompilation:session.startCompilation,plan:session.initialPlan}));
+        startCompilation:session.startCompilation,chooseOnPhone:session.chooseOnPhone,plan:session.initialPlan}));
     }
   };
   channel.onmessage=async event=>{
@@ -20975,7 +20991,7 @@ function watchLivePlayer(session,room){
       clips:row.plan.map(([source,start,length])=>[fileKeys[source],start,length])}));
   let plan=validPlan(room.plan)?room.plan:null;
   if(session.compilation)plan=catalog.map((file,source)=>[source,file.start,file.length]);
-  let compilation=false,rounds=full,offsets=[],fullIndex=0,compileSerial=0,buildTimer;
+  let compilation=false,rounds=full,offsets=[],fullIndex=0,compileSerial=0,buildTimer,choosing=room.chooseOnPhone===true;
   const timeLabel=panel.querySelector('[data-watch-time]'),positionLabel=panel.querySelector('[data-watch-position]');
   const controls=Object.fromEntries([...panel.querySelectorAll('[data-watch-control]')].map(button=>[button.dataset.watchControl,button]));
   const setButton=(button,label,icon)=>{
@@ -21018,6 +21034,8 @@ function watchLivePlayer(session,room){
     ++playRequest;video.pause();cancelAnimationFrame(frame);
     remaining=remaining.filter(item=>item!==next);
     if(!compilation){
+      choosing=false;
+      box.hidden=false;
       fullIndex=next;
       browser.querySelector('summary').textContent='Browse videos · '+catalog[next].name;
     }
@@ -21137,7 +21155,7 @@ function watchLivePlayer(session,room){
     paintFullscreen();
   };
   box.onfullscreenchange=paintFullscreen;
-  const showMode=(compile,playNow=false)=>{
+  const showMode=(compile,playNow=false,chooseFirst=!compile&&choosing)=>{
     compilation=compile;wantsPlay=playNow;total=0;preview=null;ready=false;
     rounds=compile?(plan||[]).map(([source,start,length])=>({source,start,length})):full;
     offsets=rounds.map(({length})=>{const start=total;total+=length;return start});
@@ -21146,14 +21164,15 @@ function watchLivePlayer(session,room){
       button.classList.toggle('on',active);button.setAttribute('aria-pressed',active);
     }
     const empty=!rounds.length;
-    browser.hidden=compile;box.hidden=empty;saveRow.hidden=!compile||empty||!room.modes;
+    browser.hidden=compile;box.hidden=empty||chooseFirst;saveRow.hidden=!compile||empty||!room.modes;
     quickSave.hidden=saveRow.hidden;quickNew.hidden=!room.modes;
     compOptions.hidden=!compile||!room.modes;compOptions.open=compile&&empty;
     savedPanel.hidden=!room.modes||!(saved.length||sharedSaved.length);
     setButton(controls.next,compile?'Next clip':'Random next video',MUSIC_IC.next);
-    if(empty){
+    if(empty||chooseFirst){
       ++playRequest;cancelAnimationFrame(frame);video.onloadedmetadata=null;
       video.pause();video.removeAttribute('src');video.load();
+      if(chooseFirst)browser.open=true;
     }else load(compile?0:fullIndex);
   };
   for(const button of modes.querySelectorAll('button'))button.onclick=()=>{
@@ -21336,7 +21355,7 @@ function watchLivePlayer(session,room){
       plan=restored;showMode(true,playing);jump(time);recovered=session.resume;
     }else{
       const source=fileKeys.indexOf(file);
-      if(source!==-1){showMode(false,playing);load(source,time);recovered=session.resume}
+      if(source!==-1){showMode(false,playing,false);load(source,time);recovered=session.resume}
     }
     const resume=session.resume;
     session.resume=null;
@@ -21439,7 +21458,9 @@ function watchLiveWatchRoom(session,peer){
         if(session.host&&session.channel?.readyState!=='open'){
           watchLiveStatus(session,'Phone joined. Connecting…');
           clearTimeout(session.timer);
-          session.timer=setTimeout(()=>{if(active())void watchLivePublish(session)},30000);
+          session.timer=setTimeout(()=>{
+            if(active())watchLiveFail(session,'Your phone joined, but the direct connection timed out. Put both devices on the same Wi-Fi and try a new room.');
+          },25000);
         }
         await peer.pc.setRemoteDescription(description);
       }
@@ -21477,17 +21498,18 @@ async function watchLiveBuild(session,{id,duration,clipSeconds,preferMarked,pref
       'There is not enough usable footage. Try a shorter total length or longer clips.':error.message||'Could not create a compilation.'});
   }finally{if(session.preparing===request)session.preparing=null}
 }
-async function watchLiveHost(clips,{settings=null,rounds=[],startCompilation=false,savedRows=[]}={}){
+async function watchLiveHost(clips,{settings=null,rounds=[],startCompilation=false,savedRows=[],chooseOnPhone=false}={}){
   if(watchLive?.host&&!watchLive.failed){
     watchLiveExpand(watchLive);return;
   }
   const session=watchLiveDialog(true);
   const supported=clips.filter(({file})=>file?.size&&bonusVideoName(file.name));
   if(!session.owner||!bonusQuizOwner()||!supported.length||!window.RTCPeerConnection){
-    watchLiveStatus(session,'Sign in, select MP4 or WebM videos, and use a browser that supports Live Watch.');return;
+    watchLiveFail(session,'Sign in, select MP4 or WebM videos, and use a browser that supports Live Watch.');return;
   }
   session.settings={...COMPILATION_DEFAULTS,...ls.get(COMPILATION_SETTINGS_KEY,{}),...settings};
   session.startCompilation=startCompilation;
+  session.chooseOnPhone=chooseOnPhone;
   session.clips=uniqueBonusVideos(rounds.concat(supported)).slice(0,WATCH_MAX_FILES);
   session.files=session.clips.map(clip=>clip.file);session.sending=0;
   session.catalog=session.clips.map(watchClipDetails);
@@ -21497,7 +21519,7 @@ async function watchLiveHost(clips,{settings=null,rounds=[],startCompilation=fal
     return plan.length<=session.catalog.length&&plan.every(([source])=>source!==undefined)?[{at:row.at,plan}]:[];
   });
   if(savedRows.length&&!session.sharedSaved.length){
-    watchLiveStatus(session,'The source videos for these compilations are missing. Reconnect the original folder and try again.');return;
+    watchLiveFail(session,'The source videos for these compilations are missing. Reconnect the original folder and try again.');return;
   }
   if(rounds.length&&rounds.length<=WATCH_MAX_FILES)session.initialPlan=watchLivePlan(session,rounds);
   session.laptopId=ls.get(WATCH_LAPTOP_ID,null)||crypto.randomUUID();
@@ -21505,12 +21527,21 @@ async function watchLiveHost(clips,{settings=null,rounds=[],startCompilation=fal
   const platform=navigator.userAgentData?.platform||navigator.platform;
   session.laptopName=/mac/i.test(platform)?'Mac':/win/i.test(platform)?'Windows laptop':
     /chrome os/i.test(platform)?'Chromebook':'Laptop';
+  const retry=session.dialog.querySelector('#watch-live-retry');
+  retry.onclick=()=>{
+    retry.hidden=true;session.failed=false;
+    session.dialog.classList.remove('watch-live-ended');
+    session.dialog.querySelector('#watch-live-exit').textContent='Stop sharing';
+    session.dialog.querySelector('[data-watch-minimized]').textContent='Live Watch';
+    void watchLivePublish(session);
+  };
   watchLiveCleanRooms(session.owner).catch(()=>{});
   await watchLivePublish(session);
 }
 async function watchLivePublish(session){
   if(watchLive!==session||session.failed)return;
   watchLiveResetPeer(session);
+  session.connectedBefore=false;
   const room=session.dialog.querySelector('.watch-live-code');
   room.hidden=true;room.querySelector('.mic-qr').hidden=true;
   watchLiveStatus(session,'Making this laptop available…');
@@ -21521,7 +21552,10 @@ async function watchLivePublish(session){
     pc.onconnectionstatechange=()=>{
       if(!active())return;
       clearTimeout(session.disconnectTimer);
-      if(pc.connectionState==='failed')void watchLivePublish(session);
+      if(pc.connectionState==='failed'){
+        if(session.connectedBefore)void watchLivePublish(session);
+        else watchLiveFail(session,'The devices couldn’t connect directly. Put both on the same Wi-Fi and try a new room.');
+      }
       if(pc.connectionState==='disconnected')session.disconnectTimer=setTimeout(()=>{
         if(active()&&pc.connectionState==='disconnected')void watchLivePublish(session);
       },12000);
@@ -21732,10 +21766,10 @@ window.addEventListener('pagehide',()=>{
 function bonusPhoneHelp(){
   return `<details class="bonus-phone">
     <summary>${ic('play')} Watch on your phone</summary>
-    <p class="mut watch-laptop-only">Start Live Watch here and keep this tab open. On your phone, connect with the same account.</p>
+    <p class="mut watch-laptop-only" id="watch-live-host-status" role="status">Checking video sources…</p>
     <p class="mut watch-phone-only">Sign in to the same account and connect to your laptop while it’s sharing.</p>
     <div class="row"><button type="button" class="btn watch-phone-only" id="watch-live-connect">Connect to laptop</button>
-      <button type="button" class="btn watch-laptop-only" id="watch-live-host" disabled>Start Live Watch</button>
+      <button type="button" class="btn watch-laptop-only" id="watch-live-host" aria-describedby="watch-live-host-status" disabled>Start Live Watch</button>
       <button type="button" class="chip watch-phone-only" id="watch-live-join-button">Join with code</button></div>
   </details>`;
 }
@@ -21837,6 +21871,7 @@ async function refreshBonusPlay(){
   const panel=app.querySelector('#bonus-quiz'),owner=bonusQuizOwner();
   if(!owner||!panel)return;
   const status=panel.querySelector('#bonus-play-status'),play=panel.querySelector('[data-a="restricted-anime-bonus"]');
+  const share=panel.querySelector('#watch-live-host'),shareStatus=panel.querySelector('#watch-live-host-status');
   try{
     const saved=(await bonusClipStorage('readonly',store=>store.index('owner').getAll(owner))).filter(clip=>clip.video);
     const library=await loadBonusFolders(owner);
@@ -21846,16 +21881,24 @@ async function refreshBonusPlay(){
     const total=panel.querySelector('[data-compile-setting="duration"]');
     const limit=panel.querySelector('#bonus-compile-limit');
     const trims=panel.querySelector('#bonus-compile-trims');
-    const share=panel.querySelector('#watch-live-host');
     const linked=library.entries.filter(entry=>entry.handle);
+    const shareable=()=>uniqueBonusVideos(saved.concat(library.entries.flatMap(entry=>entry.files||[])));
     const sources=bindWatchSources(panel,library,saved.length,showCount);
-    let selected=[],durations=null,starting=false;
+    let selected=[],durations=null,starting=false,available=[];
     const refreshScanner=bindWatchSceneScanner(panel,owner,()=>selected);
     function validateDuration(){
       total.setCustomValidity('');total.removeAttribute('aria-invalid');limit.classList.remove('invalid');
       const compilation=bonusQuiz.mode==='compile';
       play.disabled=!selected.length;
-      share.disabled=starting||!selected.length;
+      const canResume=watchLive?.host&&!watchLive.failed&&watchLive.owner===owner;
+      const unavailable=!watchLiveOwner()?'Sign in to connect your phone.':
+        !window.RTCPeerConnection?'This browser can’t start Live Watch.':'';
+      const hasSources=available.length>0;
+      share.disabled=starting||(!canResume&&(!hasSources||!!unavailable));
+      share.textContent=canResume?'Show Live Watch':'Start Live Watch';
+      if(!starting)shareStatus.textContent=canResume?'Your laptop is sharing.':unavailable||
+        (hasSources?'Keep this tab open. Connect and choose videos on your phone.':
+          library.entries.length?'Reconnect your drive or sync your sources in Settings.':'Link a folder or video in Settings.');
       const settings=readCompilationSettings(panel);
       if(!settings){
         trims.textContent='';limit.textContent='Enter a valid length for each setting.';
@@ -21888,6 +21931,7 @@ async function refreshBonusPlay(){
       validateDuration();
     }
     function showCount(){
+      available=shareable();
       selected=uniqueBonusVideos((library.excluded.has('saved-copies')?[]:saved)
         .concat(library.entries.flatMap(entry=>selectedWatchClips(library,entry))));
       const count=selected.length;
@@ -21897,27 +21941,29 @@ async function refreshBonusPlay(){
       checkDurations();
     }
     share.onclick=async()=>{
-      const settings=bonusQuiz.mode==='compile'?readCompilationSettings(panel):null;
-      const startCompilation=bonusQuiz.mode==='compile';
-      if(watchLive?.host&&!watchLive.failed){void watchLiveHost(selected);return}
+      if(watchLive?.host&&!watchLive.failed){watchLiveExpand(watchLive);return}
       if(starting)return;
       starting=share.disabled=true;
-      sourceStatus.hidden=false;sourceStatus.textContent='Checking selected video sources…';
+      shareStatus.textContent='Checking selected video sources…';
       try{
-        await readWatchSources(linked.filter(entry=>!library.excluded.has(entry.id)));
+        await readWatchSources(linked);
         if(!panel.isConnected||owner!==bonusQuizOwner())return;
         sources.refresh();
         showCount();
-        if(selected.length){
-          sourceStatus.hidden=true;
-          void watchLiveHost(selected,{settings,startCompilation});
-        }else sourceStatus.textContent='No selected videos are readable. Reconnect and unlock the SSD, then use Sync in Settings.';
+        if(available.length){
+          await watchLiveHost(available,{chooseOnPhone:true});
+        }
+      }catch{
+        sourceStatus.hidden=false;sourceStatus.textContent='Could not check the video sources. Try again.';
       }finally{starting=false;validateDuration()}
     };
     panel.oninput=event=>{if(event.target.matches('[data-compile-setting],#bonus-clip-unit'))validateDuration()};
     panel.onclick=event=>{if(event.target.closest('[data-bonus-setting="mode"]'))checkDurations()};
     showCount();
-  }catch{status.textContent='Could not read available videos.'}
+  }catch{
+    status.textContent='Could not read available videos.';
+    shareStatus.textContent='Could not read your video sources. Check Settings.';
+  }
 }
 function bonusLibraryPanel(){
   return `<section id="bonus-library" aria-labelledby="bonus-management-title">
@@ -23360,7 +23406,7 @@ function smartWatchPage(){
     return;
   }
   if(!playing&&SWF_TAB==='downloads'){
-    app.innerHTML=`<div class="dashboard-head"><h2>Smart Watch Folder</h2></div>${tabs}<div class="aw-shell">${sourceLabelSettingsHTML("watch",owner,AW_BROWSE_SOURCES)}${awDownloaderSettingsHTML()}</div>`;
+    app.innerHTML=`<div class="dashboard-head"><h2>Smart Watch Folder</h2></div>${tabs}<div class="aw-shell aw-settings-grid">${sourceLabelSettingsHTML("watch",owner,AW_BROWSE_SOURCES)}${awDownloaderSettingsHTML()}</div>`;
     awBindHostedSettings(document.getElementById('aw-downloader-settings'),()=>{});
     return;
   }
@@ -23626,7 +23672,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=177; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=178; // Keep in step with the app shell cache in sw.js.
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
 const UPD_AUTO_KEY='rq-auto-update-enabled';
 const updAutoOn=()=>ls.get(UPD_AUTO_KEY,false)===true;
