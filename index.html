@@ -18836,6 +18836,7 @@ async function awReadHostedLibraryClip(row,seconds,limit,signal,config){
     const result=await response.json().catch(()=>null);
     const error=new Error(typeof result?.error==='string'?result.error:'The hosted service could not prepare a clip.');
     error.status=response.status;error.hosted=true;
+    if(/^[a-z0-9-]+(?:\.[a-z0-9-]+)+$/.test(result?.blockedHost||''))error.blockedHost=result.blockedHost;
     throw error;
   }
   if(awResponseType(response)!=='video/mp4'){
@@ -18867,6 +18868,19 @@ async function awPrepareLibraryClip(row,seconds,limit,signal,config){
   file=new File([file],`Clip ${crypto.randomUUID()}.${file.type==='video/webm'?'webm':'mp4'}`,{type:file.type});
   const clipStart=start===undefined?Math.random()*(duration-clipLength):Math.min(start,duration-clipLength);
   return {id:row.url,title:row.title,file,video:true,clipStart,clipLength};
+}
+function awLibraryClipFailure(error){
+  if(error.name==='TimeoutError')return 'the request timed out';
+  if(error.hosted&&error.status===403)return 'the hosted connection rejected the access key';
+  if(error.hosted&&error.status===429)return 'the hosted service was busy';
+  if(error.blockedHost)return `the hosted allowlist is missing ${error.blockedHost}`;
+  if(/hosted downloader is unavailable for this source/i.test(error.message))return 'the source host is missing from the hosted allowlist';
+  const denied=/HTTP (401|403|451|472)\b/.exec(error.message);
+  if(denied||[401,403,451,472].includes(error.status))return denied?`the source denied access (HTTP ${denied[1]})`:'the source denied access';
+  if(/too large|size limit|media limit/i.test(error.message))return 'the clip exceeded the size limit';
+  if(error instanceof TypeError||/could not read this link in the browser/i.test(error.message))return 'the source blocked browser access';
+  if(error.hosted&&error.status===422)return error.message.replace(/[.!]$/,'').slice(0,140).toLowerCase();
+  return 'the source didn’t provide a readable clip';
 }
 function awOpenLibraryCompilation(previous){
   const owner=bonusQuizOwner();
@@ -18927,14 +18941,8 @@ function awOpenLibraryCompilation(previous){
         if(rounds.length>=clips||remaining<=0)break;
       }catch(error){
         skipped++;
-        const reason=error.name==='TimeoutError'?'the request timed out':
-          error.hosted&&error.status===403?'the hosted connection rejected the access key':
-          error.hosted&&error.status===429?'the hosted service was busy':
-          /hosted downloader is unavailable for this source/i.test(error.message)?'the source host is missing from the hosted allowlist':
-          ([401,403,451,472].includes(error.status)||/HTTP (401|403|451|472)\b/.test(error.message))?'the source denied access':
-          /too large|size limit/i.test(error.message)?'the clip exceeded the browser’s size limit':
-          error instanceof TypeError||/could not read this link in the browser/i.test(error.message)?'the source blocked browser access':
-          'the source didn’t provide a readable clip';
+        const provider=row.url.startsWith(AW_EPORNER)?'p1':'ggg1';
+        const reason=provider+' · '+awLibraryClipFailure(error);
         failures.set(reason,(failures.get(reason)||0)+1);
       }
     }
@@ -24093,7 +24101,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=189; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=190; // Keep in step with the app shell cache in sw.js.
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
 const UPD_AUTO_KEY='rq-auto-update-enabled';
 const updAutoOn=()=>ls.get(UPD_AUTO_KEY,false)===true;

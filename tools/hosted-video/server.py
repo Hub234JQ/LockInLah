@@ -46,9 +46,16 @@ class SourceError(Exception):
     pass
 
 
+class SourceHostError(SourceError):
+    def __init__(self, host):
+        super().__init__('The hosted downloader is unavailable for this source.')
+        self.host = host
+
+
 class SourcePolicy:
     def __init__(self, hosts):
-        self.hosts = frozenset(hosts)
+        self.clip_cdn_enabled = 'vid-*-cdn.eporner.com' in hosts
+        self.hosts = frozenset(hosts) - {'vid-*-cdn.eporner.com'}
 
     def address(self, url):
         if (not isinstance(url, str) or len(url) > 4096
@@ -56,10 +63,11 @@ class SourcePolicy:
             raise SourceError('Enter a valid HTTPS video link.')
         try:
             address = urlsplit(url)
-            if (address.scheme != 'https' or address.hostname not in self.hosts
-                    or address.port not in (None, 443) or address.username is not None
-                    or address.password is not None):
+            if (address.scheme != 'https' or address.port not in (None, 443)
+                    or address.username is not None or address.password is not None):
                 raise SourceError('The hosted downloader is unavailable for this source.')
+            if address.hostname not in self.hosts:
+                raise SourceHostError(address.hostname)
             return address
         except ValueError as exc:
             raise SourceError('Enter a valid HTTPS video link.') from exc
@@ -405,6 +413,7 @@ CLIP_INPUT_BYTES = 48 * 1024 ** 2
 CLIP_OUTPUT_BYTES = 10 * 1024 ** 2
 CLIP_PAGE_HOSTS = {'www.eporner.com', 'hentaicity.com', 'www.hentaicity.com'}
 CLIP_HLS_HOST = 'hls.hentaicity.com'
+CLIP_P1_CDN = re.compile(r'vid-s[0-9]+-[a-z][0-9]+-[a-z]{2}-cdn\.eporner\.com')
 
 
 def clip_playlist(url, policy):
@@ -558,6 +567,27 @@ def render_clip(ffmpeg, args, seconds, output, deadline):
         raise SourceError('The source did not supply playable footage for the clip.') from exc
 
 
+def clip_mp4_policy(info, policy):
+    # Only media URLs returned by the trusted provider extractor can receive
+    # an exact, per-request CDN allowance. It never applies to pages or probes.
+    media_hosts = set()
+    for source in info.get('formats') or [info]:
+        url = source.get('url')
+        if (source.get('protocol') != 'https' or source.get('ext') != 'mp4'
+                or source.get('has_drm') or not isinstance(url, str)):
+            continue
+        try:
+            host = urlsplit(url).hostname
+        except ValueError:
+            continue
+        if host and CLIP_P1_CDN.fullmatch(host):
+            media_hosts.add(host)
+    missing_hosts = media_hosts - policy.hosts
+    if policy.clip_cdn_enabled and missing_hosts:
+        return SourcePolicy(policy.hosts | missing_hosts), set()
+    return policy, missing_hosts
+
+
 def prepare_library_clip(service, url, seconds, folder):
     host = service.policy.address(url).hostname
     if host not in CLIP_PAGE_HOSTS or not service.ffmpeg:
@@ -573,14 +603,17 @@ def prepare_library_clip(service, url, seconds, folder):
                                      '-ss', str(start)], seconds, output, deadline)
     else:
         info = inspect_video(url, service.proxy_port)
-        files = [file for file in direct_files(info, service.policy) if file['extension'] == 'mp4']
+        policy, missing_hosts = clip_mp4_policy(info, service.policy)
+        files = [file for file in direct_files(info, policy) if file['extension'] == 'mp4']
         if not files:
+            if missing_hosts:
+                raise SourceHostError(min(missing_hosts))
             raise SourceError('The source did not offer a downloadable MP4.')
         file = min(files, key=lambda option: option.get('height', 720))
         duration = info.get('duration')
         start = secrets.randbelow(max(1, int((duration - seconds) * 1000))) / 1000 if positive_number(duration) else 0
         with ThreadingHTTPServer(('127.0.0.1', 0), ClipRange) as source:
-            source.file, source.policy = file, service.policy
+            source.file, source.policy = file, policy
             source.remaining, source.deadline = CLIP_INPUT_BYTES, deadline
             source.budget_lock = threading.Lock()
             threading.Thread(target=source.serve_forever, daemon=True).start()
@@ -686,7 +719,10 @@ class DownloadApi(QuietHandler):
         except (ValueError, TypeError, KeyError):
             self.send_json(400, {'error': 'Enter a valid video link.'})
         except SourceError as exc:
-            self.send_json(422, {'error': str(exc)})
+            result = {'error': str(exc)}
+            if self.path == '/library-clip' and isinstance(exc, SourceHostError) and HOST_PATTERN.fullmatch(exc.host or ''):
+                result['blockedHost'] = exc.host
+            self.send_json(422, result)
         except (TimeoutError, http.client.HTTPException):
             self.send_json(502, {'error': 'The source could not be read in time.'})
         except OSError:
@@ -878,8 +914,9 @@ def main():
     origin = os.environ.get('LOCKINLAH_VIDEO_ORIGIN', 'https://hub234jq.github.io')
     hosts = os.environ.get('LOCKINLAH_VIDEO_HOSTS', '').lower().split()
     parsed = urlsplit(origin)
+    policy = SourcePolicy(hosts)
     if (not ACCESS_KEY_PATTERN.fullmatch(token)
-            or not hosts or not all(HOST_PATTERN.fullmatch(host) for host in hosts)
+            or not policy.hosts or not all(HOST_PATTERN.fullmatch(host) for host in policy.hosts)
             or not parsed.hostname or origin != f'{parsed.scheme}://{parsed.netloc}'
             or parsed.username is not None
             or not (parsed.scheme == 'https' or parsed.scheme == 'http' and parsed.hostname == 'localhost')):
@@ -890,7 +927,6 @@ def main():
     except (ValueError, TypeError, KeyError, AttributeError, OSError):
         print('Private anime catalog configuration is invalid. Download features remain available.', file=sys.stderr)
         anime = AnimeStreams([])
-    policy = SourcePolicy(hosts)
     with ThreadingHTTPServer(('127.0.0.1', 0), ExtractorProxy) as proxy:
         proxy.policy = policy
         threading.Thread(target=proxy.serve_forever, daemon=True).start()
