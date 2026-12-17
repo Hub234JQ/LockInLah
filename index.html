@@ -23696,7 +23696,24 @@ function ovIsDone(e){
   if(!e)return false;
   if(e.done===true)return true;
   if(e.done===false)return false;
-  return TT.autoDone&&ovIn(e.date)<0;
+  if(!TT.autoDone)return false;
+  const n=ovIn(e.date);
+  if(n<0)return true;
+  if(n===0){
+    const isOnline=e.tProctor==='non-proctored'||/\b(non[-\s]?proctor(?:ed)?|online\s+(?:test|quiz|exam))\b/i.test(String(e.title||'')+' '+String(e.desc||''));
+    const isF2F=(e.kind==='test'&&!isOnline)||e.kind==='presentation'||e.kind==='lab';
+    if(isF2F){
+      const now=new Date(),nowMins=now.getHours()*60+now.getMinutes();
+      let endMins=18*60;
+      try{
+        const cls=typeof ovMatchClass==='function'?ovMatchClass(e):null;
+        const span=cls&&typeof ovParseMins==='function'?ovParseMins(cls.time):null;
+        if(span&&Number.isFinite(span.e))endMins=span.e;
+      }catch{}
+      if(nowMins>=endMins)return true;
+    }
+  }
+  return false;
 }
 const OV_KINDS={test:'Test',deadline:'Project deadline',presentation:'Presentation / Project',lab:'Lab / practical',hbl:'HBL (no class)',other:'Other'};
 const OV_TEST_PROCTOR={'':'— Any',proctored:'Proctored (F2F)','non-proctored':'Non-proctored (Online)'};
