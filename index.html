@@ -1769,6 +1769,26 @@ body.chat-open #menufab:not(.open){z-index:40}
 .aw-top-btn.show{opacity:1;pointer-events:auto;transform:translateY(0)}
 .aw-top-btn:hover{border-color:var(--co);color:var(--co)}
 .aw-top-btn svg{display:block;width:18px;height:18px;flex:none}
+.aw-yr-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border-radius:10px;line-height:1}
+.aw-yr-btn svg{display:block;width:15px;height:15px;flex:none}
+.aw-yr-pop{width:min(340px,92vw);padding:18px;border-radius:20px;border:1px solid var(--line);background:var(--card,var(--zone));box-shadow:0 20px 50px rgba(0,0,0,.48)}
+.aw-yr-hd{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:16px}
+.aw-yr-hd b{font-size:17px;font-weight:700;letter-spacing:-.01em}
+.aw-yr-nav{display:flex;align-items:center;gap:6px}
+.aw-yr-nav button{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;padding:0;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--fg);cursor:pointer}
+.aw-yr-nav button:hover:not(:disabled){border-color:var(--co);color:var(--co)}
+.aw-yr-nav button:disabled{opacity:.35;cursor:default}
+.aw-yr-nav svg{display:block;width:16px;height:16px}
+.aw-yr-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:16px}
+.aw-yr-cell{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:48px;padding:6px;border-radius:12px;border:1px solid transparent;background:transparent;color:var(--fg);font:600 15px/1 inherit;cursor:pointer;transition:background .14s,border-color .14s,color .14s}
+.aw-yr-cell:hover{background:color-mix(in srgb,var(--co) 10%,transparent);border-color:color-mix(in srgb,var(--co) 35%,transparent)}
+.aw-yr-cell.on{background:var(--co);color:var(--coi);border-color:var(--co);box-shadow:0 0 18px color-mix(in srgb,var(--co) 45%,transparent)}
+.aw-yr-dot{width:5px;height:5px;border-radius:50%;background:var(--warn,#f59e0b)}
+.aw-yr-cell.on .aw-yr-dot{background:var(--coi)}
+.aw-yr-ft{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:14px;border-top:1px solid var(--line)}
+.aw-yr-ft span{font-size:13px;color:var(--mut)}
+.aw-yr-ft-acts{display:flex;align-items:center;gap:8px}
+.aw-yr-ft-acts .chip{border-radius:10px;min-height:36px;padding:6px 12px}
 @media(max-width:600px),(max-width:960px) and (max-height:500px){.aw-top-btn{right:14px;bottom:calc(76px + env(safe-area-inset-bottom,0px))}}
 .aw-episode-options,.media-directory{display:grid;gap:10px}
 .aw-episode-options h3,.media-directory h3,.media-directory p{margin:0}
@@ -15547,6 +15567,61 @@ const awMatchesYear=(video,year)=>{
   if(year==='older'){const cut=new Date().getFullYear()-5;return y>0&&y<cut}
   return y===Number(year);
 };
+function awOpenYearPicker(src){
+  closeModal();
+  const maxYear=new Date().getFullYear(),minYear=1970;
+  const loadedYears=new Set();
+  for(const v of src||[]){const y=awVideoYear(v);if(y)loadedYears.add(y)}
+  const selYear=Number(AW.faYear)||0;
+  let pageEnd=selYear&&selYear>=minYear&&selYear<=maxYear?Math.min(maxYear,selYear+Math.min(5,maxYear-selYear)):maxYear;
+  if(pageEnd-11<minYear)pageEnd=Math.min(maxYear,minYear+11);
+  MODAL=document.createElement('div');
+  MODAL.className='modal';
+  MODAL.setAttribute('role','dialog');
+  MODAL.setAttribute('aria-modal','true');
+  MODAL.setAttribute('aria-label','Choose year');
+  const draw=()=>{
+    const start=Math.max(minYear,pageEnd-11);
+    const years=[];
+    for(let y=pageEnd;y>=start;y--)years.push(y);
+    MODAL.innerHTML=`<div class="aw-yr-pop">
+      <div class="aw-yr-hd">
+        <b>${start} – ${pageEnd}</b>
+        <div class="aw-yr-nav">
+          <button type="button" data-yr-nav="prev" aria-label="Earlier years"${start<=minYear?' disabled':''}>${ic('chevl')}</button>
+          <button type="button" data-yr-nav="next" aria-label="Later years"${pageEnd>=maxYear?' disabled':''}>${ic('chevr')}</button>
+        </div>
+      </div>
+      <div class="aw-yr-grid">
+        ${years.map(y=>`<button type="button" class="aw-yr-cell${selYear===y?' on':''}" data-yr-pick="${y}"><span>${y}</span>${loadedYears.has(y)?'<i class="aw-yr-dot" aria-hidden="true"></i>':''}</button>`).join('')}
+      </div>
+      <div class="aw-yr-ft">
+        <span>${selYear?`Year: ${selYear}`:'All years'}</span>
+        <div class="aw-yr-ft-acts">
+          <button type="button" class="chip" data-yr-pick="">All years</button>
+          <button type="button" class="chip" data-m="no">Close</button>
+        </div>
+      </div>
+    </div>`;
+  };
+  draw();
+  MODAL.addEventListener('click',e=>{
+    if(e.target===MODAL||e.target.closest('[data-m="no"]'))return closeModal();
+    const nav=e.target.closest('[data-yr-nav]')?.dataset.yrNav;
+    if(nav==='prev'){pageEnd=Math.max(minYear+11,pageEnd-12);draw();return}
+    if(nav==='next'){pageEnd=Math.min(maxYear,pageEnd+12);draw();return}
+    const pick=e.target.closest('[data-yr-pick]');
+    if(pick){
+      AW.faYear=pick.dataset.yrPick||'';
+      AW.faVisible=100;
+      closeModal();
+      animeWatchPage();
+      if(AW.faYear&&!awCatalogState().cursor)void awLoadMore();
+    }
+  });
+  document.body.appendChild(MODAL);
+  MODAL.querySelector('.aw-yr-cell.on,.aw-yr-cell')?.focus();
+}
 const awCatalogKey=()=>[AW.faView||'',AW.faCh||'',AW.faYear||'',(AW.faQ||'').trim()].join('|');
 const awCatalogLoads=new Map();
 const awCatalogState=()=>{
@@ -19047,11 +19122,6 @@ function animeWatchPage(){
     const fl=AW.faList||[],fqq=(AW.faQ||'').trim(),src=latest?(AW.ltList||[]).filter(video=>awEpisodeChannel(video.ch)):fl,fq=fqq.toLowerCase();
     const faCats=[['','All'],['sub','Sub'],['dub','Dub'],['chinese','Chinese']];
     if(AW.faCh&&!AW_CAT_LABELS[AW.faCh])AW.faCh='';
-    const nowY=new Date().getFullYear();
-    const yrSet=new Set();
-    for(let y=nowY;y>=nowY-5;y--)yrSet.add(y);
-    for(const v of src){const y=awVideoYear(v);if(y>=nowY-5&&y<=nowY)yrSet.add(y)}
-    const faYears=[['','All years'],...[...yrSet].sort((a,b)=>b-a).map(y=>[String(y),String(y)]),['older',`Before ${nowY-5}`]];
     let shown=src.filter(x=>{
       if(AW.faSeasonFilter){
         const candidate=awEpisodeIdentity(x.name);
@@ -19064,7 +19134,7 @@ function animeWatchPage(){
     const faBar=`<div class="aw-fa-bar"><div class="aw-fa-seg" role="group" aria-label="View">${[['','Full series'],['latest','Episodes']].map(([k,l])=>`<button type="button" class="chip${(AW.faView||'')===k?' on':''}" data-a="aw-fa-view" data-v="${k}" aria-pressed="${(AW.faView||'')===k}">${l}</button>`).join('')}</div>
       <select id="aw-fa-sort" aria-label="Sort">${[['','Sort: default'],['new','Newest'],['old','Oldest'],['az','A–Z'],['long','Longest']].filter(([k])=>!(latest&&k==='')).map(([k,l])=>`<option value="${k}"${so===k?' selected':''}>${l}</option>`).join('')}</select>
       <select id="aw-fa-ch" aria-label="Language">${faCats.map(([k,l])=>`<option value="${k}"${(AW.faCh||'')===k?' selected':''}>${l}</option>`).join('')}</select>
-      <select id="aw-fa-yr" aria-label="Year">${faYears.map(([k,l])=>`<option value="${k}"${(AW.faYear||'')===k?' selected':''}>${l}</option>`).join('')}</select></div>`;
+      <button type="button" id="aw-fa-yr-btn" class="chip aw-yr-btn${AW.faYear?' on':''}" aria-haspopup="dialog">${ic('calendar')}<span>${AW.faYear?esc(AW.faYear):'All years'}</span></button></div>`;
     const busyNow=(latest?AW.ltBusy:AW.faBusy)||AW.epSearchBusy;
     const load=awCatalogState(),limit=AW.faVisible||100,remote=!fqq&&!load.done;
     const manual=shown.length<=limit&&(load.retry||busyNow||AW.moreBusy);
@@ -19115,7 +19185,7 @@ function animeWatchPage(){
   }
   const fso=document.getElementById('aw-fa-sort');if(fso)fso.onchange=()=>{AW.faSort=fso.value;AW.faVisible=100;animeWatchPage()};
   const fch=document.getElementById('aw-fa-ch');if(fch)fch.onchange=()=>{AW.faCh=fch.value;AW.faVisible=100;animeWatchPage();if(AW.faCh&&!awCatalogState().cursor)void awLoadMore()};
-  const fyr=document.getElementById('aw-fa-yr');if(fyr)fyr.onchange=()=>{AW.faYear=fyr.value;AW.faVisible=100;animeWatchPage();if(AW.faYear&&!awCatalogState().cursor)void awLoadMore()};
+  const fyr=document.getElementById('aw-fa-yr-btn');if(fyr)fyr.onclick=()=>{const src=AW.faView==='latest'?(AW.ltList||[]).filter(v=>awEpisodeChannel(v.ch)):(AW.faList||[]);awOpenYearPicker(src)};
   const fq=document.getElementById('aw-fa-q');
   if(fq){fq.oninput=()=>{AW.faSeasonFilter=null;AW.faQ=fq.value;AW.faVisible=100;const pos=fq.selectionStart;animeWatchPage();const n=document.getElementById('aw-fa-q');n.focus();n.setSelectionRange(pos,pos)};fq.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();awAction('aw-fa-search')}}}
   const qi=document.getElementById('aw-q');
