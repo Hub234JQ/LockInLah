@@ -20552,6 +20552,21 @@ function watchLiveOwner(){
   return SY.user&&!SY.user.isAnonymous&&liveAccess()?SY.user.uid:'';
 }
 function watchRoomRef(owner,code){return SY.fs.doc(SY.db,'users',owner,'watchRooms',code)}
+function watchLiveRelay(value){
+  const {urls,username,credential}=value||{};
+  if(typeof urls!=='string'||urls.length>240||
+     !/^turns?:(?:[a-z0-9.-]+|\[[a-f0-9:]+\])(?::[1-9]\d{0,4})?(?:\?transport=(?:tcp|udp))?$/i.test(urls)||
+     typeof username!=='string'||!username.trim()||username.length>512||
+     typeof credential!=='string'||!credential.trim()||credential.length>512)return null;
+  return {urls,username,credential};
+}
+function watchLiveIceConfig(relay){
+  return relay?{iceServers:[relay],iceTransportPolicy:'relay'}:undefined;
+}
+function watchLiveConnectionError(session){
+  return session.relay?'The relay connection failed. Check the relay address and credentials, then start a new room.':
+    'The devices couldn’t connect directly. Try the same Wi-Fi or use a relay on the laptop.';
+}
 async function watchLiveCleanRooms(owner){
   const {fs,db}=SY,collection=fs.collection(db,'users',owner,'watchRooms');
   const stale=await fs.getDocs(fs.query(collection,fs.where('expires','<',Date.now()-86400_000),fs.limit(20)));
@@ -20630,7 +20645,18 @@ function watchLiveDialog(host,resume){
     ${host?`<p class="mut" data-watch-expanded>On your phone, sign in to the same account and tap Connect to laptop.</p>
       <div class="watch-live-code" hidden><strong class="mic-code"></strong><div class="mic-qr" hidden></div>
       <button class="chip" type="button" id="watch-live-copy">Copy join link</button></div>
-      <button class="chip" type="button" id="watch-live-retry" hidden>Try a new room</button>`:
+      <button class="chip" type="button" id="watch-live-retry" hidden>Try a new room</button>
+      <details id="watch-live-relay-settings" data-watch-expanded hidden>
+        <summary>Use a relay</summary>
+        <form class="aw-settings-fields" id="watch-live-relay-form" autocomplete="off">
+          <p class="mut aw-host-address">Enter short-lived credentials from your TURN provider. Both devices use them for this room.</p>
+          <label class="aw-host-address">TURN address<input name="urls" type="text" maxlength="240" placeholder="turns:relay.example.com:443?transport=tcp" required></label>
+          <label>Username<input name="username" type="text" maxlength="512" required></label>
+          <label>Password<input name="credential" type="password" maxlength="512" required></label>
+          <div><button class="chip" type="submit">Start relay room</button></div>
+          <p class="mut aw-host-address" role="status"></p>
+        </form>
+      </details>`:
       `<div class="watch-live-laptops" aria-label="Available laptops" hidden></div>
       <button type="button" class="chip" data-watch-find hidden>Check again</button>
       <button type="button" class="chip" data-watch-code-fallback hidden>Use a room code</button>
@@ -21461,7 +21487,7 @@ function watchLiveWatchRoom(session,peer){
           watchLiveStatus(session,'Phone joined. Connecting…');
           clearTimeout(session.timer);
           session.timer=setTimeout(()=>{
-            if(active())watchLiveFail(session,'Your phone joined, but the direct connection timed out. Put both devices on the same Wi-Fi and try a new room.');
+            if(active())watchLiveFail(session,watchLiveConnectionError(session));
           },25000);
         }
         await peer.pc.setRemoteDescription(description);
@@ -21530,12 +21556,28 @@ async function watchLiveHost(clips,{settings=null,rounds=[],startCompilation=fal
   session.laptopName=/mac/i.test(platform)?'Mac':/win/i.test(platform)?'Windows laptop':
     /chrome os/i.test(platform)?'Chromebook':'Laptop';
   const retry=session.dialog.querySelector('#watch-live-retry');
-  retry.onclick=()=>{
+  const startRoom=()=>{
     retry.hidden=true;session.failed=false;
     session.dialog.classList.remove('watch-live-ended');
     session.dialog.querySelector('#watch-live-exit').textContent='Stop sharing';
     session.dialog.querySelector('[data-watch-minimized]').textContent='Live Watch';
     void watchLivePublish(session);
+  };
+  retry.onclick=startRoom;
+  const relaySettings=session.dialog.querySelector('#watch-live-relay-settings');
+  relaySettings.hidden=false;
+  const relayForm=relaySettings.querySelector('form');
+  relayForm.onsubmit=event=>{
+    event.preventDefault();
+    const {urls,username,credential}=relayForm.elements;
+    const relay=watchLiveRelay({urls:urls.value.trim(),username:username.value.trim(),credential:credential.value});
+    const status=relayForm.querySelector('[role="status"]');
+    if(!relay){status.textContent='Enter a valid TURN address, username and password.';return}
+    status.textContent='';
+    session.relay=relay;
+    credential.value='';
+    relaySettings.open=false;
+    startRoom();
   };
   watchLiveCleanRooms(session.owner).catch(()=>{});
   await watchLivePublish(session);
@@ -21550,13 +21592,13 @@ async function watchLivePublish(session){
   const code=liveCode(),ref=session.ref=watchRoomRef(session.owner,code);
   const active=()=>watchLive===session&&session.ref===ref;
   try{
-    const peer=kmPeer(ref,'host',session),pc=peer.pc;
+    const peer=kmPeer(ref,'host',session,watchLiveIceConfig(session.relay)),pc=peer.pc;
     pc.onconnectionstatechange=()=>{
       if(!active())return;
       clearTimeout(session.disconnectTimer);
       if(pc.connectionState==='failed'){
         if(session.connectedBefore)void watchLivePublish(session);
-        else watchLiveFail(session,'The devices couldn’t connect directly. Put both on the same Wi-Fi and try a new room.');
+        else watchLiveFail(session,watchLiveConnectionError(session));
       }
       if(pc.connectionState==='disconnected')session.disconnectTimer=setTimeout(()=>{
         if(active()&&pc.connectionState==='disconnected')void watchLivePublish(session);
@@ -21569,7 +21611,7 @@ async function watchLivePublish(session){
       if((await tx.get(ref)).exists())throw new Error('Room code in use.');
       if(!active())throw new Error('Room closed.');
       tx.set(ref,{offer:pc.localDescription.toJSON(),hostIce:[],phoneIce:[],expires:Date.now()+WATCH_ROOM_TTL,
-        laptopId:session.laptopId,laptopName:session.laptopName});
+        laptopId:session.laptopId,laptopName:session.laptopName,...(session.relay?{relay:session.relay}:{})});
     });
     if(!active()){session.fs.deleteDoc(ref).catch(()=>{});return}
     session.created=true;
@@ -21644,8 +21686,12 @@ function watchLiveJoin(code='',discover=false,resume=null,compilation=null){
         submit.disabled=false;return;
       }
       session.laptopId=room.laptopId;
+      session.relay=watchLiveRelay(room.relay);
+      if(room.relay&&!session.relay){
+        watchLiveFail(session,'This room has an invalid relay configuration. Start a new room on the laptop.');return;
+      }
       const viewer=session.viewer=crypto.randomUUID().replaceAll('-','');
-      const peer=kmPeer(ref,'phone',session),pc=peer.pc;
+      const peer=kmPeer(ref,'phone',session,watchLiveIceConfig(session.relay)),pc=peer.pc;
       pc.ondatachannel=event=>watchLiveAttach(session,event.channel);
       await pc.setRemoteDescription(room.offer);
       await pc.setLocalDescription(await pc.createAnswer());
@@ -21653,13 +21699,13 @@ function watchLiveJoin(code='',discover=false,resume=null,compilation=null){
       await session.fs.runTransaction(SY.db,async tx=>{
         const next=(await tx.get(ref)).data();
         if(watchLive!==session||!next?.offer||next.expires<=Date.now()||next.viewer)throw new Error('Room closed.');
-        tx.update(ref,{viewer,answer:pc.localDescription.toJSON()});
+        tx.update(ref,{viewer,answer:pc.localDescription.toJSON(),...(next.relay?{relay:null}:{})});
       });
       if(watchLive!==session)return;
       session.joined=true;
       peer.publish();watchLiveWatchRoom(session,peer);
       if(session.channel?.readyState!=='open'){
-        session.timer=setTimeout(()=>watchLiveFail(session,'The devices could not connect directly. Connect both devices to the same Wi-Fi and try again.'),25000);
+        session.timer=setTimeout(()=>watchLiveFail(session,watchLiveConnectionError(session)),25000);
         watchLiveStatus(session,'Connecting to your laptop…');
       }
     }catch{watchLiveFail(session,'Could not join this room. Check that the same account is signed in on both devices.')}
@@ -23674,7 +23720,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=178; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=179; // Keep in step with the app shell cache in sw.js.
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
 const UPD_AUTO_KEY='rq-auto-update-enabled';
 const updAutoOn=()=>ls.get(UPD_AUTO_KEY,false)===true;
@@ -37960,8 +38006,8 @@ function kmClose(session=KM){
   Object.assign(session,{code:'',unsub:null,ref:null,remoteStream:null,audioEl:null,monitor:false,status:'idle',localStream:null,muted:false,raf:0,meterContext:null,timer:0});
   return ref?SY.fs.deleteDoc(ref).catch(()=>{}):Promise.resolve();
 }
-function kmPeer(ref,side,session=KM){
-  const pc=session.pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'}]});
+function kmPeer(ref,side,session=KM,config={iceServers:[{urls:'stun:stun.l.google.com:19302'}]}){
+  const pc=session.pc=new RTCPeerConnection(config);
   const localIce=[],applied=new Set();
   let published=false;
   const publishIce=()=>{
