@@ -2206,7 +2206,7 @@ body.fx-focus .fx-wrap{grid-template-columns:1fr!important}
 body.fx-focus .fx-main{height:calc(100vh - 28px);max-height:calc(100vh - 28px)}
 .fx-view>.tt-seg{align-self:flex-start;flex:0 0 auto!important;display:inline-flex!important}
 .fx-tabs{display:flex;align-items:center;gap:2px;padding:6px 8px 0;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none;background:color-mix(in srgb,var(--bg) 45%,var(--zone))}.fx-tabs::-webkit-scrollbar{display:none}
-.fx-tab{display:inline-flex;align-items:center;justify-content:center;gap:6px;max-width:190px;height:32px;padding:0 8px 0 10px;border:1px solid transparent;border-bottom:0;border-radius:8px 8px 0 0;background:transparent;color:var(--mut);font:inherit;font-size:12.5px;line-height:1;cursor:pointer;flex:none}.fx-tab:hover{color:var(--ink);background:color-mix(in srgb,var(--zone) 70%,transparent)}.fx-tab.on{background:var(--zone);color:var(--ink);border-color:var(--line);font-weight:600;margin-bottom:-1px;padding-bottom:1px}.fx-tab-nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fx-tab-x{border:0;background:none;color:inherit;opacity:.6;cursor:pointer;width:18px;height:18px;border-radius:5px;display:inline-flex;align-items:center;justify-content:center;font-size:11px;padding:0;line-height:1;flex:none}.fx-tab-x:hover{opacity:1;background:rgba(127,127,127,.2)}.fx-tab-dirty{width:6px;height:6px;border-radius:50%;background:var(--co);flex:none}
+.fx-tab{display:inline-flex;align-items:center;gap:2px;max-width:200px;height:32px;padding:0 4px 0 0;border:1px solid transparent;border-bottom:0;border-radius:8px 8px 0 0;background:transparent;color:var(--mut);font:inherit;font-size:12.5px;line-height:1;flex:none;user-select:none}.fx-tab:hover{color:var(--ink);background:color-mix(in srgb,var(--zone) 70%,transparent)}.fx-tab.on{background:var(--zone);color:var(--ink);border-color:var(--line);font-weight:600;margin-bottom:-1px;padding-bottom:1px}.fx-tab-btn{display:inline-flex;align-items:center;gap:6px;flex:1;min-width:0;height:100%;padding:0 4px 0 10px;border:0;background:none;color:inherit;font:inherit;cursor:pointer;text-align:left}.fx-tab-nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fx-tab-x{border:0;background:none;color:inherit;opacity:.6;cursor:pointer;width:18px;height:18px;border-radius:5px;display:inline-flex;align-items:center;justify-content:center;font-size:11px;padding:0;line-height:1;flex:none}.fx-tab-x:hover{opacity:1;background:rgba(127,127,127,.2)}.fx-tab-dirty{width:6px;height:6px;border-radius:50%;background:var(--co);flex:none}
 .fx-view{min-width:0;padding:14px;display:flex;flex-direction:column;gap:10px;flex:1 1 auto;min-height:0;overflow:auto}
 .fx-vbar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding-bottom:10px;border-bottom:1px solid var(--line)}
 .fx-vbar-l{display:flex;align-items:center;gap:6px;min-width:0;flex:1;flex-wrap:wrap}.fx-vbar-r{display:flex;align-items:center;gap:6px;flex-wrap:wrap;position:relative}
@@ -3028,7 +3028,8 @@ h3 small.mut{font-size:13px;font-weight:600;margin-left:6px}
 .obs-md [data-obs-edit-line]{cursor:text;border-radius:6px;transition:background .12s}
 .obs-md [data-obs-edit-line]:hover{background:color-mix(in srgb,var(--co) 7%,transparent)}
 .obs-md .obs-pl{display:inline}
-.obs-inline-ed{width:100%;max-width:100%;padding:2px 6px;border-radius:6px;border:1px solid color-mix(in srgb,var(--co) 55%,var(--line));background:color-mix(in srgb,var(--bg) 85%,var(--zone));color:var(--ink);font:inherit;line-height:1.4;outline:none}
+.obs-inline-ed{width:100%;max-width:100%;min-height:0!important;padding:0!important;margin:0;border:0!important;border-radius:0;background:transparent!important;color:inherit;font:inherit;line-height:inherit;outline:none!important;box-shadow:none!important;resize:none;overflow:hidden;display:block;vertical-align:baseline;caret-color:var(--co)}
+.obs-md td .obs-inline-ed,.obs-md th .obs-inline-ed{border-bottom:1px solid var(--co)!important}
 .obs-qadd{display:flex;gap:8px;align-items:center;margin-top:14px;padding-top:12px;border-top:1px dashed var(--line)}
 .obs-qadd input{flex:1;min-width:0;min-height:36px;padding:6px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:13.5px/1.3 inherit}
 .obs-qadd input:focus{outline:none;border-color:color-mix(in srgb,var(--co) 60%,var(--line))}
@@ -27359,19 +27360,22 @@ function obsBindMdInteractions(root,state){
         if(qm){prefix=qm[1];body=qm[2]}
       }
       const origHtml=edEl.innerHTML;
-      const inp=document.createElement('input');
-      inp.type='text';
+      const inp=document.createElement('textarea');
+      inp.rows=1;
       inp.className='obs-inline-ed';
       inp.value=body;
       edEl.innerHTML='';
       edEl.append(inp);
+      const autoSize=()=>{inp.style.height='auto';inp.style.height=inp.scrollHeight+'px'};
+      autoSize();
       inp.focus();
       inp.setSelectionRange(inp.value.length,inp.value.length);
+      inp.addEventListener('input',autoSize);
       let finished=false;
       const finish=save=>{
         if(finished)return;
         finished=true;
-        const val=inp.value;
+        const val=inp.value.replace(/\r?\n/g,' ');
         if(!save||val===body){edEl.innerHTML=origHtml;return}
         const curRaw=String(state.note.text||'');
         const curEol=curRaw.includes('\r\n')?'\r\n':'\n';
@@ -27383,7 +27387,7 @@ function obsBindMdInteractions(root,state){
         obsidianQuickSave(state,state.note.path,nextText);
       };
       inp.addEventListener('keydown',ke=>{
-        if(ke.key==='Enter'){ke.preventDefault();finish(true)}
+        if(ke.key==='Enter'&&!ke.shiftKey){ke.preventDefault();finish(true)}
         else if(ke.key==='Escape'){ke.preventDefault();finish(false)}
       });
       inp.addEventListener('blur',()=>finish(true));
@@ -28051,10 +28055,12 @@ function fxTabsHTML(){
   return `<div class="fx-tabs" role="tablist">
     ${FX.tabs.map(p=>{
       const on=FX.sel===p,dirty=FX.draft?.path===p&&FX.draft?.dirty;
-      return `<div class="fx-tab${on?' on':''}" role="tab" aria-selected="${on}" data-a="fx-tab" data-v="${esc(p)}" title="${esc(p)}">
-        ${fxIcon(fxBase(p),false)}
-        <span class="fx-tab-nm">${esc(fxBase(p))}</span>
-        ${dirty?'<span class="fx-tab-dirty" title="Unsaved changes"></span>':''}
+      return `<div class="fx-tab${on?' on':''}" role="tab" aria-selected="${on}" title="${esc(p)}">
+        <button type="button" class="fx-tab-btn" data-a="fx-tab" data-v="${esc(p)}">
+          ${fxIcon(fxBase(p),false)}
+          <span class="fx-tab-nm">${esc(fxBase(p))}</span>
+          ${dirty?'<span class="fx-tab-dirty" title="Unsaved changes"></span>':''}
+        </button>
         <button type="button" class="fx-tab-x" data-a="fx-tab-close" data-v="${esc(p)}" aria-label="Close tab">✕</button>
       </div>`;
     }).join('')}
