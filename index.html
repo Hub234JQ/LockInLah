@@ -20390,7 +20390,6 @@ async function bonusClipStorage(mode,operation,storeName='clips'){
 
 /* Private browser-to-browser playback. Firestore carries pairing data only. */
 const WATCH_ROOM_TTL=3*60_000,WATCH_ROOM_HEARTBEAT=60_000,WATCH_BLOCK=32*1024,WATCH_MAX_FILES=1000;
-const WATCH_CONNECT_TIMEOUT=35000;
 const WATCH_SAVE_MESSAGE_LIMIT=48*1024;
 const WATCH_CODE=/^[A-HJ-NP-Z2-9]{6}$/;
 const WATCH_LAPTOP_ID='rq-watch-laptop',WATCH_LAST_LAPTOP='rq-watch-last-laptop:';
@@ -20558,21 +20557,6 @@ function watchLiveOwner(){
   return SY.user&&!SY.user.isAnonymous&&liveAccess()?SY.user.uid:'';
 }
 function watchRoomRef(owner,code){return SY.fs.doc(SY.db,'users',owner,'watchRooms',code)}
-function watchLiveRelay(value){
-  const {urls,username,credential}=value||{};
-  if(typeof urls!=='string'||urls.length>240||
-     !/^turns?:(?:[a-z0-9.-]+|\[[a-f0-9:]+\])(?::[1-9]\d{0,4})?(?:\?transport=(?:tcp|udp))?$/i.test(urls)||
-     typeof username!=='string'||!username.trim()||username.length>512||
-     typeof credential!=='string'||!credential.trim()||credential.length>512)return null;
-  return {urls,username,credential};
-}
-function watchLiveIceConfig(relay){
-  return relay?{iceServers:[relay],iceTransportPolicy:'relay'}:undefined;
-}
-function watchLiveConnectionError(session){
-  return session.relay?'The relay connection failed. Check the relay address and credentials, then start a new room.':
-    'The devices couldn’t connect directly. Try the same Wi-Fi or use a relay on the laptop.';
-}
 async function watchLiveCleanRooms(owner){
   const {fs,db}=SY,collection=fs.collection(db,'users',owner,'watchRooms');
   const stale=await fs.getDocs(fs.query(collection,fs.where('expires','<',Date.now()-86400_000),fs.limit(20)));
@@ -20619,7 +20603,6 @@ function watchLiveFail(session,message){
     session.dialog.classList.add('watch-live-ended');
     session.dialog.querySelector('[data-watch-minimized]').textContent='Watch ended';
     session.dialog.querySelector('#watch-live-exit').textContent='Close';
-    session.dialog.querySelector('#watch-live-retry').hidden=!session.laptopId;
   }else{
     const retry=session.dialog.querySelector('[data-watch-find]');
     retry.hidden=false;retry.textContent='Connect to laptop';
@@ -20650,19 +20633,7 @@ function watchLiveDialog(host,resume){
       <button type="button" class="chip" id="watch-live-exit">${host?'Stop sharing':'Disconnect'}</button></div></div>
     ${host?`<p class="mut" data-watch-expanded>On your phone, sign in to the same account and tap Connect to laptop.</p>
       <div class="watch-live-code" hidden><strong class="mic-code"></strong><div class="mic-qr" hidden></div>
-      <button class="chip" type="button" id="watch-live-copy">Copy join link</button></div>
-      <button class="chip" type="button" id="watch-live-retry" data-watch-expanded hidden>Try a new room</button>
-      <details id="watch-live-relay-settings" data-watch-expanded hidden>
-        <summary>Use a relay</summary>
-        <form class="aw-settings-fields" id="watch-live-relay-form" autocomplete="off">
-          <p class="mut aw-host-address">Enter short-lived credentials from your TURN provider. Both devices use them for this room.</p>
-          <label class="aw-host-address">TURN address<input name="urls" type="text" maxlength="240" placeholder="turns:relay.example.com:443?transport=tcp" required></label>
-          <label>Username<input name="username" type="text" maxlength="512" required></label>
-          <label>Password<input name="credential" type="password" maxlength="512" required></label>
-          <div><button class="chip" type="submit">Start relay room</button></div>
-          <p class="mut aw-host-address" role="status"></p>
-        </form>
-      </details>`:
+      <button class="chip" type="button" id="watch-live-copy">Copy join link</button></div>`:
       `<div class="watch-live-laptops" aria-label="Available laptops" hidden></div>
       <button type="button" class="chip" data-watch-find hidden>Check again</button>
       <button type="button" class="chip" data-watch-code-fallback hidden>Use a room code</button>
@@ -20737,10 +20708,7 @@ function watchLiveDialog(host,resume){
     const message=host?'Stop sharing? Playback on your phone will end.':'Leave Live Watch? Playback will stop. You can reconnect while the laptop stays available.';
     if(!connected||confirm(message)){
       watchLiveClose(session);
-      if(VIEW==='bonus-quiz'&&SWF_TAB==='folder'){
-        if(host)void refreshBonusPlay();
-        else smartWatchPage();
-      }
+      if(!host&&VIEW==='bonus-quiz'&&SWF_TAB==='folder')smartWatchPage();
     }
   };
   dialog.querySelector('#watch-live-exit').onclick=requestClose;
@@ -20786,12 +20754,8 @@ function watchLiveAttach(session,channel){
     if(session.host)void watchLivePublish(session);
     else watchLiveFail(session,'Playback ended. Use Connect to laptop to try again.');
   };
-  let opened=false;
   channel.onopen=()=>{
-    if(opened||watchLive!==session||session.channel!==channel||channel.readyState!=='open')return;
-    opened=true;
     clearTimeout(session.timer);
-    session.connectedBefore=true;
     watchLiveStatus(session,session.host?'Phone connected. Keep this tab open.':'Connected. Loading the video list…');
     if(!session.host&&session.laptopId)ls.set(WATCH_LAST_LAPTOP+session.owner,session.laptopId);
     if(session.host){
@@ -20800,10 +20764,9 @@ function watchLiveAttach(session,channel){
       }
       for(const row of session.sharedSaved||[])channel.send(JSON.stringify({sharedSaved:row}));
       channel.send(JSON.stringify({ready:true,modes:true,saveTransfer:true,sceneIndex:true,settings:session.settings,
-        startCompilation:session.startCompilation,chooseOnPhone:session.chooseOnPhone,plan:session.initialPlan}));
+        startCompilation:session.startCompilation,plan:session.initialPlan}));
     }
   };
-  if(channel.readyState==='open')queueMicrotask(channel.onopen);
   channel.onmessage=async event=>{
     if(watchLive!==session||session.failed||session.channel!==channel)return;
     if(session.host){
@@ -21029,7 +20992,7 @@ function watchLivePlayer(session,room){
       clips:row.plan.map(([source,start,length])=>[fileKeys[source],start,length])}));
   let plan=validPlan(room.plan)?room.plan:null;
   if(session.compilation)plan=catalog.map((file,source)=>[source,file.start,file.length]);
-  let compilation=false,rounds=full,offsets=[],fullIndex=0,compileSerial=0,buildTimer,choosing=room.chooseOnPhone===true;
+  let compilation=false,rounds=full,offsets=[],fullIndex=0,compileSerial=0,buildTimer;
   const timeLabel=panel.querySelector('[data-watch-time]'),positionLabel=panel.querySelector('[data-watch-position]');
   const controls=Object.fromEntries([...panel.querySelectorAll('[data-watch-control]')].map(button=>[button.dataset.watchControl,button]));
   const setButton=(button,label,icon)=>{
@@ -21072,8 +21035,6 @@ function watchLivePlayer(session,room){
     ++playRequest;video.pause();cancelAnimationFrame(frame);
     remaining=remaining.filter(item=>item!==next);
     if(!compilation){
-      choosing=false;
-      box.hidden=false;
       fullIndex=next;
       browser.querySelector('summary').textContent='Browse videos · '+catalog[next].name;
     }
@@ -21193,7 +21154,7 @@ function watchLivePlayer(session,room){
     paintFullscreen();
   };
   box.onfullscreenchange=paintFullscreen;
-  const showMode=(compile,playNow=false,chooseFirst=!compile&&choosing)=>{
+  const showMode=(compile,playNow=false)=>{
     compilation=compile;wantsPlay=playNow;total=0;preview=null;ready=false;
     rounds=compile?(plan||[]).map(([source,start,length])=>({source,start,length})):full;
     offsets=rounds.map(({length})=>{const start=total;total+=length;return start});
@@ -21202,15 +21163,14 @@ function watchLivePlayer(session,room){
       button.classList.toggle('on',active);button.setAttribute('aria-pressed',active);
     }
     const empty=!rounds.length;
-    browser.hidden=compile;box.hidden=empty||chooseFirst;saveRow.hidden=!compile||empty||!room.modes;
+    browser.hidden=compile;box.hidden=empty;saveRow.hidden=!compile||empty||!room.modes;
     quickSave.hidden=saveRow.hidden;quickNew.hidden=!room.modes;
     compOptions.hidden=!compile||!room.modes;compOptions.open=compile&&empty;
     savedPanel.hidden=!room.modes||!(saved.length||sharedSaved.length);
     setButton(controls.next,compile?'Next clip':'Random next video',MUSIC_IC.next);
-    if(empty||chooseFirst){
+    if(empty){
       ++playRequest;cancelAnimationFrame(frame);video.onloadedmetadata=null;
       video.pause();video.removeAttribute('src');video.load();
-      if(chooseFirst)browser.open=true;
     }else load(compile?0:fullIndex);
   };
   for(const button of modes.querySelectorAll('button'))button.onclick=()=>{
@@ -21393,7 +21353,7 @@ function watchLivePlayer(session,room){
       plan=restored;showMode(true,playing);jump(time);recovered=session.resume;
     }else{
       const source=fileKeys.indexOf(file);
-      if(source!==-1){showMode(false,playing,false);load(source,time);recovered=session.resume}
+      if(source!==-1){showMode(false,playing);load(source,time);recovered=session.resume}
     }
     const resume=session.resume;
     session.resume=null;
@@ -21496,9 +21456,7 @@ function watchLiveWatchRoom(session,peer){
         if(session.host&&session.channel?.readyState!=='open'){
           watchLiveStatus(session,'Phone joined. Connecting…');
           clearTimeout(session.timer);
-          session.timer=setTimeout(()=>{
-            if(active())watchLiveFail(session,watchLiveConnectionError(session));
-          },WATCH_CONNECT_TIMEOUT);
+          session.timer=setTimeout(()=>{if(active())void watchLivePublish(session)},30000);
         }
         await peer.pc.setRemoteDescription(description);
       }
@@ -21536,18 +21494,17 @@ async function watchLiveBuild(session,{id,duration,clipSeconds,preferMarked,pref
       'There is not enough usable footage. Try a shorter total length or longer clips.':error.message||'Could not create a compilation.'});
   }finally{if(session.preparing===request)session.preparing=null}
 }
-async function watchLiveHost(clips,{settings=null,rounds=[],startCompilation=false,savedRows=[],chooseOnPhone=false}={}){
+async function watchLiveHost(clips,{settings=null,rounds=[],startCompilation=false,savedRows=[]}={}){
   if(watchLive?.host&&!watchLive.failed){
     watchLiveExpand(watchLive);return;
   }
   const session=watchLiveDialog(true);
   const supported=clips.filter(({file})=>file?.size&&bonusVideoName(file.name));
   if(!session.owner||!bonusQuizOwner()||!supported.length||!window.RTCPeerConnection){
-    watchLiveFail(session,'Sign in, select MP4 or WebM videos, and use a browser that supports Live Watch.');return;
+    watchLiveStatus(session,'Sign in, select MP4 or WebM videos, and use a browser that supports Live Watch.');return;
   }
   session.settings={...COMPILATION_DEFAULTS,...ls.get(COMPILATION_SETTINGS_KEY,{}),...settings};
   session.startCompilation=startCompilation;
-  session.chooseOnPhone=chooseOnPhone;
   session.clips=uniqueBonusVideos(rounds.concat(supported)).slice(0,WATCH_MAX_FILES);
   session.files=session.clips.map(clip=>clip.file);session.sending=0;
   session.catalog=session.clips.map(watchClipDetails);
@@ -21557,7 +21514,7 @@ async function watchLiveHost(clips,{settings=null,rounds=[],startCompilation=fal
     return plan.length<=session.catalog.length&&plan.every(([source])=>source!==undefined)?[{at:row.at,plan}]:[];
   });
   if(savedRows.length&&!session.sharedSaved.length){
-    watchLiveFail(session,'The source videos for these compilations are missing. Reconnect the original folder and try again.');return;
+    watchLiveStatus(session,'The source videos for these compilations are missing. Reconnect the original folder and try again.');return;
   }
   if(rounds.length&&rounds.length<=WATCH_MAX_FILES)session.initialPlan=watchLivePlan(session,rounds);
   session.laptopId=ls.get(WATCH_LAPTOP_ID,null)||crypto.randomUUID();
@@ -21565,61 +21522,35 @@ async function watchLiveHost(clips,{settings=null,rounds=[],startCompilation=fal
   const platform=navigator.userAgentData?.platform||navigator.platform;
   session.laptopName=/mac/i.test(platform)?'Mac':/win/i.test(platform)?'Windows laptop':
     /chrome os/i.test(platform)?'Chromebook':'Laptop';
-  const retry=session.dialog.querySelector('#watch-live-retry');
-  const startRoom=()=>{
-    retry.hidden=true;session.failed=false;
-    session.dialog.classList.remove('watch-live-ended');
-    session.dialog.querySelector('#watch-live-exit').textContent='Stop sharing';
-    session.dialog.querySelector('[data-watch-minimized]').textContent='Live Watch';
-    void watchLivePublish(session);
-  };
-  retry.onclick=startRoom;
-  const relaySettings=session.dialog.querySelector('#watch-live-relay-settings');
-  relaySettings.hidden=false;
-  const relayForm=relaySettings.querySelector('form');
-  relayForm.onsubmit=event=>{
-    event.preventDefault();
-    const {urls,username,credential}=relayForm.elements;
-    const relay=watchLiveRelay({urls:urls.value.trim(),username:username.value.trim(),credential:credential.value});
-    const status=relayForm.querySelector('[role="status"]');
-    if(!relay){status.textContent='Enter a valid TURN address, username and password.';return}
-    status.textContent='';
-    session.relay=relay;
-    credential.value='';
-    relaySettings.open=false;
-    startRoom();
-  };
   watchLiveCleanRooms(session.owner).catch(()=>{});
   await watchLivePublish(session);
 }
 async function watchLivePublish(session){
   if(watchLive!==session||session.failed)return;
   watchLiveResetPeer(session);
-  session.connectedBefore=false;
   const room=session.dialog.querySelector('.watch-live-code');
   room.hidden=true;room.querySelector('.mic-qr').hidden=true;
   watchLiveStatus(session,'Making this laptop available…');
   const code=liveCode(),ref=session.ref=watchRoomRef(session.owner,code);
   const active=()=>watchLive===session&&session.ref===ref;
   try{
-    const peer=kmPeer(ref,'host',session,watchLiveIceConfig(session.relay),true),pc=peer.pc;
+    const peer=kmPeer(ref,'host',session),pc=peer.pc;
     pc.onconnectionstatechange=()=>{
       if(!active())return;
       clearTimeout(session.disconnectTimer);
-      if(pc.connectionState==='failed'&&session.connectedBefore)void watchLivePublish(session);
+      if(pc.connectionState==='failed')void watchLivePublish(session);
       if(pc.connectionState==='disconnected')session.disconnectTimer=setTimeout(()=>{
         if(active()&&pc.connectionState==='disconnected')void watchLivePublish(session);
       },12000);
     };
     watchLiveAttach(session,pc.createDataChannel('watch'));
     await pc.setLocalDescription(await pc.createOffer());
-    await peer.waitForIce();
     if(!active())return;
     await session.fs.runTransaction(SY.db,async tx=>{
       if((await tx.get(ref)).exists())throw new Error('Room code in use.');
       if(!active())throw new Error('Room closed.');
-      tx.set(ref,{offer:pc.localDescription.toJSON(),hostIce:peer.candidates(),phoneIce:[],expires:Date.now()+WATCH_ROOM_TTL,
-        laptopId:session.laptopId,laptopName:session.laptopName,...(session.relay?{relay:session.relay}:{})});
+      tx.set(ref,{offer:pc.localDescription.toJSON(),hostIce:[],phoneIce:[],expires:Date.now()+WATCH_ROOM_TTL,
+        laptopId:session.laptopId,laptopName:session.laptopName});
     });
     if(!active()){session.fs.deleteDoc(ref).catch(()=>{});return}
     session.created=true;
@@ -21694,28 +21625,22 @@ function watchLiveJoin(code='',discover=false,resume=null,compilation=null){
         submit.disabled=false;return;
       }
       session.laptopId=room.laptopId;
-      session.relay=watchLiveRelay(room.relay);
-      if(room.relay&&!session.relay){
-        watchLiveFail(session,'This room has an invalid relay configuration. Start a new room on the laptop.');return;
-      }
       const viewer=session.viewer=crypto.randomUUID().replaceAll('-','');
-      const peer=kmPeer(ref,'phone',session,watchLiveIceConfig(session.relay),true),pc=peer.pc;
+      const peer=kmPeer(ref,'phone',session),pc=peer.pc;
       pc.ondatachannel=event=>watchLiveAttach(session,event.channel);
       await pc.setRemoteDescription(room.offer);
-      await peer.addRemote(room.hostIce||[]);
       await pc.setLocalDescription(await pc.createAnswer());
-      await peer.waitForIce();
       if(watchLive!==session)return;
       await session.fs.runTransaction(SY.db,async tx=>{
         const next=(await tx.get(ref)).data();
         if(watchLive!==session||!next?.offer||next.expires<=Date.now()||next.viewer)throw new Error('Room closed.');
-        tx.update(ref,{viewer,answer:pc.localDescription.toJSON(),phoneIce:peer.candidates(),...(next.relay?{relay:null}:{})});
+        tx.update(ref,{viewer,answer:pc.localDescription.toJSON()});
       });
       if(watchLive!==session)return;
       session.joined=true;
       peer.publish();watchLiveWatchRoom(session,peer);
       if(session.channel?.readyState!=='open'){
-        session.timer=setTimeout(()=>watchLiveFail(session,watchLiveConnectionError(session)),WATCH_CONNECT_TIMEOUT);
+        session.timer=setTimeout(()=>watchLiveFail(session,'The devices could not connect directly. Connect both devices to the same Wi-Fi and try again.'),25000);
         watchLiveStatus(session,'Connecting to your laptop…');
       }
     }catch{watchLiveFail(session,'Could not join this room. Check that the same account is signed in on both devices.')}
@@ -21824,10 +21749,10 @@ window.addEventListener('pagehide',()=>{
 function bonusPhoneHelp(){
   return `<details class="bonus-phone">
     <summary>${ic('play')} Watch on your phone</summary>
-    <p class="mut watch-laptop-only" id="watch-live-host-status" role="status">Checking video sources…</p>
+    <p class="mut watch-laptop-only">Start Live Watch here and keep this tab open. On your phone, connect with the same account.</p>
     <p class="mut watch-phone-only">Sign in to the same account and connect to your laptop while it’s sharing.</p>
     <div class="row"><button type="button" class="btn watch-phone-only" id="watch-live-connect">Connect to laptop</button>
-      <button type="button" class="btn watch-laptop-only" id="watch-live-host" aria-describedby="watch-live-host-status" disabled>Start Live Watch</button>
+      <button type="button" class="btn watch-laptop-only" id="watch-live-host" disabled>Start Live Watch</button>
       <button type="button" class="chip watch-phone-only" id="watch-live-join-button">Join with code</button></div>
   </details>`;
 }
@@ -21929,7 +21854,6 @@ async function refreshBonusPlay(){
   const panel=app.querySelector('#bonus-quiz'),owner=bonusQuizOwner();
   if(!owner||!panel)return;
   const status=panel.querySelector('#bonus-play-status'),play=panel.querySelector('[data-a="restricted-anime-bonus"]');
-  const share=panel.querySelector('#watch-live-host'),shareStatus=panel.querySelector('#watch-live-host-status');
   try{
     const saved=(await bonusClipStorage('readonly',store=>store.index('owner').getAll(owner))).filter(clip=>clip.video);
     const library=await loadBonusFolders(owner);
@@ -21939,24 +21863,16 @@ async function refreshBonusPlay(){
     const total=panel.querySelector('[data-compile-setting="duration"]');
     const limit=panel.querySelector('#bonus-compile-limit');
     const trims=panel.querySelector('#bonus-compile-trims');
+    const share=panel.querySelector('#watch-live-host');
     const linked=library.entries.filter(entry=>entry.handle);
-    const shareable=()=>uniqueBonusVideos(saved.concat(library.entries.flatMap(entry=>entry.files||[])));
     const sources=bindWatchSources(panel,library,saved.length,showCount);
-    let selected=[],durations=null,starting=false,available=[];
+    let selected=[],durations=null,starting=false;
     const refreshScanner=bindWatchSceneScanner(panel,owner,()=>selected);
     function validateDuration(){
       total.setCustomValidity('');total.removeAttribute('aria-invalid');limit.classList.remove('invalid');
       const compilation=bonusQuiz.mode==='compile';
       play.disabled=!selected.length;
-      const canResume=watchLive?.host&&!watchLive.failed&&watchLive.owner===owner;
-      const unavailable=!watchLiveOwner()?'Sign in to connect your phone.':
-        !window.RTCPeerConnection?'This browser can’t start Live Watch.':'';
-      const hasSources=available.length>0;
-      share.disabled=starting||(!canResume&&(!hasSources||!!unavailable));
-      share.textContent=canResume?'Show Live Watch':'Start Live Watch';
-      if(!starting)shareStatus.textContent=canResume?'Your laptop is sharing.':unavailable||
-        (hasSources?'Keep this tab open. Connect and choose videos on your phone.':
-          library.entries.length?'Reconnect your drive or sync your sources in Settings.':'Link a folder or video in Settings.');
+      share.disabled=starting||!selected.length;
       const settings=readCompilationSettings(panel);
       if(!settings){
         trims.textContent='';limit.textContent='Enter a valid length for each setting.';
@@ -21989,7 +21905,6 @@ async function refreshBonusPlay(){
       validateDuration();
     }
     function showCount(){
-      available=shareable();
       selected=uniqueBonusVideos((library.excluded.has('saved-copies')?[]:saved)
         .concat(library.entries.flatMap(entry=>selectedWatchClips(library,entry))));
       const count=selected.length;
@@ -21999,29 +21914,27 @@ async function refreshBonusPlay(){
       checkDurations();
     }
     share.onclick=async()=>{
-      if(watchLive?.host&&!watchLive.failed){watchLiveExpand(watchLive);return}
+      const settings=bonusQuiz.mode==='compile'?readCompilationSettings(panel):null;
+      const startCompilation=bonusQuiz.mode==='compile';
+      if(watchLive?.host&&!watchLive.failed){void watchLiveHost(selected);return}
       if(starting)return;
       starting=share.disabled=true;
-      shareStatus.textContent='Checking selected video sources…';
+      sourceStatus.hidden=false;sourceStatus.textContent='Checking selected video sources…';
       try{
-        await readWatchSources(linked);
+        await readWatchSources(linked.filter(entry=>!library.excluded.has(entry.id)));
         if(!panel.isConnected||owner!==bonusQuizOwner())return;
         sources.refresh();
         showCount();
-        if(available.length){
-          await watchLiveHost(available,{chooseOnPhone:true});
-        }
-      }catch{
-        sourceStatus.hidden=false;sourceStatus.textContent='Could not check the video sources. Try again.';
+        if(selected.length){
+          sourceStatus.hidden=true;
+          void watchLiveHost(selected,{settings,startCompilation});
+        }else sourceStatus.textContent='No selected videos are readable. Reconnect and unlock the SSD, then use Sync in Settings.';
       }finally{starting=false;validateDuration()}
     };
     panel.oninput=event=>{if(event.target.matches('[data-compile-setting],#bonus-clip-unit'))validateDuration()};
     panel.onclick=event=>{if(event.target.closest('[data-bonus-setting="mode"]'))checkDurations()};
     showCount();
-  }catch{
-    status.textContent='Could not read available videos.';
-    shareStatus.textContent='Could not read your video sources. Check Settings.';
-  }
+  }catch{status.textContent='Could not read available videos.'}
 }
 function bonusLibraryPanel(){
   return `<section id="bonus-library" aria-labelledby="bonus-management-title">
@@ -23730,7 +23643,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=181; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=182; // Keep in step with the app shell cache in sw.js.
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
 const UPD_AUTO_KEY='rq-auto-update-enabled';
 const updAutoOn=()=>ls.get(UPD_AUTO_KEY,false)===true;
@@ -38036,53 +37949,28 @@ function kmClose(session=KM){
   Object.assign(session,{code:'',unsub:null,ref:null,remoteStream:null,audioEl:null,monitor:false,status:'idle',localStream:null,muted:false,raf:0,meterContext:null,timer:0});
   return ref?SY.fs.deleteDoc(ref).catch(()=>{}):Promise.resolve();
 }
-function kmPeer(ref,side,session=KM,config={iceServers:[{urls:'stun:stun.l.google.com:19302'}]},retryIce=false){
-  const pc=session.pc=new RTCPeerConnection(config);
+function kmPeer(ref,side,session=KM){
+  const pc=session.pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'}]});
   const localIce=[],applied=new Set();
-  const retryDelays=[300,750,1500];
-  let published=false,writing=false,sent=0,retries=0,retryTimer,firstIce;
-  const writeIce=()=>SY.fs.updateDoc(ref,{[side+'Ice']:[...localIce]});
-  const flushIce=async()=>{
-    if(writing||retryTimer||sent===localIce.length||session.pc!==pc)return;
-    writing=true;
-    const count=localIce.length;
-    try{
-      await writeIce();
-      sent=count;
-      retries=0;
-    }catch{
-      if(retries>=retryDelays.length)return;
-      retryTimer=setTimeout(()=>{retryTimer=null;void flushIce()},retryDelays[retries++]);
-    }finally{writing=false}
-    if(count<localIce.length)void flushIce();
-  };
+  let published=false;
   const publishIce=()=>{
     if(published&&localIce.length&&session.pc===pc){
-      if(retryIce)void flushIce();
-      else writeIce().catch(()=>{});
+      SY.fs.updateDoc(ref,{[side+'Ice']:[...localIce]}).catch(()=>{});
     }
   };
   pc.onicecandidate=event=>{
     if(event.candidate&&localIce.length<64){localIce.push(event.candidate.toJSON());publishIce()}
-    firstIce?.();
   };
   return {
     pc,
-    candidates:()=>[...localIce],
-    waitForIce(){
-      if(localIce.length||pc.iceGatheringState==='complete')return Promise.resolve();
-      return new Promise(resolve=>{
-        const timer=setTimeout(()=>firstIce?.(),1200);
-        firstIce=()=>{clearTimeout(timer);firstIce=null;resolve()};
-      });
-    },
     publish(){published=true;publishIce()},
     async addRemote(candidates){
       if(!pc.remoteDescription)return;
       for(const candidate of candidates){
         const key=JSON.stringify(candidate);
         if(applied.has(key))continue;
-        try{await pc.addIceCandidate(candidate);applied.add(key)}catch{}
+        applied.add(key);
+        await pc.addIceCandidate(candidate).catch(()=>{});
       }
     }
   };
