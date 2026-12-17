@@ -2192,7 +2192,7 @@ body.kp-on #app-nav,body.kp-on #menufab,body.kp-on .chatfab,body.kp-on #musicfab
 .fx-chips{flex:none;display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}.fx-chips::-webkit-scrollbar{display:none}.fx-chip{flex:none;height:26px;padding:0 7.5px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--mut);font:inherit;font-size:11px;font-weight:600;cursor:pointer;line-height:1;display:inline-flex;align-items:center;justify-content:center}.fx-chip:hover{color:var(--ink);border-color:var(--co)}.fx-chip.on{background:var(--co);color:var(--coi);border-color:var(--co)}
 .fx-tree{overflow:auto;min-height:120px;flex:1 1 auto;padding-right:2px}.fx-sec-lbl{font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);padding:4px 6px 3px;display:flex;align-items:center;justify-content:space-between}
 .fx-ic{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;flex:none;color:var(--mut)}.fx-ic.dir{color:var(--co)}.fx-ic.md{color:#a78bfa}.fx-ic.pdf{color:#f87171}.fx-ic.doc{color:#60a5fa}.fx-ic.xls{color:#4ade80}.fx-ic.med{color:#f472b6}.fx-ic.code{color:#fbbf24}.fx-item.on .fx-ic{color:inherit}
-.fx-item{position:relative;display:flex;align-items:center;border-radius:8px}.fx-item:hover{background:color-mix(in srgb,var(--zone) 82%,var(--co) 18%)}.fx-item.on{background:var(--co);color:var(--coi)}.fx-item.drag-over{outline:2px dashed var(--co);background:color-mix(in srgb,var(--co) 14%,transparent)}
+.fx-item{position:relative;display:flex;align-items:center;border-radius:8px}.fx-item:hover{background:color-mix(in srgb,var(--zone) 82%,var(--co) 18%)}.fx-item.on{background:var(--co);color:var(--coi)}.fx-item.dragging{opacity:.42}.fx-item.drag-over,.fx-src-pill.drag-over,.fx-tree.drag-over{outline:2px dashed var(--co);outline-offset:-2px;background:color-mix(in srgb,var(--co) 14%,transparent)}
 .fx-row{display:flex;align-items:center;gap:7px;flex:1;min-width:0;min-height:32px;padding:5px 6px 5px calc(6px + var(--d)*14px);border:0;border-radius:8px;background:none;color:inherit;font:inherit;font-size:13px;text-align:left;cursor:pointer}.fx-car{width:10px;flex:none;color:var(--mut);font-size:11px;text-align:center}.fx-item.on .fx-car,.fx-item.on .fx-dot{color:inherit}.fx-nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0;line-height:1.25}.fx-subp{font-size:11px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block;margin-top:1px}.fx-item.on .fx-subp{color:var(--coi);opacity:.85}
 .fx-dot{width:5px;height:5px;border-radius:50%;flex:none}.fx-dot.cloud{background:#3fb950}.fx-dot.pin{background:#a78bfa}.fx-dot.pend{background:#f59e0b}.fx-dot.desk{background:var(--mut);opacity:.4}
 .fx-iacts{display:none;align-items:center;gap:2px;padding-right:4px;flex:none}.fx-item:hover .fx-iacts,.fx-item:focus-within .fx-iacts,.fx-item.on .fx-iacts{display:flex}.fx-ia{width:24px;height:24px;padding:0;border:0;border-radius:6px;background:transparent;color:inherit;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;opacity:.8;font-size:12px;line-height:1}.fx-ia:hover{opacity:1;background:rgba(127,127,127,.22)}.fx-ia.del:hover{color:#ff6b6b}
@@ -27935,7 +27935,7 @@ function fxTreeRowHTML(path,name,dir,depth,meta={}){
   const canEdit=FX.src?.kind==='handle'||(FX.src?.kind==='cloud'&&!dir&&isCloud);
   const acts=dir
     ?(FX.src?.kind==='handle'?`<div class="fx-iacts"><button type="button" class="fx-ia" data-a="fx-new-in" data-v="${esc(path)}" title="New note/folder here">＋</button><button type="button" class="fx-ia" data-a="fx-ren-dir" data-v="${esc(path)}" title="Rename folder">✎</button><button type="button" class="fx-ia del" data-a="fx-del-dir" data-v="${esc(path)}" title="Delete folder">✕</button></div>`:'')
-    :(canEdit?`<div class="fx-iacts"><button type="button" class="fx-ia" data-a="fx-ren-file" data-v="${esc(path)}" title="Rename">✎</button>${FX.src?.kind==='handle'?`<button type="button" class="fx-ia" data-a="fx-move-file" data-v="${esc(path)}" title="Move">⇄</button>`:''}<button type="button" class="fx-ia del" data-a="fx-del-file" data-v="${esc(path)}" title="Delete">✕</button></div>`:'');
+    :(canEdit?`<div class="fx-iacts"><button type="button" class="fx-ia" data-a="fx-ren-file" data-v="${esc(path)}" title="Rename">✎</button><button type="button" class="fx-ia del" data-a="fx-del-file" data-v="${esc(path)}" title="Delete">✕</button></div>`:'');
   const sub=meta.showSub&&fxParent(path)?`<span class="fx-subp">${esc(fxParent(path))}</span>`:'';
   const dragAttr=FX.src?.kind==='handle'?` draggable="true" data-fx-path="${esc(path)}" data-fx-dir="${dir?'1':'0'}"`:'';
   return `<div class="fx-item${on?' on':''}"${dragAttr}>
@@ -28082,35 +28082,70 @@ function fxDraw(){
   if(FX.sel)fxShow(FX.sel,false);
 }
 
-/* Drag & drop (internal move + external OS file drop) */
+/* Drag & drop (internal move with auto-expand & drop-to-root + external OS file drop) */
+let fxHoverTimer=0;
 function fxBindTreeDrag(){
-  const side=document.getElementById('fx-side');
+  const side=document.getElementById('fx-side'),tree=side?.querySelector('.fx-tree'),rootPill=document.querySelector('.fx-head-l .fx-src-pill');
   if(!side||FX.src?.kind!=='handle')return;
+  const clearAll=()=>{clearTimeout(fxHoverTimer);document.querySelectorAll('.fx-side .drag-over,.fx-head-l .drag-over,.fx-item.dragging').forEach(x=>x.classList.remove('drag-over','dragging'))};
+  const moveTo=async targetDir=>{
+    const src=FX.dragPath,isDir=FX.dragDir;
+    FX.dragPath='';clearAll();
+    if(!src||src===targetDir||(isDir&&targetDir&&(targetDir===src||targetDir.startsWith(src+'/'))))return;
+    const dest=targetDir?targetDir+'/'+fxBase(src):fxBase(src);
+    if(dest!==src)await fxDoRename(src,dest,isDir);
+  };
   side.querySelectorAll('.fx-item[draggable]').forEach(el=>{
     el.addEventListener('dragstart',e=>{
       FX.dragPath=el.dataset.fxPath||'';FX.dragDir=el.dataset.fxDir==='1';
-      e.dataTransfer?.setData('text/plain',FX.dragPath);
+      el.classList.add('dragging');
+      if(e.dataTransfer){e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',FX.dragPath)}
     });
-    el.addEventListener('dragend',()=>{FX.dragPath='';side.querySelectorAll('.drag-over').forEach(x=>x.classList.remove('drag-over'))});
+    el.addEventListener('dragend',()=>{FX.dragPath='';clearAll()});
     if(el.dataset.fxDir==='1'){
-      el.addEventListener('dragover',e=>{e.preventDefault();el.classList.add('drag-over')});
-      el.addEventListener('dragleave',()=>el.classList.remove('drag-over'));
+      const targetDir=el.dataset.fxPath||'';
+      el.addEventListener('dragover',e=>{
+        if(FX.dragPath&&(FX.dragPath===targetDir||(FX.dragDir&&targetDir.startsWith(FX.dragPath+'/'))))return;
+        e.preventDefault();e.stopPropagation();
+        if(e.dataTransfer)e.dataTransfer.dropEffect=FX.dragPath?'move':'copy';
+        el.classList.add('drag-over');
+        if(FX.dragPath&&!FX.open.has(targetDir)){
+          clearTimeout(fxHoverTimer);
+          fxHoverTimer=setTimeout(async()=>{if(FX.dragPath){FX.open.add(targetDir);await fxKids(targetDir);fxRefreshTree()}},600);
+        }
+      });
+      el.addEventListener('dragleave',()=>{clearTimeout(fxHoverTimer);el.classList.remove('drag-over')});
       el.addEventListener('drop',async e=>{
         e.preventDefault();e.stopPropagation();el.classList.remove('drag-over');
-        const targetDir=el.dataset.fxPath||'';
-        if(e.dataTransfer?.files?.length){await fxUploadFiles([...e.dataTransfer.files],targetDir);return}
-        if(FX.dragPath&&FX.dragPath!==targetDir&&!targetDir.startsWith(FX.dragPath+'/')){
-          const dest=targetDir?targetDir+'/'+fxBase(FX.dragPath):fxBase(FX.dragPath);
-          if(dest!==FX.dragPath)await fxDoRename(FX.dragPath,dest,FX.dragDir);
-        }
+        if(e.dataTransfer?.files?.length&&!FX.dragPath){await fxUploadFiles([...e.dataTransfer.files],targetDir);return}
+        await moveTo(targetDir);
       });
     }
   });
-  side.ondragover=e=>{if(e.dataTransfer?.types?.includes('Files')){e.preventDefault();side.classList.add('drag-over')}};
+  /* Drop onto root badge or empty tree space to move out to root */
+  if(rootPill){
+    rootPill.ondragover=e=>{if(!FX.dragPath)return;e.preventDefault();e.dataTransfer.dropEffect='move';rootPill.classList.add('drag-over')};
+    rootPill.ondragleave=()=>rootPill.classList.remove('drag-over');
+    rootPill.ondrop=async e=>{if(!FX.dragPath)return;e.preventDefault();await moveTo('')};
+  }
+  if(tree){
+    tree.ondragover=e=>{
+      if(e.target!==tree)return;
+      if(FX.dragPath||e.dataTransfer?.types?.includes('Files')){e.preventDefault();tree.classList.add('drag-over')}
+    };
+    tree.ondragleave=()=>tree.classList.remove('drag-over');
+    tree.ondrop=async e=>{
+      if(e.target!==tree)return;
+      e.preventDefault();tree.classList.remove('drag-over');
+      if(FX.dragPath){await moveTo('');return}
+      if(e.dataTransfer?.files?.length)await fxUploadFiles([...e.dataTransfer.files],'');
+    };
+  }
+  side.ondragover=e=>{if(!FX.dragPath&&e.dataTransfer?.types?.includes('Files')){e.preventDefault();side.classList.add('drag-over')}};
   side.ondragleave=()=>side.classList.remove('drag-over');
   side.ondrop=async e=>{
     side.classList.remove('drag-over');
-    if(e.dataTransfer?.files?.length){e.preventDefault();await fxUploadFiles([...e.dataTransfer.files],fxParent(FX.sel))}
+    if(!FX.dragPath&&e.dataTransfer?.files?.length){e.preventDefault();await fxUploadFiles([...e.dataTransfer.files],fxParent(FX.sel))}
   };
 }
 
