@@ -1515,6 +1515,11 @@ body.chat-open #menufab:not(.open){z-index:40}
 .watch-live-body{padding:16px;display:grid;gap:10px}
 .watch-live-inline .watch-live-body{display:grid;gap:10px;min-width:0}
 .watch-live-inline .watch-live-player{margin:0}
+.watch-live-inline .compilation-player:not(:fullscreen):not(.watch-expanded) :is([data-watch-quick-save],[data-watch-quick-new]){display:none}
+@media(max-width:600px){
+  .watch-live-inline .watch-live-body{padding:4px;gap:8px}
+  .watch-live-inline .watch-live-modes button{min-width:0;min-height:44px}
+}
 .watch-live-room.watch-live-viewing{width:min(68rem,calc(100% - 16px));max-height:calc(100dvh - 16px);overscroll-behavior:contain}
 .watch-live-room.watch-live-viewing .watch-live-body{padding:clamp(8px,2vw,18px)}
 .watch-live-modes{display:flex;gap:6px}.watch-live-modes button{flex:1}
@@ -1555,7 +1560,9 @@ body.chat-open #menufab:not(.open){z-index:40}
 .watch-live-player .compilation-player:fullscreen video{height:100%;max-height:none;min-height:0}
 .watch-live-player .compilation-controls input{width:100%}.watch-live-body .row{flex-wrap:wrap}
 .watch-live-player .compilation-readout{flex-wrap:wrap}
-.watch-live-room.watch-live-minimized{position:fixed;inset:auto 16px max(76px,env(safe-area-inset-bottom)) auto;margin:0;width:max-content;max-width:calc(100% - 32px);border-radius:999px;overflow:visible;z-index:900}
+.watch-live-room{position:fixed;inset:auto 16px max(16px,env(safe-area-inset-bottom)) auto;margin:0;width:min(25rem,calc(100% - 32px));max-height:70dvh;overscroll-behavior:contain;z-index:900;box-shadow:0 10px 32px #0005}
+.watch-live-room.watch-live-minimized{inset:auto 16px max(76px,env(safe-area-inset-bottom)) auto;width:max-content;max-width:calc(100% - 32px);border-radius:999px;overflow:visible}
+@media(max-width:600px){.watch-live-room{bottom:max(70px,env(safe-area-inset-bottom))}}
 .watch-live-minimized .watch-live-body{display:block;padding:0}
 .watch-live-minimized [data-watch-expanded],.watch-live-minimized .watch-live-code,.watch-live-minimized #watch-live-status{display:none}
 .watch-live-minimized [data-watch-minimized]{display:flex;align-items:center;gap:7px;border:0;border-radius:999px;min-height:40px;padding:6px 12px;background:transparent;color:inherit;font-size:.85rem;font-weight:650}
@@ -18780,17 +18787,28 @@ async function awReadLibraryStreamClip(row,seconds,limit,signal){
   muxer.on('videoSegmentTimingInfo',timing=>{
     clipDuration+=(timing.end.dts-timing.start.dts)/90000;
   });
-  for(const segment of selected){
-    const response=await awFetchHentaiCitySegment(segment.url,signal);
-    const chunks=await awReadLimited(response,limit,'This clip is too large to prepare in the browser.');
-    for(const chunk of chunks){
-      limit-=chunk.byteLength;
-      muxer.push(chunk);
+  const download=new AbortController();
+  const segmentSignal=AbortSignal.any([signal,download.signal]);
+  const tooLarge='This clip is too large to prepare in the browser.';
+  try{
+    for(let index=0;index<selected.length;index+=3){
+      const groups=await Promise.all(selected.slice(index,index+3).map(async segment=>{
+        const response=await awFetchHentaiCitySegment(segment.url,segmentSignal);
+        return awReadLimited(response,limit,tooLarge);
+      }));
+      for(const chunks of groups)for(const chunk of chunks){
+        limit-=chunk.byteLength;
+        if(limit<0)throw new Error(tooLarge);
+        muxer.push(chunk);
+      }
     }
+    muxer.flush();
+    if(!output.length)throw new Error('This stream could not supply an MP4 clip.');
+    return {file:new File(output,'library-clip.mp4',{type:'video/mp4'}),start:start-segments[first].start,clipDuration};
+  }finally{
+    download.abort();
+    muxer.dispose();
   }
-  muxer.flush();
-  if(!output.length)throw new Error('This stream could not supply an MP4 clip.');
-  return {file:new File(output,'library-clip.mp4',{type:'video/mp4'}),start:start-segments[first].start,clipDuration};
 }
 async function awPrepareLibraryClip(row,seconds,limit,signal){
   let file,start,clipDuration;
@@ -18845,23 +18863,35 @@ function awOpenLibraryCompilation(previous){
     event.preventDefault();
     generate.disabled=true;
     const seconds=form.elements.seconds.valueAsNumber,clips=form.elements.clips.valueAsNumber;
-    const rounds=[],candidates=shuffle(rows.slice()).slice(0,Math.max(10,clips*2));
+    const rounds=[],candidates=shuffle(rows.slice());
+    const deadline=AbortSignal.timeout(90000);
+    const failures=new Map();
     let duration=0,remaining=96*1024*1024,checked=0,skipped=0;
     for(const row of candidates){
       if(controller.signal.aborted||owner!==bonusQuizOwner()||VIEW!=='bonus-quiz')return;
-      show(`Preparing video ${++checked} of ${candidates.length}… ${rounds.length} clips ready.`);
+      if(deadline.aborted)break;
+      show(`Checking video ${++checked} of ${candidates.length}… ${rounds.length} of ${clips} clips ready.`);
       try{
-        const signal=AbortSignal.any([controller.signal,AbortSignal.timeout(20000)]);
+        const signal=AbortSignal.any([controller.signal,deadline,AbortSignal.timeout(35000)]);
         const clip=await awPrepareLibraryClip(row,seconds,Math.min(24*1024*1024,remaining),signal);
         rounds.push({...clip,offset:duration});
         duration+=clip.clipLength;
         remaining-=clip.file.size;
         if(rounds.length>=clips||remaining<=0)break;
-      }catch{skipped++}
+      }catch(error){
+        skipped++;
+        const reason=error.name==='TimeoutError'?'the request timed out':
+          ([401,403,451,472].includes(error.status)||/HTTP (401|403|451|472)\b/.test(error.message))?'the source denied access':
+          /too large|size limit/i.test(error.message)?'the clip exceeded the browser’s size limit':
+          error instanceof TypeError||/could not read this link in the browser/i.test(error.message)?'the source blocked browser access':
+          'the source didn’t provide a readable clip';
+        failures.set(reason,(failures.get(reason)||0)+1);
+      }
     }
     if(!dialog.open||controller.signal.aborted||owner!==bonusQuizOwner()||VIEW!=='bonus-quiz')return;
     if(!rounds.length){
-      show('The browser couldn’t prepare a clip from the videos it checked. Try a different folder or selection.');
+      const details=[...failures].map(([reason,count])=>`${count} × ${reason}`).join(', ');
+      show(`The browser couldn’t prepare a clip. Checked ${checked} of ${rows.length} saved videos${details?' · '+details:''}.${deadline.aborted?' The search timed out.':''}`);
       generate.disabled=false;
       return;
     }
@@ -20927,6 +20957,7 @@ function watchLiveClose(session=watchLive,preserve=false){
   session.requests.clear();
   if(session.dialog.open)session.dialog.close();
   session.dialog.remove();
+  if(session.host)document.getElementById('watch-live-host')?.dispatchEvent(new Event('aw-live-state'));
 }
 function watchLiveFail(session,message){
   if(watchLive!==session)return;
@@ -20953,7 +20984,7 @@ function watchLiveExpand(session){
   if(!dialog.classList.contains('watch-live-minimized'))return;
   if(dialog.open)dialog.close();
   for(const prop of ['left','top','right','bottom'])dialog.style[prop]='';
-  dialog.classList.remove('watch-live-minimized');dialog.showModal();
+  dialog.classList.remove('watch-live-minimized');dialog.show();
   dialog.querySelector('[data-watch-minimize]').focus({preventScroll:true});
 }
 function watchLiveDialog(host,resume){
@@ -21071,7 +21102,7 @@ function watchLiveDialog(host,resume){
       }
     });
   }
-  if(host){document.body.append(dialog);dialog.showModal()}
+  if(host){document.body.append(dialog);dialog.show()}
   else{
     if(awLinkPageActive()&&awEpisodePlayer)awParkWatchPlayer();
     SWF_TAB='folder';awFolderTab='choose';
@@ -21488,7 +21519,7 @@ function watchLivePlayer(session,room){
   };
   controls.fullscreen.onclick=async()=>{
     if(box.classList.contains('aw-floating'))playerControls.restoreFloat();
-    if(box.classList.contains('watch-expanded')){box.classList.remove('watch-expanded');paintFullscreen();return}
+    if(box.classList.contains('watch-expanded')){closeQuick();box.classList.remove('watch-expanded');paintFullscreen();return}
     try{
       if(document.fullscreenElement===box)await document.exitFullscreen();
       else if(document.fullscreenEnabled)await box.requestFullscreen();
@@ -21496,7 +21527,7 @@ function watchLivePlayer(session,room){
     }catch{if(document.fullscreenElement!==box)box.classList.add('watch-expanded')}
     paintFullscreen();
   };
-  box.onfullscreenchange=paintFullscreen;
+  box.onfullscreenchange=()=>{if(!isExpanded())closeQuick();paintFullscreen()};
   const showMode=(compile,playNow=false,chooseFirst=false)=>{
     compilation=compile;wantsPlay=playNow;total=0;preview=null;ready=false;
     rounds=compile?(plan||[]).map(([source,start,length])=>({source,start,length})):full;
@@ -21672,7 +21703,7 @@ function watchLivePlayer(session,room){
   };
   modes.hidden=!room.modes;
   session.dialog.classList.add('watch-live-viewing');
-  session.dialog.querySelector('#watch-live-title').textContent='Choose videos';
+  session.dialog.querySelector('#watch-live-title').textContent='Live Watch';
   session.dialog.querySelector('#watch-live-join').hidden=true;panel.hidden=false;
   session.dialog.querySelector('.watch-live-laptops').hidden=true;
   session.dialog.querySelector('[data-watch-code-fallback]').hidden=true;
@@ -22184,7 +22215,11 @@ async function refreshBonusPlay(){
       total.setCustomValidity('');total.removeAttribute('aria-invalid');limit.classList.remove('invalid');
       const compilation=bonusQuiz.mode==='compile';
       play.disabled=!selected.length;
-      share.disabled=starting||(!shareable.length&&!(watchLive?.host&&!watchLive.failed));
+      const sharing=watchLive?.host&&!watchLive.failed;
+      share.disabled=starting||(!shareable.length&&!sharing);
+      share.textContent=sharing?'Show Live Watch':'Start Live Watch';
+      panel.querySelector('.bonus-phone .watch-laptop-only').textContent=sharing?'Your laptop is sharing.':
+        'Keep this tab open. Connect with the same account and choose a linked video on your phone.';
       const settings=readCompilationSettings(panel);
       if(!settings){
         trims.textContent='';limit.textContent='Enter a valid length for each setting.';
@@ -22242,6 +22277,7 @@ async function refreshBonusPlay(){
         }else sourceStatus.textContent='No linked videos are readable. Reconnect your drive or use Sync in Settings.';
       }finally{starting=false;validateDuration()}
     };
+    share.addEventListener('aw-live-state',validateDuration);
     panel.oninput=event=>{if(event.target.matches('[data-compile-setting],#bonus-clip-unit'))validateDuration()};
     panel.onclick=event=>{if(event.target.closest('[data-bonus-setting="mode"]'))checkDurations()};
     showCount();
@@ -23957,7 +23993,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=186; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=187; // Keep in step with the app shell cache in sw.js.
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
 const UPD_AUTO_KEY='rq-auto-update-enabled';
 const updAutoOn=()=>ls.get(UPD_AUTO_KEY,false)===true;
@@ -38641,7 +38677,7 @@ function micRemotePage(code){
         <button type="button" class="btn alt" id="km-stop" hidden>Disconnect</button>
       </div>
       <details class="mic-remote-new"><summary>Use a new pairing code</summary>
-        <form id="km-code-form"><input id="km-code-input" placeholder="6-digit code" aria-label="New pairing code" maxlength="6" pattern="[A-Za-z0-9]{6}" autocomplete="off" required><button type="submit" class="chip">Use code</button></form>
+        <form id="km-code-form"><input id="km-code-input" placeholder="6-character code" aria-label="New pairing code" maxlength="6" pattern="[A-Za-z0-9]{6}" autocomplete="off" required><button type="submit" class="chip">Use code</button></form>
       </details>
     </section>
   </main>`;
