@@ -23,6 +23,7 @@ from urllib.parse import quote, urljoin, urlsplit
 
 from anime_stream import AnimeStreams, stream_route
 from live_watch import LiveWatchRelay, MAX_REQUEST as LIVE_WATCH_MAX_REQUEST
+from phone_audio import PhoneAudioRelay, MAX_REQUEST as PHONE_AUDIO_MAX_REQUEST
 
 HOST_PATTERN = re.compile(r'[a-z0-9-]+(?:\.[a-z0-9-]+)+')
 ACCESS_KEY_PATTERN = re.compile(r'[A-Za-z0-9._~+/-]{32,}={0,2}')
@@ -175,7 +176,7 @@ def inspect_video(url, proxy_port):
         '--retries', '0', '--extractor-retries', '0', '--skip-download', '--dump-json', '--', url,
     ]
     environment = {key: value for key, value in os.environ.items()
-                   if not key.lower().endswith('_proxy') and key != 'LOCKINLAH_VIDEO_TOKEN'}
+                   if not key.lower().endswith('_proxy') and key not in ('LOCKINLAH_VIDEO_TOKEN', 'LOCKINLAH_PHONE_AUDIO_TOKEN')}
     try:
         result = subprocess.run(args, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
                                 env=environment, timeout=55, check=True)
@@ -677,7 +678,7 @@ class DownloadApi(QuietHandler):
 
     def do_OPTIONS(self):
         is_stream = stream_route(self.path.partition('?')[0])
-        if (not is_stream and self.path not in LOOKUP_ENDPOINTS and self.path != '/live-watch') or self.headers.get('Origin') != self.server.origin:
+        if (not is_stream and self.path not in LOOKUP_ENDPOINTS and self.path not in ('/live-watch', '/phone-audio')) or self.headers.get('Origin') != self.server.origin:
             self.send_json(403, {'error': 'This site is not configured to use the downloader.'})
             return
         self.send_response(204)
@@ -687,6 +688,9 @@ class DownloadApi(QuietHandler):
         self.end_headers()
 
     def do_POST(self):
+        if self.path == '/phone-audio':
+            self.do_phone_audio()
+            return
         if self.path == '/live-watch':
             self.do_live_watch()
             return
@@ -782,9 +786,34 @@ class DownloadApi(QuietHandler):
         finally:
             self.server.live_slots.release()
 
+    def do_phone_audio(self):
+        header = self.headers.get('Authorization', '').encode()
+        if self.headers.get('Origin') != self.server.origin or not header.startswith(b'Bearer '):
+            self.send_json(403, {'error': 'This site cannot use the Phone Mic relay.'})
+            return
+        if not self.server.phone_audio_slots.acquire(blocking=False):
+            self.send_json(429, {'error': 'The Phone Mic relay is busy.'})
+            return
+        try:
+            size = int(self.headers.get('Content-Length', '0'))
+            if not 0 < size <= PHONE_AUDIO_MAX_REQUEST:
+                raise ValueError
+            self.connection.settimeout(6)
+            payload = json.loads(self.rfile.read(size))
+            if not isinstance(payload, dict):
+                raise ValueError
+            self.send_json(*self.server.phone_audio.handle(
+                payload, header[7:], hmac.compare_digest(header, self.server.phone_audio_authorization)))
+        except (ValueError, TypeError):
+            self.send_json(400, {'error': 'Invalid Phone Mic request.'})
+        except OSError:
+            pass
+        finally:
+            self.server.phone_audio_slots.release()
+
     def do_GET(self):
         if self.path == '/health':
-            self.send_json(200, {'ready': True, 'liveWatchRelay': True, 'libraryClips': bool(self.server.ffmpeg),
+            self.send_json(200, {'ready': True, 'liveWatchRelay': True, 'phoneAudioRelay': True, 'libraryClips': bool(self.server.ffmpeg),
                                  'libraryClipCdn': True, 'p1HttpsLookup': True,
                                  'libraryClipMaxHeight': CLIP_TARGET_HEIGHT})
             return
@@ -902,6 +931,11 @@ class Downloader(ThreadingHTTPServer):
         self.downloads = threading.BoundedSemaphore(2)
         self.tickets = {}
         self.ticket_lock = threading.Lock()
+        phone_audio_token = os.environ.get('LOCKINLAH_PHONE_AUDIO_TOKEN') or token
+        self.phone_audio_authorization = (f'Bearer {phone_audio_token}'.encode()
+                                          if ACCESS_KEY_PATTERN.fullmatch(phone_audio_token) else b'')
+        self.phone_audio = PhoneAudioRelay()
+        self.phone_audio_slots = threading.BoundedSemaphore(32)
         self.live_watch = LiveWatchRelay()
         self.live_slots = threading.BoundedSemaphore(32)
 
