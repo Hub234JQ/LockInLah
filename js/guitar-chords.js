@@ -209,7 +209,7 @@
     root.innerHTML = `<div class="gm-page" style="max-width:960px;margin:0 auto">
       <header class="dashboard-head gm-head">
         <div class="row" style="align-items:center;gap:10px;flex-wrap:nowrap">
-          <button type="button" class="backbtn" data-a="games" title="Back to Games" aria-label="Back to Games">${typeof ic === 'function' ? ic('chevl') : '←'}</button>
+          <button type="button" class="backbtn" data-a="games" title="Back to Games" aria-label="Back to Games"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
           <div><h2 style="margin:0">Music Chords &amp; Guitar</h2><p class="mut" style="margin:0;font-size:12.5px">Offline chord diagrams · Web Audio guitar synth · Progression trainer · Mic tuner</p></div>
         </div>
       </header>
