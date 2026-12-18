@@ -538,8 +538,21 @@ h1:focus,h2:focus,h3:focus,[tabindex="-1"]:focus{outline:none}.start-timer b{dis
 .nt-ic svg{margin:0!important;display:block!important;flex:none}
 .nt-grp{display:inline-flex;align-items:center;gap:5px;flex-wrap:wrap}
 .nt-vsep{width:1px;height:20px;background:var(--line);margin:0 2px}
-.nt-det-ta{width:100%;min-height:84px;padding:9px 11px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:13px;line-height:1.5;resize:vertical}
-.nt-det-ta{field-sizing:content;max-height:60vh;overflow-y:auto;resize:none}
+.nt-det-ta{width:100%;min-height:120px;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:13.5px;line-height:1.6;field-sizing:content;max-height:46dvh;overflow-y:auto;resize:none;outline:none;transition:border-color .15s,box-shadow .15s}
+.nt-det-ta:focus{border-color:var(--co);box-shadow:0 0 0 3px color-mix(in srgb,var(--co) 16%,transparent)}
+.nt-ed-lbl{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);margin-bottom:6px}
+.nt-ed-title{width:100%;min-height:44px;padding:9px 13px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:600 15.5px/1.35 inherit;outline:none;transition:border-color .15s,box-shadow .15s}
+.nt-ed-title:focus{border-color:var(--co);box-shadow:0 0 0 3px color-mix(in srgb,var(--co) 16%,transparent)}
+.nt-ed-sched{display:flex;flex-wrap:wrap;align-items:center;gap:7px;padding:9px 11px;border-radius:12px;background:var(--bg);border:1px solid var(--line)}
+.nt-ed-sched .chip{min-height:32px!important;padding:4px 11px!important;font-size:12px!important;border-radius:9px!important;display:inline-flex;align-items:center;gap:6px}
+.nt-ed-sched .chip svg,.nt-ed-sched .chip .svi{margin:0!important;display:block!important;flex:none}
+.nt-ed-tools{display:inline-flex;align-items:center;gap:4px}
+.nt-ed-tool{min-height:24px;padding:2px 8px;border-radius:7px;border:1px solid var(--line);background:var(--bg);color:var(--mut);font:600 11px/1.2 inherit;cursor:pointer;transition:color .15s,border-color .15s}
+.nt-ed-tool:hover{color:var(--ink);border-color:color-mix(in srgb,var(--co) 45%,var(--line))}
+.nt-ed-cnt{font-size:11px;font-weight:500;letter-spacing:0;text-transform:none;color:var(--mut);font-variant-numeric:tabular-nums}
+.nt-det-meta{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:9px 12px;border-radius:11px;background:var(--bg);border:1px solid var(--line);font-size:12.5px;color:var(--mut)}
+.nt-det-meta span{display:inline-flex;align-items:center;gap:5px}
+.nt-det-meta svg,.nt-det-meta .svi{margin:0!important;display:block!important;flex:none;opacity:.85}
 .ov-note-quick{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:8px;padding:10px;margin:0 0 14px}.ov-note-quick .chip,.ov-note-quick .btn{min-height:42px;padding:8px 12px}.ov-note-quick input{min-width:0;height:42px}.ov-note-quick [role=status]{grid-column:1/-1;margin:0 3px}.ov-note-quick [role=status]:empty{display:none}.nt-det-body a{text-decoration:underline}
 .nt-det-body ul,.nt-det-body ol{margin:4px 0;padding-inline-start:1.5em}.nt-det-body li{padding-inline-start:2px}
 .story-page{max-width:760px;margin:0 auto;overflow-wrap:anywhere}.story-page .dashboard-head,.story-page .row{gap:10px;flex-wrap:wrap}.story-page .zone{margin-bottom:14px}.story-page h3{margin:0 0 10px}.story-scene p,.story-history p{line-height:1.65;white-space:pre-line}.story-library,.story-options{display:grid;gap:8px}.story-library .btn{justify-content:space-between}.story-options .btn{text-align:start;justify-content:flex-start}.story-page .btn{white-space:normal}.story-controls .field{margin:12px 0}.story-history details{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}.story-history summary{cursor:pointer}
@@ -25398,7 +25411,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=239; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=240; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-18-v4.5';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -40071,23 +40084,31 @@ function ntOpenDetailModal(id){
   const it=ntLoad().find(x=>x.id===id);if(!it)return;
   document.getElementById('nt-det-bd')?.remove();
   const bd=document.createElement('div');bd.id='nt-det-bd';bd.className='ov-mbd';
-  const fmtDay=iso=>{try{return new Date(iso+'T00:00:00').toLocaleDateString([],{weekday:'long',day:'numeric',month:'short',year:'numeric'})}catch{return iso}};
+  const fmtDay=iso=>{try{return new Date(iso+'T00:00:00').toLocaleDateString([],{weekday:'short',day:'numeric',month:'short',year:'numeric'})}catch{return iso}};
+  const noteSvg='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>';
+  const clkSvg='<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
   bd.innerHTML=`<div class="ov-mcard nt-modal" role="dialog" aria-modal="true" aria-label="Note details">
-    <div class="ov-mhead"><h3>📝 Note details</h3><button type="button" class="ov-mx" data-nd="close" aria-label="Close">✕</button></div>
-    <div style="display:grid;gap:6px">
-      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><b style="font-size:16px;line-height:1.35">${esc(it.text)}</b><span class="nt-tag">${it.done?'Done':'Pending'}</span></div>
-      <div class="row" style="gap:8px;font-size:12.5px;color:var(--mut)">
-        <span>📅 ${esc(fmtDay(it.day))}</span>
-        ${it.time?`<span>· 🔔 ${esc(it.time==='23:59'?'23:59':ntFmtTime12(it.time)||it.time)}</span>`:''}
-        ${it.notified&&!it.done?'<span>· Reminded</span>':''}
-      </div>
+    <div class="ov-mhead">
+      <h3 class="nt-head-t"><span class="nt-head-ic" aria-hidden="true">${noteSvg}</span><span>Note details</span></h3>
+      <button type="button" class="ov-mx" data-nd="close" aria-label="Close">✕</button>
     </div>
-    ${it.desc?`<div class="nt-det-body">${ntDetailsHTML(it.desc)}</div>`:'<p class="mut" style="margin:0;font-size:13px">No extra details yet. Click Edit to add notes or links.</p>'}
+    <div style="display:grid;gap:10px">
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px">
+        <b style="font-size:17px;line-height:1.35;overflow-wrap:anywhere">${esc(it.text)}</b>
+        <span class="nt-tag" style="flex:none;${it.done?'background:var(--okz);color:var(--ok)':''}">${it.done?'✓ Done':'Pending'}</span>
+      </div>
+      ${it.day||it.time?`<div class="nt-det-meta">
+        ${it.day?`<span>${ic('calendar')} ${esc(fmtDay(it.day))}</span>`:''}
+        ${it.time?`<span>${clkSvg} ${esc(it.time==='23:59'?'23:59':ntFmtTime12(it.time)||it.time)}</span>`:''}
+        ${it.notified&&!it.done?'<span>· Reminded</span>':''}
+      </div>`:''}
+    </div>
+    ${it.desc?`<div class="nt-det-body" style="max-height:42dvh;overflow-y:auto">${ntDetailsHTML(it.desc)}</div>`:'<p class="mut" style="margin:0;font-size:13px;padding:12px;border-radius:10px;border:1px dashed var(--line);text-align:center">No details yet — tap Edit to add notes or links.</p>'}
     <div class="ov-mfoot">
-      <button type="button" class="btn alt" style="color:var(--no)" data-nd="del">Delete</button>
+      <button type="button" class="btn alt" style="color:var(--no);display:inline-flex;align-items:center;gap:6px" data-nd="del">${ic('trash')} Delete</button>
       <div class="ov-mfoot-r">
         <button type="button" class="chip" data-nd="toggle">${it.done?'Mark pending':'✓ Mark done'}</button>
-        <button type="button" class="btn" data-nd="edit">Edit</button>
+        <button type="button" class="btn" style="display:inline-flex;align-items:center;gap:6px" data-nd="edit">${ic('pencil')} Edit</button>
       </div>
     </div>
   </div>`;
@@ -40115,21 +40136,46 @@ function ntOpenEditModal(id,draftTitle=''){
   const keys=new AbortController();
   const close=()=>{keys.abort();bd.remove();if(opener?.isConnected)opener.focus()};
   const fmtShort=iso=>{try{return new Date(iso+'T00:00:00').toLocaleDateString([],{weekday:'short',day:'numeric',month:'short',year:'numeric'})}catch{return iso}};
+  const noteSvg='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>';
+  const clkSvg='<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
   const render=()=>{
     bd.innerHTML=`<form class="ov-mcard nt-modal" id="nt-ed-form" role="dialog" aria-modal="true" aria-label="${heading}">
-      <div class="ov-mhead"><h3>${heading}</h3><button type="button" class="ov-mx" data-ne="close" aria-label="Close">✕</button></div>
-      <label class="field">Title<input id="ne-title" type="text" maxlength="160" value="${esc(edText)}" required></label>
-      <div class="nt-add-meta">
-        <button type="button" class="chip nt-pre on" data-ne="date">${ic('calendar')} <span>${esc(fmtShort(edDay))}</span></button>
-        <button type="button" class="chip nt-pre${edTime?' on':''}" data-ne="time">🕐 ${edTime?esc(edTime==='23:59'?'23:59':ntFmtTime12(edTime)):'No time'}</button>
-        <button type="button" class="chip nt-pre${edTime==='23:59'?' on':''}" data-ne="t2359">23:59</button>
+      <div class="ov-mhead">
+        <h3 class="nt-head-t"><span class="nt-head-ic" aria-hidden="true">${noteSvg}</span><span>${heading}</span></h3>
+        <button type="button" class="ov-mx" data-ne="close" aria-label="Close">✕</button>
       </div>
-      <div><label for="ne-desc">Details</label><textarea id="ne-desc" class="nt-det-ta" maxlength="1500" placeholder="${NT_DETAILS_HINT}">${esc(edDesc)}</textarea></div>
+      <div>
+        <label class="nt-ed-lbl" for="ne-title"><span>Title</span></label>
+        <input id="ne-title" class="nt-ed-title" type="text" maxlength="160" value="${esc(edText)}" placeholder="Note title…" required>
+      </div>
+      <div>
+        <div class="nt-ed-lbl"><span>Schedule</span><span class="nt-ed-cnt">${edDay?'Shows in Alerts':'No reminder date'}</span></div>
+        <div class="nt-ed-sched">
+          <button type="button" class="chip${edDay?' on':''}" data-ne="date">${ic('calendar')}<span>${edDay?esc(fmtShort(edDay)):'Add date'}</span></button>
+          ${edDay?'<button type="button" class="chip" data-ne="clear-date" title="Remove date" aria-label="Remove date" style="padding:4px 8px!important">✕</button>':''}
+          <button type="button" class="chip${edTime?' on':''}" data-ne="time">${clkSvg}<span>${edTime?esc(edTime==='23:59'?'23:59':ntFmtTime12(edTime)):'No time'}</span></button>
+          <button type="button" class="chip${edTime==='23:59'?' on':''}" data-ne="t2359">23:59</button>
+        </div>
+      </div>
+      <div>
+        <div class="nt-ed-lbl">
+          <label for="ne-desc" style="cursor:pointer">Details</label>
+          <div class="nt-ed-tools">
+            <button type="button" class="nt-ed-tool" data-ne="ins-bullet" title="Add bullet point">• Bullet</button>
+            <button type="button" class="nt-ed-tool" data-ne="ins-todo" title="Add checklist item">☐ Task</button>
+            <span class="nt-ed-cnt" id="ne-cnt">${edDesc.length}/1500</span>
+          </div>
+        </div>
+        <textarea id="ne-desc" class="nt-det-ta" maxlength="1500" placeholder="${NT_DETAILS_HINT}">${esc(edDesc)}</textarea>
+      </div>
       <div class="ov-mfoot">
-        ${orig?'<button type="button" class="btn alt" style="color:var(--no)" data-ne="del">Delete</button>':''}
+        ${orig?`<button type="button" class="btn alt" style="color:var(--no);display:inline-flex;align-items:center;gap:6px" data-ne="del">${ic('trash')} Delete</button>`:'<span></span>'}
         <div class="ov-mfoot-r"><button type="button" class="btn alt" data-ne="close">Cancel</button><button type="submit" class="btn">Save</button></div>
       </div>
     </form>`;
+    const ta=bd.querySelector('#ne-desc'),cnt=bd.querySelector('#ne-cnt');
+    ta?.addEventListener('input',()=>{if(cnt)cnt.textContent=`${ta.value.length}/1500`});
+    ta?.addEventListener('keydown',ev=>{if((ev.ctrlKey||ev.metaKey)&&ev.key==='Enter'){ev.preventDefault();bd.querySelector('#nt-ed-form')?.requestSubmit()}});
     bd.querySelector('#nt-ed-form')?.addEventListener('submit',ev=>{
       ev.preventDefault();
       const t=(bd.querySelector('#ne-title')?.value||'').trim().slice(0,160);if(!t)return;
@@ -40158,9 +40204,21 @@ function ntOpenEditModal(id,draftTitle=''){
     edDesc=bd.querySelector('#ne-desc')?.value??edDesc;
     if(act==='close'){close();return}
     if(act==='del'){close();ntSave(ntLoad().filter(x=>x.id!==id));notePage();return}
-    if(act==='date'){calPick(edDay,iso=>{edDay=iso;render()});return}
+    if(act==='date'){calPick(edDay||ntTodayIso(),iso=>{edDay=iso;render()});return}
+    if(act==='clear-date'){edDay='';edTime='';render();return}
     if(act==='time'){ntTimePick(edTime,tm=>{edTime=tm;render()});return}
-    if(act==='t2359'){edTime=edTime==='23:59'?'':'23:59';render()}
+    if(act==='t2359'){edTime=edTime==='23:59'?'':'23:59';render();return}
+    if(act==='ins-bullet'||act==='ins-todo'){
+      const ta=bd.querySelector('#ne-desc');if(!ta)return;
+      const prefix=act==='ins-todo'?'- [ ] ':'- ';
+      const pos=ta.selectionStart??ta.value.length;
+      const before=ta.value.slice(0,pos),after=ta.value.slice(ta.selectionEnd??pos);
+      const nl=before&&!before.endsWith('\n')?'\n':'';
+      ta.value=before+nl+prefix+after;
+      const np=pos+nl.length+prefix.length;
+      ta.focus();ta.setSelectionRange(np,np);
+      ta.dispatchEvent(new Event('input',{bubbles:true}));
+    }
   });
   window.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&!ev.defaultPrevented&&document.body.lastElementChild===bd)close()},{signal:keys.signal});
 }
