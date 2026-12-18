@@ -6424,7 +6424,7 @@ function ansUI(){
   box.querySelector('#ansown').addEventListener('input',e=>ls.set(ANSKEY,{own:e.target.value}));
 }
 /* what the AI knows about the website itself, so it can answer "how do I…" about any page */
-const VIEW_NAME={story:'AI Story',friends:'Friends',settings:'Settings','watch-folder':'Smart Watch Folder',signin:'Sign in',overview:'Project overview',timetable:'All Timetables','ov-detail':'Event details',home:'Quiz setup',quiz:'Quiz (answering questions)',tracker:'Tracker',fun:'Fun Overview',entertainment:'Entertainment',games:'Games',manga:'Manga',profile:'Profile',help:'Help',projects:'Projects',admin:'Admin',chess:'Chess',chess3d:'3D Chess',chess4d:'4D Chess',tcg:'Pokémon TCG',lang:'Language Learning',guitar:'Guitar & Chords',mrt:'SG MRT Map',edit:'Edit project'};
+const VIEW_NAME={story:'AI Story',friends:'Friends',settings:'Settings','watch-folder':'Smart Watch Folder',signin:'Sign in',overview:'Project overview',timetable:'All Timetables','ov-detail':'Event details',home:'Quiz setup',quiz:'Quiz (answering questions)',tracker:'Tracker',fun:'Fun Overview',entertainment:'Entertainment',games:'Games',manga:'Manga',profile:'Profile',help:'Help',projects:'Projects',admin:'Admin',chess:'Chess',chess3d:'3D Chess',chess4d:'4D Chess',tcg:'Pocket TCG',lang:'Language Learning',guitar:'Guitar & Chords',mrt:'SG MRT Map',edit:'Edit project'};
 function stripHtml(s){let out=String(s||''),prev;do{prev=out;out=out.replace(/<[^>]*>/g,'')}while(out!==prev);return out.replace(/[<>]/g,'').replace(/&amp;/g,'&').trim()}
 function mgHostIs(u,suffix){try{const h=new URL(String(u||'')).hostname.toLowerCase();return h===suffix||h.endsWith('.'+suffix)}catch{return false}}
 function safeMediaUrl(u){try{const s=String(u||'').trim();if(!s)return '';if(/^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+/=]+$/i.test(s))return s;const p=new URL(s,location.href);return ['https:','http:','blob:'].includes(p.protocol)?p.href:''}catch{return ''}}
@@ -12182,7 +12182,7 @@ function funAllCatalog(){
     {id:'manga',a:'manga',ic:'book',name:'Manga',desc:'Mihon-style reader, Library, Browse & local CBZ/ZIP.',color:'#38bdf8',cat:'Entertainment'},
     {id:'anime-watch',a:'anime-watch',ic:'tv',name:'Anime',desc:'Catalog, trailers, episodes & watch history.',color:'#f472b6',cat:'Entertainment'},
     ...(bonusQuizOwner()?[{id:'watch-folder',a:'restricted-anime-bonus-tab',ic:'film',name:'Smart Watch Folder',desc:'Local anime folder, scene quiz & clip compiler.',color:'#a78bfa',cat:'Entertainment'}]:[]),
-    {id:'tcg',a:'tcg',ic:'star',name:'Pokémon TCG',desc:'Holo booster packs, squad builder & battles',color:'#f97316',cat:'Game'},
+    {id:'tcg',a:'tcg',ic:'star',name:'Pocket TCG',desc:'Themed booster packs, evolutions, Trainers & battles',color:'#f97316',cat:'Game'},
     {id:'chess4d',a:'chess4d',ic:'chess',name:'4D Chess',desc:'Time-travel pieces & branching timelines',color:'#38bdf8',cat:'Game'},
     {id:'lang',a:'lang',ic:'book',name:'Language Learning',desc:'Japanese, Korean & Spanish lessons, match & speak',color:'#22c55e',cat:'Tool'},
     {id:'guitar',a:'guitar',ic:'music',name:'Guitar & Chords',desc:'Fretboard synth, progressions & mic tuner',color:'#f59e0b',cat:'Tool'},
@@ -25124,7 +25124,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=207; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=208; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-18-v4.5';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -35770,7 +35770,7 @@ const CHANGES=[
   {v:'4.5',d:'18 Dec 2026',items:[
     'Upgraded Puzzles (Block Drop, Sudoku & Mines): added Hold piece, 3D beveled blocks, line-clear particle explosions, combo callouts, Web Audio SFX, and mobile touch swipe/tap controls',
     'New Language Learning (Duolingo-style): offline Japanese, Korean & Spanish starter decks with quick lessons, pair matching, TTS listening, speech checking, XP, streaks, and custom wordbook',
-    'New Pokémon TCG: animated holo/EX booster pack opener, 24-card collection binder, 5-card battle squad builder, and turn-based elemental battles vs AI (100% offline)',
+    'New Pocket TCG: 3 themed booster packs with real character artwork, holo/ex cards, Basic→Stage 1→Stage 2 evolutions, Trainer cards (Professor\'s Research, Potion, Poké Ball, Giovanni, Sabrina), Abilities, status effects, and Active + 3-Bench battles',
     'New 4D Multiverse Chess: move normally or jump pieces back to past turns to spawn branching timelines (vs AI or 2P Local, mobile & desktop)'
   ]},
   {v:'4.4',d:'18 Dec 2026',items:[
@@ -36452,7 +36452,7 @@ const NAV_LAYOUT_KEY='amlq-nav-layout';
 const NAV_ADDABLE_PAGES=[
   ['overview','Project','folder'],['home','Quiz','book'],['tracker','Tracker','clipboard'],['timetable','Timetable','calendar'],['note','Note','file'],['files','Files','obsidian'],
   ['fun','Fun Hub','star'],['games','Games','gamepad'],['entertainment','Entertainment','film'],['manga','Manga','book'],['anime-watch','Anime','tv'],['watch-folder','Smart Watch Folder','film'],
-  ['anime-play','Anime Quiz','tv'],['chess','Chess','chess'],['chess4d','4D Chess','chess'],['tcg','Pokémon TCG','star'],['puzzles','Puzzles','puzzle'],['karaoke','K Sing','music'],['rhythm','Rhythm','zap'],['lang','Language Learning','book'],['guitar','Guitar & Chords','music'],['mrt','SG MRT Map','map'],
+  ['anime-play','Anime Quiz','tv'],['chess','Chess','chess'],['chess4d','4D Chess','chess'],['tcg','Pocket TCG','star'],['puzzles','Puzzles','puzzle'],['karaoke','K Sing','music'],['rhythm','Rhythm','zap'],['lang','Language Learning','book'],['guitar','Guitar & Chords','music'],['mrt','SG MRT Map','map'],
   ['profile','Profile','user'],['settings','Settings','gear'],['friends','Friends','users'],['leaderboard','Leaderboard','trophy'],['help','Help','help']
 ];
 function navAddablePages(){
@@ -40718,7 +40718,7 @@ if(!GATE)enterApp();
 <script src="./js/guitar-chords.js?v=2" defer></script>
 <script src="./js/chess-3d-view.js?v=3" defer></script>
 <script src="./js/lang-learn.js?v=1" defer></script>
-<script src="./js/poke-tcg.js?v=1" defer></script>
+<script src="./js/poke-tcg.js?v=2" defer></script>
 <script src="./js/chess-4d.js?v=1" defer></script>
 </body>
 </html>
