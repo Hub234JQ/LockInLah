@@ -11315,7 +11315,7 @@ function kkHTML(){
         </div>
       </div>
     </details>
-    <div class="kk-video-tools">${R.previewSeconds?'':`<button class="chip${ls.get(KK_SKIP_INTRO_KEY,false)?' on':''}" data-arc="kk-skip-intro" aria-pressed="${!!ls.get(KK_SKIP_INTRO_KEY,false)}" title="Start two seconds before the first timed lyric">Skip intros</button>`}<button type="button" class="chip" data-arc="kk-tr" aria-pressed="${KK.trOn}">${KK.trOn?'Translation on':'Show translation'}</button>${t.isAudio||R.clip&&!R.tvPreview?'':`<button class="chip" data-arc="kk-hide-video" aria-pressed="false">Hide video</button>`}<button class="chip" data-arc="kk-play-toggle">Pause / play</button><button class="chip" data-arc="kk-voice" aria-pressed="false">Show voice pitch</button><button class="chip${KM.remoteStream?' on':''}" data-a="km-pair">${KM.remoteStream?'📱 Phone Mic On':'📱 Phone Mic'}</button><span class="mut" id="kk-voice-status" role="status"></span></div>
+    <div class="kk-video-tools">${R.previewSeconds?'':`<button class="chip${ls.get(KK_SKIP_INTRO_KEY,false)?' on':''}" data-arc="kk-skip-intro" aria-pressed="${!!ls.get(KK_SKIP_INTRO_KEY,false)}" title="Start two seconds before the first timed lyric">Skip intros</button>`}<button type="button" class="chip" data-arc="kk-tr" aria-pressed="${KK.trOn}">${KK.trOn?'Translation on':'Show translation'}</button>${t.isAudio||R.clip&&!R.tvPreview?'':`<button class="chip" data-arc="kk-hide-video" aria-pressed="false">Hide video</button>`}<button class="chip" data-arc="kk-play-toggle">Pause / play</button><button type="button" class="chip" data-arc="kk-restart" title="Restart song from 0:00">↺ Restart</button><button class="chip" data-arc="kk-voice" aria-pressed="false">Show voice pitch</button><button class="chip${KM.remoteStream?' on':''}" data-a="km-pair">${KM.remoteStream?'📱 Phone Mic On':'📱 Phone Mic'}</button><span class="mut" id="kk-voice-status" role="status"></span></div>
     <div id="kk-voice-panel" hidden>
       <label class="kk-input-level">Mic input <meter id="kk-input-level" min="0" max="1" value="0"></meter></label>
       <div class="kk-hud">
@@ -11485,6 +11485,15 @@ app.addEventListener('click',e=>{
     if(run.element){if(run.element.paused)void run.playMedia();else run.element.pause()}
     else if(run.player?.getPlayerState?.()===1)run.player.pauseVideo?.();
     else if(run.player){run.waitForYouTube?.();run.player.playVideo?.()}
+    return;
+  }
+  if(a==='kk-restart'&&KK.run?.video){
+    const run=KK.run;
+    run.lk='';run.lastLyricTime=null;run.trail=[];run._sparks=[];
+    if(run.videoVoice)Object.assign(run.videoVoice,{hits:0,total:0,streak:0,score:0,flatCnt:0,sharpCnt:0,guideHits:0,guideTotal:0,intonationHits:0,intonationTotal:0});
+    if(run.element){try{run.element.currentTime=0}catch{}void run.playMedia()}
+    else if(run.player){run.waitForYouTube?.();run.player.seekTo?.(0,true);run.player.playVideo?.()}
+    const tr=document.getElementById('kk-timed-transcript');if(tr)tr.scrollTo({top:0,behavior:'smooth'});
     return;
   }
   if(a==='kk-skip-intro'&&KK.run?.video){
