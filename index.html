@@ -9120,7 +9120,7 @@ function arcPage(){
     ?`<div class="set-tabs" role="tablist" aria-label="Anime Music">${[['karaoke','music','K Sing'],['rhythm','zap','Rhythm']].map(([k,i,l])=>`<button class="chip${k===g?' on':''}" role="tab" aria-selected="${k===g}" data-arc="open" data-v="${k}">${ic(i)}${l}</button>`).join('')}</div>`
     :'';
   const singing=g==='karaoke'&&(KK.run||KK.result?.complete);
-  const backAction=singing?'data-arc="kk-stop"':`data-a="${mus?'anime-hub':'games'}"`;
+  const backAction=singing?'data-arc="kk-stop"':'data-a="games"';
   const backLabel=singing?'Stop playback and return to songs':'Back';
   const body=g==='sudoku'?suHTML():g==='mines'?miHTML():g==='karaoke'?kkHTML():g==='rhythm'?rhHTML():bdHTML();
   app.innerHTML=`<div class="dashboard-head"><div class="row" style="align-items:center;gap:12px;flex-wrap:nowrap"><button class="backbtn" ${backAction} title="${backLabel}" aria-label="${backLabel}">${back}</button><h2>${puz?ic('puzzle')+' Puzzles':mus?ic('music')+' Anime Music':ic(ARC_GAMES[g].icon)+' '+ARC_GAMES[g].name}</h2></div></div>${tabs}<div class="gap"></div><section class="zone">${body}</section>`;
@@ -12568,21 +12568,7 @@ function gamesPage(){
     app.querySelectorAll('.gm-tile').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.gk!=='anime-hub')ls.set(GAME_LAST,b.dataset.gk)}));
   }
 }
-function animeHubPage(){
-  VIEW='games';
-  if(!FEAT.games){app.innerHTML=featOffHTML('Games');return}
-  const guest=signedOutVisitor(),last=ls.get(GAME_LAST,'');
-  const tiles=[
-    gameTileHTML('anime-play','tv','Anime quiz','Scenes, characters and openings.','anime-play',last),
-    gameTileHTML('arc-karaoke','music','K Sing','K Sing with English lyrics, Phone Mic & 4-lane Rhythm.','arc-karaoke',last),
-    ...(!guest&&FEAT.story?[gameTileHTML('story-open','book','AI Story','Interactive anime story · Requires paid AI.','ai-story',last)]:[])
-  ].join('');
-  app.innerHTML=`<div class="gm-page">
-    <header class="dashboard-head gm-head"><div class="row" style="align-items:center;gap:12px;flex-wrap:nowrap"><button type="button" class="backbtn" data-a="games" title="Back to Games" aria-label="Back to Games">${ic('chevl')}</button><h2>${ic('tv')} Anime</h2></div>${guest?'':`<button type="button" class="chip gm-coins" data-a="leaderboard" data-v="coins" aria-label="Coins leaderboard, ${coins().toLocaleString()} coins">${coinTag()}</button>`}</header>
-    <section class="gm-grid" aria-label="Anime activities">${tiles}</section>
-  </div>`;
-  app.querySelectorAll('.gm-tile:not([data-gk="anime-watch"])').forEach(b=>b.addEventListener('click',()=>ls.set(GAME_LAST,b.dataset.gk)));
-}
+function animeHubPage(){gamesPage()}
 /* ---------- Interactive anime stories ---------- */
 const STORY_STYLES=['School life','Action adventure','Fantasy','Mystery','Sports','Sci-fi','Romance'];
 const STORY_ART_JOBS=new Map(),STORY_ART_ERRORS=new Map();
@@ -12909,7 +12895,7 @@ function storyPage(){
   const stopButton=STORY.busy?'<button type="button" class="chip" data-story-stop>Cancel generation</button>':'';
   const noTextProvider=!SAMPLE?`<p class="mut">Connect an AI provider to write scenes. ${settingsButton}</p>`:'';
   app.innerHTML=`<div class="story-page">
-    <header class="dashboard-head"><div class="row"><button type="button" class="backbtn" data-a="anime-hub" aria-label="Back to Anime">${ic('chevl')}</button><h2>AI Story</h2></div>
+    <header class="dashboard-head"><div class="row"><button type="button" class="backbtn" data-a="games" aria-label="Back to Games">${ic('chevl')}</button><h2>AI Story</h2></div>
     ${showLibrary?'<button type="button" class="btn" data-story-screen="new">New story</button>':library.length?`<button type="button" class="chip" data-story-screen="library"${disabled}>Saved stories (${library.length})</button>`:''}</header>
     ${showLibrary?`<section class="zone story-library"><h3>Saved stories</h3>${library.map(s=>`<button type="button" class="btn alt" data-story-id="${esc(s.id)}"${disabled}>${storyArtSlot(storyImageKey(s,'cover'),'','cover','thumb')}<span>${esc(s.title)}</span><span class="mut">${s.scenes.length} ${s.scenes.length===1?'scene':'scenes'}${s.branch?' · Branch':''}</span></button>`).join('')}</section>`:
     story?`<article class="zone story-reader">
@@ -25124,7 +25110,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=210; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=211; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-18-v4.5';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -37359,7 +37345,7 @@ else if(action==='helper-copy-cmd'){navigator.clipboard?.writeText(`"${MUSIC_HEL
     document.getElementById('ov-tl')?.scrollIntoView({behavior:'smooth',block:'start'});
   }
   else if(a==='story-open'){storySelect()}
-  else if(a==='anime-hub'){animeHubPage();window.scrollTo(0,0)}
+  else if(a==='anime-hub'){gamesPage();window.scrollTo(0,0)}
   else if(a==='anime-play'){guessAction('guess-mode',{dataset:{v:'scene'}})}
   else if(a==='manga'){mangaPage();window.scrollTo(0,0)}
   else if(a==='upd-auto'){const next=!updAutoOn();ls.set(UPD_AUTO_KEY,next);if(next&&UPD.ready)startUpdateAuto();else{stopUpdateAuto();syncUpdatePop()}if(VIEW==='settings')settings()}
