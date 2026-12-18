@@ -11894,7 +11894,7 @@ function entertainmentPage(){
     <header class="dashboard-head gm-head">
       <div class="row" style="align-items:center;gap:12px;flex-wrap:nowrap">
         <button type="button" class="backbtn" data-a="fun-overview" title="Back to Fun" aria-label="Back to Fun"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-        <div><h2 style="margin:0">🍿 Entertainment</h2><p class="mut" style="margin:0;font-size:12.5px">Manga, Anime &amp; watch tools in one folder</p></div>
+        <div><h2 style="margin:0;display:inline-flex;align-items:center;gap:8px">${ic('film')} Entertainment</h2><p class="mut" style="margin:0;font-size:12.5px">Manga, Anime &amp; watch tools in one folder</p></div>
       </div>
     </header>
     <section class="gm-grid" aria-label="Entertainment">${items.map(it=>`<button type="button" class="gm-tile${last===it.a?' gm-last':''}" data-a="${it.a}" data-gk="${it.a}" style="--tc:${it.color}"><span class="gm-tile-top" aria-hidden="true"><span class="gm-ic">${ic(it.ic)}</span></span><b>${esc(it.name)}</b><span class="gm-desc">${esc(it.desc)}</span></button>`).join('')}</section>
@@ -11925,30 +11925,30 @@ function funOverviewPage(){
   const lastItem=allPool.find(x=>x.a===last)||gameItems[0];
   app.innerHTML=`<div class="gm-page" style="max-width:1080px;margin:0 auto">
     <header class="dashboard-head gm-head">
-      <div><h2 style="margin:0">✨ Fun Hub</h2><p class="mut" style="margin:0;font-size:13px">${allPool.length} activities ready · take a break, play, or explore</p></div>
+      <div><h2 style="margin:0;display:inline-flex;align-items:center;gap:8px">${ic('star')} Fun Hub</h2><p class="mut" style="margin:0;font-size:13px">${allPool.length} activities ready · take a break, play, or explore</p></div>
       ${guest?'<button type="button" class="btn" data-a="see-login">Sign in to unlock all</button>':`<button type="button" class="chip gm-coins" data-a="leaderboard" data-v="coins" aria-label="Coins leaderboard">${coinTag()}</button>`}
     </header>
 
     <div class="ov-sum3" style="margin-bottom:14px">
       <button type="button" class="ov-scard" data-a="games" style="text-align:left;cursor:pointer">
-        <div class="ov-scard-top"><h3>🎮 Games</h3><span class="tag">${gameItems.length}</span></div>
+        <div class="ov-scard-top"><h3 style="display:inline-flex;align-items:center;gap:6px">${ic('game')} Games</h3><span class="tag">${gameItems.length}</span></div>
         <div class="ov-scard-val">${gameItems.length} Available</div>
         <p class="ov-scard-sub">${guest?'Anime quiz, Chess & Puzzles':'Anime, K Sing, Chess, 3D Chess & Puzzles'}</p>
         <div class="ov-scard-foot"><span>Open Games →</span></div>
       </button>
       ${guest?`<button type="button" class="ov-scard" data-a="see-login" style="text-align:left;cursor:pointer">
-        <div class="ov-scard-top"><h3>🍿 Entertainment</h3><span class="tag">Sign in</span></div>
+        <div class="ov-scard-top"><h3 style="display:inline-flex;align-items:center;gap:6px">${ic('film')} Entertainment</h3><span class="tag">Sign in</span></div>
         <div class="ov-scard-val">Locked</div>
         <p class="ov-scard-sub">Sign in to unlock Manga, Anime, Guitar &amp; SG MRT Map.</p>
         <div class="ov-scard-foot"><span>Sign in →</span></div>
       </button>`:`<button type="button" class="ov-scard" data-a="entertainment" style="text-align:left;cursor:pointer">
-        <div class="ov-scard-top"><h3>🍿 Entertainment</h3><span class="tag">${entItems.length}</span></div>
+        <div class="ov-scard-top"><h3 style="display:inline-flex;align-items:center;gap:6px">${ic('film')} Entertainment</h3><span class="tag">${entItems.length}</span></div>
         <div class="ov-scard-val">${entItems.length} Merged</div>
         <p class="ov-scard-sub">${entItems.map(x=>x.name).join(' · ')}</p>
         <div class="ov-scard-foot"><span>Open Entertainment →</span></div>
       </button>`}
       <div class="ov-scard sc-dl" style="display:flex;flex-direction:column;justify-content:space-between;gap:8px">
-        <div class="ov-scard-top"><h3>🎲 Surprise Me!</h3><button type="button" class="chip" id="fun-spin-btn" style="min-height:28px;padding:2px 10px;font-size:12px">Spin</button></div>
+        <div class="ov-scard-top"><h3 style="display:inline-flex;align-items:center;gap:6px">${ic('dice')} Surprise Me!</h3><button type="button" class="chip" id="fun-spin-btn" style="min-height:28px;padding:2px 10px;font-size:12px">Spin</button></div>
         <div id="fun-spin-res" style="font-size:16px;font-weight:800;line-height:1.25">${esc(lastItem.name)}</div>
         <p id="fun-spin-sub" class="ov-scard-sub" style="margin:0">${esc(lastItem.desc)}</p>
         <div class="ov-scard-foot"><button type="button" class="btn" id="fun-spin-go" data-a="${lastItem.a}" style="min-height:32px;padding:4px 14px;font-size:12.5px">▶ Jump in</button></div>
@@ -11957,7 +11957,7 @@ function funOverviewPage(){
 
     <section class="card" style="padding:14px;margin-bottom:14px">
       <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:10px">
-        <h3 style="margin:0;font-size:15px">🎮 Games (${gameItems.length})</h3>
+        <h3 style="margin:0;font-size:15px;display:inline-flex;align-items:center;gap:7px">${ic('game')} Games (${gameItems.length})</h3>
         <button type="button" class="chip" data-a="games" style="min-height:28px;padding:2px 10px;font-size:12px">All games →</button>
       </div>
       <div class="gm-grid">${gameItems.map(it=>`<button type="button" class="gm-tile${last===it.a?' gm-last':''}" data-a="${it.a}" data-gk="${it.a}" style="--tc:${it.color}"><span class="gm-tile-top" aria-hidden="true"><span class="gm-ic">${ic(it.ic)}</span></span><b>${esc(it.name)}</b><span class="gm-desc">${esc(it.desc)}</span></button>`).join('')}</div>
@@ -11965,7 +11965,7 @@ function funOverviewPage(){
 
     ${entItems.length?`<section class="card" style="padding:14px;margin-bottom:14px">
       <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:10px">
-        <h3 style="margin:0;font-size:15px">🍿 Entertainment (${entItems.length})</h3>
+        <h3 style="margin:0;font-size:15px;display:inline-flex;align-items:center;gap:7px">${ic('film')} Entertainment (${entItems.length})</h3>
         <button type="button" class="chip" data-a="entertainment" style="min-height:28px;padding:2px 10px;font-size:12px">Open folder →</button>
       </div>
       <div class="gm-grid">${entItems.map(it=>`<button type="button" class="gm-tile" data-a="${it.a}" data-gk="${it.a}" style="--tc:${it.color}"><span class="gm-tile-top" aria-hidden="true"><span class="gm-ic">${ic(it.ic)}</span></span><b>${esc(it.name)}</b><span class="gm-desc">${esc(it.desc)}</span></button>`).join('')}</div>
@@ -11973,7 +11973,7 @@ function funOverviewPage(){
 
     ${toolItems.length?`<section class="card" style="padding:14px">
       <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:10px">
-        <h3 style="margin:0;font-size:15px">🧭 Offline Tools (${toolItems.length})</h3>
+        <h3 style="margin:0;font-size:15px;display:inline-flex;align-items:center;gap:7px">${ic('map')} Offline Tools (${toolItems.length})</h3>
       </div>
       <div class="gm-grid">${toolItems.map(it=>`<button type="button" class="gm-tile" data-a="${it.a}" data-gk="${it.a}" style="--tc:${it.color}"><span class="gm-tile-top" aria-hidden="true"><span class="gm-ic">${ic(it.ic)}</span></span><b>${esc(it.name)}</b><span class="gm-desc">${esc(it.desc)}</span></button>`).join('')}</div>
     </section>`:''}
