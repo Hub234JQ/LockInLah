@@ -482,7 +482,29 @@ h1:focus,h2:focus,h3:focus,[tabindex="-1"]:focus{outline:none}.start-timer b{dis
 .ov-title-col h2>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ov-title-col .mut{margin:0!important;font-size:12.5px;line-height:1.25}
 .nt-dot{position:absolute;top:-4px;right:-4px;min-width:17px;height:17px;padding:0 4px;border-radius:999px;background:#f2a654;color:#0b1020;font:700 10.5px/17px Inter,sans-serif;text-align:center;box-shadow:0 2px 6px rgba(0,0,0,.4)}
-.nt-modal{max-width:490px!important;gap:12px!important}
+.nt-modal{max-width:480px!important;gap:14px!important}
+.nt-head-t{display:inline-flex;align-items:center;gap:9px}
+.nt-head-ic{width:32px;height:32px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--co) 15%,var(--bg));border:1px solid color-mix(in srgb,var(--co) 28%,var(--line));color:var(--co);flex:none}
+.nt-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:4px;border-radius:12px;background:var(--bg);border:1px solid var(--line)}
+.nt-tabs button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:36px;padding:6px 8px;border:0;border-radius:9px;background:transparent;color:var(--mut);font:600 12.5px/1.2 inherit;cursor:pointer;transition:background .15s,color .15s;white-space:nowrap;overflow:hidden}
+.nt-tabs button:hover{color:var(--ink)}
+.nt-tabs button.on{background:var(--co);color:var(--on-co,#1a0f18)}
+.nt-tabs .nt-cnt{display:inline-flex;align-items:center;justify-content:center;min-width:19px;height:19px;padding:0 5px;border-radius:999px;font-size:11px;font-weight:700;background:color-mix(in srgb,var(--ink) 10%,transparent);color:inherit}
+.nt-tabs button.on .nt-cnt{background:rgba(0,0,0,.18);color:inherit}
+.nt-modal .nt-list{max-height:46dvh;gap:8px;padding-right:2px}
+.nt-modal .nt-row{padding:11px 12px;border-radius:12px;gap:11px;align-items:center;transition:border-color .15s,background .15s,transform .12s}
+.nt-modal .nt-row.nt-card-click:hover{background:color-mix(in srgb,var(--co) 5%,var(--bg));border-color:color-mix(in srgb,var(--co) 42%,var(--line));transform:translateY(-1px)}
+.nt-row-ic{width:34px;height:34px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;flex:none;background:color-mix(in srgb,var(--ink) 7%,var(--zone));border:1px solid var(--line);color:var(--mut)}
+.nt-row.tt .nt-row-ic{background:color-mix(in srgb,var(--co) 14%,var(--zone));border-color:color-mix(in srgb,var(--co) 30%,var(--line));color:var(--co)}
+.nt-row.urg .nt-row-ic{background:rgba(248,113,113,.13);border-color:rgba(248,113,113,.3);color:#f87171}
+.nt-row.soon .nt-row-ic{background:rgba(245,158,11,.13);border-color:rgba(245,158,11,.3);color:#fbbf24}
+.nt-row-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.nt-row-top b{font-size:13.5px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nt-row-sub{font-size:12px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.35}
+.nt-row-meta{font-size:11.5px;color:var(--mut);display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:1px}
+.nt-row-chev{color:var(--mut);opacity:.45;flex:none;transition:opacity .15s,transform .15s}
+.nt-row.nt-card-click:hover .nt-row-chev{opacity:.95;transform:translateX(2px)}
+@media(max-width:480px){.nt-tabs button{font-size:11.5px;padding:6px 4px;gap:4px}.nt-modal .nt-row{flex-wrap:nowrap!important;align-items:center!important}}
 .nt-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:8px 11px;border-radius:10px;background:color-mix(in srgb,var(--co) 8%,var(--bg));border:1px solid color-mix(in srgb,var(--co) 22%,var(--line));font-size:12.5px}
 .nt-bar-l{display:flex;align-items:center;gap:6px;min-width:0;color:var(--ink)}
 .nt-bar-r{display:flex;align-items:center;gap:6px;margin-left:auto}
@@ -12703,7 +12725,7 @@ function gamesPage(){
       gameTileHTML('arc-'+arcPuzLast(),'puzzle','Puzzles','Sudoku, Mines and Block Drop.','puz',last)
     ].join('');
     app.innerHTML=`<div class="gm-page">
-      <header class="dashboard-head gm-head"><h2>Games</h2></header>
+      <header class="dashboard-head gm-head"><div><h2 style="margin:0">Games</h2><p class="mut" style="margin:0;font-size:12.5px">3 items in this folder</p></div></header>
       <section class="gm-grid" aria-label="Choose a game">${tiles}</section>
       <aside class="guest-games"><p class="mut">Sign in to unlock projects, quizzes, and host games.</p><button type="button" class="chip" data-a="see-login">Sign in</button></aside>
     </div>`;
@@ -12719,7 +12741,7 @@ function gamesPage(){
     <header class="dashboard-head gm-head" style="gap:8px;flex-wrap:wrap">
       <div class="row" style="align-items:center;gap:12px;flex-wrap:nowrap">
         <button type="button" class="backbtn" data-a="fun-overview" title="Back to Fun" aria-label="Back to Fun"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-        <div><h2 style="margin:0">${esc(folder?.name||'Games')}</h2>${FUN_EDIT?'<p class="mut" style="margin:0;font-size:12.5px">Drag cards to reorder · ＋ Page to add</p>':''}</div>
+        <div><h2 style="margin:0">${esc(folder?.name||'Games')}</h2><p class="mut" style="margin:0;font-size:12.5px">${FUN_EDIT?'Drag cards to reorder · ＋ Page to add':`${items.length} item${items.length===1?'':'s'} in this folder`}</p></div>
       </div>
       <div class="row" style="gap:6px;align-items:center">
         ${FUN_EDIT?'<button type="button" class="chip" id="gm-add-pg" style="min-height:34px;padding:4px 12px;font-size:12.5px">＋ Page</button>':''}
@@ -25354,7 +25376,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=235; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=236; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-18-v4.5';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -39651,16 +39673,16 @@ async function clsNotifToggle(){
 }
 setTimeout(()=>{if(ENTERED)ntCheckReminders()},4000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ENTERED)ntCheckReminders()});
-function ntNotifBarHTML(){
+function ntNotifBarHTML(inSettings=false){
   const nPerm='Notification' in window?Notification.permission:'unsupported';
   const isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent);
   const isStandalone=window.matchMedia?.('(display-mode: standalone)')?.matches||navigator.standalone===true;
+  if(nPerm==='granted'||nPerm==='unsupported')return '';
+  if(nPerm==='denied'&&!inSettings)return '';
   return `<div class="nt-bar">
     <div class="nt-bar-l">${
-      nPerm==='granted'?'<span>✓ Phone &amp; desktop alerts active</span>'
-      :nPerm==='denied'?'<span class="mut">Notifications blocked in browser settings</span>'
-      :nPerm==='default'?(isIOS&&!isStandalone?'<span>📲 Add to Home Screen for iPhone alerts</span>':'<span>🔔 Get alerts even outside the app</span>')
-      :'<span class="mut">In-app reminders active</span>'
+      nPerm==='denied'?'<span class="mut">Notifications blocked in browser settings</span>'
+      :(isIOS&&!isStandalone?'<span>Add to Home Screen for iPhone alerts</span>':'<span>Get alerts even outside the app</span>')
     }</div>
     <div class="nt-bar-r">
       ${nPerm==='default'?'<button type="button" class="btn" style="min-height:30px;padding:3px 11px;font-size:12px;border-radius:8px" data-nt="perm">Enable</button>':''}
@@ -39682,6 +39704,8 @@ function ntOpenModal(startFilter='all'){
     const d=ovIn(iso);
     if(d===0)return 'Today';
     if(d===1)return 'Tomorrow';
+    if(d===-1)return 'Yesterday';
+    if(d<-1)return `${Math.abs(d)}d overdue`;
     if(d>1)return `In ${d} days`;
     return iso;
   };
@@ -39720,13 +39744,13 @@ function ntOpenModal(startFilter='all'){
     </li>`).join(''):'';
     bd.innerHTML=`<div class="ov-mcard nt-modal" id="nt-modal" role="dialog" aria-modal="true" aria-label="${showCfg?'Alert settings':'Alerts and notifications'}">
       <div class="ov-mhead">
-        <h3>${showCfg?'⚙️ Alert Settings':'🔔 Alerts'}</h3>
-        <div class="row" style="gap:8px;align-items:center">
+        <h3 class="nt-head-t"><span class="nt-head-ic" aria-hidden="true">${ic(showCfg?'gear':'bell')}</span><span>${showCfg?'Alert Settings':'Alerts'}</span></h3>
+        <div class="row" style="gap:6px;align-items:center">
           <button type="button" class="ov-mx${showCfg?' on':''}" data-nt="cfg" title="${showCfg?'Back to alerts':'Alert settings'}" aria-label="Alert settings">${ic('gear')}</button>
           <button type="button" class="ov-mx" data-nt="close" aria-label="Close">✕</button>
         </div>
       </div>
-      ${ntNotifBarHTML()}
+      ${ntNotifBarHTML(showCfg)}
       ${showCfg?`<div class="nt-cfg-card">
         <div class="nt-cfg-grp">
           <span class="nt-cfg-lbl" id="nt-reminder-timing">Reminder timing</span>
@@ -39745,21 +39769,22 @@ function ntOpenModal(startFilter='all'){
         <button type="button" class="chip" data-nt="cfg">Back to alerts</button>
         <div class="ov-mfoot-r"><button type="button" class="btn" data-nt="cfg">Done</button></div>
       </div>`:`
-      <div class="tt-seg" style="width:100%;display:grid;grid-template-columns:repeat(3,1fr)">
-        <button type="button" class="${tab==='all'?'on':''}" data-nt="atab" data-v="all">All (${allItems.length+unreadUpds.length})</button>
-        <button type="button" class="${tab==='tt'?'on':''}" data-nt="atab" data-v="tt">Test / Project (${ttItems.length})</button>
-        <button type="button" class="${tab==='notes'?'on':''}" data-nt="atab" data-v="notes">My Note (${noteItems.length})</button>
+      <div class="nt-tabs" role="tablist" aria-label="Filter alerts">
+        <button type="button" role="tab" aria-selected="${tab==='all'}" class="${tab==='all'?'on':''}" data-nt="atab" data-v="all"><span>All</span><span class="nt-cnt">${allItems.length+unreadUpds.length}</span></button>
+        <button type="button" role="tab" aria-selected="${tab==='tt'}" class="${tab==='tt'?'on':''}" data-nt="atab" data-v="tt"><span>Test / Project</span><span class="nt-cnt">${ttItems.length}</span></button>
+        <button type="button" role="tab" aria-selected="${tab==='notes'}" class="${tab==='notes'?'on':''}" data-nt="atab" data-v="notes"><span>My Note</span><span class="nt-cnt">${noteItems.length}</span></button>
       </div>
-      <ul class="nt-list">${updCardHTML}${shown.length?shown.map(x=>{const pc=ntPrioCls(x.date);return `<li class="nt-row${x.src==='Timetable'?' tt':''}${pc}" style="cursor:pointer" data-nt="${x.src==='Timetable'?'open-ev':'open-nid'}" data-v="${esc(x.src==='Timetable'?x.pid+'|'+x.eid:x.nid||'')}">
-        <span aria-hidden="true">${x.src==='Timetable'?'📅':'📝'}</span>
+      <ul class="nt-list">${updCardHTML}${shown.length?shown.map(x=>{const pc=ntPrioCls(x.date);return `<li class="nt-row nt-card-click${x.src==='Timetable'?' tt':''}${pc}" style="cursor:pointer" data-nt="${x.src==='Timetable'?'open-ev':'open-nid'}" data-v="${esc(x.src==='Timetable'?x.pid+'|'+x.eid:x.nid||'')}">
+        <span class="nt-row-ic" aria-hidden="true">${ic(x.src==='Timetable'?'calendar':'edit')}</span>
         <div class="nt-row-b">
-          <b>${esc(x.title)}</b>
-          <small>${esc(x.sub)}</small>
-          <small><span class="nt-tag${pc}">${esc(x.when)}</span><span style="${pc===' urg'?'color:#f87171':pc===' soon'?'color:#fbbf24':''}">${esc(x.dateStr)}</span>${x.time?`<span>· 🔔 ${esc(x.time==='23:59'?'23:59':ntFmtTime12(x.time)||x.time)}</span>`:''}</small>
+          <div class="nt-row-top"><b>${esc(x.title)}</b><span class="nt-tag${pc}" style="flex:none">${esc(x.when)}</span></div>
+          <div class="nt-row-sub">${esc(x.sub)}</div>
+          <div class="nt-row-meta"><span style="${pc===' urg'?'color:#f87171':pc===' soon'?'color:#fbbf24':''}">${esc(x.dateStr)}</span>${x.time?`<span>· ${esc(x.time==='23:59'?'23:59':ntFmtTime12(x.time)||x.time)}</span>`:''}</div>
         </div>
-      </li>`}).join(''):!updCardHTML?`<li class="nt-empty"><span>${pauseBrk&&inBrk&&tab!=='notes'?'🌴 Semester break — paused':'🔕 No upcoming '+(tab==='tt'?'Test / Project':tab==='notes'?'My Note':'')+' alerts'}</span><small>${pauseBrk&&inBrk&&tab!=='notes'?'Timetable auto-populate is paused for semester break. Toggle in ⚙️ Settings.':tab==='tt'?`Showing next ${days===365?'all semester':days+' days'} from Timetable.`:tab==='notes'?'Notes you add in the Note tab appear here automatically.':'Upcoming Timetable deadlines and your Notes appear here automatically.'}</small></li>`:''}</ul>
+        <svg class="nt-row-chev" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </li>`}).join(''):!updCardHTML?`<li class="nt-empty"><span>${pauseBrk&&inBrk&&tab!=='notes'?'Semester break — paused':'No upcoming '+(tab==='tt'?'Test / Project':tab==='notes'?'My Note':'')+' alerts'}</span><small>${pauseBrk&&inBrk&&tab!=='notes'?'Timetable alerts are paused for semester break. Toggle in Alert Settings.':tab==='tt'?`Showing next ${days===365?'all semester':days+' days'} from Timetable.`:tab==='notes'?'Notes with dates appear here automatically.':'Upcoming Timetable deadlines and dated Notes appear here.'}</small></li>`:''}</ul>
       <div class="ov-mfoot">
-        <button type="button" class="chip" data-nt="open-note">📝 Open Note</button>
+        ${tab==='tt'?`<button type="button" class="chip" data-nt="open-tt">${ic('calendar')} Open Timetable</button>`:`<button type="button" class="chip" data-nt="open-note">${ic('edit')} Open Note</button>`}
         <div class="ov-mfoot-r"><button type="button" class="btn alt" data-nt="close">Close</button></div>
       </div>`}
     </div>`;
@@ -39825,6 +39850,7 @@ function ntOpenModal(startFilter='all'){
     }
     if(act==='atab'){tab=b.dataset.v||'all';render();return}
     if(act==='open-note'){closeAlerts();notePage();return}
+    if(act==='open-tt'){closeAlerts();timetablePage();return}
     if(act==='open-ev'){
       const [pid,eid]=(b.dataset.v||'').split('|');
       closeAlerts();
