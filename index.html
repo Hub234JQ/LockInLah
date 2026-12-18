@@ -3610,6 +3610,17 @@ body.from-sidebar .backbtn:not([data-rev]){display:none!important}
 #kk-hud-acc{min-width:68px;text-align:right;flex:none;font-variant-numeric:tabular-nums}
 #kk-hud-dot{transition:left .08s linear,background-color .14s ease}
 #kk-track-status{min-height:20px;line-height:20px;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:0}
+/* Upgraded K Sing Lyrics UI/UX: spacious fade-masked stage, live line progress sweep & inline sync controls */
+.kk-lyr-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:10px 0 8px}
+.kk-lyr-sync-mini{display:inline-flex;align-items:center;gap:4px;flex-wrap:wrap}
+.kk-lyr-sync-mini .chip{min-height:30px;padding:2px 9px;font-size:12px}
+#kk-timed-transcript{height:clamp(225px,35dvh,310px)!important;max-height:none!important;padding:64px 12px!important;border-radius:16px;background:color-mix(in srgb,var(--zone) 55%,var(--bg));border:1px solid var(--line);-webkit-mask-image:linear-gradient(transparent 0%,#000 16%,#000 84%,transparent 100%);mask-image:linear-gradient(transparent 0%,#000 16%,#000 84%,transparent 100%);display:flex;flex-direction:column;gap:6px;scroll-behavior:smooth}
+#kk-timed-transcript [data-kk-line]{position:relative;overflow:hidden;text-align:center;padding:10px 14px;border-radius:14px;transition:transform .22s cubic-bezier(.22,1,.36,1),opacity .22s ease,background-color .22s ease,border-color .22s ease;opacity:.68;border:1px solid transparent;cursor:pointer}
+#kk-timed-transcript [data-kk-line]:hover{opacity:.95;background:color-mix(in srgb,var(--co) 8%,transparent)}
+#kk-timed-transcript [data-kk-line].kk-past{opacity:.38}
+#kk-timed-transcript [aria-current="true"]{opacity:1!important;font-size:1.18em;font-weight:750;padding:14px 18px;color:var(--ink);background:color-mix(in srgb,var(--co) 13%,var(--bg));border:1px solid color-mix(in srgb,var(--co) 46%,var(--line));box-shadow:0 8px 26px rgba(0,0,0,.32);transform:scale(1.01)}
+#kk-timed-transcript [aria-current="true"]::after{content:'';position:absolute;left:0;right:0;bottom:0;height:3px;background:linear-gradient(90deg,var(--co),color-mix(in srgb,var(--co) 58%,#ff8dc7));transform-origin:left center;transform:scaleX(var(--lp,0));transition:transform .1s linear}
+#kk-timed-transcript [aria-current="true"] .kk-tr{color:color-mix(in srgb,var(--co) 72%,var(--ink));font-size:.78em;margin-top:4px;font-weight:500}
 </style>
 <link rel="stylesheet" href="./css/privacy.css">
 </head>
@@ -9941,7 +9952,10 @@ function kkSetOffset(seconds){
   }else if(KK.track)ls.set(kkOffKey(KK.track),KK.lyrOff);
   if(KK.run)KK.run.lk='';
   const label=document.getElementById('kk-offv');
-  if(label)label.textContent=(KK.lyrOff>0?'+':'')+KK.lyrOff.toFixed(1)+'s';
+  const txt=(KK.lyrOff>0?'+':'')+KK.lyrOff.toFixed(1)+'s';
+  if(label)label.textContent=txt;
+  const mini=document.getElementById('kk-offv-mini');
+  if(mini)mini.textContent=txt;
 }
 function kkSaveRomaji(lyrics,lines,readings){
   const map=lyrics.romaji=Object.fromEntries(readings);
@@ -11061,7 +11075,7 @@ function kkLyricReal(now,duration){
   const lines=isTimed?kkTimedLines():refLines?refLines:(L.plain||[]).map(text=>({text}));
   if(!lines?.length)return;
   const hasTimestamps=isTimed||!!refLines;
-  const st=now+(L.base||0)+(KK.lyrOff||0);
+  const st=now+0.25+(L.base||0)+(KK.lyrOff||0);
   if(R.lk!==''&&R.lastLyricTime===st)return;
   R.lastLyricTime=st;
   let i=-1;
@@ -11080,6 +11094,16 @@ function kkLyricReal(now,duration){
       const frac=Math.max(0,Math.min(0.9999,(now+(KK.lyrOff||0))/dur));
       i=nonEmpty[Math.floor(frac*nonEmpty.length)];
     }
+  }
+  /* Live line progress sweep on the active transcript line */
+  if(transcript&&hasTimestamps&&i>=0&&lines[i]?.text){
+    const curL=lines[i];
+    let nxtIdx=i+1;while(nxtIdx<lines.length&&!lines[nxtIdx].text)nxtIdx++;
+    const nxtL=lines[nxtIdx];
+    const span=Math.max(0.6,Math.min(12,(nxtL?nxtL.t:curL.t+4)-curL.t));
+    const frac=Math.max(0,Math.min(1,(st-curL.t)/span));
+    const actRow=transcript.querySelector('[aria-current="true"]');
+    if(actRow)actRow.style.setProperty('--lp',frac.toFixed(3));
   }
   if(R.lk!==String(i)){
     const cur=lines[i];
@@ -11135,7 +11159,19 @@ function kkLyricsView(){
   const refLines=!timed&&L.referenceLines?.length?L.referenceLines:null;
   const lines=timed?kkTimedLines():refLines?refLines:L.plain.map(text=>({text}));
   const following=KK.follow!==false;
-  const head=`<div class="kk-lyr-head"><button type="button" class="chip${following?' on':''}" data-arc="kk-follow" aria-pressed="${following}">${following?'Follow: On':'Follow: Off'}</button><span class="mut" style="font-size:12.5px">Tap any line to sync to playback</span></div>`;
+  const offTxt=(KK.lyrOff>0?'+':'')+(KK.lyrOff||0).toFixed(1)+'s';
+  const head=`<div class="kk-lyr-head">
+    <div class="row" style="gap:6px;align-items:center">
+      <button type="button" class="chip${following?' on':''}" data-arc="kk-follow" aria-pressed="${following}">${following?'Follow: On':'Follow: Off'}</button>
+      <span class="mut" style="font-size:12px">Tap any line to sync</span>
+    </div>
+    <div class="kk-lyr-sync-mini" role="group" aria-label="Quick lyric timing">
+      <button type="button" class="chip" data-arc="kk-off" data-v="-0.5" title="Show lyrics 0.5s later">−0.5s</button>
+      <span class="tag" id="kk-offv-mini" style="font-size:11.5px;font-variant-numeric:tabular-nums">${offTxt}</span>
+      <button type="button" class="chip" data-arc="kk-off" data-v="0.5" title="Show lyrics 0.5s earlier">+0.5s</button>
+      <button type="button" class="chip" data-arc="kk-off" data-v="reset" title="Reset timing">Reset</button>
+    </div>
+  </div>`;
   const transcript=`<div class="kk-lyrbox" id="kk-timed-transcript" tabindex="0" style="font-size:calc(16px * ${KK.fsize||1})" aria-label="Lyrics">${lines.map(({text},i)=>text?`<div data-kk-line="${i}" data-arc="kk-tap-line" data-v="${i}">${esc(kkDisplayLyric(text))}${kkTr(text)?`<div class="kk-tr">${esc(kkTr(text))}</div>`:''}</div>`:'').join('')}</div>`;
   const body=(timed?`<div class="kk-lyric" id="kk-lyric" style="--kk-fs:${KK.fsize||1}"></div>`:'')+head+transcript;
   const warning=L.timingMismatch&&!timed?`<p class="mut" style="margin:6px 0 0;font-size:13px">Timing may differ for this recording — tap the line you hear to sync.</p>`:'';
