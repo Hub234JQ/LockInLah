@@ -5245,7 +5245,7 @@ const isCodeQ=q=>!!q&&(S?.mode==='code'||(!PROJ&&CODE_QUESTIONS.includes(q.id)))
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
 /* Settings → Features: turn AI, Games and Obsidian notes on or off (saved on this device, applied after a reload) */
 const FEATS='lil-features';
-const FEAT=Object.assign({ai:true,games:true,manga:true,obsidian:true},(o=>o&&typeof o==='object'?o:{})(ls.get(FEATS,{})));
+const FEAT=Object.assign({ai:true,games:true,manga:true,obsidian:true,story:false},(o=>o&&typeof o==='object'?o:{})(ls.get(FEATS,{})));
 document.documentElement.classList.toggle('no-ai',!FEAT.ai);
 document.documentElement.classList.toggle('no-games',!FEAT.games);
 document.documentElement.classList.toggle('no-manga',!FEAT.manga);
@@ -11842,7 +11842,7 @@ function animeHubPage(){
   const tiles=[
     gameTileHTML('anime-play','tv','Anime quiz','Scenes, characters and openings.','anime-play',last),
     gameTileHTML('arc-karaoke','music','K Sing · Anime Music','K Sing with English lyrics, Phone Mic & 4-lane Anime Rhythm.','arc-karaoke',last),
-    ...(!guest?[gameTileHTML('story-open','book','AI Story','Write and play an interactive anime story.','ai-story',last)]:[])
+    ...(!guest&&FEAT.story?[gameTileHTML('story-open','book','AI Story','Interactive anime story · Requires paid AI.','ai-story',last)]:[])
   ].join('');
   app.innerHTML=`<div class="gm-page">
     <header class="dashboard-head gm-head"><div class="row" style="align-items:center;gap:12px;flex-wrap:nowrap"><button type="button" class="backbtn" data-a="games" title="Back to Games" aria-label="Back to Games">${ic('chevl')}</button><h2>${ic('tv')} Anime</h2></div>${guest?'':`<button type="button" class="chip gm-coins" data-a="leaderboard" data-v="coins" aria-label="Coins leaderboard, ${coins().toLocaleString()} coins">${coinTag()}</button>`}</header>
@@ -12159,7 +12159,7 @@ function storySelect(id='',screen=''){
 }
 function storyPage(){
   VIEW='story';
-  if(signedOutVisitor()||!FEAT.games)return animeHubPage();
+  if(signedOutVisitor()||!FEAT.games||!FEAT.story)return animeHubPage();
   const key=storyKey();
   if(STORY.key!==key){
     STORY.request?.abort();
@@ -37719,7 +37719,8 @@ const FEAT_INFO=[
   ['ai','AI','Revi chat, AI questions & timetable import','bot','ai revi chat gemini openrouter'],
   ['games','Games','Anime Quiz, Chess, Puzzles, K Sing & coins','gamepad','games anime chess puzzles karaoke k sing rhythm'],
   ['manga','Manga','Manga reader, library & offline chapters','book','manga mihon reader cbz chapters'],
-  ['obsidian','Obsidian','Sync notes from your Obsidian vault','obsidian','obsidian markdown vault notes']
+  ['obsidian','Obsidian','Sync notes from your Obsidian vault','obsidian','obsidian markdown vault notes'],
+  ['story','AI Story','Interactive anime story · Requires paid AI','book','ai story interactive anime novel paid']
 ];
 let FEAT_Q='';
 function featCardList(){
