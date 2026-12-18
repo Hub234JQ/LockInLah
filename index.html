@@ -6425,7 +6425,7 @@ function ansUI(){
   box.querySelector('#ansown').addEventListener('input',e=>ls.set(ANSKEY,{own:e.target.value}));
 }
 /* what the AI knows about the website itself, so it can answer "how do I…" about any page */
-const VIEW_NAME={story:'AI Story',friends:'Friends',settings:'Settings','watch-folder':'Smart Watch Folder',signin:'Sign in',overview:'Project overview',timetable:'All Timetables','ov-detail':'Event details',home:'Quiz setup',quiz:'Quiz (answering questions)',tracker:'Tracker',fun:'Fun Overview',entertainment:'Entertainment',games:'Games',manga:'Manga',profile:'Profile',help:'Help',projects:'Projects',admin:'Admin',chess:'Chess',chess3d:'3D Chess',chess4d:'4D Chess',tcg:'Pocket TCG',lang:'Language Learning',guitar:'Guitar & Chords',mrt:'SG MRT Map',edit:'Edit project'};
+const VIEW_NAME={story:'AI Story',friends:'Friends',settings:'Settings','watch-folder':'Smart Watch Folder',signin:'Sign in',overview:'Project overview',timetable:'All Timetables','ov-detail':'Event details',home:'Quiz setup',quiz:'Quiz (answering questions)',tracker:'Tracker',fun:'Fun Overview',entertainment:'Entertainment',games:'Games',manga:'Manga',profile:'Profile',help:'Help',projects:'Projects',admin:'Admin',chess:'Chess',chess3d:'3D Chess',chess4d:'4D Chess',tcg:'Pocket TCG',lang:'Language Learning',analytics:'Analytics',guitar:'Guitar & Chords',mrt:'SG MRT Map',edit:'Edit project'};
 function stripHtml(s){let out=String(s||''),prev;do{prev=out;out=out.replace(/<[^>]*>/g,'')}while(out!==prev);return out.replace(/[<>]/g,'').replace(/&amp;/g,'&').trim()}
 function mgHostIs(u,suffix){try{const h=new URL(String(u||'')).hostname.toLowerCase();return h===suffix||h.endsWith('.'+suffix)}catch{return false}}
 function safeMediaUrl(u){try{const s=String(u||'').trim();if(!s)return '';if(/^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+/=]+$/i.test(s))return s;const p=new URL(s,location.href);return ['https:','http:','blob:'].includes(p.protocol)?p.href:''}catch{return ''}}
@@ -9122,22 +9122,21 @@ const arcPuzLast=()=>{const g=ls.get(ARC_LAST,'');return ARC_PUZ.includes(g)?g:'
 function arcOpen(game){if(!ARC_GAMES[game])return;if(ARC.game==='blocks'&&game!=='blocks'&&BD&&!BD.over)BD.paused=true;if(ARC.game==='rhythm'&&game!=='rhythm')rhStop();if(ARC.game==='karaoke'&&game!=='karaoke'){kkStop();kkStopWarmup()}ARC.game=game;arcPage();window.scrollTo(0,0)}
 function arcPage(){
   VIEW='arcade';const g=ARC.game,back='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-  const puz=ARC_PUZ.includes(g),mus=['karaoke','rhythm','analyzer'].includes(g);if(puz)ls.set(ARC_LAST,g);
+  const puz=ARC_PUZ.includes(g),mus=['karaoke','rhythm'].includes(g);if(puz)ls.set(ARC_LAST,g);
   const tabs=puz
     ?`<div class="set-tabs" role="tablist" aria-label="Puzzle">${Object.entries(ARC_GAMES).filter(([k])=>ARC_PUZ.includes(k)).map(([k,x])=>`<button class="chip${k===g?' on':''}" role="tab" aria-selected="${k===g}" data-arc="open" data-v="${k}">${ic(x.icon)}${x.name}</button>`).join('')}</div>`
     :mus
-    ?`<div class="set-tabs" role="tablist" aria-label="Anime Music">${[['karaoke','music','K Sing'],['rhythm','zap','Rhythm'],['analyzer','search','Top 100 Check']].map(([k,i,l])=>`<button class="chip${k===g?' on':''}" role="tab" aria-selected="${k===g}" data-arc="open" data-v="${k}">${ic(i)}${l}</button>`).join('')}</div>`
+    ?`<div class="set-tabs" role="tablist" aria-label="Anime Music">${[['karaoke','music','K Sing'],['rhythm','zap','Rhythm']].map(([k,i,l])=>`<button class="chip${k===g?' on':''}" role="tab" aria-selected="${k===g}" data-arc="open" data-v="${k}">${ic(i)}${l}</button>`).join('')}</div>`
     :'';
   const singing=g==='karaoke'&&(KK.run||KK.result?.complete);
   const backAction=singing?'data-arc="kk-stop"':'data-a="games"';
   const backLabel=singing?'Stop playback and return to songs':'Back';
-  const body=g==='sudoku'?suHTML():g==='mines'?miHTML():g==='karaoke'?kkHTML():g==='rhythm'?rhHTML():g==='analyzer'?'<div id="ka-host"></div>':bdHTML();
+  const body=g==='sudoku'?suHTML():g==='mines'?miHTML():g==='karaoke'?kkHTML():g==='rhythm'?rhHTML():bdHTML();
   app.innerHTML=`<div class="dashboard-head"><div class="row" style="align-items:center;gap:12px;flex-wrap:nowrap"><button class="backbtn" ${backAction} title="${backLabel}" aria-label="${backLabel}">${back}</button><h2>${puz?ic('puzzle')+' Puzzles':mus?ic('music')+' K Sing':ic(ARC_GAMES[g].icon)+' '+ARC_GAMES[g].name}</h2></div></div>${tabs}<div class="gap"></div><section class="zone">${body}</section>`;
   clearInterval(ARC.tick);ARC.tick=setInterval(arcTickDraw,500);
   if(g==='blocks')bdMount();
   if(g==='karaoke')kkMountSample();
   if(g==='rhythm')rhMount();
-  if(g==='analyzer'&&typeof ksingAnalyzerMount==='function')ksingAnalyzerMount(document.getElementById('ka-host'));
 }
 function arcTickDraw(){
   if(VIEW!=='arcade'){clearInterval(ARC.tick);ARC.tick=null;if(BD&&!BD.over)BD.paused=true;rhStop();return}
@@ -12355,6 +12354,7 @@ function funAllCatalog(){
     {id:'tcg',a:'tcg',ic:'star',name:'Pocket TCG',desc:'Themed booster packs, evolutions, Trainers & battles',color:'#f97316',cat:'Game'},
     {id:'chess4d',a:'chess4d',ic:'chess',name:'4D Chess',desc:'Time-travel pieces & branching timelines',color:'#38bdf8',cat:'Game'},
     {id:'lang',a:'lang',ic:'book',name:'Language Learning',desc:'Japanese, Korean & Spanish lessons, match & speak',color:'#22c55e',cat:'Tool'},
+    {id:'analytics',a:'analytics',ic:'search',name:'Analytics',desc:'Live Music & Video compatibility scanner + CSV export',color:'#38bdf8',cat:'Tool'},
     {id:'guitar',a:'guitar',ic:'music',name:'Guitar & Chords',desc:'Fretboard synth, progressions & mic tuner',color:'#f59e0b',cat:'Tool'},
     {id:'mrt',a:'mrt',ic:'map',name:'SG MRT Map',desc:'Offline LTA-style map, next & first/last train',color:'#10b981',cat:'Tool'},
     {id:'overview',a:'nav:overview',ic:'folder',name:'Project overview',desc:'Progress rings, deadlines & next to-do',color:'#60a5fa',cat:'Page'},
@@ -12377,7 +12377,7 @@ function funDefaultFolders(){
   return [
     {id:'games',name:'Games',ic:'game',items:['anime-play','ksing','chess','tcg','puzzles']},
     {id:'entertainment',name:'Entertainment',ic:'film',items:['manga','anime-watch','watch-folder']},
-    {id:'tools',name:'Offline Tools',ic:'map',items:['lang','guitar','mrt']}
+    {id:'tools',name:'Offline Tools',ic:'map',items:['lang','analytics','guitar','mrt']}
   ];
 }
 function funLoadFolders(){
@@ -12396,9 +12396,10 @@ function funLoadFolders(){
     ls.set('amlq-fun-seed-v45',true);
     funSaveFolders(list);
   }
-  if(saved&&!ls.get('amlq-fun-merge4d',false)){
-    for(const f of list){f.items=(f.items||[]).filter(id=>id!=='chess4d')}
-    ls.set('amlq-fun-merge4d',true);
+  if(saved&&!ls.get('amlq-fun-seed-analytics',false)){
+    const t=list.find(f=>f.id==='tools')||list[list.length-1];
+    if(t&&!seen.has('analytics')){t.items.push('analytics');seen.add('analytics')}
+    ls.set('amlq-fun-seed-analytics',true);
     funSaveFolders(list);
   }
   return list;
@@ -25353,7 +25354,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=234; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=235; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-18-v4.5';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -36724,7 +36725,7 @@ function updateNavigation(){
   const subProf=['settings','friends','leaderboard','help'].includes(VIEW)?VIEW:'';
   const funFolderKey=VIEW==='entertainment'?(typeof FUN_CUR_FOLDER==='string'&&FUN_CUR_FOLDER&&FUN_CUR_FOLDER!=='entertainment'?'fun-folder:'+FUN_CUR_FOLDER:'entertainment'):'';
   const entViews=['manga','anime-watch','bonus-quiz','restricted-anime'];
-  const funToolViews=['fun','mrt','guitar','lang'];
+  const funToolViews=['fun','mrt','guitar','lang','analytics'];
   const page=funFolderKey?(hasNav(funFolderKey)?funFolderKey:(hasNav('fun')?'fun':funFolderKey))
     :hasNav(VIEW)?VIEW
     :VIEW==='bonus-quiz'?(hasNav('watch-folder')?'watch-folder':(hasNav('entertainment')?'entertainment':'fun'))
@@ -36746,7 +36747,7 @@ function updateNavigation(){
   if(mobileNav.matches){
     if(page==='home'||page==='tracker'||page==='timetable'||page==='note'||page==='files')active='overview';
     if(['help','settings','friends','leaderboard'].includes(page))active=out?'signin':'profile';
-    if(page.startsWith('fun-folder:')||['fun','entertainment','games','watch-folder','manga','anime-watch','chess','chess3d','chess4d','tcg','anime-play','karaoke','rhythm','puzzles','mrt','guitar','lang'].includes(page))active='fun';
+    if(page.startsWith('fun-folder:')||['fun','entertainment','games','watch-folder','manga','anime-watch','chess','chess3d','chess4d','tcg','anime-play','karaoke','rhythm','puzzles','mrt','guitar','lang','analytics'].includes(page))active='fun';
   }
   nav.querySelectorAll('.nav-destinations [data-page]').forEach(button=>{
     if(button.dataset.page===active)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');
@@ -36765,7 +36766,7 @@ const NAV_LAYOUT_KEY='amlq-nav-layout';
 const NAV_ADDABLE_PAGES=[
   ['overview','Project','folder'],['home','Quiz','book'],['tracker','Tracker','clipboard'],['timetable','Timetable','calendar'],['note','Note','file'],['files','Files','obsidian'],
   ['fun','Fun Hub','star'],['games','Games','gamepad'],['entertainment','Entertainment','film'],['manga','Manga','book'],['anime-watch','Anime','tv'],['watch-folder','Smart Watch Folder','film'],
-  ['anime-play','Anime Quiz','tv'],['chess','Chess','chess'],['chess4d','4D Chess','chess'],['tcg','Pocket TCG','star'],['puzzles','Puzzles','puzzle'],['karaoke','K Sing','music'],['rhythm','Rhythm','zap'],['lang','Language Learning','book'],['guitar','Guitar & Chords','music'],['mrt','SG MRT Map','map'],
+  ['anime-play','Anime Quiz','tv'],['chess','Chess','chess'],['chess4d','4D Chess','chess'],['tcg','Pocket TCG','star'],['puzzles','Puzzles','puzzle'],['karaoke','K Sing','music'],['rhythm','Rhythm','zap'],['lang','Language Learning','book'],['analytics','Analytics','search'],['guitar','Guitar & Chords','music'],['mrt','SG MRT Map','map'],
   ['profile','Profile','user'],['settings','Settings','gear'],['friends','Friends','users'],['leaderboard','Leaderboard','trophy'],['help','Help','help']
 ];
 function navAddablePages(){
@@ -37246,6 +37247,7 @@ function openNavPage(page){
   else if(page==='chess4d'&&typeof chess4dPage==='function'){VIEW='chess4d';chess4dPage();window.scrollTo(0,0)}
   else if(page==='tcg'&&typeof tcgPage==='function'){VIEW='tcg';tcgPage();window.scrollTo(0,0)}
   else if(page==='lang'&&typeof langPage==='function'){VIEW='lang';langPage();window.scrollTo(0,0)}
+  else if(page==='analytics'&&typeof analyticsPage==='function'){VIEW='analytics';analyticsPage();window.scrollTo(0,0)}
   else if(page==='guitar'&&typeof guitarPage==='function'){VIEW='guitar';guitarPage();window.scrollTo(0,0)}
   else if(page==='mrt'&&typeof mrtPage==='function'){VIEW='mrt';mrtPage();window.scrollTo(0,0)}
   else if(page==='puzzles'){arcOpen(arcPuzLast())}
@@ -37441,6 +37443,7 @@ else if(action==='helper-copy-cmd'){navigator.clipboard?.writeText(`"${MUSIC_HEL
   else if(a==='mrt'){if(typeof mrtPage==='function'){VIEW='mrt';mrtPage();window.scrollTo(0,0)}}
   else if(a==='guitar'){if(typeof guitarPage==='function'){VIEW='guitar';guitarPage();window.scrollTo(0,0)}}
   else if(a==='lang'){if(typeof langPage==='function'){VIEW='lang';langPage();window.scrollTo(0,0)}}
+  else if(a==='analytics'){if(typeof analyticsPage==='function'){VIEW='analytics';analyticsPage();window.scrollTo(0,0)}}
   else if(a==='tcg'){if(typeof tcgPage==='function'){VIEW='tcg';tcgPage();window.scrollTo(0,0)}}
   else if(a==='chess4d'){if(typeof chess4dPage==='function'){VIEW='chess4d';chess4dPage();window.scrollTo(0,0)}}
   else if(a==='chess3d'){if(typeof chess3dPage==='function'){VIEW='chess3d';chess3dPage();window.scrollTo(0,0)}}
@@ -39159,8 +39162,8 @@ function restoreTabView(){
       if(ARC_GAMES[ag]){arcOpen(ag);break}
       return false;
     }
-    case 'mrt': case 'guitar': case 'lang': case 'tcg': case 'chess4d': {
-      const fnMap={mrt:'mrtPage',guitar:'guitarPage',lang:'langPage',tcg:'tcgPage',chess4d:'chess4dPage'};
+    case 'mrt': case 'guitar': case 'lang': case 'analytics': case 'tcg': case 'chess4d': {
+      const fnMap={mrt:'mrtPage',guitar:'guitarPage',lang:'langPage',analytics:'analyticsPage',tcg:'tcgPage',chess4d:'chess4dPage'};
       const fnName=fnMap[state.view];
       const runExt=()=>{if(typeof window[fnName]==='function'){VIEW=state.view;window[fnName]()}};
       if(typeof window[fnName]==='function'){runExt()}
@@ -41055,6 +41058,6 @@ if(!GATE)enterApp();
 <script src="./js/lang-learn.js?v=2" defer></script>
 <script src="./js/poke-tcg.js?v=4" defer></script>
 <script src="./js/chess-4d.js?v=3" defer></script>
-<script src="./js/ksing-analyzer.js?v=5" defer></script>
+<script src="./js/ksing-analyzer.js?v=6" defer></script>
 </body>
 </html>

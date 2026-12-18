@@ -638,4 +638,42 @@
       if (s) launchSing(s.title, s.artist, CACHE[s.id]);
     }));
   };
+
+  let ANA_TAB = 'music';
+  window.analyticsPage = function analyticsPage() {
+    if (typeof setAppView === 'function') setAppView('analytics'); else if (typeof VIEW !== 'undefined') VIEW = 'analytics';
+    const root = document.getElementById('app');
+    if (!root) return;
+    root.innerHTML = `<div class="gm-page" style="max-width:1020px;margin:0 auto;display:grid;gap:14px">
+      <header class="dashboard-head gm-head">
+        <div class="row" style="align-items:center;gap:10px;flex-wrap:nowrap">
+          <button type="button" class="backbtn" data-a="fun-overview" title="Back" aria-label="Back"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+          <div>
+            <h2 style="margin:0">Analytics</h2>
+            <p class="mut" style="margin:0;font-size:12.5px">Live compatibility scanner &amp; CSV reports for Music and Video sources</p>
+          </div>
+        </div>
+      </header>
+      <div class="chips" role="tablist" aria-label="Analytics sections">
+        <button type="button" class="chip${ANA_TAB === 'music' ? ' on' : ''}" role="tab" aria-selected="${ANA_TAB === 'music'}" data-ana-tab="music">Music Scanner</button>
+        <button type="button" class="chip${ANA_TAB === 'video' ? ' on' : ''}" role="tab" aria-selected="${ANA_TAB === 'video'}" data-ana-tab="video">Video Scanner</button>
+      </div>
+      <div id="ana-body"></div>
+    </div>`;
+
+    root.querySelectorAll('[data-ana-tab]').forEach(b => b.addEventListener('click', () => {
+      ANA_TAB = b.dataset.anaTab;
+      analyticsPage();
+    }));
+
+    const body = document.getElementById('ana-body');
+    if (ANA_TAB === 'music') {
+      window.ksingAnalyzerMount(body);
+    } else {
+      body.innerHTML = `<section class="card" style="padding:24px;text-align:center;display:grid;gap:8px;justify-items:center">
+        <h3 style="margin:0">Video Scanner</h3>
+        <p class="mut" style="margin:0;max-width:460px;font-size:13.5px">Ready for Anime &amp; Video source scanning (embed checks, episode availability, and CSV export). Tell me which video sources or catalog you want to analyze here next!</p>
+      </section>`;
+    }
+  };
 })();
