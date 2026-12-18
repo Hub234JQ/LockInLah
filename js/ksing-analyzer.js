@@ -452,9 +452,9 @@
           : '<span class="tag" style="font-size:11px;border-color:#ef4444;color:#f87171">✕ Issue</span>';
 
     const subTabs = `<div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-      <div class="chips">
-        <button type="button" class="chip${STATE.view === 'scanner' ? ' on' : ''}" data-ka-view="scanner">Live (${list.length})</button>
-        <button type="button" class="chip${STATE.view === 'history' ? ' on' : ''}" data-ka-view="history">Saved Scans (${SCANS.length})</button>
+      <div class="set-tabs" role="tablist" aria-label="Music scanner views">
+        <button type="button" class="chip${STATE.view === 'scanner' ? ' on' : ''}" role="tab" aria-selected="${STATE.view === 'scanner'}" data-ka-view="scanner">Live (${list.length})</button>
+        <button type="button" class="chip${STATE.view === 'history' ? ' on' : ''}" role="tab" aria-selected="${STATE.view === 'history'}" data-ka-view="history">Saved Scans (${SCANS.length})</button>
       </div>
       ${STATE.view === 'scanner' ? `<div class="row" style="gap:6px;align-items:center;flex-wrap:wrap">
         ${STATE.scanning
@@ -720,7 +720,7 @@
           </div>
         </div>
       </header>
-      <div class="chips" role="tablist" aria-label="Analytics sections">
+      <div class="set-tabs" role="tablist" aria-label="Analytics sections" style="justify-self:start">
         <button type="button" class="chip${ANA_TAB === 'music' ? ' on' : ''}" role="tab" aria-selected="${ANA_TAB === 'music'}" data-ana-tab="music">Music</button>
         <button type="button" class="chip${ANA_TAB === 'video' ? ' on' : ''}" role="tab" aria-selected="${ANA_TAB === 'video'}" data-ana-tab="video">Video</button>
       </div>

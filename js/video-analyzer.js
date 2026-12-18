@@ -411,9 +411,9 @@
           : '<span class="tag" style="font-size:11px;border-color:#ef4444;color:#f87171">✕ Issue</span>';
 
     const subTabs = `<div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-      <div class="chips">
-        <button type="button" class="chip${STATE.view === 'scanner' ? ' on' : ''}" data-va-view="scanner">Live (${list.length})</button>
-        <button type="button" class="chip${STATE.view === 'history' ? ' on' : ''}" data-va-view="history">Saved Scans (${SCANS.length})</button>
+      <div class="set-tabs" role="tablist" aria-label="Video scanner views">
+        <button type="button" class="chip${STATE.view === 'scanner' ? ' on' : ''}" role="tab" aria-selected="${STATE.view === 'scanner'}" data-va-view="scanner">Live (${list.length})</button>
+        <button type="button" class="chip${STATE.view === 'history' ? ' on' : ''}" role="tab" aria-selected="${STATE.view === 'history'}" data-va-view="history">Saved Scans (${SCANS.length})</button>
       </div>
       ${STATE.view === 'scanner' ? `<div class="row" style="gap:6px;align-items:center;flex-wrap:wrap">
         ${STATE.scanning
