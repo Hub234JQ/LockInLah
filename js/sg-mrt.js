@@ -1,166 +1,207 @@
-/* LockInLah — Singapore MRT Interactive Map & Route Finder (100% Offline) */
+/* LockInLah — Singapore MRT Interactive Map & Route Finder (LTA-style Octilinear, 100% Offline) */
 (function(){
   const LINES = {
-    NSL: { name: 'North-South Line', color: '#d42e12', short: 'NS' },
-    EWL: { name: 'East-West Line', color: '#009645', short: 'EW' },
-    NEL: { name: 'North-East Line', color: '#9900aa', short: 'NE' },
-    CCL: { name: 'Circle Line', color: '#fa9e0d', short: 'CC' },
-    DTL: { name: 'Downtown Line', color: '#005ec4', short: 'DT' },
-    TEL: { name: 'Thomson-East Coast', color: '#9d5b25', short: 'TE' }
+    NSL: { name: 'North-South Line', color: '#d42e12', short: 'NS', ends: ['Jurong East', 'Marina South Pier'], firstWk: [5, 28], firstSun: [5, 55], lastWk: [23, 52], lastFri: [0, 12] },
+    EWL: { name: 'East-West Line', color: '#009645', short: 'EW', ends: ['Tuas Link', 'Pasir Ris / Changi'], firstWk: [5, 28], firstSun: [5, 54], lastWk: [23, 50], lastFri: [0, 10] },
+    NEL: { name: 'North-East Line', color: '#9900aa', short: 'NE', ends: ['HarbourFront', 'Punggol Coast'], firstWk: [5, 42], firstSun: [6, 2], lastWk: [23, 55], lastFri: [0, 15] },
+    CCL: { name: 'Circle Line', color: '#fa9e0d', short: 'CC', ends: ['Dhoby Ghaut / Marina Bay', 'HarbourFront'], firstWk: [5, 37], firstSun: [6, 0], lastWk: [23, 45], lastFri: [0, 5] },
+    DTL: { name: 'Downtown Line', color: '#005ec4', short: 'DT', ends: ['Bukit Panjang', 'Expo'], firstWk: [5, 32], firstSun: [5, 52], lastWk: [23, 48], lastFri: [0, 8] },
+    TEL: { name: 'Thomson-East Coast', color: '#9d5b25', short: 'TE', ends: ['Woodlands North', 'Bayshore'], firstWk: [5, 40], firstSun: [6, 0], lastWk: [23, 45], lastFri: [0, 5] }
   };
 
-  /* Schematic coordinates [id, name, x, y, codes] */
+  function getSGT() {
+    const now = new Date();
+    const utc = now.getTime() + now.getTimezoneOffset() * 60000;
+    return new Date(utc + 8 * 3600000);
+  }
+  const pad2 = n => String(n).padStart(2, '0');
+  function fmtHM(h, m) {
+    const hh = ((h % 24) + 24) % 24;
+    return `${pad2(hh)}:${pad2(m % 60)}`;
+  }
+  function lineSchedule(lineKey, sgt) {
+    const ln = LINES[lineKey];
+    const day = sgt.getDay(); // 0=Sun, 5=Fri, 6=Sat
+    const isSun = day === 0;
+    const isFriSat = day === 5 || day === 6;
+    const first = isSun ? ln.firstSun : ln.firstWk;
+    const last = isFriSat ? ln.lastFri : ln.lastWk;
+    const nowMin = sgt.getHours() * 60 + sgt.getMinutes();
+    const firstMin = first[0] * 60 + first[1];
+    const lastMin = (last[0] < 4 ? last[0] + 24 : last[0]) * 60 + last[1];
+    const curAdj = nowMin < 240 ? nowMin + 1440 : nowMin;
+    const operating = curAdj >= firstMin && curAdj <= lastMin;
+    const minsToLast = lastMin - curAdj;
+    const isPeak = !isSun && day !== 6 && ((nowMin >= 420 && nowMin <= 570) || (nowMin >= 1050 && nowMin <= 1230));
+    const headway = isPeak ? 3 : (nowMin >= 360 && nowMin <= 1350) ? 5 : 7;
+    const nextIn = operating ? Math.max(1, headway - (sgt.getMinutes() % headway)) : null;
+    const next2In = operating ? nextIn + headway : null;
+    return {
+      firstStr: fmtHM(first[0], first[1]),
+      lastStr: fmtHM(last[0], last[1]),
+      operating,
+      isPeak,
+      headway,
+      nextIn,
+      next2In,
+      nearLast: operating && minsToLast <= 35 && minsToLast >= 0,
+      minsToLast,
+      dayLabel: isSun ? 'Sun/PH' : isFriSat ? 'Fri/Sat' : 'Weekday'
+    };
+  }
+
+  /* [id, name, x, y, codes, labelPos ('r'|'l'|'t'|'b'|'tr'|'tl'|'br'|'bl')] — 1400x900 octilinear LTA-style layout */
   const STATIONS = [
-    // Shared / Interchanges & Key Hubs
-    ['je','Jurong East',190,415,['NS1','EW24']],
-    ['wl','Woodlands',430,115,['NS9','TE2']],
-    ['bs','Bishan',545,305,['NS17','CC15']],
-    ['nw','Newton',510,435,['NS21','DT11']],
-    ['oc','Orchard',485,485,['NS22','TE14']],
-    ['dg','Dhoby Ghaut',555,515,['NS24','NE6','CC1']],
-    ['ch','City Hall',585,555,['NS25','EW13']],
-    ['rp','Raffles Place',585,595,['NS26','EW14']],
-    ['mb','Marina Bay',615,645,['NS27','CE2','TE20']],
-    ['bv','Buona Vista',335,515,['EW21','CC22']],
-    ['op','Outram Park',485,605,['EW16','NE3','TE17']],
-    ['bg','Bugis',635,515,['EW12','DT14']],
-    ['pl','Paya Lebar',770,455,['EW8','CC9']],
-    ['tp','Tampines',945,380,['EW2','DT32']],
-    ['tm','Tanah Merah',925,455,['EW4','CG']],
-    ['ex','Expo',980,490,['CG1','DT35']],
-    ['hf','HarbourFront',430,685,['NE1','CC29']],
-    ['ct','Chinatown',535,575,['NE4','DT19']],
-    ['li','Little India',565,455,['NE7','DT12']],
-    ['sr','Serangoon',675,305,['NE12','CC13']],
-    ['pr','Promenade',665,555,['CC4','DT15']],
-    ['bf','Bayfront',665,610,['CE1','DT16']],
-    ['mp','MacPherson',740,400,['CC10','DT26']],
-    ['cd','Caldecott',495,335,['CC17','TE9']],
-    ['bgd','Botanic Gardens',430,415,['CC19','DT9']],
-    ['st','Stevens',465,435,['DT10','TE11']],
+    // Major Interchanges (generously spaced in central & regional hubs)
+    ['je','Jurong East',230,450,['NS1','EW24'],'bl'],
+    ['wl','Woodlands',500,105,['NS9','TE2'],'t'],
+    ['bs','Bishan',650,295,['NS17','CC15'],'tl'],
+    ['nw','Newton',615,435,['NS21','DT11'],'r'],
+    ['oc','Orchard',565,500,['NS22','TE14'],'bl'],
+    ['dg','Dhoby Ghaut',650,550,['NS24','NE6','CC1'],'tr'],
+    ['ch','City Hall',725,610,['NS25','EW13'],'r'],
+    ['rp','Raffles Place',725,695,['NS26','EW14'],'r'],
+    ['mb','Marina Bay',765,780,['NS27','CE2','TE20'],'b'],
+    ['bv','Buona Vista',360,550,['EW21','CC22'],'bl'],
+    ['op','Outram Park',555,695,['EW16','NE3','TE17'],'bl'],
+    ['bg','Bugis',815,550,['EW12','DT14'],'tr'],
+    ['pl','Paya Lebar',985,485,['EW8','CC9'],'br'],
+    ['tp','Tampines',1210,395,['EW2','DT32'],'tr'],
+    ['tm','Tanah Merah',1175,485,['EW4','CG'],'b'],
+    ['ex','Expo',1255,540,['CG1','DT35'],'b'],
+    ['hf','HarbourFront',470,810,['NE1','CC29'],'b'],
+    ['ct','Chinatown',620,645,['NE4','DT19'],'tl'],
+    ['li','Little India',710,465,['NE7','DT12'],'tl'],
+    ['sr','Serangoon',845,295,['NE12','CC13'],'tl'],
+    ['pr','Promenade',865,610,['CC4','DT15'],'r'],
+    ['bf','Bayfront',865,725,['CE1','DT16'],'r'],
+    ['mp','MacPherson',940,415,['CC10','DT26'],'tl'],
+    ['cd','Caldecott',565,335,['CC17','TE9'],'tl'],
+    ['bgd','Botanic Gardens',460,435,['CC19','DT9'],'tl'],
+    ['st','Stevens',535,435,['DT10','TE11'],'t'],
 
-    // NSL
-    ['bb','Bukit Batok',215,365,['NS2']],
-    ['bgk','Bukit Gombak',235,320,['NS3']],
-    ['cck','Choa Chu Kang',255,260,['NS4']],
-    ['yt','Yew Tee',275,215,['NS5']],
-    ['kr','Kranji',315,160,['NS7']],
-    ['ms','Marsiling',370,125,['NS8']],
-    ['ad','Admiralty',485,115,['NS10']],
-    ['sb','Sembawang',535,125,['NS11']],
-    ['cb','Canberra',570,150,['NS12']],
-    ['ys','Yishun',590,185,['NS13']],
-    ['kh','Khatib',590,225,['NS14']],
-    ['yck','Yio Chu Kang',580,260,['NS15']],
-    ['amk','Ang Mo Kio',565,282,['NS16']],
-    ['bd','Braddell',545,340,['NS18']],
-    ['tpy','Toa Payoh',545,375,['NS19']],
-    ['nv','Novena',530,408,['NS20']],
-    ['sm','Somerset',518,500,['NS23']],
-    ['msp','Marina South Pier',640,685,['NS28']],
+    // NSL (Red — clean west arc up to Woodlands, then straight down through Bishan to Marina)
+    ['bb','Bukit Batok',230,385,['NS2'],'l'],
+    ['bgk','Bukit Gombak',230,325,['NS3'],'l'],
+    ['cck','Choa Chu Kang',230,260,['NS4'],'l'],
+    ['yt','Yew Tee',230,200,['NS5'],'l'],
+    ['kr','Kranji',300,130,['NS7'],'tl'],
+    ['ms','Marsiling',395,105,['NS8'],'t'],
+    ['ad','Admiralty',585,105,['NS10'],'t'],
+    ['sb','Sembawang',660,105,['NS11'],'t'],
+    ['cb','Canberra',715,145,['NS12'],'tr'],
+    ['ys','Yishun',715,190,['NS13'],'r'],
+    ['kh','Khatib',715,235,['NS14'],'r'],
+    ['yck','Yio Chu Kang',690,268,['NS15'],'r'],
+    ['amk','Ang Mo Kio',650,250,['NS16'],'l'],
+    ['bd','Braddell',650,340,['NS18'],'r'],
+    ['tpy','Toa Payoh',650,385,['NS19'],'r'],
+    ['nv','Novena',632,412,['NS20'],'r'],
+    ['sm','Somerset',608,525,['NS23'],'bl'],
+    ['msp','Marina South Pier',795,845,['NS28'],'r'],
 
-    // EWL
-    ['tl','Tuas Link',55,415,['EW33']],
-    ['bl','Boon Lay',95,415,['EW27']],
-    ['ls','Lakeside',128,415,['EW26']],
-    ['cg','Chinese Garden',158,415,['EW25']],
-    ['cl','Clementi',240,455,['EW23']],
-    ['dv','Dover',288,485,['EW22']],
-    ['cw','Commonwealth',372,538,['EW20']],
-    ['qt','Queenstown',405,560,['EW19']],
-    ['rh','Redhill',435,580,['EW18']],
-    ['tb','Tiong Bahru',460,595,['EW17']],
-    ['tpg','Tanjong Pagar',540,620,['EW15']],
-    ['lv','Lavender',675,495,['EW11']],
-    ['kl','Kallang',705,480,['EW10']],
-    ['aj','Aljunied',738,468,['EW9']],
-    ['eu','Eunos',810,455,['EW7']],
-    ['km','Kembangan',848,455,['EW6']],
-    ['bdk','Bedok',886,455,['EW5']],
-    ['smi','Simei',945,418,['EW3']],
-    ['psr','Pasir Ris',985,335,['EW1']],
-    ['ca','Changi Airport',1035,490,['CG2']],
+    // EWL (Green — straight horizontal west & east, clean 45° slopes)
+    ['tl','Tuas Link',50,450,['EW33'],'t'],
+    ['bl','Boon Lay',95,450,['EW27'],'b'],
+    ['ls','Lakeside',140,450,['EW26'],'t'],
+    ['cg','Chinese Garden',185,450,['EW25'],'b'],
+    ['cl','Clementi',275,490,['EW23'],'bl'],
+    ['dv','Dover',318,520,['EW22'],'bl'],
+    ['cw','Commonwealth',405,585,['EW20'],'bl'],
+    ['qt','Queenstown',442,612,['EW19'],'bl'],
+    ['rh','Redhill',480,640,['EW18'],'bl'],
+    ['tb','Tiong Bahru',518,668,['EW17'],'bl'],
+    ['tpg','Tanjong Pagar',645,730,['EW15'],'b'],
+    ['lv','Lavender',860,528,['EW11'],'tl'],
+    ['kl','Kallang',902,512,['EW10'],'tl'],
+    ['aj','Aljunied',944,498,['EW9'],'tl'],
+    ['eu','Eunos',1035,485,['EW7'],'b'],
+    ['km','Kembangan',1082,485,['EW6'],'t'],
+    ['bdk','Bedok',1128,485,['EW5'],'b'],
+    ['smi','Simei',1210,440,['EW3'],'r'],
+    ['psr','Pasir Ris',1260,345,['EW1'],'tr'],
+    ['ca','Changi Airport',1340,540,['CG2'],'t'],
 
-    // NEL
-    ['cq','Clarke Quay',545,545,['NE5']],
-    ['fp','Farrer Park',590,425,['NE8']],
-    ['bk','Boon Keng',615,392,['NE9']],
-    ['pp','Potong Pasir',638,362,['NE10']],
-    ['wlh','Woodleigh',656,334,['NE11']],
-    ['kv','Kovan',715,275,['NE13']],
-    ['hg','Hougang',750,245,['NE14']],
-    ['bgk2','Buangkok',782,215,['NE15']],
-    ['sk','Sengkang',815,185,['NE16']],
-    ['pg','Punggol',850,152,['NE17']],
-    ['pgc','Punggol Coast',885,120,['NE18']],
+    // NEL (Purple — straight NE diagonal)
+    ['cq','Clarke Quay',635,595,['NE5'],'l'],
+    ['fp','Farrer Park',742,425,['NE8'],'r'],
+    ['bk','Boon Keng',768,392,['NE9'],'r'],
+    ['pp','Potong Pasir',794,358,['NE10'],'r'],
+    ['wlh','Woodleigh',820,326,['NE11'],'r'],
+    ['kv','Kovan',895,255,['NE13'],'r'],
+    ['hg','Hougang',940,218,['NE14'],'r'],
+    ['bgk2','Buangkok',985,180,['NE15'],'r'],
+    ['sk','Sengkang',1030,142,['NE16'],'r'],
+    ['pg','Punggol',1075,105,['NE17'],'r'],
+    ['pgc','Punggol Coast',1120,70,['NE18'],'r'],
 
-    // CCL
-    ['bbh','Bras Basah',595,522,['CC2']],
-    ['esp','Esplanade',625,542,['CC3']],
-    ['nh','Nicoll Highway',700,535,['CC5']],
-    ['sd','Stadium',730,520,['CC6']],
-    ['mbn','Mountbatten',755,500,['CC7']],
-    ['dk','Dakota',770,480,['CC8']],
-    ['ts','Tai Seng',720,368,['CC11']],
-    ['bt','Bartley',698,336,['CC12']],
-    ['lc','Lorong Chuan',612,305,['CC14']],
-    ['mm','Marymount',520,318,['CC16']],
-    ['fr','Farrer Road',392,450,['CC20']],
-    ['hv','Holland Village',362,482,['CC21']],
-    ['on','one-north',315,552,['CC23']],
-    ['krg','Kent Ridge',315,585,['CC24']],
-    ['hpv','Haw Par Villa',328,618,['CC25']],
-    ['ppj','Pasir Panjang',352,645,['CC26']],
-    ['lp','Labrador Park',378,665,['CC27']],
-    ['tbl','Telok Blangah',404,678,['CC28']],
+    // CCL (Orange — clean ring around central)
+    ['bbh','Bras Basah',725,555,['CC2'],'t'],
+    ['esp','Esplanade',790,582,['CC3'],'b'],
+    ['nh','Nicoll Highway',912,585,['CC5'],'r'],
+    ['sd','Stadium',945,560,['CC6'],'r'],
+    ['mbn','Mountbatten',970,535,['CC7'],'r'],
+    ['dk','Dakota',985,512,['CC8'],'r'],
+    ['ts','Tai Seng',910,375,['CC11'],'r'],
+    ['bt','Bartley',878,335,['CC12'],'r'],
+    ['lc','Lorong Chuan',750,295,['CC14'],'t'],
+    ['mm','Marymount',608,312,['CC16'],'t'],
+    ['fr','Farrer Road',426,475,['CC20'],'tl'],
+    ['hv','Holland Village',392,512,['CC21'],'tl'],
+    ['on','one-north',360,605,['CC23'],'l'],
+    ['krg','Kent Ridge',360,655,['CC24'],'l'],
+    ['hpv','Haw Par Villa',360,705,['CC25'],'l'],
+    ['ppj','Pasir Panjang',385,750,['CC26'],'bl'],
+    ['lp','Labrador Park',415,782,['CC27'],'bl'],
+    ['tbl','Telok Blangah',442,802,['CC28'],'bl'],
 
-    // DTL
-    ['bp','Bukit Panjang',305,270,['DT1']],
-    ['cs','Cashew',315,302,['DT2']],
-    ['hlv','Hillview',325,332,['DT3']],
-    ['bw','Beauty World',345,365,['DT5']],
-    ['kap','King Albert Park',368,388,['DT6']],
-    ['sa','Sixth Avenue',390,400,['DT7']],
-    ['tkk','Tan Kah Kee',410,408,['DT8']],
-    ['rc','Rochor',600,488,['DT13']],
-    ['dt','Downtown',625,620,['DT17']],
-    ['ta','Telok Ayer',575,605,['DT18']],
-    ['fc','Fort Canning',515,540,['DT20']],
-    ['bc','Bencoolen',595,498,['DT21']],
-    ['jb','Jalan Besar',625,470,['DT22']],
-    ['bm','Bendemeer',660,445,['DT23']],
-    ['gb','Geylang Bahru',690,425,['DT24']],
-    ['mt','Mattar',716,412,['DT25']],
-    ['ub','Ubi',778,395,['DT27']],
-    ['kb','Kaki Bukit',814,390,['DT28']],
-    ['bn','Bedok North',848,386,['DT29']],
-    ['br','Bedok Reservoir',882,384,['DT30']],
-    ['tw','Tampines West',914,382,['DT31']],
-    ['te','Tampines East',980,408,['DT33']],
-    ['uc','Upper Changi',980,450,['DT34']],
+    // DTL (Blue — NW branch, downtown loop, east straight)
+    ['bp','Bukit Panjang',340,245,['DT1'],'l'],
+    ['cs','Cashew',355,285,['DT2'],'l'],
+    ['hlv','Hillview',372,325,['DT3'],'l'],
+    ['bw','Beauty World',390,365,['DT5'],'l'],
+    ['kap','King Albert Park',408,395,['DT6'],'l'],
+    ['sa','Sixth Avenue',426,412,['DT7'],'bl'],
+    ['tkk','Tan Kah Kee',444,424,['DT8'],'bl'],
+    ['rc','Rochor',762,508,['DT13'],'tr'],
+    ['dt','Downtown',795,740,['DT17'],'b'],
+    ['ta','Telok Ayer',680,680,['DT18'],'tl'],
+    ['fc','Fort Canning',595,595,['DT20'],'l'],
+    ['bc','Bencoolen',725,522,['DT21'],'t'],
+    ['jb','Jalan Besar',775,485,['DT22'],'r'],
+    ['bm','Bendemeer',820,462,['DT23'],'r'],
+    ['gb','Geylang Bahru',862,442,['DT24'],'r'],
+    ['mt','Mattar',902,428,['DT25'],'r'],
+    ['ub','Ubi',995,410,['DT27'],'t'],
+    ['kb','Kaki Bukit',1040,406,['DT28'],'b'],
+    ['bn','Bedok North',1085,402,['DT29'],'t'],
+    ['br','Bedok Reservoir',1130,398,['DT30'],'b'],
+    ['tw','Tampines West',1170,396,['DT31'],'t'],
+    ['te','Tampines East',1255,435,['DT33'],'r'],
+    ['uc','Upper Changi',1255,488,['DT34'],'r'],
 
-    // TEL
-    ['wn','Woodlands North',410,82,['TE1']],
-    ['ws','Woodlands South',455,148,['TE3']],
-    ['sl','Springleaf',490,185,['TE4']],
-    ['lt','Lentor',505,215,['TE5']],
-    ['mf','Mayflower',510,248,['TE6']],
-    ['bh','Bright Hill',508,278,['TE7']],
-    ['ut','Upper Thomson',502,306,['TE8']],
-    ['np','Napier',442,462,['TE12']],
-    ['ob','Orchard Boulevard',462,476,['TE13']],
-    ['gw','Great World',475,528,['TE15']],
-    ['hvl','Havelock',478,568,['TE16']],
-    ['mx','Maxwell',528,610,['TE18']],
-    ['sw','Shenton Way',572,642,['TE19']],
-    ['gbb','Gardens by the Bay',675,650,['TE22']],
-    ['tr','Tanjong Rhu',735,620,['TE23']],
-    ['kp','Katong Park',778,592,['TE24']],
-    ['tk','Tanjong Katong',818,568,['TE25']],
-    ['mpd','Marine Parade',858,548,['TE26']],
-    ['mtr','Marine Terrace',898,530,['TE27']],
-    ['sg','Siglap',938,518,['TE28']],
-    ['bys','Bayshore',978,522,['TE29']]
+    // TEL (Brown — north-south spine + East Coast line)
+    ['wn','Woodlands North',475,60,['TE1'],'l'],
+    ['ws','Woodlands South',525,148,['TE3'],'r'],
+    ['sl','Springleaf',550,185,['TE4'],'r'],
+    ['lt','Lentor',565,218,['TE5'],'r'],
+    ['mf','Mayflower',565,248,['TE6'],'r'],
+    ['bh','Bright Hill',565,278,['TE7'],'r'],
+    ['ut','Upper Thomson',565,306,['TE8'],'r'],
+    ['np','Napier',512,468,['TE12'],'l'],
+    ['ob','Orchard Boulevard',538,485,['TE13'],'l'],
+    ['gw','Great World',555,565,['TE15'],'l'],
+    ['hvl','Havelock',555,630,['TE16'],'l'],
+    ['mx','Maxwell',615,745,['TE18'],'b'],
+    ['sw','Shenton Way',695,780,['TE19'],'b'],
+    ['gbb','Gardens by the Bay',865,795,['TE22'],'b'],
+    ['tr','Tanjong Rhu',945,760,['TE23'],'b'],
+    ['kp','Katong Park',1000,725,['TE24'],'b'],
+    ['tk','Tanjong Katong',1055,692,['TE25'],'b'],
+    ['mpd','Marine Parade',1110,662,['TE26'],'b'],
+    ['mtr','Marine Terrace',1165,636,['TE27'],'b'],
+    ['sg','Siglap',1220,614,['TE28'],'b'],
+    ['bys','Bayshore',1275,602,['TE29'],'r']
   ];
 
   const PATHS = {
@@ -178,7 +219,7 @@
     TEL: [['wn','wl','ws','sl','lt','mf','bh','ut','cd','st','np','ob','oc','gw','hvl','op','mx','sw','mb','gbb','tr','kp','tk','mpd','mtr','sg','bys']]
   };
 
-  const ST_MAP = new Map(STATIONS.map(s => [s[0], { id: s[0], name: s[1], x: s[2], y: s[3], codes: s[4], lines: [] }]));
+  const ST_MAP = new Map(STATIONS.map(s => [s[0], { id: s[0], name: s[1], x: s[2], y: s[3], codes: s[4], lp: s[5] || 'r', lines: [] }]));
   const ADJ = new Map();
   STATIONS.forEach(s => ADJ.set(s[0], []));
 
@@ -198,8 +239,7 @@
   function findRoute(fromId, toId) {
     if (!fromId || !toId || fromId === toId) return null;
     const dist = new Map(), prev = new Map(), pq = [];
-    const startKey = fromId + ':';
-    dist.set(startKey, 0);
+    dist.set(fromId + ':', 0);
     pq.push({ node: fromId, line: '', cost: 0 });
     let bestEnd = null, bestCost = Infinity;
 
@@ -235,19 +275,34 @@
     const legs = [];
     for (const st of steps) {
       const last = legs[legs.length - 1];
-      if (last && last.line === st.line) { last.stations.push(st.to); }
-      else { legs.push({ line: st.line, stations: [st.from, st.to] }); }
+      if (last && last.line === st.line) last.stations.push(st.to);
+      else legs.push({ line: st.line, stations: [st.from, st.to] });
     }
     return { steps, legs, minutes: bestCost, stops: steps.length, transfers: Math.max(0, legs.length - 1) };
   }
 
   const STATE = {
     from: 'je', to: 'mb', selected: null, filterLine: '',
-    zoom: 1, panX: 0, panY: 0, search: ''
+    zoom: 1, panX: 0, panY: 0, search: '', showAllLabels: false
   };
 
   function esc(s) {
     return String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
+
+  function labelCoords(st, r) {
+    const gap = r + 6;
+    const map = {
+      r:  { dx: gap,  dy: 4,   anc: 'start' },
+      l:  { dx: -gap, dy: 4,   anc: 'end' },
+      t:  { dx: 0,    dy: -gap, anc: 'middle' },
+      b:  { dx: 0,    dy: gap + 9, anc: 'middle' },
+      tr: { dx: gap - 1, dy: -gap + 2, anc: 'start' },
+      tl: { dx: -gap + 1, dy: -gap + 2, anc: 'end' },
+      br: { dx: gap - 1, dy: gap + 7, anc: 'start' },
+      bl: { dx: -gap + 1, dy: gap + 7, anc: 'end' }
+    };
+    return map[st.lp] || map.r;
   }
 
   window.mrtPage = function mrtPage() {
@@ -256,8 +311,7 @@
     if (!root) return;
 
     const route = findRoute(STATE.from, STATE.to);
-    const routeNodes = new Set();
-    const routeEdges = new Set();
+    const routeNodes = new Set(), routeEdges = new Set();
     if (route) {
       route.steps.forEach(s => {
         routeNodes.add(s.from); routeNodes.add(s.to);
@@ -278,8 +332,9 @@
         for (let i = 0; i < seg.length - 1; i++) {
           const a = ST_MAP.get(seg[i]), b = ST_MAP.get(seg[i + 1]);
           const onRoute = routeEdges.has(a.id + '-' + b.id + ':' + line);
-          const op = route ? (onRoute ? 1 : 0.16) : (dim ? 0.15 : 0.92);
-          const sw = onRoute ? 7.5 : 5;
+          const op = route ? (onRoute ? 1 : 0.14) : (dim ? 0.14 : 0.94);
+          const sw = onRoute ? 9 : 6;
+          linesSVG += `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="var(--bg)" stroke-width="${sw + 3}" stroke-linecap="round" opacity="${op * 0.7}"/>`;
           linesSVG += `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="${col}" stroke-width="${sw}" stroke-linecap="round" opacity="${op}"/>`;
         }
       }
@@ -291,46 +346,74 @@
       const isFrom = st.id === STATE.from, isTo = st.id === STATE.to;
       const onRoute = routeNodes.has(st.id);
       const lineMatch = !STATE.filterLine || st.lines.includes(STATE.filterLine);
-      const op = route ? (onRoute ? 1 : 0.22) : (lineMatch ? 1 : 0.18);
-      const r = (isFrom || isTo) ? 8.5 : isInt ? 6.5 : 4.5;
+      const op = route ? (onRoute ? 1 : 0.2) : (lineMatch ? 1 : 0.16);
+      const r = (isFrom || isTo) ? 10 : isInt ? 8 : 5;
       const stroke = isFrom ? '#22c55e' : isTo ? '#ef4444' : isInt ? '#ffffff' : LINES[st.lines[0]].color;
       const fill = (isFrom || isTo) ? stroke : isInt ? '#18181b' : '#ffffff';
-      const showLabel = isInt || isFrom || isTo || onRoute || STATE.zoom >= 1.45 || (STATE.filterLine && lineMatch);
+      const showLabel = STATE.showAllLabels || isInt || isFrom || isTo || onRoute || STATE.zoom >= 1.5 || (STATE.filterLine && lineMatch);
+      const lc = labelCoords(st, r);
+      const fSize = (isFrom || isTo) ? 13 : isInt ? 12 : 10.5;
       stationsSVG += `<g class="mrt-st" data-st="${st.id}" style="cursor:pointer" opacity="${op}">
-        ${(isFrom || isTo) ? `<circle cx="${st.x}" cy="${st.y}" r="14" fill="${stroke}" opacity=".25"/>` : ''}
-        <circle cx="${st.x}" cy="${st.y}" r="${r}" fill="${fill}" stroke="${stroke}" stroke-width="${isInt || isFrom || isTo ? 2.6 : 2}"/>
-        ${showLabel ? `<text x="${st.x + 9}" y="${st.y + 3}" font-size="${isInt || isFrom || isTo ? 10.5 : 9}" font-weight="${isInt || isFrom || isTo ? 700 : 500}" fill="currentColor" style="pointer-events:none;paint-order:stroke;stroke:var(--bg);stroke-width:3px;stroke-linejoin:round">${esc(st.name)}</text>` : ''}
+        ${(isFrom || isTo) ? `<circle cx="${st.x}" cy="${st.y}" r="18" fill="${stroke}" opacity=".26"/>` : ''}
+        <circle cx="${st.x}" cy="${st.y}" r="${r}" fill="${fill}" stroke="${stroke}" stroke-width="${isInt || isFrom || isTo ? 3 : 2.2}"/>
+        ${showLabel ? `<text x="${st.x + lc.dx}" y="${st.y + lc.dy}" text-anchor="${lc.anc}" font-size="${fSize}" font-weight="${isInt || isFrom || isTo ? 700 : 500}" fill="currentColor" style="pointer-events:none;paint-order:stroke;stroke:var(--bg);stroke-width:4.5px;stroke-linejoin:round">${esc(st.name)}</text>` : ''}
       </g>`;
     }
+
+    const sgt = getSGT();
+    const sgtStr = `${pad2(sgt.getHours())}:${pad2(sgt.getMinutes())} SGT`;
+    const activeLineForBanner = route?.legs?.[0]?.line || STATE.filterLine || 'NSL';
+    const bannerSch = lineSchedule(activeLineForBanner, sgt);
 
     const stOpts = [...ST_MAP.values()].sort((a, b) => a.name.localeCompare(b.name))
       .map(s => `<option value="${s.id}">${esc(s.name)} (${s.codes.join('/')})</option>`).join('');
 
-    root.innerHTML = `<div class="gm-page" style="max-width:1120px;margin:0 auto">
-      <header class="dashboard-head gm-head">
+    const stationTimingsHTML = st => {
+      if (!st) return '';
+      return `<div style="display:grid;gap:6px;width:100%;margin-top:6px">
+        ${st.lines.map(lk => {
+          const ln = LINES[lk], sch = lineSchedule(lk, sgt);
+          return `<div style="padding:7px 9px;border-radius:10px;border:1px solid var(--line);border-left:3.5px solid ${ln.color};background:var(--bg);font-size:12px">
+            <div class="row" style="justify-content:space-between;align-items:center;gap:6px">
+              <b><span style="color:${ln.color}">${lk}</span> · ${ln.ends[0]} ↔ ${ln.ends[1]}</b>
+              <span style="font-weight:700;color:${!sch.operating ? '#ef4444' : sch.nearLast ? '#fbbf24' : '#22c55e'}">${sch.operating ? `Next ~${sch.nextIn} min (then ${sch.next2In} min)` : 'Service ended'}</span>
+            </div>
+            <div class="mut" style="margin-top:3px;font-size:11.5px">First train: <b>~${sch.firstStr}</b> · Last train: <b style="color:${sch.nearLast || !sch.operating ? '#f87171' : 'var(--ink)'}">~${sch.lastStr}</b> (${sch.dayLabel})</div>
+          </div>`;
+        }).join('')}
+      </div>`;
+    };
+
+    root.innerHTML = `<div class="gm-page" style="max-width:1180px;margin:0 auto">
+      <header class="dashboard-head gm-head" style="gap:8px;flex-wrap:wrap">
         <div class="row" style="align-items:center;gap:10px;flex-wrap:nowrap">
           <button type="button" class="backbtn" data-a="games" title="Back to Games" aria-label="Back to Games">${typeof ic === 'function' ? ic('chevl') : '←'}</button>
-          <div><h2 style="margin:0">Singapore MRT Map</h2><p class="mut" style="margin:0;font-size:12.5px">Offline interactive map · 6 lines · Shortest route &amp; transfer finder</p></div>
+          <div><h2 style="margin:0">Singapore MRT Map</h2><p class="mut" style="margin:0;font-size:12px">Real SG MRT network · 6 lines · Offline route &amp; train timings</p></div>
+        </div>
+        <div class="row" style="gap:6px;align-items:center;flex-wrap:wrap">
+          <span class="chip" style="min-height:30px;padding:3px 10px;font-size:12px;cursor:default">🕒 ${sgtStr}</span>
+          <span class="chip" style="min-height:30px;padding:3px 10px;font-size:12px;cursor:default;border-color:${!bannerSch.operating ? '#ef4444' : bannerSch.nearLast ? '#fbbf24' : '#22c55e'}">${!bannerSch.operating ? '🌙 Service ended · First ~' + bannerSch.firstStr : bannerSch.nearLast ? '⚠️ Last train in ~' + bannerSch.minsToLast + ' min' : (bannerSch.isPeak ? '🚆 Peak · every ~3 min' : '🚆 Running · every ~' + bannerSch.headway + ' min')}</span>
         </div>
       </header>
 
       <div class="card" style="padding:12px;margin-bottom:12px;display:grid;gap:10px">
         <div class="row" style="gap:8px;flex-wrap:wrap;align-items:center">
-          <label style="flex:1 1 180px;display:grid;gap:3px;font-size:12px"><span class="mut">From station</span>
+          <label style="flex:1 1 155px;display:grid;gap:3px;font-size:12px"><span class="mut">From station</span>
             <select id="mrt-from" style="min-height:38px;border-radius:10px;padding:6px 10px;background:var(--bg);color:var(--ink);border:1px solid var(--line)">${stOpts}</select>
           </label>
           <button type="button" class="chip" id="mrt-swap" title="Swap stations" style="margin-top:16px;min-height:38px;padding:0 12px">⇄</button>
-          <label style="flex:1 1 180px;display:grid;gap:3px;font-size:12px"><span class="mut">To station</span>
+          <label style="flex:1 1 155px;display:grid;gap:3px;font-size:12px"><span class="mut">To station</span>
             <select id="mrt-to" style="min-height:38px;border-radius:10px;padding:6px 10px;background:var(--bg);color:var(--ink);border:1px solid var(--line)">${stOpts}</select>
           </label>
-          <label style="flex:1 1 180px;display:grid;gap:3px;font-size:12px"><span class="mut">Quick search</span>
-            <input id="mrt-q" type="search" placeholder="Search name or code (e.g. NS1)…" value="${esc(STATE.search)}" style="min-height:38px;border-radius:10px;padding:6px 10px;background:var(--bg);color:var(--ink);border:1px solid var(--line)">
+          <label style="flex:1 1 165px;display:grid;gap:3px;font-size:12px"><span class="mut">Quick search</span>
+            <input id="mrt-q" type="search" placeholder="Name or code (NS1, TE14)…" value="${esc(STATE.search)}" style="min-height:38px;border-radius:10px;padding:6px 10px;background:var(--bg);color:var(--ink);border:1px solid var(--line)">
           </label>
         </div>
         ${matches.length ? `<div class="row" style="gap:6px;flex-wrap:wrap">${matches.map(m => `<button type="button" class="chip" data-mrt-pick="${m[0]}" style="font-size:12px;min-height:30px;padding:3px 10px">${esc(m[1])} <span class="mut">${m[4].join('/')}</span></button>`).join('')}</div>` : ''}
         <div class="row" style="gap:6px;flex-wrap:wrap;align-items:center">
-          <button type="button" class="chip${!STATE.filterLine ? ' on' : ''}" data-mrt-line="" style="min-height:30px;padding:3px 10px;font-size:12px">All lines</button>
-          ${Object.entries(LINES).map(([k, v]) => `<button type="button" class="chip${STATE.filterLine === k ? ' on' : ''}" data-mrt-line="${k}" style="min-height:30px;padding:3px 10px;font-size:12px;border-color:${v.color}"><span style="display:inline-block;width:8px;height:8px;border-radius:99px;background:${v.color};margin-right:5px"></span>${k}</button>`).join('')}
+          <button type="button" class="chip${!STATE.filterLine ? ' on' : ''}" data-mrt-line="" style="min-height:30px;padding:3px 10px;font-size:12px">All</button>
+          ${Object.entries(LINES).map(([k, v]) => `<button type="button" class="chip${STATE.filterLine === k ? ' on' : ''}" data-mrt-line="${k}" style="min-height:30px;padding:3px 9px;font-size:12px;border-color:${v.color}"><span style="display:inline-block;width:8px;height:8px;border-radius:99px;background:${v.color};margin-right:4px"></span>${k}</button>`).join('')}
+          <button type="button" class="chip${STATE.showAllLabels ? ' on' : ''}" id="mrt-lbls" style="min-height:30px;padding:3px 10px;font-size:12px">Labels</button>
           <div class="row" style="margin-left:auto;gap:4px">
             <button type="button" class="chip" id="mrt-zi" title="Zoom in" style="min-height:30px;padding:2px 10px">＋</button>
             <button type="button" class="chip" id="mrt-zo" title="Zoom out" style="min-height:30px;padding:2px 10px">－</button>
@@ -340,20 +423,23 @@
       </div>
 
       <div style="display:grid;grid-template-columns:minmax(0,1fr);gap:12px">
-        <div id="mrt-stage" class="card" style="padding:0;overflow:hidden;position:relative;height:min(62dvh,540px);cursor:grab;touch-action:none;user-select:none;background:var(--bg)">
-          <svg id="mrt-svg" viewBox="0 0 1100 740" style="width:100%;height:100%;display:block;color:var(--ink)">
+        <div id="mrt-stage" class="card" style="padding:0;overflow:hidden;position:relative;height:min(58dvh,560px);cursor:grab;touch-action:none;user-select:none;background:var(--bg)">
+          <svg id="mrt-svg" viewBox="0 0 1400 900" style="width:100%;height:100%;display:block;color:var(--ink)">
             <g id="mrt-vp" transform="translate(${STATE.panX} ${STATE.panY}) scale(${STATE.zoom})">
               ${linesSVG}
               ${stationsSVG}
             </g>
           </svg>
-          ${selSt ? `<div style="position:absolute;left:12px;bottom:12px;right:12px;max-width:360px;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--zone) 94%,var(--bg));border:1px solid var(--line);backdrop-filter:blur(10px);display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
-            <div><b>${esc(selSt.name)}</b> <span class="mut" style="font-size:12px">${selSt.codes.join(' · ')}</span></div>
-            <div class="row" style="gap:6px">
-              <button type="button" class="chip" id="mrt-set-from" style="min-height:28px;padding:2px 9px;font-size:12px">Set From</button>
-              <button type="button" class="chip" id="mrt-set-to" style="min-height:28px;padding:2px 9px;font-size:12px">Set To</button>
-              <button type="button" class="chip" id="mrt-clr-sel" style="min-height:28px;padding:2px 8px;font-size:12px">✕</button>
+          ${selSt ? `<div style="position:absolute;left:10px;bottom:10px;right:10px;max-width:440px;max-height:55%;overflow-y:auto;padding:10px 12px;border-radius:14px;background:color-mix(in srgb,var(--zone) 95%,var(--bg));border:1px solid var(--line);backdrop-filter:blur(12px);box-shadow:0 10px 28px rgba(0,0,0,.4)">
+            <div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+              <div><b>${esc(selSt.name)}</b> <span class="mut" style="font-size:12px">${selSt.codes.join(' · ')}</span></div>
+              <div class="row" style="gap:5px">
+                <button type="button" class="chip" id="mrt-set-from" style="min-height:28px;padding:2px 9px;font-size:12px">From</button>
+                <button type="button" class="chip" id="mrt-set-to" style="min-height:28px;padding:2px 9px;font-size:12px">To</button>
+                <button type="button" class="chip" id="mrt-clr-sel" style="min-height:28px;padding:2px 8px;font-size:12px">✕</button>
+              </div>
             </div>
+            ${stationTimingsHTML(selSt)}
           </div>` : ''}
         </div>
 
@@ -365,18 +451,20 @@
           </div>
           <div style="display:grid;gap:8px">
             ${route.legs.map((leg, idx) => {
-              const ln = LINES[leg.line];
+              const ln = LINES[leg.line], sch = lineSchedule(leg.line, sgt);
               const first = ST_MAP.get(leg.stations[0]), last = ST_MAP.get(leg.stations[leg.stations.length - 1]);
               return `<div style="padding:10px 12px;border-radius:12px;border:1px solid var(--line);border-left:4px solid ${ln.color};background:var(--bg)">
-                <div class="row" style="justify-content:space-between;gap:8px;align-items:center">
+                <div class="row" style="justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap">
                   <b><span style="color:${ln.color}">${leg.line}</span> · ${esc(first.name)} → ${esc(last.name)}</b>
-                  <span class="mut" style="font-size:12px">${leg.stations.length - 1} stop${leg.stations.length - 1 === 1 ? '' : 's'}</span>
+                  <span style="font-size:12px;font-weight:700;color:${!sch.operating ? '#ef4444' : sch.nearLast ? '#fbbf24' : '#22c55e'}">${sch.operating ? `Next train ~${sch.nextIn} min` : 'Service ended'}</span>
                 </div>
+                <div class="mut" style="font-size:11.5px;margin-top:3px">First: <b>~${sch.firstStr}</b> · Last: <b style="color:${sch.nearLast || !sch.operating ? '#f87171' : 'var(--ink)'}">~${sch.lastStr}</b> (${sch.dayLabel}) · ${leg.stations.length - 1} stop${leg.stations.length - 1 === 1 ? '' : 's'}</div>
                 <div class="mut" style="font-size:12px;margin-top:4px">${leg.stations.map(id => esc(ST_MAP.get(id).name)).join(' → ')}</div>
                 ${idx < route.legs.length - 1 ? `<div style="font-size:12px;margin-top:5px;color:var(--co)">↻ Transfer at <b>${esc(last.name)}</b> to ${route.legs[idx + 1].line}</div>` : ''}
               </div>`;
             }).join('')}
           </div>
+          <p class="mut" style="font-size:11px;margin:10px 0 0">Timings are offline estimates based on standard LTA operating hours &amp; headways (actual first/last train may vary ±5 min by station direction).</p>
         </section>` : ''}
       </div>
     </div>`;
@@ -387,6 +475,7 @@
     if (toSel) { toSel.value = STATE.to || ''; toSel.onchange = () => { STATE.to = toSel.value; mrtPage(); }; }
     root.querySelector('#mrt-swap')?.addEventListener('click', () => { [STATE.from, STATE.to] = [STATE.to, STATE.from]; mrtPage(); });
     root.querySelector('#mrt-clear-route')?.addEventListener('click', () => { STATE.from = ''; STATE.to = ''; mrtPage(); });
+    root.querySelector('#mrt-lbls')?.addEventListener('click', () => { STATE.showAllLabels = !STATE.showAllLabels; mrtPage(); });
 
     const qIn = root.querySelector('#mrt-q');
     qIn?.addEventListener('input', () => { STATE.search = qIn.value; mrtPage(); const el = document.getElementById('mrt-q'); if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } });
@@ -394,7 +483,7 @@
     root.querySelectorAll('[data-mrt-pick]').forEach(b => b.addEventListener('click', () => {
       const id = b.dataset.mrtPick; STATE.selected = id; STATE.search = '';
       const st = ST_MAP.get(id);
-      if (st) { STATE.zoom = 1.65; STATE.panX = 550 - st.x * STATE.zoom; STATE.panY = 370 - st.y * STATE.zoom; }
+      if (st) { STATE.zoom = 1.75; STATE.panX = 700 - st.x * STATE.zoom; STATE.panY = 450 - st.y * STATE.zoom; }
       mrtPage();
     }));
 
@@ -412,35 +501,51 @@
 
     const vp = root.querySelector('#mrt-vp');
     const applyTransform = () => { if (vp) vp.setAttribute('transform', `translate(${STATE.panX} ${STATE.panY}) scale(${STATE.zoom})`); };
-    root.querySelector('#mrt-zi')?.addEventListener('click', () => { STATE.zoom = Math.min(3, STATE.zoom * 1.25); mrtPage(); });
-    root.querySelector('#mrt-zo')?.addEventListener('click', () => { STATE.zoom = Math.max(0.7, STATE.zoom / 1.25); mrtPage(); });
+    root.querySelector('#mrt-zi')?.addEventListener('click', () => { STATE.zoom = Math.min(3.5, STATE.zoom * 1.25); mrtPage(); });
+    root.querySelector('#mrt-zo')?.addEventListener('click', () => { STATE.zoom = Math.max(0.65, STATE.zoom / 1.25); mrtPage(); });
     root.querySelector('#mrt-zr')?.addEventListener('click', () => { STATE.zoom = 1; STATE.panX = 0; STATE.panY = 0; mrtPage(); });
 
     const stage = root.querySelector('#mrt-stage');
     if (stage) {
-      let drag = null;
+      let drag = null, pinch = null;
+      const pts = new Map();
       stage.addEventListener('pointerdown', e => {
         if (e.target.closest('button,.mrt-st')) return;
-        drag = { x: e.clientX, y: e.clientY, px: STATE.panX, py: STATE.panY };
-        stage.style.cursor = 'grabbing';
+        pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (pts.size === 1) {
+          drag = { x: e.clientX, y: e.clientY, px: STATE.panX, py: STATE.panY };
+          stage.style.cursor = 'grabbing';
+        } else if (pts.size === 2) {
+          drag = null;
+          const [a, b] = [...pts.values()];
+          pinch = { dist: Math.hypot(a.x - b.x, a.y - b.y), zoom: STATE.zoom };
+        }
         try { stage.setPointerCapture(e.pointerId); } catch {}
       });
       stage.addEventListener('pointermove', e => {
+        if (pts.has(e.pointerId)) pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (pinch && pts.size === 2) {
+          const [a, b] = [...pts.values()];
+          const d = Math.hypot(a.x - b.x, a.y - b.y);
+          STATE.zoom = Math.min(3.5, Math.max(0.65, pinch.zoom * (d / Math.max(10, pinch.dist))));
+          applyTransform();
+          return;
+        }
         if (!drag) return;
         const rect = stage.getBoundingClientRect();
-        const scaleX = 1100 / Math.max(1, rect.width);
-        const scaleY = 740 / Math.max(1, rect.height);
+        const scaleX = 1400 / Math.max(1, rect.width);
+        const scaleY = 900 / Math.max(1, rect.height);
         STATE.panX = drag.px + (e.clientX - drag.x) * scaleX;
         STATE.panY = drag.py + (e.clientY - drag.y) * scaleY;
         applyTransform();
       });
-      const endDrag = () => { drag = null; stage.style.cursor = 'grab'; };
+      const endDrag = e => { pts.delete(e.pointerId); if (pts.size < 2) pinch = null; if (pts.size === 0) { drag = null; stage.style.cursor = 'grab'; } };
       stage.addEventListener('pointerup', endDrag);
       stage.addEventListener('pointercancel', endDrag);
       stage.addEventListener('wheel', e => {
         e.preventDefault();
-        const factor = e.deltaY < 0 ? 1.14 : 0.88;
-        STATE.zoom = Math.min(3.2, Math.max(0.65, STATE.zoom * factor));
+        const factor = e.deltaY < 0 ? 1.15 : 0.87;
+        STATE.zoom = Math.min(3.5, Math.max(0.65, STATE.zoom * factor));
         applyTransform();
       }, { passive: false });
     }

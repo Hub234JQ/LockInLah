@@ -39606,7 +39606,12 @@ function openFolderOnboarding(userName=''){
 }
 (function handleShareTarget(){
   try{
-    const u=new URL(location.href),t=u.searchParams.get('share_title')||'',tx=u.searchParams.get('share_text')||'',l=u.searchParams.get('share_url')||'';
+    const u=new URL(location.href),t=u.searchParams.get('share_title')||'',tx=u.searchParams.get('share_text')||'',l=u.searchParams.get('share_url')||'',pg=u.searchParams.get('page')||'';
+    if(pg==='mrt'){
+      u.searchParams.delete('page');
+      history.replaceState(null,'',u.pathname+u.search+u.hash);
+      setTimeout(()=>{if(typeof mrtPage==='function')mrtPage()},350);
+    }
     const joined=[t,tx,l].map(s=>s.trim()).filter(Boolean).join('\n');
     if(!joined)return;
     u.searchParams.delete('share_title');u.searchParams.delete('share_text');u.searchParams.delete('share_url');
@@ -39669,7 +39674,7 @@ if(!GATE)enterApp();
       <p>For a privacy question or help deleting remaining data, sign in and use <strong>Help → Feedback</strong>. If you cannot sign in, use the <a href="https://github.com/Hub234JQ/LockInLah/issues">public GitHub issue tracker</a> to ask how to contact the maintainer privately. Keep personal information, API keys and student records out of public issues.</p>
     </article>
 </template>
-<script src="./js/sg-mrt.js?v=1" defer></script>
+<script src="./js/sg-mrt.js?v=2" defer></script>
 <script src="./js/guitar-chords.js?v=1" defer></script>
 <script src="./js/chess-3d.js?v=1" defer></script>
 </body>

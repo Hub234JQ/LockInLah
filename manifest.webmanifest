@@ -14,6 +14,15 @@
     { "src": "icons/icon-512.png?v=lockinlah", "sizes": "512x512", "type": "image/png", "purpose": "any" },
     { "src": "icons/lockinlah-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ],
+  "shortcuts": [
+    {
+      "name": "SG MRT Map",
+      "short_name": "MRT Map",
+      "description": "Open Singapore MRT map, next train & first/last train times",
+      "url": "./index.html?page=mrt",
+      "icons": [{ "src": "icons/icon-192.png?v=lockinlah", "sizes": "192x192" }]
+    }
+  ],
   "share_target": {
     "action": "./index.html",
     "method": "GET",
