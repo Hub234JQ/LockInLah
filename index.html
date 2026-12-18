@@ -3595,6 +3595,8 @@ textarea:not(.fx-ta):not(.obs-ed-ta){field-sizing:content;min-height:44px;overfl
 .fun-ed-del{margin-left:auto;width:28px;height:28px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--mut);display:grid;place-items:center;cursor:pointer;font-size:13px;line-height:1;flex:none}
 .fun-ed-del:hover{background:var(--no,#ef4444);color:#fff;border-color:transparent}
 .fun-ed-grip{color:var(--mut);font-size:14px;letter-spacing:-1px;pointer-events:none;opacity:.75;flex:none;line-height:1}
+/* Hide page back buttons when opened directly from the sidebar */
+body.from-sidebar .backbtn:not([data-rev]){display:none!important}
 </style>
 <link rel="stylesheet" href="./css/privacy.css">
 </head>
@@ -35634,7 +35636,13 @@ function fbCopy(){
 }
 const OPEN_VIEWS=['fun','games','chess','guess','arcade','help'];
 function signedOutVisitor(){try{return !!GATE&&(!SY.user||SY.user.isAnonymous)&&!GUEST}catch(e){return false}}
+let LAST_NAV_VIA_SIDEBAR=false,PREV_VIEW_FOR_BACK='';
 function updateAppView(){
+  if(VIEW!==PREV_VIEW_FOR_BACK){
+    if(LAST_NAV_VIA_SIDEBAR){document.body.classList.add('from-sidebar');LAST_NAV_VIA_SIDEBAR=false}
+    else document.body.classList.remove('from-sidebar');
+    PREV_VIEW_FOR_BACK=VIEW;
+  }
   if(watchLive&&watchLive.owner!==watchLiveOwner())watchLiveClose();
   if(watchSceneJob&&watchSceneJob.owner!==bonusQuizOwner()){
     watchSceneJob.controller?.abort();
@@ -36506,6 +36514,9 @@ document.getElementById('app-nav').addEventListener('click',e=>{
     const lay=navGetLayout(),sec=lay.find(x=>x.type==='section'&&x.page===page);
     if(sec&&sec.items?.length){mobFolderOpen(sec);return}
   }
+  LAST_NAV_VIA_SIDEBAR=true;
+  document.body.classList.add('from-sidebar');
+  if(typeof PAGE_TRAIL!=='undefined')PAGE_TRAIL.length=0;
   openNavPage(page);
 });
 function openNavPage(page){
