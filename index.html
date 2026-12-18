@@ -9654,7 +9654,7 @@ async function kkPickTrack(t){
   kkStopSample();
   KK.track=t;KK.prep=t.kind==='preview'?null:{state:'loading',pct:0};KK.lyr=null;KK.tr=null;KK.lyrOff=Number(ls.get(kkOffKey(t),0))||0;KK.result=null;KK.msg='';KK.ttl=t.lyrTitle||kkClean(t.title);KK.art=t.lyrArtist||t.artist;kkRefresh();
   kkFindLyrics(t);
-  if(t.kind==='preview')return;
+  if(t.kind==='preview'){if(!t.youtube&&!t.tvVideo&&!t.tvAudio)void kkFindYouTube(t);return}
   try{
     let ab;
     if(t.file){if(t.file.size>40e6)throw new Error('big');ab=await t.file.arrayBuffer()}
@@ -10444,10 +10444,26 @@ async function kkFindYouTube(track){
   if(!track||track.youtubePending||track.youtube)return;
   track.youtubePending=true;track.youtubeMessage='';kkRefresh();
   try{
-    track.youtube=await recordingYouTube(track,()=>KK.track===track);
-  }catch{track.youtubeMessage='Could not check for a YouTube link. Try again.'}
+    let ytId='',ytDur=0;
+    const known=kkKnownOfficialRecording(track);
+    if(known?.id){ytId=known.id;ytDur=known.duration||0}
+    if(!ytId){
+      const found=await kkSearchOfficialRecording(track).catch(()=>null);
+      if(found?.id){ytId=found.id;ytDur=found.duration||0}
+    }
+    if(!ytId){
+      ytId=await recordingYouTube(track,()=>KK.track===track).catch(()=>'')||'';
+    }
+    if(ytId){
+      track.youtube=ytId;
+      if(ytDur>50&&(!track.dur||Math.abs(track.dur-ytDur)>6)){
+        track.dur=ytDur;
+        if(KK.track===track&&!KK.lyrBusy)void kkFindLyrics(track);
+      }
+    }
+  }catch{track.youtubeMessage='Could not find a full YouTube video right now. Try again.'}
   finally{
-    if(!track.youtube&&!track.youtubeMessage)track.youtubeMessage='No verified YouTube link for this song.';
+    if(!track.youtube&&!track.youtubeMessage)track.youtubeMessage='No full YouTube video found for this song.';
     track.youtubePending=false;
     if(KK.track===track)kkRefresh();
   }
@@ -10505,13 +10521,27 @@ function kkSearchRecordingMatch(track,video){
 }
 async function kkSearchOfficialRecording(track,excluded){
   const proxy=mgProxy();
-  if(!proxy||!track.artist)return null;
-  const query=[track.artist,track.native||track.title,'official music video'].join(' ');
+  if(!proxy||!(track.title||track.native))return null;
+  const qBase=[track.artist||'',kkClean(track.native||track.title)].filter(Boolean).join(' ');
+  const query=qBase+' official audio';
   const response=await fetch(proxy+'/?yt='+encodeURIComponent(query),{signal:AbortSignal.timeout(6500)});
   if(!response.ok)return null;
   const videos=await response.json();
   if(!Array.isArray(videos))return null;
-  return videos.map(video=>kkSearchRecordingMatch(track,video)).find(match=>match&&!excluded?.has(match.id))||null;
+  const strict=videos.map(video=>kkSearchRecordingMatch(track,video)).find(match=>match&&!excluded?.has(match.id));
+  if(strict)return strict;
+  /* Relaxed match for label channels (Netflix, VEVO, Lakeshore Records, Topic, etc.) */
+  const expTitle=kkSongName(kkClean(track.native||track.title));
+  for(const video of videos){
+    if(!/^[\w-]{11}$/.test(video?.id)||excluded?.has(video.id))continue;
+    if(/\b(?:reaction|tutorial|lesson|piano|guitar|1\s*hour|10\s*hours?|shorts?|podcast|review)\b/i.test(video.title||''))continue;
+    const vTitle=kkSongName(kkClean(video.title||''));
+    if(!vTitle||!(vTitle.includes(expTitle)||expTitle.includes(vTitle)))continue;
+    const duration=awSecs(video.len);
+    if(duration&&((duration<55)||duration>900))continue;
+    return {id:video.id,duration:duration||0};
+  }
+  return null;
 }
 function kkYouTubeSong(data){
   const title=data.title.trim();
@@ -25266,7 +25296,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=220; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=221; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-18-v4.5';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
