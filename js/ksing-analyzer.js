@@ -461,9 +461,9 @@
           : '<span class="tag" style="font-size:11px;border-color:#ef4444;color:#f87171">✕ Issue</span>';
 
     const subTabs = `<div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-      <div class="set-tabs" role="tablist" aria-label="Music scanner views">
-        <button type="button" class="chip${STATE.view === 'scanner' ? ' on' : ''}" role="tab" aria-selected="${STATE.view === 'scanner'}" data-ka-view="scanner">Live (${list.length})</button>
-        <button type="button" class="chip${STATE.view === 'history' ? ' on' : ''}" role="tab" aria-selected="${STATE.view === 'history'}" data-ka-view="history">Saved Scans (${SCANS.length})</button>
+      <div class="project-strip" role="tablist" aria-label="Music scanner views" style="width:fit-content">
+        <button type="button" class="chip${STATE.view === 'scanner' ? ' on' : ''}" role="tab" aria-selected="${STATE.view === 'scanner'}" data-ka-view="scanner">Live <span class="project-count">${list.length}</span></button>
+        <button type="button" class="chip${STATE.view === 'history' ? ' on' : ''}" role="tab" aria-selected="${STATE.view === 'history'}" data-ka-view="history">Saved Scans <span class="project-count">${SCANS.length}</span></button>
       </div>
       ${STATE.view === 'scanner' ? `<div class="row" style="gap:6px;align-items:center;flex-wrap:wrap">
         ${STATE.scanning
@@ -606,25 +606,49 @@
     </div>`;
 
     el.querySelectorAll('[data-ka-view]').forEach(b => b.addEventListener('click', () => { STATE.view = b.dataset.kaView; rerender(); }));
-    el.querySelector('#ka-scan-flt')?.addEventListener('click', async () => {
-      let pool = filtered;
-      if (needMore > 0) {
-        await loadNewSongs(needMore);
-        const refreshed = allSongs().filter(s => {
-          if (STATE.cat !== 'All' && s.cat !== STATE.cat) return false;
-          if (yMin && s.year < yMin) return false;
-          if (yMax && s.year > yMax) return false;
-          const r = CACHE[s.id];
-          if (STATE.statusFlt === 'ready' && r?.status !== 'ready') return false;
-          if (STATE.statusFlt === 'warn' && r?.status !== 'warn') return false;
-          if (STATE.statusFlt === 'fail' && r?.status !== 'fail') return false;
-          if (STATE.statusFlt === 'unchecked' && r) return false;
-          return true;
-        });
-        pool = STATE.limit > 0 ? refreshed.slice(0, STATE.limit) : refreshed;
+    const getFilteredAll = () => {
+      const yf = Number(STATE.yearFrom) || 0, yt = Number(STATE.yearTo) || 0;
+      const mn = yf && yt ? Math.min(yf, yt) : yf, mx = yf && yt ? Math.max(yf, yt) : yt;
+      return allSongs().filter(s => {
+        if (STATE.cat !== 'All' && s.cat !== STATE.cat) return false;
+        if (mn && s.year < mn) return false;
+        if (mx && s.year > mx) return false;
+        const r = CACHE[s.id];
+        if (STATE.statusFlt === 'ready' && r?.status !== 'ready') return false;
+        if (STATE.statusFlt === 'warn' && r?.status !== 'warn') return false;
+        if (STATE.statusFlt === 'fail' && r?.status !== 'fail') return false;
+        if (STATE.statusFlt === 'unchecked' && r) return false;
+        if (STATE.q) {
+          const q = STATE.q.toLowerCase();
+          if (!s.title.toLowerCase().includes(q) && !s.artist.toLowerCase().includes(q)) return false;
+        }
+        return true;
+      });
+    };
+    const updateScanBadge = () => {
+      const curAll = getFilteredAll();
+      const tgt = STATE.limit > 0 ? STATE.limit : curAll.length;
+      const btn = el.querySelector('#ka-scan-flt');
+      if (btn) btn.textContent = `▶ Scan (${tgt})`;
+      const hint = el.querySelector('#ka-cnt-hint');
+      if (hint) {
+        const need = Math.max(0, tgt - Math.min(tgt, curAll.length));
+        hint.textContent = need > 0 ? `${curAll.length} loaded · +${need} auto-fetched` : `${Math.min(tgt, curAll.length)} of ${curAll.length} matched`;
       }
-      const lbl = `${STATE.cat} · ${yearLabel} (${pool.length})`;
-      scanList(pool, lbl);
+    };
+    el.querySelector('#ka-scan-flt')?.addEventListener('click', async () => {
+      let curAll = getFilteredAll();
+      const tgt = STATE.limit > 0 ? STATE.limit : curAll.length;
+      const need = Math.max(0, tgt - curAll.length);
+      if (need > 0) {
+        await loadNewSongs(need);
+        curAll = getFilteredAll();
+      }
+      const pool = STATE.limit > 0 ? curAll.slice(0, STATE.limit) : curAll;
+      const yf = Number(STATE.yearFrom) || 0, yt = Number(STATE.yearTo) || 0;
+      const mn = yf && yt ? Math.min(yf, yt) : yf, mx = yf && yt ? Math.max(yf, yt) : yt;
+      const yLbl = !yf && !yt ? 'All Years' : (yf && yt && yf === yt ? String(yf) : (mn && mx ? `${mn}–${mx}` : mn ? `${mn}+` : `≤${mx}`));
+      scanList(pool, `${STATE.cat} · ${yLbl} (${pool.length})`);
     });
     el.querySelector('#ka-scan-new')?.addEventListener('click', () => {
       const unch = list.filter(s => !CACHE[s.id]);
@@ -638,16 +662,15 @@
     });
     el.querySelector('#ka-stop')?.addEventListener('click', () => { STATE.abort = true; });
     el.querySelector('#ka-year-clear')?.addEventListener('click', () => { STATE.yearFrom = ''; STATE.yearTo = ''; STATE.listShown = 5; rerender(); });
-    el.querySelector('#ka-limit-all')?.addEventListener('click', () => { STATE.limit = 0; STATE.listShown = 5; rerender(); });
     const applyYearInput = (id, key) => {
       const inp = el.querySelector('#' + id);
       if (!inp) return;
-      inp.addEventListener('change', () => {
+      inp.addEventListener('input', () => {
         const raw = inp.value.trim();
-        STATE[key] = raw ? String(Math.max(1960, Math.min(2026, Number(raw) || 2020))) : '';
-        STATE.listShown = 5;
-        rerender();
+        STATE[key] = raw.length === 4 ? String(Math.max(1960, Math.min(2026, Number(raw) || 2020))) : (raw ? raw : '');
+        updateScanBadge();
       });
+      inp.addEventListener('keydown', e => { if (e.key === 'Enter') { STATE.listShown = 5; rerender(); } });
     };
     applyYearInput('ka-yfrom', 'yearFrom');
     applyYearInput('ka-yto', 'yearTo');
@@ -655,16 +678,9 @@
       const raw = e.target.value.trim();
       const n = Math.floor(Number(raw));
       STATE.limit = raw && n > 0 ? Math.min(500, n) : 0;
-      const btn = el.querySelector('#ka-scan-flt');
-      const tgt = STATE.limit > 0 ? STATE.limit : filteredAll.length;
-      if (btn) btn.textContent = `▶ Scan (${tgt})`;
-      const hint = el.querySelector('#ka-cnt-hint');
-      if (hint) {
-        const need = Math.max(0, tgt - Math.min(tgt, filteredAll.length));
-        hint.textContent = need > 0 ? `${filteredAll.length} loaded · +${need} auto-fetched` : `${Math.min(tgt, filteredAll.length)} of ${filteredAll.length} matched`;
-      }
+      updateScanBadge();
     });
-    el.querySelector('#ka-custom-limit')?.addEventListener('change', () => { STATE.listShown = 5; rerender(); });
+    el.querySelector('#ka-custom-limit')?.addEventListener('keydown', e => { if (e.key === 'Enter') { STATE.listShown = 5; rerender(); } });
     el.querySelectorAll('[data-ka-cat]').forEach(b => b.addEventListener('click', () => { STATE.cat = b.dataset.kaCat; STATE.listShown = 5; rerender(); }));
     el.querySelectorAll('[data-ka-st]').forEach(b => b.addEventListener('click', () => { STATE.statusFlt = b.dataset.kaSt; STATE.listShown = 5; rerender(); }));
     el.querySelector('#ka-show-more')?.addEventListener('click', () => { STATE.listShown += 10; rerender(); });
@@ -729,7 +745,7 @@
           </div>
         </div>
       </header>
-      <div class="set-tabs" role="tablist" aria-label="Analytics sections" style="justify-self:start">
+      <div class="project-strip" role="tablist" aria-label="Analytics sections" style="width:fit-content">
         <button type="button" class="chip${ANA_TAB === 'music' ? ' on' : ''}" role="tab" aria-selected="${ANA_TAB === 'music'}" data-ana-tab="music">Music</button>
         <button type="button" class="chip${ANA_TAB === 'video' ? ' on' : ''}" role="tab" aria-selected="${ANA_TAB === 'video'}" data-ana-tab="video">Video</button>
       </div>
