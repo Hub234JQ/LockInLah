@@ -17777,12 +17777,22 @@ const AW_EPORNER_CATEGORIES=[
   ['jav','Japanese','jav'],['amateur','Amateur','amateur']
 ];
 const AW_P1_TAGS=[
-  ['','All tags',''],['anime-fanservice','Anime fanservice',''],['collection','Scene collection','all sexs scenes'],
-  ['scenes','Scene clips','sex scenes'],['body-a','Curves · Upper body','big tits'],['body-b','Curves · Lower body','big ass'],
-  ['full-episode','Full episode','full episode'],['hd','HD','hd'],
-  ['full','Full length','full'],['episode','Episode','episode'],['theme','Hypnosis theme','saimin']
+  ['','All tags'],['anime-fanservice','Anime fanservice'],['compilation','Compilations'],
+  ['episode','Episodes'],['theme','Hypnosis theme']
 ];
-const AW_P1_FANSERVICE_SEARCHES=['fanservice','fan service','ecchi compilation','hentai version'];
+const AW_P1_TAG_SEARCHES={
+  'anime-fanservice':['fanservice','fan service','ecchi compilation','hentai version'],
+  compilation:['hentai compilation','anime compilation','all sexs scenes'],
+  episode:['hentai episode','anime full episode'],
+  theme:['hentai saimin']
+};
+function awP1RestoreTag(value){
+  if(value==='collection')return 'compilation';
+  if(value==='full-episode'||value==='full')return 'episode';
+  return AW_P1_TAGS.some(([key])=>key===value)?value:'';
+}
+const AW_P1_COMPILATION=/\b(?:compilations?|super[ -]?cuts?|montages?|scene collections?|collections? of scenes|all (?:the )?(?:(?:sexs?|fan[ -]?service|ecchi|best) )?scenes)\b/i;
+const AW_P1_EPISODE_TITLE=/\b(?:full episodes?|(?:episodes?|ep\.?)[\s.#-]*\d+|s\d{1,2}[\s.-]*e\d{1,3})\b/i;
 const AW_P1_MIXED_FORMAT=/\b(?:3[ -]?d|cgi|blender|sfm|source filmmaker|mmd|mikumikudance|vrchat|unreal engine|ai[ -](?:generated|video|animation|content)|cosplay(?:er|ing)?|live[ -]action|real[ -]life|real people|webcam|onlyfans|jav)\b/i;
 const awP1AnimeFanservice=state=>state.category==='hentai'&&state.tag==='anime-fanservice';
 const awP1HasMore=state=>Boolean(state.pending?.length||state.searches?.length);
@@ -17829,7 +17839,8 @@ function awSortCatalog(items,sort){
     return direction*(a.value-b.value);
   }).map(({item})=>item);
 }
-const awP1CatalogCards=state=>awSortCatalog(awP1AnimeFanservice(state)?state.items:awP1SeriesItems(state.items),awCatalogSort('eporner'));
+const awP1CatalogCards=state=>awSortCatalog(
+  awP1AnimeFanservice(state)||state.tag==='compilation'?state.items:awP1SeriesItems(state.items),awCatalogSort('eporner'));
 function awEpornerImage(value){
   const url=awWebUrl(value);
   return url?.protocol==='https:'&&!url.port&&/^static(?:-[a-z0-9]+)*\.eporner\.com$/.test(url.hostname)?url.href:'';
@@ -17994,10 +18005,12 @@ async function awLoadEpornerCatalog(source){
   try{
     const url=new URL('api/v2/video/search/',AW_EPORNER);
     const term=AW_EPORNER_CATEGORIES.find(([key])=>key===state.category)?.[2];
-    const tag=state.category==='hentai'?AW_P1_TAGS.find(([key])=>key===state.tag)?.[2]:'';
+    const tag=state.category==='hentai'?awP1RestoreTag(state.tag):'';
     const fanservice=awP1AnimeFanservice(state);
-    const queries=fanservice?(state.query?[state.query]:AW_P1_FANSERVICE_SEARCHES):
-      [[term,tag,state.query].filter(Boolean).join(' ')||'all'];
+    const narrowed=tag==='anime-fanservice'||tag==='compilation'||tag==='episode';
+    const queries=narrowed&&state.query?[state.query]:
+      tag==='theme'&&state.query?['hentai saimin '+state.query]:
+      AW_P1_TAG_SEARCHES[tag]||[[term,state.query].filter(Boolean).join(' ')||'all'];
     const searches=state.searches??=queries.map(query=>({query,page:1}));
     const before=state.items.length;
     const pending=state.pending??=[];
@@ -18020,10 +18033,14 @@ async function awLoadEpornerCatalog(source){
       for(const video of data.videos){
         if(typeof video.id!=='string'||!/^[a-z0-9]{5,32}$/i.test(video.id)||typeof video.title!=='string'||!video.title.trim())continue;
         const keywords=typeof video.keywords==='string'?video.keywords:'';
+        const tags=video.title+' '+keywords;
+        const compilation=tag==='compilation'||tag==='episode'?AW_P1_COMPILATION.test(tags):false;
+        if(tag==='compilation'&&!compilation)continue;
+        if(tag==='episode'&&(compilation||!AW_P1_EPISODE_TITLE.test(video.title)&&
+          !keywords.split(',').some(value=>/^\s*(?:full )?episode\s*$/i.test(value))))continue;
         if(fanservice){
           if(!awP1FanserviceMatch(video.title,keywords))continue;
         }else if(state.category==='hentai'||state.category==='live'){
-          const tags=video.title+' '+keywords;
           const anime=/\b(?:hentai|anime)\b/i.test(tags);
           const otherAnimation=/\b(?:3[ -]?d|cgi|blender|sfm|source filmmaker|mmd|vrchat|animated|animation|cartoons?|rule[ -]?34)\b/i.test(tags);
           if(state.category==='hentai'){
@@ -18031,7 +18048,9 @@ async function awLoadEpornerCatalog(source){
             const animation=/\b(?:2[ -]?d|anime|hand[ -]drawn|animated|animation|cartoons?)\b/i.test(tags);
             const mixedFormat=AW_P1_MIXED_FORMAT.test(tags);
             const taggedHentai=keywords.split(',').some(tag=>tag.trim().toLowerCase()==='hentai');
-            if(!anime||mixedFormat||(!animation&&!((state.query||tag)&&taggedHentai)))continue;
+            if(mixedFormat)continue;
+            if((!anime||(!animation&&!((state.query||tag)&&taggedHentai)))&&
+              !(tag==='compilation'&&awP1FanserviceMatch(video.title,keywords)))continue;
           }
           if(state.category==='live'&&(anime||otherAnimation))continue;
         }
@@ -39145,7 +39164,7 @@ function restoreTabView(){
       if(saved?.source==='eporner'){
         const category=AW_EPORNER_CATEGORIES.some(([key])=>key===saved.category)?saved.category:'all';
         const query=typeof saved.query==='string'?saved.query.slice(0,100):'';
-        const tag=category==='hentai'&&AW_P1_TAGS.some(([key])=>key===saved.tag)?saved.tag:'';
+        const tag=category==='hentai'?awP1RestoreTag(saved.tag):'';
         awEpornerCatalogs.eporner={category,tag,query,items:[],page:0};
       }
       openUnlimitedQuiz(true);break;
