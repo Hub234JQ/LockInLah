@@ -3559,6 +3559,17 @@ html,body,*{scrollbar-width:none!important;-ms-overflow-style:none}
 textarea{resize:none!important}
 textarea:not(.fx-ta):not(.obs-ed-ta){field-sizing:content;min-height:44px;overflow-y:hidden}
 #askin{min-height:36px;max-height:140px;overflow-y:auto}
+/* Help App Features: collapsible sections, crisp version row alignment & 5-per-page pagination */
+.help-grp{margin:10px 0 14px;border:1px solid var(--line);border-radius:16px;background:color-mix(in srgb,var(--zone) 45%,var(--bg));padding:10px 12px}
+.help-grp-hd{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;cursor:pointer;user-select:none;padding:2px 2px 4px}
+.help-grp-hd b{display:inline-flex;align-items:center;gap:8px;font-size:14px}
+.help-grp-chev{display:inline-block;transition:transform .16s ease;color:var(--mut);font-size:12px}
+.help-grp.collapsed .help-grp-chev{transform:rotate(-90deg)}
+.help-grp.collapsed .help-grp-body{display:none}
+.help-grp-body{margin-top:8px;display:grid;gap:8px}
+.help-ver .help-vh{display:flex;align-items:center;gap:8px;width:100%}
+.help-ver .help-vh .mut{margin-left:auto;margin-right:8px;font-size:12.5px;white-space:nowrap}
+.help-pager{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:6px;padding-top:8px;border-top:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
 </style>
 <link rel="stylesheet" href="./css/privacy.css">
 </head>
@@ -35195,25 +35206,71 @@ function buildLiveAppFeatures(isAdm){
 }
 const helpSeen=()=>ls.get('amlq-seen-ver','')===APP_VER;
 function helpDot(){const b=document.querySelector('#app-nav [data-page="help"]');if(b)b.classList.toggle('dot',!helpSeen())}
-let HELP_TAB='guide';
+let HELP_TAB='guide',HELP_VER_PAGE=0,HELP_SEC_OPEN={feat:true,ver:true};
 function helpPage(tab){
   if(VIEW!=='help')FB.from=VIEW;
   if(tab)HELP_TAB=tab;VIEW='help';RV=null;
   if(HELP_TAB==='new'){ls.set('amlq-seen-ver',APP_VER)}
   const isAdm=!!(ISADMIN||(typeof bonusQuizOwner==='function'&&bonusQuizOwner()));
   const visFeats=buildLiveAppFeatures(isAdm);
+  const perPage=5,totalPages=Math.max(1,Math.ceil(CHANGES.length/perPage));
+  HELP_VER_PAGE=Math.max(0,Math.min(HELP_VER_PAGE,totalPages-1));
+  const pageStart=HELP_VER_PAGE*perPage,pageEnd=pageStart+perPage;
   const tabs=[['guide','📖 Guide'],['new',`✨ App features${helpSeen()?'':' <span class="help-new">new</span>'}`],['fb','💬 Feedback']];
+  const verCard=(c,i,hidden)=>`<details class="zone help-sec help-ver" data-vidx="${i}"${i===0?' open':''}${hidden?' hidden':''}><summary class="help-vh"><b>Version ${esc(c.v)}</b>${i===0?'<span class="help-new">latest</span>':''}<span class="mut">${esc(c.d)}</span></summary><ul>${c.items.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></details>`;
   app.innerHTML=`<div class="dashboard-head"><div><h2>Help</h2><p class="mut">Version ${APP_VER} · guide, available features and what changed</p></div></div>
   <div class="help-tabs" role="tablist">${tabs.map(([k,l])=>`<button role="tab" class="chip${HELP_TAB===k?' on':''}" aria-selected="${HELP_TAB===k}" data-a="help-tab" data-v="${k}">${l}</button>`).join('')}</div>
   ${HELP_TAB==='fb'?fbHTML():HELP_TAB==='guide'?`<input id="help-q" class="help-q" type="search" placeholder="Search the guide, e.g. timer, obsidian, mrt, guitar" aria-label="Search the guide" autocomplete="off"><p id="help-none" class="mut" hidden>Nothing found. Try another word, or send it as Feedback.</p><div class="help-list">${HELP_GUIDE.map(([icon,title,steps],i)=>`<details class="zone help-sec"${i===0?' open':''}><summary><span class="help-ic" aria-hidden="true">${icon}</span>${title}</summary><ol>${steps.map(s=>`<li>${s}</li>`).join('')}</ol></details>`).join('')}</div>`
-  :`<input id="help-q" class="help-q" type="search" placeholder="Search app features or updates…" aria-label="Search app features" autocomplete="off"><p id="help-none" class="mut" hidden>Nothing found. Try another word.</p>
-  <div class="row" style="justify-content:space-between;align-items:center;margin:4px 0 8px"><p class="lbl" style="margin:0">Available in LockInLah${isAdm?' (All features · Admin view)':''}</p><div class="help-acts" style="margin:0"><button class="chip" data-a="help-all" data-v="1">Open all</button><button class="chip" data-a="help-all" data-v="0">Close all</button></div></div>
-  <div class="help-list">${visFeats.map((f,i)=>`<details class="zone help-sec"${i===0?' open':''}><summary><span class="help-ic" aria-hidden="true">${f.ic}</span>${esc(f.title)}${f.adminOnly?' <span class="help-new" style="margin-left:6px">Admin</span>':''}</summary><ul>${f.items.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></details>`).join('')}</div>
-  <p class="lbl" style="margin:18px 0 8px">Recent updates &amp; version history</p>
-  <div class="help-list">${CHANGES.map((c,i)=>`<details class="zone help-sec help-ver"${i===0?' open':''}><summary class="help-vh"><b>Version ${esc(c.v)}</b>${i===0?'<span class="help-new">latest</span>':''}<span class="mut">${esc(c.d)}</span></summary><ul>${c.items.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></details>`).join('')}</div>`}`;
+  :`<input id="help-q" class="help-q" type="search" placeholder="Search app features or any version…" aria-label="Search app features" autocomplete="off"><p id="help-none" class="mut" hidden>Nothing found. Try another word.</p>
+  <section class="help-grp${HELP_SEC_OPEN.feat?'':' collapsed'}" data-hgrp="feat">
+    <div class="help-grp-hd" data-htog="feat">
+      <b><span class="help-grp-chev">▾</span> Available in LockInLah <span class="tag">${visFeats.length}</span>${isAdm?' <span class="help-new">Admin view</span>':''}</b>
+      <div class="help-acts" style="margin:0" onclick="event.stopPropagation()"><button class="chip" data-a="help-all" data-v="1" style="min-height:28px;padding:2px 10px;font-size:12px">Open all</button><button class="chip" data-a="help-all" data-v="0" style="min-height:28px;padding:2px 10px;font-size:12px">Close all</button></div>
+    </div>
+    <div class="help-grp-body">
+      <div class="help-list">${visFeats.map((f,i)=>`<details class="zone help-sec"${i===0?' open':''}><summary><span class="help-ic" aria-hidden="true">${f.ic}</span>${esc(f.title)}${f.adminOnly?' <span class="help-new" style="margin-left:6px">Admin</span>':''}</summary><ul>${f.items.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></details>`).join('')}</div>
+    </div>
+  </section>
+  <section class="help-grp${HELP_SEC_OPEN.ver?'':' collapsed'}" data-hgrp="ver">
+    <div class="help-grp-hd" data-htog="ver">
+      <b><span class="help-grp-chev">▾</span> Recent updates &amp; version history <span class="tag">${CHANGES.length}</span></b>
+      <span class="mut" style="font-size:12px">Showing ${pageStart+1}–${Math.min(pageEnd,CHANGES.length)} of ${CHANGES.length}</span>
+    </div>
+    <div class="help-grp-body">
+      <div class="help-list" id="help-ver-list">${CHANGES.map((c,i)=>verCard(c,i,i<pageStart||i>=pageEnd)).join('')}</div>
+      <div class="help-pager" id="help-ver-pager">
+        <button type="button" class="chip" data-hvp="${HELP_VER_PAGE-1}" ${HELP_VER_PAGE<=0?'disabled':''} style="min-height:30px;padding:3px 11px;font-size:12px">‹ Prev 5</button>
+        <div class="row" style="gap:4px;flex-wrap:wrap;justify-content:center">${Array.from({length:totalPages},(_,p)=>`<button type="button" class="chip${p===HELP_VER_PAGE?' on':''}" data-hvp="${p}" style="min-height:30px;min-width:30px;padding:2px 8px;font-size:12px">${p+1}</button>`).join('')}</div>
+        <button type="button" class="chip" data-hvp="${HELP_VER_PAGE+1}" ${HELP_VER_PAGE>=totalPages-1?'disabled':''} style="min-height:30px;padding:3px 11px;font-size:12px">Next 5 ›</button>
+      </div>
+    </div>
+  </section>`}`;
   helpDot();
+  app.querySelectorAll('[data-htog]').forEach(hd=>hd.addEventListener('click',()=>{
+    const k=hd.dataset.htog;HELP_SEC_OPEN[k]=!HELP_SEC_OPEN[k];
+    hd.closest('.help-grp')?.classList.toggle('collapsed',!HELP_SEC_OPEN[k]);
+  }));
+  app.querySelectorAll('[data-hvp]').forEach(btn=>btn.addEventListener('click',()=>{
+    HELP_VER_PAGE=Number(btn.dataset.hvp)||0;helpPage();
+  }));
   const hq=document.getElementById('help-q');
-  if(hq)hq.addEventListener('input',()=>{const q=hq.value.trim().toLowerCase();let n=0;app.querySelectorAll('.help-sec').forEach((d,i)=>{const hit=!q||d.textContent.toLowerCase().includes(q);d.hidden=!hit;if(hit)n++;d.open=q?hit:i===0});document.getElementById('help-none').hidden=n>0});
+  if(hq)hq.addEventListener('input',()=>{
+    const q=hq.value.trim().toLowerCase();let n=0;
+    const pager=document.getElementById('help-ver-pager');
+    if(pager)pager.hidden=!!q;
+    if(q)app.querySelectorAll('.help-grp').forEach(g=>g.classList.remove('collapsed'));
+    else app.querySelectorAll('.help-grp').forEach(g=>g.classList.toggle('collapsed',!HELP_SEC_OPEN[g.dataset.hgrp]));
+    app.querySelectorAll('.help-sec').forEach((d,i)=>{
+      const isVer=d.classList.contains('help-ver');
+      const vIdx=Number(d.dataset.vidx);
+      const inPage=!isVer||(vIdx>=pageStart&&vIdx<pageEnd);
+      const hit=q?d.textContent.toLowerCase().includes(q):inPage;
+      d.hidden=!hit;
+      if(hit)n++;
+      d.open=q?hit:(i===0);
+    });
+    document.getElementById('help-none').hidden=n>0;
+  });
 }
 /* Feedback and bug reports: saved to Firestore feedback/{id}; the sender sees their own, admins see all and set a status */
 const FB_KINDS={bug:'🐞 Bug',idea:'💡 Idea',other:'💬 Other'};
