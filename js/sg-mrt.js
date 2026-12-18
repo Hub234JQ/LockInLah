@@ -63,7 +63,7 @@
     // Major Interchanges (generously spaced in central & regional hubs)
     ['je','Jurong East',230,450,['NS1','EW24'],'bl'],
     ['wl','Woodlands',500,105,['NS9','TE2'],'t'],
-    ['bs','Bishan',650,295,['NS17','CC15'],'tl'],
+    ['bs','Bishan',650,295,['NS17','CC15'],'br'],
     ['nw','Newton',615,435,['NS21','DT11'],'r'],
     ['oc','Orchard',565,500,['NS22','TE14'],'bl'],
     ['dg','Dhoby Ghaut',650,550,['NS24','NE6','CC1'],'tr'],
@@ -80,12 +80,12 @@
     ['hf','HarbourFront',470,810,['NE1','CC29'],'b'],
     ['ct','Chinatown',620,645,['NE4','DT19'],'tl'],
     ['li','Little India',710,465,['NE7','DT12'],'tl'],
-    ['sr','Serangoon',845,295,['NE12','CC13'],'tl'],
+    ['sr','Serangoon',845,295,['NE12','CC13'],'tr'],
     ['pr','Promenade',865,610,['CC4','DT15'],'r'],
     ['bf','Bayfront',865,725,['CE1','DT16'],'r'],
     ['mp','MacPherson',940,415,['CC10','DT26'],'tl'],
     ['cd','Caldecott',565,335,['CC17','TE9'],'tl'],
-    ['bgd','Botanic Gardens',460,435,['CC19','DT9'],'tl'],
+    ['bgd','Botanic Gardens',460,435,['CC19','DT9'],'tr'],
     ['st','Stevens',535,435,['DT10','TE11'],'t'],
 
     // NSL (Red — clean west arc up to Woodlands, then straight down through Bishan to Marina)
@@ -101,7 +101,7 @@
     ['ys','Yishun',715,190,['NS13'],'r'],
     ['kh','Khatib',715,235,['NS14'],'r'],
     ['yck','Yio Chu Kang',690,268,['NS15'],'r'],
-    ['amk','Ang Mo Kio',650,250,['NS16'],'l'],
+    ['amk','Ang Mo Kio',650,250,['NS16'],'r'],
     ['bd','Braddell',650,340,['NS18'],'r'],
     ['tpy','Toa Payoh',650,385,['NS19'],'r'],
     ['nv','Novena',632,412,['NS20'],'r'],
@@ -152,8 +152,8 @@
     ['dk','Dakota',985,512,['CC8'],'r'],
     ['ts','Tai Seng',910,375,['CC11'],'r'],
     ['bt','Bartley',878,335,['CC12'],'r'],
-    ['lc','Lorong Chuan',750,295,['CC14'],'t'],
-    ['mm','Marymount',608,312,['CC16'],'t'],
+    ['lc','Lorong Chuan',750,295,['CC14'],'b'],
+    ['mm','Marymount',608,312,['CC16'],'b'],
     ['fr','Farrer Road',426,475,['CC20'],'tl'],
     ['hv','Holland Village',392,512,['CC21'],'tl'],
     ['on','one-north',360,605,['CC23'],'l'],
@@ -290,8 +290,8 @@
   }
 
   const STATE = {
-    from: 'je', to: 'mb', selected: null, filterLine: '',
-    zoom: 1, panX: 0, panY: 0, search: '', showAllLabels: false
+    from: '', to: '', selected: null, filterLine: '',
+    zoom: 1, panX: 0, panY: 0, search: '', showAllLabels: true
   };
 
   function esc(s) {
@@ -373,20 +373,34 @@
     const activeLineForBanner = route?.legs?.[0]?.line || STATE.filterLine || 'NSL';
     const bannerSch = lineSchedule(activeLineForBanner, sgt);
 
-    const stOpts = [...ST_MAP.values()].sort((a, b) => a.name.localeCompare(b.name))
+    const stOpts = '<option value="">Choose station…</option>' + [...ST_MAP.values()].sort((a, b) => a.name.localeCompare(b.name))
       .map(s => `<option value="${s.id}">${esc(s.name)} (${s.codes.join('/')})</option>`).join('');
 
     const stationTimingsHTML = st => {
       if (!st) return '';
-      return `<div style="display:grid;gap:6px;width:100%;margin-top:6px">
+      return `<div style="display:grid;gap:8px;width:100%;margin-top:10px">
         ${st.lines.map(lk => {
           const ln = LINES[lk], sch = lineSchedule(lk, sgt);
-          return `<div style="padding:7px 9px;border-radius:10px;border:1px solid var(--line);border-left:3.5px solid ${ln.color};background:var(--bg);font-size:12px">
-            <div class="row" style="justify-content:space-between;align-items:center;gap:6px">
-              <b><span style="color:${ln.color}">${lk}</span> · ${ln.ends[0]} ↔ ${ln.ends[1]}</b>
-              <span style="font-weight:700;color:${!sch.operating ? '#ef4444' : sch.nearLast ? '#fbbf24' : '#22c55e'}">${sch.operating ? `Next ~${sch.nextIn} min (then ${sch.next2In} min)` : 'Service ended'}</span>
+          return `<div style="padding:10px 12px;border-radius:12px;border:1px solid var(--line);border-left:4px solid ${ln.color};background:var(--bg);display:grid;gap:8px">
+            <div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+              <div style="font-size:13.5px"><b><span style="color:${ln.color}">${lk}</span></b> · <span class="mut">${ln.ends[0]} ↔ ${ln.ends[1]}</span></div>
+              <span class="mut" style="font-size:11.5px">${sch.dayLabel} schedule</span>
             </div>
-            <div class="mut" style="margin-top:3px;font-size:11.5px">First train: <b>~${sch.firstStr}</b> · Last train: <b style="color:${sch.nearLast || !sch.operating ? '#f87171' : 'var(--ink)'}">~${sch.lastStr}</b> (${sch.dayLabel})</div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px">
+              <div style="padding:7px 9px;border-radius:9px;background:color-mix(in srgb,${!sch.operating ? '#ef4444' : sch.nearLast ? '#fbbf24' : '#22c55e'} 12%,var(--card));border:1px solid var(--line)">
+                <div class="mut" style="font-size:10.5px;text-transform:uppercase;letter-spacing:.04em">Next Train</div>
+                <div style="font-size:13.5px;font-weight:800;color:${!sch.operating ? '#ef4444' : sch.nearLast ? '#fbbf24' : '#22c55e'}">${sch.operating ? `In ~${sch.nextIn} min` : 'Service ended'}</div>
+                ${sch.operating ? `<div class="mut" style="font-size:11px">Following: ~${sch.next2In} min</div>` : ''}
+              </div>
+              <div style="padding:7px 9px;border-radius:9px;background:var(--card);border:1px solid var(--line)">
+                <div class="mut" style="font-size:10.5px;text-transform:uppercase;letter-spacing:.04em">First Train</div>
+                <div style="font-size:13.5px;font-weight:800">~${sch.firstStr}</div>
+              </div>
+              <div style="padding:7px 9px;border-radius:9px;background:var(--card);border:1px solid var(--line)">
+                <div class="mut" style="font-size:10.5px;text-transform:uppercase;letter-spacing:.04em">Last Train</div>
+                <div style="font-size:13.5px;font-weight:800;color:${sch.nearLast || !sch.operating ? '#f87171' : 'var(--ink)'}">~${sch.lastStr}</div>
+              </div>
+            </div>
           </div>`;
         }).join('')}
       </div>`;
@@ -419,14 +433,8 @@
         </div>
         ${matches.length ? `<div class="row" style="gap:6px;flex-wrap:wrap">${matches.map(m => `<button type="button" class="chip" data-mrt-pick="${m[0]}" style="font-size:12px;min-height:30px;padding:3px 10px">${esc(m[1])} <span class="mut">${m[4].join('/')}</span></button>`).join('')}</div>` : ''}
         <div class="row" style="gap:6px;flex-wrap:wrap;align-items:center">
-          <button type="button" class="chip${!STATE.filterLine ? ' on' : ''}" data-mrt-line="" style="min-height:30px;padding:3px 10px;font-size:12px">All</button>
+          <button type="button" class="chip${!STATE.filterLine ? ' on' : ''}" data-mrt-line="" style="min-height:30px;padding:3px 10px;font-size:12px">All Lines</button>
           ${Object.entries(LINES).map(([k, v]) => `<button type="button" class="chip${STATE.filterLine === k ? ' on' : ''}" data-mrt-line="${k}" style="min-height:30px;padding:3px 9px;font-size:12px;border-color:${v.color}"><span style="display:inline-block;width:8px;height:8px;border-radius:99px;background:${v.color};margin-right:4px"></span>${k}</button>`).join('')}
-          <button type="button" class="chip${STATE.showAllLabels ? ' on' : ''}" id="mrt-lbls" style="min-height:30px;padding:3px 10px;font-size:12px">Labels</button>
-          <div class="row" style="margin-left:auto;gap:4px">
-            <button type="button" class="chip" id="mrt-zi" title="Zoom in" style="min-height:30px;padding:2px 10px">＋</button>
-            <button type="button" class="chip" id="mrt-zo" title="Zoom out" style="min-height:30px;padding:2px 10px">－</button>
-            <button type="button" class="chip" id="mrt-zr" title="Reset view" style="min-height:30px;padding:2px 10px">Reset</button>
-          </div>
         </div>
       </div>
 
@@ -438,18 +446,28 @@
               ${stationsSVG}
             </g>
           </svg>
-          ${selSt ? `<div style="position:absolute;left:10px;bottom:10px;right:10px;max-width:440px;max-height:55%;overflow-y:auto;padding:10px 12px;border-radius:14px;background:color-mix(in srgb,var(--zone) 95%,var(--bg));border:1px solid var(--line);backdrop-filter:blur(12px);box-shadow:0 10px 28px rgba(0,0,0,.4)">
-            <div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-              <div><b>${esc(selSt.name)}</b> <span class="mut" style="font-size:12px">${selSt.codes.join(' · ')}</span></div>
-              <div class="row" style="gap:5px">
-                <button type="button" class="chip" id="mrt-set-from" style="min-height:28px;padding:2px 9px;font-size:12px">From</button>
-                <button type="button" class="chip" id="mrt-set-to" style="min-height:28px;padding:2px 9px;font-size:12px">To</button>
-                <button type="button" class="chip" id="mrt-clr-sel" style="min-height:28px;padding:2px 8px;font-size:12px">✕</button>
-              </div>
-            </div>
-            ${stationTimingsHTML(selSt)}
-          </div>` : ''}
+          <div style="position:absolute;top:10px;right:10px;display:flex;gap:5px;padding:4px;border-radius:12px;background:color-mix(in srgb,var(--zone) 88%,var(--bg));border:1px solid var(--line);backdrop-filter:blur(8px)">
+            <button type="button" class="chip" id="mrt-zi" title="Zoom in" style="min-height:30px;padding:2px 10px">＋</button>
+            <button type="button" class="chip" id="mrt-zo" title="Zoom out" style="min-height:30px;padding:2px 10px">－</button>
+            <button type="button" class="chip" id="mrt-zr" title="Reset view" style="min-height:30px;padding:2px 10px;font-size:12px">Reset</button>
+          </div>
+          ${!selSt ? `<div style="position:absolute;left:10px;bottom:10px;padding:5px 10px;border-radius:999px;background:color-mix(in srgb,var(--zone) 86%,var(--bg));border:1px solid var(--line);font-size:11.5px;color:var(--mut);pointer-events:none">Tap any station for train timings · Drag or pinch to zoom</div>` : ''}
         </div>
+
+        ${selSt ? `<section class="card" style="padding:14px">
+          <div class="row" style="justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+              <h3 style="margin:0;font-size:17px">${esc(selSt.name)}</h3>
+              <span class="chip" style="min-height:24px;padding:2px 8px;font-size:11.5px;pointer-events:none">${selSt.codes.join(' · ')}</span>
+            </div>
+            <div class="row" style="gap:6px;flex-wrap:wrap">
+              <button type="button" class="btn alt" id="mrt-set-from" style="min-height:32px;padding:4px 12px;font-size:12.5px">Set as Start</button>
+              <button type="button" class="btn" id="mrt-set-to" style="min-height:32px;padding:4px 12px;font-size:12.5px">Set as Destination</button>
+              <button type="button" class="btn alt" id="mrt-clr-sel" style="min-height:32px;padding:4px 10px;font-size:12.5px" title="Close">✕</button>
+            </div>
+          </div>
+          ${stationTimingsHTML(selSt)}
+        </section>` : ''}
 
         ${route ? `<section class="card" style="padding:14px">
           <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px">
