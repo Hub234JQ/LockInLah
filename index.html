@@ -12152,18 +12152,18 @@ function funOverviewPage(){
         <div class="ov-scard-top"><h3 style="display:inline-flex;align-items:center;gap:6px">${ic('game')} Games</h3><span class="tag">${gameCount}</span></div>
         <div class="ov-scard-val">${gameCount} Available</div>
         <p class="ov-scard-sub">${guest?'Anime quiz, Chess & Puzzles':'Anime, K Sing, 3D Chess & Puzzles'}</p>
-        <div class="ov-scard-foot"><span>Open Games →</span></div>
+        <div class="ov-scard-foot"><span>Open Games</span></div>
       </button>
       ${guest?`<button type="button" class="ov-scard" data-a="see-login" style="text-align:left;cursor:pointer">
         <div class="ov-scard-top"><h3 style="display:inline-flex;align-items:center;gap:6px">${ic('film')} Entertainment</h3><span class="tag">Sign in</span></div>
         <div class="ov-scard-val">Locked</div>
         <p class="ov-scard-sub">Sign in to unlock Manga, Anime, Guitar &amp; SG MRT Map.</p>
-        <div class="ov-scard-foot"><span>Sign in →</span></div>
+        <div class="ov-scard-foot"><span>Sign in</span></div>
       </button>`:`<button type="button" class="ov-scard" data-fun-open="${esc(entFolder?.id||'entertainment')}" style="text-align:left;cursor:pointer">
         <div class="ov-scard-top"><h3 style="display:inline-flex;align-items:center;gap:6px">${ic('film')} ${esc(entFolder?.name||'Entertainment')}</h3><span class="tag">${entCount}</span></div>
         <div class="ov-scard-val">${entCount} Items</div>
         <p class="ov-scard-sub">${(entFolder?.items||[]).map(id=>catMap.get(id)?.name).filter(Boolean).join(' · ')||'Empty folder'}</p>
-        <div class="ov-scard-foot"><span>Open folder →</span></div>
+        <div class="ov-scard-foot"><span>Open folder</span></div>
       </button>`}
       <div class="ov-scard sc-dl" style="display:flex;flex-direction:column;justify-content:space-between;gap:8px">
         <div class="ov-scard-top"><h3 style="display:inline-flex;align-items:center;gap:6px">${ic('dice')} Surprise Me!</h3><button type="button" class="chip" id="fun-spin-btn" style="min-height:28px;padding:2px 10px;font-size:12px">Spin</button></div>
@@ -12182,7 +12182,7 @@ function funOverviewPage(){
             ${FUN_EDIT&&!guest?`
               <button type="button" class="chip" data-ff-add="${esc(f.id)}" style="min-height:28px;padding:2px 10px;font-size:12px">＋ Add</button>
               ${folders.length>1?`<button type="button" class="chip" data-ff-del="${fi}" title="Delete folder" style="min-height:28px;padding:2px 8px;font-size:12px;color:var(--no,#ef4444)">✕</button>`:''}
-            `:`<button type="button" class="chip" data-fun-open="${esc(f.id)}" style="min-height:28px;padding:2px 10px;font-size:12px">Open folder →</button>`}
+            `:`<button type="button" class="chip" data-fun-open="${esc(f.id)}" style="min-height:28px;padding:2px 10px;font-size:12px">Open folder</button>`}
           </div>
         </div>
         ${fItems.length?`<div class="gm-grid">${fItems.map(it=>FUN_EDIT&&!guest?`<div class="gm-tile fun-ed-card" draggable="true" data-fun-drag-item="${fi}:${esc(it.id)}" style="--tc:${it.color}">
@@ -27655,20 +27655,20 @@ function overviewPage(){
       ${nextQuiz?`<p class="ov-scard-sub"><b>${esc(nextQuiz.project?nextQuiz.project+' · '+nextQuiz.name:nextQuiz.name)}</b> · <time datetime="${nextQuiz.date}">${esc(quizDateLabel(nextQuiz.date))}</time></p>`:''}
       <p class="ov-scard-sub">${tried?`${acc}% right · ${all.w?all.w+' wrong to review':'no wrong answers 🎉'}`:all.t?'Tap to start practising':'Upload notes to make questions'}</p>
       <div class="ov-bar" role="progressbar" aria-label="Questions tried" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div>`}
-      <div class="ov-scard-foot"><span>${pastOnly?'Review past quizzes':'Open Quiz'} →</span></div>
+      <div class="ov-scard-foot"><span>${pastOnly?'Review past quizzes':'Open Quiz'}</span></div>
     </button>
     <button type="button" class="ov-scard sc-tk" data-a="${tu?(combined?'ov-pick-tracker':'tracker-open'):'see-login'}">
       <div class="ov-scard-top"><h3><i class="ov-kic" aria-hidden="true">${ic('clipboard')}</i>Tracker</h3>${tu?ring(taskPct,'of to-dos complete'):''}</div>
       <div class="ov-scard-val">${tu?(tasks.length?`${tasks.length} ${tasks.length===1?'to-do':'to-dos'}`:'All clear'):'–'}</div>
       <p class="ov-scard-sub">${tu?(nextTask?'Next: '+esc(nextTask.text)+(tasks.length>1?` (+${tasks.length-1} more)`:''):(doneN?doneN+' of '+taskTotal+' done':'No to-do items yet.')):'Sign in to track tasks'}</p>
-      <div class="ov-scard-foot"><span>${tu?'Open Tracker →':'Sign in →'}</span></div>
+      <div class="ov-scard-foot"><span>${tu?'Open Tracker':'Sign in'}</span></div>
     </button>
     <button type="button" class="ov-scard sc-dl${next&&nIn<=7?' soon':''}" data-a="ov-jump">
       <div class="ov-scard-top"><h3><i class="ov-kic" aria-hidden="true">${ic('calendar')}</i>Next deadline</h3>${next?ring(deadlinePct,'of the final week elapsed'):''}</div>
       <div class="ov-scard-val">${next?esc(ovWhen(nIn)):'None'}</div>
       <p class="ov-scard-sub">${next?._pname?`<span class="ov-tag proj">${esc(next._pname)}</span> `:''}${next?esc(next.title):'Add a date or import a timetable'}</p>
       ${next?`<p class="ov-scard-sub"><time datetime="${esc(next.date)}">${esc(nextDate)}</time> · Final-week countdown</p>`:''}
-      <div class="ov-scard-foot"><span>View Timeline →</span></div>
+      <div class="ov-scard-foot"><span>View Timeline</span></div>
     </button>
   </div>`;
   const timelineView=combined&&ls.get('amlq-ov-class-week',false)?'week':OV.view;
@@ -34177,7 +34177,7 @@ function trackerPage(){
       h+=`<h3 class="tk-week">${esc(g.label)}${g.range?` <span class="mut">${esc(g.range)}</span>`:''}</h3><ol class="tk-steps">`;
       for(const s of g.items){const sid=esc(s.id),st=tkSt(s.status),fs=tkStepFiles(s),key='step:'+s.id,busy=TK.replies[key]?.busy?' disabled':'';
         const SQ=['Explain this step simply','What should I check next?','What could go wrong here?','How do I write this up in my report?',...(s.code?.text?['What does this code do?']:[]),...(fs.length?['What do these files do?']:[])];
-        h+=`<li class="tk-step"><span class="tk-num${st==='done'?'':' '+st}" aria-hidden="true">${num.get(s.id)}</span><details data-sid="${sid}"${TK.open.has(s.id)?' open':''}${TK.fromMap===s.id?' class="tk-frommap"':''}><summary><span class="tk-sum"><b>${esc(tkTitle(s))}</b><span class="mut">${tkIsKey(s)?'⭐ ':''}${s.who?'👤 '+esc(s.who)+' · ':''}${esc(tkFmt(s.date)||'No date')}${fs.length?' · '+tkPlural(fs.length,'file'):''}${s.commits?.length?' · '+tkPlural(s.commits.length,'commit'):''}${st==='review'?' · In review':''}</span></span>${s.why?`<span class="tk-why">${esc(s.why)}</span>`:''}</summary>${TK.fromMap===s.id?`<div class="tk-backmap"><button type="button" class="chip" data-tk="back-map">← Back to the Project map</button>${TK.keyOnly&&!tkIsKey(s)?'<span class="mut">Shown even though Must know only is on.</span>':''}</div>`:''}
+        h+=`<li class="tk-step"><span class="tk-num${st==='done'?'':' '+st}" aria-hidden="true">${num.get(s.id)}</span><details data-sid="${sid}"${TK.open.has(s.id)?' open':''}${TK.fromMap===s.id?' class="tk-frommap"':''}><summary><span class="tk-sum"><b>${esc(tkTitle(s))}</b><span class="mut">${tkIsKey(s)?'⭐ ':''}${s.who?'👤 '+esc(s.who)+' · ':''}${esc(tkFmt(s.date)||'No date')}${fs.length?' · '+tkPlural(fs.length,'file'):''}${s.commits?.length?' · '+tkPlural(s.commits.length,'commit'):''}${st==='review'?' · In review':''}</span></span>${s.why?`<span class="tk-why">${esc(s.why)}</span>`:''}</summary>${TK.fromMap===s.id?`<div class="tk-backmap"><button type="button" class="chip" data-tk="back-map">Back to the Project map</button>${TK.keyOnly&&!tkIsKey(s)?'<span class="mut">Shown even though Must know only is on.</span>':''}</div>`:''}
           <div class="tk-body tk-askwrap">${s.fromGit&&s.commits?.length?`<p class="tk-short"><b>In short:</b> ${esc(tkGitShort(s))}</p>`:''}${s.why?`<h4>Why</h4><p>${esc(s.why)}</p>`:''}${s.did.length&&!(s.fromGit&&s.commits?.length)?`<h4>What I did</h4><ul>${s.did.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}${s.result?`<h4>Result</h4><p>${esc(s.result)}</p>`:''}${tkStepMore(s)}
           <div class="tk-tags">${s.who?`<span class="tk-who">👤 ${esc(s.who)}</span>`:''}${s.task?`<span class="tag">${esc(s.task)}</span>`:''}<span class="tk-st ${st}">${TK_STL[st]}</span>${tkLinkTag(s)}</div>
           <div class="tk-chips tk-stepchips"><span class="mut">💬 Ask AI</span>${SQ.map(q=>`<button type="button" class="chip" data-tk="${ai?'ask-step-ai':'ask-step'}" data-tv="${sid}" data-q="${esc(q)}">${esc(q)}</button>`).join('')}</div>
@@ -39039,7 +39039,7 @@ function ntOpenModal(startFilter='all'){
       <div class="nt-row-b" style="gap:4px">
         <div class="row" style="justify-content:space-between;align-items:center;gap:6px">
           <b>Just updated · Version ${esc(chg.v)} <span class="mut" style="font-weight:400;font-size:11.5px">${esc(chg.d||'')}</span></b>
-          ${idx===0?'<button type="button" class="chip" data-nt="open-features" style="min-height:24px;padding:1px 8px;font-size:11px">App features →</button>':''}
+          ${idx===0?'<button type="button" class="chip" data-nt="open-features" style="min-height:24px;padding:1px 8px;font-size:11px">App features</button>':''}
         </div>
         <ul style="margin:4px 0 2px;padding-left:16px;font-size:12px;color:var(--mut);display:grid;gap:3px;line-height:1.38">
           ${(chg.items||[]).map(item=>`<li>${esc(item)}</li>`).join('')}
@@ -39070,7 +39070,7 @@ function ntOpenModal(startFilter='all'){
         <label class="nt-cfg-row"><span>Pause during semester break (Wk 10–11)</span><input type="checkbox" id="nt-pause-brk"${pauseBrk?' checked':''}></label>
       </div>
       <div class="ov-mfoot">
-        <button type="button" class="chip" data-nt="cfg">← Back to alerts</button>
+        <button type="button" class="chip" data-nt="cfg">Back to alerts</button>
         <div class="ov-mfoot-r"><button type="button" class="btn" data-nt="cfg">Done</button></div>
       </div>`:`
       <div class="tt-seg" style="width:100%;display:grid;grid-template-columns:repeat(3,1fr)">
@@ -39087,7 +39087,7 @@ function ntOpenModal(startFilter='all'){
         </div>
       </li>`}).join(''):!updCardHTML?`<li class="nt-empty"><span>${pauseBrk&&inBrk&&tab!=='notes'?'🌴 Semester break — paused':'🔕 No upcoming '+(tab==='tt'?'Test / Project':tab==='notes'?'My Note':'')+' alerts'}</span><small>${pauseBrk&&inBrk&&tab!=='notes'?'Timetable auto-populate is paused for semester break. Toggle in ⚙️ Settings.':tab==='tt'?`Showing next ${days===365?'all semester':days+' days'} from Timetable.`:tab==='notes'?'Notes you add in the Note tab appear here automatically.':'Upcoming Timetable deadlines and your Notes appear here automatically.'}</small></li>`:''}</ul>
       <div class="ov-mfoot">
-        <button type="button" class="chip" data-nt="open-note">📝 Open Note →</button>
+        <button type="button" class="chip" data-nt="open-note">📝 Open Note</button>
         <div class="ov-mfoot-r"><button type="button" class="btn alt" data-nt="close">Close</button></div>
       </div>`}
     </div>`;
