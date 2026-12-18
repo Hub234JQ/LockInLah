@@ -124,7 +124,8 @@
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, W, H);
 
-    const { board, flip, sel, moves, last, inCheck, kingIdx, ltHex, dkHex, tilt, yaw } = opts;
+    const { board, flip, sel, moves, last, inCheck, kingIdx, ltHex, dkHex, tilt, yaw, pieceStyle } = opts;
+    const isAnime = pieceStyle === 'anime';
     const cam = makeCamera(W, H, tilt, yaw);
     const ltRgb = hexToRgb(ltHex || '#ecd9b9');
     const dkRgb = hexToRgb(dkHex || '#8b6f9e');
@@ -206,10 +207,24 @@
       drawPoly(shPts, 'rgba(0,0,0,.34)');
 
       const isW = p.piece[0] === 'w';
-      const baseRgb = isW ? [246, 238, 224] : [58, 52, 74];
-      const mesh = MESHES[p.piece[1]] || MESHES.P;
+      const type = p.piece[1];
+      const animeW = { K:[255,215,120], Q:[255,158,205], R:[165,216,255], B:[196,181,253], N:[167,243,208], P:[255,232,240] };
+      const animeB = { K:[244,63,94], Q:[192,132,252], R:[56,189,248], B:[129,140,248], N:[52,211,153], P:[99,102,241] };
+      const baseRgb = isAnime ? (isW ? (animeW[type] || [255,232,240]) : (animeB[type] || [99,102,241]))
+        : (isW ? [246, 238, 224] : [58, 52, 74]);
+      const mesh = MESHES[type] || MESHES.P;
       const dirFlip = (isW ? -1 : 1) * (flip ? -1 : 1);
       const tris = [];
+
+      if (isAnime && (type === 'K' || type === 'Q')) {
+        // Subtle anime aura ring on the board under King/Queen
+        const aura = [];
+        for (let s = 0; s < 16; s++) {
+          const a = (s / 16) * Math.PI * 2;
+          aura.push(cam.project(p.wx + Math.cos(a) * 0.44, 0.018, p.wz + Math.sin(a) * 0.44));
+        }
+        drawPoly(aura, isW ? 'rgba(255,205,110,.28)' : 'rgba(244,63,94,.28)', isW ? 'rgba(255,220,140,.75)' : 'rgba(244,114,182,.75)');
+      }
 
       for (const quad of mesh) {
         const wpts = quad.map(([x, y, z]) => [p.wx + x, y + p.lift, p.wz + z * dirFlip]);
@@ -222,12 +237,19 @@
         const p2d = wpts.map(v => cam.project(...v));
         const avgZ = (p2d[0][2] + p2d[1][2] + p2d[2][2] + p2d[3][2]) * 0.25;
         const dot = Math.max(0, Math.abs(nx * L[0] + ny * L[1] + nz * L[2]));
-        const shade = (isW ? 0.56 : 0.42) + dot * (isW ? 0.44 : 0.65);
-        const spec = Math.pow(dot, 10) * (isW ? 0.16 : 0.22);
+        let shade, spec;
+        if (isAnime) {
+          // 3-step cel-shading band for crisp anime look
+          shade = dot > 0.72 ? 1.06 : dot > 0.36 ? 0.84 : 0.62;
+          spec = dot > 0.88 ? 0.26 : 0;
+        } else {
+          shade = (isW ? 0.56 : 0.42) + dot * (isW ? 0.44 : 0.65);
+          spec = Math.pow(dot, 10) * (isW ? 0.16 : 0.22);
+        }
         tris.push({ z: avgZ, pts: p2d, fill: shadeRgb(baseRgb, shade, spec) });
       }
       tris.sort((a, b) => b.z - a.z);
-      for (const t of tris) drawPoly(t.pts, t.fill, t.fill);
+      for (const t of tris) drawPoly(t.pts, t.fill, isAnime ? (isW ? 'rgba(42,20,38,.28)' : 'rgba(255,255,255,.16)') : t.fill);
     }
     canvas._ch3dPick = (px, py) => cam.pickBoardSquare(px, py, flip);
   };

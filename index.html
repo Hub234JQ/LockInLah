@@ -21118,7 +21118,7 @@ function chessPage(){
     renderReal3DChess(cv,{
       board:shown.b,flip,sel:!viewing?st.sel:null,moves:!viewing?st.moves:[],
       last:shown.last,inCheck:!viewing&&inCheck,kingIdx:king,
-      ltHex:th[1],dkHex:th[2],
+      ltHex:th[1],dkHex:th[2],pieceStyle:style,
       tilt:Number(ls.get('amlq-ch-tilt',42))||42,
       yaw:Number(ls.get('amlq-ch-rot',0))||0
     });
@@ -40533,6 +40533,6 @@ if(!GATE)enterApp();
 </template>
 <script src="./js/sg-mrt.js?v=3" defer></script>
 <script src="./js/guitar-chords.js?v=2" defer></script>
-<script src="./js/chess-3d-view.js?v=2" defer></script>
+<script src="./js/chess-3d-view.js?v=3" defer></script>
 </body>
 </html>
