@@ -59,8 +59,182 @@
   const LN = Math.hypot(LIGHT[0], LIGHT[1], LIGHT[2]);
   const LX = LIGHT[0] / LN, LY = LIGHT[1] / LN, LZ = LIGHT[2] / LN;
 
-  const ANIME_W = { K: [255, 215, 120], Q: [255, 158, 205], R: [165, 216, 255], B: [196, 181, 253], N: [167, 243, 208], P: [255, 234, 242] };
-  const ANIME_B = { K: [244, 63, 94], Q: [192, 132, 252], R: [56, 189, 248], B: [129, 140, 248], N: [52, 211, 153], P: [110, 114, 245] };
+  const ANIME_PALETTE = {
+    w: {
+      K: { hair: '#ffd166', hair2: '#f4a261', dress: '#fff5f8', trim: '#f59e0b', eye: '#3b82f6', badge: 'K' },
+      Q: { hair: '#ff8fab', hair2: '#fb6f92', dress: '#fff0f6', trim: '#ec4899', eye: '#a855f7', badge: 'Q' },
+      R: { hair: '#7dd3fc', hair2: '#38bdf8', dress: '#f0f9ff', trim: '#0284c7', eye: '#0ea5e9', badge: 'R' },
+      B: { hair: '#c4b5fd', hair2: '#a78bfa', dress: '#f5f3ff', trim: '#7c3aed', eye: '#8b5cf6', badge: 'B' },
+      N: { hair: '#6ee7b7', hair2: '#34d399', dress: '#ecfdf5', trim: '#059669', eye: '#10b981', badge: 'N' },
+      P: { hair: '#fbcfe8', hair2: '#f472b6', dress: '#fff7fb', trim: '#f472b6', eye: '#ec4899', badge: 'P' }
+    },
+    b: {
+      K: { hair: '#fb7185', hair2: '#be123c', dress: '#2d1636', trim: '#f43f5e', eye: '#f43f5e', badge: 'K' },
+      Q: { hair: '#c084fc', hair2: '#7e22ce', dress: '#241438', trim: '#c084fc', eye: '#e879f9', badge: 'Q' },
+      R: { hair: '#38bdf8', hair2: '#0369a1', dress: '#16243d', trim: '#38bdf8', eye: '#22d3ee', badge: 'R' },
+      B: { hair: '#818cf8', hair2: '#4338ca', dress: '#1c1b3a', trim: '#818cf8', eye: '#a5b4fc', badge: 'B' },
+      N: { hair: '#2dd4bf', hair2: '#0f766e', dress: '#132a2e', trim: '#2dd4bf', eye: '#5eead4', badge: 'N' },
+      P: { hair: '#a5b4fc', hair2: '#4f46e5', dress: '#1e1b33', trim: '#818cf8', eye: '#c4b5fd', badge: 'P' }
+    }
+  };
+
+  const ANIME_SPRITES = {};
+  function getAnimeFigurine(pieceKey) {
+    if (ANIME_SPRITES[pieceKey]) return ANIME_SPRITES[pieceKey];
+    const side = pieceKey[0], type = pieceKey[1];
+    const pal = (ANIME_PALETTE[side] || ANIME_PALETTE.w)[type] || ANIME_PALETTE.w.P;
+    const isW = side === 'w';
+    const cv = document.createElement('canvas');
+    cv.width = 160; cv.height = 200;
+    const c = cv.getContext('2d');
+    const ink = isW ? '#3d1e3b' : '#f8e7ff';
+    const skin = '#ffe6d9';
+
+    c.lineJoin = 'round';
+    c.lineCap = 'round';
+
+    // Back flowing anime hair
+    c.fillStyle = pal.hair2;
+    c.strokeStyle = ink;
+    c.lineWidth = 3.2;
+    c.beginPath();
+    if (type === 'Q' || type === 'K') {
+      c.moveTo(46, 68); c.quadraticCurveTo(22, 118, 34, 168); c.lineTo(126, 168); c.quadraticCurveTo(138, 118, 114, 68);
+    } else if (type === 'N') {
+      // Dynamic twin-tail / ponytail
+      c.moveTo(48, 72); c.quadraticCurveTo(18, 102, 28, 146); c.quadraticCurveTo(50, 140, 56, 114);
+      c.lineTo(104, 114); c.quadraticCurveTo(110, 140, 132, 146); c.quadraticCurveTo(142, 102, 112, 72);
+    } else {
+      c.moveTo(46, 70); c.quadraticCurveTo(32, 115, 42, 148); c.lineTo(118, 148); c.quadraticCurveTo(128, 115, 114, 70);
+    }
+    c.closePath();
+    c.fill(); c.stroke();
+
+    // Cute anime dress / armor body
+    c.fillStyle = pal.dress;
+    c.beginPath();
+    c.moveTo(64, 118); c.lineTo(96, 118);
+    c.quadraticCurveTo(118, 146, 120, 176);
+    c.quadraticCurveTo(80, 186, 40, 176);
+    c.quadraticCurveTo(42, 146, 64, 118);
+    c.closePath();
+    c.fill(); c.stroke();
+
+    // Dress trim & ribbon bow
+    c.fillStyle = pal.trim;
+    c.beginPath();
+    c.moveTo(46, 164); c.quadraticCurveTo(80, 174, 114, 164); c.lineTo(118, 174); c.quadraticCurveTo(80, 184, 42, 174); c.closePath();
+    c.fill();
+    // Center bow on chest
+    c.beginPath();
+    c.moveTo(80, 126); c.lineTo(66, 120); c.lineTo(66, 134); c.closePath();
+    c.moveTo(80, 126); c.lineTo(94, 120); c.lineTo(94, 134); c.closePath();
+    c.fill(); c.stroke();
+
+    // Role weapon / prop on side
+    c.strokeStyle = pal.trim;
+    c.lineWidth = 4;
+    if (type === 'K' || type === 'B') {
+      c.beginPath(); c.moveTo(126, 64); c.lineTo(120, 172); c.stroke();
+      c.fillStyle = '#fde047'; c.strokeStyle = ink; c.lineWidth = 2.4;
+      c.beginPath(); c.arc(126, 58, 10, 0, Math.PI * 2); c.fill(); c.stroke();
+    } else if (type === 'N') {
+      // Knight lance
+      c.beginPath(); c.moveTo(128, 44); c.lineTo(118, 172); c.stroke();
+      c.fillStyle = '#e2e8f0'; c.strokeStyle = ink; c.lineWidth = 2.4;
+      c.beginPath(); c.moveTo(128, 30); c.lineTo(136, 56); c.lineTo(120, 56); c.closePath(); c.fill(); c.stroke();
+    } else if (type === 'R') {
+      // Shield
+      c.fillStyle = pal.trim; c.strokeStyle = ink; c.lineWidth = 2.6;
+      c.beginPath(); c.roundRect(106, 118, 28, 36, 8); c.fill(); c.stroke();
+    } else if (type === 'P') {
+      // Cute star wand/sword
+      c.beginPath(); c.moveTo(122, 100); c.lineTo(118, 166); c.stroke();
+    }
+
+    // Head (chibi anime proportion)
+    c.fillStyle = skin;
+    c.strokeStyle = ink;
+    c.lineWidth = 3.2;
+    c.beginPath();
+    c.ellipse(80, 82, 34, 32, 0, 0, Math.PI * 2);
+    c.fill(); c.stroke();
+
+    // Rosy anime cheeks
+    c.fillStyle = 'rgba(255,118,158,.42)';
+    c.beginPath(); c.ellipse(58, 92, 6.5, 3.8, 0, 0, Math.PI * 2); c.fill();
+    c.beginPath(); c.ellipse(102, 92, 6.5, 3.8, 0, 0, Math.PI * 2); c.fill();
+
+    // Big expressive sparkling anime eyes
+    for (const ex of [66, 94]) {
+      c.fillStyle = '#1f1229';
+      c.beginPath(); c.ellipse(ex, 82, 6.8, 8.8, 0, 0, Math.PI * 2); c.fill();
+      c.fillStyle = pal.eye;
+      c.beginPath(); c.ellipse(ex, 84, 5.2, 6.2, 0, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#ffffff';
+      c.beginPath(); c.arc(ex - 2.2, 79, 2.7, 0, Math.PI * 2); c.fill();
+      c.beginPath(); c.arc(ex + 2.2, 86, 1.4, 0, Math.PI * 2); c.fill();
+    }
+    // Cute smile
+    c.strokeStyle = '#9d4edd';
+    c.lineWidth = 2.2;
+    c.beginPath(); c.arc(80, 93, 4.5, 0.15 * Math.PI, 0.85 * Math.PI); c.stroke();
+
+    // Front anime bangs & side locks
+    c.fillStyle = pal.hair;
+    c.strokeStyle = ink;
+    c.lineWidth = 3;
+    c.beginPath();
+    c.moveTo(44, 78);
+    c.quadraticCurveTo(44, 42, 80, 42);
+    c.quadraticCurveTo(116, 42, 116, 78);
+    c.lineTo(106, 68); c.lineTo(96, 77); c.lineTo(84, 65); c.lineTo(74, 76); c.lineTo(62, 66); c.lineTo(52, 76);
+    c.closePath();
+    c.fill(); c.stroke();
+
+    // Headgear / Crown / Hat by chess role!
+    c.fillStyle = type === 'K' ? '#fbbf24' : pal.trim;
+    c.strokeStyle = ink;
+    c.lineWidth = 2.6;
+    if (type === 'K') {
+      // Royal Crown + Cross
+      c.beginPath();
+      c.moveTo(56, 46); c.lineTo(52, 24); c.lineTo(68, 34); c.lineTo(80, 16); c.lineTo(92, 34); c.lineTo(108, 24); c.lineTo(104, 46); c.closePath();
+      c.fill(); c.stroke();
+    } else if (type === 'Q') {
+      // Tiara with star gem
+      c.beginPath();
+      c.moveTo(58, 46); c.lineTo(66, 26); c.lineTo(80, 36); c.lineTo(94, 26); c.lineTo(102, 46); c.closePath();
+      c.fill(); c.stroke();
+      c.fillStyle = '#fde047';
+      c.beginPath(); c.arc(80, 22, 5.5, 0, Math.PI * 2); c.fill(); c.stroke();
+    } else if (type === 'B') {
+      // Cute pointed mage hat
+      c.beginPath();
+      c.moveTo(44, 48); c.quadraticCurveTo(80, 42, 116, 48); c.lineTo(94, 38); c.lineTo(82, 12); c.lineTo(64, 38); c.closePath();
+      c.fill(); c.stroke();
+    } else if (type === 'R') {
+      // Castle-battlement headband
+      c.beginPath();
+      c.rect(58, 30, 10, 14); c.rect(75, 28, 10, 16); c.rect(92, 30, 10, 14);
+      c.fill(); c.stroke();
+    } else if (type === 'N') {
+      // Cute winged knight ears/plume
+      c.beginPath();
+      c.moveTo(54, 46); c.lineTo(42, 24); c.lineTo(66, 38); c.closePath();
+      c.moveTo(106, 46); c.lineTo(118, 24); c.lineTo(94, 38); c.closePath();
+      c.fill(); c.stroke();
+    } else {
+      // Cute hair bow for Pawn
+      c.beginPath();
+      c.moveTo(80, 42); c.lineTo(62, 30); c.lineTo(66, 46); c.closePath();
+      c.moveTo(80, 42); c.lineTo(98, 30); c.lineTo(94, 46); c.closePath();
+      c.fill(); c.stroke();
+    }
+
+    ANIME_SPRITES[pieceKey] = cv;
+    return cv;
+  }
 
   function hexToRgb(hex) {
     const h = String(hex || '#999999').replace('#', '');
@@ -249,21 +423,41 @@
 
       const isW = p.piece[0] === 'w';
       const type = p.piece[1];
-      const baseRgb = isAnime
-        ? (isW ? (ANIME_W[type] || ANIME_W.P) : (ANIME_B[type] || ANIME_B.P))
-        : (isW ? [246, 238, 224] : [78, 72, 98]);
+
+      if (isAnime) {
+        // 3D Glowing Pedestal Base
+        const pal = (ANIME_PALETTE[isW ? 'w' : 'b'] || ANIME_PALETTE.w)[type] || ANIME_PALETTE.w.P;
+        ringPts(p.wx, p.wz, 0.37, 0.03 + p.lift, 14);
+        ctx.fillStyle = isW ? '#fff0f6' : '#231433';
+        ctx.fill();
+        ctx.strokeStyle = sel === p.idx ? '#60a5fa' : pal.trim;
+        ctx.lineWidth = sel === p.idx ? 2.6 : 2;
+        ctx.stroke();
+
+        // Project upright 3D standee position & perspective-scaled height
+        const basePt = cam.project(p.wx, 0.04 + p.lift, p.wz);
+        const hScale = type === 'K' ? 1.56 : type === 'Q' ? 1.48 : type === 'P' ? 1.18 : 1.36;
+        const topPt = cam.project(p.wx, hScale + p.lift, p.wz);
+        const sprH = Math.max(28, Math.abs(basePt[1] - topPt[1]) * 1.18);
+        const sprW = sprH * 0.8;
+        const sprite = getAnimeFigurine(p.piece);
+        ctx.drawImage(sprite, basePt[0] - sprW * 0.5, basePt[1] - sprH + sprH * 0.06, sprW, sprH);
+
+        // Crisp mini role badge on front of pedestal so piece type is unmistakable
+        ctx.font = '800 9.5px system-ui,sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = isW ? '#3d1e3b' : '#ffffff';
+        ctx.fillText(pal.badge, basePt[0], basePt[1] + 2);
+        continue;
+      }
+
+      const baseRgb = isW ? [246, 238, 224] : [78, 72, 98];
 
       if (sel === p.idx) {
         ringPts(p.wx, p.wz, 0.42, 0.016, 12);
         ctx.strokeStyle = 'rgba(96,165,250,.92)';
         ctx.lineWidth = 2.2;
-        ctx.stroke();
-      } else if (isAnime && (type === 'K' || type === 'Q')) {
-        ringPts(p.wx, p.wz, 0.43, 0.016, 12);
-        ctx.fillStyle = isW ? 'rgba(255,205,110,.26)' : 'rgba(244,63,94,.26)';
-        ctx.fill();
-        ctx.strokeStyle = isW ? 'rgba(255,220,140,.75)' : 'rgba(244,114,182,.75)';
-        ctx.lineWidth = 1.4;
         ctx.stroke();
       }
 
