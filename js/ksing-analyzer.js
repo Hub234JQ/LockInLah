@@ -716,11 +716,10 @@
     const body = document.getElementById('ana-body');
     if (ANA_TAB === 'music') {
       window.ksingAnalyzerMount(body);
+    } else if (typeof window.videoAnalyzerMount === 'function') {
+      window.videoAnalyzerMount(body);
     } else {
-      body.innerHTML = `<section class="card" style="padding:24px;text-align:center;display:grid;gap:8px;justify-items:center">
-        <h3 style="margin:0">Video Scanner</h3>
-        <p class="mut" style="margin:0;max-width:460px;font-size:13.5px">Ready for Anime &amp; Video source scanning (embed checks, episode availability, and CSV export). Tell me which video sources or catalog you want to analyze here next!</p>
-      </section>`;
+      body.innerHTML = `<section class="card" style="padding:20px;text-align:center"><p class="mut" style="margin:0">Loading Video Scanner…</p></section>`;
     }
   };
 })();
