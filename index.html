@@ -25149,13 +25149,16 @@ function ovMatchesKind(e,kf){
 function ovIsDone(e){
   if(!e)return false;
   if(e.done===true)return true;
-  if(e.done===false)return false;
   if(!TT.autoDone)return false;
   const n=ovIn(e.date);
-  if(n<0)return true;
-  if(n===0){
+  let passed=false,endMs=0;
+  if(n<0){
+    passed=true;
+    const d=ovDay(e.date);d.setHours(23,59,59,999);endMs=d.getTime();
+  }else if(n===0){
     const isOnline=e.tProctor==='non-proctored'||/\b(non[-\s]?proctor(?:ed)?|online\s+(?:test|quiz|exam))\b/i.test(String(e.title||'')+' '+String(e.desc||''));
-    const isF2F=(e.kind==='test'&&!isOnline)||e.kind==='presentation'||e.kind==='lab';
+    const looksTest=/\b(re-?test|test|quiz|exam)\b/i.test(String(e.title||''));
+    const isF2F=((e.kind==='test'||looksTest)&&!isOnline)||e.kind==='presentation'||e.kind==='lab';
     if(isF2F){
       const now=new Date(),nowMins=now.getHours()*60+now.getMinutes();
       let endMins=18*60;
@@ -25164,10 +25167,15 @@ function ovIsDone(e){
         const span=cls&&typeof ovParseMins==='function'?ovParseMins(cls.time):null;
         if(span&&Number.isFinite(span.e))endMins=span.e;
       }catch{}
-      if(nowMins>=endMins)return true;
+      if(nowMins>=endMins){
+        passed=true;
+        const d=ovDay(e.date);d.setHours(Math.floor(endMins/60),endMins%60,0,0);endMs=d.getTime();
+      }
     }
   }
-  return false;
+  if(!passed)return false;
+  if(e.done===false&&e.reopenedAt&&e.reopenedAt>=endMs)return false;
+  return true;
 }
 const OV_KINDS={test:'Test',deadline:'Project deadline',presentation:'Presentation / Project',lab:'Lab / practical',hbl:'HBL (no class)',other:'Other'};
 const OV_TEST_PROCTOR={'':'— Any',proctored:'Proctored (F2F)','non-proctored':'Non-proctored (Online)'};
@@ -26648,7 +26656,7 @@ function ovDetailPage(id,pid,from){
     if(act==='close')ovCloseDetailModal();
     else if(act==='done'){
       const nextDone=!ovIsDone(e);
-      ovSaveProj(usePid,ovLoadProj(usePid).map(x=>x.id===useId?{...x,done:nextDone}:x));
+      ovSaveProj(usePid,ovLoadProj(usePid).map(x=>x.id===useId?{...x,done:nextDone,reopenedAt:nextDone?0:Date.now()}:x));
       {const y=scrollY;if(VIEW==='timetable')timetablePage();else if(VIEW==='overview')overviewPage();scrollTo({top:y,behavior:'instant'})}
       ovDetailPage(useId,usePid);
     }
@@ -35995,7 +36003,7 @@ else if(action==='helper-copy-cmd'){navigator.clipboard?.writeText(`"${MUSIC_HEL
   else if(a==='ov-pending'){OV.pending=!OV.pending;ls.set('amlq-ov-pending',OV.pending);if(VIEW==='timetable')timetablePage();else overviewPage()}
   else if(a==='ov-open-det'){ovDetailPage(b.dataset.v,b.dataset.pid||(tkPid()||'aml'),VIEW)}
   else if(a==='ov-quick-done'){const pid=b.dataset.pid||(tkPid()||'aml'),id=b.dataset.v,ev=ovLoadProj(pid).find(x=>x.id===id);if(!ev)return;const toDone=!ovIsDone(ev);
-    const run=()=>{const y=scrollY;ovSaveProj(pid,ovLoadProj(pid).map(x=>x.id===id?{...x,done:toDone}:x));if(VIEW==='timetable')timetablePage();else overviewPage();scrollTo({top:y,behavior:'instant'})};
+    const run=()=>{const y=scrollY;ovSaveProj(pid,ovLoadProj(pid).map(x=>x.id===id?{...x,done:toDone,reopenedAt:toDone?0:Date.now()}:x));if(VIEW==='timetable')timetablePage();else overviewPage();scrollTo({top:y,behavior:'instant'})};
     if(toDone)showModal('Mark as complete?',`“${esc(ev.title)}” will be marked done${OV.pending?' and hidden while Pending is on':''}. You can undo it later.`,'Mark complete',run);else run()}
   else if(a==='ov-det-back'){if(OV_DET.from==='timetable')timetablePage();else overviewPage();window.scrollTo(0,0)}
   else if(a==='ov-det-edit'){
