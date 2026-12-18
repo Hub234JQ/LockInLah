@@ -575,7 +575,7 @@
 
   window.tcgPage = function tcgPage() {
     ensureStyle();
-    if (typeof VIEW !== 'undefined') window.VIEW = 'tcg';
+    if (typeof setAppView === 'function') setAppView('tcg'); else if (typeof VIEW !== 'undefined') VIEW = 'tcg';
     const root = document.getElementById('app');
     if (!root) return;
 

@@ -246,7 +246,7 @@
 
   window.chess4dPage = function chess4dPage() {
     ensureStyle();
-    if (typeof VIEW !== 'undefined') window.VIEW = 'chess4d';
+    if (typeof setAppView === 'function') setAppView('chess4d'); else if (typeof VIEW !== 'undefined') VIEW = 'chess4d';
     const root = document.getElementById('app');
     if (!root) return;
 

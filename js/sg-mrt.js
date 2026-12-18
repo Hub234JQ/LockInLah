@@ -314,7 +314,7 @@
   }
 
   window.mrtPage = function mrtPage() {
-    if (typeof VIEW !== 'undefined') window.VIEW = 'mrt';
+    if (typeof setAppView === 'function') setAppView('mrt'); else if (typeof VIEW !== 'undefined') VIEW = 'mrt';
     const root = document.getElementById('app');
     if (!root) return;
 

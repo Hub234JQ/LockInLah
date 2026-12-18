@@ -314,7 +314,7 @@
 
   window.langPage = function langPage() {
     ensureStyle();
-    if (typeof VIEW !== 'undefined') window.VIEW = 'lang';
+    if (typeof setAppView === 'function') setAppView('lang'); else if (typeof VIEW !== 'undefined') VIEW = 'lang';
     const root = document.getElementById('app');
     if (!root) return;
 

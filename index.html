@@ -25124,7 +25124,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=208; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=209; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-18-v4.5';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -36028,6 +36028,7 @@ function ensureContextualBackBtn(){
     hd.prepend(btn);
   }
 }
+window.setAppView=v=>{VIEW=v};
 function updateAppView(){
   if(VIEW!==PREV_VIEW_FOR_BACK){
     if(LAST_NAV_VIA_SIDEBAR){document.body.classList.add('from-sidebar');LAST_NAV_VIA_SIDEBAR=false}
@@ -36920,12 +36921,12 @@ function openNavPage(page){
   else if(page==='anime-watch'){animeWatchPage();window.scrollTo(0,0)}
   else if(page==='anime-play'){guessAction('guess-mode',{dataset:{v:'scene'}});window.scrollTo(0,0)}
   else if(page==='chess'){chessPage();window.scrollTo(0,0);chAiTurn()}
-  else if(page==='chess3d'&&typeof chess3dPage==='function'){chess3dPage();window.scrollTo(0,0)}
-  else if(page==='chess4d'&&typeof chess4dPage==='function'){chess4dPage();window.scrollTo(0,0)}
-  else if(page==='tcg'&&typeof tcgPage==='function'){tcgPage();window.scrollTo(0,0)}
-  else if(page==='lang'&&typeof langPage==='function'){langPage();window.scrollTo(0,0)}
-  else if(page==='guitar'&&typeof guitarPage==='function'){guitarPage();window.scrollTo(0,0)}
-  else if(page==='mrt'&&typeof mrtPage==='function'){mrtPage();window.scrollTo(0,0)}
+  else if(page==='chess3d'&&typeof chess3dPage==='function'){VIEW='chess3d';chess3dPage();window.scrollTo(0,0)}
+  else if(page==='chess4d'&&typeof chess4dPage==='function'){VIEW='chess4d';chess4dPage();window.scrollTo(0,0)}
+  else if(page==='tcg'&&typeof tcgPage==='function'){VIEW='tcg';tcgPage();window.scrollTo(0,0)}
+  else if(page==='lang'&&typeof langPage==='function'){VIEW='lang';langPage();window.scrollTo(0,0)}
+  else if(page==='guitar'&&typeof guitarPage==='function'){VIEW='guitar';guitarPage();window.scrollTo(0,0)}
+  else if(page==='mrt'&&typeof mrtPage==='function'){VIEW='mrt';mrtPage();window.scrollTo(0,0)}
   else if(page==='puzzles'){arcOpen(arcPuzLast())}
   else if(page==='karaoke'){arcOpen('karaoke')}
   else if(page==='rhythm'){arcOpen('rhythm')}
@@ -37119,12 +37120,12 @@ else if(action==='helper-copy-cmd'){navigator.clipboard?.writeText(`"${MUSIC_HEL
   else if(a==='entertainment'){entertainmentPage();window.scrollTo(0,0)}
   else if(a==='manga'){mangaPage();window.scrollTo(0,0)}
   else if(a==='anime-watch'){animeWatchPage();window.scrollTo(0,0)}
-  else if(a==='mrt'){if(typeof mrtPage==='function'){mrtPage();window.scrollTo(0,0)}}
-  else if(a==='guitar'){if(typeof guitarPage==='function'){guitarPage();window.scrollTo(0,0)}}
-  else if(a==='lang'){if(typeof langPage==='function'){langPage();window.scrollTo(0,0)}}
-  else if(a==='tcg'){if(typeof tcgPage==='function'){tcgPage();window.scrollTo(0,0)}}
-  else if(a==='chess4d'){if(typeof chess4dPage==='function'){chess4dPage();window.scrollTo(0,0)}}
-  else if(a==='chess3d'){if(typeof chess3dPage==='function'){chess3dPage();window.scrollTo(0,0)}}
+  else if(a==='mrt'){if(typeof mrtPage==='function'){if(PAGE_CUR&&PAGE_TRAIL[PAGE_TRAIL.length-1]!==PAGE_CUR)PAGE_TRAIL.push(PAGE_CUR);PAGE_CUR='mrtPage';VIEW='mrt';mrtPage();window.scrollTo(0,0)}}
+  else if(a==='guitar'){if(typeof guitarPage==='function'){if(PAGE_CUR&&PAGE_TRAIL[PAGE_TRAIL.length-1]!==PAGE_CUR)PAGE_TRAIL.push(PAGE_CUR);PAGE_CUR='guitarPage';VIEW='guitar';guitarPage();window.scrollTo(0,0)}}
+  else if(a==='lang'){if(typeof langPage==='function'){if(PAGE_CUR&&PAGE_TRAIL[PAGE_TRAIL.length-1]!==PAGE_CUR)PAGE_TRAIL.push(PAGE_CUR);PAGE_CUR='langPage';VIEW='lang';langPage();window.scrollTo(0,0)}}
+  else if(a==='tcg'){if(typeof tcgPage==='function'){if(PAGE_CUR&&PAGE_TRAIL[PAGE_TRAIL.length-1]!==PAGE_CUR)PAGE_TRAIL.push(PAGE_CUR);PAGE_CUR='tcgPage';VIEW='tcg';tcgPage();window.scrollTo(0,0)}}
+  else if(a==='chess4d'){if(typeof chess4dPage==='function'){if(PAGE_CUR&&PAGE_TRAIL[PAGE_TRAIL.length-1]!==PAGE_CUR)PAGE_TRAIL.push(PAGE_CUR);PAGE_CUR='chess4dPage';VIEW='chess4d';chess4dPage();window.scrollTo(0,0)}}
+  else if(a==='chess3d'){if(typeof chess3dPage==='function'){if(PAGE_CUR&&PAGE_TRAIL[PAGE_TRAIL.length-1]!==PAGE_CUR)PAGE_TRAIL.push(PAGE_CUR);PAGE_CUR='chess3dPage';VIEW='chess3d';chess3dPage();window.scrollTo(0,0)}}
   else if(a==='games'||a==='chess'||a.startsWith('ch-')){chessAction(a,b)}
   else if(a==='tracker-open'){trackerPage();window.scrollTo(0,0)}
   else if(a==='timetable-open'){if(VIEW==='overview'&&OV.allProjs)TT.proj='all';timetablePage();window.scrollTo(0,0)}
@@ -40714,11 +40715,11 @@ if(!GATE)enterApp();
       <p>For a privacy question or help deleting remaining data, sign in and use <strong>Help → Feedback</strong>. If you cannot sign in, use the <a href="https://github.com/Hub234JQ/LockInLah/issues">public GitHub issue tracker</a> to ask how to contact the maintainer privately. Keep personal information, API keys and student records out of public issues.</p>
     </article>
 </template>
-<script src="./js/sg-mrt.js?v=4" defer></script>
-<script src="./js/guitar-chords.js?v=2" defer></script>
+<script src="./js/sg-mrt.js?v=5" defer></script>
+<script src="./js/guitar-chords.js?v=3" defer></script>
 <script src="./js/chess-3d-view.js?v=3" defer></script>
-<script src="./js/lang-learn.js?v=1" defer></script>
-<script src="./js/poke-tcg.js?v=2" defer></script>
-<script src="./js/chess-4d.js?v=1" defer></script>
+<script src="./js/lang-learn.js?v=2" defer></script>
+<script src="./js/poke-tcg.js?v=3" defer></script>
+<script src="./js/chess-4d.js?v=2" defer></script>
 </body>
 </html>

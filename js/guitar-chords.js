@@ -199,7 +199,7 @@
   }
 
   window.guitarPage = function guitarPage() {
-    if (typeof VIEW !== 'undefined') window.VIEW = 'guitar';
+    if (typeof setAppView === 'function') setAppView('guitar'); else if (typeof VIEW !== 'undefined') VIEW = 'guitar';
     const root = document.getElementById('app');
     if (!root) return;
 
