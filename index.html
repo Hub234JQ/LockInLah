@@ -9102,7 +9102,7 @@ async function chGuestJoin(){
 /* Games hub: add new games to GAMES and they show up here */
 /* ---------- Arcade: Sudoku, Mines and Block Drop. Played on this device; best scores are kept here. ---------- */
 const ARC_BEST='amlq-arcade-best';
-const ARC_GAMES={sudoku:{name:'Sudoku',icon:'pencil',desc:'Fill the 9×9 grid so every row, column and box has 1 to 9. Three levels.'},mines:{name:'Mines',icon:'flag',desc:'Open every safe square without hitting a mine. A number tells how many mines touch it.'},blocks:{name:'Block Drop',icon:'gamepad',desc:'Turn and drop the falling blocks. Fill a whole row to clear it.'},karaoke:{name:'K Sing',icon:'music',desc:'Pick a song and sing along with English lyrics, a pitch guide, and phone mic.'},rhythm:{name:'Anime Rhythm',icon:'zap',desc:'4-lane anime beat tapper. Tap falling notes to any anime song.'}};
+const ARC_GAMES={sudoku:{name:'Sudoku',icon:'pencil',desc:'Fill the 9×9 grid so every row, column and box has 1 to 9. Three levels.'},mines:{name:'Mines',icon:'flag',desc:'Open every safe square without hitting a mine. A number tells how many mines touch it.'},blocks:{name:'Block Drop',icon:'gamepad',desc:'Turn and drop the falling blocks. Fill a whole row to clear it.'},karaoke:{name:'K Sing',icon:'music',desc:'Pick a song and sing along with English lyrics, a pitch guide, and phone mic.'},rhythm:{name:'Anime Rhythm',icon:'zap',desc:'4-lane anime beat tapper. Tap falling notes to any anime song.'},analyzer:{name:'Top 100 Analyzer',icon:'search',desc:'Test Top 100 songs (2020–2026) for full YouTube video and synced lyrics.'}};
 const ARC={game:'',tick:null};
 const arcBest=()=>{const b=ls.get(ARC_BEST,{});return b&&typeof b==='object'?b:{}};
 function arcSaveBest(key,val,lower){const b=arcBest(),old=b[key],better=!Number.isFinite(old)||(lower?val<old:val>old);if(better){b[key]=val;ls.set(ARC_BEST,b)}return better}
@@ -9114,21 +9114,22 @@ const arcPuzLast=()=>{const g=ls.get(ARC_LAST,'');return ARC_PUZ.includes(g)?g:'
 function arcOpen(game){if(!ARC_GAMES[game])return;if(ARC.game==='blocks'&&game!=='blocks'&&BD&&!BD.over)BD.paused=true;if(ARC.game==='rhythm'&&game!=='rhythm')rhStop();if(ARC.game==='karaoke'&&game!=='karaoke'){kkStop();kkStopWarmup()}ARC.game=game;arcPage();window.scrollTo(0,0)}
 function arcPage(){
   VIEW='arcade';const g=ARC.game,back='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-  const puz=ARC_PUZ.includes(g),mus=['karaoke','rhythm'].includes(g);if(puz)ls.set(ARC_LAST,g);
+  const puz=ARC_PUZ.includes(g),mus=['karaoke','rhythm','analyzer'].includes(g);if(puz)ls.set(ARC_LAST,g);
   const tabs=puz
     ?`<div class="set-tabs" role="tablist" aria-label="Puzzle">${Object.entries(ARC_GAMES).filter(([k])=>ARC_PUZ.includes(k)).map(([k,x])=>`<button class="chip${k===g?' on':''}" role="tab" aria-selected="${k===g}" data-arc="open" data-v="${k}">${ic(x.icon)}${x.name}</button>`).join('')}</div>`
     :mus
-    ?`<div class="set-tabs" role="tablist" aria-label="Anime Music">${[['karaoke','music','K Sing'],['rhythm','zap','Rhythm']].map(([k,i,l])=>`<button class="chip${k===g?' on':''}" role="tab" aria-selected="${k===g}" data-arc="open" data-v="${k}">${ic(i)}${l}</button>`).join('')}</div>`
+    ?`<div class="set-tabs" role="tablist" aria-label="Anime Music">${[['karaoke','music','K Sing'],['rhythm','zap','Rhythm'],['analyzer','search','Top 100 Check']].map(([k,i,l])=>`<button class="chip${k===g?' on':''}" role="tab" aria-selected="${k===g}" data-arc="open" data-v="${k}">${ic(i)}${l}</button>`).join('')}</div>`
     :'';
   const singing=g==='karaoke'&&(KK.run||KK.result?.complete);
   const backAction=singing?'data-arc="kk-stop"':'data-a="games"';
   const backLabel=singing?'Stop playback and return to songs':'Back';
-  const body=g==='sudoku'?suHTML():g==='mines'?miHTML():g==='karaoke'?kkHTML():g==='rhythm'?rhHTML():bdHTML();
-  app.innerHTML=`<div class="dashboard-head"><div class="row" style="align-items:center;gap:12px;flex-wrap:nowrap"><button class="backbtn" ${backAction} title="${backLabel}" aria-label="${backLabel}">${back}</button><h2>${puz?ic('puzzle')+' Puzzles':mus?ic('music')+' Anime Music':ic(ARC_GAMES[g].icon)+' '+ARC_GAMES[g].name}</h2></div></div>${tabs}<div class="gap"></div><section class="zone">${body}</section>`;
+  const body=g==='sudoku'?suHTML():g==='mines'?miHTML():g==='karaoke'?kkHTML():g==='rhythm'?rhHTML():g==='analyzer'?'<div id="ka-host"></div>':bdHTML();
+  app.innerHTML=`<div class="dashboard-head"><div class="row" style="align-items:center;gap:12px;flex-wrap:nowrap"><button class="backbtn" ${backAction} title="${backLabel}" aria-label="${backLabel}">${back}</button><h2>${puz?ic('puzzle')+' Puzzles':mus?ic('music')+' K Sing':ic(ARC_GAMES[g].icon)+' '+ARC_GAMES[g].name}</h2></div></div>${tabs}<div class="gap"></div><section class="zone">${body}</section>`;
   clearInterval(ARC.tick);ARC.tick=setInterval(arcTickDraw,500);
   if(g==='blocks')bdMount();
   if(g==='karaoke')kkMountSample();
   if(g==='rhythm')rhMount();
+  if(g==='analyzer'&&typeof ksingAnalyzerMount==='function')ksingAnalyzerMount(document.getElementById('ka-host'));
 }
 function arcTickDraw(){
   if(VIEW!=='arcade'){clearInterval(ARC.tick);ARC.tick=null;if(BD&&!BD.over)BD.paused=true;rhStop();return}
@@ -25314,7 +25315,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=226; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=227; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-18-v4.5';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -36256,8 +36257,7 @@ function currentTrailKey(){
   if(!VIEW||VIEW==='boot'||VIEW==='gate'||VIEW==='mic-remote')return '';
   if(VIEW==='entertainment')return 'fun-folder:'+(typeof FUN_CUR_FOLDER==='string'&&FUN_CUR_FOLDER?FUN_CUR_FOLDER:'entertainment');
   if(VIEW==='arcade'&&typeof ARC!=='undefined'&&ARC?.game){
-    if(ARC.game==='karaoke')return 'karaoke';
-    if(ARC.game==='rhythm')return 'rhythm';
+    if(ARC.game==='karaoke'||ARC.game==='rhythm'||ARC.game==='analyzer')return 'karaoke';
     return 'puzzles';
   }
   return VIEW;
@@ -40973,5 +40973,6 @@ if(!GATE)enterApp();
 <script src="./js/lang-learn.js?v=2" defer></script>
 <script src="./js/poke-tcg.js?v=4" defer></script>
 <script src="./js/chess-4d.js?v=3" defer></script>
+<script src="./js/ksing-analyzer.js?v=1" defer></script>
 </body>
 </html>
