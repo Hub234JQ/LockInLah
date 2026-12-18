@@ -434,9 +434,21 @@
           ? '<span class="tag" style="font-size:11px;border-color:#fbbf24;color:#fbbf24">⚠ Partial</span>'
           : '<span class="tag" style="font-size:11px;border-color:#ef4444;color:#f87171">✕ Issue</span>';
 
-    const subTabs = `<div class="chips" style="margin-bottom:2px">
-      <button type="button" class="chip${STATE.view === 'scanner' ? ' on' : ''}" data-ka-view="scanner">Live Scanner (${list.length})</button>
-      <button type="button" class="chip${STATE.view === 'history' ? ' on' : ''}" data-ka-view="history">Saved Scans (${SCANS.length})</button>
+    const subTabs = `<div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+      <div class="chips">
+        <button type="button" class="chip${STATE.view === 'scanner' ? ' on' : ''}" data-ka-view="scanner">Scanner (${list.length})</button>
+        <button type="button" class="chip${STATE.view === 'history' ? ' on' : ''}" data-ka-view="history">Saved Scans (${SCANS.length})</button>
+      </div>
+      ${STATE.view === 'scanner' ? `<div class="row" style="gap:6px;align-items:center;flex-wrap:wrap">
+        ${STATE.scanning
+          ? `<button type="button" class="btn alt" id="ka-stop" style="min-height:34px;padding:4px 12px;font-size:12.5px">⏹ Stop (${STATE.doneCount}/${STATE.totalCount})</button>`
+          : `<button type="button" class="btn" id="ka-scan-flt" style="min-height:34px;padding:4px 14px;font-size:12.5px">▶ Scan (${filtered.length})</button>
+             <button type="button" class="btn alt" id="ka-load-more" style="min-height:34px;padding:4px 12px;font-size:12.5px"${STATE.loadingNew ? ' disabled' : ''}>${STATE.loadingNew ? 'Loading…' : '+ New Songs'}</button>
+             <details class="xio"><summary class="chip ov-ic" title="More actions" aria-label="More actions" style="min-height:34px">⋯</summary><div class="pf-menu" role="menu">
+               <button role="menuitem" id="ka-scan-new">Scan Unchecked (${counts.unchecked})</button>
+               <button role="menuitem" id="ka-dl-csv"${checked ? '' : ' disabled'}>Export All as CSV</button>
+             </div></details>`}
+      </div>` : ''}
     </div>`;
 
     if (STATE.view === 'history') {
@@ -446,7 +458,7 @@
           <div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
             <div>
               <h3 style="margin:0 0 2px">Saved Scan Reports (${SCANS.length})</h3>
-              <p class="mut" style="margin:0;font-size:12.5px">Every scan run is stored here automatically. Export any run to CSV or JSON to review or fix issues.</p>
+              <p class="mut" style="margin:0;font-size:12.5px">Every scan run is stored here automatically. Export any run to CSV to review or fix issues.</p>
             </div>
             ${SCANS.length ? `<button type="button" class="btn alt" id="ka-clear-scans" style="min-height:32px;padding:4px 10px;font-size:12px">Clear All</button>` : ''}
           </div>
@@ -461,7 +473,6 @@
                 </div>
                 <div class="row" style="gap:6px;flex-wrap:wrap">
                   <button type="button" class="btn" data-ka-sc-csv="${sc.id}" style="min-height:30px;padding:3px 10px;font-size:12px">Export CSV</button>
-                  <button type="button" class="btn alt" data-ka-sc-json="${sc.id}" style="min-height:30px;padding:3px 10px;font-size:12px">Export JSON</button>
                   <button type="button" class="chip" data-ka-sc-del="${sc.id}" style="min-height:30px;padding:3px 9px;font-size:12px" title="Delete scan">✕</button>
                 </div>
               </div>
@@ -491,62 +502,55 @@
       return;
     }
 
-    el.innerHTML = `<div style="display:grid;gap:14px">
+    el.innerHTML = `<div style="display:grid;gap:12px">
       ${subTabs}
-      <div class="card" style="padding:14px;display:grid;gap:12px">
-        <div class="row" style="justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
-          <div>
-            <h3 style="margin:0 0 3px">Top Songs Analyzer (${list.length} songs · 2020–2026)</h3>
-            <p class="mut" style="margin:0;font-size:12.5px">Live-tests YouTube embeddability + LRCLIB synced lyrics + exact duration match. Each scan saves to Saved Scans.</p>
-          </div>
-          <div class="row" style="gap:8px;flex-wrap:wrap">
-            ${STATE.scanning
-              ? `<button type="button" class="btn alt" id="ka-stop">⏹ Stop (${STATE.doneCount}/${STATE.totalCount})</button>`
-              : `<button type="button" class="btn" id="ka-scan-flt">▶ Scan Shown (${filtered.length})</button>
-                 <button type="button" class="btn alt" id="ka-scan-new">Scan Unchecked (${counts.unchecked})</button>
-                 <button type="button" class="btn alt" id="ka-load-more"${STATE.loadingNew ? ' disabled' : ''}>${STATE.loadingNew ? 'Loading…' : '+ Load New Songs'}</button>
-                 <button type="button" class="btn alt" id="ka-dl-csv"${checked ? '' : ' disabled'}>CSV</button>
-                 <button type="button" class="btn alt" id="ka-dl-json"${checked ? '' : ' disabled'}>JSON</button>`}
-          </div>
-        </div>
-        ${STATE.newMsg ? `<p class="mut" style="margin:0;font-size:12.5px;color:var(--co)">${esc(STATE.newMsg)}</p>` : ''}
+      ${STATE.newMsg ? `<p class="mut" style="margin:0;font-size:12.5px;color:var(--co)">${esc(STATE.newMsg)}</p>` : ''}
 
-        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(115px,1fr));gap:8px">
-          <div style="padding:10px 12px;border-radius:11px;background:var(--bg);border:1px solid var(--line)"><div class="mut" style="font-size:11px">Checked</div><b style="font-size:18px">${checked}/${list.length}</b></div>
-          <div style="padding:10px 12px;border-radius:11px;background:var(--bg);border:1px solid color-mix(in srgb,#22c55e 40%,var(--line))"><div class="mut" style="font-size:11px">✓ Ready</div><b style="font-size:18px;color:#4ade80">${counts.ready}</b></div>
-          <div style="padding:10px 12px;border-radius:11px;background:var(--bg);border:1px solid color-mix(in srgb,#fbbf24 40%,var(--line))"><div class="mut" style="font-size:11px">⚠ Partial</div><b style="font-size:18px;color:#fbbf24">${counts.warn}</b></div>
-          <div style="padding:10px 12px;border-radius:11px;background:var(--bg);border:1px solid color-mix(in srgb,#ef4444 40%,var(--line))"><div class="mut" style="font-size:11px">✕ Likely Won't Work</div><b style="font-size:18px;color:#f87171">${counts.fail}</b></div>
-          <div style="padding:10px 12px;border-radius:11px;background:var(--bg);border:1px solid var(--line)"><div class="mut" style="font-size:11px">Playable Rate</div><b style="font-size:18px">${checked ? passRate + '%' : '—'}</b></div>
-        </div>
-
-        <form id="ka-custom-form" class="row" style="gap:8px;flex-wrap:wrap">
-          <input name="title" placeholder="Test any song title…" required style="flex:1 1 180px;min-height:36px;padding:6px 10px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--ink)">
-          <input name="artist" placeholder="Artist (optional)…" style="flex:1 1 150px;min-height:36px;padding:6px 10px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--ink)">
-          <button type="submit" class="btn alt" style="min-height:36px;padding:6px 14px"${STATE.customBusy ? ' disabled' : ''}>${STATE.customBusy ? 'Testing…' : 'Test Song'}</button>
-        </form>
-        ${STATE.customRes ? `<div style="padding:10px 12px;border-radius:10px;background:var(--bg);border:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
-          <div><b>${esc(STATE.customRes.title)}</b> <span class="mut">${esc(STATE.customRes.artist)}</span><div class="mut" style="font-size:12px;margin-top:2px">${esc(STATE.customRes.res.reason)}</div></div>
-          <div class="row" style="gap:6px;align-items:center">${badge(STATE.customRes.res)}<button type="button" class="btn" id="ka-sing-custom" style="min-height:30px;padding:3px 12px;font-size:12px">Sing</button></div>
-        </div>` : ''}
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:8px">
+        <div class="card" style="padding:9px 11px"><div class="mut" style="font-size:11px">Checked</div><b style="font-size:17px">${checked}/${list.length}</b></div>
+        <div class="card" style="padding:9px 11px;border-color:color-mix(in srgb,#22c55e 40%,var(--line))"><div class="mut" style="font-size:11px">✓ Ready</div><b style="font-size:17px;color:#4ade80">${counts.ready}</b></div>
+        <div class="card" style="padding:9px 11px;border-color:color-mix(in srgb,#fbbf24 40%,var(--line))"><div class="mut" style="font-size:11px">⚠ Partial</div><b style="font-size:17px;color:#fbbf24">${counts.warn}</b></div>
+        <div class="card" style="padding:9px 11px;border-color:color-mix(in srgb,#ef4444 40%,var(--line))"><div class="mut" style="font-size:11px">✕ Issues</div><b style="font-size:17px;color:#f87171">${counts.fail}</b></div>
+        <div class="card" style="padding:9px 11px"><div class="mut" style="font-size:11px">Playable</div><b style="font-size:17px">${checked ? passRate + '%' : '—'}</b></div>
       </div>
 
-      <div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-        <div class="chips">
-          ${['All', 'Anime/J-Pop', 'English', 'K-Pop'].map(c => `<button type="button" class="chip${STATE.cat === c ? ' on' : ''}" data-ka-cat="${c}">${c}</button>`).join('')}
-        </div>
-        <div class="chips">
-          ${[['all', 'All'], ['ready', '✓ Ready'], ['warn', '⚠ Partial'], ['fail', '✕ Issues'], ['unchecked', 'Unchecked']].map(([k, l]) => `<button type="button" class="chip${STATE.statusFlt === k ? ' on' : ''}" data-ka-st="${k}">${l}</button>`).join('')}
+      <div class="card" style="padding:12px;display:grid;gap:9px">
+        <div class="row" style="gap:6px;align-items:center;flex-wrap:wrap">
+          <span class="mut" style="font-size:11.5px;min-width:44px">Genre</span>
+          <div class="chips" style="gap:5px">${['All', 'Anime/J-Pop', 'English', 'K-Pop'].map(c => `<button type="button" class="chip${STATE.cat === c ? ' on' : ''}" data-ka-cat="${c}" style="min-height:28px;padding:2px 10px;font-size:12px">${c}</button>`).join('')}</div>
         </div>
         <div class="row" style="gap:6px;align-items:center;flex-wrap:wrap">
-          <select id="ka-year" aria-label="Filter by year" style="min-height:34px;padding:4px 8px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:12.5px">
-            <option value="All"${STATE.year === 'All' ? ' selected' : ''}>All Years</option>
-            ${years.map(y => `<option value="${y}"${String(STATE.year) === String(y) ? ' selected' : ''}>${y}</option>`).join('')}
-          </select>
-          <select id="ka-limit" aria-label="How many songs" style="min-height:34px;padding:4px 8px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:12.5px">
-            ${[[10, 'Show 10'], [25, 'Show 25'], [50, 'Show 50'], [100, 'Show 100'], [0, `All (${filteredAll.length})`]].map(([v, l]) => `<option value="${v}"${STATE.limit === v ? ' selected' : ''}>${l}</option>`).join('')}
-          </select>
-          <input id="ka-q" type="search" value="${esc(STATE.q)}" placeholder="Filter songs…" style="min-height:34px;padding:4px 10px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--ink);flex:0 1 160px">
+          <span class="mut" style="font-size:11.5px;min-width:44px">Year</span>
+          <div class="chips" style="gap:5px">
+            <button type="button" class="chip${STATE.year === 'All' ? ' on' : ''}" data-ka-year="All" style="min-height:28px;padding:2px 10px;font-size:12px">All</button>
+            ${years.map(y => `<button type="button" class="chip${String(STATE.year) === String(y) ? ' on' : ''}" data-ka-year="${y}" style="min-height:28px;padding:2px 10px;font-size:12px">${y}</button>`).join('')}
+          </div>
         </div>
+        <div class="row" style="gap:6px;align-items:center;flex-wrap:wrap">
+          <span class="mut" style="font-size:11.5px;min-width:44px">Count</span>
+          <div class="chips" style="gap:5px">
+            ${[[10, '10'], [25, '25'], [50, '50'], [100, '100'], [0, `All (${filteredAll.length})`]].map(([v, l]) => `<button type="button" class="chip${STATE.limit === v ? ' on' : ''}" data-ka-limit="${v}" style="min-height:28px;padding:2px 10px;font-size:12px">${l}</button>`).join('')}
+          </div>
+        </div>
+        <div class="row" style="gap:6px;align-items:center;flex-wrap:wrap;justify-content:space-between">
+          <div class="row" style="gap:6px;align-items:center;flex-wrap:wrap">
+            <span class="mut" style="font-size:11.5px;min-width:44px">Status</span>
+            <div class="chips" style="gap:5px">${[['all', 'All'], ['ready', '✓ Ready'], ['warn', '⚠ Partial'], ['fail', '✕ Issues'], ['unchecked', 'Unchecked']].map(([k, l]) => `<button type="button" class="chip${STATE.statusFlt === k ? ' on' : ''}" data-ka-st="${k}" style="min-height:28px;padding:2px 10px;font-size:12px">${l}</button>`).join('')}</div>
+          </div>
+          <input id="ka-q" type="search" value="${esc(STATE.q)}" placeholder="Filter list…" style="min-height:30px;padding:3px 10px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--ink);flex:1 1 140px;max-width:210px;font-size:12.5px">
+        </div>
+        <details style="margin-top:2px">
+          <summary class="mut" style="font-size:12px;cursor:pointer">Test a custom song</summary>
+          <form id="ka-custom-form" class="row" style="gap:8px;flex-wrap:wrap;margin-top:8px">
+            <input name="title" placeholder="Song title…" required style="flex:1 1 160px;min-height:34px;padding:4px 10px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--ink)">
+            <input name="artist" placeholder="Artist (optional)…" style="flex:1 1 140px;min-height:34px;padding:4px 10px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--ink)">
+            <button type="submit" class="btn alt" style="min-height:34px;padding:4px 14px;font-size:12.5px"${STATE.customBusy ? ' disabled' : ''}>${STATE.customBusy ? 'Testing…' : 'Test'}</button>
+          </form>
+          ${STATE.customRes ? `<div style="margin-top:8px;padding:9px 11px;border-radius:10px;background:var(--bg);border:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+            <div><b>${esc(STATE.customRes.title)}</b> <span class="mut">${esc(STATE.customRes.artist)}</span><div class="mut" style="font-size:12px;margin-top:2px">${esc(STATE.customRes.res.reason)}</div></div>
+            <div class="row" style="gap:6px;align-items:center">${badge(STATE.customRes.res)}<button type="button" class="btn" id="ka-sing-custom" style="min-height:28px;padding:2px 11px;font-size:12px">Sing</button></div>
+          </div>` : ''}
+        </details>
       </div>
 
       <div style="display:grid;gap:7px">
@@ -587,8 +591,8 @@
       downloadFile(`ksing-all-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify({ exportedAt: new Date().toISOString(), count: items.length, items }, null, 2), 'application/json;charset=utf-8');
     });
     el.querySelector('#ka-stop')?.addEventListener('click', () => { STATE.abort = true; });
-    el.querySelector('#ka-year')?.addEventListener('change', e => { STATE.year = e.target.value; rerender(); });
-    el.querySelector('#ka-limit')?.addEventListener('change', e => { STATE.limit = Number(e.target.value); rerender(); });
+    el.querySelectorAll('[data-ka-year]').forEach(b => b.addEventListener('click', () => { STATE.year = b.dataset.kaYear; rerender(); }));
+    el.querySelectorAll('[data-ka-limit]').forEach(b => b.addEventListener('click', () => { STATE.limit = Number(b.dataset.kaLimit); rerender(); }));
     el.querySelectorAll('[data-ka-cat]').forEach(b => b.addEventListener('click', () => { STATE.cat = b.dataset.kaCat; rerender(); }));
     el.querySelectorAll('[data-ka-st]').forEach(b => b.addEventListener('click', () => { STATE.statusFlt = b.dataset.kaSt; rerender(); }));
     el.querySelector('#ka-q')?.addEventListener('input', e => {
