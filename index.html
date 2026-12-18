@@ -3570,6 +3570,20 @@ textarea:not(.fx-ta):not(.obs-ed-ta){field-sizing:content;min-height:44px;overfl
 .help-ver .help-vh{display:flex;align-items:center;gap:8px;width:100%}
 .help-ver .help-vh .mut{margin-left:auto;margin-right:8px;font-size:12.5px;white-space:nowrap}
 .help-pager{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:6px;padding-top:8px;border-top:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
+/* True 3D Chessboard & Standing 3D Pieces */
+.ch-3d-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:0 0 10px;padding:6px 10px;border-radius:12px;border:1px solid var(--line);background:color-mix(in srgb,var(--zone) 70%,var(--bg));font-size:12px}
+.ch-3d-stage{perspective:1050px;padding:8px 0 22px;overflow:visible}
+.ch-board.is-3d{overflow:visible!important;transform:rotateX(var(--ch-tilt,46deg)) rotateZ(var(--ch-rot,0deg));transform-style:preserve-3d;transition:transform .18s ease;box-shadow:0 12px 0 color-mix(in srgb,var(--chd,#5a4638) 45%,#0b0910),0 24px 44px rgba(0,0,0,.55);border-radius:10px}
+.ch-board.is-3d .ch-sq{transform-style:preserve-3d;overflow:visible}
+.ch-board.is-3d .ch-sq:first-child{border-top-left-radius:8px}
+.ch-board.is-3d .ch-sq:nth-child(8){border-top-right-radius:8px}
+.ch-board.is-3d .ch-sq:nth-child(57){border-bottom-left-radius:8px}
+.ch-board.is-3d .ch-sq:nth-child(64){border-bottom-right-radius:8px}
+.ch-board.is-3d .ch-sq .pc{display:inline-block;position:relative;transform-origin:50% 88%;transform:translateZ(10px) rotateZ(calc(var(--ch-rot,0deg) * -1)) rotateX(calc(var(--ch-tilt,46deg) * -0.82)) translateY(-18%) scale(1.18);transition:transform .18s ease,filter .18s ease;will-change:transform}
+.ch-board.is-3d .ch-sq .pc.w{color:#fffaf2;-webkit-text-stroke:1.1px #2a1f1b;filter:drop-shadow(0 2px 0 #c9bda9) drop-shadow(0 4px 0 #9f927e) drop-shadow(0 10px 6px rgba(0,0,0,.62))}
+.ch-board.is-3d .ch-sq .pc.b{color:#262335;-webkit-text-stroke:1px #e2d9f3;filter:drop-shadow(0 2px 0 #14111d) drop-shadow(0 4px 0 #09070e) drop-shadow(0 10px 6px rgba(0,0,0,.72))}
+.ch-board.is-3d .ch-sq:hover .pc{transform:translateZ(18px) rotateZ(calc(var(--ch-rot,0deg) * -1)) rotateX(calc(var(--ch-tilt,46deg) * -0.82)) translateY(-24%) scale(1.24)}
+.ch-board.is-3d .ch-sq.sel .pc{transform:translateZ(22px) rotateZ(calc(var(--ch-rot,0deg) * -1)) rotateX(calc(var(--ch-tilt,46deg) * -0.82)) translateY(-28%) scale(1.26)}
 </style>
 <link rel="stylesheet" href="./css/privacy.css">
 </head>
@@ -11866,9 +11880,9 @@ function rhHTML(){
     </details>
   </section>`;
 }
-const GAMES=[{a:'anime-hub',icon:'tv',name:'Anime',desc:'Anime quiz, music and watch.'},{a:'chess',icon:'pawn',name:'Chess',desc:'Solo, local or online.'},{a:'chess3d',icon:'chess',name:'3D Chess',desc:'3-level vertical & 3D camera chess.'},{a:'guitar',icon:'music',name:'Guitar & Chords',desc:'Chord diagrams, playback & mic tuner.'},{a:'mrt',icon:'map',name:'SG MRT Map',desc:'Offline Singapore MRT map & route finder.'}];
+const GAMES=[{a:'anime-hub',icon:'tv',name:'Anime',desc:'Anime quiz, K Sing and watch.'},{a:'chess',icon:'chess',name:'Chess',desc:'3D & 2D · Solo, local or online.'},{a:'guitar',icon:'music',name:'Guitar & Chords',desc:'Chord diagrams, playback & mic tuner.'},{a:'mrt',icon:'map',name:'SG MRT Map',desc:'Offline Singapore MRT map & route finder.'}];
 const ANIME_GAME_KEYS=['anime-play','arc-karaoke','arc-rhythm'];
-const GAME_LAST='amlq-last-game',GAME_TINT={'anime-hub':'#f472b6','anime-play':'#f472b6',chess:'#a78bfa',chess3d:'#c084fc',guitar:'#f59e0b',mrt:'#10b981',manga:'#38bdf8',puz:'#34d399','arc-karaoke':'#fbbf24','arc-rhythm':'#fb7185'};
+const GAME_LAST='amlq-last-game',GAME_TINT={'anime-hub':'#f472b6','anime-play':'#f472b6',chess:'#a78bfa',guitar:'#f59e0b',mrt:'#10b981',manga:'#38bdf8',puz:'#34d399','arc-karaoke':'#fbbf24','arc-rhythm':'#fb7185'};
 function gameTileHTML(a,icon,name,desc,key=a,last=''){
   const recent=last===key||(key==='anime-hub'&&ANIME_GAME_KEYS.includes(last));
   return `<button type="button" class="gm-tile${recent?' gm-last':''}" data-a="${a}" data-gk="${key}" style="--tc:${GAME_TINT[key]||'var(--co)'}">
@@ -11876,64 +11890,93 @@ function gameTileHTML(a,icon,name,desc,key=a,last=''){
     <b>${esc(name)}</b><span class="gm-desc">${esc(desc)}</span>${recent?'<span class="gm-badge">Last played</span>':''}
   </button>`;
 }
-function entertainmentItems(){
+const FUN_FOLDERS_KEY='amlq-fun-folders-v1';
+let FUN_EDIT=false,FUN_CUR_FOLDER='';
+function funCatalog(){
   const guest=signedOutVisitor();
-  const list=[
-    {a:'manga',ic:'book',name:'Manga',desc:'Mihon-style reader, Library, Browse & local CBZ/ZIP.',color:'#38bdf8'},
-    {a:'anime-watch',ic:'tv',name:'Anime',desc:'Catalog, trailers, episodes & watch history.',color:'#f472b6'}
+  const base=[
+    {id:'anime-play',a:'anime-play',ic:'tv',name:'Anime quiz',desc:'Scenes, characters & openings',color:'#f472b6'},
+    {id:'chess',a:'chess',ic:'chess',name:'Chess',desc:'3D & 2D · Solo, local or online',color:'#a78bfa'},
+    {id:'puzzles',a:'arc-'+arcPuzLast(),ic:'puzzle',name:'Puzzles',desc:'Sudoku, Mines & Block Drop',color:'#34d399'}
   ];
-  if(!guest&&bonusQuizOwner())list.push({a:'restricted-anime-bonus-tab',ic:'film',name:'Smart Watch Folder',desc:'Local anime folder, scene quiz & clip compiler.',color:'#a78bfa'});
-  return list;
+  if(guest)return base;
+  base.splice(1,0,{id:'ksing',a:'arc-karaoke',ic:'music',name:'K Sing',desc:'Lyrics, Phone Mic & 4-lane Rhythm',color:'#fbbf24'});
+  base.push(
+    {id:'manga',a:'manga',ic:'book',name:'Manga',desc:'Mihon-style reader, Library, Browse & local CBZ/ZIP.',color:'#38bdf8'},
+    {id:'anime-watch',a:'anime-watch',ic:'tv',name:'Anime',desc:'Catalog, trailers, episodes & watch history.',color:'#f472b6'},
+    ...(bonusQuizOwner()?[{id:'watch-folder',a:'restricted-anime-bonus-tab',ic:'film',name:'Smart Watch Folder',desc:'Local anime folder, scene quiz & clip compiler.',color:'#a78bfa'}]:[]),
+    {id:'guitar',a:'guitar',ic:'music',name:'Guitar & Chords',desc:'Fretboard synth, progressions & mic tuner',color:'#f59e0b'},
+    {id:'mrt',a:'mrt',ic:'map',name:'SG MRT Map',desc:'Offline LTA-style map, next & first/last train',color:'#10b981'}
+  );
+  return base;
 }
-function entertainmentPage(){
+function funDefaultFolders(){
+  return [
+    {id:'games',name:'Games',ic:'game',items:['anime-play','ksing','chess','puzzles']},
+    {id:'entertainment',name:'Entertainment',ic:'film',items:['manga','anime-watch','watch-folder']},
+    {id:'tools',name:'Offline Tools',ic:'map',items:['guitar','mrt']}
+  ];
+}
+function funLoadFolders(){
+  const saved=ls.get(FUN_FOLDERS_KEY,null);
+  if(Array.isArray(saved)&&saved.length)return saved;
+  return funDefaultFolders();
+}
+function funSaveFolders(list){ls.set(FUN_FOLDERS_KEY,list)}
+function funFolderPage(folderId){
   VIEW='entertainment';
-  if(!FEAT.games){app.innerHTML=featOffHTML('Entertainment');return}
-  const items=entertainmentItems();
+  if(!FEAT.games){app.innerHTML=featOffHTML('Fun');return}
+  FUN_CUR_FOLDER=folderId||'entertainment';
+  const catMap=new Map(funCatalog().map(x=>[x.id,x]));
+  const folders=funLoadFolders();
+  const folder=folders.find(f=>f.id===FUN_CUR_FOLDER)||folders[0];
+  const items=(folder?.items||[]).map(id=>catMap.get(id)).filter(Boolean);
   const last=ls.get(GAME_LAST,'');
-  app.innerHTML=`<div class="gm-page">
+  app.innerHTML=`<div class="gm-page" style="max-width:1080px;margin:0 auto">
     <header class="dashboard-head gm-head">
       <div class="row" style="align-items:center;gap:12px;flex-wrap:nowrap">
         <button type="button" class="backbtn" data-a="fun-overview" title="Back to Fun" aria-label="Back to Fun"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-        <div><h2 style="margin:0;display:inline-flex;align-items:center;gap:8px">${ic('film')} Entertainment</h2><p class="mut" style="margin:0;font-size:12.5px">Manga, Anime &amp; watch tools in one folder</p></div>
+        <div><h2 style="margin:0;display:inline-flex;align-items:center;gap:8px">${ic(folder?.ic||'folder')} ${esc(folder?.name||'Folder')}</h2><p class="mut" style="margin:0;font-size:12.5px">${items.length} item${items.length===1?'':'s'} in this folder</p></div>
       </div>
     </header>
-    <section class="gm-grid" aria-label="Entertainment">${items.map(it=>`<button type="button" class="gm-tile${last===it.a?' gm-last':''}" data-a="${it.a}" data-gk="${it.a}" style="--tc:${it.color}"><span class="gm-tile-top" aria-hidden="true"><span class="gm-ic">${ic(it.ic)}</span></span><b>${esc(it.name)}</b><span class="gm-desc">${esc(it.desc)}</span></button>`).join('')}</section>
+    ${items.length?`<section class="gm-grid">${items.map(it=>`<button type="button" class="gm-tile${last===it.a?' gm-last':''}" data-a="${it.a}" data-gk="${it.a}" style="--tc:${it.color}"><span class="gm-tile-top" aria-hidden="true"><span class="gm-ic">${ic(it.ic)}</span></span><b>${esc(it.name)}</b><span class="gm-desc">${esc(it.desc)}</span></button>`).join('')}</section>`:'<section class="card"><p class="mut" style="margin:0">This folder is empty. Go back to Fun Hub and click Edit to move items here.</p></section>'}
   </div>`;
 }
+function entertainmentPage(){funFolderPage('entertainment')}
 function funOverviewPage(){
   VIEW='fun';
   if(!FEAT.games){app.innerHTML=featOffHTML('Fun');return}
   const guest=signedOutVisitor(),last=ls.get(GAME_LAST,'');
   document.body.classList.toggle('is-guest',guest);
-  const gameItems=guest?[
-    {a:'anime-play',ic:'tv',name:'Anime quiz',desc:'Scenes, characters & openings',color:'#f472b6'},
-    {a:'chess',ic:'chess',name:'Chess',desc:'Solo or 2P on this device',color:'#a78bfa'},
-    {a:'arc-'+arcPuzLast(),ic:'puzzle',name:'Puzzles',desc:'Sudoku, Mines & Block Drop',color:'#34d399'}
-  ]:[
-    {a:'anime-play',ic:'tv',name:'Anime quiz',desc:'Scenes, characters & openings',color:'#f472b6'},
-    {a:'arc-karaoke',ic:'music',name:'K Sing · Rhythm',desc:'Karaoke lyrics, Phone Mic & 4-lane Rhythm',color:'#fbbf24'},
-    {a:'chess',ic:'pawn',name:'Chess',desc:'Solo, local or online',color:'#a78bfa'},
-    {a:'chess3d',ic:'chess',name:'3D Chess',desc:'3-level vertical & 3D camera',color:'#c084fc'},
-    {a:'arc-'+arcPuzLast(),ic:'puzzle',name:'Puzzles',desc:'Sudoku, Mines & Block Drop',color:'#34d399'}
-  ];
-  const entItems=guest?[]:entertainmentItems();
-  const toolItems=guest?[]:[
-    {a:'guitar',ic:'music',name:'Guitar & Chords',desc:'Fretboard synth, progressions & mic tuner',color:'#f59e0b'},
-    {a:'mrt',ic:'map',name:'SG MRT Map',desc:'Offline LTA-style map, next & first/last train',color:'#10b981'}
-  ];
-  const allPool=[...gameItems,...entItems,...toolItems];
-  const lastItem=allPool.find(x=>x.a===last)||gameItems[0];
+  const cat=funCatalog(),catMap=new Map(cat.map(x=>[x.id,x]));
+  const folders=guest?[{id:'games',name:'Games',ic:'game',items:['anime-play','chess','puzzles']}]:funLoadFolders();
+  const usedIds=new Set();
+  folders.forEach(f=>(f.items||[]).forEach(id=>usedIds.add(id)));
+  const hiddenItems=guest?[]:cat.filter(x=>!usedIds.has(x.id));
+  const allPool=cat;
+  const lastItem=allPool.find(x=>x.a===last)||allPool[0];
+  const gameFolder=folders.find(f=>f.id==='games')||folders[0];
+  const entFolder=folders.find(f=>f.id==='entertainment')||folders[1];
+  const gameCount=(gameFolder?.items||[]).filter(id=>catMap.has(id)).length;
+  const entCount=(entFolder?.items||[]).filter(id=>catMap.has(id)).length;
+
   app.innerHTML=`<div class="gm-page" style="max-width:1080px;margin:0 auto">
-    <header class="dashboard-head gm-head">
-      <div><h2 style="margin:0;display:inline-flex;align-items:center;gap:8px">${ic('star')} Fun Hub</h2><p class="mut" style="margin:0;font-size:13px">${allPool.length} activities ready · take a break, play, or explore</p></div>
-      ${guest?'<button type="button" class="btn" data-a="see-login">Sign in to unlock all</button>':`<button type="button" class="chip gm-coins" data-a="leaderboard" data-v="coins" aria-label="Coins leaderboard">${coinTag()}</button>`}
+    <header class="dashboard-head gm-head" style="gap:8px;flex-wrap:wrap">
+      <div><h2 style="margin:0;display:inline-flex;align-items:center;gap:8px">${ic('star')} Fun Hub</h2><p class="mut" style="margin:0;font-size:13px">${allPool.length} activities ready · organize your own folders</p></div>
+      <div class="row" style="gap:6px;align-items:center;flex-wrap:wrap">
+        ${guest?'<button type="button" class="btn" data-a="see-login">Sign in to unlock all</button>':`
+          <button type="button" class="chip" id="fun-new-folder" style="min-height:34px;padding:4px 12px;font-size:12.5px">＋ New folder</button>
+          <button type="button" class="chip${FUN_EDIT?' on':''}" id="fun-edit-tog" style="min-height:34px;padding:4px 12px;font-size:12.5px">${FUN_EDIT?'Done editing':'Edit layout'}</button>
+          ${FUN_EDIT?'<button type="button" class="chip" id="fun-reset-lay" style="min-height:34px;padding:4px 10px;font-size:12px">Reset</button>':''}
+          <button type="button" class="chip gm-coins" data-a="leaderboard" data-v="coins" aria-label="Coins leaderboard">${coinTag()}</button>`}
+      </div>
     </header>
 
     <div class="ov-sum3" style="margin-bottom:14px">
       <button type="button" class="ov-scard" data-a="games" style="text-align:left;cursor:pointer">
-        <div class="ov-scard-top"><h3 style="display:inline-flex;align-items:center;gap:6px">${ic('game')} Games</h3><span class="tag">${gameItems.length}</span></div>
-        <div class="ov-scard-val">${gameItems.length} Available</div>
-        <p class="ov-scard-sub">${guest?'Anime quiz, Chess & Puzzles':'Anime, K Sing, Chess, 3D Chess & Puzzles'}</p>
+        <div class="ov-scard-top"><h3 style="display:inline-flex;align-items:center;gap:6px">${ic('game')} Games</h3><span class="tag">${gameCount}</span></div>
+        <div class="ov-scard-val">${gameCount} Available</div>
+        <p class="ov-scard-sub">${guest?'Anime quiz, Chess & Puzzles':'Anime, K Sing, 3D Chess & Puzzles'}</p>
         <div class="ov-scard-foot"><span>Open Games →</span></div>
       </button>
       ${guest?`<button type="button" class="ov-scard" data-a="see-login" style="text-align:left;cursor:pointer">
@@ -11941,11 +11984,11 @@ function funOverviewPage(){
         <div class="ov-scard-val">Locked</div>
         <p class="ov-scard-sub">Sign in to unlock Manga, Anime, Guitar &amp; SG MRT Map.</p>
         <div class="ov-scard-foot"><span>Sign in →</span></div>
-      </button>`:`<button type="button" class="ov-scard" data-a="entertainment" style="text-align:left;cursor:pointer">
-        <div class="ov-scard-top"><h3 style="display:inline-flex;align-items:center;gap:6px">${ic('film')} Entertainment</h3><span class="tag">${entItems.length}</span></div>
-        <div class="ov-scard-val">${entItems.length} Merged</div>
-        <p class="ov-scard-sub">${entItems.map(x=>x.name).join(' · ')}</p>
-        <div class="ov-scard-foot"><span>Open Entertainment →</span></div>
+      </button>`:`<button type="button" class="ov-scard" data-fun-open="${esc(entFolder?.id||'entertainment')}" style="text-align:left;cursor:pointer">
+        <div class="ov-scard-top"><h3 style="display:inline-flex;align-items:center;gap:6px">${ic('film')} ${esc(entFolder?.name||'Entertainment')}</h3><span class="tag">${entCount}</span></div>
+        <div class="ov-scard-val">${entCount} Items</div>
+        <p class="ov-scard-sub">${(entFolder?.items||[]).map(id=>catMap.get(id)?.name).filter(Boolean).join(' · ')||'Empty folder'}</p>
+        <div class="ov-scard-foot"><span>Open folder →</span></div>
       </button>`}
       <div class="ov-scard sc-dl" style="display:flex;flex-direction:column;justify-content:space-between;gap:8px">
         <div class="ov-scard-top"><h3 style="display:inline-flex;align-items:center;gap:6px">${ic('dice')} Surprise Me!</h3><button type="button" class="chip" id="fun-spin-btn" style="min-height:28px;padding:2px 10px;font-size:12px">Spin</button></div>
@@ -11955,29 +11998,96 @@ function funOverviewPage(){
       </div>
     </div>
 
-    <section class="card" style="padding:14px;margin-bottom:14px">
-      <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:10px">
-        <h3 style="margin:0;font-size:15px;display:inline-flex;align-items:center;gap:7px">${ic('game')} Games (${gameItems.length})</h3>
-        <button type="button" class="chip" data-a="games" style="min-height:28px;padding:2px 10px;font-size:12px">All games →</button>
-      </div>
-      <div class="gm-grid">${gameItems.map(it=>`<button type="button" class="gm-tile${last===it.a?' gm-last':''}" data-a="${it.a}" data-gk="${it.a}" style="--tc:${it.color}"><span class="gm-tile-top" aria-hidden="true"><span class="gm-ic">${ic(it.ic)}</span></span><b>${esc(it.name)}</b><span class="gm-desc">${esc(it.desc)}</span></button>`).join('')}</div>
-    </section>
+    ${folders.map((f,fi)=>{
+      const fItems=(f.items||[]).map(id=>catMap.get(id)).filter(Boolean);
+      return `<section class="card" style="padding:14px;margin-bottom:14px">
+        <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px;flex-wrap:wrap">
+          <h3 style="margin:0;font-size:15px;display:inline-flex;align-items:center;gap:7px">${ic(f.ic||'folder')} ${esc(f.name)} (${fItems.length})</h3>
+          <div class="row" style="gap:5px;align-items:center">
+            ${FUN_EDIT&&!guest?`
+              <button type="button" class="chip" data-ff-up="${fi}" ${fi===0?'disabled':''} title="Move folder up" style="min-height:28px;padding:2px 8px;font-size:12px">↑</button>
+              <button type="button" class="chip" data-ff-dn="${fi}" ${fi===folders.length-1?'disabled':''} title="Move folder down" style="min-height:28px;padding:2px 8px;font-size:12px">↓</button>
+              <button type="button" class="chip" data-ff-ren="${fi}" title="Rename folder" style="min-height:28px;padding:2px 9px;font-size:12px">Rename</button>
+              ${folders.length>1?`<button type="button" class="chip" data-ff-del="${fi}" title="Delete folder" style="min-height:28px;padding:2px 8px;font-size:12px;color:var(--no,#ef4444)">✕</button>`:''}
+            `:`<button type="button" class="chip" data-fun-open="${esc(f.id)}" style="min-height:28px;padding:2px 10px;font-size:12px">Open folder →</button>`}
+          </div>
+        </div>
+        ${fItems.length?`<div class="gm-grid">${fItems.map((it,ii)=>FUN_EDIT&&!guest?`<div class="gm-tile" style="--tc:${it.color};cursor:default;display:flex;flex-direction:column;gap:6px">
+          <span class="gm-tile-top" aria-hidden="true"><span class="gm-ic">${ic(it.ic)}</span></span>
+          <b>${esc(it.name)}</b>
+          <div class="row" style="gap:4px;margin-top:auto;flex-wrap:wrap">
+            <button type="button" class="chip" data-fi-l="${fi}:${ii}" ${ii===0?'disabled':''} style="min-height:26px;padding:1px 7px;font-size:11.5px">‹</button>
+            <button type="button" class="chip" data-fi-r="${fi}:${ii}" ${ii===fItems.length-1?'disabled':''} style="min-height:26px;padding:1px 7px;font-size:11.5px">›</button>
+            <select data-fi-mv="${fi}:${esc(it.id)}" aria-label="Move to folder" style="min-height:26px;font-size:11.5px;border-radius:8px;padding:1px 6px;background:var(--bg);color:var(--ink);border:1px solid var(--line);flex:1;min-width:74px">
+              <option value="">Move to…</option>
+              ${folders.filter(o=>o.id!==f.id).map(o=>`<option value="${esc(o.id)}">${esc(o.name)}</option>`).join('')}
+            </select>
+            <button type="button" class="chip" data-fi-del="${fi}:${esc(it.id)}" title="Remove from folder" style="min-height:26px;padding:1px 7px;font-size:11.5px;color:var(--no,#ef4444)">✕</button>
+          </div>
+        </div>`:`<button type="button" class="gm-tile${last===it.a?' gm-last':''}" data-a="${it.a}" data-gk="${it.a}" style="--tc:${it.color}"><span class="gm-tile-top" aria-hidden="true"><span class="gm-ic">${ic(it.ic)}</span></span><b>${esc(it.name)}</b><span class="gm-desc">${esc(it.desc)}</span></button>`).join('')}</div>`:'<p class="mut" style="margin:0;font-size:12.5px">Empty folder — move items here in Edit mode.</p>'}
+      </section>`;
+    }).join('')}
 
-    ${entItems.length?`<section class="card" style="padding:14px;margin-bottom:14px">
-      <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:10px">
-        <h3 style="margin:0;font-size:15px;display:inline-flex;align-items:center;gap:7px">${ic('film')} Entertainment (${entItems.length})</h3>
-        <button type="button" class="chip" data-a="entertainment" style="min-height:28px;padding:2px 10px;font-size:12px">Open folder →</button>
-      </div>
-      <div class="gm-grid">${entItems.map(it=>`<button type="button" class="gm-tile" data-a="${it.a}" data-gk="${it.a}" style="--tc:${it.color}"><span class="gm-tile-top" aria-hidden="true"><span class="gm-ic">${ic(it.ic)}</span></span><b>${esc(it.name)}</b><span class="gm-desc">${esc(it.desc)}</span></button>`).join('')}</div>
-    </section>`:''}
-
-    ${toolItems.length?`<section class="card" style="padding:14px">
-      <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:10px">
-        <h3 style="margin:0;font-size:15px;display:inline-flex;align-items:center;gap:7px">${ic('map')} Offline Tools (${toolItems.length})</h3>
-      </div>
-      <div class="gm-grid">${toolItems.map(it=>`<button type="button" class="gm-tile" data-a="${it.a}" data-gk="${it.a}" style="--tc:${it.color}"><span class="gm-tile-top" aria-hidden="true"><span class="gm-ic">${ic(it.ic)}</span></span><b>${esc(it.name)}</b><span class="gm-desc">${esc(it.desc)}</span></button>`).join('')}</div>
+    ${FUN_EDIT&&hiddenItems.length?`<section class="card" style="padding:14px">
+      <h3 style="margin:0 0 8px;font-size:14px">Unassigned / Hidden (${hiddenItems.length})</h3>
+      <div class="row" style="gap:6px;flex-wrap:wrap">${hiddenItems.map(it=>`<button type="button" class="chip" data-fi-add="${esc(it.id)}" style="min-height:32px;padding:3px 11px;font-size:12.5px">＋ ${esc(it.name)}</button>`).join('')}</div>
     </section>`:''}
   </div>`;
+
+  app.querySelectorAll('[data-fun-open]').forEach(b=>b.addEventListener('click',()=>{funFolderPage(b.dataset.funOpen);window.scrollTo(0,0)}));
+  document.getElementById('fun-edit-tog')?.addEventListener('click',()=>{FUN_EDIT=!FUN_EDIT;funOverviewPage()});
+  document.getElementById('fun-reset-lay')?.addEventListener('click',()=>{funSaveFolders(funDefaultFolders());funOverviewPage()});
+  document.getElementById('fun-new-folder')?.addEventListener('click',()=>{
+    const name=(prompt('New folder name:','')||'').trim().slice(0,40);
+    if(!name)return;
+    const list=funLoadFolders();
+    list.push({id:'f-'+Date.now().toString(36),name,ic:'folder',items:[]});
+    funSaveFolders(list);FUN_EDIT=true;funOverviewPage();
+  });
+  app.querySelectorAll('[data-ff-up]').forEach(b=>b.addEventListener('click',()=>{
+    const i=Number(b.dataset.ffUp),list=funLoadFolders();
+    if(i>0){[list[i-1],list[i]]=[list[i],list[i-1]];funSaveFolders(list);funOverviewPage()}
+  }));
+  app.querySelectorAll('[data-ff-dn]').forEach(b=>b.addEventListener('click',()=>{
+    const i=Number(b.dataset.ffDn),list=funLoadFolders();
+    if(i<list.length-1){[list[i+1],list[i]]=[list[i],list[i+1]];funSaveFolders(list);funOverviewPage()}
+  }));
+  app.querySelectorAll('[data-ff-ren]').forEach(b=>b.addEventListener('click',()=>{
+    const i=Number(b.dataset.ffRen),list=funLoadFolders();
+    const n=(prompt('Rename folder:',list[i]?.name||'')||'').trim().slice(0,40);
+    if(n&&list[i]){list[i].name=n;funSaveFolders(list);funOverviewPage()}
+  }));
+  app.querySelectorAll('[data-ff-del]').forEach(b=>b.addEventListener('click',()=>{
+    const i=Number(b.dataset.ffDel),list=funLoadFolders();
+    if(list.length>1&&list[i]&&confirm(`Delete folder "${list[i].name}"? (Items can be restored from Unassigned.)`)){
+      list.splice(i,1);funSaveFolders(list);funOverviewPage();
+    }
+  }));
+  app.querySelectorAll('[data-fi-l]').forEach(b=>b.addEventListener('click',()=>{
+    const [fi,ii]=b.dataset.fiL.split(':').map(Number),list=funLoadFolders(),arr=list[fi]?.items;
+    if(arr&&ii>0){[arr[ii-1],arr[ii]]=[arr[ii],arr[ii-1]];funSaveFolders(list);funOverviewPage()}
+  }));
+  app.querySelectorAll('[data-fi-r]').forEach(b=>b.addEventListener('click',()=>{
+    const [fi,ii]=b.dataset.fiR.split(':').map(Number),list=funLoadFolders(),arr=list[fi]?.items;
+    if(arr&&ii<arr.length-1){[arr[ii+1],arr[ii]]=[arr[ii],arr[ii+1]];funSaveFolders(list);funOverviewPage()}
+  }));
+  app.querySelectorAll('[data-fi-mv]').forEach(sel=>sel.addEventListener('change',()=>{
+    const targetId=sel.value;if(!targetId)return;
+    const [fiStr,itemId]=sel.dataset.fiMv.split(':'),fi=Number(fiStr),list=funLoadFolders();
+    if(list[fi])list[fi].items=(list[fi].items||[]).filter(x=>x!==itemId);
+    const dst=list.find(f=>f.id===targetId);
+    if(dst&&!dst.items.includes(itemId))dst.items.push(itemId);
+    funSaveFolders(list);funOverviewPage();
+  }));
+  app.querySelectorAll('[data-fi-del]').forEach(b=>b.addEventListener('click',()=>{
+    const [fiStr,itemId]=b.dataset.fiDel.split(':'),fi=Number(fiStr),list=funLoadFolders();
+    if(list[fi]){list[fi].items=(list[fi].items||[]).filter(x=>x!==itemId);funSaveFolders(list);funOverviewPage()}
+  }));
+  app.querySelectorAll('[data-fi-add]').forEach(b=>b.addEventListener('click',()=>{
+    const id=b.dataset.fiAdd,list=funLoadFolders();
+    if(list[0]&&!list[0].items.includes(id)){list[0].items.push(id);funSaveFolders(list);funOverviewPage()}
+  }));
+
   const spinBtn=document.getElementById('fun-spin-btn');
   if(spinBtn){
     spinBtn.addEventListener('click',()=>{
@@ -12018,7 +12128,7 @@ function animeHubPage(){
   const guest=signedOutVisitor(),last=ls.get(GAME_LAST,'');
   const tiles=[
     gameTileHTML('anime-play','tv','Anime quiz','Scenes, characters and openings.','anime-play',last),
-    gameTileHTML('arc-karaoke','music','K Sing · Anime Music','K Sing with English lyrics, Phone Mic & 4-lane Anime Rhythm.','arc-karaoke',last),
+    gameTileHTML('arc-karaoke','music','K Sing','K Sing with English lyrics, Phone Mic & 4-lane Rhythm.','arc-karaoke',last),
     ...(!guest&&FEAT.story?[gameTileHTML('story-open','book','AI Story','Interactive anime story · Requires paid AI.','ai-story',last)]:[])
   ].join('');
   app.innerHTML=`<div class="gm-page">
@@ -20662,7 +20772,11 @@ function chessPage(){
     :st.thinking?'Computer is thinking…'
     :st.mode==='ai'?(st.turn===st.you?`Your move${inCheck?' · <b style="color:var(--no)">Check!</b>':''}`:'Computer to move')
     :`${st.turn==='w'?'White':'Black'} to move${inCheck?' · <b style="color:var(--no)">Check!</b>':''}`;
-  const board=`<div class="ch-board${st.glow&&!st.glowed?' won':''}${th[4]?' fx-'+th[4]:''}" role="grid" aria-label="Chess board" style="--chl:${th[1]};--chd:${th[2]};${th[3]||''}">${sq.join('')}${chMarks(st.marks||[],flip)}</div>`;
+  const is3d=ls.get('amlq-ch-3d',true)!==false;
+  const chTilt=Number(ls.get('amlq-ch-tilt',46))||46;
+  const chRot=Number(ls.get('amlq-ch-rot',0))||0;
+  const viewBar=`<div class="ch-3d-bar"><div class="row" style="gap:6px;align-items:center"><button type="button" class="chip${is3d?' on':''}" id="ch-3d-tog" style="min-height:28px;padding:2px 10px;font-size:12px">${is3d?'3D View':'2D View'}</button>${is3d?`<label class="mut" style="display:inline-flex;align-items:center;gap:5px">Tilt <input id="ch-3d-tilt" type="range" min="18" max="60" value="${chTilt}" style="width:74px"></label><label class="mut" style="display:inline-flex;align-items:center;gap:5px">Rotate <input id="ch-3d-rot" type="range" min="-35" max="35" value="${chRot}" style="width:74px"></label>`:''}</div>${is3d?'<button type="button" class="chip" id="ch-3d-rst" style="min-height:26px;padding:1px 8px;font-size:11.5px">Reset</button>':''}</div>`;
+  const board=`${viewBar}<div class="${is3d?'ch-3d-stage':''}"><div class="ch-board${is3d?' is-3d':''}${st.glow&&!st.glowed?' won':''}${th[4]?' fx-'+th[4]:''}" role="grid" aria-label="Chess board" style="--chl:${th[1]};--chd:${th[2]};--ch-tilt:${chTilt}deg;--ch-rot:${chRot}deg;${th[3]||''}">${sq.join('')}${chMarks(st.marks||[],flip)}</div></div>`;
   app.innerHTML=`<div class="dashboard-head"><div class="row" style="align-items:center;gap:12px;flex-wrap:nowrap"><button class="backbtn" data-a="games" title="Back to Games" aria-label="Back to Games"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2>♟️ Chess</h2></div></div>
     <section class="ch-screen"><div class="ch-wrap${setup?' ch-setup':''}">
       <div class="ch-board-area${setup?' ch-preview':''}">${setup?`<p class="ch-preview-title">Board preview</p>${board}`:bar(top)+board+bar(bottom)}</div>
@@ -20683,6 +20797,10 @@ function chessPage(){
   {const list=app.querySelector('.ch-moves'),on=list?.querySelector('.ch-mv.on')||list?.lastElementChild;if(list&&on)list.scrollTop=on.offsetTop-list.clientHeight/2}
   if(!viewing)chAnimate(st);
   bindChessBoard(st);
+  document.getElementById('ch-3d-tog')?.addEventListener('click',()=>{ls.set('amlq-ch-3d',!(ls.get('amlq-ch-3d',true)!==false));chessPage()});
+  document.getElementById('ch-3d-rst')?.addEventListener('click',()=>{ls.set('amlq-ch-tilt',46);ls.set('amlq-ch-rot',0);chessPage()});
+  document.getElementById('ch-3d-tilt')?.addEventListener('input',e=>{const v=Number(e.target.value);ls.set('amlq-ch-tilt',v);const b=app.querySelector('.ch-board');if(b)b.style.setProperty('--ch-tilt',v+'deg')});
+  document.getElementById('ch-3d-rot')?.addEventListener('input',e=>{const v=Number(e.target.value);ls.set('amlq-ch-rot',v);const b=app.querySelector('.ch-board');if(b)b.style.setProperty('--ch-rot',v+'deg')});
 }
 function chessAction(a,b){
   if(a==='games'){gamesPage();window.scrollTo(0,0);return}
@@ -24487,9 +24605,9 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=199; // Keep in step with the app shell cache in sw.js.
-const APP_UPDATE_ID='2026-12-18-v4.2';
-const APP_UPDATE_NOTE='Added interactive Fun Overview hub with Surprise Me spinner, merged Entertainment folder (Manga, Anime & Watch), and dynamic live App Features.';
+const APP_SHELL_VERSION=200; // Keep in step with the app shell cache in sw.js.
+const APP_UPDATE_ID='2026-12-18-v4.3';
+const APP_UPDATE_NOTE='Merged 3D Chess into Chess with true standing 3D pieces, added customizable Fun Hub folders (create, move, rename, delete), and simplified Help into 2 tabs.';
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
 const UPD_AUTO_KEY='rq-auto-update-enabled';
 const updAutoOn=()=>ls.get(UPD_AUTO_KEY,false)===true;
@@ -35128,8 +35246,13 @@ function toWhere(){stopSongPreview();if(typeof GATE!=='undefined'&&GATE&&(!SY.us
   if(inQuiz()){if(S.i<0||S.i>=S.ids.length)S.i=0;quiz()}else landing();window.scrollTo(0,0)}
 /* Games are open to everyone: a visitor who is not signed in sees Sign in and the Games pages only */
 /* ----- Help: a short user guide and "What's new" (the version history). A dot on Help shows until you open What's new. ----- */
-const APP_VER='4.2';
+const APP_VER='4.3';
 const CHANGES=[
+  {v:'4.3',d:'18 Dec 2026',items:[
+    'Merged Chess & 3D Chess into one Chess page with true 3D perspective board, upright standing 3D pieces, Tilt/Rotate controls, and 2D toggle (works across AI, 2P, and Online)',
+    'Customizable Fun Hub folders: create new folders, open any folder as its own page, reorder/move items between folders, rename or delete folders, and reset anytime',
+    'Removed duplicate Help tab (merged into Guide & Features + Feedback) and cleaned up K Sing title'
+  ]},
   {v:'4.2',d:'18 Dec 2026',items:[
     'New Fun Overview page (click Fun in the sidebar): live count of available Games, Entertainment & Offline Tools plus an interactive "Surprise Me!" random activity spinner',
     'Merged Entertainment folder (Manga, Anime & Smart Watch Folder) inside Fun Overview while keeping your sidebar layout intact',
@@ -39884,6 +40007,5 @@ if(!GATE)enterApp();
 </template>
 <script src="./js/sg-mrt.js?v=3" defer></script>
 <script src="./js/guitar-chords.js?v=2" defer></script>
-<script src="./js/chess-3d.js?v=2" defer></script>
 </body>
 </html>
