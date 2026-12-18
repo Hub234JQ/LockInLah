@@ -88,8 +88,16 @@
   const allItems = () => [...EXTRA, ...BASE_CATALOG];
 
   function getProxy() {
-    if (typeof MG_WORKER_DEFAULT !== 'undefined' && MG_WORKER_DEFAULT) return MG_WORKER_DEFAULT.replace(/\/+$/, '');
-    return 'https://lockinlah-manga.qiqikoh06.workers.dev';
+    if (typeof mgProxy === 'function') return mgProxy().replace(/\/+$/, '');
+    return 'https://lockinlah-manga.qiqi-kjqkjq.workers.dev';
+  }
+  function parseLen(lenStr) {
+    if (typeof lenStr === 'number') return Math.round(lenStr);
+    const parts = String(lenStr || '').split(':').map(Number);
+    if (parts.some(Number.isNaN)) return 0;
+    if (parts.length === 2) return parts[0] * 60 + parts[1];
+    if (parts.length === 3) return parts[0] * 3600 + parts[1] * 60 + parts[2];
+    return 0;
   }
 
   function extractYtId(input) {
@@ -155,18 +163,22 @@
         if (r.ok) {
           const vids = await r.json();
           if (Array.isArray(vids) && vids.length) {
-            const valid = vids.filter(v => v && v.id);
+            const valid = vids.filter(v => v && /^[\w-]{11}$/.test(v.id)).map(v => ({
+              ...v,
+              _dur: parseLen(v.len || v.dur),
+              _ch: String(v.ch || v.channel || v.artist || '')
+            }));
             // Prefer full episodes (>= 600s / 10 min) over short clips/trailers
-            const fullEps = valid.filter(v => (Number(v.dur) || 0) >= 600);
+            const fullEps = valid.filter(v => v._dur >= 600);
             const pool = fullEps.length ? fullEps : valid;
             // Prefer matching official channel name if known
             const srcLow = (item.source || '').toLowerCase();
-            const pick = pool.find(v => srcLow && String(v.artist || v.channel || '').toLowerCase().includes(srcLow.split(' ')[0])) || pool[0];
+            const pick = pool.find(v => srcLow && v._ch.toLowerCase().includes(srcLow.split(' ')[0])) || pool[0];
             if (pick) {
               ytId = pick.id;
-              ytDur = Math.round(Number(pick.dur) || 0);
+              ytDur = pick._dur;
               ytTitle = pick.title || '';
-              ytChannel = pick.artist || pick.channel || '';
+              ytChannel = pick._ch;
             }
           } else {
             ytErr = 'No YouTube videos found';
