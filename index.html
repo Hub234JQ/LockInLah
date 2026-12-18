@@ -3653,7 +3653,8 @@ body.from-sidebar .backbtn:not([data-rev]){display:none!important}
 #kk-timed-transcript [data-kk-line]:hover{opacity:.95;background:color-mix(in srgb,var(--co) 8%,transparent)}
 #kk-timed-transcript [data-kk-line].kk-past{opacity:.38}
 #kk-timed-transcript [aria-current="true"]{opacity:1!important;font-size:1.18em;font-weight:750;padding:14px 18px;color:var(--ink);background:color-mix(in srgb,var(--co) 13%,var(--bg));border:1px solid color-mix(in srgb,var(--co) 46%,var(--line));box-shadow:0 8px 26px rgba(0,0,0,.32);transform:scale(1.01)}
-#kk-timed-transcript [aria-current="true"]::after{content:'';position:absolute;left:0;right:0;bottom:0;height:3px;background:linear-gradient(90deg,var(--co),color-mix(in srgb,var(--co) 58%,#ff8dc7));transform-origin:left center;transform:scaleX(var(--lp,0));transition:transform .1s linear}
+#kk-timed-transcript [aria-current="true"] .kk-main-txt{background:linear-gradient(90deg,var(--co) 0%,color-mix(in srgb,var(--co) 55%,#fff) calc(var(--lp,0)*100%),color-mix(in srgb,var(--ink) 62%,transparent) calc(var(--lp,0)*100% + 4%));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+#kk-timed-transcript [aria-current="true"]::after{content:'';position:absolute;left:0;right:0;bottom:0;height:3px;background:linear-gradient(90deg,var(--co),color-mix(in srgb,var(--co) 58%,#ff8dc7));transform-origin:left center;transform:scaleX(var(--lp,0));transition:transform .08s linear}
 #kk-timed-transcript [aria-current="true"] .kk-tr{color:color-mix(in srgb,var(--co) 72%,var(--ink));font-size:.78em;margin-top:4px;font-weight:500}
 /* Puzzles (Sudoku, Mines, Block Drop) tactile animations */
 @keyframes puzPop{0%{transform:scale(.76);opacity:.5}65%{transform:scale(1.08);opacity:1}100%{transform:scale(1)}}
@@ -9898,7 +9899,16 @@ async function kkRequestLyrics(t,title,artist,timeout=10000,signal){
     const list=await response.json();
     return Array.isArray(list)?list:[];
   };
+  const getExact=async qs=>{
+    try{
+      const response=await fetch('https://lrclib.net/api/get?'+new URLSearchParams(qs),{signal:deadline,credentials:'omit'});
+      if(!response.ok)return null;
+      const item=await response.json();
+      return item&&item.id?item:null;
+    }catch{return null}
+  };
   const tt=(title??t.lyrTitle??kkClean(t.title)).trim(),ar=(artist??t.lyrArtist??t.artist).trim();
+  const primaryAr=ar.replace(/\s*(?:feat\.?|ft\.?|featuring|&|,|×|\bx\b).*$/i,'').trim()||ar;
   const expectedTitles=[tt,title==null?t.native:''].map(kkSongName).filter(Boolean);
   const titleMatch=cand=>expectedTitles.some(exp=>cand===exp||(cand.length>=3&&exp.length>=3&&(cand.includes(exp)||exp.includes(cand))));
   const englishVersion=name=>/\benglish\s*(?:ver(?:sion)?\b|edit\b|\))/i.test(name||'');
@@ -9911,20 +9921,27 @@ async function kkRequestLyrics(t,title,artist,timeout=10000,signal){
   const compatible=x=>languageMatch(x)&&!x.instrumental&&(x.syncedLyrics||x.plainLyrics)&&
     (title!=null||!ar||!['youtube','theme','preview'].includes(t.kind)||(titleMatch(kkSongName(kkClean(x.trackName)))&&kkVideoArtistMatches(ar,x.artistName)));
   const full=t.dur||0;
-  let list=(await get(ar?{track_name:tt,artist_name:ar}:{q:tt})).filter(compatible);
+  /* Round 2: Try LRCLIB indexed GET /api/get with exact integer duration first (±2s match) */
+  if(tt&&primaryAr&&full>10&&t.kind!=='preview'){
+    const exact=await getExact({track_name:tt,artist_name:primaryAr,duration:Math.round(full)});
+    if(exact&&exact.syncedLyrics&&compatible(exact)){
+      return kkParseLyrics(exact.syncedLyrics,'LRCLIB',exact.duration);
+    }
+  }
+  let list=(await get(primaryAr?{track_name:tt,artist_name:primaryAr}:{q:tt})).filter(compatible);
   const hasMatchingTiming=list.some(item=>item.syncedLyrics&&(!full||Math.abs(Number(item.duration)-full)<=4));
   if(!hasMatchingTiming&&ar&&title==null&&t.native&&kkSongName(t.native)!==kkSongName(tt)){
-    try{list.push(...(await get({track_name:t.native,artist_name:ar})).filter(compatible))}
+    try{list.push(...(await get({track_name:t.native,artist_name:primaryAr})).filter(compatible))}
     catch(error){if(!list.length)throw error}
   }
-  if(!list.length&&ar)list=(await get({q:tt+' '+ar})).filter(compatible);
+  if(!list.length&&primaryAr)list=(await get({q:tt+' '+primaryAr})).filter(compatible);
   if(!list.length&&title==null&&tt!==t.title)list=(await get({q:t.title})).filter(compatible);
-  if(!list.length&&ar)list=(await get({q:tt+' '+ar})).filter(x=>languageMatch(x)&&!x.instrumental&&(x.syncedLyrics||x.plainLyrics)&&titleMatch(kkSongName(kkClean(x.trackName))));
+  if(!list.length&&primaryAr)list=(await get({q:tt+' '+primaryAr})).filter(x=>languageMatch(x)&&!x.instrumental&&(x.syncedLyrics||x.plainLyrics)&&titleMatch(kkSongName(kkClean(x.trackName))));
   if(t.kind==='theme'&&full>0&&full<=135&&!list.some(item=>item.syncedLyrics&&Math.abs(Number(item.duration)-full)<=4)){
     const kitadani=KK_KITADANI_NAMES.includes(kkArtistKey(ar));
     const search=kitadani&&expectedTitles.some(name=>name==='weare'||name==='ウィーアー')
       ?{track_name:'We Are!',artist_name:'Kitadani Hiroshi'}
-      :{q:[t.native||tt,ar,'TV size'].filter(Boolean).join(' ')};
+      :{q:[t.native||tt,primaryAr,'TV size'].filter(Boolean).join(' ')};
     try{list.push(...(await get(search)).filter(compatible))}
     catch{signal?.throwIfAborted()}
   }
@@ -9946,26 +9963,47 @@ async function kkRequestLyrics(t,title,artist,timeout=10000,signal){
     const shortest=Math.min(...group.map(item=>Number(item.duration)));
     for(const item of group)if(item.duration-shortest>=Math.max(10,full*.04))reused.add(item);
   }
-  const syncedMatch=item=>!!item.syncedLyrics&&!reused.has(item)&&(!full||t.kind==='preview'||distance(item)<=12);
+  const durTier=item=>{
+    if(!item.syncedLyrics||reused.has(item))return 0;
+    if(!full||t.kind==='preview')return 3;
+    const d=distance(item);
+    return d<=2.5?4:d<=5?3:d<=12?2:0;
+  };
   const preferJapanese=t.anime&&!englishVersion(title??t.title);
-  list.sort((a,b)=>Number(syncedMatch(b))-Number(syncedMatch(a))||
+  list.sort((a,b)=>durTier(b)-durTier(a)||
     (preferJapanese?Number(hasJapanese(b))-Number(hasJapanese(a)):0)||distance(a)-distance(b));
   const x=list[0];
   if(!x)return {none:true};
   const lyrics=kkParseLyrics(x.syncedLyrics||x.plainLyrics,'LRCLIB',x.duration);
   if(full&&t.kind!=='preview'&&(reused.has(x)||!lyrics.dur||Math.abs(lyrics.dur-full)>12)){
-    return {...lyrics,synced:false,lines:[],referenceLines:lyrics.lines,timingMismatch:true};
+    /* Round 3: Trim extra unplayed verses when a shorter clip uses a full-length LRC */
+    const trimmed=full<=150&&lyrics.lines?.length?lyrics.lines.filter(l=>l.t<=full+6):lyrics.lines;
+    return {...lyrics,synced:false,lines:[],referenceLines:trimmed?.length>=3?trimmed:lyrics.lines,timingMismatch:true};
   }
   return lyrics;
 }
-/* "Gurenge (TV Size) - From Demon Slayer" -> "Gurenge", so the lyrics site finds it */
-const kkClean=s=>String(s||'').replace(/\s*[\(\[][^)\]]*[\)\]]/g,'').replace(/\s+[-–]\s+.*$/,'').replace(/\b(movie|tv|full|short|anime)\s*(ver\.?|version|size|edit)\b/gi,'').trim()||String(s||'');
+/* Clean anime & English titles ("Shape of You (Official Music Video) ft. ..." -> "Shape of You") for exact LRCLIB hits */
+const kkClean=s=>String(s||'')
+  .replace(/\s*[\(\[][^)\]]*(?:official|lyric|audio|video|mv|visualizer|hd|4k|hq|remaster|live|acoustic|radio\s*edit|tv\s*size|full|short|anime|ver\.?|version|feat\.?|ft\.?)[^)\]]*[\)\]]/gi,'')
+  .replace(/\s*[\(\[][^)\]]*[\)\]]/g,'')
+  .replace(/\s+(?:feat\.?|ft\.?|featuring)\s+.*$/i,'')
+  .replace(/\s+[-–]\s+.*$/,'')
+  .replace(/\b(movie|tv|full|short|anime|official|music|lyric)\s*(ver\.?|version|size|edit|video|audio)\b/gi,'')
+  .trim()||String(s||'');
 /* English meaning under each line: free machine translation (MyMemory). Kept on this device so a song is only translated once. */
-const KK_EN=/\b(the|you|and|i|my|me|to|is|it|in|of|your|we|be|love|don't|i'm|can|will|on|for)\b/gi;
+const KK_EN=/\b(the|you|and|i|my|me|to|is|it|in|of|your|we|be|love|don't|i'm|can|will|on|for|that|this|with|have|not|but|are|was|all|just|know|like|when|what|so|if|out|up|down|now|never|gonna|wanna|baby|yeah|oh|got|get|let|go|no|yes|one|time|heart|night|day|feel|away|back|here|there|she|he|they|them|us|our|who|how|why|where)\b/gi;
+function kkIsEnglishSong(lines){
+  const text=(lines||[]).join(' ');
+  if(!text.trim())return false;
+  if(/[぀-ヿ㐀-鿿가-힯А-яЁё]/.test(text))return false;
+  const words=text.split(/\s+/).filter(Boolean);
+  if(words.length<4)return false;
+  return (text.match(KK_EN)||[]).length/words.length>=0.14;
+}
 function kkNeedsTr(line){
   if(/[぀-ヿ㐀-鿿가-힯]/.test(line))return true;
   const w=line.split(/\s+/).filter(Boolean);if(w.length<2)return false;
-  return (line.match(KK_EN)||[]).length/w.length<0.25;
+  return (line.match(KK_EN)||[]).length/w.length<0.2;
 }
 function kkLyricsUpdated(){
   if(KK.run){
@@ -9983,6 +10021,7 @@ function kkLyricsUpdated(){
 async function kkTranslate(){
   const lyrics=KK.lyr,track=KK.track;
   if(!KK.trOn||!lyrics||lyrics.none||!track||lyrics.translating)return;
+  if(kkIsEnglishSong(lyrics.plain)){KK.tr={none:true};return kkLyricsUpdated()}
   const need=[...new Set(lyrics.plain.filter(kkNeedsTr))];
   if(!need.length){KK.tr={none:true};return kkLyricsUpdated()}
   const key='rq-kk-translation-v2:'+pageHash(JSON.stringify([!!track.anime,need]));
@@ -10583,7 +10622,7 @@ async function kkStartVideo(track,clip='',tvPreview=false,previewSeconds=0,enabl
     });
     waitForMedia('Loading recording…');
     media.addEventListener('ended',finish,{once:true});
-    if((tvPreview||clip&&clip===track.tvAudio)&&!previewSeconds)media.addEventListener('loadedmetadata',()=>{
+    if(!previewSeconds)media.addEventListener('loadedmetadata',()=>{
       if(KK.run!==run)return;
       if(!Number.isFinite(media.duration)||media.duration<=0)return;
       track.dur=media.duration;
@@ -11233,15 +11272,32 @@ function kkLyricReal(now,duration){
       i=nonEmpty[Math.floor(frac*nonEmpty.length)];
     }
   }
-  /* Live line progress sweep on the active transcript line */
-  if(transcript&&hasTimestamps&&i>=0&&lines[i]?.text){
-    const curL=lines[i];
-    let nxtIdx=i+1;while(nxtIdx<lines.length&&!lines[nxtIdx].text)nxtIdx++;
-    const nxtL=lines[nxtIdx];
-    const span=Math.max(0.6,Math.min(12,(nxtL?nxtL.t:curL.t+4)-curL.t));
-    const frac=Math.max(0,Math.min(1,(st-curL.t)/span));
-    const actRow=transcript.querySelector('[aria-current="true"]');
-    if(actRow)actRow.style.setProperty('--lp',frac.toFixed(3));
+  /* Round 5: Live karaoke sweep (word-synced when available, smooth syllable-paced otherwise) + intro countdown */
+  if(transcript&&hasTimestamps){
+    const badge=document.getElementById('kk-intro-cd');
+    if(i<0){
+      const firstL=lines.find(l=>l.text);
+      const wait=firstL?Math.ceil(firstL.t-st):0;
+      if(badge){
+        if(wait>1){badge.hidden=false;badge.textContent=`♪ Starts in ${wait}s`}
+        else badge.hidden=true;
+      }
+    }else if(badge){badge.hidden=true}
+    if(i>=0&&lines[i]?.text){
+      const curL=lines[i];
+      let nxtIdx=i+1;while(nxtIdx<lines.length&&!lines[nxtIdx].text)nxtIdx++;
+      const nxtL=lines[nxtIdx];
+      let frac=0;
+      if(curL.words?.length>1){
+        const w0=curL.words[0].t,wEnd=(nxtL?Math.min(nxtL.t,curL.words[curL.words.length-1].t+0.8):curL.words[curL.words.length-1].t+0.8);
+        frac=Math.max(0,Math.min(1,(st-w0)/Math.max(0.4,wEnd-w0)));
+      }else{
+        const span=Math.max(0.6,Math.min(10,(nxtL?nxtL.t:curL.t+4)-curL.t));
+        frac=Math.max(0,Math.min(1,(st-curL.t)/span));
+      }
+      const actRow=transcript.querySelector('[aria-current="true"]');
+      if(actRow)actRow.style.setProperty('--lp',frac.toFixed(3));
+    }
   }
   if(R.lk!==String(i)){
     const cur=lines[i];
@@ -11312,10 +11368,11 @@ function kkLyricsView(){
     <div class="row" style="gap:6px;align-items:center;flex-wrap:wrap">
       <button type="button" class="chip${following?' on':''}" data-arc="kk-follow" aria-pressed="${following}" style="min-height:28px;padding:2px 10px;font-size:12px">${following?'Follow: On':'Follow: Off'}</button>
       <span class="tag" id="kk-sync-badge" title="${badgeTitle}" style="font-size:11.5px;${badgeStyle}">${badgeTxt}</span>
+      <span class="tag" id="kk-intro-cd" hidden style="font-size:11.5px;border-color:color-mix(in srgb,var(--co) 55%,var(--line));color:var(--co)"></span>
     </div>
     ${syncMini}
   </div>`;
-  const transcript=`<div class="kk-lyrbox" id="kk-timed-transcript" tabindex="0" style="font-size:calc(16px * ${KK.fsize||1})" aria-label="Lyrics">${lines.map(({text},i)=>text?`<div data-kk-line="${i}" data-arc="kk-tap-line" data-v="${i}">${esc(kkDisplayLyric(text))}${kkTr(text)?`<div class="kk-tr">${esc(kkTr(text))}</div>`:''}</div>`:'').join('')}</div>`;
+  const transcript=`<div class="kk-lyrbox" id="kk-timed-transcript" tabindex="0" style="font-size:calc(16px * ${KK.fsize||1})" aria-label="Lyrics">${lines.map(({text},i)=>text?`<div data-kk-line="${i}" data-arc="kk-tap-line" data-v="${i}"><span class="kk-main-txt">${esc(kkDisplayLyric(text))}</span>${kkTr(text)?`<div class="kk-tr">${esc(kkTr(text))}</div>`:''}</div>`:'').join('')}</div>`;
   const body=(timed?`<div class="kk-lyric" id="kk-lyric" hidden style="--kk-fs:${KK.fsize||1}"></div>`:'')+head+transcript;
   const warning=L.timingMismatch&&!timed?`<p class="mut" style="margin:6px 0 0;font-size:13px">Timing may differ for this recording — tap the line you hear to sync.</p>`:'';
   return warning+body;
@@ -25170,7 +25227,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=216; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=217; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-18-v4.5';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
