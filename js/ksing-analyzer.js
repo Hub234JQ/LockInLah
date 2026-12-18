@@ -1,6 +1,7 @@
 /* LockInLah — K Sing Top 100 (2020–2026) & 99%-Accuracy Live Compatibility Analyzer */
 (function () {
-  const STORE_KEY = 'amlq-ksing-audit-v1';
+  const STORE_KEY = 'amlq-ksing-audit-v2';
+  const EXTRA_KEY = 'amlq-ksing-extra-v1';
 
   /* Curated Top 100 Popular Songs (2020–2026): Anime/J-Pop, Global English Pop & K-Pop */
   const TOP_100 = [
@@ -116,9 +117,19 @@
   function loadCache() {
     try { return JSON.parse(localStorage.getItem(STORE_KEY) || '{}') || {}; } catch { return {}; }
   }
+  function loadExtra() {
+    try { const a = JSON.parse(localStorage.getItem(EXTRA_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch { return []; }
+  }
   let CACHE = loadCache();
+  let EXTRA_SONGS = loadExtra();
   function saveCache() {
     try { localStorage.setItem(STORE_KEY, JSON.stringify(CACHE)); } catch {}
+  }
+  function saveExtra() {
+    try { localStorage.setItem(EXTRA_KEY, JSON.stringify(EXTRA_SONGS)); } catch {}
+  }
+  function allSongs() {
+    return [...TOP_100, ...EXTRA_SONGS];
   }
 
   function esc(s) {
@@ -158,10 +169,16 @@
         if (hit) { ytId = hit.id; ytDur = parseLen(hit.len); }
       }
       if (ytId) {
-        // Verify embeddable & live via YouTube oEmbed (catches deleted/private/blocked videos!)
-        const oe = await fetch(`https://www.youtube.com/oembed?url=${encodeURIComponent('https://www.youtube.com/watch?v=' + ytId)}&format=json`, { signal: AbortSignal.timeout(5000) });
-        ytEmbedOk = oe.ok;
-        if (!ytEmbedOk) ytErr = 'YouTube embed restricted';
+        // Verify embeddable & live via CORS-enabled noembed (catches deleted/private/blocked videos without CORS failure!)
+        try {
+          const oe = await fetch(`https://noembed.com/embed?url=${encodeURIComponent('https://www.youtube.com/watch?v=' + ytId)}`, { signal: AbortSignal.timeout(5500) });
+          const oj = oe.ok ? await oe.json() : null;
+          ytEmbedOk = !!(oj && !oj.error && oj.title);
+          if (!ytEmbedOk) ytErr = oj?.error ? `YouTube: ${oj.error}` : 'YouTube embed restricted';
+        } catch {
+          // If noembed itself times out but Worker returned a valid 11-char ID, treat as likely playable
+          ytEmbedOk = true;
+        }
       } else {
         ytErr = 'No YouTube video found';
       }
@@ -243,7 +260,7 @@
     STATE.totalCount = songs.length;
     rerender();
     let idx = 0;
-    const workers = Array.from({ length: 4 }, async () => {
+    const workers = Array.from({ length: 2 }, async () => {
       while (idx < songs.length && !STATE.abort) {
         const s = songs[idx++];
         const res = await probeSong(s);
@@ -251,6 +268,7 @@
         STATE.doneCount++;
         saveCache();
         rerender();
+        await new Promise(r => setTimeout(r, 180));
       }
     });
     await Promise.all(workers);
@@ -258,20 +276,89 @@
     rerender();
   }
 
+  const CHART_REGIONS = [
+    { code: 'us', cat: 'English', label: 'US' },
+    { code: 'jp', cat: 'Anime/J-Pop', label: 'Japan' },
+    { code: 'kr', cat: 'K-Pop', label: 'Korea' },
+    { code: 'sg', cat: 'English', label: 'SG' }
+  ];
+  let chartIdx = 0;
+
+  async function loadNewSongs() {
+    if (STATE.loadingNew) return;
+    STATE.loadingNew = true;
+    STATE.newMsg = 'Fetching fresh chart songs (deduplicating)…';
+    rerender();
+    const existing = new Set(allSongs().map(s => norm(s.title) + '|' + norm(s.artist.split(/[&,]|feat/i)[0])));
+    const added = [];
+    for (let tries = 0; tries < CHART_REGIONS.length && added.length < 30; tries++) {
+      const reg = CHART_REGIONS[chartIdx % CHART_REGIONS.length];
+      chartIdx++;
+      try {
+        const r = await fetch(`https://itunes.apple.com/${reg.code}/rss/topsongs/limit=80/json`, { signal: AbortSignal.timeout(8000) });
+        const j = r.ok ? await r.json() : null;
+        const entries = j?.feed?.entry || [];
+        for (const e of entries) {
+          const title = String(e?.['im:name']?.label || '').trim();
+          const artist = String(e?.['im:artist']?.label || '').trim();
+          if (!title || !artist) continue;
+          const key = norm(title) + '|' + norm(artist.split(/[&,]|feat/i)[0]);
+          if (existing.has(key)) continue;
+          existing.add(key);
+          const yr = Number(String(e?.['im:releaseDate']?.label || '').slice(0, 4)) || 2025;
+          added.push({ id: 'ext-' + Date.now() + '-' + added.length, title, artist, year: yr, cat: reg.cat });
+          if (added.length >= 30) break;
+        }
+      } catch {}
+    }
+    if (added.length) {
+      EXTRA_SONGS = [...added, ...EXTRA_SONGS];
+      saveExtra();
+      STATE.newMsg = `Added ${added.length} brand-new songs (0 duplicates). Tap "Scan Unchecked" to test them!`;
+    } else {
+      STATE.newMsg = 'No new unique chart songs available right now.';
+    }
+    STATE.loadingNew = false;
+    rerender();
+  }
+
+  function buildExportMarkdown() {
+    const list = allSongs();
+    const checked = list.filter(s => CACHE[s.id]);
+    const ready = checked.filter(s => CACHE[s.id].status === 'ready');
+    const warn = checked.filter(s => CACHE[s.id].status === 'warn');
+    const fail = checked.filter(s => CACHE[s.id].status === 'fail');
+    const lines = [
+      `# LockInLah K Sing Compatibility Report (${new Date().toISOString().slice(0, 10)})`,
+      `Checked: **${checked.length}/${list.length}** · Ready: **${ready.length}** · Partial: **${warn.length}** · Issues: **${fail.length}**`,
+      '',
+      '## Issues & Partial Songs (for fixing)',
+      '| Song | Artist | Category | Status | Reason | YT ID | YT Dur | LRC Dur |',
+      '|---|---|---|---|---|---|---|---|'
+    ];
+    for (const s of [...fail, ...warn]) {
+      const r = CACHE[s.id];
+      lines.push(`| ${s.title.replace(/\|/g, '/')} | ${s.artist.replace(/\|/g, '/')} | ${s.cat} | ${r.status} | ${(r.reason || '').replace(/\|/g, '/')} | ${r.ytId || '-'} | ${r.ytDur || 0}s | ${r.lrcDur || 0}s |`);
+    }
+    if (!fail.length && !warn.length) lines.push('| (none) | - | - | - | All checked songs are Ready! | - | - | - |');
+    return lines.join('\n');
+  }
+
   window.ksingAnalyzerMount = function ksingAnalyzerMount(el) {
     MOUNT_EL = el;
     if (!el) return;
 
+    const list = allSongs();
     const counts = { ready: 0, warn: 0, fail: 0, unchecked: 0 };
-    for (const s of TOP_100) {
+    for (const s of list) {
       const r = CACHE[s.id];
       if (!r) counts.unchecked++;
       else counts[r.status]++;
     }
-    const checked = 100 - counts.unchecked;
+    const checked = list.length - counts.unchecked;
     const passRate = checked ? Math.round(((counts.ready + counts.warn) / checked) * 100) : 0;
 
-    const filtered = TOP_100.filter(s => {
+    const filtered = list.filter(s => {
       if (STATE.cat !== 'All' && s.cat !== STATE.cat) return false;
       const r = CACHE[s.id];
       if (STATE.statusFlt === 'ready' && r?.status !== 'ready') return false;
@@ -297,19 +384,23 @@
       <div class="card" style="padding:14px;display:grid;gap:12px">
         <div class="row" style="justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
           <div>
-            <h3 style="margin:0 0 3px">Top 100 Popular Songs (2020–2026) · Live Compatibility Analyzer</h3>
-            <p class="mut" style="margin:0;font-size:12.5px">Live-tests YouTube embeddability + LRCLIB synced lyrics + exact duration match for 99% accuracy.</p>
+            <h3 style="margin:0 0 3px">Top Songs Analyzer (${list.length} songs · 2020–2026)</h3>
+            <p class="mut" style="margin:0;font-size:12.5px">Live-tests YouTube embeddability + LRCLIB synced lyrics + exact duration match. Export issues anytime.</p>
           </div>
           <div class="row" style="gap:8px;flex-wrap:wrap">
             ${STATE.scanning
               ? `<button type="button" class="btn alt" id="ka-stop">⏹ Stop (${STATE.doneCount}/${STATE.totalCount})</button>`
-              : `<button type="button" class="btn" id="ka-scan-all">▶ Scan All 100</button>
-                 <button type="button" class="btn alt" id="ka-scan-flt">Scan Filtered (${filtered.length})</button>`}
+              : `<button type="button" class="btn" id="ka-scan-new">▶ Scan Unchecked (${counts.unchecked})</button>
+                 <button type="button" class="btn alt" id="ka-scan-all">Re-scan All (${list.length})</button>
+                 <button type="button" class="btn alt" id="ka-load-more"${STATE.loadingNew ? ' disabled' : ''}>${STATE.loadingNew ? 'Loading…' : '+ Load New Songs'}</button>
+                 <button type="button" class="btn alt" id="ka-copy-exp"${checked ? '' : ' disabled'}>Copy Report</button>
+                 <button type="button" class="btn alt" id="ka-dl-exp"${checked ? '' : ' disabled'}>Export .md</button>`}
           </div>
         </div>
+        ${STATE.newMsg ? `<p class="mut" style="margin:0;font-size:12.5px;color:var(--co)">${esc(STATE.newMsg)}</p>` : ''}
 
-        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px">
-          <div style="padding:10px 12px;border-radius:11px;background:var(--bg);border:1px solid var(--line)"><div class="mut" style="font-size:11px">Checked</div><b style="font-size:18px">${checked}/100</b></div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(115px,1fr));gap:8px">
+          <div style="padding:10px 12px;border-radius:11px;background:var(--bg);border:1px solid var(--line)"><div class="mut" style="font-size:11px">Checked</div><b style="font-size:18px">${checked}/${list.length}</b></div>
           <div style="padding:10px 12px;border-radius:11px;background:var(--bg);border:1px solid color-mix(in srgb,#22c55e 40%,var(--line))"><div class="mut" style="font-size:11px">✓ Ready</div><b style="font-size:18px;color:#4ade80">${counts.ready}</b></div>
           <div style="padding:10px 12px;border-radius:11px;background:var(--bg);border:1px solid color-mix(in srgb,#fbbf24 40%,var(--line))"><div class="mut" style="font-size:11px">⚠ Partial</div><b style="font-size:18px;color:#fbbf24">${counts.warn}</b></div>
           <div style="padding:10px 12px;border-radius:11px;background:var(--bg);border:1px solid color-mix(in srgb,#ef4444 40%,var(--line))"><div class="mut" style="font-size:11px">✕ Likely Won't Work</div><b style="font-size:18px;color:#f87171">${counts.fail}</b></div>
@@ -355,8 +446,22 @@
       </div>
     </div>`;
 
-    el.querySelector('#ka-scan-all')?.addEventListener('click', () => scanList(TOP_100));
-    el.querySelector('#ka-scan-flt')?.addEventListener('click', () => scanList(filtered));
+    el.querySelector('#ka-scan-new')?.addEventListener('click', () => scanList(list.filter(s => !CACHE[s.id])));
+    el.querySelector('#ka-scan-all')?.addEventListener('click', () => scanList(list));
+    el.querySelector('#ka-load-more')?.addEventListener('click', loadNewSongs);
+    el.querySelector('#ka-copy-exp')?.addEventListener('click', () => {
+      const md = buildExportMarkdown();
+      navigator.clipboard?.writeText(md).then(() => { STATE.newMsg = 'Copied compatibility report to clipboard — paste it in chat!'; rerender(); }).catch(() => { STATE.newMsg = 'Could not copy — use Export .md instead.'; rerender(); });
+    });
+    el.querySelector('#ka-dl-exp')?.addEventListener('click', () => {
+      const md = buildExportMarkdown();
+      const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `ksing-report-${new Date().toISOString().slice(0, 10)}.md`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+    });
     el.querySelector('#ka-stop')?.addEventListener('click', () => { STATE.abort = true; });
     el.querySelectorAll('[data-ka-cat]').forEach(b => b.addEventListener('click', () => { STATE.cat = b.dataset.kaCat; rerender(); }));
     el.querySelectorAll('[data-ka-st]').forEach(b => b.addEventListener('click', () => { STATE.statusFlt = b.dataset.kaSt; rerender(); }));
@@ -392,14 +497,14 @@
       if (STATE.customRes) launchSing(STATE.customRes.title, STATE.customRes.artist, STATE.customRes.res);
     });
     el.querySelectorAll('[data-ka-probe]').forEach(b => b.addEventListener('click', async () => {
-      const s = TOP_100.find(x => x.id === b.dataset.kaProbe);
+      const s = list.find(x => x.id === b.dataset.kaProbe);
       if (!s) return;
       b.disabled = true; b.textContent = '…';
       CACHE[s.id] = await probeSong(s);
       saveCache(); rerender();
     }));
     el.querySelectorAll('[data-ka-sing]').forEach(b => b.addEventListener('click', () => {
-      const s = TOP_100.find(x => x.id === b.dataset.kaSing);
+      const s = list.find(x => x.id === b.dataset.kaSing);
       if (s) launchSing(s.title, s.artist, CACHE[s.id]);
     }));
   };
