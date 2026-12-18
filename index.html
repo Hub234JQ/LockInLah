@@ -29897,17 +29897,20 @@ function quizFolderHTML(){
   const name=QF.name||ls.get(quizFolderNameKey(),'')||PROJ?.folderName||'';
   const records=new Map(quizFolderRecords(quizKey()).map(record=>[record.path,record]));
   const disabled=QF.busy?' disabled':'';
-  return `<section class="quiz-folder" aria-label="Add questions from a folder">
+  return `<section class="quiz-folder lf-panel" aria-label="Add questions from a folder">
     <input id="quiz-source-dir" type="file" webkitdirectory multiple hidden>
-    <div class="lf-bar"><div class="lf-bar-info"><b>${name?(QF.temporary?'Selected quiz folder · ':'Linked quiz folder · ')+esc(name):'Quiz folder'}</b><span class="lf-path">${esc(currentQuizSet()?.name||baseQuizName())}</span></div>
-    <div class="lf-bar-acts">
-      <button type="button" class="chip" data-a="quiz-upload-form"${disabled}>Choose files</button>
-      <button type="button" class="chip ov-ic" data-a="quiz-folder-scan" aria-label="Browse quiz folder" title="Browse quiz folder"${disabled}>${ic('refresh')}</button>
-      <button type="button" class="btn alt ov-hico" data-a="quiz-folder-pick" aria-label="${name?'Change quiz folder':'Link quiz folder'}" title="${name?'Change quiz folder':'Link quiz folder'}"${disabled}>${ic('folder')}</button>
-    </div></div>
-    <div class="lf-panel"><div class="row quiz-folder-head">
-      <b>${QF.scanned?`Import from ${esc(QF.name||'folder')} (${QF.files.length})`:'Import questions'}</b>
-      <div class="row">${QF.files.length?`<button type="button" class="btn" data-a="quiz-folder-use"${disabled}>Import selected</button>`:''}<button type="button" class="chip" data-a="quiz-folder-close"${disabled}>Close</button></div>
+    <div class="row quiz-folder-head">
+      <div style="min-width:0;flex:1">
+        <b>${QF.scanned?`Import from ${esc(QF.name||'folder')} (${QF.files.length})`:'Import questions'}</b>
+        <span class="mut" style="display:block;font-size:12px">${esc(currentQuizSet()?.name||baseQuizName())}${name?` · ${QF.temporary?'Folder: ':'Linked: '}${esc(name)}`:''}</span>
+      </div>
+      <button type="button" class="chip ov-ic" data-a="quiz-folder-close" aria-label="Close" title="Close"${disabled}>✕</button>
+    </div>
+    <div class="row" style="gap:6px;flex-wrap:wrap;align-items:center">
+      <button type="button" class="btn alt" data-a="${name?'quiz-folder-scan':'quiz-folder-pick'}"${disabled} style="min-height:34px;padding:5px 12px;font-size:13px">${ic(name?'refresh':'folder')} ${name?'Scan folder':'Link folder'}</button>
+      <button type="button" class="chip" data-a="quiz-upload-form"${disabled} style="min-height:34px;padding:5px 12px;font-size:13px">Upload files</button>
+      ${name?`<button type="button" class="chip" data-a="quiz-folder-pick"${disabled} title="Change linked folder" style="min-height:34px;padding:5px 10px;font-size:12.5px;border-color:transparent;background:transparent;color:var(--mut)">Change folder</button>`:''}
+      ${QF.files.length?`<button type="button" class="btn" data-a="quiz-folder-use"${disabled} style="min-height:34px;padding:5px 13px;font-size:13px;margin-left:auto">Import selected</button>`:''}
     </div>
     ${QF.msg?`<p class="mut" role="status">${esc(QF.msg)}</p>`:''}
     ${QF.fallback?'<label class="chip" for="quiz-source-dir">Select folder instead</label>':''}
@@ -29917,8 +29920,7 @@ function quizFolderHTML(){
       const status=same?'imported':record?'updated':match?'topic exists':'new';
       const selected=f.checked??(!same&&(!match||!!record));
       return `<label class="lf-chk"><input type="checkbox" data-quiz-folder-file="${i}"${selected?' checked':''}${disabled}><span title="${esc(f.rel)}">${esc(f.rel)}</span><small>${status}</small></label>`;
-    }).join('')}</div>`:!QF.msg?`<p class="mut">${QF.scanned?'This folder has no supported files.':'Browse the linked folder or link a folder of notes and quiz files.'}</p>`:''}
-    </div>
+    }).join('')}</div>`:!QF.msg?`<p class="mut" style="font-size:12.5px">${QF.scanned?'This folder has no supported files.':'Scan your linked folder or upload notes/slides to generate questions.'}</p>`:''}
   </section>`;
 }
 function quizFolderList(name,entries){
