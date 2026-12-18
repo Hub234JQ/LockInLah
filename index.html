@@ -25110,7 +25110,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=211; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=212; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-18-v4.5';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -36014,9 +36014,31 @@ function ensureContextualBackBtn(){
     hd.prepend(btn);
   }
 }
+function currentTrailKey(){
+  if(!VIEW||VIEW==='boot'||VIEW==='gate'||VIEW==='mic-remote')return '';
+  if(VIEW==='entertainment')return 'fun-folder:'+(typeof FUN_CUR_FOLDER==='string'&&FUN_CUR_FOLDER?FUN_CUR_FOLDER:'entertainment');
+  if(VIEW==='arcade'&&typeof ARC!=='undefined'&&ARC?.game){
+    if(ARC.game==='karaoke')return 'karaoke';
+    if(ARC.game==='rhythm')return 'rhythm';
+    return 'puzzles';
+  }
+  return VIEW;
+}
 window.setAppView=v=>{VIEW=v};
 function updateAppView(){
-  if(VIEW!==PREV_VIEW_FOR_BACK){
+  const curKey=currentTrailKey();
+  if(curKey&&curKey!==PAGE_CUR){
+    if(LAST_NAV_VIA_SIDEBAR){document.body.classList.add('from-sidebar');LAST_NAV_VIA_SIDEBAR=false}
+    else{
+      document.body.classList.remove('from-sidebar');
+      if(!PAGE_RESTORING&&PAGE_CUR&&PAGE_TRAIL[PAGE_TRAIL.length-1]!==PAGE_CUR){
+        PAGE_TRAIL.push(PAGE_CUR);
+        if(PAGE_TRAIL.length>30)PAGE_TRAIL.shift();
+      }
+    }
+    PAGE_CUR=curKey;
+    PREV_VIEW_FOR_BACK=VIEW;
+  }else if(VIEW!==PREV_VIEW_FOR_BACK){
     if(LAST_NAV_VIA_SIDEBAR){document.body.classList.add('from-sidebar');LAST_NAV_VIA_SIDEBAR=false}
     else document.body.classList.remove('from-sidebar');
     PREV_VIEW_FOR_BACK=VIEW;
@@ -36930,14 +36952,6 @@ function openNavPage(page){
   window.scrollTo(0,0);
 }
 new MutationObserver(updateAppView).observe(app,{childList:true});updateAppView();
-/* Page trail: header back arrows return to the page you were actually on before */
-for(const name of ['home','overviewPage','projects','filesPage','funOverviewPage','entertainmentPage','funFolderPage','gamesPage','animeHubPage','mangaPage','animeWatchPage','chessPage','mrtPage','guitarPage','friendsPage','leaderboard','settings','profile','helpPage','trackerPage','timetablePage','notePage']){
-  const orig=window[name];if(typeof orig!=='function')continue;
-  window[name]=function(...args){
-    if(!PAGE_RESTORING&&PAGE_CUR&&PAGE_CUR!==name&&PAGE_TRAIL[PAGE_TRAIL.length-1]!==PAGE_CUR){PAGE_TRAIL.push(PAGE_CUR);if(PAGE_TRAIL.length>30)PAGE_TRAIL.shift()}
-    PAGE_CUR=name;return orig.apply(this,args);
-  };
-}
 document.addEventListener('click',e=>{
   const b=e.target.closest?.('.backbtn');if(!b||!['home','games','anime-hub','profile','settings','overview','fun-overview','trail-back'].includes(b.dataset.a))return;
   if(pageTrailBack()){e.preventDefault();e.stopImmediatePropagation()}
@@ -36946,7 +36960,12 @@ function pageTrailBack(){
   let prev;while(PAGE_TRAIL.length&&(prev=PAGE_TRAIL.pop())===PAGE_CUR)prev=null;
   if(!prev)return false;
   if(!PAGE_TRAIL.length)LAST_NAV_VIA_SIDEBAR=true;
-  PAGE_RESTORING=true;try{if(prev==='animeWatchPage'&&typeof AW!=='undefined'){AW.watch=null;AW.sel=null}window[prev]();PAGE_CUR=prev}finally{PAGE_RESTORING=false}
+  PAGE_RESTORING=true;
+  try{
+    if(prev==='anime-watch'&&typeof AW!=='undefined'){AW.watch=null;AW.sel=null}
+    openNavPage(prev);
+    PAGE_CUR=prev;
+  }finally{PAGE_RESTORING=false}
   window.scrollTo(0,0);return true;
 }
 app.addEventListener('click',e=>{
@@ -37106,12 +37125,12 @@ else if(action==='helper-copy-cmd'){navigator.clipboard?.writeText(`"${MUSIC_HEL
   else if(a==='entertainment'){entertainmentPage();window.scrollTo(0,0)}
   else if(a==='manga'){mangaPage();window.scrollTo(0,0)}
   else if(a==='anime-watch'){animeWatchPage();window.scrollTo(0,0)}
-  else if(a==='mrt'){if(typeof mrtPage==='function'){if(PAGE_CUR&&PAGE_TRAIL[PAGE_TRAIL.length-1]!==PAGE_CUR)PAGE_TRAIL.push(PAGE_CUR);PAGE_CUR='mrtPage';VIEW='mrt';mrtPage();window.scrollTo(0,0)}}
-  else if(a==='guitar'){if(typeof guitarPage==='function'){if(PAGE_CUR&&PAGE_TRAIL[PAGE_TRAIL.length-1]!==PAGE_CUR)PAGE_TRAIL.push(PAGE_CUR);PAGE_CUR='guitarPage';VIEW='guitar';guitarPage();window.scrollTo(0,0)}}
-  else if(a==='lang'){if(typeof langPage==='function'){if(PAGE_CUR&&PAGE_TRAIL[PAGE_TRAIL.length-1]!==PAGE_CUR)PAGE_TRAIL.push(PAGE_CUR);PAGE_CUR='langPage';VIEW='lang';langPage();window.scrollTo(0,0)}}
-  else if(a==='tcg'){if(typeof tcgPage==='function'){if(PAGE_CUR&&PAGE_TRAIL[PAGE_TRAIL.length-1]!==PAGE_CUR)PAGE_TRAIL.push(PAGE_CUR);PAGE_CUR='tcgPage';VIEW='tcg';tcgPage();window.scrollTo(0,0)}}
-  else if(a==='chess4d'){if(typeof chess4dPage==='function'){if(PAGE_CUR&&PAGE_TRAIL[PAGE_TRAIL.length-1]!==PAGE_CUR)PAGE_TRAIL.push(PAGE_CUR);PAGE_CUR='chess4dPage';VIEW='chess4d';chess4dPage();window.scrollTo(0,0)}}
-  else if(a==='chess3d'){if(typeof chess3dPage==='function'){if(PAGE_CUR&&PAGE_TRAIL[PAGE_TRAIL.length-1]!==PAGE_CUR)PAGE_TRAIL.push(PAGE_CUR);PAGE_CUR='chess3dPage';VIEW='chess3d';chess3dPage();window.scrollTo(0,0)}}
+  else if(a==='mrt'){if(typeof mrtPage==='function'){VIEW='mrt';mrtPage();window.scrollTo(0,0)}}
+  else if(a==='guitar'){if(typeof guitarPage==='function'){VIEW='guitar';guitarPage();window.scrollTo(0,0)}}
+  else if(a==='lang'){if(typeof langPage==='function'){VIEW='lang';langPage();window.scrollTo(0,0)}}
+  else if(a==='tcg'){if(typeof tcgPage==='function'){VIEW='tcg';tcgPage();window.scrollTo(0,0)}}
+  else if(a==='chess4d'){if(typeof chess4dPage==='function'){VIEW='chess4d';chess4dPage();window.scrollTo(0,0)}}
+  else if(a==='chess3d'){if(typeof chess3dPage==='function'){VIEW='chess3d';chess3dPage();window.scrollTo(0,0)}}
   else if(a==='games'||a==='chess'||a.startsWith('ch-')){chessAction(a,b)}
   else if(a==='tracker-open'){trackerPage();window.scrollTo(0,0)}
   else if(a==='timetable-open'){if(VIEW==='overview'&&OV.allProjs)TT.proj='all';timetablePage();window.scrollTo(0,0)}
@@ -40701,8 +40720,8 @@ if(!GATE)enterApp();
       <p>For a privacy question or help deleting remaining data, sign in and use <strong>Help → Feedback</strong>. If you cannot sign in, use the <a href="https://github.com/Hub234JQ/LockInLah/issues">public GitHub issue tracker</a> to ask how to contact the maintainer privately. Keep personal information, API keys and student records out of public issues.</p>
     </article>
 </template>
-<script src="./js/sg-mrt.js?v=6" defer></script>
-<script src="./js/guitar-chords.js?v=3" defer></script>
+<script src="./js/sg-mrt.js?v=7" defer></script>
+<script src="./js/guitar-chords.js?v=4" defer></script>
 <script src="./js/chess-3d-view.js?v=3" defer></script>
 <script src="./js/lang-learn.js?v=2" defer></script>
 <script src="./js/poke-tcg.js?v=3" defer></script>
