@@ -25315,7 +25315,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=227; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=228; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-18-v4.5';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -36234,7 +36234,7 @@ function signedOutVisitor(){try{return !!GATE&&(!SY.user||SY.user.isAnonymous)&&
 let LAST_NAV_VIA_SIDEBAR=false,PREV_VIEW_FOR_BACK='';
 const PAGE_TRAIL=[];let PAGE_CUR='',PAGE_RESTORING=false;
 function ensureContextualBackBtn(){
-  if(document.body.classList.contains('from-sidebar')||!PAGE_TRAIL.length)return;
+  if(document.body.classList.contains('from-sidebar')||!PAGE_TRAIL.length||VIEW==='overview')return;
   if(app.querySelector('.backbtn:not([data-rev])'))return;
   const hd=app.querySelector('.dashboard-head,.top');
   if(!hd)return;
@@ -37147,7 +37147,7 @@ document.getElementById('app-nav').addEventListener('click',e=>{
       if(sec){
         const opening=sec.open===false;
         sec.open=opening;ls.set(NAV_LAYOUT_KEY,lay);navRender();updateNavigation();
-        if(opening&&page==='overview'&&VIEW!=='overview')openNavPage(page);
+        if(opening&&page==='overview'&&VIEW!=='overview'){LAST_NAV_VIA_SIDEBAR=true;document.body.classList.add('from-sidebar');if(typeof PAGE_TRAIL!=='undefined')PAGE_TRAIL.length=0;openNavPage(page)}
         return;
       }
     }
