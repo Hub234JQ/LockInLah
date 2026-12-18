@@ -25307,7 +25307,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=223; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=224; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-18-v4.5';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -37036,8 +37036,17 @@ function mobFolderOpen(sec){
     if(ch.page==='anime-watch'&&!canMediaAdmin())return false;
     return true;
   });
+  const funExtra=[];
+  if(sec.page==='fun'&&typeof funLoadFolders==='function'){
+    const have=new Set(kids.map(k=>k.page));
+    for(const f of funLoadFolders()){
+      if(!f||!f.id)continue;
+      const pk=f.id==='games'?'games':f.id==='entertainment'?'entertainment':'fun-folder:'+f.id;
+      if(!have.has(pk)){have.add(pk);funExtra.push({page:pk,label:f.name||'Folder',icon:f.ic||'folder'})}
+    }
+  }
   const rows=sec.page==='overview'?[{page:'overview',label:'Project overview',icon:'folder'},...kids]
-    :sec.page==='fun'?[{page:'fun',label:'Fun Hub',icon:'star'},...kids]
+    :sec.page==='fun'?[{page:'fun',label:'Fun Hub',icon:'star'},...kids,...funExtra]
     :kids;
   if(!rows.length)return;
   const bd=document.createElement('div');bd.id='mfs-bd';bd.className='mfs-bd';bd.onclick=mobFolderClose;
