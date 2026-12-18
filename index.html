@@ -12561,7 +12561,7 @@ function mgOtherReset(){
   if(MG.activeSrc!=='other'&&MG.cur?.src!=='other'&&MG.reader?.manga?.src!=='other')return;
   mgOtherRequest++;
   MG.activeSrc=null;MG.source='all';MG.q='';MG.err='';MG.results=[];MG.chapters=[];MG.cur=null;
-  MG.otherGalleryResults=null;MG.otherSearchPages={};MG.otherSearchNotice='';
+  MG.otherGalleryResults=null;MG.otherSearchPages={};MG.otherSearchNotice='';MG.catalogStarted=false;
   MG.busy=false;MG.moreBusy=false;MG.chBusy=false;MG.hasMore=false;
   if(MG.workerPanel==='private')MG.workerPanel='';
   if(MG.reader?.manga?.src==='other')mgCloseReader(true);
@@ -12653,7 +12653,7 @@ const mgOtherSourceName=origin=>{
   return sourceDisplayLabel('manga',mgOtherOwner(),host,MG_OTHER_SOURCE_LABELS[host]||host);
 };
 const mgOtherSearchRecents=owner=>owner?ls.get(mgOtherKey(owner,'search-recents'),[]):[];
-async function mgSearchOtherTitles(q,append,showCatalog=false){
+async function mgSearchOtherTitles(q,append){
   const owner=mgOtherOwner(),config=mgOtherConfig(owner),request=++mgOtherRequest;
   const formats=mgOtherFormats(config);
   if(!formats.some(([id])=>id===MG.otherSearchSource))MG.otherSearchSource='all';
@@ -12662,14 +12662,15 @@ async function mgSearchOtherTitles(q,append,showCatalog=false){
     MG.q=q;MG.results=[];MG.otherSearchPages={};MG.hasMore=false;MG.otherSearchNotice='';
   }
   MG.err='';MG.busy=false;MG.moreBusy=false;
-  if(!owner||(!q&&!append&&!showCatalog)||!formats.length){mangaPage();return}
+  if(!owner||!formats.length){mangaPage();return}
+  MG.catalogStarted=true;
   if(q&&!append){
     const key=mgOtherKey(owner,'search-recents');
     ls.set(key,[q,...mgOtherSearchRecents(owner).filter(term=>term.toLowerCase()!==q.toLowerCase())].slice(0,8));
   }
   const jobs=formats.filter(([id])=>(source==='all'||source===id)&&(!append||MG.otherSearchPages[id]));
   const current=()=>request===mgOtherRequest&&owner===mgOtherOwner()&&VIEW==='manga'&&
-    MG.activeSrc==='other'&&MG.browseTab==='search'&&!MG.cur;
+    MG.tab==='browse'&&MG.activeSrc==='other'&&MG.browseTab==='search'&&!MG.cur;
   const cursors=MG.otherSearchPages;
   MG.busy=!append;MG.moreBusy=append;mangaPage();
   try{
@@ -12703,8 +12704,8 @@ async function mgSearchOtherTitles(q,append,showCatalog=false){
   }catch(error){if(current())MG.err=error.message||'Search failed.'}
   finally{if(current()){MG.busy=false;MG.moreBusy=false;mangaPage()}}
 }
-async function mgOtherSearch(q,append,showCatalog=false){
-  if(MG.browseTab==='search')return mgSearchOtherTitles(q,append,showCatalog);
+async function mgOtherSearch(q,append){
+  if(MG.browseTab==='search')return mgSearchOtherTitles(q,append);
   const owner=mgOtherOwner(),config=mgOtherConfig(owner),mode=MG.browseMode,request=++mgOtherRequest;
   const formats=mgOtherFormats(config);
   if(!owner||!formats.length){mangaPage();return}
@@ -13358,9 +13359,9 @@ async function mgCombinedBatch(q,mode,cursors,filters){
   for(let i=0;i<longest;i++)for(const part of parts)if(part[i])items.push(part[i]);
   return {items,pages,unavailable};
 }
-async function mgDoSearch(q,append=false,showCatalog=false){
+async function mgDoSearch(q,append=false){
   q=String(q||'').trim();
-  if(MG.activeSrc==='other'){await mgOtherSearch(q,append,showCatalog);return}
+  if(MG.activeSrc==='other'){await mgOtherSearch(q,append);return}
   MG.catalogStarted=true;
   const request=++mgSearchRequest,source=MG.source,active=MG.activeSrc,mode=MG.browseMode,filters=mgCatalogFilters();
   const current=()=>request===mgSearchRequest&&VIEW==='manga'&&MG.activeSrc===active&&MG.source===source&&MG.tab==='browse'&&!MG.cur;
@@ -14867,7 +14868,8 @@ const mgAutoMore=()=>('IntersectionObserver' in window)&&
 const mgSkelCards=n=>'<div class="mg-card mg-skel" aria-hidden="true"></div>'.repeat(n);
 function mgBrowseHTML(src){
   const mixed=MG.source==='all';
-  const ranked=!MG.q&&!mixed&&MG.browseMode==='popular'&&!['anilist','mangapill'].includes(MG.source);
+  const ranked=!MG.q&&!mixed&&MG.browseMode==='popular'&&!['anilist','mangapill'].includes(MG.source)&&
+    !(MG.activeSrc==='other'&&MG.browseTab==='search');
   const galleryLatest=!MG.q&&MG.browseTab!=='search'&&MG.activeSrc==='other'&&(MG.otherFormat==='gallery'||MG.otherFormat==='fc'||mgOtherRecentReader(mgOtherConfig(),MG.otherFormat));
   const list=MG.results,top=ranked||galleryLatest?list.slice(0,10):[],spot=ranked||galleryLatest?list[0]:null;
   const bg=spot&&spot.src!=='other'&&mgSafeUrl(spot.cover)?`style="background-image:url('${esc(mgSafeUrl(spot.cover))}')"`:'';
@@ -15470,7 +15472,13 @@ function mangaPage(){
       <b>${mgOtherCloud?.loading?'Checking your account…':'Connect a private catalog'}</b>
       ${mgOtherCloud?.loading?'':'<p class="mut">Open Manga on a device where Other already works while signed in to this account, or configure a connection here.</p><button type="button" class="btn" data-a="mg-other-setup">Configure</button>'}
     </div>`;
-    else if(other&&MG.browseTab==='search')body=mgOtherSearchHTML(formats);
+    else if(other&&MG.browseTab==='search'){
+      if(!MG.catalogStarted&&!MG.busy)queueMicrotask(()=>{
+        if(VIEW==='manga'&&MG.tab==='browse'&&MG.browseTab==='search'&&MG.activeSrc==='other'&&!MG.catalogStarted)
+          void mgSearchOtherTitles(MG.q,false);
+      });
+      body=mgOtherSearchHTML(formats);
+    }
     else body=`${formats.length>1?`<div class="mg-subtabs" role="group" aria-label="Other catalog">
       ${formats.map(([format,origin])=>`<button type="button" class="${MG.otherFormat===format?'on':''}" data-a="mg-other-format" data-v="${format}" aria-pressed="${MG.otherFormat===format}">${esc(mgOtherSourceName(origin))}</button>`).join('')}
     </div>`:''}${other?mgSearchFormHTML(recent?'Filter the five newest catalog pages':'Search '+sObj.name+'…',recent?'Filter recent titles':'Search manga'):
@@ -15594,7 +15602,7 @@ function mangaPage(){
       ls.set('amlq-manga-shelves',list);MG.shelfEdit='';mangaPage()};
   }
   const sf=document.getElementById('mg-search-form');
-  if(sf)sf.onsubmit=e=>{e.preventDefault();mgDoSearch(document.getElementById('mg-q')?.value||'',false,true)};
+  if(sf)sf.onsubmit=e=>{e.preventDefault();mgDoSearch(document.getElementById('mg-q')?.value||'')};
   for(const [id,key] of [['mg-manga-genre','genre'],['mg-manga-type','publicationType']]){
     const filter=document.getElementById(id);
     if(filter)filter.onchange=()=>{
@@ -20295,7 +20303,7 @@ function mangaAction(a,b){
   else if(a==='mg-other-search-source'&&MG.activeSrc==='other'&&MG.browseTab==='search'&&mgOtherOwner()&&
      (v==='all'||mgOtherFormats(mgOtherConfig()).some(([id])=>id===v))){
     MG.otherSearchSource=v;
-    mgDoSearch(document.getElementById('mg-q')?.value??MG.q,false,MG.results.length>0);
+    mgDoSearch(document.getElementById('mg-q')?.value??MG.q);
     app.querySelector('[data-a="mg-other-search-source"][aria-pressed=true]')?.focus({preventScroll:true});
   }
   else if(a==='mg-other-format'&&MG.activeSrc==='other'&&mgOtherOwner()&&mgOtherFormats(mgOtherConfig()).some(([id])=>id===v)){
@@ -20428,7 +20436,7 @@ function mangaAction(a,b){
   else if(a==='mg-dl-clear'){mgDlClearAll()}
   else if(a==='mg-open-local'){MG.tab='browse';MG.browseTab='local';MG.activeSrc=null;mangaPage()}
   else if(a==='mg-exit'){mgOtherReset();document.body.classList.remove('mg-shell');MG.cur=null;MG.activeSrc=null;if(!pageTrailBack()){gamesPage();window.scrollTo(0,0)}}
-  else if(a==='mg-retry'){mgDoSearch(MG.q,false,true)}
+  else if(a==='mg-retry'){mgDoSearch(MG.q)}
   else if(a==='mg-src'){
     MG.source=v;MG.statusF='';
     mgDoSearch(document.getElementById('mg-q')?.value??MG.q);
@@ -24351,7 +24359,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=196; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=197; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-18-v4-alerts';
 const APP_UPDATE_NOTE='Added 3 new offline tools in Games: Singapore MRT Map & Route Finder, Guitar Chords & Mic Tuner, and 3D Chess (3-level vertical & 3D camera).';
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
