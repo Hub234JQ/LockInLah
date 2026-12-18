@@ -3648,8 +3648,8 @@ body.from-sidebar .backbtn:not([data-rev]){display:none!important}
 .kk-lyr-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:10px 0 8px}
 .kk-lyr-sync-mini{display:inline-flex;align-items:center;gap:4px;flex-wrap:wrap}
 .kk-lyr-sync-mini .chip{min-height:30px;padding:2px 9px;font-size:12px}
-#kk-timed-transcript{height:clamp(225px,35dvh,310px)!important;max-height:none!important;padding:64px 12px!important;border-radius:16px;background:color-mix(in srgb,var(--zone) 55%,var(--bg));border:1px solid var(--line);-webkit-mask-image:linear-gradient(transparent 0%,#000 16%,#000 84%,transparent 100%);mask-image:linear-gradient(transparent 0%,#000 16%,#000 84%,transparent 100%);display:flex;flex-direction:column;gap:6px;scroll-behavior:smooth}
-#kk-timed-transcript [data-kk-line]{position:relative;overflow:hidden;text-align:center;padding:10px 14px;border-radius:14px;transition:transform .22s cubic-bezier(.22,1,.36,1),opacity .22s ease,background-color .22s ease,border-color .22s ease;opacity:.68;border:1px solid transparent;cursor:pointer}
+#kk-timed-transcript{height:clamp(225px,35dvh,310px)!important;max-height:none!important;overflow-y:auto!important;padding:64px 12px!important;border-radius:16px;background:color-mix(in srgb,var(--zone) 55%,var(--bg));border:1px solid var(--line);-webkit-mask-image:linear-gradient(transparent 0%,#000 16%,#000 84%,transparent 100%);mask-image:linear-gradient(transparent 0%,#000 16%,#000 84%,transparent 100%);display:flex;flex-direction:column;gap:8px;scroll-behavior:smooth}
+#kk-timed-transcript [data-kk-line]{flex:0 0 auto;position:relative;overflow:hidden;text-align:center;padding:10px 14px;border-radius:14px;line-height:1.45;transition:transform .22s cubic-bezier(.22,1,.36,1),opacity .22s ease,background-color .22s ease,border-color .22s ease;opacity:.68;border:1px solid transparent;cursor:pointer}
 #kk-timed-transcript [data-kk-line]:hover{opacity:.95;background:color-mix(in srgb,var(--co) 8%,transparent)}
 #kk-timed-transcript [data-kk-line].kk-past{opacity:.38}
 #kk-timed-transcript [aria-current="true"]{opacity:1!important;font-size:1.18em;font-weight:750;padding:14px 18px;color:var(--ink);background:color-mix(in srgb,var(--co) 13%,var(--bg));border:1px solid color-mix(in srgb,var(--co) 46%,var(--line));box-shadow:0 8px 26px rgba(0,0,0,.32);transform:scale(1.01)}
@@ -10833,11 +10833,13 @@ async function kkAnalyzeGuide(track,sources,signal,onProgress=()=>{}){
       let data;
       if(track.file)data=await track.file.arrayBuffer();
       else{
+        if(!track.file&&/\.(webm|mp4)(\?|$)/i.test(source)&&track.dur>150)continue;
         const response=await fetch(source,{credentials:'omit',signal:requestSignal(AbortSignal.timeout(12000),signal)});
-        if(!response.ok||Number(response.headers.get('Content-Length'))>40e6)continue;
+        const cl=Number(response.headers.get('Content-Length'));
+        if(!response.ok||cl>18e6)continue;
         data=await response.arrayBuffer();
       }
-      if(data.byteLength>40e6)continue;
+      if(data.byteLength>18e6&&!track.file)continue;
       const buffer=await decoder.decodeAudioData(data);
       if(buffer.duration>600)continue;
       const notes=await kkMelody(buffer,onProgress,signal);
@@ -25153,7 +25155,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=214; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=215; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-18-v4.5';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
