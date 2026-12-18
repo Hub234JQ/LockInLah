@@ -7039,6 +7039,7 @@ function home(){if(PENDING_VIEW&&tkViewOpen())return;if(takePendingJoin())return
   <p class="lbl">Type</p><div class="chips">${ch('type','mix','Mixed')}${ch('type','m','Single answer')}${ch('type','x','Multiple answers')}${ch('type','s','SAQ (write it)')}</div>
   <div class="gap"></div><p class="mut set-sum">${CFG.labs.length?esc(quizSetSummary()):topics.length?'Pick a topic above to start.':'Edit this quiz set to add topics.'}</p><div class="row quiz-go">
     <button class="btn qg-btn" data-a="quiz-start" ${CFG.labs.length?'':'disabled'} title="Start a new quiz" aria-label="Start">${ic('play')}<span>Start</span></button>
+    <button class="btn alt qg-btn" data-a="quiz-unlimited" ${CFG.labs.length?'':'disabled'} title="Endless quiz stream with streak multiplier and coins" aria-label="Unlimited quiz"><span>∞ Unlimited</span></button>
     <button class="btn alt qg-btn" data-a="resume-any" ${resumeItems.length||resumeAny()?'':'disabled'} title="${resumeAny()?'Resume where you stopped':'Nothing to resume yet'}" aria-label="Resume"${resumeItems.length?' aria-expanded="false" aria-controls="quiz-resume-list"':''}>${ic('resume')}<span>Resume</span></button>
     <button class="btn alt qg-btn" data-a="start-setup" title="Settings: limit, order, timer" aria-label="Settings">${ic('gear')}<span>Settings</span></button>
     ${SAMPLE?`<button class="btn alt qg-btn" data-a="quiz-gen" ${GENNING||!CFG.labs.length?'disabled':''} title="Generate new questions with AI" aria-label="Generate with AI">${ic('sparkle')}<span>AI</span></button>`:''}
@@ -7630,7 +7631,10 @@ function quiz(){
     (S.deadlines??={})[q.id]=Date.now()+S.seconds*1000;save();
   }
   const sprint=S.mode==='sprint'?sprintScore(S):null;
-  let h=sprint?`<section class="zone row" style="justify-content:space-between">
+  const unlimMult=S.unlimited?(S.uStreak>=10?3:S.uStreak>=6?2:S.uStreak>=3?1.5:1):1;
+  let h=S.unlimited?`<section class="zone row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+    <div class="row" style="align-items:center;gap:8px"><button class="backbtn" data-a="home" title="Back to Quiz" aria-label="Back to Quiz"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><b>∞ Unlimited</b><span class="tag">🔥 ${S.uStreak||0} · ×${unlimMult}</span><span class="tag">+${S.uCoins||0} 🪙</span></div>
+    <button type="button" class="chip" data-a="quiz-unlim-end">End (${S.uRight||0}/${S.uTotal||0})</button></section>`:sprint?`<section class="zone row" style="justify-content:space-between">
     <button class="backbtn" data-a="home" title="Back to tracker" aria-label="Back to tracker"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     <span><b>${sprint.points}</b> points · <b>${sprint.streak}</b> streak</span></section>`:`<div>
   ${(()=>{const lids=q.g?aiIds():idsOf(q.l),lx=count(lids);return `<div class="zone" style="padding:12px 14px"><div class="row" style="justify-content:space-between"><span style="display:flex;align-items:center;gap:10px;min-width:0"><button class="backbtn" data-a="home" title="Back to tracker" aria-label="Back to tracker"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><span><b style="color:var(--co)">${q.g?'AI':q.l}</b> ${esc(q.g?'AI questions':LN[q.l])}</span></span><span style="display:flex;align-items:center;gap:8px;margin-left:auto"><span class="mut">Lab overall: <span class="c" title="right" aria-label="${lx.c} right"><b>${lx.c}</b></span> · <span class="w" title="wrong" aria-label="${lx.w} wrong"><b>${lx.w}</b></span></span><button class="backbtn" data-a="qprev" title="Previous question" aria-label="Previous question" ${S.i>0?'':'disabled'}><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button class="backbtn" data-a="qnext" title="Next question" aria-label="Next question" ${S.i<S.ids.length-1?'':'disabled'}><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button></span></div><div class="cells" style="margin-top:8px">${S.ids.map((id,i)=>`<i class="${S.res[id]||''} ${i===S.i?'now':''}" data-qi="${i}" title="Question ${i+1}: ${BY[id].l}" style="cursor:pointer"></i>`).join('')}</div></div>`})()}</div>`;
@@ -7667,7 +7671,20 @@ function quiz(){
 
 function record(ok,id=S.ids[S.i],answer=S.draft||''){
   const q=BY[id];S.res[id]=ok?'c':'w';
-  const o=P[id]||{n:0,ok:0};o.n++;if(ok)o.ok++;o.r=ok?'c':'w';o.ans=q.t==='m'?selectedAnswer(q):answer;P[id]=o;save();
+  const o=P[id]||{n:0,ok:0};o.n++;if(ok)o.ok++;o.r=ok?'c':'w';o.ans=q.t==='m'?selectedAnswer(q):answer;P[id]=o;
+  if(S.unlimited){
+    S.uTotal=(S.uTotal||0)+1;
+    if(ok){
+      S.uRight=(S.uRight||0)+1;S.uStreak=(S.uStreak||0)+1;
+      S.uBest=Math.max(S.uBest||0,S.uStreak);
+      const mult=S.uStreak>=10?3:S.uStreak>=6?2:S.uStreak>=3?1.5:1;
+      const earned=Math.round(5*mult);
+      S.uCoins=(S.uCoins||0)+earned;
+      addCoins(earned);
+      ls.set('amlq-unlim-best',Math.max(S.uBest,ls.get('amlq-unlim-best',0)));
+    }else{S.uStreak=0}
+  }
+  save();
   if(VIEW==='quiz')quiz();else if(VIEW==='home')home();
 }
 function selectedAnswer(q){
@@ -8667,7 +8684,7 @@ async function friendRemove(uid,name){
 }
 function friendsPage(){
   VIEW='friends';RV=null;
-  const head=`<div class="dashboard-head"><div class="row" style="align-items:center;gap:12px;flex-wrap:nowrap"><button class="backbtn" data-a="profile" title="Back to Profile" aria-label="Back to Profile"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2>👥 Friends</h2></div>${signedUser()?'<button class="backbtn" data-a="fr-refresh" title="Refresh" aria-label="Refresh"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>':''}</div>`;
+  const head=`<div class="dashboard-head"><div class="row" style="align-items:center;gap:12px;flex-wrap:nowrap"><button class="backbtn" data-a="profile" title="Back to Profile" aria-label="Back to Profile"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2>👥 Friends</h2></div><div class="row" style="gap:6px;align-items:center">${signedUser()?`<button type="button" class="chip${ls.get('amlq-nudge-mute',false)?' on':''}" data-a="fr-nudge-mute" title="Mute incoming friend nudges" style="min-height:34px;font-size:12px">${ls.get('amlq-nudge-mute',false)?'🔕 Nudges muted':'🔔 Nudges on'}</button><button class="backbtn" data-a="fr-refresh" title="Refresh" aria-label="Refresh"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`:''}</div></div>`;
   if(!signedUser()){app.innerHTML=head+`<section class="zone"><p style="margin:0">Sign in with Google to add friends and play chess with them.</p></section>`;return}
   if(FR.rows==null&&!FR.busy)friendsLoad();
   const link=FR.code?siteURL()+'?friend='+FR.code:'';
@@ -8689,7 +8706,7 @@ function friendsPage(){
   if(FRCHAT.uid)frChatStop();
   const row=r=>{const n=r.name||'Friend',unread=FR.last?.[r.uid];
     if(FR.del===r.uid)return `<div class="fr-row fr-confirm" data-name="${esc(n.toLowerCase())}">${av(n)}<div class="adm-who"><b>Remove ${esc(n)}?</b><span class="mut">You can add them again with their code.</span></div><div class="adm-act"><button class="chip fr-danger" data-a="fr-remove-yes" data-uid="${esc(r.uid)}" data-name="${esc(n)}">Remove</button><button class="chip" data-a="fr-remove-no">Cancel</button></div></div>`;
-    return `<div class="fr-row${unread?' unread':''}" data-name="${esc(n.toLowerCase())}">${av(n)}<button class="fr-open" data-a="fr-chat" data-uid="${esc(r.uid)}"><b>${esc(n)}${unread?'<i class="fr-dot" aria-label="New message"></i>':''}</b><span class="mut">${unread?esc(String(unread).slice(0,70)):esc(since(r))}</span></button><div class="adm-act"><button class="${unread?'btn':'chip'} fr-chatbtn" data-a="fr-chat" data-uid="${esc(r.uid)}">${ic('chat')}<span>Chat</span></button>${FEAT.games?`<button class="chip fr-ico" data-a="fr-challenge" data-uid="${esc(r.uid)}" data-name="${esc(n)}" title="Challenge ${esc(n)} to chess" aria-label="Challenge ${esc(n)} to chess">${ic('pawn')}</button>`:''}<button class="chip fr-ico fr-x" data-a="fr-remove" data-uid="${esc(r.uid)}" title="Remove friend" aria-label="Remove ${esc(n)}">✕</button></div></div>`};
+    return `<div class="fr-row${unread?' unread':''}" data-name="${esc(n.toLowerCase())}">${av(n)}<button class="fr-open" data-a="fr-chat" data-uid="${esc(r.uid)}"><b>${esc(n)}${unread?'<i class="fr-dot" aria-label="New message"></i>':''}</b><span class="mut">${unread?esc(String(unread).slice(0,70)):esc(since(r))}</span></button><div class="adm-act"><button class="${unread?'btn':'chip'} fr-chatbtn" data-a="fr-chat" data-uid="${esc(r.uid)}">${ic('chat')}<span>Chat</span></button><button class="chip fr-ico" data-a="fr-nudge" data-uid="${esc(r.uid)}" data-name="${esc(n)}" title="Send ${esc(n)} a playful study nudge" aria-label="Nudge ${esc(n)}">${ic('bell')}</button>${FEAT.games?`<button class="chip fr-ico" data-a="fr-challenge" data-uid="${esc(r.uid)}" data-name="${esc(n)}" title="Challenge ${esc(n)} to chess" aria-label="Challenge ${esc(n)} to chess">${ic('pawn')}</button>`:''}<button class="chip fr-ico fr-x" data-a="fr-remove" data-uid="${esc(r.uid)}" title="Remove friend" aria-label="Remove ${esc(n)}">✕</button></div></div>`};
   const list=FR.rows==null?'<p class="mut" style="margin:0">Loading…</p>'
     :FR.rows.length?`<div class="fr-list">${FR.rows.map(row).join('')}</div><p class="mut fr-none" hidden style="margin:8px 0 0">No friend matches that name.</p>`
     :`<div class="fr-empty"><p style="font-size:34px;margin:0">👋</p><p style="margin:6px 0 4px"><b>No friends yet</b></p><p class="mut" style="margin:0">Share your invite link below. When they open it and sign in, you're friends.</p></div>`;
@@ -8764,6 +8781,8 @@ function friendsAction(a,b){
   if(a==='fr-remove-yes')return friendRemove(b.dataset.uid,b.dataset.name);
   if(a==='fr-share'&&FR.code){navigator.share?.({title:'Add me on LockInLah',text:'Add me as a friend on LockInLah (code '+FR.code+')',url:siteURL()+'?friend='+FR.code}).catch(()=>{});return}
   if(a==='fr-challenge')return chOnlineCreate(b.dataset.uid,b.dataset.name);
+  if(a==='fr-nudge-mute'){ls.set('amlq-nudge-mute',!ls.get('amlq-nudge-mute',false));return friendsPage()}
+  if(a==='fr-nudge')return frOpenNudgeModal(b.dataset.uid,b.dataset.name||'Friend');
   if(a==='fr-accept')return chOnlineJoin(b.dataset.v);
   if(a==='fr-chess-guest')return chGuestJoin();
 }
@@ -28972,6 +28991,8 @@ async function fxShow(path,scroll=true){
           <input id="fx-qadd-in" type="text" placeholder="Quick add task or line to bottom…" autocomplete="off">
           <button type="submit" class="chip nt-pre">＋ Task</button>
           <button type="button" class="chip nt-pre" id="fx-qadd-line">＋ Line</button>
+          <button type="button" class="chip nt-pre" id="fx-qadd-img" title="Add image to note">${ic('image')}</button>
+          <input id="fx-qadd-file" type="file" accept="image/*" hidden>
         </form>`;
     }else if(FX_CODE.test(name)||f.type.startsWith('text/')||(f.size<200000&&!/[\x00-\x08\x0e-\x1f]/.test(await f.slice(0,4000).text()))){
       if(f.size>3000000)body=`<p class="mut">This file is too large to display inline (${size}).</p>`;
@@ -29041,6 +29062,31 @@ async function fxShow(path,scroll=true){
     };
     qf.addEventListener('submit',ev=>{ev.preventDefault();addLine(true)});
     document.getElementById('fx-qadd-line')?.addEventListener('click',()=>addLine(false));
+    document.getElementById('fx-qadd-img')?.addEventListener('click',()=>document.getElementById('fx-qadd-file')?.click());
+    document.getElementById('fx-qadd-file')?.addEventListener('change',async ev=>{
+      const file=ev.target.files?.[0];ev.target.value='';
+      if(!file||!FX.draft||FX.draft.path!==path)return;
+      const ext=(file.name.split('.').pop()||'webp').toLowerCase().replace(/[^a-z0-9]/g,'')||'webp';
+      const imgName=`photo-${Date.now()}.${ext}`;
+      try{
+        if(FX.src?.kind==='handle'){
+          const dir=fxParent(path);
+          await FX.src.write(dir?dir+'/'+imgName:imgName,file);
+        }
+        if(typeof obsCompressImageFile==='function'&&typeof obsSaveImgCache==='function'){
+          const dataUrl=await obsCompressImageFile(file);
+          const owner=obsidianOwner();
+          if(dataUrl&&owner)await obsSaveImgCache({owner},imgName.toLowerCase(),dataUrl);
+        }
+        const cur=String(FX.draft.text||'');
+        const tag=`![[${imgName}]]`;
+        FX.draft.text=cur?(cur.endsWith('\n')?cur+tag:cur+'\n'+tag):tag;
+        FX.draft.dirty=true;
+        await fxSaveActive(true);
+        await fxBuildIndex();
+        fxShow(path,false);
+      }catch(e){FX.msg='Could not attach image: '+(e?.message||e);fxDraw()}
+    });
   }
   /* Wire Visual Editor */
   if(isMd&&FX.editMode==='visual'){
@@ -35857,6 +35903,9 @@ else if(action==='helper-copy-cmd'){navigator.clipboard?.writeText(`"${MUSIC_HEL
   else if(['test2','code','sprint'].includes(a)&&!PROJ)openPractice(a);
   else if(a==='start-setup')startSetup();
   else if(a==='quiz-start')quizStart();
+  else if(a==='quiz-unlimited')quizStartUnlimited();
+  else if(a==='quiz-unlim-end'){if(S?.unlimited){S.ids=S.ids.slice(0,Math.max(1,S.i+(S.res[S.ids[S.i]]?1:0)));S.done=true;save();result()}}
+  else if(a==='open-onboard')openFolderOnboarding();
   else if(a==='quiz-set-add')editQuizSet();
   else if(a==='quiz-set-select')selectQuizSet(b.dataset.v||'');
   else if(a==='quiz-bank-add')quizFolderShow();
@@ -36395,7 +36444,18 @@ else if(action==='helper-copy-cmd'){navigator.clipboard?.writeText(`"${MUSIC_HEL
     (S.codeAnswers??={})[q.id]=code;
     record(normalizeCode(code)===normalizeCode(q.a));
   }
-  else if(a==='next'){S.i++;S.sel=null;S.shown=false;S.draft='';save();quiz();window.scrollTo(0,0)}
+  else if(a==='next'){
+    if(S.unlimited&&S.i+1>=S.ids.length){
+      const pool=shuffle((S.uPool||[]).slice()).filter(id=>BY[id]);
+      if(pool.length){
+        const nextId=pool.find(id=>id!==S.ids[S.i])||pool[0];
+        S.ids.push(nextId);
+        const q=BY[nextId];if(q?.t==='m')S.ord[nextId]=shuffle(q.o.map((_,i)=>i));
+        delete S.res[nextId];
+      }
+    }
+    S.i++;S.sel=null;S.shown=false;S.draft='';save();quiz();window.scrollTo(0,0);
+  }
   else if(a==='q-deep')qLoadDeep();
   else if(a==='grade-answer')gradeAnswer();
   else if(a==='show'){const t=document.getElementById('ta');S.draft=t?t.value:'';S.shown=true;save();const q=BY[S.ids[S.i]];if(!S.draft.trim())record(false);else if(looksLikeCode(q.a)&&!hasProse(q.a)&&compareCode(S.draft,q.a).exact)record(true);else quiz()}
@@ -36908,7 +36968,7 @@ async function registerAppAccount(form){
       tx.set(ref,{...data,lastSeen:fs.serverTimestamp()});
       return data;
     });
-    if(AUTH_SCREEN.user===user)activateAppRegistration(user,member);
+    if(AUTH_SCREEN.user===user){activateAppRegistration(user,member);if(!ls.get('amlq-onboard-done',false))setTimeout(()=>openFolderOnboarding(member?.name||''),400)}
   }catch(error){
     if(AUTH_SCREEN.user===user)syncStatus('Could not register ('+(error.code||'error')+'). Try again.');
   }finally{
@@ -37730,6 +37790,7 @@ function featCardList(){
     ...FEAT_INFO.map(([k,name,what,ico,kw])=>({k,name,what,ico,kw,on:!!FEAT[k],act:'feat',v:k})),
     {k:'auto-upd',name:'Auto-update',what:'Apply updates automatically when idle',ico:'clock',kw:'auto update reload version',on:autoUpd,act:'upd-auto',v:''},
     {k:'fsync',name:'Folder auto-sync',what:`Tracker & Obsidian local sync (${folderSyncLbl()})`,ico:'folder',kw:'folder auto sync obsidian tracker interval',on:fSync,act:'fsync-on',v:fSync?'0':'1',cfg:'fsync'},
+    {k:'onboard',name:'Folder setup wizard',what:'Link your Files, Tracker & Timetable folders',ico:'folder',kw:'onboarding setup link folders wizard',on:false,act:'open-onboard',v:'',btnLabel:'Open'},
     {k:'music',name:'Music & bar',what:`Bar (${musicBarBgPct()}% bg / ${musicBarPct()}%) & connections`,ico:'music',kw:'music player bar opacity transparent spotify laptop',on:false,act:'feat-cfg',v:'music',btnLabel:'Options'},
     ...(canRem?[
       {k:'rem',name:'Timetable reminders',what:'Notify at times set in Alert Settings',ico:'bell',kw:'timetable reminders notification alert',on:remOn,act:'timeline-reminders',v:''},
@@ -39200,6 +39261,98 @@ if(GATE){
 else if(FIREBASE&&ls.get(SON,false)&&!(window.claude&&window.claude.use))syncLoad();
 if(window.claude&&window.claude.use)cdbStart();
 if(location.hostname==='localhost')window.__rqsync={SY,syncStart,syncPush,syncHTML,get P(){return P}};
+/* ---------- Priority 1: Unlimited Quiz, Friend Nudge, Folder Onboarding & PWA Share Target ---------- */
+function quizStartUnlimited(){
+  const pool=B.filter(q=>!q.g&&CFG.labs.includes(q.l)&&typeMatch(q)).map(q=>q.id);
+  if(!pool.length){STARTMSG='Pick at least one topic with questions first.';home();return}
+  const first=shuffle(pool.slice()).slice(0,Math.min(10,pool.length));
+  start(first);
+  S.unlimited=true;S.uPool=pool;S.uStreak=0;S.uBest=0;S.uCoins=0;S.uTotal=0;S.uRight=0;
+  save();quiz();
+}
+const FR_NUDGES=[
+  '🦉 Your study streak misses you! Time to lock in lah!',
+  '🔥 Quick 5-minute quiz check — don’t make me send the owl!',
+  '📚 One small revision session today, future you will thank you!',
+  '⚡ Lock in time! Beat my Unlimited Quiz streak if you can!'
+];
+function frOpenNudgeModal(uid,name){
+  document.getElementById('fr-nudge-bd')?.remove();
+  const cds=ls.get('amlq-nudge-cd',{}),last=cds[uid]||0,cdMs=6*3600000;
+  const waitMins=Math.ceil((cdMs-(Date.now()-last))/60000);
+  const bd=document.createElement('div');bd.id='fr-nudge-bd';bd.className='ov-mbd';
+  bd.innerHTML=`<div class="ov-mcard" role="dialog" aria-modal="true" style="max-width:420px">
+    <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:8px"><h3 style="margin:0">🔔 Nudge ${esc(name)}</h3><button type="button" class="ov-mx" id="fr-n-x">✕</button></div>
+    ${waitMins>0?`<p class="mut" style="margin:0">You already nudged <b>${esc(name)}</b> recently. Try again in about ${waitMins>=60?Math.ceil(waitMins/60)+'h':waitMins+'m'}.</p>
+    <div class="row" style="justify-content:flex-end;margin-top:14px"><button type="button" class="btn" id="fr-n-ok">Got it</button></div>`
+    :`<p class="mut" style="margin:0 0 10px;font-size:13px">Pick a playful reminder to send to ${esc(name)}:</p>
+    <div style="display:grid;gap:8px">${FR_NUDGES.map((m,i)=>`<button type="button" class="btn alt" data-nudge-i="${i}" style="text-align:left;justify-content:flex-start;height:auto;padding:10px 12px;line-height:1.35">${esc(m)}</button>`).join('')}</div>`}
+  </div>`;
+  document.body.append(bd);
+  const close=()=>bd.remove();
+  bd.onclick=e=>{if(e.target===bd)close()};
+  bd.querySelector('#fr-n-x').onclick=close;
+  bd.querySelector('#fr-n-ok')?.addEventListener('click',close);
+  bd.querySelectorAll('[data-nudge-i]').forEach(btn=>btn.onclick=async()=>{
+    const msg=FR_NUDGES[+btn.dataset.nudgeI]||FR_NUDGES[0];
+    close();
+    try{
+      const fs=SY.fs;
+      await fs.addDoc(fs.collection(SY.db,'chats',chatId(uid),'messages'),{from:SY.user.uid,text:'🔔 Nudge: '+msg,at:fs.serverTimestamp()});
+      const nextCd=ls.get('amlq-nudge-cd',{});nextCd[uid]=Date.now();ls.set('amlq-nudge-cd',nextCd);
+      FR.msg=`Sent a nudge to ${name}!`;friendsPage();
+    }catch(e){FR.msg='Could not send nudge ('+(e?.code||'error')+').';friendsPage()}
+  });
+}
+function openFolderOnboarding(userName=''){
+  document.getElementById('ob-onboard-bd')?.remove();
+  const can=typeof window.showDirectoryPicker==='function';
+  const bd=document.createElement('div');bd.id='ob-onboard-bd';bd.className='ov-mbd';
+  const draw=async()=>{
+    const hasFiles=!!(FX.src?.kind==='handle'||(typeof lfGetHandle==='function'&&await lfGetHandle('files-root').catch(()=>null)));
+    const hasTrk=!!(typeof lfGetHandle==='function'&&await lfGetHandle('tracker').catch(()=>null));
+    const hasTT=!!(typeof lfGetHandle==='function'&&await lfGetHandle('timetable').catch(()=>null));
+    bd.innerHTML=`<div class="ov-mcard" role="dialog" aria-modal="true" style="max-width:480px">
+      <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:6px"><h3 style="margin:0">Welcome${userName?', '+esc(userName):''}!</h3><button type="button" class="ov-mx" id="ob-x">✕</button></div>
+      ${can?`<p class="mut" style="margin:0 0 12px;font-size:13.5px">Link your local folders so LockInLah can open your notes, PDFs, slides, and schedules right away (everything stays on your device unless synced).</p>
+      <div style="display:grid;gap:8px">
+        <div class="row" style="justify-content:space-between;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:12px"><div><b>Files &amp; Obsidian</b><div class="mut" style="font-size:12px">Notes (.md), PDFs, slides, docs &amp; mobile sync</div></div><button type="button" class="chip${hasFiles?' on':''}" id="ob-link-files">${hasFiles?'Linked ✓':'Link folder'}</button></div>
+        <div class="row" style="justify-content:space-between;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:12px"><div><b>Tracker</b><div class="mut" style="font-size:12px">Scan project files into to-do items</div></div><button type="button" class="chip${hasTrk?' on':''}" id="ob-link-trk">${hasTrk?'Linked ✓':'Link folder'}</button></div>
+        <div class="row" style="justify-content:space-between;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:12px"><div><b>Timetable</b><div class="mut" style="font-size:12px">Import semester lesson plan PDFs</div></div><button type="button" class="chip${hasTT?' on':''}" id="ob-link-tt">${hasTT?'Linked ✓':'Link folder'}</button></div>
+      </div>
+      <div class="row" style="justify-content:flex-end;gap:8px;margin-top:14px"><button type="button" class="btn alt" id="ob-skip">Skip for now</button><button type="button" class="btn" id="ob-done">Done</button></div>`
+      :`<p class="mut" style="margin:0 0 14px;font-size:13.5px">Link your study or Obsidian folders on your laptop anytime — your synced Markdown notes, timetables, and pinned files will automatically show up here on mobile.</p>
+      <div class="row" style="justify-content:flex-end"><button type="button" class="btn" id="ob-done">Get started</button></div>`}
+    </div>`;
+    const finish=()=>{ls.set('amlq-onboard-done',true);bd.remove()};
+    bd.querySelector('#ob-x').onclick=finish;
+    bd.querySelector('#ob-skip')?.addEventListener('click',finish);
+    bd.querySelector('#ob-done').onclick=finish;
+    bd.querySelector('#ob-link-files')?.addEventListener('click',async()=>{await fxPick();draw()});
+    bd.querySelector('#ob-link-trk')?.addEventListener('click',async()=>{if(typeof lfPickTrackerFolder==='function')await lfPickTrackerFolder();draw()});
+    bd.querySelector('#ob-link-tt')?.addEventListener('click',async()=>{if(typeof lfPickTimetableFolder==='function')await lfPickTimetableFolder();draw()});
+  };
+  bd.onclick=e=>{if(e.target===bd){ls.set('amlq-onboard-done',true);bd.remove()}};
+  document.body.append(bd);
+  draw();
+}
+(function handleShareTarget(){
+  try{
+    const u=new URL(location.href),t=u.searchParams.get('share_title')||'',tx=u.searchParams.get('share_text')||'',l=u.searchParams.get('share_url')||'';
+    const joined=[t,tx,l].map(s=>s.trim()).filter(Boolean).join('\n');
+    if(!joined)return;
+    u.searchParams.delete('share_title');u.searchParams.delete('share_text');u.searchParams.delete('share_url');
+    history.replaceState(null,'',u.pathname+u.search+u.hash);
+    setTimeout(()=>{
+      if(typeof ntLoad==='function'&&typeof ntSave==='function'){
+        const list=ntLoad();
+        list.unshift({id:'nt-'+Date.now(),text:joined.slice(0,500),done:false,day:typeof ovIso==='function'?ovIso(new Date()):'',at:Date.now()});
+        ntSave(list);
+        if(typeof notePage==='function')notePage();
+      }
+    },500);
+  }catch{}
+})();
 if(!GATE)enterApp();
 }
 </script>
