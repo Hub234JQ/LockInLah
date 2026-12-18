@@ -39396,16 +39396,22 @@ function openFolderOnboarding(userName=''){
   const can=typeof window.showDirectoryPicker==='function';
   const bd=document.createElement('div');bd.id='ob-onboard-bd';bd.className='ov-mbd';
   const draw=async()=>{
-    const hasFiles=!!(FX.src?.kind==='handle'||(typeof lfGetHandle==='function'&&await lfGetHandle('files-root').catch(()=>null)));
-    const hasTrk=!!(typeof lfGetHandle==='function'&&await lfGetHandle('tracker').catch(()=>null));
-    const hasTT=!!(typeof lfGetHandle==='function'&&await lfGetHandle('timetable').catch(()=>null));
+    const fHandle=typeof lfGetHandle==='function'?await lfGetHandle('files-root').catch(()=>null):null;
+    const pHandle=typeof lfGetHandle==='function'?await lfGetHandle('projects-root').catch(()=>null):null;
+    const tHandle=typeof lfGetHandle==='function'?await lfGetHandle('timetable-dir').catch(()=>null):null;
+    const hasFiles=!!(FX.src?.kind==='handle'||fHandle);
+    const hasProj=!!(LF.projDir||pHandle);
+    const hasTT=!!(LF.ttDir||tHandle);
+    const fName=FX.src?.name||fHandle?.name||'';
+    const pName=LF.projName||pHandle?.name||'';
+    const tName=LF.ttName||tHandle?.name||'';
     bd.innerHTML=`<div class="ov-mcard" role="dialog" aria-modal="true" style="max-width:480px">
       <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:6px"><h3 style="margin:0">Welcome${userName?', '+esc(userName):''}!</h3><button type="button" class="ov-mx" id="ob-x">✕</button></div>
       ${can?`<p class="mut" style="margin:0 0 12px;font-size:13.5px">Link your local folders so LockInLah can open your notes, PDFs, slides, and schedules right away (everything stays on your device unless synced).</p>
       <div style="display:grid;gap:8px">
-        <div class="row" style="justify-content:space-between;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:12px"><div><b>Files &amp; Obsidian</b><div class="mut" style="font-size:12px">Notes (.md), PDFs, slides, docs &amp; mobile sync</div></div><button type="button" class="chip${hasFiles?' on':''}" id="ob-link-files">${hasFiles?'Linked ✓':'Link folder'}</button></div>
-        <div class="row" style="justify-content:space-between;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:12px"><div><b>Tracker</b><div class="mut" style="font-size:12px">Scan project files into to-do items</div></div><button type="button" class="chip${hasTrk?' on':''}" id="ob-link-trk">${hasTrk?'Linked ✓':'Link folder'}</button></div>
-        <div class="row" style="justify-content:space-between;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:12px"><div><b>Timetable</b><div class="mut" style="font-size:12px">Import semester lesson plan PDFs</div></div><button type="button" class="chip${hasTT?' on':''}" id="ob-link-tt">${hasTT?'Linked ✓':'Link folder'}</button></div>
+        <div class="row" style="justify-content:space-between;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:12px"><div style="min-width:0;flex:1"><b>Files &amp; Obsidian</b><div class="mut" style="font-size:12px">${fName?'Linked: '+esc(fName):'Notes (.md), PDFs, slides, docs &amp; mobile sync'}</div></div><button type="button" class="chip${hasFiles?' on':''}" id="ob-link-files">${hasFiles?'Linked ✓':'Link folder'}</button></div>
+        <div class="row" style="justify-content:space-between;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:12px"><div style="min-width:0;flex:1"><b>Projects &amp; Tracker</b><div class="mut" style="font-size:12px">${pName?'Linked: '+esc(pName):'Scan semester/project folders into quizzes &amp; tracker'}</div></div><button type="button" class="chip${hasProj?' on':''}" id="ob-link-trk">${hasProj?'Linked ✓':'Link folder'}</button></div>
+        <div class="row" style="justify-content:space-between;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:12px"><div style="min-width:0;flex:1"><b>Timetable</b><div class="mut" style="font-size:12px">${tName?'Linked: '+esc(tName):'Import semester lesson plan PDFs'}</div></div><button type="button" class="chip${hasTT?' on':''}" id="ob-link-tt">${hasTT?'Linked ✓':'Link folder'}</button></div>
       </div>
       <div class="row" style="justify-content:flex-end;gap:8px;margin-top:14px"><button type="button" class="btn alt" id="ob-skip">Skip for now</button><button type="button" class="btn" id="ob-done">Done</button></div>`
       :`<p class="mut" style="margin:0 0 14px;font-size:13.5px">Link your study or Obsidian folders on your laptop anytime — your synced Markdown notes, timetables, and pinned files will automatically show up here on mobile.</p>
@@ -39416,7 +39422,7 @@ function openFolderOnboarding(userName=''){
     bd.querySelector('#ob-skip')?.addEventListener('click',finish);
     bd.querySelector('#ob-done').onclick=finish;
     bd.querySelector('#ob-link-files')?.addEventListener('click',async()=>{await fxPick();draw()});
-    bd.querySelector('#ob-link-trk')?.addEventListener('click',async()=>{if(typeof lfPickTrackerFolder==='function')await lfPickTrackerFolder();draw()});
+    bd.querySelector('#ob-link-trk')?.addEventListener('click',async()=>{if(typeof lfPickProjectsFolder==='function')await lfPickProjectsFolder();draw()});
     bd.querySelector('#ob-link-tt')?.addEventListener('click',async()=>{if(typeof lfPickTimetableFolder==='function')await lfPickTimetableFolder();draw()});
   };
   bd.onclick=e=>{if(e.target===bd){ls.set('amlq-onboard-done',true);bd.remove()}};
