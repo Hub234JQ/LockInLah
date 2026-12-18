@@ -35701,12 +35701,33 @@ function fbCopy(){
 const OPEN_VIEWS=['fun','games','chess','guess','arcade','help'];
 function signedOutVisitor(){try{return !!GATE&&(!SY.user||SY.user.isAnonymous)&&!GUEST}catch(e){return false}}
 let LAST_NAV_VIA_SIDEBAR=false,PREV_VIEW_FOR_BACK='';
+function ensureContextualBackBtn(){
+  if(document.body.classList.contains('from-sidebar')||!PAGE_TRAIL.length)return;
+  if(app.querySelector('.backbtn:not([data-rev])'))return;
+  const hd=app.querySelector('.dashboard-head,.top');
+  if(!hd)return;
+  const btn=document.createElement('button');
+  btn.type='button';btn.className='backbtn';btn.dataset.a='trail-back';
+  btn.title='Back';btn.setAttribute('aria-label','Back');
+  btn.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  btn.onclick=()=>{if(!pageTrailBack())openNavPage('overview')};
+  const first=hd.firstElementChild;
+  if(first&&first.tagName==='DIV'&&!first.classList.contains('row')){
+    const wrap=document.createElement('div');
+    wrap.className='row';wrap.style.cssText='align-items:center;gap:12px;flex-wrap:nowrap';
+    hd.insertBefore(wrap,first);
+    wrap.append(btn,first);
+  }else{
+    hd.prepend(btn);
+  }
+}
 function updateAppView(){
   if(VIEW!==PREV_VIEW_FOR_BACK){
     if(LAST_NAV_VIA_SIDEBAR){document.body.classList.add('from-sidebar');LAST_NAV_VIA_SIDEBAR=false}
     else document.body.classList.remove('from-sidebar');
     PREV_VIEW_FOR_BACK=VIEW;
   }
+  ensureContextualBackBtn();
   if(watchLive&&watchLive.owner!==watchLiveOwner())watchLiveClose();
   if(watchSceneJob&&watchSceneJob.owner!==bonusQuizOwner()){
     watchSceneJob.controller?.abort();
@@ -36621,7 +36642,7 @@ function openNavPage(page){
 new MutationObserver(updateAppView).observe(app,{childList:true});updateAppView();
 /* Page trail: header back arrows return to the page you were actually on before */
 const PAGE_TRAIL=[];let PAGE_CUR='',PAGE_RESTORING=false;
-for(const name of ['home','overviewPage','projects','funOverviewPage','entertainmentPage','gamesPage','animeHubPage','mangaPage','animeWatchPage','chessPage','friendsPage','leaderboard','settings','profile','helpPage','trackerPage','timetablePage','notePage']){
+for(const name of ['home','overviewPage','projects','filesPage','funOverviewPage','entertainmentPage','funFolderPage','gamesPage','animeHubPage','mangaPage','animeWatchPage','chessPage','mrtPage','guitarPage','friendsPage','leaderboard','settings','profile','helpPage','trackerPage','timetablePage','notePage']){
   const orig=window[name];if(typeof orig!=='function')continue;
   window[name]=function(...args){
     if(!PAGE_RESTORING&&PAGE_CUR&&PAGE_CUR!==name&&PAGE_TRAIL[PAGE_TRAIL.length-1]!==PAGE_CUR){PAGE_TRAIL.push(PAGE_CUR);if(PAGE_TRAIL.length>30)PAGE_TRAIL.shift()}
@@ -36629,12 +36650,13 @@ for(const name of ['home','overviewPage','projects','funOverviewPage','entertain
   };
 }
 document.addEventListener('click',e=>{
-  const b=e.target.closest?.('.backbtn');if(!b||!['home','games','anime-hub','profile','settings','overview'].includes(b.dataset.a))return;
+  const b=e.target.closest?.('.backbtn');if(!b||!['home','games','anime-hub','profile','settings','overview','fun-overview','trail-back'].includes(b.dataset.a))return;
   if(pageTrailBack()){e.preventDefault();e.stopImmediatePropagation()}
 },true);
 function pageTrailBack(){
   let prev;while(PAGE_TRAIL.length&&(prev=PAGE_TRAIL.pop())===PAGE_CUR)prev=null;
   if(!prev)return false;
+  if(!PAGE_TRAIL.length)LAST_NAV_VIA_SIDEBAR=true;
   PAGE_RESTORING=true;try{if(prev==='animeWatchPage'&&typeof AW!=='undefined'){AW.watch=null;AW.sel=null}window[prev]();PAGE_CUR=prev}finally{PAGE_RESTORING=false}
   window.scrollTo(0,0);return true;
 }
