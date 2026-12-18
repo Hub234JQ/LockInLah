@@ -3546,17 +3546,15 @@ html,body,*{scrollbar-width:none!important;-ms-overflow-style:none}
 #lil-scroll-top:hover{border-color:var(--co);color:var(--co)}
 @media(max-width:600px){#lil-scroll-top{right:14px;bottom:calc(var(--navh,64px) + 74px)}}
 /* Temporary "Just Updated" plain-English notification toast */
-.lil-upd-toast{position:fixed;top:16px;right:16px;z-index:10200;display:flex;align-items:flex-start;gap:11px;width:min(380px,calc(100vw - 24px));padding:12px 13px 14px;border-radius:16px;border:1px solid color-mix(in srgb,var(--co) 46%,var(--line));background:color-mix(in srgb,var(--zone) 90%,var(--bg));backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);color:var(--ink);box-shadow:0 16px 40px rgba(0,0,0,.44),0 0 0 1px rgba(255,255,255,.05) inset;overflow:hidden;animation:updIn .26s cubic-bezier(.22,1,.36,1)}
+.lil-upd-toast{position:fixed;top:16px;right:16px;z-index:10200;display:flex;align-items:flex-start;gap:11px;width:min(380px,calc(100vw - 24px));padding:12px 13px 13px;border-radius:16px;border:1px solid color-mix(in srgb,var(--co) 46%,var(--line));background:color-mix(in srgb,var(--zone) 92%,var(--bg));backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);color:var(--ink);box-shadow:0 16px 40px rgba(0,0,0,.44),0 0 0 1px rgba(255,255,255,.05) inset;overflow:hidden;cursor:pointer;animation:updIn .26s cubic-bezier(.22,1,.36,1)}
 .lil-upd-toast.leaving{opacity:0;transform:translateY(-8px);transition:opacity .22s ease,transform .22s ease}
 .lil-upd-toast .ut-ic{flex:none;width:32px;height:32px;border-radius:10px;display:grid;place-items:center;background:color-mix(in srgb,var(--co) 18%,transparent);color:var(--co);margin-top:1px}
 .lil-upd-toast .ut-tx{flex:1;min-width:0;line-height:1.38}
 .lil-upd-toast .ut-tx b{display:block;font-size:13.5px;font-weight:700;margin-bottom:2px}
 .lil-upd-toast .ut-tx p{margin:0;font-size:12.5px;color:var(--mut)}
+.lil-upd-toast .ut-tx small{display:block;margin-top:5px;font-size:11px;color:var(--co);opacity:.85}
 .lil-upd-toast .ut-x{flex:none;width:28px;height:28px;border:0;border-radius:8px;background:transparent;color:var(--mut);cursor:pointer;display:grid;place-items:center;font-size:16px;line-height:1}
 .lil-upd-toast .ut-x:hover{background:color-mix(in srgb,var(--ink) 10%,transparent);color:var(--ink)}
-.lil-upd-toast .ut-bar{position:absolute;left:0;right:0;bottom:0;height:2.5px;background:color-mix(in srgb,var(--co) 16%,transparent)}
-.lil-upd-toast .ut-bar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,var(--co),color-mix(in srgb,var(--co) 62%,#ff8dc7));transform-origin:left center;animation:lilUpdBar 9s linear forwards}
-@keyframes lilUpdBar{from{transform:scaleX(1)}to{transform:scaleX(0)}}
 @media(max-width:600px){.lil-upd-toast{left:12px;right:12px;width:auto;top:calc(12px + env(safe-area-inset-top))}}
 </style>
 <link rel="stylesheet" href="./css/privacy.css">
@@ -24405,14 +24403,11 @@ function showJustUpdatedToast(){
   if(document.querySelector('.lil-upd-toast'))return;
   const t=document.createElement('div');
   t.className='lil-upd-toast';t.setAttribute('role','status');t.setAttribute('aria-live','polite');
-  t.innerHTML=`<span class="ut-ic">${ic('update')}</span><div class="ut-tx"><b>Just updated</b><p>${esc(APP_UPDATE_NOTE)}</p></div><button type="button" class="ut-x" aria-label="Dismiss">×</button><span class="ut-bar" aria-hidden="true"><i></i></span>`;
-  let timer=null;
-  const close=()=>{if(!t.isConnected)return;clearTimeout(timer);t.classList.add('leaving');setTimeout(()=>t.remove(),230)};
-  t.querySelector('.ut-x').onclick=close;
-  t.addEventListener('pointerenter',()=>{clearTimeout(timer);const b=t.querySelector('.ut-bar i');if(b)b.style.animationPlayState='paused'});
-  t.addEventListener('pointerleave',()=>{const b=t.querySelector('.ut-bar i');if(b)b.style.animationPlayState='running';timer=setTimeout(close,4500)});
+  t.title='Click to dismiss';
+  t.innerHTML=`<span class="ut-ic">${ic('update')}</span><div class="ut-tx"><b>Just updated</b><p>${esc(APP_UPDATE_NOTE)}</p><small>Click to dismiss</small></div><button type="button" class="ut-x" aria-label="Dismiss">×</button>`;
+  const close=()=>{if(!t.isConnected)return;t.classList.add('leaving');setTimeout(()=>t.remove(),230)};
+  t.addEventListener('click',close);
   document.body.append(t);
-  timer=setTimeout(close,9000);
 }
 setTimeout(showJustUpdatedToast,1100);
 /* Sleek global scroll progress indicator + back-to-top pill */
