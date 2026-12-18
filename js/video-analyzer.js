@@ -305,51 +305,55 @@
   }
 
   let discoverPage = 1;
-  async function discoverNewAnime() {
-    if (STATE.loadingNew) return;
+  async function discoverNewAnime(targetAdd = 25) {
+    if (STATE.loadingNew) return 0;
     STATE.loadingNew = true;
-    STATE.newMsg = 'Fetching fresh airing & popular anime from MAL/Jikan (deduplicating)…';
+    const want = Math.max(10, Math.min(150, Number(targetAdd) || 25));
+    STATE.newMsg = `Fetching up to ${want} fresh airing & popular anime from MAL/Jikan…`;
     rerender();
     const existing = new Set(allItems().map(x => norm(x.title)));
     const added = [];
-    const endpoints = [
-      `https://api.jikan.moe/v4/seasons/now?limit=25&page=${discoverPage}`,
-      `https://api.jikan.moe/v4/top/anime?filter=bypopularity&limit=25&page=${discoverPage}`
-    ];
-    discoverPage++;
-    for (const url of endpoints) {
-      if (added.length >= 25) break;
-      try {
-        const r = await fetch(url, { signal: AbortSignal.timeout(8000) });
-        const j = r.ok ? await r.json() : null;
-        for (const a of (j?.data || [])) {
-          const title = String(a?.title_english || a?.title || '').trim();
-          if (!title) continue;
-          const k = norm(title);
-          if (existing.has(k)) continue;
-          existing.add(k);
-          const yr = Number(a?.year || String(a?.aired?.from || '').slice(0, 4)) || 2025;
-          added.push({
-            id: 'van-' + Date.now() + '-' + added.length,
-            title,
-            source: 'Muse Asia',
-            type: 'Anime',
-            year: yr,
-            query: `${title} episode 1 anime`
-          });
-          if (added.length >= 25) break;
-        }
-      } catch {}
+    for (let rounds = 0; rounds < 3 && added.length < want; rounds++) {
+      const endpoints = [
+        `https://api.jikan.moe/v4/seasons/now?limit=25&page=${discoverPage}`,
+        `https://api.jikan.moe/v4/top/anime?filter=bypopularity&limit=25&page=${discoverPage}`
+      ];
+      discoverPage++;
+      for (const url of endpoints) {
+        if (added.length >= want) break;
+        try {
+          const r = await fetch(url, { signal: AbortSignal.timeout(8000) });
+          const j = r.ok ? await r.json() : null;
+          for (const a of (j?.data || [])) {
+            const title = String(a?.title_english || a?.title || '').trim();
+            if (!title) continue;
+            const k = norm(title);
+            if (existing.has(k)) continue;
+            existing.add(k);
+            const yr = Number(a?.year || String(a?.aired?.from || '').slice(0, 4)) || 2025;
+            added.push({
+              id: 'van-' + Date.now() + '-' + added.length,
+              title,
+              source: 'Muse Asia',
+              type: 'Anime',
+              year: yr,
+              query: `${title} episode 1 anime`
+            });
+            if (added.length >= want) break;
+          }
+        } catch {}
+      }
     }
     if (added.length) {
       EXTRA = [...added, ...EXTRA];
       saveJson(EXTRA_KEY, EXTRA);
-      STATE.newMsg = `Added ${added.length} new anime titles (0 duplicates). Tap "Scan" to check playback!`;
+      STATE.newMsg = `Added ${added.length} new anime titles (0 duplicates).`;
     } else {
       STATE.newMsg = 'No new unique anime found right now.';
     }
     STATE.loadingNew = false;
     rerender();
+    return added.length;
   }
 
   window.videoAnalyzerMount = function videoAnalyzerMount(el) {
@@ -393,6 +397,8 @@
       return true;
     });
     const filtered = STATE.limit > 0 ? filteredAll.slice(0, STATE.limit) : filteredAll;
+    const scanTarget = STATE.limit > 0 ? STATE.limit : filteredAll.length;
+    const needMore = Math.max(0, scanTarget - filtered.length);
     const visible = filtered.slice(0, Math.max(5, STATE.listShown));
     const remaining = Math.max(0, filtered.length - visible.length);
 
@@ -412,7 +418,7 @@
       ${STATE.view === 'scanner' ? `<div class="row" style="gap:6px;align-items:center;flex-wrap:wrap">
         ${STATE.scanning
           ? `<button type="button" class="btn alt" id="va-stop" style="min-height:34px;padding:4px 12px;font-size:12.5px">⏹ Stop (${STATE.doneCount}/${STATE.totalCount})</button>`
-          : `<button type="button" class="btn" id="va-scan-flt" style="min-height:34px;padding:4px 14px;font-size:12.5px">▶ Scan (${filtered.length})</button>
+          : `<button type="button" class="btn" id="va-scan-flt" style="min-height:34px;padding:4px 14px;font-size:12.5px">▶ Scan (${scanTarget})</button>
              <button type="button" class="btn alt" id="va-load-more" style="min-height:34px;padding:4px 12px;font-size:12.5px"${STATE.loadingNew ? ' disabled' : ''}>${STATE.loadingNew ? 'Loading…' : '+ New Anime'}</button>
              <details class="xio"><summary class="chip ov-ic" title="More actions" aria-label="More actions" style="min-height:34px">⋯</summary><div class="pf-menu" role="menu">
                <button role="menuitem" id="va-scan-new">Scan Unchecked (${counts.unchecked})</button>
@@ -489,25 +495,27 @@
           <span class="mut" style="font-size:11.5px;min-width:48px">Source</span>
           <div class="chips" style="gap:5px">${sources.map(s => `<button type="button" class="chip${STATE.srcFlt === s ? ' on' : ''}" data-va-src="${esc(s)}" style="min-height:28px;padding:2px 10px;font-size:12px">${esc(s)}</button>`).join('')}</div>
         </div>
-        <div class="row" style="gap:6px;align-items:center;flex-wrap:wrap">
-          <span class="mut" style="font-size:11.5px;min-width:48px">Year</span>
-          <div class="chips" style="gap:5px">
-            <button type="button" class="chip${isAllYears ? ' on' : ''}" data-va-year="All" style="min-height:28px;padding:2px 10px;font-size:12px">All</button>
-            ${years.map(y => `<button type="button" class="chip${exactYear === y ? ' on' : ''}" data-va-year="${y}" style="min-height:28px;padding:2px 10px;font-size:12px">${y}</button>`).join('')}
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;padding:10px 12px;border-radius:11px;background:var(--bg);border:1px solid var(--line)">
+          <div style="display:grid;gap:5px">
+            <div class="row" style="justify-content:space-between;align-items:center">
+              <span class="mut" style="font-size:11.5px;font-weight:600">Year / Range</span>
+              ${!isAllYears ? `<button type="button" class="chip" id="va-year-clear" style="min-height:22px;padding:0 8px;font-size:11px">Reset</button>` : `<span class="mut" style="font-size:11px">All years</span>`}
+            </div>
+            <div class="row" style="gap:6px;align-items:center;flex-wrap:nowrap">
+              <input id="va-yfrom" type="number" min="1980" max="2026" inputmode="numeric" value="${esc(STATE.yearFrom)}" placeholder="From (2020)" aria-label="Start year" style="flex:1;min-width:0;min-height:34px;padding:5px 10px;border-radius:9px;border:1px solid var(--line);background:var(--zone);color:var(--ink);font-size:13px">
+              <span class="mut" style="font-size:13px">–</span>
+              <input id="va-yto" type="number" min="1980" max="2026" inputmode="numeric" value="${esc(STATE.yearTo)}" placeholder="To (2026)" aria-label="End year" style="flex:1;min-width:0;min-height:34px;padding:5px 10px;border-radius:9px;border:1px solid var(--line);background:var(--zone);color:var(--ink);font-size:13px">
+            </div>
           </div>
-          <div class="row" style="gap:5px;align-items:center;flex-wrap:nowrap">
-            <input id="va-yfrom" type="number" min="1980" max="2026" inputmode="numeric" value="${esc(STATE.yearFrom)}" placeholder="From" aria-label="Start year" style="width:74px;min-height:28px;padding:2px 8px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:12px">
-            <span class="mut" style="font-size:12px">–</span>
-            <input id="va-yto" type="number" min="1980" max="2026" inputmode="numeric" value="${esc(STATE.yearTo)}" placeholder="To" aria-label="End year" style="width:74px;min-height:28px;padding:2px 8px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:12px">
-          </div>
-        </div>
-        <div class="row" style="gap:6px;align-items:center;flex-wrap:wrap">
-          <span class="mut" style="font-size:11.5px;min-width:48px">Count</span>
-          <div class="chips" style="gap:5px">
-            ${[[5, '5'], [10, '10'], [25, '25'], [50, '50'], [100, '100'], [0, `All (${filteredAll.length})`]].map(([v, l]) => `<button type="button" class="chip${STATE.limit === v ? ' on' : ''}" data-va-limit="${v}" style="min-height:28px;padding:2px 10px;font-size:12px">${l}</button>`).join('')}
-          </div>
-          <div class="row" style="gap:5px;align-items:center;flex-wrap:nowrap">
-            <input id="va-custom-limit" type="number" min="1" max="500" inputmode="numeric" value="${STATE.limit > 0 && ![5, 10, 25, 50, 100].includes(STATE.limit) ? STATE.limit : ''}" placeholder="Custom #" aria-label="Custom item count" style="width:88px;min-height:28px;padding:2px 8px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:12px">
+          <div style="display:grid;gap:5px">
+            <div class="row" style="justify-content:space-between;align-items:center">
+              <span class="mut" style="font-size:11.5px;font-weight:600">Videos to scan</span>
+              <span class="mut" id="va-cnt-hint" style="font-size:11px">${needMore > 0 ? `${filtered.length} loaded · +${needMore} auto-fetched` : `${filtered.length} of ${filteredAll.length} matched`}</span>
+            </div>
+            <div class="row" style="gap:6px;align-items:center;flex-wrap:nowrap">
+              <input id="va-custom-limit" type="number" min="1" max="500" inputmode="numeric" value="${STATE.limit > 0 ? STATE.limit : ''}" placeholder="All (${filteredAll.length})" aria-label="Number of videos to scan" style="flex:1;min-width:0;min-height:34px;padding:5px 10px;border-radius:9px;border:1px solid var(--line);background:var(--zone);color:var(--ink);font-size:13px">
+              ${STATE.limit > 0 ? `<button type="button" class="chip" id="va-limit-all" style="min-height:34px;padding:4px 11px;font-size:12px">All</button>` : ''}
+            </div>
           </div>
         </div>
         <div class="row" style="gap:6px;align-items:center;flex-wrap:wrap;justify-content:space-between">
@@ -552,16 +560,33 @@
     </div>`;
 
     el.querySelectorAll('[data-va-view]').forEach(b => b.addEventListener('click', () => { STATE.view = b.dataset.vaView; rerender(); }));
-    el.querySelector('#va-scan-flt')?.addEventListener('click', () => {
-      const lbl = `${STATE.typeFlt} · ${yearLabel} (${filtered.length})`;
-      scanList(filtered, lbl);
+    el.querySelector('#va-scan-flt')?.addEventListener('click', async () => {
+      let pool = filtered;
+      if (needMore > 0) {
+        await discoverNewAnime(needMore);
+        const refreshed = allItems().filter(it => {
+          if (STATE.typeFlt !== 'All' && it.type !== STATE.typeFlt) return false;
+          if (STATE.srcFlt !== 'All' && it.source !== STATE.srcFlt) return false;
+          if (yMin && it.year < yMin) return false;
+          if (yMax && it.year > yMax) return false;
+          const r = CACHE[it.id];
+          if (STATE.statusFlt === 'ready' && r?.status !== 'ready') return false;
+          if (STATE.statusFlt === 'warn' && r?.status !== 'warn') return false;
+          if (STATE.statusFlt === 'fail' && r?.status !== 'fail') return false;
+          if (STATE.statusFlt === 'unchecked' && r) return false;
+          return true;
+        });
+        pool = STATE.limit > 0 ? refreshed.slice(0, STATE.limit) : refreshed;
+      }
+      const lbl = `${STATE.typeFlt} · ${yearLabel} (${pool.length})`;
+      scanList(pool, lbl);
     });
     el.querySelector('#va-scan-new')?.addEventListener('click', () => {
       const unch = list.filter(x => !CACHE[x.id]);
       const batch = STATE.limit > 0 ? unch.slice(0, STATE.limit) : unch;
       scanList(batch, `Unchecked Video Batch (${batch.length})`);
     });
-    el.querySelector('#va-load-more')?.addEventListener('click', discoverNewAnime);
+    el.querySelector('#va-load-more')?.addEventListener('click', () => discoverNewAnime(25));
     el.querySelector('#va-dl-csv')?.addEventListener('click', () => {
       const items = list.filter(x => CACHE[x.id]).map(x => ({ ...x, ...CACHE[x.id] }));
       downloadCSV(`video-all-${new Date().toISOString().slice(0, 10)}.csv`, items);
@@ -569,13 +594,8 @@
     el.querySelector('#va-stop')?.addEventListener('click', () => { STATE.abort = true; });
     el.querySelectorAll('[data-va-type]').forEach(b => b.addEventListener('click', () => { STATE.typeFlt = b.dataset.vaType; STATE.listShown = 5; rerender(); }));
     el.querySelectorAll('[data-va-src]').forEach(b => b.addEventListener('click', () => { STATE.srcFlt = b.dataset.vaSrc; STATE.listShown = 5; rerender(); }));
-    el.querySelectorAll('[data-va-year]').forEach(b => b.addEventListener('click', () => {
-      const v = b.dataset.vaYear;
-      if (v === 'All') { STATE.yearFrom = ''; STATE.yearTo = ''; }
-      else { STATE.yearFrom = v; STATE.yearTo = v; }
-      STATE.listShown = 5;
-      rerender();
-    }));
+    el.querySelector('#va-year-clear')?.addEventListener('click', () => { STATE.yearFrom = ''; STATE.yearTo = ''; STATE.listShown = 5; rerender(); });
+    el.querySelector('#va-limit-all')?.addEventListener('click', () => { STATE.limit = 0; STATE.listShown = 5; rerender(); });
     const applyYear = (id, key) => {
       const inp = el.querySelector('#' + id);
       if (!inp) return;
@@ -588,13 +608,20 @@
     };
     applyYear('va-yfrom', 'yearFrom');
     applyYear('va-yto', 'yearTo');
-    el.querySelectorAll('[data-va-limit]').forEach(b => b.addEventListener('click', () => { STATE.limit = Number(b.dataset.vaLimit); STATE.listShown = 5; rerender(); }));
-    el.querySelector('#va-custom-limit')?.addEventListener('change', e => {
-      const n = Math.floor(Number(e.target.value));
-      STATE.limit = n > 0 ? Math.min(500, n) : 0;
-      STATE.listShown = 5;
-      rerender();
+    el.querySelector('#va-custom-limit')?.addEventListener('input', e => {
+      const raw = e.target.value.trim();
+      const n = Math.floor(Number(raw));
+      STATE.limit = raw && n > 0 ? Math.min(500, n) : 0;
+      const btn = el.querySelector('#va-scan-flt');
+      const tgt = STATE.limit > 0 ? STATE.limit : filteredAll.length;
+      if (btn) btn.textContent = `▶ Scan (${tgt})`;
+      const hint = el.querySelector('#va-cnt-hint');
+      if (hint) {
+        const need = Math.max(0, tgt - Math.min(tgt, filteredAll.length));
+        hint.textContent = need > 0 ? `${filteredAll.length} loaded · +${need} auto-fetched` : `${Math.min(tgt, filteredAll.length)} of ${filteredAll.length} matched`;
+      }
     });
+    el.querySelector('#va-custom-limit')?.addEventListener('change', () => { STATE.listShown = 5; rerender(); });
     el.querySelectorAll('[data-va-st]').forEach(b => b.addEventListener('click', () => { STATE.statusFlt = b.dataset.vaSt; STATE.listShown = 5; rerender(); }));
     el.querySelector('#va-q')?.addEventListener('input', e => {
       STATE.q = e.target.value; STATE.listShown = 5; rerender();

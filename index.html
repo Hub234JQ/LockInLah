@@ -483,8 +483,9 @@ h1:focus,h2:focus,h3:focus,[tabindex="-1"]:focus{outline:none}.start-timer b{dis
 .ov-title-col .mut{margin:0!important;font-size:12.5px;line-height:1.25}
 .nt-dot{position:absolute;top:-4px;right:-4px;min-width:17px;height:17px;padding:0 4px;border-radius:999px;background:#f2a654;color:#0b1020;font:700 10.5px/17px Inter,sans-serif;text-align:center;box-shadow:0 2px 6px rgba(0,0,0,.4)}
 .nt-modal{max-width:480px!important;gap:14px!important}
-.nt-head-t{display:inline-flex;align-items:center;gap:9px}
-.nt-head-ic{width:32px;height:32px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--co) 15%,var(--bg));border:1px solid color-mix(in srgb,var(--co) 28%,var(--line));color:var(--co);flex:none}
+.nt-head-t{display:inline-flex;align-items:center;gap:10px}
+.nt-head-ic{width:34px;height:34px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--co) 15%,var(--bg));border:1px solid color-mix(in srgb,var(--co) 28%,var(--line));color:var(--co);flex:none;line-height:0}
+.nt-head-ic svg,.nt-head-ic .svi,.nt-row-ic svg,.nt-row-ic .svi{margin:0!important;display:block!important;flex:none}
 .nt-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:4px;border-radius:12px;background:var(--bg);border:1px solid var(--line)}
 .nt-tabs button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:36px;padding:6px 8px;border:0;border-radius:9px;background:transparent;color:var(--mut);font:600 12.5px/1.2 inherit;cursor:pointer;transition:background .15s,color .15s;white-space:nowrap;overflow:hidden}
 .nt-tabs button:hover{color:var(--ink)}
@@ -492,16 +493,18 @@ h1:focus,h2:focus,h3:focus,[tabindex="-1"]:focus{outline:none}.start-timer b{dis
 .nt-tabs .nt-cnt{display:inline-flex;align-items:center;justify-content:center;min-width:19px;height:19px;padding:0 5px;border-radius:999px;font-size:11px;font-weight:700;background:color-mix(in srgb,var(--ink) 10%,transparent);color:inherit}
 .nt-tabs button.on .nt-cnt{background:rgba(0,0,0,.18);color:inherit}
 .nt-modal .nt-list{max-height:46dvh;gap:8px;padding-right:2px}
-.nt-modal .nt-row{padding:11px 12px;border-radius:12px;gap:11px;align-items:center;transition:border-color .15s,background .15s,transform .12s}
+.nt-modal .nt-row{padding:12px 13px;border-radius:12px;gap:12px;align-items:center;transition:border-color .15s,background .15s,transform .12s}
 .nt-modal .nt-row.nt-card-click:hover{background:color-mix(in srgb,var(--co) 5%,var(--bg));border-color:color-mix(in srgb,var(--co) 42%,var(--line));transform:translateY(-1px)}
-.nt-row-ic{width:34px;height:34px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;flex:none;background:color-mix(in srgb,var(--ink) 7%,var(--zone));border:1px solid var(--line);color:var(--mut)}
+.nt-row-ic{width:36px;height:36px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;flex:none;line-height:0;background:color-mix(in srgb,var(--ink) 7%,var(--zone));border:1px solid var(--line);color:var(--ink)}
 .nt-row.tt .nt-row-ic{background:color-mix(in srgb,var(--co) 14%,var(--zone));border-color:color-mix(in srgb,var(--co) 30%,var(--line));color:var(--co)}
-.nt-row.urg .nt-row-ic{background:rgba(248,113,113,.13);border-color:rgba(248,113,113,.3);color:#f87171}
-.nt-row.soon .nt-row-ic{background:rgba(245,158,11,.13);border-color:rgba(245,158,11,.3);color:#fbbf24}
+.nt-row.nt-proj .nt-row-ic{background:rgba(56,189,248,.13);border-color:rgba(56,189,248,.3);color:#38bdf8}
+.nt-row.nt-note .nt-row-ic{background:color-mix(in srgb,var(--co) 10%,var(--zone));border-color:color-mix(in srgb,var(--co) 26%,var(--line));color:var(--co)}
+.nt-row.urg .nt-row-ic{background:rgba(248,113,113,.13);border-color:rgba(248,113,113,.32);color:#f87171}
+.nt-row.soon .nt-row-ic{background:rgba(245,158,11,.13);border-color:rgba(245,158,11,.32);color:#fbbf24}
 .nt-row-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .nt-row-top b{font-size:13.5px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .nt-row-sub{font-size:12px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.35}
-.nt-row-meta{font-size:11.5px;color:var(--mut);display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:1px}
+.nt-row-meta{font-size:11.5px;color:var(--mut);display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:2px}
 .nt-row-chev{color:var(--mut);opacity:.45;flex:none;transition:opacity .15s,transform .15s}
 .nt-row.nt-card-click:hover .nt-row-chev{opacity:.95;transform:translateX(2px)}
 @media(max-width:480px){.nt-tabs button{font-size:11.5px;padding:6px 4px;gap:4px}.nt-modal .nt-row{flex-wrap:nowrap!important;align-items:center!important}}
@@ -25376,7 +25379,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=238; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=239; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-18-v4.5';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -39713,7 +39716,7 @@ function ntOpenModal(startFilter='all'){
   const render=()=>{
     const days=ntPopDays(),pauseBrk=ntPauseBreak(),inBrk=ntIsSemBreakToday();
     const ttItems=ntUpcomingTimetable().map(e=>({
-      src:'Timetable',date:e.date,time:e.time||'',
+      src:'Timetable',kind:String(e.kind||'').toLowerCase(),date:e.date,time:e.time||'',
       title:e.title,
       sub:`${e._pname?e._pname+' · ':''}${OV_KINDS[e.kind]||'Event'}`,
       when:fmtWhen(e.date),dateStr:fmtShort(e.date),
@@ -39774,8 +39777,8 @@ function ntOpenModal(startFilter='all'){
         <button type="button" role="tab" aria-selected="${tab==='tt'}" class="${tab==='tt'?'on':''}" data-nt="atab" data-v="tt"><span>Test / Project</span><span class="nt-cnt">${ttItems.length}</span></button>
         <button type="button" role="tab" aria-selected="${tab==='notes'}" class="${tab==='notes'?'on':''}" data-nt="atab" data-v="notes"><span>My Note</span><span class="nt-cnt">${noteItems.length}</span></button>
       </div>
-      <ul class="nt-list">${updCardHTML}${shown.length?shown.map(x=>{const pc=ntPrioCls(x.date);return `<li class="nt-row nt-card-click${x.src==='Timetable'?' tt':''}${pc}" style="cursor:pointer" data-nt="${x.src==='Timetable'?'open-ev':'open-nid'}" data-v="${esc(x.src==='Timetable'?x.pid+'|'+x.eid:x.nid||'')}">
-        <span class="nt-row-ic" aria-hidden="true">${ic(x.src==='Timetable'?'calendar':'edit')}</span>
+      <ul class="nt-list">${updCardHTML}${shown.length?shown.map(x=>{const pc=ntPrioCls(x.date);const isProj=x.src==='Timetable'&&(x.kind==='project'||x.kind==='assignment'||x.kind==='lab');const isTest=x.src==='Timetable'&&!isProj;const svgIc=isTest?'<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="m9 14 2 2 4-4"/></svg>':isProj?'<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></svg>':'<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>';return `<li class="nt-row nt-card-click${x.src==='Timetable'?(isProj?' tt nt-proj':' tt'):' nt-note'}${pc}" style="cursor:pointer" data-nt="${x.src==='Timetable'?'open-ev':'open-nid'}" data-v="${esc(x.src==='Timetable'?x.pid+'|'+x.eid:x.nid||'')}">
+        <span class="nt-row-ic" aria-hidden="true">${svgIc}</span>
         <div class="nt-row-b">
           <div class="nt-row-top"><b>${esc(x.title)}</b><span class="nt-tag${pc}" style="flex:none">${esc(x.when)}</span></div>
           <div class="nt-row-sub">${esc(x.sub)}</div>
@@ -39784,7 +39787,7 @@ function ntOpenModal(startFilter='all'){
         <svg class="nt-row-chev" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
       </li>`}).join(''):!updCardHTML?`<li class="nt-empty"><span>${pauseBrk&&inBrk&&tab!=='notes'?'Semester break — paused':'No upcoming '+(tab==='tt'?'Test / Project':tab==='notes'?'My Note':'')+' alerts'}</span><small>${pauseBrk&&inBrk&&tab!=='notes'?'Timetable alerts are paused for semester break. Toggle in Alert Settings.':tab==='tt'?`Showing next ${days===365?'all semester':days+' days'} from Timetable.`:tab==='notes'?'Notes with dates appear here automatically.':'Upcoming Timetable deadlines and dated Notes appear here.'}</small></li>`:''}</ul>
       <div class="ov-mfoot">
-        ${tab==='tt'?`<button type="button" class="chip" data-nt="open-tt">${ic('calendar')} Open Timetable</button>`:`<button type="button" class="chip" data-nt="open-note">${ic('edit')} Open Note</button>`}
+        ${tab==='tt'?`<button type="button" class="chip" data-nt="open-tt" style="display:inline-flex;align-items:center;gap:6px">${ic('calendar')} Open Timetable</button>`:`<button type="button" class="chip" data-nt="open-note" style="display:inline-flex;align-items:center;gap:6px"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg> Open Note</button>`}
         <div class="ov-mfoot-r"><button type="button" class="btn alt" data-nt="close">Close</button></div>
       </div>`}
     </div>`;
@@ -41084,7 +41087,7 @@ if(!GATE)enterApp();
 <script src="./js/lang-learn.js?v=2" defer></script>
 <script src="./js/poke-tcg.js?v=4" defer></script>
 <script src="./js/chess-4d.js?v=3" defer></script>
-<script src="./js/ksing-analyzer.js?v=8" defer></script>
-<script src="./js/video-analyzer.js?v=1" defer></script>
+<script src="./js/ksing-analyzer.js?v=9" defer></script>
+<script src="./js/video-analyzer.js?v=2" defer></script>
 </body>
 </html>
