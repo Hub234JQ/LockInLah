@@ -6903,6 +6903,14 @@ let profileDraft=null,PF={menu:false,busy:false,msg:'',view:false};
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&VIEW==='profile'&&(PF.view||PF.menu)){PF.view=false;PF.menu=false;profile();app.querySelector('.pf-pic')?.focus()}});
 /* the Export / Import menu on the Study page closes after a choice or a click outside it */
 document.addEventListener('click',e=>{document.querySelectorAll('details.xio[open]').forEach(d=>{if(!d.contains(e.target)||e.target.closest('.pf-menu [data-a],.pf-menu [data-tk]'))d.open=false})});
+document.addEventListener('toggle',e=>{
+  const d=e.target;if(!d?.matches?.('details.xio')||!d.open)return;
+  const m=d.querySelector('.pf-menu');if(!m)return;
+  m.style.left='';m.style.right='';m.style.maxWidth='calc(100vw - 24px)';
+  const r=m.getBoundingClientRect();
+  if(r.left<8){m.style.left='0';m.style.right='auto'}
+  else if(r.right>window.innerWidth-8){m.style.left='auto';m.style.right='0'}
+},true);
 document.addEventListener('click',e=>{if(PF.menu&&!e.target.closest('.pf-pic-wrap')){PF.menu=false;app.querySelector('.pf-menu')?.remove();app.querySelector('.pf-pic')?.setAttribute('aria-expanded','false')}});
 /* noPhoto: the student removed their photo, so show initials even when Google has a photo */
 function saveProfileDetails(name,photo,noPhoto){noPhoto=!photo&&!!noPhoto;if(name||photo||noPhoto)ls.set(USER_PROFILE,{name,photo,...(noPhoto?{noPhoto:true}:{})});else ls.del(USER_PROFILE);boardsPush()}
@@ -25315,7 +25323,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=230; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=231; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-18-v4.5';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -41000,6 +41008,6 @@ if(!GATE)enterApp();
 <script src="./js/lang-learn.js?v=2" defer></script>
 <script src="./js/poke-tcg.js?v=4" defer></script>
 <script src="./js/chess-4d.js?v=3" defer></script>
-<script src="./js/ksing-analyzer.js?v=2" defer></script>
+<script src="./js/ksing-analyzer.js?v=3" defer></script>
 </body>
 </html>

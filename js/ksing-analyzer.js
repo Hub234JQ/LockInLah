@@ -2,6 +2,7 @@
 (function () {
   const STORE_KEY = 'amlq-ksing-audit-v2';
   const EXTRA_KEY = 'amlq-ksing-extra-v1';
+  const SCANS_KEY = 'amlq-ksing-scans-v1';
 
   /* Curated Top 100 Popular Songs (2020–2026): Anime/J-Pop, Global English Pop & K-Pop */
   const TOP_100 = [
@@ -120,13 +121,20 @@
   function loadExtra() {
     try { const a = JSON.parse(localStorage.getItem(EXTRA_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch { return []; }
   }
+  function loadScans() {
+    try { const a = JSON.parse(localStorage.getItem(SCANS_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch { return []; }
+  }
   let CACHE = loadCache();
   let EXTRA_SONGS = loadExtra();
+  let SCANS = loadScans();
   function saveCache() {
     try { localStorage.setItem(STORE_KEY, JSON.stringify(CACHE)); } catch {}
   }
   function saveExtra() {
     try { localStorage.setItem(EXTRA_KEY, JSON.stringify(EXTRA_SONGS)); } catch {}
+  }
+  function saveScans() {
+    try { localStorage.setItem(SCANS_KEY, JSON.stringify(SCANS.slice(0, 30))); } catch {}
   }
   function allSongs() {
     return [...TOP_100, ...EXTRA_SONGS];
@@ -236,7 +244,10 @@
   }
 
   const STATE = {
+    view: 'scanner', // scanner | history
     cat: 'All',
+    year: 'All',
+    limit: 25, // 10 | 25 | 50 | 100 | 0 (All)
     statusFlt: 'all',
     q: '',
     scanning: false,
@@ -244,7 +255,9 @@
     doneCount: 0,
     totalCount: 0,
     customRes: null,
-    customBusy: false
+    customBusy: false,
+    loadingNew: false,
+    newMsg: ''
   };
 
   let MOUNT_EL = null;
@@ -252,19 +265,21 @@
     if (MOUNT_EL && document.body.contains(MOUNT_EL)) window.ksingAnalyzerMount(MOUNT_EL);
   }
 
-  async function scanList(songs) {
-    if (STATE.scanning) return;
+  async function scanList(songs, label) {
+    if (STATE.scanning || !songs.length) return;
     STATE.scanning = true;
     STATE.abort = false;
     STATE.doneCount = 0;
     STATE.totalCount = songs.length;
     rerender();
+    const runItems = [];
     let idx = 0;
     const workers = Array.from({ length: 2 }, async () => {
       while (idx < songs.length && !STATE.abort) {
         const s = songs[idx++];
         const res = await probeSong(s);
         CACHE[s.id] = res;
+        runItems.push({ title: s.title, artist: s.artist, year: s.year, cat: s.cat, ...res });
         STATE.doneCount++;
         saveCache();
         rerender();
@@ -273,7 +288,38 @@
     });
     await Promise.all(workers);
     STATE.scanning = false;
+    if (runItems.length) {
+      const ready = runItems.filter(x => x.status === 'ready').length;
+      const warn = runItems.filter(x => x.status === 'warn').length;
+      const fail = runItems.filter(x => x.status === 'fail').length;
+      SCANS.unshift({
+        id: 'scan-' + Date.now(),
+        at: new Date().toISOString(),
+        label: label || `Scan (${runItems.length} songs)`,
+        total: runItems.length,
+        ready, warn, fail,
+        items: runItems
+      });
+      saveScans();
+      STATE.newMsg = `Saved scan (${runItems.length} songs: ${ready} Ready, ${warn} Partial, ${fail} Issues) to Saved Scans!`;
+    }
     rerender();
+  }
+
+  function downloadFile(name, content, mime) {
+    const blob = new Blob([content], { type: mime });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+  }
+
+  function scanToCSV(items) {
+    const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+    const head = ['Title', 'Artist', 'Year', 'Category', 'Status', 'Reason', 'YouTube ID', 'YT Duration (s)', 'LRC Type', 'LRC Duration (s)', 'Delta (s)'];
+    const rows = items.map(x => [x.title, x.artist, x.year, x.cat, x.status, x.reason, x.ytId || '', x.ytDur || 0, x.lrcType || 'none', x.lrcDur || 0, x.delta ?? ''].map(q).join(','));
+    return [head.join(','), ...rows].join('\r\n');
   }
 
   const CHART_REGIONS = [
@@ -358,8 +404,10 @@
     const checked = list.length - counts.unchecked;
     const passRate = checked ? Math.round(((counts.ready + counts.warn) / checked) * 100) : 0;
 
-    const filtered = list.filter(s => {
+    const years = Array.from(new Set(list.map(s => s.year).filter(Boolean))).sort((a, b) => b - a);
+    const filteredAll = list.filter(s => {
       if (STATE.cat !== 'All' && s.cat !== STATE.cat) return false;
+      if (STATE.year !== 'All' && String(s.year) !== String(STATE.year)) return false;
       const r = CACHE[s.id];
       if (STATE.statusFlt === 'ready' && r?.status !== 'ready') return false;
       if (STATE.statusFlt === 'warn' && r?.status !== 'warn') return false;
@@ -371,6 +419,7 @@
       }
       return true;
     });
+    const filtered = STATE.limit > 0 ? filteredAll.slice(0, STATE.limit) : filteredAll;
 
     const badge = r => !r
       ? '<span class="tag" style="font-size:11px;color:var(--mut)">Not checked</span>'
@@ -380,21 +429,79 @@
           ? '<span class="tag" style="font-size:11px;border-color:#fbbf24;color:#fbbf24">⚠ Partial</span>'
           : '<span class="tag" style="font-size:11px;border-color:#ef4444;color:#f87171">✕ Issue</span>';
 
+    const subTabs = `<div class="chips" style="margin-bottom:2px">
+      <button type="button" class="chip${STATE.view === 'scanner' ? ' on' : ''}" data-ka-view="scanner">Live Scanner (${list.length})</button>
+      <button type="button" class="chip${STATE.view === 'history' ? ' on' : ''}" data-ka-view="history">Saved Scans (${SCANS.length})</button>
+    </div>`;
+
+    if (STATE.view === 'history') {
+      el.innerHTML = `<div style="display:grid;gap:14px">
+        ${subTabs}
+        <div class="card" style="padding:14px;display:grid;gap:10px">
+          <div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+            <div>
+              <h3 style="margin:0 0 2px">Saved Scan Reports (${SCANS.length})</h3>
+              <p class="mut" style="margin:0;font-size:12.5px">Every scan run is stored here automatically. Export any run to CSV or JSON to review or fix issues.</p>
+            </div>
+            ${SCANS.length ? `<button type="button" class="btn alt" id="ka-clear-scans" style="min-height:32px;padding:4px 10px;font-size:12px">Clear All</button>` : ''}
+          </div>
+          ${SCANS.length ? SCANS.map(sc => {
+            const pct = sc.total ? Math.round(((sc.ready + sc.warn) / sc.total) * 100) : 0;
+            const dt = new Date(sc.at).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+            return `<div style="padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);display:grid;gap:8px">
+              <div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+                <div>
+                  <b style="font-size:14px">${esc(sc.label)}</b>
+                  <div class="mut" style="font-size:12px;margin-top:2px">${esc(dt)} · <span style="color:#4ade80">✓ ${sc.ready} Ready</span> · <span style="color:#fbbf24">⚠ ${sc.warn} Partial</span> · <span style="color:#f87171">✕ ${sc.fail} Issues</span> · <b>${pct}% playable</b></div>
+                </div>
+                <div class="row" style="gap:6px;flex-wrap:wrap">
+                  <button type="button" class="btn" data-ka-sc-csv="${sc.id}" style="min-height:30px;padding:3px 10px;font-size:12px">Export CSV</button>
+                  <button type="button" class="btn alt" data-ka-sc-json="${sc.id}" style="min-height:30px;padding:3px 10px;font-size:12px">Export JSON</button>
+                  <button type="button" class="chip" data-ka-sc-del="${sc.id}" style="min-height:30px;padding:3px 9px;font-size:12px" title="Delete scan">✕</button>
+                </div>
+              </div>
+              ${sc.fail || sc.warn ? `<details><summary class="mut" style="font-size:12px;cursor:pointer">View ${sc.fail + sc.warn} issue / partial song${sc.fail + sc.warn === 1 ? '' : 's'}</summary>
+                <div style="display:grid;gap:4px;margin-top:6px;max-height:220px;overflow-y:auto">
+                  ${sc.items.filter(x => x.status !== 'ready').map(x => `<div style="font-size:12px;padding:5px 8px;border-radius:8px;background:var(--card);border:1px solid var(--line)"><b>${esc(x.title)}</b> <span class="mut">(${esc(x.artist)}, ${x.year})</span> — <span style="color:${x.status === 'fail' ? '#f87171' : '#fbbf24'}">${esc(x.reason)}</span></div>`).join('')}
+                </div>
+              </details>` : ''}
+            </div>`;
+          }).join('') : '<p class="mut" style="margin:6px 0">No saved scans yet. Run a scan in Live Scanner and it will appear here automatically.</p>'}
+        </div>
+      </div>`;
+
+      el.querySelectorAll('[data-ka-view]').forEach(b => b.addEventListener('click', () => { STATE.view = b.dataset.kaView; rerender(); }));
+      el.querySelector('#ka-clear-scans')?.addEventListener('click', () => { if (confirm('Clear all saved scan reports?')) { SCANS = []; saveScans(); rerender(); } });
+      el.querySelectorAll('[data-ka-sc-csv]').forEach(b => b.addEventListener('click', () => {
+        const sc = SCANS.find(x => x.id === b.dataset.kaScCsv);
+        if (sc) downloadFile(`ksing-${sc.id}.csv`, scanToCSV(sc.items), 'text/csv;charset=utf-8');
+      }));
+      el.querySelectorAll('[data-ka-sc-json]').forEach(b => b.addEventListener('click', () => {
+        const sc = SCANS.find(x => x.id === b.dataset.kaScJson);
+        if (sc) downloadFile(`ksing-${sc.id}.json`, JSON.stringify(sc, null, 2), 'application/json;charset=utf-8');
+      }));
+      el.querySelectorAll('[data-ka-sc-del]').forEach(b => b.addEventListener('click', () => {
+        SCANS = SCANS.filter(x => x.id !== b.dataset.kaScDel); saveScans(); rerender();
+      }));
+      return;
+    }
+
     el.innerHTML = `<div style="display:grid;gap:14px">
+      ${subTabs}
       <div class="card" style="padding:14px;display:grid;gap:12px">
         <div class="row" style="justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
           <div>
             <h3 style="margin:0 0 3px">Top Songs Analyzer (${list.length} songs · 2020–2026)</h3>
-            <p class="mut" style="margin:0;font-size:12.5px">Live-tests YouTube embeddability + LRCLIB synced lyrics + exact duration match. Export issues anytime.</p>
+            <p class="mut" style="margin:0;font-size:12.5px">Live-tests YouTube embeddability + LRCLIB synced lyrics + exact duration match. Each scan saves to Saved Scans.</p>
           </div>
           <div class="row" style="gap:8px;flex-wrap:wrap">
             ${STATE.scanning
               ? `<button type="button" class="btn alt" id="ka-stop">⏹ Stop (${STATE.doneCount}/${STATE.totalCount})</button>`
-              : `<button type="button" class="btn" id="ka-scan-new">▶ Scan Unchecked (${counts.unchecked})</button>
-                 <button type="button" class="btn alt" id="ka-scan-all">Re-scan All (${list.length})</button>
+              : `<button type="button" class="btn" id="ka-scan-flt">▶ Scan Shown (${filtered.length})</button>
+                 <button type="button" class="btn alt" id="ka-scan-new">Scan Unchecked (${counts.unchecked})</button>
                  <button type="button" class="btn alt" id="ka-load-more"${STATE.loadingNew ? ' disabled' : ''}>${STATE.loadingNew ? 'Loading…' : '+ Load New Songs'}</button>
-                 <button type="button" class="btn alt" id="ka-copy-exp"${checked ? '' : ' disabled'}>Copy Report</button>
-                 <button type="button" class="btn alt" id="ka-dl-exp"${checked ? '' : ' disabled'}>Export .md</button>`}
+                 <button type="button" class="btn alt" id="ka-dl-csv"${checked ? '' : ' disabled'}>CSV</button>
+                 <button type="button" class="btn alt" id="ka-dl-json"${checked ? '' : ' disabled'}>JSON</button>`}
           </div>
         </div>
         ${STATE.newMsg ? `<p class="mut" style="margin:0;font-size:12.5px;color:var(--co)">${esc(STATE.newMsg)}</p>` : ''}
@@ -425,7 +532,16 @@
         <div class="chips">
           ${[['all', 'All'], ['ready', '✓ Ready'], ['warn', '⚠ Partial'], ['fail', '✕ Issues'], ['unchecked', 'Unchecked']].map(([k, l]) => `<button type="button" class="chip${STATE.statusFlt === k ? ' on' : ''}" data-ka-st="${k}">${l}</button>`).join('')}
         </div>
-        <input id="ka-q" type="search" value="${esc(STATE.q)}" placeholder="Filter Top 100…" style="min-height:34px;padding:4px 10px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--ink);flex:0 1 180px">
+        <div class="row" style="gap:6px;align-items:center;flex-wrap:wrap">
+          <select id="ka-year" aria-label="Filter by year" style="min-height:34px;padding:4px 8px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:12.5px">
+            <option value="All"${STATE.year === 'All' ? ' selected' : ''}>All Years</option>
+            ${years.map(y => `<option value="${y}"${String(STATE.year) === String(y) ? ' selected' : ''}>${y}</option>`).join('')}
+          </select>
+          <select id="ka-limit" aria-label="How many songs" style="min-height:34px;padding:4px 8px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:12.5px">
+            ${[[10, 'Show 10'], [25, 'Show 25'], [50, 'Show 50'], [100, 'Show 100'], [0, `All (${filteredAll.length})`]].map(([v, l]) => `<option value="${v}"${STATE.limit === v ? ' selected' : ''}>${l}</option>`).join('')}
+          </select>
+          <input id="ka-q" type="search" value="${esc(STATE.q)}" placeholder="Filter songs…" style="min-height:34px;padding:4px 10px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--ink);flex:0 1 160px">
+        </div>
       </div>
 
       <div style="display:grid;gap:7px">
@@ -446,23 +562,28 @@
       </div>
     </div>`;
 
-    el.querySelector('#ka-scan-new')?.addEventListener('click', () => scanList(list.filter(s => !CACHE[s.id])));
-    el.querySelector('#ka-scan-all')?.addEventListener('click', () => scanList(list));
-    el.querySelector('#ka-load-more')?.addEventListener('click', loadNewSongs);
-    el.querySelector('#ka-copy-exp')?.addEventListener('click', () => {
-      const md = buildExportMarkdown();
-      navigator.clipboard?.writeText(md).then(() => { STATE.newMsg = 'Copied compatibility report to clipboard — paste it in chat!'; rerender(); }).catch(() => { STATE.newMsg = 'Could not copy — use Export .md instead.'; rerender(); });
+    el.querySelectorAll('[data-ka-view]').forEach(b => b.addEventListener('click', () => { STATE.view = b.dataset.kaView; rerender(); }));
+    el.querySelector('#ka-scan-flt')?.addEventListener('click', () => {
+      const lbl = `${STATE.cat} · ${STATE.year === 'All' ? 'All Years' : STATE.year} (${filtered.length})`;
+      scanList(filtered, lbl);
     });
-    el.querySelector('#ka-dl-exp')?.addEventListener('click', () => {
-      const md = buildExportMarkdown();
-      const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = `ksing-report-${new Date().toISOString().slice(0, 10)}.md`;
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+    el.querySelector('#ka-scan-new')?.addEventListener('click', () => {
+      const unch = list.filter(s => !CACHE[s.id]);
+      const batch = STATE.limit > 0 ? unch.slice(0, STATE.limit) : unch;
+      scanList(batch, `Unchecked Batch (${batch.length})`);
+    });
+    el.querySelector('#ka-load-more')?.addEventListener('click', loadNewSongs);
+    el.querySelector('#ka-dl-csv')?.addEventListener('click', () => {
+      const items = list.filter(s => CACHE[s.id]).map(s => ({ ...s, ...CACHE[s.id] }));
+      downloadFile(`ksing-all-${new Date().toISOString().slice(0, 10)}.csv`, scanToCSV(items), 'text/csv;charset=utf-8');
+    });
+    el.querySelector('#ka-dl-json')?.addEventListener('click', () => {
+      const items = list.filter(s => CACHE[s.id]).map(s => ({ ...s, ...CACHE[s.id] }));
+      downloadFile(`ksing-all-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify({ exportedAt: new Date().toISOString(), count: items.length, items }, null, 2), 'application/json;charset=utf-8');
     });
     el.querySelector('#ka-stop')?.addEventListener('click', () => { STATE.abort = true; });
+    el.querySelector('#ka-year')?.addEventListener('change', e => { STATE.year = e.target.value; rerender(); });
+    el.querySelector('#ka-limit')?.addEventListener('change', e => { STATE.limit = Number(e.target.value); rerender(); });
     el.querySelectorAll('[data-ka-cat]').forEach(b => b.addEventListener('click', () => { STATE.cat = b.dataset.kaCat; rerender(); }));
     el.querySelectorAll('[data-ka-st]').forEach(b => b.addEventListener('click', () => { STATE.statusFlt = b.dataset.kaSt; rerender(); }));
     el.querySelector('#ka-q')?.addEventListener('input', e => {
