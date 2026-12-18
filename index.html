@@ -3655,6 +3655,13 @@ body.from-sidebar .backbtn:not([data-rev]){display:none!important}
 #kk-timed-transcript [aria-current="true"]{opacity:1!important;font-size:1.18em;font-weight:750;padding:14px 18px;color:var(--ink);background:color-mix(in srgb,var(--co) 13%,var(--bg));border:1px solid color-mix(in srgb,var(--co) 46%,var(--line));box-shadow:0 8px 26px rgba(0,0,0,.32);transform:scale(1.01)}
 #kk-timed-transcript [aria-current="true"]::after{content:'';position:absolute;left:0;right:0;bottom:0;height:3px;background:linear-gradient(90deg,var(--co),color-mix(in srgb,var(--co) 58%,#ff8dc7));transform-origin:left center;transform:scaleX(var(--lp,0));transition:transform .1s linear}
 #kk-timed-transcript [aria-current="true"] .kk-tr{color:color-mix(in srgb,var(--co) 72%,var(--ink));font-size:.78em;margin-top:4px;font-weight:500}
+/* Puzzles (Sudoku, Mines, Block Drop) tactile animations */
+@keyframes puzPop{0%{transform:scale(.76);opacity:.5}65%{transform:scale(1.08);opacity:1}100%{transform:scale(1)}}
+@keyframes puzShake{0%,100%{transform:translateX(0)}25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+.sd-grid button,.mn-grid button{transition:transform .12s ease,background-color .15s ease,border-color .15s ease}
+.sd-grid button:active,.mn-grid button:active,.bd-pad button:active{transform:scale(.92)}
+.sd-grid button.bad{animation:puzShake .26s ease}
+.mn-grid button.open{animation:puzPop .18s ease-out}
 </style>
 <link rel="stylesheet" href="./css/privacy.css">
 </head>
@@ -6417,7 +6424,7 @@ function ansUI(){
   box.querySelector('#ansown').addEventListener('input',e=>ls.set(ANSKEY,{own:e.target.value}));
 }
 /* what the AI knows about the website itself, so it can answer "how do I…" about any page */
-const VIEW_NAME={story:'AI Story',friends:'Friends',settings:'Settings','watch-folder':'Smart Watch Folder',signin:'Sign in',overview:'Project overview',timetable:'All Timetables','ov-detail':'Event details',home:'Quiz setup',quiz:'Quiz (answering questions)',tracker:'Tracker',fun:'Fun Overview',entertainment:'Entertainment',games:'Games',manga:'Manga',profile:'Profile',help:'Help',projects:'Projects',admin:'Admin',chess:'Chess',chess3d:'3D Chess',guitar:'Guitar & Chords',mrt:'SG MRT Map',edit:'Edit project'};
+const VIEW_NAME={story:'AI Story',friends:'Friends',settings:'Settings','watch-folder':'Smart Watch Folder',signin:'Sign in',overview:'Project overview',timetable:'All Timetables','ov-detail':'Event details',home:'Quiz setup',quiz:'Quiz (answering questions)',tracker:'Tracker',fun:'Fun Overview',entertainment:'Entertainment',games:'Games',manga:'Manga',profile:'Profile',help:'Help',projects:'Projects',admin:'Admin',chess:'Chess',chess3d:'3D Chess',chess4d:'4D Chess',tcg:'Pokémon TCG',lang:'Language Learning',guitar:'Guitar & Chords',mrt:'SG MRT Map',edit:'Edit project'};
 function stripHtml(s){let out=String(s||''),prev;do{prev=out;out=out.replace(/<[^>]*>/g,'')}while(out!==prev);return out.replace(/[<>]/g,'').replace(/&amp;/g,'&').trim()}
 function mgHostIs(u,suffix){try{const h=new URL(String(u||'')).hostname.toLowerCase();return h===suffix||h.endsWith('.'+suffix)}catch{return false}}
 function safeMediaUrl(u){try{const s=String(u||'').trim();if(!s)return '';if(/^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+/=]+$/i.test(s))return s;const p=new URL(s,location.href);return ['https:','http:','blob:'].includes(p.protocol)?p.href:''}catch{return ''}}
@@ -9222,11 +9229,58 @@ function bdFits(cells,x,y){return cells.every(([cx,cy])=>{const X=x+cx,Y=y+cy;re
 function bdMove(dx,dy){const c=BD.cur;if(!c||!bdFits(c.cells,c.x+dx,c.y+dy))return false;c.x+=dx;c.y+=dy;return true}
 function bdRotate(dir){const c=BD.cur;if(!c||c.k==='O')return;const n=BD_SIZE[c.k],r=c.cells.map(([x,y])=>dir>0?[n-1-y,x]:[y,n-1-x]);
   for(const [kx,ky] of [[0,0],[-1,0],[1,0],[-2,0],[2,0],[0,-1]])if(bdFits(r,c.x+kx,c.y+ky)){c.cells=r;c.x+=kx;c.y+=ky;return}}
+function bdSfx(kind){
+  try{
+    const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+    if(!bdSfx._c)bdSfx._c=new AC();
+    const c=bdSfx._c;if(c.state==='suspended')c.resume();
+    const o=c.createOscillator(),g=c.createGain(),t=c.currentTime;
+    o.type=kind==='clear'?'triangle':'sine';
+    const f=kind==='clear'?560:kind==='drop'?150:kind==='rot'?360:240;
+    o.frequency.setValueAtTime(f,t);
+    if(kind==='clear')o.frequency.exponentialRampToValueAtTime(880,t+0.14);
+    if(kind==='drop')o.frequency.exponentialRampToValueAtTime(75,t+0.09);
+    g.gain.setValueAtTime(kind==='clear'?0.12:0.06,t);
+    g.gain.exponentialRampToValueAtTime(0.001,t+(kind==='clear'?0.18:0.07));
+    o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+0.2);
+  }catch{}
+}
 function bdLock(){
   const c=BD.cur;for(const [cx,cy] of c.cells){const Y=c.y+cy;if(Y<0){bdEnd();return}BD.board[Y][c.x+cx]=c.k}
-  let n=0;for(let y=BD_H-1;y>=0;y--)if(BD.board[y].every(Boolean)){BD.board.splice(y,1);BD.board.unshift(new Array(BD_W).fill(''));n++;y++}
-  if(n){BD.lines+=n;BD.score+=[0,100,300,500,800][n]*BD.level;BD.level=1+Math.floor(BD.lines/10)}
+  if(!BD._fx)BD._fx={parts:[],pop:null,shake:0,combo:0};
+  const clearedRows=[];
+  for(let y=BD_H-1;y>=0;y--)if(BD.board[y].every(Boolean)){clearedRows.push(y);BD.board.splice(y,1);BD.board.unshift(new Array(BD_W).fill(''));y++}
+  const n=clearedRows.length;
+  BD.holdUsed=false;
+  if(n){
+    BD._fx.combo=(BD._fx.combo||0)+1;
+    const bonus=BD._fx.combo>1?BD._fx.combo*50*BD.level:0;
+    BD.lines+=n;BD.score+=[0,100,300,500,800][n]*BD.level+bonus;BD.level=1+Math.floor(BD.lines/10);
+    BD._fx.shake=n>=4?9:5;
+    const lbls=['','SINGLE','DOUBLE!','TRIPLE!!','TETRIS!!!'];
+    BD._fx.pop={text:lbls[n]+(BD._fx.combo>1?` ×${BD._fx.combo}`:''),y:Math.max(120,clearedRows[0]*30),life:1};
+    for(const ry of clearedRows){
+      for(let x=0;x<BD_W;x++){
+        for(let p=0;p<3;p++)BD._fx.parts.push({x:x*30+15,y:ry*30+15,vx:(Math.random()-0.5)*7,vy:-1.5-Math.random()*5,col:['#f472b6','#60a5fa','#34d399','#fbbf24'][p%4],life:1});
+      }
+    }
+    bdSfx('clear');
+  }else{
+    BD._fx.combo=0;
+    bdSfx('drop');
+  }
   bdSpawn();
+}
+function bdHold(){
+  if(!BD||BD.over||!BD.started||BD.paused||BD.holdUsed||!BD.cur)return;
+  const curK=BD.cur.k;
+  if(BD.hold){
+    const k=BD.hold;BD.hold=curK;
+    BD.cur={k,cells:BD_SHAPES[k].map(p=>[...p]),x:3,y:0};
+  }else{
+    BD.hold=curK;bdSpawn();
+  }
+  BD.holdUsed=true;bdSfx('rot');bdDraw();
 }
 function bdEnd(){BD.over=true;BD.cur=null;BD.best=arcSaveBest('blocks',BD.score,false);if(VIEW==='arcade'&&ARC.game==='blocks')arcPage()}
 const bdSpeed=()=>Math.max(90,800-(BD.level-1)*70);
@@ -9234,9 +9288,13 @@ function bdAct(a){
   if(!BD||BD.over||!BD.started)return;
   if(a==='pause'){BD.paused=!BD.paused;BD.last=0;bdStats();return}
   if(BD.paused)return;
-  if(a==='left')bdMove(-1,0);else if(a==='right')bdMove(1,0);else if(a==='rot')bdRotate(1);else if(a==='rotl')bdRotate(-1);
+  if(a==='hold'){bdHold();return}
+  if(a==='left'){if(bdMove(-1,0))bdSfx('move')}
+  else if(a==='right'){if(bdMove(1,0))bdSfx('move')}
+  else if(a==='rot'){bdRotate(1);bdSfx('rot')}
+  else if(a==='rotl'){bdRotate(-1);bdSfx('rot')}
   else if(a==='down'){if(bdMove(0,1))BD.score+=1;else bdLock();BD.acc=0}
-  else if(a==='drop'){let n=0;while(bdMove(0,1))n++;BD.score+=n*2;bdLock();BD.acc=0}
+  else if(a==='drop'){let n=0;while(bdMove(0,1))n++;BD.score+=n*2;if(!BD._fx)BD._fx={parts:[],pop:null,shake:0,combo:0};BD._fx.shake=4;bdLock();BD.acc=0}
   bdDraw();bdStats();
 }
 function bdLoop(t){
@@ -9248,24 +9306,53 @@ function bdHTML(){
   if(!BD)bdNew();const b=BD,best=arcBest().blocks;
   return `<div class="bd-wrap"><canvas class="bd-cv" id="bd-cv" width="300" height="600" aria-label="Block Drop board" role="img"></canvas>
     <div class="bd-side"><span class="mut" style="font-size:13px">Next</span><canvas id="bd-next" width="96" height="96" aria-hidden="true"></canvas>
+      <span class="mut" style="font-size:13px">Hold</span><canvas id="bd-hold" width="96" height="64" aria-hidden="true" style="border-radius:8px;border:1px solid var(--line);background:#0f1420"></canvas>
       <div class="arc-stats" style="flex-direction:column;align-items:flex-start;gap:4px"><span>Score <b id="bd-score">${b.score}</b></span><span>Lines <b id="bd-lines">${b.lines}</b></span><span>Level <b id="bd-level">${b.level}</b></span>${Number.isFinite(best)?`<span>Best <b>${best}</b></span>`:''}</div>
       ${!b.started||b.over?`<button class="btn" data-arc="bd-start">${b.over?'Play again':'Start'}</button>`:`<button class="btn alt" data-arc="bd-key" data-v="pause" id="bd-pause">${b.paused?'▶ Resume':'⏸ Pause'}</button><button class="chip" data-arc="bd-start">↻ Restart</button>`}</div></div>
     ${b.over?`<p class="arc-msg${b.best&&b.score?' win':''}" role="status" style="text-align:center">Game over: ${b.score} points, ${b.lines} line${b.lines===1?'':'s'}.${b.best&&b.score?' New best score 🎉':''}</p>`:''}
-    <div class="bd-pad" aria-label="Controls"><button data-arc="bd-key" data-v="left" aria-label="Move left">◀</button><button data-arc="bd-key" data-v="rot" aria-label="Turn">⟳</button><button data-arc="bd-key" data-v="right" aria-label="Move right">▶</button><button data-arc="bd-key" data-v="down" aria-label="Move down">▼</button><button data-arc="bd-key" data-v="drop" aria-label="Drop">⤓</button></div>
-    <p class="mut" style="margin:8px 0 0;font-size:13px;text-align:center">Keys: ← → move, ↑ or X turn, Z turn back, ↓ down, Space drop, P pause.</p>`;
+    <div class="bd-pad" aria-label="Controls"><button data-arc="bd-key" data-v="left" aria-label="Move left">◀</button><button data-arc="bd-key" data-v="rot" aria-label="Turn">⟳</button><button data-arc="bd-key" data-v="right" aria-label="Move right">▶</button><button data-arc="bd-key" data-v="hold" aria-label="Hold">Hold</button><button data-arc="bd-key" data-v="drop" aria-label="Drop">⤓</button></div>
+    <p class="mut" style="margin:8px 0 0;font-size:12.5px;text-align:center">Keys: ← → move, ↑/X turn, C hold, ↓ down, Space drop, P pause · Mobile: swipe board to move/drop, tap to turn.</p>`;
 }
 function bdStats(){for(const [id,v] of [['bd-score',BD.score],['bd-lines',BD.lines],['bd-level',BD.level]]){const e=document.getElementById(id);if(e)e.textContent=v}const p=document.getElementById('bd-pause');if(p)p.textContent=BD.paused?'▶ Resume':'⏸ Pause'}
-function bdCell(ctx,x,y,s,col,ghost){if(ghost){ctx.strokeStyle=col;ctx.lineWidth=2;ctx.strokeRect(x*s+2,y*s+2,s-4,s-4);return}ctx.fillStyle=col;ctx.fillRect(x*s+1,y*s+1,s-2,s-2);ctx.fillStyle='rgba(255,255,255,.25)';ctx.fillRect(x*s+1,y*s+1,s-2,4)}
+function bdCell(ctx,x,y,s,col,ghost){
+  if(ghost){ctx.strokeStyle=col;ctx.globalAlpha=0.55;ctx.lineWidth=2;ctx.strokeRect(x*s+3,y*s+3,s-6,s-6);ctx.globalAlpha=1;return}
+  ctx.fillStyle=col;ctx.fillRect(x*s+1,y*s+1,s-2,s-2);
+  ctx.fillStyle='rgba(255,255,255,.32)';ctx.fillRect(x*s+1,y*s+1,s-2,4);ctx.fillRect(x*s+1,y*s+1,3,s-2);
+  ctx.fillStyle='rgba(0,0,0,.28)';ctx.fillRect(x*s+1,y*s+s-4,s-2,3);ctx.fillRect(x*s+s-4,y*s+1,3,s-2);
+}
 function bdDraw(){
   const cv=document.getElementById('bd-cv');if(!cv||!BD)return;const ctx=cv.getContext('2d'),s=30;
-  ctx.fillStyle='#0f1420';ctx.fillRect(0,0,300,600);ctx.strokeStyle='rgba(255,255,255,.05)';ctx.lineWidth=1;
+  const fx=BD._fx||(BD._fx={parts:[],pop:null,shake:0,combo:0});
+  ctx.save();
+  if(fx.shake>0.2){const sh=fx.shake;ctx.translate((Math.random()-0.5)*sh,(Math.random()-0.5)*sh);fx.shake*=0.78}else fx.shake=0;
+  ctx.fillStyle='#0d1220';ctx.fillRect(0,0,300,600);ctx.strokeStyle='rgba(255,255,255,.045)';ctx.lineWidth=1;
   for(let x=1;x<BD_W;x++){ctx.beginPath();ctx.moveTo(x*s,0);ctx.lineTo(x*s,600);ctx.stroke()}for(let y=1;y<BD_H;y++){ctx.beginPath();ctx.moveTo(0,y*s);ctx.lineTo(300,y*s);ctx.stroke()}
   BD.board.forEach((row,y)=>row.forEach((k,x)=>{if(k)bdCell(ctx,x,y,s,BD_COL[k])}));
   const c=BD.cur;if(c){let gy=c.y;while(bdFits(c.cells,c.x,gy+1))gy++;for(const [cx,cy] of c.cells)if(gy+cy>=0)bdCell(ctx,c.x+cx,gy+cy,s,BD_COL[c.k],true);for(const [cx,cy] of c.cells)if(c.y+cy>=0)bdCell(ctx,c.x+cx,c.y+cy,s,BD_COL[c.k])}
-  if(!BD.started||BD.paused){ctx.fillStyle='rgba(15,20,32,.7)';ctx.fillRect(0,0,300,600);ctx.fillStyle='#fff';ctx.font='600 22px Inter,sans-serif';ctx.textAlign='center';ctx.fillText(BD.paused?'Paused':'Press Start',150,300)}
-  const nv=document.getElementById('bd-next');if(nv){const n=nv.getContext('2d'),k=BD.next,ns=20,sz=BD_SIZE[k];n.fillStyle='#0f1420';n.fillRect(0,0,96,96);n.save();n.translate((96-sz*ns)/2,(96-sz*ns)/2+(k==='I'?-ns/2:0));for(const [x,y] of BD_SHAPES[k])bdCell(n,x,y,ns,BD_COL[k]);n.restore()}
+  for(let i=fx.parts.length-1;i>=0;i--){const p=fx.parts[i];p.x+=p.vx;p.y+=p.vy;p.vy+=0.22;p.life-=0.032;if(p.life<=0){fx.parts.splice(i,1);continue}ctx.globalAlpha=p.life;ctx.fillStyle=p.col;ctx.fillRect(p.x-3,p.y-3,6,6)}
+  ctx.globalAlpha=1;
+  if(fx.pop&&fx.pop.life>0){ctx.save();ctx.globalAlpha=fx.pop.life;ctx.font='800 22px Inter,sans-serif';ctx.textAlign='center';ctx.fillStyle='#fff';ctx.shadowColor='#f472b6';ctx.shadowBlur=14;ctx.fillText(fx.pop.text,150,fx.pop.y);ctx.restore();fx.pop.y-=0.9;fx.pop.life-=0.025}
+  ctx.restore();
+  if(!BD.started||BD.paused){ctx.fillStyle='rgba(13,18,32,.72)';ctx.fillRect(0,0,300,600);ctx.fillStyle='#fff';ctx.font='700 22px Inter,sans-serif';ctx.textAlign='center';ctx.fillText(BD.paused?'Paused':'Press Start',150,300)}
+  const nv=document.getElementById('bd-next');if(nv){const n=nv.getContext('2d'),k=BD.next,ns=20,sz=BD_SIZE[k];n.fillStyle='#0d1220';n.fillRect(0,0,96,96);n.save();n.translate((96-sz*ns)/2,(96-sz*ns)/2+(k==='I'?-ns/2:0));for(const [x,y] of BD_SHAPES[k])bdCell(n,x,y,ns,BD_COL[k]);n.restore()}
+  const hv=document.getElementById('bd-hold');if(hv){const n=hv.getContext('2d');n.fillStyle='#0d1220';n.fillRect(0,0,96,64);if(BD.hold){const k=BD.hold,ns=16,sz=BD_SIZE[k];n.save();n.translate((96-sz*ns)/2,(64-sz*ns)/2+(k==='I'?-ns/2:0));for(const [x,y] of BD_SHAPES[k])bdCell(n,x,y,ns,BD_COL[k]);n.restore()}}
 }
-function bdMount(){bdDraw();if(!BD.raf)BD.raf=requestAnimationFrame(bdLoop)}
+function bdMount(){
+  bdDraw();
+  const cv=document.getElementById('bd-cv');
+  if(cv&&!cv._bdTouch){
+    cv._bdTouch=true;let sx=0,sy=0,moved=false;
+    cv.addEventListener('pointerdown',e=>{sx=e.clientX;sy=e.clientY;moved=false});
+    cv.addEventListener('pointermove',e=>{
+      if(!BD?.started||BD.paused||BD.over||!(e.buttons||e.pointerType==='touch'))return;
+      const dx=e.clientX-sx,dy=e.clientY-sy;
+      if(Math.abs(dx)>24){bdAct(dx>0?'right':'left');sx=e.clientX;moved=true}
+      else if(dy>48){bdAct('drop');sy=e.clientY;moved=true}
+    });
+    cv.addEventListener('pointerup',e=>{if(!moved&&BD?.started&&!BD.paused&&!BD.over&&Math.hypot(e.clientX-sx,e.clientY-sy)<12)bdAct('rot')});
+  }
+  if(!BD.raf)BD.raf=requestAnimationFrame(bdLoop);
+}
 /* ----- Karaoke: recognize pitch locally and score notes in the selected song. ----- */
 const KK={lv:'normal',run:null,msg:'',result:null,starting:false,
   q:'',sample:null,readyOnly:false,readyScan:null,chartLoad:null,chartMessage:'',results:null,anime:null,season:0,searching:false,track:null,prep:null,lyr:null,lyrBusy:false,lyrOff:0,ttl:'',art:'',paste:'',
@@ -11699,7 +11786,7 @@ document.addEventListener('keydown',e=>{
     if(Object.hasOwn(lm,e.key)){e.preventDefault();if(!e.repeat)rhTap(lm[e.key],e.timeStamp);return}
     if(e.key==='Escape'){e.preventDefault();if(!e.repeat)void rhPause(!RH.run.paused);return}
   }
-  if(ARC.game==='blocks'&&BD?.started&&!BD.over){const map={ArrowLeft:'left',ArrowRight:'right',ArrowDown:'down',ArrowUp:'rot',x:'rot',X:'rot',z:'rotl',Z:'rotl',' ':'drop',p:'pause',P:'pause',Escape:'pause'};const a=map[e.key];if(a){e.preventDefault();bdAct(a);if(a==='pause')bdDraw()}return}
+  if(ARC.game==='blocks'&&BD?.started&&!BD.over){const map={ArrowLeft:'left',ArrowRight:'right',ArrowDown:'down',ArrowUp:'rot',x:'rot',X:'rot',z:'rotl',Z:'rotl',c:'hold',C:'hold',Shift:'hold',' ':'drop',p:'pause',P:'pause',Escape:'pause'};const a=map[e.key];if(a){e.preventDefault();bdAct(a);if(a==='pause')bdDraw()}return}
   if(ARC.game==='sudoku'&&SU){const s=SU;let i=s.sel<0?0:s.sel;
     if(/^[1-9]$/.test(e.key)){e.preventDefault();if(s.sel<0)return;suPut(+e.key)}
     else if(['Backspace','Delete','0'].includes(e.key)){e.preventDefault();suPut(0)}
@@ -12095,6 +12182,9 @@ function funAllCatalog(){
     {id:'manga',a:'manga',ic:'book',name:'Manga',desc:'Mihon-style reader, Library, Browse & local CBZ/ZIP.',color:'#38bdf8',cat:'Entertainment'},
     {id:'anime-watch',a:'anime-watch',ic:'tv',name:'Anime',desc:'Catalog, trailers, episodes & watch history.',color:'#f472b6',cat:'Entertainment'},
     ...(bonusQuizOwner()?[{id:'watch-folder',a:'restricted-anime-bonus-tab',ic:'film',name:'Smart Watch Folder',desc:'Local anime folder, scene quiz & clip compiler.',color:'#a78bfa',cat:'Entertainment'}]:[]),
+    {id:'tcg',a:'tcg',ic:'star',name:'Pokémon TCG',desc:'Holo booster packs, squad builder & battles',color:'#f97316',cat:'Game'},
+    {id:'chess4d',a:'chess4d',ic:'chess',name:'4D Chess',desc:'Time-travel pieces & branching timelines',color:'#38bdf8',cat:'Game'},
+    {id:'lang',a:'lang',ic:'book',name:'Language Learning',desc:'Japanese, Korean & Spanish lessons, match & speak',color:'#22c55e',cat:'Tool'},
     {id:'guitar',a:'guitar',ic:'music',name:'Guitar & Chords',desc:'Fretboard synth, progressions & mic tuner',color:'#f59e0b',cat:'Tool'},
     {id:'mrt',a:'mrt',ic:'map',name:'SG MRT Map',desc:'Offline LTA-style map, next & first/last train',color:'#10b981',cat:'Tool'},
     {id:'overview',a:'nav:overview',ic:'folder',name:'Project overview',desc:'Progress rings, deadlines & next to-do',color:'#60a5fa',cat:'Page'},
@@ -12115,9 +12205,9 @@ function funAllCatalog(){
 function funCatalog(){return funAllCatalog()}
 function funDefaultFolders(){
   return [
-    {id:'games',name:'Games',ic:'game',items:['anime-play','ksing','chess','puzzles']},
+    {id:'games',name:'Games',ic:'game',items:['anime-play','ksing','chess','chess4d','tcg','puzzles']},
     {id:'entertainment',name:'Entertainment',ic:'film',items:['manga','anime-watch','watch-folder']},
-    {id:'tools',name:'Offline Tools',ic:'map',items:['guitar','mrt']}
+    {id:'tools',name:'Offline Tools',ic:'map',items:['lang','guitar','mrt']}
   ];
 }
 function funLoadFolders(){
@@ -12127,6 +12217,14 @@ function funLoadFolders(){
   const seen=new Set();
   for(const f of list){
     f.items=(f.items||[]).filter(id=>{if(seen.has(id))return false;seen.add(id);return true});
+  }
+  if(saved&&!ls.get('amlq-fun-seed-v45',false)){
+    const g=list.find(f=>f.id==='games')||list[0];
+    const t=list.find(f=>f.id==='tools')||list[list.length-1];
+    if(g){for(const id of ['chess4d','tcg'])if(!seen.has(id)){g.items.push(id);seen.add(id)}}
+    if(t&&!seen.has('lang')){t.items.push('lang');seen.add('lang')}
+    ls.set('amlq-fun-seed-v45',true);
+    funSaveFolders(list);
   }
   return list;
 }
@@ -25026,8 +25124,8 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=202; // Keep in step with the app shell cache in sw.js.
-const APP_UPDATE_ID='2026-12-18-v4.4';
+const APP_SHELL_VERSION=206; // Keep in step with the app shell cache in sw.js.
+const APP_UPDATE_ID='2026-12-18-v4.5';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
 const UPD_AUTO_KEY='rq-auto-update-enabled';
@@ -35667,8 +35765,14 @@ function toWhere(){stopSongPreview();if(typeof GATE!=='undefined'&&GATE&&(!SY.us
   if(inQuiz()){if(S.i<0||S.i>=S.ids.length)S.i=0;quiz()}else landing();window.scrollTo(0,0)}
 /* Games are open to everyone: a visitor who is not signed in sees Sign in and the Games pages only */
 /* ----- Help: a short user guide and "What's new" (the version history). A dot on Help shows until you open What's new. ----- */
-const APP_VER='4.4';
+const APP_VER='4.5';
 const CHANGES=[
+  {v:'4.5',d:'18 Dec 2026',items:[
+    'Upgraded Puzzles (Block Drop, Sudoku & Mines): added Hold piece, 3D beveled blocks, line-clear particle explosions, combo callouts, Web Audio SFX, and mobile touch swipe/tap controls',
+    'New Language Learning (Duolingo-style): offline Japanese, Korean & Spanish starter decks with quick lessons, pair matching, TTS listening, speech checking, XP, streaks, and custom wordbook',
+    'New Pokémon TCG: animated holo/EX booster pack opener, 24-card collection binder, 5-card battle squad builder, and turn-based elemental battles vs AI (100% offline)',
+    'New 4D Multiverse Chess: move normally or jump pieces back to past turns to spawn branching timelines (vs AI or 2P Local, mobile & desktop)'
+  ]},
   {v:'4.4',d:'18 Dec 2026',items:[
     'Real 3D Chess: sculpted 3D Staunton chess meshes with lighting, cast shadows, thick 3D board slab, 360° drag-to-orbit camera, and exact 3D click-to-move picking (100% offline)',
     'Fun Hub & Folder Pages Edit mode: drag-and-drop cards and folders to reorder or move across folders, click titles to rename, and add any app page/game with its icon via the Search Picker'
@@ -36342,7 +36446,7 @@ const NAV_LAYOUT_KEY='amlq-nav-layout';
 const NAV_ADDABLE_PAGES=[
   ['overview','Project','folder'],['home','Quiz','book'],['tracker','Tracker','clipboard'],['timetable','Timetable','calendar'],['note','Note','file'],['files','Files','obsidian'],
   ['fun','Fun Hub','star'],['games','Games','gamepad'],['entertainment','Entertainment','film'],['manga','Manga','book'],['anime-watch','Anime','tv'],['watch-folder','Smart Watch Folder','film'],
-  ['anime-play','Anime Quiz','tv'],['chess','Chess','chess'],['puzzles','Puzzles','puzzle'],['karaoke','K Sing','music'],['rhythm','Rhythm','zap'],['guitar','Guitar & Chords','music'],['mrt','SG MRT Map','map'],
+  ['anime-play','Anime Quiz','tv'],['chess','Chess','chess'],['chess4d','4D Chess','chess'],['tcg','Pokémon TCG','star'],['puzzles','Puzzles','puzzle'],['karaoke','K Sing','music'],['rhythm','Rhythm','zap'],['lang','Language Learning','book'],['guitar','Guitar & Chords','music'],['mrt','SG MRT Map','map'],
   ['profile','Profile','user'],['settings','Settings','gear'],['friends','Friends','users'],['leaderboard','Leaderboard','trophy'],['help','Help','help']
 ];
 function navAddablePages(){
@@ -36811,6 +36915,9 @@ function openNavPage(page){
   else if(page==='anime-play'){guessAction('guess-mode',{dataset:{v:'scene'}});window.scrollTo(0,0)}
   else if(page==='chess'){chessPage();window.scrollTo(0,0);chAiTurn()}
   else if(page==='chess3d'&&typeof chess3dPage==='function'){chess3dPage();window.scrollTo(0,0)}
+  else if(page==='chess4d'&&typeof chess4dPage==='function'){chess4dPage();window.scrollTo(0,0)}
+  else if(page==='tcg'&&typeof tcgPage==='function'){tcgPage();window.scrollTo(0,0)}
+  else if(page==='lang'&&typeof langPage==='function'){langPage();window.scrollTo(0,0)}
   else if(page==='guitar'&&typeof guitarPage==='function'){guitarPage();window.scrollTo(0,0)}
   else if(page==='mrt'&&typeof mrtPage==='function'){mrtPage();window.scrollTo(0,0)}
   else if(page==='puzzles'){arcOpen(arcPuzLast())}
@@ -37008,6 +37115,9 @@ else if(action==='helper-copy-cmd'){navigator.clipboard?.writeText(`"${MUSIC_HEL
   else if(a==='anime-watch'){animeWatchPage();window.scrollTo(0,0)}
   else if(a==='mrt'){if(typeof mrtPage==='function'){mrtPage();window.scrollTo(0,0)}}
   else if(a==='guitar'){if(typeof guitarPage==='function'){guitarPage();window.scrollTo(0,0)}}
+  else if(a==='lang'){if(typeof langPage==='function'){langPage();window.scrollTo(0,0)}}
+  else if(a==='tcg'){if(typeof tcgPage==='function'){tcgPage();window.scrollTo(0,0)}}
+  else if(a==='chess4d'){if(typeof chess4dPage==='function'){chess4dPage();window.scrollTo(0,0)}}
   else if(a==='chess3d'){if(typeof chess3dPage==='function'){chess3dPage();window.scrollTo(0,0)}}
   else if(a==='games'||a==='chess'||a.startsWith('ch-')){chessAction(a,b)}
   else if(a==='tracker-open'){trackerPage();window.scrollTo(0,0)}
@@ -40601,5 +40711,8 @@ if(!GATE)enterApp();
 <script src="./js/sg-mrt.js?v=3" defer></script>
 <script src="./js/guitar-chords.js?v=2" defer></script>
 <script src="./js/chess-3d-view.js?v=3" defer></script>
+<script src="./js/lang-learn.js?v=1" defer></script>
+<script src="./js/poke-tcg.js?v=1" defer></script>
+<script src="./js/chess-4d.js?v=1" defer></script>
 </body>
 </html>
