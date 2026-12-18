@@ -167,13 +167,14 @@
       const list = r.ok ? await r.json() : [];
       if (Array.isArray(list)) {
         const exp = norm(cleanTitle);
-        const hit = list.find(v => {
+        const matchHit = maxD => list.find(v => {
           if (!/^[\w-]{11}$/.test(v?.id)) return false;
-          if (/\b(?:reaction|tutorial|lesson|1\s*hour|10\s*hours?|shorts?|podcast)\b/i.test(v.title || '')) return false;
+          if (/\b(?:reaction|tutorial|lesson|1\s*hour|10\s*hours?|shorts?|podcast|extended|slowed|reverb|nightcore|loop)\b/i.test(v.title || '')) return false;
           const vt = norm(v.title || '');
           const d = parseLen(v.len);
-          return (vt.includes(exp) || exp.includes(vt)) && (!d || (d >= 55 && d <= 900));
-        }) || list.find(v => /^[\w-]{11}$/.test(v?.id));
+          return (vt.includes(exp) || exp.includes(vt)) && (!d || (d >= 55 && d <= maxD));
+        });
+        const hit = matchHit(420) || matchHit(900) || list.find(v => /^[\w-]{11}$/.test(v?.id));
         if (hit) { ytId = hit.id; ytDur = parseLen(hit.len); }
       }
       if (ytId) {
@@ -206,9 +207,10 @@
         }
         return null;
       };
-      let best = null;
+      let best = null, sawInstrumental = /\binstrumental\b/i.test(song.title || '');
       if (ytDur > 10) {
         const j = await fetchLrc('https://lrclib.net/api/get?' + new URLSearchParams({ track_name: cleanTitle, artist_name: primaryAr, duration: Math.round(ytDur) }), 5500);
+        if (j?.instrumental) sawInstrumental = true;
         if (j && j.syncedLyrics && !j.instrumental) best = j;
       }
       if (!best) {
@@ -217,8 +219,15 @@
           arr = await fetchLrc('https://lrclib.net/api/search?' + new URLSearchParams({ q: cleanTitle }), 7000);
         }
         if (Array.isArray(arr)) {
+          if (arr.some(x => x.instrumental)) sawInstrumental = true;
+          const arNorm = norm(primaryAr);
+          const arMatch = x => arNorm && (norm(x.artistName).includes(arNorm) || arNorm.includes(norm(x.artistName)));
           const valid = arr.filter(x => !x.instrumental && (x.syncedLyrics || x.plainLyrics));
-          valid.sort((a, b) => (Number(!!b.syncedLyrics) - Number(!!a.syncedLyrics)) || (ytDur ? Math.abs((a.duration || 0) - ytDur) - Math.abs((b.duration || 0) - ytDur) : 0));
+          valid.sort((a, b) =>
+            (Number(arMatch(b)) - Number(arMatch(a))) ||
+            (Number(!!b.syncedLyrics) - Number(!!a.syncedLyrics)) ||
+            (ytDur ? Math.abs((a.duration || 0) - ytDur) - Math.abs((b.duration || 0) - ytDur) : 0)
+          );
           best = valid[0] || null;
         }
       }
@@ -227,7 +236,7 @@
         lrcDur = Math.round(Number(best.duration) || 0);
         if (ytDur && lrcDur) delta = Math.abs(ytDur - lrcDur);
       } else {
-        lrcErr = 'No lyrics on LRCLIB';
+        lrcErr = sawInstrumental ? 'Instrumental (no lyrics)' : 'No lyrics on LRCLIB';
       }
     } catch {
       lrcErr = 'LRCLIB timed out';
