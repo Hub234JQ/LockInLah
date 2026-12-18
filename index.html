@@ -9939,7 +9939,7 @@ async function kkRequestLyrics(t,title,artist,timeout=18000,signal){
       return kkParseLyrics(exact.syncedLyrics,'LRCLIB',exact.duration);
     }
   }
-  let list=(await get(primaryAr?{track_name:tt,artist_name:primaryAr}:{q:tt})).filter(compatible);
+  let list=(await get(primaryAr?{q:tt+' '+primaryAr}:{q:tt})).filter(compatible);
   const hasMatchingTiming=list.some(item=>item.syncedLyrics&&(!full||Math.abs(Number(item.duration)-full)<=4));
   if(!hasMatchingTiming&&ar&&title==null&&t.native&&kkSongName(t.native)!==kkSongName(tt)){
     try{list.push(...(await get({track_name:t.native,artist_name:primaryAr})).filter(compatible))}
@@ -25353,7 +25353,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=232; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=233; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-18-v4.5';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -41055,6 +41055,6 @@ if(!GATE)enterApp();
 <script src="./js/lang-learn.js?v=2" defer></script>
 <script src="./js/poke-tcg.js?v=4" defer></script>
 <script src="./js/chess-4d.js?v=3" defer></script>
-<script src="./js/ksing-analyzer.js?v=3" defer></script>
+<script src="./js/ksing-analyzer.js?v=4" defer></script>
 </body>
 </html>

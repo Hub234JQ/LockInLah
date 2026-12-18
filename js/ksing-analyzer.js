@@ -196,20 +196,25 @@
 
     let lrcType = 'none', lrcDur = 0, delta = null, lrcErr = '';
     try {
+      const fetchLrc = async (url, ms) => {
+        for (let attempt = 0; attempt < 2; attempt++) {
+          try {
+            const r = await fetch(url, { signal: AbortSignal.timeout(ms), credentials: 'omit' });
+            if (r.status === 429 || r.status >= 500) { await new Promise(w => setTimeout(w, 450)); continue; }
+            return r.ok ? await r.json() : null;
+          } catch { if (attempt === 0) await new Promise(w => setTimeout(w, 300)); }
+        }
+        return null;
+      };
       let best = null;
       if (ytDur > 10) {
-        const ex = await fetch('https://lrclib.net/api/get?' + new URLSearchParams({ track_name: cleanTitle, artist_name: primaryAr, duration: Math.round(ytDur) }), { signal: AbortSignal.timeout(5500), credentials: 'omit' });
-        if (ex.ok) {
-          const j = await ex.json();
-          if (j && j.syncedLyrics && !j.instrumental) best = j;
-        }
+        const j = await fetchLrc('https://lrclib.net/api/get?' + new URLSearchParams({ track_name: cleanTitle, artist_name: primaryAr, duration: Math.round(ytDur) }), 5500);
+        if (j && j.syncedLyrics && !j.instrumental) best = j;
       }
       if (!best) {
-        const s1 = await fetch('https://lrclib.net/api/search?' + new URLSearchParams({ track_name: cleanTitle, artist_name: primaryAr }), { signal: AbortSignal.timeout(6500), credentials: 'omit' });
-        let arr = s1.ok ? await s1.json() : [];
+        let arr = await fetchLrc('https://lrclib.net/api/search?' + new URLSearchParams({ q: `${cleanTitle} ${primaryAr}`.trim() }), 7000);
         if (!Array.isArray(arr) || !arr.length) {
-          const s2 = await fetch('https://lrclib.net/api/search?' + new URLSearchParams({ track_name: cleanTitle }), { signal: AbortSignal.timeout(6500), credentials: 'omit' });
-          arr = s2.ok ? await s2.json() : [];
+          arr = await fetchLrc('https://lrclib.net/api/search?' + new URLSearchParams({ q: cleanTitle }), 7000);
         }
         if (Array.isArray(arr)) {
           const valid = arr.filter(x => !x.instrumental && (x.syncedLyrics || x.plainLyrics));
