@@ -25323,7 +25323,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=231; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=232; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-18-v4.5';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -36342,6 +36342,7 @@ function updateAppView(){
   animateTabsAndPage();
   musicFab();menuFab();watchLaptopMusic();watchSpotify();
   updateQuizClock();
+  if(typeof saveTabView==='function'&&VIEW!=='boot'&&VIEW!=='gate')saveTabView();
   if(VIEW!=='live'&&liveGame)closeLiveGame();
   if(VIEW==='gate'||locked){
     vcClose();
@@ -38943,6 +38944,8 @@ function saveTabView(){
   if(VIEW==='quiz'||VIEW==='result')state.quizMode=S?.mode||'';
   if(VIEW==='review')state.question=RV;
   if(VIEW==='story'){state.storyId=STORY.id;state.storyScreen=STORY.screen}
+  if(VIEW==='arcade'&&typeof ARC!=='undefined')state.arcGame=ARC.game||'';
+  if(VIEW==='entertainment'&&typeof FUN_CUR_FOLDER==='string')state.funFolder=FUN_CUR_FOLDER;
   if(VIEW==='settings')state.settings={tab:SETTAB,provider:SETP};
   if(VIEW==='leaderboard')state.board=sprintBoard?.kind;
   if(VIEW==='admin')state.adminTab=ADM.tab;
@@ -39119,7 +39122,21 @@ function restoreTabView(){
     }
     case 'timetable': timetablePage();break;
     case 'anime-watch': animeWatchPage();break;
-    case 'fun': gamesPage();break;
+    case 'fun': funOverviewPage();break;
+    case 'entertainment': funFolderPage(state.funFolder||'entertainment');break;
+    case 'arcade': {
+      const ag=state.arcGame||'karaoke';
+      if(ARC_GAMES[ag]){arcOpen(ag);break}
+      return false;
+    }
+    case 'mrt': case 'guitar': case 'lang': case 'tcg': case 'chess4d': {
+      const fnMap={mrt:'mrtPage',guitar:'guitarPage',lang:'langPage',tcg:'tcgPage',chess4d:'chess4dPage'};
+      const fnName=fnMap[state.view];
+      const runExt=()=>{if(typeof window[fnName]==='function'){VIEW=state.view;window[fnName]()}};
+      if(typeof window[fnName]==='function'){runExt()}
+      else{window.addEventListener('DOMContentLoaded',runExt,{once:true})}
+      break;
+    }
     case 'home': home();break;
     case 'overview': overviewPage();break;
     default: {
