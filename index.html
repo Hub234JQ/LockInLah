@@ -3591,9 +3591,10 @@ textarea:not(.fx-ta):not(.obs-ed-ta){field-sizing:content;min-height:44px;overfl
 .fun-ed-card:active{cursor:grabbing!important}
 .fun-ed-card.dragging{opacity:.45;transform:scale(.96)}
 .fun-ed-card.drop-over,.fun-folder-sec.drop-over{outline:2px solid var(--co);outline-offset:2px;background:color-mix(in srgb,var(--co) 8%,var(--bg))!important}
-.fun-ed-del{position:absolute;top:8px;right:8px;width:26px;height:26px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--mut);display:grid;place-items:center;cursor:pointer;font-size:13px;line-height:1;z-index:2}
+.fun-ed-top{display:flex;align-items:center;gap:8px;width:100%;margin-bottom:2px}
+.fun-ed-del{margin-left:auto;width:28px;height:28px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--mut);display:grid;place-items:center;cursor:pointer;font-size:13px;line-height:1;flex:none}
 .fun-ed-del:hover{background:var(--no,#ef4444);color:#fff;border-color:transparent}
-.fun-ed-grip{position:absolute;top:10px;left:10px;color:var(--mut);font-size:13px;letter-spacing:-1px;pointer-events:none;opacity:.75}
+.fun-ed-grip{color:var(--mut);font-size:14px;letter-spacing:-1px;pointer-events:none;opacity:.75;flex:none;line-height:1}
 </style>
 <link rel="stylesheet" href="./css/privacy.css">
 </head>
@@ -12070,9 +12071,7 @@ function funFolderPage(folderId){
       </div>`}
     </header>
     ${items.length?`<section class="gm-grid fun-folder-sec" data-fun-folder-idx="${fi}">${items.map(it=>FUN_EDIT&&!guest?`<div class="gm-tile fun-ed-card" draggable="true" data-fun-drag-item="${fi}:${esc(it.id)}" style="--tc:${it.color}">
-      <span class="fun-ed-grip" aria-hidden="true">⋮⋮</span>
-      <button type="button" class="fun-ed-del" data-fi-del="${fi}:${esc(it.id)}" aria-label="Remove">✕</button>
-      <span class="gm-tile-top" aria-hidden="true" style="margin-top:10px"><span class="gm-ic">${ic(it.ic)}</span></span>
+      <div class="fun-ed-top"><span class="fun-ed-grip" aria-hidden="true">⋮⋮</span><span class="gm-ic">${ic(it.ic)}</span><button type="button" class="fun-ed-del" data-fi-del="${fi}:${esc(it.id)}" aria-label="Remove">✕</button></div>
       <b>${esc(it.name)}</b><span class="gm-desc">${esc(it.desc)}</span>
     </div>`:`<button type="button" class="gm-tile${last===it.a?' gm-last':''}" data-a="${it.a}" data-gk="${it.a}" style="--tc:${it.color}"><span class="gm-tile-top" aria-hidden="true"><span class="gm-ic">${ic(it.ic)}</span></span><b>${esc(it.name)}</b><span class="gm-desc">${esc(it.desc)}</span></button>`).join('')}</section>`:'<section class="card"><p class="mut" style="margin:0">This folder is empty. Click Edit → ＋ Page to add any page or game here.</p></section>'}
   </div>`;
@@ -12159,9 +12158,7 @@ function funOverviewPage(){
           </div>
         </div>
         ${fItems.length?`<div class="gm-grid">${fItems.map(it=>FUN_EDIT&&!guest?`<div class="gm-tile fun-ed-card" draggable="true" data-fun-drag-item="${fi}:${esc(it.id)}" style="--tc:${it.color}">
-          <span class="fun-ed-grip" aria-hidden="true">⋮⋮</span>
-          <button type="button" class="fun-ed-del" data-fi-del="${fi}:${esc(it.id)}" aria-label="Remove">✕</button>
-          <span class="gm-tile-top" aria-hidden="true" style="margin-top:10px"><span class="gm-ic">${ic(it.ic)}</span></span>
+          <div class="fun-ed-top"><span class="fun-ed-grip" aria-hidden="true">⋮⋮</span><span class="gm-ic">${ic(it.ic)}</span><button type="button" class="fun-ed-del" data-fi-del="${fi}:${esc(it.id)}" aria-label="Remove">✕</button></div>
           <b>${esc(it.name)}</b><span class="gm-desc">${esc(it.desc)}</span>
         </div>`:`<button type="button" class="gm-tile${last===it.a?' gm-last':''}" data-a="${it.a}" data-gk="${it.a}" style="--tc:${it.color}"><span class="gm-tile-top" aria-hidden="true"><span class="gm-ic">${ic(it.ic)}</span></span><b>${esc(it.name)}</b><span class="gm-desc">${esc(it.desc)}</span></button>`).join('')}</div>`:'<p class="mut" style="margin:0;font-size:12.5px">Empty folder — drag any card here or click ＋ Add.</p>'}
       </section>`;
