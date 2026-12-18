@@ -6321,7 +6321,7 @@ function ansUI(){
   box.querySelector('#ansown').addEventListener('input',e=>ls.set(ANSKEY,{own:e.target.value}));
 }
 /* what the AI knows about the website itself, so it can answer "how do I…" about any page */
-const VIEW_NAME={story:'AI Story',friends:'Friends',settings:'Settings','watch-folder':'Smart Watch Folder',signin:'Sign in',overview:'Project overview',timetable:'All Timetables','ov-detail':'Event details',home:'Quiz setup',quiz:'Quiz (answering questions)',tracker:'Tracker',games:'Games',manga:'Manga',profile:'Profile',help:'Help',projects:'Projects',admin:'Admin',chess:'Chess',chess3d:'3D Chess',guitar:'Guitar & Chords',mrt:'SG MRT Map',edit:'Edit project'};
+const VIEW_NAME={story:'AI Story',friends:'Friends',settings:'Settings','watch-folder':'Smart Watch Folder',signin:'Sign in',overview:'Project overview',timetable:'All Timetables','ov-detail':'Event details',home:'Quiz setup',quiz:'Quiz (answering questions)',tracker:'Tracker',fun:'Fun Overview',entertainment:'Entertainment',games:'Games',manga:'Manga',profile:'Profile',help:'Help',projects:'Projects',admin:'Admin',chess:'Chess',chess3d:'3D Chess',guitar:'Guitar & Chords',mrt:'SG MRT Map',edit:'Edit project'};
 function stripHtml(s){let out=String(s||''),prev;do{prev=out;out=out.replace(/<[^>]*>/g,'')}while(out!==prev);return out.replace(/[<>]/g,'').replace(/&amp;/g,'&').trim()}
 function mgHostIs(u,suffix){try{const h=new URL(String(u||'')).hostname.toLowerCase();return h===suffix||h.endsWith('.'+suffix)}catch{return false}}
 function safeMediaUrl(u){try{const s=String(u||'').trim();if(!s)return '';if(/^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+/=]+$/i.test(s))return s;const p=new URL(s,location.href);return ['https:','http:','blob:'].includes(p.protocol)?p.href:''}catch{return ''}}
@@ -11864,6 +11864,123 @@ function gameTileHTML(a,icon,name,desc,key=a,last=''){
     <span class="gm-tile-top" aria-hidden="true"><span class="gm-ic">${ic(icon)}</span></span>
     <b>${esc(name)}</b><span class="gm-desc">${esc(desc)}</span>${recent?'<span class="gm-badge">Last played</span>':''}
   </button>`;
+}
+function entertainmentItems(){
+  const guest=signedOutVisitor();
+  const list=[
+    {a:'manga',ic:'book',name:'Manga',desc:'Mihon-style reader, Library, Browse & local CBZ/ZIP.',color:'#38bdf8'},
+    {a:'anime-watch',ic:'tv',name:'Anime',desc:'Catalog, trailers, episodes & watch history.',color:'#f472b6'}
+  ];
+  if(!guest&&bonusQuizOwner())list.push({a:'restricted-anime-bonus-tab',ic:'film',name:'Smart Watch Folder',desc:'Local anime folder, scene quiz & clip compiler.',color:'#a78bfa'});
+  return list;
+}
+function entertainmentPage(){
+  VIEW='entertainment';
+  if(!FEAT.games){app.innerHTML=featOffHTML('Entertainment');return}
+  const items=entertainmentItems();
+  const last=ls.get(GAME_LAST,'');
+  app.innerHTML=`<div class="gm-page">
+    <header class="dashboard-head gm-head">
+      <div class="row" style="align-items:center;gap:12px;flex-wrap:nowrap">
+        <button type="button" class="backbtn" data-a="fun-overview" title="Back to Fun" aria-label="Back to Fun"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <div><h2 style="margin:0">🍿 Entertainment</h2><p class="mut" style="margin:0;font-size:12.5px">Manga, Anime &amp; watch tools in one folder</p></div>
+      </div>
+    </header>
+    <section class="gm-grid" aria-label="Entertainment">${items.map(it=>`<button type="button" class="gm-tile${last===it.a?' gm-last':''}" data-a="${it.a}" data-gk="${it.a}" style="--tc:${it.color}"><span class="gm-tile-top" aria-hidden="true"><span class="gm-ic">${ic(it.ic)}</span></span><b>${esc(it.name)}</b><span class="gm-desc">${esc(it.desc)}</span></button>`).join('')}</section>
+  </div>`;
+}
+function funOverviewPage(){
+  VIEW='fun';
+  if(!FEAT.games){app.innerHTML=featOffHTML('Fun');return}
+  const guest=signedOutVisitor(),last=ls.get(GAME_LAST,'');
+  document.body.classList.toggle('is-guest',guest);
+  const gameItems=guest?[
+    {a:'anime-play',ic:'tv',name:'Anime quiz',desc:'Scenes, characters & openings',color:'#f472b6'},
+    {a:'chess',ic:'chess',name:'Chess',desc:'Solo or 2P on this device',color:'#a78bfa'},
+    {a:'arc-'+arcPuzLast(),ic:'puzzle',name:'Puzzles',desc:'Sudoku, Mines & Block Drop',color:'#34d399'}
+  ]:[
+    {a:'anime-play',ic:'tv',name:'Anime quiz',desc:'Scenes, characters & openings',color:'#f472b6'},
+    {a:'arc-karaoke',ic:'music',name:'K Sing · Rhythm',desc:'Karaoke lyrics, Phone Mic & 4-lane Rhythm',color:'#fbbf24'},
+    {a:'chess',ic:'pawn',name:'Chess',desc:'Solo, local or online',color:'#a78bfa'},
+    {a:'chess3d',ic:'chess',name:'3D Chess',desc:'3-level vertical & 3D camera',color:'#c084fc'},
+    {a:'arc-'+arcPuzLast(),ic:'puzzle',name:'Puzzles',desc:'Sudoku, Mines & Block Drop',color:'#34d399'}
+  ];
+  const entItems=guest?[]:entertainmentItems();
+  const toolItems=guest?[]:[
+    {a:'guitar',ic:'music',name:'Guitar & Chords',desc:'Fretboard synth, progressions & mic tuner',color:'#f59e0b'},
+    {a:'mrt',ic:'map',name:'SG MRT Map',desc:'Offline LTA-style map, next & first/last train',color:'#10b981'}
+  ];
+  const allPool=[...gameItems,...entItems,...toolItems];
+  const lastItem=allPool.find(x=>x.a===last)||gameItems[0];
+  app.innerHTML=`<div class="gm-page" style="max-width:1080px;margin:0 auto">
+    <header class="dashboard-head gm-head">
+      <div><h2 style="margin:0">✨ Fun Hub</h2><p class="mut" style="margin:0;font-size:13px">${allPool.length} activities ready · take a break, play, or explore</p></div>
+      ${guest?'<button type="button" class="btn" data-a="see-login">Sign in to unlock all</button>':`<button type="button" class="chip gm-coins" data-a="leaderboard" data-v="coins" aria-label="Coins leaderboard">${coinTag()}</button>`}
+    </header>
+
+    <div class="ov-sum3" style="margin-bottom:14px">
+      <button type="button" class="ov-scard" data-a="games" style="text-align:left;cursor:pointer">
+        <div class="ov-scard-top"><h3>🎮 Games</h3><span class="tag">${gameItems.length}</span></div>
+        <div class="ov-scard-val">${gameItems.length} Available</div>
+        <p class="ov-scard-sub">${guest?'Anime quiz, Chess & Puzzles':'Anime, K Sing, Chess, 3D Chess & Puzzles'}</p>
+        <div class="ov-scard-foot"><span>Open Games →</span></div>
+      </button>
+      ${guest?`<button type="button" class="ov-scard" data-a="see-login" style="text-align:left;cursor:pointer">
+        <div class="ov-scard-top"><h3>🍿 Entertainment</h3><span class="tag">Sign in</span></div>
+        <div class="ov-scard-val">Locked</div>
+        <p class="ov-scard-sub">Sign in to unlock Manga, Anime, Guitar &amp; SG MRT Map.</p>
+        <div class="ov-scard-foot"><span>Sign in →</span></div>
+      </button>`:`<button type="button" class="ov-scard" data-a="entertainment" style="text-align:left;cursor:pointer">
+        <div class="ov-scard-top"><h3>🍿 Entertainment</h3><span class="tag">${entItems.length}</span></div>
+        <div class="ov-scard-val">${entItems.length} Merged</div>
+        <p class="ov-scard-sub">${entItems.map(x=>x.name).join(' · ')}</p>
+        <div class="ov-scard-foot"><span>Open Entertainment →</span></div>
+      </button>`}
+      <div class="ov-scard sc-dl" style="display:flex;flex-direction:column;justify-content:space-between;gap:8px">
+        <div class="ov-scard-top"><h3>🎲 Surprise Me!</h3><button type="button" class="chip" id="fun-spin-btn" style="min-height:28px;padding:2px 10px;font-size:12px">Spin</button></div>
+        <div id="fun-spin-res" style="font-size:16px;font-weight:800;line-height:1.25">${esc(lastItem.name)}</div>
+        <p id="fun-spin-sub" class="ov-scard-sub" style="margin:0">${esc(lastItem.desc)}</p>
+        <div class="ov-scard-foot"><button type="button" class="btn" id="fun-spin-go" data-a="${lastItem.a}" style="min-height:32px;padding:4px 14px;font-size:12.5px">▶ Jump in</button></div>
+      </div>
+    </div>
+
+    <section class="card" style="padding:14px;margin-bottom:14px">
+      <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:10px">
+        <h3 style="margin:0;font-size:15px">🎮 Games (${gameItems.length})</h3>
+        <button type="button" class="chip" data-a="games" style="min-height:28px;padding:2px 10px;font-size:12px">All games →</button>
+      </div>
+      <div class="gm-grid">${gameItems.map(it=>`<button type="button" class="gm-tile${last===it.a?' gm-last':''}" data-a="${it.a}" data-gk="${it.a}" style="--tc:${it.color}"><span class="gm-tile-top" aria-hidden="true"><span class="gm-ic">${ic(it.ic)}</span></span><b>${esc(it.name)}</b><span class="gm-desc">${esc(it.desc)}</span></button>`).join('')}</div>
+    </section>
+
+    ${entItems.length?`<section class="card" style="padding:14px;margin-bottom:14px">
+      <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:10px">
+        <h3 style="margin:0;font-size:15px">🍿 Entertainment (${entItems.length})</h3>
+        <button type="button" class="chip" data-a="entertainment" style="min-height:28px;padding:2px 10px;font-size:12px">Open folder →</button>
+      </div>
+      <div class="gm-grid">${entItems.map(it=>`<button type="button" class="gm-tile" data-a="${it.a}" data-gk="${it.a}" style="--tc:${it.color}"><span class="gm-tile-top" aria-hidden="true"><span class="gm-ic">${ic(it.ic)}</span></span><b>${esc(it.name)}</b><span class="gm-desc">${esc(it.desc)}</span></button>`).join('')}</div>
+    </section>`:''}
+
+    ${toolItems.length?`<section class="card" style="padding:14px">
+      <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:10px">
+        <h3 style="margin:0;font-size:15px">🧭 Offline Tools (${toolItems.length})</h3>
+      </div>
+      <div class="gm-grid">${toolItems.map(it=>`<button type="button" class="gm-tile" data-a="${it.a}" data-gk="${it.a}" style="--tc:${it.color}"><span class="gm-tile-top" aria-hidden="true"><span class="gm-ic">${ic(it.ic)}</span></span><b>${esc(it.name)}</b><span class="gm-desc">${esc(it.desc)}</span></button>`).join('')}</div>
+    </section>`:''}
+  </div>`;
+  const spinBtn=document.getElementById('fun-spin-btn');
+  if(spinBtn){
+    spinBtn.addEventListener('click',()=>{
+      let ticks=0;spinBtn.disabled=true;
+      const res=document.getElementById('fun-spin-res'),sub=document.getElementById('fun-spin-sub'),go=document.getElementById('fun-spin-go');
+      const iv=setInterval(()=>{
+        const pick=allPool[Math.floor(Math.random()*allPool.length)];
+        if(res)res.textContent=pick.name;
+        if(sub)sub.textContent=pick.desc;
+        if(go)go.dataset.a=pick.a;
+        if(++ticks>=10){clearInterval(iv);spinBtn.disabled=false}
+      },65);
+    });
+  }
 }
 function gamesPage(){
   VIEW='games';
@@ -24359,9 +24476,9 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=198; // Keep in step with the app shell cache in sw.js.
-const APP_UPDATE_ID='2026-12-18-v4.1';
-const APP_UPDATE_NOTE='Upgraded SG MRT Map with live SGT next/first/last train times & mobile pinch-zoom, auto-sizing textareas, consistent back buttons, and multi-update alert tracking.';
+const APP_SHELL_VERSION=199; // Keep in step with the app shell cache in sw.js.
+const APP_UPDATE_ID='2026-12-18-v4.2';
+const APP_UPDATE_NOTE='Added interactive Fun Overview hub with Surprise Me spinner, merged Entertainment folder (Manga, Anime & Watch), and dynamic live App Features.';
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
 const UPD_AUTO_KEY='rq-auto-update-enabled';
 const updAutoOn=()=>ls.get(UPD_AUTO_KEY,false)===true;
@@ -35000,8 +35117,13 @@ function toWhere(){stopSongPreview();if(typeof GATE!=='undefined'&&GATE&&(!SY.us
   if(inQuiz()){if(S.i<0||S.i>=S.ids.length)S.i=0;quiz()}else landing();window.scrollTo(0,0)}
 /* Games are open to everyone: a visitor who is not signed in sees Sign in and the Games pages only */
 /* ----- Help: a short user guide and "What's new" (the version history). A dot on Help shows until you open What's new. ----- */
-const APP_VER='4.1';
+const APP_VER='4.2';
 const CHANGES=[
+  {v:'4.2',d:'18 Dec 2026',items:[
+    'New Fun Overview page (click Fun in the sidebar): live count of available Games, Entertainment & Offline Tools plus an interactive "Surprise Me!" random activity spinner',
+    'Merged Entertainment folder (Manga, Anime & Smart Watch Folder) inside Fun Overview while keeping your sidebar layout intact',
+    'Help → App features now dynamically reflects your live Games list and enabled Settings → Features toggles'
+  ]},
   {v:'4.1',d:'18 Dec 2026',items:[
     'SG MRT Map upgraded to spacious LTA-style layout with live SGT time, next-train countdown, first/last train schedules, mobile pinch-to-zoom, and a 1-tap Android home-screen shortcut',
     'All textareas now auto-grow with text length without draggable resize handles',
@@ -35048,15 +35170,29 @@ const HELP_GUIDE=[
   ['🎵','Music, Themes & AI (Revi)',['Open the floating <b>Music</b> player to search YouTube Music, browse playlists side-by-side on desktop, or connect Spotify/ListenBrainz. Auto-updates pause automatically while music or video is playing.','Customize your look in <b>Profile → Settings → Look</b>, including your own <b>Custom Palette</b> with automatic readable text contrast.','Configure <b>Revi AI</b> in <b>Settings → AI</b> to ask questions about any page, PDF, or file you are viewing, or generate new quiz questions from your notes.']],
   ['💬','Feedback & Data',['Found a bug or have an idea? Open <b>Help → Feedback</b> and track its status below the form.','Your local files stay on your device unless you sync or pin them. Use <b>Export / Import</b> on Quiz or <b>Settings → Account</b> to back up or switch accounts safely.']]
 ];
-const APP_FEATURES=[
-  {ic:'📚',title:'Study, Quizzes & Unlimited Mode',items:['Project overview dashboard with progress rings, deadlines, and next to-do','Custom quizzes (Single choice, Multi-select, SAQ & code check) generated from your notes, PDFs, slides, or AI','∞ Unlimited Quiz mode with streak multipliers, coin rewards, and personal best','Compact folder/file question importer and CSV/AI progress export']},
-  {ic:'💎',title:'Unified Files & Obsidian Workspace',items:['Full local folder explorer for Markdown, PDFs, Word, PowerPoint, multi-sheet Excel, images, and interactive HTML','Borderless live inline Markdown editing with Undo/Redo, Revert, Find (Ctrl+F), and [[Wiki-links]]','Drag-and-drop file moving, quick folder/note creation, and mobile quick-capture image uploads','Cloud sync for Obsidian Markdown notes + embedded images + optional mobile file pinning']},
-  {ic:'🗓',title:'Timetable, Tracker & Reminders',items:['Semester Calendar & List views with natural-language dates and week-number auto-mapping','Lesson plan PDF, image, and CSV timetable importer with duplicate detection','Project Tracker with step checklists, to-do lists, and GitHub/GitLab repo links','Browser notifications for upcoming tests and deadlines']},
-  {ic:'🎮',title:'Games & Offline Tools',items:['SG MRT Map: offline zoom/pan map for all 6 lines with shortest-route & transfer finder','Guitar & Chords: interactive chord diagrams, Web Audio guitar synth, progression loop trainer, and mic tuner','3D Chess (3-level vertical 5×5×3 & 3D-camera 8×8) + Classic Chess (AI, 2P local, or online)','Anime Quiz, K Sing karaoke with live synced lyrics, 4-lane Rhythm, Manga reader, and Puzzles (Sudoku, Mines, Block Drop)']},
-  {ic:'🎵',title:'Music Player, Friends & Customization',items:['Side-by-side YouTube Music search/playlists on desktop, transparency controls, and Spotify/ListenBrainz sync','Friends chat, invite links, coin leaderboards, and Duolingo-style inactivity nudges','Custom color palette theme builder with auto-contrast, collapsible sidebar, and half-screen icon rail','PWA offline support, media-safe auto-updates, and plain-English update notifications']},
-  {ic:'✨',title:'Revi AI Assistant',items:['Context-aware study chat that reads the active page, open file, or PDF','Attach screenshots, PDFs, Office docs, or links (public pages via Jina Reader)','Supports free & paid providers (Gemini, OpenRouter, Mistral, Claude, ChatGPT) with optional AI Story mode (paid AI)']},
-  {ic:'🛡️',title:'Admin & Owner Tools',adminOnly:true,items:['Admin Dashboard: user directory, account roles (Super admin, Admin, User, Guest), and feature flag controls','Feedback Moderation: filter, reply, update status (New / In progress / Fixed), and copy open reports','Smart Watch Folder: local anime library indexing, scene/character quiz generator, and clip compilation exporter','Restricted owner tools and advanced live-watch host controls']}
-];
+function buildLiveAppFeatures(isAdm){
+  const liveGames=GAMES.map(g=>`${g.name}: ${g.desc}`);
+  const feats=[
+    {ic:'📚',title:'Study, Quizzes & Unlimited Mode',items:['Project overview dashboard with progress rings, deadlines, and next to-do','Custom quizzes (Single choice, Multi-select, SAQ & code check) generated from your notes, PDFs, slides, or AI','∞ Unlimited Quiz mode with streak multipliers, coin rewards, and personal best','Compact folder/file question importer and CSV/AI progress export']},
+    {ic:'💎',title:'Unified Files & Obsidian Workspace',items:['Full local folder explorer for Markdown, PDFs, Word, PowerPoint, multi-sheet Excel, images, and interactive HTML','Borderless live inline Markdown editing with Undo/Redo, Revert, Find (Ctrl+F), and [[Wiki-links]]','Drag-and-drop file moving, quick folder/note creation, and mobile quick-capture image uploads','Cloud sync for Obsidian Markdown notes + embedded images + optional mobile file pinning']},
+    {ic:'🗓',title:'Timetable, Tracker & Reminders',items:['Semester Calendar & List views with natural-language dates and week-number auto-mapping','Lesson plan PDF, image, and CSV timetable importer with duplicate detection','Project Tracker with step checklists, to-do lists, and GitHub/GitLab repo links','Browser notifications & 🔔 Alerts with unread update tracking']}
+  ];
+  if(FEAT.games){
+    feats.push({ic:'✨',title:`Fun Hub, Entertainment & Games (${GAMES.length+2} available)`,items:[
+      'Fun Overview with live activity counts, merged Entertainment folder (Manga & Anime), and "🎲 Surprise Me!" spinner',
+      ...liveGames,
+      'Puzzles: Sudoku, Mines, and Block Drop'
+    ]});
+  }
+  feats.push({ic:'🎵',title:'Music Player, Friends & Customization',items:['Side-by-side YouTube Music search/playlists on desktop, transparency controls, and Spotify/ListenBrainz sync','Friends chat, invite links, coin leaderboards, and Duolingo-style inactivity nudges','Custom color palette theme builder with auto-contrast, collapsible sidebar, and half-screen icon rail','PWA offline support, media-safe auto-updates, and 1-tap Android home-screen shortcut']});
+  if(FEAT.ai){
+    feats.push({ic:'🤖',title:'Revi AI Assistant',items:['Context-aware study chat that reads the active page, open file, or PDF','Attach screenshots, PDFs, Office docs, or links (public pages via Jina Reader)',`Supports free & paid providers (Gemini, OpenRouter, Mistral, Claude, ChatGPT)${FEAT.story?' · AI Story mode enabled':''}`]});
+  }
+  if(isAdm){
+    feats.push({ic:'🛡️',title:'Admin & Owner Tools',adminOnly:true,items:['Admin Dashboard: user directory, account roles (Super admin, Admin, User, Guest), and feature flag controls','Feedback Moderation: filter, reply, update status (New / In progress / Fixed), and copy open reports','Smart Watch Folder: local anime library indexing, scene/character quiz generator, and clip compilation exporter','Restricted owner tools and advanced live-watch host controls']});
+  }
+  return feats;
+}
 const helpSeen=()=>ls.get('amlq-seen-ver','')===APP_VER;
 function helpDot(){const b=document.querySelector('#app-nav [data-page="help"]');if(b)b.classList.toggle('dot',!helpSeen())}
 let HELP_TAB='guide';
@@ -35065,7 +35201,7 @@ function helpPage(tab){
   if(tab)HELP_TAB=tab;VIEW='help';RV=null;
   if(HELP_TAB==='new'){ls.set('amlq-seen-ver',APP_VER)}
   const isAdm=!!(ISADMIN||(typeof bonusQuizOwner==='function'&&bonusQuizOwner()));
-  const visFeats=APP_FEATURES.filter(f=>!f.adminOnly||isAdm);
+  const visFeats=buildLiveAppFeatures(isAdm);
   const tabs=[['guide','📖 Guide'],['new',`✨ App features${helpSeen()?'':' <span class="help-new">new</span>'}`],['fb','💬 Feedback']];
   app.innerHTML=`<div class="dashboard-head"><div><h2>Help</h2><p class="mut">Version ${APP_VER} · guide, available features and what changed</p></div></div>
   <div class="help-tabs" role="tablist">${tabs.map(([k,l])=>`<button role="tab" class="chip${HELP_TAB===k?' on':''}" aria-selected="${HELP_TAB===k}" data-a="help-tab" data-v="${k}">${l}</button>`).join('')}</div>
@@ -35158,7 +35294,7 @@ function fbCopy(){
   const md='Open feedback for LockInLah ('+open.length+')\n\n'+open.map((r,i)=>`${i+1}. [${r.kind}${r.status==='doing'?', in progress':''}] ${String(r.text).replace(/\s+/g,' ')}\n   (id ${r.id} · page ${r.page||'?'} · v${r.ver||'?'} · ${r.ua||''} · ${fbWhen(r.at)})`).join('\n');
   navigator.clipboard?.writeText(md).then(()=>{FBA.msg='Copied '+open.length+' open item'+(open.length===1?'':'s')+'. Paste them to Claude to fix.';adminPage()},()=>{FBA.msg='Could not copy.';adminPage()});
 }
-const OPEN_VIEWS=['games','chess','guess','arcade','help'];
+const OPEN_VIEWS=['fun','games','chess','guess','arcade','help'];
 function signedOutVisitor(){try{return !!GATE&&(!SY.user||SY.user.isAnonymous)&&!GUEST}catch(e){return false}}
 function updateAppView(){
   if(watchLive&&watchLive.owner!==watchLiveOwner())watchLiveClose();
@@ -36036,7 +36172,9 @@ function openNavPage(page){
   if(page==='home')openScheduledQuiz();
   else if(page==='overview')overviewPage();
   else if(page==='proj'){EDP=null;EDDEL=null;NPT=null;NPFORM=false;MAN=null;NPMSG='';DELP=null;projects()}
-  else if(page==='fun'||page==='games'){gamesPage();window.scrollTo(0,0)}
+  else if(page==='fun'){funOverviewPage();window.scrollTo(0,0)}
+  else if(page==='entertainment'){entertainmentPage();window.scrollTo(0,0)}
+  else if(page==='games'){gamesPage();window.scrollTo(0,0)}
   else if(page==='files'){filesPage();window.scrollTo(0,0)}
   else if(page==='manga'){mangaPage();window.scrollTo(0,0)}
   else if(page==='anime-watch'){animeWatchPage();window.scrollTo(0,0)}
@@ -36064,7 +36202,7 @@ function openNavPage(page){
 new MutationObserver(updateAppView).observe(app,{childList:true});updateAppView();
 /* Page trail: header back arrows return to the page you were actually on before */
 const PAGE_TRAIL=[];let PAGE_CUR='',PAGE_RESTORING=false;
-for(const name of ['home','overviewPage','projects','gamesPage','animeHubPage','mangaPage','animeWatchPage','chessPage','friendsPage','leaderboard','settings','profile','helpPage','trackerPage','timetablePage','notePage']){
+for(const name of ['home','overviewPage','projects','funOverviewPage','entertainmentPage','gamesPage','animeHubPage','mangaPage','animeWatchPage','chessPage','friendsPage','leaderboard','settings','profile','helpPage','trackerPage','timetablePage','notePage']){
   const orig=window[name];if(typeof orig!=='function')continue;
   window[name]=function(...args){
     if(!PAGE_RESTORING&&PAGE_CUR&&PAGE_CUR!==name&&PAGE_TRAIL[PAGE_TRAIL.length-1]!==PAGE_CUR){PAGE_TRAIL.push(PAGE_CUR);if(PAGE_TRAIL.length>30)PAGE_TRAIL.shift()}
@@ -36233,6 +36371,10 @@ else if(action==='helper-copy-cmd'){navigator.clipboard?.writeText(`"${MUSIC_HEL
   else if(a==='song-tab')openGuessMode('scene','song');
   else if(a==='scene-tab')openGuessMode('scene','scene');
   else if(a==='friends'||a.startsWith('fr-')){friendsAction(a,b)}
+  else if(a==='fun-overview'){funOverviewPage();window.scrollTo(0,0)}
+  else if(a==='entertainment'){entertainmentPage();window.scrollTo(0,0)}
+  else if(a==='manga'){mangaPage();window.scrollTo(0,0)}
+  else if(a==='anime-watch'){animeWatchPage();window.scrollTo(0,0)}
   else if(a==='mrt'){if(typeof mrtPage==='function'){mrtPage();window.scrollTo(0,0)}}
   else if(a==='guitar'){if(typeof guitarPage==='function'){guitarPage();window.scrollTo(0,0)}}
   else if(a==='chess3d'){if(typeof chess3dPage==='function'){chess3dPage();window.scrollTo(0,0)}}
