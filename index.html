@@ -3559,6 +3559,10 @@ html,body,*{scrollbar-width:none!important;-ms-overflow-style:none}
 .lil-upd-toast .ut-x{flex:none;width:28px;height:28px;border:0;border-radius:8px;background:transparent;color:var(--mut);cursor:pointer;display:grid;place-items:center;font-size:16px;line-height:1}
 .lil-upd-toast .ut-x:hover{background:color-mix(in srgb,var(--ink) 10%,transparent);color:var(--ink)}
 @media(max-width:600px){.lil-upd-toast{left:12px;right:12px;width:auto;top:calc(12px + env(safe-area-inset-top))}}
+/* Global non-draggable auto-sizing textareas across every page */
+textarea{resize:none!important}
+textarea:not(.fx-ta):not(.obs-ed-ta){field-sizing:content;min-height:44px;overflow-y:hidden}
+#askin{min-height:36px;max-height:140px;overflow-y:auto}
 </style>
 <link rel="stylesheet" href="./css/privacy.css">
 </head>
@@ -24500,6 +24504,22 @@ function markUpdateSeen(){
   window.addEventListener('scroll',()=>showProgress(document.documentElement),{passive:true});
   document.addEventListener('scroll',e=>{if(e.target&&e.target!==document&&e.target.nodeType===1)showProgress(e.target)},{passive:true,capture:true});
 })();
+/* Global auto-resize fallback for every textarea (cross-browser, follows text length) */
+(function initAutoResizeTextareas(){
+  const skip=el=>!el||el.tagName!=='TEXTAREA'||el.classList.contains('fx-ta')||el.classList.contains('obs-ed-ta');
+  const fit=el=>{
+    if(skip(el))return;
+    el.style.height='auto';
+    const maxH=el.id==='askin'?140:0;
+    const next=el.scrollHeight+2;
+    if(maxH&&next>maxH){el.style.height=maxH+'px';el.style.overflowY='auto'}
+    else{el.style.height=Math.max(40,next)+'px';el.style.overflowY='hidden'}
+  };
+  document.addEventListener('input',e=>{if(e.target?.tagName==='TEXTAREA')fit(e.target)},true);
+  const scan=root=>{if(root?.nodeType===1){if(root.tagName==='TEXTAREA')fit(root);else root.querySelectorAll?.('textarea').forEach(fit)}};
+  new MutationObserver(ms=>{for(const m of ms)m.addedNodes.forEach(scan)}).observe(document.body,{childList:true,subtree:true});
+  scan(document.body);
+})();
 function webTabs(cur){
   /* the Character tab is now the Character question type inside Scene & Opening (with an optional anime name) */
   const t=[['scene','guess-mode','scene','Scene & Opening','film']];
@@ -35043,7 +35063,7 @@ function fbHTML(){
   const mine=(FB.mine||[]).map(r=>`<li><div class="fb-top"><span class="fb-k">${FB_KINDS[r.kind]||''}</span><span class="fb-st st-${esc(r.status)}">${esc(FB_STATUS[r.status]||r.status)}</span><span class="mut">${esc(fbWhen(r.at))}</span></div><p>${esc(r.text)}</p>${r.note?`<p class="mut fb-note">Reply: ${esc(r.note)}</p>`:''}</li>`).join('');
   return `<section class="zone fb-form"><h3>Send feedback</h3><p class="mut">Found a problem or have an idea? Tell us here. The page you were on, the app version and your browser are added for you.</p>
     <div class="row fb-kinds" role="group" aria-label="Type">${kinds}</div>
-    <label class="field">Details<textarea id="fb-text" maxlength="2000" rows="5" placeholder="${esc(ph)}">${esc(FB.text)}</textarea></label>
+    <label class="field">Details<textarea id="fb-text" maxlength="2000" rows="2" placeholder="${esc(ph)}">${esc(FB.text)}</textarea></label>
     <p class="mut fb-meta">From: ${esc(FB.from||'Help')} · version ${APP_VER} · ${esc(fbBrowser())}</p>
     <div class="row"><button class="btn" data-a="fb-send" ${FB.busy?'disabled':''}>${FB.busy?'Sending…':'Send'}</button><span class="mut" role="status">${esc(FB.msg)}</span></div></section>
     ${FB.mine&&FB.mine.length?`<section class="zone"><h3>Your reports (${FB.mine.length})</h3><ul class="fb-list">${mine}</ul></section>`:''}`;
