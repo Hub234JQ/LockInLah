@@ -19993,7 +19993,6 @@ function animeWatchPage(){
   app.innerHTML=`<div class="aw-shell">
     <div class="aw-tabs-bar"><div class="set-tabs aw-tabs" role="tablist" aria-label="Anime Watch">${tabs.map(([k,l])=>`<button type="button" class="chip${AW.tab===k?' on':''}" role="tab" aria-selected="${AW.tab===k}" data-a="aw-tab" data-v="${k}">${l}</button>`).join('')}</div>${AW.tab==='catalog'?`<div class="aw-tabs-search"><input id="aw-fa-q" type="search" maxlength="80" placeholder="Search anime…" value="${esc(AW.faQ||'')}" aria-label="Search anime"><button type="button" class="btn" data-a="aw-fa-search"${(AW.faView==='movies'?AW.movieBusy:AW.faBusy)?' disabled':''}>Search</button></div>`:''}</div>
     ${body}
-    <button type="button" id="aw-top-btn" class="aw-top-btn${window.scrollY>350?' show':''}" data-a="aw-scroll-top" title="Back to top" aria-label="Back to top"><svg class="svi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
   </div>`;
   bindMediaDirectory();
   awBindVideoForm();
@@ -24472,21 +24471,39 @@ function markUpdateSeen(){
     });
   }
 }
-/* Sleek global scroll progress indicator */
+/* Sleek global scroll progress indicator + global .aw-top-btn for all long pages */
 (function initScrollUX(){
   if(document.getElementById('lil-scroll-bar'))return;
   const bar=document.createElement('div');bar.id='lil-scroll-bar';bar.setAttribute('aria-hidden','true');bar.innerHTML='<i></i>';
   const fill=bar.firstElementChild;
-  document.body.append(bar);
+  const topBtn=document.createElement('button');
+  topBtn.id='lil-global-top';topBtn.type='button';topBtn.className='aw-top-btn';
+  topBtn.title='Back to top';topBtn.setAttribute('aria-label','Back to top');
+  topBtn.innerHTML='<svg class="svi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>';
+  let lastScroller=null;
+  topBtn.onclick=()=>{
+    if(lastScroller&&lastScroller!==document.documentElement&&lastScroller.isConnected&&lastScroller.scrollTop>0){
+      lastScroller.scrollTo({top:0,behavior:'smooth'});
+    }else{
+      window.scrollTo({top:0,behavior:'smooth'});
+    }
+  };
+  document.body.append(bar,topBtn);
   let hideT=null;
   const showProgress=target=>{
     let ratio=0,isWin=(!target||target===document||target===document.documentElement||target===document.body);
     if(isWin){
       const max=Math.max(1,document.documentElement.scrollHeight-window.innerHeight);
       ratio=Math.min(1,Math.max(0,window.scrollY/max));
+      lastScroller=document.documentElement;
+      topBtn.classList.toggle('show',window.scrollY>350);
     }else if(target&&target.scrollHeight>target.clientHeight+16){
       const max=Math.max(1,target.scrollHeight-target.clientHeight);
       ratio=Math.min(1,Math.max(0,target.scrollTop/max));
+      if(target.clientHeight>240){
+        lastScroller=target;
+        topBtn.classList.toggle('show',target.scrollTop>350);
+      }
     }else return;
     fill.style.width=(ratio*100).toFixed(1)+'%';
     bar.classList.add('show');
