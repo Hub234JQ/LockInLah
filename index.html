@@ -1516,15 +1516,52 @@ body.chat-open #menufab:not(.open){z-index:40}
   .bonus-phone .watch-laptop-only{display:none}.bonus-phone p.watch-phone-only{display:block}
   .bonus-phone button.watch-phone-only{display:inline-flex}}
 .watch-live-body{padding:16px;display:grid;gap:10px}
-.watch-live-inline .watch-live-body{display:grid;gap:10px;min-width:0}
+.watch-live-inline{padding:clamp(12px,2.5vw,24px);scroll-margin-block:12px}
+.watch-live-inline .watch-live-body{padding:0;gap:12px;min-width:0}
+.watch-live-inline .watch-live-heading{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.watch-live-inline .watch-live-heading h3{min-width:0;overflow-wrap:anywhere}
+.watch-live-inline #watch-live-status{overflow-wrap:anywhere}
+.watch-live-inline #watch-live-status:empty{display:none}
+.watch-live-inline #watch-live-status a{margin-inline-start:4px}
+.watch-live-inline #watch-live-join{display:grid;gap:6px;max-width:28rem;width:100%}
+.watch-live-inline #watch-live-join .row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:stretch;gap:8px}
+.watch-live-inline #watch-live-join input{min-width:0;width:100%;font-size:16px;font-variant-numeric:tabular-nums}
+.watch-live-inline .watch-live-body :is(.chip,.btn,#watch-live-input){min-height:44px}
 .watch-live-inline .watch-live-player{margin:0}
+.watch-live-inline .watch-live-options{display:grid;gap:8px;min-width:0;align-content:start}
+.watch-live-inline .watch-live-options>.aw-float-button{margin:0;justify-self:start}
+.watch-live-player:has(>.compilation-player[hidden]) [data-watch-float]{display:none}
+.watch-live-inline .watch-live-modes button{min-width:0;white-space:normal}
 .watch-live-inline .compilation-player:not(:fullscreen):not(.watch-expanded) :is([data-watch-quick-save],[data-watch-quick-new]){display:none}
-@media(max-width:600px){
-  .watch-live-inline .watch-live-body{padding:4px;gap:8px}
-  .watch-live-inline .watch-live-modes button{min-width:0;min-height:44px}
+@media(max-width:600px), (max-width:960px) and (max-height:540px){
+  .watch-live-inline .watch-live-browser input{font-size:16px}
+  .watch-live-inline .compilation-player:not(.aw-floating,.watch-expanded,:fullscreen)>.compilation-controls{
+    position:relative;inset:auto;padding:4px 8px 6px;background:#151620
+  }
+  .watch-live-inline .compilation-player:not(.aw-floating,.watch-expanded,:fullscreen) video{max-height:55dvh}
 }
-.watch-live-room.watch-live-viewing{width:min(68rem,calc(100% - 16px));max-height:calc(100dvh - 16px);overscroll-behavior:contain}
-.watch-live-room.watch-live-viewing .watch-live-body{padding:clamp(8px,2vw,18px)}
+@media(max-width:360px){
+  .watch-live-inline{padding-inline:10px}
+  .watch-live-inline .compilation-player:not(.aw-floating,.watch-expanded,:fullscreen)>.compilation-controls{padding-inline:4px}
+  .watch-live-inline .watch-live-player :is(.compilation-toolbar,.compilation-group){gap:0}
+}
+@media (orientation:landscape) and (min-width:540px) and (max-width:960px) and (max-height:540px){
+  .watch-live-inline{padding:10px 14px}
+  .watch-live-inline .watch-live-body{gap:8px}
+  .watch-live-inline .watch-live-body:has(>.watch-live-player:not([hidden])>.compilation-player:not([hidden])){
+    grid-template-columns:minmax(0,1.8fr) minmax(12rem,1fr);align-items:start
+  }
+  .watch-live-inline .watch-live-player:not([hidden]):has(>.compilation-player:not([hidden])){display:contents}
+  .watch-live-inline .watch-live-player:not([hidden]):has(>.compilation-player:not([hidden]))>.compilation-player{grid-column:1;grid-row:1/span 2}
+  .watch-live-inline .watch-live-player:not([hidden]):has(>.compilation-player:not([hidden]))>.watch-live-options{grid-column:2;grid-row:2}
+  .watch-live-inline .watch-live-body:has(>.watch-live-player:not([hidden])>.compilation-player:not([hidden]))>.watch-live-heading{grid-column:2;grid-row:1}
+  .watch-live-inline .watch-live-body:has(>.watch-live-player:not([hidden])>.compilation-player:not([hidden]))>#watch-live-status{grid-column:1/-1;grid-row:3}
+  .watch-live-inline .watch-live-heading .chip,.watch-live-inline .watch-live-modes .chip{padding-inline:8px;font-size:.85rem}
+  .watch-live-inline .watch-live-heading h3{font-size:1rem}
+  .watch-live-inline .watch-live-player :is(.compilation-toolbar,.compilation-group){gap:2px}
+  .watch-live-inline .compilation-player:not(.aw-floating,.watch-expanded,:fullscreen)>.compilation-controls{padding-inline:6px}
+  .watch-live-inline .compilation-player:not(.aw-floating,.watch-expanded,:fullscreen) video{height:clamp(96px,calc(100dvh - 228px),46dvh);min-height:0!important;aspect-ratio:auto}
+}
 .watch-live-modes{display:flex;gap:6px}.watch-live-modes button{flex:1}
 .watch-live-laptops{display:grid;gap:6px}.watch-live-laptops button{text-align:left;overflow-wrap:anywhere}
 .watch-live-browser,.watch-live-compilation{border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--bg)}
@@ -1553,9 +1590,6 @@ body.chat-open #menufab:not(.open){z-index:40}
 .watch-live-player .compilation-audio{margin-left:auto}.watch-live-player .compilation-toolbar{column-gap:4px}
 .watch-live-player .compilation-player video{max-height:66dvh}
 .watch-live-player .compilation-player:fullscreen video{max-height:none}
-@media(max-width:600px){.watch-live-room.watch-live-viewing{width:100%;height:100dvh;max-width:none;max-height:100dvh;margin:0;border:0;border-radius:0}
-.watch-live-room.watch-live-viewing .watch-live-body{padding:max(8px,env(safe-area-inset-top)) 8px max(8px,env(safe-area-inset-bottom))}
-.watch-live-player .compilation-controls{padding-inline:8px}}
 .watch-live-body h3,.watch-live-body p{margin:0}.watch-live-body>.row{justify-content:space-between}
 .watch-live-body [hidden]{display:none!important}.watch-live-code,.watch-live-player{display:grid;gap:8px}
 .watch-live-code{justify-items:center}.watch-live-player video{width:100%;max-height:52dvh;background:#000;border-radius:10px}
@@ -1572,8 +1606,8 @@ body.chat-open #menufab:not(.open){z-index:40}
 .watch-live-minimized [data-watch-minimized]:hover{background:var(--bg)}
 .watch-live-minimized [data-watch-minimized]{touch-action:none;cursor:grab}
 .watch-live-minimized.dragging [data-watch-minimized]{cursor:grabbing}
-.watch-live-minimized [data-watch-minimized]::before{content:"";width:7px;height:7px;border-radius:50%;background:#63dfab}
-.watch-live-ended [data-watch-minimized]::before{background:var(--mut)}
+.watch-live-minimized [data-watch-minimized]::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--mut)}
+.watch-live-connected [data-watch-minimized]::before{background:#63dfab}
 .watch-live-room:not(.watch-live-minimized) [data-watch-minimized]{display:none}
 .bonus-source-heading{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:5px 12px}
 .bonus-watch-sources .bonus-folder-row{flex-wrap:wrap;column-gap:8px}
@@ -21859,6 +21893,12 @@ function watchLiveResetPeer(session){
   clearTimeout(session.timer);clearTimeout(session.disconnectTimer);clearInterval(session.heartbeat);
   const {ref,created,unsub,channel,pc}=session;
   Object.assign(session,{ref:null,created:false,unsub:null,channel:null,pc:null});
+  if(session.host){
+    session.dialog.classList.remove('watch-live-connected');
+    const pill=session.dialog.querySelector('[data-watch-minimized]');
+    pill.textContent='Live Watch';
+    pill.setAttribute('aria-label','Show Live Watch room');
+  }
   session.preparing?.abort();
   session.preparing=null;
   unsub?.();channel?.close();pc?.close();
@@ -21892,7 +21932,6 @@ function watchLiveFail(session,message){
   session.stopPlayer?.();
   watchLiveResetPeer(session);
   if(session.host){
-    session.dialog.classList.add('watch-live-ended');
     session.dialog.querySelector('[data-watch-minimized]').textContent='Watch ended';
     session.dialog.querySelector('#watch-live-exit').textContent='Close';
   }else{
@@ -21919,29 +21958,21 @@ function watchLiveDialog(host,resume){
   dialog.className=host?'tt-link-review watch-live-room':'zone watch-live-inline';
   dialog.setAttribute('aria-labelledby','watch-live-title');
   dialog.innerHTML=`<div class="watch-live-body">
-    ${host?'<button type="button" data-watch-minimized aria-label="Show room">Live Watch</button>':''}
-    <div class="row"${host?' data-watch-expanded':''}><h3 id="watch-live-title">${host?'Live Watch room':'Connect to laptop'}</h3>
+    ${host?'<button type="button" data-watch-minimized aria-label="Show Live Watch room">Live Watch</button>':''}
+    <div class="watch-live-heading row"${host?' data-watch-expanded':''}><h3 id="watch-live-title">${host?'Live Watch room':'Connect to laptop'}</h3>
       <div class="row">${host?`<button type="button" class="chip" data-watch-minimize>Minimize</button><button type="button" class="chip" data-watch-tuck>Move to menu</button>`:''}
-      <button type="button" class="chip" id="watch-live-exit">${host?'Stop sharing':'Disconnect'}</button></div></div>
+      <button type="button" class="chip" id="watch-live-exit">${host?'Stop sharing':'Cancel'}</button></div></div>
     ${host?`<p class="mut" data-watch-expanded>On your phone, sign in to the same account. Scan the QR code, enter the code, or tap Connect to laptop.</p>
       <div class="watch-live-code" hidden><strong class="mic-code"></strong><div class="mic-qr" hidden></div>
       <button class="chip" type="button" id="watch-live-copy">Copy join link</button></div>`:
-      `<div class="watch-live-laptops" aria-label="Available laptops" hidden></div>
+      `<p class="mut" role="status" id="watch-live-status"></p>
+      <div class="watch-live-laptops" aria-label="Available laptops" hidden></div>
       <button type="button" class="chip" data-watch-find hidden>Check again</button>
       <button type="button" class="chip" data-watch-code-fallback hidden>Use a room code</button>
       <form id="watch-live-join"><label for="watch-live-input">Room code</label>
       <div class="row"><input id="watch-live-input" required maxlength="6" pattern="[A-Za-z0-9]{6}" inputmode="numeric" autocomplete="off" autocapitalize="characters" placeholder="6-digit code">
       <button type="submit" class="btn">Join</button></div></form>
       <div class="watch-live-player" hidden>
-        <div class="watch-live-modes" role="group" aria-label="Playback mode" hidden>
-          <button type="button" class="chip" data-watch-mode="full">Full videos</button>
-          <button type="button" class="chip" data-watch-mode="compile">Compilation</button>
-        </div>
-        <details class="watch-live-browser" hidden>
-          <summary>Browse videos</summary>
-          <input type="search" aria-label="Search shared folders and videos" placeholder="Search folders or videos">
-          <div class="watch-live-tree"></div>
-        </details>
         <div class="compilation-player">
           <video playsinline preload="auto" aria-label="Live Watch video"></video>
           ${awFloatToolsHTML()}
@@ -21965,31 +21996,42 @@ function watchLiveDialog(host,resume){
             <div class="row"><h4 id="watch-quick-title">New compilation</h4><button type="button" class="chip" data-watch-quick-close>Close setup</button></div>
           </section></div>
         </div>
-        <button type="button" class="chip aw-float-button" data-watch-float aria-pressed="false">Floating player</button>
-        <div class="row" data-watch-compilation-actions hidden>
-          <button type="button" class="btn" data-watch-save>Save compilation</button>
+        <div class="watch-live-options">
+          <div class="watch-live-modes" role="group" aria-label="Playback mode" hidden>
+            <button type="button" class="chip" data-watch-mode="full">Full videos</button>
+            <button type="button" class="chip" data-watch-mode="compile">Compilation</button>
+          </div>
+          <details class="watch-live-browser" hidden>
+            <summary>Browse videos</summary>
+            <input type="search" aria-label="Search shared folders and videos" placeholder="Search folders or videos">
+            <div class="watch-live-tree"></div>
+          </details>
+          <button type="button" class="chip aw-float-button" data-watch-float aria-pressed="false">Floating player</button>
+          <div class="row" data-watch-compilation-actions hidden>
+            <button type="button" class="btn" data-watch-save>Save compilation</button>
+          </div>
+          <details class="watch-live-compilation" hidden>
+            <summary>New compilation</summary>
+            <form>
+              <fieldset class="watch-live-lengths" aria-label="Compilation lengths">
+                <div class="field"><label for="watch-live-total-length">Total length</label><span class="unit-input">
+                  <input id="watch-live-total-length" aria-label="Total length in minutes" name="minutes" type="number" min="0.1" step="any" inputmode="decimal" required><span aria-hidden="true">min</span></span></div>
+                <div class="field"><label for="watch-live-clip-length">Clip length</label><span class="unit-input">
+                  <input id="watch-live-clip-length" name="clip" type="number" min="1" step="any" inputmode="decimal" required>
+                  <select aria-label="Clip length unit" name="unit"><option value="sec">sec</option><option value="min">min</option></select></span></div>
+              </fieldset>
+              <label class="row" data-watch-index-option hidden><input type="checkbox" name="preferIndexed"> Auto-pick scenes</label>
+              <p class="mut" data-watch-estimate></p>
+              <button type="submit" class="btn">Create compilation</button>
+              <p class="mut" data-watch-build-note role="status"></p>
+            </form>
+          </details>
+          <details class="watch-live-compilation" data-watch-saved hidden>
+            <summary>Saved compilations</summary><div class="watch-live-saved"></div>
+          </details>
         </div>
-        <details class="watch-live-compilation" hidden>
-          <summary>New compilation</summary>
-          <form>
-            <fieldset class="watch-live-lengths" aria-label="Compilation lengths">
-              <div class="field"><label for="watch-live-total-length">Total length</label><span class="unit-input">
-                <input id="watch-live-total-length" aria-label="Total length in minutes" name="minutes" type="number" min="0.1" step="any" inputmode="decimal" required><span aria-hidden="true">min</span></span></div>
-              <div class="field"><label for="watch-live-clip-length">Clip length</label><span class="unit-input">
-                <input id="watch-live-clip-length" name="clip" type="number" min="1" step="any" inputmode="decimal" required>
-                <select aria-label="Clip length unit" name="unit"><option value="sec">sec</option><option value="min">min</option></select></span></div>
-            </fieldset>
-            <label class="row" data-watch-index-option hidden><input type="checkbox" name="preferIndexed"> Auto-pick scenes</label>
-            <p class="mut" data-watch-estimate></p>
-            <button type="submit" class="btn">Create compilation</button>
-            <p class="mut" data-watch-build-note role="status"></p>
-          </form>
-        </details>
-        <details class="watch-live-compilation" data-watch-saved hidden>
-          <summary>Saved compilations</summary><div class="watch-live-saved"></div>
-        </details>
       </div>`}
-    <p class="mut" role="status" id="watch-live-status"></p>
+    ${host?'<p class="mut" role="status" id="watch-live-status"></p>':''}
   </div>`;
   const session={dialog,status:dialog.querySelector('#watch-live-status'),host,fs:SY.fs,
     owner:watchLiveOwner(),requests:new Map(),catalog:[],serial:0,resume};
@@ -22013,7 +22055,10 @@ function watchLiveDialog(host,resume){
       if(intoMenu){launcher()?.focus({preventScroll:true});return}
       dialog.show();dialog._place?.();expand.focus({preventScroll:true});
     };
-    minimize.onclick=()=>fold(false);
+    session.minimize=()=>{
+      if(dialog.open&&!dialog.classList.contains('watch-live-minimized'))fold(false);
+    };
+    minimize.onclick=session.minimize;
     tuck.onclick=()=>fold(true);
     if(!launcher())tuck.hidden=true;
     expand.onclick=()=>watchLiveExpand(session);
@@ -22053,10 +22098,19 @@ function watchLiveAttach(session,channel){
     watchLiveFail(session,'Playback ended. Use Connect to laptop to try again.');
   };
   channel.onopen=()=>{
+    if(watchLive!==session||session.failed||session.channel!==channel)return;
     clearTimeout(session.timer);
     watchLiveStatus(session,session.host?'Phone connected. Keep this tab open.':'Connected. Loading the video list…');
     if(!session.host&&session.laptopId)ls.set(WATCH_LAST_LAPTOP+session.owner,session.laptopId);
     if(session.host){
+      session.dialog.classList.add('watch-live-connected');
+      const pill=session.dialog.querySelector('[data-watch-minimized]');
+      pill.textContent='Live Watch · Connected';
+      pill.setAttribute('aria-label','Show Live Watch room, phone connected');
+      if(!session.autoMinimized){
+        session.autoMinimized=true;
+        session.minimize();
+      }
       for(let i=0;i<session.catalog.length;i+=15){
         channel.send(JSON.stringify({catalog:session.catalog.slice(i,i+15)}));
       }
@@ -22211,6 +22265,8 @@ function watchTimelineMarks(box){
 function bindWatchControls(box,video,jump){
   const options=new AbortController(),{signal}=options;
   const controls=box.querySelector('.compilation-controls');
+  const mobileLayout=matchMedia('(max-width:600px), (max-width:960px) and (max-height:540px)');
+  const inlineMobile=()=>mobileLayout.matches&&!box.matches('.aw-floating,.watch-expanded,:fullscreen');
   let idle,tap,flashTimer,animation,lastTap=null,held=false,touchPinned=false;
   const flash=document.createElement('span');
   flash.className='watch-seek-flash';flash.setAttribute('aria-hidden','true');flash.hidden=true;box.append(flash);
@@ -22221,10 +22277,13 @@ function bindWatchControls(box,video,jump){
       animation=flash.animate([{opacity:0,scale:.88},{opacity:1,scale:1,offset:.25},{opacity:0,scale:1.12}],{duration:550});
     flashTimer=setTimeout(()=>{flash.hidden=true},550);
   };
-  function visible(show){box.classList.toggle('watch-controls-hidden',!show);controls.inert=!show}
+  function visible(show){
+    show=show||inlineMobile();
+    box.classList.toggle('watch-controls-hidden',!show);controls.inert=!show;
+  }
   function scheduleHide(){
     clearTimeout(idle);
-    if(!touchPinned&&!controls.inert&&!video.paused)idle=setTimeout(()=>{
+    if(!inlineMobile()&&!touchPinned&&!controls.inert&&!video.paused)idle=setTimeout(()=>{
       if(!held&&!controls.querySelector(':focus-visible')&&!video.paused)visible(false);
     },3000);
   }
@@ -22233,7 +22292,8 @@ function bindWatchControls(box,video,jump){
     visible(controls.inert);scheduleHide();
   };
   video.tabIndex=0;
-  video.setAttribute('aria-description','Tap or press Enter to show or hide playback controls.');
+  video.setAttribute('aria-description','Double-tap either side to skip ten seconds.');
+  mobileLayout.addEventListener('change',()=>{visible(true);scheduleHide()},{signal});
   video.addEventListener('focus',()=>{
     if(video.matches(':focus-visible')){visible(true);scheduleHide()}
   },{signal});
@@ -22408,14 +22468,20 @@ function watchLivePlayer(session,room){
   controls.back.onclick=()=>jump(position()-10);
   controls.forward.onclick=()=>jump(position()+10);
   controls.next.onclick=()=>{clearRestore();wantsPlay=true;advance()};
-  watchLiveFolders(browser,catalog,next=>{clearRestore();browser.open=false;wantsPlay=true;load(next)});
+  watchLiveFolders(browser,catalog,next=>{
+    clearRestore();browser.open=false;wantsPlay=true;load(next);
+    if(matchMedia('(max-width:960px) and (max-height:540px) and (orientation:landscape)').matches)
+      session.dialog.scrollIntoView({block:'start'});
+  });
   seek.oninput=()=>{preview=seek.valueAsNumber;paint()};
   seek.onchange=()=>jump(seek.valueAsNumber);
   seek.onpointercancel=()=>{preview=null;paint()};
   const playerControls=bindWatchControls(box,video,amount=>{clearRestore();jump(position()+amount)});
   const isExpanded=()=>document.fullscreenElement===box||box.classList.contains('watch-expanded');
-  const paintFullscreen=()=>setButton(controls.fullscreen,isExpanded()?'Exit fullscreen':'Enter fullscreen',
-    isExpanded()?WATCH_IC.exit:WATCH_IC.fullscreen);
+  const paintFullscreen=()=>{
+    setButton(controls.fullscreen,isExpanded()?'Exit fullscreen':'Enter fullscreen',isExpanded()?WATCH_IC.exit:WATCH_IC.fullscreen);
+    playerControls.show();
+  };
   const flashMessage=message=>{
     clearTimeout(toastTimer);toast.textContent=message;
     toastTimer=setTimeout(()=>{toast.textContent=''},3000);
@@ -22627,8 +22693,9 @@ function watchLivePlayer(session,room){
     video.pause();video.removeAttribute('src');video.load();
   };
   modes.hidden=!room.modes;
-  session.dialog.classList.add('watch-live-viewing');
   session.dialog.querySelector('#watch-live-title').textContent='Live Watch';
+  session.dialog.querySelector('#watch-live-exit').textContent='Disconnect';
+  session.dialog.querySelector('[data-watch-find]').hidden=true;
   session.dialog.querySelector('#watch-live-join').hidden=true;panel.hidden=false;
   session.dialog.querySelector('.watch-live-laptops').hidden=true;
   session.dialog.querySelector('[data-watch-code-fallback]').hidden=true;
