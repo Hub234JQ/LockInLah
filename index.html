@@ -24454,14 +24454,28 @@ window.addEventListener('focus',checkUpdateOnReturn);
 window.addEventListener('pageshow',checkUpdateOnReturn);
 window.addEventListener('online',checkUpdateOnReturn);
 setInterval(checkForUpdate,5*60000);checkForUpdate();
-/* Update notification state: shown inside 🔔 Alerts with bullet points from CHANGES[0], cleared after closing Alerts */
-function hasUnreadUpdate(){
-  const seen=ls.get('amlq-seen-upd','');
+/* Update notification state: tracks all unread versions in CHANGES since last seen, cleared after closing Alerts */
+function getUnreadUpdates(){
+  if(typeof CHANGES==='undefined'||!CHANGES.length)return [];
+  const seenVer=ls.get('amlq-seen-upd-ver','');
+  const seenId=ls.get('amlq-seen-upd','');
   const forced=ls.get('amlq-just-updated',0)===1;
-  if(!seen&&!forced){ls.set('amlq-seen-upd',APP_UPDATE_ID);return false}
-  return forced||seen!==APP_UPDATE_ID;
+  if(!seenVer&&!seenId&&!forced){
+    ls.set('amlq-seen-upd-ver',CHANGES[0].v);
+    ls.set('amlq-seen-upd',APP_UPDATE_ID);
+    return [];
+  }
+  if(seenVer){
+    const idx=CHANGES.findIndex(c=>c.v===seenVer);
+    if(idx>0)return CHANGES.slice(0,idx);
+    if(idx===0)return (forced||seenId!==APP_UPDATE_ID)?[CHANGES[0]]:[];
+    return [CHANGES[0]];
+  }
+  return (forced||seenId!==APP_UPDATE_ID)?[CHANGES[0]]:[];
 }
+function hasUnreadUpdate(){return getUnreadUpdates().length>0}
 function markUpdateSeen(){
+  if(typeof CHANGES!=='undefined'&&CHANGES[0])ls.set('amlq-seen-upd-ver',CHANGES[0].v);
   ls.set('amlq-seen-upd',APP_UPDATE_ID);
   ls.set('amlq-just-updated',0);
   if(typeof ntUnreadAlertCount==='function'){
@@ -38136,7 +38150,7 @@ function ntUpcomingNotes(){
 const NT_BELL_KEY='amlq-nt-bell';
 function ntUnreadAlertCount(){
   const m=ls.get(NT_BELL_KEY,'all');
-  const upd=typeof hasUnreadUpdate==='function'&&hasUnreadUpdate()?1:0;
+  const upd=typeof getUnreadUpdates==='function'?getUnreadUpdates().length:0;
   return (m==='notes'?0:ntUpcomingTimetable().length)+(m==='tt'?0:ntUpcomingNotes().length)+upd;
 }
 function ntPendingCount(){
@@ -38445,21 +38459,19 @@ function ntOpenModal(startFilter='all'){
     const allItems=[...ttItems,...noteItems].sort((a,b)=>a.date.localeCompare(b.date)||(a.time||'99:99').localeCompare(b.time||'99:99'));
     const shown=tab==='tt'?ttItems:tab==='notes'?noteItems:allItems;
     const leads=ntLeadMins();
-    const showUpd=typeof hasUnreadUpdate==='function'&&hasUnreadUpdate();
-    const latestChange=(typeof CHANGES!=='undefined'&&CHANGES[0])||null;
-    const updBullets=latestChange?.items?.length?latestChange.items:(typeof APP_UPDATE_NOTE==='string'?[APP_UPDATE_NOTE]:[]);
-    const updCardHTML=showUpd&&tab==='all'?`<li class="nt-row" style="border-left:3px solid var(--co);background:color-mix(in srgb,var(--co) 8%,var(--bg));align-items:flex-start;cursor:default">
+    const unreadUpds=typeof getUnreadUpdates==='function'?getUnreadUpdates():[];
+    const updCardHTML=unreadUpds.length&&tab==='all'?unreadUpds.map((chg,idx)=>`<li class="nt-row" style="border-left:3px solid var(--co);background:color-mix(in srgb,var(--co) 8%,var(--bg));align-items:flex-start;cursor:default">
       <span aria-hidden="true" style="margin-top:2px">✨</span>
       <div class="nt-row-b" style="gap:4px">
         <div class="row" style="justify-content:space-between;align-items:center;gap:6px">
-          <b>Just updated · Version ${esc(latestChange?.v||APP_VER||'')}</b>
-          <button type="button" class="chip" data-nt="open-features" style="min-height:24px;padding:1px 8px;font-size:11px">App features →</button>
+          <b>Just updated · Version ${esc(chg.v)} <span class="mut" style="font-weight:400;font-size:11.5px">${esc(chg.d||'')}</span></b>
+          ${idx===0?'<button type="button" class="chip" data-nt="open-features" style="min-height:24px;padding:1px 8px;font-size:11px">App features →</button>':''}
         </div>
         <ul style="margin:4px 0 2px;padding-left:16px;font-size:12px;color:var(--mut);display:grid;gap:3px;line-height:1.38">
-          ${updBullets.map(item=>`<li>${esc(item)}</li>`).join('')}
+          ${(chg.items||[]).map(item=>`<li>${esc(item)}</li>`).join('')}
         </ul>
       </div>
-    </li>`:'';
+    </li>`).join(''):'';
     bd.innerHTML=`<div class="ov-mcard nt-modal" id="nt-modal" role="dialog" aria-modal="true" aria-label="${showCfg?'Alert settings':'Alerts and notifications'}">
       <div class="ov-mhead">
         <h3>${showCfg?'⚙️ Alert Settings':'🔔 Alerts'}</h3>
@@ -38488,7 +38500,7 @@ function ntOpenModal(startFilter='all'){
         <div class="ov-mfoot-r"><button type="button" class="btn" data-nt="cfg">Done</button></div>
       </div>`:`
       <div class="tt-seg" style="width:100%;display:grid;grid-template-columns:repeat(3,1fr)">
-        <button type="button" class="${tab==='all'?'on':''}" data-nt="atab" data-v="all">All (${allItems.length+(showUpd?1:0)})</button>
+        <button type="button" class="${tab==='all'?'on':''}" data-nt="atab" data-v="all">All (${allItems.length+unreadUpds.length})</button>
         <button type="button" class="${tab==='tt'?'on':''}" data-nt="atab" data-v="tt">Test / Project (${ttItems.length})</button>
         <button type="button" class="${tab==='notes'?'on':''}" data-nt="atab" data-v="notes">My Note (${noteItems.length})</button>
       </div>
