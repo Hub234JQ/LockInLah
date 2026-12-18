@@ -13480,7 +13480,7 @@ function mgOtherSetupHTML(config){
   const nine=mgOtherPreset(reader,MG_OTHER_NINE),kisu=mgOtherPreset(config.gallery,MG_OTHER_KISU);
   return `<p class="mut">${hasCatalog?'Open the catalog to browse and read.':'Other connects automatically once it’s set up on a device signed in to your account.'}</p>
     <div class="mg-setup-row">
-      <input type="url" id="mg-other-endpoint" aria-label="Private Worker URL" placeholder="https://your-worker.workers.dev" value="${esc(config.endpoint||'')}"${config.endpoint?' readonly':''}>
+      <input type="url" id="mg-other-endpoint" aria-label="Private Worker URL" placeholder="https://your-worker.workers.dev" value="${esc(config.endpoint||'')}"${config.endpoint?' readonly disabled':''}>
       <button type="button" class="btn" data-a="mg-other-connect">Save</button>
       ${hasCatalog?'<button type="button" class="chip" data-a="mg-pick-src" data-v="other">Open catalog</button>':''}
     </div>
@@ -13533,7 +13533,10 @@ function mgWorkerSettingsHTML(online){
           ${privateConfig?`<small>Private catalog · ${privateConfig.gallery&&!privateConfig.endpoint?'Connected':status(privateConfig.endpoint)}</small>`:''}
         </div>
       </div>
-      <button type="button" class="chip" data-a="mg-worker-configure" aria-controls="mg-worker-panel" aria-expanded="${!!active}">${active?'Close':'Configure'}</button>
+      <div class="row" style="gap:6px;flex-wrap:wrap">
+        <button type="button" class="chip" data-a="conn-settings">Settings → Connections</button>
+        <button type="button" class="chip" data-a="mg-worker-configure" aria-controls="mg-worker-panel" aria-expanded="${!!active}">${active?'Close':'Details'}</button>
+      </div>
     </div>
     <div class="${active?'mg-setup mg-worker-panel':''}" id="mg-worker-panel"${active?'':' hidden'}>
       ${active&&privateConfig?`<div class="mg-worker-options" role="group" aria-label="Worker connection">
@@ -13543,7 +13546,7 @@ function mgWorkerSettingsHTML(online){
       ${active==='private'?mgOtherSetupHTML(privateConfig):active==='online'?`
         <p class="mut">WeebCentral, MangaDex and MangaPill use this connection.</p>
         <div class="mg-setup-row">
-          <input type="url" id="mg-proxy-in" aria-label="Online Worker URL" value="${esc(online)}"${online?' readonly':''} placeholder="https://mangadex-proxy.yourname.workers.dev">
+          <input type="url" id="mg-proxy-in" aria-label="Online Worker URL" value="${esc(online)}"${online?' readonly disabled':''} placeholder="https://mangadex-proxy.yourname.workers.dev">
           <button type="button" class="btn" data-a="mg-proxy-save">Save</button>
           <button type="button" class="btn alt" data-a="mg-proxy-copy">Copy Worker code</button>
           ${online?'<button type="button" class="btn alt" data-a="mg-proxy-clear">Remove</button>':''}
@@ -25150,7 +25153,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=213; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=214; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-18-v4.5';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -26026,6 +26029,7 @@ function ovOpenOrderModal(){
     const b=ev.target.closest('[data-ord]');if(!b)return;
     const act=b.dataset.ord,val=b.dataset.v||'';
     if(act==='close'){bd.remove();return}
+    if(act==='conn'){bd.remove();SETTAB='connections';ls.set('amlq-settab','connections');settings();window.scrollTo(0,0);return}
     if(act==='reset'){ls.set('amlq-proj-sort','default');ls.set('amlq-proj-pins',[]);refresh();render();return}
     if(act==='sort'){ls.set('amlq-proj-sort',val||'default');refresh();render();return}
     if(act==='pin'&&val){
@@ -33425,7 +33429,41 @@ function folderSyncSettings(){
   </section>`;
 }
 let SETTAB=ls.get('amlq-settab','look');
-function settings(){VIEW='settings';RV=null;const g={look:appearance()+fabSettingsHTML(),study:'',features:featuresSettings(),ai:'',account:''};let h=`<div class="gap"></div><section class="zone"><div class="set-row"><div><h3>💬 Chat history</h3><p class="mut">Auto-delete Revi chat messages after a while.</p></div>
+function connectionsSettingsHTML(){
+  const uid=SY.user&&!SY.user.isAnonymous?SY.user.uid:'';
+  const kmCfg=uid?ls.get(kmSettingsKey(uid),null):null;
+  const kmUrl=kmCfg?.endpoint||'';
+  const pushUrl=typeof ntPushUrl==='function'?ntPushUrl():'';
+  const mgOnline=String(ls.get(MG_PROXY_KEY,MG_DEFAULT_PROXY)||'').trim();
+  const mgPriv=typeof mgOtherOwner==='function'&&mgOtherOwner()&&typeof mgOtherConfig==='function'?mgOtherConfig():null;
+  const row=(title,usedBy,desc,url,extra='')=>{
+    const ok=!!url;
+    return `<div style="padding:13px 14px;border-radius:12px;border:1px solid var(--line);background:var(--bg);display:grid;gap:8px">
+      <div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+        <div>
+          <b style="font-size:14.5px">${title}</b>
+          <span class="mut" style="font-size:12px;display:block;margin-top:2px">Used by: <b>${usedBy}</b> · ${desc}</span>
+        </div>
+        <span class="tag" style="background:${ok?'var(--okz)':'var(--zone)'};color:${ok?'var(--ok)':'var(--mut)'}">${ok?'Connected':'Not configured'}</span>
+      </div>
+      <div class="row" style="gap:8px;align-items:center;flex-wrap:wrap">
+        <input type="text" readonly disabled value="${esc(url||'Not set')}" aria-label="${esc(title)} address" style="flex:1 1 220px;min-height:36px;padding:6px 10px;border-radius:9px;border:1px solid var(--line);background:var(--card);color:var(--mut);font-size:12.5px;cursor:not-allowed;opacity:.88">
+        ${extra}
+      </div>
+    </div>`;
+  };
+  return `<div class="gap"></div><section class="zone" style="display:grid;gap:12px">
+    <div>
+      <h3 style="margin:0 0 4px">Connected Services &amp; Relays</h3>
+      <p class="mut" style="margin:0;font-size:13px">All background servers, relays, and Cloudflare Workers in one place. Addresses are locked so they cannot be edited by mistake.</p>
+    </div>
+    ${row('Phone Mic Audio Relay','K Sing (Phone Mic)','Streams audio from your phone mic to your laptop.',kmUrl)}
+    ${row('Background Push Worker','Alerts, Reminders & Friend Nudges','Delivers notifications even when the app is closed.',pushUrl,'<button type="button" class="chip" data-a="conn-push-sync" style="min-height:34px;padding:4px 12px;font-size:12px">Sync Push</button>')}
+    ${row('Manga Online Sources Worker','Manga (Browse & Read)','Loads chapters from WeebCentral, MangaDex, and MangaPill.',mgOnline)}
+    ${mgPriv?row('Private Manga Catalog Worker','Manga (Private Catalog)','Connects your synced private reading catalogs.',mgPriv.endpoint||(mgPriv.gallery?'Connected (gallery)':'')):''}
+  </section>`;
+}
+function settings(){VIEW='settings';RV=null;const g={look:appearance()+fabSettingsHTML(),study:'',features:featuresSettings(),ai:'',connections:connectionsSettingsHTML(),account:''};let h=`<div class="gap"></div><section class="zone"><div class="set-row"><div><h3>💬 Chat history</h3><p class="mut">Auto-delete Revi chat messages after a while.</p></div>
     <div class="chips">${[[0,'Keep'],[1,'1 day'],[7,'7 days'],[30,'30 days']].map(([d,l])=>`<button class="chip ${ls.get(CHAT_RETENTION,0)===d?'on':''}" aria-pressed="${ls.get(CHAT_RETENTION,0)===d}" data-a="chat-ret" data-v="${d}">${l}</button>`).join('')}</div></div></section>`;const chatHist=h;h='';g.account=syncHTML();
     if(!(window.claude&&window.claude.use)){
       if(OLLAMA_LOCAL)h+=ollamaSettings();
@@ -33458,7 +33496,7 @@ function settings(){VIEW='settings';RV=null;const g={look:appearance()+fabSettin
   if(window.claude&&SAMPLE&&!SAMPLE.gemini)g.ai+=`<div class="gap"></div><section class="zone"><h3 style="margin-bottom:6px">AI</h3><p class="mut" style="margin:0">On claude.ai the AI features use Claude, so no key is needed.</p></section>`;
   g.ai+=chatHist; /* the old Quiz tab only held chat history, so it now lives in AI */
   if(!FEAT.ai)g.ai='';
-  const tabs=[['look','Look','palette'],['features','Features','zap'],['ai','AI','bot'],['account','Account','user']].filter(([k])=>g[k]);
+  const tabs=[['look','Look','palette'],['features','Features','zap'],['ai','AI','bot'],['connections','Connections','link'],['account','Account','user']].filter(([k])=>g[k]);
   if(SETTAB==='notifications')SETTAB='features';
   if(!g[SETTAB])SETTAB=SETTAB==='study'?(g.ai?'ai':'look'):'look';
   app.innerHTML=`<div class="dashboard-head"><div class="row" style="align-items:center;gap:12px;flex-wrap:nowrap"><button class="backbtn" data-a="profile" title="Back to Profile" aria-label="Back to Profile"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2>⚙️ Settings</h2></div></div><div class="chips set-tabs settings-tabs" role="tablist" aria-label="Settings sections">${tabs.map(([k,t,i])=>`<button class="chip ${k===SETTAB?'on':''}" role="tab" aria-selected="${k===SETTAB}" data-settab="${k}">${ic(i)}<span>${t}</span></button>`).join('')}${ISADMIN?`<button class="chip" data-a="admin">${ic('shield')}<span>Admin</span></button>`:''}</div>`+g[SETTAB];
@@ -36304,6 +36342,7 @@ function cmdCatalog(){
     {t:'Settings — Look',k:'theme color dark light start page',cat:'Settings',ic:'palette',go:()=>{SETTAB='look';settings()}},
     {t:'Settings — Features',k:'toggle ai games manga music helper',cat:'Settings',ic:'gear',go:()=>{SETTAB='features';settings()}},
     {t:'Settings — AI',k:'openrouter gemini key model voice',cat:'Settings',ic:'zap',go:()=>{SETTAB='ai';settings()}},
+    {t:'Settings — Connections',k:'relay server worker phone mic push manga',cat:'Settings',ic:'link',go:()=>{SETTAB='connections';settings()}},
     {t:'Settings — Account',k:'backup restore privacy delete',cat:'Settings',ic:'user',go:()=>{SETTAB='account';settings()}},
     {t:'Help — Guide',k:'how to use docs',cat:'Help',ic:'help',go:()=>{HELP_TAB='guide';helpPage()}},
     {t:'Help — What’s new',k:'changelog updates version',cat:'Help',ic:'star',go:()=>{HELP_TAB='new';helpPage()}},
@@ -37476,6 +37515,8 @@ else if(action==='helper-copy-cmd'){navigator.clipboard?.writeText(`"${MUSIC_HEL
   else if(a==='feat'){const k=b.dataset.v;if(!(k in FEAT))return;FEAT[k]=!FEAT[k];ls.set(FEATS,FEAT);ls.set('amlq-settab','features');location.reload()}
   else if(a==='feat-settings'){SETTAB='features';ls.set('amlq-settab','features');settings();window.scrollTo(0,0)}
   else if(a==='ai-settings'){SETTAB='ai';ls.set('amlq-settab','ai');settings();window.scrollTo(0,0)}
+  else if(a==='conn-settings'){SETTAB='connections';ls.set('amlq-settab','connections');settings();window.scrollTo(0,0)}
+  else if(a==='conn-push-sync'){if(typeof ntSyncBackgroundPush==='function'){ntSyncBackgroundPush(true).then(r=>fileResult('Background Push',r?.ok?`Connected! Synced ${r.count} reminder${r.count===1?'':'s'}.`:'Could not sync push right now.'))}}
   else if(a==='privacy-policy')openPrivacyPolicy();
   else if(a==='media-recheck'){b.disabled=true;b.textContent='Checking…';adminCheck().then(()=>{const v=VIEW;if(v==='anime-watch')animeWatchPage();else if(v==='manga')mangaPage()})}
   else if(a==='cls-notif')void clsNotifToggle();
@@ -38811,7 +38852,7 @@ function restoreTabView(){
       break;
     }
     case 'settings':
-      if(['look','study','ai','account','features','notifications'].includes(state.settings?.tab))SETTAB=state.settings.tab;
+      if(['look','study','ai','connections','account','features','notifications'].includes(state.settings?.tab))SETTAB=state.settings.tab;
       if(Object.hasOwn(PROVS,state.settings?.provider))SETP=state.settings.provider;
       settings();break;
     case 'admin':
@@ -39635,6 +39676,7 @@ function ntTimePick(initialHM,onSelect){
     const b=ev.target.closest('[data-tp]');if(!b)return;
     const act=b.dataset.tp,v=b.dataset.v||'';
     if(act==='close'){bd.remove();return}
+    if(act==='conn'){bd.remove();SETTAB='connections';ls.set('amlq-settab','connections');settings();window.scrollTo(0,0);return}
     if(act==='ap'){
       ap=v;
       bd.querySelectorAll('[data-tp="ap"]').forEach(btn=>btn.classList.toggle('on',btn.dataset.v===ap));
@@ -39660,6 +39702,7 @@ function ntInHrsPick(curHrs,onSelect){
     const b=ev.target.closest('[data-ih]');if(!b)return;
     const act=b.dataset.ih;
     if(act==='close'){bd.remove();return}
+    if(act==='conn'){bd.remove();SETTAB='connections';ls.set('amlq-settab','connections');settings();window.scrollTo(0,0);return}
     if(act==='pick'){bd.remove();onSelect(+b.dataset.v||1)}
   });
   const onKey=ev=>{if(ev.key==='Escape'){bd.remove();document.removeEventListener('keydown',onKey)}};
@@ -39752,6 +39795,7 @@ function ntOpenDetailModal(id){
     const b=ev.target.closest('[data-nd]');if(!b)return;
     const act=b.dataset.nd;
     if(act==='close'){bd.remove();return}
+    if(act==='conn'){bd.remove();SETTAB='connections';ls.set('amlq-settab','connections');settings();window.scrollTo(0,0);return}
     if(act==='del'){bd.remove();ntSave(ntLoad().filter(x=>x.id!==id));notePage();return}
     if(act==='toggle'){bd.remove();ntSave(ntLoad().map(x=>x.id===id?{...x,done:!x.done}:x));notePage();return}
     if(act==='edit'){bd.remove();ntOpenEditModal(id)}
@@ -40214,14 +40258,7 @@ function kmRenderModal(){
       ${session.code?`<div id="km-qr" class="mic-qr"><p class="mut">Making QR…</p></div><div class="mic-code">${esc(session.code)}</div>`:''}
       ${session.relay&&session.meterContext?.state!=='running'?'<button type="button" class="chip" data-km="audio">Enable host audio</button>':''}
       <p class="mut" style="margin:0;font-size:12.5px;text-align:center" role="status">${session.status==='waiting'?(session.relay?'Waiting for your phone on the audio relay…':'Waiting for your phone on a direct connection…'):esc(session.status)}</p>
-      ${SY.user&&!SY.user.isAnonymous?`<details class="mic-remote-new"><summary>Phone Mic relay settings</summary>
-        <form id="km-relay-settings">
-          <label>Relay address <input name="endpoint" type="url" autocomplete="off" required value="${esc(ls.get(kmSettingsKey(SY.user.uid),null)?.endpoint||'')}"></label>
-          <label>Private access key <input name="token" type="password" autocomplete="off" required></label>
-          <button type="submit" class="chip">Save and start new pairing</button>
-          <p class="mut" role="status"></p>
-        </form>
-      </details>`:''}
+      ${SY.user&&!SY.user.isAnonymous?`<p class="mut" style="margin:2px 0 0;font-size:12px;text-align:center">Relay address is locked · <button type="button" class="link" data-km="conn" style="font-size:12px;padding:0">View in Settings → Connections</button></p>`:''}
       <div class="ov-mfoot">${session.code?'<button type="button" class="chip" data-km="copy">Copy link</button>':''}<div class="ov-mfoot-r">${!['waiting','Creating a pairing link…','Opening a Phone Mic relay room…','Phone found. Connecting audio…'].includes(session.status)?'<button type="button" class="btn" data-km="new">New pairing</button>':''}<button type="button" class="btn alt" data-km="close">Close</button></div></div>
     `}
   </div>`;
@@ -40265,6 +40302,7 @@ async function kmOpenPairModal(){
     const b=ev.target.closest('[data-km]');if(!b)return;
     const act=b.dataset.km;
     if(act==='close'){bd.remove();return}
+    if(act==='conn'){bd.remove();SETTAB='connections';ls.set('amlq-settab','connections');settings();window.scrollTo(0,0);return}
     if(act==='copy'&&session.code)navigator.clipboard?.writeText(kmPairURL(session.code)).then(()=>{b.textContent='Link copied'}).catch(()=>{b.textContent='Could not copy link'});
     if(act==='slot'){
       kmSelected=Number(b.dataset.slot);
