@@ -251,8 +251,10 @@
   const STATE = {
     view: 'scanner', // scanner | history
     cat: 'All',
-    year: 'All',
-    limit: 25, // 10 | 25 | 50 | 100 | 0 (All)
+    yearFrom: '',
+    yearTo: '',
+    limit: 25, // any positive integer or 0 (All)
+    listShown: 5, // show 5 rows by default, expandable
     statusFlt: 'all',
     q: '',
     scanning: false,
@@ -410,9 +412,18 @@
     const passRate = checked ? Math.round(((counts.ready + counts.warn) / checked) * 100) : 0;
 
     const years = Array.from(new Set(list.map(s => s.year).filter(Boolean))).sort((a, b) => b - a);
+    const yFrom = Number(STATE.yearFrom) || 0;
+    const yTo = Number(STATE.yearTo) || 0;
+    const yMin = yFrom && yTo ? Math.min(yFrom, yTo) : yFrom;
+    const yMax = yFrom && yTo ? Math.max(yFrom, yTo) : yTo;
+    const isAllYears = !yFrom && !yTo;
+    const exactYear = yFrom && yTo && yFrom === yTo ? yFrom : 0;
+    const yearLabel = isAllYears ? 'All Years' : (exactYear ? String(exactYear) : (yMin && yMax ? `${yMin}–${yMax}` : yMin ? `${yMin}+` : `≤${yMax}`));
+
     const filteredAll = list.filter(s => {
       if (STATE.cat !== 'All' && s.cat !== STATE.cat) return false;
-      if (STATE.year !== 'All' && String(s.year) !== String(STATE.year)) return false;
+      if (yMin && s.year < yMin) return false;
+      if (yMax && s.year > yMax) return false;
       const r = CACHE[s.id];
       if (STATE.statusFlt === 'ready' && r?.status !== 'ready') return false;
       if (STATE.statusFlt === 'warn' && r?.status !== 'warn') return false;
@@ -425,6 +436,8 @@
       return true;
     });
     const filtered = STATE.limit > 0 ? filteredAll.slice(0, STATE.limit) : filteredAll;
+    const visible = filtered.slice(0, Math.max(5, STATE.listShown));
+    const remaining = Math.max(0, filtered.length - visible.length);
 
     const badge = r => !r
       ? '<span class="tag" style="font-size:11px;color:var(--mut)">Not checked</span>'
@@ -492,10 +505,6 @@
         const sc = SCANS.find(x => x.id === b.dataset.kaScCsv);
         if (sc) downloadFile(`ksing-${sc.id}.csv`, scanToCSV(sc.items), 'text/csv;charset=utf-8');
       }));
-      el.querySelectorAll('[data-ka-sc-json]').forEach(b => b.addEventListener('click', () => {
-        const sc = SCANS.find(x => x.id === b.dataset.kaScJson);
-        if (sc) downloadFile(`ksing-${sc.id}.json`, JSON.stringify(sc, null, 2), 'application/json;charset=utf-8');
-      }));
       el.querySelectorAll('[data-ka-sc-del]').forEach(b => b.addEventListener('click', () => {
         SCANS = SCANS.filter(x => x.id !== b.dataset.kaScDel); saveScans(); rerender();
       }));
@@ -522,14 +531,22 @@
         <div class="row" style="gap:6px;align-items:center;flex-wrap:wrap">
           <span class="mut" style="font-size:11.5px;min-width:44px">Year</span>
           <div class="chips" style="gap:5px">
-            <button type="button" class="chip${STATE.year === 'All' ? ' on' : ''}" data-ka-year="All" style="min-height:28px;padding:2px 10px;font-size:12px">All</button>
-            ${years.map(y => `<button type="button" class="chip${String(STATE.year) === String(y) ? ' on' : ''}" data-ka-year="${y}" style="min-height:28px;padding:2px 10px;font-size:12px">${y}</button>`).join('')}
+            <button type="button" class="chip${isAllYears ? ' on' : ''}" data-ka-year="All" style="min-height:28px;padding:2px 10px;font-size:12px">All</button>
+            ${years.map(y => `<button type="button" class="chip${exactYear === y ? ' on' : ''}" data-ka-year="${y}" style="min-height:28px;padding:2px 10px;font-size:12px">${y}</button>`).join('')}
+          </div>
+          <div class="row" style="gap:5px;align-items:center;flex-wrap:nowrap">
+            <input id="ka-yfrom" type="number" min="1960" max="2026" inputmode="numeric" value="${esc(STATE.yearFrom)}" placeholder="From" aria-label="Start year" style="width:74px;min-height:28px;padding:2px 8px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:12px">
+            <span class="mut" style="font-size:12px">–</span>
+            <input id="ka-yto" type="number" min="1960" max="2026" inputmode="numeric" value="${esc(STATE.yearTo)}" placeholder="To" aria-label="End year" style="width:74px;min-height:28px;padding:2px 8px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:12px">
           </div>
         </div>
         <div class="row" style="gap:6px;align-items:center;flex-wrap:wrap">
           <span class="mut" style="font-size:11.5px;min-width:44px">Count</span>
           <div class="chips" style="gap:5px">
-            ${[[10, '10'], [25, '25'], [50, '50'], [100, '100'], [0, `All (${filteredAll.length})`]].map(([v, l]) => `<button type="button" class="chip${STATE.limit === v ? ' on' : ''}" data-ka-limit="${v}" style="min-height:28px;padding:2px 10px;font-size:12px">${l}</button>`).join('')}
+            ${[[5, '5'], [10, '10'], [25, '25'], [50, '50'], [100, '100'], [0, `All (${filteredAll.length})`]].map(([v, l]) => `<button type="button" class="chip${STATE.limit === v ? ' on' : ''}" data-ka-limit="${v}" style="min-height:28px;padding:2px 10px;font-size:12px">${l}</button>`).join('')}
+          </div>
+          <div class="row" style="gap:5px;align-items:center;flex-wrap:nowrap">
+            <input id="ka-custom-limit" type="number" min="1" max="500" inputmode="numeric" value="${STATE.limit > 0 && ![5, 10, 25, 50, 100].includes(STATE.limit) ? STATE.limit : ''}" placeholder="Custom #" aria-label="Custom song count" style="width:88px;min-height:28px;padding:2px 8px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:12px">
           </div>
         </div>
         <div class="row" style="gap:6px;align-items:center;flex-wrap:wrap;justify-content:space-between">
@@ -554,7 +571,7 @@
       </div>
 
       <div style="display:grid;gap:7px">
-        ${filtered.map(s => {
+        ${visible.map(s => {
           const r = CACHE[s.id];
           return `<div class="card" style="padding:10px 12px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
             <div style="min-width:0;flex:1 1 200px">
@@ -563,17 +580,20 @@
             </div>
             <div class="row" style="gap:6px;align-items:center;flex-wrap:nowrap">
               ${badge(r)}
-              <button type="button" class="chip" data-ka-probe="${s.id}" style="min-height:28px;padding:2px 9px;font-size:11.5px">Check</button>
-              <button type="button" class="btn" data-ka-sing="${s.id}" style="min-height:28px;padding:2px 11px;font-size:11.5px">Sing</button>
             </div>
           </div>`;
         }).join('') || '<p class="mut" style="text-align:center;padding:16px">No songs match this filter.</p>'}
+        ${filtered.length > 5 ? `<div class="row" style="justify-content:center;gap:8px;margin-top:4px;flex-wrap:wrap">
+          ${remaining > 0 ? `<button type="button" class="chip" id="ka-show-more" style="min-height:32px;padding:4px 14px;font-size:12.5px">Show more (${remaining} hidden)</button>
+          <button type="button" class="chip" id="ka-show-all" style="min-height:32px;padding:4px 14px;font-size:12.5px">Show all (${filtered.length})</button>` : ''}
+          ${STATE.listShown > 5 ? `<button type="button" class="chip" id="ka-show-less" style="min-height:32px;padding:4px 14px;font-size:12.5px">Show less</button>` : ''}
+        </div>` : ''}
       </div>
     </div>`;
 
     el.querySelectorAll('[data-ka-view]').forEach(b => b.addEventListener('click', () => { STATE.view = b.dataset.kaView; rerender(); }));
     el.querySelector('#ka-scan-flt')?.addEventListener('click', () => {
-      const lbl = `${STATE.cat} · ${STATE.year === 'All' ? 'All Years' : STATE.year} (${filtered.length})`;
+      const lbl = `${STATE.cat} · ${yearLabel} (${filtered.length})`;
       scanList(filtered, lbl);
     });
     el.querySelector('#ka-scan-new')?.addEventListener('click', () => {
@@ -586,15 +606,42 @@
       const items = list.filter(s => CACHE[s.id]).map(s => ({ ...s, ...CACHE[s.id] }));
       downloadFile(`ksing-all-${new Date().toISOString().slice(0, 10)}.csv`, scanToCSV(items), 'text/csv;charset=utf-8');
     });
-    el.querySelector('#ka-dl-json')?.addEventListener('click', () => {
-      const items = list.filter(s => CACHE[s.id]).map(s => ({ ...s, ...CACHE[s.id] }));
-      downloadFile(`ksing-all-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify({ exportedAt: new Date().toISOString(), count: items.length, items }, null, 2), 'application/json;charset=utf-8');
-    });
     el.querySelector('#ka-stop')?.addEventListener('click', () => { STATE.abort = true; });
-    el.querySelectorAll('[data-ka-year]').forEach(b => b.addEventListener('click', () => { STATE.year = b.dataset.kaYear; rerender(); }));
-    el.querySelectorAll('[data-ka-limit]').forEach(b => b.addEventListener('click', () => { STATE.limit = Number(b.dataset.kaLimit); rerender(); }));
-    el.querySelectorAll('[data-ka-cat]').forEach(b => b.addEventListener('click', () => { STATE.cat = b.dataset.kaCat; rerender(); }));
-    el.querySelectorAll('[data-ka-st]').forEach(b => b.addEventListener('click', () => { STATE.statusFlt = b.dataset.kaSt; rerender(); }));
+    el.querySelectorAll('[data-ka-year]').forEach(b => b.addEventListener('click', () => {
+      const v = b.dataset.kaYear;
+      if (v === 'All') { STATE.yearFrom = ''; STATE.yearTo = ''; }
+      else { STATE.yearFrom = v; STATE.yearTo = v; }
+      STATE.listShown = 5;
+      rerender();
+    }));
+    const applyYearInput = (id, key) => {
+      const inp = el.querySelector('#' + id);
+      if (!inp) return;
+      inp.addEventListener('change', () => {
+        const raw = inp.value.trim();
+        STATE[key] = raw ? String(Math.max(1960, Math.min(2026, Number(raw) || 2020))) : '';
+        STATE.listShown = 5;
+        rerender();
+      });
+    };
+    applyYearInput('ka-yfrom', 'yearFrom');
+    applyYearInput('ka-yto', 'yearTo');
+    el.querySelectorAll('[data-ka-limit]').forEach(b => b.addEventListener('click', () => {
+      STATE.limit = Number(b.dataset.kaLimit);
+      STATE.listShown = 5;
+      rerender();
+    }));
+    el.querySelector('#ka-custom-limit')?.addEventListener('change', e => {
+      const n = Math.floor(Number(e.target.value));
+      STATE.limit = n > 0 ? Math.min(500, n) : 0;
+      STATE.listShown = 5;
+      rerender();
+    });
+    el.querySelectorAll('[data-ka-cat]').forEach(b => b.addEventListener('click', () => { STATE.cat = b.dataset.kaCat; STATE.listShown = 5; rerender(); }));
+    el.querySelectorAll('[data-ka-st]').forEach(b => b.addEventListener('click', () => { STATE.statusFlt = b.dataset.kaSt; STATE.listShown = 5; rerender(); }));
+    el.querySelector('#ka-show-more')?.addEventListener('click', () => { STATE.listShown += 10; rerender(); });
+    el.querySelector('#ka-show-all')?.addEventListener('click', () => { STATE.listShown = filtered.length; rerender(); });
+    el.querySelector('#ka-show-less')?.addEventListener('click', () => { STATE.listShown = 5; rerender(); });
     el.querySelector('#ka-q')?.addEventListener('input', e => {
       STATE.q = e.target.value; rerender();
       const inp = document.getElementById('ka-q'); if (inp) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }
