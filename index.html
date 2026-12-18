@@ -36625,7 +36625,9 @@ function mobFolderOpen(sec){
     if(ch.page==='anime-watch'&&!canMediaAdmin())return false;
     return true;
   });
-  const rows=sec.page==='overview'?[{page:'overview',label:'Project overview',icon:'folder'},...kids]:kids;
+  const rows=sec.page==='overview'?[{page:'overview',label:'Project overview',icon:'folder'},...kids]
+    :sec.page==='fun'?[{page:'fun',label:'Fun Hub',icon:'star'},...kids]
+    :kids;
   if(!rows.length)return;
   const bd=document.createElement('div');bd.id='mfs-bd';bd.className='mfs-bd';bd.onclick=mobFolderClose;
   const sh=document.createElement('div');sh.id='mfs-sheet';sh.className='mfs-sheet';sh.setAttribute('role','dialog');sh.setAttribute('aria-label',sec.label+' folder');
@@ -36636,25 +36638,10 @@ function mobFolderOpen(sec){
     const btn=e.target.closest('[data-mfs-i]');if(!btn)return;
     const it=rows[+btn.dataset.mfsI];mobFolderClose();if(!it)return;
     if(it.url){window.open(it.url,'_blank','noopener,noreferrer');return}
-    const p=it.page;
-    if(p==='overview')overviewPage();
-    else if(p==='home')openScheduledQuiz();
-    else if(p==='tracker')trackerPage();
-    else if(p==='timetable')timetablePage();
-    else if(p==='note')notePage();
-    else if(p==='games')gamesPage();
-    else if(p==='manga')mangaPage();
-    else if(p==='anime-watch')animeWatchPage();
-    else if(p==='anime-play')guessAction('guess-mode',{dataset:{v:'scene'}});
-    else if(p==='chess'){chessPage();chAiTurn()}
-    else if(p==='puzzles')arcOpen(arcPuzLast());
-    else if(p==='karaoke')arcOpen('karaoke');
-    else if(p==='rhythm')arcOpen('rhythm');
-    else if(p==='watch-folder'&&bonusQuizOwner())openUnlimitedQuiz(true);
-    else if(p==='profile')profile();
-    else if(p==='settings')settings();
-    else if(p==='help')helpPage();
-    window.scrollTo(0,0);
+    LAST_NAV_VIA_SIDEBAR=true;
+    document.body.classList.add('from-sidebar');
+    if(typeof PAGE_TRAIL!=='undefined')PAGE_TRAIL.length=0;
+    openNavPage(it.page);
   };
 }
 document.getElementById('app-nav').addEventListener('click',e=>{
@@ -36747,7 +36734,7 @@ document.getElementById('app-nav').addEventListener('click',e=>{
   openNavPage(page);
 });
 function openNavPage(page){
-  if(page===VIEW){if(page==='home'||page==='overview')window.scrollTo(0,0);return}
+  if(page===VIEW&&!String(page).startsWith('fun-folder:')){if(page==='home'||page==='overview')window.scrollTo(0,0);return}
   if(page!=='files'&&FX?.expanded){FX.expanded=false;document.body.classList.remove('fx-focus')}
   profileDraft=null;closeModal();
   if(page==='home')openScheduledQuiz();
