@@ -12173,7 +12173,7 @@ function funAllCatalog(){
   const guest=signedOutVisitor();
   const list=[
     {id:'anime-play',a:'anime-play',ic:'tv',name:'Anime quiz',desc:'Scenes, characters & openings',color:'#f472b6',cat:'Game'},
-    {id:'chess',a:'chess',ic:'chess',name:'Chess',desc:'3D & 2D · Solo, local or online',color:'#a78bfa',cat:'Game'},
+    {id:'chess',a:'chess',ic:'chess',name:'Chess',desc:'3D, 2D & 4D Time-Travel · Solo, local or online',color:'#a78bfa',cat:'Game'},
     {id:'puzzles',a:'arc-'+arcPuzLast(),ic:'puzzle',name:'Puzzles',desc:'Sudoku, Mines & Block Drop',color:'#34d399',cat:'Game'}
   ];
   if(guest)return list;
@@ -12205,7 +12205,7 @@ function funAllCatalog(){
 function funCatalog(){return funAllCatalog()}
 function funDefaultFolders(){
   return [
-    {id:'games',name:'Games',ic:'game',items:['anime-play','ksing','chess','chess4d','tcg','puzzles']},
+    {id:'games',name:'Games',ic:'game',items:['anime-play','ksing','chess','tcg','puzzles']},
     {id:'entertainment',name:'Entertainment',ic:'film',items:['manga','anime-watch','watch-folder']},
     {id:'tools',name:'Offline Tools',ic:'map',items:['lang','guitar','mrt']}
   ];
@@ -12221,9 +12221,14 @@ function funLoadFolders(){
   if(saved&&!ls.get('amlq-fun-seed-v45',false)){
     const g=list.find(f=>f.id==='games')||list[0];
     const t=list.find(f=>f.id==='tools')||list[list.length-1];
-    if(g){for(const id of ['chess4d','tcg'])if(!seen.has(id)){g.items.push(id);seen.add(id)}}
+    if(g&&!seen.has('tcg')){g.items.push('tcg');seen.add('tcg')}
     if(t&&!seen.has('lang')){t.items.push('lang');seen.add('lang')}
     ls.set('amlq-fun-seed-v45',true);
+    funSaveFolders(list);
+  }
+  if(saved&&!ls.get('amlq-fun-merge4d',false)){
+    for(const f of list){f.items=(f.items||[]).filter(id=>id!=='chess4d')}
+    ls.set('amlq-fun-merge4d',true);
     funSaveFolders(list);
   }
   return list;
@@ -21205,13 +21210,21 @@ function chessPage(){
     :st.thinking?'Computer is thinking…'
     :st.mode==='ai'?(st.turn===st.you?`Your move${inCheck?' · <b style="color:var(--no)">Check!</b>':''}`:'Computer to move')
     :`${st.turn==='w'?'White':'Black'} to move${inCheck?' · <b style="color:var(--no)">Check!</b>':''}`;
-  const is3d=ls.get('amlq-ch-3d',true)!==false&&typeof renderReal3DChess==='function';
-  const viewBar=`<div class="row" style="justify-content:flex-end;margin:0 0 8px"><button type="button" class="chip${is3d?' on':''}" id="ch-3d-tog" style="min-height:30px;padding:3px 12px;font-size:12px">${is3d?'3D Board':'2D Board'}</button></div>`;
+  const chViewMode=ls.get('amlq-ch-vmode',ls.get('amlq-ch-3d',true)!==false?'3d':'2d');
+  const is4d=chViewMode==='4d'&&typeof chess4dMount==='function';
+  const is3d=!is4d&&chViewMode==='3d'&&typeof renderReal3DChess==='function';
+  const viewBar=`<div class="row" style="justify-content:space-between;align-items:center;gap:8px;margin:0 0 10px;flex-wrap:wrap">
+    <div class="chips" style="gap:6px">
+      <button type="button" class="chip${is3d?' on':''}" data-ch-vmode="3d" style="min-height:30px;padding:3px 12px;font-size:12px">3D Board</button>
+      <button type="button" class="chip${!is3d&&!is4d?' on':''}" data-ch-vmode="2d" style="min-height:30px;padding:3px 12px;font-size:12px">2D Board</button>
+      <button type="button" class="chip${is4d?' on':''}" data-ch-vmode="4d" style="min-height:30px;padding:3px 12px;font-size:12px">4D Time-Travel</button>
+    </div>
+  </div>`;
   const board=is3d
-    ?`${viewBar}<div style="position:relative;width:100%;aspect-ratio:1.12;min-height:300px;max-height:520px;border-radius:14px;background:radial-gradient(circle at 50% 42%,color-mix(in srgb,var(--co) 10%,var(--zone)),var(--bg));border:1px solid var(--line);overflow:hidden"><canvas id="ch-3d-cv" style="width:100%;height:100%;display:block;cursor:pointer;touch-action:none"></canvas><span class="mut" style="position:absolute;bottom:6px;left:10px;font-size:11px;pointer-events:none">Click to move · drag to orbit · double-click to reset</span></div>`
+    ?`${viewBar}<div style="position:relative;width:100%;aspect-ratio:1.12;min-height:300px;max-height:520px;border-radius:14px;background:radial-gradient(circle at 50% 42%,color-mix(in srgb,var(--co) 10%,var(--zone)),var(--bg));border:1px solid var(--line);overflow:hidden"><canvas id="ch-3d-cv" style="width:100%;height:100%;display:block;cursor:pointer;touch-action:none"></canvas><span class="mut" style="position:absolute;bottom:8px;left:10px;font-size:11px;pointer-events:none;background:color-mix(in srgb,var(--bg) 70%,transparent);padding:2px 8px;border-radius:999px">Tap to move · drag to orbit</span><div style="position:absolute;bottom:6px;right:8px;display:flex;gap:4px;padding:3px;border-radius:10px;background:color-mix(in srgb,var(--zone) 85%,var(--bg));border:1px solid var(--line)"><button type="button" class="chip" data-ch-cam="def" style="min-height:24px;padding:1px 8px;font-size:11px">Default</button><button type="button" class="chip" data-ch-cam="top" style="min-height:24px;padding:1px 8px;font-size:11px">Top</button><button type="button" class="chip" data-ch-cam="side" style="min-height:24px;padding:1px 8px;font-size:11px">Side</button></div></div>`
     :`${viewBar}<div class="ch-board${st.glow&&!st.glowed?' won':''}${th[4]?' fx-'+th[4]:''}" role="grid" aria-label="Chess board" style="--chl:${th[1]};--chd:${th[2]};${th[3]||''}">${sq.join('')}${chMarks(st.marks||[],flip)}</div>`;
   app.innerHTML=`<div class="dashboard-head"><div class="row" style="align-items:center;gap:12px;flex-wrap:nowrap"><button class="backbtn" data-a="games" title="Back to Games" aria-label="Back to Games"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2>♟️ Chess</h2></div></div>
-    <section class="ch-screen"><div class="ch-wrap${setup?' ch-setup':''}">
+    ${is4d?`${viewBar}<div id="ch-4d-host" style="max-width:1040px;margin:0 auto"></div>`:`<section class="ch-screen"><div class="ch-wrap${setup?' ch-setup':''}">
       <div class="ch-board-area${setup?' ch-preview':''}">${setup?`<p class="ch-preview-title">Board preview</p>${board}`:bar(top)+board+bar(bottom)}</div>
       <div class="ch-side">${setup?`
         <div class="ch-card ch-game-options">${settings}${appearance}
@@ -21220,7 +21233,11 @@ function chessPage(){
         <div class="ch-card ch-status-card" aria-live="polite"><div class="ch-status-top">${st.over?'<span class="ch-turn-dot over" aria-hidden="true">🏁</span>':`<span class="ch-turn-dot ${st.turn}" title="${st.turn==='w'?'White':'Black'} to move" aria-hidden="true"></span>`}<p class="ch-msg ch-status">${msg}</p></div>
           <p class="mut ch-tip">${viewing?'Viewing an earlier position.':st.queued?'Premove queued. Select another piece to change it.':st.over?'Play again or change the settings below.':'Tap a piece and a square, or drag the piece.'+(st.mode==='ai'?` Win for ${chWinCoins(st)} 🪙.`:'')}</p>
           ${st.mode==='online'?chOnlineActs()+(o?.err?`<p class="mut" style="color:var(--no)">${esc(o.err)}</p>`:''):''}<div class="ch-acts">${st.mode!=='online'&&st.over?'<button class="btn" data-a="ch-new">Play again</button>':''}<button class="btn alt" data-a="ch-setup" title="Leave this game and choose new settings">${st.mode==='online'?(st.over||o?.status!=='playing'?'✕ Leave':'🏳️ Resign'):'✕ End game'}</button></div></div>${chHistory(st)}`}
-      </div></div></section>`;
+      </div></div></section>`}`;
+  if(is4d){
+    const host=document.getElementById('ch-4d-host');
+    if(host&&typeof chess4dMount==='function')chess4dMount(host);
+  }
   if(st.glow)st.glowed=true;
   document.body.classList.toggle('kp-on',!!(GUEST&&st.online));
   if(keepFocus){
@@ -21228,50 +21245,73 @@ function chessPage(){
     Array.from(app.querySelectorAll('[data-a]')).find(button=>button.dataset.a===action&&button.dataset.v===value)?.focus({preventScroll:true});
   }
   {const list=app.querySelector('.ch-moves'),on=list?.querySelector('.ch-mv.on')||list?.lastElementChild;if(list&&on)list.scrollTop=on.offsetTop-list.clientHeight/2}
-  if(!viewing&&!is3d)chAnimate(st);
-  if(!is3d)bindChessBoard(st);
+  if(!viewing&&!is3d&&!is4d)chAnimate(st);
+  if(!is3d&&!is4d)bindChessBoard(st);
+  let camRot=Number(ls.get('amlq-ch-rot',0))||0,camTilt=Number(ls.get('amlq-ch-tilt',42))||42,hoverSq=-1,rafId=0;
   const draw3d=()=>{
+    rafId=0;
     const cv=document.getElementById('ch-3d-cv');
     if(!cv||typeof renderReal3DChess!=='function')return;
     renderReal3DChess(cv,{
-      board:shown.b,flip,sel:!viewing?st.sel:null,moves:!viewing?st.moves:[],
+      board:shown.b,flip,sel:!viewing?st.sel:null,hover:hoverSq,moves:!viewing?st.moves:[],
       last:shown.last,inCheck:!viewing&&inCheck,kingIdx:king,
       ltHex:th[1],dkHex:th[2],pieceStyle:style,
-      tilt:Number(ls.get('amlq-ch-tilt',42))||42,
-      yaw:Number(ls.get('amlq-ch-rot',0))||0
+      tilt:camTilt,yaw:camRot
     });
   };
+  const sched3d=()=>{if(!rafId)rafId=requestAnimationFrame(draw3d)};
   if(is3d){
     draw3d();
     const cv=document.getElementById('ch-3d-cv');
     if(cv){
       let orbit=null,moved=false;
       cv.addEventListener('pointerdown',e=>{
-        orbit={x:e.clientX,y:e.clientY,rot:Number(ls.get('amlq-ch-rot',0))||0,tilt:Number(ls.get('amlq-ch-tilt',42))||42};
+        orbit={x:e.clientX,y:e.clientY,rot:camRot,tilt:camTilt};
         moved=false;try{cv.setPointerCapture(e.pointerId)}catch{}
       });
       cv.addEventListener('pointermove',e=>{
-        if(!orbit)return;
-        const dx=e.clientX-orbit.x,dy=e.clientY-orbit.y;
-        if(Math.hypot(dx,dy)>5)moved=true;
-        if(!moved)return;
-        const nr=Math.max(-180,Math.min(180,Math.round(orbit.rot+dx*0.45)));
-        const nt=Math.max(18,Math.min(68,Math.round(orbit.tilt+dy*0.35)));
-        ls.set('amlq-ch-rot',nr);ls.set('amlq-ch-tilt',nt);
-        draw3d();
+        if(orbit){
+          const dx=e.clientX-orbit.x,dy=e.clientY-orbit.y;
+          if(Math.hypot(dx,dy)>5)moved=true;
+          if(!moved)return;
+          camRot=Math.max(-180,Math.min(180,Math.round(orbit.rot+dx*0.45)));
+          camTilt=Math.max(18,Math.min(68,Math.round(orbit.tilt+dy*0.35)));
+          sched3d();
+          return;
+        }
+        if(e.pointerType==='mouse'&&!setup&&!viewing&&cv._ch3dPick){
+          const rc=cv.getBoundingClientRect();
+          const sq=cv._ch3dPick(e.clientX-rc.left,e.clientY-rc.top);
+          if(sq!==hoverSq){hoverSq=sq;sched3d()}
+        }
       });
-      cv.addEventListener('dblclick',()=>{ls.set('amlq-ch-tilt',42);ls.set('amlq-ch-rot',0);draw3d()});
+      cv.addEventListener('pointerleave',()=>{if(hoverSq!==-1){hoverSq=-1;sched3d()}});
+      cv.addEventListener('dblclick',()=>{camTilt=42;camRot=0;ls.set('amlq-ch-tilt',42);ls.set('amlq-ch-rot',0);sched3d()});
       cv.addEventListener('pointerup',e=>{
         const wasMoved=moved;orbit=null;
-        if(wasMoved||setup||viewing||!cv._ch3dPick)return;
+        if(wasMoved){ls.set('amlq-ch-rot',camRot);ls.set('amlq-ch-tilt',camTilt);return}
+        if(setup||viewing||!cv._ch3dPick)return;
         const rc=cv.getBoundingClientRect();
         const sqIdx=cv._ch3dPick(e.clientX-rc.left,e.clientY-rc.top);
         if(sqIdx>=0)chSelectSquare(st,sqIdx);
       });
       cv.addEventListener('pointercancel',()=>{orbit=null});
     }
+    app.querySelectorAll('[data-ch-cam]').forEach(btn=>btn.addEventListener('click',()=>{
+      const p=btn.dataset.chCam;
+      if(p==='def'){camTilt=42;camRot=0}
+      else if(p==='top'){camTilt=66;camRot=0}
+      else if(p==='side'){camTilt=34;camRot=-32}
+      ls.set('amlq-ch-tilt',camTilt);ls.set('amlq-ch-rot',camRot);
+      sched3d();
+    }));
   }
-  document.getElementById('ch-3d-tog')?.addEventListener('click',()=>{ls.set('amlq-ch-3d',!(ls.get('amlq-ch-3d',true)!==false));chessPage()});
+  app.querySelectorAll('[data-ch-vmode]').forEach(btn=>btn.addEventListener('click',()=>{
+    const m=btn.dataset.chVmode;
+    ls.set('amlq-ch-vmode',m);
+    if(m==='3d'||m==='2d')ls.set('amlq-ch-3d',m==='3d');
+    chessPage();
+  }));
 }
 function chessAction(a,b){
   if(a==='games'){gamesPage();window.scrollTo(0,0);return}
@@ -25110,7 +25150,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=212; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=213; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-18-v4.5';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -40722,9 +40762,9 @@ if(!GATE)enterApp();
 </template>
 <script src="./js/sg-mrt.js?v=7" defer></script>
 <script src="./js/guitar-chords.js?v=4" defer></script>
-<script src="./js/chess-3d-view.js?v=3" defer></script>
+<script src="./js/chess-3d-view.js?v=4" defer></script>
 <script src="./js/lang-learn.js?v=2" defer></script>
 <script src="./js/poke-tcg.js?v=3" defer></script>
-<script src="./js/chess-4d.js?v=2" defer></script>
+<script src="./js/chess-4d.js?v=3" defer></script>
 </body>
 </html>

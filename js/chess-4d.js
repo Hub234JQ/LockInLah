@@ -119,11 +119,16 @@
     if (G.history.length > 25) G.history.shift();
   }
 
+  let MOUNT_EL = null;
+  function rerender4d() {
+    if (MOUNT_EL && document.body.contains(MOUNT_EL)) window.chess4dMount(MOUNT_EL);
+    else window.chess4dPage();
+  }
   function undoMove() {
     if (!G.history.length) return;
     const snap = JSON.parse(G.history.pop());
     G.turn = snap.turn; G.winner = snap.winner; G.log = snap.log; G.timelines = snap.timelines; G.sel = null;
-    window.chess4dPage();
+    rerender4d();
   }
 
   function getWarpTargets(sel) {
@@ -156,13 +161,13 @@
       G.winner = G.turn === 'w' ? 'White' : 'Black';
       G.log = `${G.winner} captured the enemy King in ${tl.label} and conquered the Multiverse!`;
       sfx('win');
-      window.chess4dPage();
+      rerender4d();
       return;
     }
     sfx(target ? 'cap' : 'move');
     G.turn = G.turn === 'w' ? 'b' : 'w';
     G.log = `${piece[0] === 'w' ? 'White' : 'Black'} moved in ${tl.label} (T${cur.t + 1}). ${G.turn === 'w' ? 'White' : 'Black'} to move.`;
-    window.chess4dPage();
+    rerender4d();
     if (G.vsAI && G.turn === 'b' && !G.winner) setTimeout(runAIMove, 420);
   }
 
@@ -196,13 +201,13 @@
       G.winner = G.turn === 'w' ? 'White' : 'Black';
       G.log = `Time-Jump Checkmate! ${G.winner} warped into ${newLabel} and captured the King!`;
       sfx('win');
-      window.chess4dPage();
+      rerender4d();
       return;
     }
     sfx('warp');
     G.turn = G.turn === 'w' ? 'b' : 'w';
     G.log = `Time Warp! ${newLabel} branched from ${tl.label} T${pastBoardObj.t}. ${G.turn === 'w' ? 'White' : 'Black'} to move.`;
-    window.chess4dPage();
+    rerender4d();
     if (G.vsAI && G.turn === 'b' && !G.winner) setTimeout(runAIMove, 480);
   }
 
@@ -235,7 +240,7 @@
     if (!candidates.length) {
       G.winner = 'White';
       G.log = 'Black has no legal moves — White wins!';
-      window.chess4dPage();
+      rerender4d();
       return;
     }
     candidates.sort((a, b) => b.score - a.score);
@@ -244,17 +249,22 @@
     else executeMove(pick.tlIdx, pick.bi, pick.r, pick.c, pick.nr, pick.nc);
   }
 
-  window.chess4dPage = function chess4dPage() {
+  function render4dBody(root, embedded) {
     ensureStyle();
-    if (typeof setAppView === 'function') setAppView('chess4d'); else if (typeof VIEW !== 'undefined') VIEW = 'chess4d';
-    const root = document.getElementById('app');
-    if (!root) return;
-
     const selMoves = G.sel ? legalMoves(G.timelines[G.sel.tl].boards[G.sel.bi].b, G.sel.r, G.sel.c) : [];
     const warps = getWarpTargets(G.sel);
+    const controls = `<div class="row" style="gap:8px;flex-wrap:wrap;align-items:center">
+      <button type="button" class="chip${G.vsAI ? ' on' : ''}" id="c4-mode-ai">vs AI</button>
+      <button type="button" class="chip${!G.vsAI ? ' on' : ''}" id="c4-mode-2p">2P Local</button>
+      <button type="button" class="btn alt" id="c4-undo" style="min-height:32px;padding:4px 11px;font-size:12.5px"${G.history.length ? '' : ' disabled'}>Undo</button>
+      <button type="button" class="btn" id="c4-new" style="min-height:32px;padding:4px 11px;font-size:12.5px">New Match</button>
+    </div>`;
 
-    root.innerHTML = `<div class="gm-page" style="max-width:1040px;margin:0 auto;display:grid;gap:14px">
-      <header class="dashboard-head gm-head">
+    root.innerHTML = `<div style="display:grid;gap:12px">
+      ${embedded ? `<div class="row" style="justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+        <p class="mut" style="margin:0;font-size:12.5px">Click a piece on <b>PRESENT</b>: pink dots move normally, glowing blue squares jump back in time to branch a new timeline.</p>
+        ${controls}
+      </div>` : `<header class="dashboard-head gm-head">
         <div class="row" style="align-items:center;gap:10px;flex-wrap:nowrap">
           <button type="button" class="backbtn" data-a="games" title="Back" aria-label="Back"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
           <div>
@@ -262,26 +272,21 @@
             <p class="mut" style="margin:0;font-size:12.5px">Move across the present or jump pieces back to past turns to spawn branching timelines</p>
           </div>
         </div>
-        <div class="row" style="gap:8px;flex-wrap:wrap">
-          <button type="button" class="chip${G.vsAI ? ' on' : ''}" id="c4-mode-ai">vs AI</button>
-          <button type="button" class="chip${!G.vsAI ? ' on' : ''}" id="c4-mode-2p">2P Local</button>
-          <button type="button" class="btn alt" id="c4-undo" style="min-height:34px;padding:5px 12px"${G.history.length ? '' : ' disabled'}>Undo</button>
-          <button type="button" class="btn" id="c4-new" style="min-height:34px;padding:5px 12px">New Match</button>
-        </div>
-      </header>
+        ${controls}
+      </header>`}
 
-      <div class="card" style="padding:12px 14px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
-        <span style="font-size:13.5px;font-weight:600">${G.log}</span>
-        <span class="chip" style="pointer-events:none">${G.winner ? `🏆 ${G.winner} Wins` : (G.turn === 'w' ? '♔ White Turn' : '♚ Black Turn')} · ${G.timelines.length} Timeline${G.timelines.length > 1 ? 's' : ''}</span>
+      <div class="card" style="padding:11px 13px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+        <span style="font-size:13px;font-weight:600">${G.log}</span>
+        <span class="chip" style="pointer-events:none;font-size:12px">${G.winner ? `🏆 ${G.winner} Wins` : (G.turn === 'w' ? '♔ White Turn' : '♚ Black Turn')} · ${G.timelines.length} Timeline${G.timelines.length > 1 ? 's' : ''}</span>
       </div>
 
       ${G.timelines.map((tl, tlIdx) => {
         const startIdx = Math.max(0, tl.boards.length - 4);
         const visible = tl.boards.slice(startIdx);
         return `
-          <section class="card" style="padding:14px;display:grid;gap:8px">
+          <section class="card" style="padding:12px;display:grid;gap:8px">
             <div class="row" style="justify-content:space-between;align-items:center">
-              <b style="font-size:14.5px">${tl.label}</b>
+              <b style="font-size:14px">${tl.label}</b>
               <span class="mut" style="font-size:12px">${tl.parentInfo} · ${tl.boards.length} turn${tl.boards.length > 1 ? 's' : ''}</span>
             </div>
             <div class="c4-strip">
@@ -310,44 +315,48 @@
       }).join('')}
     </div>`;
 
-    root.querySelector('#c4-mode-ai')?.addEventListener('click', () => { newGame(true); chess4dPage(); });
-    root.querySelector('#c4-mode-2p')?.addEventListener('click', () => { newGame(false); chess4dPage(); });
+    root.querySelector('#c4-mode-ai')?.addEventListener('click', () => { newGame(true); rerender4d(); });
+    root.querySelector('#c4-mode-2p')?.addEventListener('click', () => { newGame(false); rerender4d(); });
     root.querySelector('#c4-undo')?.addEventListener('click', undoMove);
-    root.querySelector('#c4-new')?.addEventListener('click', () => { newGame(G.vsAI); chess4dPage(); });
+    root.querySelector('#c4-new')?.addEventListener('click', () => { newGame(G.vsAI); rerender4d(); });
 
     root.querySelectorAll('[data-c4]').forEach(btn => btn.addEventListener('click', () => {
       if (G.winner || (G.vsAI && G.turn === 'b')) return;
       const [tlIdx, bi, r, c] = btn.dataset.c4.split(',').map(Number);
       const tl = G.timelines[tlIdx];
       const isPresent = bi === tl.boards.length - 1;
-
-      // 1. Check if clicking a valid Time-Jump target on a past board
       if (!isPresent && G.sel) {
         const hitWarp = warps.find(w => w.tl === tlIdx && w.bi === bi && w.r === r && w.c === c);
-        if (hitWarp) {
-          executeTimeJump(G.sel, bi);
-          return;
-        }
+        if (hitWarp) { executeTimeJump(G.sel, bi); return; }
       }
-
       if (!isPresent) return;
-
-      // 2. Check if executing a normal move on the selected Present board
       if (G.sel && G.sel.tl === tlIdx && G.sel.bi === bi) {
         if (selMoves.some(([mr, mc]) => mr === r && mc === c)) {
           executeMove(tlIdx, bi, G.sel.r, G.sel.c, r, c);
           return;
         }
       }
-
-      // 3. Otherwise select a friendly piece on this Present board
       const p = tl.boards[bi].b[r][c];
-      if (p && p[0] === G.turn) {
-        G.sel = { tl: tlIdx, bi, r, c };
-      } else {
-        G.sel = null;
-      }
-      chess4dPage();
+      G.sel = (p && p[0] === G.turn) ? { tl: tlIdx, bi, r, c } : null;
+      rerender4d();
     }));
+  }
+
+  window.chess4dMount = function chess4dMount(el) {
+    MOUNT_EL = el;
+    if (el) render4dBody(el, true);
+  };
+
+  window.chess4dPage = function chess4dPage() {
+    MOUNT_EL = null;
+    if (typeof setAppView === 'function') setAppView('chess4d'); else if (typeof VIEW !== 'undefined') VIEW = 'chess4d';
+    const root = document.getElementById('app');
+    if (!root) return;
+    const wrap = document.createElement('div');
+    wrap.className = 'gm-page';
+    wrap.style.cssText = 'max-width:1040px;margin:0 auto';
+    root.innerHTML = '';
+    root.appendChild(wrap);
+    render4dBody(wrap, false);
   };
 })();
