@@ -188,29 +188,37 @@
     const st = document.createElement('style');
     st.id = 'pocket-tcg-css';
     st.textContent = `
-      .ptcg-card{position:relative;border-radius:16px;padding:10px;color:#fff;border:2px solid rgba(255,255,255,.28);box-shadow:0 10px 24px rgba(0,0,0,.35);display:grid;gap:6px;overflow:hidden;transition:transform .16s ease,box-shadow .16s ease}
+      .ptcg-card{position:relative;border-radius:16px;padding:10px;color:#fff;border:2px solid rgba(255,255,255,.28);box-shadow:0 10px 24px rgba(0,0,0,.35);display:flex;flex-direction:column;gap:6px;height:100%;box-sizing:border-box;overflow:hidden;transition:transform .16s ease,box-shadow .16s ease}
       .ptcg-card:hover{transform:translateY(-2px)}
       .ptcg-card.holo::after,.ptcg-card.ex::after{content:'';position:absolute;inset:-45%;background:linear-gradient(125deg,transparent 30%,rgba(255,255,255,.32) 48%,rgba(253,224,71,.28) 54%,transparent 70%);animation:ptcgShimmer 3.2s linear infinite;pointer-events:none}
       .ptcg-card.ex{border-color:#fde047;box-shadow:0 0 0 1px rgba(253,224,71,.5),0 12px 28px rgba(0,0,0,.42)}
-      .ptcg-art{height:98px;border-radius:11px;background:radial-gradient(circle at 50% 45%,rgba(255,255,255,.26),rgba(0,0,0,.28));border:1px solid rgba(255,255,255,.22);display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden}
-      .ptcg-art img{max-height:92px;max-width:92%;object-fit:contain;filter:drop-shadow(0 6px 10px rgba(0,0,0,.45));pointer-events:none}
+      .ptcg-head{display:flex;justify-content:space-between;align-items:flex-start;gap:6px;flex-wrap:nowrap;min-height:34px}
+      .ptcg-art{height:96px;flex:0 0 96px;border-radius:11px;background:radial-gradient(circle at 50% 45%,rgba(255,255,255,.26),rgba(0,0,0,.28));border:1px solid rgba(255,255,255,.22);display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden}
+      .ptcg-art img{max-height:90px;max-width:92%;object-fit:contain;filter:drop-shadow(0 6px 10px rgba(0,0,0,.45));pointer-events:none}
+      .ptcg-mvs{display:flex;flex-direction:column;gap:5px;flex:1 1 auto}
       .ptcg-mv{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:5px 7px;border-radius:8px;background:rgba(0,0,0,.28);font-size:11.5px;line-height:1.25}
+      .ptcg-meta{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:nowrap;font-size:10.5px;opacity:.92;white-space:nowrap;margin-top:auto;padding-top:2px}
       .ptcg-pack{border-radius:18px;padding:14px 12px;border:2px solid rgba(255,255,255,.35);box-shadow:0 14px 30px rgba(0,0,0,.42);display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:8px;color:#fff;cursor:pointer;position:relative;overflow:hidden;min-height:240px;transition:transform .16s ease}
       .ptcg-pack:hover{transform:translateY(-4px) scale(1.02)}
       .ptcg-pack::before{content:'';position:absolute;inset:0;background:linear-gradient(120deg,transparent 25%,rgba(255,255,255,.24) 50%,transparent 75%);animation:ptcgShimmer 3s linear infinite;pointer-events:none}
-      .ptcg-hp{height:7px;border-radius:999px;background:rgba(0,0,0,.4);overflow:hidden}
+      .ptcg-hp{height:7px;flex:0 0 7px;border-radius:999px;background:rgba(0,0,0,.4);overflow:hidden}
       .ptcg-hp>i{display:block;height:100%;transition:width .28s ease}
       .ptcg-bench{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-      .ptcg-mini{border-radius:12px;padding:7px;color:#fff;border:1.5px solid rgba(255,255,255,.25);display:grid;gap:4px;font-size:11px;text-align:center;cursor:pointer;position:relative;transition:transform .14s ease,border-color .14s ease}
+      .ptcg-mini{border-radius:12px;padding:7px 6px;color:#fff;border:1.5px solid rgba(255,255,255,.25);display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;text-align:center;cursor:pointer;position:relative;transition:transform .14s ease,border-color .14s ease}
       .ptcg-mini:hover{transform:translateY(-2px);border-color:#fde047}
-      .ptcg-mini img{height:46px;margin:0 auto;object-fit:contain;filter:drop-shadow(0 3px 6px rgba(0,0,0,.4))}
+      .ptcg-mini img{height:46px;object-fit:contain;filter:drop-shadow(0 3px 6px rgba(0,0,0,.4))}
       .ptcg-hand{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 8px;-webkit-overflow-scrolling:touch}
-      .ptcg-hand-card{flex:0 0 132px;border-radius:13px;padding:8px;color:#fff;border:1.5px solid rgba(255,255,255,.3);display:grid;gap:4px;font-size:11.5px;text-align:left;cursor:pointer;transition:transform .14s ease}
+      .ptcg-hand-card{flex:0 0 134px;border-radius:13px;padding:8px;color:#fff;border:1.5px solid rgba(255,255,255,.26);display:flex;flex-direction:column;gap:4px;font-size:11.5px;text-align:left;cursor:pointer;position:relative;transition:transform .14s ease,box-shadow .14s ease}
+      .ptcg-hand-card.playable{border-color:#fde047;box-shadow:0 0 0 1px rgba(253,224,71,.45),0 6px 16px rgba(0,0,0,.35)}
       .ptcg-hand-card:hover{transform:translateY(-3px)}
       .ptcg-hand-card img{height:52px;margin:0 auto;object-fit:contain}
+      .ptcg-orb{display:inline-block;width:11px;height:11px;border-radius:50%;border:1.5px solid currentColor;margin-right:3px;vertical-align:middle}
+      .ptcg-orb.on{background:currentColor;box-shadow:0 0 7px currentColor}
       .ptcg-hit{animation:ptcgShake .32s ease}
+      .ptcg-pop{animation:ptcgPop .3s ease}
       @keyframes ptcgShimmer{0%{transform:translateX(-70%)}100%{transform:translateX(70%)}}
       @keyframes ptcgShake{0%,100%{transform:translateX(0)}25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
+      @keyframes ptcgPop{0%{transform:scale(.94)}60%{transform:scale(1.03)}100%{transform:scale(1)}}
     `;
     document.head.appendChild(st);
   }
@@ -235,13 +243,13 @@
     const statusBadge = opts.status ? `<span style="position:absolute;top:5px;left:6px;font-size:10px;font-weight:800;padding:2px 6px;border-radius:999px;background:#ef4444;color:#fff">${esc(opts.status)}</span>` : '';
     return `
       <div class="ptcg-card${rarCls}${opts.hit ? ' ptcg-hit' : ''}" style="background:${t.bg}">
-        <div class="row" style="justify-content:space-between;align-items:center;gap:5px">
-          <div style="min-width:0">
-            <span style="font-size:9.5px;opacity:.85;text-transform:uppercase;letter-spacing:.04em;display:block">${esc(card.stage)}${card.from ? ` · Evolves from ${esc(card.from)}` : ''}</span>
+        <div class="ptcg-head">
+          <div style="min-width:0;flex:1">
+            <span style="font-size:9px;opacity:.85;text-transform:uppercase;letter-spacing:.04em;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(card.stage)}${card.from ? ` · ${esc(card.from)}` : ''}</span>
             <b style="font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block">${esc(card.name)}</b>
           </div>
-          ${isTr ? `<span style="font-size:11px;font-weight:800;padding:2px 6px;border-radius:999px;background:rgba(0,0,0,.35)">${esc(card.stage)}</span>`
-            : `<span style="font-size:12px;font-weight:800;white-space:nowrap">${hpCur}/${card.hp} HP</span>`}
+          ${isTr ? `<span style="flex:0 0 auto;font-size:10.5px;font-weight:800;padding:2px 7px;border-radius:999px;background:rgba(0,0,0,.35)">${esc(card.stage)}</span>`
+            : `<span style="flex:0 0 auto;font-size:12px;font-weight:800;white-space:nowrap">${hpCur}<small style="opacity:.8">/${card.hp}</small> HP</span>`}
         </div>
         ${!isTr && opts.hp != null ? `<div class="ptcg-hp"><i style="width:${hpPct}%;background:${hpPct < 30 ? '#ef4444' : hpPct < 60 ? '#facc15' : '#4ade80'}"></i></div>` : ''}
         <div class="ptcg-art">
@@ -251,21 +259,23 @@
           ${en > 0 ? `<span style="position:absolute;bottom:5px;left:6px;font-size:11px;font-weight:800;padding:2px 7px;border-radius:999px;background:rgba(0,0,0,.6)">${energyPips(card, en)} (${en})</span>` : ''}
           ${opts.count ? `<span style="position:absolute;bottom:5px;right:6px;font-size:10.5px;font-weight:800;padding:2px 6px;border-radius:999px;background:rgba(0,0,0,.6)">×${opts.count}</span>` : ''}
         </div>
-        ${card.ability ? `<div class="ptcg-mv" style="background:rgba(253,224,71,.18);border:1px solid rgba(253,224,71,.35)"><span><b>★ ${esc(card.ability.n)}:</b> ${esc(card.ability.tx)}</span></div>` : ''}
-        ${isTr ? `<div class="ptcg-mv"><span>${esc(card.tx)}</span></div>` : `
-          <div class="ptcg-mv">
-            <span><b>${esc(card.m1.n)}</b> <small style="opacity:.85">(${energyPips(card, card.m1.c)})</small>${card.m1.tx ? `<small style="display:block;opacity:.82;font-size:10.5px">${esc(card.m1.tx)}</small>` : ''}</span>
-            <b>${card.m1.d}</b>
-          </div>
-          ${card.m2 ? `<div class="ptcg-mv">
-            <span><b>${esc(card.m2.n)}</b> <small style="opacity:.85">(${energyPips(card, card.m2.c)})</small>${card.m2.tx ? `<small style="display:block;opacity:.82;font-size:10.5px">${esc(card.m2.tx)}</small>` : ''}</span>
-            <b>${card.m2.d}</b>
-          </div>` : ''}
-          <div class="row" style="justify-content:space-between;font-size:10.5px;opacity:.92">
-            <span>${t.sym} ${esc(card.type)}</span>
-            <span>Weak: ${esc(t.weak)} +20 · Retreat: ${card.ret}</span>
-          </div>
-        `}
+        <div class="ptcg-mvs">
+          ${card.ability ? `<div class="ptcg-mv" style="background:rgba(253,224,71,.18);border:1px solid rgba(253,224,71,.35)"><span><b>★ ${esc(card.ability.n)}:</b> ${esc(card.ability.tx)}</span></div>` : ''}
+          ${isTr ? `<div class="ptcg-mv"><span>${esc(card.tx)}</span></div>` : `
+            <div class="ptcg-mv">
+              <span style="min-width:0"><b>${esc(card.m1.n)}</b> <small style="opacity:.85">(${energyPips(card, card.m1.c)})</small>${card.m1.tx ? `<small style="display:block;opacity:.82;font-size:10px">${esc(card.m1.tx)}</small>` : ''}</span>
+              <b style="flex:0 0 auto">${card.m1.d}</b>
+            </div>
+            ${card.m2 ? `<div class="ptcg-mv">
+              <span style="min-width:0"><b>${esc(card.m2.n)}</b> <small style="opacity:.85">(${energyPips(card, card.m2.c)})</small>${card.m2.tx ? `<small style="display:block;opacity:.82;font-size:10px">${esc(card.m2.tx)}</small>` : ''}</span>
+              <b style="flex:0 0 auto">${card.m2.d}</b>
+            </div>` : ''}
+          `}
+        </div>
+        ${!isTr ? `<div class="ptcg-meta">
+          <span>${t.sym} ${esc(card.type)}</span>
+          <span>Weak ${esc(t.weak)} +20 · ↺${card.ret}</span>
+        </div>` : ''}
         ${opts.footer || ''}
       </div>`;
   }
@@ -646,45 +656,59 @@
       const canM1 = !B.winner && B.turn === 'player' && pl && pl.energy >= pl.card.m1.c;
       const canM2 = !B.winner && B.turn === 'player' && pl && pl.card.m2 && pl.energy >= pl.card.m2.c;
       const hasGardevoir = [B.p.active, ...B.p.bench].some(u => u && u.card.name === 'Gardevoir');
+      const orbs = (n, col) => `<span style="color:${col}">${[0, 1, 2].map(i => `<i class="ptcg-orb${i < n ? ' on' : ''}"></i>`).join('')}</span>`;
+      const handAction = c => {
+        if (c.type === 'Trainer') {
+          if (c.stage === 'Supporter' && (B.supporterUsed || B.ai.active?.card.name === 'Gengar ex')) return '';
+          return 'Use';
+        }
+        if (c.stage === 'Basic') return B.p.bench.length < 3 ? 'Play' : '';
+        return [B.p.active, ...B.p.bench].some(u => u && u.card.name === c.from) ? 'Evolve!' : '';
+      };
       bodyHTML = `
         <section class="card" style="padding:14px;display:grid;gap:12px">
           <div class="row" style="justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
-            <div style="font-size:13px;font-weight:700">Turn ${B.turnNum} · Your Points: <span style="color:var(--ok)">${B.pPrizes}/3</span> · AI Points: <span style="color:var(--no)">${B.aiPrizes}/3</span> · Deck: ${B.p.deck.length}</div>
-            <button type="button" class="btn alt" id="tcg-new-battle" style="min-height:32px;padding:4px 11px;font-size:12px">New Match</button>
+            <div class="row" style="gap:12px;align-items:center;font-size:12.5px;font-weight:700;flex-wrap:wrap">
+              <span>Turn ${B.turnNum}</span>
+              <span>You ${orbs(B.pPrizes, '#4ade80')}</span>
+              <span>AI ${orbs(B.aiPrizes, '#f87171')}</span>
+              <span class="mut">Deck: ${B.p.deck.length}</span>
+            </div>
+            <button type="button" class="btn alt" id="tcg-new-battle" style="min-height:30px;padding:3px 11px;font-size:12px">New Match</button>
           </div>
-          <div style="padding:9px 12px;border-radius:11px;background:color-mix(in srgb,var(--co) 12%,var(--bg));border:1px solid var(--line);font-size:13px;font-weight:600">${esc(B.log)}</div>
+          <div class="ptcg-pop" style="padding:9px 12px;border-radius:11px;background:color-mix(in srgb,var(--co) 13%,var(--bg));border:1px solid color-mix(in srgb,var(--co) 38%,var(--line));font-size:13px;font-weight:600">${esc(B.log)}</div>
 
-          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px;align-items:start">
-            <div style="display:grid;gap:8px">
-              <p class="lbl" style="margin:0">Your Active Spot</p>
-              ${pl ? cardHTML(pl.card, { hp: pl.hp, energy: pl.energy, status: pl.status, hit: B.hitTarget === 'player' }) : '<div class="mut">No Active card</div>'}
-              <p class="mut" style="margin:2px 0 0;font-size:11.5px">Your Bench (${B.p.bench.length}/3 — tap to Attach Energy or Retreat):</p>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px;align-items:stretch">
+            <div style="display:flex;flex-direction:column;gap:8px">
+              <p class="lbl" style="margin:0">Your Active</p>
+              <div style="flex:1">${pl ? cardHTML(pl.card, { hp: pl.hp, energy: pl.energy, status: pl.status, hit: B.hitTarget === 'player' }) : '<div class="mut">No Active card</div>'}</div>
+              <p class="mut" style="margin:2px 0 0;font-size:11.5px">Your Bench (${B.p.bench.length}/3 · tap to ${B.energyLeft > 0 ? 'attach ⚡' : 'retreat'}):</p>
               <div class="ptcg-bench">
                 ${[0, 1, 2].map(i => {
                   const u = B.p.bench[i];
-                  if (!u) return `<div style="border:1px dashed var(--line);border-radius:12px;min-height:76px;display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--mut)">Empty</div>`;
+                  if (!u) return `<div style="border:1px dashed var(--line);border-radius:12px;min-height:78px;display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--mut)">Empty</div>`;
                   const t = TYPES[u.card.type] || TYPES.Fire;
                   return `<button type="button" class="ptcg-mini" data-tcg-bench="${i}" style="background:${t.bg}" title="Tap to attach energy or retreat into Active">
                     ${cardImg(u.card, t.sym)}
-                    <b style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(u.card.name)}</b>
+                    <b style="width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(u.card.name)}</b>
                     <span>${u.hp}HP · ⚡${u.energy}</span>
                   </button>`;
                 }).join('')}
               </div>
             </div>
 
-            <div style="display:grid;gap:8px">
+            <div style="display:flex;flex-direction:column;gap:8px">
               <p class="lbl" style="margin:0">Opponent Active</p>
-              ${ai ? cardHTML(ai.card, { hp: ai.hp, energy: ai.energy, status: ai.status, hit: B.hitTarget === 'ai' }) : '<div class="mut">Knocked Out!</div>'}
+              <div style="flex:1">${ai ? cardHTML(ai.card, { hp: ai.hp, energy: ai.energy, status: ai.status, hit: B.hitTarget === 'ai' }) : '<div class="mut">Knocked Out!</div>'}</div>
               <p class="mut" style="margin:2px 0 0;font-size:11.5px">Opponent Bench (${B.ai.bench.length}/3):</p>
               <div class="ptcg-bench">
                 ${[0, 1, 2].map(i => {
                   const u = B.ai.bench[i];
-                  if (!u) return `<div style="border:1px dashed var(--line);border-radius:12px;min-height:76px;display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--mut)">Empty</div>`;
+                  if (!u) return `<div style="border:1px dashed var(--line);border-radius:12px;min-height:78px;display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--mut)">Empty</div>`;
                   const t = TYPES[u.card.type] || TYPES.Fire;
                   return `<div class="ptcg-mini" style="background:${t.bg};cursor:default">
                     ${cardImg(u.card, t.sym)}
-                    <b style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(u.card.name)}</b>
+                    <b style="width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(u.card.name)}</b>
                     <span>${u.hp}HP · ⚡${u.energy}</span>
                   </div>`;
                 }).join('')}
@@ -697,24 +721,28 @@
               <button type="button" class="btn" id="tcg-new-battle">Play Again</button>
             </div>
           ` : `
-            <div style="display:grid;gap:10px;padding-top:6px;border-top:1px solid var(--line)">
-              <div class="row" style="gap:8px;flex-wrap:wrap">
-                <button type="button" class="btn alt" id="tcg-attach"${B.energyLeft <= 0 || B.turn !== 'player' ? ' disabled' : ''}>⚡ Attach Energy to Active (${B.energyLeft})</button>
+            <div style="display:grid;gap:10px;padding-top:8px;border-top:1px solid var(--line)">
+              <div class="row" style="gap:8px;flex-wrap:wrap;align-items:center">
+                <button type="button" class="btn alt" id="tcg-attach"${B.energyLeft <= 0 || B.turn !== 'player' ? ' disabled' : ''}>⚡ Attach Energy (${B.energyLeft})</button>
                 ${hasGardevoir ? `<button type="button" class="btn alt" id="tcg-psy"${B.psyUsed || B.turn !== 'player' ? ' disabled' : ''}>🔮 Psy Shadow (+1⚡)</button>` : ''}
-                ${pl ? `<button type="button" class="btn" id="tcg-atk-1"${canM1 ? '' : ' disabled'}>${esc(pl.card.m1.n)} (${pl.card.m1.d}${pl.card.m1.fx ? '*' : ''} · ${pl.card.m1.c}⚡)</button>` : ''}
-                ${pl && pl.card.m2 ? `<button type="button" class="btn" id="tcg-atk-2"${canM2 ? '' : ' disabled'}>${esc(pl.card.m2.n)} (${pl.card.m2.d}${pl.card.m2.fx ? '*' : ''} · ${pl.card.m2.c}⚡)</button>` : ''}
-                <button type="button" class="btn alt" id="tcg-end-turn"${B.turn !== 'player' ? ' disabled' : ''}>End Turn</button>
+                ${pl ? `<button type="button" class="btn" id="tcg-atk-1"${canM1 ? '' : ' disabled'}>${esc(pl.card.m1.n)} · ${pl.card.m1.d}${pl.card.m1.fx ? '*' : ''} (${pl.card.m1.c}⚡)</button>` : ''}
+                ${pl && pl.card.m2 ? `<button type="button" class="btn" id="tcg-atk-2"${canM2 ? '' : ' disabled'}>${esc(pl.card.m2.n)} · ${pl.card.m2.d}${pl.card.m2.fx ? '*' : ''} (${pl.card.m2.c}⚡)</button>` : ''}
+                <button type="button" class="btn alt" id="tcg-end-turn" style="margin-left:auto"${B.turn !== 'player' ? ' disabled' : ''}>End Turn</button>
               </div>
               <div>
-                <p class="mut" style="margin:0 0 5px;font-size:12px">Your Hand (${B.p.hand.length}) — tap to play Basic to Bench, Evolve, or use Trainer:</p>
+                <p class="mut" style="margin:0 0 6px;font-size:12px">Your Hand (${B.p.hand.length}) — glowing gold cards are ready to play:</p>
                 <div class="ptcg-hand">
                   ${B.p.hand.length ? B.p.hand.map((c, idx) => {
                     const t = TYPES[c.type] || TYPES.Trainer;
-                    return `<button type="button" class="ptcg-hand-card" data-tcg-hand="${idx}" style="background:${t.bg}">
-                      <span style="font-size:9.5px;opacity:.85">${esc(c.stage)}${c.from ? ` (${esc(c.from)})` : ''}</span>
+                    const act = B.turn === 'player' ? handAction(c) : '';
+                    return `<button type="button" class="ptcg-hand-card${act ? ' playable' : ''}" data-tcg-hand="${idx}" style="background:${t.bg}">
+                      <div class="row" style="justify-content:space-between;align-items:center;gap:4px;flex-wrap:nowrap">
+                        <span style="font-size:9px;opacity:.88;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(c.stage)}</span>
+                        ${act ? `<span style="font-size:9px;font-weight:800;padding:1px 6px;border-radius:999px;background:#fde047;color:#1e1428">${act}</span>` : ''}
+                      </div>
                       ${cardImg(c, t.sym)}
                       <b style="font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(c.name)}</b>
-                      <span style="font-size:10.5px;opacity:.9">${c.type === 'Trainer' ? esc(c.tx) : `${c.hp} HP · ${c.m1.d} dmg`}</span>
+                      <span style="font-size:10px;opacity:.9;margin-top:auto">${c.type === 'Trainer' ? esc(c.tx) : `${c.hp} HP · ${c.m1.d} dmg`}</span>
                     </button>`;
                   }).join('') : '<span class="mut" style="font-size:12px">Hand empty</span>'}
                 </div>
