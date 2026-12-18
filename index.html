@@ -35701,6 +35701,7 @@ function fbCopy(){
 const OPEN_VIEWS=['fun','games','chess','guess','arcade','help'];
 function signedOutVisitor(){try{return !!GATE&&(!SY.user||SY.user.isAnonymous)&&!GUEST}catch(e){return false}}
 let LAST_NAV_VIA_SIDEBAR=false,PREV_VIEW_FOR_BACK='';
+const PAGE_TRAIL=[];let PAGE_CUR='',PAGE_RESTORING=false;
 function ensureContextualBackBtn(){
   if(document.body.classList.contains('from-sidebar')||!PAGE_TRAIL.length)return;
   if(app.querySelector('.backbtn:not([data-rev])'))return;
@@ -36641,7 +36642,6 @@ function openNavPage(page){
 }
 new MutationObserver(updateAppView).observe(app,{childList:true});updateAppView();
 /* Page trail: header back arrows return to the page you were actually on before */
-const PAGE_TRAIL=[];let PAGE_CUR='',PAGE_RESTORING=false;
 for(const name of ['home','overviewPage','projects','filesPage','funOverviewPage','entertainmentPage','funFolderPage','gamesPage','animeHubPage','mangaPage','animeWatchPage','chessPage','mrtPage','guitarPage','friendsPage','leaderboard','settings','profile','helpPage','trackerPage','timetablePage','notePage']){
   const orig=window[name];if(typeof orig!=='function')continue;
   window[name]=function(...args){
