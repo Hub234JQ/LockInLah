@@ -27842,7 +27842,7 @@ function obsMd(raw){
     if(n.type==='html')return n.html;
     const hasBody=n.children.length>0;
     const fold=hasBody?'<button type="button" class="obs-fold" data-obs-hfold aria-label="Toggle section">▾</button>':'';
-    const folded=hasBody&&headCount>=2?' folded':'';
+    const folded=hasBody&&headCount>=2&&n.lv>=2?' folded':'';
     return `<section class="obs-sec${folded}"><div class="obs-sec-head">${fold}<h${n.lv} data-obs-edit-line="${n.lineIdx}" data-obs-edit-kind="head" title="Click to edit">${obsMdInline(n.text)}${hasBody?'<span class="obs-dots">…</span>':''}</h${n.lv}></div>${hasBody?`<div class="obs-sec-body">${renderSec(n.children)}</div>`:''}</section>`;
   }).join('');
   return renderSec(rootSec.children);
