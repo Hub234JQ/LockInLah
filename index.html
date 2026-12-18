@@ -1915,6 +1915,8 @@ body.chat-open #menufab:not(.open){z-index:40}
   #music-panel:not(.music-pinned) [data-music-minimize]{display:none}
   .ytm-list,#music-search-results .music-queue{max-height:none}
 }
+.aw-page-title{margin:0 0 12px;font-size:clamp(24px,4vw,34px);line-height:1.2}
+.aw-shell>.aw-page-title{margin-bottom:0}
 .aw-tabs-bar{position:sticky;top:0;z-index:15;display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;padding:8px 0;margin:-4px 0 2px;background:var(--bg);border-bottom:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
 .aw-tabs{display:flex;flex-wrap:wrap;margin:0}
 .aw-tabs-search{display:flex;align-items:center;gap:6px;margin-inline-start:auto;flex:1 1 240px;max-width:380px;min-width:0}
@@ -20408,6 +20410,7 @@ function animeWatchPage(){
     body=awAnimeLibraryHTML(lib);
   }
   app.innerHTML=`<div class="aw-shell">
+    <h2 class="aw-page-title">Anime Watch</h2>
     <div class="aw-tabs-bar"><div class="set-tabs aw-tabs" role="tablist" aria-label="Anime Watch">${tabs.map(([k,l])=>`<button type="button" class="chip${AW.tab===k?' on':''}" role="tab" aria-selected="${AW.tab===k}" data-a="aw-tab" data-v="${k}">${l}</button>`).join('')}</div>${AW.tab==='catalog'?`<div class="aw-tabs-search"><input id="aw-fa-q" type="search" maxlength="80" placeholder="Search anime…" value="${esc(AW.faQ||'')}" aria-label="Search anime"><button type="button" class="btn" data-a="aw-fa-search"${(AW.faView==='movies'?AW.movieBusy:AW.faBusy)?' disabled':''}>Search</button></div>`:''}</div>
     ${body}
   </div>`;
@@ -24464,6 +24467,7 @@ function smartWatchPage(){
   const playing=run?.bonusOwner===owner;
   const canWatch=!!AW.videoInput;
   if(SWF_TAB==='watch'&&!canWatch)SWF_TAB='link';
+  const title='<h2 class="aw-page-title">Smart Watch Folder</h2>';
   const tabs=playing?'':`<div class="set-tabs aw-tabs" role="tablist" aria-label="Smart Watch Folder">${[['link','Browse'],...(canWatch?[['watch','Watch']]:[]),['library','Library'],['folder','Folder'],['downloads','Settings']].map(([k,l])=>`<button type="button" class="chip${SWF_TAB===k?' on':''}" role="tab" aria-selected="${SWF_TAB===k}" data-a="swf-tab" data-v="${k}">${l}</button>`).join('')}</div>${SWF_TAB==='link'?'':'<div class="gap"></div>'}`;
   if(!playing&&SWF_TAB==='link'){
     const source=AW.browseSource||=AW_BROWSE_SOURCES[0][0];
@@ -24471,7 +24475,7 @@ function smartWatchPage(){
     const searchForm=eporner?'aw-eporner-search':'aw-hc-search';
     const query=eporner?.query??AW.hentaiCityQuery??'';
     app.innerHTML=`<div class="aw-shell">
-      <div class="aw-tabs-bar">${tabs}<div class="aw-tabs-search">
+      ${title}<div class="aw-tabs-bar">${tabs}<div class="aw-tabs-search">
         <input type="search" name="query" maxlength="100" form="${searchForm}" value="${esc(query)}" placeholder="Search videos…" aria-label="Search by title">
         <button type="submit" class="btn" form="${searchForm}">Search</button>
       </div></div>
@@ -24518,7 +24522,7 @@ function smartWatchPage(){
     awRememberWatch();
     const epornerWatch=AW.videoInput.startsWith(AW_EPORNER)?awOfficialEmbed(awWebUrl(AW.videoInput))?.watch:'';
     const downloadSource=epornerWatch?'':awDownloadUrl(AW.providerWatch||AW.videoInput);
-    app.innerHTML=`${tabs}<div class="aw-shell">
+    app.innerHTML=`${title}${tabs}<div class="aw-shell">
       <section class="zone aw-watch-stage">
         ${awPlaybackStatusHTML()}${awWatchIsLoading()&&!AW.streamUrl?awWatchLoadingHTML(true):awPlayerHTML()}
         ${AW.streamMode==='embed'&&awBrowseSelection()?.title?`<h3 class="aw-watch-title">${esc(awBrowseSelection().title)}</h3>`:''}
@@ -24547,32 +24551,32 @@ function smartWatchPage(){
     return;
   }
   if(!playing&&SWF_TAB==='library'){
-    app.innerHTML=`${tabs}${awFavoriteLibraryHTML(awFavorites(owner))}`;
+    app.innerHTML=`${title}${tabs}${awFavoriteLibraryHTML(awFavorites(owner))}`;
     awBindFavoriteLibrary();
     if(AW.smartLibraryTab!=='history')void awFillFavoriteImages();
     return;
   }
   if(!playing&&SWF_TAB==='downloads'){
-    app.innerHTML=`${tabs}<div class="aw-shell aw-settings-grid">${sourceLabelSettingsHTML("watch",owner,AW_BROWSE_SOURCES)}${awDownloaderSettingsHTML()}</div>`;
+    app.innerHTML=`${title}${tabs}<div class="aw-shell aw-settings-grid">${sourceLabelSettingsHTML("watch",owner,AW_BROWSE_SOURCES)}${awDownloaderSettingsHTML()}</div>`;
     awBindHostedSettings(document.getElementById('aw-downloader-settings'),()=>{});
     return;
   }
   const folderTabs=!playing&&!pending?`<div class="set-tabs" role="tablist" aria-label="Folder sections">${[['choose','Choose videos'],['saved','Saved compilations']].map(([key,label])=>
     `<button type="button" class="chip${key===awFolderTab?' on':''}" role="tab" aria-selected="${key===awFolderTab}" data-a="swf-folder-tab" data-v="${key}">${label}</button>`).join('')}</div><div class="gap"></div>`:'';
   if(!playing&&!pending&&awFolderTab==='choose'&&watchLive&&!watchLive.host){
-    app.innerHTML=`${tabs}${folderTabs}<div id="aw-live-watch-inline"></div>`;
+    app.innerHTML=`${title}${tabs}${folderTabs}<div id="aw-live-watch-inline"></div>`;
     document.getElementById('aw-live-watch-inline').append(watchLive.dialog);
     return;
   }
   if(!playing&&!pending&&awFolderTab==='saved'){
-    app.innerHTML=`${tabs}${folderTabs}<section class="zone" id="aw-saved-compilations"></section>`;
+    app.innerHTML=`${title}${tabs}${folderTabs}<section class="zone" id="aw-saved-compilations"></section>`;
     awRenderSavedCompilations(owner);
     return;
   }
   const body=playing?watchPlayerHTML(run):pending
     ?'<div class="row"><p class="mut" role="status">Checking selected videos…</p><button class="chip" data-a="restricted-anime-cancel">Cancel</button></div>'
     :bonusQuizSetup();
-  app.innerHTML=`${tabs}${folderTabs}<section class="zone">${body}<p class="mut" role="status">${esc(error)}</p></section>`;
+  app.innerHTML=`${title}${tabs}${folderTabs}<section class="zone">${body}<p class="mut" role="status">${esc(error)}</p></section>`;
   bonusPlayer=app.querySelector('#bonus-player');
   if(bonusPlayer)playWatchPlaylist(run);
   renderBonusExport();
@@ -24820,7 +24824,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=201; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=202; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-18-v4.4';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
