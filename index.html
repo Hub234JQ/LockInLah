@@ -806,7 +806,7 @@ body:has(.mic-remote-shell) #app-nav{display:none!important}
 .own-txt{display:grid;flex:1;min-width:0;line-height:1.3}.own-txt b{font-size:14.5px}.own-txt .mut{font-size:12.5px}.own-txt small{font-size:11px;opacity:.6;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .own-go{opacity:.45;font-size:13px}.own-row:hover .own-go{opacity:1}.own-copy{flex:0 0 auto;background:none;border:0;color:var(--mut);cursor:pointer;font-size:15px;padding:6px 8px;margin-right:2px;border-radius:8px;opacity:0}.own-row:hover .own-copy,.own-copy:focus-visible{opacity:1}.own-copy:hover{color:var(--fg);background:color-mix(in srgb,var(--fg) 10%,transparent)}
 @media(hover:none){.own-copy{opacity:.7}}.own-none{margin-top:10px}
-.help-tabs{display:inline-flex;align-items:center;gap:6px;margin:4px 0 14px;max-width:100%;padding:4px;border:1px solid var(--line);border-radius:14px;background:var(--bg)}.help-tabs .chip{justify-content:center;border-color:transparent;white-space:nowrap;padding-inline:14px;flex:0 0 auto}@media(max-width:560px){.help-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%}.help-tabs .chip{padding-inline:6px}}.help-q{width:100%;margin:0 0 12px;padding:11px 14px;border-radius:12px}.help-list{display:grid;gap:10px}
+.help-tabs{display:inline-flex;align-items:center;gap:6px;margin:4px 0 14px;max-width:100%;padding:4px;border:1px solid var(--line);border-radius:14px;background:var(--bg)}.help-tabs .chip{justify-content:center;border-color:transparent;white-space:nowrap;padding-inline:14px;flex:0 0 auto}@media(max-width:560px){.help-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}.help-tabs .chip{padding-inline:6px}}.help-q{width:100%;margin:0 0 12px;padding:11px 14px;border-radius:12px}.help-list{display:grid;gap:10px}
 .help-sec summary{cursor:pointer;font-weight:700;font-size:17px;display:flex;align-items:center;gap:10px;list-style:none}.help-sec summary::-webkit-details-marker{display:none}.help-sec summary::after{content:'+';margin-left:auto;color:var(--mut);font-weight:400;font-size:20px}.help-sec[open] summary::after{content:'–'}
 .help-ic{width:32px;height:32px;border-radius:9px;display:grid;place-items:center;background:var(--bg);font-size:17px;flex:none}
 .help-sec ol{margin:12px 0 0;padding-left:22px;display:grid;gap:8px;line-height:1.5}
@@ -24137,7 +24137,7 @@ function smartWatchPage(){
     const eporner=awEpornerCatalogs[source];
     const searchForm=eporner?'aw-eporner-search':'aw-hc-search';
     const query=eporner?.query??AW.hentaiCityQuery??'';
-    app.innerHTML=`<div class="dashboard-head"><h2>Smart Watch Folder</h2></div><div class="aw-shell">
+    app.innerHTML=`<div class="aw-shell">
       <div class="aw-tabs-bar">${tabs}<div class="aw-tabs-search">
         <input type="search" name="query" maxlength="100" form="${searchForm}" value="${esc(query)}" placeholder="Search videos…" aria-label="Search by title">
         <button type="submit" class="btn" form="${searchForm}">Search</button>
@@ -24185,7 +24185,7 @@ function smartWatchPage(){
     awRememberWatch();
     const epornerWatch=AW.videoInput.startsWith(AW_EPORNER)?awOfficialEmbed(awWebUrl(AW.videoInput))?.watch:'';
     const downloadSource=epornerWatch?'':awDownloadUrl(AW.providerWatch||AW.videoInput);
-    app.innerHTML=`<div class="dashboard-head"><h2>Smart Watch Folder</h2></div>${tabs}<div class="aw-shell">
+    app.innerHTML=`${tabs}<div class="aw-shell">
       <section class="zone aw-watch-stage">
         ${awPlaybackStatusHTML()}${awWatchIsLoading()&&!AW.streamUrl?awWatchLoadingHTML(true):awPlayerHTML()}
         ${AW.streamMode==='embed'&&awBrowseSelection()?.title?`<h3 class="aw-watch-title">${esc(awBrowseSelection().title)}</h3>`:''}
@@ -24214,32 +24214,32 @@ function smartWatchPage(){
     return;
   }
   if(!playing&&SWF_TAB==='library'){
-    app.innerHTML=`<div class="dashboard-head"><h2>Smart Watch Folder</h2></div>${tabs}${awFavoriteLibraryHTML(awFavorites(owner))}`;
+    app.innerHTML=`${tabs}${awFavoriteLibraryHTML(awFavorites(owner))}`;
     awBindFavoriteLibrary();
     if(AW.smartLibraryTab!=='history')void awFillFavoriteImages();
     return;
   }
   if(!playing&&SWF_TAB==='downloads'){
-    app.innerHTML=`<div class="dashboard-head"><h2>Smart Watch Folder</h2></div>${tabs}<div class="aw-shell aw-settings-grid">${sourceLabelSettingsHTML("watch",owner,AW_BROWSE_SOURCES)}${awDownloaderSettingsHTML()}</div>`;
+    app.innerHTML=`${tabs}<div class="aw-shell aw-settings-grid">${sourceLabelSettingsHTML("watch",owner,AW_BROWSE_SOURCES)}${awDownloaderSettingsHTML()}</div>`;
     awBindHostedSettings(document.getElementById('aw-downloader-settings'),()=>{});
     return;
   }
   const folderTabs=!playing&&!pending?`<div class="set-tabs" role="tablist" aria-label="Folder sections">${[['choose','Choose videos'],['saved','Saved compilations']].map(([key,label])=>
     `<button type="button" class="chip${key===awFolderTab?' on':''}" role="tab" aria-selected="${key===awFolderTab}" data-a="swf-folder-tab" data-v="${key}">${label}</button>`).join('')}</div><div class="gap"></div>`:'';
   if(!playing&&!pending&&awFolderTab==='choose'&&watchLive&&!watchLive.host){
-    app.innerHTML=`<div class="dashboard-head"><h2>Smart Watch Folder</h2></div>${tabs}${folderTabs}<div id="aw-live-watch-inline"></div>`;
+    app.innerHTML=`${tabs}${folderTabs}<div id="aw-live-watch-inline"></div>`;
     document.getElementById('aw-live-watch-inline').append(watchLive.dialog);
     return;
   }
   if(!playing&&!pending&&awFolderTab==='saved'){
-    app.innerHTML=`<div class="dashboard-head"><h2>Smart Watch Folder</h2></div>${tabs}${folderTabs}<section class="zone" id="aw-saved-compilations"></section>`;
+    app.innerHTML=`${tabs}${folderTabs}<section class="zone" id="aw-saved-compilations"></section>`;
     awRenderSavedCompilations(owner);
     return;
   }
   const body=playing?watchPlayerHTML(run):pending
     ?'<div class="row"><p class="mut" role="status">Checking selected videos…</p><button class="chip" data-a="restricted-anime-cancel">Cancel</button></div>'
     :bonusQuizSetup();
-  app.innerHTML=`<div class="dashboard-head"><h2>Smart Watch Folder</h2></div>${tabs}${folderTabs}<section class="zone">${body}<p class="mut" role="status">${esc(error)}</p></section>`;
+  app.innerHTML=`${tabs}${folderTabs}<section class="zone">${body}<p class="mut" role="status">${esc(error)}</p></section>`;
   bonusPlayer=app.querySelector('#bonus-player');
   if(bonusPlayer)playWatchPlaylist(run);
   renderBonusExport();
@@ -35209,22 +35209,23 @@ function helpDot(){const b=document.querySelector('#app-nav [data-page="help"]')
 let HELP_TAB='guide',HELP_VER_PAGE=0,HELP_SEC_OPEN={feat:true,ver:true};
 function helpPage(tab){
   if(VIEW!=='help')FB.from=VIEW;
-  if(tab)HELP_TAB=tab;VIEW='help';RV=null;
-  if(HELP_TAB==='new'){ls.set('amlq-seen-ver',APP_VER)}
+  if(tab)HELP_TAB=tab==='new'?'guide':tab;
+  if(HELP_TAB==='new')HELP_TAB='guide';
+  VIEW='help';RV=null;
+  if(HELP_TAB==='guide'){ls.set('amlq-seen-ver',APP_VER)}
   const isAdm=!!(ISADMIN||(typeof bonusQuizOwner==='function'&&bonusQuizOwner()));
   const visFeats=buildLiveAppFeatures(isAdm);
   const perPage=5,totalPages=Math.max(1,Math.ceil(CHANGES.length/perPage));
   HELP_VER_PAGE=Math.max(0,Math.min(HELP_VER_PAGE,totalPages-1));
   const pageStart=HELP_VER_PAGE*perPage,pageEnd=pageStart+perPage;
-  const tabs=[['guide','📖 Guide'],['new',`✨ App features${helpSeen()?'':' <span class="help-new">new</span>'}`],['fb','💬 Feedback']];
+  const tabs=[['guide',`📖 Guide & Features${helpSeen()?'':' <span class="help-new">new</span>'}`],['fb','💬 Feedback']];
   const verCard=(c,i,hidden)=>`<details class="zone help-sec help-ver" data-vidx="${i}"${i===0?' open':''}${hidden?' hidden':''}><summary class="help-vh"><b>Version ${esc(c.v)}</b>${i===0?'<span class="help-new">latest</span>':''}<span class="mut">${esc(c.d)}</span></summary><ul>${c.items.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></details>`;
   app.innerHTML=`<div class="dashboard-head"><div><h2>Help</h2><p class="mut">Version ${APP_VER} · guide, available features and what changed</p></div></div>
   <div class="help-tabs" role="tablist">${tabs.map(([k,l])=>`<button role="tab" class="chip${HELP_TAB===k?' on':''}" aria-selected="${HELP_TAB===k}" data-a="help-tab" data-v="${k}">${l}</button>`).join('')}</div>
-  ${HELP_TAB==='fb'?fbHTML():HELP_TAB==='guide'?`<input id="help-q" class="help-q" type="search" placeholder="Search the guide, e.g. timer, obsidian, mrt, guitar" aria-label="Search the guide" autocomplete="off"><p id="help-none" class="mut" hidden>Nothing found. Try another word, or send it as Feedback.</p><div class="help-list">${HELP_GUIDE.map(([icon,title,steps],i)=>`<details class="zone help-sec"${i===0?' open':''}><summary><span class="help-ic" aria-hidden="true">${icon}</span>${title}</summary><ol>${steps.map(s=>`<li>${s}</li>`).join('')}</ol></details>`).join('')}</div>`
-  :`<input id="help-q" class="help-q" type="search" placeholder="Search app features or any version…" aria-label="Search app features" autocomplete="off"><p id="help-none" class="mut" hidden>Nothing found. Try another word.</p>
+  ${HELP_TAB==='fb'?fbHTML():`<input id="help-q" class="help-q" type="search" placeholder="Search guide, features, or any version…" aria-label="Search guide and features" autocomplete="off"><p id="help-none" class="mut" hidden>Nothing found. Try another word, or send it as Feedback.</p>
   <section class="help-grp${HELP_SEC_OPEN.feat?'':' collapsed'}" data-hgrp="feat">
     <div class="help-grp-hd" data-htog="feat">
-      <b><span class="help-grp-chev">▾</span> Available in LockInLah <span class="tag">${visFeats.length}</span>${isAdm?' <span class="help-new">Admin view</span>':''}</b>
+      <b><span class="help-grp-chev">▾</span> Guide &amp; Available Features <span class="tag">${visFeats.length}</span>${isAdm?' <span class="help-new">Admin view</span>':''}</b>
       <div class="help-acts" style="margin:0" onclick="event.stopPropagation()"><button class="chip" data-a="help-all" data-v="1" style="min-height:28px;padding:2px 10px;font-size:12px">Open all</button><button class="chip" data-a="help-all" data-v="0" style="min-height:28px;padding:2px 10px;font-size:12px">Close all</button></div>
     </div>
     <div class="help-grp-body">
