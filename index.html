@@ -6320,7 +6320,7 @@ function ansUI(){
   box.querySelector('#ansown').addEventListener('input',e=>ls.set(ANSKEY,{own:e.target.value}));
 }
 /* what the AI knows about the website itself, so it can answer "how do I…" about any page */
-const VIEW_NAME={story:'AI Story',friends:'Friends',settings:'Settings','watch-folder':'Smart Watch Folder',signin:'Sign in',overview:'Project overview',timetable:'All Timetables','ov-detail':'Event details',home:'Quiz setup',quiz:'Quiz (answering questions)',tracker:'Tracker',games:'Games',manga:'Manga',profile:'Profile',help:'Help',projects:'Projects',admin:'Admin',chess:'Chess',edit:'Edit project'};
+const VIEW_NAME={story:'AI Story',friends:'Friends',settings:'Settings','watch-folder':'Smart Watch Folder',signin:'Sign in',overview:'Project overview',timetable:'All Timetables','ov-detail':'Event details',home:'Quiz setup',quiz:'Quiz (answering questions)',tracker:'Tracker',games:'Games',manga:'Manga',profile:'Profile',help:'Help',projects:'Projects',admin:'Admin',chess:'Chess',chess3d:'3D Chess',guitar:'Guitar & Chords',mrt:'SG MRT Map',edit:'Edit project'};
 function stripHtml(s){let out=String(s||''),prev;do{prev=out;out=out.replace(/<[^>]*>/g,'')}while(out!==prev);return out.replace(/[<>]/g,'').replace(/&amp;/g,'&').trim()}
 function mgHostIs(u,suffix){try{const h=new URL(String(u||'')).hostname.toLowerCase();return h===suffix||h.endsWith('.'+suffix)}catch{return false}}
 function safeMediaUrl(u){try{const s=String(u||'').trim();if(!s)return '';if(/^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+/=]+$/i.test(s))return s;const p=new URL(s,location.href);return ['https:','http:','blob:'].includes(p.protocol)?p.href:''}catch{return ''}}
@@ -11854,9 +11854,9 @@ function rhHTML(){
     </details>
   </section>`;
 }
-const GAMES=[{a:'anime-hub',icon:'tv',name:'Anime',desc:'Anime quiz, music and watch.'},{a:'chess',icon:'pawn',name:'Chess',desc:'Solo, local or online.'}];
+const GAMES=[{a:'anime-hub',icon:'tv',name:'Anime',desc:'Anime quiz, music and watch.'},{a:'chess',icon:'pawn',name:'Chess',desc:'Solo, local or online.'},{a:'chess3d',icon:'chess',name:'3D Chess',desc:'3-level vertical & 3D camera chess.'},{a:'guitar',icon:'music',name:'Guitar & Chords',desc:'Chord diagrams, playback & mic tuner.'},{a:'mrt',icon:'map',name:'SG MRT Map',desc:'Offline Singapore MRT map & route finder.'}];
 const ANIME_GAME_KEYS=['anime-play','arc-karaoke','arc-rhythm'];
-const GAME_LAST='amlq-last-game',GAME_TINT={'anime-hub':'#f472b6','anime-play':'#f472b6',chess:'#a78bfa',manga:'#38bdf8',puz:'#34d399','arc-karaoke':'#fbbf24','arc-rhythm':'#fb7185'};
+const GAME_LAST='amlq-last-game',GAME_TINT={'anime-hub':'#f472b6','anime-play':'#f472b6',chess:'#a78bfa',chess3d:'#c084fc',guitar:'#f59e0b',mrt:'#10b981',manga:'#38bdf8',puz:'#34d399','arc-karaoke':'#fbbf24','arc-rhythm':'#fb7185'};
 function gameTileHTML(a,icon,name,desc,key=a,last=''){
   const recent=last===key||(key==='anime-hub'&&ANIME_GAME_KEYS.includes(last));
   return `<button type="button" class="gm-tile${recent?' gm-last':''}" data-a="${a}" data-gk="${key}" style="--tc:${GAME_TINT[key]||'var(--co)'}">
@@ -11873,6 +11873,9 @@ function gamesPage(){
     gameTileHTML('anime-play','tv','Anime quiz','Scenes, characters and openings.','anime-play',last),
     gameTileHTML('arc-karaoke','music','K Sing · Anime Music','K Sing with English lyrics, Phone Mic & 4-lane Anime Rhythm.','arc-karaoke',last),
     gameTileHTML('chess','chess','Chess','Solo or two on this device.','chess',last),
+    gameTileHTML('chess3d','chess','3D Chess','3-level vertical & 3D camera chess.','chess3d',last),
+    gameTileHTML('guitar','music','Guitar & Chords','Chord diagrams, playback & mic tuner.','guitar',last),
+    gameTileHTML('mrt','map','SG MRT Map','Offline Singapore MRT map & route finder.','mrt',last),
     gameTileHTML('arc-'+arcPuzLast(),'puzzle','Puzzles','Sudoku, Mines and Block Drop.','puz',last)
   ].join(''):[...GAMES.map(g=>gameTileHTML(g.a,g.icon,g.name,g.desc,g.a,last)),
     gameTileHTML('arc-'+arcPuzLast(),'puzzle','Puzzles','Sudoku, Mines and Block Drop.','puz',last)].join('');
@@ -24288,9 +24291,9 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=194; // Keep in step with the app shell cache in sw.js.
-const APP_UPDATE_ID='2026-12-18-uiux-scroll-music';
-const APP_UPDATE_NOTE='Music search & playlists now sit beside the player, native scrollbars are hidden with a sleek top scroll bar, and auto-updates now pause whenever music or video is playing.';
+const APP_SHELL_VERSION=195; // Keep in step with the app shell cache in sw.js.
+const APP_UPDATE_ID='2026-12-18-p2-mrt-guitar-chess3d';
+const APP_UPDATE_NOTE='Added 3 new offline tools in Games: Singapore MRT Map & Route Finder, Guitar Chords & Mic Tuner, and 3D Chess (3-level vertical & 3D camera).';
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
 const UPD_AUTO_KEY='rq-auto-update-enabled';
 const updAutoOn=()=>ls.get(UPD_AUTO_KEY,false)===true;
@@ -35900,6 +35903,9 @@ function openNavPage(page){
   else if(page==='anime-watch'){animeWatchPage();window.scrollTo(0,0)}
   else if(page==='anime-play'){guessAction('guess-mode',{dataset:{v:'scene'}});window.scrollTo(0,0)}
   else if(page==='chess'){chessPage();window.scrollTo(0,0);chAiTurn()}
+  else if(page==='chess3d'&&typeof chess3dPage==='function'){chess3dPage();window.scrollTo(0,0)}
+  else if(page==='guitar'&&typeof guitarPage==='function'){guitarPage();window.scrollTo(0,0)}
+  else if(page==='mrt'&&typeof mrtPage==='function'){mrtPage();window.scrollTo(0,0)}
   else if(page==='puzzles'){arcOpen(arcPuzLast())}
   else if(page==='karaoke'){arcOpen('karaoke')}
   else if(page==='rhythm'){arcOpen('rhythm')}
@@ -36088,6 +36094,9 @@ else if(action==='helper-copy-cmd'){navigator.clipboard?.writeText(`"${MUSIC_HEL
   else if(a==='song-tab')openGuessMode('scene','song');
   else if(a==='scene-tab')openGuessMode('scene','scene');
   else if(a==='friends'||a.startsWith('fr-')){friendsAction(a,b)}
+  else if(a==='mrt'){if(typeof mrtPage==='function'){mrtPage();window.scrollTo(0,0)}}
+  else if(a==='guitar'){if(typeof guitarPage==='function'){guitarPage();window.scrollTo(0,0)}}
+  else if(a==='chess3d'){if(typeof chess3dPage==='function'){chess3dPage();window.scrollTo(0,0)}}
   else if(a==='games'||a==='chess'||a.startsWith('ch-')){chessAction(a,b)}
   else if(a==='tracker-open'){trackerPage();window.scrollTo(0,0)}
   else if(a==='timetable-open'){if(VIEW==='overview'&&OV.allProjs)TT.proj='all';timetablePage();window.scrollTo(0,0)}
@@ -39494,5 +39503,8 @@ if(!GATE)enterApp();
       <p>For a privacy question or help deleting remaining data, sign in and use <strong>Help → Feedback</strong>. If you cannot sign in, use the <a href="https://github.com/Hub234JQ/LockInLah/issues">public GitHub issue tracker</a> to ask how to contact the maintainer privately. Keep personal information, API keys and student records out of public issues.</p>
     </article>
 </template>
+<script src="./js/sg-mrt.js?v=1" defer></script>
+<script src="./js/guitar-chords.js?v=1" defer></script>
+<script src="./js/chess-3d.js?v=1" defer></script>
 </body>
 </html>
