@@ -15,9 +15,17 @@
     return new Date(utc + 8 * 3600000);
   }
   const pad2 = n => String(n).padStart(2, '0');
+  let use12h = false;
+  try { use12h = localStorage.getItem('amlq-mrt-12h') === '1'; } catch {}
   function fmtHM(h, m) {
     const hh = ((h % 24) + 24) % 24;
-    return `${pad2(hh)}:${pad2(m % 60)}`;
+    const mm = pad2(m % 60);
+    if (use12h) {
+      const ap = hh >= 12 ? 'PM' : 'AM';
+      const h12 = hh % 12 || 12;
+      return `${h12}:${mm} ${ap}`;
+    }
+    return `${pad2(hh)}:${mm}`;
   }
   function lineSchedule(lineKey, sgt) {
     const ln = LINES[lineKey];
@@ -361,7 +369,7 @@
     }
 
     const sgt = getSGT();
-    const sgtStr = `${pad2(sgt.getHours())}:${pad2(sgt.getMinutes())} SGT`;
+    const sgtStr = `${fmtHM(sgt.getHours(), sgt.getMinutes())} SGT`;
     const activeLineForBanner = route?.legs?.[0]?.line || STATE.filterLine || 'NSL';
     const bannerSch = lineSchedule(activeLineForBanner, sgt);
 
@@ -391,7 +399,7 @@
           <div><h2 style="margin:0">Singapore MRT Map</h2><p class="mut" style="margin:0;font-size:12px">Real SG MRT network · 6 lines · Offline route &amp; train timings</p></div>
         </div>
         <div class="row" style="gap:6px;align-items:center;flex-wrap:wrap">
-          <span class="chip" style="min-height:30px;padding:3px 10px;font-size:12px;cursor:default">🕒 ${sgtStr}</span>
+          <button type="button" class="chip" id="mrt-fmt-toggle" title="Switch between 12-hour and 24-hour clock" style="min-height:30px;padding:3px 10px;font-size:12px">🕒 ${sgtStr} · <b>${use12h ? '12h' : '24h'}</b></button>
           <span class="chip" style="min-height:30px;padding:3px 10px;font-size:12px;cursor:default;border-color:${!bannerSch.operating ? '#ef4444' : bannerSch.nearLast ? '#fbbf24' : '#22c55e'}">${!bannerSch.operating ? '🌙 Service ended · First ~' + bannerSch.firstStr : bannerSch.nearLast ? '⚠️ Last train in ~' + bannerSch.minsToLast + ' min' : (bannerSch.isPeak ? '🚆 Peak · every ~3 min' : '🚆 Running · every ~' + bannerSch.headway + ' min')}</span>
         </div>
       </header>
@@ -473,6 +481,11 @@
     const toSel = root.querySelector('#mrt-to');
     if (fromSel) { fromSel.value = STATE.from || ''; fromSel.onchange = () => { STATE.from = fromSel.value; mrtPage(); }; }
     if (toSel) { toSel.value = STATE.to || ''; toSel.onchange = () => { STATE.to = toSel.value; mrtPage(); }; }
+    root.querySelector('#mrt-fmt-toggle')?.addEventListener('click', () => {
+      use12h = !use12h;
+      try { localStorage.setItem('amlq-mrt-12h', use12h ? '1' : '0'); } catch {}
+      mrtPage();
+    });
     root.querySelector('#mrt-swap')?.addEventListener('click', () => { [STATE.from, STATE.to] = [STATE.to, STATE.from]; mrtPage(); });
     root.querySelector('#mrt-clear-route')?.addEventListener('click', () => { STATE.from = ''; STATE.to = ''; mrtPage(); });
     root.querySelector('#mrt-lbls')?.addEventListener('click', () => { STATE.showAllLabels = !STATE.showAllLabels; mrtPage(); });

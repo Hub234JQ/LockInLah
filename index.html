@@ -25124,7 +25124,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=206; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=207; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-18-v4.5';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -36406,13 +36406,17 @@ function updateNavigation(){
   const eb=document.getElementById('nav-edit-bar');if(eb)eb.hidden=out||mobileNav.matches||!NAV_ED.on;
   const eico=document.getElementById('nav-edit-ico');if(eico)eico.hidden=out||mobileNav.matches;
   const si=nav.querySelector('[data-page="signin"]');if(si)si.hidden=!out;
-  const hasNav=k=>!!nav.querySelector(`.nav-destinations [data-page="${k}"]:not([hidden])`);
-  const subGame=VIEW==='chess'?'chess':['guess','webquiz'].includes(VIEW)?'anime-play':VIEW==='arcade'?(ARC.game==='karaoke'?'karaoke':ARC.game==='rhythm'?'rhythm':'puzzles'):'';
+  const hasNav=k=>!!k&&!!nav.querySelector(`.nav-destinations [data-page="${k}"]:not([hidden])`);
+  const subGame=['chess','chess3d'].includes(VIEW)?'chess':['chess4d','tcg'].includes(VIEW)?VIEW:['guess','webquiz'].includes(VIEW)?'anime-play':VIEW==='arcade'?(ARC.game==='karaoke'?'karaoke':ARC.game==='rhythm'?'rhythm':'puzzles'):'';
   const subProf=['settings','friends','leaderboard','help'].includes(VIEW)?VIEW:'';
-  const page=VIEW==='bonus-quiz'?'watch-folder'
-    :VIEW==='manga'?'manga'
-    :VIEW==='anime-watch'?(hasNav('anime-watch')?'anime-watch':'fun')
-    :['tracker','tracker-locked'].includes(VIEW)?'tracker'
+  const funFolderKey=VIEW==='entertainment'?(typeof FUN_CUR_FOLDER==='string'&&FUN_CUR_FOLDER&&FUN_CUR_FOLDER!=='entertainment'?'fun-folder:'+FUN_CUR_FOLDER:'entertainment'):'';
+  const entViews=['manga','anime-watch','bonus-quiz','restricted-anime'];
+  const funToolViews=['fun','mrt','guitar','lang'];
+  const page=funFolderKey?(hasNav(funFolderKey)?funFolderKey:(hasNav('fun')?'fun':funFolderKey))
+    :hasNav(VIEW)?VIEW
+    :VIEW==='bonus-quiz'?(hasNav('watch-folder')?'watch-folder':(hasNav('entertainment')?'entertainment':'fun'))
+    :entViews.includes(VIEW)?(hasNav(VIEW)?VIEW:(hasNav('entertainment')?'entertainment':'fun'))
+    :['tracker','tracker-locked'].includes(VIEW)?(hasNav('tracker')?'tracker':'overview')
     :VIEW==='timetable'||VIEW==='ov-detail'?(hasNav('timetable')?'timetable':'overview')
     :VIEW==='note'?(hasNav('note')?'note':'overview')
     :VIEW==='files'?(hasNav('files')?'files':'overview')
@@ -36420,14 +36424,16 @@ function updateNavigation(){
     :subProf?(hasNav(subProf)?subProf:'profile')
     :['music','profile'].includes(VIEW)?VIEW
     :VIEW==='admin'?'profile'
-    :subGame?(hasNav(subGame)?subGame:'games')
-    :['games','restricted-anime'].includes(VIEW)?'games'
-    :'home';
+    :subGame?(hasNav(subGame)?subGame:(hasNav('games')?'games':'fun'))
+    :VIEW==='games'?(hasNav('games')?'games':'fun')
+    :funToolViews.includes(VIEW)?(hasNav(VIEW)?VIEW:'fun')
+    :['home','quiz','review','story','edit'].includes(VIEW)?'home'
+    :'';
   let active=page;
   if(mobileNav.matches){
-    if(page==='home'||page==='tracker'||page==='timetable'||page==='note')active='overview';
+    if(page==='home'||page==='tracker'||page==='timetable'||page==='note'||page==='files')active='overview';
     if(['help','settings','friends','leaderboard'].includes(page))active=out?'signin':'profile';
-    if(['games','watch-folder','manga','anime-watch','chess','anime-play','karaoke','rhythm','puzzles'].includes(page))active='fun';
+    if(page.startsWith('fun-folder:')||['fun','entertainment','games','watch-folder','manga','anime-watch','chess','chess3d','chess4d','tcg','anime-play','karaoke','rhythm','puzzles','mrt','guitar','lang'].includes(page))active='fun';
   }
   nav.querySelectorAll('.nav-destinations [data-page]').forEach(button=>{
     if(button.dataset.page===active)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');
@@ -40708,7 +40714,7 @@ if(!GATE)enterApp();
       <p>For a privacy question or help deleting remaining data, sign in and use <strong>Help → Feedback</strong>. If you cannot sign in, use the <a href="https://github.com/Hub234JQ/LockInLah/issues">public GitHub issue tracker</a> to ask how to contact the maintainer privately. Keep personal information, API keys and student records out of public issues.</p>
     </article>
 </template>
-<script src="./js/sg-mrt.js?v=3" defer></script>
+<script src="./js/sg-mrt.js?v=4" defer></script>
 <script src="./js/guitar-chords.js?v=2" defer></script>
 <script src="./js/chess-3d-view.js?v=3" defer></script>
 <script src="./js/lang-learn.js?v=1" defer></script>
