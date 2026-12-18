@@ -9891,17 +9891,19 @@ async function kkFindLyrics(t,title,artist){
   if(!active())return;
   KK.lyrBusy=false;kkAlign();kkReadRomaji(KK.lyr);kkTranslate();kkLyricsUpdated();
 }
-async function kkRequestLyrics(t,title,artist,timeout=10000,signal){
+async function kkRequestLyrics(t,title,artist,timeout=18000,signal){
   const deadline=requestSignal(AbortSignal.timeout(timeout),signal);
   const get=async qs=>{
-    const response=await fetch('https://lrclib.net/api/search?'+new URLSearchParams(qs),{signal:deadline,credentials:'omit'});
-    if(!response.ok)throw new Error('Lyrics unavailable');
-    const list=await response.json();
-    return Array.isArray(list)?list:[];
+    try{
+      const response=await fetch('https://lrclib.net/api/search?'+new URLSearchParams(qs),{signal:requestSignal(AbortSignal.timeout(7000),deadline),credentials:'omit'});
+      if(!response.ok)return [];
+      const list=await response.json();
+      return Array.isArray(list)?list:[];
+    }catch{signal?.throwIfAborted();return []}
   };
   const getExact=async qs=>{
     try{
-      const response=await fetch('https://lrclib.net/api/get?'+new URLSearchParams(qs),{signal:deadline,credentials:'omit'});
+      const response=await fetch('https://lrclib.net/api/get?'+new URLSearchParams(qs),{signal:requestSignal(AbortSignal.timeout(5000),deadline),credentials:'omit'});
       if(!response.ok)return null;
       const item=await response.json();
       return item&&item.id?item:null;
@@ -9934,9 +9936,13 @@ async function kkRequestLyrics(t,title,artist,timeout=10000,signal){
     try{list.push(...(await get({track_name:t.native,artist_name:primaryAr})).filter(compatible))}
     catch(error){if(!list.length)throw error}
   }
+  const titleOnlyOk=x=>languageMatch(x)&&!x.instrumental&&(x.syncedLyrics||x.plainLyrics)&&titleMatch(kkSongName(kkClean(x.trackName)));
   if(!list.length&&primaryAr)list=(await get({q:tt+' '+primaryAr})).filter(compatible);
   if(!list.length&&title==null&&tt!==t.title)list=(await get({q:t.title})).filter(compatible);
-  if(!list.length&&primaryAr)list=(await get({q:tt+' '+primaryAr})).filter(x=>languageMatch(x)&&!x.instrumental&&(x.syncedLyrics||x.plainLyrics)&&titleMatch(kkSongName(kkClean(x.trackName))));
+  if(!list.length&&primaryAr)list=(await get({q:tt+' '+primaryAr})).filter(titleOnlyOk);
+  /* Title-only fallback for covers, studio versions, soundtrack credits & Netflix/label uploads */
+  if(!list.length&&tt)list=(await get({track_name:tt})).filter(titleOnlyOk);
+  if(!list.length&&tt)list=(await get({q:tt})).filter(titleOnlyOk);
   if((t.kind==='theme'||t.tvVideo||t.tvAudio||full<=135)&&full>0&&full<=135&&!list.some(item=>item.syncedLyrics&&Math.abs(Number(item.duration)-full)<=5)){
     const kitadani=KK_KITADANI_NAMES.includes(kkArtistKey(ar));
     const tvQueries=kitadani&&expectedTitles.some(name=>name==='weare'||name==='ウィーアー')
@@ -9974,11 +9980,12 @@ async function kkRequestLyrics(t,title,artist,timeout=10000,signal){
     const shortest=Math.min(...group.map(item=>Number(item.duration)));
     for(const item of group)if(item.duration-shortest>=Math.max(10,full*.04))reused.add(item);
   }
+  const maxTol=t.kind==='youtube'||t.youtube?22:14;
   const durTier=item=>{
     if(!item.syncedLyrics||reused.has(item))return 0;
     if(!full||t.kind==='preview')return 3;
     const d=distance(item);
-    return d<=2.5?4:d<=5?3:d<=12?2:0;
+    return d<=2.5?4:d<=6?3:d<=maxTol?2:0;
   };
   const preferJapanese=t.anime&&!englishVersion(title??t.title);
   list.sort((a,b)=>durTier(b)-durTier(a)||
@@ -9986,7 +9993,7 @@ async function kkRequestLyrics(t,title,artist,timeout=10000,signal){
   const x=list[0];
   if(!x)return {none:true};
   const lyrics=kkParseLyrics(x.syncedLyrics||x.plainLyrics,'LRCLIB',x.duration);
-  if(full&&t.kind!=='preview'&&(reused.has(x)||!lyrics.dur||Math.abs(lyrics.dur-full)>12)){
+  if(full&&t.kind!=='preview'&&(reused.has(x)||!lyrics.dur||Math.abs(lyrics.dur-full)>maxTol)){
     /* Round 3: Trim extra unplayed verses when a shorter clip uses a full-length LRC */
     const trimmed=full<=150&&lyrics.lines?.length?lyrics.lines.filter(l=>l.t<=full+6):lyrics.lines;
     return {...lyrics,synced:false,lines:[],referenceLines:trimmed?.length>=3?trimmed:lyrics.lines,timingMismatch:true};
@@ -25307,7 +25314,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=224; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=225; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-18-v4.5';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
