@@ -424,7 +424,8 @@ def merge_tracks(file, folder, policy, ffmpeg):
 
 
 CLIP_INPUT_BYTES = 48 * 1024 ** 2
-CLIP_OUTPUT_BYTES = 10 * 1024 ** 2
+CLIP_OUTPUT_BYTES = 14 * 1024 ** 2
+CLIP_TARGET_HEIGHT = 720
 CLIP_PAGE_HOSTS = {'www.eporner.com', 'hentaicity.com', 'www.hentaicity.com'}
 CLIP_HLS_HOST = 'hls.hentaicity.com'
 CLIP_P1_CDN = re.compile(r'vid-s[0-9]+-[a-z][0-9]+-[a-z]{2}-cdn\.eporner\.com')
@@ -450,6 +451,12 @@ def clip_hls_url(base, path, extension):
     return url
 
 
+def clip_quality_rank(height):
+    if not positive_number(height):
+        return 3000
+    return CLIP_TARGET_HEIGHT - height if height <= CLIP_TARGET_HEIGHT else 1000 + height
+
+
 def stage_hls_clip(url, policy, output, seconds, deadline):
     page = read_site_page(url, policy)
     match = re.search(r'\bfile:\s*("(?:[^"\\]|\\.)*")', page['html'])
@@ -461,9 +468,11 @@ def stage_hls_clip(url, policy, output, seconds, deadline):
         if line.startswith('#EXT-X-STREAM-INF:') and not re.search(r'[,\s]AUDIO=', line):
             rate = re.search(r'\bBANDWIDTH=(\d+)', line)
             if rate:
-                variants.append((int(rate[1]), clip_hls_url(base, playlist[index + 1], '.m3u8')))
+                resolution = re.search(r'\bRESOLUTION=\d+x(\d+)', line, re.I)
+                height = int(resolution[1]) if resolution else 0
+                variants.append((clip_quality_rank(height), int(rate[1]), playlist[index + 1]))
     if variants:
-        playlist, base = clip_playlist(min(variants)[1], policy)
+        playlist, base = clip_playlist(clip_hls_url(base, min(variants)[2], '.m3u8'), policy)
     if '#EXT-X-ENDLIST' not in playlist or any(
             re.match(r'#EXT-X-(KEY|MAP|BYTERANGE|DISCONTINUITY)(:|$)', line) for line in playlist):
         raise SourceError('The source uses an unsupported or protected playlist.')
@@ -571,9 +580,12 @@ def render_clip(ffmpeg, args, seconds, output, deadline):
     try:
         subprocess.run(
             [ffmpeg, '-nostdin', '-v', 'error', *args, '-t', str(seconds),
-             '-map', '0:v:0', '-map', '0:a:0?', '-vf', "scale=-2:min(360\\,ih)",
-             '-threads', '2', '-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p',
-             '-c:a', 'aac', '-movflags', '+faststart', '-fs', str(CLIP_OUTPUT_BYTES), str(output)],
+             '-map', '0:v:0', '-map', '0:a:0?', '-filter_threads', '1', '-vf',
+             "scale='min(1280,iw)':'min(720,ih)':force_original_aspect_ratio=decrease:force_divisible_by=2",
+             '-threads', '1', '-c:v', 'libx264', '-preset', 'superfast', '-crf', '20',
+             '-maxrate', '2600k', '-bufsize', '5200k', '-pix_fmt', 'yuv420p',
+             '-c:a', 'aac', '-b:a', '128k', '-movflags', '+faststart',
+             '-fs', str(CLIP_OUTPUT_BYTES), str(output)],
             check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=budget)
     except subprocess.TimeoutExpired as exc:
         raise TimeoutError('Preparing the clip took too long.') from exc
@@ -623,7 +635,7 @@ def prepare_library_clip(service, url, seconds, folder):
             if missing_hosts:
                 raise SourceHostError(min(missing_hosts))
             raise SourceError('The source did not offer a downloadable MP4.')
-        file = min(files, key=lambda option: option.get('height', 720))
+        file = min(files, key=lambda option: clip_quality_rank(option.get('height')))
         duration = info.get('duration')
         start = secrets.randbelow(max(1, int((duration - seconds) * 1000))) / 1000 if positive_number(duration) else 0
         with ThreadingHTTPServer(('127.0.0.1', 0), ClipRange) as source:
@@ -686,7 +698,8 @@ class DownloadApi(QuietHandler):
                 or not hmac.compare_digest(authorization, self.server.authorization)):
             self.send_json(403, {'error': 'Check the hosted downloader access key.'})
             return
-        if not self.server.probes.acquire(blocking=False):
+        slots = self.server.clip_slots if self.path == '/library-clip' else self.server.probes
+        if not slots.acquire(blocking=False):
             self.send_json(429, {'error': 'The downloader is busy. Try again shortly.'})
             return
         try:
@@ -742,7 +755,7 @@ class DownloadApi(QuietHandler):
         except OSError:
             pass
         finally:
-            self.server.probes.release()
+            slots.release()
 
     def do_live_watch(self):
         header = self.headers.get('Authorization', '').encode()
@@ -772,7 +785,8 @@ class DownloadApi(QuietHandler):
     def do_GET(self):
         if self.path == '/health':
             self.send_json(200, {'ready': True, 'liveWatchRelay': True, 'libraryClips': bool(self.server.ffmpeg),
-                                 'libraryClipCdn': True, 'p1HttpsLookup': True})
+                                 'libraryClipCdn': True, 'p1HttpsLookup': True,
+                                 'libraryClipMaxHeight': CLIP_TARGET_HEIGHT})
             return
         path, _, query = self.path.partition('?')
         if stream_route(path):
@@ -884,6 +898,7 @@ class Downloader(ThreadingHTTPServer):
         self.ffmpeg = shutil.which('ffmpeg')
         self.ffprobe = shutil.which('ffprobe')
         self.probes = threading.BoundedSemaphore(2)
+        self.clip_slots = threading.BoundedSemaphore(2)
         self.downloads = threading.BoundedSemaphore(2)
         self.tickets = {}
         self.ticket_lock = threading.Lock()
