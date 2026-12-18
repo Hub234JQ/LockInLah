@@ -9937,13 +9937,24 @@ async function kkRequestLyrics(t,title,artist,timeout=10000,signal){
   if(!list.length&&primaryAr)list=(await get({q:tt+' '+primaryAr})).filter(compatible);
   if(!list.length&&title==null&&tt!==t.title)list=(await get({q:t.title})).filter(compatible);
   if(!list.length&&primaryAr)list=(await get({q:tt+' '+primaryAr})).filter(x=>languageMatch(x)&&!x.instrumental&&(x.syncedLyrics||x.plainLyrics)&&titleMatch(kkSongName(kkClean(x.trackName))));
-  if(t.kind==='theme'&&full>0&&full<=135&&!list.some(item=>item.syncedLyrics&&Math.abs(Number(item.duration)-full)<=4)){
+  if((t.kind==='theme'||t.tvVideo||t.tvAudio||full<=135)&&full>0&&full<=135&&!list.some(item=>item.syncedLyrics&&Math.abs(Number(item.duration)-full)<=5)){
     const kitadani=KK_KITADANI_NAMES.includes(kkArtistKey(ar));
-    const search=kitadani&&expectedTitles.some(name=>name==='weare'||name==='ウィーアー')
-      ?{track_name:'We Are!',artist_name:'Kitadani Hiroshi'}
-      :{q:[t.native||tt,primaryAr,'TV size'].filter(Boolean).join(' ')};
-    try{list.push(...(await get(search)).filter(compatible))}
-    catch{signal?.throwIfAborted()}
+    const tvQueries=kitadani&&expectedTitles.some(name=>name==='weare'||name==='ウィーアー')
+      ?[{track_name:'We Are!',artist_name:'Kitadani Hiroshi'}]
+      :[
+        {track_name:tt+' (TV Size)',artist_name:primaryAr},
+        {q:[t.native||tt,primaryAr,'TV size'].filter(Boolean).join(' ')},
+        {q:[tt,'TV size'].filter(Boolean).join(' ')}
+      ];
+    for(const search of tvQueries){
+      try{
+        const extra=(await get(search)).filter(compatible);
+        if(extra.length){
+          list.push(...extra);
+          if(extra.some(item=>item.syncedLyrics&&Math.abs(Number(item.duration)-full)<=5))break;
+        }
+      }catch{signal?.throwIfAborted()}
+    }
   }
   const distance=item=>full?Math.abs((item.duration||0)-full):0;
   // Some uploads carry copied LRC data even when the provider lists a different video length.
@@ -11348,10 +11359,10 @@ function kkLyricReal(now,duration){
       const firstL=lines.find(l=>l.text);
       const wait=firstL?Math.ceil(firstL.t-st):0;
       if(badge){
-        if(wait>1){badge.hidden=false;badge.textContent=`♪ Starts in ${wait}s`}
-        else badge.hidden=true;
+        if(wait>1){badge.hidden=false;badge.style.display='';badge.textContent=`♪ Starts in ${wait}s`}
+        else{badge.hidden=true;badge.style.display='none'}
       }
-    }else if(badge){badge.hidden=true}
+    }else if(badge){badge.hidden=true;badge.style.display='none'}
     if(i>=0&&lines[i]?.text){
       const curL=lines[i];
       let nxtIdx=i+1;while(nxtIdx<lines.length&&!lines[nxtIdx].text)nxtIdx++;
@@ -11437,7 +11448,7 @@ function kkLyricsView(){
     <div class="row" style="gap:6px;align-items:center;flex-wrap:wrap">
       <button type="button" class="chip${following?' on':''}" data-arc="kk-follow" aria-pressed="${following}" style="min-height:28px;padding:2px 10px;font-size:12px">${following?'Follow: On':'Follow: Off'}</button>
       <span class="tag" id="kk-sync-badge" title="${badgeTitle}" style="font-size:11.5px;${badgeStyle}">${badgeTxt}</span>
-      <span class="tag" id="kk-intro-cd" hidden style="font-size:11.5px;border-color:color-mix(in srgb,var(--co) 55%,var(--line));color:var(--co)"></span>
+      <span class="tag" id="kk-intro-cd" hidden style="display:none;font-size:11.5px;border-color:color-mix(in srgb,var(--co) 55%,var(--line));color:var(--co)"></span>
     </div>
     ${syncMini}
   </div>`;
@@ -25296,7 +25307,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=221; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=222; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-18-v4.5';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
