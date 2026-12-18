@@ -11872,11 +11872,7 @@ function gamesPage(){
   document.body.classList.toggle('is-guest',guest);
   const tiles=guest?[
     gameTileHTML('anime-play','tv','Anime quiz','Scenes, characters and openings.','anime-play',last),
-    gameTileHTML('arc-karaoke','music','K Sing · Anime Music','K Sing with English lyrics, Phone Mic & 4-lane Anime Rhythm.','arc-karaoke',last),
     gameTileHTML('chess','chess','Chess','Solo or two on this device.','chess',last),
-    gameTileHTML('chess3d','chess','3D Chess','3-level vertical & 3D camera chess.','chess3d',last),
-    gameTileHTML('guitar','music','Guitar & Chords','Chord diagrams, playback & mic tuner.','guitar',last),
-    gameTileHTML('mrt','map','SG MRT Map','Offline Singapore MRT map & route finder.','mrt',last),
     gameTileHTML('arc-'+arcPuzLast(),'puzzle','Puzzles','Sudoku, Mines and Block Drop.','puz',last)
   ].join(''):[...GAMES.map(g=>gameTileHTML(g.a,g.icon,g.name,g.desc,g.a,last)),
     gameTileHTML('arc-'+arcPuzLast(),'puzzle','Puzzles','Sudoku, Mines and Block Drop.','puz',last)].join('');
@@ -35103,7 +35099,7 @@ function fbCopy(){
   const md='Open feedback for LockInLah ('+open.length+')\n\n'+open.map((r,i)=>`${i+1}. [${r.kind}${r.status==='doing'?', in progress':''}] ${String(r.text).replace(/\s+/g,' ')}\n   (id ${r.id} · page ${r.page||'?'} · v${r.ver||'?'} · ${r.ua||''} · ${fbWhen(r.at)})`).join('\n');
   navigator.clipboard?.writeText(md).then(()=>{FBA.msg='Copied '+open.length+' open item'+(open.length===1?'':'s')+'. Paste them to Claude to fix.';adminPage()},()=>{FBA.msg='Could not copy.';adminPage()});
 }
-const OPEN_VIEWS=['games','chess','chess3d','guitar','mrt','guess','arcade','help'];
+const OPEN_VIEWS=['games','chess','guess','arcade','help'];
 function signedOutVisitor(){try{return !!GATE&&(!SY.user||SY.user.isAnonymous)&&!GUEST}catch(e){return false}}
 function updateAppView(){
   if(watchLive&&watchLive.owner!==watchLiveOwner())watchLiveClose();
