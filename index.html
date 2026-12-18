@@ -11945,8 +11945,13 @@ function funDefaultFolders(){
 }
 function funLoadFolders(){
   const saved=ls.get(FUN_FOLDERS_KEY,null);
-  if(Array.isArray(saved)&&saved.length)return saved;
-  return funDefaultFolders();
+  const list=Array.isArray(saved)&&saved.length?saved:funDefaultFolders();
+  /* Enforce single-folder ownership so no item appears duplicated across two folders */
+  const seen=new Set();
+  for(const f of list){
+    f.items=(f.items||[]).filter(id=>{if(seen.has(id))return false;seen.add(id);return true});
+  }
+  return list;
 }
 function funSaveFolders(list){ls.set(FUN_FOLDERS_KEY,list)}
 function openFunPagePicker(targetFolderId,onDone){
@@ -11962,6 +11967,8 @@ function openFunPagePicker(targetFolderId,onDone){
     activeIdx=Math.max(0,Math.min(activeIdx,Math.max(0,list.length-1)));
     const curF=folders.find(f=>f.id===selFolder)||folders[0];
     const inCur=new Set(curF?.items||[]);
+    const ownerOf=new Map();
+    folders.forEach(f=>(f.items||[]).forEach(id=>{if(!ownerOf.has(id))ownerOf.set(id,f)}));
     bd.innerHTML=`<div class="ov-mcard" role="dialog" aria-modal="true" style="max-width:520px;padding:0;overflow:hidden">
       <div class="row" style="padding:10px 14px;border-bottom:1px solid var(--line);align-items:center;gap:8px;flex-wrap:nowrap">
         <span class="mut" style="display:inline-flex">${ic('search')}</span>
@@ -11970,13 +11977,19 @@ function openFunPagePicker(targetFolderId,onDone){
       </div>
       ${!targetFolderId&&folders.length>1?`<div class="row" style="padding:8px 14px;border-bottom:1px solid var(--line);gap:8px;align-items:center;font-size:12.5px"><span class="mut">Add to folder:</span><select id="fun-pick-dst" style="flex:1;min-height:32px;border-radius:8px;padding:4px 8px;background:var(--bg);color:var(--ink);border:1px solid var(--line)">${folders.map(f=>`<option value="${esc(f.id)}"${f.id===selFolder?' selected':''}>${esc(f.name)}</option>`).join('')}</select></div>`:''}
       <div style="max-height:min(54dvh,380px);overflow-y:auto;padding:6px">
-        ${list.length?list.map((it,idx)=>`<button type="button" data-fp-id="${esc(it.id)}" style="width:100%;display:flex;align-items:center;gap:10px;padding:9px 12px;border:0;border-radius:10px;background:${idx===activeIdx?'color-mix(in srgb,var(--co) 16%,transparent)':'transparent'};color:var(--ink);cursor:pointer;text-align:left">
+        ${list.length?list.map((it,idx)=>{
+          const existing=ownerOf.get(it.id);
+          const badge=inCur.has(it.id)?'<span class="tag" style="font-size:11px">Added ✓</span>'
+            :existing?`<span class="tag" style="font-size:11px;border-color:color-mix(in srgb,#fbbf24 55%,var(--line));color:#fbbf24">In ${esc(existing.name)}</span>`
+            :`<span class="tag" style="font-size:11px">${esc(it.cat)}</span>`;
+          return `<button type="button" data-fp-id="${esc(it.id)}" style="width:100%;display:flex;align-items:center;gap:10px;padding:9px 12px;border:0;border-radius:10px;background:${idx===activeIdx?'color-mix(in srgb,var(--co) 16%,transparent)':'transparent'};color:var(--ink);cursor:pointer;text-align:left">
           <span style="display:inline-flex;color:${it.color};flex:none">${ic(it.ic)}</span>
           <span style="flex:1;min-width:0"><b style="display:block;font-size:13.5px">${esc(it.name)}</b><span class="mut" style="font-size:11.5px">${esc(it.desc)}</span></span>
-          ${inCur.has(it.id)?'<span class="tag" style="font-size:11px">Added ✓</span>':`<span class="tag" style="font-size:11px">${esc(it.cat)}</span>`}
-        </button>`).join(''):'<p class="mut" style="padding:18px;text-align:center;margin:0">No matching page found.</p>'}
+          ${badge}
+        </button>`;
+        }).join(''):'<p class="mut" style="padding:18px;text-align:center;margin:0">No matching page found.</p>'}
       </div>
-      <div class="row" style="padding:8px 14px;border-top:1px solid var(--line);justify-content:space-between;font-size:11.5px" class="mut"><span class="mut">Adding to <b>${esc(curF?.name||'Folder')}</b></span><span class="mut">Click or Enter to add</span></div>
+      <div class="row" style="padding:8px 14px;border-top:1px solid var(--line);justify-content:space-between;font-size:11.5px"><span class="mut">Adding to <b>${esc(curF?.name||'Folder')}</b></span><span class="mut">Click or Enter to add</span></div>
     </div>`;
     const inp=bd.querySelector('#fun-pick-q');
     if(inp){inp.focus();inp.setSelectionRange(inp.value.length,inp.value.length);inp.addEventListener('input',()=>{q=inp.value;activeIdx=0;render()})}
@@ -11984,8 +11997,21 @@ function openFunPagePicker(targetFolderId,onDone){
     bd.querySelector('#fun-pick-dst')?.addEventListener('change',e=>{selFolder=e.target.value;render()});
     const addItem=id=>{
       const fl=funLoadFolders(),dst=fl.find(f=>f.id===selFolder)||fl[0];
-      if(dst&&!dst.items.includes(id)){dst.items.push(id);funSaveFolders(fl)}
-      bd.remove();if(typeof onDone==='function')onDone();
+      if(!dst||dst.items.includes(id)){bd.remove();return}
+      const prev=fl.find(f=>f.id!==dst.id&&(f.items||[]).includes(id));
+      const meta=all.find(x=>x.id===id);
+      const commit=()=>{
+        const fl2=funLoadFolders(),dst2=fl2.find(f=>f.id===dst.id)||fl2[0];
+        fl2.forEach(f=>{f.items=(f.items||[]).filter(x=>x!==id)});
+        if(dst2&&!dst2.items.includes(id))dst2.items.push(id);
+        funSaveFolders(fl2);bd.remove();if(typeof onDone==='function')onDone();
+      };
+      if(prev){
+        bd.remove();
+        showModal(`Move ${meta?.name||id}?`,`<p style="margin:0;line-height:1.45"><b>${esc(meta?.name||id)}</b> is already in <b>${esc(prev.name)}</b>.<br><br>Adding it to <b>${esc(dst.name)}</b> will remove it from <b>${esc(prev.name)}</b> so it doesn’t appear twice.</p>`,'Move here',commit);
+        return;
+      }
+      commit();
     };
     bd.querySelectorAll('[data-fp-id]').forEach(b=>b.addEventListener('click',()=>addItem(b.dataset.fpId)));
     inp?.addEventListener('keydown',e=>{
@@ -12219,19 +12245,53 @@ function gamesPage(){
   if(!FEAT.games){app.innerHTML=featOffHTML('Games');return}
   const guest=signedOutVisitor(),last=ls.get(GAME_LAST,'');
   document.body.classList.toggle('is-guest',guest);
-  const tiles=guest?[
-    gameTileHTML('anime-play','tv','Anime quiz','Scenes, characters and openings.','anime-play',last),
-    gameTileHTML('chess','chess','Chess','Solo or two on this device.','chess',last),
-    gameTileHTML('arc-'+arcPuzLast(),'puzzle','Puzzles','Sudoku, Mines and Block Drop.','puz',last)
-  ].join(''):[...GAMES.map(g=>gameTileHTML(g.a,g.icon,g.name,g.desc,g.a,last)),
-    gameTileHTML('arc-'+arcPuzLast(),'puzzle','Puzzles','Sudoku, Mines and Block Drop.','puz',last)].join('');
+  if(guest){
+    const tiles=[
+      gameTileHTML('anime-play','tv','Anime quiz','Scenes, characters and openings.','anime-play',last),
+      gameTileHTML('chess','chess','Chess','Solo or two on this device.','chess',last),
+      gameTileHTML('arc-'+arcPuzLast(),'puzzle','Puzzles','Sudoku, Mines and Block Drop.','puz',last)
+    ].join('');
+    app.innerHTML=`<div class="gm-page">
+      <header class="dashboard-head gm-head"><h2>Games</h2></header>
+      <section class="gm-grid" aria-label="Choose a game">${tiles}</section>
+      <aside class="guest-games"><p class="mut">Sign in to unlock projects, quizzes, and host games.</p><button type="button" class="chip" data-a="see-login">Sign in</button></aside>
+    </div>`;
+    app.querySelectorAll('.gm-tile').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.gk!=='anime-hub')ls.set(GAME_LAST,b.dataset.gk)}));
+    return;
+  }
+  const catMap=new Map(funAllCatalog().map(x=>[x.id,x]));
+  const folders=funLoadFolders();
+  const fi=Math.max(0,folders.findIndex(f=>f.id==='games'));
+  const folder=folders[fi]||folders[0];
+  const items=(folder?.items||[]).map(id=>catMap.get(id)).filter(Boolean);
   app.innerHTML=`<div class="gm-page">
-    <header class="dashboard-head gm-head"><h2>Games</h2>${guest?'':`<button type="button" class="chip gm-coins" data-a="leaderboard" data-v="coins" aria-label="Coins leaderboard, ${coins().toLocaleString()} coins">${coinTag()}</button>`}</header>
-    ${bonusQuizOwner()?'<button type="button" class="btn alt watch-folder-mobile" data-a="restricted-anime-bonus-tab">'+ic('film')+'<span>Smart Watch Folder</span><span class="gm-go" aria-hidden="true">'+ic('chevr')+'</span></button>':''}
-    <section class="gm-grid" aria-label="Choose a game">${tiles}</section>
-    ${guest?'<aside class="guest-games"><p class="mut">Sign in to unlock projects, quizzes, and host games.</p><button type="button" class="chip" data-a="see-login">Sign in</button></aside>':''}
+    <header class="dashboard-head gm-head" style="gap:8px;flex-wrap:wrap">
+      <div class="row" style="align-items:center;gap:12px;flex-wrap:nowrap">
+        <button type="button" class="backbtn" data-a="fun-overview" title="Back to Fun" aria-label="Back to Fun"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <div><h2 style="margin:0">${esc(folder?.name||'Games')}</h2>${FUN_EDIT?'<p class="mut" style="margin:0;font-size:12.5px">Drag cards to reorder · ＋ Page to add</p>':''}</div>
+      </div>
+      <div class="row" style="gap:6px;align-items:center">
+        ${FUN_EDIT?'<button type="button" class="chip" id="gm-add-pg" style="min-height:34px;padding:4px 12px;font-size:12.5px">＋ Page</button>':''}
+        <button type="button" class="chip${FUN_EDIT?' on':''}" id="gm-ed-tog" style="min-height:34px;padding:4px 12px;font-size:12.5px">${FUN_EDIT?'Save changes':'✏️ Edit'}</button>
+        <button type="button" class="chip gm-coins" data-a="leaderboard" data-v="coins" aria-label="Coins leaderboard, ${coins().toLocaleString()} coins">${coinTag()}</button>
+      </div>
+    </header>
+    ${items.length?`<section class="gm-grid fun-folder-sec" data-fun-folder-idx="${fi}" aria-label="Choose a game">${items.map(it=>FUN_EDIT?`<div class="gm-tile fun-ed-card" draggable="true" data-fun-drag-item="${fi}:${esc(it.id)}" style="--tc:${it.color}">
+      <div class="fun-ed-top"><span class="fun-ed-grip" aria-hidden="true">⋮⋮</span><span class="gm-ic">${ic(it.ic)}</span><button type="button" class="fun-ed-del" data-fi-del="${fi}:${esc(it.id)}" aria-label="Remove">✕</button></div>
+      <b>${esc(it.name)}</b><span class="gm-desc">${esc(it.desc)}</span>
+    </div>`:`<button type="button" class="gm-tile${last===it.a?' gm-last':''}" data-a="${it.a}" data-gk="${it.a}" style="--tc:${it.color}"><span class="gm-tile-top" aria-hidden="true"><span class="gm-ic">${ic(it.ic)}</span></span><b>${esc(it.name)}</b><span class="gm-desc">${esc(it.desc)}</span></button>`).join('')}</section>`:'<section class="card"><p class="mut" style="margin:0">No games in this folder yet. Click Edit → ＋ Page to add.</p></section>'}
   </div>`;
-  app.querySelectorAll('.gm-tile').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.gk!=='anime-hub')ls.set(GAME_LAST,b.dataset.gk)}));
+  document.getElementById('gm-ed-tog')?.addEventListener('click',()=>{FUN_EDIT=!FUN_EDIT;gamesPage()});
+  document.getElementById('gm-add-pg')?.addEventListener('click',()=>openFunPagePicker(folder.id,()=>gamesPage()));
+  if(FUN_EDIT){
+    app.querySelectorAll('[data-fi-del]').forEach(b=>b.addEventListener('click',e=>{
+      e.stopPropagation();const [fStr,id]=b.dataset.fiDel.split(':'),fl=funLoadFolders();
+      if(fl[Number(fStr)]){fl[Number(fStr)].items=(fl[Number(fStr)].items||[]).filter(x=>x!==id);funSaveFolders(fl);gamesPage()}
+    }));
+    bindFunDragDrop(app,()=>gamesPage());
+  }else{
+    app.querySelectorAll('.gm-tile').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.gk!=='anime-hub')ls.set(GAME_LAST,b.dataset.gk)}));
+  }
 }
 function animeHubPage(){
   VIEW='games';
