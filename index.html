@@ -1917,6 +1917,9 @@ body.chat-open #menufab:not(.open){z-index:40}
 .aw-tabs{display:flex;flex-wrap:wrap;margin:0}
 .aw-tabs-search{display:flex;align-items:center;gap:6px;margin-inline-start:auto;flex:1 1 240px;max-width:380px;min-width:0}
 .aw-tabs-search input{flex:1;min-width:0;min-height:38px;padding:6px 12px;border-radius:10px}
+.aw-tabs-bar .mg-search,.aw-tabs-bar>.mg-subtabs{margin-block:0}
+.mg-browse-filters{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 14px}
+.mg-browse-filters select{width:auto;max-width:100%;min-height:40px}
 .aw-tabs-search .btn{min-height:38px;padding:6px 14px;border-radius:10px;white-space:nowrap}
 @media(max-width:600px){.aw-tabs-search{flex:1 0 100%;max-width:none;margin-inline-start:0}}
 .aw-top-btn{position:fixed;right:24px;bottom:86px;z-index:45;width:44px;height:44px;padding:0;border-radius:50%;border:1px solid var(--line);background:var(--card,var(--zone));color:var(--fg);box-shadow:0 6px 18px rgba(0,0,0,.28);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;opacity:0;pointer-events:none;transform:translateY(10px);transition:opacity .18s,transform .18s,border-color .15s}
@@ -12471,7 +12474,7 @@ const MG_WORKER_CODE=`export default {
   }
 };`;
 const MG={
-  tab:'browse',activityView:'updates',browseTab:'sources',activeSrc:null,browseMode:'popular',q:'',source:'all',readableOnly:true,statusF:'',
+  tab:'browse',activityView:'updates',browseTab:'sources',activeSrc:null,browseMode:'popular',q:'',source:'all',readableOnly:false,statusF:'',genre:'',publicationType:'',
   offset:0,hasMore:false,busy:false,moreBusy:false,err:'',results:[],
   cur:null,chapters:[],chBusy:false,chErr:'',lang:'en',sort:'desc',descOpen:false,
   workerPanel:'',setupMsg:'',addOpen:false,addMsg:'',linkCatalog:null,linked:null,lastLocal:'',cache:{},
@@ -13142,15 +13145,26 @@ async function mgWcFetch(path){
   const px=mgProxy();
   if(!px)throw new Error('Connect your Cloudflare Worker in Source setup.');
   const sep=px.includes('?')?'&':'?';
-  const r=await fetch(px+sep+'wc='+encodeURIComponent(path));
+  const r=await fetch(px+sep+'wc='+encodeURIComponent(path),{signal:AbortSignal.timeout(15000)});
   if(r.status===400)throw new Error('WORKER_V1');
   if(!r.ok)throw new Error('WeebCentral returned '+r.status);
   return await r.text();
 }
-async function mgSearchWC(q,offset=0,mode='popular'){
+const MG_GENRES=['Action','Adventure','Comedy','Drama','Fantasy','Horror','Mystery','Romance','Sci-Fi','Slice of Life','Sports','Supernatural','Thriller'];
+const MG_PUBLICATION_TYPES=[['manga','Manga'],['manhwa','Manhwa'],['manhua','Manhua'],['doujinshi','Doujinshi'],['one-shot','One-shot']];
+const MG_COUNTRY_BY_TYPE={manga:'JP',manhwa:'KR',manhua:'CN'};
+const MG_MANGADEX_LANGUAGES={manga:['ja'],manhwa:['ko'],manhua:['zh','zh-hk']};
+const mgPublicationLabel=type=>MG_PUBLICATION_TYPES.find(([id])=>id===type)?.[1]||'';
+const mgCatalogFilters=()=>({genre:MG.genre,publicationType:MG.publicationType,readableOnly:MG.readableOnly,status:MG.statusF});
+async function mgSearchWC(q,offset=0,mode='popular',filters={}){
   const sort=mode==='latest'?'Latest+Updates':'Popularity';
-  const st=MG.statusF==='done'?'&included_status=Complete':MG.statusF==='ongoing'?'&included_status=Ongoing':'';
-  const path=(q?`/search/data?text=${encodeURIComponent(q)}&display_mode=Full+Display&limit=32&offset=${offset}`:`/search/data?sort=${sort}&order=Descending&display_mode=Full+Display&limit=32&offset=${offset}`)+st;
+  if(filters.publicationType==='one-shot'||filters.genre==='Thriller')return [];
+  const genre=filters.genre==='Sci-Fi'?'Sci-fi':filters.genre;
+  const st=filters.status==='done'?'&included_status=Complete':filters.status==='ongoing'?'&included_status=Ongoing':'';
+  const type=filters.publicationType;
+  const category=(genre?'&included_tag='+encodeURIComponent(genre):'')+
+    (type==='doujinshi'?'&included_tag=Doujinshi':type?'&included_type='+encodeURIComponent(mgPublicationLabel(type)):'');
+  const path=(q?`/search/data?text=${encodeURIComponent(q)}&display_mode=Full+Display&limit=32&offset=${offset}`:`/search/data?sort=${sort}&order=Descending&display_mode=Full+Display&limit=32&offset=${offset}`)+st+category;
   const html=await mgWcFetch(path);
   const doc=new DOMParser().parseFromString(html,'text/html');
   const seen=new Set(),items=[];
@@ -13189,13 +13203,15 @@ async function mgMpFetch(path){
   const px=mgProxy();
   if(!px)throw new Error('Connect your Cloudflare Worker in Source setup.');
   const sep=px.includes('?')?'&':'?';
-  const r=await fetch(px+sep+'mp='+encodeURIComponent(path));
+  const r=await fetch(px+sep+'mp='+encodeURIComponent(path),{signal:AbortSignal.timeout(15000)});
   if(r.status===400)throw new Error('WORKER_MP_V3');
   if(!r.ok)throw new Error('MangaPill returned '+r.status);
   return await r.text();
 }
-async function mgSearchMP(q){
-  const path=q?`/search?q=${encodeURIComponent(q)}&type=&status=`:'/mangas/new';
+async function mgSearchMP(q,filters={}){
+  if(filters.genre||filters.publicationType==='manhwa')return [];
+  const type=filters.publicationType||'';
+  const path=q||type?`/search?q=${encodeURIComponent(q)}&type=${encodeURIComponent(type)}&status=`:'/mangas/new';
   const html=await mgMpFetch(path);
   const doc=new DOMParser().parseFromString(html,'text/html');
   const seen=new Set(),items=[];
@@ -13234,7 +13250,7 @@ async function mgDexFetch(path){
   const px=mgProxy();
   if(!px)throw new Error('Add your free Cloudflare Worker URL in Source setup to read MangaDex chapters here.');
   const sep=px.includes('?')?'&':'?';
-  const r=await fetch(px+sep+'path='+encodeURIComponent(path));
+  const r=await fetch(px+sep+'path='+encodeURIComponent(path),{signal:AbortSignal.timeout(15000)});
   if(!r.ok)throw new Error('MangaDex proxy returned '+r.status);
   return await r.json();
 }
@@ -13260,12 +13276,17 @@ async function mgFillAniListCovers(items){
     for(const it of items)if(!it.cover&&it.alId&&map[it.alId])it.cover=map[it.alId];
   }catch(e){}
 }
-async function mgSearchAniList(q,page=1,mode='popular'){
+async function mgSearchAniList(q,page=1,mode='popular',filters={}){
   const sort=q?'SEARCH_MATCH':mode==='latest'?'UPDATED_AT_DESC':'POPULARITY_DESC';
-  const query=`query($s:String,$page:Int!){Page(page:$page,perPage:18){media(search:$s,type:MANGA,isAdult:false,sort:${sort}){id title{english romaji native}coverImage{large}status chapters averageScore startDate{year}genres description(asHtml:false)}}}`;
-  const r=await fetch('https://graphql.anilist.co',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({query,variables:{s:q||null,page}})});
+  if(filters.publicationType==='doujinshi')return [];
+  const country=MG_COUNTRY_BY_TYPE[filters.publicationType]||null;
+  const format=filters.publicationType==='one-shot'?'ONE_SHOT':country?'MANGA':null;
+  const query=`query($s:String,$page:Int!,$genre:String,$country:CountryCode,$format:MediaFormat){Page(page:$page,perPage:18){media(search:$s,type:MANGA,isAdult:false,genre:$genre,countryOfOrigin:$country,format:$format,sort:${sort}){id title{english romaji native}coverImage{large}status chapters averageScore startDate{year}genres description(asHtml:false)}}}`;
+  const r=await fetch('https://graphql.anilist.co',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},
+    body:JSON.stringify({query,variables:{s:q||null,page,genre:filters.genre||null,country,format}}),signal:AbortSignal.timeout(15000)});
   if(!r.ok)throw new Error('AniList search failed ('+r.status+')');
   const j=await r.json();
+  if(j.errors?.length&&!j.data?.Page)throw new Error('AniList search could not be completed.');
   return (j.data?.Page?.media||[]).map(m=>({
     id:'al:'+m.id,src:'anilist',title:m.title.english||m.title.romaji||m.title.native||'Untitled',
     altTitle:m.title.romaji||'',cover:m.coverImage?.large||'',status:m.status||'',
@@ -13275,21 +13296,40 @@ async function mgSearchAniList(q,page=1,mode='popular'){
   }));
 }
 const MG_DOUJIN_TAG='b13b2a48-c720-44a9-9c77-39c9979373fb';
+let mgDexTagRequest;
+async function mgDexTags(){
+  mgDexTagRequest??=mgDexFetch('/manga/tag').then(result=>result.data||[]).catch(error=>{
+    mgDexTagRequest=null;
+    throw error;
+  });
+  return mgDexTagRequest;
+}
 async function mgSearchDex(q,opts={}){
   const off=opts.offset||0;
   const parts=['limit=24','offset='+off,'includes[]=cover_art','contentRating[]=safe','contentRating[]=suggestive'];
-  if(MG.readableOnly){parts.push('hasAvailableChapters=true','availableTranslatedLanguage[]=en')}
+  const filters=opts.filters||{};
+  if(filters.readableOnly){parts.push('hasAvailableChapters=true','availableTranslatedLanguage[]=en')}
   if(q)parts.push('title='+encodeURIComponent(q),'order[relevance]=desc');
   else parts.push(opts.mode==='latest'?'order[latestUploadedChapter]=desc':'order[followedCount]=desc');
-  if(opts.doujin)parts.push('includedTags[]='+MG_DOUJIN_TAG);
-  if(MG.statusF&&MG.activeSrc)parts.push('status[]='+(MG.statusF==='done'?'completed':'ongoing'));
+  if(opts.doujin||filters.publicationType==='doujinshi')parts.push('includedTags[]='+MG_DOUJIN_TAG);
+  for(const language of MG_MANGADEX_LANGUAGES[filters.publicationType]||[])parts.push('originalLanguage[]='+language);
+  const tags=[filters.genre,filters.publicationType==='one-shot'?'Oneshot':''].filter(Boolean);
+  if(tags.length){
+    const available=await mgDexTags(),normalize=name=>String(name||'').toLowerCase().replace(/[^a-z0-9]/g,'');
+    for(const name of tags){
+      const tag=available.find(item=>normalize(item.attributes?.name?.en)===normalize(name));
+      if(!tag)return [];
+      parts.push('includedTags[]='+encodeURIComponent(tag.id));
+    }
+  }
+  if(filters.status)parts.push('status[]='+(filters.status==='done'?'completed':'ongoing'));
   const j=await mgDexFetch('/manga?'+parts.join('&'));
   const items=(j.data||[]).map(m=>{
     const a=m.attributes||{},al=a.links?.al;
     return {
       id:'md:'+m.id,mdId:m.id,alId:al&&/^\d+$/.test(String(al))?+al:0,src:'mangadex',title:mgDexTitle(a),
       cover:'',dexCover:mgDexCover(m),status:a.status||'',year:a.year||'',
-      tags:(a.tags||[]).slice(0,5).map(t=>t.attributes?.name?.en).filter(Boolean),
+      tags:(a.tags||[]).map(t=>t.attributes?.name?.en).filter(Boolean),
       desc:(a.description?.en||Object.values(a.description||{})[0]||'').trim()
     };
   });
@@ -13299,19 +13339,19 @@ async function mgSearchDex(q,opts={}){
 }
 const mgRegularSources=()=>mgEnabledSources().filter(source=>MG_BUILTIN_SOURCES.some(builtin=>builtin.id===source.id));
 let mgSearchRequest=0;
-async function mgCombinedBatch(q,mode,cursors){
+async function mgCombinedBatch(q,mode,cursors,filters){
   const sources=new Set(mgRegularSources().map(source=>source.id));
   const plans=[
-    ['weebcentral','WC',32,cursor=>mgSearchWC(q,cursor,mode)],
-    ['auto','MD',24,cursor=>mgSearchDex(q,{offset:cursor,mode})],
-    ['mangapill','MP',0,()=>mgSearchMP(q)],
-    ['doujinshi','DJ',24,cursor=>mgSearchDex(q,{doujin:true,offset:cursor,mode})],
-    ['anilist','AL',18,cursor=>mgSearchAniList(q,1+cursor/18,mode)]
+    ['weebcentral','WC',32,cursor=>mgSearchWC(q,cursor,mode,filters)],
+    ['auto','MD',24,cursor=>mgSearchDex(q,{offset:cursor,mode,filters})],
+    ['mangapill','MP',0,()=>mgSearchMP(q,filters)],
+    ['doujinshi','DJ',24,cursor=>mgSearchDex(q,{doujin:true,offset:cursor,mode,filters})],
+    ['anilist','AL',18,cursor=>mgSearchAniList(q,1+cursor/18,mode,filters)]
   ].filter(([id])=>sources.has(id)&&(!cursors||cursors[id]!==undefined));
   const results=await Promise.allSettled(plans.map(([id,,,load])=>load(cursors?.[id]||0)));
-  const pages={},parts=[];
+  const pages={},parts=[],unavailable=[];
   for(const [i,result] of results.entries()){
-    if(result.status!=='fulfilled')continue;
+    if(result.status!=='fulfilled'){unavailable.push(plans[i][0]);continue}
     const [id,tag,limit]=plans[i],items=result.value;
     parts.push(items.map(item=>({...item,srcTag:tag})));
     if(limit&&items.length>=limit)pages[id]=(cursors?.[id]||0)+limit;
@@ -13320,37 +13360,40 @@ async function mgCombinedBatch(q,mode,cursors){
   const items=[];
   const longest=Math.max(0,...parts.map(part=>part.length));
   for(let i=0;i<longest;i++)for(const part of parts)if(part[i])items.push(part[i]);
-  return {items,pages};
+  return {items,pages,unavailable};
 }
 async function mgDoSearch(q,append=false,showCatalog=false){
   q=String(q||'').trim();
   if(MG.activeSrc==='other'){await mgOtherSearch(q,append,showCatalog);return}
-  const request=++mgSearchRequest,source=MG.source,active=MG.activeSrc,mode=MG.browseMode;
+  MG.catalogStarted=true;
+  const request=++mgSearchRequest,source=MG.source,active=MG.activeSrc,mode=MG.browseMode,filters=mgCatalogFilters();
   const current=()=>request===mgSearchRequest&&VIEW==='manga'&&MG.activeSrc===active&&MG.source===source&&MG.tab==='browse'&&!MG.cur;
   if(!append){MG.q=q;MG.offset=0;MG.results=[];MG.hasMore=false;MG.combinedPages=null;if(q)mgAddRecent(q)}
   MG.err='';MG.busy=!append;MG.moreBusy=append;
-  if(!q&&!append&&!showCatalog&&!active&&!['doujinshi','weebcentral','auto','mangapill'].includes(source)){
-    MG.busy=false;MG.moreBusy=false;mangaPage();return;
-  }
   mangaPage();
   try{
-    let batch=[],pages=null;
+    let batch=[],pages=null,unavailable=[];
     if(source==='all'){
-      ({items:batch,pages}=await mgCombinedBatch(q,mode,MG.combinedPages));
+      ({items:batch,pages,unavailable}=await mgCombinedBatch(q,mode,MG.combinedPages,filters));
     }else if(source==='weebcentral'){
-      const parts=await Promise.all([0,32,64,96].map(d=>MG.offset+d).map((o,k)=>mgSearchWC(q,o,mode).catch(e=>{if(k)return [];throw e})));
+      const parts=await Promise.all([0,32,64,96].map(d=>MG.offset+d).map((o,k)=>mgSearchWC(q,o,mode,filters).catch(e=>{if(k)return [];throw e})));
       batch=parts.flat().map(x=>({...x,srcTag:'WC'}));
-    }else if(source==='mangapill')batch=await mgSearchMP(q);
-    else if(source==='anilist')batch=await mgSearchAniList(q,1,mode);
-    else batch=(await mgSearchDex(q,{doujin:source==='doujinshi',offset:MG.offset,mode})).map(x=>({...x,srcTag:source==='doujinshi'?'DJ':'MD'}));
+    }else if(source==='mangapill')batch=await mgSearchMP(q,filters);
+    else if(source==='anilist')batch=await mgSearchAniList(q,1+Math.floor(MG.offset/18),mode,filters);
+    else batch=(await mgSearchDex(q,{doujin:source==='doujinshi',offset:MG.offset,mode,filters})).map(x=>({...x,srcTag:source==='doujinshi'?'DJ':'MD'}));
     if(!current())return;
     const byId=new Map(MG.results.map(item=>[item.id,item]));
     for(const item of batch)if(!byId.has(item.id))byId.set(item.id,item);
     MG.results=[...byId.values()];
     MG.offset+=batch.length;
     MG.combinedPages=pages;
-    MG.hasMore=pages?Object.keys(pages).length>0:!['anilist','mangapill'].includes(source)&&batch.length>=20;
-    if(!MG.results.length)MG.err=q?`No readable manga found for "${q}".`:'No titles found.';
+    MG.hasMore=pages?Object.keys(pages).length>0:source==='anilist'?batch.length>=18:source!=='mangapill'&&batch.length>=20;
+    if(!MG.results.length)MG.err=source==='mangapill'&&filters.genre?'MangaPill does not offer genre search. Clear Genre or choose another source.':
+      q?`No matching manga found for "${q}".`:'No matching titles found.';
+    else if(unavailable.length){
+      const names=mgRegularSources().filter(source=>unavailable.includes(source.id)).map(source=>source.name.replace(' Catalog',''));
+      MG.err='Some sources could not load. '+names.join(', ')+'.';
+    }
   }catch(e){
     if(!current())return;
     MG.err=e.message==='WORKER_V1'?'Update the Cloudflare Worker code in More → Configure to load WeebCentral.':
@@ -15181,11 +15224,24 @@ function mgSearchScopes(other){
     <button type="button" class="chip${other?' on':''}" data-a="mg-search-scope" data-v="other" aria-pressed="${other}">Other manga</button>
   </div>`;
 }
-function mgSearchFormHTML(placeholder,aria='Search manga'){
-  return `<form class="mg-search" id="mg-search-form">
+function mgSearchFormHTML(placeholder,aria='Search manga',compact=false){
+  return `<form class="mg-search${compact?' aw-tabs-search':''}" id="mg-search-form">
     <div class="mg-search-wrap"><input type="search" id="mg-q" value="${esc(MG.q)}" placeholder="${esc(placeholder)}" aria-label="${esc(aria)}">${MG.q?'<button type="button" class="mg-search-clr" data-a="mg-q-clr" aria-label="Clear search">✕</button>':''}</div>
     <button type="submit" class="btn" ${MG.busy?'disabled':''}>${MG.busy?'Searching…':'Search'}</button>
   </form>`;
+}
+function mgBrowseSearchBar(placeholder,aria='Search manga',tabs=mgBrowseTabs()){
+  return `<div class="aw-tabs-bar">${tabs}${mgSearchFormHTML(placeholder,aria,true)}</div>`;
+}
+function mgBrowseFiltersHTML(){
+  const genres=MG_GENRES.map(genre=>[genre,genre]);
+  const select=(id,label,all,values,current)=>`<select id="${id}" aria-label="${label}">
+    <option value="">${all}</option>${values.map(([id,text])=>`<option value="${esc(id)}"${current===id?' selected':''}>${esc(text)}</option>`).join('')}
+    </select>`;
+  const partial=MG.genre&&MG.source==='all'&&mgRegularSources().some(source=>source.id==='mangapill');
+  return `<div class="mg-browse-filters">${select('mg-manga-genre','Genre','All genres',genres,MG.genre)}
+    ${select('mg-manga-type','Type','All types',MG_PUBLICATION_TYPES,MG.publicationType)}
+    ${partial?'<small class="mut">MangaPill does not provide genre results.</small>':''}</div>`;
 }
 function mgSearchSourcesHTML(sources,active,action){
   return `<div class="mg-src-row"><div class="mg-src-seg" role="group" aria-label="Search in">
@@ -15201,7 +15257,7 @@ function mgSearchSuggestionsHTML(recents,popular=[]){
 function mgOtherSearchHTML(formats){
   const source=MG.otherSearchSource||'all';
   const recents=mgOtherSearchRecents(mgOtherOwner());
-  const lookup=mgSearchFormHTML('Type any Other manga title…','Search Other manga')+
+  const lookup=mgBrowseSearchBar('Type any Other manga title…','Search Other manga')+mgSearchScopes(true)+
     mgSearchSourcesHTML(formats.map(([id,origin])=>({id,name:mgOtherSourceName(origin)})),source,'mg-other-search-source');
   const notice=MG.err?`<div class="mg-err-box" role="alert"><p class="mut">${esc(MG.err)}</p>${MG.otherSearchNotice===MG.err?'<button type="button" class="chip" data-a="mg-retry">Try again</button>':''}</div>`:
     MG.otherSearchNotice?`<p class="mut" role="status">${esc(MG.otherSearchNotice)}</p>`:'';
@@ -15421,11 +15477,13 @@ function mangaPage(){
     else if(other&&MG.browseTab==='search')body=mgOtherSearchHTML(formats);
     else body=`${formats.length>1?`<div class="mg-subtabs" role="group" aria-label="Other catalog">
       ${formats.map(([format,origin])=>`<button type="button" class="${MG.otherFormat===format?'on':''}" data-a="mg-other-format" data-v="${format}" aria-pressed="${MG.otherFormat===format}">${esc(mgOtherSourceName(origin))}</button>`).join('')}
-    </div>`:''}${mgSearchFormHTML(recent?'Filter the five newest catalog pages':'Search '+sObj.name+'…',recent?'Filter recent titles':'Search manga')}
+    </div>`:''}${other?mgSearchFormHTML(recent?'Filter the five newest catalog pages':'Search '+sObj.name+'…',recent?'Filter recent titles':'Search manga'):
+      mgBrowseSearchBar('Search '+sObj.name+'…')}
     ${grouped?'<div class="mg-catalog-toolbar">':''}
     ${grouped?`<div class="mg-worker-options mg-catalog-filters" role="group" aria-label="Manga source">
       ${[{id:'all',name:'All'},...mgRegularSources()].map(({id,name})=>`<button type="button" class="chip${MG.source===id?' on':''}" data-a="mg-src" data-v="${id}" aria-pressed="${MG.source===id}">${esc(name.replace(' Catalog',''))}</button>`).join('')}
     </div>`:''}
+    ${!other?mgBrowseFiltersHTML():''}
     <div class="mg-src-row">
       ${recent||fc?'<span class="mut">Latest galleries</span>':other&&MG.otherFormat==='gallery'?`<select id="mg-gallery-category" aria-label="Filter gallery categories" style="width:auto">${MG_GALLERY_CATEGORIES.map(([value,label])=>`<option value="${value}"${(MG.galleryCategory||'')===value?' selected':''}>${label}</option>`).join('')}</select>`:!['anilist','mangapill'].includes(MG.activeSrc)?`<div style="display:flex;gap:6px"><button type="button" class="chip${MG.browseMode==='popular'?' on':''}" data-a="mg-bmode" data-v="popular">Popular</button><button type="button" class="chip${MG.browseMode==='latest'?' on':''}" data-a="mg-bmode" data-v="latest">Latest</button></div>`:'<span></span>'}
       ${['auto','doujinshi','weebcentral'].includes(MG.activeSrc)?`<div class="mg-src-seg" role="group" aria-label="Status">${[['','All'],['done','Finished'],['ongoing','Ongoing']].map(([v,l])=>`<button type="button" class="chip${MG.statusF===v?' on':''}" data-a="mg-status" data-v="${v}" aria-pressed="${MG.statusF===v}">${l}</button>`).join('')}</div>`:''}
@@ -15434,7 +15492,7 @@ function mangaPage(){
     ${MG.err&&!MG.results.length?`<div class="mg-err-box" role="alert">${/Worker code/i.test(MG.err)?`<b>Your Manga Worker needs an update</b><p class="mut">Copy the new code, then in Cloudflare open your Worker → Edit code → paste over everything → Deploy. Then tap Try again.</p><div class="row" style="gap:8px;justify-content:center"><button type="button" class="btn" data-a="mg-proxy-copy">Copy Worker code</button><button type="button" class="chip" data-a="mg-retry">Try again</button></div>${MG.setupMsg?`<p class="mut" role="status">${esc(MG.setupMsg)}</p>`:''}`:`<b>${/fetch|network|load failed/i.test(MG.err)?'Could not reach the source':'Nothing to show'}</b><p class="mut">${/fetch|network|load failed/i.test(MG.err)?'Check your internet, or the Manga Worker in More.':esc(MG.err)}</p><button type="button" class="btn" data-a="mg-retry">Try again</button>`}</div>`:MG.err?`<p class="mut" style="margin:0 0 10px">${esc(MG.err)}</p>`:''}
     ${MG.results.length?mgBrowseHTML(grouped?(mgRegularSources().find(source=>source.id===MG.source)||sObj):sObj)
       :(MG.busy?`<div class="mg-grid">${mgSkelCards(12)}</div>`:(MG.err?'':'<p class="mut">Type a manga title above and press Search.</p>'))}`;
-    if(other&&MG.browseTab==='search'){headTitle='Browse';body=mgBrowseTabs()+mgSearchScopes(true)+body}
+    if(other&&MG.browseTab==='search')headTitle='Browse';
   }else{
     const sub=mgBrowseTabs();
     if(MG.browseTab==='local'){
@@ -15454,10 +15512,14 @@ function mangaPage(){
         ${MG.err?`<p class="mut" style="margin:0">${esc(MG.err)}</p>`:''}
       </div>`;
     }else if(MG.browseTab==='search'){
-      const enabled=mgEnabledSources().filter(s=>!s.custom&&s.id!=='other');
+      const enabled=mgRegularSources();
       const recs=mgRecents();
-      body=sub+mgSearchScopes(false)+mgSearchFormHTML('Type any manga title…')+
+      if(!MG.catalogStarted&&!MG.busy)queueMicrotask(()=>{
+        if(VIEW==='manga'&&MG.tab==='browse'&&MG.browseTab==='search'&&!MG.activeSrc&&!MG.catalogStarted)void mgDoSearch(MG.q);
+      });
+      body=mgBrowseSearchBar('Search manga…','Search manga',sub)+mgSearchScopes(false)+
         mgSearchSourcesHTML(enabled.map(({id,name})=>({id,name:name.replace(' Catalog','')})),MG.source,'mg-src')+
+        mgBrowseFiltersHTML()+
         `${!MG.results.length&&!MG.busy?mgSearchSuggestionsHTML(recs,MG_POPULAR_Q):''}
       ${MG.err&&!MG.results.length?`<div class="mg-err-box" role="alert">${/Worker code/i.test(MG.err)?`<b>Your Manga Worker needs an update</b><p class="mut">Copy the new code, then in Cloudflare open your Worker → Edit code → paste over everything → Deploy. Then tap Try again.</p><div class="row" style="gap:8px;justify-content:center"><button type="button" class="btn" data-a="mg-proxy-copy">Copy Worker code</button><button type="button" class="chip" data-a="mg-retry">Try again</button></div>${MG.setupMsg?`<p class="mut" role="status">${esc(MG.setupMsg)}</p>`:''}`:`<b>${/fetch|network|load failed/i.test(MG.err)?'Could not reach the source':'Nothing to show'}</b><p class="mut">${/fetch|network|load failed/i.test(MG.err)?'Check your internet, or the Manga Worker in More.':esc(MG.err)}</p><button type="button" class="btn" data-a="mg-retry">Try again</button>`}</div>`:MG.err?`<p class="mut" style="margin:0 0 10px">${esc(MG.err)}</p>`:''}
       ${MG.results.length?mgBrowseHTML({name:MG.source==='all'?'all sources':(mgAllSources().find(x=>x.id===MG.source)?.name||'this source')}):(MG.busy?`<div class="mg-grid">${mgSkelCards(12)}</div>`:'')}`;
@@ -15537,6 +15599,14 @@ function mangaPage(){
   }
   const sf=document.getElementById('mg-search-form');
   if(sf)sf.onsubmit=e=>{e.preventDefault();mgDoSearch(document.getElementById('mg-q')?.value||'',false,true)};
+  for(const [id,key] of [['mg-manga-genre','genre'],['mg-manga-type','publicationType']]){
+    const filter=document.getElementById(id);
+    if(filter)filter.onchange=()=>{
+      MG[key]=filter.value;
+      void mgDoSearch(document.getElementById('mg-q')?.value??MG.q);
+      document.getElementById(id)?.focus({preventScroll:true});
+    };
+  }
   const galleryCategory=document.getElementById('mg-gallery-category');
   if(galleryCategory)galleryCategory.onchange=()=>{
     MG.galleryCategory=galleryCategory.value;
@@ -16934,9 +17004,7 @@ function awEpornerCatalogHTML(){
   const category=state.category||'all';
   const sort=awCatalogSort(AW.browseSource),cards=awP1CatalogCards(state);
   return `<section id="aw-eporner-catalog" class="zone" aria-busy="${!!state.loading}">
-    <form class="aw-hc-filters">
-      <input type="search" name="query" maxlength="100" aria-label="Search by title" placeholder="Search by title" value="${esc(state.query)}">
-      <button type="submit" class="btn">Search</button>
+    <form id="aw-eporner-search" class="aw-hc-filters">
       <select name="category" aria-label="p1 category">${AW_EPORNER_CATEGORIES.map(([key,label])=>
         `<option value="${key}"${category===key?' selected':''}>${label}</option>`).join('')}</select>
       ${category==='hentai'?`<select name="tag" aria-label="ggg-h tag" title="Filter by tag">${AW_P1_TAGS.map(([key,label])=>
@@ -16975,10 +17043,8 @@ function awBindEpornerCatalog(){
     const sort=form.elements.sort.value,previous=awCatalogSort(source);
     awSetCatalogSort(source,sort);
     if(awP1ApiOrder(previous)!==awP1ApiOrder(sort)){search();return}
-    const draft=form.elements.query.value;
     section.outerHTML=awEpornerCatalogHTML();
     awBindEpornerCatalog();
-    document.querySelector('#aw-eporner-catalog [name="query"]').value=draft;
     document.querySelector('#aw-eporner-catalog [name="sort"]')?.focus({preventScroll:true});
   };
   section.querySelector('[data-eporner-shuffle]')?.addEventListener('click',()=>{
@@ -17191,8 +17257,6 @@ function awHentaiCityHTML(){
   const cards=awSortCatalog(items,sort);
   return `<section id="aw-hc-catalog" class="zone" aria-label="ggg1 catalog" aria-busy="${!state||state.loading}">
     <form id="aw-hc-search" class="aw-hc-filters">
-      <input type="search" name="query" maxlength="100" aria-label="Search by title" placeholder="Search by title" value="${esc(query)}">
-      <button type="submit" class="btn">Search</button>
       <select id="aw-hc-genre" aria-label="Genre">${Object.entries(AW_HENTAICITY_GENRES).map(([key,label])=>
         `<option value="${key}"${key===genre?' selected':''}>${esc(label)}</option>`).join('')}</select>
       ${awCatalogSortHTML('hentaicity')}
@@ -17271,15 +17335,14 @@ function awBindHentaiCityCatalog(){
   if(search){
     const start=(query,genre)=>{
       AW.hentaiCityQuery=query;AW.hentaiCityGenre=genre;AW.hentaiCity=null;
+      if(search.elements.query)search.elements.query.value=query;
       void awLoadHentaiCity();
     };
     search.onsubmit=event=>{event.preventDefault();start(search.elements.query.value.trim(),'all')};
     document.getElementById('aw-hc-genre').onchange=event=>start('',event.target.value);
     search.elements.sort.onchange=()=>{
-      const draft=search.elements.query.value;
       awSetCatalogSort('hentaicity',search.elements.sort.value);
       awUpdateHentaiCityCatalog();
-      document.querySelector('#aw-hc-search [name="query"]').value=draft;
       document.querySelector('#aw-hc-catalog [name="sort"]')?.focus({preventScroll:true});
     };
   }
@@ -20215,12 +20278,12 @@ function mangaAction(a,b){
     app.querySelector('.mg-activity-filter [aria-pressed=true]')?.focus({preventScroll:true});
   }
   else if(a==='mg-btab'){
-    mgOtherReset();mgSearchRequest++;MG.browseTab=v;MG.activeSrc=null;MG.source='all';MG.err='';MG.results=[];MG.busy=false;MG.moreBusy=false;mangaPage();
+    mgOtherReset();mgSearchRequest++;MG.browseTab=v;MG.activeSrc=null;MG.source='all';MG.err='';MG.results=[];MG.busy=false;MG.moreBusy=false;MG.catalogStarted=false;mangaPage();
   }
   else if(a==='mg-search-scope'&&(v==='regular'||(v==='other'&&mgOtherOwner()))){
     if((v==='other')===(MG.activeSrc==='other'))return;
     mgOtherReset();mgSearchRequest++;MG.browseTab='search';MG.activeSrc=v==='other'?'other':null;
-    MG.source=v==='other'?'other':'all';MG.results=[];MG.err='';MG.q='';MG.busy=false;MG.moreBusy=false;MG.hasMore=false;
+    MG.source=v==='other'?'other':'all';MG.catalogStarted=false;MG.results=[];MG.err='';MG.q='';MG.busy=false;MG.moreBusy=false;MG.hasMore=false;
     if(v==='other'){MG.otherSearchSource='all';MG.otherSearchNotice=''}
     mangaPage();
     app.querySelector('[data-a="mg-search-scope"][aria-pressed=true]')?.focus({preventScroll:true});
@@ -20232,7 +20295,7 @@ function mangaAction(a,b){
     MG.activeSrc=v;MG.source=v==='combined'?'all':v;MG.browseMode=a==='mg-pick-lat'?'latest':'popular';MG.q='';MG.statusF='';
     if(v!=='other')ls.set(MG_LASTSRC_KEY,v);
     mgPush('src');
-    if(v==='anilist'){MG.results=[];mangaPage()}else mgDoSearch('');
+    mgDoSearch('');
   }
   else if(a==='mg-other-search-source'&&MG.activeSrc==='other'&&MG.browseTab==='search'&&mgOtherOwner()&&
      (v==='all'||mgOtherFormats(mgOtherConfig()).some(([id])=>id===v))){
@@ -20266,8 +20329,7 @@ function mangaAction(a,b){
   else if(a==='mg-bmode'){MG.browseMode=v;mgDoSearch(MG.q)}
   else if(a==='mg-more'){mgDoSearch(MG.q,true)}
   else if(a==='mg-q-clr'){
-    if(MG.activeSrc==='other'&&MG.browseTab==='search')mgDoSearch('');
-    else{MG.q='';MG.results=[];MG.err='';mangaPage()}
+    mgDoSearch('');
     document.getElementById('mg-q')?.focus();
   }
   else if(a==='mg-q-pick'){mgDoSearch(v)}
@@ -20374,8 +20436,7 @@ function mangaAction(a,b){
   else if(a==='mg-retry'){mgDoSearch(MG.q,false,true)}
   else if(a==='mg-src'){
     MG.source=v;MG.statusF='';
-    if(MG.activeSrc==='combined'||MG.q||v==='doujinshi'||v==='weebcentral')mgDoSearch(MG.q);
-    else mangaPage();
+    mgDoSearch(document.getElementById('mg-q')?.value??MG.q);
   }
   else if(a==='mg-status'){MG.statusF=v||'';mgDoSearch(MG.q)}
   else if(a==='mg-readable'){MG.readableOnly=!MG.readableOnly;if(MG.q||MG.source==='doujinshi')mgDoSearch(MG.q);else mangaPage()}
@@ -23939,11 +24000,17 @@ function smartWatchPage(){
   const playing=run?.bonusOwner===owner;
   const canWatch=!!AW.videoInput;
   if(SWF_TAB==='watch'&&!canWatch)SWF_TAB='link';
-  const tabs=playing?'':`<div class="set-tabs" role="tablist" aria-label="Smart Watch Folder">${[['link','Browse'],...(canWatch?[['watch','Watch']]:[]),['library','Library'],['folder','Folder'],['downloads','Settings']].map(([k,l])=>`<button type="button" class="chip${SWF_TAB===k?' on':''}" role="tab" aria-selected="${SWF_TAB===k}" data-a="swf-tab" data-v="${k}">${l}</button>`).join('')}</div><div class="gap"></div>`;
+  const tabs=playing?'':`<div class="set-tabs aw-tabs" role="tablist" aria-label="Smart Watch Folder">${[['link','Browse'],...(canWatch?[['watch','Watch']]:[]),['library','Library'],['folder','Folder'],['downloads','Settings']].map(([k,l])=>`<button type="button" class="chip${SWF_TAB===k?' on':''}" role="tab" aria-selected="${SWF_TAB===k}" data-a="swf-tab" data-v="${k}">${l}</button>`).join('')}</div>${SWF_TAB==='link'?'':'<div class="gap"></div>'}`;
   if(!playing&&SWF_TAB==='link'){
     const source=AW.browseSource||=AW_BROWSE_SOURCES[0][0];
     const eporner=awEpornerCatalogs[source];
-    app.innerHTML=`<div class="dashboard-head"><h2>Smart Watch Folder</h2></div>${tabs}<div class="aw-shell">
+    const searchForm=eporner?'aw-eporner-search':'aw-hc-search';
+    const query=eporner?.query??AW.hentaiCityQuery??'';
+    app.innerHTML=`<div class="dashboard-head"><h2>Smart Watch Folder</h2></div><div class="aw-shell">
+      <div class="aw-tabs-bar">${tabs}<div class="aw-tabs-search">
+        <input type="search" name="query" maxlength="100" form="${searchForm}" value="${esc(query)}" placeholder="Search videos…" aria-label="Search by title">
+        <button type="submit" class="btn" form="${searchForm}">Search</button>
+      </div></div>
       <div id="aw-browse-source" class="set-tabs" role="tablist" aria-label="Video source">${AW_BROWSE_SOURCES.map(([key,label])=>
         `<button type="button" id="aw-browse-source-${key}" class="chip${key===source?' on':''}" role="tab"
           aria-controls="aw-browse-panel" aria-selected="${key===source}" tabindex="${key===source?0:-1}" data-source="${key}">${esc(sourceDisplayLabel("watch",owner,key,label))}</button>`).join('')}</div>
@@ -24289,7 +24356,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=195; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=196; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-18-v4-alerts';
 const APP_UPDATE_NOTE='Added 3 new offline tools in Games: Singapore MRT Map & Route Finder, Guitar Chords & Mic Tuner, and 3D Chess (3-level vertical & 3D camera).';
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
