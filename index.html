@@ -25315,7 +25315,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=228; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=229; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-18-v4.5';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -26357,6 +26357,30 @@ const OV_TEST_FMT={'':'— Any','mcq-saq':'MCQ + SAQ',practical:'Practical',both
 const OV_Y2S2_START='2026-10-19';
 const OV_Y2S2_WEEKS=18;
 const OV_Y2S2_BREAKS=[10,11];
+const OV_OFF_WKS_KEY='amlq-off-weeks-v1';
+function ovOffWeeks(){
+  const saved=ls.get(OV_OFF_WKS_KEY,null);
+  if(saved&&typeof saved==='object'&&!Array.isArray(saved))return saved;
+  return {10:'Term Break',11:'Term Break',12:'Open House'};
+}
+function ovWeekOffLabel(w){
+  if(!w||w<=0)return '';
+  const m=ovOffWeeks();
+  return Object.prototype.hasOwnProperty.call(m,String(w))?String(m[String(w)]||'Off Week'):'';
+}
+function ovToggleOffWeek(w){
+  const m={...ovOffWeeks()},k=String(w);
+  if(Object.prototype.hasOwnProperty.call(m,k)){
+    delete m[k];
+  }else{
+    const lbl=prompt(`Mark Week ${w} as an Off Week (no school).\nOptional label (e.g. Open House, HBL, Term Break):`,w===12?'Open House':'Off Week');
+    if(lbl===null)return;
+    m[k]=lbl.trim()||'Off Week';
+  }
+  ls.set(OV_OFF_WKS_KEY,m);
+  if(VIEW==='timetable')timetablePage();
+  else if(VIEW==='overview')overviewPage();
+}
 const OV_MOD_DAY={AML:0,ADL:0,DAAPEM:0,AIM:1,PCS2:1,EGX:1,DBBD:2,RR:2,MLO:3};
 const OV_CLASSES=[
   {day:1,label:'Monday',items:[
@@ -26485,7 +26509,8 @@ function ovDayScheduleData(iso,allEvRaw=ovLoadAll()){
   const d=ovValidDate(iso)?ovDay(iso):new Date();
   const dow=d.getDay();
   const wk=ovWeekNum(ovIso(d));
-  const isBreak=wk>0&&OV_Y2S2_BREAKS.includes(wk);
+  const offLabel=ovWeekOffLabel(wk);
+  const isBreak=!!offLabel;
   const classes=ovGetClasses();
   const dayObj=classes.find(x=>x.day===dow);
   const allEv=OV.pending?allEvRaw.filter(e=>!ovIsDone(e)):allEvRaw;
@@ -26629,7 +26654,7 @@ function ovTodayClassesHTML(projName){
   const pCode=String(projName||'').trim().toUpperCase().split(/\s+/)[0]||'';
   const modClasses=info.timeline.filter(s=>s.type!=='brk'&&pCode&&(String(s.mod||'').toUpperCase()===pCode||String(s.mod||'').toUpperCase().includes(pCode)));
   const hasAny=!!info.firstClass;
-  const title=info.isBreak?`Term Break (Week ${info.wk}) — No classes today`
+  const title=info.isBreak?`${ovWeekOffLabel(info.wk)||'Off Week'} (Week ${info.wk}) — No school today`
     :info.dow===0||info.dow===6?`${dayLabel} — Weekend (No classes)`
     :modClasses.length?`${pCode} class today · ${ovFmtTimeRange(modClasses[0].time,TT.use24)}`
     :hasAny?`${pCode?'No '+pCode+' class today · ':''}First class ${ovFmtTimeRange(info.firstClass.time,TT.use24).split(/[–-]/)[0].trim()} (${info.firstClass.mod})`
@@ -26648,7 +26673,7 @@ function ovClassesHTML(){
   const todayIso=ovIso(new Date()),isCustom=!!ls.get(OV_CLASSES_KEY,null);
   const info=ovDayScheduleData(TT.selDate||todayIso);
   const dayLabel=info.d.toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'short'});
-  const firstTitle=info.isBreak?`Term Break (Week ${info.wk}) — No classes`
+  const firstTitle=info.isBreak?`${ovWeekOffLabel(info.wk)||'Off Week'} (Week ${info.wk}) — No classes`
     :info.dow===0||info.dow===6?`${dayLabel} — Weekend (No classes)`
     :info.firstClass?`First class: ${ovFmtTimeRange(info.firstClass.time,TT.use24).split(/[–-]/)[0].trim()} · ${info.firstClass.mod}`
     :`No in-person classes on ${dayLabel}`;
@@ -26858,7 +26883,8 @@ function ovSemesterHTML(items,timetable){
     const we=new Date(ws);we.setDate(we.getDate()+6);
     const isNow=today>=ws&&today<=we;
     const isPast=today>we;
-    const isBrk=OV_Y2S2_BREAKS.includes(w);
+    const offLbl=ovWeekOffLabel(w);
+    const isBrk=!!offLbl;
     const evs=items.filter(e=>{const d=ovDay(e.date);return d>=ws&&d<=we});
     const testN=evs.filter(e=>e.kind==='test'||e.kind==='lab').length;
     const projN=evs.filter(e=>e.kind==='deadline'||e.kind==='presentation').length;
@@ -26868,11 +26894,11 @@ function ovSemesterHTML(items,timetable){
     const moreBtn=evs.length>4?`<button type="button" class="sem-more" data-a="sem-wk-exp" data-v="${w}">${exp?'Collapse':`Expand (+${evs.length-4} more)`}</button>`:'';
     weeks.push(`<div class="sem-wk${isNow?' now':''}${isPast?' past':''}${isBrk?' brk':''}">
       <div class="sem-wkh">
-        <div><b>Week ${w}</b>${isNow?'<span class="sem-now">NOW</span>':''}${isBrk?'<span class="sem-brkpill">Term Break</span>':''}<div><small>${esc(fmtShort(ws))} – ${esc(fmtShort(we))}</small></div></div>
-        <button type="button" class="sem-add" data-a="${addAct}" data-v="${esc(ovIso(ws))}" title="Add event to Week ${w}" aria-label="Add event to Week ${w}">＋</button>
+        <div><b>Week ${w}</b>${isNow?'<span class="sem-now">NOW</span>':''}${isBrk?`<span class="sem-brkpill">${esc(offLbl)}</span>`:''}<div><small>${esc(fmtShort(ws))} – ${esc(fmtShort(we))}</small></div></div>
+        <div class="row" style="gap:4px;align-items:center;flex-wrap:nowrap"><button type="button" class="sem-add" data-a="sem-toggle-off" data-v="${w}" title="${isBrk?'Remove Off Week':'Mark Week '+w+' as Off Week (no school)'}" aria-label="${isBrk?'Remove Off Week':'Mark Week '+w+' as Off Week'}" style="font-size:11px;width:auto;padding:0 7px;${isBrk?'border-color:var(--co);color:var(--co)':''}">${isBrk?'Off ✓':'Off'}</button><button type="button" class="sem-add" data-a="${addAct}" data-v="${esc(ovIso(ws))}" title="Add event to Week ${w}" aria-label="Add event to Week ${w}">＋</button></div>
       </div>
       ${statRow}
-      ${evs.length?`<div class="sem-evs">${shown.map(e=>{const k=OV_KINDS[e.kind]?e.kind:'other',ed=ovDay(e.date),n=ovIn(e.date),dn=ovIsDone(e),wd=ed.toLocaleDateString(undefined,det?{weekday:'short',day:'numeric',month:'short',year:'numeric'}:{weekday:'short',day:'numeric',month:'short'}),showMod=!!(timetable||OV.allProjs),cleanT=ovCleanTitle(e.title,e._pname||PNAME),semTitle=showMod&&e._pname?`${e._pname} ${cleanT}`:cleanT,tagsH=ovItemTags(e,!det,{skipProj:true,hideDefaultProctor:true});return `<div class="sem-ev k-${k}${dn?' done':''}"><div class="sem-ev-top"><button type="button" class="sem-ev-open" data-a="ov-open-det" data-v="${esc(e.id)}"${e._pid?` data-pid="${esc(e._pid)}"`:''}><strong>${esc(semTitle)}</strong><span class="sem-evd">${esc(wd)}${det?' · '+esc(ovWhen(n)):''}</span></button><div class="sem-ev-acts"><button type="button" class="sem-ebtn${dn?' on':''}" data-a="ov-quick-done" data-v="${esc(e.id)}"${e._pid?` data-pid="${esc(e._pid)}"`:''} title="${dn?'Mark not done':'Mark as complete'}" aria-pressed="${dn}" aria-label="${dn?'Mark not done':'Mark as complete'}: ${esc(e.title)}">${dn?'↺':ic('check')}</button><button type="button" class="sem-ebtn" data-a="${editAct}" data-v="${esc(e.id)}"${e._pid?` data-pid="${esc(e._pid)}"`:''} title="Edit" aria-label="Edit ${esc(e.title)}">${ic('pencil')}</button></div></div>${tagsH?`<div class="sem-evm">${tagsH}</div>`:''}${det&&e.desc?`<div class="sem-evdesc">${esc(e.desc)}</div>`:''}</div>`}).join('')}${moreBtn}</div>`:`<p class="sem-empty">${isBrk?'Break — recharge':'No events'}</p>`}
+      ${evs.length?`<div class="sem-evs">${shown.map(e=>{const k=OV_KINDS[e.kind]?e.kind:'other',ed=ovDay(e.date),n=ovIn(e.date),dn=ovIsDone(e),wd=ed.toLocaleDateString(undefined,det?{weekday:'short',day:'numeric',month:'short',year:'numeric'}:{weekday:'short',day:'numeric',month:'short'}),showMod=!!(timetable||OV.allProjs),cleanT=ovCleanTitle(e.title,e._pname||PNAME),semTitle=showMod&&e._pname?`${e._pname} ${cleanT}`:cleanT,tagsH=ovItemTags(e,!det,{skipProj:true,hideDefaultProctor:true});return `<div class="sem-ev k-${k}${dn?' done':''}"><div class="sem-ev-top"><button type="button" class="sem-ev-open" data-a="ov-open-det" data-v="${esc(e.id)}"${e._pid?` data-pid="${esc(e._pid)}"`:''}><strong>${esc(semTitle)}</strong><span class="sem-evd">${esc(wd)}${det?' · '+esc(ovWhen(n)):''}</span></button><div class="sem-ev-acts"><button type="button" class="sem-ebtn${dn?' on':''}" data-a="ov-quick-done" data-v="${esc(e.id)}"${e._pid?` data-pid="${esc(e._pid)}"`:''} title="${dn?'Mark not done':'Mark as complete'}" aria-pressed="${dn}" aria-label="${dn?'Mark not done':'Mark as complete'}: ${esc(e.title)}">${dn?'↺':ic('check')}</button><button type="button" class="sem-ebtn" data-a="${editAct}" data-v="${esc(e.id)}"${e._pid?` data-pid="${esc(e._pid)}"`:''} title="Edit" aria-label="Edit ${esc(e.title)}">${ic('pencil')}</button></div></div>${tagsH?`<div class="sem-evm">${tagsH}</div>`:''}${det&&e.desc?`<div class="sem-evdesc">${esc(e.desc)}</div>`:''}</div>`}).join('')}${moreBtn}</div>`:`<p class="sem-empty">${isBrk?esc(offLbl)+' — no school':'No events'}</p>`}
     </div>`);
   }
   const curMode=timetable?TT.mode:OV.mode;
@@ -37385,6 +37411,7 @@ else if(action==='helper-copy-cmd'){navigator.clipboard?.writeText(`"${MUSIC_HEL
   else if(a==='tt-view'){TT.view=b.dataset.v==='classes'?'classes':'sem';ls.set('amlq-tt-view',TT.view);timetablePage()}
   else if(a==='tt-mode'){TT.mode=b.dataset.v==='list'?'list':'weeks';ls.set('amlq-tt-mode',TT.mode);timetablePage()}
   else if(a==='tt-kind'){TT.kind=['all','tests','projects'].includes(b.dataset.v)?b.dataset.v:'all';ls.set('amlq-tt-kind',TT.kind);timetablePage()}
+  else if(a==='sem-toggle-off'){ovToggleOffWeek(Number(b.dataset.v))}
   else if(a==='tt-relink')ovRelinkReview();
   else if(a==='tt-pick-proj'){
     const projs=ovAllProjects();
@@ -39294,7 +39321,7 @@ const NT_DAYS_KEY='amlq-nt-days',NT_BRK_KEY='amlq-nt-pause-break';
 const ntPopDays=()=>{const v=+ls.get(NT_DAYS_KEY,14);return [3,7,14,30,365].includes(v)?v:14};
 const ntPauseBreak=()=>!!ls.get(NT_BRK_KEY,false);
 function ntIsSemBreakToday(){
-  try{const wk=ovWeekNum(ntTodayIso());return wk>0&&OV_Y2S2_BREAKS.includes(wk)}catch{return false}
+  try{const wk=ovWeekNum(ntTodayIso());return wk>0&&!!ovWeekOffLabel(wk)}catch{return false}
 }
 function ntUpcomingTimetable(maxDays){
   try{
