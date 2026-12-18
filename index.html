@@ -21088,11 +21088,9 @@ function chessPage(){
     :st.mode==='ai'?(st.turn===st.you?`Your move${inCheck?' · <b style="color:var(--no)">Check!</b>':''}`:'Computer to move')
     :`${st.turn==='w'?'White':'Black'} to move${inCheck?' · <b style="color:var(--no)">Check!</b>':''}`;
   const is3d=ls.get('amlq-ch-3d',true)!==false&&typeof renderReal3DChess==='function';
-  const chTilt=Number(ls.get('amlq-ch-tilt',42))||42;
-  const chRot=Number(ls.get('amlq-ch-rot',0))||0;
-  const viewBar=`<div class="ch-3d-bar"><div class="row" style="gap:6px;align-items:center"><button type="button" class="chip${is3d?' on':''}" id="ch-3d-tog" style="min-height:28px;padding:2px 10px;font-size:12px">${is3d?'3D Board':'2D Board'}</button>${is3d?`<label class="mut" style="display:inline-flex;align-items:center;gap:5px">Tilt <input id="ch-3d-tilt" type="range" min="18" max="68" value="${chTilt}" style="width:74px"></label><label class="mut" style="display:inline-flex;align-items:center;gap:5px">Rotate <input id="ch-3d-rot" type="range" min="-180" max="180" value="${chRot}" style="width:74px"></label>`:''}</div>${is3d?'<button type="button" class="chip" id="ch-3d-rst" style="min-height:26px;padding:1px 8px;font-size:11.5px">Reset</button>':''}</div>`;
+  const viewBar=`<div class="row" style="justify-content:flex-end;margin:0 0 8px"><button type="button" class="chip${is3d?' on':''}" id="ch-3d-tog" style="min-height:30px;padding:3px 12px;font-size:12px">${is3d?'3D Board':'2D Board'}</button></div>`;
   const board=is3d
-    ?`${viewBar}<div style="position:relative;width:100%;aspect-ratio:1.12;min-height:300px;max-height:520px;border-radius:14px;background:radial-gradient(circle at 50% 42%,color-mix(in srgb,var(--co) 10%,var(--zone)),var(--bg));border:1px solid var(--line);overflow:hidden"><canvas id="ch-3d-cv" style="width:100%;height:100%;display:block;cursor:pointer;touch-action:none"></canvas><span class="mut" style="position:absolute;bottom:6px;left:10px;font-size:11px;pointer-events:none">Click to move · drag to orbit 3D camera</span></div>`
+    ?`${viewBar}<div style="position:relative;width:100%;aspect-ratio:1.12;min-height:300px;max-height:520px;border-radius:14px;background:radial-gradient(circle at 50% 42%,color-mix(in srgb,var(--co) 10%,var(--zone)),var(--bg));border:1px solid var(--line);overflow:hidden"><canvas id="ch-3d-cv" style="width:100%;height:100%;display:block;cursor:pointer;touch-action:none"></canvas><span class="mut" style="position:absolute;bottom:6px;left:10px;font-size:11px;pointer-events:none">Click to move · drag to orbit · double-click to reset</span></div>`
     :`${viewBar}<div class="ch-board${st.glow&&!st.glowed?' won':''}${th[4]?' fx-'+th[4]:''}" role="grid" aria-label="Chess board" style="--chl:${th[1]};--chd:${th[2]};${th[3]||''}">${sq.join('')}${chMarks(st.marks||[],flip)}</div>`;
   app.innerHTML=`<div class="dashboard-head"><div class="row" style="align-items:center;gap:12px;flex-wrap:nowrap"><button class="backbtn" data-a="games" title="Back to Games" aria-label="Back to Games"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2>♟️ Chess</h2></div></div>
     <section class="ch-screen"><div class="ch-wrap${setup?' ch-setup':''}">
@@ -21142,10 +21140,9 @@ function chessPage(){
         const nr=Math.max(-180,Math.min(180,Math.round(orbit.rot+dx*0.45)));
         const nt=Math.max(18,Math.min(68,Math.round(orbit.tilt+dy*0.35)));
         ls.set('amlq-ch-rot',nr);ls.set('amlq-ch-tilt',nt);
-        const rIn=document.getElementById('ch-3d-rot'),tIn=document.getElementById('ch-3d-tilt');
-        if(rIn)rIn.value=nr;if(tIn)tIn.value=nt;
         draw3d();
       });
+      cv.addEventListener('dblclick',()=>{ls.set('amlq-ch-tilt',42);ls.set('amlq-ch-rot',0);draw3d()});
       cv.addEventListener('pointerup',e=>{
         const wasMoved=moved;orbit=null;
         if(wasMoved||setup||viewing||!cv._ch3dPick)return;
@@ -21157,9 +21154,6 @@ function chessPage(){
     }
   }
   document.getElementById('ch-3d-tog')?.addEventListener('click',()=>{ls.set('amlq-ch-3d',!(ls.get('amlq-ch-3d',true)!==false));chessPage()});
-  document.getElementById('ch-3d-rst')?.addEventListener('click',()=>{ls.set('amlq-ch-tilt',42);ls.set('amlq-ch-rot',0);chessPage()});
-  document.getElementById('ch-3d-tilt')?.addEventListener('input',e=>{ls.set('amlq-ch-tilt',Number(e.target.value));draw3d()});
-  document.getElementById('ch-3d-rot')?.addEventListener('input',e=>{ls.set('amlq-ch-rot',Number(e.target.value));draw3d()});
 }
 function chessAction(a,b){
   if(a==='games'){gamesPage();window.scrollTo(0,0);return}
@@ -40539,6 +40533,6 @@ if(!GATE)enterApp();
 </template>
 <script src="./js/sg-mrt.js?v=3" defer></script>
 <script src="./js/guitar-chords.js?v=2" defer></script>
-<script src="./js/chess-3d-view.js?v=1" defer></script>
+<script src="./js/chess-3d-view.js?v=2" defer></script>
 </body>
 </html>

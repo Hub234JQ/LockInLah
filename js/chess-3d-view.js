@@ -46,7 +46,7 @@
   }
 
   const MESHES = {};
-  for (const k of Object.keys(PROFILES)) MESHES[k] = buildLatheMesh(k, 12);
+  for (const k of Object.keys(PROFILES)) MESHES[k] = buildLatheMesh(k, 16);
 
   function hexToRgb(hex) {
     const h = String(hex || '#999999').replace('#', '');
@@ -63,18 +63,18 @@
   function makeCamera(w, h, tiltDeg, yawDeg) {
     const pitch = (tiltDeg * Math.PI) / 180;
     const yaw = (yawDeg * Math.PI) / 180;
-    const dist = 12.6;
-    const fov = Math.min(w, h) * 1.12;
-    const cx = w * 0.5, cy = h * 0.55;
+    const dist = 12.2;
+    const fov = Math.min(w, h) * 1.15;
+    const cx = w * 0.5, cy = h * 0.56;
     const cp = Math.cos(pitch), sp = Math.sin(pitch);
     const cyw = Math.cos(yaw), syw = Math.sin(yaw);
 
     function toCam(x, y, z) {
-      // Rotate around Y (yaw), then around X (pitch)
+      // Positive z = front (White, closer to camera); negative z = back (Black, farther)
       const rx = x * cyw - z * syw;
-      const rz = x * syw + z * cyw;
-      const ry2 = y * cp - rz * sp;
-      const rz2 = y * sp + rz * cp + dist;
+      const rz = -(x * syw + z * cyw);
+      const ry2 = y * cp + rz * sp;
+      const rz2 = -y * sp + rz * cp + dist;
       return [rx, ry2, rz2];
     }
     function project(x, y, z) {
@@ -83,22 +83,19 @@
       return [cx + rx * s, cy - ry * s, rz];
     }
     function pickBoardSquare(px, py, flip) {
-      // Ray from camera (0,0,-dist) in camera space through screen (px, py)
       const dx = (px - cx) / fov;
       const dy = -(py - cy) / fov;
       const dz = 1;
-      // Camera origin in camera space is (0,0,0), world origin is at (0,0,dist) in cam space
-      // Inverse transform a camera-space vector (vx,vy,vz) to world space:
-      // First invert translation (0,0,-dist), then invert pitch (-pitch), then invert yaw (-yaw)
-      const invDir = (vx, vy, vz) => {
-        const y1 = vy * cp + vz * sp;
-        const z1 = -vy * sp + vz * cp;
-        const x2 = vx * cyw + z1 * syw;
-        const z2 = -vx * syw + z1 * cyw;
+      const inv = (vx, vy, vz) => {
+        const y1 = vy * cp - vz * sp;
+        const rz1 = vy * sp + vz * cp;
+        const z0 = -rz1;
+        const x2 = vx * cyw + z0 * syw;
+        const z2 = -vx * syw + z0 * cyw;
         return [x2, y1, z2];
       };
-      const orig = invDir(0, 0, -dist);
-      const dir = invDir(dx, dy, dz);
+      const orig = inv(0, 0, -dist);
+      const dir = inv(dx, dy, dz);
       if (Math.abs(dir[1]) < 1e-5) return -1;
       const t = -orig[1] / dir[1];
       if (t <= 0) return -1;
@@ -230,7 +227,7 @@
         tris.push({ z: avgZ, pts: p2d, fill: shadeRgb(baseRgb, shade, spec) });
       }
       tris.sort((a, b) => b.z - a.z);
-      for (const t of tris) drawPoly(t.pts, t.fill, isW ? 'rgba(60,45,35,.12)' : 'rgba(220,210,255,.10)');
+      for (const t of tris) drawPoly(t.pts, t.fill, t.fill);
     }
     canvas._ch3dPick = (px, py) => cam.pickBoardSquare(px, py, flip);
   };
