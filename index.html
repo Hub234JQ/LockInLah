@@ -853,8 +853,10 @@ body:has(.mic-remote-shell) #app-nav{display:none!important}
   body.nav-rail:not(.nav-collapsed) .nav-sub:not(.collapsed){display:flex!important;align-items:center;gap:3px;margin:2px 0 4px}
   body.nav-rail:not(.nav-collapsed) .nav-sub.collapsed{display:none!important}
   body.nav-rail:not(.nav-collapsed) .nav-grp{justify-content:center}
+  body.nav-rail:not(.nav-collapsed) .nav-grp>button[data-page]{flex:none!important}
   body.nav-rail:not(.nav-collapsed) .nav-destinations button[hidden]{display:none!important}
-  body.nav-rail:not(.nav-collapsed) .nav-destinations button:not([hidden]){display:inline-flex!important;align-items:center!important;justify-content:center!important;padding:0!important;width:44px!important;min-height:40px;height:40px;margin:0 auto;border-radius:10px;font-size:0!important;line-height:0!important;gap:0!important}
+  body.nav-rail:not(.nav-collapsed) .nav-destinations button:not([hidden]):not(.nav-caret){display:inline-flex!important;align-items:center!important;justify-content:center!important;padding:0!important;width:44px!important;min-height:40px;height:40px;margin:0 auto;border-radius:10px;font-size:0!important;line-height:0!important;gap:0!important}
+  body.nav-rail:not(.nav-collapsed) .nav-destinations button.nav-caret{display:none!important}
   body.nav-rail:not(.nav-collapsed) .nav-destinations button>:not(.nav-ic){display:none!important}
   body.nav-rail:not(.nav-collapsed) .nav-ic{margin:0!important;width:auto!important;font-size:17px!important;line-height:1!important;display:inline-flex!important;align-items:center!important;justify-content:center!important}
   body.nav-rail:not(.nav-collapsed) .nav-sec-wrap{width:100%;padding-bottom:4px;margin-bottom:4px;border-bottom:1px solid color-mix(in srgb,var(--line) 65%,transparent)}
@@ -35694,32 +35696,25 @@ mobileNav.addEventListener('change',()=>{if(typeof navRender==='function')navRen
       document.body.classList.remove('nav-rail');
       if(w)root.style.setProperty('--sbw-user',w+'px');else root.style.removeProperty('--sbw-user');
     };
-    let halfOverride=0;
     const fit=()=>{
-      const half=innerWidth>=601&&innerWidth<=1020&&innerHeight>=501;
-      if(half){
-        if(halfOverride>=140)set(Math.min(halfOverride,Math.round(innerWidth*0.4)));
-        else set('rail');
-        return;
-      }
-      halfOverride=0;
       const w=+ls.get(W,0);
-      if(w===-1)set('rail');
-      else set(w?Math.max(150,Math.min(w,Math.round(innerWidth*0.4))):0);
+      if(w===-1){set('rail');return}
+      if(w>0){set(Math.max(140,Math.min(w,Math.max(180,innerWidth-120))));return}
+      const half=innerWidth>=601&&innerWidth<=1020&&innerHeight>=501;
+      set(half?'rail':0);
     };
     fit();addEventListener('resize',fit);
     const h=document.querySelector('.nav-resize');
     if(h){h.addEventListener('pointerdown',e=>{e.preventDefault();h.setPointerCapture(e.pointerId);h.classList.add('drag');
       const mv=ev=>{
-        const half=innerWidth>=601&&innerWidth<=1020&&innerHeight>=501;
-        if(ev.clientX<110){if(half)halfOverride=0;else ls.set(W,-1);set('rail');return}
-        const w=Math.max(150,Math.min(Math.round(ev.clientX),340,Math.round(innerWidth*0.4)));
-        if(half)halfOverride=w;else ls.set(W,w);
+        if(ev.clientX<105){ls.set(W,-1);set('rail');return}
+        const w=Math.max(140,Math.min(Math.round(ev.clientX),380,Math.max(180,innerWidth-120)));
+        ls.set(W,w);
         set(w);
       };
       const up=()=>{h.classList.remove('drag');h.removeEventListener('pointermove',mv);h.removeEventListener('pointerup',up)};
       h.addEventListener('pointermove',mv);h.addEventListener('pointerup',up)});
-      h.addEventListener('dblclick',()=>{halfOverride=0;ls.set(W,0);fit()})}}
+      h.addEventListener('dblclick',()=>{ls.set(W,0);fit()})}}
   const KEY='amlq-nav-collapsed',btn=()=>document.getElementById('nav-collapse');
   function apply(on){
     document.body.classList.toggle('nav-collapsed',on);
