@@ -9825,14 +9825,14 @@ async function kkRequestLyrics(t,title,artist,timeout=10000,signal){
     const shortest=Math.min(...group.map(item=>Number(item.duration)));
     for(const item of group)if(item.duration-shortest>=Math.max(10,full*.04))reused.add(item);
   }
-  const syncedMatch=item=>!!item.syncedLyrics&&!reused.has(item)&&(!full||t.kind==='preview'||distance(item)<=4);
+  const syncedMatch=item=>!!item.syncedLyrics&&!reused.has(item)&&(!full||t.kind==='preview'||distance(item)<=12);
   const preferJapanese=t.anime&&!englishVersion(title??t.title);
   list.sort((a,b)=>Number(syncedMatch(b))-Number(syncedMatch(a))||
     (preferJapanese?Number(hasJapanese(b))-Number(hasJapanese(a)):0)||distance(a)-distance(b));
   const x=list[0];
   if(!x)return {none:true};
   const lyrics=kkParseLyrics(x.syncedLyrics||x.plainLyrics,'LRCLIB',x.duration);
-  if(full&&t.kind!=='preview'&&(reused.has(x)||!lyrics.dur||Math.abs(lyrics.dur-full)>4)){
+  if(full&&t.kind!=='preview'&&(reused.has(x)||!lyrics.dur||Math.abs(lyrics.dur-full)>12)){
     return {...lyrics,synced:false,lines:[],referenceLines:lyrics.lines,timingMismatch:true};
   }
   return lyrics;
@@ -10741,6 +10741,21 @@ async function kkReadVideoGuide(run,voice,track){
     track.guide={...guide,key:guideKey};
     run.notes=guide.notes;run.lo=Math.min(45,...run.notes.map(note=>note.m))-2;run.hi=Math.max(84,...run.notes.map(note=>note.m))+2;
     document.getElementById('kk-target-status').textContent=track.kind==='chart'?'Chart melody':'Estimated song melody';
+    /* Auto-align mismatched TV-size/full lyrics to the first detected vocal onset if not manually synced yet */
+    if(KK.lyr?.timingMismatch&&!run.manualLyrics&&!KK.lyrOff){
+      const refL=KK.lyr.referenceLines||KK.lyr.lines||[];
+      const firstL=refL.find(l=>l.text&&Number.isFinite(l.t));
+      const firstN=guide.notes.find(n=>n.dur>=0.15&&n.t>=0.5)||guide.notes[0];
+      if(firstL&&firstN){
+        const autoOff=firstL.t-firstN.t-(KK.lyr.base||0);
+        if(Math.abs(autoOff)<=35){
+          run.manualLyrics=true;run.autoAligned=true;
+          kkSetOffset(autoOff);
+          const badge=document.getElementById('kk-sync-badge');
+          if(badge){badge.textContent='✓ Auto-aligned';badge.style.borderColor='color-mix(in srgb,#22c55e 55%,var(--line))';badge.style.color='#4ade80'}
+        }
+      }
+    }
     return true;
   }catch{return false}
 }
@@ -11159,18 +11174,16 @@ function kkLyricsView(){
   const refLines=!timed&&L.referenceLines?.length?L.referenceLines:null;
   const lines=timed?kkTimedLines():refLines?refLines:L.plain.map(text=>({text}));
   const following=KK.follow!==false;
-  const offTxt=(KK.lyrOff>0?'+':'')+(KK.lyrOff||0).toFixed(1)+'s';
+  const isApprox=!!(L.timingMismatch&&!timed&&!KK.run?.autoAligned&&!(KK.lyrOff&&Math.abs(KK.lyrOff)>0.05));
+  const badgeTxt=isApprox?'⚠ Approx. timing':'✓ Auto-synced';
+  const badgeStyle=isApprox?'border-color:color-mix(in srgb,#fbbf24 55%,var(--line));color:#fbbf24':'border-color:color-mix(in srgb,#22c55e 55%,var(--line));color:#4ade80';
+  const badgeTitle=isApprox?'Lyrics are from a different-length version so timing may drift — tap any line you hear to snap it in place':'Lyrics are automatically synced to this recording';
   const head=`<div class="kk-lyr-head">
     <div class="row" style="gap:6px;align-items:center">
       <button type="button" class="chip${following?' on':''}" data-arc="kk-follow" aria-pressed="${following}">${following?'Follow: On':'Follow: Off'}</button>
-      <span class="mut" style="font-size:12px">Tap any line to sync</span>
+      <span class="tag" id="kk-sync-badge" title="${badgeTitle}" style="font-size:11.5px;${badgeStyle}">${badgeTxt}</span>
     </div>
-    <div class="kk-lyr-sync-mini" role="group" aria-label="Quick lyric timing">
-      <button type="button" class="chip" data-arc="kk-off" data-v="-0.5" title="Show lyrics 0.5s later">−0.5s</button>
-      <span class="tag" id="kk-offv-mini" style="font-size:11.5px;font-variant-numeric:tabular-nums">${offTxt}</span>
-      <button type="button" class="chip" data-arc="kk-off" data-v="0.5" title="Show lyrics 0.5s earlier">+0.5s</button>
-      <button type="button" class="chip" data-arc="kk-off" data-v="reset" title="Reset timing">Reset</button>
-    </div>
+    <span class="mut" style="font-size:12px">${isApprox?'May not be exact · tap any line to snap sync':'Auto-following playback'}</span>
   </div>`;
   const transcript=`<div class="kk-lyrbox" id="kk-timed-transcript" tabindex="0" style="font-size:calc(16px * ${KK.fsize||1})" aria-label="Lyrics">${lines.map(({text},i)=>text?`<div data-kk-line="${i}" data-arc="kk-tap-line" data-v="${i}">${esc(kkDisplayLyric(text))}${kkTr(text)?`<div class="kk-tr">${esc(kkTr(text))}</div>`:''}</div>`:'').join('')}</div>`;
   const body=(timed?`<div class="kk-lyric" id="kk-lyric" style="--kk-fs:${KK.fsize||1}"></div>`:'')+head+transcript;
