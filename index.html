@@ -31984,7 +31984,7 @@ function fabPageAvailable(page){
 }
 function fabCatalog(){
   const tools=fabAllCatalog(),ids=new Set(tools.map(([id])=>id));
-  const pages=NAV_ADDABLE_PAGES.filter(([page])=>!ids.has(page)&&fabPageAvailable(page))
+  const pages=navAddablePages().filter(([page])=>!ids.has(page)&&fabPageAvailable(page))
     .map(([page,name,icon])=>['page:'+page,ic(icon),name,true,false,'','Page',icon]);
   return [...pages,...tools.map(tool=>[...tool,'Tool'])];
 }
@@ -32141,7 +32141,7 @@ function fabPick(id){
   if(shortcut){const url=fabLinkURL(shortcut.url);if(url)window.open(url.href,'_blank','noopener,noreferrer');return}
   if(id.startsWith('page:')){
     const page=id.slice(5);
-    if(fabPageAvailable(page)&&NAV_ADDABLE_PAGES.some(([key])=>key===page))openNavPage(page);
+    if(fabPageAvailable(page)&&navAddablePages().some(([key])=>key===page))openNavPage(page);
     return;
   }
   if(id==='obsidian'){if(typeof obsidianOpen==='function')obsidianOpen();return}
@@ -36048,10 +36048,22 @@ function updateNavigation(){
 const NAV_LAYOUT_KEY='amlq-nav-layout';
 const NAV_ADDABLE_PAGES=[
   ['overview','Project','folder'],['home','Quiz','book'],['tracker','Tracker','clipboard'],['timetable','Timetable','calendar'],['note','Note','file'],['files','Files','obsidian'],
-  ['games','Games','gamepad'],['manga','Manga','book'],['anime-watch','Anime','tv'],['watch-folder','Smart Watch Folder','film'],
-  ['anime-play','Anime Quiz','tv'],['chess','Chess','trophy'],['puzzles','Puzzles','puzzle'],['karaoke','K Sing','music'],['rhythm','Anime Rhythm','zap'],
+  ['fun','Fun Hub','star'],['games','Games','gamepad'],['entertainment','Entertainment','film'],['manga','Manga','book'],['anime-watch','Anime','tv'],['watch-folder','Smart Watch Folder','film'],
+  ['anime-play','Anime Quiz','tv'],['chess','Chess','chess'],['puzzles','Puzzles','puzzle'],['karaoke','K Sing','music'],['rhythm','Rhythm','zap'],['guitar','Guitar & Chords','music'],['mrt','SG MRT Map','map'],
   ['profile','Profile','user'],['settings','Settings','gear'],['friends','Friends','users'],['leaderboard','Leaderboard','trophy'],['help','Help','help']
 ];
+function navAddablePages(){
+  const base=[...NAV_ADDABLE_PAGES];
+  const seen=new Set(base.map(x=>x[0]));
+  if(typeof funLoadFolders==='function'){
+    for(const f of funLoadFolders()){
+      if(!f||!f.id||f.id==='games'||f.id==='entertainment')continue;
+      const key='fun-folder:'+f.id;
+      if(!seen.has(key)){seen.add(key);base.push([key,f.name||'Folder',f.ic||'folder'])}
+    }
+  }
+  return base;
+}
 const navDefaultLayout=()=>[
   {id:'sec-project',type:'section',label:'Project',page:'overview',icon:'folder',open:ls.get('amlq-nav-sub',true),items:[
     {id:'p-quiz',type:'page',page:'home',label:'Quiz',icon:'book'},
@@ -36148,7 +36160,7 @@ function navRender(){
     const lay=navGetLayout();
     const sec=lay.find(x=>x.type==='section'&&x.page===p);
     if(sec)return sec;
-    const meta=NAV_ADDABLE_PAGES.find(x=>x[0]===p)||(p==='fun'?['fun','Fun','star']:null);
+    const meta=navAddablePages().find(x=>x[0]===p)||(p==='fun'?['fun','Fun','star']:null);
     return meta?{id:'m-'+p,type:'page',page:meta[0],label:meta[1],icon:meta[2]}:null;
   }).filter(Boolean):navGetLayout());
   const caretSvg='<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -36188,7 +36200,7 @@ function navRender(){
     const addUI=NAV_ED.addMode==='sec'
       ?`<form class="nav-add-box" id="nav-add-box"><div class="nav-add-field"><label for="nav-new-sec">Folder name</label><input id="nav-new-sec" type="text" maxlength="24" required></div><div class="nav-eb-row"><button type="submit" class="nav-edit-btn">Add folder</button><button type="button" class="nav-edit-btn" data-nav-ed="add-cancel">Close</button></div></form>`
       :NAV_ED.addMode==='page'
-      ?(()=>{const sel=NAV_ADDABLE_PAGES.find(x=>x[0]===NAV_ED.newPg)||['custom-url','Custom link','link'];const isCust=sel[0]==='custom-url';return `<form class="nav-add-box" id="nav-add-box">
+      ?(()=>{const sel=navAddablePages().find(x=>x[0]===NAV_ED.newPg)||['custom-url','Custom link','link'];const isCust=sel[0]==='custom-url';return `<form class="nav-add-box" id="nav-add-box">
         <div class="nav-add-field"><label>Page</label><input type="hidden" id="nav-new-pg" value="${esc(sel[0])}"><button type="button" id="nav-new-pg-btn" class="mob-pick-btn" data-nav-ed="pick-pg"><span class="mp-l">${ic(sel[2]||'file')}<span>${esc(sel[1])}</span></span>${ic('search').replace('class="svi"','class="svi mp-s"')}</button></div>
         <div class="nav-add-field"${isCust?'':' hidden'}><label for="nav-new-lbl">Link name (optional)</label><input id="nav-new-lbl" type="text" maxlength="24"></div>
         <div class="nav-add-field"${isCust?'':' hidden'}><label for="nav-new-url">Link URL</label><input id="nav-new-url" type="url" placeholder="https://…"${isCust?' required':''}></div>
@@ -36274,7 +36286,7 @@ function navAddDraftItem(){
       const label=document.getElementById('nav-new-lbl').value.trim()||url.hostname;
       item={id:'p-'+id,type:'page',page:'url',url:url.href,label,icon:'link'};
     }else{
-      const meta=NAV_ADDABLE_PAGES.find(([key])=>key===page);
+      const meta=navAddablePages().find(([key])=>key===page);
       if(!meta)return;
       item={id:'p-'+id,type:'page',page,label:meta[1],icon:meta[2]};
     }
@@ -36436,7 +36448,7 @@ document.getElementById('app-nav').addEventListener('click',e=>{
       document.querySelector('[data-nav-ed="reset"]')?.focus();return;
     }
     if(act==='pick-pg'){
-      const items=[...NAV_ADDABLE_PAGES.map(([v,l,ico])=>({v,t:l,ic:ico,cat:v===NAV_ED.newPg?'Selected':'Page',k:v})),{v:'custom-url',t:'Custom link',ic:'link',cat:NAV_ED.newPg==='custom-url'?'Selected':'URL',k:'url external website'}];
+      const items=[...navAddablePages().map(([v,l,ico])=>({v,t:l,ic:ico,cat:v===NAV_ED.newPg?'Selected':v.startsWith('fun-folder:')?'Fun folder':'Page',k:v})),{v:'custom-url',t:'Custom link',ic:'link',cat:NAV_ED.newPg==='custom-url'?'Selected':'URL',k:'url external website'}];
       cmdPick({title:'Choose sidebar page',placeholder:'Search page to add…',items,onPick:it=>{NAV_ED.newPg=it.v;navRender();document.getElementById(it.v==='custom-url'?'nav-new-url':'nav-new-pg-btn')?.focus()}});
       return;
     }
@@ -36508,6 +36520,7 @@ function openNavPage(page){
   else if(page==='proj'){EDP=null;EDDEL=null;NPT=null;NPFORM=false;MAN=null;NPMSG='';DELP=null;projects()}
   else if(page==='fun'){funOverviewPage();window.scrollTo(0,0)}
   else if(page==='entertainment'){entertainmentPage();window.scrollTo(0,0)}
+  else if(page.startsWith('fun-folder:')){funFolderPage(page.slice(11));window.scrollTo(0,0)}
   else if(page==='games'){gamesPage();window.scrollTo(0,0)}
   else if(page==='files'){filesPage();window.scrollTo(0,0)}
   else if(page==='manga'){mangaPage();window.scrollTo(0,0)}
