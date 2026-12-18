@@ -453,15 +453,15 @@
 
     const subTabs = `<div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
       <div class="chips">
-        <button type="button" class="chip${STATE.view === 'scanner' ? ' on' : ''}" data-ka-view="scanner">Scanner (${list.length})</button>
+        <button type="button" class="chip${STATE.view === 'scanner' ? ' on' : ''}" data-ka-view="scanner">Live (${list.length})</button>
         <button type="button" class="chip${STATE.view === 'history' ? ' on' : ''}" data-ka-view="history">Saved Scans (${SCANS.length})</button>
       </div>
       ${STATE.view === 'scanner' ? `<div class="row" style="gap:6px;align-items:center;flex-wrap:wrap">
         ${STATE.scanning
           ? `<button type="button" class="btn alt" id="ka-stop" style="min-height:34px;padding:4px 12px;font-size:12.5px">⏹ Stop (${STATE.doneCount}/${STATE.totalCount})</button>`
           : `<button type="button" class="btn" id="ka-scan-flt" style="min-height:34px;padding:4px 14px;font-size:12.5px">▶ Scan (${scanTarget})</button>
-             <button type="button" class="btn alt" id="ka-load-more" style="min-height:34px;padding:4px 12px;font-size:12.5px"${STATE.loadingNew ? ' disabled' : ''}>${STATE.loadingNew ? 'Loading…' : '+ New Songs'}</button>
              <details class="xio"><summary class="chip ov-ic" title="More actions" aria-label="More actions" style="min-height:34px">⋯</summary><div class="pf-menu" role="menu">
+               <button role="menuitem" id="ka-load-more"${STATE.loadingNew ? ' disabled' : ''}>${STATE.loadingNew ? 'Loading…' : '+ Load New Songs'}</button>
                <button role="menuitem" id="ka-scan-new">Scan Unchecked (${counts.unchecked})</button>
                <button role="menuitem" id="ka-dl-csv"${checked ? '' : ' disabled'}>Export All as CSV</button>
              </div></details>`}
@@ -550,8 +550,7 @@
               <span class="mut" id="ka-cnt-hint" style="font-size:11px">${needMore > 0 ? `${filtered.length} loaded · +${needMore} auto-fetched` : `${filtered.length} of ${filteredAll.length} matched`}</span>
             </div>
             <div class="row" style="gap:6px;align-items:center;flex-wrap:nowrap">
-              <input id="ka-custom-limit" type="number" min="1" max="500" inputmode="numeric" value="${STATE.limit > 0 ? STATE.limit : ''}" placeholder="All (${filteredAll.length})" aria-label="Number of songs to scan" style="flex:1;min-width:0;min-height:34px;padding:5px 10px;border-radius:9px;border:1px solid var(--line);background:var(--zone);color:var(--ink);font-size:13px">
-              ${STATE.limit > 0 ? `<button type="button" class="chip" id="ka-limit-all" style="min-height:34px;padding:4px 11px;font-size:12px">All</button>` : ''}
+              <input id="ka-custom-limit" type="number" min="1" max="500" inputmode="numeric" value="${STATE.limit > 0 ? STATE.limit : ''}" placeholder="Leave blank for All (${filteredAll.length})" aria-label="Number of songs to scan" style="flex:1;min-width:0;min-height:34px;padding:5px 10px;border-radius:9px;border:1px solid var(--line);background:var(--zone);color:var(--ink);font-size:13px">
             </div>
           </div>
         </div>
@@ -722,8 +721,8 @@
         </div>
       </header>
       <div class="chips" role="tablist" aria-label="Analytics sections">
-        <button type="button" class="chip${ANA_TAB === 'music' ? ' on' : ''}" role="tab" aria-selected="${ANA_TAB === 'music'}" data-ana-tab="music">Music Scanner</button>
-        <button type="button" class="chip${ANA_TAB === 'video' ? ' on' : ''}" role="tab" aria-selected="${ANA_TAB === 'video'}" data-ana-tab="video">Video Scanner</button>
+        <button type="button" class="chip${ANA_TAB === 'music' ? ' on' : ''}" role="tab" aria-selected="${ANA_TAB === 'music'}" data-ana-tab="music">Music</button>
+        <button type="button" class="chip${ANA_TAB === 'video' ? ' on' : ''}" role="tab" aria-selected="${ANA_TAB === 'video'}" data-ana-tab="video">Video</button>
       </div>
       <div id="ana-body"></div>
     </div>`;
