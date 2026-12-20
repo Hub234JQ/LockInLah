@@ -666,7 +666,7 @@ body:has(.mic-remote-shell) #app-nav{display:none!important}
 .lf-badge.off{color:var(--mut);background:color-mix(in srgb,var(--mut) 14%,transparent)}
 .lf-ttl{font-size:14.5px;line-height:1.25;overflow-wrap:anywhere}
 .lf-desc{font-size:12px;line-height:1.4;min-height:2.6em}
-.lf-path{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;padding:5px 9px;border-radius:9px;background:color-mix(in srgb,var(--ok) 12%,var(--zone));border:1px solid color-mix(in srgb,var(--ok) 35%,var(--line));min-width:0}
+.lf-tile .lf-path{margin-top:auto;display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;padding:5px 9px;border-radius:9px;background:color-mix(in srgb,var(--ok) 12%,var(--zone));border:1px solid color-mix(in srgb,var(--ok) 35%,var(--line));min-width:0}
 .lf-path>span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .lf-folder{flex:none}
 .lf-path.lf-none{color:var(--mut);background:transparent;border:1px dashed var(--line);font-weight:500;justify-content:center}
@@ -25689,7 +25689,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=277; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=278; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-21-v4.6';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -41697,12 +41697,12 @@ function openFolderOnboarding(userName=''){
       <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:6px"><h3 style="margin:0">Link Local Folders${userName?' · '+esc(userName):''}</h3><button type="button" class="ov-mx" id="ob-x">✕</button></div>
       ${can?`<p class="mut" style="margin:0 0 14px;font-size:13.5px">Link your folders so LockInLah can open your notes, projects, quizzes, tracker, timetables, and local videos right away (everything stays on your device unless synced).</p>
       <div class="lf-grid">
-        ${row('ob-link-files','Files, Obsidian &amp; Projects','Your study/semester folder for notes (.md), PDFs, slides, docs &amp; all module folders',(fName||pName)?esc(fName||pName):'','📁')}
-        ${pid?row('ob-link-trk','Project &amp; Tracker','Scans this project\'s files into Tracker tasks',curPName?esc(curPName):'','📋'):''}
-        ${qKey?row('ob-link-quiz','Quiz Folder','The notes/slides folder it builds quiz questions from',qName?esc(qName):'','📖'):''}
-        ${row('ob-link-tt','Timetable','Imports your semester lesson-plan PDFs and schedules',tName?esc(tName):'','📅')}
-        ${row('ob-link-ainotes','AI Notes Sync','Auto-saves your Notes to a folder so AI coding tools can read them',aiName?esc(aiName)+'/MY_NOTES.md':'','🤖')}
-        ${swfOwner?row('ob-link-swf','Smart Watch Folder','Your local video folder for offline watching',swfName?esc(swfName):'','🎬'):''}
+        ${row('ob-link-files','Files, Obsidian &amp; Projects','Notes (.md), PDFs, slides &amp; semester module folders',(fName||pName)?esc(fName||pName):'','📁')}
+        ${pid?row('ob-link-trk','Tracker','Scans project files into Tracker tasks &amp; progress',curPName?esc(curPName):'','📋'):''}
+        ${qKey?row('ob-link-quiz','Quiz Folder','Notes &amp; slides used to generate quiz questions',qName?esc(qName):'','📖'):''}
+        ${row('ob-link-tt','Timetable','Imports semester lesson-plan PDFs &amp; schedules',tName?esc(tName):'','📅')}
+        ${row('ob-link-ainotes','AI Notes Sync','Auto-saves Notes locally for AI coding tools',aiName?esc(aiName)+'/MY_NOTES.md':'','🤖')}
+        ${swfOwner?row('ob-link-swf','Smart Watch Folder','Local video folder for offline watching',swfName?esc(swfName):'','🎬'):''}
       </div>
       <div class="row" style="justify-content:flex-end;gap:8px;margin-top:14px"><button type="button" class="btn alt" id="ob-skip">Skip for now</button><button type="button" class="btn" id="ob-done">Done</button></div>`
       :`<p class="mut" style="margin:0 0 14px;font-size:13.5px">Link your study or Obsidian folders on your laptop anytime — your synced Markdown notes, timetables, and pinned files will automatically show up here on mobile.</p>
