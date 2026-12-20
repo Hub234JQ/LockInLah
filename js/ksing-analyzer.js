@@ -154,6 +154,27 @@
     return 0;
   }
 
+  // Build the user-facing "Timing drift" Partial label with a DIRECTIONAL auto-offset
+  // hint. The scanner already knows how far the synced lyrics drift; this turns that
+  // into an actionable nudge so the user (or an AI fixer) knows which way to move the
+  // lyrics, not just that something is off.
+  //   signed  = YT duration − LRC duration (positive => video is the longer one)
+  //   absDiff = the absolute drift already shown elsewhere (fallback label)
+  // A longer video almost always means a long intro/outro in the MV, so the synced
+  // lines should start LATER than the lyric track's own timestamps assume.
+  function offsetHint(signed, absDiff) {
+    const n = Number(signed);
+    if (!Number.isFinite(n) || n === 0) {
+      // Direction unknown (one duration missing): keep the original wording.
+      return `Timing drift (${absDiff ?? 0}s diff — tap line to snap)`;
+    }
+    const secs = Math.abs(Math.round(n));
+    // Video longer than the lyric track -> lyrics appear early -> nudge them later (+).
+    // Video shorter -> lyrics appear late -> nudge them earlier (−).
+    const dir = n > 0 ? `later (+${secs}s)` : `earlier (−${secs}s)`;
+    return `Timing drift (${secs}s — nudge lyrics ${dir}, or tap a line to snap)`;
+  }
+
   /* Live 3-stage accuracy probe: (1) Worker YouTube search, (2) YouTube oEmbed embeddability check, (3) LRCLIB exact/search synced lyrics + duration delta */
   async function probeSong(song) {
     const proxy = typeof mgProxy === 'function' ? mgProxy() : 'https://lockinlah-manga.qiqi-kjqkjq.workers.dev';
@@ -223,6 +244,11 @@
     }
 
     let lrcType = 'none', lrcDur = 0, delta = null, lrcErr = '';
+    // Signed drift (YT duration − LRC duration). delta stays the absolute value used
+    // everywhere else; signedDelta only records DIRECTION so the Partial timing-drift
+    // hint can say which way to nudge. Positive = video longer than the lyric track
+    // (usually an MV intro before the vocals, so the lyrics should start later).
+    let signedDelta = null;
     try {
       const fetchLrc = async (url, ms) => {
         for (let attempt = 0; attempt < 2; attempt++) {
@@ -345,7 +371,7 @@
       if (best) {
         lrcType = best.syncedLyrics ? 'synced' : 'plain';
         lrcDur = Math.round(Number(best.duration) || 0);
-        if (ytDur && lrcDur) delta = Math.abs(ytDur - lrcDur);
+        if (ytDur && lrcDur) { delta = Math.abs(ytDur - lrcDur); signedDelta = ytDur - lrcDur; }
         // If current YT video drifts > 22s from synced lyrics, check if ytList has a closer-duration video
         if (lrcDur > 60 && (delta == null || delta > 22) && ytList.length > 1) {
           const betterYt = pickYtFrom(ytList, lrcDur);
@@ -360,6 +386,7 @@
                 ytEmbedBlocked = false;
                 ytErr = '';
                 delta = ytDur ? Math.abs(ytDur - lrcDur) : delta;
+                signedDelta = ytDur ? (ytDur - lrcDur) : signedDelta;
               }
             } catch {}
           }
@@ -378,7 +405,17 @@
       reason = (delta != null && delta <= 4 ? `Exact sync (${delta}s diff)` : `Full video + synced (${delta ?? 0}s diff)`) + via;
     } else if (ytEmbedOk && (lrcType === 'synced' || lrcType === 'plain')) {
       status = 'warn';
-      reason = lrcType === 'plain' ? 'Plain lyrics only (no timestamps)' : `Timing drift (${delta}s diff — tap line to snap)`;
+      if (lrcType === 'plain') {
+        reason = 'Plain lyrics only (no timestamps)';
+      } else {
+        // Timing-drift Partial: the video and the lyric track differ in length, so the
+        // synced lines land off the vocals. Give a directional auto-offset HINT so the
+        // user knows which way to nudge instead of only how far off it is.
+        // signedDelta > 0 => video is LONGER than the lyric track (usually a long MV
+        // intro before the vocals) => the lyrics should start LATER (nudge later).
+        // signedDelta < 0 => video SHORTER => lyrics should start earlier.
+        reason = offsetHint(signedDelta, delta);
+      }
     } else if (ytEmbedBlocked && !ytEmbedOk && (lrcType === 'synced' || lrcType === 'plain')) {
       // Embed grace (additive): the video exists and lyrics were found, but embedding
       // is restricted. Treat as Partial (playable by opening on YouTube) instead of an
@@ -390,7 +427,7 @@
       reason = [ytErr, lrcErr].filter(Boolean).join(' · ') || 'Missing video or lyrics';
     }
 
-    return { status, reason, ytId, ytDur, ytEmbedOk, lrcType, lrcDur, delta, at: Date.now() };
+    return { status, reason, ytId, ytDur, ytEmbedOk, lrcType, lrcDur, delta, signedDelta, at: Date.now() };
   }
 
   const STATE = {
@@ -567,10 +604,17 @@
       };
     }
     if (x.delta != null && Number(x.delta) > 22) {
+      // Directional nudge for the AI/owner: a signed offset says WHICH way to move the
+      // lyrics, not just how far. Positive signedDelta => video longer than the lyric
+      // track (long MV intro) => lyrics should start later (+Ns).
+      const sd = Number(x.signedDelta);
+      const nudge = Number.isFinite(sd) && sd !== 0
+        ? ` Auto-offset hint: nudge lyrics ${sd > 0 ? '+' : '−'}${Math.abs(Math.round(sd))}s (video is ${sd > 0 ? 'longer' : 'shorter'} than the lyric track).`
+        : '';
       return {
         code: 'TIMING_DRIFT',
         file: 'LockInLah/js/ksing-analyzer.js (pickYtFrom) + LockInLah/index.html (kkFetchLyrics)',
-        fix: `YT video ${x.ytId} (${dur}s) differs from LRC (${lrcD}s) by ${x.delta}s (likely MV intro/outro). Prefer official audio/Topic video matching ~${lrcD}s.`
+        fix: `YT video ${x.ytId} (${dur}s) differs from LRC (${lrcD}s) by ${x.delta}s (likely MV intro/outro). Prefer official audio/Topic video matching ~${lrcD}s.${nudge}`
       };
     }
     return {
