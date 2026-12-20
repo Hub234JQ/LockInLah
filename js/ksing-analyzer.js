@@ -160,7 +160,7 @@
     const cleanTitle = song.title.replace(/\s*[\(\[][^)\]]*[\)\]]/g, '').trim() || song.title;
     const primaryAr = song.artist.replace(/\s*(?:feat\.?|ft\.?|&|,|×|\bx\b).*$/i, '').trim() || song.artist;
 
-    let ytId = '', ytDur = 0, ytEmbedOk = false, ytErr = '';
+    let ytId = '', ytDur = 0, ytEmbedOk = false, ytErr = '', ytEmbedBlocked = false;
     try {
       const q = `${primaryAr} ${cleanTitle} official audio`;
       const r = await fetch(`${proxy}/?yt=${encodeURIComponent(q)}`, { signal: AbortSignal.timeout(7000) });
@@ -183,7 +183,12 @@
           const oe = await fetch(`https://noembed.com/embed?url=${encodeURIComponent('https://www.youtube.com/watch?v=' + ytId)}`, { signal: AbortSignal.timeout(5500) });
           const oj = oe.ok ? await oe.json() : null;
           ytEmbedOk = !!(oj && !oj.error && oj.title);
-          if (!ytEmbedOk) ytErr = oj?.error ? `YouTube: ${oj.error}` : 'YouTube embed restricted';
+          if (!ytEmbedOk) {
+            ytErr = oj?.error ? `YouTube: ${oj.error}` : 'YouTube embed restricted';
+            // A real video exists but embedding is restricted. It's still playable by
+            // opening on YouTube, so flag it for the embed grace below instead of failing.
+            ytEmbedBlocked = true;
+          }
         } catch {
           // If noembed itself times out but Worker returned a valid 11-char ID, treat as likely playable
           ytEmbedOk = true;
@@ -214,21 +219,52 @@
         if (j && j.syncedLyrics && !j.instrumental) best = j;
       }
       if (!best) {
-        let arr = await fetchLrc('https://lrclib.net/api/search?' + new URLSearchParams({ q: `${cleanTitle} ${primaryAr}`.trim() }), 7000);
-        if (!Array.isArray(arr) || !arr.length) {
-          arr = await fetchLrc('https://lrclib.net/api/search?' + new URLSearchParams({ q: cleanTitle }), 7000);
-        }
-        if (Array.isArray(arr)) {
+        const arNorm = norm(primaryAr);
+        const arMatch = x => arNorm && (norm(x.artistName).includes(arNorm) || arNorm.includes(norm(x.artistName)));
+        // Pick the best valid (non-instrumental, has lyrics) row from an LRCLIB search response.
+        const pickFromArr = arr => {
+          if (!Array.isArray(arr)) return null;
           if (arr.some(x => x.instrumental)) sawInstrumental = true;
-          const arNorm = norm(primaryAr);
-          const arMatch = x => arNorm && (norm(x.artistName).includes(arNorm) || arNorm.includes(norm(x.artistName)));
           const valid = arr.filter(x => !x.instrumental && (x.syncedLyrics || x.plainLyrics));
           valid.sort((a, b) =>
             (Number(arMatch(b)) - Number(arMatch(a))) ||
             (Number(!!b.syncedLyrics) - Number(!!a.syncedLyrics)) ||
             (ytDur ? Math.abs((a.duration || 0) - ytDur) - Math.abs((b.duration || 0) - ytDur) : 0)
           );
-          best = valid[0] || null;
+          return valid[0] || null;
+        };
+
+        // First attempt: title+artist, then title-only (existing behaviour, unchanged).
+        let arr = await fetchLrc('https://lrclib.net/api/search?' + new URLSearchParams({ q: `${cleanTitle} ${primaryAr}`.trim() }), 7000);
+        if (!Array.isArray(arr) || !arr.length) {
+          arr = await fetchLrc('https://lrclib.net/api/search?' + new URLSearchParams({ q: cleanTitle }), 7000);
+        }
+        best = pickFromArr(arr);
+
+        // Lyric fallback (additive): only runs AFTER the above miss. Many J-Pop/K-Pop
+        // tracks are stored on LRCLIB under native-script titles or alternate artist
+        // spellings, so a romaji/English query misses. Try cleaned/alternate title
+        // variants and an artist+title swap; stop at the first hit. A song that already
+        // found lyrics above never reaches this block.
+        if (!best) {
+          // Strip trailing qualifiers after - / : / ( to get a barer title.
+          const barerTitle = cleanTitle.split(/\s*[-:(（]/)[0].trim();
+          const variants = [];
+          if (barerTitle && barerTitle !== cleanTitle) {
+            variants.push(`${barerTitle} ${primaryAr}`.trim());
+            variants.push(barerTitle);
+          }
+          // Artist + title swapped order (helps when LRCLIB indexes "Artist Title").
+          variants.push(`${primaryAr} ${cleanTitle}`.trim());
+          // De-duplicate against the two queries already tried.
+          const tried = new Set([`${cleanTitle} ${primaryAr}`.trim(), cleanTitle]);
+          for (const q of variants) {
+            if (!q || tried.has(q)) continue;
+            tried.add(q);
+            const vArr = await fetchLrc('https://lrclib.net/api/search?' + new URLSearchParams({ q }), 7000);
+            best = pickFromArr(vArr);
+            if (best) break;
+          }
         }
       }
       if (best) {
@@ -249,6 +285,12 @@
     } else if (ytEmbedOk && (lrcType === 'synced' || lrcType === 'plain')) {
       status = 'warn';
       reason = lrcType === 'plain' ? 'Plain lyrics only (no timestamps)' : `Timing drift (${delta}s diff — tap line to snap)`;
+    } else if (ytEmbedBlocked && !ytEmbedOk && (lrcType === 'synced' || lrcType === 'plain')) {
+      // Embed grace (additive): the video exists and lyrics were found, but embedding
+      // is restricted. Treat as Partial (playable by opening on YouTube) instead of an
+      // Issue. Only reached when ytEmbedOk is false, so no Ready song is downgraded.
+      status = 'warn';
+      reason = 'Embed restricted — playable via Open on YouTube';
     } else {
       status = 'fail';
       reason = [ytErr, lrcErr].filter(Boolean).join(' · ') || 'Missing video or lyrics';
