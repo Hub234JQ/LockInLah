@@ -304,6 +304,50 @@
     rerender();
   }
 
+  // Fast parallel verifier (6 workers) for ONLY unfixed items in a saved video scan
+  async function verifyVideoFixes(scanId) {
+    const sc = SCANS.find(x => x.id === scanId);
+    if (!sc || STATE.verifyingId || STATE.scanning) return;
+    const targets = sc.items.map((item, i) => ({ item, i })).filter(t => t.item.status !== 'ready');
+    if (!targets.length) return;
+    const beforeBad = targets.length;
+    STATE.verifyingId = scanId;
+    STATE.verifyDone = 0;
+    STATE.verifyTotal = targets.length;
+    window.__analyticsScanning = true;
+    rerender();
+    let idx = 0;
+    const all = allItems();
+    const workers = Array.from({ length: Math.min(6, targets.length) }, async () => {
+      while (idx < targets.length) {
+        const { item, i } = targets[idx++];
+        const match = all.find(v => v.title === item.title && v.source === item.source) || item;
+        const res = await probeItem(match);
+        sc.items[i] = { ...item, ...res };
+        if (match.id) CACHE[match.id] = res;
+        STATE.verifyDone++;
+        rerender();
+      }
+    });
+    try {
+      await Promise.all(workers);
+    } finally {
+      STATE.verifyingId = '';
+      window.__analyticsScanning = false;
+    }
+    sc.ready = sc.items.filter(x => x.status === 'ready').length;
+    sc.warn = sc.items.filter(x => x.status === 'warn').length;
+    sc.fail = sc.items.filter(x => x.status === 'fail').length;
+    const nowBad = sc.warn + sc.fail;
+    const fixedCnt = Math.max(0, beforeBad - nowBad);
+    sc.verifyNote = nowBad === 0
+      ? `✓ All ${beforeBad} issue${beforeBad === 1 ? '' : 's'} fixed! 100% Playable.`
+      : `Verified: ${fixedCnt} fixed · ${nowBad} still remaining.`;
+    saveJson(CACHE_KEY, CACHE);
+    saveJson(SCANS_KEY, SCANS);
+    rerender();
+  }
+
   function diagnoseVideoForAI(x) {
     if (x.status === 'ready') return { code: 'OK', file: '', fix: 'No action needed' };
     const r = String(x.reason || '');
@@ -513,11 +557,15 @@
                   <b style="font-size:14px">${esc(sc.label)}</b>
                   <div class="mut" style="font-size:12px;margin-top:2px">${esc(dt)} · <span style="color:#4ade80">✓ ${sc.ready} Playable</span> · <span style="color:#fbbf24">⚠ ${sc.warn} Partial</span> · <span style="color:#f87171">✕ ${sc.fail} Issues</span> · <b>${pct}% working</b></div>
                 </div>
-                <div class="row" style="gap:6px;flex-wrap:wrap">
+                <div class="row" style="gap:6px;flex-wrap:wrap;align-items:center">
+                  ${(sc.fail + sc.warn) > 0
+                    ? `<button type="button" class="btn alt" data-va-sc-verify="${sc.id}" style="min-height:30px;padding:3px 10px;font-size:12px"${STATE.verifyingId || STATE.scanning ? ' disabled' : ''}>${STATE.verifyingId === sc.id ? `⚡ Checking ${STATE.verifyDone}/${STATE.verifyTotal}…` : `⚡ Verify Fixes (${sc.fail + sc.warn})`}</button>`
+                    : `<span class="tag" style="font-size:11px;background:var(--okz);color:var(--ok)">✓ All Fixed</span>`}
                   <button type="button" class="btn" data-va-sc-csv="${sc.id}" style="min-height:30px;padding:3px 10px;font-size:12px">Export CSV</button>
                   <button type="button" class="chip" data-va-sc-del="${sc.id}" style="min-height:30px;padding:3px 9px;font-size:12px" title="Delete scan">✕</button>
                 </div>
               </div>
+              ${sc.verifyNote ? `<div style="font-size:12px;color:${(sc.fail + sc.warn) === 0 ? 'var(--ok)' : 'var(--ac)'}">${esc(sc.verifyNote)}</div>` : ''}
               ${sc.fail || sc.warn ? `<details><summary class="mut" style="font-size:12px;cursor:pointer">View ${sc.fail + sc.warn} issue / partial item${sc.fail + sc.warn === 1 ? '' : 's'}</summary>
                 <div style="display:grid;gap:4px;margin-top:6px;max-height:220px;overflow-y:auto">
                   ${sc.items.filter(x => x.status !== 'ready').map(x => `<div style="font-size:12px;padding:5px 8px;border-radius:8px;background:var(--card);border:1px solid var(--line)"><b>${esc(x.title)}</b> <span class="mut">(${esc(x.source)}, ${x.year})</span> — <span style="color:${x.status === 'fail' ? '#f87171' : '#fbbf24'}">${esc(x.reason)}</span></div>`).join('')}
@@ -530,6 +578,7 @@
 
       el.querySelectorAll('[data-va-view]').forEach(b => b.addEventListener('click', () => { STATE.view = b.dataset.vaView; rerender(); }));
       el.querySelector('#va-clear-scans')?.addEventListener('click', () => { if (confirm('Clear all saved video scans?')) { SCANS = []; saveJson(SCANS_KEY, SCANS); rerender(); } });
+      el.querySelectorAll('[data-va-sc-verify]').forEach(b => b.addEventListener('click', () => verifyVideoFixes(b.dataset.vaScVerify)));
       el.querySelectorAll('[data-va-sc-csv]').forEach(b => b.addEventListener('click', () => {
         const sc = SCANS.find(x => x.id === b.dataset.vaScCsv);
         if (sc) downloadCSV(`video-${sc.id}.csv`, sc.items);

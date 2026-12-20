@@ -313,6 +313,11 @@ h1:focus,h2:focus,h3:focus,[tabindex="-1"]:focus{outline:none}.start-timer b{dis
 .project-strip .chip:not(.on){background:transparent}.project-strip .chip:not(.on):hover{background:var(--zone);border-color:var(--line)}
 .tk-swbar{margin-top:12px;width:max-content}
 .project-strip .project-count{font-size:.8em;opacity:.82;font-variant-numeric:tabular-nums}
+.tab-badge{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 6px;border-radius:999px;background:#ef4444;color:#fff;font-size:11px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+.nt-tabs,.tt-seg{display:inline-flex!important;align-items:center;gap:4px!important;padding:4px!important;border:1px solid var(--line)!important;border-radius:14px!important;background:var(--bg)!important;width:fit-content;max-width:100%;overflow-x:auto}
+.nt-tabs>button,.tt-seg>button{border:1px solid transparent!important;border-radius:10px!important;min-height:36px!important;padding:5px 13px!important;font-size:13px!important;white-space:nowrap;flex:0 0 auto}
+.nt-tabs>button:not(.on),.tt-seg>button:not(.on){background:transparent!important}
+.nt-tabs>button:not(.on):hover,.tt-seg>button:not(.on):hover{background:var(--zone)!important;border-color:var(--line)!important}
 .tt-project-tabs{width:100%}
 .tt-project-search{max-width:100%;justify-content:flex-start;gap:7px}.tt-project-search:focus-visible{outline:2px solid var(--co);outline-offset:1px}.tt-project-search span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tt-project-search .svi{margin:0;width:15px;height:15px;flex:none}
 @media(max-width:700px){.project-strip .chip{min-height:40px}.tt-project-search{flex:1}}
@@ -25592,7 +25597,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=267; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=269; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-21-v4.6';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -41641,8 +41646,8 @@ if(!GATE)enterApp();
 <script src="./js/poke-tcg.js?v=8" defer></script>
 <script src="./js/chess-4d.js?v=3" defer></script>
 <script src="./js/analytics-media.js?v=2" defer></script>
-<script src="./js/ksing-analyzer.js?v=20" defer></script>
-<script src="./js/video-analyzer.js?v=10" defer></script>
+<script src="./js/ksing-analyzer.js?v=21" defer></script>
+<script src="./js/video-analyzer.js?v=11" defer></script>
 <script src="./js/daily-quiz.js?v=1" defer></script>
 <script src="./js/site-debug.js?v=2" defer></script>
 </body>

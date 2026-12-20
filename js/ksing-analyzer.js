@@ -428,6 +428,50 @@
     rerender();
   }
 
+  // Fast parallel verifier (6 workers, 0ms delay) for ONLY unfixed items in a saved scan report
+  async function verifyScanFixes(scanId) {
+    const sc = SCANS.find(x => x.id === scanId);
+    if (!sc || STATE.verifyingId || STATE.scanning) return;
+    const targets = sc.items.map((item, i) => ({ item, i })).filter(t => t.item.status !== 'ready');
+    if (!targets.length) return;
+    const beforeBad = targets.length;
+    STATE.verifyingId = scanId;
+    STATE.verifyDone = 0;
+    STATE.verifyTotal = targets.length;
+    window.__analyticsScanning = true;
+    rerender();
+    let idx = 0;
+    const all = allSongs();
+    const workers = Array.from({ length: Math.min(6, targets.length) }, async () => {
+      while (idx < targets.length) {
+        const { item, i } = targets[idx++];
+        const match = all.find(s => s.title === item.title && s.artist === item.artist) || { id: item.id || ('v-' + i), title: item.title, artist: item.artist, year: item.year, cat: item.cat };
+        const res = await probeSong(match);
+        sc.items[i] = { ...item, ...res };
+        if (match.id) CACHE[match.id] = res;
+        STATE.verifyDone++;
+        rerender();
+      }
+    });
+    try {
+      await Promise.all(workers);
+    } finally {
+      STATE.verifyingId = '';
+      window.__analyticsScanning = false;
+    }
+    sc.ready = sc.items.filter(x => x.status === 'ready').length;
+    sc.warn = sc.items.filter(x => x.status === 'warn').length;
+    sc.fail = sc.items.filter(x => x.status === 'fail').length;
+    const nowBad = sc.warn + sc.fail;
+    const fixedCnt = Math.max(0, beforeBad - nowBad);
+    sc.verifyNote = nowBad === 0
+      ? `✓ All ${beforeBad} issue${beforeBad === 1 ? '' : 's'} fixed! 100% Ready.`
+      : `Verified: ${fixedCnt} fixed · ${nowBad} still remaining.`;
+    saveCache();
+    saveScans();
+    rerender();
+  }
+
   function downloadFile(name, content, mime) {
     const blob = new Blob([content], { type: mime });
     const a = document.createElement('a');
@@ -694,11 +738,15 @@
                   <b style="font-size:14px">${esc(sc.label)}</b>
                   <div class="mut" style="font-size:12px;margin-top:2px">${esc(dt)} · <span style="color:#4ade80">✓ ${sc.ready} Ready</span> · <span style="color:#fbbf24">⚠ ${sc.warn} Partial</span> · <span style="color:#f87171">✕ ${sc.fail} Issues</span> · <b>${pct}% playable</b></div>
                 </div>
-                <div class="row" style="gap:6px;flex-wrap:wrap">
+                <div class="row" style="gap:6px;flex-wrap:wrap;align-items:center">
+                  ${(sc.fail + sc.warn) > 0
+                    ? `<button type="button" class="btn alt" data-ka-sc-verify="${sc.id}" style="min-height:30px;padding:3px 10px;font-size:12px"${STATE.verifyingId || STATE.scanning ? ' disabled' : ''}>${STATE.verifyingId === sc.id ? `⚡ Checking ${STATE.verifyDone}/${STATE.verifyTotal}…` : `⚡ Verify Fixes (${sc.fail + sc.warn})`}</button>`
+                    : `<span class="tag" style="font-size:11px;background:var(--okz);color:var(--ok)">✓ All Fixed</span>`}
                   <button type="button" class="btn" data-ka-sc-csv="${sc.id}" style="min-height:30px;padding:3px 10px;font-size:12px">Export CSV</button>
                   <button type="button" class="chip" data-ka-sc-del="${sc.id}" style="min-height:30px;padding:3px 9px;font-size:12px" title="Delete scan">✕</button>
                 </div>
               </div>
+              ${sc.verifyNote ? `<div style="font-size:12px;color:${(sc.fail + sc.warn) === 0 ? 'var(--ok)' : 'var(--ac)'}">${esc(sc.verifyNote)}</div>` : ''}
               ${sc.fail || sc.warn ? `<details><summary class="mut" style="font-size:12px;cursor:pointer">View ${sc.fail + sc.warn} issue / partial song${sc.fail + sc.warn === 1 ? '' : 's'}</summary>
                 <div style="display:grid;gap:4px;margin-top:6px;max-height:220px;overflow-y:auto">
                   ${sc.items.filter(x => x.status !== 'ready').map(x => `<div style="font-size:12px;padding:5px 8px;border-radius:8px;background:var(--card);border:1px solid var(--line)"><b>${esc(x.title)}</b> <span class="mut">(${esc(x.artist)}, ${x.year})</span> — <span style="color:${x.status === 'fail' ? '#f87171' : '#fbbf24'}">${esc(x.reason)}</span></div>`).join('')}
@@ -711,6 +759,7 @@
 
       el.querySelectorAll('[data-ka-view]').forEach(b => b.addEventListener('click', () => { STATE.view = b.dataset.kaView; rerender(); }));
       el.querySelector('#ka-clear-scans')?.addEventListener('click', () => { if (confirm('Clear all saved scan reports?')) { SCANS = []; saveScans(); rerender(); } });
+      el.querySelectorAll('[data-ka-sc-verify]').forEach(b => b.addEventListener('click', () => verifyScanFixes(b.dataset.kaScVerify)));
       el.querySelectorAll('[data-ka-sc-csv]').forEach(b => b.addEventListener('click', () => {
         const sc = SCANS.find(x => x.id === b.dataset.kaScCsv);
         if (sc) downloadFile(`ksing-${sc.id}.csv`, scanToCSV(sc.items), 'text/csv;charset=utf-8');
@@ -969,11 +1018,11 @@
             <p class="mut" style="margin:0;font-size:12.5px">Music &amp; Video scanners and live Site Health diagnostics</p>
           </div>
         </div>
-        <div class="project-strip" role="tablist" aria-label="Analytics sections" style="width:fit-content;overflow:visible">
+        <div class="project-strip" role="tablist" aria-label="Analytics sections" style="width:fit-content">
           <button type="button" class="chip${ANA_TAB === 'music' ? ' on' : ''}" role="tab" aria-selected="${ANA_TAB === 'music'}" data-ana-tab="music">Music</button>
           <button type="button" class="chip${ANA_TAB === 'video' ? ' on' : ''}" role="tab" aria-selected="${ANA_TAB === 'video'}" data-ana-tab="video">Video</button>
           ${showMedia ? `<button type="button" class="chip${ANA_TAB === 'ggg' ? ' on' : ''}" role="tab" aria-selected="${ANA_TAB === 'ggg'}" data-ana-tab="ggg">GGG</button>` : ''}
-          <button type="button" class="chip${ANA_TAB === 'health' ? ' on' : ''}" role="tab" aria-selected="${ANA_TAB === 'health'}" data-ana-tab="health" style="position:relative;overflow:visible">Site Health<span id="ana-health-badge" style="${errCnt ? 'position:absolute;top:-7px;right:-6px;min-width:19px;height:19px;padding:0 5px;border-radius:999px;background:#f5a64b;color:#161018;font-size:11px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;line-height:1;box-shadow:0 2px 6px rgba(0,0,0,.35);pointer-events:none' : 'display:none'}">${errCnt}</span></button>
+          <button type="button" class="chip${ANA_TAB === 'health' ? ' on' : ''}" role="tab" aria-selected="${ANA_TAB === 'health'}" data-ana-tab="health">Site Health <span class="tab-badge" id="ana-health-badge" style="${errCnt ? '' : 'display:none'}">${errCnt}</span></button>
         </div>
       </header>
       <div id="ana-body"></div>
