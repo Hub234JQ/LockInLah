@@ -217,21 +217,21 @@
 
   const PACKS = [
     // Mega Evolution Era (Recent & Upcoming)
-    { id: 'flowing-fists',    era: 'mega',    date: 'Feb 2027',  code: 'ME05',  logo: 'xy3',    name: 'Flowing Fists',        sub: 'Mega Lucario ex · Mega Gallade ex',   grad: 'linear-gradient(155deg,#1e3a8a,#2563eb,#f59e0b)', dex: 10059 },
-    { id: 'delta-reign',      era: 'mega',    date: 'Nov 2026',  code: 'ME04',  logo: 'xy6',    name: 'Delta Reign',          sub: 'Mega Rayquaza ex · Mega Garchomp ex', grad: 'linear-gradient(155deg,#064e3b,#059669,#eab308)', dex: 10079 },
-    { id: 'celebration-30',   era: 'mega',    date: 'Sept 2026', code: 'ME30',  logo: 'cel25',  name: '30th Celebration',     sub: 'Mega Charizard X ex · Lugia ex',      grad: 'linear-gradient(155deg,#78350f,#dc2626,#facc15)', dex: 10034 },
-    { id: 'pitch-black',      era: 'mega',    date: 'July 2026', code: 'ME03',  logo: 'xy4',    name: 'Pitch Black',          sub: 'Mega Gengar ex · Mega Tyranitar ex',  grad: 'linear-gradient(155deg,#0f172a,#4c1d95,#9333ea)', dex: 10038 },
+    { id: 'flowing-fists',    era: 'mega',    date: 'Feb 2027',  code: 'ME05',  cards: 10, logo: 'xy3',    name: 'Flowing Fists',        sub: 'Mega Lucario ex · Mega Gallade ex',     grad: 'linear-gradient(155deg,#1e3a8a,#2563eb,#f59e0b)', dex: 10059 },
+    { id: 'delta-reign',      era: 'mega',    date: 'Nov 2026',  code: 'ME04',  cards: 10, logo: 'xy6',    name: 'Delta Reign',          sub: 'Mega Rayquaza ex · Mega Garchomp ex',   grad: 'linear-gradient(155deg,#064e3b,#059669,#eab308)', dex: 10079 },
+    { id: 'celebration-30',   era: 'mega',    date: 'Sept 2026', code: 'ME30',  cards: 4,  logo: 'cel25',  name: '30th Celebration',     sub: '4-Card All-Holo · Mega Charizard X ex', grad: 'linear-gradient(155deg,#78350f,#dc2626,#facc15)', dex: 10034 },
+    { id: 'pitch-black',      era: 'mega',    date: 'July 2026', code: 'ME03',  cards: 10, logo: 'xy4',    name: 'Pitch Black',          sub: 'Mega Gengar ex · Mega Tyranitar ex',    grad: 'linear-gradient(155deg,#0f172a,#4c1d95,#9333ea)', dex: 10038 },
     // Scarlet & Violet Era (2024-2025)
-    { id: 'white-flare',      era: 'sv',      date: 'July 2025', code: 'SV10W', logo: 'bw2',    name: 'White Flare',          sub: 'Reshiram ex · Victini ex',            grad: 'linear-gradient(155deg,#475569,#f97316,#fef08a)', dex: 643 },
-    { id: 'black-bolt',       era: 'sv',      date: 'July 2025', code: 'SV10B', logo: 'bw1',    name: 'Black Bolt',           sub: 'Zekrom ex · Kyurem ex · Hydreigon ex',grad: 'linear-gradient(155deg,#09090b,#1d4ed8,#38bdf8)', dex: 644 },
-    { id: 'destined-rivals',  era: 'sv',      date: 'May 2025',  code: 'SV10',  logo: 'sv10',   name: 'Destined Rivals',      sub: "Rocket's Mewtwo ex · Cynthia's Garchomp", grad: 'linear-gradient(155deg,#18181b,#991b1b,#dc2626)', dex: 150 },
-    { id: 'journey-together', era: 'sv',      date: 'Mar 2025',  code: 'SV09',  logo: 'sv9',    name: 'Journey Together',     sub: "Lillie's Clefairy ex · N's Zoroark ex", grad: 'linear-gradient(155deg,#1e3a8a,#ec4899,#fde047)', dex: 571 },
-    { id: 'prismatic-evo',    era: 'sv',      date: 'Jan 2025',  code: 'SV8.5', logo: 'sv8pt5', name: 'Prismatic Evolutions', sub: 'Umbreon ex SIR · Sylveon ex · Eevee', grad: 'linear-gradient(155deg,#4c1d95,#ec4899,#38bdf8)', dex: 197 },
-    { id: 'surging-sparks',   era: 'sv',      date: 'Nov 2024',  code: 'SV08',  logo: 'sv8',    name: 'Surging Sparks',       sub: 'Pikachu ex Tera · Latias ex',         grad: 'linear-gradient(155deg,#713f12,#eab308,#f97316)', dex: 25 },
-    { id: 'stellar-crown',    era: 'sv',      date: 'Sept 2024', code: 'SV07',  logo: 'sv7',    name: 'Stellar Crown',        sub: 'Terapagos ex · Cinderace ex · Lapras',grad: 'linear-gradient(155deg,#0f172a,#0284c7,#38bdf8)', dex: 1024 },
-    { id: 'twilight-masq',    era: 'sv',      date: 'May 2024',  code: 'SV06',  logo: 'sv6',    name: 'Twilight Masquerade',  sub: 'Greninja ex SIR · Dragapult ex',      grad: 'linear-gradient(155deg,#14532d,#0d9488,#a855f7)', dex: 658 },
+    { id: 'white-flare',      era: 'sv',      date: 'July 2025', code: 'SV10W', cards: 10, logo: 'bw2',    name: 'White Flare',          sub: 'Reshiram ex · Victini ex',              grad: 'linear-gradient(155deg,#475569,#f97316,#fef08a)', dex: 643 },
+    { id: 'black-bolt',       era: 'sv',      date: 'July 2025', code: 'SV10B', cards: 10, logo: 'bw1',    name: 'Black Bolt',           sub: 'Zekrom ex · Kyurem ex · Hydreigon ex',  grad: 'linear-gradient(155deg,#09090b,#1d4ed8,#38bdf8)', dex: 644 },
+    { id: 'destined-rivals',  era: 'sv',      date: 'May 2025',  code: 'SV10',  cards: 10, logo: 'sv10',   name: 'Destined Rivals',      sub: "Rocket's Mewtwo ex · Cynthia's Garchomp", grad: 'linear-gradient(155deg,#18181b,#991b1b,#dc2626)', dex: 150 },
+    { id: 'journey-together', era: 'sv',      date: 'Mar 2025',  code: 'SV09',  cards: 10, logo: 'sv9',    name: 'Journey Together',     sub: "Lillie's Clefairy ex · N's Zoroark ex", grad: 'linear-gradient(155deg,#1e3a8a,#ec4899,#fde047)', dex: 571 },
+    { id: 'prismatic-evo',    era: 'sv',      date: 'Jan 2025',  code: 'SV8.5', cards: 10, logo: 'sv8pt5', name: 'Prismatic Evolutions', sub: 'Umbreon ex SIR · Sylveon ex · Eevee',   grad: 'linear-gradient(155deg,#4c1d95,#ec4899,#38bdf8)', dex: 197 },
+    { id: 'surging-sparks',   era: 'sv',      date: 'Nov 2024',  code: 'SV08',  cards: 10, logo: 'sv8',    name: 'Surging Sparks',       sub: 'Pikachu ex Tera · Latias ex',           grad: 'linear-gradient(155deg,#713f12,#eab308,#f97316)', dex: 25 },
+    { id: 'stellar-crown',    era: 'sv',      date: 'Sept 2024', code: 'SV07',  cards: 10, logo: 'sv7',    name: 'Stellar Crown',        sub: 'Terapagos ex · Cinderace ex · Lapras',  grad: 'linear-gradient(155deg,#0f172a,#0284c7,#38bdf8)', dex: 1024 },
+    { id: 'twilight-masq',    era: 'sv',      date: 'May 2024',  code: 'SV06',  cards: 10, logo: 'sv6',    name: 'Twilight Masquerade',  sub: 'Greninja ex SIR · Dragapult ex',        grad: 'linear-gradient(155deg,#14532d,#0d9488,#a855f7)', dex: 658 },
     // Classic Era
-    { id: 'sv-151',           era: 'classic', date: 'Sept 2023', code: 'SV3.5', logo: 'sv3pt5', name: 'Pokémon 151',          sub: 'Charizard ex · Blastoise ex · Mew',   grad: 'linear-gradient(155deg,#991b1b,#2563eb,#16a34a)', dex: 6 }
+    { id: 'sv-151',           era: 'classic', date: 'Sept 2023', code: 'SV3.5', cards: 10, logo: 'sv3pt5', name: 'Pokémon 151',          sub: 'Charizard ex · Blastoise ex · Mew',     grad: 'linear-gradient(155deg,#991b1b,#2563eb,#16a34a)', dex: 6 }
   ];
 
   const DEFAULT_DECK = ['c01', 'c02', 'c06', 'c11', 'c16', 'c20', 'c21', 'c25', 't01', 't02', 't03', 't04'];
@@ -534,6 +534,8 @@
   };
 
   function rollPack(packId) {
+    const pkMeta = PACKS.find(p => p.id === packId) || PACKS[0];
+    const packSize = pkMeta.cards || 10;
     const setCards = packId === 'sv-151'
       ? CARDS.filter(c => String(c.ptcg || '').startsWith('sv3pt5/'))
       : CARDS.filter(c => c.pack === packId);
@@ -547,34 +549,32 @@
     const fallbackSir = CARDS.filter(c => c.rar === 'SIR' || c.rar === 'Crown');
     const pick = arr => arr[Math.floor(Math.random() * arr.length)] || CARDS[0];
 
-    let rawPull;
-    // 0.05% God Pack (1 in 2,000 packs, just like Pokémon TCG Pocket!)
+    const rollHitSlot = () => {
+      // Real Scarlet & Violet official booster hit rates:
+      // Crown/Hyper Gold: 1.85% (~1/54) | SIR: 3.1% (~1/32) | EX: 13.5% (~1/7.4) | Holo: 22% | Standard Rare: 59.55%
+      const r = Math.random();
+      if (r < 0.0185) return pick(crownPool.length ? crownPool : (sirPool.length ? sirPool : fallbackSir));
+      if (r < 0.0495) return pick(sirPool.length ? sirPool : fallbackSir);
+      if (r < 0.1845) return pick(exPool.length ? exPool : fallbackEx);
+      if (r < 0.4045) return pick(holoPool);
+      return pick(sharedRares);
+    };
+
+    let rawPull = [];
+    // 0.05% God Pack (1 in 2,000 packs!)
     if (Math.random() < 0.0005) {
       const godPool = [...crownPool, ...sirPool, ...exPool, ...fallbackSir];
-      rawPull = [pick(godPool), pick(godPool), pick(godPool), pick(godPool), pick(godPool)];
+      for (let i = 0; i < packSize; i++) rawPull.push(pick(godPool));
+    } else if (packSize === 4) {
+      // 4-Card Celebration Pack (all holo/rare+ slots)
+      rawPull = [pick(holoPool), pick(holoPool), Math.random() < 0.25 ? pick(exPool.length ? exPool : fallbackEx) : pick(holoPool), rollHitSlot()];
     } else {
-      // Slots 1-3: Commons & Uncommons
-      const s1 = pick(sharedCommons);
-      const s2 = pick(sharedCommons);
-      const s3 = Math.random() < 0.25 ? pick(sharedRares) : pick(sharedCommons);
-      // Slot 4: Reverse / Holo chance (18% Holo, 82% Common/Rare)
-      const s4 = Math.random() < 0.18 ? pick(holoPool) : pick([...sharedCommons, ...sharedRares]);
-      // Slot 5: Real Scarlet & Violet official booster hit rates!
-      // Crown/Hyper Gold: 1.85% (~1/54) | SIR: 3.1% (~1/32) | EX Double Rare: 13.5% (~1/7.4) | Holo: 22% | Standard Rare: 59.55%
-      const r = Math.random();
-      let s5;
-      if (r < 0.0185) {
-        s5 = pick(crownPool.length ? crownPool : (sirPool.length ? sirPool : fallbackSir));
-      } else if (r < 0.0495) {
-        s5 = pick(sirPool.length ? sirPool : fallbackSir);
-      } else if (r < 0.1845) {
-        s5 = pick(exPool.length ? exPool : fallbackEx);
-      } else if (r < 0.4045) {
-        s5 = pick(holoPool);
-      } else {
-        s5 = pick(sharedRares);
-      }
-      rawPull = [s1, s2, s3, s4, s5];
+      // Standard 10-Card English Pokémon TCG Booster Pack:
+      // 4 Commons + 3 Uncommons/Trainers + 2 Reverse/Holo slots + 1 Guaranteed Rare/Hit slot
+      for (let i = 0; i < 4; i++) rawPull.push(pick(sharedCommons));
+      for (let i = 0; i < 3; i++) rawPull.push(Math.random() < 0.45 ? pick(sharedRares) : pick(sharedCommons));
+      for (let i = 0; i < 2; i++) rawPull.push(Math.random() < 0.18 ? pick(holoPool) : pick([...sharedCommons, ...sharedRares]));
+      rawPull.push(rollHitSlot());
     }
 
     const pull = rawPull.map(card => {
@@ -897,7 +897,7 @@
               <img src="${ART_URL(pk.dex)}" alt="${esc(pk.name)}" style="height:132px;object-fit:contain;filter:drop-shadow(0 12px 18px rgba(0,0,0,.55));pointer-events:none">
               <div style="text-align:center">
                 <div style="font-size:15px;font-weight:900;line-height:1.15">${esc(pk.name)}</div>
-                <div style="font-size:10px;opacity:.9;margin-top:2px">${esc(pk.code)} · 5 CARDS</div>
+                <div style="font-size:10px;opacity:.9;margin-top:2px">${esc(pk.code)} · ${pk.cards || 10} CARDS</div>
               </div>
             </div>
             <div class="row" style="gap:8px;flex-wrap:wrap;justify-content:center">
@@ -919,7 +919,7 @@
               ${cardHTML(cur.card, { isNew: cur.isNew })}
             </div>
             <div class="row" style="gap:8px;flex-wrap:wrap;justify-content:center">
-              <button type="button" class="btn" id="tcg-next-btn">${STATE.revealIdx + 1 < STATE.opened.length ? 'Next Card' : 'See All 5 Pulls'}</button>
+              <button type="button" class="btn" id="tcg-next-btn">${STATE.revealIdx + 1 < STATE.opened.length ? 'Next Card' : `See All ${STATE.opened.length} Pulls`}</button>
               <button type="button" class="btn alt" id="tcg-skip-all">Reveal All</button>
             </div>
           </section>`;
@@ -930,7 +930,7 @@
             <div class="row" style="justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
               <div>
                 <h3 style="margin:0">${esc(pk.name)} — Pack Results</h3>
-                <p class="mut" style="margin:2px 0 0;font-size:12.5px">All 5 cards added to your Binder!</p>
+                <p class="mut" style="margin:2px 0 0;font-size:12.5px">All ${STATE.opened.length} cards added to your Binder!</p>
               </div>
               <div class="row" style="gap:8px;flex-wrap:wrap">
                 <button type="button" class="btn" id="tcg-rip-again">Open Another</button>
@@ -969,7 +969,7 @@
                     <div style="font-size:14.5px;font-weight:900;line-height:1.2">${esc(p.name)}</div>
                     <div style="font-size:10.5px;opacity:.88;margin-top:2px">${esc(p.sub)}</div>
                   </div>
-                  <span style="padding:5px 13px;border-radius:999px;background:rgba(0,0,0,.44);font-size:11.5px;font-weight:800">Open Pack</span>
+                  <span style="padding:5px 13px;border-radius:999px;background:rgba(0,0,0,.44);font-size:11.5px;font-weight:800">Open (${p.cards || 10} Cards)</span>
                 </button>
               `).join('')}
             </div>

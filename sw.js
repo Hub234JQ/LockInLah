@@ -1,11 +1,11 @@
-const CACHE = 'revision-quiz-app-shell-v250';
+const CACHE = 'revision-quiz-app-shell-v251';
 const app = self.registration.scope;
 const index = new URL('./', app).href;
 const privacy = new URL('privacy.html', app).href;
 const sdk = ['firebase-app.js', 'firebase-auth.js', 'firebase-firestore.js'].map(
   file => 'https://www.gstatic.com/firebasejs/11.0.2/' + file
 );
-const files = ['manifest.webmanifest', 'css/privacy.css', 'js/karaoke-romaji.js?v=4', 'js/phone-audio-relay.js?v=1', 'js/phone-audio-capture.js?v=1', 'js/compilation-export-worker.js?v=accurate-trim', 'js/watch-scene-scanner.js?v=1', 'js/watch-scene-worker.js?v=1', 'js/media-directory-workbook.js', 'js/private-manga.js?v=8', 'js/sg-mrt.js?v=7', 'js/guitar-chords.js?v=4', 'js/chess-3d-view.js?v=5', 'js/lang-learn.js?v=2', 'js/poke-tcg.js?v=7', 'js/chess-4d.js?v=3', 'js/ksing-analyzer.js?v=13', 'js/video-analyzer.js?v=6', 'js/daily-quiz.js?v=1', 'icons/badge-96.png', 'icons/icon-64.png', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-192.png?v=lockinlah', 'icons/icon-512.png?v=lockinlah', 'icons/lockinlah-maskable.png', 'icons/lockinlah.ico'];
+const files = ['manifest.webmanifest', 'css/privacy.css', 'js/karaoke-romaji.js?v=4', 'js/phone-audio-relay.js?v=1', 'js/phone-audio-capture.js?v=1', 'js/compilation-export-worker.js?v=accurate-trim', 'js/watch-scene-scanner.js?v=1', 'js/watch-scene-worker.js?v=1', 'js/media-directory-workbook.js', 'js/private-manga.js?v=8', 'js/sg-mrt.js?v=7', 'js/guitar-chords.js?v=4', 'js/chess-3d-view.js?v=5', 'js/lang-learn.js?v=2', 'js/poke-tcg.js?v=8', 'js/chess-4d.js?v=3', 'js/ksing-analyzer.js?v=13', 'js/video-analyzer.js?v=6', 'js/daily-quiz.js?v=1', 'icons/badge-96.png', 'icons/icon-64.png', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-192.png?v=lockinlah', 'icons/icon-512.png?v=lockinlah', 'icons/lockinlah-maskable.png', 'icons/lockinlah.ico'];
 const assets = new Set(files.map(path => new URL(path, app).href).concat(sdk));
 
 self.addEventListener('install', event => {
