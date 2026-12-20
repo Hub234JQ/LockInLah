@@ -1056,7 +1056,7 @@ body.chat-open #menufab:not(.open){z-index:40}
 .fm-ico{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:15px;line-height:1;background:var(--zone);border:2px solid var(--co);box-shadow:0 4px 16px rgba(0,0,0,.35);transition:transform .2s cubic-bezier(.22,1,.36,1),background .18s,color .18s,box-shadow .18s}
 .fm-ico .svi{margin:0!important;display:block;vertical-align:0;width:19px;height:19px}
 .fm-item.on .fm-ico{background:var(--co);color:var(--coi)}
-.fm-item.fm-act .fm-ico{transform:scale(1.12);box-shadow:0 0 0 4px color-mix(in srgb,var(--co) 28%,transparent),0 6px 20px rgba(0,0,0,.45)}
+.fm-item.fm-act .fm-ico{transform:scale(1.1);box-shadow:0 0 0 3px var(--co),0 4px 16px rgba(0,0,0,.4)}
 .fm-lbl{position:absolute;right:calc(100% + 10px);top:50%;transform:translateY(-50%) translateX(8px) scale(.96);opacity:0;pointer-events:none;display:flex;flex-direction:column;align-items:flex-end;padding:6px 11px;border-radius:10px;background:var(--zone);border:1px solid var(--line);box-shadow:0 6px 20px rgba(0,0,0,.38);font-weight:600;font-size:13px;white-space:nowrap;z-index:5;transition:opacity .18s ease,transform .22s cubic-bezier(.22,1,.36,1)}
 .fabmenu.left .fm-lbl{left:calc(100% + 10px);right:auto;align-items:flex-start;transform:translateY(-50%) translateX(-8px) scale(.96)}
 .fm-lbl small{font-weight:400;color:var(--mut);font-size:11.5px;max-width:200px;overflow:hidden;text-overflow:ellipsis}
@@ -1064,7 +1064,7 @@ body.chat-open #menufab:not(.open){z-index:40}
 .fm-item:hover .fm-ico,.fm-item:focus-visible .fm-ico{transform:scale(1.12)}
 .fm-item[disabled]{opacity:.45;cursor:not-allowed}
 @keyframes fmin{from{opacity:0;transform:translateY(12px) scale(.8)}}
-.fm-item.on .fm-ico{box-shadow:0 0 0 3px color-mix(in srgb,var(--co) 30%,transparent),0 0 18px color-mix(in srgb,var(--co) 60%,transparent),0 6px 20px rgba(0,0,0,.45)}
+.fm-item.on .fm-ico{box-shadow:0 0 0 2px var(--co),0 4px 14px rgba(0,0,0,.4)}
 @media (prefers-reduced-motion:reduce){.fm-item,.fm-lbl,.fm-ico,#menufab,#menufab.open{transition:none;animation:none}}
 #musicfab{right:150px;bottom:18px;height:52px;padding-block:0;font-size:22px;touch-action:none;user-select:none;-webkit-user-select:none}
 #musicfab.dragging{cursor:grabbing;opacity:.9}
@@ -32934,15 +32934,18 @@ function placeFabMenu(){
      dragged out toward an edge midpoint or the centre, the fan opens wider into a fuller ring. */
   const M=Math.min(fabMainCount(),n);
   const centerDeg=up?(right?-135:-45):(right?135:45);
-  // How far the bubble is from the nearest corner, 0 (in a corner) .. 1 (mid-edge / centre)
-  const edgeX=Math.min(cx,innerWidth-cx),edgeY=Math.min(cy,innerHeight-cy);
-  const nearCorner=Math.min(edgeX,edgeY),farEdge=Math.max(edgeX,edgeY);
-  const openness=farEdge>0?Math.min(1,nearCorner/farEdge):0;
-  // Total fan: 90 degrees in a corner, up to 170 out in the open
+  // How far the bubble is from the nearest corner: 0 (tucked in a corner) .. 1 (out in the open).
+  // Distance to the nearest corner, divided by how far a corner can be (half the screen diagonal).
+  const corners=[[0,0],[innerWidth,0],[0,innerHeight],[innerWidth,innerHeight]];
+  const distCorner=Math.min(...corners.map(([px,py])=>Math.hypot(cx-px,cy-py)));
+  const maxCorner=Math.hypot(innerWidth,innerHeight)/2;
+  const openness=maxCorner>0?Math.min(1,distCorner/maxCorner):0;
+  // Total fan: ~90 degrees tucked in a corner, opening wider (up to ~170) out in the open
   const span=90+openness*80;
   const step=M>1?span/(M-1):0;
-  // Radius grows with the fan so the circles stay evenly spaced (no gap, no overlap)
-  const R=Math.max(118,Math.round(26/(2*Math.sin((step*Math.PI/180)/2))||120));
+  // Radius grows with the fan so the circles stay evenly spaced (no gap, no overlap).
+  // 56 = the spacing (px) we want between neighbouring 46px icons along the arc.
+  const R=Math.min(170,Math.max(118,Math.round(step>0?56/(2*Math.sin((step*Math.PI/180)/2)):120)));
   const lo=-Math.floor((M-1)/2),hi=lo+M-1,mid=(lo+hi)/2;
   const more=menu.querySelector('.fm-more');
   if(more){const end=Math.floor((M-1)/2)+n-M,atEnd=FAB_DIAL.idx===end;more.textContent=atEnd?'↺':'+'+(n-M);more.setAttribute('aria-label',atEnd?'Back to first shortcuts':'Show '+(n-M)+' more shortcuts');const a=centerDeg*Math.PI/180;more.style.transform=`translate(${Math.round(Math.cos(a)*68)}px,${Math.round(Math.sin(a)*68)}px)`}
@@ -32962,7 +32965,7 @@ function placeFabMenu(){
     // SAO-style staggered bloom: items closer to centre spring out first (only while opening)
     const order=Math.abs(rel-mid);
     btn.style.setProperty('--d',(FAB_OPENING?(order*0.045).toFixed(3):'0')+'s');
-    btn.style.transform=`translate(${x}px,${y}px) scale(${visible?(isAct?1.08:1):peek?0.72:0.65})`;
+    btn.style.transform=`translate(${x}px,${y}px) scale(${visible?(isAct?1.06:1):peek?0.72:0.65})`;
     btn.style.opacity=visible?'1':peek?'0.35':'0';
   }
   // the stagger only applies to the opening burst, not to scroll/resize re-layouts
