@@ -503,9 +503,12 @@
       }
       return true;
     });
+    const isPending = s => !CACHE[s.id] || CACHE[s.id].status !== 'ready';
+    const pendingAll = filteredAll.filter(isPending);
+    const skippedReady = filteredAll.length - pendingAll.length;
     const filtered = STATE.limit > 0 ? filteredAll.slice(0, STATE.limit) : filteredAll;
-    const scanTarget = STATE.limit > 0 ? STATE.limit : filteredAll.length;
-    const needMore = Math.max(0, scanTarget - filtered.length);
+    const scanTarget = STATE.limit > 0 ? STATE.limit : pendingAll.length;
+    const needMore = Math.max(0, scanTarget - pendingAll.length);
     const visible = filtered.slice(0, Math.max(5, STATE.listShown));
     const remaining = Math.max(0, filtered.length - visible.length);
 
@@ -525,10 +528,10 @@
       ${STATE.view === 'scanner' ? `<div class="row" style="gap:6px;align-items:center;flex-wrap:wrap">
         ${STATE.scanning
           ? `<button type="button" class="btn alt" id="ka-stop" style="min-height:34px;padding:4px 12px;font-size:12.5px">⏹ Stop (${STATE.doneCount}/${STATE.totalCount})</button>`
-          : `<button type="button" class="btn" id="ka-scan-flt" style="min-height:34px;padding:4px 14px;font-size:12.5px">▶ Scan (${scanTarget})</button>
+          : `<button type="button" class="btn" id="ka-scan-flt" style="min-height:34px;padding:4px 14px;font-size:12.5px"${scanTarget > 0 ? '' : ' disabled'}>▶ Scan (${scanTarget})</button>
              <details class="xio"><summary class="chip ov-ic" title="More actions" aria-label="More actions" style="min-height:34px">⋯</summary><div class="pf-menu" role="menu">
                <button role="menuitem" id="ka-load-more"${STATE.loadingNew ? ' disabled' : ''}>${STATE.loadingNew ? 'Loading…' : '+ Load New Songs'}</button>
-               <button role="menuitem" id="ka-scan-new">Scan Unchecked (${counts.unchecked})</button>
+               <button role="menuitem" id="ka-scan-force"${filtered.length ? '' : ' disabled'}>Re-scan All (${filtered.length})</button>
                <button role="menuitem" id="ka-dl-csv"${checked ? '' : ' disabled'}>Export All as CSV</button>
              </div></details>`}
       </div>` : ''}
@@ -613,7 +616,7 @@
           <div style="display:grid;gap:5px">
             <div class="row" style="justify-content:space-between;align-items:center">
               <span class="mut" style="font-size:11.5px;font-weight:600">Songs to scan</span>
-              <span class="mut" id="ka-cnt-hint" style="font-size:11px">${needMore > 0 ? `${filtered.length} loaded · +${needMore} auto-fetched` : `${filtered.length} of ${filteredAll.length} matched`}</span>
+              <span class="mut" id="ka-cnt-hint" style="font-size:11px">${needMore > 0 ? `${pendingAll.length} pending · +${needMore} auto-fetched${skippedReady ? ` · ${skippedReady} ready skipped` : ''}` : `${Math.min(scanTarget, pendingAll.length)} to check${skippedReady ? ` · ${skippedReady} ready skipped` : ''}`}</span>
             </div>
             <div class="row" style="gap:6px;align-items:center;flex-wrap:nowrap">
               <input id="ka-custom-limit" type="number" min="1" max="500" inputmode="numeric" value="${STATE.limit > 0 ? STATE.limit : ''}" placeholder="Leave blank for All (${filteredAll.length})" aria-label="Number of songs to scan" style="flex:1;min-width:0;min-height:34px;padding:5px 10px;border-radius:9px;border:1px solid var(--line);background:var(--zone);color:var(--ink);font-size:13px">
@@ -682,35 +685,57 @@
         return true;
       });
     };
+    // Smart scan order: still-unfixed (fail/warn) first, then unchecked; skip already-Ready songs.
+    const getSmartPool = curAll => {
+      const unfixed = curAll.filter(s => CACHE[s.id] && CACHE[s.id].status !== 'ready');
+      const unch = curAll.filter(s => !CACHE[s.id]);
+      return [...unfixed, ...unch];
+    };
     const updateScanBadge = () => {
       const curAll = getFilteredAll();
-      const tgt = STATE.limit > 0 ? STATE.limit : curAll.length;
+      const pend = getSmartPool(curAll);
+      const skipped = curAll.length - pend.length;
+      const tgt = STATE.limit > 0 ? STATE.limit : pend.length;
       const btn = el.querySelector('#ka-scan-flt');
-      if (btn) btn.textContent = `▶ Scan (${tgt})`;
+      if (btn) {
+        btn.textContent = `▶ Scan (${tgt})`;
+        btn.disabled = tgt <= 0;
+      }
       const hint = el.querySelector('#ka-cnt-hint');
       if (hint) {
-        const need = Math.max(0, tgt - Math.min(tgt, curAll.length));
-        hint.textContent = need > 0 ? `${curAll.length} loaded · +${need} auto-fetched` : `${Math.min(tgt, curAll.length)} of ${curAll.length} matched`;
+        const need = Math.max(0, tgt - pend.length);
+        const skipTxt = skipped ? ` · ${skipped} ready skipped` : '';
+        hint.textContent = need > 0 ? `${pend.length} pending · +${need} auto-fetched${skipTxt}` : `${Math.min(tgt, pend.length)} to check${skipTxt}`;
       }
     };
     el.querySelector('#ka-scan-flt')?.addEventListener('click', async () => {
       let curAll = getFilteredAll();
-      const tgt = STATE.limit > 0 ? STATE.limit : curAll.length;
-      const need = Math.max(0, tgt - curAll.length);
+      let pend = getSmartPool(curAll);
+      const need = STATE.limit > 0 ? Math.max(0, STATE.limit - pend.length) : 0;
       if (need > 0) {
         await loadNewSongs(need);
         curAll = getFilteredAll();
+        pend = getSmartPool(curAll);
       }
-      const pool = STATE.limit > 0 ? curAll.slice(0, STATE.limit) : curAll;
+      const pool = STATE.limit > 0 ? pend.slice(0, STATE.limit) : pend;
+      if (!pool.length) {
+        STATE.notice = 'All matching songs are already ✓ Ready! Use ⋯ → Re-scan All to force re-check.';
+        rerender();
+        return;
+      }
       const yf = Number(STATE.yearFrom) || 0, yt = Number(STATE.yearTo) || 0;
       const mn = yf && yt ? Math.min(yf, yt) : yf, mx = yf && yt ? Math.max(yf, yt) : yt;
       const yLbl = !yf && !yt ? 'All Years' : (yf && yt && yf === yt ? String(yf) : (mn && mx ? `${mn}–${mx}` : mn ? `${mn}+` : `≤${mx}`));
       scanList(pool, `${STATE.cat} · ${yLbl} (${pool.length})`);
     });
-    el.querySelector('#ka-scan-new')?.addEventListener('click', () => {
-      const unch = list.filter(s => !CACHE[s.id]);
-      const batch = STATE.limit > 0 ? unch.slice(0, STATE.limit) : unch;
-      scanList(batch, `Unchecked Batch (${batch.length})`);
+    el.querySelector('#ka-scan-force')?.addEventListener('click', () => {
+      const curAll = getFilteredAll();
+      const pool = STATE.limit > 0 ? curAll.slice(0, STATE.limit) : curAll;
+      if (!pool.length) return;
+      const yf = Number(STATE.yearFrom) || 0, yt = Number(STATE.yearTo) || 0;
+      const mn = yf && yt ? Math.min(yf, yt) : yf, mx = yf && yt ? Math.max(yf, yt) : yt;
+      const yLbl = !yf && !yt ? 'All Years' : (yf && yt && yf === yt ? String(yf) : (mn && mx ? `${mn}–${mx}` : mn ? `${mn}+` : `≤${mx}`));
+      scanList(pool, `Force Re-scan · ${STATE.cat} · ${yLbl} (${pool.length})`);
     });
     el.querySelector('#ka-load-more')?.addEventListener('click', () => loadNewSongs(30));
     el.querySelector('#ka-dl-csv')?.addEventListener('click', () => {
@@ -792,20 +817,22 @@
     if (typeof setAppView === 'function') setAppView('analytics'); else if (typeof VIEW !== 'undefined') VIEW = 'analytics';
     const root = document.getElementById('app');
     if (!root) return;
+    const errCnt = typeof window.siteDebugErrorCount === 'function' ? window.siteDebugErrorCount() : 0;
     root.innerHTML = `<div class="gm-page" style="max-width:1020px;margin:0 auto;display:grid;gap:14px">
-      <header class="dashboard-head gm-head">
-        <div class="row" style="align-items:center;gap:10px;flex-wrap:nowrap">
+      <header class="dashboard-head gm-head" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+        <div class="row" style="align-items:center;gap:10px;flex-wrap:nowrap;min-width:0">
           <button type="button" class="backbtn" data-a="fun-overview" title="Back" aria-label="Back"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-          <div>
+          <div style="min-width:0">
             <h2 style="margin:0">Analytics</h2>
-            <p class="mut" style="margin:0;font-size:12.5px">Live compatibility scanner &amp; CSV reports for Music and Video sources</p>
+            <p class="mut" style="margin:0;font-size:12.5px">Music &amp; Video scanners and live Site Health diagnostics</p>
           </div>
         </div>
+        <div class="project-strip" role="tablist" aria-label="Analytics sections" style="width:fit-content">
+          <button type="button" class="chip${ANA_TAB === 'music' ? ' on' : ''}" role="tab" aria-selected="${ANA_TAB === 'music'}" data-ana-tab="music">Music</button>
+          <button type="button" class="chip${ANA_TAB === 'video' ? ' on' : ''}" role="tab" aria-selected="${ANA_TAB === 'video'}" data-ana-tab="video">Video</button>
+          <button type="button" class="chip${ANA_TAB === 'health' ? ' on' : ''}" role="tab" aria-selected="${ANA_TAB === 'health'}" data-ana-tab="health">Site Health <span class="project-count" id="ana-health-badge" style="${errCnt ? 'background:#ef4444;color:#fff' : 'display:none'}">${errCnt}</span></button>
+        </div>
       </header>
-      <div class="project-strip" role="tablist" aria-label="Analytics sections" style="width:fit-content">
-        <button type="button" class="chip${ANA_TAB === 'music' ? ' on' : ''}" role="tab" aria-selected="${ANA_TAB === 'music'}" data-ana-tab="music">Music</button>
-        <button type="button" class="chip${ANA_TAB === 'video' ? ' on' : ''}" role="tab" aria-selected="${ANA_TAB === 'video'}" data-ana-tab="video">Video</button>
-      </div>
       <div id="ana-body"></div>
     </div>`;
 
@@ -817,10 +844,12 @@
     const body = document.getElementById('ana-body');
     if (ANA_TAB === 'music') {
       window.ksingAnalyzerMount(body);
-    } else if (typeof window.videoAnalyzerMount === 'function') {
-      window.videoAnalyzerMount(body);
-    } else {
-      body.innerHTML = `<section class="card" style="padding:20px;text-align:center"><p class="mut" style="margin:0">Loading Video Scanner…</p></section>`;
+    } else if (ANA_TAB === 'video') {
+      if (typeof window.videoAnalyzerMount === 'function') window.videoAnalyzerMount(body);
+      else body.innerHTML = `<section class="card" style="padding:20px;text-align:center"><p class="mut" style="margin:0">Loading Video Scanner…</p></section>`;
+    } else if (ANA_TAB === 'health') {
+      if (typeof window.siteDebugMount === 'function') window.siteDebugMount(body);
+      else body.innerHTML = `<section class="card" style="padding:20px;text-align:center"><p class="mut" style="margin:0">Loading Site Health diagnostics…</p></section>`;
     }
   };
 })();

@@ -409,8 +409,11 @@
       return true;
     });
     const filtered = STATE.limit > 0 ? filteredAll.slice(0, STATE.limit) : filteredAll;
-    const scanTarget = STATE.limit > 0 ? STATE.limit : filteredAll.length;
-    const needMore = Math.max(0, scanTarget - filtered.length);
+    const isPending = x => !CACHE[x.id] || CACHE[x.id].status !== 'ready';
+    const pendingAll = filteredAll.filter(isPending);
+    const skippedReady = filteredAll.length - pendingAll.length;
+    const scanTarget = STATE.limit > 0 ? STATE.limit : pendingAll.length;
+    const needMore = STATE.limit > 0 ? Math.max(0, scanTarget - pendingAll.length) : 0;
     const visible = filtered.slice(0, Math.max(5, STATE.listShown));
     const remaining = Math.max(0, filtered.length - visible.length);
 
@@ -433,7 +436,7 @@
           : `<button type="button" class="btn" id="va-scan-flt" style="min-height:34px;padding:4px 14px;font-size:12.5px">▶ Scan (${scanTarget})</button>
              <details class="xio"><summary class="chip ov-ic" title="More actions" aria-label="More actions" style="min-height:34px">⋯</summary><div class="pf-menu" role="menu">
                <button role="menuitem" id="va-load-more"${STATE.loadingNew ? ' disabled' : ''}>${STATE.loadingNew ? 'Loading…' : '+ Load New Anime'}</button>
-               <button role="menuitem" id="va-scan-new">Scan Unchecked (${counts.unchecked})</button>
+               <button role="menuitem" id="va-scan-force">Re-scan All (${filtered.length})</button>
                <button role="menuitem" id="va-dl-csv"${checked ? '' : ' disabled'}>Export All as CSV</button>
              </div></details>`}
       </div>` : ''}
@@ -522,7 +525,7 @@
           <div style="display:grid;gap:5px">
             <div class="row" style="justify-content:space-between;align-items:center">
               <span class="mut" style="font-size:11.5px;font-weight:600">Videos to scan</span>
-              <span class="mut" id="va-cnt-hint" style="font-size:11px">${needMore > 0 ? `${filtered.length} loaded · +${needMore} auto-fetched` : `${filtered.length} of ${filteredAll.length} matched`}</span>
+              <span class="mut" id="va-cnt-hint" style="font-size:11px">${needMore > 0 ? `${pendingAll.length} to check · +${needMore} new` : `${Math.min(scanTarget, pendingAll.length)} to check`}${skippedReady > 0 ? ` · ${skippedReady} ready skipped` : ''}</span>
             </div>
             <div class="row" style="gap:6px;align-items:center;flex-wrap:nowrap">
               <input id="va-custom-limit" type="number" min="1" max="500" inputmode="numeric" value="${STATE.limit > 0 ? STATE.limit : ''}" placeholder="Leave blank for All (${filteredAll.length})" aria-label="Number of videos to scan" style="flex:1;min-width:0;min-height:34px;padding:5px 10px;border-radius:9px;border:1px solid var(--line);background:var(--zone);color:var(--ink);font-size:13px">
@@ -591,35 +594,45 @@
         return true;
       });
     };
+    const getSmartPool = curAll => {
+      const unfixed = curAll.filter(x => CACHE[x.id] && CACHE[x.id].status !== 'ready');
+      const unch = curAll.filter(x => !CACHE[x.id]);
+      return [...unfixed, ...unch];
+    };
     const updateScanBadge = () => {
       const curAll = getFilteredAll();
-      const tgt = STATE.limit > 0 ? STATE.limit : curAll.length;
+      const pend = getSmartPool(curAll);
+      const skip = curAll.length - pend.length;
+      const tgt = STATE.limit > 0 ? STATE.limit : pend.length;
       const btn = el.querySelector('#va-scan-flt');
       if (btn) btn.textContent = `▶ Scan (${tgt})`;
       const hint = el.querySelector('#va-cnt-hint');
       if (hint) {
-        const need = Math.max(0, tgt - Math.min(tgt, curAll.length));
-        hint.textContent = need > 0 ? `${curAll.length} loaded · +${need} auto-fetched` : `${Math.min(tgt, curAll.length)} of ${curAll.length} matched`;
+        const need = STATE.limit > 0 ? Math.max(0, tgt - pend.length) : 0;
+        hint.textContent = (need > 0 ? `${pend.length} to check · +${need} new` : `${Math.min(tgt, pend.length)} to check`) + (skip > 0 ? ` · ${skip} ready skipped` : '');
       }
     };
     el.querySelector('#va-scan-flt')?.addEventListener('click', async () => {
       let curAll = getFilteredAll();
-      const tgt = STATE.limit > 0 ? STATE.limit : curAll.length;
-      const need = Math.max(0, tgt - curAll.length);
+      let pend = getSmartPool(curAll);
+      const tgt = STATE.limit > 0 ? STATE.limit : pend.length;
+      const need = STATE.limit > 0 ? Math.max(0, tgt - pend.length) : 0;
       if (need > 0) {
         await discoverNewAnime(need);
         curAll = getFilteredAll();
+        pend = getSmartPool(curAll);
       }
-      const pool = STATE.limit > 0 ? curAll.slice(0, STATE.limit) : curAll;
+      const pool = STATE.limit > 0 ? pend.slice(0, STATE.limit) : pend;
+      if (!pool.length) { STATE.newMsg = 'All matching items are already Playable! Use ⋯ → Re-scan All to force recheck.'; rerender(); return; }
       const yf = Number(STATE.yearFrom) || 0, yt = Number(STATE.yearTo) || 0;
       const mn = yf && yt ? Math.min(yf, yt) : yf, mx = yf && yt ? Math.max(yf, yt) : yt;
       const yLbl = !yf && !yt ? 'All Years' : (yf && yt && yf === yt ? String(yf) : (mn && mx ? `${mn}–${mx}` : mn ? `${mn}+` : `≤${mx}`));
       scanList(pool, `${STATE.typeFlt} · ${yLbl} (${pool.length})`);
     });
-    el.querySelector('#va-scan-new')?.addEventListener('click', () => {
-      const unch = list.filter(x => !CACHE[x.id]);
-      const batch = STATE.limit > 0 ? unch.slice(0, STATE.limit) : unch;
-      scanList(batch, `Unchecked Video Batch (${batch.length})`);
+    el.querySelector('#va-scan-force')?.addEventListener('click', () => {
+      const curAll = getFilteredAll();
+      const pool = STATE.limit > 0 ? curAll.slice(0, STATE.limit) : curAll;
+      scanList(pool, `Force Re-scan (${pool.length})`);
     });
     el.querySelector('#va-load-more')?.addEventListener('click', () => discoverNewAnime(25));
     el.querySelector('#va-dl-csv')?.addEventListener('click', () => {
