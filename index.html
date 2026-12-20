@@ -656,6 +656,17 @@ body:has(.mic-remote-shell) #app-nav{display:none!important}
 .ov-mcard{width:100%;max-width:540px;max-height:92dvh;overflow:auto;background:var(--zone);border:1px solid color-mix(in srgb,var(--co) 32%,var(--line));border-radius:18px;padding:15px 18px;box-shadow:0 22px 60px rgba(0,0,0,.55);display:grid;gap:10px}
 .ov-mhead{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .ov-mhead .ov-mx{width:36px!important;height:36px!important;min-width:36px!important;min-height:36px!important;padding:0!important;border-radius:10px!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;flex:none;box-sizing:border-box}
+/* Link Local Folders: compact 2-column card grid (was a tall single column) */
+.lf-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.lf-tile{display:flex;flex-direction:column;gap:6px;padding:13px;border:1px solid var(--line);border-radius:14px;background:var(--bg);min-width:0}
+.lf-tile.on{border-color:color-mix(in srgb,var(--ok) 55%,var(--line));background:radial-gradient(130% 100% at 100% 0%,color-mix(in srgb,var(--ok) 12%,transparent),transparent 60%),var(--bg)}
+.lf-top{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:24px}
+.lf-ic{font-size:20px;line-height:1}
+.lf-badge{flex:none;font-size:11px;font-weight:700;color:var(--ok);background:color-mix(in srgb,var(--ok) 16%,transparent);padding:2px 8px;border-radius:999px;white-space:nowrap}
+.lf-ttl{font-size:14.5px;line-height:1.25;overflow-wrap:anywhere}
+.lf-sub{font-size:12px;line-height:1.4;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lf-btn{margin-top:4px;width:100%;justify-content:center;min-height:40px}
+@media(max-width:520px){.lf-grid{grid-template-columns:1fr}}
 .ov-mhead .ov-mx .svi,.ov-mhead .ov-mx svg{margin:0!important;display:block}
 .ov-mhead .ov-mx.on{background:var(--co)!important;color:var(--coi)!important;border-color:var(--co)!important}
 .ov-det-modal .ov-det-header{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center}
@@ -781,7 +792,19 @@ body:has(.mic-remote-shell) #app-nav{display:none!important}
 .feat-card-h .svi{margin:0;width:16px;height:16px;color:var(--co);flex:none}
 .feat-card-h h4{margin:0;font-size:13.5px;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .feat-card p{margin:0;font-size:12px;color:var(--mut);line-height:1.35;flex:1}
-.feat-card .feat-sw{width:100%;justify-content:center;min-height:32px;padding:4px 10px;font-size:12.5px}
+.feat-card .feat-sw{width:100%;justify-content:center;min-height:34px;padding:4px 10px;font-size:12.5px}
+.feat-card-acts{display:flex;align-items:center;gap:6px}
+.feat-card-acts .feat-sw{flex:1}
+/* Toggle: a clear on/off pill with a status dot. Green filled = On, hollow = Off. */
+.feat-toggle{display:inline-flex;align-items:center;justify-content:center;gap:7px;border-radius:10px;font-weight:600;cursor:pointer;border:1px solid var(--line);background:var(--bg);color:var(--mut);transition:background .15s,color .15s,border-color .15s}
+.feat-toggle .feat-dot{width:9px;height:9px;border-radius:50%;background:currentColor;flex:none}
+.feat-toggle.on{background:color-mix(in srgb,var(--ok) 18%,transparent);border-color:color-mix(in srgb,var(--ok) 55%,var(--line));color:var(--ok)}
+.feat-toggle.off{color:var(--mut)}
+.feat-toggle.off .feat-dot{background:none;box-shadow:inset 0 0 0 1.5px currentColor}
+.feat-toggle:hover{border-color:var(--co)}
+/* Action: an outlined button (Open / Options) — visually different from a toggle. */
+.feat-action{background:transparent;border:1px solid color-mix(in srgb,var(--co) 50%,var(--line));color:var(--ink);font-weight:600}
+.feat-action:hover{border-color:var(--co);color:var(--co)}
 .feat-empty{grid-column:1/-1;text-align:center;padding:18px;font-size:13px;color:var(--mut)}
 @media(max-width:1050px){.cls-grid{grid-template-columns:repeat(min(var(--class-days,5),3),minmax(0,1fr))}.feat-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:680px){.cls-grid{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 2px 12px;scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--co) 45%,var(--line)) transparent}.cls-day{flex:0 0 84vw;max-width:310px;scroll-snap-align:start}.feat-search{flex:1 1 100%;width:100%}.feat-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.feat-card{padding:10px}.sem-wk{flex:0 0 82vw;max-width:290px}.ov-tmeta{grid-template-columns:1fr}}
@@ -25616,7 +25639,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=273; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=274; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-21-v4.6';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -39015,54 +39038,82 @@ async function syncSignOut(){if(!SY.ready)return;await syncPush();chForgetRoom()
    user = any signed-in Google account; guest = signed out or a live-game nickname (anonymous). */
 const ROLE_LABEL={superadmin:'Super admin',admin:'Admin',user:'User',guest:'Guest'};
 function accountRole(){try{if(!SY.user||SY.user.isAnonymous)return 'guest';if(ISADMIN&&ANIME_MANAGER)return 'superadmin';return ISADMIN?'admin':'user'}catch(e){return 'guest'}}
-/* the services this app is built on: only the super admin sees this list */
-/* the services this app is built on: only the super admin sees this list.
-   To add one: put [label, url, what it is for] in the right group (or add a group). Search, filters and counts update by themselves. */
-const OWNER_LINKS=[
-  {k:'site',ic:'🌐',t:'Site and code',items:[
-    ['Local setup guide (Windows)','https://hub234jq.github.io/LockInLah/docs/local-setup.html','Download, run and update localhost with Ollama'],
-    ['Live site','https://hub234jq.github.io/LockInLah/','The public app'],
-    ['GitHub repository','https://github.com/Hub234JQ/LockInLah','Code, README and history'],
-    ['Commits','https://github.com/Hub234JQ/LockInLah/commits/main','Every change, newest first'],
-    ['GitHub Pages settings','https://github.com/Hub234JQ/LockInLah/settings/pages','Where the site is published from'],
-    ['Claude artifact copy','https://claude.ai/artifact/4VESpZS2CiwPHGQUELNd7v','Private copy on claude.ai']]},
-  {k:'firebase',ic:'🔥',t:'Firebase',items:[
-    ['Project overview','https://console.firebase.google.com/project/revision-quiz-aab03/overview','Home of the Firebase project'],
-    ['Firestore data','https://console.firebase.google.com/project/revision-quiz-aab03/firestore/databases/-default-/data','Saved progress, feedback, admins'],
-    ['Firestore rules','https://console.firebase.google.com/project/revision-quiz-aab03/firestore/databases/-default-/security/rules','Who can read and write what'],
-    ['Sign-in users','https://console.firebase.google.com/project/revision-quiz-aab03/authentication/users','Every account that signed in'],
-    ['Sign-in methods and domains','https://console.firebase.google.com/project/revision-quiz-aab03/authentication/settings','Google sign-in and allowed sites'],
-    ['Usage and billing','https://console.firebase.google.com/project/revision-quiz-aab03/usage','Free plan limits'],
-    ['Account retention setup','https://github.com/Hub234JQ/LockInLah/tree/main/tools/account-retention','Set up the Firebase audit, Resend reminders and inactivity cleanup']]},
-  {k:'google',ic:'🔎',t:'Google',items:[
-    ['Search Console','https://search.google.com/search-console?resource_id=https%3A%2F%2Fhub234jq.github.io%2FLockInLah%2F','Google search, indexing, sitemap'],
-    ['Cloud credentials (OAuth)','https://console.cloud.google.com/apis/credentials?project=revision-quiz-aab03','Sign-in client and API keys']]},
-  {k:'ai',ic:'✨',t:'AI keys',items:[
-    ['Gemini API keys (AI Studio)','https://aistudio.google.com/apikey','Free Gemini key for AI features']]},
-  {k:'music',ic:'🎵',t:'Music',items:[
-    ['Spotify developer dashboard','https://developer.spotify.com/dashboard','Spotify Connect app and client ID']]},
-  {k:'data',ic:'🧩',t:'Free data sources',items:[
-    ['AniList API','https://docs.anilist.co/','Anime titles, covers, characters'],
-    ['AnimeThemes','https://animethemes.moe/','Opening and ending clips'],
-    ['LRCLIB','https://lrclib.net/','Timed karaoke lyrics'],
-    ['MyMemory','https://mymemory.translated.net/','Lyric translation'],
-    ['Wikimedia Commons','https://commons.wikimedia.org/','Free pictures for web quizzes']]}
-];
-const OWNL={q:'',cat:'all',shut:new Set(ls.get('amlq-ownl-shut',[]))};
+/* Private owner links live in Firestore (ownerConfig/links), locked to superadmin in firestore.rules.
+   No private URLs are stored in index.html or GitHub. */
+let OWNER_LINKS=[];
+const OWNL={q:'',cat:'all',shut:new Set(ls.get('amlq-ownl-shut',[])),loaded:false,loading:false,err:'',msg:''};
 const ownHost=u=>{try{return new URL(u).hostname.replace(/^www\./,'')}catch(e){return ''}};
+function ownNormalizeGroups(arr){
+  if(!Array.isArray(arr))return [];
+  return arr.slice(0,20).map(g=>({
+    k:String(g?.k||'other').slice(0,24),
+    ic:String(g?.ic||'🔗').slice(0,8),
+    t:String(g?.t||'Links').slice(0,60),
+    items:(Array.isArray(g?.items)?g.items:[]).map(it=>Array.isArray(it)
+      ?{l:String(it[0]||''),u:String(it[1]||''),d:String(it[2]||'')}
+      :{l:String(it?.l||''),u:String(it?.u||''),d:String(it?.d||'')}).filter(it=>it.l&&/^https?:\/\//i.test(it.u))
+  })).filter(g=>g.items.length);
+}
+async function ownerLinksLoad(force=false){
+  if(OWNL.loading||(OWNL.loaded&&!force))return;
+  if(accountRole()!=='superadmin'||!SY.db||!SY.fs)return;
+  OWNL.loading=true;OWNL.err='';
+  try{
+    const snap=await SY.fs.getDoc(SY.fs.doc(SY.db,'ownerConfig','links'));
+    OWNER_LINKS=snap.exists()?ownNormalizeGroups(snap.data()?.groups):[];
+    OWNL.loaded=true;
+  }catch(e){
+    OWNL.err=e?.code==='permission-denied'
+      ?'Firestore rules for ownerConfig/links are not published yet. Paste firestore/firestore.rules into Firebase Console → Firestore → Rules and click Publish.'
+      :(e?.message||'Could not load private Owner links.');
+  }finally{
+    OWNL.loading=false;
+    if(VIEW==='admin'&&ADM.tab==='links'&&typeof adminPage==='function')adminPage();
+  }
+}
+async function ownerLinksSave(groups){
+  if(accountRole()!=='superadmin'||!SY.db||!SY.fs)return false;
+  const clean=ownNormalizeGroups(groups);
+  await SY.fs.setDoc(SY.fs.doc(SY.db,'ownerConfig','links'),{groups:clean,updatedAt:SY.fs.serverTimestamp()});
+  OWNER_LINKS=clean;OWNL.loaded=true;OWNL.err='';
+  return true;
+}
 function ownerLinksPanel(){
   const total=OWNER_LINKS.reduce((n,g)=>n+g.items.length,0);
   const chip=(k,l,n)=>`<button class="chip${OWNL.cat===k?' on':''}" aria-pressed="${OWNL.cat===k}" data-a="ownl-cat" data-v="${k}">${l} <span class="own-n">${n}</span></button>`;
-  const row=([l,u,d])=>`<li class="own-row" data-k="${esc((l+' '+d+' '+ownHost(u)).toLowerCase())}"><a href="${esc(u)}" target="_blank" rel="noopener noreferrer"><span class="own-badge" aria-hidden="true">${esc(ownHost(u).charAt(0).toUpperCase())}</span><span class="own-txt"><b>${esc(l)}</b><span class="mut">${esc(d)}</span><small>${esc(ownHost(u))}</small></span><span class="own-go" aria-hidden="true">↗</span></a><button class="own-copy" data-a="ownl-copy" data-v="${esc(u)}" title="Copy link" aria-label="Copy link for ${esc(l)}">⧉</button></li>`;
-  const groups=OWNER_LINKS.filter(g=>OWNL.cat==='all'||OWNL.cat===g.k).map(g=>`<details class="own-grp" data-g="${g.k}"${OWNL.shut.has(g.k)&&!OWNL.q?'':' open'}><summary><span>${g.ic} ${esc(g.t)}</span><span class="own-n">${g.items.length}</span></summary><ul>${g.items.map(row).join('')}</ul></details>`).join('');
-  return `<div class="adm-directory-head"><div><h3>🔐 Owner links</h3><p class="mut">Only the super admin sees this · ${total} links in ${OWNER_LINKS.length} groups</p></div>
-      <input class="adm-q" id="own-q" type="search" placeholder="Search links" aria-label="Search links" value="${esc(OWNL.q)}"></div>
-    <div class="row own-cats" role="group" aria-label="Filter by group">${chip('all','All',total)}${OWNER_LINKS.map(g=>chip(g.k,g.ic+' '+esc(g.t),g.items.length)).join('')}</div>
-    <div class="own-grid" id="own-grid">${groups}</div><p class="mut own-none" id="own-none" hidden>No links match.</p><p class="mut" role="status" id="own-msg"></p>`;
+  const row=it=>`<li class="own-row" data-k="${esc((it.l+' '+it.d+' '+ownHost(it.u)).toLowerCase())}"><a href="${esc(it.u)}" target="_blank" rel="noopener noreferrer"><span class="own-badge" aria-hidden="true">${esc(ownHost(it.u).charAt(0).toUpperCase())}</span><span class="own-txt"><b>${esc(it.l)}</b><span class="mut">${esc(it.d)}</span><small>${esc(ownHost(it.u))}</small></span><span class="own-go" aria-hidden="true">↗</span></a><button class="own-copy" data-a="ownl-copy" data-v="${esc(it.u)}" title="Copy link" aria-label="Copy link for ${esc(it.l)}">⧉</button></li>`;
+  const groups=OWNER_LINKS.filter(g=>OWNL.cat==='all'||OWNL.cat===g.k).map(g=>`<details class="own-grp" data-g="${esc(g.k)}"${OWNL.shut.has(g.k)&&!OWNL.q?'':' open'}><summary><span>${esc(g.ic)} ${esc(g.t)}</span><span class="own-n">${g.items.length}</span></summary><ul>${g.items.map(row).join('')}</ul></details>`).join('');
+  return `<div class="adm-directory-head"><div><h3>🔐 Owner links</h3><p class="mut">Stored privately in Firestore (super admin only) · ${total} link${total===1?'':'s'} in ${OWNER_LINKS.length} group${OWNER_LINKS.length===1?'':'s'}</p></div>
+      <div class="row" style="gap:6px;align-items:center;flex-wrap:wrap">
+        <button type="button" class="chip" id="own-import-btn" style="min-height:34px;padding:4px 10px;font-size:12px">Import JSON</button>
+        <input type="file" id="own-import-file" accept=".json,application/json" hidden>
+        <input class="adm-q" id="own-q" type="search" placeholder="Search links" aria-label="Search links" value="${esc(OWNL.q)}">
+      </div></div>
+    ${OWNL.loading?'<p class="mut" style="padding:12px 0">Loading private links from Firestore…</p>':OWNL.err?`<div class="card" style="padding:12px 14px;border-color:rgba(239,68,68,.45);margin-bottom:10px"><b style="color:#f87171">Could not read Firestore</b><p class="mut" style="margin:4px 0 0;font-size:12.5px">${esc(OWNL.err)}</p></div>`:''}
+    ${OWNER_LINKS.length?`<div class="row own-cats" role="group" aria-label="Filter by group">${chip('all','All',total)}${OWNER_LINKS.map(g=>chip(g.k,esc(g.ic)+' '+esc(g.t),g.items.length)).join('')}</div>
+    <div class="own-grid" id="own-grid">${groups}</div>`:(!OWNL.loading&&!OWNL.err?'<div class="card" style="padding:16px;text-align:center"><p class="mut" style="margin:0 0 8px">No private links stored in Firestore yet. Click <b>Import JSON</b> and select <code>docs/owner-links-backup.json</code> to load your 22 links privately.</p></div>':'')}
+    <p class="mut own-none" id="own-none" hidden>No links match.</p><p class="mut" role="status" id="own-msg">${esc(OWNL.msg)}</p>`;
 }
 function ownerLinksMount(){
+  if(!OWNL.loaded&&!OWNL.loading)void ownerLinksLoad();
+  const impBtn=document.getElementById('own-import-btn'),impFile=document.getElementById('own-import-file');
+  if(impBtn&&impFile){
+    impBtn.onclick=()=>impFile.click();
+    impFile.onchange=async()=>{
+      const f=impFile.files?.[0];if(!f)return;
+      try{
+        const parsed=JSON.parse(await f.text());
+        const arr=Array.isArray(parsed)?parsed:(Array.isArray(parsed?.groups)?parsed.groups:[]);
+        const ok=await ownerLinksSave(arr);
+        OWNL.msg=ok?`Saved ${OWNER_LINKS.reduce((n,g)=>n+g.items.length,0)} links privately to Firestore!`:'Import failed.';
+      }catch(e){
+        OWNL.err=e?.code==='permission-denied'?'Publish firestore/firestore.rules in Firebase Console first, then retry Import JSON.':(e?.message||'Invalid JSON file.');
+      }
+      if(typeof adminPage==='function')adminPage();
+    };
+  }
   const q=document.getElementById('own-q'),grid=document.getElementById('own-grid');if(!q||!grid)return;
-  const apply=()=>{const t=OWNL.q.trim().toLowerCase();let any=0;grid.querySelectorAll('.own-grp').forEach(g=>{let n=0;g.querySelectorAll('.own-row').forEach(r=>{const ok=!t||r.dataset.k.includes(t);r.hidden=!ok;if(ok)n++});g.hidden=!n;if(t&&n)g.open=true;any+=n});document.getElementById('own-none').hidden=!!any};
+  const apply=()=>{const t=OWNL.q.trim().toLowerCase();let any=0;grid.querySelectorAll('.own-grp').forEach(g=>{let n=0;g.querySelectorAll('.own-row').forEach(r=>{const ok=!t||r.dataset.k.includes(t);r.hidden=!ok;if(ok)n++});g.hidden=!n;if(t&&n)g.open=true;any+=n});const none=document.getElementById('own-none');if(none)none.hidden=!!any||!OWNER_LINKS.length};
   q.addEventListener('input',()=>{OWNL.q=q.value;apply()});
   grid.querySelectorAll('.own-grp').forEach(g=>g.addEventListener('toggle',()=>{if(OWNL.q)return;g.open?OWNL.shut.delete(g.dataset.g):OWNL.shut.add(g.dataset.g);ls.set('amlq-ownl-shut',[...OWNL.shut])}));
   apply();
@@ -39793,7 +39844,12 @@ function featCardList(){
 function featCardsHTML(cards){
   const q=FEAT_Q.trim().toLowerCase();
   const shown=q?cards.filter(c=>(c.name+' '+c.what+' '+c.kw).toLowerCase().includes(q)):cards;
-  return shown.length?shown.map(c=>`<div class="feat-card"><div class="feat-card-h">${ic(c.ico)}<h4 title="${esc(c.name)}">${esc(c.name)}</h4></div><p>${esc(c.what)}</p><div class="feat-card-acts"><button type="button" class="chip feat-sw ${c.on?'on':''}" ${c.btnLabel?'':`aria-pressed="${c.on}"`} data-a="${c.act}"${c.v?` data-v="${c.v}"`:''} aria-label="${esc(c.name)}: ${c.btnLabel||(c.on?'on':'off')}">${c.btnLabel||(c.on?'On':'Off')}</button>${c.cfg?`<button type="button" class="chip feat-opt" data-a="feat-cfg" data-v="${c.cfg}" title="${esc(c.name)} options" aria-label="${esc(c.name)} options">${ic('gear')}</button>`:''}</div></div>`).join(''):`<div class="feat-empty">No features matching “${esc(FEAT_Q)}”.</div>`;
+  return shown.length?shown.map(c=>{
+    const isAction=!!c.btnLabel;                 // Open / Options etc. vs a real On/Off toggle
+    const btnCls=isAction?'chip feat-sw feat-action':('feat-sw feat-toggle '+(c.on?'on':'off'));
+    const btnInner=isAction?esc(c.btnLabel):`<span class="feat-dot" aria-hidden="true"></span><span>${c.on?'On':'Off'}</span>`;
+    return `<div class="feat-card"><div class="feat-card-h">${ic(c.ico)}<h4 title="${esc(c.name)}">${esc(c.name)}</h4></div><p>${esc(c.what)}</p><div class="feat-card-acts"><button type="button" class="${btnCls}" ${isAction?'':`aria-pressed="${c.on}" role="switch" aria-checked="${c.on}"`} data-a="${c.act}"${c.v?` data-v="${c.v}"`:''} aria-label="${esc(c.name)}: ${c.btnLabel||(c.on?'on':'off')}">${btnInner}</button>${c.cfg?`<button type="button" class="chip feat-opt" data-a="feat-cfg" data-v="${c.cfg}" title="${esc(c.name)} options" aria-label="${esc(c.name)} options">${ic('gear')}</button>`:''}</div></div>`;
+  }).join(''):`<div class="feat-empty">No features matching “${esc(FEAT_Q)}”.</div>`;
 }
 function featuresSettings(){
   return `<div class="gap"></div><section class="zone"><div class="feat-top"><div><h3 style="margin:0 0 2px">Features</h3><p class="mut" style="margin:0;font-size:12.5px">Toggle and configure features on this device.</p></div><div class="feat-search">${ic('search')}<input id="feat-search" type="search" placeholder="Search features…" value="${esc(FEAT_Q)}" aria-label="Search features"></div></div>
@@ -41578,18 +41634,18 @@ function openFolderOnboarding(userName=''){
     const tName=LF.ttName||tHandle?.name||'';
     const aiName=(typeof NT_AI_DIR_NAME!=='undefined'&&NT_AI_DIR_NAME)||'';
     const swfName=hasSwf?(swfEntries[0].name+(swfEntries.length>1?` (+${swfEntries.length-1})`:'')):'';
-    const row=(id,title,sub,linked)=>`<div class="row" style="justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px"><div style="min-width:0;flex:1"><b>${title}</b><div class="mut" style="font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${sub}</div></div><button type="button" class="chip${linked?' on':''}" id="${id}" style="flex:none">${linked?'Linked ✓':'Link folder'}</button></div>`;
-    bd.innerHTML=`<div class="ov-mcard" role="dialog" aria-modal="true" style="max-width:500px;max-height:90dvh;overflow-y:auto">
+    const row=(id,title,sub,linked,icon)=>`<div class="lf-tile${linked?' on':''}"><div class="lf-top"><span class="lf-ic" aria-hidden="true">${icon||'📁'}</span>${linked?'<span class="lf-badge">Linked ✓</span>':''}</div><b class="lf-ttl">${title}</b><div class="lf-sub mut">${sub}</div><button type="button" class="chip${linked?' on':''} lf-btn" id="${id}">${linked?'Change folder':'Link folder'}</button></div>`;
+    bd.innerHTML=`<div class="ov-mcard" role="dialog" aria-modal="true" style="max-width:640px;max-height:90dvh;overflow-y:auto">
       <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:6px"><h3 style="margin:0">Link Local Folders${userName?' · '+esc(userName):''}</h3><button type="button" class="ov-mx" id="ob-x">✕</button></div>
-      ${can?`<p class="mut" style="margin:0 0 12px;font-size:13.5px">Link your folders so LockInLah can open your notes, projects, quizzes, tracker, timetables, and local videos right away (everything stays on your device unless synced).</p>
-      <div style="display:grid;gap:8px">
-        ${row('ob-link-files','Files &amp; Obsidian',fName?'Linked: '+esc(fName):'Notes (.md), PDFs, slides, docs &amp; mobile sync',hasFiles)}
-        ${row('ob-link-proj','Projects Root Folder',pName?'Linked: '+esc(pName):'Semester folder containing all your module folders',hasProj)}
-        ${pid?row('ob-link-trk','Project &amp; Tracker',curPName?'Linked: '+esc(curPName):'Scan project files into Tracker tasks',hasCurP):''}
-        ${qKey?row('ob-link-quiz','Quiz Folder',qName?'Linked: '+esc(qName):'Notes &amp; slides folder to import quiz questions',hasQuiz):''}
-        ${row('ob-link-tt','Timetable',tName?'Linked: '+esc(tName):'Import semester lesson plan PDFs &amp; schedules',hasTT)}
-        ${row('ob-link-ainotes','AI Notes Sync (MY_NOTES.md)',aiName?'Linked: '+esc(aiName)+'/MY_NOTES.md':'Auto-sync My Notes locally for AI coding tools',hasAiNotes)}
-        ${swfOwner?row('ob-link-swf','Smart Watch Folder',swfName?'Linked: '+esc(swfName):'Local video folder for offline watching',hasSwf):''}
+      ${can?`<p class="mut" style="margin:0 0 14px;font-size:13.5px">Link your folders so LockInLah can open your notes, projects, quizzes, tracker, timetables, and local videos right away (everything stays on your device unless synced).</p>
+      <div class="lf-grid">
+        ${row('ob-link-files','Files &amp; Obsidian',fName?'Linked: '+esc(fName):'Notes (.md), PDFs, slides, docs &amp; mobile sync',hasFiles,'📝')}
+        ${row('ob-link-proj','Projects Root Folder',pName?'Linked: '+esc(pName):'Semester folder with all your module folders',hasProj,'📁')}
+        ${pid?row('ob-link-trk','Project &amp; Tracker',curPName?'Linked: '+esc(curPName):'Scan project files into Tracker tasks',hasCurP,'📋'):''}
+        ${qKey?row('ob-link-quiz','Quiz Folder',qName?'Linked: '+esc(qName):'Notes &amp; slides folder for quiz questions',hasQuiz,'📖'):''}
+        ${row('ob-link-tt','Timetable',tName?'Linked: '+esc(tName):'Import semester lesson plan PDFs &amp; schedules',hasTT,'📅')}
+        ${row('ob-link-ainotes','AI Notes Sync',aiName?'Linked: '+esc(aiName)+'/MY_NOTES.md':'Auto-sync My Notes for AI coding tools',hasAiNotes,'🤖')}
+        ${swfOwner?row('ob-link-swf','Smart Watch Folder',swfName?'Linked: '+esc(swfName):'Local video folder for offline watching',hasSwf,'🎬'):''}
       </div>
       <div class="row" style="justify-content:flex-end;gap:8px;margin-top:14px"><button type="button" class="btn alt" id="ob-skip">Skip for now</button><button type="button" class="btn" id="ob-done">Done</button></div>`
       :`<p class="mut" style="margin:0 0 14px;font-size:13.5px">Link your study or Obsidian folders on your laptop anytime — your synced Markdown notes, timetables, and pinned files will automatically show up here on mobile.</p>

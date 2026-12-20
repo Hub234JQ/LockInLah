@@ -568,5 +568,19 @@ service cloud.firestore {
         && (!('note' in request.resource.data) || (request.resource.data.note is string && request.resource.data.note.size() <= 500));
       allow delete: if isAdmin();
     }
+
+    // Owner-only private links config. Only the super admin (owner in restrictedAnimeControl/manager) can read or write.
+    match /ownerConfig/links {
+      function validOwnerLinks() {
+        return request.resource.data.keys().hasOnly(['groups', 'updatedAt'])
+          && request.resource.data.keys().hasAll(['groups', 'updatedAt'])
+          && request.resource.data.groups is list
+          && request.resource.data.groups.size() <= 20
+          && request.resource.data.updatedAt == request.time;
+      }
+
+      allow get, delete: if animeAccessAdmin();
+      allow create, update: if animeAccessAdmin() && validOwnerLinks();
+    }
   }
 }
