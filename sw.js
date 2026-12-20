@@ -1,11 +1,11 @@
-const CACHE = 'revision-quiz-app-shell-v289';
+const CACHE = 'revision-quiz-app-shell-v290';
 const app = self.registration.scope;
 const index = new URL('./', app).href;
 const privacy = new URL('privacy.html', app).href;
 const sdk = ['firebase-app.js', 'firebase-auth.js', 'firebase-firestore.js'].map(
   file => 'https://www.gstatic.com/firebasejs/11.0.2/' + file
 );
-const files = ['manifest.webmanifest', 'css/privacy.css', 'js/karaoke-romaji.js?v=4', 'js/phone-audio-relay.js?v=1', 'js/phone-audio-capture.js?v=1', 'js/compilation-export-worker.js?v=accurate-trim', 'js/watch-scene-scanner.js?v=1', 'js/watch-scene-worker.js?v=1', 'js/media-directory-workbook.js', 'js/private-manga.js?v=8', 'js/sg-mrt.js?v=7', 'js/guitar-chords.js?v=4', 'js/chess-3d-view.js?v=5', 'js/lang-learn.js?v=2', 'js/poke-tcg.js?v=13', 'js/chess-4d.js?v=3', 'js/analytics-media.js?v=8', 'js/ksing-analyzer.js?v=24', 'js/video-analyzer.js?v=12', 'js/daily-quiz.js?v=1', 'js/site-debug.js?v=2', 'icons/badge-96.png', 'icons/icon-64.png', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-192.png?v=lockinlah', 'icons/icon-512.png?v=lockinlah', 'icons/lockinlah-maskable.png', 'icons/lockinlah.ico'];
+const files = ['manifest.webmanifest', 'css/privacy.css', 'js/karaoke-romaji.js?v=4', 'js/phone-audio-relay.js?v=1', 'js/phone-audio-capture.js?v=1', 'js/compilation-export-worker.js?v=accurate-trim', 'js/watch-scene-scanner.js?v=1', 'js/watch-scene-worker.js?v=1', 'js/media-directory-workbook.js', 'js/private-manga.js?v=8', 'js/sg-mrt.js?v=7', 'js/guitar-chords.js?v=4', 'js/chess-3d-view.js?v=5', 'js/lang-learn.js?v=2', 'js/poke-tcg.js?v=13', 'js/chess-4d.js?v=3', 'js/analytics-media.js?v=9', 'js/ksing-analyzer.js?v=24', 'js/video-analyzer.js?v=12', 'js/daily-quiz.js?v=1', 'js/site-debug.js?v=2', 'icons/badge-96.png', 'icons/icon-64.png', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-192.png?v=lockinlah', 'icons/icon-512.png?v=lockinlah', 'icons/lockinlah-maskable.png', 'icons/lockinlah.ico'];
 const assets = new Set(files.map(path => new URL(path, app).href).concat(sdk));
 
 self.addEventListener('install', event => {
@@ -88,10 +88,59 @@ async function watchStream(event,viewer,file){
   return new Response(body,{status:rangeHeader?206:200,headers});
 }
 
+const watchDownloads = new Map();
+const downloadRoot = new URL('watch-download/', app).href;
+
+function registerWatchDownload(event) {
+  const {id, url, filename} = event.data;
+  if (!event.source?.url?.startsWith(app) || !/^[a-f0-9-]{36}$/.test(id)) return false;
+  let media;
+  try { media = new URL(url); } catch { return false; }
+  const cloud = media.origin === 'https://www.hentaicloud.com' && /^\/media\/.+\.mp4$/i.test(media.pathname);
+  const eporner = media.protocol === 'https:' && !media.port &&
+    (media.hostname === 'eporner.com' || media.hostname.endsWith('.eporner.com')) && /\.mp4$/i.test(media.pathname);
+  if ((!cloud && !eporner) || media.username || media.password) return false;
+  const name = typeof filename === 'string' ? filename.replace(/[\u0000-\u001f\u007f/\\]/g, '_').slice(0, 120) : '';
+  const now = Date.now();
+  for (const [key, value] of watchDownloads) if (value.expires <= now) watchDownloads.delete(key);
+  if (watchDownloads.size >= 20) return false;
+  watchDownloads.set(id, {url: media.href, filename: name || 'video.mp4', expires: now + 120000});
+  return true;
+}
+
+async function streamWatchDownload(request, id) {
+  const entry = watchDownloads.get(id);
+  if (!entry || entry.expires <= Date.now()) return new Response('Download link expired.', {status: 410});
+  watchDownloads.delete(id);
+  try {
+    const source = await fetch(entry.url, {
+      credentials: 'omit', redirect: 'error', referrerPolicy: 'no-referrer', cache: 'no-store', signal: request.signal
+    });
+    if (!source.ok || !source.body || !/^video\/mp4\b/i.test(source.headers.get('content-type') || '')) {
+      await source.body?.cancel();
+      return new Response('The video was unavailable.', {status: 502});
+    }
+    const name = encodeURIComponent(entry.filename).replace(/['()*]/g, value=>'%'+value.charCodeAt(0).toString(16));
+    const headers = new Headers({
+      'Content-Type': 'video/mp4',
+      'Content-Disposition': "attachment; filename=video.mp4; filename*=UTF-8''" + name,
+      'Cache-Control': 'no-store',
+      'X-Content-Type-Options': 'nosniff'
+    });
+    const size = source.headers.get('content-length');
+    if (size && !source.headers.get('content-encoding')) headers.set('Content-Length', size);
+    return new Response(source.body, {headers});
+  } catch { return new Response('The video was unavailable.', {status: 502}); }
+}
+
 self.addEventListener('fetch', event => {
   const request = event.request;
   const url = new URL(request.url);
   const path = url.origin + url.pathname;
+  if (request.method === 'GET' && path.startsWith(downloadRoot)) {
+    event.respondWith(streamWatchDownload(request, path.slice(downloadRoot.length)));
+    return;
+  }
   const streamRoot = new URL('watch-stream/', app).href;
   if ((request.method === 'GET' || request.method === 'HEAD') && path.startsWith(streamRoot)) {
     const match=/^([0-9a-f]{32})\/([0-9]{1,3})$/.exec(path.slice(streamRoot.length));
@@ -156,6 +205,10 @@ function showReminder(payload){
   return task;
 }
 self.addEventListener('message',event=>{
+  if(event.data?.type==='watch-download'&&event.ports[0]){
+    event.ports[0].postMessage(registerWatchDownload(event));
+    return;
+  }
   if(event.data?.type==='watch-live-ready'&&event.ports[0]){event.ports[0].postMessage(true);return}
   if(event.data?.type!=='show-reminder'||!event.ports[0])return;
   event.waitUntil(showReminder(event.data).then(()=>event.ports[0].postMessage(true),()=>event.ports[0].postMessage(false)));
