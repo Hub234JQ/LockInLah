@@ -6222,6 +6222,16 @@ const labThread=lab=>'lab@'+lab;
 const tkThread=id=>'tracker@'+id;
 let CHAT_EXTRA='';var MISTAKES_NEXT=false;
 /* "Ask AI about my mistakes": open Revi's general chat and send the question with the quiz results attached */
+function noteToChat(it){
+  if(!it||!SAMPLE||ASKING)return;
+  if(PHONE()){closeCalculator();document.getElementById('chatpanel')?.classList.remove('big')}
+  {const pn=document.getElementById('chatpanel');if(!CHATOPEN||!pn||pn.hidden){CHATOPEN=true;try{history.pushState({rqchat:1},'')}catch(e){}}}
+  CHAT_VIEW='';chatOffset=null;fillAsk();
+  const t=document.getElementById('askin');if(!t)return;
+  const body=it.desc?`\n\n${it.desc}`:'';
+  t.value=`Read my note "${it.text}"${it.day?` (${it.day})`:''} and help me review or plan it:${body}`;
+  ask();
+}
 function mistakesToChat(){
   if(!SAMPLE)return aiExport();
   if(ASKING)return;
@@ -6473,10 +6483,11 @@ function appGuideCtx(){
   const news=(typeof CHANGES!=='undefined'?CHANGES.slice(0,3):[]).map(c=>'v'+c.v+': '+c.items.join('; ')).join('\n');
   const labs=(typeof LABS!=='undefined'?LABS:[]).map(([k,n])=>k+' '+n).join(', ');
   let prog='';try{const all=count(B.filter(q=>!q.g).map(q=>q.id));prog='Quiz progress in this project (saved on this device): '+(all.c+all.w)+' of '+all.t+' questions tried, '+all.c+' right, '+all.w+' wrong.'+LABS.map(([k])=>{const x=count(B.filter(q=>q.l===k&&!q.g).map(q=>q.id));return x.c+x.w?' '+k+': '+x.c+' right, '+x.w+' wrong of '+x.t+'.':''}).join('')}catch(e){}
-  return '\n\nApp guide (the LockInLah website the student is using). Use it to answer questions about the website, its pages, features and the student’s progress. If the guide does not cover it, say so and suggest Help → Feedback.\n'
-    +'Pages: Project (overview with Quiz, Tracker and Timeline), Quiz, Tracker, Games (Anime quiz, Chess, Puzzles, K Sing), Profile (coins, friends, leaderboard, settings), Help (guide, what is new, feedback). The menu bubble has AI chat, AI Voice, Notes/Reminders, Calculator, Timer and Music.\n'
+  let notesTxt='';try{if(typeof ntLoad==='function'){const list=ntLoad().slice().sort((a,b)=>(a.done?1:0)-(b.done?1:0)||(b.createdAt||0)-(a.createdAt||0)).slice(0,20);if(list.length)notesTxt='\nUser\'s saved Notes (My Note — you can read, summarize, and help with these):\n'+list.map(n=>`- [${n.done?'Done':'Pending'}] ${n.text}${n.day?' ('+n.day+(n.time?' '+n.time:'')+')':''}${n.desc?'\n  '+n.desc.replace(/\n+/g,'\n  '):''}`).join('\n').slice(0,4000)}}catch(e){}
+  return '\n\nApp guide (the LockInLah website the student is using). Use it to answer questions about the website, its pages, features, saved notes and the student’s progress. If the guide does not cover it, say so and suggest Help → Feedback.\n'
+    +'Pages: Project (overview with Quiz, Tracker and Timeline), Quiz (including Daily 5-Min Quiz & Unlimited), Tracker, Note, Fun Hub (Games: Anime quiz, Chess, Pocket TCG, Puzzles, K Sing; Entertainment: Manga, Anime; Offline Tools: Language Learning, Analytics, Guitar & Chords, SG MRT Map), Profile (coins, friends, leaderboard, settings), Help (guide, app features, feedback). The menu bubble has AI chat, AI Voice, Notes/Reminders, Calculator, Timer and Music.\n'
     +'The student is on: '+(VIEW_NAME[VIEW]||VIEW||'unknown')+'. Project: '+(typeof PNAME!=='undefined'?PNAME:'')+(labs?'. Topics in this project: '+labs:'')+'.\n'+(prog?prog+'\n':'')
-    +guide+(news?'\nRecent changes:\n'+news:'')+(TK_GUIDE_TXT&&!ASKQ?.tk?'\nTracker guide:\n'+TK_GUIDE_TXT.slice(0,2500):'');
+    +guide+(news?'\nRecent changes:\n'+news:'')+notesTxt+(TK_GUIDE_TXT&&!ASKQ?.tk?'\nTracker guide:\n'+TK_GUIDE_TXT.slice(0,2500):'');
 }
 /* Revi attachments: kept in memory only. The saved chat keeps just the file names. */
 let CH_ATT=[],CH_ATT_MSG='',CH_LINK=false;const ATT_MEM=new Map(),ATT_MAX_IMG=4,ATT_MAX_TXT=15000;
@@ -25412,7 +25423,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=251; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=252; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-18-v4.5';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -40185,6 +40196,7 @@ function ntOpenDetailModal(id){
     <div class="ov-mfoot">
       <button type="button" class="btn alt" style="color:var(--no);display:inline-flex;align-items:center;gap:6px" data-nd="del">${ic('trash')} Delete</button>
       <div class="ov-mfoot-r">
+        ${FEAT.ai&&SAMPLE?`<button type="button" class="chip" data-nd="ask-ai" title="Send this note to AI chat">✨ Ask AI</button>`:''}
         <button type="button" class="chip" data-nd="toggle">${it.done?'Mark pending':'✓ Mark done'}</button>
         <button type="button" class="btn" style="display:inline-flex;align-items:center;gap:6px" data-nd="edit">${ic('pencil')} Edit</button>
       </div>
@@ -40199,7 +40211,8 @@ function ntOpenDetailModal(id){
     if(act==='conn'){bd.remove();SETTAB='connections';ls.set('amlq-settab','connections');settings();window.scrollTo(0,0);return}
     if(act==='del'){bd.remove();ntSave(ntLoad().filter(x=>x.id!==id));notePage();return}
     if(act==='toggle'){bd.remove();ntSave(ntLoad().map(x=>x.id===id?{...x,done:!x.done}:x));notePage();return}
-    if(act==='edit'){bd.remove();ntOpenEditModal(id)}
+    if(act==='edit'){bd.remove();ntOpenEditModal(id);return}
+    if(act==='ask-ai'){bd.remove();noteToChat(it)}
   });
   const onKey=ev=>{if(ev.key==='Escape'){bd.remove();document.removeEventListener('keydown',onKey)}};
   document.addEventListener('keydown',onKey);
