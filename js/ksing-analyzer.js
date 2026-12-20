@@ -394,7 +394,8 @@
   }
 
   const STATE = {
-    view: 'scanner', // scanner | history
+    view: 'scanner',
+    openScans: new Set(), // scanner | history
     cat: 'All',
     yearFrom: '',
     yearTo: '',
@@ -777,7 +778,7 @@
                 </div>
               </div>
               ${sc.verifyNote ? `<div style="font-size:12px;color:${(sc.fail + sc.warn) === 0 ? 'var(--ok)' : 'var(--ac)'}">${esc(sc.verifyNote)}</div>` : ''}
-              ${sc.fail || sc.warn ? `<details><summary class="mut" style="font-size:12px;cursor:pointer">View ${sc.fail + sc.warn} issue / partial song${sc.fail + sc.warn === 1 ? '' : 's'}</summary>
+              ${sc.fail || sc.warn ? `<details data-ka-sc-det="${sc.id}"${STATE.openScans.has(sc.id) ? ' open' : ''}><summary class="mut" style="font-size:12px;cursor:pointer">View ${sc.fail + sc.warn} issue / partial song${sc.fail + sc.warn === 1 ? '' : 's'}</summary>
                 <div style="display:grid;gap:4px;margin-top:6px;max-height:220px;overflow-y:auto">
                   ${sc.items.filter(x => x.status !== 'ready').map(x => `<div style="font-size:12px;padding:5px 8px;border-radius:8px;background:var(--card);border:1px solid var(--line)"><b>${esc(x.title)}</b> <span class="mut">(${esc(x.artist)}, ${x.year})</span> — <span style="color:${x.status === 'fail' ? '#f87171' : '#fbbf24'}">${esc(x.reason)}</span></div>`).join('')}
                 </div>
@@ -793,6 +794,10 @@
       el.querySelectorAll('[data-ka-sc-csv]').forEach(b => b.addEventListener('click', () => {
         const sc = SCANS.find(x => x.id === b.dataset.kaScCsv);
         if (sc) downloadFile(`ksing-${sc.id}.csv`, scanToCSV(sc.items), 'text/csv;charset=utf-8');
+      }));
+      el.querySelectorAll('[data-ka-sc-det]').forEach(d => d.addEventListener('toggle', () => {
+        if (d.open) STATE.openScans.add(d.dataset.kaScDet);
+        else STATE.openScans.delete(d.dataset.kaScDet);
       }));
       el.querySelectorAll('[data-ka-sc-del]').forEach(b => b.addEventListener('click', () => {
         SCANS = SCANS.filter(x => x.id !== b.dataset.kaScDel); saveScans(); rerender();

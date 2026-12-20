@@ -238,7 +238,8 @@
   }
 
   const STATE = {
-    view: 'scanner', // scanner | history
+    view: 'scanner',
+    openScans: new Set(), // scanner | history
     typeFlt: 'All', // All | Anime | Channel | Site
     srcFlt: 'All',
     yearFrom: '',
@@ -566,7 +567,7 @@
                 </div>
               </div>
               ${sc.verifyNote ? `<div style="font-size:12px;color:${(sc.fail + sc.warn) === 0 ? 'var(--ok)' : 'var(--ac)'}">${esc(sc.verifyNote)}</div>` : ''}
-              ${sc.fail || sc.warn ? `<details><summary class="mut" style="font-size:12px;cursor:pointer">View ${sc.fail + sc.warn} issue / partial item${sc.fail + sc.warn === 1 ? '' : 's'}</summary>
+              ${sc.fail || sc.warn ? `<details data-va-sc-det="${sc.id}"${STATE.openScans.has(sc.id) ? ' open' : ''}><summary class="mut" style="font-size:12px;cursor:pointer">View ${sc.fail + sc.warn} issue / partial item${sc.fail + sc.warn === 1 ? '' : 's'}</summary>
                 <div style="display:grid;gap:4px;margin-top:6px;max-height:220px;overflow-y:auto">
                   ${sc.items.filter(x => x.status !== 'ready').map(x => `<div style="font-size:12px;padding:5px 8px;border-radius:8px;background:var(--card);border:1px solid var(--line)"><b>${esc(x.title)}</b> <span class="mut">(${esc(x.source)}, ${x.year})</span> — <span style="color:${x.status === 'fail' ? '#f87171' : '#fbbf24'}">${esc(x.reason)}</span></div>`).join('')}
                 </div>
@@ -582,6 +583,10 @@
       el.querySelectorAll('[data-va-sc-csv]').forEach(b => b.addEventListener('click', () => {
         const sc = SCANS.find(x => x.id === b.dataset.vaScCsv);
         if (sc) downloadCSV(`video-${sc.id}.csv`, sc.items);
+      }));
+      el.querySelectorAll('[data-va-sc-det]').forEach(d => d.addEventListener('toggle', () => {
+        if (d.open) STATE.openScans.add(d.dataset.vaScDet);
+        else STATE.openScans.delete(d.dataset.vaScDet);
       }));
       el.querySelectorAll('[data-va-sc-del]').forEach(b => b.addEventListener('click', () => {
         SCANS = SCANS.filter(x => x.id !== b.dataset.vaScDel); saveJson(SCANS_KEY, SCANS); rerender();
