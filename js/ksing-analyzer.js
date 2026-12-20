@@ -390,6 +390,7 @@
   async function scanList(songs, label) {
     if (STATE.scanning || !songs.length) return;
     STATE.scanning = true;
+    window.__analyticsScanning = true;
     STATE.abort = false;
     STATE.doneCount = 0;
     STATE.totalCount = songs.length;
@@ -408,8 +409,7 @@
         await new Promise(r => setTimeout(r, 180));
       }
     });
-    await Promise.all(workers);
-    STATE.scanning = false;
+    try { await Promise.all(workers); } finally { STATE.scanning = false; window.__analyticsScanning = false; }
     if (runItems.length) {
       const ready = runItems.filter(x => x.status === 'ready').length;
       const warn = runItems.filter(x => x.status === 'warn').length;

@@ -25547,7 +25547,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=259; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=264; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-21-v4.6';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -25557,6 +25557,7 @@ const pageHash=t=>{let h=5381;for(let i=0;i<t.length;i++)h=(h*33^t.charCodeAt(i)
 function updateBlocker(){
   if(watchLive&&!watchLive.failed&&(watchLive.host||watchLive.joined))return 'Paused until Live Watch ends.';
   if(typeof bonusExport!=='undefined'&&bonusExport?.controller)return 'Paused while export runs.';
+  if(window.__analyticsScanning)return 'Auto-update paused while Analytics scan is running.';
   const mediaPlaying=[...document.querySelectorAll('video,audio')].some(m=>!m.paused&&!m.ended);
   const ytWatchPlaying=!!(document.getElementById('aw-yt-frame')&&(AWC.state===1||AWC.state===3));
   const embedWatchOpen=!!(VIEW==='anime-watch'&&typeof AW!=='undefined'&&AW?.streamMode==='embed'&&document.getElementById('aw-link-player')?.querySelector('iframe'));
@@ -41577,8 +41578,8 @@ if(!GATE)enterApp();
 <script src="./js/lang-learn.js?v=2" defer></script>
 <script src="./js/poke-tcg.js?v=8" defer></script>
 <script src="./js/chess-4d.js?v=3" defer></script>
-<script src="./js/ksing-analyzer.js?v=16" defer></script>
-<script src="./js/video-analyzer.js?v=8" defer></script>
+<script src="./js/ksing-analyzer.js?v=17" defer></script>
+<script src="./js/video-analyzer.js?v=9" defer></script>
 <script src="./js/daily-quiz.js?v=1" defer></script>
 <script src="./js/site-debug.js?v=1" defer></script>
 </body>
