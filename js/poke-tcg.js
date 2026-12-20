@@ -17,6 +17,52 @@
 
   /* Real character roster + Mega Evolution Era (2026-2027) & Scarlet & Violet Era (2024-2025) official cards */
   const CARDS = [
+    // --- White Flare (July 2025 · SV10W) ---
+    { id: 'sv10w-reshiram', dex: 643, name: 'Reshiram ex (White Flare)', type: 'Fire', stage: 'Basic', hp: 230, ret: 2, rar: 'SIR', pack: 'white-flare', setCode: 'SV10W', num: '173/162', ptcg: 'bw1/113',
+      m1: { n: 'Turboblaze', c: 2, d: 100 },
+      m2: { n: 'White Flare', c: 3, d: 240, fx: 'discard2', tx: 'Discard 2 Energy from this card.' } },
+    { id: 'sv10w-victini', dex: 494, name: 'Victini ex', type: 'Fire', stage: 'Basic', hp: 190, ret: 1, rar: 'EX', pack: 'white-flare', setCode: 'SV10W', num: '015/162', ptcg: 'bw1/15',
+      m1: { n: 'V-Flame', c: 2, d: 130 } },
+
+    // --- Destined Rivals (May 2025 · SV10) ---
+    { id: 'sv10-mewtwo', dex: 150, name: "Team Rocket's Mewtwo ex", type: 'Psychic', stage: 'Basic', hp: 280, ret: 2, rar: 'SIR', pack: 'destined-rivals', setCode: 'SV10', num: '081/182', ptcg: 'sv10/81',
+      m1: { n: 'Power Saver', c: 2, d: 120 },
+      m2: { n: 'Erasure Ball', c: 3, d: 240, fx: 'discard2', tx: 'Discard 2 Energy from this card.' } },
+    { id: 'sv10-garchomp', dex: 445, name: "Cynthia's Garchomp ex", type: 'Fighting', stage: 'Basic', hp: 330, ret: 1, rar: 'EX', pack: 'destined-rivals', setCode: 'SV10', num: '104/182', ptcg: 'sv10/104',
+      m1: { n: 'Corkscrew Dive', c: 2, d: 130 },
+      m2: { n: 'Draconic Buster', c: 3, d: 260, fx: 'discard2', tx: 'Discard 2 Energy from this card.' } },
+    { id: 'sv10-hooh', dex: 250, name: "Ethan's Ho-Oh ex", type: 'Fire', stage: 'Basic', hp: 230, ret: 2, rar: 'EX', pack: 'destined-rivals', setCode: 'SV10', num: '039/182', ptcg: 'sv10/39',
+      m1: { n: 'Shining Feather', c: 3, d: 180, fx: 'heal30', tx: 'Heal 30 HP from this card.' } },
+
+    // --- Journey Together (Mar 2025 · SV09) ---
+    { id: 'sv9-clefairy', dex: 35, name: "Lillie's Clefairy ex", type: 'Psychic', stage: 'Basic', hp: 190, ret: 1, rar: 'SIR', pack: 'journey-together', setCode: 'SV09', num: '056/159', ptcg: 'sv9/56',
+      ability: { n: 'Fairy Zone', tx: 'Dragon Pokémon take +30 extra damage.' },
+      m1: { n: 'Full Moon Rondo', c: 2, d: 140 } },
+    { id: 'sv9-zoroark', dex: 571, name: "N's Zoroark ex", type: 'Dark', stage: 'Basic', hp: 280, ret: 2, rar: 'EX', pack: 'journey-together', setCode: 'SV09', num: '098/159', ptcg: 'sv9/98',
+      m1: { n: 'Night Joker', c: 2, d: 180 } },
+    { id: 'sv9-bellibolt', dex: 939, name: "Iono's Bellibolt ex", type: 'Electric', stage: 'Basic', hp: 280, ret: 2, rar: 'EX', pack: 'journey-together', setCode: 'SV09', num: '053/159', ptcg: 'sv9/53',
+      m1: { n: 'Thunderous Bolt', c: 3, d: 230 } },
+
+    // --- Stellar Crown (Sept 2024 · SV07) ---
+    { id: 'sv7-terapagos', dex: 1024, name: 'Terapagos ex', type: 'Dragon', stage: 'Basic', hp: 230, ret: 2, rar: 'SIR', pack: 'stellar-crown', setCode: 'SV07', num: '170/142', ptcg: 'sv7/170',
+      m1: { n: 'Unified Beatdown', c: 2, d: 150 },
+      m2: { n: 'Crown Opal', c: 3, d: 200 } },
+    { id: 'sv7-cinderace', dex: 815, name: 'Cinderace ex', type: 'Fire', stage: 'Basic', hp: 320, ret: 1, rar: 'EX', pack: 'stellar-crown', setCode: 'SV07', num: '028/142', ptcg: 'sv7/28',
+      m1: { n: 'Flare Strike', c: 3, d: 280, fx: 'discard2', tx: 'Discard 2 Energy.' } },
+    { id: 'sv7-lapras', dex: 131, name: 'Lapras ex', type: 'Water', stage: 'Basic', hp: 220, ret: 2, rar: 'EX', pack: 'stellar-crown', setCode: 'SV07', num: '032/142', ptcg: 'sv7/32',
+      m1: { n: 'Power Splash', c: 2, d: 120 },
+      m2: { n: 'Larimar Rain', c: 3, d: 170, fx: 'heal20', tx: 'Heal 20 HP.' } },
+
+    // --- Twilight Masquerade (May 2024 · SV06) ---
+    { id: 'sv6-greninja', dex: 658, name: 'Greninja ex', type: 'Fighting', stage: 'Basic', hp: 310, ret: 1, rar: 'SIR', pack: 'twilight-masq', setCode: 'SV06', num: '214/167', ptcg: 'sv6/214',
+      m1: { n: 'Shinobi Blade', c: 1, d: 170 },
+      m2: { n: 'Mirage Barrage', c: 3, d: 120, fx: 'snipe40', tx: 'Also hits Benched foes for 40 dmg.' } },
+    { id: 'sv6-dragapult', dex: 887, name: 'Dragapult ex', type: 'Dragon', stage: 'Basic', hp: 320, ret: 1, rar: 'EX', pack: 'twilight-masq', setCode: 'SV06', num: '130/167', ptcg: 'sv6/130',
+      m1: { n: 'Jet Headbutt', c: 1, d: 70 },
+      m2: { n: 'Phantom Dive', c: 2, d: 200, fx: 'snipe40', tx: 'Also deals 40 dmg to a Benched foe.' } },
+    { id: 'sv6-ogerpon', dex: 1017, name: 'Teal Mask Ogerpon ex', type: 'Grass', stage: 'Basic', hp: 210, ret: 1, rar: 'EX', pack: 'twilight-masq', setCode: 'SV06', num: '025/167', ptcg: 'sv6/25',
+      m1: { n: 'Myriad Leaf Shower', c: 3, d: 150 } },
+
     // --- Surging Sparks (Nov 2024 · SV08) ---
     { id: 'sv8-pikachu', dex: 25, name: 'Pikachu ex', type: 'Electric', stage: 'Basic', hp: 200, ret: 1, rar: 'SIR', pack: 'surging-sparks', setCode: 'SV08', num: '238/191', ptcg: 'sv8/238',
       ability: { n: 'Resolute Heart', tx: 'If at full HP and would be KO\'d, survives with 10 HP.' },
@@ -171,14 +217,21 @@
 
   const PACKS = [
     // Mega Evolution Era (Recent & Upcoming)
-    { id: 'flowing-fists',  era: 'mega', date: 'Feb 2027',  code: 'ME05',  logo: 'xy3',    name: 'Flowing Fists',        sub: 'Mega Lucario ex · Mega Gallade ex',   grad: 'linear-gradient(155deg,#1e3a8a,#2563eb,#f59e0b)', dex: 10059 },
-    { id: 'delta-reign',    era: 'mega', date: 'Nov 2026',  code: 'ME04',  logo: 'xy6',    name: 'Delta Reign',          sub: 'Mega Rayquaza ex · Mega Garchomp ex', grad: 'linear-gradient(155deg,#064e3b,#059669,#eab308)', dex: 10079 },
-    { id: 'celebration-30', era: 'mega', date: 'Sept 2026', code: 'ME30',  logo: 'cel25',  name: '30th Celebration',     sub: 'Mega Charizard X ex · Lugia ex',      grad: 'linear-gradient(155deg,#78350f,#dc2626,#facc15)', dex: 10034 },
-    { id: 'pitch-black',    era: 'mega', date: 'July 2026', code: 'ME03',  logo: 'xy4',    name: 'Pitch Black',          sub: 'Mega Gengar ex · Mega Tyranitar ex',  grad: 'linear-gradient(155deg,#0f172a,#4c1d95,#9333ea)', dex: 10038 },
-    // Scarlet & Violet Era
-    { id: 'black-bolt',     era: 'sv',   date: '2025',      code: 'SV10B', logo: 'bw1',    name: 'Black Bolt',           sub: 'Zekrom ex · Reshiram ex · Kyurem ex', grad: 'linear-gradient(155deg,#09090b,#1d4ed8,#38bdf8)', dex: 644 },
-    { id: 'prismatic-evo',  era: 'sv',   date: 'Jan 2025',  code: 'SV8.5', logo: 'sv8pt5', name: 'Prismatic Evolutions', sub: 'Umbreon ex SIR · Sylveon ex · Eevee', grad: 'linear-gradient(155deg,#4c1d95,#ec4899,#38bdf8)', dex: 197 },
-    { id: 'surging-sparks', era: 'sv',   date: 'Nov 2024',  code: 'SV08',  logo: 'sv8',    name: 'Surging Sparks',       sub: 'Pikachu ex Tera · Latias ex',         grad: 'linear-gradient(155deg,#713f12,#eab308,#f97316)', dex: 25 }
+    { id: 'flowing-fists',    era: 'mega',    date: 'Feb 2027',  code: 'ME05',  logo: 'xy3',    name: 'Flowing Fists',        sub: 'Mega Lucario ex · Mega Gallade ex',   grad: 'linear-gradient(155deg,#1e3a8a,#2563eb,#f59e0b)', dex: 10059 },
+    { id: 'delta-reign',      era: 'mega',    date: 'Nov 2026',  code: 'ME04',  logo: 'xy6',    name: 'Delta Reign',          sub: 'Mega Rayquaza ex · Mega Garchomp ex', grad: 'linear-gradient(155deg,#064e3b,#059669,#eab308)', dex: 10079 },
+    { id: 'celebration-30',   era: 'mega',    date: 'Sept 2026', code: 'ME30',  logo: 'cel25',  name: '30th Celebration',     sub: 'Mega Charizard X ex · Lugia ex',      grad: 'linear-gradient(155deg,#78350f,#dc2626,#facc15)', dex: 10034 },
+    { id: 'pitch-black',      era: 'mega',    date: 'July 2026', code: 'ME03',  logo: 'xy4',    name: 'Pitch Black',          sub: 'Mega Gengar ex · Mega Tyranitar ex',  grad: 'linear-gradient(155deg,#0f172a,#4c1d95,#9333ea)', dex: 10038 },
+    // Scarlet & Violet Era (2024-2025)
+    { id: 'white-flare',      era: 'sv',      date: 'July 2025', code: 'SV10W', logo: 'bw2',    name: 'White Flare',          sub: 'Reshiram ex · Victini ex',            grad: 'linear-gradient(155deg,#475569,#f97316,#fef08a)', dex: 643 },
+    { id: 'black-bolt',       era: 'sv',      date: 'July 2025', code: 'SV10B', logo: 'bw1',    name: 'Black Bolt',           sub: 'Zekrom ex · Kyurem ex · Hydreigon ex',grad: 'linear-gradient(155deg,#09090b,#1d4ed8,#38bdf8)', dex: 644 },
+    { id: 'destined-rivals',  era: 'sv',      date: 'May 2025',  code: 'SV10',  logo: 'sv10',   name: 'Destined Rivals',      sub: "Rocket's Mewtwo ex · Cynthia's Garchomp", grad: 'linear-gradient(155deg,#18181b,#991b1b,#dc2626)', dex: 150 },
+    { id: 'journey-together', era: 'sv',      date: 'Mar 2025',  code: 'SV09',  logo: 'sv9',    name: 'Journey Together',     sub: "Lillie's Clefairy ex · N's Zoroark ex", grad: 'linear-gradient(155deg,#1e3a8a,#ec4899,#fde047)', dex: 571 },
+    { id: 'prismatic-evo',    era: 'sv',      date: 'Jan 2025',  code: 'SV8.5', logo: 'sv8pt5', name: 'Prismatic Evolutions', sub: 'Umbreon ex SIR · Sylveon ex · Eevee', grad: 'linear-gradient(155deg,#4c1d95,#ec4899,#38bdf8)', dex: 197 },
+    { id: 'surging-sparks',   era: 'sv',      date: 'Nov 2024',  code: 'SV08',  logo: 'sv8',    name: 'Surging Sparks',       sub: 'Pikachu ex Tera · Latias ex',         grad: 'linear-gradient(155deg,#713f12,#eab308,#f97316)', dex: 25 },
+    { id: 'stellar-crown',    era: 'sv',      date: 'Sept 2024', code: 'SV07',  logo: 'sv7',    name: 'Stellar Crown',        sub: 'Terapagos ex · Cinderace ex · Lapras',grad: 'linear-gradient(155deg,#0f172a,#0284c7,#38bdf8)', dex: 1024 },
+    { id: 'twilight-masq',    era: 'sv',      date: 'May 2024',  code: 'SV06',  logo: 'sv6',    name: 'Twilight Masquerade',  sub: 'Greninja ex SIR · Dragapult ex',      grad: 'linear-gradient(155deg,#14532d,#0d9488,#a855f7)', dex: 658 },
+    // Classic Era
+    { id: 'sv-151',           era: 'classic', date: 'Sept 2023', code: 'SV3.5', logo: 'sv3pt5', name: 'Pokémon 151',          sub: 'Charizard ex · Blastoise ex · Mew',   grad: 'linear-gradient(155deg,#991b1b,#2563eb,#16a34a)', dex: 6 }
   ];
 
   const DEFAULT_DECK = ['c01', 'c02', 'c06', 'c11', 'c16', 'c20', 'c21', 'c25', 't01', 't02', 't03', 't04'];
@@ -242,17 +295,29 @@
         src.start(now);
       };
       if (type === 'rip') {
-        // Tactile foil tear swoosh + soft sparkle pop
-        swoosh(0.24, 900, 4200, 0.16);
-        bell(880, 0.14, 0.22, 0.06);
-        bell(1318.5, 0.19, 0.28, 0.05);
+        // Realistic foil booster pack crinkle + serrated tear sound
+        const len = Math.floor(audioCtx.sampleRate * 0.36);
+        const buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < len; i++) {
+          const t = i / len;
+          const crinkle = (Math.sin(i * 0.045) * 0.5 + 0.5) * (Math.random() > 0.35 ? 1 : 0.25);
+          const env = t < 0.12 ? t / 0.12 : Math.pow(1 - (t - 0.12) / 0.88, 1.3);
+          data[i] = (Math.random() * 2 - 1) * crinkle * env;
+        }
+        const src = audioCtx.createBufferSource(); src.buffer = buf;
+        const hp = audioCtx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 1800;
+        const bp = audioCtx.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 1.1;
+        bp.frequency.setValueAtTime(2400, now); bp.frequency.exponentialRampToValueAtTime(5200, now + 0.34);
+        const g = audioCtx.createGain(); g.gain.setValueAtTime(0.24, now); g.gain.exponentialRampToValueAtTime(0.002, now + 0.36);
+        src.connect(hp); hp.connect(bp); bp.connect(g); g.connect(audioCtx.destination);
+        src.start(now);
       } else if (type === 'rare') {
-        // Warm shimmering crystal harp arpeggio (Cmaj9)
+        // Warm shimmering crystal harp arpeggio (Cmaj9) for EX / SIR / Crown hits
         [523.25, 659.25, 783.99, 987.77, 1174.66, 1567.98].forEach((f, i) => bell(f, i * 0.055, 0.42, 0.075));
       } else if (type === 'energy') {
-        // Silky soft card flip brush + gentle chime
-        swoosh(0.08, 1800, 3200, 0.06);
-        bell(659.25, 0.02, 0.14, 0.055);
+        // Crisp real card slide brush (paper snap, no beep)
+        swoosh(0.09, 1400, 3600, 0.11);
       } else if (type === 'hit') {
         // Soft low thump
         const o = audioCtx.createOscillator(), g = audioCtx.createGain();
@@ -318,6 +383,36 @@
       .ptcg-rev-card{width:min(260px,78vw);cursor:pointer;animation:ptcgCardIn .38s cubic-bezier(.2,.9,.25,1) forwards}
       .ptcg-rev-card.big-hit{filter:drop-shadow(0 0 28px rgba(250,204,21,.75))}
       .ptcg-new-pill{position:absolute;top:8px;left:8px;z-index:6;padding:2px 8px;border-radius:999px;background:linear-gradient(90deg,#fde047,#f97316);color:#0f172a;font-size:10px;font-weight:900;letter-spacing:.06em;box-shadow:0 3px 10px rgba(0,0,0,.45)}
+      .ptcg-mat{position:relative;border-radius:18px;padding:12px;background:radial-gradient(ellipse at 50% 50%,#1b2845 0%,#0d1426 62%,#090c17 100%);border:2px solid #263554;box-shadow:0 16px 38px rgba(0,0,0,.55),inset 0 0 60px rgba(56,189,248,.12);display:grid;gap:10px;overflow:hidden}
+      .ptcg-mat::before{content:'';position:absolute;left:50%;top:50%;width:240px;height:240px;transform:translate(-50%,-50%);border-radius:50%;border:2px solid rgba(148,163,184,.14);box-shadow:0 0 40px rgba(56,189,248,.1);pointer-events:none}
+      .ptcg-side-row{display:grid;grid-template-columns:68px minmax(0,1fr) 68px;gap:8px;align-items:center}
+      .ptcg-pile{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:10.5px;font-weight:800;color:#cbd5e1}
+      .ptcg-back{width:52px;height:72px;border-radius:7px;background:linear-gradient(145deg,#1d4ed8,#1e3a8a 55%,#0f172a);border:2px solid #facc15;box-shadow:3px 3px 0 rgba(0,0,0,.45),0 6px 12px rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center;font-size:18px;position:relative}
+      .ptcg-back.red{background:linear-gradient(145deg,#b91c1c,#7f1d1d 55%,#1f0909)}
+      .ptcg-bench-strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:7px 9px;border-radius:12px;background:rgba(0,0,0,.32);border:1.5px solid rgba(148,163,184,.22)}
+      .ptcg-bench-strip.ai{border-color:rgba(248,113,113,.38)}
+      .ptcg-bench-strip.pl{border-color:rgba(56,189,248,.42)}
+      .ptcg-slot{min-height:88px;border-radius:9px;border:1.5px dashed rgba(148,163,184,.28);display:flex;align-items:center;justify-content:center;font-size:10.5px;color:rgba(148,163,184,.55)}
+      .ptcg-bcard{position:relative;border-radius:9px;overflow:hidden;border:1.5px solid rgba(255,255,255,.32);background:#0f172a;cursor:pointer;padding:0;transition:transform .14s,border-color .14s;aspect-ratio:63/88;max-height:106px;margin:0 auto}
+      .ptcg-bcard:hover{transform:translateY(-3px);border-color:#fde047}
+      .ptcg-bcard img{width:100%;height:100%;object-fit:cover;display:block}
+      .ptcg-bcard-hud{position:absolute;left:0;right:0;bottom:0;padding:2px 4px;background:rgba(0,0,0,.78);color:#fff;font-size:9.5px;font-weight:800;display:flex;justify-content:space-between;align-items:center}
+      .ptcg-center-arena{display:flex;flex-direction:column;align-items:center;gap:10px;padding:6px 0;position:relative;z-index:1}
+      .ptcg-active-wrap{display:flex;align-items:center;gap:12px;justify-content:center;flex-wrap:wrap}
+      .ptcg-active-card{position:relative;width:136px;aspect-ratio:63/88;border-radius:11px;overflow:hidden;border:2px solid rgba(255,255,255,.45);box-shadow:0 12px 26px rgba(0,0,0,.6);background:#0f172a;flex:none}
+      .ptcg-active-card.ai{border-color:rgba(248,113,113,.75);box-shadow:0 0 22px rgba(239,68,68,.28),0 10px 24px rgba(0,0,0,.6)}
+      .ptcg-active-card.pl{border-color:rgba(56,189,248,.85);box-shadow:0 0 24px rgba(56,189,248,.32),0 10px 24px rgba(0,0,0,.6)}
+      .ptcg-active-card img{width:100%;height:100%;object-fit:cover;display:block}
+      .ptcg-dmg-badge{position:absolute;top:6px;right:6px;padding:2px 7px;border-radius:999px;background:#ef4444;color:#fff;font-size:11px;font-weight:900;box-shadow:0 2px 8px rgba(0,0,0,.6)}
+      .ptcg-en-badge{position:absolute;bottom:6px;left:6px;padding:2px 7px;border-radius:999px;background:rgba(0,0,0,.8);border:1px solid #fde047;color:#fde047;font-size:11px;font-weight:900}
+      .ptcg-hp-pill{position:absolute;top:6px;left:6px;padding:2px 7px;border-radius:999px;background:rgba(0,0,0,.82);color:#4ade80;font-size:10.5px;font-weight:900}
+      .ptcg-hand-fan{display:flex;gap:8px;overflow-x:auto;padding:8px 4px 4px;justify-content:safe center;-webkit-overflow-scrolling:touch}
+      .ptcg-hcard{position:relative;flex:0 0 96px;aspect-ratio:63/88;border-radius:10px;overflow:hidden;border:2px solid rgba(255,255,255,.25);padding:0;background:#0f172a;cursor:pointer;transition:transform .16s ease,border-color .16s ease,box-shadow .16s ease}
+      .ptcg-hcard.playable{border-color:#fde047;box-shadow:0 0 14px rgba(253,224,71,.45);transform:translateY(-4px)}
+      .ptcg-hcard:hover{transform:translateY(-10px) scale(1.06);z-index:4}
+      .ptcg-hcard img{width:100%;height:100%;object-fit:cover;display:block}
+      .ptcg-hcard-tag{position:absolute;top:4px;right:4px;padding:1px 6px;border-radius:999px;background:#fde047;color:#0f172a;font-size:9px;font-weight:900;box-shadow:0 2px 6px rgba(0,0,0,.5)}
+      @media(max-width:560px){.ptcg-side-row{grid-template-columns:50px minmax(0,1fr) 50px;gap:5px}.ptcg-back{width:42px;height:58px;font-size:14px}.ptcg-active-card{width:112px}.ptcg-hcard{flex:0 0 82px}}
       .ptcg-hp{height:7px;flex:0 0 7px;border-radius:999px;background:rgba(0,0,0,.4);overflow:hidden}
       .ptcg-hp>i{display:block;height:100%;transition:width .28s ease}
       .ptcg-bench{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
@@ -439,19 +534,49 @@
   };
 
   function rollPack(packId) {
-    const setCards = CARDS.filter(c => c.pack === packId);
-    const sharedCommons = CARDS.filter(c => c.pack === 'all' && c.rar === 'Common');
-    const sharedRares = CARDS.filter(c => c.pack === 'all' && (c.rar === 'Rare' || c.rar === 'Holo'));
-    const highPool = setCards.filter(c => ['EX', 'SIR', 'Crown'].includes(c.rar));
-    const midPool = [...setCards.filter(c => ['Holo', 'Rare'].includes(c.rar)), ...sharedRares];
+    const setCards = packId === 'sv-151'
+      ? CARDS.filter(c => String(c.ptcg || '').startsWith('sv3pt5/'))
+      : CARDS.filter(c => c.pack === packId);
+    const sharedCommons = CARDS.filter(c => c.rar === 'Common');
+    const sharedRares = CARDS.filter(c => c.rar === 'Rare');
+    const holoPool = [...setCards.filter(c => c.rar === 'Holo'), ...CARDS.filter(c => c.rar === 'Holo')];
+    const exPool = setCards.filter(c => c.rar === 'EX');
+    const sirPool = setCards.filter(c => c.rar === 'SIR');
+    const crownPool = setCards.filter(c => c.rar === 'Crown');
+    const fallbackEx = CARDS.filter(c => c.rar === 'EX');
+    const fallbackSir = CARDS.filter(c => c.rar === 'SIR' || c.rar === 'Crown');
     const pick = arr => arr[Math.floor(Math.random() * arr.length)] || CARDS[0];
-    const rawPull = [
-      pick(sharedCommons),
-      pick(sharedCommons),
-      pick(sharedCommons),
-      pick(midPool.length ? midPool : sharedCommons),
-      Math.random() < 0.62 && highPool.length ? pick(highPool) : pick(setCards.length ? setCards : midPool)
-    ];
+
+    let rawPull;
+    // 0.05% God Pack (1 in 2,000 packs, just like Pokémon TCG Pocket!)
+    if (Math.random() < 0.0005) {
+      const godPool = [...crownPool, ...sirPool, ...exPool, ...fallbackSir];
+      rawPull = [pick(godPool), pick(godPool), pick(godPool), pick(godPool), pick(godPool)];
+    } else {
+      // Slots 1-3: Commons & Uncommons
+      const s1 = pick(sharedCommons);
+      const s2 = pick(sharedCommons);
+      const s3 = Math.random() < 0.25 ? pick(sharedRares) : pick(sharedCommons);
+      // Slot 4: Reverse / Holo chance (18% Holo, 82% Common/Rare)
+      const s4 = Math.random() < 0.18 ? pick(holoPool) : pick([...sharedCommons, ...sharedRares]);
+      // Slot 5: Real Scarlet & Violet official booster hit rates!
+      // Crown/Hyper Gold: 1.85% (~1/54) | SIR: 3.1% (~1/32) | EX Double Rare: 13.5% (~1/7.4) | Holo: 22% | Standard Rare: 59.55%
+      const r = Math.random();
+      let s5;
+      if (r < 0.0185) {
+        s5 = pick(crownPool.length ? crownPool : (sirPool.length ? sirPool : fallbackSir));
+      } else if (r < 0.0495) {
+        s5 = pick(sirPool.length ? sirPool : fallbackSir);
+      } else if (r < 0.1845) {
+        s5 = pick(exPool.length ? exPool : fallbackEx);
+      } else if (r < 0.4045) {
+        s5 = pick(holoPool);
+      } else {
+        s5 = pick(sharedRares);
+      }
+      rawPull = [s1, s2, s3, s4, s5];
+    }
+
     const pull = rawPull.map(card => {
       const isNew = !SAVE.owned[card.id];
       SAVE.owned[card.id] = (SAVE.owned[card.id] || 0) + 1;
@@ -464,7 +589,6 @@
     STATE.stagePack = null;
     STATE.ripping = false;
     STATE.revealIdx = 0;
-    sfx('rip');
     window.tcgPage();
   }
 
@@ -823,12 +947,13 @@
             <div class="row" style="justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
               <div>
                 <h3 style="margin:0">Choose an Expansion Pack</h3>
-                <p class="mut" style="margin:2px 0 0;font-size:12.5px">Swipe to rip open 5-card booster packs · Mega Evolution &amp; Scarlet &amp; Violet eras</p>
+                <p class="mut" style="margin:2px 0 0;font-size:12.5px">Real TCG hit rates: ex 13.5% (1/7) · SIR 3.1% (1/32) · Gold 1.85% (1/54) · God Pack 0.05% · Opened: <b>${SAVE.packs}</b></p>
               </div>
               <div class="project-strip" role="tablist" aria-label="Expansion era" style="width:fit-content">
                 <button type="button" class="chip${STATE.era === 'all' ? ' on' : ''}" data-tcg-era="all">All <span class="project-count">${PACKS.length}</span></button>
                 <button type="button" class="chip${STATE.era === 'mega' ? ' on' : ''}" data-tcg-era="mega">Mega Evolution</button>
                 <button type="button" class="chip${STATE.era === 'sv' ? ' on' : ''}" data-tcg-era="sv">Scarlet &amp; Violet</button>
+                <button type="button" class="chip${STATE.era === 'classic' ? ' on' : ''}" data-tcg-era="classic">151 Classic</button>
               </div>
             </div>
             <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(195px,1fr));gap:12px">
@@ -891,90 +1016,92 @@
         if (c.stage === 'Basic') return B.p.bench.length < 3 ? 'Play' : '';
         return [B.p.active, ...B.p.bench].some(u => u && u.card.name === c.from) ? 'Evolve!' : '';
       };
+      const scanSrc = c => c.ptcg ? `https://images.pokemontcg.io/${c.ptcg}.png` : ART_URL(c.dex || 25);
+      const activeTile = (u, side) => {
+        if (!u) return `<div class="ptcg-slot" style="width:128px;height:178px">KO'd</div>`;
+        const dmg = Math.max(0, u.card.hp - u.hp);
+        const hitCls = B.hitTarget === side ? ' ptcg-hit' : '';
+        return `<div class="ptcg-active-card ${side === 'ai' ? 'ai' : 'pl'}${hitCls}">
+          <img src="${scanSrc(u.card)}" alt="${esc(u.card.name)}">
+          <span class="ptcg-hp-pill">${u.hp}/${u.card.hp}</span>
+          ${dmg > 0 ? `<span class="ptcg-dmg-badge">-${dmg}</span>` : ''}
+          ${u.energy > 0 ? `<span class="ptcg-en-badge">⚡${u.energy}</span>` : ''}
+          ${u.status ? `<span style="position:absolute;bottom:6px;right:6px;padding:1px 6px;border-radius:999px;background:#f97316;color:#fff;font-size:9.5px;font-weight:900">${esc(u.status)}</span>` : ''}
+        </div>`;
+      };
       bodyHTML = `
-        <section class="card" style="padding:14px;display:grid;gap:12px">
-          <div class="row" style="justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
-            <div class="row" style="gap:12px;align-items:center;font-size:12.5px;font-weight:700;flex-wrap:wrap">
+        <section class="ptcg-mat">
+          <div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;z-index:2">
+            <div class="row" style="gap:10px;align-items:center;font-size:12px;font-weight:700;color:#e2e8f0">
               <span>Turn ${B.turnNum}</span>
               <span>You ${orbs(B.pPrizes, '#4ade80')}</span>
               <span>AI ${orbs(B.aiPrizes, '#f87171')}</span>
-              <span class="mut">Deck: ${B.p.deck.length}</span>
             </div>
-            <button type="button" class="btn alt" id="tcg-new-battle" style="min-height:30px;padding:3px 11px;font-size:12px">New Match</button>
+            <button type="button" class="btn alt" id="tcg-new-battle" style="min-height:28px;padding:2px 10px;font-size:11.5px">New Match</button>
           </div>
-          <div class="ptcg-pop" style="padding:9px 12px;border-radius:11px;background:color-mix(in srgb,var(--co) 13%,var(--bg));border:1px solid color-mix(in srgb,var(--co) 38%,var(--line));font-size:13px;font-weight:600">${esc(B.log)}</div>
+          <div class="ptcg-pop" style="padding:7px 11px;border-radius:10px;background:rgba(15,23,42,.82);border:1px solid rgba(56,189,248,.35);color:#f1f5f9;font-size:12.5px;font-weight:600;text-align:center;z-index:2">${esc(B.log)}</div>
 
-          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px;align-items:stretch">
-            <div style="display:flex;flex-direction:column;gap:8px">
-              <p class="lbl" style="margin:0">Your Active</p>
-              <div style="flex:1">${pl ? cardHTML(pl.card, { hp: pl.hp, energy: pl.energy, status: pl.status, hit: B.hitTarget === 'player' }) : '<div class="mut">No Active card</div>'}</div>
-              <p class="mut" style="margin:2px 0 0;font-size:11.5px">Your Bench (${B.p.bench.length}/3 · tap to ${B.energyLeft > 0 ? 'attach ⚡' : 'retreat'}):</p>
-              <div class="ptcg-bench">
-                ${[0, 1, 2].map(i => {
-                  const u = B.p.bench[i];
-                  if (!u) return `<div style="border:1px dashed var(--line);border-radius:12px;min-height:78px;display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--mut)">Empty</div>`;
-                  const t = TYPES[u.card.type] || TYPES.Fire;
-                  return `<button type="button" class="ptcg-mini" data-tcg-bench="${i}" style="background:${t.bg}" title="Tap to attach energy or retreat into Active">
-                    ${cardImg(u.card, t.sym)}
-                    <b style="width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(u.card.name)}</b>
-                    <span>${u.hp}HP · ⚡${u.energy}</span>
-                  </button>`;
-                }).join('')}
-              </div>
+          <!-- TOP: Opponent Prizes · Opponent Bench · Opponent Deck -->
+          <div class="ptcg-side-row">
+            <div class="ptcg-pile"><div class="ptcg-back red">🏆</div><span>Prizes: ${3 - B.pPrizes}</span></div>
+            <div class="ptcg-bench-strip ai">
+              ${[0, 1, 2].map(i => {
+                const u = B.ai.bench[i];
+                if (!u) return `<div class="ptcg-slot">Bench</div>`;
+                return `<div class="ptcg-bcard" style="cursor:default"><img src="${scanSrc(u.card)}" alt="${esc(u.card.name)}"><div class="ptcg-bcard-hud"><span>${u.hp}</span><span>⚡${u.energy}</span></div></div>`;
+              }).join('')}
             </div>
+            <div class="ptcg-pile"><div class="ptcg-back red">🃏</div><span>Deck: ${B.ai.deck.length}</span></div>
+          </div>
 
-            <div style="display:flex;flex-direction:column;gap:8px">
-              <p class="lbl" style="margin:0">Opponent Active</p>
-              <div style="flex:1">${ai ? cardHTML(ai.card, { hp: ai.hp, energy: ai.energy, status: ai.status, hit: B.hitTarget === 'ai' }) : '<div class="mut">Knocked Out!</div>'}</div>
-              <p class="mut" style="margin:2px 0 0;font-size:11.5px">Opponent Bench (${B.ai.bench.length}/3):</p>
-              <div class="ptcg-bench">
-                ${[0, 1, 2].map(i => {
-                  const u = B.ai.bench[i];
-                  if (!u) return `<div style="border:1px dashed var(--line);border-radius:12px;min-height:78px;display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--mut)">Empty</div>`;
-                  const t = TYPES[u.card.type] || TYPES.Fire;
-                  return `<div class="ptcg-mini" style="background:${t.bg};cursor:default">
-                    ${cardImg(u.card, t.sym)}
-                    <b style="width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(u.card.name)}</b>
-                    <span>${u.hp}HP · ⚡${u.energy}</span>
-                  </div>`;
-                }).join('')}
-              </div>
+          <!-- CENTER STADIUM: Opponent Active vs Your Active -->
+          <div class="ptcg-center-arena">
+            <div class="ptcg-active-wrap">
+              ${activeTile(ai, 'ai')}
+              ${ai ? `<div style="font-size:11.5px;color:#cbd5e1;max-width:150px">
+                <b style="color:#fca5a5;display:block">${esc(ai.card.name)}</b>
+                <span>${esc(ai.card.m1.n)} (${ai.card.m1.d})</span>
+                ${ai.card.m2 ? `<span style="display:block">${esc(ai.card.m2.n)} (${ai.card.m2.d})</span>` : ''}
+              </div>` : ''}
+            </div>
+            <div style="width:70%;height:1px;background:linear-gradient(90deg,transparent,rgba(56,189,248,.45),transparent)"></div>
+            <div class="ptcg-active-wrap">
+              ${activeTile(pl, 'player')}
+              ${!B.winner ? `<div style="display:grid;gap:6px;min-width:155px">
+                <button type="button" class="btn alt" id="tcg-attach" style="min-height:32px;padding:4px 10px;font-size:12px"${B.energyLeft <= 0 || B.turn !== 'player' ? ' disabled' : ''}>⚡ Attach Energy (${B.energyLeft})</button>
+                ${hasGardevoir ? `<button type="button" class="btn alt" id="tcg-psy" style="min-height:32px;padding:4px 10px;font-size:12px"${B.psyUsed || B.turn !== 'player' ? ' disabled' : ''}>🔮 Psy Shadow (+1⚡)</button>` : ''}
+                ${pl ? `<button type="button" class="btn" id="tcg-atk-1" style="min-height:32px;padding:4px 10px;font-size:12px"${canM1 ? '' : ' disabled'}>${esc(pl.card.m1.n)} · ${pl.card.m1.d}</button>` : ''}
+                ${pl && pl.card.m2 ? `<button type="button" class="btn" id="tcg-atk-2" style="min-height:32px;padding:4px 10px;font-size:12px"${canM2 ? '' : ' disabled'}>${esc(pl.card.m2.n)} · ${pl.card.m2.d}</button>` : ''}
+                <button type="button" class="btn alt" id="tcg-end-turn" style="min-height:30px;padding:3px 10px;font-size:11.5px"${B.turn !== 'player' ? ' disabled' : ''}>End Turn</button>
+              </div>` : `<button type="button" class="btn" id="tcg-new-battle">Play Again</button>`}
             </div>
           </div>
 
-          ${B.winner ? `
-            <div style="text-align:center;padding:8px">
-              <button type="button" class="btn" id="tcg-new-battle">Play Again</button>
+          <!-- BOTTOM: Your Prizes · Your Bench · Your Deck -->
+          <div class="ptcg-side-row">
+            <div class="ptcg-pile"><div class="ptcg-back">🏆</div><span>Prizes: ${3 - B.aiPrizes}</span></div>
+            <div class="ptcg-bench-strip pl">
+              ${[0, 1, 2].map(i => {
+                const u = B.p.bench[i];
+                if (!u) return `<div class="ptcg-slot">Bench</div>`;
+                return `<button type="button" class="ptcg-bcard" data-tcg-bench="${i}" title="Tap to attach energy or retreat into Active"><img src="${scanSrc(u.card)}" alt="${esc(u.card.name)}"><div class="ptcg-bcard-hud"><span>${u.hp}</span><span>⚡${u.energy}</span></div></button>`;
+              }).join('')}
             </div>
-          ` : `
-            <div style="display:grid;gap:10px;padding-top:8px;border-top:1px solid var(--line)">
-              <div class="row" style="gap:8px;flex-wrap:wrap;align-items:center">
-                <button type="button" class="btn alt" id="tcg-attach"${B.energyLeft <= 0 || B.turn !== 'player' ? ' disabled' : ''}>⚡ Attach Energy (${B.energyLeft})</button>
-                ${hasGardevoir ? `<button type="button" class="btn alt" id="tcg-psy"${B.psyUsed || B.turn !== 'player' ? ' disabled' : ''}>🔮 Psy Shadow (+1⚡)</button>` : ''}
-                ${pl ? `<button type="button" class="btn" id="tcg-atk-1"${canM1 ? '' : ' disabled'}>${esc(pl.card.m1.n)} · ${pl.card.m1.d}${pl.card.m1.fx ? '*' : ''} (${pl.card.m1.c}⚡)</button>` : ''}
-                ${pl && pl.card.m2 ? `<button type="button" class="btn" id="tcg-atk-2"${canM2 ? '' : ' disabled'}>${esc(pl.card.m2.n)} · ${pl.card.m2.d}${pl.card.m2.fx ? '*' : ''} (${pl.card.m2.c}⚡)</button>` : ''}
-                <button type="button" class="btn alt" id="tcg-end-turn" style="margin-left:auto"${B.turn !== 'player' ? ' disabled' : ''}>End Turn</button>
-              </div>
-              <div>
-                <p class="mut" style="margin:0 0 6px;font-size:12px">Your Hand (${B.p.hand.length}) — glowing gold cards are ready to play:</p>
-                <div class="ptcg-hand">
-                  ${B.p.hand.length ? B.p.hand.map((c, idx) => {
-                    const t = TYPES[c.type] || TYPES.Trainer;
-                    const act = B.turn === 'player' ? handAction(c) : '';
-                    return `<button type="button" class="ptcg-hand-card${act ? ' playable' : ''}" data-tcg-hand="${idx}" style="background:${t.bg}">
-                      <div class="row" style="justify-content:space-between;align-items:center;gap:4px;flex-wrap:nowrap">
-                        <span style="font-size:9px;opacity:.88;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(c.stage)}</span>
-                        ${act ? `<span style="font-size:9px;font-weight:800;padding:1px 6px;border-radius:999px;background:#fde047;color:#1e1428">${act}</span>` : ''}
-                      </div>
-                      ${cardImg(c, t.sym)}
-                      <b style="font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(c.name)}</b>
-                      <span style="font-size:10px;opacity:.9;margin-top:auto">${c.type === 'Trainer' ? esc(c.tx) : `${c.hp} HP · ${c.m1.d} dmg`}</span>
-                    </button>`;
-                  }).join('') : '<span class="mut" style="font-size:12px">Hand empty</span>'}
-                </div>
-              </div>
+            <div class="ptcg-pile"><div class="ptcg-back">🃏</div><span>Deck: ${B.p.deck.length}</span></div>
+          </div>
+
+          <!-- YOUR HAND FAN (Real official card scans!) -->
+          ${!B.winner ? `<div style="border-top:1px solid rgba(148,163,184,.2);padding-top:6px">
+            <div class="ptcg-hand-fan">
+              ${B.p.hand.length ? B.p.hand.map((c, idx) => {
+                const act = B.turn === 'player' ? handAction(c) : '';
+                return `<button type="button" class="ptcg-hcard${act ? ' playable' : ''}" data-tcg-hand="${idx}" title="${esc(c.name)}">
+                  <img src="${scanSrc(c)}" alt="${esc(c.name)}">
+                  ${act ? `<span class="ptcg-hcard-tag">${act}</span>` : ''}
+                </button>`;
+              }).join('') : '<span class="mut" style="font-size:12px">Hand empty</span>'}
             </div>
-          `}
+          </div>` : ''}
         </section>`;
     }
 
