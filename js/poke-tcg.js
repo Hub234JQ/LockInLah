@@ -1241,7 +1241,7 @@
   }
   async function tcgOnlinePush(endTurn = false) {
     const on = STATE.online, B = STATE.battle;
-    if (!on || !B || typeof SY === 'undefined' || !SY.db || !SY.fs) return;
+    if (!on || !B || !window.SY || !window.SY.db || !window.SY.fs) return;
     if (endTurn) {
       const oppRole = on.role === 'p1' ? 'p2' : 'p1';
       B.turn = oppRole;
@@ -1257,7 +1257,7 @@
     const nextMoves = (on.moves || 0) + 1;
     on.moves = nextMoves;
     try {
-      await SY.fs.updateDoc(SY.fs.doc(SY.db, 'tcgGames', on.id), {
+      await window.SY.fs.updateDoc(window.SY.fs.doc(window.SY.db, 'tcgGames', on.id), {
         turn: B.turn,
         status: winCode ? 'done' : 'playing',
         winner: winCode,
@@ -1273,9 +1273,9 @@
     }
   }
   function tcgOnlineSubscribe(id, role) {
-    if (typeof SY === 'undefined' || !SY.db || !SY.fs) return;
-    const ref = SY.fs.doc(SY.db, 'tcgGames', id);
-    const unsub = SY.fs.onSnapshot(ref, snap => {
+    if (!window.SY || !window.SY.db || !window.SY.fs) return;
+    const ref = window.SY.fs.doc(window.SY.db, 'tcgGames', id);
+    const unsub = window.SY.fs.onSnapshot(ref, snap => {
       if (!snap.exists()) {
         if (STATE.online && STATE.online.id === id) {
           STATE.online.err = 'Match room closed.';
@@ -1309,12 +1309,12 @@
     if (STATE.online) STATE.online.unsub = unsub;
   }
 
-  window.tcgOnlineCreate = async function tcgOnlineCreate(inviteUid = '', inviteName = '') {
+  window.tcgOnlineCreate = async function tcgOnlineCreate(inviteUid = '', inviteName = '', hostNick = '') {
     if (typeof signedUser === 'function' && !signedUser()) {
       alert('Sign in with Google to battle a friend online.');
       return;
     }
-    if (typeof SY === 'undefined' || !SY.db || !SY.fs || !SY.user) {
+    if (!window.SY || !window.SY.db || !window.SY.fs || !window.SY.user) {
       alert('Cloud sync is not ready yet. Please try again in a moment.');
       return;
     }
@@ -1323,7 +1323,7 @@
     const myDeck = buildPlayableDeck(ad.cards.length >= 6 ? ad.cards : DEFAULT_DECK);
     const p1Side = drawOpening(myDeck);
     const id = tcgRoomId();
-    const myName = typeof myNick === 'function' ? myNick() : (SY.user.displayName || 'Player 1').slice(0, 24);
+    const myName = (hostNick || (typeof myNick === 'function' ? myNick() : '') || window.SY.user.displayName || 'Player 1').slice(0, 24);
     const initB = {
       turnNum: 1, turn: 'p1', p: p1Side, ai: null, pPrizes: 0, aiPrizes: 0,
       energyLeft: 1, supporterUsed: false, psyUsed: false, dmgBonus: 0,
@@ -1334,8 +1334,8 @@
     STATE.battle = initB;
     STATE.online = { id, role: 'p1', oppName: inviteName || 'Friend', status: 'waiting', unsub: null, err: '', moves: 0 };
     try {
-      await SY.fs.setDoc(SY.fs.doc(SY.db, 'tcgGames', id), {
-        p1: SY.user.uid,
+      await window.SY.fs.setDoc(window.SY.fs.doc(window.SY.db, 'tcgGames', id), {
+        p1: window.SY.user.uid,
         p2: '',
         p1Name: String(myName).slice(0, 24),
         p2Name: '',
@@ -1346,7 +1346,7 @@
         log: initB.log,
         state: tcgSerializeBattle(initB),
         moves: 0,
-        expiresAt: SY.fs.Timestamp.fromMillis(Date.now() + 24 * 3600000)
+        expiresAt: window.SY.fs.Timestamp.fromMillis(Date.now() + 24 * 3600000)
       });
       tcgOnlineSubscribe(id, 'p1');
     } catch (e) {
@@ -1367,15 +1367,15 @@
       alert('Sign in with Google to join an online TCG battle.');
       return;
     }
-    if (typeof SY === 'undefined' || !SY.db || !SY.fs || !SY.user) return;
+    if (!window.SY || !window.SY.db || !window.SY.fs || !window.SY.user) return;
     tcgOnlineStop();
     STATE.tab = 'battle';
     try {
-      const ref = SY.fs.doc(SY.db, 'tcgGames', id);
-      const snap = await SY.fs.getDoc(ref);
+      const ref = window.SY.fs.doc(window.SY.db, 'tcgGames', id);
+      const snap = await window.SY.fs.getDoc(ref);
       if (!snap.exists()) { alert('TCG battle room not found or expired.'); return; }
       const d = snap.data();
-      const me = SY.user.uid;
+      const me = window.SY.user.uid;
       if (d.p1 === me) {
         STATE.online = { id, role: 'p1', oppName: d.p2Name || 'Friend', status: d.status, unsub: null, err: '', moves: Number(d.moves) || 0 };
         tcgOnlineSubscribe(id, 'p1');
@@ -1384,14 +1384,14 @@
       }
       if (d.p2 && d.p2 !== me) { alert('This battle room is already full.'); return; }
       const parsed = JSON.parse(d.state || '{}');
-      const myName = typeof myNick === 'function' ? myNick() : (SY.user.displayName || 'Player 2').slice(0, 24);
+      const myName = typeof myNick === 'function' ? myNick() : (window.SY.user.displayName || 'Player 2').slice(0, 24);
       if (!d.p2) {
         const ad = getActiveDeck();
         const myDeck = buildPlayableDeck(ad.cards.length >= 6 ? ad.cards : DEFAULT_DECK);
         const p2Side = drawOpening(myDeck);
         parsed.ai = tcgSerializeSide(p2Side);
         const newLog = `${myName} joined! ${d.p1Name || 'Host'} goes first.`;
-        await SY.fs.updateDoc(ref, {
+        await window.SY.fs.updateDoc(ref, {
           p2: me,
           p2Name: String(myName).slice(0, 24),
           status: 'playing',

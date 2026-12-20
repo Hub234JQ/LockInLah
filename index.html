@@ -9201,7 +9201,7 @@ function friendsAction(a,b){
   if(a==='fr-nudge-mute'){ls.set('amlq-nudge-mute',!ls.get('amlq-nudge-mute',false));return friendsPage()}
   if(a==='fr-nudge')return frOpenNudgeModal(b.dataset.uid,b.dataset.name||'Friend');
   if(a==='fr-accept')return chOnlineJoin(b.dataset.v);
-  if(a==='fr-tcg-challenge')return typeof window.tcgOnlineCreate==='function'&&window.tcgOnlineCreate(b.dataset.uid,b.dataset.name);
+  if(a==='fr-tcg-challenge')return typeof window.tcgOnlineCreate==='function'&&window.tcgOnlineCreate(b.dataset.uid,b.dataset.name,myNick());
   if(a==='fr-tcg-accept')return typeof window.tcgOnlineJoin==='function'&&window.tcgOnlineJoin(b.dataset.v);
   if(a==='fr-chess-guest')return chGuestJoin();
 }
@@ -25696,7 +25696,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=288; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=289; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-21-v4.6';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -38633,7 +38633,7 @@ const SMETA='amlq-sync-meta',SKEYOPT='amlq-sync-key',SON='amlq-sync-on',SUID='am
 function wipeLocal(){tabView=null;try{sessionStorage.removeItem(TAB_VIEW_KEY)}catch{}const ks=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(/^amlq-/.test(k)&&k!=='amlq-est')ks.push(k)}SY.applying=true;ks.forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});SY.applying=false;
   PROJS.splice(0,PROJS.length);P={};S=null;SY.pushed={};SY.queue.clear()}
 const SDEV=Math.random().toString(36).slice(2,10);
-const SY={user:null,status:'',ready:false,loading:false,au:null,fs:null,auth:null,db:null,unsub:null,applying:false,queue:new Set(),timer:null,writing:null,pushed:{},projectDeletes:new Set()};
+const SY={user:null,status:'',ready:false,loading:false,au:null,fs:null,auth:null,db:null,unsub:null,applying:false,queue:new Set(),timer:null,writing:null,pushed:{},projectDeletes:new Set()};window.SY=SY;
 const APP_REG_CACHE='amlq-sync-app-registration';
 let offlineAppSession=false;
 const AUTH_SCREEN={mode:'login',user:null,checking:false,retry:false,saving:false,unsub:null};
@@ -41958,7 +41958,7 @@ if(!GATE)enterApp();
 <script src="./js/guitar-chords.js?v=4" defer></script>
 <script src="./js/chess-3d-view.js?v=5" defer></script>
 <script src="./js/lang-learn.js?v=2" defer></script>
-<script src="./js/poke-tcg.js?v=12" defer></script>
+<script src="./js/poke-tcg.js?v=13" defer></script>
 <script src="./js/chess-4d.js?v=3" defer></script>
 <script src="./js/analytics-media.js?v=8" defer></script>
 <script src="./js/ksing-analyzer.js?v=24" defer></script>
