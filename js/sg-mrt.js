@@ -546,7 +546,7 @@
           <div><h2 style="margin:0">SG Transport</h2><p class="mut" style="margin:0;font-size:12px">MRT map &amp; route · live bus arrivals</p></div>
         </div>
         <div class="row" style="gap:6px;align-items:center;flex-wrap:wrap">
-          <button type="button" class="chip" id="mrt-fmt-toggle" title="Switch between 12-hour and 24-hour clock" style="min-height:30px;padding:3px 10px;font-size:12px">🕒 ${sgtStr} · <b>${use12h ? '12h' : '24h'}</b></button>
+          <button type="button" class="chip" id="mrt-fmt-toggle" title="Switch between 12-hour and 24-hour clock" style="min-height:30px;padding:3px 10px;font-size:12px"><b>${use12h ? '12h' : '24h'}</b></button>
           <span class="chip" style="min-height:30px;padding:3px 10px;font-size:12px;cursor:default;border-color:${!bannerSch.operating ? '#ef4444' : bannerSch.nearLast ? '#fbbf24' : '#22c55e'}">${!bannerSch.operating ? '🌙 Service ended · First ~' + bannerSch.firstStr : bannerSch.nearLast ? '⚠️ Last train in ~' + bannerSch.minsToLast + ' min' : (bannerSch.isPeak ? '🚆 Peak · every ~3 min' : '🚆 Running · every ~' + bannerSch.headway + ' min')}</span>
         </div>
       </header>
