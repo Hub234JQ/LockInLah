@@ -8,3 +8,7 @@ __pycache__/
 /docs/README.md
 /docs/MY_NOTES.md
 /docs/owner-links-backup.json
+
+# Wrangler local cache (Cloudflare Worker dev)
+.wrangler/
+workers/.wrangler/
