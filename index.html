@@ -1035,7 +1035,8 @@ body.is-guest #menufab,body.is-guest #fabmenu,body.is-guest .coin-tag,body.is-gu
 #calcfab{right:84px}
 #chatfab,#calcfab,#musicfab{display:none!important}
 #menufab{z-index:60;right:18px;bottom:18px;overflow:visible;width:56px;height:56px;padding:0;border-radius:50%;font-size:24px;touch-action:none;user-select:none;-webkit-user-select:none;transition:transform .2s}
-#menufab.open{transform:rotate(45deg);box-shadow:0 0 0 4px color-mix(in srgb,var(--co) 35%,transparent),0 6px 20px rgba(0,0,0,.35)}
+#menufab.open{transform:rotate(45deg);box-shadow:0 0 0 4px color-mix(in srgb,var(--co) 35%,transparent),0 0 24px color-mix(in srgb,var(--co) 55%,transparent),0 6px 20px rgba(0,0,0,.35);animation:fabPulse 2.4s ease-in-out infinite}
+@keyframes fabPulse{0%,100%{box-shadow:0 0 0 4px color-mix(in srgb,var(--co) 35%,transparent),0 0 20px color-mix(in srgb,var(--co) 45%,transparent),0 6px 20px rgba(0,0,0,.35)}50%{box-shadow:0 0 0 5px color-mix(in srgb,var(--co) 45%,transparent),0 0 32px color-mix(in srgb,var(--co) 65%,transparent),0 6px 20px rgba(0,0,0,.35)}}
 #menufab.dragging{cursor:grabbing;opacity:.9}
 body.chat-open #menufab:not(.open){z-index:40}
 .fabmenu{position:fixed;z-index:61;width:0;height:0;overflow:visible;pointer-events:none}
@@ -1047,7 +1048,7 @@ body.chat-open #menufab:not(.open){z-index:40}
 .timer-presets{margin:12px 0 8px}.timer-presets .chip.on{background:var(--co);color:var(--coi)}
 .fabmenu[hidden]{display:none}
 .fm-ring{display:none}
-.fm-item{position:absolute;left:0;top:0;margin:-23px 0 0 -23px;width:46px;height:46px;display:flex;align-items:center;justify-content:center;background:none;border:0;padding:0;color:var(--ink);cursor:pointer;pointer-events:auto;touch-action:none;transition:transform .26s cubic-bezier(.22,1,.36,1),opacity .2s ease}
+.fm-item{position:absolute;left:0;top:0;margin:-23px 0 0 -23px;width:46px;height:46px;display:flex;align-items:center;justify-content:center;background:none;border:0;padding:0;color:var(--ink);cursor:pointer;pointer-events:auto;touch-action:none;transition:transform .42s cubic-bezier(.34,1.56,.64,1) var(--d,0s),opacity .26s ease var(--d,0s)}
 .fm-item.fm-hide{opacity:0!important;pointer-events:none!important}
 .fm-more{position:absolute;left:0;top:0;margin:-17px 0 0 -17px;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;padding:0;font:700 12.5px/1 inherit;color:var(--ink);background:color-mix(in srgb,var(--co) 22%,var(--zone));border:1px dashed var(--co);box-shadow:0 3px 12px rgba(0,0,0,.35);cursor:pointer;pointer-events:auto;transition:transform .26s cubic-bezier(.22,1,.36,1),background .15s}
 .fm-more:hover,.fm-more:focus-visible{background:var(--co);color:var(--coi)}
@@ -1063,7 +1064,8 @@ body.chat-open #menufab:not(.open){z-index:40}
 .fm-item:hover .fm-ico,.fm-item:focus-visible .fm-ico{transform:scale(1.12)}
 .fm-item[disabled]{opacity:.45;cursor:not-allowed}
 @keyframes fmin{from{opacity:0;transform:translateY(12px) scale(.8)}}
-@media (prefers-reduced-motion:reduce){.fm-item,.fm-lbl,.fm-ico,#menufab{transition:none;animation:none}}
+.fm-item.on .fm-ico{box-shadow:0 0 0 3px color-mix(in srgb,var(--co) 30%,transparent),0 0 18px color-mix(in srgb,var(--co) 60%,transparent),0 6px 20px rgba(0,0,0,.45)}
+@media (prefers-reduced-motion:reduce){.fm-item,.fm-lbl,.fm-ico,#menufab,#menufab.open{transition:none;animation:none}}
 #musicfab{right:150px;bottom:18px;height:52px;padding-block:0;font-size:22px;touch-action:none;user-select:none;-webkit-user-select:none}
 #musicfab.dragging{cursor:grabbing;opacity:.9}
 .musicpanel{left:auto;right:18px;bottom:82px;width:min(420px,calc(100vw - 24px));max-height:min(78dvh,720px)}
@@ -2396,8 +2398,25 @@ table{width:100%;border-collapse:collapse;font-size:15px}td,th{padding:8px 6px;b
 .pf-acct-btn:hover,.pf-acct-btn:focus-visible{color:var(--co);border-color:var(--co)}
 .pf-acct-btn[data-a=syncout]:hover{color:var(--no);border-color:var(--no)}
 .pf-acct .pf-gear{width:36px;min-width:36px;padding:0;justify-content:center}.pf-gear .svi{margin:0;width:16px;height:16px}
-@media (max-width:560px){.pf-acct{margin-right:-96px}.pf-acct>*{min-height:34px;height:34px;padding:0 10px;font-size:12px}.pf-acct .pf-gear{width:34px;min-width:34px;padding:0}}
-@media (max-width:560px){.pf-coins{position:absolute;top:0;right:0}.pf-head{gap:12px}.pf-head .profile-avatar{width:64px;height:64px;font-size:20px}.pf-id{padding-right:96px;min-width:0;flex:1}.pf-name h2,.pf-name b{font-size:20px;overflow-wrap:anywhere}.pf-stats{gap:8px}.pf-stat{padding:10px}.pf-stat b{font-size:20px}.pf-stat span{font-size:11.5px;line-height:1.3;display:block}.pf-link{flex-direction:column;gap:2px;font-size:13px}}
+@media (max-width:560px){
+  /* Account buttons wrap naturally below the name; no negative-margin hack */
+  .pf-acct{margin-right:0;margin-top:12px;width:100%}
+  .pf-acct>*{min-height:36px;height:36px;padding:0 11px;font-size:12.5px}
+  .pf-acct .pf-gear{width:36px;min-width:36px;padding:0}
+  /* Coins pill pinned top-right of the header */
+  .pf-coins{position:absolute;top:0;right:0}
+  .pf-head{gap:12px}
+  .pf-head .profile-avatar{width:64px;height:64px;font-size:20px}
+  .pf-id{padding-right:88px;min-width:0;flex:1 1 100%}
+  .pf-name h2,.pf-name b{font-size:21px;overflow-wrap:anywhere}
+  /* Stats: 2 per row on phones instead of 3 squeezed columns */
+  .pf-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+  .pf-stat{padding:12px 13px}
+  .pf-stat b{font-size:23px}
+  .pf-stat span{font-size:12px;line-height:1.35;display:block}
+  .pf-link{flex-direction:column;gap:3px;font-size:13px}
+}
+@media (max-width:360px){.pf-stats{grid-template-columns:1fr}}
 .quiz-sets{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 12px;margin-bottom:12px}
 .quiz-sets .chips{margin:0;min-width:0}
 .quiz-sets .chip{min-height:44px;overflow-wrap:anywhere;max-width:100%;white-space:normal}
@@ -32878,7 +32897,7 @@ function unpinAllTools(){
   }
   if(CHATOPEN)chatPlace?.();
 }
-const FAB_DIAL={idx:0,scrolled:false};
+const FAB_DIAL={idx:0,scrolled:false};let FAB_OPENING=false;
 function toggleFabMenu(open){
   const fab=document.getElementById('menufab'),menu=document.getElementById('fabmenu');if(!fab||!menu)return;
   open=open===undefined?menu.hidden:open;
@@ -32890,6 +32909,14 @@ function toggleFabMenu(open){
   FAB_DIAL.scrolled=false;
   menu.innerHTML='<span class="fm-ring" aria-hidden="true"></span>'+items.map(([id,icon,label,ok,on,sub],i)=>`<button type="button" role="menuitem" class="fm-item${on?' on':''}" data-fm="${id}" style="--i:${i}" ${ok?'':'disabled'}><span class="fm-ico">${icon}</span><span class="fm-lbl"><span>${esc(label)}${on?' <b>· open</b>':''}</span>${sub?`<small>${esc(sub)}</small>`:''}</span></button>`).join('')+(items.length>fabMainCount()?`<button type="button" class="fm-more" data-fm-more aria-label="Show ${items.length-fabMainCount()} more shortcuts" title="More shortcuts (or scroll / swipe)">+${items.length-fabMainCount()}</button>`:'');
   menu.hidden=false;fab.classList.add('open');fab.setAttribute('aria-expanded','true');
+  // Start every item collapsed at the centre, then bloom out on the next frame (SAO-style)
+  const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
+  if(!reduce){
+    menu.querySelectorAll('.fm-item').forEach(b=>{b.style.transition='none';b.style.transform='translate(0,0) scale(.2)';b.style.opacity='0';});
+    void menu.offsetWidth;                 // force the collapsed state to paint first
+    menu.querySelectorAll('.fm-item').forEach(b=>{b.style.transition='';});
+    FAB_OPENING=true;
+  }
   placeFabMenu();
 }
 /* Circular radial dial around the bubble: scrolls smoothly with mouse wheel or finger swipe */
@@ -32922,9 +32949,14 @@ function placeFabMenu(){
     const btn=btns[i];
     btn.classList.toggle('fm-hide',!visible&&!peek);btn.classList.toggle('fm-peek',peek);
     btn.classList.toggle('fm-act',isAct);
+    // SAO-style staggered bloom: items closer to centre spring out first (only while opening)
+    const order=Math.abs(rel-mid);
+    btn.style.setProperty('--d',(FAB_OPENING?(order*0.045).toFixed(3):'0')+'s');
     btn.style.transform=`translate(${x}px,${y}px) scale(${visible?(isAct?1.08:1):peek?0.72:0.65})`;
     btn.style.opacity=visible?'1':peek?'0.35':'0';
   }
+  // the stagger only applies to the opening burst, not to scroll/resize re-layouts
+  if(FAB_OPENING){FAB_OPENING=false;}
 }
 addEventListener('resize',placeFabMenu);
 function fabPick(id){
@@ -36341,6 +36373,8 @@ function toWhere(){stopSongPreview();if(typeof GATE!=='undefined'&&GATE&&(!SY.us
 const APP_VER='4.6';
 const CHANGES=[
   {v:'4.6',d:'21 Dec 2026',items:[
+    'Smoother, SAO-style floating menu: shortcuts now bloom outward one-by-one with a springy pop, a soft glow ring on the active tool, and a gentle pulse on the open button (respects reduced-motion)',
+    'Cleaner Profile page on phones: tidy top-to-bottom header (no cramped overlap), stats shown 2-per-row instead of 3 squeezed columns, and account buttons wrap neatly',
     'Phone folder menus (Project, Fun) redesigned as a native-style bottom sheet: slide-up panel with a grab handle, swipe-down to close, list rows that never look uneven, and drag-to-reorder your pages (saved per menu, works on iOS & Android)',
     'Dedicated Analytics page: live Music & Video compatibility scanners, custom Year/Range & Count filters, Saved Scans history, and CSV export',
     'Pocket TCG overhaul: 13 expansions (Mega Evolution, Scarlet & Violet, Pokémon 151), real 10-card/4-card packs & official hit rates, swipe-to-rip VFX & foil sound, official card scans, and Pokémon TCG Live vertical battle playmat',
