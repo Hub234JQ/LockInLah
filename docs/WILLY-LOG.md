@@ -5,6 +5,70 @@ Each entry: date, what changed and why, files touched, the PR link, and how to v
 
 ---
 
+## 2026-12-21 (Asia/Singapore) — Directional auto-offset hint for K-Sing "Timing drift" Partials
+
+**What changed and why.**
+In the K-Sing scanner, a song comes back **Partial** with the reason
+`Timing drift (37s diff — tap line to snap)` when the synced lyrics were found
+but the chosen YouTube video is a different length from the lyric track (usually
+a music video with a long intro or outro). The old label told you *how far* off
+it was but not *which way* to fix it, so every drift looked equally broken and
+you had to guess.
+
+I made the scanner keep the **signed** drift (`signedDelta` = YouTube length −
+lyric-track length) alongside the existing absolute `delta`, and turned it into
+a plain-language **auto-offset hint**:
+
+- Video **longer** than the lyric track → the vocals start late in the video
+  (MV intro), so the lyrics should start **later**: e.g.
+  `Timing drift (37s — nudge lyrics later (+37s), or tap a line to snap)`.
+- Video **shorter** → lyrics should start **earlier** (`−18s`).
+- If the direction can't be known (one duration missing), the label falls back
+  to the **exact original wording**, so nothing regresses there.
+
+The same signed hint is appended to the `TIMING_DRIFT` row of the CSV export
+(`AI Fix Instruction` column), so the AI-handoff CSV now says, for example,
+`Auto-offset hint: nudge lyrics +37s (video is longer than the lyric track).`
+That tells the owner or a fixer AI a Partial song often just needs an N-second
+nudge, not a different video.
+
+**Why it is safe (additive only).**
+- `delta` (the absolute value used everywhere else — the Ready/Partial decision,
+  the better-video swap, all comparisons) is **unchanged**. `signedDelta` is a
+  new field used only for the direction of the hint.
+- **No thresholds changed.** Ready still needs synced + `delta <= 22s`
+  (exact `<= 4s`); the Partial timing-drift case is still exactly the same set
+  of songs — only its label text is richer.
+- A Partial with unknown direction renders the byte-for-byte original label.
+- No new external dependency, no network changes: this only reuses two durations
+  the scanner already fetched.
+
+**Risk.** Low. Only the *text* of an already-Partial song changes; no song moves
+between Ready / Partial / Issue because the status logic and every threshold are
+untouched. Worst case is a less-useful hint if LRCLIB's stored duration is itself
+wrong, in which case the "tap a line to snap" manual fix (already there) still
+applies.
+
+**Files touched.** `js/ksing-analyzer.js` only — `probeSong()` (signed drift +
+new `offsetHint()` helper), and the `TIMING_DRIFT` branch of `diagnoseForAI()`.
+
+**Compare URL (owner opens + merges).**
+https://github.com/Hub234JQ/LockInLah/compare/main...willy/ksing-timing-offset-hint
+
+**How to verify.**
+1. `node --check js/ksing-analyzer.js` — passes (syntax).
+2. Open the site's Analytics → Music (K-Sing) scanner and run a fresh scan.
+   A song flagged **Partial** for timing drift should now read e.g.
+   "Timing drift (37s — nudge lyrics later (+37s)…)" instead of just
+   "Timing drift (37s diff…)". Songs that were Ready stay Ready; the Ready /
+   Partial / Issue counts do not change. (A live scan makes YouTube + LRCLIB
+   calls in the browser, so it was not run from this machine.)
+3. Export the scan to CSV (⋯ → Export All as CSV). A timing-drift row's
+   "AI Fix Instruction" column now ends with the "Auto-offset hint: nudge
+   lyrics …" sentence.
+
+---
+
 ## 2026-12-21 (Asia/Singapore) — Wider LRCLIB title matching for K-Sing
 
 **What changed and why.**
