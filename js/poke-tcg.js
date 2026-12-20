@@ -425,6 +425,11 @@
       .ptcg-hand-card{flex:0 0 134px;border-radius:13px;padding:8px;color:#fff;border:1.5px solid rgba(255,255,255,.26);display:flex;flex-direction:column;gap:4px;font-size:11.5px;text-align:left;cursor:pointer;position:relative;transition:transform .14s ease,box-shadow .14s ease}
       .ptcg-hand-card.playable{border-color:#fde047;box-shadow:0 0 0 1px rgba(253,224,71,.45),0 6px 16px rgba(0,0,0,.35)}
       .ptcg-hand-card:hover{transform:translateY(-3px)}
+      .ptcg-hand-card{touch-action:none}
+      .ptcg-drag-ghost{border-radius:13px;box-shadow:0 18px 40px rgba(0,0,0,.6)}
+      /* Drop zones light up while you drag a card */
+      .ptcg-drop-armed{outline:2px dashed rgba(56,189,248,.5);outline-offset:3px;border-radius:12px;transition:outline-color .15s,background .15s}
+      .ptcg-drop-over{outline:2px solid #38bdf8;outline-offset:3px;background:rgba(56,189,248,.12)}
       .ptcg-hand-card img{height:52px;margin:0 auto;object-fit:contain}
       .ptcg-orb{display:inline-block;width:11px;height:11px;border-radius:50%;border:1.5px solid currentColor;margin-right:3px;vertical-align:middle}
       .ptcg-orb.on{background:currentColor;box-shadow:0 0 7px currentColor}
@@ -812,7 +817,8 @@
   }
 
   function startBattle() {
-    const pDeck = buildPlayableDeck(SAVE.deck.length >= 6 ? SAVE.deck : DEFAULT_DECK);
+    const usingOwnDeck = SAVE.deck.length >= 6;
+    const pDeck = buildPlayableDeck(usingOwnDeck ? SAVE.deck : DEFAULT_DECK);
     const aiDeck = buildPlayableDeck(shuffle(CARDS.map(c => c.id)).slice(0, 12));
     const pSide = drawOpening(pDeck);
     const aiSide = drawOpening(aiDeck);
@@ -831,7 +837,9 @@
       supporterUsed: false,
       psyUsed: false,
       dmgBonus: 0,
-      log: 'Battle start! Attach Energy, play Basics/Trainers from your Hand, Evolve, or Attack!',
+      log: usingOwnDeck
+        ? 'Battle start! Drag a card from your hand onto the field to play it, or tap it.'
+        : 'Using a starter deck — build your own 12-card deck in the Binder tab first! Drag a hand card onto the field to play it.',
       hitTarget: null,
       winner: null
     };
@@ -1068,6 +1076,48 @@
     B.log = `Evolved ${c.from} into ${tgt.card.name}!`;
     sfx('evolve');
     tcgPage();
+  }
+
+  // Drag a hand card onto your play field to play it (touch + mouse). A tap still works.
+  function wireHandDrag(card, root) {
+    card.addEventListener('pointerdown', e => {
+      if (e.button != null && e.button !== 0) return;
+      const B = STATE.battle;
+      if (!B || B.winner || B.turn !== 'player') return;
+      const idx = Number(card.dataset.tcgHand);
+      const startX = e.clientX, startY = e.clientY;
+      let ghost = null, dragging = false;
+      const zones = [...root.querySelectorAll('.ptcg-drop')];
+      const move = ev => {
+        const dx = ev.clientX - startX, dy = ev.clientY - startY;
+        if (!dragging && Math.hypot(dx, dy) < 8) return;
+        if (!dragging) {
+          dragging = true;
+          card.setPointerCapture?.(ev.pointerId);
+          ghost = card.cloneNode(true);
+          Object.assign(ghost.style, { position: 'fixed', left: '0', top: '0', width: card.offsetWidth + 'px', pointerEvents: 'none', zIndex: 9999, opacity: '.92', transform: 'rotate(-3deg) scale(1.05)', transition: 'none' });
+          ghost.classList.add('ptcg-drag-ghost');
+          document.body.appendChild(ghost);
+          card.style.opacity = '.3';
+          zones.forEach(z => z.classList.add('ptcg-drop-armed'));
+        }
+        ghost.style.transform = `translate(${ev.clientX - card.offsetWidth / 2}px, ${ev.clientY - 60}px) rotate(-3deg) scale(1.05)`;
+        const over = document.elementFromPoint(ev.clientX, ev.clientY)?.closest('.ptcg-drop');
+        zones.forEach(z => z.classList.toggle('ptcg-drop-over', z === over));
+      };
+      const up = ev => {
+        document.removeEventListener('pointermove', move);
+        document.removeEventListener('pointerup', up);
+        zones.forEach(z => z.classList.remove('ptcg-drop-armed', 'ptcg-drop-over'));
+        if (ghost) ghost.remove();
+        card.style.opacity = '';
+        if (!dragging) return;                 // was a tap; the click handler takes it
+        const over = document.elementFromPoint(ev.clientX, ev.clientY)?.closest('.ptcg-drop');
+        if (over) playHandCard(idx);           // dropped on the field: play it (type decides Active/Bench)
+      };
+      document.addEventListener('pointermove', move);
+      document.addEventListener('pointerup', up);
+    });
   }
 
   window.tcgPage = function tcgPage() {
@@ -1320,7 +1370,7 @@
               </div>` : ''}
             </div>
             <div style="width:70%;height:1px;background:linear-gradient(90deg,transparent,rgba(56,189,248,.45),transparent)"></div>
-            <div class="ptcg-active-wrap">
+            <div class="ptcg-active-wrap ptcg-drop">
               ${activeTile(pl, 'player')}
               ${!B.winner ? `<div style="display:grid;gap:6px;min-width:155px">
                 <button type="button" class="btn alt" id="tcg-attach" style="min-height:32px;padding:4px 10px;font-size:12px"${B.energyLeft <= 0 || B.turn !== 'player' ? ' disabled' : ''}>⚡ Attach Energy (${B.energyLeft})</button>
@@ -1335,7 +1385,7 @@
           <!-- BOTTOM: Your Prizes · Your Bench · Your Deck -->
           <div class="ptcg-side-row">
             <div class="ptcg-pile"><div class="ptcg-back">🏆</div><span>Prizes: ${3 - B.aiPrizes}</span></div>
-            <div class="ptcg-bench-strip pl">
+            <div class="ptcg-bench-strip pl ptcg-drop">
               ${[0, 1, 2].map(i => {
                 const u = B.p.bench[i];
                 if (!u) return `<div class="ptcg-slot">Bench</div>`;
@@ -1546,7 +1596,10 @@
         if (!B.winner) endPlayerTurn(); else tcgPage();
       });
       root.querySelector('#tcg-end-turn')?.addEventListener('click', endPlayerTurn);
-      root.querySelectorAll('[data-tcg-hand]').forEach(b => b.addEventListener('click', () => playHandCard(Number(b.dataset.tcgHand))));
+      root.querySelectorAll('[data-tcg-hand]').forEach(b => {
+        b.addEventListener('click', () => playHandCard(Number(b.dataset.tcgHand)));
+        wireHandDrag(b, root);   // drag the card onto the play field to play it (touch + mouse)
+      });
       root.querySelectorAll('[data-tcg-bench]').forEach(b => b.addEventListener('click', () => {
         if (B.turn !== 'player') return;
         const i = Number(b.dataset.tcgBench);
