@@ -1524,15 +1524,15 @@
             <div class="row" style="justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
               <div>
                 <h3 style="margin:0">${esc(pk.name)} — Pack Results</h3>
-                <p class="mut" style="margin:2px 0 0;font-size:12.5px">All ${STATE.opened.length} cards added to your Binder!</p>
+                <p class="mut" style="margin:2px 0 0;font-size:12.5px">All ${STATE.opened.length} cards added to your collection · Scroll horizontally to view →</p>
               </div>
               <div class="row" style="gap:8px;flex-wrap:wrap">
                 <button type="button" class="btn" id="tcg-rip-again">Open Another</button>
                 <button type="button" class="btn alt" id="tcg-pick-pack">Change Set</button>
               </div>
             </div>
-            <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(175px,1fr));gap:10px">
-              ${STATE.opened.map(x => cardHTML(x.card, { isNew: x.isNew, inspect: true })).join('')}
+            <div id="tcg-pull-strip" style="display:flex;gap:12px;overflow-x:auto;padding:6px 2px 12px;scroll-snap-type:x proximity;scrollbar-width:thin;-webkit-overflow-scrolling:touch">
+              ${STATE.opened.map(x => `<div style="flex:0 0 185px;scroll-snap-align:start">${cardHTML(x.card, { isNew: x.isNew, inspect: true })}</div>`).join('')}
             </div>
           </section>`;
       } else {
@@ -1985,6 +1985,15 @@
       STATE.opened = null;
       tcgPage();
     });
+    const pullStrip = root.querySelector('#tcg-pull-strip');
+    if (pullStrip) {
+      pullStrip.addEventListener('wheel', e => {
+        if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+          e.preventDefault();
+          pullStrip.scrollLeft += e.deltaY;
+        }
+      }, { passive: false });
+    }
     root.querySelector('#tcg-pick-pack')?.addEventListener('click', () => { STATE.opened = null; STATE.stagePack = null; tcgPage(); });
     root.querySelector('#tcg-go-battle')?.addEventListener('click', () => { STATE.tab = 'battle'; startBattle(); });
 
