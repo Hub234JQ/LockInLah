@@ -25412,7 +25412,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=246; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=247; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-18-v4.5';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -33771,11 +33771,6 @@ function settings(){VIEW='settings';RV=null;const g={look:appearance()+fabSettin
         <div class="chips">${[['gemini','Gemini (best)'],['openrouter','OpenRouter']].map(([v,l])=>`<button type="button" class="chip ${mAI===v?'on':''}" aria-pressed="${mAI===v}" data-a="mg-ai-pick" data-v="${v}">${l}</button>`).join('')}</div></div></section>`;
       g.ai=h;h='';
     }
-  if((!GATE||trackerUser())&&!(window.claude&&window.claude.use)){const hasK=Object.values(PROVS).some(v=>ls.get(v.key,''));
-      g.account+=`<div class="gap"></div><section class="zone"><h3 style="margin-bottom:6px">Backup and restore</h3>
-      <p class="mut" style="margin:0 0 10px">Download a copy of your projects, trackers and quiz progress. Restore a LockInLah backup to recover your saved work.</p>
-      ${hasK?'<label class="row" style="gap:8px;margin:0 0 10px"><input type="checkbox" id="bkkey"><span>Include AI keys</span></label>':''}
-      <div class="row"><button class="btn" data-a="backup">Download backup</button><button class="btn alt" data-a="bkimp">Restore backup</button></div><input type="file" id="bkfile" accept=".json,application/json" hidden><p class="mut" id="setmsg" style="margin:8px 0 0">${esc(SETMSG)}</p><p class="mut" style="margin:8px 0 0;font-size:13px">Restoring replaces matching projects and saved progress. On the live site, those changes can sync to your account.</p></section>`;}
   if(!(window.claude&&window.claude.use))g.account+=`<div class="gap"></div><section class="zone privacy-settings"><div><h3>Privacy</h3><p class="mut">How LockInLah handles your data.</p></div><button type="button" class="chip" data-a="privacy-policy" aria-haspopup="dialog">Privacy Policy</button></section>`;
   if(window.claude&&SAMPLE&&!SAMPLE.gemini)g.ai+=`<div class="gap"></div><section class="zone"><h3 style="margin-bottom:6px">AI</h3><p class="mut" style="margin:0">On claude.ai the AI features use Claude, so no key is needed.</p></section>`;
   g.ai+=chatHist; /* the old Quiz tab only held chat history, so it now lives in AI */
