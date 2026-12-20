@@ -248,11 +248,26 @@
         // found lyrics above never reaches this block.
         if (!best) {
           // Strip trailing qualifiers after - / : / ( to get a barer title.
-          const barerTitle = cleanTitle.split(/\s*[-:(（]/)[0].trim();
+          // Split on ASCII and full-width qualifier punctuation (- : ( （ 【 ~ ～).
+          const barerTitle = cleanTitle.split(/\s*[-:(（【~～]/)[0].trim();
+          // Strip featured-artist noise from the TITLE too (the existing code only
+          // cleans the artist). Many tracks are listed as "Song (feat. X)" / "Song ft X",
+          // and LRCLIB indexes the bare song title without the guest credit.
+          const titleNoFeat = cleanTitle.replace(/\s*(?:feat\.?|ft\.?|with|&|,|×|\bx\b)\s.*$/i, '').trim();
+          // The ORIGINAL title before cleanTitle stripped bracketed parts, collapsed to
+          // single spaces. Some official uploads are indexed with their full title.
+          const rawTitle = String(song.title || '').replace(/\s+/g, ' ').trim();
           const variants = [];
           if (barerTitle && barerTitle !== cleanTitle) {
             variants.push(`${barerTitle} ${primaryAr}`.trim());
             variants.push(barerTitle);
+          }
+          if (titleNoFeat && titleNoFeat !== cleanTitle && titleNoFeat !== barerTitle) {
+            variants.push(`${titleNoFeat} ${primaryAr}`.trim());
+            variants.push(titleNoFeat);
+          }
+          if (rawTitle && rawTitle !== cleanTitle) {
+            variants.push(`${rawTitle} ${primaryAr}`.trim());
           }
           // Artist + title swapped order (helps when LRCLIB indexes "Artist Title").
           variants.push(`${primaryAr} ${cleanTitle}`.trim());
