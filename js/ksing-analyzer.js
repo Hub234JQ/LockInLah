@@ -952,7 +952,7 @@
         <div class="project-strip" role="tablist" aria-label="Analytics sections" style="width:fit-content">
           <button type="button" class="chip${ANA_TAB === 'music' ? ' on' : ''}" role="tab" aria-selected="${ANA_TAB === 'music'}" data-ana-tab="music">Music</button>
           <button type="button" class="chip${ANA_TAB === 'video' ? ' on' : ''}" role="tab" aria-selected="${ANA_TAB === 'video'}" data-ana-tab="video">Video</button>
-          <button type="button" class="chip${ANA_TAB === 'health' ? ' on' : ''}" role="tab" aria-selected="${ANA_TAB === 'health'}" data-ana-tab="health">Site Health <span class="project-count" id="ana-health-badge" style="${errCnt ? 'background:#ef4444;color:#fff' : 'display:none'}">${errCnt}</span></button>
+          <button type="button" class="chip${ANA_TAB === 'health' ? ' on' : ''}" role="tab" aria-selected="${ANA_TAB === 'health'}" data-ana-tab="health">Site Health <span class="project-count" id="ana-health-badge" style="${errCnt ? 'background:#ef4444;color:#fff;border-radius:999px;padding:1px 6px;font-size:11px;line-height:1.25;font-weight:700;opacity:1' : 'display:none'}">${errCnt}</span></button>
         </div>
       </header>
       <div id="ana-body"></div>
