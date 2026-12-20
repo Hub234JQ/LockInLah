@@ -9061,10 +9061,12 @@ async function friendsLoad(){
   if(!signedUser()||FR.busy)return;FR.busy=true;
   const fs=SY.fs,me=SY.user.uid;
   try{
-    const [code,snap,inv]=await Promise.all([myFriendCode(),fs.getDocs(fs.collection(SY.db,'friends',me,'list')),
-      fs.getDocs(fs.query(fs.collection(SY.db,'chessGames'),fs.where('invite','==',me),fs.where('status','==','waiting'))).catch(()=>null)]);
+    const [code,snap,inv,tcgInv]=await Promise.all([myFriendCode(),fs.getDocs(fs.collection(SY.db,'friends',me,'list')),
+      fs.getDocs(fs.query(fs.collection(SY.db,'chessGames'),fs.where('invite','==',me),fs.where('status','==','waiting'))).catch(()=>null),
+      fs.getDocs(fs.query(fs.collection(SY.db,'tcgGames'),fs.where('invite','==',me),fs.where('status','==','waiting'))).catch(()=>null)]);
     FR.code=code;FR.rows=snap.docs.map(d=>({uid:d.id,...d.data()})).sort((a,b)=>String(a.name).localeCompare(String(b.name)));
     FR.invites=inv?inv.docs.map(d=>({id:d.id,...d.data()})).filter(g=>(g.expiresAt?.toMillis?.()||0)>Date.now()):[];
+    FR.tcgInvites=tcgInv?tcgInv.docs.map(d=>({id:d.id,...d.data()})).filter(g=>(g.expiresAt?.toMillis?.()||0)>Date.now()):[];
     if(FR.chat==='__first')FR.chat=FR.rows.length===1?FR.rows[0].uid:null;
     frLoadLast();
   }catch(e){FR.msg='Could not load friends ('+(e?.code||'error')+'). If this keeps happening, the Firestore rules may need publishing.';FR.rows=FR.rows||[]}
@@ -9103,13 +9105,14 @@ function friendsPage(){
   if(FR.rows==null&&!FR.busy)friendsLoad();
   const link=FR.code?siteURL()+'?friend='+FR.code:'';
   const av=n=>`<span class="adm-av">${esc(String(n||'?').trim().charAt(0).toUpperCase()||'?')}</span>`;
-  const inv=FR.invites.length?`<section class="zone fr-inv"><p class="lbl" style="margin:0 0 8px">♟️ Chess challenges</p><div class="adm-list">${FR.invites.map(g=>`<div class="adm-row">${av(g.wName)}<div class="adm-who"><b>${esc(g.wName||'A friend')}</b><span class="mut">challenged you to chess</span></div><div class="adm-act"><button class="btn" data-a="fr-accept" data-v="${esc(g.id)}">Play</button></div></div>`).join('')}</div></section><div class="gap"></div>`:'';
+  const inv=(FR.invites.length?`<section class="zone fr-inv"><p class="lbl" style="margin:0 0 8px">♟️ Chess challenges</p><div class="adm-list">${FR.invites.map(g=>`<div class="adm-row">${av(g.wName)}<div class="adm-who"><b>${esc(g.wName||'A friend')}</b><span class="mut">challenged you to chess</span></div><div class="adm-act"><button class="btn" data-a="fr-accept" data-v="${esc(g.id)}">Play</button></div></div>`).join('')}</div></section><div class="gap"></div>`:'')
+    +((FR.tcgInvites||[]).length?`<section class="zone fr-inv"><p class="lbl" style="margin:0 0 8px">🎴 Pokémon TCG challenges</p><div class="adm-list">${FR.tcgInvites.map(g=>`<div class="adm-row">${av(g.p1Name)}<div class="adm-who"><b>${esc(g.p1Name||'A friend')}</b><span class="mut">challenged you to a Pokémon TCG battle</span></div><div class="adm-act"><button class="btn" data-a="fr-tcg-accept" data-v="${esc(g.id)}">Battle</button></div></div>`).join('')}</div></section><div class="gap"></div>`:'');
   const since=r=>{const d=r.at?.toDate?.();return d?'Friends since '+d.toLocaleDateString([],{day:'numeric',month:'short',year:d.getFullYear()===new Date().getFullYear()?undefined:'numeric'}):'Friend'};
   /* chat with one friend */
   const chatFriend=FR.chat&&(FR.rows||[]).find(r=>r.uid===FR.chat);
   if(chatFriend){
     const n=chatFriend.name||'Friend';
-    app.innerHTML=`<div class="dashboard-head"><div class="row" style="align-items:center;gap:12px;flex-wrap:nowrap"><button class="backbtn" data-a="fr-chat-close" title="Back to Friends" aria-label="Back to Friends"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>${av(n)}<div><h2 class="fr-chat-name">${esc(n)}</h2><p class="mut" style="margin:0;font-size:13px">${esc(since(chatFriend))}</p></div></div>${FEAT.games?`<button class="chip" data-a="fr-challenge" data-uid="${esc(chatFriend.uid)}" data-name="${esc(n)}" title="Challenge ${esc(n)} to chess">${ic('pawn')} Challenge</button>`:''}</div>
+    app.innerHTML=`<div class="dashboard-head"><div class="row" style="align-items:center;gap:12px;flex-wrap:nowrap"><button class="backbtn" data-a="fr-chat-close" title="Back to Friends" aria-label="Back to Friends"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>${av(n)}<div><h2 class="fr-chat-name">${esc(n)}</h2><p class="mut" style="margin:0;font-size:13px">${esc(since(chatFriend))}</p></div></div>${FEAT.games?`<div class="row" style="gap:6px"><button class="chip" data-a="fr-challenge" data-uid="${esc(chatFriend.uid)}" data-name="${esc(n)}" title="Challenge ${esc(n)} to chess">${ic('pawn')} Chess</button><button class="chip" data-a="fr-tcg-challenge" data-uid="${esc(chatFriend.uid)}" data-name="${esc(n)}" title="Battle ${esc(n)} in Pokémon TCG">🎴 TCG</button></div>`:''}</div>
       <section class="zone fr-chat"><div id="fr-msgs" class="fr-msgs" role="log" aria-live="polite" aria-label="Messages with ${esc(n)}"><p class="mut fr-chat-empty">Loading messages…</p></div>
       <form id="fr-send" class="fr-send"><input id="fr-text" maxlength="1000" placeholder="Message ${esc(n)}" aria-label="Message ${esc(n)}" autocomplete="off"><button class="btn" type="submit" aria-label="Send">Send</button></form></section>`;
     document.getElementById('fr-send').addEventListener('submit',e=>{e.preventDefault();const input=document.getElementById('fr-text');frChatSend(input.value);input.value='';input.focus()});
@@ -9120,7 +9123,7 @@ function friendsPage(){
   if(FRCHAT.uid)frChatStop();
   const row=r=>{const n=r.name||'Friend',unread=FR.last?.[r.uid];
     if(FR.del===r.uid)return `<div class="fr-row fr-confirm" data-name="${esc(n.toLowerCase())}">${av(n)}<div class="adm-who"><b>Remove ${esc(n)}?</b><span class="mut">You can add them again with their code.</span></div><div class="adm-act"><button class="chip fr-danger" data-a="fr-remove-yes" data-uid="${esc(r.uid)}" data-name="${esc(n)}">Remove</button><button class="chip" data-a="fr-remove-no">Cancel</button></div></div>`;
-    return `<div class="fr-row${unread?' unread':''}" data-name="${esc(n.toLowerCase())}">${av(n)}<button class="fr-open" data-a="fr-chat" data-uid="${esc(r.uid)}"><b>${esc(n)}${unread?'<i class="fr-dot" aria-label="New message"></i>':''}</b><span class="mut">${unread?esc(String(unread).slice(0,70)):esc(since(r))}</span></button><div class="adm-act"><button class="${unread?'btn':'chip'} fr-chatbtn" data-a="fr-chat" data-uid="${esc(r.uid)}">${ic('chat')}<span>Chat</span></button><button class="chip fr-ico" data-a="fr-nudge" data-uid="${esc(r.uid)}" data-name="${esc(n)}" title="Send ${esc(n)} a playful study nudge" aria-label="Nudge ${esc(n)}">${ic('bell')}</button>${FEAT.games?`<button class="chip fr-ico" data-a="fr-challenge" data-uid="${esc(r.uid)}" data-name="${esc(n)}" title="Challenge ${esc(n)} to chess" aria-label="Challenge ${esc(n)} to chess">${ic('pawn')}</button>`:''}<button class="chip fr-ico fr-x" data-a="fr-remove" data-uid="${esc(r.uid)}" title="Remove friend" aria-label="Remove ${esc(n)}">✕</button></div></div>`};
+    return `<div class="fr-row${unread?' unread':''}" data-name="${esc(n.toLowerCase())}">${av(n)}<button class="fr-open" data-a="fr-chat" data-uid="${esc(r.uid)}"><b>${esc(n)}${unread?'<i class="fr-dot" aria-label="New message"></i>':''}</b><span class="mut">${unread?esc(String(unread).slice(0,70)):esc(since(r))}</span></button><div class="adm-act"><button class="${unread?'btn':'chip'} fr-chatbtn" data-a="fr-chat" data-uid="${esc(r.uid)}">${ic('chat')}<span>Chat</span></button><button class="chip fr-ico" data-a="fr-nudge" data-uid="${esc(r.uid)}" data-name="${esc(n)}" title="Send ${esc(n)} a playful study nudge" aria-label="Nudge ${esc(n)}">${ic('bell')}</button>${FEAT.games?`<button class="chip fr-ico" data-a="fr-challenge" data-uid="${esc(r.uid)}" data-name="${esc(n)}" title="Challenge ${esc(n)} to chess" aria-label="Challenge ${esc(n)} to chess">${ic('pawn')}</button><button class="chip fr-ico" data-a="fr-tcg-challenge" data-uid="${esc(r.uid)}" data-name="${esc(n)}" title="Battle ${esc(n)} in Pokémon TCG" aria-label="Battle ${esc(n)} in Pokémon TCG">🎴</button>`:''}<button class="chip fr-ico fr-x" data-a="fr-remove" data-uid="${esc(r.uid)}" title="Remove friend" aria-label="Remove ${esc(n)}">✕</button></div></div>`};
   const list=FR.rows==null?'<p class="mut" style="margin:0">Loading…</p>'
     :FR.rows.length?`<div class="fr-list">${FR.rows.map(row).join('')}</div><p class="mut fr-none" hidden style="margin:8px 0 0">No friend matches that name.</p>`
     :`<div class="fr-empty"><p style="font-size:34px;margin:0">👋</p><p style="margin:6px 0 4px"><b>No friends yet</b></p><p class="mut" style="margin:0">Share your invite link below. When they open it and sign in, you're friends.</p></div>`;
@@ -9198,6 +9201,8 @@ function friendsAction(a,b){
   if(a==='fr-nudge-mute'){ls.set('amlq-nudge-mute',!ls.get('amlq-nudge-mute',false));return friendsPage()}
   if(a==='fr-nudge')return frOpenNudgeModal(b.dataset.uid,b.dataset.name||'Friend');
   if(a==='fr-accept')return chOnlineJoin(b.dataset.v);
+  if(a==='fr-tcg-challenge')return typeof window.tcgOnlineCreate==='function'&&window.tcgOnlineCreate(b.dataset.uid,b.dataset.name);
+  if(a==='fr-tcg-accept')return typeof window.tcgOnlineJoin==='function'&&window.tcgOnlineJoin(b.dataset.v);
   if(a==='fr-chess-guest')return chGuestJoin();
 }
 /* online chess: chessGames/{id}; white creates, black joins (a friend, or anyone with the link) */
@@ -25691,7 +25696,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=285; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=286; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-21-v4.6';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -41793,6 +41798,12 @@ function openFolderOnboarding(userName=''){
 (function handleShareTarget(){
   try{
     const u=new URL(location.href),t=u.searchParams.get('share_title')||'',tx=u.searchParams.get('share_text')||'',l=u.searchParams.get('share_url')||'',pg=u.searchParams.get('page')||'';
+    const tcgRoom=u.searchParams.get('tcg')||'';
+    if(/^[a-z0-9]{10}$/.test(tcgRoom)){
+      u.searchParams.delete('tcg');
+      history.replaceState(null,'',u.pathname+u.search+u.hash);
+      setTimeout(()=>{if(typeof window.tcgOnlineJoin==='function')window.tcgOnlineJoin(tcgRoom)},900);
+    }
     if(pg==='mrt'){
       u.searchParams.delete('page');
       history.replaceState(null,'',u.pathname+u.search+u.hash);
@@ -41864,7 +41875,7 @@ if(!GATE)enterApp();
 <script src="./js/guitar-chords.js?v=4" defer></script>
 <script src="./js/chess-3d-view.js?v=5" defer></script>
 <script src="./js/lang-learn.js?v=2" defer></script>
-<script src="./js/poke-tcg.js?v=11" defer></script>
+<script src="./js/poke-tcg.js?v=12" defer></script>
 <script src="./js/chess-4d.js?v=3" defer></script>
 <script src="./js/analytics-media.js?v=8" defer></script>
 <script src="./js/ksing-analyzer.js?v=24" defer></script>

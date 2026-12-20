@@ -459,6 +459,56 @@ service cloud.firestore {
       allow delete: if signedIn() && request.auth.uid == resource.data.w;
     }
 
+    // Online Pocket TCG: tcgGames/{id}. Player 1 (non-anonymous account) creates; Player 2 joins (friend or guest with link).
+    match /tcgGames/{id} {
+      function signedIn() {
+        return request.auth != null;
+      }
+      function changed() {
+        return request.resource.data.diff(resource.data).affectedKeys();
+      }
+      function validTcgGame(d) {
+        return d.keys().hasOnly(['p1', 'p2', 'p1Name', 'p2Name', 'invite', 'turn', 'status', 'winner', 'log', 'state', 'moves', 'expiresAt'])
+          && d.keys().hasAll(['p1', 'p2', 'p1Name', 'p2Name', 'invite', 'turn', 'status', 'winner', 'log', 'state', 'moves', 'expiresAt'])
+          && d.p1 is string && d.p1.size() <= 128
+          && d.p2 is string && d.p2.size() <= 128
+          && d.p1Name is string && d.p1Name.size() <= 24
+          && d.p2Name is string && d.p2Name.size() <= 24
+          && d.invite is string && d.invite.size() <= 64
+          && d.turn in ['p1', 'p2']
+          && d.status in ['waiting', 'playing', 'done']
+          && d.winner in ['', 'p1', 'p2']
+          && d.log is string && d.log.size() <= 300
+          && d.state is string && d.state.size() <= 45000
+          && d.moves is int && d.moves >= 0
+          && d.expiresAt is timestamp;
+      }
+      allow get: if signedIn();
+      allow list: if signedIn() && resource.data.invite == request.auth.uid;
+      allow create: if signedIn() && request.auth.token.firebase.sign_in_provider != 'anonymous'
+        && id.matches('^[a-z0-9]{10}$')
+        && validTcgGame(request.resource.data)
+        && request.resource.data.p1 == request.auth.uid && request.resource.data.p2 == ''
+        && request.resource.data.status == 'waiting' && request.resource.data.moves == 0
+        && request.resource.data.turn == 'p1' && request.resource.data.winner == ''
+        && request.resource.data.p2Name == ''
+        && request.resource.data.expiresAt <= request.time + duration.value(2, 'd');
+      allow update: if signedIn() && request.time < resource.data.expiresAt
+        && validTcgGame(request.resource.data) && (
+        // join as p2
+        (resource.data.p2 == '' && resource.data.status == 'waiting' && request.auth.uid != resource.data.p1
+          && (resource.data.invite == '' || resource.data.invite == request.auth.uid)
+          && request.resource.data.p2 == request.auth.uid && request.resource.data.status == 'playing'
+          && changed().hasOnly(['p2', 'p2Name', 'status', 'state', 'log']))
+        // play a turn or finish
+        || ((request.auth.uid == resource.data.p1 || request.auth.uid == resource.data.p2)
+          && resource.data.status == 'playing'
+          && request.resource.data.moves == resource.data.moves + 1
+          && request.resource.data.status in ['playing', 'done']
+          && changed().hasOnly(['turn', 'status', 'winner', 'log', 'state', 'moves'])));
+      allow delete: if signedIn() && (request.auth.uid == resource.data.p1 || request.auth.uid == resource.data.p2);
+    }
+
     // Tracker view-only links: anyone with the 12-character id can read one (no account needed); nobody can list them.
     // Only the Google account that made it can write or delete it.
     match /sharedTrackers/{id} {
