@@ -3736,6 +3736,21 @@ body.from-sidebar .backbtn:not([data-rev]){display:none!important}
 .sd-grid button:active,.mn-grid button:active,.bd-pad button:active{transform:scale(.92)}
 .sd-grid button.bad{animation:puzShake .26s ease}
 .mn-grid button.open{animation:puzPop .18s ease-out}
+
+.ggg-analytics{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);align-items:start;gap:12px}
+.ggg-card{display:grid;gap:12px;padding:16px;min-width:0}
+.ggg-card h3,.ggg-card p,.ggg-card ul{margin:0}
+.ggg-card p:empty,.ggg-card ul:empty,.ggg-card #ggg-preview:empty{display:none}
+.ggg-card form{display:flex;align-items:stretch;flex-wrap:wrap;gap:8px}
+.ggg-card input{min-width:0;flex:1 1 180px;font-size:16px}
+.ggg-card :is(input,select,.btn,.chip){min-height:44px}
+.ggg-card ul{display:grid;gap:8px;list-style:none;padding:0}
+.ggg-card li{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:10px;align-items:center;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.ggg-card li a{grid-column:1;overflow-wrap:anywhere}
+.ggg-card li small{grid-column:1}
+.ggg-card li button{grid-column:2;grid-row:1/span 2}
+.ggg-card iframe{display:block;width:100%;aspect-ratio:16/9;border:0;border-radius:10px;background:#000}
+@media(max-width:760px){.ggg-analytics{grid-template-columns:minmax(0,1fr)}}
 </style>
 <link rel="stylesheet" href="./css/privacy.css">
 </head>
@@ -36666,8 +36681,17 @@ function currentTrailKey(){
   return VIEW;
 }
 window.getDailyQuizModules=()=>{try{return ovAllProjects().filter(p=>Array.isArray(p.qs)&&p.qs.length>0).map(p=>({id:p.id,name:p.name,labs:p.labs||[],qs:p.qs||[]}))}catch{return []}};
+window.initMediaAnalytics=()=>{
+  if(!window.createMediaAnalytics)return null;
+  return window.mediaAnalytics??=window.createMediaAnalytics({
+    session:()=>SY,isOpen:()=>VIEW==='analytics',AW_EPORNER,AW_HENTAICITY_HOME,MG_OTHER_KISU,
+    awBrowserResponse,awSiteUrl,awReadBrowserPage,awHostedConfig,awHostedRequest,
+    awParsePage,awHentaiCityItems,mgOtherModule,awReadLimited,awOfficialEmbed,awWebUrl,readVideoMetadata
+  });
+};
 window.setAppView=v=>{VIEW=v};
 function updateAppView(){
+  if(VIEW!=='analytics')window.mediaAnalytics?.stop();
   const curKey=currentTrailKey();
   if(curKey&&curKey!==PAGE_CUR){
     if(LAST_NAV_VIA_SIDEBAR){document.body.classList.add('from-sidebar');LAST_NAV_VIA_SIDEBAR=false}
@@ -38213,7 +38237,7 @@ else if(action==='helper-copy-cmd'){navigator.clipboard?.writeText(`"${MUSIC_HEL
   }
   else if(a==='adm-media'){
     const uid=b.dataset.uid;if(!ISADMIN||!uid)return;const on=!ADM.viewers?.has(uid);const {fs,db}=SY;
-    (async()=>{try{const ref=fs.doc(db,'mediaViewers',uid);if(on)await fs.setDoc(ref,{by:SY.user.uid});else await fs.deleteDoc(ref);ADM.viewers=ADM.viewers||new Set();on?ADM.viewers.add(uid):ADM.viewers.delete(uid);ADM.msg=on?'Manga & Anime turned on for this user.':'Manga & Anime turned off for this user.'}catch(e){ADM.msg='Could not change access: '+(e.code||e.message)}adminPage()})();
+    (async()=>{try{const ref=fs.doc(db,'mediaViewers',uid);if(on)await fs.setDoc(ref,{by:SY.user.uid});else await fs.deleteDoc(ref);ADM.viewers=ADM.viewers||new Set();on?ADM.viewers.add(uid):ADM.viewers.delete(uid);ADM.msg=on?'Media access turned on for this user.':'Media access turned off for this user.'}catch(e){ADM.msg='Could not change access: '+(e.code||e.message)}adminPage()})();
   }
   else if(a==='adm-set'){const on=b.dataset.v==='1',name=b.closest('.adm-row')?.querySelector('b')?.textContent||'this user';showModal(on?'Make admin?':'Remove admin?',on?esc(name)+' will be able to see every user and change admins.':esc(name)+' will become a normal user.',on?'Make admin':'Remove admin',()=>adminSet(b.dataset.uid,on),!on)}
   else if(a==='sync-delete'){if(!delOk())return;showModal('Delete your account?','All your projects, answers, settings and leaderboard score on this site will be deleted from the cloud and this device. <b>This can’t be undone.</b> Google will ask you to confirm.','Delete forever',()=>syncDeleteAccount(),true)}
@@ -38670,6 +38694,13 @@ function clearAppRegistrationWatch(){
   AUTH_SCREEN.unsub=null;
 }
 function handleGoogleSession(user){
+  if(SY.user?.uid!==user?.uid&&window.mediaAnalytics){
+    window.mediaAnalytics.stop();
+    if(VIEW==='analytics'){
+      document.querySelector('[data-ana-tab="ggg"]')?.remove();
+      document.querySelector('.ggg-analytics')?.remove();
+    }
+  }
   if(awHostSync&&awHostSync.owner!==user?.uid)awStopHostedSync();
   if(awFavoriteSync&&awFavoriteSync.owner!==user?.uid)awStopFavoriteSync();
   if(watchSavedSync&&watchSavedSync.owner!==user?.uid)stopWatchSavedSync();
@@ -38754,6 +38785,7 @@ function activateAppRegistration(user,data){
     });
   }
   autoJoinLiveInvite();
+  if(VIEW==='analytics')window.analyticsPage?.();
   if(VIEW==='settings')settings();
   checkTimelineReminders();
 }
@@ -39260,7 +39292,7 @@ function adminPage(){
       <div class="adm-who">${email?`<span class="mut">${esc(email)}</span>`:''}<span class="mut adm-seen">${on?'<span class="adm-on">Online now</span>':'Last seen '+esc(when(r.lastSeen))}</span>
         ${isA?`<span><span class="tag">${self&&accountRole()==='superadmin'?'Super admin':'Admin'}</span></span>`:''}</div>
       ${self?'':`<div class="adm-act"><button class="chip" data-a="adm-set" data-uid="${esc(r.uid)}" data-v="${isA?0:1}">${isA?'Remove admin':'Make admin'}</button>
-        ${isA?'':`<button class="chip${ADM.viewers?.has(r.uid)?' on':''}" data-a="adm-media" data-uid="${esc(r.uid)}" aria-pressed="${!!ADM.viewers?.has(r.uid)}">${ADM.viewers?.has(r.uid)?'✓ Manga & Anime':'Allow Manga & Anime'}</button>`}
+        ${isA?'':`<button class="chip${ADM.viewers?.has(r.uid)?' on':''}" data-a="adm-media" data-uid="${esc(r.uid)}" aria-pressed="${!!ADM.viewers?.has(r.uid)}">${ADM.viewers?.has(r.uid)?'✓ Media access':'Allow media access'}</button>`}
         ${tab==='users'?`<button class="adm-delete" data-a="adm-registration" data-uid="${esc(r.uid)}">Remove registration</button>`:''}</div>`}
     </article>`;
   };
@@ -41578,7 +41610,8 @@ if(!GATE)enterApp();
 <script src="./js/lang-learn.js?v=2" defer></script>
 <script src="./js/poke-tcg.js?v=8" defer></script>
 <script src="./js/chess-4d.js?v=3" defer></script>
-<script src="./js/ksing-analyzer.js?v=17" defer></script>
+<script src="./js/analytics-media.js?v=1" defer></script>
+<script src="./js/ksing-analyzer.js?v=18" defer></script>
 <script src="./js/video-analyzer.js?v=9" defer></script>
 <script src="./js/daily-quiz.js?v=1" defer></script>
 <script src="./js/site-debug.js?v=1" defer></script>

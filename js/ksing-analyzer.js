@@ -939,6 +939,11 @@
     if (typeof setAppView === 'function') setAppView('analytics'); else if (typeof VIEW !== 'undefined') VIEW = 'analytics';
     const root = document.getElementById('app');
     if (!root) return;
+    const media = window.initMediaAnalytics?.();
+    media?.watch(() => analyticsPage());
+    const showMedia = media?.allowed();
+    if (ANA_TAB === 'ggg' && !showMedia) ANA_TAB = 'music';
+    media?.closePanel();
     const errCnt = typeof window.siteDebugErrorCount === 'function' ? window.siteDebugErrorCount() : 0;
     root.innerHTML = `<div class="gm-page" style="max-width:1020px;margin:0 auto;display:grid;gap:14px">
       <header class="dashboard-head gm-head" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
@@ -952,6 +957,7 @@
         <div class="project-strip" role="tablist" aria-label="Analytics sections" style="width:fit-content">
           <button type="button" class="chip${ANA_TAB === 'music' ? ' on' : ''}" role="tab" aria-selected="${ANA_TAB === 'music'}" data-ana-tab="music">Music</button>
           <button type="button" class="chip${ANA_TAB === 'video' ? ' on' : ''}" role="tab" aria-selected="${ANA_TAB === 'video'}" data-ana-tab="video">Video</button>
+          ${showMedia ? `<button type="button" class="chip${ANA_TAB === 'ggg' ? ' on' : ''}" role="tab" aria-selected="${ANA_TAB === 'ggg'}" data-ana-tab="ggg">GGG</button>` : ''}
           <button type="button" class="chip${ANA_TAB === 'health' ? ' on' : ''}" role="tab" aria-selected="${ANA_TAB === 'health'}" data-ana-tab="health">Site Health <span class="project-count" id="ana-health-badge" style="${errCnt ? 'background:#ef4444;color:#fff;border-radius:999px;padding:1px 6px;font-size:11px;line-height:1.25;font-weight:700;opacity:1' : 'display:none'}">${errCnt}</span></button>
         </div>
       </header>
@@ -959,8 +965,11 @@
     </div>`;
 
     root.querySelectorAll('[data-ana-tab]').forEach(b => b.addEventListener('click', () => {
-      ANA_TAB = b.dataset.anaTab;
+      const tab = b.dataset.anaTab;
+      if (tab === 'ggg' && !media?.allowed()) return;
+      ANA_TAB = tab;
       analyticsPage();
+      root.querySelector('[data-ana-tab][aria-selected="true"]')?.focus({preventScroll: true});
     }));
 
     const body = document.getElementById('ana-body');
@@ -969,6 +978,8 @@
     } else if (ANA_TAB === 'video') {
       if (typeof window.videoAnalyzerMount === 'function') window.videoAnalyzerMount(body);
       else body.innerHTML = `<section class="card" style="padding:20px;text-align:center"><p class="mut" style="margin:0">Loading Video Scanner…</p></section>`;
+    } else if (ANA_TAB === 'ggg') {
+      media.mount(body);
     } else if (ANA_TAB === 'health') {
       if (typeof window.siteDebugMount === 'function') window.siteDebugMount(body);
       else body.innerHTML = `<section class="card" style="padding:20px;text-align:center"><p class="mut" style="margin:0">Loading Site Health diagnostics…</p></section>`;
