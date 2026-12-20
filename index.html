@@ -28577,7 +28577,7 @@ function overviewPage(){
     </button>
   </div>`;
   const timelineView=combined&&ls.get('amlq-ov-class-week',false)?'week':OV.view;
-  app.innerHTML=`<div class="dashboard-head ov-head-row"><div class="ov-title-wrap"><button type="button" class="btn alt ov-hico" data-a="projects" title="Manage projects" aria-label="Manage projects">${ic('folder')}</button><div class="ov-title-col"><h2 id="ov-head"><span>${OV.allProjs?'All Projects':esc(PNAME)}</span>${EMPTY||OV.allProjs?'':'<button class="ov-ren" data-a="ov-rename" title="Rename project" aria-label="Rename project">✏️</button>'}</h2><p class="mut">${OV.allProjs?`${allP.length} projects`:'Project overview'}</p></div></div><div class="row">${ntBtn}<button class="btn alt ov-hico" data-a="timetable-open" title="Timetable" aria-label="Timetable">${ic('calendar')}</button><button class="btn alt ov-hico" data-a="obs-open" title="Obsidian notes" aria-label="Obsidian notes">${ic('obsidian')}</button></div></div>
+  app.innerHTML=`<div class="dashboard-head ov-head-row"><div class="ov-title-wrap"><button type="button" class="btn alt ov-hico" data-a="projects" title="Manage projects" aria-label="Manage projects">${ic('folder')}</button><div class="ov-title-col"><h2 id="ov-head"><span>${OV.allProjs?'All Projects':esc(PNAME)}</span>${EMPTY||OV.allProjs?'':'<button class="ov-ren" data-a="ov-rename" title="Rename project" aria-label="Rename project">✏️</button>'}</h2><p class="mut">${OV.allProjs?`${allP.length} projects`:'Project overview'}</p></div></div><div class="row"><button type="button" class="chip" id="ov-link-folders" data-a="open-onboard" hidden style="min-height:40px;height:40px;padding:0 12px;border-radius:10px;gap:6px;font-size:13px;white-space:nowrap" title="Link your local folders">${ic('folder')}<span>Link folders</span></button>${ntBtn}<button class="btn alt ov-hico" data-a="timetable-open" title="Timetable" aria-label="Timetable">${ic('calendar')}</button><button class="btn alt ov-hico" data-a="obs-open" title="Obsidian notes" aria-label="Obsidian notes">${ic('obsidian')}</button></div></div>
   ${switcherHTML}
   <form class="zone ov-note-quick" id="ov-note-quick" aria-label="Quick note"><input id="ov-note-title" type="text" maxlength="160" aria-label="Note title" placeholder="Quick note…"><button type="submit" class="btn">${ic('plus')} Add</button><button type="button" class="chip" data-a="notes-open">Notes</button><p class="mut" id="ov-note-status" role="status"></p></form>
   ${sum3HTML}
@@ -28591,7 +28591,7 @@ function overviewPage(){
   const quickNote=app.querySelector('#ov-note-quick');
   quickNote.onsubmit=ev=>{ev.preventDefault();ntOpenEditModal(null,quickNote.querySelector('input').value.trim())};
   showSelectedProject(app.querySelector('.ov-sw-bar'));
-  OV.msg='';ovHint();ovUpdateImport();if(timelineView==='sem'&&OV.mode==='weeks')ovCenterNowWeek();if(timelineView==='week')ovCenterTodayClass();
+  OV.msg='';ovHint();ovUpdateImport();if(typeof ovSyncLinkFoldersBtn==='function')void ovSyncLinkFoldersBtn();if(timelineView==='sem'&&OV.mode==='weeks')ovCenterNowWeek();if(timelineView==='week')ovCenterTodayClass();
 }
 app.addEventListener('keydown',e=>{if((VIEW==='overview'||VIEW==='timetable')&&e.key==='Enter'&&(e.target.id==='ov-title'||e.target.id==='ov-date')){e.preventDefault();ovSaveForm(VIEW==='timetable')}});
 /* Linked Markdown files and their browser copies are scoped to the current account. */
@@ -41656,6 +41656,15 @@ function frOpenNudgeModal(uid,name){
     }catch(e){FR.msg='Could not send nudge ('+(e?.code||'error')+').';friendsPage()}
   });
 }
+async function ovSyncLinkFoldersBtn(){
+  const btn=document.getElementById('ov-link-folders');
+  if(!btn)return;
+  if(typeof window.showDirectoryPicker!=='function'){btn.hidden=true;return}
+  const getH=async k=>typeof lfGetHandle==='function'?await lfGetHandle(k).catch(()=>null):null;
+  const [fH,pH,tH]=await Promise.all([getH('files-root'),getH('projects-root'),getH('timetable-dir')]);
+  const hasAny=!!(FX.src?.kind==='handle'||LF.projDir||LF.ttDir||fH||pH||tH);
+  btn.hidden=hasAny;
+}
 function openFolderOnboarding(userName=''){
   document.getElementById('ob-onboard-bd')?.remove();
   const can=typeof window.showDirectoryPicker==='function';
@@ -41708,7 +41717,7 @@ function openFolderOnboarding(userName=''){
       :`<p class="mut" style="margin:0 0 14px;font-size:13.5px">Link your study or Obsidian folders on your laptop anytime — your synced Markdown notes, timetables, and pinned files will automatically show up here on mobile.</p>
       <div class="row" style="justify-content:flex-end"><button type="button" class="btn" id="ob-done">Get started</button></div>`}
     </div>`;
-    const finish=()=>{ls.set('amlq-onboard-done',true);bd.remove()};
+    const finish=()=>{ls.set('amlq-onboard-done',true);bd.remove();void ovSyncLinkFoldersBtn()};
     bd.querySelector('#ob-x').onclick=finish;
     bd.querySelector('#ob-skip')?.addEventListener('click',finish);
     bd.querySelector('#ob-done').onclick=finish;
@@ -41742,7 +41751,7 @@ function openFolderOnboarding(userName=''){
       draw();
     });
   };
-  bd.onclick=e=>{if(e.target===bd){ls.set('amlq-onboard-done',true);bd.remove()}};
+  bd.onclick=e=>{if(e.target===bd){ls.set('amlq-onboard-done',true);bd.remove();void ovSyncLinkFoldersBtn()}};
   document.body.append(bd);
   draw();
 }
