@@ -32929,10 +32929,20 @@ function placeFabMenu(){
   Object.assign(menu.style,{left:cx+'px',top:cy+'px',right:'auto',bottom:'auto'});
   const btns=[...menu.querySelectorAll('.fm-item')],n=btns.length;
   if(!n)return;
-  /* M shortcuts fit in a quarter circle that points away from the screen edges */
-  const M=Math.min(fabMainCount(),n),R=M>=5?134:120;
+  /* M shortcuts sit on an arc that points away from the nearest screen edges.
+     Near a corner the fan stays a tight quarter (items half-shown, clipped by the edge);
+     dragged out toward an edge midpoint or the centre, the fan opens wider into a fuller ring. */
+  const M=Math.min(fabMainCount(),n);
   const centerDeg=up?(right?-135:-45):(right?135:45);
-  const step=M>1?Math.min(30,104/(M-1)):30;
+  // How far the bubble is from the nearest corner, 0 (in a corner) .. 1 (mid-edge / centre)
+  const edgeX=Math.min(cx,innerWidth-cx),edgeY=Math.min(cy,innerHeight-cy);
+  const nearCorner=Math.min(edgeX,edgeY),farEdge=Math.max(edgeX,edgeY);
+  const openness=farEdge>0?Math.min(1,nearCorner/farEdge):0;
+  // Total fan: 90 degrees in a corner, up to 170 out in the open
+  const span=90+openness*80;
+  const step=M>1?span/(M-1):0;
+  // Radius grows with the fan so the circles stay evenly spaced (no gap, no overlap)
+  const R=Math.max(118,Math.round(26/(2*Math.sin((step*Math.PI/180)/2))||120));
   const lo=-Math.floor((M-1)/2),hi=lo+M-1,mid=(lo+hi)/2;
   const more=menu.querySelector('.fm-more');
   if(more){const end=Math.floor((M-1)/2)+n-M,atEnd=FAB_DIAL.idx===end;more.textContent=atEnd?'↺':'+'+(n-M);more.setAttribute('aria-label',atEnd?'Back to first shortcuts':'Show '+(n-M)+' more shortcuts');const a=centerDeg*Math.PI/180;more.style.transform=`translate(${Math.round(Math.cos(a)*68)}px,${Math.round(Math.sin(a)*68)}px)`}
@@ -41564,8 +41574,8 @@ if(!GATE)enterApp();
 <script src="./js/lang-learn.js?v=2" defer></script>
 <script src="./js/poke-tcg.js?v=8" defer></script>
 <script src="./js/chess-4d.js?v=3" defer></script>
-<script src="./js/ksing-analyzer.js?v=14" defer></script>
-<script src="./js/video-analyzer.js?v=7" defer></script>
+<script src="./js/ksing-analyzer.js?v=15" defer></script>
+<script src="./js/video-analyzer.js?v=8" defer></script>
 <script src="./js/daily-quiz.js?v=1" defer></script>
 <script src="./js/site-debug.js?v=1" defer></script>
 </body>

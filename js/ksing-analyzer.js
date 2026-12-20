@@ -160,23 +160,45 @@
     const cleanTitle = song.title.replace(/\s*[\(\[][^)\]]*[\)\]]/g, '').trim() || song.title;
     const primaryAr = song.artist.replace(/\s*(?:feat\.?|ft\.?|&|,|×|\bx\b).*$/i, '').trim() || song.artist;
 
-    let ytId = '', ytDur = 0, ytEmbedOk = false, ytErr = '', ytEmbedBlocked = false;
-    try {
-      const q = `${primaryAr} ${cleanTitle} official audio`;
-      const r = await fetch(`${proxy}/?yt=${encodeURIComponent(q)}`, { signal: AbortSignal.timeout(7000) });
-      const list = r.ok ? await r.json() : [];
-      if (Array.isArray(list)) {
-        const exp = norm(cleanTitle);
-        const matchHit = maxD => list.find(v => {
-          if (!/^[\w-]{11}$/.test(v?.id)) return false;
-          if (/\b(?:reaction|tutorial|lesson|1\s*hour|10\s*hours?|shorts?|podcast|extended|slowed|reverb|nightcore|loop)\b/i.test(v.title || '')) return false;
-          const vt = norm(v.title || '');
-          const d = parseLen(v.len);
-          return (vt.includes(exp) || exp.includes(vt)) && (!d || (d >= 55 && d <= maxD));
-        });
-        const hit = matchHit(420) || matchHit(900) || list.find(v => /^[\w-]{11}$/.test(v?.id));
-        if (hit) { ytId = hit.id; ytDur = parseLen(hit.len); }
+    let ytId = '', ytDur = 0, ytTitle = '', ytList = [], ytEmbedOk = false, ytErr = '', ytEmbedBlocked = false;
+    const isBadYtTitle = t => /\b(?:reaction|tutorial|lesson|1\s*hour|10\s*hours?|24\s*hours?|shorts?|teaser|preview|trailer|podcast|extended|slowed|reverb|nightcore|loop|sped\s*up)\b/i.test(t || '');
+    const pickYtFrom = (arr, targetDur = 0) => {
+      if (!Array.isArray(arr) || !arr.length) return null;
+      const exp = norm(cleanTitle);
+      const valid = arr.filter(v => /^[\w-]{11}$/.test(v?.id) && !isBadYtTitle(v.title));
+      const inRange = (v, minD, maxD) => { const d = parseLen(v.len); return !d || (d >= minD && d <= maxD); };
+      if (targetDur > 60) {
+        const exact = valid
+          .filter(v => { const d = parseLen(v.len); return d >= 75 && d <= 660 && Math.abs(d - targetDur) <= 15; })
+          .sort((a, b) => Math.abs(parseLen(a.len) - targetDur) - Math.abs(parseLen(b.len) - targetDur));
+        if (exact[0]) return exact[0];
       }
+      const matchHit = (minD, maxD) => valid.find(v => {
+        const vt = norm(v.title || '');
+        return (vt.includes(exp) || exp.includes(vt)) && inRange(v, minD, maxD);
+      });
+      return matchHit(75, 420) || matchHit(75, 660) || valid.find(v => inRange(v, 75, 600)) || valid.find(v => inRange(v, 45, 900)) || arr.find(v => /^[\w-]{11}$/.test(v?.id) && inRange(v, 60, 900)) || null;
+    };
+    try {
+      const q1 = `${primaryAr} ${cleanTitle} official audio`;
+      const r = await fetch(`${proxy}/?yt=${encodeURIComponent(q1)}`, { signal: AbortSignal.timeout(7000) });
+      let list = r.ok ? await r.json() : [];
+      if (!Array.isArray(list)) list = [];
+      let hit = pickYtFrom(list);
+      // Fallback YouTube query without "official audio" if first query missed or returned only Shorts/loops
+      if (!hit || (parseLen(hit.len) > 0 && (parseLen(hit.len) < 75 || parseLen(hit.len) > 660))) {
+        try {
+          const r2 = await fetch(`${proxy}/?yt=${encodeURIComponent(`${primaryAr} ${cleanTitle}`.trim())}`, { signal: AbortSignal.timeout(6500) });
+          const list2 = r2.ok ? await r2.json() : [];
+          if (Array.isArray(list2) && list2.length) {
+            list = [...list, ...list2];
+            const hit2 = pickYtFrom(list2);
+            if (hit2) hit = hit2;
+          }
+        } catch {}
+      }
+      ytList = list;
+      if (hit) { ytId = hit.id; ytDur = parseLen(hit.len); ytTitle = hit.title || ''; }
       if (ytId) {
         // Verify embeddable & live via CORS-enabled noembed (catches deleted/private/blocked videos without CORS failure!)
         try {
@@ -269,6 +291,15 @@
           if (rawTitle && rawTitle !== cleanTitle) {
             variants.push(`${rawTitle} ${primaryAr}`.trim());
           }
+          // Extract native Japanese/Korean/Chinese title from the YouTube video title (e.g. YOASOBI「夜に駆ける」 -> 夜に駆ける)
+          if (ytTitle) {
+            const quoted = [...ytTitle.matchAll(/[「『]([^」』]{2,50})[」』]/g)].map(m => m[1].trim());
+            for (const qt of quoted) {
+              const bareQt = qt.split(/\s*[-–—/|]\s*/)[0].trim();
+              if (qt) { variants.push(`${qt} ${primaryAr}`.trim()); variants.push(qt); }
+              if (bareQt && bareQt !== qt) { variants.push(`${bareQt} ${primaryAr}`.trim()); variants.push(bareQt); }
+            }
+          }
           // Artist + title swapped order (helps when LRCLIB indexes "Artist Title").
           variants.push(`${primaryAr} ${cleanTitle}`.trim());
           // De-duplicate against the two queries already tried.
@@ -286,6 +317,24 @@
         lrcType = best.syncedLyrics ? 'synced' : 'plain';
         lrcDur = Math.round(Number(best.duration) || 0);
         if (ytDur && lrcDur) delta = Math.abs(ytDur - lrcDur);
+        // If current YT video drifts > 22s from synced lyrics, check if ytList has a closer-duration video
+        if (lrcDur > 60 && (delta == null || delta > 22) && ytList.length > 1) {
+          const betterYt = pickYtFrom(ytList, lrcDur);
+          if (betterYt && betterYt.id !== ytId) {
+            try {
+              const oe2 = await fetch(`https://noembed.com/embed?url=${encodeURIComponent('https://www.youtube.com/watch?v=' + betterYt.id)}`, { signal: AbortSignal.timeout(4500) });
+              const oj2 = oe2.ok ? await oe2.json() : null;
+              if (oj2 && !oj2.error && oj2.title) {
+                ytId = betterYt.id;
+                ytDur = parseLen(betterYt.len);
+                ytEmbedOk = true;
+                ytEmbedBlocked = false;
+                ytErr = '';
+                delta = ytDur ? Math.abs(ytDur - lrcDur) : delta;
+              }
+            } catch {}
+          }
+        }
       } else {
         lrcErr = sawInstrumental ? 'Instrumental (no lyrics)' : 'No lyrics on LRCLIB';
       }
@@ -388,10 +437,83 @@
     setTimeout(() => URL.revokeObjectURL(a.href), 1500);
   }
 
+  function diagnoseForAI(x) {
+    if (x.status === 'ready') return { code: 'OK', file: '', fix: 'No action needed' };
+    const r = String(x.reason || '');
+    const dur = Number(x.ytDur) || 0;
+    const lrcD = Number(x.lrcDur) || 0;
+    if (/Instrumental/i.test(r)) {
+      return {
+        code: 'INSTRUMENTAL',
+        file: 'LockInLah/js/ksing-analyzer.js (probeSong)',
+        fix: 'Confirm if song is truly instrumental. If it has vocals, ensure pickFromArr() prefers vocal entries over instrumental=true on LRCLIB.'
+      };
+    }
+    if (!x.ytId && x.lrcType === 'none') {
+      return {
+        code: 'NO_YT_AND_NO_LYRICS',
+        file: 'LockInLah/js/ksing-analyzer.js (probeSong) + LockInLah/index.html (kkSearch)',
+        fix: `Both YouTube search and LRCLIB missed "${x.title}" by "${x.artist}". Clean special symbols/subtitles in query and test fallback query without "official audio".`
+      };
+    }
+    if (!x.ytId) {
+      return {
+        code: 'NO_YT_VIDEO',
+        file: 'LockInLah/js/ksing-analyzer.js (probeSong) + Cloudflare Worker /?yt=',
+        fix: `YouTube Worker returned no matching video for "${x.title}" by "${x.artist}". Relax title/artist normalization or retry query without "official audio".`
+      };
+    }
+    if (/Embed restricted/i.test(r)) {
+      return {
+        code: 'YT_EMBED_BLOCKED',
+        file: 'LockInLah/js/ksing-analyzer.js (probeSong) + LockInLah/index.html (kkPickTrack)',
+        fix: `YouTube ID ${x.ytId} blocks iframe embedding. Search alternate embeddable upload (Topic/Lyrics video) or rely on Open-on-YouTube fallback.`
+      };
+    }
+    if (x.lrcType === 'none') {
+      return {
+        code: 'NO_LYRICS_LRCLIB',
+        file: 'LockInLah/js/ksing-analyzer.js (probeSong) + LockInLah/index.html (kkFetchLyrics)',
+        fix: `LRCLIB returned no lyrics for "${x.title}" (${x.artist}). If romaji/English alias, map or extract native script title from YT video ${x.ytId}; if brand-new/indie track, add secondary lyrics fallback.`
+      };
+    }
+    if (x.lrcType === 'plain') {
+      return {
+        code: 'PLAIN_LYRICS_ONLY',
+        file: 'LockInLah/index.html (kkFetchLyrics)',
+        fix: `Only unsynced plain lyrics exist on LRCLIB for "${x.title}". Auto-distribute timestamps across YT duration (${dur}s) or query alternate synced entry.`
+      };
+    }
+    if (dur > 0 && (dur < 75 || dur > 660)) {
+      return {
+        code: 'YT_DURATION_OUTLIER',
+        file: 'LockInLah/js/ksing-analyzer.js (pickYtFrom)',
+        fix: `Wrong YouTube video picked (${x.ytId} is ${dur}s vs LRC ${lrcD}s — likely Short/teaser or loop). Filter out <75s / >660s videos and match duration ~${lrcD}s.`
+      };
+    }
+    if (x.delta != null && Number(x.delta) > 22) {
+      return {
+        code: 'TIMING_DRIFT',
+        file: 'LockInLah/js/ksing-analyzer.js (pickYtFrom) + LockInLah/index.html (kkFetchLyrics)',
+        fix: `YT video ${x.ytId} (${dur}s) differs from LRC (${lrcD}s) by ${x.delta}s (likely MV intro/outro). Prefer official audio/Topic video matching ~${lrcD}s.`
+      };
+    }
+    return {
+      code: 'OTHER_ISSUE',
+      file: 'LockInLah/js/ksing-analyzer.js (probeSong)',
+      fix: `Inspect probeSong() result for "${x.title}" (${r}).`
+    };
+  }
+
   function scanToCSV(items) {
     const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
-    const head = ['Title', 'Artist', 'Year', 'Category', 'Status', 'Reason', 'YouTube ID', 'YT Duration (s)', 'LRC Type', 'LRC Duration (s)', 'Delta (s)'];
-    const rows = items.map(x => [x.title, x.artist, x.year, x.cat, x.status, x.reason, x.ytId || '', x.ytDur || 0, x.lrcType || 'none', x.lrcDur || 0, x.delta ?? ''].map(q).join(','));
+    const order = { fail: 0, warn: 1, ready: 2 };
+    const sorted = [...items].sort((a, b) => (order[a.status] ?? 3) - (order[b.status] ?? 3));
+    const head = ['Status', 'Issue Code', 'Title', 'Artist', 'Year', 'Category', 'Reason', 'Target File', 'AI Fix Instruction', 'YouTube ID', 'YT Duration (s)', 'LRC Type', 'LRC Duration (s)', 'Delta (s)'];
+    const rows = sorted.map(x => {
+      const diag = diagnoseForAI(x);
+      return [x.status, diag.code, x.title, x.artist, x.year, x.cat, x.reason, diag.file, diag.fix, x.ytId || '', x.ytDur || 0, x.lrcType || 'none', x.lrcDur || 0, x.delta ?? ''].map(q).join(',');
+    });
     return [head.join(','), ...rows].join('\r\n');
   }
 

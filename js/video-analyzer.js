@@ -304,10 +304,46 @@
     rerender();
   }
 
+  function diagnoseVideoForAI(x) {
+    if (x.status === 'ready') return { code: 'OK', file: '', fix: 'No action needed' };
+    const r = String(x.reason || '');
+    if (/No video|not found/i.test(r)) {
+      return {
+        code: 'NO_VIDEO_FOUND',
+        file: 'LockInLah/js/video-analyzer.js (probeItem) + Cloudflare Worker /?yt=',
+        fix: `YouTube search returned no full episode for "${x.title}" (${x.source}). Broaden query keywords or verify the channel still hosts this title.`
+      };
+    }
+    if (/Embed|restricted/i.test(r) || !x.embedOk) {
+      return {
+        code: 'EMBED_RESTRICTED',
+        file: 'LockInLah/js/video-analyzer.js (probeItem) + LockInLah/index.html (watchPlayer)',
+        fix: `Video/URL (${x.url || x.title}) blocks iframe embedding or region-locks playback. Pick an alternate official channel upload or open externally.`
+      };
+    }
+    if (/Timeout|Unreachable|HTTP|CORS/i.test(r)) {
+      return {
+        code: 'SITE_OR_API_UNREACHABLE',
+        file: 'LockInLah/js/video-analyzer.js (probeItem) + Cloudflare Worker',
+        fix: `Source "${x.source}" (${x.url || ''}) failed reachability check (${r}). Verify domain status or route through Cloudflare Worker proxy.`
+      };
+    }
+    return {
+      code: 'VIDEO_PARTIAL_OR_ISSUE',
+      file: 'LockInLah/js/video-analyzer.js (probeItem)',
+      fix: `Inspect "${x.title}" (${x.source}): ${r}. Check duration parsing (parseLen) and embeddability.`
+    };
+  }
+
   function downloadCSV(name, items) {
     const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
-    const head = ['Title', 'Source/Channel', 'Type', 'Year', 'Status', 'Reason', 'Video/URL', 'Duration (s)', 'Embeddable'];
-    const rows = items.map(x => [x.title, x.source, x.type, x.year, x.status, x.reason, x.url || '', x.dur || 0, x.embedOk ? 'Yes' : 'No'].map(q).join(','));
+    const order = { fail: 0, warn: 1, ready: 2 };
+    const sorted = [...items].sort((a, b) => (order[a.status] ?? 3) - (order[b.status] ?? 3));
+    const head = ['Status', 'Issue Code', 'Title', 'Source/Channel', 'Type', 'Year', 'Reason', 'Target File', 'AI Fix Instruction', 'Video/URL', 'Duration (s)', 'Embeddable'];
+    const rows = sorted.map(x => {
+      const diag = diagnoseVideoForAI(x);
+      return [x.status, diag.code, x.title, x.source, x.type, x.year, x.reason, diag.file, diag.fix, x.url || '', x.dur || 0, x.embedOk ? 'Yes' : 'No'].map(q).join(',');
+    });
     const blob = new Blob([[head.join(','), ...rows].join('\r\n')], { type: 'text/csv;charset=utf-8' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
