@@ -30492,12 +30492,23 @@ async function fxShow(path,scroll=true){
     if(isMd&&FX.editMode!=='view'){
       const wc=rawText.trim()?rawText.trim().split(/\s+/).length:0;
       const tb=`<div class="fx-tb" id="fx-tb">
-        <button type="button" data-fmt="h2" title="Heading">H2</button>
-        <button type="button" data-fmt="bold" title="Bold"><b>B</b></button>
-        <button type="button" data-fmt="italic" title="Italic"><i>I</i></button>
+        <button type="button" data-fmt="h2" title="Heading 2">H2</button>
+        <button type="button" data-fmt="h3" title="Heading 3">H3</button>
+        <span class="fx-tb-sep" aria-hidden="true"></span>
+        <button type="button" data-fmt="bold" title="Bold (Ctrl+B)"><b>B</b></button>
+        <button type="button" data-fmt="italic" title="Italic (Ctrl+I)"><i>I</i></button>
+        <button type="button" data-fmt="strike" title="Strikethrough"><s>S</s></button>
+        <button type="button" data-fmt="highlight" title="Highlight"><mark style="padding:0 2px">H</mark></button>
+        <span class="fx-tb-sep" aria-hidden="true"></span>
+        <button type="button" data-fmt="bullet" title="Bullet list">• —</button>
+        <button type="button" data-fmt="number" title="Numbered list">1.</button>
         <button type="button" data-fmt="task" title="Checklist">☑</button>
-        <button type="button" data-fmt="code" title="Code">&lt;/&gt;</button>
+        <span class="fx-tb-sep" aria-hidden="true"></span>
+        <button type="button" data-fmt="code" title="Inline code">&lt;/&gt;</button>
+        <button type="button" data-fmt="codeblock" title="Code block">{ }</button>
         <button type="button" data-fmt="quote" title="Quote">❝</button>
+        <button type="button" data-fmt="table" title="Insert table">▦</button>
+        <button type="button" data-fmt="hr" title="Divider line">―</button>
         <button type="button" data-fmt="link" title="Wiki link">[[ ]]</button>
         <span class="fx-tb-stat" id="fx-stat">${wc} words · ${rawText.length} chars</span>
       </div>`;
@@ -30670,19 +30681,42 @@ async function fxShow(path,scroll=true){
     };
     ta.addEventListener('input',updateDirty);
     ta.addEventListener('keydown',ev=>{
-      if(ev.key==='Tab'){ev.preventDefault();const s=ta.selectionStart,e=ta.selectionEnd;ta.value=ta.value.slice(0,s)+'  '+ta.value.slice(e);ta.selectionStart=ta.selectionEnd=s+2;updateDirty()}
+      if(ev.key==='Tab'){ev.preventDefault();const s=ta.selectionStart,e=ta.selectionEnd;ta.value=ta.value.slice(0,s)+'  '+ta.value.slice(e);ta.selectionStart=ta.selectionEnd=s+2;updateDirty();return}
+      // Ctrl/Cmd+B bold, Ctrl/Cmd+I italic — like Obsidian
+      if((ev.ctrlKey||ev.metaKey)&&!ev.altKey&&['b','i'].includes(ev.key.toLowerCase())){
+        ev.preventDefault();
+        const s=ta.selectionStart,e=ta.selectionEnd,sel=ta.value.slice(s,e)||(ev.key.toLowerCase()==='b'?'bold text':'italic');
+        const m=ev.key.toLowerCase()==='b'?'**':'*';
+        ta.value=ta.value.slice(0,s)+m+sel+m+ta.value.slice(e);ta.selectionStart=s+m.length;ta.selectionEnd=s+m.length+sel.length;updateDirty();
+      }
     });
     document.getElementById('fx-tb')?.addEventListener('click',ev=>{
       const b=ev.target.closest('[data-fmt]');if(!b)return;
       const s=ta.selectionStart,e=ta.selectionEnd,sel=ta.value.slice(s,e);
       const wrap=(a,z,ph)=>{const v=sel||ph;ta.value=ta.value.slice(0,s)+a+v+z+ta.value.slice(e);ta.focus();ta.selectionStart=s+a.length;ta.selectionEnd=s+a.length+v.length;updateDirty()};
+      // Add a prefix to the start of every selected line (for lists, quotes, headings)
+      const linePrefix=(mk,ph)=>{
+        const body=sel||ph;
+        const out=body.split('\n').map((ln,i)=>(typeof mk==='function'?mk(i):mk)+ln).join('\n');
+        ta.value=ta.value.slice(0,s)+out+ta.value.slice(e);ta.focus();ta.selectionStart=s;ta.selectionEnd=s+out.length;updateDirty();
+      };
+      // Insert a block of text on its own lines
+      const block=(txt)=>{const pad=(s>0&&ta.value[s-1]!=='\n')?'\n':'';ta.value=ta.value.slice(0,s)+pad+txt+ta.value.slice(e);ta.focus();const p=s+pad.length;ta.selectionStart=p;ta.selectionEnd=p+txt.length;updateDirty()};
       const fmt=b.dataset.fmt;
-      if(fmt==='h2')wrap('## ','','Heading');
+      if(fmt==='h2')linePrefix('## ','Heading');
+      else if(fmt==='h3')linePrefix('### ','Heading');
       else if(fmt==='bold')wrap('**','**','bold text');
       else if(fmt==='italic')wrap('*','*','italic');
-      else if(fmt==='task')wrap('- [ ] ','','Task item');
+      else if(fmt==='strike')wrap('~~','~~','struck out');
+      else if(fmt==='highlight')wrap('==','==','highlight');
+      else if(fmt==='bullet')linePrefix('- ','List item');
+      else if(fmt==='number')linePrefix(i=>(i+1)+'. ','List item');
+      else if(fmt==='task')linePrefix('- [ ] ','Task item');
       else if(fmt==='code')wrap('`','`','code');
-      else if(fmt==='quote')wrap('> ','','Quote');
+      else if(fmt==='codeblock')block('```\n'+(sel||'code')+'\n```');
+      else if(fmt==='quote')linePrefix('> ','Quote');
+      else if(fmt==='table')block('| Column 1 | Column 2 |\n| --- | --- |\n| Cell | Cell |');
+      else if(fmt==='hr')block('---');
       else if(fmt==='link')wrap('[[',']]','Note name');
     });
   }
