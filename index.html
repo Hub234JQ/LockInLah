@@ -33725,6 +33725,24 @@ function musicFab(){
   }
   fab.hidden=VIEW==='gate'||UTILITY_MOBILE.matches;
   if(fab.hidden)closeMusic(false,true);
+  else restoreMusicFab();   // bring back the now-playing preview after a refresh
+}
+// After a page refresh the queue lives only in memory and is lost. Reload the saved
+// track list and last-played track in the background so the mini-player shows what
+// was playing (paused — browsers block auto-resume; one tap plays it again).
+let MUSIC_FAB_RESTORED=false;
+async function restoreMusicFab(){
+  if(MUSIC_FAB_RESTORED||music.loaded||music.busy)return;
+  if(!ls.get(MUSIC_LAST,null)&&!ls.get(MUSIC_POS_KEY,null))return;  // nothing was playing
+  MUSIC_FAB_RESTORED=true;
+  try{
+    music.tracks=await readMusic();
+    const savedPos=ls.get(MUSIC_POS_KEY,null);
+    const last=music.tracks.find(t=>t.id===ls.get(MUSIC_LAST,null))
+      ||(savedPos?.videoId&&music.tracks.find(t=>t.videoId===savedPos.videoId))
+      ||music.tracks[0];
+    if(last){music.loaded=true;setMusicTrack(last,false);updateMusicControls?.()}
+  }catch{}
 }
 async function openMusic(){
   const panel=musicPanel();MUSICOPEN=true;panel.hidden=false;applyMusicTransparency();
