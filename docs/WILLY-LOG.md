@@ -5,6 +5,56 @@ Each entry: date, what changed and why, files touched, the PR link, and how to v
 
 ---
 
+## 2026-12-21 (Asia/Singapore) — Mobile UI/UX polish (sheets, menu, profile)
+
+**What changed and why.** The owner asked, over a working session, to fix several
+mobile things that felt off. All shipped to `main` and live.
+
+1. **Phone folder menus (Project, Fun) → native-style bottom sheet.** The old
+   2-column grid left a lone item on an uneven last row. It is now a slide-up
+   sheet with a grab handle, swipe-down-to-close, and even list rows that never
+   look lopsided no matter how many pages a group has. Items are
+   **drag-to-reorder** (grab the handle; pointer events, so it works on iOS &
+   Android), and the order is saved per menu in `amlq-mfs-order:<page>`.
+   *Files:* `index.html` (`mobFolderOpen`, new `mfsWireDrag` / `mfsWireGrabClose`,
+   `.mfs-*` CSS). *Commit:* `a2dc090`.
+2. **Removed the accidental pull-down-to-search gesture.** Swiping down near the
+   top of a page was opening the "Jump to any page" palette by accident. The
+   touch gesture is gone; the palette still opens from the 🔍 button and Ctrl/Cmd+F.
+   *Files:* `index.html` (the `CMD_PULL` touch handlers). *Commit:* `88cddeb`.
+3. **Profile page cleaned up on phones.** The header no longer overlaps/crowds;
+   it flows avatar+coins → PROFILE → name → action buttons in a tidy row. Stat
+   cards show **2 per row** (1 on very small phones) instead of 3 squeezed
+   columns. *Files:* `index.html` (`.pf-*` mobile media queries). *Commit:* `2a9129a`.
+4. **Floating ✦ menu — smoother, SAO-inspired, and two layout fixes.**
+   - Shortcuts **bloom outward one-by-one** with a springy pop (staggered by
+     distance from centre), a soft glow on the active tool, and a gentle pulse
+     on the open button. Respects reduced-motion.
+   - **Even arc spacing** (the old fan had a visible gap); radius derived from
+     the angular step so neighbours stay evenly spaced.
+   - **Corner-aware fan:** tight ~90° quarter when the bubble is tucked in a
+     corner (items half-shown by the edge), opening to ~170° out in the open.
+   - **Cleaner highlight:** the heavy fuzzy double-halo on the active item is
+     now a single thin ring.
+   *Files:* `index.html` (`placeFabMenu`, `toggleFabMenu`, `FAB_OPENING`,
+   `.fm-*` / `#menufab` CSS). *Commits:* `1c1378f`…`ac59cc5`.
+
+**Why it is safe.** All changes are self-contained to the mobile nav sheet, the
+profile CSS, and the floating-menu code. No question bank, quiz flow, AI or
+Firebase code was touched. `APP_VER` bumped 4.5 → 4.6 with matching CHANGES
+entries so the in-app update popup fires.
+
+**How to verify.**
+1. Extract `<script>` and `node --check` — passes (done before each push).
+2. On a phone (or 390px width): tap **Project**/**Fun** → bottom sheet slides up,
+   drag a row by its ⠿ handle to reorder, swipe the grab bar down to close.
+3. Swipe down at the top of a page → it just scrolls (no palette).
+4. Open **Profile** → tidy header, 2 stat cards per row.
+5. Tap the **✦** button → shortcuts bloom out evenly; drag the bubble to a corner
+   (tight quarter) vs the open middle (wider fan).
+
+---
+
 ## 2026-12-21 (Asia/Singapore) — Wider LRCLIB title matching for K-Sing
 
 **What changed and why.**
@@ -47,7 +97,7 @@ duration-closest) exactly like today's results.
 **Files touched.** `js/ksing-analyzer.js` (the lyric-fallback block inside
 `probeSong()` only).
 
-**PR.** https://github.com/Hub234JQ/LockInLah/pull/new/willy/daily-log-and-improvement
+**Landed on `main`** directly (no separate PR). Commit on `origin/main`.
 
 **How to verify.**
 1. `node --check js/ksing-analyzer.js` — passes (syntax).
