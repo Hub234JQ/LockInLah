@@ -510,11 +510,26 @@
     const order = { fail: 0, warn: 1, ready: 2 };
     const sorted = [...items].sort((a, b) => (order[a.status] ?? 3) - (order[b.status] ?? 3));
     const head = ['Status', 'Issue Code', 'Title', 'Artist', 'Year', 'Category', 'Reason', 'Target File', 'AI Fix Instruction', 'YouTube ID', 'YT Duration (s)', 'LRC Type', 'LRC Duration (s)', 'Delta (s)'];
+    const fCnt = items.filter(x => x.status === 'fail').length;
+    const wCnt = items.filter(x => x.status === 'warn').length;
+    const rCnt = items.filter(x => x.status === 'ready').length;
+    const summaryRow = [
+      'SUMMARY',
+      'AI_INSTRUCTIONS',
+      `LockInLah K-Sing Scan (${items.length} songs)`,
+      `${fCnt} fail · ${wCnt} warn · ${rCnt} ready`,
+      new Date().toISOString().slice(0, 10),
+      'All',
+      'Zero-context AI handoff report',
+      'LockInLah/js/ksing-analyzer.js + LockInLah/index.html + LockInLah/sw.js',
+      'TASK FOR AI: Fix the fail and warn rows below using each row Target File and AI Fix Instruction. Do not break ready songs. After editing, run node --check on changed JS files, bump sw.js cache version, pull --rebase before pushing to main.',
+      '', '', '', '', ''
+    ].map(q).join(',');
     const rows = sorted.map(x => {
       const diag = diagnoseForAI(x);
       return [x.status, diag.code, x.title, x.artist, x.year, x.cat, x.reason, diag.file, diag.fix, x.ytId || '', x.ytDur || 0, x.lrcType || 'none', x.lrcDur || 0, x.delta ?? ''].map(q).join(',');
     });
-    return [head.join(','), ...rows].join('\r\n');
+    return [head.join(','), summaryRow, ...rows].join('\r\n');
   }
 
   const CHART_REGIONS = [

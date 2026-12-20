@@ -340,11 +340,26 @@
     const order = { fail: 0, warn: 1, ready: 2 };
     const sorted = [...items].sort((a, b) => (order[a.status] ?? 3) - (order[b.status] ?? 3));
     const head = ['Status', 'Issue Code', 'Title', 'Source/Channel', 'Type', 'Year', 'Reason', 'Target File', 'AI Fix Instruction', 'Video/URL', 'Duration (s)', 'Embeddable'];
+    const fCnt = items.filter(x => x.status === 'fail').length;
+    const wCnt = items.filter(x => x.status === 'warn').length;
+    const rCnt = items.filter(x => x.status === 'ready').length;
+    const summaryRow = [
+      'SUMMARY',
+      'AI_INSTRUCTIONS',
+      `LockInLah Video Scan (${items.length} items)`,
+      `${fCnt} fail · ${wCnt} warn · ${rCnt} ready`,
+      'All',
+      new Date().toISOString().slice(0, 10),
+      'Zero-context AI handoff report',
+      'LockInLah/js/video-analyzer.js + LockInLah/index.html + LockInLah/sw.js',
+      'TASK FOR AI: Fix the fail and warn rows below using each row Target File and AI Fix Instruction. Do not break playable/ready items. After editing, run node --check on changed JS files, bump sw.js cache version, pull --rebase before pushing to main.',
+      '', '', ''
+    ].map(q).join(',');
     const rows = sorted.map(x => {
       const diag = diagnoseVideoForAI(x);
       return [x.status, diag.code, x.title, x.source, x.type, x.year, x.reason, diag.file, diag.fix, x.url || '', x.dur || 0, x.embedOk ? 'Yes' : 'No'].map(q).join(',');
     });
-    const blob = new Blob([[head.join(','), ...rows].join('\r\n')], { type: 'text/csv;charset=utf-8' });
+    const blob = new Blob([[head.join(','), summaryRow, ...rows].join('\r\n')], { type: 'text/csv;charset=utf-8' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
     a.download = name;
