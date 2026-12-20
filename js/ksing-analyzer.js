@@ -969,11 +969,11 @@
             <p class="mut" style="margin:0;font-size:12.5px">Music &amp; Video scanners and live Site Health diagnostics</p>
           </div>
         </div>
-        <div class="project-strip" role="tablist" aria-label="Analytics sections" style="width:fit-content">
+        <div class="project-strip" role="tablist" aria-label="Analytics sections" style="width:fit-content;overflow:visible">
           <button type="button" class="chip${ANA_TAB === 'music' ? ' on' : ''}" role="tab" aria-selected="${ANA_TAB === 'music'}" data-ana-tab="music">Music</button>
           <button type="button" class="chip${ANA_TAB === 'video' ? ' on' : ''}" role="tab" aria-selected="${ANA_TAB === 'video'}" data-ana-tab="video">Video</button>
           ${showMedia ? `<button type="button" class="chip${ANA_TAB === 'ggg' ? ' on' : ''}" role="tab" aria-selected="${ANA_TAB === 'ggg'}" data-ana-tab="ggg">GGG</button>` : ''}
-          <button type="button" class="chip${ANA_TAB === 'health' ? ' on' : ''}" role="tab" aria-selected="${ANA_TAB === 'health'}" data-ana-tab="health">Site Health <span class="project-count" id="ana-health-badge" style="${errCnt ? 'background:#ef4444;color:#fff;border-radius:999px;padding:1px 6px;font-size:11px;line-height:1.25;font-weight:700;opacity:1' : 'display:none'}">${errCnt}</span></button>
+          <button type="button" class="chip${ANA_TAB === 'health' ? ' on' : ''}" role="tab" aria-selected="${ANA_TAB === 'health'}" data-ana-tab="health" style="position:relative;overflow:visible">Site Health<span id="ana-health-badge" style="${errCnt ? 'position:absolute;top:-7px;right:-6px;min-width:19px;height:19px;padding:0 5px;border-radius:999px;background:#f5a64b;color:#161018;font-size:11px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;line-height:1;box-shadow:0 2px 6px rgba(0,0,0,.35);pointer-events:none' : 'display:none'}">${errCnt}</span></button>
         </div>
       </header>
       <div id="ana-body"></div>

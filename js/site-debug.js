@@ -44,7 +44,7 @@
     const badge = document.getElementById('ana-health-badge');
     if (badge) {
       badge.textContent = String(LOGS.length);
-      badge.style.display = LOGS.length ? '' : 'none';
+      badge.style.display = LOGS.length ? 'inline-flex' : 'none';
     }
   }
 
@@ -260,20 +260,29 @@
   }
 
   function exportReport() {
+    const problems = STATE.checks.filter(c => c.status !== 'ok');
     const lines = [
       `# LockInLah Site Health & Debug Report`,
-      `Generated: ${new Date().toISOString()}`,
-      `URL: ${location.href}`,
-      `Viewport: ${STATE.env?.viewport || `${window.innerWidth}x${window.innerHeight}`}`,
+      `> **TASK FOR AI:** Inspect the FAIL/WARN checks and Runtime Errors below in the \`LockInLah\` repo, fix the root cause in code, verify with \`node --check\`, bump \`sw.js\` cache version, and \`git pull --rebase\` before pushing to \`main\`.`,
       ``,
-      `## Audit Checks (${STATE.checks.length})`,
-      ...STATE.checks.map(c => `- [${c.status.toUpperCase()}] (${c.group}) ${c.name}: ${c.detail}${c.fix ? ` | Fix: ${c.fix}` : ''}`),
+      `- **Generated:** ${new Date().toISOString()}`,
+      `- **URL:** ${location.href}`,
+      `- **Viewport:** ${STATE.env?.viewport || `${window.innerWidth}x${window.innerHeight}`}`,
+      `- **Summary:** ${problems.length} issue(s)/warning(s) · ${LOGS.length} runtime error(s) · ${STATE.storage?.totalKB || 0} KB storage used`,
+      ``,
+      `## Needs Attention (${problems.length})`,
+      ...(problems.length
+        ? problems.map(c => `- [${c.status.toUpperCase()}] (${c.group}) **${c.name}**: ${c.detail}${c.fix ? ` — Tip: ${c.fix}` : ''}`)
+        : ['- None — all audit checks passed.']),
       ``,
       `## Runtime Errors (${LOGS.length})`,
-      ...(LOGS.length ? LOGS.map(l => `- [${new Date(l.ts).toISOString()}] (${l.type} ×${l.count || 1}) ${l.msg}${l.src ? ` @ ${l.src}` : ''}`) : ['- None']),
+      ...(LOGS.length ? LOGS.map(l => `- [${new Date(l.ts).toISOString()}] (${l.type} ×${l.count || 1}) \`${l.msg}\`${l.src ? ` @ ${l.src}` : ''}${l.view ? ` (view: ${l.view})` : ''}`) : ['- None']),
+      ``,
+      `## All Checks (${STATE.checks.length})`,
+      ...STATE.checks.map(c => `- [${c.status.toUpperCase()}] (${c.group}) ${c.name}: ${c.detail}`),
       ``,
       `## Top localStorage Keys (${STATE.storage?.totalKB || 0} KB total)`,
-      ...(STATE.storage?.top || []).map(k => `- ${k.key}: ${(k.bytes / 1024).toFixed(1)} KB`)
+      ...(STATE.storage?.top || []).map(k => `- \`${k.key}\`: ${(k.bytes / 1024).toFixed(1)} KB`)
     ];
     const blob = new Blob([lines.join('\n')], { type: 'text/markdown;charset=utf-8' });
     const a = document.createElement('a');
@@ -287,11 +296,13 @@
   window.siteDebugMount = function siteDebugMount(el) {
     if (!el) return;
     const render = () => {
-      const okCnt = STATE.checks.filter(c => c.status === 'ok').length;
+      const okList = STATE.checks.filter(c => c.status === 'ok');
+      const issueList = STATE.checks.filter(c => c.status !== 'ok');
+      const okCnt = okList.length;
       const warnCnt = STATE.checks.filter(c => c.status === 'warn').length;
       const failCnt = STATE.checks.filter(c => c.status === 'fail').length;
       const score = STATE.checks.length ? Math.round(((okCnt + warnCnt * 0.5) / STATE.checks.length) * 100) : 100;
-      const healthLabel = failCnt > 0 ? 'Issues Found' : (warnCnt > 0 ? 'Minor Warnings' : 'All Systems Healthy');
+      const healthLabel = failCnt > 0 ? `${failCnt} issue${failCnt === 1 ? '' : 's'} to fix` : (warnCnt > 0 ? `${warnCnt} warning${warnCnt === 1 ? '' : 's'}` : 'All systems healthy');
       const healthColor = failCnt > 0 ? '#f87171' : (warnCnt > 0 ? '#fbbf24' : 'var(--ok)');
 
       const statusBadge = st => st === 'ok'
@@ -303,37 +314,29 @@
       el.innerHTML = `<div style="display:grid;gap:12px">
         <div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
           <div class="project-strip" role="tablist" aria-label="Debug views" style="width:fit-content">
-            <button type="button" class="chip${STATE.subTab === 'checks' ? ' on' : ''}" role="tab" aria-selected="${STATE.subTab === 'checks'}" data-sd-tab="checks">Checks <span class="project-count">${STATE.checks.length}</span></button>
+            <button type="button" class="chip${STATE.subTab === 'checks' ? ' on' : ''}" role="tab" aria-selected="${STATE.subTab === 'checks'}" data-sd-tab="checks">Overview</button>
             <button type="button" class="chip${STATE.subTab === 'errors' ? ' on' : ''}" role="tab" aria-selected="${STATE.subTab === 'errors'}" data-sd-tab="errors">Errors <span class="project-count">${LOGS.length}</span></button>
             <button type="button" class="chip${STATE.subTab === 'storage' ? ' on' : ''}" role="tab" aria-selected="${STATE.subTab === 'storage'}" data-sd-tab="storage">Storage</button>
           </div>
           <div class="row" style="gap:6px;align-items:center;flex-wrap:wrap">
-            <button type="button" class="btn" id="sd-run" style="min-height:34px;padding:4px 14px;font-size:12.5px"${STATE.running ? ' disabled' : ''}>${STATE.running ? 'Auditing…' : '▶ Run Audit'}</button>
-            <details class="xio"><summary class="chip ov-ic" title="More actions" aria-label="More actions" style="min-height:34px">⋯</summary><div class="pf-menu" role="menu">
-              <button role="menuitem" id="sd-export">Export Debug Report (.md)</button>
-              <button role="menuitem" id="sd-clear-logs"${LOGS.length ? '' : ' disabled'}>Clear Error Log (${LOGS.length})</button>
-              <button role="menuitem" id="sd-copy-cr">Copy @coderabbitai review</button>
-            </div></details>
+            <button type="button" class="btn" id="sd-run" style="min-height:34px;padding:4px 14px;font-size:12.5px"${STATE.running ? ' disabled' : ''}>${STATE.running ? 'Checking…' : '▶ Check Site'}</button>
+            <button type="button" class="btn alt" id="sd-export" style="min-height:34px;padding:4px 12px;font-size:12.5px">Export for AI</button>
+            ${LOGS.length ? `<button type="button" class="chip" id="sd-clear-logs" style="min-height:34px;padding:4px 10px;font-size:12px">Clear Errors</button>` : ''}
           </div>
         </div>
 
         ${STATE.notice ? `<div class="mut" style="font-size:12.5px;color:var(--ac)">${esc(STATE.notice)}</div>` : ''}
 
-        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px">
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px">
           <div class="card" style="padding:11px 13px;border-color:${healthColor}">
             <div class="mut" style="font-size:11px">Site Health</div>
             <div style="font-size:19px;font-weight:800;color:${healthColor}">${score}%</div>
             <div class="mut" style="font-size:11px">${healthLabel}</div>
           </div>
           <div class="card" style="padding:11px 13px">
-            <div class="mut" style="font-size:11px">✓ Passed</div>
-            <div style="font-size:19px;font-weight:800;color:var(--ok)">${okCnt}</div>
-            <div class="mut" style="font-size:11px">${warnCnt} warn · ${failCnt} fail</div>
-          </div>
-          <div class="card" style="padding:11px 13px">
             <div class="mut" style="font-size:11px">Runtime Errors</div>
-            <div style="font-size:19px;font-weight:800;color:${LOGS.length ? '#f87171' : 'var(--ink)'}">${LOGS.length}</div>
-            <div class="mut" style="font-size:11px">Since last clear</div>
+            <div style="font-size:19px;font-weight:800;color:${LOGS.length ? '#f87171' : 'var(--ok)'}">${LOGS.length}</div>
+            <div class="mut" style="font-size:11px">${LOGS.length ? 'Export for AI to fix' : '0 errors captured'}</div>
           </div>
           <div class="card" style="padding:11px 13px">
             <div class="mut" style="font-size:11px">Storage Used</div>
@@ -343,22 +346,42 @@
         </div>
 
         ${STATE.subTab === 'checks' ? `
-          <div style="display:grid;gap:7px">
-            ${STATE.checks.map(c => `<div class="card" style="padding:10px 12px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+          ${issueList.length ? `<div style="display:grid;gap:7px">
+            <div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+              <span style="font-size:12.5px;font-weight:700;color:#f87171">Needs Attention (${issueList.length})</span>
+              <span class="mut" style="font-size:11.5px">Click <b>Export for AI</b> above and drop the file to any AI to fix</span>
+            </div>
+            ${issueList.map(c => `<div class="card" style="padding:10px 12px;border-color:${c.status === 'fail' ? 'rgba(239,68,68,.45)' : 'rgba(251,191,36,.45)'};display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
               <div style="min-width:0;flex:1 1 220px">
                 <div style="font-size:13.5px;font-weight:700">${esc(c.name)} <span class="mut" style="font-weight:400;font-size:11.5px">· ${esc(c.group)}</span></div>
                 <div class="mut" style="font-size:12px;margin-top:2px">${esc(c.detail)}</div>
-                ${c.fix ? `<div style="font-size:11.5px;color:var(--ac);margin-top:3px">Tip: ${esc(c.fix)}</div>` : ''}
+                ${c.fix ? `<div style="font-size:11.5px;color:var(--ac);margin-top:3px">${esc(c.fix)}</div>` : ''}
               </div>
               <div>${statusBadge(c.status)}</div>
-            </div>`).join('') || '<div class="card" style="padding:16px;text-align:center"><span class="mut">Running diagnostics…</span></div>'}
-          </div>
-          <div class="card" style="padding:12px 14px;display:grid;gap:6px">
-            <div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-              <div style="font-size:13px;font-weight:700">CodeRabbit &amp; GitHub CI</div>
-              <a href="https://github.com/Hub234JQ/LockInLah/actions" target="_blank" rel="noopener noreferrer" class="chip" style="min-height:28px;padding:2px 10px;font-size:12px;text-decoration:none">Open GitHub Actions ↗</a>
+            </div>`).join('')}
+          </div>` : `<div class="card" style="padding:14px 16px;border-color:rgba(34,197,94,.4);display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+            <div><b style="color:var(--ok)">✓ Everything looks healthy</b><div class="mut" style="font-size:12px;margin-top:2px">All ${okCnt} site checks passed with 0 runtime errors. Nothing to export right now.</div></div>
+          </div>`}
+
+          ${okCnt ? `<details class="card" style="padding:10px 13px">
+            <summary style="cursor:pointer;font-size:13px;font-weight:600;color:var(--mut)">✓ ${okCnt} Passing Checks (click to view)</summary>
+            <div style="display:grid;gap:6px;margin-top:10px">
+              ${okList.map(c => `<div style="padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+                <div style="min-width:0;flex:1 1 200px">
+                  <div style="font-size:13px;font-weight:600">${esc(c.name)} <span class="mut" style="font-weight:400;font-size:11.5px">· ${esc(c.group)}</span></div>
+                  <div class="mut" style="font-size:11.5px">${esc(c.detail)}</div>
+                </div>
+                ${statusBadge(c.status)}
+              </div>`).join('')}
             </div>
-            <p class="mut" style="margin:0;font-size:12px;line-height:1.45">CodeRabbit is configured via <code>.coderabbit.yaml</code> (Assertive profile). Public repos with fewer than 10 stars require checking <b>Trigger review</b> or commenting <code>@coderabbitai review</code> on a PR.</p>
+          </details>` : ''}
+
+          <div class="card" style="padding:10px 13px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+            <div class="mut" style="font-size:12px"><b>CodeRabbit PR Review:</b> comment <code>@coderabbitai review</code> on any PR</div>
+            <div class="row" style="gap:6px;flex-wrap:wrap">
+              <button type="button" class="chip" id="sd-copy-cr" style="min-height:28px;padding:2px 10px;font-size:11.5px">Copy command</button>
+              <a href="https://github.com/Hub234JQ/LockInLah/actions" target="_blank" rel="noopener noreferrer" class="chip" style="min-height:28px;padding:2px 10px;font-size:11.5px;text-decoration:none">GitHub Actions ↗</a>
+            </div>
           </div>
         ` : STATE.subTab === 'errors' ? `
           <div style="display:grid;gap:7px">
@@ -402,6 +425,8 @@
       el.querySelector('#sd-clear-logs')?.addEventListener('click', () => {
         LOGS = [];
         saveLogs();
+        const badge = document.getElementById('ana-health-badge');
+        if (badge) { badge.textContent = '0'; badge.style.display = 'none'; }
         STATE.notice = 'Cleared runtime error log.';
         runAudit(render);
       });
