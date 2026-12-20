@@ -36935,19 +36935,8 @@ document.addEventListener('keydown',e=>{
     cmdOpen();
   }else if(e.key==='Escape'&&CMD.open){e.preventDefault();cmdClose()}
 });
-let CMD_PULL=null;
-document.addEventListener('touchstart',e=>{
-  if(!mobileNav.matches||CMD.open||VIEW==='gate'||signedOutVisitor()||(VIEW==='manga'&&MG.reader))return;
-  if(window.scrollY<=4&&e.touches.length===1)CMD_PULL={x:e.touches[0].clientX,y:e.touches[0].clientY};
-  else CMD_PULL=null;
-},{passive:true});
-document.addEventListener('touchmove',e=>{
-  if(!CMD_PULL||e.touches.length!==1)return;
-  const dy=e.touches[0].clientY-CMD_PULL.y,dx=Math.abs(e.touches[0].clientX-CMD_PULL.x);
-  if(dy>65&&dy>dx*1.6&&window.scrollY<=4){CMD_PULL=null;cmdOpen()}
-  else if(dy<-12||dx>50)CMD_PULL=null;
-},{passive:true});
-document.addEventListener('touchend',()=>{CMD_PULL=null},{passive:true});
+// Pull-down-to-open-search gesture removed (too easy to trigger by accident).
+// The command palette still opens from the search button and Ctrl/Cmd+K.
 function animateTabsAndPage(){
   ensureMobileBackGuard();
   if(VIEW!==LAST_VIEW_ANIM){
@@ -41541,8 +41530,9 @@ if(!GATE)enterApp();
 <script src="./js/lang-learn.js?v=2" defer></script>
 <script src="./js/poke-tcg.js?v=8" defer></script>
 <script src="./js/chess-4d.js?v=3" defer></script>
-<script src="./js/ksing-analyzer.js?v=13" defer></script>
-<script src="./js/video-analyzer.js?v=6" defer></script>
+<script src="./js/ksing-analyzer.js?v=14" defer></script>
+<script src="./js/video-analyzer.js?v=7" defer></script>
 <script src="./js/daily-quiz.js?v=1" defer></script>
+<script src="./js/site-debug.js?v=1" defer></script>
 </body>
 </html>
