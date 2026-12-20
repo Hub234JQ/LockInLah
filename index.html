@@ -3789,61 +3789,25 @@ body.from-sidebar .backbtn:not([data-rev]){display:none!important}
 .sd-grid button.bad{animation:puzShake .26s ease}
 .mn-grid button.open{animation:puzPop .18s ease-out}
 
-.ggg-analytics,.ggg-analytics [role=tabpanel]{display:grid;gap:12px;min-width:0}
+.ggg-analytics,#ggg-discover{display:grid;gap:12px;min-width:0}
 .ggg-analytics [hidden]{display:none!important}
-.ggg-toolbar,.ggg-actions,.ggg-input-row,.ggg-row-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.ggg-toolbar{justify-content:space-between}.ggg-toolbar .project-strip{width:auto}
-.ggg-actions .chip,.ggg-actions .btn{min-height:40px}.ggg-actions .xio>summary{list-style:none}
-.ggg-stats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
-.ggg-stat{display:grid;gap:3px;padding:10px 12px;min-width:0}
-.ggg-stat .mut{font-size:.8rem}.ggg-stat b{font-size:1.15rem}
-.ggg-stat.ready{border-color:color-mix(in srgb,#22c55e 40%,var(--line))}
-.ggg-stat.partial{border-color:color-mix(in srgb,#fbbf24 40%,var(--line))}
-.ggg-stat.issue{border-color:color-mix(in srgb,#ef4444 40%,var(--line))}
-.ggg-stat.ready b,.ggg-badge.ready{color:var(--ok)}.ggg-stat.partial b,.ggg-badge.partial{color:#d49b20}
-.ggg-stat.issue b,.ggg-badge.issue{color:var(--no)}
 .ggg-filters{display:grid;gap:12px;padding:14px}
-.ggg-filter-row{display:grid;grid-template-columns:54px minmax(0,1fr);align-items:center;gap:6px}
-.ggg-filter-row>span{font-size:.84rem;color:var(--mut)}
-.ggg-filter-row .chips{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin:0}
-.ggg-filter-row .chip{min-height:34px;padding:4px 10px}
-.ggg-scan-fields{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:10px;border:1px solid var(--line);border-radius:11px;padding:10px}
-.ggg-scan-fields>*,.ggg-custom form{min-width:0}
-.ggg-scan-fields label{display:flex;justify-content:space-between;gap:4px;margin-bottom:5px;font-size:.85rem;font-weight:650}
-.ggg-scan-fields input,.ggg-custom input,.ggg-status-row input{width:100%;min-width:0;min-height:40px;font-size:16px}
 .ggg-input-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:7px}
 .ggg-input-row .btn{min-height:40px}
-.ggg-status-row{grid-template-columns:54px minmax(0,1fr) minmax(130px,210px)}
-.ggg-custom summary{cursor:pointer;color:var(--mut)}.ggg-custom form{margin-top:8px}
-.ggg-message{margin:0;font-size:.9rem}.ggg-message:empty,#ggg-external:empty{display:none}
-.ggg-custom .ggg-message:not(:empty){margin-top:8px}
-#ggg-external{display:flex;gap:10px;flex-wrap:wrap}
-#ggg-results{display:grid;gap:8px;margin:0;padding:0;list-style:none}
-#ggg-results li,.ggg-report{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;padding:12px 14px}
-#ggg-results a{font-weight:650;overflow-wrap:anywhere}
-#ggg-results p,.ggg-report p{margin:4px 0 0;font-size:.85rem;overflow-wrap:anywhere}
-.ggg-row-actions{justify-content:flex-end}.ggg-row-actions .chip{min-height:34px;padding:4px 10px}
-.ggg-preview{grid-column:1/-1}.ggg-preview:empty{display:none}
-.ggg-preview :is(iframe,video){display:block;width:min(100%,640px);aspect-ratio:16/9;border:0;border-radius:10px;background:#000}
-.ggg-analytics #ggg-saved>.chip{justify-self:start}
-@media(max-width:680px){
-  .ggg-stats{grid-template-columns:repeat(auto-fit,minmax(90px,1fr))}
-  .ggg-scan-fields,#ggg-results li,.ggg-report{grid-template-columns:minmax(0,1fr)}
-  .ggg-status-row{grid-template-columns:54px minmax(0,1fr)}
-  .ggg-status-row input{grid-column:1/-1}
-  .ggg-row-actions{justify-content:flex-start}
-}
+.ggg-message{margin:0;font-size:.9rem}.ggg-message:empty{display:none}
+.ggg-preview{flex-basis:100%}.ggg-preview:empty{display:none}
+.ggg-preview video{display:block;width:min(100%,640px);aspect-ratio:16/9;border:0;border-radius:10px;background:#000}
 .ggg-analytics #ggg-discover form{display:grid;gap:8px}
 .ggg-analytics #ggg-discover label{font-weight:650}
-.ggg-web-fields{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px}
+.ggg-web-fields{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:8px}
 #ggg-search-connection summary{color:var(--mut);cursor:pointer}
 #ggg-search-connection form{margin-top:8px}
 @media(max-width:540px){
   .ggg-web-fields{grid-template-columns:minmax(0,1fr) auto}
-  .ggg-web-fields select{grid-column:1/-1}
+  .ggg-web-fields :is(select[name="kind"],input){grid-column:1/-1}
 }
-#ggg-other-sites summary{color:var(--mut);cursor:pointer}
-#ggg-other-sites .ggg-candidates{margin-top:8px}
+:is(#ggg-other-sites,#ggg-saved-sites) summary{color:var(--mut);cursor:pointer}
+:is(#ggg-other-sites,#ggg-saved-sites) .ggg-candidates{margin-top:8px}
 .ggg-candidates{display:grid;gap:8px;padding:0;margin:0;list-style:none}
 .ggg-candidates li{padding:12px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .ggg-candidates li p{margin:3px 0 0}
@@ -25689,7 +25653,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=279; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=280; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-21-v4.6';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -25699,7 +25663,7 @@ const pageHash=t=>{let h=5381;for(let i=0;i<t.length;i++)h=(h*33^t.charCodeAt(i)
 function updateBlocker(){
   if(watchLive&&!watchLive.failed&&(watchLive.host||watchLive.joined))return 'Paused until Live Watch ends.';
   if(typeof bonusExport!=='undefined'&&bonusExport?.controller)return 'Paused while export runs.';
-  if(window.__analyticsScanning||window.mediaAnalytics?.scanning?.())return 'Auto-update paused while Analytics scan is running.';
+  if(window.__analyticsScanning)return 'Auto-update paused while Analytics scan is running.';
   const mediaPlaying=[...document.querySelectorAll('video,audio')].some(m=>!m.paused&&!m.ended);
   const ytWatchPlaying=!!(document.getElementById('aw-yt-frame')&&(AWC.state===1||AWC.state===3));
   const embedWatchOpen=!!(VIEW==='anime-watch'&&typeof AW!=='undefined'&&AW?.streamMode==='embed'&&document.getElementById('aw-link-player')?.querySelector('iframe'));
@@ -36827,9 +36791,8 @@ window.initMediaAnalytics=()=>{
   if(!window.createMediaAnalytics)return null;
   return window.mediaAnalytics??=window.createMediaAnalytics({
     session:()=>SY,isOpen:()=>VIEW==='analytics',AW_EPORNER,AW_HENTAICITY_HOME,MG_OTHER_KISU,
-    awBrowserResponse,awSiteUrl,awReadBrowserPage,awHostedConfig,awHostedRequest,
-    awParsePage,awHentaiCityItems,mgOtherModule,awReadLimited,awOfficialEmbed,awWebUrl,readVideoMetadata,
-    awDownloadFormHTML,awBindDownloadForm,awReadHentaiCityPlayer
+    awSiteUrl,awReadBrowserPage,awHostedConfig,awHostedRequest,
+    awParsePage,awReadLimited,awWebUrl,readVideoMetadata,awDownloadFormHTML,awBindDownloadForm
   });
 };
 window.setAppView=v=>{VIEW=v};
@@ -41831,7 +41794,7 @@ if(!GATE)enterApp();
 <script src="./js/lang-learn.js?v=2" defer></script>
 <script src="./js/poke-tcg.js?v=8" defer></script>
 <script src="./js/chess-4d.js?v=3" defer></script>
-<script src="./js/analytics-media.js?v=5" defer></script>
+<script src="./js/analytics-media.js?v=6" defer></script>
 <script src="./js/ksing-analyzer.js?v=21" defer></script>
 <script src="./js/video-analyzer.js?v=11" defer></script>
 <script src="./js/daily-quiz.js?v=1" defer></script>

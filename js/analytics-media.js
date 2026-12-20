@@ -1,16 +1,11 @@
 /* Restricted media search and browser compatibility checks. */
 window.createMediaAnalytics = ({
   session, isOpen, AW_EPORNER, AW_HENTAICITY_HOME, MG_OTHER_KISU,
-  awBrowserResponse, awSiteUrl, awReadBrowserPage, awHostedConfig, awHostedRequest,
-  awParsePage, awHentaiCityItems, mgOtherModule, awReadLimited, awOfficialEmbed, awWebUrl, readVideoMetadata,
-  awDownloadFormHTML, awBindDownloadForm, awReadHentaiCityPlayer
+  awSiteUrl, awReadBrowserPage, awHostedConfig, awHostedRequest,
+  awParsePage, awReadLimited, awWebUrl, readVideoMetadata,
+  awDownloadFormHTML, awBindDownloadForm
 }) => {
   let access, panel, workspace;
-  const providers = [
-    {type: 'video', id: 'p1', search: searchVideos},
-    {type: 'video', id: 'ggg-video', search: searchCatalog, external: catalogURL},
-    {type: 'manga', id: 'ggg-manga', search: searchManga}
-  ];
   const currentUser = () => {
     const {user} = session();
     return user && !user.isAnonymous ? user : null;
@@ -38,8 +33,6 @@ window.createMediaAnalytics = ({
 
   function closePanel() {
     if (!panel) return;
-    panel.search?.abort();
-    panel.scan?.controller.abort();
     panel.webSearch?.abort();
     panel.candidateChecks?.forEach(request => request.abort());
     panel.export?.abort();
@@ -77,72 +70,6 @@ window.createMediaAnalytics = ({
     });
   }
 
-  async function searchVideos(query, signal) {
-    const url = new URL('api/v2/video/search/', AW_EPORNER);
-    url.search = new URLSearchParams({query, per_page: '20', order: 'relevance', format: 'json'});
-    const response = await awBrowserResponse(url.href, signal);
-    const {videos} = await response.json();
-    if (!Array.isArray(videos)) throw new Error('Invalid catalog.');
-    return videos.flatMap(video => (
-      typeof video?.id === 'string' && /^[a-z0-9]{5,32}$/i.test(video.id) &&
-      typeof video.title === 'string' && video.title.trim()
-        ? [{title: video.title.trim().slice(0, 160), url: new URL('video-' + video.id + '/', AW_EPORNER).href}] : []
-    ));
-  }
-
-  function catalogURL(query) {
-    const url = new URL('customsearch.php', AW_HENTAICITY_HOME);
-    url.search = new URLSearchParams({view: 'search', search_type: 'video', search: query, main_cat: '0'});
-    return url;
-  }
-
-  async function searchCatalog(query, signal) {
-    const url = catalogURL(query);
-    let page;
-    try {
-      const direct = AbortSignal.any([signal, AbortSignal.timeout(5000)]);
-      const response = await awBrowserResponse(url.href, direct);
-      if (!awSiteUrl(response.url || url.href, url.href)) throw new Error('Invalid catalog.');
-      page = await awReadBrowserPage(response);
-    } catch (error) {
-      signal.throwIfAborted();
-      const config = awHostedConfig();
-      if (!config?.endpoint || !config.token) throw error;
-      const result = await awHostedRequest(config, '/site-page', {url: url.href}, signal);
-      if (typeof result?.html !== 'string' || !awSiteUrl(result.url, url.href)) throw error;
-      page = awParsePage(result.html);
-    }
-    return awHentaiCityItems(page).slice(0, 20).map(item => ({title: item.title, url: item.detail || item.url}));
-  }
-
-  async function searchManga(query, signal) {
-    const url = new URL('/search', MG_OTHER_KISU);
-    url.searchParams.set('s', query);
-    const [parse, response] = await Promise.all([
-      mgOtherModule(),
-      fetch(url, {credentials: 'omit', referrerPolicy: 'no-referrer', redirect: 'error', signal})
-    ]);
-    if (!response.ok) throw new Error('Catalog unavailable.');
-    const bytes = await awReadLimited(response, 2 * 1024 * 1024, 'The gallery search page is too large.');
-    return parse.privateGalleryCatalog(await new Blob(bytes).text(), MG_OTHER_KISU).slice(0, 20)
-      .map(item => ({title: item.title, url: new URL('/g/' + item.slug + '/', MG_OTHER_KISU).href}));
-  }
-
-  function playableEmbed(url) {
-    const official = awOfficialEmbed(url);
-    if (official) return official;
-    if (url.origin === new URL(AW_EPORNER).origin) {
-      const id = /^\/video-([a-z0-9]{5,32})(?:\/|$)/i.exec(url.pathname)?.[1];
-      if (id) return awOfficialEmbed(new URL('embed/' + id + '/', AW_EPORNER));
-    }
-    if (url.origin === new URL(AW_HENTAICITY_HOME).origin) {
-      const id = /^\/video\/[^/]+-([a-z0-9]{5,64})\.html$/i.exec(url.pathname)?.[1] ||
-        /^\/click\/video\/([a-z0-9]{5,64})\//i.exec(url.pathname)?.[1];
-      if (id) return awOfficialEmbed(new URL('embed/' + id, AW_HENTAICITY_HOME));
-    }
-    return null;
-  }
-
   function publicURL(raw) {
     const url = awWebUrl(raw);
     return url?.protocol === 'https:' && !url.port && !url.username && !url.password &&
@@ -155,20 +82,20 @@ window.createMediaAnalytics = ({
   }
 
   const discoveryTypes = {
-    animated: 'adult anime animation video streaming catalog',
-    live: 'adult live action video streaming catalog',
-    manga: 'adult manga doujinshi reading catalog'
+    'ggg-video': 'hentai anime video streaming catalog',
+    p: 'live-action adult video streaming catalog',
+    'ggg-manga': 'hentai manga doujinshi reading catalog'
   };
   const integratedOrigins = {
-    animated: siteOrigin(AW_HENTAICITY_HOME),
-    live: siteOrigin(AW_EPORNER),
-    manga: siteOrigin(MG_OTHER_KISU)
+    'ggg-video': siteOrigin(AW_HENTAICITY_HOME),
+    p: siteOrigin(AW_EPORNER),
+    'ggg-manga': siteOrigin(MG_OTHER_KISU)
   };
 
   function discoveryRank(candidate, type) {
     if (candidate.origin === integratedOrigins[type]) return 3;
     if (candidate.result?.status !== 'ready') return 0;
-    return candidate.result.sample && type !== 'manga' ? 2 : 1;
+    return candidate.result.sample && type !== 'ggg-manga' ? 2 : 1;
   }
 
   const searchKey = uid => 'lil-media-web-search:' + uid;
@@ -181,29 +108,29 @@ window.createMediaAnalytics = ({
     } catch { return ''; }
   }
 
-  async function searchWeb(query, type, host, key, signal) {
+  async function searchWebPage(query, type, host, key, page, signal) {
     const scoped = [host ? 'site:' + host : '', query, discoveryTypes[type]].filter(Boolean).join(' ');
     const response = await fetch('https://google.serper.dev/search', {
       method: 'POST', credentials: 'omit', referrerPolicy: 'no-referrer', redirect: 'error',
       cache: 'no-store', signal, headers: {'Content-Type': 'application/json', 'X-API-KEY': key},
-      body: JSON.stringify({q: scoped, num: 10})
+      body: JSON.stringify({q: scoped, num: 10, page})
     });
     if (response.status === 401 || response.status === 403) throw new Error('The search service rejected the connection key.');
     if (response.status === 429) throw new Error('The search connection has reached its request limit. Try again later.');
     if (!response.ok) throw new Error('The search service did not respond. Try again shortly.');
     const {organic} = await response.json();
-    const matches = new Map();
+    const candidates = [];
     for (const item of Array.isArray(organic) ? organic : []) {
       const url = typeof item?.link === 'string' ? publicURL(item.link) : null;
-      if (!url || matches.has(url.origin) || (host && unprefixedHost(url.hostname) !== unprefixedHost(host))) continue;
+      if (!url || (host && unprefixedHost(url.hostname) !== unprefixedHost(host))) continue;
       url.hash = '';
-      matches.set(url.origin, {
+      candidates.push({
         origin: url.origin, url, title: typeof item.title === 'string' ? item.title.trim().slice(0, 150) : '',
         snippet: typeof item.snippet === 'string' ? item.snippet.trim().slice(0, 180) : ''
       });
-      if (matches.size === 10) break;
+      if (candidates.length === 10) break;
     }
-    return [...matches.values()];
+    return candidates;
   }
 
   const sourcesKey = uid => 'lil-media-discovered-sites:' + uid;
@@ -212,10 +139,6 @@ window.createMediaAnalytics = ({
       const saved = JSON.parse(localStorage.getItem(sourcesKey(uid)) || '[]');
       return Array.isArray(saved) ? [...new Set(saved.map(siteOrigin).filter(Boolean))].slice(0, 30) : [];
     } catch { return []; }
-  }
-
-  function siteRow(origin) {
-    return {title: new URL(origin).hostname, source: 'discovered', type: 'site', url: origin + '/'};
   }
 
   function inspectPage(page, url, hosted = false) {
@@ -252,161 +175,58 @@ window.createMediaAnalytics = ({
   }
 
   async function checkLink(url, signal, asSite = false) {
-    const embed = !asSite && playableEmbed(url);
-    if (embed) return {status: 'partial', message: 'LockInLah recognizes this provider’s player. Open the preview to test playback.', embed: embed.src};
-    if (!asSite && /\.(?:mp4|webm|m4v|ogv)$/i.test(url.pathname)) {
+    if (!asSite && /\.(?:mp4|webm)$/i.test(url.pathname)) {
       const metadata = await readVideoMetadata(url.href, signal);
       if (!metadata) return {status: 'issue', message: 'The file did not report a video track.'};
-      return {status: 'ready', message: `Video metadata loaded · ${metadata.width} × ${metadata.height}.`, videoPreview: url.href, exportable: /\.mp4$/i.test(url.pathname)};
+      return {status: 'ready', message: `Video metadata loaded · ${metadata.width} × ${metadata.height}.`, exportable: /\.mp4$/i.test(url.pathname)};
     }
     const response = await fetch(url, {credentials: 'omit', referrerPolicy: 'no-referrer', redirect: 'error', signal});
     if (!response.ok) {
       await response.body?.cancel();
       return {status: 'issue', message: 'The site returned HTTP ' + response.status + '.'};
     }
-    if (/\.m3u8$/i.test(url.pathname)) {
+    if (!asSite) {
       const bytes = await awReadLimited(response, 1024 * 1024, 'The playlist is too large.');
       return (await new Blob(bytes).text()).trimStart().startsWith('#EXTM3U')
         ? {status: 'partial', message: 'HLS playlist readable. Playback is unverified.'}
         : {status: 'issue', message: 'The link did not return an HLS playlist.'};
     }
-    if (asSite) {
-      if (!/^text\/html\b/i.test(response.headers.get('content-type') || '')) {
-        await response.body?.cancel();
-        return {status: 'issue', message: 'This address did not return a website.'};
-      }
-      const page = await awReadBrowserPage(response).catch(() => null);
-      signal.throwIfAborted();
-      return page ? inspectPage(page, url) : {status: 'partial', message: 'The page could not be inspected for compatibility.'};
+    if (!/^text\/html\b/i.test(response.headers.get('content-type') || '')) {
+      await response.body?.cancel();
+      return {status: 'issue', message: 'This address did not return a website.'};
     }
-    await response.body?.cancel();
-    return {status: 'ready', message: 'The browser can read this page.'};
-  }
-
-  const statuses = {
-    ready: ['✓ Ready', 'ready'], partial: ['⚠︎ Partial', 'partial'],
-    issue: ['× Issue', 'issue'], unchecked: ['Unchecked', 'unchecked']
-  };
-  const typeLabels = {video: 'Video', manga: 'Manga', site: 'Site'};
-  const sourceLabels = {p1: 'p1', 'ggg-video': 'ggg1 · Video', 'ggg-manga': 'ggg1 · Manga', discovered: 'Added sites'};
-  const reportsKey = uid => 'lil-media-scan-summaries:' + uid;
-  function readReports(uid) {
-    try {
-      const saved = JSON.parse(localStorage.getItem(reportsKey(uid)) || '[]');
-      return Array.isArray(saved) ? saved.filter(row => row && ['at', 'ready', 'partial', 'issue'].every(key =>
-        Number.isSafeInteger(row[key]) && row[key] >= 0)).slice(0, 20) : [];
-    } catch { return []; }
-  }
-
-  function scannerState(uid) {
-    const sites = [
-      {title: 'p1', source: 'p1', type: 'site', url: AW_EPORNER},
-      {title: 'ggg1 video catalog', source: 'ggg-video', type: 'site', url: AW_HENTAICITY_HOME},
-      {title: 'ggg1 manga catalog', source: 'ggg-manga', type: 'site', url: MG_OTHER_KISU}
-    ];
-    const imported = readSites(uid);
-    sites.push(...imported.map(siteRow));
-    return {
-      uid, imported, candidates: [], discoveryType: 'animated', discoveryQuery: '', discoveryHost: '', mode: 'live', type: 'all', source: 'all', status: 'all',
-      limit: 25, filter: '', query: '', rows: new Map(sites.map(row => [row.url, row])),
-      reports: readReports(uid), external: []
-    };
-  }
-
-  function tally(rows) {
-    const counts = {ready: 0, partial: 0, issue: 0};
-    for (const row of rows) if (row.result) counts[row.result.status]++;
-    return counts;
-  }
-
-  function openPreview(target, embed) {
-    if (target.querySelector('iframe')) {
-      target.replaceChildren();
-      return;
-    }
-    const frame = document.createElement('iframe');
-    frame.title = 'Provider preview';
-    frame.referrerPolicy = 'no-referrer';
-    frame.sandbox.add('allow-scripts', 'allow-same-origin', 'allow-presentation');
-    frame.allowFullscreen = true;
-    frame.src = embed;
-    target.append(frame);
+    const page = await awReadBrowserPage(response).catch(() => null);
+    signal.throwIfAborted();
+    return page ? inspectPage(page, url) : {status: 'partial', message: 'The page could not be inspected for compatibility.'};
   }
 
   function mount(el) {
     closePanel();
     if (!allowed()) return;
     const view = panel = {el};
-    const state = workspace ??= scannerState(access.uid);
+    const state = workspace ??= {
+      uid: access.uid, imported: readSites(access.uid), candidates: [],
+      discoveryType: 'ggg-video', discoveryQuery: '', discoveryHost: '', resultLimit: 50, searches: new Map()
+    };
     const active = () => panel === view && el.isConnected && allowed();
     el.innerHTML = `
       <div class="ggg-analytics">
-        <div class="ggg-toolbar">
-          <div class="project-strip" role="tablist" aria-label="GGG scanner views">
-            <button type="button" class="chip" role="tab" data-ggg-mode="live" aria-controls="ggg-live">Live <span class="project-count" id="ggg-live-count"></span></button>
-            <button type="button" class="chip" role="tab" data-ggg-mode="saved" aria-controls="ggg-saved">Saved Scans <span class="project-count" id="ggg-saved-count"></span></button>
-            <button type="button" class="chip" role="tab" data-ggg-mode="discover" aria-controls="ggg-discover">Discover sites</button>
-          </div>
-          <div class="ggg-actions">
-            <button class="btn" id="ggg-scan" type="button"></button>
-            <details class="xio"><summary class="chip" aria-label="Scan options" title="Scan options">⋯</summary><div class="pf-menu">
-              <button type="button" id="ggg-rescan">Re-scan filtered items</button>
-            </div></details>
-          </div>
-        </div>
-        <div id="ggg-live" role="tabpanel">
-          <div class="ggg-stats" id="ggg-stats" aria-label="Scan totals"></div>
-          <section class="card ggg-filters" aria-label="Scan filters">
-            <div class="ggg-filter-row"><span>Type</span><div class="chips" role="group" aria-label="Type">
-              <button class="chip" type="button" data-ggg-type="all">All</button>
-              <button class="chip" type="button" data-ggg-type="video">Videos</button>
-              <button class="chip" type="button" data-ggg-type="manga">Manga</button>
-              <button class="chip" type="button" data-ggg-type="site">Sites</button>
-            </div></div>
-            <div class="ggg-filter-row"><span>Source</span><div class="chips" role="group" aria-label="Source">
-              <button class="chip" type="button" data-ggg-source="all">All</button>
-              ${Object.entries(sourceLabels).map(([id, label]) => `<button class="chip" type="button" data-ggg-source="${id}">${label}</button>`).join('')}
-            </div></div>
-            <div class="ggg-scan-fields">
-              <form id="ggg-search"><label for="ggg-query">Find titles</label><div class="ggg-input-row">
-                <input id="ggg-query" type="search" name="query" maxlength="100" placeholder="Search by title…" required>
-                <button class="btn alt" type="submit">Search</button>
-              </div></form>
-              <div><label for="ggg-limit">Items to scan <span class="mut" id="ggg-count-hint"></span></label>
-                <input id="ggg-limit" type="number" min="1" max="100" inputmode="numeric">
-              </div>
-            </div>
-            <div class="ggg-filter-row ggg-status-row"><span>Status</span><div class="chips" role="group" aria-label="Status">
-              <button class="chip" type="button" data-ggg-status="all">All</button>
-              <button class="chip" type="button" data-ggg-status="ready">✓ Ready</button>
-              <button class="chip" type="button" data-ggg-status="partial">⚠︎ Partial</button>
-              <button class="chip" type="button" data-ggg-status="issue">× Issues</button>
-              <button class="chip" type="button" data-ggg-status="unchecked">Unchecked</button>
-            </div><input type="search" id="ggg-filter" aria-label="Filter list" placeholder="Filter list…"></div>
-            <details class="ggg-custom"><summary>Test a custom site or video link</summary>
-              <form id="ggg-check" class="ggg-input-row">
-                <input type="url" name="link" aria-label="Site or video link" maxlength="2048" placeholder="Paste an HTTPS link…" required>
-                <button class="btn alt" type="submit">Check</button>
-              </form>
-              <p class="mut ggg-message" id="ggg-check-status" role="status"></p>
-            </details>
-          </section>
-          <p class="mut ggg-message" id="ggg-search-status" role="status"></p>
-          <div id="ggg-external"></div>
-          <ul id="ggg-results" aria-label="Scan results"></ul>
-        </div>
-        <div id="ggg-saved" role="tabpanel" hidden></div>
-        <div id="ggg-discover" role="tabpanel" hidden>
+        <section id="ggg-discover" aria-label="Discover sites">
           <section class="card ggg-filters">
             <form id="ggg-web-search">
               <label for="ggg-web-query">Find new sites</label>
               <div class="ggg-web-fields">
                 <select name="kind" aria-label="Kind of site">
-                  <option value="animated">Animated videos</option>
-                  <option value="live">Live-action videos</option>
-                  <option value="manga">Manga</option>
+                  <option value="ggg-video">ggg-video</option>
+                  <option value="p">p</option>
+                  <option value="ggg-manga">ggg-manga</option>
                 </select>
                 <input id="ggg-web-query" type="search" name="q" maxlength="150" placeholder="Keywords or a domain…">
+                <select name="limit" aria-label="Results per search">
+                  <option value="10">10 results</option>
+                  <option value="30">30 results</option>
+                  <option value="50">50 results</option>
+                </select>
                 <button type="submit" class="btn">Search sites</button>
               </div>
               <p class="mut ggg-message" id="ggg-web-status" role="status"></p>
@@ -430,7 +250,11 @@ window.createMediaAnalytics = ({
             <summary id="ggg-other-sites-label"></summary>
             <ul class="ggg-candidates" id="ggg-other-candidates" aria-label="Unverified sites"></ul>
           </details>
-        </div>
+          <details id="ggg-saved-sites" hidden>
+            <summary id="ggg-saved-sites-label"></summary>
+            <ul id="ggg-sources" class="ggg-candidates" aria-label="Saved sources"></ul>
+          </details>
+        </section>
         <dialog class="tt-link-review ggg-export" id="ggg-export" aria-labelledby="ggg-export-title">
           <header><h3 id="ggg-export-title">Export video</h3></header>
           <div id="ggg-export-controls"></div>
@@ -438,18 +262,10 @@ window.createMediaAnalytics = ({
         </dialog>
       </div>`;
     const get = id => el.querySelector('#ggg-' + id);
-    const searchForm = get('search'), queryInput = get('query'), limitInput = get('limit');
-    const checkForm = get('check'), checkStatus = get('check-status');
-    const scanButton = get('scan'), rescanButton = get('rescan');
-    const searchStatus = get('search-status');
-    const results = get('results');
-    queryInput.value = state.query;
-    limitInput.value = state.limit;
-    get('filter').value = state.filter;
-
     const webForm = get('web-search'), webStatus = get('web-status');
     webForm.elements.q.value = state.discoveryQuery;
     webForm.elements.kind.value = state.discoveryType;
+    webForm.elements.limit.value = state.resultLimit;
     const searchConnection = get('search-connection');
     const removeKey = get('remove-search-key');
     if (readSearchKey(state.uid)) {
@@ -464,50 +280,6 @@ window.createMediaAnalytics = ({
       get('key-status').textContent = 'Search key removed.';
       get('search-key').focus();
     };
-
-    function filtered() {
-      const term = state.filter.trim().toLowerCase();
-      return [...state.rows.values()].filter(row =>
-        (state.type === 'all' || row.type === state.type) &&
-        (state.source === 'all' || row.source === state.source) &&
-        (state.status === 'all' || (row.result?.status || 'unchecked') === state.status) &&
-        (!term || row.title.toLowerCase().includes(term)));
-    }
-
-    function renderSaved() {
-      const saved = get('saved');
-      saved.replaceChildren();
-      if (!state.reports.length) {
-        const empty = document.createElement('p');
-        empty.className = 'mut';
-        empty.textContent = 'No saved scans yet.';
-        saved.append(empty);
-        return;
-      }
-      for (const report of state.reports) {
-        const card = document.createElement('article');
-        card.className = 'card ggg-report';
-        const date = document.createElement('b'), summary = document.createElement('p');
-        date.textContent = new Date(report.at).toLocaleString();
-        summary.className = 'mut';
-        summary.textContent = `${report.ready} ready · ${report.partial} partial · ${report.issue} ${report.issue === 1 ? 'issue' : 'issues'}`;
-        card.append(date, summary);
-        saved.append(card);
-      }
-      const clear = document.createElement('button');
-      clear.type = 'button'; clear.className = 'chip'; clear.textContent = 'Clear saved scans';
-      clear.onclick = () => {
-        if (!active() || !confirm('Clear saved scan summaries?')) return;
-        state.reports = [];
-        storeReports();
-        render();
-      };
-      saved.append(clear);
-    }
-
-    function storeReports() {
-      try { localStorage.setItem(reportsKey(state.uid), JSON.stringify(state.reports)); } catch {}
-    }
 
     function renderCandidates() {
       const list = get('candidates'), unverified = get('other-candidates');
@@ -538,7 +310,7 @@ window.createMediaAnalytics = ({
         }
         info.append(note);
         row.append(info);
-        const listed = state.rows.get(candidate.origin + '/');
+        const listed = Object.values(integratedOrigins).includes(candidate.origin);
         const added = state.imported.includes(candidate.origin);
         if (!integrated && candidate.result?.status !== 'ready') {
           const check = document.createElement('button');
@@ -548,12 +320,12 @@ window.createMediaAnalytics = ({
           check.onclick = () => void checkCandidate(candidate);
           row.append(check);
         }
-        if (candidate.result?.status === 'ready' || listed) {
+        if (candidate.result?.status === 'ready' || listed || added) {
           const button = document.createElement('button');
           button.type = 'button';
           button.className = 'chip';
           button.textContent = added ? 'Added' : listed ? 'Already listed' : 'Add source';
-          button.disabled = !!listed;
+          button.disabled = listed || added;
           button.onclick = async () => {
             if (!active() || !await confirmAccess(AbortSignal.timeout(8000)) || !active()) return;
             if (state.imported.includes(candidate.origin)) return;
@@ -561,29 +333,52 @@ window.createMediaAnalytics = ({
               get('discovery-status').textContent = 'Remove an added source before adding another.';
               return;
             }
-            const saved = [...state.imported, candidate.origin];
-            if (!storeSites(saved)) return;
-            const source = siteRow(candidate.origin);
-            state.rows.set(source.url, {...source, result: candidate.result});
-            render();
+            if (storeSites([...state.imported, candidate.origin])) render();
           };
           row.append(button);
         }
-        if (candidate.result?.sample) {
+        const sample = candidate.result?.sample;
+        if (sample) {
           const check = document.createElement('button');
-          check.type = 'button'; check.className = 'chip'; check.textContent = 'Check sample video';
-          check.disabled = !!view.scan || !!view.search;
-          check.onclick = () => {
-            if (!active() || view.scan || view.search) return;
-            const url = candidate.result.sample;
-            const media = state.rows.get(url) || {url, title: new URL(url).hostname + ' · Sample video', type: 'video'};
-            state.rows.set(url, media);
-            state.mode = 'live';
-            state.type = state.status = state.source = 'all';
-            state.filter = get('filter').value = '';
-            void runScan([media]);
-          };
+          check.type = 'button'; check.className = 'chip';
+          check.textContent = candidate.checkingSample ? 'Checking…' : 'Check sample video';
+          check.disabled = !!candidate.checkingSample;
+          check.onclick = () => void checkCandidate(candidate, true);
           row.append(check);
+          const sampleResult = candidate.sampleResult;
+          if (sampleResult) {
+            const sampleNote = document.createElement('p');
+            sampleNote.className = 'mut';
+            sampleNote.textContent = sampleResult.message;
+            info.append(sampleNote);
+          }
+          if (sampleResult?.status === 'ready') {
+            const preview = document.createElement('button'), player = document.createElement('div');
+            preview.type = 'button'; preview.className = 'chip'; preview.textContent = 'Preview';
+            player.className = 'ggg-preview';
+            preview.onclick = () => {
+              if (!active()) return;
+              if (player.hasChildNodes()) {
+                player.replaceChildren();
+                return;
+              }
+              const video = document.createElement('video');
+              video.controls = true;
+              video.playsInline = true;
+              video.preload = 'metadata';
+              video.setAttribute('aria-label', 'Sample video preview');
+              video.src = sample;
+              player.append(video);
+            };
+            row.append(preview);
+            if (sampleResult.exportable) {
+              const save = document.createElement('button');
+              save.type = 'button'; save.className = 'chip'; save.textContent = 'Export';
+              save.onclick = () => exportVideo(sample);
+              row.append(save);
+            }
+            row.append(player);
+          }
         }
         (discoveryRank(candidate, type) ? list : unverified).append(row);
       }
@@ -592,22 +387,25 @@ window.createMediaAnalytics = ({
       get('other-sites-label').textContent = `Unverified sites (${count})`;
     }
 
-    async function checkCandidate(candidate) {
-      if (!active() || candidate.checking) return;
+    async function checkCandidate(candidate, sample = false) {
+      const pending = sample ? 'checkingSample' : 'checking';
+      const target = sample ? 'sampleResult' : 'result';
+      if (!active() || candidate[pending]) return;
       const request = new AbortController();
       view.candidateChecks ??= new Set();
       view.candidateChecks.add(request);
-      candidate.checking = true;
+      candidate[pending] = true;
       renderCandidates();
       try {
-        if (!await confirmAccess(request.signal) || !active()) return;
-        const result = await inspectCandidate(candidate, AbortSignal.any([request.signal, AbortSignal.timeout(14000)]));
-        if (active() && state.candidates.includes(candidate)) candidate.result = result;
+        if (!await confirmAccess(request.signal) || request.signal.aborted || !active()) return;
+        const signal = AbortSignal.any([request.signal, AbortSignal.timeout(sample ? 10000 : 14000)]);
+        const result = sample ? await checkLink(new URL(candidate.result.sample), signal) : await inspectCandidate(candidate, signal);
+        if (active() && state.candidates.includes(candidate)) candidate[target] = result;
       } catch {
-        if (!request.signal.aborted && active()) candidate.result = {status: 'partial', message: 'The compatibility check timed out.'};
+        if (!request.signal.aborted && active()) candidate[target] = {status: 'partial', message: 'The browser could not verify this link.'};
       } finally {
         view.candidateChecks.delete(request);
-        candidate.checking = false;
+        candidate[pending] = false;
         if (active()) renderCandidates();
       }
     }
@@ -615,30 +413,23 @@ window.createMediaAnalytics = ({
     function storeSites(sites) {
       try { localStorage.setItem(sourcesKey(state.uid), JSON.stringify(sites)); }
       catch {
-        (state.mode === 'discover' ? get('discovery-status') : searchStatus).textContent = 'This browser could not save the source list.';
+        get('discovery-status').textContent = 'This browser could not save the source list.';
         return false;
       }
       state.imported = sites;
       return true;
     }
 
-    function exportVideo(row) {
+    function exportVideo(sample) {
       if (!active()) return;
-      const url = publicURL(row.url);
-      if (!url) return;
-      const embed = playableEmbed(url);
-      const supported = embed && [new URL(AW_EPORNER).origin, new URL(AW_HENTAICITY_HOME).origin].includes(url.origin);
-      if (!row.result?.exportable && !supported) return;
       const dialog = get('export');
       view.export?.abort();
       const request = view.export = new AbortController();
       const slot = get('export-controls');
-      slot.innerHTML = awDownloadFormHTML(url.href);
-      const resolveStream = supported && url.origin === new URL(AW_HENTAICITY_HOME).origin
-        ? async () => (await awReadHentaiCityPlayer(embed.src, true)).stream.href : null;
+      slot.innerHTML = awDownloadFormHTML(sample);
       awBindDownloadForm(slot.querySelector('form'), {
         signal: request.signal, allowed: () => active() && confirmAccess(request.signal),
-        hosted: !!supported, currentStream: false, resolveStream
+        hosted: false, currentStream: false
       });
       dialog.showModal();
     }
@@ -651,263 +442,31 @@ window.createMediaAnalytics = ({
 
     function render() {
       if (!active()) return;
-      const rows = filtered();
-      const available = rows.filter(row => !row.result).slice(0, state.limit).length;
-      const {ready, partial, issue} = tally(state.rows.values());
-      const checked = ready + partial + issue;
-      const saved = state.mode === 'saved';
-      const live = state.mode === 'live', discover = state.mode === 'discover';
-      get('live').hidden = !live;
-      get('saved').hidden = !saved;
-      get('discover').hidden = !discover;
-      el.querySelector('.ggg-actions').hidden = !live;
-      get('live-count').textContent = state.rows.size;
-      get('saved-count').textContent = state.reports.length;
-      for (const key of ['mode', 'type', 'source', 'status']) {
-        el.querySelectorAll('[data-ggg-' + key + ']').forEach(button => {
-          const selected = button.getAttribute('data-ggg-' + key) === state[key];
-          button.classList.toggle('on', selected);
-          button.setAttribute(key === 'mode' ? 'aria-selected' : 'aria-pressed', selected);
-        });
-      }
-      scanButton.textContent = view.scan ? `■ Stop (${view.scan.done}/${view.scan.rows.length})` : `▶︎ Scan (${available})`;
-      scanButton.disabled = !view.scan && (!available || !!view.search);
-      rescanButton.disabled = !!view.scan || !!view.search || !rows.length;
-      searchForm.querySelector('button').disabled = !!view.scan;
-      checkForm.querySelector('button').disabled = !!view.scan || !!view.search;
-      get('count-hint').textContent = available + ' to check';
-      get('stats').innerHTML = [
-        ['Checked', `${checked}/${state.rows.size}`, ''],
-        ['✓ Ready', ready, 'ready'], ['⚠︎ Partial', partial, 'partial'], ['× Issues', issue, 'issue'],
-        ['Ready rate', checked ? Math.round(ready / checked * 100) + '%' : '—', '']
-      ].map(([label, value, status]) => `<div class="card ggg-stat ${status}"><span class="mut">${label}</span><b>${value}</b></div>`).join('');
-      if (saved) { renderSaved(); return; }
-      if (discover) { renderCandidates(); return; }
-
-      results.replaceChildren();
-      for (const row of rows) {
-        const item = document.createElement('li'), content = document.createElement('div');
-        const title = document.createElement('a'), label = document.createElement('p');
-        const badge = document.createElement('span'), actions = document.createElement('div');
-        item.className = 'card';
-        const status = row.result?.status || 'unchecked';
-        title.href = row.url; title.target = '_blank'; title.rel = 'noopener noreferrer'; title.textContent = row.title;
-        label.className = 'mut';
-        label.textContent = [typeLabels[row.type], sourceLabels[row.source], row.result?.message].filter(Boolean).join(' · ');
-        content.append(title, label);
-        badge.className = 'tag ggg-badge ' + statuses[status][1];
-        badge.textContent = statuses[status][0];
-        actions.className = 'ggg-row-actions';
-        actions.append(badge);
-        const check = document.createElement('button');
-        check.type = 'button'; check.className = 'chip'; check.textContent = 'Check';
-        check.disabled = !!view.scan || !!view.search;
-        check.onclick = () => void runScan([row]);
-        actions.append(check);
-        item.append(content, actions);
-        const rowURL = new URL(row.url);
-        const exportSupported = row.type === 'video' && playableEmbed(rowURL) &&
-          [new URL(AW_EPORNER).origin, new URL(AW_HENTAICITY_HOME).origin].includes(rowURL.origin);
-        if (row.result?.exportable || exportSupported) {
-          const save = document.createElement('button');
-          save.type = 'button'; save.className = 'chip'; save.textContent = 'Export';
-          save.onclick = () => exportVideo(row);
-          actions.append(save);
-        }
-        if (row.source === 'discovered') {
-          const search = document.createElement('button');
-          search.type = 'button'; search.className = 'chip'; search.textContent = 'Search this site';
-          search.onclick = () => {
-            if (!active()) return;
-            state.discoveryHost = rowURL.hostname;
-            webForm.elements.q.value = state.query;
-            state.mode = 'discover';
-            render();
-            webForm.requestSubmit();
-          };
-          const remove = document.createElement('button');
-          remove.type = 'button'; remove.className = 'chip'; remove.textContent = 'Remove';
-          remove.onclick = () => {
-            if (!active() || view.scan) return;
-            const savedSites = state.imported.filter(origin => origin !== rowURL.origin);
-            if (!storeSites(savedSites)) return;
-            state.rows.delete(row.url);
-            render();
-          };
-          actions.append(search, remove);
-        }
-        if (row.result?.embed || row.result?.videoPreview) {
-          const preview = document.createElement('button'), player = document.createElement('div');
-          preview.type = 'button'; preview.className = 'chip'; preview.textContent = 'Preview';
-          player.className = 'ggg-preview';
-          preview.onclick = () => {
-            if (!active()) return;
-            if (row.result.embed) {
-              openPreview(player, row.result.embed);
-              return;
-            }
-            if (player.hasChildNodes()) {
-              player.replaceChildren();
-              return;
-            }
-            const video = document.createElement('video');
-            video.controls = true;
-            video.playsInline = true;
-            video.preload = 'metadata';
-            video.setAttribute('aria-label', 'Sample video preview');
-            video.src = row.result.videoPreview;
-            player.append(video);
-          };
-          actions.append(preview);
-          item.append(player);
-        }
-        results.append(item);
-      }
-      if (!rows.length) {
-        const empty = document.createElement('li');
-        empty.className = 'mut';
-        empty.textContent = 'No items match these filters.';
-        results.append(empty);
-      }
-      const external = get('external');
-      external.replaceChildren();
-      for (const item of state.external) {
-        const link = document.createElement('a');
-        link.href = item.href; link.target = '_blank'; link.rel = 'noopener noreferrer';
-        link.textContent = 'Search ' + item.label + ' on its site';
-        external.append(link);
-      }
-    }
-
-    async function runScan(rows, custom = false) {
-      if (!active() || view.scan || view.search || !rows.length) return;
-      const controller = new AbortController();
-      const batch = view.scan = {controller, rows, done: 0, checked: []};
-      render();
-      const verified = await confirmAccess(controller.signal);
-      if (!active()) return;
-      if (!verified) {
-        if (!controller.signal.aborted) (custom ? checkStatus : searchStatus).textContent = 'Could not verify media access with Firebase.';
-      } else {
-        let next = 0;
-        const worker = async () => {
-          while (!controller.signal.aborted && active() && next < rows.length) {
-            const row = rows[next++];
-            const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(10000)]);
-            let result;
-            try { result = await checkLink(new URL(row.url), signal); }
-            catch { result = {status: 'partial', message: 'The browser could not verify this link.'}; }
-            if (!active() || controller.signal.aborted) return;
-            row.result = result;
-            batch.checked.push(row);
-            batch.done++;
-            if (custom) checkStatus.textContent = result.message;
-            scanButton.textContent = `■ Stop (${batch.done}/${batch.rows.length})`;
-          }
+      renderCandidates();
+      const sources = get('sources');
+      sources.replaceChildren();
+      get('saved-sites').hidden = !state.imported.length;
+      get('saved-sites-label').textContent = `Saved sources (${state.imported.length})`;
+      for (const origin of state.imported) {
+        const row = document.createElement('li'), title = document.createElement('b');
+        const search = document.createElement('button'), remove = document.createElement('button');
+        const host = new URL(origin).hostname;
+        row.className = 'card';
+        title.textContent = host;
+        search.type = 'button'; search.className = 'chip'; search.textContent = 'Search this site';
+        search.onclick = () => {
+          if (!active()) return;
+          state.discoveryHost = host;
+          webForm.requestSubmit();
         };
-        await Promise.all(Array.from({length: Math.min(3, rows.length)}, worker));
+        remove.type = 'button'; remove.className = 'chip'; remove.textContent = 'Remove';
+        remove.onclick = () => {
+          if (active() && storeSites(state.imported.filter(site => site !== origin))) render();
+        };
+        row.append(title, search, remove);
+        sources.append(row);
       }
-      if (!active()) return;
-      if (custom && controller.signal.aborted) checkStatus.textContent = 'Check stopped.';
-      if (batch.done) {
-        state.reports.unshift({at: Date.now(), ...tally(batch.checked)});
-        state.reports = state.reports.slice(0, 20);
-        storeReports();
-      }
-      view.scan = null;
-      render();
     }
-
-    el.querySelectorAll('[data-ggg-mode],[data-ggg-type],[data-ggg-source],[data-ggg-status]').forEach(button => {
-      button.onclick = () => {
-        if (!active()) return;
-        const key = ['mode', 'type', 'source', 'status'].find(name => button.hasAttribute('data-ggg-' + name));
-        state[key] = button.getAttribute('data-ggg-' + key);
-        render();
-      };
-    });
-    limitInput.oninput = () => {
-      state.limit = limitInput.value ? Math.max(1, Math.min(100, Math.trunc(Number(limitInput.value)) || 1)) : 25;
-      render();
-    };
-    get('filter').oninput = event => { state.filter = event.target.value; render(); };
-    scanButton.onclick = () => {
-      if (view.scan) { view.scan.controller.abort(); return; }
-      void runScan(filtered().filter(row => !row.result).slice(0, state.limit));
-    };
-    rescanButton.onclick = () => {
-      rescanButton.closest('details').open = false;
-      void runScan(filtered().slice(0, state.limit));
-    };
-
-    searchForm.onsubmit = async event => {
-      event.preventDefault();
-      if (!active() || view.scan) return;
-      const query = queryInput.value.trim();
-      if (!query) return;
-      if (state.source === 'discovered') {
-        if (!await confirmAccess(AbortSignal.timeout(8000)) || !active()) return;
-        state.query = query;
-        state.discoveryHost = '';
-        webForm.elements.q.value = query;
-        state.mode = 'discover';
-        render();
-        webForm.requestSubmit();
-        return;
-      }
-      if (state.type === 'site') state.type = 'all';
-      const selected = providers.filter(provider =>
-        (state.type === 'all' || provider.type === state.type) &&
-        (state.source === 'all' || provider.id === state.source));
-      if (!selected.length) {
-        searchStatus.textContent = 'Choose a source that supports this media type.';
-        return;
-      }
-      view.search?.abort();
-      const request = view.search = new AbortController();
-      const signal = AbortSignal.any([request.signal, AbortSignal.timeout(18000)]);
-      state.query = query;
-      searchStatus.textContent = 'Searching…';
-      render();
-      const verified = await confirmAccess(signal);
-      if (!active() || view.search !== request) return;
-      if (!verified) {
-        searchStatus.textContent = 'Could not verify media access with Firebase.';
-        view.search = null;
-        render();
-        return;
-      }
-      const previousRows = new Map(state.rows);
-      const found = new Set(), failed = [];
-      state.external = [];
-      for (const [key, row] of state.rows) if (row.fromSearch) state.rows.delete(key);
-      state.status = 'all';
-      const currentSearch = () => active() && view.search === request;
-      await Promise.all(selected.map(async provider => {
-        const label = sourceLabels[provider.id];
-        try {
-          const items = await provider.search(query, signal);
-          if (!currentSearch()) return;
-          for (const item of items) {
-            if (!publicURL(item.url) || found.has(item.url)) continue;
-            found.add(item.url);
-            state.rows.set(item.url, {...item, type: provider.type, source: provider.id, fromSearch: true, result: previousRows.get(item.url)?.result});
-          }
-        } catch {
-          if (!currentSearch()) return;
-          failed.push(label);
-          if (provider.external) state.external.push({label, href: provider.external(query).href});
-        }
-        searchStatus.textContent = found.size ? `${found.size} found. Checking other sources…` : 'Searching…';
-        render();
-      }));
-      if (!currentSearch()) return;
-      searchStatus.textContent = (found.size ? found.size + (found.size === 1 ? ' result.' : ' results.') :
-        failed.length === selected.length ? 'Search unavailable.' : 'No matches found.') +
-        (failed.length ? ' Could not reach ' + failed.join(', ') + '.' : '');
-      view.search = null;
-      render();
-    };
 
     get('connect-search').onsubmit = event => {
       event.preventDefault();
@@ -929,15 +488,18 @@ window.createMediaAnalytics = ({
       if (!active()) return;
       const query = webForm.elements.q.value.trim();
       const type = webForm.elements.kind.value;
-      if (!Object.hasOwn(discoveryTypes, type)) return;
+      const limit = Number(webForm.elements.limit.value);
+      if (!Object.hasOwn(discoveryTypes, type) || ![10, 30, 50].includes(limit)) return;
       const host = state.discoveryHost;
       state.discoveryHost = '';
       get('discovery-status').textContent = '';
       get('other-sites').open = false;
       state.discoveryType = type;
       state.discoveryQuery = query;
+      state.resultLimit = limit;
       const key = readSearchKey(state.uid);
       view.webSearch?.abort();
+      view.webSearch = null;
       view.candidateChecks?.forEach(request => request.abort());
       if (!key) {
         const integrated = integratedOrigins[type];
@@ -961,33 +523,50 @@ window.createMediaAnalytics = ({
         return;
       }
       try {
-        const candidates = await searchWeb(query, type, host, key, signal);
+        const searchId = JSON.stringify([type, query.toLowerCase().replace(/\s+/g, ' '), host]);
+        const history = state.searches.get(searchId) || {page: 1, seen: new Set()};
+        const pageCount = limit / 10;
+        const pages = await Promise.all(Array.from({length: pageCount}, (_, index) =>
+          searchWebPage(query, type, host, key, history.page + index, signal)));
         if (!current()) return;
+        const seen = new Set(history.seen);
+        const advance = () => state.searches.set(searchId, {page: history.page + pageCount, seen});
+        const known = new Set([...Object.values(integratedOrigins), ...state.imported]
+          .map(origin => unprefixedHost(new URL(origin).hostname)));
+        const candidates = pages.flat().filter(candidate => {
+          const domain = unprefixedHost(candidate.url.hostname);
+          const match = host ? candidate.url.href : domain;
+          if (seen.has(match) || (!host && known.has(domain))) return false;
+          seen.add(match);
+          return true;
+        });
         if (!candidates.length) {
-          webStatus.textContent = 'No matching sites found. Try different keywords.';
+          advance();
+          webStatus.textContent = 'No new results in this batch. Try different keywords or search again for the next pages.';
           return;
         }
         webStatus.textContent = `Checking compatibility for ${candidates.length} sites…`;
-        const checkSignal = AbortSignal.any([request.signal, AbortSignal.timeout(4500)]);
+        const checkSignal = AbortSignal.any([request.signal, AbortSignal.timeout(6500)]);
         // Keep automatic probes browser-only. Individual checks can use the configured hosted connection.
         let next = 0;
         const worker = async () => {
           while (!checkSignal.aborted && next < candidates.length) {
             const candidate = candidates[next++];
-            if (candidate.origin === integratedOrigins[type]) continue;
-            try {
-              candidate.result = await inspectCandidate(candidate, checkSignal, false);
+              try {
+              candidate.result = await inspectCandidate(candidate, AbortSignal.any([checkSignal, AbortSignal.timeout(1800)]), false);
             } catch {
               // Slow pages stay unverified and can be checked individually.
             }
           }
         };
-        await Promise.all(Array.from({length: Math.min(4, candidates.length)}, worker));
+        await Promise.all(Array.from({length: Math.min(8, candidates.length)}, worker));
         if (!current()) return;
+        advance();
         state.candidates = candidates;
-        webStatus.textContent = candidates.some(candidate => discoveryRank(candidate, type))
-          ? 'Integrated sources and readable pages appear first. Individual playback is unverified.'
-          : 'No results showed evidence of in-app compatibility. Expand Unverified sites to review them.';
+        const count = host ? `${candidates.length} new pages found.` : `${candidates.length} new sites found.`;
+        webStatus.textContent = count + (candidates.some(candidate => discoveryRank(candidate, type))
+          ? ' Readable pages appear first. Individual playback is unverified.'
+          : ' Expand Unverified sites to review them.');
         render();
       } catch (error) {
         if (current()) webStatus.textContent = error.name === 'TimeoutError' ?
@@ -995,23 +574,8 @@ window.createMediaAnalytics = ({
       }
     };
 
-    checkForm.onsubmit = event => {
-      event.preventDefault();
-      if (!active() || view.scan || view.search) return;
-      const url = publicURL(checkForm.elements.link.value.trim());
-      if (!url) { checkStatus.textContent = 'Enter a public HTTPS link.'; return; }
-      const row = state.rows.get(url.href) || {
-        url: url.href, title: url.hostname + (url.pathname === '/' ? '' : url.pathname),
-        type: playableEmbed(url) || /\.(?:mp4|webm|m4v|ogv|m3u8)$/i.test(url.pathname) ? 'video' : 'site'
-      };
-      state.rows.set(row.url, row);
-      state.type = state.source = state.status = 'all';
-      state.filter = get('filter').value = '';
-      checkStatus.textContent = 'Checking…';
-      void runScan([row], true);
-    };
     render();
   }
 
-  return {allowed, watch, mount, closePanel, stop, scanning: () => !!panel?.scan};
+  return {allowed, watch, mount, closePanel, stop};
 };
