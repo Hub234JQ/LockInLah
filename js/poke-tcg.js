@@ -705,8 +705,8 @@
     try {
       let setObj = STATE.liveSetCache[setId] || await prefetchLiveSet(setId);
       if (!setObj) throw new Error('Could not load set cards');
-      const allCards = (setObj.cards || []).filter(c => c && c.id && c.image);
-      if (!allCards.length) throw new Error('No card images in this set');
+      const allCards = (setObj.cards || []).filter(c => c && c.id);
+      if (!allCards.length) throw new Error('No cards found in this set');
       const officialCount = setObj.cardCount?.official || allCards.length;
       const packSize = livePackSize(setId, allCards.length);
       const lowPool = allCards.filter((_, i) => i < Math.max(8, Math.floor(officialCount * 0.72)));
@@ -741,8 +741,9 @@
           rar,
           setCode: String(setObj.id || setId).toUpperCase(),
           num: `${d.localId || '?'}/${officialCount}`,
-          imgHi: d.image + '/high.webp',
-          imgLo: d.image + '/low.webp',
+          dex: setMascotDex(setId),
+          imgHi: d.image ? d.image + '/high.webp' : '',
+          imgLo: d.image ? d.image + '/low.webp' : '',
           tx: '',
           trFx: '',
           ability: null,
@@ -786,6 +787,8 @@
           card.type = isTr ? 'Trainer' : (TCGDEX_TYPE_MAP[d.types?.[0]] || 'Electric');
           card.stage = isTr ? (d.trainerType || 'Trainer') : (d.stage || 'Basic');
           card.from = d.evolveFrom || '';
+          if (Array.isArray(d.dexId) && d.dexId[0]) card.dex = Number(d.dexId[0]);
+          if (d.image && !card.imgHi) { card.imgHi = d.image + '/high.webp'; card.imgLo = d.image + '/low.webp'; }
           card.hp = isTr ? 0 : (Number(d.hp) || 90);
           card.ret = Number(d.retreat) || 1;
           card.rar = mapTcgdexRarity(d.rarity, isSecret);
@@ -796,7 +799,7 @@
           card.m2 = atk1 ? { n: atk1.name, c: Math.max(1, (atk1.cost || []).length), d: parseDmg(atk1.damage), tx: atk1.effect || '' } : null;
           CARD_BY_ID[card.id] = card;
         } catch {}
-      })).then(() => persist()).catch(() => {});
+      })).then(() => { persist(); if (typeof VIEW !== 'undefined' && VIEW === 'tcg' && STATE.opened?.some(x => !x.card.imgHi)) window.tcgPage(); }).catch(() => {});
       return;
     } catch (e) {
       STATE.liveErr = 'Failed to open set pack: ' + (e.message || 'network error');
@@ -1467,6 +1470,7 @@
               <button type="button" class="btn" id="tcg-rip-btn"${STATE.liveRippingBusy ? ' disabled' : ''}>${STATE.liveRippingBusy ? 'Loading 10 Official Cards…' : '✦ Rip Pack'}</button>
               <button type="button" class="btn alt" id="tcg-stage-back">Change Set</button>
             </div>
+            ${STATE.liveErr ? `<p style="color:#f87171;font-size:12.5px;margin:0;text-align:center">${esc(STATE.liveErr)}</p>` : ''}
           </section>`;
       } else if (STATE.opened && STATE.revealIdx < STATE.opened.length) {
         const cur = STATE.opened[STATE.revealIdx];
