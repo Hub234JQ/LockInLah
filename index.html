@@ -3794,6 +3794,22 @@ body.from-sidebar .backbtn:not([data-rev]){display:none!important}
 
 .ggg-analytics,#ggg-discover,#ggg-saved-sites{display:grid;gap:12px;min-width:0}
 .ggg-analytics [hidden]{display:none!important}
+.ggg-tabs{display:flex;gap:4px;justify-self:start;padding:4px;border:1px solid var(--line);border-radius:14px;max-width:100%}
+.ggg-tabs .chip{min-height:42px;padding-inline:14px}
+.ggg-tabs .chip[aria-selected="true"]{background:var(--co);color:var(--coi);border-color:transparent;font-weight:650}
+.ggg-tabs .chip[aria-selected="false"]{background:transparent;color:var(--ink);border-color:transparent}
+.ggg-tabs .chip:focus-visible{outline-offset:2px}
+.ggg-saved-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.ggg-saved-heading h3{margin:0 0 4px;font-size:1.15rem}
+#ggg-sources li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;padding:14px}
+.ggg-source-info{min-width:0;overflow-wrap:anywhere}
+.ggg-source-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.ggg-source-actions .chip{min-height:38px}
+#ggg-saved-status:not(:empty){color:var(--mut)}
+@media(max-width:540px){
+  #ggg-sources li{grid-template-columns:minmax(0,1fr)}
+  .ggg-source-actions .chip{min-height:44px}
+}
 .ggg-filters{display:grid;gap:12px;padding:14px}
 .ggg-input-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:7px}
 .ggg-input-row .btn{min-height:40px}
@@ -25675,7 +25691,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=282; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=283; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-21-v4.6';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -41850,7 +41866,7 @@ if(!GATE)enterApp();
 <script src="./js/lang-learn.js?v=2" defer></script>
 <script src="./js/poke-tcg.js?v=9" defer></script>
 <script src="./js/chess-4d.js?v=3" defer></script>
-<script src="./js/analytics-media.js?v=7" defer></script>
+<script src="./js/analytics-media.js?v=8" defer></script>
 <script src="./js/ksing-analyzer.js?v=24" defer></script>
 <script src="./js/video-analyzer.js?v=12" defer></script>
 <script src="./js/daily-quiz.js?v=1" defer></script>
