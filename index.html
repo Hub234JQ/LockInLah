@@ -562,6 +562,14 @@ h1:focus,h2:focus,h3:focus,[tabindex="-1"]:focus{outline:none}.start-timer b{dis
 .story-reader{padding:clamp(14px,3vw,25px)}.story-scene{margin-top:16px;border-top:1px solid var(--line);padding-top:14px}.story-scene p{max-width:68ch;margin:0 0 12px}.story-action,.story-hint,.story-model{font-size:.86em}.story-model{margin:4px 0 10px}.story-page summary{cursor:pointer}.story-page summary:not([hidden]){min-height:40px;padding:9px 0}.story-reader .story-controls{border-top:1px solid var(--line);margin-top:16px;padding-top:16px}.story-custom,.story-setup-options{margin:8px 0}.story-custom .field{margin-top:4px}.story-history>button{margin:0 0 6px}.story-status{margin:10px 0}
 .story-art-thumb{width:42px;flex:none}.story-library .btn{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;text-align:start}.story-library .btn>span:nth-of-type(2){grid-column:2}.story-library .btn>span:last-of-type{font-size:.85em}.story-setup{display:grid;grid-template-columns:1.5fr 1fr;gap:10px}.story-comfy select{max-width:100%}.story-comfy label{min-width:0}.story-comfy [role=status]:empty{display:none}.story-image-links a{text-decoration:none}.story-auto-art{max-width:320px}.story-controls select{width:100%}
 @media(max-width:580px){.story-setup{grid-template-columns:1fr;gap:0}.story-library .btn{column-gap:6px}.story-library .btn>span:last-of-type{grid-column:2}}
+.ab-cfg{display:grid;gap:10px;padding:11px 13px;border-radius:12px;background:var(--bg);border:1px solid var(--line);margin-bottom:10px}
+.ab-row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.ab-lbl{font-size:12px;font-weight:600;color:var(--mut)}
+.ab-det summary{list-style:none;display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:9px;background:var(--bg);border:1px solid var(--line);font-size:12.5px;font-weight:600;color:var(--ink);cursor:pointer;outline:none;user-select:none;transition:border-color .15s}
+.ab-det summary::-webkit-details-marker{display:none}
+.ab-det summary:hover,.ab-det summary:focus-visible{border-color:var(--co)}
+.ab-det[open] summary{border-color:color-mix(in srgb,var(--co) 45%,var(--line));color:var(--co)}
+.ab-snap{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 12px;border-radius:11px;background:var(--bg);border:1px solid var(--line);flex-wrap:wrap}
 .nt-det-body{padding:11px 13px;border-radius:10px;background:var(--bg);border:1px solid var(--line);font-size:13.5px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--ink)}
 @media(max-width:520px){.nt-vsep{display:none}.nt-row{flex-wrap:wrap;align-items:flex-start}.nt-acts{width:100%;justify-content:flex-end;margin-top:4px;padding-top:6px;border-top:1px solid color-mix(in srgb,var(--line) 60%,transparent)}}
 .nt-tag{display:inline-flex;align-items:center;padding:1px 6px;border-radius:6px;font-size:10.5px;font-weight:600;background:color-mix(in srgb,var(--co) 16%,var(--zone));color:var(--co)}
@@ -25512,7 +25520,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=256; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=257; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-18-v4.5';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -33872,13 +33880,42 @@ function settings(){VIEW='settings';RV=null;const g={look:appearance()+fabSettin
       g.ai=h;h='';
     }
   if((!GATE||trackerUser())&&!(window.claude&&window.claude.use)){
-      const snaps=AUTO_BAK_LIST;
-      const tod=ntTodayIso();
-      const hasTod=snaps.some(s=>s.ymd===tod);
-      g.account+=`<div class="gap"></div><section class="zone"><div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px"><h3 style="margin:0">Automatic daily backups</h3><button type="button" class="chip" data-a="auto-bak-now" style="min-height:30px;padding:3px 11px;font-size:12px">Back up now</button></div>
-      <p class="mut" style="margin:0 0 8px;font-size:13px">${hasTod?'✓ Backed up today':'Pending today\'s backup'} · <b>${snaps.length}</b> daily snapshot${snaps.length===1?'':'s'} stored on this device · auto-deleted after 30 days.</p>
-      ${snaps.length?`<details><summary class="mut" style="font-size:12.5px;cursor:pointer">View &amp; restore snapshots (${snaps.length})</summary><div style="display:grid;gap:6px;margin-top:8px;max-height:220px;overflow-y:auto">${snaps.map(s=>{const dt=new Date(s.at).toLocaleDateString([],{weekday:'short',day:'numeric',month:'short',year:'numeric'});return `<div class="row" style="justify-content:space-between;align-items:center;gap:8px;padding:7px 10px;border-radius:10px;background:var(--bg);border:1px solid var(--line)"><div style="min-width:0"><b style="font-size:13px">${esc(dt)}</b> <span class="mut" style="font-size:11.5px">(${s.ymd}${s.ymd===tod?' · today':''})</span></div><div class="row" style="gap:6px;flex:none"><button type="button" class="chip" data-a="auto-bak-dl" data-v="${esc(s.ymd)}" style="min-height:28px;padding:2px 9px;font-size:11.5px">Download</button><button type="button" class="btn alt" data-a="auto-bak-rest" data-v="${esc(s.ymd)}" style="min-height:28px;padding:2px 10px;font-size:11.5px">Restore</button></div></div>`}).join('')}</div></details>`:''}
-      ${SETMSG?`<p class="mut" id="setmsg" style="margin:8px 0 0;font-size:12.5px">${esc(SETMSG)}</p>`:''}</section>`;}
+      const snaps=AUTO_BAK_LIST,cfg=autoBakCfg(),tod=ntTodayIso();
+      const latest=snaps[0];
+      const latestTxt=latest?new Date(latest.at).toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'None yet';
+      const freqs=[['off','Off'],['2daily','2× / day'],['daily','Daily'],['2weekly','2× / wk'],['weekly','Weekly']];
+      const dayPresets=[7,14,30,90];
+      g.account+=`<div class="gap"></div><section class="zone">
+        <div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+            <h3 style="margin:0">Automatic backups</h3>
+            <span class="tag" style="${cfg.freq==='off'?'color:var(--mut)':'background:var(--okz);color:var(--ok)'}">${cfg.freq==='off'?'Paused':'✓ Active · '+esc(latestTxt)}</span>
+          </div>
+          <button type="button" class="btn alt" data-a="auto-bak-now" style="min-height:32px;padding:4px 12px;font-size:12px">Back up now</button>
+        </div>
+        <div class="ab-cfg">
+          <div class="ab-row">
+            <span class="ab-lbl">Frequency</span>
+            <div class="project-strip" role="group" aria-label="Backup frequency" style="width:fit-content">
+              ${freqs.map(([k,l])=>`<button type="button" class="chip${cfg.freq===k?' on':''}" data-a="auto-bak-freq" data-v="${k}" style="min-height:30px;padding:3px 10px;font-size:12px">${l}</button>`).join('')}
+            </div>
+          </div>
+          <div class="ab-row">
+            <span class="ab-lbl">Auto-delete after</span>
+            <div class="row" style="gap:6px;align-items:center;flex-wrap:wrap">
+              <div class="project-strip" role="group" aria-label="Retention days" style="width:fit-content">
+                ${dayPresets.map(d=>`<button type="button" class="chip${cfg.keepDays===d?' on':''}" data-a="auto-bak-days" data-v="${d}" style="min-height:30px;padding:3px 10px;font-size:12px">${d}d</button>`).join('')}
+              </div>
+              <div class="row" style="gap:4px;align-items:center;flex-wrap:nowrap">
+                <input type="number" id="ab-keep-in" min="1" max="365" inputmode="numeric" value="${cfg.keepDays}" aria-label="Custom retention days" style="width:68px;min-height:30px;padding:3px 8px;border-radius:9px;border:1px solid var(--line);background:var(--zone);color:var(--ink);font-size:12.5px">
+                <span class="mut" style="font-size:12px">days</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        ${snaps.length?`<details class="ab-det"><summary>Snapshots (${snaps.length})</summary><div style="display:grid;gap:7px;margin-top:9px;max-height:240px;overflow-y:auto">${snaps.map(s=>{const dt=new Date(s.at).toLocaleString([],{weekday:'short',day:'numeric',month:'short',hour:'numeric',minute:'2-digit'});return `<div class="ab-snap"><div style="min-width:0"><b style="font-size:13px">${esc(dt)}</b>${String(s.ymd).startsWith(tod)?' <span class="tag" style="font-size:10.5px;margin-left:4px">Today</span>':''}</div><div class="row" style="gap:6px;flex:none"><button type="button" class="chip" data-a="auto-bak-dl" data-v="${esc(s.ymd)}" style="min-height:28px;padding:2px 10px;font-size:11.5px">Download</button><button type="button" class="btn alt" data-a="auto-bak-rest" data-v="${esc(s.ymd)}" style="min-height:28px;padding:2px 10px;font-size:11.5px">Restore</button><button type="button" class="btn alt nt-ic" style="color:var(--no);width:28px!important;height:28px!important;min-width:28px!important;min-height:28px!important" data-a="auto-bak-del" data-v="${esc(s.ymd)}" title="Delete snapshot" aria-label="Delete snapshot">${ic('trash')}</button></div></div>`}).join('')}</div></details>`:'<p class="mut" style="margin:4px 0 0;font-size:12.5px">No snapshots saved yet.</p>'}
+        ${SETMSG?`<p class="mut" id="setmsg" style="margin:8px 0 0;font-size:12.5px">${esc(SETMSG)}</p>`:''}
+      </section>`;}
   if(!(window.claude&&window.claude.use))g.account+=`<div class="gap"></div><section class="zone privacy-settings"><div><h3>Privacy</h3><p class="mut">How LockInLah handles your data.</p></div><button type="button" class="chip" data-a="privacy-policy" aria-haspopup="dialog">Privacy Policy</button></section>`;
   if(window.claude&&SAMPLE&&!SAMPLE.gemini)g.ai+=`<div class="gap"></div><section class="zone"><h3 style="margin-bottom:6px">AI</h3><p class="mut" style="margin:0">On claude.ai the AI features use Claude, so no key is needed.</p></section>`;
   g.ai+=chatHist; /* the old Quiz tab only held chat history, so it now lives in AI */
@@ -33951,7 +33988,25 @@ function saveFile(fname,data,type='application/json',title='File export'){
 const BKFMT='revision-quiz-backup',BKSKIP=[AKEY,'amlq-est','amlq-usage','amlq-sync-deleted','amlq-sync-project-restore'];
 const backupKey=k=>/^amlq-[\w:.\-]+$/.test(k)&&!k.startsWith('amlq-sync-')&&!BKSKIP.includes(k)&&!k.startsWith(MG_OTHER_DATA_PREFIX);
 let AUTO_BAK_LIST=[];
-const AUTO_BAK_DAYS=30;
+const AUTO_BAK_CFG_KEY='amlq-auto-bak-cfg';
+function autoBakCfg(){
+  const raw=ls.get(AUTO_BAK_CFG_KEY,null)||{};
+  const freq=['off','2daily','daily','2weekly','weekly'].includes(raw.freq)?raw.freq:'daily';
+  const keepDays=Math.max(1,Math.min(365,Math.round(Number(raw.keepDays)||30)));
+  return {freq,keepDays};
+}
+function saveAutoBakCfg(patch){
+  const next={...autoBakCfg(),...patch};
+  ls.set(AUTO_BAK_CFG_KEY,next);
+  void runDailyAutoBackup(false,true);
+}
+function autoBakIntervalMs(freq){
+  if(freq==='2daily')return 12*36e5;
+  if(freq==='daily')return 24*36e5;
+  if(freq==='2weekly')return 84*36e5;
+  if(freq==='weekly')return 168*36e5;
+  return Infinity;
+}
 function autoBakDB(){
   return new Promise((res,rej)=>{
     const r=indexedDB.open('lockinlah-daily-backups',1);
@@ -33969,31 +34024,39 @@ async function refreshAutoBakList(){
   try{
     const db=await autoBakDB();
     const all=await new Promise((res,rej)=>{const tx=db.transaction('snaps','readonly');const req=tx.objectStore('snaps').getAll();req.onsuccess=()=>res(req.result||[]);req.onerror=()=>rej(req.error)});
-    AUTO_BAK_LIST=all.map(x=>({ymd:x.ymd,at:x.at})).sort((a,b)=>b.ymd.localeCompare(a.ymd));
+    AUTO_BAK_LIST=all.map(x=>({ymd:x.ymd,at:x.at||0})).sort((a,b)=>(b.at||0)-(a.at||0));
   }catch{AUTO_BAK_LIST=[]}
 }
-async function runDailyAutoBackup(force=false){
+async function runDailyAutoBackup(force=false,pruneOnly=false){
   if(GATE&&!trackerUser())return;
   try{
+    const cfg=autoBakCfg();
     const db=await autoBakDB();
     const d=new Date(),ymd=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
-    const cutoff=Date.now()-AUTO_BAK_DAYS*864e5;
+    const slotKey=cfg.freq==='2daily'?`${ymd}-${d.getHours()<12?'am':'pm'}`:ymd;
+    const cutoff=Date.now()-cfg.keepDays*864e5;
     const all=await new Promise((res,rej)=>{const tx=db.transaction('snaps','readonly');const req=tx.objectStore('snaps').getAll();req.onsuccess=()=>res(req.result||[]);req.onerror=()=>rej(req.error)});
-    const hasTod=all.some(x=>x.ymd===ymd);
+    const latestAt=all.reduce((m,x)=>Math.max(m,Number(x.at)||0),0);
+    const due=!pruneOnly&&cfg.freq!=='off'&&(!latestAt||Date.now()-latestAt>=autoBakIntervalMs(cfg.freq)||!all.some(x=>x.ymd===slotKey&&Date.now()-(x.at||0)<autoBakIntervalMs(cfg.freq)));
     const expired=all.filter(x=>!x.at||x.at<cutoff);
-    if(!hasTod||force||expired.length){
+    if(due||force||expired.length){
       const tx=db.transaction('snaps','readwrite'),st=tx.objectStore('snaps');
       expired.forEach(x=>st.delete(x.ymd));
-      if(!hasTod||force)st.put({ymd,at:Date.now(),payload:buildBackupPayload()});
+      if(due||force)st.put({ymd:force?`${ymd}-${String(d.getHours()).padStart(2,'0')}${String(d.getMinutes()).padStart(2,'0')}`:slotKey,at:Date.now(),payload:buildBackupPayload()});
       await new Promise((res,rej)=>{tx.oncomplete=res;tx.onerror=()=>rej(tx.error)});
     }
     await refreshAutoBakList();
-    if(force&&VIEW==='settings'){SETMSG='Daily backup updated ('+ymd+').';settings()}
+    if((force||pruneOnly)&&VIEW==='settings'){if(force)SETMSG='Backup saved.';settings()}
   }catch{}
 }
 async function autoBakAction(ymd,mode){
   try{
     const db=await autoBakDB();
+    if(mode==='del'){
+      const tx=db.transaction('snaps','readwrite');tx.objectStore('snaps').delete(ymd);
+      await new Promise((res,rej)=>{tx.oncomplete=res;tx.onerror=()=>rej(tx.error)});
+      await refreshAutoBakList();if(VIEW==='settings')settings();return;
+    }
     const rec=await new Promise((res,rej)=>{const tx=db.transaction('snaps','readonly');const req=tx.objectStore('snaps').get(ymd);req.onsuccess=()=>res(req.result);req.onerror=()=>rej(req.error)});
     if(!rec||!rec.payload)return;
     if(mode==='dl'){saveFile('lockinlah-backup-'+ymd+'.json',JSON.stringify(rec.payload),'application/json','Backup export');return}
@@ -37968,8 +38031,11 @@ else if(action==='helper-copy-cmd'){navigator.clipboard?.writeText(`"${MUSIC_HEL
   else if(a==='gdel'){const pv=settingsProvider();ls.del(PROVS[pv].key);setAI();GMSG='Key removed.'+(SAMPLE?' Now using '+AINAME+'.':'');refreshAI()}
   else if(a==='backup'){backup()}
   else if(a==='auto-bak-now'){void runDailyAutoBackup(true)}
+  else if(a==='auto-bak-freq'){saveAutoBakCfg({freq:v});settings()}
+  else if(a==='auto-bak-days'){saveAutoBakCfg({keepDays:Number(v)||30});settings()}
   else if(a==='auto-bak-dl'){void autoBakAction(v,'dl')}
   else if(a==='auto-bak-rest'){void autoBakAction(v,'rest')}
+  else if(a==='auto-bak-del'){void autoBakAction(v,'del')}
   else if(a==='nt-ai-sync'){void ntPickAiDir()}
   else if(a==='install-app')installLockInLah();
   else if(a==='feat'){const k=b.dataset.v;if(!(k in FEAT))return;FEAT[k]=!FEAT[k];ls.set(FEATS,FEAT);ls.set('amlq-settab','features');location.reload()}
@@ -38184,6 +38250,7 @@ app.addEventListener('change',e=>{
     return;
   }
   if(e.target.id==='chat-retention'){ls.set(CHAT_RETENTION,Number(e.target.value));expireChatHistory()}
+  if(e.target.id==='ab-keep-in'){saveAutoBakCfg({keepDays:Math.max(1,Math.min(365,Math.round(Number(e.target.value)||30)))});settings();return}
   if(e.target.id==='quiz-timer-input'){const v=Number(e.target.value),st=document.getElementById('quiz-timer-status');
     if(!Number.isInteger(v)||(v!==0&&(v<5||v>600))){if(st)st.textContent='Enter 0 or a whole number from 5 to 600.';return}
     ls.set(TIMER_KEY,v);settings();const s2=document.getElementById('quiz-timer-status');if(s2)s2.textContent=v?`Saved: ${v} seconds per question.`:'Timer off for new quizzes.'}
