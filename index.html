@@ -34079,7 +34079,7 @@ function settings(){VIEW='settings';RV=null;const g={look:appearance()+fabSettin
   if(!(window.claude&&window.claude.use))g.account+=`<div class="gap"></div><section class="zone privacy-settings"><div><h3>Privacy</h3><p class="mut">How LockInLah handles your data.</p></div><button type="button" class="chip" data-a="privacy-policy" aria-haspopup="dialog">Privacy Policy</button></section>`;
   if(window.claude&&SAMPLE&&!SAMPLE.gemini)g.ai+=`<div class="gap"></div><section class="zone"><h3 style="margin-bottom:6px">AI</h3><p class="mut" style="margin:0">On claude.ai the AI features use Claude, so no key is needed.</p></section>`;
   g.ai+=chatHist; /* the old Quiz tab only held chat history, so it now lives in AI */
-  if(window.showDirectoryPicker)g.ai+=`<div class="gap"></div><section class="zone"><div class="set-row"><div><h3>📝 Sync Notes to MY_NOTES.md</h3><p class="mut">Auto-save your LockInLah Notes to a local folder (e.g. <code>LockInLah/docs</code>) so Codex, Claude Code &amp; Antigravity can read them without screenshots.</p></div><button type="button" class="chip${NT_AI_DIR_NAME?' on':''}" data-a="nt-ai-sync">${NT_AI_DIR_NAME?`✓ ${esc(NT_AI_DIR_NAME)}/MY_NOTES.md`:'Choose folder'}</button></div></section>`;
+  // "Sync Notes to MY_NOTES.md" now lives in Settings → Features as a card (see featCards()).
   if(!FEAT.ai)g.ai='';
   const tabs=[['look','Look','palette'],['features','Features','zap'],['ai','AI','bot'],['connections','Connections','link'],['account','Account','user']].filter(([k])=>g[k]);
   if(SETTAB==='notifications')SETTAB='features';
@@ -39833,6 +39833,7 @@ function featCardList(){
     {k:'auto-upd',name:'Auto-update',what:'Apply updates automatically when idle',ico:'clock',kw:'auto update reload version',on:autoUpd,act:'upd-auto',v:''},
     {k:'fsync',name:'Folder auto-sync',what:`Tracker & Obsidian local sync (${folderSyncLbl()})`,ico:'folder',kw:'folder auto sync obsidian tracker interval',on:fSync,act:'fsync-on',v:fSync?'0':'1',cfg:'fsync'},
     {k:'onboard',name:'Folder setup wizard',what:'Link your Files, Tracker & Timetable folders',ico:'folder',kw:'onboarding setup link folders wizard',on:false,act:'open-onboard',v:'',btnLabel:'Open'},
+    ...(window.showDirectoryPicker?[{k:'ainotes',name:'Sync Notes to MY_NOTES.md',what:'Auto-save Notes to a local folder so Codex, Claude Code & Antigravity can read them',ico:'pencil',kw:'notes sync my_notes md codex claude antigravity ai coding local folder',on:!!NT_AI_DIR_NAME,act:'nt-ai-sync',v:'',btnLabel:NT_AI_DIR_NAME?`✓ ${NT_AI_DIR_NAME}/MY_NOTES.md`:'Choose folder'}]:[]),
     {k:'music',name:'Music & bar',what:`Bar (${musicBarBgPct()}% bg / ${musicBarPct()}%) & connections`,ico:'music',kw:'music player bar opacity transparent spotify laptop',on:false,act:'feat-cfg',v:'music',btnLabel:'Options'},
     ...(canRem?[
       {k:'rem',name:'Timetable reminders',what:'Notify at times set in Alert Settings',ico:'bell',kw:'timetable reminders notification alert',on:remOn,act:'timeline-reminders',v:''},
