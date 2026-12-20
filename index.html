@@ -38163,11 +38163,11 @@ else if(action==='helper-copy-cmd'){navigator.clipboard?.writeText(`"${MUSIC_HEL
   else if(a==='gdel'){const pv=settingsProvider();ls.del(PROVS[pv].key);setAI();GMSG='Key removed.'+(SAMPLE?' Now using '+AINAME+'.':'');refreshAI()}
   else if(a==='backup'){backup()}
   else if(a==='auto-bak-now'){void runDailyAutoBackup(true)}
-  else if(a==='auto-bak-freq'){saveAutoBakCfg({freq:v});settings()}
-  else if(a==='auto-bak-days'){saveAutoBakCfg({keepDays:Number(v)||30});settings()}
-  else if(a==='auto-bak-dl'){void autoBakAction(v,'dl')}
-  else if(a==='auto-bak-rest'){void autoBakAction(v,'rest')}
-  else if(a==='auto-bak-del'){void autoBakAction(v,'del')}
+  else if(a==='auto-bak-freq'){saveAutoBakCfg({freq:b.dataset.v});settings()}
+  else if(a==='auto-bak-days'){saveAutoBakCfg({keepDays:Number(b.dataset.v)||30});settings()}
+  else if(a==='auto-bak-dl'){void autoBakAction(b.dataset.v,'dl')}
+  else if(a==='auto-bak-rest'){void autoBakAction(b.dataset.v,'rest')}
+  else if(a==='auto-bak-del'){void autoBakAction(b.dataset.v,'del')}
   else if(a==='nt-ai-sync'){void ntPickAiDir()}
   else if(a==='install-app')installLockInLah();
   else if(a==='feat'){const k=b.dataset.v;if(!(k in FEAT))return;FEAT[k]=!FEAT[k];ls.set(FEATS,FEAT);ls.set('amlq-settab','features');location.reload()}
