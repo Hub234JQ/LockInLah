@@ -1085,7 +1085,9 @@
     const media = window.initMediaAnalytics?.();
     media?.watch(() => analyticsPage());
     const showMedia = media?.allowed();
+    const isSuper = typeof accountRole === 'function' && accountRole() === 'superadmin';
     if (ANA_TAB === 'ggg' && !showMedia) ANA_TAB = 'music';
+    if (ANA_TAB === 'health' && !isSuper) ANA_TAB = 'music';
     media?.closePanel();
     const errCnt = typeof window.siteDebugErrorCount === 'function' ? window.siteDebugErrorCount() : 0;
     root.innerHTML = `<div class="gm-page" style="max-width:1020px;margin:0 auto;display:grid;gap:14px">
@@ -1101,7 +1103,7 @@
           <button type="button" class="chip${ANA_TAB === 'music' ? ' on' : ''}" role="tab" aria-selected="${ANA_TAB === 'music'}" data-ana-tab="music">Music</button>
           <button type="button" class="chip${ANA_TAB === 'video' ? ' on' : ''}" role="tab" aria-selected="${ANA_TAB === 'video'}" data-ana-tab="video">Video</button>
           ${showMedia ? `<button type="button" class="chip${ANA_TAB === 'ggg' ? ' on' : ''}" role="tab" aria-selected="${ANA_TAB === 'ggg'}" data-ana-tab="ggg">GGG</button>` : ''}
-          <button type="button" class="chip${ANA_TAB === 'health' ? ' on' : ''}" role="tab" aria-selected="${ANA_TAB === 'health'}" data-ana-tab="health">Site Health <span class="tab-badge" id="ana-health-badge" style="${errCnt ? '' : 'display:none'}">${errCnt}</span></button>
+          ${isSuper ? `<button type="button" class="chip${ANA_TAB === 'health' ? ' on' : ''}" role="tab" aria-selected="${ANA_TAB === 'health'}" data-ana-tab="health">Site Health <span class="tab-badge" id="ana-health-badge" style="${errCnt ? '' : 'display:none'}">${errCnt}</span></button>` : ''}
         </div>
       </header>
       <div id="ana-body"></div>
@@ -1110,6 +1112,7 @@
     root.querySelectorAll('[data-ana-tab]').forEach(b => b.addEventListener('click', () => {
       const tab = b.dataset.anaTab;
       if (tab === 'ggg' && !media?.allowed()) return;
+      if (tab === 'health' && !(typeof accountRole === 'function' && accountRole() === 'superadmin')) return;
       ANA_TAB = tab;
       analyticsPage();
       root.querySelector('[data-ana-tab][aria-selected="true"]')?.focus({preventScroll: true});
