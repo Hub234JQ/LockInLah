@@ -25696,7 +25696,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=286; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=287; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-21-v4.6';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -40742,6 +40742,28 @@ function ntDetailsHTML(text){
   }
   return html+(list?`</${list}>`:'');
 }
+function ntConfirmDel(id,onDone){
+  const it=ntLoad().find(x=>x.id===id);if(!it)return;
+  showModal('Delete note?',`Delete "${it.text}"? This cannot be undone.`,'Delete',()=>{
+    ntSave(ntLoad().filter(x=>x.id!==id));
+    if(onDone)onDone();
+    notePage();
+  },true);
+}
+function ntConfirmToggle(id,nextDone,onDone){
+  const it=ntLoad().find(x=>x.id===id);if(!it)return;
+  const markDone=nextDone==null?!it.done:!!nextDone;
+  showModal(
+    markDone?'Mark note as done?':'Restore note to pending?',
+    markDone?`Mark "${it.text}" as done? It will move to History.`:`Move "${it.text}" back to active notes?`,
+    markDone?'Mark done':'Restore',
+    ()=>{
+      ntSave(ntLoad().map(x=>x.id===id?{...x,done:markDone,doneAt:markDone?Date.now():0}:x));
+      if(onDone)onDone();
+      notePage();
+    }
+  );
+}
 function ntOpenDetailModal(id){
   const it=ntLoad().find(x=>x.id===id);if(!it)return;
   document.getElementById('nt-det-bd')?.remove();
@@ -40781,8 +40803,8 @@ function ntOpenDetailModal(id){
     const act=b.dataset.nd;
     if(act==='close'){bd.remove();return}
     if(act==='conn'){bd.remove();SETTAB='connections';ls.set('amlq-settab','connections');settings();window.scrollTo(0,0);return}
-    if(act==='del'){bd.remove();ntSave(ntLoad().filter(x=>x.id!==id));notePage();return}
-    if(act==='toggle'){bd.remove();ntSave(ntLoad().map(x=>x.id===id?{...x,done:!x.done}:x));notePage();return}
+    if(act==='del'){ntConfirmDel(id,()=>bd.remove());return}
+    if(act==='toggle'){ntConfirmToggle(id,null,()=>bd.remove());return}
     if(act==='edit'){bd.remove();ntOpenEditModal(id)}
   });
   const onKey=ev=>{if(ev.key==='Escape'){bd.remove();document.removeEventListener('keydown',onKey)}};
@@ -41025,13 +41047,14 @@ function notePage(){
       NT_PAGE.time=v;NT_PAGE.inHrs=0;
       notePage();return;
     }
-    if(act==='del'){ntSave(ntLoad().filter(x=>x.id!==v));notePage()}
-    if(act==='toggle'){ntSave(ntLoad().map(x=>x.id===v?{...x,done:!x.done,doneAt:!x.done?Date.now():0}:x));notePage()}
+    if(act==='del'){ntConfirmDel(v);return}
+    if(act==='toggle'){ntConfirmToggle(v,null);return}
     if(act==='ai-sync'){void ntPickAiDir()}
   }));
   app.querySelectorAll('[data-np-chk]').forEach(cb=>cb.addEventListener('change',()=>{
-    ntSave(ntLoad().map(x=>x.id===cb.dataset.npChk?{...x,done:cb.checked,doneAt:cb.checked?Date.now():0}:x));
-    notePage();
+    const want=cb.checked;
+    cb.checked=!want;
+    ntConfirmToggle(cb.dataset.npChk,want);
   }));
   app.querySelectorAll('[data-np-tt]').forEach(cb=>cb.addEventListener('change',()=>{
     const [pid,eid]=cb.dataset.npTt.split('|');
