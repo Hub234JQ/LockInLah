@@ -1484,7 +1484,13 @@ body.chat-open #menufab:not(.open){z-index:40}
 .adm-nav-group{min-width:0}
 .adm-nav-group p{margin:0 0 4px 2px;font-size:12px;font-weight:700;color:var(--mut)}
 .adm-nav-group .set-tabs{margin:0;flex-wrap:wrap}
-.adm-nav-group .chip{display:inline-flex;align-items:center;gap:5px}.adm-retention{max-width:740px;overflow-wrap:anywhere}.adm-retention ol{padding-inline-start:1.4em}.adm-retention li+li{margin-top:12px}
+.adm-nav-group .chip{display:inline-flex;align-items:center;gap:5px}
+/* Single flat admin tab bar: one wrapping row with thin dividers between groups */
+.adm-bar2{margin-bottom:16px}
+.adm-bar2 .set-tabs{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin:0;padding:6px;border-radius:14px;border:1px solid var(--line);background:var(--zone)}
+.adm-bar2 .set-tabs .chip{display:inline-flex;align-items:center;gap:6px;min-height:40px;white-space:nowrap}
+.adm-sep{flex:none;align-self:stretch;width:1px;margin:4px 4px;background:var(--line)}
+@media(max-width:600px){.adm-bar2 .set-tabs{flex-wrap:nowrap;overflow-x:auto;width:auto;scrollbar-width:thin}.adm-sep{margin:4px 2px}}.adm-retention{max-width:740px;overflow-wrap:anywhere}.adm-retention ol{padding-inline-start:1.4em}.adm-retention li+li{margin-top:12px}
 .adm-directory-head,.adm-directory-footer{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 12px}
 .adm-directory-head{margin-bottom:12px}
 .adm-directory-head h3{margin:0}
@@ -25597,7 +25603,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=270; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=271; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-21-v4.6';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -25750,28 +25756,37 @@ function markUpdateSeen(){
   };
   document.body.append(bar,topBtn);
   let hideT=null;
+  const syncTopBtn=()=>{
+    const winCan=document.documentElement.scrollHeight>window.innerHeight+40&&window.scrollY>350;
+    const elCan=!!(lastScroller&&lastScroller!==document.documentElement&&lastScroller.isConnected&&lastScroller.clientHeight>240&&lastScroller.scrollHeight>lastScroller.clientHeight+40&&lastScroller.scrollTop>350);
+    if(!elCan&&lastScroller&&lastScroller!==document.documentElement&&!lastScroller.isConnected)lastScroller=null;
+    topBtn.classList.toggle('show',winCan||elCan);
+  };
   const showProgress=target=>{
     let ratio=0,isWin=(!target||target===document||target===document.documentElement||target===document.body);
     if(isWin){
       const max=Math.max(1,document.documentElement.scrollHeight-window.innerHeight);
       ratio=Math.min(1,Math.max(0,window.scrollY/max));
       lastScroller=document.documentElement;
-      topBtn.classList.toggle('show',window.scrollY>350);
+      syncTopBtn();
     }else if(target&&target.scrollHeight>target.clientHeight+16){
       const max=Math.max(1,target.scrollHeight-target.clientHeight);
       ratio=Math.min(1,Math.max(0,target.scrollTop/max));
       if(target.clientHeight>240){
         lastScroller=target;
-        topBtn.classList.toggle('show',target.scrollTop>350);
+        syncTopBtn();
       }
-    }else return;
+    }else{syncTopBtn();return;}
     fill.style.width=(ratio*100).toFixed(1)+'%';
     bar.classList.add('show');
     clearTimeout(hideT);
     hideT=setTimeout(()=>bar.classList.remove('show'),850);
   };
   window.addEventListener('scroll',()=>showProgress(document.documentElement),{passive:true});
+  window.addEventListener('resize',syncTopBtn,{passive:true});
   document.addEventListener('scroll',e=>{if(e.target&&e.target!==document&&e.target.nodeType===1)showProgress(e.target)},{passive:true,capture:true});
+  const appEl=document.getElementById('app');
+  if(appEl)new MutationObserver(()=>requestAnimationFrame(syncTopBtn)).observe(appEl,{childList:true});
 })();
 /* Global auto-resize fallback for every textarea (cross-browser, follows text length) */
 (function initAutoResizeTextareas(){
@@ -39344,11 +39359,14 @@ function adminPage(){
         ${directory.length?`<input class="adm-q" id="adm-q" type="search" placeholder="Search name or email" aria-label="Search accounts" value="${esc(ADM.accountQuery||'')}">`:''}</div>
       <div id="adm-directory-results" tabindex="-1"></div>`;
   const body=ADM.busy?'<p class="mut" role="status">Loading admin data…</p>':`<div class="adm-stats">${stat(users.length,'Users signed up','👥')}${stat(onU.length+onA.length,'Online now','🟢')}</div>
-    <nav class="adm-bar" aria-label="Admin sections">
-      <div class="adm-nav-group"><p id="adm-accounts-nav">Accounts</p><div class="set-tabs" role="group" aria-labelledby="adm-accounts-nav">${tb('online','🟢 Online')}${tb('users','👥 Users ('+users.length+')')}${tb('admins','🛡️ Admins ('+admins.length+')')}</div></div>
-      ${accountRole()==='superadmin'?`<div class="adm-nav-group"><p id="adm-owner-nav">Owner</p><div class="set-tabs" role="group" aria-labelledby="adm-owner-nav">${tb('links','🔐 Links')}</div></div>`:''}
-      <div class="adm-nav-group"><p id="adm-support-nav">Support</p><div class="set-tabs" role="group" aria-labelledby="adm-support-nav">${tb('feedback','💬 Feedback'+(fbOpenN?' ('+fbOpenN+')':''))}</div></div>
-      <div class="adm-nav-group"><p id="adm-settings-nav">Settings</p><div class="set-tabs" role="group" aria-labelledby="adm-settings-nav">${tb('features','⚙️ Add-on')}${canManageVideos?tb('bonus-videos',ic('film')+' Smart Watch Folder'):''}${isOwner?tb('retention','Account retention'):''}</div></div>
+    <nav class="adm-bar2" aria-label="Admin sections">
+      <div class="set-tabs" role="tablist">
+        ${tb('online','🟢 Online')}${tb('users','👥 Users ('+users.length+')')}${tb('admins','🛡️ Admins ('+admins.length+')')}
+        <span class="adm-sep" aria-hidden="true"></span>
+        ${tb('feedback','💬 Feedback'+(fbOpenN?' ('+fbOpenN+')':''))}${accountRole()==='superadmin'?tb('links','🔐 Links'):''}
+        <span class="adm-sep" aria-hidden="true"></span>
+        ${tb('features','⚙️ Add-on')}${canManageVideos?tb('bonus-videos',ic('film')+' Smart Watch Folder'):''}${isOwner?tb('retention','Account retention'):''}
+      </div>
     </nav>
     <section class="zone">${panel}</section>
     ${directory?`<p class="mut adm-foot"><a href="https://console.firebase.google.com/project/${FIREBASE.projectId}/authentication/users" target="_blank" rel="noopener noreferrer">Firebase sign-in list ↗</a></p>`:''}`;
