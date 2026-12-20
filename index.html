@@ -25520,8 +25520,8 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=257; // Keep in step with the app shell cache in sw.js.
-const APP_UPDATE_ID='2026-12-18-v4.5';
+const APP_SHELL_VERSION=258; // Keep in step with the app shell cache in sw.js.
+const APP_UPDATE_ID='2026-12-21-v4.6';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
 const UPD_AUTO_KEY='rq-auto-update-enabled';
@@ -25628,8 +25628,7 @@ function getUnreadUpdates(){
   if(typeof CHANGES==='undefined'||!CHANGES.length)return [];
   const seenVer=ls.get('amlq-seen-upd-ver','');
   const seenId=ls.get('amlq-seen-upd','');
-  const forced=ls.get('amlq-just-updated',0)===1;
-  if(!seenVer&&!seenId&&!forced){
+  if(!seenVer&&!seenId){
     ls.set('amlq-seen-upd-ver',CHANGES[0].v);
     ls.set('amlq-seen-upd',APP_UPDATE_ID);
     return [];
@@ -25637,10 +25636,10 @@ function getUnreadUpdates(){
   if(seenVer){
     const idx=CHANGES.findIndex(c=>c.v===seenVer);
     if(idx>0)return CHANGES.slice(0,idx);
-    if(idx===0)return (forced||seenId!==APP_UPDATE_ID)?[CHANGES[0]]:[];
+    if(idx===0)return seenId&&seenId!==APP_UPDATE_ID?[CHANGES[0]]:[];
     return [CHANGES[0]];
   }
-  return (forced||seenId!==APP_UPDATE_ID)?[CHANGES[0]]:[];
+  return seenId!==APP_UPDATE_ID?[CHANGES[0]]:[];
 }
 function hasUnreadUpdate(){return getUnreadUpdates().length>0}
 function markUpdateSeen(){
@@ -36333,6 +36332,12 @@ function toWhere(){stopSongPreview();if(typeof GATE!=='undefined'&&GATE&&(!SY.us
 /* ----- Help: a short user guide and "What's new" (the version history). A dot on Help shows until you open What's new. ----- */
 const APP_VER='4.5';
 const CHANGES=[
+  {v:'4.6',d:'21 Dec 2026',items:[
+    'Dedicated Analytics page: live Music & Video compatibility scanners, custom Year/Range & Count filters, Saved Scans history, and CSV export',
+    'Pocket TCG overhaul: 13 expansions (Mega Evolution, Scarlet & Violet, Pokémon 151), real 10-card/4-card packs & official hit rates, swipe-to-rip VFX & foil sound, official card scans, and Pokémon TCG Live vertical battle playmat',
+    'Duolingo-style Daily 5-Min Quiz per module (MCQ, Code, SAQ & Explain in Your Own Words) with streak tracking and Alerts reminders',
+    'Configurable Automatic Backups (2×/day, daily, 2×/wk, weekly + custom auto-delete days), MY_NOTES.md local AI sync in Settings → AI, and polished Alerts & Note modals'
+  ]},
   {v:'4.5',d:'18 Dec 2026',items:[
     'Upgraded Puzzles (Block Drop, Sudoku & Mines): added Hold piece, 3D beveled blocks, line-clear particle explosions, combo callouts, Web Audio SFX, and mobile touch swipe/tap controls',
     'New Language Learning (Duolingo-style): offline Japanese, Korean & Spanish starter decks with quick lessons, pair matching, TTS listening, speech checking, XP, streaks, and custom wordbook',
