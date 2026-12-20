@@ -663,9 +663,14 @@ body:has(.mic-remote-shell) #app-nav{display:none!important}
 .lf-top{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:24px}
 .lf-ic{font-size:20px;line-height:1}
 .lf-badge{flex:none;font-size:11px;font-weight:700;color:var(--ok);background:color-mix(in srgb,var(--ok) 16%,transparent);padding:2px 8px;border-radius:999px;white-space:nowrap}
+.lf-badge.off{color:var(--mut);background:color-mix(in srgb,var(--mut) 14%,transparent)}
 .lf-ttl{font-size:14.5px;line-height:1.25;overflow-wrap:anywhere}
-.lf-sub{font-size:12px;line-height:1.4;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.lf-btn{margin-top:4px;width:100%;justify-content:center;min-height:40px}
+.lf-desc{font-size:12px;line-height:1.4;min-height:2.6em}
+.lf-path{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;padding:5px 9px;border-radius:9px;background:color-mix(in srgb,var(--ok) 12%,var(--zone));border:1px solid color-mix(in srgb,var(--ok) 35%,var(--line));min-width:0}
+.lf-path>span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lf-folder{flex:none}
+.lf-path.lf-none{color:var(--mut);background:transparent;border:1px dashed var(--line);font-weight:500;justify-content:center}
+.lf-btn{margin-top:2px;width:100%;justify-content:center;min-height:40px}
 @media(max-width:520px){.lf-grid{grid-template-columns:1fr}}
 .ov-mhead .ov-mx .svi,.ov-mhead .ov-mx svg{margin:0!important;display:block}
 .ov-mhead .ov-mx.on{background:var(--co)!important;color:var(--coi)!important;border-color:var(--co)!important}
@@ -41635,18 +41640,25 @@ function openFolderOnboarding(userName=''){
     const tName=LF.ttName||tHandle?.name||'';
     const aiName=(typeof NT_AI_DIR_NAME!=='undefined'&&NT_AI_DIR_NAME)||'';
     const swfName=hasSwf?(swfEntries[0].name+(swfEntries.length>1?` (+${swfEntries.length-1})`:'')):'';
-    const row=(id,title,sub,linked,icon)=>`<div class="lf-tile${linked?' on':''}"><div class="lf-top"><span class="lf-ic" aria-hidden="true">${icon||'📁'}</span>${linked?'<span class="lf-badge">Linked ✓</span>':''}</div><b class="lf-ttl">${title}</b><div class="lf-sub mut">${sub}</div><button type="button" class="chip${linked?' on':''} lf-btn" id="${id}">${linked?'Change folder':'Link folder'}</button></div>`;
+    // desc = what the link does (always shown). path = the linked folder name, or '' if not linked yet.
+    const row=(id,title,desc,path,icon)=>{
+      const linked=!!path;
+      const pathRow=linked
+        ?`<div class="lf-path" title="${esc(path)}"><span class="lf-folder" aria-hidden="true">📂</span><span>${esc(path)}</span></div>`
+        :`<div class="lf-path lf-none">Not linked yet</div>`;
+      return `<div class="lf-tile${linked?' on':''}"><div class="lf-top"><span class="lf-ic" aria-hidden="true">${icon||'📁'}</span>${linked?'<span class="lf-badge">Linked ✓</span>':'<span class="lf-badge off">Not linked</span>'}</div><b class="lf-ttl">${title}</b><div class="lf-desc mut">${desc}</div>${pathRow}<button type="button" class="chip${linked?' on':''} lf-btn" id="${id}">${linked?'Change folder':'Link folder'}</button></div>`;
+    };
     bd.innerHTML=`<div class="ov-mcard" role="dialog" aria-modal="true" style="max-width:640px;max-height:90dvh;overflow-y:auto">
       <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:6px"><h3 style="margin:0">Link Local Folders${userName?' · '+esc(userName):''}</h3><button type="button" class="ov-mx" id="ob-x">✕</button></div>
       ${can?`<p class="mut" style="margin:0 0 14px;font-size:13.5px">Link your folders so LockInLah can open your notes, projects, quizzes, tracker, timetables, and local videos right away (everything stays on your device unless synced).</p>
       <div class="lf-grid">
-        ${row('ob-link-files','Files &amp; Obsidian',fName?'Linked: '+esc(fName):'Notes (.md), PDFs, slides, docs &amp; mobile sync',hasFiles,'📝')}
-        ${row('ob-link-proj','Projects Root Folder',pName?'Linked: '+esc(pName):'Semester folder with all your module folders',hasProj,'📁')}
-        ${pid?row('ob-link-trk','Project &amp; Tracker',curPName?'Linked: '+esc(curPName):'Scan project files into Tracker tasks',hasCurP,'📋'):''}
-        ${qKey?row('ob-link-quiz','Quiz Folder',qName?'Linked: '+esc(qName):'Notes &amp; slides folder for quiz questions',hasQuiz,'📖'):''}
-        ${row('ob-link-tt','Timetable',tName?'Linked: '+esc(tName):'Import semester lesson plan PDFs &amp; schedules',hasTT,'📅')}
-        ${row('ob-link-ainotes','AI Notes Sync',aiName?'Linked: '+esc(aiName)+'/MY_NOTES.md':'Auto-sync My Notes for AI coding tools',hasAiNotes,'🤖')}
-        ${swfOwner?row('ob-link-swf','Smart Watch Folder',swfName?'Linked: '+esc(swfName):'Local video folder for offline watching',hasSwf,'🎬'):''}
+        ${row('ob-link-files','Files &amp; Obsidian','Opens your notes (.md), PDFs, slides and docs, and syncs them to mobile',fName?esc(fName):'','📝')}
+        ${row('ob-link-proj','Projects Root Folder','Your semester folder that holds all your module folders',pName?esc(pName):'','📁')}
+        ${pid?row('ob-link-trk','Project &amp; Tracker','Scans this project\'s files into Tracker tasks',curPName?esc(curPName):'','📋'):''}
+        ${qKey?row('ob-link-quiz','Quiz Folder','The notes/slides folder it builds quiz questions from',qName?esc(qName):'','📖'):''}
+        ${row('ob-link-tt','Timetable','Imports your semester lesson-plan PDFs and schedules',tName?esc(tName):'','📅')}
+        ${row('ob-link-ainotes','AI Notes Sync','Auto-saves your Notes to a folder so AI coding tools can read them',aiName?esc(aiName)+'/MY_NOTES.md':'','🤖')}
+        ${swfOwner?row('ob-link-swf','Smart Watch Folder','Your local video folder for offline watching',swfName?esc(swfName):'','🎬'):''}
       </div>
       <div class="row" style="justify-content:flex-end;gap:8px;margin-top:14px"><button type="button" class="btn alt" id="ob-skip">Skip for now</button><button type="button" class="btn" id="ob-done">Done</button></div>`
       :`<p class="mut" style="margin:0 0 14px;font-size:13.5px">Link your study or Obsidian folders on your laptop anytime — your synced Markdown notes, timetables, and pinned files will automatically show up here on mobile.</p>
