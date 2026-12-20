@@ -8,16 +8,48 @@
   'use strict';
 
   const LOG_KEY = 'amlq-debug-log-v1';
+  const VER_KEY = 'amlq-debug-log-ver';
   const MAX_LOGS = 60;
+
+  // The app version these logs belong to. Errors from an older deployed version are
+  // stale (the code that threw them has since been replaced), so we drop them on load.
+  const appVer = () => (typeof APP_VER !== 'undefined' ? APP_VER : (window.APP_VER || ''));
 
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
   function loadLogs() {
     try { return JSON.parse(localStorage.getItem(LOG_KEY) || '[]'); } catch { return []; }
   }
+  // Clear stale errors left over from a previous app version, so a new deploy starts clean.
+  function pruneStaleVersion() {
+    try {
+      const v = appVer();
+      if (!v) return;                                   // version not loaded yet; keep logs
+      const stored = localStorage.getItem(VER_KEY);
+      if (stored !== v) {
+        localStorage.removeItem(LOG_KEY);               // a new version shipped — old errors are stale
+        localStorage.setItem(VER_KEY, v);
+      }
+    } catch {}
+  }
+  // APP_VER lives in index.html and may load just after this script; re-check on DOM ready too.
+  pruneStaleVersion();
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => { pruneStaleVersion(); LOGS = loadLogs(); updateBadge(); }, { once: true });
+  }
   let LOGS = loadLogs();
   function saveLogs() {
-    try { localStorage.setItem(LOG_KEY, JSON.stringify(LOGS.slice(0, MAX_LOGS))); } catch {}
+    try {
+      localStorage.setItem(LOG_KEY, JSON.stringify(LOGS.slice(0, MAX_LOGS)));
+      const v = appVer(); if (v) localStorage.setItem(VER_KEY, v);   // keep the version stamp current
+    } catch {}
+  }
+  function updateBadge() {
+    const badge = document.getElementById('ana-health-badge');
+    if (badge) {
+      badge.textContent = String(LOGS.length);
+      badge.style.display = LOGS.length ? 'inline-flex' : 'none';
+    }
   }
   function pushLog(type, msg, src = '', stack = '') {
     const text = String(msg || '').slice(0, 320);
@@ -41,11 +73,7 @@
       if (LOGS.length > MAX_LOGS) LOGS.length = MAX_LOGS;
     }
     saveLogs();
-    const badge = document.getElementById('ana-health-badge');
-    if (badge) {
-      badge.textContent = String(LOGS.length);
-      badge.style.display = LOGS.length ? 'inline-flex' : 'none';
-    }
+    updateBadge();
   }
 
   // Hook runtime errors immediately on script load so errors on ANY page are caught
