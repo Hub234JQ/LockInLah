@@ -569,41 +569,72 @@
     if (/uncommon/.test(t)) return 'Rare';
     return 'Common';
   }
+  const LIVE_SETS_CACHE_KEY = 'amlq-tcgdex-sets-v1';
+  function livePackSize(setId, total) {
+    const id = String(setId || '').toLowerCase();
+    if (id === 'cel25' || id === 'cel25c') return Math.min(4, total || 4);
+    if (id.startsWith('30th') || /^[ab]\d[a-z]?$/i.test(id)) return Math.min(5, total || 5);
+    return Math.min(10, total || 10);
+  }
+  function liveSetEra(setId) {
+    const id = String(setId || '').toLowerCase();
+    if (/^(me\d|30th)/.test(id)) return 'mega';
+    if (/^sv/.test(id)) return 'sv';
+    if (/^(swsh|cel25)/.test(id)) return 'swsh';
+    if (/^(base|neo|gym|ecard|ex\d|dp|pl|hgss|bw|xy|sm)/.test(id)) return 'classic';
+    return 'other';
+  }
+  function getCachedLiveSets() {
+    try {
+      const c = JSON.parse(localStorage.getItem(LIVE_SETS_CACHE_KEY) || 'null');
+      if (c && Array.isArray(c.sets) && c.sets.length && Date.now() - c.at < 86400000) return c.sets;
+    } catch {}
+    return null;
+  }
   async function loadLiveSets() {
     if (STATE.liveSets || STATE.liveLoading) return;
+    const cached = getCachedLiveSets();
+    if (cached) {
+      STATE.liveSets = cached;
+      return;
+    }
     STATE.liveLoading = true;
     STATE.liveErr = '';
-    window.tcgPage();
     try {
       const r = await fetch('https://api.tcgdex.net/v2/en/sets', { signal: AbortSignal.timeout(9000) });
       if (!r.ok) throw new Error('HTTP ' + r.status);
       const arr = await r.json();
       if (!Array.isArray(arr)) throw new Error('Invalid set list');
       STATE.liveSets = arr.filter(x => x && x.id && x.name && (x.cardCount?.total || 0) >= 5).reverse();
+      try { localStorage.setItem(LIVE_SETS_CACHE_KEY, JSON.stringify({ at: Date.now(), sets: STATE.liveSets })); } catch {}
     } catch (e) {
       STATE.liveErr = 'Could not load official sets (' + (e.message || 'offline') + ').';
     } finally {
       STATE.liveLoading = false;
-      window.tcgPage();
+      if (typeof VIEW !== 'undefined' && VIEW === 'tcg') window.tcgPage();
     }
+  }
+  async function prefetchLiveSet(setId) {
+    if (!setId || STATE.liveSetCache[setId]) return STATE.liveSetCache[setId] || null;
+    try {
+      const r = await fetch('https://api.tcgdex.net/v2/en/sets/' + encodeURIComponent(setId), { signal: AbortSignal.timeout(8000) });
+      if (!r.ok) return null;
+      const setObj = await r.json();
+      STATE.liveSetCache[setId] = setObj;
+      return setObj;
+    } catch { return null; }
   }
   async function rollLivePack(setId) {
     if (STATE.liveRippingBusy) return;
     STATE.liveRippingBusy = true;
-    window.tcgPage();
     try {
-      let setObj = STATE.liveSetCache[setId];
-      if (!setObj) {
-        const r = await fetch('https://api.tcgdex.net/v2/en/sets/' + encodeURIComponent(setId), { signal: AbortSignal.timeout(9000) });
-        if (!r.ok) throw new Error('HTTP ' + r.status);
-        setObj = await r.json();
-        STATE.liveSetCache[setId] = setObj;
-      }
+      let setObj = STATE.liveSetCache[setId] || await prefetchLiveSet(setId);
+      if (!setObj) throw new Error('Could not load set cards');
       const allCards = (setObj.cards || []).filter(c => c && c.id && c.image);
       if (!allCards.length) throw new Error('No card images in this set');
       const officialCount = setObj.cardCount?.official || allCards.length;
-      const packSize = Math.min(10, allCards.length);
-      const lowPool = allCards.filter((_, i) => i < Math.max(10, Math.floor(officialCount * 0.72)));
+      const packSize = livePackSize(setId, allCards.length);
+      const lowPool = allCards.filter((_, i) => i < Math.max(8, Math.floor(officialCount * 0.72)));
       const hitPool = allCards.filter((_, i) => i >= Math.floor(officialCount * 0.65));
       const pickedBrief = [];
       const used = new Set();
@@ -615,43 +646,36 @@
         }
         return src[Math.floor(Math.random() * src.length)];
       };
-      for (let i = 0; i < packSize - 2; i++) pickedBrief.push(pickUnique(lowPool));
-      for (let i = 0; i < Math.min(2, packSize); i++) pickedBrief.push(pickUnique(hitPool));
+      const hitSlots = packSize <= 5 ? 1 : 2;
+      for (let i = 0; i < packSize - hitSlots; i++) pickedBrief.push(pickUnique(lowPool));
+      for (let i = 0; i < hitSlots; i++) pickedBrief.push(pickUnique(hitPool));
 
-      const details = await Promise.all(pickedBrief.map(async b => {
-        try {
-          const cr = await fetch('https://api.tcgdex.net/v2/en/cards/' + encodeURIComponent(b.id), { signal: AbortSignal.timeout(6500) });
-          return cr.ok ? await cr.json() : b;
-        } catch { return b; }
-      }));
-
-      const rawPull = details.map((d, idx) => {
-        const isTr = d.category === 'Trainer' || d.category === 'Energy';
-        const tName = isTr ? 'Trainer' : (TCGDEX_TYPE_MAP[d.types?.[0]] || 'Electric');
-        const atk0 = d.attacks?.[0];
-        const atk1 = d.attacks?.[1];
-        const parseDmg = v => parseInt(String(v || '0').replace(/\D+/g, ''), 10) || 40;
+      // Build cards INSTANTLY from setObj.cards (0ms wait!) and preload images immediately
+      const rawPull = pickedBrief.map((d, idx) => {
         const isSecret = parseInt(d.localId, 10) > officialCount;
-        const rar = mapTcgdexRarity(d.rarity, isSecret || (idx === details.length - 1 && Math.random() < 0.25));
-        const card = {
+        const rar = isSecret ? 'SIR' : (idx >= packSize - hitSlots ? (Math.random() < 0.28 ? 'EX' : 'Holo') : (idx >= packSize - hitSlots - 2 ? 'Rare' : 'Common'));
+        const existing = SAVE.liveCards['live:' + d.id];
+        const card = existing || {
           id: 'live:' + d.id,
           name: d.name || 'Pokémon Card',
-          type: tName,
-          stage: isTr ? (d.trainerType || 'Trainer') : (d.stage || 'Basic'),
-          from: d.evolveFrom || '',
-          hp: isTr ? 0 : (Number(d.hp) || 90),
-          ret: Number(d.retreat) || 1,
+          type: 'Electric',
+          stage: 'Basic',
+          from: '',
+          hp: 100,
+          ret: 1,
           rar,
           setCode: String(setObj.id || setId).toUpperCase(),
           num: `${d.localId || '?'}/${officialCount}`,
-          imgHi: d.image ? d.image + '/high.webp' : '',
-          imgLo: d.image ? d.image + '/low.webp' : '',
-          tx: d.effect || (isTr ? 'Official Trainer card.' : ''),
-          trFx: isTr ? 'draw2' : '',
-          ability: d.abilities?.[0] ? { n: d.abilities[0].name, tx: d.abilities[0].effect || '' } : null,
-          m1: atk0 ? { n: atk0.name, c: Math.max(1, (atk0.cost || []).length), d: parseDmg(atk0.damage), tx: atk0.effect || '' } : { n: 'Tackle', c: 1, d: 40 },
-          m2: atk1 ? { n: atk1.name, c: Math.max(1, (atk1.cost || []).length), d: parseDmg(atk1.damage), tx: atk1.effect || '' } : null
+          imgHi: d.image + '/high.webp',
+          imgLo: d.image + '/low.webp',
+          tx: '',
+          trFx: '',
+          ability: null,
+          m1: { n: 'Quick Attack', c: 1, d: 40 },
+          m2: null
         };
+        // Preload card scan immediately in browser cache
+        if (card.imgHi) { const im = new Image(); im.src = card.imgHi; }
         SAVE.liveCards[card.id] = card;
         CARD_BY_ID[card.id] = card;
         return card;
@@ -669,10 +693,39 @@
       STATE.stagePack = null;
       STATE.ripping = false;
       STATE.revealIdx = 0;
+      STATE.liveRippingBusy = false;
+      window.tcgPage();
+
+      // Hydrate exact 1:1 official HP/attacks/rarity silently in the background for Binder & Battle
+      Promise.all(pickedBrief.map(async b => {
+        try {
+          const cr = await fetch('https://api.tcgdex.net/v2/en/cards/' + encodeURIComponent(b.id), { signal: AbortSignal.timeout(6500) });
+          if (!cr.ok) return;
+          const d = await cr.json();
+          const card = SAVE.liveCards['live:' + b.id];
+          if (!card) return;
+          const isTr = d.category === 'Trainer' || d.category === 'Energy';
+          const atk0 = d.attacks?.[0], atk1 = d.attacks?.[1];
+          const parseDmg = v => parseInt(String(v || '0').replace(/\D+/g, ''), 10) || 40;
+          const isSecret = parseInt(d.localId, 10) > officialCount;
+          card.type = isTr ? 'Trainer' : (TCGDEX_TYPE_MAP[d.types?.[0]] || 'Electric');
+          card.stage = isTr ? (d.trainerType || 'Trainer') : (d.stage || 'Basic');
+          card.from = d.evolveFrom || '';
+          card.hp = isTr ? 0 : (Number(d.hp) || 90);
+          card.ret = Number(d.retreat) || 1;
+          card.rar = mapTcgdexRarity(d.rarity, isSecret);
+          card.tx = d.effect || (isTr ? 'Official Trainer card.' : '');
+          card.trFx = isTr ? 'draw2' : '';
+          card.ability = d.abilities?.[0] ? { n: d.abilities[0].name, tx: d.abilities[0].effect || '' } : null;
+          card.m1 = atk0 ? { n: atk0.name, c: Math.max(1, (atk0.cost || []).length), d: parseDmg(atk0.damage), tx: atk0.effect || '' } : card.m1;
+          card.m2 = atk1 ? { n: atk1.name, c: Math.max(1, (atk1.cost || []).length), d: parseDmg(atk1.damage), tx: atk1.effect || '' } : null;
+          CARD_BY_ID[card.id] = card;
+        } catch {}
+      })).then(() => persist()).catch(() => {});
+      return;
     } catch (e) {
       STATE.liveErr = 'Failed to open set pack: ' + (e.message || 'network error');
       STATE.ripping = false;
-    } finally {
       STATE.liveRippingBusy = false;
       window.tcgPage();
     }
@@ -1020,6 +1073,11 @@
   window.tcgPage = function tcgPage() {
     ensureStyle();
     if (typeof setAppView === 'function') setAppView('tcg'); else if (typeof VIEW !== 'undefined') VIEW = 'tcg';
+    if (!STATE.liveSets && !STATE.liveLoading) {
+      const c = getCachedLiveSets();
+      if (c) STATE.liveSets = c;
+      else void loadLiveSets();
+    }
     const root = document.getElementById('app');
     if (!root) return;
 
@@ -1032,7 +1090,7 @@
         const liveId = String(STATE.stagePack || '').startsWith('live:') ? STATE.stagePack.slice(5) : '';
         const liveMeta = liveId && STATE.liveSets ? STATE.liveSets.find(x => x.id === liveId) : null;
         const pk = liveMeta
-          ? { id: STATE.stagePack, name: liveMeta.name, code: liveMeta.id.toUpperCase(), date: (liveMeta.cardCount?.total || '?') + ' cards', era: 'live', cards: 10, grad: 'linear-gradient(155deg,#1e1b4b,#4338ca,#ec4899)', liveLogo: liveMeta.logo ? liveMeta.logo + '.webp' : '', liveSym: liveMeta.symbol ? liveMeta.symbol + '.webp' : '' }
+          ? { id: STATE.stagePack, name: liveMeta.name, code: liveMeta.id.toUpperCase(), date: (liveMeta.cardCount?.total || '?') + ' cards', era: 'live', cards: livePackSize(liveMeta.id, liveMeta.cardCount?.total), grad: 'linear-gradient(155deg,#1e1b4b,#4338ca,#ec4899)', liveLogo: liveMeta.logo ? liveMeta.logo + '.webp' : '', liveSym: liveMeta.symbol ? liveMeta.symbol + '.webp' : '' }
           : (PACKS.find(p => p.id === STATE.stagePack) || PACKS[0]);
         bodyHTML = `
           <section class="ptcg-stage-box" id="tcg-rip-stage">
@@ -1105,27 +1163,50 @@
                 <p class="mut" style="margin:2px 0 0;font-size:12.5px">Real TCG hit rates: ex 13.5% (1/7) · SIR 3.1% (1/32) · Gold 1.85% (1/54) · God Pack 0.05% · Opened: <b>${SAVE.packs}</b></p>
               </div>
               <div class="project-strip" role="tablist" aria-label="Expansion era" style="width:fit-content">
-                <button type="button" class="chip${STATE.era === 'all' ? ' on' : ''}" data-tcg-era="all">All <span class="project-count">${PACKS.length}</span></button>
+                <button type="button" class="chip${STATE.era === 'all' ? ' on' : ''}" data-tcg-era="all">All${STATE.liveSets ? ` <span class="project-count">${STATE.liveSets.length}</span>` : ''}</button>
                 <button type="button" class="chip${STATE.era === 'mega' ? ' on' : ''}" data-tcg-era="mega">Mega Evolution</button>
                 <button type="button" class="chip${STATE.era === 'sv' ? ' on' : ''}" data-tcg-era="sv">Scarlet &amp; Violet</button>
-                <button type="button" class="chip${STATE.era === 'classic' ? ' on' : ''}" data-tcg-era="classic">151 Classic</button>
-                <button type="button" class="chip${STATE.era === 'live' ? ' on' : ''}" data-tcg-era="live">All Sets 🌐${STATE.liveSets ? ` <span class="project-count">${STATE.liveSets.length}</span>` : ''}</button>
+                <button type="button" class="chip${STATE.era === 'swsh' ? ' on' : ''}" data-tcg-era="swsh">Sword &amp; Shield</button>
+                <button type="button" class="chip${STATE.era === 'classic' ? ' on' : ''}" data-tcg-era="classic">Classic</button>
               </div>
             </div>
-            ${STATE.era === 'live' ? (() => {
-              const q = STATE.liveQ.trim().toLowerCase();
+            ${(() => {
               const allLive = STATE.liveSets || [];
-              const matchLive = q ? allLive.filter(x => x.name.toLowerCase().includes(q) || x.id.toLowerCase().includes(q)) : allLive;
+              if (!allLive.length && STATE.liveLoading) {
+                return '<p class="mut" style="text-align:center;padding:24px">Loading official Pokémon TCG sets…</p>';
+              }
+              if (!allLive.length) {
+                // Offline fallback to built-in sets
+                const off = PACKS.filter(p => STATE.era === 'all' || p.era === STATE.era);
+                return `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px">${off.map(p => `
+                  <button type="button" class="ptcg-pack" data-tcg-pack="${p.id}" style="background:${p.grad}">
+                    <div class="row" style="width:100%;justify-content:space-between;align-items:center;font-size:10px;font-weight:800;opacity:.92"><span>${esc(p.code)}</span><span>${esc(p.date)}</span></div>
+                    <img src="https://images.pokemontcg.io/${p.logo}/logo.png" alt="${esc(p.name)}" style="max-height:44px;max-width:88%;object-fit:contain" onerror="this.style.display='none'">
+                    <img src="${ART_URL(p.dex)}" alt="${esc(p.name)}" style="height:96px;object-fit:contain">
+                    <div style="font-size:14px;font-weight:900;text-align:center">${esc(p.name)}</div>
+                    <span style="padding:4px 12px;border-radius:999px;background:rgba(0,0,0,.44);font-size:11px;font-weight:800">Open (${p.cards || 10} Cards)</span>
+                  </button>`).join('')}</div>`;
+              }
+              const q = STATE.liveQ.trim().toLowerCase();
+              const byEra = STATE.era === 'all' ? allLive : allLive.filter(x => liveSetEra(x.id) === STATE.era);
+              const matchLive = q ? byEra.filter(x => x.name.toLowerCase().includes(q) || x.id.toLowerCase().includes(q)) : byEra;
               const visLive = matchLive.slice(0, STATE.liveShown);
+              const eraGrad = id => {
+                const er = liveSetEra(id);
+                if (er === 'mega') return 'linear-gradient(155deg,#1e1b4b,#581c87,#ec4899)';
+                if (er === 'sv') return 'linear-gradient(155deg,#0f172a,#1d4ed8,#38bdf8)';
+                if (er === 'swsh') return 'linear-gradient(155deg,#14532d,#0f766e,#2dd4bf)';
+                return 'linear-gradient(155deg,#451a03,#b45309,#f59e0b)';
+              };
               return `<div style="display:grid;gap:10px">
                 <div class="row" style="gap:8px;align-items:center;flex-wrap:wrap">
-                  <input type="search" id="tcg-live-q" value="${esc(STATE.liveQ)}" placeholder="Search all ${allLive.length || '220+'} official Pokémon TCG sets (e.g. Base Set, 151, Delta Reign, Evolving Skies)…" style="flex:1 1 240px;min-height:36px;padding:6px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:13px">
+                  <input type="search" id="tcg-live-q" value="${esc(STATE.liveQ)}" placeholder="Search ${byEra.length} official sets (e.g. 30th Celebration, Delta Reign, 151, Base Set)…" style="flex:1 1 240px;min-height:36px;padding:6px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:13px">
                   <span class="mut" style="font-size:12px">${matchLive.length} sets</span>
                 </div>
-                ${STATE.liveLoading ? '<p class="mut" style="text-align:center;padding:24px">Loading all official Pokémon TCG sets from TCGdex…</p>'
-                  : STATE.liveErr ? `<p style="color:#f87171;font-size:13px">${esc(STATE.liveErr)}</p>`
-                  : `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(185px,1fr));gap:10px">
-                    ${visLive.map(st => `<button type="button" class="ptcg-pack" data-tcg-pack="live:${esc(st.id)}" style="background:linear-gradient(155deg,#1e1b4b,#312e81,#4f46e5);min-height:190px;padding:12px">
+                <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(185px,1fr));gap:10px">
+                  ${visLive.map(st => {
+                    const pCnt = livePackSize(st.id, st.cardCount?.total);
+                    return `<button type="button" class="ptcg-pack" data-tcg-pack="live:${esc(st.id)}" style="background:${eraGrad(st.id)};min-height:190px;padding:12px">
                       <div class="row" style="width:100%;justify-content:space-between;align-items:center;font-size:10px;font-weight:800;opacity:.9">
                         <span>${esc(st.id.toUpperCase())}</span>
                         <span>${st.cardCount?.total || '?'} cards</span>
@@ -1134,28 +1215,13 @@
                         ${st.logo ? `<img src="${esc(st.logo)}.webp" alt="${esc(st.name)}" loading="lazy" style="max-height:56px;max-width:90%;object-fit:contain;filter:drop-shadow(0 3px 6px rgba(0,0,0,.6))" onerror="this.style.display='none'">` : '<span style="font-size:34px">🎴</span>'}
                       </div>
                       <div style="font-size:13.5px;font-weight:800;line-height:1.2;text-align:center">${esc(st.name)}</div>
-                      <span style="padding:4px 12px;border-radius:999px;background:rgba(0,0,0,.44);font-size:11px;font-weight:800">Open (10 Cards)</span>
-                    </button>`).join('')}
-                  </div>
-                  ${matchLive.length > visLive.length ? `<div style="text-align:center"><button type="button" class="chip" id="tcg-live-more" style="min-height:34px;padding:4px 16px">Load more sets (${matchLive.length - visLive.length} more)</button></div>` : ''}`}
+                      <span style="padding:4px 12px;border-radius:999px;background:rgba(0,0,0,.44);font-size:11px;font-weight:800">Open (${pCnt} Cards)</span>
+                    </button>`;
+                  }).join('')}
+                </div>
+                ${matchLive.length > visLive.length ? `<div style="text-align:center"><button type="button" class="chip" id="tcg-live-more" style="min-height:34px;padding:4px 16px">Load more sets (${matchLive.length - visLive.length} more)</button></div>` : ''}
               </div>`;
-            })() : `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(195px,1fr));gap:12px">
-              ${shownPacks.map(p => `
-                <button type="button" class="ptcg-pack" data-tcg-pack="${p.id}" style="background:${p.grad}">
-                  <div class="row" style="width:100%;justify-content:space-between;align-items:center;font-size:10px;font-weight:800;letter-spacing:.06em;opacity:.92">
-                    <span>${esc(p.code)}</span>
-                    <span>${esc(p.date)}</span>
-                  </div>
-                  <img src="https://images.pokemontcg.io/${p.logo}/logo.png" alt="${esc(p.name)}" style="max-height:44px;max-width:88%;object-fit:contain;filter:drop-shadow(0 3px 6px rgba(0,0,0,.6))" onerror="this.style.display='none'">
-                  <img src="${ART_URL(p.dex)}" alt="${esc(p.name)}" style="height:102px;object-fit:contain;filter:drop-shadow(0 10px 16px rgba(0,0,0,.5))">
-                  <div style="text-align:center">
-                    <div style="font-size:14.5px;font-weight:900;line-height:1.2">${esc(p.name)}</div>
-                    <div style="font-size:10.5px;opacity:.88;margin-top:2px">${esc(p.sub)}</div>
-                  </div>
-                  <span style="padding:5px 13px;border-radius:999px;background:rgba(0,0,0,.44);font-size:11.5px;font-weight:800">Open (${p.cards || 10} Cards)</span>
-                </button>
-              `).join('')}
-            </div>`}
+            })()}
           </section>`;
       }
     } else if (STATE.tab === 'binder') {
@@ -1351,8 +1417,8 @@
 
     root.querySelectorAll('[data-tcg-era]').forEach(b => b.addEventListener('click', () => {
       STATE.era = b.dataset.tcgEra;
-      if (STATE.era === 'live' && !STATE.liveSets && !STATE.liveLoading) loadLiveSets();
-      else tcgPage();
+      STATE.liveShown = 24;
+      tcgPage();
     }));
     root.querySelector('#tcg-live-q')?.addEventListener('input', e => {
       STATE.liveQ = e.target.value;
@@ -1366,6 +1432,7 @@
     root.querySelectorAll('[data-tcg-pack]').forEach(b => b.addEventListener('click', () => {
       STATE.stagePack = b.dataset.tcgPack;
       STATE.opened = null;
+      if (String(STATE.stagePack).startsWith('live:')) void prefetchLiveSet(STATE.stagePack.slice(5));
       tcgPage();
     }));
 
