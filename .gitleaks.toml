@@ -1,0 +1,10 @@
+title = "LockInLah Gitleaks Config"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Public Firebase Web SDK client apiKey (intentionally public per Firebase docs; protected by Firestore Security Rules and Auth)"
+regexes = [
+  '''AIzaSyA-KioPu4eRqXd06Dv_Z1z4LsFDdtE_EOc'''
+]

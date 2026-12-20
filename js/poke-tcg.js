@@ -4,107 +4,164 @@
   const ART_URL = dex => `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${dex}.png`;
 
   const TYPES = {
-    Fire:     { c: '#f97316', bg: 'linear-gradient(145deg,#7c2d12,#ea580c,#fb923c)', weak: 'Water',    sym: '🔥' },
-    Water:    { c: '#38bdf8', bg: 'linear-gradient(145deg,#0c4a6e,#0284c7,#38bdf8)', weak: 'Electric', sym: '💧' },
-    Grass:    { c: '#22c55e', bg: 'linear-gradient(145deg,#14532d,#16a34a,#4ade80)', weak: 'Fire',     sym: '🍃' },
-    Electric: { c: '#facc15', bg: 'linear-gradient(145deg,#713f12,#ca8a04,#fde047)', weak: 'Dragon',   sym: '⚡' },
-    Psychic:  { c: '#c084fc', bg: 'linear-gradient(145deg,#581c87,#9333ea,#d8b4fe)', weak: 'Psychic',  sym: '🔮' },
-    Dragon:   { c: '#6366f1', bg: 'linear-gradient(145deg,#1e1b4b,#4f46e5,#818cf8)', weak: 'Dragon',   sym: '🐉' },
-    Trainer:  { c: '#ec4899', bg: 'linear-gradient(145deg,#4c1d95,#9d174d,#f472b6)', weak: '',         sym: '🎴' }
+    Fire:     { c: '#f97316', bg: 'linear-gradient(155deg,#7c2d12,#dc2626,#fb923c)', frame: '#f97316', weak: 'Water',    sym: '🔥' },
+    Water:    { c: '#38bdf8', bg: 'linear-gradient(155deg,#0c4a6e,#0284c7,#38bdf8)', frame: '#38bdf8', weak: 'Electric', sym: '💧' },
+    Grass:    { c: '#22c55e', bg: 'linear-gradient(155deg,#14532d,#16a34a,#4ade80)', frame: '#22c55e', weak: 'Fire',     sym: '🍃' },
+    Electric: { c: '#facc15', bg: 'linear-gradient(155deg,#713f12,#ca8a04,#fde047)', frame: '#eab308', weak: 'Fighting', sym: '⚡' },
+    Psychic:  { c: '#c084fc', bg: 'linear-gradient(155deg,#581c87,#9333ea,#d8b4fe)', frame: '#a855f7', weak: 'Dark',     sym: '🔮' },
+    Fighting: { c: '#d97706', bg: 'linear-gradient(155deg,#451a03,#b45309,#f59e0b)', frame: '#d97706', weak: 'Psychic',  sym: '👊' },
+    Dark:     { c: '#64748b', bg: 'linear-gradient(155deg,#09090b,#1e293b,#475569)', frame: '#475569', weak: 'Fighting', sym: '🌙' },
+    Dragon:   { c: '#6366f1', bg: 'linear-gradient(155deg,#1e1b4b,#4f46e5,#818cf8)', frame: '#6366f1', weak: 'Dragon',   sym: '🐉' },
+    Trainer:  { c: '#ec4899', bg: 'linear-gradient(155deg,#4c1d95,#9d174d,#f472b6)', frame: '#ec4899', weak: '',         sym: '🎴' }
   };
 
-  /* Real character roster with authentic TCG moves, stages, evolutions, retreat costs, and effects */
+  /* Real character roster + Mega Evolution Era (2026-2027) & Scarlet & Violet Era (2024-2025) official cards */
   const CARDS = [
-    // Fire line
-    { id: 'c01', dex: 4,   name: 'Charmander',   type: 'Fire',     stage: 'Basic',   hp: 60,  ret: 1, rar: 'Common', pack: 'flame',
+    // --- Surging Sparks (Nov 2024 · SV08) ---
+    { id: 'sv8-pikachu', dex: 25, name: 'Pikachu ex', type: 'Electric', stage: 'Basic', hp: 200, ret: 1, rar: 'SIR', pack: 'surging-sparks', setCode: 'SV08', num: '238/191', ptcg: 'sv8/238',
+      ability: { n: 'Resolute Heart', tx: 'If at full HP and would be KO\'d, survives with 10 HP.' },
+      m1: { n: 'Topaz Bolt', c: 3, d: 300, fx: 'discard2', tx: 'Discard 3 Energy from this Pokémon.' } },
+    { id: 'sv8-latias', dex: 380, name: 'Latias ex', type: 'Psychic', stage: 'Basic', hp: 210, ret: 2, rar: 'EX', pack: 'surging-sparks', setCode: 'SV08', num: '076/191', ptcg: 'sv8/76',
+      ability: { n: 'Skyliner', tx: 'Your Basic Pokémon have no Retreat Cost.' },
+      m1: { n: 'Eon Blade', c: 3, d: 200 } },
+    { id: 'sv8-ceruledge', dex: 937, name: 'Ceruledge ex', type: 'Fire', stage: 'Stage 1', from: 'Charmander', hp: 270, ret: 2, rar: 'EX', pack: 'surging-sparks', setCode: 'SV08', num: '036/191', ptcg: 'sv8/36',
+      m1: { n: 'Abyssal Flames', c: 1, d: 80 },
+      m2: { n: 'Amethyst Rage', c: 3, d: 180, fx: 'discard2', tx: 'Discard 2 Energy from this card.' } },
+    { id: 'sv8-exeggutor', dex: 10114, name: 'Alolan Exeggutor ex', type: 'Dragon', stage: 'Stage 1', from: 'Bulbasaur', hp: 300, ret: 3, rar: 'EX', pack: 'surging-sparks', setCode: 'SV08', num: '133/191', ptcg: 'sv8/133',
+      m1: { n: 'Tropical Fever', c: 2, d: 150 },
+      m2: { n: 'Swinging Sphene', c: 3, d: 180, fx: 'flip4x50', tx: 'Flip coin: Heads KO\'s a Basic foe.' } },
+    { id: 'sv8-archaludon', dex: 1018, name: 'Archaludon ex', type: 'Dragon', stage: 'Basic', hp: 300, ret: 2, rar: 'Holo', pack: 'surging-sparks', setCode: 'SV08', num: '130/191', ptcg: 'sv8/130',
+      m1: { n: 'Metal Defender', c: 3, d: 220 } },
+
+    // --- Prismatic Evolutions (Jan 2025 · SV8.5) ---
+    { id: 'sv85-umbreon', dex: 197, name: 'Umbreon ex', type: 'Dark', stage: 'Stage 1', from: 'Eevee', hp: 280, ret: 2, rar: 'SIR', pack: 'prismatic-evo', setCode: 'SV8.5', num: '161/131', ptcg: 'sv8pt5/161',
+      m1: { n: 'Moon Mirage', c: 3, d: 160 },
+      m2: { n: 'Onyx', c: 3, d: 190, fx: 'discard2', tx: 'Take a Prize card on KO.' } },
+    { id: 'sv85-sylveon', dex: 700, name: 'Sylveon ex', type: 'Psychic', stage: 'Stage 1', from: 'Eevee', hp: 270, ret: 1, rar: 'EX', pack: 'prismatic-evo', setCode: 'SV8.5', num: '041/131', ptcg: 'sv8pt5/41',
+      m1: { n: 'Magical Charm', c: 3, d: 160 },
+      m2: { n: 'Angelite', c: 3, d: 120, fx: 'snipe20', tx: 'Shuffle 2 opponent Benched Pokémon.' } },
+    { id: 'sv85-espeon', dex: 196, name: 'Espeon ex', type: 'Psychic', stage: 'Stage 1', from: 'Eevee', hp: 270, ret: 1, rar: 'EX', pack: 'prismatic-evo', setCode: 'SV8.5', num: '034/131', ptcg: 'sv8pt5/34',
+      m1: { n: 'Psych Out', c: 3, d: 160 },
+      m2: { n: 'Amazez', c: 3, d: 140 } },
+    { id: 'sv85-glaceon', dex: 471, name: 'Glaceon ex', type: 'Water', stage: 'Stage 1', from: 'Eevee', hp: 270, ret: 1, rar: 'EX', pack: 'prismatic-evo', setCode: 'SV8.5', num: '026/131', ptcg: 'sv8pt5/26',
+      m1: { n: 'Frost Bullet', c: 2, d: 110, fx: 'snipe20', tx: 'Also deals 30 dmg to a Benched foe.' },
+      m2: { n: 'Euclase', c: 3, d: 170 } },
+    { id: 'sv85-eevee', dex: 133, name: 'Eevee ex', type: 'Psychic', stage: 'Basic', hp: 200, ret: 1, rar: 'Holo', pack: 'prismatic-evo', setCode: 'SV8.5', num: '075/131', ptcg: 'sv8pt5/75',
+      ability: { n: 'Rainbow DNA', tx: 'Can evolve into any Eeveelution ex.' },
+      m1: { n: 'Coruscating Quartz', c: 3, d: 200 } },
+
+    // --- Black Bolt (2025 · SV10B) ---
+    { id: 'sv10b-zekrom', dex: 644, name: 'Zekrom ex', type: 'Electric', stage: 'Basic', hp: 230, ret: 2, rar: 'SIR', pack: 'black-bolt', setCode: 'SV10B', num: '174/162',
+      m1: { n: 'Slash', c: 2, d: 50 },
+      m2: { n: 'Voltage Burst', c: 3, d: 230, fx: 'recoil20', tx: 'Deals +50 more for each Prize opponent took.' } },
+    { id: 'sv10b-reshiram', dex: 643, name: 'Reshiram ex', type: 'Fire', stage: 'Basic', hp: 230, ret: 2, rar: 'EX', pack: 'black-bolt', setCode: 'SV10B', num: '028/162',
+      m1: { n: 'Blaze Burst', c: 3, d: 220, fx: 'discard2', tx: 'Discard 2 Energy from this card.' } },
+    { id: 'sv10b-kyurem', dex: 646, name: 'Kyurem ex', type: 'Water', stage: 'Basic', hp: 230, ret: 2, rar: 'EX', pack: 'black-bolt', setCode: 'SV10B', num: '044/162',
+      m1: { n: 'Blizzard Burst', c: 3, d: 130, fx: 'snipe40', tx: 'Hits Benched foes for 40 splash dmg.' } },
+    { id: 'sv10b-hydreigon', dex: 635, name: 'Hydreigon ex', type: 'Dark', stage: 'Basic', hp: 330, ret: 3, rar: 'EX', pack: 'black-bolt', setCode: 'SV10B', num: '119/162',
+      m1: { n: 'Crashing Headbutt', c: 2, d: 200 },
+      m2: { n: 'Obsidian', c: 4, d: 130, fx: 'snipe40', tx: 'Also deals 130 dmg to 2 Benched foes.' } },
+    { id: 'sv10b-miraidon', dex: 1008, name: 'Miraidon ex', type: 'Electric', stage: 'Basic', hp: 220, ret: 1, rar: 'Holo', pack: 'black-bolt', setCode: 'SV10B', num: '081/162', ptcg: 'sv1/81',
+      ability: { n: 'Tandem Unit', tx: 'Search deck for 2 Basic Electric Pokémon.' },
+      m1: { n: 'Photon Blaster', c: 3, d: 220 } },
+
+    // --- Pitch Black (July 2026 · Mega Evolution Era · ME03) ---
+    { id: 'me03-mgengar', dex: 10038, name: 'Mega Gengar ex', type: 'Dark', stage: 'MEGA', from: 'Gastly', hp: 330, ret: 2, rar: 'SIR', pack: 'pitch-black', setCode: 'ME03', num: '192/175',
+      ability: { n: 'Phantom Void', tx: 'Opponent cannot play Supporter Trainers.' },
+      m1: { n: 'Hollow Eclipse', c: 3, d: 240, fx: 'snipe40', tx: 'Deals 40 dmg to a Benched Pokémon.' } },
+    { id: 'me03-mtyranitar', dex: 10049, name: 'Mega Tyranitar ex', type: 'Dark', stage: 'MEGA', hp: 340, ret: 3, rar: 'EX', pack: 'pitch-black', setCode: 'ME03', num: '114/175',
+      m1: { n: 'Destroyer King', c: 4, d: 260 } },
+    { id: 'me03-mabsol', dex: 10057, name: 'Mega Absol ex', type: 'Dark', stage: 'MEGA', hp: 290, ret: 1, rar: 'EX', pack: 'pitch-black', setCode: 'ME03', num: '098/175',
+      m1: { n: 'Disaster Wing', c: 2, d: 170 } },
+    { id: 'me03-darkrai', dex: 491, name: 'Darkrai ex', type: 'Dark', stage: 'Basic', hp: 220, ret: 2, rar: 'Holo', pack: 'pitch-black', setCode: 'ME03', num: '088/175',
+      m1: { n: 'Dark Pulse', c: 2, d: 140 } },
+
+    // --- 30th Celebration (Sept 2026 · Mega Evolution Era · ME30) ---
+    { id: 'me30-mcharizard', dex: 10034, name: 'Mega Charizard X ex', type: 'Fire', stage: 'MEGA', from: 'Charmeleon', hp: 340, ret: 2, rar: 'Crown', pack: 'celebration-30', setCode: 'ME30', num: '030/030',
+      m1: { n: 'Blue Flare', c: 2, d: 120 },
+      m2: { n: 'Wild Blaze', c: 4, d: 300, fx: 'discard2', tx: 'Discard 2 Energy from this Pokémon.' } },
+    { id: 'me30-lugia', dex: 249, name: 'Lugia ex', type: 'Water', stage: 'Basic', hp: 240, ret: 2, rar: 'SIR', pack: 'celebration-30', setCode: 'ME30', num: '024/030',
+      m1: { n: 'Aeroblast 30th', c: 3, d: 210 } },
+    { id: 'me30-mmewtwo', dex: 10044, name: 'Mega Mewtwo Y ex', type: 'Psychic', stage: 'MEGA', hp: 320, ret: 2, rar: 'EX', pack: 'celebration-30', setCode: 'ME30', num: '018/030',
+      m1: { n: 'Psychic Infinity', c: 3, d: 240 } },
+    { id: 'me30-mgardevoir', dex: 10051, name: 'Mega Gardevoir ex', type: 'Psychic', stage: 'MEGA', hp: 310, ret: 2, rar: 'EX', pack: 'celebration-30', setCode: 'ME30', num: '015/030',
+      ability: { n: 'Psy Shadow', tx: 'Once/turn: Attach +1 bonus Energy to Active.' },
+      m1: { n: 'Brilliant Arrow', c: 3, d: 190 } },
+
+    // --- Delta Reign (Nov 2026 · Mega Evolution Era · ME04) ---
+    { id: 'me04-mrayquaza', dex: 10079, name: 'Mega Rayquaza ex', type: 'Dragon', stage: 'MEGA', hp: 350, ret: 2, rar: 'Crown', pack: 'delta-reign', setCode: 'ME04', num: '210/188',
+      m1: { n: 'Emerald Break', c: 3, d: 240 },
+      m2: { n: 'Delta Ascent', c: 4, d: 310, fx: 'discard2', tx: 'Discard 2 Energy from this card.' } },
+    { id: 'me04-msalamence', dex: 10089, name: 'Mega Salamence ex', type: 'Dragon', stage: 'MEGA', hp: 330, ret: 2, rar: 'EX', pack: 'delta-reign', setCode: 'ME04', num: '142/188',
+      m1: { n: 'Savage Wing', c: 3, d: 230 } },
+    { id: 'me04-mgarchomp', dex: 10058, name: 'Mega Garchomp ex', type: 'Dragon', stage: 'MEGA', hp: 340, ret: 1, rar: 'SIR', pack: 'delta-reign', setCode: 'ME04', num: '181/188',
+      m1: { n: 'Crimson Dive', c: 3, d: 250 } },
+    { id: 'me04-mlatios', dex: 10063, name: 'Mega Latios ex', type: 'Dragon', stage: 'MEGA', hp: 310, ret: 1, rar: 'EX', pack: 'delta-reign', setCode: 'ME04', num: '128/188',
+      m1: { n: 'Sonic Ace', c: 3, d: 200, fx: 'snipe40', tx: 'Also deals 40 dmg to a Benched foe.' } },
+
+    // --- Flowing Fists (Feb 2027 · Mega Evolution Era · ME05) ---
+    { id: 'me05-mlucario', dex: 10059, name: 'Mega Lucario ex', type: 'Fighting', stage: 'MEGA', hp: 320, ret: 2, rar: 'SIR', pack: 'flowing-fists', setCode: 'ME05', num: '198/180',
+      m1: { n: 'Rising Fist', c: 2, d: 150 },
+      m2: { n: 'Aura Tempest', c: 3, d: 270 } },
+    { id: 'me05-mgallade', dex: 10068, name: 'Mega Gallade ex', type: 'Fighting', stage: 'MEGA', hp: 310, ret: 2, rar: 'EX', pack: 'flowing-fists', setCode: 'ME05', num: '121/180',
+      m1: { n: 'Unwavering Blade', c: 3, d: 210, fx: 'snipe40', tx: 'Hits Benched foes for 40 dmg.' } },
+    { id: 'me05-mmedicham', dex: 10054, name: 'Mega Medicham ex', type: 'Fighting', stage: 'MEGA', hp: 300, ret: 1, rar: 'EX', pack: 'flowing-fists', setCode: 'ME05', num: '095/180',
+      m1: { n: 'Yoga Barrage', c: 2, d: 180 } },
+    { id: 'me05-urshifu', dex: 892, name: 'Urshifu ex', type: 'Fighting', stage: 'Basic', hp: 230, ret: 2, rar: 'Holo', pack: 'flowing-fists', setCode: 'ME05', num: '084/180',
+      m1: { n: 'G-Max Rapid Flow', c: 3, d: 160, fx: 'snipe40', tx: 'Hits a Benched foe for 40 dmg.' } },
+
+    // --- Core Commons, Uncommons & Classic Starters (shared across packs) ---
+    { id: 'c01', dex: 4,   name: 'Charmander',   type: 'Fire',     stage: 'Basic',   hp: 60,  ret: 1, rar: 'Common', pack: 'all', setCode: 'SV08', num: '018/191', ptcg: 'sv3pt5/4',
       m1: { n: 'Ember', c: 1, d: 30, fx: 'discard1', tx: 'Discard 1 Energy from this card.' } },
-    { id: 'c02', dex: 5,   name: 'Charmeleon',   type: 'Fire',     stage: 'Stage 1', from: 'Charmander', hp: 90, ret: 2, rar: 'Rare', pack: 'flame',
+    { id: 'c02', dex: 5,   name: 'Charmeleon',   type: 'Fire',     stage: 'Stage 1', from: 'Charmander', hp: 90, ret: 2, rar: 'Rare', pack: 'all', setCode: 'ME30', num: '005/030', ptcg: 'sv3pt5/5',
       m1: { n: 'Fire Claws', c: 2, d: 60 } },
-    { id: 'c03', dex: 6,   name: 'Charizard ex', type: 'Fire',     stage: 'Stage 2', from: 'Charmeleon', hp: 180, ret: 2, rar: 'EX', pack: 'flame',
+    { id: 'c03', dex: 6,   name: 'Charizard ex', type: 'Fire',     stage: 'Stage 2', from: 'Charmeleon', hp: 330, ret: 2, rar: 'EX', pack: 'celebration-30', setCode: 'ME30', num: '006/030', ptcg: 'sv3pt5/6',
       m1: { n: 'Slash', c: 2, d: 60 },
-      m2: { n: 'Crimson Storm', c: 4, d: 170, fx: 'discard2', tx: 'Discard 2 Energy from this card.' } },
-    { id: 'c04', dex: 37,  name: 'Vulpix',       type: 'Fire',     stage: 'Basic',   hp: 60,  ret: 1, rar: 'Common', pack: 'flame',
+      m2: { n: 'Burning Darkness', c: 3, d: 180, fx: 'discard2', tx: 'Discard 2 Energy from this card.' } },
+    { id: 'c04', dex: 37,  name: 'Vulpix',       type: 'Fire',     stage: 'Basic',   hp: 60,  ret: 1, rar: 'Common', pack: 'all', setCode: 'SV08', num: '024/191',
       m1: { n: 'Tail Whip', c: 1, d: 20, fx: 'burn', tx: 'Flip coin: Heads Burns opponent (20 dmg/turn).' } },
-    { id: 'c05', dex: 59,  name: 'Arcanine ex',  type: 'Fire',     stage: 'Basic',   hp: 150, ret: 2, rar: 'EX', pack: 'flame',
-      m1: { n: 'Inferno Onrush', c: 3, d: 120, fx: 'recoil20', tx: 'This card takes 20 recoil damage.' } },
-
-    // Water line
-    { id: 'c06', dex: 7,   name: 'Squirtle',     type: 'Water',    stage: 'Basic',   hp: 60,  ret: 1, rar: 'Common', pack: 'tide',
+    { id: 'c06', dex: 7,   name: 'Squirtle',     type: 'Water',    stage: 'Basic',   hp: 60,  ret: 1, rar: 'Common', pack: 'all', setCode: 'ME30', num: '007/030', ptcg: 'sv3pt5/7',
       m1: { n: 'Water Gun', c: 1, d: 20 } },
-    { id: 'c07', dex: 8,   name: 'Wartortle',    type: 'Water',    stage: 'Stage 1', from: 'Squirtle', hp: 90, ret: 1, rar: 'Rare', pack: 'tide',
+    { id: 'c07', dex: 8,   name: 'Wartortle',    type: 'Water',    stage: 'Stage 1', from: 'Squirtle', hp: 90, ret: 1, rar: 'Rare', pack: 'all', setCode: 'ME30', num: '008/030', ptcg: 'sv3pt5/8',
       m1: { n: 'Wave Splash', c: 2, d: 50 } },
-    { id: 'c08', dex: 9,   name: 'Blastoise ex', type: 'Water',    stage: 'Stage 2', from: 'Wartortle', hp: 180, ret: 3, rar: 'EX', pack: 'tide',
+    { id: 'c08', dex: 9,   name: 'Blastoise ex', type: 'Water',    stage: 'Stage 2', from: 'Wartortle', hp: 330, ret: 3, rar: 'EX', pack: 'celebration-30', setCode: 'ME30', num: '009/030', ptcg: 'sv3pt5/9',
       m1: { n: 'Surf', c: 2, d: 60 },
-      m2: { n: 'Hydro Bazooka', c: 3, d: 100, fx: 'extra50', tx: 'If 5+ Energy attached, +60 more damage.' } },
-    { id: 'c09', dex: 131, name: 'Lapras',       type: 'Water',    stage: 'Basic',   hp: 110, ret: 2, rar: 'Rare', pack: 'tide',
-      m1: { n: 'Bubble Drain', c: 2, d: 50, fx: 'heal20', tx: 'Heal 20 HP from this card.' } },
-    { id: 'c10', dex: 658, name: 'Greninja ex',  type: 'Water',    stage: 'Basic',   hp: 150, ret: 1, rar: 'EX', pack: 'tide',
-      ability: { n: 'Water Shuriken', tx: 'Deals +20 bonus snipe damage on attack.' },
-      m1: { n: 'Mist Slash', c: 2, d: 70, fx: 'snipe20', tx: 'Also deals 20 damage to a Benched foe.' } },
-
-    // Grass line
-    { id: 'c11', dex: 1,   name: 'Bulbasaur',    type: 'Grass',    stage: 'Basic',   hp: 70,  ret: 1, rar: 'Common', pack: 'flame',
+      m2: { n: 'Twin Cannons', c: 3, d: 140, fx: 'extra50', tx: 'If 5+ Energy attached, +60 more damage.' } },
+    { id: 'c11', dex: 1,   name: 'Bulbasaur',    type: 'Grass',    stage: 'Basic',   hp: 70,  ret: 1, rar: 'Common', pack: 'all', setCode: 'ME30', num: '001/030', ptcg: 'sv3pt5/1',
       m1: { n: 'Vine Whip', c: 1, d: 20 },
       m2: { n: 'Razor Leaf', c: 2, d: 40 } },
-    { id: 'c12', dex: 2,   name: 'Ivysaur',      type: 'Grass',    stage: 'Stage 1', from: 'Bulbasaur', hp: 90, ret: 2, rar: 'Rare', pack: 'flame',
+    { id: 'c12', dex: 2,   name: 'Ivysaur',      type: 'Grass',    stage: 'Stage 1', from: 'Bulbasaur', hp: 100, ret: 2, rar: 'Rare', pack: 'all', setCode: 'ME30', num: '002/030', ptcg: 'sv3pt5/2',
       m1: { n: 'Leech Seed', c: 2, d: 50, fx: 'heal20', tx: 'Heal 20 HP from this card.' } },
-    { id: 'c13', dex: 3,   name: 'Venusaur ex',  type: 'Grass',    stage: 'Stage 2', from: 'Ivysaur', hp: 190, ret: 3, rar: 'EX', pack: 'flame',
-      m1: { n: 'Razor Leaf', c: 3, d: 60 },
-      m2: { n: 'Giant Bloom', c: 4, d: 100, fx: 'heal30', tx: 'Heal 30 HP from this card.' } },
-    { id: 'c14', dex: 470, name: 'Leafeon',      type: 'Grass',    stage: 'Stage 1', from: 'Eevee', hp: 100, ret: 1, rar: 'Holo', pack: 'tide',
-      m1: { n: 'Solar Beam', c: 2, d: 80 } },
-
-    // Electric line
-    { id: 'c15', dex: 25,  name: 'Pikachu ex',   type: 'Electric', stage: 'Basic',   hp: 120, ret: 1, rar: 'EX', pack: 'storm',
-      m1: { n: 'Circle Circuit', c: 2, d: 30, fx: 'bench30', tx: 'Deals 30 × each of your Benched cards!' } },
-    { id: 'c16', dex: 25,  name: 'Pikachu',      type: 'Electric', stage: 'Basic',   hp: 60,  ret: 1, rar: 'Common', pack: 'storm',
+    { id: 'c14', dex: 470, name: 'Leafeon ex',   type: 'Grass',    stage: 'Stage 1', from: 'Eevee', hp: 270, ret: 1, rar: 'Holo', pack: 'prismatic-evo', setCode: 'SV8.5', num: '006/131', ptcg: 'sv8pt5/6',
+      m1: { n: 'Verdant Storm', c: 2, d: 120 } },
+    { id: 'c16', dex: 25,  name: 'Pikachu',      type: 'Electric', stage: 'Basic',   hp: 60,  ret: 1, rar: 'Common', pack: 'all', setCode: 'SV08', num: '056/191', ptcg: 'sv3pt5/25',
       m1: { n: 'Gnaw', c: 1, d: 20 },
       m2: { n: 'Thunder Jolt', c: 2, d: 40, fx: 'para', tx: 'Flip coin: Heads Paralyzes opponent.' } },
-    { id: 'c17', dex: 26,  name: 'Raichu',       type: 'Electric', stage: 'Stage 1', from: 'Pikachu', hp: 110, ret: 1, rar: 'Holo', pack: 'storm',
+    { id: 'c17', dex: 26,  name: 'Raichu',       type: 'Electric', stage: 'Stage 1', from: 'Pikachu', hp: 120, ret: 1, rar: 'Holo', pack: 'surging-sparks', setCode: 'SV08', num: '058/191',
       m1: { n: 'Thunderbolt', c: 3, d: 130, fx: 'discardAll', tx: 'Discard all Energy from this card.' } },
-    { id: 'c18', dex: 145, name: 'Zapdos ex',    type: 'Electric', stage: 'Basic',   hp: 130, ret: 1, rar: 'EX', pack: 'storm',
-      m1: { n: 'Peck', c: 1, d: 20 },
-      m2: { n: 'Thundering Hurricane', c: 3, d: 50, fx: 'flip4x50', tx: 'Flip 4 coins: 50 dmg per Heads!' } },
-    { id: 'c19', dex: 135, name: 'Jolteon',      type: 'Electric', stage: 'Stage 1', from: 'Eevee', hp: 90, ret: 1, rar: 'Rare', pack: 'storm',
-      m1: { n: 'Pin Missile', c: 2, d: 40, fx: 'flip4x40', tx: 'Flip 4 coins: 40 dmg per Heads!' } },
-
-    // Psychic line
-    { id: 'c20', dex: 133, name: 'Eevee',        type: 'Psychic',  stage: 'Basic',   hp: 60,  ret: 1, rar: 'Common', pack: 'tide',
+    { id: 'c20', dex: 133, name: 'Eevee',        type: 'Psychic',  stage: 'Basic',   hp: 60,  ret: 1, rar: 'Common', pack: 'all', setCode: 'SV8.5', num: '074/131', ptcg: 'sv8pt5/74',
       m1: { n: 'Continuous Steps', c: 1, d: 20, fx: 'flipStreak', tx: 'Flip until Tails: 20 dmg per Heads!' } },
-    { id: 'c21', dex: 92,  name: 'Gastly',       type: 'Psychic',  stage: 'Basic',   hp: 60,  ret: 1, rar: 'Common', pack: 'tide',
+    { id: 'c21', dex: 92,  name: 'Gastly',       type: 'Dark',     stage: 'Basic',   hp: 60,  ret: 1, rar: 'Common', pack: 'all', setCode: 'ME03', num: '041/175',
       m1: { n: 'Suffocating Gas', c: 1, d: 20 } },
-    { id: 'c22', dex: 94,  name: 'Gengar ex',    type: 'Psychic',  stage: 'Stage 1', from: 'Gastly', hp: 170, ret: 2, rar: 'EX', pack: 'tide',
-      ability: { n: 'Shadowy Spellbind', tx: 'Opponent cannot play Supporter Trainers.' },
-      m1: { n: 'Spooky Shot', c: 3, d: 100 } },
-    { id: 'c23', dex: 282, name: 'Gardevoir',    type: 'Psychic',  stage: 'Basic',   hp: 110, ret: 2, rar: 'Holo', pack: 'storm',
-      ability: { n: 'Psy Shadow', tx: 'Once/turn: Attach +1 bonus Energy to Active.' },
-      m1: { n: 'Psyshot', c: 3, d: 60 } },
-    { id: 'c24', dex: 150, name: 'Mewtwo ex',    type: 'Psychic',  stage: 'Basic',   hp: 150, ret: 2, rar: 'EX', pack: 'storm',
-      m1: { n: 'Psychic Sphere', c: 2, d: 50 },
-      m2: { n: 'Psydrive', c: 4, d: 150, fx: 'discard2', tx: 'Discard 2 Energy from this card.' } },
-
-    // Dragon line
-    { id: 'c25', dex: 147, name: 'Dratini',      type: 'Dragon',   stage: 'Basic',   hp: 70,  ret: 1, rar: 'Common', pack: 'storm',
+    { id: 'c23', dex: 447, name: 'Riolu',        type: 'Fighting', stage: 'Basic',   hp: 70,  ret: 1, rar: 'Common', pack: 'all', setCode: 'ME05', num: '064/180',
+      m1: { n: 'Jab', c: 1, d: 30 } },
+    { id: 'c25', dex: 147, name: 'Dratini',      type: 'Dragon',   stage: 'Basic',   hp: 70,  ret: 1, rar: 'Common', pack: 'all', setCode: 'ME04', num: '072/188',
       m1: { n: 'Ram', c: 1, d: 30 } },
-    { id: 'c26', dex: 149, name: 'Dragonite',    type: 'Dragon',   stage: 'Stage 1', from: 'Dratini', hp: 160, ret: 3, rar: 'Holo', pack: 'storm',
+    { id: 'c26', dex: 149, name: 'Dragonite',    type: 'Dragon',   stage: 'Stage 1', from: 'Dratini', hp: 170, ret: 3, rar: 'Holo', pack: 'delta-reign', setCode: 'ME04', num: '074/188',
       m1: { n: 'Draco Meteor', c: 4, d: 140, fx: 'snipe40', tx: 'Also hits a random Benched foe for 40!' } },
-    { id: 'c27', dex: 445, name: 'Garchomp ex',  type: 'Dragon',   stage: 'Basic',   hp: 160, ret: 1, rar: 'EX', pack: 'flame',
-      m1: { n: 'Linear Attack', c: 1, d: 40 },
-      m2: { n: 'Dragon Claw', c: 3, d: 110 } },
-    { id: 'c28', dex: 384, name: 'Rayquaza ex',  type: 'Dragon',   stage: 'Basic',   hp: 170, ret: 2, rar: 'EX', pack: 'storm',
-      m1: { n: 'Sky Slash', c: 2, d: 60 },
-      m2: { n: 'Dragon Ascent', c: 4, d: 150, fx: 'discard2', tx: 'Discard 2 Energy from this card.' } },
+    { id: 'c29', dex: 68,  name: 'Machamp',      type: 'Fighting', stage: 'Basic',   hp: 150, ret: 2, rar: 'Rare', pack: 'flowing-fists', setCode: 'ME05', num: '052/180',
+      m1: { n: 'Dynamic Punch', c: 2, d: 90 } },
 
     // Trainer Cards (Items & Supporters)
-    { id: 't01', name: "Professor's Research", type: 'Trainer', stage: 'Supporter', rar: 'Common', pack: 'all',
+    { id: 't01', name: "Professor's Research", type: 'Trainer', stage: 'Supporter', rar: 'Common', pack: 'all', setCode: 'SV08', num: '175/191',
       tx: 'Draw 2 cards from your deck.', trFx: 'draw2' },
-    { id: 't02', name: 'Potion',               type: 'Trainer', stage: 'Item',      rar: 'Common', pack: 'all',
+    { id: 't02', name: 'Potion',               type: 'Trainer', stage: 'Item',      rar: 'Common', pack: 'all', setCode: 'SV08', num: '176/191',
       tx: 'Heal 30 HP from your Active card.', trFx: 'heal30' },
-    { id: 't03', name: 'Poké Ball',            type: 'Trainer', stage: 'Item',      rar: 'Common', pack: 'all',
+    { id: 't03', name: 'Poké Ball',            type: 'Trainer', stage: 'Item',      rar: 'Common', pack: 'all', setCode: 'SV8.5', num: '115/131',
       tx: 'Search your deck for a Basic card & add to Hand.', trFx: 'pokeball' },
-    { id: 't04', name: 'Giovanni',             type: 'Trainer', stage: 'Supporter', rar: 'Rare',   pack: 'all',
+    { id: 't04', name: 'Giovanni',             type: 'Trainer', stage: 'Supporter', rar: 'Rare',   pack: 'all', setCode: 'ME30', num: '028/030',
       tx: 'Your Active card deals +20 more damage this turn.', trFx: 'dmg20' },
-    { id: 't05', name: 'Sabrina',              type: 'Trainer', stage: 'Supporter', rar: 'Rare',   pack: 'all',
+    { id: 't05', name: 'Sabrina',              type: 'Trainer', stage: 'Supporter', rar: 'Rare',   pack: 'all', setCode: 'ME03', num: '162/175',
       tx: 'Force your opponent to switch their Active card.', trFx: 'sabrina' }
   ];
 
@@ -113,9 +170,15 @@
   const TRAINERS = CARDS.filter(c => c.type === 'Trainer');
 
   const PACKS = [
-    { id: 'flame', name: 'Crimson Flame', sub: 'Charizard ex · Venusaur ex · Garchomp ex', grad: 'linear-gradient(155deg,#7c2d12,#dc2626,#f97316)', dex: 6 },
-    { id: 'tide',  name: 'Mystic Tide',   sub: 'Blastoise ex · Greninja ex · Gengar ex',   grad: 'linear-gradient(155deg,#0c4a6e,#2563eb,#7c3aed)', dex: 658 },
-    { id: 'storm', name: 'Storm Legends', sub: 'Pikachu ex · Mewtwo ex · Rayquaza ex',     grad: 'linear-gradient(155deg,#312e81,#7c3aed,#eab308)', dex: 150 }
+    // Mega Evolution Era (Recent & Upcoming)
+    { id: 'flowing-fists',  era: 'mega', date: 'Feb 2027',  code: 'ME05',  name: 'Flowing Fists',        sub: 'Mega Lucario ex · Mega Gallade ex',   grad: 'linear-gradient(155deg,#1e3a8a,#2563eb,#f59e0b)', dex: 10059 },
+    { id: 'delta-reign',    era: 'mega', date: 'Nov 2026',  code: 'ME04',  name: 'Delta Reign',          sub: 'Mega Rayquaza ex · Mega Garchomp ex', grad: 'linear-gradient(155deg,#064e3b,#059669,#eab308)', dex: 10079 },
+    { id: 'celebration-30', era: 'mega', date: 'Sept 2026', code: 'ME30',  name: '30th Celebration',     sub: 'Mega Charizard X ex · Lugia ex',      grad: 'linear-gradient(155deg,#78350f,#dc2626,#facc15)', dex: 10034 },
+    { id: 'pitch-black',    era: 'mega', date: 'July 2026', code: 'ME03',  name: 'Pitch Black',          sub: 'Mega Gengar ex · Mega Tyranitar ex',  grad: 'linear-gradient(155deg,#0f172a,#4c1d95,#9333ea)', dex: 10038 },
+    // Scarlet & Violet Era
+    { id: 'black-bolt',     era: 'sv',   date: '2025',      code: 'SV10B', name: 'Black Bolt',           sub: 'Zekrom ex · Reshiram ex · Kyurem ex', grad: 'linear-gradient(155deg,#09090b,#1d4ed8,#38bdf8)', dex: 644 },
+    { id: 'prismatic-evo',  era: 'sv',   date: 'Jan 2025',  code: 'SV8.5', name: 'Prismatic Evolutions', sub: 'Umbreon ex SIR · Sylveon ex · Eevee', grad: 'linear-gradient(155deg,#4c1d95,#ec4899,#38bdf8)', dex: 197 },
+    { id: 'surging-sparks', era: 'sv',   date: 'Nov 2024',  code: 'SV08',  name: 'Surging Sparks',       sub: 'Pikachu ex Tera · Latias ex',         grad: 'linear-gradient(155deg,#713f12,#eab308,#f97316)', dex: 25 }
   ];
 
   const DEFAULT_DECK = ['c01', 'c02', 'c06', 'c11', 'c16', 'c20', 'c21', 'c25', 't01', 't02', 't03', 't04'];
@@ -188,19 +251,39 @@
     const st = document.createElement('style');
     st.id = 'pocket-tcg-css';
     st.textContent = `
-      .ptcg-card{position:relative;border-radius:16px;padding:10px;color:#fff;border:2px solid rgba(255,255,255,.28);box-shadow:0 10px 24px rgba(0,0,0,.35);display:flex;flex-direction:column;gap:6px;height:100%;box-sizing:border-box;overflow:hidden;transition:transform .16s ease,box-shadow .16s ease}
-      .ptcg-card:hover{transform:translateY(-2px)}
-      .ptcg-card.holo::after,.ptcg-card.ex::after{content:'';position:absolute;inset:-45%;background:linear-gradient(125deg,transparent 30%,rgba(255,255,255,.32) 48%,rgba(253,224,71,.28) 54%,transparent 70%);animation:ptcgShimmer 3.2s linear infinite;pointer-events:none}
-      .ptcg-card.ex{border-color:#fde047;box-shadow:0 0 0 1px rgba(253,224,71,.5),0 12px 28px rgba(0,0,0,.42)}
-      .ptcg-head{display:flex;justify-content:space-between;align-items:flex-start;gap:6px;flex-wrap:nowrap;min-height:34px}
-      .ptcg-art{height:96px;flex:0 0 96px;border-radius:11px;background:radial-gradient(circle at 50% 45%,rgba(255,255,255,.26),rgba(0,0,0,.28));border:1px solid rgba(255,255,255,.22);display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden}
-      .ptcg-art img{max-height:90px;max-width:92%;object-fit:contain;filter:drop-shadow(0 6px 10px rgba(0,0,0,.45));pointer-events:none}
-      .ptcg-mvs{display:flex;flex-direction:column;gap:5px;flex:1 1 auto}
-      .ptcg-mv{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:5px 7px;border-radius:8px;background:rgba(0,0,0,.28);font-size:11.5px;line-height:1.25}
-      .ptcg-meta{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:nowrap;font-size:10.5px;opacity:.92;white-space:nowrap;margin-top:auto;padding-top:2px}
-      .ptcg-pack{border-radius:18px;padding:14px 12px;border:2px solid rgba(255,255,255,.35);box-shadow:0 14px 30px rgba(0,0,0,.42);display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:8px;color:#fff;cursor:pointer;position:relative;overflow:hidden;min-height:240px;transition:transform .16s ease}
-      .ptcg-pack:hover{transform:translateY(-4px) scale(1.02)}
-      .ptcg-pack::before{content:'';position:absolute;inset:0;background:linear-gradient(120deg,transparent 25%,rgba(255,255,255,.24) 50%,transparent 75%);animation:ptcgShimmer 3s linear infinite;pointer-events:none}
+      .ptcg-card{position:relative;border-radius:15px;padding:9px;color:#fff;border:3px solid #cbd5e1;box-shadow:0 10px 24px rgba(0,0,0,.42),inset 0 0 0 1px rgba(255,255,255,.35);display:flex;flex-direction:column;gap:5px;height:100%;box-sizing:border-box;overflow:hidden;transition:transform .18s ease,box-shadow .18s ease}
+      .ptcg-card:hover{transform:translateY(-3px)}
+      .ptcg-card.holo::after,.ptcg-card.ex::after,.ptcg-card.sir::after,.ptcg-card.crown::after{content:'';position:absolute;inset:-45%;background:linear-gradient(125deg,transparent 28%,rgba(255,255,255,.36) 46%,rgba(253,224,71,.34) 52%,rgba(236,72,153,.28) 58%,transparent 72%);animation:ptcgShimmer 2.8s linear infinite;pointer-events:none;z-index:3}
+      .ptcg-card.ex{border-color:#93c5fd;box-shadow:0 0 0 1px rgba(147,197,253,.55),0 12px 28px rgba(0,0,0,.45)}
+      .ptcg-card.sir{border-color:#f472b6;box-shadow:0 0 16px rgba(244,114,182,.45),0 12px 30px rgba(0,0,0,.5)}
+      .ptcg-card.crown{border-color:#fde047;box-shadow:0 0 22px rgba(250,204,21,.6),0 14px 32px rgba(0,0,0,.55)}
+      .ptcg-real-wrap{position:relative;border-radius:14px;overflow:hidden;aspect-ratio:63/88;background:#111827;box-shadow:0 12px 28px rgba(0,0,0,.5);transition:transform .2s ease}
+      .ptcg-real-wrap:hover{transform:translateY(-4px) scale(1.02)}
+      .ptcg-real-wrap img{width:100%;height:100%;object-fit:cover;display:block}
+      .ptcg-real-wrap.holo::after,.ptcg-real-wrap.ex::after,.ptcg-real-wrap.sir::after,.ptcg-real-wrap.crown::after{content:'';position:absolute;inset:-45%;background:linear-gradient(125deg,transparent 30%,rgba(255,255,255,.28) 48%,rgba(253,224,71,.24) 55%,transparent 70%);animation:ptcgShimmer 3s linear infinite;pointer-events:none}
+      .ptcg-head{display:flex;justify-content:space-between;align-items:center;gap:5px;flex-wrap:nowrap;min-height:28px}
+      .ptcg-stage{font-size:8.5px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;padding:2px 6px;border-radius:999px;background:linear-gradient(90deg,#e2e8f0,#94a3b8);color:#0f172a;display:inline-block;margin-bottom:2px}
+      .ptcg-stage.mega{background:linear-gradient(90deg,#fde047,#f97316,#ec4899);color:#0f172a}
+      .ptcg-art{height:108px;flex:0 0 108px;border-radius:10px;background:radial-gradient(circle at 50% 42%,rgba(255,255,255,.32),rgba(0,0,0,.32));border:2px solid rgba(255,255,255,.45);box-shadow:inset 0 2px 8px rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden}
+      .ptcg-art img{max-height:100px;max-width:94%;object-fit:contain;filter:drop-shadow(0 8px 12px rgba(0,0,0,.5));pointer-events:none}
+      .ptcg-mvs{display:flex;flex-direction:column;gap:4px;flex:1 1 auto}
+      .ptcg-mv{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:5px 7px;border-radius:8px;background:rgba(0,0,0,.32);font-size:11px;line-height:1.25}
+      .ptcg-meta{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:nowrap;font-size:9.5px;opacity:.92;white-space:nowrap;margin-top:auto;padding-top:3px;border-top:1px solid rgba(255,255,255,.18)}
+      .ptcg-pack{border-radius:18px;padding:14px 12px 12px;border:2px solid rgba(255,255,255,.38);box-shadow:0 14px 30px rgba(0,0,0,.45),inset 0 10px 0 -6px rgba(255,255,255,.25),inset 0 -10px 0 -6px rgba(0,0,0,.35);display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:8px;color:#fff;cursor:pointer;position:relative;overflow:hidden;min-height:252px;transition:transform .18s ease,box-shadow .18s ease}
+      .ptcg-pack:hover{transform:translateY(-5px) scale(1.02);box-shadow:0 20px 38px rgba(0,0,0,.55)}
+      .ptcg-pack::before{content:'';position:absolute;inset:0;background:linear-gradient(120deg,transparent 25%,rgba(255,255,255,.26) 50%,transparent 75%);animation:ptcgShimmer 3s linear infinite;pointer-events:none}
+      .ptcg-stage-box{position:relative;min-height:430px;border-radius:20px;background:radial-gradient(circle at 50% 35%,color-mix(in srgb,var(--co) 22%,#1e1b4b),#090910 78%);border:1px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px 16px;overflow:hidden;user-select:none;touch-action:none}
+      .ptcg-big-pack{position:relative;width:215px;height:310px;border-radius:20px;border:2.5px solid rgba(255,255,255,.45);box-shadow:0 24px 50px rgba(0,0,0,.65);display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:44px 14px 18px;color:#fff;overflow:hidden;transition:transform .25s ease}
+      .ptcg-pack-cap{position:absolute;top:0;left:0;right:0;height:38px;background:repeating-linear-gradient(90deg,rgba(255,255,255,.22) 0 4px,rgba(0,0,0,.18) 4px 8px);border-bottom:2px dashed rgba(255,255,255,.8);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;letter-spacing:.08em;z-index:4;transition:transform .42s cubic-bezier(.2,.8,.2,1),opacity .42s ease;cursor:ew-resize}
+      .ptcg-big-pack.ripping .ptcg-pack-cap{transform:translate(36px,-75px) rotate(14deg);opacity:0}
+      .ptcg-big-pack.ripping{animation:ptcgPackPop .45s ease forwards}
+      .ptcg-slice-bar{position:absolute;top:36px;left:0;height:4px;background:linear-gradient(90deg,#fde047,#fff,#f472b6);box-shadow:0 0 14px #fde047;z-index:5;width:0;pointer-events:none;transition:width .05s linear}
+      .ptcg-flash{position:absolute;inset:0;background:radial-gradient(circle,#fff 0%,#fde047 38%,transparent 72%);opacity:0;pointer-events:none;z-index:8}
+      .ptcg-flash.go{animation:ptcgFlash .65s ease-out forwards}
+      .ptcg-pt{position:absolute;width:8px;height:8px;border-radius:50%;pointer-events:none;z-index:7;animation:ptcgBurst .85s cubic-bezier(.1,.8,.2,1) forwards}
+      .ptcg-rev-card{width:min(260px,78vw);cursor:pointer;animation:ptcgCardIn .38s cubic-bezier(.2,.9,.25,1) forwards}
+      .ptcg-rev-card.big-hit{filter:drop-shadow(0 0 28px rgba(250,204,21,.75))}
+      .ptcg-new-pill{position:absolute;top:8px;left:8px;z-index:6;padding:2px 8px;border-radius:999px;background:linear-gradient(90deg,#fde047,#f97316);color:#0f172a;font-size:10px;font-weight:900;letter-spacing:.06em;box-shadow:0 3px 10px rgba(0,0,0,.45)}
       .ptcg-hp{height:7px;flex:0 0 7px;border-radius:999px;background:rgba(0,0,0,.4);overflow:hidden}
       .ptcg-hp>i{display:block;height:100%;transition:width .28s ease}
       .ptcg-bench{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
@@ -219,6 +302,10 @@
       @keyframes ptcgShimmer{0%{transform:translateX(-70%)}100%{transform:translateX(70%)}}
       @keyframes ptcgShake{0%,100%{transform:translateX(0)}25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
       @keyframes ptcgPop{0%{transform:scale(.94)}60%{transform:scale(1.03)}100%{transform:scale(1)}}
+      @keyframes ptcgPackPop{0%{transform:scale(1)}45%{transform:scale(1.08)}100%{transform:scale(.85);opacity:0}}
+      @keyframes ptcgFlash{0%{opacity:0}25%{opacity:.92}100%{opacity:0}}
+      @keyframes ptcgBurst{0%{transform:translate(0,0) scale(1);opacity:1}100%{transform:translate(var(--dx),var(--dy)) scale(.2);opacity:0}}
+      @keyframes ptcgCardIn{0%{transform:translateY(28px) scale(.86) rotateY(32deg);opacity:0}100%{transform:translateY(0) scale(1) rotateY(0);opacity:1}}
     `;
     document.head.appendChild(st);
   }
@@ -233,75 +320,113 @@
     return sym.repeat(Math.min(5, count)) + (count > 5 ? `+${count - 5}` : '');
   }
 
+  function rarSymbol(rar) {
+    if (rar === 'Crown') return '👑';
+    if (rar === 'SIR') return '★★★';
+    if (rar === 'EX') return '★★';
+    if (rar === 'Holo') return '★';
+    if (rar === 'Rare') return '◆';
+    return '●';
+  }
+
   function cardHTML(card, opts = {}) {
     const t = TYPES[card.type] || TYPES.Fire;
-    const rarCls = card.rar === 'EX' ? ' ex' : card.rar === 'Holo' ? ' holo' : '';
+    const rarCls = card.rar === 'Crown' ? ' crown' : card.rar === 'SIR' ? ' sir' : card.rar === 'EX' ? ' ex' : card.rar === 'Holo' ? ' holo' : '';
     const isTr = card.type === 'Trainer';
+    const newBadge = opts.isNew ? '<span class="ptcg-new-pill">NEW</span>' : '';
+
+    // When showcasing in Pack Opening or Binder (not active battle HP bar), show exact original official Pokémon TCG card scan when available!
+    if (card.ptcg && opts.hp == null && !opts.footer) {
+      const scanUrl = `https://images.pokemontcg.io/${card.ptcg}_hires.png`;
+      return `<div class="ptcg-real-wrap${rarCls}" data-tcg-inspect="${esc(card.id)}">
+        ${newBadge}
+        ${opts.count ? `<span style="position:absolute;bottom:8px;right:8px;z-index:6;font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px;background:rgba(0,0,0,.72);color:#fff">×${opts.count}</span>` : ''}
+        <img src="${scanUrl}" alt="${esc(card.name)}" loading="lazy" onerror="this.parentElement.outerHTML=this.parentElement.dataset.fb" data-ok="1">
+      </div>`;
+    }
+
     const hpCur = opts.hp != null ? opts.hp : card.hp;
     const hpPct = isTr ? 100 : Math.max(0, Math.min(100, Math.round((hpCur / card.hp) * 100)));
     const en = opts.energy || 0;
     const statusBadge = opts.status ? `<span style="position:absolute;top:5px;left:6px;font-size:10px;font-weight:800;padding:2px 6px;border-radius:999px;background:#ef4444;color:#fff">${esc(opts.status)}</span>` : '';
     return `
-      <div class="ptcg-card${rarCls}${opts.hit ? ' ptcg-hit' : ''}" style="background:${t.bg}">
+      <div class="ptcg-card${rarCls}${opts.hit ? ' ptcg-hit' : ''}" style="background:${t.bg}" ${opts.inspect ? `data-tcg-inspect="${esc(card.id)}"` : ''}>
+        ${newBadge}
         <div class="ptcg-head">
           <div style="min-width:0;flex:1">
-            <span style="font-size:9px;opacity:.85;text-transform:uppercase;letter-spacing:.04em;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(card.stage)}${card.from ? ` · ${esc(card.from)}` : ''}</span>
-            <b style="font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block">${esc(card.name)}</b>
+            <span class="ptcg-stage${card.stage === 'MEGA' ? ' mega' : ''}">${esc(card.stage)}${card.from ? ` · ${esc(card.from)}` : ''}</span>
+            <b style="font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block">${esc(card.name)}</b>
           </div>
-          ${isTr ? `<span style="flex:0 0 auto;font-size:10.5px;font-weight:800;padding:2px 7px;border-radius:999px;background:rgba(0,0,0,.35)">${esc(card.stage)}</span>`
-            : `<span style="flex:0 0 auto;font-size:12px;font-weight:800;white-space:nowrap">${hpCur}<small style="opacity:.8">/${card.hp}</small> HP</span>`}
+          ${isTr ? `<span style="flex:0 0 auto;font-size:10px;font-weight:800;padding:2px 7px;border-radius:999px;background:rgba(0,0,0,.35)">${esc(card.stage)}</span>`
+            : `<span style="flex:0 0 auto;font-size:12.5px;font-weight:900;white-space:nowrap"><small style="font-size:9px;opacity:.85">HP</small> ${hpCur} ${t.sym}</span>`}
         </div>
         ${!isTr && opts.hp != null ? `<div class="ptcg-hp"><i style="width:${hpPct}%;background:${hpPct < 30 ? '#ef4444' : hpPct < 60 ? '#facc15' : '#4ade80'}"></i></div>` : ''}
         <div class="ptcg-art">
           ${cardImg(card, t.sym)}
           ${statusBadge}
-          <span style="position:absolute;top:5px;right:6px;font-size:9.5px;font-weight:800;padding:2px 6px;border-radius:999px;background:rgba(0,0,0,.5)">${esc(card.rar)}</span>
           ${en > 0 ? `<span style="position:absolute;bottom:5px;left:6px;font-size:11px;font-weight:800;padding:2px 7px;border-radius:999px;background:rgba(0,0,0,.6)">${energyPips(card, en)} (${en})</span>` : ''}
-          ${opts.count ? `<span style="position:absolute;bottom:5px;right:6px;font-size:10.5px;font-weight:800;padding:2px 6px;border-radius:999px;background:rgba(0,0,0,.6)">×${opts.count}</span>` : ''}
+          ${opts.count ? `<span style="position:absolute;bottom:5px;right:6px;font-size:10.5px;font-weight:800;padding:2px 6px;border-radius:999px;background:rgba(0,0,0,.65)">×${opts.count}</span>` : ''}
         </div>
         <div class="ptcg-mvs">
-          ${card.ability ? `<div class="ptcg-mv" style="background:rgba(253,224,71,.18);border:1px solid rgba(253,224,71,.35)"><span><b>★ ${esc(card.ability.n)}:</b> ${esc(card.ability.tx)}</span></div>` : ''}
+          ${card.ability ? `<div class="ptcg-mv" style="background:rgba(253,224,71,.2);border:1px solid rgba(253,224,71,.42)"><span><b>★ ${esc(card.ability.n)}:</b> ${esc(card.ability.tx)}</span></div>` : ''}
           ${isTr ? `<div class="ptcg-mv"><span>${esc(card.tx)}</span></div>` : `
             <div class="ptcg-mv">
-              <span style="min-width:0"><b>${esc(card.m1.n)}</b> <small style="opacity:.85">(${energyPips(card, card.m1.c)})</small>${card.m1.tx ? `<small style="display:block;opacity:.82;font-size:10px">${esc(card.m1.tx)}</small>` : ''}</span>
-              <b style="flex:0 0 auto">${card.m1.d}</b>
+              <span style="min-width:0"><b>${esc(card.m1.n)}</b> <small style="opacity:.85">${energyPips(card, card.m1.c)}</small>${card.m1.tx ? `<small style="display:block;opacity:.82;font-size:9.5px">${esc(card.m1.tx)}</small>` : ''}</span>
+              <b style="flex:0 0 auto;font-size:13px">${card.m1.d}</b>
             </div>
             ${card.m2 ? `<div class="ptcg-mv">
-              <span style="min-width:0"><b>${esc(card.m2.n)}</b> <small style="opacity:.85">(${energyPips(card, card.m2.c)})</small>${card.m2.tx ? `<small style="display:block;opacity:.82;font-size:10px">${esc(card.m2.tx)}</small>` : ''}</span>
-              <b style="flex:0 0 auto">${card.m2.d}</b>
+              <span style="min-width:0"><b>${esc(card.m2.n)}</b> <small style="opacity:.85">${energyPips(card, card.m2.c)}</small>${card.m2.tx ? `<small style="display:block;opacity:.82;font-size:9.5px">${esc(card.m2.tx)}</small>` : ''}</span>
+              <b style="flex:0 0 auto;font-size:13px">${card.m2.d}</b>
             </div>` : ''}
           `}
         </div>
-        ${!isTr ? `<div class="ptcg-meta">
-          <span>${t.sym} ${esc(card.type)}</span>
-          <span>Weak ${esc(t.weak)} +20 · ↺${card.ret}</span>
-        </div>` : ''}
+        <div class="ptcg-meta">
+          <span>${isTr ? 'TRAINER' : `Weak ${esc(t.weak)} ×2 · ↺${card.ret}`}</span>
+          <span>${esc(card.setCode || 'PTCG')} ${esc(card.num || '')} <b>${rarSymbol(card.rar)}</b></span>
+        </div>
         ${opts.footer || ''}
       </div>`;
   }
 
   const STATE = {
     tab: 'packs', // packs | binder | battle
+    era: 'all', // all | mega | sv
     filterType: 'All',
-    opened: null,
+    stagePack: null, // selected pack ready to rip
+    ripping: false,
+    opened: null, // array of { card, isNew }
+    revealIdx: 0, // 0..4 (1-by-1), 5 = summary grid
     openedPack: null,
     battle: null
   };
 
   function rollPack(packId) {
-    const packPool = CARDS.filter(c => c.pack === packId || c.pack === 'all');
-    const commons = packPool.filter(c => c.rar === 'Common');
-    const rares = packPool.filter(c => c.rar === 'Rare' || c.rar === 'Holo');
-    const exs = CARDS.filter(c => c.rar === 'EX' && (c.pack === packId || Math.random() < 0.25));
+    const setCards = CARDS.filter(c => c.pack === packId);
+    const sharedCommons = CARDS.filter(c => c.pack === 'all' && c.rar === 'Common');
+    const sharedRares = CARDS.filter(c => c.pack === 'all' && (c.rar === 'Rare' || c.rar === 'Holo'));
+    const highPool = setCards.filter(c => ['EX', 'SIR', 'Crown'].includes(c.rar));
+    const midPool = [...setCards.filter(c => ['Holo', 'Rare'].includes(c.rar)), ...sharedRares];
     const pick = arr => arr[Math.floor(Math.random() * arr.length)] || CARDS[0];
-    const pull = [pick(commons), pick(commons), pick(commons), pick(rares)];
-    pull.push(Math.random() < 0.34 ? pick(exs) : pick(rares));
-    pull.forEach(c => { SAVE.owned[c.id] = (SAVE.owned[c.id] || 0) + 1; });
+    const rawPull = [
+      pick(sharedCommons),
+      pick(sharedCommons),
+      pick(sharedCommons),
+      pick(midPool.length ? midPool : sharedCommons),
+      Math.random() < 0.62 && highPool.length ? pick(highPool) : pick(setCards.length ? setCards : midPool)
+    ];
+    const pull = rawPull.map(card => {
+      const isNew = !SAVE.owned[card.id];
+      SAVE.owned[card.id] = (SAVE.owned[card.id] || 0) + 1;
+      return { card, isNew };
+    });
     SAVE.packs++;
     persist();
     STATE.opened = pull;
     STATE.openedPack = packId;
-    sfx(pull.some(c => c.rar === 'EX' || c.rar === 'Holo') ? 'rare' : 'rip');
+    STATE.stagePack = null;
+    STATE.ripping = false;
+    STATE.revealIdx = 0;
+    sfx('rip');
     window.tcgPage();
   }
 
@@ -593,37 +718,99 @@
     let bodyHTML = '';
 
     if (STATE.tab === 'packs') {
-      bodyHTML = `
-        <section class="card" style="padding:18px;text-align:center;display:grid;gap:14px">
-          <div>
-            <h3 style="margin:0 0 4px">Booster Pack Shop</h3>
-            <p class="mut" style="margin:0;font-size:13px">Choose a themed 5-card booster pack · Every pack guarantees a Rare, Holo, or ex card.</p>
-          </div>
-          ${!STATE.opened ? `
-            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px">
-              ${PACKS.map(p => `
+      const shownPacks = PACKS.filter(p => STATE.era === 'all' || p.era === STATE.era);
+      if (STATE.stagePack) {
+        const pk = PACKS.find(p => p.id === STATE.stagePack) || PACKS[0];
+        bodyHTML = `
+          <section class="ptcg-stage-box" id="tcg-rip-stage">
+            <div class="ptcg-flash" id="tcg-flash"></div>
+            <div style="text-align:center">
+              <span class="tag" style="font-size:11px;margin-bottom:4px">${pk.era === 'mega' ? 'Mega Evolution Era' : 'Scarlet & Violet Era'} · ${esc(pk.date)}</span>
+              <h3 style="margin:2px 0 0;font-size:20px">${esc(pk.name)}</h3>
+            </div>
+            <div class="ptcg-big-pack" id="tcg-big-pack" style="background:${pk.grad}">
+              <div class="ptcg-pack-cap" id="tcg-cap">✂ SLIDE ACROSS TO RIP</div>
+              <div class="ptcg-slice-bar" id="tcg-slice"></div>
+              <span style="font-size:10px;font-weight:900;letter-spacing:.12em;opacity:.9">${esc(pk.code)} · 5 CARDS</span>
+              <img src="${ART_URL(pk.dex)}" alt="${esc(pk.name)}" style="height:142px;object-fit:contain;filter:drop-shadow(0 12px 18px rgba(0,0,0,.55));pointer-events:none">
+              <div style="text-align:center">
+                <div style="font-size:17px;font-weight:900;line-height:1.15">${esc(pk.name)}</div>
+                <div style="font-size:10.5px;opacity:.88;margin-top:2px">${esc(pk.sub)}</div>
+              </div>
+            </div>
+            <div class="row" style="gap:8px;flex-wrap:wrap;justify-content:center">
+              <button type="button" class="btn" id="tcg-rip-btn">✦ Rip Pack</button>
+              <button type="button" class="btn alt" id="tcg-stage-back">Change Set</button>
+            </div>
+          </section>`;
+      } else if (STATE.opened && STATE.revealIdx < STATE.opened.length) {
+        const cur = STATE.opened[STATE.revealIdx];
+        const isHit = ['EX', 'SIR', 'Crown', 'Holo'].includes(cur.card.rar);
+        bodyHTML = `
+          <section class="ptcg-stage-box" id="tcg-rev-stage">
+            <div class="ptcg-flash${isHit ? ' go' : ''}"></div>
+            <div style="text-align:center">
+              <span class="tag" style="font-size:11px">Card ${STATE.revealIdx + 1} of ${STATE.opened.length} · ${esc(cur.card.rar)} ${rarSymbol(cur.card.rar)}</span>
+              <p class="mut" style="margin:4px 0 0;font-size:12px">Tap card to reveal next</p>
+            </div>
+            <div class="ptcg-rev-card${isHit ? ' big-hit' : ''}" id="tcg-next-card">
+              ${cardHTML(cur.card, { isNew: cur.isNew })}
+            </div>
+            <div class="row" style="gap:8px;flex-wrap:wrap;justify-content:center">
+              <button type="button" class="btn" id="tcg-next-btn">${STATE.revealIdx + 1 < STATE.opened.length ? 'Next Card' : 'See All 5 Pulls'}</button>
+              <button type="button" class="btn alt" id="tcg-skip-all">Reveal All</button>
+            </div>
+          </section>`;
+      } else if (STATE.opened) {
+        const pk = PACKS.find(p => p.id === STATE.openedPack) || PACKS[0];
+        bodyHTML = `
+          <section class="card" style="padding:16px;display:grid;gap:14px">
+            <div class="row" style="justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+              <div>
+                <h3 style="margin:0">${esc(pk.name)} — Pack Results</h3>
+                <p class="mut" style="margin:2px 0 0;font-size:12.5px">All 5 cards added to your Binder!</p>
+              </div>
+              <div class="row" style="gap:8px;flex-wrap:wrap">
+                <button type="button" class="btn" id="tcg-rip-again">Open Another</button>
+                <button type="button" class="btn alt" id="tcg-pick-pack">Change Set</button>
+              </div>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(175px,1fr));gap:10px">
+              ${STATE.opened.map(x => cardHTML(x.card, { isNew: x.isNew, inspect: true })).join('')}
+            </div>
+          </section>`;
+      } else {
+        bodyHTML = `
+          <section class="card" style="padding:16px;display:grid;gap:14px">
+            <div class="row" style="justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+              <div>
+                <h3 style="margin:0">Choose an Expansion Pack</h3>
+                <p class="mut" style="margin:2px 0 0;font-size:12.5px">Swipe to rip open 5-card booster packs · Mega Evolution &amp; Scarlet &amp; Violet eras</p>
+              </div>
+              <div class="project-strip" role="tablist" aria-label="Expansion era" style="width:fit-content">
+                <button type="button" class="chip${STATE.era === 'all' ? ' on' : ''}" data-tcg-era="all">All <span class="project-count">${PACKS.length}</span></button>
+                <button type="button" class="chip${STATE.era === 'mega' ? ' on' : ''}" data-tcg-era="mega">Mega Evolution</button>
+                <button type="button" class="chip${STATE.era === 'sv' ? ' on' : ''}" data-tcg-era="sv">Scarlet &amp; Violet</button>
+              </div>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(195px,1fr));gap:12px">
+              ${shownPacks.map(p => `
                 <button type="button" class="ptcg-pack" data-tcg-pack="${p.id}" style="background:${p.grad}">
-                  <span style="font-size:11px;font-weight:800;letter-spacing:.08em;opacity:.9">POCKET TCG</span>
-                  <img src="${ART_URL(p.dex)}" alt="${esc(p.name)}" style="height:108px;object-fit:contain;filter:drop-shadow(0 8px 14px rgba(0,0,0,.45))">
-                  <div>
-                    <div style="font-size:16px;font-weight:900">${esc(p.name)}</div>
+                  <div class="row" style="width:100%;justify-content:space-between;align-items:center;font-size:10px;font-weight:800;letter-spacing:.06em;opacity:.92">
+                    <span>${esc(p.code)}</span>
+                    <span>${esc(p.date)}</span>
+                  </div>
+                  <img src="${ART_URL(p.dex)}" alt="${esc(p.name)}" style="height:112px;object-fit:contain;filter:drop-shadow(0 10px 16px rgba(0,0,0,.5))">
+                  <div style="text-align:center">
+                    <div style="font-size:15.5px;font-weight:900;line-height:1.2">${esc(p.name)}</div>
                     <div style="font-size:11px;opacity:.88;margin-top:2px">${esc(p.sub)}</div>
                   </div>
-                  <span style="padding:5px 12px;border-radius:999px;background:rgba(0,0,0,.42);font-size:12px;font-weight:700">${SAVE.coins >= 40 ? 'Rip Pack (40 Coins)' : 'Free Daily Pack'}</span>
+                  <span style="padding:5px 13px;border-radius:999px;background:rgba(0,0,0,.44);font-size:11.5px;font-weight:800">Open Pack</span>
                 </button>
               `).join('')}
             </div>
-          ` : `
-            <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(185px,1fr));gap:10px;text-align:left">
-              ${STATE.opened.map(c => cardHTML(c)).join('')}
-            </div>
-            <div class="row" style="justify-content:center;gap:8px;flex-wrap:wrap">
-              <button type="button" class="btn" id="tcg-rip-again">${SAVE.coins >= 40 ? 'Open Another (40 Coins)' : 'Claim Free Pack'}</button>
-              <button type="button" class="btn alt" id="tcg-pick-pack">Choose Another Pack</button>
-              <button type="button" class="btn alt" id="tcg-go-battle">Battle Arena</button>
-            </div>
-          `}
-        </section>`;
+          </section>`;
+      }
     } else if (STATE.tab === 'binder') {
       const types = ['All', ...Object.keys(TYPES)];
       const ownedCards = CARDS.filter(c => SAVE.owned[c.id] && (STATE.filterType === 'All' || c.type === STATE.filterType));
@@ -768,14 +955,27 @@
         </div>
       </header>
 
-      <div class="chips">
-        <button type="button" class="chip${STATE.tab === 'packs' ? ' on' : ''}" data-tcg-tab="packs">Booster Packs</button>
-        <button type="button" class="chip${STATE.tab === 'binder' ? ' on' : ''}" data-tcg-tab="binder">Binder &amp; Deck (${ownedCount})</button>
-        <button type="button" class="chip${STATE.tab === 'battle' ? ' on' : ''}" data-tcg-tab="battle">Battle Arena</button>
+      <div class="project-strip" role="tablist" aria-label="Pocket TCG sections" style="width:fit-content">
+        <button type="button" class="chip${STATE.tab === 'packs' ? ' on' : ''}" role="tab" aria-selected="${STATE.tab === 'packs'}" data-tcg-tab="packs">Open Packs</button>
+        <button type="button" class="chip${STATE.tab === 'binder' ? ' on' : ''}" role="tab" aria-selected="${STATE.tab === 'binder'}" data-tcg-tab="binder">Binder <span class="project-count">${ownedCount}</span></button>
+        <button type="button" class="chip${STATE.tab === 'battle' ? ' on' : ''}" role="tab" aria-selected="${STATE.tab === 'battle'}" data-tcg-tab="battle">Battle</button>
       </div>
 
       ${bodyHTML}
     </div>`;
+
+    // Fallback handler if official pokemontcg.io scan fails offline
+    root.querySelectorAll('.ptcg-real-wrap img').forEach(img => {
+      img.addEventListener('error', () => {
+        const wrap = img.closest('.ptcg-real-wrap');
+        const cid = wrap?.dataset.tcgInspect;
+        const c = CARD_BY_ID[cid];
+        if (wrap && c) {
+          const clone = { ...c, ptcg: '' };
+          wrap.outerHTML = cardHTML(clone, { count: STATE.tab === 'binder' ? SAVE.owned[c.id] : 0 });
+        }
+      }, { once: true });
+    });
 
     root.querySelectorAll('[data-tcg-tab]').forEach(b => b.addEventListener('click', () => {
       STATE.tab = b.dataset.tcgTab;
@@ -783,15 +983,82 @@
       tcgPage();
     }));
 
+    root.querySelectorAll('[data-tcg-era]').forEach(b => b.addEventListener('click', () => { STATE.era = b.dataset.tcgEra; tcgPage(); }));
+
     root.querySelectorAll('[data-tcg-pack]').forEach(b => b.addEventListener('click', () => {
-      if (SAVE.coins >= 40) SAVE.coins -= 40;
-      rollPack(b.dataset.tcgPack);
+      STATE.stagePack = b.dataset.tcgPack;
+      STATE.opened = null;
+      tcgPage();
     }));
-    root.querySelector('#tcg-rip-again')?.addEventListener('click', () => {
-      if (SAVE.coins >= 40) SAVE.coins -= 40;
-      rollPack(STATE.openedPack || 'flame');
+
+    const triggerRip = () => {
+      if (STATE.ripping || !STATE.stagePack) return;
+      STATE.ripping = true;
+      const pkEl = root.querySelector('#tcg-big-pack');
+      const flEl = root.querySelector('#tcg-flash');
+      const stEl = root.querySelector('#tcg-rip-stage');
+      if (pkEl) pkEl.classList.add('ripping');
+      if (flEl) flEl.classList.add('go');
+      if (stEl) {
+        const cols = ['#fde047', '#f472b6', '#38bdf8', '#4ade80', '#ffffff', '#f97316'];
+        for (let i = 0; i < 24; i++) {
+          const p = document.createElement('span');
+          p.className = 'ptcg-pt';
+          const ang = (Math.PI * 2 * i) / 24 + (Math.random() * 0.25);
+          const dist = 70 + Math.random() * 130;
+          p.style.left = '50%'; p.style.top = '46%';
+          p.style.background = cols[i % cols.length];
+          p.style.setProperty('--dx', Math.round(Math.cos(ang) * dist) + 'px');
+          p.style.setProperty('--dy', Math.round(Math.sin(ang) * dist) + 'px');
+          stEl.appendChild(p);
+        }
+      }
+      sfx('rip');
+      const pid = STATE.stagePack;
+      setTimeout(() => rollPack(pid), 460);
+    };
+
+    root.querySelector('#tcg-rip-btn')?.addEventListener('click', triggerRip);
+    root.querySelector('#tcg-stage-back')?.addEventListener('click', () => { STATE.stagePack = null; tcgPage(); });
+
+    // Interactive swipe-to-rip across the top seal (mobile & desktop)
+    const capEl = root.querySelector('#tcg-cap');
+    const sliceEl = root.querySelector('#tcg-slice');
+    if (capEl) {
+      let sx = null;
+      capEl.addEventListener('pointerdown', e => { sx = e.clientX; capEl.setPointerCapture(e.pointerId); });
+      capEl.addEventListener('pointermove', e => {
+        if (sx == null || STATE.ripping) return;
+        const pct = Math.max(0, Math.min(100, ((e.clientX - sx) / 140) * 100));
+        if (sliceEl) sliceEl.style.width = pct + '%';
+        if (pct >= 72) { sx = null; triggerRip(); }
+      });
+      capEl.addEventListener('pointerup', () => { sx = null; if (sliceEl && !STATE.ripping) sliceEl.style.width = '0%'; });
+    }
+
+    const advanceCard = () => {
+      if (!STATE.opened) return;
+      STATE.revealIdx++;
+      const nxt = STATE.opened[STATE.revealIdx];
+      if (nxt && ['EX', 'SIR', 'Crown', 'Holo'].includes(nxt.card.rar)) sfx('rare');
+      else sfx('energy');
+      tcgPage();
+    };
+    root.querySelector('#tcg-next-card')?.addEventListener('click', advanceCard);
+    root.querySelector('#tcg-next-btn')?.addEventListener('click', advanceCard);
+    root.querySelector('#tcg-skip-all')?.addEventListener('click', () => {
+      if (!STATE.opened) return;
+      STATE.revealIdx = STATE.opened.length;
+      if (STATE.opened.some(x => ['EX', 'SIR', 'Crown'].includes(x.card.rar))) sfx('rare');
+      tcgPage();
     });
-    root.querySelector('#tcg-pick-pack')?.addEventListener('click', () => { STATE.opened = null; tcgPage(); });
+
+    root.querySelector('#tcg-rip-again')?.addEventListener('click', () => {
+      STATE.stagePack = STATE.openedPack || PACKS[0].id;
+      STATE.opened = null;
+      tcgPage();
+    });
+    root.querySelector('#tcg-pick-pack')?.addEventListener('click', () => { STATE.opened = null; STATE.stagePack = null; tcgPage(); });
     root.querySelector('#tcg-go-battle')?.addEventListener('click', () => { STATE.tab = 'battle'; startBattle(); });
 
     root.querySelectorAll('[data-tcg-flt]').forEach(b => b.addEventListener('click', () => { STATE.filterType = b.dataset.tcgFlt; tcgPage(); }));
