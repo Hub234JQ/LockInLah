@@ -25689,7 +25689,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=278; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=277; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-21-v4.6';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -41697,8 +41697,7 @@ function openFolderOnboarding(userName=''){
       <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:6px"><h3 style="margin:0">Link Local Folders${userName?' · '+esc(userName):''}</h3><button type="button" class="ov-mx" id="ob-x">✕</button></div>
       ${can?`<p class="mut" style="margin:0 0 14px;font-size:13.5px">Link your folders so LockInLah can open your notes, projects, quizzes, tracker, timetables, and local videos right away (everything stays on your device unless synced).</p>
       <div class="lf-grid">
-        ${row('ob-link-files','Files &amp; Obsidian','Opens your notes (.md), PDFs, slides and docs, and syncs them to mobile',fName?esc(fName):'','📝')}
-        ${row('ob-link-proj','Projects Root Folder','Your semester folder that holds all your module folders',pName?esc(pName):'','📁')}
+        ${row('ob-link-files','Files, Obsidian &amp; Projects','Your study/semester folder for notes (.md), PDFs, slides, docs &amp; all module folders',(fName||pName)?esc(fName||pName):'','📁')}
         ${pid?row('ob-link-trk','Project &amp; Tracker','Scans this project\'s files into Tracker tasks',curPName?esc(curPName):'','📋'):''}
         ${qKey?row('ob-link-quiz','Quiz Folder','The notes/slides folder it builds quiz questions from',qName?esc(qName):'','📖'):''}
         ${row('ob-link-tt','Timetable','Imports your semester lesson-plan PDFs and schedules',tName?esc(tName):'','📅')}
@@ -41713,8 +41712,18 @@ function openFolderOnboarding(userName=''){
     bd.querySelector('#ob-x').onclick=finish;
     bd.querySelector('#ob-skip')?.addEventListener('click',finish);
     bd.querySelector('#ob-done').onclick=finish;
-    bd.querySelector('#ob-link-files')?.addEventListener('click',async()=>{await fxPick();draw()});
-    bd.querySelector('#ob-link-proj')?.addEventListener('click',async()=>{if(typeof lfPickProjectsFolder==='function')await lfPickProjectsFolder();draw()});
+    bd.querySelector('#ob-link-files')?.addEventListener('click',async()=>{
+      await fxPick();
+      const dir=FX.src?.handle||(await getH('files-root'));
+      if(dir&&typeof lfSaveHandle==='function'){
+        try{
+          await lfSaveHandle('projects-root',dir);
+          LF.projDir=dir;LF.projName=dir.name;ls.set('amlq-lf-proj-name',dir.name);
+          if(typeof lfScanProjectsDir==='function')await lfScanProjectsDir(dir);
+        }catch{}
+      }
+      draw();
+    });
     bd.querySelector('#ob-link-trk')?.addEventListener('click',async()=>{if(pid&&typeof lfLinkSingleProject==='function')await lfLinkSingleProject(pid);draw()});
     bd.querySelector('#ob-link-quiz')?.addEventListener('click',async()=>{
       try{
