@@ -1,0 +1,6 @@
+name = "lockinlah-bus"
+main = "bus-worker.js"
+compatibility_date = "2024-11-01"
+
+# No cron, no KV — the bus worker only responds to /arrivals requests.
+# Deploy with:  npx wrangler deploy -c bus-worker.wrangler.toml
