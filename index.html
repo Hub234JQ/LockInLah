@@ -18553,7 +18553,7 @@ function awUpdateHentaiCityCatalog(){
   awBindHentaiCityCatalog();
 }
 const AW_CLOUD_ORIGIN='https://www.hentaicloud.com';
-const awCloudCatalog={query:'',items:null,error:''};
+let awCloudCatalog={query:'',items:null,next:1,error:''};
 function awCloudVideoUrl(value){
   const url=awWebUrl(value);
   return url?.origin===AW_CLOUD_ORIGIN&&/^\/video\/\d+\/[^/]+(?:\/[^/]+)*\/?$/.test(url.pathname)?url.origin+url.pathname:'';
@@ -18598,44 +18598,86 @@ function awCloudItems(page){
   return [...items.values()];
 }
 function awCloudVisibleItems(){
-  const query=awCloudCatalog.query.toLowerCase();
-  return (awCloudCatalog.items||[]).filter(item=>item.title.toLowerCase().includes(query));
+  return awCloudCatalog.items||[];
+}
+function awCloudCatalogURL(query,number){
+  const url=new URL(query?'/search':'/videos',AW_CLOUD_ORIGIN);
+  if(query){
+    url.searchParams.set('search_type','videos');
+    url.searchParams.set('search_query',query);
+  }
+  if(number>1)url.searchParams.set('page',String(number));
+  return url;
+}
+function awCloudNextPage(page,url,number){
+  for(const link of page.querySelectorAll('[rel~="next"][href],a.page-link[href]')){
+    try{
+      const next=new URL(link.getAttribute('href'),url);
+      if(next.origin===AW_CLOUD_ORIGIN&&next.pathname===url.pathname&&
+        next.searchParams.get('page')===String(number+1))return number+1;
+    }catch{}
+  }
+  return null;
 }
 function awCloudCatalogHTML(){
-  const cards=awCloudVisibleItems();
+  const {items,next,error,request}=awCloudCatalog,cards=items||[];
   return `<section id="aw-cloud-catalog">
     <form id="aw-cloud-search"></form>
     <div id="aw-catalog-save-status" class="mut" role="status"></div>
-    ${awCloudCatalog.error?`<p role="status">${esc(awCloudCatalog.error)}</p><button type="button" class="chip" id="aw-cloud-retry">Retry</button>`:
-      awCloudCatalog.items===null?'<p class="mut" role="status">Loading catalog…</p>':
-      cards.length?awCatalogCardsHTML(cards,AW.videoInput,index=>`data-a="aw-cloud-play" data-v="${index}"`):
-      '<p class="mut" role="status">No matching videos in the current catalog.</p>'}
+    ${cards.length?awCatalogCardsHTML(cards,AW.videoInput,index=>`data-a="aw-cloud-play" data-v="${index}"`):''}
+    <div class="row" id="aw-cloud-pagination">
+      <p class="mut" role="status">${error?esc(error):request||items===null?'Loading catalog…':
+        cards.length?`${cards.length} ${cards.length===1?'video':'videos'} loaded${next?'':'. End of results.'}`:'No matching videos.'}</p>
+      ${error||(next&&items!==null)?`<button type="button" class="chip" id="aw-cloud-more"${request?' disabled':''}>${error?'Retry':'Load more'}</button>`:''}
+    </div>
   </section>`;
+}
+function awUpdateCloudCatalog(){
+  const panel=document.getElementById('aw-cloud-catalog');
+  if(!panel||!awBrowsePageActive()||!bonusQuizOwner())return;
+  panel.outerHTML=awCloudCatalogHTML();
+  awBindCloudCatalog();
 }
 function awBindCloudCatalog(){
   const panel=document.getElementById('aw-cloud-catalog');
   if(!panel)return;
   panel.querySelector('form').onsubmit=event=>{
     event.preventDefault();
-    awCloudCatalog.query=event.currentTarget.elements.query.value.trim();
-    panel.outerHTML=awCloudCatalogHTML();
-    awBindCloudCatalog();
+    awCloudCatalog.request?.abort();
+    awCloudCatalog={query:event.currentTarget.elements.query.value.trim(),items:null,next:1,error:''};
+    void awLoadCloudCatalog();
   };
-  const retry=panel.querySelector('#aw-cloud-retry');
-  if(retry)retry.onclick=()=>void awLoadCloudCatalog();
+  const more=panel.querySelector('#aw-cloud-more');
+  if(more)more.onclick=()=>{void awLoadCloudCatalog(true)};
 }
-async function awLoadCloudCatalog(){
-  if(awCloudCatalog.loading)return;
-  awCloudCatalog.loading=true;
-  awCloudCatalog.error='';
-  try{awCloudCatalog.items=awCloudItems(await awReadCloudPage(AW_CLOUD_ORIGIN+'/',AbortSignal.timeout(10000)))}
-  catch{awCloudCatalog.error='Could not load this catalog. Try again.'}
-  finally{
-    awCloudCatalog.loading=false;
-    const panel=document.getElementById('aw-cloud-catalog');
-    if(panel&&awBrowsePageActive()&&bonusQuizOwner()){
-      panel.outerHTML=awCloudCatalogHTML();
-      awBindCloudCatalog();
+async function awLoadCloudCatalog(focusResults=false){
+  const state=awCloudCatalog, owner=bonusQuizOwner(), number=state.next;
+  if(state.request||!number||!owner)return;
+  const request=state.request=new AbortController();
+  const url=awCloudCatalogURL(state.query,number), previous=state.items?.length||0;
+  const current=()=>awCloudCatalog===state&&bonusQuizOwner()===owner;
+  state.error='';
+  awUpdateCloudCatalog();
+  try{
+    const signal=AbortSignal.any([request.signal,AbortSignal.timeout(10000)]);
+    const page=await awReadCloudPage(url.href,signal);
+    if(!current())return;
+    const items=new Map((state.items||[]).map(item=>[item.url,item]));
+    for(const item of awCloudItems(page))if(!items.has(item.url))items.set(item.url,item);
+    state.items=[...items.values()];
+    state.next=awCloudNextPage(page,url,number);
+  }catch{
+    if(current()&&!request.signal.aborted)state.error=previous
+      ?'Could not load more videos. You can retry.':'Could not load the catalog. You can retry.';
+  }finally{
+    state.request=null;
+    if(current()){
+      awUpdateCloudCatalog();
+      if(focusResults){
+        const panel=document.getElementById('aw-cloud-catalog');
+        const first=state.items?.length>previous?panel?.querySelector(`[data-a="aw-cloud-play"][data-v="${previous}"]`):null;
+        (first||panel?.querySelector('#aw-cloud-more'))?.focus();
+      }
     }
   }
 }
@@ -25551,7 +25593,7 @@ function smartWatchPage(){
       awHentaiCityObserver?.disconnect();
       awUploadDateObserver?.disconnect();
       awBindCloudCatalog();
-      if(awCloudCatalog.items===null&&!awCloudCatalog.error)void awLoadCloudCatalog();
+      if(awCloudCatalog.items===null&&!awCloudCatalog.error&&!awCloudCatalog.request)void awLoadCloudCatalog();
       window.scrollTo(0,awBrowseScroll);
     }else if(eporner){
       awHentaiCityObserver?.disconnect();
@@ -25875,7 +25917,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=292; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=293; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-21-v4.6';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
