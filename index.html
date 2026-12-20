@@ -25639,7 +25639,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=274; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=275; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-21-v4.6';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -33986,17 +33986,18 @@ function connectionsSettingsHTML(){
   const card=(icon,title,usedBy,desc,url,extra='')=>{
     const ok=!!url;
     const isUrl=/^https?:\/\//i.test(url||'');
-    return `<div class="feat-card" style="display:flex;flex-direction:column;justify-content:space-between;gap:10px">
+    return `<div class="feat-card" style="display:flex;flex-direction:column;justify-content:space-between;gap:12px;min-width:0;overflow:hidden">
       <div style="display:grid;gap:6px;min-width:0">
-        <div class="row" style="justify-content:space-between;align-items:center;gap:6px;flex-wrap:nowrap">
-          <div class="feat-hd" style="min-width:0;margin:0">${ic(icon)}<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${title}</span></div>
+        <div style="display:flex;align-items:center;gap:8px;min-width:0">
+          <span style="flex:none;display:inline-flex;align-items:center;color:var(--ink)">${ic(icon)}</span>
+          <b style="flex:1;min-width:0;font-size:14px;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(title)}">${title}</b>
           <span style="width:8px;height:8px;border-radius:50%;flex:none;background:${ok?'var(--ok)':'var(--mut)'}" title="${ok?'Connected':'Not configured'}"></span>
         </div>
-        <p class="mut" style="margin:0;font-size:12px;line-height:1.4"><b>${usedBy}</b> — ${desc}</p>
-        <div class="mut" style="font-size:11px;font-family:monospace;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;opacity:.78" title="${esc(url||'Not configured')}">${esc(hostOf(url))}</div>
+        <p class="mut" style="margin:0;font-size:12px;line-height:1.45"><b style="color:var(--ink)">${usedBy}</b> · ${desc}</p>
+        <div class="mut" style="font-size:11px;font-family:monospace;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;opacity:.75" title="${esc(url||'Not configured')}">${esc(hostOf(url))}</div>
       </div>
-      <div class="feat-act" style="display:flex;gap:6px;align-items:center">
-        <button type="button" class="chip${isUrl?' on':''}" data-a="conn-copy" data-v="${esc(url||'')}" style="flex:1;justify-content:center;min-height:34px"${isUrl?'':' disabled'}>${isUrl?'Copy URL':'Not set'}</button>
+      <div style="display:flex;gap:6px;align-items:center;min-width:0">
+        <button type="button" class="chip${isUrl?' on':''}" data-a="conn-copy" data-v="${esc(url||'')}" style="flex:1;min-width:0;justify-content:center;min-height:36px;padding:6px 12px;white-space:nowrap"${isUrl?'':' disabled'}>${isUrl?'Copy URL':'Not set'}</button>
         ${extra}
       </div>
     </div>`;
@@ -34006,9 +34007,9 @@ function connectionsSettingsHTML(){
       <h3 style="margin:0 0 2px">Connected Services &amp; Relays</h3>
       <p class="mut" style="margin:0;font-size:12.5px">Background servers and Cloudflare Workers powering LockInLah. Locked to prevent accidental edits — click Copy URL anytime.</p>
     </div>
-    <div class="feat-grid">
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px">
       ${card('mic','Phone Mic Relay','K Sing (Phone Mic)','Streams audio from your phone mic to your laptop.',kmUrl)}
-      ${card('bell','Push Worker','Alerts &amp; Nudges','Delivers reminders even when the app is closed.',pushUrl,'<button type="button" class="chip" data-a="conn-push-sync" title="Sync push reminders" aria-label="Sync push reminders" style="min-height:34px;padding:4px 10px;flex:none">'+ic('refresh')+'</button>')}
+      ${card('bell','Push Worker','Alerts &amp; Nudges','Delivers reminders even when the app is closed.',pushUrl,'<button type="button" class="chip" data-a="conn-push-sync" title="Sync push reminders" aria-label="Sync push reminders" style="width:36px;height:36px;min-height:36px;padding:0;justify-content:center;flex:none">'+ic('refresh')+'</button>')}
       ${card('book','Manga &amp; Media Worker','Manga, K-Sing &amp; Video','Loads online manga chapters, YouTube lookups &amp; scans.',mgOnline)}
       ${mgPriv?card('lock','Private Catalog Worker','Manga (Private)','Connects your synced private reading catalogs.',mgPriv.endpoint||(mgPriv.gallery?'Connected (gallery)':'')):''}
     </div>
@@ -39428,8 +39429,7 @@ function adminPage(){
     :`<div class="adm-directory-head"><div><h3>${directoryTitle}</h3>${tab==='online'?'<p class="mut">Active in the last 5 minutes</p>':''}</div>
         ${directory.length?`<input class="adm-q" id="adm-q" type="search" placeholder="Search name or email" aria-label="Search accounts" value="${esc(ADM.accountQuery||'')}">`:''}</div>
       <div id="adm-directory-results" tabindex="-1"></div>`;
-  const body=ADM.busy?'<p class="mut" role="status">Loading admin data…</p>':`<div class="adm-stats">${stat(users.length,'Users signed up','👥')}${stat(onU.length+onA.length,'Online now','🟢')}</div>
-    <nav class="adm-bar2" aria-label="Admin sections">
+  const body=ADM.busy?'<p class="mut" role="status">Loading admin data…</p>':`<nav class="adm-bar2" aria-label="Admin sections">
       <div class="set-tabs" role="tablist">
         ${tb('online','🟢 Online')}${tb('users','👥 Users ('+users.length+')')}${tb('admins','🛡️ Admins ('+admins.length+')')}
         <span class="adm-sep" aria-hidden="true"></span>
