@@ -6605,7 +6605,7 @@ function ansUI(){
   box.querySelector('#ansown').addEventListener('input',e=>ls.set(ANSKEY,{own:e.target.value}));
 }
 /* what the AI knows about the website itself, so it can answer "how do I…" about any page */
-const VIEW_NAME={story:'AI Story',friends:'Friends',settings:'Settings','watch-folder':'Smart Watch Folder',signin:'Sign in',overview:'Project overview',timetable:'All Timetables','ov-detail':'Event details',home:'Quiz setup',quiz:'Quiz (answering questions)','daily-quiz':'Daily 5-Min Quiz',tracker:'Tracker',fun:'Fun Overview',entertainment:'Entertainment',games:'Games',manga:'Manga',profile:'Profile',help:'Help',projects:'Projects',admin:'Admin',chess:'Chess',chess3d:'3D Chess',chess4d:'4D Chess',tcg:'Pocket TCG',lang:'Language Learning',analytics:'Analytics',guitar:'Guitar & Chords',mrt:'SG MRT Map',edit:'Edit project'};
+const VIEW_NAME={story:'AI Story',friends:'Friends',settings:'Settings','watch-folder':'Smart Watch Folder',signin:'Sign in',overview:'Project overview',timetable:'All Timetables','ov-detail':'Event details',home:'Quiz setup',quiz:'Quiz (answering questions)','daily-quiz':'Daily 5-Min Quiz',tracker:'Tracker',fun:'Fun Overview',entertainment:'Entertainment',games:'Games',manga:'Manga',profile:'Profile',help:'Help',projects:'Projects',admin:'Admin',chess:'Chess',chess3d:'3D Chess',chess4d:'4D Chess',tcg:'Pocket TCG',lang:'Language Learning',analytics:'Analytics',guitar:'Guitar & Chords',mrt:'SG Transport',edit:'Edit project'};
 function stripHtml(s){let out=String(s||''),prev;do{prev=out;out=out.replace(/<[^>]*>/g,'')}while(out!==prev);return out.replace(/[<>]/g,'').replace(/&amp;/g,'&').trim()}
 function mgHostIs(u,suffix){try{const h=new URL(String(u||'')).hostname.toLowerCase();return h===suffix||h.endsWith('.'+suffix)}catch{return false}}
 function safeMediaUrl(u){try{const s=String(u||'').trim();if(!s)return '';if(/^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+/=]+$/i.test(s))return s;const p=new URL(s,location.href);return ['https:','http:','blob:'].includes(p.protocol)?p.href:''}catch{return ''}}
@@ -12620,7 +12620,7 @@ function rhHTML(){
     </details>
   </section>`;
 }
-const GAMES=[{a:'anime-hub',icon:'tv',name:'Anime',desc:'Anime quiz, K Sing and watch.'},{a:'chess',icon:'chess',name:'Chess',desc:'3D & 2D · Solo, local or online.'},{a:'guitar',icon:'music',name:'Guitar & Chords',desc:'Chord diagrams, playback & mic tuner.'},{a:'mrt',icon:'map',name:'SG MRT Map',desc:'Offline Singapore MRT map & route finder.'}];
+const GAMES=[{a:'anime-hub',icon:'tv',name:'Anime',desc:'Anime quiz, K Sing and watch.'},{a:'chess',icon:'chess',name:'Chess',desc:'3D & 2D · Solo, local or online.'},{a:'guitar',icon:'music',name:'Guitar & Chords',desc:'Chord diagrams, playback & mic tuner.'},{a:'mrt',icon:'map',name:'SG Transport',desc:'MRT map, route finder & live bus arrivals.'}];
 const ANIME_GAME_KEYS=['anime-play','arc-karaoke','arc-rhythm'];
 const GAME_LAST='amlq-last-game',GAME_TINT={'anime-hub':'#f472b6','anime-play':'#f472b6',chess:'#a78bfa',guitar:'#f59e0b',mrt:'#10b981',manga:'#38bdf8',puz:'#34d399','arc-karaoke':'#fbbf24','arc-rhythm':'#fb7185'};
 function gameTileHTML(a,icon,name,desc,key=a,last=''){
@@ -12650,7 +12650,7 @@ function funAllCatalog(){
     {id:'lang',a:'lang',ic:'book',name:'Language Learning',desc:'Japanese, Korean & Spanish lessons, match & speak',color:'#22c55e',cat:'Tool'},
     {id:'analytics',a:'analytics',ic:'search',name:'Analytics',desc:'Live Music & Video compatibility scanner + CSV export',color:'#38bdf8',cat:'Tool'},
     {id:'guitar',a:'guitar',ic:'music',name:'Guitar & Chords',desc:'Fretboard synth, progressions & mic tuner',color:'#f59e0b',cat:'Tool'},
-    {id:'mrt',a:'mrt',ic:'map',name:'SG MRT Map',desc:'Offline LTA-style map, next & first/last train',color:'#10b981',cat:'Tool'},
+    {id:'mrt',a:'mrt',ic:'map',name:'SG Transport',desc:'MRT map & route + live bus arrivals',color:'#10b981',cat:'Tool'},
     {id:'overview',a:'nav:overview',ic:'folder',name:'Project overview',desc:'Progress rings, deadlines & next to-do',color:'#60a5fa',cat:'Page'},
     {id:'home',a:'nav:home',ic:'book',name:'Quiz (Study)',desc:'Practice questions & Unlimited mode',color:'#818cf8',cat:'Page'},
     {id:'proj',a:'nav:proj',ic:'folder',name:'Projects',desc:'Manage all your study modules',color:'#38bdf8',cat:'Page'},

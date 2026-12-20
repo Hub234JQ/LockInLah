@@ -291,8 +291,27 @@
 
   const STATE = {
     from: '', to: '', selected: null, filterLine: '',
-    zoom: 1, panX: 0, panY: 0, search: '', showAllLabels: true
+    zoom: 1, panX: 0, panY: 0, search: '', showAllLabels: true,
+    tab: 'mrt', busStop: '', busData: null, busBusy: false, busErr: ''
   };
+  // Live bus arrivals: the Cloudflare worker that proxies LTA DataMall (key stays server-side).
+  const BUS_WORKER = 'https://lockinlah-bus.qiqi-kjqkjq.workers.dev';
+  const BUS_FAVS_KEY = 'amlq-bus-favs';
+  const busFavs = () => { try { return JSON.parse(localStorage.getItem(BUS_FAVS_KEY) || '[]'); } catch { return []; } };
+  const busFavsSave = a => { try { localStorage.setItem(BUS_FAVS_KEY, JSON.stringify(a.slice(0, 20))); } catch {} };
+  async function busFetch(stop) {
+    STATE.busBusy = true; STATE.busErr = ''; STATE.busData = null; window.mrtPage();
+    try {
+      const r = await fetch(BUS_WORKER + '/arrivals?stop=' + encodeURIComponent(stop), { signal: AbortSignal.timeout(12000) });
+      const j = await r.json();
+      if (!r.ok) throw new Error(j.error || ('Error ' + r.status));
+      STATE.busData = j;
+    } catch (e) {
+      STATE.busErr = e.name === 'TimeoutError' ? 'Timed out. Try again.' : (e.message || 'Could not load arrivals.');
+    } finally {
+      STATE.busBusy = false; window.mrtPage();
+    }
+  }
 
   function esc(s) {
     return String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -406,17 +425,81 @@
       </div>`;
     };
 
+    // ---- BUS TAB: live arrivals from LTA via the worker ----
+    if (STATE.tab === 'bus') {
+      const favs = busFavs();
+      const d = STATE.busData;
+      const loadCol = l => /Seats/.test(l) ? '#22c55e' : /Standing available/.test(l) ? '#fbbf24' : /Limited/.test(l) ? '#ef4444' : 'var(--mut)';
+      let result = '';
+      if (STATE.busBusy) result = `<p class="mut" style="text-align:center;padding:20px">Loading live arrivals…</p>`;
+      else if (STATE.busErr) result = `<div class="card" style="padding:14px;border-color:#ef4444"><b style="color:#ef4444">Couldn't load</b><p class="mut" style="margin:4px 0 0;font-size:13px">${esc(STATE.busErr)}</p></div>`;
+      else if (d && d.services) {
+        const star = favs.includes(d.stop);
+        result = `<div class="row" style="justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px">
+            <b style="font-size:15px">Stop ${esc(d.stop)}</b>
+            <div class="row" style="gap:6px">
+              <button type="button" class="chip" data-bus-fav="${esc(d.stop)}" style="min-height:32px;padding:3px 10px">${star ? '★ Saved' : '☆ Save stop'}</button>
+              <button type="button" class="chip" data-bus-refresh style="min-height:32px;padding:3px 10px">↻ Refresh</button>
+            </div></div>`;
+        if (!d.services.length) result += `<p class="mut" style="text-align:center;padding:16px">No buses arriving right now (services may have ended for the night).</p>`;
+        else result += `<div style="display:grid;gap:8px">${d.services.map(s => `
+          <div class="card" style="padding:10px 12px;display:flex;align-items:center;gap:12px">
+            <span style="font:800 18px/1 'Space Grotesk',Inter,sans-serif;min-width:52px">${esc(s.no)}</span>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;flex:1">
+              ${s.next.length ? s.next.map((b, i) => `<span style="display:inline-flex;flex-direction:column;align-items:center;min-width:56px;padding:5px 8px;border-radius:9px;background:${i === 0 ? 'color-mix(in srgb,var(--co) 14%,var(--bg))' : 'var(--bg)'};border:1px solid var(--line)"><b style="font-size:16px">${b.mins === 0 ? 'Arr' : b.mins}</b><small class="mut" style="font-size:9.5px">${b.mins === 0 ? 'now' : 'min'}</small><small style="font-size:9px;color:${loadCol(b.load)}">●</small></span>`).join('') : '<span class="mut" style="font-size:13px">No ETA</span>'}
+            </div>
+          </div>`).join('')}</div>`;
+      } else {
+        result = `<p class="mut" style="text-align:center;padding:16px;font-size:13px">Enter a 5-digit bus stop code above to see live arrivals.<br>The code is on the bus stop sign (e.g. 83139, 01012).</p>`;
+      }
+      root.innerHTML = `<div class="gm-page" style="max-width:720px;margin:0 auto">
+        <header class="dashboard-head gm-head" style="gap:8px;flex-wrap:wrap">
+          <div class="row" style="align-items:center;gap:10px;flex-wrap:nowrap">
+            <button type="button" class="backbtn" data-a="fun-overview" title="Back" aria-label="Back"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+            <div><h2 style="margin:0">SG Transport</h2><p class="mut" style="margin:0;font-size:12px">MRT map &amp; route · live bus arrivals</p></div>
+          </div>
+        </header>
+        <div class="set-tabs" role="tablist" style="display:inline-flex;gap:4px;padding:4px;border:1px solid var(--line);border-radius:12px;background:var(--bg);margin-bottom:12px">
+          <button type="button" class="chip" data-sgt-tab="mrt" style="min-height:36px">🚇 MRT</button>
+          <button type="button" class="chip on" data-sgt-tab="bus" style="min-height:36px">🚌 Bus</button>
+        </div>
+        <div class="card" style="padding:12px;margin-bottom:12px;display:grid;gap:10px">
+          <div class="row" style="gap:8px;align-items:flex-end;flex-wrap:wrap">
+            <label style="flex:1 1 180px;display:grid;gap:3px;font-size:12px"><span class="mut">Bus stop code (5 digits)</span>
+              <input id="bus-stop-in" type="text" inputmode="numeric" maxlength="5" placeholder="e.g. 83139" value="${esc(STATE.busStop)}" style="min-height:40px;border-radius:10px;padding:6px 10px;background:var(--bg);color:var(--ink);border:1px solid var(--line);font-size:16px;letter-spacing:.1em">
+            </label>
+            <button type="button" class="btn" id="bus-go" style="min-height:40px">Get arrivals</button>
+          </div>
+          ${favs.length ? `<div class="row" style="gap:6px;flex-wrap:wrap"><span class="mut" style="font-size:12px;align-self:center">Saved:</span>${favs.map(f => `<button type="button" class="chip" data-bus-pick="${esc(f)}" style="font-size:12px;min-height:30px;padding:3px 10px">${esc(f)}</button>`).join('')}</div>` : ''}
+        </div>
+        <div id="bus-result">${result}</div>
+        <p class="mut" style="font-size:11px;text-align:center;margin-top:10px">Live data from LTA DataMall. Times are estimates and update when you refresh.</p>
+      </div>`;
+      root.querySelectorAll('[data-sgt-tab]').forEach(b => b.addEventListener('click', () => { STATE.tab = b.dataset.sgtTab; window.mrtPage(); }));
+      const go = () => { const v = (document.getElementById('bus-stop-in').value || '').trim(); if (!/^\d{5}$/.test(v)) { STATE.busErr = 'Enter a 5-digit stop code.'; window.mrtPage(); return; } STATE.busStop = v; busFetch(v); };
+      root.querySelector('#bus-go')?.addEventListener('click', go);
+      root.querySelector('#bus-stop-in')?.addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
+      root.querySelectorAll('[data-bus-pick]').forEach(b => b.addEventListener('click', () => { STATE.busStop = b.dataset.busPick; busFetch(b.dataset.busPick); }));
+      root.querySelector('[data-bus-refresh]')?.addEventListener('click', () => busFetch(STATE.busStop));
+      root.querySelector('[data-bus-fav]')?.addEventListener('click', e => { const s = e.currentTarget.dataset.busFav; const f = busFavs(); const i = f.indexOf(s); if (i >= 0) f.splice(i, 1); else f.unshift(s); busFavsSave(f); window.mrtPage(); });
+      return;
+    }
+
     root.innerHTML = `<div class="gm-page" style="max-width:1180px;margin:0 auto">
       <header class="dashboard-head gm-head" style="gap:8px;flex-wrap:wrap">
         <div class="row" style="align-items:center;gap:10px;flex-wrap:nowrap">
           <button type="button" class="backbtn" data-a="fun-overview" title="Back" aria-label="Back"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-          <div><h2 style="margin:0">Singapore MRT Map</h2><p class="mut" style="margin:0;font-size:12px">Real SG MRT network · 6 lines · Offline route &amp; train timings</p></div>
+          <div><h2 style="margin:0">SG Transport</h2><p class="mut" style="margin:0;font-size:12px">MRT map &amp; route · live bus arrivals</p></div>
         </div>
         <div class="row" style="gap:6px;align-items:center;flex-wrap:wrap">
           <button type="button" class="chip" id="mrt-fmt-toggle" title="Switch between 12-hour and 24-hour clock" style="min-height:30px;padding:3px 10px;font-size:12px">🕒 ${sgtStr} · <b>${use12h ? '12h' : '24h'}</b></button>
           <span class="chip" style="min-height:30px;padding:3px 10px;font-size:12px;cursor:default;border-color:${!bannerSch.operating ? '#ef4444' : bannerSch.nearLast ? '#fbbf24' : '#22c55e'}">${!bannerSch.operating ? '🌙 Service ended · First ~' + bannerSch.firstStr : bannerSch.nearLast ? '⚠️ Last train in ~' + bannerSch.minsToLast + ' min' : (bannerSch.isPeak ? '🚆 Peak · every ~3 min' : '🚆 Running · every ~' + bannerSch.headway + ' min')}</span>
         </div>
       </header>
+      <div class="set-tabs" role="tablist" style="display:inline-flex;gap:4px;padding:4px;border:1px solid var(--line);border-radius:12px;background:var(--bg);margin-bottom:12px">
+        <button type="button" class="chip${STATE.tab !== 'bus' ? ' on' : ''}" data-sgt-tab="mrt" style="min-height:36px">🚇 MRT</button>
+        <button type="button" class="chip${STATE.tab === 'bus' ? ' on' : ''}" data-sgt-tab="bus" style="min-height:36px">🚌 Bus</button>
+      </div>
 
       <div class="card" style="padding:12px;margin-bottom:12px;display:grid;gap:10px">
         <div class="row" style="gap:8px;flex-wrap:wrap;align-items:center">
@@ -497,6 +580,7 @@
 
     const fromSel = root.querySelector('#mrt-from');
     const toSel = root.querySelector('#mrt-to');
+    root.querySelectorAll('[data-sgt-tab]').forEach(b => b.addEventListener('click', () => { STATE.tab = b.dataset.sgtTab; mrtPage(); }));
     if (fromSel) { fromSel.value = STATE.from || ''; fromSel.onchange = () => { STATE.from = fromSel.value; mrtPage(); }; }
     if (toSel) { toSel.value = STATE.to || ''; toSel.onchange = () => { STATE.to = toSel.value; mrtPage(); }; }
     root.querySelector('#mrt-fmt-toggle')?.addEventListener('click', () => {
