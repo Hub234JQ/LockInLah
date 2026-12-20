@@ -2,7 +2,8 @@
 window.createMediaAnalytics = ({
   session, isOpen, AW_EPORNER, AW_HENTAICITY_HOME, MG_OTHER_KISU,
   awBrowserResponse, awSiteUrl, awReadBrowserPage, awHostedConfig, awHostedRequest,
-  awParsePage, awHentaiCityItems, mgOtherModule, awReadLimited, awOfficialEmbed, awWebUrl, readVideoMetadata
+  awParsePage, awHentaiCityItems, mgOtherModule, awReadLimited, awOfficialEmbed, awWebUrl, readVideoMetadata,
+  awDownloadFormHTML, awBindDownloadForm, awReadHentaiCityPlayer
 }) => {
   let access, panel, workspace;
   const providers = [
@@ -39,6 +40,8 @@ window.createMediaAnalytics = ({
     if (!panel) return;
     panel.search?.abort();
     panel.scan?.controller.abort();
+    panel.discovery?.abort();
+    panel.export?.abort();
     panel = null;
   }
 
@@ -145,13 +148,36 @@ window.createMediaAnalytics = ({
       /\.[a-z]{2,}$/i.test(url.hostname) && !/\.(?:localhost|local|internal|lan|test)$/i.test(url.hostname) ? url : null;
   }
 
-  async function checkLink(url, signal) {
-    const embed = playableEmbed(url);
+  function siteOrigin(raw) {
+    const url = publicURL(raw);
+    return url?.origin || '';
+  }
+
+  function webSearch(query) {
+    const url = new URL('https://duckduckgo.com/');
+    url.searchParams.set('q', query);
+    return url.href;
+  }
+
+  const sourcesKey = uid => 'lil-media-discovered-sites:' + uid;
+  function readSites(uid) {
+    try {
+      const saved = JSON.parse(localStorage.getItem(sourcesKey(uid)) || '[]');
+      return Array.isArray(saved) ? [...new Set(saved.map(siteOrigin).filter(Boolean))].slice(0, 30) : [];
+    } catch { return []; }
+  }
+
+  function siteRow(origin) {
+    return {title: new URL(origin).hostname, source: 'discovered', type: 'site', url: origin + '/'};
+  }
+
+  async function checkLink(url, signal, asSite = false) {
+    const embed = !asSite && playableEmbed(url);
     if (embed) return {status: 'partial', message: 'LockInLah recognizes this provider’s player. Open the preview to test playback.', embed: embed.src};
-    if (/\.(?:mp4|webm|m4v|ogv)$/i.test(url.pathname)) {
+    if (!asSite && /\.(?:mp4|webm|m4v|ogv)$/i.test(url.pathname)) {
       const metadata = await readVideoMetadata(url.href, signal);
       if (!metadata) return {status: 'issue', message: 'The file did not report a video track.'};
-      return {status: 'ready', message: `Video metadata loaded · ${metadata.width} × ${metadata.height}. Playback may depend on the codec.`};
+      return {status: 'ready', message: `Video metadata loaded · ${metadata.width} × ${metadata.height}.`, exportable: /\.mp4$/i.test(url.pathname)};
     }
     const response = await fetch(url, {credentials: 'omit', referrerPolicy: 'no-referrer', redirect: 'error', signal});
     if (!response.ok) {
@@ -164,6 +190,22 @@ window.createMediaAnalytics = ({
         ? {status: 'partial', message: 'HLS playlist readable. Playback is unverified.'}
         : {status: 'issue', message: 'The link did not return an HLS playlist.'};
     }
+    if (asSite) {
+      if (!/^text\/html\b/i.test(response.headers.get('content-type') || '')) {
+        await response.body?.cancel();
+        return {status: 'issue', message: 'This address did not return a website.'};
+      }
+      const page = await awReadBrowserPage(response).catch(() => null);
+      signal.throwIfAborted();
+      for (const element of page?.querySelectorAll('video[src],video source[src],meta[property="og:video:secure_url"]') || []) {
+        const value = element.getAttribute('src') || element.getAttribute('content');
+        let media;
+        try { media = publicURL(new URL(value, url).href); } catch { continue; }
+        if (media?.origin === url.origin && /\.(?:mp4|webm|m3u8)$/i.test(media.pathname))
+          return {status: 'ready', sample: media.href, message: 'Website readable. A video link is available to check.'};
+      }
+      return {status: 'ready', message: 'Website readable. Its catalog and video player are unverified.'};
+    }
     await response.body?.cancel();
     return {status: 'ready', message: 'The browser can read this page.'};
   }
@@ -173,7 +215,7 @@ window.createMediaAnalytics = ({
     issue: ['× Issue', 'issue'], unchecked: ['Unchecked', 'unchecked']
   };
   const typeLabels = {video: 'Video', manga: 'Manga', site: 'Site'};
-  const sourceLabels = {p1: 'p1', 'ggg-video': 'ggg1 · Video', 'ggg-manga': 'ggg1 · Manga'};
+  const sourceLabels = {p1: 'p1', 'ggg-video': 'ggg1 · Video', 'ggg-manga': 'ggg1 · Manga', discovered: 'Added sites'};
   const reportsKey = uid => 'lil-media-scan-summaries:' + uid;
   function readReports(uid) {
     try {
@@ -189,8 +231,10 @@ window.createMediaAnalytics = ({
       {title: 'ggg1 video catalog', source: 'ggg-video', type: 'site', url: AW_HENTAICITY_HOME},
       {title: 'ggg1 manga catalog', source: 'ggg-manga', type: 'site', url: MG_OTHER_KISU}
     ];
+    const imported = readSites(uid);
+    sites.push(...imported.map(siteRow));
     return {
-      uid, mode: 'live', type: 'all', source: 'all', status: 'all',
+      uid, imported, candidates: [], mode: 'live', type: 'all', source: 'all', status: 'all',
       limit: 25, filter: '', query: '', rows: new Map(sites.map(row => [row.url, row])),
       reports: readReports(uid), external: []
     };
@@ -228,6 +272,7 @@ window.createMediaAnalytics = ({
           <div class="project-strip" role="tablist" aria-label="GGG scanner views">
             <button type="button" class="chip" role="tab" data-ggg-mode="live" aria-controls="ggg-live">Live <span class="project-count" id="ggg-live-count"></span></button>
             <button type="button" class="chip" role="tab" data-ggg-mode="saved" aria-controls="ggg-saved">Saved Scans <span class="project-count" id="ggg-saved-count"></span></button>
+            <button type="button" class="chip" role="tab" data-ggg-mode="discover" aria-controls="ggg-discover">Discover sites</button>
           </div>
           <div class="ggg-actions">
             <button class="btn" id="ggg-scan" type="button"></button>
@@ -278,6 +323,29 @@ window.createMediaAnalytics = ({
           <ul id="ggg-results" aria-label="Scan results"></ul>
         </div>
         <div id="ggg-saved" role="tabpanel" hidden></div>
+        <div id="ggg-discover" role="tabpanel" hidden>
+          <section class="card ggg-filters">
+            <form id="ggg-web-search" action="https://duckduckgo.com/" method="get" target="_blank" rel="noopener noreferrer">
+              <label for="ggg-web-query">Find new sites</label>
+              <div class="ggg-input-row">
+                <input id="ggg-web-query" type="search" name="q" aria-label="Search the web for sites" maxlength="180" placeholder="What kind of site are you looking for?" required>
+                <button type="submit" class="btn">Search web ↗</button>
+              </div>
+            </form>
+            <form id="ggg-import">
+              <label for="ggg-site-links">Check found sites</label>
+              <textarea id="ggg-site-links" name="links" maxlength="4096" rows="3" placeholder="Paste up to 8 HTTPS links, one per line" required></textarea>
+              <button type="submit" class="btn alt">Check sites</button>
+            </form>
+            <p class="mut ggg-message" id="ggg-discovery-status" role="status"></p>
+          </section>
+          <ul class="ggg-candidates" id="ggg-candidates" aria-label="Candidate sites"></ul>
+        </div>
+        <dialog class="tt-link-review ggg-export" id="ggg-export" aria-labelledby="ggg-export-title">
+          <header><h3 id="ggg-export-title">Export video</h3></header>
+          <div id="ggg-export-controls"></div>
+          <footer><button type="button" class="chip" id="ggg-export-close">Close</button></footer>
+        </dialog>
       </div>`;
     const get = id => el.querySelector('#ggg-' + id);
     const searchForm = get('search'), queryInput = get('query'), limitInput = get('limit');
@@ -333,6 +401,98 @@ window.createMediaAnalytics = ({
       try { localStorage.setItem(reportsKey(state.uid), JSON.stringify(state.reports)); } catch {}
     }
 
+    function renderCandidates() {
+      const list = get('candidates');
+      list.replaceChildren();
+      for (const candidate of state.candidates) {
+        const row = document.createElement('li'), info = document.createElement('div');
+        const title = document.createElement('b'), note = document.createElement('p');
+        row.className = 'card';
+        title.textContent = new URL(candidate.origin).hostname;
+        note.className = 'mut';
+        note.textContent = candidate.result?.message || 'Checking website…';
+        info.append(title, note);
+        row.append(info);
+        const listed = state.rows.get(candidate.origin + '/');
+        const added = state.imported.includes(candidate.origin);
+        if (candidate.result?.status === 'ready' || listed) {
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.className = 'chip';
+          button.textContent = added ? 'Added' : listed ? 'Already listed' : 'Add source';
+          button.disabled = !!listed;
+          button.onclick = async () => {
+            if (!active() || !await confirmAccess(AbortSignal.timeout(8000)) || !active()) return;
+            if (state.imported.includes(candidate.origin)) return;
+            if (state.imported.length >= 30) {
+              get('discovery-status').textContent = 'Remove an added source before adding another.';
+              return;
+            }
+            const saved = [...state.imported, candidate.origin];
+            if (!storeSites(saved)) return;
+            const source = siteRow(candidate.origin);
+            state.rows.set(source.url, {...source, result: candidate.result});
+            render();
+          };
+          row.append(button);
+        }
+        if (candidate.result?.sample) {
+          const check = document.createElement('button');
+          check.type = 'button'; check.className = 'chip'; check.textContent = 'Check sample video';
+          check.disabled = !!view.scan || !!view.search;
+          check.onclick = () => {
+            if (!active() || view.scan || view.search) return;
+            const url = candidate.result.sample;
+            const media = state.rows.get(url) || {url, title: new URL(url).hostname + ' · Sample video', type: 'video'};
+            state.rows.set(url, media);
+            state.mode = 'live';
+            state.type = state.status = state.source = 'all';
+            state.filter = get('filter').value = '';
+            void runScan([media]);
+          };
+          row.append(check);
+        }
+        list.append(row);
+      }
+    }
+
+    function storeSites(sites) {
+      try { localStorage.setItem(sourcesKey(state.uid), JSON.stringify(sites)); }
+      catch {
+        (state.mode === 'discover' ? get('discovery-status') : searchStatus).textContent = 'This browser could not save the source list.';
+        return false;
+      }
+      state.imported = sites;
+      return true;
+    }
+
+    function exportVideo(row) {
+      if (!active()) return;
+      const url = publicURL(row.url);
+      if (!url) return;
+      const embed = playableEmbed(url);
+      const supported = embed && [new URL(AW_EPORNER).origin, new URL(AW_HENTAICITY_HOME).origin].includes(url.origin);
+      if (!row.result?.exportable && !supported) return;
+      const dialog = get('export');
+      view.export?.abort();
+      const request = view.export = new AbortController();
+      const slot = get('export-controls');
+      slot.innerHTML = awDownloadFormHTML(url.href);
+      const resolveStream = supported && url.origin === new URL(AW_HENTAICITY_HOME).origin
+        ? async () => (await awReadHentaiCityPlayer(embed.src, true)).stream.href : null;
+      awBindDownloadForm(slot.querySelector('form'), {
+        signal: request.signal, allowed: () => active() && confirmAccess(request.signal),
+        hosted: !!supported, currentStream: false, resolveStream
+      });
+      dialog.showModal();
+    }
+
+    get('export-close').onclick = () => get('export').close();
+    get('export').onclose = () => {
+      view.export?.abort();
+      get('export-controls').replaceChildren();
+    };
+
     function render() {
       if (!active()) return;
       const rows = filtered();
@@ -340,9 +500,11 @@ window.createMediaAnalytics = ({
       const {ready, partial, issue} = tally(state.rows.values());
       const checked = ready + partial + issue;
       const saved = state.mode === 'saved';
-      get('live').hidden = saved;
+      const live = state.mode === 'live', discover = state.mode === 'discover';
+      get('live').hidden = !live;
       get('saved').hidden = !saved;
-      el.querySelector('.ggg-actions').hidden = saved;
+      get('discover').hidden = !discover;
+      el.querySelector('.ggg-actions').hidden = !live;
       get('live-count').textContent = state.rows.size;
       get('saved-count').textContent = state.reports.length;
       for (const key of ['mode', 'type', 'source', 'status']) {
@@ -364,6 +526,7 @@ window.createMediaAnalytics = ({
         ['Ready rate', checked ? Math.round(ready / checked * 100) + '%' : '—', '']
       ].map(([label, value, status]) => `<div class="card ggg-stat ${status}"><span class="mut">${label}</span><b>${value}</b></div>`).join('');
       if (saved) { renderSaved(); return; }
+      if (discover) { renderCandidates(); return; }
 
       results.replaceChildren();
       for (const row of rows) {
@@ -386,6 +549,30 @@ window.createMediaAnalytics = ({
         check.onclick = () => void runScan([row]);
         actions.append(check);
         item.append(content, actions);
+        const rowURL = new URL(row.url);
+        const exportSupported = row.type === 'video' && playableEmbed(rowURL) &&
+          [new URL(AW_EPORNER).origin, new URL(AW_HENTAICITY_HOME).origin].includes(rowURL.origin);
+        if (row.result?.exportable || exportSupported) {
+          const save = document.createElement('button');
+          save.type = 'button'; save.className = 'chip'; save.textContent = 'Export';
+          save.onclick = () => exportVideo(row);
+          actions.append(save);
+        }
+        if (row.source === 'discovered') {
+          const search = document.createElement('a');
+          search.href = webSearch('site:' + rowURL.hostname + (state.query ? ' ' + state.query : ''));
+          search.target = '_blank'; search.rel = 'noopener noreferrer'; search.textContent = 'Search this site ↗';
+          const remove = document.createElement('button');
+          remove.type = 'button'; remove.className = 'chip'; remove.textContent = 'Remove';
+          remove.onclick = () => {
+            if (!active() || view.scan) return;
+            const savedSites = state.imported.filter(origin => origin !== rowURL.origin);
+            if (!storeSites(savedSites)) return;
+            state.rows.delete(row.url);
+            render();
+          };
+          actions.append(search, remove);
+        }
         if (row.result?.embed) {
           const preview = document.createElement('button'), player = document.createElement('div');
           preview.type = 'button'; preview.className = 'chip'; preview.textContent = 'Preview';
@@ -478,6 +665,18 @@ window.createMediaAnalytics = ({
       if (!active() || view.scan) return;
       const query = queryInput.value.trim();
       if (!query) return;
+      if (state.source === 'discovered') {
+        if (!await confirmAccess(AbortSignal.timeout(8000)) || !active()) return;
+        state.query = query;
+        state.external = state.imported.map(origin => {
+          const host = new URL(origin).hostname;
+          return {label: host, href: webSearch('site:' + host + ' ' + query)};
+        });
+        searchStatus.textContent = state.external.length
+          ? 'Choose a saved site to search its indexed pages.' : 'Add sites under Discover sites first.';
+        render();
+        return;
+      }
       if (state.type === 'site') state.type = 'all';
       const selected = providers.filter(provider =>
         (state.type === 'all' || provider.type === state.type) &&
@@ -500,30 +699,82 @@ window.createMediaAnalytics = ({
         render();
         return;
       }
-      const settled = await Promise.allSettled(selected.map(provider => provider.search(query, signal)));
-      if (!active() || view.search !== request) return;
-      const found = new Map(), failed = [];
+      const previousRows = new Map(state.rows);
+      const found = new Set(), failed = [];
       state.external = [];
-      settled.forEach((result, index) => {
-        const provider = selected[index], label = sourceLabels[provider.id];
-        if (result.status === 'rejected') {
+      for (const [key, row] of state.rows) if (row.fromSearch) state.rows.delete(key);
+      state.status = 'all';
+      const currentSearch = () => active() && view.search === request;
+      await Promise.all(selected.map(async provider => {
+        const label = sourceLabels[provider.id];
+        try {
+          const items = await provider.search(query, signal);
+          if (!currentSearch()) return;
+          for (const item of items) {
+            if (!publicURL(item.url) || found.has(item.url)) continue;
+            found.add(item.url);
+            state.rows.set(item.url, {...item, type: provider.type, source: provider.id, fromSearch: true, result: previousRows.get(item.url)?.result});
+          }
+        } catch {
+          if (!currentSearch()) return;
           failed.push(label);
           if (provider.external) state.external.push({label, href: provider.external(query).href});
-          return;
         }
-        for (const item of result.value) {
-          if (publicURL(item.url) && !found.has(item.url))
-            found.set(item.url, {...item, type: provider.type, source: provider.id, fromSearch: true, result: state.rows.get(item.url)?.result});
-        }
-      });
-      for (const [key, row] of state.rows) if (row.fromSearch) state.rows.delete(key);
-      for (const [key, row] of found) state.rows.set(key, row);
-      state.status = 'all';
+        searchStatus.textContent = found.size ? `${found.size} found. Checking other sources…` : 'Searching…';
+        render();
+      }));
+      if (!currentSearch()) return;
       searchStatus.textContent = (found.size ? found.size + (found.size === 1 ? ' result.' : ' results.') :
         failed.length === selected.length ? 'Search unavailable.' : 'No matches found.') +
         (failed.length ? ' Could not reach ' + failed.join(', ') + '.' : '');
       view.search = null;
       render();
+    };
+
+    get('web-search').onsubmit = event => {
+      if (!active() || !get('web-query').value.trim()) event.preventDefault();
+    };
+
+    get('import').onsubmit = async event => {
+      event.preventDefault();
+      if (!active()) return;
+      const note = get('discovery-status');
+      const links = new Map();
+      for (const raw of get('site-links').value.split(/\s+/)) {
+        const url = publicURL(raw);
+        if (url && !links.has(url.origin)) links.set(url.origin, url);
+        if (links.size === 8) break;
+      }
+      if (!links.size) { note.textContent = 'Paste at least one public HTTPS website.'; return; }
+      view.discovery?.abort();
+      const request = view.discovery = new AbortController();
+      const current = () => active() && view.discovery === request;
+      note.textContent = 'Verifying access…';
+      if (!await confirmAccess(request.signal) || !current()) {
+        if (current()) note.textContent = 'Could not verify media access with Firebase.';
+        return;
+      }
+      state.candidates = [...links].map(([origin, url]) => ({origin, url}));
+      note.textContent = 'Checking candidate websites…';
+      render();
+      let next = 0;
+      const worker = async () => {
+        while (current() && next < links.size) {
+          const candidate = state.candidates[next++];
+          const signal = AbortSignal.any([request.signal, AbortSignal.timeout(6500)]);
+          let result;
+          try { result = await checkLink(candidate.url, signal, true); }
+          catch { result = {status: 'partial', message: 'Browser access could not be verified. Try the publisher’s HTTPS address.'}; }
+          if (!current()) return;
+          candidate.result = result;
+          render();
+        }
+      };
+      await Promise.all(Array.from({length: Math.min(3, links.size)}, worker));
+      if (!current()) return;
+      view.discovery = null;
+      const count = state.candidates.filter(item => item.result?.status === 'ready').length;
+      note.textContent = count ? `${count} readable. Add the sites you want to keep on this device.` : 'No readable websites found.';
     };
 
     checkForm.onsubmit = event => {
