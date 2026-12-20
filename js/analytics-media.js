@@ -3,7 +3,7 @@ window.createMediaAnalytics = ({
   session, isOpen, AW_EPORNER, AW_HENTAICITY_HOME, MG_OTHER_KISU,
   awSiteUrl, awReadBrowserPage, awHostedConfig, awHostedRequest,
   awParsePage, awReadLimited, awWebUrl, readVideoMetadata,
-  awDownloadFormHTML, awBindDownloadForm
+  awDownloadFormHTML, awBindDownloadForm, saveFile
 }) => {
   let access, panel, workspace;
   const currentUser = () => {
@@ -134,11 +134,51 @@ window.createMediaAnalytics = ({
   }
 
   const sourcesKey = uid => 'lil-media-discovered-sites:' + uid;
+  function sourceRecord(value) {
+    const origin = siteOrigin(typeof value === 'string' ? value : value?.origin);
+    if (!origin) return null;
+    const page = value?.url ? publicURL(String(value.url)) : null;
+    return {
+      origin,
+      url: page?.origin === origin ? origin + page.pathname : origin + '/',
+      title: typeof value?.title === 'string' ? value.title.trim().slice(0, 150) : '',
+      category: Object.hasOwn(discoveryTypes, value?.category) ? value.category : '',
+      status: ['ready', 'partial', 'issue'].includes(value?.status) ? value.status : 'unchecked'
+    };
+  }
+
   function readSites(uid) {
     try {
       const saved = JSON.parse(localStorage.getItem(sourcesKey(uid)) || '[]');
-      return Array.isArray(saved) ? [...new Set(saved.map(siteOrigin).filter(Boolean))].slice(0, 30) : [];
+      if (!Array.isArray(saved)) return [];
+      const sites = new Map();
+      for (const item of saved) {
+        const source = sourceRecord(item);
+        if (source && !sites.has(source.origin)) sites.set(source.origin, source);
+        if (sites.size === 30) break;
+      }
+      return [...sites.values()];
     } catch { return []; }
+  }
+
+  function candidateSource(candidate, category) {
+    return sourceRecord({
+      origin: candidate.origin, url: candidate.url.href, title: candidate.title,
+      category, status: candidate.result?.status
+    });
+  }
+
+  function exportSources(filename, sources) {
+    const cell = value => {
+      const prefix = /^\s*[=+@-]|^[\t\r\n]/.test(value) ? "'" : '';
+      return '"' + prefix + value.replace(/"/g, '""') + '"';
+    };
+    const rows = sources.map(source => [
+      source.origin, source.url, source.title || new URL(source.origin).hostname, source.category, source.status
+    ]);
+    const fields = ['site_url', 'result_url', 'title', 'category', 'compatibility'];
+    const csv = [fields, ...rows].map(row => row.map(cell).join(',')).join('\r\n');
+    saveFile(filename, '\uFEFF' + csv + '\r\n', 'text/csv;charset=utf-8', 'Source export');
   }
 
   function inspectPage(page, url, hosted = false) {
@@ -205,13 +245,17 @@ window.createMediaAnalytics = ({
     if (!allowed()) return;
     const view = panel = {el};
     const state = workspace ??= {
-      uid: access.uid, imported: readSites(access.uid), candidates: [],
+      uid: access.uid, imported: readSites(access.uid), candidates: [], tab: 'discover',
       discoveryType: 'ggg-video', discoveryQuery: '', discoveryHost: '', resultLimit: 50, searches: new Map()
     };
     const active = () => panel === view && el.isConnected && allowed();
     el.innerHTML = `
       <div class="ggg-analytics">
-        <section id="ggg-discover" aria-label="Discover sites">
+        <div id="ggg-tabs" class="set-tabs" role="tablist" aria-label="Find and save sites">
+          <button id="ggg-discover-tab" type="button" class="chip" role="tab" aria-controls="ggg-discover">Discover sites</button>
+          <button id="ggg-saved-tab" type="button" class="chip" role="tab" aria-controls="ggg-saved-sites">Saved</button>
+        </div>
+        <section id="ggg-discover" role="tabpanel" aria-labelledby="ggg-discover-tab">
           <section class="card ggg-filters">
             <form id="ggg-web-search">
               <label for="ggg-web-query">Find new sites</label>
@@ -245,15 +289,18 @@ window.createMediaAnalytics = ({
             </details>
             <p class="mut ggg-message" id="ggg-discovery-status" role="status"></p>
           </section>
+          <button id="ggg-export-results" type="button" class="btn alt ggg-csv" hidden>Export results CSV</button>
           <ul class="ggg-candidates" id="ggg-candidates" aria-label="Most likely to work"></ul>
           <details id="ggg-other-sites" hidden>
             <summary id="ggg-other-sites-label"></summary>
             <ul class="ggg-candidates" id="ggg-other-candidates" aria-label="Unverified sites"></ul>
           </details>
-          <details id="ggg-saved-sites" hidden>
-            <summary id="ggg-saved-sites-label"></summary>
-            <ul id="ggg-sources" class="ggg-candidates" aria-label="Saved sources"></ul>
-          </details>
+        </section>
+        <section id="ggg-saved-sites" role="tabpanel" aria-labelledby="ggg-saved-tab" hidden>
+          <button id="ggg-export-saved" type="button" class="btn alt ggg-csv" disabled>Export saved CSV</button>
+          <p id="ggg-saved-empty" class="mut ggg-message">No saved sources. Use Add source in Discover sites to save a result.</p>
+          <p id="ggg-saved-status" class="mut ggg-message" role="status"></p>
+          <ul id="ggg-sources" class="ggg-candidates" aria-label="Saved sources"></ul>
         </section>
         <dialog class="tt-link-review ggg-export" id="ggg-export" aria-labelledby="ggg-export-title">
           <header><h3 id="ggg-export-title">Export video</h3></header>
@@ -263,6 +310,36 @@ window.createMediaAnalytics = ({
       </div>`;
     const get = id => el.querySelector('#ggg-' + id);
     const webForm = get('web-search'), webStatus = get('web-status');
+    const tabs = [get('discover-tab'), get('saved-tab')];
+    function selectTab(tab) {
+      state.tab = tab;
+      for (const [index, button] of tabs.entries()) {
+        const selected = index === (tab === 'saved' ? 1 : 0);
+        button.classList.toggle('on', selected);
+        button.setAttribute('aria-selected', String(selected));
+        button.tabIndex = selected ? 0 : -1;
+        el.querySelector('#' + button.getAttribute('aria-controls')).hidden = !selected;
+      }
+    }
+
+    selectTab(state.tab);
+    tabs.forEach((button, index) => {
+      button.onclick = () => selectTab(index ? 'saved' : 'discover');
+      button.onkeydown = event => {
+        if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+        event.preventDefault();
+        const next = event.key === 'Home' ? 0 : event.key === 'End' ? 1 : 1 - index;
+        selectTab(next ? 'saved' : 'discover');
+        tabs[next].focus();
+      };
+    });
+    get('export-results').onclick = () => {
+      if (active() && state.candidates.length)
+        exportSources('catalog-results.csv', state.candidates.map(candidate => candidateSource(candidate, state.discoveryType)));
+    };
+    get('export-saved').onclick = () => {
+      if (active() && state.imported.length) exportSources('saved-sources.csv', state.imported);
+    };
     webForm.elements.q.value = state.discoveryQuery;
     webForm.elements.kind.value = state.discoveryType;
     webForm.elements.limit.value = state.resultLimit;
@@ -284,6 +361,7 @@ window.createMediaAnalytics = ({
     function renderCandidates() {
       const list = get('candidates'), unverified = get('other-candidates');
       const type = state.discoveryType;
+      get('export-results').hidden = !state.candidates.length;
       const ranked = [...state.candidates].sort((a, b) => discoveryRank(b, type) - discoveryRank(a, type));
       list.replaceChildren();
       unverified.replaceChildren();
@@ -311,7 +389,7 @@ window.createMediaAnalytics = ({
         info.append(note);
         row.append(info);
         const listed = Object.values(integratedOrigins).includes(candidate.origin);
-        const added = state.imported.includes(candidate.origin);
+        const added = state.imported.some(source => source.origin === candidate.origin);
         if (!integrated && candidate.result?.status !== 'ready') {
           const check = document.createElement('button');
           check.type = 'button'; check.className = 'chip';
@@ -328,12 +406,12 @@ window.createMediaAnalytics = ({
           button.disabled = listed || added;
           button.onclick = async () => {
             if (!active() || !await confirmAccess(AbortSignal.timeout(8000)) || !active()) return;
-            if (state.imported.includes(candidate.origin)) return;
+            if (state.imported.some(source => source.origin === candidate.origin)) return;
             if (state.imported.length >= 30) {
               get('discovery-status').textContent = 'Remove an added source before adding another.';
               return;
             }
-            if (storeSites([...state.imported, candidate.origin])) render();
+            if (storeSites([...state.imported, candidateSource(candidate, type)])) render();
           };
           row.append(button);
         }
@@ -413,7 +491,7 @@ window.createMediaAnalytics = ({
     function storeSites(sites) {
       try { localStorage.setItem(sourcesKey(state.uid), JSON.stringify(sites)); }
       catch {
-        get('discovery-status').textContent = 'This browser could not save the source list.';
+        get(state.tab === 'saved' ? 'saved-status' : 'discovery-status').textContent = 'This browser could not save the source list.';
         return false;
       }
       state.imported = sites;
@@ -445,23 +523,26 @@ window.createMediaAnalytics = ({
       renderCandidates();
       const sources = get('sources');
       sources.replaceChildren();
-      get('saved-sites').hidden = !state.imported.length;
-      get('saved-sites-label').textContent = `Saved sources (${state.imported.length})`;
-      for (const origin of state.imported) {
+      get('export-saved').disabled = !state.imported.length;
+      get('saved-empty').hidden = !!state.imported.length;
+      for (const {origin, title: label, category} of state.imported) {
         const row = document.createElement('li'), title = document.createElement('b');
         const search = document.createElement('button'), remove = document.createElement('button');
         const host = new URL(origin).hostname;
         row.className = 'card';
-        title.textContent = host;
+        title.textContent = label ? `${label} · ${host}` : host;
         search.type = 'button'; search.className = 'chip'; search.textContent = 'Search this site';
         search.onclick = () => {
           if (!active()) return;
           state.discoveryHost = host;
+          if (category) webForm.elements.kind.value = category;
+          selectTab('discover');
+          tabs[0].focus();
           webForm.requestSubmit();
         };
         remove.type = 'button'; remove.className = 'chip'; remove.textContent = 'Remove';
         remove.onclick = () => {
-          if (active() && storeSites(state.imported.filter(site => site !== origin))) render();
+          if (active() && storeSites(state.imported.filter(site => site.origin !== origin))) render();
         };
         row.append(title, search, remove);
         sources.append(row);
@@ -503,7 +584,7 @@ window.createMediaAnalytics = ({
       view.candidateChecks?.forEach(request => request.abort());
       if (!key) {
         const integrated = integratedOrigins[type];
-        const choices = [...new Set([integrated, ...state.imported])].filter(origin =>
+        const choices = [...new Set([integrated, ...state.imported.map(source => source.origin)])].filter(origin =>
           (!host || unprefixedHost(new URL(origin).hostname) === unprefixedHost(host)) &&
           (!query || origin.includes(query.toLowerCase()) || origin === integrated));
         state.candidates = choices.map(origin => ({origin, url: new URL(origin)}));
@@ -531,7 +612,7 @@ window.createMediaAnalytics = ({
         if (!current()) return;
         const seen = new Set(history.seen);
         const advance = () => state.searches.set(searchId, {page: history.page + pageCount, seen});
-        const known = new Set([...Object.values(integratedOrigins), ...state.imported]
+        const known = new Set([...Object.values(integratedOrigins), ...state.imported.map(source => source.origin)]
           .map(origin => unprefixedHost(new URL(origin).hostname)));
         const candidates = pages.flat().filter(candidate => {
           const domain = unprefixedHost(candidate.url.hostname);
