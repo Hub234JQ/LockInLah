@@ -39837,8 +39837,7 @@ function featCardList(){
     ...FEAT_INFO.map(([k,name,what,ico,kw])=>({k,name,what,ico,kw,on:!!FEAT[k],act:'feat',v:k})),
     {k:'auto-upd',name:'Auto-update',what:'Apply updates automatically when idle',ico:'clock',kw:'auto update reload version',on:autoUpd,act:'upd-auto',v:''},
     {k:'fsync',name:'Folder auto-sync',what:`Tracker & Obsidian local sync (${folderSyncLbl()})`,ico:'folder',kw:'folder auto sync obsidian tracker interval',on:fSync,act:'fsync-on',v:fSync?'0':'1',cfg:'fsync'},
-    {k:'onboard',name:'Folder setup wizard',what:'Link your Files, Tracker & Timetable folders',ico:'folder',kw:'onboarding setup link folders wizard',on:false,act:'open-onboard',v:'',btnLabel:'Open'},
-    ...(window.showDirectoryPicker?[{k:'ainotes',name:'Sync Notes to MY_NOTES.md',what:'Auto-save Notes to a local folder so Codex, Claude Code & Antigravity can read them',ico:'pencil',kw:'notes sync my_notes md codex claude antigravity ai coding local folder',on:!!NT_AI_DIR_NAME,act:'nt-ai-sync',v:'',btnLabel:NT_AI_DIR_NAME?`✓ ${NT_AI_DIR_NAME}/MY_NOTES.md`:'Choose folder'}]:[]),
+    {k:'onboard',name:'Folder setup wizard',what:'Link your Files, Tracker, Timetable & AI Notes folders',ico:'folder',kw:'onboarding setup link folders wizard ai notes my_notes',on:false,act:'open-onboard',v:'',btnLabel:'Open'},
     {k:'music',name:'Music & bar',what:`Bar (${musicBarBgPct()}% bg / ${musicBarPct()}%) & connections`,ico:'music',kw:'music player bar opacity transparent spotify laptop',on:false,act:'feat-cfg',v:'music',btnLabel:'Options'},
     ...(canRem?[
       {k:'rem',name:'Timetable reminders',what:'Notify at times set in Alert Settings',ico:'bell',kw:'timetable reminders notification alert',on:remOn,act:'timeline-reminders',v:''},
