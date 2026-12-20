@@ -57,8 +57,44 @@ export default {
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
 
     const url = new URL(request.url);
+
+    // ---- /stops : the full list of SG bus stops (code, name, road, lat, lng) ----
+    // Cached for a day; used by the app for "near me" (GPS) and search-by-name.
+    if (url.pathname.endsWith('/stops')) {
+      if (!env.LTA_KEY) {
+        return new Response(JSON.stringify({ error: 'Worker is missing the LTA_KEY secret.' }), {
+          status: 500, headers: { ...cors, 'Content-Type': 'application/json' },
+        });
+      }
+      const cache = caches.default;
+      const cacheKey = new Request(url.origin + '/stops-cache-v1');
+      let hit = await cache.match(cacheKey);
+      if (hit) {
+        const body = await hit.text();
+        return new Response(body, { headers: { ...cors, 'Content-Type': 'application/json' } });
+      }
+      // LTA returns 500 stops per call; page with $skip until a short page.
+      const stops = [];
+      for (let skip = 0; skip < 6000; skip += 500) {
+        let page;
+        try {
+          const r = await fetch(`${LTA_BASE}/BusStops?$skip=${skip}`, { headers: { AccountKey: env.LTA_KEY, accept: 'application/json' } });
+          if (!r.ok) break;
+          page = await r.json();
+        } catch { break; }
+        const rows = page.value || [];
+        for (const s of rows) stops.push([s.BusStopCode, s.Description, s.RoadName, s.Latitude, s.Longitude]);
+        if (rows.length < 500) break;
+      }
+      const body = JSON.stringify({ stops, at: Date.now() });
+      // Cache for 24h (the stop list changes very rarely).
+      const resp = new Response(body, { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'max-age=86400' } });
+      await cache.put(cacheKey, resp.clone());
+      return new Response(body, { headers: { ...cors, 'Content-Type': 'application/json' } });
+    }
+
     if (!url.pathname.endsWith('/arrivals')) {
-      return new Response(JSON.stringify({ error: 'Use /arrivals?stop=<code>' }), {
+      return new Response(JSON.stringify({ error: 'Use /arrivals?stop=<code> or /stops' }), {
         status: 404, headers: { ...cors, 'Content-Type': 'application/json' },
       });
     }

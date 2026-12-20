@@ -292,15 +292,59 @@
   const STATE = {
     from: '', to: '', selected: null, filterLine: '',
     zoom: 1, panX: 0, panY: 0, search: '', showAllLabels: true,
-    tab: 'mrt', busStop: '', busData: null, busBusy: false, busErr: ''
+    tab: 'mrt', busStop: '', busData: null, busBusy: false, busErr: '', busNear: null, allStops: null
   };
   // Live bus arrivals: the Cloudflare worker that proxies LTA DataMall (key stays server-side).
   const BUS_WORKER = 'https://lockinlah-bus.qiqi-kjqkjq.workers.dev';
   const BUS_FAVS_KEY = 'amlq-bus-favs';
   const busFavs = () => { try { return JSON.parse(localStorage.getItem(BUS_FAVS_KEY) || '[]'); } catch { return []; } };
   const busFavsSave = a => { try { localStorage.setItem(BUS_FAVS_KEY, JSON.stringify(a.slice(0, 20))); } catch {} };
+  // Full SG stop list (code,name,road,lat,lng) — loaded once from the worker, cached in memory + localStorage for a day.
+  const STOPS_KEY = 'amlq-bus-stops-v1';
+  async function loadStops() {
+    if (STATE.allStops) return STATE.allStops;
+    try {
+      const cached = JSON.parse(localStorage.getItem(STOPS_KEY) || 'null');
+      if (cached && cached.at && Date.now() - cached.at < 86400000 && cached.stops?.length) { STATE.allStops = cached.stops; return cached.stops; }
+    } catch {}
+    const r = await fetch(BUS_WORKER + '/stops', { signal: AbortSignal.timeout(20000) });
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.error || 'Could not load stops');
+    STATE.allStops = j.stops || [];
+    try { localStorage.setItem(STOPS_KEY, JSON.stringify({ stops: STATE.allStops, at: Date.now() })); } catch {}
+    return STATE.allStops;
+  }
+  const kmBetween = (la1, lo1, la2, lo2) => {
+    const R = 6371, d2r = Math.PI / 180;
+    const dLa = (la2 - la1) * d2r, dLo = (lo2 - lo1) * d2r;
+    const a = Math.sin(dLa / 2) ** 2 + Math.cos(la1 * d2r) * Math.cos(la2 * d2r) * Math.sin(dLo / 2) ** 2;
+    return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  };
+  async function busNearMe() {
+    STATE.busBusy = true; STATE.busErr = ''; STATE.busData = null; STATE.busNear = null; window.mrtPage();
+    try {
+      const stops = await loadStops();
+      const pos = await new Promise((res, rej) => navigator.geolocation.getCurrentPosition(res, rej, { timeout: 12000, enableHighAccuracy: true }));
+      const { latitude: la, longitude: lo } = pos.coords;
+      STATE.busNear = stops
+        .map(s => ({ code: s[0], name: s[1], road: s[2], km: kmBetween(la, lo, s[3], s[4]) }))
+        .sort((a, b) => a.km - b.km).slice(0, 8);
+    } catch (e) {
+      STATE.busErr = e.code === 1 ? 'Location permission denied. Allow location, or search by name.' : (e.message || 'Could not get your location.');
+    } finally { STATE.busBusy = false; window.mrtPage(); }
+  }
+  async function busSearch(term) {
+    const q = term.trim().toLowerCase();
+    if (q.length < 2) { STATE.busNear = null; window.mrtPage(); return; }
+    try {
+      const stops = await loadStops();
+      STATE.busNear = stops.filter(s => s[1].toLowerCase().includes(q) || s[2].toLowerCase().includes(q) || s[0].includes(q))
+        .slice(0, 12).map(s => ({ code: s[0], name: s[1], road: s[2] }));
+      window.mrtPage();
+    } catch (e) { STATE.busErr = e.message || 'Search failed.'; window.mrtPage(); }
+  }
   async function busFetch(stop) {
-    STATE.busBusy = true; STATE.busErr = ''; STATE.busData = null; window.mrtPage();
+    STATE.busBusy = true; STATE.busErr = ''; STATE.busData = null; STATE.busNear = null; window.mrtPage();
     try {
       const r = await fetch(BUS_WORKER + '/arrivals?stop=' + encodeURIComponent(stop), { signal: AbortSignal.timeout(12000) });
       const j = await r.json();
@@ -464,14 +508,21 @@
           <button type="button" class="chip on" data-sgt-tab="bus" style="min-height:36px">🚌 Bus</button>
         </div>
         <div class="card" style="padding:12px;margin-bottom:12px;display:grid;gap:10px">
-          <div class="row" style="gap:8px;align-items:flex-end;flex-wrap:wrap">
-            <label style="flex:1 1 180px;display:grid;gap:3px;font-size:12px"><span class="mut">Bus stop code (5 digits)</span>
-              <input id="bus-stop-in" type="text" inputmode="numeric" maxlength="5" placeholder="e.g. 83139" value="${esc(STATE.busStop)}" style="min-height:40px;border-radius:10px;padding:6px 10px;background:var(--bg);color:var(--ink);border:1px solid var(--line);font-size:16px;letter-spacing:.1em">
-            </label>
-            <button type="button" class="btn" id="bus-go" style="min-height:40px">Get arrivals</button>
-          </div>
-          ${favs.length ? `<div class="row" style="gap:6px;flex-wrap:wrap"><span class="mut" style="font-size:12px;align-self:center">Saved:</span>${favs.map(f => `<button type="button" class="chip" data-bus-pick="${esc(f)}" style="font-size:12px;min-height:30px;padding:3px 10px">${esc(f)}</button>`).join('')}</div>` : ''}
+          <button type="button" class="btn" id="bus-near" style="min-height:42px;display:flex;align-items:center;justify-content:center;gap:7px">📍 Find stops near me</button>
+          <label style="display:grid;gap:3px;font-size:12px"><span class="mut">Search by name or road</span>
+            <input id="bus-search-in" type="search" placeholder="e.g. Orchard, Tampines Int, Victoria St…" style="min-height:40px;border-radius:10px;padding:6px 10px;background:var(--bg);color:var(--ink);border:1px solid var(--line);font-size:15px">
+          </label>
+          <details style="font-size:12px"><summary class="mut" style="cursor:pointer">Or enter a 5-digit stop code</summary>
+            <div class="row" style="gap:8px;align-items:flex-end;flex-wrap:wrap;margin-top:8px">
+              <label style="flex:1 1 180px;display:grid;gap:3px"><span class="mut">Bus stop code</span>
+                <input id="bus-stop-in" type="text" inputmode="numeric" maxlength="5" placeholder="e.g. 83139" value="${esc(STATE.busStop)}" style="min-height:40px;border-radius:10px;padding:6px 10px;background:var(--bg);color:var(--ink);border:1px solid var(--line);font-size:16px;letter-spacing:.1em">
+              </label>
+              <button type="button" class="btn" id="bus-go" style="min-height:40px">Get arrivals</button>
+            </div>
+          </details>
+          ${favs.length ? `<div class="row" style="gap:6px;flex-wrap:wrap"><span class="mut" style="font-size:12px;align-self:center">★ Saved:</span>${favs.map(f => `<button type="button" class="chip" data-bus-pick="${esc(f)}" style="font-size:12px;min-height:30px;padding:3px 10px">${esc(f)}</button>`).join('')}</div>` : ''}
         </div>
+        ${STATE.busNear ? `<div class="card" style="padding:8px;margin-bottom:12px"><div style="display:grid;gap:4px">${STATE.busNear.length ? STATE.busNear.map(s => `<button type="button" class="chip" data-bus-pick="${esc(s.code)}" style="justify-content:space-between;min-height:46px;padding:8px 12px;text-align:left"><span style="display:grid;gap:1px"><b style="font-size:13.5px">${esc(s.name)}</b><small class="mut" style="font-size:11px">${esc(s.road)} · ${esc(s.code)}</small></span>${s.km != null ? `<span class="mut" style="font-size:12px;white-space:nowrap">${s.km < 1 ? Math.round(s.km * 1000) + ' m' : s.km.toFixed(1) + ' km'}</span>` : ''}</button>`).join('') : '<p class="mut" style="text-align:center;padding:12px;font-size:13px">No stops found.</p>'}</div></div>` : ''}
         <div id="bus-result">${result}</div>
         <p class="mut" style="font-size:11px;text-align:center;margin-top:10px">Live data from LTA DataMall. Times are estimates and update when you refresh.</p>
       </div>`;
@@ -479,6 +530,9 @@
       const go = () => { const v = (document.getElementById('bus-stop-in').value || '').trim(); if (!/^\d{5}$/.test(v)) { STATE.busErr = 'Enter a 5-digit stop code.'; window.mrtPage(); return; } STATE.busStop = v; busFetch(v); };
       root.querySelector('#bus-go')?.addEventListener('click', go);
       root.querySelector('#bus-stop-in')?.addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
+      root.querySelector('#bus-near')?.addEventListener('click', busNearMe);
+      const si = root.querySelector('#bus-search-in');
+      if (si) { let t; si.addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => busSearch(si.value), 280); }); si.focus(); }
       root.querySelectorAll('[data-bus-pick]').forEach(b => b.addEventListener('click', () => { STATE.busStop = b.dataset.busPick; busFetch(b.dataset.busPick); }));
       root.querySelector('[data-bus-refresh]')?.addEventListener('click', () => busFetch(STATE.busStop));
       root.querySelector('[data-bus-fav]')?.addEventListener('click', e => { const s = e.currentTarget.dataset.busFav; const f = busFavs(); const i = f.indexOf(s); if (i >= 0) f.splice(i, 1); else f.unshift(s); busFavsSave(f); window.mrtPage(); });
