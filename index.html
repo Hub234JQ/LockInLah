@@ -3005,15 +3005,23 @@ body.aw-fs-lock{overflow:hidden!important}body.aw-fs-lock #app-nav,body.aw-fs-lo
 .cmd-item.on .cmd-cat{background:color-mix(in srgb,var(--co) 22%,var(--bg));color:var(--co)}
 .cmd-foot{display:flex;justify-content:space-between;align-items:center;padding:7px 14px;border-top:1px solid var(--line);font-size:11.5px;color:var(--mut)}
 /* ---------- Mobile Folder Sheet (tap folder in phone bottom bar) ---------- */
-.mfs-bd{position:fixed;inset:0;z-index:88;background:rgba(5,8,20,.45);backdrop-filter:blur(3px);animation:cmdFade .14s ease}
-.mfs-sheet{position:fixed;left:12px;right:12px;bottom:calc(82px + env(safe-area-inset-bottom));z-index:89;max-width:420px;margin:0 auto;padding:12px;border-radius:18px;border:1px solid color-mix(in srgb,var(--co) 34%,var(--line));background:var(--bg);box-shadow:0 16px 44px rgba(0,0,0,.55);animation:mfsUp .18s cubic-bezier(.22,1,.36,1)}
-@keyframes mfsUp{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
+.mfs-bd{position:fixed;inset:0;z-index:88;background:rgba(5,8,20,.5);backdrop-filter:blur(3px);animation:cmdFade .16s ease}
+.mfs-sheet{position:fixed;left:0;right:0;bottom:0;z-index:89;max-width:520px;margin:0 auto;padding:8px 12px calc(16px + env(safe-area-inset-bottom));border-radius:22px 22px 0 0;border:1px solid color-mix(in srgb,var(--co) 28%,var(--line));border-bottom:0;background:var(--bg);box-shadow:0 -10px 44px rgba(0,0,0,.5);animation:mfsUp .22s cubic-bezier(.22,1,.36,1);touch-action:none}
+@keyframes mfsUp{from{transform:translateY(100%)}to{transform:none}}
+.mfs-closing{animation:mfsDown .2s cubic-bezier(.4,0,1,1) forwards}
+@keyframes mfsDown{from{transform:none}to{transform:translateY(100%)}}
+.mfs-grab{width:40px;height:5px;border-radius:3px;background:color-mix(in srgb,var(--co) 50%,var(--line));margin:4px auto 10px;cursor:grab}
 .mfs-head{display:flex;align-items:center;justify-content:space-between;padding:2px 4px 10px;border-bottom:1px solid var(--line);margin-bottom:8px}
-.mfs-head b{font-size:14.5px;display:inline-flex;align-items:center;gap:7px;color:var(--ink)}
-.mfs-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.mfs-item{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:9px;min-height:46px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--zone);color:var(--ink);font:600 13.5px/1.2 inherit;cursor:pointer;transition:border-color .12s,background .12s}
+.mfs-head b{font-size:15px;display:inline-flex;align-items:center;gap:7px;color:var(--ink)}
+.mfs-grid{display:flex;flex-direction:column;gap:6px;max-height:min(58vh,420px);overflow-y:auto;overscroll-behavior:contain}
+.mfs-item{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:11px;min-height:50px;padding:11px 10px 11px 14px;border-radius:13px;border:1px solid var(--line);background:var(--zone);color:var(--ink);font:600 14.5px/1.2 inherit;cursor:pointer;transition:border-color .12s,background .12s,transform .14s,box-shadow .14s;touch-action:none}
 .mfs-item:hover,.mfs-item:active{border-color:var(--co);background:color-mix(in srgb,var(--co) 16%,var(--zone));color:var(--co)}
 .mfs-item svg{flex:none}
+.mfs-item>span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mfs-handle{flex:none;display:grid;place-items:center;width:30px;height:30px;margin-left:auto;color:var(--mut);cursor:grab;opacity:.55;touch-action:none}
+.mfs-item.mfs-drag{opacity:.9;transform:scale(1.02);box-shadow:0 10px 26px rgba(0,0,0,.4);border-color:var(--co);z-index:2}
+.mfs-item.mfs-ghost{opacity:.3}
+@media(prefers-reduced-motion:reduce){.mfs-sheet,.mfs-item{animation-duration:.01ms!important;transition:none!important}}
 /* ---------- Settings: Live Mobile Preview Mockup ---------- */
 .mob-set-grid{display:grid;grid-template-columns:minmax(0,1fr) 210px;gap:24px;align-items:center}
 @media(max-width:680px){.mob-set-grid{grid-template-columns:1fr;align-items:start}.mob-prev-wrap{order:-1}}
@@ -36330,9 +36338,10 @@ function toWhere(){stopSongPreview();if(typeof GATE!=='undefined'&&GATE&&(!SY.us
   if(inQuiz()){if(S.i<0||S.i>=S.ids.length)S.i=0;quiz()}else landing();window.scrollTo(0,0)}
 /* Games are open to everyone: a visitor who is not signed in sees Sign in and the Games pages only */
 /* ----- Help: a short user guide and "What's new" (the version history). A dot on Help shows until you open What's new. ----- */
-const APP_VER='4.5';
+const APP_VER='4.6';
 const CHANGES=[
   {v:'4.6',d:'21 Dec 2026',items:[
+    'Phone folder menus (Project, Fun) redesigned as a native-style bottom sheet: slide-up panel with a grab handle, swipe-down to close, list rows that never look uneven, and drag-to-reorder your pages (saved per menu, works on iOS & Android)',
     'Dedicated Analytics page: live Music & Video compatibility scanners, custom Year/Range & Count filters, Saved Scans history, and CSV export',
     'Pocket TCG overhaul: 13 expansions (Mega Evolution, Scarlet & Violet, Pokémon 151), real 10-card/4-card packs & official hit rates, swipe-to-rip VFX & foil sound, official card scans, and Pokémon TCG Live vertical battle playmat',
     'Duolingo-style Daily 5-Min Quiz per module (MCQ, Code, SAQ & Explain in Your Own Words) with streak tracking and Alerts reminders',
@@ -37384,7 +37393,74 @@ function navBindDrag(dest){
   window.addEventListener('pointercancel',dest._navCancel);
 }
 {const nav=document.getElementById('app-nav');const setH=()=>document.body.style.setProperty('--navh',(nav.hidden?0:nav.offsetHeight)+'px');if('ResizeObserver' in window)new ResizeObserver(setH).observe(nav);addEventListener('resize',setH);setH()}
-function mobFolderClose(){document.getElementById('mfs-bd')?.remove();document.getElementById('mfs-sheet')?.remove()}
+function mobFolderClose(){
+  const sh=document.getElementById('mfs-sheet'),bd=document.getElementById('mfs-bd');
+  if(!sh&&!bd)return;
+  const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
+  if(sh&&!reduce){
+    sh.classList.add('mfs-closing');bd&&(bd.style.opacity='0',bd.style.transition='opacity .18s ease');
+    sh.addEventListener('animationend',()=>{sh.remove();bd?.remove()},{once:true});
+    setTimeout(()=>{sh.remove();bd?.remove()},260); // safety if animationend doesn't fire
+  }else{sh?.remove();bd?.remove()}
+}
+// Drag a sheet item to reorder it. Pointer events cover touch (iOS/Android) and mouse.
+function mfsWireDrag(sh,ordKey){
+  const grid=sh.querySelector('#mfs-grid');if(!grid)return;
+  let dragEl=null,startY=0,pid=null,moved=false;
+  const items=()=>[...grid.querySelectorAll('.mfs-item')];
+  grid.addEventListener('pointerdown',e=>{
+    const handle=e.target.closest('[data-mfs-handle]');if(!handle)return; // only the handle starts a drag
+    e.preventDefault();
+    dragEl=handle.closest('.mfs-item');if(!dragEl)return;
+    pid=e.pointerId;startY=e.clientY;moved=false;
+    dragEl.setPointerCapture?.(pid);
+  });
+  grid.addEventListener('pointermove',e=>{
+    if(!dragEl||e.pointerId!==pid)return;
+    if(!moved&&Math.abs(e.clientY-startY)<5)return;
+    if(!moved){moved=true;dragEl.classList.add('mfs-drag')}
+    e.preventDefault();
+    const y=e.clientY;
+    for(const el of items()){
+      if(el===dragEl)continue;
+      const r=el.getBoundingClientRect();
+      if(y>r.top&&y<r.bottom){
+        const before=y<r.top+r.height/2;
+        grid.insertBefore(dragEl,before?el:el.nextSibling);
+        break;
+      }
+    }
+  });
+  const end=e=>{
+    if(!dragEl||(e&&e.pointerId!==pid))return;
+    dragEl.classList.remove('mfs-drag');
+    if(moved){
+      dragEl.dataset.mfsMoved='1'; // stop the click that follows from navigating
+      ls.set(ordKey,items().map(el=>el.dataset.mfsPage)); // save the new order
+    }
+    dragEl=null;pid=null;
+  };
+  grid.addEventListener('pointerup',end);
+  grid.addEventListener('pointercancel',end);
+}
+// Drag the grab bar / header down to dismiss the sheet (like a native bottom sheet).
+function mfsWireGrabClose(sh){
+  const grab=sh.querySelector('.mfs-grab');if(!grab)return;
+  let pid=null,startY=0,dy=0;
+  grab.addEventListener('pointerdown',e=>{pid=e.pointerId;startY=e.clientY;dy=0;grab.setPointerCapture?.(pid);sh.style.transition='none'});
+  grab.addEventListener('pointermove',e=>{
+    if(e.pointerId!==pid)return;
+    dy=Math.max(0,e.clientY-startY);sh.style.transform='translateY('+dy+'px)';
+  });
+  const end=e=>{
+    if(e&&e.pointerId!==pid)return;
+    sh.style.transition='';sh.style.transform='';
+    if(dy>90)mobFolderClose();
+    pid=null;
+  };
+  grab.addEventListener('pointerup',end);
+  grab.addEventListener('pointercancel',end);
+}
 function mobFolderOpen(sec){
   mobFolderClose();
   const kids=(sec.items||[]).filter(ch=>{
@@ -37403,17 +37479,32 @@ function mobFolderOpen(sec){
       if(!have.has(pk)){have.add(pk);funExtra.push({page:pk,label:f.name||'Folder',icon:f.ic||'folder'})}
     }
   }
-  const rows=sec.page==='overview'?[{page:'overview',label:'Project overview',icon:'folder'},...kids]
+  let rows=sec.page==='overview'?[{page:'overview',label:'Project overview',icon:'folder'},...kids]
     :sec.page==='fun'?[{page:'fun',label:'Fun Hub',icon:'star'},...kids,...funExtra]
     :kids;
   if(!rows.length)return;
+  // Apply the user's saved order for this section's sheet (drag to reorder)
+  const ordKey='amlq-mfs-order:'+sec.page;
+  const saved=ls.get(ordKey,null);
+  if(Array.isArray(saved)){
+    const byPage=new Map(rows.map(r=>[r.page,r]));
+    const ordered=[];
+    saved.forEach(p=>{if(byPage.has(p)){ordered.push(byPage.get(p));byPage.delete(p)}});
+    byPage.forEach(r=>ordered.push(r)); // any new items keep their place at the end
+    rows=ordered;
+  }
   const bd=document.createElement('div');bd.id='mfs-bd';bd.className='mfs-bd';bd.onclick=mobFolderClose;
   const sh=document.createElement('div');sh.id='mfs-sheet';sh.className='mfs-sheet';sh.setAttribute('role','dialog');sh.setAttribute('aria-label',sec.label+' folder');
-  sh.innerHTML=`<div class="mfs-head"><b>${ic(sec.icon||'folder')}<span>${esc(sec.label)}</span></b><button type="button" class="chip" id="mfs-x" style="min-height:28px;padding:2px 9px">✕</button></div><div class="mfs-grid">${rows.map((r,i)=>`<button type="button" class="mfs-item" data-mfs-i="${i}">${ic(r.icon||'file')}<span>${esc(r.label)}</span></button>`).join('')}</div>`;
+  const dragSvg='<svg class="svi" viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true"><circle cx="9" cy="6" r="1.5"/><circle cx="15" cy="6" r="1.5"/><circle cx="9" cy="12" r="1.5"/><circle cx="15" cy="12" r="1.5"/><circle cx="9" cy="18" r="1.5"/><circle cx="15" cy="18" r="1.5"/></svg>';
+  sh.innerHTML=`<div class="mfs-grab" aria-hidden="true"></div><div class="mfs-head"><b>${ic(sec.icon||'folder')}<span>${esc(sec.label)}</span></b><button type="button" class="chip" id="mfs-x" style="min-height:28px;padding:2px 9px" aria-label="Close">✕</button></div><div class="mfs-grid" id="mfs-grid">${rows.map((r,i)=>`<button type="button" class="mfs-item" data-mfs-i="${i}" data-mfs-page="${esc(r.page)}">${ic(r.icon||'file')}<span>${esc(r.label)}</span><span class="mfs-handle" data-mfs-handle title="Drag to reorder" aria-hidden="true">${dragSvg}</span></button>`).join('')}</div>`;
   document.body.append(bd,sh);
   document.getElementById('mfs-x').onclick=mobFolderClose;
+  mfsWireDrag(sh,ordKey);        // drag-to-reorder (works with touch on iOS/Android and mouse)
+  mfsWireGrabClose(sh);          // drag the handle/grab bar down to dismiss
   sh.onclick=e=>{
+    if(e.target.closest('[data-mfs-handle]'))return; // the drag handle never navigates
     const btn=e.target.closest('[data-mfs-i]');if(!btn)return;
+    if(btn.dataset.mfsMoved==='1'){delete btn.dataset.mfsMoved;return} // a drag, not a tap
     const it=rows[+btn.dataset.mfsI];mobFolderClose();if(!it)return;
     if(it.url){window.open(it.url,'_blank','noopener,noreferrer');return}
     LAST_NAV_VIA_SIDEBAR=true;
