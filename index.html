@@ -492,6 +492,9 @@ h1:focus,h2:focus,h3:focus,[tabindex="-1"]:focus{outline:none}.start-timer b{dis
 .nt-head-ic{width:34px;height:34px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--co) 15%,var(--bg));border:1px solid color-mix(in srgb,var(--co) 28%,var(--line));color:var(--co);flex:none;line-height:0}
 .nt-head-ic svg,.nt-head-ic .svi,.nt-row-ic svg,.nt-row-ic .svi{margin:0!important;display:block!important;flex:none}
 .nt-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:4px;border-radius:12px;background:var(--bg);border:1px solid var(--line)}
+/* Make the Alerts tabs fill the whole bar (override the generic .nt-tabs inline-flex rule above) */
+.nt-modal .nt-tabs{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;width:100%!important;gap:4px!important;overflow:visible!important}
+.nt-modal .nt-tabs>button{flex:1 1 auto!important;justify-content:center!important;white-space:nowrap}
 .nt-tabs button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:36px;padding:6px 8px;border:0;border-radius:9px;background:transparent;color:var(--mut);font:600 12.5px/1.2 inherit;cursor:pointer;transition:background .15s,color .15s;white-space:nowrap;overflow:hidden}
 .nt-tabs button:hover{color:var(--ink)}
 .nt-tabs button.on{background:var(--co);color:var(--on-co,#1a0f18)}
