@@ -239,28 +239,68 @@
   function loadSave() {
     try {
       const raw = JSON.parse(localStorage.getItem(STORE_KEY) || '{}');
+      const liveCards = raw.liveCards && typeof raw.liveCards === 'object' ? raw.liveCards : {};
+      Object.values(liveCards).forEach(c => { if (c && c.id && !CARD_BY_ID[c.id]) CARD_BY_ID[c.id] = c; });
       const owned = raw.owned && typeof raw.owned === 'object' && Object.keys(raw.owned).length
         ? raw.owned
         : Object.fromEntries(DEFAULT_DECK.map(id => [id, 2]));
-      const deck = Array.isArray(raw.deck) && raw.deck.length >= 6
+      const baseDeck = Array.isArray(raw.deck) && raw.deck.length
         ? raw.deck.filter(id => CARD_BY_ID[id]).slice(0, 12)
         : DEFAULT_DECK.slice();
+      const decks = Array.isArray(raw.decks) && raw.decks.length
+        ? raw.decks.map(d => ({ id: d.id || ('d-' + Math.random().toString(36).slice(2, 6)), name: String(d.name || 'Deck').slice(0, 28), cards: Array.isArray(d.cards) ? d.cards.filter(id => CARD_BY_ID[id]).slice(0, 12) : [] }))
+        : [{ id: 'deck-main', name: 'Main Deck', cards: baseDeck }];
+      const activeDeckId = decks.some(d => d.id === raw.activeDeckId) ? raw.activeDeckId : decks[0].id;
+      const binders = Array.isArray(raw.binders) && raw.binders.length
+        ? raw.binders.map(b => ({ id: b.id || ('b-' + Math.random().toString(36).slice(2, 6)), name: String(b.name || 'Binder').slice(0, 28), cards: Array.isArray(b.cards) ? [...new Set(b.cards.filter(id => CARD_BY_ID[id]))] : [] }))
+        : [{ id: 'binder-fav', name: 'Favorites', cards: [] }, { id: 'binder-anniv', name: '30th Anniversary', cards: [] }];
+      const activeBinderId = binders.some(b => b.id === raw.activeBinderId) ? raw.activeBinderId : binders[0].id;
+      const activeDeck = decks.find(d => d.id === activeDeckId) || decks[0];
       return {
         coins: Number.isFinite(raw.coins) ? raw.coins : 160,
         owned,
-        deck,
+        liveCards,
+        decks,
+        activeDeckId,
+        deck: activeDeck.cards.slice(),
+        binders,
+        activeBinderId,
         wins: Number(raw.wins) || 0,
         packs: Number(raw.packs) || 0
       };
     } catch {
-      return { coins: 160, owned: Object.fromEntries(DEFAULT_DECK.map(id => [id, 2])), deck: DEFAULT_DECK.slice(), wins: 0, packs: 0 };
+      const def = DEFAULT_DECK.slice();
+      return {
+        coins: 160,
+        owned: Object.fromEntries(DEFAULT_DECK.map(id => [id, 2])),
+        liveCards: {},
+        decks: [{ id: 'deck-main', name: 'Main Deck', cards: def }],
+        activeDeckId: 'deck-main',
+        deck: def.slice(),
+        binders: [{ id: 'binder-fav', name: 'Favorites', cards: [] }, { id: 'binder-anniv', name: '30th Anniversary', cards: [] }],
+        activeBinderId: 'binder-fav',
+        wins: 0,
+        packs: 0
+      };
     }
   }
 
   let SAVE = loadSave();
   if (!SAVE.liveCards || typeof SAVE.liveCards !== 'object') SAVE.liveCards = {};
   Object.values(SAVE.liveCards).forEach(c => { if (c && c.id && !CARD_BY_ID[c.id]) CARD_BY_ID[c.id] = c; });
+  function getActiveDeck() {
+    let d = SAVE.decks.find(x => x.id === SAVE.activeDeckId);
+    if (!d) { d = SAVE.decks[0]; SAVE.activeDeckId = d.id; }
+    return d;
+  }
+  function getActiveBinder() {
+    let b = SAVE.binders.find(x => x.id === SAVE.activeBinderId);
+    if (!b) { b = SAVE.binders[0]; SAVE.activeBinderId = b.id; }
+    return b;
+  }
   function persist() {
+    const ad = getActiveDeck();
+    SAVE.deck = ad ? ad.cards.slice() : [];
     try { localStorage.setItem(STORE_KEY, JSON.stringify(SAVE)); } catch {}
   }
 
@@ -545,6 +585,8 @@
     tab: 'packs', // packs | binder | battle
     era: 'all', // all | mega | sv
     filterType: 'All',
+    deckSubTab: 'decks', // decks | binders | owned
+    ownedQ: '',
     stagePack: null, // selected pack ready to rip
     ripping: false,
     opened: null, // array of { card, isNew }
@@ -581,6 +623,11 @@
     if (id.startsWith('30th') || /^[ab]\d[a-z]?$/i.test(id)) return Math.min(5, total || 5);
     return Math.min(10, total || 10);
   }
+  function isAnniversarySet(st) {
+    const id = String(st?.id || st || '').toLowerCase();
+    const nm = String(st?.name || '').toLowerCase();
+    return /^(30th|cel25|g1$|sv03\.5$)/.test(id) || /30th|25th|celebrat|anniversary|classic collection|151/.test(nm);
+  }
   function liveSetEra(setId) {
     const id = String(setId || '').toLowerCase();
     if (/^(me\d|30th)/.test(id)) return 'mega';
@@ -588,6 +635,12 @@
     if (/^(swsh|cel25)/.test(id)) return 'swsh';
     if (/^(base|neo|gym|ecard|ex\d|dp|pl|hgss|bw|xy|sm)/.test(id)) return 'classic';
     return 'other';
+  }
+  function packEmblemHTML(name, code, big = false) {
+    return `<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:6px 10px;border-radius:10px;background:rgba(0,0,0,.32);border:1px solid rgba(255,255,255,.22);max-width:92%;text-align:center">
+      <span style="font-size:${big ? '18px' : '13px'};font-weight:900;letter-spacing:.04em;text-transform:uppercase;line-height:1.15;background:linear-gradient(180deg,#fff,#fde68a);-webkit-background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 2px 4px rgba(0,0,0,.6))">${esc(name)}</span>
+      <span style="font-size:9.5px;font-weight:800;letter-spacing:.12em;opacity:.82">${esc(String(code || '').toUpperCase())}</span>
+    </div>`;
   }
   function getCachedLiveSets() {
     try {
@@ -1153,7 +1206,7 @@
               <div class="ptcg-pack-cap" id="tcg-cap">✂ SLIDE ACROSS TO RIP</div>
               <div class="ptcg-slice-bar" id="tcg-slice"></div>
               ${pk.era === 'live'
-                ? (pk.liveLogo ? `<img src="${pk.liveLogo}" alt="${esc(pk.name)}" style="max-height:76px;max-width:86%;object-fit:contain;filter:drop-shadow(0 6px 12px rgba(0,0,0,.6));pointer-events:none" onerror="this.style.display='none'">` : '<div style="font-size:48px">🎴</div>') + (pk.liveSym ? `<img src="${pk.liveSym}" alt="" style="height:36px;object-fit:contain;margin-top:8px;opacity:.9;pointer-events:none" onerror="this.style.display='none'">` : '')
+                ? (pk.liveLogo ? `<img src="${pk.liveLogo}" alt="${esc(pk.name)}" style="max-height:76px;max-width:86%;object-fit:contain;filter:drop-shadow(0 6px 12px rgba(0,0,0,.6));pointer-events:none" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"><div style="display:none;width:100%;justify-content:center">${packEmblemHTML(pk.name, pk.code, true)}</div>` : packEmblemHTML(pk.name, pk.code, true)) + (pk.liveSym ? `<img src="${pk.liveSym}" alt="" style="height:36px;object-fit:contain;margin-top:8px;opacity:.9;pointer-events:none" onerror="this.style.display='none'">` : '')
                 : `<img src="https://images.pokemontcg.io/${pk.logo}/logo.png" alt="${esc(pk.name)}" style="max-height:54px;max-width:86%;object-fit:contain;filter:drop-shadow(0 4px 8px rgba(0,0,0,.6));pointer-events:none" onerror="this.style.display='none'">
               <img src="${ART_URL(pk.dex)}" alt="${esc(pk.name)}" style="height:132px;object-fit:contain;filter:drop-shadow(0 12px 18px rgba(0,0,0,.55));pointer-events:none">`}
               <div style="text-align:center">
@@ -1214,6 +1267,7 @@
               </div>
               <div class="project-strip" role="tablist" aria-label="Expansion era" style="width:fit-content">
                 <button type="button" class="chip${STATE.era === 'all' ? ' on' : ''}" data-tcg-era="all">All${STATE.liveSets ? ` <span class="project-count">${STATE.liveSets.length}</span>` : ''}</button>
+                <button type="button" class="chip${STATE.era === 'anniv' ? ' on' : ''}" data-tcg-era="anniv">✨ Anniversary</button>
                 <button type="button" class="chip${STATE.era === 'mega' ? ' on' : ''}" data-tcg-era="mega">Mega Evolution</button>
                 <button type="button" class="chip${STATE.era === 'sv' ? ' on' : ''}" data-tcg-era="sv">Scarlet &amp; Violet</button>
                 <button type="button" class="chip${STATE.era === 'swsh' ? ' on' : ''}" data-tcg-era="swsh">Sword &amp; Shield</button>
@@ -1238,11 +1292,12 @@
                   </button>`).join('')}</div>`;
               }
               const q = STATE.liveQ.trim().toLowerCase();
-              const byEra = STATE.era === 'all' ? allLive : allLive.filter(x => liveSetEra(x.id) === STATE.era);
+              const byEra = STATE.era === 'all' ? allLive : (STATE.era === 'anniv' ? allLive.filter(isAnniversarySet) : allLive.filter(x => liveSetEra(x.id) === STATE.era));
               const matchLive = q ? byEra.filter(x => x.name.toLowerCase().includes(q) || x.id.toLowerCase().includes(q)) : byEra;
               const visLive = matchLive.slice(0, STATE.liveShown);
               const eraGrad = id => {
                 const er = liveSetEra(id);
+                if (isAnniversarySet({ id })) return 'linear-gradient(155deg,#3b0764,#9333ea,#f59e0b)';
                 if (er === 'mega') return 'linear-gradient(155deg,#1e1b4b,#581c87,#ec4899)';
                 if (er === 'sv') return 'linear-gradient(155deg,#0f172a,#1d4ed8,#38bdf8)';
                 if (er === 'swsh') return 'linear-gradient(155deg,#14532d,#0f766e,#2dd4bf)';
@@ -1262,7 +1317,7 @@
                         <span>${st.cardCount?.total || '?'} cards</span>
                       </div>
                       <div style="height:64px;display:flex;align-items:center;justify-content:center;width:100%">
-                        ${st.logo ? `<img src="${esc(st.logo)}.webp" alt="${esc(st.name)}" loading="lazy" style="max-height:56px;max-width:90%;object-fit:contain;filter:drop-shadow(0 3px 6px rgba(0,0,0,.6))" onerror="this.style.display='none'">` : '<span style="font-size:34px">🎴</span>'}
+                        ${st.logo ? `<img src="${esc(st.logo)}.webp" alt="${esc(st.name)}" loading="lazy" style="max-height:56px;max-width:90%;object-fit:contain;filter:drop-shadow(0 3px 6px rgba(0,0,0,.6))" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"><div style="display:none;width:100%;justify-content:center">${packEmblemHTML(st.name, st.id)}</div>` : packEmblemHTML(st.name, st.id)}
                       </div>
                       <div style="font-size:13.5px;font-weight:800;line-height:1.2;text-align:center">${esc(st.name)}</div>
                       <span style="padding:4px 12px;border-radius:999px;background:rgba(0,0,0,.44);font-size:11px;font-weight:800">Open (${pCnt} Cards)</span>
@@ -1276,25 +1331,108 @@
       }
     } else if (STATE.tab === 'binder') {
       const types = ['All', ...Object.keys(TYPES)];
-      const allOwnedPool = [...Object.values(SAVE.liveCards || {}), ...CARDS];
-      const ownedCards = allOwnedPool.filter(c => c && SAVE.owned[c.id] && (STATE.filterType === 'All' || c.type === STATE.filterType));
+      const seenIds = new Set();
+      const allOwnedPool = [...Object.values(SAVE.liveCards || {}), ...CARDS].filter(c => {
+        if (!c || !SAVE.owned[c.id] || seenIds.has(c.id)) return false;
+        seenIds.add(c.id);
+        return true;
+      });
+      const q = STATE.ownedQ.trim().toLowerCase();
+      const filteredOwned = allOwnedPool.filter(c =>
+        (STATE.filterType === 'All' || c.type === STATE.filterType) &&
+        (!q || c.name.toLowerCase().includes(q) || String(c.setCode || '').toLowerCase().includes(q))
+      );
+      const curDeck = getActiveDeck();
+      const curBinder = getActiveBinder();
+      const deckCounts = {};
+      curDeck.cards.forEach(id => { deckCounts[id] = (deckCounts[id] || 0) + 1; });
+      const uniqueDeckIds = Object.keys(deckCounts);
+      const totalCopiesOwned = Object.values(SAVE.owned).reduce((a, b) => a + (Number(b) || 0), 0);
+
+      const deckStepper = c => {
+        const inD = deckCounts[c.id] || 0;
+        const maxC = Math.min(4, SAVE.owned[c.id] || 1);
+        const canAdd = curDeck.cards.length < 12 && inD < maxC;
+        return `<div class="row" style="gap:4px;align-items:center;width:100%">
+          <button type="button" class="chip" data-tcg-deck-sub="${esc(c.id)}" style="min-height:30px;padding:2px 10px;font-size:13px;font-weight:800"${inD > 0 ? '' : ' disabled'}>−</button>
+          <span style="flex:1;text-align:center;font-size:11.5px;font-weight:700">${inD > 0 ? `${inD} in Deck` : '0 in Deck'}</span>
+          <button type="button" class="btn" data-tcg-deck-add="${esc(c.id)}" style="min-height:30px;padding:2px 10px;font-size:13px;font-weight:800"${canAdd ? '' : ' disabled'}>+</button>
+        </div>`;
+      };
+
+      const binderToggle = c => {
+        const inB = curBinder.cards.includes(c.id);
+        return `<button type="button" class="chip${inB ? ' on' : ''}" data-tcg-binder-tog="${esc(c.id)}" style="width:100%;justify-content:center;min-height:30px;font-size:11.5px">${inB ? `✓ In ${esc(curBinder.name)}` : `+ Add to ${esc(curBinder.name)}`}</button>`;
+      };
+
       bodyHTML = `
-        <section class="card" style="padding:16px;display:grid;gap:12px">
-          <div class="row" style="justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
-            <div>
-              <h3 style="margin:0">Card Binder &amp; 12-Card Deck</h3>
-              <p class="mut" style="margin:0;font-size:12.5px">Collected ${ownedCount}/${CARDS.length} cards · Active Deck: <b>${SAVE.deck.length}/12</b> (include Basics, Evolutions &amp; Trainers)</p>
+        <section class="card" style="padding:16px;display:grid;gap:14px">
+          <div class="row" style="justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
+            <div class="project-strip" role="tablist" aria-label="Deck views" style="width:fit-content">
+              <button type="button" class="chip${STATE.deckSubTab === 'decks' ? ' on' : ''}" data-tcg-dsub="decks">My Decks <span class="project-count">${SAVE.decks.length}</span></button>
+              <button type="button" class="chip${STATE.deckSubTab === 'binders' ? ' on' : ''}" data-tcg-dsub="binders">Binders <span class="project-count">${SAVE.binders.length}</span></button>
+              <button type="button" class="chip${STATE.deckSubTab === 'owned' ? ' on' : ''}" data-tcg-dsub="owned">Owned Cards <span class="project-count">${allOwnedPool.length}</span></button>
             </div>
-            <div class="chips">
-              ${types.map(t => `<button type="button" class="chip${STATE.filterType === t ? ' on' : ''}" data-tcg-flt="${t}">${t}</button>`).join('')}
+            <span class="mut" style="font-size:12px">${allOwnedPool.length} unique · ${totalCopiesOwned} total cards</span>
+          </div>
+
+          ${STATE.deckSubTab === 'decks' ? `
+            <div style="padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);display:grid;gap:10px">
+              <div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+                <div class="row" style="gap:6px;flex-wrap:wrap;align-items:center">
+                  ${SAVE.decks.map(d => `<button type="button" class="chip${d.id === curDeck.id ? ' on' : ''}" data-tcg-deck-sel="${esc(d.id)}" style="min-height:32px;padding:4px 11px;font-size:12.5px">${esc(d.name)} <span class="project-count">${d.cards.length}/12</span></button>`).join('')}
+                  <button type="button" class="chip" id="tcg-deck-new" style="min-height:32px;padding:4px 10px;font-size:12px">+ New Deck</button>
+                </div>
+                <div class="row" style="gap:6px;flex-wrap:wrap">
+                  <button type="button" class="chip" id="tcg-deck-ren" style="min-height:30px;padding:3px 10px;font-size:12px">Rename</button>
+                  ${SAVE.decks.length > 1 ? `<button type="button" class="chip" id="tcg-deck-del" style="min-height:30px;padding:3px 10px;font-size:12px;color:#f87171">Delete</button>` : ''}
+                  <button type="button" class="btn" id="tcg-go-battle" style="min-height:30px;padding:3px 12px;font-size:12px">▶ Battle (${curDeck.cards.length}/12)</button>
+                </div>
+              </div>
+              <div class="mut" style="font-size:12px"><b>${esc(curDeck.name)}</b> · Up to 4 duplicate copies per card (based on copies you own). Tap + / − below to build your 12-card deck.</div>
+              ${uniqueDeckIds.length ? `<div class="row" style="gap:6px;flex-wrap:wrap">
+                ${uniqueDeckIds.map(id => {
+                  const c = CARD_BY_ID[id];
+                  if (!c) return '';
+                  return `<span class="tag" style="font-size:11.5px;display:inline-flex;align-items:center;gap:5px;padding:3px 8px"><b>${esc(c.name)}</b> <span style="color:var(--ac);font-weight:800">×${deckCounts[id]}</span><button type="button" data-tcg-deck-sub="${esc(id)}" style="background:none;border:0;color:var(--mut);cursor:pointer;padding:0 2px;font-size:12px" title="Remove 1 copy">✕</button></span>`;
+                }).join('')}
+              </div>` : '<p class="mut" style="margin:0;font-size:12px">Deck is empty — add cards below!</p>'}
+            </div>
+          ` : STATE.deckSubTab === 'binders' ? `
+            <div style="padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);display:grid;gap:10px">
+              <div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+                <div class="row" style="gap:6px;flex-wrap:wrap;align-items:center">
+                  ${SAVE.binders.map(b => `<button type="button" class="chip${b.id === curBinder.id ? ' on' : ''}" data-tcg-binder-sel="${esc(b.id)}" style="min-height:32px;padding:4px 11px;font-size:12.5px">📘 ${esc(b.name)} <span class="project-count">${b.cards.length}</span></button>`).join('')}
+                  <button type="button" class="chip" id="tcg-binder-new" style="min-height:32px;padding:4px 10px;font-size:12px">+ New Binder</button>
+                </div>
+                <div class="row" style="gap:6px;flex-wrap:wrap">
+                  <button type="button" class="chip" id="tcg-binder-ren" style="min-height:30px;padding:3px 10px;font-size:12px">Rename</button>
+                  ${SAVE.binders.length > 1 ? `<button type="button" class="chip" id="tcg-binder-del" style="min-height:30px;padding:3px 10px;font-size:12px;color:#f87171">Delete</button>` : ''}
+                </div>
+              </div>
+              <div class="mut" style="font-size:12px">Organize your favorite cards into custom Binders. Showing cards in <b>${esc(curBinder.name)}</b> first — tap any card's button to add or remove it.</div>
+              ${curBinder.cards.length ? `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px">
+                ${curBinder.cards.map(id => CARD_BY_ID[id]).filter(Boolean).map(c => cardHTML(c, { count: SAVE.owned[c.id], footer: binderToggle(c) })).join('')}
+              </div>` : '<p class="mut" style="margin:0;font-size:12.5px">This binder is empty. Add cards from your Owned Collection below!</p>'}
+            </div>
+          ` : ''}
+
+          <div class="row" style="justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+            <input type="search" id="tcg-owned-q" value="${esc(STATE.ownedQ)}" placeholder="Search owned cards by name or set…" style="flex:1 1 200px;min-height:34px;padding:5px 11px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:12.5px">
+            <div class="chips" style="gap:5px">
+              ${types.map(t => `<button type="button" class="chip${STATE.filterType === t ? ' on' : ''}" data-tcg-flt="${t}" style="min-height:28px;padding:2px 10px;font-size:12px">${t}</button>`).join('')}
             </div>
           </div>
-          <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(185px,1fr));gap:10px">
-            ${ownedCards.map(c => {
-              const inDeck = SAVE.deck.includes(c.id);
-              const footer = `<button type="button" class="btn" data-tcg-deck="${c.id}" style="min-height:30px;padding:4px 8px;font-size:11.5px;background:${inDeck ? 'rgba(0,0,0,.58)' : 'rgba(255,255,255,.22)'};color:#fff;border:1px solid rgba(255,255,255,.35)">${inDeck ? '✓ In Deck' : '+ Add to Deck'}</button>`;
-              return cardHTML(c, { count: SAVE.owned[c.id], footer });
-            }).join('')}
+
+          <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(175px,1fr));gap:10px">
+            ${filteredOwned.map(c => {
+              const foot = STATE.deckSubTab === 'decks'
+                ? deckStepper(c)
+                : STATE.deckSubTab === 'binders'
+                  ? binderToggle(c)
+                  : `<div style="display:grid;gap:4px">${deckStepper(c)}${binderToggle(c)}</div>`;
+              return cardHTML(c, { count: SAVE.owned[c.id], footer: foot });
+            }).join('') || '<p class="mut" style="text-align:center;padding:18px;grid-column:1/-1">No owned cards match this filter.</p>'}
           </div>
         </section>`;
     } else {
@@ -1421,14 +1559,14 @@
         </div>
         <div class="row" style="gap:8px;flex-wrap:wrap">
           <button type="button" class="chip" id="tcg-mute" title="${SFX_MUTED ? 'Unmute sound' : 'Mute sound'}">${SFX_MUTED ? '🔇 Muted' : '🔊 Sound'}</button>
-          <span class="chip" style="pointer-events:none">🃏 ${ownedCount}/${CARDS.length}</span>
+          <span class="chip" style="pointer-events:none">🃏 ${ownedCount} Owned</span>
           <span class="chip" style="pointer-events:none">🏆 ${SAVE.wins} Wins</span>
         </div>
       </header>
 
       <div class="project-strip" role="tablist" aria-label="Pocket TCG sections" style="width:fit-content">
         <button type="button" class="chip${STATE.tab === 'packs' ? ' on' : ''}" role="tab" aria-selected="${STATE.tab === 'packs'}" data-tcg-tab="packs">Open Packs</button>
-        <button type="button" class="chip${STATE.tab === 'binder' ? ' on' : ''}" role="tab" aria-selected="${STATE.tab === 'binder'}" data-tcg-tab="binder">Binder <span class="project-count">${ownedCount}</span></button>
+        <button type="button" class="chip${STATE.tab === 'binder' ? ' on' : ''}" role="tab" aria-selected="${STATE.tab === 'binder'}" data-tcg-tab="binder">Deck <span class="project-count">${getActiveDeck().cards.length}/12</span></button>
         <button type="button" class="chip${STATE.tab === 'battle' ? ' on' : ''}" role="tab" aria-selected="${STATE.tab === 'battle'}" data-tcg-tab="battle">Battle</button>
       </div>
 
@@ -1557,11 +1695,102 @@
     root.querySelector('#tcg-go-battle')?.addEventListener('click', () => { STATE.tab = 'battle'; startBattle(); });
 
     root.querySelectorAll('[data-tcg-flt]').forEach(b => b.addEventListener('click', () => { STATE.filterType = b.dataset.tcgFlt; tcgPage(); }));
-    root.querySelectorAll('[data-tcg-deck]').forEach(b => b.addEventListener('click', () => {
-      const id = b.dataset.tcgDeck;
-      const idx = SAVE.deck.indexOf(id);
-      if (idx >= 0) { if (SAVE.deck.length > 6) SAVE.deck.splice(idx, 1); }
-      else { if (SAVE.deck.length >= 12) SAVE.deck.shift(); SAVE.deck.push(id); }
+    root.querySelectorAll('[data-tcg-dsub]').forEach(b => b.addEventListener('click', () => { STATE.deckSubTab = b.dataset.tcgDsub; tcgPage(); }));
+    root.querySelector('#tcg-owned-q')?.addEventListener('input', e => {
+      STATE.ownedQ = e.target.value;
+      tcgPage();
+      const inp = document.getElementById('tcg-owned-q');
+      if (inp) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }
+    });
+    root.querySelectorAll('[data-tcg-deck-sel]').forEach(b => b.addEventListener('click', () => {
+      SAVE.activeDeckId = b.dataset.tcgDeckSel;
+      persist();
+      tcgPage();
+    }));
+    root.querySelector('#tcg-deck-new')?.addEventListener('click', () => {
+      const name = prompt('New Deck name:', 'Deck ' + (SAVE.decks.length + 1));
+      if (!name || !name.trim()) return;
+      const id = 'deck-' + Date.now();
+      SAVE.decks.push({ id, name: name.trim().slice(0, 28), cards: [] });
+      SAVE.activeDeckId = id;
+      persist();
+      tcgPage();
+    });
+    root.querySelector('#tcg-deck-ren')?.addEventListener('click', () => {
+      const d = getActiveDeck();
+      const name = prompt('Rename Deck:', d.name);
+      if (!name || !name.trim()) return;
+      d.name = name.trim().slice(0, 28);
+      persist();
+      tcgPage();
+    });
+    root.querySelector('#tcg-deck-del')?.addEventListener('click', () => {
+      if (SAVE.decks.length <= 1) return;
+      const d = getActiveDeck();
+      if (!confirm('Delete deck "' + d.name + '"?')) return;
+      SAVE.decks = SAVE.decks.filter(x => x.id !== d.id);
+      SAVE.activeDeckId = SAVE.decks[0].id;
+      persist();
+      tcgPage();
+    });
+    root.querySelectorAll('[data-tcg-deck-add]').forEach(b => b.addEventListener('click', () => {
+      const id = b.dataset.tcgDeckAdd;
+      const d = getActiveDeck();
+      const cur = d.cards.filter(x => x === id).length;
+      const maxC = Math.min(4, SAVE.owned[id] || 1);
+      if (d.cards.length < 12 && cur < maxC) {
+        d.cards.push(id);
+        persist();
+        tcgPage();
+      }
+    }));
+    root.querySelectorAll('[data-tcg-deck-sub]').forEach(b => b.addEventListener('click', () => {
+      const id = b.dataset.tcgDeckSub;
+      const d = getActiveDeck();
+      const idx = d.cards.lastIndexOf(id);
+      if (idx >= 0) {
+        d.cards.splice(idx, 1);
+        persist();
+        tcgPage();
+      }
+    }));
+    root.querySelectorAll('[data-tcg-binder-sel]').forEach(b => b.addEventListener('click', () => {
+      SAVE.activeBinderId = b.dataset.tcgBinderSel;
+      persist();
+      tcgPage();
+    }));
+    root.querySelector('#tcg-binder-new')?.addEventListener('click', () => {
+      const name = prompt('New Binder name:', 'Binder ' + (SAVE.binders.length + 1));
+      if (!name || !name.trim()) return;
+      const id = 'binder-' + Date.now();
+      SAVE.binders.push({ id, name: name.trim().slice(0, 28), cards: [] });
+      SAVE.activeBinderId = id;
+      persist();
+      tcgPage();
+    });
+    root.querySelector('#tcg-binder-ren')?.addEventListener('click', () => {
+      const bn = getActiveBinder();
+      const name = prompt('Rename Binder:', bn.name);
+      if (!name || !name.trim()) return;
+      bn.name = name.trim().slice(0, 28);
+      persist();
+      tcgPage();
+    });
+    root.querySelector('#tcg-binder-del')?.addEventListener('click', () => {
+      if (SAVE.binders.length <= 1) return;
+      const bn = getActiveBinder();
+      if (!confirm('Delete binder "' + bn.name + '"?')) return;
+      SAVE.binders = SAVE.binders.filter(x => x.id !== bn.id);
+      SAVE.activeBinderId = SAVE.binders[0].id;
+      persist();
+      tcgPage();
+    });
+    root.querySelectorAll('[data-tcg-binder-tog]').forEach(b => b.addEventListener('click', () => {
+      const id = b.dataset.tcgBinderTog;
+      const bn = getActiveBinder();
+      const idx = bn.cards.indexOf(id);
+      if (idx >= 0) bn.cards.splice(idx, 1);
+      else bn.cards.unshift(id);
       persist();
       tcgPage();
     }));
