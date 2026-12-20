@@ -25412,7 +25412,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=247; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=248; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-18-v4.5';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -33771,6 +33771,14 @@ function settings(){VIEW='settings';RV=null;const g={look:appearance()+fabSettin
         <div class="chips">${[['gemini','Gemini (best)'],['openrouter','OpenRouter']].map(([v,l])=>`<button type="button" class="chip ${mAI===v?'on':''}" aria-pressed="${mAI===v}" data-a="mg-ai-pick" data-v="${v}">${l}</button>`).join('')}</div></div></section>`;
       g.ai=h;h='';
     }
+  if((!GATE||trackerUser())&&!(window.claude&&window.claude.use)){
+      const snaps=AUTO_BAK_LIST;
+      const tod=ntTodayIso();
+      const hasTod=snaps.some(s=>s.ymd===tod);
+      g.account+=`<div class="gap"></div><section class="zone"><div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px"><h3 style="margin:0">Automatic daily backups</h3><button type="button" class="chip" data-a="auto-bak-now" style="min-height:30px;padding:3px 11px;font-size:12px">Back up now</button></div>
+      <p class="mut" style="margin:0 0 8px;font-size:13px">${hasTod?'✓ Backed up today':'Pending today\'s backup'} · <b>${snaps.length}</b> daily snapshot${snaps.length===1?'':'s'} stored on this device · auto-deleted after 30 days.</p>
+      ${snaps.length?`<details><summary class="mut" style="font-size:12.5px;cursor:pointer">View &amp; restore snapshots (${snaps.length})</summary><div style="display:grid;gap:6px;margin-top:8px;max-height:220px;overflow-y:auto">${snaps.map(s=>{const dt=new Date(s.at).toLocaleDateString([],{weekday:'short',day:'numeric',month:'short',year:'numeric'});return `<div class="row" style="justify-content:space-between;align-items:center;gap:8px;padding:7px 10px;border-radius:10px;background:var(--bg);border:1px solid var(--line)"><div style="min-width:0"><b style="font-size:13px">${esc(dt)}</b> <span class="mut" style="font-size:11.5px">(${s.ymd}${s.ymd===tod?' · today':''})</span></div><div class="row" style="gap:6px;flex:none"><button type="button" class="chip" data-a="auto-bak-dl" data-v="${esc(s.ymd)}" style="min-height:28px;padding:2px 9px;font-size:11.5px">Download</button><button type="button" class="btn alt" data-a="auto-bak-rest" data-v="${esc(s.ymd)}" style="min-height:28px;padding:2px 10px;font-size:11.5px">Restore</button></div></div>`}).join('')}</div></details>`:''}
+      ${SETMSG?`<p class="mut" id="setmsg" style="margin:8px 0 0;font-size:12.5px">${esc(SETMSG)}</p>`:''}</section>`;}
   if(!(window.claude&&window.claude.use))g.account+=`<div class="gap"></div><section class="zone privacy-settings"><div><h3>Privacy</h3><p class="mut">How LockInLah handles your data.</p></div><button type="button" class="chip" data-a="privacy-policy" aria-haspopup="dialog">Privacy Policy</button></section>`;
   if(window.claude&&SAMPLE&&!SAMPLE.gemini)g.ai+=`<div class="gap"></div><section class="zone"><h3 style="margin-bottom:6px">AI</h3><p class="mut" style="margin:0">On claude.ai the AI features use Claude, so no key is needed.</p></section>`;
   g.ai+=chatHist; /* the old Quiz tab only held chat history, so it now lives in AI */
@@ -33841,6 +33849,57 @@ function saveFile(fname,data,type='application/json',title='File export'){
 }
 const BKFMT='revision-quiz-backup',BKSKIP=[AKEY,'amlq-est','amlq-usage','amlq-sync-deleted','amlq-sync-project-restore'];
 const backupKey=k=>/^amlq-[\w:.\-]+$/.test(k)&&!k.startsWith('amlq-sync-')&&!BKSKIP.includes(k)&&!k.startsWith(MG_OTHER_DATA_PREFIX);
+let AUTO_BAK_LIST=[];
+const AUTO_BAK_DAYS=30;
+function autoBakDB(){
+  return new Promise((res,rej)=>{
+    const r=indexedDB.open('lockinlah-daily-backups',1);
+    r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains('snaps'))r.result.createObjectStore('snaps',{keyPath:'ymd'})};
+    r.onsuccess=()=>res(r.result);
+    r.onerror=()=>rej(r.error);
+  });
+}
+function buildBackupPayload(){
+  const data={};
+  for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!backupKey(k))continue;if(Object.values(PROVS).some(v=>v.key===k))continue;data[k]=localStorage.getItem(k)}
+  return {format:BKFMT,version:1,made:new Date().toISOString(),owner:SY.user&&!SY.user.isAnonymous?SY.user.uid:null,data};
+}
+async function refreshAutoBakList(){
+  try{
+    const db=await autoBakDB();
+    const all=await new Promise((res,rej)=>{const tx=db.transaction('snaps','readonly');const req=tx.objectStore('snaps').getAll();req.onsuccess=()=>res(req.result||[]);req.onerror=()=>rej(req.error)});
+    AUTO_BAK_LIST=all.map(x=>({ymd:x.ymd,at:x.at})).sort((a,b)=>b.ymd.localeCompare(a.ymd));
+  }catch{AUTO_BAK_LIST=[]}
+}
+async function runDailyAutoBackup(force=false){
+  if(GATE&&!trackerUser())return;
+  try{
+    const db=await autoBakDB();
+    const d=new Date(),ymd=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+    const cutoff=Date.now()-AUTO_BAK_DAYS*864e5;
+    const all=await new Promise((res,rej)=>{const tx=db.transaction('snaps','readonly');const req=tx.objectStore('snaps').getAll();req.onsuccess=()=>res(req.result||[]);req.onerror=()=>rej(req.error)});
+    const hasTod=all.some(x=>x.ymd===ymd);
+    const expired=all.filter(x=>!x.at||x.at<cutoff);
+    if(!hasTod||force||expired.length){
+      const tx=db.transaction('snaps','readwrite'),st=tx.objectStore('snaps');
+      expired.forEach(x=>st.delete(x.ymd));
+      if(!hasTod||force)st.put({ymd,at:Date.now(),payload:buildBackupPayload()});
+      await new Promise((res,rej)=>{tx.oncomplete=res;tx.onerror=()=>rej(tx.error)});
+    }
+    await refreshAutoBakList();
+    if(force&&VIEW==='settings'){SETMSG='Daily backup updated ('+ymd+').';settings()}
+  }catch{}
+}
+async function autoBakAction(ymd,mode){
+  try{
+    const db=await autoBakDB();
+    const rec=await new Promise((res,rej)=>{const tx=db.transaction('snaps','readonly');const req=tx.objectStore('snaps').get(ymd);req.onsuccess=()=>res(req.result);req.onerror=()=>rej(req.error)});
+    if(!rec||!rec.payload)return;
+    if(mode==='dl'){saveFile('lockinlah-backup-'+ymd+'.json',JSON.stringify(rec.payload),'application/json','Backup export');return}
+    if(mode==='rest'&&confirm('Restore your backup from '+ymd+'? Current local data will be replaced.')){restore(rec.payload)}
+  }catch{}
+}
+setTimeout(()=>{void runDailyAutoBackup(false)},5500);
 function backup(){
   if(GATE&&!trackerUser())return;
   const withKey=!!(document.getElementById('bkkey')||{}).checked,data={};
@@ -37807,6 +37866,9 @@ else if(action==='helper-copy-cmd'){navigator.clipboard?.writeText(`"${MUSIC_HEL
   else if(a==='gtest'){const pv=settingsProvider();ls.del(OLLAMA_USE);ls.set(AIKEY,pv);setAI();GMSG='Testing…';settings();gtest()}
   else if(a==='gdel'){const pv=settingsProvider();ls.del(PROVS[pv].key);setAI();GMSG='Key removed.'+(SAMPLE?' Now using '+AINAME+'.':'');refreshAI()}
   else if(a==='backup'){backup()}
+  else if(a==='auto-bak-now'){void runDailyAutoBackup(true)}
+  else if(a==='auto-bak-dl'){void autoBakAction(v,'dl')}
+  else if(a==='auto-bak-rest'){void autoBakAction(v,'rest')}
   else if(a==='install-app')installLockInLah();
   else if(a==='feat'){const k=b.dataset.v;if(!(k in FEAT))return;FEAT[k]=!FEAT[k];ls.set(FEATS,FEAT);ls.set('amlq-settab','features');location.reload()}
   else if(a==='feat-settings'){SETTAB='features';ls.set('amlq-settab','features');settings();window.scrollTo(0,0)}
