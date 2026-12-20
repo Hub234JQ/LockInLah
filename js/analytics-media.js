@@ -40,7 +40,6 @@ window.createMediaAnalytics = ({
     if (!panel) return;
     panel.search?.abort();
     panel.scan?.controller.abort();
-    panel.discovery?.abort();
     panel.webSearch?.abort();
     panel.candidateChecks?.forEach(request => request.abort());
     panel.export?.abort();
@@ -160,6 +159,18 @@ window.createMediaAnalytics = ({
     live: 'adult live action video streaming catalog',
     manga: 'adult manga doujinshi reading catalog'
   };
+  const integratedOrigins = {
+    animated: siteOrigin(AW_HENTAICITY_HOME),
+    live: siteOrigin(AW_EPORNER),
+    manga: siteOrigin(MG_OTHER_KISU)
+  };
+
+  function discoveryRank(candidate, type) {
+    if (candidate.origin === integratedOrigins[type]) return 3;
+    if (candidate.result?.status !== 'ready') return 0;
+    return candidate.result.sample && type !== 'manga' ? 2 : 1;
+  }
+
   const searchKey = uid => 'lil-media-web-search:' + uid;
   const searchKeyValid = key => /^[A-Za-z0-9_-]{16,256}$/.test(key);
   const unprefixedHost = host => host.replace(/^www\./, '');
@@ -221,8 +232,8 @@ window.createMediaAnalytics = ({
       : 'The browser can read the page. In-app catalog and playback are unverified.'};
   }
 
-  async function inspectCandidate(candidate, signal) {
-    const config = awHostedConfig();
+  async function inspectCandidate(candidate, signal, useHosted = true) {
+    const config = useHosted ? awHostedConfig() : null;
     const browserSignal = AbortSignal.any([signal, AbortSignal.timeout(config ? 4000 : 7500)]);
     try { return await checkLink(candidate.url, browserSignal, true); }
     catch {
@@ -266,7 +277,7 @@ window.createMediaAnalytics = ({
       }
       const page = await awReadBrowserPage(response).catch(() => null);
       signal.throwIfAborted();
-      return inspectPage(page, url);
+      return page ? inspectPage(page, url) : {status: 'partial', message: 'The page could not be inspected for compatibility.'};
     }
     await response.body?.cancel();
     return {status: 'ready', message: 'The browser can read this page.'};
@@ -412,14 +423,13 @@ window.createMediaAnalytics = ({
                 <p class="mut ggg-message" id="ggg-key-status" role="status">The key stays in this browser. New web searches use your Serper account.</p>
               </form>
             </details>
-            <form id="ggg-import">
-              <label for="ggg-site-links">Check found sites</label>
-              <textarea id="ggg-site-links" name="links" maxlength="4096" rows="3" placeholder="Paste up to 8 HTTPS links, one per line" required></textarea>
-              <button type="submit" class="btn alt">Check sites</button>
-            </form>
             <p class="mut ggg-message" id="ggg-discovery-status" role="status"></p>
           </section>
-          <ul class="ggg-candidates" id="ggg-candidates" aria-label="Candidate sites"></ul>
+          <ul class="ggg-candidates" id="ggg-candidates" aria-label="Most likely to work"></ul>
+          <details id="ggg-other-sites" hidden>
+            <summary id="ggg-other-sites-label"></summary>
+            <ul class="ggg-candidates" id="ggg-other-candidates" aria-label="Unverified sites"></ul>
+          </details>
         </div>
         <dialog class="tt-link-review ggg-export" id="ggg-export" aria-labelledby="ggg-export-title">
           <header><h3 id="ggg-export-title">Export video</h3></header>
@@ -500,15 +510,20 @@ window.createMediaAnalytics = ({
     }
 
     function renderCandidates() {
-      const list = get('candidates');
+      const list = get('candidates'), unverified = get('other-candidates');
+      const type = state.discoveryType;
+      const ranked = [...state.candidates].sort((a, b) => discoveryRank(b, type) - discoveryRank(a, type));
       list.replaceChildren();
-      for (const candidate of state.candidates) {
+      unverified.replaceChildren();
+      for (const candidate of ranked) {
+        const integrated = candidate.origin === integratedOrigins[type];
         const row = document.createElement('li'), info = document.createElement('div');
         const title = document.createElement('b'), note = document.createElement('p');
         row.className = 'card';
         title.textContent = new URL(candidate.origin).hostname;
         note.className = 'mut';
-        note.textContent = candidate.result?.message || (candidate.checking ? 'Checking website…' : 'Check compatibility before adding this site.');
+        note.textContent = integrated ? 'LockInLah already has an integration for this source.' :
+          candidate.result?.message || 'Compatibility hasn’t been checked yet.';
         if (candidate.title) title.textContent = candidate.title;
         info.append(title);
         if (candidate.title) {
@@ -525,7 +540,7 @@ window.createMediaAnalytics = ({
         row.append(info);
         const listed = state.rows.get(candidate.origin + '/');
         const added = state.imported.includes(candidate.origin);
-        if (!candidate.result || candidate.result.status === 'partial') {
+        if (!integrated && candidate.result?.status !== 'ready') {
           const check = document.createElement('button');
           check.type = 'button'; check.className = 'chip';
           check.textContent = candidate.checking ? 'Checking…' : 'Check compatibility';
@@ -570,8 +585,11 @@ window.createMediaAnalytics = ({
           };
           row.append(check);
         }
-        list.append(row);
+        (discoveryRank(candidate, type) ? list : unverified).append(row);
       }
+      const count = unverified.childElementCount;
+      get('other-sites').hidden = !count;
+      get('other-sites-label').textContent = `Unverified sites (${count})`;
     }
 
     async function checkCandidate(candidate) {
@@ -915,17 +933,17 @@ window.createMediaAnalytics = ({
       const host = state.discoveryHost;
       state.discoveryHost = '';
       get('discovery-status').textContent = '';
+      get('other-sites').open = false;
       state.discoveryType = type;
       state.discoveryQuery = query;
       const key = readSearchKey(state.uid);
       view.webSearch?.abort();
-      view.discovery?.abort();
       view.candidateChecks?.forEach(request => request.abort());
       if (!key) {
-        const suggestions = type === 'animated' ? [AW_HENTAICITY_HOME] : type === 'live' ? [AW_EPORNER] : [MG_OTHER_KISU];
-        const choices = [...new Set([...suggestions.map(siteOrigin), ...state.imported])].filter(origin =>
-          (!host || new URL(origin).hostname === host) && (!query || origin.toLowerCase().includes(query.toLowerCase()) ||
-            suggestions.some(site => siteOrigin(site) === origin)));
+        const integrated = integratedOrigins[type];
+        const choices = [...new Set([integrated, ...state.imported])].filter(origin =>
+          (!host || unprefixedHost(new URL(origin).hostname) === unprefixedHost(host)) &&
+          (!query || origin.includes(query.toLowerCase()) || origin === integrated));
         state.candidates = choices.map(origin => ({origin, url: new URL(origin)}));
         webStatus.textContent = 'Showing suggested and saved sources. Connect Serper to search for new sites across the web here.';
         searchConnection.open = true;
@@ -945,60 +963,36 @@ window.createMediaAnalytics = ({
       try {
         const candidates = await searchWeb(query, type, host, key, signal);
         if (!current()) return;
+        if (!candidates.length) {
+          webStatus.textContent = 'No matching sites found. Try different keywords.';
+          return;
+        }
+        webStatus.textContent = `Checking compatibility for ${candidates.length} sites…`;
+        const checkSignal = AbortSignal.any([request.signal, AbortSignal.timeout(4500)]);
+        // Keep automatic probes browser-only. Individual checks can use the configured hosted connection.
+        let next = 0;
+        const worker = async () => {
+          while (!checkSignal.aborted && next < candidates.length) {
+            const candidate = candidates[next++];
+            if (candidate.origin === integratedOrigins[type]) continue;
+            try {
+              candidate.result = await inspectCandidate(candidate, checkSignal, false);
+            } catch {
+              // Slow pages stay unverified and can be checked individually.
+            }
+          }
+        };
+        await Promise.all(Array.from({length: Math.min(4, candidates.length)}, worker));
+        if (!current()) return;
         state.candidates = candidates;
-        webStatus.textContent = candidates.length
-          ? `${candidates.length} sites found. Check a result for in-app compatibility.`
-          : 'No matching sites found. Try different keywords.';
+        webStatus.textContent = candidates.some(candidate => discoveryRank(candidate, type))
+          ? 'Integrated sources and readable pages appear first. Individual playback is unverified.'
+          : 'No results showed evidence of in-app compatibility. Expand Unverified sites to review them.';
         render();
       } catch (error) {
         if (current()) webStatus.textContent = error.name === 'TimeoutError' ?
           'The web search timed out. Try again.' : error.message || 'Web search failed.';
       }
-    };
-
-    get('import').onsubmit = async event => {
-      event.preventDefault();
-      if (!active()) return;
-      const note = get('discovery-status');
-      const links = new Map();
-      for (const raw of get('site-links').value.split(/\s+/)) {
-        const url = publicURL(raw);
-        if (url && !links.has(url.origin)) links.set(url.origin, url);
-        if (links.size === 8) break;
-      }
-      if (!links.size) { note.textContent = 'Paste at least one public HTTPS website.'; return; }
-      view.discovery?.abort();
-      view.webSearch?.abort();
-      view.candidateChecks?.forEach(request => request.abort());
-      const request = view.discovery = new AbortController();
-      const current = () => active() && view.discovery === request;
-      webStatus.textContent = '';
-      note.textContent = 'Verifying access…';
-      if (!await confirmAccess(request.signal) || !current()) {
-        if (current()) note.textContent = 'Could not verify media access with Firebase.';
-        return;
-      }
-      state.candidates = [...links].map(([origin, url]) => ({origin, url}));
-      note.textContent = 'Checking candidate websites…';
-      render();
-      let next = 0;
-      const worker = async () => {
-        while (current() && next < links.size) {
-          const candidate = state.candidates[next++];
-          const signal = AbortSignal.any([request.signal, AbortSignal.timeout(14000)]);
-          let result;
-          try { result = await inspectCandidate(candidate, signal); }
-          catch { result = {status: 'partial', message: 'The compatibility check timed out.'}; }
-          if (!current()) return;
-          candidate.result = result;
-          render();
-        }
-      };
-      await Promise.all(Array.from({length: Math.min(3, links.size)}, worker));
-      if (!current()) return;
-      view.discovery = null;
-      const count = state.candidates.filter(item => item.result?.status === 'ready').length;
-      note.textContent = count ? `${count} readable. Add the sites you want to keep on this device.` : 'No readable websites found.';
     };
 
     checkForm.onsubmit = event => {

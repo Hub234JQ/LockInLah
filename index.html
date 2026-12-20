@@ -3842,8 +3842,8 @@ body.from-sidebar .backbtn:not([data-rev]){display:none!important}
   .ggg-web-fields{grid-template-columns:minmax(0,1fr) auto}
   .ggg-web-fields select{grid-column:1/-1}
 }
-.ggg-analytics #ggg-discover textarea{width:100%;resize:vertical;font-size:16px}
-.ggg-analytics #ggg-discover #ggg-import button{justify-self:start}
+#ggg-other-sites summary{color:var(--mut);cursor:pointer}
+#ggg-other-sites .ggg-candidates{margin-top:8px}
 .ggg-candidates{display:grid;gap:8px;padding:0;margin:0;list-style:none}
 .ggg-candidates li{padding:12px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .ggg-candidates li p{margin:3px 0 0}
@@ -25689,7 +25689,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=278; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=279; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-21-v4.6';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -41822,7 +41822,7 @@ if(!GATE)enterApp();
 <script src="./js/lang-learn.js?v=2" defer></script>
 <script src="./js/poke-tcg.js?v=8" defer></script>
 <script src="./js/chess-4d.js?v=3" defer></script>
-<script src="./js/analytics-media.js?v=4" defer></script>
+<script src="./js/analytics-media.js?v=5" defer></script>
 <script src="./js/ksing-analyzer.js?v=21" defer></script>
 <script src="./js/video-analyzer.js?v=11" defer></script>
 <script src="./js/daily-quiz.js?v=1" defer></script>
