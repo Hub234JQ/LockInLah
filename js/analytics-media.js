@@ -41,6 +41,8 @@ window.createMediaAnalytics = ({
     panel.search?.abort();
     panel.scan?.controller.abort();
     panel.discovery?.abort();
+    panel.webSearch?.abort();
+    panel.candidateChecks?.forEach(request => request.abort());
     panel.export?.abort();
     panel = null;
   }
@@ -153,10 +155,44 @@ window.createMediaAnalytics = ({
     return url?.origin || '';
   }
 
-  function webSearch(query) {
-    const url = new URL('https://duckduckgo.com/');
-    url.searchParams.set('q', query);
-    return url.href;
+  const discoveryTypes = {
+    animated: 'adult anime animation video streaming catalog',
+    live: 'adult live action video streaming catalog',
+    manga: 'adult manga doujinshi reading catalog'
+  };
+  const searchKey = uid => 'lil-media-web-search:' + uid;
+  const searchKeyValid = key => /^[A-Za-z0-9_-]{16,256}$/.test(key);
+  const unprefixedHost = host => host.replace(/^www\./, '');
+  function readSearchKey(uid) {
+    try {
+      const key = localStorage.getItem(searchKey(uid)) || '';
+      return searchKeyValid(key) ? key : '';
+    } catch { return ''; }
+  }
+
+  async function searchWeb(query, type, host, key, signal) {
+    const scoped = [host ? 'site:' + host : '', query, discoveryTypes[type]].filter(Boolean).join(' ');
+    const response = await fetch('https://google.serper.dev/search', {
+      method: 'POST', credentials: 'omit', referrerPolicy: 'no-referrer', redirect: 'error',
+      cache: 'no-store', signal, headers: {'Content-Type': 'application/json', 'X-API-KEY': key},
+      body: JSON.stringify({q: scoped, num: 10})
+    });
+    if (response.status === 401 || response.status === 403) throw new Error('The search service rejected the connection key.');
+    if (response.status === 429) throw new Error('The search connection has reached its request limit. Try again later.');
+    if (!response.ok) throw new Error('The search service did not respond. Try again shortly.');
+    const {organic} = await response.json();
+    const matches = new Map();
+    for (const item of Array.isArray(organic) ? organic : []) {
+      const url = typeof item?.link === 'string' ? publicURL(item.link) : null;
+      if (!url || matches.has(url.origin) || (host && unprefixedHost(url.hostname) !== unprefixedHost(host))) continue;
+      url.hash = '';
+      matches.set(url.origin, {
+        origin: url.origin, url, title: typeof item.title === 'string' ? item.title.trim().slice(0, 150) : '',
+        snippet: typeof item.snippet === 'string' ? item.snippet.trim().slice(0, 180) : ''
+      });
+      if (matches.size === 10) break;
+    }
+    return [...matches.values()];
   }
 
   const sourcesKey = uid => 'lil-media-discovered-sites:' + uid;
@@ -171,13 +207,46 @@ window.createMediaAnalytics = ({
     return {title: new URL(origin).hostname, source: 'discovered', type: 'site', url: origin + '/'};
   }
 
+  function inspectPage(page, url, hosted = false) {
+    for (const element of page?.querySelectorAll('video[src],video source[src],meta[property="og:video:secure_url"]') || []) {
+      const value = element.getAttribute('src') || element.getAttribute('content');
+      if (!value) continue;
+      let media;
+      try { media = publicURL(new URL(value, url).href); } catch { continue; }
+      if (media?.origin === url.origin && /\.(?:mp4|webm|m3u8)$/i.test(media.pathname))
+        return {status: 'ready', sample: media.href, message: 'Page readable. A direct video link is available to test.'};
+    }
+    return {status: 'ready', message: hosted
+      ? 'The hosted connection can read the page. In-app catalog and playback are unverified.'
+      : 'The browser can read the page. In-app catalog and playback are unverified.'};
+  }
+
+  async function inspectCandidate(candidate, signal) {
+    const config = awHostedConfig();
+    const browserSignal = AbortSignal.any([signal, AbortSignal.timeout(config ? 4000 : 7500)]);
+    try { return await checkLink(candidate.url, browserSignal, true); }
+    catch {
+      signal.throwIfAborted();
+      if (config?.endpoint && config.token) {
+        try {
+          const result = await awHostedRequest(config, '/site-page', {url: candidate.url.href}, signal);
+          const url = typeof result?.url === 'string' ? publicURL(result.url) : null;
+          if (url && awSiteUrl(url.href, candidate.url.href) && typeof result.html === 'string' &&
+              result.html.length <= 2 * 1024 * 1024)
+            return inspectPage(awParsePage(result.html), url, true);
+        } catch {}
+      }
+      return {status: 'partial', message: 'Browser access could not be verified. The site may block cross-origin access or require an integration.'};
+    }
+  }
+
   async function checkLink(url, signal, asSite = false) {
     const embed = !asSite && playableEmbed(url);
     if (embed) return {status: 'partial', message: 'LockInLah recognizes this provider’s player. Open the preview to test playback.', embed: embed.src};
     if (!asSite && /\.(?:mp4|webm|m4v|ogv)$/i.test(url.pathname)) {
       const metadata = await readVideoMetadata(url.href, signal);
       if (!metadata) return {status: 'issue', message: 'The file did not report a video track.'};
-      return {status: 'ready', message: `Video metadata loaded · ${metadata.width} × ${metadata.height}.`, exportable: /\.mp4$/i.test(url.pathname)};
+      return {status: 'ready', message: `Video metadata loaded · ${metadata.width} × ${metadata.height}.`, videoPreview: url.href, exportable: /\.mp4$/i.test(url.pathname)};
     }
     const response = await fetch(url, {credentials: 'omit', referrerPolicy: 'no-referrer', redirect: 'error', signal});
     if (!response.ok) {
@@ -197,14 +266,7 @@ window.createMediaAnalytics = ({
       }
       const page = await awReadBrowserPage(response).catch(() => null);
       signal.throwIfAborted();
-      for (const element of page?.querySelectorAll('video[src],video source[src],meta[property="og:video:secure_url"]') || []) {
-        const value = element.getAttribute('src') || element.getAttribute('content');
-        let media;
-        try { media = publicURL(new URL(value, url).href); } catch { continue; }
-        if (media?.origin === url.origin && /\.(?:mp4|webm|m3u8)$/i.test(media.pathname))
-          return {status: 'ready', sample: media.href, message: 'Website readable. A video link is available to check.'};
-      }
-      return {status: 'ready', message: 'Website readable. Its catalog and video player are unverified.'};
+      return inspectPage(page, url);
     }
     await response.body?.cancel();
     return {status: 'ready', message: 'The browser can read this page.'};
@@ -234,7 +296,7 @@ window.createMediaAnalytics = ({
     const imported = readSites(uid);
     sites.push(...imported.map(siteRow));
     return {
-      uid, imported, candidates: [], mode: 'live', type: 'all', source: 'all', status: 'all',
+      uid, imported, candidates: [], discoveryType: 'animated', discoveryQuery: '', discoveryHost: '', mode: 'live', type: 'all', source: 'all', status: 'all',
       limit: 25, filter: '', query: '', rows: new Map(sites.map(row => [row.url, row])),
       reports: readReports(uid), external: []
     };
@@ -325,13 +387,31 @@ window.createMediaAnalytics = ({
         <div id="ggg-saved" role="tabpanel" hidden></div>
         <div id="ggg-discover" role="tabpanel" hidden>
           <section class="card ggg-filters">
-            <form id="ggg-web-search" action="https://duckduckgo.com/" method="get" target="_blank" rel="noopener noreferrer">
+            <form id="ggg-web-search">
               <label for="ggg-web-query">Find new sites</label>
-              <div class="ggg-input-row">
-                <input id="ggg-web-query" type="search" name="q" aria-label="Search the web for sites" maxlength="180" placeholder="What kind of site are you looking for?" required>
-                <button type="submit" class="btn">Search web ↗</button>
+              <div class="ggg-web-fields">
+                <select name="kind" aria-label="Kind of site">
+                  <option value="animated">Animated videos</option>
+                  <option value="live">Live-action videos</option>
+                  <option value="manga">Manga</option>
+                </select>
+                <input id="ggg-web-query" type="search" name="q" maxlength="150" placeholder="Keywords or a domain…">
+                <button type="submit" class="btn">Search sites</button>
               </div>
+              <p class="mut ggg-message" id="ggg-web-status" role="status"></p>
             </form>
+            <details id="ggg-search-connection">
+              <summary>Web search connection</summary>
+              <form id="ggg-connect-search">
+                <label for="ggg-search-key">Serper API key</label>
+                <div class="ggg-input-row">
+                  <input id="ggg-search-key" type="password" name="key" autocomplete="off" maxlength="256" placeholder="Paste your Serper API key">
+                  <button type="submit" class="btn alt">Save connection</button>
+                </div>
+                <button id="ggg-remove-search-key" type="button" class="chip" hidden>Remove search key</button>
+                <p class="mut ggg-message" id="ggg-key-status" role="status">The key stays in this browser. New web searches use your Serper account.</p>
+              </form>
+            </details>
             <form id="ggg-import">
               <label for="ggg-site-links">Check found sites</label>
               <textarea id="ggg-site-links" name="links" maxlength="4096" rows="3" placeholder="Paste up to 8 HTTPS links, one per line" required></textarea>
@@ -356,6 +436,24 @@ window.createMediaAnalytics = ({
     queryInput.value = state.query;
     limitInput.value = state.limit;
     get('filter').value = state.filter;
+
+    const webForm = get('web-search'), webStatus = get('web-status');
+    webForm.elements.q.value = state.discoveryQuery;
+    webForm.elements.kind.value = state.discoveryType;
+    const searchConnection = get('search-connection');
+    const removeKey = get('remove-search-key');
+    if (readSearchKey(state.uid)) {
+      get('key-status').textContent = 'Web search key saved on this browser.';
+      removeKey.hidden = false;
+    }
+    removeKey.onclick = () => {
+      if (!active()) return;
+      try { localStorage.removeItem(searchKey(state.uid)); }
+      catch { get('key-status').textContent = 'This browser could not remove the search key.'; return; }
+      removeKey.hidden = true;
+      get('key-status').textContent = 'Search key removed.';
+      get('search-key').focus();
+    };
 
     function filtered() {
       const term = state.filter.trim().toLowerCase();
@@ -410,11 +508,31 @@ window.createMediaAnalytics = ({
         row.className = 'card';
         title.textContent = new URL(candidate.origin).hostname;
         note.className = 'mut';
-        note.textContent = candidate.result?.message || 'Checking website…';
-        info.append(title, note);
+        note.textContent = candidate.result?.message || (candidate.checking ? 'Checking website…' : 'Check compatibility before adding this site.');
+        if (candidate.title) title.textContent = candidate.title;
+        info.append(title);
+        if (candidate.title) {
+          const website = document.createElement('p');
+          website.className = 'mut'; website.textContent = new URL(candidate.origin).hostname;
+          info.append(website);
+        }
+        if (candidate.snippet) {
+          const snippet = document.createElement('p');
+          snippet.className = 'mut'; snippet.textContent = candidate.snippet;
+          info.append(snippet);
+        }
+        info.append(note);
         row.append(info);
         const listed = state.rows.get(candidate.origin + '/');
         const added = state.imported.includes(candidate.origin);
+        if (!candidate.result || candidate.result.status === 'partial') {
+          const check = document.createElement('button');
+          check.type = 'button'; check.className = 'chip';
+          check.textContent = candidate.checking ? 'Checking…' : 'Check compatibility';
+          check.disabled = candidate.checking;
+          check.onclick = () => void checkCandidate(candidate);
+          row.append(check);
+        }
         if (candidate.result?.status === 'ready' || listed) {
           const button = document.createElement('button');
           button.type = 'button';
@@ -453,6 +571,26 @@ window.createMediaAnalytics = ({
           row.append(check);
         }
         list.append(row);
+      }
+    }
+
+    async function checkCandidate(candidate) {
+      if (!active() || candidate.checking) return;
+      const request = new AbortController();
+      view.candidateChecks ??= new Set();
+      view.candidateChecks.add(request);
+      candidate.checking = true;
+      renderCandidates();
+      try {
+        if (!await confirmAccess(request.signal) || !active()) return;
+        const result = await inspectCandidate(candidate, AbortSignal.any([request.signal, AbortSignal.timeout(14000)]));
+        if (active() && state.candidates.includes(candidate)) candidate.result = result;
+      } catch {
+        if (!request.signal.aborted && active()) candidate.result = {status: 'partial', message: 'The compatibility check timed out.'};
+      } finally {
+        view.candidateChecks.delete(request);
+        candidate.checking = false;
+        if (active()) renderCandidates();
       }
     }
 
@@ -559,9 +697,16 @@ window.createMediaAnalytics = ({
           actions.append(save);
         }
         if (row.source === 'discovered') {
-          const search = document.createElement('a');
-          search.href = webSearch('site:' + rowURL.hostname + (state.query ? ' ' + state.query : ''));
-          search.target = '_blank'; search.rel = 'noopener noreferrer'; search.textContent = 'Search this site ↗';
+          const search = document.createElement('button');
+          search.type = 'button'; search.className = 'chip'; search.textContent = 'Search this site';
+          search.onclick = () => {
+            if (!active()) return;
+            state.discoveryHost = rowURL.hostname;
+            webForm.elements.q.value = state.query;
+            state.mode = 'discover';
+            render();
+            webForm.requestSubmit();
+          };
           const remove = document.createElement('button');
           remove.type = 'button'; remove.className = 'chip'; remove.textContent = 'Remove';
           remove.onclick = () => {
@@ -573,11 +718,28 @@ window.createMediaAnalytics = ({
           };
           actions.append(search, remove);
         }
-        if (row.result?.embed) {
+        if (row.result?.embed || row.result?.videoPreview) {
           const preview = document.createElement('button'), player = document.createElement('div');
           preview.type = 'button'; preview.className = 'chip'; preview.textContent = 'Preview';
           player.className = 'ggg-preview';
-          preview.onclick = () => { if (active()) openPreview(player, row.result.embed); };
+          preview.onclick = () => {
+            if (!active()) return;
+            if (row.result.embed) {
+              openPreview(player, row.result.embed);
+              return;
+            }
+            if (player.hasChildNodes()) {
+              player.replaceChildren();
+              return;
+            }
+            const video = document.createElement('video');
+            video.controls = true;
+            video.playsInline = true;
+            video.preload = 'metadata';
+            video.setAttribute('aria-label', 'Sample video preview');
+            video.src = row.result.videoPreview;
+            player.append(video);
+          };
           actions.append(preview);
           item.append(player);
         }
@@ -668,13 +830,11 @@ window.createMediaAnalytics = ({
       if (state.source === 'discovered') {
         if (!await confirmAccess(AbortSignal.timeout(8000)) || !active()) return;
         state.query = query;
-        state.external = state.imported.map(origin => {
-          const host = new URL(origin).hostname;
-          return {label: host, href: webSearch('site:' + host + ' ' + query)};
-        });
-        searchStatus.textContent = state.external.length
-          ? 'Choose a saved site to search its indexed pages.' : 'Add sites under Discover sites first.';
+        state.discoveryHost = '';
+        webForm.elements.q.value = query;
+        state.mode = 'discover';
         render();
+        webForm.requestSubmit();
         return;
       }
       if (state.type === 'site') state.type = 'all';
@@ -731,8 +891,69 @@ window.createMediaAnalytics = ({
       render();
     };
 
-    get('web-search').onsubmit = event => {
-      if (!active() || !get('web-query').value.trim()) event.preventDefault();
+    get('connect-search').onsubmit = event => {
+      event.preventDefault();
+      if (!active()) return;
+      const field = event.currentTarget.elements.key, note = get('key-status');
+      const key = field.value.trim();
+      if (!searchKeyValid(key)) { note.textContent = 'Enter a valid Serper API key.'; return; }
+      try { localStorage.setItem(searchKey(state.uid), key); }
+      catch { note.textContent = 'This browser could not save the connection.'; return; }
+      field.value = '';
+      note.textContent = 'Web search key saved on this browser.';
+      removeKey.hidden = false;
+      searchConnection.open = false;
+      webForm.elements.q.focus();
+    };
+
+    webForm.onsubmit = async event => {
+      event.preventDefault();
+      if (!active()) return;
+      const query = webForm.elements.q.value.trim();
+      const type = webForm.elements.kind.value;
+      if (!Object.hasOwn(discoveryTypes, type)) return;
+      const host = state.discoveryHost;
+      state.discoveryHost = '';
+      get('discovery-status').textContent = '';
+      state.discoveryType = type;
+      state.discoveryQuery = query;
+      const key = readSearchKey(state.uid);
+      view.webSearch?.abort();
+      view.discovery?.abort();
+      view.candidateChecks?.forEach(request => request.abort());
+      if (!key) {
+        const suggestions = type === 'animated' ? [AW_HENTAICITY_HOME] : type === 'live' ? [AW_EPORNER] : [MG_OTHER_KISU];
+        const choices = [...new Set([...suggestions.map(siteOrigin), ...state.imported])].filter(origin =>
+          (!host || new URL(origin).hostname === host) && (!query || origin.toLowerCase().includes(query.toLowerCase()) ||
+            suggestions.some(site => siteOrigin(site) === origin)));
+        state.candidates = choices.map(origin => ({origin, url: new URL(origin)}));
+        webStatus.textContent = 'Showing suggested and saved sources. Connect Serper to search for new sites across the web here.';
+        searchConnection.open = true;
+        render();
+        return;
+      }
+      const request = view.webSearch = new AbortController();
+      const signal = AbortSignal.any([request.signal, AbortSignal.timeout(15000)]);
+      const current = () => active() && view.webSearch === request;
+      webStatus.textContent = 'Searching for matching sites…';
+      state.candidates = [];
+      render();
+      if (!await confirmAccess(signal) || !current()) {
+        if (current()) webStatus.textContent = 'Could not verify media access with Firebase.';
+        return;
+      }
+      try {
+        const candidates = await searchWeb(query, type, host, key, signal);
+        if (!current()) return;
+        state.candidates = candidates;
+        webStatus.textContent = candidates.length
+          ? `${candidates.length} sites found. Check a result for in-app compatibility.`
+          : 'No matching sites found. Try different keywords.';
+        render();
+      } catch (error) {
+        if (current()) webStatus.textContent = error.name === 'TimeoutError' ?
+          'The web search timed out. Try again.' : error.message || 'Web search failed.';
+      }
     };
 
     get('import').onsubmit = async event => {
@@ -747,8 +968,11 @@ window.createMediaAnalytics = ({
       }
       if (!links.size) { note.textContent = 'Paste at least one public HTTPS website.'; return; }
       view.discovery?.abort();
+      view.webSearch?.abort();
+      view.candidateChecks?.forEach(request => request.abort());
       const request = view.discovery = new AbortController();
       const current = () => active() && view.discovery === request;
+      webStatus.textContent = '';
       note.textContent = 'Verifying access…';
       if (!await confirmAccess(request.signal) || !current()) {
         if (current()) note.textContent = 'Could not verify media access with Firebase.';
@@ -761,10 +985,10 @@ window.createMediaAnalytics = ({
       const worker = async () => {
         while (current() && next < links.size) {
           const candidate = state.candidates[next++];
-          const signal = AbortSignal.any([request.signal, AbortSignal.timeout(6500)]);
+          const signal = AbortSignal.any([request.signal, AbortSignal.timeout(14000)]);
           let result;
-          try { result = await checkLink(candidate.url, signal, true); }
-          catch { result = {status: 'partial', message: 'Browser access could not be verified. Try the publisher’s HTTPS address.'}; }
+          try { result = await inspectCandidate(candidate, signal); }
+          catch { result = {status: 'partial', message: 'The compatibility check timed out.'}; }
           if (!current()) return;
           candidate.result = result;
           render();
