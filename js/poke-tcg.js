@@ -709,26 +709,51 @@
       if (!allCards.length) throw new Error('No cards found in this set');
       const officialCount = setObj.cardCount?.official || allCards.length;
       const packSize = livePackSize(setId, allCards.length);
-      const lowPool = allCards.filter((_, i) => i < Math.max(8, Math.floor(officialCount * 0.72)));
-      const hitPool = allCards.filter((_, i) => i >= Math.floor(officialCount * 0.65));
+      const numOf = c => parseInt(String(c.localId || '0').replace(/\D+/g, ''), 10) || 0;
+      const isExName = c => /\b(?:ex|gx|v|vmax|vstar)\b|^m\s/i.test(c.name || '');
+
+      // Separate regular cards from real hits so secret rares NEVER leak into common slots
+      const secretPool = allCards.filter(c => numOf(c) > officialCount);
+      const goldPool = secretPool.length >= 4 ? secretPool.slice(-Math.max(2, Math.ceil(secretPool.length * 0.22))) : secretPool;
+      const regularPool = allCards.filter(c => numOf(c) <= officialCount);
+      const exPool = regularPool.filter(isExName);
+      const commonPool = regularPool.filter(c => !isExName(c));
+      const holoPool = commonPool.slice(Math.floor(commonPool.length * 0.55));
+
       const pickedBrief = [];
       const used = new Set();
       const pickUnique = pool => {
-        const src = pool.length ? pool : allCards;
+        const src = pool.length ? pool : (regularPool.length ? regularPool : allCards);
         for (let tries = 0; tries < 25; tries++) {
           const c = src[Math.floor(Math.random() * src.length)];
           if (!used.has(c.id)) { used.add(c.id); return c; }
         }
         return src[Math.floor(Math.random() * src.length)];
       };
-      const hitSlots = packSize <= 5 ? 1 : 2;
-      for (let i = 0; i < packSize - hitSlots; i++) pickedBrief.push(pickUnique(lowPool));
-      for (let i = 0; i < hitSlots; i++) pickedBrief.push(pickUnique(hitPool));
+
+      // Exact real Scarlet & Violet / Modern TCG pack odds:
+      // God Pack 0.05% (1/2000) · Gold 1.85% (1/54) · SIR 3.1% (1/32) · ex 13.5% (1/7) · Normal Holo Rare 81.5%
+      const isGodPack = Math.random() < 0.0005 && secretPool.length >= 3;
+      if (isGodPack) {
+        for (let i = 0; i < packSize; i++) pickedBrief.push(pickUnique(secretPool));
+      } else {
+        for (let i = 0; i < packSize - 1; i++) pickedBrief.push(pickUnique(commonPool));
+        const roll = Math.random();
+        if (roll < 0.0185 && goldPool.length) {
+          pickedBrief.push(pickUnique(goldPool));
+        } else if (roll < 0.0185 + 0.031 && secretPool.length) {
+          pickedBrief.push(pickUnique(secretPool));
+        } else if (roll < 0.0185 + 0.031 + 0.135 && exPool.length) {
+          pickedBrief.push(pickUnique(exPool));
+        } else {
+          pickedBrief.push(pickUnique(holoPool.length ? holoPool : commonPool));
+        }
+      }
 
       // Build cards INSTANTLY from setObj.cards (0ms wait!) and preload images immediately
       const rawPull = pickedBrief.map((d, idx) => {
         const isSecret = parseInt(d.localId, 10) > officialCount;
-        const rar = isSecret ? 'SIR' : (idx >= packSize - hitSlots ? (Math.random() < 0.28 ? 'EX' : 'Holo') : (idx >= packSize - hitSlots - 2 ? 'Rare' : 'Common'));
+        const rar = isSecret ? (goldPool.some(g => g.id === d.id) ? 'Crown' : 'SIR') : (isExName(d) ? 'EX' : (idx === packSize - 1 ? 'Holo' : (idx >= packSize - 3 ? 'Rare' : 'Common')));
         const existing = SAVE.liveCards['live:' + d.id];
         const card = existing || {
           id: 'live:' + d.id,
