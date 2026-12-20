@@ -25512,7 +25512,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=255; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=256; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-18-v4.5';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -40316,11 +40316,10 @@ function ntOpenDetailModal(id){
     </div>
     ${it.desc?`<div class="nt-det-body" style="max-height:42dvh;overflow-y:auto">${ntDetailsHTML(it.desc)}</div>`:'<p class="mut" style="margin:0;font-size:13px;padding:12px;border-radius:10px;border:1px dashed var(--line);text-align:center">No details yet — tap Edit to add notes or links.</p>'}
     <div class="ov-mfoot">
-      <button type="button" class="btn alt" style="color:var(--no);display:inline-flex;align-items:center;gap:6px" data-nd="del">${ic('trash')} Delete</button>
+      <button type="button" class="btn alt nt-ic" style="color:var(--no)" data-nd="del" title="Delete note" aria-label="Delete note">${ic('trash')}</button>
       <div class="ov-mfoot-r">
-        ${FEAT.ai&&SAMPLE?`<button type="button" class="chip" data-nd="ask-ai" title="Send this note to AI chat">✨ Ask AI</button>`:''}
-        <button type="button" class="chip" data-nd="toggle">${it.done?'Mark pending':'✓ Mark done'}</button>
-        <button type="button" class="btn" style="display:inline-flex;align-items:center;gap:6px" data-nd="edit">${ic('pencil')} Edit</button>
+        <button type="button" class="btn alt nt-ic" style="${it.done?'background:var(--okz);border-color:var(--ok);color:var(--ok)':''}" data-nd="toggle" title="${it.done?'Mark pending':'Mark done'}" aria-label="${it.done?'Mark pending':'Mark done'}"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 4.5-5"/></svg></button>
+        <button type="button" class="btn nt-ic" data-nd="edit" title="Edit note" aria-label="Edit note">${ic('pencil')}</button>
       </div>
     </div>
   </div>`;
@@ -40333,8 +40332,7 @@ function ntOpenDetailModal(id){
     if(act==='conn'){bd.remove();SETTAB='connections';ls.set('amlq-settab','connections');settings();window.scrollTo(0,0);return}
     if(act==='del'){bd.remove();ntSave(ntLoad().filter(x=>x.id!==id));notePage();return}
     if(act==='toggle'){bd.remove();ntSave(ntLoad().map(x=>x.id===id?{...x,done:!x.done}:x));notePage();return}
-    if(act==='edit'){bd.remove();ntOpenEditModal(id);return}
-    if(act==='ask-ai'){bd.remove();noteToChat(it)}
+    if(act==='edit'){bd.remove();ntOpenEditModal(id)}
   });
   const onKey=ev=>{if(ev.key==='Escape'){bd.remove();document.removeEventListener('keydown',onKey)}};
   document.addEventListener('keydown',onKey);
@@ -40382,7 +40380,7 @@ function ntOpenEditModal(id,draftTitle=''){
         <textarea id="ne-desc" class="nt-det-ta" maxlength="1500" placeholder="${NT_DETAILS_HINT}">${esc(edDesc)}</textarea>
       </div>
       <div class="ov-mfoot">
-        ${orig?`<button type="button" class="btn alt" style="color:var(--no);display:inline-flex;align-items:center;gap:6px" data-ne="del">${ic('trash')} Delete</button>`:'<span></span>'}
+        ${orig?`<button type="button" class="btn alt nt-ic" style="color:var(--no)" data-ne="del" title="Delete note" aria-label="Delete note">${ic('trash')}</button>`:'<span></span>'}
         <div class="ov-mfoot-r"><button type="button" class="btn alt" data-ne="close">Cancel</button><button type="submit" class="btn">Save</button></div>
       </div>
     </form>`;
@@ -40458,8 +40456,9 @@ function notePage(){
       <small>${showDate&&it.day?`<span class="nt-tag${pc}">${esc(it.day===tod?'Today':fmtShort(it.day))}${!it.done&&it.day<tod?' · tick when done':''}</span>`:''}${it.time?`<span>🔔 ${esc(it.time==='23:59'?'23:59':ntFmtTime12(it.time)||it.time)}</span>`:''}${it.notified&&!it.done?'<span>· Reminded</span>':''}</small>
     </div>
     <div class="nt-acts">
+      <button type="button" class="btn alt nt-ic" style="${it.done?'background:var(--okz);border-color:var(--ok);color:var(--ok)':''}" data-np="toggle" data-v="${esc(it.id)}" title="${it.done?'Mark pending':'Mark done'}" aria-label="${it.done?'Mark pending':'Mark done'}"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 4.5-5"/></svg></button>
       <button type="button" class="btn alt nt-ic" data-np="edit" data-v="${esc(it.id)}" title="Edit note" aria-label="Edit note">${ic('pencil')}</button>
-      <button type="button" class="btn alt nt-ic" data-np="del" data-v="${esc(it.id)}" title="Delete" aria-label="Delete">${ic('trash')}</button>
+      <button type="button" class="btn alt nt-ic" style="color:var(--no)" data-np="del" data-v="${esc(it.id)}" title="Delete" aria-label="Delete">${ic('trash')}</button>
     </div>
   </li>`;
   };
@@ -40576,6 +40575,7 @@ function notePage(){
       notePage();return;
     }
     if(act==='del'){ntSave(ntLoad().filter(x=>x.id!==v));notePage()}
+    if(act==='toggle'){ntSave(ntLoad().map(x=>x.id===v?{...x,done:!x.done,doneAt:!x.done?Date.now():0}:x));notePage()}
     if(act==='ai-sync'){void ntPickAiDir()}
   }));
   app.querySelectorAll('[data-np-chk]').forEach(cb=>cb.addEventListener('change',()=>{
