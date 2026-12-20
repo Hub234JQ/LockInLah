@@ -10250,6 +10250,24 @@ async function kkRequestLyrics(t,title,artist,timeout=18000,signal){
   list.sort((a,b)=>durTier(b)-durTier(a)||
     (preferJapanese?Number(hasJapanese(b))-Number(hasJapanese(a)):0)||distance(a)-distance(b));
   const x=list[0];
+  if(!x||!x.syncedLyrics){
+    try{
+      const lpP=new URLSearchParams({title:tt,artist:primaryAr});
+      if(full>20)lpP.set('duration',String(Math.round(full)));
+      const lpR=await fetch('https://lyricsplus.binimum.org/v2/lyrics/get?'+lpP,{signal:requestSignal(AbortSignal.timeout(5500),deadline),credentials:'omit'});
+      if(lpR.ok){
+        const lpJ=await lpR.json();
+        const lpLines=Array.isArray(lpJ?.lyrics)?lpJ.lyrics.filter(it=>it&&String(it.text||'').trim()):[];
+        if(lpLines.length>=4){
+          const fmtT=ms=>{const sec=Math.max(0,Number(ms)||0)/1000,m=Math.floor(sec/60),s2=(sec%60).toFixed(2).padStart(5,'0');return `[${String(m).padStart(2,'0')}:${s2}]`};
+          const lrcStr=lpLines.map(it=>`${fmtT(it.time)} ${String(it.text).trim()}`).join('\n');
+          const last=lpLines[lpLines.length-1];
+          const lpDur=Math.round(((Number(last.time)||0)+(Number(last.duration)||0))/1000);
+          return kkParseLyrics(lrcStr,lpJ?.metadata?.source||'LyricsPlus',lpDur||full||0);
+        }
+      }
+    }catch{signal?.throwIfAborted()}
+  }
   if(!x)return {none:true};
   const lyrics=kkParseLyrics(x.syncedLyrics||x.plainLyrics,'LRCLIB',x.duration);
   if(full&&t.kind!=='preview'&&(reused.has(x)||!lyrics.dur||Math.abs(lyrics.dur-full)>maxTol)){
@@ -41795,7 +41813,7 @@ if(!GATE)enterApp();
 <script src="./js/poke-tcg.js?v=8" defer></script>
 <script src="./js/chess-4d.js?v=3" defer></script>
 <script src="./js/analytics-media.js?v=6" defer></script>
-<script src="./js/ksing-analyzer.js?v=21" defer></script>
+<script src="./js/ksing-analyzer.js?v=22" defer></script>
 <script src="./js/video-analyzer.js?v=11" defer></script>
 <script src="./js/daily-quiz.js?v=1" defer></script>
 <script src="./js/site-debug.js?v=2" defer></script>

@@ -313,6 +313,35 @@
           }
         }
       }
+      let lrcSource = best ? 'LRCLIB' : '';
+      // 2nd synced-lyrics fallback: LyricsPlus (Apple Music / QQ Music / Deezer / Musixmatch) when LRCLIB misses or only has plain lyrics
+      if (!best || !best.syncedLyrics) {
+        const lpTitles = [cleanTitle];
+        if (ytTitle) {
+          for (const m of ytTitle.matchAll(/[「『]([^」』]{2,50})[」』]/g)) {
+            const qt = m[1].trim().split(/\s*[-–—/|]\s*/)[0].trim();
+            if (qt && !lpTitles.includes(qt)) lpTitles.push(qt);
+          }
+        }
+        for (const lpt of lpTitles) {
+          try {
+            const lpParams = new URLSearchParams({ title: lpt, artist: primaryAr });
+            if (ytDur > 20) lpParams.set('duration', String(Math.round(ytDur)));
+            const lpRes = await fetch('https://lyricsplus.binimum.org/v2/lyrics/get?' + lpParams, { signal: AbortSignal.timeout(5500), credentials: 'omit' });
+            if (lpRes.ok) {
+              const lpJson = await lpRes.json();
+              const lines = Array.isArray(lpJson?.lyrics) ? lpJson.lyrics.filter(x => x && String(x.text || '').trim()) : [];
+              if (lines.length >= 4) {
+                const last = lines[lines.length - 1];
+                const lpDur = Math.round(((Number(last.time) || 0) + (Number(last.duration) || 0)) / 1000);
+                best = { syncedLyrics: '[00:00.00] ok', duration: lpDur || ytDur || 0 };
+                lrcSource = lpJson?.metadata?.source || 'LyricsPlus';
+                break;
+              }
+            }
+          } catch {}
+        }
+      }
       if (best) {
         lrcType = best.syncedLyrics ? 'synced' : 'plain';
         lrcDur = Math.round(Number(best.duration) || 0);
@@ -345,7 +374,8 @@
     let status = 'fail', reason = '';
     if (ytEmbedOk && lrcType === 'synced' && (delta == null || delta <= 22)) {
       status = 'ready';
-      reason = delta != null && delta <= 4 ? `Exact sync (${delta}s diff)` : `Full video + synced (${delta ?? 0}s diff)`;
+      const via = lrcSource && lrcSource !== 'LRCLIB' ? ` · ${lrcSource}` : '';
+      reason = (delta != null && delta <= 4 ? `Exact sync (${delta}s diff)` : `Full video + synced (${delta ?? 0}s diff)`) + via;
     } else if (ytEmbedOk && (lrcType === 'synced' || lrcType === 'plain')) {
       status = 'warn';
       reason = lrcType === 'plain' ? 'Plain lyrics only (no timestamps)' : `Timing drift (${delta}s diff — tap line to snap)`;
