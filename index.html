@@ -5832,7 +5832,7 @@ function makeOpenAI(key,pv='openai'){
       let msg='';if(!r.ok){try{msg=(await r.json()).error.message||''}catch(e){}}
       if(pv==='openrouter'&&/:free$/.test(m)){const h=r.headers.get('x-ratelimit-remaining'),lim=r.headers.get('x-ratelimit-limit');pBump('openrouter',false,h!=null&&(+lim||0)>=OR_FREE_DAY/2?+h:null)}
       if(r.status===429&&pv==='openrouter'&&/per-day|per day|daily/i.test(msg))pBump('openrouter',true);
-      if(r.status===404||(r.status===400&&/model/i.test(msg))||r.status>=500||(FREE&&r.status===429&&m!==list[list.length-1])){last=r;busy=r.status>=500||r.status===429;continue}
+      if(r.status===404||(r.status===400&&(/model|provider|not supported|context/i.test(msg)||(pv==='openrouter'&&m!==list[list.length-1])))||r.status>=500||(FREE&&r.status===429&&m!==list[list.length-1])){last=r;busy=r.status>=500||r.status===429;continue}
       if(!r.ok){const er=new Error('openai '+r.status);er.code=r.status===429?(/quota|billing/i.test(msg)?'error':'rate_limited'):(r.status===401||r.status===403?'bad_key':'error');er.detail=NM+' error '+r.status+(msg?': '+msg.slice(0,160):'');throw er}
       const d=await r.json();useCount(m);
       const t=((d.choices||[])[0]?.message?.content)||'';
@@ -25423,7 +25423,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=252; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=253; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-18-v4.5';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -39492,7 +39492,37 @@ const NT_KEY='amlq-daily-notes',NT_LOG_KEY='amlq-notif-log',NT_TT_LINK_KEY='amlq
 const ntTodayIso=()=>ovIso(new Date());
 const ntTmrIso=()=>{const d=new Date();d.setDate(d.getDate()+1);return ovIso(d)};
 const ntLoad=()=>{const a=ls.get(NT_KEY,[]);return Array.isArray(a)?a:[]};
-const ntSave=a=>{ls.set(NT_KEY,a.slice(0,200));if(typeof ntQueuePushSync==='function')ntQueuePushSync()};
+let NT_AI_DIR=null,NT_AI_DIR_NAME='';
+function ntAiDirDB(){return new Promise((res,rej)=>{const r=indexedDB.open('lockinlah-note-sync-dir',1);r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains('h'))r.result.createObjectStore('h')};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
+async function ntLoadAiDir(){try{const db=await ntAiDirDB();const h=await new Promise((res,rej)=>{const tx=db.transaction('h','readonly');const req=tx.objectStore('h').get('dir');req.onsuccess=()=>res(req.result||null);req.onerror=()=>rej(req.error)});if(h){NT_AI_DIR=h;NT_AI_DIR_NAME=h.name||'docs'}}catch{}}
+async function ntPickAiDir(){
+  if(!window.showDirectoryPicker){alert('Folder auto-sync requires Chrome or Edge on desktop.');return}
+  try{
+    const h=await window.showDirectoryPicker({mode:'readwrite'});
+    NT_AI_DIR=h;NT_AI_DIR_NAME=h.name||'docs';
+    const db=await ntAiDirDB();
+    await new Promise((res,rej)=>{const tx=db.transaction('h','readwrite');tx.objectStore('h').put(h,'dir');tx.oncomplete=res;tx.onerror=()=>rej(tx.error)});
+    await ntWriteAiNotesFile(true);
+    if(VIEW==='note')notePage();
+  }catch{}
+}
+async function ntWriteAiNotesFile(promptPerm=false){
+  if(!NT_AI_DIR)return false;
+  try{
+    let perm=await NT_AI_DIR.queryPermission({mode:'readwrite'});
+    if(perm!=='granted'&&promptPerm)perm=await NT_AI_DIR.requestPermission({mode:'readwrite'});
+    if(perm!=='granted')return false;
+    const list=ntLoad();
+    const pend=list.filter(x=>!x.done),done=list.filter(x=>x.done);
+    const fmt=n=>`### ${n.text}${n.day?` (${n.day}${n.time?' '+n.time:''})`:''}\n${n.desc?n.desc.trim()+'\n':''}`;
+    const md=`# LockInLah My Notes\n_Auto-synced from LockInLah · Updated ${new Date().toLocaleString()}_\n\n## Pending (${pend.length})\n\n${pend.length?pend.map(fmt).join('\n'):'_No pending notes._\n'}\n## Completed (${done.length})\n\n${done.length?done.map(fmt).join('\n'):'_No completed notes._\n'}`;
+    const fh=await NT_AI_DIR.getFileHandle('MY_NOTES.md',{create:true});
+    const w=await fh.createWritable();await w.write(md);await w.close();
+    return true;
+  }catch{return false}
+}
+void ntLoadAiDir();
+const ntSave=a=>{ls.set(NT_KEY,a.slice(0,200));if(typeof ntQueuePushSync==='function')ntQueuePushSync();void ntWriteAiNotesFile(false)};
 const ntLogLoad=()=>{const a=ls.get(NT_LOG_KEY,[]);return Array.isArray(a)?a:[]};
 const ntLinkTT=()=>true;
 function ntTimetableForDay(iso){
@@ -40348,6 +40378,7 @@ function notePage(){
         <button type="button" class="${!NT_PAGE.showHistory?'on':''}" data-np="tab-cur">Current</button>
         <button type="button" class="${NT_PAGE.showHistory?'on':''}" data-np="tab-hist">History (${historyList.length})</button>
       </div>
+      ${window.showDirectoryPicker?`<button type="button" class="chip" data-np="ai-sync" title="Auto-sync notes to LockInLah/docs/MY_NOTES.md so Claude Code, Codex &amp; Antigravity can read them automatically" style="min-height:34px;padding:4px 10px;font-size:12px;white-space:nowrap">${NT_AI_DIR_NAME?`✓ ${esc(NT_AI_DIR_NAME)}/MY_NOTES.md`:'Sync MY_NOTES.md'}</button>`:''}
       ${ntBellBtnHTML()}
     </div>
   </div>
@@ -40454,6 +40485,7 @@ function notePage(){
       notePage();return;
     }
     if(act==='del'){ntSave(ntLoad().filter(x=>x.id!==v));notePage()}
+    if(act==='ai-sync'){void ntPickAiDir()}
   }));
   app.querySelectorAll('[data-np-chk]').forEach(cb=>cb.addEventListener('change',()=>{
     ntSave(ntLoad().map(x=>x.id===cb.dataset.npChk?{...x,done:cb.checked,doneAt:cb.checked?Date.now():0}:x));
