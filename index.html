@@ -25616,7 +25616,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=272; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=273; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-21-v4.6';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -33959,31 +33959,36 @@ function connectionsSettingsHTML(){
   const pushUrl=typeof ntPushUrl==='function'?ntPushUrl():'';
   const mgOnline=String(ls.get(MG_PROXY_KEY,MG_DEFAULT_PROXY)||'').trim();
   const mgPriv=typeof mgOtherOwner==='function'&&mgOtherOwner()&&typeof mgOtherConfig==='function'?mgOtherConfig():null;
-  const row=(title,usedBy,desc,url,extra='')=>{
+  const hostOf=u=>{try{return new URL(u).host}catch{return String(u||'Not configured')}};
+  const card=(icon,title,usedBy,desc,url,extra='')=>{
     const ok=!!url;
-    return `<div style="padding:13px 14px;border-radius:12px;border:1px solid var(--line);background:var(--bg);display:grid;gap:8px">
-      <div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-        <div>
-          <b style="font-size:14.5px">${title}</b>
-          <span class="mut" style="font-size:12px;display:block;margin-top:2px">Used by: <b>${usedBy}</b> · ${desc}</span>
+    const isUrl=/^https?:\/\//i.test(url||'');
+    return `<div class="feat-card" style="display:flex;flex-direction:column;justify-content:space-between;gap:10px">
+      <div style="display:grid;gap:6px;min-width:0">
+        <div class="row" style="justify-content:space-between;align-items:center;gap:6px;flex-wrap:nowrap">
+          <div class="feat-hd" style="min-width:0;margin:0">${ic(icon)}<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${title}</span></div>
+          <span style="width:8px;height:8px;border-radius:50%;flex:none;background:${ok?'var(--ok)':'var(--mut)'}" title="${ok?'Connected':'Not configured'}"></span>
         </div>
-        <span class="tag" style="background:${ok?'var(--okz)':'var(--zone)'};color:${ok?'var(--ok)':'var(--mut)'}">${ok?'Connected':'Not configured'}</span>
+        <p class="mut" style="margin:0;font-size:12px;line-height:1.4"><b>${usedBy}</b> — ${desc}</p>
+        <div class="mut" style="font-size:11px;font-family:monospace;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;opacity:.78" title="${esc(url||'Not configured')}">${esc(hostOf(url))}</div>
       </div>
-      <div class="row" style="gap:8px;align-items:center;flex-wrap:wrap">
-        <input type="text" readonly disabled value="${esc(url||'Not set')}" aria-label="${esc(title)} address" style="flex:1 1 220px;min-height:36px;padding:6px 10px;border-radius:9px;border:1px solid var(--line);background:var(--card);color:var(--mut);font-size:12.5px;cursor:not-allowed;opacity:.88">
+      <div class="feat-act" style="display:flex;gap:6px;align-items:center">
+        <button type="button" class="chip${isUrl?' on':''}" data-a="conn-copy" data-v="${esc(url||'')}" style="flex:1;justify-content:center;min-height:34px"${isUrl?'':' disabled'}>${isUrl?'Copy URL':'Not set'}</button>
         ${extra}
       </div>
     </div>`;
   };
   return `<div class="gap"></div><section class="zone" style="display:grid;gap:12px">
     <div>
-      <h3 style="margin:0 0 4px">Connected Services &amp; Relays</h3>
-      <p class="mut" style="margin:0;font-size:13px">All background servers, relays, and Cloudflare Workers in one place. Addresses are locked so they cannot be edited by mistake.</p>
+      <h3 style="margin:0 0 2px">Connected Services &amp; Relays</h3>
+      <p class="mut" style="margin:0;font-size:12.5px">Background servers and Cloudflare Workers powering LockInLah. Locked to prevent accidental edits — click Copy URL anytime.</p>
     </div>
-    ${row('Phone Mic Audio Relay','K Sing (Phone Mic)','Streams audio from your phone mic to your laptop.',kmUrl)}
-    ${row('Background Push Worker','Alerts, Reminders & Friend Nudges','Delivers notifications even when the app is closed.',pushUrl,'<button type="button" class="chip" data-a="conn-push-sync" style="min-height:34px;padding:4px 12px;font-size:12px">Sync Push</button>')}
-    ${row('Manga Online Sources Worker','Manga (Browse & Read)','Loads chapters from WeebCentral, MangaDex, and MangaPill.',mgOnline)}
-    ${mgPriv?row('Private Manga Catalog Worker','Manga (Private Catalog)','Connects your synced private reading catalogs.',mgPriv.endpoint||(mgPriv.gallery?'Connected (gallery)':'')):''}
+    <div class="feat-grid">
+      ${card('mic','Phone Mic Relay','K Sing (Phone Mic)','Streams audio from your phone mic to your laptop.',kmUrl)}
+      ${card('bell','Push Worker','Alerts &amp; Nudges','Delivers reminders even when the app is closed.',pushUrl,'<button type="button" class="chip" data-a="conn-push-sync" title="Sync push reminders" aria-label="Sync push reminders" style="min-height:34px;padding:4px 10px;flex:none">'+ic('refresh')+'</button>')}
+      ${card('book','Manga &amp; Media Worker','Manga, K-Sing &amp; Video','Loads online manga chapters, YouTube lookups &amp; scans.',mgOnline)}
+      ${mgPriv?card('lock','Private Catalog Worker','Manga (Private)','Connects your synced private reading catalogs.',mgPriv.endpoint||(mgPriv.gallery?'Connected (gallery)':'')):''}
+    </div>
   </section>`;
 }
 function settings(){VIEW='settings';RV=null;const g={look:appearance()+fabSettingsHTML(),study:'',features:featuresSettings(),ai:'',connections:connectionsSettingsHTML(),account:''};let h=`<div class="gap"></div><section class="zone"><div class="set-row"><div><h3>💬 Chat history</h3><p class="mut">Auto-delete Revi chat messages after a while.</p></div>
@@ -38262,6 +38267,7 @@ else if(action==='helper-copy-cmd'){navigator.clipboard?.writeText(`"${MUSIC_HEL
   else if(a==='feat-settings'){SETTAB='features';ls.set('amlq-settab','features');settings();window.scrollTo(0,0)}
   else if(a==='ai-settings'){SETTAB='ai';ls.set('amlq-settab','ai');settings();window.scrollTo(0,0)}
   else if(a==='conn-settings'){SETTAB='connections';ls.set('amlq-settab','connections');settings();window.scrollTo(0,0)}
+  else if(a==='conn-copy'){const u=b.dataset.v||'';if(u){navigator.clipboard?.writeText(u).catch(()=>{});const prev=b.textContent;b.textContent='Copied ✓';setTimeout(()=>{if(b.isConnected)b.textContent=prev},1500)}}
   else if(a==='conn-push-sync'){if(typeof ntSyncBackgroundPush==='function'){ntSyncBackgroundPush(true).then(r=>fileResult('Background Push',r?.ok?`Connected! Synced ${r.count} reminder${r.count===1?'':'s'}.`:'Could not sync push right now.'))}}
   else if(a==='privacy-policy')openPrivacyPolicy();
   else if(a==='media-recheck'){b.disabled=true;b.textContent='Checking…';adminCheck().then(()=>{const v=VIEW;if(v==='anime-watch')animeWatchPage();else if(v==='manga')mangaPage()})}
