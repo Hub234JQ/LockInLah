@@ -638,6 +638,21 @@
     if (/^(base|neo|gym|ecard|ex\d|dp|pl|hgss|bw|xy|sm)/.test(id)) return 'classic';
     return 'other';
   }
+  const SET_MASCOT_DEX = {
+    me06: 384, '30th': 25, '30th-c': 6, me05: 94, me04: 282, me03: 718, 'me02.5': 448, me02: 6, me01: 150,
+    b2a: 1007, b2: 1008, b1a: 643, b1: 644, a3: 791, a2b: 25, a2a: 493, a2: 483, a1a: 151, a1: 6,
+    sv10w: 643, sv10b: 644, sv10: 150, sv09: 35, 'sv08.5': 197, sv08: 25, sv07: 1024, sv06: 658,
+    sv05: 1009, 'sv04.5': 6, sv04: 1006, 'sv03.5': 151, sv03: 6, sv02: 1002, sv01: 1007,
+    cel25: 25, cel25c: 6, swsh12pt5: 448, swsh7: 384, base1: 6, base2: 143, base3: 149
+  };
+  const FALLBACK_MASCOTS = [6, 25, 94, 130, 149, 150, 151, 197, 249, 250, 282, 384, 445, 448, 483, 493, 643, 644, 658, 700, 718, 778, 887, 1007, 1008];
+  function setMascotDex(setId) {
+    const id = String(setId || '').toLowerCase();
+    if (SET_MASCOT_DEX[id]) return SET_MASCOT_DEX[id];
+    let h = 0;
+    for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0;
+    return FALLBACK_MASCOTS[h % FALLBACK_MASCOTS.length];
+  }
   function packEmblemHTML(name, code, big = false) {
     return `<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:6px 10px;border-radius:10px;background:rgba(0,0,0,.32);border:1px solid rgba(255,255,255,.22);max-width:92%;text-align:center">
       <span style="font-size:${big ? '18px' : '13px'};font-weight:900;letter-spacing:.04em;text-transform:uppercase;line-height:1.15;background:linear-gradient(180deg,#fff,#fde68a);-webkit-background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 2px 4px rgba(0,0,0,.6))">${esc(name)}</span>
@@ -1440,7 +1455,7 @@
               <div class="ptcg-pack-cap" id="tcg-cap">✂ SLIDE ACROSS TO RIP</div>
               <div class="ptcg-slice-bar" id="tcg-slice"></div>
               ${pk.era === 'live'
-                ? (pk.liveLogo ? `<img src="${pk.liveLogo}" alt="${esc(pk.name)}" style="max-height:76px;max-width:86%;object-fit:contain;filter:drop-shadow(0 6px 12px rgba(0,0,0,.6));pointer-events:none" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"><div style="display:none;width:100%;justify-content:center">${packEmblemHTML(pk.name, pk.code, true)}</div>` : packEmblemHTML(pk.name, pk.code, true)) + (pk.liveSym ? `<img src="${pk.liveSym}" alt="" style="height:36px;object-fit:contain;margin-top:8px;opacity:.9;pointer-events:none" onerror="this.style.display='none'">` : '')
+                ? (pk.liveLogo ? `<img src="${pk.liveLogo}" alt="${esc(pk.name)}" style="max-height:54px;max-width:86%;object-fit:contain;filter:drop-shadow(0 4px 8px rgba(0,0,0,.6));pointer-events:none" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"><div style="display:none;width:100%;justify-content:center">${packEmblemHTML(pk.name, pk.code, true)}</div>` : packEmblemHTML(pk.name, pk.code, true)) + `<img src="${ART_URL(setMascotDex(liveId))}" alt="" style="height:126px;object-fit:contain;filter:drop-shadow(0 12px 18px rgba(0,0,0,.55));pointer-events:none">`
                 : `<img src="https://images.pokemontcg.io/${pk.logo}/logo.png" alt="${esc(pk.name)}" style="max-height:54px;max-width:86%;object-fit:contain;filter:drop-shadow(0 4px 8px rgba(0,0,0,.6));pointer-events:none" onerror="this.style.display='none'">
               <img src="${ART_URL(pk.dex)}" alt="${esc(pk.name)}" style="height:132px;object-fit:contain;filter:drop-shadow(0 12px 18px rgba(0,0,0,.55));pointer-events:none">`}
               <div style="text-align:center">
@@ -1550,9 +1565,10 @@
                         <span>${esc(st.id.toUpperCase())}</span>
                         <span>${st.cardCount?.total || '?'} cards</span>
                       </div>
-                      <div style="height:64px;display:flex;align-items:center;justify-content:center;width:100%">
-                        ${st.logo ? `<img src="${esc(st.logo)}.webp" alt="${esc(st.name)}" loading="lazy" style="max-height:56px;max-width:90%;object-fit:contain;filter:drop-shadow(0 3px 6px rgba(0,0,0,.6))" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"><div style="display:none;width:100%;justify-content:center">${packEmblemHTML(st.name, st.id)}</div>` : packEmblemHTML(st.name, st.id)}
+                      <div style="height:40px;display:flex;align-items:center;justify-content:center;width:100%">
+                        ${st.logo ? `<img src="${esc(st.logo)}.webp" alt="${esc(st.name)}" loading="lazy" style="max-height:38px;max-width:88%;object-fit:contain;filter:drop-shadow(0 3px 6px rgba(0,0,0,.6))" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"><div style="display:none;width:100%;justify-content:center">${packEmblemHTML(st.name, st.id)}</div>` : packEmblemHTML(st.name, st.id)}
                       </div>
+                      <img src="${ART_URL(setMascotDex(st.id))}" alt="" loading="lazy" style="height:84px;object-fit:contain;filter:drop-shadow(0 8px 14px rgba(0,0,0,.55));pointer-events:none">
                       <div style="font-size:13.5px;font-weight:800;line-height:1.2;text-align:center">${esc(st.name)}</div>
                       <span style="padding:4px 12px;border-radius:999px;background:rgba(0,0,0,.44);font-size:11px;font-weight:800">Open (${pCnt} Cards)</span>
                     </button>`;
