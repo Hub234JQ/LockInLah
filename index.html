@@ -25512,7 +25512,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=253; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=255; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-18-v4.5';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -33882,6 +33882,7 @@ function settings(){VIEW='settings';RV=null;const g={look:appearance()+fabSettin
   if(!(window.claude&&window.claude.use))g.account+=`<div class="gap"></div><section class="zone privacy-settings"><div><h3>Privacy</h3><p class="mut">How LockInLah handles your data.</p></div><button type="button" class="chip" data-a="privacy-policy" aria-haspopup="dialog">Privacy Policy</button></section>`;
   if(window.claude&&SAMPLE&&!SAMPLE.gemini)g.ai+=`<div class="gap"></div><section class="zone"><h3 style="margin-bottom:6px">AI</h3><p class="mut" style="margin:0">On claude.ai the AI features use Claude, so no key is needed.</p></section>`;
   g.ai+=chatHist; /* the old Quiz tab only held chat history, so it now lives in AI */
+  if(window.showDirectoryPicker)g.ai+=`<div class="gap"></div><section class="zone"><div class="set-row"><div><h3>📝 Sync Notes to MY_NOTES.md</h3><p class="mut">Auto-save your LockInLah Notes to a local folder (e.g. <code>LockInLah/docs</code>) so Codex, Claude Code &amp; Antigravity can read them without screenshots.</p></div><button type="button" class="chip${NT_AI_DIR_NAME?' on':''}" data-a="nt-ai-sync">${NT_AI_DIR_NAME?`✓ ${esc(NT_AI_DIR_NAME)}/MY_NOTES.md`:'Choose folder'}</button></div></section>`;
   if(!FEAT.ai)g.ai='';
   const tabs=[['look','Look','palette'],['features','Features','zap'],['ai','AI','bot'],['connections','Connections','link'],['account','Account','user']].filter(([k])=>g[k]);
   if(SETTAB==='notifications')SETTAB='features';
@@ -37969,6 +37970,7 @@ else if(action==='helper-copy-cmd'){navigator.clipboard?.writeText(`"${MUSIC_HEL
   else if(a==='auto-bak-now'){void runDailyAutoBackup(true)}
   else if(a==='auto-bak-dl'){void autoBakAction(v,'dl')}
   else if(a==='auto-bak-rest'){void autoBakAction(v,'rest')}
+  else if(a==='nt-ai-sync'){void ntPickAiDir()}
   else if(a==='install-app')installLockInLah();
   else if(a==='feat'){const k=b.dataset.v;if(!(k in FEAT))return;FEAT[k]=!FEAT[k];ls.set(FEATS,FEAT);ls.set('amlq-settab','features');location.reload()}
   else if(a==='feat-settings'){SETTAB='features';ls.set('amlq-settab','features');settings();window.scrollTo(0,0)}
@@ -39592,7 +39594,8 @@ async function ntPickAiDir(){
     const db=await ntAiDirDB();
     await new Promise((res,rej)=>{const tx=db.transaction('h','readwrite');tx.objectStore('h').put(h,'dir');tx.oncomplete=res;tx.onerror=()=>rej(tx.error)});
     await ntWriteAiNotesFile(true);
-    if(VIEW==='note')notePage();
+    if(VIEW==='settings')settings();
+    else if(VIEW==='note')notePage();
   }catch{}
 }
 async function ntWriteAiNotesFile(promptPerm=false){
@@ -40467,7 +40470,6 @@ function notePage(){
         <button type="button" class="${!NT_PAGE.showHistory?'on':''}" data-np="tab-cur">Current</button>
         <button type="button" class="${NT_PAGE.showHistory?'on':''}" data-np="tab-hist">History (${historyList.length})</button>
       </div>
-      ${window.showDirectoryPicker?`<button type="button" class="chip" data-np="ai-sync" title="Auto-sync notes to LockInLah/docs/MY_NOTES.md so Claude Code, Codex &amp; Antigravity can read them automatically" style="min-height:34px;padding:4px 10px;font-size:12px;white-space:nowrap">${NT_AI_DIR_NAME?`✓ ${esc(NT_AI_DIR_NAME)}/MY_NOTES.md`:'Sync MY_NOTES.md'}</button>`:''}
       ${ntBellBtnHTML()}
     </div>
   </div>
