@@ -1093,9 +1093,9 @@
     // Draw 1
     if (B.ai.deck.length) B.ai.hand.push(B.ai.deck.shift());
     // Play a Basic to bench if space
-    if ((oppSide?.bench || []).length < 3) {
+    if (B.ai.bench.length < 3) {
       const bi = B.ai.hand.findIndex(c => c.type !== 'Trainer' && c.stage === 'Basic');
-      if (bi >= 0) (oppSide?.bench || []).push(mkUnit(B.ai.hand.splice(bi, 1)[0]));
+      if (bi >= 0) B.ai.bench.push(mkUnit(B.ai.hand.splice(bi, 1)[0]));
     }
     // Evolve active if possible
     const evoIdx = B.ai.hand.findIndex(c => c.from && B.ai.active && c.from === B.ai.active.card.name);
@@ -1126,7 +1126,7 @@
       B.energyLeft = 1;
       B.supporterUsed = false;
       B.psyUsed = false;
-      if (B.p.deck.length) (mySide?.hand || []).push(B.p.deck.shift());
+      if (B.p.deck.length) B.p.hand.push(B.p.deck.shift());
     }
     window.tcgPage();
     setTimeout(() => { if (STATE.battle === B) { B.hitTarget = null; B.attacker = null; B.lastDmg = 0; } }, 1050);
@@ -1134,38 +1134,41 @@
 
   function playHandCard(idx) {
     const B = STATE.battle;
-    if (!B || B.winner || B.turn !== 'player') return;
-    const c = (mySide?.hand || [])[idx];
+    if (!B || B.winner || !tcgIsMyTurn(B)) return;
+    const mySide = tcgMyBattleSide(B), oppSide = tcgOppBattleSide(B);
+    if (!mySide) return;
+    const c = (mySide.hand || [])[idx];
     if (!c) return;
     if (c.type === 'Trainer') {
       if (c.stage === 'Supporter') {
         if (B.supporterUsed) { B.log = 'Only 1 Supporter Trainer allowed per turn.'; tcgPage(); return; }
-        if (B.ai.active?.card.name === 'Gengar ex') { B.log = 'Gengar ex Shadowy Spellbind blocks Supporters!'; tcgPage(); return; }
+        if (oppSide?.active?.card.name === 'Gengar ex') { B.log = 'Gengar ex Shadowy Spellbind blocks Supporters!'; tcgPage(); return; }
         B.supporterUsed = true;
       }
       (mySide?.hand || []).splice(idx, 1);
       if (c.trFx === 'draw2') {
-        for (let i = 0; i < 2; i++) if (B.p.deck.length) (mySide?.hand || []).push(B.p.deck.shift());
+        for (let i = 0; i < 2; i++) if (mySide.deck.length) (mySide?.hand || []).push(mySide.deck.shift());
         B.log = "Professor's Research: Drew 2 cards!";
-      } else if (c.trFx === 'heal30' && B.p.active) {
-        B.p.active.hp = Math.min(B.p.active.card.hp, B.p.active.hp + 30);
-        B.log = `Potion healed ${B.p.active.card.name} for +30 HP!`;
+      } else if (c.trFx === 'heal30' && mySide.active) {
+        mySide.active.hp = Math.min(mySide.active.card.hp, mySide.active.hp + 30);
+        B.log = `Potion healed ${mySide.active.card.name} for +30 HP!`;
       } else if (c.trFx === 'pokeball') {
-        const bi = B.p.deck.findIndex(x => x.type !== 'Trainer' && x.stage === 'Basic');
-        if (bi >= 0) { const found = B.p.deck.splice(bi, 1)[0]; (mySide?.hand || []).push(found); B.log = `Poké Ball found ${found.name}!`; }
+        const bi = mySide.deck.findIndex(x => x.type !== 'Trainer' && x.stage === 'Basic');
+        if (bi >= 0) { const found = mySide.deck.splice(bi, 1)[0]; (mySide?.hand || []).push(found); B.log = `Poké Ball found ${found.name}!`; }
         else B.log = 'Poké Ball: No Basic cards left in deck.';
       } else if (c.trFx === 'dmg20') {
         B.dmgBonus += 20;
         B.log = 'Giovanni: +20 damage to your attack this turn!';
       } else if (c.trFx === 'sabrina') {
         if ((oppSide?.bench || []).length) {
-          const old = B.ai.active;
-          B.ai.active = (oppSide?.bench || []).shift();
+          const old = oppSide?.active;
+          oppSide.active = (oppSide?.bench || []).shift();
           (oppSide?.bench || []).push(old);
-          B.log = `Sabrina forced opponent to switch to ${B.ai.active.card.name}!`;
+          B.log = `Sabrina forced opponent to switch to ${oppSide?.active.card.name}!`;
         } else B.log = 'Sabrina: Opponent has no Bench to switch.';
       }
       sfx('energy');
+      if (STATE.online) void tcgOnlinePush(false);
       tcgPage();
       return;
     }
@@ -1178,12 +1181,13 @@
       (mySide?.bench || []).push(u);
       B.log = `Played ${c.name} onto your Bench!`;
       sfx('energy');
+      if (STATE.online) void tcgOnlinePush(false);
       tcgPage();
       return;
     }
 
     // Evolution -> Active or matching Bench
-    const targets = [B.p.active, ...(mySide?.bench || [])].filter(u => u && u.card.name === c.from);
+    const targets = [mySide.active, ...(mySide?.bench || [])].filter(u => u && u.card.name === c.from);
     if (!targets.length) {
       B.log = `Need ${c.from} in play to evolve into ${c.name}.`;
       tcgPage();
@@ -1196,6 +1200,7 @@
     tgt.status = '';
     B.log = `Evolved ${c.from} into ${tgt.card.name}!`;
     sfx('evolve');
+    if (STATE.online) void tcgOnlinePush(false);
     tcgPage();
   }
 
@@ -1204,7 +1209,7 @@
     card.addEventListener('pointerdown', e => {
       if (e.button != null && e.button !== 0) return;
       const B = STATE.battle;
-      if (!B || B.winner || B.turn !== 'player') return;
+      if (!B || B.winner || !tcgIsMyTurn(B)) return;
       const idx = Number(card.dataset.tcgHand);
       const startX = e.clientX, startY = e.clientY;
       let ghost = null, dragging = false;
@@ -1279,7 +1284,7 @@
   }
   function tcgIsMyTurn(B) {
     if (!B || B.winner) return false;
-    if (!STATE.online) return myTurn;
+    if (!STATE.online) return B.turn === 'player';
     return STATE.online.status === 'playing' && B.turn === STATE.online.role;
   }
   function tcgSerializeBattle(B) {
@@ -1458,6 +1463,7 @@
           log: newLog
         });
       }
+      if (parsed && parsed.p) STATE.battle = { ...parsed, turn: d.turn || 'p1', winner: d.winner || null, log: d.log || 'Joining match…' };
       STATE.online = { id, role: 'p2', oppName: d.p1Name || 'Host', status: 'playing', unsub: null, err: '', moves: Number(d.moves) || 0 };
       tcgOnlineSubscribe(id, 'p2');
       window.tcgPage();
@@ -1731,9 +1737,9 @@
           </div>
         </section>`;
     } else {
-      if (!STATE.battle && !STATE.online) {
-        startBattle();
-        return;
+      if (!STATE.battle) {
+        if (!STATE.online) { startBattle(); return; }
+        STATE.battle = { turnNum: 1, turn: 'p1', p: null, ai: null, pPrizes: 0, aiPrizes: 0, energyLeft: 1, supporterUsed: false, psyUsed: false, dmgBonus: 0, log: 'Connecting to match…', hitTarget: null, winner: null };
       }
       const on = STATE.online;
       const B = STATE.battle;
@@ -1796,7 +1802,7 @@
 
           <!-- TOP: Opponent Prizes · Opponent Bench · Opponent Deck -->
           <div class="ptcg-side-row">
-            <div class="ptcg-pile"><div class="ptcg-back red">🏆</div><span>Prizes: ${3 - B.pPrizes}</span></div>
+            <div class="ptcg-pile"><div class="ptcg-back red">🏆</div><span>Prizes: ${3 - myPrizes}</span></div>
             <div class="ptcg-bench-strip ai">
               ${[0, 1, 2].map(i => {
                 const u = (oppSide?.bench || [])[i];
@@ -1804,7 +1810,7 @@
                 return `<div class="ptcg-bcard" style="cursor:default"><img src="${scanSrc(u.card)}" alt="${esc(u.card.name)}"><div class="ptcg-bcard-hud"><span>${u.hp}</span><span>⚡${u.energy}</span></div></div>`;
               }).join('')}
             </div>
-            <div class="ptcg-pile"><div class="ptcg-back red">🃏</div><span>Deck: ${B.ai.deck.length}</span></div>
+            <div class="ptcg-pile"><div class="ptcg-back red">🃏</div><span>Deck: ${(oppSide?.deck || []).length}</span></div>
           </div>
 
           <!-- CENTER STADIUM: Opponent Active vs Your Active -->
@@ -1821,18 +1827,18 @@
             <div class="ptcg-active-wrap ptcg-drop">
               ${activeTile(pl, 'player')}
               ${!B.winner ? `<div style="display:grid;gap:6px;min-width:155px">
-                <button type="button" class="btn alt" id="tcg-attach" style="min-height:32px;padding:4px 10px;font-size:12px"${B.energyLeft <= 0 || B.turn !== 'player' ? ' disabled' : ''}>⚡ Attach Energy (${B.energyLeft})</button>
-                ${hasGardevoir ? `<button type="button" class="btn alt" id="tcg-psy" style="min-height:32px;padding:4px 10px;font-size:12px"${B.psyUsed || B.turn !== 'player' ? ' disabled' : ''}>🔮 Psy Shadow (+1⚡)</button>` : ''}
+                <button type="button" class="btn alt" id="tcg-attach" style="min-height:32px;padding:4px 10px;font-size:12px"${B.energyLeft <= 0 || !myTurn ? ' disabled' : ''}>⚡ Attach Energy (${B.energyLeft})</button>
+                ${hasGardevoir ? `<button type="button" class="btn alt" id="tcg-psy" style="min-height:32px;padding:4px 10px;font-size:12px"${B.psyUsed || !myTurn ? ' disabled' : ''}>🔮 Psy Shadow (+1⚡)</button>` : ''}
                 ${pl ? `<button type="button" class="btn" id="tcg-atk-1" style="min-height:32px;padding:4px 10px;font-size:12px"${canM1 ? '' : ' disabled'}>${esc(pl.card.m1.n)} · ${pl.card.m1.d}</button>` : ''}
                 ${pl && pl.card.m2 ? `<button type="button" class="btn" id="tcg-atk-2" style="min-height:32px;padding:4px 10px;font-size:12px"${canM2 ? '' : ' disabled'}>${esc(pl.card.m2.n)} · ${pl.card.m2.d}</button>` : ''}
-                <button type="button" class="btn alt" id="tcg-end-turn" style="min-height:30px;padding:3px 10px;font-size:11.5px"${B.turn !== 'player' ? ' disabled' : ''}>End Turn</button>
+                <button type="button" class="btn alt" id="tcg-end-turn" style="min-height:30px;padding:3px 10px;font-size:11.5px"${!myTurn ? ' disabled' : ''}>End Turn</button>
               </div>` : `<button type="button" class="btn" id="tcg-new-battle">Play Again</button>`}
             </div>
           </div>
 
           <!-- BOTTOM: Your Prizes · Your Bench · Your Deck -->
           <div class="ptcg-side-row">
-            <div class="ptcg-pile"><div class="ptcg-back">🏆</div><span>Prizes: ${3 - B.aiPrizes}</span></div>
+            <div class="ptcg-pile"><div class="ptcg-back">🏆</div><span>Prizes: ${3 - oppPrizes}</span></div>
             <div class="ptcg-bench-strip pl ptcg-drop">
               ${[0, 1, 2].map(i => {
                 const u = (mySide?.bench || [])[i];
@@ -1840,7 +1846,7 @@
                 return `<button type="button" class="ptcg-bcard" data-tcg-bench="${i}" title="Tap to attach energy or retreat into Active"><img src="${scanSrc(u.card)}" alt="${esc(u.card.name)}"><div class="ptcg-bcard-hud"><span>${u.hp}</span><span>⚡${u.energy}</span></div></button>`;
               }).join('')}
             </div>
-            <div class="ptcg-pile"><div class="ptcg-back">🃏</div><span>Deck: ${B.p.deck.length}</span></div>
+            <div class="ptcg-pile"><div class="ptcg-back">🃏</div><span>Deck: ${(mySide?.deck || []).length}</span></div>
           </div>
 
           <!-- YOUR HAND FAN (Real official card scans!) -->
@@ -2115,34 +2121,50 @@
       tcgPage();
     }));
 
-    root.querySelectorAll('#tcg-new-battle').forEach(b => b.addEventListener('click', startBattle));
+    root.querySelectorAll('#tcg-new-battle').forEach(b => b.addEventListener('click', () => { tcgOnlineStop(); startBattle(); }));
+    root.querySelector('#tcg-vs-friend')?.addEventListener('click', () => { void window.tcgOnlineCreate(); });
+    root.querySelector('#tcg-join-room')?.addEventListener('click', () => {
+      const code = prompt('Enter 10-character TCG Battle room code:');
+      if (code && code.trim()) void window.tcgOnlineJoin(code.trim());
+    });
+    root.querySelector('#tcg-copy-room')?.addEventListener('click', async e => {
+      if (!STATE.online?.id) return;
+      const url = location.origin + location.pathname + '?tcg=' + STATE.online.id;
+      try { await navigator.clipboard.writeText(url); e.currentTarget.textContent = '✓ Invite Link Copied!'; }
+      catch { prompt('Copy invite link:', url); }
+    });
+    root.querySelector('#tcg-leave-online')?.addEventListener('click', () => { tcgOnlineStop(); startBattle(); });
     if (STATE.battle && !STATE.battle.winner) {
       const B = STATE.battle;
+      const mySide = tcgMyBattleSide(B);
+      const isP1 = STATE.online ? STATE.online.role === 'p1' : true;
       root.querySelector('#tcg-attach')?.addEventListener('click', () => {
-        if (B.energyLeft <= 0 || B.turn !== 'player' || !B.p.active) return;
-        B.p.active.energy++;
+        if (B.energyLeft <= 0 || !tcgIsMyTurn(B) || !mySide?.active) return;
+        mySide.active.energy++;
         B.energyLeft--;
-        B.log = `Attached ⚡ Energy to ${B.p.active.card.name}.`;
+        B.log = `Attached ⚡ Energy to ${mySide.active.card.name}.`;
         sfx('energy');
+        if (STATE.online) void tcgOnlinePush(false);
         tcgPage();
       });
       root.querySelector('#tcg-psy')?.addEventListener('click', () => {
-        if (B.psyUsed || B.turn !== 'player' || !B.p.active) return;
-        B.p.active.energy++;
+        if (B.psyUsed || !tcgIsMyTurn(B) || !mySide?.active) return;
+        mySide.active.energy++;
         B.psyUsed = true;
-        B.log = `Gardevoir Psy Shadow attached +1 ⚡ to ${B.p.active.card.name}!`;
+        B.log = `Gardevoir Psy Shadow attached +1 ⚡ to ${mySide.active.card.name}!`;
         sfx('energy');
+        if (STATE.online) void tcgOnlinePush(false);
         tcgPage();
       });
       root.querySelector('#tcg-atk-1')?.addEventListener('click', () => {
-        if (B.turn !== 'player' || !B.p.active || B.p.active.energy < B.p.active.card.m1.c) return;
-        executeAttack(true, 1);
-        if (!B.winner) endPlayerTurn(); else tcgPage();
+        if (!tcgIsMyTurn(B) || !mySide?.active || mySide.active.energy < mySide.active.card.m1.c) return;
+        executeAttack(isP1, 1);
+        if (!B.winner) endPlayerTurn(); else { if (STATE.online) void tcgOnlinePush(false); tcgPage(); }
       });
       root.querySelector('#tcg-atk-2')?.addEventListener('click', () => {
-        if (B.turn !== 'player' || !B.p.active || !B.p.active.card.m2 || B.p.active.energy < B.p.active.card.m2.c) return;
-        executeAttack(true, 2);
-        if (!B.winner) endPlayerTurn(); else tcgPage();
+        if (!tcgIsMyTurn(B) || !mySide?.active || !mySide.active.card.m2 || mySide.active.energy < mySide.active.card.m2.c) return;
+        executeAttack(isP1, 2);
+        if (!B.winner) endPlayerTurn(); else { if (STATE.online) void tcgOnlinePush(false); tcgPage(); }
       });
       root.querySelector('#tcg-end-turn')?.addEventListener('click', endPlayerTurn);
       root.querySelectorAll('[data-tcg-hand]').forEach(b => {
@@ -2150,28 +2172,30 @@
         wireHandDrag(b, root);   // drag the card onto the play field to play it (touch + mouse)
       });
       root.querySelectorAll('[data-tcg-bench]').forEach(b => b.addEventListener('click', () => {
-        if (B.turn !== 'player') return;
+        if (!tcgIsMyTurn(B) || !mySide) return;
         const i = Number(b.dataset.tcgBench);
-        const u = (mySide?.bench || [])[i];
+        const u = (mySide.bench || [])[i];
         if (!u) return;
         if (B.energyLeft > 0) {
           u.energy++;
           B.energyLeft--;
           B.log = `Attached ⚡ Energy to benched ${u.card.name}. (Tap again to Retreat Active)`;
           sfx('energy');
+          if (STATE.online) void tcgOnlinePush(false);
           tcgPage();
           return;
         }
-        if (B.p.active && B.p.active.energy >= B.p.active.card.ret) {
-          B.p.active.energy -= B.p.active.card.ret;
-          const old = B.p.active;
-          B.p.active = (mySide?.bench || []).splice(i, 1)[0];
-          (mySide?.bench || []).push(old);
-          B.log = `Retreated ${old.card.name} (cost ${old.card.ret}⚡) → ${B.p.active.card.name} is now Active!`;
+        if (mySide.active && mySide.active.energy >= mySide.active.card.ret) {
+          mySide.active.energy -= mySide.active.card.ret;
+          const old = mySide.active;
+          mySide.active = mySide.bench.splice(i, 1)[0];
+          mySide.bench.push(old);
+          B.log = `Retreated ${old.card.name} (cost ${old.card.ret}⚡) → ${mySide.active.card.name} is now Active!`;
           sfx('energy');
+          if (STATE.online) void tcgOnlinePush(false);
           tcgPage();
-        } else if (B.p.active) {
-          B.log = `Need ${B.p.active.card.ret}⚡ on ${B.p.active.card.name} to Retreat.`;
+        } else if (mySide.active) {
+          B.log = `Need ${mySide.active.card.ret}⚡ on ${mySide.active.card.name} to Retreat.`;
           tcgPage();
         }
       }));
