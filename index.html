@@ -12278,6 +12278,7 @@ app.addEventListener('click',e=>{
   if(a==='rh-diff'){RH.diff=RH_DIFF[v]?v:'normal';RH.result=null;return arcPage()}
   if(a==='rh-sfx'){RH.sfx=!RH.sfx;ls.set('amlq-rh-sfx',RH.sfx);return arcPage()}
   if(a==='rh-off'){RH.offset=v==='reset'?0:Math.max(-150,Math.min(150,RH.offset+Number(v)));ls.set('amlq-rh-off',RH.offset);return arcPage()}
+  if(a==='rh-calibrate')return rhCalibrate();
   if(a==='rh-pick'){const t=RH.results?.[+v];if(t)return rhStart(t);return}
   if(a==='rh-demo')return rhStart({key:'rh-demo',title:'Practice beat',demo:true});
   if(a==='rh-pause')return rhPause(!RH.run?.paused);
@@ -12433,6 +12434,43 @@ function rhLoopBuffer(ctx,abuf,minDur){
   const reps=Math.ceil(minDur/abuf.duration),len=abuf.length,out=ctx.createBuffer(abuf.numberOfChannels,len*reps,abuf.sampleRate),fade=Math.floor(abuf.sampleRate*0.04);
   for(let c=0;c<abuf.numberOfChannels;c++){const src=abuf.getChannelData(c),dst=out.getChannelData(c);for(let r=0;r<reps;r++){dst.set(src,r*len);for(let i=0;i<fade;i++){dst[r*len+i]*=i/fade;dst[r*len+len-1-i]*=i/fade}}}
   return out;
+}
+// Timing calibration: play steady beeps, the user taps with each; the average lateness
+// becomes the audio offset so notes line up with what they hear.
+async function rhCalibrate(){
+  if(RH._cal)return;
+  const ctx=new (window.AudioContext||window.webkitAudioContext)();
+  try{await ctx.resume()}catch{}
+  const bpm=120,spb=60/bpm,lead=ctx.currentTime+0.6,beats=12,t0=performance.now();
+  const beatTimes=[];                 // audible beat moments in performance-clock ms
+  for(let i=0;i<beats;i++){
+    const at=lead+i*spb;
+    const osc=ctx.createOscillator(),g=ctx.createGain();
+    osc.frequency.value=1000;g.gain.setValueAtTime(0,at);g.gain.linearRampToValueAtTime(0.3,at+0.005);g.gain.exponentialRampToValueAtTime(0.001,at+0.08);
+    osc.connect(g).connect(ctx.destination);osc.start(at);osc.stop(at+0.1);
+    // map the audio-context time to the performance clock the taps use
+    const perfAt=t0+(at-ctx.currentTime)*1000+(performance.now()-t0);
+    beatTimes.push(at);
+  }
+  const taps=[];
+  const onTap=e=>{if(e.key&&!['d','f','j','k','D','F','J','K',' '].includes(e.key))return;taps.push(ctx.currentTime)};
+  window.addEventListener('keydown',onTap);
+  document.addEventListener('pointerdown',onTap);
+  RH._cal=true;RH.msg='🎯 Calibrating… tap D (or tap the screen) on every beep.';arcPage();
+  await new Promise(r=>setTimeout(r,(lead-ctx.currentTime+beats*spb+0.4)*1000));
+  window.removeEventListener('keydown',onTap);document.removeEventListener('pointerdown',onTap);
+  RH._cal=false;
+  // For each tap, find the nearest beep; lateness = tap - beep (seconds)
+  const diffs=[];
+  for(const tp of taps){let best=9,bd=9;for(const b of beatTimes){const d=tp-b;if(Math.abs(d)<Math.abs(bd)&&Math.abs(d)<spb*0.6){bd=d;}}if(Math.abs(bd)<spb*0.6)diffs.push(bd)}
+  try{ctx.close()}catch{}
+  if(diffs.length<4){RH.msg='Not enough taps — try Calibrate again and tap on each beep.';return arcPage()}
+  diffs.sort((x,y)=>x-y);const med=diffs[Math.floor(diffs.length/2)];     // median lateness, seconds
+  // You tapped `med` seconds after the beep → notes should come that much earlier.
+  RH.offset=Math.max(-150,Math.min(150,Math.round(med*1000)));
+  ls.set('amlq-rh-off',RH.offset);
+  RH.msg=`✓ Calibrated: notes set ${Math.abs(RH.offset)} ms ${RH.offset>0?'earlier':'later'}.`;
+  arcPage();
 }
 async function rhStart(track,diff=RH.diff){
   rhStop();
@@ -12670,8 +12708,10 @@ function rhHTML(){
     ${RH.msg?`<p class="mut kk-note" role="status">${esc(RH.msg)}</p>`:''}
     ${listHTML}
     <details class="rh-settings"${RH.settingsOpen?' open':''}><summary>Sound and timing</summary>
-      <div class="row"><button type="button" class="chip${RH.sfx?' on':''}" data-arc="rh-sfx" aria-pressed="${RH.sfx}">Tap sound</button>
-      <button type="button" class="chip" data-arc="rh-off" data-v="20">Notes earlier</button><button type="button" class="chip" data-arc="rh-off" data-v="-20">Notes later</button><button type="button" class="chip" data-arc="rh-off" data-v="reset">Reset</button>
+      <p class="mut" style="margin:6px 0;font-size:12.5px">Notes feel off-beat? Tap <b>Calibrate</b> and tap the key with each beep — it finds your device delay and fixes the sync.</p>
+      <div class="row"><button type="button" class="btn" data-arc="rh-calibrate">🎯 Calibrate timing</button>
+      <button type="button" class="chip${RH.sfx?' on':''}" data-arc="rh-sfx" aria-pressed="${RH.sfx}">Tap sound</button></div>
+      <div class="row" style="margin-top:8px"><button type="button" class="chip" data-arc="rh-off" data-v="20">Notes earlier</button><button type="button" class="chip" data-arc="rh-off" data-v="-20">Notes later</button><button type="button" class="chip" data-arc="rh-off" data-v="reset">Reset</button>
       <output class="mut">${RH.offset?Math.abs(RH.offset)+' ms '+(RH.offset>0?'earlier':'later'):'Original timing'}</output></div>
     </details>
   </section>`;
