@@ -243,7 +243,7 @@
       ytErr = 'YouTube check timed out';
     }
 
-    let lrcType = 'none', lrcDur = 0, delta = null, lrcErr = '';
+    let lrcType = 'none', lrcDur = 0, delta = null, lrcErr = '', lrcSource = '';
     // Signed drift (YT duration − LRC duration). delta stays the absolute value used
     // everywhere else; signedDelta only records DIRECTION so the Partial timing-drift
     // hint can say which way to nudge. Positive = video longer than the lyric track
@@ -339,7 +339,7 @@
           }
         }
       }
-      let lrcSource = best ? 'LRCLIB' : '';
+      lrcSource = best ? 'LRCLIB' : '';
       // 2nd synced-lyrics fallback: LyricsPlus (Apple Music / QQ Music / Deezer / Musixmatch) when LRCLIB misses or only has plain lyrics
       if (!best || !best.syncedLyrics) {
         const lpTitles = [cleanTitle];
@@ -925,11 +925,11 @@
 
       <div class="card" style="padding:12px;display:grid;gap:10px">
         <form id="ka-topic-form" class="row" style="gap:8px;align-items:center;flex-wrap:wrap">
-          <input id="ka-q" name="topic" type="search" value="${esc(STATE.q)}" placeholder="Filter list or find online (artist, game, studio, VA)…" style="flex:1 1 220px;min-height:36px;padding:6px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:13px">
-          <button type="submit" class="btn alt" style="min-height:36px;padding:5px 13px;font-size:12.5px;white-space:nowrap"${STATE.loadingNew ? ' disabled' : ''}>${STATE.loadingNew ? 'Searching…' : '+ Find Online'}</button>
+          <input id="ka-q" name="topic" type="search" value="${esc(STATE.q)}" placeholder="Filter list or find online (artist, game, studio, VA)…" style="flex:1 1 220px;height:40px;box-sizing:border-box;padding:6px 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:13px">
+          <button type="submit" class="btn alt" style="height:40px;padding:0 15px;font-size:12.5px;white-space:nowrap"${STATE.loadingNew ? ' disabled' : ''}>${STATE.loadingNew ? 'Searching…' : '+ Find Online'}</button>
         </form>
         <div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-          <div class="chips" style="gap:5px">${[['all', 'All'], ['ready', '✓ Ready'], ['warn', '⚠ Partial'], ['fail', '✕ Issues'], ['unchecked', 'Unchecked']].map(([k, l]) => `<button type="button" class="chip${STATE.statusFlt === k ? ' on' : ''}" data-ka-st="${k}" style="min-height:29px;padding:2px 10px;font-size:12px">${l}</button>`).join('')}</div>
+          <div class="chips" style="gap:6px">${[['all', 'All'], ['ready', '✓ Ready'], ['warn', '⚠ Partial'], ['fail', '✕ Issues'], ['unchecked', 'Unchecked']].map(([k, l]) => `<button type="button" class="chip${STATE.statusFlt === k ? ' on' : ''}" data-ka-st="${k}" style="height:34px;padding:0 13px;font-size:12.5px;border-radius:9px;display:inline-flex;align-items:center">${l}</button>`).join('')}</div>
           <div class="row" style="gap:6px;align-items:center;flex-wrap:wrap">
             <select id="ka-cat-sel" aria-label="Genre" style="height:34px;padding:3px 9px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:12px">${['All', 'Anime/J-Pop', 'English', 'K-Pop'].map(c => `<option value="${c}"${STATE.cat === c ? ' selected' : ''}>${c === 'All' ? 'All Genres' : c}</option>`).join('')}</select>
             <label class="ka-scan-pill" style="display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 10px;border-radius:9px;border:1px solid var(--line);background:var(--bg);font-size:12px;color:var(--mut);box-sizing:border-box;cursor:text" title="Songs to scan">
