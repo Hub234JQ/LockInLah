@@ -12277,7 +12277,7 @@ app.addEventListener('click',e=>{
   if(a==='rh-quick'){RH.q=v||'';return rhSearch()}
   if(a==='rh-diff'){RH.diff=RH_DIFF[v]?v:'normal';RH.result=null;return arcPage()}
   if(a==='rh-sfx'){RH.sfx=!RH.sfx;ls.set('amlq-rh-sfx',RH.sfx);return arcPage()}
-  if(a==='rh-off'){RH.offset=v==='reset'?0:Math.max(-150,Math.min(150,RH.offset+Number(v)));ls.set('amlq-rh-off',RH.offset);return arcPage()}
+  if(a==='rh-off'){RH._userOffset=v!=='reset';RH.offset=v==='reset'?0:Math.max(-150,Math.min(150,RH.offset+Number(v)));ls.set('amlq-rh-off',RH.offset);ls.set('amlq-rh-offset-manual',RH._userOffset);return arcPage()}
   if(a==='rh-calibrate')return rhCalibrate();
   if(a==='rh-pick'){const t=RH.results?.[+v];if(t)return rhStart(t);return}
   if(a==='rh-demo')return rhStart({key:'rh-demo',title:'Practice beat',demo:true});
@@ -12323,7 +12323,7 @@ const RH_DIFF={
   normal:{label:'Normal',minGap:0.22,speed:1.35,dbl:0.04,sub:2,pct:0.55,hold:0.45,win:[0.065,0.125,0.19],miss:7,fail:true},
   hard:{label:'Hard',minGap:0.12,speed:1.05,dbl:0.1,sub:4,pct:0.6,hold:0.4,win:[0.05,0.1,0.16],miss:9,fail:true}
 };
-const RH={q:'',searching:false,loading:null,settingsOpen:false,results:[],diff:'normal',track:null,run:null,result:null,msg:'',sfx:ls.get('amlq-rh-sfx',true)!==false,offset:Number(ls.get('amlq-rh-off',0))||0};
+const RH={q:'',searching:false,loading:null,settingsOpen:false,results:[],diff:'normal',track:null,run:null,result:null,msg:'',sfx:ls.get('amlq-rh-sfx',true)!==false,offset:Number(ls.get('amlq-rh-off',0))||0,_userOffset:ls.get('amlq-rh-offset-manual',false)===true};
 function rhClickSfx(ctx,lane){
   if(!RH.sfx||!ctx)return;
   try{
@@ -12351,9 +12351,26 @@ async function rhSearch(){
   const q=RH.q.trim();if(!q||RH.searching||RH.loading)return;
   RH.searching=true;RH.msg='';RH.result=null;arcPage();
   try{
-    const list=await kkItunesSearch(q,18);
-    RH.results=list.filter(x=>x.previewUrl&&!KK_JUNK.test(x.trackName+' '+x.artistName)).slice(0,12).map(kkItunes);
-    if(!RH.results.length)RH.msg='No playable clips found. Try a song title or artist.';
+    // Same song variety as K-Sing: full-length anime openings/endings (AnimeThemes, decodable .ogg)
+    // alongside 30-second Apple Music previews. Anime full songs come first.
+    const [it,an]=await Promise.allSettled([kkItunesSearch(q,18),kkAnimeSearch(q)]);
+    const seen=new Set(),out=[];
+    const push=x=>{const tk=kkSongName(x.title+' '+x.artist);if(!tk||seen.has(tk))return;seen.add(tk);out.push(x)};
+    // AnimeThemes: only entries with a playable full-length .ogg we can decode into a chart.
+    if(an.status==='fulfilled')for(const anime of an.value){
+      for(const song of anime.themes||[]){
+        if(!song.audio)continue;
+        push({key:'at'+kkSongName(anime.name+song.label+song.title),title:String(song.title).slice(0,120),
+          artist:(song.artist||anime.name).slice(0,80),kind:'preview',src:song.audio,dur:0,
+          art:/^https:\/\/s\d+\.anilist\.co\//.test(anime.art||'')?anime.art:'',note:anime.name+' '+song.label,full:true});
+      }
+    }
+    if(it.status==='fulfilled')for(const x of it.value){
+      if(KK_JUNK.test((x.trackName||'')+' '+(x.artistName||'')))continue;
+      push(kkItunes(x));
+    }
+    RH.results=out.slice(0,14);
+    if(!RH.results.length)RH.msg='No playable songs found. Try a song title, artist or anime name.';
   }catch{RH.msg='Search is unavailable. You can still play the practice beat.'}
   RH.searching=false;
   if(VIEW==='arcade'&&ARC.game==='rhythm'&&!RH.run)arcPage();
@@ -12468,7 +12485,8 @@ async function rhCalibrate(){
   diffs.sort((x,y)=>x-y);const med=diffs[Math.floor(diffs.length/2)];     // median lateness, seconds
   // You tapped `med` seconds after the beep → notes should come that much earlier.
   RH.offset=Math.max(-150,Math.min(150,Math.round(med*1000)));
-  ls.set('amlq-rh-off',RH.offset);
+  RH._userOffset=true;
+  ls.set('amlq-rh-off',RH.offset);ls.set('amlq-rh-offset-manual',true);
   RH.msg=`✓ Calibrated: notes set ${Math.abs(RH.offset)} ms ${RH.offset>0?'earlier':'later'}.`;
   arcPage();
 }
@@ -12482,6 +12500,12 @@ async function rhStart(track,diff=RH.diff){
   try{
     await ctx.resume();
     if(!active())return;
+    // Auto-sync: if the user hasn't calibrated, use the device's own audio output delay
+    // so notes line up with what you hear — the same idea as the music/lyric auto-sync.
+    if(!RH._userOffset){
+      const lat=(ctx.outputLatency||ctx.baseLatency||0)*1000;
+      if(lat>0&&lat<300)RH.offset=Math.round(lat);
+    }
 
     let abuf,notes,dur;
     if(track.demo){
@@ -12702,13 +12726,13 @@ function rhHTML(){
   const bests=arcBest();
   const listHTML=RH.results.length?`<ul class="kk-results" style="margin-top:10px">${RH.results.map((x,i)=>{const bs=bests['rhythm:'+x.key+':'+RH.diff];return `<li><button type="button" data-arc="rh-pick" data-v="${i}">${x.art?`<img src="${esc(x.art)}" alt="" width="44" height="44" loading="lazy">`:'<span class="kk-noart">🎵</span>'}<span class="kk-rt"><b>${esc(x.title)}</b><small>${esc(x.artist)}${Number.isFinite(bs)?' · Best '+bs.toLocaleString():''}</small></span><span class="kk-sel">▶</span></button></li>`}).join('')}</ul>`:'';
   return `${resHTML}<section class="kk-card rh-setup">
-    <div class="rh-intro"><div><h3>Rhythm</h3><p class="mut">Tap when a note reaches the line. Long notes: keep holding until the end. Keys <b>D F J K</b>. Searched songs are 30-second previews, repeated to about 1 minute. For a full song, use your own file.</p></div><div class="row" style="gap:8px"><button type="button" class="btn" data-arc="rh-demo">Practice beat</button><label class="btn alt" style="cursor:pointer">Play my song file<input type="file" id="rh-file" accept="audio/*" hidden></label></div></div>
+    <div class="rh-intro"><div><h3>Rhythm</h3><p class="mut">Tap when a note reaches the line. Long notes: keep holding until the end. Keys <b>D F J K</b>. Anime songs play full length; other searched songs are 30-second previews. For any full song, use your own file.</p></div><div class="row" style="gap:8px"><button type="button" class="btn" data-arc="rh-demo">Practice beat</button><label class="btn alt" style="cursor:pointer">Play my song file<input type="file" id="rh-file" accept="audio/*" hidden></label></div></div>
     <div class="kk-searchrow"><input id="rh-q" type="search" maxlength="120" placeholder="Search songs or artists" value="${esc(RH.q)}" aria-label="Search songs or artists"><button type="button" class="btn alt" data-arc="rh-search"${RH.searching?' disabled':''}>${RH.searching?'Searching…':'Search'}</button></div>
     <div class="row"><span class="mut">Difficulty</span><div class="aq-levels" role="group" aria-label="Song difficulty">${diffChips}</div></div>
     ${RH.msg?`<p class="mut kk-note" role="status">${esc(RH.msg)}</p>`:''}
     ${listHTML}
     <details class="rh-settings"${RH.settingsOpen?' open':''}><summary>Sound and timing</summary>
-      <p class="mut" style="margin:6px 0;font-size:12.5px">Notes feel off-beat? Tap <b>Calibrate</b> and tap the key with each beep — it finds your device delay and fixes the sync.</p>
+      <p class="mut" style="margin:6px 0;font-size:12.5px">Timing syncs automatically to your device. Still feel off-beat? Tap <b>Calibrate</b> and tap the key with each beep, or nudge the notes below.</p>
       <div class="row"><button type="button" class="btn" data-arc="rh-calibrate">🎯 Calibrate timing</button>
       <button type="button" class="chip${RH.sfx?' on':''}" data-arc="rh-sfx" aria-pressed="${RH.sfx}">Tap sound</button></div>
       <div class="row" style="margin-top:8px"><button type="button" class="chip" data-arc="rh-off" data-v="20">Notes earlier</button><button type="button" class="chip" data-arc="rh-off" data-v="-20">Notes later</button><button type="button" class="chip" data-arc="rh-off" data-v="reset">Reset</button>
