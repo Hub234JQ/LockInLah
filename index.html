@@ -26112,7 +26112,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=314; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=317; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-21-v4.6';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -38829,7 +38829,7 @@ else if(action==='helper-copy-cmd'){navigator.clipboard?.writeText(`"${MUSIC_HEL
     showModal('Remove registration?',`Remove the site registration for ${esc(name)}? Their projects and progress stay saved and can be restored when they sign in with the same Google account.`,
       'Remove registration',()=>removeAppRegistration(b.dataset.uid),true);
   }
-  else if(a==='adm-catalog-access'){void adminSetCatalogAccess(b)}
+  else if(a==='adm-catalog-access'){openAdminCatalogAccess(b)}
   else if(a==='adm-media'){
     const uid=b.dataset.uid;if(!ISADMIN||!uid)return;const on=!ADM.viewers?.has(uid);const {fs,db}=SY;
     (async()=>{try{const ref=fs.doc(db,'mediaViewers',uid);if(on)await fs.setDoc(ref,{by:SY.user.uid});else await fs.deleteDoc(ref);ADM.viewers=ADM.viewers||new Set();on?ADM.viewers.add(uid):ADM.viewers.delete(uid);ADM.msg=on?'Media access turned on for this user.':'Media access turned off for this user.'}catch(e){ADM.msg='Could not change access: '+(e.code||e.message)}adminPage()})();
@@ -40043,14 +40043,46 @@ function adminPage(){
   });
   showAccounts();
 }
-async function adminSetCatalogAccess(button){
+function openAdminCatalogAccess(button){
+  const uid=button.dataset.uid,owner=SY.user;
+  if(accountRole()!=='superadmin'||!uid||uid===owner?.uid||!ADM.admins.has(uid)||ADM.catalogPending?.has(uid))return;
+  const on=!ADM.catalogAdmins?.has(uid);
+  const name=ADM.rows?.find(row=>row.uid===uid)?.name||'this admin';
+  closeModal();
+  const dialog=document.createElement('dialog');
+  MODAL=dialog;
+  dialog.className='start-dialog';
+  dialog.setAttribute('aria-labelledby','adm-catalog-dialog-title');
+  dialog.innerHTML=`<form method="dialog">
+    <h3 id="adm-catalog-dialog-title">${on?'Allow':'Revoke'} GGG access?</h3>
+    <p>${esc(name)} will ${on?'gain':'lose'} access to:</p>
+    <ul>
+      <li><b>Analytics → GGG → Discover sites</b> to search for sources and check compatibility.</li>
+      <li><b>Analytics → GGG → Saved</b> to review and export saved sources.</li>
+      <li><b>Settings → Connections → Web Search</b> to copy the service URL.</li>
+    </ul>
+    <p class="mut">Smart Watch Folder and the private manga catalog use separate permissions.</p>
+    <div class="start-actions">
+      <button type="submit" class="btn alt" value="cancel" autofocus>Cancel</button>
+      <button type="submit" class="btn${on?'':' bad'}" value="confirm">${on?'Allow':'Revoke'} GGG access</button>
+    </div>
+  </form>`;
+  dialog.addEventListener('close',()=>{
+    if(MODAL===dialog)MODAL=null;
+    dialog.remove();
+    if(button.isConnected)button.focus({preventScroll:true});
+    if(dialog.returnValue==='confirm'&&SY.user===owner&&VIEW==='admin')void adminSetCatalogAccess(button,on);
+  },{once:true});
+  document.body.append(dialog);
+  dialog.showModal();
+}
+async function adminSetCatalogAccess(button,on){
   const uid=button.dataset.uid,{user,fs,db}=SY;
   if(accountRole()!=='superadmin'||!uid||uid===user?.uid||!ADM.admins.has(uid))return;
   const pending=ADM.catalogPending??=new Set();
-  if(pending.has(uid))return;
+  if(pending.has(uid)||on===!!ADM.catalogAdmins?.has(uid))return;
   pending.add(uid);
   button.disabled=true;
-  const on=!ADM.catalogAdmins?.has(uid);
   try{
     await fs.updateDoc(fs.doc(db,'admins',uid),{catalogAccess:on});
     if(SY.user!==user)return;
