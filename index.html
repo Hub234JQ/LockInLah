@@ -1105,9 +1105,10 @@ body.chat-open #menufab:not(.open){z-index:40}
 #musicfab.dragging{cursor:grabbing;opacity:.9}
 .musicpanel{left:auto;right:18px;bottom:82px;width:min(420px,calc(100vw - 24px));max-height:min(78dvh,720px)}
 .musicpanel #music-body{padding:10px}
-/* Video plays in a compact box (image-1 style), not a big full-width embed */
-#music-panel:not(.music-pinned) #music-video{margin:0 0 10px;padding:0;max-width:360px}
-#music-panel:not(.music-pinned) #music-video iframe{width:100%;min-width:0;aspect-ratio:16/9;border-radius:12px}
+/* Video plays INSIDE the cover box (image-1 layout). The iframe fills it; YouTube's UI is hidden. */
+#music-video.in-cover{display:block;margin:0 0 10px;padding:0;width:100%;max-width:300px}
+#music-video.in-cover iframe{display:block;width:100%;min-width:0;aspect-ratio:1/1;max-height:300px;border:0;border-radius:12px;background:#000;pointer-events:none}
+.music-cover.has-video #music-art,.music-cover.has-video .music-art-placeholder{display:none!important}
 #music-panel:not(.music-pinned){backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
 #music-panel.music-pinned{position:fixed;top:12px;left:50%;right:auto;bottom:auto;transform:translateX(-50%) scale(1);width:min(460px,calc(100vw - 24px));height:auto;max-height:none;padding:0;border-radius:999px;background:color-mix(in srgb,var(--card,var(--zone)) var(--music-bar-bg,50%),transparent);backdrop-filter:blur(18px) saturate(160%);-webkit-backdrop-filter:blur(18px) saturate(160%);border:1px solid color-mix(in srgb,var(--co) 22%,var(--line));box-shadow:0 14px 36px rgba(0,0,0,.42),0 0 0 1px color-mix(in srgb,var(--co) 10%,transparent);z-index:70;overflow:visible;opacity:var(--music-bar-opacity,1);translate:0 0;transition:opacity 1.8s cubic-bezier(.22,1,.36,1),translate 1.8s cubic-bezier(.22,1,.36,1),transform 1.8s cubic-bezier(.22,1,.36,1),box-shadow .5s ease,border-color .5s ease,visibility 0s}
 #music-panel.music-pinned:not(.music-auto-hidden):hover{opacity:1;border-color:color-mix(in srgb,var(--co) 48%,var(--line));box-shadow:0 16px 40px rgba(0,0,0,.48),0 0 20px color-mix(in srgb,var(--co) 16%,transparent)}
@@ -32955,6 +32956,7 @@ document.addEventListener('click',e=>{if(!e.target.closest('[data-mq-show]'))ret
 function updateMusicControls(){
   const current=musicTrack(),next=nextMusicTrack();
   document.getElementById('music-video').hidden=!MUSICOPEN||!youtube.session||laptopMode();
+  if(MUSICOPEN)placeVideoInCover(document.getElementById('music-body'));
   if(isMusicVideo(current)&&!MUSICOPEN)pauseMusic();
   const running=current&&musicPlaying(),finished=musicFinished();
   const mini=document.getElementById('music-mini');
@@ -33926,9 +33928,28 @@ function drawMusic(){
       <button class="chip" id="music-follow-connected" data-music="follow-connected" type="button" hidden>Follow connected music</button></section>`;
   if(video)box.querySelector('#music-helper-player').append(video);
   layoutMusicPlayer(panel);
+  // Show the YouTube video INSIDE the cover box (image-1 layout) instead of a separate chrome-heavy embed.
+  placeVideoInCover(box);
   drawMusicSearch();
   if(ytmState.token&&!ytmState.playlists.length&&!ytmState.busy&&!ytmState.message)void ytmLoadPlaylists();
   updateMusicControls();
+}
+// Move the YouTube video (#music-video) into the cover box so it plays in the clean
+// image-1 layout. The iframe node is moved, not recreated, so the YT player keeps running.
+function placeVideoInCover(box){
+  if(!box)return;
+  const mv=document.getElementById('music-video');
+  const cover=box.querySelector('.music-cover');
+  if(!mv||!cover)return;
+  const hasVideo=mv.querySelector('iframe')&&!mv.hidden&&!(document.getElementById('music-panel')?.classList.contains('music-pinned'));
+  if(hasVideo){
+    if(mv.parentElement!==cover)cover.appendChild(mv);
+    mv.classList.add('in-cover');
+    cover.classList.add('has-video');
+  }else{
+    mv.classList.remove('in-cover');
+    cover.classList.remove('has-video');
+  }
 }
 document.addEventListener('click',e=>{if(!e.target.closest('[data-music-settings]'))return;SETTAB='features';ls.set('amlq-settab','features');settings();setTimeout(()=>{watchLaptopMusic();watchListenbrainz();document.getElementById('music-sources')?.scrollIntoView({block:'start',behavior:'smooth'})},50)});
 document.addEventListener('change',event=>{
