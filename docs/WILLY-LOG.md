@@ -5,6 +5,49 @@ Each entry: date, what changed and why, files touched, the PR link, and how to v
 
 ---
 
+## 2026-12-22 (Asia/Singapore) — Found the safe homepage-speed win, but index.html was busy (held it, nothing shipped to it)
+
+**Milestone:** Homepage weight over the wire (gzipped) ≤ 500 KB. Live now: **~886 KB**
+(`Content-Length` of `https://hub234jq.github.io/LockInLah/` with gzip). Almost all of
+it is the one ~3.1 MB `index.html` (gzips to ~879 KB on its own).
+
+**What I picked and why.** The one safe, high-value win today is a font preconnect.
+The page preconnects to `https://fonts.googleapis.com` (the CSS) but **not** to
+`https://fonts.gstatic.com`, where the actual woff2 font files are served from. So
+the browser only opens the gstatic connection *after* it parses the font CSS, which
+delays first text paint. Adding one head line fixes it:
+
+```html
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+```
+
+Place it right after line 36 (`<link rel="preconnect" href="https://fonts.googleapis.com">`),
+before the font stylesheet `<link>`. This is purely additive, head-only, behaviour-preserving,
+and the Google-documented pairing. It does **not** reduce byte weight (adds ~60 bytes);
+it speeds up *when* the fonts arrive. (A separate future win: the Firebase SDK loads from
+`https://www.gstatic.com/firebasejs/…`; a preconnect to `https://www.gstatic.com` would
+help too, but one change per quiet pass.)
+
+**Why nothing shipped to index.html today.** When I branched off the latest
+`origin/main` and prepared the change, `git diff index.html` showed an **uncommitted
+edit by another assistant** sitting in the shared working tree — a rewrite of the
+`rhBuildGrid(...)` rhythm-game function (switching from a `bpm=140` grid to a
+per-difficulty `gap={easy:0.60,normal:0.42,hard:0.30}` spacing with a 4s intro). That is
+not my work, it is not on `origin/main`, and the owner's HARD RULE 1 says: if index.html
+has someone else's uncommitted changes in the working tree, **do not touch it**. So I
+reverted my own one-line edit, left the teammate's work exactly as I found it, and
+shipped only this log entry.
+
+**Files:** `docs/WILLY-LOG.md` (this entry only). `index.html` was **not** committed.
+
+**How to verify (when index.html is quiet).**
+1. `git fetch origin && git status` — confirm `index.html` has no uncommitted changes.
+2. Branch off latest `origin/main`, add the one `<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>` line after line 36.
+3. Sanity-read the `<head>`; DevTools → Network: `fonts.gstatic.com` connection now opens
+   alongside the googleapis one (earlier font arrival). No visual or behaviour change.
+
+---
+
 ## 2026-12-21 (Asia/Singapore) — Mobile UI/UX polish (sheets, menu, profile)
 
 **What changed and why.** The owner asked, over a working session, to fix several
