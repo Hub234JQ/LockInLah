@@ -289,6 +289,10 @@
   if (!SAVE.liveCards || typeof SAVE.liveCards !== 'object') SAVE.liveCards = {};
   Object.values(SAVE.liveCards).forEach(c => { if (c && c.id && !CARD_BY_ID[c.id]) CARD_BY_ID[c.id] = c; });
   function getActiveDeck() {
+    if (!Array.isArray(SAVE.decks) || !SAVE.decks.length) {
+      SAVE.decks = [{ id: 'd-main', name: 'My Deck', cards: Array.isArray(SAVE.deck) ? SAVE.deck.slice() : [] }];
+      SAVE.activeDeckId = 'd-main';
+    }
     let d = SAVE.decks.find(x => x.id === SAVE.activeDeckId);
     if (!d) { d = SAVE.decks[0]; SAVE.activeDeckId = d.id; }
     return d;
@@ -894,29 +898,39 @@
   }
 
   function mkUnit(card) {
+    if (!card) return null;   // guard: never crash the battle on a missing card
     return { card, hp: card.hp, energy: 0, status: '', playedTurn: 0 };
+  }
+
+  // A guaranteed Basic Pokémon to fall back on, so a battle can always start.
+  function anyBasic() {
+    return MON_CARDS.find(c => c.stage === 'Basic') || CARDS.find(c => c.type !== 'Trainer' && c.stage === 'Basic') || CARDS[0];
   }
 
   function buildPlayableDeck(ids) {
     let list = ids.map(id => CARD_BY_ID[id]).filter(Boolean);
-    // Ensure at least 4 Basics so opening hand always works smoothly
-    const basics = list.filter(c => c.type !== 'Trainer' && c.stage === 'Basic');
-    if (basics.length < 3) {
-      ['c01', 'c06', 'c11', 'c16'].forEach(id => { if (list.length < 12) list.push(CARD_BY_ID[id]); });
+    // Ensure at least 3 Basics so the opening hand always works, even for a small deck.
+    const starters = ['c01', 'c06', 'c11', 'c16'];
+    while (list.filter(c => c.type !== 'Trainer' && c.stage === 'Basic').length < 3) {
+      const add = starters.shift();
+      if (!add) break;
+      if (CARD_BY_ID[add]) list.push(CARD_BY_ID[add]);
     }
+    if (!list.length) list = [anyBasic()];
     return shuffle(list);
   }
 
   function drawOpening(deck) {
     const bIdx = deck.findIndex(c => c.type !== 'Trainer' && c.stage === 'Basic');
-    const firstBasic = bIdx >= 0 ? deck.splice(bIdx, 1)[0] : MON_CARDS.find(c => c.stage === 'Basic');
+    const firstBasic = bIdx >= 0 ? deck.splice(bIdx, 1)[0] : anyBasic();
     const hand = deck.splice(0, 4);
     return { active: mkUnit(firstBasic), bench: [], hand, deck };
   }
 
   function startBattle() {
-    const usingOwnDeck = SAVE.deck.length >= 6;
-    const pDeck = buildPlayableDeck(usingOwnDeck ? SAVE.deck : DEFAULT_DECK);
+    const ownCards = (getActiveDeck()?.cards || SAVE.deck || []);
+    const usingOwnDeck = ownCards.length >= 1;
+    const pDeck = buildPlayableDeck(usingOwnDeck ? ownCards : DEFAULT_DECK);
     const aiDeck = buildPlayableDeck(shuffle(CARDS.map(c => c.id)).slice(0, 12));
     const pSide = drawOpening(pDeck);
     const aiSide = drawOpening(aiDeck);
