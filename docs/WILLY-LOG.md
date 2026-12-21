@@ -48,6 +48,53 @@ shipped only this log entry.
 
 ---
 
+## 2026-12-21 (Asia/Singapore) — First automated tests + CI (K-Sing analyzer logic)
+
+**What changed and why.** The site had no automated tests. This adds the first
+ones, plus a GitHub Actions workflow to run them on every push and pull request,
+so future changes that quietly break these helpers get caught before they reach
+the live site. It is additive only: no app behaviour changed, the tests only
+read the logic.
+
+**What is tested.** The pure (no browser, no network) helpers of the K-Sing
+Live Compatibility Analyzer:
+
+- `norm` — song title/artist normalizer: lowercases, strips spaces, punctuation
+  and symbols, and keeps Japanese / Chinese / Korean characters (so a song with
+  a native-script title still matches and de-dupes correctly).
+- `parseLen` — turns a `m:ss` or `h:mm:ss` duration into seconds, and returns 0
+  for missing or unparseable input.
+- `offsetHint` — the timing-drift nudge **direction**: a video **longer** than
+  the lyric track nudges the lyrics **later (+)**, a **shorter** video nudges
+  them **earlier (−)**, and an unknown direction keeps the neutral wording.
+  Nine tests, 9 passing locally.
+
+**How it is wired (and a limit).** `js/ksing-analyzer.js` is a browser IIFE that
+exports nothing, so the three helpers are **copied verbatim** into
+`tests/ksing-helpers.js` (with a comment at the top saying so) rather than
+imported — a small refactor to export them would have been riskier while other
+agents edit that same file live. **Limit:** if anyone changes `norm`,
+`parseLen` or `offsetHint` in `js/ksing-analyzer.js`, they must mirror the change
+in `tests/ksing-helpers.js` or the test stops guarding the real code. Noted in
+the test file too.
+
+**Files.**
+- `tests/ksing-helpers.js` — the copied pure helpers (new).
+- `tests/ksing-helpers.test.js` — the tests, `node:test` + `node:assert` (new).
+- `tests/package.json` — tiny, `"type": "module"` so `node --test` loads the ESM
+  imports; no runtime dependency for the site (new).
+- `.github/workflows/test.yml` — runs `node --check js/ksing-analyzer.js` and
+  `node --test` (in `tests/`) on push / PR; standard checkout + setup-node, no
+  secrets (new).
+
+**How to verify.**
+- Locally: `cd tests && node --test` → 9 passing; `node --check js/ksing-analyzer.js` → no output, exit 0.
+- CI: the **Tests** workflow runs green on the pull request.
+
+**Compare URL:** https://github.com/Hub234JQ/LockInLah/compare/main...willy/ksing-analyzer-tests-2026-12-21
+
+---
+
 ## 2026-12-21 (Asia/Singapore) — Mobile UI/UX polish (sheets, menu, profile)
 
 **What changed and why.** The owner asked, over a working session, to fix several
