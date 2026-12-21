@@ -1,6 +1,7 @@
 /* LockInLah — Pocket TCG: Authentic TCG Pack Opener, Evolution & Trainer Battle (Mobile & Desktop) */
 (function () {
   const STORE_KEY = 'amlq-tcg-v2';
+  const PACK_COST = 100; // coins to open one booster pack
   const ART_URL = dex => `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${dex}.png`;
 
   const TYPES = {
@@ -735,23 +736,54 @@
         return src[Math.floor(Math.random() * src.length)];
       };
 
-      // Exact real Scarlet & Violet / Modern TCG pack odds:
-      // God Pack 0.05% (1/2000) · Gold 1.85% (1/54) · SIR 3.1% (1/32) · ex 13.5% (1/7) · Normal Holo Rare 81.5%
+      // Helper for the real Scarlet & Violet / Mega Evolution hit slot:
+      // Gold 1.85% (1/54) · SIR 3.1% (1/32) · ex 13.5% (1/7) · Normal Holo Rare 81.5%
+      const rollHitSlot = (hPool, ePool, cFallback) => {
+        const roll = Math.random();
+        if (roll < 0.0185 && goldPool.length) return pickUnique(goldPool);
+        if (roll < 0.0185 + 0.031 && secretPool.length) return pickUnique(secretPool);
+        if (roll < 0.0185 + 0.031 + 0.135 && ePool.length) return pickUnique(ePool);
+        return pickUnique(hPool.length ? hPool : cFallback);
+      };
+
+      const is30thMain = String(setId).toLowerCase() === '30th';
+      const pikaSet = is30thMain
+        ? new Set(regularPool.filter(c => /^pikachu$/i.test(c.name || '') || (numOf(c) >= 23 && numOf(c) <= 52)).map(c => c.id))
+        : new Set();
+      const pikaPool = is30thMain ? regularPool.filter(c => pikaSet.has(c.id)) : [];
       const isGodPack = Math.random() < 0.0005 && secretPool.length >= 3;
-      if (isGodPack) {
+
+      if (is30thMain && pikaPool.length) {
+        // Real 30th Celebration pack order:
+        // Slot 1–2: Common · Slot 3: Common / IR · Slot 4: Rare / ex / SIR / Gold Hit · Slot 5 (ALWAYS LAST): Guaranteed 30th Pikachu!
+        const nonPikaCommon = commonPool.filter(c => !pikaSet.has(c.id));
+        const nonPikaEx = exPool.filter(c => !pikaSet.has(c.id));
+        const nonPikaHolo = nonPikaCommon.slice(Math.floor(nonPikaCommon.length * 0.55));
+        if (isGodPack) {
+          for (let i = 0; i < packSize - 1; i++) pickedBrief.push(pickUnique(secretPool));
+          pickedBrief.push(pickUnique(pikaPool));
+        } else {
+          pickedBrief.push(pickUnique(nonPikaCommon));
+          pickedBrief.push(pickUnique(nonPikaCommon));
+          pickedBrief.push(Math.random() < 0.08 && secretPool.length ? pickUnique(secretPool) : pickUnique(nonPikaCommon));
+          pickedBrief.push(rollHitSlot(nonPikaHolo, nonPikaEx, nonPikaCommon));
+          pickedBrief.push(pickUnique(pikaPool));
+        }
+      } else if (isGodPack) {
         for (let i = 0; i < packSize; i++) pickedBrief.push(pickUnique(secretPool));
+      } else if (packSize === 10) {
+        // Real 10-card English booster pack order:
+        // Slots 1–4: Commons · Slots 5–7: Uncommons/Trainers · Slot 8: Reverse Holo 1 · Slot 9: Reverse Holo 2 (4% IR bonus) · Slot 10: Guaranteed Hit/Rare
+        const lowerPool = commonPool.slice(0, Math.max(4, Math.ceil(commonPool.length * 0.6)));
+        const upperPool = commonPool.slice(Math.floor(commonPool.length * 0.4));
+        for (let i = 0; i < 4; i++) pickedBrief.push(pickUnique(lowerPool));
+        for (let i = 0; i < 3; i++) pickedBrief.push(pickUnique(upperPool.length ? upperPool : commonPool));
+        pickedBrief.push(pickUnique(commonPool));
+        pickedBrief.push(Math.random() < 0.04 && secretPool.length ? pickUnique(secretPool) : pickUnique(commonPool));
+        pickedBrief.push(rollHitSlot(holoPool, exPool, commonPool));
       } else {
         for (let i = 0; i < packSize - 1; i++) pickedBrief.push(pickUnique(commonPool));
-        const roll = Math.random();
-        if (roll < 0.0185 && goldPool.length) {
-          pickedBrief.push(pickUnique(goldPool));
-        } else if (roll < 0.0185 + 0.031 && secretPool.length) {
-          pickedBrief.push(pickUnique(secretPool));
-        } else if (roll < 0.0185 + 0.031 + 0.135 && exPool.length) {
-          pickedBrief.push(pickUnique(exPool));
-        } else {
-          pickedBrief.push(pickUnique(holoPool.length ? holoPool : commonPool));
-        }
+        pickedBrief.push(rollHitSlot(holoPool, exPool, commonPool));
       }
 
       // Build cards INSTANTLY from setObj.cards (0ms wait!) and preload images immediately
@@ -1514,9 +1546,10 @@
               </div>
             </div>
             <div class="row" style="gap:8px;flex-wrap:wrap;justify-content:center">
-              <button type="button" class="btn" id="tcg-rip-btn"${STATE.liveRippingBusy ? ' disabled' : ''}>${STATE.liveRippingBusy ? 'Loading 10 Official Cards…' : '✦ Rip Pack'}</button>
+              <button type="button" class="btn" id="tcg-rip-btn"${STATE.liveRippingBusy || SAVE.coins < PACK_COST ? ' disabled' : ''}>${STATE.liveRippingBusy ? 'Loading 10 Official Cards…' : SAVE.coins < PACK_COST ? `🪙 Need ${PACK_COST} coins` : `✦ Rip Pack · 🪙 ${PACK_COST}`}</button>
               <button type="button" class="btn alt" id="tcg-stage-back">Change Set</button>
             </div>
+            <p class="mut" style="font-size:12px;margin:0;text-align:center">${SAVE.coins < PACK_COST ? `You have 🪙 ${SAVE.coins.toLocaleString()}. Win battles to earn more coins.` : `Opening a pack costs 🪙 ${PACK_COST}. You have 🪙 ${SAVE.coins.toLocaleString()}.`}</p>
             ${STATE.liveErr ? `<p style="color:#f87171;font-size:12.5px;margin:0;text-align:center">${esc(STATE.liveErr)}</p>` : ''}
           </section>`;
       } else if (STATE.opened && STATE.revealIdx < STATE.opened.length) {
@@ -1875,6 +1908,7 @@
         </div>
         <div class="row" style="gap:8px;flex-wrap:wrap">
           <button type="button" class="chip" id="tcg-mute" title="${SFX_MUTED ? 'Unmute sound' : 'Mute sound'}">${SFX_MUTED ? '🔇 Muted' : '🔊 Sound'}</button>
+          <span class="chip" style="pointer-events:none;color:#facc15;border-color:#facc15" title="Your coins">🪙 ${SAVE.coins.toLocaleString()}</span>
           <span class="chip" style="pointer-events:none">🃏 ${ownedCount} Owned</span>
           <span class="chip" style="pointer-events:none">🏆 ${SAVE.wins} Wins</span>
         </div>
@@ -1936,13 +1970,17 @@
     root.querySelectorAll('[data-tcg-pack]').forEach(b => b.addEventListener('click', () => {
       STATE.stagePack = b.dataset.tcgPack;
       STATE.opened = null;
+      STATE.liveErr = '';
       if (String(STATE.stagePack).startsWith('live:')) void prefetchLiveSet(STATE.stagePack.slice(5));
       tcgPage();
       try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch {}
     }));
 
     const triggerRip = () => {
-      if (STATE.ripping || !STATE.stagePack) return;
+      if (STATE.ripping || !STATE.stagePack || STATE.liveRippingBusy) return;
+      if (SAVE.coins < PACK_COST) { STATE.liveErr = `Not enough coins — a pack costs ${PACK_COST}. Win battles to earn more.`; tcgPage(); return; }
+      SAVE.coins -= PACK_COST;   // charge for the pack
+      persist();
       STATE.ripping = true;
       const pkEl = root.querySelector('#tcg-big-pack');
       const flEl = root.querySelector('#tcg-flash');
