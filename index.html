@@ -12351,13 +12351,14 @@ function rhStop(){
   RH.run=null;
   cancelAnimationFrame(r.raf);
   try{r.src?.stop()}catch{}
+  try{if(r.el){r.el.pause();r.el.removeAttribute('src');r.el.load()}}catch{}
   void r.ctx.close().catch(()=>{});
 }
 async function rhSearch(){
   const q=RH.q.trim();if(!q||RH.searching||RH.loading)return;
   RH.searching=true;RH.msg='';RH.result=null;arcPage();
   try{
-    // Same song variety as K-Sing: full-length anime openings/endings (AnimeThemes, decodable .ogg)
+    // Same song variety as K-Sing: full-length anime openings/endings (AnimeThemes .ogg)
     // alongside 30-second Apple Music previews. Anime full songs come first.
     const [it,an]=await Promise.allSettled([kkItunesSearch(q,18),kkAnimeSearch(q)]);
     const seen=new Set(),out=[];
@@ -12452,6 +12453,24 @@ function rhBuildDemo(ctx,diffKey){
   }
   return {buf,notes,dur};
 }
+// Notes on a musical grid for a song we can play but not decode (e.g. AnimeThemes .ogg,
+// which the browser plays via <audio> but blocks fetch+decodeAudioData on). Timed to the
+// song's length at a steady tempo so taps still feel on the beat.
+function rhBuildGrid(dur,diffKey){
+  const d=RH_DIFF[diffKey]||RH_DIFF.normal,bpm=140,spb=60/bpm,step=spb/d.sub;
+  const notes=[];let lane=0,lastLane=-1,same=0,k=0;
+  for(let t=1.4;t<dur-0.8;t+=step,k++){
+    const onBeat=k%d.sub===0;
+    if(!onBeat&&Math.random()>d.pct)continue;        // thin out off-beats by difficulty
+    if(diffKey==='easy'&&!onBeat)continue;
+    lane=(lane+1+(k%3===0?1:0))%4;
+    if(lane===lastLane&&++same>=2){lane=(lane+1)%4;same=0}else if(lane!==lastLane)same=0;
+    const n={t,lane,accent:onBeat&&k%(d.sub*4)===0,hit:false,missed:false};
+    if(d.hold&&onBeat&&k%(d.sub*8)===0)n.end=t+spb*1.5;   // occasional long note
+    notes.push(n);lastLane=lane;
+  }
+  return notes;
+}
 function rhLoopBuffer(ctx,abuf,minDur){
   if(abuf.duration>=minDur)return abuf;
   const reps=Math.ceil(minDur/abuf.duration),len=abuf.length,out=ctx.createBuffer(abuf.numberOfChannels,len*reps,abuf.sampleRate),fade=Math.floor(abuf.sampleRate*0.04);
@@ -12513,29 +12532,55 @@ async function rhStart(track,diff=RH.diff){
       if(lat>0&&lat<300)RH.offset=Math.round(lat);
     }
 
-    let abuf,notes,dur;
+    let abuf,notes,dur,src,el,t0;
     if(track.demo){
       const demo=rhBuildDemo(ctx,diff);
       abuf=demo.buf;notes=demo.notes;dur=demo.dur;
     }else{
-      let data;
-      if(track.file)data=await track.file.arrayBuffer();
-      else{const r=await fetch(track.src,{credentials:'omit',signal:requestSignal(AbortSignal.timeout(15000),loading.abort.signal)});
-        if(!r.ok)throw new Error('Could not load song preview.');data=await r.arrayBuffer()}
-      abuf=await ctx.decodeAudioData(data);
-      if(!active())return;
-      if(!track.file)abuf=rhLoopBuffer(ctx,abuf,62);
-      notes=rhBuildChart(abuf,diff);
-      dur=abuf.duration;
-      if(notes.length<8)throw new Error('Could not detect clear beats in this clip. Try another song.');
+      // Try to decode for beat-accurate notes. Some hosts (e.g. AnimeThemes .ogg) play
+      // fine in an <audio> element but block fetch+decode, so fall back to that.
+      let data,decodeFailed=false;
+      try{
+        if(track.file)data=await track.file.arrayBuffer();
+        else{const r=await fetch(track.src,{credentials:'omit',signal:requestSignal(AbortSignal.timeout(15000),loading.abort.signal)});
+          if(!r.ok)throw new Error('http');data=await r.arrayBuffer()}
+        abuf=await ctx.decodeAudioData(data);
+        if(!active())return;
+      }catch(err){
+        if(loading.abort.signal.aborted||err?.name==='TimeoutError')throw err;
+        if(track.file)throw new Error('Could not read that audio file. Try another.');
+        decodeFailed=true;                 // cross-origin audio we can play but not decode
+      }
+      if(!decodeFailed){
+        if(!track.file)abuf=rhLoopBuffer(ctx,abuf,62);
+        notes=rhBuildChart(abuf,diff);
+        dur=abuf.duration;
+        if(notes.length<8)throw new Error('Could not detect clear beats in this clip. Try another song.');
+      }else{
+        // Play the real song through an <audio> element; build notes on a tempo grid.
+        el=new Audio();el.src=track.src;el.preload='auto';el.crossOrigin=null;
+        await new Promise((res,rej)=>{
+          el.oncanplay=res;el.onerror=()=>rej(new Error('Could not load this song. Try another.'));
+          setTimeout(()=>rej(new Error('The song took too long to load.')),15000);
+        });
+        if(!active()){try{el.pause()}catch{}return}
+        dur=Number.isFinite(el.duration)&&el.duration>5?el.duration:90;
+        notes=rhBuildGrid(dur,diff);
+      }
     }
-    const src=ctx.createBufferSource();
-    src.buffer=abuf;src.connect(ctx.destination);
-    const t0=ctx.currentTime+2.1;
-    src.start(t0);
+    if(el){
+      // 2.1s lead-in before the song starts, matching the buffer path.
+      t0=performance.now()/1000+2.1;
+      setTimeout(()=>{if(RH.run&&RH.run.el===el){el.currentTime=0;void el.play().catch(()=>{})}},2100);
+    }else{
+      src=ctx.createBufferSource();
+      src.buffer=abuf;src.connect(ctx.destination);
+      t0=ctx.currentTime+2.1;
+      src.start(t0);
+    }
     RH.msg='';
     RH.loading=null;
-    RH.run={ctx,src,t0,dur,notes,diff,score:0,combo:0,maxCombo:0,perfect:0,great:0,good:0,miss:0,hp:100,held:[null,null,null,null],holdsOk:0,holds:notes.filter(n=>n.end).length,
+    RH.run={ctx,src,el,t0,dur,notes,diff,score:0,combo:0,maxCombo:0,perfect:0,great:0,good:0,miss:0,hp:100,held:[null,null,null,null],holdsOk:0,holds:notes.filter(n=>n.end).length,
       cursor:0,flash:[-Infinity,-Infinity,-Infinity,-Infinity],bursts:[],judge:null,raf:0};
     arcPage();
     app.querySelector('.rh-stage')?.scrollIntoView({block:'start'});
@@ -12552,6 +12597,8 @@ async function rhStart(track,diff=RH.diff){
   }
 }
 function rhTime(run,stamp=performance.now()){
+  // <audio>-element songs: clock from the element before it starts, its currentTime after.
+  if(run.el)return run.el.currentTime>0?run.el.currentTime:stamp/1000-run.t0;
   const current=run.ctx.currentTime;
   const output=run.ctx.getOutputTimestamp?.();
   // Use the same audible clock for the lane display and input judgement.
@@ -12564,7 +12611,10 @@ async function rhPause(paused){
   if(!run||run.transition||!!run.paused===paused)return;
   run.transition=true;
   if(paused){run.paused=true;cancelAnimationFrame(run.raf)}
-  try{await (paused?run.ctx.suspend():run.ctx.resume())}
+  try{
+    if(run.el){if(paused)run.el.pause();else if(run.el.currentTime>0)await run.el.play().catch(()=>{})}
+    else await (paused?run.ctx.suspend():run.ctx.resume());
+  }
   catch{if(RH.run===run){rhStop();RH.msg='Audio could not resume. Try playing again.';arcPage()}return}
   finally{run.transition=false}
   if(RH.run!==run)return;
@@ -12654,18 +12704,23 @@ function rhDraw(now,elapsed){
   const dpr=Math.min(window.devicePixelRatio||1,2),W=cv.clientWidth||460,H=cv.clientHeight||380;
   if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr)}
   const c=cv.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);
-  c.fillStyle='#0a0d16';c.fillRect(0,0,W,H);
+  // soft vertical gradient background (brighter at the hit line)
+  const bg=c.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#0a0d16');bg.addColorStop(1,'#141020');
+  c.fillStyle=bg;c.fillRect(0,0,W,H);
   const lw=W/4,hitY=H-36,lead=(RH_DIFF[r.diff]||RH_DIFF.normal).speed;
   const tNow=performance.now();
   for(let i=0;i<4;i++){
     const x=i*lw;
     const fl=Math.max(0,1-(tNow-r.flash[i])/160);
-    if(fl>0){c.fillStyle=RH_LANES[i]+'2e';c.fillRect(x,0,lw,H)}
+    if(fl>0){const g=c.createLinearGradient(0,0,0,H);g.addColorStop(0,RH_LANES[i]+'00');g.addColorStop(1,RH_LANES[i]+Math.round(fl*74).toString(16).padStart(2,'0'));c.fillStyle=g;c.fillRect(x,0,lw,H)}
     c.strokeStyle='rgba(255,255,255,.08)';c.lineWidth=1;c.beginPath();c.moveTo(x,0);c.lineTo(x,H);c.stroke();
-    c.strokeStyle=RH_LANES[i];c.lineWidth=2.5;
-    c.beginPath();c.roundRect(x+8,hitY-10,lw-16,20,8);c.stroke();
+    // target ring glows when the lane was just hit
+    c.save();c.strokeStyle=RH_LANES[i];c.lineWidth=2.5;c.shadowColor=RH_LANES[i];c.shadowBlur=6+fl*18;c.globalAlpha=0.5+fl*0.5;
+    c.beginPath();c.roundRect(x+8,hitY-10,lw-16,20,8);c.stroke();c.restore();
   }
-  c.strokeStyle='rgba(255,255,255,.35)';c.lineWidth=2;c.beginPath();c.moveTo(0,hitY);c.lineTo(W,hitY);c.stroke();
+  // bright hit line with a soft white glow
+  c.save();c.strokeStyle='rgba(255,255,255,.85)';c.lineWidth=2.5;c.shadowColor='rgba(255,255,255,.7)';c.shadowBlur=10;
+  c.beginPath();c.moveTo(0,hitY);c.lineTo(W,hitY);c.stroke();c.restore();
   for(let i=r.cursor;i<r.notes.length;i++){
     const n=r.notes[i],dt=n.t-now;
     if(dt>lead)break;
@@ -12677,9 +12732,13 @@ function rhDraw(now,elapsed){
     if(n.hit||n.missed||dt<-.22)continue;
     const y=hitY-(dt/lead)*(hitY-16);
     const x=n.lane*lw+10,nw=lw-20;
+    // brighter and more glow as the note nears the line
+    const near=Math.max(0,Math.min(1,1-dt/lead));
+    c.save();c.shadowColor=RH_LANES[n.lane];c.shadowBlur=8+near*14;
     c.fillStyle=RH_LANES[n.lane];
     c.beginPath();c.roundRect(x,y-9,nw,18,7);c.fill();
-    c.fillStyle='rgba(255,255,255,.5)';
+    c.restore();
+    c.fillStyle='rgba(255,255,255,'+(0.45+near*0.4)+')';
     c.beginPath();c.roundRect(x+4,y-5,nw-8,n.accent?10:5,3);c.fill();
   }
   r.bursts=r.bursts.filter(b=>tNow-b.at<260);
