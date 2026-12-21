@@ -1122,8 +1122,12 @@ body.chat-open #menufab:not(.open){z-index:40}
 #music-panel.music-pinned .music-settings-button,#music-panel.music-pinned #music-close,#music-panel.music-pinned [data-music="music-compact"]{display:none!important}
 #music-panel.music-pinned .tool-header-actions{flex:none;display:flex;align-items:center;gap:4px}
 #music-panel.music-pinned .tool-header-actions>.chip{width:34px;height:34px;min-width:34px;min-height:34px;padding:0;border-radius:50%;transition:transform .16s cubic-bezier(.22,1,.36,1),border-color .16s ease,background .16s ease}
-#music-panel.music-pinned .tool-header-actions>.chip:hover{transform:scale(1.08);border-color:var(--co)}
-#music-panel.music-pinned .tool-header-actions>.chip:active{transform:scale(.93)}
+#music-panel.music-pinned .tool-header-actions>.chip:hover{transform:scale(1.12);border-color:var(--co);background:color-mix(in srgb,var(--co) 16%,transparent)}
+#music-panel.music-pinned .tool-header-actions>.chip:active{transform:scale(.9)}
+/* Smoother mini-player: the whole bar lifts a touch on hover, the cover grows and un-pauses its spin */
+#music-panel.music-pinned:not(.music-auto-hidden):hover{translate:0 -2px}
+#music-panel.music-pinned .music-art{transition:transform .2s cubic-bezier(.22,1,.36,1),box-shadow .2s ease}
+#music-panel.music-pinned:hover .music-art{transform:scale(1.07);box-shadow:0 0 0 2px var(--co),0 4px 14px rgba(0,0,0,.4)}
 #music-panel.music-pinned .mbtn{transition:transform .16s cubic-bezier(.22,1,.36,1),background .16s ease}
 #music-panel.music-pinned .mbtn:hover:not(:disabled){transform:scale(1.08)}
 #music-panel.music-pinned .mbtn:active:not(:disabled){transform:scale(.92)}
@@ -42268,7 +42272,7 @@ if(!GATE)enterApp();
 <script src="./js/poke-tcg.js?v=17" defer></script>
 <script src="./js/chess-4d.js?v=3" defer></script>
 <script src="./js/analytics-media.js?v=9" defer></script>
-<script src="./js/ksing-analyzer.js?v=25" defer></script>
+<script src="./js/ksing-analyzer.js?v=26" defer></script>
 <script src="./js/video-analyzer.js?v=12" defer></script>
 <script src="./js/daily-quiz.js?v=1" defer></script>
 <script src="./js/site-debug.js?v=2" defer></script>

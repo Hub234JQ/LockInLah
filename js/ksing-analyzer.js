@@ -923,56 +923,44 @@
         <div class="card" style="padding:9px 11px"><div class="mut" style="font-size:11px">Playable</div><b style="font-size:17px">${checked ? passRate + '%' : '—'}</b></div>
       </div>
 
-      <div class="card" style="padding:12px;display:grid;gap:9px">
-        <div class="row" style="gap:6px;align-items:center;flex-wrap:wrap">
-          <span class="mut" style="font-size:11.5px;min-width:44px">Genre</span>
-          <div class="chips" style="gap:5px">${['All', 'Anime/J-Pop', 'English', 'K-Pop'].map(c => `<button type="button" class="chip${STATE.cat === c ? ' on' : ''}" data-ka-cat="${c}" style="min-height:28px;padding:2px 10px;font-size:12px">${c}</button>`).join('')}</div>
-        </div>
-        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;padding:10px 12px;border-radius:11px;background:var(--bg);border:1px solid var(--line)">
-          <div style="display:grid;gap:5px">
-            <div class="row" style="justify-content:space-between;align-items:center">
-              <span class="mut" style="font-size:11.5px;font-weight:600">Year / Range</span>
-              ${!isAllYears ? `<button type="button" class="chip" id="ka-year-clear" style="min-height:22px;padding:0 8px;font-size:11px">Reset</button>` : `<span class="mut" style="font-size:11px">All years</span>`}
-            </div>
-            <div class="row" style="gap:6px;align-items:center;flex-wrap:nowrap">
-              <input id="ka-yfrom" type="number" min="1960" max="2026" inputmode="numeric" value="${esc(STATE.yearFrom)}" placeholder="From (2020)" aria-label="Start year" style="flex:1;min-width:0;min-height:34px;padding:5px 10px;border-radius:9px;border:1px solid var(--line);background:var(--zone);color:var(--ink);font-size:13px">
-              <span class="mut" style="font-size:13px">–</span>
-              <input id="ka-yto" type="number" min="1960" max="2026" inputmode="numeric" value="${esc(STATE.yearTo)}" placeholder="To (2026)" aria-label="End year" style="flex:1;min-width:0;min-height:34px;padding:5px 10px;border-radius:9px;border:1px solid var(--line);background:var(--zone);color:var(--ink);font-size:13px">
-            </div>
-          </div>
-          <div style="display:grid;gap:5px">
-            <div class="row" style="justify-content:space-between;align-items:center">
-              <span class="mut" style="font-size:11.5px;font-weight:600">Songs to scan</span>
-              <span class="mut" id="ka-cnt-hint" style="font-size:11px">${needMore > 0 ? `${pendingAll.length} pending · +${needMore} auto-fetched${skippedReady ? ` · ${skippedReady} ready skipped` : ''}` : `${Math.min(scanTarget, pendingAll.length)} to check${skippedReady ? ` · ${skippedReady} ready skipped` : ''}`}</span>
-            </div>
-            <div class="row" style="gap:6px;align-items:center;flex-wrap:nowrap">
-              <input id="ka-custom-limit" type="number" min="1" max="500" inputmode="numeric" value="${STATE.limit > 0 ? STATE.limit : ''}" placeholder="Leave blank for All (${filteredAll.length})" aria-label="Number of songs to scan" style="flex:1;min-width:0;min-height:34px;padding:5px 10px;border-radius:9px;border:1px solid var(--line);background:var(--zone);color:var(--ink);font-size:13px">
-            </div>
-          </div>
-        </div>
-        <div class="row" style="gap:6px;align-items:center;flex-wrap:wrap;justify-content:space-between">
-          <div class="row" style="gap:6px;align-items:center;flex-wrap:wrap">
-            <span class="mut" style="font-size:11.5px;min-width:44px">Status</span>
-            <div class="chips" style="gap:5px">${[['all', 'All'], ['ready', '✓ Ready'], ['warn', '⚠ Partial'], ['fail', '✕ Issues'], ['unchecked', 'Unchecked']].map(([k, l]) => `<button type="button" class="chip${STATE.statusFlt === k ? ' on' : ''}" data-ka-st="${k}" style="min-height:28px;padding:2px 10px;font-size:12px">${l}</button>`).join('')}</div>
-          </div>
-          <input id="ka-q" type="search" value="${esc(STATE.q)}" placeholder="Filter list…" style="min-height:30px;padding:3px 10px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--ink);flex:1 1 140px;max-width:210px;font-size:12.5px">
-        </div>
-        <form id="ka-topic-form" class="row" style="gap:8px;flex-wrap:wrap;align-items:center;padding-top:4px;border-top:1px solid var(--line)">
-          <input id="ka-topic-in" name="topic" type="search" placeholder="Search by artist, game, studio, or VA (e.g. Silver Palace, HoYoverse, Ado)…" style="flex:1 1 220px;min-height:34px;padding:5px 11px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:12.5px">
-          <button type="submit" class="btn alt" style="min-height:34px;padding:4px 14px;font-size:12.5px"${STATE.loadingNew ? ' disabled' : ''}>${STATE.loadingNew ? 'Searching…' : 'Find & Add Songs'}</button>
+      <div class="card" style="padding:12px;display:grid;gap:10px">
+        <form id="ka-topic-form" class="row" style="gap:8px;align-items:center;flex-wrap:wrap">
+          <input id="ka-q" name="topic" type="search" value="${esc(STATE.q)}" placeholder="Filter list or find online (artist, game, studio, VA)…" style="flex:1 1 220px;min-height:36px;padding:6px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:13px">
+          <button type="submit" class="btn alt" style="min-height:36px;padding:5px 13px;font-size:12.5px;white-space:nowrap"${STATE.loadingNew ? ' disabled' : ''}>${STATE.loadingNew ? 'Searching…' : '+ Find Online'}</button>
         </form>
-        <details style="margin-top:2px">
-          <summary class="mut" style="font-size:12px;cursor:pointer">Test a custom song</summary>
-          <form id="ka-custom-form" class="row" style="gap:8px;flex-wrap:wrap;margin-top:8px">
-            <input name="title" placeholder="Song title…" required style="flex:1 1 160px;min-height:34px;padding:4px 10px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--ink)">
-            <input name="artist" placeholder="Artist (optional)…" style="flex:1 1 140px;min-height:34px;padding:4px 10px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--ink)">
-            <button type="submit" class="btn alt" style="min-height:34px;padding:4px 14px;font-size:12.5px"${STATE.customBusy ? ' disabled' : ''}>${STATE.customBusy ? 'Testing…' : 'Test'}</button>
+        <div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+          <div class="chips" style="gap:5px">${[['all', 'All'], ['ready', '✓ Ready'], ['warn', '⚠ Partial'], ['fail', '✕ Issues'], ['unchecked', 'Unchecked']].map(([k, l]) => `<button type="button" class="chip${STATE.statusFlt === k ? ' on' : ''}" data-ka-st="${k}" style="min-height:29px;padding:2px 10px;font-size:12px">${l}</button>`).join('')}</div>
+          <div class="row" style="gap:6px;align-items:center;flex-wrap:wrap">
+            <select id="ka-cat-sel" aria-label="Genre" style="min-height:30px;padding:3px 9px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:12px">${['All', 'Anime/J-Pop', 'English', 'K-Pop'].map(c => `<option value="${c}"${STATE.cat === c ? ' selected' : ''}>${c === 'All' ? 'All Genres' : c}</option>`).join('')}</select>
+            <label style="display:inline-flex;align-items:center;gap:5px;min-height:30px;padding:0 8px;border-radius:9px;border:1px solid var(--line);background:var(--bg);font-size:12px;color:var(--mut)" title="Songs to scan">
+              <span>Scan</span>
+              <input id="ka-custom-limit" type="number" min="1" max="500" inputmode="numeric" value="${STATE.limit > 0 ? STATE.limit : ''}" placeholder="All" aria-label="Number of songs to scan" style="width:44px;border:0;background:transparent;color:var(--ink);font-size:12.5px;font-weight:600;text-align:center;outline:none;padding:2px 0">
+            </label>
+            <button type="button" class="chip${STATE.moreOpen || !isAllYears ? ' on' : ''}" id="ka-more-toggle" style="min-height:30px;padding:3px 10px;font-size:12px">${!isAllYears ? esc(yearLabel) : 'More'} ${STATE.moreOpen ? '▴' : '▾'}</button>
+          </div>
+        </div>
+        ${STATE.moreOpen ? `<div style="display:grid;gap:10px;padding-top:10px;border-top:1px solid var(--line)">
+          <div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+            <div class="row" style="gap:6px;align-items:center;flex-wrap:nowrap">
+              <span class="mut" style="font-size:12px;font-weight:600;white-space:nowrap">Year</span>
+              <input id="ka-yfrom" type="number" min="1960" max="2026" inputmode="numeric" value="${esc(STATE.yearFrom)}" placeholder="From" aria-label="Start year" style="width:82px;min-height:32px;padding:4px 8px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:12.5px">
+              <span class="mut" style="font-size:12px">–</span>
+              <input id="ka-yto" type="number" min="1960" max="2026" inputmode="numeric" value="${esc(STATE.yearTo)}" placeholder="To" aria-label="End year" style="width:82px;min-height:32px;padding:4px 8px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:12.5px">
+              ${!isAllYears ? `<button type="button" class="chip" id="ka-year-clear" style="min-height:26px;padding:1px 8px;font-size:11.5px">Reset</button>` : ''}
+            </div>
+            <span class="mut" id="ka-cnt-hint" style="font-size:11.5px">${needMore > 0 ? `${pendingAll.length} pending · +${needMore} auto-fetched${skippedReady ? ` · ${skippedReady} ready skipped` : ''}` : `${Math.min(scanTarget, pendingAll.length)} to check${skippedReady ? ` · ${skippedReady} ready skipped` : ''}`}</span>
+          </div>
+          <form id="ka-custom-form" class="row" style="gap:6px;flex-wrap:wrap;align-items:center">
+            <span class="mut" style="font-size:12px;font-weight:600;white-space:nowrap">Test song</span>
+            <input name="title" placeholder="Song title…" required style="flex:1 1 150px;min-height:32px;padding:4px 10px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:12.5px">
+            <input name="artist" placeholder="Artist (optional)…" style="flex:1 1 130px;min-height:32px;padding:4px 10px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:12.5px">
+            <button type="submit" class="btn alt" style="min-height:32px;padding:4px 12px;font-size:12px"${STATE.customBusy ? ' disabled' : ''}>${STATE.customBusy ? 'Testing…' : 'Test'}</button>
           </form>
-          ${STATE.customRes ? `<div style="margin-top:8px;padding:9px 11px;border-radius:10px;background:var(--bg);border:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+          ${STATE.customRes ? `<div style="padding:9px 11px;border-radius:10px;background:var(--bg);border:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
             <div><b>${esc(STATE.customRes.title)}</b> <span class="mut">${esc(STATE.customRes.artist)}</span><div class="mut" style="font-size:12px;margin-top:2px">${esc(STATE.customRes.res.reason)}</div></div>
             <div class="row" style="gap:6px;align-items:center">${badge(STATE.customRes.res)}<button type="button" class="btn" id="ka-sing-custom" style="min-height:28px;padding:2px 11px;font-size:12px">Sing</button></div>
           </div>` : ''}
-        </details>
+        </div>` : ''}
       </div>
 
       <div style="display:grid;gap:7px">
@@ -1094,7 +1082,8 @@
       updateScanBadge();
     });
     el.querySelector('#ka-custom-limit')?.addEventListener('keydown', e => { if (e.key === 'Enter') { STATE.listShown = 5; rerender(); } });
-    el.querySelectorAll('[data-ka-cat]').forEach(b => b.addEventListener('click', () => { STATE.cat = b.dataset.kaCat; STATE.listShown = 5; rerender(); }));
+    el.querySelector('#ka-cat-sel')?.addEventListener('change', e => { STATE.cat = e.target.value; STATE.listShown = 5; rerender(); });
+    el.querySelector('#ka-more-toggle')?.addEventListener('click', () => { STATE.moreOpen = !STATE.moreOpen; rerender(); });
     el.querySelectorAll('[data-ka-st]').forEach(b => b.addEventListener('click', () => { STATE.statusFlt = b.dataset.kaSt; STATE.listShown = 5; rerender(); }));
     el.querySelector('#ka-show-more')?.addEventListener('click', () => { STATE.listShown += 10; rerender(); });
     el.querySelector('#ka-show-all')?.addEventListener('click', () => { STATE.listShown = filtered.length; rerender(); });
@@ -1106,7 +1095,7 @@
 
     el.querySelector('#ka-topic-form')?.addEventListener('submit', e => {
       e.preventDefault();
-      const val = (el.querySelector('#ka-topic-in')?.value || '').trim();
+      const val = (el.querySelector('#ka-q')?.value || '').trim();
       if (val) void searchTopicSongs(val);
     });
     el.querySelector('#ka-custom-form')?.addEventListener('submit', async e => {
