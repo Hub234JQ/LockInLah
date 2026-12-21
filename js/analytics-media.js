@@ -105,8 +105,7 @@ window.createMediaAnalytics = ({
 
   function discoveryRank(candidate, type) {
     if (candidate.origin === integratedOrigins[type]) return 3;
-    if (candidate.result?.status !== 'ready') return 0;
-    return candidate.result.playable ? 2 : 1;
+    return candidate.result?.status === 'verified' ? 2 : 0;
   }
 
   const searchKey = uid => 'lil-media-web-search:' + uid;
@@ -152,7 +151,8 @@ window.createMediaAnalytics = ({
       url: page?.origin === origin ? origin + page.pathname : origin + '/',
       title: typeof value?.title === 'string' ? value.title.trim().slice(0, 150) : '',
       category: Object.hasOwn(discoveryTypes, value?.category) ? value.category : '',
-      status: ['ready', 'partial', 'issue'].includes(value?.status) ? value.status : 'unchecked'
+      status: ['verified', 'unsupported', 'partial', 'issue'].includes(value?.status) ? value.status :
+        value?.status === 'ready' ? 'partial' : 'unchecked'
     };
   }
 
@@ -195,24 +195,112 @@ window.createMediaAnalytics = ({
       'text/csv;charset=utf-8', 'Saved sources export');
   }
 
-  function inspectPage(page, url, hosted = false) {
-    for (const element of page?.querySelectorAll('video[src],video source[src],meta[property="og:video:secure_url"]') || []) {
-      const value = element.getAttribute('src') || element.getAttribute('content');
-      if (!value) continue;
-      let media;
-      try { media = publicURL(new URL(value, url).href); } catch { continue; }
-      if (media?.origin === url.origin && /\.(?:mp4|webm|m3u8)$/i.test(media.pathname))
-        return {status: 'ready', message: 'Page readable. It lists a direct video link.'};
-    }
-    return {status: 'ready', message: hosted
-      ? 'The hosted connection can read the page. In-app catalog and playback are unverified.'
-      : 'The browser can read the page. In-app catalog and playback are unverified.'};
+  function sameSiteURL(value, base) {
+    if (!value) return null;
+    try {
+      const url = publicURL(new URL(value, base).href);
+      return url?.origin === base.origin ? url : null;
+    } catch { return null; }
   }
 
-  async function inspectCandidate(candidate, signal, useHosted = true) {
+  function mediaSignature(bytes, kind) {
+    const head = String.fromCharCode(...bytes);
+    if (kind === 'video') return head.slice(4, 8) === 'ftyp' ||
+      (bytes[0] === 0x1a && bytes[1] === 0x45 && bytes[2] === 0xdf && bytes[3] === 0xa3);
+    return (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) ||
+      (bytes[0] === 0x89 && head.slice(1, 4) === 'PNG') || head.startsWith('GIF8') ||
+      (head.startsWith('RIFF') && head.slice(8, 12) === 'WEBP') ||
+      (head.slice(4, 8) === 'ftyp' && /^avi[fs]$/.test(head.slice(8, 12)));
+  }
+
+  async function checkMedia(url, kind, signal) {
+    try {
+      const response = await fetch(url, {
+        credentials: 'omit', referrerPolicy: 'no-referrer', redirect: 'error', signal,
+        headers: {Range: 'bytes=0-15'}
+      });
+      const mime = response.headers.get('content-type') || '';
+      const allowedType = kind === 'video' ? /^video\/(?:mp4|webm)\b/i : /^image\/(?:png|jpeg|gif|webp|avif)\b/i;
+      if (!response.ok || !allowedType.test(mime)) {
+        await response.body?.cancel();
+        return false;
+      }
+      const reader = response.body?.getReader();
+      if (!reader) return false;
+      const bytes = new Uint8Array(16);
+      try {
+        let size = 0;
+        while (size < bytes.length) {
+          const chunk = await reader.read();
+          if (chunk.done) break;
+          const data = chunk.value.subarray(0, bytes.length - size);
+          bytes.set(data, size);
+          size += data.length;
+        }
+        return mediaSignature(bytes, kind);
+      } finally { await reader.cancel().catch(() => {}); }
+    } catch {
+      signal.throwIfAborted();
+      return false;
+    }
+  }
+
+  async function inspectPage(page, url, title, kind, signal, follow = true) {
+    const headings = Array.from(page.querySelectorAll('title,h1,meta[property="og:title"],meta[name="description"]'), element =>
+      element.getAttribute('content') || element.textContent).join(' ').slice(0, 1600).replace(/\s+/g, ' ');
+    const subject = [title, headings].join(' ');
+    const main = (page.querySelector('main,article')?.textContent || page.textContent || '').slice(0, 12000);
+    if (/\b(?:site|service|platform) (?:has |is |was |will be )?(?:shut down|shutting down|permanently closed|closed permanently|discontinued)\b/i.test(headings) ||
+        (/\bfinal update\b/i.test(headings) && /\b(?:no longer feels right to maintain|shutting down|permanently closed|discontinuing the service)\b/i.test(main))) {
+      return {status: 'unsupported', gone: true, message: 'The site is serving a shutdown notice.'};
+    }
+    if (/\b(?:chatbots?|character chat|AI chat|AI roleplay)\b/i.test(subject)) {
+      return {status: 'unsupported', message: 'This is a chat service. It does not offer a compatible media catalog.'};
+    }
+    if (/\b(?:setup guide|user guide|installation guide|documentation)\b|\bsetup\s*\|/i.test(subject) ||
+        /\/(?:docs|documentation|guides)\//i.test(url.pathname)) {
+      return {status: 'unsupported', message: 'This page is a guide or documentation.'};
+    }
+
+    const selector = kind === 'video'
+      ? 'video[src],video source[src],meta[property="og:video:secure_url"],meta[property="og:video:url"]'
+      : '.chapter-content img,.reading-content img,#reader img,.chapter-reader img,[data-chapter-pages] img';
+    const sources = new Map();
+    for (const element of page.querySelectorAll(selector)) {
+      const value = element.getAttribute('data-src') || element.getAttribute('src') || element.getAttribute('content');
+      const media = sameSiteURL(value, url);
+      if (media && (kind !== 'video' || /\.(?:mp4|webm)$/i.test(media.pathname))) sources.set(media.origin + media.pathname, media);
+      if (sources.size >= (kind === 'video' ? 2 : 3)) break;
+    }
+    if (sources.size >= (kind === 'video' ? 1 : 2)) {
+      const checks = await Promise.all([...sources.values()].map(media => checkMedia(media, kind, signal)));
+      if (checks.filter(Boolean).length >= (kind === 'video' ? 1 : 2)) {
+        return {status: 'verified', message: kind === 'video'
+          ? 'A direct video file passed the browser sample check.'
+          : 'Two chapter images passed the browser sample check.'};
+      }
+      return {status: 'partial', message: 'The page lists media, but the browser could not verify the sample.'};
+    }
+    if (follow) {
+      const pathPattern = kind === 'video' ? /^\/(?:video|watch)\/.+/i : /^\/(?:chapter|read)\/.+/i;
+      for (const link of page.querySelectorAll('a[href]')) {
+        const detail = sameSiteURL(link.getAttribute('href'), url);
+        if (!detail || detail.pathname === url.pathname || !pathPattern.test(detail.pathname)) continue;
+        const result = await checkLink(detail, '', kind, signal, false);
+        if (result.status === 'verified') return result;
+        break;
+      }
+    }
+    return {status: 'partial', message: kind === 'video'
+      ? 'Page readable. No compatible video sample was verified.'
+      : 'Page readable. No readable manga chapter sample was verified.'};
+  }
+
+  async function inspectCandidate(candidate, category, signal, useHosted = true) {
     const config = useHosted ? awHostedConfig() : null;
-    const browserSignal = AbortSignal.any([signal, AbortSignal.timeout(config ? 4000 : 7500)]);
-    try { return await checkLink(candidate.url, browserSignal); }
+    const kind = category === 'ggg-manga' ? 'manga' : 'video';
+    const browserSignal = AbortSignal.any([signal, AbortSignal.timeout(config ? 4800 : 7500)]);
+    try { return await checkLink(candidate.url, candidate.title, kind, browserSignal); }
     catch {
       signal.throwIfAborted();
       if (config?.endpoint && config.token) {
@@ -221,14 +309,14 @@ window.createMediaAnalytics = ({
           const url = typeof result?.url === 'string' ? publicURL(result.url) : null;
           if (url && awSiteUrl(url.href, candidate.url.href) && typeof result.html === 'string' &&
               result.html.length <= 2 * 1024 * 1024)
-            return inspectPage(awParsePage(result.html), url, true);
+            return await inspectPage(awParsePage(result.html), url, candidate.title, kind, signal);
         } catch {}
       }
-      return {status: 'partial', message: 'Browser access could not be verified. The site may block cross-origin access or require an integration.'};
+      return {status: 'partial', message: 'Browser access could not be verified. The site may require an integration.'};
     }
   }
 
-  async function checkLink(url, signal) {
+  async function checkLink(url, title, kind, signal, follow = true) {
     const response = await fetch(url, {credentials: 'omit', referrerPolicy: 'no-referrer', redirect: 'error', signal});
     if (!response.ok) {
       await response.body?.cancel();
@@ -240,7 +328,8 @@ window.createMediaAnalytics = ({
     }
     const page = await awReadBrowserPage(response).catch(() => null);
     signal.throwIfAborted();
-    return page ? inspectPage(page, url) : {status: 'partial', message: 'The page could not be inspected for compatibility.'};
+    return page ? inspectPage(page, url, title, kind, signal, follow) :
+      {status: 'partial', message: 'The page could not be inspected for compatibility.'};
   }
 
   function mount(el) {
@@ -298,7 +387,7 @@ window.createMediaAnalytics = ({
               <button id="ggg-export-saved" type="button" class="btn alt" disabled>Export all (CSV)</button>
             </div>
           </header>
-          <p id="ggg-saved-empty" class="mut ggg-message">Search Discover sites to save readable results automatically.</p>
+          <p id="ggg-saved-empty" class="mut ggg-message">Search Discover sites to save sources with verified media samples.</p>
           <p id="ggg-saved-status" class="mut ggg-message" role="status"></p>
           <ul id="ggg-sources" class="ggg-saved-list" aria-label="Saved sources"></ul>
         </section>
@@ -371,7 +460,7 @@ window.createMediaAnalytics = ({
       }
       const count = unverified.childElementCount;
       get('other-sites').hidden = !count;
-      get('other-sites-label').textContent = `Unverified sites (${count})`;
+      get('other-sites-label').textContent = `Unverified or unsupported sites (${count})`;
     }
 
     async function checkCandidate(candidate) {
@@ -384,10 +473,10 @@ window.createMediaAnalytics = ({
       try {
         if (!await confirmAccess(request.signal) || request.signal.aborted || !active()) return;
         const signal = AbortSignal.any([request.signal, AbortSignal.timeout(14000)]);
-        const result = await inspectCandidate(candidate, signal);
+        const result = await inspectCandidate(candidate, state.discoveryType, signal);
         if (active() && !request.signal.aborted && state.candidates.includes(candidate)) {
           candidate.result = result;
-          const added = saveReadable([candidate], state.discoveryType);
+          const added = saveVerified([candidate], state.discoveryType);
           if (added) get('discovery-status').textContent = 'Saved under ' + state.discoveryType + '.';
           else get('discovery-status').textContent = result.message;
         }
@@ -410,12 +499,12 @@ window.createMediaAnalytics = ({
       return true;
     }
 
-    function saveReadable(candidates, category) {
+    function saveVerified(candidates, category) {
       const seen = new Set([...integratedDomains, ...state.imported.map(source => domainOf(source.origin))]);
       const additions = [];
       for (const candidate of candidates) {
         const domain = domainOf(candidate.origin);
-        if (candidate.result?.status !== 'ready' || seen.has(domain)) continue;
+        if (candidate.result?.status !== 'verified' || seen.has(domain)) continue;
         if (state.imported.length + additions.length >= 30) {
           get('discovery-status').textContent = 'Saved sources is full (30). Remove a source to save more.';
           break;
@@ -428,11 +517,11 @@ window.createMediaAnalytics = ({
     }
 
     async function verifySaved(source, signal, manual = false) {
-      const candidate = {url: new URL(source.url)};
-      let result = await inspectCandidate(candidate, signal, manual);
+      const candidate = {url: new URL(source.url), title: source.title};
+      let result = await inspectCandidate(candidate, source.category, signal, manual);
       // A dead result page does not mean that the site itself has gone.
       if (result.gone && candidate.url.href !== source.origin + '/') {
-        result = await inspectCandidate({url: new URL(source.origin)}, signal, manual);
+        result = await inspectCandidate({url: new URL(source.origin)}, source.category, signal, manual);
       }
       return result;
     }
@@ -488,8 +577,8 @@ window.createMediaAnalytics = ({
       get('saved-count').textContent = categoryFilter.value === 'all'
         ? `${shown.length} ${shown.length === 1 ? 'source' : 'sources'}` : `${shown.length} of ${state.imported.length} sources`;
       get('saved-empty').textContent = state.imported.length
-        ? 'No saved sources in this category.' : 'Search Discover sites to save readable results automatically.';
-      const statusLabels = {ready: 'Page readable', partial: 'Unverified', issue: 'Access issue', unchecked: 'Unchecked'};
+        ? 'No saved sources in this category.' : 'Search Discover sites to save sources with verified media samples.';
+      const statusLabels = {verified: 'Sample verified', unsupported: 'Unsupported', partial: 'Unverified', issue: 'Access issue', unchecked: 'Unchecked'};
       get('saved-empty').hidden = !!shown.length;
       for (const source of shown) {
         const {origin, title: label, category, status} = source;
@@ -615,14 +704,14 @@ window.createMediaAnalytics = ({
           return;
         }
         webStatus.textContent = `Checking compatibility for ${candidates.length} sites…`;
-        const checkSignal = AbortSignal.any([request.signal, AbortSignal.timeout(6500)]);
+        const checkSignal = AbortSignal.any([request.signal, AbortSignal.timeout(9500)]);
         // Keep automatic probes browser-only. Individual checks can use the configured hosted connection.
         let next = 0;
         const worker = async () => {
           while (!checkSignal.aborted && next < candidates.length) {
             const candidate = candidates[next++];
             try {
-              candidate.result = await inspectCandidate(candidate, AbortSignal.any([checkSignal, AbortSignal.timeout(1800)]), false);
+              candidate.result = await inspectCandidate(candidate, type, AbortSignal.any([checkSignal, AbortSignal.timeout(2800)]), false);
             } catch {
               // Slow pages stay unverified and can be checked individually.
             }
@@ -632,9 +721,9 @@ window.createMediaAnalytics = ({
         if (!current()) return;
         advance();
         state.candidates = candidates;
-        const added = host ? 0 : saveReadable(candidates, type);
+        const added = host ? 0 : saveVerified(candidates, type);
         const count = `${candidates.length} ${host ? 'pages' : 'sites'} found.`;
-        webStatus.textContent = count + (added ? ` ${added} saved under ${type}. Browser access was checked.` : '');
+        webStatus.textContent = count + (added ? ` ${added} saved under ${type}. Media samples were verified.` : '');
         render();
       } catch (error) {
         if (current()) webStatus.textContent = error.name === 'TimeoutError' ?
