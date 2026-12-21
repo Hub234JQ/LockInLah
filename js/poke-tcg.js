@@ -800,6 +800,8 @@
       STATE.revealIdx = 0;
       STATE.liveRippingBusy = false;
       window.tcgPage();
+      // Scroll up so the opened cards are in view (the reveal renders at the top of the page).
+      try { (document.getElementById('app') || document.scrollingElement)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); window.scrollTo({ top: 0, behavior: 'smooth' }); } catch {}
 
       // Hydrate exact 1:1 official HP/attacks/rarity silently in the background for Binder & Battle
       Promise.all(pickedBrief.map(async b => {
@@ -1930,6 +1932,7 @@
       STATE.opened = null;
       if (String(STATE.stagePack).startsWith('live:')) void prefetchLiveSet(STATE.stagePack.slice(5));
       tcgPage();
+      try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch {}
     }));
 
     const triggerRip = () => {
