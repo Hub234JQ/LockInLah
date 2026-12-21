@@ -2,7 +2,7 @@
 window.createMediaAnalytics = ({
   session, isOpen, AW_EPORNER, AW_HENTAICITY_HOME, MG_OTHER_KISU, AW_CLOUD_ORIGIN, MG_OTHER_NINE, openConnections,
   awSiteUrl, awReadBrowserPage, awHostedConfig, awHostedRequest,
-  awParsePage, awWebUrl
+  awParsePage, awWebUrl, saveFile
 }) => {
   let access, panel, workspace;
   const currentUser = () => {
@@ -181,6 +181,20 @@ window.createMediaAnalytics = ({
     });
   }
 
+  function exportSavedSources(sources) {
+    const rows = [
+      ['site_url', 'result_url', 'title', 'category', 'compatibility'],
+      ...sources.map(({origin, url, title, category, status}) =>
+        [origin, url, title || new URL(origin).hostname, category, status])
+    ];
+    const cell = value => {
+      const prefix = /^\s*[=+@-]|^[\t\r\n]/.test(value) ? "'" : '';
+      return '"' + prefix + value.replace(/"/g, '""') + '"';
+    };
+    saveFile('saved-sources.csv', '\uFEFF' + rows.map(row => row.map(cell).join(',')).join('\r\n') + '\r\n',
+      'text/csv;charset=utf-8', 'Saved sources export');
+  }
+
   function inspectPage(page, url, hosted = false) {
     for (const element of page?.querySelectorAll('video[src],video source[src],meta[property="og:video:secure_url"]') || []) {
       const value = element.getAttribute('src') || element.getAttribute('content');
@@ -277,13 +291,16 @@ window.createMediaAnalytics = ({
               <h3>Saved sources</h3>
               <p id="ggg-saved-count" class="mut ggg-message"></p>
             </div>
-            <label class="ggg-saved-filter">Category
-              <select id="ggg-saved-category" aria-label="Category"><option value="all">All categories</option>${categoryOptions}<option value="">Uncategorized</option></select>
-            </label>
+            <div class="ggg-saved-controls">
+              <label class="ggg-saved-filter">Category
+                <select id="ggg-saved-category" aria-label="Category"><option value="all">All categories</option>${categoryOptions}<option value="">Uncategorized</option></select>
+              </label>
+              <button id="ggg-export-saved" type="button" class="btn alt" disabled>Export all (CSV)</button>
+            </div>
           </header>
           <p id="ggg-saved-empty" class="mut ggg-message">Search Discover sites to save readable results automatically.</p>
           <p id="ggg-saved-status" class="mut ggg-message" role="status"></p>
-          <ul id="ggg-sources" class="ggg-candidates" aria-label="Saved sources"></ul>
+          <ul id="ggg-sources" class="ggg-saved-list" aria-label="Saved sources"></ul>
         </section>
       </div>`;
     const get = id => el.querySelector('#ggg-' + id);
@@ -318,6 +335,10 @@ window.createMediaAnalytics = ({
     get('connection-link').onclick = () => { if (active()) openConnections(); };
     const categoryFilter = get('saved-category');
     categoryFilter.onchange = () => render();
+    const exportButton = get('export-saved');
+    exportButton.onclick = () => {
+      if (active() && state.imported.length) exportSavedSources(state.imported);
+    };
 
     function renderCandidates() {
       const list = get('candidates'), unverified = get('other-candidates');
@@ -462,6 +483,7 @@ window.createMediaAnalytics = ({
       renderCandidates();
       const sources = get('sources');
       sources.replaceChildren();
+      exportButton.disabled = !state.imported.length;
       const shown = state.imported.filter(source => categoryFilter.value === 'all' || source.category === categoryFilter.value);
       get('saved-count').textContent = categoryFilter.value === 'all'
         ? `${shown.length} ${shown.length === 1 ? 'source' : 'sources'}` : `${shown.length} of ${state.imported.length} sources`;
@@ -475,7 +497,6 @@ window.createMediaAnalytics = ({
         const actions = document.createElement('div'), details = document.createElement('p');
         const search = document.createElement('button'), remove = document.createElement('button');
         const host = new URL(origin).hostname;
-        row.className = 'card';
         info.className = 'ggg-source-info';
         actions.className = 'ggg-source-actions';
         title.textContent = label || host;
