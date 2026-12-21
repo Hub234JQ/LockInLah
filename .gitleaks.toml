@@ -3,8 +3,11 @@ title = "LockInLah Gitleaks Config"
 [extend]
 useDefault = true
 
-[[allowlists]]
-description = "Public Firebase Web SDK client apiKey (intentionally public per Firebase docs; protected by Firestore Security Rules and Auth)"
+[allowlist]
+description = "Public browser client config keys and localStorage key names (never real secrets)"
+regexTarget = "match"
 regexes = [
-  '''AIzaSyA-KioPu4eRqXd06Dv_Z1z4LsFDdtE_EOc'''
+  '''AIzaSyA-KioPu4eRqXd06Dv_Z1z4LsFDdtE_EOc''',
+  '''BGVo1ozX5giTQEo2NSMMX8am9QZeIIbBv1Sd2dlueahtd5tGpGSRW1A6aU2CjKPQaaCdsDdp8sVQEjDM_fCxS3s''',
+  '''['"](?:amlq|lil)-[a-z0-9:_-]+['"]'''
 ]
