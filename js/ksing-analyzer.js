@@ -699,6 +699,68 @@
     return added.length;
   }
 
+  async function searchTopicSongs(query) {
+    const term = String(query || '').trim();
+    if (!term || STATE.loadingNew) return 0;
+    STATE.loadingNew = true;
+    STATE.newMsg = `Searching iTunes & YouTube for "${term}"…`;
+    rerender();
+    const existing = new Set(allSongs().map(s => norm(s.title) + '|' + norm(s.artist.split(/[&,]|feat/i)[0])));
+    const added = [];
+    const proxy = typeof mgProxy === 'function' ? mgProxy() : 'https://lockinlah-manga.qiqi-kjqkjq.workers.dev';
+    const [itRes, ytRes] = await Promise.allSettled([
+      fetch(`https://itunes.apple.com/search?media=music&limit=20&term=${encodeURIComponent(term)}`, { signal: AbortSignal.timeout(7500) }).then(r => r.ok ? r.json() : null),
+      fetch(`${proxy}/?yt=${encodeURIComponent(term + ' song OST')}`, { signal: AbortSignal.timeout(8000) }).then(r => r.ok ? r.json() : null)
+    ]);
+    const ytArr = ytRes.status === 'fulfilled' && Array.isArray(ytRes.value) ? ytRes.value : [];
+    for (const v of ytArr) {
+      if (!/^[\w-]{11}$/.test(v?.id) || !v.title) continue;
+      if (/\b(?:1\s*hour|10\s*hours?|24\s*hours?|reaction|tutorial|lesson|shorts?|podcast|loop|all\s+exploration|full\s+ost|gameplay)\b/i.test(v.title)) continue;
+      const d = parseLen(v.len);
+      if (d && (d < 55 || d > 660)) continue;
+      const title = String(v.title).trim();
+      const artist = String(v.ch || term).replace(/\s*-\s*Topic$/i, '').trim() || term;
+      const key = norm(title) + '|' + norm(artist);
+      if (existing.has(key)) continue;
+      existing.add(key);
+      const isJp = /[\u3040-\u30ff\u4e00-\u9fff]/.test(title + artist);
+      const isKr = /[\uac00-\ud7af]/.test(title + artist);
+      added.push({ id: 'srch-' + Date.now() + '-' + added.length, title, artist, year: new Date().getFullYear(), cat: isKr ? 'K-Pop' : isJp ? 'Anime/J-Pop' : 'English', tag: term });
+      if (added.length >= 12) break;
+    }
+    const itArr = itRes.status === 'fulfilled' && Array.isArray(itRes.value?.results) ? itRes.value.results : [];
+    const qNorm = norm(term);
+    for (const e of itArr) {
+      const title = String(e.trackName || '').trim();
+      const artist = String(e.artistName || '').trim();
+      if (!title || !artist) continue;
+      if (!norm(title + ' ' + artist + ' ' + (e.collectionName || '')).includes(qNorm)) continue;
+      const key = norm(title) + '|' + norm(artist.split(/[&,]|feat/i)[0]);
+      if (existing.has(key)) continue;
+      existing.add(key);
+      const yr = Number(String(e.releaseDate || '').slice(0, 4)) || new Date().getFullYear();
+      const isJp = /[\u3040-\u30ff\u4e00-\u9fff]/.test(title + artist);
+      const isKr = /[\uac00-\ud7af]/.test(title + artist);
+      added.push({ id: 'srch-' + Date.now() + '-' + added.length, title, artist, year: yr, cat: isKr ? 'K-Pop' : isJp ? 'Anime/J-Pop' : 'English', tag: term });
+      if (added.length >= 20) break;
+    }
+    if (added.length) {
+      EXTRA_SONGS = [...added, ...EXTRA_SONGS];
+      saveExtra();
+      STATE.q = term;
+      STATE.cat = 'All';
+      STATE.statusFlt = 'all';
+      STATE.listShown = Math.min(20, added.length);
+      STATE.newMsg = `Added ${added.length} song${added.length === 1 ? '' : 's'} for "${term}" — click ▶ Scan to test!`;
+    } else {
+      STATE.q = term;
+      STATE.newMsg = `No new songs found for "${term}" (showing any existing matches).`;
+    }
+    STATE.loadingNew = false;
+    rerender();
+    return added.length;
+  }
+
   function buildExportMarkdown() {
     const list = allSongs();
     const checked = list.filter(s => CACHE[s.id]);
@@ -755,7 +817,7 @@
       if (STATE.statusFlt === 'unchecked' && r) return false;
       if (STATE.q) {
         const q = STATE.q.toLowerCase();
-        if (!s.title.toLowerCase().includes(q) && !s.artist.toLowerCase().includes(q)) return false;
+        if (!s.title.toLowerCase().includes(q) && !s.artist.toLowerCase().includes(q) && !String(s.tag || '').toLowerCase().includes(q)) return false;
       }
       return true;
     });
@@ -895,6 +957,10 @@
           </div>
           <input id="ka-q" type="search" value="${esc(STATE.q)}" placeholder="Filter list…" style="min-height:30px;padding:3px 10px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--ink);flex:1 1 140px;max-width:210px;font-size:12.5px">
         </div>
+        <form id="ka-topic-form" class="row" style="gap:8px;flex-wrap:wrap;align-items:center;padding-top:4px;border-top:1px solid var(--line)">
+          <input id="ka-topic-in" name="topic" type="search" placeholder="Search by artist, game, studio, or VA (e.g. Silver Palace, HoYoverse, Ado)…" style="flex:1 1 220px;min-height:34px;padding:5px 11px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:12.5px">
+          <button type="submit" class="btn alt" style="min-height:34px;padding:4px 14px;font-size:12.5px"${STATE.loadingNew ? ' disabled' : ''}>${STATE.loadingNew ? 'Searching…' : 'Find & Add Songs'}</button>
+        </form>
         <details style="margin-top:2px">
           <summary class="mut" style="font-size:12px;cursor:pointer">Test a custom song</summary>
           <form id="ka-custom-form" class="row" style="gap:8px;flex-wrap:wrap;margin-top:8px">
@@ -945,7 +1011,7 @@
         if (STATE.statusFlt === 'unchecked' && r) return false;
         if (STATE.q) {
           const q = STATE.q.toLowerCase();
-          if (!s.title.toLowerCase().includes(q) && !s.artist.toLowerCase().includes(q)) return false;
+          if (!s.title.toLowerCase().includes(q) && !s.artist.toLowerCase().includes(q) && !String(s.tag || '').toLowerCase().includes(q)) return false;
         }
         return true;
       });
@@ -1038,6 +1104,11 @@
       const inp = document.getElementById('ka-q'); if (inp) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }
     });
 
+    el.querySelector('#ka-topic-form')?.addEventListener('submit', e => {
+      e.preventDefault();
+      const val = (el.querySelector('#ka-topic-in')?.value || '').trim();
+      if (val) void searchTopicSongs(val);
+    });
     el.querySelector('#ka-custom-form')?.addEventListener('submit', async e => {
       e.preventDefault();
       const fd = new FormData(e.target);

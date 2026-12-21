@@ -9902,9 +9902,29 @@ async function kkSearch(){
   const q=KK.q.trim();if(!q){document.getElementById('kk-q')?.focus();return}
   KK.searching=true;KK.results=null;KK.anime=null;KK.season=0;KK.msg='';arcPage();
   const {q:plain}=kkParseQ(q);
-  const [it,an]=await Promise.allSettled([kkItunesSearch(plain,25),kkAnimeSearch(q)]);
+  const ytSearch=async term=>{
+    const px=typeof mgProxy==='function'?mgProxy():'';
+    if(!px)return [];
+    try{
+      const r=await fetch(px+'/?yt='+encodeURIComponent(term+' song OST'),{signal:AbortSignal.timeout(6500)});
+      const arr=r.ok?await r.json():[];
+      if(!Array.isArray(arr))return [];
+      return arr.filter(v=>{
+        if(!/^[\w-]{11}$/.test(v?.id)||!v.title)return false;
+        if(/\b(?:1\s*hour|10\s*hours?|24\s*hours?|reaction|tutorial|lesson|shorts?|podcast|loop|all\s+exploration|full\s+ost|soundtrack\s+playlist|gameplay)\b/i.test(v.title))return false;
+        const d=awSecs(v.len);
+        return !d||(d>=55&&d<=660);
+      }).slice(0,8).map(v=>({
+        kind:'preview',key:'yt:'+v.id,id:v.id,youtube:v.id,
+        title:String(v.title||'').trim(),artist:String(v.ch||plain).replace(/\s*-\s*Topic$/i,'').trim(),
+        dur:awSecs(v.len)||0,art:`https://i.ytimg.com/vi/${v.id}/hqdefault.jpg`,note:'YouTube'
+      }));
+    }catch{return []}
+  };
+  const [it,an,yt]=await Promise.allSettled([kkItunesSearch(plain,25),kkAnimeSearch(q),ytSearch(plain)]);
   KK.anime=an.status==='fulfilled'?an.value:[];
   let raw=it.status==='fulfilled'?it.value.slice():[];
+  const ytHits=yt.status==='fulfilled'?yt.value:[];
   const topA=KK.anime[0];
   const topArtists=new Set((topA?.themes||[]).map(t=>String(t.artist||'').toLowerCase()).filter(Boolean));
   if(topA){
@@ -9931,7 +9951,13 @@ async function kkSearch(){
     const junk=KK_JUNK.test(nm+' '+ar);
     return (junk?2:0)-(isOrig?1:0);
   };
-  KK.results=raw.sort((a,b)=>rankTrack(a)-rankTrack(b)).slice(0,18).map(kkItunes);
+  const itMapped=raw.sort((a,b)=>rankTrack(a)-rankTrack(b)).slice(0,14).map(kkItunes);
+  const haveT=new Set(itMapped.map(x=>kkSongName(kkClean(x.title))));
+  const ytExtra=ytHits.filter(v=>!haveT.has(kkSongName(kkClean(v.title))));
+  // Put YouTube OST/studio hits right alongside iTunes results (prioritize YouTube hits when iTunes doesn't match the query closely!)
+  const qNorm=kkSongName(plain);
+  const itMatchesQ=itMapped.some(x=>kkSongName(x.title+' '+x.artist).includes(qNorm));
+  KK.results=itMatchesQ?[...itMapped,...ytExtra].slice(0,18):[...ytExtra,...itMapped].slice(0,18);
 
   if(!KK.anime.length&&!KK.results.length)KK.msg=it.status==='rejected'&&an.status==='rejected'?'Could not search. Check your internet and try again.':'Nothing found. Try the anime name, the song name or the singer.';
   KK.searching=false;kkRefresh();
@@ -25954,7 +25980,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=295; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=296; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-21-v4.6';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -42242,7 +42268,7 @@ if(!GATE)enterApp();
 <script src="./js/poke-tcg.js?v=17" defer></script>
 <script src="./js/chess-4d.js?v=3" defer></script>
 <script src="./js/analytics-media.js?v=9" defer></script>
-<script src="./js/ksing-analyzer.js?v=24" defer></script>
+<script src="./js/ksing-analyzer.js?v=25" defer></script>
 <script src="./js/video-analyzer.js?v=12" defer></script>
 <script src="./js/daily-quiz.js?v=1" defer></script>
 <script src="./js/site-debug.js?v=2" defer></script>
