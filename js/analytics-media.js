@@ -38,7 +38,6 @@ window.createMediaAnalytics = ({
 
   function closePanel() {
     if (!panel) return;
-    panel.webSearch?.abort();
     panel.audit?.abort();
     panel.candidateChecks?.forEach(request => request.abort());
     panel = null;
@@ -47,6 +46,7 @@ window.createMediaAnalytics = ({
   function stop() {
     const previous = access;
     access = null;
+    workspace?.search?.abort();
     workspace = null;
     previous?.listeners.forEach(unsubscribe => unsubscribe());
     closePanel();
@@ -64,7 +64,7 @@ window.createMediaAnalytics = ({
       const previous = allowed();
       state.roles[index] = enabled;
       if (previous === allowed()) return;
-      if (!allowed()) { closePanel(); workspace = null; }
+      if (!allowed()) { workspace?.search?.abort(); closePanel(); workspace = null; }
       if (isOpen()) update();
     };
     ['admins', 'mediaViewers'].forEach((collection, index) => {
@@ -144,9 +144,9 @@ window.createMediaAnalytics = ({
     }
     if (!payload || typeof payload !== 'object' || Array.isArray(payload))
       throw new Error('Serper returned an unreadable response. Try again shortly.');
-    const {organic} = payload;
+    const organic = Array.isArray(payload.organic) ? payload.organic.slice(0, 10) : [];
     const candidates = [];
-    for (const item of Array.isArray(organic) ? organic : []) {
+    for (const item of organic) {
       const url = typeof item?.link === 'string' ? publicURL(item.link) : null;
       if (!url || (host && unprefixedHost(url.hostname) !== unprefixedHost(host))) continue;
       url.hash = '';
@@ -155,7 +155,7 @@ window.createMediaAnalytics = ({
       });
       if (candidates.length === 10) break;
     }
-    return candidates;
+    return {candidates, signature: organic.length ? JSON.stringify(organic.map(item => item?.link)) : ''};
   }
 
   const sourcesKey = uid => 'lil-media-discovered-sites:' + uid;
@@ -349,13 +349,126 @@ window.createMediaAnalytics = ({
       {status: 'partial', message: 'The page could not be inspected for compatibility.'};
   }
 
+  function reportStorage(state, message) {
+    state.storageMessage = message;
+    panel?.syncSearch();
+  }
+
+  function storeSites(state, sites) {
+    try { localStorage.setItem(sourcesKey(state.uid), JSON.stringify(sites)); }
+    catch {
+      reportStorage(state, 'This browser could not save the source list.');
+      return false;
+    }
+    state.imported = sites;
+    return true;
+  }
+
+  function saveVerified(state, candidates, category) {
+    const seen = new Set([...integratedDomains, ...state.imported.map(source => domainOf(source.origin))]);
+    const additions = [];
+    for (const candidate of candidates) {
+      const domain = domainOf(candidate.origin);
+      if (candidate.result?.status !== 'verified' || seen.has(domain)) continue;
+      if (state.imported.length + additions.length >= 30) {
+        reportStorage(state, 'Saved sources is full (30). Remove a source to save more.');
+        break;
+      }
+      const source = candidateSource(candidate, category);
+      if (source) additions.push(source);
+      seen.add(domain);
+    }
+    return additions.length && storeSites(state, [...state.imported, ...additions]) ? additions.length : 0;
+  }
+
+  async function runSearch(state, {key, query, type, host, limit, until}) {
+    const request = state.search = new AbortController();
+    const current = () => workspace === state && allowed() && state.search === request;
+    const publish = (message, refresh = false) => {
+      if (!current()) return;
+      state.webStatus = message;
+      if (refresh) panel?.render();
+      else panel?.syncSearch();
+    };
+    state.candidates = [];
+    state.connectionHelp = false;
+    state.storageMessage = '';
+    publish('Checking search access…', true);
+    const searchId = JSON.stringify([type, query.toLowerCase().replace(/\s+/g, ' '), host]);
+    const history = state.searches.get(searchId) || {page: 1, seen: new Set(), pending: []};
+    state.searches.set(searchId, history);
+    const signatures = new Set();
+    const known = new Set([...integratedDomains, ...state.imported.map(source => domainOf(source.origin))]);
+    const endpoint = request.signal;
+    let checked = 0, verified = 0, saved = 0, end = '';
+    try {
+      if (!await confirmAccess(endpoint)) {
+        if (!endpoint.aborted) publish('Could not verify media access with Firebase.');
+        return;
+      }
+      while (current() && !endpoint.aborted && (until ? verified === 0 : checked < limit)) {
+        if (!history.pending.length) {
+          publish(`${checked} checked. Searching Serper page ${history.page}…`);
+          const signal = AbortSignal.any([endpoint, AbortSignal.timeout(7500)]);
+          const {candidates, signature} = await searchWebPage(query, type, host, key, history.page, signal);
+          if (!current() || endpoint.aborted) break;
+          if (!signature || signatures.has(signature)) {
+            end = 'No more results from Serper.';
+            break;
+          }
+          signatures.add(signature);
+          history.page++;
+          for (const candidate of candidates) {
+            const domain = domainOf(candidate.origin);
+            const match = host ? candidate.url.href : domain;
+            if (history.seen.has(match) || (!host && known.has(domain))) continue;
+            history.seen.add(match);
+            history.pending.push(candidate);
+          }
+          if (!history.pending.length) continue;
+        }
+        const batch = history.pending.slice(0, until ? 1 : Math.min(8, limit - checked));
+        publish(`${checked} checked. Verifying ${batch.length} ${batch.length===1?'site':'sites'}…`);
+        await Promise.all(batch.map(async candidate => {
+          const signal = AbortSignal.any([endpoint, AbortSignal.timeout(2800)]);
+          try { candidate.result = await inspectCandidate(candidate, type, signal, false); }
+          catch { /* A timed-out candidate remains unverified. */ }
+        }));
+        if (!current() || endpoint.aborted) break;
+        history.pending.splice(0, batch.length);
+        checked += batch.length;
+        verified += batch.filter(candidate => candidate.result?.status === 'verified').length;
+        if (!host) saved += saveVerified(state, batch, type);
+        state.candidates.push(...batch);
+        publish(`${checked} checked · ${verified} verified.`, true);
+      }
+    } catch (error) {
+      if (current() && !endpoint.aborted) {
+        end = error.name === 'TimeoutError' ? 'Serper took too long to respond. Search again to resume.' : error.message || 'Web search failed.';
+        state.connectionHelp = !checked;
+      }
+    } finally {
+      if (current()) {
+        state.search = null;
+        if (endpoint.aborted || end || checked) {
+          const noun = host ? 'page' : 'site';
+          const count = `${checked} ${noun}${checked === 1 ? '' : 's'} checked · ${verified} verified.`;
+          const savedNotice = saved ? ` ${saved} saved under ${type}.` : '';
+          const summary = endpoint.aborted ? 'Search stopped.' : until && verified ? 'Found a verified result.' : end;
+          state.webStatus = [checked ? count + savedNotice : '', summary].filter(Boolean).join(' ');
+        }
+        panel?.render();
+      }
+    }
+  }
+
   function mount(el) {
     closePanel();
     if (!allowed()) return;
     const view = panel = {el};
     const state = workspace ??= {
       uid: access.uid, imported: readSites(access.uid), candidates: [], tab: 'discover',
-      discoveryType: 'ggg-video', discoveryQuery: '', discoveryHost: '', resultLimit: 50, searches: new Map()
+      discoveryType: 'ggg-video', discoveryQuery: '', discoveryHost: '', resultLimit: 50, searches: new Map(), untilVerified: false
     };
     const active = () => panel === view && el.isConnected && allowed();
     el.innerHTML = `
@@ -373,13 +486,17 @@ window.createMediaAnalytics = ({
                   ${categoryOptions}
                 </select>
                 <input id="ggg-web-query" type="search" name="q" maxlength="150" placeholder="Keywords or a domain…">
-                <select name="limit" aria-label="Results per search">
-                  <option value="10">10 results</option>
-                  <option value="30">30 results</option>
-                  <option value="50">50 results</option>
-                </select>
+                <label class="ggg-search-count">
+                  <input name="limit" type="number" min="1" max="1000" step="1" inputmode="numeric" aria-label="Number of sites to check" required>
+                  <span aria-hidden="true">sites</span>
+                </label>
                 <button type="submit" class="btn">Search sites</button>
               </div>
+              <div class="ggg-search-options">
+                <label><input name="until" type="checkbox"> Keep searching until one verifies</label>
+                <button id="ggg-stop-search" type="button" class="chip" hidden>Stop search</button>
+              </div>
+              <p class="mut ggg-message" id="ggg-search-hint" hidden>Continues until a sample passes, Serper runs out of results, or you stop. Each page uses a Serper request.</p>
               <p class="mut ggg-message" id="ggg-web-status" role="status"></p>
             </form>
             <button id="ggg-connection-link" type="button" class="chip" hidden>Open web search settings</button>
@@ -437,7 +554,22 @@ window.createMediaAnalytics = ({
     webForm.elements.q.value = state.discoveryQuery;
     webForm.elements.kind.value = state.discoveryType;
     webForm.elements.limit.value = state.resultLimit;
-    get('connection-link').hidden = !!readSearchKey(state.uid);
+    webForm.elements.until.checked = state.untilVerified;
+    webForm.elements.until.onchange = () => view.syncSearch();
+    get('stop-search').onclick = () => state.search?.abort();
+    view.syncSearch = () => {
+      if (!active()) return;
+      const busy = !!state.search;
+      const fields = webForm.elements;
+      fields.kind.disabled = fields.q.disabled = fields.until.disabled = busy;
+      fields.limit.disabled = busy || fields.until.checked;
+      webForm.querySelector('button[type="submit"]').disabled = busy;
+      get('stop-search').hidden = !busy;
+      get('search-hint').hidden = !fields.until.checked;
+      webStatus.textContent = state.webStatus || '';
+      get('connection-link').hidden = !state.connectionHelp && !!readSearchKey(state.uid);
+      get('discovery-status').textContent = state.storageMessage || '';
+    };
     get('connection-link').onclick = () => { if (active()) openConnections(); };
     const categoryFilter = get('saved-category');
     categoryFilter.onchange = () => render();
@@ -493,9 +625,9 @@ window.createMediaAnalytics = ({
         const result = await inspectCandidate(candidate, state.discoveryType, signal);
         if (active() && !request.signal.aborted && state.candidates.includes(candidate)) {
           candidate.result = result;
-          const added = saveVerified([candidate], state.discoveryType);
-          if (added) get('discovery-status').textContent = 'Saved under ' + state.discoveryType + '.';
-          else get('discovery-status').textContent = result.message;
+          const added = saveVerified(state, [candidate], state.discoveryType);
+          if (added) state.storageMessage = 'Saved under ' + state.discoveryType + '.';
+          else if (!state.storageMessage) state.storageMessage = result.message;
         }
       } catch {
         if (!request.signal.aborted && active()) candidate.result = {status: 'partial', message: 'The browser could not verify this source.'};
@@ -504,33 +636,6 @@ window.createMediaAnalytics = ({
         candidate.checking = false;
         if (active()) render();
       }
-    }
-
-    function storeSites(sites) {
-      try { localStorage.setItem(sourcesKey(state.uid), JSON.stringify(sites)); }
-      catch {
-        get(state.tab === 'saved' ? 'saved-status' : 'discovery-status').textContent = 'This browser could not save the source list.';
-        return false;
-      }
-      state.imported = sites;
-      return true;
-    }
-
-    function saveVerified(candidates, category) {
-      const seen = new Set([...integratedDomains, ...state.imported.map(source => domainOf(source.origin))]);
-      const additions = [];
-      for (const candidate of candidates) {
-        const domain = domainOf(candidate.origin);
-        if (candidate.result?.status !== 'verified' || seen.has(domain)) continue;
-        if (state.imported.length + additions.length >= 30) {
-          get('discovery-status').textContent = 'Saved sources is full (30). Remove a source to save more.';
-          break;
-        }
-        const source = candidateSource(candidate, category);
-        if (source) additions.push(source);
-        seen.add(domain);
-      }
-      return additions.length && storeSites([...state.imported, ...additions]) ? additions.length : 0;
     }
 
     async function verifySaved(source, signal, manual = false) {
@@ -578,7 +683,7 @@ window.createMediaAnalytics = ({
         changed = true;
         return [{...source, status: result.status}];
       });
-      if (changed && storeSites(sites)) {
+      if (changed && storeSites(state, sites)) {
         if (removed) get('saved-status').textContent = `Removed ${removed} unavailable ${removed === 1 ? 'site' : 'sites'}.`;
         render();
       }
@@ -586,6 +691,7 @@ window.createMediaAnalytics = ({
 
     function render() {
       if (!active()) return;
+      view.syncSearch();
       renderCandidates();
       const sources = get('sources');
       sources.replaceChildren();
@@ -614,11 +720,12 @@ window.createMediaAnalytics = ({
         select.innerHTML = '<option value="">Uncategorized</option>' + categoryOptions;
         select.value = category;
         select.onchange = () => {
-          if (active() && storeSites(state.imported.map(entry => entry === source ? {...entry, category: select.value} : entry))) render();
+          if (active() && storeSites(state, state.imported.map(entry => entry === source ? {...entry, category: select.value} : entry))) render();
         };
         search.type = 'button'; search.className = 'chip'; search.textContent = 'Search this site';
+        search.disabled = !!state.search;
         search.onclick = () => {
-          if (!active()) return;
+          if (!active() || state.search) return;
           state.discoveryHost = host;
           if (category) webForm.elements.kind.value = category;
           selectTab('discover');
@@ -629,7 +736,7 @@ window.createMediaAnalytics = ({
         remove.onclick = () => {
           if (!active()) return;
           const index = [...sources.children].indexOf(row);
-          if (!storeSites(state.imported.filter(site => site.origin !== origin))) return;
+          if (!storeSites(state, state.imported.filter(site => site.origin !== origin))) return;
           render();
           get('saved-status').textContent = `${host} removed.`;
           const next = sources.children[Math.min(index, sources.children.length - 1)];
@@ -659,117 +766,39 @@ window.createMediaAnalytics = ({
       }
     }
 
-    webForm.onsubmit = async event => {
+    webForm.onsubmit = event => {
       event.preventDefault();
-      if (!active()) return;
+      if (!active() || state.search) return;
       const query = webForm.elements.q.value.trim();
       const type = webForm.elements.kind.value;
       const limit = Number(webForm.elements.limit.value);
-      if (!Object.hasOwn(discoveryTypes, type) || ![10, 30, 50].includes(limit)) return;
+      const until = webForm.elements.until.checked;
+      if (!Object.hasOwn(discoveryTypes, type) || (!until && (!Number.isInteger(limit) || limit < 1 || limit > 1000))) return;
       const host = state.discoveryHost;
       state.discoveryHost = '';
-      get('discovery-status').textContent = '';
       get('other-sites').open = false;
       state.discoveryType = type;
       state.discoveryQuery = query;
-      state.resultLimit = limit;
+      if (Number.isInteger(limit) && limit > 0 && limit <= 1000) state.resultLimit = limit;
+      state.untilVerified = until;
       const key = readSearchKey(state.uid);
-      get('connection-link').hidden = !!key;
-      view.webSearch?.abort();
-      view.webSearch = null;
       view.candidateChecks?.forEach(request => request.abort());
       if (!key) {
         const integrated = integratedOrigins[type];
         const choices = [...new Set([integrated, ...state.imported.map(source => source.origin)])].filter(origin =>
-          (!host || unprefixedHost(new URL(origin).hostname) === unprefixedHost(host)) &&
+          (!host || domainOf(origin) === unprefixedHost(host)) &&
           (!query || origin.includes(query.toLowerCase()) || origin === integrated));
         state.candidates = choices.map(origin => ({origin, url: new URL(origin)}));
-        webStatus.textContent = 'Showing suggested and saved sources. Connect Serper to search for new sites across the web here.';
-        get('connection-link').hidden = false;
+        state.webStatus = 'Showing suggested and saved sources. Connect Serper to search for new sites across the web here.';
+        state.connectionHelp = true;
         render();
         return;
       }
-      const request = view.webSearch = new AbortController();
-      const signal = AbortSignal.any([request.signal, AbortSignal.timeout(42000)]);
-      const current = () => active() && view.webSearch === request;
-      webStatus.textContent = 'Searching for matching sites…';
-      state.candidates = [];
-      render();
-      if (!await confirmAccess(signal) || !current()) {
-        if (current()) webStatus.textContent = 'Could not verify media access with Firebase.';
-        return;
-      }
-      try {
-        const searchId = JSON.stringify([type, query.toLowerCase().replace(/\s+/g, ' '), host]);
-        const history = state.searches.get(searchId) || {page: 1, seen: new Set()};
-        const pageCount = limit / 10;
-        const pages = [];
-        let searchFailure = '';
-        for (let index = 0; index < pageCount; index++) {
-          const page = history.page + index;
-          webStatus.textContent = `Searching Serper (${index + 1} of ${pageCount} pages)…`;
-          try {
-            const pageSignal = AbortSignal.any([signal, AbortSignal.timeout(7500)]);
-            pages.push(await searchWebPage(query, type, host, key, page, pageSignal));
-          } catch (error) {
-            if (!current()) return;
-            searchFailure = error.name === 'TimeoutError' ? 'Serper took too long to respond.' : error.message;
-            break;
-          }
-          if (!current()) return;
-        }
-        if (!pages.length && searchFailure) {
-          webStatus.textContent = searchFailure;
-          get('connection-link').hidden = false;
-          return;
-        }
-        const partialNotice = searchFailure
-          ? ` Only ${pages.length} of ${pageCount} pages loaded. ${searchFailure} ${host?'Use Search this site again':'Search again'} to resume.` : '';
-        const seen = new Set(history.seen);
-        const advance = () => state.searches.set(searchId, {page: history.page + pages.length, seen});
-        const known = new Set([...integratedDomains, ...state.imported.map(source => domainOf(source.origin))]);
-        const candidates = pages.flat().filter(candidate => {
-          const domain = unprefixedHost(candidate.url.hostname);
-          const match = host ? candidate.url.href : domain;
-          if (seen.has(match) || (!host && known.has(domain))) return false;
-          seen.add(match);
-          return true;
-        });
-        if (!candidates.length) {
-          advance();
-          webStatus.textContent = 'No new results in the pages received.' + (partialNotice || ' Try different keywords or search again for the next pages.');
-          return;
-        }
-        webStatus.textContent = `Checking compatibility for ${candidates.length} sites…`;
-        const checkSignal = AbortSignal.any([request.signal, AbortSignal.timeout(9500)]);
-        // Keep automatic probes browser-only. Individual checks can use the configured hosted connection.
-        let next = 0;
-        const worker = async () => {
-          while (!checkSignal.aborted && next < candidates.length) {
-            const candidate = candidates[next++];
-            try {
-              candidate.result = await inspectCandidate(candidate, type, AbortSignal.any([checkSignal, AbortSignal.timeout(2800)]), false);
-            } catch {
-              // Slow pages stay unverified and can be checked individually.
-            }
-          }
-        };
-        await Promise.all(Array.from({length: Math.min(8, candidates.length)}, worker));
-        if (!current()) return;
-        advance();
-        state.candidates = candidates;
-        const added = host ? 0 : saveVerified(candidates, type);
-        const noun = host ? 'page' : 'site';
-        const count = `${candidates.length} ${noun}${candidates.length===1?'':'s'} found.`;
-        webStatus.textContent = count + (added ? ` ${added} saved under ${type}. Media samples were verified.` : '') + partialNotice;
-        render();
-      } catch (error) {
-        if (current()) webStatus.textContent = error.name === 'TimeoutError' ?
-          'The web search timed out. Try again.' : error.message || 'Web search failed.';
-      }
+      void runSearch(state, {key, query, type, host, limit, until});
     };
 
-    storeSites(state.imported);
+    view.render = render;
+    storeSites(state, state.imported);
     render();
     void auditSaved();
   }
@@ -815,5 +844,5 @@ window.createMediaAnalytics = ({
     };
   }
 
-  return {allowed, watch, mount, mountConnection, closePanel, stop};
+  return {allowed, watch, mount, mountConnection, closePanel, stop, searching: () => !!workspace?.search};
 };

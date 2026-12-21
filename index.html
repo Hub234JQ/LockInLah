@@ -3843,7 +3843,13 @@ body.from-sidebar .backbtn:not([data-rev]){display:none!important}
 .ggg-message{margin:0;font-size:.9rem}.ggg-message:empty{display:none}
 .ggg-analytics #ggg-discover form{display:grid;gap:8px}
 .ggg-analytics #ggg-discover label{font-weight:650}
-.ggg-web-fields{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:8px}
+.ggg-web-fields{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(92px,125px) auto;gap:8px}
+.ggg-search-count{display:flex;align-items:center;gap:5px;min-width:0}
+.ggg-search-count input{min-width:0;width:100%}
+.ggg-search-count span{color:var(--mut);font-size:.9rem}
+.ggg-search-options{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap}
+.ggg-search-options label{display:flex;align-items:center;gap:8px}
+.ggg-search-options input{width:auto}
 #ggg-connection-link{justify-self:start}
 .ggg-connection:not([hidden]){display:grid;gap:10px;margin-top:12px}
 .ggg-connection h3{margin:0}
@@ -3856,7 +3862,7 @@ body.from-sidebar .backbtn:not([data-rev]){display:none!important}
 @media(max-width:480px){.ggg-connection-form .ggg-input-row{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:540px){
   .ggg-web-fields{grid-template-columns:minmax(0,1fr) auto}
-  .ggg-web-fields :is(select[name="kind"],input){grid-column:1/-1}
+  .ggg-web-fields :is(select[name="kind"],input[type="search"]){grid-column:1/-1}
 }
 #ggg-other-sites summary{color:var(--mut);cursor:pointer}
 #ggg-other-sites .ggg-candidates{margin-top:8px}
@@ -26047,7 +26053,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=307; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=313; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-21-v4.6';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -26057,7 +26063,7 @@ const pageHash=t=>{let h=5381;for(let i=0;i<t.length;i++)h=(h*33^t.charCodeAt(i)
 function updateBlocker(){
   if(watchLive&&!watchLive.failed&&(watchLive.host||watchLive.joined))return 'Paused until Live Watch ends.';
   if(typeof bonusExport!=='undefined'&&bonusExport?.controller)return 'Paused while export runs.';
-  if(window.__analyticsScanning)return 'Auto-update paused while Analytics scan is running.';
+  if(window.__analyticsScanning||window.mediaAnalytics?.searching?.())return 'Auto-update paused while Analytics is running.';
   const mediaPlaying=[...document.querySelectorAll('video,audio')].some(m=>!m.paused&&!m.ended);
   const ytWatchPlaying=!!(document.getElementById('aw-yt-frame')&&(AWC.state===1||AWC.state===3));
   const embedWatchOpen=!!(VIEW==='anime-watch'&&typeof AW!=='undefined'&&AW?.streamMode==='embed'&&document.getElementById('aw-link-player')?.querySelector('iframe'));
@@ -37268,7 +37274,7 @@ window.initMediaAnalytics=()=>{
 };
 window.setAppView=v=>{VIEW=v};
 function updateAppView(){
-  if(VIEW!=='analytics')window.mediaAnalytics?.stop();
+  if(VIEW!=='analytics')window.mediaAnalytics?.closePanel();
   const curKey=currentTrailKey();
   if(curKey&&curKey!==PAGE_CUR){
     if(LAST_NAV_VIA_SIDEBAR){document.body.classList.add('from-sidebar');LAST_NAV_VIA_SIDEBAR=false}
@@ -42303,7 +42309,7 @@ if(!GATE)enterApp();
 <script src="./js/lang-learn.js?v=2" defer></script>
 <script src="./js/poke-tcg.js?v=19" defer></script>
 <script src="./js/chess-4d.js?v=3" defer></script>
-<script src="./js/analytics-media.js?v=13" defer></script>
+<script src="./js/analytics-media.js?v=14" defer></script>
 <script src="./js/ksing-analyzer.js?v=26" defer></script>
 <script src="./js/video-analyzer.js?v=12" defer></script>
 <script src="./js/daily-quiz.js?v=1" defer></script>
