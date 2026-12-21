@@ -987,9 +987,9 @@ body:has(.mic-remote-shell) #app-nav{display:none!important}
 .music-info{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}
 .music-info>div{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px;overflow-wrap:anywhere}
 .music-player audio{display:block;width:100%;margin:10px 0}
-.music-video{max-width:340px;margin:12px auto 0;padding:0 max(4vw,16px)}
+.music-video{max-width:380px;margin:12px auto 0;padding:0 max(4vw,16px)}
 .music-helper-video iframe{display:block;width:100%;aspect-ratio:16/9;border:0;border-radius:10px}.music-helper-video details{margin:8px 0}.music-helper-video #music-helper-status:empty{display:none}.music-info:has(#music-next-info[hidden]){grid-template-columns:1fr}
-.music-video iframe{display:block;width:min(100%,300px);height:auto;aspect-ratio:1/1;min-width:180px;max-height:220px;border:0;border-radius:12px;background:var(--zone)}
+.music-video iframe{display:block;width:min(100%,360px);height:auto;aspect-ratio:16/9;min-width:200px;border:0;border-radius:12px;background:#000;pointer-events:none}
 .music-queue{list-style:none;margin:10px 0 0;padding:0}
 .music-queue li{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;padding:8px 0;border-bottom:1px solid var(--line)}
 .music-track{flex:1 1 150px;text-align:left;background:transparent;border:0;overflow-wrap:anywhere;padding:8px;color:var(--ink)}
@@ -1106,8 +1106,8 @@ body.chat-open #menufab:not(.open){z-index:40}
 .musicpanel{left:auto;right:18px;bottom:82px;width:min(420px,calc(100vw - 24px));max-height:min(78dvh,720px)}
 .musicpanel #music-body{padding:10px}
 /* Video plays in a compact box (image-1 style), not a big full-width embed */
-#music-panel:not(.music-pinned) #music-video{margin:0 0 10px;padding:0;max-width:300px}
-#music-panel:not(.music-pinned) #music-video iframe{width:100%;min-width:0;aspect-ratio:1/1;max-height:220px;border-radius:12px}
+#music-panel:not(.music-pinned) #music-video{margin:0 0 10px;padding:0;max-width:360px}
+#music-panel:not(.music-pinned) #music-video iframe{width:100%;min-width:0;aspect-ratio:16/9;border-radius:12px}
 #music-panel:not(.music-pinned){backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
 #music-panel.music-pinned{position:fixed;top:12px;left:50%;right:auto;bottom:auto;transform:translateX(-50%) scale(1);width:min(460px,calc(100vw - 24px));height:auto;max-height:none;padding:0;border-radius:999px;background:color-mix(in srgb,var(--card,var(--zone)) var(--music-bar-bg,50%),transparent);backdrop-filter:blur(18px) saturate(160%);-webkit-backdrop-filter:blur(18px) saturate(160%);border:1px solid color-mix(in srgb,var(--co) 22%,var(--line));box-shadow:0 14px 36px rgba(0,0,0,.42),0 0 0 1px color-mix(in srgb,var(--co) 10%,transparent);z-index:70;overflow:visible;opacity:var(--music-bar-opacity,1);translate:0 0;transition:opacity 1.8s cubic-bezier(.22,1,.36,1),translate 1.8s cubic-bezier(.22,1,.36,1),transform 1.8s cubic-bezier(.22,1,.36,1),box-shadow .5s ease,border-color .5s ease,visibility 0s}
 #music-panel.music-pinned:not(.music-auto-hidden):hover{opacity:1;border-color:color-mix(in srgb,var(--co) 48%,var(--line));box-shadow:0 16px 40px rgba(0,0,0,.48),0 0 20px color-mix(in srgb,var(--co) 16%,transparent)}
@@ -32683,7 +32683,9 @@ function youtubeFrame(id,endSeconds=0,karaoke=false){
   const src=new URL('/embed/'+encodeURIComponent(id),YOUTUBE_WATCH_ORIGIN);
   src.searchParams.set('enablejsapi','1');src.searchParams.set('playsinline','1');
   src.searchParams.set('rel','0');src.searchParams.set('iv_load_policy','3');
+  src.searchParams.set('modestbranding','1');   // less YouTube branding/UI clutter in the small box
   if(endSeconds)src.searchParams.set('end',endSeconds);
+  // The music player has its own controls, so hide YouTube's own UI (like karaoke does).
   if(karaoke){src.searchParams.set('controls','0');src.searchParams.set('disablekb','1');src.searchParams.set('fs','0')}
   if(/^https?:$/.test(location.protocol))src.searchParams.set('origin',location.origin);
   iframe.src=src.href;iframe.title='YouTube player';iframe.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';
@@ -32757,7 +32759,7 @@ async function playYouTube(track){
   try{
     await loadYouTube();
     if(youtube.session!==session)return;
-    const iframe=youtubeFrame(track.videoId||'videoseries');
+    const iframe=youtubeFrame(track.videoId||'videoseries',0,true);   // clean frame: no YouTube UI, the panel's own controls drive it
     if(track.playlistId||resumeAt>0){
       const url=new URL(iframe.src);
       if(track.playlistId){url.searchParams.set('list',track.playlistId);iframe.title='YouTube playlist'}
