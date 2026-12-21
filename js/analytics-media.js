@@ -119,15 +119,32 @@ window.createMediaAnalytics = ({
 
   async function searchWebPage(query, type, host, key, page, signal) {
     const scoped = [host ? 'site:' + host : '', query, discoveryTypes[type]].filter(Boolean).join(' ');
-    const response = await fetch('https://google.serper.dev/search', {
-      method: 'POST', credentials: 'omit', referrerPolicy: 'no-referrer', redirect: 'error',
-      cache: 'no-store', signal, headers: {'Content-Type': 'application/json', 'X-API-KEY': key},
-      body: JSON.stringify({q: scoped, num: 10, page})
-    });
-    if (response.status === 401 || response.status === 403) throw new Error('The search service rejected the connection key.');
-    if (response.status === 429) throw new Error('The search connection has reached its request limit. Try again later.');
-    if (!response.ok) throw new Error('The search service did not respond. Try again shortly.');
-    const {organic} = await response.json();
+    let response;
+    try {
+      response = await fetch('https://google.serper.dev/search', {
+        method: 'POST', credentials: 'omit', referrerPolicy: 'no-referrer', redirect: 'error',
+        cache: 'no-store', signal, headers: {'Content-Type': 'application/json', 'X-API-KEY': key},
+        body: JSON.stringify({q: scoped, num: 10, page})
+      });
+    } catch {
+      signal.throwIfAborted();
+      throw new Error('Could not reach Serper from this browser. Check your connection or whether a browser extension is blocking google.serper.dev.');
+    }
+    const payload = await response.json().catch(() => null);
+    signal.throwIfAborted();
+    if (!response.ok) {
+      const providerMessage = typeof payload?.message === 'string' ? payload.message : '';
+      if (response.status === 402 || /\b(?:no credits|not enough credits|insufficient credits|out of credits)\b/i.test(providerMessage))
+        throw new Error('Serper reports that this account is out of search credits.');
+      if (response.status === 401 || response.status === 403)
+        throw new Error('Serper rejected the API key. Check it in Settings → Connections.');
+      if (response.status === 429)
+        throw new Error('Serper is limiting requests. Wait a moment and search again.');
+      throw new Error(`Serper returned HTTP ${response.status}. Try again shortly.`);
+    }
+    if (!payload || typeof payload !== 'object' || Array.isArray(payload))
+      throw new Error('Serper returned an unreadable response. Try again shortly.');
+    const {organic} = payload;
     const candidates = [];
     for (const item of Array.isArray(organic) ? organic : []) {
       const url = typeof item?.link === 'string' ? publicURL(item.link) : null;
@@ -657,6 +674,7 @@ window.createMediaAnalytics = ({
       state.discoveryQuery = query;
       state.resultLimit = limit;
       const key = readSearchKey(state.uid);
+      get('connection-link').hidden = !!key;
       view.webSearch?.abort();
       view.webSearch = null;
       view.candidateChecks?.forEach(request => request.abort());
@@ -672,7 +690,7 @@ window.createMediaAnalytics = ({
         return;
       }
       const request = view.webSearch = new AbortController();
-      const signal = AbortSignal.any([request.signal, AbortSignal.timeout(15000)]);
+      const signal = AbortSignal.any([request.signal, AbortSignal.timeout(42000)]);
       const current = () => active() && view.webSearch === request;
       webStatus.textContent = 'Searching for matching sites…';
       state.candidates = [];
@@ -685,11 +703,30 @@ window.createMediaAnalytics = ({
         const searchId = JSON.stringify([type, query.toLowerCase().replace(/\s+/g, ' '), host]);
         const history = state.searches.get(searchId) || {page: 1, seen: new Set()};
         const pageCount = limit / 10;
-        const pages = await Promise.all(Array.from({length: pageCount}, (_, index) =>
-          searchWebPage(query, type, host, key, history.page + index, signal)));
-        if (!current()) return;
+        const pages = [];
+        let searchFailure = '';
+        for (let index = 0; index < pageCount; index++) {
+          const page = history.page + index;
+          webStatus.textContent = `Searching Serper (${index + 1} of ${pageCount} pages)…`;
+          try {
+            const pageSignal = AbortSignal.any([signal, AbortSignal.timeout(7500)]);
+            pages.push(await searchWebPage(query, type, host, key, page, pageSignal));
+          } catch (error) {
+            if (!current()) return;
+            searchFailure = error.name === 'TimeoutError' ? 'Serper took too long to respond.' : error.message;
+            break;
+          }
+          if (!current()) return;
+        }
+        if (!pages.length && searchFailure) {
+          webStatus.textContent = searchFailure;
+          get('connection-link').hidden = false;
+          return;
+        }
+        const partialNotice = searchFailure
+          ? ` Only ${pages.length} of ${pageCount} pages loaded. ${searchFailure} ${host?'Use Search this site again':'Search again'} to resume.` : '';
         const seen = new Set(history.seen);
-        const advance = () => state.searches.set(searchId, {page: history.page + pageCount, seen});
+        const advance = () => state.searches.set(searchId, {page: history.page + pages.length, seen});
         const known = new Set([...integratedDomains, ...state.imported.map(source => domainOf(source.origin))]);
         const candidates = pages.flat().filter(candidate => {
           const domain = unprefixedHost(candidate.url.hostname);
@@ -700,7 +737,7 @@ window.createMediaAnalytics = ({
         });
         if (!candidates.length) {
           advance();
-          webStatus.textContent = 'No new results in this batch. Try different keywords or search again for the next pages.';
+          webStatus.textContent = 'No new results in the pages received.' + (partialNotice || ' Try different keywords or search again for the next pages.');
           return;
         }
         webStatus.textContent = `Checking compatibility for ${candidates.length} sites…`;
@@ -722,8 +759,9 @@ window.createMediaAnalytics = ({
         advance();
         state.candidates = candidates;
         const added = host ? 0 : saveVerified(candidates, type);
-        const count = `${candidates.length} ${host ? 'pages' : 'sites'} found.`;
-        webStatus.textContent = count + (added ? ` ${added} saved under ${type}. Media samples were verified.` : '');
+        const noun = host ? 'page' : 'site';
+        const count = `${candidates.length} ${noun}${candidates.length===1?'':'s'} found.`;
+        webStatus.textContent = count + (added ? ` ${added} saved under ${type}. Media samples were verified.` : '') + partialNotice;
         render();
       } catch (error) {
         if (current()) webStatus.textContent = error.name === 'TimeoutError' ?
