@@ -987,9 +987,9 @@ body:has(.mic-remote-shell) #app-nav{display:none!important}
 .music-info{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}
 .music-info>div{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px;overflow-wrap:anywhere}
 .music-player audio{display:block;width:100%;margin:10px 0}
-.music-video{max-width:1040px;margin:16px auto 0;padding:0 max(4vw,16px)}
+.music-video{max-width:340px;margin:12px auto 0;padding:0 max(4vw,16px)}
 .music-helper-video iframe{display:block;width:100%;aspect-ratio:16/9;border:0;border-radius:10px}.music-helper-video details{margin:8px 0}.music-helper-video #music-helper-status:empty{display:none}.music-info:has(#music-next-info[hidden]){grid-template-columns:1fr}
-.music-video iframe{display:block;width:min(100%,480px);height:auto;aspect-ratio:16/9;min-width:200px;min-height:200px;border:0;border-radius:12px;background:var(--zone)}
+.music-video iframe{display:block;width:min(100%,300px);height:auto;aspect-ratio:1/1;min-width:180px;max-height:220px;border:0;border-radius:12px;background:var(--zone)}
 .music-queue{list-style:none;margin:10px 0 0;padding:0}
 .music-queue li{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;padding:8px 0;border-bottom:1px solid var(--line)}
 .music-track{flex:1 1 150px;text-align:left;background:transparent;border:0;overflow-wrap:anywhere;padding:8px;color:var(--ink)}
@@ -1105,8 +1105,9 @@ body.chat-open #menufab:not(.open){z-index:40}
 #musicfab.dragging{cursor:grabbing;opacity:.9}
 .musicpanel{left:auto;right:18px;bottom:82px;width:min(420px,calc(100vw - 24px));max-height:min(78dvh,720px)}
 .musicpanel #music-body{padding:10px}
-#music-panel #music-video{margin:8px 10px 0;padding:0}
-#music-panel #music-video iframe{width:100%;min-width:0}
+/* Video plays in a compact box (image-1 style), not a big full-width embed */
+#music-panel:not(.music-pinned) #music-video{margin:0 0 10px;padding:0;max-width:300px}
+#music-panel:not(.music-pinned) #music-video iframe{width:100%;min-width:0;aspect-ratio:1/1;max-height:220px;border-radius:12px}
 #music-panel:not(.music-pinned){backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
 #music-panel.music-pinned{position:fixed;top:12px;left:50%;right:auto;bottom:auto;transform:translateX(-50%) scale(1);width:min(460px,calc(100vw - 24px));height:auto;max-height:none;padding:0;border-radius:999px;background:color-mix(in srgb,var(--card,var(--zone)) var(--music-bar-bg,50%),transparent);backdrop-filter:blur(18px) saturate(160%);-webkit-backdrop-filter:blur(18px) saturate(160%);border:1px solid color-mix(in srgb,var(--co) 22%,var(--line));box-shadow:0 14px 36px rgba(0,0,0,.42),0 0 0 1px color-mix(in srgb,var(--co) 10%,transparent);z-index:70;overflow:visible;opacity:var(--music-bar-opacity,1);translate:0 0;transition:opacity 1.8s cubic-bezier(.22,1,.36,1),translate 1.8s cubic-bezier(.22,1,.36,1),transform 1.8s cubic-bezier(.22,1,.36,1),box-shadow .5s ease,border-color .5s ease,visibility 0s}
 #music-panel.music-pinned:not(.music-auto-hidden):hover{opacity:1;border-color:color-mix(in srgb,var(--co) 48%,var(--line));box-shadow:0 16px 40px rgba(0,0,0,.48),0 0 20px color-mix(in srgb,var(--co) 16%,transparent)}
@@ -42210,7 +42211,7 @@ if(!GATE)enterApp();
 <script src="./js/guitar-chords.js?v=4" defer></script>
 <script src="./js/chess-3d-view.js?v=5" defer></script>
 <script src="./js/lang-learn.js?v=2" defer></script>
-<script src="./js/poke-tcg.js?v=18" defer></script>
+<script src="./js/poke-tcg.js?v=19" defer></script>
 <script src="./js/chess-4d.js?v=3" defer></script>
 <script src="./js/analytics-media.js?v=9" defer></script>
 <script src="./js/ksing-analyzer.js?v=26" defer></script>
