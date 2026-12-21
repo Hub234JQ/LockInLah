@@ -8,10 +8,21 @@ match /admins/{uid} {
   }
   allow get: if request.auth != null && (request.auth.uid == uid || isAdmin());
   allow list: if isAdmin();
-  allow create, update: if isAdmin()
+  allow create: if isAdmin()
     && request.resource.data.keys().hasOnly(['role', 'by'])
     && request.resource.data.role == 'admin'
     && request.resource.data.by == request.auth.uid;
+  allow update: if isAdmin()
+    && request.resource.data.keys().hasOnly(['role', 'by', 'catalogAccess'])
+    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['role', 'by'])
+    && request.resource.data.role == 'admin'
+    && request.resource.data.by == request.auth.uid;
+  allow update: if isAdmin()
+    && request.auth.token.firebase.sign_in_provider == 'google.com'
+    && get(/databases/$(database)/documents/restrictedAnimeControl/manager).data.uid == request.auth.uid
+    && uid != request.auth.uid
+    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['catalogAccess'])
+    && request.resource.data.catalogAccess is bool;
   // An admin can remove other admins, never themselves and never the super admin (the owner in restrictedAnimeControl/manager).
   allow delete: if isAdmin() && uid != request.auth.uid
         && (!exists(/databases/$(database)/documents/restrictedAnimeControl/manager)

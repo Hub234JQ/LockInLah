@@ -26053,7 +26053,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=313; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=314; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-21-v4.6';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -34463,6 +34463,26 @@ function folderSyncSettings(){
   </section>`;
 }
 let SETTAB=ls.get('amlq-settab','look');
+function connectionServiceCard(icon,title,usedBy,desc,url,extra='',connected=!!url){
+  const hostOf=u=>{try{return new URL(u).host}catch{return String(u||'Not configured')}};
+  const ok=connected;
+  const isUrl=/^https?:\/\//i.test(url||'');
+  return `<div class="feat-card" style="display:flex;flex-direction:column;justify-content:space-between;gap:12px;min-width:0;overflow:hidden">
+    <div style="display:grid;gap:6px;min-width:0">
+      <div style="display:flex;align-items:center;gap:8px;min-width:0">
+        <span style="flex:none;display:inline-flex;align-items:center;color:var(--ink)">${ic(icon)}</span>
+        <b style="flex:1;min-width:0;font-size:14px;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(title)}">${title}</b>
+        <span style="width:8px;height:8px;border-radius:50%;flex:none;background:${ok?'var(--ok)':'var(--mut)'}" title="${ok?'Connected':'Not configured'}"></span>
+      </div>
+      <p class="mut" style="margin:0;font-size:12px;line-height:1.45"><b style="color:var(--ink)">${usedBy}</b> · ${desc}</p>
+      <div class="mut" style="font-size:11px;font-family:monospace;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;opacity:.75" title="${esc(url||'Not configured')}">${esc(hostOf(url))}</div>
+    </div>
+    <div style="display:flex;gap:6px;align-items:center;min-width:0">
+      <button type="button" class="chip${isUrl?' on':''}" data-a="conn-copy" data-v="${esc(url||'')}" style="flex:1;min-width:0;justify-content:center;min-height:36px;padding:6px 12px;white-space:nowrap"${isUrl?'':' disabled'}>${isUrl?'Copy URL':'Not set'}</button>
+      ${extra}
+    </div>
+  </div>`;
+}
 function connectionsSettingsHTML(){
   const uid=SY.user&&!SY.user.isAnonymous?SY.user.uid:'';
   const kmCfg=uid?ls.get(kmSettingsKey(uid),null):null;
@@ -34470,38 +34490,19 @@ function connectionsSettingsHTML(){
   const pushUrl=typeof ntPushUrl==='function'?ntPushUrl():'';
   const mgOnline=String(ls.get(MG_PROXY_KEY,MG_DEFAULT_PROXY)||'').trim();
   const mgPriv=typeof mgOtherOwner==='function'&&mgOtherOwner()&&typeof mgOtherConfig==='function'?mgOtherConfig():null;
-  const hostOf=u=>{try{return new URL(u).host}catch{return String(u||'Not configured')}};
-  const card=(icon,title,usedBy,desc,url,extra='')=>{
-    const ok=!!url;
-    const isUrl=/^https?:\/\//i.test(url||'');
-    return `<div class="feat-card" style="display:flex;flex-direction:column;justify-content:space-between;gap:12px;min-width:0;overflow:hidden">
-      <div style="display:grid;gap:6px;min-width:0">
-        <div style="display:flex;align-items:center;gap:8px;min-width:0">
-          <span style="flex:none;display:inline-flex;align-items:center;color:var(--ink)">${ic(icon)}</span>
-          <b style="flex:1;min-width:0;font-size:14px;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(title)}">${title}</b>
-          <span style="width:8px;height:8px;border-radius:50%;flex:none;background:${ok?'var(--ok)':'var(--mut)'}" title="${ok?'Connected':'Not configured'}"></span>
-        </div>
-        <p class="mut" style="margin:0;font-size:12px;line-height:1.45"><b style="color:var(--ink)">${usedBy}</b> · ${desc}</p>
-        <div class="mut" style="font-size:11px;font-family:monospace;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;opacity:.75" title="${esc(url||'Not configured')}">${esc(hostOf(url))}</div>
-      </div>
-      <div style="display:flex;gap:6px;align-items:center;min-width:0">
-        <button type="button" class="chip${isUrl?' on':''}" data-a="conn-copy" data-v="${esc(url||'')}" style="flex:1;min-width:0;justify-content:center;min-height:36px;padding:6px 12px;white-space:nowrap"${isUrl?'':' disabled'}>${isUrl?'Copy URL':'Not set'}</button>
-        ${extra}
-      </div>
-    </div>`;
-  };
   return `<div class="gap"></div><section class="zone" style="display:grid;gap:12px">
     <div>
       <h3 style="margin:0 0 2px">Connected Services &amp; Relays</h3>
       <p class="mut" style="margin:0;font-size:12.5px">Background servers and Cloudflare Workers powering LockInLah. Locked to prevent accidental edits — click Copy URL anytime.</p>
     </div>
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px">
-      ${card('mic','Phone Mic Relay','K Sing (Phone Mic)','Streams audio from your phone mic to your laptop.',kmUrl)}
-      ${card('bell','Push Worker','Alerts &amp; Nudges','Delivers reminders even when the app is closed.',pushUrl,'<button type="button" class="chip nt-ic" data-a="conn-push-sync" title="Sync push reminders" aria-label="Sync push reminders" style="width:36px!important;height:36px!important;min-width:36px!important;min-height:36px!important;padding:0!important;display:inline-flex;align-items:center;justify-content:center;flex:none">'+ic('refresh').replace('class="svi"','class="svi" style="margin:0!important"')+'</button>')}
-      ${card('book','Manga &amp; Media Worker','Manga, K-Sing &amp; Video','Loads online manga chapters, YouTube lookups &amp; scans.',mgOnline)}
-      ${mgPriv?card('lock','Private Catalog Worker','Manga (Private)','Connects your synced private reading catalogs.',mgPriv.endpoint||(mgPriv.gallery?'Connected (gallery)':'')):''}
+      ${connectionServiceCard('mic','Phone Mic Relay','K Sing (Phone Mic)','Streams audio from your phone mic to your laptop.',kmUrl)}
+      ${connectionServiceCard('bell','Push Worker','Alerts &amp; Nudges','Delivers reminders even when the app is closed.',pushUrl,'<button type="button" class="chip nt-ic" data-a="conn-push-sync" title="Sync push reminders" aria-label="Sync push reminders" style="width:36px!important;height:36px!important;min-width:36px!important;min-height:36px!important;padding:0!important;display:inline-flex;align-items:center;justify-content:center;flex:none">'+ic('refresh').replace('class="svi"','class="svi" style="margin:0!important"')+'</button>')}
+      ${connectionServiceCard('book','Manga &amp; Media Worker','Manga, K-Sing &amp; Video','Loads online manga chapters, YouTube lookups &amp; scans.',mgOnline)}
+      ${mgPriv?connectionServiceCard('lock','Private Catalog Worker','Manga (Private)','Connects your synced private reading catalogs.',mgPriv.endpoint||(mgPriv.gallery?'Connected (gallery)':'')):''}
+      <div id="ggg-connection-settings" hidden></div>
     </div>
-  </section><section class="zone ggg-connection" id="ggg-connection-settings" hidden></section>`;
+  </section>`;
 }
 function settings(){VIEW='settings';RV=null;const g={look:appearance()+fabSettingsHTML(),study:'',features:featuresSettings(),ai:'',connections:connectionsSettingsHTML(),account:''};let h=`<div class="gap"></div><section class="zone"><div class="set-row"><div><h3>💬 Chat history</h3><p class="mut">Auto-delete Revi chat messages after a while.</p></div>
     <div class="chips">${[[0,'Keep'],[1,'1 day'],[7,'7 days'],[30,'30 days']].map(([d,l])=>`<button class="chip ${ls.get(CHAT_RETENTION,0)===d?'on':''}" aria-pressed="${ls.get(CHAT_RETENTION,0)===d}" data-a="chat-ret" data-v="${d}">${l}</button>`).join('')}</div></div></section>`;const chatHist=h;h='';g.account=syncHTML();
@@ -34574,7 +34575,9 @@ function settings(){VIEW='settings';RV=null;const g={look:appearance()+fabSettin
   if(!g[SETTAB])SETTAB=SETTAB==='study'?(g.ai?'ai':'look'):'look';
   app.innerHTML=`<div class="dashboard-head"><div class="row" style="align-items:center;gap:12px;flex-wrap:nowrap"><button class="backbtn" data-a="profile" title="Back to Profile" aria-label="Back to Profile"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2>⚙️ Settings</h2></div></div><div class="chips set-tabs settings-tabs" role="tablist" aria-label="Settings sections">${tabs.map(([k,t,i])=>`<button class="chip ${k===SETTAB?'on':''}" role="tab" aria-selected="${k===SETTAB}" data-settab="${k}">${ic(i)}<span>${t}</span></button>`).join('')}${ISADMIN?`<button class="chip" data-a="admin">${ic('shield')}<span>Admin</span></button>`:''}</div>`+g[SETTAB];
   const connection=app.querySelector('#ggg-connection-settings');
-  if(connection)void window.initMediaAnalytics?.()?.mountConnection(connection);
+  if(connection)void window.initMediaAnalytics?.()?.mountConnection(connection, connected=>
+    connectionServiceCard('search','Web Search','Catalog discovery',
+      'Uses your Serper connection to find sites.','https://google.serper.dev/search','',connected));
 }
 /* Export for AI: progress + wrong answers as Markdown, ready to paste into ChatGPT, Claude, Gemini… */
 function aiExportText(){
@@ -37267,7 +37270,6 @@ window.initMediaAnalytics=()=>{
   if(!window.createMediaAnalytics)return null;
   return window.mediaAnalytics??=window.createMediaAnalytics({
     session:()=>SY,isOpen:()=>VIEW==='analytics',AW_EPORNER,AW_HENTAICITY_HOME,MG_OTHER_KISU,AW_CLOUD_ORIGIN,MG_OTHER_NINE,
-    openConnections:()=>{SETTAB='connections';ls.set('amlq-settab','connections');settings();window.scrollTo(0,0)},
     awSiteUrl,awReadBrowserPage,awHostedConfig,awHostedRequest,
     awParsePage,awWebUrl,saveFile
   });
@@ -38768,6 +38770,7 @@ else if(action==='helper-copy-cmd'){navigator.clipboard?.writeText(`"${MUSIC_HEL
     showModal('Remove registration?',`Remove the site registration for ${esc(name)}? Their projects and progress stay saved and can be restored when they sign in with the same Google account.`,
       'Remove registration',()=>removeAppRegistration(b.dataset.uid),true);
   }
+  else if(a==='adm-catalog-access'){void adminSetCatalogAccess(b)}
   else if(a==='adm-media'){
     const uid=b.dataset.uid;if(!ISADMIN||!uid)return;const on=!ADM.viewers?.has(uid);const {fs,db}=SY;
     (async()=>{try{const ref=fs.doc(db,'mediaViewers',uid);if(on)await fs.setDoc(ref,{by:SY.user.uid});else await fs.deleteDoc(ref);ADM.viewers=ADM.viewers||new Set();on?ADM.viewers.add(uid):ADM.viewers.delete(uid);ADM.msg=on?'Media access turned on for this user.':'Media access turned off for this user.'}catch(e){ADM.msg='Could not change access: '+(e.code||e.message)}adminPage()})();
@@ -39869,7 +39872,9 @@ async function adminLoad(){
   try{
     const {fs,db}=SY;
     const [ms,as,vs]=await Promise.all([fs.getDocs(fs.collection(db,'members')),fs.getDocs(fs.collection(db,'admins')),fs.getDocs(fs.collection(db,'mediaViewers')).catch(()=>null)]);
-    ADM.admins=new Set(as.docs.map(d=>d.id));ADM.viewers=new Set(vs?vs.docs.map(d=>d.id):[]);
+    ADM.admins=new Set(as.docs.map(d=>d.id));
+    ADM.catalogAdmins=new Set(as.docs.filter(d=>d.data()?.catalogAccess===true).map(d=>d.id));
+    ADM.viewers=new Set(vs?vs.docs.map(d=>d.id):[]);
     ADM.rows=ms.docs.map(d=>({uid:d.id,...d.data()})).sort((a,b)=>(b.lastSeen?.toMillis?.()||0)-(a.lastSeen?.toMillis?.()||0));
     ADM.admins.forEach(uid=>{if(!ADM.rows.some(r=>r.uid===uid))ADM.rows.push({uid,name:'(not seen yet)',email:''})});
     /* old records may still hold a full email: replace it with the masked form in Firestore */
@@ -39907,12 +39912,14 @@ function adminPage(){
   const stat=(n,t,ic)=>`<div class="adm-stat"><span class="adm-ic">${ic}</span><div><b>${n}</b><span>${t}</span></div></div>`;
   const card=r=>{
     const isA=isAdm(r),self=r.uid===me,on=online(r),email=maskEmail(r.email);
+    const catalogAccess=!!ADM.catalogAdmins?.has(r.uid);
     return `<article class="adm-row">
       <div class="adm-card-top"><span class="adm-av ${isA?'a':''}" aria-hidden="true">${esc((r.name||'?').trim().charAt(0).toUpperCase()||'?')}${on?'<i></i>':''}</span>
         <b>${esc(r.name||'(no name)')}${self?' <span class="mut">(you)</span>':''}</b></div>
       <div class="adm-who">${email?`<span class="mut">${esc(email)}</span>`:''}<span class="mut adm-seen">${on?'<span class="adm-on">Online now</span>':'Last seen '+esc(when(r.lastSeen))}</span>
         ${isA?`<span><span class="tag">${self&&accountRole()==='superadmin'?'Super admin':'Admin'}</span></span>`:''}</div>
       ${self?'':`<div class="adm-act"><button class="chip" data-a="adm-set" data-uid="${esc(r.uid)}" data-v="${isA?0:1}">${isA?'Remove admin':'Make admin'}</button>
+        ${isOwner&&tab==='admins'&&isA?`<button class="chip${catalogAccess?' on':''}" type="button" data-a="adm-catalog-access" data-uid="${esc(r.uid)}" aria-pressed="${catalogAccess}"${ADM.catalogPending?.has(r.uid)?' disabled':''}>${catalogAccess?'Revoke GGG access':'Allow GGG access'}</button>`:''}
         ${isA?'':`<button class="chip${ADM.viewers?.has(r.uid)?' on':''}" data-a="adm-media" data-uid="${esc(r.uid)}" aria-pressed="${!!ADM.viewers?.has(r.uid)}">${ADM.viewers?.has(r.uid)?'✓ Media access':'Allow media access'}</button>`}
         ${tab==='users'?`<button class="adm-delete" data-a="adm-registration" data-uid="${esc(r.uid)}">Remove registration</button>`:''}</div>`}
     </article>`;
@@ -39977,10 +39984,36 @@ function adminPage(){
   });
   showAccounts();
 }
+async function adminSetCatalogAccess(button){
+  const uid=button.dataset.uid,{user,fs,db}=SY;
+  if(accountRole()!=='superadmin'||!uid||uid===user?.uid||!ADM.admins.has(uid))return;
+  const pending=ADM.catalogPending??=new Set();
+  if(pending.has(uid))return;
+  pending.add(uid);
+  button.disabled=true;
+  const on=!ADM.catalogAdmins?.has(uid);
+  try{
+    await fs.updateDoc(fs.doc(db,'admins',uid),{catalogAccess:on});
+    if(SY.user!==user)return;
+    ADM.catalogAdmins??=new Set();
+    on?ADM.catalogAdmins.add(uid):ADM.catalogAdmins.delete(uid);
+    ADM.msg=on?'GGG access granted.':'GGG access revoked.';
+  }catch(e){
+    if(SY.user===user)ADM.msg=e?.code==='permission-denied'
+      ?'Could not change GGG access. The Firestore access rule must be published.'
+      :'Could not change GGG access. Try again.';
+  }finally{
+    pending.delete(uid);
+    if(SY.user===user&&VIEW==='admin'){
+      adminPage();
+      [...app.querySelectorAll('[data-a="adm-catalog-access"]')].find(node=>node.dataset.uid===uid)?.focus({preventScroll:true});
+    }
+  }
+}
 async function adminSet(uid,on){
   if(!ISADMIN||!uid||uid===SY.user?.uid)return;
   const {fs,db}=SY,ref=fs.doc(db,'admins',uid);
-  try{if(on)await fs.setDoc(ref,{role:'admin',by:SY.user.uid});else await fs.deleteDoc(ref);on?ADM.admins.add(uid):ADM.admins.delete(uid);ADM.msg=on?'Made admin.':'Admin removed.'}
+  try{if(on)await fs.setDoc(ref,{role:'admin',by:SY.user.uid});else await fs.deleteDoc(ref);on?ADM.admins.add(uid):ADM.admins.delete(uid);if(!on)ADM.catalogAdmins?.delete(uid);ADM.msg=on?'Made admin.':'Admin removed.'}
   catch(e){ADM.msg='Could not change that: '+(e?.code||e?.message||'error')}
   adminPage();
 }
@@ -42309,7 +42342,7 @@ if(!GATE)enterApp();
 <script src="./js/lang-learn.js?v=2" defer></script>
 <script src="./js/poke-tcg.js?v=19" defer></script>
 <script src="./js/chess-4d.js?v=3" defer></script>
-<script src="./js/analytics-media.js?v=14" defer></script>
+<script src="./js/analytics-media.js?v=15" defer></script>
 <script src="./js/ksing-analyzer.js?v=26" defer></script>
 <script src="./js/video-analyzer.js?v=12" defer></script>
 <script src="./js/daily-quiz.js?v=1" defer></script>

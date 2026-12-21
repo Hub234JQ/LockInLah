@@ -1,6 +1,6 @@
 /* Restricted media search and browser compatibility checks. */
 window.createMediaAnalytics = ({
-  session, isOpen, AW_EPORNER, AW_HENTAICITY_HOME, MG_OTHER_KISU, AW_CLOUD_ORIGIN, MG_OTHER_NINE, openConnections,
+  session, isOpen, AW_EPORNER, AW_HENTAICITY_HOME, MG_OTHER_KISU, AW_CLOUD_ORIGIN, MG_OTHER_NINE,
   awSiteUrl, awReadBrowserPage, awHostedConfig, awHostedRequest,
   awParsePage, awWebUrl, saveFile
 }) => {
@@ -9,8 +9,17 @@ window.createMediaAnalytics = ({
     const {user} = session();
     return user && !user.isAnonymous ? user : null;
   };
+  const adminPermission = snapshot => snapshot?.exists() ? snapshot.data()?.catalogAccess === true : null;
+  function roleAllowsCatalog(uid, admin, viewer, owner) {
+    if (!admin) return false;
+    const permission = adminPermission(admin);
+    return permission === null ? !!viewer?.exists() :
+      permission || !!(owner?.exists() && owner.data()?.uid === uid);
+  }
+
+  const roleDocuments = uid => [['admins', uid], ['mediaViewers', uid], ['restrictedAnimeControl', 'manager']];
   const allowed = () => !!access && access.uid === currentUser()?.uid &&
-    access.roles.some(Boolean);
+    roleAllowsCatalog(access.uid, ...access.roles);
 
   async function confirmAccess(signal) {
     if (!allowed()) return false;
@@ -22,8 +31,8 @@ window.createMediaAnalytics = ({
   async function verifyRole(uid, signal) {
     const {fs, db} = session();
     if (!fs?.getDocFromServer || !db || currentUser()?.uid !== uid) return false;
-    const checks = Promise.allSettled(['admins', 'mediaViewers'].map(collection =>
-      fs.getDocFromServer(fs.doc(db, collection, uid))));
+    const checks = Promise.allSettled(roleDocuments(uid).map(path =>
+      fs.getDocFromServer(fs.doc(db, ...path))));
     const deadline = AbortSignal.any([signal, AbortSignal.timeout(8000)]);
     let abort;
     const results = await Promise.race([checks, new Promise(resolve => {
@@ -33,7 +42,7 @@ window.createMediaAnalytics = ({
     })]);
     deadline.removeEventListener('abort', abort);
     return currentUser()?.uid === uid && !signal.aborted &&
-      results.some(check => check.status === 'fulfilled' && check.value.exists());
+      roleAllowsCatalog(uid, ...results.map(check => check.status === 'fulfilled' ? check.value : null));
   }
 
   function closePanel() {
@@ -58,7 +67,7 @@ window.createMediaAnalytics = ({
     if (!user || !fs || !db) { stop(); return; }
     if (access?.uid === user.uid) return;
     stop();
-    const state = access = {uid: user.uid, roles: [false, false], listeners: []};
+    const state = access = {uid: user.uid, roles: [null, null, null], listeners: []};
     const setRole = (index, enabled) => {
       if (state !== access || currentUser()?.uid !== state.uid) return;
       const previous = allowed();
@@ -67,11 +76,11 @@ window.createMediaAnalytics = ({
       if (!allowed()) { workspace?.search?.abort(); closePanel(); workspace = null; }
       if (isOpen()) update();
     };
-    ['admins', 'mediaViewers'].forEach((collection, index) => {
-      const ref = fs.doc(db, collection, user.uid);
+    roleDocuments(user.uid).forEach((path, index) => {
+      const ref = fs.doc(db, ...path);
       state.listeners.push(fs.onSnapshot(ref, {includeMetadataChanges: true}, snapshot => {
-        if (!snapshot.metadata.fromCache && !snapshot.metadata.hasPendingWrites) setRole(index, snapshot.exists());
-      }, () => setRole(index, false)));
+        if (!snapshot.metadata.fromCache && !snapshot.metadata.hasPendingWrites) setRole(index, snapshot);
+      }, () => setRole(index, null)));
     });
   }
 
@@ -499,7 +508,8 @@ window.createMediaAnalytics = ({
               <p class="mut ggg-message" id="ggg-search-hint" hidden>Continues until a sample passes, Serper runs out of results, or you stop. Each page uses a Serper request.</p>
               <p class="mut ggg-message" id="ggg-web-status" role="status"></p>
             </form>
-            <button id="ggg-connection-link" type="button" class="chip" hidden>Open web search settings</button>
+            <button id="ggg-connection-link" type="button" class="chip">Manage web search key</button>
+            <section class="ggg-connection" id="ggg-search-key-panel" hidden></section>
             <p class="mut ggg-message" id="ggg-discovery-status" role="status"></p>
           </section>
           <ul class="ggg-candidates" id="ggg-candidates" aria-label="Most likely to work"></ul>
@@ -567,10 +577,25 @@ window.createMediaAnalytics = ({
       get('stop-search').hidden = !busy;
       get('search-hint').hidden = !fields.until.checked;
       webStatus.textContent = state.webStatus || '';
-      get('connection-link').hidden = !state.connectionHelp && !!readSearchKey(state.uid);
+      get('connection-link').classList.toggle('on', !!state.connectionHelp || !readSearchKey(state.uid));
       get('discovery-status').textContent = state.storageMessage || '';
     };
-    get('connection-link').onclick = () => { if (active()) openConnections(); };
+    const keyPanel = get('search-key-panel');
+    get('connection-link').setAttribute('aria-controls', keyPanel.id);
+    get('connection-link').setAttribute('aria-expanded', 'false');
+    get('connection-link').onclick = async event => {
+      if (!active()) return;
+      const button = event.currentTarget;
+      if (!keyPanel.hidden) {
+        keyPanel.hidden = true;
+        button.setAttribute('aria-expanded', 'false');
+        return;
+      }
+      if (await mountConnection(keyPanel, null, view.syncSearch) && active()) {
+        button.setAttribute('aria-expanded', 'true');
+        keyPanel.querySelector('input')?.focus();
+      }
+    };
     const categoryFilter = get('saved-category');
     categoryFilter.onchange = () => render();
     const exportButton = get('export-saved');
@@ -803,10 +828,14 @@ window.createMediaAnalytics = ({
     void auditSaved();
   }
 
-  async function mountConnection(slot) {
+  async function mountConnection(slot, renderCard, onChange) {
     const uid = currentUser()?.uid;
     const current = () => slot.isConnected && currentUser()?.uid === uid;
-    if (!uid || !await verifyRole(uid, AbortSignal.timeout(8000)) || !current()) return;
+    if (!uid || !await verifyRole(uid, AbortSignal.timeout(8000)) || !current()) return false;
+    if (renderCard) {
+      slot.outerHTML = renderCard(!!readSearchKey(uid));
+      return true;
+    }
     slot.hidden = false;
     slot.innerHTML = `<h3>Web search connection</h3>
       <form class="ggg-connection-form">
@@ -833,6 +862,7 @@ window.createMediaAnalytics = ({
       field.value = '';
       remove.hidden = false;
       note.textContent = 'Web search key saved on this browser.';
+      onChange?.();
     };
     remove.onclick = () => {
       if (!current()) return;
@@ -841,7 +871,9 @@ window.createMediaAnalytics = ({
       remove.hidden = true;
       note.textContent = 'Search key removed.';
       field.focus();
+      onChange?.();
     };
+    return true;
   }
 
   return {allowed, watch, mount, mountConnection, closePanel, stop, searching: () => !!workspace?.search};
