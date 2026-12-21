@@ -1,8 +1,8 @@
 /* Restricted media search and browser compatibility checks. */
 window.createMediaAnalytics = ({
-  session, isOpen, AW_EPORNER, AW_HENTAICITY_HOME, MG_OTHER_KISU,
+  session, isOpen, AW_EPORNER, AW_HENTAICITY_HOME, MG_OTHER_KISU, AW_CLOUD_ORIGIN, MG_OTHER_NINE, openConnections,
   awSiteUrl, awReadBrowserPage, awHostedConfig, awHostedRequest,
-  awParsePage, awWebUrl, awCheckCloudCatalog
+  awParsePage, awWebUrl
 }) => {
   let access, panel, workspace;
   const currentUser = () => {
@@ -15,9 +15,15 @@ window.createMediaAnalytics = ({
   async function confirmAccess(signal) {
     if (!allowed()) return false;
     const current = access;
+    const permitted = await verifyRole(current.uid, signal);
+    return permitted && current === access && allowed();
+  }
+
+  async function verifyRole(uid, signal) {
     const {fs, db} = session();
+    if (!fs?.getDocFromServer || !db || currentUser()?.uid !== uid) return false;
     const checks = Promise.allSettled(['admins', 'mediaViewers'].map(collection =>
-      fs.getDocFromServer(fs.doc(db, collection, current.uid))));
+      fs.getDocFromServer(fs.doc(db, collection, uid))));
     const deadline = AbortSignal.any([signal, AbortSignal.timeout(8000)]);
     let abort;
     const results = await Promise.race([checks, new Promise(resolve => {
@@ -26,13 +32,14 @@ window.createMediaAnalytics = ({
       else deadline.addEventListener('abort', abort, {once: true});
     })]);
     deadline.removeEventListener('abort', abort);
-    return current === access && allowed() &&
+    return currentUser()?.uid === uid && !signal.aborted &&
       results.some(check => check.status === 'fulfilled' && check.value.exists());
   }
 
   function closePanel() {
     if (!panel) return;
     panel.webSearch?.abort();
+    panel.audit?.abort();
     panel.candidateChecks?.forEach(request => request.abort());
     panel = null;
   }
@@ -90,7 +97,11 @@ window.createMediaAnalytics = ({
     'ggg-manga': siteOrigin(MG_OTHER_KISU)
   };
 
-  const browsableOrigin = 'https://www.hentaicloud.com';
+  const unprefixedHost = host => host.replace(/^www\./, '');
+  const domainOf = origin => unprefixedHost(new URL(origin).hostname);
+  const integratedDomains = new Set([...Object.values(integratedOrigins), AW_CLOUD_ORIGIN, MG_OTHER_NINE]
+    .filter(Boolean).map(domainOf));
+  const categoryOptions = Object.keys(discoveryTypes).map(category => `<option value="${category}">${category}</option>`).join('');
 
   function discoveryRank(candidate, type) {
     if (candidate.origin === integratedOrigins[type]) return 3;
@@ -100,7 +111,6 @@ window.createMediaAnalytics = ({
 
   const searchKey = uid => 'lil-media-web-search:' + uid;
   const searchKeyValid = key => /^[A-Za-z0-9_-]{16,256}$/.test(key);
-  const unprefixedHost = host => host.replace(/^www\./, '');
   function readSearchKey(uid) {
     try {
       const key = localStorage.getItem(searchKey(uid)) || '';
@@ -125,8 +135,7 @@ window.createMediaAnalytics = ({
       if (!url || (host && unprefixedHost(url.hostname) !== unprefixedHost(host))) continue;
       url.hash = '';
       candidates.push({
-        origin: url.origin, url, title: typeof item.title === 'string' ? item.title.trim().slice(0, 150) : '',
-        snippet: typeof item.snippet === 'string' ? item.snippet.trim().slice(0, 180) : ''
+        origin: url.origin, url, title: typeof item.title === 'string' ? item.title.trim().slice(0, 150) : ''
       });
       if (candidates.length === 10) break;
     }
@@ -154,7 +163,11 @@ window.createMediaAnalytics = ({
       const sites = new Map();
       for (const item of saved) {
         const source = sourceRecord(item);
-        if (source && !sites.has(source.origin)) sites.set(source.origin, source);
+        if (!source) continue;
+        const domain = domainOf(source.origin);
+        if (integratedDomains.has(domain)) continue;
+        const previous = sites.get(domain);
+        if (!previous || (!previous.category && source.category)) sites.set(domain, source);
         if (sites.size === 30) break;
       }
       return [...sites.values()];
@@ -205,7 +218,7 @@ window.createMediaAnalytics = ({
     const response = await fetch(url, {credentials: 'omit', referrerPolicy: 'no-referrer', redirect: 'error', signal});
     if (!response.ok) {
       await response.body?.cancel();
-      return {status: 'issue', message: 'The site returned HTTP ' + response.status + '.'};
+      return {status: 'issue', gone: [404, 410].includes(response.status), message: 'The site returned HTTP ' + response.status + '.'};
     }
     if (!/^text\/html\b/i.test(response.headers.get('content-type') || '')) {
       await response.body?.cancel();
@@ -237,9 +250,7 @@ window.createMediaAnalytics = ({
               <label for="ggg-web-query">Find new sites</label>
               <div class="ggg-web-fields">
                 <select name="kind" aria-label="Kind of site">
-                  <option value="ggg-video">ggg-video</option>
-                  <option value="p">p</option>
-                  <option value="ggg-manga">ggg-manga</option>
+                  ${categoryOptions}
                 </select>
                 <input id="ggg-web-query" type="search" name="q" maxlength="150" placeholder="Keywords or a domain…">
                 <select name="limit" aria-label="Results per search">
@@ -251,18 +262,7 @@ window.createMediaAnalytics = ({
               </div>
               <p class="mut ggg-message" id="ggg-web-status" role="status"></p>
             </form>
-            <details id="ggg-search-connection">
-              <summary>Web search connection</summary>
-              <form id="ggg-connect-search">
-                <label for="ggg-search-key">Serper API key</label>
-                <div class="ggg-input-row">
-                  <input id="ggg-search-key" type="password" name="key" autocomplete="off" maxlength="256" placeholder="Paste your Serper API key">
-                  <button type="submit" class="btn alt">Save connection</button>
-                </div>
-                <button id="ggg-remove-search-key" type="button" class="chip" hidden>Remove search key</button>
-                <p class="mut ggg-message" id="ggg-key-status" role="status">The key stays in this browser. New web searches use your Serper account.</p>
-              </form>
-            </details>
+            <button id="ggg-connection-link" type="button" class="chip" hidden>Open web search settings</button>
             <p class="mut ggg-message" id="ggg-discovery-status" role="status"></p>
           </section>
           <ul class="ggg-candidates" id="ggg-candidates" aria-label="Most likely to work"></ul>
@@ -277,8 +277,11 @@ window.createMediaAnalytics = ({
               <h3>Saved sources</h3>
               <p id="ggg-saved-count" class="mut ggg-message"></p>
             </div>
+            <label class="ggg-saved-filter">Category
+              <select id="ggg-saved-category" aria-label="Category"><option value="all">All categories</option>${categoryOptions}<option value="">Uncategorized</option></select>
+            </label>
           </header>
-          <p id="ggg-saved-empty" class="mut ggg-message">No saved sources. Use Add source in Discover sites to save a result.</p>
+          <p id="ggg-saved-empty" class="mut ggg-message">Search Discover sites to save readable results automatically.</p>
           <p id="ggg-saved-status" class="mut ggg-message" role="status"></p>
           <ul id="ggg-sources" class="ggg-candidates" aria-label="Saved sources"></ul>
         </section>
@@ -311,20 +314,10 @@ window.createMediaAnalytics = ({
     webForm.elements.q.value = state.discoveryQuery;
     webForm.elements.kind.value = state.discoveryType;
     webForm.elements.limit.value = state.resultLimit;
-    const searchConnection = get('search-connection');
-    const removeKey = get('remove-search-key');
-    if (readSearchKey(state.uid)) {
-      get('key-status').textContent = 'Web search key saved on this browser.';
-      removeKey.hidden = false;
-    }
-    removeKey.onclick = () => {
-      if (!active()) return;
-      try { localStorage.removeItem(searchKey(state.uid)); }
-      catch { get('key-status').textContent = 'This browser could not remove the search key.'; return; }
-      removeKey.hidden = true;
-      get('key-status').textContent = 'Search key removed.';
-      get('search-key').focus();
-    };
+    get('connection-link').hidden = !!readSearchKey(state.uid);
+    get('connection-link').onclick = () => { if (active()) openConnections(); };
+    const categoryFilter = get('saved-category');
+    categoryFilter.onchange = () => render();
 
     function renderCandidates() {
       const list = get('candidates'), unverified = get('other-candidates');
@@ -333,54 +326,25 @@ window.createMediaAnalytics = ({
       list.replaceChildren();
       unverified.replaceChildren();
       for (const candidate of ranked) {
-        const integrated = candidate.origin === integratedOrigins[type];
-        const row = document.createElement('li'), info = document.createElement('div');
-        const title = document.createElement('b'), note = document.createElement('p');
+        const row = document.createElement('li');
+        const title = document.createElement('b');
+        const label = candidate.title || candidate.url.hostname;
         row.className = 'card';
-        title.textContent = new URL(candidate.origin).hostname;
-        note.className = 'mut';
-        note.textContent = integrated ? 'LockInLah already has an integration for this source.' :
-          candidate.result?.message || 'Compatibility hasn’t been checked yet.';
-        if (candidate.title) title.textContent = candidate.title;
-        info.append(title);
-        if (candidate.title) {
-          const website = document.createElement('p');
-          website.className = 'mut'; website.textContent = new URL(candidate.origin).hostname;
-          info.append(website);
-        }
-        if (candidate.snippet) {
-          const snippet = document.createElement('p');
-          snippet.className = 'mut'; snippet.textContent = candidate.snippet;
-          info.append(snippet);
-        }
-        info.append(note);
-        row.append(info);
-        const listed = Object.values(integratedOrigins).includes(candidate.origin);
-        const added = state.imported.some(source => source.origin === candidate.origin);
-        if (!integrated && (candidate.result?.status !== 'ready' || candidate.origin === browsableOrigin)) {
+        const description = candidate.result?.message || 'Compatibility hasn’t been checked yet.';
+        if (!discoveryRank(candidate, type)) {
           const check = document.createElement('button');
-          check.type = 'button'; check.className = 'chip';
-          check.textContent = candidate.checking ? 'Checking…' : 'Check compatibility';
-          check.disabled = candidate.checking;
+          check.type = 'button';
+          check.className = 'ggg-result-title';
+          check.textContent = label;
+          check.title = description;
+          check.setAttribute('aria-label', 'Check compatibility for ' + label);
+          check.disabled = !!candidate.checking;
           check.onclick = () => void checkCandidate(candidate);
           row.append(check);
-        }
-        if (candidate.result?.status === 'ready' || listed || added) {
-          const button = document.createElement('button');
-          button.type = 'button';
-          button.className = 'chip';
-          button.textContent = added ? 'Added' : listed ? 'Already listed' : 'Add source';
-          button.disabled = listed || added;
-          button.onclick = async () => {
-            if (!active() || !await confirmAccess(AbortSignal.timeout(8000)) || !active()) return;
-            if (state.imported.some(source => source.origin === candidate.origin)) return;
-            if (state.imported.length >= 30) {
-              get('discovery-status').textContent = 'Remove an added source before adding another.';
-              return;
-            }
-            if (storeSites([...state.imported, candidateSource(candidate, type)])) render();
-          };
-          row.append(button);
+        } else {
+          title.textContent = label;
+          title.title = description;
+          row.append(title);
         }
         (discoveryRank(candidate, type) ? list : unverified).append(row);
       }
@@ -399,18 +363,19 @@ window.createMediaAnalytics = ({
       try {
         if (!await confirmAccess(request.signal) || request.signal.aborted || !active()) return;
         const signal = AbortSignal.any([request.signal, AbortSignal.timeout(14000)]);
-        const result = candidate.origin === browsableOrigin
-          ? await awCheckCloudCatalog(signal)
-            ? {status: 'ready', playable: true, message: 'A catalog video returned a readable MP4. Open Smart Watch Folder → ggg4 to watch.'}
-            : {status: 'partial', message: 'No readable MP4 was found in the sampled catalog pages.'}
-          : await inspectCandidate(candidate, signal);
-        if (active() && state.candidates.includes(candidate)) candidate.result = result;
+        const result = await inspectCandidate(candidate, signal);
+        if (active() && !request.signal.aborted && state.candidates.includes(candidate)) {
+          candidate.result = result;
+          const added = saveReadable([candidate], state.discoveryType);
+          if (added) get('discovery-status').textContent = 'Saved under ' + state.discoveryType + '.';
+          else get('discovery-status').textContent = result.message;
+        }
       } catch {
         if (!request.signal.aborted && active()) candidate.result = {status: 'partial', message: 'The browser could not verify this source.'};
       } finally {
         view.candidateChecks.delete(request);
         candidate.checking = false;
-        if (active()) renderCandidates();
+        if (active()) render();
       }
     }
 
@@ -424,15 +389,88 @@ window.createMediaAnalytics = ({
       return true;
     }
 
+    function saveReadable(candidates, category) {
+      const seen = new Set([...integratedDomains, ...state.imported.map(source => domainOf(source.origin))]);
+      const additions = [];
+      for (const candidate of candidates) {
+        const domain = domainOf(candidate.origin);
+        if (candidate.result?.status !== 'ready' || seen.has(domain)) continue;
+        if (state.imported.length + additions.length >= 30) {
+          get('discovery-status').textContent = 'Saved sources is full (30). Remove a source to save more.';
+          break;
+        }
+        const source = candidateSource(candidate, category);
+        if (source) additions.push(source);
+        seen.add(domain);
+      }
+      return additions.length && storeSites([...state.imported, ...additions]) ? additions.length : 0;
+    }
+
+    async function verifySaved(source, signal, manual = false) {
+      const candidate = {url: new URL(source.url)};
+      let result = await inspectCandidate(candidate, signal, manual);
+      // A dead result page does not mean that the site itself has gone.
+      if (result.gone && candidate.url.href !== source.origin + '/') {
+        result = await inspectCandidate({url: new URL(source.origin)}, signal, manual);
+      }
+      return result;
+    }
+
+    async function auditSaved() {
+      const originals = state.imported.slice();
+      if (!originals.length) return;
+      const request = view.audit = new AbortController();
+      const deadline = AbortSignal.any([request.signal, AbortSignal.timeout(17000)]);
+      if (!await confirmAccess(deadline) || !active()) return;
+      const results = new Map();
+      let next = 0;
+      const worker = async () => {
+        while (!deadline.aborted && next < originals.length) {
+          const source = originals[next++];
+          try {
+            const signal = AbortSignal.any([deadline, AbortSignal.timeout(3200)]);
+            results.set(source, await verifySaved(source, signal));
+          } catch { /* Keep sources when the check is inconclusive. */ }
+        }
+      };
+      await Promise.all(Array.from({length: Math.min(4, originals.length)}, worker));
+      if (active() && !request.signal.aborted) applySavedChecks(results);
+    }
+
+    function applySavedChecks(results) {
+      let removed = 0, changed = false;
+      const sites = state.imported.flatMap(source => {
+        const result = results.get(source);
+        if (!result) return [source];
+        if (result.gone) {
+          removed++;
+          changed = true;
+          return [];
+        }
+        if (source.status === result.status) return [source];
+        changed = true;
+        return [{...source, status: result.status}];
+      });
+      if (changed && storeSites(sites)) {
+        if (removed) get('saved-status').textContent = `Removed ${removed} unavailable ${removed === 1 ? 'site' : 'sites'}.`;
+        render();
+      }
+    }
+
     function render() {
       if (!active()) return;
       renderCandidates();
       const sources = get('sources');
       sources.replaceChildren();
-      get('saved-count').textContent = `${state.imported.length} ${state.imported.length === 1 ? 'source' : 'sources'}`;
+      const shown = state.imported.filter(source => categoryFilter.value === 'all' || source.category === categoryFilter.value);
+      get('saved-count').textContent = categoryFilter.value === 'all'
+        ? `${shown.length} ${shown.length === 1 ? 'source' : 'sources'}` : `${shown.length} of ${state.imported.length} sources`;
+      get('saved-empty').textContent = state.imported.length
+        ? 'No saved sources in this category.' : 'Search Discover sites to save readable results automatically.';
       const statusLabels = {ready: 'Page readable', partial: 'Unverified', issue: 'Access issue', unchecked: 'Unchecked'};
-      get('saved-empty').hidden = !!state.imported.length;
-      for (const {origin, title: label, category, status} of state.imported) {
+      get('saved-empty').hidden = !!shown.length;
+      for (const source of shown) {
+        const {origin, title: label, category, status} = source;
         const row = document.createElement('li'), title = document.createElement('b'), info = document.createElement('div');
         const actions = document.createElement('div'), details = document.createElement('p');
         const search = document.createElement('button'), remove = document.createElement('button');
@@ -444,6 +482,13 @@ window.createMediaAnalytics = ({
         details.className = 'mut ggg-message';
         details.textContent = [label && label !== host ? host : '', category, statusLabels[status]].filter(Boolean).join(' · ');
         info.append(title, details);
+        const select = document.createElement('select');
+        select.setAttribute('aria-label', 'Category for ' + (label || host));
+        select.innerHTML = '<option value="">Uncategorized</option>' + categoryOptions;
+        select.value = category;
+        select.onchange = () => {
+          if (active() && storeSites(state.imported.map(entry => entry === source ? {...entry, category: select.value} : entry))) render();
+        };
         search.type = 'button'; search.className = 'chip'; search.textContent = 'Search this site';
         search.onclick = () => {
           if (!active()) return;
@@ -465,43 +510,27 @@ window.createMediaAnalytics = ({
         };
         const check = document.createElement('button');
         check.type = 'button'; check.className = 'chip'; check.textContent = 'Check site';
-        check.onclick = () => {
+        check.onclick = async () => {
           if (!active()) return;
-          view.webSearch?.abort();
-          view.webSearch = null;
-          const candidate = {origin, url: new URL(origin), title: label};
-          state.candidates = [candidate];
-          if (category) {
-            state.discoveryType = category;
-            webForm.elements.kind.value = category;
-          }
-          webStatus.textContent = '';
-          get('other-sites').open = true;
-          selectTab('discover');
-          tabs[0].focus();
-          void checkCandidate(candidate);
+          check.disabled = true;
+          const signal = AbortSignal.timeout(14000);
+          try {
+            if (!await confirmAccess(signal) || !active()) return;
+            const result = await verifySaved(source, signal, true);
+            if (active() && state.imported.includes(source)) {
+              get('saved-status').textContent = result.message;
+              applySavedChecks(new Map([[source, result]]));
+            }
+          } catch {
+            if (active()) get('saved-status').textContent = 'Could not confirm access to this site.';
+          } finally { check.disabled = false; }
         };
-        actions.append(check);
+        actions.append(select, check);
         actions.append(search, remove);
         row.append(info, actions);
         sources.append(row);
       }
     }
-
-    get('connect-search').onsubmit = event => {
-      event.preventDefault();
-      if (!active()) return;
-      const field = event.currentTarget.elements.key, note = get('key-status');
-      const key = field.value.trim();
-      if (!searchKeyValid(key)) { note.textContent = 'Enter a valid Serper API key.'; return; }
-      try { localStorage.setItem(searchKey(state.uid), key); }
-      catch { note.textContent = 'This browser could not save the connection.'; return; }
-      field.value = '';
-      note.textContent = 'Web search key saved on this browser.';
-      removeKey.hidden = false;
-      searchConnection.open = false;
-      webForm.elements.q.focus();
-    };
 
     webForm.onsubmit = async event => {
       event.preventDefault();
@@ -528,7 +557,7 @@ window.createMediaAnalytics = ({
           (!query || origin.includes(query.toLowerCase()) || origin === integrated));
         state.candidates = choices.map(origin => ({origin, url: new URL(origin)}));
         webStatus.textContent = 'Showing suggested and saved sources. Connect Serper to search for new sites across the web here.';
-        searchConnection.open = true;
+        get('connection-link').hidden = false;
         render();
         return;
       }
@@ -551,8 +580,7 @@ window.createMediaAnalytics = ({
         if (!current()) return;
         const seen = new Set(history.seen);
         const advance = () => state.searches.set(searchId, {page: history.page + pageCount, seen});
-        const known = new Set([...Object.values(integratedOrigins), ...state.imported.map(source => source.origin)]
-          .map(origin => unprefixedHost(new URL(origin).hostname)));
+        const known = new Set([...integratedDomains, ...state.imported.map(source => domainOf(source.origin))]);
         const candidates = pages.flat().filter(candidate => {
           const domain = unprefixedHost(candidate.url.hostname);
           const match = host ? candidate.url.href : domain;
@@ -572,7 +600,7 @@ window.createMediaAnalytics = ({
         const worker = async () => {
           while (!checkSignal.aborted && next < candidates.length) {
             const candidate = candidates[next++];
-              try {
+            try {
               candidate.result = await inspectCandidate(candidate, AbortSignal.any([checkSignal, AbortSignal.timeout(1800)]), false);
             } catch {
               // Slow pages stay unverified and can be checked individually.
@@ -583,10 +611,9 @@ window.createMediaAnalytics = ({
         if (!current()) return;
         advance();
         state.candidates = candidates;
-        const count = host ? `${candidates.length} new pages found.` : `${candidates.length} new sites found.`;
-        webStatus.textContent = count + (candidates.some(candidate => discoveryRank(candidate, type))
-          ? ' Readable pages appear first. Individual playback is unverified.'
-          : ' Expand Unverified sites to review them.');
+        const added = host ? 0 : saveReadable(candidates, type);
+        const count = `${candidates.length} ${host ? 'pages' : 'sites'} found.`;
+        webStatus.textContent = count + (added ? ` ${added} saved under ${type}. Browser access was checked.` : '');
         render();
       } catch (error) {
         if (current()) webStatus.textContent = error.name === 'TimeoutError' ?
@@ -594,8 +621,51 @@ window.createMediaAnalytics = ({
       }
     };
 
+    storeSites(state.imported);
     render();
+    void auditSaved();
   }
 
-  return {allowed, watch, mount, closePanel, stop};
+  async function mountConnection(slot) {
+    const uid = currentUser()?.uid;
+    const current = () => slot.isConnected && currentUser()?.uid === uid;
+    if (!uid || !await verifyRole(uid, AbortSignal.timeout(8000)) || !current()) return;
+    slot.hidden = false;
+    slot.innerHTML = `<h3>Web search connection</h3>
+      <form class="ggg-connection-form">
+        <label for="ggg-search-key">Serper API key</label>
+        <div class="ggg-input-row">
+          <input id="ggg-search-key" type="password" name="key" autocomplete="off" maxlength="256" placeholder="Paste your Serper API key" required>
+          <button type="submit" class="btn alt">Save connection</button>
+        </div>
+        <button type="button" class="chip" id="ggg-remove-search-key" hidden>Remove search key</button>
+        <p class="mut ggg-message" role="status"></p>
+      </form>`;
+    const form = slot.querySelector('form'), remove = slot.querySelector('#ggg-remove-search-key');
+    const note = slot.querySelector('[role="status"]');
+    const field = form.elements.key;
+    remove.hidden = !readSearchKey(uid);
+    note.textContent = remove.hidden ? 'The key stays in this browser and is used for catalog searches.' : 'Web search key saved on this browser.';
+    form.onsubmit = async event => {
+      event.preventDefault();
+      const key = field.value.trim();
+      if (!searchKeyValid(key)) { note.textContent = 'Enter a valid Serper API key.'; return; }
+      if (!await verifyRole(uid, AbortSignal.timeout(8000)) || !current()) return;
+      try { localStorage.setItem(searchKey(uid), key); }
+      catch { note.textContent = 'This browser could not save the connection.'; return; }
+      field.value = '';
+      remove.hidden = false;
+      note.textContent = 'Web search key saved on this browser.';
+    };
+    remove.onclick = () => {
+      if (!current()) return;
+      try { localStorage.removeItem(searchKey(uid)); }
+      catch { note.textContent = 'This browser could not remove the search key.'; return; }
+      remove.hidden = true;
+      note.textContent = 'Search key removed.';
+      field.focus();
+    };
+  }
+
+  return {allowed, watch, mount, mountConnection, closePanel, stop};
 };

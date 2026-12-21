@@ -3838,8 +3838,16 @@ body.from-sidebar .backbtn:not([data-rev]){display:none!important}
 .ggg-analytics #ggg-discover form{display:grid;gap:8px}
 .ggg-analytics #ggg-discover label{font-weight:650}
 .ggg-web-fields{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:8px}
-#ggg-search-connection summary{color:var(--mut);cursor:pointer}
-#ggg-search-connection form{margin-top:8px}
+#ggg-connection-link{justify-self:start}
+.ggg-connection:not([hidden]){display:grid;gap:10px;margin-top:12px}
+.ggg-connection h3{margin:0}
+.ggg-connection-form{display:grid;gap:8px}
+.ggg-connection-form>button{justify-self:start}
+.ggg-saved-filter{display:flex;gap:8px;align-items:center}
+.ggg-result-title{border:0;background:transparent;padding:0;text-align:start;font:inherit;font-weight:650;color:var(--ink);overflow-wrap:anywhere}
+.ggg-result-title:hover{text-decoration:underline}
+#ggg-candidates b{overflow-wrap:anywhere}
+@media(max-width:480px){.ggg-connection-form .ggg-input-row{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:540px){
   .ggg-web-fields{grid-template-columns:minmax(0,1fr) auto}
   .ggg-web-fields :is(select[name="kind"],input){grid-column:1/-1}
@@ -18778,20 +18786,6 @@ async function awPlayCloudVideo(url,resume){
   }
   if(current()&&awLinkPageActive())awRedrawPlayback();
 }
-async function awCheckCloudCatalog(signal){
-  const items=awCloudItems(await awReadCloudPage(AW_CLOUD_ORIGIN+'/',signal));
-  for(const item of items.slice(0,3)){
-    signal.throwIfAborted();
-    try{
-      const url=await awReadCloudVideo(item.url,signal);
-      const response=await fetch(url,{method:'HEAD',credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',signal});
-      if(response.ok&&awResponseType(response)==='video/mp4')return true;
-    }catch{}
-  }
-  signal.throwIfAborted();
-  return false;
-}
-
 function awProviderPage(url){
   if(url?.protocol!=='https:'||url.port)return null;
   if(['dlsite.com','www.dlsite.com','play.dlsite.com','play.dlsite.fun'].includes(url.hostname))
@@ -25983,7 +25977,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=296; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=299; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-21-v4.6';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -34431,7 +34425,7 @@ function connectionsSettingsHTML(){
       ${card('book','Manga &amp; Media Worker','Manga, K-Sing &amp; Video','Loads online manga chapters, YouTube lookups &amp; scans.',mgOnline)}
       ${mgPriv?card('lock','Private Catalog Worker','Manga (Private)','Connects your synced private reading catalogs.',mgPriv.endpoint||(mgPriv.gallery?'Connected (gallery)':'')):''}
     </div>
-  </section>`;
+  </section><section class="zone ggg-connection" id="ggg-connection-settings" hidden></section>`;
 }
 function settings(){VIEW='settings';RV=null;const g={look:appearance()+fabSettingsHTML(),study:'',features:featuresSettings(),ai:'',connections:connectionsSettingsHTML(),account:''};let h=`<div class="gap"></div><section class="zone"><div class="set-row"><div><h3>💬 Chat history</h3><p class="mut">Auto-delete Revi chat messages after a while.</p></div>
     <div class="chips">${[[0,'Keep'],[1,'1 day'],[7,'7 days'],[30,'30 days']].map(([d,l])=>`<button class="chip ${ls.get(CHAT_RETENTION,0)===d?'on':''}" aria-pressed="${ls.get(CHAT_RETENTION,0)===d}" data-a="chat-ret" data-v="${d}">${l}</button>`).join('')}</div></div></section>`;const chatHist=h;h='';g.account=syncHTML();
@@ -34503,6 +34497,8 @@ function settings(){VIEW='settings';RV=null;const g={look:appearance()+fabSettin
   if(SETTAB==='notifications')SETTAB='features';
   if(!g[SETTAB])SETTAB=SETTAB==='study'?(g.ai?'ai':'look'):'look';
   app.innerHTML=`<div class="dashboard-head"><div class="row" style="align-items:center;gap:12px;flex-wrap:nowrap"><button class="backbtn" data-a="profile" title="Back to Profile" aria-label="Back to Profile"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2>⚙️ Settings</h2></div></div><div class="chips set-tabs settings-tabs" role="tablist" aria-label="Settings sections">${tabs.map(([k,t,i])=>`<button class="chip ${k===SETTAB?'on':''}" role="tab" aria-selected="${k===SETTAB}" data-settab="${k}">${ic(i)}<span>${t}</span></button>`).join('')}${ISADMIN?`<button class="chip" data-a="admin">${ic('shield')}<span>Admin</span></button>`:''}</div>`+g[SETTAB];
+  const connection=app.querySelector('#ggg-connection-settings');
+  if(connection)void window.initMediaAnalytics?.()?.mountConnection(connection);
 }
 /* Export for AI: progress + wrong answers as Markdown, ready to paste into ChatGPT, Claude, Gemini… */
 function aiExportText(){
@@ -37194,9 +37190,10 @@ window.getDailyQuizModules=()=>{try{return ovAllProjects().filter(p=>Array.isArr
 window.initMediaAnalytics=()=>{
   if(!window.createMediaAnalytics)return null;
   return window.mediaAnalytics??=window.createMediaAnalytics({
-    session:()=>SY,isOpen:()=>VIEW==='analytics',AW_EPORNER,AW_HENTAICITY_HOME,MG_OTHER_KISU,
+    session:()=>SY,isOpen:()=>VIEW==='analytics',AW_EPORNER,AW_HENTAICITY_HOME,MG_OTHER_KISU,AW_CLOUD_ORIGIN,MG_OTHER_NINE,
+    openConnections:()=>{SETTAB='connections';ls.set('amlq-settab','connections');settings();window.scrollTo(0,0)},
     awSiteUrl,awReadBrowserPage,awHostedConfig,awHostedRequest,
-    awParsePage,awWebUrl,awCheckCloudCatalog
+    awParsePage,awWebUrl
   });
 };
 window.setAppView=v=>{VIEW=v};
@@ -42236,7 +42233,7 @@ if(!GATE)enterApp();
 <script src="./js/lang-learn.js?v=2" defer></script>
 <script src="./js/poke-tcg.js?v=19" defer></script>
 <script src="./js/chess-4d.js?v=3" defer></script>
-<script src="./js/analytics-media.js?v=9" defer></script>
+<script src="./js/analytics-media.js?v=10" defer></script>
 <script src="./js/ksing-analyzer.js?v=26" defer></script>
 <script src="./js/video-analyzer.js?v=12" defer></script>
 <script src="./js/daily-quiz.js?v=1" defer></script>
