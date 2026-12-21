@@ -21,15 +21,21 @@
     try { return JSON.parse(localStorage.getItem(LOG_KEY) || '[]'); } catch { return []; }
   }
   // Clear stale errors left over from a previous app version, so a new deploy starts clean.
+  const STALE_MS = 3 * 60 * 60 * 1000;  // errors older than 3 hours are stale (the code that threw them is likely replaced)
   function pruneStaleVersion() {
     try {
       const v = appVer();
-      if (!v) return;                                   // version not loaded yet; keep logs
-      const stored = localStorage.getItem(VER_KEY);
-      if (stored !== v) {
+      const stored = v ? localStorage.getItem(VER_KEY) : null;
+      if (v && stored !== v) {
         localStorage.removeItem(LOG_KEY);               // a new version shipped — old errors are stale
         localStorage.setItem(VER_KEY, v);
+        return;
       }
+      // Also drop errors older than a few hours so a stale log from a previous session clears itself.
+      const logs = JSON.parse(localStorage.getItem(LOG_KEY) || '[]');
+      const now = Date.now();
+      const fresh = logs.filter(e => e && e.ts && now - e.ts < STALE_MS);
+      if (fresh.length !== logs.length) localStorage.setItem(LOG_KEY, JSON.stringify(fresh));
     } catch {}
   }
   // APP_VER lives in index.html and may load just after this script; re-check on DOM ready too.
