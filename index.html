@@ -12637,32 +12637,37 @@ function rhStop(){
   RH.run=null;
   cancelAnimationFrame(r.raf);
   try{r.src?.stop()}catch{}
-  try{if(r.el){r.el.pause();r.el.removeAttribute('src');r.el.load()}}catch{}
+  try{if(r.el)rhReleaseAudio(r.el)}catch{}
   void r.ctx.close().catch(()=>{});
+}
+async function rhFindTracks(q,{alternateRecordings=false}={}){
+  const [it,an]=await Promise.allSettled([kkItunesSearch(q,18),kkAnimeSearch(q)]);
+  if(it.status==='rejected'&&an.status==='rejected')throw new Error('Rhythm audio search is unavailable. Try again.');
+  const seen=new Set(),out=[];
+  const push=track=>{
+    const key=alternateRecordings?track.src:kkSongName(track.title+' '+track.artist);
+    if(!key||seen.has(key))return;
+    seen.add(key);out.push(track);
+  };
+  if(an.status==='fulfilled')for(const anime of an.value){
+    for(const song of anime.themes||[]){
+      if(!song.audio)continue;
+      push({key:'at'+kkSongName(anime.name+song.label+song.title),title:String(song.title).slice(0,120),
+        artist:(song.artist||anime.name).slice(0,80),native:song.native,kind:'preview',src:song.audio,dur:0,
+        art:/^https:\/\/s\d+\.anilist\.co\//.test(anime.art||'')?anime.art:'',note:anime.name+' '+song.label,full:true});
+    }
+  }
+  if(it.status==='fulfilled')for(const x of it.value){
+    if(KK_JUNK.test((x.trackName||'')+' '+(x.artistName||'')))continue;
+    push({...kkItunes(x),year:Number(String(x.releaseDate||'').slice(0,4))||0});
+  }
+  return out;
 }
 async function rhSearch(){
   const q=RH.q.trim();if(!q||RH.searching||RH.loading)return;
   RH.searching=true;RH.msg='';RH.result=null;arcPage();
   try{
-    // Same song variety as K-Sing: full-length anime openings/endings (AnimeThemes .ogg)
-    // alongside 30-second Apple Music previews. Anime full songs come first.
-    const [it,an]=await Promise.allSettled([kkItunesSearch(q,18),kkAnimeSearch(q)]);
-    const seen=new Set(),out=[];
-    const push=x=>{const tk=kkSongName(x.title+' '+x.artist);if(!tk||seen.has(tk))return;seen.add(tk);out.push(x)};
-    // AnimeThemes: only entries with a playable full-length .ogg we can decode into a chart.
-    if(an.status==='fulfilled')for(const anime of an.value){
-      for(const song of anime.themes||[]){
-        if(!song.audio)continue;
-        push({key:'at'+kkSongName(anime.name+song.label+song.title),title:String(song.title).slice(0,120),
-          artist:(song.artist||anime.name).slice(0,80),kind:'preview',src:song.audio,dur:0,
-          art:/^https:\/\/s\d+\.anilist\.co\//.test(anime.art||'')?anime.art:'',note:anime.name+' '+song.label,full:true});
-      }
-    }
-    if(it.status==='fulfilled')for(const x of it.value){
-      if(KK_JUNK.test((x.trackName||'')+' '+(x.artistName||'')))continue;
-      push(kkItunes(x));
-    }
-    RH.results=out.slice(0,14);
+    RH.results=(await rhFindTracks(q)).slice(0,14);
     if(!RH.results.length)RH.msg='No playable songs found. Try a song title, artist or anime name.';
   }catch{RH.msg='Search is unavailable. You can still play the practice beat.'}
   RH.searching=false;
@@ -12867,6 +12872,84 @@ function rhPlaceCircles(notes){
     n.cx=x;n.cy=y;px=x;py=y;
   }
 }
+function rhReleaseAudio(el){
+  el.pause();el.removeAttribute('src');el.load();
+}
+function rhLoadAudio(url,signal){
+  const el=new Audio();
+  el.preload='auto';
+  return new Promise((resolve,reject)=>{
+    const finish=(error)=>{
+      clearTimeout(timer);
+      el.oncanplay=null;el.onerror=null;
+      signal?.removeEventListener('abort',abort);
+      if(error){rhReleaseAudio(el);reject(error)}
+      else resolve(el);
+    };
+    const abort=()=>finish(signal.reason);
+    const timer=setTimeout(()=>finish(new Error('The song took too long to load.')),15000);
+    if(signal?.aborted){abort();return}
+    signal?.addEventListener('abort',abort,{once:true});
+    el.oncanplay=()=>finish();
+    el.onerror=()=>finish(new Error('Could not load this song. Try another.'));
+    el.src=url;
+  });
+}
+async function rhPrepareTrack(track,ctx,diff,signal){
+  let abuf;
+  try{
+    let data;
+    if(track.file)data=await track.file.arrayBuffer();
+    else{
+      const response=await fetch(track.src,{credentials:'omit',signal:requestSignal(AbortSignal.timeout(15000),signal)});
+      if(!response.ok)throw new Error('Could not fetch the audio clip.');
+      data=await response.arrayBuffer();
+    }
+    abuf=await ctx.decodeAudioData(data);
+  }catch(error){
+    if(signal?.aborted||error?.name==='TimeoutError')throw error;
+    if(track.file)throw new Error('Could not read that audio file. Try another.');
+    const el=await rhLoadAudio(track.src,signal);
+    const dur=Number.isFinite(el.duration)&&el.duration>5?el.duration:90;
+    return {el,dur,notes:rhBuildGrid(dur,diff)};
+  }
+  signal?.throwIfAborted();
+  if(!track.file)abuf=rhLoopBuffer(ctx,abuf,62);
+  const notes=rhBuildChart(abuf,diff);
+  if(notes.length<8)throw new Error('Could not detect clear beats in this clip. Try another song.');
+  return {abuf,notes,dur:abuf.duration};
+}
+async function rhProbeSong(song){
+  const Offline=window.OfflineAudioContext||window.webkitOfflineAudioContext;
+  if(!Offline||!(window.AudioContext||window.webkitAudioContext))return {status:'fail',reason:'Web Audio is unavailable in this browser.'};
+  try{
+    const title=kkSongName(kkClean(song.title));
+    const artist=song.artist||'';
+    const match=track=>
+      [track.title,track.native].some(name=>name&&kkSongName(kkClean(name))===title)&&
+      (!artist||kkVideoArtistMatches(artist,track.artist)||kkVideoArtistMatches(track.artist,artist));
+    const search=query=>rhFindTracks(query,{alternateRecordings:true}).then(tracks=>tracks.filter(match));
+    const matches=song.rhythmQuery?await search(song.rhythmQuery):[];
+    if(!matches.length)matches.push(...await search([kkClean(song.title),artist].filter(Boolean).join(' ')));
+    if(!matches.length)return {status:'fail',reason:'No matching Rhythm audio found on Apple Music or AnimeThemes.'};
+
+    const ctx=new Offline(1,1,44100);
+    let fallback,reason;
+    for(const track of matches.slice(0,2)){
+      try{
+        const {el,notes}=await rhPrepareTrack(track,ctx,'normal');
+        if(!el)return {status:'ready',reason:`Beat chart verified on Normal · ${notes.length} notes · ${track.full?'full track':'looped preview'}`,track};
+        rhReleaseAudio(el);
+        fallback||={status:'warn',reason:'Audio loads with a generated timing grid.',track};
+      }catch(error){
+        reason=error?.name==='TimeoutError'?'The audio clip took too long to load.':error?.message;
+      }
+    }
+    return fallback||{status:'fail',reason:reason||'Could not verify this audio clip.'};
+  }catch(error){
+    return {status:'fail',reason:error?.message||'Could not check Rhythm audio.'};
+  }
+}
 async function rhStart(track,diff=RH.diff){
   rhStop();
   const AC=window.AudioContext||window.webkitAudioContext;
@@ -12889,43 +12972,17 @@ async function rhStart(track,diff=RH.diff){
       const demo=rhBuildDemo(ctx,diff);
       abuf=demo.buf;notes=demo.notes;dur=demo.dur;
     }else{
-      // Try to decode for beat-accurate notes. Some hosts (e.g. AnimeThemes .ogg) play
-      // fine in an <audio> element but block fetch+decode, so fall back to that.
-      let data,decodeFailed=false;
-      try{
-        if(track.file)data=await track.file.arrayBuffer();
-        else{const r=await fetch(track.src,{credentials:'omit',signal:requestSignal(AbortSignal.timeout(15000),loading.abort.signal)});
-          if(!r.ok)throw new Error('http');data=await r.arrayBuffer()}
-        abuf=await ctx.decodeAudioData(data);
-        if(!active())return;
-      }catch(err){
-        if(loading.abort.signal.aborted||err?.name==='TimeoutError')throw err;
-        if(track.file)throw new Error('Could not read that audio file. Try another.');
-        decodeFailed=true;                 // cross-origin audio we can play but not decode
-      }
-      if(!decodeFailed){
-        if(!track.file)abuf=rhLoopBuffer(ctx,abuf,62);
-        notes=rhBuildChart(abuf,diff);
-        dur=abuf.duration;
-        if(notes.length<8)throw new Error('Could not detect clear beats in this clip. Try another song.');
-      }else{
-        // Play the real song through an <audio> element; build notes on a tempo grid.
-        el=new Audio();el.src=track.src;el.preload='auto';el.crossOrigin=null;
-        await new Promise((res,rej)=>{
-          el.oncanplay=res;el.onerror=()=>rej(new Error('Could not load this song. Try another.'));
-          setTimeout(()=>rej(new Error('The song took too long to load.')),15000);
-        });
-        if(!active()){try{el.pause()}catch{}return}
-        dur=Number.isFinite(el.duration)&&el.duration>5?el.duration:90;
-        notes=rhBuildGrid(dur,diff);
-      }
+      ({abuf,notes,dur,el}=await rhPrepareTrack(track,ctx,diff,loading.abort.signal));
+      if(!active()){if(el)rhReleaseAudio(el);return}
     }
     if(el){
       // The game clock IS the song's own currentTime (see rhTime), so notes can never run
       // ahead of the music. The grid's intro gives the lead-in. Start the song now.
       t0=0;
       el.currentTime=0;
-      await el.play().catch(()=>{});
+      try{await el.play()}
+      catch(error){rhReleaseAudio(el);throw error}
+      if(!active()){rhReleaseAudio(el);return}
     }else{
       src=ctx.createBufferSource();
       src.buffer=abuf;src.connect(ctx.destination);
@@ -12952,6 +13009,11 @@ async function rhStart(track,diff=RH.diff){
     if(RH.loading===loading)rhStop();
   }
 }
+window.rhythmAnalytics={
+  findTracks:rhFindTracks,
+  checkSong:rhProbeSong,
+  play(track){arcOpen('rhythm');return rhStart(track)}
+};
 function rhTime(run,stamp=performance.now()){
   // <audio>-element songs: clock from the element before it starts, its currentTime after.
   if(run.el)return run.el.currentTime;
@@ -26884,7 +26946,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=339; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=340; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-21-v4.6';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -26894,7 +26956,7 @@ const pageHash=t=>{let h=5381;for(let i=0;i<t.length;i++)h=(h*33^t.charCodeAt(i)
 function updateBlocker(){
   if(watchLive&&!watchLive.failed&&(watchLive.host||watchLive.joined))return 'Paused until Live Watch ends.';
   if(typeof bonusExport!=='undefined'&&bonusExport?.controller)return 'Paused while export runs.';
-  if(window.__analyticsScanning||window.mediaAnalytics?.searching?.()||window.animeSiteAnalytics?.searching?.())return 'Auto-update paused while Analytics is running.';
+  if(window.__analyticsScanning||window.musicAnalyticsBusy?.()||window.mediaAnalytics?.searching?.()||window.animeSiteAnalytics?.searching?.())return 'Auto-update paused while Analytics is running.';
   const mediaPlaying=[...document.querySelectorAll('video,audio')].some(m=>!m.paused&&!m.ended);
   const ytWatchPlaying=!!(document.getElementById('aw-yt-frame')&&(AWC.state===1||AWC.state===3));
   const embedWatchOpen=!!(VIEW==='anime-watch'&&typeof AW!=='undefined'&&AW?.streamMode==='embed'&&document.getElementById('aw-link-player')?.querySelector('iframe'));
@@ -43383,7 +43445,7 @@ if(!GATE)enterApp();
 <script src="./js/poke-tcg.js?v=20" defer></script>
 <script src="./js/chess-4d.js?v=3" defer></script>
 <script src="./js/analytics-media.js?v=24" defer></script>
-<script src="./js/ksing-analyzer.js?v=30" defer></script>
+<script src="./js/ksing-analyzer.js?v=33" defer></script>
 <script src="./js/video-analyzer.js?v=17" defer></script>
 <script src="./js/daily-quiz.js?v=1" defer></script>
 <script src="./js/site-debug.js?v=2" defer></script>

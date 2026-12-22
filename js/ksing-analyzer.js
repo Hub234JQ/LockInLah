@@ -1,8 +1,6 @@
-/* LockInLah — K Sing Top 100 (2020–2026) & 99%-Accuracy Live Compatibility Analyzer */
+/* Music Analytics for K Sing and Rhythm */
 (function () {
-  const STORE_KEY = 'amlq-ksing-audit-v2';
   const EXTRA_KEY = 'amlq-ksing-extra-v1';
-  const SCANS_KEY = 'amlq-ksing-scans-v1';
 
   /* Curated Top 100 Popular Songs (2020–2026): Anime/J-Pop, Global English Pop & K-Pop */
   const TOP_100 = [
@@ -115,31 +113,32 @@
     id: 'top-' + idx, title, artist, year, cat
   }));
 
-  function loadCache() {
-    try { return JSON.parse(localStorage.getItem(STORE_KEY) || '{}') || {}; } catch { return {}; }
-  }
   function loadExtra() {
     try { const a = JSON.parse(localStorage.getItem(EXTRA_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch { return []; }
   }
-  function loadScans() {
-    try { const a = JSON.parse(localStorage.getItem(SCANS_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch { return []; }
-  }
-  let CACHE = loadCache();
   let EXTRA_SONGS = loadExtra();
-  let SCANS = loadScans();
-  const reportKey = item => JSON.stringify([norm(item.title), norm(item.artist)]);
-  const issueReports = () => window.analyticsIssueReports(SCANS, allSongs(), CACHE, reportKey);
-  function saveCache() {
-    try { localStorage.setItem(STORE_KEY, JSON.stringify(CACHE)); } catch {}
-  }
-  function saveExtra() {
-    try { localStorage.setItem(EXTRA_KEY, JSON.stringify(EXTRA_SONGS)); } catch {}
-  }
-  function saveScans() {
-    try { localStorage.setItem(SCANS_KEY, JSON.stringify(SCANS.slice(0, 30))); } catch {}
-  }
+  let activeScans = 0;
+  window.musicAnalyticsBusy = () => activeScans > 0;
+
   function allSongs() {
     return [...TOP_100, ...EXTRA_SONGS];
+  }
+  const reportKey = item => JSON.stringify([norm(item.title), norm(item.artist)]);
+  const catalogKey = s => norm(s.title) + '|' + norm(s.artist.split(/[&,]|\bfeat\.?\s/i)[0]);
+  function addToCatalog(songs) {
+    const existing = new Set(allSongs().map(catalogKey));
+    const added = [];
+    for (const song of songs) {
+      const key = catalogKey(song);
+      if (existing.has(key)) continue;
+      existing.add(key);
+      added.push(song);
+    }
+    if (added.length) {
+      EXTRA_SONGS = [...added, ...EXTRA_SONGS];
+      try { localStorage.setItem(EXTRA_KEY, JSON.stringify(EXTRA_SONGS)); } catch {}
+    }
+    return added;
   }
 
   function esc(s) {
@@ -432,564 +431,403 @@
     return { status, reason, ytId, ytDur, ytEmbedOk, lrcType, lrcDur, delta, signedDelta, at: Date.now() };
   }
 
-  const STATE = {
-    view: 'scanner',
-    openScans: new Set(), // scanner | history
-    cat: 'All',
-    yearFrom: '',
-    yearTo: '',
-    limit: 25, // any positive integer or 0 (All)
-    listShown: 5, // show 5 rows by default, expandable
-    statusFlt: 'pending',
-    recentScan: new Set(),
-    q: '',
-    scanning: false,
-    abort: false,
-    doneCount: 0,
-    totalCount: 0,
-    customRes: null,
-    customBusy: false,
-    loadingNew: false,
-    newMsg: ''
-  };
+  function createMusicScanner(rhythm) {
+    const slug = rhythm ? 'rhythm' : 'ksing';
+    const STORE_KEY = rhythm ? 'amlq-rhythm-audit-v1' : 'amlq-ksing-audit-v2';
+    const SCANS_KEY = rhythm ? 'amlq-rhythm-scans-v1' : 'amlq-ksing-scans-v1';
+    function loadCache() {
+      try { return JSON.parse(localStorage.getItem(STORE_KEY) || '{}') || {}; } catch { return {}; }
+    }
+    function loadScans() {
+      try { const a = JSON.parse(localStorage.getItem(SCANS_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch { return []; }
+    }
+    function saveCache() {
+      try { localStorage.setItem(STORE_KEY, JSON.stringify(CACHE)); } catch {}
+    }
+    function saveScans() {
+      try { localStorage.setItem(SCANS_KEY, JSON.stringify(SCANS.slice(0, 30))); } catch {}
+    }
+    const CACHE = loadCache();
+    let SCANS = loadScans();
+    const issueReports = () => window.analyticsIssueReports(SCANS, allSongs(), CACHE, reportKey);
+    const checkSong = rhythm ? async song => ({
+      track: null, ...await window.rhythmAnalytics.checkSong(song), at: Date.now()
+    }) : probeSong;
 
-  let MOUNT_EL = null;
-  function rerender() {
-    if (MOUNT_EL && document.body.contains(MOUNT_EL)) window.ksingAnalyzerMount(MOUNT_EL);
-  }
-
-  async function scanList(songs, label) {
-    if (STATE.scanning || STATE.verifyingId || !songs.length) return;
-    STATE.scanning = true;
-    STATE.recentScan.clear();
-    window.__analyticsScanning = true;
-    STATE.abort = false;
-    STATE.doneCount = 0;
-    STATE.totalCount = songs.length;
-    rerender();
-    const runItems = [];
-    let idx = 0;
-    const workers = Array.from({ length: 2 }, async () => {
-      while (idx < songs.length && !STATE.abort) {
-        const s = songs[idx++];
-        const res = await probeSong(s);
-        CACHE[s.id] = res;
-        STATE.recentScan.add(s.id);
-        runItems.push({ id: s.id, title: s.title, artist: s.artist, year: s.year, cat: s.cat, ...res });
-        STATE.doneCount++;
-        saveCache();
-        rerender();
-        await new Promise(r => setTimeout(r, 180));
-      }
-    });
-    try { await Promise.all(workers); } finally { STATE.scanning = false; window.__analyticsScanning = false; }
-    if (runItems.length) {
-      const ready = runItems.filter(x => x.status === 'ready').length;
-      const warn = runItems.filter(x => x.status === 'warn').length;
-      const fail = runItems.filter(x => x.status === 'fail').length;
-      SCANS.unshift({
-        id: 'scan-' + Date.now(),
-        at: new Date().toISOString(),
-        label: label || `Scan (${runItems.length} songs)`,
-        total: runItems.length,
-        ready, warn, fail,
-        items: runItems
-      });
-      saveScans();
-      STATE.newMsg = warn || fail ? `Scan complete: ${warn} Partial · ${fail} Issues in Saved Scans.` : 'Scan complete. No partial songs or issues.';
-    }
-    rerender();
-  }
-
-  // Fast parallel verifier (6 workers, 0ms delay) for ONLY unfixed items in a saved scan report
-  async function verifyScanFixes(scanId) {
-    const sc = SCANS.find(x => x.id === scanId);
-    if (!sc || STATE.verifyingId || STATE.scanning) return;
-    const targets = issueReports().find(report => report.id === scanId)?.targets || [];
-    if (!targets.length) return;
-    STATE.verifyingId = scanId;
-    STATE.verifyDone = 0;
-    STATE.verifyTotal = targets.length;
-    window.__analyticsScanning = true;
-    rerender();
-    let idx = 0;
-    const all = allSongs();
-    const workers = Array.from({ length: Math.min(6, targets.length) }, async () => {
-      while (idx < targets.length) {
-        const { item, i } = targets[idx++];
-        const match = all.find(song => item.id ? song.id === item.id : reportKey(song) === reportKey(item)) || item;
-        const res = await probeSong(match);
-        sc.items[i] = { ...item, ...res, id: match.id || item.id };
-        if (match.id) CACHE[match.id] = res;
-        STATE.verifyDone++;
-        rerender();
-      }
-    });
-    try {
-      await Promise.all(workers);
-    } finally {
-      STATE.verifyingId = '';
-      window.__analyticsScanning = false;
-    }
-    saveCache();
-    saveScans();
-    rerender();
-  }
-
-  function downloadFile(name, content, mime) {
-    const blob = new Blob([content], { type: mime });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = name;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 1500);
-  }
-
-  function diagnoseForAI(x) {
-    if (x.status === 'ready') return { code: 'OK', file: '', fix: 'No action needed' };
-    const r = String(x.reason || '');
-    const dur = Number(x.ytDur) || 0;
-    const lrcD = Number(x.lrcDur) || 0;
-    if (/Instrumental/i.test(r)) {
-      return {
-        code: 'INSTRUMENTAL',
-        file: 'LockInLah/js/ksing-analyzer.js (probeSong)',
-        fix: 'Confirm if song is truly instrumental. If it has vocals, ensure pickFromArr() prefers vocal entries over instrumental=true on LRCLIB.'
-      };
-    }
-    if (!x.ytId && x.lrcType === 'none') {
-      return {
-        code: 'NO_YT_AND_NO_LYRICS',
-        file: 'LockInLah/js/ksing-analyzer.js (probeSong) + LockInLah/index.html (kkSearch)',
-        fix: `Both YouTube search and LRCLIB missed "${x.title}" by "${x.artist}". Clean special symbols/subtitles in query and test fallback query without "official audio".`
-      };
-    }
-    if (!x.ytId) {
-      return {
-        code: 'NO_YT_VIDEO',
-        file: 'LockInLah/js/ksing-analyzer.js (probeSong) + Cloudflare Worker /?yt=',
-        fix: `YouTube Worker returned no matching video for "${x.title}" by "${x.artist}". Relax title/artist normalization or retry query without "official audio".`
-      };
-    }
-    if (/Embed restricted/i.test(r)) {
-      return {
-        code: 'YT_EMBED_BLOCKED',
-        file: 'LockInLah/js/ksing-analyzer.js (probeSong) + LockInLah/index.html (kkPickTrack)',
-        fix: `YouTube ID ${x.ytId} blocks iframe embedding. Search alternate embeddable upload (Topic/Lyrics video) or rely on Open-on-YouTube fallback.`
-      };
-    }
-    if (x.lrcType === 'none') {
-      return {
-        code: 'NO_LYRICS_LRCLIB',
-        file: 'LockInLah/js/ksing-analyzer.js (probeSong) + LockInLah/index.html (kkFetchLyrics)',
-        fix: `LRCLIB returned no lyrics for "${x.title}" (${x.artist}). If romaji/English alias, map or extract native script title from YT video ${x.ytId}; if brand-new/indie track, add secondary lyrics fallback.`
-      };
-    }
-    if (x.lrcType === 'plain') {
-      return {
-        code: 'PLAIN_LYRICS_ONLY',
-        file: 'LockInLah/index.html (kkFetchLyrics)',
-        fix: `Only unsynced plain lyrics exist on LRCLIB for "${x.title}". Auto-distribute timestamps across YT duration (${dur}s) or query alternate synced entry.`
-      };
-    }
-    if (dur > 0 && (dur < 75 || dur > 660)) {
-      return {
-        code: 'YT_DURATION_OUTLIER',
-        file: 'LockInLah/js/ksing-analyzer.js (pickYtFrom)',
-        fix: `Wrong YouTube video picked (${x.ytId} is ${dur}s vs LRC ${lrcD}s — likely Short/teaser or loop). Filter out <75s / >660s videos and match duration ~${lrcD}s.`
-      };
-    }
-    if (x.delta != null && Number(x.delta) > 22) {
-      // Directional nudge for the AI/owner: a signed offset says WHICH way to move the
-      // lyrics, not just how far. Positive signedDelta => video longer than the lyric
-      // track (long MV intro) => lyrics should start later (+Ns).
-      const sd = Number(x.signedDelta);
-      const nudge = Number.isFinite(sd) && sd !== 0
-        ? ` Auto-offset hint: nudge lyrics ${sd > 0 ? '+' : '−'}${Math.abs(Math.round(sd))}s (video is ${sd > 0 ? 'longer' : 'shorter'} than the lyric track).`
-        : '';
-      return {
-        code: 'TIMING_DRIFT',
-        file: 'LockInLah/js/ksing-analyzer.js (pickYtFrom) + LockInLah/index.html (kkFetchLyrics)',
-        fix: `YT video ${x.ytId} (${dur}s) differs from LRC (${lrcD}s) by ${x.delta}s (likely MV intro/outro). Prefer official audio/Topic video matching ~${lrcD}s.${nudge}`
-      };
-    }
-    return {
-      code: 'OTHER_ISSUE',
-      file: 'LockInLah/js/ksing-analyzer.js (probeSong)',
-      fix: `Inspect probeSong() result for "${x.title}" (${r}).`
+    const STATE = {
+      view: 'scanner',
+      openScans: new Set(), // scanner | history
+      cat: 'All',
+      yearFrom: '',
+      yearTo: '',
+      limit: 25, // any positive integer or 0 (All)
+      listShown: 5, // show 5 rows by default, expandable
+      statusFlt: 'pending',
+      recentScan: new Set(),
+      q: '',
+      scanning: false,
+      abort: false,
+      doneCount: 0,
+      totalCount: 0,
+      customRes: null,
+      customBusy: false,
+      loadingNew: false,
+      newMsg: ''
     };
-  }
 
-  function scanToCSV(items) {
-    const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
-    const order = { fail: 0, warn: 1, ready: 2 };
-    const sorted = [...items].sort((a, b) => (order[a.status] ?? 3) - (order[b.status] ?? 3));
-    const head = ['Status', 'Issue Code', 'Title', 'Artist', 'Year', 'Category', 'Reason', 'Target File', 'AI Fix Instruction', 'YouTube ID', 'YT Duration (s)', 'LRC Type', 'LRC Duration (s)', 'Delta (s)'];
-    const fCnt = items.filter(x => x.status === 'fail').length;
-    const wCnt = items.filter(x => x.status === 'warn').length;
-    const rCnt = items.filter(x => x.status === 'ready').length;
-    const summaryRow = [
-      'SUMMARY',
-      'AI_INSTRUCTIONS',
-      `LockInLah K-Sing Scan (${items.length} songs)`,
-      `${fCnt} fail · ${wCnt} warn${rCnt ? ` · ${rCnt} ready` : ''}`,
-      new Date().toISOString().slice(0, 10),
-      'All',
-      'Zero-context AI handoff report',
-      'LockInLah/js/ksing-analyzer.js + LockInLah/index.html + LockInLah/sw.js',
-      'TASK FOR AI: Fix the fail and warn rows below using each row Target File and AI Fix Instruction. Do not break ready songs. After editing, run node --check on changed JS files, bump sw.js cache version, pull --rebase before pushing to main.',
-      '', '', '', '', ''
-    ].map(q).join(',');
-    const rows = sorted.map(x => {
-      const diag = diagnoseForAI(x);
-      return [x.status, diag.code, x.title, x.artist, x.year, x.cat, x.reason, diag.file, diag.fix, x.ytId || '', x.ytDur || 0, x.lrcType || 'none', x.lrcDur || 0, x.delta ?? ''].map(q).join(',');
-    });
-    return [head.join(','), summaryRow, ...rows].join('\r\n');
-  }
+    let MOUNT_EL = null;
+    function rerender() {
+      if (MOUNT_EL && document.body.contains(MOUNT_EL)) mount(MOUNT_EL);
+    }
 
-  const CHART_REGIONS = [
-    { code: 'us', cat: 'English', label: 'US' },
-    { code: 'jp', cat: 'Anime/J-Pop', label: 'Japan' },
-    { code: 'kr', cat: 'K-Pop', label: 'Korea' },
-    { code: 'sg', cat: 'English', label: 'SG' }
-  ];
-  let chartIdx = 0;
+    async function scanList(songs, label) {
+      if (STATE.scanning || STATE.verifyingId || !songs.length) return;
+      STATE.scanning = true;
+      STATE.recentScan.clear();
+      activeScans++;
+      STATE.abort = false;
+      STATE.doneCount = 0;
+      STATE.totalCount = songs.length;
+      rerender();
+      const runItems = [];
+      let idx = 0;
+      const workers = Array.from({ length: 2 }, async () => {
+        while (idx < songs.length && !STATE.abort) {
+          const s = songs[idx++];
+          const res = await checkSong(s);
+          CACHE[s.id] = res;
+          STATE.recentScan.add(s.id);
+          runItems.push({ id: s.id, title: s.title, artist: s.artist, year: s.year, cat: s.cat, ...res });
+          STATE.doneCount++;
+          saveCache();
+          rerender();
+          await new Promise(r => setTimeout(r, 180));
+        }
+      });
+      try { await Promise.all(workers); } finally { STATE.scanning = false; activeScans--; }
+      if (runItems.length) {
+        const ready = runItems.filter(x => x.status === 'ready').length;
+        const warn = runItems.filter(x => x.status === 'warn').length;
+        const fail = runItems.filter(x => x.status === 'fail').length;
+        SCANS.unshift({
+          id: 'scan-' + Date.now(),
+          at: new Date().toISOString(),
+          label: label || `Scan (${runItems.length} songs)`,
+          total: runItems.length,
+          ready, warn, fail,
+          items: runItems
+        });
+        saveScans();
+        STATE.newMsg = warn || fail ? `Scan complete: ${warn} Partial · ${fail} Issues in Saved Scans.` : 'Scan complete. No partial songs or issues.';
+      }
+      rerender();
+    }
 
-  async function loadNewSongs(targetAdd = 30) {
-    if (STATE.loadingNew) return 0;
-    STATE.loadingNew = true;
-    const want = Math.max(10, Math.min(200, Number(targetAdd) || 30));
-    STATE.newMsg = `Fetching up to ${want} fresh chart songs (deduplicating)…`;
-    rerender();
-    const existing = new Set(allSongs().map(s => norm(s.title) + '|' + norm(s.artist.split(/[&,]|feat/i)[0])));
-    const added = [];
-    for (let tries = 0; tries < CHART_REGIONS.length && added.length < want; tries++) {
-      const reg = CHART_REGIONS[chartIdx % CHART_REGIONS.length];
-      chartIdx++;
+    // Fast parallel verifier (6 workers, 0ms delay) for ONLY unfixed items in a saved scan report
+    async function verifyScanFixes(scanId) {
+      const sc = SCANS.find(x => x.id === scanId);
+      if (!sc || STATE.verifyingId || STATE.scanning) return;
+      const targets = issueReports().find(report => report.id === scanId)?.targets || [];
+      if (!targets.length) return;
+      STATE.verifyingId = scanId;
+      STATE.verifyDone = 0;
+      STATE.verifyTotal = targets.length;
+      activeScans++;
+      rerender();
+      let idx = 0;
+      const all = allSongs();
+      const workers = Array.from({ length: Math.min(6, targets.length) }, async () => {
+        while (idx < targets.length) {
+          const { item, i } = targets[idx++];
+          const match = all.find(song => item.id ? song.id === item.id : reportKey(song) === reportKey(item)) || item;
+          const res = await checkSong(match);
+          sc.items[i] = { ...item, ...res, id: match.id || item.id };
+          if (match.id) CACHE[match.id] = res;
+          STATE.verifyDone++;
+          rerender();
+        }
+      });
       try {
-        const r = await fetch(`https://itunes.apple.com/${reg.code}/rss/topsongs/limit=100/json`, { signal: AbortSignal.timeout(8000) });
-        const j = r.ok ? await r.json() : null;
-        const entries = j?.feed?.entry || [];
-        for (const e of entries) {
-          const title = String(e?.['im:name']?.label || '').trim();
-          const artist = String(e?.['im:artist']?.label || '').trim();
-          if (!title || !artist) continue;
-          const key = norm(title) + '|' + norm(artist.split(/[&,]|feat/i)[0]);
+        await Promise.all(workers);
+      } finally {
+        STATE.verifyingId = '';
+        activeScans--;
+      }
+      saveCache();
+      saveScans();
+      rerender();
+    }
+
+    function downloadFile(name, content, mime) {
+      const blob = new Blob([content], { type: mime });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = name;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+    }
+
+    function diagnoseForAI(x) {
+      if (x.status === 'ready') return { code: 'OK', file: '', fix: 'No action needed' };
+      const r = String(x.reason || '');
+      const dur = Number(x.ytDur) || 0;
+      const lrcD = Number(x.lrcDur) || 0;
+      if (/Instrumental/i.test(r)) {
+        return {
+          code: 'INSTRUMENTAL',
+          file: 'LockInLah/js/ksing-analyzer.js (probeSong)',
+          fix: 'Confirm if song is truly instrumental. If it has vocals, ensure pickFromArr() prefers vocal entries over instrumental=true on LRCLIB.'
+        };
+      }
+      if (!x.ytId && x.lrcType === 'none') {
+        return {
+          code: 'NO_YT_AND_NO_LYRICS',
+          file: 'LockInLah/js/ksing-analyzer.js (probeSong) + LockInLah/index.html (kkSearch)',
+          fix: `Both YouTube search and LRCLIB missed "${x.title}" by "${x.artist}". Clean special symbols/subtitles in query and test fallback query without "official audio".`
+        };
+      }
+      if (!x.ytId) {
+        return {
+          code: 'NO_YT_VIDEO',
+          file: 'LockInLah/js/ksing-analyzer.js (probeSong) + Cloudflare Worker /?yt=',
+          fix: `YouTube Worker returned no matching video for "${x.title}" by "${x.artist}". Relax title/artist normalization or retry query without "official audio".`
+        };
+      }
+      if (/Embed restricted/i.test(r)) {
+        return {
+          code: 'YT_EMBED_BLOCKED',
+          file: 'LockInLah/js/ksing-analyzer.js (probeSong) + LockInLah/index.html (kkPickTrack)',
+          fix: `YouTube ID ${x.ytId} blocks iframe embedding. Search alternate embeddable upload (Topic/Lyrics video) or rely on Open-on-YouTube fallback.`
+        };
+      }
+      if (x.lrcType === 'none') {
+        return {
+          code: 'NO_LYRICS_LRCLIB',
+          file: 'LockInLah/js/ksing-analyzer.js (probeSong) + LockInLah/index.html (kkFetchLyrics)',
+          fix: `LRCLIB returned no lyrics for "${x.title}" (${x.artist}). If romaji/English alias, map or extract native script title from YT video ${x.ytId}; if brand-new/indie track, add secondary lyrics fallback.`
+        };
+      }
+      if (x.lrcType === 'plain') {
+        return {
+          code: 'PLAIN_LYRICS_ONLY',
+          file: 'LockInLah/index.html (kkFetchLyrics)',
+          fix: `Only unsynced plain lyrics exist on LRCLIB for "${x.title}". Auto-distribute timestamps across YT duration (${dur}s) or query alternate synced entry.`
+        };
+      }
+      if (dur > 0 && (dur < 75 || dur > 660)) {
+        return {
+          code: 'YT_DURATION_OUTLIER',
+          file: 'LockInLah/js/ksing-analyzer.js (pickYtFrom)',
+          fix: `Wrong YouTube video picked (${x.ytId} is ${dur}s vs LRC ${lrcD}s — likely Short/teaser or loop). Filter out <75s / >660s videos and match duration ~${lrcD}s.`
+        };
+      }
+      if (x.delta != null && Number(x.delta) > 22) {
+        // Directional nudge for the AI/owner: a signed offset says WHICH way to move the
+        // lyrics, not just how far. Positive signedDelta => video longer than the lyric
+        // track (long MV intro) => lyrics should start later (+Ns).
+        const sd = Number(x.signedDelta);
+        const nudge = Number.isFinite(sd) && sd !== 0
+          ? ` Auto-offset hint: nudge lyrics ${sd > 0 ? '+' : '−'}${Math.abs(Math.round(sd))}s (video is ${sd > 0 ? 'longer' : 'shorter'} than the lyric track).`
+          : '';
+        return {
+          code: 'TIMING_DRIFT',
+          file: 'LockInLah/js/ksing-analyzer.js (pickYtFrom) + LockInLah/index.html (kkFetchLyrics)',
+          fix: `YT video ${x.ytId} (${dur}s) differs from LRC (${lrcD}s) by ${x.delta}s (likely MV intro/outro). Prefer official audio/Topic video matching ~${lrcD}s.${nudge}`
+        };
+      }
+      return {
+        code: 'OTHER_ISSUE',
+        file: 'LockInLah/js/ksing-analyzer.js (probeSong)',
+        fix: `Inspect probeSong() result for "${x.title}" (${r}).`
+      };
+    }
+
+    function scanToCSV(items) {
+      const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+      const order = { fail: 0, warn: 1, ready: 2 };
+      const sorted = [...items].sort((a, b) => (order[a.status] ?? 3) - (order[b.status] ?? 3));
+      if (rhythm) {
+        const fields = ['Status', 'Title', 'Artist', 'Year', 'Category', 'Reason', 'Audio URL'];
+        return [fields.join(','), ...sorted.map(x =>
+          [x.status, x.title, x.artist, x.year || '', x.cat, x.reason, x.track?.src || ''].map(q).join(',')
+        )].join('\r\n');
+      }
+      const head = ['Status', 'Issue Code', 'Title', 'Artist', 'Year', 'Category', 'Reason', 'Target File', 'AI Fix Instruction', 'YouTube ID', 'YT Duration (s)', 'LRC Type', 'LRC Duration (s)', 'Delta (s)'];
+      const fCnt = items.filter(x => x.status === 'fail').length;
+      const wCnt = items.filter(x => x.status === 'warn').length;
+      const rCnt = items.filter(x => x.status === 'ready').length;
+      const summaryRow = [
+        'SUMMARY',
+        'AI_INSTRUCTIONS',
+        `LockInLah K-Sing Scan (${items.length} songs)`,
+        `${fCnt} fail · ${wCnt} warn${rCnt ? ` · ${rCnt} ready` : ''}`,
+        new Date().toISOString().slice(0, 10),
+        'All',
+        'Zero-context AI handoff report',
+        'LockInLah/js/ksing-analyzer.js + LockInLah/index.html + LockInLah/sw.js',
+        'TASK FOR AI: Fix the fail and warn rows below using each row Target File and AI Fix Instruction. Do not break ready songs. After editing, run node --check on changed JS files, bump sw.js cache version, pull --rebase before pushing to main.',
+        '', '', '', '', ''
+      ].map(q).join(',');
+      const rows = sorted.map(x => {
+        const diag = diagnoseForAI(x);
+        return [x.status, diag.code, x.title, x.artist, x.year, x.cat, x.reason, diag.file, diag.fix, x.ytId || '', x.ytDur || 0, x.lrcType || 'none', x.lrcDur || 0, x.delta ?? ''].map(q).join(',');
+      });
+      return [head.join(','), summaryRow, ...rows].join('\r\n');
+    }
+
+    const CHART_REGIONS = [
+      { code: 'us', cat: 'English', label: 'US' },
+      { code: 'jp', cat: 'Anime/J-Pop', label: 'Japan' },
+      { code: 'kr', cat: 'K-Pop', label: 'Korea' },
+      { code: 'sg', cat: 'English', label: 'SG' }
+    ];
+    let chartIdx = 0;
+
+    function songCategory(title, artist) {
+      if (/[\uac00-\ud7af]/.test(title + artist)) return 'K-Pop';
+      if (/[\u3040-\u30ff\u4e00-\u9fff]/.test(title + artist)) return 'Anime/J-Pop';
+      return 'English';
+    }
+
+    async function loadNewSongs(targetAdd = 30) {
+      if (STATE.loadingNew) return 0;
+      STATE.loadingNew = true;
+      const want = Math.max(10, Math.min(200, Number(targetAdd) || 30));
+      STATE.newMsg = `Fetching up to ${want} fresh chart songs (deduplicating)…`;
+      rerender();
+      const existing = new Set(allSongs().map(catalogKey));
+      let added = [];
+      for (let tries = 0; tries < CHART_REGIONS.length && added.length < want; tries++) {
+        const reg = CHART_REGIONS[chartIdx % CHART_REGIONS.length];
+        chartIdx++;
+        try {
+          const r = await fetch(`https://itunes.apple.com/${reg.code}/rss/topsongs/limit=100/json`, { signal: AbortSignal.timeout(8000) });
+          const j = r.ok ? await r.json() : null;
+          const entries = j?.feed?.entry || [];
+          for (const e of entries) {
+            const title = String(e?.['im:name']?.label || '').trim();
+            const artist = String(e?.['im:artist']?.label || '').trim();
+            if (!title || !artist) continue;
+            const key = catalogKey({title, artist});
+            if (existing.has(key)) continue;
+            existing.add(key);
+            const yr = Number(String(e?.['im:releaseDate']?.label || '').slice(0, 4)) || 2025;
+            added.push({ id: slug + '-ext-' + Date.now() + '-' + added.length, title, artist, year: yr, cat: reg.cat });
+            if (added.length >= want) break;
+          }
+        } catch {}
+      }
+      added = addToCatalog(added);
+      if (added.length) {
+        STATE.newMsg = `Added ${added.length} brand-new songs (0 duplicates).`;
+      } else {
+        STATE.newMsg = 'No new unique chart songs available right now.';
+      }
+      STATE.loadingNew = false;
+      rerender();
+      return added.length;
+    }
+
+    async function searchTopicSongs(query) {
+      const term = String(query || '').trim();
+      if (!term || STATE.loadingNew) return 0;
+      STATE.loadingNew = true;
+      STATE.newMsg = `Searching ${rhythm ? 'Apple Music & AnimeThemes' : 'iTunes & YouTube'} for "${term}"…`;
+      rerender();
+      const existing = new Set(allSongs().map(catalogKey));
+      let added = [];
+      if (rhythm) {
+        try {
+          const tracks = await window.rhythmAnalytics.findTracks(term);
+          added = tracks.slice(0, 20).map((track, i) => ({
+            id: slug + '-srch-' + Date.now() + '-' + i, title: track.title, artist: track.artist,
+            year: track.year || 0, cat: track.full ? 'Anime/J-Pop' : songCategory(track.title, track.artist),
+            tag: term, rhythmQuery: track.full ? term : ''
+          }));
+        } catch (error) {
+          STATE.newMsg = error.message;
+          STATE.loadingNew = false;
+          rerender();
+          return 0;
+        }
+      } else {
+        const proxy = typeof mgProxy === 'function' ? mgProxy() : 'https://lockinlah-manga.qiqi-kjqkjq.workers.dev';
+        const [itRes, ytRes] = await Promise.allSettled([
+          fetch(`https://itunes.apple.com/search?media=music&limit=20&term=${encodeURIComponent(term)}`, { signal: AbortSignal.timeout(7500) }).then(r => r.ok ? r.json() : null),
+          fetch(`${proxy}/?yt=${encodeURIComponent(term + ' song OST')}`, { signal: AbortSignal.timeout(8000) }).then(r => r.ok ? r.json() : null)
+        ]);
+        const ytArr = ytRes.status === 'fulfilled' && Array.isArray(ytRes.value) ? ytRes.value : [];
+        for (const v of ytArr) {
+          if (!/^[\w-]{11}$/.test(v?.id) || !v.title) continue;
+          if (/\b(?:1\s*hour|10\s*hours?|24\s*hours?|reaction|tutorial|lesson|shorts?|podcast|loop|all\s+exploration|full\s+ost|gameplay)\b/i.test(v.title)) continue;
+          const d = parseLen(v.len);
+          if (d && (d < 55 || d > 660)) continue;
+          const title = String(v.title).trim();
+          const artist = String(v.ch || term).replace(/\s*-\s*Topic$/i, '').trim() || term;
+          const key = catalogKey({title, artist});
           if (existing.has(key)) continue;
           existing.add(key);
-          const yr = Number(String(e?.['im:releaseDate']?.label || '').slice(0, 4)) || 2025;
-          added.push({ id: 'ext-' + Date.now() + '-' + added.length, title, artist, year: yr, cat: reg.cat });
-          if (added.length >= want) break;
+          added.push({ id: slug + '-srch-' + Date.now() + '-' + added.length, title, artist, year: new Date().getFullYear(), cat: songCategory(title, artist), tag: term });
+          if (added.length >= 12) break;
         }
-      } catch {}
-    }
-    if (added.length) {
-      EXTRA_SONGS = [...added, ...EXTRA_SONGS];
-      saveExtra();
-      STATE.newMsg = `Added ${added.length} brand-new songs (0 duplicates).`;
-    } else {
-      STATE.newMsg = 'No new unique chart songs available right now.';
-    }
-    STATE.loadingNew = false;
-    rerender();
-    return added.length;
-  }
-
-  async function searchTopicSongs(query) {
-    const term = String(query || '').trim();
-    if (!term || STATE.loadingNew) return 0;
-    STATE.loadingNew = true;
-    STATE.newMsg = `Searching iTunes & YouTube for "${term}"…`;
-    rerender();
-    const existing = new Set(allSongs().map(s => norm(s.title) + '|' + norm(s.artist.split(/[&,]|feat/i)[0])));
-    const added = [];
-    const proxy = typeof mgProxy === 'function' ? mgProxy() : 'https://lockinlah-manga.qiqi-kjqkjq.workers.dev';
-    const [itRes, ytRes] = await Promise.allSettled([
-      fetch(`https://itunes.apple.com/search?media=music&limit=20&term=${encodeURIComponent(term)}`, { signal: AbortSignal.timeout(7500) }).then(r => r.ok ? r.json() : null),
-      fetch(`${proxy}/?yt=${encodeURIComponent(term + ' song OST')}`, { signal: AbortSignal.timeout(8000) }).then(r => r.ok ? r.json() : null)
-    ]);
-    const ytArr = ytRes.status === 'fulfilled' && Array.isArray(ytRes.value) ? ytRes.value : [];
-    for (const v of ytArr) {
-      if (!/^[\w-]{11}$/.test(v?.id) || !v.title) continue;
-      if (/\b(?:1\s*hour|10\s*hours?|24\s*hours?|reaction|tutorial|lesson|shorts?|podcast|loop|all\s+exploration|full\s+ost|gameplay)\b/i.test(v.title)) continue;
-      const d = parseLen(v.len);
-      if (d && (d < 55 || d > 660)) continue;
-      const title = String(v.title).trim();
-      const artist = String(v.ch || term).replace(/\s*-\s*Topic$/i, '').trim() || term;
-      const key = norm(title) + '|' + norm(artist);
-      if (existing.has(key)) continue;
-      existing.add(key);
-      const isJp = /[\u3040-\u30ff\u4e00-\u9fff]/.test(title + artist);
-      const isKr = /[\uac00-\ud7af]/.test(title + artist);
-      added.push({ id: 'srch-' + Date.now() + '-' + added.length, title, artist, year: new Date().getFullYear(), cat: isKr ? 'K-Pop' : isJp ? 'Anime/J-Pop' : 'English', tag: term });
-      if (added.length >= 12) break;
-    }
-    const itArr = itRes.status === 'fulfilled' && Array.isArray(itRes.value?.results) ? itRes.value.results : [];
-    const qNorm = norm(term);
-    for (const e of itArr) {
-      const title = String(e.trackName || '').trim();
-      const artist = String(e.artistName || '').trim();
-      if (!title || !artist) continue;
-      if (!norm(title + ' ' + artist + ' ' + (e.collectionName || '')).includes(qNorm)) continue;
-      const key = norm(title) + '|' + norm(artist.split(/[&,]|feat/i)[0]);
-      if (existing.has(key)) continue;
-      existing.add(key);
-      const yr = Number(String(e.releaseDate || '').slice(0, 4)) || new Date().getFullYear();
-      const isJp = /[\u3040-\u30ff\u4e00-\u9fff]/.test(title + artist);
-      const isKr = /[\uac00-\ud7af]/.test(title + artist);
-      added.push({ id: 'srch-' + Date.now() + '-' + added.length, title, artist, year: yr, cat: isKr ? 'K-Pop' : isJp ? 'Anime/J-Pop' : 'English', tag: term });
-      if (added.length >= 20) break;
-    }
-    if (added.length) {
-      EXTRA_SONGS = [...added, ...EXTRA_SONGS];
-      saveExtra();
-      STATE.q = term;
-      STATE.cat = 'All';
-      STATE.statusFlt = 'pending';
-      STATE.listShown = Math.min(20, added.length);
-      STATE.newMsg = `Added ${added.length} song${added.length === 1 ? '' : 's'} for "${term}" — click ▶ Scan to test!`;
-    } else {
-      STATE.q = term;
-      STATE.newMsg = `No new songs found for "${term}" (showing any existing matches).`;
-    }
-    STATE.loadingNew = false;
-    rerender();
-    return added.length;
-  }
-
-  function buildExportMarkdown() {
-    const list = allSongs();
-    const checked = list.filter(s => CACHE[s.id]);
-    const ready = checked.filter(s => CACHE[s.id].status === 'ready');
-    const warn = checked.filter(s => CACHE[s.id].status === 'warn');
-    const fail = checked.filter(s => CACHE[s.id].status === 'fail');
-    const lines = [
-      `# LockInLah K Sing Compatibility Report (${new Date().toISOString().slice(0, 10)})`,
-      `Checked: **${checked.length}/${list.length}** · Ready: **${ready.length}** · Partial: **${warn.length}** · Issues: **${fail.length}**`,
-      '',
-      '## Issues & Partial Songs (for fixing)',
-      '| Song | Artist | Category | Status | Reason | YT ID | YT Dur | LRC Dur |',
-      '|---|---|---|---|---|---|---|---|'
-    ];
-    for (const s of [...fail, ...warn]) {
-      const r = CACHE[s.id];
-      lines.push(`| ${s.title.replace(/\|/g, '/')} | ${s.artist.replace(/\|/g, '/')} | ${s.cat} | ${r.status} | ${(r.reason || '').replace(/\|/g, '/')} | ${r.ytId || '-'} | ${r.ytDur || 0}s | ${r.lrcDur || 0}s |`);
-    }
-    if (!fail.length && !warn.length) lines.push('| (none) | - | - | - | All checked songs are Ready! | - | - | - |');
-    return lines.join('\n');
-  }
-
-  window.ksingAnalyzerMount = function ksingAnalyzerMount(el) {
-    MOUNT_EL = el;
-    if (!el) return;
-
-    const list = allSongs();
-    const counts = { ready: 0, warn: 0, fail: 0, unchecked: 0 };
-    for (const s of list) {
-      const r = CACHE[s.id];
-      if (!r) counts.unchecked++;
-      else counts[r.status]++;
-    }
-    const checked = list.length - counts.unchecked;
-    const passRate = checked ? Math.round(((counts.ready + counts.warn) / checked) * 100) : 0;
-
-    const years = Array.from(new Set(list.map(s => s.year).filter(Boolean))).sort((a, b) => b - a);
-    const yFrom = Number(STATE.yearFrom) || 0;
-    const yTo = Number(STATE.yearTo) || 0;
-    const yMin = yFrom && yTo ? Math.min(yFrom, yTo) : yFrom;
-    const yMax = yFrom && yTo ? Math.max(yFrom, yTo) : yTo;
-    const isAllYears = !yFrom && !yTo;
-    const exactYear = yFrom && yTo && yFrom === yTo ? yFrom : 0;
-    const yearLabel = isAllYears ? 'All Years' : (exactYear ? String(exactYear) : (yMin && yMax ? `${yMin}–${yMax}` : yMin ? `${yMin}+` : `≤${yMax}`));
-
-    const filteredAll = list.filter(s => {
-      if (STATE.cat !== 'All' && s.cat !== STATE.cat) return false;
-      if (yMin && s.year < yMin) return false;
-      if (yMax && s.year > yMax) return false;
-      const r = CACHE[s.id];
-      if (STATE.statusFlt === 'pending' && r?.status === 'ready' && !STATE.recentScan.has(s.id)) return false;
-      if (STATE.statusFlt === 'ready' && r?.status !== 'ready') return false;
-      if (STATE.statusFlt === 'warn' && r?.status !== 'warn') return false;
-      if (STATE.statusFlt === 'fail' && r?.status !== 'fail') return false;
-      if (STATE.statusFlt === 'unchecked' && r) return false;
-      if (STATE.q) {
-        const q = STATE.q.toLowerCase();
-        if (!s.title.toLowerCase().includes(q) && !s.artist.toLowerCase().includes(q) && !String(s.tag || '').toLowerCase().includes(q)) return false;
+        const itArr = itRes.status === 'fulfilled' && Array.isArray(itRes.value?.results) ? itRes.value.results : [];
+        const qNorm = norm(term);
+        for (const e of itArr) {
+          const title = String(e.trackName || '').trim();
+          const artist = String(e.artistName || '').trim();
+          if (!title || !artist) continue;
+          if (!norm(title + ' ' + artist + ' ' + (e.collectionName || '')).includes(qNorm)) continue;
+          const key = catalogKey({title, artist});
+          if (existing.has(key)) continue;
+          existing.add(key);
+          const yr = Number(String(e.releaseDate || '').slice(0, 4)) || new Date().getFullYear();
+          added.push({ id: slug + '-srch-' + Date.now() + '-' + added.length, title, artist, year: yr, cat: songCategory(title, artist), tag: term });
+          if (added.length >= 20) break;
+        }
       }
-      return true;
-    });
-    const isPending = s => !CACHE[s.id] || CACHE[s.id].status !== 'ready';
-    const pendingAll = filteredAll.filter(isPending);
-    const skippedReady = filteredAll.length - pendingAll.length;
-    const displayOrder = STATE.statusFlt === 'pending' && STATE.recentScan.size ?
-      [...filteredAll].sort((a, b) => Number(STATE.recentScan.has(b.id)) - Number(STATE.recentScan.has(a.id))) : filteredAll;
-    const filtered = STATE.limit > 0 ? displayOrder.slice(0, STATE.limit) : displayOrder;
-    const scanTarget = STATE.limit > 0 ? STATE.limit : pendingAll.length;
-    const needMore = Math.max(0, scanTarget - pendingAll.length);
-    const visible = filtered.slice(0, Math.max(5, STATE.listShown));
-    const remaining = Math.max(0, filtered.length - visible.length);
-
-    const badge = r => !r
-      ? '<span class="tag" style="font-size:11px;color:var(--mut)">Not checked</span>'
-      : r.status === 'ready'
-        ? '<span class="tag" style="font-size:11px;background:var(--okz);color:var(--ok)">✓ Ready</span>'
-        : r.status === 'warn'
-          ? '<span class="tag" style="font-size:11px;border-color:#fbbf24;color:#fbbf24">⚠ Partial</span>'
-          : '<span class="tag" style="font-size:11px;border-color:#ef4444;color:#f87171">✕ Issue</span>';
-
-    const reports = issueReports();
-    const subTabs = `<div class="ka-toolbar">
-      <div class="project-strip analytics-nav" role="tablist" aria-label="Music scanner views">
-        <button type="button" class="chip${STATE.view === 'scanner' ? ' on' : ''}" role="tab" aria-selected="${STATE.view === 'scanner'}" data-ka-view="scanner">Live <span class="project-count">${list.length}</span></button>
-        <button type="button" class="chip${STATE.view === 'history' ? ' on' : ''}" role="tab" aria-selected="${STATE.view === 'history'}" data-ka-view="history">Saved Scans <span class="project-count">${reports.length}</span></button>
-      </div>
-      ${STATE.view === 'scanner' ? `<div class="ka-scan-actions">
-        <label class="ka-scan-count">
-          Songs to scan
-          <input id="ka-custom-limit" type="number" min="1" max="500" inputmode="numeric" value="${STATE.limit > 0 ? STATE.limit : ''}" placeholder="All">
-        </label>
-        ${STATE.scanning
-          ? `<button type="button" class="btn alt ka-control" id="ka-stop">⏹ Stop (${STATE.doneCount}/${STATE.totalCount})</button>`
-          : `<button type="button" class="btn ka-control" id="ka-scan-flt"${scanTarget > 0 ? '' : ' disabled'}>▶ Scan (${scanTarget})</button>
-             <details class="xio"><summary class="chip ka-control ka-menu-trigger" title="Scan actions" aria-label="Scan actions">⋯</summary><div class="pf-menu" role="menu">
-               <button role="menuitem" id="ka-load-more"${STATE.loadingNew ? ' disabled' : ''}>${STATE.loadingNew ? 'Loading…' : '+ Load New Songs'}</button>
-               <button role="menuitem" id="ka-scan-force"${filtered.length ? '' : ' disabled'}>Re-scan All (${filtered.length})</button>
-               <button role="menuitem" id="ka-dl-csv"${checked ? '' : ' disabled'}>Export All as CSV</button>
-             </div></details>`}
-      </div>` : ''}
-    </div>`;
-
-    if (STATE.view === 'history') {
-      el.innerHTML = `<div style="display:grid;gap:14px">
-        ${subTabs}
-        <div class="card" style="padding:14px;display:grid;gap:10px">
-          <div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-            <div>
-              <h3 style="margin:0 0 2px">Saved Scan Reports (${reports.length})</h3>
-              <p class="mut" style="margin:0;font-size:12.5px">Each unresolved song appears once, using its latest check.</p>
-            </div>
-            ${reports.length ? `<button type="button" class="btn alt" id="ka-clear-scans" style="min-height:32px;padding:4px 10px;font-size:12px">Clear All</button>` : ''}
-          </div>
-          ${reports.length ? reports.map(sc => {
-            const dt = new Date(sc.at).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
-            return `<div style="padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);display:grid;gap:8px">
-              <div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-                <div>
-                  <b style="font-size:14px">${esc(sc.label)}</b>
-                  <div class="mut" style="font-size:12px;margin-top:2px">${esc(dt)} · <span style="color:#fbbf24">⚠ ${sc.warn} Partial</span> · <span style="color:#f87171">✕ ${sc.fail} Issues</span></div>
-                </div>
-                <div class="row" style="gap:6px;flex-wrap:wrap;align-items:center">
-                  ${(sc.fail + sc.warn) > 0
-                    ? `<button type="button" class="btn alt" data-ka-sc-verify="${sc.id}" style="min-height:30px;padding:3px 10px;font-size:12px"${STATE.verifyingId || STATE.scanning ? ' disabled' : ''}>${STATE.verifyingId === sc.id ? `⚡ Checking ${STATE.verifyDone}/${STATE.verifyTotal}…` : `⚡ Verify Fixes (${sc.fail + sc.warn})`}</button>`
-                    : `<span class="tag" style="font-size:11px;background:var(--okz);color:var(--ok)">✓ All Fixed</span>`}
-                  <button type="button" class="btn" data-ka-sc-csv="${sc.id}" style="min-height:30px;padding:3px 10px;font-size:12px">Export CSV</button>
-                  <button type="button" class="chip" data-ka-sc-del="${sc.id}" style="min-height:30px;padding:3px 9px;font-size:12px" title="Delete scan">✕</button>
-                </div>
-              </div>
-              ${sc.fail || sc.warn ? `<details data-ka-sc-det="${sc.id}"${STATE.openScans.has(sc.id) ? ' open' : ''}><summary class="mut" style="font-size:12px;cursor:pointer">View ${sc.fail + sc.warn} issue / partial song${sc.fail + sc.warn === 1 ? '' : 's'}</summary>
-                <div style="display:grid;gap:4px;margin-top:6px;max-height:220px;overflow-y:auto">
-                  ${sc.items.map(x => `<div style="font-size:12px;padding:5px 8px;border-radius:8px;background:var(--card);border:1px solid var(--line)"><b>${esc(x.title)}</b> <span class="mut">(${esc(x.artist)}, ${x.year})</span> — <span style="color:${x.status === 'fail' ? '#f87171' : '#fbbf24'}">${esc(x.reason)}</span></div>`).join('')}
-                </div>
-              </details>` : ''}
-            </div>`;
-          }).join('') : '<p class="mut" style="margin:6px 0">No partial songs or issues to review.</p>'}
-        </div>
-      </div>`;
-
-      el.querySelectorAll('[data-ka-view]').forEach(b => b.addEventListener('click', () => { STATE.view = b.dataset.kaView; rerender(); }));
-      el.querySelector('#ka-clear-scans')?.addEventListener('click', () => { if (confirm('Clear all saved scan reports?')) { SCANS = []; saveScans(); rerender(); } });
-      el.querySelectorAll('[data-ka-sc-verify]').forEach(b => b.addEventListener('click', () => verifyScanFixes(b.dataset.kaScVerify)));
-      el.querySelectorAll('[data-ka-sc-csv]').forEach(b => b.addEventListener('click', () => {
-        const sc = issueReports().find(x => x.id === b.dataset.kaScCsv);
-        if (sc) downloadFile(`ksing-${sc.id}.csv`, scanToCSV(sc.items), 'text/csv;charset=utf-8');
-      }));
-      el.querySelectorAll('[data-ka-sc-det]').forEach(d => d.addEventListener('toggle', () => {
-        if (d.open) STATE.openScans.add(d.dataset.kaScDet);
-        else STATE.openScans.delete(d.dataset.kaScDet);
-      }));
-      el.querySelectorAll('[data-ka-sc-del]').forEach(b => b.addEventListener('click', () => {
-        SCANS = SCANS.filter(x => x.id !== b.dataset.kaScDel); saveScans(); rerender();
-      }));
-      return;
+      added = addToCatalog(added);
+      if (added.length) {
+        STATE.q = term;
+        STATE.cat = 'All';
+        STATE.statusFlt = 'pending';
+        STATE.listShown = Math.min(20, added.length);
+        STATE.newMsg = `Added ${added.length} song${added.length === 1 ? '' : 's'} for "${term}" — click ▶ Scan to test!`;
+      } else {
+        STATE.q = term;
+        STATE.newMsg = `No new songs found for "${term}" (showing any existing matches).`;
+      }
+      STATE.loadingNew = false;
+      rerender();
+      return added.length;
     }
 
-    el.innerHTML = `<div style="display:grid;gap:12px">
-      ${subTabs}
-      ${STATE.newMsg ? `<p class="mut" style="margin:0;font-size:12.5px;color:var(--co)">${esc(STATE.newMsg)}</p>` : ''}
+    function mount(el) {
+      MOUNT_EL = el;
+      if (!el) return;
 
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:8px">
-        <div class="card" style="padding:9px 11px"><div class="mut" style="font-size:11px">Checked</div><b style="font-size:17px">${checked}/${list.length}</b></div>
-        <div class="card" style="padding:9px 11px;border-color:color-mix(in srgb,#22c55e 40%,var(--line))"><div class="mut" style="font-size:11px">✓ Ready</div><b style="font-size:17px;color:#4ade80">${counts.ready}</b></div>
-        <div class="card" style="padding:9px 11px;border-color:color-mix(in srgb,#fbbf24 40%,var(--line))"><div class="mut" style="font-size:11px">⚠ Partial</div><b style="font-size:17px;color:#fbbf24">${counts.warn}</b></div>
-        <div class="card" style="padding:9px 11px;border-color:color-mix(in srgb,#ef4444 40%,var(--line))"><div class="mut" style="font-size:11px">✕ Issues</div><b style="font-size:17px;color:#f87171">${counts.fail}</b></div>
-        <div class="card" style="padding:9px 11px"><div class="mut" style="font-size:11px">Playable</div><b style="font-size:17px">${checked ? passRate + '%' : '—'}</b></div>
-      </div>
+      const list = allSongs();
+      const counts = { ready: 0, warn: 0, fail: 0, unchecked: 0 };
+      for (const s of list) {
+        const r = CACHE[s.id];
+        if (!r) counts.unchecked++;
+        else counts[r.status]++;
+      }
+      const checked = list.length - counts.unchecked;
+      const passRate = checked ? Math.round(((counts.ready + counts.warn) / checked) * 100) : 0;
 
-      <div class="card ka-filters">
-        <form id="ka-topic-form" class="ka-search-row">
-          <input id="ka-q" class="ka-control" name="topic" type="search" value="${esc(STATE.q)}" aria-label="Filter songs or search online" placeholder="Filter songs or search online…">
-          <button type="submit" class="btn alt ka-control"${STATE.loadingNew ? ' disabled' : ''}>${STATE.loadingNew ? 'Searching…' : 'Find online'}</button>
-        </form>
-        <div class="ka-toolbar">
-          <div class="ka-filter-options" role="group" aria-label="Scan status">${[['pending', 'Pending'], ['all', 'All'], ['ready', '✓ Ready'], ['warn', '⚠ Partial'], ['fail', '✕ Issues'], ['unchecked', 'Unchecked']].map(([k, l]) => `<button type="button" class="chip ka-control${STATE.statusFlt === k ? ' on' : ''}" aria-pressed="${STATE.statusFlt === k}" data-ka-st="${k}">${l}</button>`).join('')}</div>
-          <div class="ka-filter-options">
-            <select id="ka-cat-sel" class="ka-control" aria-label="Genre">${['All', 'Anime/J-Pop', 'English', 'K-Pop'].map(c => `<option value="${c}"${STATE.cat === c ? ' selected' : ''}>${c === 'All' ? 'All genres' : c}</option>`).join('')}</select>
-            <button type="button" class="chip ka-control${STATE.moreOpen || !isAllYears ? ' on' : ''}" id="ka-more-toggle" aria-expanded="${STATE.moreOpen}">${!isAllYears ? esc(yearLabel) : 'More filters'} ${STATE.moreOpen ? '▴' : '▾'}</button>
-          </div>
-        </div>
-        ${STATE.moreOpen ? `<div style="display:grid;gap:10px;padding-top:10px;border-top:1px solid var(--line)">
-          <div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-            <div class="row" style="gap:6px;align-items:center;flex-wrap:wrap">
-              <span class="mut" style="font-size:12px;font-weight:600;white-space:nowrap">Year</span>
-              <input id="ka-yfrom" type="number" min="1960" max="2026" inputmode="numeric" value="${esc(STATE.yearFrom)}" placeholder="From" aria-label="Start year" style="width:82px;min-height:32px;padding:4px 8px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:12.5px">
-              <span class="mut" style="font-size:12px">–</span>
-              <input id="ka-yto" type="number" min="1960" max="2026" inputmode="numeric" value="${esc(STATE.yearTo)}" placeholder="To" aria-label="End year" style="width:82px;min-height:32px;padding:4px 8px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:12.5px">
-              ${!isAllYears ? `<button type="button" class="chip" id="ka-year-clear" style="min-height:26px;padding:1px 8px;font-size:11.5px">Reset</button>` : ''}
-            </div>
-            <span class="mut" id="ka-cnt-hint" style="font-size:11.5px">${needMore > 0 ? `${pendingAll.length} pending · +${needMore} auto-fetched${skippedReady ? ` · ${skippedReady} ready skipped` : ''}` : `${Math.min(scanTarget, pendingAll.length)} to check${skippedReady ? ` · ${skippedReady} ready skipped` : ''}`}</span>
-          </div>
-          <form id="ka-custom-form" class="row" style="gap:6px;flex-wrap:wrap;align-items:center">
-            <span class="mut" style="font-size:12px;font-weight:600;white-space:nowrap">Test song</span>
-            <input name="title" placeholder="Song title…" required style="flex:1 1 150px;min-height:32px;padding:4px 10px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:12.5px">
-            <input name="artist" placeholder="Artist (optional)…" style="flex:1 1 130px;min-height:32px;padding:4px 10px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:12.5px">
-            <button type="submit" class="btn alt" style="min-height:32px;padding:4px 12px;font-size:12px"${STATE.customBusy ? ' disabled' : ''}>${STATE.customBusy ? 'Testing…' : 'Test'}</button>
-          </form>
-          ${STATE.customRes ? `<div style="padding:9px 11px;border-radius:10px;background:var(--bg);border:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
-            <div><b>${esc(STATE.customRes.title)}</b> <span class="mut">${esc(STATE.customRes.artist)}</span><div class="mut" style="font-size:12px;margin-top:2px">${esc(STATE.customRes.res.reason)}</div></div>
-            <div class="row" style="gap:6px;align-items:center">${badge(STATE.customRes.res)}<button type="button" class="btn" id="ka-sing-custom" style="min-height:28px;padding:2px 11px;font-size:12px">Sing</button></div>
-          </div>` : ''}
-        </div>` : ''}
-      </div>
+      const years = Array.from(new Set(list.map(s => s.year).filter(Boolean))).sort((a, b) => b - a);
+      const yFrom = Number(STATE.yearFrom) || 0;
+      const yTo = Number(STATE.yearTo) || 0;
+      const yMin = yFrom && yTo ? Math.min(yFrom, yTo) : yFrom;
+      const yMax = yFrom && yTo ? Math.max(yFrom, yTo) : yTo;
+      const isAllYears = !yFrom && !yTo;
+      const exactYear = yFrom && yTo && yFrom === yTo ? yFrom : 0;
+      const yearLabel = isAllYears ? 'All Years' : (exactYear ? String(exactYear) : (yMin && yMax ? `${yMin}–${yMax}` : yMin ? `${yMin}+` : `≤${yMax}`));
 
-      <div style="display:grid;gap:7px">
-        ${visible.map(s => {
-          const r = CACHE[s.id];
-          return `<div class="card" style="padding:10px 12px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
-            <div style="min-width:0;flex:1 1 200px">
-              <div style="font-size:13.5px;font-weight:700">${esc(s.title)} <span class="mut" style="font-weight:400;font-size:12px">· ${esc(s.artist)} (${s.year})</span></div>
-              <div class="mut" style="font-size:11.5px;margin-top:2px">${esc(s.cat)}${r ? ' · ' + esc(r.reason) : ''}</div>
-            </div>
-            <div class="row" style="gap:6px;align-items:center;flex-wrap:nowrap">
-              ${badge(r)}
-            </div>
-          </div>`;
-        }).join('') || '<p class="mut" style="text-align:center;padding:16px">No songs match this filter.</p>'}
-        ${filtered.length > 5 ? `<div class="row" style="justify-content:center;gap:8px;margin-top:4px;flex-wrap:wrap">
-          ${remaining > 0 ? `<button type="button" class="chip" id="ka-show-more" style="min-height:32px;padding:4px 14px;font-size:12.5px">Show more (${remaining} hidden)</button>
-          <button type="button" class="chip" id="ka-show-all" style="min-height:32px;padding:4px 14px;font-size:12.5px">Show all (${filtered.length})</button>` : ''}
-          ${STATE.listShown > 5 ? `<button type="button" class="chip" id="ka-show-less" style="min-height:32px;padding:4px 14px;font-size:12.5px">Show less</button>` : ''}
-        </div>` : ''}
-      </div>
-    </div>`;
-
-    el.querySelectorAll('[data-ka-view]').forEach(b => b.addEventListener('click', () => { STATE.view = b.dataset.kaView; rerender(); }));
-    const getFilteredAll = () => {
-      const yf = Number(STATE.yearFrom) || 0, yt = Number(STATE.yearTo) || 0;
-      const mn = yf && yt ? Math.min(yf, yt) : yf, mx = yf && yt ? Math.max(yf, yt) : yt;
-      return allSongs().filter(s => {
+      const filteredAll = list.filter(s => {
         if (STATE.cat !== 'All' && s.cat !== STATE.cat) return false;
-        if (mn && s.year < mn) return false;
-        if (mx && s.year > mx) return false;
+        if (yMin && s.year < yMin) return false;
+        if (yMax && s.year > yMax) return false;
         const r = CACHE[s.id];
         if (STATE.statusFlt === 'pending' && r?.status === 'ready' && !STATE.recentScan.has(s.id)) return false;
         if (STATE.statusFlt === 'ready' && r?.status !== 'ready') return false;
@@ -1002,148 +840,343 @@
         }
         return true;
       });
-    };
-    // Smart scan order: still-unfixed (fail/warn) first, then unchecked; skip already-Ready songs.
-    const getSmartPool = curAll => {
-      const unfixed = curAll.filter(s => CACHE[s.id] && CACHE[s.id].status !== 'ready');
-      const unch = curAll.filter(s => !CACHE[s.id]);
-      return [...unfixed, ...unch];
-    };
-    const updateScanBadge = () => {
-      const curAll = getFilteredAll();
-      const pend = getSmartPool(curAll);
-      const skipped = curAll.length - pend.length;
-      const tgt = STATE.limit > 0 ? STATE.limit : pend.length;
-      const btn = el.querySelector('#ka-scan-flt');
-      if (btn) {
-        btn.textContent = `▶ Scan (${tgt})`;
-        btn.disabled = tgt <= 0;
-      }
-      const hint = el.querySelector('#ka-cnt-hint');
-      if (hint) {
-        const need = Math.max(0, tgt - pend.length);
-        const skipTxt = skipped ? ` · ${skipped} ready skipped` : '';
-        hint.textContent = need > 0 ? `${pend.length} pending · +${need} auto-fetched${skipTxt}` : `${Math.min(tgt, pend.length)} to check${skipTxt}`;
-      }
-    };
-    el.querySelector('#ka-scan-flt')?.addEventListener('click', async () => {
-      let curAll = getFilteredAll();
-      let pend = getSmartPool(curAll);
-      const need = STATE.limit > 0 ? Math.max(0, STATE.limit - pend.length) : 0;
-      if (need > 0) {
-        await loadNewSongs(need);
-        curAll = getFilteredAll();
-        pend = getSmartPool(curAll);
-      }
-      const pool = STATE.limit > 0 ? pend.slice(0, STATE.limit) : pend;
-      if (!pool.length) {
-        STATE.notice = 'All matching songs are already ✓ Ready! Use ⋯ → Re-scan All to force re-check.';
-        rerender();
+      const isPending = s => !CACHE[s.id] || CACHE[s.id].status !== 'ready';
+      const pendingAll = filteredAll.filter(isPending);
+      const skippedReady = filteredAll.length - pendingAll.length;
+      const displayOrder = STATE.statusFlt === 'pending' && STATE.recentScan.size ?
+        [...filteredAll].sort((a, b) => Number(STATE.recentScan.has(b.id)) - Number(STATE.recentScan.has(a.id))) : filteredAll;
+      const filtered = STATE.limit > 0 ? displayOrder.slice(0, STATE.limit) : displayOrder;
+      const scanTarget = STATE.limit > 0 ? STATE.limit : pendingAll.length;
+      const needMore = Math.max(0, scanTarget - pendingAll.length);
+      const visible = filtered.slice(0, Math.max(5, STATE.listShown));
+      const remaining = Math.max(0, filtered.length - visible.length);
+
+      const badge = r => !r
+        ? '<span class="tag" style="font-size:11px;color:var(--mut)">Not checked</span>'
+        : r.status === 'ready'
+          ? '<span class="tag" style="font-size:11px;background:var(--okz);color:var(--ok)">✓ Ready</span>'
+          : r.status === 'warn'
+            ? '<span class="tag" style="font-size:11px;border-color:#fbbf24;color:#fbbf24">⚠ Partial</span>'
+            : '<span class="tag" style="font-size:11px;border-color:#ef4444;color:#f87171">✕ Issue</span>';
+
+      const reports = issueReports();
+      const subTabs = `<div class="ka-toolbar">
+        <div class="project-strip analytics-nav" role="tablist" aria-label="Music scanner views">
+          <button type="button" class="chip${STATE.view === 'scanner' ? ' on' : ''}" role="tab" aria-selected="${STATE.view === 'scanner'}" data-ka-view="scanner">Live <span class="project-count">${list.length}</span></button>
+          <button type="button" class="chip${STATE.view === 'history' ? ' on' : ''}" role="tab" aria-selected="${STATE.view === 'history'}" data-ka-view="history">Saved Scans <span class="project-count">${reports.length}</span></button>
+        </div>
+        ${STATE.view === 'scanner' ? `<div class="ka-scan-actions">
+          <label class="ka-scan-count">
+            Songs to scan
+            <input id="ka-custom-limit" type="number" min="1" max="500" inputmode="numeric" value="${STATE.limit > 0 ? STATE.limit : ''}" placeholder="All">
+          </label>
+          ${STATE.scanning
+            ? `<button type="button" class="btn alt ka-control" id="ka-stop">⏹ Stop (${STATE.doneCount}/${STATE.totalCount})</button>`
+            : `<button type="button" class="btn ka-control" id="ka-scan-flt"${scanTarget > 0 ? '' : ' disabled'}>▶ Scan (${scanTarget})</button>
+               <details class="xio"><summary class="chip ka-control ka-menu-trigger" title="Scan actions" aria-label="Scan actions">⋯</summary><div class="pf-menu" role="menu">
+                 <button role="menuitem" id="ka-load-more"${STATE.loadingNew ? ' disabled' : ''}>${STATE.loadingNew ? 'Loading…' : '+ Load New Songs'}</button>
+                 <button role="menuitem" id="ka-scan-force"${filtered.length ? '' : ' disabled'}>Re-scan All (${filtered.length})</button>
+                 <button role="menuitem" id="ka-dl-csv"${checked ? '' : ' disabled'}>Export All as CSV</button>
+               </div></details>`}
+        </div>` : ''}
+      </div>`;
+
+      if (STATE.view === 'history') {
+        el.innerHTML = `<div style="display:grid;gap:14px">
+          ${subTabs}
+          <div class="card" style="padding:14px;display:grid;gap:10px">
+            <div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+              <div>
+                <h3 style="margin:0 0 2px">Saved Scan Reports (${reports.length})</h3>
+                <p class="mut" style="margin:0;font-size:12.5px">Each unresolved song appears once, using its latest check.</p>
+              </div>
+              ${reports.length ? `<button type="button" class="btn alt" id="ka-clear-scans" style="min-height:32px;padding:4px 10px;font-size:12px">Clear All</button>` : ''}
+            </div>
+            ${reports.length ? reports.map(sc => {
+              const dt = new Date(sc.at).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+              return `<div style="padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);display:grid;gap:8px">
+                <div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+                  <div>
+                    <b style="font-size:14px">${esc(sc.label)}</b>
+                    <div class="mut" style="font-size:12px;margin-top:2px">${esc(dt)} · <span style="color:#fbbf24">⚠ ${sc.warn} Partial</span> · <span style="color:#f87171">✕ ${sc.fail} Issues</span></div>
+                  </div>
+                  <div class="row" style="gap:6px;flex-wrap:wrap;align-items:center">
+                    ${(sc.fail + sc.warn) > 0
+                      ? `<button type="button" class="btn alt" data-ka-sc-verify="${sc.id}" style="min-height:30px;padding:3px 10px;font-size:12px"${STATE.verifyingId || STATE.scanning ? ' disabled' : ''}>${STATE.verifyingId === sc.id ? `⚡ Checking ${STATE.verifyDone}/${STATE.verifyTotal}…` : `⚡ Verify Fixes (${sc.fail + sc.warn})`}</button>`
+                      : `<span class="tag" style="font-size:11px;background:var(--okz);color:var(--ok)">✓ All Fixed</span>`}
+                    <button type="button" class="btn" data-ka-sc-csv="${sc.id}" style="min-height:30px;padding:3px 10px;font-size:12px">Export CSV</button>
+                    <button type="button" class="chip" data-ka-sc-del="${sc.id}" style="min-height:30px;padding:3px 9px;font-size:12px" title="Delete scan">✕</button>
+                  </div>
+                </div>
+                ${sc.fail || sc.warn ? `<details data-ka-sc-det="${sc.id}"${STATE.openScans.has(sc.id) ? ' open' : ''}><summary class="mut" style="font-size:12px;cursor:pointer">View ${sc.fail + sc.warn} issue / partial song${sc.fail + sc.warn === 1 ? '' : 's'}</summary>
+                  <div style="display:grid;gap:4px;margin-top:6px;max-height:220px;overflow-y:auto">
+                    ${sc.items.map(x => `<div style="font-size:12px;padding:5px 8px;border-radius:8px;background:var(--card);border:1px solid var(--line)"><b>${esc(x.title)}</b> <span class="mut">(${esc(x.artist)}, ${x.year || 'year unknown'})</span> — <span style="color:${x.status === 'fail' ? '#f87171' : '#fbbf24'}">${esc(x.reason)}</span></div>`).join('')}
+                  </div>
+                </details>` : ''}
+              </div>`;
+            }).join('') : '<p class="mut" style="margin:6px 0">No partial songs or issues to review.</p>'}
+          </div>
+        </div>`;
+
+        el.querySelectorAll('[data-ka-view]').forEach(b => b.addEventListener('click', () => { STATE.view = b.dataset.kaView; rerender(); }));
+        el.querySelector('#ka-clear-scans')?.addEventListener('click', () => { if (confirm('Clear all saved scan reports?')) { SCANS = []; saveScans(); rerender(); } });
+        el.querySelectorAll('[data-ka-sc-verify]').forEach(b => b.addEventListener('click', () => verifyScanFixes(b.dataset.kaScVerify)));
+        el.querySelectorAll('[data-ka-sc-csv]').forEach(b => b.addEventListener('click', () => {
+          const sc = issueReports().find(x => x.id === b.dataset.kaScCsv);
+          if (sc) downloadFile(`${slug}-${sc.id}.csv`, scanToCSV(sc.items), 'text/csv;charset=utf-8');
+        }));
+        el.querySelectorAll('[data-ka-sc-det]').forEach(d => d.addEventListener('toggle', () => {
+          if (d.open) STATE.openScans.add(d.dataset.kaScDet);
+          else STATE.openScans.delete(d.dataset.kaScDet);
+        }));
+        el.querySelectorAll('[data-ka-sc-del]').forEach(b => b.addEventListener('click', () => {
+          SCANS = SCANS.filter(x => x.id !== b.dataset.kaScDel); saveScans(); rerender();
+        }));
         return;
       }
-      const yf = Number(STATE.yearFrom) || 0, yt = Number(STATE.yearTo) || 0;
-      const mn = yf && yt ? Math.min(yf, yt) : yf, mx = yf && yt ? Math.max(yf, yt) : yt;
-      const yLbl = !yf && !yt ? 'All Years' : (yf && yt && yf === yt ? String(yf) : (mn && mx ? `${mn}–${mx}` : mn ? `${mn}+` : `≤${mx}`));
-      scanList(pool, `${STATE.cat} · ${yLbl} (${pool.length})`);
-    });
-    el.querySelector('#ka-scan-force')?.addEventListener('click', () => {
-      const curAll = getFilteredAll();
-      const pool = STATE.limit > 0 ? curAll.slice(0, STATE.limit) : curAll;
-      if (!pool.length) return;
-      const yf = Number(STATE.yearFrom) || 0, yt = Number(STATE.yearTo) || 0;
-      const mn = yf && yt ? Math.min(yf, yt) : yf, mx = yf && yt ? Math.max(yf, yt) : yt;
-      const yLbl = !yf && !yt ? 'All Years' : (yf && yt && yf === yt ? String(yf) : (mn && mx ? `${mn}–${mx}` : mn ? `${mn}+` : `≤${mx}`));
-      scanList(pool, `Force Re-scan · ${STATE.cat} · ${yLbl} (${pool.length})`);
-    });
-    el.querySelector('#ka-load-more')?.addEventListener('click', () => loadNewSongs(30));
-    el.querySelector('#ka-dl-csv')?.addEventListener('click', () => {
-      const items = list.filter(s => CACHE[s.id]).map(s => ({ ...s, ...CACHE[s.id] }));
-      downloadFile(`ksing-all-${new Date().toISOString().slice(0, 10)}.csv`, scanToCSV(items), 'text/csv;charset=utf-8');
-    });
-    el.querySelector('#ka-stop')?.addEventListener('click', () => { STATE.abort = true; });
-    el.querySelector('#ka-year-clear')?.addEventListener('click', () => { STATE.yearFrom = ''; STATE.yearTo = ''; STATE.listShown = 5; rerender(); });
-    const applyYearInput = (id, key) => {
-      const inp = el.querySelector('#' + id);
-      if (!inp) return;
-      inp.addEventListener('input', () => {
-        const raw = inp.value.trim();
-        STATE[key] = raw.length === 4 ? String(Math.max(1960, Math.min(2026, Number(raw) || 2020))) : (raw ? raw : '');
+
+      el.innerHTML = `<div style="display:grid;gap:12px">
+        ${subTabs}
+        ${STATE.newMsg ? `<p class="mut" style="margin:0;font-size:12.5px;color:var(--co)">${esc(STATE.newMsg)}</p>` : ''}
+
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:8px">
+          <div class="card" style="padding:9px 11px"><div class="mut" style="font-size:11px">Checked</div><b style="font-size:17px">${checked}/${list.length}</b></div>
+          <div class="card" style="padding:9px 11px;border-color:color-mix(in srgb,#22c55e 40%,var(--line))"><div class="mut" style="font-size:11px">✓ Ready</div><b style="font-size:17px;color:#4ade80">${counts.ready}</b></div>
+          <div class="card" style="padding:9px 11px;border-color:color-mix(in srgb,#fbbf24 40%,var(--line))"><div class="mut" style="font-size:11px">⚠ Partial</div><b style="font-size:17px;color:#fbbf24">${counts.warn}</b></div>
+          <div class="card" style="padding:9px 11px;border-color:color-mix(in srgb,#ef4444 40%,var(--line))"><div class="mut" style="font-size:11px">✕ Issues</div><b style="font-size:17px;color:#f87171">${counts.fail}</b></div>
+          <div class="card" style="padding:9px 11px"><div class="mut" style="font-size:11px">Playable</div><b style="font-size:17px">${checked ? passRate + '%' : '—'}</b></div>
+        </div>
+
+        <div class="card ka-filters">
+          <form id="ka-topic-form" class="ka-search-row">
+            <input id="ka-q" class="ka-control" name="topic" type="search" value="${esc(STATE.q)}" aria-label="Filter songs or search online" placeholder="Filter songs or search online…">
+            <button type="submit" class="btn alt ka-control"${STATE.loadingNew ? ' disabled' : ''}>${STATE.loadingNew ? 'Searching…' : 'Find online'}</button>
+          </form>
+          <div class="ka-toolbar">
+            <div class="ka-filter-options" role="group" aria-label="Scan status">${[['pending', 'Pending'], ['all', 'All'], ['ready', '✓ Ready'], ['warn', '⚠ Partial'], ['fail', '✕ Issues'], ['unchecked', 'Unchecked']].map(([k, l]) => `<button type="button" class="chip ka-control${STATE.statusFlt === k ? ' on' : ''}" aria-pressed="${STATE.statusFlt === k}" data-ka-st="${k}">${l}</button>`).join('')}</div>
+            <div class="ka-filter-options">
+              <select id="ka-cat-sel" class="ka-control" aria-label="Genre">${['All', 'Anime/J-Pop', 'English', 'K-Pop'].map(c => `<option value="${c}"${STATE.cat === c ? ' selected' : ''}>${c === 'All' ? 'All genres' : c}</option>`).join('')}</select>
+              <button type="button" class="chip ka-control${STATE.moreOpen || !isAllYears ? ' on' : ''}" id="ka-more-toggle" aria-expanded="${STATE.moreOpen}">${!isAllYears ? esc(yearLabel) : 'More filters'} ${STATE.moreOpen ? '▴' : '▾'}</button>
+            </div>
+          </div>
+          ${STATE.moreOpen ? `<div style="display:grid;gap:10px;padding-top:10px;border-top:1px solid var(--line)">
+            <div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+              <div class="row" style="gap:6px;align-items:center;flex-wrap:wrap">
+                <span class="mut" style="font-size:12px;font-weight:600;white-space:nowrap">Year</span>
+                <input id="ka-yfrom" type="number" min="1960" max="2026" inputmode="numeric" value="${esc(STATE.yearFrom)}" placeholder="From" aria-label="Start year" style="width:82px;min-height:32px;padding:4px 8px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:12.5px">
+                <span class="mut" style="font-size:12px">–</span>
+                <input id="ka-yto" type="number" min="1960" max="2026" inputmode="numeric" value="${esc(STATE.yearTo)}" placeholder="To" aria-label="End year" style="width:82px;min-height:32px;padding:4px 8px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:12.5px">
+                ${!isAllYears ? `<button type="button" class="chip" id="ka-year-clear" style="min-height:26px;padding:1px 8px;font-size:11.5px">Reset</button>` : ''}
+              </div>
+              <span class="mut" id="ka-cnt-hint" style="font-size:11.5px">${needMore > 0 ? `${pendingAll.length} pending · +${needMore} auto-fetched${skippedReady ? ` · ${skippedReady} ready skipped` : ''}` : `${Math.min(scanTarget, pendingAll.length)} to check${skippedReady ? ` · ${skippedReady} ready skipped` : ''}`}</span>
+            </div>
+            <form id="ka-custom-form" class="row" style="gap:6px;flex-wrap:wrap;align-items:center">
+              <span class="mut" style="font-size:12px;font-weight:600;white-space:nowrap">Test song</span>
+              <input name="title" placeholder="Song title…" required style="flex:1 1 150px;min-height:32px;padding:4px 10px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:12.5px">
+              <input name="artist" placeholder="Artist (optional)…" style="flex:1 1 130px;min-height:32px;padding:4px 10px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:12.5px">
+              <button type="submit" class="btn alt" style="min-height:32px;padding:4px 12px;font-size:12px"${STATE.customBusy ? ' disabled' : ''}>${STATE.customBusy ? 'Testing…' : 'Test'}</button>
+            </form>
+            ${STATE.customRes ? `<div style="padding:9px 11px;border-radius:10px;background:var(--bg);border:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+              <div><b>${esc(STATE.customRes.title)}</b> <span class="mut">${esc(STATE.customRes.artist)}</span><div class="mut" style="font-size:12px;margin-top:2px">${esc(STATE.customRes.res.reason)}</div></div>
+              <div class="row" style="gap:6px;align-items:center">${badge(STATE.customRes.res)}${!rhythm || STATE.customRes.res.track ? `<button type="button" class="btn ka-control" id="ka-play-custom">${rhythm ? 'Play Rhythm' : 'Sing'}</button>` : ''}</div>
+            </div>` : ''}
+          </div>` : ''}
+        </div>
+
+        <div style="display:grid;gap:7px">
+          ${visible.map(s => {
+            const r = CACHE[s.id];
+            return `<div class="card" style="padding:10px 12px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+              <div style="min-width:0;flex:1 1 200px">
+                <div style="font-size:13.5px;font-weight:700">${esc(s.title)} <span class="mut" style="font-weight:400;font-size:12px">· ${esc(s.artist)}${s.year ? ` (${s.year})` : ''}</span></div>
+                <div class="mut" style="font-size:11.5px;margin-top:2px">${esc(s.cat)}${r ? ' · ' + esc(r.reason) : ''}</div>
+              </div>
+              <div class="row" style="gap:6px;align-items:center;flex-wrap:nowrap">
+                ${badge(r)}
+                ${rhythm && r?.track ? `<button type="button" class="chip ka-control" data-ka-play="${esc(s.id)}">Play Rhythm</button>` : ''}
+              </div>
+            </div>`;
+          }).join('') || '<p class="mut" style="text-align:center;padding:16px">No songs match this filter.</p>'}
+          ${filtered.length > 5 ? `<div class="row" style="justify-content:center;gap:8px;margin-top:4px;flex-wrap:wrap">
+            ${remaining > 0 ? `<button type="button" class="chip" id="ka-show-more" style="min-height:32px;padding:4px 14px;font-size:12.5px">Show more (${remaining} hidden)</button>
+            <button type="button" class="chip" id="ka-show-all" style="min-height:32px;padding:4px 14px;font-size:12.5px">Show all (${filtered.length})</button>` : ''}
+            ${STATE.listShown > 5 ? `<button type="button" class="chip" id="ka-show-less" style="min-height:32px;padding:4px 14px;font-size:12.5px">Show less</button>` : ''}
+          </div>` : ''}
+        </div>
+      </div>`;
+
+      el.querySelectorAll('[data-ka-view]').forEach(b => b.addEventListener('click', () => { STATE.view = b.dataset.kaView; rerender(); }));
+      const getFilteredAll = () => {
+        const yf = Number(STATE.yearFrom) || 0, yt = Number(STATE.yearTo) || 0;
+        const mn = yf && yt ? Math.min(yf, yt) : yf, mx = yf && yt ? Math.max(yf, yt) : yt;
+        return allSongs().filter(s => {
+          if (STATE.cat !== 'All' && s.cat !== STATE.cat) return false;
+          if (mn && s.year < mn) return false;
+          if (mx && s.year > mx) return false;
+          const r = CACHE[s.id];
+          if (STATE.statusFlt === 'pending' && r?.status === 'ready' && !STATE.recentScan.has(s.id)) return false;
+          if (STATE.statusFlt === 'ready' && r?.status !== 'ready') return false;
+          if (STATE.statusFlt === 'warn' && r?.status !== 'warn') return false;
+          if (STATE.statusFlt === 'fail' && r?.status !== 'fail') return false;
+          if (STATE.statusFlt === 'unchecked' && r) return false;
+          if (STATE.q) {
+            const q = STATE.q.toLowerCase();
+            if (!s.title.toLowerCase().includes(q) && !s.artist.toLowerCase().includes(q) && !String(s.tag || '').toLowerCase().includes(q)) return false;
+          }
+          return true;
+        });
+      };
+      // Smart scan order: still-unfixed (fail/warn) first, then unchecked; skip already-Ready songs.
+      const getSmartPool = curAll => {
+        const unfixed = curAll.filter(s => CACHE[s.id] && CACHE[s.id].status !== 'ready');
+        const unch = curAll.filter(s => !CACHE[s.id]);
+        return [...unfixed, ...unch];
+      };
+      const updateScanBadge = () => {
+        const curAll = getFilteredAll();
+        const pend = getSmartPool(curAll);
+        const skipped = curAll.length - pend.length;
+        const tgt = STATE.limit > 0 ? STATE.limit : pend.length;
+        const btn = el.querySelector('#ka-scan-flt');
+        if (btn) {
+          btn.textContent = `▶ Scan (${tgt})`;
+          btn.disabled = tgt <= 0;
+        }
+        const hint = el.querySelector('#ka-cnt-hint');
+        if (hint) {
+          const need = Math.max(0, tgt - pend.length);
+          const skipTxt = skipped ? ` · ${skipped} ready skipped` : '';
+          hint.textContent = need > 0 ? `${pend.length} pending · +${need} auto-fetched${skipTxt}` : `${Math.min(tgt, pend.length)} to check${skipTxt}`;
+        }
+      };
+      el.querySelector('#ka-scan-flt')?.addEventListener('click', async () => {
+        let curAll = getFilteredAll();
+        let pend = getSmartPool(curAll);
+        const need = STATE.limit > 0 ? Math.max(0, STATE.limit - pend.length) : 0;
+        if (need > 0) {
+          await loadNewSongs(need);
+          curAll = getFilteredAll();
+          pend = getSmartPool(curAll);
+        }
+        const pool = STATE.limit > 0 ? pend.slice(0, STATE.limit) : pend;
+        if (!pool.length) {
+          STATE.notice = 'All matching songs are already ✓ Ready! Use ⋯ → Re-scan All to force re-check.';
+          rerender();
+          return;
+        }
+        const yf = Number(STATE.yearFrom) || 0, yt = Number(STATE.yearTo) || 0;
+        const mn = yf && yt ? Math.min(yf, yt) : yf, mx = yf && yt ? Math.max(yf, yt) : yt;
+        const yLbl = !yf && !yt ? 'All Years' : (yf && yt && yf === yt ? String(yf) : (mn && mx ? `${mn}–${mx}` : mn ? `${mn}+` : `≤${mx}`));
+        scanList(pool, `${STATE.cat} · ${yLbl} (${pool.length})`);
+      });
+      el.querySelector('#ka-scan-force')?.addEventListener('click', () => {
+        const curAll = getFilteredAll();
+        const pool = STATE.limit > 0 ? curAll.slice(0, STATE.limit) : curAll;
+        if (!pool.length) return;
+        const yf = Number(STATE.yearFrom) || 0, yt = Number(STATE.yearTo) || 0;
+        const mn = yf && yt ? Math.min(yf, yt) : yf, mx = yf && yt ? Math.max(yf, yt) : yt;
+        const yLbl = !yf && !yt ? 'All Years' : (yf && yt && yf === yt ? String(yf) : (mn && mx ? `${mn}–${mx}` : mn ? `${mn}+` : `≤${mx}`));
+        scanList(pool, `Force Re-scan · ${STATE.cat} · ${yLbl} (${pool.length})`);
+      });
+      el.querySelector('#ka-load-more')?.addEventListener('click', () => loadNewSongs(30));
+      el.querySelector('#ka-dl-csv')?.addEventListener('click', () => {
+        const items = list.filter(s => CACHE[s.id]).map(s => ({ ...s, ...CACHE[s.id] }));
+        downloadFile(`${slug}-all-${new Date().toISOString().slice(0, 10)}.csv`, scanToCSV(items), 'text/csv;charset=utf-8');
+      });
+      el.querySelector('#ka-stop')?.addEventListener('click', () => { STATE.abort = true; });
+      el.querySelector('#ka-year-clear')?.addEventListener('click', () => { STATE.yearFrom = ''; STATE.yearTo = ''; STATE.listShown = 5; rerender(); });
+      const applyYearInput = (id, key) => {
+        const inp = el.querySelector('#' + id);
+        if (!inp) return;
+        inp.addEventListener('input', () => {
+          const raw = inp.value.trim();
+          STATE[key] = raw.length === 4 ? String(Math.max(1960, Math.min(2026, Number(raw) || 2020))) : (raw ? raw : '');
+          updateScanBadge();
+        });
+        inp.addEventListener('keydown', e => { if (e.key === 'Enter') { STATE.listShown = 5; rerender(); } });
+      };
+      applyYearInput('ka-yfrom', 'yearFrom');
+      applyYearInput('ka-yto', 'yearTo');
+      el.querySelector('#ka-custom-limit')?.addEventListener('input', e => {
+        const raw = e.target.value.trim();
+        const n = Math.floor(Number(raw));
+        STATE.limit = raw && n > 0 ? Math.min(500, n) : 0;
         updateScanBadge();
       });
-      inp.addEventListener('keydown', e => { if (e.key === 'Enter') { STATE.listShown = 5; rerender(); } });
-    };
-    applyYearInput('ka-yfrom', 'yearFrom');
-    applyYearInput('ka-yto', 'yearTo');
-    el.querySelector('#ka-custom-limit')?.addEventListener('input', e => {
-      const raw = e.target.value.trim();
-      const n = Math.floor(Number(raw));
-      STATE.limit = raw && n > 0 ? Math.min(500, n) : 0;
-      updateScanBadge();
-    });
-    el.querySelector('#ka-custom-limit')?.addEventListener('keydown', e => { if (e.key === 'Enter') { STATE.listShown = 5; rerender(); } });
-    el.querySelector('#ka-cat-sel')?.addEventListener('change', e => { STATE.cat = e.target.value; STATE.listShown = 5; rerender(); });
-    el.querySelector('#ka-more-toggle')?.addEventListener('click', () => {
-      STATE.moreOpen = !STATE.moreOpen; rerender();
-      el.querySelector('#ka-more-toggle')?.focus({preventScroll: true});
-    });
-    el.querySelectorAll('[data-ka-st]').forEach(b => b.addEventListener('click', () => {
-      STATE.statusFlt = b.dataset.kaSt; STATE.listShown = 5; rerender();
-      el.querySelector('[data-ka-st][aria-pressed="true"]')?.focus({preventScroll: true});
-    }));
-    el.querySelector('#ka-show-more')?.addEventListener('click', () => { STATE.listShown += 10; rerender(); });
-    el.querySelector('#ka-show-all')?.addEventListener('click', () => { STATE.listShown = filtered.length; rerender(); });
-    el.querySelector('#ka-show-less')?.addEventListener('click', () => { STATE.listShown = 5; rerender(); });
-    el.querySelector('#ka-q')?.addEventListener('input', e => {
-      const {value, selectionStart, selectionEnd} = e.target;
-      STATE.q = value; rerender();
-      const input = el.querySelector('#ka-q');
-      input?.focus({preventScroll: true});
-      input?.setSelectionRange(selectionStart, selectionEnd);
-    });
+      el.querySelector('#ka-custom-limit')?.addEventListener('keydown', e => { if (e.key === 'Enter') { STATE.listShown = 5; rerender(); } });
+      el.querySelector('#ka-cat-sel')?.addEventListener('change', e => { STATE.cat = e.target.value; STATE.listShown = 5; rerender(); });
+      el.querySelector('#ka-more-toggle')?.addEventListener('click', () => {
+        STATE.moreOpen = !STATE.moreOpen; rerender();
+        el.querySelector('#ka-more-toggle')?.focus({preventScroll: true});
+      });
+      el.querySelectorAll('[data-ka-st]').forEach(b => b.addEventListener('click', () => {
+        STATE.statusFlt = b.dataset.kaSt; STATE.listShown = 5; rerender();
+        el.querySelector('[data-ka-st][aria-pressed="true"]')?.focus({preventScroll: true});
+      }));
+      el.querySelector('#ka-show-more')?.addEventListener('click', () => { STATE.listShown += 10; rerender(); });
+      el.querySelector('#ka-show-all')?.addEventListener('click', () => { STATE.listShown = filtered.length; rerender(); });
+      el.querySelector('#ka-show-less')?.addEventListener('click', () => { STATE.listShown = 5; rerender(); });
+      el.querySelector('#ka-q')?.addEventListener('input', e => {
+        const {value, selectionStart, selectionEnd} = e.target;
+        STATE.q = value; rerender();
+        const input = el.querySelector('#ka-q');
+        input?.focus({preventScroll: true});
+        input?.setSelectionRange(selectionStart, selectionEnd);
+      });
 
-    el.querySelector('#ka-topic-form')?.addEventListener('submit', e => {
-      e.preventDefault();
-      const val = (el.querySelector('#ka-q')?.value || '').trim();
-      if (val) void searchTopicSongs(val);
-    });
-    el.querySelector('#ka-custom-form')?.addEventListener('submit', async e => {
-      e.preventDefault();
-      const fd = new FormData(e.target);
-      const title = String(fd.get('title') || '').trim(), artist = String(fd.get('artist') || '').trim();
-      if (!title) return;
-      STATE.customBusy = true; rerender();
-      const res = await probeSong({ id: 'custom', title, artist, year: 2026, cat: 'Custom' });
-      STATE.customRes = { title, artist, res };
-      STATE.customBusy = false; rerender();
-    });
+      el.querySelector('#ka-topic-form')?.addEventListener('submit', e => {
+        e.preventDefault();
+        const val = (el.querySelector('#ka-q')?.value || '').trim();
+        if (val) void searchTopicSongs(val);
+      });
+      el.querySelector('#ka-custom-form')?.addEventListener('submit', async e => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        const title = String(fd.get('title') || '').trim(), artist = String(fd.get('artist') || '').trim();
+        if (!title) return;
+        STATE.customBusy = true; rerender();
+        const res = await checkSong({ id: 'custom', title, artist, year: 2026, cat: 'Custom' });
+        STATE.customRes = { title, artist, res };
+        STATE.customBusy = false; rerender();
+      });
 
-    const launchSing = (title, artist, res) => {
-      if (typeof arcOpen === 'function') arcOpen('karaoke');
-      setTimeout(() => {
-        if (typeof KK !== 'undefined' && typeof kkPickTrack === 'function') {
-          const t = res?.ytId && res?.ytEmbedOk
-            ? { key: 'yt:' + res.ytId, kind: 'youtube', id: res.ytId, title, artist, dur: res.ytDur || 0, youtube: res.ytId }
-            : { key: 'an:' + norm(title + artist), kind: 'preview', title, artist, dur: res?.ytDur || 0, youtube: res?.ytId || '' };
-          kkPickTrack(t);
+      const launchSong = (title, artist, res) => {
+        if (rhythm) {
+          if (res?.track) void window.rhythmAnalytics.play(res.track);
+          return;
         }
-      }, 60);
-    };
+        if (typeof arcOpen === 'function') arcOpen('karaoke');
+        setTimeout(() => {
+          if (typeof KK !== 'undefined' && typeof kkPickTrack === 'function') {
+            const t = res?.ytId && res?.ytEmbedOk
+              ? { key: 'yt:' + res.ytId, kind: 'youtube', id: res.ytId, title, artist, dur: res.ytDur || 0, youtube: res.ytId }
+              : { key: 'an:' + norm(title + artist), kind: 'preview', title, artist, dur: res?.ytDur || 0, youtube: res?.ytId || '' };
+            kkPickTrack(t);
+          }
+        }, 60);
+      };
 
-    el.querySelector('#ka-sing-custom')?.addEventListener('click', () => {
-      if (STATE.customRes) launchSing(STATE.customRes.title, STATE.customRes.artist, STATE.customRes.res);
-    });
-    el.querySelectorAll('[data-ka-probe]').forEach(b => b.addEventListener('click', async () => {
-      const s = list.find(x => x.id === b.dataset.kaProbe);
-      if (!s) return;
-      b.disabled = true; b.textContent = '…';
-      CACHE[s.id] = await probeSong(s);
-      saveCache(); rerender();
-    }));
-    el.querySelectorAll('[data-ka-sing]').forEach(b => b.addEventListener('click', () => {
-      const s = list.find(x => x.id === b.dataset.kaSing);
-      if (s) launchSing(s.title, s.artist, CACHE[s.id]);
-    }));
-  };
+      el.querySelector('#ka-play-custom')?.addEventListener('click', () => {
+        if (STATE.customRes) launchSong(STATE.customRes.title, STATE.customRes.artist, STATE.customRes.res);
+      });
+      el.querySelectorAll('[data-ka-probe]').forEach(b => b.addEventListener('click', async () => {
+        const s = list.find(x => x.id === b.dataset.kaProbe);
+        if (!s) return;
+        b.disabled = true; b.textContent = '…';
+        CACHE[s.id] = await checkSong(s);
+        saveCache(); rerender();
+      }));
+      el.querySelectorAll('[data-ka-play]').forEach(b => b.addEventListener('click', () => {
+        const s = list.find(x => x.id === b.dataset.kaPlay);
+        if (s) launchSong(s.title, s.artist, CACHE[s.id]);
+      }));
+    }
+    return mount;
+  }
+
+  window.ksingAnalyzerMount = createMusicScanner(false);
+  const mountRhythm = createMusicScanner(true);
+  let musicMode = 'ksing';
 
   let ANA_TAB = 'music';
   window.analyticsPage = function analyticsPage() {
@@ -1189,7 +1222,30 @@
 
     const body = document.getElementById('ana-body');
     if (ANA_TAB === 'music') {
-      window.ksingAnalyzerMount(body);
+      body.innerHTML = `<div style="display:grid;gap:14px">
+        <div class="project-strip analytics-nav" role="group" aria-label="Music scanner">
+          ${[['ksing', 'K Sing'], ['rhythm', 'Rhythm']].map(([mode, label]) => `<button type="button" class="chip${musicMode === mode ? ' on' : ''}" aria-pressed="${musicMode === mode}" data-music-mode="${mode}">${label}</button>`).join('')}
+        </div>
+        <div id="music-scanner"></div>
+      </div>`;
+      const showScanner = () => {
+        const mount = musicMode === 'rhythm' ? mountRhythm : window.ksingAnalyzerMount;
+        mount(body.querySelector('#music-scanner'));
+      };
+      body.querySelectorAll('[data-music-mode]').forEach(button => button.addEventListener('click', () => {
+        if (musicMode === button.dataset.musicMode) return;
+        musicMode = button.dataset.musicMode;
+        body.querySelectorAll('[data-music-mode]').forEach(option => {
+          const selected = option === button;
+          option.classList.toggle('on', selected);
+          option.setAttribute('aria-pressed', String(selected));
+        });
+        // Swap the mount element so a background scan cannot render into the other mode.
+        const previous = body.querySelector('#music-scanner');
+        previous.replaceWith(previous.cloneNode(false));
+        showScanner();
+      }));
+      showScanner();
     } else if (ANA_TAB === 'video') {
       const mountScanner = el => {
         if (typeof window.videoAnalyzerMount === 'function') window.videoAnalyzerMount(el);
