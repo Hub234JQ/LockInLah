@@ -400,7 +400,6 @@ window.createMediaAnalytics = ({
       else panel?.syncSearch();
     };
     state.candidates = [];
-    state.connectionHelp = false;
     state.storageMessage = '';
     publish('Checking search access…', true);
     const searchId = JSON.stringify([type, query.toLowerCase().replace(/\s+/g, ' '), host]);
@@ -454,7 +453,6 @@ window.createMediaAnalytics = ({
     } catch (error) {
       if (current() && !endpoint.aborted) {
         end = error.name === 'TimeoutError' ? 'Serper took too long to respond. Search again to resume.' : error.message || 'Web search failed.';
-        state.connectionHelp = !checked;
       }
     } finally {
       if (current()) {
@@ -489,15 +487,16 @@ window.createMediaAnalytics = ({
         <section id="ggg-discover" role="tabpanel" aria-labelledby="ggg-discover-tab">
           <section class="card ggg-filters">
             <form id="ggg-web-search">
-              <label for="ggg-web-query">Find new sites</label>
+              <h3>Find new sites</h3>
               <div class="ggg-web-fields">
-                <select name="kind" aria-label="Kind of site">
-                  ${categoryOptions}
-                </select>
-                <input id="ggg-web-query" type="search" name="q" maxlength="150" placeholder="Keywords or a domain…">
-                <label class="ggg-search-count">
-                  <input name="limit" type="number" min="1" max="1000" step="1" inputmode="numeric" aria-label="Number of sites to check" required>
-                  <span aria-hidden="true">sites</span>
+                <label class="ggg-web-query">Keywords or domain
+                  <input type="search" name="q" maxlength="150" placeholder="Optional">
+                </label>
+                <label>Category
+                  <select name="kind">${categoryOptions}</select>
+                </label>
+                <label>Sites to check
+                  <input name="limit" type="number" min="1" max="1000" step="1" inputmode="numeric" required>
                 </label>
                 <button type="submit" class="btn">Search sites</button>
               </div>
@@ -508,8 +507,6 @@ window.createMediaAnalytics = ({
               <p class="mut ggg-message" id="ggg-search-hint" hidden>Continues until a sample passes, Serper runs out of results, or you stop. Each page uses a Serper request.</p>
               <p class="mut ggg-message" id="ggg-web-status" role="status"></p>
             </form>
-            <button id="ggg-connection-link" type="button" class="chip">Manage web search key</button>
-            <section class="ggg-connection" id="ggg-search-key-panel" hidden></section>
             <p class="mut ggg-message" id="ggg-discovery-status" role="status"></p>
           </section>
           <ul class="ggg-candidates" id="ggg-candidates" aria-label="Most likely to work"></ul>
@@ -577,24 +574,7 @@ window.createMediaAnalytics = ({
       get('stop-search').hidden = !busy;
       get('search-hint').hidden = !fields.until.checked;
       webStatus.textContent = state.webStatus || '';
-      get('connection-link').classList.toggle('on', !!state.connectionHelp || !readSearchKey(state.uid));
       get('discovery-status').textContent = state.storageMessage || '';
-    };
-    const keyPanel = get('search-key-panel');
-    get('connection-link').setAttribute('aria-controls', keyPanel.id);
-    get('connection-link').setAttribute('aria-expanded', 'false');
-    get('connection-link').onclick = async event => {
-      if (!active()) return;
-      const button = event.currentTarget;
-      if (!keyPanel.hidden) {
-        keyPanel.hidden = true;
-        button.setAttribute('aria-expanded', 'false');
-        return;
-      }
-      if (await mountConnection(keyPanel, null, view.syncSearch) && active()) {
-        button.setAttribute('aria-expanded', 'true');
-        keyPanel.querySelector('input')?.focus();
-      }
     };
     const categoryFilter = get('saved-category');
     categoryFilter.onchange = () => render();
@@ -814,8 +794,7 @@ window.createMediaAnalytics = ({
           (!host || domainOf(origin) === unprefixedHost(host)) &&
           (!query || origin.includes(query.toLowerCase()) || origin === integrated));
         state.candidates = choices.map(origin => ({origin, url: new URL(origin)}));
-        state.webStatus = 'Showing suggested and saved sources. Connect Serper to search for new sites across the web here.';
-        state.connectionHelp = true;
+        state.webStatus = 'Showing suggested and saved sources. To search the web, set up Serper in Settings → Connections.';
         render();
         return;
       }
@@ -828,14 +807,13 @@ window.createMediaAnalytics = ({
     void auditSaved();
   }
 
-  async function mountConnection(slot, renderCard, onChange) {
+  async function mountConnection(slot, cardSlot, renderCard) {
     const uid = currentUser()?.uid;
     const current = () => slot.isConnected && currentUser()?.uid === uid;
     if (!uid || !await verifyRole(uid, AbortSignal.timeout(8000)) || !current()) return false;
-    if (renderCard) {
-      slot.outerHTML = renderCard(!!readSearchKey(uid));
-      return true;
-    }
+    const updateCard = () => { cardSlot.innerHTML = renderCard(!!readSearchKey(uid)); };
+    updateCard();
+    cardSlot.hidden = false;
     slot.hidden = false;
     slot.innerHTML = `<h3>Web search connection</h3>
       <form class="ggg-connection-form">
@@ -862,7 +840,7 @@ window.createMediaAnalytics = ({
       field.value = '';
       remove.hidden = false;
       note.textContent = 'Web search key saved on this browser.';
-      onChange?.();
+      updateCard();
     };
     remove.onclick = () => {
       if (!current()) return;
@@ -871,7 +849,7 @@ window.createMediaAnalytics = ({
       remove.hidden = true;
       note.textContent = 'Search key removed.';
       field.focus();
-      onChange?.();
+      updateCard();
     };
     return true;
   }

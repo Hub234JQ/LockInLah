@@ -3841,16 +3841,15 @@ body.from-sidebar .backbtn:not([data-rev]){display:none!important}
 .ggg-input-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:7px}
 .ggg-input-row .btn{min-height:40px}
 .ggg-message{margin:0;font-size:.9rem}.ggg-message:empty{display:none}
-.ggg-analytics #ggg-discover form{display:grid;gap:8px}
-.ggg-analytics #ggg-discover label{font-weight:650}
-.ggg-web-fields{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(92px,125px) auto;gap:8px}
-.ggg-search-count{display:flex;align-items:center;gap:5px;min-width:0}
-.ggg-search-count input{min-width:0;width:100%}
-.ggg-search-count span{color:var(--mut);font-size:.9rem}
+#ggg-web-search{display:grid;gap:12px}
+#ggg-web-search h3{margin:0;font-size:1.15rem}
+.ggg-web-fields{display:grid;grid-template-columns:minmax(0,1fr) minmax(8rem,10rem) 8rem auto;align-items:end;gap:10px}
+.ggg-web-fields label{display:grid;gap:5px;min-width:0;color:var(--mut);font-size:.9rem;font-weight:600}
+.ggg-web-fields :is(input,select,button){width:100%;min-width:0;min-height:44px}
 .ggg-search-options{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap}
-.ggg-search-options label{display:flex;align-items:center;gap:8px}
-.ggg-search-options input{width:auto}
-#ggg-connection-link{justify-self:start}
+.ggg-search-options label{display:flex;align-items:center;gap:8px;min-height:44px;font-size:.95rem;cursor:pointer}
+.ggg-search-options input{width:1rem;height:1rem;flex:none;margin:0;accent-color:var(--co)}
+#ggg-connection-card:not([hidden]){display:contents}
 .ggg-connection:not([hidden]){display:grid;gap:10px;margin-top:12px}
 .ggg-connection h3{margin:0}
 .ggg-connection-form{display:grid;gap:8px}
@@ -3860,9 +3859,9 @@ body.from-sidebar .backbtn:not([data-rev]){display:none!important}
 .ggg-result-title:hover{text-decoration:underline}
 #ggg-candidates b{overflow-wrap:anywhere}
 @media(max-width:480px){.ggg-connection-form .ggg-input-row{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:540px){
-  .ggg-web-fields{grid-template-columns:minmax(0,1fr) auto}
-  .ggg-web-fields :is(select[name="kind"],input[type="search"]){grid-column:1/-1}
+@media(max-width:680px){
+  .ggg-web-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .ggg-web-fields :is(.ggg-web-query,button){grid-column:1/-1}
 }
 #ggg-other-sites summary{color:var(--mut);cursor:pointer}
 #ggg-other-sites .ggg-candidates{margin-top:8px}
@@ -26188,7 +26187,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=317; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=323; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-21-v4.6';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -34635,9 +34634,9 @@ function connectionsSettingsHTML(){
       ${connectionServiceCard('bell','Push Worker','Alerts &amp; Nudges','Delivers reminders even when the app is closed.',pushUrl,'<button type="button" class="chip nt-ic" data-a="conn-push-sync" title="Sync push reminders" aria-label="Sync push reminders" style="width:36px!important;height:36px!important;min-width:36px!important;min-height:36px!important;padding:0!important;display:inline-flex;align-items:center;justify-content:center;flex:none">'+ic('refresh').replace('class="svi"','class="svi" style="margin:0!important"')+'</button>')}
       ${connectionServiceCard('book','Manga &amp; Media Worker','Manga, K-Sing &amp; Video','Loads online manga chapters, YouTube lookups &amp; scans.',mgOnline)}
       ${mgPriv?connectionServiceCard('lock','Private Catalog Worker','Manga (Private)','Connects your synced private reading catalogs.',mgPriv.endpoint||(mgPriv.gallery?'Connected (gallery)':'')):''}
-      <div id="ggg-connection-settings" hidden></div>
+      <div id="ggg-connection-card" hidden></div>
     </div>
-  </section>`;
+  </section><section id="ggg-connection-settings" class="zone ggg-connection" hidden></section>`;
 }
 function settings(){VIEW='settings';RV=null;const g={look:appearance()+fabSettingsHTML(),study:'',features:featuresSettings(),ai:'',connections:connectionsSettingsHTML(),account:''};let h=`<div class="gap"></div><section class="zone"><div class="set-row"><div><h3>💬 Chat history</h3><p class="mut">Auto-delete Revi chat messages after a while.</p></div>
     <div class="chips">${[[0,'Keep'],[1,'1 day'],[7,'7 days'],[30,'30 days']].map(([d,l])=>`<button class="chip ${ls.get(CHAT_RETENTION,0)===d?'on':''}" aria-pressed="${ls.get(CHAT_RETENTION,0)===d}" data-a="chat-ret" data-v="${d}">${l}</button>`).join('')}</div></div></section>`;const chatHist=h;h='';g.account=syncHTML();
@@ -34710,7 +34709,7 @@ function settings(){VIEW='settings';RV=null;const g={look:appearance()+fabSettin
   if(!g[SETTAB])SETTAB=SETTAB==='study'?(g.ai?'ai':'look'):'look';
   app.innerHTML=`<div class="dashboard-head"><div class="row" style="align-items:center;gap:12px;flex-wrap:nowrap"><button class="backbtn" data-a="profile" title="Back to Profile" aria-label="Back to Profile"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2>⚙️ Settings</h2></div></div><div class="chips set-tabs settings-tabs" role="tablist" aria-label="Settings sections">${tabs.map(([k,t,i])=>`<button class="chip ${k===SETTAB?'on':''}" role="tab" aria-selected="${k===SETTAB}" data-settab="${k}">${ic(i)}<span>${t}</span></button>`).join('')}${ISADMIN?`<button class="chip" data-a="admin">${ic('shield')}<span>Admin</span></button>`:''}</div>`+g[SETTAB];
   const connection=app.querySelector('#ggg-connection-settings');
-  if(connection)void window.initMediaAnalytics?.()?.mountConnection(connection, connected=>
+  if(connection)void window.initMediaAnalytics?.()?.mountConnection(connection, app.querySelector('#ggg-connection-card'), connected=>
     connectionServiceCard('search','Web Search','Catalog discovery',
       'Uses your Serper connection to find sites.','https://google.serper.dev/search','',connected));
 }
@@ -42508,7 +42507,7 @@ if(!GATE)enterApp();
 <script src="./js/lang-learn.js?v=2" defer></script>
 <script src="./js/poke-tcg.js?v=20" defer></script>
 <script src="./js/chess-4d.js?v=3" defer></script>
-<script src="./js/analytics-media.js?v=15" defer></script>
+<script src="./js/analytics-media.js?v=16" defer></script>
 <script src="./js/ksing-analyzer.js?v=26" defer></script>
 <script src="./js/video-analyzer.js?v=12" defer></script>
 <script src="./js/daily-quiz.js?v=1" defer></script>
