@@ -609,7 +609,7 @@
       <div class="card" style="padding:12px;display:grid;gap:9px">
         <div class="row" style="gap:6px;align-items:center;flex-wrap:wrap">
           <span class="mut" style="font-size:11.5px;min-width:48px">Type</span>
-          <div class="chips" style="gap:5px">${['All', 'Anime', 'Channel', 'Site'].map(t => `<button type="button" class="chip${STATE.typeFlt === t ? ' on' : ''}" data-va-type="${t}" style="min-height:28px;padding:2px 10px;font-size:12px">${t === 'All' ? 'All' : t + 's'}</button>`).join('')}</div>
+          <div class="chips" style="gap:5px">${['All', 'Anime', 'Channel', 'Site'].map(t => `<button type="button" class="chip analytics-compact-chip${STATE.typeFlt === t ? ' on' : ''}" data-va-type="${t}">${t === 'All' ? 'All' : t + 's'}</button>`).join('')}</div>
         </div>
         <div class="row" style="gap:6px;align-items:center;flex-wrap:wrap">
           <span class="mut" style="font-size:11.5px;min-width:48px">Source</span>
