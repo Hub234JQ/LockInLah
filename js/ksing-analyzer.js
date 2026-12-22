@@ -438,7 +438,8 @@
     yearTo: '',
     limit: 25, // any positive integer or 0 (All)
     listShown: 5, // show 5 rows by default, expandable
-    statusFlt: 'all',
+    statusFlt: 'pending',
+    recentScan: new Set(),
     q: '',
     scanning: false,
     abort: false,
@@ -458,6 +459,7 @@
   async function scanList(songs, label) {
     if (STATE.scanning || !songs.length) return;
     STATE.scanning = true;
+    STATE.recentScan.clear();
     window.__analyticsScanning = true;
     STATE.abort = false;
     STATE.doneCount = 0;
@@ -470,6 +472,7 @@
         const s = songs[idx++];
         const res = await probeSong(s);
         CACHE[s.id] = res;
+        STATE.recentScan.add(s.id);
         runItems.push({ title: s.title, artist: s.artist, year: s.year, cat: s.cat, ...res });
         STATE.doneCount++;
         saveCache();
@@ -749,7 +752,7 @@
       saveExtra();
       STATE.q = term;
       STATE.cat = 'All';
-      STATE.statusFlt = 'all';
+      STATE.statusFlt = 'pending';
       STATE.listShown = Math.min(20, added.length);
       STATE.newMsg = `Added ${added.length} song${added.length === 1 ? '' : 's'} for "${term}" — click ▶ Scan to test!`;
     } else {
@@ -811,6 +814,7 @@
       if (yMin && s.year < yMin) return false;
       if (yMax && s.year > yMax) return false;
       const r = CACHE[s.id];
+      if (STATE.statusFlt === 'pending' && r?.status === 'ready' && !STATE.recentScan.has(s.id)) return false;
       if (STATE.statusFlt === 'ready' && r?.status !== 'ready') return false;
       if (STATE.statusFlt === 'warn' && r?.status !== 'warn') return false;
       if (STATE.statusFlt === 'fail' && r?.status !== 'fail') return false;
@@ -824,7 +828,9 @@
     const isPending = s => !CACHE[s.id] || CACHE[s.id].status !== 'ready';
     const pendingAll = filteredAll.filter(isPending);
     const skippedReady = filteredAll.length - pendingAll.length;
-    const filtered = STATE.limit > 0 ? filteredAll.slice(0, STATE.limit) : filteredAll;
+    const displayOrder = STATE.statusFlt === 'pending' && STATE.recentScan.size ?
+      [...filteredAll].sort((a, b) => Number(STATE.recentScan.has(b.id)) - Number(STATE.recentScan.has(a.id))) : filteredAll;
+    const filtered = STATE.limit > 0 ? displayOrder.slice(0, STATE.limit) : displayOrder;
     const scanTarget = STATE.limit > 0 ? STATE.limit : pendingAll.length;
     const needMore = Math.max(0, scanTarget - pendingAll.length);
     const visible = filtered.slice(0, Math.max(5, STATE.listShown));
@@ -933,7 +939,7 @@
           <button type="submit" class="btn alt ka-control"${STATE.loadingNew ? ' disabled' : ''}>${STATE.loadingNew ? 'Searching…' : 'Find online'}</button>
         </form>
         <div class="ka-toolbar">
-          <div class="ka-filter-options" role="group" aria-label="Scan status">${[['all', 'All'], ['ready', '✓ Ready'], ['warn', '⚠ Partial'], ['fail', '✕ Issues'], ['unchecked', 'Unchecked']].map(([k, l]) => `<button type="button" class="chip ka-control${STATE.statusFlt === k ? ' on' : ''}" aria-pressed="${STATE.statusFlt === k}" data-ka-st="${k}">${l}</button>`).join('')}</div>
+          <div class="ka-filter-options" role="group" aria-label="Scan status">${[['pending', 'Pending'], ['all', 'All'], ['ready', '✓ Ready'], ['warn', '⚠ Partial'], ['fail', '✕ Issues'], ['unchecked', 'Unchecked']].map(([k, l]) => `<button type="button" class="chip ka-control${STATE.statusFlt === k ? ' on' : ''}" aria-pressed="${STATE.statusFlt === k}" data-ka-st="${k}">${l}</button>`).join('')}</div>
           <div class="ka-filter-options">
             <select id="ka-cat-sel" class="ka-control" aria-label="Genre">${['All', 'Anime/J-Pop', 'English', 'K-Pop'].map(c => `<option value="${c}"${STATE.cat === c ? ' selected' : ''}>${c === 'All' ? 'All genres' : c}</option>`).join('')}</select>
             <button type="button" class="chip ka-control${STATE.moreOpen || !isAllYears ? ' on' : ''}" id="ka-more-toggle" aria-expanded="${STATE.moreOpen}">${!isAllYears ? esc(yearLabel) : 'More filters'} ${STATE.moreOpen ? '▴' : '▾'}</button>
@@ -993,6 +999,7 @@
         if (mn && s.year < mn) return false;
         if (mx && s.year > mx) return false;
         const r = CACHE[s.id];
+        if (STATE.statusFlt === 'pending' && r?.status === 'ready' && !STATE.recentScan.has(s.id)) return false;
         if (STATE.statusFlt === 'ready' && r?.status !== 'ready') return false;
         if (STATE.statusFlt === 'warn' && r?.status !== 'warn') return false;
         if (STATE.statusFlt === 'fail' && r?.status !== 'fail') return false;

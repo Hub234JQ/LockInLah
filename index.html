@@ -21903,6 +21903,7 @@ async function awVerifyImportedVideo(id,video,channel,signal){
   const name=/^(?:full\s+)?(?:episode|ep\.)\s*\d+\s*\|\s*([^|]+)/i.exec(title)?.[1].trim()||awSeriesName(title);
   const ago=String(video?.ago||'').slice(0,40);
   return {id,title,name,ep:ep&&!ep[2]?Number(ep[1]):0,ch:String(metadata.author_name||'YouTube').slice(0,120),
+    channelUrl:author?'https://www.youtube.com'+author:'',
     len:String(video?.len||'').slice(0,12),ago,days:awAgoDays(ago)};
 }
 async function awCheckCatalogLink(url,signal,sampleLimit=12){
@@ -21950,7 +21951,7 @@ function awBindImportedWatch(){
 async function awCheckSmartLink(url,signal){
   if(awYouTubeChannel(url)||awYouTube(url.href)?.id){
     const videos=await awCheckCatalogLink(url,signal);
-    return videos.map(video=>({url:'https://www.youtube.com/watch?v='+video.id,title:video.title,
+    return videos.map(video=>({url:'https://www.youtube.com/watch?v='+video.id,title:video.title,channelUrl:video.channelUrl,ch:video.ch,
       image:'https://i.ytimg.com/vi/'+video.id+'/mqdefault.jpg'}));
   }
   const playable=await awResolvePastedVideo(url,true,signal);
@@ -26703,7 +26704,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=335; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=336; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-21-v4.6';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -37957,6 +37958,22 @@ window.initMediaAnalytics=(anime=false)=>{
     anime,session:()=>SY,isOpen:()=>VIEW==='analytics',AW_EPORNER,AW_HENTAICITY_HOME,MG_OTHER_KISU,AW_CLOUD_ORIGIN,MG_OTHER_NINE,
     awSiteUrl,awReadBrowserPage,awHostedConfig,awHostedRequest,
     awParsePage,awWebUrl,saveFile,readCsv:ovCsvRows,checkChannel:awCheckCatalogLink,channelPath:awYouTubeChannel,
+    knownCatalog:()=>{
+      if(anime){
+        const scanner=window.videoAnalyzerKnownSources?.()||{};
+        const watched=[...(AW.faList||[]),...(AW.ltList||[]),...(AW.movieList||[]),...AW_CATALOG_EPISODES,
+          ...awImportedVideos(),...Object.values(awLib()).filter(item=>item.yt)];
+        return {
+          urls:[...(scanner.urls||[]),'https://www.youtube.com/@ItsAnimeJP',...watched.flatMap(video=>[
+            video.channelUrl,(video.yt||video.id)?'https://www.youtube.com/watch?v='+(video.yt||video.id):''
+          ])],
+          channels:[...AW_MORE_CH,...(scanner.channels||[]),...watched.map(video=>video.ch)]
+        };
+      }
+      const watched=bonusQuizOwner()?[...awImportedWatchRows(false),...awFavorites()]:[];
+      return {urls:[...watched.flatMap(video=>[video.url,video.channelUrl]),
+        ...(mgOtherOwner()?mgCustomSources().map(source=>source.url):[])],channels:watched.map(video=>video.ch)};
+    },
     discoveryDestination:category=>discoveryDestination(anime,category)?.[1]||'',
     openDiscoveryLink:(category,url)=>openDiscoveryLink(anime,category,url),
     canAddManga:()=>!!mgOtherOwner(),addManga:mgSaveSourceLink,
@@ -43073,9 +43090,9 @@ if(!GATE)enterApp();
 <script src="./js/lang-learn.js?v=2" defer></script>
 <script src="./js/poke-tcg.js?v=20" defer></script>
 <script src="./js/chess-4d.js?v=3" defer></script>
-<script src="./js/analytics-media.js?v=23" defer></script>
-<script src="./js/ksing-analyzer.js?v=28" defer></script>
-<script src="./js/video-analyzer.js?v=15" defer></script>
+<script src="./js/analytics-media.js?v=24" defer></script>
+<script src="./js/ksing-analyzer.js?v=29" defer></script>
+<script src="./js/video-analyzer.js?v=16" defer></script>
 <script src="./js/daily-quiz.js?v=1" defer></script>
 <script src="./js/site-debug.js?v=2" defer></script>
 </body>

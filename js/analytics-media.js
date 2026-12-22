@@ -3,7 +3,7 @@ window.createMediaAnalytics = ({
   session, isOpen, anime = false, AW_EPORNER, AW_HENTAICITY_HOME, MG_OTHER_KISU, AW_CLOUD_ORIGIN, MG_OTHER_NINE,
   awSiteUrl, awReadBrowserPage, awHostedConfig, awHostedRequest,
   awParsePage, awWebUrl, saveFile, readCsv, canAddManga, addManga, canAddAnime, addAnime, checkChannel, channelPath,
-  discoveryDestination, openDiscoveryLink
+  discoveryDestination, openDiscoveryLink, knownCatalog
 }) => {
   let access, panel, workspace;
   const currentUser = () => {
@@ -153,6 +153,30 @@ window.createMediaAnalytics = ({
     return path ? new URL('https://www.youtube.com' + path) : null;
   }
   const channelIdentity = url => url.pathname.startsWith('/@') ? url.pathname.toLowerCase() : url.pathname;
+  const channelNameKey = name => String(name || '').normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+
+  function catalogExclusions(state, type, includeSaved = true) {
+    const catalog = knownCatalog();
+    const keys = new Set(type === 'youtube' ? [] : integratedDomains);
+    const saved = includeSaved ? state.imported : [];
+    const names = new Set([...catalog.channels, ...saved
+      .filter(source => source.category === 'youtube' && source.status === 'verified')
+      .map(source => source.title)].map(channelNameKey).filter(Boolean));
+    function key(url) {
+      if (!url) return '';
+      if (type !== 'youtube') return youtubeHost(url) ? '' : domainOf(url.origin);
+      const channel = channelURL(url);
+      const video = youtubeVideoId(url);
+      if (channel) return 'channel:' + channelIdentity(channel);
+      return video ? 'video:' + video : '';
+    }
+    for (const value of [...catalog.urls, ...saved.map(source => source.url)]) {
+      const id = key(publicURL(value));
+      if (id) keys.add(id);
+    }
+    return {key, has: (url, publisher) => keys.has(key(url)) ||
+      (type === 'youtube' && names.has(channelNameKey(publisher)))};
+  }
 
   async function searchWebPage(query, type, host, key, page, signal) {
     const scope = discoveryTypes[type];
@@ -398,11 +422,13 @@ window.createMediaAnalytics = ({
         candidate.url = channel;
         candidate.origin = channel.origin;
         candidate.title = result.channel || channel.pathname;
+        candidate.publisher = result.channel;
         return {status: 'verified', message: 'The channel has a public video embed.'};
       }
       const videos = await checkChannel(channel, signal, 4);
       if (!videos.length) return {status: 'partial', message: 'No public upload from this channel could be verified.'};
       candidate.title = videos[0].ch || candidate.title;
+      candidate.publisher = videos[0].ch;
       return {status: 'verified', message: 'The channel has a public video embed.'};
     }
     const config = useHosted && !anime ? awHostedConfig() : null;
@@ -506,7 +532,9 @@ window.createMediaAnalytics = ({
       else panel?.syncSearch();
     };
     const searchId = searchIdentity(options);
-    const previousResults = state.resultsSearchId === searchId ? state.candidates : [];
+    const exclusions = catalogExclusions(state, type);
+    const previousResults = state.resultsSearchId === searchId ?
+      state.candidates.filter(candidate => !exclusions.has(candidate.url, candidate.publisher)) : [];
     state.resultsSearchId = searchId;
     state.resume = null;
     if (!resume) {
@@ -516,11 +544,11 @@ window.createMediaAnalytics = ({
     publish(resume ? 'Resuming search…' : 'Checking search access…', true);
     const history = state.searches.get(searchId) || {page: 1, seen: new Set(), pending: [], signatures: new Set()};
     state.searches.set(searchId, history);
-    const known = new Set([...integratedDomains, ...state.imported.map(source => domainOf(source.origin))]);
+    const displayed = new Set(state.candidates.map(candidate => exclusions.key(candidate.url)));
     const endpoint = request.signal;
     let checked = resume?.checked ?? state.candidates.length;
     let verified = state.candidates.filter(candidate => candidate.result?.status === 'verified').length;
-    let saved = resume?.saved || 0, end = '';
+    let saved = resume?.saved || 0, skipped = resume?.skipped || 0, end = '';
     try {
       if (!await confirmAccess(endpoint)) {
         if (!endpoint.aborted) publish('Could not verify media access with Firebase.');
@@ -543,21 +571,25 @@ window.createMediaAnalytics = ({
               state.candidates = previousResults;
               end = 'No new sites found. Showing the previous results. Search again to start from page 1.';
             } else {
-              end = checked ? 'No more results from Serper.' : 'No sites matched this search. Try different keywords or a domain.';
+              end = checked || skipped ? 'No more new results from Serper.' : 'No sites matched this search. Try different keywords or a domain.';
             }
             break;
           }
           history.signatures.add(signature);
           history.page++;
           for (const candidate of candidates) {
-            const domain = domainOf(candidate.origin);
-            const match = host || type === 'youtube' ? candidate.url.href : domain;
-            if (history.seen.has(match) || (!host && type !== 'youtube' && known.has(domain))) continue;
+            const match = exclusions.key(candidate.url);
+            if (history.seen.has(match)) continue;
             history.seen.add(match);
             history.pending.push(candidate);
           }
-          if (!history.pending.length) continue;
         }
+        history.pending = history.pending.filter(candidate => {
+          if (!exclusions.has(candidate.url, candidate.publisher)) return true;
+          skipped++;
+          return false;
+        });
+        if (!history.pending.length) continue;
         const batch = history.pending.slice(0, until ? 1 : Math.min(type === 'youtube' ? 2 : 8, limit - checked));
         publish(`${checked} checked. Verifying ${batch.length} ${batch.length===1?'result':'results'}…`);
         await Promise.all(batch.map(async candidate => {
@@ -569,25 +601,26 @@ window.createMediaAnalytics = ({
         }));
         if (!current() || endpoint.aborted) break;
         history.pending.splice(0, batch.length);
-        checked += batch.length;
-        verified += batch.filter(candidate => candidate.result?.status === 'verified').length;
-        if (!host) saved += saveVerified(state, batch, type);
-        if (type === 'youtube') {
-          const channels = new Map(state.candidates.map(candidate => [channelIdentity(candidate.url), candidate]));
-          for (const candidate of batch) {
-            if (channelURL(candidate.url) && (!channels.has(channelIdentity(candidate.url)) || candidate.result?.status === 'verified')) {
-              channels.set(channelIdentity(candidate.url), candidate);
-            }
+        const fresh = batch.filter(candidate => {
+          const id = exclusions.key(candidate.url);
+          if (exclusions.has(candidate.url, candidate.publisher) || displayed.has(id)) {
+            skipped++;
+            return false;
           }
-          state.candidates = [...channels.values()];
-          verified = state.candidates.filter(candidate => candidate.result?.status === 'verified').length;
-        } else state.candidates.push(...batch);
+          if (type === 'youtube' && !channelURL(candidate.url)) return false;
+          displayed.add(id);
+          return true;
+        });
+        checked += fresh.length;
+        verified += fresh.filter(candidate => candidate.result?.status === 'verified').length;
+        if (!host) saved += saveVerified(state, fresh, type);
+        state.candidates.push(...fresh);
         publish(`${checked} checked · ${verified} verified.`, true);
       }
     } catch (error) {
       if (current() && !endpoint.aborted) {
         if (error.name === 'TimeoutError') {
-          state.resume = {options: {query, type, host, limit, until}, saved, checked};
+          state.resume = {options: {query, type, host, limit, until}, saved, checked, skipped};
           end = `Serper timed out twice on page ${history.page}. Resume search to continue from that page.`;
         } else {
           end = error.message || 'Web search failed.';
@@ -596,12 +629,13 @@ window.createMediaAnalytics = ({
     } finally {
       if (current()) {
         state.search = null;
-        if (endpoint.aborted || end || checked) {
+        if (endpoint.aborted || end || checked || skipped) {
           const noun = host || type === 'youtube' ? 'result' : 'site';
           const count = `${checked} ${noun}${checked === 1 ? '' : 's'} checked · ${verified} verified.`;
           const savedNotice = saved ? ` ${saved} saved under ${categoryLabel(type)}.` : '';
           const summary = endpoint.aborted ? 'Search stopped.' : until && verified ? 'Found a verified result.' : end;
-          state.webStatus = [checked ? count + savedNotice : '', summary].filter(Boolean).join(' ');
+          const skippedNotice = skipped ? `${skipped} already known or duplicate ${skipped===1?'result':'results'} skipped.` : '';
+          state.webStatus = [checked ? count + savedNotice : '', skippedNotice, summary].filter(Boolean).join(' ');
         }
         panel?.render();
       }
@@ -834,7 +868,9 @@ window.createMediaAnalytics = ({
     function renderCandidates() {
       const list = get('candidates'), unverified = get('other-candidates');
       const type = state.discoveryType;
-      const ranked = [...state.candidates].sort((a, b) => discoveryRank(b, type) - discoveryRank(a, type));
+      const installed = catalogExclusions(state, type, false);
+      const ranked = state.candidates.filter(candidate => !installed.has(candidate.url, candidate.publisher))
+        .sort((a, b) => discoveryRank(b, type) - discoveryRank(a, type));
       list.replaceChildren();
       unverified.replaceChildren();
       for (const candidate of ranked) {
@@ -1077,13 +1113,8 @@ window.createMediaAnalytics = ({
       if (!key) {
         state.resume = null;
         state.resultsSearchId = null;
-        const integrated = integratedOrigins[type];
-        const choices = [...new Set([integrated, ...state.imported.map(source => source.origin)])].filter(origin => origin &&
-          (!host || domainOf(origin) === unprefixedHost(host)) &&
-          (!query || origin.includes(query.toLowerCase()) || origin === integrated));
-        state.candidates = choices.map(origin => ({origin, url: new URL(origin)}));
-        const setup = 'To search the web, set up Serper in Settings → Connections.';
-        state.webStatus = choices.length ? 'Showing suggested and saved sources. ' + setup : setup;
+        state.candidates = [];
+        state.webStatus = 'To search the web, set up Serper in Settings → Connections.';
         render();
         return;
       }

@@ -86,6 +86,10 @@
   let EXTRA = loadJson(EXTRA_KEY, []);
   let SCANS = loadJson(SCANS_KEY, []);
   const allItems = () => [...EXTRA, ...BASE_CATALOG];
+  window.videoAnalyzerKnownSources = () => ({
+    urls: allItems().filter(item => item.type === 'Site').map(item => item.url),
+    channels: allItems().filter(item => item.type === 'Channel').map(item => item.title.replace(/\s*\(Official YT\)$/i, ''))
+  });
 
   function getProxy() {
     if (typeof mgProxy === 'function') return mgProxy().replace(/\/+$/, '');
@@ -251,7 +255,8 @@
     yearTo: '',
     limit: 25,
     listShown: 5,
-    statusFlt: 'all',
+    statusFlt: 'pending',
+    recentScan: new Set(),
     q: '',
     scanning: false,
     abort: false,
@@ -272,6 +277,7 @@
   async function scanList(items, label) {
     if (STATE.scanning || !items.length) return;
     STATE.scanning = true;
+    STATE.recentScan.clear();
     window.__analyticsScanning = true;
     STATE.abort = false;
     STATE.doneCount = 0;
@@ -284,6 +290,7 @@
         const it = items[idx++];
         const res = await probeVideo(it);
         CACHE[it.id] = res;
+        STATE.recentScan.add(it.id);
         runItems.push({ title: it.title, source: it.source, type: it.type, year: it.year, ...res });
         STATE.doneCount++;
         saveJson(CACHE_KEY, CACHE);
@@ -500,6 +507,7 @@
       if (yMin && it.year < yMin) return false;
       if (yMax && it.year > yMax) return false;
       const r = CACHE[it.id];
+      if (STATE.statusFlt === 'pending' && r?.status === 'ready' && !STATE.recentScan.has(it.id)) return false;
       if (STATE.statusFlt === 'ready' && r?.status !== 'ready') return false;
       if (STATE.statusFlt === 'warn' && r?.status !== 'warn') return false;
       if (STATE.statusFlt === 'fail' && r?.status !== 'fail') return false;
@@ -510,7 +518,9 @@
       }
       return true;
     });
-    const filtered = STATE.limit > 0 ? filteredAll.slice(0, STATE.limit) : filteredAll;
+    const displayOrder = STATE.statusFlt === 'pending' && STATE.recentScan.size ?
+      [...filteredAll].sort((a, b) => Number(STATE.recentScan.has(b.id)) - Number(STATE.recentScan.has(a.id))) : filteredAll;
+    const filtered = STATE.limit > 0 ? displayOrder.slice(0, STATE.limit) : displayOrder;
     const isPending = x => !CACHE[x.id] || CACHE[x.id].status !== 'ready';
     const pendingAll = filteredAll.filter(isPending);
     const skippedReady = filteredAll.length - pendingAll.length;
@@ -621,7 +631,7 @@
           <button type="button" id="va-open-test" class="btn alt ka-control">Test video</button>
         </div>
         <div class="ka-toolbar">
-          <div class="ka-filter-options" role="group" aria-label="Scan status">${[['all', 'All'], ['ready', '✓ Playable'], ['warn', '⚠ Partial'], ['fail', '✕ Issues'], ['unchecked', 'Unchecked']].map(([k, l]) => `<button type="button" class="chip ka-control${STATE.statusFlt === k ? ' on' : ''}" aria-pressed="${STATE.statusFlt === k}" data-va-st="${k}">${l}</button>`).join('')}</div>
+          <div class="ka-filter-options" role="group" aria-label="Scan status">${[['pending', 'Pending'], ['all', 'All'], ['ready', '✓ Playable'], ['warn', '⚠ Partial'], ['fail', '✕ Issues'], ['unchecked', 'Unchecked']].map(([k, l]) => `<button type="button" class="chip ka-control${STATE.statusFlt === k ? ' on' : ''}" aria-pressed="${STATE.statusFlt === k}" data-va-st="${k}">${l}</button>`).join('')}</div>
           <div class="ka-filter-options">
             <select id="va-source" class="ka-control" aria-label="Source">${sources.map(source => `<option value="${esc(source)}"${STATE.srcFlt === source ? ' selected' : ''}>${source === 'All' ? 'All sources' : esc(source)}</option>`).join('')}</select>
             <button type="button" id="va-more-toggle" class="chip ka-control${STATE.moreOpen || STATE.typeFlt !== 'All' || !isAllYears ? ' on' : ''}" aria-expanded="${STATE.moreOpen}" aria-controls="va-more-filters">More filters ${STATE.moreOpen ? '▴' : '▾'}</button>
@@ -682,6 +692,7 @@
         if (mn && it.year < mn) return false;
         if (mx && it.year > mx) return false;
         const r = CACHE[it.id];
+        if (STATE.statusFlt === 'pending' && r?.status === 'ready' && !STATE.recentScan.has(it.id)) return false;
         if (STATE.statusFlt === 'ready' && r?.status !== 'ready') return false;
         if (STATE.statusFlt === 'warn' && r?.status !== 'warn') return false;
         if (STATE.statusFlt === 'fail' && r?.status !== 'fail') return false;
