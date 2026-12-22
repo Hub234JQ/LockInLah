@@ -56,6 +56,7 @@
   function next() { const t = list[at]; t?.after?.(); show(at + 1); }
   function place() {
     const t = list[at]; if (!box || !t) return;
+    if ($('#app-nav')?.hidden) return stop(false); // signed out: carry on from this task after sign-in
     const found = t.at(), ready = Date.now() - shownAt > 350;
     if (ready && (t.done ? t.done() && (clicked || t.free) : clicked)) return next();
     if (!found) { if (Date.now() - shownAt > 5000) next(); return cover(null, t); } // not on this account's page: move on

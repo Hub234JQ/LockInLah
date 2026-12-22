@@ -1168,7 +1168,9 @@ body.chat-open #menufab:not(.open){z-index:40}
 #music-panel.music-pinned #music-title{flex:1;min-width:0;margin:0;font-size:13.5px;font-weight:600;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #music-panel.music-pinned .music-compact-title{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #music-panel.music-pinned .music-art,#music-panel.music-pinned .music-art-placeholder{width:36px;height:36px;border-radius:50%;object-fit:cover;box-shadow:0 0 0 2px color-mix(in srgb,var(--co) 30%,transparent)}
-#music-panel.music-pinned .music-settings-button,#music-panel.music-pinned #music-close,#music-panel.music-pinned [data-music="music-compact"]{display:none!important}
+#music-panel.music-pinned.music-locked .calculator-head{cursor:default}
+#music-panel [data-music-top]:disabled{opacity:.45}
+#music-panel.music-pinned [data-music-lock],#music-panel.music-pinned [data-music-top],#music-panel.music-pinned .music-settings-button,#music-panel.music-pinned #music-close,#music-panel.music-pinned [data-music="music-compact"]{display:none!important}
 #music-panel.music-pinned .tool-header-actions{flex:none;display:flex;align-items:center;gap:4px}
 #music-panel.music-pinned .tool-header-actions>.chip{width:34px;height:34px;min-width:34px;min-height:34px;padding:0;border-radius:50%;transition:transform .16s cubic-bezier(.22,1,.36,1),border-color .16s ease,background .16s ease}
 #music-panel.music-pinned .tool-header-actions>.chip:hover{transform:scale(1.12);border-color:var(--co);background:color-mix(in srgb,var(--co) 16%,transparent)}
@@ -2120,7 +2122,7 @@ body.chat-open #menufab:not(.open){z-index:40}
 @media(max-width:600px),(max-width:960px) and (max-height:500px){
   #music-panel:not(.music-pinned){position:fixed!important;inset:10px 10px calc(70px + env(safe-area-inset-bottom,0px)) 10px!important;width:auto!important;max-width:none!important;max-height:none!important;border-radius:18px;z-index:10030}
   #music-panel:not(.music-pinned) #music-video iframe{min-height:150px;max-height:200px}
-  #music-panel:not(.music-pinned) [data-music-minimize]{display:none}
+  #music-panel:not(.music-pinned) :is([data-music-minimize],[data-music-lock],[data-music-top]){display:none}
   .ytm-list,#music-search-results .music-queue{max-height:none}
 }
 .aw-page-title{margin:0 0 12px;font-size:clamp(24px,4vw,34px);line-height:1.2}
@@ -27320,7 +27322,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=353; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=354; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-21-v4.6';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -34844,7 +34846,7 @@ function fabPick(id){
   if(id==='timer'){const t=document.getElementById('timer-panel');if(t&&!t.hidden){closeTimer();return}if(PHONE()){closeCalculator();if(!musicIsPinned())closeMusic();if(CHATOPEN)chatClose()}openTimer();return}
   if(id==='music'&&!UTILITY_MOBILE.matches)toggleMusicPanel();
 }
-const MUSIC_PINNED='rq-music-pinned';
+const MUSIC_PINNED='rq-music-pinned',MUSIC_BAR_POS='amlq-pos-music-bar',MUSIC_BAR_LOCK='amlq-music-bar-lock';
 const MUSIC_COMPACT_POS='rq-music-compact-pos';const MUSIC_HIDE_SECS='rq-music-hide-secs',MUSIC_HIDE_OPTS=[3,5,10,30,60,0];
 /* how long minimized Music stays before hiding (0 = never hide) */
 const musicHideSecs=()=>{const v=Number(ls.get(MUSIC_HIDE_SECS,3));return MUSIC_HIDE_OPTS.includes(v)?v:3};
@@ -35071,6 +35073,13 @@ document.addEventListener('keydown',event=>{
     }
   }
 },true);
+function musicBarButtons(panel){
+  const lock=panel.querySelector('[data-music-lock]'),top=panel.querySelector('[data-music-top]');if(!lock)return;
+  const on=!!ls.get(MUSIC_BAR_LOCK,false),moved=!!ls.get(MUSIC_BAR_POS,null);
+  lock.classList.toggle('on',on);lock.setAttribute('aria-pressed',String(on));
+  lock.title=on?'Bubble is locked. Press to let it move.':'Lock the bubble so it can’t be moved';lock.setAttribute('aria-label','Lock bubble position');
+  top.disabled=!moved;top.title=moved?'Move the bubble back to the top centre':'The bubble is at the top centre';
+}
 function setMusicPinned(panel,pinned){
   clearTimeout(musicHideTimer);
   panel.classList.toggle('music-pinned',pinned);
@@ -35078,7 +35087,10 @@ function setMusicPinned(panel,pinned){
   panel.setAttribute('role',pinned?'complementary':'dialog');
   const header=panel.querySelector('.calculator-head');
   header.toggleAttribute('data-floating',!pinned);
-  header.title='Drag to move. Double-click to reset position.';
+  const locked=pinned&&ls.get(MUSIC_BAR_LOCK,false);
+  panel.classList.toggle('music-locked',locked);
+  header.title=locked?'':'Drag to move. Double-click to reset position.';
+  musicBarButtons(panel);
   const button=panel.querySelector('[data-music-minimize]');
   const label=pinned?'Expand Music':'Minimize Music';
   button.innerHTML=pinned?MUSIC_IC.expand:MUSIC_MINIMIZE_ICON;
@@ -35087,7 +35099,7 @@ function setMusicPinned(panel,pinned){
     panel.style.left='';panel.style.top='';panel.style.right='';panel.style.bottom='';
   }
   layoutMusicPlayer(panel);
-  if(pinned)revealMinimizedMusic();
+  if(pinned){panel._place?.();revealMinimizedMusic()}
   else{
     showCompactMusic(panel,true);
     panel._place();
@@ -35105,6 +35117,8 @@ function musicPanel(){
       <div class="music-controls-slot"></div>
       <div class="tool-header-actions">
         <button class="chip${ls.get('amlq-music-disc-only',false)?' on':''}" type="button" data-music="music-compact" aria-pressed="${!!ls.get('amlq-music-disc-only',false)}" aria-label="Compact minimized bar (cover and equalizer only)" title="Compact mode (cover &amp; equalizer only)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
+        <button class="chip" type="button" data-music-lock aria-label="Lock bubble position">${ic('lock')}</button>
+        <button class="chip" type="button" data-music-top aria-label="Move bubble to top centre"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14M12 20V9m-5 5 5-5 5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
         <button class="chip" type="button" data-music-minimize aria-label="Minimize Music" title="Minimize Music">${MUSIC_MINIMIZE_ICON}</button>
         <button class="chip" id="music-close" type="button" aria-label="Close music" title="Close music"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 14 14M19 5 5 19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
       </div>
@@ -35122,6 +35136,8 @@ function musicPanel(){
     panel.addEventListener('click',e=>{
       const b=e.target.closest('button');if(!b)return;
       if(b.id==='music-close'){closeMusic(true);return}
+      if(b.matches('[data-music-lock]')){ls.set(MUSIC_BAR_LOCK,!ls.get(MUSIC_BAR_LOCK,false));musicBarButtons(panel);return}
+      if(b.matches('[data-music-top]')){ls.del(MUSIC_BAR_POS);musicBarButtons(panel);return}
       if(b.matches('[data-music-minimize]')){
         if(UTILITY_MOBILE.matches)return;
         const pinned=!musicIsPinned();
@@ -35134,8 +35150,8 @@ function musicPanel(){
         if(musicIsPinned())revealMinimizedMusic();
       }
     });
-    document.body.append(panel);dragMove(panel,'amlq-pos-music','.calculator-head',false,{onDrop:()=>{if(musicIsPinned())revealMinimizedMusic()}});
-    panel.addEventListener('dblclick',e=>{if(e.target.closest('.calculator-head')&&!e.target.closest('button')){if(musicIsPinned()){panel.style.left='';panel.style.top='';panel.style.right='';panel.style.bottom=''}else panel._reset()}});
+    document.body.append(panel);dragMove(panel,()=>musicIsPinned()?MUSIC_BAR_POS:'amlq-pos-music','.calculator-head',false,{movable:()=>!musicIsPinned()||!ls.get(MUSIC_BAR_LOCK,false),onDrop:()=>{if(musicIsPinned())revealMinimizedMusic()}});
+    panel.addEventListener('dblclick',e=>{if(e.target.closest('.calculator-head')&&!e.target.closest('button')){panel._reset()}});
   }
   return panel;
 }
@@ -35656,16 +35672,17 @@ const calcState={input:'',message:'',recent:[]};
 /* drag to move a floating button or panel; the spot is saved per item. A short tap still works as a click. */
 /* temp=true: the spot is kept only until the page reloads (the menu bubble goes back to the bottom-right corner on refresh) */
 const POS_MEM={};
-function dragMove(el,key,handle,temp,{active=()=>true,signal,grab=el,onDrop}={}){
+function dragMove(el,key,handle,temp,{active=()=>true,signal,grab=el,onDrop,movable=()=>true}={}){
+  const K=()=>typeof key==='function'?key():key;
   let d=null;
   const store=temp?{get:k=>POS_MEM[k]||null,set:(k,v)=>{POS_MEM[k]=v},del:k=>{delete POS_MEM[k]}}:{get:k=>ls.get(k,null),set:(k,v)=>ls.set(k,v),del:k=>ls.del(k)};
-  if(temp)ls.del(key);
+  if(temp)ls.del(K());
   const clampTo=(x,y)=>{const w=el.offsetWidth,h=el.offsetHeight;Object.assign(el.style,{left:Math.max(4,Math.min(innerWidth-w-4,x))+'px',top:Math.max(4,Math.min(innerHeight-h-4,y))+'px',right:'auto',bottom:'auto'})};
-  el._place=()=>{const p=store.get(key);if(!p||el.hidden||el.hasAttribute('data-docked')||!active())return;clampTo(p.x*innerWidth-el.offsetWidth/2,p.y*innerHeight-el.offsetHeight/2)};
-  el._reset=()=>{store.del(key);['left','top','right','bottom'].forEach(k=>el.style[k]='')};
-  el.addEventListener('pointerdown',e=>{if(e.button>0||el.hasAttribute('data-docked')||!active())return;if(handle&&(!e.target.closest(handle)||e.target.closest('button,input')))return;const r=el.getBoundingClientRect();d={sx:e.clientX,sy:e.clientY,dx:e.clientX-r.left,dy:e.clientY-r.top,moved:false,id:e.pointerId};try{grab.setPointerCapture(e.pointerId)}catch(x){}});
+  el._place=()=>{const p=store.get(K());if(!p||el.hidden||el.hasAttribute('data-docked')||!active())return;clampTo(p.x*innerWidth-el.offsetWidth/2,p.y*innerHeight-el.offsetHeight/2)};
+  el._reset=()=>{store.del(K());['left','top','right','bottom'].forEach(k=>el.style[k]='')};
+  el.addEventListener('pointerdown',e=>{if(e.button>0||el.hasAttribute('data-docked')||!active()||!movable())return;if(handle&&(!e.target.closest(handle)||e.target.closest('button,input')))return;const r=el.getBoundingClientRect();d={sx:e.clientX,sy:e.clientY,dx:e.clientX-r.left,dy:e.clientY-r.top,moved:false,id:e.pointerId};try{grab.setPointerCapture(e.pointerId)}catch(x){}});
   el.addEventListener('pointermove',e=>{if(!d)return;if(!d.moved){if(Math.hypot(e.clientX-d.sx,e.clientY-d.sy)<6)return;d.moved=true;el.classList.add('dragging')}e.preventDefault();clampTo(e.clientX-d.dx,e.clientY-d.dy)});
-  el.addEventListener('pointerup',event=>{if(!d)return;if(d.moved){const r=el.getBoundingClientRect();store.set(key,{x:(r.left+r.width/2)/innerWidth,y:(r.top+r.height/2)/innerHeight});el._dragEnd=Date.now();el.classList.remove('dragging');onDrop?.(event)}d=null});
+  el.addEventListener('pointerup',event=>{if(!d)return;if(d.moved){const r=el.getBoundingClientRect();store.set(K(),{x:(r.left+r.width/2)/innerWidth,y:(r.top+r.height/2)/innerHeight});el._dragEnd=Date.now();el.classList.remove('dragging');onDrop?.(event)}d=null});
   el.addEventListener('pointercancel',()=>{d=null;el.classList.remove('dragging')});
   el.addEventListener('click',e=>{if(Date.now()-(el._dragEnd||0)<400){e.stopPropagation();e.preventDefault()}},true);
   addEventListener('resize',()=>el._place(),{signal});
@@ -40636,8 +40653,10 @@ async function loadSync(){
   SY.loading=true;
   try{
     const [a,au,fs]=await Promise.all(['firebase-app.js','firebase-auth.js','firebase-firestore.js'].map(f=>import(SYNC_SDK+f)));
-    const fapp=a.initializeApp(FIREBASE);SY.au=au;SY.fs=fs;SY.auth=au.getAuth(fapp);SY.db=fs.getFirestore(fapp);
-    try{await au.setPersistence(SY.auth,au.browserLocalPersistence)}catch{}
+    const fapp=a.initializeApp(FIREBASE);SY.au=au;SY.fs=fs;SY.db=fs.getFirestore(fapp);
+    // One fixed storage place. getAuth() first moved the sign-in to another store and back on every load, which showed the sign-in page in other open tabs.
+    try{SY.auth=au.initializeAuth(fapp,{persistence:[au.browserLocalPersistence,au.indexedDBLocalPersistence,au.browserSessionPersistence],popupRedirectResolver:au.browserPopupRedirectResolver})}
+    catch{SY.auth=au.getAuth(fapp)}
     SY.ready=true;
     au.onAuthStateChanged(SY.auth,handleGoogleSession);
     au.getRedirectResult(SY.auth).catch(e=>syncStatus('Sign-in failed ('+(e.code||'error')+').'));
@@ -44220,7 +44239,7 @@ if(!GATE)enterApp();
 <script src="./js/ksing-analyzer.js?v=33" defer></script>
 <script src="./js/video-analyzer.js?v=17" defer></script>
 <script src="./js/daily-quiz.js?v=1" defer></script>
-<script src="./js/guide.js?v=1" defer></script>
+<script src="./js/guide.js?v=2" defer></script>
 <script src="./js/site-debug.js?v=4" defer></script>
 </body>
 </html>
