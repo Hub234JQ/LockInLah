@@ -2,7 +2,7 @@
 window.createMediaAnalytics = ({
   session, isOpen, anime = false, AW_EPORNER, AW_HENTAICITY_HOME, MG_OTHER_KISU, AW_CLOUD_ORIGIN, MG_OTHER_NINE,
   awSiteUrl, awReadBrowserPage, awHostedConfig, awHostedRequest,
-  awParsePage, awWebUrl, saveFile, readCsv, canAddManga, addManga, canAddAnime, addAnime
+  awParsePage, awWebUrl, saveFile, readCsv, canAddManga, addManga, canAddAnime, addAnime, checkChannel, channelPath
 }) => {
   let access, panel, workspace;
   const currentUser = () => {
@@ -97,11 +97,13 @@ window.createMediaAnalytics = ({
   }
 
   const discoveryTypes = anime ? {
-    anime: 'anime streaming episodes official licensed -hentai -porn -nsfw -xxx'
+    anime: 'anime streaming episodes official licensed -site:youtube.com -site:youtu.be -hentai -porn -nsfw -xxx',
+    youtube: 'official anime YouTube channel site:youtube.com -hentai -porn -nsfw'
   } : {
     'ggg-video': 'hentai anime video streaming catalog',
     p: 'live-action adult video streaming catalog',
-    'ggg-manga': 'hentai manga doujinshi reading catalog'
+    'ggg-manga': 'hentai manga doujinshi reading catalog',
+    youtube: 'official streaming video YouTube channel site:youtube.com -hentai -porn -nsfw'
   };
   const privateOrigins = {
     'ggg-video': siteOrigin(AW_HENTAICITY_HOME),
@@ -115,7 +117,7 @@ window.createMediaAnalytics = ({
     .filter(Boolean).map(domainOf));
   const integratedOrigins = anime ? {} : privateOrigins;
   const integratedDomains = anime ? new Set() : privateDomains;
-  const categoryLabel = category => anime && category === 'anime' ? 'Anime sites' : category;
+  const categoryLabel = category => category === 'youtube' ? 'YouTube channels' : category === 'anime' ? 'Anime sites' : category;
   const categoryOptions = Object.keys(discoveryTypes).map(category => `<option value="${category}">${categoryLabel(category)}</option>`).join('');
   const adultResult = /hentai|porn|\b(?:nsfw|xxx|doujinshi)\b|adult[ -]+(?:video|streaming|animation)/i;
   const outsideAnimeScope = (url, text) => privateDomains.has(domainOf(url.origin)) || adultResult.test(url.href + ' ' + text);
@@ -144,8 +146,15 @@ window.createMediaAnalytics = ({
     return id && /^[\w-]{11}$/.test(id) ? id : '';
   }
 
-  async function searchWebPage(query, type, host, key, page, signal, episodes = false) {
-    const scope = episodes ? 'site:youtube.com/watch official anime full episode -trailer -hentai -porn -nsfw' : discoveryTypes[type];
+  const youtubeHost = url => /(?:^|\.)(?:youtube\.com|youtu\.be|youtube-nocookie\.com)$/i.test(url?.hostname || '');
+  function channelURL(url) {
+    const path = channelPath(url);
+    return path ? new URL('https://www.youtube.com' + path) : null;
+  }
+  const channelIdentity = url => url.pathname.startsWith('/@') ? url.pathname.toLowerCase() : url.pathname;
+
+  async function searchWebPage(query, type, host, key, page, signal) {
+    const scope = discoveryTypes[type];
     const scoped = [host ? 'site:' + host : '', query, scope].filter(Boolean).join(' ');
     let response;
     try {
@@ -177,10 +186,11 @@ window.createMediaAnalytics = ({
     for (const item of organic) {
       let url = typeof item?.link === 'string' ? publicURL(item.link) : null;
       if (!url || (host && unprefixedHost(url.hostname) !== unprefixedHost(host))) continue;
-      if (anime && outsideAnimeScope(url, [item.title, item.snippet].join(' '))) continue;
-      const videoId = anime ? youtubeVideoId(url) : '';
-      if (episodes && !videoId) continue;
-      if (videoId && !host) url = new URL('https://www.youtube.com/watch?v=' + videoId);
+      if ((anime || type === 'youtube') && outsideAnimeScope(url, [item.title, item.snippet].join(' '))) continue;
+      if (type === 'youtube') {
+        url = channelURL(url) || (youtubeVideoId(url) ? url : null);
+        if (!url) continue;
+      } else if (youtubeHost(url)) continue;
       url.hash = '';
       candidates.push({
         origin: url.origin, url, title: typeof item.title === 'string' ? item.title.trim().slice(0, 150) : ''
@@ -192,7 +202,10 @@ window.createMediaAnalytics = ({
 
   const sourcesKey = uid => (anime ? 'lil-anime-discovered-sites:' : 'lil-media-discovered-sites:') + uid;
   const sourceIdentity = source => {
-    const video = anime && youtubeVideoId(publicURL(source.url));
+    const url = publicURL(source.url);
+    const channel = channelURL(url);
+    if (channel) return 'channel:' + channelIdentity(channel);
+    const video = anime && youtubeVideoId(url);
     if (video) return 'youtube:' + video;
     return source.category === 'ggg-manga' && source.url !== source.origin+'/' ? source.url : domainOf(source.origin);
   };
@@ -206,7 +219,7 @@ window.createMediaAnalytics = ({
       url: page?.origin === origin ? origin + page.pathname +
         ((anime && youtubeVideoId(page)) || value?.category === 'ggg-manga' ? page.search : '') : origin + '/',
       title: typeof value?.title === 'string' ? value.title.trim().slice(0, 150) : '',
-      category: Object.hasOwn(discoveryTypes, value?.category) ? value.category : '',
+      category: channelURL(page) ? 'youtube' : Object.hasOwn(discoveryTypes, value?.category) ? value.category : '',
       status: ['verified', 'unsupported', 'partial', 'issue'].includes(value?.status) ? value.status :
         value?.status === 'ready' ? 'partial' : 'unchecked'
     };
@@ -251,7 +264,7 @@ window.createMediaAnalytics = ({
       const url = publicURL(row[urlColumn].trim());
       const category = row[categoryColumn].trim();
       if (!origin || !url || url.origin !== origin || (category && !Object.hasOwn(discoveryTypes, category))) return null;
-      return sourceRecord({origin, url: url.href, title: row[titleColumn], category: anime ? 'anime' : category});
+      return sourceRecord({origin, url: url.href, title: row[titleColumn], category: anime && !category ? 'anime' : category});
     });
   }
 
@@ -373,6 +386,24 @@ window.createMediaAnalytics = ({
   }
 
   async function inspectCandidate(candidate, category, signal, useHosted = true) {
+    if (category === 'youtube') {
+      let channel = channelURL(candidate.url);
+      if (!channel) {
+        const id = youtubeVideoId(candidate.url);
+        if (!id) return {status: 'unsupported', message: 'No YouTube channel was identified.'};
+        const result = await inspectAnimeEmbed(id, signal);
+        channel = channelURL(publicURL(result.channelUrl));
+        if (!channel) return {status: 'unsupported', message: 'No compatible channel was confirmed.'};
+        candidate.url = channel;
+        candidate.origin = channel.origin;
+        candidate.title = result.channel || channel.pathname;
+        return {status: 'verified', message: 'The channel has a public video embed.'};
+      }
+      const videos = await checkChannel(channel, signal, 4);
+      if (!videos.length) return {status: 'partial', message: 'No public upload from this channel could be verified.'};
+      candidate.title = videos[0].ch || candidate.title;
+      return {status: 'verified', message: 'The channel has a public video embed.'};
+    }
     const config = useHosted && !anime ? awHostedConfig() : null;
     const kind = category === 'ggg-manga' ? 'manga' : 'video';
     const browserSignal = AbortSignal.any([signal, AbortSignal.timeout(config ? 4800 : 7500)]);
@@ -402,7 +433,7 @@ window.createMediaAnalytics = ({
         /\b(?:trailer|teaser|clip|preview|reaction|review|recap)\b/i.test(title) || adultResult.test(title)) {
       return {status: 'partial', message: 'No public YouTube episode embed was confirmed for this result.'};
     }
-    return {status: 'verified', title, channel: String(metadata.author_name || '').slice(0, 120),
+    return {status: 'verified', title, channelUrl: metadata.author_url, channel: String(metadata.author_name || '').slice(0, 120),
       message: 'YouTube lists a public embed for this anime episode.'};
   }
 
@@ -441,18 +472,19 @@ window.createMediaAnalytics = ({
   }
 
   function saveVerified(state, candidates, category) {
-    const seen = new Set([...integratedDomains, ...state.imported.map(source => domainOf(source.origin))]);
+    const seen = new Set([...integratedDomains, ...state.imported.map(source =>
+      category === 'youtube' ? sourceIdentity(source) : domainOf(source.origin))]);
     const additions = [];
     for (const candidate of candidates) {
-      const domain = domainOf(candidate.origin);
-      if (candidate.result?.status !== 'verified' || seen.has(domain)) continue;
+      const source = candidateSource(candidate, category);
+      const id = source && (category === 'youtube' ? sourceIdentity(source) : domainOf(source.origin));
+      if (!source || candidate.result?.status !== 'verified' || seen.has(id)) continue;
       if (state.imported.length + additions.length >= 30) {
         reportStorage(state, 'Saved sources is full (30). Remove a source to save more.');
         break;
       }
-      const source = candidateSource(candidate, category);
-      if (source) additions.push(source);
-      seen.add(domain);
+      additions.push(source);
+      seen.add(id);
     }
     return additions.length && storeSites(state, [...state.imported, ...additions]) ? additions.length : 0;
   }
@@ -485,7 +517,7 @@ window.createMediaAnalytics = ({
     state.searches.set(searchId, history);
     const known = new Set([...integratedDomains, ...state.imported.map(source => domainOf(source.origin))]);
     const endpoint = request.signal;
-    let checked = state.candidates.length;
+    let checked = resume?.checked ?? state.candidates.length;
     let verified = state.candidates.filter(candidate => candidate.result?.status === 'verified').length;
     let saved = resume?.saved || 0, end = '';
     try {
@@ -495,23 +527,16 @@ window.createMediaAnalytics = ({
       }
       while (current() && !endpoint.aborted && (until ? verified === 0 : checked < limit)) {
         if (!history.pending.length) {
-          publish(history.episodes ? `${checked} checked. Looking for public anime episode embeds…` :
-            `${checked} checked. Searching Serper page ${history.page}…`);
+          publish(`${checked} checked. Searching Serper page ${history.page}…`);
           const fetchPage = () => searchWebPage(query, type, host, key, history.page,
-            AbortSignal.any([endpoint, AbortSignal.timeout(12000)]), history.episodes);
-          const {candidates, signature} = history.episodes && history.page > 1 ? {} : await fetchPage().catch(error => {
+            AbortSignal.any([endpoint, AbortSignal.timeout(12000)]));
+          const {candidates, signature} = await fetchPage().catch(error => {
             if (error.name !== 'TimeoutError' || endpoint.aborted) throw error;
             publish(`${checked} checked. Retrying Serper page ${history.page}…`);
             return fetchPage();
           });
           if (!current() || endpoint.aborted) break;
           if (!signature || history.signatures.has(signature)) {
-            if (anime && until && !host && !history.episodes && !known.has('youtube.com')) {
-              history.episodes = true;
-              history.page = 1;
-              history.signatures.clear();
-              continue;
-            }
             state.searches.delete(searchId);
             if (!checked && previousResults.length) {
               state.candidates = previousResults;
@@ -525,17 +550,17 @@ window.createMediaAnalytics = ({
           history.page++;
           for (const candidate of candidates) {
             const domain = domainOf(candidate.origin);
-            const match = host || history.episodes ? candidate.url.href : domain;
-            if (history.seen.has(match) || (!host && known.has(domain))) continue;
+            const match = host || type === 'youtube' ? candidate.url.href : domain;
+            if (history.seen.has(match) || (!host && type !== 'youtube' && known.has(domain))) continue;
             history.seen.add(match);
             history.pending.push(candidate);
           }
           if (!history.pending.length) continue;
         }
-        const batch = history.pending.slice(0, until ? 1 : Math.min(8, limit - checked));
-        publish(`${checked} checked. Verifying ${batch.length} ${batch.length===1?'site':'sites'}…`);
+        const batch = history.pending.slice(0, until ? 1 : Math.min(type === 'youtube' ? 2 : 8, limit - checked));
+        publish(`${checked} checked. Verifying ${batch.length} ${batch.length===1?'result':'results'}…`);
         await Promise.all(batch.map(async candidate => {
-          const signal = AbortSignal.any([endpoint, AbortSignal.timeout(anime ? 6500 : 2800)]);
+          const signal = AbortSignal.any([endpoint, AbortSignal.timeout(type === 'youtube' ? 12000 : anime ? 6500 : 2800)]);
           try { candidate.result = await inspectCandidate(candidate, type, signal, false); }
           catch {
             if (anime && !endpoint.aborted) candidate.result = {status: 'partial', message: 'The browser did not finish checking this sample. Select it to retry.'};
@@ -546,13 +571,22 @@ window.createMediaAnalytics = ({
         checked += batch.length;
         verified += batch.filter(candidate => candidate.result?.status === 'verified').length;
         if (!host) saved += saveVerified(state, batch, type);
-        state.candidates.push(...batch);
+        if (type === 'youtube') {
+          const channels = new Map(state.candidates.map(candidate => [channelIdentity(candidate.url), candidate]));
+          for (const candidate of batch) {
+            if (channelURL(candidate.url) && (!channels.has(channelIdentity(candidate.url)) || candidate.result?.status === 'verified')) {
+              channels.set(channelIdentity(candidate.url), candidate);
+            }
+          }
+          state.candidates = [...channels.values()];
+          verified = state.candidates.filter(candidate => candidate.result?.status === 'verified').length;
+        } else state.candidates.push(...batch);
         publish(`${checked} checked · ${verified} verified.`, true);
       }
     } catch (error) {
       if (current() && !endpoint.aborted) {
         if (error.name === 'TimeoutError') {
-          state.resume = {options: {query, type, host, limit, until}, saved};
+          state.resume = {options: {query, type, host, limit, until}, saved, checked};
           end = `Serper timed out twice on page ${history.page}. Resume search to continue from that page.`;
         } else {
           end = error.message || 'Web search failed.';
@@ -562,7 +596,7 @@ window.createMediaAnalytics = ({
       if (current()) {
         state.search = null;
         if (endpoint.aborted || end || checked) {
-          const noun = host || history.episodes ? 'result' : 'site';
+          const noun = host || type === 'youtube' ? 'result' : 'site';
           const count = `${checked} ${noun}${checked === 1 ? '' : 's'} checked · ${verified} verified.`;
           const savedNotice = saved ? ` ${saved} saved under ${categoryLabel(type)}.` : '';
           const summary = endpoint.aborted ? 'Search stopped.' : until && verified ? 'Found a verified result.' : end;
@@ -612,7 +646,7 @@ window.createMediaAnalytics = ({
                 <label><input name="until" type="checkbox"> Keep searching until one verifies</label>
                 <button id="ggg-stop-search" type="button" class="chip" hidden>Stop search</button>
               </div>
-              <p class="mut ggg-message" id="ggg-search-hint" hidden>${anime ? 'Searches sites first, then checks for public episode embeds if needed. Each page uses a Serper request.' : 'Continues until a sample passes, Serper runs out of results, or you stop. Each page uses a Serper request.'}</p>
+              <p class="mut ggg-message" id="ggg-search-hint" hidden>Continues until a sample passes, there are no more results, or you stop.</p>
               <p class="mut ggg-message" id="ggg-web-status" role="status"></p>
             </form>
             <p class="mut ggg-message" id="ggg-discovery-status" role="status"></p>
@@ -630,11 +664,11 @@ window.createMediaAnalytics = ({
               <p id="ggg-saved-count" class="mut ggg-message"></p>
             </div>
             <div class="ggg-saved-controls">
-              ${anime ? '' : `<label class="ggg-saved-filter">Category
+              <label class="ggg-saved-filter">Category
                 <select id="ggg-saved-category" aria-label="Category"><option value="all">All categories</option>${categoryOptions}<option value="">Uncategorized</option></select>
-              </label>`}
-              <button id="ggg-export-saved" type="button" class="btn alt" disabled>Export all (CSV)</button>
-              <button id="ggg-import-saved" type="button" class="btn alt">Import CSV</button>
+              </label>
+              <button id="ggg-export-saved" type="button" class="chip" disabled>Export CSV</button>
+              <button id="ggg-import-saved" type="button" class="chip">Import CSV</button>
               <input id="ggg-import-file" type="file" accept=".csv,text/csv" hidden>
             </div>
           </header>
@@ -745,6 +779,33 @@ window.createMediaAnalytics = ({
       }
     };
 
+    function copyLink(url) {
+      const line = document.createElement('div');
+      const address = document.createElement('span');
+      const button = document.createElement('button');
+      line.className = 'ggg-copy-link';
+      address.className = 'mut';
+      address.textContent = url;
+      button.type = 'button';
+      button.className = 'chip';
+      button.textContent = 'Copy URL';
+      button.onclick = async () => {
+        try {
+          await navigator.clipboard.writeText(url);
+          button.textContent = 'Copied';
+        } catch {
+          const range = document.createRange();
+          range.selectNodeContents(address);
+          const selection = window.getSelection();
+          selection?.removeAllRanges();
+          selection?.addRange(range);
+          button.textContent = 'URL selected';
+        }
+      };
+      line.append(address, button);
+      return line;
+    }
+
     function renderCandidates() {
       const list = get('candidates'), unverified = get('other-candidates');
       const type = state.discoveryType;
@@ -772,12 +833,10 @@ window.createMediaAnalytics = ({
           title.title = description;
           row.append(title);
         }
-        if (anime) {
-          const note = document.createElement('p');
-          note.className = 'mut ggg-message';
-          note.textContent = description;
-          row.append(note);
-        }
+        const note = document.createElement('p');
+        note.className = 'mut ggg-message';
+        note.textContent = description;
+        row.append(note, copyLink(candidate.url.href));
         (discoveryRank(candidate, type) ? list : unverified).append(row);
       }
       const count = unverified.childElementCount;
@@ -881,30 +940,29 @@ window.createMediaAnalytics = ({
         const {origin, title: label, category, status} = source;
         const row = document.createElement('li'), title = document.createElement('b'), info = document.createElement('div');
         const actions = document.createElement('div'), details = document.createElement('p');
-        const search = document.createElement('button'), remove = document.createElement('button');
+        const remove = document.createElement('button');
+        const more = document.createElement('details');
+        const summary = document.createElement('summary');
+        const options = document.createElement('div');
         const host = new URL(origin).hostname;
         info.className = 'ggg-source-info';
         actions.className = 'ggg-source-actions';
         title.textContent = label || host;
         details.className = 'mut ggg-message';
         details.textContent = [label && label !== host ? host : '', categoryLabel(category), statusLabels[status]].filter(Boolean).join(' · ');
-        info.append(title, details);
+        info.append(title, details, copyLink(source.url));
+        more.className = 'xio ggg-saved-more';
+        summary.className = 'chip';
+        summary.textContent = 'More';
+        summary.setAttribute('aria-label', 'More actions for ' + (label || host));
+        options.className = 'pf-menu';
+        more.append(summary, options);
         const select = document.createElement('select');
         select.setAttribute('aria-label', 'Category for ' + (label || host));
         select.innerHTML = '<option value="">Uncategorized</option>' + categoryOptions;
         select.value = category;
         select.onchange = () => {
           if (active() && storeSites(state, state.imported.map(entry => entry === source ? {...entry, category: select.value} : entry))) render();
-        };
-        search.type = 'button'; search.className = 'chip'; search.textContent = 'Search this site';
-        search.disabled = !!state.search;
-        search.onclick = () => {
-          if (!active() || state.search) return;
-          state.discoveryHost = host;
-          if (category) webForm.elements.kind.value = category;
-          selectTab('discover');
-          get('discover-tab').focus();
-          webForm.requestSubmit();
         };
         remove.type = 'button'; remove.className = 'chip'; remove.textContent = 'Remove';
         remove.onclick = () => {
@@ -933,8 +991,8 @@ window.createMediaAnalytics = ({
             if (active()) get('saved-status').textContent = 'Could not confirm access to this site.';
           } finally { check.disabled = false; }
         };
-        if (!anime) actions.append(select);
-        actions.append(check);
+        if (!anime && category !== 'youtube') options.append(select);
+        options.append(check);
         const videoId = anime && youtubeVideoId(publicURL(source.url));
         const mangaLink = !anime && category === 'ggg-manga' && canAddManga();
         if ((videoId && canAddAnime()) || mangaLink) {
@@ -963,9 +1021,10 @@ window.createMediaAnalytics = ({
               add.disabled = false;
             }
           };
-          actions.append(add);
+          options.append(add);
         }
-        actions.append(search, remove);
+        options.append(remove);
+        actions.append(more);
         row.append(info, actions);
         sources.append(row);
       }

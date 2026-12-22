@@ -260,7 +260,8 @@
     customRes: null,
     customBusy: false,
     loadingNew: false,
-    newMsg: ''
+    newMsg: '',
+    moreOpen: false
   };
 
   let MOUNT_EL = null;
@@ -526,16 +527,19 @@
           ? '<span class="tag" style="font-size:11px;border-color:#fbbf24;color:#fbbf24">⚠ Partial</span>'
           : '<span class="tag" style="font-size:11px;border-color:#ef4444;color:#f87171">✕ Issue</span>';
 
-    const subTabs = `<div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-      <div class="project-strip" role="tablist" aria-label="Video scanner views" style="width:fit-content">
+    const subTabs = `<div class="ka-toolbar">
+      <div class="project-strip analytics-nav" role="tablist" aria-label="Video scanner views">
         <button type="button" class="chip${STATE.view === 'scanner' ? ' on' : ''}" role="tab" aria-selected="${STATE.view === 'scanner'}" data-va-view="scanner">Live <span class="project-count">${list.length}</span></button>
         <button type="button" class="chip${STATE.view === 'history' ? ' on' : ''}" role="tab" aria-selected="${STATE.view === 'history'}" data-va-view="history">Saved Scans <span class="project-count">${SCANS.length}</span></button>
       </div>
-      ${STATE.view === 'scanner' ? `<div class="row" style="gap:6px;align-items:center;flex-wrap:wrap">
+      ${STATE.view === 'scanner' ? `<div class="ka-scan-actions">
+        <label class="ka-scan-count">Videos to scan
+          <input id="va-custom-limit" type="number" min="1" max="500" inputmode="numeric" value="${STATE.limit > 0 ? STATE.limit : ''}" placeholder="All">
+        </label>
         ${STATE.scanning
-          ? `<button type="button" class="btn alt" id="va-stop" style="min-height:34px;padding:4px 12px;font-size:12.5px">⏹ Stop (${STATE.doneCount}/${STATE.totalCount})</button>`
-          : `<button type="button" class="btn" id="va-scan-flt" style="min-height:34px;padding:4px 14px;font-size:12.5px">▶ Scan (${scanTarget})</button>
-             <details class="xio"><summary class="chip ov-ic" title="More actions" aria-label="More actions" style="min-height:34px">⋯</summary><div class="pf-menu" role="menu">
+          ? `<button type="button" class="btn alt ka-control" id="va-stop">⏹ Stop (${STATE.doneCount}/${STATE.totalCount})</button>`
+          : `<button type="button" class="btn ka-control" id="va-scan-flt">▶ Scan (${scanTarget})</button>
+             <details class="xio"><summary class="chip ka-control ka-menu-trigger" title="Scan actions" aria-label="Scan actions">⋯</summary><div class="pf-menu" role="menu">
                <button role="menuitem" id="va-load-more"${STATE.loadingNew ? ' disabled' : ''}>${STATE.loadingNew ? 'Loading…' : '+ Load New Anime'}</button>
                <button role="menuitem" id="va-scan-force">Re-scan All (${filtered.length})</button>
                <button role="menuitem" id="va-dl-csv"${checked ? '' : ' disabled'}>Export All as CSV</button>
@@ -611,46 +615,31 @@
         <div class="card" style="padding:9px 11px"><div class="mut" style="font-size:11px">Playable</div><b style="font-size:17px">${checked ? passRate + '%' : '—'}</b></div>
       </div>
 
-      <div class="card" style="padding:12px;display:grid;gap:9px">
-        <div class="row" style="gap:6px;align-items:center;flex-wrap:wrap">
-          <span class="mut" style="font-size:11.5px;min-width:48px">Type</span>
-          <div class="chips" style="gap:5px">${['All', 'Anime', 'Channel', 'Site'].map(t => `<button type="button" class="chip analytics-compact-chip${STATE.typeFlt === t ? ' on' : ''}" data-va-type="${t}">${t === 'All' ? 'All' : t + 's'}</button>`).join('')}</div>
+      <div class="card ka-filters">
+        <div class="ka-search-row">
+          <input id="va-q" class="ka-control" type="search" value="${esc(STATE.q)}" placeholder="Filter videos or test a link…" aria-label="Filter video list">
+          <button type="button" id="va-open-test" class="btn alt ka-control">Test video</button>
         </div>
-        <div class="row" style="gap:6px;align-items:center;flex-wrap:wrap">
-          <span class="mut" style="font-size:11.5px;min-width:48px">Source</span>
-          <div class="chips" style="gap:5px">${sources.map(s => `<button type="button" class="chip${STATE.srcFlt === s ? ' on' : ''}" data-va-src="${esc(s)}" style="min-height:28px;padding:2px 10px;font-size:12px">${esc(s)}</button>`).join('')}</div>
-        </div>
-        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;padding:10px 12px;border-radius:11px;background:var(--bg);border:1px solid var(--line)">
-          <div style="display:grid;gap:5px">
-            <div class="row" style="justify-content:space-between;align-items:center">
-              <span class="mut" style="font-size:11.5px;font-weight:600">Year / Range</span>
-              ${!isAllYears ? `<button type="button" class="chip" id="va-year-clear" style="min-height:22px;padding:0 8px;font-size:11px">Reset</button>` : `<span class="mut" style="font-size:11px">All years</span>`}
-            </div>
-            <div class="row" style="gap:6px;align-items:center;flex-wrap:nowrap">
-              <input id="va-yfrom" type="number" min="1980" max="2026" inputmode="numeric" value="${esc(STATE.yearFrom)}" placeholder="From (2020)" aria-label="Start year" style="flex:1;min-width:0;min-height:34px;padding:5px 10px;border-radius:9px;border:1px solid var(--line);background:var(--zone);color:var(--ink);font-size:13px">
-              <span class="mut" style="font-size:13px">–</span>
-              <input id="va-yto" type="number" min="1980" max="2026" inputmode="numeric" value="${esc(STATE.yearTo)}" placeholder="To (2026)" aria-label="End year" style="flex:1;min-width:0;min-height:34px;padding:5px 10px;border-radius:9px;border:1px solid var(--line);background:var(--zone);color:var(--ink);font-size:13px">
-            </div>
-          </div>
-          <div style="display:grid;gap:5px">
-            <div class="row" style="justify-content:space-between;align-items:center">
-              <span class="mut" style="font-size:11.5px;font-weight:600">Videos to scan</span>
-              <span class="mut" id="va-cnt-hint" style="font-size:11px">${needMore > 0 ? `${pendingAll.length} to check · +${needMore} new` : `${Math.min(scanTarget, pendingAll.length)} to check`}${skippedReady > 0 ? ` · ${skippedReady} ready skipped` : ''}</span>
-            </div>
-            <div class="row" style="gap:6px;align-items:center;flex-wrap:nowrap">
-              <input id="va-custom-limit" type="number" min="1" max="500" inputmode="numeric" value="${STATE.limit > 0 ? STATE.limit : ''}" placeholder="Leave blank for All (${filteredAll.length})" aria-label="Number of videos to scan" style="flex:1;min-width:0;min-height:34px;padding:5px 10px;border-radius:9px;border:1px solid var(--line);background:var(--zone);color:var(--ink);font-size:13px">
-            </div>
+        <div class="ka-toolbar">
+          <div class="ka-filter-options" role="group" aria-label="Scan status">${[['all', 'All'], ['ready', '✓ Playable'], ['warn', '⚠ Partial'], ['fail', '✕ Issues'], ['unchecked', 'Unchecked']].map(([k, l]) => `<button type="button" class="chip ka-control${STATE.statusFlt === k ? ' on' : ''}" aria-pressed="${STATE.statusFlt === k}" data-va-st="${k}">${l}</button>`).join('')}</div>
+          <div class="ka-filter-options">
+            <select id="va-source" class="ka-control" aria-label="Source">${sources.map(source => `<option value="${esc(source)}"${STATE.srcFlt === source ? ' selected' : ''}>${source === 'All' ? 'All sources' : esc(source)}</option>`).join('')}</select>
+            <button type="button" id="va-more-toggle" class="chip ka-control${STATE.moreOpen || STATE.typeFlt !== 'All' || !isAllYears ? ' on' : ''}" aria-expanded="${STATE.moreOpen}" aria-controls="va-more-filters">More filters ${STATE.moreOpen ? '▴' : '▾'}</button>
           </div>
         </div>
-        <div class="row" style="gap:6px;align-items:center;flex-wrap:wrap;justify-content:space-between">
-          <div class="row" style="gap:6px;align-items:center;flex-wrap:wrap">
-            <span class="mut" style="font-size:11.5px;min-width:48px">Status</span>
-            <div class="chips" style="gap:5px">${[['all', 'All'], ['ready', '✓ Playable'], ['warn', '⚠ Partial'], ['fail', '✕ Issues'], ['unchecked', 'Unchecked']].map(([k, l]) => `<button type="button" class="chip${STATE.statusFlt === k ? ' on' : ''}" data-va-st="${k}" style="min-height:28px;padding:2px 10px;font-size:12px">${l}</button>`).join('')}</div>
+        <div id="va-more-filters" class="ka-video-advanced"${STATE.moreOpen ? '' : ' hidden'}>
+          <div class="ka-filter-options" role="group" aria-label="Video type">
+            ${[['All','All types'],['Anime','Animes'],['Channel','Channels'],['Site','Sites']].map(([type,label])=>`<button type="button" class="chip ka-control${STATE.typeFlt===type?' on':''}" aria-pressed="${STATE.typeFlt===type}" data-va-type="${type}">${label}</button>`).join('')}
           </div>
-          <input id="va-q" type="search" value="${esc(STATE.q)}" placeholder="Filter list…" style="min-height:30px;padding:3px 10px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--ink);flex:1 1 140px;max-width:210px;font-size:12.5px">
-        </div>
-        <details style="margin-top:2px">
-          <summary class="mut" style="font-size:12px;cursor:pointer">Test a custom anime, channel, or URL</summary>
+          <div class="ka-toolbar">
+            <div class="ka-filter-options">
+              <span class="mut">Year</span>
+              <input id="va-yfrom" class="ka-control" type="number" min="1980" max="2026" inputmode="numeric" value="${esc(STATE.yearFrom)}" placeholder="From" aria-label="Start year">
+              <input id="va-yto" class="ka-control" type="number" min="1980" max="2026" inputmode="numeric" value="${esc(STATE.yearTo)}" placeholder="To" aria-label="End year">
+              ${!isAllYears ? '<button type="button" class="chip ka-control" id="va-year-clear">Reset</button>' : ''}
+            </div>
+            <span class="mut" id="va-cnt-hint">${needMore > 0 ? `${pendingAll.length} to check · +${needMore} new` : `${Math.min(scanTarget, pendingAll.length)} to check`}${skippedReady > 0 ? ` · ${skippedReady} ready skipped` : ''}</span>
+          </div>
           <form id="va-custom-form" class="row" style="gap:8px;flex-wrap:wrap;margin-top:8px">
             <input name="title" placeholder="Anime title, channel name, or URL…" required style="flex:1 1 200px;min-height:34px;padding:4px 10px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--ink)">
             <button type="submit" class="btn alt" style="min-height:34px;padding:4px 14px;font-size:12.5px"${STATE.customBusy ? ' disabled' : ''}>${STATE.customBusy ? 'Testing…' : 'Test'}</button>
@@ -659,7 +648,7 @@
             <div><b>${esc(STATE.customRes.title)}</b><div class="mut" style="font-size:12px;margin-top:2px">${esc(STATE.customRes.res.reason)}</div></div>
             <div>${badge(STATE.customRes.res)}</div>
           </div>` : ''}
-        </details>
+        </div>
       </div>
 
       <div style="display:grid;gap:7px">
@@ -751,7 +740,18 @@
     });
     el.querySelector('#va-stop')?.addEventListener('click', () => { STATE.abort = true; });
     el.querySelectorAll('[data-va-type]').forEach(b => b.addEventListener('click', () => { STATE.typeFlt = b.dataset.vaType; STATE.listShown = 5; rerender(); }));
-    el.querySelectorAll('[data-va-src]').forEach(b => b.addEventListener('click', () => { STATE.srcFlt = b.dataset.vaSrc; STATE.listShown = 5; rerender(); }));
+    el.querySelector('#va-source')?.addEventListener('change', event => {
+      STATE.srcFlt = event.target.value; STATE.listShown = 5; rerender();
+      el.querySelector('#va-source')?.focus({preventScroll: true});
+    });
+    el.querySelector('#va-more-toggle')?.addEventListener('click', () => {
+      STATE.moreOpen = !STATE.moreOpen; rerender();
+      el.querySelector('#va-more-toggle')?.focus({preventScroll: true});
+    });
+    el.querySelector('#va-open-test')?.addEventListener('click', () => {
+      STATE.moreOpen = true; rerender();
+      el.querySelector('#va-custom-form input')?.focus();
+    });
     el.querySelector('#va-year-clear')?.addEventListener('click', () => { STATE.yearFrom = ''; STATE.yearTo = ''; STATE.listShown = 5; rerender(); });
     const applyYear = (id, key) => {
       const inp = el.querySelector('#' + id);
@@ -774,8 +774,11 @@
     el.querySelector('#va-custom-limit')?.addEventListener('keydown', e => { if (e.key === 'Enter') { STATE.listShown = 5; rerender(); } });
     el.querySelectorAll('[data-va-st]').forEach(b => b.addEventListener('click', () => { STATE.statusFlt = b.dataset.vaSt; STATE.listShown = 5; rerender(); }));
     el.querySelector('#va-q')?.addEventListener('input', e => {
-      STATE.q = e.target.value; STATE.listShown = 5; rerender();
-      const inp = document.getElementById('va-q'); if (inp) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }
+      const {value, selectionStart, selectionEnd} = e.target;
+      STATE.q = value; STATE.listShown = 5; rerender();
+      const input = el.querySelector('#va-q');
+      input?.focus({preventScroll: true});
+      input?.setSelectionRange(selectionStart, selectionEnd);
     });
     el.querySelector('#va-show-more')?.addEventListener('click', () => { STATE.listShown += 10; rerender(); });
     el.querySelector('#va-show-all')?.addEventListener('click', () => { STATE.listShown = filtered.length; rerender(); });

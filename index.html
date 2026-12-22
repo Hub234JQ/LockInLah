@@ -3822,6 +3822,8 @@ body.from-sidebar .backbtn:not([data-rev]){display:none!important}
 .ka-toolbar,.ka-scan-actions,.ka-filter-options{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
 .ka-toolbar{justify-content:space-between;gap:8px}
 .ka-filters{display:grid;gap:8px;padding:12px}
+.ka-video-advanced:not([hidden]){display:grid;gap:8px;border-top:1px solid var(--line);padding-top:8px;font-size:12px}
+.ka-video-advanced input[type=number]{width:6em}
 .ka-search-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px}
 .ka-control{min-width:0;white-space:nowrap}
 .ka-control:is(input,select),.ka-scan-count{border:1px solid var(--line);border-radius:10px;background-color:var(--bg);color:var(--ink)}
@@ -3844,6 +3846,10 @@ select.ka-control{padding-inline-end:28px}
 .ggg-saved-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
 .ggg-saved-heading h3{margin:0 0 4px;font-size:1.15rem}
 .ggg-saved-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ggg-copy-link{display:flex;align-items:center;gap:6px 10px;flex-wrap:wrap;min-width:0;margin-top:4px;font-size:12px}
+.ggg-copy-link span{overflow-wrap:anywhere;user-select:text}
+.ggg-copy-link .chip,.ggg-saved-controls .chip,.ggg-saved-more summary{min-height:28px;padding:2px 10px;font-size:12px;white-space:nowrap}
+.ggg-saved-more .pf-menu select{width:100%}
 .ggg-saved-list{list-style:none;padding:0;margin:0;border-top:1px solid var(--line)}
 .ggg-saved-list:empty{display:none}
 #ggg-sources li{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px 16px;padding:10px 0;border-bottom:1px solid var(--line)}
@@ -3897,8 +3903,11 @@ select.ka-control{padding-inline-end:28px}
 #ggg-other-sites summary{color:var(--mut);cursor:pointer}
 #ggg-other-sites .ggg-candidates{margin-top:8px}
 .ggg-candidates{display:grid;gap:8px;padding:0;margin:0;list-style:none}
-.ggg-candidates li{padding:12px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.ggg-candidates li{padding:12px;display:grid;justify-items:start;gap:4px;min-width:0}
 .ggg-candidates li p{margin:3px 0 0}
+@media(max-width:600px),(pointer:coarse){
+  .ggg-copy-link .chip,.ggg-saved-controls .chip,.ggg-saved-more summary{min-height:44px}
+}
 </style>
 <link rel="stylesheet" href="./css/privacy.css">
 </head>
@@ -21830,7 +21839,7 @@ async function awVerifyImportedVideo(id,video,channel,signal){
   return {id,title,name,ep:ep&&!ep[2]?Number(ep[1]):0,ch:String(metadata.author_name||'YouTube').slice(0,120),
     len:String(video?.len||'').slice(0,12),ago,days:awAgoDays(ago)};
 }
-async function awCheckCatalogLink(url,signal){
+async function awCheckCatalogLink(url,signal,sampleLimit=12){
   const channel=awYouTubeChannel(url),yt=awYouTube(url.href);
   if(yt?.id){
     const video=await awVerifyImportedVideo(yt.id,null,'',signal);
@@ -21845,7 +21854,7 @@ async function awCheckCatalogLink(url,signal){
   const videos=await response.json();
   if(!Array.isArray(videos))return [];
   const candidates=[...new Map(videos.filter(video=>/^[\w-]{11}$/.test(video?.id||''))
-    .map(video=>[video.id,video])).values()].slice(0,12);
+    .map(video=>[video.id,video])).values()].slice(0,sampleLimit);
   const verified=[];
   for(let i=0;i<candidates.length&&!signal.aborted;i+=6){
     const checks=await Promise.allSettled(candidates.slice(i,i+6).map(video=>awVerifyImportedVideo(video.id,video,channel,signal)));
@@ -26622,7 +26631,7 @@ function iconize(root){
 new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')iconizeText(m.target);else m.addedNodes.forEach(iconize)}}).observe(document.body,{childList:true,subtree:true,characterData:true});
 iconize(document.body);
 /* update check: compare the page on the server with the one loaded; show a reload button when it changed */
-const APP_SHELL_VERSION=333; // Keep in step with the app shell cache in sw.js.
+const APP_SHELL_VERSION=334; // Keep in step with the app shell cache in sw.js.
 const APP_UPDATE_ID='2026-12-21-v4.6';
 const APP_UPDATE_NOTE='Upgraded Chess to true sculpted 3D meshes with drag-to-orbit camera & ray-picked clicks, plus drag-and-drop Edit mode and Search page picker in Fun Hub & Folder pages.';
 const UPD={base:null,last:0,ready:false,checking:false,idleAt:Date.now(),tick:null,reloading:false};
@@ -37841,7 +37850,7 @@ window.initMediaAnalytics=(anime=false)=>{
   return window[key]??=window.createMediaAnalytics({
     anime,session:()=>SY,isOpen:()=>VIEW==='analytics',AW_EPORNER,AW_HENTAICITY_HOME,MG_OTHER_KISU,AW_CLOUD_ORIGIN,MG_OTHER_NINE,
     awSiteUrl,awReadBrowserPage,awHostedConfig,awHostedRequest,
-    awParsePage,awWebUrl,saveFile,readCsv:ovCsvRows,
+    awParsePage,awWebUrl,saveFile,readCsv:ovCsvRows,checkChannel:awCheckCatalogLink,channelPath:awYouTubeChannel,
     canAddManga:()=>!!mgOtherOwner(),addManga:mgSaveSourceLink,
     canAddAnime:canMediaAdmin,addAnime:({id,title,channel})=>{
       const lib=awLib(),key='yt:'+id;
@@ -42956,9 +42965,9 @@ if(!GATE)enterApp();
 <script src="./js/lang-learn.js?v=2" defer></script>
 <script src="./js/poke-tcg.js?v=20" defer></script>
 <script src="./js/chess-4d.js?v=3" defer></script>
-<script src="./js/analytics-media.js?v=21" defer></script>
+<script src="./js/analytics-media.js?v=22" defer></script>
 <script src="./js/ksing-analyzer.js?v=28" defer></script>
-<script src="./js/video-analyzer.js?v=14" defer></script>
+<script src="./js/video-analyzer.js?v=15" defer></script>
 <script src="./js/daily-quiz.js?v=1" defer></script>
 <script src="./js/site-debug.js?v=2" defer></script>
 </body>
